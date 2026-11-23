@@ -16,6 +16,11 @@ LYRIMUSE_GO_TEST_SHARDS(默认 4)份 → 同时跑。耗时记在 <树根>/.buil
 
 带 -test.short 跑:按设计打真实网络的测试(skipLiveInShort)在这里跳过,CI 整套跑不带 -short,它们留在那里验。
 
+模块里主包之外的包(cmd/、internal/ 下的,plugin-host 那一侧)测试少、可以并行,不用分片:整套跑时另起一个
+go test 进程跟那几份同时跑(同样带 -tags devtools、-short、-count=1)。它没过时等那几份跑完再单独跑一次,
+单跑也没过才算没过(那些包里有起真实子进程、看用时的测试,机器被占满时会误报)。带 --run 时不跑它们:--run 给的是
+主包里的测试名。模块里没有别的包时这一步什么都不做。
+
 不进 go 自己的测试缓存:要不要跑、跑哪几个由 commit-checks.sh 按「这个目录上一次通过的树」到这一棵的改动定。
 """
 import json
@@ -34,6 +39,29 @@ def run_shard(binary, engine, names, out_path, pattern=None):
     pat = pattern or '^(' + '|'.join(re.escape(n) for n in names) + ')$'
     out = open(out_path, 'w')
     return subprocess.Popen([binary, '-test.run', pat, '-test.count=1', '-test.short', '-test.v', '-test.timeout=10m'],
+                            cwd=engine, stdout=out, stderr=subprocess.STDOUT)
+
+
+def other_packages(engine):
+    """模块里主包之外的包(import 路径)。列不出来返回 None。"""
+    listed = subprocess.run(['go', 'list', '-tags', 'devtools', '-f', '{{.ImportPath}} {{.Dir}}', './...'],
+                            cwd=engine, capture_output=True, text=True)
+    if listed.returncode != 0:
+        print(listed.stdout + listed.stderr, file=sys.stderr)
+        return None
+    out = []
+    for line in listed.stdout.splitlines():
+        path, _, directory = line.partition(' ')
+        if path and os.path.realpath(directory) != os.path.realpath(engine):
+            out.append(path)
+    return out
+
+
+def run_other_packages(engine, packages, out_path):
+    out = open(out_path, 'w')
+    # -vet=off:vet 由 commit-checks.sh 对整个模块另跑,这里不再跑一遍。
+    return subprocess.Popen(['go', 'test', '-trimpath', '-tags', 'devtools', '-vet=off', '-count=1', '-short', '-v', '-timeout=10m']
+                            + packages,
                             cwd=engine, stdout=out, stderr=subprocess.STDOUT)
 
 
@@ -112,12 +140,37 @@ def main(argv):
             shards[i].append(name)
             load[i] += dur.get(name, 0.05)
 
+    others, others_proc, others_out = [], None, os.path.join(work, 'other-packages.out')
+    if not pattern:
+        others = other_packages(engine)
+        if others is None:
+            return 1
+        if others:
+            others_proc = run_other_packages(engine, others, others_out)
+
     procs = []
     for i, names in enumerate(shards):
         out_path = os.path.join(work, 'shard-%d.out' % i)
         procs.append((out_path, run_shard(binary, engine, names, out_path, pattern)))
     codes = [p.wait() for _, p in procs]
     t2 = time.time()
+    others_code = 0
+    if others_proc:
+        others_code = others_proc.wait()
+        others_results, others_text = parse(others_out)
+        print('    另有 %d 个包(%d 个测试)同时由一个 go test 进程跑,%.0f 秒'
+              % (len(others), len(others_results), time.time() - t1))
+        if others_code:
+            first_text = others_text
+            rerun_out = os.path.join(work, 'other-packages-rerun.out')
+            others_code = run_other_packages(engine, others, rerun_out).wait()
+            _, others_text = parse(rerun_out)
+            if others_code:
+                print('    主包之外的包没过,单独再跑一次也没过:', file=sys.stderr)
+                print(failure_excerpt(others_text), file=sys.stderr)
+            else:
+                print('    !! 主包之外的包跟那几份同时跑时没过、单独再跑通过了,多半是机器被占满时看用时的测试误报:')
+                print('    --- 同时跑那一轮没过时的输出 ---\n%s' % failure_excerpt(first_text, 60), file=sys.stderr)
 
     results, failed, texts = {}, [], []
     for out_path, _ in procs:
@@ -135,7 +188,7 @@ def main(argv):
     print('    %d 个测试分 %d 个进程跑,%.0f 秒(编译 %.0f 秒)' % (len(results), len(shards), t2 - t1, t1 - t0))
 
     if not any(codes):
-        return 0
+        return 1 if others_code else 0
     if not failed and not unrun:
         # 退出码非零却认不出哪个测试没过(TestMain 出错之类)。整段打出来。
         for text, code in zip(texts, codes):
@@ -160,7 +213,7 @@ def main(argv):
                 if c and started and started[-1] not in results:
                     print('    --- 提前退出的那份(%s 没跑完,panic / 超时 / 退出)末尾 ---\n%s' % (started[-1], failure_excerpt(text, 40)),
                           file=sys.stderr)
-        return 0
+        return 1 if others_code else 0
     print(failure_excerpt(text), file=sys.stderr)
     return 1
 
