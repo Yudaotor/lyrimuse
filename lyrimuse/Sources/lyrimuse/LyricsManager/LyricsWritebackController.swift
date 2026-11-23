@@ -81,6 +81,7 @@ final class LyricsWritebackController: ObservableObject {
             failure = Self.failureText(result)
             return
         }
+        TelemetryActivity.shared.noteAction(.lyricsWriteback)
         let shown = Note(path: result.filePath ?? plan.path)
         withAnimation { note = shown }
         Task {

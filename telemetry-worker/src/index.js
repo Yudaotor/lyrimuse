@@ -21,7 +21,7 @@ const HEX16_RE = /^[0-9a-f]{16}$/;
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const MAX_BODY = 64 * 1024;
 // 每日活动里记次数的动作,跟 App 侧 Core TelemetryAction 的 rawValue 一致。
-const ACTIONS = ["lyrics_window", "lyrics_picked", "offset_adjusted", "share_card"];
+const ACTIONS = ["lyrics_window", "lyrics_picked", "offset_adjusted", "share_card", "lyrics_writeback"];
 // 每日活动里放过的歌各拿到哪档歌词、是什么语言,跟 Core TelemetryLyricsResult、TelemetrySongLanguage 的 rawValue 一致。
 const LYRICS_RESULTS = ["word", "line", "plain", "instrumental", "none"];
 // 歌词文件夹里逐字歌词存成的格式,跟 Core LyricsWordFormat 的 rawValue 一致;心跳里第一个是主格式。
@@ -36,7 +36,8 @@ const LYRIC_SOURCE_RESULTS = ["word", "line", "plain"];
 const LYRIC_SOURCE_ORIGINS = ["local", "net"];
 const MAX_LYRIC_SOURCE_KEYS = 120;
 // 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
-// TelemetrySettingChoices.values 逐字一致(同样的顺序),selftest telemetry 组核对。见 14 章决策 245。
+// TelemetrySettingChoices.values 逐字一致(同样的顺序:先 App 的设置,再引擎读的功能设置),selftest telemetry 组核对。
+// 见 14 章决策 245、247。
 const SETTING_CHOICES = {
   lyricsChineseVariant: ["off", "simplified", "traditional"],
   japaneseReadingStyle: ["romaji", "kana"],
@@ -103,6 +104,15 @@ const SETTING_CHOICES = {
   notchEarLyricsAlignment: ["inner", "outer"],
   overlayFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
   overlayGlassIntensity: ["ultraThin", "thin", "regular", "thick", "ultraThick"],
+  lyricsSweepGapSecs: ["1", "2", "3", "5", "10"],
+  lastfmMatchMode: ["smart", "custom", "raw"],
+  lastfmScrobblePoint: ["50", "75", "90", "end"],
+  weeklyDigestSource: ["inherit", "lastfm", "listenbrainz"],
+  dailyDigestSource: ["inherit", "lastfm", "listenbrainz"],
+  monthlyDigestSource: ["inherit", "lastfm", "listenbrainz"],
+  yearlyDigestSource: ["inherit", "lastfm", "listenbrainz"],
+  lyricsTranslationLanguage: ["auto", "en", "zh", "ja", "ko", "es", "fr", "de", "pt", "it", "ru", "ar", "vi", "th", "id", "nl", "pl", "tr"],
+  networkProxy: ["auto", "manual", "off"],
 };
 const MAX_SETTING_CHOICES = 80;
 // 设置里菜单栏图标是 12 种样式加「专辑封面」在同一格里选:开着封面时样式不生效,统计时记到 menuBarIconStyle 的 artwork 下,
@@ -1033,7 +1043,8 @@ const LABELS = { app_version: "版本", os_version: "macOS 大版本", arch: "�
   flags: "其他开关", install_method: "安装渠道", settings_changed: "改过默认值的设置",
   permissions_missing: "缺的权限", lyrics_word_format: "逐字歌词格式(主格式)", lyrics_word_formats: "逐字歌词格式(勾选的全部)",
   lyrics_word_format_new: "逐字歌词主格式 · 新下载(默认 TTML)", lyrics_word_format_existing: "逐字歌词主格式 · 老用户(默认 YRC)" };
-const ACTION_LABELS = { lyrics_window: "打开歌词窗口", lyrics_picked: "手动采用歌词", offset_adjusted: "调时间偏移", share_card: "分享歌词卡" };
+const ACTION_LABELS = { lyrics_window: "打开歌词窗口", lyrics_picked: "手动采用歌词", offset_adjusted: "调时间偏移", share_card: "分享歌词卡",
+  lyrics_writeback: "写入歌曲文件" };
 const LYRICS_LABELS = { word: "逐字", line: "逐行", plain: "纯文本", instrumental: "纯音乐", none: "没找到" };
 const LANGUAGE_LABELS = { zh: "中文", yue: "粤语", ja: "日语", ko: "韩语", ru: "俄语", uk: "乌克兰语", bg: "保加利亚语",
   be: "白俄罗斯语", sr: "塞尔维亚语", mk: "马其顿语", kk: "哈萨克语", el: "希腊语", th: "泰语", ar: "阿拉伯字母", hi: "印地语等",

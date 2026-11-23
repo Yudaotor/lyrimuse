@@ -1670,8 +1670,10 @@ func runTelemetryTests() {
         let features = sourceBody("private func features() async -> TelemetryFeatures", in: service)
         expectEqual(["Telemetry.caskroomPaths",
                      "AppSettings.telemetryDefaultSettingValues()", "PlayerHealthMonitor.telemetryPermissionGaps()",
+                     "current: settings.telemetrySettingValues().merging(store.telemetrySettingValues()) { app, _ in app },",
+                     ".merging(FeatureSettingsStore.telemetryDefaultSettingValues()) { app, _ in app }),",
                      "LyricsWindowSession.shouldReopenAtLaunch, \"lyrics-window\""].filter { !sourceHas(features, $0) }, [],
-                    "接线: 功能快照取安装渠道、改过的设置、缺的权限、歌词窗口开着没有")
+                    "接线: 功能快照取安装渠道、改过的设置(两份设置并在一起比)、缺的权限、歌词窗口开着没有")
         let defaultsBody = sourceBody("static func telemetryDefaultSettingValues()", in: sourceText("lyrimuse/Settings/AppSettings+Telemetry.swift"))
         expectEqual(sourceHas(defaultsBody, "InMemoryUserDefaults.make()") && !sourceHas(defaultsBody, "UserDefaults(suiteName:"), true,
                     "接线: 全默认设置用内存偏好造,不在主线程上跟 cfprefsd 建域 / 清域")
@@ -1685,6 +1687,11 @@ func runTelemetryTests() {
         expectEqual(sourceHas(sourceBody("@MainActor private func copy(", in: share), "if copied { TelemetryActivity.shared.noteAction(.shareCard) }")
                     && sourceHas(sourceBody("@MainActor private func save(", in: share), "TelemetryActivity.shared.noteAction(.shareCard)"),
                     true, "接线: 分享卡拷贝、保存成功各记一次")
+        let writeback = sourceBody("func confirm(_ confirmed: Plan? = nil) async", in: sourceText("lyrimuse/LyricsManager/LyricsWritebackController.swift"))
+        let writebackFailAt = writeback.range(of: "failure = Self.failureText(result)")?.lowerBound
+        let writebackNoteAt = writeback.range(of: "TelemetryActivity.shared.noteAction(.lyricsWriteback)")?.lowerBound
+        expectEqual(writebackFailAt != nil && writebackNoteAt != nil && writebackFailAt! < writebackNoteAt!, true,
+                    "接线: 手动写入歌曲文件写成功才记(失败返回之后)")
         let source = sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")
         expectEqual(sourceHas(sourceBody("private func reloadCurrentLyrics()", in: source), "noteLyricsTelemetry(trackKey: reloadSnapshot.trackKey")
                     && sourceHas(sourceBody("private func noteLyricsTelemetry(", in: source), "!isCurrentTrackAdBreak")
@@ -1726,6 +1733,31 @@ func runTelemetryTests() {
         expectEqual(compared.subtracting(published).sorted(), [], "设置快照: 比的都是真实存在的设置")
         expectEqual(sourceHas(settings, "init(defaults: UserDefaults = .standard) {\n        self.defaults = defaults"), true,
                     "设置快照: 全默认的那一份用临时域构造,平时照旧用系统的")
+        // 引擎读的那份功能设置同样:每个 @Published 要么拿去比、要么写明不比,跟 AppSettings 的不重名。
+        let featureStore = sourceText("lyrimuse/Settings/FeatureSettingsStore.swift")
+        let featurePublished = captures(#"@Published (?:public )?(?:private\(set\) )?var ([A-Za-z0-9_]+)"#, in: featureStore)
+        let featureSnapshot = sourceText("lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
+        let featureCompared = captures(#"\("([A-Za-z0-9_]+)", (?:\1|effective[A-Za-z]+)\)"#, in: featureSnapshot)
+        let featureEntryCount = captures(#"\("([A-Za-z0-9_]+)", "#, in: sourceBody("private func telemetrySettingEntries()", in: featureSnapshot)).count
+        let featureExcludedBody = featureSnapshot.range(of: "static let telemetryExcludedSettings").map { featureSnapshot[$0.upperBound...] } ?? ""
+        let featureExcluded = captures(#""([A-Za-z0-9_]+)""#, in: featureExcludedBody.prefix(while: { $0 != "\n" }))
+        expectEqual(featurePublished.count >= 40 && featurePublished.contains("lyricsAutoWriteback"), true,
+                    "功能设置快照: 读得到 FeatureSettingsStore 的属性(含 public / private(set) 的写法)")
+        expectEqual(featurePublished.subtracting(featureCompared).subtracting(featureExcluded).sorted(), [],
+                    "功能设置快照: FeatureSettingsStore 每个设置要么拿去比、要么写明不比")
+        expectEqual(featureCompared.intersection(featureExcluded).sorted(), [], "功能设置快照: 同一项不会既比又不比")
+        expectEqual(featureCompared.subtracting(featurePublished).sorted(), [], "功能设置快照: 比的都是真实存在的设置")
+        expectEqual(featureEntryCount, featureCompared.count, "功能设置快照: 比较清单每一项都是「属性名, 同名属性或按档位算出的有效值」")
+        expectEqual(featureCompared.intersection(published).sorted(), [], "功能设置快照: 跟 AppSettings 的属性不重名(并进同一份名单)")
+        let featureFreshBranch = sourceBody("if Self.isFreshInstall {", in: featureStore)
+        let featureDefaults = sourceBody("static func telemetryDefaultSettingValues()", in: featureSnapshot)
+        expectEqual(sourceHas(featureFreshBranch, "lastfmMatchMode = .smart") && sourceHas(featureFreshBranch, "lyricsWordFormats = [.ttml]")
+                        && sourceHas(featureDefaults, "let pristine = FeatureSettingsStore(unloaded: ())")
+                        && sourceHas(featureDefaults, "pristine.lastfmMatchMode = .smart")
+                        && sourceHas(featureDefaults, "pristine.lyricsWordFormats = [.ttml]"), true,
+                    "功能设置快照: 全默认的那一份不读盘,按全新装机的两处默认抬档(跟 load() 一致)")
+        expectEqual(sourceHas(sourceBody("init(unloaded: Void)", in: featureStore), "load()"), false,
+                    "功能设置快照: 全默认的那一份不读盘、不写盘")
     }
 
     do {
@@ -1783,12 +1815,21 @@ func runTelemetryTests() {
                 Range($0.range(at: group), in: text).map { String(text[$0]) }
             }
         }
+        let featureStore = sourceText("lyrimuse/Settings/FeatureSettingsStore.swift")
+        let featureSnapshot = sourceText("lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
         var types: [String: String] = [:]
-        let declRE = #"@Published (?:private\(set\) )?var ([A-Za-z0-9_]+): ([^={\n]+?)\s*[={]"#
-        for (name, type) in zip(orderedCaptures(declRE, in: settings), orderedCaptures(declRE, in: settings, group: 2)) { types[name] = type }
-        let compared = orderedCaptures(#"\("([A-Za-z0-9_]+)", \1\)"#, in: snapshot)
-        let unreportedLine = snapshot.components(separatedBy: "\n").first { $0.contains("static let telemetryUnreportedChoiceSettings") } ?? ""
-        let unreported = Set(orderedCaptures(#""([A-Za-z0-9_]+)""#, in: unreportedLine))
+        let declRE = #"@Published (?:public )?(?:private\(set\) )?var ([A-Za-z0-9_]+): ([^={\n]+?)\s*[={]"#
+        for text in [settings, featureStore] {
+            for (name, type) in zip(orderedCaptures(declRE, in: text), orderedCaptures(declRE, in: text, group: 2)) { types[name] = type }
+        }
+        let appCompared = orderedCaptures(#"\("([A-Za-z0-9_]+)", \1\)"#, in: snapshot)
+        let featureCompared = orderedCaptures(#"\("([A-Za-z0-9_]+)", (?:\1|effective[A-Za-z]+)\)"#, in: featureSnapshot)
+        let compared = appCompared + featureCompared
+        func unreportedSettings(_ text: String) -> Set<String> {
+            let line = text.components(separatedBy: "\n").first { $0.contains("static let telemetryUnreportedChoiceSettings") } ?? ""
+            return Set(orderedCaptures(#""([A-Za-z0-9_]+)""#, in: line))
+        }
+        let unreported = unreportedSettings(snapshot).union(unreportedSettings(featureSnapshot))
         var enumBodies: [String: String] = [:]
         for dir in ["lyrimuse", "LyrimuseCore"] {
             let base = root.appendingPathComponent(dir)
@@ -1828,12 +1869,20 @@ func runTelemetryTests() {
                     "名单守卫: 按源码读出的枚举取值跟 Core 枚举的 allCases 一致(读法本身没读错)")
         let enumSettings = compared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
         expectEqual(enumSettings.count >= 55, true, "名单守卫: 读到了设置里的枚举类设置(\(enumSettings.count) 个,守卫自身没跑空)")
+        let featureEnumSettings = featureCompared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
+        expectEqual(["lastfmMatchMode", "lastfmScrobblePoint", "lyricsSourceMode", "lyricsTranslationLanguage", "networkProxy"]
+                        .filter { !featureEnumSettings.contains($0) }, [],
+                    "名单守卫: 读到了功能设置里的枚举类设置(public 的写法也认得)")
         expectEqual(enumSettings.filter { !allowedSettings.contains($0) && !unreported.contains($0) }, [],
                     "名单: 设置里每个枚举类设置要么登记取值,要么写进 telemetryUnreportedChoiceSettings")
         expectEqual(allowedSettings, compared.filter(allowedSettings.contains), "名单: 设置都在比较清单里,按它的顺序排")
         // 名单里不是枚举的几项单独写明取值,别的类型(字体名、颜色这类自由文本)进名单会在这里红。
+        let digestSources = [inherit, "lastfm", "listenbrainz"]
         let special: [String: [String]] = [
             "menuBarIconShowsArtwork": ["false", "true"],
+            "lyricsSweepGapSecs": ["1", "2", "3", "5", "10"],
+            "weeklyDigestSource": digestSources, "dailyDigestSource": digestSources,
+            "monthlyDigestSource": digestSources, "yearlyDigestSource": digestSources,
             "notchExpandedLyricListLines": NotchExpandedMetrics.lyricListLineCounts.map(String.init),
             "lyricsWindowRomanizationFontWeight": [inherit] + OverlayFontWeight.allCases.map(\.rawValue),
             "lyricsWindowTranslationFontWeight": [inherit] + OverlayFontWeight.allCases.map(\.rawValue),
@@ -1849,9 +1898,14 @@ func runTelemetryTests() {
         expectEqual(TelemetrySettingChoices.values.first { $0.setting == "menuBarIconStyle" }?.values.count, 12,
                     "名单: 菜单栏图标 12 种样式都在")
 
+        expectEqual(sourceHas(featureStore, "public static let lyricsSweepGapChoices = [1, 2, 3, 5, 10]")
+                        && sourceHas(sourceText("lyrimuse/AccountLinkingTab.swift"), "case \"lastfm\": if lastfmOK { return \"lastfm\" }\ncase \"listenbrainz\": if lbOK { return \"listenbrainz\" }"),
+                    true, "名单: 扫描间隔的可选档、听歌报告数据来源的两种取值跟写明的一致")
         let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
-                              "settingValues: settings.telemetrySettingChoices())")
+                              "settingValues: settings.telemetrySettingChoices().merging(store.telemetrySettingChoices()) { app, _ in app })")
+                        && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: featureSnapshot),
+                                     "TelemetrySettingChoices.reported(current)")
                         && sourceHas(sourceBody("func previewHeartbeat() async throws -> Data", in: service), "features: await features(),")
                         && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: snapshot),
                                      "TelemetrySettingChoices.reported(current)"),

@@ -136,6 +136,8 @@ public enum TelemetryAction: String, CaseIterable, Codable, Sendable {
     case offsetAdjusted = "offset_adjusted"
     /// 分享歌词卡拷贝或保存成功。
     case shareCard = "share_card"
+    /// 歌词管理里手动「写入歌曲文件」写成功(实验室的自动写入不记)。
+    case lyricsWriteback = "lyrics_writeback"
 }
 
 /// 一首歌最后拿到的歌词是哪一档(活动里的 `lyrics`),阶梯同 `LyricsKind`。见 14 章决策 171。
@@ -191,11 +193,13 @@ public enum TelemetryLyricSource {
     }
 }
 
-/// 多选一设置(枚举 / 分段 / 下拉,取值是固定几种之一)此刻选的是哪一项:心跳功能快照里的 `setting_values`,AppSettings 属性名 → 取值。
+/// 多选一设置(枚举 / 分段 / 下拉,取值是固定几种之一)此刻选的是哪一项:心跳功能快照里的 `setting_values`,AppSettings 和
+/// FeatureSettingsStore 的属性名 → 取值。
 /// 只发这份名单里的设置、名单里的取值;自由文本(字体名、颜色值、路径、模板)、连续数值、开关不在名单里,开关改没改由
 /// `settings_changed` 推得出。例外是 `menuBarIconShowsArtwork`:设置里「专辑封面」跟 12 种图标样式是同一格里选的。
-/// 名单按 `AppSettings.telemetrySettingValues()` 的顺序,取值按各枚举 `allCases` 的顺序;Worker 的 `SETTING_CHOICES` 跟它逐字一致,
-/// selftest telemetry 组核对名单跟各枚举的 rawValue、跟 Worker、跟设置里的全部枚举类设置。见 14 章决策 245。
+/// 名单先按 `AppSettings.telemetrySettingValues()`、再按 `FeatureSettingsStore.telemetrySettingValues()` 的顺序,取值按各枚举
+/// `allCases` 的顺序;Worker 的 `SETTING_CHOICES` 跟它逐字一致,selftest telemetry 组核对名单跟各枚举的 rawValue、跟 Worker、
+/// 跟两份设置里的全部枚举类设置。见 14 章决策 245、247。
 public enum TelemetrySettingChoices {
     /// 跟随别处的那一档(可选值为 nil、存空串)记成这个。
     public static let inherit = "inherit"
@@ -267,6 +271,15 @@ public enum TelemetrySettingChoices {
         ("notchEarLyricsAlignment", ["inner", "outer"]),
         ("overlayFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
         ("overlayGlassIntensity", ["ultraThin", "thin", "regular", "thick", "ultraThick"]),
+        ("lyricsSweepGapSecs", ["1", "2", "3", "5", "10"]),
+        ("lastfmMatchMode", ["smart", "custom", "raw"]),
+        ("lastfmScrobblePoint", ["50", "75", "90", "end"]),
+        ("weeklyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
+        ("dailyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
+        ("monthlyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
+        ("yearlyDigestSource", ["inherit", "lastfm", "listenbrainz"]),
+        ("lyricsTranslationLanguage", ["auto", "en", "zh", "ja", "ko", "es", "fr", "de", "pt", "it", "ru", "ar", "vi", "th", "id", "nl", "pl", "tr"]),
+        ("networkProxy", ["auto", "manual", "off"]),
     ]
 
     /// 设置当前值 → 上报写法:枚举取 rawValue,可选值为 nil、空串记 `inherit`,整数和开关写成字符串;别的类型(小数、集合、选项集)为 nil。

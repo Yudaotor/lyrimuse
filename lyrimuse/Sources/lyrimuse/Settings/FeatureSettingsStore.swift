@@ -906,6 +906,9 @@ public final class FeatureSettingsStore: ObservableObject {
         load()
     }
 
+    /// 不读盘、各项停在初值上的一份,只给遥测造「全默认的那一份」用(`telemetryDefaultSettingValues`),别拿它读写设置。
+    init(unloaded: Void) {}
+
     /// 名单里这个版本不认识的名字,去重、保持原顺序。
     static func unknownNames(_ names: [String]?, known: (String) -> Bool) -> [String] {
         var seen = Set<String>()

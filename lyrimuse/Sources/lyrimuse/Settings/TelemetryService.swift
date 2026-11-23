@@ -211,11 +211,13 @@ final class TelemetryService {
             installMethod: Telemetry.installMethod(caskroomExists: Telemetry.caskroomPaths.contains {
                 FileManager.default.fileExists(atPath: $0)
             }),
-            settingsChanged: Telemetry.changedSettings(current: settings.telemetrySettingValues(),
-                                                       defaults: AppSettings.telemetryDefaultSettingValues()),
+            settingsChanged: Telemetry.changedSettings(
+                current: settings.telemetrySettingValues().merging(store.telemetrySettingValues()) { app, _ in app },
+                defaults: AppSettings.telemetryDefaultSettingValues()
+                    .merging(FeatureSettingsStore.telemetryDefaultSettingValues()) { app, _ in app }),
             permissionsMissing: await PlayerHealthMonitor.telemetryPermissionGaps(),
             lyricsWordFormats: store.lyricsWordFormats.map(\.rawValue),
-            settingValues: settings.telemetrySettingChoices())
+            settingValues: settings.telemetrySettingChoices().merging(store.telemetrySettingChoices()) { app, _ in app })
     }
 
     /// 发一条,返回 HTTP 状态码;没发(关着、编码失败)或连不上为 nil。等回应的这段时间里用户关掉了遥测,这一条照样发完,
