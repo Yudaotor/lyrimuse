@@ -223,6 +223,8 @@ type pluginHostSupervisor struct {
 	logf   func(format string, args ...any)
 	// onChange:进程起了、结束了、进了退避时调,nil 时不管。别在里面等东西。
 	onChange func()
+	// onEnded:一个进程结束、死因记下之后调(这个插件的存储趁这时落盘),nil 时不管。
+	onEnded func()
 
 	// calls:在途的 lyrics/* 调用数;busySince / lastBeat:它从 0 变成正数的时刻、最近一次心跳的时刻(UnixNano)。
 	calls     atomic.Int64
@@ -515,6 +517,9 @@ func (s *pluginHostSupervisor) sessionEnded(session *pluginHostSession) {
 		s.logf("lyrics: %s host ended: %s (exit code %d), not relaunching for %s", s.source, reason, end.Exit.Code, backoff)
 	case abnormal:
 		s.logf("lyrics: %s host ended: %s (exit code %d)", s.source, reason, end.Exit.Code)
+	}
+	if s.onEnded != nil {
+		s.onEnded()
 	}
 	s.changed()
 }

@@ -39,6 +39,7 @@ module.exports = { lyrics: { async search(q, ctx) {
     case "hold": kept = new Array(4000000).fill(1.5); await ctx.fetch(base + "/hang"); return [];
     case "slow": await ctx.fetch(base + "/slow"); return [];
     case "limited": await ctx.fetch(base + "/limited"); return [];
+    case "visit": await ctx.storage.set("visits", ((await ctx.storage.get("visits")) || 0) + 1, { ttlSecs: 3600 }); return [];
   }
   const res = await ctx.fetch(base + "/search?title=" + encodeURIComponent(q.search.title), { responseType: "json" });
   return res.body.items;
@@ -241,9 +242,17 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		if err != nil || !strings.Contains(string(raw), `"running": true`) || !strings.Contains(string(raw), `"state": "loaded"`) {
 			t.Errorf("状态文件:%s %v", raw, err)
 		}
+		// 脚本往 ctx.storage 里写的东西:引擎退出时落进插件目录里的 storage.json,过期时刻跟着存。
+		for range 2 {
+			lyricProviders().provider("plugin:"+id).Resolve(context.Background(), ProviderQuery{Artist: "Snapshot Artist", Title: "visit", DurationSecs: 70}, RoundEnv{})
+		}
 		m.shutDown()
 		if !processGone(pid) || len(registeredPlugins()) != 0 {
 			t.Errorf("收掉之后进程 %d 该没了、登记该撤掉", pid)
+		}
+		stored, err := os.ReadFile(filepath.Join(configFilePath(pluginsDirName), id, pluginStorageFileName))
+		if err != nil || !strings.HasPrefix(string(stored), `{"version":1,"entries":{"visits":{"value":2,"expiresAt":`) {
+			t.Errorf("存储文件:%s %v", stored, err)
 		}
 		if state := supervisor.state(); state.LastEnd.Reason != pluginHostEndStopped || state.LastEnd.ExitCode != 0 {
 			t.Errorf("正常收尾的进程以 0 退出:%+v", state.LastEnd)

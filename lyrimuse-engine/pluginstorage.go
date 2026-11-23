@@ -9,7 +9,7 @@ import (
 )
 
 // 插件的持久键值存储(脚本里的 ctx.storage)。存储跟插件绑定:一个插件一份,报文里没有插件 id,读写不到别的插件的。
-// 这里是接口和进程内的实现;落盘(plugins/<id>/storage.json、多个引擎进程之间共享)还没接。见 09 章决策 402。
+// 这里是接口和进程内的实现;装着的插件用的是落盘的那一份(pluginstoragefile.go)。见 09 章决策 402。
 
 const (
 	// pluginStorageQuotaBytes:每个插件的存储总量(全部键加序列化后的值)。

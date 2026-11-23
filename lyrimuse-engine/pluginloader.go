@@ -7,14 +7,15 @@ import (
 	"errors"
 	"log"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
 
 // 歌词源插件在引擎里的总管:按设置里的开关把装着的插件登记成歌词来源、撤下来。实验总开关(设置的 lyric_plugins.enabled)
 // 关着时它什么都不做:不读插件目录、不找 plugin-host、不碰登记表、不写状态文件。开着时把插件目录过一遍(pluginstore.go),
-// 过了关、开关开着的插件各建一份「来源封装 + 网络出口 + 进程监管」(pluginsource.go、pluginoutbound.go、
-// pluginhostsupervisor.go),整组交给 setDynamicLyricProviders;进程到第一次用到时才拉起。之后每隔 pluginRescanInterval
+// 过了关、开关开着的插件各建一份「来源封装 + 网络出口 + 进程监管 + 落盘的存储」(pluginsource.go、pluginoutbound.go、
+// pluginhostsupervisor.go、pluginstoragefile.go),整组交给 setDynamicLyricProviders;进程到第一次用到时才拉起。之后每隔 pluginRescanInterval
 // 再对一遍:开关变了、插件文件换了、目录里多了少了,就把登记的那一组换成新的,用不上的进程收掉。
 //
 // 常驻进程跑着一个(startLyricPlugins),并把各插件加载没加载、进程怎么样写进给 App 读的状态文件;会问歌词源的一次性
@@ -73,7 +74,14 @@ type loadedPlugin struct {
 	source     string
 	digest     string
 	supervisor *pluginHostSupervisor
+	storage    *pluginFileStorage
 	provider   LyricProvider
+}
+
+// retire 收掉这个插件:进程收尾退出,存储里还没落盘的写入落盘。存储文件留着,停用不删。
+func (p *loadedPlugin) retire() {
+	p.supervisor.retire()
+	p.storage.Flush()
 }
 
 type lyricPluginManager struct {
@@ -209,7 +217,7 @@ func (m *lyricPluginManager) applyLocked(hostPath string) {
 		}
 		forget := next[id] == nil
 		wg.Go(func() {
-			plugin.supervisor.retire()
+			plugin.retire()
 			if forget {
 				forgetPluginSourceState(plugin.source)
 			}
@@ -255,9 +263,12 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	services := supervisor.services()
 	outbound := newPluginOutbound(source, p.Manifest.Limits)
 	services.HTTP, services.Gate = outbound, outbound
+	storage := newPluginFileStorage(filepath.Join(m.dir, p.Dir, pluginStorageFileName), source, m.logf)
+	services.Storage = storage
+	supervisor.onEnded = storage.Flush
 	plugin := newPluginSource(p.Manifest, p.Text, supervisor, services, supervisor.engineLimits())
 	supervisor.attach(plugin)
-	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, provider: newPluginLyricProvider(plugin)}
+	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: newPluginLyricProvider(plugin)}
 }
 
 // forgetPluginSourceState 清掉一个不再登记的插件按源名留在出站这一层的东西:熔断器里的冷却和失败计数、出站闸里带它
@@ -283,7 +294,7 @@ func (m *lyricPluginManager) shutDownLocked(forget bool) {
 	var wg sync.WaitGroup
 	for _, plugin := range m.loaded {
 		wg.Go(func() {
-			plugin.supervisor.retire()
+			plugin.retire()
 			if forget {
 				forgetPluginSourceState(plugin.source)
 			}
