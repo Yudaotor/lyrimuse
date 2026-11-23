@@ -566,8 +566,9 @@ func TestScriptStuckInANativeCallExitsTheProcess(t *testing.T) {
 		o.limits.jsTimePerCall = 30 * time.Millisecond
 		o.limits.interruptHardKill = 60 * time.Millisecond
 	})
-	// 不带比较函数的 sort 是一次原生调用,Interrupt 打不断它。
-	h.ready(valuePlugin(map[string]string{"x": `Array.from(new Float64Array(1500000)).sort(); return "sorted";`}))
+	// 进程内的事件循环退不掉,所以不用 endlessNativeCall:找遍三千万个下标的那一次原生调用按秒计,
+	// 是这里两条时限之和的十倍以上,又会自己结束、不把测试进程的一个核一直占着。
+	h.ready(valuePlugin(map[string]string{"x": `Array.prototype.indexOf.call({ length: 30000000 }, 1); return "searched";`}))
 	h.search("x")
 	wantValue(t, h.waitExit(), exitUnresponsive)
 }

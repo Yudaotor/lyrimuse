@@ -24,6 +24,8 @@ import (
 
 // 引擎拉起真的 plugin-host(cmd/plugin-host 编出来的那个可执行文件)跑一个夹具插件,上游是本机的假服务器。
 // 夹具插件按歌名选行为:平常的歌名去问上游,别的几个是对抗脚本(死循环、吃内存、卡在打不断的原生调用里)。
+// 对抗脚本的结局都不看机器快慢:hog 分配完拿着那 1 GB 等一个永远不结束的 Promise,自己不会应答;native 的第一条语句
+// 就是一次打不断、自己也结束不了的原生调用(在 2^53-1 个下标里找一个不存在的值,不占内存)。
 
 // launchFixtureBody 是夹具插件的脚本正文,base 是假上游的地址。
 func launchFixtureBody(base string) string {
@@ -32,8 +34,8 @@ let kept = null;
 module.exports = { lyrics: { async search(q, ctx) {
   switch (q.title) {
     case "spin": for (;;) {}
-    case "hog": return [{ id: String("x".repeat(2 ** 30).length), title: "t", artist: "" }];
-    case "native": new Array(2000000).fill(0).map(Math.random).sort(); return [];
+    case "hog": kept = "x".repeat(2 ** 30); await new Promise(() => {}); return [];
+    case "native": Array.prototype.indexOf.call({ length: 2 ** 53 - 1 }, 1); return [];
     case "hold": kept = new Array(4000000).fill(1.5); await ctx.fetch(base + "/hang"); return [];
     case "slow": await ctx.fetch(base + "/slow"); return [];
     case "limited": await ctx.fetch(base + "/limited"); return [];
@@ -288,7 +290,8 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		})
 
 		// 进程占的内存过了引擎的硬杀线(这里调到 40 MB,脚本占住 60 多 MB 再去等一个要拖 8 秒的请求):引擎在轮询里杀掉它,
-		// 不等那个请求。
+		// 不等那个请求。被杀的进程退出码多半是 -1(被信号结束);Kill 发完信号紧接着关管道,信号落在一个还没排上核的线程上时,
+		// 读线程会先读到 stdin 到头、自己以 1 退出,死因照样是引擎杀的。
 		t.Run("内存过了引擎的硬杀线被杀", func(t *testing.T) {
 			t.Parallel()
 			low := policy
@@ -296,7 +299,7 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 			r := newRealSupervised(t, binary, "org.example.hold", upstream, low)
 			result, took := r.ask(context.Background(), "hold")
 			end := r.ended(t)
-			if result.lyr != "" || end.Reason != pluginHostEndMemoryKilled || end.ExitCode != -1 || took > 6*time.Second {
+			if result.lyr != "" || end.Reason != pluginHostEndMemoryKilled || (end.ExitCode != -1 && end.ExitCode != 1) || took > 6*time.Second {
 				t.Fatalf("死因 %+v,花了 %s(那个请求要拖 8 秒,该在那之前就杀掉);日志:\n%s", end, took, r.logs())
 			}
 		})

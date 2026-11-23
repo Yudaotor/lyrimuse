@@ -152,6 +152,40 @@ func (a *adversary) survived(t *testing.T) string {
 	return id
 }
 
+// survivedUnlessOutOfMemory:这次攻击已经得到应答,之后进程要么照常可用(返回 true),要么以 exitMemory 退出
+// (返回 false)。应答先发,作废 runtime、把内存还回去在它之后;这之间看门狗再读到一次越过自杀线的堆,进程就退出。
+func (a *adversary) survivedUnlessOutOfMemory(t *testing.T) bool {
+	t.Helper()
+	h := a.host
+	h.nextID++
+	a.id = h.nextID
+	line, err := json.Marshal(message{"jsonrpc": "2.0", "id": a.id, "method": "lyrics/search", "params": message{
+		"call":  message{"id": fmt.Sprintf("c%d", a.id), "task": fmt.Sprintf("t%d", a.id), "timeoutMs": 20000},
+		"query": queryFor("after"),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 进程已经退出时这一行写不进去,下面读到的是它的输出到头了。
+	io.WriteString(h.in, string(line)+"\n")
+	response, exit := a.outcome(t)
+	if response == nil {
+		if exit != exitMemory {
+			t.Fatalf("exit code %d after the attack was answered; stderr: %s", exit, h.stderr.String())
+		}
+		return false
+	}
+	if _, failed := response["error"]; failed {
+		t.Fatalf("the call after the attack failed: %v", response)
+	}
+	h.result(h.request("shutdown", nil))
+	h.notify("exit", nil)
+	if code := h.waitExit(); code != exitAfterShutdown {
+		t.Fatalf("exit code %d after a clean shutdown", code)
+	}
+	return true
+}
+
 // outcome 等这次攻击的结局:要么调用得到应答(返回它,exit 为 -1),要么进程退出(返回退出码)。
 func (a *adversary) outcome(t *testing.T) (response message, exit int) {
 	t.Helper()
@@ -281,7 +315,8 @@ func TestAdversarialConformanceFixtureHogIsStopped(t *testing.T) {
 }
 
 // 字符串倍增(每轮读一个字符逼它摊平):一步能从软上限以下跳过自杀线,所以结局是 -32802 memory 或者进程以
-// exitMemory 退出;机器很忙、一秒内涨不到上限时是 -32802 jsTime。三种都是被拦住了。
+// exitMemory 退出;机器很忙、一秒内涨不到上限时是 -32802 jsTime。应答了 -32802 之后进程也可能接着以 exitMemory
+// 退出:Interrupt 落地之前那一步已经把堆翻过了自杀线。哪一种都是被拦住了。
 func TestAdversarialStringDoublingIsStopped(t *testing.T) {
 	t.Parallel()
 	a := attack(t, `let s = "x".repeat(1 << 20); for (;;) { s = s + s; s.charCodeAt(s.length - 1); }`)
@@ -292,7 +327,9 @@ func TestAdversarialStringDoublingIsStopped(t *testing.T) {
 			t.Fatalf("got %v", response)
 		}
 		t.Logf("字符串倍增(逼它摊平):%v 后应答 -32802 %s", a.elapsed().Round(time.Millisecond), limit)
-		a.survived(t)
+		if !a.survivedUnlessOutOfMemory(t) {
+			t.Logf("应答之后堆还在自杀线以上,进程以退出码 %d 退出", exitMemory)
+		}
 		return
 	}
 	if exit != exitMemory {
@@ -301,9 +338,11 @@ func TestAdversarialStringDoublingIsStopped(t *testing.T) {
 	t.Logf("字符串倍增(逼它摊平):一步就越过自杀线,%v 后进程以退出码 %d 退出", a.elapsed().Round(time.Millisecond), exit)
 }
 
+// 分配完之后脚本拿着这 1 GB 等一个永远不结束的 Promise:它自己不会应答,看门狗哪一次轮询看到的都是越线的堆,
+// 结局不取决于轮询赶不赶得上分配那一下。
 func TestAdversarialSingleHugeAllocationHitsTheHardLimit(t *testing.T) {
 	t.Parallel()
-	a := attack(t, `return [{ id: String("x".repeat(2 ** 30).length), title: "t", artist: "" }];`)
+	a := attack(t, `const big = "x".repeat(2 ** 30); await new Promise(() => {}); return [{ id: String(big.length), title: "t", artist: "" }];`)
 	response, exit := a.outcome(t)
 	if response != nil || exit != exitMemory {
 		t.Fatalf("response %v, exit code %d; stderr: %s", response, exit, a.host.stderr.String())
@@ -327,19 +366,22 @@ func TestAdversarialHugeArrayFillEndsTheProcess(t *testing.T) {
 	t.Logf("new Array(2**27).fill(0):%v 后进程以退出码 %d 退出", a.elapsed().Round(time.Millisecond), exit)
 }
 
-// 不带比较函数的 sort 是一次原生调用,Interrupt 打不断:Interrupt 发出(到了执行时间上限,或者堆先过了软上限)之后
-// 再过 interruptHardKill,进程自己退出。
+// 卡在一次打不断的原生调用里:到了执行时间上限发出的 Interrupt 落不了地,再过 interruptHardKill 进程自己退出。
+// 脚本的第一条语句就是那次原生调用,Interrupt 只可能在它里面发出。
 func TestAdversarialNativeCallThatCannotBeInterruptedEndsTheProcess(t *testing.T) {
 	t.Parallel()
-	a := attack(t, `Array.from(new Float64Array(6000000)).sort(); return [];`)
+	a := attack(t, endlessNativeCall+` return [];`)
 	response, exit := a.outcome(t)
 	if response != nil || exit != exitUnresponsive {
 		t.Fatalf("response %v, exit code %d; stderr: %s", response, exit, a.host.stderr.String())
 	}
-	if took := a.elapsed(); took < productionLimits.interruptHardKill || took > adversaryPatience {
+	if took := a.elapsed(); took < productionLimits.jsTimePerCall+productionLimits.interruptHardKill || took > adversaryPatience {
 		t.Fatalf("exited after %v", took)
 	}
-	t.Logf("打不断的原生调用(600 万个数的 sort):%v 后进程以退出码 %d 退出", a.elapsed().Round(time.Millisecond), exit)
+	if stderr := a.host.stderr.String(); !strings.Contains(stderr, "did not stop") {
+		t.Fatalf("stderr does not name the hard line: %s", stderr)
+	}
+	t.Logf("打不断的原生调用:%v 后进程以退出码 %d 退出", a.elapsed().Round(time.Millisecond), exit)
 }
 
 // 原生递归(编译六万层嵌套括号的正则)不经过 goja 的调用栈上限:goroutine 栈撑到 maxGoStackBytes 时 Go 运行时直接 fatal,
@@ -360,7 +402,7 @@ func TestAdversarialNativeRecursionHitsTheGoStackLimit(t *testing.T) {
 
 func TestAdversarialEngineDisconnectDuringANativeCallExitsAtOnce(t *testing.T) {
 	t.Parallel()
-	a := attack(t, `ctx.log("sorting"); Array.from(new Float64Array(6000000)).sort(); return [];`)
+	a := attack(t, `ctx.log("entering"); `+endlessNativeCall+` return [];`)
 	a.host.hostRequest("host/log")
 	closed := time.Now()
 	a.host.in.Close()

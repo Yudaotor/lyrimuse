@@ -21,6 +21,10 @@ import (
 
 const testWait = 60 * time.Second
 
+// endlessNativeCall 是一条脚本语句:在一个只有 length 的对象的 2^53-1 个下标里找一个不存在的值。它是一次原生调用,
+// 不回解释器(Interrupt 打不断)、不占内存、自己结束不了,所以脚本一执行到它就确定卡在原生调用里,跟机器快慢无关。
+const endlessNativeCall = `Array.prototype.indexOf.call({ length: 2 ** 53 - 1 }, 1);`
+
 type syncBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
