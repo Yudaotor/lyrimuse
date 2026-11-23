@@ -1,15 +1,33 @@
 import Foundation
 import LyrimuseCore
 
-/// 遥测里的「改过默认值的设置项」:当前设置跟一份全默认的设置逐项比,只发不一样的那些属性名,不发值。
+/// 遥测里的「改过默认值的设置项」:当前设置跟一份全默认的设置逐项比,只发不一样的那些属性名,不发值;
+/// 多选一设置另发此刻的取值(`telemetrySettingChoices`,见 14 章决策 245)。
 /// 每个 `@Published` 属性要么在 `telemetrySettingValues()` 里,要么在 `telemetryExcludedSettings` 里(selftest telemetry 组扫源码核对);
 /// 新加设置时两处选一处加。见 14 章决策 169。
 extension AppSettings {
     /// 不比的属性:状态记号、发心跳时一定开着的遥测开关、每台随机生成的访问令牌、由颜色和字体名算出来的派生值。
     static let telemetryExcludedSettings: Set<String> = ["backgroundColor", "backgroundIsVisible", "browserJSVerifiedAt", "browserPlatformPairs", "foregroundColor", "hasCompletedOnboarding", "hasOfferedICloudImport", "hasSeenChineseLyrics", "hasShownMenuBarPositionHint", "karaokeUnsungColor", "mainFont", "manualBrowserFamilies", "notchMainDetailFont", "notchMainFont", "notchMainNSFont", "notchScreenID", "notchSecondaryFont", "notchSecondaryNSFont", "obsLyricsToken", "overlayNSFonts", "previewFont", "previewRomanizationFont", "romanizationFont", "telemetryEnabled", "textStrokeColor", "translationFont", "webLyricsToken"]
 
+    /// 枚举类设置里有意不报取值的(`setting_values`)。别的枚举类设置都要登记进 Core `TelemetrySettingChoices.values`,
+    /// selftest telemetry 组扫源码核对;新加枚举设置时两处选一处加。
+    static let telemetryUnreportedChoiceSettings: Set<String> = []
+
     /// 属性名 → 可比较的值(`Telemetry.settingFingerprint`)。
     func telemetrySettingValues() -> [String: String] {
+        Dictionary(telemetrySettingEntries().map { ($0.0, Telemetry.settingFingerprint($0.1)) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// 多选一设置此刻的取值(属性名 → 取值),只留 Core `TelemetrySettingChoices.values` 登记的设置和取值。
+    func telemetrySettingChoices() -> [String: String] {
+        var current: [String: String] = [:]
+        for (name, value) in telemetrySettingEntries() where current[name] == nil {
+            current[name] = TelemetrySettingChoices.choice(value)
+        }
+        return TelemetrySettingChoices.reported(current)
+    }
+
+    private func telemetrySettingEntries() -> [(String, Any)] {
         let values: [(String, Any)] = [
             ("overlayLyricsKaraoke", overlayLyricsKaraoke),
             ("notchLyricsKaraoke", notchLyricsKaraoke),
@@ -264,7 +282,7 @@ extension AppSettings {
             ("followsCoverArt", followsCoverArt),
             ("customColorThemes", customColorThemes),
         ]
-        return Dictionary(values.map { ($0.0, Telemetry.settingFingerprint($0.1)) }, uniquingKeysWith: { a, _ in a })
+        return values
     }
 
     /// 全默认的那一份:拿一个只活在内存里的 `InMemoryUserDefaults` 造一份设置,构造时的迁移只写进它。别换回临时的

@@ -32,6 +32,78 @@ const LYRICS_WORD_FORMATS = ["yrc", "ttml", "qrc", "krc", "enhanced-lrc"];
 const LYRIC_SOURCES = ["netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "import", "subtitles", "unknown", "other"];
 const LYRIC_SOURCE_RESULTS = ["word", "line", "plain"];
 const MAX_LYRIC_SOURCE_KEYS = 40;
+// 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
+// TelemetrySettingChoices.values 逐字一致(同样的顺序),selftest telemetry 组核对。见 14 章决策 245。
+const SETTING_CHOICES = {
+  lyricsChineseVariant: ["off", "simplified", "traditional"],
+  japaneseReadingStyle: ["romaji", "kana"],
+  obsSongCard: ["off", "always", "songChange"],
+  discordStatusDisplay: ["title", "artist", "player"],
+  discordListeningName: ["title", "artist", "player"],
+  discordBadge: ["lyrimuse", "player", "none"],
+  discordLine1: ["title", "artist", "titleArtist", "artistTitle", "album", "lyric", "none"],
+  discordLine2: ["title", "artist", "titleArtist", "artistTitle", "album", "lyric", "none"],
+  discordLine3: ["title", "artist", "titleArtist", "artistTitle", "album", "lyric", "none"],
+  overlayDuetAlignmentOverride: ["automatic", "leading", "center", "trailing"],
+  overlayLineOverflow: ["wrap", "scroll"],
+  overlayNextLineArrangement: ["below", "alternate"],
+  touchBarLyricsColorMode: ["white", "cover", "custom", "rainbow"],
+  touchBarSecondaryLine: ["off", "nextLine", "translation", "romanization"],
+  touchBarSecondaryFallback: ["nextLine", "mainOnly"],
+  touchBarArtworkSide: ["leading", "trailing"],
+  touchBarControlsSide: ["leading", "trailing"],
+  touchBarLyricsAlignment: ["automatic", "leading", "center", "trailing"],
+  menuBarLyricsAlignment: ["automatic", "leading", "center", "trailing"],
+  menuBarLyricsWidthMode: ["fixed", "adaptive"],
+  menuBarLyricsIconPosition: ["off", "leading", "trailing"],
+  menuBarLyricsPlacement: ["statusItem", "screenCenter"],
+  menuBarLyricsFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  menuBarSecondaryLine: ["off", "nextLine", "translation", "romanization"],
+  menuBarSecondaryFallback: ["nextLine", "mainOnly"],
+  menuBarIconStyle: ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys", "tuningfork", "disc", "vinyl"],
+  menuBarIconShowsArtwork: ["false", "true"],
+  menuBarIconSize: ["small", "standard", "large"],
+  menuBarLyricsContent: ["lyrics", "translation", "title", "titleArtist"],
+  textStrokeWidth: ["thin", "standard", "thick"],
+  notchProgressLineStyle: ["bottom", "ears"],
+  overlayPlacementMode: ["free", "topCenter", "bottomCenter"],
+  appearanceMode: ["system", "light", "dark"],
+  notchCardStyle: ["solidBlack", "frostedGlass", "darkGradient", "coverArt"],
+  notchExpandedCardStyle: ["inherit", "solidBlack", "frostedGlass", "darkGradient", "coverArt"],
+  lyricsWindowBackgroundMode: ["artwork", "solid", "gradient", "glass"],
+  lyricsWindowFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  lyricsWindowKaraokeFill: ["text", "artwork", "custom"],
+  lyricsWindowLyricsAlignment: ["automatic", "leading", "center", "trailing"],
+  lyricsWindowRomanizationFontWeight: ["inherit", "light", "regular", "medium", "semibold", "bold", "heavy"],
+  lyricsWindowTranslationFontWeight: ["inherit", "light", "regular", "medium", "semibold", "bold", "heavy"],
+  lyricsWindowMiniBackgroundMode: ["artwork", "solid", "gradient", "glass"],
+  lyricsWindowMiniGradientDirection: ["vertical", "horizontal"],
+  lyricsWindowMiniLineOverflow: ["wrap", "scroll"],
+  lyricsWindowMiniLyricsLayout: ["oneLine", "compact", "list"],
+  lyricsWindowMiniFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  lyricsWindowMiniKaraokeFill: ["text", "artwork", "custom"],
+  lyricsWindowTextColorMode: ["auto", "light", "dark", "custom"],
+  lyricsWindowMiniTextColorMode: ["auto", "light", "dark", "custom"],
+  lyricsWindowGlassIntensity: ["ultraThin", "thin", "regular", "thick", "ultraThick"],
+  lyricsWindowMiniGlassIntensity: ["ultraThin", "thin", "regular", "thick", "ultraThick"],
+  lyricsWindowGradientDirection: ["vertical", "horizontal"],
+  notchEqualizerEar: ["left", "right"],
+  notchExpandedLyricListLines: ["3", "5", "7"],
+  notchLyricRowArtworkPosition: ["left", "right"],
+  notchLyricsAlignment: ["automatic", "leading", "center", "trailing"],
+  notchLyricsColor: ["accent", "custom", "rainbow"],
+  notchSecondaryLine: ["off", "nextLine", "translation", "romanization"],
+  notchSecondaryFallback: ["nextLine", "mainOnly"],
+  notchFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  notchLeftEar: ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"],
+  notchRightEar: ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"],
+  overlayFontWeight: ["light", "regular", "medium", "semibold", "bold", "heavy"],
+  overlayGlassIntensity: ["ultraThin", "thin", "regular", "thick", "ultraThick"],
+};
+const MAX_SETTING_CHOICES = 80;
+// 设置里菜单栏图标是 12 种样式加「专辑封面」在同一格里选:开着封面时样式不生效,统计时记到 menuBarIconStyle 的 artwork 下,
+// 这一组之和就是报了的台数。
+const ICON_ARTWORK = "artwork";
 const SONG_LANGUAGES = ["zh", "yue", "ja", "ko", "ru", "uk", "bg", "be", "sr", "mk", "kk", "el", "th", "ar", "hi", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "en", "es", "pt", "fr", "de", "it", "nl", "sv", "pl", "tr", "vi", "he", "other"];
 // 卡顿概况(Core TelemetryHang)的取值,跟 Core 那几份名单一致,selftest telemetry 组核对。
 const HANG_DURATIONS = ["5-10s", "10-30s", "30s+", "unrecovered"];
@@ -200,6 +272,17 @@ function lyricSourceCounts(v) {
   return out;
 }
 
+// setting_values:只收「SETTING_CHOICES 里的设置: 它名单里的取值」,按名单顺序最多 MAX_SETTING_CHOICES 个,别的键丢掉。
+function settingChoices(v) {
+  const out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [setting, values] of Object.entries(SETTING_CHOICES)) {
+    if (Object.keys(out).length >= MAX_SETTING_CHOICES) break;
+    if (Object.hasOwn(v, setting) && values.includes(v[setting])) out[setting] = v[setting];
+  }
+  return out;
+}
+
 function int(v, min, max) {
   return Number.isInteger(v) && v >= min && v <= max ? v : null;
 }
@@ -256,6 +339,8 @@ function cleanFeatures(f) {
     // 逐字歌词格式:保持 App 给的顺序(第一个是主格式),只收名单里的、去重。旧版 App 不发,记成空。
     lyrics_word_formats: Array.isArray(f.lyrics_word_formats)
       ? [...new Set(f.lyrics_word_formats.filter((v) => LYRICS_WORD_FORMATS.includes(v)))] : [],
+    // 多选一设置的取值。旧版 App 不发时不带这个键(JSON 里没有),跟「报了、一项都不在名单里」的 {} 分开。
+    setting_values: f.setting_values === undefined ? undefined : settingChoices(f.setting_values),
   };
 }
 
@@ -768,6 +853,9 @@ function computeStats(raw, { days, now, includeExcluded }) {
                                  installs: lyricSourceInstalls[source].size }))
         .sort((a, b) => b.songs - a.songs || byText(a.source, b.source)),
     },
+    // 多选一设置各取值的台数:按每台窗口内最近那条心跳算,一台只算一次;reports 是这条心跳报了 setting_values 的台数
+    // (旧版 App 不报,不算进来)。每个设置列出名单里的全部取值(0 台也列),按台数从多到少,同数按名单顺序。
+    setting_values: settingValueStats(rows),
     machines: rows.length,
     crashes: crashes.results.map(({ versions, ...c }) => {
       const sorted = (versions || "").split(",").filter(Boolean).sort(compareVersions);
@@ -775,6 +863,20 @@ function computeStats(raw, { days, now, includeExcluded }) {
                frames: safeJSON(c.frames, []), exception_frames: safeJSON(c.exception_frames, []), reasons: safeJSON(c.reasons, []) };
     }),
   };
+}
+
+function settingValueStats(rows) {
+  const reported = rows.map((r) => r.features.setting_values).filter((v) => v && typeof v === "object");
+  const settings = Object.entries(SETTING_CHOICES).map(([setting, values]) => {
+    const counts = new Map((setting === "menuBarIconStyle" ? [...values, ICON_ARTWORK] : values).map((v) => [v, 0]));
+    for (const sv of reported) {
+      const v = setting === "menuBarIconStyle" && sv.menuBarIconShowsArtwork === "true" ? ICON_ARTWORK : sv[setting];
+      if (counts.has(v)) counts.set(v, counts.get(v) + 1);
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    return { setting, n: sorted.reduce((n, [, c]) => n + c, 0), values: sorted };
+  });
+  return { reports: reported.length, settings };
 }
 
 // events 的 windows / stack 已解析(loadStatsRows)。
@@ -963,6 +1065,10 @@ function render(s) {
     '<div class="card"><h2>歌词来源(首,逐字 / 逐行 / 纯文本)</h2>' + table(((s.lyric_sources || {}).sources || []).map((r) =>
       [r.source + "(" + r.word + " / " + r.line + " / " + r.plain + ")", r.songs]),
       ((s.lyric_sources || {}).sources || []).reduce((n, r) => n + r.songs, 0)) + "</div></div>";
+  const sv = s.setting_values || { reports: 0, settings: [] };
+  html += '<div class="card"><h2>设置取值(台,每台按最近一次上报' + (sv.reports ? ",报了的 " + sv.reports + " 台" : "") + ")</h2>" +
+    (sv.reports ? '<div class="grid">' + sv.settings.map((g) => "<div><h2>" + esc(g.setting) + "</h2>" + table(g.values, g.n) + "</div>").join("") +
+      "</div>" : '<p class="muted">还没有数据</p>') + "</div>";
   const hg = s.hangs || {};
   if (hg.detailed) {
     const ctx = hg.context || {};

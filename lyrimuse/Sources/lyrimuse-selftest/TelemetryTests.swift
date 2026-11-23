@@ -1229,7 +1229,7 @@ func runTelemetryTests() {
                                          webPlatforms: ["youtube-music"], showInDock: true, launchAtLogin: true,
                                          betaUpdates: false, installMethod: "homebrew",
                                          settingsChanged: ["notchGestures"], permissionsMissing: ["automation.apple_music"],
-                                         lyricsWordFormats: ["ttml"])
+                                         lyricsWordFormats: ["ttml"], settingValues: ["menuBarIconStyle": "vinyl"])
         let beat = TelemetryHeartbeat(installID: "i", day: "2026-10-31", env: env, features: features,
                                       activity: [TelemetryActivityDay(day: "2026-10-30")])
         func keys(_ value: some Encodable) -> [String] {
@@ -1293,8 +1293,9 @@ func runTelemetryTests() {
         let fields = keys(regional) + keys(features) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang)
             + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames"]
             + TelemetryAction.allCases.map(\.rawValue)
-        expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats"].allSatisfy(keys(features).contains),
-                    true, "心跳: 功能快照带安装渠道、改过的设置、缺的权限、逐字歌词格式")
+        expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values"]
+                        .allSatisfy(keys(features).contains),
+                    true, "心跳: 功能快照带安装渠道、改过的设置、缺的权限、逐字歌词格式、多选一设置的取值")
         let missing = fields.filter { !worker.contains($0) }
         expectEqual(missing, [], "Worker: 认得 App 发的每个字段")
         // 卡顿概况的取值 Worker 按白名单收,名单跟 Core 不一致的那一档会被静默丢掉。
@@ -1690,5 +1691,135 @@ func runTelemetryTests() {
         expectEqual(compared.subtracting(published).sorted(), [], "设置快照: 比的都是真实存在的设置")
         expectEqual(sourceHas(settings, "init(defaults: UserDefaults = .standard) {\n        self.defaults = defaults"), true,
                     "设置快照: 全默认的那一份用临时域构造,平时照旧用系统的")
+    }
+
+    do {
+        print("\n== 遥测:多选一设置的取值(setting_values)==")
+        let inherit = TelemetrySettingChoices.inherit
+        expectEqual([TelemetrySettingChoices.choice(OverlayFontWeight.bold), TelemetrySettingChoices.choice(Optional(OverlayFontWeight.light)),
+                     TelemetrySettingChoices.choice(OverlayFontWeight?.none), TelemetrySettingChoices.choice(""),
+                     TelemetrySettingChoices.choice("bold"), TelemetrySettingChoices.choice(true), TelemetrySettingChoices.choice(5)],
+                    ["bold", "light", inherit, inherit, "bold", "true", "5"],
+                    "取值写法: 枚举取 rawValue,可选值为 nil、空串记 inherit,开关和整数写成字符串")
+        expectEqual([TelemetrySettingChoices.choice(0.5), TelemetrySettingChoices.choice(Set(["a"])),
+                     TelemetrySettingChoices.choice(RomanizationScripts.japanese), TelemetrySettingChoices.choice(["k": "v"])],
+                    [nil, nil, nil, nil], "取值写法: 小数、集合、选项集、字典不报")
+        expectEqual(TelemetrySettingChoices.reported(["menuBarIconStyle": "vinyl", "menuBarIconSize": "huge", "fontFamilyName": "PingFang SC",
+                                                      "unknownSetting": "x", "notchExpandedCardStyle": inherit]),
+                    ["menuBarIconStyle": "vinyl", "notchExpandedCardStyle": inherit],
+                    "只留名单里的设置、名单里的取值(字体名这类自由文本、名单外的取值和设置都丢掉)")
+        let allowedSettings = TelemetrySettingChoices.values.map(\.setting)
+        expectEqual(Set(allowedSettings).count == allowedSettings.count && allowedSettings.count <= TelemetrySettingChoices.maxSettings
+                        && TelemetrySettingChoices.values.allSatisfy { !$0.values.isEmpty && Set($0.values).count == $0.values.count },
+                    true, "名单: 设置不重复、不超过上限,每个设置的取值不空不重复")
+        let features = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+                                         translation: false, romanization: false, machineTranslation: false, accounts: [],
+                                         trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false,
+                                         settingValues: ["menuBarIconStyle": "vinyl", "fontFamilyName": "PingFang SC"])
+        let encoded = String(data: (try? JSONEncoder().encode(features)) ?? Data(), encoding: .utf8) ?? ""
+        expectEqual(features.settingValues, ["menuBarIconStyle": "vinyl"], "功能快照: 构造时就按名单筛")
+        expectEqual(encoded.contains(#""setting_values":{"menuBarIconStyle":"vinyl"}"#), true, "功能快照: 编码成 setting_values")
+        let bare = TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart", lyricsSourcesEnabled: 1,
+                                     translation: false, romanization: false, machineTranslation: false, accounts: [],
+                                     trustedPlayers: [], webPlatforms: [], showInDock: false, launchAtLogin: false, betaUpdates: false)
+        expectEqual(String(data: (try? JSONEncoder().encode(bare)) ?? Data(), encoding: .utf8)?.contains("setting_values"), false,
+                    "功能快照: 没给取值时不带这个键")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let worker = sourceText("../../telemetry-worker/src/index.js")
+        let workerList = "const SETTING_CHOICES = { " + TelemetrySettingChoices.values.map { entry in
+            entry.setting + ": [" + entry.values.map { "\"\($0)\"" }.joined(separator: ", ") + "],"
+        }.joined(separator: " ") + " };"
+        expectEqual(sourceHas(worker, workerList), true, "Worker: SETTING_CHOICES 跟 Core TelemetrySettingChoices.values 逐字一致(含顺序)")
+        expectEqual(worker.contains("const MAX_SETTING_CHOICES = \(TelemetrySettingChoices.maxSettings);")
+                        && sourceHas(worker, "setting_values: f.setting_values === undefined ? undefined : settingChoices(f.setting_values),")
+                        && sourceHas(worker, "setting_values: settingValueStats(rows),"),
+                    true, "Worker: 上限跟 Core 一致,按名单收(旧版不发时不带),统计带分布")
+
+        // 名单要覆盖设置里全部枚举类设置,取值跟各枚举的 rawValue 一致:App 的枚举 selftest 拿不到类型,按源码读。
+        let settings = sourceText("lyrimuse/Settings/AppSettings.swift")
+        let snapshot = sourceText("lyrimuse/Settings/AppSettings+Telemetry.swift")
+        func orderedCaptures(_ pattern: String, in text: String, group: Int = 1) -> [String] {
+            guard let re = try? NSRegularExpression(pattern: pattern) else { return [] }
+            return re.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+                Range($0.range(at: group), in: text).map { String(text[$0]) }
+            }
+        }
+        var types: [String: String] = [:]
+        let declRE = #"@Published (?:private\(set\) )?var ([A-Za-z0-9_]+): ([^={\n]+?)\s*[={]"#
+        for (name, type) in zip(orderedCaptures(declRE, in: settings), orderedCaptures(declRE, in: settings, group: 2)) { types[name] = type }
+        let compared = orderedCaptures(#"\("([A-Za-z0-9_]+)", \1\)"#, in: snapshot)
+        let unreportedLine = snapshot.components(separatedBy: "\n").first { $0.contains("static let telemetryUnreportedChoiceSettings") } ?? ""
+        let unreported = Set(orderedCaptures(#""([A-Za-z0-9_]+)""#, in: unreportedLine))
+        var enumBodies: [String: String] = [:]
+        for dir in ["lyrimuse", "LyrimuseCore"] {
+            let base = root.appendingPathComponent(dir)
+            guard let walker = FileManager.default.enumerator(atPath: base.path) else { continue }
+            for case let rel as String in walker where rel.hasSuffix(".swift") {
+                guard let text = try? String(contentsOfFile: base.appendingPathComponent(rel).path, encoding: .utf8),
+                      sourceBytes(text, contain: ": String") else { continue }
+                for name in orderedCaptures(#"\benum ([A-Za-z0-9_]+): String\b"#, in: text) where enumBodies[name] == nil {
+                    enumBodies[name] = sourceBody("enum \(name): String", in: text)
+                }
+            }
+        }
+        func enumRawValues(_ body: String) -> [String] {
+            var depth = 0
+            var out: [String] = []
+            for line in body.components(separatedBy: "\n") {
+                let code = (line.components(separatedBy: "//").first ?? "").trimmingCharacters(in: .whitespaces)
+                if depth == 1, code.hasPrefix("case ") {
+                    for item in code.dropFirst(5).split(separator: ",") {
+                        let pieces = item.components(separatedBy: "=")
+                        let name = pieces[0].trimmingCharacters(in: CharacterSet(charactersIn: " `"))
+                        guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) else { continue }
+                        out.append(pieces.count == 2 ? pieces[1].trimmingCharacters(in: CharacterSet(charactersIn: " \"")) : name)
+                    }
+                }
+                depth += code.filter { $0 == "{" }.count - code.filter { $0 == "}" }.count
+            }
+            return out
+        }
+        func enumName(_ type: String) -> String {
+            String(type.trimmingCharacters(in: CharacterSet(charactersIn: "?")).split(separator: ".").last ?? "")
+        }
+        expectEqual([enumRawValues(enumBodies["OverlayFontWeight"] ?? ""), enumRawValues(enumBodies["LyricSecondaryLine"] ?? ""),
+                     enumRawValues(enumBodies["OverlayDuetAlignmentOverride"] ?? "")],
+                    [OverlayFontWeight.allCases.map(\.rawValue), LyricSecondaryLine.allCases.map(\.rawValue),
+                     OverlayDuetAlignmentOverride.allCases.map(\.rawValue)],
+                    "名单守卫: 按源码读出的枚举取值跟 Core 枚举的 allCases 一致(读法本身没读错)")
+        let enumSettings = compared.filter { enumBodies[enumName(types[$0] ?? "")] != nil }
+        expectEqual(enumSettings.count >= 55, true, "名单守卫: 读到了设置里的枚举类设置(\(enumSettings.count) 个,守卫自身没跑空)")
+        expectEqual(enumSettings.filter { !allowedSettings.contains($0) && !unreported.contains($0) }, [],
+                    "名单: 设置里每个枚举类设置要么登记取值,要么写进 telemetryUnreportedChoiceSettings")
+        expectEqual(allowedSettings, compared.filter(allowedSettings.contains), "名单: 设置都在比较清单里,按它的顺序排")
+        // 名单里不是枚举的几项单独写明取值,别的类型(字体名、颜色这类自由文本)进名单会在这里红。
+        let special: [String: [String]] = [
+            "menuBarIconShowsArtwork": ["false", "true"],
+            "notchExpandedLyricListLines": NotchExpandedMetrics.lyricListLineCounts.map(String.init),
+            "lyricsWindowRomanizationFontWeight": [inherit] + OverlayFontWeight.allCases.map(\.rawValue),
+            "lyricsWindowTranslationFontWeight": [inherit] + OverlayFontWeight.allCases.map(\.rawValue),
+        ]
+        let mismatched = TelemetrySettingChoices.values.filter { entry in
+            let type = types[entry.setting] ?? ""
+            if let body = enumBodies[enumName(type)], special[entry.setting] == nil {
+                return entry.values != (type.hasSuffix("?") ? [inherit] : []) + enumRawValues(body)
+            }
+            return entry.values != special[entry.setting]
+        }.map(\.setting)
+        expectEqual(mismatched, [], "名单: 每个设置的取值跟它的枚举 allCases(可选值前加 inherit)或写明的取值逐字一致")
+        expectEqual(TelemetrySettingChoices.values.first { $0.setting == "menuBarIconStyle" }?.values.count, 12,
+                    "名单: 菜单栏图标 12 种样式都在")
+
+        let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
+        expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
+                              "settingValues: settings.telemetrySettingChoices())")
+                        && sourceHas(sourceBody("func previewHeartbeat() async throws -> Data", in: service), "features: await features(),")
+                        && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: snapshot),
+                                     "TelemetrySettingChoices.reported(current)"),
+                    true, "接线: 心跳和本机预览(debug/telemetry-preview)都带当前取值,发出前按名单筛")
     }
 }

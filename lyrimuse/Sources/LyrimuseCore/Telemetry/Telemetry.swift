@@ -178,6 +178,109 @@ public enum TelemetryLyricSource {
     }
 }
 
+/// 多选一设置(枚举 / 分段 / 下拉,取值是固定几种之一)此刻选的是哪一项:心跳功能快照里的 `setting_values`,AppSettings 属性名 → 取值。
+/// 只发这份名单里的设置、名单里的取值;自由文本(字体名、颜色值、路径、模板)、连续数值、开关不在名单里,开关改没改由
+/// `settings_changed` 推得出。例外是 `menuBarIconShowsArtwork`:设置里「专辑封面」跟 12 种图标样式是同一格里选的。
+/// 名单按 `AppSettings.telemetrySettingValues()` 的顺序,取值按各枚举 `allCases` 的顺序;Worker 的 `SETTING_CHOICES` 跟它逐字一致,
+/// selftest telemetry 组核对名单跟各枚举的 rawValue、跟 Worker、跟设置里的全部枚举类设置。见 14 章决策 245。
+public enum TelemetrySettingChoices {
+    /// 跟随别处的那一档(可选值为 nil、存空串)记成这个。
+    public static let inherit = "inherit"
+    /// 最多发几个设置,跟 Worker 的 `MAX_SETTING_CHOICES` 一致。
+    public static let maxSettings = 80
+    public static let values: [(setting: String, values: [String])] = [
+        ("lyricsChineseVariant", ["off", "simplified", "traditional"]),
+        ("japaneseReadingStyle", ["romaji", "kana"]),
+        ("obsSongCard", ["off", "always", "songChange"]),
+        ("discordStatusDisplay", ["title", "artist", "player"]),
+        ("discordListeningName", ["title", "artist", "player"]),
+        ("discordBadge", ["lyrimuse", "player", "none"]),
+        ("discordLine1", ["title", "artist", "titleArtist", "artistTitle", "album", "lyric", "none"]),
+        ("discordLine2", ["title", "artist", "titleArtist", "artistTitle", "album", "lyric", "none"]),
+        ("discordLine3", ["title", "artist", "titleArtist", "artistTitle", "album", "lyric", "none"]),
+        ("overlayDuetAlignmentOverride", ["automatic", "leading", "center", "trailing"]),
+        ("overlayLineOverflow", ["wrap", "scroll"]),
+        ("overlayNextLineArrangement", ["below", "alternate"]),
+        ("touchBarLyricsColorMode", ["white", "cover", "custom", "rainbow"]),
+        ("touchBarSecondaryLine", ["off", "nextLine", "translation", "romanization"]),
+        ("touchBarSecondaryFallback", ["nextLine", "mainOnly"]),
+        ("touchBarArtworkSide", ["leading", "trailing"]),
+        ("touchBarControlsSide", ["leading", "trailing"]),
+        ("touchBarLyricsAlignment", ["automatic", "leading", "center", "trailing"]),
+        ("menuBarLyricsAlignment", ["automatic", "leading", "center", "trailing"]),
+        ("menuBarLyricsWidthMode", ["fixed", "adaptive"]),
+        ("menuBarLyricsIconPosition", ["off", "leading", "trailing"]),
+        ("menuBarLyricsPlacement", ["statusItem", "screenCenter"]),
+        ("menuBarLyricsFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("menuBarSecondaryLine", ["off", "nextLine", "translation", "romanization"]),
+        ("menuBarSecondaryFallback", ["nextLine", "mainOnly"]),
+        ("menuBarIconStyle", ["classic", "note", "noteList", "quarternotes", "waveform", "equalizer", "mic", "metronome", "pianokeys", "tuningfork", "disc", "vinyl"]),
+        ("menuBarIconShowsArtwork", ["false", "true"]),
+        ("menuBarIconSize", ["small", "standard", "large"]),
+        ("menuBarLyricsContent", ["lyrics", "translation", "title", "titleArtist"]),
+        ("textStrokeWidth", ["thin", "standard", "thick"]),
+        ("notchProgressLineStyle", ["bottom", "ears"]),
+        ("overlayPlacementMode", ["free", "topCenter", "bottomCenter"]),
+        ("appearanceMode", ["system", "light", "dark"]),
+        ("notchCardStyle", ["solidBlack", "frostedGlass", "darkGradient", "coverArt"]),
+        ("notchExpandedCardStyle", ["inherit", "solidBlack", "frostedGlass", "darkGradient", "coverArt"]),
+        ("lyricsWindowBackgroundMode", ["artwork", "solid", "gradient", "glass"]),
+        ("lyricsWindowFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("lyricsWindowKaraokeFill", ["text", "artwork", "custom"]),
+        ("lyricsWindowLyricsAlignment", ["automatic", "leading", "center", "trailing"]),
+        ("lyricsWindowRomanizationFontWeight", ["inherit", "light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("lyricsWindowTranslationFontWeight", ["inherit", "light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("lyricsWindowMiniBackgroundMode", ["artwork", "solid", "gradient", "glass"]),
+        ("lyricsWindowMiniGradientDirection", ["vertical", "horizontal"]),
+        ("lyricsWindowMiniLineOverflow", ["wrap", "scroll"]),
+        ("lyricsWindowMiniLyricsLayout", ["oneLine", "compact", "list"]),
+        ("lyricsWindowMiniFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("lyricsWindowMiniKaraokeFill", ["text", "artwork", "custom"]),
+        ("lyricsWindowTextColorMode", ["auto", "light", "dark", "custom"]),
+        ("lyricsWindowMiniTextColorMode", ["auto", "light", "dark", "custom"]),
+        ("lyricsWindowGlassIntensity", ["ultraThin", "thin", "regular", "thick", "ultraThick"]),
+        ("lyricsWindowMiniGlassIntensity", ["ultraThin", "thin", "regular", "thick", "ultraThick"]),
+        ("lyricsWindowGradientDirection", ["vertical", "horizontal"]),
+        ("notchEqualizerEar", ["left", "right"]),
+        ("notchExpandedLyricListLines", ["3", "5", "7"]),
+        ("notchLyricRowArtworkPosition", ["left", "right"]),
+        ("notchLyricsAlignment", ["automatic", "leading", "center", "trailing"]),
+        ("notchLyricsColor", ["accent", "custom", "rainbow"]),
+        ("notchSecondaryLine", ["off", "nextLine", "translation", "romanization"]),
+        ("notchSecondaryFallback", ["nextLine", "mainOnly"]),
+        ("notchFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("notchLeftEar", ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"]),
+        ("notchRightEar", ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"]),
+        ("overlayFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
+        ("overlayGlassIntensity", ["ultraThin", "thin", "regular", "thick", "ultraThick"]),
+    ]
+
+    /// 设置当前值 → 上报写法:枚举取 rawValue,可选值为 nil、空串记 `inherit`,整数和开关写成字符串;别的类型(小数、集合、选项集)为 nil。
+    public static func choice(_ value: Any) -> String? {
+        let mirror = Mirror(reflecting: value)
+        if mirror.displayStyle == .optional {
+            guard let wrapped = mirror.children.first?.value else { return inherit }
+            return choice(wrapped)
+        }
+        if let raw = value as? any RawRepresentable, let text = raw.rawValue as? String { return text.isEmpty ? inherit : text }
+        switch value {
+        case let text as String: return text.isEmpty ? inherit : text
+        case let flag as Bool: return flag ? "true" : "false"
+        case let number as Int: return String(number)
+        default: return nil
+        }
+    }
+
+    /// 只留名单里的设置、名单里的取值,最多 `maxSettings` 个。
+    public static func reported(_ current: [String: String]) -> [String: String] {
+        var out: [String: String] = [:]
+        for (setting, allowed) in values where out.count < maxSettings {
+            if let value = current[setting], allowed.contains(value) { out[setting] = value }
+        }
+        return out
+    }
+}
+
 /// 一首歌的语言(活动里的 `languages`,ISO 639-1 代码)。按歌词正文判,没有歌词的歌不记。见 14 章决策 171。
 public enum TelemetrySongLanguage: String, CaseIterable, Codable, Sendable {
     case zh, yue, ja, ko
@@ -343,13 +446,16 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
     /// 歌词文件夹里逐字歌词存成的格式(`LyricsWordFormat` 的 rawValue),保持设置里的顺序:第一个是主格式。
     /// 认不得的、重复的去掉。
     public var lyricsWordFormats: [String]
+    /// 多选一设置此刻的取值(`TelemetrySettingChoices.reported`,属性名 → 取值)。nil 时不发这个键。
+    public var settingValues: [String: String]?
 
     public init(surfaces: [String], playersSelected: [String], lyricsSourceMode: String, lyricsSourcesEnabled: Int,
                 translation: Bool, romanization: Bool, machineTranslation: Bool, accounts: [String],
                 trustedPlayers: [String], webPlatforms: [String],
                 showInDock: Bool, launchAtLogin: Bool, betaUpdates: Bool,
                 installMethod: String? = nil,
-                settingsChanged: [String] = [], permissionsMissing: [String] = [], lyricsWordFormats: [String] = []) {
+                settingsChanged: [String] = [], permissionsMissing: [String] = [], lyricsWordFormats: [String] = [],
+                settingValues: [String: String]? = nil) {
         self.surfaces = surfaces.sorted()
         self.playersSelected = playersSelected.sorted()
         self.lyricsSourceMode = lyricsSourceMode
@@ -369,6 +475,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
         var formats: [String] = []
         for name in lyricsWordFormats where LyricsWordFormat(rawValue: name) != nil && !formats.contains(name) { formats.append(name) }
         self.lyricsWordFormats = formats
+        self.settingValues = settingValues.map(TelemetrySettingChoices.reported)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -379,7 +486,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
         case launchAtLogin = "launch_at_login", betaUpdates = "beta_updates"
         case installMethod = "install_method"
         case settingsChanged = "settings_changed", permissionsMissing = "permissions_missing"
-        case lyricsWordFormats = "lyrics_word_formats"
+        case lyricsWordFormats = "lyrics_word_formats", settingValues = "setting_values"
     }
 }
 
