@@ -56,7 +56,11 @@ func (s *pluginSource) session(ctx context.Context) (*pluginRPCClient, error) {
 		return nil, &StageError{Status: taskPluginError, Detail: "plugin host did not start: " + err.Error()}
 	}
 	client := newPluginRPCClient(transport, s.manifest, s.services, s.limits)
-	if err := client.start(s.text); err != nil {
+	err = client.start(s.text)
+	if s.services.OnStart != nil {
+		s.services.OnStart(err)
+	}
+	if err != nil {
 		if start, ok := err.(*pluginStartError); ok && start.Stage == "load" {
 			s.loadErr = &StageError{Status: taskPluginError, Detail: err.Error()}
 		}
@@ -67,20 +71,35 @@ func (s *pluginSource) session(ctx context.Context) (*pluginRPCClient, error) {
 	return client, nil
 }
 
-// stop 停用这个插件:让它的 plugin-host 收尾退出。之后再用到会另接一条连接。
-func (s *pluginSource) stop() {
+// detach 把当前这条连接从来源上摘下来交给调用方收尾(没有时返回 nil)。之后再用到会另接一条连接。
+func (s *pluginSource) detach() *pluginRPCClient {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	client := s.client
 	s.client = nil
-	s.mu.Unlock()
-	if client != nil {
+	return client
+}
+
+// stop 停用这个插件:让它的 plugin-host 收尾退出。之后再用到会另接一条连接。
+func (s *pluginSource) stop() {
+	if client := s.detach(); client != nil {
 		client.stop()
 	}
 }
 
+// noteTask:在途的任务数变了 delta。
+func (s *pluginSource) noteTask(delta int) {
+	if s.services.OnTask != nil {
+		s.services.OnTask(delta)
+	}
+}
+
 func (s *pluginSource) BeginTask(ctx context.Context, local twoStageTrack) (SearchFetchTask, error) {
+	// 先记任务、再要连接:闲置收尾看到有任务在途就不动这条连接。
+	s.noteTask(1)
 	client, err := s.session(ctx)
 	if err != nil {
+		s.noteTask(-1)
 		return nil, err
 	}
 	deadline, ok := ctx.Deadline()
@@ -136,7 +155,7 @@ func (t *pluginSourceTask) NoteRateLimited(d time.Duration) {
 	t.source.services.Gate.Cooldown(time.Now(), d)
 }
 
-func (t *pluginSourceTask) End() {}
+func (t *pluginSourceTask) End() { t.source.noteTask(-1) }
 
 // pluginWireQuery 把一次查询写成线上的 query。没有的可选字段不带。
 func pluginWireQuery(q *TwoStageQuery) map[string]any {

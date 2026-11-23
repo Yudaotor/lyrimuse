@@ -918,3 +918,13 @@ func (b *lyricSourceBreaker) transportFailureCodes() map[string]string {
 	}
 	return out
 }
+
+// forgetSource 丢掉 source 名下的状态:冷却和连着失败的计数、传输层结局、各端点最近一次答上来的时刻。给被撤掉的
+// 运行时登记来源用(它的源名之后可能再也不出现)。
+func (b *lyricSourceBreaker) forgetSource(source string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.state, source)
+	delete(b.transport, source)
+	delete(b.endpointOK, source)
+}

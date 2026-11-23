@@ -130,6 +130,8 @@ func runSearchLyricsCLI(args []string) {
 		loadLyricSourceBlocksReadOnly(filepath.Join(filepath.Dir(cfgPath), lyricSourceBlocksFileName))
 		// 歌词源的小时 / 每日额度跟常驻引擎记在同一份文件里:这里发的请求一样算数,那边记下的用完了这里也不问(sourcedayquota.go)。
 		useSharedLyricSourceQuota()
+		// 开着的歌词源插件在发任何请求之前登记好;这个进程拉起的 plugin-host 结束前收掉(pluginloader.go)。
+		defer loadLyricPluginsOnce()()
 		// AMLL 索引只读磁盘上那份,核对交给常驻引擎(见 amllIndexRefreshEnabled)。
 		amllIndexRefreshEnabled.Store(false)
 		// 搜的是正在放的这首时,播放器给的身份照常驻进程那样记下,见 notePlaybackIDsFromAppState。

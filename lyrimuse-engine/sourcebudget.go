@@ -191,3 +191,36 @@ func pruneSourceHits(hits []time.Time, now time.Time) []time.Time {
 	}
 	return hits[i:]
 }
+
+// forgetSourceBudget 丢掉 source 的小时额度记录:这个进程记着的,和额度文件里的那一份。别的进程自己还记着的那几条,
+// 它下一次存盘时会并回文件。
+func (g *hostGuard) forgetSourceBudget(source string) {
+	g.budgetSaveMu.Lock()
+	defer g.budgetSaveMu.Unlock()
+	g.mu.Lock()
+	delete(g.sourceHits, source)
+	path := g.budgetPath
+	g.mu.Unlock()
+	if path == "" {
+		return
+	}
+	unlock := exclusiveFileLock(path)
+	defer unlock()
+	var saved map[string][]int64
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &saved) != nil {
+		return
+	}
+	if _, has := saved[source]; !has {
+		return
+	}
+	delete(saved, source)
+	if data, err = json.Marshal(saved); err != nil || writeFileAtomic(path, data) != nil {
+		return
+	}
+	if st, err := os.Stat(path); err == nil {
+		g.mu.Lock()
+		g.budgetMtime = st.ModTime()
+		g.mu.Unlock()
+	}
+}

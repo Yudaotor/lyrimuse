@@ -48,3 +48,10 @@ func acquireLyricSourceSlot(ctx context.Context, host string) (release func(), e
 		return nil, ctx.Err()
 	}
 }
+
+// forgetLyricSourceSlots 丢掉 source 的在途名额通道。给被撤掉的运行时登记来源用;还占着名额的请求照常归还到旧通道上。
+func forgetLyricSourceSlots(source string) {
+	lyricSourceSlotsMu.Lock()
+	defer lyricSourceSlotsMu.Unlock()
+	delete(lyricSourceSlots, source)
+}

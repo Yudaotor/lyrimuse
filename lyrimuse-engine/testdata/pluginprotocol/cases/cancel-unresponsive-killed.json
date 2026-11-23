@@ -1,7 +1,7 @@
 {
   "id": "cancel-unresponsive-killed",
   "category": "cancel",
-  "title": "取消之后 1000 毫秒没有应答:引擎杀掉 plugin-host",
+  "title": "取消之后 1500 毫秒没有应答:引擎杀掉 plugin-host",
   "subject": "engine",
   "covers": ["$/cancelRequest", "lyrics/search"],
   "fixture": {"manifest": "manifests/basic.json", "plugin": "plugins/relay.js"},
@@ -53,7 +53,7 @@
       "from": "engine",
       "message": {"jsonrpc": "2.0", "method": "$/cancelRequest", "params": {"id": {"$var": "s1"}}}
     },
-    {"clock": {"advanceMs": 1000}},
+    {"clock": {"advanceMs": 1500}},
     {"from": "engine", "close": true, "kill": true},
     {"from": "host", "close": true},
     {"observe": {"task": "t1", "outcome": {"status": "CANCELLED"}}}

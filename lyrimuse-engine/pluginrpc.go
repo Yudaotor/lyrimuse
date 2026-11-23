@@ -41,8 +41,10 @@ const (
 	pluginMaxInFlightHostRequests = 64
 	// pluginHeartbeatInterval:要 plugin-host 在有调用在途期间多久报一次心跳。
 	pluginHeartbeatInterval = 1000 * time.Millisecond
-	// pluginCancelKillWait:发出取消之后等这么久还没等到那次调用的应答,就认定对面卡死、杀掉。
-	pluginCancelKillWait = 1000 * time.Millisecond
+	// pluginCancelKillWait:发出取消之后等这么久还没等到那次调用的应答,就认定对面卡死、杀掉。要明显大于对面
+	// 自己的两段时限之和(取消宽限 200 毫秒 + 打断之后 800 毫秒不停就以退出码 87 退出):对面先退,引擎才读得到
+	// 这个死因。见 09 章决策 408。
+	pluginCancelKillWait = 1500 * time.Millisecond
 	// pluginShutdownWait / pluginExitWait:等 shutdown 应答、等对面在 exit 之后退出各多久。
 	pluginShutdownWait = 1000 * time.Millisecond
 	pluginExitWait     = 1000 * time.Millisecond
@@ -129,11 +131,20 @@ type pluginHostServices struct {
 	VerifyHost func(pluginHostInfo) error
 	// AllowUnsandboxed:对面自报没套沙箱时也加载。只给开发和测试用。
 	AllowUnsandboxed bool
+	// OnCall:这条连接上在途的 lyrics/* 调用数变了(delta 是变化量:发出一次 +1,读到它的应答或连接没了时减回去)。
+	// 在持着客户端的锁时调,只许做不等任何东西的事。nil 时不管。
+	OnCall func(delta int)
+	// OnTask:这个插件在途的任务数变了(开一个任务 +1,任务结束或者没开成 -1)。nil 时不管。
+	OnTask func(delta int)
+	// OnStart:一条新连接握手、加载完了(err 为 nil)或者没成(*pluginStartError)。nil 时不管。
+	OnStart func(err error)
 }
 
 // pluginEngineLimits 是引擎握手时声明的上限,零值的项用默认值。
 type pluginEngineLimits struct {
 	MaxLineBytes, MaxResultBytes, MaxInFlightHostRequests int
+	// HeartbeatInterval:要对面在有调用在途期间多久报一次心跳。
+	HeartbeatInterval time.Duration
 }
 
 // pluginWireError 是线上的 error 对象。
@@ -294,6 +305,9 @@ func newPluginRPCClient(transport pluginTransport, manifest *pluginManifest, ser
 	}
 	if limits.MaxInFlightHostRequests == 0 {
 		limits.MaxInFlightHostRequests = pluginMaxInFlightHostRequests
+	}
+	if limits.HeartbeatInterval == 0 {
+		limits.HeartbeatInterval = pluginHeartbeatInterval
 	}
 	c := &pluginRPCClient{
 		transport: transport, manifest: manifest, services: services, limits: limits,
@@ -480,6 +494,7 @@ func (c *pluginRPCClient) handleResponse(fields map[string]json.RawMessage, hasR
 	var orphaned []*pluginHostRequest
 	if p.call != nil {
 		delete(c.calls, p.call.id)
+		c.noteCalls(-1)
 		for hr := range p.call.requests {
 			orphaned = append(orphaned, hr)
 		}
@@ -649,6 +664,13 @@ func (c *pluginRPCClient) finishHostRequest(hr *pluginHostRequest, reply pluginH
 
 // ---- 发请求、等应答 ----
 
+// noteCalls:在途的 lyrics/* 调用数变了 delta。调用方持着 c.mu。
+func (c *pluginRPCClient) noteCalls(delta int) {
+	if delta != 0 && c.services.OnCall != nil {
+		c.services.OnCall(delta)
+	}
+}
+
 // request 发一个请求,返回它的等待槽。连接已经没了时返回的槽是已经结束的(lost)。
 func (c *pluginRPCClient) request(method string, params any, call *pluginCall) *pluginPending {
 	p := &pluginPending{method: method, done: make(chan struct{}), call: call}
@@ -664,6 +686,7 @@ func (c *pluginRPCClient) request(method string, params any, call *pluginCall) *
 	c.pending[id] = p
 	if call != nil {
 		c.calls[call.id] = call
+		c.noteCalls(1)
 	}
 	peerMaxLine := c.peerMaxLine
 	c.mu.Unlock()
@@ -677,8 +700,9 @@ func (c *pluginRPCClient) request(method string, params any, call *pluginCall) *
 		c.mu.Lock()
 		_, mine := c.pending[id]
 		delete(c.pending, id)
-		if call != nil {
+		if call != nil && mine {
 			delete(c.calls, call.id)
+			c.noteCalls(-1)
 		}
 		c.mu.Unlock()
 		if mine {
@@ -730,7 +754,7 @@ func (c *pluginRPCClient) start(source string) error {
 			"maxLineBytes": c.limits.MaxLineBytes, "maxResultBytes": c.limits.MaxResultBytes,
 			"maxInFlightHostRequests": c.limits.MaxInFlightHostRequests,
 		},
-		"heartbeatIntervalMs": pluginHeartbeatInterval.Milliseconds(),
+		"heartbeatIntervalMs": c.limits.HeartbeatInterval.Milliseconds(),
 	}, nil)
 	if !pluginAwait(hello, pluginStartWait) {
 		c.kill()
@@ -973,6 +997,7 @@ func (c *pluginRPCClient) connectionLost(kill bool) {
 	}
 	c.gone = true
 	pending, requests := c.pending, c.requests
+	c.noteCalls(-len(c.calls))
 	c.pending, c.calls, c.requests = map[int64]*pluginPending{}, map[string]*pluginCall{}, map[string]*pluginHostRequest{}
 	c.mu.Unlock()
 	c.dead.Store(true)

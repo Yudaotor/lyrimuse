@@ -174,6 +174,10 @@ func maybeReloadFeatures() {
 			refreshLyricsFullScanEstimate()
 		}()
 	}
+	// 歌词源插件的开关变了:让常驻的那一层马上对一遍(pluginloader.go);它没在跑时什么都不做。
+	if prev != nil && !prev.LyricPlugins.equal(next.LyricPlugins) {
+		kickLyricPlugins()
+	}
 	// 译文语言换了:旧语言的机翻清掉(启动时那一遍管不到运行中的修改,见 invalidateStaleTranslations)。
 	// 放后台:这里可能正被持着 enrichMu 的调用方经 features() 调到,而清理自己要拿那把锁。
 	if prev != nil && prev.LyricsTranslationLanguage != next.LyricsTranslationLanguage {

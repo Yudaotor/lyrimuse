@@ -515,6 +515,9 @@ func main() {
 	log.Printf("%s %s starting (dry-run: %v)", clientName, clientVersion, *dryRun)
 	// 紧跟在版本行后面:排查任何行为差异之前,先把"配置不一样"这个变量排除掉。
 	logFeatureSnapshot()
+	// 歌词源插件(实验总开关默认关,关着时这一层什么都不做):开着的先登记成歌词来源,之后跟着设置和插件目录走,
+	// 见 pluginloader.go。
+	stopLyricPlugins := startLyricPlugins(ctx)
 	// 存量设备封面补传。放后台:它只是把已有的图确认/补到中继上,不该挡住 run()。
 	// 先读回上次的确认记录 —— 记录里还没过期的那些这一轮直接跳过,不重复 HEAD
 	// (见 artworkconfirmed.go 头注:这是把「每次重启约 700 次 KV 读」降到 0 的那一步)。
@@ -548,6 +551,8 @@ func main() {
 	// 常驻进程里播放热路径的保存走 2 秒节流(见 enrichsave.go);退出前把排着的那次补写当场做掉。
 	enableEnrichSaveThrottle()
 	err = run(ctx, cfg, lb)
+	// 自己拉起的 plugin-host 进程在退出前收掉。
+	stopLyricPlugins()
 	flushEnrichSave()
 	// 增量重算攒着的实体表(songentitystore.go)。后台循环收到取消也会写,但 main 不等它,在这里同步再写一次;
 	// 放在缓存落盘之后(18 章决策 8 的顺序)。

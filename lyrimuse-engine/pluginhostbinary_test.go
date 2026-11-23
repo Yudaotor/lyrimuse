@@ -91,9 +91,11 @@ func TestPluginHostBinaryPassesProtocolConformance(t *testing.T) {
 }
 
 // 引擎主包不带脚本运行时:它的依赖只来自标准库和本模块,没有 goja 和 goja 带进来的模块,也没有 plugin-host
-// 自己的包。插件脚本只在 plugin-host 进程里执行;不用插件的人,引擎里一行解释器的代码都没有。
+// 自己的包。插件脚本只在 plugin-host 进程里执行;不用插件的人,引擎里一行解释器的代码都没有。本模块里引擎只许用
+// internal/seatbelt 这一个包(从外面问子进程在不在沙箱里、占多少内存),它自己只依赖标准库。
 func TestEngineDoesNotLinkTheScriptRuntime(t *testing.T) {
 	const self = "github.com/Yudaotor/lyrimuse/lyrimuse-engine"
+	const seatbeltPkg = self + "/internal/seatbelt"
 	for _, tags := range []string{"", "devtools"} {
 		cmd, err := testbin.GoCommand("list", "-deps", "-tags", tags, "-f", "{{.ImportPath}} {{if .Module}}{{.Module.Path}}{{else}}std{{end}}", ".")
 		if err != nil {
@@ -107,14 +109,19 @@ func TestEngineDoesNotLinkTheScriptRuntime(t *testing.T) {
 		if len(lines) < 50 {
 			t.Fatalf("go list 只列出 %d 个包", len(lines))
 		}
+		seatbeltLinked := false
 		for _, line := range lines {
 			pkg, module, _ := strings.Cut(line, " ")
 			if module != "std" && module != self {
 				t.Errorf("引擎主包(tags=%q)依赖了第三方模块 %s 的 %s", tags, module, pkg)
 			}
-			if pkg != self && module == self {
+			if pkg != self && pkg != seatbeltPkg && module == self {
 				t.Errorf("引擎主包(tags=%q)依赖了 %s:本模块里别的包(plugin-host 那一侧、测试辅助)不许进引擎", tags, pkg)
 			}
+			seatbeltLinked = seatbeltLinked || pkg == seatbeltPkg
+		}
+		if !seatbeltLinked {
+			t.Errorf("引擎主包(tags=%q)没有依赖 %s:沙箱复核和内存硬杀线靠它", tags, seatbeltPkg)
 		}
 	}
 }

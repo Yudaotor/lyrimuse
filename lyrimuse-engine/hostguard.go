@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -743,4 +744,18 @@ func reportEndpointRateLimited(u *url.URL, retryAfter string) {
 		return
 	}
 	sharedHostGuard().block(guardHost(u), guardEndpointKey(u), parseLyricSourceRetryAfter(retryAfter))
+}
+
+// forgetTaggedSource 丢掉带 source 标签的请求在这只闸里留下的状态:接口熔断、限流窗口、后台暂停(这三样的键是
+// 「来源名 + 空格」开头,outboundStateScope)和按档的排队拦截。小时额度见 forgetSourceBudget。
+func (g *hostGuard) forgetTaggedSource(source string) {
+	scope := source + " "
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	maps.DeleteFunc(g.health, func(key string, _ *endpointHealth) bool { return strings.HasPrefix(key, scope) })
+	maps.DeleteFunc(g.blocked, func(key string, _ time.Time) bool { return strings.HasPrefix(key, scope) })
+	maps.DeleteFunc(g.bgPause, func(key string, _ *lyricSourceBackgroundPause) bool { return strings.HasPrefix(key, scope) })
+	for _, lane := range []outboundLane{laneForeground, laneSecondary, laneBackground} {
+		delete(g.sourceHeld, sourceHoldKey(source, lane))
+	}
 }

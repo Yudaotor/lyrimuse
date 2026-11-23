@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"log/slog"
+	"maps"
 	"os"
 	"os/exec"
 	"slices"
@@ -249,6 +250,9 @@ type featureFlagsFile struct {
 	NetworkProxy string `json:"network_proxy,omitempty"`
 	// NetworkProxyServer:manual 档的代理服务器,host:port,可带 http:// / socks5:// 前缀(parseProxyServer)。
 	NetworkProxyServer string `json:"network_proxy_server,omitempty"`
+	// LyricPlugins:歌词源插件的实验总开关和各插件的开关,`{"enabled": bool, "plugins": [开着的插件 id…]}`。缺失、
+	// 形状不对 = 关(resolveLyricPlugins)。原文留到那里才解:它写坏了不能连累整份设置解析失败。见 pluginloader.go。
+	LyricPlugins json.RawMessage `json:"lyric_plugins,omitempty"`
 }
 
 // featureFlags is the resolved (never-nil) form consulted at every gate site.
@@ -351,6 +355,8 @@ type featureFlags struct {
 	// NetworkProxy 是清洗过的档位(resolveNetworkProxy),NetworkProxyServer 原样。只被 networkproxy.go 读取。
 	NetworkProxy       string
 	NetworkProxyServer string
+	// LyricPlugins 只被 pluginloader.go 读取,见 featureFlagsFile.LyricPlugins。
+	LyricPlugins lyricPluginSettings
 	// TrustedPlayers 是已经清洗过的形态(见 resolveTrustedPlayers):键一定非空、一定不是
 	// 五个内置播放器之一;值可能是空字符串(反查不到 App 名),此时标签退回 bundle id。
 	TrustedPlayers map[string]string
@@ -486,7 +492,41 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 		SongEntityShareLyrics:        boolOr(f.SongEntityShareLyrics, true),
 		NetworkProxy:                 resolveNetworkProxy(f.NetworkProxy),
 		NetworkProxyServer:           strings.TrimSpace(f.NetworkProxyServer),
+		LyricPlugins:                 resolveLyricPlugins(f.LyricPlugins),
 	}
+}
+
+// lyricPluginSettings 是设置里跟歌词源插件有关的两样。
+type lyricPluginSettings struct {
+	// Enabled:实验总开关。关着时引擎不读插件目录、不登记任何插件来源、不拉 plugin-host。
+	Enabled bool
+	// On:开着的插件 id。装了却不在里面的插件不加载。
+	On map[string]bool
+}
+
+// equal:两份设置是不是同一个意思。
+func (s lyricPluginSettings) equal(other lyricPluginSettings) bool {
+	return s.Enabled == other.Enabled && maps.Equal(s.On, other.On)
+}
+
+// resolveLyricPlugins 解 lyric_plugins 这一项。键缺失、不是对象、enabled 不是 true 都算总开关关着;plugins 里不是
+// 字符串的项丢掉。
+func resolveLyricPlugins(raw json.RawMessage) lyricPluginSettings {
+	var given struct {
+		Enabled *bool             `json:"enabled"`
+		Plugins []json.RawMessage `json:"plugins"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &given) != nil || given.Enabled == nil || !*given.Enabled {
+		return lyricPluginSettings{}
+	}
+	on := map[string]bool{}
+	for _, item := range given.Plugins {
+		var id string
+		if json.Unmarshal(item, &id) == nil && id != "" {
+			on[id] = true
+		}
+	}
+	return lyricPluginSettings{Enabled: true, On: on}
 }
 
 // 上送匹配档位(features().LastfmMatchMode)。字符串值跟 Swift 侧 LastfmMatchMode 的

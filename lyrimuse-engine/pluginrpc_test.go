@@ -1086,7 +1086,10 @@ func TestPluginRPCPeerLineLimitBoundaries(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		const peerLimit = 70000
 		p := newRPCPeer(t)
-		c := newPluginRPCClient(p.transport, rpcTestManifest(t, nil), pluginHostServices{Storage: newPluginMemoryStorage()}, pluginEngineLimits{})
+		var inFlight atomic.Int64
+		c := newPluginRPCClient(p.transport, rpcTestManifest(t, nil), pluginHostServices{
+			Storage: newPluginMemoryStorage(), OnCall: func(delta int) { inFlight.Add(int64(delta)) },
+		}, pluginEngineLimits{})
 		early := c.request("probe", map[string]any{"blob": strings.Repeat("x", pluginPreHandshakeMaxLineBytes)}, nil)
 		<-early.done
 		if !early.lost {
@@ -1129,6 +1132,9 @@ func TestPluginRPCPeerLineLimitBoundaries(t *testing.T) {
 		}
 		if fault, size := search(fit + 1); fault == nil || fault.Status != taskPluginError || size != 0 {
 			t.Errorf("多 1 字节的请求不该发:%v,发了 %d 字节", fault, size)
+		}
+		if inFlight.Load() != 0 {
+			t.Errorf("没发出去的调用不该留在在途计数里:%d", inFlight.Load())
 		}
 
 		done, request := p.searchAsync(c, context.Background(), task, twoStageTrack{})

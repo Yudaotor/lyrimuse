@@ -141,7 +141,7 @@
     "fetchMaxTimeoutMs": 10000,
     "fetchMaxRedirects": 5,
     "cancelGraceMs": 200,
-    "cancelKillMs": 1000,
+    "cancelKillMs": 1500,
     "shutdownWaitMs": 1000,
     "exitWaitMs": 1000
   }

@@ -52,6 +52,8 @@ func runTestLyricSourcesCLI(args []string) {
 		setFeatures(loadFeatureFlags(filepath.Join(filepath.Dir(cfgPath), clientName+"-features.json")))
 		// 歌词源的小时 / 每日额度跟常驻引擎共用(sourcedayquota.go)。
 		useSharedLyricSourceQuota()
+		// 开着的歌词源插件在发任何请求之前登记好;这个进程拉起的 plugin-host 结束前收掉(pluginloader.go)。
+		defer loadLyricPluginsOnce()()
 	}
 
 	targets := enabledLyricSourceNames()

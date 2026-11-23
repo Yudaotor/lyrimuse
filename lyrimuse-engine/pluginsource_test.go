@@ -24,6 +24,8 @@ type sourceHosts struct {
 
 // sourceScript:假 plugin-host 照它应答。各项都可以不给:握手和加载默认成功,lyrics/* 默认回空的 items。
 type sourceScript struct {
+	// hello:看一眼引擎发来的握手请求。
+	hello     func(request map[string]any)
 	handshake func(result map[string]any)
 	load      func(p *rpcPeer, request map[string]any)
 	call      func(p *rpcPeer, request map[string]any)
@@ -68,6 +70,9 @@ func (s sourceScript) serve(p *rpcPeer) {
 		}
 		switch msg["method"] {
 		case "initialize":
+			if s.hello != nil {
+				s.hello(msg)
+			}
 			result := rpcHandshakeResult()
 			if s.handshake != nil {
 				s.handshake(result)

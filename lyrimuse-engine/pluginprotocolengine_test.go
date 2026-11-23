@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -199,6 +200,15 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 	transport := &ppEngineTransport{conn: conn, killed: make(chan struct{})}
 	var logMu sync.Mutex
 	var logged []string
+	// 在途的调用数、任务数:给拉起进程的那一层的两个钩子。演到哪一步都不许是负的,演完要回到 0。
+	var callsInFlight, tasksInFlight, countWentNegative atomic.Int64
+	count := func(counter *atomic.Int64) func(int) {
+		return func(delta int) {
+			if counter.Add(int64(delta)) < 0 {
+				countWentNegative.Add(1)
+			}
+		}
+	}
 	source := newPluginSource(manifest, c.values.source, &ppOneShotDialer{transport: transport}, pluginHostServices{
 		HTTP: upstream, Gate: gate,
 		Logf: func(format string, args ...any) {
@@ -206,6 +216,7 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 			logged = append(logged, fmt.Sprintf(format, args...))
 			logMu.Unlock()
 		},
+		OnCall: count(&callsInFlight), OnTask: count(&tasksInFlight),
 	}, limits)
 	provider := newPluginLyricProvider(source)
 	provider.cfg.UILanguage, provider.cfg.TranslationTarget = func() string { return "en" }, func() string { return "" }
@@ -349,6 +360,9 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 	case client != nil && client.alive():
 		_ = transport.Kill()
 		return errors.New("脚本演完了,引擎还留着这条连接没收尾")
+	case callsInFlight.Load() != 0 || tasksInFlight.Load() != 0 || countWentNegative.Load() != 0:
+		return fmt.Errorf("演完之后在途的调用数是 %d、任务数是 %d(该都是 0),中途有 %d 次减成了负数",
+			callsInFlight.Load(), tasksInFlight.Load(), countWentNegative.Load())
 	}
 	for _, s := range c.Steps {
 		if s.From != ppHost || s.Message == nil || !strings.Contains(string(s.Message), `"host/log"`) || s.Invalid != "" {
