@@ -64,6 +64,15 @@ public enum TouchBarLyricsStyle {
         }
     }
 
+    /// 副行放不下时跟不跟主行滚:译文、读音是正在唱的这一句,跟主行同一个起点、按主行这一句的时长配速滚;下一句还没唱到,
+    /// 不滚,停在句首、尾部渐隐(同悬浮歌词、灵动岛的下一句)。见 17 章决策 61。
+    public static func secondaryRowScrolls(for kind: LyricSecondaryLine) -> Bool {
+        switch kind {
+        case .nextLine: return false
+        case .off, .translation, .romanization: return true
+        }
+    }
+
     // MARK: - 暗部亮度
     //
     // 「暗部亮度」:没唱到的字直接打这个折;副行三档(`secondaryRowOpacity(for:)`)按它跟默认值的比例同比抬,封顶 1。

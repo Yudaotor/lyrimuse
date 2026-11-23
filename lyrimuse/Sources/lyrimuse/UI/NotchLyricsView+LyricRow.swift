@@ -350,12 +350,16 @@ extension NotchLyricsView {
     /// 测量/重新开始滚动,同一句内部逐字变色的高频刷新不打断正在进行的滚动。
     /// restingAlignment 与 edgeFadeWidth 的理由见 `lyricRowContent` 里紧挨着 `lyricTextColumn` 的那段注释。
     ///
-    /// 没有逐字时间的行走图层跑马灯(`LayerMarquee`),只按窗口可见性停、不按所在那一层停:稳态 / 展开两份靠透明度轮流显示,
-    /// 按层停会让长句在悬停展开时跳回开头;藏着那份的图层动画不占主线程。它的内容不继承这里的环境,字体要在里面再写一次(05 章决策 99)。
+    /// 没有逐字时间的歌词句按这一句的显示时长配速滚(`pacedMainLine`,同耳朵里的当前句、菜单栏、悬浮歌词、触控栏)。
+    /// 状态文字、占位和算不出显示窗口的句子走图层跑马灯(`LayerMarquee`),只按窗口可见性停、不按所在那一层停:稳态 / 展开两份
+    /// 靠透明度轮流显示,按层停会让长句在悬停展开时跳回开头;藏着那份的图层动画不占主线程。它的内容不继承这里的环境,字体要在
+    /// 里面再写一次(05 章决策 99)。
     private func mainLyricLine(restingAlignment: Alignment) -> some View {
         NotchLayerActiveReader { layerActive in
             if let words = playback.displayLine?.words, !words.isEmpty {
                 layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment)
+            } else if let spec = pacedMainLine(restingAlignment: restingAlignment, layerActive: layerActive) {
+                earLyricRowView(spec)
             } else {
                 LayerMarquee(id: playback.displayLine?.plainText ?? "",
                              edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
@@ -372,6 +376,26 @@ extension NotchLyricsView {
         .font(playback.mainFont)
     }
 
+    /// 没有逐字时间轴的主行:整行一个颜色,放不下时按这一句从开唱到换走的时长配速滚(`earLyricRow` 的 `.paced`,窗口
+    /// `displayLineWindow`,提前亮出的那几秒不滚)。nil = 算不出窗口,调用方退回跑马灯。藏着的那一层停着,露出来时按播放时钟摆到
+    /// 此刻该在的位置,不跳回开头。见 05 章决策 170。
+    private func pacedMainLine(restingAlignment: Alignment, layerActive: Bool) -> OverlayScrollingLyricRow.Spec? {
+        guard let line = playback.displayLine,
+              var spec = earLyricRow(line, kind: .current, side: Self.lyricSide(restingAlignment)) else { return nil }
+        spec.paused = spec.paused || !layerActive
+        spec.rainbowPaused = (spec.rainbowPaused ?? spec.paused) || !layerActive
+        return spec
+    }
+
+    /// 放得下时靠哪边:SwiftUI 的水平对齐换成图层行的 `LyricDuet.Side`。
+    private static func lyricSide(_ alignment: Alignment) -> LyricDuet.Side {
+        switch alignment.horizontal {
+        case .leading: return .leading
+        case .trailing: return .trailing
+        default: return .center
+        }
+    }
+
     /// 有逐字时间轴的主行:走 AppKit 图层(`OverlayScrollingLyricRow`,悬浮歌词滚动模式那一套),
     /// 整行画成长图、逐字填色与跟唱滚动各一条 CAKeyframeAnimation,装好之后主线程不再按帧参与。
     ///
@@ -384,12 +408,6 @@ extension NotchLyricsView {
     /// 交界是硬边(悬浮歌词滚动模式、菜单栏同款),没有 SwiftUI 版那条 `wordEdgeSoftenBand` 软过渡。
     private func layerKaraokeLine(words: [SyncedLyricWord], layerActive: Bool, restingAlignment: Alignment) -> some View {
         let fg = NSColor(lyricInk)
-        let side: LyricDuet.Side
-        switch restingAlignment.horizontal {
-        case .leading: side = .leading
-        case .trailing: side = .trailing
-        default: side = .center
-        }
         return OverlayScrollingLyricRow(
             spec: .init(
                 lineKey: playback.displayLine?.plainText ?? "",
@@ -402,7 +420,7 @@ extension NotchLyricsView {
                 romaBaseColor: fg,
                 romaFillColor: fg,
                 stroke: nil,
-                alignment: side,
+                alignment: Self.lyricSide(restingAlignment),
                 paused: !playback.lyricsClockRunning || playback.currentLineFillSettled || !layerActive,
                 shadow: .init(color: NSColor.black.withAlphaComponent(0.45), radius: 2, offsetY: 1),
                 edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
@@ -502,7 +520,7 @@ extension NotchLyricsView {
 
     private func lyricContent(layerActive: Bool) -> some View {
         Group {
-            // 有逐字时间轴的行不走这里:`mainLyricLine` 先分流到图层行(`layerKaraokeLine`)。
+            // 有逐字时间轴的行、能配速的整行不走这里:`mainLyricLine` 先分流到图层行(`layerKaraokeLine` / `pacedMainLine`)。
             if playback.isCurrentTrackAdBreak {
                 // 同 LyricsOverlayView.mainLine 的区分,必须排在"还在搜索中"分支前面,
                 // 见 PlaybackCoordinator.isCurrentTrackAdBreak 定义处的注释。

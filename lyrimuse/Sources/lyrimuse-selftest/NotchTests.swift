@@ -698,6 +698,17 @@ func runNotchTests() {
                          sourceHas(app("UI/NotchPlayback.swift"), ".map { lyrics, secondary in NotchEarLyricLines.pacedWindow(lyrics, secondary: secondary) }\n .gated(by: live, assign: \\.displayLineWindow, on: self),")],
                         Array(repeating: true, count: 6),
                         "耳朵滚动(契约): 等待句跟当前句同色只是停着;整行等待句不滚,当前整行句按开唱窗口配速")
+            // 歌词行主行、顶行歌词、展开态(都走 `mainLyricLine`):没有逐字时间轴的句子跟耳朵里的当前句同一份配速规格,
+            // 算不出窗口才退回固定速度的跑马灯;藏着的那一层停着。见 05 章决策 170。
+            let mainLine = sourceBody("private func mainLyricLine(restingAlignment: Alignment) -> some View", in: rowSrc)
+            let pacedMain = sourceBody("private func pacedMainLine(restingAlignment: Alignment, layerActive: Bool) -> OverlayScrollingLyricRow.Spec?", in: rowSrc)
+            expectEqual([sourceHas(mainLine, "layerKaraokeLine(words: words, layerActive: layerActive, restingAlignment: restingAlignment)\n } else if let spec = pacedMainLine(restingAlignment: restingAlignment, layerActive: layerActive) {\n earLyricRowView(spec)\n } else {\n LayerMarquee("),
+                         sourceHas(pacedMain, "var spec = earLyricRow(line, kind: .current, side: Self.lyricSide(restingAlignment)) else { return nil }"),
+                         sourceHas(pacedMain, "spec.paused = spec.paused || !layerActive"),
+                         sourceHas(pacedMain, "spec.rainbowPaused = (spec.rainbowPaused ?? spec.paused) || !layerActive"),
+                         sourceHas(topSrc, "var topRowLyrics: some View {\n singleLyricLine()")],
+                        Array(repeating: true, count: 5),
+                        "歌词行滚动(契约): 主行 / 顶行 / 展开态没有逐字时间轴的句子按显示时长配速(同耳朵),配不出才退回跑马灯,藏着那层停着")
         }
         let notchFeed = app("UI/NotchPlayback.swift"), cardModifiers = app("UI/NotchCardModifiers.swift")
         expectEqual(sourceHas(notchFeed, "Publishers.CombineLatest3(p.$notchLyrics, shownCurrentLine, shown)\n .map { lyrics, current, secondary in\n NotchEarLyricLines.currentOnLeft(lyrics, secondary: secondary, showsCurrentLine: current != nil)\n }\n .gated(by: live, assign: \\.earLyricsCurrentOnLeft, on: self)")

@@ -261,9 +261,9 @@ enum TouchBarLyricsCell {
     }
 
     /// 副行那一行的规格:副行开着、这一刻也有字时才有;nil = 那一行留空,主行不挪位置。整行一个颜色(歌词色打
-    /// `TouchBarLyricsStyle.secondaryRowOpacity` 的折,走 `dimmedOnBlack`,不做卡拉OK),放不下时跟主行同一个起点、按主行这一句的时长
-    /// 配速滚;主行不是歌词句时(间奏、前奏里的歌名)按固定速度。对齐跟主行;「自动」时「下一句」按下一句自己的声部
-    /// (`nextLineSide`),同灵动岛副行。
+    /// `TouchBarLyricsStyle.secondaryRowOpacity` 的折,走 `dimmedOnBlack`,不做卡拉OK)。译文、读音放不下时跟主行同一个起点、按主行
+    /// 这一句的时长配速滚,主行不是歌词句时(间奏、前奏里的歌名)按固定速度;「下一句」不滚,停在句首、尾部渐隐
+    /// (`TouchBarLyricsStyle.secondaryRowScrolls`)。对齐跟主行;「自动」时「下一句」按下一句自己的声部(`nextLineSide`),同灵动岛副行。
     static func secondarySpec(for content: TouchBarLyricsContent, kind: LyricSecondaryLine, nextLineText: String?,
                               nextLineSide: LyricDuet.Side?, _ inputs: Inputs) -> OverlayScrollingLyricRow.Spec? {
         guard let text = content.secondaryText(kind, nextLineText: nextLineText) else { return nil }
@@ -283,6 +283,7 @@ enum TouchBarLyricsCell {
                              alignment: side(inputs.alignment, duetSide: duetSide), row)
         spec.translation = kind == .translation
         spec.rainbow = inputs.rainbow
+        if !TouchBarLyricsStyle.secondaryRowScrolls(for: kind) { spec.still = true }
         return spec
     }
 

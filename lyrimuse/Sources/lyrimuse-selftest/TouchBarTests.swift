@@ -247,6 +247,10 @@ func runTouchBarTests() {
                         && S.secondaryRowOpacity(for: .romanization) > S.secondaryRowOpacity(for: .nextLine)
                         && S.secondaryRowOpacity(for: .nextLine) > 0, true,
                     "触控栏副行: 译文最清楚、读音次之、下一句最淡")
+        // 副行滚不滚:译文、读音跟主行一起配速滚;下一句还没唱到,不滚(同悬浮歌词、灵动岛),见 17 章决策 61。
+        expectEqual([S.secondaryRowScrolls(for: .nextLine), S.secondaryRowScrolls(for: .translation),
+                     S.secondaryRowScrolls(for: .romanization)], [false, true, true],
+                    "触控栏副行: 下一句不滚,译文 / 读音跟主行一起滚")
 
         // 暗部亮度(17 章决策 51):默认值跟加这一项之前一样;副行按它同比抬、封顶 1;越界、存坏了夹回区间。
         let kinds: [LyricSecondaryLine] = [.off, .nextLine, .translation, .romanization]
@@ -1257,6 +1261,10 @@ func runTouchBarTests() {
                         && sourceHas(sourceBody("func shownSecondaryLinePublisher<", in: coordinatorSource), "$allLines")
                         && sourceHas(sourceBody("static func playbackChanges(_ p: PlaybackCoordinator)", in: cell), "signal(p.$allLines)"),
                     true, "触控栏副行: 整首没有译文 / 读音的判据读 allLines,而且订着它")
+        // 副行选「下一句」时那一行按 still 交给图层行(不装滚动、停在句首、尾部渐隐),不跟主行配速滚。
+        expectEqual(sourceHas(sourceBody("static func secondarySpec(for content: TouchBarLyricsContent, kind: LyricSecondaryLine,", in: cell),
+                              "if !TouchBarLyricsStyle.secondaryRowScrolls(for: kind) { spec.still = true }\n return spec"),
+                    true, "触控栏副行: 下一句不滚,规格按 still 交给图层行")
         // 断句预算按这首实际用的那一档:只显示歌词时主行按单行字号断句,不然断句宽度跟画出来的字号对不上。
         let fallbackBudgets = code(appDir.appendingPathComponent("UI/LineLayoutBudgets.swift")) ?? ""
         expectEqual(sourceHas(fallbackBudgets,
