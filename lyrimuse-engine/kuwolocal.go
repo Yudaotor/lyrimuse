@@ -199,6 +199,7 @@ func kuwoLocalLyric(artist, title string, durationSecs float64) (kuwoResult, boo
 		lyrics: lrc, yrc: yrc, title: hit.title, artist: hit.artist, rid: hit.rid,
 		// 宽松命中是按歌名前缀猜的,跟搜索打分一样可能认错版本,不配拿同源加权。
 		fromLocalClient: !loose,
+		onDevice:        true,
 	}, true
 }
 

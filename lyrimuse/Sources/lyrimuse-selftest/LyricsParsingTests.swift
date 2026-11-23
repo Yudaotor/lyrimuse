@@ -728,10 +728,11 @@ func runLyricsParsingTests() {
         expectEqual(PlayerLyricsVersion.chosen([soda: aligned], bundleID: soda, lyrics: lrc, lyricsYRC: yrc), nil,
                     "按播放器的那份: 只记了「比过、对齐了」的不换")
 
-        let json = #"{"main_fp":"8bef5a361f6e","source":"soda","lyrics":"[00:03.00]hello","yrc":"y","tr":"t","tr_lang":"zh","bg":"b","shift_ms":-1500,"at":1}"#
+        let json = #"{"main_fp":"8bef5a361f6e","source":"soda","lyrics":"[00:03.00]hello","yrc":"y","tr":"t","tr_lang":"zh","bg":"b","shift_ms":-1500,"at":1,"origin":"local"}"#
         let decodedAlt = try? JSONDecoder().decode(PlayerLyricsVersion.self, from: Data(json.utf8))
         expectEqual(decodedAlt, PlayerLyricsVersion(mainFingerprint: "8bef5a361f6e", source: "soda", lyrics: "[00:03.00]hello",
-                                                    lyricsYRC: "y", lyricsTr: "t", lyricsTrLang: "zh", lyricsBG: "b", shiftMs: -1500),
+                                                    lyricsYRC: "y", lyricsTr: "t", lyricsTrLang: "zh", lyricsBG: "b", shiftMs: -1500,
+                                                    origin: "local"),
                     "按播放器的那份: 键名跟引擎 playerLyricsAlt 的 json 标签一致")
         let sparse = try? JSONDecoder().decode(PlayerLyricsVersion.self, from: Data(#"{"main_fp":"a","source":"soda"}"#.utf8))
         expectEqual(sparse?.lyrics, "", "按播放器的那份: 只有标记的一项也解得出来")

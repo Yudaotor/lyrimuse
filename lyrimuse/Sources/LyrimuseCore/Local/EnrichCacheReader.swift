@@ -31,6 +31,8 @@ public final class EnrichCacheEntry: Decodable, Sendable {
     let lyricsSource: String?
     /// 这份歌词在源网站上的页面(引擎 `lyrics_source_url`,只有 Megalobiz、AMLL 给),来源处的链接用,见 `LyricsSourceLink`。
     let lyricsSourceURL: String?
+    /// 主歌词那份的正文从哪来(引擎 `lyrics_origin`):`local` 读自本机、`net` 联网取的,没有 = 不知道。只给遥测用。
+    let lyricsOrigin: String?
     let coverSource: String?
     // 引擎解析出的封面地址(网易云/QQ/Apple)。桌面这边原来只读歌词字段,封面一直
     // 没人用 —— 直到「最近播放」列表需要一个 Last.fm 之外的兜底,见 coverURL(artist:...)。
@@ -185,6 +187,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         case lyricsKana = "lyrics_kana"
         case lyricsSource = "lyrics_source"
         case lyricsSourceURL = "lyrics_source_url"
+        case lyricsOrigin = "lyrics_origin"
         case coverSource = "cover_source"
         case coverURL = "cover_url"
         case motionCoverURL = "motion_cover_url"
@@ -274,6 +277,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         lyricsKana = try c.decodeIfPresent(String.self, forKey: .lyricsKana)
         lyricsSource = try c.decodeIfPresent(String.self, forKey: .lyricsSource)
         lyricsSourceURL = try? c.decodeIfPresent(String.self, forKey: .lyricsSourceURL)
+        lyricsOrigin = try? c.decodeIfPresent(String.self, forKey: .lyricsOrigin)
         coverSource = try c.decodeIfPresent(String.self, forKey: .coverSource)
         coverURL = try c.decodeIfPresent(String.self, forKey: .coverURL)
         motionCoverURL = try c.decodeIfPresent(String.self, forKey: .motionCoverURL)
@@ -429,6 +433,8 @@ public struct EnrichCacheLyrics {
     public let storedLyrics: String
     /// 主歌词来自哪个源(条目的 `lyrics_source`;听书字幕为 `TelemetryLyricSource.subtitles`),没记为空串。
     public let lyricsSource: String
+    /// 主歌词那份的正文从哪来(条目的 `lyrics_origin`,取值见 `TelemetryLyricSource.origins`;听书字幕是 `local`),不知道为空串。
+    public let lyricsOrigin: String
     /// 纯文本兜底来自哪个源(条目的 `plain_lyrics_source`),没有为空串。
     public let plainLyricsSource: String
 }
@@ -972,6 +978,7 @@ public enum EnrichCacheReader {
                 fillCount: entry.lyricsFillCount ?? 0),
             storedLyrics: lyrics,
             lyricsSource: entry.lyricsSource ?? "",
+            lyricsOrigin: entry.lyricsOrigin ?? "",
             plainLyricsSource: entry.plainLyricsSource ?? ""
         )
     }

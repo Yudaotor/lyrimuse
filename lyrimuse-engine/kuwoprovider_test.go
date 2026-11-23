@@ -16,7 +16,7 @@ func handwrittenKuwoSourceResult(r kuwoResult) lyricSourceResult {
 	return lyricSourceResult{
 		source: "kuwo", lyr: r.lyrics, yrc: r.yrc,
 		matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
-		srcDur: r.durationSecs, identityFromLocalClient: r.fromLocalClient,
+		srcDur: r.durationSecs, identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice,
 	}
 }
 

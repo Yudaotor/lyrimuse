@@ -323,6 +323,7 @@ func kugouLocalLyric(artist, title, album string, durationSecs float64) (kugouRe
 		// 身份来自客户端为这一版录音下的那份 KRC,不经搜索 —— 同源加权的准入条件。
 		// 宽松命中不算:那是按歌名前缀猜出来的,跟搜索打分一样可能认错版本,不配拿这份加权。
 		fromLocalClient: !loose,
+		onDevice:        true,
 		// durationSecs 留 0:KRC 的 [total:] 实测恒为 0,没有可信时长。打分那边把 0 当
 		// "该源没给"处理(见 sourceReportedDurationSecs),不会因此扣分。
 	}, true

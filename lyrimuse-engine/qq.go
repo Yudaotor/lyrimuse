@@ -112,6 +112,8 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 	var qqDur float64
 	var qqInstrumental, qqNoLyrics, qqPlainOnly bool
 	var qqCover string
+	// qqOnDevice:逐字那一轨读自本机缓存。整行接口那份照旧联网取,所以只在有逐字时算本机。
+	var qqOnDevice bool
 	if qqMid != "" {
 		// 整行歌词与逐字(QRC)两套接口互不依赖,并发取。
 		var qqLyr qqLyricResult
@@ -139,6 +141,7 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 			}
 		}
 		yrc, tr, roma = qrc.yrc, qrc.tr, qrc.roma
+		qqOnDevice = qrc.onDevice && qrc.yrc != ""
 		// QRC 正文里的 `[kana:…]` 假名标注行拼到整行歌词开头,App 侧 KanaAnnotation 才
 		// 读得到(跟酷狗 LRC 自带的那一行同格式,见 qqQRCResult.kana 注释)。
 		lyr = attachKanaLine(lyr, qrc.kana)
@@ -156,7 +159,7 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 	qqMeta := qqSongMetaCachedOnly(qqMid)
 	qqLang := qqCanonicalLanguage(qqMeta)
 	qqNoVocals := qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic
-	return SourceResult{lyr: lyr, yrc: yrc, tr: tr, roma: roma, matchTitle: match.title, matchArtist: match.artist, matchAlbum: match.album, matchCover: qqCover, srcDur: qqDur, language: qqLang, instrumental: qqInstrumental, noVocals: qqNoVocals, trackFoundNoLyrics: qqTrackFoundNoLyrics(qqNoLyrics, lyr, yrc), identityFromLocalClient: match.fromLocalLibrary, plainOnly: qqPlainOnly, trackIDs: qqTrackIDs(qqMid)}
+	return SourceResult{lyr: lyr, yrc: yrc, tr: tr, roma: roma, matchTitle: match.title, matchArtist: match.artist, matchAlbum: match.album, matchCover: qqCover, srcDur: qqDur, language: qqLang, instrumental: qqInstrumental, noVocals: qqNoVocals, trackFoundNoLyrics: qqTrackFoundNoLyrics(qqNoLyrics, lyr, yrc), identityFromLocalClient: match.fromLocalLibrary, plainOnly: qqPlainOnly, onDevice: qqOnDevice, trackIDs: qqTrackIDs(qqMid)}
 }
 
 // qqSmartboxItem is one suggestion from smartbox_new.fcg (mid + song name +
@@ -2169,6 +2172,8 @@ type qqQRCResult struct {
 	kana          string
 	line          string
 	plain         string
+	// onDevice:读自 QQ 客户端的本机缓存(qqLocalQRC),不是接口取的。
+	onDevice bool
 }
 
 // qqLineLyric 决定 QQ 候选的整行歌词:整行接口给了就用它;没给(没问成、说这首没词、只有纯文本)时用 QRC

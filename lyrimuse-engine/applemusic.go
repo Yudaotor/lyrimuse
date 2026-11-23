@@ -1595,7 +1595,7 @@ func (p appleMusicProvider) Resolve(ctx context.Context, q ProviderQuery, env Ro
 		}
 		appleNoVocals = appleID != "" && applemusicCatalogNoVocals(ctx, appleID)
 	}
-	return SourceResult{noVocals: appleNoVocals, lyr: r.lyrics, yrc: r.yrc, tr: r.tr, trLang: r.trLang, roma: r.roma, bg: r.bg, songwriters: r.songwriters, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, isrc: r.isrc, plainOnly: r.plainOnly, identityFromLocalClient: r.fromLocalClient || r.fromPlayerCatalogID || appleNoVocals}
+	return SourceResult{noVocals: appleNoVocals, lyr: r.lyrics, yrc: r.yrc, tr: r.tr, trLang: r.trLang, roma: r.roma, bg: r.bg, songwriters: r.songwriters, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, isrc: r.isrc, plainOnly: r.plainOnly, onDevice: r.fromLocalClient, identityFromLocalClient: r.fromLocalClient || r.fromPlayerCatalogID || appleNoVocals}
 }
 
 // applemusicLyric 是这一路的入口,带进程内缓存(同 deezer)。

@@ -27,6 +27,8 @@ public struct PlayerLyricsVersion: Decodable, Equatable, Sendable {
     public let lyricsBG: String
     /// 这份相对主歌词的中位偏移(毫秒),正数 = 这份整体晚。
     public let shiftMs: Int
+    /// 这份正文从哪来(引擎 `origin`,取值同条目的 `lyrics_origin`),不知道为空串。只给遥测用。
+    public let origin: String
 
     enum CodingKeys: String, CodingKey {
         case mainFingerprint = "main_fp"
@@ -36,10 +38,11 @@ public struct PlayerLyricsVersion: Decodable, Equatable, Sendable {
         case lyricsTrLang = "tr_lang"
         case lyricsBG = "bg"
         case shiftMs = "shift_ms"
+        case origin
     }
 
     public init(mainFingerprint: String, source: String, lyrics: String, lyricsYRC: String = "", lyricsTr: String = "",
-                lyricsTrLang: String = "", lyricsBG: String = "", shiftMs: Int = 0) {
+                lyricsTrLang: String = "", lyricsBG: String = "", shiftMs: Int = 0, origin: String = "") {
         self.mainFingerprint = mainFingerprint
         self.source = source
         self.lyrics = lyrics
@@ -48,6 +51,7 @@ public struct PlayerLyricsVersion: Decodable, Equatable, Sendable {
         self.lyricsTrLang = lyricsTrLang
         self.lyricsBG = lyricsBG
         self.shiftMs = shiftMs
+        self.origin = origin
     }
 
     public init(from decoder: Decoder) throws {
@@ -60,6 +64,7 @@ public struct PlayerLyricsVersion: Decodable, Equatable, Sendable {
         lyricsTrLang = try c.decodeIfPresent(String.self, forKey: .lyricsTrLang) ?? ""
         lyricsBG = try c.decodeIfPresent(String.self, forKey: .lyricsBG) ?? ""
         shiftMs = try c.decodeIfPresent(Int.self, forKey: .shiftMs) ?? 0
+        origin = try c.decodeIfPresent(String.self, forKey: .origin) ?? ""
     }
 
     /// 在 bundleID 这个播放器里放时该换用的那份:有这一项、正文不空、比对时的主歌词就是现在这份(指纹对得上)。纯函数,selftest 覆盖。

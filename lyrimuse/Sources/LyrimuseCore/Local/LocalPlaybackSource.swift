@@ -5853,16 +5853,17 @@ public final class LocalPlaybackSource: ObservableObject {
         if newMarkers != lyricsGapMarkers { lyricsGapMarkers = newMarkers }
         noteLyricsTelemetry(trackKey: reloadSnapshot.trackKey, hasContent: newHasContent, instrumental: newInstrumental,
                             noLyrics: newNoLyrics, plain: newPlainLyrics, isCantonese: found?.isCantonese ?? false,
-                            source: playerVersion?.source ?? found?.lyricsSource, plainSource: found?.plainLyricsSource)
+                            source: playerVersion?.source ?? found?.lyricsSource,
+                            origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource)
         logger.debug("lyrics reloaded: hasContent=\(self.syncEngine.hasContent) found=\(found != nil)")
     }
 
     /// 这首歌的歌词落定了(有词、纯音乐、或搜完确实没有)就给遥测记一笔;还在搜、广告不记。`source` 是显示的那份主歌词的来源
-    /// (换用了播放器自家那份时是那份的),`plainSource` 是纯文本兜底的来源。
+    /// (换用了播放器自家那份时是那份的),`origin` 是那份正文从哪来,`plainSource` 是纯文本兜底的来源(纯文本档不分本机 / 联网)。
     /// 判语言和记账在 `telemetryQueue` 上按交来的顺序做:拉丁字母这类要系统认语言(`NLLanguageRecognizer`),每次都现装一遍
     /// 语言识别模型、读模型文件,不能放在主线程上。见 14 章决策 237。
     private func noteLyricsTelemetry(trackKey: String, hasContent: Bool, instrumental: Bool, noLyrics: Bool,
-                                     plain: String, isCantonese: Bool, source: String?, plainSource: String?) {
+                                     plain: String, isCantonese: Bool, source: String?, origin: String?, plainSource: String?) {
         guard TelemetryActivity.shared.isRecording, !isCurrentTrackAdBreak, trackKey != "||",
               hasContent || instrumental || noLyrics else { return }
         let result = TelemetryLyricsResult(LyricsKind.classify(
@@ -5876,6 +5877,7 @@ public final class LocalPlaybackSource: ObservableObject {
             sample = nil
         }
         let shown = result == .plain ? plainSource : source
+        let shownOrigin = result == .plain ? nil : origin
         let now = Date()
         Self.telemetryQueue.async {
             let language: TelemetrySongLanguage?
@@ -5887,7 +5889,8 @@ public final class LocalPlaybackSource: ObservableObject {
             } else {
                 language = sample.map { TelemetrySongLanguage(script: $0.script, text: $0.text) }
             }
-            TelemetryActivity.shared.noteLyricsResult(track: trackKey, result: result, source: shown, language: language, now: now)
+            TelemetryActivity.shared.noteLyricsResult(track: trackKey, result: result, source: shown, origin: shownOrigin,
+                                                      language: language, now: now)
         }
     }
     /// 歌词结果记账的串行队列,同一首后到的那笔晚记,`noteLyricsResult` 按它挪档。

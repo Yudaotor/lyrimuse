@@ -34,6 +34,8 @@ type playerLyricsAlt struct {
 	// ShiftMs:这份相对主歌词的中位偏移(毫秒),正数 = 这份整体晚。
 	ShiftMs int   `json:"shift_ms,omitempty"`
 	At      int64 `json:"at"`
+	// Origin:这份正文从哪来,取值同 enrichEntry.LyricsOrigin。App 给遥测分本机 / 联网用。
+	Origin string `json:"origin,omitempty"`
 }
 
 // playerLyricsCheckTimeout:一次只问一个源,给足一次搜索 + 取词的时间。
@@ -118,6 +120,7 @@ func playerLyricsAltFrom(mainLRC, mainYRC string, c scoredLyricCandidateResult, 
 		return alt, true
 	}
 	alt.Source, alt.Lyrics, alt.YRC, alt.Tr, alt.TrLang, alt.BG = c.Source, c.Lyrics, c.LyricsYRC, c.LyricsTr, c.LyricsTrLang, c.LyricsBG
+	alt.Origin = lyricsOriginOf(c.OnDevice)
 	alt.ShiftMs = shift
 	return alt, true
 }

@@ -241,6 +241,7 @@ func assembleSourceCandidate(d *ProviderDescriptor, r lyricSourceResult, round a
 	if as.Reads.has(fieldLocalIdentity) {
 		c.identityFromLocalClient = r.identityFromLocalClient
 	}
+	c.onDevice = r.onDevice || d.Kind != providerKindNetwork
 	c.plainTextOnly = untimed || as.Reads.has(fieldPlainText) && r.plainOnly
 	if as.Reads.has(fieldISRC) {
 		c.isrc = r.isrc

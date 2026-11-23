@@ -172,9 +172,22 @@ public enum TelemetryLyricSource {
         return tags.contains(source) ? source : "other"
     }
 
+    /// 正文从哪来:读自本机(播放器落在本机的歌词缓存、本地文件、导入库、听书字幕) / 联网取的,取值跟引擎
+    /// `lyricsOriginLocal` / `lyricsOriginNet` 一致。`lyric_sources` 在「源:档」之外另记一笔「源:档:local」或「源:档:net」,
+    /// 两者之和不超过不带尾巴的那个键;不知道的(条目在引擎记这一项之前定的、手改过的、纯文本档)两个都不记。见 14 章决策 246。
+    public static let local = "local"
+    public static let net = "net"
+    public static let origins = [local, net]
+
     /// `lyric_sources` 里的键,如 `netease:line`;纯音乐、没找到不记来源,为 nil。
     public static func key(source: String?, result: TelemetryLyricsResult) -> String? {
         results.contains(result) ? "\(tag(source)):\(result.rawValue)" : nil
+    }
+
+    /// 本机 / 联网那一笔的键,如 `kugou:word:local`;不知道从哪来、或这一档不记来源时为 nil。
+    public static func originKey(source: String?, result: TelemetryLyricsResult, origin: String?) -> String? {
+        guard let origin, origins.contains(origin), let key = key(source: source, result: result) else { return nil }
+        return "\(key):\(origin)"
     }
 }
 

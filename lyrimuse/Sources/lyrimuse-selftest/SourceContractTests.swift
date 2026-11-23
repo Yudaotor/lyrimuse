@@ -5085,7 +5085,7 @@ func runSourceContractSettingsTests() {
                     "采纳候选入口: LyricsSearchSheet 的调用点就这一处(多了/少了都要来这条守卫登记)")
         for rel in callSites.sorted() {
             guard let text = read(rel) else { continue }
-            for marker in ["isPlainTextOnly", "savePlainTextEdit(", "manualPickLocksLyrics", "fromManualPick: true", "bg: candidate.lyricsBG", "trLang: candidate.lyricsTrLang", "currentFingerprint:", "songKey:",
+            for marker in ["isPlainTextOnly", "savePlainTextEdit(", "manualPickLocksLyrics", "fromManualPick: true", "bg: candidate.lyricsBG", "trLang: candidate.lyricsTrLang", "onDevice: candidate.onDevice", "currentFingerprint:", "songKey:",
                            "isMarkedInstrumental:", "onSetInstrumental:", "setInstrumental(key:",
                            "onAutoMatch:", "LyricsRematchRunner.run(key:"] {
                 expectEqual(text.contains(marker), true, "采纳候选入口: \(rel) 缺 \(marker)")

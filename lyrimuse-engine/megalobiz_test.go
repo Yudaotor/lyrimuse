@@ -576,6 +576,12 @@ func TestOnDemandLyricRoundMarkedOnlyAtWhitelist(t *testing.T) {
 // 写 LyricsSource 的函数都同时写 LyricsSourceURL:漏了的话换成别的源之后还留着上一份 Megalobiz 的歌词页,或者从别的条目
 // 抄过来的 Megalobiz 歌词没有链接。
 func TestLyricsSourceURLWrittenWithSource(t *testing.T) {
+	assertWrittenWithLyricsSource(t, "LyricsSourceURL")
+}
+
+// assertWrittenWithLyricsSource:非测试源码里每个给 `.LyricsSource` 赋值的函数,函数体里都要出现 field。
+func assertWrittenWithLyricsSource(t *testing.T, field string) {
+	t.Helper()
 	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -619,8 +625,8 @@ func TestLyricsSourceURLWrittenWithSource(t *testing.T) {
 			for end < len(lines)-1 && lines[end] != "}" {
 				end++
 			}
-			if !strings.Contains(strings.Join(lines[start:end+1], "\n"), "LyricsSourceURL") {
-				t.Errorf("%s:%d 写了 LyricsSource,同一个函数里没写 LyricsSourceURL", f, i+1)
+			if !strings.Contains(strings.Join(lines[start:end+1], "\n"), field) {
+				t.Errorf("%s:%d 写了 LyricsSource,同一个函数里没写 %s", f, i+1, field)
 			}
 		}
 	}

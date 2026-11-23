@@ -17,7 +17,7 @@ func handwrittenKugouSourceResult(r kugouResult) lyricSourceResult {
 		source: "kugou", lyr: r.lrc, yrc: r.yrc, tr: r.tr, roma: r.roma,
 		matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
 		srcDur: r.durationSecs, language: r.language, noVocals: r.noVocals,
-		identityFromLocalClient: r.fromLocalClient,
+		identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice,
 	}
 }
 

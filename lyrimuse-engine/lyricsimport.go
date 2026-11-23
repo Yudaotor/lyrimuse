@@ -464,11 +464,11 @@ func importLyricsFromOpts(dir string, persist, cleanTemps bool) []string {
 		// 文件里只记来源名、不记来源页:换了来源时来源页跟着清掉。条目原来没有来源的不清:恢复备份时先采纳的元数据带着来源页、
 		// 不带来源名(App 侧 LyricsBackupArchive.lyricFieldKeys 剥掉的那几个字段),来源名要等这里从文件补上。
 		if e.LyricsSource != parsed.source {
-			sourceURL := e.LyricsSourceURL
+			sourceURL, origin := e.LyricsSourceURL, e.LyricsOrigin
 			if e.LyricsSource != "" {
-				sourceURL = ""
+				sourceURL, origin = "", ""
 			}
-			e.LyricsSource, e.LyricsSourceURL, changed = parsed.source, sourceURL, true
+			e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin, changed = parsed.source, sourceURL, origin, true
 		}
 		if e.ManualLyrics != parsed.manual {
 			e.ManualLyrics, changed = parsed.manual, true

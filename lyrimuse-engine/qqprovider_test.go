@@ -27,6 +27,7 @@ func handwrittenQQRound(ctx context.Context, artist, srcTitle, album string, dur
 	var qqDur float64
 	var qqInstrumental, qqNoLyrics, qqPlainOnly bool
 	var qqCover string
+	var qqOnDevice bool
 	if qqMid != "" {
 		var qqLyr qqLyricResult
 		lyricDone := make(chan struct{})
@@ -44,6 +45,7 @@ func handwrittenQQRound(ctx context.Context, artist, srcTitle, album string, dur
 			}
 		}
 		yrc, tr, roma = qrc.yrc, qrc.tr, qrc.roma
+		qqOnDevice = qrc.onDevice && qrc.yrc != ""
 		lyr = attachKanaLine(lyr, qrc.kana)
 		qqDur = match.interval
 		if qqDur <= 0 {
@@ -53,7 +55,7 @@ func handwrittenQQRound(ctx context.Context, artist, srcTitle, album string, dur
 	qqMeta := qqSongMetaCachedOnly(qqMid)
 	qqLang := qqCanonicalLanguage(qqMeta)
 	qqNoVocals := qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic
-	return lyricSourceResult{source: "qq", lyr: lyr, yrc: yrc, tr: tr, roma: roma, matchTitle: match.title, matchArtist: match.artist, matchAlbum: match.album, matchCover: qqCover, srcDur: qqDur, language: qqLang, instrumental: qqInstrumental, noVocals: qqNoVocals, trackFoundNoLyrics: qqTrackFoundNoLyrics(qqNoLyrics, lyr, yrc), identityFromLocalClient: match.fromLocalLibrary, plainOnly: qqPlainOnly, trackIDs: qqTrackIDs(qqMid)}
+	return lyricSourceResult{source: "qq", lyr: lyr, yrc: yrc, tr: tr, roma: roma, matchTitle: match.title, matchArtist: match.artist, matchAlbum: match.album, matchCover: qqCover, srcDur: qqDur, language: qqLang, instrumental: qqInstrumental, noVocals: qqNoVocals, trackFoundNoLyrics: qqTrackFoundNoLyrics(qqNoLyrics, lyr, yrc), identityFromLocalClient: match.fromLocalLibrary, plainOnly: qqPlainOnly, onDevice: qqOnDevice, trackIDs: qqTrackIDs(qqMid)}
 }
 
 // resetQQParityState 把 QQ 这一路的进程内状态(各级缓存、匿名会话、客户端曲库索引、本机逐字缓存的位置)换成空的,测完换回。

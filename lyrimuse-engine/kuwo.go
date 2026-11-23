@@ -51,6 +51,8 @@ type kuwoResult struct {
 	rid string
 	// fromLocalClient:这份来自客户端为在放的这一版落盘的歌词、文件名精确命中,身份可信,见 lyricSourceResult.identityFromLocalClient。
 	fromLocalClient bool
+	// onDevice:正文读自酷我客户端落盘的歌词(kuwoLocalLyric),宽松命中也算。见 lyricSourceResult.onDevice。
+	onDevice bool
 }
 
 var (

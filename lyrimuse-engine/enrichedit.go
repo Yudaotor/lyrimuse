@@ -94,6 +94,9 @@ type enrichEditRequest struct {
 	MarkManual     bool    `json:"mark_manual,omitempty"`
 	SourceChoice   *string `json:"source_choice,omitempty"`
 	FromManualPick bool    `json:"from_manual_pick,omitempty"`
+	// OnDevice:采纳的那条候选的正文读自本机(候选的 on_device)。nil = 没给:来源没变、也不是采纳候选时 LyricsOrigin 留着原值,
+	// 否则记成不知道。
+	OnDevice *bool `json:"on_device,omitempty"`
 	// BG / TrLang:采纳候选时这条候选自己的背景人声轨与译文语言(nil = 不是采纳候选,不动)。
 	BG     *string `json:"bg,omitempty"`
 	TrLang *string `json:"tr_lang,omitempty"`
@@ -503,6 +506,12 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 		e.LyricsSourceURL = page
 	case req.FromManualPick || req.Source != e.LyricsSource:
 		e.LyricsSourceURL = ""
+	}
+	switch {
+	case req.OnDevice != nil:
+		e.LyricsOrigin = lyricsOriginOf(*req.OnDevice)
+	case req.FromManualPick || req.Source != e.LyricsSource:
+		e.LyricsOrigin = ""
 	}
 	e.LyricsSource = req.Source
 	// 用户直接改的这一条是原件,不再是从别的写法同步过来的副本。

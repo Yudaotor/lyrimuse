@@ -343,6 +343,8 @@ final class LyricsSearchService {
         var coverURL: URL?
         /// 这份歌词在源网站上的页面(引擎 `source_url`,只有 Megalobiz、AMLL 给),采纳时写进条目,来源处做成链接。
         var sourceURL = ""
+        /// 正文读自本机(引擎 `on_device`;从本机文件导入的也算),采纳时交给 saveEdit,遥测分本机 / 联网用。
+        var onDevice = false
         // true 时 lyrics 装的是没有时间戳的纯文本(见引擎
         // scoredLyricCandidateResult.PlainTextOnly 头注)。跟别的候选不同,这条**不能**
         // 用来做逐字/逐行同步展示,只能当静态文字读——「搜索候选歌词」弹窗要用它决定
@@ -779,9 +781,11 @@ private struct RawCandidate: Decodable {
     let borrowedDurationSecs: Double?
     let borrowedDurationFrom: String?
     let sourceURL: String?
+    let onDevice: Bool?
 
     enum CodingKeys: String, CodingKey {
         case source, lyrics, score, title, artist, album
+        case onDevice = "on_device"
         case sourceURL = "source_url"
         case lyricsTr = "lyrics_tr"
         case lyricsRoma = "lyrics_roma"
@@ -828,6 +832,7 @@ private extension LyricsSearchService.Candidate {
             durationBorrowedFrom: borrowed > 0 ? raw.borrowedDurationFrom ?? "" : ""
         )
         sourceURL = raw.sourceURL ?? ""
+        onDevice = raw.onDevice ?? false
     }
 }
 
@@ -955,6 +960,7 @@ extension LyricsSearchService {
         }
         var imported = Candidate(candidate)
         imported.isImported = true
+        imported.onDevice = true
         return ImportResult(candidate: imported, format: raw.format ?? "", ignored: raw.ignored ?? [], error: nil)
     }
 }

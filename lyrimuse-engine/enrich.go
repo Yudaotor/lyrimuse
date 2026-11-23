@@ -280,6 +280,11 @@ type enrichEntry struct {
 	// LyricsSourceURL:这份歌词在源网站上的页面(megalobiz 条款要求显示时链回;amll 链回仓库里那份 TTML),App 在来源处做成链接。跟 LyricsSource
 	// 同进同出:写 LyricsSource 的地方都要同时写它(TestLyricsSourceURLWrittenWithSource 守着)。
 	LyricsSourceURL string `json:"lyrics_source_url,omitempty"`
+	// LyricsOrigin:主歌词那份的正文从哪来:lyricsOriginLocal 读自本机(播放器落在本机的歌词缓存、本地文件、导入库),
+	// lyricsOriginNet 联网取的;空 = 不知道(加这个字段之前定的条目、来源换了又没交代的手改)。跟 LyricsSource 同进同出:
+	// 写 LyricsSource 的地方都要同时写它(TestLyricsOriginWrittenWithSource 守着)。只给遥测分本机 / 联网(App 的
+	// `lyric_sources`),不参与选词。见 14 章决策 246。
+	LyricsOrigin string `json:"lyrics_origin,omitempty"`
 	// CoverAlbum 是这张封面在**来源平台上所属的专辑名**。存它是为了事后能判断
 	// "这张封面对不上正在播的这张专辑" —— 见 preferAppleCoverOverNetease 与
 	// coverNeedsAlbumCheck。老条目没有这个字段(读成空 = 不详)。
@@ -2382,7 +2387,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 			keptRoma = e.LyricsRoma
 		}
 		e.Lyrics = bt(picked.Lyrics)
-		e.LyricsSource, e.LyricsSourceURL = picked.Source, picked.SourceURL
+		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
 		e.LyricsScore = picked.Score
 		e.stampLyricsScoring()
 		e.ResolvedDurationSecs = durationSecs
@@ -2921,7 +2926,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			}
 			e.ManualLyrics, e.LyricsSourceChoice = false, ""
 		}
-		e.LyricsSource, e.LyricsSourceURL = picked.Source, picked.SourceURL
+		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
 		e.LyricsScore = picked.Score
 		if complete {
 			e.stampLyricsScoring()
@@ -4518,6 +4523,9 @@ type scoredLyricCandidateResult struct {
 	// IdentityFromLocalClient:见 lyricCandidate.identityFromLocalClient(同源加权的准入条件)。合并各轮候选重打分时
 	// 靠它还原(lyricCandidateFromScored),漏了的话跑过补救轮的歌全部丢掉同源那 250 分。
 	IdentityFromLocalClient bool `json:"identity_from_local_client,omitempty"`
+	// OnDevice:见 lyricCandidate.onDevice。选中后写进条目的 LyricsOrigin,合并各轮候选时靠它还原;「搜索歌词」采纳候选时
+	// App 原样交回(save_edit 的 on_device)。
+	OnDevice bool `json:"on_device,omitempty"`
 	// BakedTranslationLines:候选装配时从正文里摘掉、改挂到译文轨的"烘进正文的逐行中文译文"行数
 	// (bakedtranslation.go)。0 = 这条候选没有这种形态。透传进决策留痕,让"这条候选行数
 	// 怎么比另一个源少了一半 / 译文哪来的"能事后回答。不参与打分。
@@ -5118,6 +5126,7 @@ func lyricCandidateFromScored(r scoredLyricCandidateResult) lyricCandidate {
 		language:                   r.Language,
 		plainTextOnly:              r.PlainTextOnly,
 		identityFromLocalClient:    r.IdentityFromLocalClient,
+		onDevice:                   r.OnDevice,
 		parenBG:                    r.LyricsBG,
 	}
 }
@@ -5386,6 +5395,10 @@ type lyricSourceResult struct {
 	// 语义与唯一用途见 lyricCandidate.identityFromLocalClient —— 同源加权的准入条件。
 	// netease 那一路交的时候事实在 ne.FromLocalClient 上,排序摊平时抄到这里(unpackNeteaseResult)。
 	identityFromLocalClient bool
+	// onDevice:这一份的正文读自本机(播放器落在本机的歌词缓存),不是这一轮联网取的。kugou、kuwo 的本地缓存、applemusic 的
+	// fsCachedData、qq 的本机逐字缓存会置位;本机类源(Kind 不是联网源)不用置,装候选时按 Kind 算。只给遥测分本机 / 联网,
+	// 不参与打分。见 14 章决策 246。
+	onDevice bool
 	// noVocals:这个源给的曲目信息说这一条没有人声(QQ 语种「纯音乐」、酷狗语种「纯音乐」、汽水 vocal==2、Apple audioLocale zxx、
 	// Spotify 演唱语言 zxx)。伴奏版也带它,所以本身不等于「没有歌词」;怎么用见 playerInstrumentalSource 与 instrumentalMarker。
 	noVocals bool
@@ -5507,6 +5520,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			Language:                   c.language,
 			PlainTextOnly:              c.plainTextOnly,
 			IdentityFromLocalClient:    c.identityFromLocalClient,
+			OnDevice:                   c.onDevice,
 			BakedTranslationLines:      assembled[c.source].bakedLines,
 		}
 		r.Score, r.ScoreTerms = scoreLyricCandidateDetailed(
@@ -5616,7 +5630,7 @@ func kugouSourceResult(r kugouResult) lyricSourceResult {
 		source: "kugou", lyr: r.lrc, yrc: r.yrc, tr: r.tr, roma: r.roma,
 		matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
 		srcDur: r.durationSecs, language: r.language, noVocals: r.noVocals,
-		identityFromLocalClient: r.fromLocalClient,
+		identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice,
 	}
 }
 
@@ -5625,8 +5639,22 @@ func kuwoSourceResult(r kuwoResult) lyricSourceResult {
 	return lyricSourceResult{
 		source: "kuwo", lyr: r.lyrics, yrc: r.yrc,
 		matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
-		srcDur: r.durationSecs, identityFromLocalClient: r.fromLocalClient,
+		srcDur: r.durationSecs, identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice,
 	}
+}
+
+// lyricsOriginLocal / lyricsOriginNet:enrichEntry.LyricsOrigin 的两个取值。App 原样拿来当遥测 `lyric_sources` 的键尾,改了两边一起改。
+const (
+	lyricsOriginLocal = "local"
+	lyricsOriginNet   = "net"
+)
+
+// lyricsOriginOf:候选的 OnDevice → enrichEntry.LyricsOrigin。
+func lyricsOriginOf(onDevice bool) string {
+	if onDevice {
+		return lyricsOriginLocal
+	}
+	return lyricsOriginNet
 }
 
 // lyricSourceSkipFor 决定一个源这一轮发不发请求(纯函数,调度的 lyricRoundPlan.decide 用,

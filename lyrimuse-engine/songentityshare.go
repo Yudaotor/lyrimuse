@@ -227,6 +227,7 @@ func songShareLyricsFields(dst *enrichEntry, src enrichEntry) {
 	dst.Lyrics, dst.LyricsTr, dst.LyricsRoma, dst.LyricsYRC = src.Lyrics, src.LyricsTr, src.LyricsRoma, src.LyricsYRC
 	dst.LyricsBG, dst.LyricsBGChecked = src.LyricsBG, src.LyricsBGChecked
 	dst.LyricsSource, dst.LyricsSourceURL, dst.LyricsScore = src.LyricsSource, src.LyricsSourceURL, src.LyricsScore
+	dst.LyricsOrigin = src.LyricsOrigin
 	dst.LyricsScoringVersion, dst.LyricsScoringRevision = src.LyricsScoringVersion, src.LyricsScoringRevision
 	dst.ResolvedDurationSecs = src.ResolvedDurationSecs
 	dst.LyricsKana, dst.LyricsKanaChecked, dst.LyricsKanaRomaFor = src.LyricsKana, src.LyricsKanaChecked, src.LyricsKanaRomaFor
@@ -527,6 +528,7 @@ func songShareApplyChoice(e *enrichEntry, c *scoredLyricCandidateResult, r *song
 	e.LyricsTrLang, e.LyricsTrSource = c.LyricsTrLang, lyricsTrSourceFor(c)
 	e.resetTranslationAttempts()
 	e.LyricsSource, e.LyricsSourceURL, e.LyricsScore = c.Source, c.SourceURL, c.Score
+	e.LyricsOrigin = lyricsOriginOf(c.OnDevice)
 	if r.complete() {
 		e.stampLyricsScoring()
 	}

@@ -68,6 +68,7 @@ func qqLocalQRC(id int64) (qqQRCResult, bool) {
 	if res.yrc == "" && res.line == "" {
 		return qqQRCResult{}, false
 	}
+	res.onDevice = true
 	log.Printf("qq rrcache: lyrics for song %d from the client cache (translation %v)", id, res.tr != "")
 	return res, true
 }

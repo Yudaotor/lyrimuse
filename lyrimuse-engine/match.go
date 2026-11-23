@@ -390,6 +390,8 @@ type lyricCandidate struct {
 	// 缓存,之后改用同源播放器听同一首,这一轮会漏标记、少拿 250 分。方向是保守的
 	// (漏加,不会多加),且引擎重启后缓存清空会重新走本地,故不为它再加一层旁路。
 	identityFromLocalClient bool
+	// onDevice:正文读自本机(lyricSourceResult.onDevice,或本机类源交的)。不参与打分,选中后写进 enrichEntry.LyricsOrigin。
+	onDevice bool
 	// inheritedAlbumPoints / inheritedTitlePoints:正文互证的伙伴补给它的这两项(条件见 inheritIdentityTerms,
 	// 批级算好)。打分时这两项取自己的和继承的里较大的那个。
 	inheritedAlbumPoints int

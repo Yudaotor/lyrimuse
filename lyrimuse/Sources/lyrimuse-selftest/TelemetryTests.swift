@@ -255,6 +255,30 @@ func runTelemetryTests() {
                      TelemetryLyricSource.tag("QQ")], ["unknown", "unknown", "qq", "other"], "歌词来源: 来源归一")
         expectEqual(TelemetryLyricsResult.allCases.map { TelemetryLyricSource.key(source: "qq", result: $0) },
                     ["qq:word", "qq:line", "qq:plain", nil, nil], "歌词来源: 纯音乐、没找到不出键")
+        let local = TelemetryLyricSource.local, net = TelemetryLyricSource.net
+        activity.noteLyricsResult(track: "a", result: .word, source: "kugou", origin: local, language: .zh, now: day1)
+        activity.noteLyricsResult(track: "b", result: .word, source: "kugou", origin: net, language: .zh, now: day1)
+        activity.noteLyricsResult(track: "c", result: .line, source: "qq", origin: nil, language: .zh, now: day1)
+        activity.noteLyricsResult(track: "d", result: .line, source: "qq", origin: "cache", language: .zh, now: day1)
+        activity.noteLyricsResult(track: "e", result: .none, source: "qq", origin: net, language: nil, now: day1)
+        got = activity.completedDays(before: d2).first
+        expectEqual(got?.lyricSources, ["kugou:word": 2, "kugou:word:local": 1, "kugou:word:net": 1, "qq:line": 2],
+                    "歌词来源: 本机 / 联网另记一笔,不知道从哪来的、没找到的不记")
+        activity.noteLyricsResult(track: "a", result: .word, source: "kugou", origin: net, language: .zh, now: day1)
+        activity.noteLyricsResult(track: "b", result: .line, source: "kugou", origin: nil, language: .zh, now: day1)
+        got = activity.completedDays(before: d2).first
+        expectEqual(got?.lyricSources, ["kugou:word": 1, "kugou:word:net": 1, "kugou:line": 1, "qq:line": 2],
+                    "歌词来源: 来处或档变了,本机 / 联网那一笔跟着挪,不多算")
+        expectEqual(got.map { day in TelemetryLyricSource.tags.flatMap { s in TelemetryLyricSource.results.map { r in
+                        (day.lyricSources["\(s):\(r.rawValue):local"] ?? 0) + (day.lyricSources["\(s):\(r.rawValue):net"] ?? 0)
+                            <= (day.lyricSources["\(s):\(r.rawValue)"] ?? 0) } }.allSatisfy { $0 } }, true,
+                    "歌词来源: 本机加联网不超过这一档的首数")
+        activity.clear()
+        expectEqual([TelemetryLyricSource.originKey(source: "kugou", result: .word, origin: local),
+                     TelemetryLyricSource.originKey(source: nil, result: .line, origin: net),
+                     TelemetryLyricSource.originKey(source: "qq", result: .instrumental, origin: local),
+                     TelemetryLyricSource.originKey(source: "qq", result: .word, origin: "")],
+                    ["kugou:word:local", "unknown:line:net", nil, nil], "歌词来源: 本机 / 联网键的写法,纯音乐和不知道的不出键")
         let oldDay = #"[{"day":"2026-11-15","lyrics":{"word":1},"languages":{"zh":1}}]"#
         expectEqual((try? JSONDecoder().decode([TelemetryActivityDay].self, from: Data(oldDay.utf8)))?.first?.lyricSources, [:],
                     "歌词来源: 旧版本存下的活动(没有 lyric_sources)照样读得出")
@@ -1389,6 +1413,10 @@ func runTelemetryTests() {
         expectEqual(engineSources.count >= 21, true, "歌词来源: 读到了引擎的源名单和本机来源常量(守卫自身没跑空)")
         expectEqual(engineSources.filter { !TelemetryLyricSource.tags.contains($0) }, [],
                     "歌词来源: 引擎会写的每个来源都在 TelemetryLyricSource.tags 里")
+        let enrichGo = (try? String(contentsOf: engineDir.appendingPathComponent("enrich.go"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(enrichGo, "const (\n\tlyricsOriginLocal = \"\(TelemetryLyricSource.local)\"\n\tlyricsOriginNet   = \"\(TelemetryLyricSource.net)\"\n)")
+                        && TelemetryLyricSource.origins == [TelemetryLyricSource.local, TelemetryLyricSource.net], true,
+                    "歌词来源: 本机 / 联网两个取值跟引擎 lyricsOriginLocal / lyricsOriginNet 逐字一致")
         expectEqual(sourceHas(worker, "const SONG_LANGUAGES = [" + TelemetrySongLanguage.allCases.map { "\"\($0.rawValue)\"" }.joined(separator: ", ") + "];"),
                     true, "Worker: SONG_LANGUAGES 跟 App 的语言一致")
         expectEqual(sourceHas(worker, #"const origin = body.origin === "new" || body.origin === "existing" ? body.origin : null;"#), true,
@@ -1421,6 +1449,12 @@ func runTelemetryTests() {
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift"),
                               "if trackChanged || bundleID != lastAppliedBundleID { TelemetryActivity.shared.notePlayer(bundleID: bundleID) }"),
                     true, "接线: 换歌、换播放器都记一笔(连着几天用同一个播放器也每天记到)")
+        let playbackText = sourceText("LyrimuseCore/Local/LocalPlaybackSource.swift")
+        expectEqual(sourceHas(playbackText, "origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource)")
+                        && sourceHas(playbackText, "let shownOrigin = result == .plain ? nil : origin")
+                        && sourceHas(playbackText, "source: shown, origin: shownOrigin,")
+                        && sourceHas(sourceText("LyrimuseCore/Local/PlayerSubtitles.swift"), "lyricsOrigin: TelemetryLyricSource.local,"),
+                    true, "接线: 本机 / 联网取显示的那份(换用播放器自家那份时取那份的),纯文本档不分,听书字幕算本机")
         let watchdog = sourceText("LyrimuseCore/Diagnostics/MainThreadWatchdog.swift")
         let handleBody = sourceBody("private func handle(", in: watchdog)
         expectEqual(sourceHas(handleBody, "let context = hangContext(at: now, throttle: throttle, probeSentAt: probeSentAt)")
@@ -1657,7 +1691,7 @@ func runTelemetryTests() {
                     && sourceHas(sourceBody("private func noteLyricsTelemetry(", in: source), "hasContent || instrumental || noLyrics"),
                     true, "接线: 歌词落定时记歌词结果,广告和还在搜的不记")
         expectEqual(sourceHas(sourceBody("private func reloadCurrentLyrics()", in: source),
-                              "source: playerVersion?.source ?? found?.lyricsSource, plainSource: found?.plainLyricsSource")
+                              "source: playerVersion?.source ?? found?.lyricsSource, origin: playerVersion?.origin ?? found?.lyricsOrigin, plainSource: found?.plainLyricsSource")
                     && sourceHas(sourceBody("private func noteLyricsTelemetry(", in: source), "let shown = result == .plain ? plainSource : source"),
                     true, "接线: 来源取显示的那份(播放器自家那份优先),纯文本档取纯文本的来源")
         let lyricsNote = sourceBody("private func noteLyricsTelemetry(", in: source)

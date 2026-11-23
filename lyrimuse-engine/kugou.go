@@ -49,6 +49,8 @@ type kugouResult struct {
 	// fromLocalClient:这份歌词读自酷狗客户端自己的缓存(kugouLocalLyric),不是搜索来的。
 	// 透传给 lyricCandidate.identityFromLocalClient,是同源加权的准入条件之一。
 	fromLocalClient bool
+	// onDevice:正文读自酷狗客户端的本地缓存(kugouLocalLyric),宽松命中也算。见 lyricSourceResult.onDevice。
+	onDevice bool
 	// localHash:本地缓存那份 KRC 的 [hash:],即这一版录音的文件 hash(跟搜索结果的 hash 是同一个值)。
 	// 只给本地命中补封面用,见 kugouLocalCoverURL。
 	localHash string
