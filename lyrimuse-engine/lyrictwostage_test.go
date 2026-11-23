@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"reflect"
 	"slices"
@@ -437,8 +439,8 @@ func TestTwoStageFetchesConcurrently(t *testing.T) {
 	})
 }
 
-// 结论的先后:超时和后端自己出错压过别的;搜索失败就是它的失败;有歌词就是找到了;纯音乐、正文用不了、取词的失败、
-// 有歌没词;最后拿上游请求的结果纠正「没有」。
+// 结论的先后:搜索失败就是它的失败;有歌词就是找到了,同一轮里别的取词没成只记一笔;没有歌词时名次最前的那份标了纯音乐
+// 才是纯音乐;再往下是取词的超时、后端出错、正文用不了、别的失败、有歌没词;最后拿上游请求的结果纠正「没有」。
 func TestConcludeTwoStageRound(t *testing.T) {
 	lines, plain := &LyricsPayload{Lines: twoStageLRC, YRC: "yrc", Background: "bg"}, &LyricsPayload{Plain: "plain"}
 	fetched := func(payloads ...any) []twoStageFetched {
@@ -463,41 +465,51 @@ func TestConcludeTwoStageRound(t *testing.T) {
 		upstream []UpstreamAnswer
 		want     TaskOutcome
 	}{
-		"搜索失败:限流带等待":        {twoStageRoundResult{failure: fail(taskRateLimited, 30)}, answeredOK, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 30}},
-		"搜索失败:要先配置":         {twoStageRoundResult{failure: fail(taskNeedsSetup, 0)}, nil, TaskOutcome{Status: taskNeedsSetup}},
-		"搜索失败:跳过":           {twoStageRoundResult{failure: fail(taskSkipped, 0)}, nil, TaskOutcome{Status: taskSkipped}},
-		"搜索是后端报的超时":         {twoStageRoundResult{failure: fail(taskTimeout, 0)}, answeredOK, TaskOutcome{Status: taskTimeout}},
-		"一份取词出错压过另一份的歌词":    {twoStageRoundResult{gated: 2, fetched: fetched(lines, fail(taskPluginError, 0))}, answeredOK, TaskOutcome{Status: taskPluginError}},
-		"一份取词超时压过另一份的歌词":    {twoStageRoundResult{gated: 2, fetched: fetched(lines, fail(taskTimeout, 0))}, answeredOK, TaskOutcome{Status: taskTimeout}},
-		"超时压过出错":            {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskPluginError, 0), fail(taskTimeout, 0))}, answeredOK, TaskOutcome{Status: taskTimeout}},
-		"同步的压过名次靠前的纯文本":     {twoStageRoundResult{gated: 2, fetched: fetched(plain, lines)}, nil, TaskOutcome{Status: taskFound}},
-		"有歌词时别的取词失败不算":      {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskUnavailable, 0), plain)}, nil, TaskOutcome{Status: taskFound}},
-		"有歌词时纯音乐标记不算":       {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Instrumental: true}, plain)}, nil, TaskOutcome{Status: taskFound}},
-		"纯音乐":               {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, &LyricsPayload{Instrumental: true})}, nil, TaskOutcome{Status: taskInstrumental}},
-		"纯音乐压过取词的失败":        {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskUnavailable, 0), &LyricsPayload{Instrumental: true})}, nil, TaskOutcome{Status: taskInstrumental}},
-		"正文一行都用不了":          {twoStageRoundResult{gated: 1, fetched: fetched(&LyricsPayload{Unusable: true})}, answeredOK, TaskOutcome{Status: taskBadResponse}},
-		"名次在前的用不了、后面的是纯音乐":  {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Unusable: true}, &LyricsPayload{Instrumental: true})}, answeredOK, TaskOutcome{Status: taskBadResponse}},
-		"名次在前的是纯音乐、后面的用不了":  {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Instrumental: true}, &LyricsPayload{Unusable: true})}, answeredOK, TaskOutcome{Status: taskInstrumental}},
-		"取词的失败:名次最前的那个":     {twoStageRoundResult{gated: 3, fetched: fetched(fail(taskNotFound, 0), fail(taskAuthFailed, 0), fail(taskRateLimited, 9))}, answeredOK, TaskOutcome{Status: taskAuthFailed}},
-		"取词被限流带等待":          {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskRateLimited, 9))}, answeredOK, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 9}},
-		"取词的失败压过有歌没词":       {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, fail(taskUnavailable, 0))}, answeredOK, TaskOutcome{Status: taskUnavailable}},
-		"有歌没词、上游答过":         {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, &LyricsPayload{NoLyrics: true})}, []UpstreamAnswer{{Status: 503}, {Status: 200}}, TaskOutcome{Status: taskNoLyrics}},
-		"没有条目、上游答的是 404":    {twoStageRoundResult{}, []UpstreamAnswer{{Status: 404}}, TaskOutcome{Status: taskNotFound}},
-		"没有条目、上游答的是 410":    {twoStageRoundResult{}, []UpstreamAnswer{{Status: 410}}, TaskOutcome{Status: taskNotFound}},
-		"没有条目、上游答的是 302":    {twoStageRoundResult{}, []UpstreamAnswer{{Status: 302}}, TaskOutcome{Status: taskNotFound}},
-		"没有条目、上游答的是 399":    {twoStageRoundResult{}, []UpstreamAnswer{{Status: 399}}, TaskOutcome{Status: taskNotFound}},
-		"取词都答没有、上游答过":       {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskNotFound, 0))}, answeredOK, TaskOutcome{Status: taskNotFound}},
-		"没有条目、一个请求都没发":      {twoStageRoundResult{}, nil, TaskOutcome{Status: taskSkipped, Corrected: true}},
-		"没有条目、只见过 429":      {twoStageRoundResult{}, []UpstreamAnswer{{}, {Status: 429, RetryAfterSecs: 30}, {Status: 429, RetryAfterSecs: 5}}, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 30, Corrected: true}},
-		"有歌没词、只见过 429":      {twoStageRoundResult{gated: 1, fetched: fetched(&LyricsPayload{NoLyrics: true})}, []UpstreamAnswer{{Status: 429, RetryAfterSecs: 12}}, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 12, Corrected: true}},
-		"没有条目、只有 5xx":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 503}, {Status: 500}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
-		"没有条目、只有 400 和 403": {twoStageRoundResult{}, []UpstreamAnswer{{Status: 400}, {Status: 403}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
-		"没有条目、请求都没拿到应答":     {twoStageRoundResult{}, []UpstreamAnswer{{}, {}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
-		"没有条目、199 不算答了":     {twoStageRoundResult{}, []UpstreamAnswer{{Status: 199}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
-		"有歌词时上游结果怎样都照收":     {twoStageRoundResult{gated: 1, fetched: fetched(lines)}, []UpstreamAnswer{{Status: 503}}, TaskOutcome{Status: taskFound}},
-		"纯音乐时上游结果怎样都照收":     {twoStageRoundResult{gated: 1, fetched: fetched(&LyricsPayload{Instrumental: true})}, []UpstreamAnswer{{Status: 429}}, TaskOutcome{Status: taskInstrumental}},
-		"后端抛的失败不纠正":         {twoStageRoundResult{failure: fail(taskUnavailable, 0)}, nil, TaskOutcome{Status: taskUnavailable}},
-		"取词的失败不纠正":          {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskBadResponse, 0))}, nil, TaskOutcome{Status: taskBadResponse}},
+		"搜索失败:限流带等待":           {twoStageRoundResult{failure: fail(taskRateLimited, 30)}, answeredOK, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 30}},
+		"搜索失败:要先配置":            {twoStageRoundResult{failure: fail(taskNeedsSetup, 0)}, nil, TaskOutcome{Status: taskNeedsSetup}},
+		"搜索失败:跳过":              {twoStageRoundResult{failure: fail(taskSkipped, 0)}, nil, TaskOutcome{Status: taskSkipped}},
+		"搜索是后端报的超时":            {twoStageRoundResult{failure: fail(taskTimeout, 0)}, answeredOK, TaskOutcome{Status: taskTimeout}},
+		"一份取词出错、另一份的歌词照用":      {twoStageRoundResult{gated: 2, fetched: fetched(lines, fail(taskPluginError, 0))}, answeredOK, TaskOutcome{Status: taskFound, SideFailure: taskPluginError}},
+		"一份取词超时、另一份的歌词照用":      {twoStageRoundResult{gated: 2, fetched: fetched(lines, fail(taskTimeout, 0))}, answeredOK, TaskOutcome{Status: taskFound, SideFailure: taskTimeout}},
+		"名次最前的取词出错、后面的纯文本照用":   {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskPluginError, 0), plain)}, answeredOK, TaskOutcome{Status: taskFound, SideFailure: taskPluginError}},
+		"记下的那一笔:超时压过别的失败":      {twoStageRoundResult{gated: 3, fetched: fetched(fail(taskUnavailable, 0), fail(taskTimeout, 0), lines)}, answeredOK, TaskOutcome{Status: taskFound, SideFailure: taskTimeout}},
+		"记下的那一笔:答没有的不算":        {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskNotFound, 0), lines)}, answeredOK, TaskOutcome{Status: taskFound}},
+		"超时压过出错":               {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskPluginError, 0), fail(taskTimeout, 0))}, answeredOK, TaskOutcome{Status: taskTimeout}},
+		"全都没取到:一份出错就按出错记":      {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, fail(taskPluginError, 0))}, answeredOK, TaskOutcome{Status: taskPluginError}},
+		"全都没取到:超时压过有歌没词":       {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, fail(taskTimeout, 0))}, answeredOK, TaskOutcome{Status: taskTimeout}},
+		"全都没取到:出错压过正文用不了":      {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Unusable: true}, fail(taskPluginError, 0))}, answeredOK, TaskOutcome{Status: taskPluginError}},
+		"全都没取到:正文用不了压过别的失败":    {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskUnavailable, 0), &LyricsPayload{Unusable: true})}, answeredOK, TaskOutcome{Status: taskBadResponse}},
+		"同步的压过名次靠前的纯文本":        {twoStageRoundResult{gated: 2, fetched: fetched(plain, lines)}, nil, TaskOutcome{Status: taskFound}},
+		"有歌词时别的取词失败只记一笔":       {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskUnavailable, 0), plain)}, nil, TaskOutcome{Status: taskFound, SideFailure: taskUnavailable}},
+		"有歌词时纯音乐标记不算":          {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Instrumental: true}, plain)}, nil, TaskOutcome{Status: taskFound}},
+		"纯音乐:名次最前的那份标了":        {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Instrumental: true}, &LyricsPayload{})}, nil, TaskOutcome{Status: taskInstrumental}},
+		"纯音乐:名次靠后的标了不认":        {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, &LyricsPayload{Instrumental: true})}, answeredOK, TaskOutcome{Status: taskNotFound}},
+		"纯音乐:名次靠后的标了不认、照有歌没词记": {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, &LyricsPayload{Instrumental: true})}, answeredOK, TaskOutcome{Status: taskNoLyrics}},
+		"纯音乐:名次最前的取词失败、后面标的不认": {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskUnavailable, 0), &LyricsPayload{Instrumental: true})}, nil, TaskOutcome{Status: taskUnavailable}},
+		"纯音乐:别的取词出错只记一笔":       {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Instrumental: true}, fail(taskPluginError, 0))}, nil, TaskOutcome{Status: taskInstrumental, SideFailure: taskPluginError}},
+		"正文一行都用不了":             {twoStageRoundResult{gated: 1, fetched: fetched(&LyricsPayload{Unusable: true})}, answeredOK, TaskOutcome{Status: taskBadResponse}},
+		"名次在前的用不了、后面的是纯音乐":     {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Unusable: true}, &LyricsPayload{Instrumental: true})}, answeredOK, TaskOutcome{Status: taskBadResponse}},
+		"名次在前的是纯音乐、后面的用不了":     {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{Instrumental: true}, &LyricsPayload{Unusable: true})}, answeredOK, TaskOutcome{Status: taskInstrumental}},
+		"取词的失败:名次最前的那个":        {twoStageRoundResult{gated: 3, fetched: fetched(fail(taskNotFound, 0), fail(taskAuthFailed, 0), fail(taskRateLimited, 9))}, answeredOK, TaskOutcome{Status: taskAuthFailed}},
+		"取词被限流带等待":             {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskRateLimited, 9))}, answeredOK, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 9}},
+		"取词的失败压过有歌没词":          {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, fail(taskUnavailable, 0))}, answeredOK, TaskOutcome{Status: taskUnavailable}},
+		"有歌没词、上游答过":            {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, &LyricsPayload{NoLyrics: true})}, []UpstreamAnswer{{Status: 503}, {Status: 200}}, TaskOutcome{Status: taskNoLyrics}},
+		"没有条目、上游答的是 404":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 404}}, TaskOutcome{Status: taskNotFound}},
+		"没有条目、上游答的是 410":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 410}}, TaskOutcome{Status: taskNotFound}},
+		"没有条目、上游答的是 302":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 302}}, TaskOutcome{Status: taskNotFound}},
+		"没有条目、上游答的是 399":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 399}}, TaskOutcome{Status: taskNotFound}},
+		"取词都答没有、上游答过":          {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskNotFound, 0))}, answeredOK, TaskOutcome{Status: taskNotFound}},
+		"没有条目、一个请求都没发":         {twoStageRoundResult{}, nil, TaskOutcome{Status: taskSkipped, Corrected: true}},
+		"没有条目、只见过 429":         {twoStageRoundResult{}, []UpstreamAnswer{{}, {Status: 429, RetryAfterSecs: 30}, {Status: 429, RetryAfterSecs: 5}}, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 30, Corrected: true}},
+		"有歌没词、只见过 429":         {twoStageRoundResult{gated: 1, fetched: fetched(&LyricsPayload{NoLyrics: true})}, []UpstreamAnswer{{Status: 429, RetryAfterSecs: 12}}, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 12, Corrected: true}},
+		"没有条目、只有 5xx":          {twoStageRoundResult{}, []UpstreamAnswer{{Status: 503}, {Status: 500}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
+		"没有条目、只有 400 和 403":    {twoStageRoundResult{}, []UpstreamAnswer{{Status: 400}, {Status: 403}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
+		"没有条目、请求都没拿到应答":        {twoStageRoundResult{}, []UpstreamAnswer{{}, {}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
+		"没有条目、199 不算答了":        {twoStageRoundResult{}, []UpstreamAnswer{{Status: 199}}, TaskOutcome{Status: taskUnavailable, Corrected: true}},
+		"有歌词时上游结果怎样都照收":        {twoStageRoundResult{gated: 1, fetched: fetched(lines)}, []UpstreamAnswer{{Status: 503}}, TaskOutcome{Status: taskFound}},
+		"纯音乐时上游结果怎样都照收":        {twoStageRoundResult{gated: 1, fetched: fetched(&LyricsPayload{Instrumental: true})}, []UpstreamAnswer{{Status: 429}}, TaskOutcome{Status: taskInstrumental}},
+		"后端抛的失败不纠正":            {twoStageRoundResult{failure: fail(taskUnavailable, 0)}, nil, TaskOutcome{Status: taskUnavailable}},
+		"取词的失败不纠正":             {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskBadResponse, 0))}, nil, TaskOutcome{Status: taskBadResponse}},
 	} {
 		result, got := concludeTwoStageRound(tc.round, tc.upstream)
 		if got != tc.want {
@@ -507,6 +519,42 @@ func TestConcludeTwoStageRound(t *testing.T) {
 		if want := got.Status == taskFound || got.Status == taskInstrumental || got.Status == taskNoLyrics; carries != want {
 			t.Errorf("%s:结论 %s 时结果带没带东西 = %v", name, got.Status, carries)
 		}
+	}
+}
+
+// 一份取词出错、另一份取到了歌词:交的是取到的那一份,出错的那一份只留在结论的 SideFailure 和一行日志里,界面和补查轮
+// 都不把这一轮当成失败。
+func TestTwoStageKeepsFetchedLyricsWhenAnotherFetchFails(t *testing.T) {
+	var logged bytes.Buffer
+	prev := log.Writer()
+	log.SetOutput(&logged)
+	defer log.SetOutput(prev)
+	b := &fakeStageBackend{search: stageSearchReturns(stageItem("1"), stageItem("2")), upstream: answeredOK}
+	b.fetch = func(_ context.Context, _ *TwoStageQuery, item TrackItem) (*LyricsPayload, error) {
+		if item.ID == "1" {
+			return nil, &StageError{Status: taskPluginError, Detail: "script threw"}
+		}
+		return &LyricsPayload{Lines: twoStageLRC}, nil
+	}
+	p := newStageProvider(b, TwoStageConfig{})
+	if r := p.Resolve(context.Background(), stageTestQuery, RoundEnv{}); r.lyr != twoStageLRC {
+		t.Fatalf("取到的歌词该照用,得到 %+v", r)
+	}
+	if got := p.lastOutcome(); got != (TaskOutcome{Status: taskFound, SideFailure: taskPluginError}) {
+		t.Errorf("结论 %+v", got)
+	}
+	if p.DiagnosedFailure() != "" || p.QueryIndependentFailure() != "" {
+		t.Error("取到了歌词的一轮不报失败")
+	}
+	if line := logged.String(); strings.Count(line, "\n") != 1 || !strings.Contains(line, "plugin:test.stage") || !strings.Contains(line, taskPluginError) {
+		t.Errorf("出错的那一份该记一行日志,带来源名和失败:%q", line)
+	}
+	logged.Reset()
+	b.fetch = func(context.Context, *TwoStageQuery, TrackItem) (*LyricsPayload, error) {
+		return &LyricsPayload{Lines: twoStageLRC}, nil
+	}
+	if p.Resolve(context.Background(), stageTestQuery, RoundEnv{}); p.lastOutcome() != (TaskOutcome{Status: taskFound}) || logged.Len() != 0 {
+		t.Errorf("都取到时没有要记的:结论 %+v,日志 %q", p.lastOutcome(), logged.String())
 	}
 }
 
@@ -530,7 +578,8 @@ func TestTwoStageSourceResult(t *testing.T) {
 		t.Errorf("只有纯文本时正文是纯文本、标 plainOnly、不带逐字和背景人声轨:%+v", plainOnly)
 	}
 	for name, payload := range map[string]*LyricsPayload{"纯音乐": {Instrumental: true}, "有歌没词": {NoLyrics: true}} {
-		result, _ := concludeTwoStageRound(twoStageRoundResult{gated: 1, fetched: []twoStageFetched{{item: item, payload: payload}}}, answeredOK)
+		behind := twoStageFetched{item: TrackItem{ID: "8", Title: "Another Take", Artist: "Someone Else", Album: "Elsewhere", DurationSecs: 100}, payload: &LyricsPayload{}}
+		result, _ := concludeTwoStageRound(twoStageRoundResult{gated: 2, fetched: []twoStageFetched{{item: item, payload: payload}, behind}}, answeredOK)
 		want := SourceResult{instrumental: payload.Instrumental, trackFoundNoLyrics: payload.NoLyrics, matchTitle: item.Title, matchArtist: item.Artist, matchAlbum: item.Album, srcDur: 215}
 		if !reflect.DeepEqual(result, want) {
 			t.Errorf("%s 的结果\n%+v\n期望\n%+v", name, result, want)

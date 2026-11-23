@@ -44,6 +44,8 @@ type ppCallRec struct {
 	pluginCode       string
 	retryAfter       int
 	result           map[string]any
+	// item:这是一次 lyrics/getLyrics 时,它取的那一条的 id。
+	item string
 }
 
 // ppFetchRec 是一次 host/fetch。status 为 0 表示没有拿到上游的应答。
@@ -291,6 +293,9 @@ func (k *ppChecker) newCall(method string, params map[string]any) *ppCallRec {
 	rec := &ppCallRec{method: method}
 	rec.id, _ = callParam["id"].(string)
 	rec.task, _ = callParam["task"].(string)
+	if item, _ := params["item"].(map[string]any); item != nil {
+		rec.item, _ = item["id"].(string)
+	}
 	if timeout, ok := callParam["timeoutMs"].(float64); !ok || timeout <= 0 {
 		k.problem("call.timeoutMs 要是正整数")
 	}
@@ -739,6 +744,19 @@ func ppJudgeItem(v any) (ok bool, lyrics *ppLyricsVerdict, problems []string) {
 
 // ---- 任务结论 ----
 
+// ppFetched 是最后一次搜索里按名次排的一条和它的歌词:自带的,或者 lyrics/getLyrics 取回来的。
+type ppFetched struct {
+	// verdict:拿到的歌词对象校验之后还剩什么;nil = 没拿到(取词没成,或者答了「没有」)。
+	verdict *ppLyricsVerdict
+	// failure / retryAfter:取词那次调用没成时是哪一种失败(结论表里的取值);答「没有」不算。
+	failure    string
+	retryAfter int
+	// used:自带了歌词,或者引擎去取过。两样都没有的条目不在名次里(没过闸,或者排在 fetchTop 之外)。
+	used bool
+	// notSynced:条目标了 hasSynced: false。
+	notSynced bool
+}
+
 // ppOutcome 是引擎对一个任务的结论:协议文档「任务结论与宿主纠正」那张表的参考实现。
 func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, corrected bool) {
 	for _, call := range task.calls {
@@ -747,7 +765,7 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 		}
 	}
 	for _, call := range task.calls {
-		if call.deadline || call.errCode == -32801 {
+		if call.deadline {
 			return "TIMEOUT", 0, false
 		}
 	}
@@ -757,57 +775,100 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 			lastSearch = i
 		}
 	}
-	claim := "EMPTY"
-	var verdicts []ppLyricsVerdict
-	for i, call := range task.calls[lastSearch:] {
+	// failureOf:一次调用没成时是哪一种失败。成了的、答「没有」的返回空串。
+	failureOf := func(call *ppCallRec) (string, int) {
 		known := slices.Contains(k.cat.PluginErrors.Call, call.pluginCode)
 		switch {
+		case call.errCode == -32801:
+			return "TIMEOUT", 0
 		case call.lost, call.malformed, call.errCode != 0 && call.errCode != -32000,
 			call.errCode == -32000 && (!known || call.pluginCode == "SCRIPT_ERROR" || call.pluginCode == "BAD_RESULT"):
-			return "PLUGIN_ERROR", 0, false
+			return "PLUGIN_ERROR", 0
 		case call.errCode == -32000 && call.pluginCode != "NOT_FOUND":
-			if i == 0 || claim == "EMPTY" {
-				claim, retryAfter = call.pluginCode, call.retryAfter
+			return call.pluginCode, call.retryAfter
+		}
+		return "", 0
+	}
+	calls := task.calls[lastSearch:]
+	if failure, retry := failureOf(calls[0]); failure != "" {
+		return failure, retry, false
+	}
+	var fetched []ppFetched
+	rank := map[string]int{}
+	if calls[0].errCode == 0 {
+		items, isList := calls[0].result["items"].([]any)
+		if !isList {
+			return "PLUGIN_ERROR", 0, false
+		}
+		for _, item := range items {
+			ok, lyrics, _ := ppJudgeItem(item)
+			if !ok {
+				continue
 			}
-			if i == 0 {
-				return claim, retryAfter, false
-			}
-		case call.errCode == -32000:
-		case call.method == "lyrics/search":
-			items, isList := call.result["items"].([]any)
-			if !isList {
-				return "PLUGIN_ERROR", 0, false
-			}
-			for _, item := range items {
-				if ok, lyrics, _ := ppJudgeItem(item); ok && lyrics != nil {
-					verdicts = append(verdicts, *lyrics)
-				}
-			}
-		default:
-			raw, has := call.result["lyrics"]
-			if !has {
-				return "PLUGIN_ERROR", 0, false
-			}
-			verdicts = append(verdicts, ppJudgeLyrics(raw))
+			obj := item.(map[string]any)
+			synced, said := obj["hasSynced"].(bool)
+			rank[obj["id"].(string)] = len(fetched)
+			fetched = append(fetched, ppFetched{verdict: lyrics, used: lyrics != nil, notSynced: said && !synced})
 		}
 	}
-	for _, v := range verdicts {
-		if v.hasLyrics {
+	for _, call := range calls[1:] {
+		i, listed := rank[call.item]
+		if !listed {
+			i = len(fetched)
+			fetched = append(fetched, ppFetched{})
+		}
+		f := &fetched[i]
+		f.used = true
+		if f.failure, f.retryAfter = failureOf(call); f.failure != "" || call.errCode != 0 {
+			continue
+		}
+		raw, has := call.result["lyrics"]
+		if !has {
+			f.failure = "PLUGIN_ERROR"
+			continue
+		}
+		verdict := ppJudgeLyrics(raw)
+		f.verdict = &verdict
+	}
+	fetched = slices.DeleteFunc(fetched, func(f ppFetched) bool { return !f.used })
+	// 标了没有同步歌词的条目先放一边,一条别的都不剩才用它们。
+	if synced := slices.DeleteFunc(slices.Clone(fetched), func(f ppFetched) bool { return f.notSynced }); len(synced) > 0 {
+		fetched = synced
+	}
+	// failed:取词没成的那几份里给任务定名的那一个:超时、后端出错、名次最前的别的失败,按这个先后。
+	failed := -1
+	for _, want := range []string{"TIMEOUT", "PLUGIN_ERROR", ""} {
+		for i, f := range fetched {
+			if failed < 0 && f.failure != "" && (want == "" || f.failure == want) {
+				failed = i
+			}
+		}
+	}
+	for _, f := range fetched {
+		if f.verdict != nil && f.verdict.hasLyrics {
 			return "FOUND", 0, false
 		}
 	}
-	for _, v := range verdicts {
-		switch {
-		case v.instrumental:
-			return "INSTRUMENTAL", 0, false
-		case v.badTimeline:
+	// 纯音乐只认名次最前的那一份。
+	if len(fetched) > 0 && fetched[0].verdict != nil && fetched[0].verdict.instrumental {
+		return "INSTRUMENTAL", 0, false
+	}
+	if failed >= 0 && (fetched[failed].failure == "TIMEOUT" || fetched[failed].failure == "PLUGIN_ERROR") {
+		return fetched[failed].failure, 0, false
+	}
+	for _, f := range fetched {
+		if f.verdict != nil && f.verdict.badTimeline {
 			return "BAD_RESPONSE", 0, false
-		case v.noLyrics && claim == "EMPTY":
-			claim = "NO_LYRICS"
 		}
 	}
-	if claim != "EMPTY" && claim != "NO_LYRICS" {
-		return claim, retryAfter, false
+	if failed >= 0 {
+		return fetched[failed].failure, fetched[failed].retryAfter, false
+	}
+	claim := "EMPTY"
+	for _, f := range fetched {
+		if f.verdict != nil && f.verdict.noLyrics {
+			claim = "NO_LYRICS"
+		}
 	}
 	// 宿主纠正:插件说「没有」,要这个任务里至少有一个请求确实得到了对方的回答才算数。
 	limited := -1

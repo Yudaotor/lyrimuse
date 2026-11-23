@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"math"
 	"slices"
 	"strings"
@@ -204,6 +205,8 @@ type TaskOutcome struct {
 	RetryAfterSecs int
 	// Corrected:结论是拿上游请求的结果纠正出来的,不是后端自报的。
 	Corrected bool
+	// SideFailure:结论是找到了或纯音乐时,同一轮里没成的那份取词是什么失败(任务结论的取值);都成了为空。只给诊断看。
+	SideFailure string
 }
 
 // TwoStageConfig:一个两段式来源的配置。
@@ -357,6 +360,9 @@ func (p *twoStageProvider) resolveTask(ctx context.Context, q ProviderQuery, env
 	p.mu.Unlock()
 	if outcome.Status == taskRateLimited {
 		lyricSourceRoundFrom(ctx).markSkippedBecause(p.desc.Name, lyricSourceSkipReasonPaused)
+	}
+	if outcome.SideFailure != "" {
+		log.Printf("lyrics: source %s kept what it fetched, another fetch in the same round failed (%s)", p.desc.Name, outcome.SideFailure)
 	}
 	return result, outcome
 }
@@ -610,54 +616,63 @@ func (p *twoStageProvider) runAttempt(ctx context.Context, task SearchFetchTask,
 	return round
 }
 
+// twoStageFetchFailure:这一轮没成的取词里,给任务定名的那一个:有后端报的超时取它,否则有后端自己出错取它,再否则取名次
+// 最前的那个失败。后端答「没有」不算失败;都成了返回 nil。
+func twoStageFetchFailure(fetched []twoStageFetched) *StageError {
+	for _, status := range []string{taskTimeout, taskPluginError} {
+		for _, f := range fetched {
+			if f.err != nil && f.err.Status == status {
+				return f.err
+			}
+		}
+	}
+	for _, f := range fetched {
+		if f.err != nil && f.err.Status != taskNotFound {
+			return f.err
+		}
+	}
+	return nil
+}
+
 // concludeTwoStageRound 给最后一次搜索和它带出来的取词下结论。调用方已经看过任务的 ctx(被取消、到了截止先于这里)。
 // 先后是硬约束:
-//  1. 有一次调用是后端报的超时,任务按超时记;有一次是后端自己出错,任务按出错记,别的调用拿到了什么都不看。
-//  2. 搜索那次调用没成,结论就是它的失败。
-//  3. 按名次取第一份带同步歌词的;都没有同步的,取第一份纯文本。
-//  4. 没有歌词时按名次看各份:标了纯音乐的,结论是纯音乐;交了正文却一行都用不了的,结论是 BAD_RESPONSE,先碰到哪个
-//     算哪个。都没有、取词又有别的失败的,结论是名次最前的那一个失败。
-//  5. 剩下的是后端说「没有」或「有歌没词」:拿这个任务里上游请求的结果核一遍(upstream),至少有一个对方确实答了才
+//  1. 搜索那次调用没成,结论就是它的失败。
+//  2. 按名次取第一份带同步歌词的;都没有同步的,取第一份纯文本。同一轮里别的取词没成不改这个结论,只记进 SideFailure。
+//  3. 没有歌词时,名次最前的那一份标了纯音乐,结论是纯音乐;别的名次标的不认。
+//  4. 取词里有一次是后端报的超时,任务按超时记;有一次是后端自己出错,任务按出错记。
+//  5. 按名次,交了正文却一行都用不了的,结论是 BAD_RESPONSE;没有这种、取词又有别的失败的,结论是名次最前的那一个失败。
+//  6. 剩下的是后端说「没有」或「有歌没词」:拿这个任务里上游请求的结果核一遍(upstream),至少有一个对方确实答了才
 //     照它说的记;一个请求都没发按 SKIPPED,见过 429 按 RATE_LIMITED,其余按 UNAVAILABLE。
+//
+// 见 09 章决策 405。
 func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer) (SourceResult, TaskOutcome) {
-	failures := make([]*StageError, 0, len(round.fetched)+1)
-	if round.failure != nil {
-		failures = append(failures, round.failure)
-	}
-	for _, f := range round.fetched {
-		if f.err != nil {
-			failures = append(failures, f.err)
-		}
-	}
-	for _, status := range []string{taskTimeout, taskPluginError} {
-		if slices.ContainsFunc(failures, func(e *StageError) bool { return e.Status == status }) {
-			return SourceResult{}, TaskOutcome{Status: status}
-		}
-	}
 	if round.failure != nil {
 		return SourceResult{}, TaskOutcome{Status: round.failure.Status, RetryAfterSecs: round.failure.RetryAfterSecs}
+	}
+	failed, side := twoStageFetchFailure(round.fetched), ""
+	if failed != nil {
+		side = failed.Status
 	}
 	for _, want := range []func(*LyricsPayload) bool{(*LyricsPayload).synced, (*LyricsPayload).hasPlain} {
 		for _, f := range round.fetched {
 			if f.payload != nil && want(f.payload) {
-				return twoStageSourceResult(f.item, f.payload), TaskOutcome{Status: taskFound}
+				return twoStageSourceResult(f.item, f.payload), TaskOutcome{Status: taskFound, SideFailure: side}
 			}
 		}
 	}
-	for _, f := range round.fetched {
-		switch {
-		case f.payload == nil:
-		case f.payload.Instrumental:
-			return SourceResult{instrumental: true, matchTitle: f.item.Title, matchArtist: f.item.Artist, matchAlbum: f.item.Album, srcDur: f.item.DurationSecs},
-				TaskOutcome{Status: taskInstrumental}
-		case f.payload.Unusable:
-			return SourceResult{}, TaskOutcome{Status: taskBadResponse}
-		}
+	if len(round.fetched) > 0 && round.fetched[0].payload != nil && round.fetched[0].payload.Instrumental {
+		top := round.fetched[0].item
+		return SourceResult{instrumental: true, matchTitle: top.Title, matchArtist: top.Artist, matchAlbum: top.Album, srcDur: top.DurationSecs},
+			TaskOutcome{Status: taskInstrumental, SideFailure: side}
 	}
-	for _, f := range round.fetched {
-		if f.err != nil && f.err.Status != taskNotFound {
-			return SourceResult{}, TaskOutcome{Status: f.err.Status, RetryAfterSecs: f.err.RetryAfterSecs}
-		}
+	if failed != nil && (failed.Status == taskTimeout || failed.Status == taskPluginError) {
+		return SourceResult{}, TaskOutcome{Status: failed.Status}
+	}
+	if slices.ContainsFunc(round.fetched, func(f twoStageFetched) bool { return f.payload != nil && f.payload.Unusable }) {
+		return SourceResult{}, TaskOutcome{Status: taskBadResponse}
+	}
+	if failed != nil {
+		return SourceResult{}, TaskOutcome{Status: failed.Status, RetryAfterSecs: failed.RetryAfterSecs}
 	}
 	claimed := SourceResult{}
 	claim := TaskOutcome{Status: taskNotFound}
