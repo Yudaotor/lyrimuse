@@ -34,7 +34,7 @@ brew trust --cask yudaotor/lyrimuse/lyrimuse   # one-time: Homebrew asks you to 
 brew install --cask lyrimuse
 ```
 
-<img src="docs/images/hero-surfaces.jpg" alt="Способы показа текста в Lyrimuse — окно текста в стиле Apple Music, капсула в стиле Dynamic Island, плавающий текст с подсветкой по словам, текст в строке меню">
+<img src="docs/images/hero-surfaces.ru.jpg" alt="Способы показа текста в Lyrimuse — окно текста в стиле Apple Music, капсула в стиле Dynamic Island, плавающий текст с подсветкой по словам, текст в строке меню">
 <p align="center"><sub>Четыре способа показать текст: окно текста, капсула в стиле Dynamic Island, плавающий текст с подсветкой по словам и строка меню</sub></p>
 
 <img src="docs/images/hero-engine.jpg" alt="Движок текстов Lyrimuse — менеджер текстов, панель решения для трека с оценкой каждого варианта">
