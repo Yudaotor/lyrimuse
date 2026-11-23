@@ -273,6 +273,9 @@ public enum MediaControlClient {
     private static var holdingDroppedSession = false
     /// 屏上这首是不是网页播放器换歌空档里保持出来的(`PlayerGapHold.isWebPlayerHost`)。播放控制看它,见 `focusControlContext`。
     private static var holdingWebGap = false
+    /// 屏上这首是原生播放器换歌空档里保持出来的、这一拍系统那边报的不是它(`nativeGapLandsElsewhere`)。播放控制看它,
+    /// 见 `focusControlContext`。
+    private static var holdingNativeGap = false
     /// `gapHoldLast` 那一拍轮询开始读的时刻。判事件流的变化轮询看没看到用它,别用快照的时刻:浏览器那份的时刻是读完页面才盖的,
     /// 撤会话落在读取期间时会比事件流报的还晚,判成看到了。
     private static var gapHoldLastReadStartedAt: Date?
@@ -314,10 +317,18 @@ public enum MediaControlClient {
     /// 纯函数,selftest 覆盖。
     public static func webHostDropUnseen(onScreenBundleID: String?, onScreenSeenAt: Date?, streamOwner: String?,
                                          streamOwnerAt: Date?, now: Date) -> Bool {
-        guard let onScreenBundleID, PlayerGapHold.isWebPlayerHost(onScreenBundleID), let onScreenSeenAt, let streamOwnerAt,
-              streamOwnerAt > onScreenSeenAt else { return false }
+        guard let onScreenBundleID, PlayerGapHold.isWebPlayerHost(onScreenBundleID) else { return false }
+        return streamOwnerMovedAway(onScreenBundleID: onScreenBundleID, onScreenSeenAt: onScreenSeenAt, streamOwner: streamOwner,
+                                    streamOwnerAt: streamOwnerAt, window: webHostDropUnseenWindow, now: now)
+    }
+
+    /// 事件流在屏上那份快照那一拍轮询开始读之后报系统会话换成了别家或没了,离那次报出不超过 `window`。会话回到原来那家
+    /// (含原 bundle id 换成本体、媒体代理换回宿主)不算。
+    private static func streamOwnerMovedAway(onScreenBundleID: String, onScreenSeenAt: Date?, streamOwner: String?,
+                                             streamOwnerAt: Date?, window: TimeInterval, now: Date) -> Bool {
+        guard let onScreenSeenAt, let streamOwnerAt, streamOwnerAt > onScreenSeenAt else { return false }
         let age = now.timeIntervalSince(streamOwnerAt)
-        guard age >= 0, age <= webHostDropUnseenWindow else { return false }
+        guard age >= 0, age <= window else { return false }
         guard let streamOwner else { return true }
         return streamOwner != onScreenBundleID && PlayerBundleAliases.canonical(streamOwner) != onScreenBundleID
             && TrustedPlayers.mediaProxyOwners[streamOwner] != onScreenBundleID
@@ -334,6 +345,48 @@ public enum MediaControlClient {
         let owner = currentStreamSessionOwner()
         return webHostDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: onScreenReadAt,
                                  streamOwner: owner?.bundleID, streamOwnerAt: owner?.at, now: now)
+    }
+
+    // ---- 原生播放器换歌撤会话(`dropsSessionBetweenTracks`:KKBOX、Pear Desktop、洛雪) ----
+    //
+    // 换歌空档里屏上按住上一首,系统会话却落在别家暂停着的会话上(多半是 Apple Music)或谁都没有,按 media-control 发、按回退
+    // 目标发都会落到别家。保持着的那几秒(`holdingNativeGap`)和事件流已报撤会话、轮询还没读到的那一截都不发。见 02 章决策 296。
+
+    /// 换歌空档保持着 `heldBundleID` 那首时,发给系统当前会话的指令会不会落到别家:它是标了 `dropsSessionBetweenTracks` 的
+    /// 内置播放器,这一拍系统那边报的是别家或谁都没报。同一个播放器报下一首没在放(撕裂快照)时会话还是它,不算。纯函数,selftest 覆盖。
+    public static func nativeGapLandsElsewhere(heldBundleID: String?, newBundleID: String?) -> Bool {
+        guard let heldBundleID, PlaybackPlayer.builtin(forBundleID: heldBundleID)?.dropsSessionBetweenTracks == true else {
+            return false
+        }
+        return newBundleID != heldBundleID
+    }
+
+    /// 原生播放器撤会话后,事件流报出到轮询读到之间最多拦这么久。轮询读到之后由 `holdingNativeGap` 接手(空档上限是
+    /// `PlayerGapHold.window`)或屏上换了家,这里只盖它之前那一截。
+    public static let nativeDropUnseenWindow: TimeInterval = 3
+
+    /// 屏上那份快照来自标了 `dropsSessionBetweenTracks` 的内置播放器,事件流在读它那一拍轮询开始之后报系统会话换成了别家或没了,
+    /// 且离那次报出不超过 `nativeDropUnseenWindow`。纯函数,selftest 覆盖。
+    public static func nativeDropUnseen(onScreenBundleID: String?, onScreenSeenAt: Date?, streamOwner: String?,
+                                        streamOwnerAt: Date?, now: Date) -> Bool {
+        guard let onScreenBundleID,
+              PlaybackPlayer.builtin(forBundleID: onScreenBundleID)?.dropsSessionBetweenTracks == true else { return false }
+        return streamOwnerMovedAway(onScreenBundleID: onScreenBundleID, onScreenSeenAt: onScreenSeenAt, streamOwner: streamOwner,
+                                    streamOwnerAt: streamOwnerAt, window: nativeDropUnseenWindow, now: now)
+    }
+
+    /// 发给系统当前会话的指令此刻会不会落到别家:屏上是原生播放器换歌空档里保持出来的、系统那边不是它,或者事件流已报它撤了
+    /// 会话、轮询还没读到。
+    public static func nativeGapSessionGone(now: Date = Date()) -> Bool {
+        gapHoldLock.lock()
+        let nativeGap = holdingNativeGap
+        let onScreen = gapHoldLast?.snapshot.bundleIdentifier
+        let onScreenReadAt = gapHoldLastReadStartedAt
+        gapHoldLock.unlock()
+        if nativeGap { return true }
+        let owner = currentStreamSessionOwner()
+        return nativeDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: onScreenReadAt,
+                                streamOwner: owner?.bundleID, streamOwnerAt: owner?.at, now: now)
     }
     /// 会撤会话的那个播放器的进程号,保持期间拿它问内核「还在不在」。只在采纳它的快照时记:
     /// NSRunningApplication 在后台线程上偶尔返回空,保持期间别照它判(会提前放手)。
@@ -377,6 +430,7 @@ public enum MediaControlClient {
         defer { gapHoldLock.unlock() }
         holdingDroppedSession = false
         holdingWebGap = false
+        holdingNativeGap = false
         if let last = gapHoldLast,
            PlayerGapHold.shouldHold(lastBundleID: last.snapshot.bundleIdentifier, lastTrackKey: last.snapshot.trackKey,
                                     lastSeenAt: last.at, holdingSince: gapHoldingSince,
@@ -389,6 +443,8 @@ public enum MediaControlClient {
                 logger.notice("now playing: \(last.snapshot.bundleIdentifier ?? "", privacy: .public) dropped out between tracks, holding its last track")
             }
             holdingWebGap = PlayerGapHold.isWebPlayerHost(last.snapshot.bundleIdentifier)
+            holdingNativeGap = nativeGapLandsElsewhere(heldBundleID: last.snapshot.bundleIdentifier,
+                                                       newBundleID: snapshot?.bundleIdentifier)
             let s = last.snapshot
             guard s.playing == true else { return s.withElapsed(s.elapsedTime, capturedAt: now) }
             let elapsed = PlayerGapHold.heldElapsed(elapsed: s.elapsedTime, rate: s.playbackRate, duration: s.duration,
@@ -2199,11 +2255,14 @@ public enum MediaControlClient {
         let holdingAcrossGap = gapHoldingSince != nil
         let heldBundleID = gapHoldLast?.snapshot.bundleIdentifier
         let webGap = holdingWebGap
+        let nativeGap = holdingNativeGap
         let onScreenReadAt = gapHoldLastReadStartedAt
         gapHoldLock.unlock()
         let owner = currentStreamSessionOwner()
         let webDropUnseen = webHostDropUnseen(onScreenBundleID: heldBundleID, onScreenSeenAt: onScreenReadAt,
                                               streamOwner: owner?.bundleID, streamOwnerAt: owner?.at, now: Date())
+        let nativeDropUnseenNow = nativeDropUnseen(onScreenBundleID: heldBundleID, onScreenSeenAt: onScreenReadAt,
+                                                   streamOwner: owner?.bundleID, streamOwnerAt: owner?.at, now: Date())
         // 网页播放器换歌空档里保持着时,系统焦点在别家(多半是暂停着的 Apple Music)或谁都没有:按 media-control、回退目标发都会
         // 落到别家身上,一律不发;事件流已报撤会话、轮询还没读到的那一截同样不发。循环键、点赞、音量走页面(`YouTubeMusicWebControls`),
         // 不经这里。见 02 章决策 289、295。
@@ -2217,6 +2276,8 @@ public enum MediaControlClient {
         let target = controlScriptTarget(kasetPreferred: kasetPreferred, lxMusicPreferred: lxMusicPreferred,
                                          audirvanaPreferred: audirvanaPreferred,
                                          holdingAcrossGap: holdingAcrossGap, scriptTarget: scriptTarget)
+        // 原生播放器换歌撤会话时同理(`nativeGapSessionGone`);读数由洛雪开放 API 顶替时控制走它本体,照发。见 02 章决策 296。
+        if (nativeGap || nativeDropUnseenNow) && target != .lxMusic { return (nil, nil, true) }
         return (target, routed.directQueryTarget, routed.heldElsewhere)
     }
 

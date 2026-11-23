@@ -1537,9 +1537,14 @@ public enum MusicPlaybackController {
         }
         commandQueue.async {
             commandSerial &+= 1
-            // 判通路到起子进程之间浏览器可能刚撤了会话,这时发出去会落到别家(见 `MediaControlClient.webHostSessionGone`)。
+            // 判通路到起子进程之间浏览器或换歌撤会话的原生播放器可能刚撤了会话,这时发出去会落到别家
+            // (见 `MediaControlClient.webHostSessionGone`、`nativeGapSessionGone`)。
             if MediaControlClient.webHostSessionGone() {
                 _ = withhold(command, reason: "web player dropped its session")
+                return
+            }
+            if MediaControlClient.nativeGapSessionGone() {
+                _ = withhold(command, reason: "player dropped its session between tracks")
                 return
             }
             _ = ProcessRunner.run(binaryPath, [command] + arguments, timeout: appleScriptTimeout)

@@ -1018,6 +1018,46 @@ func runPlayerIdentityTests() {
         expectEqual(MC.webHostDropUnseen(onScreenBundleID: edge, onScreenSeenAt: t0, streamOwner: apple, streamOwnerAt: nil,
                                          now: t0.addingTimeInterval(1)), false, "网页撤会话未读到: 事件流没报过不拦")
 
+        // 原生播放器换歌撤会话(KKBOX、洛雪、Pear Desktop):空档保持着、系统那边不是它,或事件流已报撤会话、轮询还没读到,
+        // 播放控制都不发(02 章决策 296)。
+        let lx = PlaybackPlayer.lxMusic.bundleIdentifier, pear = PlaybackPlayer.pearDesktop.bundleIdentifier
+        let kugou = PlaybackPlayer.kugou.bundleIdentifier
+        func nativeUnseen(_ onScreen: String?, owner: String?, ownerAt: TimeInterval = 1, at: TimeInterval = 1.3) -> Bool {
+            MC.nativeDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: t0, streamOwner: owner,
+                                streamOwnerAt: t0.addingTimeInterval(ownerAt), now: t0.addingTimeInterval(at))
+        }
+        for player in [kk, lx, pear] {
+            expectEqual(MC.nativeGapLandsElsewhere(heldBundleID: player, newBundleID: apple), true,
+                        "原生换歌撤会话: \(player) 保持着、系统焦点落到暂停着的 Apple Music → 拦")
+            expectEqual(MC.nativeGapLandsElsewhere(heldBundleID: player, newBundleID: nil), true,
+                        "原生换歌撤会话: \(player) 保持着、系统谁都没报 → 拦")
+            expectEqual(MC.nativeGapLandsElsewhere(heldBundleID: player, newBundleID: player), false,
+                        "原生换歌撤会话: \(player) 会话回到它自己(撕裂快照) → 不拦")
+            expectEqual(nativeUnseen(player, owner: apple), true, "原生换歌撤会话: \(player) 撤会话、事件流报给了暂停着的 Apple Music → 拦")
+            expectEqual(nativeUnseen(player, owner: nil), true, "原生换歌撤会话: \(player) 撤会话、谁都没报 → 拦")
+            expectEqual(nativeUnseen(player, owner: player), false, "原生换歌撤会话: \(player) 会话回到原播放器 → 不拦")
+            expectEqual(nativeUnseen(player, owner: apple, ownerAt: -0.5), false,
+                        "原生换歌撤会话: \(player) 变化早于屏上那份快照(轮询已经读过) → 不拦")
+            expectEqual(nativeUnseen(player, owner: apple, at: 1 + MC.nativeDropUnseenWindow - 0.1), true,
+                        "原生换歌撤会话: \(player) 上限以内 → 拦")
+            expectEqual(nativeUnseen(player, owner: apple, at: 1 + MC.nativeDropUnseenWindow + 0.1), false,
+                        "原生换歌撤会话: \(player) 超过上限 → 不拦")
+            expectEqual(dropUnseen(player, owner: apple), false, "原生换歌撤会话: \(player) 不走网页那条判据")
+        }
+        expectEqual(MC.nativeDropUnseenWindow > 0 && MC.nativeDropUnseenWindow <= H.window, true,
+                    "原生换歌撤会话: 未读到那一截的上限在空档保持的窗口以内")
+        for other in [kugou, apple, edge, PlaybackPlayer.kaset.bundleIdentifier] {
+            expectEqual(MC.nativeGapLandsElsewhere(heldBundleID: other, newBundleID: kk == other ? apple : kk), false,
+                        "原生换歌撤会话: 屏上是 \(other)(没标 dropsSessionBetweenTracks)不拦")
+            expectEqual(nativeUnseen(other, owner: apple == other ? kk : apple), false,
+                        "原生换歌撤会话: 屏上是 \(other) 时事件流的变化不拦")
+            expectEqual(nativeUnseen(other, owner: nil), false, "原生换歌撤会话: 屏上是 \(other)、会话没了也不拦")
+        }
+        expectEqual(MC.nativeGapLandsElsewhere(heldBundleID: nil, newBundleID: apple), false, "原生换歌撤会话: 没有保持着的不拦")
+        expectEqual(nativeUnseen(nil, owner: apple), false, "原生换歌撤会话: 屏上没有不拦")
+        expectEqual(MC.nativeDropUnseen(onScreenBundleID: kk, onScreenSeenAt: t0, streamOwner: apple, streamOwnerAt: nil,
+                                        now: t0.addingTimeInterval(1)), false, "原生换歌撤会话: 事件流没报过不拦")
+
         // 会话在放时被撤(PlayerGapHold.shouldHoldWhileOutputting):网易云冷启动后一两秒内开播,启动时那次延迟的清空
         // 把在放的会话撤掉、声音照放,直到暂停或换歌才重新登记(02 章决策 96)。
         let ne = PlaybackPlayer.netease.bundleIdentifier

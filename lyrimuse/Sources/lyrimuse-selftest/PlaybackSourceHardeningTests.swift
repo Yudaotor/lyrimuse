@@ -790,6 +790,24 @@ private func wiringContracts() {
     expectEqual(sourceHas(runMC, "if MediaControlClient.webHostSessionGone() {\n _ = withhold(command, reason: \"web player dropped its session\")\n return\n }")
                 && before("MediaControlClient.webHostSessionGone()", "ProcessRunner.run(binaryPath", in: runMC), true,
                 "网页撤会话未读到: 起 media-control 之前在指令队列上再判一次")
+    // 原生播放器换歌撤会话(02 章决策 296):空档保持那一支按系统那边是不是它记下,判通路时和起 media-control 之前各判一次。
+    expectEqual(before("holdingNativeGap = false", "if let last = gapHoldLast,", in: gapHold)
+                && sourceHas(gapHold, "holdingNativeGap = nativeGapLandsElsewhere(heldBundleID: last.snapshot.bundleIdentifier,\n newBundleID: snapshot?.bundleIdentifier)")
+                && before("holdingNativeGap = nativeGapLandsElsewhere(", "PlayerGapHold.shouldHoldWhileOutputting(", in: gapHold),
+                true, "原生换歌撤会话: 每拍先清、只在换歌空档保持那一支按系统那边是不是它记下")
+    expectEqual(controlContext.contains("let nativeGap = holdingNativeGap")
+                && sourceHas(controlContext, "let nativeDropUnseenNow = nativeDropUnseen(onScreenBundleID: heldBundleID, onScreenSeenAt: onScreenReadAt,")
+                && controlContext.contains("if (nativeGap || nativeDropUnseenNow) && target != .lxMusic { return (nil, nil, true) }")
+                && before("if (nativeGap || nativeDropUnseenNow) && target != .lxMusic { return (nil, nil, true) }",
+                          "return (target, routed.directQueryTarget, routed.heldElsewhere)", in: controlContext), true,
+                "原生换歌撤会话: 判通路时保持着或事件流已报撤会话就交「不发」,洛雪开放 API 顶替时照走它本体")
+    let nativeGone = sourceBody("public static func nativeGapSessionGone(now: Date = Date()) -> Bool {", in: client)
+    expectEqual(nativeGone.contains("if nativeGap { return true }")
+                && nativeGone.contains("return nativeDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: onScreenReadAt,"), true,
+                "原生换歌撤会话: 起子进程前的复核同时看换歌空档保持和事件流")
+    expectEqual(sourceHas(runMC, "if MediaControlClient.nativeGapSessionGone() {\n _ = withhold(command, reason: \"player dropped its session between tracks\")\n return\n }")
+                && before("MediaControlClient.nativeGapSessionGone()", "ProcessRunner.run(binaryPath", in: runMC), true,
+                "原生换歌撤会话: 起 media-control 之前在指令队列上再判一次")
     expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
                                                      directQueryFallback: nil, mediaControlCommand: "toggle-play-pause"), .withheld,
                 "网页换歌空档: 交回的上下文落到「不发」")

@@ -252,7 +252,8 @@ public final class MediaControlStreamWatcher {
             let previous = mergedPayload
             let digest = Self.digest(line: Data(line), merged: mergedPayload, arrivedAt: arrivedAt)
             mergedPayload = digest.merged
-            // 系统会话换了家或没了:网页宿主撤会话后轮询读到之前,播放控制靠它拦(见 `MediaControlClient.webHostDropUnseen`)。
+            // 系统会话换了家或没了:网页宿主、换歌撤会话的原生播放器撤会话后轮询读到之前,播放控制靠它拦
+            // (见 `MediaControlClient.webHostDropUnseen`、`nativeDropUnseen`)。
             let owner = digest.merged["bundleIdentifier"] as? String
             if owner != previous["bundleIdentifier"] as? String {
                 MediaControlClient.noteStreamSessionOwner(bundleID: owner, at: arrivedAt)
