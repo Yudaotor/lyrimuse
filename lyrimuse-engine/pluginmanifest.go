@@ -574,22 +574,35 @@ func pluginHostNameIsLocal(host string) bool {
 	return host == "localhost" || host == "local" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local")
 }
 
-// pluginLocalPrefixes:算作本机 / 内网的地址段。198.18.0.0/15 不在里面:代理的 fake-ip 模式把所有域名解析到这一段,
-// 算进去会拒掉全部插件请求。
-var pluginLocalPrefixes = func() []netip.Prefix {
-	var out []netip.Prefix
-	for _, s := range []string{
-		"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
-		"169.254.0.0/16", "fe80::/10", "0.0.0.0/8", "::/128", "fc00::/7",
-	} {
+func pluginPrefixes(list ...string) []netip.Prefix {
+	out := make([]netip.Prefix, 0, len(list))
+	for _, s := range list {
 		out = append(out, netip.MustParsePrefix(s))
 	}
 	return out
-}()
+}
 
-// pluginAddrIsLocal:addr 是不是本机 / 内网地址。IPv4 映射的 IPv6 地址按里面的 IPv4 判。
+// pluginLocalPrefixes:算作本机 / 内网的地址段:回环、未指定地址所在的 0.0.0.0/8、私网、运营商级 NAT(100.64.0.0/10)、
+// 链路本地、唯一本地、组播、受限广播。198.18.0.0/15 不在里面:代理的 fake-ip 模式把所有域名解析到这一段,算进去会拒掉
+// 全部插件请求。`::` 和 `::1` 由 pluginEmbeddedV4Prefixes 的 ::/96 折成 0.0.0.0、0.0.0.1 之后落在 0.0.0.0/8 里。
+var pluginLocalPrefixes = pluginPrefixes(
+	"127.0.0.0/8", "0.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+	"169.254.0.0/16", "224.0.0.0/4", "255.255.255.255/32",
+	"fe80::/10", "fc00::/7", "ff00::/8",
+)
+
+// pluginEmbeddedV4Prefixes:低 32 位是一个 IPv4 地址的 IPv6 段:IPv4 兼容写法 `::a.b.c.d`、NAT64 的 `64:ff9b::/96`。
+// 落在里面的地址按那个 IPv4 判。
+var pluginEmbeddedV4Prefixes = pluginPrefixes("::/96", "64:ff9b::/96")
+
+// pluginAddrIsLocal:addr 是不是本机 / 内网地址。带区域(`%en0`)的按去掉区域的地址判;IPv4 映射的、内嵌 IPv4 的 IPv6
+// 地址按里面的 IPv4 判。
 func pluginAddrIsLocal(addr netip.Addr) bool {
-	addr = addr.Unmap()
+	addr = addr.WithZone("").Unmap()
+	if addr.Is6() && slices.ContainsFunc(pluginEmbeddedV4Prefixes, func(p netip.Prefix) bool { return p.Contains(addr) }) {
+		raw := addr.As16()
+		addr = netip.AddrFrom4([4]byte(raw[12:]))
+	}
 	for _, p := range pluginLocalPrefixes {
 		if p.Contains(addr) {
 			return true

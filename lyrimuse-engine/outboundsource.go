@@ -11,9 +11,12 @@ import (
 //
 // 规则:ctx 上有显式的源标签就归给标签(发往哪个主机都一样),没有就按请求主机归(lyricSourceOwningHost,描述符的
 // Hosts),都没有是空串,不属于任何歌词源。内置源和调度不打标签,一律按主机归:一个源借别家的接口时,请求归给主机的主人。
+// 打标签的只有运行时登记的来源(歌词源插件的网络出口,withOutboundSourceTag)。
 //
-// 按主机记的状态不读这里:熔断器的失败与成功记在主机的主人头上(sourcebreaker.go),后台暂停、令牌桶、接口熔断的状态
-// 按实际主机 / 端点记(hostguard.go),审计汇总按主机的主人分组(networkobs.go)。见 09 章决策 397。
+// 按主机记的状态,不带标签的请求不读这里:熔断器的失败与成功记在主机的主人头上(sourcebreaker.go),后台暂停、令牌桶、
+// 接口熔断的状态按实际主机 / 端点记(hostguard.go),审计汇总按主机的主人分组(networkobs.go)。见 09 章决策 397。
+// 带标签的请求,熔断、后台暂停、接口熔断、审计分组都记在标签头上(后两样的键前面加 outboundStateScope):同一个主机上的
+// 内置源和它互不连累。两边共用的只有按主机的令牌桶。见 09 章决策 406。
 
 type outboundOriginKey struct{}
 
@@ -30,6 +33,28 @@ type outboundOrigin struct {
 func outboundOriginFrom(ctx context.Context) *outboundOrigin {
 	o, _ := ctx.Value(outboundOriginKey{}).(*outboundOrigin)
 	return o
+}
+
+// withOutboundSourceTag 把 ctx 标成 source 这个来源发的请求。只给运行时登记的来源用,内置源和调度不打标签。
+func withOutboundSourceTag(ctx context.Context, source string) context.Context {
+	return context.WithValue(ctx, outboundOriginKey{}, &outboundOrigin{source: source, tagged: true})
+}
+
+// outboundSourceTag:ctx 上显式标的来源;没标时 tagged 为 false。
+func outboundSourceTag(ctx context.Context) (source string, tagged bool) {
+	if o := outboundOriginFrom(ctx); o != nil && o.tagged {
+		return o.source, true
+	}
+	return "", false
+}
+
+// outboundStateScope:带标签的请求在按主机 / 端点记的状态(接口熔断、后台暂停)上用的键前缀,「来源名 + 空格」;不带标签
+// 时为空串。主机名里没有空格,带前缀的键不会跟不带标签的请求的键相同。
+func outboundStateScope(ctx context.Context) string {
+	if source, tagged := outboundSourceTag(ctx); tagged {
+		return source + " "
+	}
+	return ""
 }
 
 // covers:这份结果对发往 host 的请求算不算数。

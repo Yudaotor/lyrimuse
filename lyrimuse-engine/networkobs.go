@@ -96,9 +96,15 @@ func doHTTPTrackedOnce(cli *http.Client, req *http.Request) (*http.Response, err
 	noteNetworkRoundOutcome(req.Context(), err)
 	// 审计里标识"打的是哪个接口":HTTP 方法 + host + path(+ Last.fm 的 method 参数)。
 	// 同时是汇总的分组键。
-	target := req.Method + " " + req.URL.Host + req.URL.Path
+	// 带显式源标签的请求(歌词源插件)在最前面标出来源:逐条行和汇总都分得出是谁发的,汇总按来源单独成组。
+	tag, tagged := outboundSourceTag(req.Context())
+	who := ""
+	if tagged {
+		who = "[" + tag + "] "
+	}
+	target := who + req.Method + " " + req.URL.Host + req.URL.Path
 	// 汇总的分组键把路径里的资源 ID 抹掉(见 normalizeAuditPath),逐条行仍写真实路径。
-	summaryKey := req.Method + " " + req.URL.Host + normalizeAuditPath(req.URL.Path)
+	summaryKey := who + req.Method + " " + req.URL.Host + normalizeAuditPath(req.URL.Path)
 	if m := req.URL.Query().Get("method"); m != "" {
 		target += " method=" + m
 		summaryKey += " method=" + m
@@ -129,8 +135,12 @@ func doHTTPTrackedOnce(cli *http.Client, req *http.Request) (*http.Response, err
 			recordAPICall(summaryKey, elapsed, true, false, time.Now())
 		}
 		// 歌词源级熔断的失败观察(见 sourcebreaker.go):按实际请求的主机记在主机的主人头上,不看请求归到哪个源;
-		// 不是歌词源的主机在 lyricSourceOwningHost 那里直接归零。
-		sharedLyricSourceBreaker().observeTraced(req.URL.Host, guardEndpointKey(req.URL), err, 0, "", tr)
+		// 不是歌词源的主机在 lyricSourceOwningHost 那里直接归零。带显式源标签的请求记在标签头上。
+		if tagged {
+			sharedLyricSourceBreaker().observeTagged(tag, req.URL.Host, tag+" "+guardEndpointKey(req.URL), err, 0, tr)
+		} else {
+			sharedLyricSourceBreaker().observeTraced(req.URL.Host, guardEndpointKey(req.URL), err, 0, "", tr)
+		}
 		if !errors.Is(err, context.Canceled) {
 			err = loggedTransportError{err}
 		}
@@ -138,6 +148,8 @@ func doHTTPTrackedOnce(cli *http.Client, req *http.Request) (*http.Response, err
 	}
 	switch {
 	case lyricSourceRetryForgiven(req.Context(), resp.StatusCode, resp.Header.Get("Retry-After")):
+	case tagged:
+		sharedLyricSourceBreaker().observeTagged(tag, req.URL.Host, tag+" "+guardEndpointKey(req.URL), nil, resp.StatusCode, tr)
 	case resp.StatusCode == http.StatusTooManyRequests && isBackgroundOutbound(req.Context()):
 		// 后台请求吃到的 429 只暂停后台(下面出站闸的 noteLyricSourceThrottled),不让整个源进冷却:冷却连正在播那首、
 		// 手动搜索也一起跳过这个源。见 09 章决策 329。
@@ -456,6 +468,11 @@ func flushAPICallSummaries(now time.Time, force bool) {
 // apiCallRollupGroup:汇总总计里的分组名。歌词源按源名合并(QQ 的五六个主机算一个 qq),
 // 其余按主机。target 形如 "GET host/path"。
 func apiCallRollupGroup(target string) string {
+	if strings.HasPrefix(target, "[") {
+		if end := strings.Index(target, "] "); end > 0 {
+			return target[1:end]
+		}
+	}
 	host := target
 	if sp := strings.IndexByte(host, ' '); sp >= 0 {
 		host = host[sp+1:]

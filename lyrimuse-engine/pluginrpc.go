@@ -184,9 +184,20 @@ type pluginTask struct {
 	id         string
 	deadline   time.Time
 	background bool
+	// values:任务所在那一轮的 ctx 值(这一轮的跳过 / 连上记录、网络统计、出站档位)。它名下的 host/* 请求的 ctx 带着
+	// 这些值,不跟它取消。nil 时什么都不带。
+	values context.Context
 
 	mu       sync.Mutex
 	upstream []UpstreamAnswer
+}
+
+// requestContext:这个任务名下的 host/* 请求从哪个 ctx 起。
+func (t *pluginTask) requestContext() context.Context {
+	if t.values != nil {
+		return t.values
+	}
+	return context.Background()
 }
 
 // noteFetch 记下这个任务多了一个 host/fetch,返回它的位置;结果出来之前按「没拿到对方的应答」算。
@@ -562,8 +573,8 @@ func (c *pluginRPCClient) handleRequest(id json.RawMessage, method string, param
 		return
 	}
 	callID, _ := pluginJSONString(params["call"])
-	ctx, cancel := context.WithCancelCause(context.Background())
-	hr := &pluginHostRequest{id: id, cancel: cancel}
+	var ctx context.Context
+	hr := &pluginHostRequest{id: id}
 	c.mu.Lock()
 	switch call := c.calls[callID]; {
 	case call == nil:
@@ -573,6 +584,7 @@ func (c *pluginRPCClient) handleRequest(id json.RawMessage, method string, param
 	case len(c.requests) >= c.limits.MaxInFlightHostRequests:
 		fault = newPluginWireError(rpcResourceExhausted, "too many host requests in flight", "limit", "inFlightHostRequests")
 	default:
+		ctx, hr.cancel = context.WithCancelCause(call.task.requestContext())
 		hr.call = call
 		call.requests[hr] = struct{}{}
 		c.requests[string(id)] = hr
@@ -585,14 +597,13 @@ func (c *pluginRPCClient) handleRequest(id json.RawMessage, method string, param
 	}
 	c.mu.Unlock()
 	if fault != nil {
-		cancel(nil)
 		c.replyError(id, fault)
 		return
 	}
 	go func() {
 		reply := serve(ctx, hr)
 		c.finishHostRequest(hr, reply)
-		cancel(nil)
+		hr.cancel(nil)
 	}()
 }
 

@@ -166,6 +166,22 @@ func (g *hostGuard) sourceBudgetLeft(source string) (left int, ok bool) {
 	return budget - len(hits), true
 }
 
+// sourceBudgetFreesIn:source 的额度用完时,多久之后窗口里腾得出一个请求的额度。没用完、不限额返回 0。
+func (g *hostGuard) sourceBudgetFreesIn(source string) time.Duration {
+	left, limited := g.sourceBudgetLeft(source)
+	if !limited || left > 0 {
+		return 0
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	// left 是「额度 − 窗口里的请求数」:窗口里从早到晚第 1−left 个请求过期,才腾得出一个。
+	hits := g.sourceHits[source]
+	if -left >= len(hits) {
+		return 0
+	}
+	return hits[-left].Add(sourceBudgetWindow).Sub(g.now())
+}
+
 // pruneSourceHits 丢掉窗口外的记录。hits 按时间先后排。
 func pruneSourceHits(hits []time.Time, now time.Time) []time.Time {
 	cut := now.Add(-sourceBudgetWindow)

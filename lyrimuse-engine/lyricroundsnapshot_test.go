@@ -375,7 +375,9 @@ func TestRoundReadsCurrentRegistryOnlyOnce(t *testing.T) {
 		}
 	}
 
-	stop := map[string]bool{"features": true, "featuresRef": true, "currentLyricSources": true}
+	// 「.Do」不往里追:排序这条路上的 x.Do(...) 是 sync.Once、http.Client 这些标准库的方法;包里同名的方法只有插件网络
+	// 出口的 pluginOutbound.Do,按名字连边会把它(连同整个出站口)误算成排序调得到的。
+	stop := map[string]bool{"features": true, "featuresRef": true, "currentLyricSources": true, ".Do": true}
 	parent := map[string]string{"rankLyricSourceResultsWith": ""}
 	queue := []string{"rankLyricSourceResultsWith"}
 	for len(queue) > 0 {

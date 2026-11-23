@@ -17,7 +17,8 @@ import (
 	"time"
 )
 
-// 单测不连真实网络的守卫,TestMain 里装(见 15 章决策 125)。共享歌词源传输层的系统 DNS / DoH / 拨号三个注入点,
+// 单测不连真实网络的守卫,TestMain 里装(见 15 章决策 125)。共享歌词源传输层的系统 DNS / DoH / 拨号三个注入点、
+// 插件请求那条传输层的拨号注入点(pluginDialConnect),
 // 以及 http.DefaultTransport 的拨号器(DefaultClient 和没设 Transport 的 client 都走它):目标不是回环地址就不发,
 // 当场返回 errRealNetworkInTest。用例结束后还在跑的后台协程同样拦,它就拿不到真实响应、也没法经同 URL 合并
 // (httpcoalesce.go)交给后面的用例。
@@ -86,6 +87,13 @@ func installRealNetworkGuard() {
 			return nil, err
 		}
 		return dial(ctx, network, addr)
+	}
+	pluginConnect := pluginDialConnect
+	pluginDialConnect = func(ctx context.Context, network, addr string, control func(network, address string) error) (net.Conn, error) {
+		if err := blockRealDial(addr); err != nil {
+			return nil, err
+		}
+		return pluginConnect(ctx, network, addr, control)
 	}
 	dt := http.DefaultTransport.(*http.Transport)
 	base := dt.DialContext

@@ -8,14 +8,16 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
 // 插件的网络请求(脚本里的 ctx.fetch,线上的 host/fetch)在引擎这一头的策略:白名单、禁设的请求头、重定向每一跳的
-// 核对、应答大小、单个请求的时限、这个插件自己的冷却 / 额度 / 令牌桶。真正发请求的那一步是注入的 pluginHTTPDoer;
-// 生产用的那一份(经 doHTTPTracked、打源标签、拨号时判地址)还没接。见 09 章决策 402。
+// 核对、应答大小、单个请求的时限、这个插件自己的冷却 / 额度 / 令牌桶。真正发请求的那一步是注入的 pluginHTTPDoer,
+// 放不放行问注入的 pluginFetchGate;生产用的那一份是 pluginOutbound(pluginoutbound.go),这里的 pluginLocalFetchGate
+// 只在本进程里记账。见 09 章决策 402。
 
 const (
 	// pluginFetchDefaultTimeout / pluginFetchMaxTimeout:单个 host/fetch 的默认时限和最长时限。
@@ -25,6 +27,8 @@ const (
 	pluginFetchMaxRedirects = 5
 	// pluginDefaultCooldown:对方限流却没说等多久时,这个插件冷却多久。
 	pluginDefaultCooldown = 30 * time.Second
+	// pluginMaxCooldown:照对方说的冷却,最长多久。够盖住按天算的额度到重置为止。
+	pluginMaxCooldown = sourceDayQuotaMaxPause
 )
 
 // 冷却、额度、令牌这三种挡下请求的原因(-32805 的 data.reason)。
@@ -67,6 +71,8 @@ type pluginHTTPRequest struct {
 	MaxBodyBytes int
 	// AllowAddr:建立连接时拿真正要连的那个地址来问;返回 false 就不许连,Do 返回 errPluginAddressNotAllowed。
 	AllowAddr func(netip.Addr) bool
+	// Private:目标是清单里声明的本机 / 内网主机。这类请求只直连,不经代理。
+	Private bool
 	// Source:这个请求算在哪个来源名下(出站的源标签)。
 	Source string
 	// Background:后台轮次(预取、补空、扫库)发的请求。
@@ -149,19 +155,13 @@ func (g *pluginLocalFetchGate) Admit(now time.Time, background bool, maxWait tim
 }
 
 func (g *pluginLocalFetchGate) Observe(now time.Time, status int, header http.Header) {
-	wait, said := pluginRetryAfter(header, now)
-	switch {
-	case status == http.StatusTooManyRequests:
-		g.Cooldown(now, wait)
-	case status == http.StatusServiceUnavailable && said:
-		g.Cooldown(now, wait)
+	if d, cool := pluginAnswerCooldown(status, header, now); cool {
+		g.Cooldown(now, d)
 	}
 }
 
 func (g *pluginLocalFetchGate) Cooldown(now time.Time, d time.Duration) {
-	if d <= 0 {
-		d = pluginDefaultCooldown
-	}
+	d = pluginCooldownFor(d)
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if until := now.Add(d); until.After(g.coolUntil) {
@@ -179,6 +179,73 @@ func pluginRetryAfter(header http.Header, now time.Time) (wait time.Duration, ok
 		return at.Sub(now), true
 	}
 	return 0, false
+}
+
+// pluginCooldownFor:要冷却 d 时实际冷却多久:不是正数用 pluginDefaultCooldown,再长也不超过 pluginMaxCooldown。
+func pluginCooldownFor(d time.Duration) time.Duration {
+	if d <= 0 {
+		d = pluginDefaultCooldown
+	}
+	return min(d, pluginMaxCooldown)
+}
+
+// pluginAnswerCooldown:一跳的应答要不要让这个来源冷却、冷却多久。要冷却的三种:对方答 429;答 503 并带 Retry-After;
+// 额度头说剩余为 0(状态码是什么都算,2xx 也是)。多久取对方说的里最长的那个(Retry-After、额度的重置时刻),都没说时
+// 返回 0,由 pluginCooldownFor 换成默认时长。
+func pluginAnswerCooldown(status int, header http.Header, now time.Time) (d time.Duration, cool bool) {
+	retry, said := pluginRetryAfter(header, now)
+	reset, exhausted := pluginQuotaExhausted(header, now)
+	if status != http.StatusTooManyRequests && !(status == http.StatusServiceUnavailable && said) && !exhausted {
+		return 0, false
+	}
+	return max(retry, reset), true
+}
+
+// pluginQuotaExhausted 读应答里的额度头:哪一组说剩余为 0,exhausted 就是 true,wait 是离它重置还有多久(几组都说用完
+// 取最长的;没说、或者说的不是往后的时刻为 0)。认的头:RateLimit-Remaining / RateLimit-Reset;RateLimit 一个头里的
+// `r=` / `remaining=` 和 `t=` / `reset=`;X-RateLimit-Remaining / X-RateLimit-Reset;按天的 X-RateLimit-Remaining-Day /
+// X-RateLimit-Reset-Day。
+func pluginQuotaExhausted(header http.Header, now time.Time) (wait time.Duration, exhausted bool) {
+	pairs := [][2]string{
+		{header.Get("RateLimit-Remaining"), header.Get("RateLimit-Reset")},
+		{header.Get("X-RateLimit-Remaining"), header.Get("X-RateLimit-Reset")},
+		{header.Get("X-RateLimit-Remaining-Day"), header.Get("X-RateLimit-Reset-Day")},
+	}
+	var combined [2]string
+	for _, part := range strings.FieldsFunc(header.Get("RateLimit"), func(r rune) bool { return r == ',' || r == ';' }) {
+		key, value, _ := strings.Cut(part, "=")
+		switch strings.ToLower(strings.TrimSpace(key)) {
+		case "r", "remaining":
+			combined[0] = value
+		case "t", "reset":
+			combined[1] = value
+		}
+	}
+	for _, pair := range append(pairs, combined) {
+		if left, err := strconv.ParseFloat(strings.TrimSpace(pair[0]), 64); err != nil || !(left <= 0) {
+			continue
+		}
+		exhausted = true
+		wait = max(wait, pluginQuotaResetIn(pair[1], now))
+	}
+	return wait, exhausted
+}
+
+// pluginQuotaResetIn 读额度的重置时刻,返回离它还有多久;读不懂、已经过了返回 0。写的是离现在多少秒;数字大到只能是
+// unix 时刻的按时刻读(秒,再大的按毫秒)。
+func pluginQuotaResetIn(v string, now time.Time) time.Duration {
+	n, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
+	if err != nil || !(n > 0) {
+		return 0
+	}
+	const epochSecsFloor, epochMillisFloor = 1e9, 1e11
+	switch {
+	case n >= epochMillisFloor:
+		return max(time.UnixMilli(int64(n)).Sub(now), 0)
+	case n >= epochSecsFloor:
+		return max(time.Unix(int64(n), 0).Sub(now), 0)
+	}
+	return time.Duration(n * float64(time.Second))
 }
 
 // pluginFetchRequest 是一个参数都校验过的 host/fetch。
@@ -258,7 +325,7 @@ func (f *pluginFetcher) fetch(ctx context.Context, req *pluginFetchRequest, back
 	for hops := 0; ; hops++ {
 		resp, err := f.doer.Do(ctx, &pluginHTTPRequest{
 			Method: method, URL: target, Header: header.Clone(), Body: body, MaxBodyBytes: f.maxResponseBytes,
-			AllowAddr: rule.allowsAddr, Source: f.source, Background: background,
+			AllowAddr: rule.allowsAddr, Private: rule.Private, Source: f.source, Background: background,
 		})
 		if err != nil {
 			return nil, pluginFetchFailure(ctx, err)

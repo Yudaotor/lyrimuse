@@ -25,6 +25,8 @@ import (
 // 挂在哪:各源函数把所有错误都吞成空结果、不区分"没查到"和"没查成",唯一集中的地方是 doHTTPTracked
 // (所有对外请求的统一出口),能拿到网络层错误与状态码,所以失败观察挂在那里,按请求主机归到源
 // (lyricSourceOwningHost);跳过决策挂在 fetchScoredLyricCandidatesStreaming 每个源 goroutine 的开头(planRound)。
+// 带显式源标签的请求(歌词源插件)记在标签那个来源头上,不看它打的是谁的主机(observeTagged);它被限流之后冷却多久由它
+// 自己的闸定,写进同一份状态(coolSource)。见 09 章决策 406。
 //
 // 只统计两类失败:http.Client.Do 本身返回错误(DNS/连接/TLS/超时)和 5xx;429 单独按 Retry-After 处理(没给时按连着被限流
 // 几次升档,见 observeWith 的 429 那一支)。后台请求的 429 不进这里,只由出站闸暂停后台(observeBackgroundRateLimited)。
@@ -360,6 +362,44 @@ func (b *lyricSourceBreaker) observeWith(host, endpoint string, err error, statu
 	if source == "" {
 		return
 	}
+	b.observeSource(source, host, endpoint, err, status, retryAfter, tr)
+}
+
+// observeTagged:带显式源标签的请求的结果,记在标签那个来源头上。429 只记「对方答了」,不进冷却:这类来源被限流之后
+// 冷却多久由它自己的闸定(coolSource)。
+func (b *lyricSourceBreaker) observeTagged(source, host, endpoint string, err error, status int, tr transportTrace) {
+	if err == nil && status == http.StatusTooManyRequests {
+		b.mu.Lock()
+		b.noteTransport(source, nil, status, tr)
+		b.mu.Unlock()
+		return
+	}
+	b.observeSource(source, host, endpoint, err, status, "", tr)
+}
+
+// coolSource:source 要冷却 d(对方限流了它,或者它的额度用完了)。只往后延,不缩短已有的冷却;一次正常应答不撤它。
+func (b *lyricSourceBreaker) coolSource(source string, d time.Duration) {
+	if source == "" || d <= 0 {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	st := b.state[source]
+	if st == nil {
+		st = &lyricSourceBreakerState{}
+		b.state[source] = st
+	}
+	until := b.now().Add(d)
+	if !until.After(st.until) {
+		return
+	}
+	st.until, st.reason = until, lyricSourceCooldownReasonRateLimited
+	log.Printf("lyrics: source %s cooling down %s (reason=%s)", source, d, st.reason)
+	noteLyricSourceTrip(source, st.reason)
+}
+
+// observeSource 把一次请求的结果记在 source 头上;host 是实际请求的主机,只进日志。
+func (b *lyricSourceBreaker) observeSource(source, host, endpoint string, err error, status int, retryAfter string, tr transportTrace) {
 	// 用户主动取消(enrichcancel.go)会让全部在飞的请求同时以 context.Canceled 失败——
 	// 那是用户的动作,不是源的毛病,一次都不算。
 	if err != nil && errors.Is(err, context.Canceled) {

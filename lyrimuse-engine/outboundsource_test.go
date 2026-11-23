@@ -13,12 +13,6 @@ import (
 	"time"
 )
 
-// withOutboundSourceTag:把 ctx 标成 source 这个源发的请求。生产代码里只有读标签的一侧(outboundsource.go),内置源和调度都
-// 不打标签;这里照以后带标签的调用方的写法造这个 ctx 值。
-func withOutboundSourceTag(ctx context.Context, source string) context.Context {
-	return context.WithValue(ctx, outboundOriginKey{}, &outboundOrigin{source: source, tagged: true})
-}
-
 // fakeTaggedSource:没登记的源名,带着它的标签去打内置源的主机。
 const fakeTaggedSource = "tagged:fake"
 
@@ -320,8 +314,9 @@ func TestDayQuotaGatesAttributedSource(t *testing.T) {
 	}
 }
 
-// 熔断按哪个主机记:失败记在实际请求的主机的主人头上,不看标签;出站闸在一轮之外查的冷却,查的是归到的那个源。
-func TestBreakerRecordsByHostNotByTag(t *testing.T) {
+// 熔断记在谁头上:不带标签的请求,失败记在实际请求的主机的主人头上;带标签的记在标签那个来源头上,不连累主机的主人,
+// 也不被主机主人的冷却拦。出站闸在一轮之外查的冷却,查的是归到的那个源。
+func TestBreakerRecordsUntaggedByHostAndTaggedByTag(t *testing.T) {
 	g, _ := useFreshOutboundState(t)
 	useFreshLyricSourceSlots(t)
 	breaker := sharedLyricSourceBreaker()
@@ -334,39 +329,114 @@ func TestBreakerRecordsByHostNotByTag(t *testing.T) {
 			t.Fatalf("带标签的请求该发出去并失败: %v", err)
 		}
 	}
-	if _, cooling := breaker.coolingDown("lrclib"); !cooling {
-		t.Error("打 lrclib.net 的失败记在 lrclib 头上(熔断按实际主机记),它该进冷却")
+	if _, cooling := breaker.coolingDown(fakeTaggedSource); !cooling {
+		t.Error("带标签的请求连着失败,进冷却的该是标签那个来源")
 	}
-	if _, cooling := breaker.coolingDown(fakeTaggedSource); cooling {
-		t.Error("熔断器不按标签记")
+	if _, cooling := breaker.coolingDown("lrclib"); cooling {
+		t.Error("带标签的请求打 lrclib.net 失败,不该让 lrclib 进冷却")
 	}
-	if codes := breaker.transportFailureCodes(); codes["lrclib"] == "" || codes[fakeTaggedSource] != "" {
-		t.Errorf("传输层失败记在主机的主人头上: %v", codes)
+	if codes := breaker.transportFailureCodes(); codes[fakeTaggedSource] == "" || codes["lrclib"] != "" {
+		t.Errorf("传输层失败记在标签那个来源头上: %v", codes)
 	}
-	// 一轮之外:归到 lrclib 的请求被它的冷却拦下;带标签的请求查的是标签那个源的冷却。
-	if err := g.admit(mustReq(t, context.Background(), http.MethodGet, lrclibGet)); !errors.Is(err, errHostGuarded) {
-		t.Errorf("lrclib 冷却中,归到它的请求该拦下: %v", err)
+	// 一轮之外:带标签的请求被它自己的冷却拦下,打哪个主机都一样;主机的主人照发。
+	for _, raw := range []string{lrclibGet, "https://api.example.org/x"} {
+		if err := g.admit(mustReq(t, tagged, http.MethodGet, raw)); !errors.Is(err, errHostGuarded) {
+			t.Errorf("标签那个来源冷却中,它发往 %s 的请求该拦下: %v", raw, err)
+		}
 	}
-	if err := g.admit(mustReq(t, tagged, http.MethodGet, lrclibGet)); err != nil {
-		t.Errorf("带标签的请求不归 lrclib,出站闸不拿 lrclib 的冷却拦它: %v", err)
+	if err := g.admit(mustReq(t, context.Background(), http.MethodGet, lrclibGet)); err != nil {
+		t.Errorf("lrclib 没在冷却,归到它的请求照发: %v", err)
 	}
-	asLrclib := withOutboundSourceTag(context.Background(), "lrclib")
-	if err := g.admit(mustReq(t, asLrclib, http.MethodGet, "https://api.example.org/x")); !errors.Is(err, errHostGuarded) {
-		t.Errorf("归到 lrclib 的请求,打哪个主机都被它的冷却拦下: %v", err)
+
+	// 反过来:不带标签的请求连着失败,进冷却的是主机的主人;别的标签不被它拦。
+	for range lyricSourceBreakerTripAfter {
+		if _, err := doHTTPTracked(failing, mustReq(t, context.Background(), http.MethodGet, "https://api.deezer.com/search")); !errors.Is(err, boom) {
+			t.Fatalf("不带标签的请求该发出去并失败: %v", err)
+		}
+	}
+	if _, cooling := breaker.coolingDown("deezer"); !cooling {
+		t.Fatal("打 api.deezer.com 的失败记在 deezer 头上(不带标签时熔断按实际主机记),它该进冷却")
+	}
+	if err := g.admit(mustReq(t, context.Background(), http.MethodGet, "https://api.deezer.com/search")); !errors.Is(err, errHostGuarded) {
+		t.Errorf("deezer 冷却中,归到它的请求该拦下: %v", err)
+	}
+	other := withOutboundSourceTag(context.Background(), "tagged:other")
+	if err := g.admit(mustReq(t, other, http.MethodGet, "https://api.deezer.com/search")); err != nil {
+		t.Errorf("带别的标签的请求不归 deezer,出站闸不拿 deezer 的冷却拦它: %v", err)
+	}
+	asDeezer := withOutboundSourceTag(context.Background(), "deezer")
+	if err := g.admit(mustReq(t, asDeezer, http.MethodGet, "https://api.example.org/x")); !errors.Is(err, errHostGuarded) {
+		t.Errorf("归到 deezer 的请求,打哪个主机都被它的冷却拦下: %v", err)
+	}
+
+	// 带标签的请求吃到 429:只记「对方答了」,冷却多久由它自己的闸定,熔断器不替它进冷却。
+	limited := statusClient(http.StatusTooManyRequests, http.Header{"Retry-After": {"60"}})
+	if resp, err := doHTTPTracked(limited, mustReq(t, other, http.MethodGet, lrclibGet)); err != nil {
+		t.Fatal(err)
+	} else {
+		resp.Body.Close()
+	}
+	if _, cooling := breaker.coolingDown("tagged:other"); cooling {
+		t.Error("带标签的请求吃到 429,熔断器不该自己让它进冷却")
+	}
+	breaker.mu.Lock()
+	answered := breaker.transport["tagged:other"] != nil && breaker.transport["tagged:other"].responded
+	breaker.mu.Unlock()
+	if !answered {
+		t.Error("带标签的请求吃到 429,该记下这个来源的对方答过")
+	}
+	if _, cooling := breaker.coolingDown("lrclib"); cooling {
+		t.Error("带标签的请求在 lrclib.net 上吃到 429,不该让 lrclib 进冷却")
 	}
 	// 后台 429 同样按主机记「这个源答了」。
-	breaker.observeBackgroundRateLimited("api.deezer.com")
-	if _, cooling := breaker.coolingDown("deezer"); cooling {
+	breaker.observeBackgroundRateLimited("api.megalobiz.com")
+	if _, cooling := breaker.coolingDown(lyricSourceMegalobiz); cooling {
 		t.Error("后台 429 不让源进冷却")
 	}
 }
 
-// 后台暂停按实际主机记;认不认它是歌词源的请求、这一轮的跳过和连上记在谁头上,读归到的源。
-func TestBackgroundPauseKeyedByHostMarksAttributedSource(t *testing.T) {
+// coolSource:来源自己的闸让它冷却。只往后延;一次正常应答不撤;到点就不拦。
+func TestBreakerCoolSourceHoldsUntilTheGivenTime(t *testing.T) {
+	_, clock := useFreshOutboundState(t)
+	breaker := sharedLyricSourceBreaker()
+	breaker.coolSource(fakeTaggedSource, 90*time.Second)
+	breaker.coolSource(fakeTaggedSource, 10*time.Second)
+	breaker.coolSource("", time.Minute)
+	breaker.coolSource("tagged:other", 0)
+	if left, cooling := breaker.coolingDown(fakeTaggedSource); !cooling || left != 90*time.Second {
+		t.Fatalf("冷却只往后延: %v %v", left, cooling)
+	}
+	breaker.mu.Lock()
+	_, anonymous := breaker.state[""]
+	_, zero := breaker.state["tagged:other"]
+	breaker.mu.Unlock()
+	if anonymous || zero {
+		t.Errorf("没有来源名、时长不是正数的不记:空名 %v、零时长 %v", anonymous, zero)
+	}
+	if got := breaker.cooldownReason(fakeTaggedSource); got != lyricSourceCooldownReasonRateLimited {
+		t.Errorf("冷却原因 = %q", got)
+	}
+	if plan := breaker.planRound([]string{fakeTaggedSource, "lrclib", "tagged:other"}); len(plan) != 1 || plan[fakeTaggedSource] != 90*time.Second {
+		t.Errorf("这一轮只跳过冷却中的那个来源: %v", plan)
+	}
+	breaker.observeTagged(fakeTaggedSource, "lrclib.net", fakeTaggedSource+" lrclib.net/api/get", nil, http.StatusOK, transportTrace{})
+	if _, cooling := breaker.coolingDown(fakeTaggedSource); !cooling {
+		t.Error("一次正常应答不撤限流的冷却")
+	}
+	clock.add(91 * time.Second)
+	if _, cooling := breaker.coolingDown(fakeTaggedSource); cooling {
+		t.Error("到点之后不该还在冷却")
+	}
+}
+
+// 后台暂停记在谁头上:不带标签的请求按实际主机记;带标签的记在「标签 + 主机」上,两边互不连累。认不认它是歌词源的请求、
+// 这一轮的跳过和连上记在谁头上,读归到的源。
+func TestBackgroundPauseScopedToTagAndReachMarksAttributedSource(t *testing.T) {
 	g, _ := useFreshOutboundState(t)
 	useFreshLyricSourceSlots(t)
 	bgCtx, round := withLyricSourceRound(withBackgroundOutbound(context.Background()))
 	tagged := withOutboundSourceTag(bgCtx, fakeTaggedSource)
+	other := withOutboundSourceTag(bgCtx, "tagged:other")
 	get := func(cli *http.Client, ctx context.Context, raw string) error {
 		t.Helper()
 		resp, err := doHTTPTracked(cli, mustReq(t, ctx, http.MethodGet, raw))
@@ -390,24 +460,43 @@ func TestBackgroundPauseKeyedByHostMarksAttributedSource(t *testing.T) {
 	if err := get(busy, tagged, "https://lrclib.net/api/get"); err != nil {
 		t.Fatal(err)
 	}
-	if _, paused := g.backgroundPausedUntil("lrclib.net"); !paused {
-		t.Fatal("带标签的请求在 lrclib.net 上吃到 503,该暂停这个主机的后台请求")
+	if _, paused := g.backgroundPausedUntil("lrclib.net"); paused {
+		t.Fatal("带标签的请求在 lrclib.net 上吃到 503,不该暂停这个主机上别人的后台请求")
+	}
+	if _, paused := g.backgroundPausedUntil(fakeTaggedSource + " lrclib.net"); !paused {
+		t.Fatal("带标签的请求吃到 503,该暂停它自己在这个主机上的后台请求")
 	}
 	if err := get(ok, tagged, "https://lrclib.net/api/get"); !errors.Is(err, errHostGuarded) {
-		t.Errorf("主机的后台暂停期里,带标签的后台请求也不发: %v", err)
+		t.Errorf("自己的后台暂停期里,带标签的后台请求不发: %v", err)
 	}
-	if err := get(ok, bgCtx, "https://lrclib.net/api/get"); !errors.Is(err, errHostGuarded) {
-		t.Errorf("主机的后台暂停期里,主机主人的后台请求不发: %v", err)
+	if err := get(ok, bgCtx, "https://lrclib.net/api/get"); err != nil {
+		t.Errorf("主机主人的后台请求不受带标签那个来源的暂停管: %v", err)
 	}
-	skipped := map[string]bool{}
-	for _, s := range round.skippedSources() {
-		skipped[s] = true
+	if err := get(ok, other, "https://lrclib.net/api/get"); err != nil {
+		t.Errorf("别的标签的后台请求不受它管: %v", err)
 	}
-	if !skipped[fakeTaggedSource] || !skipped["lrclib"] || len(skipped) != 2 {
-		t.Errorf("各自被拦下的记在各自归到的源头上: %v", round.skippedSources())
+	if err := get(ok, tagged, "https://mirror.lrclib.net/api/get"); err != nil {
+		t.Errorf("暂停按「标签 + 主机」记,它打别的主机照发: %v", err)
+	}
+	if got := round.skippedSources(); len(got) != 1 || got[0] != fakeTaggedSource {
+		t.Errorf("被拦下的记在带标签的那个源头上: %v", got)
 	}
 
-	// 带标签打不属于任何源的主机:照歌词源的请求处理(429 暂停这个主机的后台,不进端点限流窗口);不带标签的进端点限流窗口。
+	// 反过来:主机的主人吃到 503,暂停的是这个主机上不带标签的后台请求,带标签的照发。
+	if err := get(busy, bgCtx, "https://api.megalobiz.com/api/public/v1/search"); err != nil {
+		t.Fatal(err)
+	}
+	if _, paused := g.backgroundPausedUntil("api.megalobiz.com"); !paused {
+		t.Fatal("不带标签的请求吃到 503,该暂停这个主机的后台请求")
+	}
+	if err := get(ok, bgCtx, "https://api.megalobiz.com/api/public/v1/search"); !errors.Is(err, errHostGuarded) {
+		t.Errorf("主机的后台暂停期里,主机主人的后台请求不发: %v", err)
+	}
+	if err := get(ok, tagged, "https://api.megalobiz.com/api/public/v1/search"); err != nil {
+		t.Errorf("主机主人的后台暂停不拦带标签的请求: %v", err)
+	}
+
+	// 带标签打不属于任何源的主机:照歌词源的请求处理(429 暂停它自己在这个主机上的后台,不进端点限流窗口);不带标签的进端点限流窗口。
 	limited := statusClient(http.StatusTooManyRequests, http.Header{"Retry-After": {"60"}})
 	const unowned = "https://api.example.org/v1/thing"
 	if err := get(limited, tagged, unowned); err != nil {
@@ -417,23 +506,169 @@ func TestBackgroundPauseKeyedByHostMarksAttributedSource(t *testing.T) {
 	if _, blocked := g.endpointBlockedUntil(key); blocked {
 		t.Error("带标签的请求吃到 429 不进端点限流窗口")
 	}
-	if _, paused := g.backgroundPausedUntil("api.example.org"); !paused {
-		t.Error("带标签的请求吃到 429 该暂停这个主机的后台请求")
+	if _, blocked := g.endpointBlockedUntil(fakeTaggedSource + " " + key); blocked {
+		t.Error("带标签的请求吃到 429 不进端点限流窗口(带前缀的键也没有)")
+	}
+	if _, paused := g.backgroundPausedUntil(fakeTaggedSource + " api.example.org"); !paused {
+		t.Error("带标签的请求吃到 429 该暂停它自己在这个主机上的后台请求")
+	}
+	if _, paused := g.backgroundPausedUntil("api.example.org"); paused {
+		t.Error("带标签的请求吃到 429 不该动这个主机不带前缀的那一份")
 	}
 	if !rateLimitAnswerPaused(withOutboundSource(mustReq(t, tagged, http.MethodGet, unowned)), http.StatusTooManyRequests) ||
 		rateLimitAnswerPaused(withOutboundSource(mustReq(t, context.Background(), http.MethodGet, unowned)), http.StatusTooManyRequests) {
 		t.Error("限速应答算不算「收到的一方会停手」:带标签的算,不属于任何源的不算")
 	}
-	const other = "https://api.example.net/v1/thing"
-	if err := get(limited, context.Background(), other); err != nil {
+	const elsewhere = "https://api.example.net/v1/thing"
+	if err := get(limited, context.Background(), elsewhere); err != nil {
 		t.Fatal(err)
 	}
-	if _, blocked := g.endpointBlockedUntil(guardEndpointKey(mustReq(t, bgCtx, http.MethodGet, other).URL)); !blocked {
+	if _, blocked := g.endpointBlockedUntil(guardEndpointKey(mustReq(t, bgCtx, http.MethodGet, elsewhere).URL)); !blocked {
 		t.Error("不属于任何源的主机吃到 429 该进端点限流窗口")
 	}
 	if _, paused := g.backgroundPausedUntil("api.example.net"); paused {
 		t.Error("不属于任何源的主机不走歌词源的后台暂停")
 	}
+}
+
+// 接口熔断记在谁头上:带标签的请求连着吃 5xx,停用的是「标签 + 端点」,同一个端点上主机的主人照发;反过来也一样。
+func TestEndpointCircuitScopedToTag(t *testing.T) {
+	g, _ := useFreshOutboundState(t)
+	useFreshLyricSourceSlots(t)
+	roundCtx, _ := withLyricSourceRound(context.Background())
+	tagged := withOutboundSourceTag(roundCtx, fakeTaggedSource)
+	broken := statusClient(http.StatusInternalServerError, nil)
+	const search, get = "https://lrclib.net/api/search", "https://lrclib.net/api/get"
+	hit := func(ctx context.Context, raw string) error {
+		t.Helper()
+		resp, err := doHTTPTracked(broken, mustReq(t, ctx, http.MethodGet, raw))
+		if err == nil {
+			resp.Body.Close()
+		}
+		return err
+	}
+	for i := range endpointTripAfter {
+		if err := hit(tagged, search); err != nil {
+			t.Fatalf("第 %d 个带标签的请求该发出去: %v", i+1, err)
+		}
+	}
+	key := guardEndpointKey(mustReq(t, tagged, http.MethodGet, search).URL)
+	if _, open := g.endpointOpenUntil(fakeTaggedSource + " " + key); !open {
+		t.Fatal("带标签的请求在一个端点上连着吃 5xx,该停用它自己的这个端点")
+	}
+	if _, open := g.endpointOpenUntil(key); open {
+		t.Fatal("带标签的请求的失败不该停用主机主人的端点")
+	}
+	if err := hit(tagged, search); !errors.Is(err, errHostGuarded) {
+		t.Errorf("自己的端点停用期间,带标签的请求不发: %v", err)
+	}
+	if err := g.admit(mustReq(t, roundCtx, http.MethodGet, search)); err != nil {
+		t.Errorf("主机主人打同一个端点照发: %v", err)
+	}
+	for i := range endpointTripAfter {
+		if err := hit(roundCtx, get); err != nil {
+			t.Fatalf("第 %d 个不带标签的请求该发出去: %v", i+1, err)
+		}
+	}
+	if _, open := g.endpointOpenUntil(guardEndpointKey(mustReq(t, roundCtx, http.MethodGet, get).URL)); !open {
+		t.Fatal("前提:不带标签的请求连着吃 5xx,该停用这个端点")
+	}
+	if err := g.admit(mustReq(t, tagged, http.MethodGet, get)); err != nil {
+		t.Errorf("主机主人的端点停用不拦带标签的请求: %v", err)
+	}
+
+	// 连续失败的计数也各记各的:一边的正常应答不清另一边的计数。
+	const flaky = "https://lrclib.net/api/flaky"
+	healthy := statusClient(http.StatusOK, nil)
+	answer := func(cli *http.Client, ctx context.Context) {
+		t.Helper()
+		resp, err := doHTTPTracked(cli, mustReq(t, ctx, http.MethodGet, flaky))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	flakyKey := guardEndpointKey(mustReq(t, roundCtx, http.MethodGet, flaky).URL)
+	for range endpointTripAfter - 1 {
+		answer(broken, roundCtx)
+		answer(broken, tagged)
+	}
+	answer(healthy, tagged)
+	answer(broken, roundCtx)
+	if _, open := g.endpointOpenUntil(flakyKey); !open {
+		t.Error("带标签的请求拿到正常应答,不该清掉主机主人在这个端点上的连续失败")
+	}
+	answer(broken, tagged)
+	if _, open := g.endpointOpenUntil(fakeTaggedSource + " " + flakyKey); open {
+		t.Error("带标签的请求自己的正常应答该清掉它在这个端点上的连续失败")
+	}
+}
+
+// 出站闸管不管:不带标签的只管读请求、不管回环地址;带标签的不分方法、不分是不是回环地址都管。
+func TestGuardAppliesToEveryTaggedRequest(t *testing.T) {
+	tagged := withOutboundSourceTag(context.Background(), fakeTaggedSource)
+	for raw, want := range map[string][2]bool{
+		"GET https://api.example.org/x":  {true, true},
+		"HEAD https://api.example.org/x": {true, true},
+		"POST https://api.example.org/x": {false, true},
+		"PUT https://api.example.org/x":  {false, true},
+		"GET http://127.0.0.1:8080/x":    {false, true},
+		"GET http://localhost:8080/x":    {false, true},
+		"POST http://[::1]:8080/x":       {false, true},
+	} {
+		method, target, _ := strings.Cut(raw, " ")
+		if got := guardApplies(mustReq(t, context.Background(), method, target)); got != want[0] {
+			t.Errorf("不带标签的 %s:管不管 = %v", raw, got)
+		}
+		if got := guardApplies(mustReq(t, tagged, method, target)); got != want[1] {
+			t.Errorf("带标签的 %s:管不管 = %v", raw, got)
+		}
+	}
+	// 带标签的 POST 也扣它的小时额度、占主机的令牌。
+	g, _ := newTestGuard(hostRate{perSec: 0.01, burst: 1})
+	g.sourceBudget = func(source string) int { return 5 }
+	if err := g.admit(mustReq(t, tagged, http.MethodPost, "https://api.example.org/x")); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ := g.sourceBudgetLeft(fakeTaggedSource); left != 4 {
+		t.Errorf("带标签的 POST 该扣它的小时额度,还剩 %d", left)
+	}
+	if err := g.admit(mustReq(t, context.Background(), http.MethodGet, "https://api.example.org/y")); !errors.Is(err, errHostRateLimited) {
+		t.Errorf("带标签的 POST 该占掉这个主机的令牌: %v", err)
+	}
+}
+
+// 审计里分不分得出来源:带标签的请求在逐条行和汇总的键最前面标着来源,汇总按来源单独成组;不带标签的照旧按主机的主人分组。
+func TestAuditSeparatesTaggedRequestsBySource(t *testing.T) {
+	useFreshOutboundState(t)
+	useFreshLyricSourceSlots(t)
+	flushAPICallSummaries(time.Now(), true)
+	tagged := withOutboundSourceTag(context.Background(), fakeTaggedSource)
+	ok := statusClient(http.StatusOK, nil)
+	for _, ctx := range []context.Context{tagged, context.Background()} {
+		resp, err := doHTTPTracked(ok, mustReq(t, ctx, http.MethodGet, "https://lrclib.net/api/get?id=7"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	apiCallAgg.mu.Lock()
+	mine, owners := apiCallAgg.windows["["+fakeTaggedSource+"] GET lrclib.net/api/get"], apiCallAgg.windows["GET lrclib.net/api/get"]
+	apiCallAgg.mu.Unlock()
+	if mine == nil || mine.count != 1 || owners == nil || owners.count != 1 {
+		t.Fatalf("带标签和不带标签的同一个接口该各记各的: %+v %+v", mine, owners)
+	}
+	for target, want := range map[string]string{
+		"[" + fakeTaggedSource + "] GET lrclib.net/api/get": fakeTaggedSource,
+		"[plugin:org.example.a] POST api.example.org/x":     "plugin:org.example.a",
+		"GET lrclib.net/api/get":                            "lrclib",
+		"GET api.example.org/x":                             "api.example.org",
+	} {
+		if got := apiCallRollupGroup(target); got != want {
+			t.Errorf("汇总里 %q 归到 %q,期望 %q", target, got, want)
+		}
+	}
+	flushAPICallSummaries(time.Now(), true)
 }
 
 // 等到别人那次合并结果的请求,「这一轮连上过」同样记在它归到的源头上;5xx、429 不算连上。

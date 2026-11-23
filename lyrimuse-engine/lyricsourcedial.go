@@ -140,10 +140,18 @@ func markLyricSourceSystemDNSFailed(host string, now time.Time) (shouldLog bool)
 }
 
 func lyricSourceDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	return lyricSourceDialVia(ctx, network, addr, func(ctx context.Context, network, addr string) (net.Conn, error) {
+		return lyricSourceDial(ctx, network, addr)
+	})
+}
+
+// lyricSourceDialVia 是上面那套「系统 DNS 优先、不答才退到 DoH」的拨号,真正建立连接的那一步由 dial 做:addr 可能是
+// 「域名:端口」(系统 DNS 正常时,由它自己再解析)或「IP:端口」。
+func lyricSourceDialVia(ctx context.Context, network, addr string, dial func(ctx context.Context, network, addr string) (net.Conn, error)) (net.Conn, error) {
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil || net.ParseIP(host) != nil {
 		// 拆不开 / 本来就是 IP:没有解析这一步,原样交给标准拨号器。
-		return lyricSourceDial(ctx, network, addr)
+		return dial(ctx, network, addr)
 	}
 	trace := httptrace.ContextClientTrace(ctx)
 	now := time.Now()
@@ -155,7 +163,7 @@ func lyricSourceDialContext(ctx context.Context, network, addr string) (net.Conn
 		if lerr == nil && len(addrs) > 0 {
 			// 系统 DNS 正常:走标准拨号器(它会再解析一次,命中系统缓存,并对多地址做 Happy
 			// Eyeballs)—— 这就是改动之前的路径,一个字节都不多。
-			return lyricSourceDial(ctx, network, addr)
+			return dial(ctx, network, addr)
 		}
 		// 调用方取消了(这一轮截止到了、用户停了、切歌了):解析没问完,不是系统 DNS 坏了。别记负缓存 ——
 		// 记上的话接下来 60 秒这台主机的请求全都绕去 DoH,而 DoH 端点在国内常常不通。
@@ -194,7 +202,7 @@ func lyricSourceDialContext(ctx context.Context, network, addr string) (net.Conn
 		}
 		trace.DNSDone(httptrace.DNSDoneInfo{Addrs: addrs})
 	}
-	conn, raceErr := dohDialRaceWith(ctx, lyricSourceDial, network, ips, port)
+	conn, raceErr := dohDialRaceWith(ctx, dial, network, ips, port)
 	if conn != nil {
 		return conn, nil
 	}

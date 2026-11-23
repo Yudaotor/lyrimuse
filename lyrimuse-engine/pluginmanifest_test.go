@@ -350,9 +350,28 @@ func TestPluginLocalAddressRanges(t *testing.T) {
 		"fe80::1": true, "0.0.0.0": true, "0.1.2.3": true, "::": true, "fc00::1": true, "fdff::1": true, "fe00::1": false,
 		"::ffff:127.0.0.1": true, "::ffff:10.0.0.1": true, "::ffff:8.8.8.8": false,
 		"198.18.0.1": false, "198.19.255.255": false, "8.8.8.8": false, "1.1.1.1": false, "2606:4700::1111": false, "11.0.0.1": false,
+		// 运营商级 NAT、组播、受限广播。
+		"100.64.0.1": true, "100.127.255.255": true, "100.63.255.255": false, "100.128.0.1": false,
+		"224.0.0.1": true, "239.255.255.250": true, "223.255.255.255": false, "240.0.0.1": false, "255.255.255.255": true, "255.255.255.254": false,
+		"ff02::1": true, "ff05::2": true, "fec0::1": false,
+		// 带区域的地址按去掉区域的判。
+		"fe80::1%en0": true, "fe80::1%lo0": true, "ff02::1%en0": true, "2606:4700::1111%en0": false,
+		// 内嵌 IPv4 的 IPv6:IPv4 兼容写法、NAT64 前缀,按里面的 IPv4 判。
+		"::127.0.0.1": true, "::10.0.0.1": true, "::8.8.8.8": false, "::2": true,
+		"64:ff9b::7f00:1": true, "64:ff9b::a00:1": true, "64:ff9b::c0a8:101": true, "64:ff9b::808:808": false, "64:ff9b:1::7f00:1": false,
+		"::ffff:100.64.0.1": true, "::ffff:224.0.0.1": true, "::ffff:198.18.0.1": false,
 	} {
 		if got := pluginAddrIsLocal(netip.MustParseAddr(raw)); got != want {
 			t.Errorf("%s 算本机 / 内网 = %v,期望 %v", raw, got, want)
+		}
+	}
+	// 清单里写这些地址的字面量,同样算本机 / 内网主机:要带端口。
+	for _, host := range []string{"100.64.0.1", "[fe80::1%en0]", "224.0.0.1", "[64:ff9b::7f00:1]", "[::127.0.0.1]"} {
+		if _, bad := parsePluginHostRule(host); bad == nil || bad.Rule != pluginManifestRuleHostsPrivatePort {
+			t.Errorf("清单 hosts 里的 %s 没写端口该被拒(本机 / 内网主机要带端口),得到 %v", host, bad)
+		}
+		if rule, bad := parsePluginHostRule("http://" + host + ":8080"); bad != nil || !rule.Private {
+			t.Errorf("清单 hosts 里的 http://%s:8080 该算本机 / 内网规则:%+v %v", host, rule, bad)
 		}
 	}
 	public, _ := parsePluginHostRule("lrclib.example.org")

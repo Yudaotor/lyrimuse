@@ -50,6 +50,8 @@ import (
 //
 // 「是不是歌词源的请求、算在哪个源名下」读入口统一算的归源(outboundSourceFor):按源记的冷却、排队拦截、小时额度、每日额度、
 // 这一轮的跳过名单都记在归到的那个源头上。令牌桶、后台暂停、接口熔断、端点限流窗口的状态按实际主机 / 端点记。
+// 带显式源标签的请求(歌词源插件)有三处不同:不分方法、不分是不是回环地址都过闸;后台暂停和接口熔断记在标签名下
+// (键前面加 outboundStateScope),不读也不写同一个主机上别人的那一份;令牌桶照旧按主机共用。见 09 章决策 406。
 
 var errHostGuarded = errors.New("held back by local outbound guard")
 
@@ -279,6 +281,9 @@ func guardIsLoopback(host string) bool {
 }
 
 func guardApplies(req *http.Request) bool {
+	if _, tagged := outboundSourceTag(req.Context()); tagged {
+		return true
+	}
 	if req.Method != http.MethodGet && req.Method != http.MethodHead && !guardReadOnlyPOST(req) {
 		return false
 	}
@@ -320,7 +325,8 @@ func (g *hostGuard) admit(req *http.Request) error {
 	host := guardHost(req.URL)
 	source := outboundSourceFor(ctx, host)
 	round := lyricSourceRoundFrom(ctx)
-	key := guardEndpointKey(req.URL)
+	scope := outboundStateScope(ctx)
+	key := scope + guardEndpointKey(req.URL)
 
 	if until, open := g.endpointOpenUntil(key); open {
 		g.logHeld(host, "endpoint "+key+" failing, circuit open until "+logClock(until))
@@ -346,7 +352,7 @@ func (g *hostGuard) admit(req *http.Request) error {
 
 	lane := outboundLaneOf(ctx)
 	if source != "" && lane == laneBackground {
-		if until, paused := g.backgroundPausedUntil(host); paused {
+		if until, paused := g.backgroundPausedUntil(scope + host); paused {
 			g.logHeld(host, "background requests paused after "+source+" rate-limited us, until "+logClock(until))
 			round.markSkippedBecause(source, lyricSourceSkipReasonPaused)
 			return errHostGuarded
@@ -528,14 +534,15 @@ func (g *hostGuard) observe(req *http.Request, status int, retryAfter string) {
 	if !guardApplies(req) {
 		return
 	}
+	scope := outboundStateScope(req.Context())
 	if status >= 500 {
-		g.noteEndpointFailure(guardEndpointKey(req.URL))
+		g.noteEndpointFailure(scope + guardEndpointKey(req.URL))
 	} else {
-		g.noteEndpointHealthy(guardEndpointKey(req.URL))
+		g.noteEndpointHealthy(scope + guardEndpointKey(req.URL))
 	}
 	if outboundSourceFor(req.Context(), guardHost(req.URL)) != "" {
 		if status == http.StatusServiceUnavailable || status == http.StatusTooManyRequests {
-			g.noteLyricSourceThrottled(guardHost(req.URL), retryAfter)
+			g.noteLyricSourceThrottled(scope+guardHost(req.URL), retryAfter)
 		}
 		return
 	}

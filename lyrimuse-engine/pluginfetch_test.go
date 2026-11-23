@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -112,7 +113,7 @@ func TestPluginFetchHandsThePolicyToTheDoer(t *testing.T) {
 		}
 		sent := doer.seen[len(doer.seen)-1]
 		if sent.Method != "PUT" || sent.URL.String() != req.URL.String() || string(sent.Body) != "payload" || sent.MaxBodyBytes != 4096 ||
-			sent.Source != "plugin:org.example.rpc" || sent.Background != tc.wantBackgrnd ||
+			sent.Source != "plugin:org.example.rpc" || sent.Background != tc.wantBackgrnd || sent.Private != tc.privateRule ||
 			sent.Header.Get("Authorization") != "Bearer token" || sent.Header.Get("Cookie") != "a=b" || sent.Header.Get("User-Agent") != "fixture/1" {
 			t.Errorf("%s 交给发请求那一步的不对:%+v", tc.target, sent)
 		}
@@ -489,6 +490,157 @@ func TestPluginRetryAfter(t *testing.T) {
 			t.Errorf("Retry-After %q:得到 %s %v,期望 %s", raw, got, ok, want)
 		}
 	}
+}
+
+// 额度头:哪一组说剩余为 0 就算用完,离重置还有多久取说得最长的那个。重置写的是离现在多少秒,大到只能是 unix 时刻的
+// 按时刻读。
+func TestPluginQuotaHeaders(t *testing.T) {
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	at := func(d time.Duration) string { return strconv.FormatInt(now.Add(d).Unix(), 10) }
+	for name, tc := range map[string]struct {
+		header    []string
+		wait      time.Duration
+		exhausted bool
+	}{
+		"没有额度头":                    {nil, 0, false},
+		"还有剩余":                     {[]string{"X-RateLimit-Remaining", "12", "X-RateLimit-Reset", "60"}, 0, false},
+		"X-RateLimit 用完、按秒数重置":     {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "90"}, 90 * time.Second, true},
+		"X-RateLimit 用完、按 unix 秒":  {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", at(10 * time.Minute)}, 10 * time.Minute, true},
+		"X-RateLimit 用完、按 unix 毫秒": {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", strconv.FormatInt(now.Add(5*time.Minute).UnixMilli(), 10)}, 5 * time.Minute, true},
+		"重置时刻已经过了":                 {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", at(-time.Minute)}, 0, true},
+		"用完但没说什么时候重置":              {[]string{"X-RateLimit-Remaining", "0"}, 0, true},
+		"重置读不懂":                    {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "soon"}, 0, true},
+		"重置是 0":                    {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "0"}, 0, true},
+		"剩余读不懂不算用完":                {[]string{"X-RateLimit-Remaining", "none", "X-RateLimit-Reset", "60"}, 0, false},
+		"剩余不是数不算用完":                {[]string{"X-RateLimit-Remaining", "NaN", "X-RateLimit-Reset", "60"}, 0, false},
+		"剩余是负数算用完":                 {[]string{"X-RateLimit-Remaining", "-1", "X-RateLimit-Reset", "60"}, time.Minute, true},
+		"剩余带空白和小数":                 {[]string{"X-RateLimit-Remaining", " 0.0 ", "X-RateLimit-Reset", " 1.5 "}, 1500 * time.Millisecond, true},
+		"RateLimit-Remaining 那一对":  {[]string{"RateLimit-Remaining", "0", "RateLimit-Reset", "45"}, 45 * time.Second, true},
+		"按天的那一对":                   {[]string{"X-RateLimit-Remaining-Day", "0", "X-RateLimit-Reset-Day", "7200"}, 2 * time.Hour, true},
+		"按天的还有剩余":                  {[]string{"X-RateLimit-Remaining-Day", "3", "X-RateLimit-Reset-Day", "7200"}, 0, false},
+		"RateLimit 一个头:r 和 t":      {[]string{"RateLimit", `"default";r=0;t=30`}, 30 * time.Second, true},
+		"RateLimit 一个头:旧写法":        {[]string{"RateLimit", "limit=100, remaining=0, reset=20"}, 20 * time.Second, true},
+		"RateLimit 一个头:还有剩余":       {[]string{"RateLimit", `"default";r=7;t=30`}, 0, false},
+		"RateLimit 一个头:没写剩余":       {[]string{"RateLimit", `"default";q=100;t=30`}, 0, false},
+		"几组都用完取最长的": {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "30", "X-RateLimit-Remaining-Day", "0",
+			"X-RateLimit-Reset-Day", "3600", "RateLimit-Remaining", "0", "RateLimit-Reset", "10"}, time.Hour, true},
+		"几组都用完、最长的不在最后": {[]string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "3600", "X-RateLimit-Remaining-Day", "0",
+			"X-RateLimit-Reset-Day", "30", "RateLimit", "r=0, t=5"}, time.Hour, true},
+		"一组用完一组没用完": {[]string{"X-RateLimit-Remaining", "5", "X-RateLimit-Reset", "3600", "RateLimit-Remaining", "0", "RateLimit-Reset", "10"}, 10 * time.Second, true},
+	} {
+		header := http.Header{}
+		for i := 0; i+1 < len(tc.header); i += 2 {
+			header.Set(tc.header[i], tc.header[i+1])
+		}
+		if wait, exhausted := pluginQuotaExhausted(header, now); wait != tc.wait || exhausted != tc.exhausted {
+			t.Errorf("%s:得到 %s %v,期望 %s %v", name, wait, exhausted, tc.wait, tc.exhausted)
+		}
+	}
+}
+
+// 额度的重置时刻怎么读:离现在多少秒;大到只能是 unix 时刻的按秒或毫秒的时刻读;读不懂、不是正数、已经过了都是 0。
+func TestPluginQuotaResetIn(t *testing.T) {
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for raw, want := range map[string]time.Duration{
+		"90": 90 * time.Second, " 2.5 ": 2500 * time.Millisecond, "999999999": 999999999 * time.Second,
+		strconv.FormatInt(now.Add(time.Hour).Unix(), 10):           time.Hour,
+		strconv.FormatInt(now.Add(-time.Hour).Unix(), 10):          0,
+		strconv.FormatInt(now.Add(3*time.Minute).UnixMilli(), 10):  3 * time.Minute,
+		strconv.FormatInt(now.Add(-3*time.Minute).UnixMilli(), 10): 0,
+		"1000000000": 0,
+		"":           0, "0": 0, "-5": 0, "-1.5": 0, "soon": 0, "NaN": 0, "-Inf": 0,
+	} {
+		if got := pluginQuotaResetIn(raw, now); got != want {
+			t.Errorf("重置 %q:得到 %s,期望 %s", raw, got, want)
+		}
+	}
+}
+
+// 一跳的应答要不要让这个来源冷却、冷却多久:429;503 带 Retry-After;额度头说剩余为 0(状态码是什么都算)。多久取对方
+// 说的里最长的那个,没说用默认时长,再长也有封顶。
+func TestPluginAnswerCooldown(t *testing.T) {
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	for name, tc := range map[string]struct {
+		status int
+		header []string
+		want   time.Duration // 0 = 不冷却
+	}{
+		"200":                  {200, nil, 0},
+		"404":                  {404, nil, 0},
+		"500":                  {500, nil, 0},
+		"200 带 Retry-After 不算": {200, []string{"Retry-After", "30"}, 0},
+		"429 没说多久":             {429, nil, pluginDefaultCooldown},
+		"429 带 Retry-After":    {429, []string{"Retry-After", "45"}, 45 * time.Second},
+		"503 没说多久不冷却":          {503, nil, 0},
+		"503 带 Retry-After":    {503, []string{"Retry-After", "5"}, 5 * time.Second},
+		"200 但额度用完":            {200, []string{"X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "600"}, 10 * time.Minute},
+		"404 但额度用完":            {404, []string{"RateLimit-Remaining", "0", "RateLimit-Reset", "20"}, 20 * time.Second},
+		"200 额度用完、没说什么时候重置":        {200, []string{"X-RateLimit-Remaining", "0"}, pluginDefaultCooldown},
+		"200 额度用完、只有 Retry-After":  {200, []string{"X-RateLimit-Remaining", "0", "Retry-After", "40"}, 40 * time.Second},
+		"429 取 Retry-After 和重置里长的": {429, []string{"Retry-After", "10", "X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "300"}, 5 * time.Minute},
+		"429 重置比 Retry-After 短":    {429, []string{"Retry-After", "90", "X-RateLimit-Remaining", "0", "X-RateLimit-Reset", "30"}, 90 * time.Second},
+		"按天的额度用完有封顶":               {200, []string{"X-RateLimit-Remaining-Day", "0", "X-RateLimit-Reset-Day", "999999"}, pluginMaxCooldown},
+	} {
+		header := http.Header{}
+		for i := 0; i+1 < len(tc.header); i += 2 {
+			header.Set(tc.header[i], tc.header[i+1])
+		}
+		d, cool := pluginAnswerCooldown(tc.status, header, now)
+		if cool != (tc.want != 0) || (cool && pluginCooldownFor(d) != tc.want) {
+			t.Errorf("%s:得到 %s %v,期望冷却 %s", name, pluginCooldownFor(d), cool, tc.want)
+		}
+		// 进程内的那只闸照同一个结论冷却。
+		g := newPluginLocalFetchGate(pluginLimits{RatePerSec: 1})
+		g.Observe(now, tc.status, header)
+		_, denied := g.Admit(now, false, time.Minute)
+		if (denied != nil) != (tc.want != 0) || (denied != nil && (denied.Reason != pluginThrottleCooldown || denied.RetryAfter != tc.want)) {
+			t.Errorf("%s:进程内的闸得到 %+v,期望冷却 %s", name, denied, tc.want)
+		}
+	}
+	if pluginMaxCooldown != 25*time.Hour || pluginCooldownFor(-time.Second) != pluginDefaultCooldown || pluginCooldownFor(26*time.Hour) != pluginMaxCooldown ||
+		pluginCooldownFor(time.Minute) != time.Minute {
+		t.Error("冷却时长:不是正数用默认的,最长 25 小时")
+	}
+}
+
+// 任务所在那一轮的 ctx 值跟着它名下的 host/fetch 走(发请求那一步读得到这一轮的记录和档位),但不跟它取消。
+func TestPluginRPCFetchCarriesTheRoundContextValues(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		p := newRPCPeer(t)
+		var got []context.Context
+		var endedAtSend []error
+		doer := &rpcStubDoer{do: func(ctx context.Context, _ *pluginHTTPRequest) (*pluginHTTPResponse, error) {
+			got, endedAtSend = append(got, ctx), append(endedAtSend, ctx.Err())
+			return &pluginHTTPResponse{Status: 200, Header: http.Header{}}, nil
+		}}
+		source := newPluginSource(rpcTestManifest(t, nil), "// plugin text", nil, pluginHostServices{HTTP: doer}, pluginEngineLimits{})
+		source.client = p.startClient(source.manifest, source.services, pluginEngineLimits{}, nil)
+		roundCtx, round := withLyricSourceRound(withBackgroundOutbound(context.Background()))
+		taskCtx, cancelTask := context.WithCancel(roundCtx)
+		begun, err := source.BeginTask(taskCtx, twoStageTrack{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		task := begun.(*pluginSourceTask)
+		done, request := p.searchAsync(source.client, context.Background(), task.task, twoStageTrack{})
+		cancelTask()
+		if code, _ := rpcErrorOf(p.ask("host/fetch", map[string]any{"call": rpcCallID(request), "request": map[string]any{"url": "https://lyrics.example/x"}})); code != 0 {
+			t.Fatalf("host/fetch 该照发:%d", code)
+		}
+		if len(got) != 1 || lyricSourceRoundFrom(got[0]) != round || !isBackgroundOutbound(got[0]) {
+			t.Fatalf("发请求那一步的 ctx 该带着这一轮的值:%v", got)
+		}
+		if endedAtSend[0] != nil {
+			t.Errorf("任务的 ctx 已经取消,请求的 ctx 不跟着它取消:发请求时 %v", endedAtSend[0])
+		}
+		// 没经 BeginTask 开的任务(没有那一轮的 ctx)照常能发。
+		bare := source.client.beginTask(time.Now().Add(time.Minute), false)
+		if bare.requestContext() != context.Background() || task.task.requestContext() == context.Background() {
+			t.Error("没给 ctx 值的任务从空的 ctx 起,给了的从那份值起")
+		}
+		p.reply(request, map[string]any{"items": []any{}})
+		<-done
+	})
 }
 
 // 应答头和应答体在线上的样子。

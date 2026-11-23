@@ -87,7 +87,9 @@ func (s *pluginSource) BeginTask(ctx context.Context, local twoStageTrack) (Sear
 	if !ok {
 		deadline = time.Now().Add(lyricSearchDeadline)
 	}
-	return &pluginSourceTask{source: s, client: client, local: local, task: client.beginTask(deadline, isBackgroundOutbound(ctx))}, nil
+	task := client.beginTask(deadline, isBackgroundOutbound(ctx))
+	task.values = context.WithoutCancel(ctx)
+	return &pluginSourceTask{source: s, client: client, local: local, task: task}, nil
 }
 
 // pluginSourceTask 是一个任务在插件这一头的样子。
