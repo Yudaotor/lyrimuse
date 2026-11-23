@@ -31,7 +31,10 @@ const LYRICS_WORD_FORMATS = ["yrc", "ttml", "qrc", "krc", "enhanced-lrc"];
 // 见 14 章决策 208。
 const LYRIC_SOURCES = ["netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "import", "subtitles", "unknown", "other"];
 const LYRIC_SOURCE_RESULTS = ["word", "line", "plain"];
-const MAX_LYRIC_SOURCE_KEYS = 40;
+// 「源:档」之外另收「源:档:local|net」:显示那份的正文读自本机 / 联网取的那部分首数,跟 Core TelemetryLyricSource.origins 一致。
+// 不带尾巴的键仍是全部首数,旧版 App 只发两段键。见 14 章决策 246。
+const LYRIC_SOURCE_ORIGINS = ["local", "net"];
+const MAX_LYRIC_SOURCE_KEYS = 120;
 // 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
 // TelemetrySettingChoices.values 逐字一致(同样的顺序),selftest telemetry 组核对。见 14 章决策 245。
 const SETTING_CHOICES = {
@@ -258,16 +261,18 @@ function counts(v, keys) {
   return out;
 }
 
-// lyric_sources:只收「名单里的源:名单里的档」,首数 1～10000,最多 MAX_LYRIC_SOURCE_KEYS 个键(按名单顺序取),别的键丢掉。
+// lyric_sources:只收「名单里的源:名单里的档」和它后面接「:local」「:net」的,首数 1～10000,最多 MAX_LYRIC_SOURCE_KEYS 个键
+// (按名单顺序取),别的键丢掉。
 function lyricSourceCounts(v) {
   const out = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const source of LYRIC_SOURCES) {
     for (const result of LYRIC_SOURCE_RESULTS) {
-      if (Object.keys(out).length >= MAX_LYRIC_SOURCE_KEYS) return out;
-      const k = source + ":" + result;
-      const n = Object.hasOwn(v, k) ? int(v[k], 1, 10_000) : null;
-      if (n != null) out[k] = n;
+      for (const k of [source + ":" + result, ...LYRIC_SOURCE_ORIGINS.map((o) => source + ":" + result + ":" + o)]) {
+        if (Object.keys(out).length >= MAX_LYRIC_SOURCE_KEYS) return out;
+        const n = Object.hasOwn(v, k) ? int(v[k], 1, 10_000) : null;
+        if (n != null) out[k] = n;
+      }
     }
   }
   return out;
@@ -774,9 +779,9 @@ function computeStats(raw, { days, now, includeExcluded }) {
     if (a.lyric_sources) {
       lyricSourceReports += 1;
       for (const [k, n] of Object.entries(a.lyric_sources)) {
-        const [source, result] = k.split(":");
-        const t = (lyricSourceTotals[source] ||= Object.fromEntries(LYRIC_SOURCE_RESULTS.map((r) => [r, 0])));
-        if (result in t) t[result] += n;
+        const [source, result, origin] = k.split(":");
+        const t = (lyricSourceTotals[source] ||= Object.fromEntries([...LYRIC_SOURCE_RESULTS, ...LYRIC_SOURCE_ORIGINS].map((r) => [r, 0])));
+        if (origin === undefined) { if (LYRIC_SOURCE_RESULTS.includes(result)) t[result] += n; } else if (LYRIC_SOURCE_ORIGINS.includes(origin)) t[origin] += n;
         (lyricSourceInstalls[source] ||= new Set()).add(a.ix);
       }
     }
@@ -846,6 +851,7 @@ function computeStats(raw, { days, now, includeExcluded }) {
     languages: SONG_LANGUAGES.map((k) => ({ language: k, songs: languageTotals[k] || 0 })),
     lyrics_daily: Object.values(lyricsByDay).sort((a, b) => (a.day < b.day ? -1 : 1)),
     // 逐字 / 逐行 / 纯文本的歌显示的那份各来自哪个源(窗口内首数之和,同一首一台机器一天只算一次),songs 是三档之和,
+    // local / net 是其中报了正文读自本机 / 联网取的首数(旧版 App 不报,两者之和可以小于 songs),
     // installs 是记到过这个源的机器数,按 songs 从多到少;reports 是报了这一项的机器日数(旧版 App 不报,不算进来)。
     lyric_sources: {
       reports: lyricSourceReports,
