@@ -864,11 +864,10 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 	if failed >= 0 {
 		return fetched[failed].failure, fetched[failed].retryAfter, false
 	}
+	// 有歌没词同样只认名次最前的那一份。
 	claim := "EMPTY"
-	for _, f := range fetched {
-		if f.verdict != nil && f.verdict.noLyrics {
-			claim = "NO_LYRICS"
-		}
+	if len(fetched) > 0 && fetched[0].verdict != nil && fetched[0].verdict.noLyrics {
+		claim = "NO_LYRICS"
 	}
 	// 宿主纠正:插件说「没有」,要这个任务里至少有一个请求确实得到了对方的回答才算数。
 	limited := -1

@@ -641,10 +641,11 @@ func twoStageFetchFailure(fetched []twoStageFetched) *StageError {
 //  3. 没有歌词时,名次最前的那一份标了纯音乐,结论是纯音乐;别的名次标的不认。
 //  4. 取词里有一次是后端报的超时,任务按超时记;有一次是后端自己出错,任务按出错记。
 //  5. 按名次,交了正文却一行都用不了的,结论是 BAD_RESPONSE;没有这种、取词又有别的失败的,结论是名次最前的那一个失败。
-//  6. 剩下的是后端说「没有」或「有歌没词」:拿这个任务里上游请求的结果核一遍(upstream),至少有一个对方确实答了才
-//     照它说的记;一个请求都没发按 SKIPPED,见过 429 按 RATE_LIMITED,其余按 UNAVAILABLE。
+//  6. 剩下的是后端说「没有」或「有歌没词」:名次最前的那一份标了有歌没词才算「有歌没词」,别的名次标的不认。拿这个
+//     任务里上游请求的结果核一遍(upstream),至少有一个对方确实答了才照它说的记;一个请求都没发按 SKIPPED,见过
+//     429 按 RATE_LIMITED,其余按 UNAVAILABLE。
 //
-// 见 09 章决策 405。
+// 见 09 章决策 405、407。
 func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer) (SourceResult, TaskOutcome) {
 	if round.failure != nil {
 		return SourceResult{}, TaskOutcome{Status: round.failure.Status, RetryAfterSecs: round.failure.RetryAfterSecs}
@@ -676,12 +677,10 @@ func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer)
 	}
 	claimed := SourceResult{}
 	claim := TaskOutcome{Status: taskNotFound}
-	for _, f := range round.fetched {
-		if f.payload != nil && f.payload.NoLyrics {
-			claimed = SourceResult{trackFoundNoLyrics: true, matchTitle: f.item.Title, matchArtist: f.item.Artist, matchAlbum: f.item.Album, srcDur: f.item.DurationSecs}
-			claim.Status = taskNoLyrics
-			break
-		}
+	if len(round.fetched) > 0 && round.fetched[0].payload != nil && round.fetched[0].payload.NoLyrics {
+		top := round.fetched[0].item
+		claimed = SourceResult{trackFoundNoLyrics: true, matchTitle: top.Title, matchArtist: top.Artist, matchAlbum: top.Album, srcDur: top.DurationSecs}
+		claim.Status = taskNoLyrics
 	}
 	if slices.ContainsFunc(upstream, UpstreamAnswer.answered) {
 		return claimed, claim

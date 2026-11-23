@@ -493,7 +493,10 @@ func TestConcludeTwoStageRound(t *testing.T) {
 		"取词的失败:名次最前的那个":        {twoStageRoundResult{gated: 3, fetched: fetched(fail(taskNotFound, 0), fail(taskAuthFailed, 0), fail(taskRateLimited, 9))}, answeredOK, TaskOutcome{Status: taskAuthFailed}},
 		"取词被限流带等待":             {twoStageRoundResult{gated: 1, fetched: fetched(fail(taskRateLimited, 9))}, answeredOK, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: 9}},
 		"取词的失败压过有歌没词":          {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, fail(taskUnavailable, 0))}, answeredOK, TaskOutcome{Status: taskUnavailable}},
-		"有歌没词、上游答过":            {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, &LyricsPayload{NoLyrics: true})}, []UpstreamAnswer{{Status: 503}, {Status: 200}}, TaskOutcome{Status: taskNoLyrics}},
+		"有歌没词、上游答过":            {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, &LyricsPayload{})}, []UpstreamAnswer{{Status: 503}, {Status: 200}}, TaskOutcome{Status: taskNoLyrics}},
+		"有歌没词:名次靠后的标了不认":       {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{}, &LyricsPayload{NoLyrics: true})}, answeredOK, TaskOutcome{Status: taskNotFound}},
+		"有歌没词:名次最前的答没有、后面标的不认": {twoStageRoundResult{gated: 2, fetched: fetched(fail(taskNotFound, 0), &LyricsPayload{NoLyrics: true})}, answeredOK, TaskOutcome{Status: taskNotFound}},
+		"有歌没词:名次最前的标了、后面的也标了":  {twoStageRoundResult{gated: 2, fetched: fetched(&LyricsPayload{NoLyrics: true}, &LyricsPayload{NoLyrics: true})}, answeredOK, TaskOutcome{Status: taskNoLyrics}},
 		"没有条目、上游答的是 404":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 404}}, TaskOutcome{Status: taskNotFound}},
 		"没有条目、上游答的是 410":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 410}}, TaskOutcome{Status: taskNotFound}},
 		"没有条目、上游答的是 302":       {twoStageRoundResult{}, []UpstreamAnswer{{Status: 302}}, TaskOutcome{Status: taskNotFound}},
@@ -578,7 +581,8 @@ func TestTwoStageSourceResult(t *testing.T) {
 		t.Errorf("只有纯文本时正文是纯文本、标 plainOnly、不带逐字和背景人声轨:%+v", plainOnly)
 	}
 	for name, payload := range map[string]*LyricsPayload{"纯音乐": {Instrumental: true}, "有歌没词": {NoLyrics: true}} {
-		behind := twoStageFetched{item: TrackItem{ID: "8", Title: "Another Take", Artist: "Someone Else", Album: "Elsewhere", DurationSecs: 100}, payload: &LyricsPayload{}}
+		// 名次靠后的那一条也标着同样的标记:结果带的仍是名次最前那一条的身份。
+		behind := twoStageFetched{item: TrackItem{ID: "8", Title: "Another Take", Artist: "Someone Else", Album: "Elsewhere", DurationSecs: 100}, payload: &LyricsPayload{NoLyrics: payload.NoLyrics}}
 		result, _ := concludeTwoStageRound(twoStageRoundResult{gated: 2, fetched: []twoStageFetched{{item: item, payload: payload}, behind}}, answeredOK)
 		want := SourceResult{instrumental: payload.Instrumental, trackFoundNoLyrics: payload.NoLyrics, matchTitle: item.Title, matchArtist: item.Artist, matchAlbum: item.Album, srcDur: 215}
 		if !reflect.DeepEqual(result, want) {
