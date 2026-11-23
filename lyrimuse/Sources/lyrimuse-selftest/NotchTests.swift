@@ -504,7 +504,7 @@ func runNotchTests() {
                     && sourceHas(topRowView, "-> Bool {\n module.drawsEqualizer(showsEqualizer: controller.showsEqualizer, equalizerEar: controller.equalizerEar, side: side)\n }")
                     && sourceHas(stage, "guard module.drawsEqualizer(showsEqualizer: settings.notchShowsEqualizer, equalizerEar: settings.notchEqualizerEar,\n side: side == .left ? .left : .right) else { return module.displayName }"), true,
                     "耳朵歌词 + 音浪(契约): 只有播放控制让位音浪,渲染、宽度下限、工具栏摘要、debug/state 读同一个判据;下限按跑马灯给 0,顶行歌词时同文字给 64")
-        // 音浪在耳朵 HStack 里、歌词视图外面:两耳轮流换句(`NotchEarLyricTurn` 只切歌词那两份的透明度)时音浪不跟着动,
+        // 音浪在耳朵 HStack 里、歌词视图外面:两耳轮流换句(歌词图层行原地开始填色)时音浪不跟着动,
         // 画不画只看这只耳朵配的模块,不看它此刻是当前句还是下一句。
         let earLyricBody = sourceBody("private func earLyricLine(alignment: Alignment)", in: topRowView)
         expectEqual([!earLyricBody.isEmpty, earLyricBody.contains("equalizer"), earLyricBody.contains("Equalizer")]
@@ -515,16 +515,15 @@ func runNotchTests() {
                     [true, false, false, true, true, true, true],
                     "耳朵歌词 + 音浪(契约): 音浪排在耳朵外沿、歌词视图之外,按配置的模块判、不看轮流到哪一句,换句时不动")
         expectEqual(sourceHas(topRowView, "case .lyrics, .currentLine, .nextLine:\n earLyricLine(alignment: alignment)")
-                    && sourceHas(topRowView, "let resting: Alignment = alignment.horizontal == .leading ? .trailing : .leading")
+                    && sourceHas(topRowView, "let side = playback.earLyricsAlignment.side(leftEar: leftEar)")
                     && sourceHas(topRowView, ".modifier(NotchCardLayerActive(active: controller.showsEarLyrics))")
                     && sourceHas(topRowView, "let leftModule: NotchEarModule = collapsed ? .artwork : playback.leftEar")
                     && sourceHas(topRowView, "let rightModule: NotchEarModule = collapsed ? .none : playback.rightEar"), true,
-                    "耳朵歌词(契约): 歌词耳朵走单行歌词视图、放得下时贴刘海那侧,只在稳态显示(只切透明度),收起态耳朵不按配置画")
+                    "耳朵歌词(契约): 歌词耳朵放得下时按「歌词对齐」靠边,只在稳态显示(只切透明度),收起态耳朵不按配置画")
         let notchFeedSrc = app("UI/NotchPlayback.swift"), lyricRowSrc = app("UI/NotchLyricsView+LyricRow.swift")
-        expectEqual(sourceHas(notchFeedSrc, ".map { lyrics, secondary in secondary.expandedNextLine(next: lyrics.nextText, afterCompact: lyrics.compactNextText) }\n .gated(by: live, assign: \\.followingLineText, on: self)")
-                    && sourceHas(lyricRowSrc, "LayerMarquee(id: playback.followingLineText ?? \"\",")
-                    && sourceHas(lyricRowSrc, "Text(playback.followingLineText ?? \"\")")
-                    && !lyricRowSrc.contains("playback.nextLineText"), true,
+        expectEqual(sourceHas(notchFeedSrc, "let line = NotchEarLyricLines.followingLine(lyrics, secondary: secondary)\n return karaoke ? line : line?.lineLevel\n }\n .gated(by: live, assign: \\.followingLine, on: self)")
+                    && sourceHas(topRowView, "let line = kind == .current ? playback.displayLine : playback.followingLine")
+                    && !lyricRowSrc.contains("playback.nextLineText") && !topRowView.contains("playback.nextLineText"), true,
                     "耳朵歌词(契约): 耳朵「下一句」读不跟副行去重的那一份,副行是「下一句」时右耳照样有字")
         expectEqual([LyricSecondaryLine.nextLine.expandedNextLine(next: "B", afterCompact: "C"),
                      LyricSecondaryLine.nextLine.expandedPreviewText(next: "B", afterCompact: "C")], ["B", nil],
@@ -602,15 +601,114 @@ func runNotchTests() {
             expectEqual([seenCurrent.count == 6, placeholderTicks > 0, lastNext == [nil, nil]], [true, true, true],
                         "耳朵轮流(整首): 六句都轮到过当前句,前奏 / 长间奏有占位的拍子,最后一句时等待那只耳朵空着")
         }
+        do {
+            // 换句不跳(05 章决策 169):两耳轮流时,一只耳朵从「等着」变成「当前」的那一拍,画的还是同一句(同一个图层行原地转正);
+            // 等着的那句跟它当上当前句时的整句逐字相同(规格只差停没停)。副行开 / 关两种取句都扫。
+            let yrc = "[3000,900](3000,450,0)A(3450,450,0)0\n[4000,900](4000,900,0)L1\n[5000,900](5000,900,0)L2\n"
+                + "[16000,900](16000,900,0)L3\n[17000,900](17000,900,0)L4\n[18000,1500](18000,1500,0)L5\n"
+            let engine = LyricsSyncEngine()
+            engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc)
+            var jumps: [String] = [], mismatched: [String] = [], flips = 0
+            for secondary in [LyricSecondaryLine.off, .nextLine] {
+                var previous: (left: (String?, NotchLyricLineKind?), right: (String?, NotchLyricLineKind?))?
+                var previousFollowing: SyncedLyricLine?
+                for ms in stride(from: 0, through: 22000, by: 50) {
+                    let tick = engine.surfaceTick(.notch, atMs: ms, trackEndMs: 22000)
+                    let current = secondary.displayedLine(compactLine: tick.compactLine, currentLine: tick.line)
+                    let following = E.followingLine(tick, secondary: secondary)
+                    if following?.plainText != secondary.expandedNextLine(next: tick.nextText, afterCompact: tick.compactNextText) {
+                        mismatched.append("\(secondary.rawValue)@\(ms)")
+                    }
+                    let ears = E.resolve(left: .alternating, right: .alternating,
+                                         currentOnLeft: E.currentOnLeft(tick, secondary: secondary, showsCurrentLine: tick.line != nil))
+                    func text(_ kind: NotchLyricLineKind?) -> String? { kind == .current ? current?.plainText : following?.plainText }
+                    let now = (left: (text(ears.left), ears.left), right: (text(ears.right), ears.right))
+                    if let previous {
+                        for (before, after) in [(previous.left, now.left), (previous.right, now.right)]
+                        where before.1 == .next && after.1 == .current && after.0 != nil {
+                            flips += 1
+                            if before.0 != after.0 { jumps.append("\(secondary.rawValue)@\(ms) \(before.0 ?? "-")→\(after.0 ?? "-")") }
+                            if previousFollowing?.words != current?.words { jumps.append("\(secondary.rawValue)@\(ms) words") }
+                        }
+                    }
+                    previous = now
+                    previousFollowing = following
+                }
+            }
+            expectEqual([Array(jumps.prefix(3)), Array(mismatched.prefix(3))], [[], []],
+                        "耳朵换句(整首): 等着的那句转正时还是同一句、逐字相同;等待句的整句跟下一句文字同一份")
+            expectEqual(flips >= 8, true, "耳朵换句(整首): 两种取句各有好几次等待转正")
+        }
+        do {
+            // 怎么动:等着的不滚不填色;当前句有逐字跟唱,没有逐字按时长配速,配不出时长交回单行视图。
+            let window = LyricDisplayWindow(startMs: 1000, dwellMs: 3000)
+            expectEqual([E.motion(kind: .next, hasWords: true, window: window), E.motion(kind: .next, hasWords: false, window: nil),
+                         E.motion(kind: .current, hasWords: true, window: nil), E.motion(kind: .current, hasWords: false, window: window),
+                         E.motion(kind: .current, hasWords: false, window: nil)],
+                        [.waiting, .waiting, .follow, .paced(window), nil],
+                        "耳朵滚动: 没唱到的那句不滚;当前句逐字跟唱,整行歌词按显示时长配速(同菜单栏 / 悬浮歌词)")
+            // 配速窗口从开唱算起:副行关着时提前亮出的那句在提前量里不滚,时长扣掉提前量。窗口只看时间戳,跟有没有逐字无关;
+            // 用逐字歌词造出提前亮出(上一句 1.9 秒唱完、下一句 4 秒开唱)。
+            let yrc = "[1000,900](1000,900,0)第一句\n[4000,4000](4000,4000,0)第二句很长很长很长很长\n[9000,900](9000,900,0)第三句\n"
+            let engine = LyricsSyncEngine()
+            engine.load(lyrics: "", lyricsTr: "", lyricsRoma: "", lyricsYRC: yrc)
+            let lead = engine.surfaceTick(.notch, atMs: 3_500, trackEndMs: 12_000)
+            let sung = engine.surfaceTick(.notch, atMs: 4_500, trackEndMs: 12_000)
+            let compactLead = E.pacedWindow(lead, secondary: .off), compactSung = E.pacedWindow(sung, secondary: .off)
+            expectEqual([lead.compactLine?.plainText, compactLead.map { "\($0.startMs)" }, compactSung.map { "\($0.startMs)" },
+                         E.pacedWindow(sung, secondary: .nextLine).map { "\($0.startMs)/\($0.dwellMs ?? -1)" }],
+                        ["第二句很长很长很长很长", "4000", "4000", "4000/5000"],
+                        "耳朵滚动: 整行歌词的配速窗口从这一句开唱算起,提前亮出时也一样;副行开着时取正在唱的那段")
+            expectEqual([compactLead == compactSung, (compactLead?.dwellMs ?? 0) > 0,
+                         (compactLead?.dwellMs ?? 0) <= (lead.compactDwellMs ?? 0) - (lead.compactLeadInMs ?? 0) + 1],
+                        [true, true, true], "耳朵滚动: 提前量里和开唱后是同一个窗口(不重起),时长 = 显示时长减提前量")
+            expectEqual([LyricDisplayWindow.sung(startMs: 100, displayMs: 1000, leadInMs: 400).dwellMs,
+                         LyricDisplayWindow.sung(startMs: 100, displayMs: 420, leadInMs: 400).dwellMs,
+                         LyricDisplayWindow.sung(startMs: 100, displayMs: nil, leadInMs: 0).dwellMs],
+                        [600, nil, nil], "耳朵滚动: 开唱窗口时长扣提前量,太短或不知道时为 nil(退回固定速度)")
+        }
+        do {
+            // 「歌词对齐」:靠中间 = 左耳靠右、右耳靠左(加这一项之前的样子,默认);靠两侧 = 左耳靠左、右耳靠右。
+            typealias A = NotchEarLyricsAlignment
+            expectEqual([A.inner.side(leftEar: true), A.inner.side(leftEar: false), A.outer.side(leftEar: true), A.outer.side(leftEar: false)],
+                        [.trailing, .leading, .leading, .trailing], "耳朵歌词对齐: 靠中间贴刘海一侧,靠两侧贴屏幕外侧")
+            expectEqual([A.default, A(rawValue: "inner"), A(rawValue: "outer"), A(rawValue: "center")], [.inner, .inner, .outer, nil],
+                        "耳朵歌词对齐: 默认靠中间,存 rawValue,认不出的值为 nil")
+            let settingsSrc = app("Settings/AppSettings.swift"), rowsSrc = app("UI/NotchSettingsRows.swift")
+            let rowSrc = app("UI/NotchLyricsView+LyricRow.swift"), topSrc = app("UI/NotchLyricsView+TopRow.swift")
+            expectEqual([sourceHas(settingsSrc, "static let defaultNotchEarLyricsAlignment = NotchEarLyricsAlignment.default"),
+                         sourceHas(settingsSrc, "notchEarLyricsAlignment = defaults.string(forKey: Keys.notchEarLyricsAlignment)\n .flatMap(NotchEarLyricsAlignment.init(rawValue:)) ?? Self.defaultNotchEarLyricsAlignment"),
+                         sourceHas(rowsSrc, "if current.earLyric != nil {\n CardDivider()\n NotchEarLyricsAlignmentRow()\n }"),
+                         sourceHas(rowsSrc, "SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,\n options: NotchEarLyricsAlignment.allCases,"),
+                         sourceHas(rowsSrc, "settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment"),
+                         sourceHas(app("UI/NotchPlayback.swift"), "s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },"),
+                         sourceHas(topSrc, "let side = playback.earLyricsAlignment.side(leftEar: leftEar)"),
+                         sourceHas(rowSrc, "alignment: side,"),
+                         sourceHas(app("Settings/DebugDeepLinks.swift"), "if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }"),
+                         sourceHas(app("UI/NotchLyricsWindowController.swift"), "\"earLyricsAlignment\": AppSettings.shared.notchEarLyricsAlignment.rawValue,")],
+                        Array(repeating: true, count: 10),
+                        "耳朵歌词对齐(契约): 存取与默认、选了歌词模块的耳朵浮层(含全部设置)有这一行、恢复默认、渲染读同一份、调试深链与 debug/state")
+            // 等着的那句(有逐字)跟当前句同一份颜色,只是停着;整行歌词的等待句不滚(still)、当前句按窗口配速。
+            let earRow = sourceBody("func earLyricRow(_ line: SyncedLyricLine, kind: NotchLyricLineKind, side: LyricDuet.Side)", in: rowSrc)
+            expectEqual([sourceHas(earRow, "base = karaokeUnsungColor(fg)\n fill = fg\n (paused, window, still, rainbow) = (motion == .waiting || !running || playback.currentLineFillSettled,"),
+                         sourceHas(earRow, "case (.waiting, nil):"),
+                         sourceHas(earRow, "(paused, window, still, rainbow) = (true, nil, true, false)"),
+                         sourceHas(earRow, "case (.paced(let w), _):"),
+                         sourceHas(earRow, "guard let motion = NotchEarLyricLines.motion(kind: kind, hasWords: words != nil, window: playback.displayLineWindow),"),
+                         sourceHas(app("UI/NotchPlayback.swift"), ".map { lyrics, secondary in NotchEarLyricLines.pacedWindow(lyrics, secondary: secondary) }\n .gated(by: live, assign: \\.displayLineWindow, on: self),")],
+                        Array(repeating: true, count: 6),
+                        "耳朵滚动(契约): 等待句跟当前句同色只是停着;整行等待句不滚,当前整行句按开唱窗口配速")
+        }
         let notchFeed = app("UI/NotchPlayback.swift"), cardModifiers = app("UI/NotchCardModifiers.swift")
         expectEqual(sourceHas(notchFeed, "Publishers.CombineLatest3(p.$notchLyrics, shownCurrentLine, shown)\n .map { lyrics, current, secondary in\n NotchEarLyricLines.currentOnLeft(lyrics, secondary: secondary, showsCurrentLine: current != nil)\n }\n .gated(by: live, assign: \\.earLyricsCurrentOnLeft, on: self)")
                     && sourceHas(display, "NotchEarLyricLines.showsCurrentLine(left: left.earLyric, right: right.earLyric)")
                     && sourceHas(controller, "\"leftEarLyric\": earLines.left?.rawValue ?? NSNull(), \"rightEarLyric\": earLines.right?.rawValue ?? NSNull(),"),
                     true, "耳朵轮流(契约): 左右按灵动岛那一面的序号、跟主行同一拍更新,去重认「有耳朵在画当前句」,debug/state 报两耳各画哪句")
         expectEqual(sourceHas(topRowView, "let lines = NotchEarLyricLines.resolve(left: left, right: right, currentOnLeft: playback.earLyricsCurrentOnLeft)")
-                    && sourceHas(topRowView, "if NotchEarLyricLines.alternates(left: left, right: right) {\n ZStack {\n singleLyricLine(.current, restingAlignment: resting)\n .modifier(NotchEarLyricTurn(active: kind == .current, fadesIn: false))\n singleLyricLine(.next, restingAlignment: resting)\n .modifier(NotchEarLyricTurn(active: kind == .next, fadesIn: true))")
-                    && sourceHas(cardModifiers, ".transformEnvironment(\\.notchCardLayerActive) { $0 = $0 && active }\n .animation(active && fadesIn && !reduceMotion ? .easeOut(duration: Self.fadeInDuration) : nil) {\n $0.opacity(active ? 1 : 0)"),
-                    true, "耳朵轮流(契约): 两份常驻只切透明度,藏起来的当场藏、按层停表,只有露出的下一句淡入,减少动态效果时当场切")
+                    && sourceHas(topRowView, "if let line, let spec = earLyricRow(line, kind: kind, side: side) {\n earLyricRowView(spec)\n .modifier(NotchEarLyricFadeIn(fades: kind == .next && !reduceMotion))\n .id(spec.lineKey)")
+                    && sourceHas(cardModifiers, ".opacity(fades && !shown ? 0 : 1)\n .onAppear {\n guard fades, !shown else { return }\n withAnimation(.easeOut(duration: Self.duration)) { shown = true }")
+                    && !topRowView.contains("ZStack {\n singleLyricLine") && !cardModifiers.contains("NotchEarLyricTurn"),
+                    true, "耳朵轮流(契约): 每只耳朵一个图层行、按句子认身份,轮到等着的那句时原地转正;新来的等待句淡入、走掉的当场消失")
         let earNotes = sourceBody("var earLyricNote: String?", in: display)
         expectEqual(sourceHas(settingsRows, "if let note = current.earLyricNote {\n SettingsNote { Text(note) }\n }")
                     && sourceHas(earNotes, "case .lyrics: return L10n.t(\"两只耳朵都选歌词时逐句左右轮流，唱到的那句染色\")")
@@ -3901,7 +3999,8 @@ func runNotchTests() {
                     "歌词颜色: 自定义色走 NotchPlayback 现读")
         let view = app("UI/NotchLyricsView.swift")
         expectEqual(sourceHas(app("UI/NotchLyricsView+LyricRow.swift"),
-                              "baseColor: playback.lyricsColor == .custom ? playback.lyricsCustomUnsungColor\n: fg.withAlphaComponent(")
+                              "playback.lyricsColor == .custom ? playback.lyricsCustomUnsungColor\n: fg.withAlphaComponent(")
+                        && sourceHas(app("UI/NotchLyricsView+LyricRow.swift"), "baseColor: karaokeUnsungColor(fg),")
                         && sourceHas(playback, "lyricsCustomUnsungColor = NSColor(srgbRed: u.r, green: u.g, blue: u.b, alpha: 1)")
                         && sourceHas(playback, "NotchLyricsColor.customUnsungRGB(hex: hex, opacity: WordKaraokeGradient.dimOpacity)"), true,
                     "歌词颜色: 自定义时逐字行未唱部分用提亮后的不透明色")

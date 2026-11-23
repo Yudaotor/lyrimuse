@@ -969,7 +969,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 351 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1137,6 +1137,7 @@ Todos os ajustes da janela Ajustes, por local: 351 no total. Digite um nome no c
 ### Exibição da letra › Notch › Ouvido esquerdo
 
 - **Onda sonora**: Aparece em um lado por vez
+- **Alinhamento**: Compartilhado pelos dois ouvidos
 - **Largura simétrica**: Compartilhado pelos dois ouvidos
 - **Acompanhar a música**: Acompanha o som do player e precisa de permissão para gravar o áudio do sistema; só o volume é lido e nenhum áudio é salvo
 

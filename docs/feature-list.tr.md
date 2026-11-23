@@ -969,7 +969,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 351. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 352. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1137,6 +1137,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 351. Bir ayara 
 ### Şarkı Sözü Görünümü › Çentik › Sol Kulak
 
 - **Ses Dalgası**: Aynı anda yalnızca bir tarafta gösterilir
+- **Hizalama**: İki kulak için ortaktır
 - **Eşit Kulak Genişliği**: İki kulak için ortaktır
 - **Müzikle Hareket Et**: Çalardan gelen sese göre hareket eder; Lyrimuse’un sistem sesini kaydetmesine izin vermeniz gerekir. Yalnızca ses düzeyi okunur, ses kaydedilmez
 

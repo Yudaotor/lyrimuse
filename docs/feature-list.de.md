@@ -969,7 +969,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 351. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1137,6 +1137,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 351. Gib einen N
 ### Liedtext-Anzeige › Notch › Linkes Ohr
 
 - **Audiowelle**: Nur auf einer Seite gleichzeitig
+- **Ausrichtung**: Gilt für beide Ohren
 - **Gleich breite Ohren**: Gilt für beide Ohren
 - **Im Takt der Musik**: Folgt dem Ton des Players und braucht die Erlaubnis, Systemaudio aufzunehmen; gelesen wird nur die Lautstärke, kein Ton wird gespeichert
 

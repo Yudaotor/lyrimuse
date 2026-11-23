@@ -64,23 +64,21 @@ struct NotchCardLayerActive: ViewModifier {
     }
 }
 
-/// 两耳轮流画歌词时一只耳朵里「当前句 / 下一句」两份的切换(`NotchLyricsView.earLyricLine`)。藏起来的那份当场藏:换句那一拍它的字
-/// 已经换成另一只耳朵那句,淡出会让那句在这只耳朵里留个残影。露出来的下一句淡入;当前句当场露出(同一句原地从淡显变成逐字填色)。
-/// 减少动态效果时一律当场切。藏着的那份按层停表(同 `NotchCardLayerActive`),逐字图层不重画。
-struct NotchEarLyricTurn: ViewModifier {
-    var active: Bool
-    var fadesIn: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+/// 耳朵里新来的等待句淡入(`NotchLyricsView.earLyricLine`):换了一句才建新视图,`@State` 跟着重置,第一帧就是透明的,
+/// 不会先整句亮一帧再淡入。`fades` 只在建出来那一刻看;等着的那句转正时视图不重建,不再淡一次。
+struct NotchEarLyricFadeIn: ViewModifier {
+    let fades: Bool
+    @State private var shown = false
 
-    static let fadeInDuration: TimeInterval = 0.2
+    static let duration: TimeInterval = 0.2
 
     func body(content: Content) -> some View {
         content
-            .transformEnvironment(\.notchCardLayerActive) { $0 = $0 && active }
-            .animation(active && fadesIn && !reduceMotion ? .easeOut(duration: Self.fadeInDuration) : nil) {
-                $0.opacity(active ? 1 : 0)
+            .opacity(fades && !shown ? 0 : 1)
+            .onAppear {
+                guard fades, !shown else { return }
+                withAnimation(.easeOut(duration: Self.duration)) { shown = true }
             }
-            .accessibilityHidden(!active)
     }
 }
 

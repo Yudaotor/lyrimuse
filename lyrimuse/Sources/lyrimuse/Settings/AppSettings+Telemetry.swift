@@ -262,6 +262,7 @@ extension AppSettings {
             ("notchLyricRowHeight", notchLyricRowHeight),
             ("notchLeftEar", notchLeftEar),
             ("notchRightEar", notchRightEar),
+            ("notchEarLyricsAlignment", notchEarLyricsAlignment),
             ("fontFamilyName", fontFamilyName),
             ("fontSize", fontSize),
             ("overlayFontWeight", overlayFontWeight),

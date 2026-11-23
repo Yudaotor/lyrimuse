@@ -969,7 +969,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 351 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 352 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1137,6 +1137,7 @@ Every setting in the Settings window, by where it lives: 351 in all. Type a name
 ### Lyrics Display › Notch › Left Ear
 
 - **Audio Wave**: Shows on one side at a time
+- **Lyrics Alignment**: Shared by both ears
 - **Equal Ear Widths**: Shared by both ears
 - **Move with the Music**: Follows the sound from the player and needs permission to record system audio; only the volume is read, no audio is saved
 

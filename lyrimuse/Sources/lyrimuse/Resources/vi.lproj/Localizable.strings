@@ -1996,6 +1996,7 @@
 "歌词列表" = "Danh sách lời";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lời chiếm toàn bộ Touch Bar. Để chỉnh độ sáng, âm lượng và các nút hệ thống khác, hãy chạm vào ✕ ở đầu bên trái để thu gọn lời trước";
 "歌词同步" = "Đồng bộ lời";
+"歌词对齐" = "Căn lời";
 "歌词导入" = "Nhập lời";
 "歌词已同步显示" = "Lời bài hát đang hiển thị đồng bộ";
 "歌词布局" = "Bố cục lời";
@@ -2983,6 +2984,8 @@
 "静音" = "Tắt tiếng";
 "静默启动" = "Khởi động ẩn";
 "非当前行的模糊程度，设为 0% 不模糊" = "Mức làm mờ các dòng không phải dòng hiện tại; 0% là không làm mờ";
+"靠两侧" = "Ra hai bên";
+"靠中间" = "Vào giữa";
 "面向发烧友的高解析音频播放器" = "Trình phát âm thanh độ phân giải cao cho người mê âm thanh";
 "面板" = "Bảng";
 "韩国 KT 旗下的音乐平台" = "Nền tảng nhạc của KT (Hàn Quốc)";

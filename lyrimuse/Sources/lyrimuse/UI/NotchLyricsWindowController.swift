@@ -1210,6 +1210,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "leftEar": leftEarModule.rawValue, "rightEar": rightEarModule.rawValue,
                 "leftEarLyric": earLines.left?.rawValue ?? NSNull(), "rightEarLyric": earLines.right?.rawValue ?? NSNull(),
+                "earLyricsAlignment": AppSettings.shared.notchEarLyricsAlignment.rawValue,
                 "showsEarLyrics": showsEarLyrics, "earWidth": earWidth(cardWidth: steadyCardWidth),
                 "earWidthsLinked": earWidthsLinked, "steadyCardOffset": steadyCardOffset,
                 "leftEarWidth": cardLayout.steadySpan.left, "rightEarWidth": cardLayout.steadySpan.right,

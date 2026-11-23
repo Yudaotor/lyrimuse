@@ -275,31 +275,75 @@ extension NotchLyricsView {
         }
     }
 
-    /// 单行歌词:当前句(逐字填色 / 跑马灯、各种状态占位,同歌词行的主行)或下一句(跑马灯,淡一档)。宽度由调用方给,
-    /// 字体跟歌词行主行同一份。顶行歌词用它画当前句,耳朵模块「当前句」「下一句」也用它。
-    /// `restingAlignment` 是句子放得下时停在哪,nil = 跟「对齐方式」设置(耳朵里传贴刘海那一侧)。
-    @ViewBuilder
-    func singleLyricLine(_ kind: NotchLyricLineKind, restingAlignment: Alignment? = nil) -> some View {
-        switch kind {
-        case .current: mainLyricLine(restingAlignment: restingAlignment ?? playback.mainLyricAlignment)
-        case .next: nextLyricLine(restingAlignment: restingAlignment ?? playback.nextLineAlignment)
-        }
+    /// 单行歌词:当前句(逐字填色 / 跑马灯、各种状态占位,同歌词行的主行)。宽度由调用方给,字体跟歌词行主行同一份。
+    /// 顶行歌词用它画当前句;耳朵里有句子时走 `earLyricRow`,没有时(占位、状态文字)也落到这里。
+    /// `restingAlignment` 是句子放得下时停在哪,nil = 跟「对齐方式」设置。
+    func singleLyricLine(restingAlignment: Alignment? = nil) -> some View {
+        mainLyricLine(restingAlignment: restingAlignment ?? playback.mainLyricAlignment)
     }
 
-    private func nextLyricLine(restingAlignment: Alignment) -> some View {
-        LayerMarquee(id: playback.followingLineText ?? "",
-                     edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
-                     restingAlignment: restingAlignment,
-                     loops: false,
-                     isActive: surfaceVisible) {
-            Text(playback.followingLineText ?? "")
-                .font(playback.mainFont)
-                .lyricTypesetting(playback.followingLineText)
-                .foregroundStyle(lyricInk.opacity(0.45))
-                .notchTextShadow()
-                .lineLimit(1)
+    /// 耳朵里的一句歌词(当前句或等着的那句),走图层行(`OverlayScrollingLyricRow`)。怎么动由 `NotchEarLyricLines.motion` 定:
+    /// 当前句有逐字时间轴时逐字填色、放不下时跟唱滚动;没有时按这一句的时长配速滚动(同菜单栏、悬浮歌词);等着的那句不滚、不填色。
+    /// 等着的那句有逐字时间轴时跟它当上当前句时是同一份样式、只是停着,两耳轮流换句时同一个视图原地开始填色,不换图、不挪位。
+    /// nil = 这一句不归它画(当前句没有逐字时间轴、也没有显示窗口),调用方退回 `singleLyricLine`。见 05 章决策 169。
+    func earLyricRow(_ line: SyncedLyricLine, kind: NotchLyricLineKind, side: LyricDuet.Side) -> OverlayScrollingLyricRow.Spec? {
+        let words = line.words.flatMap { $0.isEmpty ? nil : $0 }
+        guard let motion = NotchEarLyricLines.motion(kind: kind, hasWords: words != nil, window: playback.displayLineWindow),
+              let text = line.plainText else { return nil }
+        let fg = NSColor(lyricInk)
+        let running = playback.lyricsClockRunning && surfaceVisible
+        let shadow = OverlayScrollingLyricRow.TextShadow(color: NSColor.black.withAlphaComponent(0.45), radius: 2, offsetY: 1)
+        let base: NSColor, fill: NSColor, paused: Bool, window: OverlayScrollingLyricRow.PacedWindow?, still: Bool, rainbow: Bool
+        switch (motion, words) {
+        case (.waiting, nil):
+            // 没有逐字时间轴的等待句:整行淡一档(同改前的「下一句」),不填色。
+            base = fg.withAlphaComponent(fg.alphaComponent * 0.45)
+            fill = base
+            (paused, window, still, rainbow) = (true, nil, true, false)
+        case (.paced(let w), _):
+            (base, fill) = (fg, fg)
+            (paused, window, still, rainbow) = (!running, .init(startMs: w.startMs, dwellMs: w.dwellMs), false, lyricsRainbow)
+        default:
+            base = karaokeUnsungColor(fg)
+            fill = fg
+            (paused, window, still, rainbow) = (motion == .waiting || !running || playback.currentLineFillSettled,
+                                                nil, false, lyricsRainbow)
         }
-        .font(playback.mainFont)
+        return .init(
+            lineKey: text,
+            words: words ?? [SyncedLyricWord(text: text, startMs: 0, durationMs: 0)],
+            groups: nil,
+            font: playback.mainNSFont,
+            romaFont: playback.mainNSFont,
+            baseColor: base, fillColor: fill, romaBaseColor: fg, romaFillColor: fg,
+            stroke: nil,
+            alignment: side,
+            paused: paused,
+            pacedWindow: window,
+            shadow: shadow,
+            edgeFadeWidth: NotchMetrics.lyricEdgeFadeWidth,
+            timingEpoch: LyricsTimingEpoch.of(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
+                                              offsetMs: playback.lyricsOffsetMs),
+            rate: playback.playbackRate,
+            still: still,
+            rainbow: rainbow,
+            rainbowPaused: motion == .waiting || !running)
+    }
+
+    /// `earLyricRow` 给的规格画出来。
+    func earLyricRowView(_ spec: OverlayScrollingLyricRow.Spec) -> some View {
+        OverlayScrollingLyricRow(spec: spec, nowMs: Self.lyricsNowMs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: spec.lineKey))
+    }
+
+    /// 逐字行未唱部分的颜色:彩虹时打 `RainbowLyrics.unsungOpacity` 的折(同悬浮歌词、网页);自定义色用提亮过的不透明色
+    /// (深色、饱和的颜色直接打折会沉进背景,05 章决策 153);否则 `WordKaraokeGradient.dimOpacity`。
+    private func karaokeUnsungColor(_ fg: NSColor) -> NSColor {
+        playback.lyricsColor == .custom ? playback.lyricsCustomUnsungColor
+            : fg.withAlphaComponent(fg.alphaComponent
+                * (lyricsRainbow ? RainbowLyrics.unsungOpacity : WordKaraokeGradient.dimOpacity))
     }
 
     /// 主行本体,从 `lyricRowContent` 拆出来给副行让位。用这一行纯文本(不含逐字填色进度)当跑马灯的 id:换到新的一句才重新
@@ -353,11 +397,7 @@ extension NotchLyricsView {
                 groups: nil,
                 font: playback.mainNSFont,
                 romaFont: playback.mainNSFont,
-                // 未唱:彩虹时打 `RainbowLyrics.unsungOpacity` 的折(同悬浮歌词、网页);自定义色用提亮过的不透明色(深色、饱和的颜色
-                // 直接打折会沉进背景,05 章决策 153);否则 `WordKaraokeGradient.dimOpacity`。
-                baseColor: playback.lyricsColor == .custom ? playback.lyricsCustomUnsungColor
-                    : fg.withAlphaComponent(fg.alphaComponent
-                        * (lyricsRainbow ? RainbowLyrics.unsungOpacity : WordKaraokeGradient.dimOpacity)),
+                baseColor: karaokeUnsungColor(fg),
                 fillColor: fg,
                 romaBaseColor: fg,
                 romaFillColor: fg,

@@ -591,6 +591,7 @@ final class AppSettings: ObservableObject {
         static let notchLyricRowHeight = "np:notchLyricRowHeight"
         static let notchLeftEar = "np:notchLeftEar"
         static let notchRightEar = "np:notchRightEar"
+        static let notchEarLyricsAlignment = "np:notchEarLyricsAlignment"
         static let notchScreenID = "np:notchScreenID"
         static let notchAllScreens = "np:notchAllScreens"
         // 灵动岛跟不跟着当前窗口换屏,见 notchFollowsActiveScreen。
@@ -678,6 +679,8 @@ final class AppSettings: ObservableObject {
     /// 左右耳装什么:左耳一枚封面、右耳空着。右耳空着,音浪(`defaultNotchEqualizerEar` = right)贴着的
     /// 就是那一侧,不跟歌手名挤在一起。
     static let defaultNotchLeftEar = NotchEarModule.artwork
+    /// 耳朵里的歌词默认靠中间(贴刘海那一侧),同加这一项之前的样子。
+    static let defaultNotchEarLyricsAlignment = NotchEarLyricsAlignment.default
     static let defaultNotchRightEar = NotchEarModule.none
     /// 灵动岛自动隐藏开关的默认值,纳入「重置」。
     ///
@@ -2454,6 +2457,10 @@ final class AppSettings: ObservableObject {
     @Published var notchRightEar: NotchEarModule {
         didSet { defaults.set(notchRightEar.rawValue, forKey: Keys.notchRightEar) }
     }
+    /// 耳朵里的歌词放得下时靠中间还是靠两侧,左右耳共用。只影响渲染,`NotchPlayback` 现读。
+    @Published var notchEarLyricsAlignment: NotchEarLyricsAlignment {
+        didSet { defaults.set(notchEarLyricsAlignment.rawValue, forKey: Keys.notchEarLyricsAlignment) }
+    }
     // 灵动岛贴在哪块屏幕上——存的是显示器 UUID(见 ScreenIdentity),空字符串 = 自动
     // (挑有刘海的那块)。跟 lockPosition/notchContentWidth 同一个模式:这里只负责持久化,
     // 不碰 NSWindow,由 SettingsView 的 Binding.set 显式调用窗口控制器让它立刻生效。
@@ -3334,6 +3341,8 @@ final class AppSettings: ObservableObject {
             .flatMap(NotchEarModule.init(rawValue:)) ?? Self.defaultNotchLeftEar
         notchRightEar = defaults.string(forKey: Keys.notchRightEar)
             .flatMap(NotchEarModule.init(rawValue:)) ?? Self.defaultNotchRightEar
+        notchEarLyricsAlignment = defaults.string(forKey: Keys.notchEarLyricsAlignment)
+            .flatMap(NotchEarLyricsAlignment.init(rawValue:)) ?? Self.defaultNotchEarLyricsAlignment
         notchAllScreens = (defaults.object(forKey: Keys.notchAllScreens) as? Bool) ?? Self.defaultNotchAllScreens
         notchFollowsActiveScreen = (defaults.object(forKey: Keys.notchFollowsActiveScreen) as? Bool)
             ?? Self.defaultNotchFollowsActiveScreen

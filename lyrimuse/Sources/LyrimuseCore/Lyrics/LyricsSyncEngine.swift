@@ -3337,6 +3337,12 @@ public final class LyricsSyncEngine {
         /// 得接主行显示的那一句,见 05 章决策 77。
         public var compactNextText: String?
         public var compactNextSide: LyricDuet.Side?
+        /// `nextText` / `compactNextText` 那两句的整句(逐字、声部原样),灵动岛耳朵里等着的那一句按它画。
+        public var nextLine: SyncedLyricLine?
+        public var compactNextLine: SyncedLyricLine?
+        /// 「要显示的那一句」(`compactLine`)从开唱到被换走的窗口:起点是它的开唱时刻,时长 = `compactDwellMs` 减掉提前量。
+        /// 没有逐字时间轴的句子按它配速滚动,开唱之前不滚(同菜单栏 `MenuBarMarquee.pacing` 的提前量下限)。
+        public var compactLineWindow: LyricDisplayWindow?
 
         public init() {}
         public static let empty = SurfaceLyrics()
@@ -3613,6 +3619,9 @@ public final class LyricsSyncEngine {
             out.compactLeadInMs = segmentStart(surface, i).map { start in
                 CompactLyricLead.leadInMs(prevLineEndMs: segmentSungEndMs(surface, i - 1), startMs: start)
             }
+            out.compactLineWindow = segmentStart(surface, i).map { start in
+                LyricDisplayWindow.sung(startMs: start, displayMs: out.compactDwellMs, leadInMs: out.compactLeadInMs)
+            }
         case .placeholder:
             out.compactPlaceholder = true
         }
@@ -3623,10 +3632,12 @@ public final class LyricsSyncEngine {
             out.nextTranslation = next.translation
             out.nextWordGroups = next.wordGroups
             out.nextWords = next.words
+            out.nextLine = next
         }
         if let after = segmentLine(surface, (out.compactLineIndex ?? k) + 1) {
             out.compactNextText = after.plainText
             out.compactNextSide = after.side
+            out.compactNextLine = after
         }
         return out
     }

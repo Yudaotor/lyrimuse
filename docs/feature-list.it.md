@@ -969,7 +969,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 351 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1137,6 +1137,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 351 in tutto. 
 ### Visualizzazione testo › Notch › Sinistra
 
 - **Onda audio**: Appare su un lato alla volta
+- **Allineamento**: Comune a entrambi i lati
 - **Larghezza simmetrica**: Comune a entrambi i lati
 - **Segui la musica**: Segue il suono del player e richiede il permesso di registrare l’audio di sistema; legge solo il volume e non salva alcun audio
 

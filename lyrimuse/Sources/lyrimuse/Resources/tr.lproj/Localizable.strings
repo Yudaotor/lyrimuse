@@ -1996,6 +1996,7 @@
 "歌词列表" = "Şarkı Sözü Listesi";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın";
 "歌词同步" = "Sözler Eşzamanlı";
+"歌词对齐" = "Hizalama";
 "歌词导入" = "Şarkı Sözü İçe Aktarma";
 "歌词已同步显示" = "Şarkı sözleri gösteriliyor";
 "歌词布局" = "Şarkı Sözü Yerleşimi";
@@ -2983,6 +2984,8 @@
 "静音" = "Sesi Kapat";
 "静默启动" = "Sessizce Başlat";
 "非当前行的模糊程度，设为 0% 不模糊" = "Geçerli satır dışındaki satırların bulanıklığı; %0 bulanıklığı kapatır";
+"靠两侧" = "Dışa";
+"靠中间" = "İçe";
 "面向发烧友的高解析音频播放器" = "Ses tutkunları için yüksek çözünürlüklü ses çalar";
 "面板" = "Panel";
 "韩国 KT 旗下的音乐平台" = "Güney Koreli KT şirketine ait müzik hizmeti";

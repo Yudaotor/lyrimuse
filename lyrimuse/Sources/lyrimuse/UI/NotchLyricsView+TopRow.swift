@@ -25,7 +25,7 @@ extension NotchLyricsView {
     /// 没有刘海的屏上,两只耳朵之间那一段当前句(「收起时显示歌词」选「顶行」)。定宽、以卡片中心为锚、常驻只切透明度,
     /// 同 `cardBodyLayer` 里的各块:展开 / 收起时原地淡出,不跟着耳朵平移。
     var topRowLyrics: some View {
-        singleLyricLine(.current)
+        singleLyricLine()
             .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)
             .modifier(NotchCardLayerActive(active: controller.showsTopRowLyrics))
     }
@@ -259,27 +259,28 @@ extension NotchLyricsView {
         }
     }
 
-    /// 耳朵里的歌词(单行歌词视图,同顶行歌词那一句):句子放得下时贴刘海那一侧(左耳靠右、右耳靠左),两耳连起来读是
-    /// 一句接一句;放不下时当前句从开头起排、跟唱滚动,下一句跑马灯。只在稳态画(`showsEarLyrics`),常驻只切透明度,展开 / 收回
-    /// 时不重建逐字图层。见 05 章决策 159。
-    /// 画哪一句看两只耳朵的配置(`NotchEarLyricLines.resolve`)。两耳都选「歌词」时这只耳朵在当前句和下一句之间轮换:两份常驻,
-    /// 只切透明度(`NotchEarLyricTurn`),换句时字留在原来那只耳朵里。见 05 章决策 163。
+    /// 耳朵里的歌词:句子放得下时按「耳朵歌词对齐」贴刘海那一侧或屏幕外侧(`NotchEarLyricsAlignment`),放不下时从句首排起。
+    /// 有句子时走图层行(`earLyricRow`):当前句逐字填色 / 按进度滚动,等着的那句停着不滚。只在稳态画(`showsEarLyrics`),
+    /// 常驻只切透明度,展开 / 收回时不重建图层。画哪一句看两只耳朵的配置(`NotchEarLyricLines.resolve`)。见 05 章决策 159、163。
+    ///
+    /// 每只耳朵只有一个图层行,按句子认身份(`id`):两耳都选「歌词」时等着的那句轮到它时身份不变、同一个视图原地开始填色;
+    /// 换了一句才换视图,新来的等待句淡入、走掉的当场消失(淡出会在这只耳朵里留残影)。别改回两份常驻切透明度:藏着的那份按层
+    /// 停表、不跟着换句,露出来那一刻先画一帧上一轮那句的图再换成新句,看起来是这一句跳了一下。见 05 章决策 169。
     @ViewBuilder
     private func earLyricLine(alignment: Alignment) -> some View {
-        let resting: Alignment = alignment.horizontal == .leading ? .trailing : .leading
+        let leftEar = alignment.horizontal == .leading
+        let side = playback.earLyricsAlignment.side(leftEar: leftEar)
         let left = playback.leftEar.earLyric, right = playback.rightEar.earLyric
         let lines = NotchEarLyricLines.resolve(left: left, right: right, currentOnLeft: playback.earLyricsCurrentOnLeft)
-        let kind = (alignment.horizontal == .leading ? lines.left : lines.right) ?? .current
+        let kind = (leftEar ? lines.left : lines.right) ?? .current
+        let line = kind == .current ? playback.displayLine : playback.followingLine
         Group {
-            if NotchEarLyricLines.alternates(left: left, right: right) {
-                ZStack {
-                    singleLyricLine(.current, restingAlignment: resting)
-                        .modifier(NotchEarLyricTurn(active: kind == .current, fadesIn: false))
-                    singleLyricLine(.next, restingAlignment: resting)
-                        .modifier(NotchEarLyricTurn(active: kind == .next, fadesIn: true))
-                }
-            } else {
-                singleLyricLine(kind, restingAlignment: resting)
+            if let line, let spec = earLyricRow(line, kind: kind, side: side) {
+                earLyricRowView(spec)
+                    .modifier(NotchEarLyricFadeIn(fades: kind == .next && !reduceMotion))
+                    .id(spec.lineKey)
+            } else if kind == .current {
+                singleLyricLine(restingAlignment: side == .leading ? .leading : .trailing)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

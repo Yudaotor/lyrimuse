@@ -47,11 +47,14 @@ final class NotchPlayback: ObservableObject {
     /// 不能跟"屏幕上显示哪一句"混。
     @Published private(set) var displayLine: SyncedLyricLine?
     @Published private(set) var nextLineText: String?
-    /// 耳朵模块「下一句」画的字:接主行显示的那一句往后数(`expandedNextLine`)。不读 `nextLineText`:那一份在副行
-    /// 显示下一句时为 nil(展开预览不重复画),耳朵在稳态画、不跟副行去重。见 05 章决策 159。
-    @Published private(set) var followingLineText: String?
+    /// 耳朵里等着的那一句(整句,「卡拉OK效果」关着时压成整行,同 `displayLine`):接主行显示的那一句往后数
+    /// (`NotchEarLyricLines.followingLine`)。不读 `nextLineText`:那一份在副行显示下一句时为 nil(展开预览不重复画),
+    /// 耳朵在稳态画、不跟副行去重。见 05 章决策 159。
+    @Published private(set) var followingLine: SyncedLyricLine?
+    /// 主行显示的那一句从开唱到换走的窗口(`NotchEarLyricLines.pacedWindow`),耳朵里没有逐字时间轴的当前句按它配速滚动。
+    @Published private(set) var displayLineWindow: LyricDisplayWindow?
     /// 两耳都选「歌词」时当前句在不在左耳:按主行显示的那句的序号奇偶(`NotchEarLyricLines.currentOnLeft`),跟 `displayLine`、
-    /// `followingLineText` 同一拍更新,换句时字不跨耳。见 05 章决策 163。
+    /// `followingLine` 同一拍更新,换句时字不跨耳。见 05 章决策 163。
     @Published private(set) var earLyricsCurrentOnLeft = true
     /// 副行的文本(`AppSettings.notchSecondaryLine` 四选一):下一句 / 当前句译文 /
     /// 当前句罗马音,取不到就是 nil(这一行留空、高度不变,不让卡片一首一首跳)。`.off` 恒为 nil。
@@ -125,6 +128,8 @@ final class NotchPlayback: ObservableObject {
     /// 稳态/展开那一行两只耳朵各显示什么(见 NotchEarModule)。
     @Published private(set) var leftEar: NotchEarModule = .title
     @Published private(set) var rightEar: NotchEarModule = .artist
+    /// 耳朵里的歌词放得下时靠中间还是靠两侧(`AppSettings.notchEarLyricsAlignment`)。
+    @Published private(set) var earLyricsAlignment: NotchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment
     /// 换歌翻牌那条歌名前那枚音符的颜色:封面(高清替代优先)里最鲜艳的那种(`ArtworkVividColor`);没有封面、或封面里
     /// 没有够鲜艳的颜色时为 nil(画白)。换图时在后台算,只认最后一次换图的结果。
     @Published private(set) var vividAccent: Color?
@@ -337,9 +342,15 @@ final class NotchPlayback: ObservableObject {
             Publishers.CombineLatest(p.$notchLyrics, shown)
                 .map { lyrics, secondary in secondary.expandedPreviewText(next: lyrics.nextText, afterCompact: lyrics.compactNextText) }
                 .gated(by: live, assign: \.nextLineText, on: self),
+            Publishers.CombineLatest3(p.$notchLyrics, shown, s.$notchLyricsKaraoke)
+                .map { lyrics, secondary, karaoke -> SyncedLyricLine? in
+                    let line = NotchEarLyricLines.followingLine(lyrics, secondary: secondary)
+                    return karaoke ? line : line?.lineLevel
+                }
+                .gated(by: live, assign: \.followingLine, on: self),
             Publishers.CombineLatest(p.$notchLyrics, shown)
-                .map { lyrics, secondary in secondary.expandedNextLine(next: lyrics.nextText, afterCompact: lyrics.compactNextText) }
-                .gated(by: live, assign: \.followingLineText, on: self),
+                .map { lyrics, secondary in NotchEarLyricLines.pacedWindow(lyrics, secondary: secondary) }
+                .gated(by: live, assign: \.displayLineWindow, on: self),
             Publishers.CombineLatest(p.$notchLyrics, shown)
                 .map { lyrics, secondary in secondary.expandedNextLine(next: lyrics.nextSide, afterCompact: lyrics.compactNextSide) }
                 .gated(by: live, assign: \.nextLineSide, on: self),
@@ -403,6 +414,7 @@ final class NotchPlayback: ObservableObject {
             s.$notchExpandedCardStyle.removeDuplicates().sink { [weak self] in self?.notchExpandedCardStyle = $0 },
             s.$notchLeftEar.removeDuplicates().sink { [weak self] in self?.leftEar = $0 },
             s.$notchRightEar.removeDuplicates().sink { [weak self] in self?.rightEar = $0 },
+            s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },
             Publishers.CombineLatest(p.$highResArtworkImage, p.$artworkImage)
                 .map { highRes, system in highRes ?? system }
                 .removeDuplicates(by: { $0 === $1 })

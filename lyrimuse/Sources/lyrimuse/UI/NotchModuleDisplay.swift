@@ -98,6 +98,15 @@ extension NotchEarModule {
     var isPrimary: Bool { self == .title }
 }
 
+extension NotchEarLyricsAlignment {
+    var displayName: String {
+        switch self {
+        case .inner: return L10n.t("靠中间")
+        case .outer: return L10n.t("靠两侧")
+        }
+    }
+}
+
 extension NotchLyricRowArtworkPosition {
     var displayName: String {
         switch self {

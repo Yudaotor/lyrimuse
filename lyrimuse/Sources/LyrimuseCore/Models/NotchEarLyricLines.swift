@@ -5,6 +5,35 @@ public enum NotchEarLyricModule: Sendable {
     case next
 }
 
+/// 耳朵里的句子放得下时贴哪一侧(`AppSettings.notchEarLyricsAlignment`,左右耳共用)。放不下时照旧从句首排起。见 05 章决策 168。
+public enum NotchEarLyricsAlignment: String, CaseIterable, Sendable {
+    /// 靠中间:左耳靠右、右耳靠左,贴刘海那一侧,两耳连起来读。
+    case inner
+    /// 靠两侧:左耳靠左、右耳靠右,贴屏幕外侧。
+    case outer
+
+    public static let `default`: NotchEarLyricsAlignment = .inner
+
+    /// 这只耳朵里的句子靠哪边。
+    public func side(leftEar: Bool) -> LyricDuet.Side {
+        switch self {
+        case .inner: return leftEar ? .trailing : .leading
+        case .outer: return leftEar ? .leading : .trailing
+        }
+    }
+}
+
+/// 耳朵里一句歌词怎么动。见 05 章决策 169。
+public enum NotchEarLyricMotion: Equatable, Sendable {
+    /// 有逐字时间轴的当前句:逐字填色,放不下时跟唱滚动(`MenuBarMarquee.followScrollPath`)。
+    case follow
+    /// 没有逐字时间轴的当前句:按这一句从开唱到换走的时长配速滚动(`MenuBarMarquee.pacedScrollPath`)。
+    case paced(LyricDisplayWindow)
+    /// 还没轮到的那句:不滚、不填色,放不下时停在句首、尾部渐隐。有逐字时间轴时按当前句同一份样式画、只是停着,
+    /// 轮到它时原地开始填色,不重画。
+    case waiting
+}
+
 /// 两只耳朵各画哪一句。见 05 章决策 163。
 ///
 /// 两耳都选「歌词」时按句子序号(这一面断好的段,从 0 起)分左右:偶数句在左耳、奇数句在右耳。正在唱(或已亮出、等着唱)的那句
@@ -54,6 +83,27 @@ public enum NotchEarLyricLines {
     /// 两耳都是「歌词」:轮流画,两份常驻切换。
     public static func alternates(left: NotchEarLyricModule?, right: NotchEarLyricModule?) -> Bool {
         left == .alternating && right == .alternating
+    }
+
+    /// 耳朵里这一句怎么动;nil = 当前句没有逐字时间轴、也算不出显示窗口,交回单行歌词视图(时间配速的跑马灯)。
+    public static func motion(kind: NotchLyricLineKind, hasWords: Bool, window: LyricDisplayWindow?) -> NotchEarLyricMotion? {
+        switch kind {
+        case .next: return .waiting
+        case .current:
+            if hasWords { return .follow }
+            return window.map { .paced($0) }
+        }
+    }
+
+    /// 主行显示的那一句(`displayedLine`)的配速窗口:副行开着时它是正在唱的那段(`lineWindow`),关着时是提前亮出的那句,
+    /// 从它开唱算起(`compactLineWindow`),提前量里不滚。
+    public static func pacedWindow(_ lyrics: LyricsSyncEngine.SurfaceLyrics, secondary: LyricSecondaryLine) -> LyricDisplayWindow? {
+        secondary.showsSecondaryRow ? lyrics.lineWindow : lyrics.compactLineWindow
+    }
+
+    /// 耳朵里等着的那一句:接主行显示的那一句往后数(`expandedNextLine`),不跟副行去重。
+    public static func followingLine(_ lyrics: LyricsSyncEngine.SurfaceLyrics, secondary: LyricSecondaryLine) -> SyncedLyricLine? {
+        secondary.expandedNextLine(next: lyrics.nextLine, afterCompact: lyrics.compactNextLine)
     }
 
     /// 有没有一只耳朵在画当前句(两耳轮流时总有一只在画):有的话下面的歌词行、顶行歌词不再画当前句。

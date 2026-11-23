@@ -251,6 +251,7 @@ public enum TelemetrySettingChoices {
         ("notchFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
         ("notchLeftEar", ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"]),
         ("notchRightEar", ["title", "artist", "album", "artwork", "controls", "elapsed", "remaining", "playCount", "player", "lyrics", "currentLine", "nextLine", "none"]),
+        ("notchEarLyricsAlignment", ["inner", "outer"]),
         ("overlayFontWeight", ["light", "regular", "medium", "semibold", "bold", "heavy"]),
         ("overlayGlassIntensity", ["ultraThin", "thin", "regular", "thick", "ultraThick"]),
     ]

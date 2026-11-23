@@ -969,7 +969,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 351 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1137,6 +1137,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 351 au 
 ### Affichage des paroles › Encoche › Gauche
 
 - **Onde audio** : Un seul côté à la fois
+- **Alignement** : Commun aux deux côtés
 - **Largeur symétrique** : Commun aux deux côtés
 - **Suivre la musique** : Suit le son du lecteur et nécessite l’autorisation d’enregistrer l’audio du système ; seul le volume est lu, aucun son n’est enregistré
 

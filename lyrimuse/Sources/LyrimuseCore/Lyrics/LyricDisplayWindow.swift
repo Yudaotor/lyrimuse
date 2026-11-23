@@ -19,6 +19,13 @@ public struct LyricDisplayWindow: Equatable, Sendable {
     /// 窗口短于这个就当算不出来。
     public static let minDwellMs = 50
 
+    /// 提前亮出的一句从开唱算起的窗口:`displayMs` 是从亮出到换走的总时长,`leadInMs` 是亮出之后、开唱之前那一段。
+    /// 剩下的不到 `minDwellMs` 或 `displayMs` 为 nil 时时长为 nil(配速退回固定速度)。
+    public static func sung(startMs: Int, displayMs: Int?, leadInMs: Int?) -> LyricDisplayWindow {
+        let dwell = displayMs.map { $0 - max(0, leadInMs ?? 0) }.flatMap { $0 > minDwellMs ? $0 : nil }
+        return LyricDisplayWindow(startMs: startMs, dwellMs: dwell)
+    }
+
     /// - Parameter index: 当前行下标;nil 或越界返回 nil(没有当前行)。
     /// - Parameter starts: 每一行的时间戳(毫秒),与行一一对应。
     /// - Parameter trackDurationMs: 曲长,只给最后一句兜底。

@@ -969,7 +969,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 351 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 352 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1137,6 +1137,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 351
 ### Hiển thị lời › Notch › Tai trái
 
 - **Sóng âm**: Mỗi lúc chỉ hiện ở một bên
+- **Căn lời**: Dùng chung cho cả hai tai
 - **Hai tai rộng bằng nhau**: Dùng chung cho cả hai tai
 - **Nhảy theo nhạc**: Nhảy theo âm thanh đang phát từ trình phát, cần cho phép ghi âm thanh hệ thống; chỉ đọc âm lượng, không lưu âm thanh
 

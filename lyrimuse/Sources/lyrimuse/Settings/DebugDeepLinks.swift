@@ -135,7 +135,8 @@ enum DebugDeepLinks {
             usleep(UInt32(ms) * 1000)
         case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
                                 placement, ignoreNotch, leftEar, rightEar, width, expandedWidth,
-                                earWidthsLinked, leftEarWidth, rightEarWidth):
+                                earWidthsLinked, leftEarWidth, rightEarWidth, earLyricsAlignment):
+            if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }
             if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchLeftEar = module }
             if let module = rightEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchRightEar = module }
             if width != nil || expandedWidth != nil {

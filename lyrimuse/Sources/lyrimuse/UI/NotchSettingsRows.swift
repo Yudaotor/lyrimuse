@@ -283,6 +283,7 @@ enum NotchStyleDefaults {
         settings.notchExpandedCornerRadius = AppSettings.defaultNotchExpandedCornerRadius
         settings.notchLeftEar = AppSettings.defaultNotchLeftEar
         settings.notchRightEar = AppSettings.defaultNotchRightEar
+        settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment
         settings.notchAllScreens = AppSettings.defaultNotchAllScreens
         settings.notchFollowsActiveScreen = AppSettings.defaultNotchFollowsActiveScreen
         settings.notchScreenID = AppSettings.defaultNotchScreenID
@@ -466,7 +467,7 @@ struct NotchEarSettingsRows: View {
     }
 
     // 一框:音浪一行开关(「跟随音乐跳动」在开关左边那颗按钮的浮层里),这一侧显示什么一行下拉(选其一;选「不显示」就空着),
-    // 选了歌词模块时下面一句说明(只说选中的那一档),「两耳等宽」一行,关掉后再一行这只耳朵的宽度。
+    // 选了歌词模块时下面一句说明(只说选中的那一档)和「歌词对齐」一行,「两耳等宽」一行,关掉后再一行这只耳朵的宽度。
     // 说明写在行下、不用 ⓘ:三档的区别要一眼看到,ⓘ 还会占掉行名和下拉那 166pt 里的 20pt。
     var body: some View {
         SettingsRowGroup {
@@ -485,6 +486,10 @@ struct NotchEarSettingsRows: View {
                 }
                 if let note = current.earLyricNote {
                     SettingsNote { Text(note) }
+                }
+                if current.earLyric != nil {
+                    CardDivider()
+                    NotchEarLyricsAlignmentRow()
                 }
                 if includesWidthRows {
                     CardDivider()
@@ -508,6 +513,22 @@ struct NotchEarSettingsRows: View {
         } else {
             guard settings.notchRightEar != module else { return }
             settings.notchRightEar = module
+        }
+    }
+}
+
+/// 「歌词对齐」:耳朵里的句子放得下时靠中间(贴刘海)还是靠两侧(贴屏幕外侧)。这只耳朵选了歌词模块才有这一行,左右耳浮层和
+/// 「全部设置」抽屉左耳、右耳两组都是这一行,背后是同一个设置(ⓘ 交代左右耳共用)。见 05 章决策 168。
+@MainActor
+struct NotchEarLyricsAlignmentRow: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        SettingsRow(icon: "text.aligncenter", title: L10n.t("歌词对齐"), help: L10n.t("左右耳共用这一项")) {
+            SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,
+                                   options: NotchEarLyricsAlignment.allCases,
+                                   label: \.displayName,
+                                   compact: true)
         }
     }
 }

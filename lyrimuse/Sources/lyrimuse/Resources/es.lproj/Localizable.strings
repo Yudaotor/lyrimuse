@@ -2080,6 +2080,7 @@
 "歌词列表" = "Lista de letras";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "La letra ocupa toda la Touch Bar. Para acceder al brillo, el volumen y otros botones del sistema, toca primero ✕ a la izquierda para contraer la letra";
 "歌词同步" = "Letra sincronizada";
+"歌词对齐" = "Alineación";
 "歌词导入" = "Importación de letras";
 "歌词已同步显示" = "Se muestra la letra";
 "歌词布局" = "Diseño de la letra";
@@ -3078,6 +3079,8 @@
 "静音" = "Silenciar";
 "静默启动" = "Inicio silencioso";
 "非当前行的模糊程度，设为 0% 不模糊" = "Desenfoque de las líneas que no son la actual; con 0% no se desenfocan";
+"靠两侧" = "Exterior";
+"靠中间" = "Interior";
 "面向发烧友的高解析音频播放器" = "Reproductor de audio de alta resolución para audiófilos";
 "面板" = "Panel";
 "韩国 KT 旗下的音乐平台" = "Servicio de música coreano de KT";

@@ -196,6 +196,8 @@ public enum SettingsSearchCatalog {
             RowGate(notch, "行数", "notch.lyricList", "多行歌词"),
             // 「跟随音乐跳动」的入口是音浪那一行开关左边的按钮,音浪关着时按钮不在(05 章决策 147)。
             RowGate(notch, "跟随音乐跳动", "notch.equalizer", "音浪"),
+            // 「歌词对齐」只在这只耳朵选了歌词模块时出现,搜索落在左耳那一组。
+            RowGate(notch, "歌词对齐", "notch.leftEarLyrics", "左耳"),
             // 「全部设置」抽屉「宽度」组:关掉「两耳等宽」才有左右耳各一根滑杆。
             RowGate(notch, "左耳宽度", "notch.earWidthsSplit", "两耳等宽"),
             RowGate(notch, "右耳宽度", "notch.earWidthsSplit", "两耳等宽"),
@@ -513,6 +515,7 @@ public enum SettingsSearchCatalog {
         surface(.notch, "左耳", kw: ["模块", "歌名", "歌手", "专辑", "封面", "播放控制", "已播时长", "剩余时长", "收听次数", "播放器"]),
         surface(.notch, "右耳", kw: ["模块", "歌名", "歌手", "专辑", "封面", "播放控制", "已播时长", "剩余时长", "收听次数", "播放器"]),
         surface(.notch, "音浪", kw: ["频谱", "音条", "律动"], group: "左耳"),
+        surface(.notch, "歌词对齐", kw: ["对齐", "靠中间", "靠两侧", "贴刘海", "外侧", "当前句", "下一句"], group: "左耳"),
         surface(.notch, "两耳等宽",
                 kw: ["宽度", "左耳宽度", "右耳宽度", "不等宽", "左右不对称", "偏心", "pt"], group: "左耳"),
         surface(.notch, notchFollowsAudioTitleKey,
