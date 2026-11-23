@@ -1,0 +1,186 @@
+package main
+
+import (
+	"context"
+	"sync"
+	"time"
+)
+
+// pluginSource 是一个装好的插件在引擎里的那一份:校验过的清单、插件文件全文,和跟它的 plugin-host 的连接。它是两段式
+// 适配器的后端(SearchFetcher):第一次用到时经 dialer 接上 plugin-host、握手、加载,之后每个任务在这条连接上发
+// lyrics/search 和 lyrics/getLyrics;连接没了,下一个任务另接一条。见 09 章决策 402。
+
+// pluginHostDialer 拉起这个插件的 plugin-host 进程并交回跟它的连接。进程是独立的可执行文件;怎么拉起、怎么套沙箱、
+// 闲置多久收掉都在实现里。
+type pluginHostDialer interface {
+	Dial(ctx context.Context) (pluginTransport, error)
+}
+
+type pluginSource struct {
+	manifest *pluginManifest
+	// text:插件文件全文(含清单注释),plugin/load 送过去的就是它。
+	text     string
+	dialer   pluginHostDialer
+	services pluginHostServices
+	limits   pluginEngineLimits
+
+	mu     sync.Mutex
+	client *pluginRPCClient
+	// loadErr:插件加载不了(语法错、导出对不上)。脚本没换之前再接一条连接结果也一样,记下来不再试。
+	loadErr error
+}
+
+// newPluginSource:services 里没给的存储、冷却 / 额度 / 令牌桶用进程内的实现。
+func newPluginSource(manifest *pluginManifest, text string, dialer pluginHostDialer, services pluginHostServices, limits pluginEngineLimits) *pluginSource {
+	if services.Storage == nil {
+		services.Storage = newPluginMemoryStorage()
+	}
+	if services.Gate == nil {
+		services.Gate = newPluginLocalFetchGate(manifest.Limits)
+	}
+	return &pluginSource{manifest: manifest, text: text, dialer: dialer, services: services, limits: limits}
+}
+
+// session 交一条握过手、加载好插件的连接。没有、或者上一条没了,就接一条新的。
+func (s *pluginSource) session(ctx context.Context) (*pluginRPCClient, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.loadErr != nil {
+		return nil, s.loadErr
+	}
+	if s.client != nil && s.client.alive() {
+		return s.client, nil
+	}
+	transport, err := s.dialer.Dial(ctx)
+	if err != nil {
+		return nil, &StageError{Status: taskPluginError, Detail: "plugin host did not start: " + err.Error()}
+	}
+	client := newPluginRPCClient(transport, s.manifest, s.services, s.limits)
+	if err := client.start(s.text); err != nil {
+		if start, ok := err.(*pluginStartError); ok && start.Stage == "load" {
+			s.loadErr = &StageError{Status: taskPluginError, Detail: err.Error()}
+		}
+		client.stop()
+		return nil, &StageError{Status: taskPluginError, Detail: err.Error()}
+	}
+	s.client = client
+	return client, nil
+}
+
+// stop 停用这个插件:让它的 plugin-host 收尾退出。之后再用到会另接一条连接。
+func (s *pluginSource) stop() {
+	s.mu.Lock()
+	client := s.client
+	s.client = nil
+	s.mu.Unlock()
+	if client != nil {
+		client.stop()
+	}
+}
+
+func (s *pluginSource) BeginTask(ctx context.Context, local twoStageTrack) (SearchFetchTask, error) {
+	client, err := s.session(ctx)
+	if err != nil {
+		return nil, err
+	}
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		deadline = time.Now().Add(lyricSearchDeadline)
+	}
+	return &pluginSourceTask{source: s, client: client, local: local, task: client.beginTask(deadline, isBackgroundOutbound(ctx))}, nil
+}
+
+// pluginSourceTask 是一个任务在插件这一头的样子。
+type pluginSourceTask struct {
+	source *pluginSource
+	client *pluginRPCClient
+	task   *pluginTask
+	local  twoStageTrack
+}
+
+func (t *pluginSourceTask) decoder(q *TwoStageQuery) pluginLyricsDecoder {
+	return pluginLyricsDecoder{hosts: t.source.manifest.Hosts, target: q.TranslationTarget}
+}
+
+func (t *pluginSourceTask) Search(ctx context.Context, q *TwoStageQuery) ([]TrackItem, error) {
+	result, fault := t.client.invoke(ctx, t.task, "lyrics/search", t.local, map[string]any{"query": pluginWireQuery(q)})
+	if fault != nil {
+		return nil, fault
+	}
+	items, ok := t.decoder(q).items(result)
+	if !ok {
+		return nil, &StageError{Status: taskPluginError, Detail: "lyrics/search result has no items array"}
+	}
+	return items, nil
+}
+
+func (t *pluginSourceTask) CanFetch() bool { return t.client.exportsGetLyrics() }
+
+func (t *pluginSourceTask) Fetch(ctx context.Context, q *TwoStageQuery, item TrackItem) (*LyricsPayload, error) {
+	result, fault := t.client.invoke(ctx, t.task, "lyrics/getLyrics", t.local, map[string]any{"query": pluginWireQuery(q), "item": pluginItemForFetch(item)})
+	if fault != nil {
+		return nil, fault
+	}
+	payload, ok := t.decoder(q).lyrics(result)
+	if !ok {
+		return nil, &StageError{Status: taskPluginError, Detail: "lyrics/getLyrics result has no lyrics object"}
+	}
+	return payload, nil
+}
+
+func (t *pluginSourceTask) Upstream() []UpstreamAnswer { return t.task.answers() }
+
+func (t *pluginSourceTask) NoteRateLimited(d time.Duration) {
+	t.source.services.Gate.Cooldown(time.Now(), d)
+}
+
+func (t *pluginSourceTask) End() {}
+
+// pluginWireQuery 把一次查询写成线上的 query。没有的可选字段不带。
+func pluginWireQuery(q *TwoStageQuery) map[string]any {
+	wire := map[string]any{
+		"title": q.Title, "artist": q.Artist, "album": q.Album, "durationSecs": q.DurationSecs,
+		"cleanTitle": q.CleanTitle, "primaryArtist": q.PrimaryArtist, "artists": q.Artists,
+		"search":     map[string]any{"title": q.SearchTitle, "artist": q.SearchArtist},
+		"attempt":    map[string]any{"index": q.Attempt.Index, "count": q.Attempt.Count, "variant": q.Attempt.Variant},
+		"uiLanguage": q.UILanguage, "round": q.Round,
+	}
+	if len(q.ExternalIDs) > 0 {
+		wire["externalIds"] = q.ExternalIDs
+	}
+	if q.Language != "" {
+		wire["language"] = q.Language
+	}
+	if q.TranslationTarget != "" {
+		wire["translationTarget"] = q.TranslationTarget
+	}
+	return wire
+}
+
+// pluginUILanguage:界面语言。App 写进设置的那一个;没写过时用系统语言,再没有是 en。
+func pluginUILanguage() string {
+	f := features()
+	for _, lang := range []string{string(f.ReportLanguage), f.SystemLanguage} {
+		if lang != "" {
+			return lang
+		}
+	}
+	return "en"
+}
+
+// pluginTranslationTarget:用户要的译文语言。
+func pluginTranslationTarget() string { return features().LyricsTranslationLanguage }
+
+// newPluginLyricProvider 把一个插件包成能交给 setDynamicLyricProviders 的歌词来源:描述符从清单生成,两段式适配器接在
+// 它的连接后面。播放器报的平台曲目编号还没有来路(TwoStageConfig.ExternalIDs 为 nil),清单声明了也暂时拿不到。
+func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
+	m := source.manifest
+	cfg := TwoStageConfig{
+		SelfRequery: m.SelfRequery, FetchTop: m.Limits.FetchTop, ExternalIDKeys: m.ExternalIDs,
+		UILanguage: pluginUILanguage, TranslationTarget: pluginTranslationTarget,
+	}
+	if m.Probe != nil {
+		cfg.Probe = &twoStageTrack{Title: m.Probe.Title, Artist: m.Probe.Artist, Album: m.Probe.Album, DurationSecs: m.Probe.DurationSecs}
+	}
+	return newTwoStageProvider(m.descriptor(), source, cfg)
+}

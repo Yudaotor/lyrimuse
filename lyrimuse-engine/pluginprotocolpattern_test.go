@@ -28,7 +28,6 @@ type ppFixtureValues struct {
 // ppOperators:运算符 → 它旁边还允许出现的键。
 var ppOperators = map[string][]string{
 	"$var":       {"sample"}, // 变量。发:已绑定用绑定值,否则用 sample 并绑定;收:已绑定必须相等,否则绑定收到的值
-	"$any":       {"sample"}, // 必须存在、类型对得上(string / number / integer / boolean / object / array / any)。发:sample
 	"$optional":  nil,        // 可以没有;有的话要匹配里面的模式。发:不带这个字段
 	"$absent":    nil,        // 必须没有这个字段。发:不带
 	"$exact":     nil,        // 里面是对象模式,对方不许多出字段
@@ -36,6 +35,10 @@ var ppOperators = map[string][]string{
 	"$contains":  nil,        // 数组,列出的每个模式各有一个不同的元素匹配,允许多出元素。发:只发列出的
 	"$oneOf":     nil,        // 几个模式里匹配一个就行。发:第一个
 	"$fixture":   nil,        // "manifest":这个用例的清单对象;"source":脚本全文(收的时候只要求是字符串)
+
+	// 必须存在、类型对得上(string / number / integer / boolean / object / array / any)。发:sample;string 可以改写成
+	// sampleRepeat {text, count}(text 重复 count 次),给发出去的一头造很长的字符串用。
+	"$any": {"sample", "sampleRepeat"},
 }
 
 // ppOperator 认出运算符对象。带 $ 键却不合规的对象(不认识的运算符、多出别的键)返回 error。
@@ -101,6 +104,12 @@ func ppValidatePattern(p any) error {
 			return fmt.Errorf("$any 不认识的类型 %v", arg)
 		}
 		sample, has := obj["sample"]
+		if repeat, repeated := obj["sampleRepeat"]; repeated {
+			if _, ok := ppRepeatedSample(repeat); !ok || has || kind != "string" {
+				return fmt.Errorf("$any 的 sampleRepeat 只用在 string 上、不跟 sample 同时写,形状是 {text, count}")
+			}
+			return nil
+		}
 		if !has {
 			return fmt.Errorf("$any 要带 sample")
 		}
@@ -161,6 +170,17 @@ func ppIsKind(v any, kind string) bool {
 	return false
 }
 
+// ppRepeatedSample:$any 的 sampleRepeat {text, count} 展开成的字符串。形状不对时 ok 为 false。
+func ppRepeatedSample(v any) (string, bool) {
+	spec, _ := v.(map[string]any)
+	text, _ := spec["text"].(string)
+	count, _ := spec["count"].(float64)
+	if len(spec) != 2 || text == "" || count < 1 || count != float64(int(count)) {
+		return "", false
+	}
+	return strings.Repeat(text, int(count)), true
+}
+
 // ppInstantiate 把模式变成要发出去的具体值。present 为 false 表示这个字段不发($optional / $absent)。
 func ppInstantiate(p any, vars ppVars, fx *ppFixtureValues) (v any, present bool, err error) {
 	op, arg, obj, err := ppOperator(p)
@@ -209,6 +229,9 @@ func ppInstantiate(p any, vars ppVars, fx *ppFixtureValues) (v any, present bool
 		vars[name] = sample
 		return sample, true, nil
 	case "$any":
+		if text, ok := ppRepeatedSample(obj["sampleRepeat"]); ok {
+			return text, true, nil
+		}
 		return obj["sample"], true, nil
 	case "$optional", "$absent":
 		return nil, false, nil

@@ -10,7 +10,7 @@
     "http": [
       {
         "request": {"method": "GET", "url": "https://lyrics.example/search?title=Paper%20Lanterns&artist=Lyrimuse%20Test%20Band"},
-        "response": {"status": 200, "headers": [["content-type", "application/json"]], "body": "{\"items\":[]}"}
+        "fail": "hang"
       }
     ]
   },

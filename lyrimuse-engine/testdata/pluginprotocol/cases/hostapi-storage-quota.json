@@ -54,7 +54,11 @@
         "jsonrpc": "2.0",
         "id": {"$var": "k1", "sample": 1},
         "method": "host/storage.set",
-        "params": {"call": {"$var": "c1"}, "key": "big", "value": {"$any": "string", "sample": "x"}}
+        "params": {
+          "call": {"$var": "c1"},
+          "key": "big",
+          "value": {"$any": "string", "sampleRepeat": {"text": "x", "count": 300000}}
+        }
       }
     },
     {
