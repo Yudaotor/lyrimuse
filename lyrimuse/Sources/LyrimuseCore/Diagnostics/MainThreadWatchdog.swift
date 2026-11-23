@@ -482,9 +482,11 @@ public final class MainThreadWatchdog: @unchecked Sendable {
     /// `LogFiles.mainThreadStall`、按回执补栈,没卡满 `hangAfter` 就恢复的删掉(`discard`)。采样队列是串行的:判丢掉时还没
     /// 轮到的不跑;正在跑的不杀(`sample` 采样时会挂起本进程的线程,半路杀掉不保证放开),跑完删掉临时文件。
     /// 采栈前后各读一次换页累计,回报给这次停顿,恢复时从整段里扣掉(`HangMemory.Stall.pageinsExcludingSample`)。
+    /// 不带 `-mayDie`:它让 `sample` 先读完全部符号再取样,这个进程要多等约 4 秒才开始取样,卡住的那段就采不到了;
+    /// 代价是采样中途进程退出时那份没有符号(这时 App 也补不了栈)。见 14 章决策 244。
     private func startSample(probeSentAt: TimeInterval?, at now: TimeInterval) -> StallSample {
         let job = StallSample(probeSentAt: probeSentAt, startedAt: now)
-        let args = [String(getpid()), String(Self.sampleSeconds), "-mayDie", "-file", Self.pendingSamplePath]
+        let args = [String(getpid()), String(Self.sampleSeconds), "-file", Self.pendingSamplePath]
         let logger = logger
         let sentAt = memorySentAt
         memory.sampleStarted(pageinsNow: HangMemory.readPageins())

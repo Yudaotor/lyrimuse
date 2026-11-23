@@ -1515,10 +1515,11 @@ func runTelemetryTests() {
                         && sourceHas(discardBody, "settle(job, job.discard())")
                         && sourceHas(tickBody, "if let job = sampleJob { settle(job, job.discard()) }")
                         && sourceHas(sampleBody, "guard job.begin() else { return }")
-                        && sourceHas(sampleBody, #""-mayDie", "-file", Self.pendingSamplePath]"#)
+                        && sourceHas(sampleBody, #"String(Self.sampleSeconds), "-file", Self.pendingSamplePath]"#)
+                        && !sampleBody.contains(#""-mayDie""#)
                         && sourceHas(performBody, "guard rename(pending, path) == 0 else {")
                         && sourceHas(performBody, "case .drop:\n            unlink(pending)"),
-                    true, "接线: 卡满 sampleAfter 另排一次起采检查;采样写临时文件,算成卡顿挪过去补栈,没满 hangAfter 就恢复的(含后来才认出的预期停顿)丢掉")
+                    true, "接线: 卡满 sampleAfter 另排一次起采检查;采样写临时文件(不带 -mayDie),算成卡顿挪过去补栈,没满 hangAfter 就恢复的(含后来才认出的预期停顿)丢掉")
 
         expectEqual(sourceHas(sourceText("lyrimuse/AppDelegate.swift"), "MainThreadWatchdog.shared.setWindowProvider {"), true,
                     "接线: App 给看门狗窗口提供者")
