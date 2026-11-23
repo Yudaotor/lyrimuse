@@ -989,6 +989,35 @@ func runPlayerIdentityTests() {
         expectEqual(hold(since: t0.addingTimeInterval(5), new: apple, at: 5 + H.webHostWindow + 0.5), true,
                     "网页换歌空档: 原生播放器的窗口不变")
 
+        // 浏览器撤会话、轮询还没读到的那一截:事件流在屏上那份快照之后报会话换走了,播放控制照样拦(02 章决策 295)。
+        typealias MC = MediaControlClient
+        let edgeApp = "com.microsoft.edgemac.app.cinhimbnkkaeohfgghhklpknlkffjgod"
+        expectEqual(H.isWebPlayerHost(edgeApp), true, "网页撤会话未读到: Edge 网页应用是网页宿主")
+        func dropUnseen(_ onScreen: String?, owner: String?, ownerAt: TimeInterval = 1, at: TimeInterval = 1.3) -> Bool {
+            MC.webHostDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: t0, streamOwner: owner,
+                                 streamOwnerAt: t0.addingTimeInterval(ownerAt), now: t0.addingTimeInterval(at))
+        }
+        for host in [edge, edgeApp, safariGPU] {
+            expectEqual(dropUnseen(host, owner: apple), true, "网页撤会话未读到: \(host) 撤会话、事件流报给了暂停着的 Apple Music → 拦")
+            expectEqual(dropUnseen(host, owner: nil), true, "网页撤会话未读到: \(host) 撤会话、谁都没报 → 拦")
+            expectEqual(dropUnseen(host, owner: host), false, "网页撤会话未读到: \(host) 会话回到原宿主 → 不拦")
+            expectEqual(dropUnseen(host, owner: apple, ownerAt: -0.5), false,
+                        "网页撤会话未读到: \(host) 变化早于屏上那份快照(轮询已经读过) → 不拦")
+            expectEqual(dropUnseen(host, owner: apple, at: 1 + MC.webHostDropUnseenWindow - 0.1), true,
+                        "网页撤会话未读到: \(host) 3 秒以内 → 拦")
+            expectEqual(dropUnseen(host, owner: apple, at: 1 + MC.webHostDropUnseenWindow + 0.1), false,
+                        "网页撤会话未读到: \(host) 超过 3 秒 → 不拦")
+        }
+        expectEqual(dropUnseen(apple, owner: edge), false, "网页撤会话未读到: 屏上是 Apple Music 不拦")
+        expectEqual(dropUnseen(apple, owner: nil), false, "网页撤会话未读到: 屏上是 Apple Music、会话没了也不拦")
+        expectEqual(dropUnseen(PlaybackPlayer.kaset.bundleIdentifier, owner: apple), false, "网页撤会话未读到: 屏上是 Kaset 不拦")
+        expectEqual(dropUnseen(PlaybackPlayer.kaset.bundleIdentifier, owner: safariGPU), false,
+                    "网页撤会话未读到: Kaset 内嵌网页跟 Safari 报同一个媒体进程,分不出,不拦")
+        expectEqual(dropUnseen("com.apple.Safari", owner: safariGPU), false, "网页撤会话未读到: 屏上记成 Safari、事件流报它的媒体进程算同一家")
+        expectEqual(dropUnseen(nil, owner: apple), false, "网页撤会话未读到: 屏上没有不拦")
+        expectEqual(MC.webHostDropUnseen(onScreenBundleID: edge, onScreenSeenAt: t0, streamOwner: apple, streamOwnerAt: nil,
+                                         now: t0.addingTimeInterval(1)), false, "网页撤会话未读到: 事件流没报过不拦")
+
         // 会话在放时被撤(PlayerGapHold.shouldHoldWhileOutputting):网易云冷启动后一两秒内开播,启动时那次延迟的清空
         // 把在放的会话撤掉、声音照放,直到暂停或换歌才重新登记(02 章决策 96)。
         let ne = PlaybackPlayer.netease.bundleIdentifier

@@ -871,7 +871,7 @@ func runKasetTests() {
                     true, "Kaset 契约: 封面每次取都按此刻认下的播放器挑")
         expectEqual(sourceHas(client, "if snapshot == nil, target.player != .kaset,\n           let probed = NowPlayingClientsProbe.snapshotWithAnchor(forBundleID: target.bundleID) {"), true,
                     "Kaset 契约: 焦点回退不拿系统按 bundle id 存的那份(换歌后常停在上一首)")
-        expectEqual(sourceHas(client, "let found = fetchAutoDetectedSnapshot()\n            noteSystemReading(found)\n            let withPlaying = preferringPlayingOverPausedFocus(found, players: players)\n            return heldAcrossPlayerGap(preferringLXMusicOpenAPI(\n                preferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true))"), true,
+        expectEqual(sourceHas(client, "let found = fetchAutoDetectedSnapshot()\n            noteSystemReading(found)\n            let withPlaying = preferringPlayingOverPausedFocus(found, players: players)\n            return heldAcrossPlayerGap(preferringLXMusicOpenAPI(\n                preferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), readStartedAt: readStartedAt)"), true,
                     "Kaset 契约: 自动识别时系统那边没在放就问它")
         expectEqual(sourceHas(client, "let otherLoading = loading || (found == nil && otherPlayerJustDropped(besides: PlaybackPlayer.kaset.bundleIdentifier))")
                         && sourceHas(client, "|| (found == nil && otherPlayerJustDropped(besides: PlaybackPlayer.lxMusic.bundleIdentifier))")

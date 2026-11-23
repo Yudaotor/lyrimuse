@@ -1188,6 +1188,14 @@ public final class LocalPlaybackSource: ObservableObject {
             || client == KugouIPadNowPlaying.bundleID
     }
 
+    /// iPad 版酷狗(`client`:这份会话实际是谁报的)按「播放」恢复时,恢复那一拍按只换时间戳的那一帧播种(长停后实测早 0.12~0.17 秒),
+    /// 补来的晚锚点挪过之后才准(`KugouIPadNowPlaying.lateResumeAnchor`),两者差在伺服门槛以下、它播放中又不重发锚点,
+    /// 不对齐就整段偏早到下次暂停。读数换成这份晚锚点就对齐一次,同一份不再对齐。见 02 章决策 292。纯函数,selftest 覆盖。
+    public nonisolated static func adoptsKugouLateResume(client: String?, lateResumeAt: Date?, adopted: Date?) -> Bool {
+        guard client == KugouIPadNowPlaying.bundleID, let lateResumeAt else { return false }
+        return lateResumeAt != adopted
+    }
+
     /// 冻结检测:曲目/广告结尾 Spotify 会把 MediaRemote 锚点冻住 ——
     /// 实测广告结尾 elapsedTimeNow 卡死 6 秒,真声一路走到落后 8 秒。播放中墙钟走了
     /// gap、报告值却几乎没动,这份读数**必然**陈旧(音频在播,诚实的位置不可能不动)。
@@ -1924,6 +1932,8 @@ public final class LocalPlaybackSource: ObservableObject {
     private var posTickCheckedAnchorElapsed: Double?
     /// 最近一次换歌 / 恢复 / 拖动的时刻,见 tickAnchorSettleSecs。
     private var posTickAnchorSettleFrom: Date?
+    /// 已经对齐过的那份 iPad 版酷狗恢复晚锚点(挪过之后的时刻),见 `adoptsKugouLateResume`。
+    private var posKugouLateResumeAdopted: Date?
 
     /// 换歌 / 恢复 / 拖动那一刻:这时的锚点是跟着操作发的,记成看过;之后 `tickAnchorSettleSecs` 内的锚点也不看。
     private func noteTickAnchorSettle(anchorElapsed: Double?, now: Date) {
@@ -2969,6 +2979,17 @@ public final class LocalPlaybackSource: ObservableObject {
             posLateAnchorProbedElapsed = anchorElapsedTime
             logger.notice("late anchor suspected: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3)) behind=\(predicted - reported, format: .fixed(precision: 3)) anchorElapsed=\(anchorElapsedTime ?? -1, format: .fixed(precision: 3))")
             env.spotifyProbeRequestConfirmation(key)
+        }
+        // iPad 版酷狗恢复后补来的晚锚点挪过之后才是真起点,恢复那一拍按更早的那一帧播的种,差在伺服门槛以下,读到它就对齐一次。
+        let kugouLateResume = KugouIPadNowPlaying.lateResumeAnchor(elapsed: anchorElapsedTime, now: now)
+        if Self.adoptsKugouLateResume(
+            client: MediaControlClient.reportingClient(forBundleID: lastSnapshot?.bundleIdentifier),
+            lateResumeAt: kugouLateResume, adopted: posKugouLateResumeAdopted) {
+            posKugouLateResumeAdopted = kugouLateResume
+            logger.notice("kugou ipad late resume anchor: reported=\(reported, format: .fixed(precision: 3)) predicted=\(predicted, format: .fixed(precision: 3))")
+            trackPosSeconds = reported
+            posErrEMA = 0
+            return (trackPosSeconds, true)
         }
         // QQ 发了一个新锚点(值不小于 1、跟上次看过的不同),一个锚点只看一次:从开播锚点一路外推下来时按 correctsEarlyStartAnchor
         // 看开播锚点有没有打早(对齐之后这首不再算「从开播锚点外推下来」,闸保持关着,上面已置 false);离上一次换歌 / 恢复 /

@@ -620,8 +620,8 @@ private func wiringContracts() {
                 true, "洛雪开放 API: 进度跳了马上补查(恢复卡住、拖进度条)")
     // 洛雪的几级退路都接上了。
     let lxClient = code("LyrimuseCore/Local/MediaControlClient.swift")
-    expectEqual(sourceHas(lxClient, "return heldAcrossPlayerGap(preferringLXMusicOpenAPI(\npreferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true))")
-                && lxClient.contains("return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withAudirvana, wanted: lxMusicWanted))")
+    expectEqual(sourceHas(lxClient, "return heldAcrossPlayerGap(preferringLXMusicOpenAPI(\npreferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), readStartedAt: readStartedAt)")
+                && lxClient.contains("return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withAudirvana, wanted: lxMusicWanted), readStartedAt: readStartedAt)")
                 && lxClient.contains("return lxMusicPreferred ? .lxMusic : audirvanaPreferred ? .audirvana : kasetPreferred ? .kaset : scriptTarget"),
                 true, "洛雪退路: 系统不报洛雪时用开放 API 顶上(自动识别、多选两条路),播放控制跟着发给它")
     expectEqual(lxClient.contains("if wanted, found?.bundleIdentifier != PlaybackPlayer.lxMusic.bundleIdentifier,")
@@ -752,7 +752,7 @@ private func wiringContracts() {
 
     // 会话在放时被撤(网易云冷启动,02 章决策 96):保持接在两条取快照的入口共用的 heldAcrossPlayerGap;保持出来的那首,播放控制
     // 不发 —— 这时系统焦点是空的或者在别人手里,media-control 的指令会落在焦点上。
-    let gapHold = sourceBody("private static func heldAcrossPlayerGap(_ snapshot: MediaControlSnapshot?) -> MediaControlSnapshot? {", in: client)
+    let gapHold = sourceBody("private static func heldAcrossPlayerGap(_ snapshot: MediaControlSnapshot?, readStartedAt: Date) -> MediaControlSnapshot? {", in: client)
     expectEqual(gapHold.contains("PlayerGapHold.shouldHoldWhileOutputting(") && gapHold.contains("holdingDroppedSession = true")
                 && gapHold.contains("outputting: { ProcessAudioOutput.isRunningOutput(bundleID: lastBundleID) }"), true,
                 "会话在放时被撤: 保持接在 heldAcrossPlayerGap、按进程出声判,保持时记下")
@@ -764,9 +764,32 @@ private func wiringContracts() {
                 && before("holdingWebGap = PlayerGapHold.isWebPlayerHost(last.snapshot.bundleIdentifier)", "PlayerGapHold.shouldHoldWhileOutputting(", in: gapHold),
                 true, "网页换歌空档: 每拍先清、只在换歌空档保持那一支按宿主记下")
     let controlContext = sourceBody("public static func focusControlContext() -> (scriptTarget: PlaybackPlayer?, directQueryTarget: PlaybackPlayer?, heldElsewhere: Bool) {", in: client)
-    expectEqual(controlContext.contains("let webGap = holdingWebGap") && controlContext.contains("if webGap { return (nil, nil, true) }")
-                && before("if webGap { return (nil, nil, true) }", "let routed = pausedFocusControl(", in: controlContext), true,
+    expectEqual(controlContext.contains("let webGap = holdingWebGap") && controlContext.contains("if webGap || webDropUnseen { return (nil, nil, true) }")
+                && before("if webGap || webDropUnseen { return (nil, nil, true) }", "let routed = pausedFocusControl(", in: controlContext), true,
                 "网页换歌空档: 保持着浏览器那首时播放控制不发(不按焦点、不按回退目标)")
+    // 浏览器撤会话、轮询还没读到的那一截(02 章决策 295):事件流记下会话归属,判通路时和起 media-control 之前各判一次。
+    expectEqual(sourceHas(controlContext, "let webDropUnseen = webHostDropUnseen(onScreenBundleID: heldBundleID, onScreenSeenAt: onScreenReadAt,")
+                && controlContext.contains("let onScreenReadAt = gapHoldLastReadStartedAt"), true,
+                "网页撤会话未读到: 判通路时按屏上那份快照、它那一拍轮询开始读的时刻和事件流报的归属判")
+    let rawSnap = sourceBody("private static func rawSnapshot(players: Set<PlaybackPlayer>) -> MediaControlSnapshot? {", in: client)
+    expectEqual(before("let readStartedAt = Date()", "stopIdleAppleScriptServers(", in: rawSnap), true,
+                "网页撤会话未读到: 轮询一开始就记下读的时刻(读页面要时间,快照的时刻比撤会话还晚)")
+    expectEqual(rawSnap.components(separatedBy: "readStartedAt: readStartedAt)").count - 1, 2,
+                "网页撤会话未读到: 两条取快照的入口都把读的时刻交给 heldAcrossPlayerGap")
+    expectEqual(gapHold.contains("gapHoldLastReadStartedAt = readStartedAt"), true, "网页撤会话未读到: 采纳快照时记下那一拍开始读的时刻")
+    let watcherText = code("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
+    let consumeBody = sourceBody("private func consume(_ chunk: Data, arrivedAt: Date) {", in: watcherText)
+    expectEqual(sourceHas(consumeBody, "if owner != previous[\"bundleIdentifier\"] as? String {\n MediaControlClient.noteStreamSessionOwner(bundleID: owner, at: arrivedAt)")
+                && before("mergedPayload = digest.merged", "MediaControlClient.noteStreamSessionOwner(", in: consumeBody), true,
+                "网页撤会话未读到: 事件流合并状态的会话归属一变(含整份空载荷)就记下")
+    let gone = sourceBody("public static func webHostSessionGone(now: Date = Date()) -> Bool {", in: client)
+    expectEqual(gone.contains("if webGap { return true }") && gone.contains("return webHostDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: onScreenReadAt,"), true,
+                "网页撤会话未读到: 起子进程前的复核同时看换歌空档保持和事件流")
+    let runMC = sourceBody("private static func runMediaControl(_ command: String, arguments: [String] = []) {",
+                           in: code("LyrimuseCore/Local/MusicPlaybackController.swift"))
+    expectEqual(sourceHas(runMC, "if MediaControlClient.webHostSessionGone() {\n _ = withhold(command, reason: \"web player dropped its session\")\n return\n }")
+                && before("MediaControlClient.webHostSessionGone()", "ProcessRunner.run(binaryPath", in: runMC), true,
+                "网页撤会话未读到: 起 media-control 之前在指令队列上再判一次")
     expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
                                                      directQueryFallback: nil, mediaControlCommand: "toggle-play-pause"), .withheld,
                 "网页换歌空档: 交回的上下文落到「不发」")

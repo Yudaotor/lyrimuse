@@ -224,7 +224,7 @@ public final class MediaControlStreamWatcher {
     /// 只带变化的字段。只留拼锚点身份要用的四个键(artist/title/elapsedTime/timestamp),外加判暂停
     /// 信号要用的 bundleIdentifier(见 `digest` 里的 `playingFromRate`)、认「这份锚点带着下一首时长」
     /// 要用的 duration(见 `lastAnchorTitle`)、还原 iPad 版网易云歌名要比的 album(见 `NetEaseIPadNowPlaying`),
-    /// 别的字段一概不存 —— 见文件头那段"唯一的例外"。
+    /// 酷狗两个版本另存速率和在放(见 `KugouIPadNowPlaying`),别的字段一概不存 —— 见文件头那段"唯一的例外"。
     private var mergedPayload: [String: Any] = [:]
     /// 上一份锚点的标题与时长:下一份锚点标题没变、时长变了,就是下一首的第一份
     /// (见 `MediaControlClient.nextTrackDurationUnderOldTitle`)。
@@ -252,6 +252,11 @@ public final class MediaControlStreamWatcher {
             let previous = mergedPayload
             let digest = Self.digest(line: Data(line), merged: mergedPayload, arrivedAt: arrivedAt)
             mergedPayload = digest.merged
+            // 系统会话换了家或没了:网页宿主撤会话后轮询读到之前,播放控制靠它拦(见 `MediaControlClient.webHostDropUnseen`)。
+            let owner = digest.merged["bundleIdentifier"] as? String
+            if owner != previous["bundleIdentifier"] as? String {
+                MediaControlClient.noteStreamSessionOwner(bundleID: owner, at: arrivedAt)
+            }
             if digest.resumedAtArrival { resumeSignal = true }
             if digest.pausedAtArrival { lastPlaying = false }
             if digest.resumedAtArrival { lastPlaying = true }
@@ -344,8 +349,8 @@ public final class MediaControlStreamWatcher {
                 next[key] = payload[key]
             }
         }
-        // iPad 版酷狗认恢复要看速率(见 KugouIPadNowPlaying),合并状态只为它多存速率和在放。
-        if next["bundleIdentifier"] as? String == KugouIPadNowPlaying.bundleID {
+        // 酷狗认恢复、认单曲循环回到开头要看速率(见 KugouIPadNowPlaying),合并状态只为它的两个版本多存速率和在放。
+        if KugouIPadNowPlaying.normalizes(bundleID: next["bundleIdentifier"] as? String) {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
                 if payload[key] is NSNull {
                     next.removeValue(forKey: key)

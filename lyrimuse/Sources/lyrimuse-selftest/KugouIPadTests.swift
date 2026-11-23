@@ -21,6 +21,12 @@ func runKugouIPadTests() {
         expectEqual(PlayerProcess.pid(bundleID: mac), nil, "iPad 酷狗进程: 会话是 iPad 版报的,不去找 Mac 版的进程(不按它的菜单)")
         expectEqual(L.resumeReadingNeverLeads(bundleID: mac, client: K.bundleID), true, "iPad 酷狗位置: 恢复那一拍原样采信")
         expectEqual(L.resumeReadingNeverLeads(bundleID: mac, client: mac), false, "iPad 酷狗位置: Mac 版照旧")
+        let lateAt = Date(timeIntervalSince1970: 1_795_445_914.511)
+        expectEqual([L.adoptsKugouLateResume(client: K.bundleID, lateResumeAt: lateAt, adopted: nil),
+                     L.adoptsKugouLateResume(client: K.bundleID, lateResumeAt: lateAt, adopted: lateAt),
+                     L.adoptsKugouLateResume(client: K.bundleID, lateResumeAt: nil, adopted: nil),
+                     L.adoptsKugouLateResume(client: mac, lateResumeAt: lateAt, adopted: nil)],
+                    [true, false, false, false], "iPad 酷狗位置: 挪过的恢复晚锚点读到就对齐一次,同一份不再对齐,没有或 Mac 版不对齐")
         expectEqual(PlayerBundleAliases.isInstalledForContainerReads(.kugou) { $0 == K.bundleID }, true,
                     "iPad 酷狗权限: 只装了 iPad 版时完全磁盘访问那一行也算装了(引擎读它的容器)")
         expectEqual(PlayerBundleAliases.isInstalledForContainerReads(.kugou) { $0 == mac }, true, "iPad 酷狗权限: Mac 版照旧")
@@ -149,6 +155,252 @@ func runKugouIPadTests() {
         K.resetForTesting()
         expectEqual([MediaControlClient.correctsFromResetAnchor(bundleID: K.bundleID), MediaControlClient.correctsFromResetAnchor(bundleID: mac)],
                     [true, true], "iPad 酷狗换歌: 旧歌名下的候选锚点那条修正按它自己的 bundle id 也开")
+    }
+
+    // ---- 单曲循环回到开头:回绕那一帧往后挪(录到的真实序列) ----
+    do {
+        func us(_ micros: Int64) -> Date { Date(timeIntervalSince1970: Double(micros) / 1_000_000) }
+        // iPad 版《安和桥》(251 秒):暂停中跳到 246、恢复,自己放完回到开头,之后暂停帧 9.04 @ 82.402257,声音也在这一刻停。
+        var last: K.Last?
+        func sk(_ f: Frame) -> Frame { K.seekedWhilePlaying(f, normalized: f, last: &last) }
+        let song = "安和桥"
+        let before = Frame(title: song, elapsed: 246, timestamp: us(1_795_413_068_228_629), rate: 1, playing: true, duration: 251)
+        expectEqual(sk(before), before, "酷狗单曲循环: 回绕前那一帧不动")
+        let wrap = Frame(title: song, elapsed: 0, timestamp: us(1_795_413_073_241_999), rate: 1, playing: true, duration: 251)
+        let truth = us(1_795_413_082_402_257).addingTimeInterval(-9.04)
+        let shifted = sk(wrap)
+        expectEqual(ms(shifted.timestamp), ms(us(1_795_413_073_241_999).addingTimeInterval(K.loopRestartLeadSecs)),
+                    "酷狗单曲循环: 回绕那一帧往后挪 0.115 秒")
+        expectEqual(shifted.timestamp.map { abs($0.timeIntervalSince(truth)) < 0.01 }, true,
+                    "酷狗单曲循环: 挪过的起点对上暂停帧推出的真值(差不到 10 毫秒)")
+        expectEqual(sk(wrap), shifted, "酷狗单曲循环: 同一帧再过一次结果不变")
+        var echo = wrap
+        echo.playing = false
+        expectEqual(ms(sk(echo).timestamp), ms(shifted.timestamp), "酷狗单曲循环: 紧跟着来的 {playing:false} 那一行同样挪")
+        expectEqual(sk(before), before, "酷狗单曲循环: 轮询晚一步读到的旧帧不动")
+        expectEqual(ms(sk(wrap).timestamp), ms(shifted.timestamp), "酷狗单曲循环: 读过旧帧之后回绕那一帧照样挪")
+        let pause = Frame(title: song, elapsed: 9.04, timestamp: us(1_795_413_082_402_257), rate: 0, playing: false, duration: 251)
+        expectEqual(sk(pause), pause, "酷狗单曲循环: 之后的暂停帧不动")
+
+        func once(_ previous: Frame, _ frame: Frame) -> Frame {
+            var fresh: K.Last?
+            _ = K.seekedWhilePlaying(previous, normalized: previous, last: &fresh)
+            return K.seekedWhilePlaying(frame, normalized: frame, last: &fresh)
+        }
+        var candidate = wrap
+        candidate.duration = 279.5
+        expectEqual(once(before, candidate), candidate, "酷狗单曲循环: 两步式换歌(旧歌名下带着下一首时长的那份)不挪")
+        var noDuration = wrap
+        noDuration.duration = nil
+        expectEqual(once(before, noDuration), noDuration, "酷狗单曲循环: 回绕那一帧没有时长不挪")
+        var beforeNoDuration = before
+        beforeNoDuration.duration = nil
+        expectEqual(once(beforeNoDuration, wrap), wrap, "酷狗单曲循环: 上一帧没有时长不挪")
+        var later = wrap
+        later.elapsed = 0.5
+        expectEqual(once(before, later), later, "酷狗单曲循环: 进度不在开头不挪")
+        // 真机另一次:回绕帧带着 0.083 秒进度 @67.507861(上一帧 246 @62.327257),暂停帧 9.110 @76.569728 推出真起点 67.459728,
+        // 这一帧推出的起点只早 0.035 秒,挪了反而晚 0.085。
+        let partBefore = Frame(title: song, elapsed: 246, timestamp: us(1_795_445_062_327_257), rate: 1, playing: true, duration: 251)
+        let partWrap = Frame(title: song, elapsed: 0.082999, timestamp: us(1_795_445_067_507_861), rate: 1, playing: true, duration: 251)
+        expectEqual(once(partBefore, partWrap), partWrap, "酷狗单曲循环: 回绕帧带着一点进度(本来只早约 0.03 秒)不挪")
+        var middle = before
+        middle.elapsed = 120
+        expectEqual(once(middle, wrap), wrap, "酷狗单曲循环: 上一帧推到这一刻没放到结尾(拖回开头)不挪")
+        var stopped = before
+        stopped.elapsed = 250.9
+        stopped.timestamp = us(1_795_413_072_241_999)
+        stopped.rate = 0
+        stopped.playing = false
+        expectEqual(once(stopped, wrap), wrap, "酷狗单曲循环: 上一帧停在结尾、没在放(这是重新播放)不挪")
+        var other = wrap
+        other.title = "别的歌"
+        expectEqual(once(before, other), other, "酷狗单曲循环: 换了一首不挪")
+
+        K.resetForTesting()
+        _ = K.normalized(before, bundleID: K.bundleID)
+        expectEqual(ms(K.normalized(wrap, bundleID: K.bundleID).timestamp), ms(shifted.timestamp),
+                    "酷狗单曲循环: iPad 版按 bundle id 整理的那一路也挪")
+        for id in [PlaybackPlayer.appleMusic.bundleIdentifier, PlaybackPlayer.spotify.bundleIdentifier,
+                   NetEaseIPadNowPlaying.bundleID] {
+            K.resetForTesting()
+            _ = K.normalized(before, bundleID: id)
+            expectEqual(K.normalized(wrap, bundleID: id), wrap, "酷狗单曲循环: 别的播放器(\(id))不动")
+        }
+
+        // Mac 版《灵魂相愿》(300 秒,02 章「酷狗单曲循环报暂停」那次音频真值,时刻相对 seek):旧锚点 292 @ +0.06,回绕锚点 0 @ +8.14,
+        // 回绕后一直报 playing:false、速率 1;暂停时声音 +16.94 停、冻结值 8.692。
+        K.resetForTesting()
+        let base = 1_795_400_000.0
+        let macBefore = Frame(title: "灵魂相愿", elapsed: 292, timestamp: Date(timeIntervalSince1970: base + 0.06), rate: 1,
+                              playing: true, duration: 300)
+        let macWrap = Frame(title: "灵魂相愿", elapsed: 0, timestamp: Date(timeIntervalSince1970: base + 8.14), rate: 1,
+                            playing: true, duration: 300)
+        let macTruth = Date(timeIntervalSince1970: base + 16.94 - 8.692)
+        expectEqual(K.normalized(macBefore, bundleID: mac), macBefore, "酷狗单曲循环 Mac 版: 回绕前那一帧不动")
+        let macShifted = K.normalized(macWrap, bundleID: mac)
+        expectEqual(macShifted.timestamp.map { abs($0.timeIntervalSince(macTruth)) < 0.02 }, true,
+                    "酷狗单曲循环 Mac 版: 挪过的起点对上暂停冻结值推出的真值")
+        var macEcho = macWrap
+        macEcho.playing = false
+        expectEqual(ms(K.normalized(macEcho, bundleID: mac).timestamp), ms(macShifted.timestamp),
+                    "酷狗单曲循环 Mac 版: 紧跟着的 playing:false(速率 1)那一行同样挪,在放按速率判")
+        var macNext = macEcho
+        macNext.elapsed = 290
+        macNext.timestamp = Date(timeIntervalSince1970: base + 8.26 + 290)
+        let macSecond = Frame(title: "灵魂相愿", elapsed: 0, timestamp: Date(timeIntervalSince1970: base + 8.14 + 300),
+                              rate: 1, playing: false, duration: 300)
+        _ = K.normalized(macNext, bundleID: mac)
+        expectEqual(ms(K.normalized(macSecond, bundleID: mac).timestamp), ms(macSecond.timestamp?.addingTimeInterval(K.loopRestartLeadSecs)),
+                    "酷狗单曲循环 Mac 版: 第二遍(一直报 playing:false)同样挪")
+        K.resetForTesting()
+        let macSeekFrom = Frame(title: "灵魂相愿", elapsed: 10, timestamp: Date(timeIntervalSince1970: base), rate: 1, playing: true, duration: 300)
+        let macSeek = Frame(title: "灵魂相愿", elapsed: 120, timestamp: Date(timeIntervalSince1970: base + 2), rate: 1, playing: true, duration: 300)
+        _ = K.normalized(macSeekFrom, bundleID: mac)
+        expectEqual(K.normalized(macSeek, bundleID: mac), macSeek, "酷狗单曲循环 Mac 版: 只走回绕这一步,放着歌拖进度不挪")
+        K.resetForTesting()
+        let macCandidate = Frame(title: "灵魂相愿", elapsed: 0, timestamp: Date(timeIntervalSince1970: base + 8.14), rate: 1,
+                                 playing: true, duration: 233.038)
+        _ = K.normalized(macBefore, bundleID: mac)
+        expectEqual(K.normalized(macCandidate, bundleID: mac), macCandidate, "酷狗单曲循环 Mac 版: 两步式换歌那份不挪")
+        K.resetForTesting()
+    }
+
+    // ---- 单曲循环回到开头:事件流逐行喂、单问那一份(录到的真实序列) ----
+    do {
+        K.resetForTesting()
+        defer { K.resetForTesting() }
+        func line(_ payload: String, diff: Bool = true) -> Data {
+            Data("{\"type\":\"data\",\"diff\":\(diff),\"payload\":{\(payload)}}".utf8)
+        }
+        let lines = [
+            line("\"artist\":\"宋冬野\",\"timestampEpochMicros\":1795411475178661,\"contentItemIdentifier\":\"FBBE\",\"title\":\"安和桥\","
+                + "\"bundleIdentifier\":\"\(K.bundleID)\",\"elapsedTimeMicros\":16604000,\"album\":\"安和桥北\",\"durationMicros\":251000000,"
+                + "\"processIdentifier\":12751,\"playbackRate\":0,\"playing\":false", diff: false),
+            line("\"timestampEpochMicros\":1795413067044241,\"contentItemIdentifier\":\"FBEA\",\"elapsedTimeMicros\":246000000"),
+            line("\"timestampEpochMicros\":1795413067637414,\"contentItemIdentifier\":\"379C\""),
+            line("\"playing\":true"),
+            line("\"timestampEpochMicros\":1795413068228629,\"contentItemIdentifier\":\"DFB4\",\"playbackRate\":1"),
+            line("\"timestampEpochMicros\":1795413073241999,\"contentItemIdentifier\":\"CB77\",\"elapsedTimeMicros\":0"),
+            line("\"playing\":false"),
+            line("\"contentItemIdentifier\":\"6ADE\",\"elapsedTimeMicros\":9040000,\"timestampEpochMicros\":1795413082402257,\"playbackRate\":0"),
+        ]
+        var merged: [String: Any] = [:]
+        var keys: [String?] = []
+        var changes: [String?] = []
+        for l in lines {
+            let d = MediaControlStreamWatcher.digest(line: l, merged: merged, arrivedAt: Date(timeIntervalSince1970: 1_795_413_090))
+            merged = d.merged
+            keys.append(d.anchorKey)
+            changes.append(d.trackChangeKey)
+        }
+        func later(_ raw: String) -> String? {
+            MediaControlClient.parseTimestamp(raw).flatMap {
+                MediaControlMicros.timestampString($0.addingTimeInterval(K.loopRestartLeadSecs).timeIntervalSince1970 * 1_000_000)
+            }
+        }
+        let shifted = later("@1795413073241999")
+        expectEqual(keys[5], MediaControlClient.anchorKey(artist: "宋冬野", title: "安和桥", elapsedTime: 0, timestamp: shifted),
+                    "酷狗单曲循环事件流: 回绕那一行的锚点身份按挪过的时刻算,跟轮询那一路一致")
+        expectEqual(keys[7], MediaControlClient.anchorKey(artist: "宋冬野", title: "安和桥", elapsedTime: 9.04,
+                                                          timestamp: "@1795413082402257"),
+                    "酷狗单曲循环事件流: 之后的暂停帧原样")
+        expectEqual(changes.dropFirst().allSatisfy { $0 == nil }, true, "酷狗单曲循环事件流: 回绕和紧跟的 playing:false 不算换歌")
+
+        K.resetForTesting()
+        let mac = PlaybackPlayer.kugou.bundleIdentifier
+        let macLines = [
+            line("\"title\":\"灵魂相愿\",\"artist\":\"张碧晨\",\"bundleIdentifier\":\"\(mac)\",\"elapsedTimeMicros\":292000000,"
+                + "\"timestampEpochMicros\":1795400000060000,\"durationMicros\":300000000,\"playbackRate\":1,\"playing\":true", diff: false),
+            line("\"elapsedTimeMicros\":0,\"timestampEpochMicros\":1795400008140000,\"contentItemIdentifier\":\"A1\""),
+            line("\"playing\":false"),
+            line("\"playbackRate\":0,\"elapsedTimeMicros\":8692000,\"timestampEpochMicros\":1795400016940000"),
+        ]
+        merged = [:]
+        keys = []
+        var paused: [Bool] = []
+        for l in macLines {
+            let d = MediaControlStreamWatcher.digest(line: l, merged: merged, arrivedAt: Date(timeIntervalSince1970: 1_795_400_020))
+            merged = d.merged
+            keys.append(d.anchorKey)
+            paused.append(d.pausedAtArrival)
+        }
+        let macShifted = later("@1795400008140000")
+        expectEqual(keys[1], MediaControlClient.anchorKey(artist: "张碧晨", title: "灵魂相愿", elapsedTime: 0, timestamp: macShifted),
+                    "酷狗单曲循环事件流 Mac 版: 回绕那一行的锚点身份按挪过的时刻算")
+        expectEqual(paused, [false, false, true, true], "酷狗单曲循环事件流 Mac 版: 暂停信号照旧(playing:false 和速率 0 都报)")
+        expectEqual((merged["playbackRate"] as? NSNumber)?.doubleValue, 0, "酷狗单曲循环事件流 Mac 版: 合并状态存了速率")
+
+        K.resetForTesting()
+        func helper(_ anchor: Double, ts: Double) -> Data {
+            Data(("{\"bundleIdentifier\":\"\(mac)\",\"title\":\"灵魂相愿\",\"artist\":\"张碧晨\",\"duration\":300,\"playbackRate\":1,"
+                + "\"playing\":true,\"anchorElapsedTime\":\(anchor),\"elapsedTime\":\(anchor),\"timestamp\":\(ts)}").utf8)
+        }
+        _ = K.normalizedPayload(helper(292, ts: 1_795_400_000.06), now: Date(timeIntervalSince1970: 1_795_400_001))
+        let out = K.normalizedPayload(helper(0, ts: 1_795_400_008.14), now: Date(timeIntervalSince1970: 1_795_400_010.14))
+        let object = (try? JSONSerialization.jsonObject(with: out)) as? [String: Any]
+        expectEqual([(object?["timestamp"] as? Double).map { ($0 * 1000).rounded() / 1000 },
+                     (object?["elapsedTime"] as? Double).map { ($0 * 1000).rounded() / 1000 }],
+                    [1_795_400_008.255, 1.885], "酷狗单曲循环单问 Mac 版: 锚点时刻往后挪,此刻进度按挪过的时刻外推")
+    }
+
+    // ---- 长停后按「播放」:挪过的晚锚点不当陈旧重发丢掉(录到的真实序列) ----
+    do {
+        K.resetForTesting()
+        defer { K.resetForTesting() }
+        func us(_ micros: Int64) -> Date { Date(timeIntervalSince1970: Double(micros) / 1_000_000) }
+        // 《安和桥》停在 9.795 好几个小时,按「播放」:先只换时间戳 @502.749976,0.62 秒后补来速率 1 @503.366130,
+        // 之后暂停帧 17.941 @511.035996,推出的真起点 502.890。
+        let song = "安和桥"
+        _ = K.normalized(Frame(title: song, elapsed: 9.795, timestamp: us(1_795_421_511_412_579), rate: 0, playing: false, duration: 251),
+                         bundleID: K.bundleID)
+        let resume = K.normalized(Frame(title: song, elapsed: 9.795, timestamp: us(1_795_442_502_749_976), rate: 0, playing: false,
+                                        duration: 251), bundleID: K.bundleID)
+        expectEqual(resume.rate, 1, "iPad 酷狗长停恢复: 只换时间戳那一帧补成在放")
+        let late = K.normalized(Frame(title: song, elapsed: 9.795, timestamp: us(1_795_442_503_366_130), rate: 1, playing: true,
+                                      duration: 251), bundleID: K.bundleID)
+        let truth = us(1_795_442_511_035_996).addingTimeInterval(-(17.941 - 9.795))
+        expectEqual(late.timestamp.map { abs($0.timeIntervalSince(truth)) < 0.03 }, true,
+                    "iPad 酷狗长停恢复: 晚锚点挪过之后对上暂停帧推出的真值(±0.03 秒)")
+        let lateString = late.timestamp.flatMap { MediaControlMicros.timestampString($0.timeIntervalSince1970 * 1_000_000) }
+        expectEqual(K.isLateResumeFrame(MediaControlClient.parseTimestamp(lateString)), true,
+                    "iPad 酷狗长停恢复: 挪过的晚锚点经微秒字符串转一道仍认得出")
+        expectEqual([K.isLateResumeFrame(late.timestamp?.addingTimeInterval(0.0000015)),
+                     K.isLateResumeFrame(late.timestamp?.addingTimeInterval(0.00001))], [true, false],
+                    "iPad 酷狗长停恢复: 差 2 微秒以内(微秒字符串截断)算同一份,再远不算")
+        expectEqual([K.isLateResumeFrame(resume.timestamp), K.isLateResumeFrame(us(1_795_442_503_366_130))], [false, false],
+                    "iPad 酷狗长停恢复: 恢复那一帧、晚锚点原样的时刻不算")
+        let now = us(1_795_442_503_700_000)
+        expectEqual([K.lateResumeAnchor(elapsed: 9.795, now: now) == late.timestamp,
+                     K.lateResumeAnchor(elapsed: 9.8, now: now) == nil,
+                     K.lateResumeAnchor(elapsed: 9.795, now: now.addingTimeInterval(K.lateResumeAdoptWindowSecs)) == nil,
+                     K.lateResumeAnchor(elapsed: nil, now: now) == nil],
+                    [true, true, true, true], "iPad 酷狗长停恢复: 位置那一侧按进度认出刚挪过的晚锚点,进度对不上、过了 3 秒不认")
+        let root0 = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let local = (try? String(contentsOfFile: root0.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
+                                 encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(local, "let kugouLateResume = KugouIPadNowPlaying.lateResumeAnchor(elapsed: anchorElapsedTime, now: now)")
+                    && sourceHas(local, "posKugouLateResumeAdopted = kugouLateResume")
+                    && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // QQ 发了一个新锚点"),
+                    true, "iPad 酷狗长停恢复接线: 位置那一侧读到晚锚点就对齐、记下这一份")
+
+        typealias MC = MediaControlClient
+        let track = MediaControlSnapshot.trackKey(artist: "宋冬野", title: song)
+        let kept = MC.PlayingAnchor(track: track, elapsed: 9.795, timestamp: "@1795442502749976", instant: us(1_795_442_502_749_976))
+        func stale(_ ts: String, late: Bool, bundleID: String? = mac) -> Bool {
+            MC.isStaleAnchorRepublish(last: kept, track: track, elapsed: 9.795, timestamp: ts, duration: 251, bundleID: bundleID,
+                                      now: us(1_795_442_503_500_000), lateResumeFrame: late)
+        }
+        expectEqual(stale("@1795442502876130", late: true), false, "iPad 酷狗长停恢复: 挪过的晚锚点不当陈旧重发(bundle id 已换成 Mac 版)")
+        expectEqual(stale("@1795442502876130", late: false), true, "iPad 酷狗长停恢复: 没标记的同形锚点照旧当重发")
+        expectEqual(stale("@1795442504049976", late: true), true, "iPad 酷狗长停恢复: 晚过补来窗口的照旧当重发")
+        expectEqual(stale("@1795442502649976", late: true), true, "iPad 酷狗长停恢复: 比保留的那份早的照旧当重发")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
+                                  encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(client, "lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))) {"), true,
+                    "iPad 酷狗长停恢复接线: 判陈旧重发时问这一份是不是挪过的晚锚点")
     }
 
     // ---- 事件流:真实的几行逐行喂,恢复那一行报恢复、暂停那几行报暂停、晚锚点的身份按挪过的时刻算 ----
@@ -328,8 +580,9 @@ func runKugouIPadTests() {
         expectEqual([sourceHas(client, "let kugou = KugouIPadNowPlaying.normalized(reportedFrame, bundleID: bundleIdentifier)"),
                      sourceHas(client, "playing = kugou.playing"),
                      sourceHas(client, "playing: playing, elapsed: names.elapsed, timestamp: reportedTimestamp, rate: kugou.rate)"),
-                     sourceHas(client, "elapsedNow: !kugouRewrote && plexamp.elapsed == names.elapsed")],
-                    [true, true, true, true], "iPad 酷狗接线: 轮询解码补上恢复、外推值作废")
+                     sourceHas(client, "elapsedNow: !kugouRewrote && plexamp.elapsed == names.elapsed"),
+                     sourceHas(client, "rate: rate, playing: playing, duration: names.duration)")],
+                    [true, true, true, true, true], "iPad 酷狗接线: 轮询解码补上恢复、外推值作废、带上时长认单曲循环")
         let probe = sourceText("LyrimuseCore/Local/NowPlayingClientsProbe.swift")
         expectEqual(sourceHas(probe, "let data = KugouIPadTitleRepair.repairedPayload(KugouIPadNowPlaying.normalizedPayload("), true, "iPad 酷狗接线: 单问那一份整理")
         expectEqual([sourceHas(client, "let kugouNames = KugouIPadTitleRepair.repaired("), sourceHas(client, "title = kugouNames.title"),
@@ -341,7 +594,8 @@ func runKugouIPadTests() {
                     [true, true], "iPad 酷狗接线: 完全磁盘访问那一行算它(引擎读它的容器)")
         let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
         expectEqual([sourceHas(watcher, "let identity = KugouIPadNowPlaying.normalizedFields("),
-                     sourceHas(watcher, "let timestamp = identity[\"timestamp\"] as? String")],
-                    [true, true], "iPad 酷狗接线: 事件流判恢复、算锚点身份用整理过的")
+                     sourceHas(watcher, "let timestamp = identity[\"timestamp\"] as? String"),
+                     sourceHas(watcher, "if KugouIPadNowPlaying.normalizes(bundleID: next[\"bundleIdentifier\"] as? String) {")],
+                    [true, true, true], "iPad 酷狗接线: 事件流判恢复、算锚点身份用整理过的,两个版本都存速率")
     }
 }

@@ -118,6 +118,7 @@ public enum MediaControlClient {
     }
 
     private static func rawSnapshot(players: Set<PlaybackPlayer>) -> MediaControlSnapshot? {
+        let readStartedAt = Date()
         // 每拍都查一次闲着的常驻 osascript:退出了的播放器不会再被问,只靠别家脚本请求时顺带关,没有别家走脚本时它一直留着。
         stopIdleAppleScriptServers(now: Date(), using: nil)
         // 这份设置不认 Kaset(没开自动识别也没勾它)时,上一次顶替系统那边的记录作废,播放控制别再发给它。
@@ -136,7 +137,7 @@ public enum MediaControlClient {
             noteSystemReading(found)
             let withPlaying = preferringPlayingOverPausedFocus(found, players: players)
             return heldAcrossPlayerGap(preferringLXMusicOpenAPI(
-                preferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true))
+                preferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), readStartedAt: readStartedAt)
         }
         if players == [.appleMusic] {
             forgetPausedFocusPreference()
@@ -148,7 +149,7 @@ public enum MediaControlClient {
         let withPlaying = preferringPlayingOverPausedFocus(selected, players: players)
         let withKaset = players.contains(.kaset) ? preferringPlayingKaset(withPlaying) : withPlaying
         let withAudirvana = preferringAudirvana(withKaset, wanted: audirvanaWanted)
-        return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withAudirvana, wanted: lxMusicWanted))
+        return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withAudirvana, wanted: lxMusicWanted), readStartedAt: readStartedAt)
     }
 
     // MARK: - 切歌间隙保持(见 PlayerGapHold)
@@ -272,12 +273,67 @@ public enum MediaControlClient {
     private static var holdingDroppedSession = false
     /// 屏上这首是不是网页播放器换歌空档里保持出来的(`PlayerGapHold.isWebPlayerHost`)。播放控制看它,见 `focusControlContext`。
     private static var holdingWebGap = false
+    /// `gapHoldLast` 那一拍轮询开始读的时刻。判事件流的变化轮询看没看到用它,别用快照的时刻:浏览器那份的时刻是读完页面才盖的,
+    /// 撤会话落在读取期间时会比事件流报的还晚,判成看到了。
+    private static var gapHoldLastReadStartedAt: Date?
 
     /// 此刻屏上这首是不是网页播放器换歌空档里保持出来的。
     public static func isHoldingWebGap() -> Bool {
         gapHoldLock.lock()
         defer { gapHoldLock.unlock() }
         return holdingWebGap
+    }
+
+    // ---- 网页宿主撤会话、轮询还没读到的那一截 ----
+    //
+    // 浏览器撤会话后,事件流几十毫秒就报出来,轮询要等去抖(`LocalPlaybackSource.playerInfoDebounce`)再读一次,这期间
+    // `holdingWebGap` 还没设上、屏上还是浏览器那首,发给系统当前会话的指令会落到别家。见 02 章决策 295。
+
+    private static let streamOwnerLock = NSLock()
+    /// 事件流最近一次报的会话归属(nil = 谁都没报)和报出的时刻。
+    nonisolated(unsafe) private static var streamOwner: (bundleID: String?, at: Date)?
+
+    /// 事件流报完一行后,系统会话的归属变了没有(含整份空载荷 = 谁都没报)要等调用方比过再报进来。
+    nonisolated static func noteStreamSessionOwner(bundleID: String?, at: Date) {
+        streamOwnerLock.lock()
+        streamOwner = (bundleID, at)
+        streamOwnerLock.unlock()
+    }
+
+    private nonisolated static func currentStreamSessionOwner() -> (bundleID: String?, at: Date)? {
+        streamOwnerLock.lock()
+        defer { streamOwnerLock.unlock() }
+        return streamOwner
+    }
+
+    /// 事件流报会话换走之后,最多拦这么久。轮询读到之后由 `holdingWebGap` 接手或屏上换了家,这里只盖它之前那一截。
+    public static let webHostDropUnseenWindow: TimeInterval = 3
+
+    /// 屏上那份快照是网页播放器的宿主(`PlayerGapHold.isWebPlayerHost`),事件流在读它那一拍轮询开始之后报系统会话换成了别家或没了,且离那次
+    /// 报出不超过 `webHostDropUnseenWindow`。Safari 和 Kaset 内嵌网页报的都是 `safariMediaProcessBundleID`,两者之间换不算。
+    /// 纯函数,selftest 覆盖。
+    public static func webHostDropUnseen(onScreenBundleID: String?, onScreenSeenAt: Date?, streamOwner: String?,
+                                         streamOwnerAt: Date?, now: Date) -> Bool {
+        guard let onScreenBundleID, PlayerGapHold.isWebPlayerHost(onScreenBundleID), let onScreenSeenAt, let streamOwnerAt,
+              streamOwnerAt > onScreenSeenAt else { return false }
+        let age = now.timeIntervalSince(streamOwnerAt)
+        guard age >= 0, age <= webHostDropUnseenWindow else { return false }
+        guard let streamOwner else { return true }
+        return streamOwner != onScreenBundleID && PlayerBundleAliases.canonical(streamOwner) != onScreenBundleID
+            && TrustedPlayers.mediaProxyOwners[streamOwner] != onScreenBundleID
+    }
+
+    /// 发给系统当前会话的指令此刻会不会落到别家:屏上是网页换歌空档里保持出来的,或者事件流已报浏览器撤了会话、轮询还没读到。
+    public static func webHostSessionGone(now: Date = Date()) -> Bool {
+        gapHoldLock.lock()
+        let webGap = holdingWebGap
+        let onScreen = gapHoldLast?.snapshot.bundleIdentifier
+        let onScreenReadAt = gapHoldLastReadStartedAt
+        gapHoldLock.unlock()
+        if webGap { return true }
+        let owner = currentStreamSessionOwner()
+        return webHostDropUnseen(onScreenBundleID: onScreen, onScreenSeenAt: onScreenReadAt,
+                                 streamOwner: owner?.bundleID, streamOwnerAt: owner?.at, now: now)
     }
     /// 会撤会话的那个播放器的进程号,保持期间拿它问内核「还在不在」。只在采纳它的快照时记:
     /// NSRunningApplication 在后台线程上偶尔返回空,保持期间别照它判(会提前放手)。
@@ -315,7 +371,7 @@ public enum MediaControlClient {
         return processAlive(cur.pid)
     }
 
-    private static func heldAcrossPlayerGap(_ snapshot: MediaControlSnapshot?) -> MediaControlSnapshot? {
+    private static func heldAcrossPlayerGap(_ snapshot: MediaControlSnapshot?, readStartedAt: Date) -> MediaControlSnapshot? {
         let now = Date()
         gapHoldLock.lock()
         defer { gapHoldLock.unlock() }
@@ -361,6 +417,7 @@ public enum MediaControlClient {
         }
         if let snapshot, let id = snapshot.bundleIdentifier {
             gapHoldLast = (snapshot, snapshot.capturedAt ?? now)
+            gapHoldLastReadStartedAt = readStartedAt
             if PlaybackPlayer.builtin(forBundleID: id)?.dropsSessionBetweenTracks == true { noteGapHoldPID(id) }
         } else {
             gapHoldLast = nil
@@ -1690,11 +1747,11 @@ public enum MediaControlClient {
             duration = names.duration
             var lead = 0.0
             if let normalized = names.elapsed, let reported = times.elapsedTime { lead = normalized - reported }
-            // iPad 版酷狗按「播放」恢复时只换时间戳、速率还报 0,补成在放;紧跟着补来的晚锚点往前挪(见 KugouIPadNowPlaying)。
-            // 补过的这一帧不用 media-control 按速率 0 外推出来的此刻进度。
+            // iPad 版酷狗按「播放」恢复时只换时间戳、速率还报 0,补成在放;紧跟着补来的晚锚点往前挪;两个版本单曲循环回到开头那一帧
+            // 往后挪(见 KugouIPadNowPlaying)。补过的这一帧不用 media-control 按原样锚点外推出来的此刻进度。
             let reportedFrame = KugouIPadNowPlaying.Frame(
                 title: title, elapsed: names.elapsed, timestamp: MediaControlClient.parseTimestamp(times.timestamp),
-                rate: rate, playing: playing)
+                rate: rate, playing: playing, duration: names.duration)
             let kugou = KugouIPadNowPlaying.normalized(reportedFrame, bundleID: bundleIdentifier)
             let kugouRewrote = kugou != reportedFrame
             playing = kugou.playing
@@ -2142,10 +2199,15 @@ public enum MediaControlClient {
         let holdingAcrossGap = gapHoldingSince != nil
         let heldBundleID = gapHoldLast?.snapshot.bundleIdentifier
         let webGap = holdingWebGap
+        let onScreenReadAt = gapHoldLastReadStartedAt
         gapHoldLock.unlock()
+        let owner = currentStreamSessionOwner()
+        let webDropUnseen = webHostDropUnseen(onScreenBundleID: heldBundleID, onScreenSeenAt: onScreenReadAt,
+                                              streamOwner: owner?.bundleID, streamOwnerAt: owner?.at, now: Date())
         // 网页播放器换歌空档里保持着时,系统焦点在别家(多半是暂停着的 Apple Music)或谁都没有:按 media-control、回退目标发都会
-        // 落到别家身上,一律不发。循环键、点赞、音量走页面(`YouTubeMusicWebControls`),不经这里。见 02 章决策 289。
-        if webGap { return (nil, nil, true) }
+        // 落到别家身上,一律不发;事件流已报撤会话、轮询还没读到的那一截同样不发。循环键、点赞、音量走页面(`YouTubeMusicWebControls`),
+        // 不经这里。见 02 章决策 289、295。
+        if webGap || webDropUnseen { return (nil, nil, true) }
         // 切歌间隙保持着别家时屏上不是顶上来的那家,照回退目标发(同 `controlScriptTarget`)。
         let routed = pausedFocusControl(
             substitute: holdingAcrossGap && heldBundleID != substitute?.bundleID ? nil : substitute,
@@ -3835,16 +3897,22 @@ public enum MediaControlClient {
 
     /// 这次读到的播放锚点是不是上一个播放锚点的陈旧重发。纯函数,selftest 直接覆盖。
     /// `bundleID` 只用于 elapsed == 0 那条分支的准入(见上面那段);elapsed > 0 的签名是通用的
-    /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)。
+    /// MediaRemote 行为,只排除酷我(它同 elapsed 换时间戳是如实报「还没走」)和 iPad 版酷狗挪过的恢复晚锚点
+    /// (`lateResumeFrame`,见 `KugouIPadNowPlaying.isLateResumeFrame`;这里拿到的 bundle id 可能已换成 Mac 版)。
     public nonisolated static func isStaleAnchorRepublish(
         last: PlayingAnchor?, track: String, elapsed: Double?, timestamp: String?, duration: Double?,
-        bundleID: String?, now: Date
+        bundleID: String?, now: Date, lateResumeFrame: Bool = false
     ) -> Bool {
         guard let last, let elapsed, let timestamp, last.track == track, last.timestamp != timestamp else { return false }
         if isFoobarArtworkRepublish(last: last, elapsed: elapsed, timestamp: timestamp, bundleID: bundleID) { return true }
         guard last.elapsed == elapsed else { return false }
         // 酷我同 elapsed 换时间戳是如实报「还没走」(跳转后缓冲、长暂停恢复第一下),按重发判会从旧时刻外推、超前一个暂停长度(见 02 章决策 272)。
         if elapsed > 0, bundleID == PlaybackPlayer.kuwo.bundleIdentifier { return false }
+        // iPad 版酷狗恢复那一帧早、晚锚点挪过之后才是真起点:比保留的那份晚、在补来的窗口之内就采信(见 02 章决策 292)。
+        if elapsed > 0, lateResumeFrame, let newTS = parseTimestamp(timestamp), let oldTS = parseTimestamp(last.timestamp),
+           newTS > oldTS, newTS.timeIntervalSince(oldTS) <= KugouIPadNowPlaying.lateResumeFrameWindowSecs {
+            return false
+        }
         if elapsed <= 0 {
             guard PlaybackPlayer.builtin(forBundleID: bundleID)?.republishesZeroAnchor == true else { return false }
             if republishGapSeconds(last: last, timestamp: timestamp, now: now) > zeroAnchorRepublishWindowSecs {
@@ -3963,7 +4031,8 @@ public enum MediaControlClient {
         defer { playingAnchorLock.unlock() }
         if let last = lastPlayingAnchor,
            isStaleAnchorRepublish(last: last, track: track, elapsed: elapsed, timestamp: timestamp,
-                                  duration: duration, bundleID: bundleID, now: now) {
+                                  duration: duration, bundleID: bundleID, now: now,
+                                  lateResumeFrame: KugouIPadNowPlaying.isLateResumeFrame(parseTimestamp(timestamp))) {
             if lastIgnoredRepublishTimestamp != timestamp {
                 lastIgnoredRepublishTimestamp = timestamp
                 logger.notice("stale anchor republish ignored: elapsed=\(elapsed, format: .fixed(precision: 3)) newTs=\(timestamp, privacy: .public) keepingAnchorTs=\(last.timestamp, privacy: .public) track=\(track, privacy: .public)")
