@@ -67,6 +67,8 @@ public enum HangMemory {
         public private(set) var pressure: String?
         /// 采栈那几秒的换页次数:没采为 0;还在采、或读不到时为 nil(扣不出来)。采栈读目标进程的内存,换页记在 App 头上。
         public private(set) var samplePageins: Int? = 0
+        /// 起采那一刻的换页累计(没采、或读不到为 nil)。
+        public private(set) var pageinsAtSampleStart: UInt64?
 
         public init(pageinsAtStart: UInt64? = nil, pressure: String? = nil) {
             self.pageinsAtStart = pageinsAtStart
@@ -82,8 +84,9 @@ public enum HangMemory {
             HangMemory.pageinsBetween(pageinsAtStart, now)
         }
 
-        public mutating func sampleStarted() {
+        public mutating func sampleStarted(pageinsNow: UInt64?) {
             samplePageins = nil
+            pageinsAtSampleStart = pageinsNow
         }
 
         public mutating func sampleFinished(pageins: Int?) {
@@ -95,6 +98,13 @@ public enum HangMemory {
         public func pageinsExcludingSample(now: UInt64?) -> Int? {
             guard let sample = samplePageins, let total = pageins(now: now) else { return nil }
             return max(0, total - sample)
+        }
+
+        /// 报卡顿时的换页次数,同样不含采栈的:采栈卡满 `sampleAfter` 就起,报卡顿时多半还在跑,这时只算到起采那一刻;
+        /// 采完了扣掉采栈那几秒的;没采就是到 `now` 的。
+        public func pageinsAtReport(now: UInt64?) -> Int? {
+            guard samplePageins == nil else { return pageinsExcludingSample(now: now) }
+            return pageins(now: pageinsAtSampleStart)
         }
     }
 }

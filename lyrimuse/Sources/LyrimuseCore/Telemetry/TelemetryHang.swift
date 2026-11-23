@@ -141,8 +141,8 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// 找不到主线程时返回空。见 14 章决策 194。
     ///
     /// 最重的那条是顶层 run loop 在等事件(`isTopLevelIdle`),而不在等的样本至少占 `minStallShare` 时,改取不在等的那部分里
-    /// 最重的路径:看门狗卡满 `sampleAfter` 才起 `sample`,它还要零点几到一秒多才开始取样,短停顿常常采到一半已经恢复,
-    /// 2 秒里多数样本是恢复后的空闲。平时空闲的主线程不在等的样本不到 1%。见 14 章决策 243。
+    /// 最重的路径:看门狗卡满 `MainThreadWatchdog.sampleAfter` 才起 `sample`,它还要零点几到一秒多才开始取样,短停顿常常采到一半
+    /// 已经恢复,2 秒里多数样本是恢复后的空闲。平时空闲的主线程不在等的样本不到 1%。见 14 章决策 243。
     public static func mainThreadStack(fromSample text: String, executable: String) -> [TelemetryCrash.Frame] {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
         guard let graph = lines.firstIndex(where: { $0.hasPrefix("Call graph:") }) else { return [] }

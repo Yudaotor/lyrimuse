@@ -885,12 +885,20 @@ func runTelemetryTests() {
         let throttleKey = "selftest.telemetryHangThrottle.\(getpid())"
         defer { UserDefaults.standard.removeObject(forKey: throttleKey) }
         let throttling = TelemetryActivity(defaults: .standard, key: throttleKey)
+        let slotsOff = [throttling.hasHangDetailSlot(throttled: false, now: day1), throttling.hasHangDetailSlot(throttled: true, now: day1)]
         throttling.isRecording = true
+        let slotsEmpty = [throttling.hasHangDetailSlot(throttled: false, now: day1), throttling.hasHangDetailSlot(throttled: true, now: day1)]
         let lockedHang = H(sinceLaunch: "1-6h", sinceWake: nil, windows: [], thermal: "nominal", throttled: [MainThreadThrottle.locked])
         expectEqual([throttling.noteHang(lockedHang, now: day1)?.detailed, throttling.noteHang(lockedHang, now: day1)?.detailed], [true, false],
                     "节流记账: 被压着的每天另有名额")
         let unthrottled = (0..<4).map { _ in throttling.noteHang(base, now: day1) }
         expectEqual(unthrottled.map { $0?.detailed }, [true, true, true, false], "节流记账: 被压着的不占没被压着的名额")
+        // 看门狗起采前问的名额(14 章决策 244):跟 noteHang 占名额同一个判法,不记账。
+        expectEqual([slotsOff, slotsEmpty, [throttling.hasHangDetailSlot(throttled: false, now: day1),
+                                            throttling.hasHangDetailSlot(throttled: true, now: day1),
+                                            throttling.hasHangDetailSlot(throttled: false, now: day1.addingTimeInterval(86_400))]],
+                    [[false, false], [true, true], [false, false, true]],
+                    "节流记账: 起采前问名额,遥测关着没有,两类各自满了没有,换一天又有")
         var throttledDay = throttling.completedDays(before: d2).first
         expectEqual([throttledDay?.hangs, throttledDay?.throttledHangs], [6, 2], "节流记账: 次数照记,被压着的另记")
         expectEqual(throttledDay?.hangDetails.map { $0.throttled != nil }, [true, false, false, false], "节流记账: 概况各占各的名额")
@@ -986,7 +994,7 @@ func runTelemetryTests() {
         // 主线程卡住时看门狗照样拿得到:主线程在这里等着(= 卡住),概况在后台线程上算;回头问主线程的话等不到。
         final class Slot: @unchecked Sendable { var page: String? }
         let slot = Slot()
-        let dog = MainThreadWatchdog(probeInterval: 60, stallThreshold: 60, sampleAfter: 60, onEvent: { _ in })
+        let dog = MainThreadWatchdog(probeInterval: 60, stallThreshold: 60, sampleAfter: 60, hangAfter: 60, onEvent: { _ in })
         SettingsPageSnapshot.shared.set("account/lastfm/stats")
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global().async {
@@ -1435,7 +1443,10 @@ func runTelemetryTests() {
         let takeAnswerAt = tickBody.range(of: "takeAnswer()")
         let throttleAt = tickBody.range(of: "if sentAt != nil { observeStall(at: now, probeSentAt: sentAt) }")
         let checkAt = tickBody.range(of: "tracker.check(now: now)")
+        let checkSampleAt = tickBody.range(of: "tracker.checkSample(now: now)")
         expectEqual(throttleAt != nil && checkAt != nil && throttleAt!.lowerBound < checkAt!.lowerBound
+                        && checkSampleAt != nil && throttleAt!.lowerBound < checkSampleAt!.lowerBound
+                        && checkSampleAt!.lowerBound < checkAt!.lowerBound
                         && sourceHas(answerBody, "if answeredAt - sentAt >= tracker.stallThreshold { observeStall(at: answeredAt, probeSentAt: sentAt) }"),
                     true, "接线: 探测过了一拍还没被执行到时先读节流状态再判卡顿,卡过阈值后被执行到时再读一次")
         expectEqual(takeAnswerAt != nil && takeAnswerAt!.lowerBound < checkAt!.lowerBound
@@ -1457,7 +1468,7 @@ func runTelemetryTests() {
         expectEqual(probeAt != nil && baselineAt != nil && probeAt!.upperBound <= baselineAt!.lowerBound
                         && sourceHas(sourceBody("private func observeStall(", in: watchdog), "memory.observe(pressure: HangMemory.readPressure())")
                         && sourceHas(sourceBody("private func hangContext(", in: watchdog),
-                                     "memoryPressure: memory.pressure, pageins: memory.pageins(now: HangMemory.readPageins()),")
+                                     "memoryPressure: memory.pressure, pageins: memory.pageinsAtReport(now: HangMemory.readPageins()),")
                         && sourceHas(sourceBody("private func hangContext(", in: watchdog), "appVersion: TelemetryHang.currentAppVersion")
                         && sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody),
                                      "let pageins = memory.pageinsExcludingSample(now: HangMemory.readPageins())"),
@@ -1473,21 +1484,41 @@ func runTelemetryTests() {
                         && sourceHas(sourceBody("private func hangContext(", in: watchdog),
                                      "mainCPUMilliseconds: MainThreadCPU.millisecondsBetween(mainCPUAtStart, MainThreadCPU.readMicroseconds(thread: mainThread)),"),
                     true, "接线: 投探测时记下主线程累计 CPU 时间,报卡顿、恢复时各取一次差值记进概况")
-        let sampleBody = sourceBody("private func takeSample(for hang: TelemetryActivity.HangTicket?)", in: watchdog)
+        let sampleBody = sourceBody("private func startSample(probeSentAt: TimeInterval?, at now: TimeInterval) -> StallSample", in: watchdog)
         let beforeSampleAt = sampleBody.range(of: "let pageinsBefore = HangMemory.readPageins()")
         let runSampleAt = sampleBody.range(of: #"ProcessRunner.run("/usr/bin/sample""#)
         let afterSampleAt = sampleBody.range(of: "let samplePageins = HangMemory.pageinsBetween(pageinsBefore, HangMemory.readPageins())")
         expectEqual(beforeSampleAt != nil && runSampleAt != nil && afterSampleAt != nil
                         && beforeSampleAt!.lowerBound < runSampleAt!.lowerBound && runSampleAt!.lowerBound < afterSampleAt!.lowerBound
-                        && sourceHas(sampleBody, "memory.sampleStarted()")
+                        && sourceHas(sampleBody, "memory.sampleStarted(pageinsNow: HangMemory.readPageins())")
                         && sourceHas(sourceBody("private func sampleFinished(", in: watchdog), "memory.sampleFinished(pageins: pageins)"),
                     true, "接线: 采栈前后在采样队列上各读一次换页累计,回报给这次停顿")
-        expectEqual(sourceHas(sampleBody,
+        let performBody = sourceBody("private static func perform(_ action: StallSample.Action, logger: Logger)", in: watchdog)
+        expectEqual(sourceHas(performBody,
                               "TelemetryActivity.shared.attachHangStack(TelemetryHang.mainThreadStack(fromSample: text, executable: executable), to: hang)")
-                        && sourceHas(handleBody, "takeSample(for: hang)")
+                        && sourceHas(handleBody, "settle(early, early.keep(hang))")
+                        && sourceHas(handleBody, "settle(job, job.keep(hang))")
                         && sourceHas(sourceBody("private func tick()", in: watchdog), "wake.observe(uptime: now, continuous: WakeDetector.continuousNow)")
                         && sourceHas(answerBody, "if let windows = answered.windows { lastWindows = windows }"),
                     true, "接线: 采样按报卡顿时的回执补调用栈、每拍认唤醒、主线程还能动时记下开着的窗口")
+        // 卡满 sampleAfter 就起采(14 章决策 244):起采不等下一拍、写临时文件,算成卡顿才挪过去,没满 hangAfter 就恢复的丢掉。
+        let fireBody = sourceBody("private func sampleCheckFired(probeSentAt: TimeInterval)", in: watchdog)
+        let discardBody = sourceBody("private func discardSample(probeSentAt: TimeInterval?, seconds: TimeInterval, at now: TimeInterval)", in: watchdog)
+        let discardFirst = handleBody.range(of: "if case .sampleDiscarded(let seconds) = event {")
+        let expectedFirst = handleBody.range(of: "if Self.isExpected(probeSentAt: probeSentAt, expected")
+        expectEqual(sourceHas(tickBody, "queue.asyncAfter(deadline: .now() + wait) { [weak self] in self?.sampleCheckFired(probeSentAt: sentAt) }")
+                        && sourceHas(fireBody, "takeAnswer()\n        guard tracker.pendingSince == probeSentAt else { return }")
+                        && sourceHas(fireBody, "if let event = tracker.checkSample(now: now) { handle(event, at: now, probeSentAt: probeSentAt) }")
+                        && sourceHas(answerBody, "if let event = tracker.takeDiscardedSample() { handle(event, at: answeredAt, probeSentAt: sentAt) }")
+                        && discardFirst != nil && expectedFirst != nil && discardFirst!.lowerBound < expectedFirst!.lowerBound
+                        && sourceHas(discardBody, "settle(job, job.discard())")
+                        && sourceHas(tickBody, "if let job = sampleJob { settle(job, job.discard()) }")
+                        && sourceHas(sampleBody, "guard job.begin() else { return }")
+                        && sourceHas(sampleBody, #""-mayDie", "-file", Self.pendingSamplePath]"#)
+                        && sourceHas(performBody, "guard rename(pending, path) == 0 else {")
+                        && sourceHas(performBody, "case .drop:\n            unlink(pending)"),
+                    true, "接线: 卡满 sampleAfter 另排一次起采检查;采样写临时文件,算成卡顿挪过去补栈,没满 hangAfter 就恢复的(含后来才认出的预期停顿)丢掉")
+
         expectEqual(sourceHas(sourceText("lyrimuse/AppDelegate.swift"), "MainThreadWatchdog.shared.setWindowProvider {"), true,
                     "接线: App 给看门狗窗口提供者")
         // 设置页(14 章决策 241):设置窗口根视图求值时写快照、关窗清空,看门狗报卡顿时读快照,日志带页名。

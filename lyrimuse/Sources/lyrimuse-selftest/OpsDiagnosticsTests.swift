@@ -1115,8 +1115,11 @@ func runOpsDiagnosticsTests() {
         print("\n== 主线程卡顿探针 ==")
         typealias W = MainThreadWatchdog
         // 引擎判 App 状态过期:放歌时 15 秒、别的状态 90 秒(appstate.go appStateFreshnessFor):探针要在那之前留下记录。
-        expectEqual(W.stallThreshold < W.sampleAfter && W.sampleAfter + W.probeInterval < 15, true,
-                    "卡顿探针: 先记卡顿、再采样,采样那一行最晚隔一拍报出,都早于引擎判过期")
+        expectEqual(W.stallThreshold <= W.sampleAfter && W.hangAfter + W.probeInterval < 15, true,
+                    "卡顿探针: 起采不早于记一行停顿,卡顿那一行最晚隔一拍报出,都早于引擎判过期")
+        // 起采比判卡顿至少早一拍(14 章决策 244):sample 起来到第一次取样要零点几到一秒多,卡满 5 秒才起采常常已经恢复。
+        expectEqual([W.sampleAfter, W.hangAfter], [3, 5], "卡顿探针: 卡满 3 秒起采、卡满 5 秒才算一次卡顿(跟统计口径绑着)")
+        expectEqual(W.sampleAfter + W.probeInterval <= W.hangAfter, true, "卡顿探针: 起采比判卡顿至少早一拍")
         expectEqual(PlaybackStatePublisher.lateHeartbeatSeconds(for: .playing) < 15
                     && PlaybackStatePublisher.lateHeartbeatSeconds(for: .paused) < 90
                     && PlaybackStatePublisher.lateHeartbeatSeconds(for: .idle) < 90, true, "卡顿探针: 保活晚到的记录早于引擎判过期")
@@ -1136,7 +1139,7 @@ func runOpsDiagnosticsTests() {
         var tracker = W.Tracker()
         expectEqual(tracker.shouldProbe(now: 100), true, "卡顿探针: 没有在等的探测就投一个")
         expectEqual(tracker.shouldProbe(now: 101), false, "卡顿探针: 上一个还没被执行到就不再投")
-        expectEqual(tracker.check(now: 104), nil, "卡顿探针: 等了 4 秒还不到采样的时候")
+        expectEqual(tracker.check(now: 104), nil, "卡顿探针: 等了 4 秒还不算卡顿")
         expectEqual(tracker.check(now: 105), .stillStalled(seconds: 5), "卡顿探针: 等满 5 秒报一次")
         expectEqual(tracker.check(now: 106), nil, "卡顿探针: 同一次卡顿只报一次")
         expectEqual(tracker.answered(now: 107.5), .recovered(seconds: 7.5), "卡顿探针: 恢复时报一共卡了多久")
@@ -1147,6 +1150,64 @@ func runOpsDiagnosticsTests() {
         expectEqual(tracker.answered(now: 113), .recovered(seconds: 3), "卡顿探针: 卡满 3 秒算一次")
         expectEqual(tracker.shouldProbe(now: 120), true, "卡顿探针: 再下一轮")
         expectEqual(tracker.check(now: 126), .stillStalled(seconds: 6), "卡顿探针: 新的一次卡顿重新报")
+
+        // 起采(14 章决策 244):卡满 3 秒起采、早于卡满 5 秒报卡顿;没满 5 秒就恢复的交出一次「丢掉」。
+        var early = W.Tracker()
+        _ = early.shouldProbe(now: 300)
+        expectEqual([early.untilSample(now: 302).map { "\($0)" }, early.checkSample(now: 302.9).map { "\($0)" }], ["1.0", nil],
+                    "起采: 还没等满 3 秒不起,算得出还差几秒")
+        expectEqual(early.checkSample(now: 303), .sample(seconds: 3), "起采: 等满 3 秒起采")
+        expectEqual([early.checkSample(now: 304) == nil, early.untilSample(now: 304) == nil, early.check(now: 304) == nil],
+                    [true, true, true], "起采: 一次停顿只起一次,起了之后不再另排;4 秒还不算卡顿")
+        expectEqual(early.answered(now: 304.5), .recovered(seconds: 4.5), "起采: 恢复照报停了多久")
+        expectEqual([early.takeDiscardedSample(), early.takeDiscardedSample()], [.sampleDiscarded(seconds: 4.5), nil],
+                    "起采: 没满 5 秒就恢复,采到的丢掉(只交一次)")
+        _ = early.shouldProbe(now: 310)
+        expectEqual([early.checkSample(now: 313.5), early.check(now: 315), early.answered(now: 318), early.takeDiscardedSample()],
+                    [.sample(seconds: 3.5), .stillStalled(seconds: 5), .recovered(seconds: 8), nil],
+                    "起采: 卡满 5 秒算成卡顿的那份留着,恢复时不丢")
+        _ = early.shouldProbe(now: 320)
+        expectEqual([early.answered(now: 324), early.takeDiscardedSample()], [.recovered(seconds: 4), nil],
+                    "起采: 没起采的停顿恢复时没有要丢的")
+        _ = early.shouldProbe(now: 330)
+        _ = early.checkSample(now: 333)
+        _ = early.answered(now: 334)
+        _ = early.shouldProbe(now: 340)
+        expectEqual([early.answered(now: 340.5), early.takeDiscardedSample()], [nil, nil], "起采: 投新探测清掉上一次的起采标记")
+        _ = early.shouldProbe(now: 350)
+        expectEqual([early.check(now: 356), early.checkSample(now: 356)], [.stillStalled(seconds: 6), .sample(seconds: 6)],
+                    "起采: 拍子误了、卡满 5 秒还没起采的,照样起一次")
+
+        // 起采那份的收尾(14 章决策 244):采完且判过才动手、只动一次;判了丢掉的还没轮到就不跑,没采成的一律删。
+        typealias S = W.SampleState
+        let ticketKey = "selftest.stallSampleTicket.\(getpid())"
+        let ticketActivity = TelemetryActivity(defaults: .standard, key: ticketKey, recording: .on)
+        let ticket = ticketActivity.noteHang(nil)
+        ticketActivity.clear()
+        ticketActivity.waitForPendingWrites()
+        UserDefaults.standard.removeObject(forKey: ticketKey)
+        expectEqual(ticket != nil, true, "采样收尾: 拿得到一张回执")
+        var keptAfter = S()
+        expectEqual([keptAfter.begin() ? S.Action.wait : .drop, keptAfter.finish(succeeded: true), keptAfter.keep(ticket), keptAfter.discard()],
+                    [.wait, .wait, .commit(ticket), .wait], "采样收尾: 先采完、后算成卡顿,算成时留下;之后再判丢掉不改")
+        var keptBefore = S()
+        expectEqual([keptBefore.keep(nil), keptBefore.begin() ? S.Action.wait : .drop, keptBefore.finish(succeeded: true)],
+                    [.wait, .wait, .commit(nil)], "采样收尾: 先算成卡顿(遥测关着没回执)、后采完,采完时留下")
+        var droppedRunning = S()
+        expectEqual([droppedRunning.begin() ? S.Action.wait : .drop, droppedRunning.discard(), droppedRunning.keep(ticket),
+                     droppedRunning.finish(succeeded: true)],
+                    [.wait, .wait, .wait, .drop], "采样收尾: 正在采时判丢掉,跑完删掉,后来的留下不作数")
+        var droppedFinished = S()
+        _ = droppedFinished.begin()
+        expectEqual([droppedFinished.finish(succeeded: true), droppedFinished.discard()], [.wait, .drop],
+                    "采样收尾: 采完了还没判,判丢掉时删")
+        var droppedQueued = S()
+        expectEqual([droppedQueued.discard(), droppedQueued.begin() ? S.Action.wait : .drop], [.wait, .drop],
+                    "采样收尾: 还在排队就判了丢掉,不跑")
+        var failed = S()
+        _ = failed.begin()
+        expectEqual([failed.keep(ticket), failed.finish(succeeded: false), failed.finish(succeeded: true)], [.wait, .drop, .wait],
+                    "采样收尾: 没采成的留下也删临时文件,只收一次尾")
 
         // 节流标记(14 章决策 202):停顿期间任何一次看到主线程被系统压着就算,报过卡顿之后才看到的另报一次。
         typealias T = MainThreadThrottle
@@ -1227,17 +1288,33 @@ func runOpsDiagnosticsTests() {
         expectEqual([stallMemory.pressure, stallMemory.pageins(now: 1_250).map(String.init), M.Stall().pageins(now: 1_250).map(String.init)],
                     [M.warning, "250", nil], "内存读数: 一次停顿里压力只升不降,换页从投探测时算起,没记下起点的不报")
         // 恢复时报的换页扣掉 /usr/bin/sample 采栈那几秒造成的(14 章决策 231):采完了扣,还在采就扣不出、留着报卡顿时的数。
+        // 报卡顿时同样不含采栈的(14 章决策 244):还在采只算到起采那一刻,采完了扣掉,没采就是整段。
         var sampled = M.Stall(pageinsAtStart: 1_000)
         let notSampled = sampled.pageinsExcludingSample(now: 1_090)
-        sampled.sampleStarted()
+        let reportNotSampled = sampled.pageinsAtReport(now: 1_090)
+        sampled.sampleStarted(pageinsNow: 1_030)
+        let reportWhileSampling = sampled.pageinsAtReport(now: 1_090)
         let whileSampling = sampled.pageinsExcludingSample(now: 1_090)
         sampled.sampleFinished(pageins: 76)
         let afterSample = sampled.pageinsExcludingSample(now: 1_090)
+        let reportAfterSample = sampled.pageinsAtReport(now: 1_090)
         sampled.sampleFinished(pageins: 500)
         let overSubtracted = sampled.pageinsExcludingSample(now: 1_090)
         sampled.sampleFinished(pageins: nil)
         expectEqual([notSampled, whileSampling, afterSample, overSubtracted, sampled.pageinsExcludingSample(now: 1_090)],
                     [90, nil, 14, 0, nil], "换页次数: 恢复时扣掉采栈那几秒的;还在采、采栈的读不到时不报(留着报卡顿时的),扣过头记 0")
+        var unreadStart = M.Stall(pageinsAtStart: 1_000)
+        unreadStart.sampleStarted(pageinsNow: nil)
+        expectEqual([reportNotSampled, reportWhileSampling, reportAfterSample, sampled.pageinsAtReport(now: 1_090),
+                     unreadStart.pageinsAtReport(now: 1_090)], [90, 30, 14, 30, nil],
+                    "换页次数: 报卡顿时还在采只算到起采,采完扣掉采栈的,采栈的读不到退回起采那一刻,起采时读不到不报")
+        expectEqual([W.shouldSampleEarly(wouldTakeDetailSlot: true, lastSampleAt: 100, lastDiscardedAt: nil, now: 101),
+                     W.shouldSampleEarly(wouldTakeDetailSlot: false, lastSampleAt: 100, lastDiscardedAt: nil, now: 101),
+                     W.shouldSampleEarly(wouldTakeDetailSlot: true, lastSampleAt: nil, lastDiscardedAt: 100, now: 101),
+                     W.shouldSampleEarly(wouldTakeDetailSlot: true, lastSampleAt: nil, lastDiscardedAt: 100, now: 100 + W.sampleCooldown),
+                     W.shouldSampleEarly(wouldTakeDetailSlot: false, lastSampleAt: nil, lastDiscardedAt: nil, now: 5)],
+                    [true, false, false, true, true],
+                    "起采: 跟报卡顿时同一条规则,另外离上次白采满 30 分钟")
         expectEqual([M.logNote(pressure: M.critical, pageins: 1_200), M.logNote(pressure: nil, pageins: 0), M.logNote(pressure: nil, pageins: nil)],
                     [" (memory pressure critical, 1200 page-ins)", " (0 page-ins)", ""], "内存读数: 日志说明")
         // 真读数:进程自己的换页累计读得到、不倒退;系统内存压力读得到三档之一(这台机器此刻是哪档都行)。
@@ -1313,7 +1390,7 @@ func runOpsDiagnosticsTests() {
                     [true, true, false, true, false, false, false],
                     "预期停顿: 段里投出的、开始前一拍内投出的算;段外的、没有在等的、没有预期的都不算")
         // 调试造的停顿(14 章决策 240):停顿期间投出的探测报的卡顿算模拟的;停完收起区间,之后投出的照算真卡顿。
-        let simDog = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.8) { _ in }
+        let simDog = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.5, hangAfter: 0.8) { _ in }
         let simFrom = ProcessInfo.processInfo.systemUptime
         simDog.simulateStall(seconds: 0.03, busy: true)
         let simUntil = ProcessInfo.processInfo.systemUptime
@@ -1321,7 +1398,7 @@ func runOpsDiagnosticsTests() {
                      simDog.isSimulatedProbe(sentAt: simUntil + 0.5), simDog.isSimulatedProbe(sentAt: simFrom - 1)],
                     [true, true, false, false],
                     "模拟停顿: 停够时长才返回,停顿期间投出的算模拟的,停完之后、开始之前一拍以外投出的不算")
-        let sleepDog = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.8) { _ in }
+        let sleepDog = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.5, hangAfter: 0.8) { _ in }
         let sleepFrom = ProcessInfo.processInfo.systemUptime
         sleepDog.simulateStall(seconds: 0.02)
         expectEqual([sleepDog.isSimulatedProbe(sentAt: sleepFrom + 0.01), sleepDog.isSimulatedProbe(sentAt: sleepFrom + 1)],
@@ -1346,15 +1423,33 @@ func runOpsDiagnosticsTests() {
         }
         let box = EventBox()
         // 节流读数一直报锁屏:空闲时不该因此报任何事件,卡住时报的那次带上标记。
-        let probe = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.8,
+        // 起采 0.5 秒、算卡顿 1.4 秒:先停 0.8 秒(起采了、没算卡顿、恢复时丢掉),再停 1.7 秒(起采早于卡顿、恢复时不丢)。
+        let probe = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.5, hangAfter: 1.4,
                       throttle: { MainThreadThrottle.Reading(screenLocked: true, priority: nil) }) { box.append($0) }
         probe.start()
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         expectEqual(box.events.isEmpty, true, "卡顿探针(接线): 主线程空闲时不报")
-        Thread.sleep(forTimeInterval: 1.5)
+        func kind(_ event: W.Tracker.Event) -> String {
+            switch event {
+            case .sample: return "sample"
+            case .sampleDiscarded: return "discarded"
+            case .stillStalled: return "stalled"
+            case .recovered: return "recovered"
+            case .throttled: return "throttled"
+            }
+        }
+        Thread.sleep(forTimeInterval: 0.8)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        let short = box.events.map(kind)
+        expectEqual(short, ["sample", "recovered", "discarded"],
+                    "卡顿探针(接线): 停过起采时刻、没到卡顿就恢复,起采一次、恢复后丢掉,不报卡顿")
+        let shortCount = box.events.count
+        Thread.sleep(forTimeInterval: 1.7)
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         probe.stop()
-        let got = box.events
+        let got = Array(box.events.dropFirst(shortCount))
+        expectEqual(got.map(kind).filter { $0 != "throttled" }, ["sample", "stalled", "recovered"],
+                    "卡顿探针(接线): 停满卡顿时长,先起采、再报卡顿,恢复时不丢")
         expectEqual(got.contains { if case .stillStalled(_, let throttle) = $0 { return throttle == [MainThreadThrottle.locked] } else { return false } },
                     true, "卡顿探针(接线): 主线程堵着的时候报一次还没恢复,带上停顿期间读到的节流标记")
         expectEqual(got.contains { if case .recovered(let seconds, _) = $0 { return seconds >= 1.0 } else { return false } }, true,

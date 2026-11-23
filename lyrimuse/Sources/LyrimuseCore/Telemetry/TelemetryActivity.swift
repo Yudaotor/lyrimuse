@@ -206,6 +206,14 @@ public final class TelemetryActivity: @unchecked Sendable {
         }
     }
 
+    /// 此刻记一次卡顿的话,当天同一类还有没有概况名额(看门狗卡满 `MainThreadWatchdog.sampleAfter` 起采前问;遥测关着为否)。
+    public func hasHangDetailSlot(throttled: Bool, now: Date = Date()) -> Bool {
+        let day = Telemetry.day(now)
+        return lock.withLock {
+            recording != .off && Self.hasDetailSlot(load().first { $0.day == day }?.hangDetails ?? [], throttled: throttled)
+        }
+    }
+
     /// 当天的概况里,同一类(被压着 / 没被压着)还有没有名额;两类合起来也不超过两个上限之和。
     static func hasDetailSlot(_ details: [TelemetryHang], throttled: Bool) -> Bool {
         let sameKind = details.filter { ($0.throttled != nil) == throttled }.count
