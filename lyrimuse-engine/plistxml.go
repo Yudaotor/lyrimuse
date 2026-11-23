@@ -14,7 +14,7 @@ import (
 //
 // ## 为什么是"转成 XML 再解",不是直接读 bplist
 //
-// 这个 module **零外部依赖**(见 qqlocal.go 里那段:读 sqlite 都是 exec /usr/bin/sqlite3),
+// 引擎主包**零外部依赖**(见 qqlocal.go 里那段:读 sqlite 都是 exec /usr/bin/sqlite3),
 // 而 Go 标准库没有 plist。系统自带的 plutil 能把 bplist 转出来,跟那边 exec sqlite3 是
 // 同一个路数。
 //

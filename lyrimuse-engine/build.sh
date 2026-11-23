@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # 只重建引擎到仓库根的 bin/lyrimuse-engine,给手动 -dry-run、单独跑子命令调试用。重建时用本脚本,别直接 `go build`。
+# 同一个模块里的另一个可执行文件 plugin-host(cmd/plugin-host)顺带编到 bin/lyrimuse-plugin-host;它不进安装包,
+# lyrimuse/build.sh 不编它。
 #
 # 工具链：系统 Go 是 1.21（工作项目锁定，别动），它的内部链接器在这台 macOS 27 上
 # 产出的二进制缺 LC_UUID / 签名不被 AMFI 接受 → launchd 会静默拒启（报误导性的
@@ -12,7 +14,7 @@
 # 装配引擎那段注释)、重新签整个包。在这里直接 cp 进去会让外层签名对不上包内容,而且绕开排队锁。
 #
 # 用法：
-#   ./build.sh   构建 bin/lyrimuse-engine(`--no-restart` 照旧接受,本来就不重启)
+#   ./build.sh   构建 bin/lyrimuse-engine 和 bin/lyrimuse-plugin-host(`--no-restart` 照旧接受,本来就不重启)
 set -euo pipefail
 
 cd "$(dirname "$0")" # lyrimuse-engine/
@@ -42,6 +44,12 @@ echo "==> building with $TOOLCHAIN (native LC_UUID + valid signature), version $
 GOTOOLCHAIN="$TOOLCHAIN" go build -ldflags "-s -w -X main.clientVersion=$ENGINE_VERSION" -o "$BIN" .
 codesign -v "$BIN" && echo "    signature valid"
 
+# plugin-host 必须保持内部链接(不开 cgo 的依赖、不带 -linkmode=external):外部链接会把最低系统版本写成构建机的。
+HOST_BIN="../bin/lyrimuse-plugin-host"
+HOST_VERSION_VAR="github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/pluginhost.version"
+GOTOOLCHAIN="$TOOLCHAIN" go build -trimpath -ldflags "-s -w -X $HOST_VERSION_VAR=$ENGINE_VERSION" -o "$HOST_BIN" ./cmd/plugin-host
+codesign -v "$HOST_BIN" && echo "    signature valid ($HOST_BIN)"
+
 # launchd 管的那份是打包进 Lyrimuse.app 里的引擎(见 LyrimusePaths.bundledEnginePath),不是这份。
-echo "==> built $BIN"
+echo "==> built $BIN and $HOST_BIN"
 echo "    要让正在跑的那份用上:cd ../lyrimuse && ./build.sh(重打包、重签名、重启 App 和引擎)"

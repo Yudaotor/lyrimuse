@@ -43,8 +43,8 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           # go.sum 在 lyrimuse-engine/ 而不是仓库根。不写这一行 setup-go 会找不到
           # 可以做 cache key 的文件（release.yml 里记着那次 "Supported file pattern:
-          # go.mod" 的告警）。引擎目前零外部依赖、go.sum 是空文件，所以这里缓存
-          # 到的东西也是空的 —— 保留它是为了跟 release.yml 一致，将来真加了依赖不用再想起来补。
+          # go.mod" 的告警）。引擎主包零外部依赖；模块里另一个可执行文件 plugin-host
+          # （cmd/plugin-host）依赖 goja，下面的 vet、死代码、go test 都带着它一起跑。
           cache-dependency-path: lyrimuse-engine/go.sum
 
       # 顺序按"最快、最容易暴露问题的先跑"排：生成物对账 → 格式 → 静态检查 → 单测 → 编译。

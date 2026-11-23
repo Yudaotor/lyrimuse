@@ -16,7 +16,7 @@ import (
 //
 // ## 为什么自己写
 //
-// 这个 module 零外部依赖(同 plistxml.go / exec sqlite3 那几处的理由),而 Go 标准库既没有
+// 引擎主包零外部依赖(同 plistxml.go / exec sqlite3 那几处的理由),而 Go 标准库既没有
 // LevelDB 也没有 Snappy。要读的是别的 App(Spotify)正在用的库,所以:
 //
 //   - **不开库、不抢锁**:LevelDB 的 LOCK 文件由 Spotify 持有,这里只按文件格式读 .ldb / .log

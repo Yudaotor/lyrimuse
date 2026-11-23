@@ -13,7 +13,7 @@ import (
 // (toSimplified 下沉进 normLoose 之前,繁体艺人名四个源全查不到候选),修法也照它:在
 // normLoose 里下沉一次,全部源的匹配同时受益。
 //
-// 手写映射表而不是引 golang.org/x/text/unicode/norm:这个引擎是**零依赖**的,
+// 手写映射表而不是引 golang.org/x/text/unicode/norm:引擎主包是**零依赖**的,
 // 而且是有意为之 —— 当初正是因为 gocc 间接依赖 GPL-2.0-only 的 cedar-go 跟本项目
 // GPL-3.0 不兼容才把它换成自带词典的实现(见 t2s.go)。为一个字符折叠拉回一整棵
 // x/text 依赖树不划算。

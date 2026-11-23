@@ -84,7 +84,7 @@ module.exports = {
       if (q.title === "spin") for (;;) {}
       if (q.title === "hog") {
         const chunks = [];
-        for (;;) chunks.push(new Array(1 << 16).fill(chunks.length));
+        for (;;) chunks.push({ n: chunks.length });
       }
       if (q.title === "throw") throw new TypeError("fixture: script bug");
       if (q.title === "unknown-code") throw ctx.error("not a code");

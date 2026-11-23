@@ -1,0 +1,706 @@
+package pluginhost
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+// 取消、截止、收尾、各项上限在进程内的行为。时间上限都给了小值,不按产品的秒数等;
+// 产品上限下真进程的表现在 process_test.go。
+
+func quick(o *serverOptions) {
+	o.limits.jsTimePerCall = 150 * time.Millisecond
+	o.limits.cancelGrace = 60 * time.Millisecond
+	o.limits.interruptHardKill = 5 * time.Second
+}
+
+func wantFailure(t *testing.T, f failure, code int, dataKey, dataValue string) {
+	t.Helper()
+	if f.code != code || (dataKey != "" && f.data[dataKey] != dataValue) {
+		t.Fatalf("got %+v, want code %d with data.%s = %q", f, code, dataKey, dataValue)
+	}
+}
+
+func TestHandshakeReportsWhatTheHostIs(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) {
+		o.sandbox, o.version = "seatbelt", "1.2.3"
+		o.config = parseHostConfig(`{"maxLineBytes": 70000, "maxInFlightCalls": 3}`)
+	})
+	result := h.handshake(nil)
+	wantValue(t, result, message{
+		"protocolVersion": "0.1",
+		"hostInfo":        message{"name": "lyrimuse-plugin-host", "version": "1.2.3", "runtime": "goja", "sandbox": "seatbelt"},
+		"apiVersions":     []any{"0.1"},
+		"capabilities":    message{"lyrics": message{"search": message{}, "getLyrics": message{}}, "heartbeat": message{}},
+		"limits":          message{"maxLineBytes": 70000.0, "maxInFlightCalls": 3.0},
+	})
+}
+
+func TestHostConfigCanOnlyTightenTheDeclaredLimits(t *testing.T) {
+	t.Parallel()
+	defaults := hostConfig{MaxLineBytes: defaultMaxLineBytes, MaxInFlightCalls: defaultMaxInFlightCalls}
+	for raw, want := range map[string]hostConfig{
+		``:                         defaults,
+		`null`:                     defaults,
+		`not json`:                 defaults,
+		`{"maxInFlightCalls": 1}`:  {MaxLineBytes: defaultMaxLineBytes, MaxInFlightCalls: 1},
+		`{"maxLineBytes": 65536}`:  {MaxLineBytes: 65536, MaxInFlightCalls: defaultMaxInFlightCalls},
+		`{"maxLineBytes": 65535}`:  defaults,
+		`{"maxLineBytes": 1e12}`:   defaults,
+		`{"maxInFlightCalls": 0}`:  defaults,
+		`{"maxInFlightCalls": 99}`: defaults,
+		`{"sandbox": "none", "jsTimeMs": 99999, "heapSoftBytes": 1e12, "maxInFlightCalls": 2}`: {MaxLineBytes: defaultMaxLineBytes, MaxInFlightCalls: 2},
+	} {
+		if got := parseHostConfig(raw); got != want {
+			t.Errorf("parseHostConfig(%q) = %+v, want %+v", raw, got, want)
+		}
+	}
+}
+
+func TestInitializeValidatesItsParams(t *testing.T) {
+	t.Parallel()
+	for name, adjust := range map[string]func(message){
+		"no protocolVersion":       func(p message) { delete(p, "protocolVersion") },
+		"protocolVersion number":   func(p message) { p["protocolVersion"] = 0.1 },
+		"no engineInfo":            func(p message) { delete(p, "engineInfo") },
+		"no capabilities":          func(p message) { delete(p, "capabilities") },
+		"no limits":                func(p message) { delete(p, "limits") },
+		"line limit too small":     func(p message) { p["limits"].(message)["maxLineBytes"] = 1024 },
+		"line limit too large":     func(p message) { p["limits"].(message)["maxLineBytes"] = maxMaxLineBytes + 1 },
+		"line limit fractional":    func(p message) { p["limits"].(message)["maxLineBytes"] = 70000.5 },
+		"no maxResultBytes":        func(p message) { delete(p["limits"].(message), "maxResultBytes") },
+		"zero in-flight requests":  func(p message) { p["limits"].(message)["maxInFlightHostRequests"] = 0 },
+		"negative heartbeat":       func(p message) { p["heartbeatIntervalMs"] = -5 },
+		"heartbeat not an integer": func(p message) { p["heartbeatIntervalMs"] = "1000" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := startInProcess(t, nil)
+			params := initializeParams()
+			adjust(params)
+			wantFailure(t, h.failure(h.request("initialize", params)), codeInvalidParams, "", "")
+			// 握手失败停在未握手状态:再来一次合规的照常成功。
+			h.handshake(nil)
+		})
+	}
+}
+
+func TestVersionMismatchKeepsTheHostUninitialized(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	params := initializeParams()
+	params["protocolVersion"] = "0.2"
+	f := h.failure(h.request("initialize", params))
+	wantFailure(t, f, codeInvalidParams, "reason", "unsupportedProtocolVersion")
+	wantValue(t, f.data["requested"], any("0.2"))
+	wantValue(t, f.data["supported"], any([]any{"0.1"}))
+	wantFailure(t, h.failure(h.request("plugin/load", loadParams("module.exports = {};"))), codeInvalidState, "state", "uninitialized")
+}
+
+func TestScriptDoesNotRunBeforeLoadSucceeds(t *testing.T) {
+	t.Parallel()
+	// 脚本一执行就写一条日志:握手、参数不合规的加载、版本对不上的加载都不许让它执行。
+	source := `console.log("the plugin ran"); module.exports = { lyrics: { async search() { return []; } } };`
+	h := startInProcess(t, nil)
+	wantFailure(t, h.failure(h.request("plugin/load", loadParams(source))), codeInvalidState, "state", "uninitialized")
+	h.handshake(nil)
+	wantFailure(t, h.failure(h.search("x")), codeInvalidState, "state", "ready")
+
+	wrongMedia := loadParams(source)
+	wrongMedia["source"].(message)["mediaType"] = "application/wasm"
+	wantFailure(t, h.failure(h.request("plugin/load", wrongMedia)), codeInvalidParams, "", "")
+
+	for _, apiVersion := range []any{"0.2", "1", 0.1, nil} {
+		wrongAPI := loadParams(source)
+		wrongAPI["manifest"].(message)["apiVersion"] = apiVersion
+		wantFailure(t, h.failure(h.request("plugin/load", wrongAPI)), codePluginError, "code", "UNSUPPORTED_API_VERSION")
+	}
+	for name, params := range map[string]message{
+		"no source":    {"manifest": message{"apiVersion": "0.1"}},
+		"no manifest":  {"source": message{"mediaType": "text/javascript", "text": source}},
+		"text missing": {"manifest": message{"apiVersion": "0.1"}, "source": message{"mediaType": "text/javascript"}},
+	} {
+		if f := h.failure(h.request("plugin/load", params)); f.code != codeInvalidParams {
+			t.Fatalf("%s: got %+v", name, f)
+		}
+	}
+	// 到这里脚本一次都没执行过:下一条来自 plugin-host 的报文才是它的那条日志。
+	loadID := h.request("plugin/load", loadParams(source))
+	wantValue(t, paramsOf(h.hostRequest("host/log"))["message"], any("the plugin ran"))
+	h.result(loadID)
+}
+
+func TestLoadFailuresLeaveTheHostReady(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.handshake(nil)
+	for source, want := range map[string]string{
+		`module.exports = { lyrics: { async search() { return [ } } };`: "SYNTAX_ERROR",
+		`export default { lyrics: {} };`:                                "SYNTAX_ERROR",
+		`throw new Error("top-level failure");`:                         "LOAD_FAILED",
+		`function f() { f(); } f();`:                                    "LOAD_FAILED",
+		`module.exports = { lyrics: { getLyrics: async () => ({}) } };`: "BAD_EXPORTS",
+		`module.exports = null;`:                                        "BAD_EXPORTS",
+		`module.exports = { lyrics: null };`:                            "BAD_EXPORTS",
+		`exports.search = async () => [];`:                              "BAD_EXPORTS",
+	} {
+		f := h.failure(h.request("plugin/load", loadParams(source)))
+		if f.code != codePluginError || f.data["code"] != want {
+			t.Fatalf("%s: got %+v, want %s", source, f, want)
+		}
+	}
+	wantFailure(t, h.failure(h.request("plugin/load", loadParams(`for (;;) {}`))), codeResourceExhausted, "limit", "jsTime")
+	wantFailure(t, h.failure(h.search("x")), codeInvalidState, "state", "ready")
+
+	// 导出可以挂在 exports 上,lyrics 可以是函数对象;加载成功后 this 是 lyrics 那个对象。
+	h.load(`function lyrics() {} lyrics.tag = "ns"; lyrics.search = async function () { return [{ id: this.tag, title: "t", artist: "" }]; };
+		exports.lyrics = lyrics;`)
+	result, _ := h.result(h.search("x")).(message)
+	wantValue(t, result["items"].([]any)[0].(message)["id"], any("ns"))
+	wantFailure(t, h.failure(h.request("plugin/load", loadParams(`module.exports = {};`))), codeInvalidState, "state", "loaded")
+	wantFailure(t, h.failure(h.request("lyrics/getLyrics", message{})), codeMethodNotFound, "reason", "notExported")
+}
+
+func TestCallParamsAreValidated(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.ready(valuePlugin(map[string]string{"x": `return 1;`}))
+	good := func() message {
+		return message{"call": message{"id": "c", "task": "t", "timeoutMs": 1000}, "query": queryFor("x"), "item": message{"id": "1"}}
+	}
+	for name, adjust := range map[string]func(message){
+		"no call":           func(p message) { delete(p, "call") },
+		"call.id number":    func(p message) { p["call"].(message)["id"] = 7 },
+		"no call.task":      func(p message) { delete(p["call"].(message), "task") },
+		"timeout zero":      func(p message) { p["call"].(message)["timeoutMs"] = 0 },
+		"timeout fraction":  func(p message) { p["call"].(message)["timeoutMs"] = 10.5 },
+		"timeout string":    func(p message) { p["call"].(message)["timeoutMs"] = "1000" },
+		"query not object":  func(p message) { p["query"] = "x" },
+		"query array":       func(p message) { p["query"] = []any{} },
+		"getLyrics no item": func(p message) { delete(p, "item") },
+	} {
+		method := "lyrics/search"
+		if strings.HasPrefix(name, "getLyrics") {
+			method = "lyrics/getLyrics"
+		}
+		params := good()
+		adjust(params)
+		if f := h.failure(h.request(method, params)); f.code != codeInvalidParams {
+			t.Fatalf("%s: got %+v", name, f)
+		}
+	}
+	wantValue(t, h.value(h.search("x")), any(1.0))
+}
+
+func TestCancelLetsTheScriptCleanUpAndAnswersCancelled(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"single-flight": `state.refreshing = true;
+			ctx.signal.addEventListener("abort", () => { state.sawAbort = ctx.signal.reason.name; });
+			try { await ctx.fetch("https://lyrics.example/token"); return "completed"; }
+			catch (e) { state.caught = e.name + ":" + e.code; return "swallowed"; }
+			finally { state.refreshing = false; }`,
+		"report": `return [state.refreshing, state.sawAbort, state.caught];`,
+		"after-cancel": `ctx.signal.addEventListener("abort", () => { state.late = "pending"; ctx.fetch("https://lyrics.example/late").catch((e) => { state.late = e.name; });
+				state.lateTimer = setTimeout(() => {}, 0); });
+			await new Promise(() => {});`,
+		"late": `return [state.late, state.lateTimer];`,
+	}))
+	id := h.search("single-flight")
+	fetch := h.hostRequest("host/fetch")
+	h.notify("$/cancelRequest", message{"id": id, "reason": "superseded"})
+	// 脚本接住了取消、正常返回,应答仍然是 -32800;用不着等满宽限期。
+	wantFailure(t, h.failure(id), codeCancelled, "", "")
+	// 引擎随后对那个 host/fetch 的 -32800 只销账,不再进脚本。
+	h.replyError(fetch, -32800, "cancelled", nil)
+	wantValue(t, h.value(h.search("report")), any([]any{false, "AbortError", "AbortError:-32800"}))
+
+	// 已取消的调用再发 host/* 请求:不上线,当场以 AbortError 结束;定时器不再挂。
+	id = h.search("after-cancel")
+	h.notify("$/cancelRequest", message{"id": id})
+	wantFailure(t, h.failure(id), codeCancelled, "", "")
+	wantValue(t, h.value(h.search("late")), any([]any{"AbortError", 0.0}))
+}
+
+func TestCancelGraceThenTheHostAnswersForTheScript(t *testing.T) {
+	t.Parallel()
+	// 执行时间上限给得远大于宽限期:要看的是宽限期到了被打断,不能让执行时间那条线抢先。
+	h := startInProcess(t, func(o *serverOptions) {
+		o.limits.jsTimePerCall = 10 * time.Second
+		o.limits.cancelGrace = 60 * time.Millisecond
+		o.limits.interruptHardKill = 5 * time.Second
+	})
+	h.ready(valuePlugin(map[string]string{
+		"hang":  `ctx.log("started"); await new Promise(() => {});`,
+		"spin":  `ctx.log("started"); for (;;) {}`,
+		"after": `return "alive";`,
+	}))
+	for _, title := range []string{"hang", "spin"} {
+		id := h.search(title)
+		h.hostRequest("host/log")
+		started := time.Now()
+		h.notify("$/cancelRequest", message{"id": id})
+		wantFailure(t, h.failure(id), codeCancelled, "", "")
+		if waited := time.Since(started); waited < 50*time.Millisecond {
+			t.Fatalf("%s: answered after %v, before the grace period", title, waited)
+		}
+	}
+	wantValue(t, h.value(h.search("after")), any("alive"))
+	// 取消已经应答过的、不存在的 id,取消别的类型的 id:都忽略。
+	h.notify("$/cancelRequest", message{"id": 2})
+	h.notify("$/cancelRequest", message{"id": 424242})
+	h.notify("$/cancelRequest", message{"id": "2"})
+	h.notify("$/cancelRequest", message{"id": nil})
+	h.notify("$/cancelRequest", message{})
+	h.sync()
+}
+
+func TestCancelOnlyTouchesTheCancelledCall(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"a": `try { await ctx.fetch("https://lyrics.example/a", { signal: ctx.signal }); } catch (e) { return "a:" + e.name; }`,
+		"b": `return "b:" + (await ctx.fetch("https://lyrics.example/b")).status;`,
+	}))
+	a := h.search("a")
+	h.hostRequest("host/fetch")
+	b := h.search("b")
+	fetchB := h.hostRequest("host/fetch")
+	h.notify("$/cancelRequest", message{"id": a})
+	// 脚本把 ctx.signal 明着传给了 fetch:引擎取消调用时会自己结掉它名下的请求,plugin-host 不为它发取消,
+	// 下一条就是调用的应答。
+	wantFailure(t, h.failure(a), codeCancelled, "", "")
+	h.reply(fetchB, textResponse(200, ""))
+	wantValue(t, h.value(b), any("b:200"))
+}
+
+func TestDeadlineIsEnforcedByTheHostItself(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"hang":      `ctx.signal.addEventListener("abort", () => { state.reason = ctx.signal.reason.name; }); await new Promise(() => {});`,
+		"throwLate": `try { await ctx.fetch("https://lyrics.example/slow"); } catch (e) { state.fetchError = e.name + ":" + e.code; throw e; }`,
+		"report":    `return [state.reason, state.fetchError];`,
+	}))
+	wantFailure(t, h.failure(h.searchWithin("hang", 40)), codeDeadlineExceeded, "", "")
+	id := h.searchWithin("throwLate", 40)
+	h.hostRequest("host/fetch")
+	// 过了截止引擎自己会结掉这次调用名下的请求,plugin-host 不为它们发取消:下一条就是调用的应答。
+	wantFailure(t, h.failure(id), codeDeadlineExceeded, "", "")
+	wantValue(t, h.value(h.search("report")), any([]any{"TimeoutError", "TimeoutError:-32801"}))
+}
+
+func TestShutdownCancelsCallsBeforeAnswering(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"fetch": `await ctx.fetch("https://lyrics.example/x"); return 1;`,
+		"hang":  `await new Promise(() => {});`,
+	}))
+	first := h.search("fetch")
+	h.hostRequest("host/fetch")
+	second := h.search("hang")
+	shutdown := h.request("shutdown", nil)
+	rejected := h.search("fetch")
+	seen := map[int]int{}
+	for len(seen) < 3 {
+		msg := h.next()
+		e, _ := msg["error"].(message)
+		code, _ := e["code"].(float64)
+		seen[idOf(msg)] = int(code)
+	}
+	// 收到 shutdown 之后不接新调用;在途的两个按取消应答,都排在 shutdown 的应答之前。
+	wantValue(t, seen, map[int]int{first: codeCancelled, second: codeCancelled, rejected: codeInvalidState})
+	wantValue(t, h.result(shutdown), any(nil))
+	wantFailure(t, h.failure(h.request("shutdown", nil)), codeInvalidState, "state", "shuttingDown")
+	h.notify("exit", nil)
+	wantValue(t, h.waitExit(), exitAfterShutdown)
+}
+
+func TestExitCodesFollowShutdown(t *testing.T) {
+	t.Parallel()
+	t.Run("exit without shutdown", func(t *testing.T) {
+		h := startInProcess(t, nil)
+		h.handshake(nil)
+		h.notify("exit", nil)
+		wantValue(t, h.waitExit(), exitWithoutShutdown)
+	})
+	t.Run("exit before the handshake", func(t *testing.T) {
+		h := startInProcess(t, nil)
+		h.notify("exit", nil)
+		wantValue(t, h.waitExit(), exitWithoutShutdown)
+	})
+	t.Run("engine disconnects", func(t *testing.T) {
+		h := startInProcess(t, nil)
+		h.handshake(nil)
+		h.in.Close()
+		wantValue(t, h.waitExit(), exitWithoutShutdown)
+	})
+	t.Run("engine disconnects after shutdown", func(t *testing.T) {
+		h := startInProcess(t, nil)
+		h.handshake(nil)
+		h.result(h.request("shutdown", nil))
+		h.in.Close()
+		wantValue(t, h.waitExit(), exitAfterShutdown)
+	})
+}
+
+func TestJSTimeBudgetIsPerCallAndCumulative(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"spin": `for (;;) {}`,
+		// 每一段都不到上限,加起来超了:等网络的时间不算,脚本执行的时间跨续体累计。
+		"slices": `for (let i = 0; i < 20; i++) { const until = Date.now() + 40; while (Date.now() < until) {} await ctx.fetch("https://lyrics.example/" + i); }
+			return "never";`,
+		"catch":  `try { for (;;) {} } catch (e) { return "caught"; } finally { state.finallyRan = true; }`,
+		"report": `return state.finallyRan === true;`,
+	}))
+	started := time.Now()
+	wantFailure(t, h.failure(h.search("spin")), codeResourceExhausted, "limit", "jsTime")
+	if waited := time.Since(started); waited < 140*time.Millisecond {
+		t.Fatalf("interrupted after %v, before the budget", waited)
+	}
+
+	id := h.search("slices")
+	for {
+		msg := h.next()
+		if msg["method"] == "host/fetch" {
+			h.reply(msg, textResponse(200, ""))
+			continue
+		}
+		if msg["method"] == "$/cancelRequest" {
+			continue
+		}
+		e, _ := msg["error"].(message)
+		if idOf(msg) != id || e["data"].(message)["limit"] != "jsTime" {
+			t.Fatalf("got %v", msg)
+		}
+		break
+	}
+
+	// 脚本的 try / catch / finally 接不住打断。
+	wantFailure(t, h.failure(h.search("catch")), codeResourceExhausted, "limit", "jsTime")
+	wantValue(t, h.value(h.search("report")), any(false))
+}
+
+func TestWaitingDoesNotCountAsJSTime(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = 30 * time.Millisecond })
+	// 等定时器、等引擎应答的时间不算脚本执行时间:睡上三倍预算,调用照常成功。
+	h.ready(valuePlugin(map[string]string{"x": `const started = Date.now(); await new Promise((r) => setTimeout(r, 90)); return Date.now() - started >= 85;`}))
+	wantValue(t, h.value(h.search("x")), any(true))
+}
+
+func TestInterruptedCallIsDeadAndItsRequestsAreCancelled(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"spin-after-fetch": `ctx.fetch("https://lyrics.example/pending").then(() => { state.resumed = true; }, () => { state.resumed = true; });
+			await null; for (;;) {}`,
+		"report": `return state.resumed === true;`,
+	}))
+	id := h.search("spin-after-fetch")
+	fetch := h.hostRequest("host/fetch")
+	wantFailure(t, h.failure(id), codeResourceExhausted, "limit", "jsTime")
+	// 引擎不知道这次调用为什么没了:plugin-host 为它名下还在途的请求发取消。
+	wantValue(t, paramsOf(h.hostRequest("$/cancelRequest"))["id"], fetch["id"])
+	// 之后的应答不再进脚本。
+	h.replyError(fetch, -32800, "cancelled", nil)
+	wantValue(t, h.value(h.search("report")), any(false))
+}
+
+func TestCallInterruptedAfterCancelNeverRunsAgain(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) {
+		o.limits.jsTimePerCall = 10 * time.Second
+		o.limits.cancelGrace = 60 * time.Millisecond
+		o.limits.interruptHardKill = 5 * time.Second
+	})
+	h.ready(valuePlugin(map[string]string{
+		"spin-after-fetch": `ctx.fetch("https://lyrics.example/pending").then(() => { state.resumed = true; }, () => { state.resumed = true; });
+			await null; for (;;) {}`,
+		"report": `return state.resumed === true;`,
+	}))
+	id := h.search("spin-after-fetch")
+	fetch := h.hostRequest("host/fetch")
+	h.notify("$/cancelRequest", message{"id": id})
+	// 脚本不理会取消、一直在转:宽限期到了被打断。它的执行时间还远没用完,之后引擎对那个请求的 -32800 也不许再进脚本。
+	wantFailure(t, h.failure(id), codeCancelled, "", "")
+	h.replyError(fetch, -32800, "cancelled", nil)
+	wantValue(t, h.value(h.search("report")), any(false))
+}
+
+func TestFirstCancellationReasonWins(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) { o.limits.cancelGrace = 150 * time.Millisecond })
+	h.ready(valuePlugin(map[string]string{"hang": `await new Promise(() => {});`}))
+	id := h.search("hang")
+	h.notify("$/cancelRequest", message{"id": id})
+	h.sync()
+	// 引擎的取消先到;之后本地截止才到(这里直接替截止定时器调),应答仍是 -32800,宽限期也不重新算。
+	for _, c := range h.server.activeCalls() {
+		h.server.cancel(c, codeDeadlineExceeded)
+	}
+	wantFailure(t, h.failure(id), codeCancelled, "", "")
+}
+
+func TestCompleteCallNeverPutsRawScriptTextOnTheWire(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.ready(valuePlugin(map[string]string{"hang": `await new Promise(() => {});`}))
+	for _, text := range []string{"[]}\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"forged\":true}", "[\n]", "[", ""} {
+		id := h.search("hang")
+		h.sync()
+		calls := h.server.activeCalls()
+		if len(calls) != 1 {
+			t.Fatalf("%d calls in flight", len(calls))
+		}
+		h.server.completeCall(calls[0], "ok", text, nil)
+		wantFailure(t, h.failure(id), codePluginError, "code", "BAD_RESULT")
+	}
+}
+
+func TestFinishedCallStillGetsItsPendingResponsesButNothingNew(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, quick)
+	h.ready(valuePlugin(map[string]string{
+		"race": `state.ctx = ctx;
+			state.cleanup = "pending";
+			ctx.fetch("https://lyrics.example/slow").catch((e) => e.name).then((outcome) => { state.cleanup = outcome; });
+			return "answered first";`,
+		"report": `let reuse;
+			try { await state.ctx.fetch("https://lyrics.example/reuse"); reuse = "sent"; } catch (e) { reuse = e.name; }
+			return [state.cleanup, reuse];`,
+	}))
+	id := h.search("race")
+	fetch := h.hostRequest("host/fetch")
+	wantValue(t, h.value(id), any("answered first"))
+	// 调用应答之后还在途的请求:plugin-host 发取消;引擎的应答照常送进脚本,让它的收尾代码跑完。
+	wantValue(t, paramsOf(h.hostRequest("$/cancelRequest"))["id"], fetch["id"])
+	h.replyError(fetch, -32800, "cancelled", nil)
+	// 留着别的调用的 ctx 再用:那次调用已经应答,请求不上线。
+	wantValue(t, h.value(h.search("report")), any([]any{"AbortError", "AbortError"}))
+}
+
+func TestCallStackLimitIsAScriptErrorAndTheRuntimeSurvives(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) { o.limits.maxCallStackSize = 200 })
+	h.ready(valuePlugin(map[string]string{
+		"recurse": `function f() { return f() + 1; } try { return f(); } catch (e) { return "caught"; }`,
+		"deep-ok": `function f(n) { return n === 0 ? 0 : 1 + f(n - 1); } return f(100);`,
+	}))
+	wantFailure(t, h.failure(h.search("recurse")), codePluginError, "code", "SCRIPT_ERROR")
+	wantValue(t, h.value(h.search("deep-ok")), any(100.0))
+}
+
+func TestMemorySoftLimitDiscardsTheRuntimeAndTheNextCallRebuildsIt(t *testing.T) {
+	h := startInProcess(t, func(o *serverOptions) {
+		o.limits.heapSoftBytes = heapObjectsBytes() + 96<<20
+		o.limits.heapHardBytes = 1 << 40
+		o.limits.heapPollInterval = 2 * time.Millisecond
+		o.limits.jsTimePerCall = 20 * time.Second
+	})
+	h.ready(`let generation = 0;` + valuePlugin(map[string]string{
+		"hog":    `generation++; const keep = []; for (let i = 0; i < 4096; i++) { keep.push(new Uint8Array(1 << 20)); await null; } return "not stopped";`,
+		"wait":   `generation++; await ctx.fetch("https://lyrics.example/slow"); return "not stopped";`,
+		"report": `return generation;`,
+	}))
+	waiting := h.search("wait")
+	fetch := h.hostRequest("host/fetch")
+	hog := h.search("hog")
+	// 作废的是整个 runtime:同一个 runtime 里在途的别的调用一起按内存超限应答,它们在途的请求各发一条取消。
+	seen := map[int]bool{}
+	for len(seen) < 3 {
+		msg := h.next()
+		if msg["method"] == "$/cancelRequest" {
+			wantValue(t, paramsOf(msg)["id"], fetch["id"])
+			seen[-1] = true
+			continue
+		}
+		e, _ := msg["error"].(message)
+		if code, _ := e["code"].(float64); int(code) != codeResourceExhausted || e["data"].(message)["limit"] != "memory" {
+			t.Fatalf("got %v", msg)
+		}
+		seen[idOf(msg)] = true
+	}
+	if !seen[waiting] || !seen[hog] {
+		t.Fatalf("answered %v", seen)
+	}
+	// 模块状态清空了:重建出来的 runtime 里 generation 从 0 起。进程和连接都还在。
+	wantValue(t, h.value(h.search("report")), any(0.0))
+}
+
+func TestMemoryLimitDuringLoadLeavesTheHostReady(t *testing.T) {
+	h := startInProcess(t, func(o *serverOptions) {
+		o.limits.heapSoftBytes = heapObjectsBytes() + 96<<20
+		o.limits.heapHardBytes = 1 << 40
+		o.limits.heapPollInterval = 2 * time.Millisecond
+		o.limits.jsTimePerCall = 20 * time.Second
+	})
+	h.handshake(nil)
+	hog := `const keep = []; for (let i = 0; i < 4096; i++) keep.push(new Uint8Array(1 << 20).fill(1, 0, 4096));`
+	wantFailure(t, h.failure(h.request("plugin/load", loadParams(hog))), codeResourceExhausted, "limit", "memory")
+	h.load(valuePlugin(map[string]string{"x": `return "loaded after all";`}))
+	wantValue(t, h.value(h.search("x")), any("loaded after all"))
+}
+
+func TestMemoryHardLimitExitsTheProcess(t *testing.T) {
+	h := startInProcess(t, func(o *serverOptions) {
+		o.limits.heapSoftBytes = 1 << 40
+		o.limits.heapHardBytes = heapObjectsBytes() + 64<<20
+		o.limits.heapPollInterval = 2 * time.Millisecond
+	})
+	h.ready(valuePlugin(map[string]string{"x": `const keep = []; for (let i = 0; i < 128; i++) keep.push(new Uint8Array(1 << 20));
+		await new Promise((r) => setTimeout(r, 2000)); return keep.length;`}))
+	h.search("x")
+	wantValue(t, h.waitExit(), exitMemory)
+}
+
+func TestScriptStuckInANativeCallExitsTheProcess(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) {
+		o.limits.jsTimePerCall = 30 * time.Millisecond
+		o.limits.interruptHardKill = 60 * time.Millisecond
+	})
+	// 不带比较函数的 sort 是一次原生调用,Interrupt 打不断它。
+	h.ready(valuePlugin(map[string]string{"x": `Array.from(new Float64Array(1500000)).sort(); return "sorted";`}))
+	h.search("x")
+	wantValue(t, h.waitExit(), exitUnresponsive)
+}
+
+func TestEngineDisconnectExitsEvenWhileTheScriptSpins(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = 10 * time.Second })
+	h.ready(valuePlugin(map[string]string{"spin": `ctx.log("spinning"); for (;;) {}`}))
+	h.search("spin")
+	h.hostRequest("host/log")
+	started := time.Now()
+	h.in.Close()
+	wantValue(t, h.waitExit(), exitWithoutShutdown)
+	if waited := time.Since(started); waited > 5*time.Second {
+		t.Fatalf("exit took %v: it waited for the script", waited)
+	}
+}
+
+func TestReaderAnswersWhileTheScriptSpins(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = 10 * time.Second })
+	h.handshake(func(p message) { p["heartbeatIntervalMs"] = 50 })
+	h.load(valuePlugin(map[string]string{"spin": `ctx.log("spinning"); for (;;) {}`}))
+	spin := h.search("spin")
+	h.hostRequest("host/log")
+	started := time.Now()
+	// 事件循环正被死循环占着:状态不对的请求、不认识的方法、在途 id 重复、畸形的行,读线程自己就答了。
+	wantFailure(t, h.failure(h.request("initialize", initializeParams())), codeInvalidState, "state", "loaded")
+	wantFailure(t, h.failure(h.request("no/such", nil)), codeMethodNotFound, "", "")
+	h.send(message{"jsonrpc": "2.0", "id": spin, "method": "lyrics/search", "params": message{}})
+	wantFailure(t, h.failure(spin), codeInvalidRequest, "reason", "duplicateId")
+	if waited := time.Since(started); waited > 5*time.Second {
+		t.Fatalf("the reader waited %v for the script", waited)
+	}
+	// 心跳照发,报的是正在跑的那一段已经用掉的时间。
+	var beat message
+	for beat == nil {
+		line, ok := h.nextLine()
+		if !ok {
+			t.Fatal("output closed")
+		}
+		if strings.Contains(string(line), `"$/heartbeat"`) {
+			beat = message{}
+			if !strings.Contains(string(line), fmt.Sprintf(`"id":"c%d"`, spin)) || strings.Contains(string(line), `"jsTimeMs":0}`) {
+				t.Fatalf("heartbeat: %s", line)
+			}
+		}
+	}
+	// 取消也是读线程收的:脚本还在转,过了宽限期被打断。
+	h.notify("$/cancelRequest", message{"id": spin})
+	wantFailure(t, h.failure(spin), codeCancelled, "", "")
+}
+
+func TestHeartbeatStopsWhenNoCallIsInFlight(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.handshake(func(p message) { p["heartbeatIntervalMs"] = 1 })
+	if got := h.server.engineLimits().heartbeat; got != 50*time.Millisecond {
+		t.Fatalf("a 1 ms heartbeat interval became %v, want the 50 ms floor", got)
+	}
+	h.load(valuePlugin(map[string]string{"x": `return (await ctx.fetch("https://lyrics.example/x")).status;`}))
+	id := h.search("x")
+	fetch := h.hostRequest("host/fetch")
+	// 间隔给的是 1 毫秒,实际不低于 50 毫秒:在途期间至少来一次,带堆大小和这次调用的 id。
+	var beat message
+	for beat == nil {
+		line, _ := h.nextLine()
+		if strings.Contains(string(line), `"$/heartbeat"`) {
+			beat = message{}
+			if !strings.Contains(string(line), `"heapBytes":`) || !strings.Contains(string(line), fmt.Sprintf(`"calls":[{"id":"c%d","jsTimeMs":`, id)) {
+				t.Fatalf("heartbeat: %s", line)
+			}
+		}
+	}
+	h.reply(fetch, textResponse(200, ""))
+	wantValue(t, h.value(id), any(200.0))
+	// 调用结束之后不再发:定时器再到点一次(这里直接调它),线上没有新的一行,也不再续下一次。
+	h.server.heartbeat()
+	h.server.mu.Lock()
+	rearmed := h.server.heartbeatTimer != nil
+	h.server.mu.Unlock()
+	if rearmed {
+		t.Fatal("the heartbeat timer is still armed with no call in flight")
+	}
+	line, _ := h.nextLineAfterSync()
+	if strings.Contains(line, "heartbeat") {
+		t.Fatalf("heartbeat with no call in flight: %s", line)
+	}
+}
+
+func TestInFlightLimitsAreEnforcedOnBothSides(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, func(o *serverOptions) { o.config = parseHostConfig(`{"maxInFlightCalls": 2}`) })
+	h.handshake(func(p message) { p["limits"].(message)["maxInFlightHostRequests"] = 2 })
+	h.load(valuePlugin(map[string]string{
+		"hang": `await ctx.fetch("https://lyrics.example/hang"); return 1;`,
+		"three": `const results = await Promise.allSettled([ctx.fetch("https://lyrics.example/1"), ctx.fetch("https://lyrics.example/2")]);
+			return results.map((r) => r.status === "fulfilled" ? r.value.status : r.reason.limit);`,
+	}))
+	first := h.search("hang")
+	held := h.hostRequest("host/fetch")
+	second := h.search("three")
+	// 引擎只许 2 个 host/* 请求同时在途:已经有一个了,这次调用的第二个请求不上线,当场按 inFlightHostRequests 失败。
+	only := h.hostRequest("host/fetch")
+	wantFailure(t, h.failure(h.search("hang")), codeResourceExhausted, "limit", "inFlightCalls")
+	h.reply(only, textResponse(200, ""))
+	wantValue(t, h.value(second), any([]any{200.0, "inFlightHostRequests"}))
+	h.reply(held, textResponse(200, ""))
+	wantValue(t, h.value(first), any(1.0))
+}
+
+func TestOversizedResultsAndRequestsNeverGoOnTheWire(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.handshake(func(p message) {
+		p["limits"].(message)["maxResultBytes"] = 2000
+		p["limits"].(message)["maxLineBytes"] = 65536
+	})
+	h.load(valuePlugin(map[string]string{
+		"big-result": `return "x".repeat(2000);`,
+		"fits":       `return "x".repeat(1900);`,
+		"big-request": `try { await ctx.fetch("https://lyrics.example/x", { method: "POST", body: "x".repeat(70000) }); return "sent"; }
+			catch (e) { return [e.code, e.limit]; }`,
+	}))
+	wantFailure(t, h.failure(h.search("big-result")), codeResourceExhausted, "limit", "resultBytes")
+	h.result(h.search("fits"))
+	wantValue(t, h.value(h.search("big-request")), any([]any{-32802.0, "lineBytes"}))
+}
+
+func TestResponseThatDoesNotFitTheEngineLineLimitBecomesLineBytes(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.handshake(func(p message) { p["limits"].(message)["maxLineBytes"] = 65536 })
+	h.load(valuePlugin(map[string]string{"x": `return "x".repeat(70000);`}))
+	wantFailure(t, h.failure(h.search("x")), codeResourceExhausted, "limit", "lineBytes")
+}

@@ -15,3 +15,16 @@ toolchain go1.27.4
 // GODEBUG 默认值仍按 go1.22(TLS 不发后量子密钥交换等),换工具链不顺带改联网行为;工具链已删掉的几项
 // (asynctimerchan、tls3des 等)不受这一行管。要换默认值单独改这一行,并真机实测各歌词源。
 godebug default=go1.22
+
+require (
+	github.com/dlclark/regexp2/v2 v2.11.0
+	github.com/dop251/goja v0.0.0-20261122121755-dcce7f63c23a
+	github.com/dop251/goja_nodejs v0.0.0-20260918173711-b481721df8a2
+)
+
+require (
+	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
+	github.com/google/pprof v0.0.0-20240727154555-813a5fbdbec8 // indirect
+	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
+)

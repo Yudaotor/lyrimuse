@@ -8,8 +8,8 @@ THIRD_PARTY_LICENSES 一个文件满足它(build.sh 拷进 Contents/Resources/,�
 等发出去才被人指出来。这里把三处依赖来源机械对一遍:
   1. lyrimuse/Package.resolved 每个 pin 的 identity(SPM 包:静态链接或嵌入 framework);
   2. lyrimuse/build.sh 里 `brew install <名字>`(拷进包的外部二进制,现为 media-control);
-  3. lyrimuse-engine/go.mod 的 require(直接 + 间接都算,编进二进制的都要声明;现为空,
-     引擎零外部依赖、go.sum 是空文件)。
+  3. lyrimuse-engine/go.mod 的 require(直接 + 间接都算,编进二进制的都要声明;引擎主包零外部依赖,
+     现有的几项都只链接进同一模块里的 plugin-host)。
 名字在 THIRD_PARTY_LICENSES 里出现一次(不区分大小写)就算声明过;只查"提到没提到",许可证文本
 对不对仍靠人。反向(声明了但已经不用)不查:多一条声明没有合规风险。
 顺带确认 build.sh 还在拷这个文件 —— 不拷的话上面全部白查。

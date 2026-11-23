@@ -35,8 +35,8 @@ import (
 // 不限于"正在用 QQ 音乐播放":SONGS 是持久曲库(收藏歌单 + 最近播放),用 Apple Music 放
 // 一首在 QQ 里收藏过的歌,一样查得到 mid。
 //
-// 为什么 exec /usr/bin/sqlite3 而不是引一个 SQLite 驱动:这个 module 至今**零外部依赖**
-// (go.mod 里一条 require 都没有),为读 5 个字段引入 cgo 驱动或一个纯 Go 的 SQLite 实现
+// 为什么 exec /usr/bin/sqlite3 而不是引一个 SQLite 驱动:引擎主包**零外部依赖**
+// (go.mod 里的 require 都只链接进同一模块里的 plugin-host),为读 5 个字段引入 cgo 驱动或一个纯 Go 的 SQLite 实现
 // 都不划算;而 exec 系统自带命令本来就是这个仓库的既有做法(plutil / scutil /
 // defaults / pgrep)。
 //
