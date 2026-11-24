@@ -111,7 +111,7 @@ instrumental: lrclib qq netease migu kugou
 songwriters: applemusic amll deezer
 priorityPlayerLocal: kkbox spotify amazon lxmusic
 priorityFile: localfile
-playerNoVocals: netease qq applemusic soda spotify
+playerNoVocals: netease qq applemusic spotify
 peerGroup chinese: netease qq kugou kuwo migu soda
 peerGroup global: lrclib lyricfind deezer applemusic
 hostRate api.megalobiz.com: {0.4 6 2}

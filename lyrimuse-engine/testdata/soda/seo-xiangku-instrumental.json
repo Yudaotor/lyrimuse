@@ -1,0 +1,25 @@
+{
+ "lyric": {
+  "type": "lrc"
+ },
+ "seo_track": {
+  "track": {
+   "id": "7405520409556486160",
+   "name": "想哭",
+   "duration": 214840,
+   "vocal": 2,
+   "preview": {
+    "start": 35328,
+    "duration": 30001
+   },
+   "artists": [
+    {
+     "name": "陈奕迅"
+    }
+   ],
+   "album": {
+    "name": "Sound & Sight"
+   }
+  }
+ }
+}

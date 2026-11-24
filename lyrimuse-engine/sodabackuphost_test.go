@@ -23,6 +23,7 @@ func TestSodaSearchAsksBackupHostWhenPrimaryHasNoMatch(t *testing.T) {
 		savedSearch, savedLyrics, savedSug := sodaSearchCache, sodaCache, sodaSuggestLyrics
 		sodaSearchCache, sodaCache, sodaSuggestLyrics = map[string]sodaSearchCacheEntry{}, map[string]sodaResult{}, map[string]sodaResult{}
 		t.Cleanup(func() { sodaSearchCache, sodaCache, sodaSuggestLyrics = savedSearch, savedLyrics, savedSug })
+		resetSodaLyricNoneCache(t)
 		return withKugouFake(t, func(target string) (int, string) {
 			switch target {
 			case primary:

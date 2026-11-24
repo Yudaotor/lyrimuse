@@ -77,6 +77,10 @@ const (
 	instrumentalPlaceholder
 	// instrumentalNoBodyNoVocals:没交带时间轴的正文,曲目信息说这一条没有人声(结果的 noVocals)。正文只有署名行的不算。
 	instrumentalNoBodyNoVocals
+	// instrumentalFallbackNoVocals:报了有曲无词、身份来自播放器本机数据、曲目信息说这一条没有人声。不搭纯音乐标记,只给有曲无词
+	// 那条伪候选带上 NoVocalsFallback,这一轮谁都没有能用的词、也没有别的纯音乐说法时才由 instrumentalFromScored 采用(汽水,
+	// 09 章决策 423)。
+	instrumentalFallbackNoVocals
 )
 
 func (s instrumentalSignals) has(bit instrumentalSignals) bool { return s&bit != 0 }

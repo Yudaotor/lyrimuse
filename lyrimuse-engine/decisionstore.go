@@ -342,8 +342,6 @@ func removeDecisionSidecar(key string) {
 
 // externalizeDecisionsAtStartup:常驻进程启动时把存量里还带明细的判决拆出去(一次性:拆过之后主缓存
 // 里就没有明细了,再启动是空转一遍廉价的检查),然后清掉没有对应条目的旁路文件。
-//
-// 必须排在 migrateSodaCoverURLs 之后:那道迁移扫的是内存里的候选 cover_url,拆完之后就扫不到了。
 func externalizeDecisionsAtStartup() {
 	enrichMu.Lock()
 	pending := 0

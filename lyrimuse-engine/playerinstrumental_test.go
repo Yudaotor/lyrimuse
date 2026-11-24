@@ -174,7 +174,6 @@ func TestPlayerInstrumentalEachPlayer(t *testing.T) {
 	}{
 		{playerQQMusic, "qq", lyricSourceResult{source: "qq", noVocals: true, identityFromLocalClient: true}},
 		{playerQQMusic, "qq", lyricSourceResult{source: "qq", instrumental: true, identityFromLocalClient: true}},
-		{playerSoda, "soda", lyricSourceResult{source: "soda", noVocals: true, identityFromLocalClient: true}},
 		{playerAppleMusic, "applemusic", lyricSourceResult{source: "applemusic", noVocals: true, identityFromLocalClient: true}},
 		{playerSpotify, spotifyLocalLyricsSource, lyricSourceResult{source: spotifyLocalLyricsSource, noVocals: true, identityFromLocalClient: true}},
 	}

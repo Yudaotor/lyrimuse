@@ -12,6 +12,13 @@ const sodaTestLyricContent = `[19650,6850]<0,370,0>当<680,370,0>我<1640,210,0>
 [27410,6970]<0,370,0>伤<720,370,0>你<2400,330,0>最<2730,320,0>多<3840,370,0>欠<4640,370,0>你<5560,370,0>最<6600,370,0>多
 [50050,2400]<0,320,0>I'm <320,290,0>so <610,1790,0>sorry`
 
+// resetSodaLyricNoneCache:用例开始和结束时清空汽水「问成了、没给词」的进程内缓存。
+func resetSodaLyricNoneCache(t *testing.T) {
+	t.Helper()
+	sodaLyricNoneCache.reset()
+	t.Cleanup(sodaLyricNoneCache.reset)
+}
+
 func sodaTestResponse(content string) sodaSeoTrackResponse {
 	var r sodaSeoTrackResponse
 	r.Lyric.Content = content
@@ -127,16 +134,6 @@ func TestSodaCoverURL(t *testing.T) {
 	}
 	if got := sodaCoverURL("tos/x", []string{"http://insecure/", "https://p6-luna.douyinpic.com/img"}, "tplv-other"); got != "https://p6-luna.douyinpic.com/img/tos/x~tplv-other-"+sodaCoverTransform {
 		t.Errorf("应取第一个 https 前缀并补斜杠, got %q", got)
-	}
-	for u, want := range map[string]bool{
-		"https://p3-luna.douyinpic.com/img/tos-cn-v-2774c002/abc":                                    true,
-		"https://p3-luna.douyinpic.com/img/tos-cn-v-2774c002/abc~tplv-b829550vbb-resize:800:800.jpg": false,
-		"https://p2.music.126.net/x.jpg":                                                             false,
-		"":                                                                                           false,
-	} {
-		if got := sodaCoverNeedsTransform(u); got != want {
-			t.Errorf("sodaCoverNeedsTransform(%q) = %v, want %v", u, got, want)
-		}
 	}
 }
 

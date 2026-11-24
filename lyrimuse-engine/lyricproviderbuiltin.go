@@ -167,10 +167,12 @@ func builtinLyricProviderList() []LyricProvider {
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldSourceDuration | fieldAlbum | fieldCover | fieldLocalIdentity,
 			Translation: translationFixed, TranslationLang: "zh",
+			// 汽水把没录词的有人声歌也标成 vocal==2:只当兜底,不是播放器级的纯音乐信号(不带 privPlayerNoVocals),见 09 章决策 423。
+			Instrumental: instrumentalFallbackNoVocals,
 		},
 		PeerGroup: peerGroupChinese,
 		Probe:     &ProbeTrack{Artist: "陈奕迅", Title: "十年"},
-	}, privLocalClientIdentity|privPlaybackTrackIDs|privPlayerNoVocals)})
+	}, privLocalClientIdentity|privPlaybackTrackIDs)})
 
 	r.implement(vibeProvider{desc: r.registerBuiltin(&ProviderDescriptor{
 		Name: lyricSourceVibe, Order: 12, TieRank: 11, DefaultPriorityRank: 12,

@@ -78,13 +78,13 @@ func TestSodaSuggestCandidates(t *testing.T) {
 		{"5", "Love Story (Taylor Swift)"},
 		{"2", "Love Story - Taylor Swift"},
 	}
-	got := sodaSuggestCandidates(sugs, "Taylor Swift", "Love Story (Taylor's Version)", map[string]bool{"5": true}, 3)
-	// 提示里没有歌名的不问;含歌手的排前面;问过的跳过;重复的只算一次;最多 limit 条。
-	if want := []string{"2", "1", "4"}; !slices.Equal(got, want) {
-		t.Errorf("got %v, want %v", got, want)
+	withArtist, rest := sodaSuggestCandidates(sugs, "Taylor Swift", "Love Story (Taylor's Version)", map[string]bool{"5": true}, 3)
+	// 提示里没有歌名的不问;含歌手的单独一组排前面;问过的跳过;重复的只算一次;两组合计最多 limit 条。
+	if !slices.Equal(withArtist, []string{"2"}) || !slices.Equal(rest, []string{"1", "4"}) {
+		t.Errorf("got %v + %v, want [2] + [1 4]", withArtist, rest)
 	}
-	if got := sodaSuggestCandidates(sugs, "Taylor Swift", "Love Story", nil, 1); !slices.Equal(got, []string{"2"}) {
-		t.Errorf("limit 1: got %v", got)
+	if withArtist, rest := sodaSuggestCandidates(sugs, "Taylor Swift", "Love Story", nil, 1); !slices.Equal(withArtist, []string{"2"}) || len(rest) != 0 {
+		t.Errorf("limit 1: got %v + %v", withArtist, rest)
 	}
 }
 
@@ -122,6 +122,7 @@ func sodaSuggestFake(t *testing.T, searchStatus int, searchBody, sugBody string,
 	savedSearch, savedLyrics, savedMeta, savedSugLyrics := sodaSearchCache, sodaCache, sodaSuggestMeta, sodaSuggestLyrics
 	sodaSearchCache, sodaCache, sodaSuggestMeta = map[string]sodaSearchCacheEntry{}, map[string]sodaResult{}, map[string]sodaSearchItem{}
 	sodaSuggestLyrics = map[string]sodaResult{}
+	resetSodaLyricNoneCache(t)
 	savedDrift := parserDrift
 	parserDrift = map[string]*parserDriftEntry{}
 	t.Cleanup(func() {
@@ -158,7 +159,8 @@ const sodaTestSugSorry = `{"status_info":{},"sugs":[
 	{"suggestion":"Sorry 方大同","content_type":"track","entity":{"track":{"id":"82"}}},
 	{"suggestion":"方大同","content_type":"artist","entity":{"artist":{"id":"83"}}}]}`
 
-// 整页搜索回 200 + 空应答体:改问联想,问到的那条取得到词;取词不再问一遍 seo_track;整页搜索记一次认不出。
+// 整页搜索回 200 + 空应答体:改问联想,提示里带歌手的那条对上了就不问其余的,取得到词;取词不再问一遍 seo_track;
+// 整页搜索记一次认不出。
 func TestSodaSearchFallsBackToSuggestWhenSearchRefused(t *testing.T) {
 	f := sodaSuggestFake(t, http.StatusOK, "", sodaTestSugSorry, map[string]sodaSeoTrackResponse{
 		"81": sodaTestSeoFor("81", "Sorry", "Justin Bieber", 200000, sodaTestLyricContent),
@@ -169,8 +171,8 @@ func TestSodaSearchFallsBackToSuggestWhenSearchRefused(t *testing.T) {
 		t.Fatalf("该从联想找到方大同那条并取到词, got %+v", r)
 	}
 	seo := "https://" + sodaSeoTrackHost + sodaSeoTrackPath
-	if n := f.count(seo); n != 2 {
-		t.Errorf("两条候选各问一次 seo_track、取词不再问, 实际 %d 次", n)
+	if n := f.count(seo); n != 1 {
+		t.Errorf("只问带歌手的那条、取词不再问, 实际 %d 次 seo_track", n)
 	}
 	if n := f.count("https://" + sodaSearchHost + sodaSuggestPath); n != 1 {
 		t.Errorf("第一个联想词就找到了,不该再换词, 实际问了 %d 次", n)
@@ -268,7 +270,10 @@ func TestSodaSuggestRefusalTripsEndpointBreaker(t *testing.T) {
 
 // 联想的候选有一条 seo_track 没问成:手上的照用,搜索结果不缓存。
 func TestSodaSuggestPartialLookupNotCached(t *testing.T) {
-	sodaSuggestFake(t, http.StatusOK, "", sodaTestSugSorry, map[string]sodaSeoTrackResponse{
+	sug := `{"status_info":{},"sugs":[
+		{"suggestion":"Sorry 方大同","content_type":"track","entity":{"track":{"id":"82"}}},
+		{"suggestion":"Sorry - Live 方大同","content_type":"track","entity":{"track":{"id":"84"}}}]}`
+	sodaSuggestFake(t, http.StatusOK, "", sug, map[string]sodaSeoTrackResponse{
 		"82": sodaTestSeoFor("82", "Sorry", "方大同", 222653, sodaTestLyricContent),
 	})
 	items, _, err := sodaSearchVia(qqRoundCtx(), sodaSearchHosts, "方大同", "Sorry")

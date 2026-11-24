@@ -59,7 +59,7 @@ func TestPlayerInstrumentalSourceFollowsRegistry(t *testing.T) {
 }
 
 // 开搜前的无人声提示:网易云客户端曲库里带无人声位的一首、汽水播放队列缓存里 vocal==2 的一首、两边都没有的一首,在每个
-// 播放器下问一遍,跟迁移前按播放器写的那一版(expectedPlayerLocalNoVocalsHint)一样。
+// 播放器下问一遍,跟期望的那一版(expectedPlayerLocalNoVocalsHint)一样。汽水的 vocal==2 只当兜底,不给提示(09 章决策 423)。
 func TestPreSearchNoVocalsHintMatchesExpected(t *testing.T) {
 	saveRankState(t)
 	var m map[string]any
@@ -100,7 +100,7 @@ func TestPreSearchNoVocalsHintMatchesExpected(t *testing.T) {
 			}
 		}
 	}
-	if hinted[playerNetease] != 2 || hinted[playerSoda] != 1 || len(hinted) != 2 {
-		t.Errorf("该只有网易云(两首写法)和汽水(一首)在放时有提示,实际 %v", hinted)
+	if hinted[playerNetease] != 2 || len(hinted) != 1 {
+		t.Errorf("该只有网易云(两首写法)在放时有提示,实际 %v", hinted)
 	}
 }

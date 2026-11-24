@@ -891,7 +891,7 @@ func descriptorCandidateShape(d *ProviderDescriptor) lyricSourceCandidateShape {
 		shape.baked, shape.translation = "adopt", ""
 	}
 	var signals []string
-	for i, bit := range []instrumentalSignals{instrumentalDeclared, instrumentalCreditsNoVocals, instrumentalPlaceholder, instrumentalNoBodyNoVocals} {
+	for i, bit := range []instrumentalSignals{instrumentalDeclared, instrumentalCreditsNoVocals, instrumentalPlaceholder, instrumentalNoBodyNoVocals, instrumentalFallbackNoVocals} {
 		if as.Instrumental.has(bit) {
 			signals = append(signals, rankShapeInstrumentalSignals[i])
 		}
@@ -960,7 +960,8 @@ func TestProviderRegistryAssemblyMatchesShapes(t *testing.T) {
 		if as.Reads.has(fieldBackground) && d.ParenBackground {
 			t.Errorf("%s:自带背景人声轨的源不拆括号背景人声", d.Name)
 		}
-		if (as.Instrumental != 0) != (d.InstrumentalRank > 0) {
+		// 有曲无词兜底不搭标记,不要名次。
+		if (as.Instrumental&^instrumentalFallbackNoVocals != 0) != (d.InstrumentalRank > 0) {
 			t.Errorf("%s:搭纯音乐标记的说法(%b)和搭车的名次(%d)要同时有", d.Name, as.Instrumental, d.InstrumentalRank)
 		}
 		accept := ""
@@ -1358,7 +1359,7 @@ func TestProviderRegistryPrivilegesMatchExpected(t *testing.T) {
 		lyricSourceMigu:          0,
 		lyricSourceDeezer:        0,
 		lyricSourceAppleMusic:    privLocalClientIdentity | privPlaybackTrackIDs | privPlayerNoVocals | privRefetchByID,
-		lyricSourceSoda:          privLocalClientIdentity | privPlaybackTrackIDs | privPlayerNoVocals,
+		lyricSourceSoda:          privLocalClientIdentity | privPlaybackTrackIDs,
 		lyricSourceVibe:          0,
 		lyricSourceGenie:         0,
 		lyricSourcePetitLyrics:   0,

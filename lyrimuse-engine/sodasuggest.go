@@ -23,10 +23,11 @@ import (
 //   - 查询词歌名在前、歌手在后(「歌手 歌名」排不上原曲);先带版本、署名括号问(提示里常写着「feat. 某某」),
 //     再去掉所有括号问,还没有就只按歌名问,
 //     问到歌名、歌手、版本都对得上的就停(sodaSuggestQueries / sodaSuggestFound);
-//   - 提示里含着去括号歌名的曲目才去问 `seo_track`,一次最多 sodaSuggestMaxLookups 条,并发问;`seo_track` 给的歌名、
-//     歌手、专辑、时长、试听段拼成跟整页搜索同一个形状的 sodaSearchItem,之后的身份闸、排序、试听段挑选都不分来路;
-//   - 问到的歌词先放进有上限的 sodaSuggestLyrics(按曲目 id,上限 sodaSuggestLyricsMax),选中那首取词时由 sodaLyricByID
-//     挪进 sodaCache,不再问一遍。见 09 章决策 375、381。
+//   - 提示里含着去括号歌名的曲目才去问 `seo_track`,一次最多 sodaSuggestMaxLookups 条,分两段并发问:先问提示里也含着
+//     歌手的那几条,问到对得上的(sodaSuggestFound)就不问其余的;`seo_track` 给的歌名、歌手、专辑、时长、试听段拼成跟整页
+//     搜索同一个形状的 sodaSearchItem,之后的身份闸、排序、试听段挑选都不分来路;
+//   - 问到的取词结果(有词的,和答了、有这首没词的)先放进有上限的 sodaSuggestLyrics(按曲目 id,上限 sodaSuggestLyricsMax),
+//     选中那首取词时由 sodaLyricByID 挪进 sodaCache(没词的挪进 sodaLyricNoneCache),不再问一遍。见 09 章决策 375、381、423。
 
 const (
 	// sodaSuggestPath:搜索联想。主机同整页搜索(sodaSearchHosts)。
@@ -39,8 +40,8 @@ const (
 	sodaSuggestParserName = "soda-search-suggest"
 	// sodaSuggestMetaMax:按 id 记住问到的曲目信息,满了整张清掉。别名轮、备用主机那一轮会拿同一批 id 再问。
 	sodaSuggestMetaMax = 512
-	// sodaSuggestLyricsMax:问联想时顺带拿到的词先放这张表(受 sodaMu 保护),满了整张清掉;选中那首取词时才挪进 sodaCache,
-	// 没选中的候选不在常驻进程里一直留着(见 09 章决策 381)。
+	// sodaSuggestLyricsMax:问联想时顺带拿到的取词结果先放这张表(受 sodaMu 保护),满了整张清掉;选中那首取词时才挪进
+	// sodaCache 或 sodaLyricNoneCache,没选中的候选不在常驻进程里一直留着(见 09 章决策 381)。
 	sodaSuggestLyricsMax = 32
 )
 
@@ -127,12 +128,11 @@ func sodaSuggestQueries(artist, title string) []string {
 	return out
 }
 
-// sodaSuggestCandidates 挑出值得问 seo_track 的曲目:提示里含着去括号的歌名,没问过;提示里也含着歌手的排前面,
-// 其余保持联想自己的顺序;最多 limit 条。纯函数。
-func sodaSuggestCandidates(sugs []sodaSuggestion, artist, title string, seen map[string]bool, limit int) []string {
+// sodaSuggestCandidates 挑出值得问 seo_track 的曲目:提示里含着去括号的歌名,没问过;提示里也含着歌手的(withArtist)
+// 排前面,其余(rest)保持联想自己的顺序;两组合计最多 limit 条。纯函数。
+func sodaSuggestCandidates(sugs []sodaSuggestion, artist, title string, seen map[string]bool, limit int) (withArtist, rest []string) {
 	core := normLoose(sodaSuggestTitle(title))
 	first := normLoose(primaryCreditedArtist(artist))
-	var withArtist, rest []string
 	for _, s := range sugs {
 		if seen[s.ID] || slices.Contains(withArtist, s.ID) || slices.Contains(rest, s.ID) {
 			continue
@@ -147,11 +147,13 @@ func sodaSuggestCandidates(sugs []sodaSuggestion, artist, title string, seen map
 			rest = append(rest, s.ID)
 		}
 	}
-	out := append(withArtist, rest...)
-	if len(out) > limit {
-		out = out[:limit]
+	if len(withArtist) > limit {
+		withArtist = withArtist[:limit]
 	}
-	return out
+	if len(rest) > limit-len(withArtist) {
+		rest = rest[:limit-len(withArtist)]
+	}
+	return withArtist, rest
 }
 
 // sodaSuggestFound:已经问到歌名、歌手、版本都对得上的曲目,不用再换联想词。纯函数。
@@ -188,16 +190,25 @@ func sodaSearchBySuggest(ctx context.Context, hosts []string, artist, title stri
 		if err != nil {
 			return items, answered, err
 		}
-		ids := sodaSuggestCandidates(sugs, artist, title, seen, limit)
-		for _, id := range ids {
-			seen[id] = true
+		withArtist, rest := sodaSuggestCandidates(sugs, artist, title, seen, limit)
+		found := false
+		for _, ids := range [][]string{withArtist, rest} {
+			if len(ids) == 0 {
+				continue
+			}
+			for _, id := range ids {
+				seen[id] = true
+			}
+			got, err := sodaLookupSuggested(ctx, ids)
+			items = append(items, got...)
+			if err != nil {
+				lookupErr = err
+			}
+			if found = sodaSuggestFound(items, artist, title); found || ctx.Err() != nil {
+				break
+			}
 		}
-		got, err := sodaLookupSuggested(ctx, ids)
-		items = append(items, got...)
-		if err != nil {
-			lookupErr = err
-		}
-		if sodaSuggestFound(items, artist, title) || ctx.Err() != nil {
+		if found || ctx.Err() != nil {
 			break
 		}
 	}
@@ -270,7 +281,7 @@ func sodaLookupSuggested(ctx context.Context, ids []string) ([]sodaSearchItem, e
 }
 
 // sodaSuggestedItem 问一条曲目的 seo_track。ok=false、err=nil:应答认不出这个 id(下架、端点换了形状),跳过。
-// 有词的那份先放进 sodaSuggestLyrics(跟 sodaLyricByID 取到的是同一份、带译文),选中时由 sodaLyricByID 挪进 sodaCache。
+// 取词结果(有词的带译文,没词的带曲目信息)先放进 sodaSuggestLyrics,选中时由 sodaLyricByID 挪走,不再问一遍。
 func sodaSuggestedItem(ctx context.Context, id string) (sodaSearchItem, bool, error) {
 	sodaSuggestMetaMu.Lock()
 	it, ok := sodaSuggestMeta[id]
@@ -295,7 +306,7 @@ func sodaSuggestedItem(ctx context.Context, id string) (sodaSearchItem, bool, er
 	if !ok {
 		return sodaSearchItem{}, false, nil
 	}
-	if r, _, broken := sodaParseSeoTrack(body); !broken && !r.empty() {
+	if r, _, broken := sodaParseSeoTrack(body); !broken && !r.unknown {
 		sodaMu.Lock()
 		if len(sodaSuggestLyrics) >= sodaSuggestLyricsMax {
 			sodaSuggestLyrics = map[string]sodaResult{}
@@ -332,6 +343,7 @@ func sodaSearchItemFromSeo(body sodaSeoTrackResponse, id string) (sodaSearchItem
 		Duration:          float64(t.Duration) / 1000,
 		PreviewStartMs:    t.Preview.Start,
 		PreviewDurationMs: t.Preview.Duration,
+		NoVocals:          sodaSeoTrackNoVocals(body),
 	}, true
 }
 

@@ -1,0 +1,25 @@
+{
+ "lyric": {
+  "type": "lrc"
+ },
+ "seo_track": {
+  "track": {
+   "id": "6732338852305831938",
+   "name": "The Working Hour",
+   "duration": 391662,
+   "vocal": 2,
+   "preview": {
+    "start": 266688,
+    "duration": 30001
+   },
+   "artists": [
+    {
+     "name": "Tears For Fears"
+    }
+   ],
+   "album": {
+    "name": "Songs From The Big Chair - Deluxe"
+   }
+  }
+ }
+}

@@ -67,8 +67,8 @@ func withoutPlayerIdentity(ctx context.Context, r lyricSourceResult) lyricSource
 
 // playerNoVocalsHintBeforeSearch:开搜之前,正在放的播放器的本机数据就说这一条没有人声。只给先上屏用:有它时宽限期那条也等
 // 播放器自家的源回话,免得先闪一下别家的词(见 earlyLyricsWatch.holdForNative)。问的是带 privPlayerNoVocals、实现了
-// PreSearchNoVocalsHinter 的源(网易云客户端曲库的无人声位、汽水播放队列缓存的 vocal==2);QQ 音乐、Apple Music 要联网才
-// 知道,没有实现。
+// PreSearchNoVocalsHinter 的源(网易云客户端曲库的无人声位);QQ 音乐、Apple Music 要联网才知道,没有实现。汽水的 vocal==2
+// 只当兜底(09 章决策 423),不在这里。
 func playerNoVocalsHintBeforeSearch(reg *lyricProviderRegistry, q ProviderQuery) bool {
 	for _, p := range reg.providers {
 		if !p.Descriptor().Privileges.has(privPlayerNoVocals) {

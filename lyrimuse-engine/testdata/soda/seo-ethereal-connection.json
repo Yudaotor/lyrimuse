@@ -1,0 +1,25 @@
+{
+ "lyric": {
+  "type": "lrc"
+ },
+ "seo_track": {
+  "track": {
+   "id": "7558227220511672336",
+   "name": "Ethereal Connection",
+   "duration": 462305,
+   "vocal": 2,
+   "preview": {
+    "start": 191808,
+    "duration": 30001
+   },
+   "artists": [
+    {
+     "name": "Tame Impala"
+    }
+   ],
+   "album": {
+    "name": "Deadbeat"
+   }
+  }
+ }
+}

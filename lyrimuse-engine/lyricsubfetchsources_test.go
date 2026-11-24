@@ -93,6 +93,7 @@ func TestSodaSharePageResultNotCached(t *testing.T) {
 	saved, savedSug := sodaCache, sodaSuggestLyrics
 	sodaCache, sodaSuggestLyrics = map[string]sodaResult{}, map[string]sodaResult{}
 	sodaMu.Unlock()
+	resetSodaLyricNoneCache(t)
 	t.Cleanup(func() {
 		sodaMu.Lock()
 		sodaCache, sodaSuggestLyrics = saved, savedSug

@@ -22,8 +22,9 @@ var rankShapeFields = []string{"逐字", "读音", "自报曲长", "专辑", "�
 
 // rankShapeInstrumentalSignals:lyricSourceCandidateShape.instrumental 里的名字。明说 = 没交正文、源说是纯音乐;
 // 署名行加无人声 = 正文只有署名行(没交正文也算)、曲目信息说没有人声;占位句 = 正文是纯音乐占位句;
-// 没正文加无人声 = 没交正文、曲目信息说没有人声,正文只有署名行的不算。
-var rankShapeInstrumentalSignals = []string{"明说", "署名行加无人声", "占位句", "没正文加无人声"}
+// 没正文加无人声 = 没交正文、曲目信息说没有人声,正文只有署名行的不算;有曲无词兜底 = 报了有曲无词、身份来自本机、曲目信息
+// 说没有人声,不搭标记,只给有曲无词那条伪候选带 NoVocalsFallback。
+var rankShapeInstrumentalSignals = []string{"明说", "署名行加无人声", "占位句", "没正文加无人声", "有曲无词兜底"}
 
 const (
 	rankShapeArtist, rankShapeTitle, rankShapeAlbum = "Shape Artist", "Shape Title", "Shape Album"
@@ -190,7 +191,7 @@ func rankShapeObserved(t *testing.T, source string) (shape lyricSourceCandidateS
 	pc, _ := rankShapeRun("zh", lyricSourceResult{source: source, lyr: parenLRC, yrc: parenYRC, matchTitle: rankShapeTitle, matchArtist: rankShapeArtist, srcDur: rankShapeDuration})
 	paren = pc != nil && pc.LyricsBG != ""
 
-	// 纯音乐标记:四种说法各单独喂一次。没交正文加无人声那一种,认「署名行加无人声」的源也会搭(空正文算只有署名行),
+	// 纯音乐标记:前四种说法各单独喂一次。没交正文加无人声那一种,认「署名行加无人声」的源也会搭(空正文算只有署名行),
 	// 所以只在署名行那一种不搭时才记成「没正文加无人声」。
 	meta := lyricSourceResult{source: source, matchTitle: rankShapeTitle, matchArtist: rankShapeArtist, matchAlbum: rankShapeAlbum, srcDur: rankShapeDuration}
 	said, credit, placeholder, bare := meta, meta, meta, meta
@@ -207,6 +208,11 @@ func rankShapeObserved(t *testing.T, source string) (shape lyricSourceCandidateS
 		t.Fatalf("%s:认署名行加无人声,没交正文加无人声时却不搭标记", source)
 	}
 	marks[3] = marks[3] && !marks[1]
+	// 有曲无词兜底:报了有曲无词、本机身份、没有人声,看有曲无词那条伪候选带不带 NoVocalsFallback。
+	fallback := meta
+	fallback.trackFoundNoLyrics, fallback.noVocals, fallback.identityFromLocalClient = true, true, true
+	out := rankLyricSourceResults(rankShapeArtist, rankShapeTitle, rankShapeAlbum, rankShapeDuration, map[string]lyricSourceResult{source: rankShapeInput(fallback)})
+	marks = append(marks, slices.ContainsFunc(out, func(c scoredLyricCandidateResult) bool { return c.Source == source && c.NoVocalsFallback }))
 	for i, marked := range marks {
 		if marked {
 			signals = append(signals, rankShapeInstrumentalSignals[i])
@@ -406,7 +412,7 @@ func TestRankAssemblyRulesHoldForEverySource(t *testing.T) {
 		claimed := meta
 		claimed.untimed, claimed.instrumental, claimed.noVocals = rankShapePlain(fullLRC), true, true
 		plainCand, marked := rankShapeRun("zh", claimed)
-		if wantCand := slices.Contains(strings.Fields(shape.reads), "另一栏纯文本"); (plainCand != nil) != wantCand || marked != (shape.instrumental != "" && shape.instrumental != "占位句") {
+		if wantCand := slices.Contains(strings.Fields(shape.reads), "另一栏纯文本"); (plainCand != nil) != wantCand || marked != (shape.instrumental != "" && shape.instrumental != "占位句" && shape.instrumental != "有曲无词兜底") {
 			t.Errorf("%s:只交另一栏纯文本又说是纯音乐:出候选=%v(该是 %v),搭标记=%v(期望表 instrumental=%q)",
 				source, plainCand != nil, wantCand, marked, shape.instrumental)
 		}

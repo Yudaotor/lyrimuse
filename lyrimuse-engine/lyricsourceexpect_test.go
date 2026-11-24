@@ -272,7 +272,7 @@ func expectedPlainTextFallbackFromScored(scored []scoredLyricCandidateResult) (l
 }
 
 // lyricSourcePlayerNoVocalsSources:交「播放器自己说这一条没有人声」信号的来源(特权位 privPlayerNoVocals)。
-var lyricSourcePlayerNoVocalsSources = []string{lyricSourceNetease, lyricSourceQQ, lyricSourceSoda, lyricSourceAppleMusic, spotifyLocalLyricsSource}
+var lyricSourcePlayerNoVocalsSources = []string{lyricSourceNetease, lyricSourceQQ, lyricSourceAppleMusic, spotifyLocalLyricsSource}
 
 // expectedPlayerLocalNoVocalsHint:开搜之前播放器的本机数据就说这一条没有人声(实现 PreSearchNoVocalsHinter 的源)。
 func expectedPlayerLocalNoVocalsHint(artist, title, album string, durationSecs float64) bool {
@@ -280,14 +280,12 @@ func expectedPlayerLocalNoVocalsHint(artist, title, album string, durationSecs f
 	case playerNetease:
 		t, ok := neteaseLocalEntry(context.Background(), artist, title, album, durationSecs)
 		return ok && t.Mark&neteaseMarkNoVocals != 0
-	case playerSoda:
-		return sodaLocalInstrumental(artist, title, album, durationSecs)
 	}
 	return false
 }
 
 // lyricSourcePreSearchNoVocalsHinters:实现 PreSearchNoVocalsHinter 的源。
-var lyricSourcePreSearchNoVocalsHinters = []string{lyricSourceNetease, lyricSourceSoda}
+var lyricSourcePreSearchNoVocalsHinters = []string{lyricSourceNetease}
 
 // 顺序优先模式里本机类来源排在哪(ProviderDescriptor.PriorityPlacement),照迁移前按源名写的那一版:priorityPlayerCacheSources
 // 是「播放器自带歌词」那一个名次里的播放器本地歌词,priorityPlayerLocalTier 是那一个名次包括哪些来源(文件自带的歌词不优先时
@@ -387,7 +385,7 @@ var lyricSourceCandidateShapes = map[string]lyricSourceCandidateShape{
 	lyricSourceMigu:          {reads: "逐字 自报曲长 专辑 封面 纯文本", translation: "zh", instrumental: "占位句"},
 	lyricSourceDeezer:        {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC 作者", translation: "target"},
 	lyricSourceAppleMusic:    {reads: "逐字 读音 自报曲长 专辑 封面 本机身份 纯文本 ISRC 背景人声轨 作者", translation: "declared"},
-	lyricSourceSoda:          {reads: "逐字 自报曲长 专辑 封面 本机身份", translation: "zh"},
+	lyricSourceSoda:          {reads: "逐字 自报曲长 专辑 封面 本机身份", translation: "zh", instrumental: "有曲无词兜底"},
 	lyricSourceVibe:          {reads: "自报曲长 专辑 封面 纯文本", translation: "ko"},
 	lyricSourceGenie:         {reads: "自报曲长 专辑 封面 纯文本"},
 	lyricSourcePetitLyrics:   {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC"},

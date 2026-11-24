@@ -90,8 +90,11 @@ type sodaResult struct {
 	// 取到;标记是"这一次怎么拿到的",由 sodaLyric 在缓存之外置位(值拷贝,不污染缓存)。
 	fromLocalClient bool
 	// noVocals:seo_track 说这条录音没有人声(sodaSeoTrackNoVocals),只在没给词时置位。是不是在放的这首由调用方
-	// 按 fromLocalClient 判。见 09 章决策 363。
+	// 按 fromLocalClient 判。汽水把没录词的有人声歌也标成没有人声,所以它只当最后一级兜底(instrumentalFromScored)。
+	// 见 09 章决策 363、423。
 	noVocals bool
+	// unknown:seo_track 答了、汽水不认识这个曲目 id(只回非 0 的 status_code,没有曲目)。不是接口变了,也不是有曲无词。
+	unknown bool
 }
 
 func (r sodaResult) empty() bool { return r.lyrics == "" && r.yrc == "" }
@@ -99,7 +102,9 @@ func (r sodaResult) empty() bool { return r.lyrics == "" && r.yrc == "" }
 // sodaSeoTrackResponse 只摘用得上的字段。 歌词在**顶层** lyric.content;
 // seo_track.lyric 实测恒为空,两处都留着是因为 music-lib 那边两处都读(接口两种形态都出现过)。
 type sodaSeoTrackResponse struct {
-	Lyric struct {
+	// StatusCode:曲库里没有这个 id 时应答只有非 0 的 status_code 和 status_info,没有 seo_track(1000091「SEO页面歌曲未知」)。
+	StatusCode int `json:"status_code"`
+	Lyric      struct {
 		Content string `json:"content"`
 		// Translations:语言代码 → 逐行 LRC,实测只见过 "cn"(外语歌才有)。
 		Translations map[string]string `json:"translations"`
@@ -140,6 +145,9 @@ type sodaSeoTrackResponse struct {
 var (
 	sodaMu    sync.Mutex
 	sodaCache = map[string]sodaResult{}
+	// sodaLyricNoneCache:sodaLyricByID 问成了、没给词的结论(有曲无词、不认这个 id),按曲目 id,sodaLyricNoneTTL 后作废:
+	// 汽水会给曲目补词。
+	sodaLyricNoneCache = newQQTTLCache[sodaResult](sodaLyricNoneTTL, 1024)
 
 	sodaLastFailMu  sync.Mutex
 	sodaLastFailure string
@@ -161,6 +169,7 @@ type sodaSearchCacheEntry struct {
 const (
 	sodaSearchTTL      = 24 * time.Hour
 	sodaSearchEmptyTTL = 30 * time.Minute
+	sodaLyricNoneTTL   = 30 * time.Minute
 )
 
 func sodaSetLastFailureReason(reason string) {
@@ -183,7 +192,8 @@ func sodaLastFailureReasonNow() string {
 }
 
 // sodaProvider 把 sodaLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。曲目 id 来自汽水客户端
-// (播放队列缓存或预载缓存)时,seo_track 或队列缓存里的 vocal==2 就是这一条没有人声(sodalocal.go,09 章决策 363)。
+// (播放队列缓存或预载缓存)时,seo_track 或队列缓存里的 vocal==2 记成这一条没有人声(sodalocal.go,09 章决策 363)。汽水把没录词的
+// 有人声歌也标成 2,所以它不是播放器级的纯音乐信号,只在这一轮谁都没有能用的词时当兜底(09 章决策 423)。
 type sodaProvider struct{ desc *ProviderDescriptor }
 
 func (p sodaProvider) Descriptor() *ProviderDescriptor { return p.desc }
@@ -198,11 +208,6 @@ func (p sodaProvider) ProbeOwnTrack(ctx context.Context) bool {
 	t := p.desc.Probe
 	r, _ := sodaLyricBySearch(ctx, t.Artist, t.Title, "", 0)
 	return !r.empty()
-}
-
-// HintsNoVocals:汽水在放时,播放队列缓存里这一条是 vocal==2(PreSearchNoVocalsHinter)。
-func (p sodaProvider) HintsNoVocals(q ProviderQuery) bool {
-	return playingPlayer() == playerSoda && sodaLocalInstrumental(q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
 }
 
 func (p sodaProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
@@ -224,13 +229,17 @@ func sodaLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	// 只是兜底,不是等价替代。
 	if trackID := sodaLocalTrackID(artist, title, album, durationSecs); trackID != "" {
 		r, noLyrics := sodaLyricByID(ctx, trackID, artist, title)
-		// 在 sodaCache 之外置位:返回的是值拷贝,标记记的是"这一次的 id 哪来的",
-		// 不是那份正文的属性。搜索路径拿到同一个 id 时不会继承它。
-		r.fromLocalClient = true
-		if r.noVocals {
-			log.Printf("soda: %q - %q (id %s) is instrumental per seo_track", artist, title, trackID)
+		if !r.unknown {
+			// 在 sodaCache 之外置位:返回的是值拷贝,标记记的是"这一次的 id 哪来的",
+			// 不是那份正文的属性。搜索路径拿到同一个 id 时不会继承它。
+			r.fromLocalClient = true
+			if r.noVocals {
+				log.Printf("soda: %q - %q (id %s) is instrumental per seo_track", artist, title, trackID)
+			}
+			return r, noLyrics
 		}
-		return r, noLyrics
+		// 本机缓存里的曲目汽水已经不认(下架、id 失效):按歌名搜。
+		log.Printf("soda: %q - %q (local id %s) is unknown to seo_track; searching instead", artist, title, trackID)
 	}
 	return sodaLyricBySearch(ctx, artist, title, album, durationSecs)
 }
@@ -252,11 +261,14 @@ func sodaLyricBySearch(ctx context.Context, artist, title, album string, duratio
 		log.Printf("soda: %s had no usable match for %q - %q, backup host %s did", host, artist, title, backupHost)
 		return backup, false
 	}
-	return backup, noLyrics || backupNoLyrics
+	if !noLyrics && backupNoLyrics {
+		return backup, true
+	}
+	return r, noLyrics
 }
 
 // sodaLyricFromHosts 按 hosts 的顺序搜一次(没问成才换下一个),过身份闸后按名次取词。host 是答了话的主机,
-// 全都没问成时是空串。
+// 全都没问成时是空串。都没给词、有一条是有曲无词时,交回名次最前的那条有曲无词的曲目信息(歌名、歌手、专辑、时长)。
 func sodaLyricFromHosts(ctx context.Context, hosts []string, artist, title, album string, durationSecs float64) (sodaResult, bool, string) {
 	key := hosts[0] + "|" + artist + "|" + title
 	now := time.Now()
@@ -289,21 +301,25 @@ func sodaLyricFromHosts(ctx context.Context, hosts []string, artist, title, albu
 	}
 	ids := sodaRankCandidates(items, artist, title, album, durationSecs)
 	// 一条都没通过身份闸 = 汽水没有这首歌(或只有对不上的版本),是正常结果,不报故障。
-	var lastNoLyrics bool
+	var none sodaResult
+	var noLyrics bool
 	for i, id := range ids {
 		if i >= sodaSearchMaxTries {
 			break
 		}
-		r, noLyrics := sodaLyricByID(ctx, id, artist, title)
+		r, found := sodaLyricByID(ctx, id, artist, title)
 		if !r.empty() {
 			return r, false, host
 		}
-		lastNoLyrics = lastNoLyrics || noLyrics
+		if found && !noLyrics {
+			none, noLyrics = r, true
+		}
 	}
-	return sodaResult{}, lastNoLyrics, host
+	return none, noLyrics, host
 }
 
-// sodaLyricByID 按曲目 id 取词。两条入口(本地 id / 搜索到的 id)共用。
+// sodaLyricByID 按曲目 id 取词。两条入口(本地 id / 搜索到的 id)共用。第二个返回值是「有这首、没词」;r.unknown 是汽水不认这个 id。
+// 问成了、没给词的结论(有曲无词、不认这个 id)进 sodaLyricNoneCache,口径同 QQ 的 qqLyricNoneCache(09 章决策 419、423)。
 func sodaLyricByID(ctx context.Context, trackID, artist, title string) (sodaResult, bool) {
 	// 缓存键就是 track id:它已经是这条录音的完整身份。
 	sodaMu.Lock()
@@ -313,11 +329,19 @@ func sodaLyricByID(ctx context.Context, trackID, artist, title string) (sodaResu
 	}
 	if v, ok := sodaSuggestLyrics[trackID]; ok {
 		delete(sodaSuggestLyrics, trackID)
-		sodaCache[trackID] = v
+		if !v.empty() {
+			sodaCache[trackID] = v
+		}
 		sodaMu.Unlock()
-		return v, false
+		if v.empty() {
+			sodaLyricNoneCache.put(trackID, v)
+		}
+		return v, v.empty() && !v.unknown
 	}
 	sodaMu.Unlock()
+	if v, ok := sodaLyricNoneCache.get(trackID); ok {
+		return v, !v.unknown
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r, noLyrics, broken, err := sodaFetchSeoTrack(ctx, trackID)
@@ -335,6 +359,9 @@ func sodaLyricByID(ctx context.Context, trackID, artist, title string) (sodaResu
 	// 走到这里说明端点还认得出:把上一次可能记下的失效结论清掉,免得一次旧故障一直挂着。
 	sodaSetLastFailureReason("")
 	if r.empty() {
+		if sub.complete(ctx) {
+			sodaLyricNoneCache.put(trackID, r)
+		}
 		return r, noLyrics
 	}
 	if sub.complete(ctx) {
@@ -525,21 +552,40 @@ func sodaGetSeoTrackAt(ctx context.Context, host, trackID string) ([]byte, error
 // 三种结局必须分开,否则端点变化会伪装成"这首歌没歌词"静默退化(这是 SEO 端点最可能的
 // 失效形态:改了结构照样回 200,JSON 解得动、字段缺失变零值):
 //
-//   - broken —— 连 `seo_track.track.id` 都没有。响应不是我们认识的那个形状了,归
+//   - broken —— 连 `seo_track.track.id` 都没有,也不是「不认这个 id」的应答。响应不是我们认识的那个形状了,归
 //     soda_endpoint_changed,两处诊断面据此报"这个源坏了",不是"这首歌没词"。
+//   - res.unknown —— 没有曲目、带非 0 的 status_code:汽水不认这个 id(下架、id 失效),是正常结果,不报故障。
 //   - trackFoundNoLyrics —— 有 id、没正文(或正文没有一行计时)。曲库里有这首歌、平台
-//     没给词,是**正常结果**,跟 netease/qq 那两路的同名结论一个语义,不报故障。
+//     没给词,是**正常结果**,跟 netease/qq 那两路的同名结论一个语义,不报故障。结果带这条曲目的歌名、歌手、专辑、时长。
 //   - 正常候选。
 func sodaParseSeoTrack(body sodaSeoTrackResponse) (res sodaResult, trackFoundNoLyrics, broken bool) {
 	if strings.TrimSpace(body.SeoTrack.Track.ID) == "" {
+		if body.StatusCode != 0 {
+			return sodaResult{unknown: true}, false, false
+		}
 		return sodaResult{}, false, true
 	}
+	t := body.SeoTrack.Track
+	names := make([]string, 0, len(t.Artists))
+	for _, a := range t.Artists {
+		if n := strings.TrimSpace(a.Name); n != "" {
+			names = append(names, n)
+		}
+	}
+	info := sodaResult{
+		title:        dashTailAsBracket(t.Name),
+		artist:       strings.Join(names, "/"),
+		album:        strings.TrimSpace(t.Album.Name),
+		durationSecs: float64(t.Duration) / 1000,
+	}
+	noLyrics := info
+	noLyrics.noVocals = sodaSeoTrackNoVocals(body)
 	content := body.Lyric.Content
 	if strings.TrimSpace(content) == "" {
 		content = body.SeoTrack.Lyric.Content
 	}
 	if strings.TrimSpace(content) == "" {
-		return sodaResult{noVocals: sodaSeoTrackNoVocals(body)}, true, false
+		return noLyrics, true, false
 	}
 	// 跟酷狗 KRC 正文同构,两个现成函数直接用,见头注。
 	lrc, yrc := krcToLRC(content), krcToYRC(content)
@@ -550,29 +596,16 @@ func sodaParseSeoTrack(body sodaSeoTrackResponse) (res sodaResult, trackFoundNoL
 	if lrc == "" {
 		// 没有计时行 = 拿到的是个没法用的壳,口径同 krcToLRC 里那条守卫。曲目本身是在的,
 		// 所以归"有这首歌、没有可用歌词",不是端点坏了。
-		return sodaResult{noVocals: sodaSeoTrackNoVocals(body)}, true, false
-	}
-	t := body.SeoTrack.Track
-	names := make([]string, 0, len(t.Artists))
-	for _, a := range t.Artists {
-		if n := strings.TrimSpace(a.Name); n != "" {
-			names = append(names, n)
-		}
+		return noLyrics, true, false
 	}
 	tr := strings.TrimSpace(body.Lyric.Translations["cn"])
 	if !isTimedLRC(tr) {
 		tr = ""
 	}
-	return sodaResult{
-		lyrics:       lrc,
-		yrc:          yrc,
-		tr:           tr,
-		title:        dashTailAsBracket(t.Name),
-		artist:       strings.Join(names, "/"),
-		album:        strings.TrimSpace(t.Album.Name),
-		cover:        sodaCoverURL(t.Album.URLCover.URI, t.Album.URLCover.URLs, t.Album.URLCover.TemplatePrefix),
-		durationSecs: float64(t.Duration) / 1000,
-	}, false, false
+	res = info
+	res.lyrics, res.yrc, res.tr = lrc, yrc, tr
+	res.cover = sodaCoverURL(t.Album.URLCover.URI, t.Album.URLCover.URLs, t.Album.URLCover.TemplatePrefix)
+	return res, false, false
 }
 
 // sodaSeoTrackNoVocals:seo_track 那条曲目标成纯音乐,判据同 sodaLocalInstrumental(vocal==2,带人声起点的不信)。
@@ -602,11 +635,6 @@ func sodaCoverURL(uri string, bases []string, template string) string {
 		template = sodaImageTemplate
 	}
 	return base + uri + "~" + template + "-" + sodaCoverTransform
-}
-
-// sodaCoverNeedsTransform 认出缺了 `~模板-处理参数` 那段、取不到图的汽水封面地址。
-func sodaCoverNeedsTransform(u string) bool {
-	return strings.HasPrefix(u, "https://") && strings.Contains(u, "-luna.douyinpic.com/img/") && !strings.Contains(u, "~")
 }
 
 // ---- 搜索:本地拿不到曲目 id 时的兜底 ----
@@ -656,6 +684,9 @@ type sodaSearchItem struct {
 	// 非会员试听段(毫秒),没有就是 0。见 sodapreview.go。
 	PreviewStartMs    int64
 	PreviewDurationMs int64
+	// NoVocals:seo_track 把这条标成没有人声(sodaSeoTrackNoVocals,联想那条腿才有)。只用来排序和收紧时长闸
+	// (sodaCandidateScore、sodaRankCandidates),不产生纯音乐结论(09 章决策 141)。
+	NoVocals bool
 }
 
 // sodaSearchResponse 只摘曲目列表。结构是 result_groups[].data[].entity.track。
@@ -722,6 +753,9 @@ func sodaParseSearch(body sodaSearchResponse) []sodaSearchItem {
 // 判据与取值口径同 kuwoCandidateScore,见那边的注释。纯函数,便于单测。
 //
 // 歌手对不上时还有第二条依据 lyricRecordingTriangleMatchesGuarded。这样收下的从 0 分起算,排在歌手对得上的后面。
+//
+// 标成没有人声的(sodaNoVocalsElsewhere)两边时长都知道时,要差在 1% 以内才收:汽水没录词的有人声歌是同一条录音、时长
+// 一致;歌名不带标记的纯音乐改编版(钢琴版、器乐专辑里的同名曲)长度不同,别把它认成本地这首。见 09 章决策 423。
 func sodaCandidateScore(item sodaSearchItem, artist, title, album string, durationSecs float64) int {
 	if !lyricTitleAccepted(item.Name, title) {
 		return -1
@@ -734,6 +768,10 @@ func sodaCandidateScore(item sodaSearchItem, artist, title, album string, durati
 		score = 0
 	}
 	if versionTagsMismatch(title, album, item.Name, item.Album) {
+		return -1
+	}
+	if sodaNoVocalsElsewhere(item, title, album) && durationSecs > 0 && item.Duration > 0 &&
+		!durationsWithin(item.Duration, durationSecs, lyricRecordingTriangleDurationTolerance) {
 		return -1
 	}
 	if durationSecs > 0 {
@@ -839,20 +877,32 @@ func sodaDecodeSearch(raw []byte) (sodaSearchResponse, bool) {
 	return body, true
 }
 
-// sodaRankCandidates 过身份闸并按分数排序,返回可以依次尝试的曲目 id。纯函数,便于单测。
+// sodaNoVocalsElsewhere:候选标成没有人声,本地这首却不是纯音乐版(歌名、专辑里没有伴奏 / 纯音乐这类标记)。
+func sodaNoVocalsElsewhere(item sodaSearchItem, title, album string) bool {
+	return item.NoVocals && !localIsInstrumentalVersion(title, album)
+}
+
+// sodaRankCandidates 过身份闸并按分数排序,返回可以依次尝试的曲目 id。标成没有人声、本地又不是纯音乐版的排在其余的后面
+// (sodaNoVocalsElsewhere)。纯函数,便于单测。
 func sodaRankCandidates(items []sodaSearchItem, artist, title, album string, durationSecs float64) []string {
 	type scored struct {
 		id    string
 		score int
+		late  bool
 	}
 	var kept []scored
 	for _, it := range items {
 		if s := sodaCandidateScore(it, artist, title, album, durationSecs); s >= 0 {
-			kept = append(kept, scored{it.ID, s})
+			kept = append(kept, scored{it.ID, s, sodaNoVocalsElsewhere(it, title, album)})
 		}
 	}
 	// 稳定排序:同分时保留汽水自己的顺序(它的排序实测基本可信,只是不能**只**信它)。
-	sort.SliceStable(kept, func(i, j int) bool { return kept[i].score > kept[j].score })
+	sort.SliceStable(kept, func(i, j int) bool {
+		if kept[i].late != kept[j].late {
+			return !kept[i].late
+		}
+		return kept[i].score > kept[j].score
+	})
 	out := make([]string, 0, len(kept))
 	for _, k := range kept {
 		out = append(out, k.id)

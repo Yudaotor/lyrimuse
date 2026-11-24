@@ -25,6 +25,7 @@ var sodaParitySource = providerParitySource{
 		savedCache, savedSugLyrics := sodaCache, sodaSuggestLyrics
 		sodaCache, sodaSuggestLyrics = map[string]sodaResult{}, map[string]sodaResult{}
 		sodaMu.Unlock()
+		resetSodaLyricNoneCache(t)
 		sodaSearchMu.Lock()
 		savedSearch := sodaSearchCache
 		sodaSearchCache = map[string]sodaSearchCacheEntry{}
@@ -360,7 +361,7 @@ func TestSodaProviderMatchesHandwrittenRound(t *testing.T) {
 			},
 		},
 		{
-			name: "整页搜索回空应答(认不出):改问联想,问到的那条取词时不再问 seo_track", artist: artist, title: title, album: album, durationSecs: 222.6,
+			name: "整页搜索回空应答(认不出):改问联想,提示里带歌手的那条对上了就不问其余的,取词时不再问 seo_track", artist: artist, title: title, album: album, durationSecs: 222.6,
 			handle: with(func(f *sodaParityFake) {
 				f.search = func(parityRequest) parityReply { return parityOK("") }
 				f.suggest = func(parityRequest) parityReply { return parityOK(sodaTestSugSorry) }
@@ -371,7 +372,7 @@ func TestSodaProviderMatchesHandwrittenRound(t *testing.T) {
 					return sodaParitySeo(id, "Sorry", "方大同", 222653, sodaTestLyricContent, false)
 				}
 			}),
-			wantRequests: 5, wantLyrics: true,
+			wantRequests: 4, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				state := strings.Join(o.state, "\n")
 				if o.result.matchArtist != "方大同" || !strings.Contains(state, "parser drift "+sodaSearchParserName) || !strings.Contains(state, "suggest meta 82") ||

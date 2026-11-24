@@ -1,0 +1,79 @@
+{
+ "status_info": {},
+ "sugs": [
+  {
+   "suggestion": "想哭 陈奕迅",
+   "content_type": "track",
+   "entity": {
+    "track": {
+     "id": "7405520409556486160"
+    }
+   }
+  },
+  {
+   "suggestion": "想哭就笑(Cover 陈卓璇)",
+   "content_type": "track",
+   "entity": {
+    "track": {
+     "id": "7634022576784640015"
+    }
+   }
+  },
+  {
+   "suggestion": "耀眼得让人想哭 我是追逐着你的眼眸",
+   "content_type": "track",
+   "entity": {
+    "track": {
+     "id": "7687238506520332342"
+    }
+   }
+  },
+  {
+   "suggestion": "想哭却哭不出来原唱版",
+   "content_type": "track",
+   "entity": {
+    "track": {
+     "id": "7158542950828345347"
+    }
+   }
+  },
+  {
+   "suggestion": "想你就想哭(DJ何鹏版)",
+   "content_type": "album",
+   "entity": {}
+  },
+  {
+   "suggestion": "想哭就弹琴",
+   "content_type": "artist",
+   "entity": {}
+  },
+  {
+   "suggestion": "想哭哭不出来",
+   "content_type": "track",
+   "entity": {
+    "track": {
+     "id": "6891339136507070472"
+    }
+   }
+  },
+  {
+   "suggestion": "听了 想哭😭",
+   "content_type": "playlist",
+   "entity": {}
+  },
+  {
+   "suggestion": "听到就想哭的音乐",
+   "content_type": "playlist",
+   "entity": {}
+  },
+  {
+   "suggestion": "回忋总想哭",
+   "content_type": "track",
+   "entity": {
+    "track": {
+     "id": "7695421443657123855"
+    }
+   }
+  }
+ ]
+}

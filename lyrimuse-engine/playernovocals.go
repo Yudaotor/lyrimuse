@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"slices"
 	"time"
 )
 
@@ -52,7 +53,8 @@ func playerNoVocalsFillDue(e enrichEntry, key, bundleID, artist, title, album st
 	return true
 }
 
-// playerSaysNoVocalsNow:只问在放的播放器自家那一路一轮(不换身份重搜),看它说不说这条没有人声。
+// playerSaysNoVocalsNow:只问在放的播放器自家那一路一轮(不换身份重搜),看它说不说这条没有人声。汽水的说法只当兜底
+// (NoVocalsFallback):这条条目本来就没词,补一轮时别的源还是没有能用的词才由 instrumentalFromScored 标纯音乐(09 章决策 423)。
 func playerSaysNoVocalsNow(ctx context.Context, bundleID, artist, title, album string, durationSecs float64) bool {
 	src := playerNoVocalsSource(bundleID)
 	if src == spotifyLocalLyricsSource {
@@ -64,7 +66,7 @@ func playerSaysNoVocalsNow(ctx context.Context, bundleID, artist, title, album s
 	ctx, cancel := withCancelAfter(withLyricSourceOnly(ctx, []string{src}), playerNoVocalsProbeTimeout)
 	defer cancel()
 	_, scored := fetchScoredLyricCandidatesStreaming(ctx, artist, title, album, durationSecs, nil)
-	return playerSaysInstrumental(scored)
+	return playerSaysInstrumental(scored) || slices.ContainsFunc(scored, func(c scoredLyricCandidateResult) bool { return c.NoVocalsFallback })
 }
 
 // playerNoVocalsFill:播放器说没有人声就起一轮补空(retryLyricsUpgrade 收尾时清 enrichInflight),否则自己清。

@@ -343,8 +343,6 @@ func main() {
 	startupStep("migrateKnownPlaceholderCovers", migrateKnownPlaceholderCovers)
 	// 占位专辑名下记成封面的播放器图换掉(见 placeholderalbum.go),约束同上。
 	startupStep("migratePlaceholderAlbumCovers", migratePlaceholderAlbumCovers)
-	// 决策存档里汽水候选封面缺 `~模板-处理参数` 后缀的,补上(见 sodacovermigrate.go)。
-	startupStep("migrateSodaCoverURLs", migrateSodaCoverURLs)
 	// 合唱串存下的 canonical_artist 清掉(见 multicreditcanonical.go),约束同上面几条。
 	startupStep("migrateMultiCreditCanonicalArtists", migrateMultiCreditCanonicalArtists)
 	// 用户手改 lyrics/ 里的文件同样是外来数据入口,但只进了改过的那几条:跑过的迁移这一轮只补扫它们,
@@ -442,8 +440,7 @@ func main() {
 	// 按组重搜的那条写法,最近一次评估改成共享那一轮(见 songsharelatest.go)。只动解析决策两槽;排在决策明细挪去旁路目录之前。
 	startupStep("migrateShareLatestDecisions", migrateShareLatestDecisions)
 	startupStep("exportLyricsFiles", exportLyricsFiles)
-	// 判决记录的候选明细挪到旁路目录(decisionstore.go)。必须在 migrateSodaCoverURLs 之后:那道迁移扫的是
-	// 内存里候选的 cover_url,拆完就扫不到了。
+	// 判决记录的候选明细挪到旁路目录(decisionstore.go)。
 	startupStep("externalizeDecisions", externalizeDecisionsAtStartup)
 	startupStep("removeStaleEnrichTemps", removeStaleEnrichTemps)
 	startupStep("removeOldMigrationBackups", removeOldMigrationBackups)

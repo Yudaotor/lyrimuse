@@ -2509,19 +2509,24 @@ func plainTextFallbackFromScored(scored []scoredLyricCandidateResult) (lyrics, s
 // 共享挑选逻辑,各自决定何时调用)。调用方已经确认了"没选出歌词"这个前提 —— 选出了
 // 歌词还标纯音乐是自相矛盾。
 //
-// 两级,顺序不能反:
-//  1. scored 里搭车带来的联网信号(lrclib / 网易云 / QQ),这是主力。
-//  2. 都没有时,才问汽水客户端的本地队列缓存(sodalocal.go)。
+// 顺序不能反:
+//  1. scored 里搭车带来的纯音乐标记(播放器自己的,或 lrclib / 网易云 / QQ 这些搜出来的),这是主力。
+//  2. 都没有时,才看汽水的说法:有曲无词伪候选上的 NoVocalsFallback(取词那一趟 seo_track 的 vocal==2,曲目 id 来自汽水
+//     客户端),再看汽水客户端的本地队列缓存(sodalocal.go)。汽水把没录词的有人声歌也标成 2,所以只当最后一级兜底(09 章决策 423)。
 //
-// 第 2 级在最后是因为它只覆盖汽水队列缓存里的歌,比四个联网源窄得多。反过来,它命中时
-// 那四个源已经全都沉默了 —— 此时标「纯音乐」比继续显示笼统的「无歌词」更接近事实,
-// 而且能让 needsLyricsFirstFill 别再每隔 24 小时白搜一轮。
+// 汽水这两级覆盖的歌比联网源窄得多。反过来,它们命中时那几个源已经全都沉默了 —— 此时标「纯音乐」比继续显示笼统的
+// 「无歌词」更接近事实,而且能让 needsLyricsFirstFill 别再每隔 24 小时白搜一轮。
 //
 // 第二个返回值是来源标签,只用于日志。
 func instrumentalFromScored(scored []scoredLyricCandidateResult, artist, title, album string, durationSecs float64) (bool, string) {
 	for _, c := range scored {
 		if c.Instrumental {
 			return true, c.Source
+		}
+	}
+	for _, c := range scored {
+		if c.NoVocalsFallback {
+			return true, c.Source + " no vocals"
 		}
 	}
 	if sodaLocalInstrumental(artist, title, album, durationSecs) {
@@ -4502,6 +4507,9 @@ type scoredLyricCandidateResult struct {
 	// PlayerInstrumental:这条纯音乐标记是正在放的播放器自己给的(见 playerInstrumentalSource)。有它时别的源的词一条都不当冠军
 	// (lyricCandidateUsable),合并多轮时也压过搜出来的标记。
 	PlayerInstrumental bool `json:"player_instrumental,omitempty"`
+	// NoVocalsFallback:只在有曲无词的伪候选上:这个源(描述符带 instrumentalFallbackNoVocals)按播放器本机数据给的身份说这一条
+	// 没有人声。不算纯音乐标记,不影响哪条候选能用;没选出歌词、也没有别的纯音乐说法时 instrumentalFromScored 才采用。
+	NoVocalsFallback bool `json:"no_vocals_fallback,omitempty"`
 	// TrackFoundNoLyrics 跟上面 Instrumental 同一个"搭车"套路(Score:-1 的伪候选,手动搜索
 	// 那边过滤掉不显示成候选),传的是另一个结论:**这个源的曲库里有这首歌,但平台上没有
 	// 歌词文本**。来龙去脉见 neteaseInfo.TrackFoundNoLyrics 的头注。
@@ -5610,10 +5618,12 @@ func noLyricsMarkers(reg *lyricProviderRegistry, raw map[string]lyricSourceResul
 		if instrumental != nil && instrumental.Source == source {
 			continue // ③ 纯音乐优先
 		}
+		d := reg.descriptor(source)
 		out = append(out, scoredLyricCandidateResult{
 			Source:                     source,
 			Score:                      -1,
 			TrackFoundNoLyrics:         true,
+			NoVocalsFallback:           r.noVocals && r.identityFromLocalClient && d != nil && d.Assembly != nil && d.Assembly.Instrumental.has(instrumentalFallbackNoVocals),
 			Title:                      r.matchTitle,
 			Artist:                     r.matchArtist,
 			Album:                      r.matchAlbum,
