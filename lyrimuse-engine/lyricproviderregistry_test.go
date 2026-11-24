@@ -612,6 +612,7 @@ var lyricSourceFailureProbes = map[string]struct {
 	set func(string)
 }{
 	lyricSourceNetease:    {neteaseLastFailureReasonNow, neteaseSetLastFailureReason},
+	lyricSourceQQ:         {qqLastFailureReasonNow, qqSetLastFailureReason},
 	lyricSourceLyricFind:  {ytmusicLastFailureReasonNow, ytmusicSetLastFailureReason},
 	lyricSourceDeezer:     {deezerLastFailureReasonNow, deezerSetLastFailureReason},
 	lyricSourceAppleMusic: {applemusicLastFailureReasonNow, applemusicSetLastFailureReason},

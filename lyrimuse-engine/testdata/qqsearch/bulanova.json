@@ -1,0 +1,139 @@
+{
+ "code": 0,
+ "data": {
+  "song": {
+   "list": [
+    {
+     "mid": "002ez70139tn77",
+     "title": "Ледяное Сердце",
+     "interval": 266,
+     "singer": [
+      {
+       "name": "Татьяна Буланова"
+      }
+     ],
+     "album": {
+      "name": "Grand Collection"
+     }
+    },
+    {
+     "mid": "0005RHz13R8W4i",
+     "title": "Ледяное сердце",
+     "interval": 213,
+     "singer": [
+      {
+       "name": "Татьяна Буланова"
+      }
+     ],
+     "album": {
+      "name": "Женское сердце"
+     }
+    },
+    {
+     "mid": "0037l8Nt3s4KAo",
+     "title": "Ледяное сердце",
+     "interval": 266,
+     "singer": [
+      {
+       "name": "Татьяна Буланова"
+      }
+     ],
+     "album": {
+      "name": "Большая коллекция"
+     }
+    },
+    {
+     "mid": "000CGokK12F6Rc",
+     "title": "Жар",
+     "interval": 283,
+     "singer": [
+      {
+       "name": "ЭнаЯра"
+      }
+     ],
+     "album": {
+      "name": "Ледяное Сердце"
+     }
+    },
+    {
+     "mid": "000s32zY0lmiUx",
+     "title": "Ясный мой свет",
+     "interval": 209,
+     "singer": [
+      {
+       "name": "Татьяна Буланова"
+      }
+     ],
+     "album": {
+      "name": "Мое русское сердце"
+     }
+    },
+    {
+     "mid": "001qwjtM1rphDJ",
+     "title": "Style Vamp",
+     "interval": 238,
+     "singer": [
+      {
+       "name": "ЭнаЯра"
+      }
+     ],
+     "album": {
+      "name": "Ледяное Сердце"
+     }
+    },
+    {
+     "mid": "0035oc4n0TC7Yu",
+     "title": "Матушка-Россия",
+     "interval": 249,
+     "singer": [
+      {
+       "name": "Татьяна Буланова"
+      }
+     ],
+     "album": {
+      "name": "Мое русское сердце"
+     }
+    },
+    {
+     "mid": "002iHiuw0NKIoA",
+     "title": "Мой Господин",
+     "interval": 283,
+     "singer": [
+      {
+       "name": "ЭнаЯра"
+      }
+     ],
+     "album": {
+      "name": "Ледяное Сердце"
+     }
+    },
+    {
+     "mid": "002zLoRw1NmOvC",
+     "title": "Интро",
+     "interval": 182,
+     "singer": [
+      {
+       "name": "ЭнаЯра"
+      }
+     ],
+     "album": {
+      "name": "Ледяное Сердце"
+     }
+    },
+    {
+     "mid": "004UODz92tBnTM",
+     "title": "Предвкушение",
+     "interval": 202,
+     "singer": [
+      {
+       "name": "ЭнаЯра"
+      }
+     ],
+     "album": {
+      "name": "Ледяное Сердце"
+     }
+    }
+   ]
+  }
+ }
+}

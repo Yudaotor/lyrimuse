@@ -105,7 +105,7 @@ func TestQQLineLyricRejectedReplyIsNotAnAnswer(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	res := resolveQQLyric(qqRoundCtx(), "m1")
+	res, _ := resolveQQLyric(qqRoundCtx(), "m1")
 	if res.trackFoundNoLyrics || res.lrc != qqTestLRC {
 		t.Fatalf("拒绝码不是结论,应当退到网关拿到: %+v", res)
 	}

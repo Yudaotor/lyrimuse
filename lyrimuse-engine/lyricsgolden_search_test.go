@@ -240,6 +240,8 @@ func runSearchGolden(fx *searchGoldenFixture) searchGoldenExpect {
 		if len(cands) == 0 {
 			break
 		}
+		// 跟 qqGateCandidates 一样,挑之前先过版本偏好。
+		cands = qqPreferVersionMatch(cands, q.Title, q.Album)
 		if c, ok := qqPickCandidate(cands, q.Artist, q.DurationSecs); ok {
 			e.PickedNoAlbum = c.mid
 		}

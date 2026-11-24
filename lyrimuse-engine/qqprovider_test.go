@@ -20,6 +20,7 @@ func handwrittenQQRound(ctx context.Context, artist, srcTitle, album string, dur
 		qqIDCh <- ""
 		return lyricSourceResult{source: "qq"}
 	}
+	ctx = withQQRound(ctx)
 	match := qqMusicMatchCached(ctx, artist, srcTitle, album, durationSecs)
 	qqMid := qqMidFromURL(match.url)
 	qqIDCh <- qqMid
@@ -38,6 +39,7 @@ func handwrittenQQRound(ctx context.Context, artist, srcTitle, album string, dur
 		qrc := qqQRCLyric(ctx, qqMid, artist, srcTitle, album, durationSecs)
 		qqCover, _, _ = qqSongCoverAndSinger(ctx, qqMid)
 		<-lyricDone
+		qqLyr, qrc = qqLyricsWithSibling(ctx, match, qqMid, ProviderQuery{Artist: artist, SourceTitle: srcTitle, Album: album, DurationSecs: durationSecs}, qqLyr, qrc)
 		lyr, qqInstrumental, qqNoLyrics = qqLineLyric(qqLyr, qrc), qqLyr.instrumental, qqLyr.trackFoundNoLyrics
 		if lyr == "" {
 			if lyr = qqPlainLyric(qqLyr, qrc); lyr != "" {
@@ -61,6 +63,7 @@ func handwrittenQQRound(ctx context.Context, artist, srcTitle, album string, dur
 // resetQQParityState 把 QQ 这一路的进程内状态(各级缓存、匿名会话、客户端曲库索引、本机逐字缓存的位置)换成空的,测完换回。
 func resetQQParityState(t *testing.T) {
 	t.Helper()
+	resetQQShortCaches(t)
 	qqURLMu.Lock()
 	savedURL := qqURLCache
 	qqURLCache = map[string]qqMusicMatch{}
@@ -703,7 +706,7 @@ func TestQQProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "连问两轮:第二轮各级都读进程内缓存", rounds: 2, artist: artist, title: title, album: album, durationSecs: secs,
-			handle: hit.handler(), wantRequests: 6, wantLyrics: true, check: want("各字段应齐", matched),
+			handle: hit.handler(), wantRequests: 5, wantLyrics: true, check: want("各字段应齐", matched),
 		},
 		{
 			name: "歌名带编号:交给源去搜、去取逐字的是带编号的那份", artist: artist, title: title, album: album, durationSecs: secs,

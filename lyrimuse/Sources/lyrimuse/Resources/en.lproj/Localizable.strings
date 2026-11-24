@@ -229,6 +229,7 @@
 "QQ 音乐歌手页" = "QQ Music artist page";
 "QQ 音乐歌曲页" = "QQ Music song page";
 "QQ 音乐的加密格式" = "QQ Music’s encrypted format";
+"QQ 音乐的接口拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "QQ Music’s API rejected the request (possibly rate limiting or anti-bot checks). This doesn’t mean the song has no lyrics; retrying later usually helps";
 "Remaster/feat. 等标注" = "Remaster/feat. tags";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "In Safari, open Safari › Settings › Advanced and select “Show features for web developers”. A Developer pane then appears in Settings; select “Allow JavaScript from Apple Events” there";
 "Scrobble 到 Last.fm" = "Scrobble to Last.fm";

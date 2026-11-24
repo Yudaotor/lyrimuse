@@ -429,8 +429,10 @@ func TestQQClientSearchFallsBackAndStopsHittingDeadHost(t *testing.T) {
 	})
 	// 在一轮歌词搜索之内跑:源级冷却那道在轮内不管(交给 planRound),只剩接口熔断。
 	roundCtx, _ := withLyricSourceRound(context.Background())
+	resetQQShortCaches(t)
 	calls := endpointTripAfter + 3
 	for i := 0; i < calls; i++ {
+		qqClientSearchCache.reset() // 每次都要真的问出去,不读查询串缓存
 		items, err := qqClientSearch(roundCtx, "晴天")
 		if err != nil || len(items) != 1 {
 			t.Fatalf("第 %d 次该从备用主机拿到结果: items=%v err=%v", i+1, items, err)
@@ -585,7 +587,9 @@ func TestQQClientSearchCodeRejectionTripsEndpoint(t *testing.T) {
 	qqClientSearchBases = []string{"https://shc.y.qq.com/soso/fcgi-bin/client_search_cp"}
 	t.Cleanup(func() { qqClientSearchBases = savedBases })
 	roundCtx, _ := withLyricSourceRound(context.Background())
+	resetQQShortCaches(t)
 	for i := 0; i < endpointTripAfter+2; i++ {
+		qqClientSearchCache.reset() // 每次都要真的问出去,不读查询串缓存
 		if _, err := qqClientSearch(roundCtx, "查无"); err != nil {
 			t.Fatalf("code 0 的查无不是失败: %v", err)
 		}
@@ -599,6 +603,7 @@ func TestQQClientSearchCodeRejectionTripsEndpoint(t *testing.T) {
 	// 拒绝 4 次、正常 1 次、再拒绝 4 次:中间那次正常响应体把计数清零,不该跳闸。
 	reject(endpointTripAfter - 1)
 	body = `{"code":0,"data":{"song":{"list":[]}}}`
+	qqClientSearchCache.reset()
 	_, _ = qqClientSearch(roundCtx, "查无")
 	reject(endpointTripAfter - 1)
 	sent := int32(endpointTripAfter + 2 + 2*(endpointTripAfter-1) + 1)

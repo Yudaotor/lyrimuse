@@ -7,12 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	neturl "net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // ---- QQ 各接口的备用 ----
@@ -46,9 +48,102 @@ var (
 // errQQNotReached:这次没问成(不是「查无」)。
 var errQQNotReached = errors.New("qq: not reached")
 
-// qqTryHosts 按顺序对每个主机调 try,语义同 tryEach。try 只在没问成时返回错误,接口正常答了(包括查无)要返回 nil。
+// qqLastFailure:这个进程里 QQ 最近一次认出来的专属失败原因(稳定代码,见 lyricsourcefailure.go),给 qqProvider.DiagnosedFailure。
+// 应答体里的拒绝码(qqReportRejected)置成 qq_rejected,之后任何一个接口正常答了(qqReportAccepted)就清掉。传输层失败
+// 不记这里,那是通用原因(sourcebreaker.go)。见 09 章决策 419。
+var (
+	qqLastFailureMu sync.Mutex
+	qqLastFailure   string
+)
+
+func qqSetLastFailureReason(reason string) {
+	qqLastFailureMu.Lock()
+	qqLastFailure = reason
+	qqLastFailureMu.Unlock()
+}
+
+func qqLastFailureReasonNow() string {
+	qqLastFailureMu.Lock()
+	defer qqLastFailureMu.Unlock()
+	return qqLastFailure
+}
+
+// qqReportRejected:QQ 某个接口回了 200、应答体里是拒绝码(风控、参数错这一类,不是查无)。记进接口熔断,
+// 失败原因记成 qq_rejected。
+func qqReportRejected(u *neturl.URL) {
+	reportEndpointRejected(u)
+	qqSetLastFailureReason(lyricFailureReasonQQRejected)
+}
+
+// qqReportAccepted:QQ 某个接口正常答了(含查无)。清掉接口熔断的拒绝计数和 qq_rejected。
+func qqReportAccepted(u *neturl.URL) {
+	reportEndpointAccepted(u)
+	qqSetLastFailureReason("")
+}
+
+// qqRound:一首歌这一轮 QQ 请求共用的记录(withQQRound 挂在 ctx 上)。offline:某个请求在它的每个主机上都是传输层失败
+// (doHTTPTracked 交的 loggedTransportError:DNS 解析不出、连不上、超时),多半是网络断了,这一轮剩下的 QQ 请求不再发,直接交
+// errQQRoundOffline。服务器答了非 200、只有部分主机连不上、出站闸拦下、ctx 被取消都不算。见 09 章决策 419。
+type qqRound struct{ offline atomic.Bool }
+
+type qqRoundKey struct{}
+
+var errQQRoundOffline = errors.New("qq: every host failed at the transport layer earlier in this round")
+
+// withQQRound:ctx 上还没有这一轮的记录时挂一份新的;外层已经挂了就共用外层那份。
+func withQQRound(ctx context.Context) context.Context {
+	if qqRoundFrom(ctx) != nil {
+		return ctx
+	}
+	return context.WithValue(ctx, qqRoundKey{}, &qqRound{})
+}
+
+func qqRoundFrom(ctx context.Context) *qqRound {
+	r, _ := ctx.Value(qqRoundKey{}).(*qqRound)
+	return r
+}
+
+// qqRoundSkip:这一轮已经判成断网时交 errQQRoundOffline,请求别发。
+func qqRoundSkip(ctx context.Context) error {
+	if r := qqRoundFrom(ctx); r != nil && r.offline.Load() {
+		return errQQRoundOffline
+	}
+	return nil
+}
+
+// qqRoundNote:一个请求在 hosts 个主机上都没问成,其中 transportFailures 个是传输层失败。全是传输层失败就把这一轮记成断网。
+func qqRoundNote(ctx context.Context, transportFailures, hosts int) {
+	r := qqRoundFrom(ctx)
+	if r == nil || hosts == 0 || transportFailures < hosts || ctx.Err() != nil {
+		return
+	}
+	if r.offline.CompareAndSwap(false, true) {
+		log.Printf("qq: every host failed at the transport layer, skipping the rest of this round's requests")
+	}
+}
+
+func qqIsTransportFailure(err error) bool {
+	return err != nil && errors.As(err, new(loggedTransportError))
+}
+
+// qqTryHosts 按顺序对每个主机调 try,语义同 tryEach。try 只在没问成时返回错误,接口正常答了(包括查无)要返回 nil;传输层失败
+// 要把 doHTTPTracked 交的错误原样返回(qqRoundNote 靠它认断网)。这一轮已判断网时一个都不试。
 func qqTryHosts(ctx context.Context, hosts []string, try func(host string) error) error {
-	return tryEach(ctx, hosts, try)
+	if err := qqRoundSkip(ctx); err != nil {
+		return err
+	}
+	transport := 0
+	err := tryEach(ctx, hosts, func(host string) error {
+		err := try(host)
+		if qqIsTransportFailure(err) {
+			transport++
+		}
+		return err
+	})
+	if err != nil {
+		qqRoundNote(ctx, transport, len(hosts))
+	}
+	return err
 }
 
 // qqSearchComm:网关搜索要用桌面客户端这组公共参数,拿 qqCommBase(手机版)去调会回 request.code
@@ -111,31 +206,34 @@ func qqMusicuSearchAlbums(ctx context.Context, query string) ([]qqSmartboxItem, 
 }
 
 // qqMusicuLineLyric 走客户端网关取整行歌词(crypt=0,正文 base64)。只给歌词或纯音乐结论,不下
-// 「这首歌没词」的结论:那条判据(trackFoundNoLyrics)只按网页接口的实测形态定过。
-func qqMusicuLineLyric(ctx context.Context, mid string) qqLyricResult {
+// 「这首歌没词」的结论:那条判据(trackFoundNoLyrics)只按网页接口的实测形态定过。answered:网关答了(哪怕正文是空的)。
+func qqMusicuLineLyric(ctx context.Context, mid string) (_ qqLyricResult, answered bool) {
 	data, err := qqMusicuPost(ctx, "GetPlayLyricInfo", "music.musichallSong.PlayLyricInfo", map[string]any{
 		"songMID": mid, "crypt": 0, "qrc": 0, "trans": 0, "roma": 0, "type": 0, "ct": 19, "cv": 2111,
 	}, qqCommBase)
 	if err != nil {
-		return qqLyricResult{}
+		return qqLyricResult{}, false
 	}
 	var out struct {
 		Lyric string `json:"lyric"`
 	}
-	if err := json.Unmarshal(data, &out); err != nil || out.Lyric == "" {
-		return qqLyricResult{}
+	if err := json.Unmarshal(data, &out); err != nil {
+		return qqLyricResult{}, false
+	}
+	if out.Lyric == "" {
+		return qqLyricResult{}, true
 	}
 	lyric := out.Lyric
 	if dec, err := base64.StdEncoding.DecodeString(lyric); err == nil {
 		lyric = string(dec)
 	}
 	if isInstrumentalPlaceholderLyric(lyric) {
-		return qqLyricResult{instrumental: true}
+		return qqLyricResult{instrumental: true}, true
 	}
 	if isTimedLRC(lyric) {
-		return qqLyricResult{lrc: lyric}
+		return qqLyricResult{lrc: lyric}, true
 	}
-	return qqLyricResult{plain: untimedLyricsText(lyric)}
+	return qqLyricResult{plain: untimedLyricsText(lyric)}, true
 }
 
 // qqAlbumSongsWeb 是网页版专辑接口(fcg_v8_album_info_cp),给 qqAlbumSongs 的网关那条当备用。
@@ -413,17 +511,17 @@ var (
 
 // qqLyricDownload 是逐字 / 译文 / 罗马音的第二条路:网页接口 lyric_download.fcg(qqWebHosts 上同路径),按数字
 // songID 取,不要匿名会话。原文段是加密的 QRC(没有逐字的歌给的是明文纯文本,只给 plainOnly 用),译文段是明文 LRC,
-// 罗马音段是加密的;三段跟网关 GetPlayLyricInfo 那一份相同。拿不到返回零值。
-func qqLyricDownload(ctx context.Context, songID int64) qqQRCResult {
+// 罗马音段是加密的;三段跟网关 GetPlayLyricInfo 那一份相同。拿不到返回零值。answered:有一个主机答了(含查无此曲)。
+func qqLyricDownload(ctx context.Context, songID int64) (_ qqQRCResult, answered bool) {
 	var res qqQRCResult
-	_ = qqTryHosts(ctx, qqWebHosts, func(host string) error {
+	err := qqTryHosts(ctx, qqWebHosts, func(host string) error {
 		r, err := qqLyricDownloadAt(ctx, host, songID)
 		if err == nil {
 			res = r
 		}
 		return err
 	})
-	return res
+	return res, err == nil
 }
 
 // qqLyricDownloadAt:<result> 是 0(有)或 -1(查无此曲)算答了,别的值算拒绝;没有这个标签算没问成。
@@ -438,7 +536,7 @@ func qqLyricDownloadAt(ctx context.Context, host string, songID int64) (qqQRCRes
 	req.Header.Set("User-Agent", qqUA)
 	resp, err := doHTTPTracked(lyricHTTPClient(qqHTTPTimeout), req)
 	if err != nil {
-		return qqQRCResult{}, errQQNotReached
+		return qqQRCResult{}, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
@@ -454,10 +552,10 @@ func qqLyricDownloadAt(ctx context.Context, host string, songID int64) (qqQRCRes
 		return qqQRCResult{}, errQQNotReached
 	}
 	if m[1] != "0" && m[1] != "-1" {
-		reportEndpointRejected(req.URL)
+		qqReportRejected(req.URL)
 		return qqQRCResult{}, errQQNotReached
 	}
-	reportEndpointAccepted(req.URL)
+	qqReportAccepted(req.URL)
 	field := func(re *regexp.Regexp) string {
 		if f := re.FindStringSubmatch(body); f != nil {
 			return strings.TrimSpace(f[1])

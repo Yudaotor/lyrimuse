@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"encoding/base64"
@@ -38,6 +39,7 @@ func withQQFake(t *testing.T, handle func(target string) (int, string)) *qqFake 
 // withQQFakeReq 同 withQQFake,handle 另外拿到请求本身(要按查询词给不同结果时用)。
 func withQQFakeReq(t *testing.T, handle func(r *http.Request, target string) (int, string)) *qqFake {
 	t.Helper()
+	resetQQShortCaches(t)
 	savedGuard, savedBreaker, savedTransport := sharedHostGuard(), sharedLyricSourceBreaker(), sharedLyricSourceTransport()
 	setSharedHostGuard(newHostGuard(time.Now))
 	setSharedLyricSourceBreaker(newLyricSourceBreaker(time.Now))
@@ -84,6 +86,7 @@ func withQQFakeReq(t *testing.T, handle func(r *http.Request, target string) (in
 			}
 			_ = json.Unmarshal(body, &req)
 			target = host + "/musicu:" + req.Request.Method
+			r.Body = io.NopCloser(bytes.NewReader(body))
 		}
 		f.mu.Lock()
 		f.hits[target]++
@@ -101,6 +104,20 @@ func withQQFakeReq(t *testing.T, handle func(r *http.Request, target string) (in
 		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 	})
 	return f
+}
+
+// resetQQShortCaches 清空 qqcache.go 的几份短时缓存和 QQ 的失败原因,测完再清一次。
+func resetQQShortCaches(t *testing.T) {
+	t.Helper()
+	clear := func() {
+		qqClientSearchCache.reset()
+		qqSmartboxCache.reset()
+		qqLyricNoneCache.reset()
+		qqQRCCache.reset()
+		qqSetLastFailureReason("")
+	}
+	clear()
+	t.Cleanup(clear)
 }
 
 func musicuOK(data string) string {
@@ -209,7 +226,7 @@ func TestQQLineLyricFallsBackToGateway(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	res := resolveQQLyric(qqRoundCtx(), "m1")
+	res, _ := resolveQQLyric(qqRoundCtx(), "m1")
 	if res.lrc != qqTestLRC {
 		t.Fatalf("该从网关拿到歌词: %+v", res)
 	}
@@ -223,7 +240,7 @@ func TestQQLineLyricFallsBackToGateway(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	if res := resolveQQLyric(qqRoundCtx(), "m1"); res.trackFoundNoLyrics || res.lrc != "" {
+	if res, _ := resolveQQLyric(qqRoundCtx(), "m1"); res.trackFoundNoLyrics || res.lrc != "" {
 		t.Fatalf("网关这条不下没词的结论: %+v", res)
 	}
 }
@@ -236,7 +253,7 @@ func TestQQLineLyricWebAnswerIsFinal(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	res := resolveQQLyric(qqRoundCtx(), "m1")
+	res, _ := resolveQQLyric(qqRoundCtx(), "m1")
 	if !res.trackFoundNoLyrics {
 		t.Fatalf("网页接口明确说没词: %+v", res)
 	}

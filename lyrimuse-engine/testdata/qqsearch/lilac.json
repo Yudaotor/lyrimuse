@@ -1,0 +1,139 @@
+{
+ "code": 0,
+ "data": {
+  "song": {
+   "list": [
+    {
+     "mid": "0032h0kV2TCqzi",
+     "title": "ライラック (丁香)",
+     "interval": 288,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "ライラック"
+     }
+    },
+    {
+     "mid": "002sjjrn3WQkOt",
+     "title": "ライラック (Instrumental)",
+     "interval": 289,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "10 -Instrumentals-"
+     }
+    },
+    {
+     "mid": "003cClZg4FZRLk",
+     "title": "ダンスホール (Dance Hall)",
+     "interval": 203,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "ダンスホール"
+     }
+    },
+    {
+     "mid": "003KKeOL4ETE6G",
+     "title": "ライラック (Healing Piano_bonfire)",
+     "interval": 234,
+     "singer": [
+      {
+       "name": "Healing Energy"
+      }
+     ],
+     "album": {
+      "name": "Mrs. GREEN APPLE ヒーリング・ピアノ 〜深くやすらぐ音の時間〜 bonfire"
+     }
+    },
+    {
+     "mid": "002hYzxL1t4qic",
+     "title": "インフェルノ (Inferno)",
+     "interval": 212,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "インフェルノ"
+     }
+    },
+    {
+     "mid": "003Bo6n73ayXNx",
+     "title": "春愁",
+     "interval": 183,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "Love me, Love you"
+     }
+    },
+    {
+     "mid": "0047wDOQ49Hy9a",
+     "title": "Brand New",
+     "interval": 211,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "Brand New"
+     }
+    },
+    {
+     "mid": "0002Z5Uh10uQFT",
+     "title": "青と夏 (青与夏)",
+     "interval": 270,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "青と夏"
+     }
+    },
+    {
+     "mid": "004CTDey2yogbn",
+     "title": "ライラック (Piano Version)",
+     "interval": 273,
+     "singer": [
+      {
+       "name": "Piano Echoes"
+      }
+     ],
+     "album": {
+      "name": "ピアノで聴く Mrs. GREEN APPLE"
+     }
+    },
+    {
+     "mid": "0004QYPz2FqbjO",
+     "title": "共犯",
+     "interval": 231,
+     "singer": [
+      {
+       "name": "Mrs. GREEN APPLE"
+      }
+     ],
+     "album": {
+      "name": "POPS"
+     }
+    }
+   ]
+  }
+ }
+}

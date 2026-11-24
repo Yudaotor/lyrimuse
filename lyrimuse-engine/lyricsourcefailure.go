@@ -1,6 +1,6 @@
 package main
 
-// 几个歌词源(netease/lyricfind/deezer/soda)已经接了具体失败原因诊断(
+// 几个歌词源(netease/lyricfind/deezer/soda/zing/qq)已经接了具体失败原因诊断(
 // 分别见各自源文件头注),
 // 两处消费:设置页"歌词来源"卡片的测试按钮(testlyricsourcescli.go)、"联网搜索候选歌词"
 // 弹窗的"歌词源可用情况"明细(searchcli.go 的 lyricSourceFailureReasons)。
@@ -48,6 +48,9 @@ const (
 	// zing_signature_rejected:Zing MP3 把轮换的几组签名密钥全拒了(err -104 / -116),多半是网页升级换了密钥,
 	// 要跟着改 zing.go 的 zingKeys。没词的曲目回 err 0,不往这里记。
 	lyricFailureReasonZingSignatureRejected = "zing_signature_rejected"
+	// qq_rejected:QQ 音乐某个接口回了 200、应答体里却是拒绝码(网页接口的 code / retcode / result,网关的 code /
+	// request.code,查无类的那几个除外,见 qqReportRejected)。之后任何一个 QQ 接口正常答了就清掉。
+	lyricFailureReasonQQRejected = "qq_rejected"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

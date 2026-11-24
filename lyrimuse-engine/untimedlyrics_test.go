@@ -31,7 +31,7 @@ func TestQQLineLyricKeepsUntimedText(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	res := resolveQQLyric(qqRoundCtx(), "m1")
+	res, _ := resolveQQLyric(qqRoundCtx(), "m1")
 	if res.lrc != "" || res.trackFoundNoLyrics || res.plain != "The Root - D'Angelo\n\none, two, three, four....\nShe done worked a root.\nDone worked a root that will not be reversed" {
 		t.Fatalf("不带时间戳的歌词该进 plain: %+v", res)
 	}

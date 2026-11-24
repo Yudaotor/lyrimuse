@@ -132,7 +132,7 @@ func TestPickQQAlbumTrackHandlesDoubleListedAlbum(t *testing.T) {
 	}
 	// 那首,以及同专辑另外两首(它们的两条 mid 实测都取得回逐字节相同的歌词)。
 	for _, title := range []string{"寻找一片青草地", "火山灰", "变色龙", "银色荒原"} {
-		got, ok := pickQQAlbumTrack(album, "裘德", title)
+		got, ok := pickQQAlbumTrack(album, "裘德", title, "", "")
 		if !ok {
 			t.Errorf("%q: 整张专辑上架两遍不该让它挑不出来", title)
 			continue
@@ -148,7 +148,7 @@ func TestPickQQAlbumTrackHandlesDoubleListedAlbum(t *testing.T) {
 		{mid: "a", name: "龙拳", singer: "周杰伦", interval: 200},
 		{mid: "b", name: "龙拳", singer: "周杰伦", interval: 260},
 	}
-	if _, ok := pickQQAlbumTrack(twoLive, "周杰伦", "龙拳"); ok {
+	if _, ok := pickQQAlbumTrack(twoLive, "周杰伦", "龙拳", "", ""); ok {
 		t.Error("同名但时长差 60 秒(两场不同现场)不该被认成同一首")
 	}
 
@@ -157,7 +157,7 @@ func TestPickQQAlbumTrackHandlesDoubleListedAlbum(t *testing.T) {
 		{mid: "strip", name: "某曲 (Live)", singer: "某人", interval: 200},
 		{mid: "exact", name: "某曲", singer: "某人", interval: 200},
 	}
-	got, ok := pickQQAlbumTrack(tiered, "某人", "某曲")
+	got, ok := pickQQAlbumTrack(tiered, "某人", "某曲", "", "")
 	if !ok || got.mid != "exact" {
 		t.Errorf("精确同名档应优先,得到 ok=%v mid=%q", ok, got.mid)
 	}

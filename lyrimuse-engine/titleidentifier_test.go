@@ -482,11 +482,11 @@ func TestResolveKugouLyricKeepsLookingWhenNumberedPickDoesNotFit(t *testing.T) {
 
 func TestPickQQAlbumTrackPrefersSameNumber(t *testing.T) {
 	songs := []qqAlbumSong{{mid: "1", name: "Song"}, {mid: "2", name: "Song (Part 2)"}}
-	if got, ok := pickQQAlbumTrack(songs, "A", "Song (Part 2)"); !ok || got.mid != "2" {
+	if got, ok := pickQQAlbumTrack(songs, "A", "Song (Part 2)", "", ""); !ok || got.mid != "2" {
 		t.Errorf("编号也对得上的该排最前: %+v %v", got, ok)
 	}
 	songs = []qqAlbumSong{{mid: "1", name: "Song (Acoustic)"}, {mid: "2", name: "Song"}}
-	if got, ok := pickQQAlbumTrack(songs, "A", "Song (Part 2)"); !ok || got.mid != "2" {
+	if got, ok := pickQQAlbumTrack(songs, "A", "Song (Part 2)", "", ""); !ok || got.mid != "2" {
 		t.Errorf("不带编号的同名该排在剥括号相等的前面: %+v %v", got, ok)
 	}
 }

@@ -203,6 +203,7 @@
 "QQ 音乐歌手页" = "Trang nghệ sĩ QQ Music";
 "QQ 音乐歌曲页" = "Trang bài hát QQ Music";
 "QQ 音乐的加密格式" = "Định dạng mã hóa của QQ Music";
+"QQ 音乐的接口拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "API của QQ Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc chặn bot), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Remaster/feat. 等标注" = "Remaster/feat. và nhãn khác";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Trong Safari, mở Safari › Cài đặt › Nâng cao và chọn “Hiển thị các tính năng cho nhà phát triển web”. Khi đó Cài đặt có thêm khung Nhà phát triển; chọn “Cho phép JavaScript từ Sự kiện Apple” tại đó";
 "Scrobble 到 Last.fm" = "Scrobble lên Last.fm";

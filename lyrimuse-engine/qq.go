@@ -7,11 +7,13 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	_ "image/jpeg" // 注册 JPEG 解码器
 	_ "image/png"  // 网易云取色缩略图有时是 PNG(content-type 却谎报 jpg)
 	"io"
+	"log"
 	"log/slog"
 	"net/http"
 	neturl "net/url"
@@ -67,6 +69,7 @@ func qqMusicMatchCached(ctx context.Context, artist, title, album string, durati
 	if title == "" {
 		return qqMusicMatch{}
 	}
+	ctx = withQQRound(ctx)
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(durationSecs))
 	qqURLMu.Lock()
 	cachedMatch, cached := qqURLCache[key]
@@ -101,7 +104,12 @@ type qqProvider struct{ desc *ProviderDescriptor }
 
 func (p qqProvider) Descriptor() *ProviderDescriptor { return p.desc }
 
+// DiagnosedFailure:QQ 某个接口回了拒绝码时交 qq_rejected,之后任何一个接口正常答了就清掉(qqReportRejected / qqReportAccepted)。
+func (p qqProvider) DiagnosedFailure() string { return qqLastFailureReasonNow() }
+
 func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) SourceResult {
+	// 这一轮的 QQ 请求共用一份断网记录,见 qqRound。
+	ctx = withQQRound(ctx)
 	// qqMusicMatchCached 本身是一次网络请求(按 artist|title|album 缓存)。resolveTrackEnrichment 那边为封面 / 跳转链接
 	// 另外调 qqMusicURL 时共用同一份 qqURLCache,谁先算出来谁写缓存,不要求哪边在前。
 	match := qqMusicMatchCached(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
@@ -132,6 +140,8 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 		// 并发的话两边同时没命中缓存,同一个详情请求会发两次。
 		qqCover, _, _ = qqSongCoverAndSinger(ctx, qqMid)
 		<-lyricDone
+		// 挑中的那条没挂词:换同一段录音的兄弟条目取词,只换歌词,身份、封面、链接、时长、语种照旧是挑中那条的。
+		qqLyr, qrc = qqLyricsWithSibling(ctx, match, qqMid, q, qqLyr, qrc)
 		// 整行接口没给词时用 QRC 压出来的整行,见 qqLineLyric。
 		lyr, qqInstrumental, qqNoLyrics = qqLineLyric(qqLyr, qrc), qqLyr.instrumental, qqLyr.trackFoundNoLyrics
 		// 只有不带时间戳的歌词时交成 plainOnly,见 qqPlainLyric。
@@ -260,20 +270,35 @@ const qqAlbumLookupBudget = 4
 //
 // error 非 nil = 所有主机都没问成(超时/非 200/解码失败),跟"接口正常应答但 0 条"是两回事
 // ——qqSearchSongs 靠这个区分"要不要退到 smartbox"。
+//
+// 问成了的(含 0 条)按查询串进 qqClientSearchCache;两个主机都是传输层失败时记这一轮断网(qqRoundNote),网关那条随之不发。
 func qqClientSearch(ctx context.Context, query string) ([]qqSearchItem, error) {
+	if items, ok := qqClientSearchCache.get(query); ok {
+		return items, nil
+	}
+	if err := qqRoundSkip(ctx); err != nil {
+		return nil, err
+	}
 	var lastErr error
+	transport := 0
 	for _, base := range qqClientSearchBases {
 		items, err := qqClientSearchAt(ctx, base, query)
 		if err == nil {
+			qqClientSearchCache.put(query, items)
 			return items, nil
 		}
 		lastErr = err
 		if ctx.Err() != nil {
 			return nil, lastErr
 		}
+		if qqIsTransportFailure(err) {
+			transport++
+		}
 	}
+	qqRoundNote(ctx, transport, len(qqClientSearchBases))
 	// 网页接口几个主机都没问成:退到客户端网关的搜索(另一套后端,结果字段同形)。
 	if items, err := qqMusicuSearchSongs(ctx, query); err == nil {
+		qqClientSearchCache.put(query, items)
 		return items, nil
 	}
 	return nil, lastErr
@@ -309,10 +334,10 @@ func qqClientSearchAt(ctx context.Context, base, query string) ([]qqSearchItem, 
 	}
 	// 查无结果时 code 仍是 0(实测),非 0 是服务端拒绝。
 	if out.Code != 0 {
-		reportEndpointRejected(req.URL)
+		qqReportRejected(req.URL)
 		return nil, fmt.Errorf("client_search_cp code %d", out.Code)
 	}
-	reportEndpointAccepted(req.URL)
+	qqReportAccepted(req.URL)
 	return qqClientSearchItems(out), nil
 }
 
@@ -343,7 +368,11 @@ type qqSmartboxData struct {
 	Album qqSmartboxCategoryList `json:"album"`
 }
 
+// qqSmartboxRaw 问 smartbox 的歌曲 / 专辑分类。问成了的(含 0 条)按查询串进 qqSmartboxCache。
 func qqSmartboxRaw(ctx context.Context, query string) (qqSmartboxData, error) {
+	if d, ok := qqSmartboxCache.get(query); ok {
+		return d, nil
+	}
 	var data qqSmartboxData
 	err := qqTryHosts(ctx, qqWebHosts, func(host string) error {
 		d, err := qqSmartboxAt(ctx, host, query)
@@ -352,6 +381,9 @@ func qqSmartboxRaw(ctx context.Context, query string) (qqSmartboxData, error) {
 		}
 		return err
 	})
+	if err == nil {
+		qqSmartboxCache.put(query, data)
+	}
 	return data, err
 }
 
@@ -380,10 +412,10 @@ func qqSmartboxAt(ctx context.Context, host, query string) (qqSmartboxData, erro
 	}
 	// 查无结果时 code 仍是 0(实测),非 0 是服务端拒绝。
 	if out.Code != 0 {
-		reportEndpointRejected(req.URL)
+		qqReportRejected(req.URL)
 		return qqSmartboxData{}, fmt.Errorf("smartbox code %d", out.Code)
 	}
-	reportEndpointAccepted(req.URL)
+	qqReportAccepted(req.URL)
 	return out.Data, nil
 }
 
@@ -520,33 +552,32 @@ type qqSingerSuggestion struct {
 func qqSingerSuggestions(ctx context.Context, name string) ([]qqSingerSuggestion, bool) {
 	var items []qqSingerSuggestion
 	err := qqTryHosts(ctx, qqWebHosts, func(host string) error {
-		got, ok := qqSingerSuggestionsAt(ctx, host, name)
-		if !ok {
-			return errQQNotReached
+		got, err := qqSingerSuggestionsAt(ctx, host, name)
+		if err == nil {
+			items = got
 		}
-		items = got
-		return nil
+		return err
 	})
 	return items, err == nil
 }
 
 // qqSingerSuggestionsAt 只换 smartbox 的主机,不退到客户端网关的歌手搜索:qqArtistCanonicalName
-// 只信第一条建议、结论还会落盘,换一套排序不同的搜索当兜底,第一条可能就换了人。
-func qqSingerSuggestionsAt(ctx context.Context, host, name string) ([]qqSingerSuggestion, bool) {
+// 只信第一条建议、结论还会落盘,换一套排序不同的搜索当兜底,第一条可能就换了人。error 非 nil 是没问成,传输层失败原样交回。
+func qqSingerSuggestionsAt(ctx context.Context, host, name string) ([]qqSingerSuggestion, error) {
 	u := "https://" + host + "/splcloud/fcgi-bin/smartbox_new.fcg?_=1&cv=4747474&ct=24&format=json&is_xml=0&key=" + neturl.QueryEscape(name)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
 	req.Header.Set("Referer", "https://y.qq.com/")
 	req.Header.Set("User-Agent", qqUA)
 	resp, err := doHTTPTracked(lyricHTTPClient(qqHTTPTimeout), req)
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, false
+		return nil, errQQNotReached
 	}
 	var out struct {
 		Code int `json:"code"`
@@ -560,18 +591,18 @@ func qqSingerSuggestionsAt(ctx context.Context, host, name string) ([]qqSingerSu
 		} `json:"data"`
 	}
 	if err := decodeJudgedLyricSourceJSON(req, resp, qqResponseMaxBytes, &out); err != nil {
-		return nil, false
+		return nil, err
 	}
 	if out.Code != 0 {
-		reportEndpointRejected(req.URL)
-		return nil, false
+		qqReportRejected(req.URL)
+		return nil, errQQNotReached
 	}
-	reportEndpointAccepted(req.URL)
+	qqReportAccepted(req.URL)
 	items := make([]qqSingerSuggestion, 0, len(out.Data.Singer.ItemList))
 	for _, it := range out.Data.Singer.ItemList {
 		items = append(items, qqSingerSuggestion{Name: it.Name, Pic: it.Pic})
 	}
-	return items, true
+	return items, nil
 }
 
 func qqSingerAvatar(ctx context.Context, name string) (string, bool) {
@@ -853,6 +884,7 @@ func qqCoverFallback(ctx context.Context, artist, title, album string) (cover, c
 	if artist == "" || title == "" {
 		return "", "", ""
 	}
+	ctx = withQQRound(ctx)
 	// 跟 netease.go 里 chosen 分支同样的道理:本地标签本来就是多人合credit(如"Prince
 	// & The Revolution")时,QQ 的 singer 字段可能只单独记了其中一位——不把这个当统一
 	// 歌手名用,避免悄悄丢掉本地已经写全的合作者;封面照常正常解析,不受影响。
@@ -936,6 +968,9 @@ type qqMusicMatch struct {
 	// 搜出来的。透传给 lyricCandidate.identityFromLocalClient,是同源加权的准入条件之一 ——
 	// 歌词正文仍然联网取,但"是哪首歌"这一步没有经过挑选,不存在挑错版本的余地。
 	fromLocalLibrary bool
+	// searchItems:挑出这一条时歌名维度搜回来的全部结果,挑中那条没词时从里面找兄弟条目(qqLyricSiblings)。
+	// 本机曲库认出的身份没有搜索结果,是 nil。
+	searchItems []qqSearchItem
 }
 
 // qqCand 是歌名维度的一条候选。放在包级是为了让 qqCollectCandidates 能被单测直接调——
@@ -968,7 +1003,11 @@ func qqCollectCandidates(items []qqSearchItem, artist, title string, strict bool
 }
 
 // qqGateCandidates 按身份闸挑候选:先严格档、再宽松档(见 qqArtistOK),两档都一条没放行时走 qqFallbackCandidates。
+// 搜索一条结果都没有时直接交空:后备闸要问的歌手联想(联网)没有条目可比。挑出来的再过 qqPreferVersionMatch。
 func qqGateCandidates(ctx context.Context, items []qqSearchItem, artist, title, album string, durationSecs float64) []qqCand {
+	if len(items) == 0 {
+		return nil
+	}
 	cands := qqCollectCandidates(items, artist, title, true)
 	if len(cands) == 0 {
 		cands = qqCollectCandidates(items, artist, title, false) // artistMatches 太严格(跨平台歌手名写法不同)时放宽成 looseContains,但仍要求歌手名沾边
@@ -976,7 +1015,23 @@ func qqGateCandidates(ctx context.Context, items []qqSearchItem, artist, title, 
 	if len(cands) == 0 {
 		cands = qqFallbackCandidates(items, artist, title, album, durationSecs, func() string { return qqArtistAlias(ctx, artist) })
 	}
-	return cands
+	return qqPreferVersionMatch(cands, title, album)
+}
+
+// qqPreferVersionMatch:候选里有版本限定词跟本地对得上的(versionTagsMismatchIgnoringLanguage,忽略国语 / 粤语这类语种标记),
+// 就剔掉对不上的(伴奏、现场、混音这类);一条都对不上时原样交回,由打分层按版本不符扣分。是偏好不是闸:只有错版本时
+// 照旧交出去。语种版本交给批级判决(09 章决策 44),这里不比,别改成 versionTagsMismatch。见 09 章决策 419。
+func qqPreferVersionMatch(cands []qqCand, title, album string) []qqCand {
+	var kept []qqCand
+	for _, c := range cands {
+		if !versionTagsMismatchIgnoringLanguage(title, album, c.title, c.album, true) {
+			kept = append(kept, c)
+		}
+	}
+	if len(kept) == 0 || len(kept) == len(cands) {
+		return cands
+	}
+	return kept
 }
 
 // qqFallbackDurationTolerance:后备闸里自报时长差多少以内才收。比打分层的 12% 严:这几档少了歌名或歌手其中一样的
@@ -1252,6 +1307,15 @@ func qqPickCandidate(cands []qqCand, artist string, durationSecs float64) (qqCan
 // compilations. Leaves url empty (→ caller uses a search link) only when
 // nothing plausibly matches; never a confidently-wrong song.
 func resolveQQMusicMatch(ctx context.Context, artist, title, album string, durationSecs float64) qqMusicMatch {
+	m, items := resolveQQMusicMatchFromSearch(ctx, artist, title, album, durationSecs)
+	if m.url != "" {
+		m.searchItems = items
+	}
+	return m
+}
+
+// resolveQQMusicMatchFromSearch 是 resolveQQMusicMatch 的本体,另外交回歌名维度搜回来的全部结果。
+func resolveQQMusicMatchFromSearch(ctx context.Context, artist, title, album string, durationSecs float64) (qqMusicMatch, []qqSearchItem) {
 	items, titleDegraded := qqSearchSongs(ctx, qqSearchQueries(artist, title), title)
 	if len(items) == 0 {
 		// 歌手名跨平台不一致时,退一步只按标题再搜(同样要带上去括号的那一版)
@@ -1279,7 +1343,7 @@ func resolveQQMusicMatch(ctx context.Context, artist, title, album string, durat
 		// 就照旧返回零值,上层退搜索链接,绝不给错歌)。零值本来就不进缓存,degraded
 		// 信号在这条路径上不用管。
 		m, _ := resolveQQMatchViaAlbum(ctx, artist, title, album)
-		return m
+		return m, items
 	}
 	// 有专辑名 → 给前几条补专辑、按 albumScore 去重。采集器一首歌只解析一次,
 	// 频次低;补专辑失败(反爬/超时)时降级到按名字选,不影响出具体歌链接。
@@ -1287,7 +1351,7 @@ func resolveQQMusicMatch(ctx context.Context, artist, title, album string, durat
 	if album != "" {
 		best, haveBest, bestScore := qqPickCandidateWithAlbum(cands, artist, album, durationSecs, func(mid string) string { return qqSongAlbum(ctx, mid) })
 		if haveBest && bestScore > 0 {
-			return qqMatchFromCand(best, titleDegraded)
+			return qqMatchFromCand(best, titleDegraded), items
 		}
 		// 歌名维度找到了条目但**专辑证据为零**(smartbox 只回热门录音室版是常态——
 		// 周杰伦《龙拳 (Live)》案:它对 "周杰伦 龙拳" 恒只回八度空间那一条,The One 演唱会的
@@ -1295,12 +1359,12 @@ func resolveQQMusicMatch(ctx context.Context, artist, title, album string, durat
 		var viaAlbum qqMusicMatch
 		viaAlbum, viaAlbumDegraded = resolveQQMatchViaAlbum(ctx, artist, title, album)
 		if viaAlbum.url != "" {
-			return viaAlbum
+			return viaAlbum, items
 		}
 		// 专辑维度也没有 → 回落到原有行为(标题精确同名但专辑对不上的那条)。专辑路线是
 		// 因网络失败(而非"确定没有")空手而回时,给回落结果打 unreliable,不让它进缓存。
 		if haveBest {
-			return qqMatchFromCand(best, viaAlbumDegraded || titleDegraded)
+			return qqMatchFromCand(best, viaAlbumDegraded || titleDegraded), items
 		}
 	}
 	// 无专辑 / 补专辑没命中 → 精确同名优先,否则第一条(smartbox 首条通常是规范版)。
@@ -1312,9 +1376,9 @@ func resolveQQMusicMatch(ctx context.Context, artist, title, album string, durat
 	// 是同一个字段、同一套语义。smartbox 兜底路线两者都是零值,行为与改造前一致。
 	c, ok := qqPickCandidate(cands, artist, durationSecs)
 	if !ok {
-		return qqMusicMatch{}
+		return qqMusicMatch{}, items
 	}
-	return qqMatchFromCand(c, viaAlbumDegraded || titleDegraded)
+	return qqMatchFromCand(c, viaAlbumDegraded || titleDegraded), items
 }
 
 // ---- 专辑维度检索路线 ----
@@ -1438,8 +1502,11 @@ func qqAlbumIdentityQuery(artist, album string) string {
 // pickQQAlbumTrack 从一张专辑的曲目单里挑出"就是本地这首歌"的那一条。抽成纯函数是为了让单测能直接拿真实专辑数据钉住整段判定:
 // 内联在需要联网的 resolveQQMatchViaAlbum 里时,"并列一律放弃"那类规则改坏了也没有测试会红。
 //
+// album 是本地专辑名、qqAlbum 是这张 QQ 专辑的名字,给版本偏好用:过了歌名闸和歌手闸的曲目里有版本限定词对得上的
+// (忽略语种标记),就只在这些里挑,同 qqPreferVersionMatch。
+//
 // 第二个返回值 false = 没挑出来,调用方照旧放弃整条专辑路线。
-func pickQQAlbumTrack(songs []qqAlbumSong, artist, title string) (qqAlbumSong, bool) {
+func pickQQAlbumTrack(songs []qqAlbumSong, artist, title, album, qqAlbum string) (qqAlbumSong, bool) {
 	const (
 		tierSameNumber = iota
 		tierExact
@@ -1469,6 +1536,15 @@ func pickQQAlbumTrack(songs []qqAlbumSong, artist, title string) (qqAlbumSong, b
 			tier = tierStripped
 		}
 		matched = append(matched, qqTieredAlbumSong{song: s, tier: tier})
+	}
+	var versionOK []qqTieredAlbumSong
+	for _, m := range matched {
+		if !versionTagsMismatchIgnoringLanguage(title, album, m.song.name, qqAlbum, true) {
+			versionOK = append(versionOK, m)
+		}
+	}
+	if len(versionOK) > 0 {
+		matched = versionOK
 	}
 	best := -1
 	for _, m := range matched {
@@ -1548,10 +1624,17 @@ func resolveQQMatchViaAlbum(ctx context.Context, artist, title, album string) (m
 	if album == "" || title == "" {
 		return qqMusicMatch{}, false
 	}
+	// 检索词和身份词用去掉 Apple「 - Single」「 - EP」后缀的专辑名(smartbox 对带后缀的查询一条都不回);去掉后跟歌名相同的
+	// 是单曲,这张「专辑」就是这首歌,按专辑找不出歌名维度找不到的东西,整条不走。打分用的专辑名(albumScore)不变。
+	// 见 09 章决策 419。
+	albumQ := trimSingleOrEPSuffix(album)
+	if n := normLoose(albumQ); n == normLoose(title) || n == normLoose(stripParens(title)) {
+		return qqMusicMatch{}, false
+	}
 	// 本地专辑剥掉歌手名和 live 类通用词后**必须还有身份词**,否则整条路线放弃:
 	// "陈奕迅演唱会"这类粗糙标签剥完是空串,查询词会退化成裸歌手名、闸门也无从核验身份
 	// ——与 liveAlbumIdentityConflict 第③门"全是通用词的一边等于没有做身份声明"同理。
-	localIdentity := albumIdentityTokens(artist, album)
+	localIdentity := albumIdentityTokens(artist, albumQ)
 	if len(localIdentity) == 0 {
 		return qqMusicMatch{}, false
 	}
@@ -1572,8 +1655,8 @@ func resolveQQMatchViaAlbum(ctx context.Context, artist, title, album string) (m
 		seen[q] = true
 		queries = append(queries, q)
 	}
-	identity := qqAlbumIdentityQuery(artist, album)
-	addQ(artist + " " + stripParens(album))
+	identity := qqAlbumIdentityQuery(artist, albumQ)
+	addQ(artist + " " + stripParens(albumQ))
 	if identity != "" {
 		addQ(artist + " " + identity)
 		addQ(identity)
@@ -1633,7 +1716,7 @@ func resolveQQMatchViaAlbum(ctx context.Context, artist, title, album string) (m
 	// 会把这张专辑每一首的词都挡在外面,而那两条是同一首歌,拿哪条的词都对(两条 mid 取回的歌词逐字节相同)。
 	// 放宽的边界见 qqAlbumTiedSongsAreSameTrack:只有并列各条"同名 + 同歌手 + 时长几乎相同"才认定是同一首歌被列了多遍、取第一条;
 	// 时长差得多(真·不同版本,比如两场不同的现场)照旧放弃。
-	picked, ok := pickQQAlbumTrack(songs, artist, title)
+	picked, ok := pickQQAlbumTrack(songs, artist, title, album, bestAlbum.Name)
 	if !ok {
 		return qqMusicMatch{}, degraded
 	}
@@ -1688,8 +1771,9 @@ type qqLyricResult struct {
 	plain string
 }
 
-// qqLyric 取一个 songmid 的 QQ 音乐整行歌词(网易云没有这首时的兜底,两边曲库不同)。按 mid 缓存,只缓存拿到了东西的
-// (带时间戳的歌词、纯音乐结论或纯文本)。
+// qqLyric 取一个 songmid 的 QQ 音乐整行歌词(网易云没有这首时的兜底,两边曲库不同)。按 mid 缓存:拿到了东西的(带时间戳的
+// 歌词、纯音乐结论或纯文本)进 qqLyricCache;问成了、这首没有词的进 qqLyricNoneCache(qqLyricCacheTTL 后作废,QQ 补了词
+// 最多晚这么久看到)。没问成的不缓存。
 func qqLyric(ctx context.Context, mid string) qqLyricResult {
 	if mid == "" {
 		return qqLyricResult{}
@@ -1700,16 +1784,23 @@ func qqLyric(ctx context.Context, mid string) qqLyricResult {
 		return v
 	}
 	qqLyricMu.Unlock()
-	l := resolveQQLyric(ctx, mid)
-	if l.lrc != "" || l.instrumental || l.plain != "" {
+	if v, ok := qqLyricNoneCache.get(mid); ok {
+		return v
+	}
+	l, answered := resolveQQLyric(ctx, mid)
+	switch {
+	case l.lrc != "" || l.instrumental || l.plain != "":
 		qqLyricMu.Lock()
 		qqLyricCache[mid] = l
 		qqLyricMu.Unlock()
+	case answered:
+		qqLyricNoneCache.put(mid, l)
 	}
 	return l
 }
 
-func resolveQQLyric(ctx context.Context, mid string) qqLyricResult {
+// resolveQQLyric 的 answered:网页接口或网关有一个答了(含「这首没词」)。
+func resolveQQLyric(ctx context.Context, mid string) (qqLyricResult, bool) {
 	var res qqLyricResult
 	err := qqTryHosts(ctx, qqWebHosts, func(host string) error {
 		r, err := resolveQQLyricAt(ctx, host, mid)
@@ -1719,7 +1810,7 @@ func resolveQQLyric(ctx context.Context, mid string) qqLyricResult {
 		return err
 	})
 	if err == nil {
-		return res
+		return res, true
 	}
 	// 网页接口几个主机都没问成:退到客户端网关取同一份整行歌词。
 	return qqMusicuLineLyric(ctx, mid)
@@ -1736,8 +1827,8 @@ func qqLyricReplyAnswered(code, retcode *int) bool {
 	return true
 }
 
-// resolveQQLyricAt 的 error 非 nil 只表示这次没问成(建请求 / 传输 / 非 200 / 读不出 / 不是 JSON),
-// 接口正常答了都走 nil。
+// resolveQQLyricAt 的 error 非 nil 只表示这次没问成(建请求 / 传输 / 非 200 / 读不出 / 超长 / 不是 JSON),
+// 接口正常答了都走 nil。传输层失败原样交回 doHTTPTracked 的错误(qqTryHosts 靠它认断网)。
 func resolveQQLyricAt(ctx context.Context, host, mid string) (qqLyricResult, error) {
 	u := "https://" + host + "/lyric/fcgi-bin/fcg_query_lyric_new.fcg?format=json&nobase64=1&g_tk=5381&songmid=" + neturl.QueryEscape(mid)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
@@ -1748,14 +1839,19 @@ func resolveQQLyricAt(ctx context.Context, host, mid string) (qqLyricResult, err
 	req.Header.Set("User-Agent", qqUA)
 	resp, err := doHTTPTracked(lyricHTTPClient(qqHTTPTimeout), req)
 	if err != nil {
-		return qqLyricResult{}, errQQNotReached
+		return qqLyricResult{}, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return qqLyricResult{}, errQQNotReached
 	}
-	raw, err := readLyricSourceBody(req, resp, 64*1024)
+	// 上限跟 QQ 别的接口一样(qqResponseMaxBytes);多读一个字节认出超长,截断的 JSON 解不开,不悄悄当没问成。
+	raw, err := readLyricSourceBody(req, resp, qqResponseMaxBytes+1)
 	if err != nil {
+		return qqLyricResult{}, errQQNotReached
+	}
+	if len(raw) > qqResponseMaxBytes {
+		log.Printf("qq: line lyric answer for %s from %s is over %d bytes, treating it as not reached", mid, host, qqResponseMaxBytes)
 		return qqLyricResult{}, errQQNotReached
 	}
 	// 响应可能被 jsonp 包裹(MusicJsonCallback({...}))：截第一个 { 到最后一个 }。
@@ -1776,17 +1872,18 @@ func resolveQQLyricAt(ctx context.Context, host, mid string) (qqLyricResult, err
 	// 不当成「这首没词」—— 那样既不换主机、不退到 musicu,还被下游算成「QQ 已应答」,现存那份 QQ 歌词的
 	// 基准分跟着变成 0。
 	if !qqLyricReplyAnswered(out.Code, out.Retcode) {
-		reportEndpointRejected(req.URL)
+		qqReportRejected(req.URL)
 		return qqLyricResult{}, errQQNotReached
 	}
-	reportEndpointAccepted(req.URL)
+	qqReportAccepted(req.URL)
 	// 顺序要紧:占位判定必须在 isTimedLRC **之前**。QQ 的纯音乐占位只有一行带戳,
 	// 过不了"≥3 行且过半"那道门槛,先过 isTimedLRC 的话这个明确结论就被当成"没歌词"扔掉了。
 	if isInstrumentalPlaceholderLyric(out.Lyric) {
 		return qqLyricResult{instrumental: true}, nil
 	}
+	// 带时间戳、却只有署名的一份照旧交出去(打分层判 rejectCreditOnly),同时记「有曲无词」,跟网易云同一把尺子。
 	if l := out.Lyric; isTimedLRC(l) {
-		return qqLyricResult{lrc: l}, nil
+		return qqLyricResult{lrc: l, trackFoundNoLyrics: isCreditOnlyLRC(l)}, nil
 	}
 	// 走到这里只剩两种:没有真正的歌词正文(空串,或只有几行署名占位),或者有词但不带
 	// 时间戳(正文理好交给 plain)。只有前者算 trackFoundNoLyrics —— 判据用 isCreditOnlyLRC 跟网易云那路
@@ -1900,14 +1997,24 @@ func qqMusicuPostAt(ctx context.Context, host string, raw []byte) (data json.Raw
 			Data json.RawMessage `json:"data"`
 		} `json:"request"`
 	}
-	if err := decodeLyricSourceJSON(req, resp, qqResponseMaxBytes, &out); err != nil {
+	if err := decodeJudgedLyricSourceJSON(req, resp, qqResponseMaxBytes, &out); err != nil {
 		return nil, false, err
 	}
 	if out.Code != 0 || out.Request.Code != 0 {
+		// 查无类(qqMusicuNotFoundCode)算正常答了;别的码是网关拒了这次请求,记进接口熔断、报 qq_rejected。
+		if out.Code == 0 && out.Request.Code == qqMusicuNotFoundCode {
+			qqReportAccepted(req.URL)
+		} else {
+			qqReportRejected(req.URL)
+		}
 		return nil, true, fmt.Errorf("qq musicu api error: code=%d request.code=%d", out.Code, out.Request.Code)
 	}
+	qqReportAccepted(req.URL)
 	return out.Request.Data, true, nil
 }
+
+// qqMusicuNotFoundCode:网关对查无此歌回的 request.code(实测,09 章决策 87)。只认这一个是「答了、没有」,别的非 0 码都算拒绝。
+const qqMusicuNotFoundCode = 404
 
 // qqEnsureSession 懒加载一个匿名 session,失败就返回零值(调用方据此放弃这次 QRC 尝试)。
 //
@@ -1929,6 +2036,9 @@ func qqEnsureSession(ctx context.Context) qqSessionInfo {
 	sctx, cancel := withCancelAfter(context.WithoutCancel(ctx), qqSessionTimeout)
 	defer cancel()
 	data, err := qqSessionFetch(sctx)
+	if errors.Is(err, errQQRoundOffline) {
+		return qqSessionVal // 这一轮判了断网、没发请求,不算拿不到
+	}
 	if err != nil {
 		qqSessionFailedAt = now
 		return qqSessionVal
@@ -2198,10 +2308,12 @@ func qqPlainLyric(line qqLyricResult, qrc qqQRCResult) string {
 	return qrc.plain
 }
 
-// qqTrackFoundNoLyrics:QQ 这一路能不能报「平台上有这首、没有歌词」。整行接口说没有(lineNoLyrics)之外,最后交出去的
-// 整行(含逐字接口压出来的、纯文本)和逐字都得是空的:两套接口互不同步,逐字那边拿到了词就是有歌词。
+// qqTrackFoundNoLyrics:QQ 这一路能不能报「平台上有这首、没有歌词」。整行接口说没有(lineNoLyrics,含只给了署名)之外,最后
+// 交出去的整行(含逐字接口压出来的、纯文本)得是空的或者是一张职员表(lyricsAreCreditsOnly),逐字得是空的:两套接口互不同步,
+// 逐字那边拿到了词就是有歌词。只有一两行真词的纯文本照样算有词,所以这里不用 isCreditOnlyLRC。只有头部标签或署名的 QRC
+// 不填逐字(qqApplyQRC)。
 func qqTrackFoundNoLyrics(lineNoLyrics bool, lyr, yrc string) bool {
-	return lineNoLyrics && lyr == "" && yrc == ""
+	return lineNoLyrics && (lyr == "" || lyricsAreCreditsOnly(lyr)) && yrc == ""
 }
 
 // qqQRCLyric 是 qqLyric 的逐字版本 —— 独立发起、独立判定成败,不影响 qqLyric(mid) 现有的整行歌词路径。先问网关 GetPlayLyricInfo,
@@ -2224,14 +2336,23 @@ func qqQRCLyric(ctx context.Context, mid, artist, title, album string, durationS
 			return res
 		}
 	}
+	// 联网问成了的(含「答了、没有逐字」)按 mid 进 qqQRCCache,同一首几轮共用;读本机缓存的不进。
+	if res, ok := qqQRCCache.get(mid); ok {
+		return res
+	}
 	if res, ok := qqPlayLyricInfo(ctx, meta, artist, title, album, durationSecs); ok {
+		qqQRCCache.put(mid, res)
 		return res
 	}
 	// 网关没问成(拿不到匿名会话,或几个主机都没问成):退到网页接口取同一份,见 qqLyricDownload。
-	if res := qqLyricDownload(ctx, meta.id); res != (qqQRCResult{}) || localFirst {
+	res, answered := qqLyricDownload(ctx, meta.id)
+	if answered {
+		qqQRCCache.put(mid, res)
+	}
+	if res != (qqQRCResult{}) || localFirst {
 		return res
 	}
-	res, _ := qqLocalQRC(meta.id)
+	res, _ = qqLocalQRC(meta.id)
 	return res
 }
 
@@ -2312,11 +2433,18 @@ func qqApplyDecrypted(res qqQRCResult, decrypted string) qqQRCResult {
 }
 
 // qqApplyQRC 把解开的 QRC 正文填进 res 的逐字、整行、假名三项。假名标注行单独摘出来给整行歌词用
-// (见 qqQRCResult.kana),剩下的才进逐字转换。
+// (见 qqQRCResult.kana),剩下的才进逐字转换。正文没有一个词计时(只有 [ti:] [ar:] 这类头部标签),或者压成整行后是一张
+// 职员表(lyricsAreCreditsOnly:有署名行、署名不少于剩下的行)时逐字、整行都不填:那不是歌词,填了会挡住「有曲无词」的
+// 结论(qqTrackFoundNoLyrics),本机缓存那条(qqLocalQRC)也会把它当成命中、不再联网。只有一两行真词、没有署名的照旧填,
+// 别换成 isCreditOnlyLRC。
 func qqApplyQRC(res qqQRCResult, content string) qqQRCResult {
 	res.kana, content = splitQRCKanaLine(content)
+	line := qrcToLineLRC(content)
+	if !qrcWordTimingRegex.MatchString(content) || lyricsAreCreditsOnly(line) {
+		return res
+	}
 	res.yrc = qrcToYRC(content)
-	if line := qrcToLineLRC(content); isTimedLRC(line) {
+	if isTimedLRC(line) {
 		res.line = line
 	}
 	return res
