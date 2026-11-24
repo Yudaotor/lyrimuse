@@ -1,0 +1,60 @@
+{
+  "id": "runtime-crypto-aes",
+  "category": "runtime",
+  "title": "AES-GCM / AES-CBC / AES-CTR 的标准向量;密文被改过解不开是 OperationError",
+  "subject": "host",
+  "covers": ["lyrics/search"],
+  "fixture": {"manifest": "manifests/basic.json", "plugin": "plugins/basics.js"},
+  "steps": [
+    {"include": "fragments/handshake.json"},
+    {"include": "fragments/load-search-only.json"},
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1", "sample": 3},
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {"$var": "c1", "sample": "c1"},
+            "task": {"$var": "t1", "sample": "t1"},
+            "timeoutMs": {"$any": "integer", "sample": 20000}
+          },
+          "query": {
+            "title": "aes",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "aes",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": ["Lyrimuse Test Band"],
+            "search": {"title": "aes", "artist": "Lyrimuse Test Band"},
+            "attempt": {"index": 1, "count": 1, "variant": "primary"},
+            "uiLanguage": {"$any": "string", "sample": "en"},
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1"},
+        "result": {
+          "items": [
+            {
+              "id": "aes",
+              "title": "aes",
+              "artist": "Lyrimuse Test Band",
+              "lyrics": {
+                "plain": "0388dace60b6a392f328c2b971b2fe78ab6e47d42cec13bdf53a67b21257bddf\n00000000000000000000000000000000\nOperationError\n7649abac8119b246cee98e9b12e9197d8964e0b149c10b7b682e6e39aaeb731c\n6bc1bee22e409f96e93d7e117393172a\n874d6191b620e3261bef6864990db6ce"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {"include": "fragments/bye.json"}
+  ]
+}

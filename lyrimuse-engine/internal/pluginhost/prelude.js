@@ -1,4 +1,4 @@
-// 宿主在插件脚本之前求值的那一段:装全局(AbortController、TextEncoder、console、setTimeout …),
+// 宿主在插件脚本之前求值的那一段:装全局(AbortController、TextEncoder、crypto、console、setTimeout …),
 // 把 ctx.* 接到宿主给的 native 上。整段是一个函数表达式,宿主拿 native 调它,native 只在这个闭包里,插件脚本摸不到。
 // 用到的内建函数在这里先取出来:插件脚本之后怎么改全局对象,这一段都不受影响。
 (function (native) {
@@ -11,6 +11,7 @@
   const hasOwn = Object.prototype.hasOwnProperty;
   const freeze = Object.freeze;
   const isView = ArrayBuffer.isView;
+  const ByteArray = Uint8Array;
 
   const CALL_CODES = new Set(["NOT_FOUND", "SKIPPED", "RATE_LIMITED", "UNAVAILABLE", "AUTH_FAILED", "NEEDS_SETUP", "BAD_RESPONSE"]);
 
@@ -92,6 +93,24 @@
     throw new TypeError(what + " must be an ArrayBuffer or a typed array");
   }
 
+  // 一段字节(ArrayBuffer 或者任意一种视图)的 Uint8Array 视图,不复制;交给 native 的字节都是这个样子。
+  function bytesView(value, what) {
+    if (value instanceof ArrayBuffer) return new ByteArray(value);
+    if (isView(value)) return new ByteArray(value.buffer, value.byteOffset, value.byteLength);
+    throw new TypeError(what + " must be an ArrayBuffer or a typed array");
+  }
+
+  // TextDecoder 认的编码和各自的标签(照 WHATWG Encoding 的标签表;别的编码一律 RangeError)。
+  const ENCODING_LABELS = new Map();
+  for (const [encoding, labels] of [
+    ["utf-8", ["utf-8", "utf8", "unicode-1-1-utf-8"]],
+    ["utf-16le", ["utf-16le", "utf-16", "ucs-2", "unicode", "csunicode", "iso-10646-ucs-2", "unicodefeff"]],
+    ["gbk", ["gbk", "gb2312", "chinese", "csgb2312", "csiso58gb231280", "gb_2312", "gb_2312-80", "iso-ir-58", "x-gbk"]],
+    ["big5", ["big5", "big5-hkscs", "cn-big5", "csbig5", "x-x-big5"]],
+  ]) {
+    for (const label of labels) ENCODING_LABELS.set(label, encoding);
+  }
+
   class TextEncoder {
     get encoding() { return "utf-8"; }
     encode(input) {
@@ -101,13 +120,13 @@
 
   class TextDecoder {
     constructor(label, options) {
-      const name = label === undefined ? "utf-8" : String(label).trim().toLowerCase();
-      if (name !== "utf-8" && name !== "utf8" && name !== "unicode-1-1-utf-8") {
+      const encoding = label === undefined ? "utf-8" : ENCODING_LABELS.get(String(label).trim().toLowerCase());
+      if (encoding === undefined) {
         throw new RangeError("TextDecoder: the encoding '" + label + "' is not supported");
       }
       const o = options === null || typeof options !== "object" ? {} : options;
       Object.defineProperties(this, {
-        encoding: { value: "utf-8", enumerable: true },
+        encoding: { value: encoding, enumerable: true },
         fatal: { value: o.fatal === true, enumerable: true },
         ignoreBOM: { value: o.ignoreBOM === true, enumerable: true },
       });
@@ -117,11 +136,169 @@
         throw new TypeError("TextDecoder: stream decoding is not supported");
       }
       if (input === undefined) return "";
-      const text = native.utf8Decode(toArrayBuffer(input, "input"), this.fatal, this.ignoreBOM);
-      if (text === null) throw new TypeError("TextDecoder: the input is not valid UTF-8");
+      const text = this.encoding === "utf-8"
+        ? native.utf8Decode(toArrayBuffer(input, "input"), this.fatal, this.ignoreBOM)
+        : native.decodeText(this.encoding, bytesView(input, "input"), this.fatal, this.ignoreBOM);
+      if (text === null) throw new TypeError("TextDecoder: the input is not valid " + this.encoding);
       return text;
     }
   }
+
+  // ---- Web Crypto(子集):随机数、摘要、HMAC、AES-GCM / CBC / CTR ----
+  // 算法名、密钥对象、用途在这里核对,计算在 native 里;native 的函数失败时交回的是错误的名字(字符串)。
+
+  const HASHES = new Map([["sha-1", "SHA-1"], ["sha-256", "SHA-256"], ["sha-384", "SHA-384"], ["sha-512", "SHA-512"]]);
+  const KEY_ALGORITHMS = new Map([["hmac", "HMAC"], ["aes-gcm", "AES-GCM"], ["aes-cbc", "AES-CBC"], ["aes-ctr", "AES-CTR"]]);
+  const AES_USAGES = ["encrypt", "decrypt", "wrapKey", "unwrapKey"];
+  const KEY_USAGES = { "HMAC": ["sign", "verify"], "AES-GCM": AES_USAGES, "AES-CBC": AES_USAGES, "AES-CTR": AES_USAGES };
+  const GCM_TAG_LENGTHS = [32, 64, 96, 104, 112, 120, 128];
+  const INTEGER_ARRAYS = [Int8Array, Uint8Array, Uint8ClampedArray, Int16Array, Uint16Array, Int32Array, Uint32Array];
+  if (typeof BigInt64Array === "function") INTEGER_ARRAYS.push(BigInt64Array, BigUint64Array);
+  const CRYPTO_FAILURES = {
+    NotSupportedError: "the algorithm or this combination of parameters is not supported",
+    OperationError: "the operation failed",
+    DataError: "the key data is not valid for this algorithm",
+  };
+
+  function algorithmOf(value) {
+    if (typeof value === "string") return { name: value.toLowerCase(), params: {} };
+    if (value !== null && typeof value === "object" && typeof value.name === "string") return { name: value.name.toLowerCase(), params: value };
+    throw new TypeError("the algorithm must be a string or an object with a name");
+  }
+
+  function hashName(value) {
+    const name = HASHES.get(algorithmOf(value).name);
+    if (name === undefined) throw namedError("NotSupportedError", "unsupported digest algorithm");
+    return name;
+  }
+
+  function keyAlgorithm(value) {
+    const algorithm = algorithmOf(value);
+    const name = KEY_ALGORITHMS.get(algorithm.name);
+    if (name === undefined) throw namedError("NotSupportedError", "unsupported algorithm");
+    return { name, params: algorithm.params };
+  }
+
+  // native 的计算函数交回字符串就是失败了。
+  function computed(result) {
+    if (typeof result === "string") throw namedError(result, CRYPTO_FAILURES[result] || "the operation failed");
+    return result;
+  }
+
+  const keyStates = new WeakMap();
+
+  class CryptoKey {
+    constructor(token) {
+      if (token !== constructing) throw new TypeError("Illegal constructor");
+    }
+    get type() { return keyState(this).type; }
+    get extractable() { return keyState(this).extractable; }
+    get algorithm() { return keyState(this).algorithm; }
+    get usages() { return keyState(this).usages.slice(); }
+  }
+
+  function keyState(key) {
+    const state = key !== null && typeof key === "object" ? keyStates.get(key) : undefined;
+    if (state === undefined) throw new TypeError("not a CryptoKey");
+    return state;
+  }
+
+  function usableKey(key, name, usage) {
+    const state = keyState(key);
+    if (state.algorithm.name !== name) throw namedError("InvalidAccessError", "the key cannot be used with " + name);
+    if (!state.usages.includes(usage)) throw namedError("InvalidAccessError", "the key cannot be used to " + usage);
+    return state;
+  }
+
+  function aesCrypt(encrypting, algorithm, key, data) {
+    const { name, params } = keyAlgorithm(algorithm);
+    if (name === "HMAC") throw namedError("NotSupportedError", "HMAC cannot encrypt or decrypt");
+    const state = usableKey(key, name, encrypting ? "encrypt" : "decrypt");
+    const bytes = bytesView(data, "data");
+    if (name === "AES-GCM") {
+      const additional = params.additionalData === undefined || params.additionalData === null ? null : bytesView(params.additionalData, "additionalData");
+      const tagLength = params.tagLength === undefined ? 128 : Number(params.tagLength);
+      if (!GCM_TAG_LENGTHS.includes(tagLength)) throw namedError("OperationError", "AES-GCM: tagLength must be one of " + GCM_TAG_LENGTHS.join(", "));
+      return computed(native.aesGcm(encrypting, state.material, bytesView(params.iv, "iv"), additional, tagLength, bytes));
+    }
+    if (name === "AES-CBC") return computed(native.aesCbc(encrypting, state.material, bytesView(params.iv, "iv"), bytes));
+    const length = Number(params.length);
+    if (!(length >= 1 && length <= 128) || length !== Math.floor(length)) throw namedError("OperationError", "AES-CTR: length must be an integer from 1 to 128");
+    return computed(native.aesCtr(state.material, bytesView(params.counter, "counter"), length, bytes));
+  }
+
+  const subtle = freeze({
+    async digest(algorithm, data) {
+      return computed(native.digest(hashName(algorithm), bytesView(data, "data")));
+    },
+    async importKey(format, keyData, algorithm, extractable, keyUsages) {
+      if (format !== "raw") throw namedError("NotSupportedError", "crypto.subtle.importKey: only the \"raw\" format is supported");
+      const { name, params } = keyAlgorithm(algorithm);
+      const material = bytesView(keyData, "keyData").slice();
+      if (!isArray(keyUsages)) throw new TypeError("crypto.subtle.importKey: keyUsages must be an array");
+      const usages = [];
+      for (const entry of keyUsages) {
+        const usage = String(entry);
+        if (!KEY_USAGES[name].includes(usage)) throw new SyntaxError("crypto.subtle.importKey: a " + name + " key cannot be used to " + usage);
+        if (!usages.includes(usage)) usages.push(usage);
+      }
+      if (!usages.length) throw new SyntaxError("crypto.subtle.importKey: keyUsages must not be empty");
+      let described;
+      if (name === "HMAC") {
+        const hash = hashName(params.hash);
+        let bits = material.length * 8;
+        if (bits === 0) throw namedError("DataError", "crypto.subtle.importKey: the key must not be empty");
+        if (params.length !== undefined) {
+          const wanted = Number(params.length);
+          if (!(wanted > bits - 8 && wanted <= bits) || wanted !== Math.floor(wanted)) throw namedError("DataError", "crypto.subtle.importKey: length does not match the key data");
+          if (wanted % 8 !== 0) material[material.length - 1] &= 0xff << (8 - wanted % 8);
+          bits = wanted;
+        }
+        described = freeze({ name, hash: freeze({ name: hash }), length: bits });
+      } else {
+        if (material.length !== 16 && material.length !== 24 && material.length !== 32) {
+          throw namedError("DataError", "crypto.subtle.importKey: an AES key must be 128, 192 or 256 bits");
+        }
+        described = freeze({ name, length: material.length * 8 });
+      }
+      const key = new CryptoKey(constructing);
+      keyStates.set(key, { type: "secret", extractable: extractable === true, algorithm: described, usages: freeze(usages), material });
+      return freeze(key);
+    },
+    async sign(algorithm, key, data) {
+      if (keyAlgorithm(algorithm).name !== "HMAC") throw namedError("NotSupportedError", "crypto.subtle.sign: only HMAC is supported");
+      const state = usableKey(key, "HMAC", "sign");
+      return computed(native.hmacSign(state.algorithm.hash.name, state.material, bytesView(data, "data")));
+    },
+    async verify(algorithm, key, signature, data) {
+      if (keyAlgorithm(algorithm).name !== "HMAC") throw namedError("NotSupportedError", "crypto.subtle.verify: only HMAC is supported");
+      const state = usableKey(key, "HMAC", "verify");
+      return computed(native.hmacVerify(state.algorithm.hash.name, state.material, bytesView(signature, "signature"), bytesView(data, "data")));
+    },
+    async encrypt(algorithm, key, data) {
+      return aesCrypt(true, algorithm, key, data);
+    },
+    async decrypt(algorithm, key, data) {
+      return aesCrypt(false, algorithm, key, data);
+    },
+  });
+
+  const crypto = freeze({
+    subtle,
+    getRandomValues(array) {
+      if (!INTEGER_ARRAYS.some((type) => array instanceof type)) {
+        throw namedError("TypeMismatchError", "crypto.getRandomValues: the argument must be an integer typed array");
+      }
+      if (array.byteLength > native.maxRandomBytes) {
+        throw namedError("QuotaExceededError", "crypto.getRandomValues: at most " + native.maxRandomBytes + " bytes at a time");
+      }
+      native.randomFill(new ByteArray(array.buffer, array.byteOffset, array.byteLength));
+      return array;
+    },
+    randomUUID() {
+      return native.randomUUID();
+    },
+  });
 
   // ---- 定时器与日志 ----
 
@@ -161,7 +338,7 @@
     error: consoleMethod("error"),
   });
 
-  const globals = { AbortController, AbortSignal, TextEncoder, TextDecoder, setTimeout, clearTimeout, console };
+  const globals = { AbortController, AbortSignal, TextEncoder, TextDecoder, setTimeout, clearTimeout, console, crypto, CryptoKey };
   globals.atob = (data) => {
     const binary = native.atob(String(data));
     if (binary === null) throw namedError("InvalidCharacterError", "atob: the string is not correctly encoded");
@@ -339,6 +516,116 @@
     return { status: res.status, headers: new Headers(res.headers), url: res.url, redirected: res.redirected === true, body };
   }
 
+  // ---- ctx.zlib / ctx.xml ----
+
+  const INFLATE_FORMATS = ["zlib", "deflate-raw", "gzip"];
+
+  const zlibApi = freeze({
+    async inflate(bytes, options) {
+      const o = options === undefined || options === null ? {} : options;
+      if (!INFLATE_FORMATS.includes(o.format)) throw new TypeError("ctx.zlib.inflate: format must be \"zlib\", \"deflate-raw\" or \"gzip\"");
+      let limit = native.maxInflateBytes;
+      if (o.maxBytes !== undefined) {
+        const wanted = Math.floor(Number(o.maxBytes));
+        if (!(wanted > 0)) throw new TypeError("ctx.zlib.inflate: maxBytes must be a positive number");
+        if (wanted < limit) limit = wanted;
+      }
+      const out = native.inflate(o.format, bytesView(bytes, "bytes"), limit);
+      if (out === "RangeError") throw new RangeError("ctx.zlib.inflate: the output is larger than " + limit + " bytes");
+      if (typeof out === "string") throw namedError("DataError", "ctx.zlib.inflate: the data is not valid " + o.format);
+      return new ByteArray(out);
+    },
+  });
+
+  // 元素在 native 那头是一个数组:[标签名, 属性个数, 属性名, 属性值, …, 子节点 …],子节点是字符串(文本)或数组(元素)。
+  // 脚本拿到的是包着它的只读对象,子元素、属性表用到时才建。
+  const xmlStates = new WeakMap();
+
+  function xmlState(element) {
+    const state = element !== null && typeof element === "object" ? xmlStates.get(element) : undefined;
+    if (state === undefined) throw new TypeError("not an XML element");
+    return state;
+  }
+
+  function xmlText(raw) {
+    let text = "";
+    for (let i = 2 + 2 * raw[1]; i < raw.length; i++) text += typeof raw[i] === "string" ? raw[i] : xmlText(raw[i]);
+    return text;
+  }
+
+  function xmlDescendants(element, name, out) {
+    for (const child of element.children) {
+      if (name === "*" || child.tagName === name) out.push(child);
+      xmlDescendants(child, name, out);
+    }
+    return out;
+  }
+
+  class XMLElement {
+    constructor(token, raw) {
+      if (token !== constructing) throw new TypeError("Illegal constructor");
+      xmlStates.set(this, { raw, children: null, attributes: null });
+    }
+    get tagName() { return xmlState(this).raw[0]; }
+    get localName() {
+      const name = xmlState(this).raw[0];
+      const colon = name.indexOf(":");
+      return colon < 0 ? name : name.slice(colon + 1);
+    }
+    get attributes() {
+      const state = xmlState(this);
+      if (state.attributes === null) {
+        const list = [];
+        for (let i = 0; i < state.raw[1]; i++) list.push(freeze({ name: state.raw[2 + 2 * i], value: state.raw[3 + 2 * i] }));
+        state.attributes = freeze(list);
+      }
+      return state.attributes;
+    }
+    getAttribute(name) {
+      const raw = xmlState(this).raw;
+      const wanted = String(name);
+      for (let i = 0; i < raw[1]; i++) {
+        if (raw[2 + 2 * i] === wanted) return raw[3 + 2 * i];
+      }
+      return null;
+    }
+    get children() {
+      const state = xmlState(this);
+      if (state.children === null) {
+        const list = [];
+        for (let i = 2 + 2 * state.raw[1]; i < state.raw.length; i++) {
+          if (typeof state.raw[i] !== "string") list.push(freeze(new XMLElement(constructing, state.raw[i])));
+        }
+        state.children = freeze(list);
+      }
+      return state.children;
+    }
+    get textContent() { return xmlText(xmlState(this).raw); }
+    getElementsByTagName(name) {
+      xmlState(this);
+      return xmlDescendants(this, String(name), []);
+    }
+  }
+
+  const xmlApi = freeze({
+    parse(text) {
+      if (typeof text !== "string") throw new TypeError("ctx.xml.parse: text must be a string");
+      const parsed = native.parseXML(text);
+      if (!isArray(parsed)) {
+        if (parsed.error === "RangeError") throw new RangeError("ctx.xml.parse: " + parsed.message);
+        throw new SyntaxError("ctx.xml.parse: " + parsed.message);
+      }
+      const root = freeze(new XMLElement(constructing, parsed));
+      return freeze({
+        documentElement: root,
+        getElementsByTagName(name) {
+          const wanted = String(name);
+          return xmlDescendants(root, wanted, wanted === "*" || root.tagName === wanted ? [root] : []);
+        },
+      });
+    },
+  });
+
   function makeCtx(call, query, deadline) {
     const ownSignal = call.controller.signal;
     const pickSignal = (init) => {
@@ -357,6 +644,8 @@
       deadline,
       host: hostInfo,
       error: pluginError,
+      zlib: zlibApi,
+      xml: xmlApi,
       log(...args) {
         native.log(call.handle, "info", formatLog(args));
       },

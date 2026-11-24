@@ -65,6 +65,14 @@ type limits struct {
 	// 一次调用最多发几条 host/log、同时挂几个定时器。
 	maxLogsPerCall   int
 	maxTimersPerCall int
+	// ctx.zlib.inflate 解出来的字节数上限;脚本只能往小里调。
+	maxInflateBytes int
+	// ctx.xml.parse:文档的字节数、元素嵌套的层数、节点数(元素、属性、文本段都算)的上限。
+	maxXMLBytes int
+	maxXMLDepth int
+	maxXMLNodes int
+	// crypto.getRandomValues 一次最多填多少字节(Web Crypto 定的 65536)。
+	maxRandomBytes int
 }
 
 var productionLimits = limits{
@@ -81,6 +89,11 @@ var productionLimits = limits{
 	maxProcs:          2,
 	maxLogsPerCall:    100,
 	maxTimersPerCall:  256,
+	maxInflateBytes:   8 << 20,
+	maxXMLBytes:       8 << 20,
+	maxXMLDepth:       200,
+	maxXMLNodes:       100000,
+	maxRandomBytes:    65536,
 }
 
 // applyProcessLimits 设进程级的那几项。必须在套上沙箱之后、建 runtime 之前调。

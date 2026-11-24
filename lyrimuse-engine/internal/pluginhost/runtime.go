@@ -599,7 +599,10 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 		return goja.Undefined()
 	})
 
-	installTextNatives(vm, native)
+	installTextNatives(vm, native, h.run.interruptPending)
+	installCryptoNatives(vm, native, h.s.lim, h.run.interruptPending)
+	installInflateNative(vm, native, h.s.lim, h.run.interruptPending)
+	installXMLNative(vm, native, h.s.lim, h.run.interruptPending)
 	return native
 }
 

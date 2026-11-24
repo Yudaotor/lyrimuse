@@ -26,7 +26,7 @@ const (
 // ppCategories:用例分类,也是文件名的前缀。
 var ppCategories = []string{
 	"lifecycle", "load", "lyrics", "errors", "badresult", "fetch", "hostapi",
-	"cancel", "concurrency", "malformed", "requery", "correction", "compat",
+	"cancel", "concurrency", "malformed", "requery", "correction", "compat", "runtime",
 }
 
 // ppCatalog 是 protocol.json:方法表、错误码、插件错误码、任务结论、各项上限,机器可读的那一份。

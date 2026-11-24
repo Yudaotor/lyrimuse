@@ -121,6 +121,14 @@ func (r *runState) interrupt(token interruptToken, match func(gen uint64, owner 
 	return true
 }
 
+// interruptPending:正在跑的这一段脚本已经被发过 Interrupt。跑得久的原生函数(解压、解析、解码、摘要)每做完
+// 一块问一次,是就提前收手、让 Interrupt 落地,不用拖到「打断之后还不停」的硬线。
+func (r *runState) interruptPending() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.active && r.interrupted
+}
+
 func (r *runState) stillRunning(gen uint64) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()

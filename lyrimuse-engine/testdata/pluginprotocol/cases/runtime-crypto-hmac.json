@@ -1,0 +1,60 @@
+{
+  "id": "runtime-crypto-hmac",
+  "category": "runtime",
+  "title": "HMAC 的 importKey / sign / verify;拿 HMAC 的密钥去加密是 InvalidAccessError",
+  "subject": "host",
+  "covers": ["lyrics/search"],
+  "fixture": {"manifest": "manifests/basic.json", "plugin": "plugins/basics.js"},
+  "steps": [
+    {"include": "fragments/handshake.json"},
+    {"include": "fragments/load-search-only.json"},
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1", "sample": 3},
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {"$var": "c1", "sample": "c1"},
+            "task": {"$var": "t1", "sample": "t1"},
+            "timeoutMs": {"$any": "integer", "sample": 20000}
+          },
+          "query": {
+            "title": "hmac",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "hmac",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": ["Lyrimuse Test Band"],
+            "search": {"title": "hmac", "artist": "Lyrimuse Test Band"},
+            "attempt": {"index": 1, "count": 1, "variant": "primary"},
+            "uiLanguage": {"$any": "string", "sample": "en"},
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1"},
+        "result": {
+          "items": [
+            {
+              "id": "hmac",
+              "title": "hmac",
+              "artist": "Lyrimuse Test Band",
+              "lyrics": {
+                "plain": "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843\ntrue\nfalse\nInvalidAccessError"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {"include": "fragments/bye.json"}
+  ]
+}

@@ -417,7 +417,7 @@ func TestTextEncodingGlobals(t *testing.T) {
 		const strict = new TextDecoder("UTF8", { fatal: true });
 		let fatal, label, stream;
 		try { strict.decode(new Uint8Array([0xff])); } catch (e) { fatal = e.name; }
-		try { new TextDecoder("gbk"); } catch (e) { label = e.name; }
+		try { new TextDecoder("shift_jis"); } catch (e) { label = e.name; }
 		try { lossy.decode(new Uint8Array([0x61]), { stream: true }); } catch (e) { stream = e.name; }
 		return [
 			Array.from(enc.encode("a é 纸 😀")), enc.encoding, Array.from(enc.encode()),
@@ -484,15 +484,19 @@ func TestAbortControllerGlobals(t *testing.T) {
 
 func TestGlobalsTheHostDoesNotProvide(t *testing.T) {
 	t.Parallel()
-	names := []string{"require", "process", "Buffer", "fetch", "crypto", "setInterval", "setImmediate", "queueMicrotask", "XMLHttpRequest", "WebSocket", "performance", "Headers", "structuredClone"}
+	names := []string{"require", "process", "Buffer", "fetch", "setInterval", "setImmediate", "queueMicrotask", "XMLHttpRequest", "WebSocket", "performance", "Headers", "structuredClone",
+		"DecompressionStream", "DOMParser", "SubtleCrypto"}
 	got := evaluate(t, fmt.Sprintf(`return %s.map((name) => typeof globalThis[name]);`, strings.ReplaceAll(fmt.Sprintf("%q", names), `" "`, `", "`)))
 	for i, kind := range got.([]any) {
 		if kind != "undefined" {
 			t.Fatalf("globalThis.%s is %v", names[i], kind)
 		}
 	}
-	got = evaluate(t, `return [typeof ctx.zlib, typeof ctx.xml, typeof ctx.secrets, typeof ctx.settings];`)
-	wantValue(t, got, any([]any{"undefined", "undefined", "undefined", "undefined"}))
+	// Web Crypto 只给方案定的那个子集;密钥生成、导出、派生、包裹和非对称算法都没有。ctx 上二期才有的两样也没有。
+	got = evaluate(t, `return [typeof ctx.secrets, typeof ctx.settings,
+		Object.keys(crypto).sort().join(), Object.keys(crypto.subtle).sort().join(), Object.keys(ctx.zlib).join(), Object.keys(ctx.xml).join()];`)
+	wantValue(t, got, any([]any{"undefined", "undefined",
+		"getRandomValues,randomUUID,subtle", "decrypt,digest,encrypt,importKey,sign,verify", "inflate", "parse"}))
 }
 
 func TestPluginCannotReachNativeOrBreakTheGlue(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 )
 
 // installTextNatives 装 TextEncoder / TextDecoder / atob / btoa 和 ctx.fetch 搬字节用的那几个函数。
-// 失败一律返回 null,由 prelude.js 抛出脚本里该看到的那种错误。
-func installTextNatives(vm *goja.Runtime, native *goja.Object) {
+// 失败一律返回 null,由 prelude.js 抛出脚本里该看到的那种错误。aborted:脚本是不是已经被打断。
+func installTextNatives(vm *goja.Runtime, native *goja.Object, aborted func() bool) {
 	bytesOf := func(v goja.Value) []byte {
 		if buffer, ok := v.Export().(goja.ArrayBuffer); ok {
 			return buffer.Bytes()
@@ -33,6 +33,15 @@ func installTextNatives(vm *goja.Runtime, native *goja.Object) {
 			return goja.Null()
 		}
 		return vm.ToValue(decodeUTF8Lossy(data))
+	})
+	// decodeText(encoding, bytes, fatal, ignoreBOM):UTF-8 之外的编码,bytes 是 Uint8Array(不复制)。
+	native.Set("decodeText", func(fc goja.FunctionCall) goja.Value {
+		data, _ := fc.Argument(1).Export().([]byte)
+		text, ok := decodeText(fc.Argument(0).String(), data, fc.Argument(2).ToBoolean(), fc.Argument(3).ToBoolean(), aborted)
+		if !ok {
+			return goja.Null()
+		}
+		return vm.ToValue(text)
 	})
 	native.Set("base64Encode", func(fc goja.FunctionCall) goja.Value {
 		return vm.ToValue(base64.StdEncoding.EncodeToString(bytesOf(fc.Argument(0))))
