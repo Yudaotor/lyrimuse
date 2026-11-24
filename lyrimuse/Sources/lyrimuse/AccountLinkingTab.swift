@@ -1682,7 +1682,7 @@ struct AccountLinkingTab: View {
     private func lastfmProNote(builtinRejected: Bool) -> some View {
         VStack(spacing: 6) {
             if !builtinRejected {
-                Text(L10n.t("12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
+                Text(L10n.t("2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
             }
             Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { openSponsorPage() }
@@ -1698,8 +1698,8 @@ struct AccountLinkingTab: View {
     /// 欢迎卡和已连接说明卡共用的正文:内置 key 还没被拒时状态句(「届时…会暂停」)接赞助句,连成一段;已经被拒时只留赞助句,
     /// 状态由红字那行说。状态句的键带句号、译文带句末标点和空格,两句直接相接。见 12 章决策 104。
     private func lastfmSponsorBody(builtinRejected: Bool) -> String {
-        let sponsor = L10n.t("Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响")
-        return builtinRejected ? sponsor : L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。") + sponsor
+        let sponsor = L10n.t("Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢")
+        return builtinRejected ? sponsor : L10n.t("内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。") + sponsor
     }
 
     /// 内置 key 被拒:引擎状态文件标的是内置那把,或探到内置 key 被拒。账号卡的 key 标记和说明卡正文都按它。
@@ -1724,7 +1724,7 @@ struct AccountLinkingTab: View {
                 SettingsRawRow(insetToText: true, icon: "heart") {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.t("12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
+                            Text(L10n.t("2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
                                 .fontWeight(.semibold)
                             Text(lastfmSponsorNoteText)
                         }

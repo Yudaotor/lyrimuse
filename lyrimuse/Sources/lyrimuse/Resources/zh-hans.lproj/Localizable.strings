@@ -107,9 +107,9 @@
 "/ %@ 页" = "/ %@ 页";
 "1. 在 Pear Desktop 的「插件」菜单中打开「API 服务器 [测试]」，勾选「已启用」" = "1. 在 Pear Desktop 的「插件」菜单中打开「API 服务器 [测试]」，勾选「已启用」";
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. 在洛雪音乐中打开「设置」，找到「开放 API」";
-"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key";
 "2. 勾选「启用开放 API 服务」" = "2. 勾选「启用开放 API 服务」";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」";
+"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key";
 "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro";
 "3. 无需勾选「允许来自局域网的访问」" = "3. 无需勾选「允许来自局域网的访问」";
 "Amazon Music 专辑页" = "Amazon Music 专辑页";
@@ -172,7 +172,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse：把歌词交给音乐女神";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind（经由 YouTube Music 检索）";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响";
+"Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢";
 "Lyrimuse 反馈" = "Lyrimuse 反馈";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点";
@@ -611,7 +611,7 @@
 "内置 API Key" = "内置 API Key";
 "内置 API Key 未开通 Pro" = "内置 API Key 未开通 Pro";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。";
+"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。";
 "内部数据不是有效的 JSON，已取消保存" = "内部数据不是有效的 JSON，已取消保存";
 "写入" = "写入";
 "写入 config.json 失败：%@" = "写入 config.json 失败：%@";

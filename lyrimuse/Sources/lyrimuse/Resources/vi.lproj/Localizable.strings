@@ -107,9 +107,9 @@
 "/ %@ 页" = "/ %@";
 "1. 在 Pear Desktop 的「插件」菜单中打开「API 服务器 [测试]」，勾选「已启用」" = "1. Trong menu “Trình bổ sung” của Pear Desktop, mở “Máy chủ API [Thử nghiệm]” và đánh dấu “Đã bật”";
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. Trong LX Music, mở “Settings” và tìm “Open API”";
-"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "Từ ngày 1/12, Last.fm chỉ chấp nhận API Key của thành viên Pro";
 "2. 勾选「启用开放 API 服务」" = "2. Chọn “Enable Open API service”";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. Lần kết nối đầu tiên, bấm “Cho phép” trong cửa sổ Pear Desktop hiện ra";
+"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "Từ ngày 1/12/2026, Last.fm chỉ chấp nhận API Key của thành viên Pro";
 "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "Từ ngày 1/12/2026, đăng ký và sử dụng API Key đều cần gói Last.fm Pro";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Không cần chọn “Allow access from LAN”";
 "Amazon Music 专辑页" = "Trang album Amazon Music";
@@ -172,7 +172,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: trao lời ca cho nàng thơ";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (tìm qua YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí Pro. Nếu bạn muốn tài trợ khoản phí này, khi API Key tích hợp có Pro, mọi người dùng sẽ tự động hoạt động lại mà không cần làm gì. Thành viên Pro cũng có thể chuyển sang API Key cá nhân và không bị ảnh hưởng";
+"Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí đăng ký. Nếu bạn sẵn lòng tài trợ, các tính năng Last.fm sẽ hoạt động bình thường trở lại. Cảm ơn bạn";
 "Lyrimuse 反馈" = "Phản hồi Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm ở notch nhảy theo nhạc. Không lưu âm thanh";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Khi Lyrimuse khởi động, mở cùng các trình phát đã chọn; trình phát đang chạy không bị ảnh hưởng, trình phát được mở cũng không chiếm tiêu điểm";
@@ -611,7 +611,7 @@
 "内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên Last.fm tạm dừng nhận Scrobble. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "API Key tích hợp chưa có Pro nên từ ngày đó Scrobble và thống kê sẽ tạm dừng. ";
+"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "Tài khoản nhà phát triển của API Key tích hợp cần là thành viên Pro. Nếu không, từ ngày đó Scrobble và thống kê sẽ tạm dừng. ";
 "内部数据不是有效的 JSON，已取消保存" = "Dữ liệu nội bộ không phải JSON hợp lệ, đã hủy lưu";
 "写入" = "Ghi";
 "写入 config.json 失败：%@" = "Không ghi được config.json: %@";

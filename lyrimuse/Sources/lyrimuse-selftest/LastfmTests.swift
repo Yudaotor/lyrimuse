@@ -3360,7 +3360,7 @@ func runLastfmTests() {
                     && sourceHas(watcher, #"static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed""#)
                     && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
                     "赞助说明(契约): 挂在账号卡下面、自成一张跟账号卡同样式的卡,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
-        expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
+        expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
                     && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(Self.unbreakable(L10n.t(\"赞助 Pro 订阅\")))")
                     && sourceHas(sourceBody("private static func unbreakable(", in: tab),
                                  "replacingOccurrences(of: \" \", with: noBreakSpace).map(String.init).joined(separator: wordJoiner)"), true,
@@ -3373,7 +3373,7 @@ func runLastfmTests() {
         expectEqual(lastfmL10nLiterals.filter { $0.contains("持有人") }, [],
                     "赞助说明(契约): 欢迎卡、赞助说明和 key 被拒的说明(内置 key、个人 key)都不写「API Key 持有人」")
         expectEqual(sourceHas(sourceBody("private func lastfmSponsorBody(builtinRejected: Bool) -> String", in: tab),
-                              #"return builtinRejected ? sponsor : L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。") + sponsor"#)
+                              #"return builtinRejected ? sponsor : L10n.t("内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。") + sponsor"#)
                     && sourceHas(sourceBody("private func lastfmProNote(builtinRejected: Bool) -> some View", in: tab),
                                  "Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)")
                     && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab),

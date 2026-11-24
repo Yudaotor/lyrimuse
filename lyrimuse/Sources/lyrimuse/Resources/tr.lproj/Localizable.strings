@@ -107,9 +107,9 @@
 "/ %@ 页" = "/ %@";
 "1. 在 Pear Desktop 的「插件」菜单中打开「API 服务器 [测试]」，勾选「已启用」" = "1. Pear Desktop’un “Plugins” menüsünde “API Server [Beta]” öğesini açın ve “Enabled” seçeneğini işaretleyin";
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. LX Music’te “Settings” bölümünü açın ve “Open API” seçeneğini bulun";
-"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "1 Aralık’tan itibaren Last.fm yalnızca Pro üyelerin API Key’lerini kabul ediyor";
 "2. 勾选「启用开放 API 服务」" = "2. “Enable Open API service” seçeneğini işaretleyin";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. Lyrimuse ilk kez bağlandığında Pear Desktop’un gösterdiği pencerede “Allow” düğmesini tıklayın";
+"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "1 Aralık 2026’dan itibaren Last.fm yalnızca Pro üyelerin API Key’lerini kabul ediyor";
 "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "1 Aralık 2026’dan itibaren API Key almak ve kullanmak için Last.fm Pro aboneliği gerekiyor";
 "3. 无需勾选「允许来自局域网的访问」" = "3. “Allow access from LAN” seçeneğini işaretlemeniz gerekmez";
 "Amazon Music 专辑页" = "Amazon Music albüm sayfası";
@@ -172,7 +172,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: şarkı sözlerinizi ilham perisine emanet edin";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (YouTube Music üzerinden aranır)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse ücretsiz ve açık kaynaklıdır, Pro aboneliğini ödeyecek bir geliri yok. Bu masrafa sponsor olmak isterseniz, yerleşik API Key Pro’ya geçtiğinde tüm kullanıcılar için her şey hiçbir işlem gerekmeden otomatik olarak devam eder. Pro üyeler kişisel API Key’e de geçebilir, etkilenmezler";
+"Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse ücretsiz ve açık kaynaklıdır, aboneliği ödeyecek bir geliri yok. Sponsor olmak isterseniz Last.fm özellikleri yeniden normal çalışır. Teşekkürler";
 "Lyrimuse 反馈" = "Lyrimuse Geri Bildirimi";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse, çentikteki ses dalgasının müzikle hareket etmesi için yalnızca çaların ses düzeyini okur. Ses kaydedilmez";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Lyrimuse açıldığında seçili çalarlar da açılır. Zaten çalışan çalarlar etkilenmez ve hiçbiri öne gelmez";
@@ -611,7 +611,7 @@
 "内置 API Key" = "Yerleşik API Key";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key henüz Pro değil, bu yüzden Last.fm skroplama almayı duraklattı. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "Yerleşik API Key henüz Pro değil, bu yüzden o tarihten itibaren skroplama ve istatistikler duraklatılacak. ";
+"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "Yerleşik API Key’in geliştirici hesabının Pro üye olması gerekiyor. Olmazsa o tarihten itibaren skroplama ve istatistikler duraklatılacak. ";
 "内部数据不是有效的 JSON，已取消保存" = "Veri geçerli bir JSON değil, hiçbir şey kaydedilmedi";
 "写入" = "Yaz";
 "写入 config.json 失败：%@" = "config.json yazılamadı: %@";

@@ -107,9 +107,9 @@
 "/ %@ 页" = "/ %@페이지";
 "1. 在 Pear Desktop 的「插件」菜单中打开「API 服务器 [测试]」，勾选「已启用」" = "1. Pear Desktop의 ‘확장’ 메뉴에서 ‘API 서버 [베타]’를 열고 ‘활성화’를 선택합니다";
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. LX Music에서 ‘Settings’를 열고 ‘Open API’를 찾습니다";
-"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "12월 1일부터 Last.fm은 Pro 회원의 API Key만 허용합니다";
 "2. 勾选「启用开放 API 服务」" = "2. ‘Enable Open API service’를 선택합니다";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. 처음 연결할 때 Pear Desktop에 뜨는 창에서 ‘허용’을 클릭합니다";
+"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "2026년 12월 1일부터 Last.fm은 Pro 회원의 API Key만 허용합니다";
 "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "2026년 12월 1일부터 API Key를 신청하거나 사용하려면 Last.fm Pro 구독이 필요합니다";
 "3. 无需勾选「允许来自局域网的访问」" = "3. ‘Allow access from LAN’은 선택하지 않아도 됩니다";
 "Amazon Music 专辑页" = "Amazon Music 앨범 페이지";
@@ -172,7 +172,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: 가사를 뮤즈에게 맡기다";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind(YouTube Music을 통해 검색)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse는 무료 오픈 소스로, Pro 구독료를 낼 수입이 없습니다. 이 비용을 후원해 주시면 내장 API Key가 Pro로 전환된 뒤 모든 사용자가 별도 조작 없이 자동으로 재개됩니다. Pro 회원은 개인 API Key로 바꿔 사용할 수도 있어 영향을 받지 않습니다";
+"Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse는 무료 오픈 소스로, 구독료를 낼 수입이 없습니다. 후원해 주시면 Last.fm 관련 기능이 정상으로 돌아옵니다. 감사합니다";
 "Lyrimuse 反馈" = "Lyrimuse 피드백";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse는 플레이어의 음량만 읽어 노치의 음파가 음악에 맞춰 움직이게 합니다. 소리는 저장하지 않습니다";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Lyrimuse가 시작될 때 선택한 플레이어도 함께 엽니다. 이미 실행 중인 플레이어는 영향을 받지 않으며 포커스를 빼앗지 않습니다";
@@ -611,7 +611,7 @@
 "内置 API Key" = "내장 API Key";
 "内置 API Key 未开通 Pro" = "내장 API Key에 Pro 필요";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "내장 API Key가 아직 Pro로 전환되지 않아 Last.fm이 스크로블 수신을 일시 정지했습니다. 전환되면 자동으로 재개되며, Pro 회원은 개인 API Key로 바꿔 사용할 수 있습니다";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "내장 API Key가 아직 Pro로 전환되지 않아 그날부터 스크로블과 통계가 일시 정지됩니다. ";
+"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "내장 API Key의 개발자 계정이 Pro 회원이어야 합니다. 그렇지 않으면 그날부터 스크로블과 통계가 일시 정지됩니다. ";
 "内部数据不是有效的 JSON，已取消保存" = "내부 데이터가 유효한 JSON이 아니므로 저장을 취소했습니다";
 "写入" = "쓰기";
 "写入 config.json 失败：%@" = "config.json에 쓸 수 없습니다: %@";
