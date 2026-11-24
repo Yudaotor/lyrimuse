@@ -44,12 +44,41 @@ func stallEvidenceChecks() {
     expectEqual(left.last.flatMap { try? String(contentsOf: dir.appendingPathComponent($0), encoding: .utf8) }, "sample 9",
                 "采样往期(文件): 改名不动内容")
 
+    let exportCutoff = t0.addingTimeInterval(3 * 60)
+    expectEqual(A.namesForExport([(latest, t0.addingTimeInterval(900)), ("lyrimuse.log", t0.addingTimeInterval(900)),
+                                  ("lyrimuse-main-thread-stall-20261118-110640.txt", t0),
+                                  ("lyrimuse-main-thread-stall-20261118-111240.txt", t0.addingTimeInterval(360)),
+                                  ("lyrimuse-main-thread-stall-20261118-111540.txt", t0.addingTimeInterval(540))],
+                                 latestName: latest, since: exportCutoff),
+                ["lyrimuse-main-thread-stall-20261118-111540.txt", "lyrimuse-main-thread-stall-20261118-111240.txt"],
+                "采样往期(导出): 只挑认得出的往期名、过了期限的不带、从新到旧")
+    expectEqual(A.namesForExport(directory: dir, latestName: latest, since: t0.addingTimeInterval(7 * 60)),
+                ["lyrimuse-main-thread-stall-20261118-111540.txt", "lyrimuse-main-thread-stall-20261118-111440.txt",
+                 "lyrimuse-main-thread-stall-20261118-111340.txt"],
+                "采样往期(导出,文件): 按修改时间挑目录里的往期")
+
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let watchdog = (try? String(contentsOf: sources.appendingPathComponent("LyrimuseCore/Diagnostics/MainThreadWatchdog.swift"),
                                 encoding: .utf8)) ?? ""
     let commit = sourceBody("case .commit(let hang):", in: watchdog)
     expectEqual(sourceHas(commit, "MainThreadStallArchive.archiveLatest(directory: LogFiles.mainThreadStall.deletingLastPathComponent(), latestName: LogFiles.mainThreadStall.lastPathComponent) guard rename(pending, path) == 0"),
                 true, "采样往期(契约): 留下新采样之前先把原来那份改名,再挪新的过去")
+    let exporter = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/DiagnosticsExporter.swift"),
+                                encoding: .utf8)) ?? ""
+    expectEqual(sourceHas(sourceBody("private static func writeDiagnosticsBundle(", in: exporter),
+                          "files.append(contentsOf: recentMainThreadStallSamples())")
+                && sourceHas(sourceBody("private static func recentMainThreadStallSamples(", in: exporter),
+                             "MainThreadStallArchive.namesForExport(directory: directory, latestName: latest.lastPathComponent, since: cutoff)"),
+                true, "采样往期(契约): 诊断导出带上最新那份和期限内的往期")
+
+    let build = (try? String(contentsOf: sources.deletingLastPathComponent().appendingPathComponent("build.sh"), encoding: .utf8)) ?? ""
+    let installed = build.range(of: "echo \"==> installed → $FINAL_APP_DIR\"")
+    let archive = build.range(of: "./scripts/dsym-archive.sh add \"$DSYM_DIR\"")
+    let noRestart = build.range(of: "if [ \"$NO_RESTART\" = 1 ]; then\n  echo \"==> built (restart skipped)\"")
+    expectEqual(installed != nil && archive != nil && noRestart != nil
+                && installed!.upperBound < archive!.lowerBound && archive!.upperBound < noRestart!.lowerBound
+                && sourceHas(build, "|| echo \"!! dSYM 没能留存(装机不受影响)\" >&2"), true,
+                "dSYM 留存(契约): build.sh 换进 /Applications 之后另存这次的 dSYM,--no-restart 也存,存不成不让装机失败")
 
     print("\n== 换歌落定 ==")
     typealias S = TrackChangeSettle

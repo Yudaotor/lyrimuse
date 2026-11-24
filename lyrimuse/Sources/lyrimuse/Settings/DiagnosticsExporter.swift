@@ -569,10 +569,8 @@ enum DiagnosticsExporter {
         if let archived = archivedEngineLogText(secrets: secrets) {
             files.append((LogFiles.engine.lastPathComponent + ".old", archived))
         }
-        // App 主线程最近一次卡住时采的调用栈(MainThreadWatchdog),7 天内的才带。
-        if let stall = recentMainThreadStallSample() {
-            files.append((LogFiles.mainThreadStall.lastPathComponent, stall))
-        }
+        // App 主线程最近一次卡住时采的调用栈(MainThreadWatchdog)和改名留下的往期,7 天内的才带。
+        files.append(contentsOf: recentMainThreadStallSamples())
         // 歌曲实体的诊断报告:引擎在后台建实体表时写(lyrimuse-engine/songentitystore.go),还没建过就不带。
         if let entities = songEntityReportText(secrets: secrets) {
             files.append(("song-entity-report.txt", entities))
@@ -615,14 +613,22 @@ enum DiagnosticsExporter {
         return LogRedactor.redactAll(content, secrets: secrets)
     }
 
-    /// App 主线程最近一次卡住时采的调用栈(`LogFiles.mainThreadStall`,MainThreadWatchdog 写;往期改名另放,不带)。
-    /// 没有这个文件、或者 `days` 天内没写过,返回 nil。内容只有符号和库路径,家目录由调用方统一改写。
-    private static func recentMainThreadStallSample(days: Int = 7) -> String? {
-        let url = LogFiles.mainThreadStall
-        guard let modified = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date,
-              Date().timeIntervalSince(modified) <= TimeInterval(days) * 86_400
-        else { return nil }
-        return FileIO.readString(url)
+    /// App 主线程卡住时采的调用栈:最新那份(`LogFiles.mainThreadStall`,MainThreadWatchdog 写)在前,往期
+    /// (`MainThreadStallArchive` 改名留下的,从新到旧)在后,各用原文件名;`days` 天内写过的才带。内容只有符号和库路径,
+    /// 家目录由调用方统一改写。见 15 章决策 133。
+    private static func recentMainThreadStallSamples(days: Int = 7) -> [(String, String)] {
+        let latest = LogFiles.mainThreadStall
+        let directory = latest.deletingLastPathComponent()
+        let cutoff = Date().addingTimeInterval(-TimeInterval(days) * 86_400)
+        var samples: [(String, String)] = []
+        if let modified = (try? FileManager.default.attributesOfItem(atPath: latest.path))?[.modificationDate] as? Date,
+           modified >= cutoff, let text = FileIO.readString(latest) {
+            samples.append((latest.lastPathComponent, text))
+        }
+        for name in MainThreadStallArchive.namesForExport(directory: directory, latestName: latest.lastPathComponent, since: cutoff) {
+            if let text = FileIO.readString(directory.appendingPathComponent(name)) { samples.append((name, text)) }
+        }
+        return samples
     }
 
     /// App 侧 24 小时的 os.Logger 记录,同样整份脱敏、不折叠。24 小时不是我们选的 ——

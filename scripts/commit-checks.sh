@@ -126,6 +126,13 @@ if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
   bash scripts/test-heavy-gate.sh scripts
 fi
 
+# 改到装机 dSYM 留存脚本或它的自测时跑一遍自测:几秒、只用临时目录(15 章决策 133)。
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
+    && /usr/bin/grep -qxE 'lyrimuse/scripts/dsym-archive(_test)?\.sh' "$PRIVATE_COMMIT_CHANGED"; then
+  step "dSYM 留存自测"
+  bash lyrimuse/scripts/dsym-archive_test.sh
+fi
+
 step "等全机重活闸"
 heavy_gate_acquire "提交校验 $(basename "$(pwd)")${PRIVATE_COMMIT_LABEL:+ $PRIVATE_COMMIT_LABEL}" check
 

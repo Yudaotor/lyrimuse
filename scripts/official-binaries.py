@@ -12,7 +12,9 @@ Sparkle 更新包是同一次构建打出来的,UUID 相同。
 
 清单默认在 ~/.config/lyrimuse-telemetry/official-binaries.json(`--manifest` 可换),格式
 {"versions": {"1.14.0": [{"uuid", "process": "app" | "engine", "arch", "asset"}]}};遥测核对脚本和面板稳定性页读它。
-check 的退出码:全是官方 0,有不是的 1,用法或清单出错 2。
+check 的退出码:全是官方 0,有不是的 1,用法或清单出错 2。不是官方的,再到本机 build.sh 的 dSYM 留存目录
+(lyrimuse/scripts/dsym-archive.sh,默认 ~/Library/Caches/lyrimuse-dsym,`--dsym-archive` 可换)里找,找到就列出那份 dSYM,
+本机开发构建的偏移拿它 atos 还原(15 章决策 133)。
 """
 import argparse
 import json
@@ -23,6 +25,8 @@ import sys
 import tempfile
 
 DEFAULT_MANIFEST = os.path.expanduser("~/.config/lyrimuse-telemetry/official-binaries.json")
+DEFAULT_DSYM_ARCHIVE = os.environ.get("LYRIMUSE_DSYM_ARCHIVE") or os.path.expanduser("~/Library/Caches/lyrimuse-dsym")
+DSYM_ENTRY = re.compile(r"^\d{8}-\d{6}-[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BINARIES = {"Contents/MacOS/lyrimuse": "app", "Contents/Resources/lyrimuse-engine": "engine"}
 UUID_LINE = re.compile(r"^UUID: ([0-9A-F-]{36}) \(([^)]+)\) ")
@@ -112,6 +116,27 @@ def index(data):
     return {e["uuid"]: (version, e) for version, entries in data["versions"].items() for e in entries}
 
 
+def archived_dsyms(root):
+    """dsym-archive.sh 留存目录里每份 dSYM 的 UUID → [(架构, dSYM 路径)];只读认得出名字的子目录的 uuids.txt。"""
+    found = {}
+    try:
+        names = sorted(n for n in os.listdir(root) if DSYM_ENTRY.match(n))
+    except OSError:
+        return found
+    for name in names:
+        try:
+            with open(os.path.join(root, name, "uuids.txt"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            m = UUID_LINE.match(line)
+            if m:
+                rel = line[m.end():].split(".dSYM/", 1)[0] + ".dSYM"
+                found.setdefault(m.group(1), []).append((m.group(2), os.path.join(root, name, rel)))
+    return found
+
+
 def cmd_check(args):
     data = load(args.manifest)
     if not data["versions"]:
@@ -125,6 +150,7 @@ def cmd_check(args):
         else:
             targets.append((item.upper(), item))
     unofficial = 0
+    local = archived_dsyms(args.dsym_archive)
     for uuid, label in targets:
         hit = known.get(uuid)
         if hit:
@@ -133,6 +159,8 @@ def cmd_check(args):
         else:
             unofficial += 1
             print(f"非官方  {uuid}  不在 {len(data['versions'])} 个已发版本的清单里  ← {label}")
+            for arch, path in local.get(uuid, []):
+                print(f"        本机装机留存的 dSYM({arch}): {path}")
     return 1 if unofficial else 0
 
 
@@ -144,6 +172,7 @@ def main():
     sync.add_argument("--since", default="1.12.0", help="只补这一版及之后的(遥测从 1.12 起)")
     check = sub.add_parser("check")
     check.add_argument("--binary", action="store_true", help="参数是二进制路径,先读 UUID")
+    check.add_argument("--dsym-archive", default=DEFAULT_DSYM_ARCHIVE, help="build.sh 的 dSYM 留存目录")
     check.add_argument("items", nargs="+")
     args = parser.parse_args()
     return cmd_sync(args) if args.cmd == "sync" else cmd_check(args)

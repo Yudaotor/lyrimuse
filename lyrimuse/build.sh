@@ -68,6 +68,8 @@ fi
 LAST_INSTALL="$PWD/.build/build.sh.last-install"
 # 剥符号之前存下的 dSYM(见下面合并 Swift 切片之后那段)。在工作树里,不在源码快照里。
 DSYM_ROOT="$PWD/.build/dsym"
+# 工作树当前提交,记进 dSYM 留存的 info.txt;编译在源码快照里,那里不是 git 仓库,要在这里先取。
+SOURCE_HEAD="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 mkdir -p "$PWD/.build"
 
 # 排队合并:上一次普通装机的源码快照如果拍在这次请求之后,这次请求之前写好的改动它都编进去了;那个包还在
@@ -564,7 +566,8 @@ merge_slices "$FAT_DIR/lyrics-translate" "${TRANSLATE_SLICES[@]}"
 merge_slices "$FAT_DIR/lyrics-romanize" "${ROMANIZE_SLICES[@]}"
 
 # 剥符号:swift build release 不剥,符号表和调试映射占主程序一大半(54 MB 里 36 MB)。先用 dsymutil 把调试信息存成
-# dSYM,放 $DSYM_ROOT/<架构>/(整目录覆盖,只留最近一次),崩溃报告里的地址拿它用 atos 还原;dSYM 必须在 strip 之前
+# dSYM,放 $DSYM_ROOT/<架构>/(整目录覆盖,只留最近一次),崩溃报告里的地址拿它用 atos 还原;换进 /Applications 之后
+# 再由 scripts/dsym-archive.sh 按主程序 UUID 另存一份、留最近几份(见换包那段)。dSYM 必须在 strip 之前
 # 生成,剥完就没有调试映射了。去签名再剥:链接器盖的签名会让 strip 每个文件打一句警告,三个文件后面都会重签。
 # 别对 dylib 用不带参数的 strip:那会剥掉导出符号。见 15 章决策 33。
 # --dest(package.sh 打包)放 $DSYM_ROOT/dest/<架构>/:跟装进 /Applications 那份分开,打一次包不会把正在用的那份
@@ -1194,6 +1197,10 @@ SWAP
     mv "$LAST_INSTALL.$$" "$LAST_INSTALL"
     echo "==> 装的是 --ci-sdk 包(sdk $STAMP_SDK,release 配置),不是普通 dev 包;换回跑一次不带参数的 ./build.sh"
   fi
+  # 装上的这一版的 dSYM 按主程序 UUID 另存,后面几次装机覆盖 $DSYM_DIR 之后,遥测和卡顿采样里这一版的偏移照样还原得了
+  # (scripts/dsym-archive.sh find <UUID>)。存不成只告警,不影响装机。见 15 章决策 133。
+  ./scripts/dsym-archive.sh add "$DSYM_DIR" "head=$SOURCE_HEAD snapshot_at=${SNAPSHOT_AT:-} arches=$ARCHES version=$BUILD_VERSION" \
+    || echo "!! dSYM 没能留存(装机不受影响)" >&2
 fi
 
 if [ "$NO_RESTART" = 1 ]; then
