@@ -671,6 +671,10 @@ func runDeepLinkTests() {
                     "debug: 赞助说明当作点过 / 没点过隐藏")
         expectEqual(link("lyrimuse://debug/lastfm-sponsor-note?state=auto") == nil && link("lyrimuse://debug/lastfm-sponsor-note") == nil, true,
                     "debug: 赞助说明状态认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/lastfm-recent-page?page=2"), link("lyrimuse://debug/lastfm-recent-page?page=1")],
+                    [.debug(.lastfmRecentPage(page: 2)), .debug(.lastfmRecentPage(page: 1))], "debug: 最近记录翻到第几页")
+        expectEqual(link("lyrimuse://debug/lastfm-recent-page?page=0") == nil && link("lyrimuse://debug/lastfm-recent-page?page=x") == nil
+                    && link("lyrimuse://debug/lastfm-recent-page") == nil, true, "debug: 最近记录页码不是正整数、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-key-source?state=builtin"), link("lyrimuse://debug/lastfm-key-source?state=OWN"),
                      link("lyrimuse://debug/lastfm-key-source?state=auto")],
                     [.debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil))],
@@ -1147,6 +1151,7 @@ func runDeepLinkTests() {
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmSponsorNote(dismissed: true)), .debug(.lastfmSponsorNote(dismissed: false)),
+            .debug(.lastfmRecentPage(page: 1)), .debug(.lastfmRecentPage(page: 37)),
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),

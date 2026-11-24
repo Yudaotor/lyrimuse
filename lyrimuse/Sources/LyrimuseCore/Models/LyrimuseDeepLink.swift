@@ -268,6 +268,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 已连接页账号卡下面那段 Pro 与赞助说明当作点过 / 没点过「隐藏」(`debug/lastfm-sponsor-note?state=dismissed|shown`):
         /// 写本机偏好 `np:lastfmSponsorNoteDismissed`,`shown` 删掉它。
         case lastfmSponsorNote(dismissed: Bool)
+        /// 最近记录翻到第几页,同点翻页条(`debug/lastfm-recent-page?page=2`,≥ 1,超出总页数按最后一页)。设置页、停播页、
+        /// 歌词窗口播放记录看的是同一个页码。
+        case lastfmRecentPage(page: Int)
         /// 账号卡当作这次 session 用的是内置 key / 自己的 key(`debug/lastfm-key-source?state=builtin|own|auto`,`auto` = 交还)。
         /// 只换账号卡上标的那把,不改写入签名用的 key、不写 config.json。true = 内置,false = 自己的,nil = auto。
         case lastfmKeySource(builtin: Bool?)
@@ -1027,6 +1030,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "shown": self = .debug(.lastfmSponsorNote(dismissed: false))
             default: return nil
             }
+        case ("debug", "/lastfm-recent-page"):
+            guard let page = value("page").flatMap({ Int($0) }), page >= 1 else { return nil }
+            self = .debug(.lastfmRecentPage(page: page))
         case ("debug", "/lastfm-key-source"):
             switch value("state")?.lowercased() {
             case "builtin": self = .debug(.lastfmKeySource(builtin: true))
@@ -1545,6 +1551,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmSponsorNote(dismissed):
                 components.path = "/lastfm-sponsor-note"
                 components.queryItems = [URLQueryItem(name: "state", value: dismissed ? "dismissed" : "shown")]
+            case let .lastfmRecentPage(page):
+                components.path = "/lastfm-recent-page"
+                components.queryItems = [URLQueryItem(name: "page", value: String(page))]
             case let .lastfmKeySource(builtin):
                 components.path = "/lastfm-key-source"
                 components.queryItems = [URLQueryItem(name: "state", value: builtin.map { $0 ? "builtin" : "own" } ?? "auto")]

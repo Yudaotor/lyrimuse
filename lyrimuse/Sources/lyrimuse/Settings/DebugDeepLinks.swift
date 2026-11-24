@@ -526,6 +526,9 @@ enum DebugDeepLinks {
                 UserDefaults.standard.removeObject(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
             }
             logger.notice("debug lastfm sponsor note dismissed=\(dismissed, privacy: .public)")
+        case let .lastfmRecentPage(page):
+            LastfmStatsService.shared.goToPage(page)
+            logger.notice("debug lastfm recent page=\(page, privacy: .public)")
         case let .lastfmKeySource(builtin):
             LastfmMirrorStatusWatcher.shared.setKeySourceDebugOverride(builtin: builtin)
             logger.notice("debug lastfm key source override=\(builtin.map { $0 ? "builtin" : "own" } ?? "auto", privacy: .public)")
