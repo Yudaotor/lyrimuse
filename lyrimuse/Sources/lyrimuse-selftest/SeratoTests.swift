@@ -631,6 +631,34 @@ func runSeratoTests() {
         logPress(between, at: 1_795_510_503.4)
         expectEqual(offset(since(between, at: 1_795_510_509), from: 1_795_510_503.4), "+0.00",
                     "Serato 回放: 两次读之间载入、按播放,读到时已是周期改写,仍认出日志那一行")
+
+        // 第五轮真机第一次:载入 978,2 秒一拍;那一拍在 1021.5 取时刻、1022.001 才查库,按播放日志 18:43:41.742863 落在两者之间,
+        // 库里写 1021;日志在下一拍 1031.310 之前落盘。
+        func pressedWhileReading(_ r: Replay, modified: Int64, at epoch: Double) -> Date {
+            press(r, modified: modified)
+            return Date(timeIntervalSince1970: epoch)
+        }
+        let pressed5 = 1_795_517_021.742863
+        let run5 = replay("r5-run1", entry: 4006, asset: 4106, load: 1_795_516_978)
+        _ = since(run5, at: 1_795_517_019.578)
+        expectEqual(S.read(now: pressedWhileReading(run5, modified: 1_795_517_021, at: 1_795_517_021.5),
+                           databasePath: run5.database, logPath: run5.log) == nil, true,
+                    "Serato 回放第五轮第一次: 时刻在查完库之后才取,查库时还没开播")
+        _ = since(run5, at: 1_795_517_022.001)
+        logPress(run5, at: pressed5)
+        expectEqual(offset(since(run5, at: 1_795_517_031.310), from: pressed5), "+0.00",
+                    "Serato 回放第五轮第一次: 按播放落在一拍取时刻与查库之间,日志落盘后仍认出那一行")
+
+        // 第五轮真机第三次:载入 492,按播放日志 18:51:35.196313,库里写 1495;1495.403 读到开播时日志还没落盘,下一拍 1501.664 用上它。
+        let pressed7 = 1_795_517_495.196313
+        let run7 = replay("r5-run3", entry: 4007, asset: 4107, load: 1_795_517_492)
+        _ = since(run7, at: 1_795_517_493.051)
+        press(run7, modified: 1_795_517_495)
+        expectEqual(offset(since(run7, at: 1_795_517_495.403), from: pressed7), "+0.21",
+                    "Serato 回放第五轮第三次: 日志没落盘,取前一次读到它与库里那一秒之间")
+        logPress(run7, at: pressed7)
+        expectEqual(offset(since(run7, at: 1_795_517_501.664), from: pressed7), "+0.00",
+                    "Serato 回放第五轮第三次: 下一拍日志落盘,改用日志那一行")
     }
 
     // ---- 播放控制 ----

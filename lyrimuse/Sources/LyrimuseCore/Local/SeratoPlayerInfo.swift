@@ -350,22 +350,25 @@ public enum SeratoPlayerInfo {
     }
 
     /// 读一次它的历史库,合成此刻在放那首的快照。没在跑、关掉了这条腿、库打不开、没有在台上的为 nil。会读盘,不要在主线程调用。
-    public static func read(now: Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
+    /// `now` 在查完库之后才求值:取早了,按播放落在取时刻与查询之间时,第一次读到开播的时刻早于日志里按播放那一行,
+    /// 那一行就被 `SeratoTrackStart.pressTime` 排除。见 02 章决策 301。
+    public static func read(now: @autoclosure () -> Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
                             logPath: String = SeratoTrackStart.logPath) -> MediaControlSnapshot? {
         guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else {
             pressAwaitedAt.withLock { $0 = nil }
             return nil
         }
-        pressAwaitedAt.withLock { $0 = awaitingPress(decks, now: now) ? now : nil }
+        let readAt = now()
+        pressAwaitedAt.withLock { $0 = awaitingPress(decks, now: readAt) ? readAt : nil }
         let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPath: logPath) : []
-        guard let picked = pick(noteSightings(decks, now: now, writes: writes, database: databasePath), now: now) else {
+        guard let picked = pick(noteSightings(decks, now: readAt, writes: writes, database: databasePath), now: readAt) else {
             current.withLock { $0 = nil }
             return nil
         }
         let duration = VoxPlayerInfo.preciseDuration(reported: picked.entry.length,
                                                      file: picked.entry.filePath.flatMap(VoxPlayerInfo.cachedFileDuration))
             ?? picked.entry.length
-        guard let snapshot = snapshot(for: picked.entry, since: picked.since, now: now,
+        guard let snapshot = snapshot(for: picked.entry, since: picked.since, now: readAt,
                                       loadPoint: loadPoint(for: picked.entry, duration: duration)) else {
             current.withLock { $0 = nil }
             return nil
