@@ -319,6 +319,7 @@ enum NotchStyleDefaults {
         settings.notchLeftEar = AppSettings.defaultNotchLeftEar
         settings.notchRightEar = AppSettings.defaultNotchRightEar
         settings.notchEarsBeforeEarLyrics = nil
+        settings.notchLyricsBeforeHidden = nil
         settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment
         settings.notchAllScreens = AppSettings.defaultNotchAllScreens
         settings.notchFollowsActiveScreen = AppSettings.defaultNotchFollowsActiveScreen
@@ -548,6 +549,7 @@ struct NotchEarSettingsRows: View {
     /// 成员就叫 `none`,而 `.none` 同时也是 `Optional` 的成员,挪进可选上下文含义会静默换成"空值"。
     /// 相等守卫不能去掉:@Published 是 willSet 语义,等值赋值照样广播 objectWillChange,didSet 还会白写一次 UserDefaults。
     /// 这一改让「歌词放在」进出「耳朵」档时顺带记住 / 清掉改之前的两耳(`NotchLyricsLocation.rememberedAfterEarEdit`)。
+    /// 改完不是「不显示」了(藏着时选了歌词模块),「显示 / 隐藏歌词」藏起前的记忆清掉。
     private func select(_ module: NotchEarModule) {
         let before = NotchEarPair(left: settings.notchLeftEar, right: settings.notchRightEar)
         var after = before
@@ -556,6 +558,10 @@ struct NotchEarSettingsRows: View {
         let remembered = NotchLyricsLocation.rememberedAfterEarEdit(
             before: before, after: after, remembered: settings.notchEarsBeforeEarLyrics, lyric: \.earLyric)
         if remembered != settings.notchEarsBeforeEarLyrics { settings.notchEarsBeforeEarLyrics = remembered }
+        if settings.notchLyricsBeforeHidden != nil,
+           NotchLyricsLocation(placement: settings.notchLyricsPlacement, left: after.left.earLyric, right: after.right.earLyric) != .hidden {
+            settings.notchLyricsBeforeHidden = nil
+        }
         if side == .left { settings.notchLeftEar = module } else { settings.notchRightEar = module }
     }
 }

@@ -453,6 +453,42 @@ func runNotchTests() {
                      edited(Pair(left: "title", right: "artist"), Pair(left: "nextLine", right: "artist"), Pair(left: "album", right: "none"))],
                     [Pair(left: "title", right: "artist"), Pair(left: "album", right: "none"), nil, Pair(left: "album", right: "none")],
                     "歌词放在: 在耳朵浮层里改出耳朵档时记住改之前的两耳,改出耳朵档时清掉,不进不出时不动")
+        // 快捷操作「显示 / 隐藏歌词」(NotchLyricsLocation.toggledHidden,05 章决策 173):记住那一档切到不显示,再按回到那一档。
+        typealias Store = NotchLyricsStorage<String>
+        typealias Hidden = NotchLyricsHiddenMemory<String>
+        func press(_ s: Store) -> Store { Loc.toggledHidden(s, lyrics: "lyrics", fallback: fallback, lyric: lyric) }
+        func store(_ placement: NotchLyricsPlacement, _ l: String, _ r: String, remembered: Pair? = nil, hidden: Hidden? = nil) -> Store {
+            Store(placement: placement, ears: Pair(left: l, right: r), earsBeforeEarLyrics: remembered, beforeHidden: hidden)
+        }
+        let rowStore = store(.belowRow, "artwork", "none")
+        expectEqual([press(rowStore), press(press(rowStore))],
+                    [store(.hidden, "artwork", "none", hidden: Hidden(placement: .belowRow, ears: nil)), rowStore],
+                    "隐藏歌词: 歌词行档按一下记住歌词行、切到不显示,两耳不动;再按回到歌词行、记忆清掉")
+        let topStore = store(.topRow, "title", "nextLine")
+        expectEqual([press(topStore), press(press(topStore))],
+                    [store(.hidden, "title", "nextLine", hidden: Hidden(placement: .topRow, ears: nil)), topStore],
+                    "隐藏歌词: 顶行档(耳朵只放下一句不算耳朵档)往返回到顶行,两耳不动")
+        let earStore = store(.belowRow, "lyrics", "lyrics", remembered: Pair(left: "title", right: "artist"))
+        expectEqual([press(earStore), press(press(earStore))],
+                    [store(.hidden, "title", "artist", hidden: Hidden(placement: .belowRow, ears: Pair(left: "lyrics", right: "lyrics"))),
+                     earStore],
+                    "隐藏歌词: 耳朵档按一下两耳换回进耳朵前的模块、切到不显示;再按两耳都回到歌词、三档和进耳朵前的记忆都跟按之前一样")
+        let mixedEars = store(.topRow, "currentLine", "nextLine")
+        expectEqual(press(mixedEars),
+                    store(.hidden, "artwork", "nextLine", hidden: Hidden(placement: .topRow, ears: Pair(left: "currentLine", right: "nextLine"))),
+                    "隐藏歌词: 自己配的耳朵组合(没有进耳朵前的记忆)藏起时画当前句的那只换默认,下一句那只不动,记住三档和两耳")
+        expectEqual(press(press(mixedEars)), store(.topRow, "currentLine", "nextLine", remembered: Pair(left: "artwork", right: "nextLine")),
+                    "隐藏歌词: 再按两耳和三档原样回来,藏着时的两耳记成进耳朵前的模块")
+        expectEqual([press(store(.hidden, "artwork", "none")), press(store(.hidden, "title", "none", hidden: Hidden(placement: .hidden, ears: nil)))],
+                    [store(.belowRow, "artwork", "none"), store(.belowRow, "title", "none")],
+                    "隐藏歌词: 不显示又没有记忆(在设置里选的)时按一下回到歌词行")
+        expectEqual(press(store(.hidden, "album", "player", hidden: Hidden(placement: .belowRow, ears: nil))),
+                    store(.belowRow, "album", "player"),
+                    "隐藏歌词: 藏着时在耳朵浮层改了别的模块,回到歌词行时两耳照改过的样子")
+        expectEqual([Loc.keepsHiddenMemory(from: .hidden, to: .hidden), Loc.keepsHiddenMemory(from: .hidden, to: .lyricRow),
+                     Loc.keepsHiddenMemory(from: .hidden, to: .ears), Loc.keepsHiddenMemory(from: .lyricRow, to: .hidden)],
+                    [true, false, false, false],
+                    "隐藏歌词: 藏着时在设置里选了别的档就清掉记忆,再选一次不显示留着")
 
         typealias T = NotchTopRowLyrics
         expectEqual(T.fit(steadyWidth: 322, earWidth: 28, cardPadding: 10),
@@ -820,6 +856,26 @@ func runNotchTests() {
                      sourceHas(controller, "\"lyricsLocation\": AppSettings.shared.notchLyricsLocation.rawValue,")],
                     Array(repeating: true, count: 19),
                     "歌词放在(契约): 四档由三档和左右耳合成、先写三档再换耳朵;设置页只露出这一档用得到的行;刘海屏顶行一键改放耳朵;恢复默认清记忆、耳朵浮层改模块时记住;快捷面板与摘要按同一档;调试深链与 debug/state")
+        // 快捷操作「显示 / 隐藏歌词」(05 章决策 173):那颗键和调试深链走同一个 toggle,写入顺序不让歌词行冒出来一下,设置里选档清记忆。
+        let toggleBody = sourceBody("func toggleNotchLyricsHidden() {", in: settings)
+        let expandedView = app("UI/NotchLyricsView+Expanded.swift")
+        let earsFirst = toggleBody.range(of: "if toEars { writeEars() }")
+        let placementThen = toggleBody.range(of: "if next.placement != notchLyricsPlacement { notchLyricsPlacement = next.placement }")
+        let earsLast = toggleBody.range(of: "if !toEars { writeEars() }")
+        expectEqual([sourceHas(expandedView, "label: controller.lyricsLocationHidden ? L10n.t(\"显示歌词\") : L10n.t(\"隐藏歌词\"),\n dimmed: controller.lyricsLocationHidden) {\n AppSettings.shared.toggleNotchLyricsHidden()"),
+                     !expandedView.contains("notchShowLyrics.toggle()"),
+                     sourceHas(toggleBody, "let next = NotchLyricsLocation.toggledHidden("),
+                     earsFirst != nil && placementThen != nil && earsLast != nil
+                        && earsFirst!.lowerBound < placementThen!.lowerBound && placementThen!.lowerBound < earsLast!.lowerBound,
+                     sourceHas(locationProperty, "if !NotchLyricsLocation.keepsHiddenMemory(from: notchLyricsLocation, to: newValue), notchLyricsBeforeHidden != nil {\n notchLyricsBeforeHidden = nil"),
+                     sourceHas(settingsRows, "settings.notchEarsBeforeEarLyrics = nil\n settings.notchLyricsBeforeHidden = nil"),
+                     sourceHas(settingsRows, "NotchLyricsLocation(placement: settings.notchLyricsPlacement, left: after.left.earLyric, right: after.right.earLyric) != .hidden {\n settings.notchLyricsBeforeHidden = nil"),
+                     sourceHas(debugLinks, "case .notchToggleLyrics:\n AppSettings.shared.toggleNotchLyricsHidden()"),
+                     sourceHas(controller, "let hidden = NotchLyricsLocation(placement: lyricsPlacement, left: leftEarModule.earLyric, right: rightEarModule.earLyric) == .hidden"),
+                     sourceHas(controller, "self?.rightEarModule = module\n self?.recomputeGeometry(animate: false)\n self?.refreshLyricsLocationHidden()"),
+                     sourceHas(controller, "\"lyricsBeforeHidden\": AppSettings.shared.notchLyricsBeforeHidden.map")],
+                    Array(repeating: true, count: 11),
+                    "隐藏歌词(契约): 快捷键与调试深链走同一个 toggle,结果是耳朵档先换耳朵再写三档、否则反过来;设置里选档、耳朵浮层改出歌词、恢复默认清记忆;键的文案按「不显示」;debug/state 报记忆")
     }
 
     // ---- NotchCardLayout:卡片宽高、各块画不画、收起判据(真窗口和编辑台读同一份,05 章决策 109)----

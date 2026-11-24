@@ -216,6 +216,9 @@ enum DebugDeepLinks {
                     .map { $0.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } },
                                              legacy: nil)
             logger.notice("debug notch quick slots=\(AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") }.joined(separator: "|"), privacy: .public)")
+        case .notchToggleLyrics:
+            AppSettings.shared.toggleNotchLyricsHidden()
+            logger.notice("debug notch toggle lyrics location=\(AppSettings.shared.notchLyricsLocation.rawValue, privacy: .public)")
         case let .labsWriteback(auto, overwrite):
             let features = FeatureSettingsStore.shared
             if let auto { features.lyricsAutoWriteback = auto }

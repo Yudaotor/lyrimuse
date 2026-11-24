@@ -71,7 +71,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         return s.notchLyricsPlacement.presentation(
             hasNotch: notchWidth > 0, currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))
     }
-    var showsLyricsSetting: Bool { AppSettings.shared.notchShowLyrics }
+    var lyricsLocationHidden: Bool { AppSettings.shared.notchLyricsLocation == .hidden }
     /// 顶行歌词那段,同真窗口一套公式(`NotchTopRowLyrics.fit`)。
     var topRowLyricsWidth: CGFloat {
         let s = AppSettings.shared

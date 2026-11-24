@@ -93,7 +93,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// updateActualVisibility 的判据。主实例和镜像副本各看自己那块屏,别的屏全屏不算。
     private var coveredByFullScreen = false
     /// 「纯音乐/无歌词时收起歌词行」开着、这首没有歌词(`NoLyricsAutoHide.hides`),由 init 里 `$notchCollapseLyricsWhenNoLyrics` 那条订阅写入,
-    /// 跟 `showsLyricsSetting` 一起算出 `showsLyrics`。每个实例(含镜像副本)各自订阅。
+    /// 跟三档一起算出 `showsLyrics`。每个实例(含镜像副本)各自订阅。
     private var lyricsCollapsedForNoLyrics = false
     /// 当前有没有在播放。由 init 里 `$isPlayingSmoothed` 那条订阅写入,值取 sink 的**参数**——不能回头去读
     /// PlaybackCoordinator 的存储属性,@Published 在 willSet 时机发布,那一刻读到的还是
@@ -148,10 +148,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 用户要不要看歌词行,真值在 `AppSettings.notchShowLyrics`(见那边的注释)。
     /// 镜像到这里是因为 `NotchWindowRoot` 只观察这个控制器、不观察 AppSettings ——
     /// 那是性能审计定的纪律,别为了这一个开关把整卡挂回去观察全部设置。
-    /// `showsLyrics` 是卡片读的生效值(`NotchVisibility.showsLyrics`,叠上了无歌词收起),`showsLyricsSetting`
-    /// 是开关本身(快捷操作那颗键的文案读它)。
+    /// `showsLyrics` 是卡片读的生效值(`NotchVisibility.showsLyrics`,叠上了无歌词收起),`lyricsLocationHidden`
+    /// 是「歌词放在」此刻是不是「不显示」(快捷操作那颗键的文案读它),由三档和左右耳的镜像算(`refreshLyricsLocationHidden`)。
     @Published private(set) var showsLyrics: Bool = AppSettings.shared.notchShowLyrics
-    @Published private(set) var showsLyricsSetting: Bool = AppSettings.shared.notchShowLyrics
+    @Published private(set) var lyricsLocationHidden: Bool = AppSettings.shared.notchLyricsLocation == .hidden
     /// 「收起时显示歌词」三档(`AppSettings.notchLyricsPlacement`)的镜像,订阅里先写它再重算几何:放在顶行时两只耳朵收窄、
     /// 中间给歌词(`NotchTopRowLyrics`)。
     private var lyricsPlacement = AppSettings.shared.notchLyricsPlacement
@@ -638,8 +638,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .removeDuplicates { $0 == $1 }
             .sink { [weak self] show, inTopRow in
                 guard let self else { return }
-                showsLyricsSetting = show
                 lyricsPlacement = NotchLyricsPlacement(showsLyrics: show, inTopRow: inTopRow)
+                refreshLyricsLocationHidden()
                 recomputeGeometry(animate: false)
                 applyShowsLyrics()
             }
@@ -663,11 +663,13 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         AppSettings.shared.$notchLeftEar.removeDuplicates().sink { [weak self] module in
             self?.leftEarModule = module
             self?.recomputeGeometry(animate: false)
+            self?.refreshLyricsLocationHidden()
         }
         .store(in: &subscriptions)
         AppSettings.shared.$notchRightEar.removeDuplicates().sink { [weak self] module in
             self?.rightEarModule = module
             self?.recomputeGeometry(animate: false)
+            self?.refreshLyricsLocationHidden()
         }
         .store(in: &subscriptions)
         // 音浪开关/贴哪只耳朵:先写镜像再重算几何(下限公式 minEarWidth 依赖这两个值)。
@@ -1151,6 +1153,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     settings.notchSecondaryLine, fallback: settings.notchSecondaryFallback).rawValue,
                 "lyricRowHeight": lyricRowHeight,
                 "lyricsPlacement": lyricsPlacement.rawValue, "lyricsLocation": AppSettings.shared.notchLyricsLocation.rawValue,
+                "lyricsLocationHidden": lyricsLocationHidden,
+                "lyricsBeforeHidden": AppSettings.shared.notchLyricsBeforeHidden.map { memory -> [String: Any] in
+                    ["placement": memory.placement.rawValue, "leftEar": memory.ears?.left.rawValue ?? NSNull(),
+                     "rightEar": memory.ears?.right.rawValue ?? NSNull()]
+                } ?? NSNull(),
                 "notchWidth": notchWidth,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
@@ -1547,6 +1554,12 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var hideGeneration = 0
 
     /// 「收起时显示歌词」三档、这块屏有没有刘海、无歌词收起几个输入都存好之后再算生效值,值没变不发布。
+    /// 读镜像不读 AppSettings:订阅在 willSet 时机派发,回读拿到的是旧值。
+    private func refreshLyricsLocationHidden() {
+        let hidden = NotchLyricsLocation(placement: lyricsPlacement, left: leftEarModule.earLyric, right: rightEarModule.earLyric) == .hidden
+        if lyricsLocationHidden != hidden { lyricsLocationHidden = hidden }
+    }
+
     private func applyShowsLyrics() {
         let shows = NotchVisibility.showsLyrics(
             setting: lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .belowRow,

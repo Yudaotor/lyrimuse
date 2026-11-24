@@ -356,6 +356,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 灵动岛展开卡快捷操作的格子,跟「展开时」浮层的编辑区走同一个设置:`debug/notch-quick-actions?layout=close,,settings|favorite`
         /// (`|` 分两行,每行逗号分隔、从**最右一格**数起,空着写空串;值是 `NotchQuickAction` 的 rawValue;`default` = 恢复默认)。
         case notchQuickActions(layout: String)
+        /// 按一下灵动岛快捷操作「显示 / 隐藏歌词」,跟那颗键同一条路(`debug/notch-toggle-lyrics`):不是「不显示」就记住此刻那一档
+        /// 切到「不显示」,再按回到记住的那一档。落盘。
+        case notchToggleLyrics
         /// 设置页灵动岛预览摆成哪一态,不用指针悬停:`debug/notch-preview?state=expanded|collapsed|auto`(`auto` = 交还给指针)。
         case notchPreview(state: String)
         /// 灵动岛「多行歌词」开关、行数和「副行」,跟设置页走同三个设置:
@@ -793,6 +796,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/notch-quick-actions"):
             guard let layout = value("layout") else { return nil }
             self = .debug(.notchQuickActions(layout: layout))
+        case ("debug", "/notch-toggle-lyrics"):
+            self = .debug(.notchToggleLyrics)
         case ("debug", "/labs-writeback"):
             let auto = value("auto").flatMap(Self.parseBool)
             let overwrite = value("overwrite").flatMap(Self.parseBool)
@@ -1366,6 +1371,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchQuickActions(layout):
                 components.path = "/notch-quick-actions"
                 components.queryItems = [URLQueryItem(name: "layout", value: layout)]
+            case .notchToggleLyrics: components.path = "/notch-toggle-lyrics"
             case let .labsWriteback(auto, overwrite):
                 components.path = "/labs-writeback"
                 components.queryItems = (auto.map { [URLQueryItem(name: "auto", value: $0 ? "1" : "0")] } ?? [])

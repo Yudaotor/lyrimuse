@@ -589,6 +589,9 @@ final class AppSettings: ObservableObject {
         static let notchRightEar = "np:notchRightEar"
         static let notchLeftEarBeforeEarLyrics = "np:notchLeftEarBeforeEarLyrics"
         static let notchRightEarBeforeEarLyrics = "np:notchRightEarBeforeEarLyrics"
+        static let notchLyricsPlacementBeforeHidden = "np:notchLyricsPlacementBeforeHidden"
+        static let notchLeftEarBeforeHidden = "np:notchLeftEarBeforeHidden"
+        static let notchRightEarBeforeHidden = "np:notchRightEarBeforeHidden"
         static let notchEarLyricsAlignment = "np:notchEarLyricsAlignment"
         static let notchScreenID = "np:notchScreenID"
         static let notchAllScreens = "np:notchAllScreens"
@@ -1833,9 +1836,13 @@ final class AppSettings: ObservableObject {
     }
     /// 「歌词放在」四档,由三档 `notchLyricsPlacement` 和左右耳合成(`NotchLyricsLocation`),不另存。见 05 章决策 172。
     /// 写的时候先写三档、再写记忆和耳朵:离开「耳朵」时中间那一拍耳朵还在画当前句,歌词行按不显示画,不会先冒出来一下。
+    /// 选了档就清掉「显示 / 隐藏歌词」藏起前的记忆(藏着时再选「不显示」除外)。
     var notchLyricsLocation: NotchLyricsLocation {
         get { NotchLyricsLocation(placement: notchLyricsPlacement, left: notchLeftEar.earLyric, right: notchRightEar.earLyric) }
         set {
+            if !NotchLyricsLocation.keepsHiddenMemory(from: notchLyricsLocation, to: newValue), notchLyricsBeforeHidden != nil {
+                notchLyricsBeforeHidden = nil
+            }
             let change = newValue.earSwitch(
                 current: NotchEarPair(left: notchLeftEar, right: notchRightEar), remembered: notchEarsBeforeEarLyrics,
                 lyrics: .lyrics, fallback: NotchEarPair(left: Self.defaultNotchLeftEar, right: Self.defaultNotchRightEar),
@@ -1844,6 +1851,53 @@ final class AppSettings: ObservableObject {
             if change.remembered != notchEarsBeforeEarLyrics { notchEarsBeforeEarLyrics = change.remembered }
             if change.ears.left != notchLeftEar { notchLeftEar = change.ears.left }
             if change.ears.right != notchRightEar { notchRightEar = change.ears.right }
+        }
+    }
+    /// 灵动岛快捷操作「显示 / 隐藏歌词」按一下:不是「不显示」就记住此刻的样子、切到「不显示」,是「不显示」就回到记住的那一档
+    /// (没记住回「歌词行」),规则在 `NotchLyricsLocation.toggledHidden`。见 05 章决策 173。
+    /// 写入顺序跟 `notchLyricsLocation` 同一个道理:结果是「耳朵」时先换耳朵、再写三档,否则先写三档、再换耳朵,
+    /// 中间那一拍歌词行不会冒出来。
+    func toggleNotchLyricsHidden() {
+        let storage = NotchLyricsStorage(placement: notchLyricsPlacement, ears: NotchEarPair(left: notchLeftEar, right: notchRightEar),
+                                         earsBeforeEarLyrics: notchEarsBeforeEarLyrics, beforeHidden: notchLyricsBeforeHidden)
+        let next = NotchLyricsLocation.toggledHidden(
+            storage, lyrics: .lyrics, fallback: NotchEarPair(left: Self.defaultNotchLeftEar, right: Self.defaultNotchRightEar),
+            lyric: \.earLyric)
+        if next.beforeHidden != storage.beforeHidden { notchLyricsBeforeHidden = next.beforeHidden }
+        if next.earsBeforeEarLyrics != storage.earsBeforeEarLyrics { notchEarsBeforeEarLyrics = next.earsBeforeEarLyrics }
+        let writeEars = {
+            if next.ears.left != self.notchLeftEar { self.notchLeftEar = next.ears.left }
+            if next.ears.right != self.notchRightEar { self.notchRightEar = next.ears.right }
+        }
+        let toEars = next.location(lyric: \.earLyric) == .ears
+        if toEars { writeEars() }
+        if next.placement != notchLyricsPlacement { notchLyricsPlacement = next.placement }
+        if !toEars { writeEars() }
+    }
+    /// 「显示 / 隐藏歌词」藏起歌词之前的三档和(耳朵档时)两耳模块,再按一下照它还原。不是用户设置:不进遥测和设置页,
+    /// 三档那个键在才算有记忆,两耳的键要么都有、要么都没有;在设置里选了档、左右耳浮层改出歌词、恢复默认时清掉。
+    var notchLyricsBeforeHidden: NotchLyricsHiddenMemory<NotchEarModule>? {
+        get {
+            guard let placement = defaults.string(forKey: Keys.notchLyricsPlacementBeforeHidden).flatMap(NotchLyricsPlacement.init(rawValue:))
+            else { return nil }
+            let left = defaults.string(forKey: Keys.notchLeftEarBeforeHidden).flatMap(NotchEarModule.init(rawValue:))
+            let right = defaults.string(forKey: Keys.notchRightEarBeforeHidden).flatMap(NotchEarModule.init(rawValue:))
+            let ears = left.flatMap { left in right.map { NotchEarPair(left: left, right: $0) } }
+            return NotchLyricsHiddenMemory(placement: placement, ears: ears)
+        }
+        set {
+            if let newValue {
+                defaults.set(newValue.placement.rawValue, forKey: Keys.notchLyricsPlacementBeforeHidden)
+            } else {
+                defaults.removeObject(forKey: Keys.notchLyricsPlacementBeforeHidden)
+            }
+            if let ears = newValue?.ears {
+                defaults.set(ears.left.rawValue, forKey: Keys.notchLeftEarBeforeHidden)
+                defaults.set(ears.right.rawValue, forKey: Keys.notchRightEarBeforeHidden)
+            } else {
+                defaults.removeObject(forKey: Keys.notchLeftEarBeforeHidden)
+                defaults.removeObject(forKey: Keys.notchRightEarBeforeHidden)
+            }
         }
     }
     /// 进「耳朵」档之前两只耳朵的模块,切回别的档时换回去(`notchLyricsLocation` 的 setter、左右耳浮层改模块时写)。

@@ -234,8 +234,9 @@ extension NotchLyricsView {
     ///     (这个播放器没有「喜欢」或没拿到权限)和广告期间不画。已喜欢画实心、全亮、带淡底。展开时回读一次状态
     ///     (`NotchLyricsWindowController.refreshExpanded`)。见 05 章决策 79。
     ///   * 搜索歌词 → `AppActions.openLyricsQuickSearch`,跟悬浮歌词 ⚙ 菜单的「搜索歌词…」同一扇小窗。
-    ///   * 显示歌词 → 切 `AppSettings.notchShowLyrics`(稳态那 44pt 歌词行的开关)。**展开态里看不出变化**(展开永远画
-    ///     歌词行),关着时字形压淡到四成、提示换成「显示歌词」。状态读 `controller.showsLyricsSetting`。
+    ///   * 显示歌词 → `AppSettings.toggleNotchLyricsHidden`:「歌词放在」不是「不显示」就记住此刻那一档(耳朵档连两耳模块)切到
+    ///     「不显示」,再按回到记住的那一档(05 章决策 173)。**展开态里看不出变化**(展开永远画歌词行),「不显示」时字形压淡到四成、
+    ///     提示换成「显示歌词」。状态读 `controller.lyricsLocationHidden`。
     ///   * 歌词窗口 / 歌词管理 / 分享歌词 / 切换到播放器 → 跟全局快捷键、菜单栏同一个入口(`AppActions`、`LyrimuseActionRunner`)。
     ///   * 悬浮歌词 → `LyrimuseActionRunner.perform(.toggleOverlay)`;开着时点亮,状态读 `controller.classicOverlayOn`。
     ///   * 上一首 / 播放暂停 / 下一首 / 随机 / 循环:跟下面那排播放控制同一套(先查自动化权限);随机、循环只在
@@ -314,9 +315,9 @@ extension NotchLyricsView {
             quickActionButton(action.symbolName, label: L10n.t("搜索歌词…")) { AppActions.shared.openLyricsQuickSearch?() }
         case .toggleLyrics:
             quickActionButton(action.symbolName,
-                              label: controller.showsLyricsSetting ? L10n.t("隐藏歌词") : L10n.t("显示歌词"),
-                              dimmed: !controller.showsLyricsSetting) {
-                AppSettings.shared.notchShowLyrics.toggle()
+                              label: controller.lyricsLocationHidden ? L10n.t("显示歌词") : L10n.t("隐藏歌词"),
+                              dimmed: controller.lyricsLocationHidden) {
+                AppSettings.shared.toggleNotchLyricsHidden()
             }
         case .lyricsWindow:
             quickActionButton(action.symbolName, label: L10n.t("打开歌词窗口")) { AppActions.shared.openLyricsWindow?() }

@@ -154,10 +154,10 @@ protocol NotchChromeSource: ObservableObject {
     /// 由控制器订阅设置后 @Published 出来,预览那一侧现读即可。
     ///
     /// 卡片按它排歌词行;真窗口上它还叠了「纯音乐/无歌词时收起歌词行」(`NotchVisibility.showsLyrics`),
-    /// 要表达"用户开关本身"的地方读 `showsLyricsSetting`。
+    /// 要表达"用户选了不显示"的地方读 `lyricsLocationHidden`。
     var showsLyrics: Bool { get }
-    /// 用户「显示歌词」开关本身。只给展开态快捷操作那颗「显示 / 隐藏歌词」键用。
-    var showsLyricsSetting: Bool { get }
+    /// 「歌词放在」是「不显示」(`AppSettings.notchLyricsLocation`)。只给展开态快捷操作那颗「显示 / 隐藏歌词」键用。
+    var lyricsLocationHidden: Bool { get }
     /// 顶行两只耳朵之间那段歌词的宽度(`NotchCardLayout.topRowLyricsWidth`),0 = 不在顶行画歌词:没选「顶行」、这块屏有刘海、
     /// 放不下,或这首被「纯音乐/无歌词时收起歌词行」收掉。此刻画不画看 `showsTopRowLyrics`。
     var topRowLyricsWidth: CGFloat { get }
