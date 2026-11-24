@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -247,6 +248,22 @@ func (r *pluginTestRecorder) logf(format string, args ...any) {
 	r.mu.Unlock()
 }
 
+// take 交出到这一刻为止记下的搜索、请求、ctx.match,并清空;日志留着。
+func (r *pluginTestRecorder) take() ([]twoStageAttemptTrace, []pluginFetchTrace, []pluginMatchTrace) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	attempts, fetches, matches := r.attempts, r.fetches, r.matches
+	r.attempts, r.fetches, r.matches = nil, nil, nil
+	return attempts, fetches, matches
+}
+
+// logTail:脚本和存储写的日志的最后几行。
+func (r *pluginTestRecorder) logTail() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return pluginTestTail(r.logs)
+}
+
 func pluginTestRefOf(item TrackItem) pluginTestItemRef {
 	return pluginTestItemRef{ID: item.ID, Title: item.Title, Artist: item.Artist, Album: item.Album, DurationSecs: item.DurationSecs}
 }
@@ -407,6 +424,138 @@ func loadPluginTestTarget(env pluginToolEnv, arg string, logf func(string, ...an
 	return &pluginTestTarget{manifest: manifest, text: string(text), storage: newPluginMemoryStorage(), flush: func() {}}, pluginManifestWarnings(warnings), nil
 }
 
+// pluginTestRun 是给一个插件搭起来问歌的那一套:网络出口、plugin-host、两段式适配器,来源在这个进程的登记表里登记着
+// (它的小时额度才记得上)。问几首都用同一套,用完 close。
+type pluginTestRun struct {
+	env      pluginToolEnv
+	target   *pluginTestTarget
+	source   string
+	rec      *pluginTestRecorder
+	host     *pluginToolHost
+	provider *twoStageProvider
+	// track:正在问的那一首,适配器要平台曲目编号时从这里拿。
+	track atomic.Pointer[pluginTestTrack]
+	// launches:拉起过几次 plugin-host。
+	launches  atomic.Int64
+	closeOnce sync.Once
+}
+
+// openPluginTestRun 读出 arg 指的插件、搭好这一套、登记进这个进程的登记表;不拉进程。没成时返回该报的那条错误,这时
+// 什么都没留下。读出了插件的话,它是谁、清单的警告一起返回。
+func openPluginTestRun(env pluginToolEnv, arg string) (*pluginTestRun, *pluginTestPlugin, []pluginToolIssue, *pluginToolIssue) {
+	rec := &pluginTestRecorder{}
+	target, warnings, issue := loadPluginTestTarget(env, arg, rec.logf)
+	if issue != nil {
+		return nil, nil, nil, issue
+	}
+	manifest := target.manifest
+	source := manifest.sourceName()
+	digest := sha256.Sum256([]byte(target.text))
+	plugin := &pluginTestPlugin{
+		ID: manifest.ID, Name: manifest.Name, Version: manifest.Version, Source: source,
+		Installed: target.installed, SHA256: hex.EncodeToString(digest[:]),
+	}
+	hostPath, err := env.hostPath()
+	if err != nil {
+		return nil, plugin, warnings, &pluginToolIssue{Stage: pluginToolStageHost, Code: pluginToolCodeHostUnavailable, Detail: err.Error(), tool: true}
+	}
+	run := &pluginTestRun{env: env, target: target, source: source, rec: rec}
+	counted := env
+	counted.launch = func(path string, stderrLine func(string)) (pluginHostHandle, error) {
+		run.launches.Add(1)
+		return env.launch(path, stderrLine)
+	}
+	outbound := newPluginOutbound(source, manifest.Limits)
+	run.host = newPluginToolHost(counted, hostPath, manifest, target.text, pluginHostServices{
+		HTTP: outbound, Gate: outbound, Storage: target.storage, Logf: rec.logf, OnFetch: rec.fetch, OnMatch: rec.match,
+	})
+	cfg := pluginTwoStageConfig(manifest)
+	cfg.Trace = rec.attempt
+	cfg.ExternalIDs = func(context.Context, ProviderQuery) map[string]string {
+		if track := run.track.Load(); track != nil {
+			return track.ExternalIDs
+		}
+		return nil
+	}
+	run.provider = newTwoStageProvider(manifest.descriptor(), run.host.source, cfg)
+	if err := env.register([]LyricProvider{run.provider}); err != nil {
+		detail := err.Error()
+		var rejected *dynamicSourceError
+		if errors.As(err, &rejected) {
+			detail = rejected.Rule
+		}
+		return nil, plugin, warnings, &pluginToolIssue{Stage: pluginToolStageInstall, Code: pluginNotLoadedRejected, Detail: detail}
+	}
+	return run, plugin, warnings, nil
+}
+
+// start 拉起 plugin-host、握手、复核沙箱、加载插件。没成时返回该报的那条错误。
+func (r *pluginTestRun) start() *pluginToolIssue {
+	_, issue := r.host.start(context.Background())
+	return issue
+}
+
+// close 收掉进程、把存储落盘、撤掉登记。先收进程、再落盘:进程退出之前脚本还可能在写存储。可以重复调。
+func (r *pluginTestRun) close() {
+	r.closeOnce.Do(func() {
+		r.host.close()
+		r.target.flush()
+		_ = r.env.register(nil)
+	})
+}
+
+// pluginTestAsked 是问一首歌得到的:结论、歌词、用了多久,和这一首的各步记录(记录由调用方用 rec.take 取)。
+type pluginTestAsked struct {
+	result  SourceResult
+	outcome TaskOutcome
+	elapsed time.Duration
+
+	attempts []twoStageAttemptTrace
+	fetches  []pluginFetchTrace
+	matches  []pluginMatchTrace
+}
+
+// pluginTestAsk 拿 track 问一遍:直接问这个来源的适配器,不经一轮搜索的收集和缓存;检索词照一轮真搜索的口径归一。
+func pluginTestAsk(run *pluginTestRun, track pluginTestTrack) pluginTestAsked {
+	run.track.Store(&track)
+	ctx := withSearchQueryOriginal(context.Background(), track.Artist, track.Title, track.Album)
+	artist, title, album := searchQueryFields(track.Artist, track.Title, track.Album)
+	started := time.Now()
+	result, outcome := run.provider.resolveTask(ctx, ProviderQuery{Artist: artist, Title: title, Album: album, DurationSecs: track.DurationSecs},
+		RoundEnv{ForPlayingTrack: len(track.ExternalIDs) > 0})
+	return pluginTestAsked{result: result, outcome: outcome, elapsed: time.Since(started)}
+}
+
+// pluginTestSearchesOf 把一首歌的各次搜索写成输出里的样子;挑中的只标在最后那一次里,返回挑中的那一条(没有是 nil)。
+func pluginTestSearchesOf(asked pluginTestAsked) ([]pluginTestSearch, *pluginTestItemRef) {
+	searches := []pluginTestSearch{}
+	var chosen *pluginTestItemRef
+	for i, attempt := range asked.attempts {
+		picked := -1
+		if i == len(asked.attempts)-1 {
+			if picked = pluginTestPickedIn(asked.outcome.Status, attempt.Fetched); picked >= 0 {
+				ref := pluginTestRefOf(attempt.Fetched[picked].item)
+				chosen = &ref
+			}
+		}
+		searches = append(searches, pluginTestSearchOf(attempt, picked))
+	}
+	return searches, chosen
+}
+
+// pluginTestRequestsOf 把一首歌发的请求写成输出里的样子,连同撞到的限额(不重复,按先后)。
+func pluginTestRequestsOf(fetches []pluginFetchTrace) ([]pluginTestRequest, []string) {
+	requests, limits := []pluginTestRequest{}, []string{}
+	for _, f := range fetches {
+		req, hit := pluginTestRequestOf(f)
+		requests = append(requests, req)
+		if hit != "" && !slices.Contains(limits, hit) {
+			limits = append(limits, hit)
+		}
+	}
+	return requests, limits
+}
+
 // pluginTest 拿 track 这首歌把 arg 指的插件问一遍,返回报告和退出码。
 func pluginTest(env pluginToolEnv, arg string, track pluginTestTrack) (pluginTestReport, int) {
 	report := pluginTestReport{
@@ -417,75 +566,30 @@ func pluginTest(env pluginToolEnv, arg string, track pluginTestTrack) (pluginTes
 		report.Errors = append(report.Errors, issue)
 		return report, pluginToolExit(report.Errors)
 	}
-	rec := &pluginTestRecorder{}
-	target, warnings, issue := loadPluginTestTarget(env, arg, rec.logf)
+	run, plugin, warnings, issue := openPluginTestRun(env, arg)
+	report.Plugin = plugin
+	report.Warnings = append(report.Warnings, warnings...)
 	if issue != nil {
 		return fail(*issue)
 	}
-	manifest := target.manifest
-	source := manifest.sourceName()
-	digest := sha256.Sum256([]byte(target.text))
-	report.Plugin = &pluginTestPlugin{
-		ID: manifest.ID, Name: manifest.Name, Version: manifest.Version, Source: source,
-		Installed: target.installed, SHA256: hex.EncodeToString(digest[:]),
-	}
-	report.Warnings = append(report.Warnings, warnings...)
-	hostPath, err := env.hostPath()
-	if err != nil {
-		return fail(pluginToolIssue{Stage: pluginToolStageHost, Code: pluginToolCodeHostUnavailable, Detail: err.Error(), tool: true})
-	}
-
-	outbound := newPluginOutbound(source, manifest.Limits)
-	host := newPluginToolHost(env, hostPath, manifest, target.text, pluginHostServices{
-		HTTP: outbound, Gate: outbound, Storage: target.storage, Logf: rec.logf, OnFetch: rec.fetch, OnMatch: rec.match,
-	})
-	defer host.close()
-	cfg := pluginTwoStageConfig(manifest)
-	cfg.Trace = rec.attempt
-	cfg.ExternalIDs = func(context.Context, ProviderQuery) map[string]string { return track.ExternalIDs }
-	provider := newTwoStageProvider(manifest.descriptor(), host.source, cfg)
-	if err := env.register([]LyricProvider{provider}); err != nil {
-		detail := err.Error()
-		var rejected *dynamicSourceError
-		if errors.As(err, &rejected) {
-			detail = rejected.Rule
-		}
-		return fail(pluginToolIssue{Stage: pluginToolStageInstall, Code: pluginNotLoadedRejected, Detail: detail})
-	}
-	defer func() { _ = env.register(nil) }()
-
-	ctx := withSearchQueryOriginal(context.Background(), track.Artist, track.Title, track.Album)
-	if _, issue := host.start(ctx); issue != nil {
-		report.HostLog = pluginTestTail(host.log())
+	defer run.close()
+	if issue := run.start(); issue != nil {
+		report.HostLog = pluginTestTail(run.host.log())
 		return fail(*issue)
 	}
-	artist, title, album := searchQueryFields(track.Artist, track.Title, track.Album)
-	started := time.Now()
-	result, outcome := provider.resolveTask(ctx, ProviderQuery{Artist: artist, Title: title, Album: album, DurationSecs: track.DurationSecs},
-		RoundEnv{ForPlayingTrack: len(track.ExternalIDs) > 0})
-	report.ElapsedMs = time.Since(started).Milliseconds()
-	// 先收进程、再落盘:进程退出之前脚本还可能在写存储。
-	host.close()
-	target.flush()
+	asked := pluginTestAsk(run, track)
+	run.close()
+	asked.attempts, asked.fetches, asked.matches = run.rec.take()
 
 	report.OK = true
+	report.ElapsedMs = asked.elapsed.Milliseconds()
+	outcome := asked.outcome
 	report.Outcome = &pluginTestOutcome{Status: outcome.Status, RetryAfterSecs: outcome.RetryAfterSecs, Corrected: outcome.Corrected, SideFailure: outcome.SideFailure}
-	rec.mu.Lock()
-	defer rec.mu.Unlock()
-	for i, attempt := range rec.attempts {
-		picked := -1
-		if i == len(rec.attempts)-1 {
-			if picked = pluginTestPickedIn(outcome.Status, attempt.Fetched); picked >= 0 {
-				ref := pluginTestRefOf(attempt.Fetched[picked].item)
-				report.Picked = &ref
-			}
-		}
-		report.Searches = append(report.Searches, pluginTestSearchOf(attempt, picked))
-	}
+	report.Searches, report.Picked = pluginTestSearchesOf(asked)
 	if report.Picked != nil {
-		report.Lyrics = pluginTestLyricsOf(result)
+		report.Lyrics = pluginTestLyricsOf(asked.result)
 	}
-	for _, m := range rec.matches {
+	for _, m := range asked.matches {
 		entry := pluginTestMatch{Asked: len(m.Items), Verdicts: []pluginTestMatchResult{}}
 		for i, item := range m.Items {
 			accepted := m.Reasons[i] == ""
@@ -496,21 +600,15 @@ func pluginTest(env pluginToolEnv, arg string, track pluginTestTrack) (pluginTes
 		}
 		report.Matches = append(report.Matches, entry)
 	}
-	for _, f := range rec.fetches {
-		req, hit := pluginTestRequestOf(f)
-		report.Requests = append(report.Requests, req)
-		if hit != "" && !slices.Contains(report.LimitsHit, hit) {
-			report.LimitsHit = append(report.LimitsHit, hit)
-		}
-	}
+	report.Requests, report.LimitsHit = pluginTestRequestsOf(asked.fetches)
 	report.RequestCount = len(report.Requests)
-	if left, cooling := sharedLyricSourceBreaker().coolingDown(source); cooling {
+	if left, cooling := sharedLyricSourceBreaker().coolingDown(run.source); cooling {
 		report.Cooldown = pluginTestCooldown{Active: true, RemainingMs: left.Milliseconds()}
 		if !slices.Contains(report.LimitsHit, pluginThrottleCooldown) {
 			report.LimitsHit = append(report.LimitsHit, pluginThrottleCooldown)
 		}
 	}
-	report.Logs, report.HostLog = pluginTestTail(rec.logs), pluginTestTail(host.log())
+	report.Logs, report.HostLog = run.rec.logTail(), pluginTestTail(run.host.log())
 	return report, pluginToolExitOK
 }
 
@@ -531,24 +629,56 @@ func (f pluginExternalIDFlags) Set(value string) error {
 	return nil
 }
 
+// pluginTestUsage:命令行写得不对时报的那一句。
+const pluginTestUsage = "usage: lyrimuse-engine plugin-test <file or installed plugin id> (--title <title> [--artist <artist>] [--album <album>] " +
+	"[--duration <seconds>] [--external-id <key>=<value>]... | --batch <jsonl file>)"
+
 func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("plugin-test", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var track pluginTestTrack
 	ids := pluginExternalIDFlags{}
-	fs.StringVar(&track.Title, "title", "", "歌名(必填)")
+	fs.StringVar(&track.Title, "title", "", "歌名(问一首时必填)")
 	fs.StringVar(&track.Artist, "artist", "", "歌手")
 	fs.StringVar(&track.Album, "album", "", "专辑")
 	fs.Float64Var(&track.DurationSecs, "duration", 0, "时长(秒)")
 	fs.Var(ids, "external-id", "模拟播放器报的平台曲目编号,写成 <键>=<值>,可以给几次")
+	batch := fs.String("batch", "", "一批歌的 JSONL 文件(每行一首):挨个问一遍、出统计;不跟上面几个一起给")
 	targets, err := pluginToolArgs(fs, args)
+	usage := pluginToolIssue{Stage: pluginToolStageUsage, Code: pluginToolStageUsage, tool: true, Detail: pluginTestUsage}
+	batchGiven, trackGiven := false, false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "batch" {
+			batchGiven = true
+		} else {
+			trackGiven = true
+		}
+	})
+	// 设置(界面语言、译文语言)和共用的额度记账:子命令不走 main 的主流程,要自己读一遍。
+	settings := func() {
+		if configDir() != "" {
+			setFeatures(loadFeatureFlags(filepath.Join(configDir(), clientName+"-features.json")))
+			useSharedLyricSourceQuota()
+		}
+	}
+	if batchGiven {
+		if err != nil || len(targets) != 1 || trackGiven || strings.TrimSpace(*batch) == "" {
+			report := newPluginBatchReport(*batch)
+			report.Errors = append(report.Errors, usage)
+			writePluginToolReport(stdout, report)
+			return pluginToolExitToolError
+		}
+		settings()
+		report, code := pluginTestBatch(defaultPluginToolEnv(), targets[0], *batch, func(asked, total int, row pluginBatchTrack) {
+			fmt.Fprintf(stderr, "plugin-test: %d/%d line %d: %s (%d ms)\n", asked, total, row.Line, row.Status, row.ElapsedMs)
+		})
+		writePluginToolReport(stdout, report)
+		return code
+	}
 	if err != nil || len(targets) != 1 || strings.TrimSpace(track.Title) == "" || track.DurationSecs < 0 {
 		report := pluginTestReport{
 			Track: track, Searches: []pluginTestSearch{}, Matches: []pluginTestMatch{}, Requests: []pluginTestRequest{}, LimitsHit: []string{},
-			Logs: []string{}, HostLog: []string{}, Warnings: []pluginToolIssue{}, Errors: []pluginToolIssue{{
-				Stage: pluginToolStageUsage, Code: pluginToolStageUsage, tool: true,
-				Detail: "usage: lyrimuse-engine plugin-test <file or installed plugin id> --title <title> [--artist <artist>] [--album <album>] [--duration <seconds>] [--external-id <key>=<value>]...",
-			}},
+			Logs: []string{}, HostLog: []string{}, Warnings: []pluginToolIssue{}, Errors: []pluginToolIssue{usage},
 		}
 		writePluginToolReport(stdout, report)
 		return pluginToolExitToolError
@@ -556,11 +686,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	if len(ids) > 0 {
 		track.ExternalIDs = ids
 	}
-	// 设置(界面语言、译文语言)和共用的额度记账:子命令不走 main 的主流程,要自己读一遍。
-	if configDir() != "" {
-		setFeatures(loadFeatureFlags(filepath.Join(configDir(), clientName+"-features.json")))
-		useSharedLyricSourceQuota()
-	}
+	settings()
 	report, code := pluginTest(defaultPluginToolEnv(), targets[0], track)
 	writePluginToolReport(stdout, report)
 	return code

@@ -43,6 +43,8 @@ type toolFixture struct {
 	hostErr              error
 	// closeCode:假进程被引擎正常关掉连接时的退出码。
 	closeCode int
+	// stderr:不为空时,假进程一拉起来就往 stderr 写这一行。
+	stderr string
 }
 
 func newToolFixture(t *testing.T, script sourceScript) *toolFixture {
@@ -61,6 +63,9 @@ func newToolFixture(t *testing.T, script sourceScript) *toolFixture {
 			h, err := f.hosts.launch(stderrLine)
 			if err == nil {
 				h.(*fakeHostHandle).closeCode.Store(int32(f.closeCode))
+				if f.stderr != "" {
+					stderrLine(f.stderr)
+				}
 			}
 			return h, err
 		},
@@ -1061,13 +1066,16 @@ func TestPluginTestLeavesNothingBehind(t *testing.T) {
 		if f.hosts.launched() != 1 || !f.allExited() {
 			t.Errorf("拉一个进程、返回时已经收掉:%d", f.hosts.launched())
 		}
-		body := goFuncSource(t, "plugintestcli.go", "pluginTest")
-		for _, forbidden := range []string{"features()", "loadLyricPluginsOnce", "storeEnrich", "saveEnrich", "trackEnrichment(", "startLyricPlugins"} {
-			if strings.Contains(body, forbidden) {
-				t.Errorf("pluginTest 里不该出现 %s", forbidden)
+		for _, name := range []string{"pluginTest", "openPluginTestRun", "pluginTestAsk"} {
+			body := goFuncSource(t, "plugintestcli.go", name)
+			for _, forbidden := range []string{"features()", "loadLyricPluginsOnce", "storeEnrich", "saveEnrich", "trackEnrichment(", "startLyricPlugins"} {
+				if strings.Contains(body, forbidden) {
+					t.Errorf("%s 里不该出现 %s", name, forbidden)
+				}
 			}
 		}
-		if !containsCode(body, "provider.resolveTask(ctx,") {
+		if !containsCode(goFuncSource(t, "plugintestcli.go", "pluginTestAsk"), "run.provider.resolveTask(ctx,") ||
+			!containsCode(goFuncSource(t, "plugintestcli.go", "pluginTest"), "asked := pluginTestAsk(run, track)") {
 			t.Error("pluginTest 直接问这个来源的适配器,不经一轮搜索的收集和缓存")
 		}
 	})

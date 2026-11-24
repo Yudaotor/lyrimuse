@@ -33,6 +33,7 @@ const (
 	pluginToolStageManifest = "manifest" // 清单
 	pluginToolStageHost     = "host"     // plugin-host 进程
 	pluginToolStageLoad     = "load"     // 在 plugin-host 里加载脚本
+	pluginToolStageBatch    = "batch"    // plugin-test --batch 给的那份曲目文件
 )
 
 // plugin-host 这一头出错时,错误代码里不是进程死因(pluginHostEnd*)的那一个。
@@ -99,6 +100,9 @@ type pluginToolHost struct {
 	supervisor *pluginHostSupervisor
 	source     *pluginSource
 
+	// ended:监管记完一次进程结束就往里放一个(容量 1,放不进去就算了),settle 等它。
+	ended chan struct{}
+
 	mu       sync.Mutex
 	startErr error
 	// lines:监管记的日志(进程的 stderr、它怎么结束的)。
@@ -107,7 +111,7 @@ type pluginToolHost struct {
 
 // newPluginToolHost:services 里的 HTTP、Gate、Storage、Logf、OnFetch、OnMatch 由调用方给,其余接到监管上。不拉进程。
 func newPluginToolHost(env pluginToolEnv, hostPath string, manifest *pluginManifest, text string, services pluginHostServices) *pluginToolHost {
-	h := &pluginToolHost{}
+	h := &pluginToolHost{ended: make(chan struct{}, 1)}
 	h.supervisor = newPluginHostSupervisor(manifest.sourceName(), defaultPluginHostPolicy(), func(stderrLine func(string)) (pluginHostHandle, error) {
 		return env.launch(hostPath, stderrLine)
 	}, func(format string, args ...any) {
@@ -116,6 +120,12 @@ func newPluginToolHost(env pluginToolEnv, hostPath string, manifest *pluginManif
 		h.mu.Unlock()
 	})
 	h.supervisor.kernel = env.kernel
+	h.supervisor.onEnded = func() {
+		select {
+		case h.ended <- struct{}{}:
+		default:
+		}
+	}
 	wired := h.supervisor.services()
 	wired.HTTP, wired.Gate, wired.Storage, wired.Logf = services.HTTP, services.Gate, services.Storage, services.Logf
 	wired.OnFetch, wired.OnMatch = services.OnFetch, services.OnMatch
@@ -178,6 +188,25 @@ func (h *pluginToolHost) start(ctx context.Context) (*pluginRPCClient, *pluginTo
 		return nil, issue
 	}
 	return nil, &pluginToolIssue{Stage: pluginToolStageHost, Code: reason, Detail: err.Error(), tool: true}
+}
+
+// settle:连接要是已经断了(进程自己死了,或者被引擎杀了),等监管把这次结束记完再返回(最多 pluginToolEndWait)。死因、
+// 要不要退避是另一个 goroutine 等进程退完才记的;一首接一首问的时候,下一首该不该再拉进程、要不要就此停下,得等它
+// 记完才有准数。连接还好着时立刻返回。
+func (h *pluginToolHost) settle() {
+	session := h.supervisor.current.Load()
+	if session == nil || h.source.connected() {
+		return
+	}
+	timer := time.NewTimer(pluginToolEndWait)
+	defer timer.Stop()
+	for h.supervisor.state().Running {
+		select {
+		case <-h.ended:
+		case <-timer.C:
+			return
+		}
+	}
 }
 
 // close 收掉进程。返回时它已经回收。可以重复调。

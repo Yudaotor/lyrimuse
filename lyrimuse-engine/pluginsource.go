@@ -71,6 +71,13 @@ func (s *pluginSource) session(ctx context.Context) (*pluginRPCClient, error) {
 	return client, nil
 }
 
+// connected:手上有一条还能用的连接。
+func (s *pluginSource) connected() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.client != nil && s.client.alive()
+}
+
 // detach 把当前这条连接从来源上摘下来交给调用方收尾(没有时返回 nil)。之后再用到会另接一条连接。
 func (s *pluginSource) detach() *pluginRPCClient {
 	s.mu.Lock()
