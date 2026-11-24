@@ -6,7 +6,8 @@ import os
 ///   网格只存在音频文件自己的标签里(ID3 的 GEOB 帧 `Serato Tempo Map`,旧版写 `Serato BeatGrid`),`master.sqlite` 里没有。
 ///   只读 MP3 开头的 ID3 标签和 WAV / AIFF 里的 ID3 块;FLAC、M4A 等不读,起播点按 0。
 /// - **按播放的时刻**:它的运行日志(glog)里按播放那一下记一行 `CSongWriterManager::WriteSongInfoMetadata()`,时刻到微秒;
-///   库里曲目的 `time_modified` 只到整秒,而且有时紧接着下一秒再写一次。日志按 glog 的缓冲落盘,可能晚几十秒才读得到。
+///   库里曲目的 `time_modified` 只到整秒,有时紧接着下一秒再写一次,放着时还每约 5 秒改写一次。日志按 glog 的缓冲落盘,
+///   可能晚几十秒才读得到。
 /// 见 02 章决策 301。
 public enum SeratoTrackStart {
     // MARK: 起播点
@@ -229,18 +230,21 @@ public enum SeratoTrackStart {
     /// 到点之后的下一行才落盘,它每 30 秒记一次渲染统计)。
     public static let pressLogWindow: TimeInterval = 75
 
-    /// 这一条按播放的时刻:日志里这个文件写元数据的行,落在加载之后、第一次读到开播之前(看到了翻转时不早于前一次读 1 秒),
-    /// 且跟开播时读到的曲目改写时刻同一秒或早一秒(库里那次写跟这一行同一刻,有时下一秒再写一次);几行都对得上取最晚的。
-    /// 加载后约 4 秒分析完的那次写元数据早于按播放,一般落不进这一秒的窗。没有对得上的为 nil。纯函数,selftest 覆盖。
+    /// 这一条按播放的时刻:日志里这个文件写元数据的行,落在加载之后、第一次读到开播之前、不晚于开播时读到的曲目改写时刻那一秒;
+    /// 几行都对得上取最晚的。下限:
+    /// - 看到了翻转(`lastSeenUnplayed` 非 nil):不早于前一次读 1 秒。不看曲目改写时刻的下限:Serato 放着时每约 5 秒改写一次
+    ///   `time_modified`,第一次读到开播时它可能已是周期改写那一秒,按播放那一行比它早好几秒。
+    /// - 没看到翻转:跟曲目改写时刻同一秒或早一秒(库里那次写跟这一行同一刻,有时下一秒再写一次)。没有前一次读当下限,
+    ///   放宽了会认成加载后分析完的那次写元数据。
+    /// 没有对得上的为 nil。纯函数,selftest 覆盖。见 02 章决策 301。
     public static func pressTime(writes: [(path: String, at: Date)], path: String, loadTime: Int64, lastSeenUnplayed: Date?,
                                  firstSeenPlayed: Date, modifiedAtPlay: Int64?) -> Date? {
         guard let modifiedAtPlay else { return nil }
         let load = Date(timeIntervalSince1970: TimeInterval(loadTime))
-        let earliest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay - 1))
+        let earliest = lastSeenUnplayed?.addingTimeInterval(-1) ?? Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay - 1))
         let latest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay + 1))
         return writes.filter { write in
             write.path == path && write.at >= load && write.at <= firstSeenPlayed && write.at >= earliest && write.at < latest
-                && (lastSeenUnplayed.map { write.at >= $0.addingTimeInterval(-1) } ?? true)
         }.map(\.at).max()
     }
 }

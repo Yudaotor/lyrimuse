@@ -3708,8 +3708,12 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 留在 2s 档。
     ///
     /// 播放器说在放、声音还没走起来(`MediaControlSnapshot.isWaitingToPlay`:加载、广告、卡住)也留在 2s 档。
+    ///
+    /// Serato DJ 有一台载入了、在等按播放(`SeratoPlayerInfo.watchingForPress`)也按 2s 档:它不发任何通知,开播时刻要靠
+    /// 前后两次读库夹出来,隔得久了库里读到的是周期改写的时刻(02 章决策 301)。
     private var desiredPollInterval: TimeInterval {
         if isPlayingNow || lastSnapshot?.isWaitingToPlay == true { return PollInterval.playing }
+        if SeratoPlayerInfo.watchingForPress() { return PollInterval.playing }
         if !title.isEmpty, Self.pollsFastWhilePaused(bundleID: lastSnapshot?.bundleIdentifier,
                                                      pausedFor: pausedObservedAt.map { Date().timeIntervalSince($0) }) {
             return PollInterval.playing

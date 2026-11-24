@@ -42,9 +42,19 @@ func runSeratoTests() {
                     at, "Serato 上台: 两次读隔太久退回 start_time")
         expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(3), firstSeenPlayed: at.addingTimeInterval(1)),
                     at, "Serato 上台: 顺序反了不认")
-        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(4), firstSeenPlayed: at.addingTimeInterval(8),
                                  assetModified: t0 + 7),
                     at.addingTimeInterval(7.5), "Serato 上台: 看到翻转、曲目改写时刻落在两次读之间,用它(取那一秒的中间)")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+                                 assetModified: t0 + 7),
+                    at.addingTimeInterval(4.75),
+                    "Serato 上台: 往前一个改写间隔也在两次读之间,分不出是按播放还是周期改写,取前一次读到它的中点")
+        expectEqual([S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(3.6), firstSeenPlayed: at.addingTimeInterval(10),
+                                  assetModified: t0 + 7),
+                     S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(3.5), firstSeenPlayed: at.addingTimeInterval(10),
+                                  assetModified: t0 + 7)],
+                    [at.addingTimeInterval(7.5), at.addingTimeInterval(5.5)],
+                    "Serato 上台: 往前一个改写间隔早于前一次读 1 秒以上才认它是按播放那次,正好 1 秒算分不出")
         expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
                                  assetModified: t0 + 1),
                     at.addingTimeInterval(1.5), "Serato 上台: 改写时刻早于前一次读不到 1 秒也认(整秒取整)")
@@ -54,7 +64,7 @@ func runSeratoTests() {
         expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
                                  assetModified: t0 + 30),
                     at.addingTimeInterval(6), "Serato 上台: 改写时刻落在两次读之后,取中点")
-        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(7), firstSeenPlayed: at.addingTimeInterval(10),
                                  assetModified: t0 + 10),
                     at.addingTimeInterval(10), "Serato 上台: 改写时刻那一秒的中间晚于读到的那一刻,夹到读到的那一刻")
         expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: nil, firstSeenPlayed: at.addingTimeInterval(60), assetModified: t0 + 9),
@@ -105,6 +115,20 @@ func runSeratoTests() {
                     "Serato 开播: 曲目计数比加载时大才算按过播放;加载时计数为空当 0;查不到曲目只看 played;played 没置不算")
         expectEqual(S.pick([(counted(1, load: 0, asset: 1), at), (counted(2, load: 0, asset: 0), at.addingTimeInterval(10))],
                            now: now)?.entry.id, 1, "Serato 挑台: 加载了还没按播放的那台不算")
+
+        var ended = counted(3, load: 0, asset: 0)
+        ended.endTime = t0 + 5
+        var bundled = counted(4, load: 0, asset: 0)
+        bundled.portableID = "Users/me/Music/_Serato_/Imported/Samples/Airhorn.wav"
+        expectEqual([S.awaitingPress([counted(1, load: 0, asset: 0)], now: at.addingTimeInterval(30)),
+                     S.awaitingPress([counted(1, load: 0, asset: 1)], now: at.addingTimeInterval(30)),
+                     S.awaitingPress([ended], now: at.addingTimeInterval(30)),
+                     S.awaitingPress([bundled], now: at.addingTimeInterval(30)),
+                     S.awaitingPress([counted(1, load: 0, asset: 0)], now: at.addingTimeInterval(S.pressWatchWindow + 1)),
+                     S.awaitingPress([counted(1, load: 0, asset: 1), counted(2, load: 0, asset: 0)], now: at.addingTimeInterval(30)),
+                     S.awaitingPress([], now: at)],
+                    [true, false, false, false, false, true, false],
+                    "Serato 等按播放: 载入了、没开播、没结束、不是采样、载入不到 10 分钟的一台才算")
     }
 
     // ---- 快照 ----
@@ -250,10 +274,16 @@ func runSeratoTests() {
         exec(liteEntry(102, deck: "2", name: "", artist: "", start: t0 + 30, count: 0, asset: 22, portable: click))
         expectEqual(S.read(now: at.addingTimeInterval(31), databasePath: path)?.title, "A",
                     "Serato Lite: 另一台加载下一首、还没按播放,不抢过去")
+        expectEqual(S.watchingForPress(now: at.addingTimeInterval(31 + S.flipObservationWindow)), true,
+                    "Serato 等按播放: 读到一台载入了没开播,窗口内按播放档轮询")
+        expectEqual(S.watchingForPress(now: at.addingTimeInterval(31 + S.flipObservationWindow + 1)), false,
+                    "Serato 等按播放: 之后没再读库,过了窗口失效")
+        _ = S.read(now: at.addingTimeInterval(38), databasePath: path)
         exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 40) WHERE id = 22")
         let c = S.read(now: at.addingTimeInterval(42), databasePath: path)
         expectEqual([c?.title, c?.artist], ["Serato Click", "Lyrimuse测试 Serato"], "Serato Lite: 没写标签的文件按文件名拆出歌名歌手")
         expectEqual(c?.elapsedTime, 1.5, "Serato Lite: 下一首按了播放接过去,从它开播那一秒算")
+        expectEqual(S.watchingForPress(now: at.addingTimeInterval(43)), false, "Serato 等按播放: 两台都开播了就不再等")
         exec("UPDATE history_entry SET end_time = \(t0 + 50) WHERE id = 101")
         exec(liteEntry(103, deck: "1", name: "A", start: t0 + 50, count: 1, asset: 20))
         expectEqual(S.readDecks(databasePath: path)?.first { $0.deck == "1" }.map { [$0.id, $0.started ? 1 : 0] }, [103, 0],
@@ -380,11 +410,22 @@ func runSeratoTests() {
         expectEqual([press(Array(writes.prefix(2)), path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 48),
                      press(writes, path: "/m/x.mp3", unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 48),
                      press(writes, path: cover, unplayed: seenUnplayed, played: when(47.5), modified: r3 + 48),
-                     press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 50),
+                     press(writes, path: cover, unplayed: nil, played: seenPlayed, modified: r3 + 50),
+                     press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 46),
                      press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: nil),
                      press(writes, path: cover, unplayed: when(49), played: when(49.5), modified: r3 + 48)],
-                    [nil, nil, nil, nil, nil, nil],
-                    "Serato 按播放: 日志还没落盘、别的文件、晚于读到开播、跟库里那一秒对不上、查不到曲目、早于前一次读都不认")
+                    [nil, nil, nil, nil, nil, nil, nil],
+                    "Serato 按播放: 日志还没落盘、别的文件、晚于读到开播、没看到翻转时跟库里那一秒对不上、晚于库里那一秒、查不到曲目、"
+                        + "早于前一次读都不认")
+        // 第四轮真机第一次:载入 731、前一次读 791.369 没开播、日志 791.807554 按播放、读到开播 797.099 时曲目已被周期改写成 796。
+        let r4: Int64 = 1_795_508_700
+        func r4At(_ offset: Double) -> Date { Date(timeIntervalSince1970: TimeInterval(r4) + offset) }
+        expectEqual(T.pressTime(writes: [(cover, r4At(35.2)), (cover, r4At(91.807554))], path: cover, loadTime: r4 + 31,
+                                lastSeenUnplayed: r4At(91.369), firstSeenPlayed: r4At(97.099), modifiedAtPlay: r4 + 96),
+                    r4At(91.807554), "Serato 按播放: 看到翻转时只按前一次读定下限,库里读到的是周期改写那一秒也认得出按播放那一行")
+        expectEqual(T.pressTime(writes: [(cover, r4At(91.807554))], path: cover, loadTime: r4 + 31, lastSeenUnplayed: nil,
+                                firstSeenPlayed: r4At(97.099), modifiedAtPlay: r4 + 96), nil,
+                    "Serato 按播放: 没看到翻转时仍要跟库里那一秒对上(没有下限会认成分析完那一行)")
         expectEqual(press([(cover, when(46.2))] + writes, path: cover, unplayed: nil, played: seenPlayed, modified: r3 + 47), when(47.662),
                     "Serato 按播放: 几行都对得上取最晚的")
         expectEqual(T.pressTime(writes: [(cover, when(12.9))], path: cover, loadTime: r3 + 14, lastSeenUnplayed: nil,
@@ -459,6 +500,7 @@ func runSeratoTests() {
              + "portable_id, dj_play_count, asset_id) VALUES (302, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 20), -1, 1, 2, "
              + "'Users/me/late.mp3', 0, 31)")
         expectEqual(S.read(now: at.addingTimeInterval(21), databasePath: path, logPath: log)?.title, "Grid", "Serato 起播: 另一台只载入不抢")
+        _ = S.read(now: at.addingTimeInterval(29), databasePath: path, logPath: log)
         exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 31) WHERE id = 31")
         let unlogged = S.read(now: at.addingTimeInterval(32), databasePath: path, logPath: log)
         expectEqual([unlogged?.title, unlogged.map { String(format: "%.1f", $0.elapsedTime!) }], ["Late", "0.5"],
@@ -471,6 +513,7 @@ func runSeratoTests() {
              + "portable_id, dj_play_count, asset_id) VALUES (303, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 50), -1, 1, 2, "
              + "'Users/me/late.mp3', 1, 31)")
         _ = S.read(now: at.addingTimeInterval(51), databasePath: path, logPath: log)
+        _ = S.read(now: at.addingTimeInterval(59), databasePath: path, logPath: log)
         exec("UPDATE asset SET dj_play_count = 2, time_modified = \(t0 + 61) WHERE id = 31")
         _ = S.read(now: at.addingTimeInterval(62), databasePath: path, logPath: log)
         appendLog(logLine(at.addingTimeInterval(60.4), "/Users/me/late.mp3"))
@@ -478,6 +521,116 @@ func runSeratoTests() {
         expectEqual(S.read(now: at.addingTimeInterval(62 + window + 1), databasePath: path, logPath: log)
                         .map { String(format: "%.1f", $0.elapsedTime!) }, String(format: "%.1f", window + 1.5),
                     "Serato 起播: 过了窗口才落盘的那一行不再换")
+    }
+
+    // ---- 第四轮真机回放:封面曲在 1 号台放两次,读库时刻取自 Lyrimuse 自己的 sqlite 日志(系统那边报 Apple Music 暂停着,6 秒一拍) ----
+    do {
+        let stamp = DateFormatter()
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.timeZone = .current
+        stamp.dateFormat = "yyyyMMdd HH:mm:ss"
+        struct Replay {
+            var database: String
+            var log: String
+            var file: String
+            var asset: Int
+        }
+        func replay(_ name: String, entry: Int?, asset: Int, load: Int64) -> Replay {
+            let folder = dir.appendingPathComponent(name)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent("serato-probe-cover.mp3").path
+            var rows = [
+                "INSERT INTO location (id, path) VALUES (2, NULL)",
+                "INSERT INTO history_session (id, start_time, end_time) VALUES (1, \(load - 60), -1)",
+                "INSERT INTO asset (id, external_id, location_id, dj_play_count, time_modified) VALUES (\(asset), 0, 2, 0, \(load + 4))",
+            ]
+            if let entry { rows.append(replayEntry(entry, asset: asset, load: load, file: file)) }
+            let database = makeDatabase(name + ".sqlite", ddl: seratoFixtureDDL + seratoAssetDDL, rows: rows)
+            let log = folder.appendingPathComponent("DJ.INFO").path
+            FileManager.default.createFile(atPath: log, contents: Data(
+                ("I20261124 16:24:15.000000 4004836672 :0] [Application] [FrameRenderSummary] : 1761 17.0398\n").utf8))
+            return Replay(database: database, log: log, file: file, asset: asset)
+        }
+        func replayEntry(_ entry: Int, asset: Int, load: Int64, file: String) -> String {
+            "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
+                + "portable_id, dj_play_count, asset_id) VALUES (\(entry), 1, '1', 'Serato Cover Click', 'Lyrimuse测试 Serato', '', 60055, "
+                + "\(load), -1, 1, 2, '\(file.dropFirst())', 0, \(asset))"
+        }
+        func exec(_ r: Replay, _ sql: String) {
+            var handle: OpaquePointer?
+            if sqlite3_open(r.database, &handle) == SQLITE_OK {
+                if sqlite3_exec(handle, sql, nil, nil, nil) != SQLITE_OK {
+                    expectEqual(String(cString: sqlite3_errmsg(handle)), "", "Serato 回放: 改库语句出错")
+                }
+                sqlite3_close(handle)
+            }
+        }
+        func press(_ r: Replay, modified: Int64) {
+            exec(r, "UPDATE asset SET dj_play_count = 1, time_modified = \(modified) WHERE id = \(r.asset)")
+        }
+        func logPress(_ r: Replay, at epoch: Double) {
+            let date = Date(timeIntervalSince1970: epoch)
+            let micros = Int((epoch - epoch.rounded(.down)) * 1_000_000 + 0.5)
+            let line = "I" + stamp.string(from: date) + "." + String(format: "%06ld", micros)
+                + " 4004836672 :0] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for file://" + r.file + "\n"
+            if let handle = FileHandle(forWritingAtPath: r.log) {
+                handle.seekToEndOfFile()
+                handle.write(Data(line.utf8))
+                try? handle.close()
+            }
+        }
+        /// 读一次,交回推出的开播时刻(读数时刻减位置;文件不在,起播点是 0)。
+        func since(_ r: Replay, at epoch: Double) -> Double? {
+            S.read(now: Date(timeIntervalSince1970: epoch), databasePath: r.database, logPath: r.log)
+                .map { epoch - ($0.elapsedTime ?? 0) }
+        }
+        func offset(_ value: Double?, from truth: Double) -> String {
+            guard let value else { return "nil" }
+            let rounded = ((value - truth) * 100).rounded() / 100
+            return String(format: "%+.2f", rounded == 0 ? 0 : rounded)
+        }
+
+        // 第一次:载入 731,6 秒一拍读到 791.369 还没开播;按播放日志 16:26:31.807554(Serato 离开 cue 点 791.488),
+        // 库里先写 791、5 秒后周期改写成 796;797.099 第一次读到开播。
+        let leftCue1 = 1_795_508_791.488
+        let run1 = replay("r4-run1", entry: 4001, asset: 4101, load: 1_795_508_731)
+        expectEqual(since(run1, at: 1_795_508_791.369) == nil, true, "Serato 回放第一次: 按播放之前那一拍没开播")
+        press(run1, modified: 1_795_508_791)
+        logPress(run1, at: 1_795_508_791.807554)
+        press(run1, modified: 1_795_508_796)
+        expectEqual(offset(since(run1, at: 1_795_508_797.099), from: leftCue1), "+0.32",
+                    "Serato 回放第一次: 读到开播时已是周期改写,仍认出日志里按播放那一行(离开 cue 点 +0.32 秒)")
+
+        let run1Database = replay("r4-run1-db", entry: 4002, asset: 4102, load: 1_795_508_731)
+        _ = since(run1Database, at: 1_795_508_791.369)
+        press(run1Database, modified: 1_795_508_796)
+        expectEqual(offset(since(run1Database, at: 1_795_508_797.099), from: leftCue1), "+2.45",
+                    "Serato 回放第一次: 日志没落盘、6 秒一拍时分不出周期改写,取前一次读到它的中点")
+
+        let run1Fast = replay("r4-run1-fast", entry: 4003, asset: 4103, load: 1_795_508_731)
+        _ = since(run1Fast, at: 1_795_508_789.369)
+        _ = since(run1Fast, at: 1_795_508_791.369)
+        press(run1Fast, modified: 1_795_508_791)
+        expectEqual(offset(since(run1Fast, at: 1_795_508_793.369), from: leftCue1), "+0.01",
+                    "Serato 回放第一次: 等按播放时 2 秒一拍,日志没落盘也按库里按播放那一秒落在 ±0.5 秒内")
+
+        // 第二次:载入 253,286.052 那一拍没开播;按播放日志 16:51:30.903254,库里写 290;292.212 读到开播。
+        let pressed2 = 1_795_510_290.903254
+        let run2 = replay("r4-run2", entry: 4004, asset: 4104, load: 1_795_510_253)
+        _ = since(run2, at: 1_795_510_286.052)
+        press(run2, modified: 1_795_510_290)
+        logPress(run2, at: pressed2)
+        expectEqual(offset(since(run2, at: 1_795_510_292.212), from: pressed2), "+0.00",
+                    "Serato 回放第二次: 1 秒内读到开播,用日志那一行")
+
+        // 两次读之间载入又按播放:第一次见到的这一条,把上一次读当成前一次读到它没开播。
+        let between = replay("r4-between", entry: nil, asset: 4105, load: 1_795_510_501)
+        expectEqual(since(between, at: 1_795_510_500) == nil, true, "Serato 回放: 台上还没有歌")
+        exec(between, replayEntry(4005, asset: 4105, load: 1_795_510_501, file: between.file))
+        press(between, modified: 1_795_510_508)
+        logPress(between, at: 1_795_510_503.4)
+        expectEqual(offset(since(between, at: 1_795_510_509), from: 1_795_510_503.4), "+0.00",
+                    "Serato 回放: 两次读之间载入、按播放,读到时已是周期改写,仍认出日志那一行")
     }
 
     // ---- 播放控制 ----
@@ -508,6 +661,11 @@ func runSeratoTests() {
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
         expectEqual(sourceHas(source, "static let idle: TimeInterval = 10") && S.flipObservationWindow >= 10 * 1.1, true,
                     "Serato 上台: 翻转观察窗口盖住空闲档轮询(10 秒加余量),空闲时第一首也取得到中点")
+        let cadence = sourceBody("private var desiredPollInterval: TimeInterval {", in: source)
+        expectEqual(sourceHas(cadence, "if SeratoPlayerInfo.watchingForPress() { return PollInterval.playing }")
+                        && sourceHas(source, "static let playing: TimeInterval = 2")
+                        && 2 * 1.1 + 1 < S.assetRewriteInterval,
+                    true, "Serato 契约: 有一台在等按播放时按播放档轮询,两次读(加 10% 余量和取整的 1 秒)夹不进一个周期改写")
         let body = sourceBody("private static func preferringSerato(", in: client)
         expectEqual(sourceHas(body, "if !asked, SeratoPlayerInfo.isRunning(), let reading = SeratoPlayerInfo.read(),")
                         && sourceHas(body, "if wanted, found?.playing != true, found?.bundleIdentifier != SeratoPlayerInfo.bundleID {"),

@@ -12,7 +12,7 @@ import os
 /// - 每把歌加载到一台(`history_entry.deck`)写一条,`start_time` 是加载时刻;这台再加载别的歌时给它写 `end_time`(默认 -1)。
 ///   没接硬件的 DJ Lite 加载即置 `played = 1`,接了调音台的按推子置。
 /// - 按播放不写这一条,写的是它的曲目(`asset_id` → `asset`):每次加载后第一次按播放 `dj_play_count` 加 1、
-///   `time_modified` 记到那一秒;这一条的 `dj_play_count` 是加载时抄下的计数。暂停、再播放都不写库。
+///   `time_modified` 记到那一秒,放着时每约 5 秒再改写一次;这一条的 `dj_play_count` 是加载时抄下的计数。暂停、再播放都不写库。
 /// - 没写标签的文件 `name`、`artist` 是空串,Serato 界面上显示文件名。
 /// - `portable_id` 是去掉开头斜杠的文件路径;外接盘上的曲库按 `location_connections` 里那个库的位置拼(`_Serato_` 的上一级)。
 ///
@@ -218,10 +218,15 @@ public enum SeratoPlayerInfo {
     /// 要盖住空闲档的轮询间隔(10 秒加 10% 余量),否则系统那边没人在放时第一首永远看不到翻转。
     public static let flipObservationWindow: TimeInterval = 12
 
-    /// 这一条从哪一刻起在台上,不早于加载时刻 `start_time`。曲目的 `time_modified` 是按播放那一秒(只到整秒,取这一秒的中间):
-    /// - 看到了翻转、它落在两次读之间(前一次读往前留 1 秒给取整),用它;落在外面(这期间曲目又被改写过)取两次读的中点。
+    /// 放着时 Serato 改写曲目 `time_modified` 的间隔。
+    public static let assetRewriteInterval: TimeInterval = 5
+
+    /// 这一条从哪一刻起在台上,不早于加载时刻 `start_time`。曲目的 `time_modified` 是按播放那一秒(只到整秒,取这一秒的中间),
+    /// 放着时每 `assetRewriteInterval` 秒又被改写:
+    /// - 看到了翻转、它落在两次读之间(前一次读往前留 1 秒给取整),而且往前一个改写间隔已落在前一次读之前,用它;往前一个间隔
+    ///   也还在两次读之间时分不出它是按播放那一次还是周期改写,取前一次读到它之间的中点;落在外面取两次读的中点。
     /// - 没看到翻转(开着 Lyrimuse 之前就在放),用它;它早于 `start_time`(查不到曲目、计数没动过)退回 `start_time`。
-    /// 纯函数,selftest 覆盖。
+    /// 纯函数,selftest 覆盖。见 02 章决策 301。
     public static func onAirSince(startTime: Int64, lastSeenUnplayed: Date?, firstSeenPlayed: Date?,
                                   assetModified: Int64? = nil) -> Date {
         let start = Date(timeIntervalSince1970: TimeInterval(startTime))
@@ -231,8 +236,11 @@ public enum SeratoPlayerInfo {
             guard let modified, let assetModified, assetModified >= startTime else { return start }
             return modified
         }
-        if let modified, modified >= unplayed.addingTimeInterval(-1), modified <= played.addingTimeInterval(0.5) {
-            return max(start, min(modified, played))
+        let lower = unplayed.addingTimeInterval(-1)
+        if let modified, modified >= lower, modified <= played.addingTimeInterval(0.5) {
+            let upper = min(modified, played)
+            guard modified.addingTimeInterval(-assetRewriteInterval) >= lower else { return max(start, upper) }
+            return max(start, unplayed.addingTimeInterval(upper.timeIntervalSince(unplayed) / 2))
         }
         return max(start, unplayed.addingTimeInterval(played.timeIntervalSince(unplayed) / 2))
     }
@@ -279,21 +287,31 @@ public enum SeratoPlayerInfo {
         var loadPoint: Double?
     }
 
+    private struct Sightings {
+        var entries: [Int64: Sighting] = [:]
+        /// 每个库上一次读成功的时刻。
+        var lastRead: [String: Date] = [:]
+    }
+
     /// 每条记录最近一次读到它没开播、第一次读到它开播了的时刻,和定下的上台时刻、起播点(按 `id`)。只留最近几十条。
     /// 上台时刻定下就不再按库重算(曲目的 `time_modified` 开播之后还会被改写),只在 `SeratoTrackStart.pressLogWindow` 以内
     /// 换成日志里按播放那一行的时刻。
-    private static let sightings = OSAllocatedUnfairLock<[Int64: Sighting]>(initialState: [:])
+    private static let sightings = OSAllocatedUnfairLock<Sightings>(initialState: Sightings())
 
     /// 记下这一次读到的每台状态,交回各台的上台时刻。`writes` 是运行日志里写元数据的行(`SeratoTrackStart.metadataWrites`)。
-    static func noteSightings(_ decks: [DeckEntry], now: Date,
-                              writes: [(path: String, at: Date)] = []) -> [(entry: DeckEntry, since: Date)] {
-        sightings.withLock { seen in
-            if seen.count > 64 {
+    /// 第一次见到的一条,把这个库上一次读的时刻当成最近一次读到它没开播:每台只取最新的一条,上一次读时它要是已经载入,
+    /// 那次就会读到它,所以它是在两次读之间载入、按播放的。
+    static func noteSightings(_ decks: [DeckEntry], now: Date, writes: [(path: String, at: Date)] = [],
+                              database: String = "") -> [(entry: DeckEntry, since: Date)] {
+        sightings.withLock { state in
+            let previousRead = state.lastRead[database].flatMap { $0 <= now ? $0 : nil }
+            state.lastRead[database] = now
+            if state.entries.count > 64 {
                 let keep = Set(decks.map(\.id))
-                seen = seen.filter { keep.contains($0.key) }
+                state.entries = state.entries.filter { keep.contains($0.key) }
             }
             return decks.map { entry in
-                var mark = seen[entry.id] ?? Sighting()
+                var mark = state.entries[entry.id] ?? Sighting(unplayed: previousRead)
                 if entry.started {
                     if mark.played == nil {
                         mark.played = now
@@ -314,7 +332,7 @@ public enum SeratoPlayerInfo {
                     }
                 }
                 if entry.started { mark.since = since }
-                seen[entry.id] = mark
+                state.entries[entry.id] = mark
                 return (entry, since)
             }
         }
@@ -323,20 +341,24 @@ public enum SeratoPlayerInfo {
     /// 这一条的起播点:第一次算出来(读文件时文件没在被改写)就记下,之后不再读文件。偏好不是载到网格起点、没有网格、
     /// 网格起点用不了(`usableLoadPoint`)为 0。会读盘,别在主线程调。
     static func loadPoint(for entry: DeckEntry, duration: Double?) -> Double {
-        if let known = sightings.withLock({ $0[entry.id]?.loadPoint }) { return known }
+        if let known = sightings.withLock({ $0.entries[entry.id]?.loadPoint }) { return known }
         guard let path = entry.filePath, SeratoTrackStart.loadsToGridStartNow() else { return 0 }
         let grid = SeratoTrackStart.gridStart(path: path)
         let value = SeratoTrackStart.usableLoadPoint(grid.start, duration: duration) ?? 0
-        if grid.stable { sightings.withLock { $0[entry.id]?.loadPoint = value } }
+        if grid.stable { sightings.withLock { $0.entries[entry.id]?.loadPoint = value } }
         return value
     }
 
     /// 读一次它的历史库,合成此刻在放那首的快照。没在跑、关掉了这条腿、库打不开、没有在台上的为 nil。会读盘,不要在主线程调用。
     public static func read(now: Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
                             logPath: String = SeratoTrackStart.logPath) -> MediaControlSnapshot? {
-        guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else { return nil }
+        guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else {
+            pressAwaitedAt.withLock { $0 = nil }
+            return nil
+        }
+        pressAwaitedAt.withLock { $0 = awaitingPress(decks, now: now) ? now : nil }
         let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPath: logPath) : []
-        guard let picked = pick(noteSightings(decks, now: now, writes: writes), now: now) else {
+        guard let picked = pick(noteSightings(decks, now: now, writes: writes, database: databasePath), now: now) else {
             current.withLock { $0 = nil }
             return nil
         }
@@ -350,6 +372,33 @@ public enum SeratoPlayerInfo {
         }
         current.withLock { $0 = (snapshot.title ?? "", snapshot.artist ?? "", picked.entry.filePath) }
         return snapshot
+    }
+
+    // MARK: 等按播放
+
+    /// 载入后多久以内还在等按播放:这段时间里 Lyrimuse 按播放档轮询。
+    public static let pressWatchWindow: TimeInterval = 600
+
+    /// 有一台载入了、还没按播放(没开播、没写结束时刻、不是自带采样),载入不到 `pressWatchWindow`。纯函数,selftest 覆盖。
+    public static func awaitingPress(_ decks: [DeckEntry], now: Date) -> Bool {
+        decks.contains { entry in
+            let loadedFor = now.timeIntervalSince1970 - TimeInterval(entry.startTime)
+            return !entry.started && entry.endTime == nil && !isBundledSample(portableID: entry.portableID)
+                && loadedFor >= -1 && loadedFor <= pressWatchWindow
+        }
+    }
+
+    private static let pressAwaitedAt = OSAllocatedUnfairLock<Date?>(initialState: nil)
+
+    /// 最近 `flipObservationWindow` 秒内读库时有一台在等按播放(`awaitingPress`)。`LocalPlaybackSource` 这时按播放档轮询:
+    /// 两次读隔得短,第一次读到开播时曲目的 `time_modified` 还没被周期改写,前一次读也能当日志那一行的下限。
+    /// 不再读库(Serato 退出、别家在放)后过了这个窗口自然失效。见 02 章决策 301。
+    public static func watchingForPress(now: Date = Date()) -> Bool {
+        pressAwaitedAt.withLock { at in
+            guard let at else { return false }
+            let age = now.timeIntervalSince(at)
+            return age >= 0 && age <= flipObservationWindow
+        }
     }
 
     // MARK: 最近一次读数
