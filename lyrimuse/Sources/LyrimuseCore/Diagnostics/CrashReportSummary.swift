@@ -73,6 +73,13 @@ public struct CrashReportSummary: Equatable {
     /// 异常调用栈栈底入口那一串本进程帧从第几帧起(下标按 `exceptionFrames` 算),没有为 nil。
     public var exceptionEntryFrameStart: Int?
     public static let maxLaterOwnFrames = 4
+    /// 崩溃进程主程序的 Mach-O UUID,大写带连字符(同 `dwarfdump --uuid`)。取摘要行的 `slice_uuid`;没有时取正文
+    /// `usedImages` 里路径等于 `procPath`、名字等于进程名的那一项,再不行取第一项没名字也没路径的(签名约束杀掉的报告
+    /// 主程序那一项两样都不带)。签名约束、缺库这类启动即被杀的报告也有:内核已经把主程序映射进来。拿它比官方发版包的
+    /// 清单,分得出官方构建和同 bundle id 的自编 / 分叉构建,见 14 章决策 250。
+    public var mainImageUUID: String?
+    /// 调试深链 `debug/crash` 故意造的崩溃(`SimulatedCrash.attach`),遥测照发、接收端统计不算。
+    public var simulated = false
     /// 哪一段没解出来("header unreadable" / "body unreadable"),写进报告让读的人知道信息不全。
     public var parseNotes: [String] = []
 
@@ -112,6 +119,7 @@ public struct CrashReportSummary: Equatable {
             summary.timestamp = header["timestamp"] as? String
             summary.osVersion = header["os_version"] as? String
             summary.bundleIdentifier = header["bundleID"] as? String
+            summary.mainImageUUID = normalizedUUID(header["slice_uuid"])
         }
         if let body {
             summary.processName = (body["procName"] as? String) ?? summary.processName
@@ -141,6 +149,10 @@ public struct CrashReportSummary: Equatable {
             let faulting = intish(body["faultingThread"])
             summary.faultingThreadIndex = faulting
             let images = (body["usedImages"] as? [[String: Any]]) ?? []
+            if summary.mainImageUUID == nil {
+                summary.mainImageUUID = mainImage(in: images, path: summary.processPath, name: summary.processName)
+                    .flatMap { normalizedUUID($0["uuid"]) }
+            }
             if let threads = body["threads"] as? [[String: Any]], let index = faulting,
                index >= 0, index < threads.count,
                let rawFrames = threads[index]["frames"] as? [[String: Any]] {
@@ -180,6 +192,20 @@ public struct CrashReportSummary: Equatable {
         let end = entryStart ?? frames.count
         guard end > maxFrames else { return [] }
         return Array(frames[maxFrames..<end].lazy.filter { $0.imageName == process }.prefix(maxLaterOwnFrames))
+    }
+
+    static func mainImage(in images: [[String: Any]], path: String?, name: String?) -> [String: Any]? {
+        if let path, let hit = images.first(where: { ($0["path"] as? String) == path }) { return hit }
+        if let name, !name.isEmpty, let hit = images.first(where: { ($0["name"] as? String) == name }) { return hit }
+        guard let first = images.first, ((first["name"] as? String) ?? "").isEmpty, first["path"] == nil else { return nil }
+        return first
+    }
+
+    /// 8-4-4-4-12 位十六进制、不全是 0 的才算,统一成大写;别的返回 nil。
+    public static func normalizedUUID(_ value: Any?) -> String? {
+        guard let text = (value as? String)?.uppercased(), UUID(uuidString: text) != nil,
+              text != "00000000-0000-0000-0000-000000000000" else { return nil }
+        return text
     }
 
     /// 异常调用栈开头抛异常的公共入口,每份都一样,不带信息。
@@ -284,6 +310,8 @@ public struct CrashReportSummary: Equatable {
         out.append("  " + head.joined(separator: " · "))
         if let processPath { out.append("  path: \(processPath)") }
         if let bundleIdentifier { out.append("  bundle: \(bundleIdentifier)") }
+        if let mainImageUUID { out.append("  uuid: \(mainImageUUID)") }
+        if simulated { out.append("  simulated: \(SimulatedCrash.noteLine)") }
         if exceptionType != nil || exceptionSignal != nil {
             out.append("  exception: " + [exceptionType, exceptionSignal].compactMap { $0 }.joined(separator: " · "))
         }

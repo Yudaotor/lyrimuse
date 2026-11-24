@@ -76,3 +76,18 @@ test("设置页按名单收,名单外的记空;统计按页分,设置窗口没�
   const hotspot = s.hangs.hotspots.find((h) => h.settings_page.some(([k]) => k === "account/lastfm/stats"));
   assert.ok(hotspot);
 });
+
+test("卡在哪的表次数相同按最近一次排,截掉的类数随表返回", async () => {
+  for (let i = 0; i < 55; i++) {
+    assert.equal((await beat(randomUUID(), 1, [hang({ stack: [{ image: "lyrimuse", offset: 900000 + i }] })])).status, 200);
+  }
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await beat(randomUUID(), 1, [hang({ stack: [{ image: "lyrimuse", offset: 999999 }] })])).status, 200);
+  const groups = db.prepare(`SELECT COUNT(DISTINCT signature) AS n FROM hang_events WHERE simulated IS NOT 1`).all()[0].n;
+  const s = await stats();
+  assert.equal(s.hangs_all.hotspots.length, 50);
+  assert.equal(s.hangs_all.hotspots_omitted, groups - 50);
+  assert.ok(s.hangs_all.hotspots.some((h) => h.signature === "lyrimuse+999999"), "最新冒出来的 1 次类排得进表");
+  const ones = s.hangs_all.hotspots.filter((h) => h.n === 1).map((h) => h.last_at);
+  assert.deepEqual(ones, [...ones].sort((a, b) => b - a));
+});

@@ -1022,6 +1022,58 @@ func runOpsDiagnosticsTests() {
         expectEqual(engine?.belongsToApp(executableName: "lyrimuse", bundleIdentifier: prod.bundleIdentifier, appDisplayName: prod.displayName), true,
                     "崩溃报告归属: 包里的引擎(lyrimuse-engine)算本 App")
 
+        // 主程序 UUID:摘要行的 slice_uuid 优先,没有时按 usedImages 找主程序那一项。签名约束样本照本机真实报告(带自身启动约束的
+        // 小程序被内核以 Launch Constraint Violation 杀掉)的形状写:零帧,主程序那一项没名字也没路径,第二项是 dyld。
+        let lcvUUID = "E59DF109-E63D-3513-A00D-7C7D7AB37367"
+        let lcvHeader = """
+        {"app_name":"lyrimuse-engine","timestamp":"2026-11-24 20:25:37.00 +0800","app_version":"","slice_uuid":"e59df109-e63d-3513-a00d-7c7d7ab37367","build_version":"","platform":0,"bug_type":"309","os_version":"macOS 27.0 (26A5416b)","incident_id":"CCCC","name":"lyrimuse-engine"}
+        """
+        let lcvBody = """
+        {"procName":"lyrimuse-engine","procPath":"/Applications/\(prod.displayName).app/Contents/Resources/lyrimuse-engine","exception":{"codes":"0x0000000000000000, 0x0000000000000000","rawCodes":[0,0],"type":"EXC_CRASH","signal":"SIGKILL (Code Signature Invalid)"},"termination":{"flags":66,"code":4,"namespace":"CODESIGNING","indicator":"Launch Constraint Violation"},"faultingThread":0,"threads":[{"triggered":true,"id":42236371}],"usedImages":[{"source":"P","arch":"arm64","base":4362141696,"size":16384,"uuid":"e59df109-e63d-3513-a00d-7c7d7ab37367","name":""},{"source":"P","arch":"arm64e","base":4362633216,"size":786432,"uuid":"b6c0f697-046b-3606-96f7-042154b70ab9","path":"/usr/lib/dyld","name":"dyld"},{"size":0,"source":"A","base":0,"uuid":"00000000-0000-0000-0000-000000000000"}]}
+        """
+        let lcv = CrashReportSummary.parse(fileName: "lyrimuse-engine-2026-11-24-202537.ips", data: ips(lcvHeader, lcvBody))
+        expectEqual([lcv?.mainImageUUID, lcv?.terminationIndicator], [lcvUUID, "Launch Constraint Violation"],
+                    "主程序 UUID: 签名约束杀掉的报告也有,取摘要行的 slice_uuid、统一大写")
+        expectEqual(lcv?.renderLines().contains("  uuid: \(lcvUUID)"), true, "主程序 UUID: 诊断导出里列出来")
+        expectEqual(CrashReportSummary.parse(fileName: "x.ips", data: ips("{not json", lcvBody))?.mainImageUUID, lcvUUID,
+                    "主程序 UUID: 摘要行坏了取 usedImages 第一项没名字也没路径的那一项,不取 dyld")
+        expectEqual(CrashReportSummary.parse(fileName: "x.ips", data: ips(#"{"slice_uuid":"00000000-0000-0000-0000-000000000000"}"#, lcvBody))?.mainImageUUID,
+                    lcvUUID, "主程序 UUID: 摘要行的全 0 不算,退到正文")
+        expectEqual(dyld?.mainImageUUID == nil && crash?.mainImageUUID == nil, true,
+                    "主程序 UUID: 摘要行没有、usedImages 也没有 uuid 时为 nil")
+        let appPath = "/Applications/\(prod.displayName).app/Contents/MacOS/lyrimuse"
+        func bodyUUID(_ images: String) -> String? {
+            CrashReportSummary.parse(fileName: "x.ips", data: ips(#"{"app_name":"lyrimuse"}"#,
+                #"{"procName":"lyrimuse","procPath":"\#(appPath)","usedImages":[\#(images)]}"#))?.mainImageUUID
+        }
+        expectEqual([bodyUUID(#"{"name":"dyld","path":"/usr/lib/dyld","uuid":"11111111-1111-1111-1111-111111111111"},{"name":"x","path":"\#(appPath)","uuid":"30ba733c-0a22-37c8-836d-5797a375f8b6"}"#),
+                     bodyUUID(#"{"name":"AppKit","uuid":"11111111-1111-1111-1111-111111111111"},{"name":"lyrimuse","uuid":"30ba733c-0a22-37c8-836d-5797a375f8b6"}"#),
+                     bodyUUID(#"{"name":"AppKit","uuid":"11111111-1111-1111-1111-111111111111"}"#),
+                     bodyUUID(#"{"name":"lyrimuse","path":"\#(appPath)","uuid":"not-a-uuid"}"#)],
+                    ["30BA733C-0A22-37C8-836D-5797A375F8B6", "30BA733C-0A22-37C8-836D-5797A375F8B6", nil, nil],
+                    "主程序 UUID: 按路径、再按进程名找主程序那一项;第一项是别的库时不猜,写法不对的不算")
+
+        // 调试深链 debug/crash 造的崩溃:同一进程号、时间对得上、说明是这一句才标 simulated。
+        let simNotes = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lyrimuse-selftest-simulated-crash-\(getpid())-\(UUID().uuidString)")
+        SimulatedCrash.record(pid: 4242, in: simNotes)
+        WindowFrameLimit.write(WindowFrameLimit.notePrefix + "window=none", pid: 4244, in: simNotes)
+        let simNow = Date()
+        func simulated(pid: Int, modified: Date) -> Bool {
+            var report = CrashReportSummary(fileName: "lyrimuse-x.ips")
+            report.pid = pid
+            return SimulatedCrash.attach(to: &report, in: simNotes, reportModified: modified) && report.simulated
+        }
+        expectEqual([simulated(pid: 4242, modified: simNow), simulated(pid: 4243, modified: simNow),
+                     simulated(pid: 4242, modified: simNow.addingTimeInterval(WindowFrameLimit.noteMatchWindow + 60)),
+                     simulated(pid: 4244, modified: simNow)],
+                    [true, false, false, false],
+                    "模拟崩溃: 同一进程号、时间对得上才标;别的进程号、隔太久、窗口帧上限那种说明都不标")
+        var shownSimulated = CrashReportSummary(fileName: "lyrimuse-x.ips")
+        shownSimulated.simulated = true
+        expectEqual(shownSimulated.renderLines().contains("  simulated: \(SimulatedCrash.noteLine)"), true, "模拟崩溃: 诊断导出里标明")
+        try? FileManager.default.removeItem(at: simNotes)
+
         // 宽容解析的边界
         let headerOnly = CrashReportSummary.parse(fileName: "x.ips", data: ips(dyldHeader, "garbage {"))
         expectEqual(headerOnly?.parseNotes, ["body unreadable"], "崩溃报告: 正文坏了只用摘要行")

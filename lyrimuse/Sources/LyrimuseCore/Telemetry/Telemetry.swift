@@ -659,6 +659,10 @@ public struct TelemetryCrash: Codable, Equatable, Sendable {
     /// 前 `maxCrashFrames` 帧里一个自家帧都没有、后面有时,末尾几帧换成后面最近的那几个自家帧(看得出是谁的代码引起的),
     /// 栈底入口那一串不算;接收端按自家帧归并。
     public var exceptionFrames: [Frame]
+    /// 崩溃进程主程序的 UUID(`CrashReportSummary.mainImageUUID`),报告里没有就不发这个键。
+    public var binaryUUID: String?
+    /// 调试深链 `debug/crash` 故意造的为 true,真崩溃不发这个键。
+    public var simulated: Bool?
     public var env: TelemetryEnvironment
 
     enum CodingKeys: String, CodingKey {
@@ -666,7 +670,7 @@ public struct TelemetryCrash: Codable, Equatable, Sendable {
         case osVersion = "os_version", occurredAt = "occurred_at", exceptionType = "exception_type"
         case exceptionSignal = "exception_signal", terminationNamespace = "termination_namespace"
         case terminationIndicator = "termination_indicator", terminationReasons = "termination_reasons"
-        case frames, exceptionFrames = "exception_frames", env
+        case frames, exceptionFrames = "exception_frames", binaryUUID = "binary_uuid", simulated, env
     }
 
     /// 由崩溃报告摘要组出要发的那份:路径换成 `<path>`,源码文件与行号不带,帧数截到 `Telemetry.maxCrashFrames`。
@@ -707,6 +711,8 @@ public struct TelemetryCrash: Codable, Equatable, Sendable {
         frames = withLaterOwn(summary.frames, later: summary.laterOwnFrames, entryStart: summary.entryFrameStart)
         exceptionFrames = withLaterOwn(summary.exceptionFrames, later: summary.exceptionLaterOwnFrames,
                                        entryStart: summary.exceptionEntryFrameStart)
+        binaryUUID = summary.mainImageUUID
+        simulated = summary.simulated ? true : nil
         self.env = env
     }
 }

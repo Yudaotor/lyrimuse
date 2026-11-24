@@ -516,6 +516,7 @@ enum DiagnosticsExporter {
                                        bundleIdentifier: LyrimuseIdentity.bundleIdentifier,
                                        appDisplayName: LyrimuseIdentity.displayName) else { continue }
             var annotated = summary
+            SimulatedCrash.attach(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)
             WindowFrameLimit.attachNote(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)
             scan.reports.append((annotated, modified))
         }

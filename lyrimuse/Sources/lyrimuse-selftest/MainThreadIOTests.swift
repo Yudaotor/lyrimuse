@@ -349,10 +349,11 @@ func runMainThreadIOTests() {
                               "WindowFrameLimit.notesDirectory = LogFiles.crashNotes"), true,
                     "帧越界(契约): App 启动时设好说明文件目录")
         let scan = app("Settings/DiagnosticsExporter.swift")
-        expectEqual(sourceHas(scan, "WindowFrameLimit.attachNote(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)\n"
+        expectEqual(sourceHas(scan, "SimulatedCrash.attach(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)\n"
+                                  + "WindowFrameLimit.attachNote(to: &annotated, in: LogFiles.crashNotes, reportModified: modified)\n"
                                   + "scan.reports.append((annotated, modified))")
                         && sourceHas(scan, "WindowFrameLimit.pruneNotes(in: LogFiles.crashNotes)"), true,
-                    "帧越界(契约): 扫崩溃报告时补上说明(诊断导出和遥测共用)")
+                    "帧越界(契约): 扫崩溃报告时标上模拟崩溃、补上说明(诊断导出和遥测共用)")
     }
 
     do {

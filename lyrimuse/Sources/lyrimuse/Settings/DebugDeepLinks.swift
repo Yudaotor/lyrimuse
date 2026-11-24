@@ -72,6 +72,10 @@ enum DebugDeepLinks {
         case let .dragRegion(window): writeDragRegion(window)
         case .state: writeState()
         case .telemetryPreview: writeTelemetryPreview()
+        case .crash:
+            logger.notice("debug crash: terminating on purpose")
+            SimulatedCrash.record(in: LogFiles.crashNotes)
+            fatalError("debug/crash")
         case let .playCountFamily(artist, title, counts): writePlayCountFamily(artist: artist, title: title, counts: counts)
         case let .appMove(source, destination, answer): appMove(source: source, destination: destination, answer: answer)
         case .diagnostics: writeDiagnostics()

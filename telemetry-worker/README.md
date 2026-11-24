@@ -90,6 +90,13 @@ npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE activity ADD COLUMN lyric_sources TEXT"
 ```
 
+Each crash report carries the UUID of the crashed process's main binary (`binary_uuid`, read from the `.ips`; present even for launch-time kills such as a launch constraint violation), so a crash from an official release build can be told apart from a self-built or forked build sharing the bundle id. `/v1/stats` lists each crash group's UUIDs with counts (`binary_uuids`, plus `no_uuid` for older apps). Crashes triggered on purpose with `debug/crash` carry `simulated: true`; they are stored (`crashes.simulated = 1`) but `/v1/stats` leaves them out. Added once before deploying:
+
+```sh
+npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crashes ADD COLUMN binary_uuid TEXT"
+npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crashes ADD COLUMN simulated INTEGER"
+```
+
 The per-IP limits need the `ingest_quota` table; on an existing database run `schema.sql` again before deploying (every statement is `IF NOT EXISTS`).
 
 ## Tests

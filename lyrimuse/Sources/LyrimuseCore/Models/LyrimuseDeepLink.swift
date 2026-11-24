@@ -84,6 +84,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case state
         /// 把此刻会发的那条遥测心跳写成 JSON(`telemetry-preview.json`),不发出去、不动记账。
         case telemetryPreview
+        /// 让 App 当场崩一次(`debug/crash`):崩之前记下这是故意的(`SimulatedCrash`),下次启动这份崩溃报告照常走诊断导出和
+        /// 遥测上报,带 `simulated`,接收端统计不算。验崩溃上报整条链(主程序 UUID 等)用。
+        case crash
         /// 这首歌在「第 N 次听」里的写法族写成 JSON(`playcount-family.json`):族键、本尊和并进来的各写法
         /// (`debug/playcount-family?artist=&title=[&counts=1]`)。`counts=1` 时每种写法问一次 Last.fm `track.getinfo`,
         /// 按「第 N 次听」同一条身份去重规则求合计;只读,不写次数表、不算收听、不弹里程碑。
@@ -522,6 +525,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.state)
         case ("debug", "/telemetry-preview"):
             self = .debug(.telemetryPreview)
+        case ("debug", "/crash"):
+            self = .debug(.crash)
         case ("debug", "/playcount-family"):
             guard let artist = value("artist"), !artist.isEmpty, let title = value("title"), !title.isEmpty else { return nil }
             self = .debug(.playCountFamily(artist: artist, title: title, counts: value("counts").flatMap(Self.parseBool) ?? false))
@@ -1135,6 +1140,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "window", value: window)]
             case .state: components.path = "/state"
             case .telemetryPreview: components.path = "/telemetry-preview"
+            case .crash: components.path = "/crash"
             case let .playCountFamily(artist, title, counts):
                 components.path = "/playcount-family"
                 components.queryItems = [URLQueryItem(name: "artist", value: artist), URLQueryItem(name: "title", value: title)]

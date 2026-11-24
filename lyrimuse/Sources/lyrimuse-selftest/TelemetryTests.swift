@@ -156,6 +156,16 @@ func runTelemetryTests() {
         expectEqual(json.contains("/Users") || json.contains("alice") || json.contains("Foo.swift"), false,
                     "崩溃负载: 不带路径、用户名、源码文件")
         expectEqual(json.contains(summary.fileName), false, "崩溃负载: 不带报告文件名")
+        expectEqual(crash.binaryUUID == nil && crash.simulated == nil && !json.contains("binary_uuid") && !json.contains("simulated"), true,
+                    "崩溃负载: 报告里没有主程序 UUID、不是故意造的崩溃时不带这两个键")
+        var stamped = summary
+        stamped.mainImageUUID = "E2E85D72-A0CA-3B0D-B4B5-4DD629A00248"
+        stamped.simulated = true
+        let stampedJSON = (try? JSONEncoder().encode(TelemetryCrash(summary: stamped, reportID: id, executableName: "lyrimuse",
+                                                                    installID: "i", env: env)))
+            .flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(stampedJSON.contains("\"binary_uuid\":\"E2E85D72-A0CA-3B0D-B4B5-4DD629A00248\"") && stampedJSON.contains("\"simulated\":true"),
+                    true, "崩溃负载: 带主程序 UUID(binary_uuid),故意造的带 simulated")
         var engine = summary
         engine.processName = "lyrimuse-engine"
         expectEqual(TelemetryCrash(summary: engine, reportID: id, executableName: "lyrimuse", installID: "i", env: env).process,
@@ -1308,6 +1318,9 @@ func runTelemetryTests() {
                         && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
+        expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
+                        && sourceHas(worker, "exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1"),
+                    true, "Worker: 崩溃收主程序 UUID;故意造的崩溃照存(simulated = 1),统计跳过")
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
@@ -1315,7 +1328,7 @@ func runTelemetryTests() {
                     && !worker.contains("limit({ key: ip })"), true,
                     "Worker: 入口限流和按 IP 的硬限额都按 quotaIPKey 计(IPv6 取前缀),行为单测在 telemetry-worker/test")
         let fields = keys(regional) + keys(features) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang)
-            + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames"]
+            + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames", "binary_uuid"]
             + TelemetryAction.allCases.map(\.rawValue)
         expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values"]
                         .allSatisfy(keys(features).contains),

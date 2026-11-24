@@ -172,6 +172,7 @@ func runDeepLinkTests() {
     do {
         expectEqual(link("lyrimuse://debug/state"), .debug(.state), "debug: 状态快照")
         expectEqual(link("lyrimuse://debug/telemetry-preview"), .debug(.telemetryPreview), "debug: 遥测心跳预览")
+        expectEqual(link("lyrimuse://debug/crash"), .debug(.crash), "debug: 故意崩一次")
         expectEqual(link("lyrimuse://debug/app-move"), .debug(.appMove(source: nil, destination: nil, answer: nil)), "debug: 移到应用程序文件夹那一问")
         expectEqual(link("lyrimuse://debug/app-move?source=/Volumes/Lyrimuse/Lyrimuse.app&dest=/tmp/a%20b&answer=move"),
                     .debug(.appMove(source: "/Volumes/Lyrimuse/Lyrimuse.app", destination: "/tmp/a b", answer: true)), "debug: app-move 带来源、目标、直接移动")
@@ -1037,7 +1038,7 @@ func runDeepLinkTests() {
             .copyLyric(includeTranslation: true), .copyLyric(includeTranslation: false),
             .setSurfaces(overlay: true, notch: false, menuBar: nil), .setLyricsOffset(ms: -300),
             .nowPlayingCallback(success: URL(string: "shortcuts://x-callback-url/ic-success")),
-            .debug(.state), .debug(.telemetryPreview), .debug(.appMove(source: nil, destination: nil, answer: nil)),
+            .debug(.state), .debug(.telemetryPreview), .debug(.crash), .debug(.appMove(source: nil, destination: nil, answer: nil)),
             .debug(.playCountFamily(artist: "張震嶽", title: "愛我別走", counts: false)),
             .debug(.playCountFamily(artist: "陶喆", title: "今天妳要嫁給我 & more", counts: true)),
             .debug(.appMove(source: "/Volumes/X Y/Lyrimuse.app", destination: "/tmp/t", answer: false)), .debug(.diagnostics), .debug(.checkpoint), .debug(.restore), .debug(.snapshot(window: "panel")),

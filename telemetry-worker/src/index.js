@@ -17,6 +17,8 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 // selftest telemetry 组拿 App 侧真实取值逐个对这两个正则。
 const TAG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const HEX16_RE = /^[0-9a-f]{16}$/;
+// 崩溃进程主程序的 Mach-O UUID(App 侧 CrashReportSummary.mainImageUUID,大写带连字符,同 dwarfdump --uuid)。
+const MACHO_UUID_RE = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
 // bundle id 与 players_played 里的播放器(内置的 rawValue 带下划线)。
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const MAX_BODY = 64 * 1024;
@@ -562,6 +564,12 @@ function crashSignature(c) {
   return `${head} :: ${tail}`.slice(0, 500);
 }
 
+function machoUUID(v) {
+  if (typeof v !== "string") return null;
+  const up = v.toUpperCase();
+  return MACHO_UUID_RE.test(up) && up !== "00000000-0000-0000-0000-000000000000" ? up : null;
+}
+
 async function crash(request, env) {
   const body = await readBody(request);
   if (!body || body === TOO_LARGE || body.v !== 1) return badBody(body);
@@ -588,15 +596,18 @@ async function crash(request, env) {
       ? body.termination_reasons.slice(0, 3).map((r) => str(r, 300)).filter(Boolean) : [],
     frames: cleanFrames(body.frames),
     exception_frames: cleanFrames(body.exception_frames),
+    // 调试深链 debug/crash 故意造的照存,统计不读(同 hang_events.simulated)。
+    binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,
   };
   await env.DB.prepare(
     `INSERT OR IGNORE INTO crashes (install_id, report_id, received_at, day, process, app_version, os_version, occurred_at,
        exception_type, exception_signal, termination_namespace, termination_indicator, termination_reasons, frames,
-       exception_frames, signature, env)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)`
+       exception_frames, signature, env, binary_uuid, simulated)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)`
   ).bind(installID, body.report_id, now, day, c.process, c.app_version, c.os_version, c.occurred_at, c.exception_type,
          c.exception_signal, c.termination_namespace, c.termination_indicator, JSON.stringify(c.termination_reasons),
-         JSON.stringify(c.frames), JSON.stringify(c.exception_frames), crashSignature(c), JSON.stringify(crashEnv)).run();
+         JSON.stringify(c.frames), JSON.stringify(c.exception_frames), crashSignature(c), JSON.stringify(crashEnv),
+         c.binary_uuid, c.simulated).run();
   return json({ ok: true });
 }
 
@@ -665,7 +676,8 @@ async function loadStatsRows(db, since) {
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, received_at, signature, process, exception_type, termination_indicator,
                        COALESCE(app_version, json_extract(env, '$.app_version')) AS app_version, frames,
-                       termination_reasons, exception_frames FROM crashes WHERE day >= ?1`).bind(since).all(),
+                       termination_reasons, exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
+      .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
                        throttled, memory_pressure, pageins, main_cpu_ms, settings_page
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
@@ -718,13 +730,18 @@ function byText(a, b) {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+// 崩溃表、卡顿位置表各列多少类;次数相同按最近一次排在前,截掉的类数随表返回(crashes_omitted / hotspots_omitted),页面注明。
+const TOP_GROUPS = 50;
+
 function crashGroups(crashes) {
   const groups = new Map();
   for (const c of crashes) {
     let g = groups.get(c.signature);
-    if (!g) groups.set(c.signature, (g = { n: 0, ids: new Set(), versions: new Set(), last: c }));
+    if (!g) groups.set(c.signature, (g = { n: 0, ids: new Set(), versions: new Set(), uuids: new Map(), noUUID: 0, last: c }));
     g.n += 1;
     g.ids.add(c.ix);
+    if (c.binary_uuid) g.uuids.set(c.binary_uuid, (g.uuids.get(c.binary_uuid) || 0) + 1);
+    else g.noUUID += 1;
     if (c.app_version) g.versions.add(c.app_version);
     if (c.received_at > g.last.received_at) g.last = c;
   }
@@ -732,7 +749,11 @@ function crashGroups(crashes) {
     signature, process: g.last.process, exception_type: g.last.exception_type, termination_indicator: g.last.termination_indicator,
     n: g.n, installs: g.ids.size, versions: [...g.versions].join(","), last_at: g.last.received_at,
     frames: g.last.frames, reasons: g.last.termination_reasons, exception_frames: g.last.exception_frames,
-  })).sort((a, b) => b.n - a.n || b.last_at - a.last_at).slice(0, 50);
+    // 崩溃进程主程序的 UUID 各几次(最多 10 种,多的在前)与没带 UUID 的次数(1.15 之前的 App 不报):
+    // 拿官方发版包的清单比,分出官方构建和同 bundle id 的自编 / 分叉构建,见 14 章决策 250。
+    binary_uuids: [...g.uuids.entries()].sort((a, b) => b[1] - a[1] || byText(a[0], b[0])).slice(0, 10),
+    no_uuid: g.noUUID,
+  })).sort((a, b) => b.n - a.n || b.last_at - a.last_at);
 }
 
 function distinct(rows, size) {
@@ -764,7 +785,8 @@ function computeStats(raw, { days, now, includeExcluded }) {
   };
   const latest = { results: raw.latest.filter(inWindow) };
   const activity = { results: raw.activity.filter(inWindow) };
-  const crashes = { results: crashGroups(raw.crashes.filter(inWindow)) };
+  const allCrashGroups = crashGroups(raw.crashes.filter(inWindow));
+  const crashes = { results: allCrashGroups.slice(0, TOP_GROUPS) };
   const hangEvents = { results: raw.hangEvents.filter(inWindow) };
   const rows = latest.results;
   const featureFlags = ["translation", "romanization", "machine_translation", "show_in_dock", "launch_at_login", "beta_updates"];
@@ -874,6 +896,7 @@ function computeStats(raw, { days, now, includeExcluded }) {
     // (旧版 App 不报,不算进来)。每个设置列出名单里的全部取值(0 台也列),按台数从多到少,同数按名单顺序。
     setting_values: settingValueStats(rows),
     machines: rows.length,
+    crashes_omitted: allCrashGroups.length - crashes.results.length,
     crashes: crashes.results.map(({ versions, ...c }) => {
       const sorted = (versions || "").split(",").filter(Boolean).sort(compareVersions);
       return { ...c, min_version: sorted[0] || null, max_version: sorted[sorted.length - 1] || null,
@@ -927,8 +950,9 @@ function hangSummary(parsed) {
       main_cpu: countBy(list, (h) => mainCPUBucket(h.main_cpu_ms)),
       settings_page: countBy(list, (h) => settingsPageBucket(h)),
     };
-  }).sort((a, b) => b.n - a.n).slice(0, 50);
-  return { detailed: parsed.length, context, hotspots };
+  }).sort((a, b) => b.n - a.n || b.last_at - a.last_at);
+  return { detailed: parsed.length, context, hotspots: hotspots.slice(0, TOP_GROUPS),
+           hotspots_omitted: Math.max(0, hotspots.length - TOP_GROUPS) };
 }
 
 // 卡顿期间换页次数的分档;旧版 App 没报的单独一档。
@@ -1103,17 +1127,21 @@ function render(s) {
            "内存压力: " + (h.memory_pressure || []).map(([k, v]) => k + " " + v).join(" · "),
            "换页次数: " + (h.pageins || []).map(([k, v]) => k + " " + v).join(" · "),
            "主线程 CPU: " + (h.main_cpu || []).map(([k, v]) => k + " " + v).join(" · "),
-           "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · ")].join("\\n")) + "</pre></details>").join("") + "</div>";
+           "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · ")].join("\\n")) + "</pre></details>").join("") +
+      omitted(hg.hotspots_omitted) + "</div>";
   }
   html += '<div class="card"><h2>崩溃(按归并键)</h2>' + (s.crashes.length ? s.crashes.map((c) =>
     "<details><summary><b>" + c.n + " 次 · " + c.installs + " 台</b> " + esc(c.signature) + ' <span class="muted">' +
     esc(c.min_version) + (c.max_version !== c.min_version ? "–" + esc(c.max_version) : "") + "</span></summary><pre>" +
     esc([...(c.reasons || []),
          ...((c.exception_frames || []).length ? ["抛出异常处:", ...c.exception_frames.map(frameLine), "故障线程:"] : []),
-         ...(c.frames || []).map(frameLine)].join("\\n")) +
-    "</pre></details>").join("") : '<p class="muted">窗口内没有崩溃</p>') + "</div>";
+         ...(c.frames || []).map(frameLine),
+         ...((c.binary_uuids || []).length ? ["主程序 UUID: " + c.binary_uuids.map(([u, n]) => u + " ×" + n).join(" · ") +
+                                               (c.no_uuid ? " · 没带 ×" + c.no_uuid : "")] : [])].join("\\n")) +
+    "</pre></details>").join("") + omitted(s.crashes_omitted) : '<p class="muted">窗口内没有崩溃</p>') + "</div>";
   $("out").innerHTML = html;
 }
+function omitted(n) { return n ? '<p class="muted">另有 ' + n + " 类没列出</p>" : ""; }
 function frameLine(f, i) { return i + "  " + (f.image || "?") + "  " + (f.symbol || "+" + f.offset); }
 async function load() {
   const token = $("token").value.trim();

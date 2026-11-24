@@ -59,6 +59,10 @@ CREATE TABLE IF NOT EXISTS crashes (
   exception_frames      TEXT,
   signature             TEXT,
   env                   TEXT,
+  binary_uuid           TEXT,     -- 崩溃进程主程序的 Mach-O UUID(大写),比官方发版包清单分官方 / 自编构建;旧版 App 为空。
+                                  -- 旧库:ALTER TABLE crashes ADD COLUMN binary_uuid TEXT
+  simulated             INTEGER,  -- 调试深链 debug/crash 故意造的为 1,统计不算;真崩溃、旧版 App 为空。
+                                  -- 旧库:ALTER TABLE crashes ADD COLUMN simulated INTEGER
   PRIMARY KEY (install_id, report_id)
 );
 CREATE INDEX IF NOT EXISTS crashes_day ON crashes(day);
