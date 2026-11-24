@@ -82,6 +82,18 @@ public enum FeedbackLinks {
         return URL(string: "https://yudaotor.github.io/lyrimuse/" + dir)!
     }
 
+    /// 捐赠页(独立仓库 Yudaotor/donate 的 GitHub Pages)按 `?lang=` 选语言,这里是它认得的全部代码,跟 `UILanguage.packs`
+    /// 一一对应。页面的语言表在那个仓库 `index.html` 的字典里,加界面语言时两边一起加,见 14 章决策 249。
+    public static let donatePageLanguages = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de", "it", "pt-BR", "vi", "ru",
+                                             "uk", "th", "tr", "hi"]
+
+    /// 「请作者喝杯咖啡」与 Last.fm 那段说明里的「赞助」:按界面语言(`L10n.current` 的取值)打开捐赠页,认不出的值当英文。
+    public static func donatePageURL(language: String) -> URL {
+        let pack = language.lowercased()
+        let code = donatePageLanguages.first { $0.lowercased() == pack } ?? "en"
+        return URL(string: "https://yudaotor.github.io/donate/?lang=" + code)!
+    }
+
     /// issue 模板选择页,版本、系统、播放器带在参数里,用户选哪一类都已经填好。
     public static func newIssueURL(_ environment: Environment) -> URL {
         url(LegalNoticeLinks.repo + "/issues/new/choose", [

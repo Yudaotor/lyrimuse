@@ -8697,11 +8697,9 @@ private struct AboutSettingsTab: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
             HStack(spacing: 10) {
-                // 落地页(微信/支付宝收款码)是独立的通用小仓库 Yudaotor/donate,托管在 GitHub Pages 上,
-                // 不跟 Lyrimuse 这一个项目绑定,后续其它项目也能复用 —— 这里只是一个外链按钮。
-                // 改版前它悬在卡片列底部、要滚到底才看得到;现在跟 GitHub 并排放页头,是这一页的首要动作。
+                // 捐赠页是独立的通用小仓库 Yudaotor/donate(GitHub Pages),按界面语言打开对应那一版。
                 Button {
-                    NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!)
+                    NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))
                 } label: {
                     Label(L10n.t("请作者喝杯咖啡"), systemImage: "cup.and.saucer.fill")
                 }

@@ -1697,10 +1697,8 @@ struct AccountLinkingTab: View {
         .frame(maxWidth: 400)
     }
 
-    private static let sponsorPageURL = URL(string: "https://yudaotor.github.io/donate/")!
-
     private func openSponsorPage() {
-        NSWorkspace.shared.open(Self.sponsorPageURL)
+        NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))
     }
 
     @AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed = false
@@ -1737,7 +1735,7 @@ struct AccountLinkingTab: View {
     private var lastfmSponsorNoteText: AttributedString {
         var text = AttributedString(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持").keepingLastfmTermsTogether + "  ")
         var link = AttributedString(L10n.t("赞助"))
-        link.link = Self.sponsorPageURL
+        link.link = FeedbackLinks.donatePageURL(language: L10n.current)
         link.swiftUI.foregroundColor = .accentColor
         text += link
         return text

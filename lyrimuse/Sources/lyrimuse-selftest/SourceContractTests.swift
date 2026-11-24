@@ -3656,6 +3656,18 @@ func runSourceContractSurfaceTests() {
                      "https://yudaotor.github.io/lyrimuse/fr/", "https://yudaotor.github.io/lyrimuse/de/", "https://yudaotor.github.io/lyrimuse/it/",
                      "https://yudaotor.github.io/lyrimuse/pt-BR/", "https://yudaotor.github.io/lyrimuse/vi/", "https://yudaotor.github.io/lyrimuse/ru/", "https://yudaotor.github.io/lyrimuse/uk/", "https://yudaotor.github.io/lyrimuse/th/", "https://yudaotor.github.io/lyrimuse/tr/", "https://yudaotor.github.io/lyrimuse/hi/", "https://yudaotor.github.io/lyrimuse/"],
                     "反馈链接: 官网按界面语言开落地页对应的那一份,认不出的语言开英文")
+        // 捐赠页认得的语言代码(Yudaotor/donate 的 index.html 字典键),每种界面语言都要落到其中一个、互不相同。
+        let donatePageCodes: Set<String> = ["zh-Hans", "zh-Hant", "en", "ja", "ko", "es", "fr", "de", "it", "pt-BR", "vi", "ru",
+                                            "uk", "th", "tr", "hi"]
+        let donateCodes = UILanguage.packs.map { query(FeedbackLinks.donatePageURL(language: $0))["lang"] ?? "" }
+        expectEqual(donateCodes.filter { !donatePageCodes.contains($0) }, [], "捐赠链接: 每种界面语言都映射成捐赠页认得的代码")
+        expectEqual(Set(donateCodes).count, UILanguage.packs.count, "捐赠链接: 不同界面语言映射成不同的代码")
+        expectEqual(["zh-hans", "zh-hant", "en", "ja", "pt-br", "pl", ""].map { FeedbackLinks.donatePageURL(language: $0).absoluteString },
+                    ["https://yudaotor.github.io/donate/?lang=zh-Hans", "https://yudaotor.github.io/donate/?lang=zh-Hant",
+                     "https://yudaotor.github.io/donate/?lang=en", "https://yudaotor.github.io/donate/?lang=ja",
+                     "https://yudaotor.github.io/donate/?lang=pt-BR", "https://yudaotor.github.io/donate/?lang=en",
+                     "https://yudaotor.github.io/donate/?lang=en"],
+                    "捐赠链接: 按界面语言带 ?lang=,认不出的语言带英文")
         expectEqual(FeedbackLinks.macOSVersionString(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 1)),
                     "27.0.1", "反馈链接: 系统版本号三段")
         expectEqual([FeedbackLinks.architectureName(nativeArm64: true, translated: false),
@@ -3697,6 +3709,12 @@ func runSourceContractSurfaceTests() {
                     && sourceBytes(read("LyricsManager/LyricsSearchSheet.swift"), contain: "FeedbackReporter.openLyricsIssue(")
                     && sourceBytes(read("Settings/PlayerPicker.swift"), contain: "FeedbackLinks.playerRequestURL(appVersion: FeedbackReporter.appVersion())"),
                     true, "反馈链接: 「关于」页、菜单栏右键菜单、歌词搜索面板、选播放器弹层都走 FeedbackReporter")
+        let accountSrc = read("AccountLinkingTab.swift")
+        expectEqual([sourceBytes(settingsSrc, contain: "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
+                     sourceBytes(accountSrc, contain: "NSWorkspace.shared.open(FeedbackLinks.donatePageURL(language: L10n.current))"),
+                     sourceBytes(accountSrc, contain: "link.link = FeedbackLinks.donatePageURL(language: L10n.current)"),
+                     sourceBytes(settingsSrc + accountSrc, contain: "yudaotor.github.io/donate")],
+                    [true, true, true, false], "捐赠链接: 「关于」页和 Last.fm 那几处「赞助」都走 donatePageURL,不再写死不带语言的地址")
         // App 主菜单(显示 Dock 图标时)跟状态栏菜单对齐:「关于」翻到设置关于页、帮助换成反馈问题 / 重新运行引导,系统插的
         // 「发送反馈给 Apple」按 action 移掉,引导和搜索小窗不进「窗口」菜单。这几样退回去都不会编译报错。
         let mainMenuSrc = read("MenuBar/AppMainMenu.swift")
