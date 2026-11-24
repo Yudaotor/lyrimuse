@@ -130,6 +130,13 @@ final class LyricsImportWatcher: ObservableObject {
         var files: [String: String]
     }
 
+    /// 扫描开头在后台看到的文件夹:不在了、跟歌词文件夹重叠,或者认得的文件和上次记下的状态。
+    private enum FolderScan {
+        case missing
+        case overlapsLyricsFolder
+        case ready(current: [String: String], state: State?)
+    }
+
     private init() {}
 
     /// App 启动时调:清掉上次留下的暂存请求,设了监视文件夹就开始监视并补扫一次(App 没开着时放进去的文件)。
@@ -159,11 +166,15 @@ final class LyricsImportWatcher: ObservableObject {
 
     /// 跟歌词文件夹是同一个、或一个在另一个里面(按解析过符号链接的路径比)。
     static func overlapsLyricsFolder(_ folder: URL) -> Bool {
+        overlaps(folder, lyricsDir: FeatureSettingsStore.shared.effectiveLyricsDir)
+    }
+
+    nonisolated private static func overlaps(_ folder: URL, lyricsDir: URL) -> Bool {
         func path(_ url: URL) -> String {
             let p = url.standardizedFileURL.resolvingSymlinksInPath().path
             return p.hasSuffix("/") ? p : p + "/"
         }
-        let a = path(folder), b = path(FeatureSettingsStore.shared.effectiveLyricsDir)
+        let a = path(folder), b = path(lyricsDir)
         return a.hasPrefix(b) || b.hasPrefix(a)
     }
 
@@ -231,6 +242,7 @@ final class LyricsImportWatcher: ObservableObject {
     private var stateURL: URL { LyrimusePaths.configFile(Self.stateFileName) }
 
     /// 扫一遍:删掉、挪走的文件让引擎作废它们存进来的记录;新的、改过的按组分批交引擎出清单,只导含这些文件的组。
+    /// 用户选的文件夹和状态文件都在后台查、读、写,主线程不碰盘(文件夹可能在刚唤醒的外置卷上,见 14 章决策 252)。
     private func scan() async {
         guard let folder else { return }
         if running {
@@ -245,17 +257,25 @@ final class LyricsImportWatcher: ObservableObject {
                 scheduleScan(after: Self.settleDelay)
             }
         }
-        guard FileManager.default.fileExists(atPath: folder.path) else {
+        let stateURL = self.stateURL
+        let lyricsDir = FeatureSettingsStore.shared.effectiveLyricsDir
+        let found = await Task.detached(priority: .utility) {
+            Self.inspect(folder: folder, lyricsDir: lyricsDir, stateURL: stateURL)
+        }.value
+        let current: [String: String]
+        var state: State?
+        switch found {
+        case .missing:
             problem = .missing
             return
-        }
-        // 歌词文件夹换到了跟它重叠的位置(设置页改的):停下,不把引擎导出的文件导回来。
-        guard !Self.overlapsLyricsFolder(folder) else {
+        case .overlapsLyricsFolder:
+            // 歌词文件夹换到了跟它重叠的位置(设置页改的):停下,不把引擎导出的文件导回来。
             problem = .overlapsLyricsFolder
             return
+        case .ready(let files, let stored):
+            current = files
+            state = stored
         }
-        let current = await Task.detached(priority: .utility) { Self.fingerprints(of: folder) }.value
-        var state = FileIO.read(stateURL).flatMap { try? JSONDecoder().decode(State.self, from: $0) }
         if state?.folder != folder.path { state = State(folder: folder.path, files: [:]) }
         let previous = state?.files ?? [:]
         let changed = Set(current.filter { previous[$0.key] != $0.value }.keys)
@@ -278,7 +298,10 @@ final class LyricsImportWatcher: ObservableObject {
         for chunk in Self.chunks(changed: changed, fingerprints: current) where !failed {
             switch await LyricsBatchImport.prepare(folder: folder, onlyGroups: chunk) {
             case .success(let prepared):
-                defer { LyricsBatchImport.discard(prepared.staging) }
+                defer {
+                    let staging = prepared.staging
+                    Task.detached(priority: .utility) { LyricsBatchImport.discard(staging) }
+                }
                 let items: [[String: Any]] = prepared.plan.items.compactMap { item in
                     guard item.files.contains(where: changed.contains) else { return nil }
                     switch item.status {
@@ -303,7 +326,9 @@ final class LyricsImportWatcher: ObservableObject {
             }
         }
         state?.files = handled
-        if let state, let data = try? JSONEncoder().encode(state) { FileIO.write(data, to: stateURL) }
+        if let state, let data = try? JSONEncoder().encode(state) {
+            _ = await Task.detached(priority: .utility) { FileIO.write(data, to: stateURL) }.value
+        }
         problem = failed ? .failed : nil
         lastRun = Run(at: Date(), changed: result)
         logger.notice("import watch: \(changed.count, privacy: .public) changed, \(removed.count, privacy: .public) removed, \(result, privacy: .public) imported, failed=\(failed, privacy: .public)")
@@ -332,6 +357,15 @@ final class LyricsImportWatcher: ObservableObject {
         }
         if !current.isEmpty { out.append(current) }
         return out
+    }
+
+    /// 扫描开头那几步,按原来的顺序:文件夹在不在、跟歌词文件夹重不重叠、认得的文件、上次记下的状态。
+    nonisolated private static func inspect(folder: URL, lyricsDir: URL, stateURL: URL) -> FolderScan {
+        guard FileManager.default.fileExists(atPath: folder.path) else { return .missing }
+        guard !overlaps(folder, lyricsDir: lyricsDir) else { return .overlapsLyricsFolder }
+        let current = fingerprints(of: folder)
+        let state = FileIO.read(stateURL).flatMap { try? JSONDecoder().decode(State.self, from: $0) }
+        return .ready(current: current, state: state)
     }
 
     /// 文件夹里认得的歌词文件:相对路径 → 「大小:修改时间」。

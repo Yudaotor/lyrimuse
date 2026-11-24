@@ -3254,13 +3254,22 @@ final class LastfmStatsService: ObservableObject {
 
     /// 上次算 localCovers 时本机缓存的已解码版本(decodedContentVersion)。
     private var localCoversStamp: EnrichCacheReader.ContentVersion?
+    private let cacheDiskReads = SingleFlightBackgroundRead<EnrichCacheReader.DiskState>()
 
     /// 本机缓存的已解码版本推进了(App 刚启动那一轮解码完、引擎补上了封面)就重算本机封面兜底。挂在 5 秒的
     /// feed 定时器上:设置页统计卡那一拍是 2 分钟一次,歌词窗口的停播页、榜单单独开着、又停着播时 feed 不再变化,
-    /// 没有别的入口推动重算,本机补的封面会一直灰着。版本没变只是一次比较。
+    /// 没有别的入口推动重算,本机补的封面会一直灰着。缓存那几份文件的状态在后台取好再交给读取器,主线程不碰盘
+    /// (14 章决策 252);版本没变只是一次比较。
     private func refreshLocalCoversOnCacheAdvance() {
-        guard credentials != nil, EnrichCacheReader.decodedContentVersion != localCoversStamp else { return }
-        refreshLocalCoversIfCacheChanged()
+        guard credentials != nil else { return }
+        let hint = EnrichCacheReader.diskHint
+        cacheDiskReads.start(read: { EnrichCacheReader.readDiskState(hint: hint) }) { [weak self] disk in
+            EnrichCacheReader.withDiskState(disk) {
+                guard let self, self.credentials != nil,
+                      EnrichCacheReader.decodedContentVersion != self.localCoversStamp else { return }
+                self.refreshLocalCoversIfCacheChanged()
+            }
+        }
     }
 
     /// 本机缓存变了就重算本机封面兜底表。

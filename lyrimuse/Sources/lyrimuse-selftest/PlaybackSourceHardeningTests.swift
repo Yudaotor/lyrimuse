@@ -433,11 +433,11 @@ private func wiringContracts() {
     let poll = sourceBody("private func poll() {", in: source)
     expectEqual(poll.split(separator: "\n").dropFirst().first?.trimmingCharacters(in: .whitespaces),
                 "guard pollFlight.begin() else { return }", "单飞接线: poll() 第一句就过单飞闸,在飞时不再起第二轮")
-    expectEqual(poll.contains("defer { self.finishPoll() }"), true, "单飞接线: 每一轮(含被丢弃的)收尾都放开单飞")
+    expectEqual(sourceHas(poll, "defer { self.finishPoll()"), true, "单飞接线: 每一轮(含被丢弃的)收尾都放开单飞")
     expectEqual(poll.contains("await Self.runOffPool(Self.pollQueue)"), true, "单飞接线: 阻塞取数挪到专用队列,不占协作线程池")
     expectEqual(poll.contains("let fetched = MediaControlClient.fetchSnapshotWithProvenance()")
                     && poll.contains("let failure = MediaControlClient.lastSnapshotFailure")
-                    && poll.contains("return (fetched.snapshot, fetched.provenance, failure, unreported, switchHint)"), true,
+                    && poll.contains("return (fetched.snapshot, fetched.provenance, failure, unreported, switchHint,"), true,
                 "单飞接线: 失败原因、快照与它的来源在同一条队列上一起取,回主线程再读可能已是别一轮的")
     expectEqual(poll.contains("fetched.snapshot == nil && failure == .nobodyReporting")
                     && poll.contains("PlayerReportingDiagnostics.outputtingBundleIDs() : []")

@@ -110,6 +110,66 @@ func runMainThreadIOTests() {
     }
 
     do {
+        print("\n== 主线程 I/O:歌词缓存的盘上状态在后台取好(14 章决策 252) ==")
+        MainActor.assumeIsolated {
+            let hint = EnrichCacheReader.diskHint
+            let disk = DispatchQueue.global(qos: .utility).sync { EnrichCacheReader.readDiskState(hint: hint) }
+            @MainActor func mainReads() -> Int { ((EnrichCacheReader.debugState["diskReads"] as? [String: Int]) ?? [:])["main"] ?? -1 }
+            let before = mainReads()
+            let first = EnrichCacheReader.withDiskState(disk) {
+                (EnrichCacheReader.decodedContentVersion, EnrichCacheReader.fileModificationDate)
+            }
+            let second = EnrichCacheReader.withDiskState(disk) {
+                (EnrichCacheReader.decodedContentVersion, EnrichCacheReader.fileModificationDate)
+            }
+            expectEqual(first.0 == second.0 && first.1 == second.1, true, "盘上状态: 同一份取好的状态,段里读到的版本和 mtime 一样")
+            expectEqual(mainReads(), before, "盘上状态: 段里不在主线程读单条快照 / 待落盘条目")
+        }
+        let reader = core("Local/EnrichCacheReader.swift")
+        expectEqual(sourceHas(reader, "public nonisolated static func readDiskState(hint: DiskHint) -> DiskState {"), true,
+                    "盘上状态(契约): 取状态的函数不隔离在主线程上,能在后台队列调")
+        for sig in ["private static func freshPlayingEntry() ->", "private static func playingSnapshot(forExactKey key: String) ->",
+                    "private static func freshPendingEntries() ->"] {
+            let body = sourceBody(sig, in: reader)
+            expectEqual(!body.isEmpty && sourceHas(body, "guard scopedDisk == nil, let file = read")
+                        && !sourceHas(body, "FileIO.read(") && !sourceHas(body, "mtime(of:"), true,
+                        "盘上状态(契约): \(sig) 在段里只用后台取好的,不 stat、不 open")
+        }
+        let source = sourceBody("private static func currentSource() ->", in: reader)
+        expectEqual(sourceHas(source, "let main = diskMTime(cacheURL)") && sourceHas(source, "let idx = diskMTime(indexURL)")
+                    && !sourceHas(source, "mtime(of:"), true, "盘上状态(契约): 主缓存、索引的 mtime 走 diskMTime")
+        expectEqual(sourceHas(sourceBody("private static func indexIsMainCache() -> Bool", in: reader),
+                              "let inodes = scopedDisk.map { ($0.index.inode, $0.cache.inode) }"), true,
+                    "盘上状态(契约): 索引和主缓存是不是同一个文件,段里用取好的 inode")
+        let poll = sourceBody("private func poll() {", in: core("Local/LocalPlaybackSource.swift"))
+        expectEqual(sourceCount(poll, "EnrichCacheReader.readDiskState(hint: diskHint)"), 2,
+                    "播放轮询(契约): 真播放和模拟播放两条路都在 pollQueue 上取缓存状态")
+        if let enter = poll.range(of: "diskScope = EnrichCacheReader.enterDiskState(disk)"),
+           let apply = poll.range(of: "self.apply(snapshot)") {
+            expectEqual(enter.lowerBound < apply.lowerBound, true, "播放轮询(契约): apply 之前交进取好的状态")
+        } else {
+            expectEqual(true, false, "播放轮询(契约): 找不到 enterDiskState / apply(snapshot)")
+        }
+        expectEqual(sourceHas(poll, "defer { self.finishPoll() if let diskScope { EnrichCacheReader.leaveDiskState(diskScope) } }"), true,
+                    "播放轮询(契约): 收尾(含 finishPoll)之后才退出,任何一条 return 都退得出来")
+        let stats = sourceBody("private func refreshLocalCoversOnCacheAdvance()", in: app("Settings/LastfmStatsService.swift"))
+        expectEqual(sourceHas(stats, "cacheDiskReads.start(read: { EnrichCacheReader.readDiskState(hint: hint) })")
+                    && sourceHas(stats, "EnrichCacheReader.withDiskState(disk) {")
+                    && !sourceHas(stats.components(separatedBy: "cacheDiskReads.start").first ?? "", "EnrichCacheReader.decodedContentVersion"), true,
+                    "Last.fm 统计(契约): 5 秒那一拍先在后台取缓存状态,回主线程在段里比版本")
+        let watcher = app("LyricsManager/LyricsImportLibrary.swift")
+        let scan = sourceBody("private func scan() async {", in: watcher)
+        expectEqual(sourceHas(scan, "await Task.detached(priority: .utility) { Self.inspect(folder: folder, lyricsDir: lyricsDir, stateURL: stateURL) }.value")
+                    && sourceHas(scan, "await Task.detached(priority: .utility) { FileIO.write(data, to: stateURL) }.value")
+                    && sourceHas(scan, "Task.detached(priority: .utility) { LyricsBatchImport.discard(staging) }")
+                    && !sourceHas(scan, "FileIO.read(") && !sourceHas(scan, "fileExists(") && !sourceHas(scan, "overlapsLyricsFolder(folder)"), true,
+                    "监视文件夹(契约): 查文件夹、读写状态文件、删暂存都在后台")
+        expectEqual(sourceHas(sourceBody("nonisolated private static func inspect(", in: watcher),
+                              "guard FileManager.default.fileExists(atPath: folder.path) else { return .missing }"), true,
+                    "监视文件夹(契约): 文件夹在不在在后台查")
+    }
+
+    do {
         print("\n== 主线程 I/O:状态观察器只在后台读 ==")
         let lb = app("Settings/ListenBrainzSubmitStatusWatcher.swift")
         let relay = app("Settings/RelayPushStatusWatcher.swift")

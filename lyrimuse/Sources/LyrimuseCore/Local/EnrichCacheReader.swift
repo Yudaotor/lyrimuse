@@ -441,11 +441,11 @@ public struct EnrichCacheLyrics {
 
 @MainActor
 public enum EnrichCacheReader {
-    private static let cacheURL = LyrimusePaths.configFile("lyrimuse-enrich-cache.json")
+    private nonisolated static let cacheURL = LyrimusePaths.configFile("lyrimuse-enrich-cache.json")
     /// 引擎给 App 的精简索引(去掉逐字 / 罗马音 / 译文 / 纯文本采纳四块正文,约为主缓存的三分之一),
     /// 引擎每次存盘最后写它。
     public nonisolated static let indexFileName = "lyrimuse-enrich-index.json"
-    private static let indexURL = LyrimusePaths.configFile(indexFileName)
+    private nonisolated static let indexURL = LyrimusePaths.configFile(indexFileName)
     private static let bodiesDir = LyrimusePaths.configFile("lyrimuse-lyrics-bodies")
     /// 已解码的那一份是不是精简索引(是 = 条目里没有四块大正文,`lookup` 要去读正文小文件)。
     private static var cachedFromIndex = false
@@ -458,15 +458,15 @@ public enum EnrichCacheReader {
     /// 正在播的那首的单条快照(引擎 playingentry.go):整份缓存写一遍要好几秒,引擎在那之前先写
     /// 这一份。比已解码的内容新、key 对得上当前这首时 `lookup` 优先用它;整份写完、这边解码完之后它就比
     /// 缓存旧,自然不再生效 ——「歌词管理」改过的内容、后来的重评结果都不会被它盖住。
-    private static let playingEntryURL = LyrimusePaths.configFile("lyrimuse-playing-entry.json")
-    private struct PlayingEntryFile: Decodable {
+    private nonisolated static let playingEntryURL = LyrimusePaths.configFile("lyrimuse-playing-entry.json")
+    fileprivate struct PlayingEntryFile: Decodable, Sendable {
         let key: String
         let entry: EnrichCacheEntry
     }
     /// 按 mtime 缓存解出来的那一份(轮询每拍都会问)。
     private static var cachedPlayingEntry: (mtime: Date, key: String, entry: EnrichCacheEntry)?
     /// 引擎整份落盘攒着时改过的条目(`EnrichPendingEntries`),按 mtime 缓存解出来的那一份。
-    private struct PendingEntriesFile: Decodable {
+    fileprivate struct PendingEntriesFile: Decodable, Sendable {
         let entries: [String: EnrichCacheEntry]
     }
     private static var cachedPendingEntries: (mtime: Date, entries: [String: EnrichCacheEntry])?
@@ -869,8 +869,8 @@ public enum EnrichCacheReader {
     /// 此刻该读哪一份:精简索引存在、不比主缓存旧(容 5 秒 —— 引擎先写主缓存、最后写索引,中间有
     /// 一小段)、且这一版没被判过作废,就读索引;否则读主缓存(老版本引擎没写过索引 / 正文小文件对不上)。
     private static func currentSource() -> (url: URL, mtime: Date?, isIndex: Bool) {
-        let main = mtime(of: cacheURL)
-        if let idx = mtime(of: indexURL), let main, idx >= main.addingTimeInterval(-5), idx != indexRejectedAt {
+        let main = diskMTime(cacheURL)
+        if let idx = diskMTime(indexURL), let main, idx >= main.addingTimeInterval(-5), idx != indexRejectedAt {
             return (indexURL, idx, true)
         }
         return (cacheURL, main, false)
@@ -900,16 +900,14 @@ public enum EnrichCacheReader {
     /// 索引跟主缓存是同一个文件(引擎现在把索引写成主缓存的硬链接,本机两者 inode 相同)时不作废:
     /// 「改读主缓存」读到的还是这份内容,只会白做一次整份后台解码,正文照样缺。
     private static func rejectCurrentIndex() {
-        guard cachedFromIndex, let idx = mtime(of: indexURL), !indexIsMainCache() else { return }
+        guard cachedFromIndex, let idx = diskMTime(indexURL), !indexIsMainCache() else { return }
         indexRejectedAt = idx
         kickBackgroundDecode()
     }
 
     private static func indexIsMainCache() -> Bool {
-        let fm = FileManager.default
-        guard let a = ((try? fm.attributesOfItem(atPath: indexURL.path))?[.systemFileNumber] as? NSNumber)?.uint64Value,
-              let b = ((try? fm.attributesOfItem(atPath: cacheURL.path))?[.systemFileNumber] as? NSNumber)?.uint64Value
-        else { return false }
+        let inodes = scopedDisk.map { ($0.index.inode, $0.cache.inode) } ?? (fileStat(indexURL).inode, fileStat(cacheURL).inode)
+        guard let a = inodes.0, let b = inodes.1 else { return false }
         return a == b
     }
 
@@ -2139,7 +2137,8 @@ public enum EnrichCacheReader {
         ["decodedMTime": cachedMTime.map { $0.timeIntervalSince1970 as Any } ?? NSNull(),
          "fileMTime": fileModificationDate.map { $0.timeIntervalSince1970 as Any } ?? NSNull(),
          "isCurrent": isCurrent,
-         "contentVersion": decodedContentVersion.description]
+         "contentVersion": decodedContentVersion.description,
+         "diskReads": ["background": diskReadsInBackground, "main": diskReadsOnMain]]
     }
 
     /// 已解码的就是盘上此刻那一版(引擎刚写过、还没解完,或者内存压力让出之后还没重建时是 false)。读原样内容去改、
@@ -2163,11 +2162,11 @@ public enum EnrichCacheReader {
     /// 比已解码内容新的待落盘条目;没有、比缓存旧、或解不开都是 nil。
     private static func freshPendingEntries() -> [String: EnrichCacheEntry]? {
         let url = EnrichPendingEntries.url
-        guard let mtime = mtime(of: url) else { return nil }
+        guard let mtime = diskMTime(url) else { return nil }
         if let decoded = cachedMTime, mtime <= decoded { return nil }
         if let c = cachedPendingEntries, c.mtime == mtime { return c.entries }
-        guard let data = FileIO.read(url),
-              let file = FileIO.decodeJSON(PendingEntriesFile.self, from: data, source: url) else { return nil }
+        guard scopedDisk == nil, let file = readPendingEntries() else { return nil }
+        diskReadsOnMain += 1
         cachedPendingEntries = (mtime, file.entries)
         return file.entries
     }
@@ -2175,23 +2174,131 @@ public enum EnrichCacheReader {
     /// 正在播放快照里 key 正好是这一条的那份,不管比已解码的内容新还是旧。只给正文小文件读不到时兜底:快照是完整
     /// 条目,正文都在。
     private static func playingSnapshot(forExactKey key: String) -> EnrichCacheEntry? {
-        guard let mtime = mtime(of: playingEntryURL) else { return nil }
+        guard let mtime = diskMTime(playingEntryURL) else { return nil }
         if let c = cachedPlayingEntry, c.mtime == mtime { return c.key == key ? c.entry : nil }
-        guard let data = FileIO.read(playingEntryURL),
-              let file = FileIO.decodeJSON(PlayingEntryFile.self, from: data, source: playingEntryURL) else { return nil }
+        guard scopedDisk == nil, let file = readPlayingEntry() else { return nil }
+        diskReadsOnMain += 1
         cachedPlayingEntry = (mtime, file.key, file.entry)
         return file.key == key ? file.entry : nil
     }
 
     /// 比已解码内容新的单条快照;没有、比缓存旧、或解不开都是 nil。
     private static func freshPlayingEntry() -> (key: String, entry: EnrichCacheEntry, mtime: Date)? {
-        guard let mtime = mtime(of: playingEntryURL) else { return nil }
+        guard let mtime = diskMTime(playingEntryURL) else { return nil }
         if let decoded = cachedMTime, mtime <= decoded { return nil }
         if let c = cachedPlayingEntry, c.mtime == mtime { return (c.key, c.entry, mtime) }
-        guard let data = FileIO.read(playingEntryURL),
-              let file = FileIO.decodeJSON(PlayingEntryFile.self, from: data, source: playingEntryURL) else { return nil }
+        guard scopedDisk == nil, let file = readPlayingEntry() else { return nil }
+        diskReadsOnMain += 1
         cachedPlayingEntry = (mtime, file.key, file.entry)
         return (file.key, file.entry, mtime)
+    }
+
+    private nonisolated static func readPlayingEntry() -> PlayingEntryFile? {
+        FileIO.read(playingEntryURL).flatMap { FileIO.decodeJSON(PlayingEntryFile.self, from: $0, source: playingEntryURL) }
+    }
+
+    private nonisolated static func readPendingEntries() -> PendingEntriesFile? {
+        let url = EnrichPendingEntries.url
+        return FileIO.read(url).flatMap { FileIO.decodeJSON(PendingEntriesFile.self, from: $0, source: url) }
+    }
+
+    // ---- 盘上状态在后台取好(14 章决策 252) ----
+    //
+    // 播放轮询每一拍、Last.fm 统计 5 秒那一拍都要问主缓存、精简索引、单条快照、待落盘条目这四份文件的 mtime,
+    // 后两份变了还要读。这些在轮询自己的后台队列上取好(`readDiskState`),回主线程用 `enterDiskState` /
+    // `withDiskState` 交进来:期间这几份文件的 mtime、inode 都用取好的那份,单条快照、待落盘条目用取好时解出来的,
+    // 主线程不 stat、不 open。不在这段里的调用(用户点出来的歌词管理、外部编辑这类)照旧当场读盘,拿到的是此刻的值。
+
+    /// 主线程手上那两份单条文件解到了哪一版,后台据此只在文件换了时才读。
+    public struct DiskHint: Sendable {
+        fileprivate let playingMTime: Date?
+        fileprivate let pendingMTime: Date?
+    }
+
+    /// 后台取好的盘上状态。
+    public struct DiskState: Sendable {
+        fileprivate struct Stat: Sendable {
+            let mtime: Date?
+            let inode: UInt64?
+        }
+        fileprivate let cache: Stat
+        fileprivate let index: Stat
+        fileprivate let playingMTime: Date?
+        /// 单条快照比 `DiskHint` 那一版新时解出来的内容;没变、不在、解不开为 nil。
+        fileprivate let playing: PlayingEntryFile?
+        fileprivate let pendingMTime: Date?
+        fileprivate let pending: PendingEntriesFile?
+    }
+
+    /// `enterDiskState` 交回来的凭据,`leaveDiskState` 用它恢复进来之前的状态。
+    public struct DiskScope {
+        fileprivate let previous: DiskState?
+    }
+
+    /// 正在用的那份后台取好的盘上状态;nil = 当场读盘。
+    private static var scopedDisk: DiskState?
+    /// 交进来的后台读结果里带了几次解好的单条快照 / 待落盘条目(`debug/state` 的 `enrichCache.diskReads`)。
+    private static var diskReadsInBackground = 0
+    /// 主线程当场读单条快照 / 待落盘条目的次数(不在 `withDiskState` 段里的调用)。
+    private static var diskReadsOnMain = 0
+
+    public static var diskHint: DiskHint {
+        DiskHint(playingMTime: cachedPlayingEntry?.mtime, pendingMTime: cachedPendingEntries?.mtime)
+    }
+
+    /// 在后台队列上调,别在主线程调。
+    public nonisolated static func readDiskState(hint: DiskHint) -> DiskState {
+        let playingMTime = mtime(of: playingEntryURL)
+        let pendingMTime = mtime(of: EnrichPendingEntries.url)
+        return DiskState(
+            cache: fileStat(cacheURL), index: fileStat(indexURL),
+            playingMTime: playingMTime,
+            playing: playingMTime != nil && playingMTime != hint.playingMTime ? readPlayingEntry() : nil,
+            pendingMTime: pendingMTime,
+            pending: pendingMTime != nil && pendingMTime != hint.pendingMTime ? readPendingEntries() : nil)
+    }
+
+    /// 交进后台取好的状态,直到 `leaveDiskState`;两者必须成对(调用方放在 `defer` 里)。
+    public static func enterDiskState(_ state: DiskState) -> DiskScope {
+        if let p = state.playing, let m = state.playingMTime, cachedPlayingEntry?.mtime != m {
+            cachedPlayingEntry = (m, p.key, p.entry)
+            diskReadsInBackground += 1
+        }
+        if let p = state.pending, let m = state.pendingMTime, cachedPendingEntries?.mtime != m {
+            cachedPendingEntries = (m, p.entries)
+            diskReadsInBackground += 1
+        }
+        let scope = DiskScope(previous: scopedDisk)
+        scopedDisk = state
+        return scope
+    }
+
+    public static func leaveDiskState(_ scope: DiskScope) {
+        scopedDisk = scope.previous
+    }
+
+    public static func withDiskState<T>(_ state: DiskState, _ body: () throws -> T) rethrows -> T {
+        let scope = enterDiskState(state)
+        defer { leaveDiskState(scope) }
+        return try body()
+    }
+
+    /// 这几份文件的 mtime:`withDiskState` 段里用后台取好的,段外当场 stat。
+    private static func diskMTime(_ url: URL) -> Date? {
+        guard let s = scopedDisk else { return mtime(of: url) }
+        switch url {
+        case cacheURL: return s.cache.mtime
+        case indexURL: return s.index.mtime
+        case playingEntryURL: return s.playingMTime
+        case EnrichPendingEntries.url: return s.pendingMTime
+        default: return mtime(of: url)
+        }
+    }
+
+    private nonisolated static func fileStat(_ url: URL) -> DiskState.Stat {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return DiskState.Stat(mtime: attrs?[.modificationDate] as? Date,
+                              inode: (attrs?[.systemFileNumber] as? NSNumber)?.uint64Value)
     }
 
     /// 每拍 poll 调一次:stat 文件,内容落后时安排解码(首次同步、其余后台)。

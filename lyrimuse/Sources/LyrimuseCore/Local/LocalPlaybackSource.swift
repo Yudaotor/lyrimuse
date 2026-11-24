@@ -4403,13 +4403,20 @@ public final class LocalPlaybackSource: ObservableObject {
         let generation = pollGeneration
         // 同步阻塞调用(内部 fork 子进程等待退出),挪到专用队列上跑,不卡主线程、不占协作线程池(见 pollQueue)。
         // 失败原因跟快照在同一条队列上一起取:它是 MediaControlClient 的全局量,回到主线程再读就可能已经不是这一轮的。
+        // 歌词缓存那几份文件的状态也在这条队列上取好,这一拍主线程上的缓存查询都用它,不碰盘(见 14 章决策 252)。
         Task {
-            defer { self.finishPoll() }
+            var diskScope: EnrichCacheReader.DiskScope?
+            defer {
+                self.finishPoll()
+                if let diskScope { EnrichCacheReader.leaveDiskState(diskScope) }
+            }
+            let diskHint = EnrichCacheReader.diskHint
             let polled: (MediaControlSnapshot?, MediaControlClient.SnapshotProvenance?, MediaControlClient.SnapshotFailure?,
-                         [(name: String, bundleID: String)], [String])
+                         [(name: String, bundleID: String)], [String], EnrichCacheReader.DiskState)
             if let simulated = PlaybackSimulation.current {
                 // 模拟播放(见 14 章决策 98)时不读播放器,这一拍按模拟那一份造。
-                polled = (simulated.snapshot(at: Date()), nil, nil, [], [])
+                let disk = await Self.runOffPool(Self.pollQueue) { EnrichCacheReader.readDiskState(hint: diskHint) }
+                polled = (simulated.snapshot(at: Date()), nil, nil, [], [], disk)
             } else {
                 polled = await Self.runOffPool(Self.pollQueue) {
                     let fetched = MediaControlClient.fetchSnapshotWithProvenance()
@@ -4421,10 +4428,12 @@ public final class LocalPlaybackSource: ObservableObject {
                         selected: PlaybackPlayerPreference.selected, outputting: outputting)
                     let switchHint = PlayerReportingDiagnostics.reportingSwitchCandidates(unreported: unreported,
                                                                                           outputting: outputting)
-                    return (fetched.snapshot, fetched.provenance, failure, unreported, switchHint)
+                    return (fetched.snapshot, fetched.provenance, failure, unreported, switchHint,
+                            EnrichCacheReader.readDiskState(hint: diskHint))
                 }
             }
-            let (snapshot, provenance, snapshotFailure, unreportedOutput, switchHintCandidates) = polled
+            let (snapshot, provenance, snapshotFailure, unreportedOutput, switchHintCandidates, disk) = polled
+            diskScope = EnrichCacheReader.enterDiskState(disk)
             guard Self.pollResultIsCurrent(generation: generation, appliedGeneration: self.pollAppliedGeneration,
                                            invalidatedThrough: self.pollInvalidatedThrough) else {
                 logger.debug("poll result discarded: stale generation (\(generation) vs applied \(self.pollAppliedGeneration), invalidated through \(self.pollInvalidatedThrough))")

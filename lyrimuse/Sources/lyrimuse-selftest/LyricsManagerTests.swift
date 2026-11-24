@@ -2362,7 +2362,7 @@ func runLyricsManagerTests() {
         let backupSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/Settings/LyricsBackupStore.swift"), encoding: .utf8)) ?? ""
         expectEqual(librarySource.contains("kFSEventStreamCreateFlagWatchRoot")
-                    && librarySource.contains("guard !Self.overlapsLyricsFolder(folder) else {")
+                    && librarySource.contains("guard !overlaps(folder, lyricsDir: lyricsDir) else { return .overlapsLyricsFolder }")
                     && librarySource.contains("EnrichCacheStore.shared.dropImportedFromWatchFiles(")
                     && librarySource.contains("for path in prepared.stagedPaths where changed.contains(path)")
                     && librarySource.contains("for chunk in Self.chunks(changed: changed, fingerprints: current)")
