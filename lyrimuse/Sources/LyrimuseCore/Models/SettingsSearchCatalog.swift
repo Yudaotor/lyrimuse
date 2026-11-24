@@ -175,13 +175,15 @@ public enum SettingsSearchCatalog {
             RowGate(menuBar, "文字颜色", "menuBar.colorRowsShown", "彩虹"),
             RowGate(menuBar, "已唱颜色", "menuBar.colorRowsShown", "彩虹"),
         ]
-        // 灵动岛「歌词行」组:「收起时显示歌词」选「不显示」时整组藏起;选「顶行」时只留管那一句怎么画的三项
-        // (`NotchLyricRowSettingsRows`)。
-        for title in ["对齐方式", "歌词颜色", "卡拉OK效果"] {
-            gates.append(RowGate(notch, title, "notch.showLyrics", "收起时显示歌词"))
+        // 灵动岛「歌词行」组:「歌词放在」选「不显示」时整组藏起;选「顶行」时只留管那一句怎么画的三项;选「耳朵」时对齐方式
+        // 换成「耳朵里对齐」(`NotchLyricRowSettingsRows`)。
+        for title in ["歌词颜色", "卡拉OK效果"] {
+            gates.append(RowGate(notch, title, "notch.showLyrics", "歌词放在"))
         }
+        gates.append(RowGate(notch, "对齐方式", "notch.lyricLineShown", "歌词放在"))
+        gates.append(RowGate(notch, "耳朵里对齐", "notch.lyricsInEars", "歌词放在"))
         for title in ["副行", "无译文时", "无读音时", "高度", "显示封面", "封面位置", "悬停时淡化"] {
-            gates.append(RowGate(notch, title, "notch.lyricRowShown", "收起时显示歌词"))
+            gates.append(RowGate(notch, title, "notch.lyricRowShown", "歌词放在"))
         }
         // Last.fm「Scrobble 规则」:上面的「Scrobble 到 Last.fm」关着时整组换成一句提示,落到组标题上。
         for title in ["匹配模式", "歌名", "歌手", "Scrobble 时机", "Scrobble 短于 30 秒的曲目", "Scrobble 的播放器"] {
@@ -196,8 +198,6 @@ public enum SettingsSearchCatalog {
             RowGate(notch, "行数", "notch.lyricList", "多行歌词"),
             // 「跟随音乐跳动」的入口是音浪那一行开关左边的按钮,音浪关着时按钮不在(05 章决策 147)。
             RowGate(notch, "跟随音乐跳动", "notch.equalizer", "音浪"),
-            // 「歌词对齐」只在这只耳朵选了歌词模块时出现,搜索落在左耳那一组。
-            RowGate(notch, "歌词对齐", "notch.leftEarLyrics", "左耳"),
             RowGate(overlay, "未唱颜色", "overlay.karaoke", "卡拉OK效果"),
             RowGate(overlay, "未唱颜色", "overlay.notRainbow", "文字颜色"),
             RowGate(overlay, "描边颜色", "overlay.stroke", "文字描边"),
@@ -512,13 +512,14 @@ public enum SettingsSearchCatalog {
         surface(.notch, "左耳", kw: ["模块", "歌名", "歌手", "专辑", "封面", "播放控制", "已播时长", "剩余时长", "收听次数", "播放器"]),
         surface(.notch, "右耳", kw: ["模块", "歌名", "歌手", "专辑", "封面", "播放控制", "已播时长", "剩余时长", "收听次数", "播放器"]),
         surface(.notch, "音浪", kw: ["频谱", "音条", "律动"], group: "左耳"),
-        surface(.notch, "歌词对齐", kw: ["对齐", "靠中间", "靠两侧", "贴刘海", "外侧", "当前句", "下一句"], group: "左耳"),
         surface(.notch, notchFollowsAudioTitleKey,
                 sub: "按播放器正在播放的声音跳动，需允许 Lyrimuse 录制系统音频；只读取音量，不保存声音",
                 kw: ["音浪", "频谱", "真实音频", "节奏", "鼓点", "系统录音"], group: "左耳"),
         surface(.notch, "宽度", kw: ["稳态宽", "pt"]),
         surface(.notch, "展开宽度", kw: ["展开态", "pt"]),
-        surface(.notch, "收起时显示歌词", kw: ["显示歌词", "歌词行", "状态条", "顶行", "两耳之间"], group: "歌词行"),
+        surface(.notch, "歌词放在", kw: ["显示歌词", "收起时显示歌词", "歌词行", "状态条", "顶行", "两耳之间", "耳朵", "左右耳", "轮流"],
+                group: "歌词行"),
+        surface(.notch, "耳朵里对齐", kw: ["对齐", "歌词对齐", "靠中间", "靠两侧", "贴刘海", "外侧", "左耳", "右耳"], group: "歌词行"),
         surface(.notch, "对齐方式", kw: ["居中", "左对齐", "右对齐"], group: "歌词行"),
         surface(.notch, "歌词颜色", kw: ["颜色", "彩虹", "渐变", "强调色", "自定义", "自定义颜色", "取色"], group: "歌词行"),
         surface(.notch, "副行", kw: ["下一句", "译文", "读音", "罗马音", "两行"], group: "歌词行"),

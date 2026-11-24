@@ -375,14 +375,16 @@ struct NotchEditorStage: View {
                                      size: Int(NotchLyricRowMetrics.clampedMainFontSize(CGFloat(settings.notchFontSize))))
     }
 
-    /// 「歌词行」按钮摘要:「显示歌词」从「行为」浮层搬过来之后,这里要拼两项
-    /// (显示歌词 / 显示封面)。只列开着的和偏离默认值的,不走 `SettingsToggleSummary` 的报数量:
-    /// 「显示封面」开着时额外带上位置(`NotchEarModule.artwork.displayName` 直接借用耳朵
+    /// 「歌词行」按钮摘要:先报「歌词放在」哪一档(歌词行报「显示歌词」、耳朵报「耳朵歌词」、顶行报「顶行歌词」,不显示不报),
+    /// 再只报那一档用得到、且偏离默认值的项,跟浮层里露出哪几行同一套判据(`NotchLyricRowSettingsRows`,05 章决策 172)。
+    /// 不走 `SettingsToggleSummary` 的报数量:「显示封面」开着时额外带上位置(`NotchEarModule.artwork.displayName` 直接借用耳朵
     /// 那边"封面"两个字,不新造一个词),报数量的话"贴左还是贴右"这个用户在意的信息会丢。
     private var lyricRowSummary: String {
         var parts: [String] = []
-        switch settings.notchLyricsPlacement {
-        case .belowRow: parts.append(NotchBehaviorItem.showLyrics.title)
+        let location = settings.notchLyricsLocation
+        switch location {
+        case .lyricRow: parts.append(L10n.t("显示歌词"))
+        case .ears: parts.append(L10n.t("耳朵歌词"))
         case .topRow: parts.append(L10n.t("顶行歌词"))
         case .hidden: break
         }
@@ -391,17 +393,21 @@ struct NotchEditorStage: View {
         // 按钮上加一句恒定噪声、还要跟 140pt 限宽抢地方。非默认才报 = 跟"只列开着的"同一个
         // 精神(只说偏离缺省的那部分)。文案走 `LyricsAlignmentSegmentedControl.label(for:)`,
         // 跟控件里的标签是同一份口径 —— 控件写「左对齐」、摘要写「左」是同一个值的两种叫法
-        // (悬浮歌词那边为这件事专门把 label 提成了 static func,见那个注释)。
-        if settings.notchLyricsAlignment != AppSettings.defaultNotchLyricsAlignment {
+        // (悬浮歌词那边为这件事专门把 label 提成了 static func,见那个注释)。放在耳朵里时报「耳朵里对齐」,同一条规则。
+        if location == .lyricRow || location == .topRow,
+           settings.notchLyricsAlignment != AppSettings.defaultNotchLyricsAlignment {
             parts.append(LyricsAlignmentSegmentedControl.label(for: settings.notchLyricsAlignment))
         }
+        if location == .ears, settings.notchEarLyricsAlignment != AppSettings.defaultNotchEarLyricsAlignment {
+            parts.append(settings.notchEarLyricsAlignment.displayName)
+        }
         // 「歌词颜色」同一条规则:只在非默认时报,自定义报「自定义颜色」(单说「自定义」看不出是哪一项)。
-        if settings.notchLyricsColor != AppSettings.defaultNotchLyricsColor {
+        if location != .hidden, settings.notchLyricsColor != AppSettings.defaultNotchLyricsColor {
             parts.append(settings.notchLyricsColor == .custom ? L10n.t("自定义颜色") : settings.notchLyricsColor.displayName)
         }
         // 「副行」同一条规则:四选一、默认「下一句」,只在非默认时报档名本身(「译文」),关掉时报「无副行」;
         // 不带「副行 ·」前缀,同菜单栏「内容」那颗。
-        if settings.notchSecondaryLine != AppSettings.defaultNotchSecondaryLine {
+        if location == .lyricRow, settings.notchSecondaryLine != AppSettings.defaultNotchSecondaryLine {
             parts.append(settings.notchSecondaryLine == .off ? L10n.t("无副行") : settings.notchSecondaryLine.displayName)
         }
         // 「展开时预览下一句」(从「展开态」搬来):副行选「下一句」时它被顶掉、浮层里也不显示
@@ -412,13 +418,13 @@ struct NotchEditorStage: View {
         }
         // 「高度」同「对齐方式」那条规则:只在不是默认(刚好放得下文字)时报,报实际画出来的高度,写成「高度 44pt」。
         let rowHeight = settings.notchEffectiveLyricRowHeight
-        if Double(rowHeight) > settings.notchLyricRowHeightRange.lowerBound {
+        if location == .lyricRow, Double(rowHeight) > settings.notchLyricRowHeightRange.lowerBound {
             parts.append("\(L10n.t("高度")) \(String(format: L10n.t("%@pt"), "\(Int(rowHeight))"))")
         }
-        if settings.notchLyricRowShowsArtwork {
+        if location == .lyricRow, settings.notchLyricRowShowsArtwork {
             parts.append("\(NotchEarModule.artwork.displayName) · \(settings.notchLyricRowArtworkPosition.displayName)")
         }
-        if settings.notchLyricsPlacement == .belowRow, settings.notchFadeLyricRowOnHover {
+        if location == .lyricRow, settings.notchFadeLyricRowOnHover {
             parts.append(NotchBehaviorItem.lyricRowFade.title)
         }
         guard !parts.isEmpty else { return L10n.t("全部关闭") }

@@ -49,13 +49,22 @@ extension NotchEarModule {
         NotchEarLyricLines.showsCurrentLine(left: left.earLyric, right: right.earLyric)
     }
 
-    /// 设置里「显示内容」下面那句说明,只说选中的这一档;不是歌词模块时 nil。
-    var earLyricNote: String? {
-        switch self {
-        case .lyrics: return L10n.t("两只耳朵都选歌词时逐句左右轮流，唱到的那句染色")
-        case .currentLine: return L10n.t("显示正在唱的那句")
-        case .nextLine: return L10n.t("显示接下来要唱的那句")
-        default: return nil
+    /// 两只耳朵此刻怎么放歌词的一句话:「歌词放在」选「耳朵」时和左右耳浮层「显示内容」下面共用这一句;两耳都没放歌词时 nil。
+    /// 两耳都选「歌词」说左右轮流;别的组合按各自实际画哪一句说(只有一只选「歌词」时它画当前句或下一句,`NotchEarLyricLines.resolve`),
+    /// 每种组合一整句,不拿两半句拼(各语言连词不同,拼出来读着别扭)。
+    static func earLyricsNote(left: NotchEarModule, right: NotchEarModule) -> String? {
+        if left == .lyrics, right == .lyrics { return L10n.t("左右耳轮流显示，唱到的那句染色") }
+        let lines = NotchEarLyricLines.resolve(left: left.earLyric, right: right.earLyric, currentOnLeft: true)
+        switch (lines.left, lines.right) {
+        case (.current?, .next?): return L10n.t("左耳显示当前句，右耳显示下一句")
+        case (.next?, .current?): return L10n.t("左耳显示下一句，右耳显示当前句")
+        case (.current?, .current?): return L10n.t("两耳都显示当前句")
+        case (.next?, .next?): return L10n.t("两耳都显示下一句")
+        case (.current?, nil): return L10n.t("左耳显示当前句")
+        case (.next?, nil): return L10n.t("左耳显示下一句")
+        case (nil, .current?): return L10n.t("右耳显示当前句")
+        case (nil, .next?): return L10n.t("右耳显示下一句")
+        case (nil, nil): return nil
         }
     }
 

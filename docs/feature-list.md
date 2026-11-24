@@ -304,7 +304,7 @@ A Dynamic Island-style capsule beside the notch at the top of the screen; Macs w
 - Settings: Lyrics Display › Notch › Style
 - Settings: Lyrics Display › Notch › Display
 - Settings: Lyrics Display › Notch › Left Ear
-- Settings: Lyrics Display › Notch › Lyric Row › Show Lyrics When Collapsed
+- Settings: Lyrics Display › Notch › Lyric Row › Show Lyrics In
 - Settings: Keyboard Shortcuts › Show/Hide Notch Lyrics
 - Settings: Keyboard Shortcuts › Peek at Notch Lyrics
 - Settings: Lyrics Display › Notch › Expanded › Quick Actions
@@ -1134,12 +1134,12 @@ Every setting in the Settings window, by where it lives: 349 in all. Type a name
 ### Lyrics Display › Notch › Left Ear
 
 - **Audio Wave**: Shows on one side at a time
-- **Lyrics Alignment**: Shared by both ears
 - **Move with the Music**: Follows the sound from the player and needs permission to record system audio; only the volume is read, no audio is saved
 
 ### Lyrics Display › Notch › Lyric Row
 
-- **Show Lyrics When Collapsed**
+- **Show Lyrics In**
+- **Alignment in Ears**
 - **Alignment**
 - **Lyrics Color**
 - **Second Line**

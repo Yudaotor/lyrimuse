@@ -304,7 +304,7 @@ Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce 
 - Impostazioni: Visualizzazione testo › Notch › Stile
 - Impostazioni: Visualizzazione testo › Notch › Schermo
 - Impostazioni: Visualizzazione testo › Notch › Sinistra
-- Impostazioni: Visualizzazione testo › Notch › Riga del testo › Mostra testo se compresso
+- Impostazioni: Visualizzazione testo › Notch › Riga del testo › Testo in
 - Impostazioni: Scorciatoie da tastiera › Mostra/nascondi testo nel notch
 - Impostazioni: Scorciatoie da tastiera › Espandi il notch per un attimo
 - Impostazioni: Visualizzazione testo › Notch › Espanso › Azioni rapide
@@ -1134,12 +1134,12 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 349 in tutto. 
 ### Visualizzazione testo › Notch › Sinistra
 
 - **Onda audio**: Appare su un lato alla volta
-- **Allineamento**: Comune a entrambi i lati
 - **Segui la musica**: Segue il suono del player e richiede il permesso di registrare l’audio di sistema; legge solo il volume e non salva alcun audio
 
 ### Visualizzazione testo › Notch › Riga del testo
 
-- **Mostra testo se compresso**
+- **Testo in**
+- **Allineamento ai lati**
 - **Allineamento**
 - **Colore testo**
 - **Seconda riga**

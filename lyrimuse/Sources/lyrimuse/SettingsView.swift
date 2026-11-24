@@ -4299,7 +4299,7 @@ enum NotchBehaviorItem: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .showLyrics: return L10n.t("收起时显示歌词")
+        case .showLyrics: return L10n.t("歌词放在")
         case .karaoke: return L10n.t("卡拉OK效果")
         case .collapseWhenPaused: return L10n.t("暂停时收起")
         case .hideInFullScreen: return L10n.t("全屏时隐藏")
@@ -4636,14 +4636,13 @@ private struct NotchLyricRowHeightRow: View {
 /// 「歌词行」组 —— 工具栏「歌词行」浮层(`NotchLyricRowPopover`)与「全部设置」抽屉
 /// `lyricRowGroup` 调的是这同一份。
 ///
-/// 顺序:显示歌词 →(对齐方式 → 副行 → 展开时预览下一句 → 高度)→ 卡拉OK效果 → 显示封面(→ 封面位置)。
-/// 先把歌词这一格自己的事说完(显不显示、怎么对齐、下面加哪一行、多高、怎么填色),再说行末那枚封面。
+/// 顺序:歌词放在 →(对齐方式 → 副行 → 展开时预览下一句 → 高度)→ 卡拉OK效果 → 显示封面(→ 封面位置)。
+/// 先把歌词这一格自己的事说完(放在哪、怎么对齐、下面加哪一行、多高、怎么填色),再说行末那枚封面。
 /// 「高度」紧跟「副行」:它的下限跟着副行开没开走,挨着放才看得出为什么拖不下去。
 ///
-/// **「显示歌词」关着时其余整组隐藏**(不是禁用):没有歌词行,"靠哪边 / 副行放什么 / 怎么填色 /
+/// **「歌词放在」选「不显示」时其余整组隐藏**(不是禁用):没有歌词,"靠哪边 / 副行放什么 / 怎么填色 /
 /// 封面贴哪一行"这些事都没有意义。 唯一的例外是「展开时预览下一句」:它画在展开区、不依赖
-/// 歌词行(「显示歌词」关掉后展开时下一句预览照常显示,见 05 章「显示歌词」节),所以歌词行
-/// 关着时它**仍然显示**,只是从「副行」的子行升回顶层一行。
+/// 歌词行(选「不显示」后展开时下一句预览照常显示,见 05 章「显示歌词」节),所以这时它**仍然显示**。
 ///
 /// 「展开时预览下一句」从属于「副行」(`SettingsSubRow`):副行选了「下一句」时稳态就常显下一句,
 /// 展开再画一行是重复,这颗开关翻了也没有效果 —— 没有意义的开关不显示(判据只有 Core 一份
@@ -4657,19 +4656,20 @@ struct NotchLyricRowSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @Environment(\.settingsInPopover) private var inPopover
 
-    // 最上面一行「收起时显示歌词」三档;开关排成两列小块(卡拉OK / 封面 / 悬浮淡化 / 预览下一句),其余带下拉、分段、滑杆的行一框。
-    // 放在顶行时只留管那一句怎么画的几项(卡拉OK、对齐、颜色);副行、高度、封面、悬停时淡化只属于下面的歌词行。
+    // 最上面一行「歌词放在」四档,下面只露出选中那一档用得到的设置;开关排成两列小块(卡拉OK / 封面 / 悬浮淡化 / 预览下一句),
+    // 其余带下拉、分段、滑杆的行一框。顶行只留管那一句怎么画的几项(卡拉OK、对齐、颜色);耳朵留卡拉OK、「耳朵里对齐」、颜色
+    // (字体在「字体」组,同样管耳朵);副行、高度、封面、悬停时淡化只属于下面的歌词行。见 05 章决策 158、172。
     var body: some View {
-        let placement = settings.notchLyricsPlacement
+        let location = settings.notchLyricsLocation
         SettingsRowGroupStack {
             SettingsRowGroup {
-                NotchLyricsPlacementRow()
+                NotchLyricsLocationRow()
             }
             SettingsTileGrid {
-                if placement != .hidden {
+                if location != .hidden {
                     NotchBehaviorToggleTile(item: .karaoke)
                 }
-                if placement == .belowRow {
+                if location == .lyricRow {
                     NotchBehaviorToggleTile(item: .lyricRowArtwork)
                     NotchBehaviorToggleTile(item: .lyricRowFade)
                 }
@@ -4677,18 +4677,18 @@ struct NotchLyricRowSettingsRows: View {
                     NotchBehaviorToggleTile(item: .expandedNextLine)
                 }
             }
-            if placement != .hidden {
+            if location != .hidden {
                 if inPopover {
-                    SettingsRowGroup { VStack(spacing: 0) { lookRows } }
-                    if placement == .belowRow {
+                    SettingsRowGroup { VStack(spacing: 0) { lookRows(location) } }
+                    if location == .lyricRow {
                         SettingsRowGroup { VStack(spacing: 0) { secondaryRows } }
                         SettingsRowGroup { VStack(spacing: 0) { sizeRows } }
                     }
                 } else {
                     SettingsRowGroup {
                         VStack(spacing: 0) {
-                            lookRows
-                            if placement == .belowRow {
+                            lookRows(location)
+                            if location == .lyricRow {
                                 CardDivider()
                                 secondaryRows
                                 CardDivider()
@@ -4703,8 +4703,13 @@ struct NotchLyricRowSettingsRows: View {
 
     // 对齐和颜色、副行、高度和封面:浮层里各一框,一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,14 章决策 248);
     // 抽屉里仍是一框。
-    @ViewBuilder private var lookRows: some View {
-        NotchLyricsAlignmentRow()
+    /// 对齐这一行按放在哪换:耳朵里是「耳朵里对齐」(靠中间 / 靠两侧),歌词行和顶行是「对齐方式」。
+    @ViewBuilder private func lookRows(_ location: NotchLyricsLocation) -> some View {
+        if location == .ears {
+            NotchEarLyricsAlignmentRow()
+        } else {
+            NotchLyricsAlignmentRow()
+        }
         CardDivider()
         NotchLyricsColorRow()
     }

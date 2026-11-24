@@ -528,35 +528,29 @@ struct PanelQuickSettings: View {
                                      options: NotchCardStyle.allCases, label: { $0.displayName })
             }
             notchWidthRow
-            // 「显示歌词」(搬进这块面板)。绑定直接写 AppSettings 就够,
-            // 不用像宽度那样再喊一次控制器:`NotchLyricsWindowController` 自己订阅着
-            // `$notchShowLyrics`(见那边 init 里那条订阅),值一变卡片就重排。
+            // 「歌词放在」四档(歌词行 / 耳朵 / 顶行 / 不显示),跟设置页「歌词行」组最上面那一行同一个合成设置
+            // (`AppSettings.notchLyricsLocation`,选「耳朵」两耳都换成「歌词」、选回别的档两耳换回原来的模块)。绑定直接写
+            // AppSettings 就够:`NotchLyricsWindowController` 自己订阅着三档和左右耳,值一变卡片就重排。
             //
-            // 位置刻意紧挨着下面的「对齐方式」,跟设置页同序:那两项都是"歌词行自己的事",
-            // 而上面的风格/宽度说的是整张卡。
-            row(L10n.t("收起时显示歌词")) {
-                PanelGlassMenuPicker(selection: $settings.notchLyricsPlacement,
-                                     options: NotchLyricsPlacement.allCases, label: { $0.displayName })
+            // 下面几行跟着这一档显隐,判据同设置页(`NotchLyricRowSettingsRows`):不显示时都不给;对齐方式只管歌词行和顶行
+            // (耳朵里的对齐是排版项、配一次不再动,不进面板,05 章决策 168);副行、高度只属于下面的歌词行;字号歌词行、耳朵、
+            // 顶行都管。位置紧挨上面的风格 / 宽度之后:那两项说的是整张卡,这几行是歌词自己的事。
+            row(L10n.t("歌词放在")) {
+                PanelGlassMenuPicker(selection: $settings.notchLyricsLocation,
+                                     options: NotchLyricsLocation.allCases, label: { $0.displayName })
             }
-            // **跟着 `notchShowLyrics` 一起显隐**,跟设置页那一行拉齐了。
-            // 在此之前这里是故意不藏的,理由是"这块面板里没有「显示歌词」这一项,跟着藏就成了
-            // 凭空少一行、看不出为什么"——那条理由随着上面这个开关搬进来已经不成立:关掉的
-            // 原因现在就在它正上方一行,看得见,再留一个当下无效的排版旋钮反而是噪音。
-            // (设置页的判据在 `NotchBehaviorRows.body` 里的 `if item == .showLyrics,
-            //  settings.notchShowLyrics`,两处必须同进同出。)
-            if settings.notchShowLyrics {
-                alignmentRow(selection: $settings.notchLyricsAlignment,
-                             options: LyricsRestingAlignment.notchOptions,
-                             label: LyricsAlignmentSegmentedControl.label(for:))
+            let location = settings.notchLyricsLocation
+            if location != .hidden {
+                if location != .ears {
+                    alignmentRow(selection: $settings.notchLyricsAlignment,
+                                 options: LyricsRestingAlignment.notchOptions,
+                                 label: LyricsAlignmentSegmentedControl.label(for:))
+                }
                 // 「副行」「字号」补。两样都是这块面板建好**之后**才加进
                 // 设置页的(副行 09-06、字号 09-09),当时没回补到这里 —— 不是判过不该收:两者都
                 // 正好是头注那条判据说的"这个形态自己的、调了立刻看得见的旋钮"(切到「译文」当场
                 // 多一行字、字号拖一格主行当场变大)。
-                //
-                // 顺序跟设置页「歌词行」组一致(显示歌词 → 对齐方式 → 副行),字号来自「字体」组、
-                // 排在这一段最后 —— 上面的风格/宽度说的是整张卡,这四行是"歌词行自己的事"。
-                // 副行、高度只属于下面的歌词行,放在顶行时不给(同设置页 `NotchLyricRowSettingsRows`)。
-                let belowRow = settings.notchLyricsPlacement == .belowRow
+                let belowRow = location == .lyricRow
                 if belowRow {
                     secondaryLineRow(selection: $settings.notchSecondaryLine)
                 }

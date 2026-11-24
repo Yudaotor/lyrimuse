@@ -304,7 +304,7 @@ Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; 
 - Einstellungen: Liedtext-Anzeige › Notch › Stil
 - Einstellungen: Liedtext-Anzeige › Notch › Display
 - Einstellungen: Liedtext-Anzeige › Notch › Linkes Ohr
-- Einstellungen: Liedtext-Anzeige › Notch › Textzeile › Liedtext eingeklappt zeigen
+- Einstellungen: Liedtext-Anzeige › Notch › Textzeile › Liedtext in
 - Einstellungen: Tastaturkurzbefehle › Notch-Text ein-/ausblenden
 - Einstellungen: Tastaturkurzbefehle › Notch-Liedtext kurz einblenden
 - Einstellungen: Liedtext-Anzeige › Notch › Ausgeklappt › Schnellaktionen
@@ -1134,12 +1134,12 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 349. Gib einen N
 ### Liedtext-Anzeige › Notch › Linkes Ohr
 
 - **Audiowelle**: Nur auf einer Seite gleichzeitig
-- **Ausrichtung**: Gilt für beide Ohren
 - **Im Takt der Musik**: Folgt dem Ton des Players und braucht die Erlaubnis, Systemaudio aufzunehmen; gelesen wird nur die Lautstärke, kein Ton wird gespeichert
 
 ### Liedtext-Anzeige › Notch › Textzeile
 
-- **Liedtext eingeklappt zeigen**
+- **Liedtext in**
+- **Ausrichtung in Ohren**
 - **Ausrichtung**
 - **Liedtextfarbe**
 - **Zweitzeile**

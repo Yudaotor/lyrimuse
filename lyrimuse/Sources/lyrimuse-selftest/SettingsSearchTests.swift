@@ -463,14 +463,19 @@ func runSettingsSearchTests() {
         expectEqual(gate(menuBar, "对齐方式", false: []), nil, "搜索门: 两种宽度模式都有对齐方式,不加门")
         expectEqual(gate(notch, "对齐方式", false: ["menuBar.centerIdle"]), nil, "搜索门: 按段区分,菜单栏的条件管不到灵动岛同名行")
         expectEqual(gate(notch, "封面位置", false: ["notch.lyricRowArtwork"]), "显示封面", "搜索门: 灵动岛封面位置落到「显示封面」")
-        expectEqual(gate(notch, "封面位置", false: ["notch.lyricRowShown", "notch.lyricRowArtwork"]), "收起时显示歌词",
-                    "搜索门: 歌词行整组藏着时落到「收起时显示歌词」")
-        expectEqual(gate(notch, "展开时预览下一句", false: ["notch.expandedNextLine", "notch.lyricRowShown"]), "收起时显示歌词",
+        expectEqual(gate(notch, "封面位置", false: ["notch.lyricRowShown", "notch.lyricRowArtwork"]), "歌词放在",
+                    "搜索门: 歌词行整组藏着时落到「歌词放在」")
+        expectEqual(gate(notch, "展开时预览下一句", false: ["notch.expandedNextLine", "notch.lyricRowShown"]), "歌词放在",
                     "搜索门: 落点自己也藏着时接着往上找")
-        expectEqual([gate(notch, "对齐方式", false: ["notch.lyricRowShown"]), gate(notch, "副行", false: ["notch.lyricRowShown"]),
-                     gate(notch, "对齐方式", false: ["notch.showLyrics", "notch.lyricRowShown"])],
-                    [nil, "收起时显示歌词", "收起时显示歌词"],
-                    "搜索门: 歌词放在顶行时对齐方式还在、副行落到「收起时显示歌词」,不显示时都落过去")
+        expectEqual([gate(notch, "对齐方式", false: ["notch.lyricRowShown", "notch.lyricsInEars"]), gate(notch, "副行", false: ["notch.lyricRowShown"]),
+                     gate(notch, "对齐方式", false: ["notch.showLyrics", "notch.lyricRowShown", "notch.lyricLineShown"])],
+                    [nil, "歌词放在", "歌词放在"],
+                    "搜索门: 歌词放在顶行时对齐方式还在、副行落到「歌词放在」,不显示时都落过去")
+        expectEqual([gate(notch, "对齐方式", false: ["notch.lyricRowShown", "notch.lyricLineShown"]),
+                     gate(notch, "耳朵里对齐", false: []), gate(notch, "耳朵里对齐", false: ["notch.lyricsInEars"]),
+                     gate(notch, "卡拉OK效果", false: ["notch.lyricRowShown", "notch.lyricLineShown"])],
+                    ["歌词放在", nil, "歌词放在", nil],
+                    "搜索门: 歌词放在耳朵时对齐方式落到「歌词放在」、「耳朵里对齐」和卡拉OK在;不在耳朵时「耳朵里对齐」落到「歌词放在」")
         expectEqual(gate(notch, "展开时预览下一句", false: ["notch.expandedNextLine"]), "副行", "搜索门: 只隔一层时停在「副行」")
         let notchEar = ["歌词显示", "灵动岛", "左耳"]
         expectEqual([gate(notchEar, "跟随音乐跳动", false: ["notch.equalizer"]), gate(notchEar, "跟随音乐跳动", false: [])],
@@ -485,6 +490,14 @@ func runSettingsSearchTests() {
                         && sourceHas(source("Settings/SettingsSearch.swift"), "let showsFollowsAudio = RealAudioMeter.isSupported")
                         && SettingsSearchCatalog.entries.contains { $0.titleKey == SettingsSearchCatalog.notchFollowsAudioTitleKey }, true,
                     "搜索(契约): macOS 14.2 以下没有「跟随音乐跳动」按钮,这一条不进搜索结果(05 章决策 152)")
+        let searchSrc = source("Settings/SettingsSearch.swift")
+        expectEqual([sourceHas(searchSrc, "case \"notch.showLyrics\": return s.notchLyricsLocation != .hidden"),
+                     sourceHas(searchSrc, "case \"notch.lyricLineShown\": return s.notchLyricsLocation == .lyricRow || s.notchLyricsLocation == .topRow"),
+                     sourceHas(searchSrc, "case \"notch.lyricsInEars\": return s.notchLyricsLocation == .ears"),
+                     sourceHas(searchSrc, "case \"notch.lyricRowShown\": return s.notchLyricsLocation == .lyricRow"),
+                     searchSrc.contains("notch.leftEarLyrics")],
+                    [true, true, true, true, false],
+                    "搜索门(契约): 灵动岛「歌词行」组各门按「歌词放在」四档判,跟那几行自己的显隐同一个判据(05 章决策 172)")
         expectEqual(gate(lastfm, "歌名", false: ["lastfm.matchCustom"]), "匹配模式", "搜索门: Last.fm 歌名落到「匹配模式」")
         expectEqual(gate(lastfm, "歌名", false: ["lastfm.mirror", "lastfm.matchCustom"]), "Scrobble 规则",
                     "搜索门: Scrobble 关着时落到「Scrobble 规则」")

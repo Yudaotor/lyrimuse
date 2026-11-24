@@ -48,11 +48,11 @@ struct NotchStylePopover: View {
     }
 }
 
-/// 「收起时显示歌词」三档(`AppSettings.notchLyricsPlacement`):顶行下面的歌词行 / 顶行两只耳朵之间 / 不显示。
-/// 放在「歌词行」浮层与「全部设置」抽屉的「歌词行」组最上面。耳朵里放着当前句、或选「顶行」而灵动岛此刻在有刘海的屏上时,
-/// 下面补一句按不显示画。
+/// 「歌词放在」四档(`AppSettings.notchLyricsLocation`):歌词行 / 耳朵 / 顶行 / 不显示。放在「歌词行」浮层与「全部设置」抽屉的
+/// 「歌词行」组最上面,下面只露出选中那一档用得到的设置(`NotchLyricRowSettingsRows`)。见 05 章决策 172。
+/// 选「耳朵」时下面一句说两耳此刻的组合;有刘海的屏选「顶行」时提示放不下,旁边一颗「改放耳朵」。
 @MainActor
-struct NotchLyricsPlacementRow: View {
+struct NotchLyricsLocationRow: View {
     @ObservedObject private var settings = AppSettings.shared
 
     /// 灵动岛此刻所在那块屏有没有刘海(`targetScreen()` / `geometry(for:)` 都是 static,不碰 `.shared`)。
@@ -61,23 +61,31 @@ struct NotchLyricsPlacementRow: View {
     }
 
     var body: some View {
+        let location = settings.notchLyricsLocation
         VStack(spacing: 0) {
             SettingsRow(
                 icon: "text.alignleft",
                 title: NotchBehaviorItem.showLyrics.title,
-                help: L10n.t("「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕")
+                help: L10n.t("「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕"),
+                // 四档分段压不扁:俄、法这类档名长的语言跟行名排一行时行名被挤成一字一列,放不下就挪到行名下面。
+                trailingWrapsBelow: true
             ) {
-                SettingsGlassTabPicker(selection: $settings.notchLyricsPlacement,
-                                       options: NotchLyricsPlacement.allCases,
+                SettingsGlassTabPicker(selection: $settings.notchLyricsLocation,
+                                       options: NotchLyricsLocation.allCases,
                                        label: \.displayName,
                                        compact: true)
             }
-            // 耳朵里放着当前句时这一项按不显示画(`NotchLyricsPlacement.presentation`),说这一条就够;刘海屏上选顶行时指到耳朵。
-            if settings.notchLyricsPlacement != .hidden,
-               NotchEarModule.currentLineInEar(left: settings.notchLeftEar, right: settings.notchRightEar) {
-                SettingsNote { Text(L10n.t("左耳或右耳已显示当前句，此项不生效")) }
-            } else if settings.notchLyricsPlacement == .topRow, targetHasNotch {
-                SettingsNote { Text(L10n.t("当前屏幕有刘海，可改在左耳或右耳显示当前句")) }
+            if location == .ears, let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {
+                SettingsNote { Text(note) }
+            } else if location == .topRow, targetHasNotch {
+                SettingsNote {
+                    Text(L10n.t("当前屏幕有刘海，顶行放不下歌词"))
+                        .foregroundStyle(.orange)
+                    Button(L10n.t("改放耳朵")) { settings.notchLyricsLocation = .ears }
+                        .controlSize(.small)
+                        .settingsGlassButtons()
+                        .buttonBorderShape(.capsule)
+                }
             }
         }
     }
@@ -85,7 +93,7 @@ struct NotchLyricsPlacementRow: View {
 
 /// 「暂停时缩到最小」开关(广告时另有「广告时收起」)。关掉之后暂停时卡片不再收缩,保持稳态/展开尺寸,歌名/歌词照常显示(位置冻结在暂停那一刻)。
 ///
-/// 跟 `NotchShowLyricsRow` 放在同一张卡里(见调用点):两者都是"暂停/播放时卡片还剩多少
+/// 跟「歌词放在」那一行放在同一张卡里(见调用点):两者都是"暂停/播放时卡片还剩多少
 /// 内容"这一类设置,跟「风格」浮层里那四种背景不是一回事,值得分在一起但各自一行。
 @MainActor
 struct NotchCollapsesWhenPausedRow: View {
@@ -310,6 +318,7 @@ enum NotchStyleDefaults {
         settings.notchExpandedCornerRadius = AppSettings.defaultNotchExpandedCornerRadius
         settings.notchLeftEar = AppSettings.defaultNotchLeftEar
         settings.notchRightEar = AppSettings.defaultNotchRightEar
+        settings.notchEarsBeforeEarLyrics = nil
         settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment
         settings.notchAllScreens = AppSettings.defaultNotchAllScreens
         settings.notchFollowsActiveScreen = AppSettings.defaultNotchFollowsActiveScreen
@@ -369,6 +378,17 @@ extension NotchLyricsPlacement {
     var displayName: String {
         switch self {
         case .belowRow: return L10n.t("歌词行")
+        case .topRow: return L10n.t("顶行")
+        case .hidden: return L10n.t("不显示")
+        }
+    }
+}
+
+extension NotchLyricsLocation {
+    var displayName: String {
+        switch self {
+        case .lyricRow: return L10n.t("歌词行")
+        case .ears: return L10n.t("耳朵")
         case .topRow: return L10n.t("顶行")
         case .hidden: return L10n.t("不显示")
         }
@@ -483,19 +503,17 @@ struct NotchEarSettingsRows: View {
     }
 
     // 一框:音浪一行开关(「跟随音乐跳动」在开关左边那颗按钮的浮层里),这一侧显示什么一行下拉(选其一;选「不显示」就空着),
-    // 选了歌词模块时下面一句说明(只说选中的那一档)和「歌词对齐」一行。两只耳朵恒等宽,宽度只由编辑台调整条和「宽度」组调。
-    // 说明写在行下、不用 ⓘ:三档的区别要一眼看到,ⓘ 还会占掉行名和下拉那 166pt 里的 20pt。
+    // 选了歌词模块时下面一句按两耳组合说的说明(同「歌词放在」那一句)。两只耳朵恒等宽,宽度只由编辑台调整条和「宽度」组调。
+    // 耳朵里的歌词怎么对齐、两耳一起放歌词都在「歌词行」组的「歌词放在」下面(05 章决策 172),这里不再各放一行。
+    // 说明写在行下、不用 ⓘ:要一眼看到,ⓘ 还会占掉行名和下拉那 166pt 里的 20pt。
     //
-    // 浮层里拆成三框(音浪 / 显示内容和它的说明 / 歌词对齐),一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,
+    // 浮层里拆成两框(音浪 / 显示内容和它的说明),一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,
     // 14 章决策 248);抽屉里仍是一框。
     var body: some View {
         if inPopover {
             SettingsRowGroupStack {
                 SettingsRowGroup { equalizerRow }
                 SettingsRowGroup { VStack(spacing: 0) { moduleRows } }
-                if current.earLyric != nil {
-                    SettingsRowGroup { NotchEarLyricsAlignmentRow() }
-                }
             }
         } else {
             SettingsRowGroup {
@@ -503,10 +521,6 @@ struct NotchEarSettingsRows: View {
                     equalizerRow
                     CardDivider()
                     moduleRows
-                    if current.earLyric != nil {
-                        CardDivider()
-                        NotchEarLyricsAlignmentRow()
-                    }
                 }
             }
         }
@@ -524,7 +538,8 @@ struct NotchEarSettingsRows: View {
                 compact: true
             )
         }
-        if let note = current.earLyricNote {
+        if current.earLyric != nil,
+           let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {
             SettingsNote { Text(note) }
         }
     }
@@ -532,25 +547,27 @@ struct NotchEarSettingsRows: View {
     /// 下拉选中哪个就是哪个(「不显示」= `NotchEarModule.none`)。写全 `NotchEarModule.none`,别缩成 `.none`:这个枚举有个
     /// 成员就叫 `none`,而 `.none` 同时也是 `Optional` 的成员,挪进可选上下文含义会静默换成"空值"。
     /// 相等守卫不能去掉:@Published 是 willSet 语义,等值赋值照样广播 objectWillChange,didSet 还会白写一次 UserDefaults。
+    /// 这一改让「歌词放在」进出「耳朵」档时顺带记住 / 清掉改之前的两耳(`NotchLyricsLocation.rememberedAfterEarEdit`)。
     private func select(_ module: NotchEarModule) {
-        if side == .left {
-            guard settings.notchLeftEar != module else { return }
-            settings.notchLeftEar = module
-        } else {
-            guard settings.notchRightEar != module else { return }
-            settings.notchRightEar = module
-        }
+        let before = NotchEarPair(left: settings.notchLeftEar, right: settings.notchRightEar)
+        var after = before
+        if side == .left { after.left = module } else { after.right = module }
+        guard after != before else { return }
+        let remembered = NotchLyricsLocation.rememberedAfterEarEdit(
+            before: before, after: after, remembered: settings.notchEarsBeforeEarLyrics, lyric: \.earLyric)
+        if remembered != settings.notchEarsBeforeEarLyrics { settings.notchEarsBeforeEarLyrics = remembered }
+        if side == .left { settings.notchLeftEar = module } else { settings.notchRightEar = module }
     }
 }
 
-/// 「歌词对齐」:耳朵里的句子放得下时靠中间(贴刘海)还是靠两侧(贴屏幕外侧)。这只耳朵选了歌词模块才有这一行,左右耳浮层和
-/// 「全部设置」抽屉左耳、右耳两组都是这一行,背后是同一个设置(ⓘ 交代左右耳共用)。见 05 章决策 168。
+/// 「耳朵里对齐」:耳朵里的句子放得下时靠中间(贴刘海)还是靠两侧(贴屏幕外侧),左右耳共用。只在「歌词放在」选「耳朵」时出现在
+/// 「歌词行」组里(浮层与抽屉同一份),左右耳浮层不再各放一行。见 05 章决策 168、172。
 @MainActor
 struct NotchEarLyricsAlignmentRow: View {
     @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
-        SettingsRow(icon: "text.aligncenter", title: L10n.t("歌词对齐"), help: L10n.t("左右耳共用这一项")) {
+        SettingsRow(icon: "text.aligncenter", title: L10n.t("耳朵里对齐")) {
             SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,
                                    options: NotchEarLyricsAlignment.allCases,
                                    label: \.displayName,

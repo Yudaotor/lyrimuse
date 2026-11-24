@@ -138,7 +138,7 @@ enum DebugDeepLinks {
             logger.notice("debug stall: blocking main thread \(ms, privacy: .public) ms")
             usleep(UInt32(ms) * 1000)
         case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
-                                placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment):
+                                placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment, lyricsLocation):
             if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }
             if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchLeftEar = module }
             if let module = rightEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchRightEar = module }
@@ -151,6 +151,7 @@ enum DebugDeepLinks {
             if let realAudio { AppSettings.shared.notchEqualizerFollowsAudio = realAudio }
             if let showLyrics { AppSettings.shared.notchShowLyrics = showLyrics }
             if let placement { AppSettings.shared.notchLyricsPlacement = placement }
+            if let lyricsLocation { AppSettings.shared.notchLyricsLocation = lyricsLocation }
             if let ignoreNotch, ignoreNotch != NotchLyricsWindowController.ignoresNotchForDebug {
                 NotchLyricsWindowController.ignoresNotchForDebug = ignoreNotch
                 NotificationCenter.default.post(name: NotchLyricsWindowController.debugGeometryChanged, object: nil)
@@ -163,7 +164,7 @@ enum DebugDeepLinks {
                 if let style = progressLine.style { AppSettings.shared.notchProgressLineStyle = style }
                 AppSettings.shared.notchShowsProgressLine = progressLine.shows
             }
-            logger.notice("debug notch behavior collapse=\(String(describing: collapse), privacy: .public) hide=\(String(describing: hide), privacy: .public) progressLine=\(progressLine?.rawValue ?? "nil", privacy: .public) allScreens=\(String(describing: allScreens), privacy: .public) showLyrics=\(String(describing: showLyrics), privacy: .public) lyricRowFade=\(String(describing: lyricRowFade), privacy: .public) placement=\(placement?.rawValue ?? "nil", privacy: .public) ignoreNotch=\(String(describing: ignoreNotch), privacy: .public) leftEar=\(leftEar ?? "nil", privacy: .public) rightEar=\(rightEar ?? "nil", privacy: .public) width=\(String(describing: width), privacy: .public) expandedWidth=\(String(describing: expandedWidth), privacy: .public) volumeKeyBanner=\(String(describing: volumeKeyBanner), privacy: .public) realAudio=\(String(describing: realAudio), privacy: .public)")
+            logger.notice("debug notch behavior collapse=\(String(describing: collapse), privacy: .public) hide=\(String(describing: hide), privacy: .public) progressLine=\(progressLine?.rawValue ?? "nil", privacy: .public) allScreens=\(String(describing: allScreens), privacy: .public) showLyrics=\(String(describing: showLyrics), privacy: .public) lyricRowFade=\(String(describing: lyricRowFade), privacy: .public) placement=\(placement?.rawValue ?? "nil", privacy: .public) ignoreNotch=\(String(describing: ignoreNotch), privacy: .public) leftEar=\(leftEar ?? "nil", privacy: .public) rightEar=\(rightEar ?? "nil", privacy: .public) width=\(String(describing: width), privacy: .public) expandedWidth=\(String(describing: expandedWidth), privacy: .public) lyricsAt=\(lyricsLocation?.rawValue ?? "nil", privacy: .public) volumeKeyBanner=\(String(describing: volumeKeyBanner), privacy: .public) realAudio=\(String(describing: realAudio), privacy: .public)")
         case let .moveWindow(title, x, y, width, height):
             // 全局坐标的原点是主屏左上角;NSWindow 的原点在左下角、y 朝上。
             guard let window = NSApp.windows.first(where: { $0.title == title && $0.isVisible }),

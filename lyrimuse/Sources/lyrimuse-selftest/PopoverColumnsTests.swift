@@ -107,7 +107,7 @@ func runPopoverColumnsTests() {
     expectEqual(sourceHas(notchRows, "SettingsRowGroup { VStack(spacing: 0) { backgroundRows } } SettingsRowGroup { VStack(spacing: 0) { cornerRows } } SettingsRowGroup { progressLineRow }"), true,
                 "拆框: 灵动岛风格浮层里背景、圆角、进度线各一框")
     let settingsView = code("SettingsView.swift")
-    expectEqual(sourceHas(settingsView, "SettingsRowGroup { VStack(spacing: 0) { lookRows } }"), true, "拆框: 灵动岛歌词行浮层把大框拆开")
+    expectEqual(sourceHas(settingsView, "SettingsRowGroup { VStack(spacing: 0) { lookRows(location) } }"), true, "拆框: 灵动岛歌词行浮层把大框拆开")
     expectEqual(sourceCount(settingsView, "SettingsRowGroup { VStack(spacing: 0) { familyRows } } SettingsRowGroup { sizeRow }"), 1,
                 "拆框: 灵动岛字体浮层里字号单独一框")
     expectEqual(sourceHas(code("UI/OverlayStyleSettingsRows.swift"), "SettingsRowGroup { VStack(spacing: 0) { familyRows } } SettingsRowGroup { sizeRow }"), true,

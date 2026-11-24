@@ -397,11 +397,12 @@
 "专辑：%@" = "em %@";
 "丢帧" = "Descartados";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "Os dois números vêm de dois endpoints do Last.fm: a linha soma track.getInfo (com autocorrect) na família de grafias, enquanto os detalhes listam as grafias exatas via user.getTrackScrobbles. Uma diferença costuma indicar que uma grafia foi juntada só de um lado";
-"两只耳朵都选歌词时逐句左右轮流，唱到的那句染色" = "Com os dois ouvidos em Letra, as linhas se alternam entre esquerda e direita e a que está sendo cantada se acende";
 "两条独立匹配的歌词一致" = "As letras buscadas separadamente são idênticas";
 "两者各项得分完全相同，按歌词源顺序排列" = "Os dois tiveram a mesma nota em todos os critérios; listados na ordem das fontes";
 "两者同分" = "Os dois tiveram a mesma nota";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Ambas são versões ao vivo, mas o álbum deste resultado indica outra apresentação (como outra turnê), então o tempo não vai coincidir com esta gravação";
+"两耳都显示下一句" = "Os dois ouvidos mostram a próxima linha";
+"两耳都显示当前句" = "Os dois ouvidos mostram a linha atual";
 "两首探测曲均无响应，该源目前可能不可用" = "Nenhuma das duas músicas de teste respondeu; esta fonte de letras pode estar indisponível no momento";
 "个人 API Key" = "API Key pessoal";
 "个人是一串数字，群组以 -100 开头" = "Um número para uma pessoa; grupos começam com -100";
@@ -847,6 +848,8 @@
 "右对齐" = "Direita";
 "右移" = "Mover para a direita";
 "右耳" = "Ouvido direito";
+"右耳显示下一句" = "O ouvido direito mostra a próxima linha";
+"右耳显示当前句" = "O ouvido direito mostra a linha atual";
 "右键点按主题可重命名、用当前配色覆盖或删除" = "Clique com o botão direito em um tema para renomeá-lo, substituí-lo pelas cores atuais ou apagá-lo";
 "各处是否显示译文，在「歌词显示」中设置" = "Onde a tradução aparece é definido em “Exibição da letra”";
 "各处显示为纯音乐，不自动搜索歌词" = "Mostrada como instrumental em todo lugar, e a letra não é buscada automaticamente";
@@ -1143,11 +1146,14 @@
 "左上角显示歌名、歌手和封面" = "Mostra título, artista e capa no canto superior esquerdo";
 "左侧" = "Esquerda";
 "左侧颜色" = "Cor esquerda";
-"左右耳共用这一项" = "Compartilhado pelos dois ouvidos";
+"左右耳轮流显示，唱到的那句染色" = "As linhas se alternam entre os ouvidos esquerdo e direito e a que está sendo cantada se acende";
 "左对齐" = "Esquerda";
 "左移" = "Mover para a esquerda";
 "左耳" = "Ouvido esquerdo";
-"左耳或右耳已显示当前句，此项不生效" = "O ouvido esquerdo ou direito já mostra a linha atual, então este ajuste não tem efeito";
+"左耳显示下一句" = "O ouvido esquerdo mostra a próxima linha";
+"左耳显示下一句，右耳显示当前句" = "O ouvido esquerdo mostra a próxima linha e o direito, a atual";
+"左耳显示当前句" = "O ouvido esquerdo mostra a linha atual";
+"左耳显示当前句，右耳显示下一句" = "O ouvido esquerdo mostra a linha atual e o direito, a próxima";
 "已下载" = "Baixado";
 "已下载 %@ / %@" = "%@ de %@ baixados";
 "已下载的动态封面占用的磁盘空间；清除后再次显示时会重新下载" = "Espaço em disco usado pelas capas animadas baixadas; o que for limpo será baixado de novo na próxima exibição";
@@ -1373,7 +1379,7 @@
 "当前动态" = "Atividade";
 "当前句" = "Linha atual";
 "当前启用的其余歌词源未应答：%@" = "Outras fontes ativadas não responderam: %@";
-"当前屏幕有刘海，可改在左耳或右耳显示当前句" = "Esta tela tem notch. Mostre a linha atual no ouvido esquerdo ou direito";
+"当前屏幕有刘海，顶行放不下歌词" = "Esta tela tem notch e não há espaço para a letra no topo";
 "当前播放器不支持喜欢" = "Este player não suporta favoritos";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Seu player marca esta música como instrumental, então nenhum resultado é usado";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "Este é um trecho de um álbum DJ Mix (o título traz [Mixed] e o álbum, (DJ Mix)). Essas faixas são cortadas de um set completo, com transições nas pontas e duração diferente, então os tempos da letra original não se alinham, e nenhuma fonte de letras oferece tempos para a versão mixada";
@@ -1635,9 +1641,9 @@
 "收听高峰 %@" = "Pico %@";
 "收起" = "Recolher";
 "收起与隐藏" = "Recolher e ocultar";
-"收起时显示歌词" = "Letra no modo recolhido";
 "收起面板后生效" = "Aplica-se ao fechar este painel";
 "改回跟随「全部播放器」" = "Voltar a seguir “Todos os players”";
+"改放耳朵" = "Mostrar nas orelhas";
 "改过歌词或调过时间轴偏移的歌曲" = "Músicas cuja letra você editou ou cujo deslocamento você ajustou";
 "放大字号" = "Aumentar fonte";
 "放大悬浮歌词字号" = "Aumentar tamanho da letra flutuante";
@@ -1780,7 +1786,6 @@
 "显示在歌词下方" = "Aparece abaixo da letra";
 "显示在菜单栏右侧" = "Exibida à direita da barra de menus";
 "显示封面" = "Mostrar capa";
-"显示接下来要唱的那句" = "Mostra a próxima linha a ser cantada";
 "显示控制" = "Exibição";
 "显示播放控制" = "Mostrar controles";
 "显示桌面悬浮歌词" = "Mostrar letra flutuante";
@@ -1788,7 +1793,6 @@
 "显示歌曲简介" = "Mostrar notas da música";
 "显示歌词" = "Mostrar letra";
 "显示歌词偏移" = "Mostrar deslocamento";
-"显示正在唱的那句" = "Mostra a linha que está sendo cantada";
 "显示每一句的译文，没有译文的句子显示原文" = "Mostra a tradução de cada linha; linhas sem tradução mostram o original";
 "显示灵动岛歌词" = "Mostrar letra no notch";
 "显示简介" = "Mostrar informações";
@@ -2091,7 +2095,6 @@
 "歌词列表" = "Lista de letras";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "A letra ocupa a Touch Bar inteira. Para acessar brilho, volume e outros botões do sistema, toque primeiro em ✕ à esquerda para recolher a letra";
 "歌词同步" = "Letra sincronizada";
-"歌词对齐" = "Alinhamento";
 "歌词导入" = "Importação de letras";
 "歌词已同步显示" = "A letra está aparecendo";
 "歌词布局" = "Layout da letra";
@@ -2114,6 +2117,7 @@
 "歌词引擎的原始日志，供自行排查" = "O registro bruto do motor de letras, para você mesmo investigar problemas";
 "歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色" = "A letra flui da esquerda para a direita nas cores do arco-íris, mais escura em uma barra de menus clara; as cores do sistema voltam enquanto o menu está aberto";
 "歌词提前" = "Adiantar letra";
+"歌词放在" = "Letra em";
 "歌词文件夹" = "Pasta de letras";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Espaço em disco usado pela pasta de letras e pelo arquivo de registros locais";
 "歌词文字与 %@ 相同" = "Mesmo texto de letra que %@";
@@ -2561,6 +2565,8 @@
 "耗时" = "Duração";
 "耗时%@，可随时停止" = "Leva %@; você pode parar a qualquer momento";
 "耳朵" = "Orelhas";
+"耳朵歌词" = "Letra nas orelhas";
+"耳朵里对齐" = "Alinhamento nas orelhas";
 "联动" = "Abrir e encerrar";
 "联网搜索候选歌词" = "Buscar letra online";
 "联网逐首搜索，可随时停止" = "Busca online uma música por vez; você pode parar a qualquer momento";

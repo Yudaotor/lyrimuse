@@ -397,6 +397,62 @@ func runNotchTests() {
                      P.hidden.presentation(hasNotch: false, currentLineInEar: true)],
                     [.hidden, .hidden, .hidden, .hidden, .hidden],
                     "耳朵歌词: 耳朵里放着当前句时歌词行、顶行一律按不显示画,不重复画当前句")
+        // 「歌词放在」四档(NotchLyricsLocation,05 章决策 172):由三档和左右耳合成,有耳朵画当前句就是「耳朵」。
+        typealias Loc = NotchLyricsLocation
+        expectEqual([Loc(placement: .belowRow, left: nil, right: nil), Loc(placement: .topRow, left: nil, right: nil),
+                     Loc(placement: .hidden, left: nil, right: nil), Loc(placement: .hidden, left: .alternating, right: .alternating),
+                     Loc(placement: .belowRow, left: .current, right: nil), Loc(placement: .topRow, left: nil, right: .alternating),
+                     Loc(placement: .belowRow, left: .next, right: nil), Loc(placement: .belowRow, left: .next, right: .next),
+                     Loc(placement: .hidden, left: .next, right: .current)],
+                    [.lyricRow, .topRow, .hidden, .ears, .ears, .ears, .lyricRow, .lyricRow, .ears],
+                    "歌词放在: 有耳朵画当前句(歌词 / 当前句)就是耳朵,只放下一句不算、照三档")
+        expectEqual(Loc.allCases.map { $0.placement }, [.belowRow, nil, .topRow, .hidden],
+                    "歌词放在: 选耳朵不改三档,别的档写回对应那一档")
+        // 耳朵模块用字符串代替 App 的 NotchEarModule:lyrics / currentLine / nextLine 是歌词模块,其余不是。
+        func lyric(_ m: String) -> NotchEarLyricModule? {
+            switch m { case "lyrics": return .alternating; case "currentLine": return .current; case "nextLine": return .next; default: return nil }
+        }
+        typealias Pair = NotchEarPair<String>
+        let fallback = Pair(left: "artwork", right: "none")
+        func go(_ to: Loc, _ l: String, _ r: String, remembered: Pair?) -> NotchLyricsEarSwitch<String> {
+            to.earSwitch(current: Pair(left: l, right: r), remembered: remembered, lyrics: "lyrics", fallback: fallback, lyric: lyric)
+        }
+        expectEqual(go(.ears, "title", "artist", remembered: nil),
+                    NotchLyricsEarSwitch(ears: Pair(left: "lyrics", right: "lyrics"), remembered: Pair(left: "title", right: "artist")),
+                    "歌词放在: 选耳朵时两耳都设成歌词,记住原来的模块")
+        expectEqual(go(.ears, "nextLine", "title", remembered: nil).remembered, Pair(left: "nextLine", right: "title"),
+                    "歌词放在: 只放下一句时还不是耳朵档,选耳朵照样换成两耳歌词并记住")
+        expectEqual(go(.ears, "currentLine", "nextLine", remembered: Pair(left: "title", right: "none")),
+                    NotchLyricsEarSwitch(ears: Pair(left: "currentLine", right: "nextLine"), remembered: Pair(left: "title", right: "none")),
+                    "歌词放在: 已经是耳朵档(自己配的组合)时再选耳朵不动")
+        expectEqual([go(.lyricRow, "lyrics", "lyrics", remembered: Pair(left: "title", right: "artist")),
+                     go(.hidden, "lyrics", "lyrics", remembered: Pair(left: "title", right: "artist")),
+                     go(.topRow, "lyrics", "lyrics", remembered: Pair(left: "title", right: "artist"))].map(\.ears),
+                    Array(repeating: Pair(left: "title", right: "artist"), count: 3),
+                    "歌词放在: 从耳朵切回别的档,两耳回到切换前的模块")
+        expectEqual(go(.lyricRow, "lyrics", "lyrics", remembered: Pair(left: "title", right: "artist")).remembered == nil, true,
+                    "歌词放在: 用过的记忆清掉")
+        expectEqual([go(.lyricRow, "lyrics", "lyrics", remembered: nil).ears,
+                     go(.lyricRow, "currentLine", "title", remembered: nil).ears,
+                     go(.lyricRow, "lyrics", "nextLine", remembered: Pair(left: "currentLine", right: "player")).ears,
+                     go(.lyricRow, "player", "lyrics", remembered: Pair(left: "title", right: "lyrics")).ears],
+                    [Pair(left: "artwork", right: "none"), Pair(left: "artwork", right: "title"),
+                     Pair(left: "artwork", right: "nextLine"), Pair(left: "player", right: "none")],
+                    "歌词放在: 只换画当前句的那只耳朵;没记住或记住的也画当前句时换成默认模块,下一句和别的模块不动")
+        expectEqual([go(.topRow, "title", "nextLine", remembered: Pair(left: "album", right: "none")),
+                     go(.hidden, "artwork", "none", remembered: nil)],
+                    [NotchLyricsEarSwitch(ears: Pair(left: "title", right: "nextLine"), remembered: Pair(left: "album", right: "none")),
+                     NotchLyricsEarSwitch(ears: Pair(left: "artwork", right: "none"), remembered: nil)],
+                    "歌词放在: 别的档之间切时耳朵和记忆都不动")
+        func edited(_ before: Pair, _ after: Pair, _ remembered: Pair?) -> Pair? {
+            Loc.rememberedAfterEarEdit(before: before, after: after, remembered: remembered, lyric: lyric)
+        }
+        expectEqual([edited(Pair(left: "title", right: "artist"), Pair(left: "currentLine", right: "artist"), nil),
+                     edited(Pair(left: "lyrics", right: "lyrics"), Pair(left: "title", right: "lyrics"), Pair(left: "album", right: "none")),
+                     edited(Pair(left: "currentLine", right: "artist"), Pair(left: "title", right: "artist"), Pair(left: "album", right: "none")),
+                     edited(Pair(left: "title", right: "artist"), Pair(left: "nextLine", right: "artist"), Pair(left: "album", right: "none"))],
+                    [Pair(left: "title", right: "artist"), Pair(left: "album", right: "none"), nil, Pair(left: "album", right: "none")],
+                    "歌词放在: 在耳朵浮层里改出耳朵档时记住改之前的两耳,改出耳朵档时清掉,不进不出时不动")
 
         typealias T = NotchTopRowLyrics
         expectEqual(T.fit(steadyWidth: 322, earWidth: 28, cardPadding: 10),
@@ -519,7 +575,7 @@ func runNotchTests() {
                     && sourceHas(topRowView, ".modifier(NotchCardLayerActive(active: controller.showsEarLyrics))")
                     && sourceHas(topRowView, "let leftModule: NotchEarModule = collapsed ? .artwork : playback.leftEar")
                     && sourceHas(topRowView, "let rightModule: NotchEarModule = collapsed ? .none : playback.rightEar"), true,
-                    "耳朵歌词(契约): 歌词耳朵放得下时按「歌词对齐」靠边,只在稳态显示(只切透明度),收起态耳朵不按配置画")
+                    "耳朵歌词(契约): 歌词耳朵放得下时按「耳朵里对齐」靠边,只在稳态显示(只切透明度),收起态耳朵不按配置画")
         let notchFeedSrc = app("UI/NotchPlayback.swift"), lyricRowSrc = app("UI/NotchLyricsView+LyricRow.swift")
         expectEqual(sourceHas(notchFeedSrc, "let line = NotchEarLyricLines.followingLine(lyrics, secondary: secondary)\n return karaoke ? line : line?.lineLevel\n }\n .gated(by: live, assign: \\.followingLine, on: self)")
                     && sourceHas(topRowView, "let line = kind == .current ? playback.displayLine : playback.followingLine")
@@ -541,9 +597,10 @@ func runNotchTests() {
                     && sourceHas(stage, "NotchLyricsWindowController.contentWidth(\nbaseWidth: CGFloat(baseWidth), notchWidth: chrome.notchWidth, contentTopInset: chrome.contentTopInset)")
                     && sourceHas(stage, "return Double(NotchLyricsWindowController.contentWidth(baseWidth: CGFloat(baseWidth), notchWidth: geo?.notchWidth ?? 0,"), true,
                     "耳朵歌词(契约): 真窗口、编辑台、快捷面板读数的稳态宽都是设定宽过耳朵下限,耳朵里放没放歌词同一条路")
-        expectEqual(sourceHas(settingsRows, "NotchEarModule.currentLineInEar(left: settings.notchLeftEar, right: settings.notchRightEar) {\n SettingsNote { Text(L10n.t(\"左耳或右耳已显示当前句，此项不生效\")) }")
+        expectEqual(sourceHas(settingsRows, "if location == .ears, let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {\n SettingsNote { Text(note) }")
+                    && !settingsRows.contains("此项不生效")
                     && sourceHas(debugLinks, "if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchLeftEar = module }"), true,
-                    "耳朵歌词(契约): 设置里说明歌词行这一项被耳朵当前句顶掉;调试深链能改左右耳")
+                    "耳朵歌词(契约): 歌词在耳朵里时「歌词放在」直接是耳朵档、下面一句说两耳组合,不再写「此项不生效」;调试深链能改左右耳")
         // 耳朵「歌词」两耳轮流(05 章决策 163)。
         typealias E = NotchEarLyricLines
         expectEqual([E.currentOnLeft(shownIndex: 0, lineIndex: nil, hasFollowingLine: true),
@@ -668,7 +725,7 @@ func runNotchTests() {
                         [600, nil, nil], "耳朵滚动: 开唱窗口时长扣提前量,太短或不知道时为 nil(退回固定速度)")
         }
         do {
-            // 「歌词对齐」:靠中间 = 左耳靠右、右耳靠左(加这一项之前的样子,默认);靠两侧 = 左耳靠左、右耳靠右。
+            // 「耳朵里对齐」:靠中间 = 左耳靠右、右耳靠左(加这一项之前的样子,默认);靠两侧 = 左耳靠左、右耳靠右。
             typealias A = NotchEarLyricsAlignment
             expectEqual([A.inner.side(leftEar: true), A.inner.side(leftEar: false), A.outer.side(leftEar: true), A.outer.side(leftEar: false)],
                         [.trailing, .leading, .leading, .trailing], "耳朵歌词对齐: 靠中间贴刘海一侧,靠两侧贴屏幕外侧")
@@ -678,8 +735,8 @@ func runNotchTests() {
             let rowSrc = app("UI/NotchLyricsView+LyricRow.swift"), topSrc = app("UI/NotchLyricsView+TopRow.swift")
             expectEqual([sourceHas(settingsSrc, "static let defaultNotchEarLyricsAlignment = NotchEarLyricsAlignment.default"),
                          sourceHas(settingsSrc, "notchEarLyricsAlignment = defaults.string(forKey: Keys.notchEarLyricsAlignment)\n .flatMap(NotchEarLyricsAlignment.init(rawValue:)) ?? Self.defaultNotchEarLyricsAlignment"),
-                         sourceHas(rowsSrc, "if current.earLyric != nil {\n SettingsRowGroup { NotchEarLyricsAlignmentRow() }\n }")
-                            && sourceHas(rowsSrc, "if current.earLyric != nil {\n CardDivider()\n NotchEarLyricsAlignmentRow()\n }"),
+                         sourceHas(app("SettingsView.swift"), "if location == .ears {\n NotchEarLyricsAlignmentRow()\n } else {\n NotchLyricsAlignmentRow()\n }")
+                            && rowsSrc.components(separatedBy: "NotchEarLyricsAlignmentRow()").count == 1,
                          sourceHas(rowsSrc, "SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,\n options: NotchEarLyricsAlignment.allCases,"),
                          sourceHas(rowsSrc, "settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment"),
                          sourceHas(app("UI/NotchPlayback.swift"), "s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },"),
@@ -688,7 +745,7 @@ func runNotchTests() {
                          sourceHas(app("Settings/DebugDeepLinks.swift"), "if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }"),
                          sourceHas(app("UI/NotchLyricsWindowController.swift"), "\"earLyricsAlignment\": AppSettings.shared.notchEarLyricsAlignment.rawValue,")],
                         Array(repeating: true, count: 10),
-                        "耳朵歌词对齐(契约): 存取与默认、选了歌词模块的耳朵浮层(含全部设置)有这一行、恢复默认、渲染读同一份、调试深链与 debug/state")
+                        "耳朵歌词对齐(契约): 存取与默认、只在「歌词行」组选了耳朵时有这一行(左右耳浮层不再各放一行)、恢复默认、渲染读同一份、调试深链与 debug/state")
             // 等着的那句(有逐字)跟当前句同一份颜色,只是停着;整行歌词的等待句不滚(still)、当前句按窗口配速。
             let earRow = sourceBody("func earLyricRow(_ line: SyncedLyricLine, kind: NotchLyricLineKind, side: LyricDuet.Side)", in: rowSrc)
             expectEqual([sourceHas(earRow, "base = karaokeUnsungColor(fg)\n fill = fg\n (paused, window, still, rainbow) = (motion == .waiting || !running || playback.currentLineFillSettled,"),
@@ -721,18 +778,48 @@ func runNotchTests() {
                     && sourceHas(cardModifiers, ".opacity(fades && !shown ? 0 : 1)\n .onAppear {\n guard fades, !shown else { return }\n withAnimation(.easeOut(duration: Self.duration)) { shown = true }")
                     && !topRowView.contains("ZStack {\n singleLyricLine") && !cardModifiers.contains("NotchEarLyricTurn"),
                     true, "耳朵轮流(契约): 每只耳朵一个图层行、按句子认身份,轮到等着的那句时原地转正;新来的等待句淡入、走掉的当场消失")
-        let earNotes = sourceBody("var earLyricNote: String?", in: display)
-        expectEqual(sourceHas(settingsRows, "if let note = current.earLyricNote {\n SettingsNote { Text(note) }\n }")
-                    && sourceHas(earNotes, "case .lyrics: return L10n.t(\"两只耳朵都选歌词时逐句左右轮流，唱到的那句染色\")")
-                    && sourceHas(earNotes, "case .currentLine: return L10n.t(\"显示正在唱的那句\")")
-                    && sourceHas(earNotes, "case .nextLine: return L10n.t(\"显示接下来要唱的那句\")")
-                    && sourceHas(earNotes, "default: return nil"), true,
-                    "耳朵轮流(契约): 「显示内容」下面只说选中的那一档,歌词 / 当前句 / 下一句各一句,别的模块不说")
+        let earNotes = sourceBody("static func earLyricsNote(left: NotchEarModule, right: NotchEarModule) -> String?", in: display)
+        expectEqual(sourceHas(settingsRows, "if current.earLyric != nil,\n let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {\n SettingsNote { Text(note) }\n }")
+                    && sourceHas(earNotes, "if left == .lyrics, right == .lyrics { return L10n.t(\"左右耳轮流显示，唱到的那句染色\") }")
+                    && sourceHas(earNotes, "let lines = NotchEarLyricLines.resolve(left: left.earLyric, right: right.earLyric, currentOnLeft: true)")
+                    && sourceHas(earNotes, "case (.current?, .next?): return L10n.t(\"左耳显示当前句，右耳显示下一句\")")
+                    && sourceHas(earNotes, "case (.current?, nil): return L10n.t(\"左耳显示当前句\")")
+                    && sourceHas(earNotes, "case (nil, .next?): return L10n.t(\"右耳显示下一句\")")
+                    && sourceHas(earNotes, "case (nil, nil): return nil")
+                    && !display.contains("earLyricNote:"), true,
+                    "耳朵轮流(契约): 「显示内容」下面和「歌词放在 · 耳朵」下面是同一句按两耳组合说的话,按各耳实际画哪一句说,不再每只耳朵各写一句")
         expectEqual(sourceHas(settings, "notchShowLyrics = (defaults.object(forKey: Keys.notchShowLyrics) as? Bool) ?? Self.defaultNotchShowLyrics")
                     && sourceHas(settings, "notchLyricsInTopRow = (defaults.object(forKey: Keys.notchLyricsInTopRow) as? Bool) ?? Self.defaultNotchLyricsInTopRow")
                     && !settings.contains("removeObject(forKey: Keys.notchShowLyrics)")
                     && sourceHas(settings, "static let defaultNotchLyricsInTopRow = false"), true,
                     "歌词三档(契约): 旧的「收起时显示歌词」原样读,新加的「放在顶行」默认关,升级上来的配置不改写")
+        // 「歌词放在」四档(05 章决策 172):合成设置的读写、设置页按档露出哪几行、刘海屏顶行一键改放耳朵、快捷面板同一个设置。
+        let locationProperty = sourceBody("var notchLyricsLocation: NotchLyricsLocation {", in: settings)
+        let lyricRows = sourceBody("struct NotchLyricRowSettingsRows: View", in: app("SettingsView.swift"))
+        let quick = app("MenuBar/MenuBarPanelQuickSettings.swift")
+        let placementWrite = locationProperty.range(of: "notchLyricsPlacement = placement")
+        let earWrite = locationProperty.range(of: "notchLeftEar = change.ears.left")
+        expectEqual([sourceHas(locationProperty, "get { NotchLyricsLocation(placement: notchLyricsPlacement, left: notchLeftEar.earLyric, right: notchRightEar.earLyric) }"),
+                     sourceHas(locationProperty, "lyrics: .lyrics, fallback: NotchEarPair(left: Self.defaultNotchLeftEar, right: Self.defaultNotchRightEar),"),
+                     placementWrite != nil && earWrite != nil && placementWrite!.lowerBound < earWrite!.lowerBound,
+                     sourceHas(lyricRows, "if location != .hidden {\n NotchBehaviorToggleTile(item: .karaoke)\n }"),
+                     sourceHas(lyricRows, "if location == .lyricRow {\n NotchBehaviorToggleTile(item: .lyricRowArtwork)\n NotchBehaviorToggleTile(item: .lyricRowFade)\n }"),
+                     sourceHas(lyricRows, "if location == .lyricRow {\n SettingsRowGroup { VStack(spacing: 0) { secondaryRows } }\n SettingsRowGroup { VStack(spacing: 0) { sizeRows } }"),
+                     sourceHas(lyricRows, "if location == .lyricRow {\n CardDivider()\n secondaryRows\n CardDivider()\n sizeRows"),
+                     sourceHas(settingsRows, "trailingWrapsBelow: true\n ) {\n SettingsGlassTabPicker(selection: $settings.notchLyricsLocation,\n options: NotchLyricsLocation.allCases,"),
+                     sourceHas(settingsRows, "} else if location == .topRow, targetHasNotch {"),
+                     sourceHas(settingsRows, "Button(L10n.t(\"改放耳朵\")) { settings.notchLyricsLocation = .ears }"),
+                     sourceHas(settingsRows, "settings.notchEarsBeforeEarLyrics = nil"),
+                     sourceHas(settingsRows, "let remembered = NotchLyricsLocation.rememberedAfterEarEdit("),
+                     sourceHas(quick, "PanelGlassMenuPicker(selection: $settings.notchLyricsLocation,\n options: NotchLyricsLocation.allCases, label: { $0.displayName })"),
+                     sourceHas(quick, "if location != .ears {\n alignmentRow(selection: $settings.notchLyricsAlignment,"),
+                     !quick.contains("$settings.notchLyricsPlacement"),
+                     sourceHas(stage, "case .ears: parts.append(L10n.t(\"耳朵歌词\"))"),
+                     sourceHas(stage, "if location == .lyricRow, settings.notchFadeLyricRowOnHover {"),
+                     sourceHas(debugLinks, "if let lyricsLocation { AppSettings.shared.notchLyricsLocation = lyricsLocation }"),
+                     sourceHas(controller, "\"lyricsLocation\": AppSettings.shared.notchLyricsLocation.rawValue,")],
+                    Array(repeating: true, count: 19),
+                    "歌词放在(契约): 四档由三档和左右耳合成、先写三档再换耳朵;设置页只露出这一档用得到的行;刘海屏顶行一键改放耳朵;恢复默认清记忆、耳朵浮层改模块时记住;快捷面板与摘要按同一档;调试深链与 debug/state")
     }
 
     // ---- NotchCardLayout:卡片宽高、各块画不画、收起判据(真窗口和编辑台读同一份,05 章决策 109)----

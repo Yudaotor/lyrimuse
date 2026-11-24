@@ -304,7 +304,7 @@ Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac k
 - Cài đặt: Hiển thị lời › Notch › Phong cách
 - Cài đặt: Hiển thị lời › Notch › Màn hình
 - Cài đặt: Hiển thị lời › Notch › Tai trái
-- Cài đặt: Hiển thị lời › Notch › Dòng lời › Hiện lời khi thu gọn
+- Cài đặt: Hiển thị lời › Notch › Dòng lời › Lời hiện ở
 - Cài đặt: Phím tắt › Hiện/ẩn lời trên Notch
 - Cài đặt: Phím tắt › Xem nhanh Notch
 - Cài đặt: Hiển thị lời › Notch › Khi mở rộng › Tác vụ nhanh
@@ -1134,12 +1134,12 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 349
 ### Hiển thị lời › Notch › Tai trái
 
 - **Sóng âm**: Mỗi lúc chỉ hiện ở một bên
-- **Căn lời**: Dùng chung cho cả hai tai
 - **Nhảy theo nhạc**: Nhảy theo âm thanh đang phát từ trình phát, cần cho phép ghi âm thanh hệ thống; chỉ đọc âm lượng, không lưu âm thanh
 
 ### Hiển thị lời › Notch › Dòng lời
 
-- **Hiện lời khi thu gọn**
+- **Lời hiện ở**
+- **Căn lời hai bên**
 - **Căn chỉnh**
 - **Màu lời**
 - **Dòng phụ**

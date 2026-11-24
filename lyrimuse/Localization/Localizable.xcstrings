@@ -248105,97 +248105,97 @@
         }
       }
     },
-    "收起时显示歌词" : {
+    "歌词放在" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liedtext eingeklappt zeigen"
+            "value" : "Liedtext in"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show Lyrics When Collapsed"
+            "value" : "Show Lyrics In"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar letra al contraer"
+            "value" : "Mostrar letra en"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paroles en mode réduit"
+            "value" : "Paroles dans"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "छोटा होने पर बोल दिखाएँ"
+            "value" : "बोल कहाँ दिखें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra testo se compresso"
+            "value" : "Testo in"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "折りたたみ時に歌詞を表示"
+            "value" : "歌詞の表示位置"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "접었을 때 가사 표시"
+            "value" : "가사 위치"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letra no modo recolhido"
+            "value" : "Letra em"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст в свернутом виде"
+            "value" : "Где текст"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงเนื้อเพลงเมื่อยุบ"
+            "value" : "แสดงเนื้อเพลงที่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daraltıldığında Sözleri Göster"
+            "value" : "Sözlerin Yeri"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показувати текст у згорнутому вигляді"
+            "value" : "Де текст"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiện lời khi thu gọn"
+            "value" : "Lời hiện ở"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "收起時顯示歌詞"
+            "value" : "歌詞放在"
           }
         }
       }
@@ -313257,103 +313257,103 @@
         }
       }
     },
-    "当前屏幕有刘海，可改在左耳或右耳显示当前句" : {
+    "当前屏幕有刘海，顶行放不下歌词" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Bildschirm hat eine Notch. Die aktuelle Zeile kann stattdessen im linken oder rechten Ohr erscheinen"
+            "value" : "Dieser Bildschirm hat eine Notch, oben ist kein Platz für Liedtext"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This screen has a notch. Show the current line in the left or right ear instead"
+            "value" : "This screen has a notch, so the top row has no room for lyrics"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta pantalla tiene notch. Puedes mostrar la línea actual a la izquierda o a la derecha"
+            "value" : "Esta pantalla tiene notch y la fila superior no tiene espacio para la letra"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet écran a une encoche : affichez plutôt la ligne actuelle à gauche ou à droite"
+            "value" : "Cet écran a une encoche : pas de place pour les paroles en haut"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस स्क्रीन में नॉच है। मौजूदा पंक्ति बाएँ या दाएँ कान में दिखाई जा सकती है"
+            "value" : "इस स्क्रीन में नॉच है, ऊपरी पंक्ति में बोल के लिए जगह नहीं है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo schermo ha il notch. Puoi mostrare la riga attuale a sinistra o a destra"
+            "value" : "Questo schermo ha il notch: in alto non c’è spazio per il testo"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この画面にはノッチがあります。左耳または右耳に現在の行を表示できます"
+            "value" : "この画面にはノッチがあるため、上段に歌詞を表示できません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "현재 화면에 노치가 있습니다. 왼쪽 귀 또는 오른쪽 귀에 현재 줄을 표시할 수 있습니다"
+            "value" : "현재 화면에 노치가 있어 상단 행에 가사를 표시할 수 없습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta tela tem notch. Mostre a linha atual no ouvido esquerdo ou direito"
+            "value" : "Esta tela tem notch e não há espaço para a letra no topo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У этого экрана есть вырез. Текущую строку можно показать слева или справа"
+            "value" : "У этого экрана есть вырез, сверху тексту не хватает места"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "หน้าจอนี้มีรอยบาก แสดงบรรทัดปัจจุบันที่ฝั่งซ้ายหรือฝั่งขวาแทนได้"
+            "value" : "หน้าจอนี้มีรอยบาก แถวบนไม่มีที่สำหรับเนื้อเพลง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu ekranda çentik var. Geçerli satırı sol veya sağ kulakta gösterebilirsiniz"
+            "value" : "Bu ekranda çentik var, üst satırda sözlere yer yok"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей екран має виріз. Поточний рядок можна показати зліва або справа"
+            "value" : "Цей екран має виріз, угорі текстові бракує місця"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Màn hình hiện tại có notch, có thể hiển thị dòng hiện tại ở tai trái hoặc tai phải"
+            "value" : "Màn hình hiện tại có notch, hàng trên không đủ chỗ cho lời"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前屏幕有刘海，可改在左耳或右耳显示当前句"
+            "value" : "当前屏幕有刘海，顶行放不下歌词"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目前螢幕有瀏海，可改在左耳或右耳顯示目前這句"
+            "value" : "目前螢幕有瀏海，頂行放不下歌詞"
           }
         }
       }
@@ -313459,507 +313459,507 @@
         }
       }
     },
-    "左耳或右耳已显示当前句，此项不生效" : {
+    "右耳显示当前句" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das linke oder rechte Ohr zeigt bereits die aktuelle Zeile, daher hat diese Einstellung keine Wirkung"
+            "value" : "Das rechte Ohr zeigt die aktuelle Zeile"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The left or right ear already shows the current line, so this setting has no effect"
+            "value" : "The right ear shows the current line"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La izquierda o la derecha ya muestra la línea actual, así que este ajuste no tiene efecto"
+            "value" : "La derecha muestra la línea actual"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La gauche ou la droite affiche déjà la ligne actuelle : ce réglage n’a pas d’effet"
+            "value" : "La droite affiche la ligne actuelle"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बायाँ या दायाँ कान पहले से मौजूदा पंक्ति दिखा रहा है, इसलिए इस सेटिंग का असर नहीं है"
+            "value" : "दाएँ कान में मौजूदा पंक्ति"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La sinistra o la destra mostra già la riga attuale, quindi questa impostazione non ha effetto"
+            "value" : "A destra la riga attuale"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左耳または右耳に現在の行を表示中のため、この設定は無効です"
+            "value" : "右耳に現在の行を表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "왼쪽 귀 또는 오른쪽 귀에 현재 줄이 표시되어 이 설정은 적용되지 않습니다"
+            "value" : "오른쪽 귀에 현재 줄 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido esquerdo ou direito já mostra a linha atual, então este ajuste não tem efeito"
+            "value" : "O ouvido direito mostra a linha atual"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слева или справа уже показывается текущая строка, поэтому этот параметр не действует"
+            "value" : "Справа текущая строка"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ฝั่งซ้ายหรือฝั่งขวาแสดงบรรทัดปัจจุบันอยู่แล้ว การตั้งค่านี้จึงไม่มีผล"
+            "value" : "ฝั่งขวาแสดงบรรทัดปัจจุบัน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sol veya sağ kulak geçerli satırı zaten gösterdiği için bu ayarın etkisi yok"
+            "value" : "Sağ kulakta geçerli satır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Зліва або справа вже показується поточний рядок, тому цей параметр не діє"
+            "value" : "Справа поточний рядок"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tai trái hoặc tai phải đã hiển thị dòng hiện tại nên mục này không có tác dụng"
+            "value" : "Tai phải hiện dòng hiện tại"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左耳或右耳已显示当前句，此项不生效"
+            "value" : "右耳显示当前句"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左耳或右耳已顯示目前這句，此項目不生效"
+            "value" : "右耳顯示目前這句"
           }
         }
       }
     },
-    "左右耳共用这一项" : {
+    "右耳显示下一句" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gilt für beide Ohren"
+            "value" : "Das rechte Ohr zeigt die nächste Zeile"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shared by both ears"
+            "value" : "The right ear shows the next line"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se aplica a ambos lados"
+            "value" : "La derecha muestra la línea siguiente"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Commun aux deux côtés"
+            "value" : "La droite affiche la ligne suivante"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दोनों कानों के लिए एक ही सेटिंग"
+            "value" : "दाएँ कान में अगली पंक्ति"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comune a entrambi i lati"
+            "value" : "A destra la riga successiva"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左右の耳で共通の設定です"
+            "value" : "右耳に次の行を表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "양쪽 귀가 함께 사용합니다"
+            "value" : "오른쪽 귀에 다음 줄 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compartilhado pelos dois ouvidos"
+            "value" : "O ouvido direito mostra a próxima linha"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Общая для обеих сторон"
+            "value" : "Справа следующая строка"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้ร่วมกันทั้งสองฝั่ง"
+            "value" : "ฝั่งขวาแสดงบรรทัดถัดไป"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İki kulak için ortaktır"
+            "value" : "Sağ kulakta sonraki satır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Спільна для обох боків"
+            "value" : "Справа наступний рядок"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dùng chung cho cả hai tai"
+            "value" : "Tai phải hiện dòng tiếp theo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左右耳共用这一项"
+            "value" : "右耳显示下一句"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左右耳共用這一項"
+            "value" : "右耳顯示下一句"
           }
         }
       }
     },
-    "两只耳朵都选歌词时逐句左右轮流，唱到的那句染色" : {
+    "左右耳轮流显示，唱到的那句染色" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigen beide Ohren Liedtext, wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf"
+            "value" : "Die Zeilen wechseln zwischen linkem und rechtem Ohr, die gesungene Zeile leuchtet auf"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When both ears show Lyrics, lines alternate left and right, and the line being sung lights up"
+            "value" : "Lines alternate between the left and right ears, and the line being sung lights up"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si ambos lados muestran Letra, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina"
+            "value" : "Las líneas se alternan entre izquierda y derecha y la que se canta se ilumina"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si les deux côtés affichent Paroles, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire"
+            "value" : "Les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दोनों कानों में गीत के बोल चुनने पर पंक्तियाँ बारी-बारी से बाएँ और दाएँ दिखती हैं, और गाई जा रही पंक्ति रंगीन होती है"
+            "value" : "पंक्तियाँ बारी-बारी से बाएँ और दाएँ कान में दिखती हैं, और गाई जा रही पंक्ति रंगीन होती है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se entrambi i lati mostrano Testo, le righe si alternano tra sinistra e destra e quella cantata si illumina"
+            "value" : "Le righe si alternano tra sinistra e destra e quella cantata si illumina"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左右の耳を両方「歌詞」にすると行ごとに左右交互に表示し、歌っている行に色が付きます"
+            "value" : "左右の耳に交互に表示し、歌っている行に色が付きます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "양쪽 귀를 모두 가사로 하면 줄마다 좌우로 번갈아 표시되고, 부르는 줄에 색이 입혀집니다"
+            "value" : "좌우 귀에 번갈아 표시되고, 부르는 줄에 색이 입혀집니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com os dois ouvidos em Letra, as linhas se alternam entre esquerda e direita e a que está sendo cantada se acende"
+            "value" : "As linhas se alternam entre os ouvidos esquerdo e direito e a que está sendo cantada se acende"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Если с обеих сторон выбран «Текст», строки чередуются слева и справа, а исполняемая подсвечивается"
+            "value" : "Строки чередуются слева и справа, а исполняемая подсвечивается"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อทั้งสองฝั่งเลือกเนื้อเพลง บรรทัดจะสลับซ้ายขวาทีละบรรทัด และบรรทัดที่กำลังร้องจะเปลี่ยนสี"
+            "value" : "บรรทัดสลับซ้ายขวาทีละบรรทัด และบรรทัดที่กำลังร้องจะเปลี่ยนสี"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İki kulakta da Şarkı Sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir"
+            "value" : "Satırlar sırayla sol ve sağ kulakta görünür, söylenen satır renklenir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Якщо з обох боків вибрано «Текст», рядки чергуються зліва й справа, а виконуваний підсвічується"
+            "value" : "Рядки чергуються зліва й справа, а виконуваний підсвічується"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi cả hai tai đều chọn Lời bài hát, các dòng lần lượt hiện bên trái và bên phải, dòng đang hát sẽ sáng lên"
+            "value" : "Các dòng lần lượt hiện ở tai trái và tai phải, dòng đang hát sẽ sáng lên"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "两只耳朵都选歌词时逐句左右轮流，唱到的那句染色"
+            "value" : "左右耳轮流显示，唱到的那句染色"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兩隻耳朵都選歌詞時逐句左右輪流，唱到的那句染色"
+            "value" : "左右耳輪流顯示，唱到的那句染色"
           }
         }
       }
     },
-    "显示正在唱的那句" : {
+    "左耳显示当前句" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt die gerade gesungene Zeile"
+            "value" : "Das linke Ohr zeigt die aktuelle Zeile"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows the line being sung"
+            "value" : "The left ear shows the current line"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra la línea que se está cantando"
+            "value" : "La izquierda muestra la línea actual"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Affiche la ligne chantée en ce moment"
+            "value" : "La gauche affiche la ligne actuelle"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अभी गाई जा रही पंक्ति दिखाता है"
+            "value" : "बाएँ कान में मौजूदा पंक्ति"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra la riga che si sta cantando"
+            "value" : "A sinistra la riga attuale"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌っている行を表示します"
+            "value" : "左耳に現在の行を表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "지금 부르는 줄을 표시합니다"
+            "value" : "왼쪽 귀에 현재 줄 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra a linha que está sendo cantada"
+            "value" : "O ouvido esquerdo mostra a linha atual"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывает строку, которая звучит сейчас"
+            "value" : "Слева текущая строка"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงบรรทัดที่กำลังร้อง"
+            "value" : "ฝั่งซ้ายแสดงบรรทัดปัจจุบัน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şu an söylenen satırı gösterir"
+            "value" : "Sol kulakta geçerli satır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показує рядок, який звучить зараз"
+            "value" : "Зліва поточний рядок"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiện dòng đang hát"
+            "value" : "Tai trái hiện dòng hiện tại"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示正在唱的那句"
+            "value" : "左耳显示当前句"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示正在唱的那句"
+            "value" : "左耳顯示目前這句"
           }
         }
       }
     },
-    "显示接下来要唱的那句" : {
+    "左耳显示下一句" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt die als Nächstes gesungene Zeile"
+            "value" : "Das linke Ohr zeigt die nächste Zeile"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows the line coming up next"
+            "value" : "The left ear shows the next line"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra la línea que viene a continuación"
+            "value" : "La izquierda muestra la línea siguiente"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Affiche la ligne qui vient ensuite"
+            "value" : "La gauche affiche la ligne suivante"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आगे गाई जाने वाली पंक्ति दिखाता है"
+            "value" : "बाएँ कान में अगली पंक्ति"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra la riga che viene subito dopo"
+            "value" : "A sinistra la riga successiva"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次に歌う行を表示します"
+            "value" : "左耳に次の行を表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음에 부를 줄을 표시합니다"
+            "value" : "왼쪽 귀에 다음 줄 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra a próxima linha a ser cantada"
+            "value" : "O ouvido esquerdo mostra a próxima linha"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывает строку, которая прозвучит следующей"
+            "value" : "Слева следующая строка"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงบรรทัดที่จะร้องต่อไป"
+            "value" : "ฝั่งซ้ายแสดงบรรทัดถัดไป"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sıradaki satırı gösterir"
+            "value" : "Sol kulakta sonraki satır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показує рядок, який прозвучить наступним"
+            "value" : "Зліва наступний рядок"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiện dòng sẽ hát tiếp theo"
+            "value" : "Tai trái hiện dòng tiếp theo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示接下来要唱的那句"
+            "value" : "左耳显示下一句"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示接下來要唱的那句"
+            "value" : "左耳顯示下一句"
           }
         }
       }
@@ -314772,103 +314772,103 @@
         }
       }
     },
-    "歌词对齐" : {
+    "耳朵里对齐" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ausrichtung"
+            "value" : "Ausrichtung in Ohren"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrics Alignment"
+            "value" : "Alignment in Ears"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alineación"
+            "value" : "Alineación a los lados"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alignement"
+            "value" : "Alignement sur les côtés"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अलाइनमेंट"
+            "value" : "दोनों ओर अलाइनमेंट"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Allineamento"
+            "value" : "Allineamento ai lati"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞の揃え方"
+            "value" : "耳での揃え方"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사 정렬"
+            "value" : "귀 안 정렬"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alinhamento"
+            "value" : "Alinhamento nas orelhas"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выравнивание"
+            "value" : "Выравнивание по бокам"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "จัดแนวเนื้อเพลง"
+            "value" : "จัดแนวสองข้าง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hizalama"
+            "value" : "Yanlarda Hizalama"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вирівнювання"
+            "value" : "Вирівнювання з боків"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Căn lời"
+            "value" : "Căn lời hai bên"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌词对齐"
+            "value" : "耳朵里对齐"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞對齊"
+            "value" : "耳朵裡對齊"
           }
         }
       }
@@ -317394,6 +317394,612 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "QQ 音樂的介面拒絕了請求（可能被限流或風控），並非這首歌曲無歌詞，稍後重試通常可恢復"
+          }
+        }
+      }
+    },
+    "改放耳朵" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den Ohren zeigen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Ears"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar a los lados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher sur les côtés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोनों ओर दिखाएँ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra ai lati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耳に表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "귀에 표시"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar nas orelhas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать по бокам"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ย้ายไปสองข้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanlarda Göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати з боків"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang hai bên"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改放耳朵"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改放耳朵"
+          }
+        }
+      }
+    },
+    "耳朵歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liedtext in Ohren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics in Ears"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra a los lados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paroles sur les côtés"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोनों ओर बोल"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo ai lati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耳に歌詞"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "귀 가사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra nas orelhas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст по бокам"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงสองข้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yanlarda Sözler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст з боків"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời ở hai bên"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耳朵歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "耳朵歌詞"
+          }
+        }
+      }
+    },
+    "左耳显示当前句，右耳显示下一句" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das linke Ohr zeigt die aktuelle Zeile, das rechte die nächste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The left ear shows the current line, the right ear the next line"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La izquierda muestra la línea actual y la derecha la siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La gauche affiche la ligne actuelle, la droite la suivante"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाएँ कान में मौजूदा पंक्ति, दाएँ कान में अगली पंक्ति"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sinistra la riga attuale, a destra la successiva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左耳に現在の行、右耳に次の行を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼쪽 귀에 현재 줄, 오른쪽 귀에 다음 줄 표시"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ouvido esquerdo mostra a linha atual e o direito, a próxima"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слева текущая строка, справа следующая"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฝั่งซ้ายแสดงบรรทัดปัจจุบัน ฝั่งขวาแสดงบรรทัดถัดไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol kulakta geçerli satır, sağ kulakta sonraki satır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зліва поточний рядок, справа наступний"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tai trái hiện dòng hiện tại, tai phải hiện dòng tiếp theo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左耳显示当前句，右耳显示下一句"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左耳顯示目前這句，右耳顯示下一句"
+          }
+        }
+      }
+    },
+    "左耳显示下一句，右耳显示当前句" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das linke Ohr zeigt die nächste Zeile, das rechte die aktuelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The left ear shows the next line, the right ear the current line"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La izquierda muestra la línea siguiente y la derecha la actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La gauche affiche la ligne suivante, la droite la ligne actuelle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाएँ कान में अगली पंक्ति, दाएँ कान में मौजूदा पंक्ति"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sinistra la riga successiva, a destra quella attuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左耳に次の行、右耳に現在の行を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼쪽 귀에 다음 줄, 오른쪽 귀에 현재 줄 표시"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O ouvido esquerdo mostra a próxima linha e o direito, a atual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Слева следующая строка, справа текущая"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฝั่งซ้ายแสดงบรรทัดถัดไป ฝั่งขวาแสดงบรรทัดปัจจุบัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol kulakta sonraki satır, sağ kulakta geçerli satır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зліва наступний рядок, справа поточний"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tai trái hiện dòng tiếp theo, tai phải hiện dòng hiện tại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左耳显示下一句，右耳显示当前句"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左耳顯示下一句，右耳顯示目前這句"
+          }
+        }
+      }
+    },
+    "两耳都显示当前句" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beide Ohren zeigen die aktuelle Zeile"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both ears show the current line"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambos lados muestran la línea actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux côtés affichent la ligne actuelle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोनों कानों में मौजूदा पंक्ति"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrambi i lati mostrano la riga attuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両耳に現在の行を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양쪽 귀에 현재 줄 표시"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os dois ouvidos mostram a linha atual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С обеих сторон текущая строка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทั้งสองฝั่งแสดงบรรทัดปัจจุบัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İki kulakta da geçerli satır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З обох боків поточний рядок"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả hai tai hiện dòng hiện tại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两耳都显示当前句"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩耳都顯示目前這句"
+          }
+        }
+      }
+    },
+    "两耳都显示下一句" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beide Ohren zeigen die nächste Zeile"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both ears show the next line"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambos lados muestran la línea siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les deux côtés affichent la ligne suivante"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दोनों कानों में अगली पंक्ति"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrambi i lati mostrano la riga successiva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両耳に次の行を表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "양쪽 귀에 다음 줄 표시"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os dois ouvidos mostram a próxima linha"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С обеих сторон следующая строка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทั้งสองฝั่งแสดงบรรทัดถัดไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İki kulakta da sonraki satır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З обох боків наступний рядок"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả hai tai hiện dòng tiếp theo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两耳都显示下一句"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩耳都顯示下一句"
           }
         }
       }

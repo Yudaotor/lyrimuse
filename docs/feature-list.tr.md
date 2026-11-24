@@ -304,7 +304,7 @@ Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; ç
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Stil
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Ekran
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Sol Kulak
-- Ayarlar: Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı › Daraltıldığında Sözleri Göster
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı › Sözlerin Yeri
 - Ayarlar: Klavye Kestirmeleri › Çentik Sözlerini Göster/Gizle
 - Ayarlar: Klavye Kestirmeleri › Çentiği Geçici Olarak Genişlet
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Genişletildiğinde › Hızlı Eylemler
@@ -1134,12 +1134,12 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 349. Bir ayara 
 ### Şarkı Sözü Görünümü › Çentik › Sol Kulak
 
 - **Ses Dalgası**: Aynı anda yalnızca bir tarafta gösterilir
-- **Hizalama**: İki kulak için ortaktır
 - **Müzikle Hareket Et**: Çalardan gelen sese göre hareket eder; Lyrimuse’un sistem sesini kaydetmesine izin vermeniz gerekir. Yalnızca ses düzeyi okunur, ses kaydedilmez
 
 ### Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı
 
-- **Daraltıldığında Sözleri Göster**
+- **Sözlerin Yeri**
+- **Yanlarda Hizalama**
 - **Hizalama**
 - **Şarkı Sözü Rengi**
 - **İkinci Satır**

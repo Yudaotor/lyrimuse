@@ -397,11 +397,12 @@
 "专辑：%@" = "da %@";
 "丢帧" = "Scartati";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "I due numeri vengono da due endpoint di Last.fm: la riga somma track.getInfo (con autocorrect) sulla famiglia di grafie, mentre il dettaglio elenca le grafie esatte tramite user.getTrackScrobbles. Una differenza di solito indica che una grafia è stata unita solo da una parte";
-"两只耳朵都选歌词时逐句左右轮流，唱到的那句染色" = "Se entrambi i lati mostrano Testo, le righe si alternano tra sinistra e destra e quella cantata si illumina";
 "两条独立匹配的歌词一致" = "I testi associati separatamente sono identici";
 "两者各项得分完全相同，按歌词源顺序排列" = "Punteggi identici su ogni criterio; in ordine di fonte";
 "两者同分" = "Stesso punteggio per entrambi";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Sono entrambe versioni live, ma l’album di questo risultato corrisponde a un’altra esibizione (per esempio un altro tour), quindi il timing non combacerà con questa registrazione";
+"两耳都显示下一句" = "Entrambi i lati mostrano la riga successiva";
+"两耳都显示当前句" = "Entrambi i lati mostrano la riga attuale";
 "两首探测曲均无响应，该源目前可能不可用" = "Nessuno dei due brani di prova ha risposto: questa fonte al momento potrebbe non essere disponibile";
 "个人 API Key" = "API Key personale";
 "个人是一串数字，群组以 -100 开头" = "Un numero per una persona; i gruppi iniziano con -100";
@@ -847,6 +848,8 @@
 "右对齐" = "Destra";
 "右移" = "Sposta a destra";
 "右耳" = "Destra";
+"右耳显示下一句" = "A destra la riga successiva";
+"右耳显示当前句" = "A destra la riga attuale";
 "右键点按主题可重命名、用当前配色覆盖或删除" = "Fai clic con il tasto destro su un tema per rinominarlo, sovrascriverlo con i colori attuali o eliminarlo";
 "各处是否显示译文，在「歌词显示」中设置" = "Se mostrare le traduzioni nei vari punti si imposta in “Visualizzazione testo”";
 "各处显示为纯音乐，不自动搜索歌词" = "Mostrato come strumentale ovunque, senza ricerca automatica del testo";
@@ -1143,11 +1146,14 @@
 "左上角显示歌名、歌手和封面" = "Mostra titolo, artista e illustrazione in alto a sinistra";
 "左侧" = "Sinistra";
 "左侧颜色" = "Colore sinistro";
-"左右耳共用这一项" = "Comune a entrambi i lati";
+"左右耳轮流显示，唱到的那句染色" = "Le righe si alternano tra sinistra e destra e quella cantata si illumina";
 "左对齐" = "Sinistra";
 "左移" = "Sposta a sinistra";
 "左耳" = "Sinistra";
-"左耳或右耳已显示当前句，此项不生效" = "La sinistra o la destra mostra già la riga attuale, quindi questa impostazione non ha effetto";
+"左耳显示下一句" = "A sinistra la riga successiva";
+"左耳显示下一句，右耳显示当前句" = "A sinistra la riga successiva, a destra quella attuale";
+"左耳显示当前句" = "A sinistra la riga attuale";
+"左耳显示当前句，右耳显示下一句" = "A sinistra la riga attuale, a destra la successiva";
 "已下载" = "Scaricato";
 "已下载 %@ / %@" = "%@ di %@ scaricati";
 "已下载的动态封面占用的磁盘空间；清除后再次显示时会重新下载" = "Spazio su disco delle illustrazioni animate scaricate; ciò che viene cancellato si riscarica alla prossima visualizzazione";
@@ -1373,7 +1379,7 @@
 "当前动态" = "Attività";
 "当前句" = "Riga attuale";
 "当前启用的其余歌词源未应答：%@" = "Altre fonti attive senza risposta: %@";
-"当前屏幕有刘海，可改在左耳或右耳显示当前句" = "Questo schermo ha il notch. Puoi mostrare la riga attuale a sinistra o a destra";
+"当前屏幕有刘海，顶行放不下歌词" = "Questo schermo ha il notch: in alto non c’è spazio per il testo";
 "当前播放器不支持喜欢" = "Questo player non supporta i preferiti";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Il tuo player indica questo brano come strumentale, quindi nessun risultato viene usato";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "È un estratto di un album DJ Mix (il titolo ha il tag [Mixed] e l’album (DJ Mix)). Questi brani sono tagliati da un set completo, con transizioni prima e dopo e una durata diversa, quindi il timing del testo originale non può allinearsi, e nessuna fonte dei testi fornisce il timing della versione mixata";
@@ -1635,9 +1641,9 @@
 "收听高峰 %@" = "Picco %@";
 "收起" = "Contrai";
 "收起与隐藏" = "Comprimi e nascondi";
-"收起时显示歌词" = "Mostra testo se compresso";
 "收起面板后生效" = "Si applica alla chiusura del pannello";
 "改回跟随「全部播放器」" = "Segui di nuovo “Tutti i player”";
+"改放耳朵" = "Mostra ai lati";
 "改过歌词或调过时间轴偏移的歌曲" = "Brani di cui hai modificato il testo o regolato l’offset del timing";
 "放大字号" = "Aumenta dimensione font";
 "放大悬浮歌词字号" = "Ingrandisci testo fluttuante";
@@ -1780,7 +1786,6 @@
 "显示在歌词下方" = "Mostrata sotto il testo";
 "显示在菜单栏右侧" = "Mostrato a destra nella barra dei menu";
 "显示封面" = "Mostra illustrazione";
-"显示接下来要唱的那句" = "Mostra la riga che viene subito dopo";
 "显示控制" = "Visualizzazione";
 "显示播放控制" = "Mostra controlli";
 "显示桌面悬浮歌词" = "Mostra testo fluttuante";
@@ -1788,7 +1793,6 @@
 "显示歌曲简介" = "Mostra note brano";
 "显示歌词" = "Mostra testo";
 "显示歌词偏移" = "Mostra offset testo";
-"显示正在唱的那句" = "Mostra la riga che si sta cantando";
 "显示每一句的译文，没有译文的句子显示原文" = "Mostra la traduzione di ogni riga; le righe senza traduzione mostrano l’originale";
 "显示灵动岛歌词" = "Mostra testo nel notch";
 "显示简介" = "Mostra informazioni";
@@ -2091,7 +2095,6 @@
 "歌词列表" = "Elenco testi";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, tocca prima ✕ a sinistra per chiudere il testo";
 "歌词同步" = "Testo sincronizzato";
-"歌词对齐" = "Allineamento";
 "歌词导入" = "Importazione testi";
 "歌词已同步显示" = "Testo visualizzato";
 "歌词布局" = "Layout testo";
@@ -2114,6 +2117,7 @@
 "歌词引擎的原始日志，供自行排查" = "Il log grezzo del motore dei testi, per risolvere i problemi da te";
 "歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色" = "Il testo scorre da sinistra a destra nei colori dell’arcobaleno, scurito su una barra dei menu chiara; i colori di sistema tornano mentre il menu è aperto";
 "歌词提前" = "Anticipa testo";
+"歌词放在" = "Testo in";
 "歌词文件夹" = "Cartella testi";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Spazio su disco usato dalla cartella dei testi e dal file dei record locali";
 "歌词文字与 %@ 相同" = "Stesso testo di %@";
@@ -2561,6 +2565,8 @@
 "耗时" = "Durata";
 "耗时%@，可随时停止" = "Richiede %@; puoi interrompere in qualsiasi momento";
 "耳朵" = "Orecchie";
+"耳朵歌词" = "Testo ai lati";
+"耳朵里对齐" = "Allineamento ai lati";
 "联动" = "Avvio e uscita";
 "联网搜索候选歌词" = "Cerca testi online";
 "联网逐首搜索，可随时停止" = "Cerca online un brano alla volta; puoi interrompere in qualsiasi momento";

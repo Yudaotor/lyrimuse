@@ -587,6 +587,8 @@ final class AppSettings: ObservableObject {
         static let notchLyricRowHeight = "np:notchLyricRowHeight"
         static let notchLeftEar = "np:notchLeftEar"
         static let notchRightEar = "np:notchRightEar"
+        static let notchLeftEarBeforeEarLyrics = "np:notchLeftEarBeforeEarLyrics"
+        static let notchRightEarBeforeEarLyrics = "np:notchRightEarBeforeEarLyrics"
         static let notchEarLyricsAlignment = "np:notchEarLyricsAlignment"
         static let notchScreenID = "np:notchScreenID"
         static let notchAllScreens = "np:notchAllScreens"
@@ -1827,6 +1829,40 @@ final class AppSettings: ObservableObject {
             let storage = newValue.storage
             if let inTopRow = storage.inTopRow, inTopRow != notchLyricsInTopRow { notchLyricsInTopRow = inTopRow }
             if storage.showsLyrics != notchShowLyrics { notchShowLyrics = storage.showsLyrics }
+        }
+    }
+    /// 「歌词放在」四档,由三档 `notchLyricsPlacement` 和左右耳合成(`NotchLyricsLocation`),不另存。见 05 章决策 172。
+    /// 写的时候先写三档、再写记忆和耳朵:离开「耳朵」时中间那一拍耳朵还在画当前句,歌词行按不显示画,不会先冒出来一下。
+    var notchLyricsLocation: NotchLyricsLocation {
+        get { NotchLyricsLocation(placement: notchLyricsPlacement, left: notchLeftEar.earLyric, right: notchRightEar.earLyric) }
+        set {
+            let change = newValue.earSwitch(
+                current: NotchEarPair(left: notchLeftEar, right: notchRightEar), remembered: notchEarsBeforeEarLyrics,
+                lyrics: .lyrics, fallback: NotchEarPair(left: Self.defaultNotchLeftEar, right: Self.defaultNotchRightEar),
+                lyric: \.earLyric)
+            if let placement = newValue.placement, placement != notchLyricsPlacement { notchLyricsPlacement = placement }
+            if change.remembered != notchEarsBeforeEarLyrics { notchEarsBeforeEarLyrics = change.remembered }
+            if change.ears.left != notchLeftEar { notchLeftEar = change.ears.left }
+            if change.ears.right != notchRightEar { notchRightEar = change.ears.right }
+        }
+    }
+    /// 进「耳朵」档之前两只耳朵的模块,切回别的档时换回去(`notchLyricsLocation` 的 setter、左右耳浮层改模块时写)。
+    /// 不是用户设置:不进遥测和设置页,两个键要么都有、要么都没有,恢复默认时清掉。
+    var notchEarsBeforeEarLyrics: NotchEarPair<NotchEarModule>? {
+        get {
+            guard let left = defaults.string(forKey: Keys.notchLeftEarBeforeEarLyrics).flatMap(NotchEarModule.init(rawValue:)),
+                  let right = defaults.string(forKey: Keys.notchRightEarBeforeEarLyrics).flatMap(NotchEarModule.init(rawValue:))
+            else { return nil }
+            return NotchEarPair(left: left, right: right)
+        }
+        set {
+            if let newValue {
+                defaults.set(newValue.left.rawValue, forKey: Keys.notchLeftEarBeforeEarLyrics)
+                defaults.set(newValue.right.rawValue, forKey: Keys.notchRightEarBeforeEarLyrics)
+            } else {
+                defaults.removeObject(forKey: Keys.notchLeftEarBeforeEarLyrics)
+                defaults.removeObject(forKey: Keys.notchRightEarBeforeEarLyrics)
+            }
         }
     }
     /// 有动态封面的专辑要不要让封面动起来。

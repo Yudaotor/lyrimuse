@@ -235,8 +235,10 @@ final class SettingsSearchRouter: ObservableObject {
         case "menuBar.secondaryRomanization": return s.menuBarSecondaryChoice == .romanization
         case "menuBar.fillColorShown": return s.menuBarLyricsKaraoke || s.menuBarLyricsIconPosition != .off
         case "menuBar.colorRowsShown": return !s.menuBarLyricsRainbow || s.menuBarLyricsIconPosition != .off
-        case "notch.showLyrics": return s.notchShowLyrics
-        case "notch.lyricRowShown": return s.notchLyricsPlacement == .belowRow
+        case "notch.showLyrics": return s.notchLyricsLocation != .hidden
+        case "notch.lyricLineShown": return s.notchLyricsLocation == .lyricRow || s.notchLyricsLocation == .topRow
+        case "notch.lyricsInEars": return s.notchLyricsLocation == .ears
+        case "notch.lyricRowShown": return s.notchLyricsLocation == .lyricRow
         case "notch.lyricRowArtwork": return s.notchLyricRowShowsArtwork
         case "notch.expandedNextLine": return !s.notchSecondaryLine.hidesExpandedNextLinePreview
         case "notch.secondaryTranslation": return s.notchSecondaryLine == .translation
@@ -244,7 +246,6 @@ final class SettingsSearchRouter: ObservableObject {
         case "notch.lyricList": return s.notchExpandedLyricList
         case "notch.lyricListOff": return !s.notchExpandedLyricList
         case "notch.equalizer": return s.notchShowsEqualizer && RealAudioMeter.isSupported
-        case "notch.leftEarLyrics": return s.notchLeftEar.earLyric != nil
         case "overlay.karaoke": return s.overlayLyricsKaraoke
         case "overlay.notRainbow": return !s.overlayRainbow
         case "overlay.stroke": return s.textStrokeEnabled

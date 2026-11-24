@@ -326,6 +326,11 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/notch-behavior?lyrics=below"), link("lyrimuse://debug/notch-behavior?ignore-notch=0")],
                     [nil, .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, ignoreNotch: false))],
                     "debug: 歌词三档只认 rawValue;单带 ignore-notch 也认")
+        expectEqual([link("lyrimuse://debug/notch-behavior?lyrics-at=ears"), link("lyrimuse://debug/notch-behavior?lyrics-at=lyricRow"),
+                     link("lyrimuse://debug/notch-behavior?lyrics-at=ear")],
+                    [.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsLocation: .ears)),
+                     .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsLocation: .lyricRow)), nil],
+                    "debug: 「歌词放在」四档只认 rawValue,单带也认(05 章决策 172)")
         expectEqual(link("lyrimuse://debug/notch-behavior?expanded-width=468"),
                     .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, expandedWidth: 468)),
                     "debug: 单带展开宽也认(05 章决策 159)")
@@ -1094,6 +1099,8 @@ func runDeepLinkTests() {
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, leftEar: "currentLine", rightEar: "nextLine")),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, width: 320.5)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, width: 256, expandedWidth: 468)),
+            .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsLocation: .ears)),
+            .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsLocation: .hidden)),
             .debug(.knockout(leg: .voxScript, on: false)), .debug(.knockout(leg: .systemArtwork, on: true)),
             .debug(.reportingSwitchHint(bundleID: "com.tencent.QQMusic")),
             .debug(.menuBarCenter(center: true, ignoreNotch: true)), .debug(.menuBarCenter(center: false, ignoreNotch: nil)),

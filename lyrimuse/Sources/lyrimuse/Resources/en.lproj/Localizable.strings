@@ -397,11 +397,12 @@
 "专辑：%@" = "on %@";
 "丢帧" = "Dropped";
 "两个数字来自 Last.fm 的两个接口：行上的次数由 track.getInfo（autocorrect）按写法族求和，明细由 user.getTrackScrobbles 按精确写法逐条列出。两者不一致通常是因为某种写法只在其中一边被合并" = "The two numbers come from two Last.fm endpoints: the row sums track.getInfo (with autocorrect) over the spelling family, while the breakdown lists exact spellings via user.getTrackScrobbles. A gap usually means one spelling was merged on only one side";
-"两只耳朵都选歌词时逐句左右轮流，唱到的那句染色" = "When both ears show Lyrics, lines alternate left and right, and the line being sung lights up";
 "两条独立匹配的歌词一致" = "Independently matched lyrics are identical";
 "两者各项得分完全相同，按歌词源顺序排列" = "Both scored identically on every term; listed in source order";
 "两者同分" = "Both scored the same";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Both are live versions, but this candidate’s album points to a different performance (such as another tour), so its timing won’t line up with this recording";
+"两耳都显示下一句" = "Both ears show the next line";
+"两耳都显示当前句" = "Both ears show the current line";
 "两首探测曲均无响应，该源目前可能不可用" = "Neither probe track got a response — this source may currently be unavailable";
 "个人 API Key" = "Personal API Key";
 "个人是一串数字，群组以 -100 开头" = "A number for a person; groups start with -100";
@@ -847,6 +848,8 @@
 "右对齐" = "Right";
 "右移" = "Move Right";
 "右耳" = "Right Ear";
+"右耳显示下一句" = "The right ear shows the next line";
+"右耳显示当前句" = "The right ear shows the current line";
 "右键点按主题可重命名、用当前配色覆盖或删除" = "Right-click a theme to rename it, overwrite it with the current colors, or delete it";
 "各处是否显示译文，在「歌词显示」中设置" = "Whether each place shows translations is set in Lyrics Display";
 "各处显示为纯音乐，不自动搜索歌词" = "Shown as Instrumental everywhere, and lyrics aren’t searched for automatically";
@@ -1143,11 +1146,14 @@
 "左上角显示歌名、歌手和封面" = "Shows the title, artist and artwork in the top-left corner";
 "左侧" = "Left";
 "左侧颜色" = "Left Color";
-"左右耳共用这一项" = "Shared by both ears";
+"左右耳轮流显示，唱到的那句染色" = "Lines alternate between the left and right ears, and the line being sung lights up";
 "左对齐" = "Left";
 "左移" = "Move Left";
 "左耳" = "Left Ear";
-"左耳或右耳已显示当前句，此项不生效" = "The left or right ear already shows the current line, so this setting has no effect";
+"左耳显示下一句" = "The left ear shows the next line";
+"左耳显示下一句，右耳显示当前句" = "The left ear shows the next line, the right ear the current line";
+"左耳显示当前句" = "The left ear shows the current line";
+"左耳显示当前句，右耳显示下一句" = "The left ear shows the current line, the right ear the next line";
 "已下载" = "Downloaded";
 "已下载 %@ / %@" = "%@ of %@ downloaded";
 "已下载的动态封面占用的磁盘空间；清除后再次显示时会重新下载" = "Disk space used by downloaded animated artwork; anything cleared downloads again the next time it’s shown";
@@ -1373,7 +1379,7 @@
 "当前动态" = "Activity";
 "当前句" = "Current Line";
 "当前启用的其余歌词源未应答：%@" = "Other enabled sources did not respond: %@";
-"当前屏幕有刘海，可改在左耳或右耳显示当前句" = "This screen has a notch. Show the current line in the left or right ear instead";
+"当前屏幕有刘海，顶行放不下歌词" = "This screen has a notch, so the top row has no room for lyrics";
 "当前播放器不支持喜欢" = "This player doesn’t support favorites";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Your player marks this track as instrumental, so no candidate is used";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "This is a segment of a DJ Mix album (the title is tagged [Mixed] and the album (DJ Mix)). Such tracks are cut from a full set with transitions on either side and a different length, so the original lyrics’ timing can’t line up, and no lyrics source provides timing for the mixed version";
@@ -1635,9 +1641,9 @@
 "收听高峰 %@" = "Busiest %@";
 "收起" = "Collapse";
 "收起与隐藏" = "Collapse & Hide";
-"收起时显示歌词" = "Show Lyrics When Collapsed";
 "收起面板后生效" = "Takes effect after this panel closes";
 "改回跟随「全部播放器」" = "Follow “All Players” Again";
+"改放耳朵" = "Show in Ears";
 "改过歌词或调过时间轴偏移的歌曲" = "Songs whose lyrics you edited or whose timing offset you adjusted";
 "放大字号" = "Increase Font Size";
 "放大悬浮歌词字号" = "Increase Floating Lyrics Font Size";
@@ -1780,7 +1786,6 @@
 "显示在歌词下方" = "Shown under the lyrics";
 "显示在菜单栏右侧" = "Shown on the right of the menu bar";
 "显示封面" = "Show Artwork";
-"显示接下来要唱的那句" = "Shows the line coming up next";
 "显示控制" = "Display";
 "显示播放控制" = "Show Playback Controls";
 "显示桌面悬浮歌词" = "Show Desktop Floating Lyrics";
@@ -1788,7 +1793,6 @@
 "显示歌曲简介" = "Show Song Notes";
 "显示歌词" = "Show Lyrics";
 "显示歌词偏移" = "Show Lyrics Offset";
-"显示正在唱的那句" = "Shows the line being sung";
 "显示每一句的译文，没有译文的句子显示原文" = "Shows each line’s translation; lines without one show the original";
 "显示灵动岛歌词" = "Show Notch Lyrics";
 "显示简介" = "Show Info";
@@ -2091,7 +2095,6 @@
 "歌词列表" = "Lyric List";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first";
 "歌词同步" = "Synced Lyrics";
-"歌词对齐" = "Lyrics Alignment";
 "歌词导入" = "Lyrics Import";
 "歌词已同步显示" = "Lyrics are showing";
 "歌词布局" = "Lyrics Layout";
@@ -2114,6 +2117,7 @@
 "歌词引擎的原始日志，供自行排查" = "The lyrics engine’s raw log, for your own troubleshooting";
 "歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色" = "Lyrics flow left to right in rainbow colors, darkened on a light menu bar; system colors return while the menu is open";
 "歌词提前" = "Advance Lyrics";
+"歌词放在" = "Show Lyrics In";
 "歌词文件夹" = "Lyrics Folder";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Disk space used by the lyrics folder and the local records file";
 "歌词文字与 %@ 相同" = "Same lyrics text as %@";
@@ -2561,6 +2565,8 @@
 "耗时" = "Time taken";
 "耗时%@，可随时停止" = "Takes %@; you can stop at any time";
 "耳朵" = "Ears";
+"耳朵歌词" = "Lyrics in Ears";
+"耳朵里对齐" = "Alignment in Ears";
 "联动" = "Launch & Quit";
 "联网搜索候选歌词" = "Search Online for Lyrics";
 "联网逐首搜索，可随时停止" = "Searches online one song at a time; you can stop at any time";

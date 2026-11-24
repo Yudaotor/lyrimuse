@@ -1150,7 +1150,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "shownSecondaryLine": PlaybackCoordinator.shared.shownSecondaryLine(
                     settings.notchSecondaryLine, fallback: settings.notchSecondaryFallback).rawValue,
                 "lyricRowHeight": lyricRowHeight,
-                "lyricsPlacement": lyricsPlacement.rawValue, "notchWidth": notchWidth,
+                "lyricsPlacement": lyricsPlacement.rawValue, "lyricsLocation": AppSettings.shared.notchLyricsLocation.rawValue,
+                "notchWidth": notchWidth,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
                 "leftEar": leftEarModule.rawValue, "rightEar": rightEarModule.rawValue,
