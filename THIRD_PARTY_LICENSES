@@ -21,7 +21,8 @@ Contents/Resources/。
 
   7. SponsorBlock 片段数据                  — CC-BY-NC-SA-4.0 (App 运行时按需查询,只在本机使用)
 
-静态链接进辅助可执行文件 lyrimuse-plugin-host 的 Go 模块(这个可执行文件由仓库构建,目前还不随包分发):
+静态链接进辅助可执行文件 lyrimuse-plugin-host 的 Go 模块(这个可执行文件由仓库构建,随 .app 分发,
+在 Contents/Resources/lyrimuse-plugin-host;引擎和 App 的可执行文件里不带它们):
 
   9. goja                                  — MIT           (github.com/dop251/goja)
  10. regexp2                               — MIT           (github.com/dlclark/regexp2/v2)

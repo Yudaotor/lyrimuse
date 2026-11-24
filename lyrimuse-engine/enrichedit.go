@@ -141,6 +141,8 @@ type enrichEditResult struct {
 	OK      bool   `json:"ok"`
 	Error   string `json:"error,omitempty"`
 	Changed int    `json:"changed"`
+	// purge_plugin_source(pluginsourcepurge.go):Changed 是清空了几首,Scrubbed 是别的条目里去掉它留下的东西的有几条。
+	Scrubbed int `json:"scrubbed,omitempty"`
 	// probe_file_lyrics / write_file_lyrics:ErrorCode 是 lyricswriteback.go 里的错误码,FilePath 是解开软链接之后的
 	// 文件,FileHasLyrics 是文件里原本有没有歌词(probe)。
 	ErrorCode     string `json:"error_code,omitempty"`
@@ -206,6 +208,9 @@ func applyEnrichEdit(req enrichEditRequest) enrichEditResult {
 		out = splitSongEdit(req.Keys, time.Now())
 	case "resolve_manual_conflict":
 		out = resolveManualConflictEdit(req.Key, time.Now())
+	case "count_plugin_source", "purge_plugin_source":
+		// 按来源整批清,落盘、删文件、出站状态都自己管(pluginsourcepurge.go)。
+		return applyPluginSourceEdit(req)
 	case "probe_file_lyrics", "write_file_lyrics":
 		// 只改音频文件,不动缓存;读缓存、写文件都在锁外。
 		return applyLyricsWritebackEdit(req)

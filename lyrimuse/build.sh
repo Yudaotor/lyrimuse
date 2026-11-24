@@ -340,6 +340,10 @@ ENGINE_LABEL="com.lyrimuse.collector"
 # 歌词引擎在包里的可执行文件名(= 进程名),跟 LyrimuseIdentity.engineExecutableName 逐字一致。换包时正在跑的
 # 旧进程可能还叫 collector:等旧进程退出、记旧 pid 这两处按 ENGINE_PATH_PATTERN 两个名字都认。
 ENGINE_NAME="lyrimuse-engine"
+# 跑歌词源插件脚本的宿主进程,跟引擎同一个 Go 模块(cmd/plugin-host)。引擎只认自己可执行文件同目录下这个名字
+# (pluginHostExecutablePath),所以它跟引擎并排放在 Contents/Resources/。
+PLUGIN_HOST_NAME="lyrimuse-plugin-host"
+PLUGIN_HOST_VERSION_VAR="github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/pluginhost.version"
 ENGINE_PATH_PATTERN="Contents/Resources/(collector|$ENGINE_NAME)"
 LOG_FILE="$HOME/Library/Logs/Lyrimuse/lyrimuse.log"
 # 展示版本(CFBundleShortVersionString)= tag 去掉 v:X.Y.Z 或 X.Y.Z-alpha|beta|rc.N。更新检查走 Sparkle
@@ -598,6 +602,7 @@ cmux_stage 0.55 "编译引擎"
 ENGINE_GOTOOLCHAIN="$(sed -n 's/^toolchain //p' ../lyrimuse-engine/go.mod)"
 [ -n "$ENGINE_GOTOOLCHAIN" ] || { echo "!! lyrimuse-engine/go.mod 里没有 toolchain 行" >&2; exit 1; }
 ENGINE_SLICES=()
+PLUGIN_HOST_SLICES=()
 for arch in $ARCHES; do
   case "$arch" in
     arm64) goarch=arm64 ;;
@@ -622,8 +627,15 @@ for arch in $ARCHES; do
   (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
     go build -trimpath -ldflags "-s -w -X main.clientVersion=$APP_VERSION" -o "$out" .)
   ENGINE_SLICES+=("$out")
+  # plugin-host:同一个模块里的另一个可执行文件,版本号注入它自己的变量(握手时报给引擎)。必须保持内部链接:
+  # 不带 -linkmode=external,依赖里也没有 cgo(internal/pluginhost 的单测钉着);外部链接会把最低系统版本写成构建机的。
+  host_out="$FAT_DIR/$PLUGIN_HOST_NAME-$arch"
+  (cd ../lyrimuse-engine && GOTOOLCHAIN="$ENGINE_GOTOOLCHAIN" GOOS=darwin GOARCH="$goarch" \
+    go build -trimpath -ldflags "-s -w -X $PLUGIN_HOST_VERSION_VAR=$APP_VERSION" -o "$host_out" ./cmd/plugin-host)
+  PLUGIN_HOST_SLICES+=("$host_out")
 done
 merge_slices "$FAT_DIR/$ENGINE_NAME" "${ENGINE_SLICES[@]}"
+merge_slices "$FAT_DIR/$PLUGIN_HOST_NAME" "${PLUGIN_HOST_SLICES[@]}"
 
 verify_source_snapshot "编译之后"
 # 编译到这里就完了,后面组装、签名、重启都轻,把全机重活闸让给排队的人。
@@ -665,6 +677,13 @@ codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/$ENGINE_NAME"
 # plist 还写着 …/Resources/collector:更新装好、App 还没重新打开、对账还没改写 plist 的那段时间,launchd 靠它照常
 # 拉起引擎。删掉它之前要确认已经没人停在旧 plist 上(见 docs/features 15 章「歌词引擎的可执行文件改名」)。
 ln -s "$ENGINE_NAME" "$APP_DIR/Contents/Resources/collector"
+
+# plugin-host 跟引擎并排。先删再拷再补签的三步跟引擎一样(lipo 会让 go build 自带的签名失效、覆盖同一个 inode 会踩
+# 内核的签名缓存)。别给它 entitlements:带 App Sandbox 的 entitlement 时它一启动就被系统结束,引擎那头握手不成、
+# 插件全部用不了。见 15 章决策 134。
+rm -f "$APP_DIR/Contents/Resources/$PLUGIN_HOST_NAME"
+cp "$FAT_DIR/$PLUGIN_HOST_NAME" "$APP_DIR/Contents/Resources/$PLUGIN_HOST_NAME"
+codesign --force --sign "$SIGN_ID" "$APP_DIR/Contents/Resources/$PLUGIN_HOST_NAME"
 
 # 端上歌词翻译小助手。引擎(Go)调不了 Apple 的 Translation 框架,所以拆成这个独立的
 # Swift 可执行文件,由引擎按自身可执行文件的相对路径调起 —— 跟 media-control 同一
@@ -927,8 +946,8 @@ for png in Sources/lyrimuse/Resources/*.png; do
   cp "$png" "$APP_DIR/Contents/Resources/$(basename "$png")"
 done
 # 第三方许可证全文随 .app 一起分发。这不是可选的礼貌:打进来的 media-control /
-# mediaremote-adapter 是 BSD-3-Clause,Sparkle 和 KeyboardShortcuts 是 MIT,三者的
-# 二进制分发条款都要求随附版权声明与许可证文本。仓库根那份是唯一来源,这里只拷。
+# mediaremote-adapter 是 BSD-3-Clause,Sparkle 和 KeyboardShortcuts 是 MIT,静态链接进 plugin-host 的几个 Go 模块是
+# MIT / BSD / Apache-2.0,它们的二进制分发条款都要求随附版权声明与许可证文本。仓库根那份是唯一来源,这里只拷。
 cp ../THIRD_PARTY_LICENSES "$APP_DIR/Contents/Resources/THIRD_PARTY_LICENSES"
 # 「本次更新」卡片读包里这份取当前版本那一节(WhatsNewCenter.currentNotes),仓库根那份是唯一来源;
 # 简体、英文以外的界面语言读 release-notes/<语言包>.json 的译文,整个目录照搬。
@@ -1081,6 +1100,16 @@ echo "    signature valid"
 # 一遍，而不是假设。
 codesign -v "$APP_DIR/Contents/Resources/$ENGINE_NAME"
 echo "    $ENGINE_NAME signature valid"
+codesign -v "$APP_DIR/Contents/Resources/$PLUGIN_HOST_NAME"
+echo "    $PLUGIN_HOST_NAME signature valid"
+# 签完跑一次真的:包里的引擎拉起包里的 plugin-host,握手、复核沙箱、加载一个示例脚本。这里只警告(发布构建由
+# package.sh 硬拦):构建本身跑在别的沙箱里时它套不上自己的沙箱,不等于包坏了。退出码 3 是包里不含本机架构、没验。
+plugin_host_check=0
+./scripts/check-plugin-host.sh "$APP_DIR" || plugin_host_check=$?
+case "$plugin_host_check" in
+  0 | 3) ;;
+  *) echo "!! 包里的 $PLUGIN_HOST_NAME 没跑起来:歌词源插件在这个包里用不了(发布构建会在 package.sh 这一步失败)" >&2 ;;
+esac
 
 # 架构自检:把包里每个 Mach-O 的架构列出来,并在"要求 universal 却有文件只剩一个架构"时
 # 明确报出来。加这一步的直接原因是 v1.0.0~v1.2.0 三个版本都在没人察觉的情况下发成了

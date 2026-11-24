@@ -380,6 +380,41 @@ func TestScanInstalledPluginsRereadsOnlyChangedFiles(t *testing.T) {
 	}
 }
 
+// meta.json 里引擎不读的键(App 自己放的展示用的东西:名字、版本、安装时间……)不管是什么类型都不影响解析和加载。键名
+// 不分大小写地对:跟引擎读的六个键只差大小写的也算那个键,App 起键名时要避开。
+func TestPluginMetaIgnoresKeysTheEngineDoesNotRead(t *testing.T) {
+	const core = `"sourceURL":"https://plugins.example/a.js","sha256":"` + "abababababababababababababababababababababababababababababababab" + `",
+		"hosts":["lyrics.example"],"limits":{"fetchTop":5},"rounds":"onDemand","externalIds":["spotify"]`
+	plain, err := parsePluginMeta([]byte("{" + core + "}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	extras := `"name":"Example Lyrics","version":"1.2.0","installedAt":"2026-11-24T12:00:00Z","updatedAt":1763953200,"author":null,
+		"enabled":false,"homepage":["https://example.com"],"confirmed":{"hosts":["evil.example"],"sha256":"x"},"apiVersion":9,"id":7,"provides":"x"`
+	for name, raw := range map[string]string{"多出来的键在后面": "{" + core + "," + extras + "}", "多出来的键在前面": "{" + extras + "," + core + "}"} {
+		with, err := parsePluginMeta([]byte(raw))
+		if err != nil || !reflect.DeepEqual(with, plain) {
+			t.Errorf("%s:解出来该跟没有这些键时一样:%+v %v", name, with, err)
+		}
+	}
+	if _, err := parsePluginMeta([]byte(`{"Rounds":"sometimes",` + core + "}")); err != nil {
+		t.Errorf("同一个键写了两遍时后面那个为准:%v", err)
+	}
+	if _, err := parsePluginMeta([]byte("{" + core + `,"Rounds":"sometimes"}`)); err == nil {
+		t.Error("只差大小写的键名算引擎读的那个键(这里是 rounds 的取值不合规)")
+	}
+
+	root := t.TempDir()
+	fixture := pluginFixture{id: "org.example.display", meta: map[string]any{
+		"name": "Example Lyrics", "version": "9.9.9", "installedAt": 1763953200, "notes": map[string]any{"a": []any{1, "x", nil}}, "enabled": false,
+	}}
+	fixture.install(t, root, "")
+	got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil)[0]
+	if !got.loadable() || got.Manifest.Version != "1.0.0" || got.Manifest.Name != "Fixture org.example.display" {
+		t.Errorf("带着展示用的键照常加载,名字和版本以清单为准:%q %q %+v", got.Reason, got.Detail, got.Manifest)
+	}
+}
+
 // meta.json 里引擎读的几项:安装来源只认 https 地址的主机,限额没写的是默认值。
 func TestParsePluginMeta(t *testing.T) {
 	meta, err := parsePluginMeta([]byte(`{"sourceURL":"https://Plugins.Example:8443/a.js","sha256":"` + strings.Repeat("ab", 32) + `",

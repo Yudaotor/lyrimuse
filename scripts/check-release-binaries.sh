@@ -7,7 +7,7 @@
 # 1. 主程序弱导入的系统符号(dyld_info -fixups 里标 [weak-import] 的)除了 Swift 符号和 Swift 运行时 / libSystem 自己
 #    管的那几个,只许出现白名单里的。弱导入的常量在旧系统上是空地址,`#available` 外面直接读它就是启动即崩;
 #    新出现一个就得先确认每个读它的地方都在版本判断里面,再加进白名单。
-# 2. 自己编的 Mach-O(主程序、引擎、两个命令行工具、nowplaying-clients 的 dylib)和随包 media-control 的两个 Mach-O
+# 2. 自己编的 Mach-O(主程序、引擎、plugin-host、两个命令行工具、nowplaying-clients 的 dylib)和随包 media-control 的两个 Mach-O
 #    写的最低系统版本(minos)不高于 Info.plist 的 LSMinimumSystemVersion。dyld 不因 minos 高于运行系统拒载,但编译器
 #    按 minos 把新系统才有的符号写成强引用,旧系统上找不到符号就加载失败;App 不报错,只是那一项功能没了。
 #    media-control 的 minos 跟着 Homebrew bottle 的系统代号走:lyrimuse/scripts/fetch-media-control.sh 钉的 arm64_sonoma /
@@ -38,6 +38,7 @@ allowed_weak=(
 own_binaries=(
   "Contents/MacOS/lyrimuse"
   "Contents/Resources/lyrimuse-engine"
+  "Contents/Resources/lyrimuse-plugin-host"
   "Contents/Resources/lyrics-translate"
   "Contents/Resources/lyrics-romanize"
   "Contents/Resources/nowplaying-clients/libnowplaying-clients.dylib"

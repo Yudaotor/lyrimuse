@@ -1387,4 +1387,17 @@ if (reach !== "undefined,undefined,undefined,undefined") throw new Error("the sa
 			}
 		})
 	}
+	// 装机和打包时拿来试包里那份 plugin-host 的示例脚本(lyrimuse/scripts/check-plugin-host.sh)。
+	t.Run("packaging check", func(t *testing.T) {
+		t.Parallel()
+		path := filepath.Join(root, "packaging-check.js")
+		if err := os.WriteFile(path, []byte(packagingCheckPlugin(t)), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		report, code := pluginValidate(env, path, pluginValidateOptions{})
+		if code != 0 || !report.OK || !report.Load.Performed || !slices.Equal(report.Load.Exports, []string{"search"}) ||
+			len(report.Errors) != 0 || len(report.Warnings) != 0 {
+			t.Errorf("示例脚本该一条错误和警告都没有地加载成:%d %s", code, mustJSONString(report))
+		}
+	})
 }

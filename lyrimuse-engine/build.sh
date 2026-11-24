@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 只重建引擎到仓库根的 bin/lyrimuse-engine,给手动 -dry-run、单独跑子命令调试用。重建时用本脚本,别直接 `go build`。
-# 同一个模块里的另一个可执行文件 plugin-host(cmd/plugin-host)顺带编到 bin/lyrimuse-plugin-host;它不进安装包,
-# lyrimuse/build.sh 不编它。
+# 同一个模块里的另一个可执行文件 plugin-host(cmd/plugin-host)顺带编到 bin/lyrimuse-plugin-host,引擎只认自己旁边那一份。
+# 安装包里的两份由 lyrimuse/build.sh 自己编、签名,不用这里的产物。
 #
 # 工具链：系统 Go 是 1.21（工作项目锁定，别动），它的内部链接器在这台 macOS 27 上
 # 产出的二进制缺 LC_UUID / 签名不被 AMFI 接受 → launchd 会静默拒启（报误导性的

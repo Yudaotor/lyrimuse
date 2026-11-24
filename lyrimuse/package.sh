@@ -64,6 +64,7 @@ esac
 # 只剩 Apple Music 和 Spotify 读得到。build.sh 往包里加新的必备组件时,这里一起加。
 REQUIRED_EXECUTABLES=(
   "Resources/lyrimuse-engine"
+  "Resources/lyrimuse-plugin-host"
   "Resources/lyrics-translate"
   "Resources/lyrics-romanize"
   "Resources/media-control/bin/media-control"
@@ -174,6 +175,9 @@ for v in "${VARIANTS[@]}"; do
   # 发布闸门:主程序弱导入的系统符号只许白名单里那几个,自己编的 Mach-O 和随包 media-control 的 minos 不高于
   # LSMinimumSystemVersion(脚本头注写了为什么)。
   ../scripts/check-release-binaries.sh "$app"
+  # 发布闸门:包里的引擎拉得起包里的 plugin-host,握手、沙箱复核、加载脚本都过(两个变体都含本机架构,所以都真跑)。
+  # build.sh 那一遍只警告;签名方式让它套不上沙箱时只有这里拦得住。
+  ./scripts/check-plugin-host.sh "$app"
   # 签名也验一遍 —— 签名一坏,用户那边表现成"打开就闪退",发出去才发现代价太大。
   codesign -v --deep --strict "$app"
   # 发布闸门:签名要求必须是「identifier + 证书根」,不能是 cdhash。ad-hoc 签名的要求是一条 cdhash,

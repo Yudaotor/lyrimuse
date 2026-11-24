@@ -1611,9 +1611,12 @@ func runOpsDiagnosticsTests() {
                         "Resources/media-control/lib/media-control/mediaremote-adapter.pl",
                         "Resources/media-control/Frameworks/MediaRemoteAdapter.framework",
                         "Resources/lyrimuse-engine",
+                        "Resources/lyrimuse-plugin-host",
                         "Resources/zh-hant.lproj/Localizable.strings"] {
                 expectEqual(sourceBytes(pkg, contain: "\"\(rel)\""), true, "发布包必备组件: 清单里有 \(rel)")
             }
+            expectEqual(sourceHas(pkg, "./scripts/check-plugin-host.sh \"$app\""), true,
+                        "发布包必备组件: 每个变体都真跑一次包里的 plugin-host(握手、沙箱复核、加载脚本),不过就不打包")
             let gate = pkg.range(of: "missing=\"$(missing_contents \"$app\")\"")
             let archGate = pkg.range(of: "done < <(find \"$app\" -type f)")
             expectEqual(gate != nil, true, "发布包必备组件: 每个变体都过这道闸")

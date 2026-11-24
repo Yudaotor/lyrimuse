@@ -201,21 +201,7 @@ func (g *hostGuard) forgetSourceBudget(source string) {
 	delete(g.sourceHits, source)
 	path := g.budgetPath
 	g.mu.Unlock()
-	if path == "" {
-		return
-	}
-	unlock := exclusiveFileLock(path)
-	defer unlock()
-	var saved map[string][]int64
-	data, err := os.ReadFile(path)
-	if err != nil || json.Unmarshal(data, &saved) != nil {
-		return
-	}
-	if _, has := saved[source]; !has {
-		return
-	}
-	delete(saved, source)
-	if data, err = json.Marshal(saved); err != nil || writeFileAtomic(path, data) != nil {
+	if path == "" || !forgetSourceBudgetFile(path, source) {
 		return
 	}
 	if st, err := os.Stat(path); err == nil {

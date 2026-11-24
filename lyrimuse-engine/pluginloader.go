@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -420,11 +421,26 @@ func kickLyricPlugins() {
 	}
 }
 
+// residentLyricPlugins:常驻进程里的那一个总管;别的进程里是 nil。
+var residentLyricPlugins atomic.Pointer[lyricPluginManager]
+
+// syncLyricPluginsNow:常驻进程里把设置文件和插件目录当场重读、对一遍,返回时刚停用、刚删掉目录的插件已经撤掉登记、
+// 进程已经收掉。按来源清歌词之前调(pluginsourcepurge.go)。没有常驻的总管、总开关关着时什么都不做。
+func syncLyricPluginsNow() {
+	m := residentLyricPlugins.Load()
+	if m == nil {
+		return
+	}
+	reloadFeaturesNow()
+	m.reconcile()
+}
+
 // startLyricPlugins 在常驻进程里把歌词源插件这一层跑起来:先对一遍(返回时该登记的已经登记),之后在后台跟着设置和
 // 插件目录走。返回的 stop 让它收干净(登记撤掉、进程回收)并等它做完,引擎退出前调。
 func startLyricPlugins(ctx context.Context) (stop func()) {
 	m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName))
 	m.reconcile()
+	residentLyricPlugins.Store(m)
 	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
@@ -432,6 +448,7 @@ func startLyricPlugins(ctx context.Context) (stop func()) {
 		m.run(ctx, lyricPluginKick)
 	}()
 	return func() {
+		residentLyricPlugins.CompareAndSwap(m, nil)
 		cancel()
 		<-done
 	}

@@ -114,6 +114,12 @@ func setFeaturesPathAt(path string, baseline os.FileInfo) {
 	}
 }
 
+// reloadFeaturesNow:不等节流,当场看一次设置文件变没变。
+func reloadFeaturesNow() {
+	featuresCheckedAt.Store(0)
+	maybeReloadFeatures()
+}
+
 func maybeReloadFeatures() {
 	pp := featuresPath.Load()
 	if pp == nil || *pp == "" {
