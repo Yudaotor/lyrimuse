@@ -1650,7 +1650,7 @@ struct AccountLinkingTab: View {
             VStack(spacing: 10) {
                 lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
                     .foregroundStyle(.red)
-                Text(L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"))
+                Text(L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -1681,9 +1681,9 @@ struct AccountLinkingTab: View {
     private func lastfmProNote(showsRequirement: Bool) -> some View {
         VStack(spacing: 6) {
             if showsRequirement {
-                Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key"))
+                Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
             }
-            Text(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持"))
+            Text(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持").keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!) }
                 .buttonStyle(.link)
         }
@@ -1738,17 +1738,23 @@ struct AccountLinkingTab: View {
         HStack(spacing: 10) {
             if mirrorStatus.info?.ownKeyNeedsRelogin == true {
                 // 自己的 key 被拒、内置的能用:重新登录(内置 key 换 session)就能继续写,待重发的记录随后补交。
-                lastfmStatusDot(.orange, L10n.t("需重新登录"))
-                    .help(L10n.t("Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发"))
-                Button(L10n.t("重新登录")) { startLastfmBuiltinLogin() }
-                    .settingsProminentGlassButton(tint: .accentColor)
-                Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
+                lastfmStatusWithActions {
+                    lastfmStatusDot(.orange, L10n.t("需重新登录"))
+                        .help(L10n.t("Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发"))
+                } actions: {
+                    Button(L10n.t("重新登录")) { startLastfmBuiltinLogin() }
+                        .settingsProminentGlassButton(tint: .accentColor)
+                    Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
+                }
             } else if mirrorStatus.info?.builtinKeyRejected == true {
-                lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
-                    .foregroundStyle(.red)
-                    .help(L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"))
-                Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
-                Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
+                lastfmStatusWithActions {
+                    lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
+                        .foregroundStyle(.red)
+                        .help(L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"))
+                } actions: {
+                    Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
+                    Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
+                }
             } else if mirrorStatus.info?.keyRejected == true {
                 // 放不下三样时先省掉红点旁的字:下面 Scrobble 开关的副标题同样写着要 Pro,悬停仍看得到原因。
                 ViewThatFits(in: .horizontal) {
@@ -1769,6 +1775,32 @@ struct AccountLinkingTab: View {
         // 跟下面规则卡的「选择…」、各段的玻璃胶囊同一种形状。
         .settingsGlassButtons()
         .buttonBorderShape(.capsule)
+    }
+
+    /// 页头状态字 + 按钮:一行放不下时按钮挪到状态字下面一行、靠右,状态字不截断;两行还放不下(窗口拖到最窄)才让状态字折行、按钮字截断。
+    private func lastfmStatusWithActions<Status: View, Actions: View>(@ViewBuilder status: () -> Status,
+                                                                      @ViewBuilder actions: () -> Actions) -> some View {
+        let status = status()
+        let actions = actions()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                status
+                actions
+            }
+            .fixedSize()
+            VStack(alignment: .trailing, spacing: 6) {
+                status
+                HStack(spacing: 10) { actions }
+            }
+            .fixedSize()
+            VStack(alignment: .trailing, spacing: 6) {
+                status
+                    .lineLimit(2)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) { actions }
+            }
+        }
     }
 
     private func lastfmKeyRejectedStatusLine(showsLabel: Bool) -> some View {
@@ -1793,7 +1825,7 @@ struct AccountLinkingTab: View {
             Circle()
                 .fill(color)
                 .frame(width: 8, height: 8)
-            Text(text)
+            Text(text.keepingLastfmTermsTogether)
                 .font(.system(size: 13))
         }
     }
@@ -1806,9 +1838,10 @@ struct AccountLinkingTab: View {
                 Text(L10n.t("Scrobble 到 Last.fm"))
                     .font(.system(size: 13))
                 if lastfmConnected, let info = mirrorStatus.info {
-                    Text(info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
-                         : info.builtinKeyRejected ? L10n.t("已暂停：内置 API Key 未开通 Pro，开通后自动补发")
-                         : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
+                    Text((info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
+                          : info.builtinKeyRejected ? L10n.t("已暂停：内置 API Key 未开通 Pro，开通后自动补发")
+                          : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
+                        .keepingLastfmTermsTogether)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -1939,7 +1972,8 @@ struct AccountLinkingTab: View {
                 accountIconBadge(.lastfm, size: 36, cornerRadius: 9)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(lastfmWizardBuiltin ? L10n.t("登录 Last.fm") : L10n.t("连接 Last.fm")).font(.system(size: 16, weight: .bold))
-                    Text(lastfmWizardBuiltin ? L10n.t("通过 Lyrimuse 内置 API Key 在浏览器中授权") : L10n.t("三个步骤，约需一分钟"))
+                    Text((lastfmWizardBuiltin ? L10n.t("通过 Lyrimuse 内置 API Key 在浏览器中授权") : L10n.t("三个步骤，约需一分钟"))
+                        .keepingLastfmTermsTogether)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }
@@ -2084,8 +2118,8 @@ struct AccountLinkingTab: View {
         lastfmKeyField("Secret", text: $config.lastfmScrobbleSecret, prompt: L10n.t("粘贴 Shared Secret"))
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.t("2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro"))
-                Text(L10n.t("申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用"))
+                Text(L10n.t("2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro").keepingLastfmTermsTogether)
+                Text(L10n.t("申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用").keepingLastfmTermsTogether)
             }
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)

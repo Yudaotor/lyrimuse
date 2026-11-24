@@ -43,6 +43,19 @@ final class LastfmSuggestionsStore: ObservableObject {
     }
 }
 
+extension String {
+    /// 「API Key」「Last.fm Pro」中间的空格换成不换行空格,折行时这几个词组不拆到两行。只给显示出来的文字用,
+    /// 别用在要比对、拼请求或写进文件的字符串上。
+    var keepingLastfmTermsTogether: String {
+        let noBreakSpace = String(Character(Unicode.Scalar(UInt8(0xA0))))
+        var text = self
+        for term in ["API Key", "API key", "Last.fm Pro"] {
+            text = text.replacingOccurrences(of: term, with: term.replacingOccurrences(of: " ", with: noBreakSpace))
+        }
+        return text
+    }
+}
+
 /// 一条建议的排法(仿系统设置「Apple 账户建议」里的一行):左边彩色方块图标,中间标题和一句说明,右边按钮并排、同一种样式。
 struct LastfmSuggestionRowLayout<Actions: View>: View {
     let icon: String
@@ -55,9 +68,9 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
         HStack(spacing: 12) {
             iconBadge(icon, tint: tint, size: 28, cornerRadius: 7)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
+                Text(title.keepingLastfmTermsTogether)
                     .font(.system(size: 13))
-                Text(detail)
+                Text(detail.keepingLastfmTermsTogether)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }

@@ -3120,6 +3120,14 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("private var lastfmProfileStatusLine: some View", in: tab),
                               "lastfmKeyRejectedStatusLine(showsLabel: true)\n                    lastfmKeyRejectedStatusLine(showsLabel: false)"), true,
                     "key 被拒: 页头放不下时先省掉红点旁的字")
+        let statusLine = sourceBody("private var lastfmProfileStatusLine: some View", in: tab)
+        expectEqual(sourceHas(statusLine, #"lastfmStatusWithActions { lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))"#)
+                    && sourceHas(statusLine, #"lastfmStatusWithActions { lastfmStatusDot(.orange, L10n.t("需重新登录"))"#)
+                    && sourceHas(sourceBody("private func lastfmStatusWithActions<", in: tab), "ViewThatFits(in: .horizontal)"), true,
+                    "内置 key 被拒 / 需重新登录: 页头放不下时按钮挪到下一行,状态字不截断")
+        expectEqual(sourceHas(sourceBody("private func lastfmProNote(", in: tab), ".keepingLastfmTermsTogether")
+                    && sourceHas(sourceBody("private func lastfmStatusDot(", in: tab), "Text(text.keepingLastfmTermsTogether)"), true,
+                    "Last.fm 说明文字: API Key / Last.fm Pro 折行时不拆开")
         let notifier = sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")
         expectEqual(sourceHas(notifier, "info.keyRejected ? .keyRejected : .authRevoked") && sourceHas(notifier, #"L10n.t("Last.fm 拒绝了 API Key")"#), true,
                     "key 被拒: 系统通知分文案")
