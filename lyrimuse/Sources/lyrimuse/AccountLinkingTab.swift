@@ -1715,7 +1715,7 @@ struct AccountLinkingTab: View {
 
     /// 已连接时账号卡下面单独一张卡:Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),第一段加粗当标题行,「赞助 Pro 订阅」接在第二段末尾,
     /// 「隐藏」在卡内右上角。卡片样式、圆角和背后的色光跟账号卡一致。显示条件见 `LastfmKeyBadge.showsSponsorNote`:
-    /// 只有个人 key 已开通 Pro 时不显示;点「隐藏」记进本机偏好,之后不再显示。
+    /// 只有个人 key 已开通 Pro 时不显示;点「隐藏」记进本机偏好,之后不再显示,直到点账号卡副标题里的 ⓘ(`lastfmSponsorNoteRestoreButton`)。
     @ViewBuilder
     private var lastfmSponsorNote: some View {
         if lastfmConnected,
@@ -1796,6 +1796,7 @@ struct AccountLinkingTab: View {
     /// 这里不再写 Pro 状态,内置的只留「赞助」。
     /// 一行放不下时 key 那段挪到第二行,再放不下 Pro 状态单独一行,字不截断。最后一档只留「Last.fm 账号」和 key(被拒时只留
     /// 「Last.fm 账号」,红色状态已经说了是内置 key):这一档是副标题最窄的样子,页头状态和按钮按它让出的宽度排,跟加这段之前一样宽。
+    /// 说明卡被隐藏时,Pro 状态后面(没有 Pro 状态时接在 key 后面,最窄一档接在最后一行后面)多一颗 ⓘ,点了说明卡重新出现。
     /// 见 12 章决策 104。
     private var lastfmAccountSubtitle: some View {
         let badge = lastfmKeyBadge
@@ -1805,6 +1806,8 @@ struct AccountLinkingTab: View {
         let key = Text(isBuiltin ? L10n.t("内置 API Key") : L10n.t("个人 API Key"))
         let hasPro = badge.pro == .notPro || badge.pro == .pro
         let sponsors = badge == .builtin(.notPro) || badge == .builtin(.rejected)
+        let restore = badge.showsSponsorNoteRestore(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)
+        let keyOnly = badge != .builtin(.rejected)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
                 account
@@ -1814,6 +1817,7 @@ struct AccountLinkingTab: View {
                     lastfmSubtitleSeparator
                     lastfmProStatus(badge)
                 }
+                if restore { lastfmSponsorNoteRestoreButton }
                 if sponsors { lastfmSponsorLink.padding(.leading, 4) }
             }
             .fixedSize()
@@ -1825,24 +1829,37 @@ struct AccountLinkingTab: View {
                         lastfmSubtitleSeparator
                         lastfmProStatus(badge)
                     }
+                    if restore { lastfmSponsorNoteRestoreButton }
                     if sponsors { lastfmSponsorLink.padding(.leading, 4) }
                 }
             }
             .fixedSize()
             VStack(alignment: .leading, spacing: 2) {
                 account
-                key
+                HStack(spacing: 4) {
+                    key
+                    if restore && !hasPro { lastfmSponsorNoteRestoreButton }
+                }
                 if hasPro || sponsors {
                     HStack(spacing: 4) {
                         if hasPro { lastfmProStatus(badge) }
+                        if restore && hasPro { lastfmSponsorNoteRestoreButton }
                         if sponsors { lastfmSponsorLink.padding(.leading, hasPro ? 4 : 0) }
                     }
                 }
             }
             .fixedSize()
             VStack(alignment: .leading, spacing: 2) {
-                account
-                if badge != .builtin(.rejected) { key }
+                HStack(spacing: 4) {
+                    account
+                    if restore && !keyOnly { lastfmSponsorNoteRestoreButton }
+                }
+                if keyOnly {
+                    HStack(spacing: 4) {
+                        key
+                        if restore { lastfmSponsorNoteRestoreButton }
+                    }
+                }
             }
             .fixedSize()
         }
@@ -1872,6 +1889,19 @@ struct AccountLinkingTab: View {
         case .pro: SettingsProBadge()
         default: EmptyView()
         }
+    }
+
+    /// 说明卡被隐藏后唯一能把它找回来的地方:清掉的是 × 写的同一个偏好键(同 `debug/lastfm-sponsor-note?state=shown`)。
+    private var lastfmSponsorNoteRestoreButton: some View {
+        Button {
+            UserDefaults.standard.removeObject(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
+        } label: {
+            Image(systemName: "info.circle")
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .help(L10n.t("显示 Pro 说明"))
+        .accessibilityLabel(L10n.t("显示 Pro 说明"))
     }
 
     /// 副标题整行是次要色,链接要自己带强调色才看得出能点。

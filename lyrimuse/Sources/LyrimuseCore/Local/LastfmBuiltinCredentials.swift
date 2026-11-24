@@ -189,6 +189,11 @@ public enum LastfmKeyBadge: Equatable, Sendable {
         hasBuiltinKey && !dismissed && self != .own(.pro)
     }
 
+    /// 账号卡副标题里「显示 Pro 说明」那颗按钮出不出:说明被隐藏了,且没隐藏时本该显示。见 12 章决策 104。
+    public func showsSponsorNoteRestore(hasBuiltinKey: Bool, dismissed: Bool) -> Bool {
+        dismissed && showsSponsorNote(hasBuiltinKey: hasBuiltinKey, dismissed: false)
+    }
+
     private static func pro(rejected: Bool, _ pro: Bool?) -> Pro {
         if rejected { return .rejected }
         switch pro {

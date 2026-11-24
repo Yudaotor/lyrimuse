@@ -3307,6 +3307,12 @@ func runLastfmTests() {
                     "赞助说明: 点过隐藏就一直不显示")
         expectEqual(LastfmKeyBadge.own(.notPro).showsSponsorNote(hasBuiltinKey: false, dismissed: false), false,
                     "赞助说明: 没有内置 key 的构建不显示")
+        expectEqual(shown.map { $0.showsSponsorNoteRestore(hasBuiltinKey: true, dismissed: true) }, Array(repeating: true, count: shown.count),
+                    "赞助说明: 隐藏后凡是本该显示的状态都有恢复入口")
+        expectEqual((shown + [.own(.pro)]).contains { $0.showsSponsorNoteRestore(hasBuiltinKey: true, dismissed: false) }
+                    || LastfmKeyBadge.own(.pro).showsSponsorNoteRestore(hasBuiltinKey: true, dismissed: true)
+                    || LastfmKeyBadge.builtin(.notPro).showsSponsorNoteRestore(hasBuiltinKey: false, dismissed: true), false,
+                    "赞助说明: 没隐藏、个人 key 已开通 Pro、没有内置 key 时都没有恢复入口")
 
         func sourceText(_ path: String) -> String {
             (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -3325,7 +3331,8 @@ func runLastfmTests() {
                                  "ownPro: mirrorStatus.ownPro(account: lastfmDisplayName, ownKey: lastfmOwnKey)"), true,
                     "账号卡(契约): 个人 key 标「个人 API Key」和已连接账号的 Pro 状态")
         expectEqual(sourceHas(sourceBody("private var lastfmProfileCard: some View", in: tab), "lastfmProfileStatusLine .layoutPriority(1)")
-                    && sourceHas(subtitle, "if badge != .builtin(.rejected) { key }"), true,
+                    && sourceHas(subtitle, "let keyOnly = badge != .builtin(.rejected)")
+                    && sourceHas(subtitle, "if keyOnly { HStack(spacing: 4) { key"), true,
                     "账号卡(契约): 页头状态先排、副标题最窄一档只留账号和 key,「已连接」和按钮不被副标题挤成省略号")
         let watcher = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
         expectEqual(sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "LastfmAccountPro.due(")
@@ -3360,6 +3367,13 @@ func runLastfmTests() {
                     && sourceHas(watcher, #"static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed""#)
                     && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
                     "赞助说明(契约): 挂在账号卡下面、自成一张跟账号卡同样式的卡,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
+        let restoreButton = sourceBody("private var lastfmSponsorNoteRestoreButton: some View", in: tab)
+        expectEqual(sourceHas(subtitle, "let restore = badge.showsSponsorNoteRestore(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
+                    && sourceCount(subtitle, "lastfmSponsorNoteRestoreButton") == 6
+                    && sourceHas(restoreButton, "UserDefaults.standard.removeObject(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)")
+                    && sourceHas(restoreButton, #".help(L10n.t("显示 Pro 说明"))"#)
+                    && sourceHas(restoreButton, #".accessibilityLabel(L10n.t("显示 Pro 说明"))"#), true,
+                    "赞助说明(契约): 隐藏后账号卡副标题四档都有 ⓘ 恢复入口,清的是 × 写的同一个偏好键")
         expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
                     && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(Self.unbreakable(L10n.t(\"赞助 Pro 订阅\")))")
                     && sourceHas(sourceBody("private static func unbreakable(", in: tab),
