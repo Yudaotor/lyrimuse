@@ -18,6 +18,7 @@ import os
 ///
 /// 取舍:
 /// - 每台只看最新一条(`latestPerDeckQuery`);按过播放(`started`)、`end_time` 没写的算在台上,几台都在台上时认最后上台的那台。
+///   Serato 自带的采样、搓碟素材(`isBundledSample`)不算。
 /// - 库里没有位置、没有暂停,位置从开播那一刻按 1 倍速自己计时(`onAirSince`),所以按精确读数交出去、不再过锚点类修正;
 ///   跟真实位置的差(暂停过、从 cue 点起播、变速)只能靠这一首的歌词偏移纠。上台超过时长的 1.1 倍(留给降速)就当放完了。
 ///
@@ -85,9 +86,10 @@ public enum SeratoPlayerInfo {
             return assetPlayCount > (loadPlayCount ?? 0)
         }
 
-        /// 在台上:按过播放、还没写结束时刻、有歌名。
+        /// 在台上:按过播放、还没写结束时刻、有歌名、不是 Serato 自带的采样素材(`isBundledSample`)。
         public var onAir: Bool {
             started && endTime == nil && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !SeratoPlayerInfo.isBundledSample(portableID: portableID)
         }
 
         /// 这首的文件(不读盘)。
@@ -179,6 +181,20 @@ public enum SeratoPlayerInfo {
         }
         return entries
     }
+
+    /// Serato 装机时放进 `_Serato_/Imported/` 的采样、搓碟素材和搓碟伴奏(`bundledSampleFolders`):加载到台上照样写历史、
+    /// 按播放照样记,但不是歌。同一处的 `Serato Demo Tracks` 是完整的示范曲,不在此列。纯函数,selftest 覆盖。见 02 章决策 298。
+    public static func isBundledSample(portableID: String) -> Bool {
+        let parts = portableID.split(separator: "/", omittingEmptySubsequences: true)
+        guard parts.count >= 4 else { return false }
+        for index in 0..<(parts.count - 3) where parts[index] == "_Serato_" && parts[index + 1] == "Imported" {
+            if bundledSampleFolders.contains(String(parts[index + 2])) { return true }
+        }
+        return false
+    }
+
+    /// `_Serato_/Imported/` 下放采样素材的目录名。
+    public static let bundledSampleFolders: Set<String> = ["Samples", "ScratchBankSamples", "Scratch Beats"]
 
     /// `portable_id` → 文件路径:本机曲库是去掉开头斜杠的绝对路径;外接盘的曲库库文件在 `<盘>/_Serato_/…` 下,路径接在
     /// `_Serato_` 的上一级后面。空串为 nil。纯函数,selftest 覆盖。

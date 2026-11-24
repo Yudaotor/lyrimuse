@@ -3,8 +3,8 @@ import Darwin
 
 /// 按 bundle id 找 App 的进程号、判它在不在跑。`NSRunningApplication` 两头都不可靠:后台线程上偶尔返回空(16 章「通用
 /// 教训」第 8 条),刚退出的那一份又可能还留在表里(02 章决策 194)。所以它给出的进程号先滤掉已结束的、再问内核还在不在;
-/// 一个都没有时按内核进程表再找一遍:LaunchServices 给出这个 bundle id 的 App 在哪,可执行文件在它 `Contents/MacOS/`
-/// 底下的进程就是它。
+/// 一个都没有时按内核进程表再找一遍:LaunchServices 给出这个 bundle id 的 App 在哪,可执行文件就是它主程序的进程就是它
+/// (`appPIDs`)。
 ///
 /// 找到过的进程号连同它的可执行文件路径按 bundle id 记下,下次先用内核核它(还活着、路径没变)就直接交回,不再问
 /// LaunchServices:`runningApplications(withBundleIdentifier:)` 对在跑的 App 每调一次、新对象第一次读进程号,各同步等
@@ -64,7 +64,7 @@ public enum PlayerProcess {
         }
         for id in ids {
             guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { continue }
-            if let pid = pids(executableUnder: url.resolvingSymlinksInPath().path + "/Contents/MacOS/").first(where: { $0 != gone }) {
+            if let pid = appPIDs(bundleURL: url).first(where: { $0 != gone }) {
                 remember(pid, bundleID: id)
                 return pid
             }
@@ -123,8 +123,29 @@ public enum PlayerProcess {
         return owner > 0 ? owner : nil
     }
 
+    /// 这个 App 的进程:可执行文件是它的主程序(`Info.plist` 的 `CFBundleExecutable`);读不出主程序时退回 `Contents/MacOS/`
+    /// 底下的任何一个。同目录里的别的程序不算:Serato DJ 带着 `crashpad_handler`,主程序退出后它还活着,算进来就一直当播放器没退。
+    /// 见 02 章决策 299。
+    public static func appPIDs(bundleURL: URL) -> [pid_t] {
+        let root = bundleURL.resolvingSymlinksInPath()
+        let main = Bundle(url: root)?.executableURL?.resolvingSymlinksInPath().path
+        let prefix = root.path + "/Contents/MacOS/"
+        return pids { isAppExecutable($0, mainExecutable: main, macOSDirectory: prefix) }
+    }
+
+    /// 进程的可执行文件 `path` 算不算这个 App 本身:知道主程序时只认它,不知道时 `macOSDirectory` 底下的都算。纯函数,selftest 覆盖。
+    public static func isAppExecutable(_ path: String, mainExecutable: String?, macOSDirectory: String) -> Bool {
+        if let mainExecutable { return path == mainExecutable }
+        return path.hasPrefix(macOSDirectory)
+    }
+
     /// 可执行文件路径以 `prefix` 开头的进程。
     public static func pids(executableUnder prefix: String) -> [pid_t] {
+        pids { $0.hasPrefix(prefix) }
+    }
+
+    /// 可执行文件路径满足 `matches` 的进程,按内核进程表的顺序。
+    private static func pids(where matches: (String) -> Bool) -> [pid_t] {
         let count = proc_listallpids(nil, 0)
         guard count > 0 else { return [] }
         var all = [pid_t](repeating: 0, count: Int(count) + 64)
@@ -132,7 +153,7 @@ public enum PlayerProcess {
         guard n > 0 else { return [] }
         var path = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         return all.prefix(Int(n)).filter { pid in
-            pid > 0 && proc_pidpath(pid, &path, UInt32(path.count)) > 0 && String(cString: path).hasPrefix(prefix)
+            pid > 0 && proc_pidpath(pid, &path, UInt32(path.count)) > 0 && matches(String(cString: path))
         }
     }
 }

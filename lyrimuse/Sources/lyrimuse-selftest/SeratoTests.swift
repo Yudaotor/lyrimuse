@@ -81,6 +81,19 @@ func runSeratoTests() {
         expectEqual(S.pick([(entry(1, length: 100), at)], now: at.addingTimeInterval(109))?.entry.id, 1,
                     "Serato 挑台: 还在 1.1 倍以内照认(留给降速)")
         expectEqual(S.pick([], now: now)?.entry.id, nil, "Serato 挑台: 没有记录")
+        let sample = "Users/me/Music/_Serato_/Imported/ScratchBankSamples/SeratoScratchSampleOww.mp3"
+        expectEqual(S.pick([(a, at), (entry(2, deck: "2", artist: "Serato", portable: sample), at.addingTimeInterval(10))], now: now)?.entry.id, 1,
+                    "Serato 挑台: 后上台的是自带搓碟素材时仍认放歌那台")
+        expectEqual(S.pick([(entry(1, portable: sample), at)], now: now)?.entry.id, nil, "Serato 挑台: 只有自带素材在台上时没有在放的歌")
+        expectEqual(["Users/me/Music/_Serato_/Imported/Samples/Airhorn.mp3",
+                     "Users/me/Music/_Serato_/Imported/Scratch Beats/ScratchBeat1.mp3",
+                     sample,
+                     "Users/me/Music/_Serato_/Imported/Serato Demo Tracks/01 - House Track Serato House Starter Pack.mp3",
+                     "Users/me/Music/Samples/Airhorn.mp3",
+                     "Users/me/Music/_Serato_/Imported/Samples",
+                     "Music/DJ/_Serato_/Imported/Samples/x.wav"].map(S.isBundledSample(portableID:)),
+                    [true, true, true, false, false, false, true],
+                    "Serato 自带素材: 认 _Serato_/Imported 下的三个采样目录,示范曲、自己目录里同名的、目录本身不算")
         func counted(_ id: Int64, played: Bool = true, load: Int64?, asset: Int64?) -> S.DeckEntry {
             S.DeckEntry(id: id, deck: "1", title: "歌", artist: "歌手", album: "", length: 240, startTime: t0, endTime: nil,
                         played: played, portableID: "", loadPlayCount: load, assetPlayCount: asset)

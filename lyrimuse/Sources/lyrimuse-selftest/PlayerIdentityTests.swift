@@ -3995,6 +3995,15 @@ private func menuControlDispatchTests() {
                     "播放器读数(契约): media-control 流退出之后才轮到的数据块不要")
         let ownDir = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent().path + "/"
         expectEqual(PlayerProcess.pids(executableUnder: ownDir).contains(getpid()), true, "按可执行文件路径找得到进程(找自己)")
+        let macOS = "/Applications/Serato DJ Lite.app/Contents/MacOS/"
+        expectEqual([PlayerProcess.isAppExecutable(macOS + "Serato DJ Lite", mainExecutable: macOS + "Serato DJ Lite", macOSDirectory: macOS),
+                     PlayerProcess.isAppExecutable(macOS + "crashpad_handler", mainExecutable: macOS + "Serato DJ Lite", macOSDirectory: macOS),
+                     PlayerProcess.isAppExecutable(macOS + "crashpad_handler", mainExecutable: nil, macOSDirectory: macOS),
+                     PlayerProcess.isAppExecutable("/Applications/Other.app/Contents/MacOS/x", mainExecutable: nil, macOSDirectory: macOS)],
+                    [true, false, true, false],
+                    "按主程序认 App 进程: 知道主程序时同目录的 crashpad_handler 不算,不知道时退回整个目录")
+        expectEqual(sourceBytes(read("PlayerProcess.swift"), contain: "if let pid = appPIDs(bundleURL: url).first(where: { $0 != gone })"), true,
+                    "播放器进程(契约): 按内核进程表兜底时只认主程序")
         expectEqual(PlayerProcess.pid(bundleID: "me.yudaotor.lyrimuse.no-such-player"), nil, "没装的 bundle id 找不到进程")
     }
 }

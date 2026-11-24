@@ -117,7 +117,7 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 		// 脚本字典里没有播放队列,退回同专辑预取(02 章决策 254)。
 		return nil, false
 	case seratoDJBundleID:
-		// 历史库里只有加载过的,没有接下来要放的,退回同专辑预取(02 章决策 298)。
+		// 没有播放队列;库里的 Prepare 候选不读,退回同专辑预取(02 章决策 298)。
 		return nil, false
 	case foobar2000BundleID:
 		// 列表落盘在它的配置目录里,App 代读(foobarqueue.go)。
