@@ -526,6 +526,143 @@ func runKugouIPadTests() {
                     "iPad 酷狗换歌名: Mac 版不动")
     }
 
+    // ---- 换歌名:新歌名先到、时长是 0 或上一首的,稍后补真时长,不算换歌(按录到的真实序列) ----
+    do {
+        typealias R = KugouIPadTitleRepair
+        typealias N = KugouIPadTitleRepair.Names
+        var seen: R.Seen?
+        var pending: R.Pending?
+        var queue: R.Queue?
+        func epoch(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_795_484_000 + s) }
+        struct Step {
+            let names: N
+            let elapsed: Double
+            let ts: Double
+            let now: Double
+        }
+        func feed(_ steps: [Step]) -> [N] {
+            seen = nil
+            pending = nil
+            return steps.map {
+                R.repaired($0.names, elapsed: $0.elapsed, timestamp: epoch($0.ts), now: epoch($0.now), seen: &seen,
+                           pending: &pending, queue: { queue })
+            }
+        }
+        func song(_ title: String, _ artist: String, _ album: String, _ seconds: Double) -> R.Song {
+            R.Song(title: title, artist: artist, album: album, seconds: seconds)
+        }
+        let songs: [R.Song] = [
+            song("慌啥子嘛", "赵本山", "慌啥子嘛 (赵本山版)", 189),
+            song("一整个宇宙换一颗红豆 (热门氛围版)", "DD小新", "一整个宇宙换一颗红豆（新氛围纯享版）", 142),
+            song("雨过后的风景", "Dizzy Dizzo (蔡诗芸)", "黑色彩虹", 243),
+            song("Matter of Time", "DJ铁柱(官方认证）", "Matter of Time", 129),
+            song("心之火", "DJ小蒋、ycccc", "蒋蒋", 292),
+            song("偏爱", "张芸京", "破天荒", 212),
+            song("唯一", "G.E.M.邓紫棋", "T.I.M.E.", 253),
+            song("我好像在哪见过你", "薛之谦", "初学者", 279),
+            song("此生不换", "青鸟飞鱼", "仙剑奇侠传三 电视剧原声带", 265),
+            song("青花", "周传雄", "蓝色土耳其", 297),
+            song("我怀念的", "孙燕姿", "逆光", 289),
+            song("下完这场雨", "后弦", "下完这场雨", 271),
+            song("老朋友的酒 (三五知己)", "张良、王清楠、王超然", "老朋友的酒 (三五知己)", 250),
+            song("爱错", "王力宏", "心中的日月", 238),
+            song("一路向北", "周杰伦", "J III MP3 Player", 294),
+            song("听说你", "于冬然", "听说你", 239),
+            song("春泥", "余超颖", "春泥", 240),
+            song("安和桥", "宋冬野", "安和桥北", 251),
+            song("演员", "薛之谦", "绅士", 261),
+            song("模特", "李荣浩", "模特", 306),
+            song("开始懂了", "孙燕姿", "我要的幸福", 271),
+            song("一直很安静", "阿桑", "寂寞在唱歌", 250),
+            song("天亮以前说再见", "热水福", "天亮以前说再见", 240),
+            song("指纹", "杜宣达", "指纹", 240),
+        ]
+        let real = R.Queue(songs: songs, shuffleCurrent: 9, shuffleAt: 1_795_484_695.832)
+        func names(_ s: R.Song, _ duration: Double) -> N { N(title: s.title, artist: s.artist, album: s.album, duration: duration) }
+        let dawn = songs[22], blue = songs[9], fav = songs[5], wrong = songs[13], actor = songs[18], bridge = songs[17]
+
+        // 随机模式自然连播:新歌名的暂停帧时长 0,4 秒后补真时长、速率 1。
+        let blueSteps = [
+            Step(names: names(dawn, 240.005996), elapsed: 0.172999, ts: 670.657, now: 671.272),
+            Step(names: names(dawn, 240.005996), elapsed: 235, ts: 686.176, now: 686.5),
+            Step(names: names(blue, 0), elapsed: 0, ts: 691.571, now: 692.258),
+            Step(names: names(blue, 0), elapsed: 0, ts: 691.571, now: 695.0),
+            Step(names: names(blue, 297.506011), elapsed: 0, ts: 695.828, now: 696.159),
+            Step(names: names(blue, 297.506011), elapsed: 0, ts: 695.828, now: 698.22),
+            Step(names: names(blue, 297.506011), elapsed: 0, ts: 695.828, now: 702.8),
+        ]
+        // 同上,暂停帧那份时长 0 停了 12 秒才补(加载慢 / 正好暂停着)。
+        var slowBlue = blueSteps
+        slowBlue[3] = Step(names: names(blue, 0), elapsed: 0, ts: 691.571, now: 703.0)
+        slowBlue[4] = Step(names: names(blue, 297.506011), elapsed: 0, ts: 703.828, now: 704.0)
+        slowBlue[5] = Step(names: names(blue, 297.506011), elapsed: 0, ts: 703.828, now: 706.0)
+        slowBlue[6] = Step(names: names(blue, 297.506011), elapsed: 0, ts: 703.828, now: 710.0)
+        // 暂停帧时长 0 → 补真时长 → 跳到快结束 → 两步式换到下一首(旧歌名下先来新时长,0.94 秒后新歌名)。
+        let favSteps = [
+            Step(names: names(fav, 0), elapsed: 0, ts: 727.064, now: 727.382),
+            Step(names: names(fav, 212.906005), elapsed: 0, ts: 728.463, now: 728.821),
+            Step(names: names(fav, 212.906005), elapsed: 0.755999, ts: 729.249, now: 731.231),
+            Step(names: names(fav, 212.906005), elapsed: 207, ts: 735.874, now: 736.0),
+            Step(names: names(fav, 238.826004), elapsed: 0, ts: 742.401, now: 742.6),
+            Step(names: names(wrong, 238.826004), elapsed: 0.442999, ts: 743.341, now: 744.02),
+            Step(names: names(wrong, 238.826004), elapsed: 0.442999, ts: 743.341, now: 750),
+        ]
+        // 系统「上一首」:新歌名先到、带着上一首的时长,稍后补真时长。
+        let backSteps = [
+            Step(names: names(actor, 261), elapsed: 0.2, ts: 500, now: 500.5),
+            Step(names: names(actor, 261), elapsed: 0.2, ts: 500, now: 560),
+            Step(names: names(bridge, 261), elapsed: 0, ts: 561, now: 561.2),
+            Step(names: names(bridge, 261), elapsed: 0, ts: 561, now: 561.7),
+            Step(names: names(bridge, 251), elapsed: 0.05, ts: 562.1, now: 562.3),
+            Step(names: names(bridge, 251), elapsed: 0.05, ts: 562.1, now: 564.5),
+            Step(names: names(bridge, 251), elapsed: 0.05, ts: 562.1, now: 570),
+        ]
+        let queues: [(String, R.Queue?)] = [("有名单", real), ("没名单", nil)]
+        let sequences: [(String, [Step])] = [("暂停帧时长 0 再补真时长", blueSteps), ("时长 0 停了 12 秒再补", slowBlue),
+                                             ("时长 0 补真时长后两步式换歌", favSteps), ("上一首带着上一首的时长再补真时长", backSteps)]
+        for (label, list) in queues {
+            queue = list
+            for (what, steps) in sequences {
+                expectEqual(feed(steps), steps.map(\.names), "iPad 酷狗换歌名(\(label)): \(what),每拍原样、不报空")
+            }
+        }
+
+        // 旧歌名放稳了(墙钟够久,进度锚点还停在开头),换了时长、进度归零、过了宽限期还是旧歌名,照样按队列认。
+        queue = R.Queue(songs: songs)
+        let stuck = feed([
+            Step(names: names(bridge, 251), elapsed: 0.1, ts: 100, now: 100.4),
+            Step(names: names(bridge, 251), elapsed: 0.1, ts: 100, now: 350.8),
+            Step(names: names(bridge, 261.093), elapsed: 0.03, ts: 351.1, now: 351.3),
+            Step(names: names(bridge, 261.093), elapsed: 0.03, ts: 351.1, now: 353),
+        ])
+        expectEqual(stuck.map(\.title), ["安和桥", "安和桥", "安和桥", "演员"],
+                    "iPad 酷狗换歌名: 旧歌名放稳后只换时长,宽限期过后按队列认出下一首")
+        let early = feed([
+            Step(names: names(bridge, 251), elapsed: 0.1, ts: 100, now: 100.4),
+            Step(names: names(bridge, 261.093), elapsed: 0.03, ts: 104, now: 104.2),
+            Step(names: names(bridge, 261.093), elapsed: 0.03, ts: 104, now: 106),
+        ])
+        expectEqual(early.map(\.title), ["安和桥", "安和桥", "安和桥"], "iPad 酷狗换歌名: 旧时长还没放稳就变了的不算换歌")
+
+        // 认不出时:队列里这个歌名本身就是新时长的,原样交回;不是的照旧报空。
+        let fixedUp = [
+            Step(names: names(bridge, 241), elapsed: 30, ts: 100, now: 100.4),
+            Step(names: names(bridge, 251), elapsed: 0.05, ts: 131, now: 131.2),
+            Step(names: names(bridge, 251), elapsed: 0.05, ts: 131, now: 133),
+        ]
+        queue = R.Queue(songs: songs)
+        expectEqual(feed(fixedUp).last, fixedUp.last?.names, "iPad 酷狗换歌名兜底: 挑不出、队列里这个歌名记的就是新时长,原样交回")
+        queue = R.Queue(songs: songs.filter { $0.title != "安和桥" } + [R.Song(title: "安和桥", artist: "宋冬野", album: "安和桥北", seconds: 241)])
+        expectEqual(feed(fixedUp).last, N(title: nil, artist: nil, album: nil, duration: 251),
+                    "iPad 酷狗换歌名兜底: 挑不出、队列里这个歌名不是新时长,照旧报空")
+        queue = nil
+        expectEqual(feed(fixedUp).last, N(title: nil, artist: nil, album: nil, duration: 251), "iPad 酷狗换歌名兜底: 没名单照旧报空")
+        expectEqual([R.lists(R.Queue(songs: songs), title: "安和桥", duration: 251.0),
+                     R.lists(R.Queue(songs: songs), title: "安和桥", duration: 261.093),
+                     R.lists(R.Queue(songs: songs), title: "不在队列", duration: 251.0)],
+                    [true, false, false], "iPad 酷狗换歌名兜底: 只认同名且时长对得上的")
+    }
+
     // ---- 换歌名:在名单里挑 ----
     do {
         typealias R = KugouIPadTitleRepair

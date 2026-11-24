@@ -5,8 +5,11 @@ import Foundation
 ///
 /// 旧歌名下时长变了、进度归零的那一帧过了 `graceSecs` 还是这样,按引擎读出来的它的播放队列(`stateURL`,要完全磁盘访问)在
 /// 时长对得上的几首里认这一首:随机抽取记录在这次换歌前后改写过、指的那首对得上就是它;其次只有一首对得上;再次排在上一首
-/// 后面的那首。认不出(没有这份文件、没有或不止一首对得上)就把歌名、歌手、专辑报空,当作没在放认得出的歌,不拿上一首的歌词
-/// 往下走、不再记一次上一首。歌名、歌手、专辑一变(真名到了)就作罢。
+/// 后面的那首。认不出时,队列里这个歌名本身就是新时长的,原样交回;否则(没有这份文件、没有或不止一首对得上)把歌名、歌手、
+/// 专辑报空,当作没在放认得出的歌,不拿上一首的歌词往下走、不再记一次上一首。歌名、歌手、专辑一变(真名到了)就作罢。
+///
+/// 只认已经放稳的旧时长:是 0、或这组名字带着它还没放够 `settleSecs`(墙钟或报过的进度)的不算。新歌名先到、时长是 0 或
+/// 上一首的,稍后才补真时长,那是同一首在补时长,不是换了一首。见 02 章决策 297。
 ///
 /// 轮询、单问会话两条路都过这里,记住的那份共用。见 02 章决策 293。
 public enum KugouIPadTitleRepair {
@@ -62,11 +65,17 @@ public enum KugouIPadTitleRepair {
         }
     }
 
-    /// 上一帧原样报的名字和时长。
+    /// 上一帧原样报的名字和时长;这组名字带这个时长头一次出现的时刻、报过的最大进度。
     public struct Seen: Equatable, Sendable {
         var names: Names
+        var since: Date
+        var furthest: Double
 
-        public init(names: Names) { self.names = names }
+        public init(names: Names, since: Date, furthest: Double = 0) {
+            self.names = names
+            self.since = since
+            self.furthest = furthest
+        }
     }
 
     /// 认出的那份「旧歌名下的下一首」:报的名字、新时长、那份锚点的时刻。
@@ -88,6 +97,8 @@ public enum KugouIPadTitleRepair {
     static let resetElapsedMax: Double = 1.0
     /// 时长变了多少以上才算换了一首。
     static let durationChangeSecs: Double = 1.0
+    /// 旧时长带着这组名字放了多久(墙钟,或报过的进度)才算放稳。补真时长实测 4.3 秒内到,最短的歌也远长于它。
+    static let settleSecs: Double = 10
     /// 队列记的整秒时长跟系统报的差多少以内算对得上(实测 204 对 204.814、271 对 271.493、251 对 251.0)。
     static let queueSecondsSlack: Double = 1.0
     /// 随机抽取记录比那份锚点早改写多少以内还算这次换歌写的(实测同一秒)。
@@ -112,25 +123,42 @@ public enum KugouIPadTitleRepair {
     /// 纯函数(状态和名单由调用方给),selftest 覆盖。
     public static func repaired(_ names: Names, elapsed: Double?, timestamp: Date?, now: Date,
                                 seen: inout Seen?, pending: inout Pending?, queue: () -> Queue?) -> Names {
-        let previous = seen?.names
-        seen = Seen(names: names)
+        let previous = seen
+        var current = Seen(names: names, since: now, furthest: elapsed ?? 0)
+        if let previous, sameNames(previous.names, names), previous.names.duration == names.duration {
+            current.since = previous.since
+            current.furthest = max(previous.furthest, current.furthest)
+        }
+        seen = current
         guard let title = names.title, !title.isEmpty, let duration = names.duration else {
             pending = nil
             return names
         }
         if let known = pending, !sameNames(known.names, names) { pending = nil }
-        if let previous, sameNames(previous, names), let before = previous.duration,
+        if let previous, sameNames(previous.names, names), let before = previous.names.duration, before > 0,
+           settled(previous, now: now),
            abs(duration - before) > durationChangeSecs, let elapsed, elapsed <= resetElapsedMax, let at = timestamp {
             pending = Pending(names: names, duration: duration, at: at)
         }
         guard let known = pending, duration == known.duration, now.timeIntervalSince(known.at) >= graceSecs else {
             return names
         }
-        if let song = queue().flatMap({ pick($0, duration: duration, previousTitle: title, at: known.at) }) {
+        let list = queue()
+        if let song = list.flatMap({ pick($0, duration: duration, previousTitle: title, at: known.at) }) {
             return Names(title: song.title, artist: song.artist, album: song.album.isEmpty ? nil : song.album,
                          duration: duration)
         }
+        if let list, lists(list, title: title, duration: duration) { return names }
         return Names(title: nil, artist: nil, album: nil, duration: duration)
+    }
+
+    private static func settled(_ seen: Seen, now: Date) -> Bool {
+        now.timeIntervalSince(seen.since) >= settleSecs || seen.furthest >= settleSecs
+    }
+
+    /// 队列里这个歌名本身记的就是这个时长。纯函数,selftest 覆盖。
+    public static func lists(_ queue: Queue, title: String, duration: Double) -> Bool {
+        queue.songs.contains { $0.title == title && abs(duration - $0.seconds) < queueSecondsSlack }
     }
 
     private static func sameNames(_ a: Names, _ b: Names) -> Bool {
