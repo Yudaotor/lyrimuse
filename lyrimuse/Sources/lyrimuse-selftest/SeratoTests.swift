@@ -281,6 +281,205 @@ func runSeratoTests() {
                     "Serato 读库: 库不在时不留下空文件")
     }
 
+    // ---- 起播点(节拍网格起点)与按播放的时刻(运行日志) ----
+    do {
+        typealias T = SeratoTrackStart
+        func bigEndian64(_ value: Double) -> [UInt8] { (0..<8).map { UInt8(truncatingIfNeeded: value.bitPattern >> (56 - 8 * $0)) } }
+        func tempoMap(_ start: Double) -> [UInt8] { [2, 0, 0, 1] + bigEndian64(start) + [UInt8](repeating: 0, count: 37) }
+        let clickTempoMap: [UInt8] = [0x02, 0x00, 0x00, 0x01, 0x40, 0x10, 0x06, 0x3b, 0x9f, 0x61, 0x24, 0x32, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+                                      0x40, 0x3e, 0x00, 0xf2, 0xcc, 0x20, 0xf5, 0x6c, 0x3f, 0xd0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+        let demoBeatGrid: [UInt8] = [0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x3c, 0x88, 0xe7, 0xa4, 0x42, 0xf8, 0x00, 0x00, 0x00]
+        expectEqual(T.tempoMapStart(clickTempoMap), 4.006086817077675, "Serato 起播点: 真机咔哒文件的 Tempo Map 第一个标记 4.006 秒")
+        expectEqual(T.beatGridStart(demoBeatGrid).map { ($0 * 1000).rounded() }, 17, "Serato 起播点: 示范曲的旧版 BeatGrid 第一个标记")
+        expectEqual([T.tempoMapStart([2, 0, 0, 0] + bigEndian64(4)), T.tempoMapStart([1, 0, 0, 1] + bigEndian64(4)), T.tempoMapStart([2, 0, 0, 1]),
+                     T.beatGridStart([1, 0, 0, 0, 0, 0, 0x40, 0x80, 0, 0])],
+                    [nil, nil, nil, nil], "Serato 起播点: 没有标记、版本不对、截断的不认")
+
+        func syncsafe(_ n: Int) -> [UInt8] { [UInt8((n >> 21) & 0x7F), UInt8((n >> 14) & 0x7F), UInt8((n >> 7) & 0x7F), UInt8(n & 0x7F)] }
+        func frame(_ id: String, _ body: [UInt8], v4: Bool) -> [UInt8] {
+            let n = body.count
+            return Array(id.utf8) + (v4 ? syncsafe(n) : [UInt8(n >> 24 & 0xFF), UInt8(n >> 16 & 0xFF), UInt8(n >> 8 & 0xFF), UInt8(n & 0xFF)])
+                + [0, 0] + body
+        }
+        func geob(_ description: String, _ data: [UInt8], v4: Bool = true) -> [UInt8] {
+            frame("GEOB", [0] + Array("application/octet-stream".utf8) + [0, 0] + Array(description.utf8) + [0] + data, v4: v4)
+        }
+        func tag(_ frames: [[UInt8]], version: UInt8 = 4) -> [UInt8] {
+            let body = frames.flatMap { $0 } + [UInt8](repeating: 0, count: 16)
+            return Array("ID3".utf8) + [version, 0, 0] + syncsafe(body.count) + body
+        }
+        let title = frame("TIT2", [3] + Array("歌".utf8), v4: true)
+        expectEqual(T.gridStart(id3Tag: tag([title, geob("Serato Autotags", [1, 1]), geob("Serato Tempo Map", clickTempoMap)])),
+                    4.006086817077675, "Serato 起播点: v2.4 标签里找到 Tempo Map")
+        expectEqual(T.gridStart(id3Tag: tag([geob("Serato BeatGrid", demoBeatGrid, v4: false), geob("Serato Tempo Map", tempoMap(2.5), v4: false)],
+                                            version: 3)),
+                    2.5, "Serato 起播点: v2.3 标签,两种网格都有时认新版 Tempo Map")
+        expectEqual(T.gridStart(id3Tag: tag([geob("Serato BeatGrid", demoBeatGrid)])).map { ($0 * 1000).rounded() }, 17,
+                    "Serato 起播点: 只有旧版 BeatGrid 用它")
+        expectEqual([T.gridStart(id3Tag: tag([title])), T.gridStart(id3Tag: tag([geob("Serato Markers2", tempoMap(3))])),
+                     T.gridStart(id3Tag: Array(tag([geob("Serato Tempo Map", tempoMap(3))]).prefix(30)))],
+                    [nil, nil, nil], "Serato 起播点: 没有网格、别的 GEOB、截断的标签为 nil")
+        expectEqual([T.usableLoadPoint(nil, duration: 60), T.usableLoadPoint(-0.5, duration: 60), T.usableLoadPoint(0, duration: 60),
+                     T.usableLoadPoint(4.05, duration: 60), T.usableLoadPoint(4.05, duration: nil), T.usableLoadPoint(31, duration: 300),
+                     T.usableLoadPoint(4, duration: 6), T.usableLoadPoint(.nan, duration: 60)],
+                    [nil, nil, nil, 4.05, 4.05, nil, nil, nil], "Serato 起播点: 只用 0 到 30 秒、不过时长一半的")
+        expectEqual([T.loadsToGridStart(playFromFirstCue: nil, playFromStart: nil), T.loadsToGridStart(playFromFirstCue: false, playFromStart: true),
+                     T.loadsToGridStart(playFromFirstCue: true, playFromStart: nil), T.loadsToGridStart(playFromFirstCue: nil, playFromStart: false)],
+                    [true, true, false, false], "Serato 起播点: 偏好开了从第一个 cue 点放、关了从头放时不按网格起点")
+
+        // 文件:MP3 开头的标签、WAV / AIFF 里的 ID3 块。
+        func write(_ name: String, _ bytes: [UInt8]) -> String {
+            let path = dir.appendingPathComponent(name).path
+            FileManager.default.createFile(atPath: path, contents: Data(bytes))
+            return path
+        }
+        func le32(_ n: Int) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: n >> (8 * $0)) } }
+        func be32(_ n: Int) -> [UInt8] { le32(n).reversed() }
+        let id3 = tag([title, geob("Serato Tempo Map", tempoMap(4.05))], version: 3)
+        let pcm = [UInt8](repeating: 0, count: 4001)
+        let riffBody = Array("WAVE".utf8) + Array("fmt ".utf8) + le32(16) + [UInt8](repeating: 1, count: 16) + Array("data".utf8) + le32(pcm.count)
+            + pcm + [0] + Array("id3 ".utf8) + le32(id3.count) + id3
+        let aiffBody = Array("AIFF".utf8) + Array("SSND".utf8) + be32(pcm.count) + pcm + [0] + Array("ID3 ".utf8) + be32(id3.count) + id3
+        let mp3 = write("grid.mp3", id3 + [0xFF, 0xFB, 0x90, 0x00] + pcm)
+        let wav = write("grid.wav", Array("RIFF".utf8) + le32(riffBody.count) + riffBody)
+        let aiff = write("grid.aiff", Array("FORM".utf8) + be32(aiffBody.count) + aiffBody)
+        let plain = write("plain.mp3", [0xFF, 0xFB, 0x90, 0x00] + pcm)
+        expectEqual([mp3, wav, aiff, plain, dir.appendingPathComponent("none.mp3").path].map { T.gridStart(path: $0).start },
+                    [4.05, 4.05, 4.05, nil, nil], "Serato 起播点: MP3 开头的标签、WAV / AIFF 里的 ID3 块都读得到;没标签、文件不在为 nil")
+
+        // 日志行
+        let shanghai = TimeZone(identifier: "Asia/Shanghai")!
+        let pressLine = "I20261124 15:02:27.662436 4004836672 :0] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for "
+            + "file:///Users/me/Music/Lyrimuse测试/Serato/serato-probe-cover.mp3"
+        let parsed = T.metadataWrite(line: pressLine[...], timeZone: shanghai)
+        expectEqual(parsed?.path, "/Users/me/Music/Lyrimuse测试/Serato/serato-probe-cover.mp3", "Serato 日志: 写元数据那一行的文件")
+        expectEqual(parsed.map { ($0.at.timeIntervalSince1970 * 1000).rounded() }, 1_795_503_747_662,
+                    "Serato 日志: 行首的本地时间到微秒")
+        expectEqual([
+            "I20261124 15:01:52.830973 4004836672 :0] [Library] CDeckManager::SetSongAsRecentlyPlayed(), Writing metadata for file:///a.mp3",
+            "I20261124 15:02:32.828468 2005282816 :0] [Application] [FrameRenderSummary] : 1761 17.0398",
+            "W20261124 15:02:27.662436 4004836672 :0] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for file:///a.mp3",
+            "I2026112 15:02:27.662436 4004836672 :0] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for file:///a.mp3",
+        ].map { T.metadataWrite(line: $0[...], timeZone: shanghai) == nil }, [true, true, true, true],
+                    "Serato 日志: 载入时的写元数据、别的行、不是 I 级、时刻不全的不认")
+
+        // 按播放的时刻:第三轮真机,载入 712、分析完写一次 712.9、按播放 747.662(库里先写 747、下一秒又写 748)。
+        let cover = "/m/cover.mp3"
+        let r3: Int64 = 1_795_503_700
+        func when(_ offset: Double) -> Date { Date(timeIntervalSince1970: TimeInterval(r3) + offset) }
+        let writes: [(path: String, at: Date)] = [(cover, when(12.9)), ("/m/other.mp3", when(47.7)), (cover, when(47.662))]
+        let seenUnplayed = when(47.3), seenPlayed = when(48.2)
+        func press(_ lines: [(path: String, at: Date)], path: String, unplayed: Date?, played: Date, modified: Int64?) -> Date? {
+            T.pressTime(writes: lines, path: path, loadTime: r3 + 12, lastSeenUnplayed: unplayed, firstSeenPlayed: played,
+                        modifiedAtPlay: modified)
+        }
+        expectEqual(press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 48), when(47.662),
+                    "Serato 按播放: 第二次写库那一秒(748)也对得上日志里 747.662 那一行")
+        expectEqual(press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 47), when(47.662),
+                    "Serato 按播放: 第一次写库那一秒对得上")
+        expectEqual([press(Array(writes.prefix(2)), path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 48),
+                     press(writes, path: "/m/x.mp3", unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 48),
+                     press(writes, path: cover, unplayed: seenUnplayed, played: when(47.5), modified: r3 + 48),
+                     press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: r3 + 50),
+                     press(writes, path: cover, unplayed: seenUnplayed, played: seenPlayed, modified: nil),
+                     press(writes, path: cover, unplayed: when(49), played: when(49.5), modified: r3 + 48)],
+                    [nil, nil, nil, nil, nil, nil],
+                    "Serato 按播放: 日志还没落盘、别的文件、晚于读到开播、跟库里那一秒对不上、查不到曲目、早于前一次读都不认")
+        expectEqual(press([(cover, when(46.2))] + writes, path: cover, unplayed: nil, played: seenPlayed, modified: r3 + 47), when(47.662),
+                    "Serato 按播放: 几行都对得上取最晚的")
+        expectEqual(T.pressTime(writes: [(cover, when(12.9))], path: cover, loadTime: r3 + 14, lastSeenUnplayed: nil,
+                                firstSeenPlayed: when(14.5), modifiedAtPlay: r3 + 13), nil,
+                    "Serato 按播放: 早于载入时刻的不认")
+    }
+    do {
+        // 读一次:起播点 + 日志里按播放的时刻;日志晚到时在窗口内换上,过了窗口不再换;起播点定下后文件再改不跟着变。
+        let track = dir.appendingPathComponent("Lyrimuse测试 Serato - Grid.mp3").path
+        func gridFile(_ start: Double) {
+            let start64 = (0..<8).map { UInt8(truncatingIfNeeded: start.bitPattern >> (56 - 8 * $0)) }
+            let data = [UInt8(0)] + Array("application/octet-stream".utf8) + [0, 0] + Array("Serato Tempo Map".utf8) + [0]
+                + [2, 0, 0, 1] + start64 + [UInt8](repeating: 0, count: 37)
+            let size = [UInt8(data.count >> 21 & 0x7F), UInt8(data.count >> 14 & 0x7F), UInt8(data.count >> 7 & 0x7F), UInt8(data.count & 0x7F)]
+            let body = Array("GEOB".utf8) + size + [0, 0] + data
+            let tagSize = [UInt8(body.count >> 21 & 0x7F), UInt8(body.count >> 14 & 0x7F), UInt8(body.count >> 7 & 0x7F), UInt8(body.count & 0x7F)]
+            let bytes = Array("ID3".utf8) + [4, 0, 0] + tagSize + body + [0xFF, 0xFB, 0x90, 0x00] + [UInt8](repeating: 0, count: 2000)
+            FileManager.default.createFile(atPath: track, contents: Data(bytes))
+        }
+        gridFile(4.0)
+        let log = dir.appendingPathComponent("DJ.INFO").path
+        let stamp = DateFormatter()
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.timeZone = .current
+        stamp.dateFormat = "yyyyMMdd HH:mm:ss"
+        func logLine(_ date: Date, _ path: String) -> String {
+            let micros = Int((date.timeIntervalSince1970 - date.timeIntervalSince1970.rounded(.down)) * 1_000_000 + 0.5)
+            return "I" + stamp.string(from: date) + "." + String(format: "%06ld", micros)
+                + " 4004836672 :0] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for file://" + path + "\n"
+        }
+        func appendLog(_ text: String) {
+            if let handle = FileHandle(forWritingAtPath: log) {
+                handle.seekToEndOfFile()
+                handle.write(Data(text.utf8))
+                try? handle.close()
+            } else {
+                FileManager.default.createFile(atPath: log, contents: Data(text.utf8))
+            }
+        }
+        appendLog("I20261124 15:01:52.725673 4004836672 :0] [Library] Starting Metadata read for URI: file://" + track + "\n")
+        let portable = String(track.dropFirst())
+        let path = makeDatabase("grid.sqlite", ddl: seratoFixtureDDL + seratoAssetDDL, rows: [
+            "INSERT INTO location (id, path) VALUES (2, NULL)",
+            "INSERT INTO history_session (id, start_time, end_time) VALUES (1, \(t0 - 600), -1)",
+            "INSERT INTO asset (id, external_id, location_id, dj_play_count, time_modified) VALUES (30, 0, 2, 0, \(t0 - 96)), "
+                + "(31, 0, 2, 0, \(t0 - 96))",
+            "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
+                + "portable_id, dj_play_count, asset_id) VALUES (301, 1, '1', 'Grid', 'Lyrimuse测试 Serato', '', 60000, \(t0 - 100), -1, 1, 2, "
+                + "'\(portable)', 0, 30)",
+        ])
+        func exec(_ sql: String) {
+            var handle: OpaquePointer?
+            if sqlite3_open(path, &handle) == SQLITE_OK {
+                if sqlite3_exec(handle, sql, nil, nil, nil) != SQLITE_OK {
+                    expectEqual(String(cString: sqlite3_errmsg(handle)), "", "Serato 测试库: 改库语句出错")
+                }
+                sqlite3_close(handle)
+            }
+        }
+        expectEqual(S.read(now: at, databasePath: path, logPath: log) == nil, true, "Serato 起播: 只载入不出快照")
+        exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 3) WHERE id = 30")
+        appendLog(logLine(at.addingTimeInterval(2.7), track))
+        let first = S.read(now: at.addingTimeInterval(5), databasePath: path, logPath: log)
+        expectEqual(first.map { ($0.elapsedTime! * 1000).rounded() }, 6300,
+                    "Serato 起播: 位置 = 网格起点 4 秒 + 日志里按播放(2.7)至今")
+        gridFile(9.0)
+        expectEqual(S.read(now: at.addingTimeInterval(6), databasePath: path, logPath: log).map { ($0.elapsedTime! * 1000).rounded() }, 7300,
+                    "Serato 起播: 起播点定下后文件标签再改不跟着变")
+
+        // 第二首:日志还没落盘先按库里那一秒,窗口内落盘了换上;过了窗口才落盘的不换。
+        exec("INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
+             + "portable_id, dj_play_count, asset_id) VALUES (302, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 20), -1, 1, 2, "
+             + "'Users/me/late.mp3', 0, 31)")
+        expectEqual(S.read(now: at.addingTimeInterval(21), databasePath: path, logPath: log)?.title, "Grid", "Serato 起播: 另一台只载入不抢")
+        exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 31) WHERE id = 31")
+        let unlogged = S.read(now: at.addingTimeInterval(32), databasePath: path, logPath: log)
+        expectEqual([unlogged?.title, unlogged.map { String(format: "%.1f", $0.elapsedTime!) }], ["Late", "0.5"],
+                    "Serato 起播: 日志里还没有那一行,按库里改写的那一秒")
+        appendLog(logLine(at.addingTimeInterval(30.4), "/Users/me/late.mp3"))
+        expectEqual(S.read(now: at.addingTimeInterval(40), databasePath: path, logPath: log).map { String(format: "%.1f", $0.elapsedTime!) }, "9.6",
+                    "Serato 起播: 窗口内日志落盘了,换成按播放那一行的时刻")
+        exec("UPDATE history_entry SET end_time = \(t0 + 50) WHERE id = 302")
+        exec("INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
+             + "portable_id, dj_play_count, asset_id) VALUES (303, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 50), -1, 1, 2, "
+             + "'Users/me/late.mp3', 1, 31)")
+        _ = S.read(now: at.addingTimeInterval(51), databasePath: path, logPath: log)
+        exec("UPDATE asset SET dj_play_count = 2, time_modified = \(t0 + 61) WHERE id = 31")
+        _ = S.read(now: at.addingTimeInterval(62), databasePath: path, logPath: log)
+        appendLog(logLine(at.addingTimeInterval(60.4), "/Users/me/late.mp3"))
+        let window = SeratoTrackStart.pressLogWindow
+        expectEqual(S.read(now: at.addingTimeInterval(62 + window + 1), databasePath: path, logPath: log)
+                        .map { String(format: "%.1f", $0.elapsedTime!) }, String(format: "%.1f", window + 1.5),
+                    "Serato 起播: 过了窗口才落盘的那一行不再换")
+    }
+
     // ---- 播放控制 ----
     do {
         typealias C = MusicPlaybackController

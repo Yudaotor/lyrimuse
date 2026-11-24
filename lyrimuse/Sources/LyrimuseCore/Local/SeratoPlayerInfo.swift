@@ -19,10 +19,11 @@ import os
 /// 取舍:
 /// - 每台只看最新一条(`latestPerDeckQuery`);按过播放(`started`)、`end_time` 没写的算在台上,几台都在台上时认最后上台的那台。
 ///   Serato 自带的采样、搓碟素材(`isBundledSample`)不算。
-/// - 库里没有位置、没有暂停,位置从开播那一刻按 1 倍速自己计时(`onAirSince`),所以按精确读数交出去、不再过锚点类修正;
-///   跟真实位置的差(暂停过、从 cue 点起播、变速)只能靠这一首的歌词偏移纠。上台超过时长的 1.1 倍(留给降速)就当放完了。
+/// - 库里没有位置、没有暂停,位置 = 起播点(载上台时播放头停的节拍网格起点,读文件标签)+ 开播至今按 1 倍速计的时长
+///   (`onAirSince`,有运行日志里按播放那一行就用它的时刻,见 `SeratoTrackStart`),所以按精确读数交出去、不再过锚点类修正;
+///   跟真实位置的差(暂停过、载入后挪过播放头、变速)只能靠这一首的歌词偏移纠。上台超过时长的 1.1 倍(留给降速)就当放完了。
 ///
-/// 见 02 章决策 298。
+/// 见 02 章决策 298、301。
 public enum SeratoPlayerInfo {
     public static var bundleID: String { PlaybackPlayer.seratoDJ.bundleIdentifier }
 
@@ -248,15 +249,15 @@ public enum SeratoPlayerInfo {
             .max { ($0.since, $0.entry.id) < ($1.since, $1.entry.id) }
     }
 
-    /// 在放的那一条 → 快照:位置是上台至今、夹在时长以内,在放、1 倍速,按精确读数交出去。`fileDuration` 给出文件的精确时长时
-    /// 换掉库里的(库里只到整秒或毫秒取整)。纯函数(除了 `fileDuration`),selftest 覆盖。
-    public static func snapshot(for entry: DeckEntry, since: Date, now: Date,
+    /// 在放的那一条 → 快照:位置是起播点 `loadPoint` 加上台至今、夹在时长以内,在放、1 倍速,按精确读数交出去。`fileDuration` 给出
+    /// 文件的精确时长时换掉库里的(库里只到整秒或毫秒取整)。纯函数(除了 `fileDuration`),selftest 覆盖。
+    public static func snapshot(for entry: DeckEntry, since: Date, now: Date, loadPoint: Double = 0,
                                 fileDuration: (String) -> Double? = VoxPlayerInfo.cachedFileDuration) -> MediaControlSnapshot? {
         let path = entry.filePath
         let id = AudirvanaPlayerInfo.identity(title: entry.title, artist: entry.artist, album: entry.album, filePath: path)
         guard !id.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         let duration = VoxPlayerInfo.preciseDuration(reported: entry.length, file: path.flatMap(fileDuration)) ?? entry.length
-        var elapsed = max(0, now.timeIntervalSince(since))
+        var elapsed = max(0, loadPoint + now.timeIntervalSince(since))
         if let duration, duration > 0 { elapsed = min(elapsed, duration) }
         var snapshot = MediaControlSnapshot(
             title: id.title, artist: id.artist.isEmpty ? nil : id.artist, album: id.album.isEmpty ? nil : id.album,
@@ -268,26 +269,50 @@ public enum SeratoPlayerInfo {
 
     // MARK: 读一次
 
-    /// 每条记录最近一次读到它没开播、第一次读到它开播了的时刻,和那一拍定下的上台时刻(按 `id`)。只留最近几十条。
-    /// 上台时刻定下就不再重算:曲目的 `time_modified` 开播之后还会被改写。
-    private static let sightings = OSAllocatedUnfairLock<[Int64: (unplayed: Date?, played: Date?, since: Date?)]>(initialState: [:])
+    private struct Sighting {
+        var unplayed: Date?
+        var played: Date?
+        /// 第一次读到开播时曲目的改写时刻。
+        var modified: Int64?
+        var since: Date?
+        /// 定下的起播点(秒,没有网格为 0)。
+        var loadPoint: Double?
+    }
 
-    /// 记下这一次读到的每台状态,交回各台的上台时刻。
-    static func noteSightings(_ decks: [DeckEntry], now: Date) -> [(entry: DeckEntry, since: Date)] {
+    /// 每条记录最近一次读到它没开播、第一次读到它开播了的时刻,和定下的上台时刻、起播点(按 `id`)。只留最近几十条。
+    /// 上台时刻定下就不再按库重算(曲目的 `time_modified` 开播之后还会被改写),只在 `SeratoTrackStart.pressLogWindow` 以内
+    /// 换成日志里按播放那一行的时刻。
+    private static let sightings = OSAllocatedUnfairLock<[Int64: Sighting]>(initialState: [:])
+
+    /// 记下这一次读到的每台状态,交回各台的上台时刻。`writes` 是运行日志里写元数据的行(`SeratoTrackStart.metadataWrites`)。
+    static func noteSightings(_ decks: [DeckEntry], now: Date,
+                              writes: [(path: String, at: Date)] = []) -> [(entry: DeckEntry, since: Date)] {
         sightings.withLock { seen in
             if seen.count > 64 {
                 let keep = Set(decks.map(\.id))
                 seen = seen.filter { keep.contains($0.key) }
             }
             return decks.map { entry in
-                var mark = seen[entry.id] ?? (nil, nil, nil)
+                var mark = seen[entry.id] ?? Sighting()
                 if entry.started {
-                    if mark.played == nil { mark.played = now }
+                    if mark.played == nil {
+                        mark.played = now
+                        mark.modified = entry.assetModified
+                    }
                 } else {
-                    mark = (now, nil, nil)
+                    mark = Sighting(unplayed: now)
                 }
-                let since = mark.since ?? onAirSince(startTime: entry.startTime, lastSeenUnplayed: mark.unplayed,
+                var since = mark.since ?? onAirSince(startTime: entry.startTime, lastSeenUnplayed: mark.unplayed,
                                                      firstSeenPlayed: mark.played, assetModified: entry.assetModified)
+                if entry.started, let played = mark.played, now.timeIntervalSince(played) <= SeratoTrackStart.pressLogWindow,
+                   let path = entry.filePath {
+                    let unplayed = mark.unplayed.flatMap { played.timeIntervalSince($0) <= flipObservationWindow ? $0 : nil }
+                    if let logged = SeratoTrackStart.pressTime(writes: writes, path: path, loadTime: entry.startTime,
+                                                               lastSeenUnplayed: unplayed, firstSeenPlayed: played,
+                                                               modifiedAtPlay: mark.modified) {
+                        since = logged
+                    }
+                }
                 if entry.started { mark.since = since }
                 seen[entry.id] = mark
                 return (entry, since)
@@ -295,11 +320,31 @@ public enum SeratoPlayerInfo {
         }
     }
 
+    /// 这一条的起播点:第一次算出来(读文件时文件没在被改写)就记下,之后不再读文件。偏好不是载到网格起点、没有网格、
+    /// 网格起点用不了(`usableLoadPoint`)为 0。会读盘,别在主线程调。
+    static func loadPoint(for entry: DeckEntry, duration: Double?) -> Double {
+        if let known = sightings.withLock({ $0[entry.id]?.loadPoint }) { return known }
+        guard let path = entry.filePath, SeratoTrackStart.loadsToGridStartNow() else { return 0 }
+        let grid = SeratoTrackStart.gridStart(path: path)
+        let value = SeratoTrackStart.usableLoadPoint(grid.start, duration: duration) ?? 0
+        if grid.stable { sightings.withLock { $0[entry.id]?.loadPoint = value } }
+        return value
+    }
+
     /// 读一次它的历史库,合成此刻在放那首的快照。没在跑、关掉了这条腿、库打不开、没有在台上的为 nil。会读盘,不要在主线程调用。
-    public static func read(now: Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath) -> MediaControlSnapshot? {
+    public static func read(now: Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
+                            logPath: String = SeratoTrackStart.logPath) -> MediaControlSnapshot? {
         guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else { return nil }
-        guard let picked = pick(noteSightings(decks, now: now), now: now),
-              let snapshot = snapshot(for: picked.entry, since: picked.since, now: now) else {
+        let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPath: logPath) : []
+        guard let picked = pick(noteSightings(decks, now: now, writes: writes), now: now) else {
+            current.withLock { $0 = nil }
+            return nil
+        }
+        let duration = VoxPlayerInfo.preciseDuration(reported: picked.entry.length,
+                                                     file: picked.entry.filePath.flatMap(VoxPlayerInfo.cachedFileDuration))
+            ?? picked.entry.length
+        guard let snapshot = snapshot(for: picked.entry, since: picked.since, now: now,
+                                      loadPoint: loadPoint(for: picked.entry, duration: duration)) else {
             current.withLock { $0 = nil }
             return nil
         }
