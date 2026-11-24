@@ -1171,6 +1171,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// Swinsian 的位置是 `SwinsianPlayhead` 从它恢复的锚点起算、再按脚本整秒的跳变对时的,同样原样采信。
     /// Audirvana 的位置是它脚本报的播放头,跟真实出声差 0.01~0.03 秒、暂停期间不走,同样原样采信。
     /// Cog 的位置是 `CogPlayhead` 从它恢复那份锚点补上固定量、再按 Position 滑块校准的,同样原样采信。
+    /// Serato DJ 的位置是从上台那一刻自己计时的(`SeratoPlayerInfo`),没有锚点可削,同样原样采信。
     /// Plexamp 暂停那条锚点比实际停下处少约 0.3 秒,恢复那条是准的:按暂停位置封顶会把恢复后的位置压慢 0.2 秒、直到下一份
     /// 锚点,同样原样采信(见 02 章决策 242)。
     /// iPad 版网易云(`client`:这份会话实际是谁报的)恢复那一拍的锚点对真值在 0.01 秒上下,换歌开播那一拍补过提前量
@@ -1184,6 +1185,7 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.pinePlayer.bundleIdentifier || bundleID == PlaybackPlayer.swinsian.bundleIdentifier
             || bundleID == PlaybackPlayer.plexamp.bundleIdentifier || bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier
             || bundleID == PlaybackPlayer.audirvana.bundleIdentifier || bundleID == PlaybackPlayer.cog.bundleIdentifier
+            || bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
             || client == KugouIPadNowPlaying.bundleID
     }
@@ -1870,12 +1872,15 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// Cog 不走:每份新锚点都按 Position 滑块校准(`CogPlayhead`),锚点早晚多少已经量掉了。
     ///
+    /// Serato DJ 不走:没有锚点,位置是从上台那一刻自己计时的(`SeratoPlayerInfo`)。
+    ///
     /// 听书播放器(`PlayerSubtitles`)不走:字幕按它发的锚点对时,补上锚点比出声晚的那截反而跟字幕错开。
     public nonisolated static func learnsAnchorLag(bundleID: String?) -> Bool {
         bundleID != PlaybackPlayer.kugou.bundleIdentifier && bundleID != PlaybackPlayer.reamp.bundleIdentifier
             && bundleID != PlaybackPlayer.lxMusic.bundleIdentifier && bundleID != PlaybackPlayer.pinePlayer.bundleIdentifier
             && bundleID != PlaybackPlayer.swinsian.bundleIdentifier && bundleID != PlaybackPlayer.mygoMusic.bundleIdentifier
             && bundleID != PlaybackPlayer.audirvana.bundleIdentifier && bundleID != PlaybackPlayer.cog.bundleIdentifier
+            && bundleID != PlaybackPlayer.seratoDJ.bundleIdentifier
             && !PlayerSubtitles.carriesSubtitles(bundleID: bundleID)
     }
 
@@ -4119,6 +4124,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 ? VoxPlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
                 : bundleID == AudirvanaPlayerInfo.bundleID
                 ? AudirvanaPlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
+                : bundleID == SeratoPlayerInfo.bundleID
+                ? SeratoPlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
                 : bundleID == PinePlayerInfo.bundleID
                 ? PinePlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
                 : bundleID == PlaybackPlayer.appleMusic.bundleIdentifier
@@ -6083,6 +6090,8 @@ public final class LocalPlaybackSource: ObservableObject {
                     : nil
                 // Audirvana 不往系统报,封面是它脚本给的那张(`MediaControlClient.audirvanaArtwork`)。
                 let fromAudirvana = self.lastResolvedBundleID == PlaybackPlayer.audirvana.bundleIdentifier
+                // Serato DJ 同样不往系统报,封面取台上那首文件自带的(`MediaControlClient.seratoArtwork`)。
+                let fromSerato = self.lastResolvedBundleID == PlaybackPlayer.seratoDJ.bundleIdentifier
                 // Pear Desktop:系统那份拿不到这首的图时用它本机接口报的那张(`PearDesktopAPI.artwork`)。
                 let fromPear = self.lastResolvedBundleID == PlaybackPlayer.pearDesktop.bundleIdentifier
                 return await Self.runOffPool(Self.artworkQueue) { () -> (Data?, String?, String?) in
@@ -6095,6 +6104,12 @@ public final class LocalPlaybackSource: ObservableObject {
                     if fromAudirvana {
                         guard let result = MediaControlClient.audirvanaArtwork(forTrackKey: expectedKey) else {
                             return (nil, nil, "Audirvana has no cover for this track")
+                        }
+                        return (result.data, result.trackKey, nil)
+                    }
+                    if fromSerato {
+                        guard let result = MediaControlClient.seratoArtwork(forTrackKey: expectedKey) else {
+                            return (nil, nil, "the Serato DJ track's file has no cover")
                         }
                         return (result.data, result.trackKey, nil)
                     }

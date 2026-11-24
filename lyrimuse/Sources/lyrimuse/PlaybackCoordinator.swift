@@ -579,11 +579,12 @@ final class PlaybackCoordinator: ObservableObject {
         LocalPlaybackSource.shared.lastResolvedBundleID == PlaybackPlayer.appleMusic.bundleIdentifier
     }
 
-    /// 播放控制被拦下时的那句说明。认得出播放器就点名(「QQ 音乐」),认不出说「播放」。
+    /// 播放控制被拦下时的那句说明。认得出播放器就点名(「QQ 音乐」),认不出说「播放」;Serato DJ 本身就不收控制,照实说。
     static func withheldControlsReason(bundleID: String) -> String {
         guard let player = PlaybackPlayer.allCases.first(where: { $0 != .auto && $0.bundleIdentifier == bundleID }) else {
             return L10n.t("其他 App 正占用播放焦点，暂时无法控制播放")
         }
+        if player == .seratoDJ { return String(format: L10n.t("「%@」不接受外部的播放控制"), player.displayName) }
         return String(format: L10n.t("其他 App 正占用播放焦点，暂时无法控制「%@」"), player.displayName)
     }
 

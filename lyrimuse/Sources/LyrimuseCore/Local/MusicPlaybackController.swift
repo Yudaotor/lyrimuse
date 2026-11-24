@@ -1344,6 +1344,8 @@ public enum MusicPlaybackController {
         case .vox: return .voxScript
         case .lxMusic where LXMusicOpenAPI.directControlCommands.contains(mediaControlCommand): return .lxMusicDirect
         case .audirvana where AudirvanaPlayerInfo.controlCommands.contains(mediaControlCommand): return .audirvanaScript
+        // Serato DJ 不收任何外部控制(不进系统 Now Playing、没有脚本字典、界面自绘),发给系统会落到别家身上。
+        case .seratoDJ: return .withheld
         default:
             guard focusHeldElsewhere else { return .mediaControl }
             if let player = directQueryFallback, PlaybackMenuControl.players.contains(player),

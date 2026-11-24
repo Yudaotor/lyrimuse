@@ -132,6 +132,7 @@
 "CV 声优" = "CV seslendirme sanatçısı";
 "CV 署名里的团体" = "CV künyesindeki grup";
 "Chat ID" = "Chat ID";
+"DJ 打碟软件，歌词跟着推上去的那一台" = "DJ yazılımı; şarkı sözleri yayındaki deck’i izler";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord, kullanıcı adınızın altında yalnızca birinci satırı, ikinci satırı veya “Dinliyor” ifadesinden sonrasını gösterebilir. Parça adı da sanatçı da bu konumlardan birinde değilse ilgili seçenek kullanılamaz";
 "Discord 尚未就绪" = "Discord henüz hazır değil";
 "Discord 拒绝连接" = "Discord bağlantıyı reddetti";
@@ -253,6 +254,7 @@
 "、" = ", ";
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "“%@” kanalına son gönderim başarısız oldu";
+"「%@」不接受外部的播放控制" = "“%@” başka uygulamalardan çalma denetimi kabul etmiyor";
 "「%@」已在列表中" = "“%@” zaten bu listede";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” zaten yerleşik bir çalar. Yukarıdaki “Müzik Uygulamaları” bölümünden seçin";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” şarkı sözü zamanlamasını eşzamanlamak için kullanılamaz. Bu özellik çalma konumunu tarayıcıya küçük bir JavaScript çalıştırtarak okur ve bu uygulama bunun için bir betik komutu sunmuyor. Firefox desteklemiyor, tarayıcı olmayan uygulamalar da desteklemiyor";

@@ -646,6 +646,36 @@
       "note": "微信读书的 iPad 版(Apple 芯片的 Mac 上从 App Store 装,Wrapper 包),没有 AppleScript 字典,走 media-control。听书时系统会话的歌名是这一集(AI 朗读是章节名,真人有声书是「16 雪国 第16集」这类集名),专辑是书名,歌手一栏装的是正在念的那一小段原文(AI 朗读按标点切、每段十几个字;真人有声书是自动生成的字幕,带错字),每换一段就带着新锚点重发一次,锚点就是这段的起点(真人有声书按 0.25 秒取整),按 subtitlesInArtist 收成字幕、不进身份。没有作者一栏。时长是这一集的,锚点在每段开头刷新,属 cleanExtrapolated。整段是有声内容,不记收听、不搜歌词。media-control 的播放、暂停它都响应,跳转不理;上一首 / 下一首是后退 / 快进约 15 秒、不换集。窗口最小化、被挡住时照样往系统会话里推字幕。processName 6 字节。"
     },
     {
+      "id": "serato_dj",
+      "swiftCase": "seratoDJ",
+      "goConst": "playerSeratoDJ",
+      "bundleID": "com.serato.seratodj",
+      "goBundleConst": "seratoDJBundleID",
+      "processName": "Serato DJ Lite",
+      "displayName": {
+        "literal": "Serato DJ"
+      },
+      "scrobbleLabel": "Serato DJ (macOS)",
+      "nativeLyricSource": "localfile",
+      "positionTier": "precise",
+      "republishesZeroAnchor": false,
+      "playingFromRate": false,
+      "artistArrivesLate": false,
+      "artistlessNotMusic": false,
+      "subtitlesInArtist": false,
+      "dropsSessionBetweenTracks": false,
+      "dropsSessionWhilePlaying": false,
+      "ignoresSeekCommand": true,
+      "durationFromProgressBar": false,
+      "needsAutomationPermission": false,
+      "needsFullDiskAccess": false,
+      "needsAccessibilityPermission": false,
+      "tint": {"rgb": [0.05, 0.56, 0.33]},
+      "fallbackSymbol": "dial.medium",
+      "bundledIcon": "SeratoDJIcon",
+      "note": "Serato 的 DJ 软件(官网分发,要登录 Serato 账号;Lite 免费,不接控制器时是练习模式),Qt 自绘界面:不往系统 Now Playing 报(主程序没链 MediaPlayer,只有内嵌的 QtWebEngine 链着,那是网页媒体用的),没有脚本字典,辅助功能树里只有窗口和应用菜单,后台点击、按键都不收。曲目只能读它的历史库 ~/Library/Application Support/Serato/Library/master.sqlite(WAL):当前场次是 history_session 里 end_time = -1 的那条,每台(history_entry.deck)取 start_time 最新的一条,played = 1(推子推上去才置)且 end_time 没写的算在台上,几台都在台上时认最后上台的那台(SeratoPlayerInfo)。历史库里没有位置、没有暂停,位置从上台那一刻按 1 倍速自己计时:DJ 从 cue 点起播、变速都会让它跟真实位置差开,按同一首的歌词偏移纠。系统那边没人在放时才读它(MediaControlClient.preferringSerato);播放控制没有通路,一律不发(媒体键会落到别的播放器上),跳转同样不动。nativeLyricSource 填 localfile:history_entry.portable_id 是去掉开头斜杠的文件路径,同目录同名 .lrc 与内嵌歌词、封面都按它读。processName 是 Lite 的。"
+    },
+    {
       "id": "auto",
       "swiftCase": "auto",
       "goConst": "playerAuto",
@@ -676,8 +706,8 @@
   ],
   "displayOrder": {
     "$comment": "图标网格(引导页 + 设置页)的摆放顺序。Apple Music 恒第一、auto 恒垫底;中间按语境排。",
-    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "kkbox", "spotify", "amazon_music", "kaset", "pear_desktop", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "auto"],
-    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "kkbox", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "auto"]
+    "simplifiedChinese": ["apple_music", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "kkbox", "spotify", "amazon_music", "kaset", "pear_desktop", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "serato_dj", "auto"],
+    "default": ["apple_music", "spotify", "amazon_music", "kaset", "pear_desktop", "kkbox", "qq_music", "netease_music", "kugou_music", "kuwo_music", "soda_music", "lx_music", "reamp", "vox", "pine_player", "foobar2000", "swinsian", "plexamp", "mygo_music", "audirvana", "cog", "weread", "serato_dj", "auto"]
   },
   "mediaProxyOwners": {
     "$comment": "媒体进程 bundle id → 宿主 App bundle id。MediaRemote 报「现在谁在放」时,Safari 报的是替它解码播放的 WebKit GPU 进程,信任列表、Last.fm 排除名单、网页播放器配对里存的却是宿主,查这些表之前先按这张表换回宿主。Chromium 系(Arc/Chrome/Edge)报浏览器自己的 bundle id,不用登记。只登记实测见过的;为什么用别名而不是把媒体进程写进信任列表,见 LyrimuseCore/Local/TrustedPlayers.swift。",

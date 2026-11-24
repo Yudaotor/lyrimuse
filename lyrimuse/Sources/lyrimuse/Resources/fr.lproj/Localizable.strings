@@ -158,6 +158,7 @@
 "CV 声优" = "Doubleur (CV)";
 "CV 署名里的团体" = "Groupe dans le crédit CV";
 "Chat ID" = "Chat ID";
+"DJ 打碟软件，歌词跟着推上去的那一台" = "Logiciel de DJ ; les paroles suivent la platine à l’antenne";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord ne peut afficher sous votre nom que la première ligne, la deuxième, ou ce qui suit « Écoute ». Si ni le titre ni l’artiste n’y figurent, cette option est indisponible";
 "Discord 尚未就绪" = "Discord n’est pas encore prêt";
 "Discord 拒绝连接" = "Discord a refusé la connexion";
@@ -279,6 +280,7 @@
 "、" = ", ";
 "《%1$@》：%2$@" = "« %1$@ » : %2$@";
 "「%@」上次推送失败" = "Échec du dernier envoi vers « %@ »";
+"「%@」不接受外部的播放控制" = "« %@ » n’accepte pas le contrôle de lecture par d’autres apps";
 "「%@」已在列表中" = "« %@ » est déjà dans cette liste";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "« %@ » est déjà intégré. Cochez-le dans « Apps de musique » ci-dessus";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "« %@ » ne peut pas synchroniser les paroles. Cette fonction lit la position de lecture en faisant exécuter un peu de JavaScript au navigateur, et cette app n’offre aucune commande de script pour cela. Firefox ne le permet pas, ni les apps qui ne sont pas des navigateurs";

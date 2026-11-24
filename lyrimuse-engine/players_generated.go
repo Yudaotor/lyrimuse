@@ -30,6 +30,7 @@ const (
 	playerAudirvana   = "audirvana"
 	playerCog         = "cog"
 	playerWeRead      = "weread"
+	playerSeratoDJ    = "serato_dj"
 	playerAuto        = "auto"
 )
 
@@ -57,6 +58,7 @@ const (
 	audirvanaBundleID    = "com.audirvana.Audirvana-Studio"
 	cogBundleID          = "org.cogx.cog"
 	weReadBundleID       = "com.tencent.weread"
+	seratoDJBundleID     = "com.serato.seratodj"
 )
 
 // allPlayerIDs 是 "players" 字段的全部合法取值(含 auto),isValidPlayerValue 用。
@@ -83,6 +85,7 @@ var allPlayerIDs = []string{
 	playerAudirvana,
 	playerCog,
 	playerWeRead,
+	playerSeratoDJ,
 	playerAuto,
 }
 
@@ -111,6 +114,7 @@ var playerBundleIDs = map[string]string{
 	playerAudirvana:   audirvanaBundleID,
 	playerCog:         cogBundleID,
 	playerWeRead:      weReadBundleID,
+	playerSeratoDJ:    seratoDJBundleID,
 }
 
 // builtinPlayerBundleIDs 是内置播放器的 bundle id 集合 —— isKnownPlayerBundleID
@@ -138,6 +142,7 @@ var builtinPlayerBundleIDs = map[string]bool{
 	audirvanaBundleID:    true,
 	cogBundleID:          true,
 	weReadBundleID:       true,
+	seratoDJBundleID:     true,
 }
 
 // playerProcessNames 是「播放器标识 → 可执行文件名」,companion-launch 的 pgrep -x 用。
@@ -165,6 +170,7 @@ var playerProcessNames = map[string]string{
 	playerAudirvana:   "Audirvana Studio",
 	playerCog:         "Cog",
 	playerWeRead:      "WeRead",
+	playerSeratoDJ:    "Serato DJ Lite",
 }
 
 // playerOtherProcessNames 是同一个播放器其他版本的可执行文件名,跟随启动跟上表一起盯。
@@ -175,7 +181,7 @@ var playerOtherProcessNames = map[string][]string{
 }
 
 // knownPlayerProcessNames 是上面两张表的全部取值 —— 选了「自动识别」时盯全部。
-var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead"}
+var knownPlayerProcessNames = []string{"Music", "QQMusic", "NeteaseMusic", "neteasemusic", "酷狗音乐", "kugou", "KuwoMusic", "汽水音乐", "KKBOX", "Spotify", "Amazon Music", "Kaset", "YouTube Music", "Reamp", "lx-music-desktop", "VOX", "Pine Player", "foobar2000", "Swinsian", "Plexamp", "MyGo Music", "Audirvana Studio", "Audirvana Origin", "Cog", "WeRead", "Serato DJ Lite"}
 
 // playerScrobbleLabels 是「bundle id → ListenBrainz 的 media_player 标签」。
 var playerScrobbleLabels = map[string]string{
@@ -201,6 +207,7 @@ var playerScrobbleLabels = map[string]string{
 	audirvanaBundleID:    "Audirvana (macOS)",
 	cogBundleID:          "Cog (macOS)",
 	weReadBundleID:       "WeRead (macOS)",
+	seratoDJBundleID:     "Serato DJ (macOS)",
 }
 
 // defaultScrobbleLabel:既不是内置播放器、也不在信任列表里时的兜底标签。
@@ -228,6 +235,7 @@ var playerNativeLyricSources = map[string]string{
 	playerMyGoMusic:   "localfile",
 	playerAudirvana:   "localfile",
 	playerCog:         "localfile",
+	playerSeratoDJ:    "localfile",
 }
 
 // playerNeedsFullDiskAccess 是「播放器标识 → 引擎读它的客户端文件要不要

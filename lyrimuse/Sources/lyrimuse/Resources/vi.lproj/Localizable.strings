@@ -132,6 +132,7 @@
 "CV 声优" = "Diễn viên lồng tiếng (CV)";
 "CV 署名里的团体" = "Nhóm trong tên CV";
 "Chat ID" = "Chat ID";
+"DJ 打碟软件，歌词跟着推上去的那一台" = "Phần mềm DJ; lời bài hát theo deck đang phát ra loa";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord chỉ hiện Dòng 1, Dòng 2 hoặc phần sau “Đang nghe” dưới tên người dùng. Nếu cả tên bài hát và nghệ sĩ đều không nằm ở các vị trí này, tùy chọn tương ứng sẽ không dùng được";
 "Discord 尚未就绪" = "Discord chưa sẵn sàng";
 "Discord 拒绝连接" = "Discord từ chối kết nối";
@@ -253,6 +254,7 @@
 "、" = ", ";
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "Lần gửi trước tới “%@” thất bại";
+"「%@」不接受外部的播放控制" = "“%@” không nhận điều khiển phát từ ứng dụng khác";
 "「%@」已在列表中" = "“%@” đã có trong danh sách";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” đã là trình phát tích hợp, chỉ cần chọn trong “Ứng dụng nhạc” ở trên";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” không thể dùng để đồng bộ lời theo tiến độ phát. Tính năng này cần trình duyệt chạy một đoạn JavaScript để đọc tiến độ phát, nhưng ứng dụng này không cung cấp lệnh script tương ứng. Firefox hiện không hỗ trợ, các ứng dụng không phải trình duyệt cũng vậy";

@@ -620,9 +620,9 @@ private func wiringContracts() {
                 true, "洛雪开放 API: 进度跳了马上补查(恢复卡住、拖进度条)")
     // 洛雪的几级退路都接上了。
     let lxClient = code("LyrimuseCore/Local/MediaControlClient.swift")
-    expectEqual(sourceHas(lxClient, "return heldAcrossPlayerGap(preferringLXMusicOpenAPI(\npreferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), readStartedAt: readStartedAt)")
-                && lxClient.contains("return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withAudirvana, wanted: lxMusicWanted), readStartedAt: readStartedAt)")
-                && lxClient.contains("return lxMusicPreferred ? .lxMusic : audirvanaPreferred ? .audirvana : kasetPreferred ? .kaset : scriptTarget"),
+    expectEqual(sourceHas(lxClient, "return heldAcrossPlayerGap(preferringLXMusicOpenAPI(preferringSerato(\npreferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), wanted: true),\nreadStartedAt: readStartedAt)")
+                && lxClient.contains("return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withSerato, wanted: lxMusicWanted), readStartedAt: readStartedAt)")
+                && sourceHas(lxClient, "if lxMusicPreferred { return .lxMusic }\nif seratoPreferred { return .seratoDJ }\nreturn audirvanaPreferred ? .audirvana : kasetPreferred ? .kaset : scriptTarget"),
                 true, "洛雪退路: 系统不报洛雪时用开放 API 顶上(自动识别、多选两条路),播放控制跟着发给它")
     expectEqual(lxClient.contains("if wanted, found?.bundleIdentifier != PlaybackPlayer.lxMusic.bundleIdentifier,")
                 && lxClient.contains("           kasetWins(over: found, kaset: synthesized, otherPlayerLoading: otherBetweenTracks, alreadyPreferred: alreadyPreferred) {"),

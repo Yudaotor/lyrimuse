@@ -50,6 +50,8 @@ public enum SourceKnockout {
         case audirvanaScript = "audirvana-script"
         /// Audirvana 的分布式通知(开播、恢复、暂停、换歌的即时信号):关掉后只剩按节拍读脚本。
         case audirvanaNotice = "audirvana-notice"
+        /// Serato DJ 的历史库(`master.sqlite`:台上是哪首、上台时刻,`SeratoPlayerInfo`;它不往系统报):关掉后它整个认不出来。
+        case seratoHistory = "serato-history"
     }
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "knockout")

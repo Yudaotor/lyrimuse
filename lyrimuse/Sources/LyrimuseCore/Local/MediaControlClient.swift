@@ -86,6 +86,7 @@ public enum MediaControlClient {
         kasetLock.lock()
         kasetAskedThisRound = false
         audirvanaAskedThisRound = false
+        seratoAskedThisRound = false
         kasetNotSongThisRound = false
         kasetLoadingThisRound = false
         otherPlayerLoadingThisRound = false
@@ -127,6 +128,8 @@ public enum MediaControlClient {
         if !lxMusicWanted { forgetLXMusicPreference() }
         let audirvanaWanted = players.contains(.auto) || players.contains(.audirvana)
         if !audirvanaWanted { forgetAudirvanaPreference() }
+        let seratoWanted = players.contains(.auto) || players.contains(.seratoDJ)
+        if !seratoWanted { forgetSeratoPreference() }
         // Pear Desktop 开着、接口开着就先把令牌要好,不等它在系统里报:刚打开接口时人还在 Pear 里,授权框这时弹最顺。
         if players.contains(.auto) || players.contains(.pearDesktop) {
             PearDesktopAPI.shared.noteAppRunning(
@@ -136,8 +139,9 @@ public enum MediaControlClient {
             let found = fetchAutoDetectedSnapshot()
             noteSystemReading(found)
             let withPlaying = preferringPlayingOverPausedFocus(found, players: players)
-            return heldAcrossPlayerGap(preferringLXMusicOpenAPI(
-                preferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), readStartedAt: readStartedAt)
+            return heldAcrossPlayerGap(preferringLXMusicOpenAPI(preferringSerato(
+                preferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), wanted: true),
+                readStartedAt: readStartedAt)
         }
         if players == [.appleMusic] {
             forgetPausedFocusPreference()
@@ -149,7 +153,8 @@ public enum MediaControlClient {
         let withPlaying = preferringPlayingOverPausedFocus(selected, players: players)
         let withKaset = players.contains(.kaset) ? preferringPlayingKaset(withPlaying) : withPlaying
         let withAudirvana = preferringAudirvana(withKaset, wanted: audirvanaWanted)
-        return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withAudirvana, wanted: lxMusicWanted), readStartedAt: readStartedAt)
+        let withSerato = preferringSerato(withAudirvana, wanted: seratoWanted)
+        return heldAcrossPlayerGap(preferringLXMusicOpenAPI(withSerato, wanted: lxMusicWanted), readStartedAt: readStartedAt)
     }
 
     // MARK: - 切歌间隙保持(见 PlayerGapHold)
@@ -739,6 +744,11 @@ public enum MediaControlClient {
     private static var audirvanaPreferredOver: String?
     /// 打过「在放网络电台」日志的那个台(脚本报的歌名),同一个台只打一条。只在 `kasetLock` 里读写。
     private static var audirvanaRadioLoggedTitle: String?
+    /// 这一拍已经读过 Serato DJ 的历史库了(`fetchSnapshotWithProvenance` 入口清零)。只在 `kasetLock` 里读写。
+    private static var seratoAskedThisRound = false
+    /// 此刻正顶替系统那边、改用 Serato DJ 历史库合成的读数时,系统报的是谁("nothing" = 什么都没报);没在顶替为 nil。
+    /// 播放控制据此不发给系统焦点那家(`focusControlContext`)。只在 `kasetLock` 里读写。
+    private static var seratoPreferredOver: String?
 
     /// 问一次 Kaset。拿不到(没在跑、没有当前曲目、没授「自动化」权限、超时)返回 nil,不记失败原因:
     /// 两个调用方各自决定这算不算这一拍的失败。
@@ -1167,6 +1177,54 @@ public enum MediaControlClient {
             return (cover.data, cover.mimeType, key)
         }
         return nil
+    }
+
+    /// 别的来源这一拍没给出在放的歌、Serato DJ 又开着,就读一次它的历史库合成一份(`SeratoPlayerInfo`)。它从不往系统
+    /// Now Playing 报。合成的那份总是在放(库里看不到暂停),所以只顶替什么都没有或暂停着的,系统那边有在放的就让给它。
+    /// 见 02 章决策 298。
+    private static func preferringSerato(_ found: MediaControlSnapshot?, wanted: Bool) -> MediaControlSnapshot? {
+        var picked: MediaControlSnapshot?
+        if wanted, found?.playing != true, found?.bundleIdentifier != SeratoPlayerInfo.bundleID {
+            kasetLock.lock()
+            let asked = seratoAskedThisRound
+            seratoAskedThisRound = true
+            kasetLock.unlock()
+            if !asked, SeratoPlayerInfo.isRunning(), let reading = SeratoPlayerInfo.read(),
+               kasetWins(over: found, kaset: reading) {
+                picked = reading
+            }
+        }
+        let other = picked == nil ? nil : (found?.bundleIdentifier ?? "nothing")
+        kasetLock.lock()
+        let changed = seratoPreferredOver != other
+        seratoPreferredOver = other
+        kasetLock.unlock()
+        if changed {
+            if let other {
+                logger.notice("now playing: the system reports \(other, privacy: .public); reading Serato DJ's history database")
+            } else {
+                logger.notice("now playing: stopped reading Serato DJ's history database")
+            }
+        }
+        return picked ?? found
+    }
+
+    /// Serato DJ 台上那首的封面(当前文件自带的:嵌着的,再是同目录的图)。最近一次读到的不是这首(按快照的 `identityKey` 认)为 nil。
+    /// 会阻塞,不要在主线程调用。
+    public static func seratoArtwork(forTrackKey key: String) -> (data: Data, mimeType: String, trackKey: String)? {
+        guard let entry = SeratoPlayerInfo.currentEntry(), !entry.title.isEmpty, let path = entry.path else { return nil }
+        let entryKey = MediaControlSnapshot(
+            title: entry.title, artist: entry.artist.isEmpty ? nil : entry.artist, album: nil, duration: nil, elapsedTime: nil,
+            playing: nil, playbackRate: nil, isMusicApp: nil, bundleIdentifier: nil, anchorElapsedTime: nil, isRadio: nil).identityKey
+        guard entryKey.compare(key, options: [.caseInsensitive]) == .orderedSame,
+              let cover = PlayerTitleSplit.fileCover(forAudioFile: path) else { return nil }
+        return (cover.data, cover.mimeType, key)
+    }
+
+    private static func forgetSeratoPreference() {
+        kasetLock.lock()
+        seratoPreferredOver = nil
+        kasetLock.unlock()
     }
 
     private static func forgetAudirvanaPreference() {
@@ -2240,6 +2298,7 @@ public enum MediaControlClient {
         let kasetPreferred = kasetPreferredOver != nil
         let lxMusicPreferred = lxMusicPreferredOver != nil
         let audirvanaPreferred = audirvanaPreferredOver != nil
+        let seratoPreferred = seratoPreferredOver != nil
         kasetLock.unlock()
         let substitute = pausedFocusSubstitute()
         appleMusicFocusLock.lock()
@@ -2274,7 +2333,7 @@ public enum MediaControlClient {
             heldElsewhere: heldElsewhere)
         let scriptTarget = routed.scriptTarget
         let target = controlScriptTarget(kasetPreferred: kasetPreferred, lxMusicPreferred: lxMusicPreferred,
-                                         audirvanaPreferred: audirvanaPreferred,
+                                         audirvanaPreferred: audirvanaPreferred, seratoPreferred: seratoPreferred,
                                          holdingAcrossGap: holdingAcrossGap, scriptTarget: scriptTarget)
         // 原生播放器换歌撤会话时同理(`nativeGapSessionGone`);读数由洛雪开放 API 顶替时控制走它本体,照发。见 02 章决策 296。
         if (nativeGap || nativeDropUnseenNow) && target != .lxMusic { return (nil, nil, true) }
@@ -2284,12 +2343,16 @@ public enum MediaControlClient {
     /// 播放控制按哪家的脚本发。Kaset / 洛雪 / Audirvana 顶替了系统那边的读数时发给它们;但切歌间隙保持(`heldAcrossPlayerGap`)把屏上
     /// 留在别的播放器时,顶替是这一拍按「系统什么都没报」判出来的,屏上并不是它们 —— 这时照回退目标发,不然按播放会把暂停着的
     /// Kaset / 洛雪放起来,跟保持着的那家同时出声。见 02 章决策 149。
-    /// 几家同时记着顶替时,读数是按 Kaset → Audirvana → 洛雪依次叠的(`rawSnapshot`),屏上是最后顶上来的那家,优先级照这个倒序;
-    /// 两处次序必须同步改(02 章决策 261)。纯函数,selftest 覆盖。
+    /// 几家同时记着顶替时,读数是按 Kaset → Audirvana → Serato DJ → 洛雪依次叠的(`rawSnapshot`),屏上是最后顶上来的那家,
+    /// 优先级照这个倒序;两处次序必须同步改(02 章决策 261)。Serato DJ 收不了控制,交给它等于不发(`MusicPlaybackController.controlRoute`)。
+    /// 纯函数,selftest 覆盖。
     public static func controlScriptTarget(kasetPreferred: Bool, lxMusicPreferred: Bool, audirvanaPreferred: Bool = false,
+                                           seratoPreferred: Bool = false,
                                            holdingAcrossGap: Bool, scriptTarget: PlaybackPlayer?) -> PlaybackPlayer? {
         guard !holdingAcrossGap else { return scriptTarget }
-        return lxMusicPreferred ? .lxMusic : audirvanaPreferred ? .audirvana : kasetPreferred ? .kaset : scriptTarget
+        if lxMusicPreferred { return .lxMusic }
+        if seratoPreferred { return .seratoDJ }
+        return audirvanaPreferred ? .audirvana : kasetPreferred ? .kaset : scriptTarget
     }
 
     /// 回退查询失败只关闭读取开关,不证明焦点恢复。targetGone 由被接受的快照清零;

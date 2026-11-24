@@ -158,6 +158,7 @@
 "CV 声优" = "CV voice actor";
 "CV 署名里的团体" = "Unit in the CV credit";
 "Chat ID" = "Chat ID";
+"DJ 打碟软件，歌词跟着推上去的那一台" = "DJ software; lyrics follow the deck that’s on air";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord can only show the first line, the second line, or what follows “Listening to” under your name. If neither the title nor the artist is in one of those, that option is unavailable";
 "Discord 尚未就绪" = "Discord isn’t ready yet";
 "Discord 拒绝连接" = "Discord refused the connection";
@@ -279,6 +280,7 @@
 "、" = ", ";
 "《%1$@》：%2$@" = "“%1$@”: %2$@";
 "「%@」上次推送失败" = "Last push to “%@” failed";
+"「%@」不接受外部的播放控制" = "“%@” doesn’t accept playback control from other apps";
 "「%@」已在列表中" = "“%@” is already in this list";
 "「%@」已是内置播放器，在上方「音乐 App」中勾选即可" = "“%@” is already built in. Select it under Music Apps above";
 "「%@」无法用于同步歌词进度。此功能需要浏览器执行一段 JavaScript 来读取播放进度，而该应用未提供相应的脚本命令。Firefox 目前不支持，非浏览器应用同样不支持" = "“%@” can’t be used to sync lyric timing. This feature reads playback position by having the browser run a small piece of JavaScript, and this app provides no scripting command for that. Firefox doesn’t support it, and neither do apps that aren’t browsers";
