@@ -3121,8 +3121,12 @@ func runLastfmTests() {
                               "lastfmKeyRejectedStatusLine(showsLabel: true)\n                    lastfmKeyRejectedStatusLine(showsLabel: false)"), true,
                     "key 被拒: 页头放不下时先省掉红点旁的字")
         let notifier = sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")
-        expectEqual(sourceHas(notifier, "deliver(keyRejected: keyRejected)") && sourceHas(notifier, #"L10n.t("Last.fm 拒绝了 API Key")"#), true,
+        expectEqual(sourceHas(notifier, "info.keyRejected ? .keyRejected : .authRevoked") && sourceHas(notifier, #"L10n.t("Last.fm 拒绝了 API Key")"#), true,
                     "key 被拒: 系统通知分文案")
+        expectEqual(sourceHas(notifier, "info.ownKeyNeedsRelogin ? .relogin : info.builtinKeyRejected ? .builtinKeyRejected")
+                    && sourceHas(notifier, #"L10n.t("重新登录 Last.fm 以继续 Scrobble")"#)
+                    && sourceHas(notifier, #"L10n.t("Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复")"#), true,
+                    "key 被拒: 自己的 key 被拒(能改用内置的)和内置 key 被拒各有一条通知,先于笼统的 key 被拒判")
         let section = sourceText("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(section, "if stats.keyRejected {") && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"), "} else if stats.keyRejected {"),
                     true, "key 被拒: 统计页与最近播放给出说明")
@@ -3134,7 +3138,13 @@ func runLastfmTests() {
     // ---- 「Last.fm 账号建议」排哪几条(见 LastfmAccountSuggestion)----
     do {
         let spotify = LastfmSpotifyLink.PlayersRowHint.doubleScrobble
-        let current = LastfmAccountSuggestion.current
+        func current(_ failure: String?, _ connected: Bool, _ revoked: Bool, _ rejected: Bool,
+                     _ spotify: LastfmSpotifyLink.PlayersRowHint?, relogin: Bool = false,
+                     builtin: Bool = false) -> [LastfmAccountSuggestion] {
+            LastfmAccountSuggestion.current(connectFailure: failure, connected: connected, authRevoked: revoked,
+                                            keyRejected: rejected, spotify: spotify, ownKeyNeedsRelogin: relogin,
+                                            builtinKeyRejected: builtin)
+        }
         expectEqual(current(nil, true, false, false, nil), [], "账号建议: 什么事都没有 → 没有建议")
         expectEqual(current("超时", false, false, false, nil), [.connectFailed("超时")], "账号建议: 连接失败,还没连上也要出")
         expectEqual(current("超时", true, true, false, nil), [.connectFailed("超时")], "账号建议: 连接失败和授权失效只出一条重新连接")
@@ -3145,6 +3155,70 @@ func runLastfmTests() {
         expectEqual(current(nil, true, false, true, nil), [.keyRejected], "账号建议: key 被拒,出 Pro 那条而不是重新连接")
         expectEqual(current(nil, true, true, true, nil), [.keyRejected], "账号建议: key 被拒压过授权失效")
         expectEqual(current(nil, false, false, true, nil), [], "账号建议: 断开后留下的 key 被拒不算")
+        expectEqual(current(nil, true, false, true, nil, relogin: true), [.relogin],
+                    "账号建议: 自己的 key 被拒、内置的能用 → 重新登录,不出 Pro 那条")
+        expectEqual(current(nil, true, false, true, nil, builtin: true), [.builtinKeyRejected],
+                    "账号建议: 被拒的是内置 key → 内置 key 暂未开通 Pro")
+        expectEqual(current("超时", true, false, true, nil, relogin: true), [.connectFailed("超时")],
+                    "账号建议: 连接失败仍压过重新登录")
+        expectEqual(current(nil, false, false, true, nil, relogin: true), [], "账号建议: 断开后留下的不算")
+    }
+
+    // ---- 内置 Last.fm key 的解码与只读请求挑哪把 key(见 LastfmBuiltinCredentials / LastfmKeyPolicy)----
+    do {
+        // 跟 lastfm-app-blob.py 和引擎 lastfmbuiltin_test.go 同一个向量,三处解码要一致。
+        let vector = "nmefZecDvi3jVld8jZZFIGO+mkCRLz+V46T1hCMHtU65tZpOxaDWXxmr4vcjlyI9qD8HCZxw/IsXpAb7f0dnMqf7CFI="
+        let fakeKey = "0123456789abcdef0123456789abcdef", fakeSecret = "fedcba9876543210fedcba9876543210"
+        expectEqual(LastfmBuiltinCredentials.decode(Data(vector.utf8)), .init(key: fakeKey, secret: fakeSecret),
+                    "内置 key: 解开生成脚本的向量")
+        expectEqual(LastfmBuiltinCredentials.encode(key: fakeKey, secret: fakeSecret), vector, "内置 key: 编码同脚本")
+        expectEqual(LastfmBuiltinCredentials.decode(Data((vector + "\n").utf8)) != nil, true, "内置 key: 末尾换行不碍事")
+        expectEqual(LastfmBuiltinCredentials.decode(Data("v1\n\(fakeKey)\n\(fakeSecret)".utf8)), nil, "内置 key: 没混淆的明文不认")
+        expectEqual(LastfmBuiltinCredentials.decode(Data(String(vector.dropLast(48)).utf8)), nil, "内置 key: 截断到 secret 之前的不认")
+        expectEqual(LastfmBuiltinCredentials.decode(Data(LastfmBuiltinCredentials.encode(key: "a b", secret: "c").utf8)), nil,
+                    "内置 key: 带空白的不认")
+
+        let own = "own-key", builtin = "builtin-key"
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let t = Int64(now.timeIntervalSince1970)
+        func health(_ role: String, _ key: String, rejected: Bool, ago: Int64) -> [String: LastfmKeyHealth] {
+            [role: LastfmKeyHealth(state: rejected ? "rejected" : "ok", at: t - ago, checked: t - ago,
+                                   fp: LastfmKeyPolicy.fingerprint(key))]
+        }
+        let read = LastfmKeyPolicy.readKey
+        expectEqual(LastfmKeyPolicy.fingerprint("abc"), "ba7816bf", "读 key: 指纹是 SHA-256 前 8 位,同引擎")
+        expectEqual(read(own, nil, [:], now), own, "读 key: 没有内置 key 只用自己的")
+        expectEqual(read("", builtin, [:], now), builtin, "读 key: 没填自己的用内置的")
+        expectEqual(read(own, builtin, [:], now), own, "读 key: 自己的优先")
+        expectEqual(read(own, builtin, health("own", own, rejected: true, ago: 60), now), builtin,
+                    "读 key: 自己的刚被拒 → 改用内置的")
+        expectEqual(read(own, builtin, health("own", own, rejected: true, ago: 3700), now), own,
+                    "读 key: 过了一小时再试自己的")
+        expectEqual(read(own, builtin, health("own", "another", rejected: true, ago: 60), now), own,
+                    "读 key: 记的是另一把 key(用户换过)不认")
+        var both = health("own", own, rejected: true, ago: 60)
+        both.merge(health("builtin", builtin, rejected: true, ago: 60)) { a, _ in a }
+        expectEqual(read(own, builtin, both, now), own, "读 key: 内置的也在被拒就仍用自己的")
+        expectEqual(LastfmKeyPolicy.benched(builtin, role: "builtin", health: both, now: now), true, "读 key: 内置被拒算歇着")
+        let decoded = try? JSONDecoder().decode([String: LastfmKeyHealth].self,
+                                                from: Data(#"{"own":{"state":"rejected","at":1,"checked":2,"error":26,"status":403,"fp":"ab"}}"#.utf8))
+        expectEqual(decoded?["own"], LastfmKeyHealth(state: "rejected", at: 1, checked: 2, error: 26, status: 403, fp: "ab"),
+                    "读 key: 解得开引擎写的 lyrimuse-lastfm-keys.json")
+
+        // 内置 key 要在整包签名之前写进 Resources(签完再写签名就坏了),发版工作流把仓库 secrets 交给 build.sh。
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let build = (try? String(contentsOf: sources.deletingLastPathComponent().appendingPathComponent("build.sh"), encoding: .utf8)) ?? ""
+        let release = (try? String(contentsOf: sources.deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent(".github/workflows/release.yml"), encoding: .utf8)) ?? ""
+        let inject = build.range(of: #"python3 scripts/lastfm-app-blob.py "$APP_DIR/Contents/Resources/lastfm-app.dat""#)
+        let sign = build.range(of: #"codesign -s "$SIGN_ID" --force --identifier "$LABEL" "$APP_DIR""#)
+        expectEqual(inject != nil && sign != nil && inject!.lowerBound < sign!.lowerBound, true,
+                    "内置 key(契约): build.sh 在整包签名之前写 lastfm-app.dat")
+        expectEqual(release.isEmpty || (sourceHas(release, "LYRIMUSE_LASTFM_API_KEY: ${{ secrets.LYRIMUSE_LASTFM_API_KEY }}")
+                    && sourceHas(release, "LYRIMUSE_LASTFM_SHARED_SECRET: ${{ secrets.LYRIMUSE_LASTFM_SHARED_SECRET }}")), true,
+                    "内置 key(契约): 发版工作流把 secrets 交给 build.sh")
+        expectEqual(LastfmBuiltinCredentials.resourceName + "." + LastfmBuiltinCredentials.resourceExtension, "lastfm-app.dat",
+                    "内置 key(契约): App 读的文件名跟 build.sh 写的、引擎 lastfmBuiltinFileName 一致")
     }
 
     // ---- Spotify 连接提示的接线(契约) ----

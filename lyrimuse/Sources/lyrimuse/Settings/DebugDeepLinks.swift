@@ -499,9 +499,12 @@ enum DebugDeepLinks {
             LocalPlaybackSource.shared.setEngineDaemonPresenceOverride(override)
         case let .engineBackgroundItem(disabled):
             EngineServiceManager.setBackgroundItemDisabledOverride(disabled)
-        case let .lastfmStatus(keyRejected):
-            LastfmMirrorStatusWatcher.shared.setDebugOverride(keyRejected: keyRejected)
-            logger.notice("debug lastfm status override=\(keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off", privacy: .public)")
+        case let .lastfmStatus(keyRejected, key):
+            LastfmMirrorStatusWatcher.shared.setDebugOverride(keyRejected: keyRejected, key: key)
+            logger.notice("debug lastfm status override=\(keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off", privacy: .public) key=\(key ?? "-", privacy: .public)")
+        case let .lastfmBuiltin(rejected):
+            LastfmMirrorStatusWatcher.shared.setBuiltinDebugOverride(rejected: rejected)
+            logger.notice("debug lastfm builtin override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public)")
         case let .lastfmWizard(editingKeys):
             AppActions.shared.requestLastfmWizard(editingKeys: editingKeys)
             logger.notice("debug lastfm wizard open keys=\(editingKeys, privacy: .public)")
@@ -533,6 +536,27 @@ enum DebugDeepLinks {
     // MARK: 状态快照
 
     /// 验证脚本读这一份断言,不靠截图:开着哪些窗口、各自在哪、面板翻在哪一格、当前播放到哪一句、各开关。
+    /// debug/state 的 stateFiles.lastfmMirror:状态文件、调试覆盖,以及内置 key 那几项(被拒的是哪把 key、内置 key 的状态、
+    /// 写入用哪把、只读请求此刻是不是在用内置的)。
+    private static func lastfmMirrorState() -> [String: Any] {
+        let watcher = LastfmMirrorStatusWatcher.shared
+        let config = ConfigStore.shared
+        var out: [String: Any] = ["loaded": watcher.loaded]
+        out["error"] = watcher.info.map { $0.error as Any } ?? NSNull()
+        out["at"] = watcher.info.map { $0.at as Any } ?? NSNull()
+        out["keyRejected"] = watcher.info.map { $0.keyRejected as Any } ?? NSNull()
+        out["fileError"] = watcher.fileInfo.map { $0.error as Any } ?? NSNull()
+        out["debugOverride"] = watcher.debugOverride.map { ($0.keyRejected ? "key-rejected" : "revoked") as Any } ?? NSNull()
+        out["key"] = watcher.info.map { ($0.key ?? "") as Any } ?? NSNull()
+        out["ownKeyNeedsRelogin"] = watcher.info?.ownKeyNeedsRelogin ?? false
+        out["builtinKeyRejected"] = watcher.info?.builtinKeyRejected ?? false
+        out["builtinKeyState"] = "\(watcher.builtinKeyState)"
+        out["scrobbleKeySource"] = config.lastfmScrobbleKeySource
+        let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
+        out["readKeyIsBuiltin"] = LastfmAppKeys.builtin.map { LastfmAppKeys.readKey(own: own) == $0.key } ?? false
+        return out
+    }
+
     static func state() -> [String: Any] {
         let s = AppSettings.shared
         let p = PlaybackCoordinator.shared
@@ -638,12 +662,7 @@ enum DebugDeepLinks {
             // 后台读的状态文件此刻发布出来的结论:Last.fm 镜像(`loaded` 为 false = 第一次还没读完)、引擎报的网络不通、
             // ListenBrainz 令牌被拒、网页推送判定、Last.fm 统计读到的 feed、逐字格式切换那一行、登录项上次问到的系统状态。
             "stateFiles": [
-                "lastfmMirror": ["loaded": LastfmMirrorStatusWatcher.shared.loaded,
-                                 "error": LastfmMirrorStatusWatcher.shared.info.map { $0.error as Any } ?? NSNull(),
-                                 "at": LastfmMirrorStatusWatcher.shared.info.map { $0.at as Any } ?? NSNull(),
-                                 "keyRejected": LastfmMirrorStatusWatcher.shared.info.map { $0.keyRejected as Any } ?? NSNull(),
-                                 "fileError": LastfmMirrorStatusWatcher.shared.fileInfo.map { $0.error as Any } ?? NSNull(),
-                                 "debugOverride": LastfmMirrorStatusWatcher.shared.debugOverride.map { ($0.keyRejected ? "key-rejected" : "revoked") as Any } ?? NSNull()],
+                "lastfmMirror": lastfmMirrorState(),
                 "engineNetworkDown": LocalPlaybackSource.shared.engineNetworkDown,
                 "engineNotRunning": LocalPlaybackSource.shared.engineNotRunning,
                 "listenBrainz": ["loaded": ListenBrainzSubmitStatusWatcher.shared.loaded,

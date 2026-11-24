@@ -158,12 +158,15 @@
 "Last.fm 上无当天的收听记录" = "Last.fm không có lịch sử nghe của ngày này";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Kết nối giữa Last.fm và Spotify đã hết hạn vào %@, và Spotify cũng chưa được chọn trong Lyrimuse";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm chỉ nhận lượt phát trong vòng hai tuần";
+"Last.fm 已拒绝你的 API Key" = "Last.fm đã từ chối API Key của bạn";
+"Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm đã từ chối API Key của bạn. Đăng nhập lại để chuyển sang API Key tích hợp, các lượt scrobble đang chờ sẽ được gửi tự động";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm đã kết nối trực tiếp với Spotify và Lyrimuse cũng đang ghi, chỉ cần giữ một bên";
 "Last.fm 已确认收到这次播放" = "Last.fm đã xác nhận lượt phát này";
 "Last.fm 或 ListenBrainz" = "Last.fm hoặc ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm đã từ chối API Key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm từ chối ghi nên Scrobble đã tạm dừng. Có thể quyền truy cập đã bị thu hồi trên trang web Last.fm";
 "Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz" = "Last.fm hiện yêu cầu người sở hữu API Key đăng ký Last.fm Pro. Sau khi đăng ký sẽ tự động hoạt động lại, hoặc bạn có thể chuyển sang ListenBrainz";
+"Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" = "Last.fm yêu cầu người sở hữu API Key đăng ký Pro. Sẽ tự hoạt động lại khi API Key tích hợp có Pro. Thành viên Pro có thể dùng API Key của mình";
 "Last.fm 账号" = "Tài khoản Last.fm";
 "Last.fm 账号建议" = "Gợi ý cho tài khoản Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm trả về lỗi: %@";
@@ -176,6 +179,7 @@
 "Lyrimuse 将向此地址 POST 一段 JSON，包含 app、event（如 weekly_digest）、title、body、sent_at，适用于对接 Home Assistant、n8n 或自建服务" = "Lyrimuse sẽ POST JSON tới địa chỉ này, gồm app, event (ví dụ weekly_digest), title, body, sent_at; phù hợp để kết nối Home Assistant, n8n hoặc dịch vụ tự dựng";
 "Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改" = "Lyrimuse hiển thị lời bài hát cho ứng dụng đang phát. Bạn có thể thay đổi trong Cài đặt bất kỳ lúc nào";
 "Lyrimuse 无法写入以下位置，歌词引擎因此无法启动：" = "Lyrimuse không thể ghi vào các vị trí sau nên công cụ lời bài hát không khởi động được:";
+"Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持" = "Lyrimuse là dự án mã nguồn mở không có thu nhập nên không thể trả phí đăng ký hằng tháng. Khi nhận được tài trợ, API Key tích hợp sẽ được nâng cấp Pro cho mọi người dùng. Cảm ơn sự ủng hộ của bạn";
 "Lyrimuse 标识" = "Logo Lyrimuse";
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse đang chạy từ một vị trí tạm thời";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse đang chạy từ ảnh đĩa";
@@ -204,6 +208,7 @@
 "Remaster/feat. 等标注" = "Remaster/feat. và nhãn khác";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Trong Safari, mở Safari › Cài đặt › Nâng cao và chọn “Hiển thị các tính năng cho nhà phát triển web”. Khi đó Cài đặt có thêm khung Nhà phát triển; chọn “Cho phép JavaScript từ Sự kiện Apple” tại đó";
 "Scrobble 到 Last.fm" = "Scrobble lên Last.fm";
+"Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Đã tạm dừng scrobble đến khi API Key tích hợp có Pro";
 "Scrobble 时机" = "Thời điểm Scrobble";
 "Scrobble 的播放器" = "Trình phát được Scrobble";
 "Scrobble 短于 30 秒的曲目" = "Scrobble bài ngắn hơn 30 giây";
@@ -494,6 +499,7 @@
 "你的常听" = "Bạn nghe nhiều nhất";
 "使用求助" = "Nhận trợ giúp";
 "使用相机扫描二维码" = "Quét mã QR bằng camera";
+"使用自己的 API Key" = "Dùng API Key của bạn";
 "例如 https://yourdomain.com/api/state" = "Ví dụ: https://yourdomain.com/api/state";
 "俄语" = "Tiếng Nga";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Hệ thống quốc gia Bulgaria (Liên Hợp Quốc khuyến nghị), ví dụ Здравей → Zdravey";
@@ -599,6 +605,7 @@
 "内容来自这一期的真实数据，跟实际推送一致" = "Nội dung lấy từ dữ liệu thật của kỳ này, giống hệt lần gửi thật";
 "内容获印证" = "Nội dung được xác nhận";
 "内建屏幕" = "Tích hợp";
+"内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内部数据不是有效的 JSON，已取消保存" = "Dữ liệu nội bộ không phải JSON hợp lệ, đã hủy lưu";
 "写入" = "Ghi";
 "写入 config.json 失败：%@" = "Không ghi được config.json: %@";
@@ -1166,8 +1173,10 @@
 "已显示菜单栏歌词" = "Đã hiện lời trên thanh menu";
 "已显示译文" = "Đã hiện bản dịch";
 "已显示读音" = "Đã hiện phát âm";
+"已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "Đã tạm dừng: API Key tích hợp cần Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi nâng cấp";
 "已暂停：授权失效，重新连接后恢复" = "Đã tạm dừng: quyền đã bị thu hồi. Kết nối lại để tiếp tục";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "Đã tạm dừng: cần Last.fm Pro. Các lượt scrobble đang chờ sẽ được gửi sau khi đăng ký";
+"已暂停：需重新登录 Last.fm" = "Đã tạm dừng: cần đăng nhập lại Last.fm";
 "已更换为「%1$@」（%2$@ 分），原为「%3$@」" = "Đã đổi sang “%1$@” (%2$@ điểm), trước đó là “%3$@”";
 "已更新 %@ 首" = "Đã cập nhật %@ bài";
 "已更新到 %@" = "Đã cập nhật lên %@";
@@ -2283,6 +2292,7 @@
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "Trang đăng ký chỉ cần điền “Application name”, các mục khác để trống. Sau khi gửi, trang sẽ hiện API Key và Shared Secret; Secret chỉ hiện một lần và không lấy lại được, nếu mất hãy tạo ứng dụng mới";
 "画帧" = "Kết xuất";
 "界面语言" = "Ngôn ngữ giao diện";
+"登录 Last.fm" = "Đăng nhập Last.fm";
 "登录中…" = "Đang đăng nhập…";
 "登录已过期，请重新连接" = "Đăng nhập đã hết hạn, hãy kết nối lại";
 "白俄罗斯国家体系（联合国推荐），如 Прывітанне → Pryvitannie" = "Hệ thống quốc gia Belarus (Liên Hợp Quốc khuyến nghị), ví dụ Прывітанне → Pryvitannie";
@@ -2468,6 +2478,7 @@
 "腾讯音乐旗下的音乐 App" = "Ứng dụng nghe nhạc của Tencent Music";
 "腾讯音乐旗下的音乐平台" = "Nền tảng nhạc thuộc Tencent Music";
 "自 %@ 起" = "Từ %@";
+"自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key" = "Từ ngày 1/12/2026, Last.fm yêu cầu người sở hữu API Key đăng ký Pro. Thành viên Pro có thể dùng API Key của mình";
 "自动" = "Tự động";
 "自动 Scrobble" = "Tự động Scrobble";
 "自动下载并安装" = "Tự động tải về và cài đặt";
@@ -2680,6 +2691,7 @@
 "账号 Token" = "Token tài khoản";
 "账号信息" = "Thông tin tài khoản";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Phần ×× trong “Đang nghe ××” trên hồ sơ. Discord trên iOS và web không hỗ trợ mục này, vẫn hiện tên trình phát\nKhi chọn tên bài hát hoặc nghệ sĩ ở đây, “Hiện dưới tên của bạn” không thể chọn “Trình phát” nữa";
+"赞助" = "Tài trợ";
 "超薄" = "Siêu mỏng";
 "越南 VNG 旗下的音乐平台" = "Nền tảng nhạc của VNG (Việt Nam)";
 "足迹" = "Dấu chân";
@@ -2874,6 +2886,7 @@
 "通用 Webhook" = "Webhook chung";
 "通知" = "Thông báo";
 "通知已在「系统设置 › 通知」中关闭" = "Thông báo đã bị tắt trong Cài đặt hệ thống › Thông báo";
+"通过 Lyrimuse 内置 API Key 在浏览器中授权" = "Cấp quyền trong trình duyệt bằng API Key tích hợp của Lyrimuse";
 "遇到问题时，可右键点按菜单栏图标，选择「帮助」›「反馈问题…」" = "Khi gặp sự cố, bấm chuột phải vào biểu tượng trên thanh menu và chọn “Trợ giúp” › “Báo cáo sự cố…”";
 "那年今日" = "Ngày này năm xưa";
 "那年今日 · %1$@ 年前收听 %2$@ 次" = "Ngày này năm xưa · %1$@ năm trước: %2$@ lượt phát";
@@ -2912,6 +2925,8 @@
 "重新授权" = "Cấp quyền lại";
 "重新搜索" = "Tìm kiếm lại";
 "重新检测" = "Kiểm tra lại";
+"重新登录" = "Đăng nhập lại";
+"重新登录 Last.fm 以继续 Scrobble" = "Đăng nhập lại Last.fm để tiếp tục scrobble";
 "重新联网匹配，直接采用算法选出的结果，依据设置中的「匹配算法」" = "Tìm lại trực tuyến và dùng ngay kết quả do thuật toán chọn, theo cài đặt “Thuật toán khớp”";
 "重新自动匹配" = "Tự động tìm lại";
 "重新自动匹配选中的 %@ 首" = "Tự động tìm lại %@ bài đã chọn";
@@ -2977,6 +2992,7 @@
 "需要先配置「%@」（%@）" = "Cần thiết lập “%@” trước (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Cần cho phép điều khiển Apple Music trong Cài đặt hệ thống";
 "需要处理" = "Cần xử lý";
+"需重新登录" = "Cần đăng nhập lại";
 "霓虹" = "Neon";
 "静音" = "Tắt tiếng";
 "静默启动" = "Khởi động ẩn";

@@ -251,8 +251,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case engineBackgroundItem(disabled: Bool?)
         /// 界面当作 Last.fm 拒绝了 API Key / 授权已失效,不看引擎的状态文件(`debug/lastfm-status?state=key-rejected|revoked|off`,
         /// `off` = 交还给它)。只改 App 内存里发布的那一份:不写状态文件、不熔断引擎、不弹系统通知。true = key 被拒,
-        /// false = 授权失效,nil = off。
-        case lastfmStatus(keyRejected: Bool?)
+        /// false = 授权失效,nil = off。`key=own|builtin` 说被拒的是哪把 key(没带 = 旧状态文件的样子,按用户自己的)。
+        case lastfmStatus(keyRejected: Bool?, key: String? = nil)
+        /// 界面当作内置 Last.fm key 被拒(没开通 Pro)/ 能用,不看引擎记的结论、不去探(`debug/lastfm-builtin?state=rejected|ok|auto`,
+        /// `auto` = 交还)。只改 App 内存里那一份。true = 被拒,false = 能用,nil = auto。
+        case lastfmBuiltin(rejected: Bool?)
         /// 打开「连接 Last.fm」向导,跟账号建议里「重新连接…」走同一条路(`debug/lastfm-wizard`,`keys=1` 打开时第一步展开成
         /// 填密钥那一档,同点「更改」):只摆出向导,不发授权请求、不改密钥和 session。向导是 Last.fm 设置页的 sheet,那一页
         /// 要先开着(`settings/account/lastfm?invisible=1`),没开着的话下次进那一页时弹。
@@ -965,10 +968,19 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
         case ("debug", "/lastfm-status"):
+            let key = value("key")?.lowercased()
+            guard key == nil || key == "own" || key == "builtin" else { return nil }
             switch value("state")?.lowercased() {
-            case "key-rejected": self = .debug(.lastfmStatus(keyRejected: true))
+            case "key-rejected": self = .debug(.lastfmStatus(keyRejected: true, key: key))
             case "revoked": self = .debug(.lastfmStatus(keyRejected: false))
             case "off": self = .debug(.lastfmStatus(keyRejected: nil))
+            default: return nil
+            }
+        case ("debug", "/lastfm-builtin"):
+            switch value("state")?.lowercased() {
+            case "rejected": self = .debug(.lastfmBuiltin(rejected: true))
+            case "ok": self = .debug(.lastfmBuiltin(rejected: false))
+            case "auto": self = .debug(.lastfmBuiltin(rejected: nil))
             default: return nil
             }
         case ("debug", "/lastfm-wizard"):
@@ -1462,9 +1474,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .engineBackgroundItem(disabled):
                 components.path = "/engine-background-item"
                 components.queryItems = [URLQueryItem(name: "state", value: disabled.map { $0 ? "disabled" : "enabled" } ?? "auto")]
-            case let .lastfmStatus(keyRejected):
+            case let .lastfmStatus(keyRejected, key):
                 components.path = "/lastfm-status"
                 components.queryItems = [URLQueryItem(name: "state", value: keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off")]
+                if keyRejected == true, let key { components.queryItems?.append(URLQueryItem(name: "key", value: key)) }
+            case let .lastfmBuiltin(rejected):
+                components.path = "/lastfm-builtin"
+                components.queryItems = [URLQueryItem(name: "state", value: rejected.map { $0 ? "rejected" : "ok" } ?? "auto")]
             case let .lastfmWizard(editingKeys):
                 components.path = "/lastfm-wizard"
                 if editingKeys { components.queryItems = [URLQueryItem(name: "keys", value: "1")] }

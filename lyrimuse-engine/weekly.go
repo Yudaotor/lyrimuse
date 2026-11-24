@@ -112,7 +112,7 @@ func lastfmAPIGetTimeout(ctx context.Context, params neturl.Values, out any, tim
 		err := lastfmResponseError(params.Get("method"), resp.StatusCode, envelope.Error, envelope.Message, resp.Header.Get("Content-Type"), body)
 		var apiErr *lastfmAPIError
 		if errors.As(err, &apiErr) {
-			noteLastfmKeyRejected(apiErr)
+			noteLastfmKeyRejected(params.Get("api_key"), apiErr)
 		}
 		return err
 	}
@@ -120,7 +120,7 @@ func lastfmAPIGetTimeout(ctx context.Context, params neturl.Values, out any, tim
 		return err
 	}
 	if envelope.Error == 0 {
-		noteLastfmReadOK()
+		noteLastfmReadOK(params.Get("api_key"))
 	}
 	return nil
 }

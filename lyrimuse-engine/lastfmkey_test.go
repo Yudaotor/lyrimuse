@@ -145,7 +145,7 @@ func TestClassifyLastfmErrorOfficialCodesWith403(t *testing.T) {
 	}
 	useMirrorFiles(t)
 	resetLastfmKeyState(t)
-	noteLastfmKeyRejected(&lastfmAPIError{Code: 17, Status: 403, Message: lastfmOfficialErrorMessages[17]})
+	noteLastfmKeyRejected("", &lastfmAPIError{Code: 17, Status: 403, Message: lastfmOfficialErrorMessages[17]})
 	if _, ok := readStatusFile(t); ok {
 		t.Fatal("a read hitting 403 + 17 must not write the key-rejected status file")
 	}

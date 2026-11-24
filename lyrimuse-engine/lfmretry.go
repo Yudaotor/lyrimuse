@@ -353,7 +353,7 @@ func startLfmRetryLoop(ctx context.Context) {
 				defer cancel()
 				err := s.scrobble(withCatalogDurationUnknown(rctx, it.NotAudio), it.Artist, it.Title, it.Album, it.Timestamp, it.Duration)
 				if err == nil {
-					noteLastfmWriteOK()
+					s.noteWriteOK()
 				}
 				disableLastfmOnFatal(s, err, time.Now())
 				return err

@@ -499,7 +499,7 @@ func sortCandidatesByListeners(cands []catalogCandidate) {
 func (c *lastfmCatalogMatcher) probe(ctx context.Context, artist, track string) (lastfmCatalogProbe, error) {
 	q := neturl.Values{}
 	q.Set("method", "track.getInfo")
-	q.Set("api_key", c.apiKey)
+	q.Set("api_key", lastfmReadKey(c.apiKey))
 	q.Set("format", "json")
 	q.Set("artist", artist)
 	q.Set("track", track)

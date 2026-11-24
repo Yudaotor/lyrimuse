@@ -932,6 +932,16 @@ cp ../THIRD_PARTY_LICENSES "$APP_DIR/Contents/Resources/THIRD_PARTY_LICENSES"
 cp ../CHANGELOG.md "$APP_DIR/Contents/Resources/CHANGELOG.md"
 rm -rf "$APP_DIR/Contents/Resources/release-notes"
 cp -R ../release-notes "$APP_DIR/Contents/Resources/release-notes"
+# 内置的 Last.fm API key(新用户一键登录用):CI 从仓库 secrets 的环境变量取,本机从 ~/.config/lyrimuse-secrets/ 取,
+# 都没有就不放这份文件、只能用用户自己的 key。要在签名之前写进包。见 12 章决策 104。
+lastfm_builtin="$(python3 scripts/lastfm-app-blob.py "$APP_DIR/Contents/Resources/lastfm-app.dat")" || {
+  echo "!! 写内置 Last.fm key 失败" >&2
+  exit 1
+}
+echo "==> built-in Last.fm key: ${lastfm_builtin}"
+if [ "$lastfm_builtin" = absent ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+  echo "::warning::LYRIMUSE_LASTFM_API_KEY / LYRIMUSE_LASTFM_SHARED_SECRET are not set; this build has no built-in Last.fm key"
+fi
 printf 'APPL????' > "$APP_DIR/Contents/PkgInfo"
 cat > "$APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

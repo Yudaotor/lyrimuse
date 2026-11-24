@@ -202,6 +202,9 @@ jobs:
       - name: Build + package release assets
         env:
           LYRIMUSE_REQUIRE_STABLE_SIGNATURE: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
+          # The built-in Last.fm API key new users log in with; build.sh masks it into Contents/Resources/lastfm-app.dat.
+          LYRIMUSE_LASTFM_API_KEY: ${{ secrets.LYRIMUSE_LASTFM_API_KEY }}
+          LYRIMUSE_LASTFM_SHARED_SECRET: ${{ secrets.LYRIMUSE_LASTFM_SHARED_SECRET }}
         run: |
           LYRIMUSE_VERSION="${{ steps.version.outputs.bundle_version }}" ./lyrimuse/package.sh
           ls -la lyrimuse/dist

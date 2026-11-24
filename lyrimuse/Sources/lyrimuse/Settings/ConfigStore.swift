@@ -204,6 +204,9 @@ public final class ConfigStore: ObservableObject {
     // 持久化下来是为了 App 重启后"已连接:xxx"这句话不会退化成不带用户名的泛化文案
     // (LastfmConnectController 的 state 是内存态,重启即丢)。
     @Published public var lastfmScrobbleUsername = ""
+    /// session key 是用哪把 key 换来的:`builtin` = 内置 key(一键登录),空 = 上面用户自己的 key。写入照它挑 key,
+    /// 自己的 key 字段留着给只读请求用(`LastfmAppKeys`)。
+    @Published public var lastfmScrobbleKeySource = ""
     /// 推送提醒的渠道(`notification_channels`,见 Core `NotificationChannel`)。旧版的单渠道字段在 load 时换成这个列表,
     /// 旧键留在文件里不删、也不再写。
     @Published public var notificationChannels: [NotificationChannel] = []
@@ -236,13 +239,14 @@ public final class ConfigStore: ObservableObject {
         var stateRelayURL, stateRelayToken: String
         var lastfmUser, lastfmAPIKey: String
         var lastfmScrobbleAPIKey, lastfmScrobbleSecret, lastfmScrobbleSessionKey, lastfmScrobbleUsername: String
+        var lastfmScrobbleKeySource: String
         var notificationChannels: [NotificationChannel]
         var notificationRoutes: NotificationRouting.Routes
     }
     private var savedSnapshot = Snapshot(
         listenbrainzToken: "", listenbrainzUser: "", stateRelayURL: "", stateRelayToken: "",
         lastfmUser: "", lastfmAPIKey: "", lastfmScrobbleAPIKey: "", lastfmScrobbleSecret: "",
-        lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "",
+        lastfmScrobbleSessionKey: "", lastfmScrobbleUsername: "", lastfmScrobbleKeySource: "",
         notificationChannels: [], notificationRoutes: [:]
     )
     private var currentSnapshot: Snapshot {
@@ -252,6 +256,7 @@ public final class ConfigStore: ObservableObject {
             lastfmUser: lastfmUser, lastfmAPIKey: lastfmAPIKey,
             lastfmScrobbleAPIKey: lastfmScrobbleAPIKey, lastfmScrobbleSecret: lastfmScrobbleSecret,
             lastfmScrobbleSessionKey: lastfmScrobbleSessionKey, lastfmScrobbleUsername: lastfmScrobbleUsername,
+            lastfmScrobbleKeySource: lastfmScrobbleKeySource,
             notificationChannels: notificationChannels, notificationRoutes: notificationRoutes
         )
     }
@@ -360,8 +365,9 @@ public final class ConfigStore: ObservableObject {
         // 和 API Key 现在都来自"连接 Last.fm"向导(授权成功自动回填),所以两种缺失对
         // 用户是同一个动作:去连接。原来还有一个 lastfmMirrorMissingHint 给写入开关做
         // 前置校验,新设计里开关自己就是配置入口,那个函数一并删了。
+        // 没填自己的 key 时内置的顶上(发版构建才有)。
         if savedSnapshot.lastfmUser.isEmpty
-            || (savedSnapshot.lastfmScrobbleAPIKey.isEmpty && savedSnapshot.lastfmAPIKey.isEmpty) {
+            || (savedSnapshot.lastfmScrobbleAPIKey.isEmpty && savedSnapshot.lastfmAPIKey.isEmpty && LastfmAppKeys.builtin == nil) {
             return L10n.t("尚未连接 Last.fm 账号")
         }
         return nil
@@ -415,6 +421,7 @@ public final class ConfigStore: ObservableObject {
         lastfmScrobbleSecret = raw["lastfm_scrobble_secret"] as? String ?? ""
         lastfmScrobbleSessionKey = raw["lastfm_scrobble_session_key"] as? String ?? ""
         lastfmScrobbleUsername = raw["lastfm_scrobble_username"] as? String ?? ""
+        lastfmScrobbleKeySource = raw["lastfm_scrobble_key_source"] as? String ?? ""
         // 还没有渠道列表的旧配置:换成渠道列表。快照按换好的算(没有要保存的改动),下一次保存时才写进文件;
         // 那之前引擎照样读旧字段,推的是同一个渠道。
         notificationChannels = NotificationChannel.list(fromConfig: raw) ?? NotificationChannel.migrated(fromLegacy: raw)
@@ -496,6 +503,7 @@ public final class ConfigStore: ObservableObject {
             "lastfm_scrobble_secret": t(lastfmScrobbleSecret),
             "lastfm_scrobble_session_key": t(lastfmScrobbleSessionKey),
             "lastfm_scrobble_username": t(lastfmScrobbleUsername),
+            "lastfm_scrobble_key_source": t(lastfmScrobbleKeySource),
             // 删光了也写 []:没有这个键时引擎会退回去读旧的单渠道字段。
             "notification_channels": notificationChannels.map(\.jsonObject),
         ]

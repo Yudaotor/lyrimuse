@@ -31,7 +31,7 @@ final class LastfmStatsService: ObservableObject {
         loadPersistedState()
         startFeedWatcher()
         mirrorKeyRejectedSub = LastfmMirrorStatusWatcher.shared.$info
-            .map { $0?.keyRejected == true }
+            .map { $0?.blocksReads == true }
             .removeDuplicates()
             .sink { [weak self] rejected in
                 Task { @MainActor in self?.mirrorKeyRejected = rejected }
@@ -3021,11 +3021,11 @@ final class LastfmStatsService: ObservableObject {
     /// 用户名以**授权返回的**为准(scrobbleUsername),空了才退回手填时代的 lastfmUser
     /// —— 跟卡片头部"已连接:X"的展示优先级一致,别反过来排:两个字段都有值且不同时,
     /// 头部显示 A、下面统计的却是 B 的账号。
-    /// Key 优先账号卡那把,退回老的只读 Key,同引擎侧 lastfmBridgeAPIKey()。
+    /// Key 优先账号卡那把,退回老的只读 Key,再经 `LastfmAppKeys.readKey` 挑(没填或被拒时用内置的),同引擎侧 lastfmBridgeAPIKey()。
     private var credentials: (user: String, key: String)? {
         let c = ConfigStore.shared
         let user = c.lastfmScrobbleUsername.isEmpty ? c.lastfmUser : c.lastfmScrobbleUsername
-        let key = c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey
+        let key = LastfmAppKeys.readKey(own: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
         guard !user.isEmpty, !key.isEmpty else { return nil }
         return (user, key)
     }

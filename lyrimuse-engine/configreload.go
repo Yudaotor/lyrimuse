@@ -217,9 +217,10 @@ func lastfmScrobblerKeyOf(c *config) lastfmScrobblerKey {
 	if c == nil {
 		return lastfmScrobblerKey{}
 	}
+	key, secret := c.lastfmWriterCreds()
 	return lastfmScrobblerKey{
 		enabled: features().LastfmMirrorScrobble,
-		apiKey:  c.LastfmScrobbleAPIKey, secret: c.LastfmScrobbleSecret, sk: c.LastfmScrobbleSessionKey,
-		ro: c.lastfmBridgeAPIKey(),
+		apiKey:  key, secret: secret, sk: c.LastfmScrobbleSessionKey,
+		ro: c.lastfmReadPrimaryKey(),
 	}
 }

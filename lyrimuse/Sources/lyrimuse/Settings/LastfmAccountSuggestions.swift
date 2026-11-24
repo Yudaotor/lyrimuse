@@ -36,7 +36,9 @@ final class LastfmSuggestionsStore: ObservableObject {
             connected: !ConfigStore.shared.lastfmScrobbleSessionKey.isEmpty,
             authRevoked: LastfmMirrorStatusWatcher.shared.info.map { !$0.keyRejected } ?? false,
             keyRejected: LastfmMirrorStatusWatcher.shared.info?.keyRejected == true,
-            spotify: LastfmSpotifyLinkMonitor.shared.hint)
+            spotify: LastfmSpotifyLinkMonitor.shared.hint,
+            ownKeyNeedsRelogin: LastfmMirrorStatusWatcher.shared.info?.ownKeyNeedsRelogin == true,
+            builtinKeyRejected: LastfmMirrorStatusWatcher.shared.info?.builtinKeyRejected == true)
         if next != items { items = next }
     }
 }
@@ -75,11 +77,13 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
 struct LastfmReconnectSuggestionRow: View {
     let title: String
     let detail: String
+    var button = L10n.t("重新连接…")
 
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: title, detail: detail) {
-            // 切到 Last.fm 页并直接打开连接向导(向导是那一页的 sheet,见 AppActions.requestLastfmWizard)。
-            Button(L10n.t("重新连接…")) {
+            // 切到 Last.fm 页并直接打开连接向导(向导是那一页的 sheet,见 AppActions.requestLastfmWizard);
+            // 用内置 key 还是自己的 key 由那一页按 lastfmPrefersBuiltin 定。
+            Button(button) {
                 AppActions.shared.requestLastfmWizard()
                 AppActions.shared.requestSettings(.account(.lastfm))
             }
@@ -94,6 +98,19 @@ struct LastfmKeyRejectedSuggestionRow: View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("Last.fm 拒绝了 API Key"),
                                   detail: L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz")) {
             Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
+        }
+    }
+}
+
+/// 内置 key 被拒(作者还没开通 Pro)那一条:开通后自动恢复;用户自己是 Pro 会员的话换自己的 key。
+struct LastfmBuiltinKeyRejectedSuggestionRow: View {
+    var body: some View {
+        LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("内置 API Key 未开通 Pro"),
+                                  detail: L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key")) {
+            Button(L10n.t("使用自己的 API Key")) {
+                AppActions.shared.requestLastfmWizard(editingKeys: true)
+                AppActions.shared.requestSettings(.account(.lastfm))
+            }
         }
     }
 }
@@ -184,6 +201,12 @@ struct LastfmSuggestionsPage: View {
                                          detail: L10n.t("授权可能已在 Last.fm 网站上被撤销，重新连接即可恢复"))
         case .keyRejected:
             LastfmKeyRejectedSuggestionRow()
+        case .relogin:
+            LastfmReconnectSuggestionRow(title: L10n.t("需重新登录"),
+                                         detail: L10n.t("Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发"),
+                                         button: L10n.t("重新登录"))
+        case .builtinKeyRejected:
+            LastfmBuiltinKeyRejectedSuggestionRow()
         case .spotify(let hint):
             LastfmSpotifySuggestionRow(hint: hint)
         }

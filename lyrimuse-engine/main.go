@@ -458,6 +458,8 @@ func main() {
 	scrobbleHoldPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold.json")
 	lfmRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-retry.json")
 	lastfmStatusPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-status.json")
+	// 各把 Last.fm key 最近的结论(自己的 / 内置的),App 读它挑 key、显示内置 key 的状态(lastfmkeystate.go)。
+	lastfmKeysPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-keys.json")
 	// 「智能」档的编目判定缓存(见 lastfmcatalog.go)。必须在 lastfmScrobblerIfEnabled
 	// 之前设好 —— 匹配器构造时就读它。backfillcli.go 用同一个文件名,两条路径共读一份。
 	lastfmCatalogPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-catalog.json")

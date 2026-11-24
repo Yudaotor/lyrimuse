@@ -184,12 +184,15 @@
 "Last.fm 上无当天的收听记录" = "Last.fm n’a aucun scrobble pour ce jour";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "La connexion de Last.fm à Spotify a expiré le %@, et Spotify n’est pas coché dans Lyrimuse non plus";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm n’accepte que les écoutes des deux dernières semaines";
+"Last.fm 已拒绝你的 API Key" = "Last.fm a refusé votre API Key";
+"Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发" = "Last.fm a refusé votre API Key. Reconnectez-vous pour passer à l’API Key intégrée. Les scrobbles en attente seront envoyés automatiquement";
 "Last.fm 已直接连接 Spotify，Lyrimuse 也在记录，保留其中一方即可" = "Last.fm est connecté directement à Spotify, et Lyrimuse scrobble aussi Spotify. N’en gardez qu’un";
 "Last.fm 已确认收到这次播放" = "Last.fm a confirmé cette écoute";
 "Last.fm 或 ListenBrainz" = "Last.fm ou ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm a refusé l’API Key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm refuse les scrobbles, ils sont donc suspendus. Votre autorisation a peut-être été révoquée sur le site de Last.fm";
 "Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz" = "Last.fm exige désormais que le titulaire de l’API Key soit abonné à Last.fm Pro. Tout reprend automatiquement après l’abonnement, ou vous pouvez passer à ListenBrainz";
+"Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" = "Last.fm exige que le titulaire de l’API Key soit abonné à Pro. Le service reprendra dès que l’API Key intégrée passera à Pro. Les membres Pro peuvent utiliser leur propre API Key";
 "Last.fm 账号" = "Compte Last.fm";
 "Last.fm 账号建议" = "Suggestions pour le compte Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm a renvoyé une erreur : %@";
@@ -202,6 +205,7 @@
 "Lyrimuse 将向此地址 POST 一段 JSON，包含 app、event（如 weekly_digest）、title、body、sent_at，适用于对接 Home Assistant、n8n 或自建服务" = "Lyrimuse envoie en POST un JSON à cette URL avec app, event (par ex. weekly_digest), title, body et sent_at. Idéal pour Home Assistant, n8n ou votre propre service";
 "Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改" = "Lyrimuse affiche les paroles de l’app en cours de lecture. Vous pouvez changer cela à tout moment dans Réglages";
 "Lyrimuse 无法写入以下位置，歌词引擎因此无法启动：" = "Lyrimuse ne peut pas écrire dans ces emplacements, le moteur de paroles ne peut donc pas démarrer :";
+"Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持" = "Lyrimuse est un projet open source sans revenus et ne peut pas financer un abonnement mensuel. Grâce à votre soutien financier, l’API Key intégrée passera à Pro pour tous les utilisateurs. Merci de votre soutien";
 "Lyrimuse 标识" = "Logo Lyrimuse";
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse s’exécute depuis un emplacement temporaire";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse s’exécute depuis une image disque";
@@ -230,6 +234,7 @@
 "Remaster/feat. 等标注" = "Mentions feat./Remaster";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Dans Safari, ouvrez Safari › Réglages › Avancées et cochez « Afficher les fonctionnalités pour les développeurs web ». Une sous-fenêtre Développeurs apparaît alors dans Réglages ; cochez-y « Autoriser JavaScript à partir des évènements Apple »";
 "Scrobble 到 Last.fm" = "Scrobbler sur Last.fm";
+"Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobble en pause jusqu’au passage de l’API Key intégrée à Pro";
 "Scrobble 时机" = "Moment du scrobble";
 "Scrobble 的播放器" = "Lecteurs à scrobbler";
 "Scrobble 短于 30 秒的曲目" = "Scrobbler les morceaux de moins de 30 s";
@@ -527,6 +532,7 @@
 "你的常听" = "Vos plus écoutés";
 "使用求助" = "Obtenir de l’aide";
 "使用相机扫描二维码" = "Scannez le code QR avec un appareil photo";
+"使用自己的 API Key" = "Utiliser votre propre API Key";
 "例如 https://yourdomain.com/api/state" = "p. ex. https://votredomaine.com/api/state";
 "俄语" = "Russe";
 "保加利亚国家体系（联合国推荐），如 Здравей → Zdravey" = "Système national bulgare (recommandé par l’ONU), ex. Здравей → Zdravey";
@@ -645,6 +651,7 @@
 "内容来自这一期的真实数据，跟实际推送一致" = "Le contenu provient des données réelles de cette période et correspond au vrai push";
 "内容获印证" = "Contenu confirmé";
 "内建屏幕" = "Intégré";
+"内置 API Key 未开通 Pro" = "L’API Key intégrée requiert Pro";
 "内部数据不是有效的 JSON，已取消保存" = "Les données ne sont pas un JSON valide, rien n’a été enregistré";
 "写入" = "Écrire";
 "写入 config.json 失败：%@" = "Impossible d’écrire config.json : %@";
@@ -1233,8 +1240,10 @@
 "已显示菜单栏歌词" = "Paroles de la barre des menus affichées";
 "已显示译文" = "Traduction affichée";
 "已显示读音" = "Romanisation affichée";
+"已暂停：内置 API Key 未开通 Pro，开通后自动补发" = "En pause : l’API Key intégrée requiert Pro. Les scrobbles en attente seront envoyés après le passage à Pro";
 "已暂停：授权失效，重新连接后恢复" = "En pause : autorisation révoquée. Reconnectez-vous pour reprendre";
 "已暂停：需要 Last.fm Pro，订阅后自动补发" = "En pause : Last.fm Pro requis. Les scrobbles en attente seront envoyés après l’abonnement";
+"已暂停：需重新登录 Last.fm" = "En pause : reconnectez-vous à Last.fm";
 "已更换为「%1$@」（%2$@ 分），原为「%3$@」" = "Remplacé par « %1$@ » (%2$@ pts), auparavant « %3$@ »";
 "已更新 %@ 首" = "%@ mis à jour";
 "已更新到 %@" = "Mis à jour vers %@";
@@ -2368,6 +2377,7 @@
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "Le formulaire ne demande qu’un nom d’application ; laissez le reste vide. Une fois envoyé, la page affiche votre API Key et votre Shared Secret. Le secret ne s’affiche qu’une fois et ne peut pas être récupéré ensuite ; si vous le perdez, créez une nouvelle application";
 "画帧" = "Rendu";
 "界面语言" = "Langue";
+"登录 Last.fm" = "Se connecter à Last.fm";
 "登录中…" = "Connexion…";
 "登录已过期，请重新连接" = "Connexion expirée, reconnectez-vous pour continuer";
 "白俄罗斯国家体系（联合国推荐），如 Прывітанне → Pryvitannie" = "Système national biélorusse (recommandé par l’ONU), ex. Прывітанне → Pryvitannie";
@@ -2558,6 +2568,7 @@
 "腾讯音乐旗下的音乐 App" = "Une app de musique de Tencent Music";
 "腾讯音乐旗下的音乐平台" = "Service musical de Tencent Music";
 "自 %@ 起" = "Depuis %@";
+"自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key" = "À partir du 1er décembre 2026, Last.fm exige que le titulaire de l’API Key soit abonné à Pro. Les membres Pro peuvent utiliser leur propre API Key";
 "自动" = "Auto";
 "自动 Scrobble" = "Scrobble automatique";
 "自动下载并安装" = "Télécharger et installer automatiquement";
@@ -2772,6 +2783,7 @@
 "账号 Token" = "Jeton du compte";
 "账号信息" = "Infos du compte";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Le « ×× » de « Écoute ×× » sur votre profil. Discord sur iOS et le web l’ignore et affiche toujours le lecteur\nAvec « Titre » ou « Artiste » ici, « Sous votre nom » ne peut pas afficher le lecteur";
+"赞助" = "Soutenir";
 "超薄" = "Ultrafin";
 "越南 VNG 旗下的音乐平台" = "Service musical vietnamien de VNG";
 "足迹" = "Empreinte";
@@ -2967,6 +2979,7 @@
 "通用 Webhook" = "Webhook générique";
 "通知" = "Notifications";
 "通知已在「系统设置 › 通知」中关闭" = "Les notifications sont désactivées dans Réglages Système › Notifications";
+"通过 Lyrimuse 内置 API Key 在浏览器中授权" = "Autorisez dans le navigateur avec l’API Key intégrée de Lyrimuse";
 "遇到问题时，可右键点按菜单栏图标，选择「帮助」›「反馈问题…」" = "En cas de problème, cliquez avec le bouton droit sur l’icône de la barre des menus et choisissez Aide › Signaler un problème…";
 "那年今日" = "Ce jour-là";
 "那年今日 · %1$@ 年前收听 %2$@ 次" = "Ce jour-là · %2$@ écoutes il y a %1$@ ans";
@@ -3007,6 +3020,8 @@
 "重新授权" = "Autoriser à nouveau";
 "重新搜索" = "Rechercher à nouveau";
 "重新检测" = "Vérifier à nouveau";
+"重新登录" = "Se reconnecter";
+"重新登录 Last.fm 以继续 Scrobble" = "Reconnectez-vous à Last.fm pour reprendre le scrobble";
 "重新联网匹配，直接采用算法选出的结果，依据设置中的「匹配算法」" = "Réassocier en ligne et utiliser le résultat choisi par l’algorithme, selon le réglage « Algorithme de correspondance »";
 "重新自动匹配" = "Réassocier automatiquement";
 "重新自动匹配选中的 %@ 首" = "Réassocier la sélection (%@)";
@@ -3072,6 +3087,7 @@
 "需要先配置「%@」（%@）" = "Configurez d’abord « %@ » (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Autorisez le contrôle d’Apple Music dans Réglages Système";
 "需要处理" = "Action requise";
+"需重新登录" = "Reconnexion requise";
 "霓虹" = "Néon";
 "静音" = "Couper le son";
 "静默启动" = "Lancement silencieux";

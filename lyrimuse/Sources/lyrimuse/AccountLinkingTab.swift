@@ -364,7 +364,11 @@ func destinationStatus(for destination: AccountDestination, config: ConfigStore,
         if config.lastfmScrobbleSessionKey.isEmpty { return .notConfigured(L10n.t("未配置（可选）")) }
         // 引擎报告凭据已死——必须压过"已连接":本地攥着的凭据是废的,绿标就是在撒谎。key 被拒(要 Last.fm Pro)
         // 跟授权失效出路不同,分开说。
-        if let mirrorInfo { return .error(mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效")) }
+        if let mirrorInfo {
+            if mirrorInfo.ownKeyNeedsRelogin { return .warning(L10n.t("需重新登录")) }
+            if mirrorInfo.builtinKeyRejected { return .error(L10n.t("内置 API Key 未开通 Pro")) }
+            return .error(mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效"))
+        }
         let name = lastfmDisplayName(config: config)
         return .active(name.isEmpty ? nil : String(format: L10n.t("已连接 · %@"), name))
     case .bark:
@@ -561,6 +565,8 @@ struct AccountLinkingTab: View {
     @State private var showLastfmDisconnectConfirm = false
     // 连接向导第一步「准备密钥」是不是展开着(两个输入框)。打开向导时密钥没填全就展开。
     @State private var lastfmKeysEditing = false
+    // 向导用内置 key(一键登录):没有「准备密钥」那一步。打开向导时按 lastfmPrefersBuiltin 定,向导里可以换成自己的 key。
+    @State private var lastfmWizardBuiltin = false
 
     var body: some View {
         // 用跟其余设置分类同一套卡片组件(见 SettingsDesignSystem.swift);底部那条自动保存状态栏留在
@@ -1535,6 +1541,7 @@ struct AccountLinkingTab: View {
             LastfmSpotifyLinkMonitor.shared.refreshIfStale()
             if AppActions.shared.pendingLastfmWizard {
                 AppActions.shared.pendingLastfmWizard = false
+                lastfmWizardBuiltin = lastfmPrefersBuiltin
                 showLastfmWizard = true
             }
         }
@@ -1568,7 +1575,11 @@ struct AccountLinkingTab: View {
         .onReceive(AppActions.shared.lastfmWizardRequests) { _ in
             AppActions.shared.pendingLastfmWizard = false
             // 向导已经开着时 onAppear 不会再跑,展开密钥那一档在这里取走。
-            if showLastfmWizard, AppActions.shared.takeLastfmWizardKeyEditing() { lastfmKeysEditing = true }
+            if showLastfmWizard, AppActions.shared.takeLastfmWizardKeyEditing() {
+                lastfmKeysEditing = true
+                lastfmWizardBuiltin = false
+            }
+            if !showLastfmWizard { lastfmWizardBuiltin = lastfmPrefersBuiltin }
             showLastfmWizard = true
         }
         .onReceive(AppActions.shared.lastfmWizardDismissals) { _ in
@@ -1610,15 +1621,96 @@ struct AccountLinkingTab: View {
                                  detail: L10n.t("热力图、收听时段、那年今日"))
             }
             .fixedSize()
-            Button(L10n.t("连接 Last.fm 账号")) { showLastfmWizard = true }
-                .controlSize(.large)
-                .settingsProminentGlassButton(tint: .accentColor)
-                .buttonBorderShape(.capsule)
+            lastfmWelcomeActions
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.top, 20)
         .padding(.bottom, 18)
+        // 页面开着时才探内置 key(结论旧过 10 分钟才真发请求),没登录的用户引擎不会替它探。
+        .task {
+            while !Task.isCancelled {
+                mirrorStatus.probeBuiltinKeyIfStale()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+    }
+
+    /// 欢迎卡的按钮。构建里有内置 key:「登录 Last.fm」一键登录,旁边「使用自己的 key」走原来的向导;内置 key 被拒(没开通 Pro)时
+    /// 不给登录按钮(点了必败),说明换成「暂未开通 Pro」,「使用自己的 key」顶上来当主按钮。没有内置 key 的构建只有原来那一颗。
+    @ViewBuilder
+    private var lastfmWelcomeActions: some View {
+        switch mirrorStatus.builtinKeyState {
+        case .absent:
+            Button(L10n.t("连接 Last.fm 账号")) { openLastfmWizard(builtin: false) }
+                .controlSize(.large)
+                .settingsProminentGlassButton(tint: .accentColor)
+                .buttonBorderShape(.capsule)
+        case .rejected:
+            VStack(spacing: 10) {
+                lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
+                    .foregroundStyle(.red)
+                Text(L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 380)
+                Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
+                    .controlSize(.large)
+                    .settingsProminentGlassButton(tint: .accentColor)
+                    .buttonBorderShape(.capsule)
+                lastfmProNote(showsRequirement: false)
+            }
+        case .ok, .unknown:
+            VStack(spacing: 8) {
+                Button(L10n.t("登录 Last.fm")) { startLastfmBuiltinLogin() }
+                    .controlSize(.large)
+                    .settingsProminentGlassButton(tint: .accentColor)
+                    .buttonBorderShape(.capsule)
+                Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
+                    .buttonStyle(.link)
+                    .font(.system(size: 12))
+                lastfmProNote(showsRequirement: true)
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    /// Last.fm 要 Pro 的说明和赞助的入口,只在有内置 key 的构建里出现。内置 key 被拒时上面已经说过要 Pro,只留赞助那段。
+    private func lastfmProNote(showsRequirement: Bool) -> some View {
+        VStack(spacing: 6) {
+            if showsRequirement {
+                Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key"))
+            }
+            Text(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持"))
+            Button(L10n.t("赞助")) { NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!) }
+                .buttonStyle(.link)
+        }
+        .font(.system(size: 11))
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 400)
+    }
+
+    /// 打开向导前定用哪种 key:内置 key 能用,且用户没有自己的 key、自己的被拒了、或现在的 session 本来就是内置 key 换的。
+    private var lastfmPrefersBuiltin: Bool {
+        guard LastfmAppKeys.builtin != nil, mirrorStatus.builtinKeyState != .rejected else { return false }
+        if mirrorStatus.info?.ownKeyNeedsRelogin == true || config.lastfmScrobbleKeySource == LastfmAppKeys.builtinSource { return true }
+        return !lastfmKeysReady
+    }
+
+    private func openLastfmWizard(builtin: Bool) {
+        lastfmConnect.reset()
+        lastfmWizardBuiltin = builtin
+        showLastfmWizard = true
+    }
+
+    /// 一键登录:打开向导(内置 key 那一档)并直接去浏览器授权。
+    private func startLastfmBuiltinLogin() {
+        openLastfmWizard(builtin: true)
+        lastfmConnect.startBuiltin()
     }
 
     private func lastfmWelcomeRow(symbol: String, title: String, detail: String) -> some View {
@@ -1644,7 +1736,20 @@ struct AccountLinkingTab: View {
     @ViewBuilder
     private var lastfmProfileStatusLine: some View {
         HStack(spacing: 10) {
-            if mirrorStatus.info?.keyRejected == true {
+            if mirrorStatus.info?.ownKeyNeedsRelogin == true {
+                // 自己的 key 被拒、内置的能用:重新登录(内置 key 换 session)就能继续写,待重发的记录随后补交。
+                lastfmStatusDot(.orange, L10n.t("需重新登录"))
+                    .help(L10n.t("Last.fm 已拒绝你的 API Key。重新登录后将改用内置 API Key，未发送的记录会自动补发"))
+                Button(L10n.t("重新登录")) { startLastfmBuiltinLogin() }
+                    .settingsProminentGlassButton(tint: .accentColor)
+                Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
+            } else if mirrorStatus.info?.builtinKeyRejected == true {
+                lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
+                    .foregroundStyle(.red)
+                    .help(L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"))
+                Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
+                Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
+            } else if mirrorStatus.info?.keyRejected == true {
                 // 放不下三样时先省掉红点旁的字:下面 Scrobble 开关的副标题同样写着要 Pro,悬停仍看得到原因。
                 ViewThatFits(in: .horizontal) {
                     lastfmKeyRejectedStatusLine(showsLabel: true)
@@ -1654,7 +1759,7 @@ struct AccountLinkingTab: View {
                 lastfmStatusDot(.red, L10n.t("授权已失效"))
                     .foregroundStyle(.red)
                     .help(L10n.t("Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销"))
-                Button(L10n.t("重新连接…")) { showLastfmWizard = true }
+                Button(L10n.t("重新连接…")) { openLastfmWizard(builtin: lastfmPrefersBuiltin) }
             } else {
                 lastfmStatusDot(.green, L10n.t("已连接"))
                 Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
@@ -1701,7 +1806,9 @@ struct AccountLinkingTab: View {
                 Text(L10n.t("Scrobble 到 Last.fm"))
                     .font(.system(size: 13))
                 if lastfmConnected, let info = mirrorStatus.info {
-                    Text(info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
+                    Text(info.ownKeyNeedsRelogin ? L10n.t("已暂停：需重新登录 Last.fm")
+                         : info.builtinKeyRejected ? L10n.t("已暂停：内置 API Key 未开通 Pro，开通后自动补发")
+                         : info.keyRejected ? L10n.t("已暂停：需要 Last.fm Pro，订阅后自动补发") : L10n.t("已暂停：授权失效，重新连接后恢复"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }
@@ -1715,7 +1822,7 @@ struct AccountLinkingTab: View {
                             features.lastfmMirrorScrobble = true
                             Task { await features.save() }
                         } else {
-                            showLastfmWizard = true
+                            openLastfmWizard(builtin: lastfmPrefersBuiltin)
                         }
                     } else {
                         features.lastfmMirrorScrobble = false
@@ -1761,6 +1868,7 @@ struct AccountLinkingTab: View {
     private func performLastfmDisconnect() {
         config.lastfmScrobbleSessionKey = ""
         config.lastfmScrobbleUsername = ""
+        config.lastfmScrobbleKeySource = ""
         config.lastfmUser = ""
         LastfmMirrorStatus.clear()
         LastfmStatsService.shared.resetAll()
@@ -1807,7 +1915,7 @@ struct AccountLinkingTab: View {
     }
 
     private var lastfmAuthStepState: LastfmWizardStepState {
-        guard lastfmKeyStepState == .done else { return .pending }
+        guard lastfmWizardBuiltin || lastfmKeyStepState == .done else { return .pending }
         switch lastfmConnect.state {
         case .exchanging, .success: return .done
         default: return .active
@@ -1830,8 +1938,8 @@ struct AccountLinkingTab: View {
             HStack(spacing: 12) {
                 accountIconBadge(.lastfm, size: 36, cornerRadius: 9)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.t("连接 Last.fm")).font(.system(size: 16, weight: .bold))
-                    Text(L10n.t("三个步骤，约需一分钟"))
+                    Text(lastfmWizardBuiltin ? L10n.t("登录 Last.fm") : L10n.t("连接 Last.fm")).font(.system(size: 16, weight: .bold))
+                    Text(lastfmWizardBuiltin ? L10n.t("通过 Lyrimuse 内置 API Key 在浏览器中授权") : L10n.t("三个步骤，约需一分钟"))
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                 }
@@ -1853,20 +1961,33 @@ struct AccountLinkingTab: View {
                 .help(L10n.t("取消"))
             }
             .padding(.bottom, 4)
-            lastfmWizardStep(1, title: L10n.t("准备密钥"), state: lastfmKeyStepState) {
-                lastfmKeyStepHeaderTrailing
-            } content: {
-                if lastfmKeyStepState == .active { lastfmKeyStepFields }
+            if !lastfmWizardBuiltin {
+                lastfmWizardStep(1, title: L10n.t("准备密钥"), state: lastfmKeyStepState) {
+                    lastfmKeyStepHeaderTrailing
+                } content: {
+                    if lastfmKeyStepState == .active { lastfmKeyStepFields }
+                }
             }
-            lastfmWizardStep(2, title: L10n.t("在浏览器中授权"), state: lastfmAuthStepState) {
+            let first = lastfmWizardBuiltin ? 1 : 2
+            lastfmWizardStep(first, title: L10n.t("在浏览器中授权"), state: lastfmAuthStepState) {
                 EmptyView()
             } content: {
                 if lastfmAuthStepState == .active { lastfmAuthStepContent }
             }
-            lastfmWizardStep(3, title: L10n.t("完成，开始 Scrobble"), state: lastfmFinishStepState) {
+            lastfmWizardStep(first + 1, title: L10n.t("完成，开始 Scrobble"), state: lastfmFinishStepState) {
                 EmptyView()
             } content: {
                 lastfmFinishStepContent
+            }
+            if lastfmWizardBuiltin, !lastfmConnectInFlight, !lastfmConnectSucceeded {
+                Button(L10n.t("使用自己的 API Key")) {
+                    lastfmConnect.reset()
+                    lastfmWizardBuiltin = false
+                    lastfmKeysEditing = !lastfmKeysReady
+                }
+                .buttonStyle(.link)
+                .font(.system(size: 11.5))
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(20)
@@ -1874,6 +1995,7 @@ struct AccountLinkingTab: View {
         .onAppear {
             let editingRequested = AppActions.shared.takeLastfmWizardKeyEditing()
             lastfmKeysEditing = !lastfmKeysReady || editingRequested
+            if editingRequested { lastfmWizardBuiltin = false }
         }
         // Esc / 点外面关掉 sheet 时状态机跟着复位,不然残留在 waitingForBrowserAuth,下次打开向导直接停在
         // 中间步骤,还带着一个已经作废的 token。成功自动关闭那条路里 reset 已经调用过,这里重复调用无害(幂等)。
@@ -2036,8 +2158,12 @@ struct AccountLinkingTab: View {
             // 已连着账号(从「授权已失效 · 重新连接…」进来)也直接重走授权:换到同一个账号的新 session 不清统计,
             // 见 LastfmConnectController.confirmBrowserAuth。
             Button(lastfmConnected ? L10n.t("重新授权") : L10n.t("打开授权页")) {
-                let keys = trimmedLastfmKeys()
-                lastfmConnect.start(apiKey: keys.key, secret: keys.secret)
+                if lastfmWizardBuiltin {
+                    lastfmConnect.startBuiltin()
+                } else {
+                    let keys = trimmedLastfmKeys()
+                    lastfmConnect.start(apiKey: keys.key, secret: keys.secret)
+                }
             }
             .settingsProminentGlassButton(tint: .accentColor)
             .buttonBorderShape(.capsule)

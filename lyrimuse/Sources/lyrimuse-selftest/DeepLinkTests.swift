@@ -643,6 +643,12 @@ func runDeepLinkTests() {
                      .debug(.lastfmStatus(keyRejected: nil))], "debug: Last.fm 当作 key 被拒 / 授权失效 / 交还")
         expectEqual(link("lyrimuse://debug/lastfm-status?state=pro") == nil
                     && link("lyrimuse://debug/lastfm-status") == nil, true, "debug: Last.fm 状态认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/lastfm-status?state=key-rejected&key=Builtin"),
+                     link("lyrimuse://debug/lastfm-builtin?state=rejected"), link("lyrimuse://debug/lastfm-builtin?state=auto")],
+                    [.debug(.lastfmStatus(keyRejected: true, key: "builtin")), .debug(.lastfmBuiltin(rejected: true)),
+                     .debug(.lastfmBuiltin(rejected: nil))], "debug: Last.fm 被拒的是哪把 key / 内置 key 状态")
+        expectEqual(link("lyrimuse://debug/lastfm-status?state=key-rejected&key=other") == nil
+                    && link("lyrimuse://debug/lastfm-builtin?state=pro") == nil, true, "debug: key / 内置状态认不出的不认")
         expectEqual([link("lyrimuse://debug/lastfm-wizard"), link("lyrimuse://debug/lastfm-wizard?keys=1"),
                      link("lyrimuse://debug/lastfm-wizard?keys=0"), link("lyrimuse://debug/Lastfm-Wizard?off=1&keys=1")],
                     [.debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)),
@@ -1104,6 +1110,8 @@ func runDeepLinkTests() {
             .debug(.engineBackgroundItem(disabled: true)), .debug(.engineBackgroundItem(disabled: false)),
             .debug(.engineBackgroundItem(disabled: nil)),
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),
+            .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
+            .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),
             .debug(.onboardingStep(.background)), .debug(.onboardingStep(.displayMode)), .debug(.onboardingStep(.done)),

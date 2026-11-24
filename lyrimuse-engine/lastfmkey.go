@@ -122,9 +122,14 @@ var lastfmStatusClock = time.Now
 // lastfmWriterOff:镜像写入关着,写入器留下的状态文件不会再等到写入成功。
 func lastfmWriterOff() bool { return !features().LastfmMirrorScrobble }
 
-// noteLastfmKeyRejected:读取路径撞上 key 被拒。状态文件还没人写过才写(写入器的熔断优先),同一次被拒只记一条日志。
-func noteLastfmKeyRejected(apiErr *lastfmAPIError) {
+// noteLastfmKeyRejected:读取路径用 key 撞上 key 被拒。先记进这把 key 的结论;只读请求还有另一把可用(自己的被拒、内置的能用)
+// 就到此为止,下一次请求换那把(lastfmReadKey),不写状态文件。否则状态文件还没人写过才写(写入器的熔断优先),同一次被拒只记一条日志。
+func noteLastfmKeyRejected(key string, apiErr *lastfmAPIError) {
 	if apiErr == nil || apiErr.class() != lastfmErrKeyRejected {
+		return
+	}
+	noteLastfmKeyVerdict(key, true, apiErr)
+	if lastfmKeyHasFallback(key) {
 		return
 	}
 	lastfmReadKeyRejected.Store(true)
@@ -133,12 +138,13 @@ func noteLastfmKeyRejected(apiErr *lastfmAPIError) {
 	}
 	warnf("lastfm: API key rejected on a read (http %d, error %d): %s - Last.fm requires the key owner to subscribe to Last.fm Pro",
 		apiErr.Status, apiErr.Code, apiErr.Message)
-	writeLastfmMirrorStatus(apiErr, lastfmStatusByReadTag)
+	writeLastfmMirrorStatusFor(apiErr, lastfmStatusByReadTag, key)
 }
 
-// noteLastfmReadOK:读取成功。状态文件是读取路径写的(或者是上次运行读取路径留下的 key 被拒)就撤掉;
+// noteLastfmReadOK:读取用 key 成功。记进这把 key 的结论;状态文件是读取路径写的(或者是上次运行读取路径留下的 key 被拒)就撤掉;
 // 写入器写的只在镜像写入关着时撤。
-func noteLastfmReadOK() {
+func noteLastfmReadOK(key string) {
+	noteLastfmKeyVerdict(key, false, nil)
 	lastfmReadKeyRejected.Store(false)
 	forgetLastfmKeyRejectedAtIfClear()
 	switch lastfmStatusOwner.Load() {
@@ -203,6 +209,8 @@ type lastfmStatusFile struct {
 	Reason  string `json:"reason,omitempty"`
 	Status  int    `json:"status,omitempty"`
 	By      string `json:"by,omitempty"`
+	// Key:撞上的是哪把 key(own / builtin),没记的按 own。
+	Key string `json:"key,omitempty"`
 }
 
 func readLastfmStatusFile() (lastfmStatusFile, bool) {

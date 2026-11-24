@@ -127,7 +127,7 @@ final class LastfmLovedTracks: ObservableObject {
     private static func readCredentials() -> (user: String, key: String)? {
         let c = ConfigStore.shared
         let user = c.lastfmScrobbleUsername.isEmpty ? c.lastfmUser : c.lastfmScrobbleUsername
-        let key = c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey
+        let key = LastfmAppKeys.readKey(own: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
         guard !user.isEmpty, !key.isEmpty else { return nil }
         return (user, key)
     }

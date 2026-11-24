@@ -198,12 +198,13 @@ func lastfmScrobblerIfEnabled(cfg *config) *lastfmScrobbler {
 	if !features().LastfmMirrorScrobble {
 		return nil
 	}
-	s := newLastfmScrobbler(cfg.LastfmScrobbleAPIKey, cfg.LastfmScrobbleSecret, cfg.LastfmScrobbleSessionKey)
+	key, secret := cfg.lastfmWriterCreds()
+	s := newLastfmScrobbler(key, secret, cfg.LastfmScrobbleSessionKey)
 	if s != nil {
 		s.user = lastfmScrobbleUser(cfg)
 		// 用**只读**的那把 api_key:track.getInfo 不需要签名/session key,判定这一步不碰写凭据。
 		// 三档都建(匹配器只是读了一下缓存文件),档位在 resolveScrobbleTags 里判。
-		s.catalog = newLastfmCatalogMatcher(cfg.lastfmBridgeAPIKey())
+		s.catalog = newLastfmCatalogMatcher(cfg.lastfmReadPrimaryKey())
 		s.sentNPPath = lfmSentNPPath
 		s.restoreSentNowPlaying()
 	}
@@ -675,7 +676,7 @@ func mirrorAsync(s *lastfmScrobbler, what string, call func(ctx context.Context)
 			// 干净的一次成功:把上次运行可能留下的"授权失效"状态文件清掉(App 的
 			// Last.fm 卡靠它显示红标),整个进程只查一次。
 			s.clearStatus.Do(func() { os.Remove(lastfmStatusPath) })
-			noteLastfmWriteOK()
+			s.noteWriteOK()
 			return
 		}
 		var apiErr *lastfmAPIError
@@ -714,6 +715,7 @@ func (s *lastfmScrobbler) disable(apiErr *lastfmAPIError) {
 	s.deadKeyRejected.Store(keyRejected)
 	if keyRejected {
 		lastfmWriteKeyRejected.Store(true)
+		noteLastfmKeyVerdict(s.apiKey, true, apiErr)
 	}
 	lastfmStatusOwner.Store(lastfmStatusByWriter)
 	if keyRejected {
@@ -721,7 +723,13 @@ func (s *lastfmScrobbler) disable(apiErr *lastfmAPIError) {
 	} else {
 		warnf("lastfm mirror DISABLED: %v (fatal credential error; reconnect the account in Lyrimuse settings to resume)", apiErr)
 	}
-	writeLastfmMirrorStatus(apiErr, lastfmStatusByWriterTag)
+	writeLastfmMirrorStatusFor(apiErr, lastfmStatusByWriterTag, s.apiKey)
+}
+
+// noteWriteOK:写进去了一条,这把 key 和授权都没问题。
+func (s *lastfmScrobbler) noteWriteOK() {
+	noteLastfmKeyVerdict(s.apiKey, false, nil)
+	noteLastfmWriteOK()
 }
 
 // writeLastfmMirrorStatus 把致命的 Last.fm 错误落盘(lyrimuse-lastfm-status.json),by 记是谁写的(读取路径 / 写入器),
@@ -730,10 +738,19 @@ func (s *lastfmScrobbler) disable(apiErr *lastfmAPIError) {
 // (lastfmKeyRejectedAt)。App 按 at 判是不是新的一次、要不要再弹通知,引擎重启、读写两路先后撞上或结论不一致都不该再弹。
 // 写失败只记日志:状态文件是通知通道,不是正确性依赖。
 func writeLastfmMirrorStatus(apiErr *lastfmAPIError, by string) {
+	writeLastfmMirrorStatusFor(apiErr, by, "")
+}
+
+// writeLastfmMirrorStatusFor 同 writeLastfmMirrorStatus,另记撞上的是哪把 key(key 字段:own / builtin;空 key 不记)。
+// App 按它分出口:自己的 key 被拒而内置的能用,提示重新登录;内置的被拒,提示暂未开通 Pro、可改用自己的 key。
+func writeLastfmMirrorStatusFor(apiErr *lastfmAPIError, by, key string) {
 	if lastfmStatusPath == "" {
 		return
 	}
 	st := lastfmStatusFile{Error: apiErr.Code, Message: apiErr.Message, Method: apiErr.Method, At: lastfmStatusClock().Unix(), Status: apiErr.Status, By: by}
+	if key != "" {
+		st.Key = lastfmKeyRole(key)
+	}
 	if apiErr.class() == lastfmErrKeyRejected {
 		st.Reason = lastfmReasonKeyRejected
 		if prev, ok := readLastfmStatusFile(); ok && prev.Reason == lastfmReasonKeyRejected && prev.At > 0 {
@@ -814,14 +831,14 @@ func lastfmRecent(ctx context.Context, user, apiKey string) (page lastfmRecentPa
 		if apiErr.Code == 29 {
 			lastfmRecentRateLimitedUntil.Store(time.Now().Add(lastfmRecentRateLimitBackoff).UnixNano())
 		}
-		noteLastfmKeyRejected(apiErr)
+		noteLastfmKeyRejected(apiKey, apiErr)
 		log.Printf("lastfmRecent: %v", err)
 		return lastfmRecentPage{}, false
 	}
 	if resp.StatusCode != http.StatusOK {
 		statusErr := lastfmResponseError("user.getrecenttracks", resp.StatusCode, 0, "", resp.Header.Get("Content-Type"), body)
 		if errors.As(statusErr, &apiErr) {
-			noteLastfmKeyRejected(apiErr)
+			noteLastfmKeyRejected(apiKey, apiErr)
 		}
 		log.Printf("lastfmRecent: %v", statusErr)
 		return lastfmRecentPage{}, false
@@ -830,7 +847,7 @@ func lastfmRecent(ctx context.Context, user, apiKey string) (page lastfmRecentPa
 		log.Printf("lastfmRecent: decode response: %v", err)
 		return lastfmRecentPage{}, false
 	}
-	noteLastfmReadOK()
+	noteLastfmReadOK(apiKey)
 	return page, true
 }
 

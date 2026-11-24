@@ -37,6 +37,9 @@ type config struct {
 	LastfmScrobbleSessionKey string `json:"lastfm_scrobble_session_key,omitempty"`
 	// LastfmScrobbleUsername:打卡授权属于哪个账号(App 连接时写)。引擎只拿它认账号,见 lfmretry.go。
 	LastfmScrobbleUsername string `json:"lastfm_scrobble_username,omitempty"`
+	// LastfmScrobbleKeySource:session key 是用哪把 key 换来的,"builtin" = 内置 key(一键登录),其余 = 上面用户自己的 key。
+	// session 只能配换它的那把 key 签名,写入照这个挑 key(lastfmWriterCreds);自己的 key 字段留着给只读请求用。
+	LastfmScrobbleKeySource string `json:"lastfm_scrobble_key_source,omitempty"`
 	// 推送提醒的渠道列表和按事件选渠道,见 notifychannel.go。
 	NotificationChannels []notifyChannel     `json:"notification_channels,omitempty"`
 	NotificationRoutes   map[string][]string `json:"notification_routes,omitempty"`
@@ -74,11 +77,36 @@ type config struct {
 // 哪把 Key:优先用合并后的 Scrobble API Key(账号授权那一步填的同一套凭据,只读接口
 // 不需要签名,直接复用);LastfmScrobbleAPIKey 为空时兜底老字段 LastfmAPIKey,兼容
 // 合并之前就配好桥接、从没碰过账号授权那一步的老用户,不需要他们重新操作。
+//
+// 那是用户自己的 key;只读请求实际用哪把再经 lastfmReadKey 挑:没填、或自己的在被拒后歇着,用内置的(lastfmkeystate.go)。
 func (c *config) lastfmBridgeAPIKey() string {
+	return lastfmReadKey(c.lastfmOwnAPIKey())
+}
+
+// lastfmOwnAPIKey:用户自己填的 key(合并后的 Scrobble API Key,空就退老字段)。
+func (c *config) lastfmOwnAPIKey() string {
 	if c.LastfmScrobbleAPIKey != "" {
 		return c.LastfmScrobbleAPIKey
 	}
 	return c.LastfmAPIKey
+}
+
+// lastfmReadPrimaryKey:只读请求的首选 key,不看歇没歇:自己的,没填就内置的。长期持有 key 的(编目匹配器)存它,每次请求再 lastfmReadKey。
+func (c *config) lastfmReadPrimaryKey() string {
+	if own := c.lastfmOwnAPIKey(); own != "" {
+		return own
+	}
+	b, _ := lastfmBuiltin()
+	return b.key
+}
+
+// lastfmWriterCreds:写入签名用的 key 和 secret,跟 session 换来时那把一致。session 是内置 key 换的而这次构建没有内置 key,返回空,写入不启用。
+func (c *config) lastfmWriterCreds() (key, secret string) {
+	if c.LastfmScrobbleKeySource == lastfmKeyRoleBuiltin {
+		b, _ := lastfmBuiltin()
+		return b.key, b.secret
+	}
+	return c.LastfmScrobbleAPIKey, c.LastfmScrobbleSecret
 }
 
 // loadConfig 读配置。**除了文件真的读不出来,它不会因为内容有问题而失败**。

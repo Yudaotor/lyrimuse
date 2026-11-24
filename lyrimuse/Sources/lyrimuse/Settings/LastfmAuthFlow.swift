@@ -59,7 +59,7 @@ enum LastfmAuthFlow {
     // 直连 Last.fm 的地方(连接账号只发生一次,不值得为它接进那套带限速/重试的机制)。
     // 收进这一个小 helper,统一记一笔 NetworkAuditLog——理由和记什么见该类型头部注释,
     // 这里不重复。
-    private static func auditedGet(_ url: URL, operation: String) async throws -> (Data, Int) {
+    static func auditedGet(_ url: URL, operation: String) async throws -> (Data, Int) {
         let start = Date()
         do {
             let (data, resp) = try await URLSession.shared.data(from: url)
@@ -142,13 +142,21 @@ final class LastfmConnectController: ObservableObject {
     // 开着的时候改一下密钥再点"继续",换 session 必败还查不出为什么。
     private var pendingAPIKey = ""
     private var pendingSecret = ""
+    /// 这一轮用的是不是内置 key;换到 session 后记进 `lastfmScrobbleKeySource`,写入照它挑 key(session 只能配换它的那把签名)。
+    private var pendingBuiltin = false
 
     // 代际计数器:reset()/新一轮 start() 都会自增。所有 async 收尾在写状态/开浏览器/
     // 写配置之前核对代际 —— 原来"取消"只是把 state 扳回 idle,在途的 requestToken
     // 完成后照样开浏览器+把状态改成 waitingForBrowserAuth,整个流程被复活。
     private var gen = 0
 
-    func start(apiKey: String, secret: String) {
+    /// 用内置 key 登录(一键登录);构建里没有内置 key 时什么都不做。内置 key 不经过输入框、不写进配置。
+    func startBuiltin() {
+        guard let b = LastfmAppKeys.builtin else { return }
+        start(apiKey: b.key, secret: b.secret, builtin: true)
+    }
+
+    func start(apiKey: String, secret: String, builtin: Bool = false) {
         // "账号信息"只有一套 API Key/Secret(合并了原来单独存在的只读
         // Key),这里不再需要用"Scrobble API Key"这个名字跟另一个字段区分,直接叫
         // "API Key"就够。
@@ -166,6 +174,7 @@ final class LastfmConnectController: ObservableObject {
         }
         pendingAPIKey = apiKey
         pendingSecret = secret
+        pendingBuiltin = builtin
         gen += 1
         let myGen = gen
         logger.notice("start: requesting token")
@@ -194,6 +203,7 @@ final class LastfmConnectController: ObservableObject {
         // 密钥用 start() 钉死的那份,不读输入框现值(见 pendingAPIKey 注释)
         let apiKey = pendingAPIKey
         let secret = pendingSecret
+        let builtin = pendingBuiltin
         let myGen = gen
         logger.notice("confirmBrowserAuth: exchanging session")
         state = .exchanging
@@ -208,6 +218,7 @@ final class LastfmConnectController: ObservableObject {
                 let previousAuthorized = config.lastfmScrobbleUsername
                 ConfigStore.shared.lastfmScrobbleSessionKey = result.sessionKey
                 ConfigStore.shared.lastfmScrobbleUsername = result.username
+                ConfigStore.shared.lastfmScrobbleKeySource = builtin ? LastfmAppKeys.builtinSource : ""
                 // 换到了新 session key,上一把钥匙的"授权失效"红标(如果有)立刻作废 ——
                 // 不等引擎下一次成功提交再删,界面反馈要即时。
                 LastfmMirrorStatus.clear()

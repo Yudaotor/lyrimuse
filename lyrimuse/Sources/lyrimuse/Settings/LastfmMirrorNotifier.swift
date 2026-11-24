@@ -42,18 +42,29 @@ final class LastfmMirrorNotifier {
         let defaults = UserDefaults.standard
         guard (defaults.object(forKey: Self.notifiedAtKey) as? NSNumber)?.int64Value != info.at else { return }
         defaults.set(NSNumber(value: info.at), forKey: Self.notifiedAtKey)
-        let keyRejected = info.keyRejected
-        Task { await deliver(keyRejected: keyRejected) }
+        let kind: Kind = info.ownKeyNeedsRelogin ? .relogin : info.builtinKeyRejected ? .builtinKeyRejected
+            : info.keyRejected ? .keyRejected : .authRevoked
+        Task { await deliver(kind) }
     }
 
-    /// key 被拒时出路是订阅 Pro 或改用 ListenBrainz,不写「重新连接」:重连用的还是同一把 key。
-    private func deliver(keyRejected: Bool) async {
+    private enum Kind { case authRevoked, keyRejected, relogin, builtinKeyRejected }
+
+    /// key 被拒时出路是订阅 Pro 或改用 ListenBrainz,不写「重新连接」:重连用的还是同一把 key。自己的 key 被拒而内置 key 能用的,
+    /// 重新登录就行;被拒的是内置 key 的,开通后自动恢复。
+    private func deliver(_ kind: Kind) async {
         guard await UnknownPlayerNotifier.shared.ensureAuthorized() else { return }
         let content = UNMutableNotificationContent()
         content.title = "Last.fm"
-        content.body = keyRejected
-            ? L10n.t("Last.fm 拒绝了 API Key") + "\n" + L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz")
-            : L10n.t("授权已失效，Scrobble 已暂停") + "\n" + L10n.t("点按此处前往设置重新连接")
+        switch kind {
+        case .relogin:
+            content.body = L10n.t("Last.fm 已拒绝你的 API Key") + "\n" + L10n.t("重新登录 Last.fm 以继续 Scrobble")
+        case .builtinKeyRejected:
+            content.body = L10n.t("内置 API Key 未开通 Pro") + "\n" + L10n.t("Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复")
+        case .keyRejected:
+            content.body = L10n.t("Last.fm 拒绝了 API Key") + "\n" + L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz")
+        case .authRevoked:
+            content.body = L10n.t("授权已失效，Scrobble 已暂停") + "\n" + L10n.t("点按此处前往设置重新连接")
+        }
         content.categoryIdentifier = Self.categoryID
         content.threadIdentifier = Self.categoryID
         content.sound = .default

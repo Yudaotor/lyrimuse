@@ -478,7 +478,7 @@ const lastfmCatalogExtConcurrency = 2
 func (c *lastfmCatalogMatcher) searchTracks(ctx context.Context, track string) ([]lastfmTopTrack, error) {
 	q := neturl.Values{}
 	q.Set("method", "track.search")
-	q.Set("api_key", c.apiKey)
+	q.Set("api_key", lastfmReadKey(c.apiKey))
 	q.Set("format", "json")
 	q.Set("track", track)
 	q.Set("limit", lastfmCatalogSearchLimit)

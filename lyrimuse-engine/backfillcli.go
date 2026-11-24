@@ -53,6 +53,8 @@ func runBackfillLastfmCLI(args []string) {
 	// 子命令绕过了那段,自己设一次,否则回填里每首歌都要重新打 track.getInfo,而且
 	// 常驻引擎已经判过的结论也拿不到(两条路径必须读同一份缓存才能发同一个写法)。
 	lastfmCatalogPath = filepath.Join(cfgDir, clientName+"-lastfm-catalog.json")
+	// 只读请求挑 key 要看常驻进程记下的结论(自己的 key 被拒过就用内置的),同一个文件。
+	lastfmKeysPath = filepath.Join(cfgDir, clientName+"-lastfm-keys.json")
 	// 跨进程的"feed 提前拉一次"信号文件,跟常驻进程 main.go 设的是同一个路径(见 lastfmfeed.go)。
 	lastfmFeedNudgePath = filepath.Join(cfgDir, clientName+"-lastfm-feed-nudge")
 	// App 跑真补交时轮询这份进度(ScrobbleBackfillService.progressURL,路径两边必须一致)。空跑不写。
@@ -63,14 +65,14 @@ func runBackfillLastfmCLI(args []string) {
 	// 刻意**不**走 lastfmScrobblerIfEnabled:那个多包了一层 features().LastfmMirrorScrobble
 	// 开关。回填是用户在界面上显式点的一次性动作,不该被"要不要持续镜像"这个偏好否决 ——
 	// 一个只想补历史、不想让它持续跟着 scrobble 的人,是个成立的选择。
-	scrobbler := newLastfmScrobbler(
-		cfg.LastfmScrobbleAPIKey, cfg.LastfmScrobbleSecret, cfg.LastfmScrobbleSessionKey)
+	writerKey, writerSecret := cfg.lastfmWriterCreds()
+	scrobbler := newLastfmScrobbler(writerKey, writerSecret, cfg.LastfmScrobbleSessionKey)
 	if scrobbler != nil {
 		// 隔离行、清单都按账号认(markQuarantined、pendingBackfillListens),跟常驻进程那份同一个口径。
 		scrobbler.user = lastfmScrobbleUser(cfg)
 		// 用**只读**的那把 api_key:track.getInfo 不需要签名,读写本来就是两个 key
 		// (理由见 lastfm.go 里同一处的注释)。
-		scrobbler.catalog = newLastfmCatalogMatcher(cfg.lastfmBridgeAPIKey())
+		scrobbler.catalog = newLastfmCatalogMatcher(cfg.lastfmReadPrimaryKey())
 	}
 	// dry-run 允许在没连账号时也跑 —— 那正是"还没连,先看看攒了多少条"这个场景。
 	if scrobbler == nil && !*dryRun {

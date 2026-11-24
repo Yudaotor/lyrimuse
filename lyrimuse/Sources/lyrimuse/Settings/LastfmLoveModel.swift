@@ -132,13 +132,14 @@ final class LastfmLoveModel: ObservableObject {
     }
 
     /// 写接口要 session key + secret(读接口只要 api_key + 用户名)。四样缺一样就当没连。
+    /// key 和 secret 用换 session 时那一对(`LastfmAppKeys.writer`):session 配别的 key 签名,Last.fm 回 error 9。
     static func credentials() -> LastfmLoveAPI.Credentials? {
         let c = ConfigStore.shared
         let user = c.lastfmScrobbleUsername.isEmpty ? c.lastfmUser : c.lastfmScrobbleUsername
-        guard !c.lastfmScrobbleAPIKey.isEmpty, !c.lastfmScrobbleSecret.isEmpty,
+        guard let pair = LastfmAppKeys.writer(source: c.lastfmScrobbleKeySource, ownKey: c.lastfmScrobbleAPIKey,
+                                              ownSecret: c.lastfmScrobbleSecret),
               !c.lastfmScrobbleSessionKey.isEmpty, !user.isEmpty else { return nil }
-        return .init(apiKey: c.lastfmScrobbleAPIKey, secret: c.lastfmScrobbleSecret,
-                     sessionKey: c.lastfmScrobbleSessionKey, user: user)
+        return .init(apiKey: pair.key, secret: pair.secret, sessionKey: c.lastfmScrobbleSessionKey, user: user)
     }
 }
 
