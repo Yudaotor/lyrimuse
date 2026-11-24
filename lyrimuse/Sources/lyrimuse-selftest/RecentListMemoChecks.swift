@@ -124,6 +124,57 @@ func recentListMemoChecks() {
         expectEqual(F.aliasRevision, r + 1, "最近记录记住结果: 五张别名表哪张换了版本号都加一")
     }
 
+    print("\n== 最近记录总数陆续查回来 ==")
+    // 翻到第 2 页那一下先拿翻页缓存里的总数算,这一页的总数重取回来后换成新数。两步都跟原样算法(referenceRuns)逐条一致:
+    // 先小后大是输入(总数)变了,不是记住结果带来的。
+    let page2 = [("方大同", "孤独孩儿"), ("方大同", "麦恩莉"), ("方大同", "关于爱的定义"), ("方大同", "千纸鹤"),
+                 ("方大同", "你就是"), ("方大同", "I Want You Back"), ("方大同", "麦恩莉")]
+        .enumerated().map { Track(id: "q\($0.offset)", artist: $0.element.0, title: $0.element.1) }
+    let newerPage = [("王力宏", "大城小爱"), ("方大同", "麦恩莉")].enumerated().map { Track(id: "r\($0.offset)", artist: $0.element.0, title: $0.element.1) }
+    let cachedTotals = ["孤独孩儿": 51, "麦恩莉": 90, "关于爱的定义": 107, "千纸鹤": 82, "你就是": 81, "I Want You Back": 70]
+    let fetchedTotals = ["孤独孩儿": 51, "麦恩莉": 93, "关于爱的定义": 108, "千纸鹤": 83, "你就是": 82, "I Want You Back": 70]
+    func keyed(_ byTitle: [String: Int]) -> [String: Int] {
+        Dictionary(uniqueKeysWithValues: byTitle.map { (playCountKey("方大同", $0.key), $0.value) })
+    }
+    let page2Memo = RecentListMemo()
+    var shownSteps: [[Int?]] = []
+    for (step, byTitle) in [("缓存的总数", cachedTotals), ("重取回来的总数", fetchedTotals)] {
+        let reference = referenceRuns(page2, totals: keyed(byTitle), preceding: newerPage, absorbed: nil)
+        expectEqual(memoRuns(page2Memo, page2, totals: keyed(byTitle), preceding: newerPage, absorbed: nil), reference,
+                    "最近记录总数陆续查回来: \(step) 跟原来的算法逐条一致")
+        shownSteps.append(reference.flatMap { $0 }.map { $0.count })
+    }
+    print("  原来的算法 缓存的总数: \(shownSteps[0].map { $0.map(String.init) ?? "nil" })")
+    print("  原来的算法 重取回来后: \(shownSteps[1].map { $0.map(String.init) ?? "nil" })")
+    expectEqual(shownSteps[0][1] == 89 && shownSteps[1][1] == 92, true, "最近记录总数陆续查回来(用例): 原来的算法同样先显示少算的数")
+
+    // 已知少算的总数先不拿来算(行上显示 `···`),重取回来再显示;没答上来就退回旧值。
+    typealias R = PlayCountRecency
+    let now = Date()
+    let played = now.addingTimeInterval(-4 * 3600)
+    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-30 * 3600), newestPlay: played),
+                true, "扣下少算的总数: 核实之后又听过")
+    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: nil, newestPlay: played),
+                true, "扣下少算的总数: 不知道核实时刻(翻页缓存带回来的)")
+    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-3600), newestPlay: played),
+                false, "扣下少算的总数: 核实时已含最新一次收听,照旧显示旧值")
+    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-3600), newestPlay: nil),
+                false, "扣下少算的总数: 不知道最新收听时刻,照旧显示")
+    expectEqual(R.withholdsTotal(markedStale: false, refetchPending: true, lastVerified: nil, newestPlay: played),
+                false, "扣下少算的总数: 没标过期不扣")
+    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: false, lastVerified: nil, newestPlay: played),
+                false, "扣下少算的总数: 重取没答上来或不再重取,退回旧值")
+    // 翻到第 2 页:缓存的总数都标了过期、不带核实时刻 → 次数先不显示;重取回来(不再过期)→ 显示新数。
+    let withheldTotals = page2.map { t in
+        R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: nil, newestPlay: played)
+            ? nil : keyed(cachedTotals)[playCountKey(t.artist, t.title)]
+    }
+    let firstLook = page2Memo.result(rows: page2.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) }, rowTotals: withheldTotals,
+                                     preceding: newerPage.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
+                                     hidden: page2.map { _ in false })
+    print("  扣下后 缓存的总数: \(firstLook.counts.map { $0.map(String.init) ?? "nil" })")
+    expectEqual(firstLook.counts.allSatisfy { $0 == nil }, true, "扣下少算的总数: 第 2 页刚翻过去不显示少算的次数")
+
     print("\n== 歌手折叠记忆表 ==")
     let spellings = ["周杰伦", "周杰倫", "JAY CHOU", " Jay  Chou ", "周杰伦 & 费玉清", "周杰倫 feat. 五月天", "陶喆和蔡依林",
                      "David Tao", "ＤＡＶＩＤ\u{3000}ＴＡＯ", "Taylor Swift", "taylor swift (feat. Ed Sheeran)", "",
@@ -155,4 +206,15 @@ func recentListMemoChecks() {
     expectEqual(sourceHas(runs, "recentMemo.result(") && !sourceHas(section, "RecentPlayOrdinal.ordinals(")
                 && !sourceHas(section, "RecentRepeatRuns.runs(") && sourceHas(section, "@State private var recentMemo = RecentListMemo()"),
                 true, "最近记录记住结果(契约): 统计区只经 RecentListMemo 算次数和分组")
+    let service = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/Settings/LastfmStatsService.swift"), encoding: .utf8)) ?? ""
+    let panel = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/RecentListensPanel.swift"), encoding: .utf8)) ?? ""
+    let absorbed = sourceBody("private var absorbedRecent", in: section)
+    let items = sourceBody("private var items: [Item]", in: panel)
+    expectEqual(sourceHas(sourceBody("func ordinalPlayCountTotal(", in: service), "PlayCountRecency.withholdsTotal(")
+                && sourceHas(runs, "stats.ordinalPlayCountTotal(") && !sourceHas(runs, "trackPlayCounts[")
+                && sourceHas(absorbed, "stats.ordinalPlayCountTotal(") && !sourceHas(absorbed, "trackPlayCounts[")
+                && sourceHas(items, "stats.ordinalPlayCountTotal(") && !sourceHas(items, "trackPlayCounts"),
+                true, "扣下少算的总数(契约): 统计区、实时行、最近听过都经 ordinalPlayCountTotal 取总数")
+    expectEqual(sourceHas(items, "stats.precedingRecentRows()") && sourceHas(items, "ordinalMemo.result("),
+                true, "最近听过(契约): 第 2 页起减掉前几页里更新的同曲收听,经 RecentListMemo 记住结果")
 }

@@ -41,6 +41,8 @@ struct RecentListensPanel: View {
     var onArtwork = false
 
     @ObservedObject private var stats = LastfmStatsService.shared
+    /// 「第几次听」按输入记住结果(同设置页统计区的 `recentMemo`,12 章决策 105)。引用类型,读写不触发重画。
+    @State private var ordinalMemo = RecentListMemo()
     @State private var hoveredID: String?
     /// 报给服务「这块面板在屏上」用的身份,见 LastfmStatsService.setLocalCoversConsumer。
     @State private var coverConsumerID = UUID()
@@ -281,10 +283,12 @@ struct RecentListensPanel: View {
     private var items: [Item] {
         let rows = stats.recent.filter { $0.date != nil }
         guard !rows.isEmpty else { return [] }
-        let counts = RecentPlayOrdinal.ordinals(
-            rows: rows.map { (artist: $0.artist, title: $0.title) },
-            totals: stats.trackPlayCounts,
-            playCountKey: { LastfmStatsService.playCountKey(artist: $0, title: $1) })
+        // 第 2 页起减掉前几页里更新的同曲收听,拼不齐时不显示次数;总数经 ordinalPlayCountTotal 取(已知少算的先不显示)。
+        let counts = ordinalMemo.result(
+            rows: rows.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
+            rowTotals: rows.map { stats.ordinalPlayCountTotal(artist: $0.artist, title: $0.title) },
+            preceding: stats.precedingRecentRows()?.filter { $0.date != nil }.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
+            hidden: rows.map { _ in false }).counts
         var out: [Item] = []
         var lastLabel: String?
         for (row, count) in zip(rows, counts) {

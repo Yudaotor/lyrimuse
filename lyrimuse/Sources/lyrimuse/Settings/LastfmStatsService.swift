@@ -1030,6 +1030,9 @@ final class LastfmStatsService: ObservableObject {
     /// 等于每天都要看一遍"数字消失再出现"。`nil` 只表示"从未有过"。
     /// 不持久化:重启后判据④(`playCountVerifiedAt` 落盘)会把该重查的重新标出来。
     private var stalePlayCountKeys = Set<String>()
+    /// 标着过期、最近一次重取却没答上来(超时、限流、没带次数)的键。「第几次听」对它们退回旧值,
+    /// 不一直挂着 `···`(见 `ordinalPlayCountTotal`);答上来就移出。
+    private var playCountRefetchUnanswered = Set<String>()
     @Published private(set) var baselineFailed = false
     @Published private(set) var chartFailed = false
     /// Last.fm 侧当前回报的 nowplaying 条目(recenttracks 里 date 缺失的那行)。
@@ -1271,6 +1274,7 @@ final class LastfmStatsService: ObservableObject {
         coverUnavailable = CoverUnavailableLedger()
         playCountsInFlight = []
         stalePlayCountKeys = []
+        playCountRefetchUnanswered = []
         playCountFetchedAt = [:]
         newestPlaySeen = [:]
         catalogCovers = [:]
@@ -3902,6 +3906,17 @@ final class LastfmStatsService: ObservableObject {
         return out
     }
 
+    /// 拿来算「第几次听」的总数(`trackPlayCounts` 里这一格)。已知它少算了、重取还会来时给 nil,行上显示 `···`
+    /// 等重取回来,不先显示一个偏小的数再跳。判据在 `PlayCountRecency.withholdsTotal`,见 12 章决策 106。
+    func ordinalPlayCountTotal(artist: String, title: String) -> Int? {
+        let key = Self.playCountKey(artist: artist, title: title)
+        guard let total = trackPlayCounts[key] else { return nil }
+        let pending = !playCountRefetchUnanswered.contains(key) && !playCountUnavailable.contains(key)
+        return PlayCountRecency.withholdsTotal(markedStale: stalePlayCountKeys.contains(key), refetchPending: pending,
+                                               lastVerified: playCountVerifiedAt[key], newestPlay: newestPlaySeen[key])
+            ? nil : total
+    }
+
     private func countByKey(_ rows: [RecentTrack]) -> [String: Int] {
         var out: [String: Int] = [:]
         for r in rows where !r.nowPlaying {
@@ -4096,6 +4111,14 @@ final class LastfmStatsService: ObservableObject {
                     " (unresolved: \(unresolved.prefix(6).joined(separator: ", "))\(unresolved.count > 6 ? ", …" : ""))"
                 let coversFound = wantedCovers.filter { covers[$0.key] != nil }.count
                 logger.notice("resolvePlayCounts: resolved \(counts.count, privacy: .public)/\(wantedCounts.count, privacy: .public) counts, \(coversFound, privacy: .public)/\(wantedCovers.count, privacy: .public) covers\(unresolvedNote, privacy: .public)")
+                // 没答上来的键「第几次听」退回旧值(见 ordinalPlayCountTotal);这一步不发布,补发一次让扣下的行回来。
+                let unansweredKeys = Set(unresolved).subtracting(noCount)
+                playCountRefetchUnanswered.subtract(counts.keys)
+                playCountRefetchUnanswered.subtract(noCount)
+                if !unansweredKeys.isSubset(of: playCountRefetchUnanswered) {
+                    playCountRefetchUnanswered.formUnion(unansweredKeys)
+                    if counts.isEmpty && noCount.isEmpty { objectWillChange.send() }
+                }
                 if !counts.isEmpty {
                     trackPlayCounts.merge(counts) { _, new in new }
                     // 取到新值 = 不再过期(见 stalePlayCountKeys)。

@@ -1069,6 +1069,7 @@ struct LastfmStatsSection: View {
     /// 第 2 页起要减掉前几页里更新的同曲收听;前几页拼不齐时这一页不显示次数(见 precedingRecentRows)。
     /// 被实时行吸收的那一行不显示,但它下面的同曲历史行算"第几次"仍要把它数进去,所以只在分组时剔除。
     /// 分组在剔除之后做:看的是用户实际看到的相邻关系。
+    /// 总数经 `ordinalPlayCountTotal` 取:已知少算、正在重取的那几格先不显示次数,不先显示偏小的数再跳。
     ///
     /// 每次重画都会读到这里,结果交给 `recentMemo` 按输入记住:输入没变(含别名表的版本号)就不再过 `familyKey`。见 12 章决策 105。
     /// id 取组里最新那一行的 id —— 新 scrobble 进来时下标全体后移,拿下标当 id 会让整张列表被当成替换
@@ -1078,7 +1079,7 @@ struct LastfmStatsSection: View {
         let absorbed = stats.liveAbsorbedRecentID
         let result = recentMemo.result(
             rows: history.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
-            rowTotals: history.map { stats.trackPlayCounts[LastfmStatsService.playCountKey(artist: $0.artist, title: $0.title)] },
+            rowTotals: history.map { stats.ordinalPlayCountTotal(artist: $0.artist, title: $0.title) },
             preceding: stats.precedingRecentRows()?.filter { $0.date != nil }.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
             hidden: history.map { $0.id == absorbed })
         return result.runs.map { run in
@@ -1647,8 +1648,7 @@ private struct LiveScrobbleRow: View {
               looseSameTitle(row.title, live.title) else { return nil }
         let playStart = anchor.fetchedAt.addingTimeInterval(-Double(anchor.progressMs) / 1000)
         guard abs(date.timeIntervalSince(playStart)) < 120 else { return nil }
-        let key = LastfmStatsService.playCountKey(artist: row.artist, title: row.title)
-        return (row.id, stats.trackPlayCounts[key])
+        return (row.id, stats.ordinalPlayCountTotal(artist: row.artist, title: row.title))
     }
 
     var body: some View {
