@@ -95,7 +95,7 @@ const (
 var (
 	ytmusicMu sync.Mutex
 	// ytmusicCache:按名字搜到的按 artist|title|album 记,按 videoId 取到的按 ytmusicVideoCacheKey 记。只记取到了的。
-	ytmusicCache = map[string]ytmusicResult{}
+	ytmusicCache = newLyricResultCache[ytmusicResult]()
 
 	// ytmusicVisitorMu 保护下面三个值,不跨 I/O 持有。
 	ytmusicVisitorMu sync.Mutex
@@ -842,7 +842,7 @@ func ytmusicLyric(ctx context.Context, artist, title, album string, durationSecs
 	}
 	key := artist + "|" + title + "|" + album
 	ytmusicMu.Lock()
-	if v, ok := ytmusicCache[key]; ok {
+	if v, ok := ytmusicCache.get(key); ok {
 		ytmusicMu.Unlock()
 		return v
 	}
@@ -852,7 +852,7 @@ func ytmusicLyric(ctx context.Context, artist, title, album string, durationSecs
 	r := resolveYTMusicLyric(ctx, artist, title, album, durationSecs)
 	if r.lyrics != "" && sub.complete(ctx) {
 		ytmusicMu.Lock()
-		ytmusicCache[key] = r
+		ytmusicCache.put(key, r)
 		ytmusicMu.Unlock()
 	}
 	return r
@@ -870,7 +870,7 @@ func ytmusicVideoLyric(ctx context.Context, videoID, hl string) ytmusicResult {
 	}
 	key := ytmusicVideoCacheKey(hl, target)
 	ytmusicMu.Lock()
-	if v, ok := ytmusicCache[key]; ok {
+	if v, ok := ytmusicCache.get(key); ok {
 		ytmusicMu.Unlock()
 		return v
 	}
@@ -902,7 +902,7 @@ func ytmusicVideoLyric(ctx context.Context, videoID, hl string) ytmusicResult {
 	}
 	if sub.complete(ctx) {
 		ytmusicMu.Lock()
-		ytmusicCache[key] = r
+		ytmusicCache.put(key, r)
 		ytmusicMu.Unlock()
 	}
 	return r

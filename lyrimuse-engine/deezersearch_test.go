@@ -57,7 +57,7 @@ func withDeezerFake(t *testing.T, handle func(c dzCall) (int, string)) *dzFake {
 	deezerClearJWT()
 	deezerMu.Lock()
 	savedCache := deezerCache
-	deezerCache = map[string]deezerResult{}
+	deezerCache = newLyricResultCache[deezerResult]()
 	deezerMu.Unlock()
 	t.Cleanup(func() {
 		setSharedHostGuard(savedGuard)

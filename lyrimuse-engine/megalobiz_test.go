@@ -32,7 +32,7 @@ func resetMegalobizCacheForTest(t *testing.T) {
 	megalobizMu.Lock()
 	saved := megalobizCache
 	savedAnswers := megalobizAnswers
-	megalobizCache = map[string]megalobizResult{}
+	megalobizCache = newLyricResultCache[megalobizResult]()
 	megalobizAnswers = map[string]megalobizAnswer{}
 	megalobizMu.Unlock()
 	t.Cleanup(func() {
@@ -372,7 +372,7 @@ func TestMegalobizRateLimitedUsesBreakerAndBackgroundPause(t *testing.T) {
 	}
 	_ = sub
 	megalobizMu.Lock()
-	n := len(megalobizCache)
+	n := megalobizCache.len()
 	megalobizMu.Unlock()
 	if n != 0 {
 		t.Errorf("没问成的不进进程内缓存")

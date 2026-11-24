@@ -292,8 +292,8 @@ func TestQQResolveSiblingUsesDetailDurationWhenMatchHasNone(t *testing.T) {
 	sf := qqSiblingFake{line: map[string]string{"sib": qqSiblingLine(qqTestLRC)}}
 	sf.install(t)
 	qqURLMu.Lock()
-	qqURLCache["Band|Song|A|200"] = qqMusicMatch{url: qqSongURL("chosen"), title: "Song", artist: "Band",
-		searchItems: []qqSearchItem{{Mid: "chosen", Name: "Song", Singer: "Band"}, {Mid: "sib", Name: "Song", Singer: "Band", Album: "B", Interval: 200}}}
+	qqURLCache.put("Band|Song|A|200", qqMusicMatch{url: qqSongURL("chosen"), title: "Song", artist: "Band",
+		searchItems: []qqSearchItem{{Mid: "chosen", Name: "Song", Singer: "Band"}, {Mid: "sib", Name: "Song", Singer: "Band", Album: "B", Interval: 200}}})
 	qqURLMu.Unlock()
 	r := qqProvider{}.Resolve(qqRoundCtx(), qqSiblingQuery, RoundEnv{})
 	if r.lyr != qqTestLRC || r.trackIDs[0] != "chosen" {

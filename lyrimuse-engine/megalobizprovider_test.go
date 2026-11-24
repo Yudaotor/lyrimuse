@@ -26,7 +26,7 @@ var megalobizParitySource = providerParitySource{
 		megalobizMu.Lock()
 		defer megalobizMu.Unlock()
 		var keys []string
-		for k := range megalobizCache {
+		for k := range megalobizCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

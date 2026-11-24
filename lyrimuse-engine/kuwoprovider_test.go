@@ -43,7 +43,7 @@ var kuwoParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		kuwoMu.Lock()
 		saved := kuwoCache
-		kuwoCache = map[string]kuwoResult{}
+		kuwoCache = newLyricResultCache[kuwoResult]()
 		kuwoMu.Unlock()
 		t.Cleanup(func() {
 			kuwoMu.Lock()
@@ -56,7 +56,7 @@ var kuwoParitySource = providerParitySource{
 		kuwoMu.Lock()
 		defer kuwoMu.Unlock()
 		var keys []string
-		for k := range kuwoCache {
+		for k := range kuwoCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys
@@ -154,7 +154,7 @@ func TestKuwoProviderMatchesHandwrittenRound(t *testing.T) {
 	localThenSearchedCache := func(t *testing.T) {
 		local(t)
 		kuwoMu.Lock()
-		kuwoCache[artist+"|"+title+"|"+album] = kuwoResult{lyrics: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist}
+		kuwoCache.put(artist+"|"+title+"|"+album, kuwoResult{lyrics: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist})
 		kuwoMu.Unlock()
 	}
 	onlyKuwo := func(ctx context.Context) context.Context { return withLyricSourceOnly(ctx, []string{lyricSourceKuwo}) }

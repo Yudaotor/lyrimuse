@@ -16,7 +16,7 @@ var genieParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		genieMu.Lock()
 		saved := genieCache
-		genieCache = map[string]genieResult{}
+		genieCache = newLyricResultCache[genieResult]()
 		genieMu.Unlock()
 		t.Cleanup(func() {
 			genieMu.Lock()
@@ -28,7 +28,7 @@ var genieParitySource = providerParitySource{
 		genieMu.Lock()
 		defer genieMu.Unlock()
 		var keys []string
-		for k := range genieCache {
+		for k := range genieCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

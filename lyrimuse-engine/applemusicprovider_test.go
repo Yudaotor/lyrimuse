@@ -65,7 +65,7 @@ var appleMusicParitySource = providerParitySource{
 		applemusicMu.Lock()
 		defer applemusicMu.Unlock()
 		var keys []string
-		for k := range applemusicCache {
+		for k := range applemusicCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

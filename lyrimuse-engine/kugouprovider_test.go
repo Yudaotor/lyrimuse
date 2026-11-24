@@ -44,7 +44,7 @@ var kugouParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		kugouMu.Lock()
 		saved := kugouCache
-		kugouCache = map[string]kugouResult{}
+		kugouCache = newLyricResultCache[kugouResult]()
 		kugouMu.Unlock()
 		t.Cleanup(func() {
 			kugouMu.Lock()
@@ -57,7 +57,7 @@ var kugouParitySource = providerParitySource{
 		kugouMu.Lock()
 		defer kugouMu.Unlock()
 		var keys []string
-		for k := range kugouCache {
+		for k := range kugouCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys
@@ -161,7 +161,7 @@ func TestKugouProviderMatchesHandwrittenRound(t *testing.T) {
 	localThenSearchedCache := func(t *testing.T) {
 		local(t)
 		kugouMu.Lock()
-		kugouCache[artist+"|"+title+"|"+album] = kugouResult{lrc: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist}
+		kugouCache.put(artist+"|"+title+"|"+album, kugouResult{lrc: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist})
 		kugouMu.Unlock()
 	}
 	onlyKugou := func(ctx context.Context) context.Context { return withLyricSourceOnly(ctx, []string{lyricSourceKugou}) }

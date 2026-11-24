@@ -328,7 +328,7 @@ func TestPetitCacheKeyedByDurationAndComplete(t *testing.T) {
 	})
 	petitMu.Lock()
 	saved := petitCache
-	petitCache = map[string]petitResult{}
+	petitCache = newLyricResultCache[petitResult]()
 	petitMu.Unlock()
 	t.Cleanup(func() {
 		petitMu.Lock()

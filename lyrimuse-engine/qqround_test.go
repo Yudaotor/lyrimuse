@@ -48,7 +48,7 @@ func TestQQResolveLyricFetchStopsWhenOffline(t *testing.T) {
 	resetQQParityState(t)
 	withQQFake(t, func(string) (int, string) { return http.StatusNotFound, "" })
 	qqURLMu.Lock()
-	qqURLCache["周杰伦|晴天|叶惠美|269"] = qqMusicMatch{url: qqSongURL("m1"), title: "晴天", artist: "周杰伦", album: "叶惠美", interval: 269}
+	qqURLCache.put("周杰伦|晴天|叶惠美|269", qqMusicMatch{url: qqSongURL("m1"), title: "晴天", artist: "周杰伦", album: "叶惠美", interval: 269})
 	qqURLMu.Unlock()
 	dials := withQQDNSDown(t)
 	q := ProviderQuery{Artist: "周杰伦", Title: "晴天", SourceTitle: "晴天", Album: "叶惠美", DurationSecs: 269}

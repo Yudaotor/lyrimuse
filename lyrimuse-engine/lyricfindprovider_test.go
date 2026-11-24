@@ -20,7 +20,7 @@ var lyricFindParitySource = providerParitySource{
 		withKasetAudioVideoIDs(t)
 		ytmusicMu.Lock()
 		saved := ytmusicCache
-		ytmusicCache = map[string]ytmusicResult{}
+		ytmusicCache = newLyricResultCache[ytmusicResult]()
 		ytmusicMu.Unlock()
 		t.Cleanup(func() {
 			ytmusicMu.Lock()
@@ -32,7 +32,7 @@ var lyricFindParitySource = providerParitySource{
 		ytmusicMu.Lock()
 		defer ytmusicMu.Unlock()
 		var keys []string
-		for k := range ytmusicCache {
+		for k := range ytmusicCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

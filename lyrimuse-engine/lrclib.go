@@ -51,7 +51,7 @@ type lrclibResult struct {
 
 var (
 	lrclibMu    sync.Mutex
-	lrclibCache = map[string]lrclibResult{} // artist|title|album -> result
+	lrclibCache = newLyricResultCache[lrclibResult]() // artist|title|album -> result
 )
 
 // lrclibProvider 把 lrclibLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
@@ -72,7 +72,7 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 	// 候选,不构成曲目身份;把它并进键里只会让同一首歌因为时长读数的微小抖动反复穿透缓存。
 	key := artist + "|" + title + "|" + album
 	lrclibMu.Lock()
-	if v, ok := lrclibCache[key]; ok {
+	if v, ok := lrclibCache.get(key); ok {
 		lrclibMu.Unlock()
 		return v
 	}
@@ -84,7 +84,7 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 	// 升级重试就再也不问 search 了。
 	if (r.lyrics != "" || r.instrumental) && (lrclibResultRank(r, durationSecs) == lrclibRankSettled || sub.complete(ctx)) {
 		lrclibMu.Lock()
-		lrclibCache[key] = r
+		lrclibCache.put(key, r)
 		lrclibMu.Unlock()
 	}
 	return r

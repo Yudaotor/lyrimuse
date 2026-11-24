@@ -361,7 +361,7 @@ func TestVibeCacheKeyedByDuration(t *testing.T) {
 	})
 	vibeMu.Lock()
 	saved := vibeCache
-	vibeCache = map[string]vibeResult{}
+	vibeCache = newLyricResultCache[vibeResult]()
 	vibeMu.Unlock()
 	t.Cleanup(func() {
 		vibeMu.Lock()

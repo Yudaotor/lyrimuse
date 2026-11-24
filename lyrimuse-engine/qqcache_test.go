@@ -4,53 +4,12 @@ import (
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 )
-
-// withQQCacheClock 把 qqcache.go 的时钟换成可拨的,测完换回。
-func withQQCacheClock(t *testing.T) *time.Time {
-	t.Helper()
-	now := time.Date(2026, 11, 24, 12, 0, 0, 0, time.UTC)
-	saved := qqCacheNow
-	qqCacheNow = func() time.Time { return now }
-	t.Cleanup(func() { qqCacheNow = saved })
-	return &now
-}
-
-func TestQQTTLCacheExpiresAndEvicts(t *testing.T) {
-	now := withQQCacheClock(t)
-	c := newQQTTLCache[int](time.Minute, 2)
-	c.put("a", 1)
-	if v, ok := c.get("a"); !ok || v != 1 {
-		t.Fatalf("刚放进去该读得到:%v %v", v, ok)
-	}
-	*now = now.Add(time.Minute)
-	if _, ok := c.get("a"); ok {
-		t.Fatal("满 TTL 该作废")
-	}
-	// 满了先清过期的:a 过期被清,b 留着。
-	c.put("b", 2)
-	c.put("c", 3)
-	if _, ok := c.get("b"); !ok {
-		t.Fatal("没过期的不该被清")
-	}
-	if len(c.m) != 2 {
-		t.Fatalf("过期的 a 该被清掉:%v", c.m)
-	}
-	// 满了又都没过期:整份清空再放。
-	c.put("d", 4)
-	if _, ok := c.get("b"); ok || len(c.m) != 1 {
-		t.Fatalf("都没过期时清空重来:%v", c.m)
-	}
-	if v, ok := c.get("d"); !ok || v != 4 {
-		t.Fatal("新放的那条该在")
-	}
-}
 
 // 整行接口答了「这首没词」(-1901):同一首 30 分钟内不再问,过期后再问。没问成的不缓存。
 func TestQQLyricCachesNoLyricsAnswer(t *testing.T) {
 	resetQQParityState(t)
-	now := withQQCacheClock(t)
+	now := withTTLCacheClock(t)
 	f := withQQFake(t, func(target string) (int, string) {
 		if strings.HasSuffix(target, "/lyric/fcgi-bin/fcg_query_lyric_new.fcg") {
 			return http.StatusOK, `{"retcode":-1901,"code":-1901,"subcode":-1901}`
@@ -130,7 +89,7 @@ func TestQQQRCLyricCachesAnsweredResult(t *testing.T) {
 // 换歌手名重查的几轮里,「只按歌名搜」那条查询逐字相同,10 分钟内只问一次;过期后再问。
 func TestQQSearchCacheSharedAcrossArtistRounds(t *testing.T) {
 	resetQQParityState(t)
-	now := withQQCacheClock(t)
+	now := withTTLCacheClock(t)
 	asked := map[string]int{}
 	withQQFakeReq(t, func(r *http.Request, target string) (int, string) {
 		switch {

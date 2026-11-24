@@ -62,7 +62,7 @@ type miguResult struct {
 
 var (
 	miguMu    sync.Mutex
-	miguCache = map[string]miguResult{}
+	miguCache = newLyricResultCache[miguResult]()
 )
 
 // miguProvider 把 miguLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
@@ -82,7 +82,7 @@ func miguLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	// 时长进键:挑选按时长排序,按别名认还要求时长已知(miguAliasCandidate),同一首歌换一个时长结果可能不同。
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(durationSecs))
 	miguMu.Lock()
-	if v, ok := miguCache[key]; ok {
+	if v, ok := miguCache.get(key); ok {
 		miguMu.Unlock()
 		return v
 	}
@@ -93,7 +93,7 @@ func miguLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	// 译文、逐字哪一趟没问成的不缓存,见 lyricsubfetch.go。
 	if r.lyrics != "" && sub.complete(ctx) {
 		miguMu.Lock()
-		miguCache[key] = r
+		miguCache.put(key, r)
 		miguMu.Unlock()
 	}
 	return r

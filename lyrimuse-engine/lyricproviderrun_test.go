@@ -395,7 +395,7 @@ func runLRCLIBParityRound(t *testing.T, c lrclibParityCase, viaScheduler bool) l
 	}
 	sort.Strings(o.requests)
 	lrclibMu.Lock()
-	for k := range lrclibCache {
+	for k := range lrclibCache.snapshot() {
 		o.cached = append(o.cached, k)
 	}
 	lrclibMu.Unlock()
@@ -663,7 +663,7 @@ func TestLRCLIBProviderWithCancelledRoundMatchesHandwritten(t *testing.T) {
 		}
 		lrclibMu.Lock()
 		defer lrclibMu.Unlock()
-		return r, len(lrclibCache)
+		return r, lrclibCache.len()
 	}
 	old, oldCached := run(false)
 	got, gotCached := run(true)

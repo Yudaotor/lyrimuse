@@ -154,7 +154,7 @@ const deezerLyricsQuery = `query SynchronizedTrackLyrics($trackId: String!) {
 
 var (
 	deezerMu    sync.Mutex
-	deezerCache = map[string]deezerResult{}
+	deezerCache = newLyricResultCache[deezerResult]()
 
 	// deezerJWTMu 保护下面三个值本身;deezerJWTFetchMu 是单飞锁,同一时刻只允许一个
 	// goroutine 真的去换票:相册预取一次能触发
@@ -215,7 +215,7 @@ func deezerLyric(ctx context.Context, artist, title, album string, durationSecs 
 	// ISRC 这条路永远轮不到。
 	key := artist + "|" + title + "|" + album + "|" + isrc + "|" + deezerAcceptLanguage()
 	deezerMu.Lock()
-	if v, ok := deezerCache[key]; ok {
+	if v, ok := deezerCache.get(key); ok {
 		deezerMu.Unlock()
 		return v
 	}
@@ -225,7 +225,7 @@ func deezerLyric(ctx context.Context, artist, title, album string, durationSecs 
 	r := deezerResolve(ctx, artist, title, album, durationSecs, isrc)
 	if !r.empty() && sub.complete(ctx) {
 		deezerMu.Lock()
-		deezerCache[key] = r
+		deezerCache.put(key, r)
 		deezerMu.Unlock()
 	}
 	return r

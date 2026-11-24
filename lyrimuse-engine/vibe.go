@@ -55,7 +55,7 @@ const (
 
 var (
 	vibeMu    sync.Mutex
-	vibeCache = map[string]vibeResult{}
+	vibeCache = newLyricResultCache[vibeResult]()
 )
 
 // vibeProvider 把 vibeLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
@@ -75,7 +75,7 @@ func vibeLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	// 带上时长:选候选要过时长闸,同名的不同剪辑(~durN 变体)不能共用一份结果。
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
 	vibeMu.Lock()
-	if v, ok := vibeCache[key]; ok {
+	if v, ok := vibeCache.get(key); ok {
 		vibeMu.Unlock()
 		return v
 	}
@@ -85,7 +85,7 @@ func vibeLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	r := resolveVibeLyric(ctx, artist, title, album, durationSecs)
 	if r.lyrics != "" && sub.complete(ctx) {
 		vibeMu.Lock()
-		vibeCache[key] = r
+		vibeCache.put(key, r)
 		vibeMu.Unlock()
 	}
 	return r

@@ -390,7 +390,7 @@ type lyricCandidate struct {
 	// 各源的进程内结果缓存(kugouCache / qqURLCache / sodaCache …)按
 	// (artist,title,album) 存,标记**跟着首次解析那一次**:先用别的播放器听过、走网络存了
 	// 缓存,之后改用同源播放器听同一首,这一轮会漏标记、少拿 250 分。方向是保守的
-	// (漏加,不会多加),且引擎重启后缓存清空会重新走本地,故不为它再加一层旁路。
+	// (漏加,不会多加),且条目过期(lyricResultCacheTTL)或引擎重启后会重新走本地,故不为它再加一层旁路。
 	identityFromLocalClient bool
 	// onDevice:正文读自本机(lyricSourceResult.onDevice,或本机类源交的)。不参与打分,选中后写进 enrichEntry.LyricsOrigin。
 	onDevice bool

@@ -120,7 +120,7 @@ func TestSodaSearchItemFromSeo(t *testing.T) {
 func sodaSuggestFake(t *testing.T, searchStatus int, searchBody, sugBody string, seoByID map[string]sodaSeoTrackResponse) *kgFake {
 	t.Helper()
 	savedSearch, savedLyrics, savedMeta, savedSugLyrics := sodaSearchCache, sodaCache, sodaSuggestMeta, sodaSuggestLyrics
-	sodaSearchCache, sodaCache, sodaSuggestMeta = map[string]sodaSearchCacheEntry{}, map[string]sodaResult{}, map[string]sodaSearchItem{}
+	sodaSearchCache, sodaCache, sodaSuggestMeta = newSodaSearchCache(), newLyricResultCache[sodaResult](), newSodaSuggestMeta()
 	sodaSuggestLyrics = map[string]sodaResult{}
 	resetSodaLyricNoneCache(t)
 	savedDrift := parserDrift
@@ -184,14 +184,14 @@ func TestSodaSearchFallsBackToSuggestWhenSearchRefused(t *testing.T) {
 		t.Errorf("联想认得出,不该记, got %+v", e)
 	}
 	sodaSearchMu.Lock()
-	cached := len(sodaSearchCache)
+	cached := sodaSearchCache.len()
 	sodaSearchMu.Unlock()
 	if cached != 1 {
 		t.Errorf("完整的联想结果照常缓存, 缓存了 %d 条", cached)
 	}
 	sodaMu.Lock()
-	_, pickedCached := sodaCache["82"]
-	_, otherCached := sodaCache["81"]
+	_, pickedCached := sodaCache.get("82")
+	_, otherCached := sodaCache.get("81")
 	sodaMu.Unlock()
 	if !pickedCached || otherCached {
 		t.Errorf("选中的那首进 sodaCache、没选中的候选不进: 82=%v 81=%v", pickedCached, otherCached)
@@ -212,7 +212,7 @@ func TestSodaSuggestLyricsBounded(t *testing.T) {
 		}
 	}
 	sodaMu.Lock()
-	n, inCache := len(sodaSuggestLyrics), len(sodaCache)
+	n, inCache := len(sodaSuggestLyrics), sodaCache.len()
 	sodaMu.Unlock()
 	if n != 1 || inCache != 0 {
 		t.Errorf("满了整张清掉、只问联想不进 sodaCache: 暂存 %d 条, sodaCache %d 条", n, inCache)
@@ -285,7 +285,7 @@ func TestSodaSuggestPartialLookupNotCached(t *testing.T) {
 		t.Error("部分结果里那条对得上,照样取到词")
 	}
 	sodaSearchMu.Lock()
-	cached := len(sodaSearchCache)
+	cached := sodaSearchCache.len()
 	sodaSearchMu.Unlock()
 	if cached != 0 || sub.complete(ctx) {
 		t.Errorf("部分结果不缓存、这一轮记成不完整, 缓存 %d 条, complete=%v", cached, sub.complete(ctx))

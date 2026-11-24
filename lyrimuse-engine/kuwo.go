@@ -57,7 +57,7 @@ type kuwoResult struct {
 
 var (
 	kuwoMu    sync.Mutex
-	kuwoCache = map[string]kuwoResult{}
+	kuwoCache = newLyricResultCache[kuwoResult]()
 )
 
 // kuwoProvider 把 kuwoLyric 接到 LyricProvider 上,两个产出点(Resolve、ResolveOffline)都经 kuwoSourceResult 摊平。
@@ -84,7 +84,7 @@ func kuwoLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	}
 	key := artist + "|" + title + "|" + album
 	kuwoMu.Lock()
-	cachedResult, cached := kuwoCache[key]
+	cachedResult, cached := kuwoCache.get(key)
 	kuwoMu.Unlock()
 	// 缓存那份是搜来的、这一轮是在放的这首时先问本地,见 playingRoundWantsLocalIdentity。
 	if cached && (cachedResult.fromLocalClient || !playingRoundWantsLocalIdentity(ctx)) {
@@ -105,7 +105,7 @@ func kuwoLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	// 逐字那一趟没问成的不缓存,见 lyricsubfetch.go。
 	if r.lyrics != "" && sub.complete(ctx) {
 		kuwoMu.Lock()
-		kuwoCache[key] = r
+		kuwoCache.put(key, r)
 		kuwoMu.Unlock()
 	}
 	return r

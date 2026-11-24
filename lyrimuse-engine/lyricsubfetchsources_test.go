@@ -91,7 +91,7 @@ func TestSodaSharePageResultNotCached(t *testing.T) {
 	})
 	sodaMu.Lock()
 	saved, savedSug := sodaCache, sodaSuggestLyrics
-	sodaCache, sodaSuggestLyrics = map[string]sodaResult{}, map[string]sodaResult{}
+	sodaCache, sodaSuggestLyrics = newLyricResultCache[sodaResult](), map[string]sodaResult{}
 	sodaMu.Unlock()
 	resetSodaLyricNoneCache(t)
 	t.Cleanup(func() {
@@ -104,7 +104,7 @@ func TestSodaSharePageResultNotCached(t *testing.T) {
 		t.Fatal("分享页给了词,应当交出")
 	}
 	sodaMu.Lock()
-	_, cached := sodaCache["6705555863068739585"]
+	_, cached := sodaCache.get("6705555863068739585")
 	sodaMu.Unlock()
 	if cached {
 		t.Fatal("分享页那份不带译文,不该缓存")
@@ -147,7 +147,7 @@ func TestApplemusicPlainOnlyCachedOnlyWhenComplete(t *testing.T) {
 	t.Setenv("HOME", t.TempDir()) // 别读到这台机器上 Music.app 的本地歌词缓存
 	applemusicMu.Lock()
 	saved := applemusicCache
-	applemusicCache = map[string]applemusicResult{}
+	applemusicCache = newLyricResultCache[applemusicResult]()
 	applemusicMu.Unlock()
 	t.Cleanup(func() {
 		applemusicMu.Lock()
@@ -172,7 +172,7 @@ func TestApplemusicPlainOnlyCachedOnlyWhenComplete(t *testing.T) {
 		t.Fatalf("前提:目录 id 那条只有纯文本: %+v", r)
 	}
 	applemusicMu.Lock()
-	n := len(applemusicCache)
+	n := applemusicCache.len()
 	applemusicMu.Unlock()
 	if n != 0 {
 		t.Fatal("搜索没问成时退下来的纯文本不该缓存")

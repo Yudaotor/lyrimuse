@@ -196,7 +196,7 @@ func TestLRCLIBGetCarriesWordTiming(t *testing.T) {
 		t.Fatalf("应带上逐字: %q", r.yrc)
 	}
 	lrclibMu.Lock()
-	lrclibCache = map[string]lrclibResult{}
+	lrclibCache = newLyricResultCache[lrclibResult]()
 	lrclibMu.Unlock()
 	body = item(false, "version: '1.0'\nlines:\n- text: Hello\n  start_ms: 6220\n")
 	if r := resolveLRCLIBLyric(qqRoundCtx(), "Adele", "Hello", "", 295); r.lyrics == "" || r.yrc != "" {

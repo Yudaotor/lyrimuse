@@ -252,7 +252,7 @@ func TestApplemusicLyricCacheKeyIncludesISRC(t *testing.T) {
 	withApplemusicCreds(t, "cn")
 	applemusicMu.Lock()
 	saved := applemusicCache
-	applemusicCache = map[string]applemusicResult{}
+	applemusicCache = newLyricResultCache[applemusicResult]()
 	applemusicMu.Unlock()
 	t.Cleanup(func() {
 		applemusicMu.Lock()

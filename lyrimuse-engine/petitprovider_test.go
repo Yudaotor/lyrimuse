@@ -19,7 +19,7 @@ var petitParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		petitMu.Lock()
 		saved := petitCache
-		petitCache = map[string]petitResult{}
+		petitCache = newLyricResultCache[petitResult]()
 		petitMu.Unlock()
 		savedIdx := petitClientIdx.Load()
 		petitClientIdx.Store(0)
@@ -34,7 +34,7 @@ var petitParitySource = providerParitySource{
 		petitMu.Lock()
 		defer petitMu.Unlock()
 		var keys []string
-		for k := range petitCache {
+		for k := range petitCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

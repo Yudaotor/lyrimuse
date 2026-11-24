@@ -35,7 +35,7 @@ func withLRCLIBFake(t *testing.T, handle func(r *http.Request) (int, http.Header
 	setSharedLyricSourceBreaker(newLyricSourceBreaker(time.Now))
 	lrclibMu.Lock()
 	savedCache := lrclibCache
-	lrclibCache = map[string]lrclibResult{}
+	lrclibCache = newLyricResultCache[lrclibResult]()
 	lrclibMu.Unlock()
 	t.Cleanup(func() {
 		setSharedHostGuard(savedGuard)

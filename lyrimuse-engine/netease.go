@@ -82,12 +82,12 @@ type neteaseInfo struct {
 // neteaseCache 是这个文件自己内部的网络请求结果缓存(避免短时间内重复打网易云的接口),
 // 跟 enrichCache(enrich.go)是两回事、各自独立——enrichCache 里一条歌只要解析出结果就
 // 永久生效,没有整体过期这回事;这里的 TTL 分级只管"多久内不用重新问网易云要一次数据"。
-// 封面拿到了才算"拿全了"，给长 TTL；只拿到 SongURL+Lyrics 但 Cover 仍是空(多半是取封面
+// 缓存本身是条数封顶的 ttlCache。封面拿到了才算"拿全了"，留满 lyricResultCacheTTL；只拿到 SongURL+Lyrics 但 Cover 仍是空(多半是取封面
 // 那次请求单独限流/超时)用短 TTL,让它有机会自愈——否则会永久遮蔽 enrich.go 那边
 // backfillPeripheralFields 的外围字段重试(重试时调到这里,却直接命中这份"缺封面"的
 // 旧缓存,永远补不回封面)。
 const (
-	neteaseCacheTTL        = 30 * 24 * time.Hour
+	neteaseCacheTTL        = lyricResultCacheTTL
 	neteaseCacheTTLNoCover = 10 * time.Minute
 )
 
@@ -98,7 +98,7 @@ type neteaseCacheEntry struct {
 
 var (
 	neteaseMu    sync.Mutex
-	neteaseCache = map[string]neteaseCacheEntry{}
+	neteaseCache = newLyricResultCache[neteaseCacheEntry]()
 
 	// neteaseLastFailureMu/neteaseLastFailureReason:诊断用的只读旁路(跟
 	// ytmusic.go 的 ytmusicLastFailureReason 同一个思路——不改 neteaseLookup 的返回值
@@ -369,7 +369,7 @@ func neteaseCachedLookup(artist, title, album string) (neteaseInfo, bool) {
 	neteaseMu.Lock()
 	bestKey := ""
 	var best neteaseInfo
-	for k, e := range neteaseCache {
+	for k, e := range neteaseCache.snapshot() {
 		if !strings.HasPrefix(k, prefix) {
 			continue
 		}
@@ -437,7 +437,7 @@ func withholdImpersonatorRiddenIdentity(artist string, info neteaseInfo) netease
 // durationSecs:本地真实曲长(秒),给 pick() 的时长锚定档用(见 pick 头注),不知道就传 0
 // (锚定档关闭)。它参与缓存 key —— 否则预取路径
 // (传 0)先跑,缓存住一个没经过锚定的结果,真播放那次(带时长)命中同一个 key,锚定档
-// 永远轮不到生效,直到 30 天 TTL 过期。
+// 永远轮不到生效,直到这份缓存过期。
 func neteaseLookupAll(ctx context.Context, artist, title, album string, durationSecs float64) neteaseInfo {
 	if title == "" {
 		return neteaseInfo{}
@@ -445,7 +445,7 @@ func neteaseLookupAll(ctx context.Context, artist, title, album string, duration
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(durationSecs))
 	now := time.Now().Unix()
 	neteaseMu.Lock()
-	e, cached := neteaseCache[key]
+	e, cached := neteaseCache.get(key)
 	neteaseMu.Unlock()
 	// bypassed:缓存那份还有效,只是这一轮要按本机身份重走。
 	bypassed := false
@@ -468,13 +468,13 @@ func neteaseLookupAll(ctx context.Context, artist, title, album string, duration
 	// enrich 的短 TTL 自愈——否则下次重解析命中这份空缓存、永远补不回封面/歌词。
 	//
 	// 取词、取逐字哪一趟没问成也不缓存(sub.complete,见 lyricsubfetch.go):封面走的是另一个限流桶,常常照样
-	// 拿得到,于是一份「有封面、没歌词」的结果会按 30 天缓存住,网易云这一路(唯一给译文 / 罗马音的源)
-	// 在这个进程里再也补不回来。
+	// 拿得到,于是一份「有封面、没歌词」的结果会按长的那一档缓存住,网易云这一路(唯一给译文 / 罗马音的源)
+	// 在这期间补不回来。
 	//
 	// 只给歌词的结果(neteaseLyricOnlyPick,没有 SongURL、没有封面)有词就缓存,按没封面那一档的 TTL。
 	if (info.Lyrics != "" || info.SongURL != "" && info.Cover != "") && sub.complete(ctx) {
 		neteaseMu.Lock()
-		neteaseCache[key] = neteaseCacheEntry{info: info, ts: now}
+		neteaseCache.put(key, neteaseCacheEntry{info: info, ts: now})
 		neteaseMu.Unlock()
 	}
 	// 按本机身份重走没取到词(多半被限流):手上那份有词的缓存照用,别让这一轮网易云这一路(唯一给译文 / 罗马音的源)空着。

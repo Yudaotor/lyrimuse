@@ -144,10 +144,10 @@ type sodaSeoTrackResponse struct {
 
 var (
 	sodaMu    sync.Mutex
-	sodaCache = map[string]sodaResult{}
+	sodaCache = newLyricResultCache[sodaResult]()
 	// sodaLyricNoneCache:sodaLyricByID 问成了、没给词的结论(有曲无词、不认这个 id),按曲目 id,sodaLyricNoneTTL 后作废:
 	// 汽水会给曲目补词。
-	sodaLyricNoneCache = newQQTTLCache[sodaResult](sodaLyricNoneTTL, 1024)
+	sodaLyricNoneCache = newTTLCache[sodaResult](sodaLyricNoneTTL, 1024)
 
 	sodaLastFailMu  sync.Mutex
 	sodaLastFailure string
@@ -157,8 +157,13 @@ var (
 	// 第一次时长为 0 的话缓存下来的是没过时长那道的名次)。有有效期:搜过、一条都没有的只记 sodaSearchEmptyTTL,
 	// 新上架的歌不用等进程重启才搜得到。
 	sodaSearchMu    sync.Mutex
-	sodaSearchCache = map[string]sodaSearchCacheEntry{}
+	sodaSearchCache = newSodaSearchCache()
 )
+
+// newSodaSearchCache:搜索结果最长留 sodaSearchTTL(空的那份由 sodaLyricFromHosts 按 sodaSearchEmptyTTL 另判),最多 sodaSearchCacheMax 条。
+func newSodaSearchCache() *ttlCache[sodaSearchCacheEntry] {
+	return newTTLCache[sodaSearchCacheEntry](sodaSearchTTL, sodaSearchCacheMax)
+}
 
 type sodaSearchCacheEntry struct {
 	items []sodaSearchItem
@@ -169,6 +174,7 @@ type sodaSearchCacheEntry struct {
 const (
 	sodaSearchTTL      = 24 * time.Hour
 	sodaSearchEmptyTTL = 30 * time.Minute
+	sodaSearchCacheMax = 256
 	sodaLyricNoneTTL   = 30 * time.Minute
 )
 
@@ -273,7 +279,7 @@ func sodaLyricFromHosts(ctx context.Context, hosts []string, artist, title, albu
 	key := hosts[0] + "|" + artist + "|" + title
 	now := time.Now()
 	sodaSearchMu.Lock()
-	cached, ok := sodaSearchCache[key]
+	cached, ok := sodaSearchCache.get(key)
 	sodaSearchMu.Unlock()
 	ttl := sodaSearchTTL
 	if len(cached.items) == 0 {
@@ -295,7 +301,7 @@ func sodaLyricFromHosts(ctx context.Context, hosts []string, artist, title, albu
 			noteLyricSubFetchFailure(ctx)
 		default:
 			sodaSearchMu.Lock()
-			sodaSearchCache[key] = sodaSearchCacheEntry{items: items, at: now.Round(0), host: host}
+			sodaSearchCache.put(key, sodaSearchCacheEntry{items: items, at: now.Round(0), host: host})
 			sodaSearchMu.Unlock()
 		}
 	}
@@ -323,14 +329,14 @@ func sodaLyricFromHosts(ctx context.Context, hosts []string, artist, title, albu
 func sodaLyricByID(ctx context.Context, trackID, artist, title string) (sodaResult, bool) {
 	// 缓存键就是 track id:它已经是这条录音的完整身份。
 	sodaMu.Lock()
-	if v, ok := sodaCache[trackID]; ok {
+	if v, ok := sodaCache.get(trackID); ok {
 		sodaMu.Unlock()
 		return v, false
 	}
 	if v, ok := sodaSuggestLyrics[trackID]; ok {
 		delete(sodaSuggestLyrics, trackID)
 		if !v.empty() {
-			sodaCache[trackID] = v
+			sodaCache.put(trackID, v)
 		}
 		sodaMu.Unlock()
 		if v.empty() {
@@ -366,7 +372,7 @@ func sodaLyricByID(ctx context.Context, trackID, artist, title string) (sodaResu
 	}
 	if sub.complete(ctx) {
 		sodaMu.Lock()
-		sodaCache[trackID] = r
+		sodaCache.put(trackID, r)
 		sodaMu.Unlock()
 	}
 	return r, false

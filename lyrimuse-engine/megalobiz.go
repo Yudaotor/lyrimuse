@@ -69,7 +69,7 @@ const (
 
 var (
 	megalobizMu    sync.Mutex
-	megalobizCache = map[string]megalobizResult{}
+	megalobizCache = newLyricResultCache[megalobizResult]()
 	// megalobizAnswers:请求地址 → 对方的答复(搜索结果含空的、取到的词、答了「没有」的 400 / 404),megalobizAnswerTTL 内同一地址不再发。
 	// 别名轮换了歌手再走一遍检索词时,「只按歌名」那条跟首轮一字不差,靠它不重发;没问成的(429、5xx、网络)不存。
 	megalobizAnswers = map[string]megalobizAnswer{}
@@ -137,7 +137,7 @@ func megalobizLyric(ctx context.Context, artist, title, album string, durationSe
 	// 带上时长:选候选要过时长闸,同名的不同剪辑不能共用一份结果。
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
 	megalobizMu.Lock()
-	if v, ok := megalobizCache[key]; ok {
+	if v, ok := megalobizCache.get(key); ok {
 		megalobizMu.Unlock()
 		return v
 	}
@@ -147,7 +147,7 @@ func megalobizLyric(ctx context.Context, artist, title, album string, durationSe
 	r := resolveMegalobizLyric(ctx, artist, title, album, durationSecs)
 	if r.lyrics != "" && sub.complete(ctx) {
 		megalobizMu.Lock()
-		megalobizCache[key] = r
+		megalobizCache.put(key, r)
 		megalobizMu.Unlock()
 	}
 	return r

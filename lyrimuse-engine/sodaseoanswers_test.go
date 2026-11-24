@@ -48,7 +48,7 @@ func TestSodaSuggestAsksArtistHintsFirst(t *testing.T) {
 
 // 有曲无词:联想时问过的那条取词时不再问;同一进程下一轮(同一个 id,换了署名、本机 id 那条路)读进程内缓存;30 分钟后重问。
 func TestSodaNoLyricsAnswerCached(t *testing.T) {
-	clock := withQQCacheClock(t)
+	clock := withTTLCacheClock(t)
 	sug := `{"status_info":{},"sugs":[
 		{"suggestion":"Song X Artist A","content_type":"track","entity":{"track":{"id":"91"}}},
 		{"suggestion":"Song X Cover B","content_type":"track","entity":{"track":{"id":"92"}}}]}`

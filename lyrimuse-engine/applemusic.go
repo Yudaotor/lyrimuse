@@ -122,7 +122,7 @@ const (
 
 var (
 	applemusicMu    sync.Mutex
-	applemusicCache = map[string]applemusicResult{}
+	applemusicCache = newLyricResultCache[applemusicResult]()
 
 	// 单飞锁,理由同 deezer:相册预取一次能触发十几首歌并发解析,各自去抓一次
 	// JS bundle(3MB)是纯浪费。
@@ -1612,7 +1612,7 @@ func applemusicLyric(ctx context.Context, artist, title, album string, durationS
 	// 首播那一拍常还没有),同 deezer。
 	key := artist + "|" + title + "|" + album + "|" + catalogID + "|" + isrc + "|" + features().LyricsTranslationLanguage
 	applemusicMu.Lock()
-	if v, ok := applemusicCache[key]; ok {
+	if v, ok := applemusicCache.get(key); ok {
 		applemusicMu.Unlock()
 		return v
 	}
@@ -1623,7 +1623,7 @@ func applemusicLyric(ctx context.Context, artist, title, album string, durationS
 	idArtist, idTitle, idAlbum := lyricIdentityFields(ctx, artist, title, album)
 	if r, ok := applemusicLocalLyric(catalogID, idArtist, idTitle, idAlbum, durationSecs); ok {
 		applemusicMu.Lock()
-		applemusicCache[key] = r
+		applemusicCache.put(key, r)
 		applemusicMu.Unlock()
 		return r
 	}
@@ -1635,7 +1635,7 @@ func applemusicLyric(ctx context.Context, artist, title, album string, durationS
 	// 纯文本是在哪一步没问成时退下来的就不缓存,不然带时间轴的那一版这个进程里再也取不到(见 lyricsubfetch.go)。
 	if !r.empty() && (!r.plainOnly || sub.complete(ctx)) {
 		applemusicMu.Lock()
-		applemusicCache[key] = r
+		applemusicCache.put(key, r)
 		applemusicMu.Unlock()
 	}
 	return r

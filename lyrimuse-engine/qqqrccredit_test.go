@@ -67,7 +67,7 @@ func qqResolveWithLineAndQRC(t *testing.T, line, qrc string) SourceResult {
 	t.Helper()
 	resetQQParityState(t)
 	qqURLMu.Lock()
-	qqURLCache["周杰伦|测试曲|叶惠美|269"] = qqMusicMatch{url: qqSongURL("m1"), title: "测试曲", artist: "周杰伦", album: "叶惠美", interval: 269}
+	qqURLCache.put("周杰伦|测试曲|叶惠美|269", qqMusicMatch{url: qqSongURL("m1"), title: "测试曲", artist: "周杰伦", album: "叶惠美", interval: 269})
 	qqURLMu.Unlock()
 	withQQFake(t, func(target string) (int, string) {
 		switch {

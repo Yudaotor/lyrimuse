@@ -21,7 +21,7 @@ func resetZingState(t *testing.T) {
 	t.Helper()
 	reset := func() {
 		zingMu.Lock()
-		zingCache = map[string]zingResult{}
+		zingCache = newLyricResultCache[zingResult]()
 		zingMu.Unlock()
 		zingCookieMu.Lock()
 		zingCookie = ""

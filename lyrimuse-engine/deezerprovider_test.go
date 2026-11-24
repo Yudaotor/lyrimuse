@@ -22,7 +22,7 @@ var deezerParitySource = providerParitySource{
 		deezerSetLastFailureReason("")
 		deezerMu.Lock()
 		savedCache := deezerCache
-		deezerCache = map[string]deezerResult{}
+		deezerCache = newLyricResultCache[deezerResult]()
 		deezerMu.Unlock()
 		t.Cleanup(func() {
 			setFeatures(savedFeatures)
@@ -37,7 +37,7 @@ var deezerParitySource = providerParitySource{
 		deezerMu.Lock()
 		defer deezerMu.Unlock()
 		var keys []string
-		for k := range deezerCache {
+		for k := range deezerCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

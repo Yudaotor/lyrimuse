@@ -38,15 +38,15 @@ func resetSourceCachesForTest(t *testing.T) {
 	t.Helper()
 	neteaseMu.Lock()
 	savedNE := neteaseCache
-	neteaseCache = map[string]neteaseCacheEntry{}
+	neteaseCache = newLyricResultCache[neteaseCacheEntry]()
 	neteaseMu.Unlock()
 	kugouMu.Lock()
 	savedKG := kugouCache
-	kugouCache = map[string]kugouResult{}
+	kugouCache = newLyricResultCache[kugouResult]()
 	kugouMu.Unlock()
 	lrclibMu.Lock()
 	savedLR := lrclibCache
-	lrclibCache = map[string]lrclibResult{}
+	lrclibCache = newLyricResultCache[lrclibResult]()
 	lrclibMu.Unlock()
 	t.Cleanup(func() {
 		neteaseMu.Lock()
@@ -289,7 +289,7 @@ func resetDeezerCacheForTest(t *testing.T) {
 	savedResolve := deezerResolve
 	deezerMu.Lock()
 	savedCache := deezerCache
-	deezerCache = map[string]deezerResult{}
+	deezerCache = newLyricResultCache[deezerResult]()
 	deezerMu.Unlock()
 	t.Cleanup(func() {
 		deezerResolve = savedResolve

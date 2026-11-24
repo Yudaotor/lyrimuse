@@ -135,7 +135,7 @@ func TestMiguLyricCacheKeyedByDuration(t *testing.T) {
 	resetSourceCachesForTest(t)
 	miguMu.Lock()
 	saved := miguCache
-	miguCache = map[string]miguResult{}
+	miguCache = newLyricResultCache[miguResult]()
 	miguMu.Unlock()
 	t.Cleanup(func() {
 		miguMu.Lock()

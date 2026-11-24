@@ -23,7 +23,7 @@ func amTestSongBody(songs ...applemusicSong) string {
 func withEmptyApplemusicCache(t *testing.T) {
 	applemusicMu.Lock()
 	saved := applemusicCache
-	applemusicCache = map[string]applemusicResult{}
+	applemusicCache = newLyricResultCache[applemusicResult]()
 	applemusicMu.Unlock()
 	t.Cleanup(func() {
 		applemusicMu.Lock()

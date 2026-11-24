@@ -94,7 +94,7 @@ var zingNow = time.Now
 
 var (
 	zingMu    sync.Mutex
-	zingCache = map[string]zingResult{}
+	zingCache = newLyricResultCache[zingResult]()
 
 	zingCookieMu sync.Mutex
 	zingCookie   string
@@ -145,7 +145,7 @@ func zingLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	// 带上时长:选候选要过时长闸,同名的不同剪辑(~durN 变体)不能共用一份结果。
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
 	zingMu.Lock()
-	if v, ok := zingCache[key]; ok {
+	if v, ok := zingCache.get(key); ok {
 		zingMu.Unlock()
 		return v
 	}
@@ -155,7 +155,7 @@ func zingLyric(ctx context.Context, artist, title, album string, durationSecs fl
 	r := resolveZingLyric(ctx, artist, title, album, durationSecs)
 	if r.lyrics != "" && sub.complete(ctx) {
 		zingMu.Lock()
-		zingCache[key] = r
+		zingCache.put(key, r)
 		zingMu.Unlock()
 	}
 	return r

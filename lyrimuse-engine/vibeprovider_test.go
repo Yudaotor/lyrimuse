@@ -16,7 +16,7 @@ var vibeParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		vibeMu.Lock()
 		saved := vibeCache
-		vibeCache = map[string]vibeResult{}
+		vibeCache = newLyricResultCache[vibeResult]()
 		vibeMu.Unlock()
 		t.Cleanup(func() {
 			vibeMu.Lock()
@@ -28,7 +28,7 @@ var vibeParitySource = providerParitySource{
 		vibeMu.Lock()
 		defer vibeMu.Unlock()
 		var keys []string
-		for k := range vibeCache {
+		for k := range vibeCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

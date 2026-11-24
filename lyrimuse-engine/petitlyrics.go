@@ -84,7 +84,7 @@ var petitClientIdx atomic.Int32
 
 var (
 	petitMu    sync.Mutex
-	petitCache = map[string]petitResult{}
+	petitCache = newLyricResultCache[petitResult]()
 )
 
 // petitProvider 把 petitLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
@@ -105,7 +105,7 @@ func petitLyric(ctx context.Context, artist, title, album string, durationSecs f
 	// 带上时长:选候选要过时长闸,同名的不同剪辑(~durN 变体)不能共用一份结果。
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
 	petitMu.Lock()
-	if v, ok := petitCache[key]; ok {
+	if v, ok := petitCache.get(key); ok {
 		petitMu.Unlock()
 		return v
 	}
@@ -115,7 +115,7 @@ func petitLyric(ctx context.Context, artist, title, album string, durationSecs f
 	r := resolvePetitLyric(ctx, artist, title, album, durationSecs)
 	if r.lyrics != "" && sub.complete(ctx) {
 		petitMu.Lock()
-		petitCache[key] = r
+		petitCache.put(key, r)
 		petitMu.Unlock()
 	}
 	return r

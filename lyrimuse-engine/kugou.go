@@ -58,7 +58,7 @@ type kugouResult struct {
 
 var (
 	kugouMu    sync.Mutex
-	kugouCache = map[string]kugouResult{}
+	kugouCache = newLyricResultCache[kugouResult]()
 )
 
 // kugouProvider 把 kugouLyric 接到 LyricProvider 上,两个产出点(Resolve、ResolveOffline)都经 kugouSourceResult 摊平。
@@ -87,7 +87,7 @@ func kugouLyric(ctx context.Context, artist, title, album string, durationSecs f
 	// 可能得出不同结果,不能共用一份缓存。
 	key := artist + "|" + title + "|" + album
 	kugouMu.Lock()
-	cachedResult, cached := kugouCache[key]
+	cachedResult, cached := kugouCache.get(key)
 	kugouMu.Unlock()
 	// 缓存那份是搜来的、这一轮是在放的这首时先问本地缓存,见 playingRoundWantsLocalIdentity。
 	if cached && (cachedResult.fromLocalClient || !playingRoundWantsLocalIdentity(ctx)) {
@@ -109,7 +109,7 @@ func kugouLyric(ctx context.Context, artist, title, album string, durationSecs f
 	// 逐字那一趟没问成的不缓存,见 lyricsubfetch.go。
 	if r.lrc != "" && sub.complete(ctx) {
 		kugouMu.Lock()
-		kugouCache[key] = r
+		kugouCache.put(key, r)
 		kugouMu.Unlock()
 	}
 	return r

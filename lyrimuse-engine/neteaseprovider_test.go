@@ -37,7 +37,7 @@ var neteaseParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		neteaseMu.Lock()
 		savedCache := neteaseCache
-		neteaseCache = map[string]neteaseCacheEntry{}
+		neteaseCache = newLyricResultCache[neteaseCacheEntry]()
 		neteaseMu.Unlock()
 		neteaseRateMu.Lock()
 		savedCall, savedCooldown, savedStreak, savedSuccess := neteaseLastCall, neteaseCooldownUntil, neteaseBlockStreak, neteaseAnySuccess
@@ -67,7 +67,7 @@ var neteaseParitySource = providerParitySource{
 		neteaseMu.Lock()
 		defer neteaseMu.Unlock()
 		var keys []string
-		for k := range neteaseCache {
+		for k := range neteaseCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys
@@ -280,10 +280,10 @@ func TestNeteaseProviderMatchesHandwrittenRound(t *testing.T) {
 	local := neParityLocal(neteaseTestTrack("66282", "浮夸", "陈奕迅", "U87", 283520))
 	searchedCache := func(t *testing.T) {
 		neteaseMu.Lock()
-		neteaseCache[artist+"|"+title+"|"+album+"|283"] = neteaseCacheEntry{
+		neteaseCache.put(artist+"|"+title+"|"+album+"|283", neteaseCacheEntry{
 			info: neteaseInfo{SongID: 777, SongURL: "https://music.163.com/song?id=777", Cover: "http://p1.music.126.net/cached.jpg", Lyrics: "[00:01.00]缓存里搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句"},
 			ts:   time.Now().Unix(),
-		}
+		})
 		neteaseMu.Unlock()
 	}
 	cases := append(providerParitySkipCases(artist, title, secs), []providerParityCase{

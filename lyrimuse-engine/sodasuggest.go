@@ -38,7 +38,8 @@ const (
 	sodaSuggestMaxLookupsTotal = 8
 	// sodaSuggestParserName:parserdrift.go 里联想这条路径的名字;sodaSearchHealthItem 也读它。
 	sodaSuggestParserName = "soda-search-suggest"
-	// sodaSuggestMetaMax:按 id 记住问到的曲目信息,满了整张清掉。别名轮、备用主机那一轮会拿同一批 id 再问。
+	// sodaSuggestMetaMax:按 id 记住问到的曲目信息(lyricResultCacheTTL 后作废),满了先清过期的、还满整张清掉。别名轮、
+	// 备用主机那一轮会拿同一批 id 再问。
 	sodaSuggestMetaMax = 512
 	// sodaSuggestLyricsMax:问联想时顺带拿到的取词结果先放这张表(受 sodaMu 保护),满了整张清掉;选中那首取词时才挪进
 	// sodaCache 或 sodaLyricNoneCache,没选中的候选不在常驻进程里一直留着(见 09 章决策 381)。
@@ -50,9 +51,13 @@ var errSodaSearchRefused = errors.New("answered 200 without a search result")
 
 var (
 	sodaSuggestMetaMu sync.Mutex
-	sodaSuggestMeta   = map[string]sodaSearchItem{}
+	sodaSuggestMeta   = newSodaSuggestMeta()
 	sodaSuggestLyrics = map[string]sodaResult{}
 )
+
+func newSodaSuggestMeta() *ttlCache[sodaSearchItem] {
+	return newTTLCache[sodaSearchItem](lyricResultCacheTTL, sodaSuggestMetaMax)
+}
 
 type sodaSuggestion struct {
 	ID   string
@@ -283,9 +288,7 @@ func sodaLookupSuggested(ctx context.Context, ids []string) ([]sodaSearchItem, e
 // sodaSuggestedItem 问一条曲目的 seo_track。ok=false、err=nil:应答认不出这个 id(下架、端点换了形状),跳过。
 // 取词结果(有词的带译文,没词的带曲目信息)先放进 sodaSuggestLyrics,选中时由 sodaLyricByID 挪走,不再问一遍。
 func sodaSuggestedItem(ctx context.Context, id string) (sodaSearchItem, bool, error) {
-	sodaSuggestMetaMu.Lock()
-	it, ok := sodaSuggestMeta[id]
-	sodaSuggestMetaMu.Unlock()
+	it, ok := sodaSuggestMeta.get(id)
 	if ok {
 		return it, true, nil
 	}
@@ -314,12 +317,7 @@ func sodaSuggestedItem(ctx context.Context, id string) (sodaSearchItem, bool, er
 		sodaSuggestLyrics[id] = r
 		sodaMu.Unlock()
 	}
-	sodaSuggestMetaMu.Lock()
-	if len(sodaSuggestMeta) >= sodaSuggestMetaMax {
-		sodaSuggestMeta = map[string]sodaSearchItem{}
-	}
-	sodaSuggestMeta[id] = it
-	sodaSuggestMetaMu.Unlock()
+	sodaSuggestMeta.put(id, it)
 	return it, true, nil
 }
 

@@ -19,7 +19,7 @@ var zingParitySource = providerParitySource{
 		zingMu.Lock()
 		defer zingMu.Unlock()
 		var keys []string
-		for k := range zingCache {
+		for k := range zingCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

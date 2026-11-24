@@ -254,7 +254,7 @@ func TestLyricFindPlainOnlyThroughPipeline(t *testing.T) {
 	t.Cleanup(func() {
 		setFeatures(saved)
 		ytmusicMu.Lock()
-		delete(ytmusicCache, "Adele|Hello|25")
+		ytmusicCache.delete("Adele|Hello|25")
 		ytmusicMu.Unlock()
 	})
 	featuresRef().LyricsSources = map[string]bool{"lyricfind": true}
@@ -357,7 +357,7 @@ func forgetYtmusicCache(t *testing.T, keys ...string) {
 	t.Cleanup(func() {
 		ytmusicMu.Lock()
 		for _, k := range keys {
-			delete(ytmusicCache, k)
+			ytmusicCache.delete(k)
 		}
 		ytmusicMu.Unlock()
 	})

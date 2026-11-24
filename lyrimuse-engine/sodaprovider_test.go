@@ -23,16 +23,16 @@ var sodaParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		sodaMu.Lock()
 		savedCache, savedSugLyrics := sodaCache, sodaSuggestLyrics
-		sodaCache, sodaSuggestLyrics = map[string]sodaResult{}, map[string]sodaResult{}
+		sodaCache, sodaSuggestLyrics = newLyricResultCache[sodaResult](), map[string]sodaResult{}
 		sodaMu.Unlock()
 		resetSodaLyricNoneCache(t)
 		sodaSearchMu.Lock()
 		savedSearch := sodaSearchCache
-		sodaSearchCache = map[string]sodaSearchCacheEntry{}
+		sodaSearchCache = newSodaSearchCache()
 		sodaSearchMu.Unlock()
 		sodaSuggestMetaMu.Lock()
 		savedMeta := sodaSuggestMeta
-		sodaSuggestMeta = map[string]sodaSearchItem{}
+		sodaSuggestMeta = newSodaSuggestMeta()
 		sodaSuggestMetaMu.Unlock()
 		parserDriftMu.Lock()
 		savedDrift := parserDrift
@@ -61,7 +61,7 @@ var sodaParitySource = providerParitySource{
 		sodaMu.Lock()
 		defer sodaMu.Unlock()
 		var keys []string
-		for k := range sodaCache {
+		for k := range sodaCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys
@@ -69,12 +69,12 @@ var sodaParitySource = providerParitySource{
 	state: func() []string {
 		out := []string{"last failure=" + sodaLastFailureReasonNow()}
 		sodaSearchMu.Lock()
-		for k, v := range sodaSearchCache {
+		for k, v := range sodaSearchCache.snapshot() {
 			out = append(out, fmt.Sprintf("search cache %s items=%d host=%s", k, len(v.items), v.host))
 		}
 		sodaSearchMu.Unlock()
 		sodaSuggestMetaMu.Lock()
-		for id := range sodaSuggestMeta {
+		for id := range sodaSuggestMeta.snapshot() {
 			out = append(out, "suggest meta "+id)
 		}
 		sodaSuggestMetaMu.Unlock()

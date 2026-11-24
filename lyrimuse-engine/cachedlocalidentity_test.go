@@ -19,8 +19,8 @@ func TestNeteaseCachedSearchIdentityYieldsToLocalForPlayingTrack(t *testing.T) {
 	searched := neteaseCacheEntry{info: neteaseInfo{SongID: 256621, SongURL: "https://music.163.com/song?id=256621",
 		Cover: "https://p1.music.126.net/x.jpg"}, ts: time.Now().Unix()}
 	neteaseMu.Lock()
-	neteaseCache["林忆莲|至少还有你|属于我的林忆莲|275"] = searched
-	neteaseCache["别人|别的歌|别的专辑|200"] = searched
+	neteaseCache.put("林忆莲|至少还有你|属于我的林忆莲|275", searched)
+	neteaseCache.put("别人|别的歌|别的专辑|200", searched)
 	neteaseMu.Unlock()
 	// 取消了的 ctx:本机认出之后取词那一趟发不出去,单测不连网。
 	ctx, cancel := context.WithCancel(context.Background())
@@ -39,7 +39,7 @@ func TestNeteaseCachedSearchIdentityYieldsToLocalForPlayingTrack(t *testing.T) {
 	withLyrics := searched
 	withLyrics.info.Lyrics = "[00:01.00]至少还有你"
 	neteaseMu.Lock()
-	neteaseCache["林忆莲|至少还有你|属于我的林忆莲|275"] = withLyrics
+	neteaseCache.put("林忆莲|至少还有你|属于我的林忆莲|275", withLyrics)
 	neteaseMu.Unlock()
 	if info := neteaseLookupAll(ctx, "林忆莲", "至少还有你", "属于我的林忆莲", 275); info.SongID != 256621 || info.Lyrics == "" {
 		t.Errorf("重走没取到词时退回有词的缓存: %+v", info)
@@ -51,7 +51,9 @@ func TestQQCachedSearchIdentityYieldsToLocalForPlayingTrack(t *testing.T) {
 	qqURLMu.Lock()
 	saved := qqURLCache
 	searched := qqMusicMatch{url: qqSongURL("searchedMid0001"), title: "西西里", artist: "周杰伦", album: "太阳之子"}
-	qqURLCache = map[string]qqMusicMatch{"周杰伦|西西里|太阳之子|229": searched, "别人|别的歌|别的专辑|200": searched}
+	qqURLCache = newLyricResultCache[qqMusicMatch]()
+	qqURLCache.put("周杰伦|西西里|太阳之子|229", searched)
+	qqURLCache.put("别人|别的歌|别的专辑|200", searched)
 	qqURLMu.Unlock()
 	t.Cleanup(func() {
 		qqURLMu.Lock()
@@ -79,8 +81,8 @@ func TestKugouCachedSearchLyricYieldsToLocalForPlayingTrack(t *testing.T) {
 	f := withKugouFake(t, func(string) (int, string) { return http.StatusNotFound, "" })
 	searched := kugouResult{lrc: "[00:01.00]搜来的那份", title: "搁浅", artist: "周杰伦"}
 	kugouMu.Lock()
-	kugouCache["周杰伦|搁浅|七里香"] = searched
-	kugouCache["别人|别的歌|别的专辑"] = searched
+	kugouCache.put("周杰伦|搁浅|七里香", searched)
+	kugouCache.put("别人|别的歌|别的专辑", searched)
 	kugouMu.Unlock()
 	ctx := qqRoundCtx()
 

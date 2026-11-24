@@ -27,7 +27,7 @@ import (
 
 var (
 	qqURLMu    sync.Mutex
-	qqURLCache = map[string]qqMusicMatch{}
+	qqURLCache = newLyricResultCache[qqMusicMatch]()
 )
 
 // qqMusicURL returns the QQ Music song-detail URL for a track, resolved via
@@ -72,7 +72,7 @@ func qqMusicMatchCached(ctx context.Context, artist, title, album string, durati
 	ctx = withQQRound(ctx)
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(durationSecs))
 	qqURLMu.Lock()
-	cachedMatch, cached := qqURLCache[key]
+	cachedMatch, cached := qqURLCache.get(key)
 	qqURLMu.Unlock()
 	// 缓存那份是搜出来的、这一轮是在放的这首时先问本地曲库,见 playingRoundWantsLocalIdentity。
 	if cached && (cachedMatch.fromLocalLibrary || !playingRoundWantsLocalIdentity(ctx)) {
@@ -92,7 +92,7 @@ func qqMusicMatchCached(ctx context.Context, artist, title, album string, durati
 	// unreliable(专辑路线网络失败、这是回落结果)不进缓存:见 qqMusicMatch.unreliable 注释。
 	if m.url != "" && !m.unreliable {
 		qqURLMu.Lock()
-		qqURLCache[key] = m
+		qqURLCache.put(key, m)
 		qqURLMu.Unlock()
 	}
 	return m
@@ -959,7 +959,7 @@ func qqArtistOK(strict bool, singer, artist string) bool {
 //
 // unreliable:专辑维度路线因网络层失败没能给出结论、这个 match 是回落的歌名维度结果时
 // 置位——qqMusicMatchCached 见它就不写缓存,下一轮重搜有机会翻案(不置位的话,一次
-// smartbox 超时就把录音室版按 artist|title|album 永久钉进本进程的 qqURLCache)。
+// smartbox 超时就把录音室版按 artist|title|album 钉进本进程的 qqURLCache,到期之前一直是它)。
 type qqMusicMatch struct {
 	url, title, artist, album string
 	interval                  float64
@@ -1750,7 +1750,7 @@ func qqMidFromURL(u string) string {
 
 var (
 	qqLyricMu    sync.Mutex
-	qqLyricCache = map[string]qqLyricResult{}
+	qqLyricCache = newLyricResultCache[qqLyricResult]()
 )
 
 // qqLyricResult 把"整行歌词"和"这首歌是纯音乐"分开带出来。QQ 对纯音乐曲目回的是单行占位
@@ -1779,7 +1779,7 @@ func qqLyric(ctx context.Context, mid string) qqLyricResult {
 		return qqLyricResult{}
 	}
 	qqLyricMu.Lock()
-	if v, ok := qqLyricCache[mid]; ok {
+	if v, ok := qqLyricCache.get(mid); ok {
 		qqLyricMu.Unlock()
 		return v
 	}
@@ -1791,7 +1791,7 @@ func qqLyric(ctx context.Context, mid string) qqLyricResult {
 	switch {
 	case l.lrc != "" || l.instrumental || l.plain != "":
 		qqLyricMu.Lock()
-		qqLyricCache[mid] = l
+		qqLyricCache.put(mid, l)
 		qqLyricMu.Unlock()
 	case answered:
 		qqLyricNoneCache.put(mid, l)

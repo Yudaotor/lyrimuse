@@ -16,7 +16,7 @@ var miguParitySource = providerParitySource{
 	reset: func(t *testing.T) {
 		miguMu.Lock()
 		saved := miguCache
-		miguCache = map[string]miguResult{}
+		miguCache = newLyricResultCache[miguResult]()
 		miguMu.Unlock()
 		miguAlbumCoverMu.Lock()
 		savedCovers := miguAlbumCoverCache
@@ -35,7 +35,7 @@ var miguParitySource = providerParitySource{
 		miguMu.Lock()
 		defer miguMu.Unlock()
 		var keys []string
-		for k := range miguCache {
+		for k := range miguCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys

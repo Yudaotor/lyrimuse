@@ -66,11 +66,11 @@ func resetQQParityState(t *testing.T) {
 	resetQQShortCaches(t)
 	qqURLMu.Lock()
 	savedURL := qqURLCache
-	qqURLCache = map[string]qqMusicMatch{}
+	qqURLCache = newLyricResultCache[qqMusicMatch]()
 	qqURLMu.Unlock()
 	qqLyricMu.Lock()
 	savedLyric := qqLyricCache
-	qqLyricCache = map[string]qqLyricResult{}
+	qqLyricCache = newLyricResultCache[qqLyricResult]()
 	qqLyricMu.Unlock()
 	qqSongDetailMu.Lock()
 	savedDetail := qqSongDetailCache
@@ -136,7 +136,7 @@ func qqParityState() []string {
 	out = append(out, fmt.Sprintf("session sid=%q failed=%v", qqSessionVal.sid, !qqSessionFailedAt.IsZero()))
 	qqSessionMu.Unlock()
 	qqLyricMu.Lock()
-	for k, v := range qqLyricCache {
+	for k, v := range qqLyricCache.snapshot() {
 		out = append(out, fmt.Sprintf("lyric cache %s timed=%v instrumental=%v plain=%v", k, v.lrc != "", v.instrumental, v.plain != ""))
 	}
 	qqLyricMu.Unlock()
@@ -177,7 +177,7 @@ var qqParitySource = providerParitySource{
 		qqURLMu.Lock()
 		defer qqURLMu.Unlock()
 		var keys []string
-		for k := range qqURLCache {
+		for k := range qqURLCache.snapshot() {
 			keys = append(keys, k)
 		}
 		return keys
@@ -322,7 +322,7 @@ func TestQQProviderMatchesHandwrittenRound(t *testing.T) {
 	}
 	searchedCache := func(t *testing.T) {
 		qqURLMu.Lock()
-		qqURLCache[artist+"|"+title+"|"+album+"|265"] = qqMusicMatch{url: qqSongURL("009SeArChed001"), title: "突然好想你", artist: "五月天", album: "缓存里搜来的那张"}
+		qqURLCache.put(artist+"|"+title+"|"+album+"|265", qqMusicMatch{url: qqSongURL("009SeArChed001"), title: "突然好想你", artist: "五月天", album: "缓存里搜来的那张"})
 		qqURLMu.Unlock()
 	}
 	cases := append(providerParitySkipCases(artist, title, secs), []providerParityCase{
