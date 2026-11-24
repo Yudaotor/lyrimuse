@@ -2,8 +2,8 @@ import Foundation
 import LyrimuseCore
 import SQLite3
 
-/// Serato DJ:历史库的读法(按真机 `master.sqlite` 的表结构建的测试库)、文件路径、上台时刻、挑哪一台、合成快照、
-/// 控制一律不发、接线契约。
+/// Serato DJ:历史库的读法(按真机 `master.sqlite` 的表结构建的测试库)、开播判定、文件路径、上台时刻、挑哪一台、
+/// 合成快照、控制一律不发、接线契约。
 @MainActor
 func runSeratoTests() {
     typealias S = SeratoPlayerInfo
@@ -42,6 +42,25 @@ func runSeratoTests() {
                     at, "Serato 上台: 两次读隔太久退回 start_time")
         expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(3), firstSeenPlayed: at.addingTimeInterval(1)),
                     at, "Serato 上台: 顺序反了不认")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+                                 assetModified: t0 + 7),
+                    at.addingTimeInterval(7.5), "Serato 上台: 看到翻转、曲目改写时刻落在两次读之间,用它(取那一秒的中间)")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+                                 assetModified: t0 + 1),
+                    at.addingTimeInterval(1.5), "Serato 上台: 改写时刻早于前一次读不到 1 秒也认(整秒取整)")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+                                 assetModified: t0 - 5),
+                    at.addingTimeInterval(6), "Serato 上台: 改写时刻落在两次读之前,取中点")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+                                 assetModified: t0 + 30),
+                    at.addingTimeInterval(6), "Serato 上台: 改写时刻落在两次读之后,取中点")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: at.addingTimeInterval(2), firstSeenPlayed: at.addingTimeInterval(10),
+                                 assetModified: t0 + 10),
+                    at.addingTimeInterval(10), "Serato 上台: 改写时刻那一秒的中间晚于读到的那一刻,夹到读到的那一刻")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: nil, firstSeenPlayed: at.addingTimeInterval(60), assetModified: t0 + 9),
+                    at.addingTimeInterval(9.5), "Serato 上台: 没看到翻转,用曲目改写时刻")
+        expectEqual(S.onAirSince(startTime: t0, lastSeenUnplayed: nil, firstSeenPlayed: nil, assetModified: t0 - 40), at,
+                    "Serato 上台: 曲目改写时刻早于加载,退回 start_time")
         expectEqual([S.onAirLimit(length: 200), S.onAirLimit(length: nil), S.onAirLimit(length: 0)], [200 * 1.1, 1200, 1200],
                     "Serato 放完: 时长的 1.1 倍,没有时长 20 分钟")
     }
@@ -62,6 +81,17 @@ func runSeratoTests() {
         expectEqual(S.pick([(entry(1, length: 100), at)], now: at.addingTimeInterval(109))?.entry.id, 1,
                     "Serato 挑台: 还在 1.1 倍以内照认(留给降速)")
         expectEqual(S.pick([], now: now)?.entry.id, nil, "Serato 挑台: 没有记录")
+        func counted(_ id: Int64, played: Bool = true, load: Int64?, asset: Int64?) -> S.DeckEntry {
+            S.DeckEntry(id: id, deck: "1", title: "歌", artist: "歌手", album: "", length: 240, startTime: t0, endTime: nil,
+                        played: played, portableID: "", loadPlayCount: load, assetPlayCount: asset)
+        }
+        expectEqual([counted(1, load: 0, asset: 0).started, counted(1, load: 0, asset: 1).started, counted(1, load: 3, asset: 3).started,
+                     counted(1, load: 3, asset: 4).started, counted(1, load: nil, asset: 1).started, counted(1, load: nil, asset: 0).started,
+                     counted(1, load: 2, asset: nil).started, counted(1, played: false, load: 0, asset: 1).started],
+                    [false, true, false, true, true, false, true, false],
+                    "Serato 开播: 曲目计数比加载时大才算按过播放;加载时计数为空当 0;查不到曲目只看 played;played 没置不算")
+        expectEqual(S.pick([(counted(1, load: 0, asset: 1), at), (counted(2, load: 0, asset: 0), at.addingTimeInterval(10))],
+                           now: now)?.entry.id, 1, "Serato 挑台: 加载了还没按播放的那台不算")
     }
 
     // ---- 快照 ----
@@ -89,6 +119,10 @@ func runSeratoTests() {
         expectEqual([untagged?.title, untagged?.artist], ["Tune", "Band"], "Serato 快照: 没写标签的文件按「 - 」拆")
         expectEqual(S.snapshot(for: entry(9, title: ""), since: at, now: at, fileDuration: { _ in nil }) == nil, true,
                     "Serato 快照: 没歌名不出快照")
+        expectEqual([S.displayTitle(name: "", portableID: "Users/me/Music/Band - Tune.wav"),
+                     S.displayTitle(name: " ", portableID: "m/x.flac"), S.displayTitle(name: "Song", portableID: "m/x.flac"),
+                     S.displayTitle(name: "", portableID: "")],
+                    ["Band - Tune", "x", "Song", ""], "Serato 歌名: 空歌名换成去掉扩展名的文件名")
     }
 
     // ---- 读真表结构的库 ----
@@ -165,6 +199,54 @@ func runSeratoTests() {
         let again = S.read(now: at.addingTimeInterval(8), databasePath: path)
         expectEqual(again?.title, "B", "Serato 读一次: 再推上去又接过去")
         expectEqual(again?.elapsedTime, 1, "Serato 读一次: 再推上去时上台时刻取新的那次翻转的中点")
+    }
+    do {
+        // 没接硬件的 DJ Lite:加载即 played = 1、start_time 是加载时刻;按播放只改曲目的计数和改写时刻。
+        func liteEntry(_ id: Int, deck: String, name: String, artist: String = "Lyrimuse测试 Serato", start: Int64, count: Int,
+                       asset: Int, portable: String = "Users/me/Music/a.mp3") -> String {
+            "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, "
+                + "location_id, portable_id, dj_play_count, asset_id) VALUES (\(id), 1, '\(deck)', '\(name)', '\(artist)', '', 240000, "
+                + "\(start), -1, 1, 2, '\(portable)', \(count), \(asset))"
+        }
+        let click = "Users/me/Music/Lyrimuse测试 Serato - Serato Click.wav"
+        let path = makeDatabase("lite.sqlite", ddl: seratoFixtureDDL + seratoAssetDDL, rows: [
+            "INSERT INTO location (id, path) VALUES (2, NULL)",
+            "INSERT INTO history_session (id, start_time, end_time) VALUES (1, \(t0 - 600), -1)",
+            "INSERT INTO asset (id, external_id, location_id, dj_play_count, time_modified) VALUES (20, 0, 2, 0, \(t0 - 96)), "
+                + "(22, 0, 2, 0, \(t0 - 90))",
+            liteEntry(101, deck: "1", name: "A", start: t0 - 100, count: 0, asset: 20),
+        ])
+        func exec(_ sql: String) {
+            var handle: OpaquePointer?
+            if sqlite3_open(path, &handle) == SQLITE_OK {
+                if sqlite3_exec(handle, sql, nil, nil, nil) != SQLITE_OK {
+                    expectEqual(String(cString: sqlite3_errmsg(handle)), "", "Serato 测试库: 改库语句出错")
+                }
+                sqlite3_close(handle)
+            }
+        }
+        expectEqual(S.readDecks(databasePath: path)?.first?.started, false, "Serato Lite: 加载了还没按播放不算开播")
+        expectEqual(S.read(now: at, databasePath: path) == nil, true, "Serato Lite: 只加载没按播放不出快照")
+        exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 3) WHERE id = 20")
+        let a = S.read(now: at.addingTimeInterval(5), databasePath: path)
+        expectEqual(a?.title, "A", "Serato Lite: 按了播放(曲目计数加 1)出快照")
+        expectEqual(a?.elapsedTime, 1.5, "Serato Lite: 从曲目改写的那一秒算起,不从加载时刻")
+        exec("UPDATE asset SET time_modified = \(t0 + 9) WHERE id = 20")
+        expectEqual(S.read(now: at.addingTimeInterval(20), databasePath: path)?.elapsedTime, 16.5,
+                    "Serato Lite: 开播之后曲目又被改写,上台时刻不跟着挪")
+        exec(liteEntry(102, deck: "2", name: "", artist: "", start: t0 + 30, count: 0, asset: 22, portable: click))
+        expectEqual(S.read(now: at.addingTimeInterval(31), databasePath: path)?.title, "A",
+                    "Serato Lite: 另一台加载下一首、还没按播放,不抢过去")
+        exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 40) WHERE id = 22")
+        let c = S.read(now: at.addingTimeInterval(42), databasePath: path)
+        expectEqual([c?.title, c?.artist], ["Serato Click", "Lyrimuse测试 Serato"], "Serato Lite: 没写标签的文件按文件名拆出歌名歌手")
+        expectEqual(c?.elapsedTime, 1.5, "Serato Lite: 下一首按了播放接过去,从它开播那一秒算")
+        exec("UPDATE history_entry SET end_time = \(t0 + 50) WHERE id = 101")
+        exec(liteEntry(103, deck: "1", name: "A", start: t0 + 50, count: 1, asset: 20))
+        expectEqual(S.readDecks(databasePath: path)?.first { $0.deck == "1" }.map { [$0.id, $0.started ? 1 : 0] }, [103, 0],
+                    "Serato Lite: 同一首重新加载是新的一条,计数从加载时的值比")
+        expectEqual(S.read(now: at.addingTimeInterval(51), databasePath: path)?.title, "Serato Click",
+                    "Serato Lite: 重新加载还没按播放,不抢过去")
     }
     do {
         let noView = seratoFixtureDDL.components(separatedBy: "CREATE VIEW").first ?? ""
@@ -297,4 +379,36 @@ private let seratoFixtureDDL = """
         CREATE VIEW location_connections(location_id, uuid, database_uri, show_when_disconnected) AS
         SELECT id, uuid, database_uri, show_when_disconnected
         FROM main.location LEFT OUTER JOIN connection ON main.location.id=connection.location_id;
+    """
+
+/// 真机 `master.sqlite` 的曲目表(去掉了注释和触发器)。
+private let seratoAssetDDL = """
+        CREATE TABLE asset
+        (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, external_id INTEGER NOT NULL, location_id INTEGER NOT NULL,
+        portable_id TEXT NOT NULL DEFAULT '', file_name TEXT DEFAULT NULL, file_size INTEGER, file_bit_rate REAL,
+        file_sample_rate REAL, type TEXT NOT NULL DEFAULT '', format TEXT NOT NULL DEFAULT '',
+        artist TEXT NOT NULL DEFAULT '', color INTEGER, comments TEXT NOT NULL DEFAULT '',
+        comment_language TEXT NOT NULL DEFAULT '', comment_descriptor TEXT NOT NULL DEFAULT '',
+        grouping TEXT NOT NULL DEFAULT '', remixer TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
+        album TEXT NOT NULL DEFAULT '', composer TEXT NOT NULL DEFAULT '', year TEXT NOT NULL DEFAULT '',
+        genre TEXT NOT NULL DEFAULT '', key TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '',
+        rating REAL CHECK (rating IS NULL OR (rating BETWEEN 0 AND 1)), emoji TEXT NOT NULL DEFAULT '',
+        bpm REAL, length_sec INTEGER, length_ms INTEGER,
+        time_added INTEGER NOT NULL DEFAULT (strftime('%s', 'now')),
+        time_modified INTEGER NOT NULL DEFAULT (strftime('%s', 'now')), part_of_set TEXT NOT NULL DEFAULT '',
+        track_number TEXT NOT NULL DEFAULT '', video_portable_id TEXT, is_corrupt INTEGER NOT NULL DEFAULT 0,
+        corrupt_description TEXT, is_missing INTEGER NOT NULL DEFAULT 0, is_readonly INTEGER NOT NULL DEFAULT 0,
+        is_beatgrid_locked INTEGER NOT NULL DEFAULT 0,
+        third_party_type INTEGER CHECK( third_party_type IS NOT NULL AND third_party_type >= 0 ) DEFAULT 0,
+        is_stale INTEGER NOT NULL DEFAULT 0, is_whitelabel INTEGER NOT NULL DEFAULT 0,
+        is_karaoke INTEGER NOT NULL DEFAULT 0, dj_play_count INTEGER,
+        dj_recently_played INTEGER NOT NULL DEFAULT 0, analysis_flags INTEGER NOT NULL DEFAULT 0,
+        architectures INTEGER NOT NULL DEFAULT 0, stems_analyze_state INTEGER NOT NULL DEFAULT 0,
+        type_specific_data TEXT, import_id BLOB, explicit INTEGER NOT NULL DEFAULT 0, pending_tempo_map_analysis INTEGER,
+        file_name_norm TEXT, name_norm TEXT, artist_norm TEXT, album_norm TEXT, genre_norm TEXT, comments_norm TEXT,
+        label_norm TEXT, remixer_norm TEXT, grouping_norm TEXT, composer_norm TEXT, year_norm TEXT, key_norm TEXT,
+        key_value INTEGER NOT NULL DEFAULT -1,
+        FOREIGN KEY(location_id) REFERENCES location(id) ON DELETE CASCADE
+        );
     """

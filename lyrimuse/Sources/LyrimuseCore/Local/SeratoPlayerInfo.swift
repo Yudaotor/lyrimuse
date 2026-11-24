@@ -9,13 +9,17 @@ import os
 ///
 /// 历史库的写法:
 /// - 当前场次是 `history_session` 里 `end_time = -1` 的那条(取 `start_time` 最新的)。
-/// - 每把歌加载到一台(`history_entry.deck`)写一条;`played` 在那台的推子推上去之后才置 1,`end_time` 默认 -1。
+/// - 每把歌加载到一台(`history_entry.deck`)写一条,`start_time` 是加载时刻;这台再加载别的歌时给它写 `end_time`(默认 -1)。
+///   没接硬件的 DJ Lite 加载即置 `played = 1`,接了调音台的按推子置。
+/// - 按播放不写这一条,写的是它的曲目(`asset_id` → `asset`):每次加载后第一次按播放 `dj_play_count` 加 1、
+///   `time_modified` 记到那一秒;这一条的 `dj_play_count` 是加载时抄下的计数。暂停、再播放都不写库。
+/// - 没写标签的文件 `name`、`artist` 是空串,Serato 界面上显示文件名。
 /// - `portable_id` 是去掉开头斜杠的文件路径;外接盘上的曲库按 `location_connections` 里那个库的位置拼(`_Serato_` 的上一级)。
 ///
 /// 取舍:
-/// - 每台只看最新一条(`latestPerDeckQuery`);`played = 1`、`end_time` 没写的算在台上,几台都在台上时认最后上台的那台。
-/// - 库里没有位置、没有暂停,位置从上台那一刻按 1 倍速自己计时(`onAirSince`),所以按精确读数交出去、不再过锚点类修正;
-///   跟真实位置的差(从 cue 点起播、变速)只能靠这一首的歌词偏移纠。上台超过时长的 1.1 倍(留给降速)就当放完了。
+/// - 每台只看最新一条(`latestPerDeckQuery`);按过播放(`started`)、`end_time` 没写的算在台上,几台都在台上时认最后上台的那台。
+/// - 库里没有位置、没有暂停,位置从开播那一刻按 1 倍速自己计时(`onAirSince`),所以按精确读数交出去、不再过锚点类修正;
+///   跟真实位置的差(暂停过、从 cue 点起播、变速)只能靠这一首的歌词偏移纠。上台超过时长的 1.1 倍(留给降速)就当放完了。
 ///
 /// 见 02 章决策 298。
 public enum SeratoPlayerInfo {
@@ -48,9 +52,16 @@ public enum SeratoPlayerInfo {
         public var portableID: String
         /// 这首所在曲库的库文件(`location_connections.database_uri`);查不到为 nil。
         public var libraryDatabase: String?
+        /// 加载时抄下的播放计数(`history_entry.dj_play_count`);空为 nil。
+        public var loadPlayCount: Int64?
+        /// 曲目此刻的播放计数(`asset.dj_play_count`);查不到这首的曲目为 nil。
+        public var assetPlayCount: Int64?
+        /// 曲目最近一次改写的 Unix 秒(`asset.time_modified`);查不到为 nil。
+        public var assetModified: Int64?
 
         public init(id: Int64, deck: String, title: String, artist: String, album: String, length: Double?, startTime: Int64,
-                    endTime: Int64?, played: Bool, portableID: String, libraryDatabase: String? = nil) {
+                    endTime: Int64?, played: Bool, portableID: String, libraryDatabase: String? = nil,
+                    loadPlayCount: Int64? = nil, assetPlayCount: Int64? = nil, assetModified: Int64? = nil) {
             self.id = id
             self.deck = deck
             self.title = title
@@ -62,11 +73,21 @@ public enum SeratoPlayerInfo {
             self.played = played
             self.portableID = portableID
             self.libraryDatabase = libraryDatabase
+            self.loadPlayCount = loadPlayCount
+            self.assetPlayCount = assetPlayCount
+            self.assetModified = assetModified
         }
 
-        /// 在台上:推子推上去过、还没写结束时刻、有歌名。
+        /// 加载之后按过播放:`played` 置了,且曲目的播放计数比加载时抄下的大。查不到曲目时只看 `played`。
+        public var started: Bool {
+            guard played else { return false }
+            guard let assetPlayCount else { return true }
+            return assetPlayCount > (loadPlayCount ?? 0)
+        }
+
+        /// 在台上:按过播放、还没写结束时刻、有歌名。
         public var onAir: Bool {
-            played && endTime == nil && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            started && endTime == nil && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
 
         /// 这首的文件(不读盘)。
@@ -79,26 +100,31 @@ public enum SeratoPlayerInfo {
             SELECT id FROM history_session WHERE end_time = -1 ORDER BY start_time DESC, id DESC LIMIT 1
         ), ranked AS (
             SELECT h.id, h.deck, h.name, h.artist, h.album, h.length_sec, h.length_ms, h.start_time, h.end_time, h.played,
-                   h.portable_id, h.location_id,
+                   h.portable_id, h.location_id, %PLAYCOUNT%,
                    ROW_NUMBER() OVER (PARTITION BY h.deck ORDER BY h.start_time DESC, h.id DESC) AS rn
             FROM history_entry h
             WHERE h.session_id = (SELECT id FROM current_session)
         )
         SELECT r.id, r.deck, r.name, r.artist, r.album, r.length_sec, r.length_ms, r.start_time, r.end_time, r.played,
-               r.portable_id, %LOCATION%
+               r.portable_id, %LOCATION%, r.load_count, %ASSET%
         FROM ranked r %JOIN%
         WHERE r.rn = 1
         """
 
-    private static func query(joiningLocations: Bool) -> String {
-        latestPerDeckQuery
+    private static func query(joiningLocations: Bool, joiningAssets: Bool) -> String {
+        var joins: [String] = []
+        if joiningLocations { joins.append("LEFT JOIN location_connections lc ON lc.location_id = r.location_id") }
+        if joiningAssets { joins.append("LEFT JOIN asset a ON a.id = r.asset_ref") }
+        return latestPerDeckQuery
+            .replacingOccurrences(of: "%PLAYCOUNT%", with: joiningAssets
+                ? "h.dj_play_count AS load_count, h.asset_id AS asset_ref" : "NULL AS load_count, NULL AS asset_ref")
             .replacingOccurrences(of: "%LOCATION%", with: joiningLocations ? "lc.database_uri" : "NULL")
-            .replacingOccurrences(of: "%JOIN%", with: joiningLocations
-                ? "LEFT JOIN location_connections lc ON lc.location_id = r.location_id" : "")
+            .replacingOccurrences(of: "%ASSET%", with: joiningAssets ? "a.dj_play_count, a.time_modified" : "NULL, NULL")
+            .replacingOccurrences(of: "%JOIN%", with: joins.joined(separator: " "))
     }
 
     /// 只读打开历史库,读出每台最新的一条。库不在、打不开、查询出错为 nil;这一场还没有记录为空数组。
-    /// 曲库位置的视图查不了时(表结构不同)不带位置再查一次。会读盘,不要在主线程调用。
+    /// 曲库位置的视图、曲目表查不了时(表结构不同)依次去掉再查。会读盘,不要在主线程调用。
     public static func readDecks(databasePath: String) -> [DeckEntry]? {
         var handle: OpaquePointer?
         guard sqlite3_open_v2(databasePath, &handle, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nil) == SQLITE_OK,
@@ -108,7 +134,16 @@ public enum SeratoPlayerInfo {
         }
         defer { sqlite3_close(db) }
         sqlite3_busy_timeout(db, 200)
-        return readDecks(db, sql: query(joiningLocations: true)) ?? readDecks(db, sql: query(joiningLocations: false))
+        for (assets, locations) in [(true, true), (true, false), (false, true), (false, false)] {
+            if let decks = readDecks(db, sql: query(joiningLocations: locations, joiningAssets: assets)) { return decks }
+        }
+        return nil
+    }
+
+    /// 没写标签的文件 `name` 是空串:换成去掉扩展名的文件名(Serato 界面上显示的也是它),`identity` 再按「 - 」拆出歌手。
+    public static func displayTitle(name: String, portableID: String) -> String {
+        guard name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return name }
+        return PlayerTitleSplit.strippingAudioExtension((portableID as NSString).lastPathComponent)
     }
 
     private static func readDecks(_ db: OpaquePointer, sql: String) -> [DeckEntry]? {
@@ -134,10 +169,13 @@ public enum SeratoPlayerInfo {
             let lengthSec = integer(5).flatMap { $0 > 0 ? Double($0) : nil }
             let end = integer(8).flatMap { $0 > 0 ? $0 : nil }
             let library = text(11)
+            let portable = text(10)
             entries.append(DeckEntry(
-                id: sqlite3_column_int64(stmt, 0), deck: text(1), title: text(2), artist: text(3), album: text(4),
+                id: sqlite3_column_int64(stmt, 0), deck: text(1), title: displayTitle(name: text(2), portableID: portable),
+                artist: text(3), album: text(4),
                 length: lengthMs ?? lengthSec, startTime: integer(7) ?? 0, endTime: end, played: (integer(9) ?? 0) != 0,
-                portableID: text(10), libraryDatabase: library.isEmpty ? nil : library))
+                portableID: portable, libraryDatabase: library.isEmpty ? nil : library,
+                loadPlayCount: integer(12), assetPlayCount: integer(13), assetModified: integer(14)))
         }
         return entries
     }
@@ -159,16 +197,26 @@ public enum SeratoPlayerInfo {
 
     // MARK: 上台时刻
 
-    /// 看到一条从「没推上去」变成「推上去」的间隔在这之内,上台时刻取两次读之间的中点;隔得更久(这期间没在读它)就退回
-    /// 库里的 `start_time`。要盖住空闲档的轮询间隔(10 秒加 10% 余量),否则系统那边没人在放时第一首永远落到 `start_time`。
+    /// 看到一条从「没开播」变成「开播了」的间隔在这之内才算看到了翻转;隔得更久(这期间没在读它)按没看到算。
+    /// 要盖住空闲档的轮询间隔(10 秒加 10% 余量),否则系统那边没人在放时第一首永远看不到翻转。
     public static let flipObservationWindow: TimeInterval = 12
 
-    /// 这一条从哪一刻起在台上。库里的 `start_time` 只到整秒;读到过它没推上去、紧接着又读到推上去了,就按两次读的中点算,
-    /// 不早于 `start_time`。纯函数,selftest 覆盖。
-    public static func onAirSince(startTime: Int64, lastSeenUnplayed: Date?, firstSeenPlayed: Date?) -> Date {
+    /// 这一条从哪一刻起在台上,不早于加载时刻 `start_time`。曲目的 `time_modified` 是按播放那一秒(只到整秒,取这一秒的中间):
+    /// - 看到了翻转、它落在两次读之间(前一次读往前留 1 秒给取整),用它;落在外面(这期间曲目又被改写过)取两次读的中点。
+    /// - 没看到翻转(开着 Lyrimuse 之前就在放),用它;它早于 `start_time`(查不到曲目、计数没动过)退回 `start_time`。
+    /// 纯函数,selftest 覆盖。
+    public static func onAirSince(startTime: Int64, lastSeenUnplayed: Date?, firstSeenPlayed: Date?,
+                                  assetModified: Int64? = nil) -> Date {
         let start = Date(timeIntervalSince1970: TimeInterval(startTime))
+        let modified = assetModified.map { Date(timeIntervalSince1970: TimeInterval($0) + 0.5) }
         guard let unplayed = lastSeenUnplayed, let played = firstSeenPlayed, played >= unplayed,
-              played.timeIntervalSince(unplayed) <= flipObservationWindow else { return start }
+              played.timeIntervalSince(unplayed) <= flipObservationWindow else {
+            guard let modified, let assetModified, assetModified >= startTime else { return start }
+            return modified
+        }
+        if let modified, modified >= unplayed.addingTimeInterval(-1), modified <= played.addingTimeInterval(0.5) {
+            return max(start, min(modified, played))
+        }
         return max(start, unplayed.addingTimeInterval(played.timeIntervalSince(unplayed) / 2))
     }
 
@@ -204,8 +252,9 @@ public enum SeratoPlayerInfo {
 
     // MARK: 读一次
 
-    /// 每条记录最近一次读到它没推上去、第一次读到它推上去的时刻(按 `id`)。只留最近几十条。
-    private static let sightings = OSAllocatedUnfairLock<[Int64: (unplayed: Date?, played: Date?)]>(initialState: [:])
+    /// 每条记录最近一次读到它没开播、第一次读到它开播了的时刻,和那一拍定下的上台时刻(按 `id`)。只留最近几十条。
+    /// 上台时刻定下就不再重算:曲目的 `time_modified` 开播之后还会被改写。
+    private static let sightings = OSAllocatedUnfairLock<[Int64: (unplayed: Date?, played: Date?, since: Date?)]>(initialState: [:])
 
     /// 记下这一次读到的每台状态,交回各台的上台时刻。
     static func noteSightings(_ decks: [DeckEntry], now: Date) -> [(entry: DeckEntry, since: Date)] {
@@ -215,15 +264,17 @@ public enum SeratoPlayerInfo {
                 seen = seen.filter { keep.contains($0.key) }
             }
             return decks.map { entry in
-                var mark = seen[entry.id] ?? (nil, nil)
-                if entry.played {
+                var mark = seen[entry.id] ?? (nil, nil, nil)
+                if entry.started {
                     if mark.played == nil { mark.played = now }
                 } else {
-                    mark.unplayed = now
-                    mark.played = nil
+                    mark = (now, nil, nil)
                 }
+                let since = mark.since ?? onAirSince(startTime: entry.startTime, lastSeenUnplayed: mark.unplayed,
+                                                     firstSeenPlayed: mark.played, assetModified: entry.assetModified)
+                if entry.started { mark.since = since }
                 seen[entry.id] = mark
-                return (entry, onAirSince(startTime: entry.startTime, lastSeenUnplayed: mark.unplayed, firstSeenPlayed: mark.played))
+                return (entry, since)
             }
         }
     }
