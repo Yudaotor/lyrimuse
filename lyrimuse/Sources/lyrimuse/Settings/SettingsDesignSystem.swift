@@ -1177,6 +1177,19 @@ struct SettingsBetaBadge: View {
     }
 }
 
+/// 「Pro」小标:Last.fm 账号卡上标内置 API Key 已开通 Last.fm Pro。样子同「Beta」小标,换成强调色;「Pro」是品牌名,各语言不译。
+struct SettingsProBadge: View {
+    var body: some View {
+        Text(verbatim: "Pro")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(Color.accentColor)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
+            .fixedSize()
+    }
+}
+
 /// 几组 `SettingsRowGroup` 摞在一起:浮层里组与组之间留 10pt,卡片里紧贴(组名那行小标题自己隔开)。
 ///
 /// 编辑台浮层(外壳发了 `settingsPopoverColumnBudget`)里一列放不下时,按顺序把各组切成几列(`SettingsPopoverColumnsLayout`);

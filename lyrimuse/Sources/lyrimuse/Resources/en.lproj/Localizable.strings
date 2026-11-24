@@ -651,6 +651,7 @@
 "内容来自这一期的真实数据，跟实际推送一致" = "The content comes from this period’s real data and matches the real push";
 "内容获印证" = "Content corroborated";
 "内建屏幕" = "Built-in";
+"内置 API Key" = "Built-in API Key";
 "内置 API Key 未开通 Pro" = "Built-in API key requires Pro";
 "内部数据不是有效的 JSON，已取消保存" = "The data isn’t valid JSON, so nothing was saved";
 "写入" = "Write";
@@ -1898,6 +1899,7 @@
 "未开启" = "Off";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Off · Turn it on for more accurate timing and LX Music volume control";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Off · Turn it on to recognize music videos and podcasts and get lyrics ready for the next songs";
+"未开通 Pro" = "Pro not active";
 "未找到匹配的设置" = "No matching settings";
 "未找到可打开文本文件的应用" = "No app was found that can open text files";
 "未找到带时间戳的版本，已自动采用纯文本歌词（可在「歌词窗口」中查看）" = "No timed version found; plain-text lyrics were adopted automatically (viewable in the Lyrics Window)";
@@ -2603,6 +2605,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Custom content is sent as plain text, without each platform’s card layout";
 "自定义按钮" = "Custom Button";
 "自定义颜色" = "Custom Color";
+"自己的 API Key" = "Your Own API Key";
 "自带译文" = "Has translation";
 "自带读音" = "Has romanization";
 "自由" = "Free";

@@ -1479,7 +1479,8 @@ struct AccountLinkingTab: View {
         Divider().padding(.leading, SettingsRowMetrics.horizontalPadding)
     }
 
-    /// Last.fm 页的页头「账号卡」。已连接时第一行:品牌图标 + 用户名(后面跟去个人主页的小图标)+「Last.fm 账号」,右边是连接
+    /// Last.fm 页的页头「账号卡」。已连接时第一行:品牌图标 + 用户名(后面跟去个人主页的小图标)+「Last.fm 账号」和用的哪把 key
+    /// (lastfmAccountSubtitle),右边是连接
     /// 状态与动作(断开 / 重新连接);第二行是「Scrobble 到 Last.fm」开关。未连接时整张换成欢迎卡(lastfmWelcomeContent)。待处理的建议不进这张卡,在卡下面单独一组
     /// (lastfmSuggestionsGroup)。待补清单、「Last.fm 拒绝了写入」红条和补提交的结果也在这张卡里。
     ///
@@ -1493,21 +1494,22 @@ struct AccountLinkingTab: View {
                     accountIconBadge(.lastfm, size: 44, cornerRadius: 10)
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 5) {
+                            // 不让右边的状态挤成省略号(Last.fm 用户名最多 15 个字符),窄了让右边的按钮字截断。
                             Text(lastfmDisplayName.isEmpty ? destination.title : lastfmDisplayName)
                                 .font(.system(size: 15, weight: .semibold))
                                 .lineLimit(1)
+                                .fixedSize()
                             // 主页链接紧挨着用户名:这个动作是「去看这个人的页面」。
                             lastfmProfileLinkButton
                                 .font(.system(size: 12))
                                 .foregroundStyle(.secondary)
                         }
-                        Text(L10n.t("Last.fm 账号"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        lastfmAccountSubtitle
                     }
                     Spacer(minLength: 16)
+                    // 状态和按钮先排,副标题拿剩下的宽度换行;反过来副标题一长就把「已连接」挤成省略号。
                     lastfmProfileStatusLine
+                        .layoutPriority(1)
                 }
                 .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
                 .padding(.vertical, 12)
@@ -1684,7 +1686,7 @@ struct AccountLinkingTab: View {
                 Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
             }
             Text(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持").keepingLastfmTermsTogether)
-            Button(L10n.t("赞助")) { NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!) }
+            Button(L10n.t("赞助")) { openSponsorPage() }
                 .buttonStyle(.link)
         }
         .font(.system(size: 11))
@@ -1692,6 +1694,106 @@ struct AccountLinkingTab: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 400)
+    }
+
+    private func openSponsorPage() {
+        NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!)
+    }
+
+    /// 账号卡标的是哪把 key。`debug/lastfm-key-source` 盖着时只看它,不看自己填的 key。
+    private var lastfmKeyBadge: LastfmKeyBadge {
+        let forced = mirrorStatus.keySourceDebugOverride
+        let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
+        return LastfmKeyBadge.current(
+            sessionSource: forced.map { $0 ? LastfmAppKeys.builtinSource : "" } ?? config.lastfmScrobbleKeySource,
+            ownKey: forced == nil ? own : "",
+            builtinKey: LastfmAppKeys.builtin?.key,
+            builtinRejected: mirrorStatus.info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected,
+            pro: mirrorStatus.builtinPro)
+    }
+
+    /// 用户名下面那行:「Last.fm 账号 · 内置 API Key · 未开通 Pro  赞助」/「… · 内置 API Key · [Pro]」/「… · 自己的 API Key」。
+    /// 内置 key 被拒时页头已是红色的「内置 API Key 未开通 Pro」,这里不再写 Pro 状态、只留「赞助」。
+    /// 一行放不下时 key 那段挪到第二行,再放不下 Pro 状态单独一行,字不截断。最后一档只留「Last.fm 账号」和 key(被拒时只留
+    /// 「Last.fm 账号」,红色状态已经说了是内置 key):这一档是副标题最窄的样子,页头状态和按钮按它让出的宽度排,跟加这段之前一样宽。
+    /// 见 12 章决策 104。
+    private var lastfmAccountSubtitle: some View {
+        let badge = lastfmKeyBadge
+        let account = Text(L10n.t("Last.fm 账号"))
+        let key = Text(badge == .own ? L10n.t("自己的 API Key") : L10n.t("内置 API Key"))
+        let hasPro = badge == .builtin(.notPro) || badge == .builtin(.pro)
+        let sponsors = badge == .builtin(.notPro) || badge == .builtin(.rejected)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                account
+                lastfmSubtitleSeparator
+                key
+                if hasPro {
+                    lastfmSubtitleSeparator
+                    lastfmProStatus(badge)
+                }
+                if sponsors { lastfmSponsorLink.padding(.leading, 4) }
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                account
+                HStack(spacing: 4) {
+                    key
+                    if hasPro {
+                        lastfmSubtitleSeparator
+                        lastfmProStatus(badge)
+                    }
+                    if sponsors { lastfmSponsorLink.padding(.leading, 4) }
+                }
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                account
+                key
+                if hasPro || sponsors {
+                    HStack(spacing: 4) {
+                        if hasPro { lastfmProStatus(badge) }
+                        if sponsors { lastfmSponsorLink.padding(.leading, hasPro ? 4 : 0) }
+                    }
+                }
+            }
+            .fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                account
+                if badge != .builtin(.rejected) { key }
+            }
+            .fixedSize()
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+        .lineLimit(1)
+        .task {
+            while !Task.isCancelled {
+                if case .builtin = lastfmKeyBadge { mirrorStatus.refreshBuiltinProIfStale() }
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
+    }
+
+    private var lastfmSubtitleSeparator: some View {
+        Text(verbatim: "·").foregroundStyle(.tertiary)
+    }
+
+    /// 副标题里内置 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标。
+    @ViewBuilder
+    private func lastfmProStatus(_ badge: LastfmKeyBadge) -> some View {
+        switch badge {
+        case .builtin(.notPro): Text(L10n.t("未开通 Pro"))
+        case .builtin(.pro): SettingsProBadge()
+        default: EmptyView()
+        }
+    }
+
+    /// 副标题整行是次要色,链接要自己带强调色才看得出能点。
+    private var lastfmSponsorLink: some View {
+        Button(L10n.t("赞助")) { openSponsorPage() }
+            .buttonStyle(.link)
+            .foregroundStyle(Color.accentColor)
     }
 
     /// 打开向导前定用哪种 key:内置 key 能用,且用户没有自己的 key、自己的被拒了、或现在的 session 本来就是内置 key 换的。

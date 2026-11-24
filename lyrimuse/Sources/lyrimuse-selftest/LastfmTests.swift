@@ -3185,6 +3185,16 @@ func runLastfmTests() {
         expectEqual(LastfmBuiltinCredentials.decode(Data(String(vector.dropLast(48)).utf8)), nil, "内置 key: 截断到 secret 之前的不认")
         expectEqual(LastfmBuiltinCredentials.decode(Data(LastfmBuiltinCredentials.encode(key: "a b", secret: "c").utf8)), nil,
                     "内置 key: 带空白的不认")
+        // 同引擎 lastfmAppBlobAccountVector:带上 key 所属账号那一行。
+        let accountVector = "nmefZecDvi3jVld8jZZFIGO+mkCRLz+V46T1hCMHtU65tZpOxaDWXxmr4vcjlyI9qD8HCZxw/IsXpAb7f0dnMqf7CFL9ckEaP87gTDOs9pM="
+        expectEqual(LastfmBuiltinCredentials.decode(Data(accountVector.utf8)),
+                    .init(key: fakeKey, secret: fakeSecret, account: "KhalilChan3"), "内置 key: 解开带账号的向量")
+        expectEqual(LastfmBuiltinCredentials.encode(key: fakeKey, secret: fakeSecret, account: "KhalilChan3"), accountVector,
+                    "内置 key: 带账号的编码同脚本")
+        expectEqual(LastfmBuiltinCredentials.decode(Data(LastfmBuiltinCredentials.encode(key: "k", secret: "s", account: "").utf8)), nil,
+                    "内置 key: 账号行为空的不认")
+        expectEqual(LastfmBuiltinCredentials.decode(Data(LastfmBuiltinCredentials.encode(key: "k", secret: "s", account: "a b").utf8)), nil,
+                    "内置 key: 账号带空白的不认")
 
         let own = "own-key", builtin = "builtin-key"
         let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -3227,6 +3237,70 @@ func runLastfmTests() {
                     "内置 key(契约): 发版工作流把 secrets 交给 build.sh")
         expectEqual(LastfmBuiltinCredentials.resourceName + "." + LastfmBuiltinCredentials.resourceExtension, "lastfm-app.dat",
                     "内置 key(契约): App 读的文件名跟 build.sh 写的、引擎 lastfmBuiltinFileName 一致")
+    }
+
+    // ---- 账号卡标哪把 key、内置 key 开没开通 Pro(见 LastfmKeyBadge / LastfmBuiltinPro)----
+    do {
+        let sub = LastfmBuiltinPro.subscriber
+        expectEqual(sub(Data(#"{"user":{"name":"KhalilChan3","subscriber":"0","type":"user"}}"#.utf8)), false, "Pro: subscriber 0 = 未开通")
+        expectEqual(sub(Data(#"{"user":{"name":"RJ","subscriber":"1"}}"#.utf8)), true, "Pro: subscriber 1 = 已开通")
+        expectEqual(sub(Data(#"{"user":{"subscriber":1}}"#.utf8)), true, "Pro: 数字也认")
+        expectEqual(sub(Data(#"{"user":{"name":"x"}}"#.utf8)), nil, "Pro: 没有 subscriber 不当作未开通")
+        expectEqual(sub(Data(#"{"message":"Invalid API key","error":10}"#.utf8)), nil, "Pro: 错误应答不当作未开通")
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fresh = LastfmBuiltinPro.Verdict(pro: false, at: now.timeIntervalSince1970 - 3600, fp: "aa", account: "KhalilChan3")
+        let due = { (cached: LastfmBuiltinPro.Verdict?, fp: String, failed: Date?, force: Bool) in
+            LastfmBuiltinPro.due(cached: cached, fp: fp, account: "khalilchan3", lastFailure: failed, force: force, now: now)
+        }
+        expectEqual(due(nil, "aa", nil, false), true, "Pro: 没问过就问")
+        expectEqual(due(fresh, "aa", nil, false), false, "Pro: 一小时前问过不再问(账号名不分大小写)")
+        expectEqual(due(LastfmBuiltinPro.Verdict(pro: false, at: now.timeIntervalSince1970 - LastfmBuiltinPro.ttl, fp: "aa",
+                                                  account: "KhalilChan3"), "aa", nil, false), true, "Pro: 旧过缓存时长就再问")
+        expectEqual(due(fresh, "bb", nil, false), true, "Pro: 换了内置 key 旧结论不认")
+        expectEqual(due(fresh, "aa", nil, true), true, "Pro: 内置 key 刚从被拒恢复,不管缓存先问")
+        expectEqual(due(nil, "aa", now.addingTimeInterval(-60), true), false, "Pro: 刚没问成的,过一会儿再问")
+        expectEqual(due(nil, "aa", now.addingTimeInterval(-LastfmBuiltinPro.retryAfterFailure), false), true, "Pro: 没问成过了间隔再问")
+        expectEqual(LastfmBuiltinPro.ttl >= 3600 && LastfmBuiltinPro.ttl <= 12 * 3600, true, "Pro: 缓存几个小时,不是每次打开都问")
+
+        func badge(_ source: String, own: String = "", builtin: String? = "bk", rejected: Bool = false, pro: Bool? = nil) -> LastfmKeyBadge {
+            LastfmKeyBadge.current(sessionSource: source, ownKey: own, builtinKey: builtin, builtinRejected: rejected, pro: pro)
+        }
+        expectEqual(badge("", own: "mine"), .own, "账号卡: 自己的 key 换的 session")
+        expectEqual(badge("", own: "mine", rejected: true, pro: false), .own, "账号卡: 用自己的 key 时不标内置 key 的状态")
+        expectEqual(badge("", own: "mine", builtin: nil), .own, "账号卡: 没有内置 key 的构建")
+        expectEqual(badge("", own: "bk", pro: true), .builtin(.pro), "账号卡: 自己填的就是内置那把,算内置")
+        expectEqual(badge("builtin"), .builtin(.unknown), "账号卡: 内置 key,Pro 还没问到")
+        expectEqual(badge("builtin", pro: false), .builtin(.notPro), "账号卡: 内置 key 未开通 Pro")
+        expectEqual(badge("builtin", pro: true), .builtin(.pro), "账号卡: 内置 key 已开通 Pro")
+        expectEqual(badge("builtin", rejected: true, pro: true), .builtin(.rejected), "账号卡: 内置 key 被拒压过查到的 Pro")
+        expectEqual(badge("builtin", builtin: nil, pro: false), .builtin(.notPro), "账号卡: 这次构建没有内置 key,session 仍是内置的")
+
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
+        let subtitle = sourceBody("private var lastfmAccountSubtitle: some View", in: tab)
+        expectEqual(sourceHas(sourceBody("private var lastfmProfileCard: some View", in: tab), "lastfmAccountSubtitle")
+                    && sourceHas(subtitle, "ViewThatFits(in: .horizontal)")
+                    && sourceHas(subtitle, "mirrorStatus.refreshBuiltinProIfStale()"), true,
+                    "账号卡(契约): 副标题标 key 和 Pro,放不下换行不截断,标着内置 key 时才去问 Pro")
+        expectEqual(sourceHas(sourceBody("private var lastfmProfileCard: some View", in: tab), "lastfmProfileStatusLine .layoutPriority(1)")
+                    && sourceHas(subtitle, "if badge != .builtin(.rejected) { key }"), true,
+                    "账号卡(契约): 页头状态先排、副标题最窄一档只留账号和 key,「已连接」和按钮不被副标题挤成省略号")
+        let watcher = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
+        expectEqual(sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "LastfmBuiltinPro.due(")
+                    && sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)")
+                    && sourceHas(sourceBody("private func publishBuiltinKeyState()", in: watcher), "builtinProForce = true"), true,
+                    "账号卡(契约): Pro 结论按缓存时长问、落偏好跨启动,内置 key 从被拒恢复时重问")
+        let keys = sourceText("lyrimuse/Settings/LastfmAppKeys.swift")
+        expectEqual(sourceHas(sourceBody("static func checkBuiltinPro()", in: keys), #"URLQueryItem(name: "user", value: builtinAccount)"#)
+                    && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
+                    "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
+        expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
+                    && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
+                    "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")
     }
 
     // ---- Spotify 连接提示的接线(契约) ----

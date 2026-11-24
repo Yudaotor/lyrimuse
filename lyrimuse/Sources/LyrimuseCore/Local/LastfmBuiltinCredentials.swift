@@ -2,19 +2,24 @@ import CryptoKit
 import Foundation
 
 /// 发版构建放进 .app 的内置 Last.fm API key(`Contents/Resources/lastfm-app.dat`,lyrimuse/scripts/lastfm-app-blob.py 写)。
-/// 文件是轻度混淆、不是加密:base64 的「v1\n<key>\n<secret>」异或一段 SHA-256 密钥流。三处解码要一致:
-/// 这里、引擎 lastfmbuiltin.go、生成脚本(两边单测解同一个向量)。见 12 章决策 104。
+/// 文件是轻度混淆、不是加密:base64 的「v1\n<key>\n<secret>[\n<account>]」异或一段 SHA-256 密钥流,`account` 是这把 key
+/// 所属的 Last.fm 账号(可省)。三处解码要一致:这里、引擎 lastfmbuiltin.go、生成脚本(两边单测解同一组向量)。见 12 章决策 104。
 public enum LastfmBuiltinCredentials {
     public static let resourceName = "lastfm-app"
     public static let resourceExtension = "dat"
     static let maskSeed = "me.yudaotor.lyrimuse/lastfm-app"
+    /// 文件里没写账号时,内置 key 所属的 Last.fm 账号。账号名不是秘密。
+    public static let defaultAccount = "KhalilChan3"
 
     public struct Pair: Equatable, Sendable {
         public let key: String
         public let secret: String
-        public init(key: String, secret: String) {
+        /// key 所属的 Last.fm 账号;只有内置 key 文件里写了才有。
+        public let account: String?
+        public init(key: String, secret: String, account: String? = nil) {
             self.key = key
             self.secret = secret
+            self.account = account
         }
     }
 
@@ -37,14 +42,14 @@ public enum LastfmBuiltinCredentials {
         for i in raw.indices { raw[i] ^= m[i] }
         guard let plain = String(bytes: raw, encoding: .utf8) else { return nil }
         let parts = plain.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        guard parts.count == 3, parts[0] == "v1", !parts[1].isEmpty, !parts[2].isEmpty,
-              !(parts[1] + parts[2]).contains(where: \.isWhitespace) else { return nil }
-        return Pair(key: parts[1], secret: parts[2])
+        guard parts.count == 3 || parts.count == 4, parts[0] == "v1", parts[1...].allSatisfy({ !$0.isEmpty }),
+              !parts[1...].joined().contains(where: \.isWhitespace) else { return nil }
+        return Pair(key: parts[1], secret: parts[2], account: parts.count == 4 ? parts[3] : nil)
     }
 
     /// 单测造文件用,跟生成脚本的 encode 同一个算法。
-    public static func encode(key: String, secret: String) -> String {
-        var plain = [UInt8]("v1\n\(key)\n\(secret)".utf8)
+    public static func encode(key: String, secret: String, account: String? = nil) -> String {
+        var plain = [UInt8]("v1\n\(key)\n\(secret)\(account.map { "\n\($0)" } ?? "")".utf8)
         let m = mask(plain.count)
         for i in plain.indices { plain[i] ^= m[i] }
         return Data(plain).base64EncodedString()
@@ -99,5 +104,79 @@ public enum LastfmKeyPolicy {
             return builtin
         }
         return own
+    }
+}
+
+/// 内置 key 所属账号有没有订阅 Last.fm Pro:不签名查 `user.getInfo`,看应答里的 `subscriber`。结论缓存 `ttl`,
+/// 没问成的 `retryAfterFailure` 之后再问。见 12 章决策 104。
+public enum LastfmBuiltinPro {
+    public struct Verdict: Codable, Equatable, Sendable {
+        public let pro: Bool
+        /// 问到的时刻(Unix 秒)。
+        public let at: Double
+        /// 内置 key 的指纹(`LastfmKeyPolicy.fingerprint`)和所属账号;换了 key 或账号的旧结论不认。
+        public let fp: String
+        public let account: String
+
+        public init(pro: Bool, at: Double, fp: String, account: String) {
+            self.pro = pro
+            self.at = at
+            self.fp = fp
+            self.account = account
+        }
+
+        public func matches(fp: String, account: String) -> Bool {
+            self.fp == fp && self.account.caseInsensitiveCompare(account) == .orderedSame
+        }
+    }
+
+    public static let ttl: TimeInterval = 6 * 3600
+    public static let retryAfterFailure: TimeInterval = 600
+
+    /// `user.getInfo` 应答里的 `subscriber`(`"1"` / `"0"`,也认数字和布尔);没有这个字段返回 nil。
+    public static func subscriber(fromUserInfo data: Data) -> Bool? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let user = root["user"] as? [String: Any] else { return nil }
+        switch user["subscriber"] {
+        case let s as String: return s == "1" ? true : s == "0" ? false : nil
+        case let n as NSNumber: return n.intValue != 0
+        default: return nil
+        }
+    }
+
+    /// 该不该再问一次:对得上的结论没有或旧过 `ttl`,且离上一次没问成已过 `retryAfterFailure`。`force` 跳过 `ttl`(内置 key 刚从被拒恢复)。
+    public static func due(cached: Verdict?, fp: String, account: String, lastFailure: Date?, force: Bool, now: Date) -> Bool {
+        if let lastFailure, now.timeIntervalSince(lastFailure) < retryAfterFailure { return false }
+        guard !force, let cached, cached.matches(fp: fp, account: account) else { return true }
+        return now.timeIntervalSince1970 - cached.at >= ttl
+    }
+}
+
+/// 已连接账号卡副标题里标的那把 key:「自己的 API Key」,或「内置 API Key」加它的 Pro 状态。
+public enum LastfmKeyBadge: Equatable, Sendable {
+    case own
+    case builtin(BuiltinPro)
+
+    public enum BuiltinPro: Equatable, Sendable {
+        /// 内置 key 被拒:页头已有红色状态,这里不再写 Pro 状态。
+        case rejected
+        case pro
+        case notPro
+        /// 还没问到。
+        case unknown
+    }
+
+    /// session 是内置 key 换的(`builtin`),或自己填的 key 就是内置的那把,算内置。
+    public static func current(sessionSource: String, ownKey: String, builtinKey: String?,
+                               builtinRejected: Bool, pro: Bool?) -> LastfmKeyBadge {
+        let isBuiltin = sessionSource == LastfmKeyPolicy.builtinRole
+            || (!ownKey.isEmpty && builtinKey.map { $0 == ownKey } == true)
+        guard isBuiltin else { return .own }
+        if builtinRejected { return .builtin(.rejected) }
+        switch pro {
+        case true?: return .builtin(.pro)
+        case false?: return .builtin(.notPro)
+        case nil: return .builtin(.unknown)
+        }
     }
 }

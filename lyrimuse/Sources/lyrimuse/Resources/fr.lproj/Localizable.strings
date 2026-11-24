@@ -651,6 +651,7 @@
 "内容来自这一期的真实数据，跟实际推送一致" = "Le contenu provient des données réelles de cette période et correspond au vrai push";
 "内容获印证" = "Contenu confirmé";
 "内建屏幕" = "Intégré";
+"内置 API Key" = "API Key intégrée";
 "内置 API Key 未开通 Pro" = "L’API Key intégrée requiert Pro";
 "内部数据不是有效的 JSON，已取消保存" = "Les données ne sont pas un JSON valide, rien n’a été enregistré";
 "写入" = "Écrire";
@@ -1898,6 +1899,7 @@
 "未开启" = "Désactivé";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Désactivée · Activez-la pour une synchro plus précise et le contrôle du volume de LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Désactivée · Activez-la pour reconnaître les clips et les podcasts et préparer les paroles des morceaux suivants";
+"未开通 Pro" = "Sans Pro";
 "未找到匹配的设置" = "Aucun réglage correspondant";
 "未找到可打开文本文件的应用" = "Aucune app ne peut ouvrir les fichiers texte";
 "未找到带时间戳的版本，已自动采用纯文本歌词（可在「歌词窗口」中查看）" = "Aucune version synchronisée trouvée ; les paroles en texte brut ont été adoptées automatiquement (visibles dans la fenêtre des paroles)";
@@ -2603,6 +2605,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Le contenu personnalisé est envoyé en texte brut, sans la mise en page en carte de chaque plateforme";
 "自定义按钮" = "Bouton personnalisé";
 "自定义颜色" = "Couleur personnalisée";
+"自己的 API Key" = "Votre propre API Key";
 "自带译文" = "Avec traduction";
 "自带读音" = "Avec romanisation";
 "自由" = "Libre";

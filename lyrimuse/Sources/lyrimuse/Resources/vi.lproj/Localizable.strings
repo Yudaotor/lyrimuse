@@ -605,6 +605,7 @@
 "内容来自这一期的真实数据，跟实际推送一致" = "Nội dung lấy từ dữ liệu thật của kỳ này, giống hệt lần gửi thật";
 "内容获印证" = "Nội dung được xác nhận";
 "内建屏幕" = "Tích hợp";
+"内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
 "内部数据不是有效的 JSON，已取消保存" = "Dữ liệu nội bộ không phải JSON hợp lệ, đã hủy lưu";
 "写入" = "Ghi";
@@ -1817,6 +1818,7 @@
 "未开启" = "Đã tắt";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Chưa bật · Bật để tiến trình chính xác hơn và chỉnh được âm lượng LX Music";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Chưa bật · Bật để nhận ra MV và podcast, và chuẩn bị sẵn lời cho mấy bài tiếp theo";
+"未开通 Pro" = "Chưa có Pro";
 "未找到匹配的设置" = "Không tìm thấy cài đặt phù hợp";
 "未找到可打开文本文件的应用" = "Không tìm thấy ứng dụng nào mở được tệp văn bản";
 "未找到带时间戳的版本，已自动采用纯文本歌词（可在「歌词窗口」中查看）" = "Không tìm thấy bản có dấu thời gian, đã tự dùng lời văn bản thuần (xem trong “Cửa sổ lời”)";
@@ -2512,6 +2514,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Nội dung tùy chỉnh gửi dạng văn bản thuần túy, không dùng bố cục thẻ của từng nền tảng";
 "自定义按钮" = "Nút tùy chỉnh";
 "自定义颜色" = "Màu tùy chỉnh";
+"自己的 API Key" = "API Key của bạn";
 "自带译文" = "Có bản dịch";
 "自带读音" = "Có phát âm";
 "自由" = "Tự do";

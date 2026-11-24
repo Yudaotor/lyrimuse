@@ -605,6 +605,7 @@
 "内容来自这一期的真实数据，跟实际推送一致" = "İçerik bu dönemin gerçek verilerinden gelir ve gerçek gönderimle aynıdır";
 "内容获印证" = "İçerik doğrulandı";
 "内建屏幕" = "Yerleşik Ekran";
+"内置 API Key" = "Yerleşik API Key";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
 "内部数据不是有效的 JSON，已取消保存" = "Veri geçerli bir JSON değil, hiçbir şey kaydedilmedi";
 "写入" = "Yaz";
@@ -1817,6 +1818,7 @@
 "未开启" = "Kapalı";
 "未开启 · 开启后播放进度更准确，并可调节洛雪音乐的音量" = "Kapalı · Daha doğru zamanlama ve LX Music ses denetimi için açın";
 "未开启 · 开启后能认出 MV 和播客，并提前准备接下来几首的歌词" = "Kapalı · Açarsanız müzik videoları ve podcast’ler tanınır, sonraki parçaların sözleri önceden hazırlanır";
+"未开通 Pro" = "Pro yok";
 "未找到匹配的设置" = "Eşleşen ayar yok";
 "未找到可打开文本文件的应用" = "Metin dosyalarını açabilen bir uygulama bulunamadı";
 "未找到带时间戳的版本，已自动采用纯文本歌词（可在「歌词窗口」中查看）" = "Zamanlamalı sürüm bulunamadı; düz metin şarkı sözleri otomatik olarak kullanıldı (“Şarkı Sözü Penceresi” içinde görüntülenebilir)";
@@ -2512,6 +2514,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Özel içerik, platformların kart düzeni uygulanmadan düz metin olarak gönderilir";
 "自定义按钮" = "Özel Düğme";
 "自定义颜色" = "Özel Renk";
+"自己的 API Key" = "Kendi API Key’iniz";
 "自带译文" = "Çeviri var";
 "自带读音" = "Telaffuz var";
 "自由" = "Serbest";

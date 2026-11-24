@@ -111,6 +111,20 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// 结论多久之后才再探一次。
     static let builtinProbeInterval: TimeInterval = 600
 
+    /// 内置 key 所属账号开没开通 Last.fm Pro;nil = 还没问到(或这次构建没有内置 key)。账号卡副标题读它。
+    @Published private(set) var builtinPro: Bool?
+    /// 问到的结论,落在偏好里跨启动沿用(`LastfmBuiltinPro.ttl` 之内不重问)。
+    private var builtinProVerdict: LastfmBuiltinPro.Verdict?
+    private var builtinProFailedAt: Date?
+    private var builtinProInFlight = false
+    /// 内置 key 刚从被拒恢复:下一次不管缓存先问一次(多半是刚开通了 Pro)。
+    private var builtinProForce = false
+    /// `debug/lastfm-builtin-pro` 盖上去的:true = 当作已开通,false = 当作未开通,nil = 没盖。
+    private(set) var builtinProDebugOverride: Bool?
+    /// `debug/lastfm-key-source` 盖上去的账号卡标注:true = 当作内置 key 换的 session,false = 当作自己的 key,nil = 没盖。
+    @Published private(set) var keySourceDebugOverride: Bool?
+    static let builtinProDefaultsKey = "np:lastfmBuiltinPro"
+
     private var timer: Timer?
     /// 派出的那次后台读还没回来;没回来就不再派(磁盘卡住时不堆积)。
     private var readInFlight = false
@@ -126,6 +140,10 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         t.tolerance = 2
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        if let data = UserDefaults.standard.data(forKey: Self.builtinProDefaultsKey) {
+            builtinProVerdict = try? JSONDecoder().decode(LastfmBuiltinPro.Verdict.self, from: data)
+        }
+        publishBuiltinPro()
         refresh()
     }
 
@@ -180,8 +198,72 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         } else {
             state = .unknown
         }
+        if builtinKeyState == .rejected, state == .ok { builtinProForce = true }
         if state != builtinKeyState { builtinKeyState = state }
     }
+
+    /// 内置 key 的指纹;没有内置 key 时 nil。
+    private var builtinFingerprint: String? { LastfmAppKeys.builtin.map { LastfmKeyPolicy.fingerprint($0.key) } }
+
+    private func publishBuiltinPro() {
+        let shown: Bool?
+        if let forced = builtinProDebugOverride {
+            shown = forced
+        } else if let fp = builtinFingerprint, let v = builtinProVerdict, v.matches(fp: fp, account: LastfmAppKeys.builtinAccount) {
+            shown = v.pro
+        } else {
+            shown = nil
+        }
+        if shown != builtinPro { builtinPro = shown }
+    }
+
+    /// 账号卡标着「内置 API Key」时调:Pro 结论没有、旧过 `LastfmBuiltinPro.ttl`、或内置 key 刚从被拒恢复,就问 Last.fm 一次
+    /// (`LastfmAppKeys.checkBuiltinPro`)。应答顺带当一次内置 key 的探测结论。见 12 章决策 104。
+    func refreshBuiltinProIfStale() {
+        guard let fp = builtinFingerprint, builtinProDebugOverride == nil, !builtinProInFlight else { return }
+        let account = LastfmAppKeys.builtinAccount
+        guard LastfmBuiltinPro.due(cached: builtinProVerdict, fp: fp, account: account, lastFailure: builtinProFailedAt,
+                                   force: builtinProForce, now: Date()) else { return }
+        builtinProInFlight = true
+        Task { [weak self] in
+            let answer = await LastfmAppKeys.checkBuiltinPro()
+            guard let self else { return }
+            self.builtinProInFlight = false
+            let now = Date()
+            switch answer {
+            case let .accepted(pro):
+                self.builtinProForce = false
+                self.builtinProFailedAt = nil
+                let verdict = LastfmBuiltinPro.Verdict(pro: pro, at: now.timeIntervalSince1970, fp: fp, account: account)
+                self.builtinProVerdict = verdict
+                if let data = try? JSONEncoder().encode(verdict) {
+                    UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)
+                }
+                self.probedBuiltin = (false, now)
+            case .rejected:
+                self.builtinProFailedAt = now
+                self.probedBuiltin = (true, now)
+            case nil:
+                self.builtinProFailedAt = now
+            }
+            self.publishBuiltinKeyState()
+            self.publishBuiltinPro()
+        }
+    }
+
+    /// 本机验证用(`debug/lastfm-builtin-pro`):true = 当作已开通 Pro,false = 当作未开通,nil = 撤掉、交还查到的结论。
+    func setBuiltinProDebugOverride(pro: Bool?) {
+        builtinProDebugOverride = pro
+        publishBuiltinPro()
+    }
+
+    /// 本机验证用(`debug/lastfm-key-source`):只换账号卡上标的是哪把 key,不改写入用的 key。
+    func setKeySourceDebugOverride(builtin: Bool?) {
+        keySourceDebugOverride = builtin
+    }
+
+    /// 什么时候问的 Pro 结论(Unix 秒);没有就 nil。`debug/state` 用。
+    var builtinProCheckedAt: Double? { builtinProVerdict?.at }
 
     /// 账号页开着时调:内置 key 的结论没有、或旧过 `builtinProbeInterval`,就问 Last.fm 一次。没登录的用户引擎不用内置 key,
     /// 只有这里会去探;探测只在页面开着时发,不在后台按时跑。

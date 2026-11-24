@@ -505,6 +505,12 @@ enum DebugDeepLinks {
         case let .lastfmBuiltin(rejected):
             LastfmMirrorStatusWatcher.shared.setBuiltinDebugOverride(rejected: rejected)
             logger.notice("debug lastfm builtin override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public)")
+        case let .lastfmBuiltinPro(pro):
+            LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
+            logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
+        case let .lastfmKeySource(builtin):
+            LastfmMirrorStatusWatcher.shared.setKeySourceDebugOverride(builtin: builtin)
+            logger.notice("debug lastfm key source override=\(builtin.map { $0 ? "builtin" : "own" } ?? "auto", privacy: .public)")
         case let .lastfmWizard(editingKeys):
             AppActions.shared.requestLastfmWizard(editingKeys: editingKeys)
             logger.notice("debug lastfm wizard open keys=\(editingKeys, privacy: .public)")
@@ -552,6 +558,11 @@ enum DebugDeepLinks {
         out["builtinKeyRejected"] = watcher.info?.builtinKeyRejected ?? false
         out["builtinKeyState"] = "\(watcher.builtinKeyState)"
         out["scrobbleKeySource"] = config.lastfmScrobbleKeySource
+        out["keySourceDebugOverride"] = watcher.keySourceDebugOverride.map { ($0 ? "builtin" : "own") as Any } ?? NSNull()
+        out["builtinPro"] = watcher.builtinPro.map { $0 as Any } ?? NSNull()
+        out["builtinProCheckedAt"] = watcher.builtinProCheckedAt.map { $0 as Any } ?? NSNull()
+        out["builtinProDebugOverride"] = watcher.builtinProDebugOverride.map { $0 as Any } ?? NSNull()
+        out["builtinAccount"] = LastfmAppKeys.builtinAccount
         let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
         out["readKeyIsBuiltin"] = LastfmAppKeys.builtin.map { LastfmAppKeys.readKey(own: own) == $0.key } ?? false
         return out

@@ -33,12 +33,28 @@ func TestDecodeLastfmAppBlobMatchesScriptVector(t *testing.T) {
 	}
 }
 
+// `lastfm-app-blob.py --encode` 带上账号那一行的输出;Core 单测解同一个向量。
+const lastfmAppBlobAccountVector = "nmefZecDvi3jVld8jZZFIGO+mkCRLz+V46T1hCMHtU65tZpOxaDWXxmr4vcjlyI9qD8HCZxw/IsXpAb7f0dnMqf7CFL9ckEaP87gTDOs9pM="
+
+func TestDecodeLastfmAppBlobAcceptsAccountLine(t *testing.T) {
+	c, err := decodeLastfmAppBlob([]byte(lastfmAppBlobAccountVector))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.key != "0123456789abcdef0123456789abcdef" || c.secret != "fedcba9876543210fedcba9876543210" {
+		t.Fatalf("decoded %+v", c)
+	}
+}
+
 func TestDecodeLastfmAppBlobRejectsMalformed(t *testing.T) {
 	bad := map[string]string{
 		"不是 base64": "%%%",
 		"版本不认":      base64.StdEncoding.EncodeToString(xorMask([]byte("v2\nk\ns"))),
 		"少一段":       base64.StdEncoding.EncodeToString(xorMask([]byte("v1\nk"))),
 		"secret 为空": base64.StdEncoding.EncodeToString(xorMask([]byte("v1\nk\n"))),
+		"账号行为空":     base64.StdEncoding.EncodeToString(xorMask([]byte("v1\nk\ns\n"))),
+		"多一段":       base64.StdEncoding.EncodeToString(xorMask([]byte("v1\nk\ns\na\nb"))),
+		"账号里有空格":    base64.StdEncoding.EncodeToString(xorMask([]byte("v1\nk\ns\na b"))),
 		"key 里有空格":  encodeLastfmAppBlob("a b", "s"),
 		"没混淆的明文也不认": base64.StdEncoding.EncodeToString([]byte("v1\nk\ns")),
 	}

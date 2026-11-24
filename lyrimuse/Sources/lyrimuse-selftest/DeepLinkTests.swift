@@ -649,6 +649,17 @@ func runDeepLinkTests() {
                      .debug(.lastfmBuiltin(rejected: nil))], "debug: Last.fm 被拒的是哪把 key / 内置 key 状态")
         expectEqual(link("lyrimuse://debug/lastfm-status?state=key-rejected&key=other") == nil
                     && link("lyrimuse://debug/lastfm-builtin?state=pro") == nil, true, "debug: key / 内置状态认不出的不认")
+        expectEqual([link("lyrimuse://debug/lastfm-builtin-pro?state=Pro"), link("lyrimuse://debug/lastfm-builtin-pro?state=free"),
+                     link("lyrimuse://debug/lastfm-builtin-pro?state=auto")],
+                    [.debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil))],
+                    "debug: 内置 key 当作已开通 / 未开通 Pro / 交还")
+        expectEqual([link("lyrimuse://debug/lastfm-key-source?state=builtin"), link("lyrimuse://debug/lastfm-key-source?state=OWN"),
+                     link("lyrimuse://debug/lastfm-key-source?state=auto")],
+                    [.debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil))],
+                    "debug: 账号卡当作内置 key / 自己的 key / 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-builtin-pro?state=rejected") == nil && link("lyrimuse://debug/lastfm-builtin-pro") == nil
+                    && link("lyrimuse://debug/lastfm-key-source?state=other") == nil, true,
+                    "debug: Pro 状态 / key 来源认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-wizard"), link("lyrimuse://debug/lastfm-wizard?keys=1"),
                      link("lyrimuse://debug/lastfm-wizard?keys=0"), link("lyrimuse://debug/Lastfm-Wizard?off=1&keys=1")],
                     [.debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)),
@@ -1112,6 +1123,8 @@ func runDeepLinkTests() {
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),
             .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
+            .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
+            .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),
             .debug(.onboardingStep(.background)), .debug(.onboardingStep(.displayMode)), .debug(.onboardingStep(.done)),

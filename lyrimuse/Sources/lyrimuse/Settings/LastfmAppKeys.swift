@@ -18,6 +18,9 @@ enum LastfmAppKeys {
         return LastfmBuiltinCredentials.decode(data)
     }()
 
+    /// 内置 key 所属的 Last.fm 账号:文件里写了用它,没写用 Core 的常量。查 Pro 状态用。
+    static var builtinAccount: String { builtin?.account ?? LastfmBuiltinCredentials.defaultAccount }
+
     static let fileURL = LyrimusePaths.configFile("lyrimuse-lastfm-keys.json")
 
     private static let lock = NSLock()
@@ -82,5 +85,29 @@ enum LastfmAppKeys {
         if cls == .keyRejected { return true }
         if (200..<300).contains(status), code == 0 { return false }
         return nil
+    }
+
+    enum BuiltinProAnswer: Equatable {
+        case rejected
+        case accepted(pro: Bool)
+    }
+
+    /// 不签名问一次内置 key 所属账号的 `user.getInfo`:内置 key 被拒,或收下并带回账号有没有订阅 Pro(`subscriber`)。
+    /// nil = 没问成(网络错误、构建里没有内置 key、应答里没有 `subscriber`)。
+    static func checkBuiltinPro() async -> BuiltinProAnswer? {
+        guard let b = builtin else { return nil }
+        var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!
+        comps.queryItems = [
+            URLQueryItem(name: "method", value: "user.getinfo"),
+            URLQueryItem(name: "user", value: builtinAccount),
+            URLQueryItem(name: "api_key", value: b.key),
+            URLQueryItem(name: "format", value: "json"),
+        ]
+        guard let url = comps.url, let (data, status) = try? await LastfmAuthFlow.auditedGet(url, operation: "user.getinfo") else {
+            return nil
+        }
+        if LastfmErrorClassifier.classify(httpStatus: status, body: data).0 == .keyRejected { return .rejected }
+        guard (200..<300).contains(status), let pro = LastfmBuiltinPro.subscriber(fromUserInfo: data) else { return nil }
+        return .accepted(pro: pro)
     }
 }
