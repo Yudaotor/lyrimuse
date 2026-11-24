@@ -318104,6 +318104,107 @@
           }
         }
       }
+    },
+    "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dient dazu, sich mit Serato DJ auf diesem Mac zu verbinden und den laufenden Titel samt Position zu lesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to connect to Serato DJ on this Mac and read the playing track and its position"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa para conectarse a Serato DJ en este Mac y leer la canción en reproducción y su posición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet de se connecter à Serato DJ sur ce Mac pour lire le morceau en cours et sa position"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस Mac पर Serato DJ से कनेक्ट करके चल रहा गीत और उसकी स्थिति पढ़ने के लिए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve per collegarsi a Serato DJ su questo Mac e leggere il brano in riproduzione e la sua posizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このMac上のSerato DJに接続して、再生中の曲と再生位置を読み取るために使用します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Mac의 Serato DJ에 연결해 재생 중인 노래와 재생 위치를 읽는 데 사용합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado para se conectar ao Serato DJ neste Mac e ler a música em reprodução e sua posição"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужно для подключения к Serato DJ на этом Mac, чтобы считывать текущий трек и положение воспроизведения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้เชื่อมต่อกับ Serato DJ บน Mac เครื่องนี้ เพื่ออ่านเพลงที่กำลังเล่นและตำแหน่งการเล่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu Mac’teki Serato DJ’e bağlanıp çalan parçayı ve konumunu okumak için kullanılır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібно для підʼєднання до Serato DJ на цьому Mac, щоб зчитувати пісню, що грає, і позицію відтворення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng để kết nối với Serato DJ trên máy Mac này, đọc bài hát đang phát và vị trí phát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於連線至這台 Mac 上的 Serato DJ，讀取正在播放的歌曲和進度"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

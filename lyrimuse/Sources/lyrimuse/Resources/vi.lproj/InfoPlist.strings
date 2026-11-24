@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "Lyrimuse cần đọc bài hát đang phát trong trình phát và trình duyệt để hiển thị lời đồng bộ.";
 "NSAudioCaptureUsageDescription" = "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm ở notch nhảy theo nhạc. Không lưu âm thanh";
+"NSLocalNetworkUsageDescription" = "Dùng để kết nối với Serato DJ trên máy Mac này, đọc bài hát đang phát và vị trí phát";

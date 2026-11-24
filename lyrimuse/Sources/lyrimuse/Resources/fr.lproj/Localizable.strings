@@ -2379,6 +2379,7 @@
 "玻璃浓淡" = "Densité du verre";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Utilisez « Importer un dossier de paroles… » ou définissez un dossier surveillé ci-dessous";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号" = "Aide à améliorer Lyrimuse : version, système, fonctions utilisées et rapports de plantage. Jamais de titres ni de comptes";
+"用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度" = "Permet de se connecter à Serato DJ sur ce Mac pour lire le morceau en cours et sa position";
 "用当前配色覆盖" = "Remplacer par les couleurs actuelles";
 "用户名下方显示" = "Sous votre nom";
 "用这一期的真实数据看看推送在这个平台上的样子" = "Voyez l’aspect d’un push sur cette plateforme avec les données réelles de cette période";

@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "Lyrimuse deve inviare Apple Event ai player e ai browser per leggere il brano in riproduzione e mostrare il testo sincronizzato.";
 "NSAudioCaptureUsageDescription" = "Lyrimuse legge solo il volume del player perché l’onda audio del notch segua la musica. Nessun audio viene salvato";
+"NSLocalNetworkUsageDescription" = "Serve per collegarsi a Serato DJ su questo Mac e leggere il brano in riproduzione e la sua posizione";

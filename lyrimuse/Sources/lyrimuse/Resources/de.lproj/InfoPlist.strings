@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "Lyrimuse muss Apple Events an Medienplayer und Browser senden, um den aktuellen Titel zu lesen und synchronen Liedtext anzuzeigen.";
 "NSAudioCaptureUsageDescription" = "Lyrimuse liest nur die Lautstärke des Players, damit die Audiowelle in der Notch der Musik folgt. Es wird kein Ton gespeichert";
+"NSLocalNetworkUsageDescription" = "Dient dazu, sich mit Serato DJ auf diesem Mac zu verbinden und den laufenden Titel samt Position zu lesen";

@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "Lyrimuse’un eşzamanlı şarkı sözlerini gösterebilmesi için çalarlarda ve tarayıcılarda çalan parçayı okuması gerekir";
 "NSAudioCaptureUsageDescription" = "Lyrimuse, çentikteki ses dalgasının müzikle hareket etmesi için yalnızca çaların ses düzeyini okur. Ses kaydedilmez";
+"NSLocalNetworkUsageDescription" = "Bu Mac’teki Serato DJ’e bağlanıp çalan parçayı ve konumunu okumak için kullanılır";

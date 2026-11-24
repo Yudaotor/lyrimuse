@@ -1023,6 +1023,16 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
          系统不弹框、tap 只读到静音。英文原文,译文同上一条走 InfoPlist.strings。 -->
     <key>NSAudioCaptureUsageDescription</key>
     <string>Lyrimuse reads only the player’s volume so the notch audio wave moves with the music. No audio is saved</string>
+    <!-- 系统弹「本地网络」授权框时的用途说明:Serato DJ 开着时 SeratoRemote 在本机发布 _SeratoIOSRemote._tcp、
+         只听回环,系统照样按本地网络操作弹框(02 章决策 302)。英文原文,译文同上走 InfoPlist.strings。
+         NSBonjourServices 列出注册或浏览的 Bonjour 服务类型(Apple TN3179 把注册和浏览同列),跟
+         SeratoRemote.serviceType 必须一致。 -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Used to connect to Serato DJ on this Mac and read the playing track and its position</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_SeratoIOSRemote._tcp</string>
+    </array>
     <!-- 给"连接 Last.fm 账号"这一步的浏览器授权做自动回跳用
          (见 LastfmAuthFlow.authorizeURL 的 cb= 参数 + AppDelegate 的 GetURL 事件
          处理)——注册这个 scheme 之后,授权页跳转到 lyrimuse://lastfm-auth-callback

@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。";
 "NSAudioCaptureUsageDescription" = "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音";
+"NSLocalNetworkUsageDescription" = "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度";

@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "सिंक किए गए बोल दिखाने के लिए Lyrimuse को प्लेयर और ब्राउज़र में चल रहा गीत पढ़ना होता है";
 "NSAudioCaptureUsageDescription" = "Lyrimuse सिर्फ़ प्लेयर का वॉल्यूम पढ़ता है, ताकि नॉच का ऑडियो वेव संगीत के साथ थिरके। कोई ऑडियो सहेजा नहीं जाता";
+"NSLocalNetworkUsageDescription" = "इस Mac पर Serato DJ से कनेक्ट करके चल रहा गीत और उसकी स्थिति पढ़ने के लिए";

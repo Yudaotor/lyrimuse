@@ -2,3 +2,4 @@
 
 "NSAppleEventsUsageDescription" = "O Lyrimuse precisa enviar Apple Events a players e navegadores para ler a música em reprodução e mostrar a letra sincronizada.";
 "NSAudioCaptureUsageDescription" = "O Lyrimuse lê apenas o volume do player para que a onda sonora do notch acompanhe a música. Nenhum áudio é salvo";
+"NSLocalNetworkUsageDescription" = "Usado para se conectar ao Serato DJ neste Mac e ler a música em reprodução e sua posição";

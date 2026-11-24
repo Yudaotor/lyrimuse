@@ -370,6 +370,12 @@ func runSeratoRemoteTests() {
         expectEqual(remote.split(separator: "\n").contains { $0.contains("logger") && $0.contains("authKey") }, false,
                     "Serato 遥控契约: 认证常量不进日志")
         expectEqual(sourceHas(remote, "/Control/"), false, "Serato 遥控契约: 不发控制")
+        let buildScript = code("../build.sh")
+        expectEqual([sourceHas(buildScript, "<key>NSLocalNetworkUsageDescription</key>"),
+                     sourceHas(buildScript, "<key>NSBonjourServices</key> <array> <string>\(SeratoRemote.serviceType)</string> </array>"),
+                     sourceHas(code("../Localization/generate-strings.py"), "\"NSLocalNetworkUsageDescription\":")],
+                    [true, true, true],
+                    "Serato 遥控契约: Info.plist 有本地网络授权框的用途说明(各语言走 InfoPlist.strings),NSBonjourServices 列着发布的服务类型")
         let client = code("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual(sourceHas(sourceBody("private static func rawSnapshot(", in: client),
                               "SeratoRemote.shared.noteAppRunning(seratoWanted && SeratoPlayerInfo.isRunning())"),
