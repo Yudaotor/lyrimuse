@@ -192,7 +192,7 @@
 "Last.fm 拒绝了 API Key" = "Last.fm ha rifiutato la API Key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm rifiuta gli scrobble, quindi lo scrobbling è in pausa. L’autorizzazione potrebbe essere stata revocata sul sito di Last.fm";
 "Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz" = "Ora Last.fm richiede che il titolare della API Key sia abbonato a Last.fm Pro. Riprende automaticamente dopo l’abbonamento, oppure puoi passare a ListenBrainz";
-"Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" = "Last.fm richiede che il titolare della API Key sia abbonato a Pro. Il servizio riprende quando la API Key integrata passa a Pro. I membri Pro possono usare la propria API Key";
+"Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" = "Last.fm richiede un abbonamento a Pro. Il servizio riprende quando la API Key integrata passa a Pro. I membri Pro possono usare la propria API Key";
 "Last.fm 账号" = "Account Last.fm";
 "Last.fm 账号建议" = "Suggerimenti per l’account Last.fm";
 "Last.fm 返回错误：%@" = "Last.fm ha restituito un errore: %@";
@@ -2571,7 +2571,7 @@
 "腾讯音乐旗下的音乐 App" = "Un’app di musica di Tencent Music";
 "腾讯音乐旗下的音乐平台" = "Servizio musicale di Tencent Music";
 "自 %@ 起" = "Dal %@";
-"自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key" = "Dal 1° dicembre 2026 Last.fm richiede che il titolare della API Key sia abbonato a Pro. I membri Pro possono usare la propria API Key";
+"自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key" = "Dal 1° dicembre 2026 Last.fm richiede un abbonamento a Pro. I membri Pro possono usare la propria API Key";
 "自动" = "Auto";
 "自动 Scrobble" = "Scrobble automatico";
 "自动下载并安装" = "Scarica e installa automaticamente";

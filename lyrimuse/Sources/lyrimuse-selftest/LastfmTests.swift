@@ -3337,10 +3337,15 @@ func runLastfmTests() {
                     && sourceHas(sponsorNote, "lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
                     && sourceHas(sponsorNote, "lastfmSponsorNoteDismissed = true")
                     && sourceHas(sponsorNote, ".keepingLastfmTermsTogether")
+                    && sourceHas(sponsorNote, "SettingsCard(cornerRadius: 18) {")
+                    && sourceHas(sponsorNote, "SettingsRawRow(insetToText: true, icon:")
+                    && sourceHas(sponsorNote, ".background { LastfmGlassGlow() }")
                     && sourceHas(tab, "@AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed")
                     && sourceHas(watcher, #"static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed""#)
                     && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
-                    "赞助说明(契约): 挂在账号卡下面,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
+                    "赞助说明(契约): 挂在账号卡下面、自成一张跟账号卡同样式的卡,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
+        expectEqual(sourceHas(tab, "持有人订阅 Pro") || sourceHas(sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift"), "持有人订阅 Pro"), false,
+                    "赞助说明(契约): 欢迎卡、赞助说明和内置 key 被拒的说明只说「要求订阅 Pro」,不写「API Key 持有人」")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")

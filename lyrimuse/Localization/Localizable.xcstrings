@@ -315479,103 +315479,103 @@
         }
       }
     },
-    "自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key" : {
+    "自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ab dem 1. Dezember 2026 verlangt Last.fm, dass der Inhaber des API Key Pro abonniert. Pro-Mitglieder können ihren eigenen API Key verwenden"
+            "value" : "Ab dem 1. Dezember 2026 verlangt Last.fm ein Pro-Abo. Pro-Mitglieder können ihren eigenen API Key verwenden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As of December 1, 2026, Last.fm requires API key owners to subscribe to Pro. Pro members can use their own API key"
+            "value" : "As of December 1, 2026, Last.fm requires a Pro subscription. Pro members can use their own API key"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde el 1 de diciembre de 2026, Last.fm exige que el titular de la API Key esté suscrito a Pro. Los miembros Pro pueden usar su propia API Key"
+            "value" : "Desde el 1 de diciembre de 2026, Last.fm exige una suscripción a Pro. Los miembros Pro pueden usar su propia API Key"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À partir du 1er décembre 2026, Last.fm exige que le titulaire de l’API Key soit abonné à Pro. Les membres Pro peuvent utiliser leur propre API Key"
+            "value" : "À partir du 1er décembre 2026, Last.fm exige un abonnement Pro. Les membres Pro peuvent utiliser leur propre API Key"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 दिसंबर 2026 से Last.fm, API Key के मालिक से Pro की सदस्यता माँगता है। Pro सदस्य अपनी API Key इस्तेमाल कर सकते हैं"
+            "value" : "1 दिसंबर 2026 से Last.fm, Pro की सदस्यता माँगता है। Pro सदस्य अपनी API Key इस्तेमाल कर सकते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dal 1° dicembre 2026 Last.fm richiede che il titolare della API Key sia abbonato a Pro. I membri Pro possono usare la propria API Key"
+            "value" : "Dal 1° dicembre 2026 Last.fm richiede un abbonamento a Pro. I membri Pro possono usare la propria API Key"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026年12月1日以降、Last.fmはAPI Keyの所有者にProの購読を求めています。Proメンバーは自分のAPI Keyを使用できます"
+            "value" : "2026年12月1日以降、Last.fmはProの購読を求めています。Proメンバーは自分のAPI Keyを使用できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026년 12월 1일부터 Last.fm은 API Key 소유자에게 Pro 구독을 요구합니다. Pro 회원은 자신의 API Key를 사용할 수 있습니다"
+            "value" : "2026년 12월 1일부터 Last.fm은 Pro 구독을 요구합니다. Pro 회원은 자신의 API Key를 사용할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A partir de 1º de dezembro de 2026, o Last.fm exige que o titular da API Key assine o Pro. Membros Pro podem usar a própria API Key"
+            "value" : "A partir de 1º de dezembro de 2026, o Last.fm exige assinatura do Pro. Membros Pro podem usar a própria API Key"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С 1 декабря 2026 года Last.fm требует, чтобы владелец API Key был подписан на Pro. Участники Pro могут использовать свой API Key"
+            "value" : "С 1 декабря 2026 года Last.fm требует подписку Pro. Участники Pro могут использовать свой API Key"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 Last.fm กำหนดให้เจ้าของ API Key ต้องสมัคร Pro สมาชิก Pro ใช้ API Key ของตัวเองได้"
+            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 Last.fm กำหนดให้ต้องสมัคร Pro สมาชิก Pro ใช้ API Key ของตัวเองได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Aralık 2026’dan itibaren Last.fm, API Key sahibinin Pro aboneliği olmasını şart koşuyor. Pro üyeler kendi API Key’lerini kullanabilir"
+            "value" : "1 Aralık 2026’dan itibaren Last.fm Pro aboneliğini şart koşuyor. Pro üyeler kendi API Key’lerini kullanabilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "З 1 грудня 2026 року Last.fm вимагає, щоб власник API Key мав підписку Pro. Учасники Pro можуть використовувати свій API Key"
+            "value" : "З 1 грудня 2026 року Last.fm вимагає підписку Pro. Учасники Pro можуть використовувати свій API Key"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Từ ngày 1/12/2026, Last.fm yêu cầu người sở hữu API Key đăng ký Pro. Thành viên Pro có thể dùng API Key của mình"
+            "value" : "Từ ngày 1/12/2026, Last.fm yêu cầu đăng ký Pro. Thành viên Pro có thể dùng API Key của mình"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key"
+            "value" : "自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人訂閱 Pro。Pro 會員可使用自己的 API Key"
+            "value" : "自 2026 年 12 月 1 日起，Last.fm 要求訂閱 Pro。Pro 會員可使用自己的 API Key"
           }
         }
       }
@@ -315984,103 +315984,103 @@
         }
       }
     },
-    "Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" : {
+    "Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm verlangt, dass der Inhaber des API Key Pro abonniert. Sobald der integrierte API Key Pro hat, geht es automatisch weiter. Pro-Mitglieder können ihren eigenen API Key verwenden"
+            "value" : "Last.fm verlangt ein Pro-Abo. Sobald der integrierte API Key Pro hat, geht es automatisch weiter. Pro-Mitglieder können ihren eigenen API Key verwenden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm requires API key owners to subscribe to Pro. Service resumes once the built-in API key is upgraded. Pro members can use their own API key"
+            "value" : "Last.fm requires a Pro subscription. Service resumes once the built-in API key is upgraded. Pro members can use their own API key"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm exige que el titular de la API Key esté suscrito a Pro. Se reanudará cuando la API Key integrada pase a Pro. Los miembros Pro pueden usar su propia API Key"
+            "value" : "Last.fm exige una suscripción a Pro. Se reanudará cuando la API Key integrada pase a Pro. Los miembros Pro pueden usar su propia API Key"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm exige que le titulaire de l’API Key soit abonné à Pro. Le service reprendra dès que l’API Key intégrée passera à Pro. Les membres Pro peuvent utiliser leur propre API Key"
+            "value" : "Last.fm exige un abonnement Pro. Le service reprendra dès que l’API Key intégrée passera à Pro. Les membres Pro peuvent utiliser leur propre API Key"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm, API Key के मालिक से Pro की सदस्यता माँगता है। बिल्ट-इन API Key को Pro मिलते ही यह अपने-आप फिर से चालू हो जाएगा। Pro सदस्य अपनी API Key इस्तेमाल कर सकते हैं"
+            "value" : "Last.fm, Pro की सदस्यता माँगता है। बिल्ट-इन API Key को Pro मिलते ही यह अपने-आप फिर से चालू हो जाएगा। Pro सदस्य अपनी API Key इस्तेमाल कर सकते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm richiede che il titolare della API Key sia abbonato a Pro. Il servizio riprende quando la API Key integrata passa a Pro. I membri Pro possono usare la propria API Key"
+            "value" : "Last.fm richiede un abbonamento a Pro. Il servizio riprende quando la API Key integrata passa a Pro. I membri Pro possono usare la propria API Key"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmはAPI Keyの所有者にProの購読を求めています。内蔵API KeyがProになると自動的に再開します。Proメンバーは自分のAPI Keyを使用できます"
+            "value" : "Last.fmはProの購読を求めています。内蔵API KeyがProになると自動的に再開します。Proメンバーは自分のAPI Keyを使用できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm은 API Key 소유자에게 Pro 구독을 요구합니다. 내장 API Key가 Pro로 전환되면 자동으로 재개되며, Pro 회원은 자신의 API Key를 사용할 수 있습니다"
+            "value" : "Last.fm은 Pro 구독을 요구합니다. 내장 API Key가 Pro로 전환되면 자동으로 재개되며, Pro 회원은 자신의 API Key를 사용할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Last.fm exige que o titular da API Key assine o Pro. Tudo volta automaticamente quando a API Key integrada tiver Pro. Membros Pro podem usar a própria API Key"
+            "value" : "O Last.fm exige assinatura do Pro. Tudo volta automaticamente quando a API Key integrada tiver Pro. Membros Pro podem usar a própria API Key"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm требует, чтобы владелец API Key был подписан на Pro. Работа возобновится, когда встроенный API Key получит Pro. Участники Pro могут использовать свой API Key"
+            "value" : "Last.fm требует подписку Pro. Работа возобновится, когда встроенный API Key получит Pro. Участники Pro могут использовать свой API Key"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm กำหนดให้เจ้าของ API Key ต้องสมัคร Pro จะกลับมาทำงานเองเมื่อ API Key ในตัวได้ Pro สมาชิก Pro ใช้ API Key ของตัวเองได้"
+            "value" : "Last.fm กำหนดให้ต้องสมัคร Pro จะกลับมาทำงานเองเมื่อ API Key ในตัวได้ Pro สมาชิก Pro ใช้ API Key ของตัวเองได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm, API Key sahibinin Pro aboneliği olmasını şart koşuyor. Yerleşik API Key Pro’ya geçince otomatik olarak devam eder. Pro üyeler kendi API Key’lerini kullanabilir"
+            "value" : "Last.fm Pro aboneliğini şart koşuyor. Yerleşik API Key Pro’ya geçince otomatik olarak devam eder. Pro üyeler kendi API Key’lerini kullanabilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm вимагає, щоб власник API Key мав підписку Pro. Роботу буде відновлено, щойно вбудований API Key отримає Pro. Учасники Pro можуть використовувати свій API Key"
+            "value" : "Last.fm вимагає підписку Pro. Роботу буде відновлено, щойно вбудований API Key отримає Pro. Учасники Pro можуть використовувати свій API Key"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm yêu cầu người sở hữu API Key đăng ký Pro. Sẽ tự hoạt động lại khi API Key tích hợp có Pro. Thành viên Pro có thể dùng API Key của mình"
+            "value" : "Last.fm yêu cầu đăng ký Pro. Sẽ tự hoạt động lại khi API Key tích hợp có Pro. Thành viên Pro có thể dùng API Key của mình"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"
+            "value" : "Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 要求 API Key 持有人訂閱 Pro。內建 API Key 開通後自動恢復，Pro 會員可使用自己的 API Key"
+            "value" : "Last.fm 要求訂閱 Pro。內建 API Key 開通後自動恢復，Pro 會員可使用自己的 API Key"
           }
         }
       }

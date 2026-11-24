@@ -119,7 +119,7 @@ struct LastfmKeyRejectedSuggestionRow: View {
 struct LastfmBuiltinKeyRejectedSuggestionRow: View {
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("内置 API Key 未开通 Pro"),
-                                  detail: L10n.t("Last.fm 要求 API Key 持有人订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key")) {
+                                  detail: L10n.t("Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key")) {
             Button(L10n.t("使用自己的 API Key")) {
                 AppActions.shared.requestLastfmWizard(editingKeys: true)
                 AppActions.shared.requestSettings(.account(.lastfm))
