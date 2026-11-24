@@ -31,7 +31,7 @@ enum LastfmAuthError: Error, LocalizedError {
         switch self {
         case .api(let msg): return String(format: L10n.t("Last.fm 返回错误：%@"), msg)
         case .parse: return L10n.t("解析 Last.fm 响应失败")
-        case .keyRejected: return L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz")
+        case .keyRejected: return L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz")
         }
     }
 

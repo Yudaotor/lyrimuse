@@ -1653,7 +1653,7 @@ struct AccountLinkingTab: View {
             VStack(spacing: 10) {
                 lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
                     .foregroundStyle(.red)
-                Text(L10n.t("Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
+                Text(L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key").keepingLastfmTermsTogether)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -1684,9 +1684,9 @@ struct AccountLinkingTab: View {
     private func lastfmProNote(showsRequirement: Bool) -> some View {
         VStack(spacing: 6) {
             if showsRequirement {
-                Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
+                Text(L10n.t("12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
             }
-            Text(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持").keepingLastfmTermsTogether)
+            Text(L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响").keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { openSponsorPage() }
                 .buttonStyle(.link)
         }
@@ -1703,7 +1703,7 @@ struct AccountLinkingTab: View {
 
     @AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed = false
 
-    /// 已连接时账号卡下面单独一张卡:Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),「赞助」接在第二段末尾,
+    /// 已连接时账号卡下面单独一张卡:Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),第一段加粗当标题行,「赞助 Pro 订阅」接在第二段末尾,
     /// 「隐藏」在卡内右上角。卡片样式、圆角和背后的色光跟账号卡一致。显示条件见 `LastfmKeyBadge.showsSponsorNote`:
     /// 只有个人 key 已开通 Pro 时不显示;点「隐藏」记进本机偏好,之后不再显示。
     @ViewBuilder
@@ -1714,7 +1714,8 @@ struct AccountLinkingTab: View {
                 SettingsRawRow(insetToText: true, icon: "heart") {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
+                            Text(L10n.t("12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
+                                .fontWeight(.semibold)
                             Text(lastfmSponsorNoteText)
                         }
                         .font(.system(size: 12))
@@ -1736,10 +1737,10 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 第二段说明后面接一个强调色的「赞助」链接,跟着文字折行。
+    /// 第二段说明后面接一个强调色的「赞助 Pro 订阅」链接,跟着文字折行。
     private var lastfmSponsorNoteText: AttributedString {
-        var text = AttributedString(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持").keepingLastfmTermsTogether + "  ")
-        var link = AttributedString(L10n.t("赞助"))
+        var text = AttributedString(L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响").keepingLastfmTermsTogether + "  ")
+        var link = AttributedString(L10n.t("赞助 Pro 订阅"))
         link.link = FeedbackLinks.donatePageURL(language: L10n.current)
         link.swiftUI.foregroundColor = .accentColor
         text += link
@@ -1919,7 +1920,7 @@ struct AccountLinkingTab: View {
                 lastfmStatusWithActions {
                     lastfmStatusDot(.red, L10n.t("内置 API Key 未开通 Pro"))
                         .foregroundStyle(.red)
-                        .help(L10n.t("Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"))
+                        .help(L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key"))
                 } actions: {
                     Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
                     Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
@@ -1982,7 +1983,7 @@ struct AccountLinkingTab: View {
                 }
             }
             .foregroundStyle(.red)
-            .help(L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz"))
+            .help(L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz"))
             Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
             Button(L10n.t("断开…")) { showLastfmDisconnectConfirm = true }
         }

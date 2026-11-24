@@ -61,7 +61,7 @@ final class LastfmMirrorNotifier {
         case .builtinKeyRejected:
             content.body = L10n.t("内置 API Key 未开通 Pro") + "\n" + L10n.t("Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复")
         case .keyRejected:
-            content.body = L10n.t("Last.fm 拒绝了 API Key") + "\n" + L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz")
+            content.body = L10n.t("Last.fm 拒绝了 API Key") + "\n" + L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz")
         case .authRevoked:
             content.body = L10n.t("授权已失效，Scrobble 已暂停") + "\n" + L10n.t("点按此处前往设置重新连接")
         }

@@ -133,6 +133,7 @@
 "/ %@ 页" = "of %@";
 "1. 在 Pear Desktop 的「插件」菜单中打开「API 服务器 [测试]」，勾选「已启用」" = "1. In Pear Desktop’s Plugins menu, open API Server [Beta] and check Enabled";
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. In LX Music, open Settings and find Open API";
+"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "From December 1, Last.fm only accepts API keys from Pro members";
 "2. 勾选「启用开放 API 服务」" = "2. Check Enable Open API service";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. The first time Lyrimuse connects, click Allow in the window Pear Desktop shows";
 "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "Starting December 1, 2026, creating and using an API key requires a Last.fm Pro subscription";
@@ -191,8 +192,6 @@
 "Last.fm 或 ListenBrainz" = "Last.fm or ListenBrainz";
 "Last.fm 拒绝了 API Key" = "Last.fm rejected the API key";
 "Last.fm 拒绝写入，Scrobble 已暂停，授权可能已在网站上被撤销" = "Last.fm is rejecting scrobbles, so scrobbling is paused. Your authorization may have been revoked on the Last.fm website";
-"Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz" = "Last.fm now requires API key owners to subscribe to Last.fm Pro. It resumes automatically once you subscribe, or you can switch to ListenBrainz";
-"Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" = "Last.fm requires a Pro subscription. Service resumes once the built-in API key is upgraded. Pro members can use their own API key";
 "Last.fm 账号" = "Last.fm Account";
 "Last.fm 账号建议" = "Last.fm Account Suggestions";
 "Last.fm 返回错误：%@" = "Last.fm returned an error: %@";
@@ -205,7 +204,6 @@
 "Lyrimuse 将向此地址 POST 一段 JSON，包含 app、event（如 weekly_digest）、title、body、sent_at，适用于对接 Home Assistant、n8n 或自建服务" = "Lyrimuse POSTs JSON to this URL with app, event (such as weekly_digest), title, body and sent_at. Suitable for Home Assistant, n8n or your own service";
 "Lyrimuse 将显示正在播放的 App 的歌词，之后可随时在设置中更改" = "Lyrimuse shows lyrics for whichever app is playing. You can change this in Settings any time";
 "Lyrimuse 无法写入以下位置，歌词引擎因此无法启动：" = "Lyrimuse can’t write to these locations, so the lyrics engine can’t start:";
-"Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持" = "Lyrimuse is an open-source project with no revenue and cannot cover a monthly subscription. With sponsorship, the built-in API key will be upgraded to Pro for all users. Thank you for your support";
 "Lyrimuse 标识" = "Lyrimuse Logo";
 "Lyrimuse 正在从临时位置运行" = "Lyrimuse is running from a temporary location";
 "Lyrimuse 正在从磁盘映像运行" = "Lyrimuse is running from a disk image";
@@ -530,6 +528,7 @@
 "作为浏览器源叠加到直播画面，宽高设为 OBS 画布尺寸" = "Overlay the lyrics on your stream as a browser source. Set its width and height to your OBS canvas size";
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Applies to the lyrics, header, and playback controls. Auto switches between light and dark based on the background’s brightness";
 "你" = "You";
+"你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro, or you can switch to ListenBrainz";
 "你的常听" = "Your top plays";
 "使用求助" = "Get Help";
 "使用相机扫描二维码" = "Scan the QR code with a camera";
@@ -654,6 +653,8 @@
 "内建屏幕" = "Built-in";
 "内置 API Key" = "Built-in API Key";
 "内置 API Key 未开通 Pro" = "Built-in API key requires Pro";
+"内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "The built-in API key doesn’t have Pro yet, so Last.fm has paused accepting scrobbles. It resumes automatically once it does. Pro members can switch to a personal API key";
+"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "The built-in API key doesn’t have Pro yet, so scrobbling and stats will pause from that date. Lyrimuse is free and open source, with no income to pay for Pro. If you’d like to sponsor the cost, everything resumes automatically for all users once the built-in API key has Pro, no action needed. Pro members can also switch to a personal API key and won’t be affected";
 "内部数据不是有效的 JSON，已取消保存" = "The data isn’t valid JSON, so nothing was saved";
 "写入" = "Write";
 "写入 config.json 失败：%@" = "Couldn’t write config.json: %@";
@@ -2571,7 +2572,6 @@
 "腾讯音乐旗下的音乐 App" = "A music app from Tencent Music";
 "腾讯音乐旗下的音乐平台" = "A music service from Tencent Music";
 "自 %@ 起" = "Since %@";
-"自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key" = "As of December 1, 2026, Last.fm requires a Pro subscription. Pro members can use their own API key";
 "自动" = "Auto";
 "自动 Scrobble" = "Automatic Scrobbling";
 "自动下载并安装" = "Download and Install Automatically";
@@ -2787,6 +2787,7 @@
 "账号信息" = "Account Info";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "The “××” in “Listening to ××” on your profile. Discord on iOS and the web ignores this and keeps showing the player\nWith Title or Artist here, “Shown Under Your Name” can’t show the player";
 "赞助" = "Sponsor";
+"赞助 Pro 订阅" = "Sponsor the Pro Subscription";
 "超薄" = "Ultra Thin";
 "越南 VNG 旗下的音乐平台" = "VNG’s music service from Vietnam";
 "足迹" = "Footprint";

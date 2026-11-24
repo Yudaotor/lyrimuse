@@ -202,7 +202,7 @@ struct RecentListensPanel: View {
             HStack { Spacer(); ProgressView().controlSize(.small); Spacer() }
                 .padding(.vertical, 24)
         } else if stats.keyRejected {
-            Text(L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz").keepingLastfmTermsTogether)
+            Text(L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz").keepingLastfmTermsTogether)
                 .font(.system(size: 12))
                 .foregroundStyle(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)

@@ -109,7 +109,7 @@ struct LastfmReconnectSuggestionRow: View {
 struct LastfmKeyRejectedSuggestionRow: View {
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("Last.fm 拒绝了 API Key"),
-                                  detail: L10n.t("Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz")) {
+                                  detail: L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz")) {
             Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
         }
     }
@@ -119,7 +119,7 @@ struct LastfmKeyRejectedSuggestionRow: View {
 struct LastfmBuiltinKeyRejectedSuggestionRow: View {
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("内置 API Key 未开通 Pro"),
-                                  detail: L10n.t("Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key")) {
+                                  detail: L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")) {
             Button(L10n.t("使用自己的 API Key")) {
                 AppActions.shared.requestLastfmWizard(editingKeys: true)
                 AppActions.shared.requestSettings(.account(.lastfm))

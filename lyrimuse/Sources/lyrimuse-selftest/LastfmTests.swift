@@ -3345,8 +3345,16 @@ func runLastfmTests() {
                     && sourceHas(watcher, #"static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed""#)
                     && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
                     "赞助说明(契约): 挂在账号卡下面、自成一张跟账号卡同样式的卡,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
-        expectEqual(sourceHas(tab, "持有人订阅 Pro") || sourceHas(sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift"), "持有人订阅 Pro"), false,
-                    "赞助说明(契约): 欢迎卡、赞助说明和内置 key 被拒的说明只说「要求订阅 Pro」,不写「API Key 持有人」")
+        expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
+                    && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(L10n.t(\"赞助 Pro 订阅\"))"), true,
+                    "赞助说明(契约): 卡里第一句加粗当标题行,第二句末尾的链接写「赞助 Pro 订阅」")
+        let lastfmL10nLiterals = [tab, sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift"),
+                                  sourceText("lyrimuse/Settings/LastfmAuthFlow.swift"), sourceText("lyrimuse/UI/RecentListensPanel.swift"),
+                                  sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")]
+            .flatMap { $0.components(separatedBy: "L10n.t(\"").dropFirst() }
+            .map { literal in String(literal.prefix(while: { $0 != "\"" })) }
+        expectEqual(lastfmL10nLiterals.filter { $0.contains("持有人") }, [],
+                    "赞助说明(契约): 欢迎卡、赞助说明和 key 被拒的说明(内置 key、个人 key)都不写「API Key 持有人」")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")

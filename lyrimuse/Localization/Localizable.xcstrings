@@ -310631,103 +310631,103 @@
         }
       }
     },
-    "Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz" : {
+    "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm verlangt jetzt, dass der Inhaber des API Key Last.fm Pro abonniert. Nach dem Abo geht es automatisch weiter, oder du wechselst zu ListenBrainz"
+            "value" : "Dein API Key hat kein Pro, daher nimmt Last.fm nichts mehr an. Mit einem Pro-Abo geht es automatisch weiter, oder du wechselst zu ListenBrainz"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm now requires API key owners to subscribe to Last.fm Pro. It resumes automatically once you subscribe, or you can switch to ListenBrainz"
+            "value" : "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro, or you can switch to ListenBrainz"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm ahora exige que el titular de la API Key esté suscrito a Last.fm Pro. Se reanuda automáticamente al suscribirte, o puedes pasarte a ListenBrainz"
+            "value" : "Tu API Key no tiene Pro, así que Last.fm ha dejado de aceptarla. Se reanuda automáticamente al suscribirte a Pro, o puedes pasarte a ListenBrainz"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm exige désormais que le titulaire de l’API Key soit abonné à Last.fm Pro. Tout reprend automatiquement après l’abonnement, ou vous pouvez passer à ListenBrainz"
+            "value" : "Votre API Key n’a pas Pro, Last.fm ne l’accepte donc plus. Tout reprend automatiquement après l’abonnement à Pro, ou vous pouvez passer à ListenBrainz"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm अब API Key के मालिक से Last.fm Pro की सदस्यता माँगता है। सदस्यता लेने के बाद यह अपने-आप फिर से चालू हो जाएगा, या आप ListenBrainz पर जा सकते हैं"
+            "value" : "आपकी API Key को Pro नहीं मिला है, इसलिए Last.fm ने इसे स्वीकार करना बंद कर दिया है। Pro की सदस्यता लेने के बाद यह अपने-आप फिर से चालू हो जाएगा, या आप ListenBrainz पर जा सकते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ora Last.fm richiede che il titolare della API Key sia abbonato a Last.fm Pro. Riprende automaticamente dopo l’abbonamento, oppure puoi passare a ListenBrainz"
+            "value" : "La tua API Key non ha Pro, quindi Last.fm ha smesso di accettarla. Riprende automaticamente dopo l’abbonamento a Pro, oppure puoi passare a ListenBrainz"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmは現在、API Keyの所有者にLast.fm Proの購読を求めています。購読すると自動的に再開します。ListenBrainzに切り替えることもできます"
+            "value" : "お使いのAPI KeyはProになっていないため、Last.fmが受け付けを停止しました。Proを購読すると自動的に再開します。ListenBrainzに切り替えることもできます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이제 Last.fm은 API Key 소유자에게 Last.fm Pro 구독을 요구합니다. 구독하면 자동으로 재개되며, ListenBrainz로 전환할 수도 있습니다"
+            "value" : "사용 중인 API Key가 Pro로 전환되지 않아 Last.fm이 수신을 중지했습니다. Pro를 구독하면 자동으로 재개되며, ListenBrainz로 전환할 수도 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Last.fm agora exige que o titular da API Key assine o Last.fm Pro. Tudo volta automaticamente depois da assinatura, ou você pode mudar para o ListenBrainz"
+            "value" : "Sua API Key não tem Pro, então o Last.fm parou de aceitá-la. Tudo volta automaticamente depois de assinar o Pro, ou você pode mudar para o ListenBrainz"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Теперь Last.fm требует, чтобы владелец API Key был подписан на Last.fm Pro. После оформления подписки всё возобновится автоматически, или можно перейти на ListenBrainz"
+            "value" : "Ваш API Key без Pro, поэтому Last.fm перестал его принимать. После оформления подписки Pro всё возобновится автоматически, или можно перейти на ListenBrainz"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตอนนี้ Last.fm กำหนดให้เจ้าของ API Key ต้องสมัคร Last.fm Pro เมื่อสมัครแล้วจะกลับมาทำงานเองโดยอัตโนมัติ หรือจะเปลี่ยนไปใช้ ListenBrainz ก็ได้"
+            "value" : "API Key ของคุณยังไม่ได้ Pro Last.fm จึงหยุดรับแล้ว เมื่อสมัคร Pro จะกลับมาทำงานเองโดยอัตโนมัติ หรือจะเปลี่ยนไปใช้ ListenBrainz ก็ได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm artık API Key sahibinin Last.fm Pro aboneliği olmasını şart koşuyor. Abone olduktan sonra otomatik olarak devam eder; ListenBrainz’e de geçebilirsiniz"
+            "value" : "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder; ListenBrainz’e de geçebilirsiniz"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тепер Last.fm вимагає, щоб власник API Key мав підписку Last.fm Pro. Після оформлення підписки все відновиться автоматично, або можна перейти на ListenBrainz"
+            "value" : "Ваш API Key не має Pro, тому Last.fm перестав його приймати. Після оформлення підписки Pro все відновиться автоматично, або можна перейти на ListenBrainz"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm hiện yêu cầu người sở hữu API Key đăng ký Last.fm Pro. Sau khi đăng ký sẽ tự động hoạt động lại, hoặc bạn có thể chuyển sang ListenBrainz"
+            "value" : "API Key của bạn chưa có Pro nên Last.fm đã ngừng nhận. Sau khi đăng ký Pro sẽ tự động hoạt động lại, hoặc bạn có thể chuyển sang ListenBrainz"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 现在要求 API Key 的持有人订阅 Last.fm Pro，订阅后自动恢复，也可改用 ListenBrainz"
+            "value" : "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 現在要求 API Key 的持有人訂閱 Last.fm Pro，訂閱後自動恢復，也可改用 ListenBrainz"
+            "value" : "你的 API Key 沒有開通 Pro，Last.fm 已停止接收。訂閱 Pro 後自動恢復，也可改用 ListenBrainz"
           }
         }
       }
@@ -315479,204 +315479,204 @@
         }
       }
     },
-    "自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key" : {
+    "12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ab dem 1. Dezember 2026 verlangt Last.fm ein Pro-Abo. Pro-Mitglieder können ihren eigenen API Key verwenden"
+            "value" : "Ab dem 1. Dezember akzeptiert Last.fm nur API Keys von Pro-Mitgliedern"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As of December 1, 2026, Last.fm requires a Pro subscription. Pro members can use their own API key"
+            "value" : "From December 1, Last.fm only accepts API keys from Pro members"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde el 1 de diciembre de 2026, Last.fm exige una suscripción a Pro. Los miembros Pro pueden usar su propia API Key"
+            "value" : "Desde el 1 de diciembre, Last.fm solo acepta API Keys de miembros Pro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À partir du 1er décembre 2026, Last.fm exige un abonnement Pro. Les membres Pro peuvent utiliser leur propre API Key"
+            "value" : "À partir du 1er décembre, Last.fm n’accepte que les API Keys des membres Pro"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 दिसंबर 2026 से Last.fm, Pro की सदस्यता माँगता है। Pro सदस्य अपनी API Key इस्तेमाल कर सकते हैं"
+            "value" : "1 दिसंबर से Last.fm सिर्फ़ Pro सदस्यों की API Key स्वीकार करता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dal 1° dicembre 2026 Last.fm richiede un abbonamento a Pro. I membri Pro possono usare la propria API Key"
+            "value" : "Dal 1° dicembre Last.fm accetta solo API Key di membri Pro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026年12月1日以降、Last.fmはProの購読を求めています。Proメンバーは自分のAPI Keyを使用できます"
+            "value" : "12月1日以降、Last.fmはProメンバーのAPI Keyのみ受け付けます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026년 12월 1일부터 Last.fm은 Pro 구독을 요구합니다. Pro 회원은 자신의 API Key를 사용할 수 있습니다"
+            "value" : "12월 1일부터 Last.fm은 Pro 회원의 API Key만 허용합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A partir de 1º de dezembro de 2026, o Last.fm exige assinatura do Pro. Membros Pro podem usar a própria API Key"
+            "value" : "A partir de 1º de dezembro, o Last.fm só aceita API Keys de membros Pro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С 1 декабря 2026 года Last.fm требует подписку Pro. Участники Pro могут использовать свой API Key"
+            "value" : "С 1 декабря Last.fm принимает только API Key участников Pro"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 Last.fm กำหนดให้ต้องสมัคร Pro สมาชิก Pro ใช้ API Key ของตัวเองได้"
+            "value" : "ตั้งแต่วันที่ 1 ธันวาคม Last.fm รับเฉพาะ API Key ของสมาชิก Pro"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Aralık 2026’dan itibaren Last.fm Pro aboneliğini şart koşuyor. Pro üyeler kendi API Key’lerini kullanabilir"
+            "value" : "1 Aralık’tan itibaren Last.fm yalnızca Pro üyelerin API Key’lerini kabul ediyor"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "З 1 грудня 2026 року Last.fm вимагає підписку Pro. Учасники Pro можуть використовувати свій API Key"
+            "value" : "З 1 грудня Last.fm приймає лише API Key учасників Pro"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Từ ngày 1/12/2026, Last.fm yêu cầu đăng ký Pro. Thành viên Pro có thể dùng API Key của mình"
+            "value" : "Từ ngày 1/12, Last.fm chỉ chấp nhận API Key của thành viên Pro"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自 2026 年 12 月 1 日起，Last.fm 要求订阅 Pro。Pro 会员可使用自己的 API Key"
+            "value" : "12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自 2026 年 12 月 1 日起，Last.fm 要求訂閱 Pro。Pro 會員可使用自己的 API Key"
+            "value" : "12 月 1 日起，Last.fm 只接受 Pro 會員的 API Key"
           }
         }
       }
     },
-    "Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持" : {
+    "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse ist ein Open-Source-Projekt ohne Einnahmen und kann kein monatliches Abo finanzieren. Mit einer Spende wird der integrierte API Key für alle Nutzer auf Pro umgestellt. Danke für deine Unterstützung"
+            "value" : "Der integrierte API Key hat noch kein Pro, daher pausieren Scrobbeln und Statistik ab diesem Tag. Lyrimuse ist kostenlos und Open Source und hat keine Einnahmen, um Pro zu bezahlen. Wenn du die Kosten sponsern möchtest, geht es für alle Nutzer automatisch weiter, sobald der integrierte API Key Pro hat, ganz ohne dein Zutun. Pro-Mitglieder können auch zu einem persönlichen API Key wechseln und sind nicht betroffen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse is an open-source project with no revenue and cannot cover a monthly subscription. With sponsorship, the built-in API key will be upgraded to Pro for all users. Thank you for your support"
+            "value" : "The built-in API key doesn’t have Pro yet, so scrobbling and stats will pause from that date. Lyrimuse is free and open source, with no income to pay for Pro. If you’d like to sponsor the cost, everything resumes automatically for all users once the built-in API key has Pro, no action needed. Pro members can also switch to a personal API key and won’t be affected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse es un proyecto de código abierto sin ingresos y no puede costear una suscripción mensual. Con patrocinio, la API Key integrada pasará a Pro para todos los usuarios. Gracias por tu apoyo"
+            "value" : "La API Key integrada aún no tiene Pro, así que a partir de esa fecha el scrobble y las estadísticas se pausarán. Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar Pro. Si quieres patrocinar este gasto, todo se reanudará automáticamente para todos los usuarios cuando la API Key integrada tenga Pro, sin hacer nada. Los miembros Pro también pueden cambiar a una API Key personal y no se verán afectados"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse est un projet open source sans revenus et ne peut pas financer un abonnement mensuel. Grâce à votre soutien financier, l’API Key intégrée passera à Pro pour tous les utilisateurs. Merci de votre soutien"
+            "value" : "L’API Key intégrée n’a pas encore Pro, le scrobble et les statistiques seront donc suspendus à cette date. Lyrimuse est gratuit et open source, sans revenus pour payer Pro. Si vous souhaitez financer ce coût, tout reprendra automatiquement pour tous les utilisateurs dès que l’API Key intégrée aura Pro, sans aucune action de votre part. Les membres Pro peuvent aussi passer à une API Key personnelle et ne sont pas concernés"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse बिना कमाई वाला ओपन सोर्स प्रोजेक्ट है और हर महीने की सदस्यता का खर्च नहीं उठा सकता। सहयोग मिलने पर बिल्ट-इन API Key को सभी उपयोगकर्ताओं के लिए Pro पर ले जाया जाएगा। आपके सहयोग के लिए धन्यवाद"
+            "value" : "बिल्ट-इन API Key को अभी Pro नहीं मिला है, इसलिए उस दिन से स्क्रॉबलिंग और आँकड़े रुक जाएँगे। Lyrimuse मुफ़्त और ओपन सोर्स है, Pro सदस्यता का भुगतान करने के लिए इसकी कोई कमाई नहीं है। अगर आप यह खर्च उठाने में सहयोग करना चाहें, तो बिल्ट-इन API Key को Pro मिलते ही सभी उपयोगकर्ताओं के लिए सब कुछ अपने-आप फिर से चालू हो जाएगा, कुछ करने की ज़रूरत नहीं। Pro सदस्य व्यक्तिगत API Key पर भी जा सकते हैं, उन पर असर नहीं पड़ेगा"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse è un progetto open source senza entrate e non può sostenere un abbonamento mensile. Con una donazione, la API Key integrata passerà a Pro per tutti gli utenti. Grazie per il supporto"
+            "value" : "La API Key integrata non ha ancora Pro, quindi da quella data scrobbling e statistiche saranno in pausa. Lyrimuse è gratuito e open source, senza entrate per pagare Pro. Se vuoi sostenere questa spesa, quando la API Key integrata avrà Pro tutto riprenderà automaticamente per tutti gli utenti, senza fare nulla. I membri Pro possono anche passare a una API Key personale e non subiscono interruzioni"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuseは収益のないオープンソースプロジェクトのため、毎月の購読費用を負担できません。ご支援をいただければ、内蔵API KeyをProにアップグレードし、すべてのユーザーが利用できるようにします。ご支援に感謝します"
+            "value" : "内蔵API KeyはまだProになっていないため、その日からScrobbleと統計が一時停止します。Lyrimuseは無料のオープンソースで、Proの購読費を払う収入がありません。この費用を支援していただければ、内蔵API KeyがProになった時点で、すべてのユーザーが操作不要で自動的に再開します。Proメンバーは個人API Keyに切り替えることもでき、影響を受けません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse는 수익이 없는 오픈 소스 프로젝트로 매월 구독료를 부담할 수 없습니다. 후원을 받으면 내장 API Key를 Pro로 전환해 모든 사용자가 사용할 수 있도록 하겠습니다. 후원에 감사드립니다"
+            "value" : "내장 API Key가 아직 Pro로 전환되지 않아 그날부터 스크로블과 통계가 일시 정지됩니다. Lyrimuse는 무료 오픈 소스로, Pro 구독료를 낼 수입이 없습니다. 이 비용을 후원해 주시면 내장 API Key가 Pro로 전환된 뒤 모든 사용자가 별도 조작 없이 자동으로 재개됩니다. Pro 회원은 개인 API Key로 바꿔 사용할 수도 있어 영향을 받지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Lyrimuse é um projeto de código aberto sem receita e não consegue arcar com uma assinatura mensal. Com patrocínio, a API Key integrada passará a ter Pro para todos os usuários. Obrigado pelo apoio"
+            "value" : "A API Key integrada ainda não tem Pro, então a partir dessa data o scrobble e as estatísticas vão pausar. O Lyrimuse é gratuito e de código aberto, sem receita para pagar o Pro. Se você quiser patrocinar esse custo, tudo volta automaticamente para todos os usuários quando a API Key integrada tiver Pro, sem precisar fazer nada. Membros Pro também podem mudar para uma API Key pessoal e não são afetados"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse — проект с открытым исходным кодом без доходов, поэтому он не может оплачивать ежемесячную подписку. Благодаря пожертвованиям встроенный API Key получит Pro для всех пользователей. Спасибо за поддержку"
+            "value" : "Встроенный API Key пока не получил Pro, поэтому с этой даты скробблинг и статистика будут приостановлены. Lyrimuse бесплатный и с открытым исходным кодом, у него нет доходов, чтобы оплатить Pro. Если вы готовы спонсировать эти расходы, после получения Pro встроенным API Key всё возобновится автоматически у всех пользователей, ничего делать не нужно. Участники Pro также могут перейти на личный API Key, их это не затронет"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse เป็นโปรเจกต์โอเพนซอร์สที่ไม่มีรายได้ จึงไม่สามารถจ่ายค่าสมัครรายเดือนได้ หากได้รับการสนับสนุน API Key ในตัวจะอัปเกรดเป็น Pro ให้ผู้ใช้ทุกคน ขอบคุณสำหรับการสนับสนุน"
+            "value" : "API Key ในตัวยังไม่ได้ Pro ตั้งแต่วันนั้น Scrobble และสถิติจะหยุดชั่วคราว Lyrimuse ฟรีและเป็นโอเพนซอร์ส ไม่มีรายได้มาจ่ายค่าสมัคร Pro หากคุณยินดีสนับสนุนค่าใช้จ่ายนี้ เมื่อ API Key ในตัวได้ Pro แล้ว ผู้ใช้ทุกคนจะกลับมาใช้งานได้เองโดยไม่ต้องทำอะไร สมาชิก Pro เปลี่ยนไปใช้ API Key ส่วนตัวได้และไม่ได้รับผลกระทบ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse geliri olmayan açık kaynaklı bir projedir ve aylık aboneliği karşılayamaz. Bağış alındığında yerleşik API Key tüm kullanıcılar için Pro’ya yükseltilecek. Desteğiniz için teşekkürler"
+            "value" : "Yerleşik API Key henüz Pro değil, bu yüzden o tarihten itibaren skroplama ve istatistikler duraklatılacak. Lyrimuse ücretsiz ve açık kaynaklıdır, Pro aboneliğini ödeyecek bir geliri yok. Bu masrafa sponsor olmak isterseniz, yerleşik API Key Pro’ya geçtiğinde tüm kullanıcılar için her şey hiçbir işlem gerekmeden otomatik olarak devam eder. Pro üyeler kişisel API Key’e de geçebilir, etkilenmezler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse — проєкт з відкритим кодом без доходів, тож не може оплачувати щомісячну підписку. Завдяки пожертвам вбудований API Key отримає Pro для всіх користувачів. Дякуємо за підтримку"
+            "value" : "Вбудований API Key ще не має Pro, тому з цієї дати скроблінг і статистику буде призупинено. Lyrimuse безкоштовний і з відкритим кодом, у нього немає доходів, щоб оплатити Pro. Якщо ви готові спонсорувати ці витрати, щойно вбудований API Key отримає Pro, усе відновиться автоматично для всіх користувачів, нічого робити не потрібно. Учасники Pro також можуть перейти на особистий API Key, їх це не торкнеться"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse là dự án mã nguồn mở không có thu nhập nên không thể trả phí đăng ký hằng tháng. Khi nhận được tài trợ, API Key tích hợp sẽ được nâng cấp Pro cho mọi người dùng. Cảm ơn sự ủng hộ của bạn"
+            "value" : "API Key tích hợp chưa có Pro nên từ ngày đó Scrobble và thống kê sẽ tạm dừng. Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí Pro. Nếu bạn muốn tài trợ khoản phí này, khi API Key tích hợp có Pro, mọi người dùng sẽ tự động hoạt động lại mà không cần làm gì. Thành viên Pro cũng có thể chuyển sang API Key cá nhân và không bị ảnh hưởng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持"
+            "value" : "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 是開源專案，沒有收入，無法負擔每月訂閱費用。獲得贊助後，內建 API Key 將開通 Pro，供所有使用者使用。感謝支持"
+            "value" : "內建 API Key 還未開通 Pro，屆時 Scrobble 和統計會暫停。Lyrimuse 免費開源，沒有收入來支付 Pro 訂閱。如果你願意贊助這筆費用，內建 API Key 開通後，所有使用者都會自動恢復，不用任何操作。Pro 會員也可以改用個人 API Key，不受影響"
           }
         }
       }
@@ -315984,103 +315984,103 @@
         }
       }
     },
-    "Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key" : {
+    "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm verlangt ein Pro-Abo. Sobald der integrierte API Key Pro hat, geht es automatisch weiter. Pro-Mitglieder können ihren eigenen API Key verwenden"
+            "value" : "Der integrierte API Key hat noch kein Pro, daher nimmt Last.fm vorerst keine Scrobbles an. Sobald er Pro hat, geht es automatisch weiter. Pro-Mitglieder können zu einem persönlichen API Key wechseln"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm requires a Pro subscription. Service resumes once the built-in API key is upgraded. Pro members can use their own API key"
+            "value" : "The built-in API key doesn’t have Pro yet, so Last.fm has paused accepting scrobbles. It resumes automatically once it does. Pro members can switch to a personal API key"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm exige una suscripción a Pro. Se reanudará cuando la API Key integrada pase a Pro. Los miembros Pro pueden usar su propia API Key"
+            "value" : "La API Key integrada aún no tiene Pro, así que Last.fm ha pausado la recepción de scrobbles. Se reanudará automáticamente cuando lo tenga. Los miembros Pro pueden cambiar a una API Key personal"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm exige un abonnement Pro. Le service reprendra dès que l’API Key intégrée passera à Pro. Les membres Pro peuvent utiliser leur propre API Key"
+            "value" : "L’API Key intégrée n’a pas encore Pro, Last.fm a donc suspendu la réception des scrobbles. Tout reprendra automatiquement dès qu’elle l’aura. Les membres Pro peuvent passer à une API Key personnelle"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm, Pro की सदस्यता माँगता है। बिल्ट-इन API Key को Pro मिलते ही यह अपने-आप फिर से चालू हो जाएगा। Pro सदस्य अपनी API Key इस्तेमाल कर सकते हैं"
+            "value" : "बिल्ट-इन API Key को अभी Pro नहीं मिला है, इसलिए Last.fm ने स्क्रॉबल लेना रोक दिया है। Pro मिलते ही यह अपने-आप फिर से चालू हो जाएगा। Pro सदस्य व्यक्तिगत API Key पर जा सकते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm richiede un abbonamento a Pro. Il servizio riprende quando la API Key integrata passa a Pro. I membri Pro possono usare la propria API Key"
+            "value" : "La API Key integrata non ha ancora Pro, quindi Last.fm ha sospeso la ricezione degli scrobble. Riprende automaticamente quando lo avrà. I membri Pro possono passare a una API Key personale"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmはProの購読を求めています。内蔵API KeyがProになると自動的に再開します。Proメンバーは自分のAPI Keyを使用できます"
+            "value" : "内蔵API KeyはまだProになっていないため、Last.fmがScrobbleの受け付けを停止しています。Proになると自動的に再開します。Proメンバーは個人API Keyに切り替えられます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm은 Pro 구독을 요구합니다. 내장 API Key가 Pro로 전환되면 자동으로 재개되며, Pro 회원은 자신의 API Key를 사용할 수 있습니다"
+            "value" : "내장 API Key가 아직 Pro로 전환되지 않아 Last.fm이 스크로블 수신을 일시 정지했습니다. 전환되면 자동으로 재개되며, Pro 회원은 개인 API Key로 바꿔 사용할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Last.fm exige assinatura do Pro. Tudo volta automaticamente quando a API Key integrada tiver Pro. Membros Pro podem usar a própria API Key"
+            "value" : "A API Key integrada ainda não tem Pro, então o Last.fm pausou o recebimento de scrobbles. Tudo volta automaticamente quando ela tiver Pro. Membros Pro podem mudar para uma API Key pessoal"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm требует подписку Pro. Работа возобновится, когда встроенный API Key получит Pro. Участники Pro могут использовать свой API Key"
+            "value" : "Встроенный API Key пока не получил Pro, поэтому Last.fm временно не принимает прослушивания. Работа возобновится автоматически, когда он получит Pro. Участники Pro могут перейти на личный API Key"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm กำหนดให้ต้องสมัคร Pro จะกลับมาทำงานเองเมื่อ API Key ในตัวได้ Pro สมาชิก Pro ใช้ API Key ของตัวเองได้"
+            "value" : "API Key ในตัวยังไม่ได้ Pro Last.fm จึงหยุดรับ Scrobble ชั่วคราว จะกลับมาทำงานเองเมื่อได้ Pro สมาชิก Pro เปลี่ยนไปใช้ API Key ส่วนตัวได้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm Pro aboneliğini şart koşuyor. Yerleşik API Key Pro’ya geçince otomatik olarak devam eder. Pro üyeler kendi API Key’lerini kullanabilir"
+            "value" : "Yerleşik API Key henüz Pro değil, bu yüzden Last.fm skroplama almayı duraklattı. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm вимагає підписку Pro. Роботу буде відновлено, щойно вбудований API Key отримає Pro. Учасники Pro можуть використовувати свій API Key"
+            "value" : "Вбудований API Key ще не має Pro, тому Last.fm тимчасово не приймає прослуховування. Роботу буде відновлено автоматично, щойно він отримає Pro. Учасники Pro можуть перейти на особистий API Key"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm yêu cầu đăng ký Pro. Sẽ tự hoạt động lại khi API Key tích hợp có Pro. Thành viên Pro có thể dùng API Key của mình"
+            "value" : "API Key tích hợp chưa có Pro nên Last.fm tạm dừng nhận Scrobble. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 要求订阅 Pro。内置 API Key 开通后自动恢复，Pro 会员可使用自己的 API Key"
+            "value" : "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm 要求訂閱 Pro。內建 API Key 開通後自動恢復，Pro 會員可使用自己的 API Key"
+            "value" : "內建 API Key 還未開通 Pro，Last.fm 暫停接收 Scrobble。開通後自動恢復，Pro 會員可改用個人 API Key"
           }
         }
       }
@@ -317192,6 +317192,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未開通 Pro"
+          }
+        }
+      }
+    },
+    "赞助 Pro 订阅" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro-Abo unterstützen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sponsor the Pro Subscription"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patrocinar la suscripción Pro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soutenir l’abonnement Pro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro सदस्यता में सहयोग करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sostieni l’abbonamento Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proの購読を支援する"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro 구독 후원하기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patrocinar a assinatura Pro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поддержать подписку Pro"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สนับสนุนค่าสมัคร Pro"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pro Aboneliğine Destek Ol"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підтримати підписку Pro"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tài trợ gói Pro"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "赞助 Pro 订阅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贊助 Pro 訂閱"
           }
         }
       }
