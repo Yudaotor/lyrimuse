@@ -2019,6 +2019,9 @@ func runOverlayTests() {
     //
     // 拔掉外接屏之后悬浮窗还找得回来吗。这台开发机只有一块内置屏，"两块屏拔掉一块"没法真机
     // 复现，这些断言是唯一覆盖它的手段。
+    // 测试里不关心菜单栏和 Dock 时,一块屏的整屏和可见区取同一个矩形。
+    func area(_ r: CGRect) -> OverlayPlacement.ScreenArea { .init(frame: r, visibleFrame: r) }
+
     do {
         let mainScreen = CGRect(x: 0, y: 0, width: 1470, height: 900)
         let secondScreen = CGRect(x: 1470, y: 0, width: 1920, height: 1080)
@@ -2026,29 +2029,29 @@ func runOverlayTests() {
 
         // 窗口好端端待在主屏上：不该动它。
         let onMain = CGRect(origin: CGPoint(x: 285, y: 700), size: overlaySize)
-        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: onMain, screens: [mainScreen]) == nil, true,
+        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: onMain, screens: [area(mainScreen)]) == nil, true,
                     "OverlayPlacement: 窗口在屏内不动它")
 
         // 窗口在副屏上，两块屏都在：同样不该动。
         let onSecond = CGRect(origin: CGPoint(x: 1600, y: 100), size: overlaySize)
         expectEqual(
-            OverlayPlacement.repositionIfOffscreen(frame: onSecond, screens: [mainScreen, secondScreen]) == nil, true,
+            OverlayPlacement.repositionIfOffscreen(frame: onSecond, screens: [area(mainScreen), area(secondScreen)]) == nil, true,
             "OverlayPlacement: 窗口在副屏上、副屏还在,不动它")
 
         // 同一个窗口，副屏被拔掉 —— 这就是这次要修的场景。
-        let rescued = OverlayPlacement.repositionIfOffscreen(frame: onSecond, screens: [mainScreen])
+        let rescued = OverlayPlacement.repositionIfOffscreen(frame: onSecond, screens: [area(mainScreen)])
         expectEqual(rescued?.x, 570, "OverlayPlacement: 拔掉副屏后夹回主屏右边界内 (1470-900)")
         expectEqual(rescued?.y, 100, "OverlayPlacement: y 本来就在范围内,保持不变")
 
         // 保守判据：用户主动把窗口拖到边缘、只露一部分，是正常用法，不许"纠正"。
         // 露出 200pt 宽，远超 60pt 阈值。
         let mostlyOff = CGRect(origin: CGPoint(x: 1270, y: 700), size: overlaySize)
-        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: mostlyOff, screens: [mainScreen]) == nil, true,
+        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: mostlyOff, screens: [area(mainScreen)]) == nil, true,
                     "OverlayPlacement: 只露一部分但够得着,不动它")
 
         // 只剩 30pt 露在屏内，低于 60pt 阈值 → 救回来。
         let slivered = CGRect(origin: CGPoint(x: 1440, y: 700), size: overlaySize)
-        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: slivered, screens: [mainScreen]) != nil, true,
+        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: slivered, screens: [area(mainScreen)]) != nil, true,
                     "OverlayPlacement: 只剩一丝可见时救回来")
 
         // 窗口比屏幕还宽：夹取不能把它推到右边界外面去（先 max 再 min 的顺序问题）。
@@ -2064,21 +2067,21 @@ func runOverlayTests() {
 
         // 窗口比阈值还小时，阈值要退让到窗口尺寸，否则它永远判不出"可见"。
         let tiny = CGRect(x: 10, y: 10, width: 20, height: 10)
-        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: tiny, screens: [mainScreen]), true,
+        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: tiny, screens: [area(mainScreen)]), true,
                     "OverlayPlacement: 比阈值还小的窗口只要整个在屏内就算可见")
         // 露出多少才算够:宽 ≥ 60 且高 ≥ 30,两样缺一不可;跨两块屏时看任意一块。
         let main1920 = CGRect(x: 0, y: 0, width: 1920, height: 1080)
         let peek = { (x: CGFloat, y: CGFloat) in CGRect(x: x, y: y, width: 446, height: 154) }
-        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(1920 - 60, 500), screens: [main1920]), true,
+        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(1920 - 60, 500), screens: [area(main1920)]), true,
                     "OverlayPlacement: 右边只露 60pt 仍算够得着")
-        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(1920 - 59, 500), screens: [main1920]), false,
+        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(1920 - 59, 500), screens: [area(main1920)]), false,
                     "OverlayPlacement: 右边只露 59pt 不够")
-        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(500, 1080 - 29), screens: [main1920]), false,
+        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(500, 1080 - 29), screens: [area(main1920)]), false,
                     "OverlayPlacement: 宽度够但只露 29pt 高也不够")
-        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(5000, 5000), screens: [main1920]), false,
+        expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(5000, 5000), screens: [area(main1920)]), false,
                     "OverlayPlacement: 完全不沾屏不可见")
         expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(-300, 500),
-                                                           screens: [main1920, CGRect(x: -1920, y: 0, width: 1920, height: 1080)]),
+                                                           screens: [area(main1920), area(CGRect(x: -1920, y: 0, width: 1920, height: 1080))]),
                     true, "OverlayPlacement: 落在副屏上也算可见")
         expectEqual(OverlayPlacement.isSufficientlyVisible(frame: peek(100, 100), screens: []), false,
                     "OverlayPlacement: 没有屏幕时不算可见")
@@ -2089,7 +2092,7 @@ func runOverlayTests() {
 
         // 夹取结果跟原位置相同时不返回移动 —— 免得白白触发一次位置持久化。
         let exactlyAtEdge = CGRect(origin: CGPoint(x: 570, y: 100), size: overlaySize)
-        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: exactlyAtEdge, screens: [mainScreen]) == nil, true,
+        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: exactlyAtEdge, screens: [area(mainScreen)]) == nil, true,
                     "OverlayPlacement: 已经在合法位置时不发多余的移动")
     }
 
@@ -2103,8 +2106,9 @@ func runOverlayTests() {
     // 旧代码在 restoredOrigin 里把这个锚点无条件夹进 NSScreen.main.visibleFrame,于是每次启动
     // 都把好端端待在外接屏上的窗口拽回内置屏 (570, 803);用户拖回去,下次启动再拽一次。
     do {
-        let builtIn = CGRect(x: 0, y: 70, width: 1470, height: 853)
-        let external = CGRect(x: -526, y: 956, width: 2560, height: 1440)
+        let builtIn = OverlayPlacement.ScreenArea(frame: CGRect(x: 0, y: 0, width: 1470, height: 956),
+                                                  visibleFrame: CGRect(x: 0, y: 70, width: 1470, height: 853))
+        let external = area(CGRect(x: -526, y: 956, width: 2560, height: 1440))
         let size = CGSize(width: 900, height: 120)
         // 锚点存的是顶边,还原成 AppKit 的左下角 origin:1202 − 120 = 1082。
         let saved = CGRect(origin: CGPoint(x: 849, y: 1082), size: size)
@@ -2137,6 +2141,58 @@ func runOverlayTests() {
         let nowhere = CGRect(x: 9000, y: 9000, width: 100, height: 100)
         expectEqual(OverlayPlacement.hostVisibleFrame(of: nowhere, screens: [builtIn, external]) == nil, true,
                     "OverlayPlacement: 不沾任何屏时没有可信边界")
+    }
+
+    // ---- OverlayPlacement:放在 Dock 旁边、低于 Dock 顶边的窗口启动时不被推上去(04 章决策 117) ----
+    //
+    // 几何取这台机器内置屏的真实读数:整屏 (0, 0, 1470, 956),可见区 (0, 74, 1470, 849)(Dock 在底部占 74pt、
+    // 菜单栏 33pt)。Dock 在底边时 visibleFrame 扣掉的是整个屏宽那一条,按它判可见,整个在这条里的窗口会被救回可见区。
+    do {
+        let screen = CGRect(x: 0, y: 0, width: 1470, height: 956)
+        let bottomDock = OverlayPlacement.ScreenArea(frame: screen, visibleFrame: CGRect(x: 0, y: 74, width: 1470, height: 849))
+        expectEqual(bottomDock.reachable, CGRect(x: 0, y: 0, width: 1470, height: 923),
+                    "Dock 旁: 能待的范围 = 整屏扣掉菜单栏,Dock 那条算在内")
+
+        // 存的锚点 "1160,60"、窗口 300×120:窗口在 y −60…60,一半伸出屏幕底边,整个低于 Dock 顶边。
+        let besideDock = CGRect(x: 1160, y: -60, width: 300, height: 120)
+        let kept = OverlayPlacement.restored(frame: besideDock, screens: [bottomDock])
+        expectEqual(kept.origin, besideDock.origin, "Dock 旁: 整个低于 Dock 顶边的窗口启动时原样保留")
+        expectEqual(kept.wasRescued, false, "Dock 旁: 不算救援")
+        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: besideDock, screens: [bottomDock]) == nil, true,
+                    "Dock 旁: 屏幕参数变了的对账也不动它")
+        expectEqual(OverlayPlacement.hostVisibleFrame(of: besideDock, screens: [bottomDock]), bottomDock.visibleFrame,
+                    "Dock 旁: 认得出窗口在这块屏上,钳制用这块屏的可见区")
+        // 屏内只剩 29pt 高:够不着,救回来。
+        let barelyIn = CGRect(x: 1160, y: -91, width: 300, height: 120)
+        expectEqual(OverlayPlacement.restored(frame: barelyIn, screens: [bottomDock]).wasRescued, true,
+                    "Dock 旁: 伸出屏幕底边、屏内只剩 29pt 时仍救回")
+
+        // 菜单栏那条仍然避开:窗口在屏内只露在菜单栏后面(923 以上)的 23pt,算看不见,救回可见区。
+        let underMenuBar = CGRect(x: 100, y: 900, width: 300, height: 120)
+        let fromMenuBar = OverlayPlacement.restored(frame: underMenuBar, screens: [bottomDock])
+        expectEqual(fromMenuBar.wasRescued, true, "Dock 旁: 只露在菜单栏后面的窗口仍救回")
+        expectEqual(fromMenuBar.origin.y, 803, "Dock 旁: 救回时贴可见区顶边 (923−120)")
+
+        // 救援落点仍按可见区:屏幕没了的窗口救回主屏时不落进 Dock 那条。
+        let lostBelow = CGRect(x: 100, y: -900, width: 300, height: 120)
+        let rescued = OverlayPlacement.restored(frame: lostBelow, screens: [bottomDock])
+        expectEqual(rescued.wasRescued, true, "Dock 旁: 屏幕没了照样救援")
+        expectEqual(rescued.origin.y, 74, "Dock 旁: 救回时夹进可见区,落在 Dock 顶边之上")
+        expectEqual(OverlayPlacement.repositionIfOffscreen(frame: lostBelow, screens: [bottomDock])?.y, 74,
+                    "Dock 旁: 对账救援同样夹进可见区")
+
+        // Dock 在左边:可见区扣掉左边 80pt 那一条,放在那条里的窗口同样保留。
+        let leftDock = OverlayPlacement.ScreenArea(frame: screen, visibleFrame: CGRect(x: 80, y: 0, width: 1390, height: 923))
+        let besideLeftDock = CGRect(x: -100, y: 30, width: 170, height: 120)
+        expectEqual(OverlayPlacement.restored(frame: besideLeftDock, screens: [leftDock]).wasRescued, false,
+                    "Dock 旁: Dock 在左边时放在那条里的窗口保留")
+        expectEqual(leftDock.reachable, CGRect(x: 0, y: 0, width: 1470, height: 923),
+                    "Dock 旁: Dock 在侧边时能待的范围同样是整屏扣掉菜单栏")
+
+        // 外接屏在上方:Dock 那条里的窗口认的是内置屏,不是因为不沾可见区就返回 nil。
+        let external = area(CGRect(x: -553, y: 956, width: 2560, height: 1440))
+        expectEqual(OverlayPlacement.hostVisibleFrame(of: besideDock, screens: [external, bottomDock]),
+                    bottomDock.visibleFrame, "Dock 旁: 多屏时按能待的范围认宿主屏")
     }
 
     // ---- 位置预设:自由 / 顶部居中 / 底部居中 ----

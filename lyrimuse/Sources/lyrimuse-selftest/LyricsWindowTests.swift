@@ -1738,6 +1738,18 @@ func runLyricsWindowTests() {
                     CGRect(x: 0, y: 25, width: 800, height: 600), "窗口位置: 左下挂出去 → 贴左缘和可见区底")
         expectEqual(WindowFrameFit.clamp(CGRect(x: 0, y: 0, width: 3000, height: 2000), into: visible),
                     visible, "窗口位置: 比屏幕大(换了小屏)→ 先缩到放得下")
+        // 恢复时夹进能待的范围:整屏扣掉菜单栏,Dock 那条算在内(04 章决策 117)。
+        let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
+        let reachable = WindowFrameFit.reachableFrame(screen: screen, visible: CGRect(x: 0, y: 70, width: 1440, height: 805))
+        expectEqual(reachable, CGRect(x: 0, y: 0, width: 1440, height: 875), "窗口位置: Dock 在底边时能待的范围含 Dock 那条")
+        expectEqual(WindowFrameFit.reachableFrame(screen: screen, visible: CGRect(x: 80, y: 0, width: 1360, height: 875)),
+                    reachable, "窗口位置: Dock 在侧边时同样只扣菜单栏")
+        expectEqual(WindowFrameFit.clamp(CGRect(x: 1100, y: 10, width: 300, height: 200), into: reachable),
+                    CGRect(x: 1100, y: 10, width: 300, height: 200), "窗口位置: 放在 Dock 旁边、低于 Dock 顶边 → 原样")
+        expectEqual(WindowFrameFit.clamp(CGRect(x: 1300, y: -40, width: 300, height: 200), into: reachable),
+                    CGRect(x: 1140, y: 0, width: 300, height: 200), "窗口位置: 挂出屏幕的部分照样推回来")
+        expectEqual(WindowFrameFit.clamp(CGRect(x: 100, y: 800, width: 300, height: 200), into: reachable).maxY, 875,
+                    "窗口位置: 顶边不进菜单栏")
         let size = CGSize(width: 420, height: 250), minimum = CGSize(width: 300, height: 110)
         expectEqual(WindowFrameFit.miniSize(saved: nil, defaultSize: size, minimum: minimum, visible: nil), size,
                     "迷你尺寸: 没拖过用默认")

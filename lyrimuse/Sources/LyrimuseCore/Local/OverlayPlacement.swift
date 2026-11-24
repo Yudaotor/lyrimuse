@@ -46,10 +46,24 @@ public enum OverlayPlacement {
     public static let minVisibleWidth: CGFloat = 60
     public static let minVisibleHeight: CGFloat = 30
 
-    /// 这个窗口还有没有足够部分落在某块屏的可见区域里。
-    public static func isSufficientlyVisible(frame: CGRect, screens: [CGRect]) -> Bool {
+    /// 一块屏的两套边界。判窗口还看不看得见、落在哪块屏上,按 `reachable`(整块屏扣掉菜单栏那条,Dock 那条
+    /// 算在内);钳制尺寸、算预设落点、救援落点,按 `visibleFrame`。别拿 `visibleFrame` 判看不看得见:Dock 在
+    /// 底边时它扣掉的是整个屏宽那一条,放在 Dock 旁边、整个低于 Dock 顶边的窗口会被判成看不见,启动时被
+    /// 救回可见区,等于往上推(04 章决策 117)。
+    public struct ScreenArea: Equatable, Sendable {
+        public let frame: CGRect
+        public let visibleFrame: CGRect
+        public init(frame: CGRect, visibleFrame: CGRect) {
+            self.frame = frame
+            self.visibleFrame = visibleFrame
+        }
+        public var reachable: CGRect { WindowFrameFit.reachableFrame(screen: frame, visible: visibleFrame) }
+    }
+
+    /// 这个窗口还有没有足够部分落在某块屏能待的范围(`ScreenArea.reachable`)里。
+    public static func isSufficientlyVisible(frame: CGRect, screens: [ScreenArea]) -> Bool {
         for screen in screens {
-            let inter = screen.intersection(frame)
+            let inter = screen.reachable.intersection(frame)
             if inter.isNull { continue }
             // 阈值不能超过窗口自身尺寸 —— 否则一个比阈值还小的窗口永远判不出"可见"。
             let needW = min(minVisibleWidth, frame.width)
@@ -69,7 +83,7 @@ public enum OverlayPlacement {
         return origin
     }
 
-    /// 这个窗口**自己落在**哪块屏上 —— 与它相交面积最大的那块屏的可见区域。一块都不相交
+    /// 这个窗口**自己落在**哪块屏上 —— 与它相交面积最大的那块屏(按 `reachable` 量)的可见区域。一块都不相交
     /// 时返回 nil(调用方据此选择"那就不夹了")。
     ///
     /// 存在的理由:窗口自身的尺寸钳制(高度上限、宽度重定中心)必须以**它所在的那块屏**为
@@ -77,14 +91,14 @@ public enum OverlayPlacement {
     /// 而 NSScreen.main 是"当前有键盘焦点的那块屏",跟这个窗口在哪儿毫无关系 —— 窗口在副屏、
     /// 焦点在主屏,且 window.screen 恰好拿不到值(刚 orderOut 过、或整块屏在重新枚举中)的
     /// 那一刻,钳制就会按主屏的边界去算,把副屏上的窗口往主屏方向推。
-    public static func hostVisibleFrame(of frame: CGRect, screens: [CGRect]) -> CGRect? {
+    public static func hostVisibleFrame(of frame: CGRect, screens: [ScreenArea]) -> CGRect? {
         var best: (frame: CGRect, area: CGFloat)?
         for screen in screens {
-            let inter = screen.intersection(frame)
+            let inter = screen.reachable.intersection(frame)
             if inter.isNull || inter.isEmpty { continue }
             let area = inter.width * inter.height
             if let b = best, b.area >= area { continue }
-            best = (screen, area)
+            best = (screen.visibleFrame, area)
         }
         return best?.frame
     }
@@ -109,8 +123,8 @@ public enum OverlayPlacement {
         }
     }
 
-    /// `screens` 的第一个元素同样约定为主屏(见 `repositionIfOffscreen`)。
-    public static func restored(frame: CGRect, screens: [CGRect]) -> RestoredPlacement {
+    /// `screens` 的第一个元素同样约定为主屏(见 `repositionIfOffscreen`)。救援时夹进主屏的 `visibleFrame`。
+    public static func restored(frame: CGRect, screens: [ScreenArea]) -> RestoredPlacement {
         if isSufficientlyVisible(frame: frame, screens: screens) {
             return RestoredPlacement(origin: frame.origin, wasRescued: false)
         }
@@ -118,17 +132,17 @@ public enum OverlayPlacement {
         guard let primary = screens.first else {
             return RestoredPlacement(origin: frame.origin, wasRescued: false)
         }
-        return RestoredPlacement(origin: clamped(frame: frame, into: primary), wasRescued: true)
+        return RestoredPlacement(origin: clamped(frame: frame, into: primary.visibleFrame), wasRescued: true)
     }
 
     /// 屏幕配置变化后该把窗口挪到哪儿。`nil` = 不用动。
     ///
     /// `screens` 的第一个元素约定为主屏(调用方传 `NSScreen.main` 优先的那份列表)——窗口
-    /// 无处可去时的落脚点。
-    public static func repositionIfOffscreen(frame: CGRect, screens: [CGRect]) -> CGPoint? {
+    /// 无处可去时的落脚点,夹进它的 `visibleFrame`。
+    public static func repositionIfOffscreen(frame: CGRect, screens: [ScreenArea]) -> CGPoint? {
         guard let primary = screens.first else { return nil }
         if isSufficientlyVisible(frame: frame, screens: screens) { return nil }
-        let target = clamped(frame: frame, into: primary)
+        let target = clamped(frame: frame, into: primary.visibleFrame)
         // 夹完还是原地(浮点误差之外)就别发多余的移动 —— 会白白触发一次位置持久化。
         if abs(target.x - frame.origin.x) < 0.5 && abs(target.y - frame.origin.y) < 0.5 {
             return nil

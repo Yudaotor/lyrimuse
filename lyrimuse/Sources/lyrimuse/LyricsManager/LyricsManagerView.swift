@@ -563,15 +563,10 @@ private final class LyricsManagerWindowFramePersistence: ObservableObject {
         // 任何意义。
         guard let id = defaults.string(forKey: Self.screenKey),
               let screen = ScreenIdentity.screen(withID: id) else { return false }
-        // 夹进那块屏的可见区。存的时候屏幕分辨率可能跟现在不同(接同一块屏但改了缩放),
-        // 不夹的话窗口会有一部分挂在屏幕外。
-        let visible = screen.visibleFrame
-        var frame = saved
-        frame.size.width = min(frame.width, visible.width)
-        frame.size.height = min(frame.height, visible.height)
-        frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
-        frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
-        window.setFrame(frame, display: false)
+        // 夹进那块屏能待的范围(`WindowFrameFit.reachableFrame`)。存的时候屏幕分辨率可能跟现在不同
+        // (接同一块屏但改了缩放),不夹的话窗口会有一部分挂在屏幕外。
+        let reachable = WindowFrameFit.reachableFrame(screen: screen.frame, visible: screen.visibleFrame)
+        window.setFrame(WindowFrameFit.clamp(saved, into: reachable), display: false)
         return true
     }
 }

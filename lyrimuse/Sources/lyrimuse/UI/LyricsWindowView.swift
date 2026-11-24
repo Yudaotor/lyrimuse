@@ -596,14 +596,14 @@ private final class LyricsWindowController: ObservableObject {
 
     /// 上次迷你窗待过的位置,按这次的尺寸摆回去。**先认屏幕**:那块屏不在了就返回 nil,交回
     /// "顶边钉在原位"的默认摆法 —— 跟完整窗口 `restorePersistedFrame` 同一条不变量,绝不拿旧
-    /// 坐标往现有屏幕上硬摆。夹进那块屏的可见区(分辨率/缩放可能变过)。
+    /// 坐标往现有屏幕上硬摆。夹进那块屏能待的范围(`WindowFrameFit.reachableFrame`,分辨率/缩放可能变过)。
     static func restoredMiniFrame(size: CGSize) -> NSRect? {
         let defaults = UserDefaults.standard
         guard let raw = defaults.string(forKey: Self.miniOriginKey),
               let id = defaults.string(forKey: Self.miniScreenKey),
               let screen = ScreenIdentity.screen(withID: id) else { return nil }
         return WindowFrameFit.clamp(NSRect(origin: NSPointFromString(raw), size: size),
-                                    into: screen.visibleFrame)
+                                    into: WindowFrameFit.reachableFrame(screen: screen.frame, visible: screen.visibleFrame))
     }
 
     /// 这次进迷你用多大:存过就用存的(夹在下限与所在屏可见区之间),没存过用默认。
@@ -772,7 +772,7 @@ private final class LyricsWindowController: ObservableObject {
     }
 
     /// 存的完整 frame 摆回去该在哪。认屏幕:存过的那块屏不在 = 显示器配置换了,旧坐标没有意义,返回 nil。
-    /// 夹进那块屏的可见区:存的时候分辨率 / 缩放可能跟现在不同,不夹会有一截挂在屏幕外。
+    /// 夹进那块屏能待的范围(`WindowFrameFit.reachableFrame`):存的时候分辨率 / 缩放可能跟现在不同,不夹会有一截挂在屏幕外。
     static func restoredFullFrame() -> NSRect? {
         let defaults = UserDefaults.standard
         guard let raw = defaults.string(forKey: frameKey) else { return nil }
@@ -780,7 +780,7 @@ private final class LyricsWindowController: ObservableObject {
         guard saved.width > 0, saved.height > 0,
               let id = defaults.string(forKey: screenKey),
               let screen = ScreenIdentity.screen(withID: id) else { return nil }
-        return WindowFrameFit.clamp(saved, into: screen.visibleFrame)
+        return WindowFrameFit.clamp(saved, into: WindowFrameFit.reachableFrame(screen: screen.frame, visible: screen.visibleFrame))
     }
 
     /// 屏幕变了(插拔、改分辨率),或者要落盘之前:窗口跟盘上记的那块屏对一次账。迷你、完整各认各的键,

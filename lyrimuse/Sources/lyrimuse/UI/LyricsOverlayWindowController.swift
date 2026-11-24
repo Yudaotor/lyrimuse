@@ -1814,7 +1814,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         guard let window else { return }
         dragReleaseAnchor = nil
         settleFrameAnimation(window)
-        let screens = Self.allVisibleFrames()
+        let screens = Self.allScreenAreas()
         // 改分辨率、切菜单栏自动隐藏、Dock 换边时窗口不一定挪,但它离菜单栏还有多远变了:控制排该放卡片上方
         // 还是下方要重判,不然可能被菜单栏盖住。(窗口真挪了的话 didMove 那边还会再判一次,判等所以无妨。)
         recomputeControlsBelowCard()
@@ -1885,9 +1885,9 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 启动落位。`restored` 是按锚点还原(或救援)出来的左下角,只用来判断"在哪块屏"。
     private static func presetOrigin(mode: OverlayPlacementMode, restored: NSPoint, size: NSSize) -> NSPoint? {
         guard mode.isPreset else { return nil }
-        let screens = allVisibleFrames()
+        let screens = allScreenAreas()
         let frame = NSRect(origin: restored, size: size)
-        guard let host = OverlayPlacement.hostVisibleFrame(of: frame, screens: screens) ?? screens.first else {
+        guard let host = OverlayPlacement.hostVisibleFrame(of: frame, screens: screens) ?? screens.first?.visibleFrame else {
             return nil
         }
         return OverlayPlacement.presetFrame(mode: mode, size: size, visibleFrame: host)?.origin
@@ -1905,15 +1905,15 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         recomputeHitRegions()
         guard mode.isPreset else { return }
         let current = baseFrame(of: window)
-        let screens = Self.allVisibleFrames()
-        guard let host = OverlayPlacement.hostVisibleFrame(of: current, screens: screens) ?? screens.first,
+        let screens = Self.allScreenAreas()
+        guard let host = OverlayPlacement.hostVisibleFrame(of: current, screens: screens) ?? screens.first?.visibleFrame,
               let target = OverlayPlacement.presetFrame(mode: mode, size: current.size, visibleFrame: host)
         else { return }
         if target != current { setFrameAnimated(window, to: target) }
     }
 
     /// 屏幕 / Dock 参数变了,预设模式下的对账。
-    private func reconcilePresetPlacement(window: NSWindow, screens: [CGRect]) {
+    private func reconcilePresetPlacement(window: NSWindow, screens: [OverlayPlacement.ScreenArea]) {
         settleFrameAnimation(window)
         let current = baseFrame(of: window)
         let anchorHost = Self.homeFrame(size: current.size)
@@ -1930,7 +1930,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             // 标记借屏,这次(以及之后在这块屏上的)落点都不写盘,锚点继续指着那块不在的屏。
             if Self.savedAnchor() != nil, anchorHost == nil { isBorrowingScreen = true }
         } else if let primary = screens.first {
-            host = primary
+            host = primary.visibleFrame
             isBorrowingScreen = true
         } else {
             return
@@ -1966,7 +1966,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         settleFrameAnimation(window)
         let target = active.visibleFrame
         let current = baseFrame(of: window)
-        let screens = Self.allVisibleFrames()
+        let screens = Self.allScreenAreas()
         let host = OverlayPlacement.hostVisibleFrame(of: current, screens: screens)
         let frame: CGRect
         if placementMode.isPreset {
@@ -1976,7 +1976,7 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         } else if let host, host != target {
             frame = OverlayPlacement.relocated(frame: current, from: host, to: target)
         } else if host == nil {
-            frame = OverlayPlacement.relocated(frame: current, from: screens.first ?? target, to: target)
+            frame = OverlayPlacement.relocated(frame: current, from: screens.first?.visibleFrame ?? target, to: target)
         } else if force, let origin = OverlayPlacement.repositionIfOffscreen(frame: current, screens: screens) {
             frame = NSRect(origin: origin, size: current.size)
         } else {
@@ -2011,13 +2011,13 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
 
     // 主屏排在第一个:窗口无处可去时的落脚点(见 OverlayPlacement 里的约定)。主屏取 `NSScreen.screens.first`
     // (带菜单栏的那块),不取 `NSScreen.main` —— 后者是键盘焦点所在的屏,救援落点会跟着焦点跑。
-    private static func allVisibleFrames() -> [CGRect] {
-        NSScreen.screens.map(\.visibleFrame)
+    private static func allScreenAreas() -> [OverlayPlacement.ScreenArea] {
+        NSScreen.screens.map { OverlayPlacement.ScreenArea(frame: $0.frame, visibleFrame: $0.visibleFrame) }
     }
 
     // 这个 frame **自己落在**的那块屏的可见区域(相交面积最大的那块);一块都不沾时 nil。
     private static func hostVisibleFrame(of frame: NSRect) -> NSRect? {
-        OverlayPlacement.hostVisibleFrame(of: frame, screens: allVisibleFrames())
+        OverlayPlacement.hostVisibleFrame(of: frame, screens: allScreenAreas())
     }
 
     /// 盘上存着的锚点("x,顶边")。新键没有时读一次旧键(左下角 origin)做迁移。
@@ -2052,9 +2052,9 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 别把存下来的位置无条件夹进 NSScreen.main.visibleFrame:停在外接屏上的锚点会被整个拽回内置屏,
     /// 用户拖回外接屏,下次启动再被拽走一次。
     private static func restoredPlacement(size: NSSize) -> OverlayPlacement.RestoredPlacement {
-        let screens = allVisibleFrames()
+        let screens = allScreenAreas()
         guard let frame = homeFrame(size: size) else {
-            let screenFrame = screens.first ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+            let screenFrame = screens.first?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
             return .init(
                 origin: NSPoint(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height - 40),
                 wasRescued: false
