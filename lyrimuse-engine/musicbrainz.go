@@ -734,6 +734,9 @@ func resolvedArtistCJKHint(rawArtist string) string {
 
 	mbPrimaryNameMu.Lock()
 	defer mbPrimaryNameMu.Unlock()
+	if mbPlaceholderAliases(mbPrimaryNameCache[rawArtist]) {
+		return ""
+	}
 	for _, v := range mbPrimaryNameCache[rawArtist] {
 		if containsHan(v) {
 			return v
@@ -848,6 +851,9 @@ func mbAliasCandidatesForRetry(primary string, aliases []mbAlias, raw string) []
 	}
 	target := normLoose(raw)
 	matched := normLoose(primary) == target
+	if !matched && mbPlaceholderName(primary) {
+		return nil // 本地署名只是占位艺人的一个别名,见 mbPlaceholderAliases
+	}
 	if !matched {
 		for _, al := range aliases {
 			if normLoose(al.Name) == target {

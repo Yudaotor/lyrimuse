@@ -330,7 +330,11 @@ func songArtistCachedNames(name string) []string {
 	}
 	artistAliasMu.Unlock()
 	mbPrimaryNameMu.Lock()
-	for _, v := range mbPrimaryNameCache[name] {
+	names := mbPrimaryNameCache[name]
+	if mbPlaceholderAliases(names) {
+		names = nil
+	}
+	for _, v := range names {
 		if containsHan(v) || len([]rune(strings.ReplaceAll(v, " ", ""))) >= songArtistMinAliasLen {
 			out = append(out, v)
 		}

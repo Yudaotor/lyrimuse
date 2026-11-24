@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"reflect"
 	"testing"
@@ -171,5 +172,57 @@ func TestMBPrimaryNameCacheLoadsLegacyFormat(t *testing.T) {
 	}
 	if got := mbPrimaryNameCache["Khalil Fong"]; !reflect.DeepEqual(got, []string{"方大同"}) {
 		t.Errorf("旧格式没有被正确迁移:got %v", got)
+	}
+}
+
+// MusicBrainz 详情接口给 Michael Jackson 的原样应答(只留引擎解码的字段):别名里有一条 type="Artist name" 的
+// 「W.A. Mozart」(登记了起止年份的一次性化名)。从这份应答走到别名轮的名单,不该出现它。
+const mbMichaelJacksonAliasesJSON = `{"id":"f27ec8db-af05-4f36-916e-3d57f91ecf5e","name":"Michael Jackson","country":"US","aliases":[
+{"name":"JACKSON MICHAEL JOE","type":null,"locale":null},{"name":"MJ","type":null,"locale":null},
+{"name":"Majkl Džekson","type":"Artist name","locale":"sr_Latn"},{"name":"Michael Jackson","type":"Artist name","locale":"en"},
+{"name":"Michael Joe Jackson","type":null,"locale":null},{"name":"Michael Joseph Jackson","type":"Legal name","locale":null},
+{"name":"Michaël Jackson","type":null,"locale":null},{"name":"Micheal","type":"Search hint","locale":null},
+{"name":"Michel Jackson","type":null,"locale":null},{"name":"W.A. Mozart","type":"Artist name","locale":null,"begin":"1997","end":"1997","ended":true},
+{"name":"Майкл Джексон","type":null,"locale":"ru"},{"name":"Мајкл Џексон","type":"Artist name","locale":"sr_Cyrl"},
+{"name":"マイケル・ジャクソン","type":null,"locale":"ja"},{"name":"迈克尔·杰克逊","type":"Artist name","locale":"yue_Hans_CN"},
+{"name":"迈克尔·杰克逊","type":null,"locale":"zh_Hans"},{"name":"마이클 잭슨","type":null,"locale":"ko"}]}`
+
+func TestMBAliasReplayDropsUnrelatedPseudonym(t *testing.T) {
+	var resp mbArtistWithAliases
+	if err := json.Unmarshal([]byte(mbMichaelJacksonAliasesJSON), &resp); err != nil {
+		t.Fatal(err)
+	}
+	cached := mbAliasCandidatesForRetry(resp.Name, resp.Aliases, "Michael Jackson")
+	got := orderMBAliasesForRetry(cached, "Michael Jackson")
+	want := []string{"Majkl Džekson", "迈克尔·杰克逊"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("别名轮名单 = %v, want %v(缓存里的列表 %v)", got, want, cached)
+	}
+}
+
+// 本地署名只撞上 MusicBrainz 占位艺人的某个别名时,不当成这位歌手的写法;占位艺人名就是本地署名时照常。
+func TestMBAliasCandidatesForRetryRejectsPlaceholderArtist(t *testing.T) {
+	unknown := []mbAlias{
+		{Name: "Soundtrack", Type: "Search hint"},
+		{Name: "佚名", Type: "Artist name", Locale: "zh"},
+		{Name: "Chorus", Type: "Artist name"},
+	}
+	if got := mbAliasCandidatesForRetry("[unknown]", unknown, "Soundtrack"); got != nil {
+		t.Fatalf("占位艺人不该给出别名, got %v", got)
+	}
+	if got := mbAliasCandidatesForRetry("[dunkelbunt]", []mbAlias{{Name: "Ulf Lindemann", Type: "Artist name"}}, "[dunkelbunt]"); !reflect.DeepEqual(got, []string{"Ulf Lindemann"}) {
+		t.Fatalf("方括号名就是本地署名时照常, got %v", got)
+	}
+}
+
+// 已经落盘的缓存里存着占位艺人那一份时,读缓存的几处一样不认。
+func TestCachedPlaceholderAliasesIgnored(t *testing.T) {
+	withCachedAliases(t, map[string]string{"Soundtrack": ""})
+	withCachedMBAliases(t, map[string][]string{"Soundtrack": {"[unknown]", "Chorus", "佚名", "未知"}})
+	if got := songArtistCachedNames("Soundtrack"); len(got) != 0 {
+		t.Errorf("songArtistCachedNames = %v", got)
+	}
+	if got := resolvedArtistCJKHint("Soundtrack"); got != "" {
+		t.Errorf("resolvedArtistCJKHint = %q", got)
 	}
 }

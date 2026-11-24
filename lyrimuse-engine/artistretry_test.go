@@ -274,3 +274,21 @@ func TestRetryArtistIdentitiesSkipsAliasOnlyVouchedBySelf(t *testing.T) {
 		t.Fatalf("给别的歌找词时照旧换成 Prince, got %v", got)
 	}
 }
+
+// 缓存里已经存着带一次性化名的旧列表时,别名轮也不拿化名去查。
+func TestRetryArtistIdentitiesSkipsCachedUnrelatedPseudonym(t *testing.T) {
+	withEnrichCache(t, nil)
+	withCachedAliases(t, map[string]string{"Michael Jackson": ""})
+	withCachedMBAliases(t, map[string][]string{"Michael Jackson": {"Majkl Džekson", "W.A. Mozart", "Мајкл Џексон", "迈克尔·杰克逊"}})
+	withCachedQQArtistNames(t, map[string]string{"Michael Jackson": ""})
+
+	got := retryArtistIdentities(context.Background(), "Michael Jackson")
+	for _, s := range got {
+		if s == "W.A. Mozart" {
+			t.Fatalf("别名轮不该拿 W.A. Mozart 去查, got %v", got)
+		}
+	}
+	if len(got) != 2 {
+		t.Fatalf("got %v, want [Majkl Džekson 迈克尔·杰克逊]", got)
+	}
+}

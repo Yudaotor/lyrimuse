@@ -42,16 +42,20 @@ func lyricAliasScriptUsable(alias, original string) bool {
 //     别名轮真正补上缺席源的,大多是换了一种文字的名字。补缺席源那几轮有次数上限
 //     (lyricAliasMissingMaxTries),排在后面就轮不到;
 //   - 换了文字的那几个里,前 lyricAliasKeepOrder 位照 MusicBrainz 的顺序,之后每种还没出现过的文字先各放一个
-//     (diversifyAliasScripts),免得一串拉丁拼法把韩文名挤到上限之外(09 章决策 284)。
+//     (diversifyAliasScripts),免得一串拉丁拼法把韩文名挤到上限之外(09 章决策 284);
+//   - 第一个之后,拉丁字母署名配上跟它毫不相像的拉丁字母别名不收(mbAliasUnrelatedSpelling);
+//   - 列表打头的是 MusicBrainz 的占位艺人([unknown] 这类)时整份不收(mbPlaceholderAliases)。
+//
+// 后两条在这里判、不在查询时判:已经落盘的缓存(artist-primary-cache.json)里的旧列表同样要挡住。
 func orderMBAliasesForRetry(aliases []string, original string) []string {
-	if len(aliases) == 0 {
+	if len(aliases) == 0 || mbPlaceholderAliases(aliases) {
 		return nil
 	}
 	own := letterScripts(original)
 	out := []string{aliases[0]}
 	var same []string
 	for _, a := range aliases[1:] {
-		if !lyricAliasScriptUsable(a, original) {
+		if !lyricAliasScriptUsable(a, original) || mbAliasUnrelatedSpelling(a, original) {
 			continue
 		}
 		if sameScriptSet(letterScripts(a), own) {
@@ -61,6 +65,79 @@ func orderMBAliasesForRetry(aliases []string, original string) []string {
 		}
 	}
 	return diversifyAliasScripts(append(out, same...), original)
+}
+
+// mbAliasUnrelatedMaxSimilarity:mbAliasUnrelatedSpelling 的编辑相似度门槛(去掉空格标点后按字符算,1 = 相同)。
+// 拼法变体在它之上(Fairouz / Fairuz 0.86、P!nk / Pink 0.75),换了一个人名的在它之下(Prince / Paisley Park 0.27)。
+const mbAliasUnrelatedMaxSimilarity = 0.5
+
+// mbAliasUnrelatedSpelling:alias 跟原署名都只用拉丁字母,没有一个共同的词,去掉空格标点后互不包含,编辑相似度也低于
+// mbAliasUnrelatedMaxSimilarity。MusicBrainz 把一次性用过的化名、作曲署名、角色名也登记成 Artist name,
+// 这类别名拿去查各源,要么什么都没有,要么查到署这个名字的另一个人。见 09 章决策 420。
+func mbAliasUnrelatedSpelling(alias, original string) bool {
+	if !latinOnlyLetters(alias) || !latinOnlyLetters(original) {
+		return false
+	}
+	words := looseWords(original)
+	for w := range looseWords(alias) {
+		if words[w] {
+			return false
+		}
+	}
+	na, no := normLoose(alias), normLoose(original)
+	if na == "" || no == "" || strings.Contains(na, no) || strings.Contains(no, na) {
+		return false
+	}
+	return runeSimilarity(na, no) < mbAliasUnrelatedMaxSimilarity
+}
+
+// looseWords:s 去掉变音、转小写后按非字母数字切开的词。
+func looseWords(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(foldDiacritics(s)), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsNumber(r)
+	}) {
+		out[w] = true
+	}
+	return out
+}
+
+// runeSimilarity:1 - 编辑距离 / 较长一方的字符数。两边都空时为 1。
+func runeSimilarity(a, b string) float64 {
+	ra, rb := []rune(a), []rune(b)
+	longer := max(len(ra), len(rb))
+	if longer == 0 {
+		return 1
+	}
+	prev := make([]int, len(rb)+1)
+	cur := make([]int, len(rb)+1)
+	for j := range prev {
+		prev[j] = j
+	}
+	for i := 1; i <= len(ra); i++ {
+		cur[0] = i
+		for j := 1; j <= len(rb); j++ {
+			cost := 1
+			if ra[i-1] == rb[j-1] {
+				cost = 0
+			}
+			cur[j] = min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost)
+		}
+		prev, cur = cur, prev
+	}
+	return 1 - float64(prev[len(rb)])/float64(longer)
+}
+
+// mbPlaceholderAliases:名字列表打头的是 MusicBrainz 的占位艺人。本地署名撞上占位艺人的某个别名时,按名字搜到的首条
+// 就是它(mbAliasCandidatesForRetry 把主名排第一),它名下的佚名、未知这类写法不是哪位歌手的名字。
+func mbPlaceholderAliases(names []string) bool {
+	return len(names) > 0 && mbPlaceholderName(names[0])
+}
+
+// mbPlaceholderName:MusicBrainz 占位艺人的名字都写在方括号里([unknown]、[anonymous]、[traditional])。
+func mbPlaceholderName(name string) bool {
+	name = strings.TrimSpace(name)
+	return len(name) > 2 && strings.HasPrefix(name, "[") && strings.HasSuffix(name, "]")
 }
 
 // lyricAliasKeepOrder:前几位别名不重排。日志里补上缺席源的别名几乎都在这几位(697 次里 694 次在前 3 位)。

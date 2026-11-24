@@ -95,3 +95,96 @@ func TestAliasRoundBudgetIsWired(t *testing.T) {
 		}
 	}
 }
+
+func TestMBAliasUnrelatedSpelling(t *testing.T) {
+	for _, c := range []struct {
+		alias, original string
+		want            bool
+	}{
+		{"W.A. Mozart", "Michael Jackson", true},
+		{"Joey Coco", "Prince", true},
+		{"Paisley Park", "Prince", true},
+		{"Jie-Luen Jou", "Jay Chou", true},
+		// 拼法变体、缩写、带上原名的写法照收。
+		{"Fairuz", "Fairouz", false},
+		{"Pink", "P!nk", false},
+		{"Lady Antebellum", "Lady A", false},
+		{"WOOHYUN", "Nam Woo Hyun", false},
+		{"Cekson 5", "Jackson 5", false},
+		{"Džej Ramadanovski", "Dzej", false},
+		{"Sam Harmonix", "Sam Pounds", false},
+		{"DžejRamadanovski", "Dzej", false},
+		{"Dzej", "DžejRamadanovski", false},
+		// 只看拉丁字母对拉丁字母:换了文字的(周杰伦 → Jay Chou)不归它管。
+		{"Jay Chou", "周杰伦", false},
+		{"迈克尔·杰克逊", "Michael Jackson", false},
+		{"O(+>", "Prince", true},
+		{"Prince", "", false},
+	} {
+		if got := mbAliasUnrelatedSpelling(c.alias, c.original); got != c.want {
+			t.Errorf("mbAliasUnrelatedSpelling(%q, %q) = %v, want %v", c.alias, c.original, got, c.want)
+		}
+	}
+}
+
+func TestRuneSimilarity(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want float64
+	}{
+		{"", "", 1},
+		{"pink", "pink", 1},
+		{"pnk", "pink", 0.75},
+		{"abc", "xyz", 0},
+		{"fairouz", "fairuz", 1 - 1.0/7},
+	} {
+		if got := runeSimilarity(c.a, c.b); got < c.want-1e-9 || got > c.want+1e-9 {
+			t.Errorf("runeSimilarity(%q, %q) = %v, want %v", c.a, c.b, got, c.want)
+		}
+	}
+}
+
+// 第一个之后跟原署名毫不相像的拉丁字母别名不进别名轮;第一个照旧一律收(主名跟本地署名不同时它就是主名)。
+func TestOrderMBAliasesSkipsUnrelatedLatinAliases(t *testing.T) {
+	for _, c := range []struct {
+		aliases  []string
+		original string
+		want     []string
+	}{
+		{
+			[]string{"Majkl Džekson", "W.A. Mozart", "Мајкл Џексон", "迈克尔·杰克逊"}, "Michael Jackson",
+			[]string{"Majkl Džekson", "迈克尔·杰克逊"},
+		},
+		{
+			[]string{"Alexander Nevermind", "Joey Coco", "O(+>", "Paisley Park"}, "Prince",
+			[]string{"Alexander Nevermind"},
+		},
+		{
+			[]string{"The Weeknd", "አቤል መኮንን ተስፋዬ", "ザ・ウィークエンド"}, "Abel Tesfaye",
+			[]string{"The Weeknd", "ザ・ウィークエンド"},
+		},
+		{
+			[]string{"Fairuz", "Feyruz", "Nouhad Haddad"}, "Fairouz",
+			[]string{"Fairuz", "Feyruz"},
+		},
+	} {
+		if got := orderMBAliasesForRetry(c.aliases, c.original); strings.Join(got, "|") != strings.Join(c.want, "|") {
+			t.Errorf("orderMBAliasesForRetry(%v, %q) = %v, want %v", c.aliases, c.original, got, c.want)
+		}
+	}
+}
+
+// MusicBrainz 占位艺人([unknown])打头的列表整份不收;只是某个别名带方括号的照常。
+func TestOrderMBAliasesSkipsPlaceholderArtist(t *testing.T) {
+	if got := orderMBAliasesForRetry([]string{"[unknown]", "佚名", "未知", "Chorus"}, "Soundtrack"); got != nil {
+		t.Fatalf("占位艺人的别名不该进别名轮, got %v", got)
+	}
+	if got := orderMBAliasesForRetry([]string{"Dunkelbunt", "[dunkelbunt]"}, "dunkelbunt live"); len(got) != 2 {
+		t.Fatalf("只有后面的别名带方括号时照常, got %v", got)
+	}
+	for _, name := range []string{"[]", "[unknown", "unknown]", "Various Artists"} {
+		if mbPlaceholderName(name) {
+			t.Errorf("mbPlaceholderName(%q) = true", name)
+		}
+	}
+}
