@@ -38,6 +38,7 @@ func localCacheClientPaths() map[string][]string {
 		"vox":        {voxUpcomingPath()},
 		"kuwo":       {kuwoLocalLyricDir(), kuwoUpcomingPath()},
 		"cog":        {cogUpcomingPath(), cogPrefsPath()},
+		"serato":     {seratoLibraryPath()},
 	}
 }
 

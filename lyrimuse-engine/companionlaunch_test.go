@@ -157,6 +157,13 @@ func TestCompanionLaunchProcessNamesHonorsChosenPlayers(t *testing.T) {
 	if got := companionLaunchProcessNames(); len(got) != 2 {
 		t.Errorf("自动识别 + 勾网易云 应盯两个进程名, got %v", got)
 	}
+
+	// Serato DJ Pro 跟 Lite 是同一个 bundle id、可执行文件名不同,两个都盯。
+	featuresRef().Players = map[string]bool{playerSeratoDJ: true}
+	featuresRef().LaunchLyrimuseOnPlayers = map[string]bool{playerSeratoDJ: true}
+	if got := companionLaunchProcessNames(); len(got) != 2 || got[0] != "Serato DJ Lite" || got[1] != "Serato DJ Pro" {
+		t.Errorf("只勾 Serato 时应盯 Serato DJ Lite 和 Serato DJ Pro, got %v", got)
+	}
 	featuresRef().Players = map[string]bool{playerQQMusic: true, playerKugou: true}
 
 	// 勾了但没选中的播放器不算(勾选记录保留,选回来自动恢复 —— 跟 Swift 侧 PlayerLinkage.effective 同一规则)。
