@@ -17,14 +17,50 @@ import (
 // 可复现的"系统 DNS 不答",三个注入点全换成假的,连接用 net.Pipe 造。
 
 type dialProbe struct {
-	// mu 只护 dialCalls / dialedAddrs:DoH 那条会对几个地址并发拨号,拨号桩跑在各自的 goroutine 上。
+	// mu 护 dialCalls / dialedAddrs / racing / settled:DoH 那条会对几个地址并发拨号,拨号桩跑在各自的 goroutine 上。
 	mu                            sync.Mutex
 	sysCalls, dohCalls, dialCalls int
 	dialedAddrs                   []string
-	sysErr                        error
-	sysAddrs                      []net.IPAddr
-	dohIPs                        []string
-	dialErr                       error
+	// racing:DoH 桩交出去、拨号桩还没见到的地址各欠几次;settled 在欠的清零时关掉。并发拨号里输掉的那几路可能在调用
+	// 返回之后才拨到,而三个注入点是包级变量:探针撤掉之后才到的那一次会数进下一条用例的探针,或者撞上出站守卫。
+	// 所以撤探针之前先等它们拨完(installDialProbe 的收尾)。见 09 章决策 414。
+	racing  map[string]int
+	settled chan struct{}
+	// holdDial:拨到这个 host:port 时先等这根管道关掉,用来造「调用返回了、输掉的那一路还没拨到」。装探针之后不改。
+	holdDial map[string]chan struct{}
+	sysErr   error
+	sysAddrs []net.IPAddr
+	dohIPs   []string
+	dialErr  error
+}
+
+// dialProbeSettleWait:撤探针之前等输掉的那几路拨到的时限。正常是立刻;等满了说明有地址压根没拨。
+const dialProbeSettleWait = 10 * time.Second
+
+// racingDialsSettled:DoH 桩交出去的地址是不是都拨到了;还没有就最多等 wait。
+func (p *dialProbe) racingDialsSettled(wait time.Duration) bool {
+	p.mu.Lock()
+	settled := p.settled
+	p.mu.Unlock()
+	if settled == nil {
+		return true
+	}
+	select {
+	case <-settled:
+		return true
+	default:
+	}
+	if wait <= 0 {
+		return false
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-settled:
+		return true
+	case <-timer.C:
+		return false
+	}
 }
 
 func installDialProbe(t *testing.T, p *dialProbe) {
@@ -35,6 +71,9 @@ func installDialProbe(t *testing.T, p *dialProbe) {
 	lyricSourceSystemDNSFailUntil = map[string]time.Time{}
 	lyricSourceSystemDNSFailMu.Unlock()
 	t.Cleanup(func() {
+		if !p.racingDialsSettled(dialProbeSettleWait) {
+			t.Error("DoH 桩交出去的地址没有全部拨到:撤掉探针之后才到的拨号会落到别的用例头上")
+		}
 		lyricSourceSystemLookup, lyricSourceDoHLookup, lyricSourceDial = savedSys, savedDoH, savedDial
 		lyricSourceSystemDNSFailMu.Lock()
 		lyricSourceSystemDNSFailUntil = savedFail
@@ -46,12 +85,35 @@ func installDialProbe(t *testing.T, p *dialProbe) {
 	}
 	lyricSourceDoHLookup = func(context.Context, string) []string {
 		p.dohCalls++
+		p.mu.Lock()
+		for _, ip := range p.dohIPs {
+			if p.racing == nil {
+				p.racing = map[string]int{}
+			}
+			if p.settled == nil {
+				p.settled = make(chan struct{})
+			}
+			p.racing[ip]++
+		}
+		p.mu.Unlock()
 		return p.dohIPs
 	}
 	lyricSourceDial = func(_ context.Context, _, addr string) (net.Conn, error) {
+		if gate := p.holdDial[addr]; gate != nil {
+			<-gate
+		}
 		p.mu.Lock()
 		p.dialCalls++
 		p.dialedAddrs = append(p.dialedAddrs, addr)
+		if host, _, err := net.SplitHostPort(addr); err == nil && p.racing[host] > 0 {
+			if p.racing[host]--; p.racing[host] == 0 {
+				delete(p.racing, host)
+			}
+			if len(p.racing) == 0 {
+				close(p.settled)
+				p.settled = nil
+			}
+		}
 		p.mu.Unlock()
 		if p.dialErr != nil {
 			return nil, p.dialErr
@@ -183,6 +245,55 @@ func TestLyricSourceDial_DoHResolvedButUnreachableIsConnectFailure(t *testing.T)
 	}
 	if got := classifyLyricSourceTransportFailure(err, 0, transportTrace{dnsStarted: true, dnsDone: true, dnsErr: tp.lastDoneErr}); got != lyricFailureReasonConnectFailed {
 		t.Fatalf("分类应为 connect_failed,实际 %q", got)
+	}
+}
+
+// 并发拨号里输掉的那一路在调用返回之后才拨到时,探针知道还欠着一次;等它拨到才算收完。
+func TestDialProbeWaitsForRacingDials(t *testing.T) {
+	gate := make(chan struct{})
+	p := &dialProbe{
+		sysErr:   &net.DNSError{Err: "no such host", Name: "lyrics.example", IsNotFound: true},
+		dohIPs:   []string{"192.0.2.1", "192.0.2.2"},
+		holdDial: map[string]chan struct{}{"192.0.2.2:443": gate},
+	}
+	installDialProbe(t, p)
+	release := sync.OnceFunc(func() { close(gate) })
+	t.Cleanup(release)
+	if !p.racingDialsSettled(0) {
+		t.Fatal("还没问过 DoH,不欠拨号")
+	}
+	conn, err := lyricSourceDialContext(context.Background(), "tcp", "lyrics.example:443")
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn.Close()
+	if p.racingDialsSettled(0) || p.racingDialsSettled(time.Millisecond) {
+		t.Fatal("输掉的那一路还没拨到,不该算收完")
+	}
+	release()
+	if !p.racingDialsSettled(dialProbeSettleWait) {
+		t.Fatal("放行之后输掉的那一路该拨到")
+	}
+	p.mu.Lock()
+	calls, dialed := p.dialCalls, append([]string(nil), p.dialedAddrs...)
+	p.mu.Unlock()
+	if calls != 2 || len(dialed) != 2 || dialed[0] != "192.0.2.1:443" || dialed[1] != "192.0.2.2:443" {
+		t.Fatalf("两个地址各拨一次、输掉的那一路在后:%d %v", calls, dialed)
+	}
+	// 同一个地址欠两次:拨到一次还不算收完。
+	p2 := &dialProbe{dohIPs: []string{"192.0.2.3"}}
+	installDialProbe(t, p2)
+	lyricSourceDoHLookup(context.Background(), "a.example")
+	lyricSourceDoHLookup(context.Background(), "b.example")
+	if _, err := lyricSourceDial(context.Background(), "tcp", "192.0.2.3:443"); err != nil || p2.racingDialsSettled(0) {
+		t.Fatalf("欠两次只拨到一次,不该算收完:%v", err)
+	}
+	// 不是 DoH 给的地址不抵账。
+	if _, err := lyricSourceDial(context.Background(), "tcp", "192.0.2.9:443"); err != nil || p2.racingDialsSettled(0) {
+		t.Fatalf("别的地址不抵账:%v", err)
+	}
+	if _, err := lyricSourceDial(context.Background(), "tcp", "192.0.2.3:443"); err != nil || !p2.racingDialsSettled(0) {
+		t.Fatalf("两次都拨到才算收完:%v", err)
 	}
 }
 
