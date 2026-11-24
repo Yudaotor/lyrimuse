@@ -64,6 +64,14 @@ public enum PositionBiasFile {
         return FileIO.decodeJSON(PositionBiasRecord.self, from: data, source: url)
     }
 
+    private static let writeQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.position-bias", qos: .utility)
+
+    /// 排到串行队列上写就返回。播放轮询在主线程上落偏置走这个:主线程不打开数据目录里的文件,
+    /// 卷刚唤醒时 open 能等好几秒(14 章决策 251)。
+    public static func writeInBackground(_ record: PositionBiasRecord) {
+        writeQueue.async { write(record) }
+    }
+
     /// 原子写(临时文件 + rename),读到的永远是整份。失败只记日志 —— 接不回偏置只是重启后那一首偏一点,
     /// 不能反过来影响本机窗口的位置。
     public static func write(_ record: PositionBiasRecord) {

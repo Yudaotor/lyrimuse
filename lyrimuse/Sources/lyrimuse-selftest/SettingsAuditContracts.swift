@@ -23,8 +23,29 @@ func runSettingsAuditContracts() {
     let features = app("Settings/FeatureSettingsStore.swift")
     expectEqual(sourceHas(sourceBody("public func persistFile()", in: features), "guard !writesSuspendedForReset else { return }"), true,
                 "清除所有设置: 停写之后 features.json 一个字节不写")
-    expectEqual(sourceHas(sourceBody("static func write()", in: app("Settings/AppSettingsMirror.swift")), "guard !writesSuspended else { return }"), true,
+    let mirror = app("Settings/AppSettingsMirror.swift")
+    let mirrorWrite = sourceBody("private static func writeOnQueue()", in: mirror)
+    expectEqual(sourceHas(mirrorWrite, "guard !writesSuspended else { return }"), true,
                 "清除所有设置: 停写之后镜像不写(退出时那一次也不写)")
+    // 14 章决策 251:镜像文件只在 ioQueue 上打开,主线程只投递。
+    expectEqual(sourceHas(mirrorWrite, "dispatchPrecondition(condition: .onQueue(ioQueue))")
+                && sourceHas(mirrorWrite, "FileIO.read(fileURL)")
+                && sourceHas(sourceBody("static func write()", in: mirror), "ioQueue.sync { writeOnQueue() }")
+                && sourceHas(sourceBody("static func scheduleWrite()", in: mirror), "ioQueue.async { writeOnQueue() }")
+                && sourceHas(sourceBody("static func remove()", in: mirror), "ioQueue.sync { guard FileManager.default.fileExists(atPath: fileURL.path)"), true,
+                "设置镜像: 读盘比对、写盘、删除都在串行队列上")
+    let observing = sourceBody("static func startObserving()", in: mirror)
+    expectEqual(sourceHas(observing, "scheduleWrite()") && !sourceHas(observing, "write()"), true,
+                "设置镜像: 偏好变化防抖后只投递写盘,不在主线程上同步写")
+    expectEqual(sourceHas(sourceBody("func applicationDidFinishLaunching", in: app("AppDelegate.swift")), "AppSettingsMirror.scheduleWrite()"), true,
+                "设置镜像: 启动时那一次只投递写盘")
+    expectEqual(appCodeOccurrences(of: "AppSettingsMirror.write()"),
+                ["lyrimuse/AppDelegate.swift", "lyrimuse/Settings/ConfigPortability.swift"],
+                "设置镜像: 同步写只在退出前和导入后(主线程上新增的写镜像走 scheduleWrite)")
+    expectEqual(sourceHas(core("Local/PlaybackPositionEnvironment.swift"), "writePositionBias: { PositionBiasFile.writeInBackground($0) },")
+                && sourceHas(sourceBody("public static func writeInBackground(_ record: PositionBiasRecord)", in: core("Local/PositionBiasFile.swift")),
+                             "writeQueue.async { write(record) }"), true,
+                "位置偏置: 播放轮询落盘排到串行队列,主线程不写")
     expectEqual(sourceHas(portability, "dict[\"lyrics_dir\"] = nil"), true,
                 "导入: 别的机器的歌词文件夹在本机建不出来就退回默认位置")
     expectEqual(features.contains("knownKeys: FeatureFlagsFile.knownFileKeys, secure: true)"), true,

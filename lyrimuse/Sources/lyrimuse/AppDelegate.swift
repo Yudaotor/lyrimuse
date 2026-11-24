@@ -185,8 +185,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppSettingsMirror.startObserving()
         // 启动时无条件写一次。只靠 startObserving 的话,一个从来没动过任何设置的用户
         // 配置文件夹里压根不会有这个文件 —— 而"拷整个文件夹换机器"恰恰是这类用户最可能
-        // 走的路。幂等,内容没变时也就是重写一遍同样的字节。
-        AppSettingsMirror.write()
+        // 走的路。幂等,内容没变时不写。
+        AppSettingsMirror.scheduleWrite()
         // 备份文件夹贴上 App 图标(仅在它已经存在时),让它在 Finder 里认得出来。查目录、写图标都碰磁盘(iCloud 目录可能很慢),放后台。
         Task.detached(priority: .utility) { ICloudConfigStore.ensureFolderIconIfPresent() }
         // App 图标在后台预热(主线程上第一次取要等 iconservicesagent,见 AppIconCache)。

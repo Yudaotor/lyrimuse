@@ -69,7 +69,7 @@ public struct PlaybackPositionEnvironment {
         PlaybackPositionEnvironment(
             defaults: .standard,
             readPositionBias: { PositionBiasFile.read() },
-            writePositionBias: { PositionBiasFile.write($0) },
+            writePositionBias: { PositionBiasFile.writeInBackground($0) },
             outputRoute: { AudioOutputRoute.current() },
             browserProbeTrackChanged: { BrowserPositionProbe.shared.trackChanged(from: $0, to: $1) },
             browserProbeKick: { BrowserPositionProbe.shared.kickIfNeeded(bundleIdentifier: $0, key: $1, expectedDuration: $2) },

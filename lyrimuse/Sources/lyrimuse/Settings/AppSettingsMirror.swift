@@ -45,12 +45,26 @@ enum AppSettingsMirror {
     // 唯一的可变状态,所以隔离范围就收在它和 startObserving 上,别的方法保持非隔离。
     @MainActor private static var pendingWrite: Task<Void, Never>?
 
-    /// 立刻写一份镜像。导入配置之后要显式调一次(见 ConfigPortability.importData)。
     /// 「清除所有设置」之后到重启前不再写镜像:退出时那一次 `write()`(AppDelegate.applicationShouldTerminate)
     /// 会把这期间写进去的 np: 键存下来,下次启动 `restoreIfPristine` 又恢复回去。
     nonisolated(unsafe) static var writesSuspended = false
 
+    /// 镜像文件的读盘比对、写盘、删除都排在这条串行队列上,主线程不打开这个文件:配置文件夹所在的卷刚唤醒时,
+    /// 打开一个小文件也能等 5～10 秒(14 章决策 251)。删除也排在这里,在途的写盘不会把刚删的镜像写回来。
+    private static let ioQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.settings-mirror", qos: .utility)
+
+    /// 写一份镜像,写完才返回。导入配置之后、退出前各调一次;主线程上平时要写走 `scheduleWrite()`。
     static func write() {
+        ioQueue.sync { writeOnQueue() }
+    }
+
+    /// 排一次写盘就返回,不等文件系统。
+    static func scheduleWrite() {
+        ioQueue.async { writeOnQueue() }
+    }
+
+    private static func writeOnQueue() {
+        dispatchPrecondition(condition: .onQueue(ioQueue))
         guard !writesSuspended else { return }
         let payload = ConfigPortability.exportableAppSettings()
         guard !payload.isEmpty else { return }
@@ -88,7 +102,7 @@ enum AppSettingsMirror {
             pendingWrite = Task { @MainActor in
                 try? await Task.sleep(for: debounce)
                 guard !Task.isCancelled else { return }
-                write()
+                scheduleWrite()
             }
         }
     }
@@ -133,12 +147,14 @@ enum AppSettingsMirror {
     /// "清除所有设置"要把镜像一起删掉 —— 留着它,下次启动会立刻从它恢复回来,
     /// 用户点的那个"恢复到刚装完的样子"就等于没生效。
     static func remove() {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        do {
-            try FileManager.default.removeItem(at: fileURL)
-            logger.notice("removed the app-settings mirror")
-        } catch {
-            logger.error("removing the mirror failed — \(String(describing: error), privacy: .public)")
+        ioQueue.sync {
+            guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+            do {
+                try FileManager.default.removeItem(at: fileURL)
+                logger.notice("removed the app-settings mirror")
+            } catch {
+                logger.error("removing the mirror failed — \(String(describing: error), privacy: .public)")
+            }
         }
     }
 }
