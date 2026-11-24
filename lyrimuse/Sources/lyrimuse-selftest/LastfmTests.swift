@@ -3281,6 +3281,16 @@ func runLastfmTests() {
         expectEqual(badge("builtin", pro: true), .builtin(.pro), "账号卡: 内置 key 已开通 Pro")
         expectEqual(badge("builtin", rejected: true, pro: true), .builtin(.rejected), "账号卡: 内置 key 被拒压过查到的 Pro")
         expectEqual(badge("builtin", builtin: nil, pro: false), .builtin(.notPro), "账号卡: 这次构建没有内置 key,session 仍是内置的")
+        let shown: [LastfmKeyBadge] = [.own(.notPro), .own(.unknown), .own(.rejected),
+                                       .builtin(.notPro), .builtin(.pro), .builtin(.unknown), .builtin(.rejected)]
+        expectEqual(shown.map { $0.showsSponsorNote(hasBuiltinKey: true, dismissed: false) }, Array(repeating: true, count: shown.count),
+                    "赞助说明: 已连接时除了个人 key 已开通 Pro 都显示(内置 key 已开通、个人 key 未知或被拒也显示)")
+        expectEqual(LastfmKeyBadge.own(.pro).showsSponsorNote(hasBuiltinKey: true, dismissed: false), false,
+                    "赞助说明: 个人 key 已开通 Pro 不显示")
+        expectEqual((shown + [.own(.pro)]).contains { $0.showsSponsorNote(hasBuiltinKey: true, dismissed: true) }, false,
+                    "赞助说明: 点过隐藏就一直不显示")
+        expectEqual(LastfmKeyBadge.own(.notPro).showsSponsorNote(hasBuiltinKey: false, dismissed: false), false,
+                    "赞助说明: 没有内置 key 的构建不显示")
 
         func sourceText(_ path: String) -> String {
             (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -3322,6 +3332,15 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("static func checkBuiltinPro()", in: keys), #"URLQueryItem(name: "user", value: builtinAccount)"#)
                     && sourceHas(keys, "builtin?.account ?? LastfmBuiltinCredentials.defaultAccount"), true,
                     "账号卡(契约): 查的是内置 key 所属账号,文件里没写账号用常量")
+        let sponsorNote = sourceBody("private var lastfmSponsorNote: some View", in: tab)
+        expectEqual(sourceHas(tab, "lastfmProfileCard lastfmSponsorNote lastfmSuggestionsGroup")
+                    && sourceHas(sponsorNote, "lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed)")
+                    && sourceHas(sponsorNote, "lastfmSponsorNoteDismissed = true")
+                    && sourceHas(sponsorNote, ".keepingLastfmTermsTogether")
+                    && sourceHas(tab, "@AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed")
+                    && sourceHas(watcher, #"static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed""#)
+                    && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
+                    "赞助说明(契约): 挂在账号卡下面,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")
@@ -3346,7 +3365,7 @@ func runLastfmTests() {
         let groupStart = tab.range(of: "private var lastfmSuggestionsGroup: some View {")?.upperBound
         let group = groupStart.map { String(tab[$0...].prefix(700)) } ?? ""
         expectEqual(group.contains("if let hint = spotifyLink.hint {") && group.contains("LastfmSpotifySuggestionRow(hint: hint)")
-                        && sourceHas(tab, "lastfmProfileCard\n                        lastfmSuggestionsGroup"), true,
+                        && sourceHas(tab, "lastfmProfileCard\n                        lastfmSponsorNote\n                        lastfmSuggestionsGroup"), true,
                     "Spotify 连接(契约): 建议在页头卡下面单独一组")
         let settingsView = src("lyrimuse/SettingsView.swift")
         expectEqual(settingsView.contains("if !suggestions.items.isEmpty {")

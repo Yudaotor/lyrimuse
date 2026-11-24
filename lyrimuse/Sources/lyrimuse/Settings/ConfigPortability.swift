@@ -122,6 +122,8 @@ enum ConfigPortability {
         "np:lastfmBuiltinPro",
         // 用个人 key 时已连接账号开没开通 Pro(LastfmMirrorStatusWatcher.ownProDefaultsKey):同上一条。
         "np:lastfmOwnPro",
+        // 已连接页 Pro 与赞助说明点过「隐藏」(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey):这台机器上的提示状态。
+        "np:lastfmSponsorNoteDismissed",
         // 收听里程碑报过哪几档、累计数上次看到多少(ListenMilestoneCenter)—— 跟上面
         // np:unknownPlayerNotices 同一类「这台机器报过没有」。
         "np:listenMilestoneLedger",

@@ -584,6 +584,7 @@ struct AccountLinkingTab: View {
                     // 没有"身份 + 开关"这组东西,维持居中页头。
                     VStack(spacing: 14) {
                         lastfmProfileCard
+                        lastfmSponsorNote
                         lastfmSuggestionsGroup
                     }
                 } else {
@@ -1696,8 +1697,50 @@ struct AccountLinkingTab: View {
         .frame(maxWidth: 400)
     }
 
+    private static let sponsorPageURL = URL(string: "https://yudaotor.github.io/donate/")!
+
     private func openSponsorPage() {
-        NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!)
+        NSWorkspace.shared.open(Self.sponsorPageURL)
+    }
+
+    @AppStorage(LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey) private var lastfmSponsorNoteDismissed = false
+
+    /// 已连接时账号卡下面的 Pro 与赞助说明,两段文案同欢迎卡(lastfmProNote),「赞助」接在第二段末尾。显示条件见
+    /// `LastfmKeyBadge.showsSponsorNote`:只有个人 key 已开通 Pro 时不显示;右上角「隐藏」记进本机偏好,之后不再显示。
+    @ViewBuilder
+    private var lastfmSponsorNote: some View {
+        if lastfmConnected,
+           lastfmKeyBadge.showsSponsorNote(hasBuiltinKey: LastfmAppKeys.builtin != nil, dismissed: lastfmSponsorNoteDismissed) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.t("自 2026 年 12 月 1 日起，Last.fm 要求 API Key 持有人订阅 Pro。Pro 会员可使用自己的 API Key").keepingLastfmTermsTogether)
+                    Text(lastfmSponsorNoteText)
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button { lastfmSponsorNoteDismissed = true } label: {
+                    // 锁拉丁语区,理由同 SettingsRawRow 里那处注释。
+                    Image(systemName: "xmark").environment(\.locale, Locale(identifier: "en"))
+                }
+                .buttonStyle(.glassIcon())
+                .controlSize(.small)
+                .help(L10n.t("隐藏"))
+                .accessibilityLabel(L10n.t("隐藏"))
+            }
+            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        }
+    }
+
+    /// 第二段说明后面接一个强调色的「赞助」链接,跟着文字折行。
+    private var lastfmSponsorNoteText: AttributedString {
+        var text = AttributedString(L10n.t("Lyrimuse 是开源项目，没有收入，无法承担每月订阅费用。获得赞助后，内置 API Key 将开通 Pro，供所有用户使用。感谢支持").keepingLastfmTermsTogether + "  ")
+        var link = AttributedString(L10n.t("赞助"))
+        link.link = Self.sponsorPageURL
+        link.swiftUI.foregroundColor = .accentColor
+        text += link
+        return text
     }
 
     /// 用户自己填的 key(写入用的那把优先)。

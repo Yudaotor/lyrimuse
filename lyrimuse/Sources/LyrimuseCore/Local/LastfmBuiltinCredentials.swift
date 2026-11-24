@@ -183,6 +183,12 @@ public enum LastfmKeyBadge: Equatable, Sendable {
         return isBuiltin ? .builtin(pro(rejected: builtinRejected, builtinPro)) : .own(pro(rejected: ownRejected, ownPro))
     }
 
+    /// 已连接时账号卡下面那段 Pro 与赞助说明显不显示:构建里有内置 key、用户没点过「隐藏」,且不是「个人 key 已开通 Pro」。
+    /// 内置 key 开没开通、个人 key 被拒或还没问到,都照样显示。见 12 章决策 104。
+    public func showsSponsorNote(hasBuiltinKey: Bool, dismissed: Bool) -> Bool {
+        hasBuiltinKey && !dismissed && self != .own(.pro)
+    }
+
     private static func pro(rejected: Bool, _ pro: Bool?) -> Pro {
         if rejected { return .rejected }
         switch pro {

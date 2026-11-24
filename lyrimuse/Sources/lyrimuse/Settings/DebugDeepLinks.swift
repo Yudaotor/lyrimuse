@@ -511,6 +511,13 @@ enum DebugDeepLinks {
         case let .lastfmOwnPro(pro):
             LastfmMirrorStatusWatcher.shared.setOwnProDebugOverride(pro: pro)
             logger.notice("debug lastfm own pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
+        case let .lastfmSponsorNote(dismissed):
+            if dismissed {
+                UserDefaults.standard.set(true, forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
+            }
+            logger.notice("debug lastfm sponsor note dismissed=\(dismissed, privacy: .public)")
         case let .lastfmKeySource(builtin):
             LastfmMirrorStatusWatcher.shared.setKeySourceDebugOverride(builtin: builtin)
             logger.notice("debug lastfm key source override=\(builtin.map { $0 ? "builtin" : "own" } ?? "auto", privacy: .public)")
@@ -570,6 +577,7 @@ enum DebugDeepLinks {
         out["ownProAccount"] = watcher.ownProVerdict.map { $0.account as Any } ?? NSNull()
         out["ownProCheckedAt"] = watcher.ownProVerdict.map { $0.at as Any } ?? NSNull()
         out["ownProDebugOverride"] = watcher.ownProDebugOverride.map { $0 as Any } ?? NSNull()
+        out["sponsorNoteDismissed"] = UserDefaults.standard.bool(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
         let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
         out["readKeyIsBuiltin"] = LastfmAppKeys.builtin.map { LastfmAppKeys.readKey(own: own) == $0.key } ?? false
         return out

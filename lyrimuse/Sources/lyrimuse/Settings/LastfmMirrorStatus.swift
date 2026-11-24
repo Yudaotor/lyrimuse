@@ -134,6 +134,8 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// `debug/lastfm-own-pro` 盖上去的:true = 当作已开通,false = 当作未开通,nil = 没盖。
     @Published private(set) var ownProDebugOverride: Bool?
     static let ownProDefaultsKey = "np:lastfmOwnPro"
+    /// 已连接页账号卡下面那段 Pro 与赞助说明点过「隐藏」(账号页 `@AppStorage` 读写,机器专属)。
+    static let sponsorNoteDismissedDefaultsKey = "np:lastfmSponsorNoteDismissed"
 
     private var timer: Timer?
     /// 派出的那次后台读还没回来;没回来就不再派(磁盘卡住时不堆积)。
