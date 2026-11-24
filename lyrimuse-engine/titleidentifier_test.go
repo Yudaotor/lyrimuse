@@ -636,7 +636,7 @@ func TestLyricSearchTitleIsWired(t *testing.T) {
 		}
 	}
 	// 各源挑候选时比歌名的地方都换成了 lyricTitleSameName / lyricTitleSameNumber。
-	for name, want := range map[string][2]int{"match.go": {1, 0}, "kugou.go": {1, 1}, "qq.go": {5, 4}, "netease.go": {2, 1}, "migu.go": {1, 0}} {
+	for name, want := range map[string][2]int{"match.go": {1, 0}, "kugou.go": {1, 1}, "qq.go": {5, 4}, "netease.go": {3, 1}, "migu.go": {1, 0}} {
 		s := read(name)
 		if n, m := strings.Count(s, "lyricTitleSameName("), strings.Count(s, "lyricTitleSameNumber("); n != want[0] || m != want[1] {
 			t.Errorf("%s 用 lyricTitleSameName / lyricTitleSameNumber 比歌名:%d / %d 处,want %d / %d", name, n, m, want[0], want[1])

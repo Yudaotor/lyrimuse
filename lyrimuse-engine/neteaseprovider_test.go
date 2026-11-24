@@ -579,8 +579,8 @@ func TestNeteaseProviderMatchesHandwrittenRound(t *testing.T) {
 			}),
 			wantRequests: 5,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if ne := o.result.ne; ne.SongID != 11 || !withLyrics(ne) || ne.Cover != "" || ne.SongURL != "" || ne.AlbumID != 0 || ne.Artist != "" || len(o.cached) != 0 {
-					t.Errorf("应只给歌词和曲目 id、不给身份、不进缓存:%+v 缓存 %v", ne, o.cached)
+				if ne := o.result.ne; ne.SongID != 11 || !withLyrics(ne) || ne.Cover != "" || ne.SongURL != "" || ne.AlbumID != 0 || ne.Artist != "" || len(o.cached) != 1 {
+					t.Errorf("应只给歌词和曲目 id、不给身份,有词就进缓存:%+v 缓存 %v", ne, o.cached)
 				}
 			},
 		},

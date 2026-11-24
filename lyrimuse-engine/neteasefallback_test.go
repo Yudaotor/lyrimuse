@@ -42,6 +42,12 @@ func (f *neFake) count(key string) int {
 
 func withNeteaseFake(t *testing.T, handle func(target string) (int, string)) *neFake {
 	t.Helper()
+	return withNeteaseFakeReq(t, func(_ *http.Request, target string) (int, string) { return handle(target) })
+}
+
+// withNeteaseFakeReq 同 withNeteaseFake,handle 还拿得到请求本身(查询参数)。
+func withNeteaseFakeReq(t *testing.T, handle func(r *http.Request, target string) (int, string)) *neFake {
+	t.Helper()
 	savedGuard, savedBreaker, savedTransport := sharedHostGuard(), sharedLyricSourceBreaker(), sharedLyricSourceTransport()
 	setSharedHostGuard(newHostGuard(time.Now))
 	setSharedLyricSourceBreaker(newLyricSourceBreaker(time.Now))
@@ -81,7 +87,7 @@ func withNeteaseFake(t *testing.T, handle func(target string) (int, string)) *ne
 		f.bodies[target] = string(reqBody)
 		f.ctypes[target] = r.Header.Get("Content-Type")
 		f.mu.Unlock()
-		status, body := handle(target)
+		status, body := handle(r, target)
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, body)
 	}))

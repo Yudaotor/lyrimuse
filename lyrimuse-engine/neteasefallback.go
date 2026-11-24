@@ -15,6 +15,7 @@ import (
 	neturl "net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -56,12 +57,36 @@ func neteaseHostURLs(rawURL string) []string {
 	return out
 }
 
+// neteaseRound:一首歌这一轮网易云请求(resolveNeteaseInfo 用 withNeteaseRound 挂在 ctx 上)共用的记录。
+// offline:某个请求在 neteaseHosts 每个主机上都是传输层失败(DNS 解析不出、连不上、超时),多半是网络断了,
+// 这一轮剩下的请求不再发,直接交 errNeteaseRoundOffline。见 09 章决策 418。
+type neteaseRound struct{ offline atomic.Bool }
+
+type neteaseRoundKey struct{}
+
+var errNeteaseRoundOffline = errors.New("netease: every host failed at the transport layer earlier in this round")
+
+// withNeteaseRound 给这一轮挂一份新的记录。嵌套调用时各记各的。
+func withNeteaseRound(ctx context.Context) context.Context {
+	return context.WithValue(ctx, neteaseRoundKey{}, &neteaseRound{})
+}
+
+func neteaseRoundFrom(ctx context.Context) *neteaseRound {
+	r, _ := ctx.Value(neteaseRoundKey{}).(*neteaseRound)
+	return r
+}
+
 // neteaseFetchBody 发一个网易云 GET,按 neteaseHosts 顺序试,返回第一个 HTTP 200 的响应体。
 // 每次尝试前都过 neteaseThrottle(按路径分桶,各主机共用一个桶);桶在退避中时整条放弃,不换主机。
-// cookie 非空时带上(专辑接口要 os=pc)。
+// cookie 非空时带上(专辑接口要 os=pc)。ctx 上挂着 neteaseRound 时,每个主机都是传输层失败就记下,这一轮之后的请求都不发。
 func neteaseFetchBody(ctx context.Context, rawURL, cookie string, timeout time.Duration) ([]byte, error) {
+	round := neteaseRoundFrom(ctx)
+	if round != nil && round.offline.Load() {
+		return nil, errNeteaseRoundOffline
+	}
 	cli := lyricHTTPClient(timeout)
 	var lastErr error = errors.New("netease: not reached")
+	transportFailures := 0
 	for _, u := range neteaseHostURLs(rawURL) {
 		if err := neteaseThrottle(ctx, u); err != nil {
 			return nil, err
@@ -72,8 +97,15 @@ func neteaseFetchBody(ctx context.Context, rawURL, cookie string, timeout time.D
 		}
 		lastErr = err
 		if ctx.Err() != nil {
-			break
+			return nil, lastErr
 		}
+		if errors.As(err, new(loggedTransportError)) {
+			transportFailures++
+		}
+	}
+	if round != nil && transportFailures == len(neteaseHosts) {
+		round.offline.Store(true)
+		log.Printf("netease: every host failed at the transport layer, skipping the rest of this round's requests")
 	}
 	return nil, lastErr
 }
@@ -157,11 +189,41 @@ func neteaseEapiParams(apiPath string, data map[string]string) (string, error) {
 const neteaseCloudSearchEndpoint = "https://music.163.com/api/cloudsearch/pc"
 
 // neteaseSearchAnswer:一条搜索路径答回来、判过能不能用的结果。n 是结果条数;why 非空是不能用(写进日志)。
-// 不能用但 n > 0 的(有结果、一条都不沾边)留着,给各条都不能用时兜底。
+// 不能用但 n > 0 的(有结果、一条都不沾边)留着,给各条都不能用时兜底。ids 是结果里各条的 id,只有搜歌填
+// (neteaseSearchRound 拿它比对)。
 type neteaseSearchAnswer[T any] struct {
 	val T
 	n   int
 	why string
+	ids []int64
+}
+
+// neteaseSearchRound:同一首歌几条检索词共用的搜索状态。missing:前面某条检索词 search/get 答的不沾边、cloudsearch
+// 答回的也是同一批曲目(id 集合相同),说明网易云确实没有这首、不是出口答垃圾;后面的检索词 search/get 答了不沾边的
+// 就直接收下,不再往下退。见 09 章决策 418。
+type neteaseSearchRound struct{ missing bool }
+
+// neteaseSameIDs:两组 id 作为集合相同,都非空。
+func neteaseSameIDs(a, b []int64) bool {
+	if len(a) == 0 || len(b) == 0 {
+		return false
+	}
+	as, bs := map[int64]bool{}, map[int64]bool{}
+	for _, id := range a {
+		as[id] = true
+	}
+	for _, id := range b {
+		bs[id] = true
+	}
+	if len(as) != len(bs) {
+		return false
+	}
+	for id := range as {
+		if !bs[id] {
+			return false
+		}
+	}
+	return true
 }
 
 // neteaseSearchPaths 按 search/get → search/get/web → eapi 的 search/get → cloudsearch/pc 的顺序问同一个查询串 query
@@ -174,10 +236,17 @@ type neteaseSearchAnswer[T any] struct {
 // 前面几条答的不能用、后面一条答的能用,算前面几条在这台机器上答垃圾的一次实证,连着几次就先跳过(neteaseSearchJunkSkipped)。
 // cloudsearch 是最后一条,从不跳过。见 09 章决策 378、380。
 func neteaseSearchPaths[T any](q, query string, ask func(u string, cloud bool) (neteaseSearchAnswer[T], error)) (T, error) {
+	return neteaseSearchPathsIn(nil, q, query, ask)
+}
+
+// neteaseSearchPathsIn 同 neteaseSearchPaths,round 非空时多一条:首选的 search/get 答了不沾边的结果、cloudsearch 答回的
+// 是同一批曲目时记 round.missing;记下之后 search/get 答了不沾边的结果直接交回,不再往下问。
+func neteaseSearchPathsIn[T any](round *neteaseSearchRound, q, query string, ask func(u string, cloud bool) (neteaseSearchAnswer[T], error)) (T, error) {
 	var zero T
 	var err error
 	var junk []string
 	var first *neteaseSearchAnswer[T]
+	var primaryIDs []int64
 	for _, endpoint := range []string{neteaseSearchEndpointPrimary, neteaseSearchEndpointFallback, neteaseSearchEndpointEapi} {
 		if neteaseSearchJunkSkipped(endpoint) {
 			continue
@@ -190,6 +259,12 @@ func neteaseSearchPaths[T any](q, query string, ask func(u string, cloud bool) (
 		if a.why == "" {
 			neteaseSearchJunkSettle(endpoint, junk)
 			return a.val, nil
+		}
+		if endpoint == neteaseSearchEndpointPrimary && a.n > 0 {
+			if round != nil && round.missing {
+				return a.val, nil
+			}
+			primaryIDs = a.ids
 		}
 		log.Printf("netease: %s answered an unusable search for %q (%s), trying the next path", neteaseEndpointBucket(endpoint), q, a.why)
 		junk = append(junk, endpoint)
@@ -214,6 +289,10 @@ func neteaseSearchPaths[T any](q, query string, ask func(u string, cloud bool) (
 		neteaseSearchJunkSettle("", junk)
 		return a.val, nil
 	}
+	if round != nil && a.n > 0 && neteaseSameIDs(primaryIDs, a.ids) {
+		round.missing = true
+		log.Printf("netease: cloudsearch answered the same tracks as search/get for %q, the song is not on NetEase; later queries stop at search/get", q)
+	}
 	if first != nil {
 		return first.val, nil
 	}
@@ -223,7 +302,12 @@ func neteaseSearchPaths[T any](q, query string, ask func(u string, cloud bool) (
 // neteaseSearchSongs 搜歌(type=1),四条路径和判定见 neteaseSearchPaths;每条路径内部由 get(resolveNeteaseInfo 里那个)按主机退。
 // cloudsearch 的字段名在这里归一回 neSearchSong。
 func neteaseSearchSongs(get func(string, any) error, q string) ([]neSearchSong, error) {
-	return neteaseSearchPaths(q, "?type=1&limit=30&s="+neturl.QueryEscape(q), func(u string, cloud bool) (neteaseSearchAnswer[[]neSearchSong], error) {
+	return neteaseSearchSongsIn(nil, get, q)
+}
+
+// neteaseSearchSongsIn 同 neteaseSearchSongs,同一首歌的几条检索词共用 round(neteaseSearchPathsIn)。
+func neteaseSearchSongsIn(round *neteaseSearchRound, get func(string, any) error, q string) ([]neSearchSong, error) {
+	return neteaseSearchPathsIn(round, q, "?type=1&limit=30&s="+neturl.QueryEscape(q), func(u string, cloud bool) (neteaseSearchAnswer[[]neSearchSong], error) {
 		if !cloud {
 			var r struct {
 				Result json.RawMessage `json:"result"`
@@ -232,7 +316,7 @@ func neteaseSearchSongs(get func(string, any) error, q string) ([]neSearchSong, 
 				return neteaseSearchAnswer[[]neSearchSong]{}, err
 			}
 			songs, why := neteaseSearchVerdict(r.Result, q)
-			return neteaseSearchAnswer[[]neSearchSong]{val: songs, n: len(songs), why: why}, nil
+			return neteaseSearchAnswer[[]neSearchSong]{val: songs, n: len(songs), why: why, ids: neSearchSongIDs(songs)}, nil
 		}
 		var c struct {
 			Result struct {
@@ -273,8 +357,18 @@ func neteaseSearchSongs(get func(string, any) error, q string) ([]neSearchSong, 
 			songs = append(songs, song)
 			texts = append(texts, fields)
 		}
-		return neteaseSearchJudged(songs, texts, q, normLoose), nil
+		a := neteaseSearchJudged(songs, texts, q, normLoose)
+		a.ids = neSearchSongIDs(songs)
+		return a, nil
 	})
+}
+
+func neSearchSongIDs(songs []neSearchSong) []int64 {
+	ids := make([]int64, 0, len(songs))
+	for _, s := range songs {
+		ids = append(ids, s.ID)
+	}
+	return ids
 }
 
 // neteaseSearchJudged:list 有结果却没有一条跟查询词沾边(neteaseSearchOverlaps,texts 是每条的字段)时判不能用。

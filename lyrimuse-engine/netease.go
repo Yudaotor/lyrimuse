@@ -12,6 +12,7 @@ import (
 	"log"
 	"math"
 	neturl "net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -469,7 +470,9 @@ func neteaseLookupAll(ctx context.Context, artist, title, album string, duration
 	// 取词、取逐字哪一趟没问成也不缓存(sub.complete,见 lyricsubfetch.go):封面走的是另一个限流桶,常常照样
 	// 拿得到,于是一份「有封面、没歌词」的结果会按 30 天缓存住,网易云这一路(唯一给译文 / 罗马音的源)
 	// 在这个进程里再也补不回来。
-	if info.SongURL != "" && (info.Cover != "" || info.Lyrics != "") && sub.complete(ctx) {
+	//
+	// 只给歌词的结果(neteaseLyricOnlyPick,没有 SongURL、没有封面)有词就缓存,按没封面那一档的 TTL。
+	if (info.Lyrics != "" || info.SongURL != "" && info.Cover != "") && sub.complete(ctx) {
 		neteaseMu.Lock()
 		neteaseCache[key] = neteaseCacheEntry{info: info, ts: now}
 		neteaseMu.Unlock()
@@ -750,7 +753,77 @@ func neteaseLyricOnlyPick(songs []neSearchSong, artist, title, album string, dur
 	return best
 }
 
+// neteaseLyricSiblingMaxFetches:挑中的那条没挂歌词时,最多再为几条兄弟条目取词。
+const neteaseLyricSiblingMaxFetches = 2
+
+// neteaseLyricSiblingMaxDiffMs:兄弟条目跟挑中那条的自报时长最多差多少毫秒。
+const neteaseLyricSiblingMaxDiffMs = 500
+
+// neteaseLyricSiblings:挑中的那条(chosen)在网易云上没挂歌词时,同一批搜索结果里可能是同一段录音的别的条目(原专辑、
+// OST 分批发行、精选集各一条)。判据:跟 chosen 逐字同名(lyricTitleSameName)、有一位歌手过 neteaseArtistMatches、
+// 按本地歌名和专辑过版本闸、没有无人声标记、自报时长跟 chosen 差不超过 neteaseLyricSiblingMaxDiffMs。
+// 按时长差从小到大、打平按搜索排序,最多 neteaseLyricSiblingMaxFetches 条。只拿来取歌词,身份、封面、链接照旧用 chosen 的。
+// 见 09 章决策 418。
+func neteaseLyricSiblings(songs []neSearchSong, chosen *neSearchSong, artist, title, album string) []neSearchSong {
+	if chosen == nil || chosen.Duration <= 0 {
+		return nil
+	}
+	type sibling struct {
+		s    neSearchSong
+		diff float64
+	}
+	var found []sibling
+	seen := map[int64]bool{chosen.ID: true}
+	for _, s := range songs {
+		if seen[s.ID] || s.ID <= 0 || s.Duration <= 0 {
+			continue
+		}
+		diff := math.Abs(s.Duration - chosen.Duration)
+		if diff > neteaseLyricSiblingMaxDiffMs || s.Mark&neteaseMarkNoVocals != 0 || !lyricTitleSameName(s.Name, chosen.Name) ||
+			versionTagsMismatch(title, album, s.Name, s.Album.Name) {
+			continue
+		}
+		matched := false
+		for _, a := range s.Artists {
+			if neteaseArtistMatches(a.Name, artist) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			continue
+		}
+		seen[s.ID] = true
+		found = append(found, sibling{s, diff})
+	}
+	sort.SliceStable(found, func(i, j int) bool { return found[i].diff < found[j].diff })
+	if len(found) > neteaseLyricSiblingMaxFetches {
+		found = found[:neteaseLyricSiblingMaxFetches]
+	}
+	out := make([]neSearchSong, 0, len(found))
+	for _, f := range found {
+		out = append(out, f.s)
+	}
+	return out
+}
+
+// neteaseLyricsMissing:取回来的这一份算不算「这条曲目没挂歌词」:正文只有署名(有曲无词),或者网易云标了 uncollected
+// 且正文没有带时间的整行。判成纯音乐(pureMusic 或占位正文)的不算,那是另一个结论。
+func neteaseLyricsMissing(lrc string, pureMusic, uncollected bool) bool {
+	if pureMusic || isInstrumentalPlaceholderLyric(lrc) {
+		return false
+	}
+	return isCreditOnlyLRC(lrc) || uncollected && !isTimedLRC(lrc)
+}
+
+// neteaseLyricsUsable:兄弟条目取回来的这一份能不能顶上:有带时间的整行正文,不是只有署名,不是纯音乐。
+func neteaseLyricsUsable(lrc string, pureMusic bool) bool {
+	return isTimedLRC(lrc) && !isCreditOnlyLRC(lrc) && !pureMusic && !isInstrumentalPlaceholderLyric(lrc)
+}
+
 func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durationSecs float64) neteaseInfo {
+	// 这一轮的请求共用一个记录:某个请求在每个主机上都是传输层失败时,剩下的都不发(neteaseFetchBody)。
+	ctx = withNeteaseRound(ctx)
 	get := func(u string, v any) error {
 		// 按 neteaseHosts 顺序取,只有没问成才换主机(见 neteasefallback.go)。
 		body, err := neteaseFetchBody(ctx, u, "", 4*time.Second)
@@ -823,8 +896,10 @@ func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durati
 	// 候选"而选错了封面。带上本地专辑名一起查能大幅提升召回排名——只在本地专辑名非空时才
 	// 加这条查询、且放在最前面优先尝试,不影响本来就没有专辑信息的情形(如"大鱼"那种本地
 	// 专辑名对不上/为空的正常单曲，见 pick 注释)。
-	if album != "" {
-		queries = append(queries, ca+" "+ct+" "+album)
+	// 专辑名去掉 Apple 的「 - Single」「 - EP」后缀再拼(带着后缀搜回来的是一批名字里带 Single 的无关歌);去掉后跟歌名
+	// 相同的整条不加,它跟下一条只差一个重复词。见 09 章决策 418。
+	if albumQ := trimSingleOrEPSuffix(album); album != "" && normLoose(albumQ) != normLoose(ct) && normLoose(albumQ) != normLoose(title) {
+		queries = append(queries, ca+" "+ct+" "+albumQ)
 	}
 	queries = append(queries, ca+" "+ct)
 	if ct != title {
@@ -902,10 +977,12 @@ func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durati
 		fromLocalClient = true
 		queries = nil
 	}
-	// allSongs:各条查询词搜回来的全部结果,身份挑不出时给 neteaseLyricOnlyPick 用。
+	// allSongs:各条查询词搜回来的全部结果,身份挑不出时给 neteaseLyricOnlyPick 用,挑中的那条没词时给 neteaseLyricSiblings 用。
 	var allSongs []neSong
+	// searchRound:几条查询词共用,前一条判出网易云确实没有这首时,后面的不再往下退(neteaseSearchPathsIn)。
+	var searchRound neteaseSearchRound
 	for _, q := range queries {
-		songs, err := neteaseSearchSongs(get, q)
+		songs, err := neteaseSearchSongsIn(&searchRound, get, q)
 		if err != nil {
 			// 这条查询词没问成(多半是带专辑名、最可能命中对的版本的那条),后面的查询词挑中别的版本时这一份不进缓存
 			// (见 lyricsubfetch.go)。
@@ -1067,37 +1144,63 @@ func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durati
 		} `json:"yrc"`
 		// 纯音乐标记,见 neteaseInfo.PureMusic。
 		PureMusic bool `json:"pureMusic"`
+		// Uncollected:这一条曲目没挂歌词,同一段录音别的条目可能有(neteaseLyricSiblings)。
+		Uncollected bool `json:"uncollected"`
 	}
-	fetchBundle := func(songID int64) (lrc, tr, roma, yrc string, pureMusic, ok bool) {
+	type neLyricBundle struct {
+		lrc, tr, roma, yrc     string
+		pureMusic, uncollected bool
+	}
+	fetchBundle := func(songID int64) (neLyricBundle, bool) {
 		for _, base := range []string{"https://music.163.com/api/song/lyric/v1", "https://music.163.com/eapi/song/lyric/v1"} {
 			var r neLyricResp
 			if err := get(fmt.Sprintf("%s?id=%d&lv=-1&tv=-1&rv=-1&yv=-1", base, songID), &r); err != nil {
 				continue
 			}
-			if y := stripNeteaseEscapedApostrophes(r.Yrc.Lyric); strings.Contains(y, "[") && len(y) < 40000 {
+			b := neLyricBundle{
+				lrc:         stripNeteaseEscapedApostrophes(neteaseV1LyricLines(r.Lrc.Lyric)),
+				tr:          stripNeteaseEscapedApostrophes(neteaseV1LyricLines(r.Tlyric.Lyric)),
+				roma:        stripNeteaseEscapedApostrophes(neteaseV1LyricLines(r.Romalrc.Lyric)),
+				pureMusic:   r.PureMusic,
+				uncollected: r.Uncollected,
+			}
+			// 逐字不设长度上限(应答体已由 lyricSourceResponseMaxBytes 封顶),长歌的逐字常过 40 KB。见 09 章决策 418。
+			if y := stripNeteaseEscapedApostrophes(r.Yrc.Lyric); strings.Contains(y, "[") {
 				// 网易云原生逐字也有纯空白的独立词条(实测《SPECIALZ》"U" 60ms 后跟一个 3620ms 的空格),
 				// 跟 qrcToYRC / krcToYRC 一样在源头归并,见 yrcwhitespace.go 头注、09 章决策 303。
-				yrc, _ = yrcMergeWhitespaceTokens(y)
+				b.yrc, _ = yrcMergeWhitespaceTokens(y)
 			}
-			return stripNeteaseEscapedApostrophes(neteaseV1LyricLines(r.Lrc.Lyric)),
-				stripNeteaseEscapedApostrophes(neteaseV1LyricLines(r.Tlyric.Lyric)),
-				stripNeteaseEscapedApostrophes(neteaseV1LyricLines(r.Romalrc.Lyric)),
-				yrc, r.PureMusic, true
+			return b, true
 		}
 		var r neLyricResp
 		if err := get(fmt.Sprintf("https://music.163.com/api/song/lyric?id=%d&lv=-1&kv=-1&tv=-1&rv=-1", songID), &r); err != nil {
 			noteLyricSubFetchFailure(ctx)
-			return "", "", "", "", false, false
+			return neLyricBundle{}, false
 		}
 		// 老接口没有逐字:这次的逐字是因为 v1 没问成才缺的,这份结果不进缓存,下次重取。
 		noteLyricSubFetchFailure(ctx)
-		return stripNeteaseEscapedApostrophes(r.Lrc.Lyric),
-			stripNeteaseEscapedApostrophes(r.Tlyric.Lyric),
-			stripNeteaseEscapedApostrophes(r.Romalrc.Lyric),
-			"", r.PureMusic, true
+		return neLyricBundle{
+			lrc:         stripNeteaseEscapedApostrophes(r.Lrc.Lyric),
+			tr:          stripNeteaseEscapedApostrophes(r.Tlyric.Lyric),
+			roma:        stripNeteaseEscapedApostrophes(r.Romalrc.Lyric),
+			pureMusic:   r.PureMusic,
+			uncollected: r.Uncollected,
+		}, true
 	}
 	info.SongID = id
-	lrc, tr, roma, yrc, pureMusic, lyricFetchOK := fetchBundle(id)
+	bundle, lyricFetchOK := fetchBundle(id)
+	// 挑中的那条没挂歌词:同一批搜索结果里同一段录音的别的条目(neteaseLyricSiblings)挨个取词,第一份能用的顶上。
+	// 只换歌词,SongID、身份、封面、链接照旧是挑中那条的。本机曲库认出的身份没有搜索结果,不找。
+	if lyricFetchOK && !info.NoVocals && neteaseLyricsMissing(bundle.lrc, bundle.pureMusic, bundle.uncollected) {
+		for _, s := range neteaseLyricSiblings(allSongs, chosen, artist, title, album) {
+			if b, ok := fetchBundle(s.ID); ok && neteaseLyricsUsable(b.lrc, b.pureMusic) {
+				log.Printf("netease: song %d has no lyrics, using those of song %d (same title, artist and duration)", id, s.ID)
+				bundle = b
+				break
+			}
+		}
+	}
+	lrc, tr, roma, yrc, pureMusic := bundle.lrc, bundle.tr, bundle.roma, bundle.yrc, bundle.pureMusic
 	// 纯音乐这个结论跟"有没有可用歌词"分开记:占位正文过不了 isTimedLRC,Lyrics 会留空,
 	// 而"留空"本身分不出"这首没词"和"没查到词"。见 neteaseInfo.PureMusic。
 	info.PureMusic = pureMusic || isInstrumentalPlaceholderLyric(lrc)
