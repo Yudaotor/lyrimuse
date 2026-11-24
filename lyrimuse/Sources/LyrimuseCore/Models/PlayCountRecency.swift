@@ -75,14 +75,13 @@ public enum PlayCountRecency {
     }
 
     /// 「第几次听」要不要先不拿缓存的总数算(行上显示 `···`,等重取回来再显示)。只在已知它少算了时扣下:
-    /// 标了过期、重取还会来,而且这首歌有一次收听晚于上次核实,或者不知道上次核实是什么时候(翻页缓存带回来的
-    /// 总数不带核实时刻)。重取没答上来、或判过「那边没有」不再重取的,照旧用旧值,免得 `···` 一直挂着。
-    /// 见 12 章决策 106。
+    /// 标了过期、重取还会来,而且这首歌有一次收听晚于上次核实。不知道核实时刻(翻页缓存带回来的总数就是这样)
+    /// 或最新收听时刻的不扣:证明不了少算,扣下只会让整页次数在重启后第一次翻页时空几秒。重取没答上来、或判过
+    /// 「那边没有」不再重取的,照旧用旧值,免得 `···` 一直挂着。见 12 章决策 106。
     public static func withholdsTotal(markedStale: Bool, refetchPending: Bool,
                                       lastVerified: Date?, newestPlay: Date?) -> Bool {
         guard markedStale, refetchPending else { return false }
-        guard let lastVerified else { return true }
-        guard let newestPlay else { return false }
+        guard let lastVerified, let newestPlay else { return false }
         return newestPlay > lastVerified
     }
 

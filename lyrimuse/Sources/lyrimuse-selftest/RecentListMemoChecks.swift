@@ -155,18 +155,18 @@ func recentListMemoChecks() {
     expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-30 * 3600), newestPlay: played),
                 true, "扣下少算的总数: 核实之后又听过")
     expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: nil, newestPlay: played),
-                true, "扣下少算的总数: 不知道核实时刻(翻页缓存带回来的)")
+                false, "扣下少算的总数: 不知道核实时刻(翻页缓存带回来的)证明不了少算,照旧显示")
     expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-3600), newestPlay: played),
                 false, "扣下少算的总数: 核实时已含最新一次收听,照旧显示旧值")
     expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-3600), newestPlay: nil),
                 false, "扣下少算的总数: 不知道最新收听时刻,照旧显示")
-    expectEqual(R.withholdsTotal(markedStale: false, refetchPending: true, lastVerified: nil, newestPlay: played),
+    expectEqual(R.withholdsTotal(markedStale: false, refetchPending: true, lastVerified: now.addingTimeInterval(-30 * 3600), newestPlay: played),
                 false, "扣下少算的总数: 没标过期不扣")
-    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: false, lastVerified: nil, newestPlay: played),
+    expectEqual(R.withholdsTotal(markedStale: true, refetchPending: false, lastVerified: now.addingTimeInterval(-30 * 3600), newestPlay: played),
                 false, "扣下少算的总数: 重取没答上来或不再重取,退回旧值")
-    // 翻到第 2 页:缓存的总数都标了过期、不带核实时刻 → 次数先不显示;重取回来(不再过期)→ 显示新数。
+    // 第 2 页:缓存的总数都标了过期、上次核实早于这几次收听 → 次数先不显示;重取回来(不再过期)→ 显示新数。
     let withheldTotals = page2.map { t in
-        R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: nil, newestPlay: played)
+        R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-30 * 3600), newestPlay: played)
             ? nil : keyed(cachedTotals)[playCountKey(t.artist, t.title)]
     }
     let firstLook = page2Memo.result(rows: page2.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) }, rowTotals: withheldTotals,
