@@ -3,10 +3,9 @@ import CoreGraphics
 import Foundation
 import LyrimuseCore
 
-/// 灵动岛左右耳各自的宽度(「两耳等宽」开关):两耳等宽时新算法跟原公式逐数值一致的守卫,两耳不等宽时的几何、命中、
-/// 进度线、出场、无刘海屏,以及 App 侧接线契约。见 05 章决策 160。
+/// 灵动岛左右耳宽度:两只耳朵恒等宽(05 章决策 171,取代决策 160 的「两耳等宽」开关)。偏移 0 时的卡片几何跟原公式逐数值
+/// 一致的守卫;Core 里仍留着的偏心几何(卡片布局、命中、进度线、出场)各自算得对;开关、左右耳各自的宽度和它们的入口都已删掉。
 func runNotchEarWidthTests() {
-    typealias W = NotchEarWidths
     let metrics = NotchCardLayout.Metrics(cardPadding: 10, contentInset: 16, collapsedEarWidth: 34, milestonePanelHeight: 76,
                                           trackDropHeight: 26, progressLineStrip: 4)
     func layout(notch: CGFloat = 179, steady: CGFloat, expanded: CGFloat, offset: CGFloat = 0,
@@ -39,10 +38,6 @@ func runNotchEarWidthTests() {
                     let oldEar = max(0, (l.cardWidth - notch - l.topRowPadding * 2) / 2)
                     if ears.left != oldEar || ears.right != oldEar { linkedMismatches.append("ears \(notch)/\(steady)") }
                 }
-                if W.expandedWidth(steady: .symmetric(cardWidth: steady, notchWidth: notch), notchWidth: notch,
-                                   expandedSetting: expanded) != NotchWidthBounds.expandedWidth(steady: steady, expandedSetting: expanded) {
-                    linkedMismatches.append("expanded \(notch)/\(steady)")
-                }
                 let hit = NotchHoverHit.Notch(width: notch, bottom: 32)
                 let oldLeft = (steady - notch) / 2
                 if hit.span(cardWidth: steady) != oldLeft...(oldLeft + notch) { linkedMismatches.append("span \(steady)") }
@@ -69,62 +64,37 @@ func runNotchEarWidthTests() {
     expectEqual(linkedMismatches, [],
                 "两耳等宽(守卫): 偏移 0 时卡片宽、收起宽、耳宽、展开宽、刘海位置、横扫判据、出场裁剪、进度线跟原公式逐数值一致")
 
-    // MARK: 两耳不等宽:每侧按设定值(刘海 179)
+    // MARK: Core 仍留着的偏心几何(App 恒传偏移 0,刘海 179)
 
-    let floors = NotchEarSpan(left: 16, right: 16)
-    let steadySpan = W.steady(setting: NotchEarSpan(left: 200, right: 41.5), floor: floors)
-    expectEqual([steadySpan.left, steadySpan.right], [200, 41.5], "两耳不等宽: 每侧照自己的设定值画")
-    expectEqual(W.steady(setting: NotchEarSpan(left: 188, right: 400), floor: floors), NotchEarSpan(left: 188, right: 400),
-                "两耳不等宽: 设定再宽也照设定,不按菜单栏两侧空位收窄")
-    expectEqual(W.steady(setting: NotchEarSpan(left: 200, right: 30), floor: NotchEarSpan(left: 16, right: 58)).right, 58,
-                "两耳不等宽: 设定比这一侧的模块下限还窄时抬到下限,下限只看这一侧")
-    expectEqual(W.steady(setting: NotchEarSpan(left: 10, right: 10), floor: NotchEarSpan(left: 38, right: 16)),
-                NotchEarSpan(left: 38, right: 16), "两耳不等宽: 每只耳朵的下限各算各的,不取较大者")
+    let steadySpan = NotchEarSpan(left: 200, right: 41.5)
     let cardWidth = steadySpan.cardWidth(notchWidth: 179)
-    expectEqual([cardWidth, steadySpan.offset], [420.5, -79.25], "两耳不等宽: 卡片 = 刘海 + 两侧,中心往左偏 79.25")
-    let expanded = W.expandedWidth(steady: steadySpan, notchWidth: 179, expandedSetting: 468)
-    expectEqual(expanded, 579, "两耳不等宽: 展开以刘海为中心、宽 = max(展开设定 468, 刘海 + 2 × 较宽一侧 200) = 579")
-    expectEqual(W.expandedWidth(steady: steadySpan, notchWidth: 179, expandedSetting: 700), 700, "两耳不等宽: 展开设定更宽时照设定")
-    let expandedLeft = (expanded - 179) / 2
-    expectEqual(expandedLeft >= steadySpan.left && expandedLeft >= steadySpan.right, true, "两耳不等宽: 展开卡片两侧都包住稳态卡片")
-
+    expectEqual([cardWidth, steadySpan.offset], [420.5, -79.25], "偏心几何: 卡片 = 刘海 + 两侧,中心往左偏 79.25")
+    let expanded: CGFloat = 579
     let steadyLayout = layout(steady: cardWidth, expanded: expanded, offset: steadySpan.offset)
     let collapsedLayout = layout(steady: cardWidth, expanded: expanded, offset: steadySpan.offset, collapsed: true)
     let expandedLayout = layout(steady: cardWidth, expanded: expanded, offset: steadySpan.offset, isExpanded: true)
-    expectEqual([steadyLayout.cardWidth, steadyLayout.cardOffset], [420.5, -79.25], "两耳不等宽: 稳态偏心")
+    expectEqual([steadyLayout.cardWidth, steadyLayout.cardOffset], [420.5, -79.25], "偏心几何: 稳态偏心")
     expectEqual([collapsedLayout.cardWidth, collapsedLayout.cardOffset], [264.5, -1.25],
-                "两耳不等宽: 收起每侧 min(稳态外露宽, 44):左 44、右 41.5")
-    expectEqual([expandedLayout.cardWidth, expandedLayout.cardOffset], [579, 0], "两耳不等宽: 展开以刘海为中心")
+                "偏心几何: 收起每侧 min(稳态外露宽, 44):左 44、右 41.5")
+    expectEqual([expandedLayout.cardWidth, expandedLayout.cardOffset], [579, 0], "偏心几何: 展开以刘海为中心")
     let ears = steadyLayout.earWidths(cardWidth: 420.5, offset: -79.25)
-    expectEqual([ears.left, ears.right], [190, 31.5], "两耳不等宽: 左耳 = 外露宽 200 − 内边距、右耳 41.5 − 内边距")
-    expectEqual([ears.left - 6, ears.right - 6], [184, 25.5], "两耳不等宽: 歌词槽 = 外露宽 − 16(示意图里左当前句槽 184)")
-    expectEqual(steadySpan, NotchEarSpan.of(cardWidth: 420.5, offset: -79.25, notchWidth: 179), "两耳不等宽: 宽和偏移换回两侧")
-    expectEqual(W.collapsed(NotchEarSpan(left: 30, right: 200), notchWidth: 0, collapsedEarWidth: 34, cardPadding: 10),
-                NotchEarSpan(left: 30, right: 134), "两耳不等宽(无刘海屏): 收起仍按 180 空当,每侧从中线量最多 90 + 44")
-
-    // 关等宽起点与再开等宽:起点是此刻对称卡片两侧的外露宽,换回卡片宽一字不差。
-    let start = W.unlinkStart(steadyCardWidth: 256, notchWidth: 179)
-    expectEqual([start.left, start.right, start.cardWidth(notchWidth: 179), start.offset], [38.5, 38.5, 256, 0],
-                "关掉两耳等宽: 两侧起点 = 当时对称的外露宽,卡片不跳")
-    expectEqual(W.unlinkStart(steadyCardWidth: 360, notchWidth: 0), NotchEarSpan(left: 180, right: 180),
-                "关掉两耳等宽(无刘海屏): 从中线往两侧量")
-    expectEqual([W.resolvedSetting(0, fallback: 38.5), W.resolvedSetting(120, fallback: 38.5)], [38.5, 120],
-                "两耳不等宽: 没设过的一侧按对称外露宽起步")
-    expectEqual([W.usableRange(floor: 16).lowerBound, W.usableRange(floor: 57.5).lowerBound, W.usableRange(floor: 999).lowerBound],
-                [16, 58, 398], "两耳不等宽: 每只耳朵滑杆下界 = 这一侧下限向上取整到步长,不越过上界")
+    expectEqual([ears.left, ears.right], [190, 31.5], "偏心几何: 左耳 = 外露宽 200 − 内边距、右耳 41.5 − 内边距")
+    expectEqual(steadySpan, NotchEarSpan.of(cardWidth: 420.5, offset: -79.25, notchWidth: 179), "偏心几何: 宽和偏移换回两侧")
+    expectEqual(NotchEarWidths.collapsed(NotchEarSpan(left: 30, right: 200), notchWidth: 0, collapsedEarWidth: 34, cardPadding: 10),
+                NotchEarSpan(left: 30, right: 134), "偏心几何(无刘海屏): 收起仍按 180 空当,每侧从中线量最多 90 + 44")
 
     // MARK: 命中、横扫、进度线、出场跟着偏移
 
     let hit = NotchHoverHit.Notch(width: 179, bottom: 32, offset: -79.25)
-    expectEqual(hit.span(cardWidth: 420.5), 200...379, "两耳不等宽: 刘海在卡片里从左外露宽 200 处开始")
+    expectEqual(hit.span(cardWidth: 420.5), 200...379, "偏心几何: 刘海在卡片里从左外露宽 200 处开始")
     expectEqual([NotchHoverHit.region(point: CGPoint(x: 210, y: 34), cardWidth: 420.5, cardHeight: 32, passThroughBelow: nil,
                                       notch: hit),
                  NotchHoverHit.region(point: CGPoint(x: 190, y: 34), cardWidth: 420.5, cardHeight: 32, passThroughBelow: nil,
                                       notch: hit)],
-                [.card, .outside], "两耳不等宽: 刘海正下方那一条跟着刘海走,卡片正中下方(刘海外)不算")
+                [.card, .outside], "偏心几何: 刘海正下方那一条跟着刘海走,卡片正中下方(刘海外)不算")
     expectEqual([NotchHoverHit.crossesNotch(from: CGPoint(x: 195, y: 10), to: CGPoint(x: 385, y: 10), cardWidth: 420.5, notch: hit),
                  NotchHoverHit.crossesNotch(from: CGPoint(x: 160, y: 10), to: CGPoint(x: 260, y: 10), cardWidth: 420.5, notch: hit)],
-                [true, false], "两耳不等宽: 过刘海判据按偏心后的刘海位置")
+                [true, false], "偏心几何: 过刘海判据按偏心后的刘海位置")
     // 展开卡 579 以刘海为中心,稳态卡片 420.5 往左偏 79.25:在展开卡里稳态卡片占 [0, 420.5]。
     expectEqual([NotchHoverHit.sweptPastSteadyCard(rightward: true, x: 430, cardWidth: 579, steadyWidth: 420.5, offset: 0,
                                                   steadyOffset: -79.25),
@@ -134,15 +104,15 @@ func runNotchEarWidthTests() {
                                                   steadyOffset: -79.25),
                  NotchHoverHit.sweptPastSteadyCard(rightward: false, x: 1, cardWidth: 579, steadyWidth: 420.5, offset: 0,
                                                   steadyOffset: -79.25)],
-                [true, false, true, false], "两耳不等宽: 横扫判据按稳态卡片偏心后的两条外沿")
+                [true, false, true, false], "偏心几何: 横扫判据按稳态卡片偏心后的两条外沿")
     let leftHalf = NotchEarProgressPath(width: 420.5, height: 32, notchWidth: 179, notchHeight: 32, shoulder: 4,
                                         cardCornerRadius: 8, inset: 1.25, notchCenterX: 420.5 / 2 + 79.25)
     let rightHalf = NotchEarProgressPath(width: 420.5, height: 32, notchWidth: 179, notchHeight: 32, shoulder: 4,
                                          cardCornerRadius: 8, inset: 1.25, notchCenterX: 420.5 / 2 - 79.25)
-    expectEqual([leftHalf.endX, rightHalf.endX], [200, 41.5], "两耳不等宽: 进度线两半各自停在刘海左右沿(右半在镜像坐标里)")
+    expectEqual([leftHalf.endX, rightHalf.endX], [200, 41.5], "偏心几何: 进度线两半各自停在刘海左右沿(右半在镜像坐标里)")
     let revealed = NotchEarProgressPath(width: 420.5, height: 76, notchWidth: 179, notchHeight: 32, shoulder: 4,
                                         cardCornerRadius: 8, inset: 1.25, notchCenterX: 289.5)
-    expectEqual(revealed.endX, 289.5, "两耳不等宽: 底边露出刘海时两半在刘海中心下面接上")
+    expectEqual(revealed.endX, 289.5, "偏心几何: 底边露出刘海时两半在刘海中心下面接上")
     let startFraction = NotchReveal.startWidthFraction(notchWidth: 179, cardWidth: 420.5)
     let revealStart = NotchReveal.visibleSpan(cardWidth: 420.5, widthFraction: startFraction, startFraction: startFraction,
                                               notchOffset: -79.25)
@@ -153,39 +123,22 @@ func runNotchEarWidthTests() {
     expectEqual(rounded([revealStart.minX, revealStart.width, revealMid.minX, revealMid.minX + revealMid.width,
                          revealEnd.minX, revealEnd.width]),
                 [200, 179, 100, 399.75, 0, 420.5],
-                "两耳不等宽: 出场从刘海那一段撑开,两条外沿按同一进度各自走到卡片两侧")
+                "偏心几何: 出场从刘海那一段撑开,两条外沿按同一进度各自走到卡片两侧")
 
     // MARK: 无刘海屏的顶行歌词
 
-    let topRow = NotchTopRowLyrics.fit(span: NotchEarSpan(left: 300, right: 40), earWidth: 28, cardPadding: 10)
-    expectEqual([topRow.span.left, topRow.span.right, topRow.lyricWidth], [300, 68, 292],
-                "两耳不等宽(无刘海屏): 中线当宽 0 的刘海,每侧至少放得下一只耳朵和半段最窄歌词,歌词是两耳之间剩下的")
-    let wideTopRow = NotchTopRowLyrics.fit(span: NotchEarSpan(left: 400, right: 380), earWidth: 28, cardPadding: 10)
-    expectEqual([wideTopRow.span.left, wideTopRow.span.right], [400, 380], "两耳不等宽(无刘海屏): 两侧照设定,不按菜单栏收窄")
     let topRowLayout = layout(notch: 0, steady: 330, expanded: 482, offset: -110, topRowLyrics: 254)
     let topRowEars = topRowLayout.earWidths(cardWidth: 330, offset: -110)
-    expectEqual([topRowEars.left, topRowEars.right], [28, 28], "两耳不等宽(无刘海屏): 画顶行歌词时两只耳朵等宽,歌词在卡片正中")
+    expectEqual([topRowEars.left, topRowEars.right], [28, 28], "偏心几何(无刘海屏): 画顶行歌词时两只耳朵等宽,歌词在卡片正中")
 
-    // MARK: 深链往返
+    // MARK: 深链:开关和两侧宽度的参数不再认
 
     func link(_ string: String) -> LyrimuseDeepLink? {
         URL(string: string).flatMap { LyrimuseDeepLink(url: $0, scheme: "lyrimuse") }
     }
-    expectEqual(link("lyrimuse://debug/notch-behavior?ear-widths=split&left-width=200&right-width=120"),
-                .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, earWidthsLinked: false,
-                                      leftEarWidth: 200, rightEarWidth: 120)),
-                "两耳不等宽(深链): ear-widths=split + 两侧宽度")
-    expectEqual([link("lyrimuse://debug/notch-behavior?ear-widths=Linked"), link("lyrimuse://debug/notch-behavior?ear-widths=half"),
-                 link("lyrimuse://debug/notch-behavior?left-width=0")],
-                [.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, earWidthsLinked: true)), nil, nil],
-                "两耳不等宽(深链): linked 不分大小写,认不出的档和 0 宽不认")
-    for original in [LyrimuseDeepLink.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, earWidthsLinked: false,
-                                                           leftEarWidth: 200.5, rightEarWidth: 41)),
-                     .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, earWidthsLinked: true)),
-                     .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, rightEarWidth: 64))] {
-        expectEqual(original.url(scheme: "lyrimuse").flatMap { LyrimuseDeepLink(url: $0, scheme: "lyrimuse") }, original,
-                    "两耳不等宽(深链): 往返 \(original)")
-    }
+    expectEqual([link("lyrimuse://debug/notch-behavior?ear-widths=split"), link("lyrimuse://debug/notch-behavior?left-width=200"),
+                 link("lyrimuse://debug/notch-behavior?right-width=120")],
+                [nil, nil, nil], "恒等宽(深链): ear-widths / left-width / right-width 不再是参数,只带它们的链接不认")
 
     // MARK: App 接线(契约)
 
@@ -198,62 +151,36 @@ func runNotchEarWidthTests() {
     let chrome = app("UI/NotchChromeSource.swift"), stage = app("UI/NotchEditorStage.swift")
     let settings = app("Settings/AppSettings.swift"), rows = app("UI/NotchSettingsRows.swift")
     let progress = app("UI/NotchProgressLine.swift"), reveal = app("UI/NotchRevealShape.swift")
+    let drawer = app("SettingsView.swift"), panel = app("MenuBar/MenuBarPanelQuickSettings.swift")
+    let deepLinks = app("Settings/DebugDeepLinks.swift"), search = app("Settings/SettingsSearch.swift")
+    let telemetry = app("Settings/AppSettings+Telemetry.swift"), preview = app("UI/NotchPreviewChrome.swift")
     let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
-    expectEqual(sourceHas(recompute, "if !earWidthsLinked {")
-                && sourceHas(recompute, "} else if placement == .topRow {")
-                && sourceHas(recompute, "if steadyCardOffset != offset { steadyCardOffset = offset }")
-                && sourceHas(recompute, "NotchEarWidths.expandedWidth(steady: $0, notchWidth: geo.notchWidth, expandedSetting: baseExpandedContentWidth)"),
-                true, "两耳不等宽(契约): 真窗口两耳等宽时走原路径,分开时按两侧算稳态、偏移和以刘海为中心的展开宽")
-    expectEqual(sourceHas(controller, "return NSRect(x: window.frame.midX - cardWidth / 2 + cardOffset,")
-                && sourceHas(controller, "NotchHoverHit.Notch(width: notchWidth, bottom: contentTopInset, offset: cardOffset)")
-                && sourceHas(controller, "\"leftEarWidth\": cardLayout.steadySpan.left, \"rightEarWidth\": cardLayout.steadySpan.right"),
-                true, "两耳不等宽(契约): 卡片屏幕矩形、刘海命中跟着偏移,debug/state 报两侧宽度")
-    expectEqual(sourceHas(controller, "AppSettings.shared.$notchEarWidthsLinked, AppSettings.shared.$notchLeftEarWidth, AppSettings.shared.$notchRightEarWidth")
-                && sourceHas(controller, "earWidthsLinked = linked\nleftEarWidthSetting = left\nrightEarWidthSetting = right\nrecomputeGeometry(animate: false)"),
-                true, "两耳不等宽(契约): 三个设置变了先写镜像再重算几何")
-    expectEqual(sourceHas(root, ".modifier(NotchCardOffsetEffect(offset: controller.cardOffset))")
-                && sourceHas(root, ".animation(cardAnimation, value: controller.cardOffset)")
-                && sourceHas(root, "(cardWidth - notch.width) / 2 - notch.offset + point.x")
-                && sourceHas(root, "offset: controller.cardOffset,\nsteadyOffset: controller.steadyCardOffset)")
-                && sourceHas(root, "scaleEffect(controller.isVanished ? 0.001 : 1, anchor: vanishAnchor)")
-                && sourceHas(root, "startWidthFraction: revealStartWidth"),
-                true, "两耳不等宽(契约): 窗口根把偏移跟宽度挂同一条弹簧,接收区、横扫、退场锚点、出场起点都按刘海")
-    expectEqual(sourceHas(view, "let ears = controller.earWidths(cardWidth: proxy.size.width, offset: cardOffset)")
-                && sourceHas(view, "topRow(leftEarWidth: ears.left, rightEarWidth: ears.right)")
-                && sourceHas(view, ".offset(x: -cardOffset)")
-                && sourceHas(view, "notchOffset: controller.cardOffset)")
-                && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.showsTopRowLyrics")
-                && sourceHas(topRowView, ".frame(width: leftEarWidth)") && sourceHas(topRowView, ".frame(width: rightEarWidth)"),
-                true, "两耳不等宽(契约): 顶行按动画中的偏移分左右耳、刘海胶囊跟着刘海、音浪居中按各自那只耳朵判")
-    expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth, steadyOffset: steadyCardOffset)")
-                && sourceHas(chrome, "notchOffset: cardOffset)")
-                && sourceHas(progress, "notchOffset: notchOffset, mirrored: mirrored)")
-                && sourceHas(reveal, "notchOffset: outline.notchOffset, startWidthFraction: startWidthFraction)"),
-                true, "两耳不等宽(契约): 卡片布局、外形、进度线、出场裁剪读同一个偏移")
-    expectEqual(sourceHas(stage, ".modifier(NotchCardOffsetEffect(offset: chrome.cardOffset))")
-                && sourceHas(stage, "if let split = splitSteady { return split.span.cardWidth(notchWidth: chrome.notchWidth) }")
-                && sourceHas(stage, "(local.minX - cardWidth / 2 + chrome.cardOffset) * scale")
-                && sourceHas(stage, "let ears = chrome.earWidths(cardWidth: width, offset: chrome.cardOffset)")
-                && sourceHas(stage, "if let split = splitSteadyOnCurrentScreen() { return Double(split.span.cardWidth(notchWidth: split.notchWidth)) }"),
-                true, "两耳不等宽(契约): 编辑台与读数跟真窗口同一个公式,卡片、热区、浮层锚点跟着偏移")
-    let unlink = sourceBody("static func setEarWidthsLinked(_ linked: Bool)", in: stage)
-    expectEqual(sourceHas(unlink, "commitEarWidths(left: Double(start.left), right: Double(start.right))\n}\nsettings.notchEarWidthsLinked = linked")
-                && !sourceHas(unlink, "notchContentWidth ="),
-                true, "两耳不等宽(契约): 关等宽先写两侧起点再翻开关,分开期间不写稳态宽")
-    expectEqual(sourceHas(settings, "notchEarWidthsLinked = (defaults.object(forKey: Keys.notchEarWidthsLinked) as? Bool) ?? Self.defaultNotchEarWidthsLinked")
-                && sourceHas(settings, "static let defaultNotchEarWidthsLinked = true"),
-                true, "两耳等宽(契约): 默认开,没存过的旧配置不迁移")
-    expectEqual(sourceHas(rows, "Toggle(\"\", isOn: Binding(\nget: { settings.notchEarWidthsLinked },\nset: { NotchEditorStage.setEarWidthsLinked($0) }))")
-                && sourceHas(rows, "if !settings.notchEarWidthsLinked {\nCardDivider()\nwidthRow\n}"),
-                true, "两耳不等宽(契约): 左右耳浮层有等宽开关,关掉后才出现宽度行")
-    // 浮层和「全部设置」抽屉「宽度」组共用一份宽度行:读真实外露宽、区间按这一侧下限、落盘只走 commitEarWidths。
-    let earWidthRow = sourceBody("struct NotchEarWidthRow: View {", in: rows)
-    expectEqual(sourceHas(earWidthRow, "let range = NotchEditorStage.earUsableRange(side)")
-                && sourceHas(earWidthRow, "NotchEditorStage.splitSteadyOnCurrentScreen().map { side == .left ? $0.span.left : $0.span.right }")
-                && sourceHas(earWidthRow, "NotchEditorStage.commitEarWidths(left: side == .left ? value : nil, right: side == .right ? value : nil)")
-                && sourceHas(earWidthRow, ".frame(width: sliderWidth)")
-                && sourceHas(sourceBody("struct NotchEarWidthsLinkedRow: View {", in: rows), "set: { NotchEditorStage.setEarWidthsLinked($0) }"),
-                true, "两耳不等宽(契约): 浮层与抽屉共用的等宽开关 / 宽度行走同一组静态入口")
+    func code(_ text: String) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+    }
+    let removed = ["notchEarWidthsLinked", "earWidthsLinked", "notchLeftEarWidth", "notchRightEarWidth", "setEarWidthsLinked", "commitEarWidths",
+                   "splitSteady", "earWidthsReadout", "earUsableRange", "NotchEarWidthsLinkedRow", "NotchEarWidthRow",
+                   "includesWidthRows", "steadyCardOffset", "splitTopRowLyricsWidth", "earDragStart"]
+    let leftovers = removed.flatMap { name in
+        [("AppSettings", code(settings)), ("控制器", controller), ("编辑台", stage), ("浮层行", rows), ("抽屉", drawer),
+         ("快捷面板", panel), ("深链", deepLinks), ("搜索门", search), ("遥测", telemetry), ("替身 chrome", preview),
+         ("chrome 协议", chrome)]
+            .filter { $0.1.contains(name) }.map { "\($0.0):\(name)" }
+    }
+    expectEqual(leftovers, [], "恒等宽(契约): 开关、左右耳各自的宽度、拖柄、分开时的读数和它们的入口都不在了")
+    expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(hasNotch: geo.notchWidth > 0, currentLineInEar: currentLineInEar)\nif placement == .topRow {")
+                && sourceHas(recompute, "let newExpanded = NotchWidthBounds.expandedWidth("),
+                true, "恒等宽(契约): 真窗口只走等宽那一条路,展开宽按「展开 ≥ 稳态」")
+    expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth)")
+                && sourceHas(chrome, "func isEarAtMinimumWidth(_ side: NotchEqualizerEar) -> Bool { isCardAtMinimumWidth }"),
+                true, "恒等宽(契约): 卡片布局不再传稳态偏移(恒 0),音浪居中判据两只耳朵一起判")
+    expectEqual(sourceHas(sourceBody("private struct NotchAllSettingsDrawer: View", in: drawer),
+                          "SettingsRowGroup {\nVStack(spacing: 0) {\nwidthRow\nCardDivider()\nexpandedWidthRow\n}"),
+                true, "恒等宽(契约): 抽屉「宽度」组只剩宽度、展开宽度两根滑杆")
+    expectEqual(sourceHas(settings, "np:notchRightEarWidth 不读也不删"), true,
+                "恒等宽(契约): 旧版存下的开关和两侧宽度不读、不改写用户数据")
+    _ = (root, view, topRowView, progress, reveal)
 
     // MARK: 浮层里「标签 + 玻璃下拉」一行放得下(各界面语言)
 

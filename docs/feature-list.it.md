@@ -304,9 +304,6 @@ Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce 
 - Impostazioni: Visualizzazione testo › Notch › Stile
 - Impostazioni: Visualizzazione testo › Notch › Schermo
 - Impostazioni: Visualizzazione testo › Notch › Sinistra
-- Impostazioni: Visualizzazione testo › Notch › Sinistra › Larghezza simmetrica
-- Impostazioni: Visualizzazione testo › Notch › Larghezza › Larghezza sinistra
-- Impostazioni: Visualizzazione testo › Notch › Larghezza › Larghezza destra
 - Impostazioni: Visualizzazione testo › Notch › Riga del testo › Mostra testo se compresso
 - Impostazioni: Scorciatoie da tastiera › Mostra/nascondi testo nel notch
 - Impostazioni: Scorciatoie da tastiera › Espandi il notch per un attimo
@@ -969,7 +966,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 349 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1138,13 +1135,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. 
 
 - **Onda audio**: Appare su un lato alla volta
 - **Allineamento**: Comune a entrambi i lati
-- **Larghezza simmetrica**: Comune a entrambi i lati
 - **Segui la musica**: Segue il suono del player e richiede il permesso di registrare l’audio di sistema; legge solo il volume e non salva alcun audio
-
-### Visualizzazione testo › Notch › Larghezza
-
-- **Larghezza sinistra**
-- **Larghezza destra**
 
 ### Visualizzazione testo › Notch › Riga del testo
 

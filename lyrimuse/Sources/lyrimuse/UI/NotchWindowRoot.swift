@@ -285,8 +285,7 @@ struct NotchWindowRoot: View {
                     notchCrossing = nil
                 } else if NotchHoverHit.sweptPastSteadyCard(rightward: crossing.rightward, x: point.x, cardWidth: cardWidth,
                                                             steadyWidth: controller.steadyCardWidth,
-                                                            offset: controller.cardOffset,
-                                                            steadyOffset: controller.steadyCardOffset) {
+                                                            offset: controller.cardOffset) {
                     notchCrossing = nil
                     controller.collapseAfterSweep()
                 }

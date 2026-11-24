@@ -79,7 +79,7 @@ public struct NotchCardLayout: Equatable, Sendable {
     public var idlePanelHeight: CGFloat
     /// 顶行歌词那段的宽度(`NotchTopRowLyrics.Fit.lyricWidth`);0 = 这块屏、这首歌不在顶行画歌词。
     public var topRowLyricsWidth: CGFloat
-    /// 稳态卡片中心比刘海中心往右偏多少(`NotchEarSpan.offset`);0 = 两耳等宽,卡片以刘海为中心。见 05 章决策 160。
+    /// 稳态卡片中心比刘海中心往右偏多少(`NotchEarSpan.offset`);0 = 卡片以刘海为中心。App 恒传 0(两只耳朵恒等宽,05 章决策 171)。
     public var steadyOffset: CGFloat
 
     public init(metrics: Metrics, isCollapsed: Bool, isExpanded: Bool, notchWidth: CGFloat, contentTopInset: CGFloat,
@@ -245,7 +245,7 @@ public struct NotchCardLayout: Equatable, Sendable {
         NotchEarSpan.of(cardWidth: steadyCardWidth, offset: steadyOffset, notchWidth: notchWidth)
     }
 
-    /// 两耳不等宽时收起态两侧各伸出多少(`NotchEarWidths.collapsed`)。
+    /// 收起态两侧各伸出多少(`NotchEarWidths.collapsed`)。
     public var collapsedSpan: NotchEarSpan {
         NotchEarWidths.collapsed(steadySpan, notchWidth: notchWidth, collapsedEarWidth: metrics.collapsedEarWidth,
                                  cardPadding: metrics.cardPadding)

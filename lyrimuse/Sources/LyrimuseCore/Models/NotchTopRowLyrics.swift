@@ -67,17 +67,4 @@ public enum NotchTopRowLyrics {
         let width = max(steadyWidth, minimumCardWidth(earWidth: earWidth, cardPadding: cardPadding))
         return Fit(cardWidth: width, lyricWidth: width - 2 * cardPadding - 2 * earWidth)
     }
-
-    /// 关掉「两耳等宽」时一侧至少伸出中线多少:一只耳朵 + 内边距 + 最窄歌词段的一半。两只耳朵仍等宽(`earWidth`),
-    /// 歌词段在卡片正中。
-    public static func minimumSideWidth(earWidth: CGFloat, cardPadding: CGFloat) -> CGFloat {
-        earWidth + cardPadding + minimumLyricWidth / 2
-    }
-
-    /// 关掉「两耳等宽」时的顶行歌词:两侧外露宽(从中线量)各抬到 `minimumSideWidth`。见 05 章决策 160。
-    public static func fit(span: NotchEarSpan, earWidth: CGFloat, cardPadding: CGFloat) -> (span: NotchEarSpan, lyricWidth: CGFloat) {
-        let floor = minimumSideWidth(earWidth: earWidth, cardPadding: cardPadding)
-        let left = max(span.left, floor), right = max(span.right, floor)
-        return (NotchEarSpan(left: left, right: right), left + right - 2 * cardPadding - 2 * earWidth)
-    }
 }

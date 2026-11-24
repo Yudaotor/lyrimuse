@@ -4108,9 +4108,7 @@ func runSourceContractSettingsTests() {
             //    副标题也写着「不含宽度和「灵动岛歌词」开关」—— 把它塞进 restoreDefaults() 才是违背文案。
             //  - `defaultNotchExpandedContentWidth`:同上,展开态那一半(从共用稳态常量拆出来,
             //    用户把自己在用的 252 / 482 定为默认时两个数不再相等)。同样是宽度,同样不进「重置」。
-            //  - `defaultNotchEarWidthsLinked`:「两耳等宽」开关,同样是宽度(关掉后左右耳各自的宽度),不进「重置」。
-            let exempt: Set<String> = ["defaultNotchContentWidth", "defaultNotchExpandedContentWidth",
-                                       "defaultNotchEarWidthsLinked"]
+            let exempt: Set<String> = ["defaultNotchContentWidth", "defaultNotchExpandedContentWidth"]
 
             expectEqual(notchConsts.filter { !exempt.contains($0) && !notchBody.contains("AppSettings.\($0)") }.sorted(), [],
                         "重置覆盖闸: 灵动岛的默认值常量都在 NotchStyleDefaults.restoreDefaults() 里被赋值(漏了不报错,只表现为'点了重置有一项没变')")
@@ -4235,8 +4233,7 @@ func runSourceContractSettingsTests() {
                     "抽屉镜像(悬浮歌词): 舞台上的宽度条在抽屉里有「宽度」一行(同一个区间)")
 
         // 灵动岛:popoverContent(for:) 的每个 case 是一个 NotchXxxPopover,它的 body 里是一份行视图;
-        // 左右耳是同一份行视图带 side 参数,抽屉里两边都要有。抽屉里左右耳带 `includesWidthRows: false`:浮层多出的
-        // 「两耳等宽」和宽度两行由抽屉「宽度」组承接,下面逐项证明被拿掉的正好是这两行、「宽度」组装的是同一份行视图。
+        // 左右耳是同一份行视图带 side 参数,抽屉里两边都要有。
         let notchStageCases = enumCases("private enum StagePopover: Equatable {", in: notchStage)
         let notchCases = captures(#"case \.(\w+): (Notch\w+Popover)\((.*)$"#,
                                   in: sourceBody("private func popoverContent(for target: StagePopover) -> some View {", in: notchStage))
@@ -4246,7 +4243,6 @@ func runSourceContractSettingsTests() {
         let notchDrawerStruct = sourceBody("private struct NotchAllSettingsDrawer: View {", in: settingsView)
         let notchDrawer = sourceBody("var body: some View {", in: notchDrawerStruct)
         var notchMissing: [String] = []
-        var notchHandedOver: [String] = []
         for c in notchCases {
             let popover = sourceBody("struct \(c[1]): View {", in: notchStage + "\n" + settingsView)
             guard let rows = captures(#"(Notch\w+SettingsRows)\("#, in: popover).first?[0] else {
@@ -4254,32 +4250,13 @@ func runSourceContractSettingsTests() {
                 continue
             }
             let call = captures(#"side: \.(\w+)"#, in: c[2]).first.map { "\(rows)(side: .\($0[0]))" } ?? "\(rows)("
-            let handedOver = call.hasSuffix(")") ? String(call.dropLast()) + ", includesWidthRows: false)" : nil
-            if let handedOver, notchDrawer.contains(handedOver) {
-                notchHandedOver.append(handedOver)
-            } else if !notchDrawer.contains(call) {
-                notchMissing.append(call)
-            }
+            if !notchDrawer.contains(call) { notchMissing.append(call) }
         }
         expectEqual(notchMissing, [], "抽屉镜像(灵动岛): 浮层里的行视图抽屉都要装配")
-        expectEqual(notchHandedOver.sorted(),
-                    ["NotchEarSettingsRows(side: .left, includesWidthRows: false)", "NotchEarSettingsRows(side: .right, includesWidthRows: false)"],
-                    "抽屉镜像(灵动岛): 只有左右耳把宽度那两行交给「宽度」组")
-        // 被拿掉的正好是「两耳等宽」和宽度两行(整块包在 includesWidthRows 里,别的行不许进这块),两行各是一份独立行视图。
-        let earRows = sourceBody("struct NotchEarSettingsRows: View {", in: notchStage)
-        expectEqual(sourceHas(earRows, "var includesWidthRows = true")
-                    && sourceHas(earRows, "if includesWidthRows {\nif current.earLyric != nil || leadingDivider { CardDivider() }\nlinkedRow\nif !settings.notchEarWidthsLinked {\nCardDivider()\nwidthRow\n}\n}")
-                    && sourceHas(earRows, "private var linkedRow: some View { NotchEarWidthsLinkedRow() }")
-                    && sourceHas(sourceBody("private var widthRow: some View {", in: earRows), "NotchEarWidthRow(side: side,"),
-                    true, "抽屉镜像(灵动岛): 左右耳交出去的只有「两耳等宽」和宽度两行,两行是 NotchEarWidthsLinkedRow / NotchEarWidthRow")
-        // 「宽度」组装同一份:开关常驻,关掉等宽时宽度那一行换成左右耳各一根。
+        // 「宽度」组只剩宽度、展开宽度两根滑杆(左右耳恒等宽,05 章决策 171)。
         let notchWidthCard = sourceBody("SettingsGroupCard(title: L10n.t(\"宽度\")) {", in: notchDrawer)
-        let notchDrawerWidthRow = sourceBody("private var widthRow: some View {", in: notchDrawerStruct)
-        expectEqual(sourceHas(notchWidthCard, "NotchEarWidthsLinkedRow()\nCardDivider()\nwidthRow")
-                    && sourceHas(notchDrawerWidthRow, "if settings.notchEarWidthsLinked {")
-                    && sourceHas(notchDrawerWidthRow, "} else {\nNotchEarWidthRow(side: .left, title: L10n.t(\"左耳宽度\"), sliderWidth: 150)\nCardDivider()\nNotchEarWidthRow(side: .right, title: L10n.t(\"右耳宽度\"), sliderWidth: 150)\n}")
-                    && !notchDrawerStruct.contains("earWidthsReadout"),
-                    true, "抽屉镜像(灵动岛): 「宽度」组有「两耳等宽」,分开时左右耳宽度各一根可拖的滑杆,不再只报读数")
+        expectEqual(sourceHas(notchWidthCard, "VStack(spacing: 0) {\nwidthRow\nCardDivider()\nexpandedWidthRow\n}"), true,
+                    "抽屉镜像(灵动岛): 「宽度」组是宽度、展开宽度两根滑杆")
         expectEqual(captures(#"^\s*(widthRow|expandedWidthRow)\s*$"#, in: notchDrawer).map { $0[0] }.sorted(),
                     ["expandedWidthRow", "widthRow"],
                     "抽屉镜像(灵动岛): 舞台上双滑块宽度条的两只滑块,抽屉里各装配一行")

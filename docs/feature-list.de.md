@@ -304,9 +304,6 @@ Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; 
 - Einstellungen: Liedtext-Anzeige › Notch › Stil
 - Einstellungen: Liedtext-Anzeige › Notch › Display
 - Einstellungen: Liedtext-Anzeige › Notch › Linkes Ohr
-- Einstellungen: Liedtext-Anzeige › Notch › Linkes Ohr › Gleich breite Ohren
-- Einstellungen: Liedtext-Anzeige › Notch › Breite › Breite linkes Ohr
-- Einstellungen: Liedtext-Anzeige › Notch › Breite › Breite rechtes Ohr
 - Einstellungen: Liedtext-Anzeige › Notch › Textzeile › Liedtext eingeklappt zeigen
 - Einstellungen: Tastaturkurzbefehle › Notch-Text ein-/ausblenden
 - Einstellungen: Tastaturkurzbefehle › Notch-Liedtext kurz einblenden
@@ -969,7 +966,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 349. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1138,13 +1135,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen N
 
 - **Audiowelle**: Nur auf einer Seite gleichzeitig
 - **Ausrichtung**: Gilt für beide Ohren
-- **Gleich breite Ohren**: Gilt für beide Ohren
 - **Im Takt der Musik**: Folgt dem Ton des Players und braucht die Erlaubnis, Systemaudio aufzunehmen; gelesen wird nur die Lautstärke, kein Ton wird gespeichert
-
-### Liedtext-Anzeige › Notch › Breite
-
-- **Breite linkes Ohr**
-- **Breite rechtes Ohr**
 
 ### Liedtext-Anzeige › Notch › Textzeile
 

@@ -304,9 +304,6 @@ Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac si
 - Ajustes: Mostrar letra › Notch › Estilo
 - Ajustes: Mostrar letra › Notch › Pantalla
 - Ajustes: Mostrar letra › Notch › Izquierda
-- Ajustes: Mostrar letra › Notch › Izquierda › Ancho simétrico
-- Ajustes: Mostrar letra › Notch › Ancho › Ancho izquierdo
-- Ajustes: Mostrar letra › Notch › Ancho › Ancho derecho
 - Ajustes: Mostrar letra › Notch › Fila de letra › Mostrar letra al contraer
 - Ajustes: Atajos de teclado › Mostrar/ocultar letra en el notch
 - Ajustes: Atajos de teclado › Echar un vistazo al notch
@@ -969,7 +966,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 352 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 349 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1138,13 +1135,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 352 en total. Esc
 
 - **Onda de audio**: Se muestra en un solo lado a la vez
 - **Alineación**: Se aplica a ambos lados
-- **Ancho simétrico**: Se aplica a ambos lados
 - **Seguir la música**: Sigue el sonido del reproductor y requiere permiso para grabar el audio del sistema; solo se lee el volumen y no se guarda ningún audio
-
-### Mostrar letra › Notch › Ancho
-
-- **Ancho izquierdo**
-- **Ancho derecho**
 
 ### Mostrar letra › Notch › Fila de letra
 

@@ -304,9 +304,6 @@ Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ;
 - Réglages : Affichage des paroles › Encoche › Style
 - Réglages : Affichage des paroles › Encoche › Écran
 - Réglages : Affichage des paroles › Encoche › Gauche
-- Réglages : Affichage des paroles › Encoche › Gauche › Largeur symétrique
-- Réglages : Affichage des paroles › Encoche › Largeur › Largeur gauche
-- Réglages : Affichage des paroles › Encoche › Largeur › Largeur droite
 - Réglages : Affichage des paroles › Encoche › Ligne de paroles › Paroles en mode réduit
 - Réglages : Raccourcis clavier › Afficher/masquer les paroles de l’encoche
 - Réglages : Raccourcis clavier › Développer l’encoche un instant
@@ -969,7 +966,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 349 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1138,13 +1135,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au 
 
 - **Onde audio** : Un seul côté à la fois
 - **Alignement** : Commun aux deux côtés
-- **Largeur symétrique** : Commun aux deux côtés
 - **Suivre la musique** : Suit le son du lecteur et nécessite l’autorisation d’enregistrer l’audio du système ; seul le volume est lu, aucun son n’est enregistré
-
-### Affichage des paroles › Encoche › Largeur
-
-- **Largeur gauche**
-- **Largeur droite**
 
 ### Affichage des paroles › Encoche › Ligne de paroles
 

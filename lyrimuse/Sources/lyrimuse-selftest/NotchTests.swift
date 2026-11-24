@@ -456,9 +456,9 @@ func runNotchTests() {
         let settings = app("Settings/AppSettings.swift"), preview = app("UI/NotchPreviewChrome.swift")
         let occupancy = app("MenuBar/MenuBarCenterLyrics.swift")
         let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
-        expectEqual(sourceHas(recompute, "} else if placement == .topRow {\nlet fit = NotchTopRowLyrics.fit(\nsteadyWidth: steadyWidth,")
+        expectEqual(sourceHas(recompute, "if placement == .topRow {\nlet fit = NotchTopRowLyrics.fit(\nsteadyWidth: steadyWidth,")
                     && sourceHas(recompute, "cardPadding: NotchMetrics.cardHorizontalPadding)\nsteadyWidth = fit.cardWidth")
-                    && sourceHas(controller, "} ?? NotchWidthBounds.expandedWidth(\nsteady: steadyWidth,"), true,
+                    && sourceHas(controller, "let newExpanded = NotchWidthBounds.expandedWidth(\nsteady: steadyWidth,"), true,
                     "顶行歌词(契约): 真窗口稳态宽按设定、只抬到放得下歌词,展开宽在稳态宽上取")
         expectEqual(sourceHas(occupancy, "let occupied = Self.occupiedSpan(on: screen, notch: Self.notchRange(of: screen))")
                     && sourceHas(occupancy, "setActive(on, client: ObjectIdentifier(MenuBarCenterLyrics.self))"), true,
@@ -538,7 +538,7 @@ func runNotchTests() {
         expectEqual(sourceHas(recompute, "let newSteady = Self.contentWidth(\nbaseWidth: baseContentWidth,")
                     && sourceHas(recompute, "var steadyWidth = newSteady")
                     && !sourceHas(recompute, "lyricLine")
-                    && sourceHas(stage, "return NotchLyricsWindowController.contentWidth(\nbaseWidth: CGFloat(baseWidth), notchWidth: chrome.notchWidth, contentTopInset: chrome.contentTopInset)")
+                    && sourceHas(stage, "NotchLyricsWindowController.contentWidth(\nbaseWidth: CGFloat(baseWidth), notchWidth: chrome.notchWidth, contentTopInset: chrome.contentTopInset)")
                     && sourceHas(stage, "return Double(NotchLyricsWindowController.contentWidth(baseWidth: CGFloat(baseWidth), notchWidth: geo?.notchWidth ?? 0,"), true,
                     "耳朵歌词(契约): 真窗口、编辑台、快捷面板读数的稳态宽都是设定宽过耳朵下限,耳朵里放没放歌词同一条路")
         expectEqual(sourceHas(settingsRows, "NotchEarModule.currentLineInEar(left: settings.notchLeftEar, right: settings.notchRightEar) {\n SettingsNote { Text(L10n.t(\"左耳或右耳已显示当前句，此项不生效\")) }")
@@ -678,7 +678,8 @@ func runNotchTests() {
             let rowSrc = app("UI/NotchLyricsView+LyricRow.swift"), topSrc = app("UI/NotchLyricsView+TopRow.swift")
             expectEqual([sourceHas(settingsSrc, "static let defaultNotchEarLyricsAlignment = NotchEarLyricsAlignment.default"),
                          sourceHas(settingsSrc, "notchEarLyricsAlignment = defaults.string(forKey: Keys.notchEarLyricsAlignment)\n .flatMap(NotchEarLyricsAlignment.init(rawValue:)) ?? Self.defaultNotchEarLyricsAlignment"),
-                         sourceHas(rowsSrc, "if current.earLyric != nil {\n if leadingDivider { CardDivider() }\n NotchEarLyricsAlignmentRow()\n }"),
+                         sourceHas(rowsSrc, "if current.earLyric != nil {\n SettingsRowGroup { NotchEarLyricsAlignmentRow() }\n }")
+                            && sourceHas(rowsSrc, "if current.earLyric != nil {\n CardDivider()\n NotchEarLyricsAlignmentRow()\n }"),
                          sourceHas(rowsSrc, "SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,\n options: NotchEarLyricsAlignment.allCases,"),
                          sourceHas(rowsSrc, "settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment"),
                          sourceHas(app("UI/NotchPlayback.swift"), "s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },"),
@@ -1266,7 +1267,7 @@ func runNotchTests() {
                     "灵动岛命中接线: 悬停按刘海那一条判,被挪过刘海时马上展开")
         let controllerSrc = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/UI/NotchLyricsWindowController.swift"), encoding: .utf8)) ?? ""
-        expectEqual(sourceHas(root, "steadyWidth: controller.steadyCardWidth,\noffset: controller.cardOffset,\nsteadyOffset: controller.steadyCardOffset) {\nnotchCrossing = nil\ncontroller.collapseAfterSweep()")
+        expectEqual(sourceHas(root, "steadyWidth: controller.steadyCardWidth,\noffset: controller.cardOffset) {\nnotchCrossing = nil\ncontroller.collapseAfterSweep()")
                     && sourceHas(controllerSrc, "let expanded = (cardHovered && !hoverSuppressedUntilLeave) || editorialHovered")
                     && sourceHas(controllerSrc, "didSet { if !cardHovered { hoverSuppressedUntilLeave = false } }"), true,
                     "灵动岛命中接线: 过刘海展开后横扫走出去就收回,指针离开卡片前不再因悬停展开")

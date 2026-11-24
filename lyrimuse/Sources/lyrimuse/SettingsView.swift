@@ -5203,10 +5203,8 @@ struct LyricsWindowAllSettingsDrawer<Content: View>: View {
 ///   - 风格 → `NotchStyleSettingsRows()`
 ///   - 屏幕 → `NotchScreenSettingsRows(onScreenChange:)`(这里没有编辑台预览要刷新,传空闭包——真窗口
 ///     的更新在组件内部已经带着 `notchOverlayEnabled` 守卫做完了)
-///   - 左耳 / 右耳 → `NotchEarSettingsRows(side:includesWidthRows: false)`(顶部那行「显示音浪」开关也在里面);浮层里
-///     「两耳等宽」和宽度那两行在抽屉里只出现在「宽度」组
-///   - 宽度 / 展开宽度 → 「两耳等宽」开关(`NotchEarWidthsLinkedRow`,左右耳浮层同一份)+ 本文件的 `widthRow` /
-///     `expandedWidthRow`,只调 `NotchEditorStage` 的静态入口;关掉等宽时 `widthRow` 换成左右耳各一根(`NotchEarWidthRow`)
+///   - 左耳 / 右耳 → `NotchEarSettingsRows(side:)`(顶部那行「显示音浪」开关也在里面)
+///   - 宽度 / 展开宽度 → 本文件的 `widthRow` / `expandedWidthRow`,只调 `NotchEditorStage` 的静态入口;两只耳朵恒等宽
 ///   - 歌词行 / 展开态 / 行为 → `NotchLyricRowSettingsRows` / `NotchExpandedSettingsRows` /
 ///     `NotchBehaviorSettingsRows`(跟三个浮层是同一份视图,不是"同样的 items 数组")
 ///   - 字体 → `NotchFontSettingsRows`(跟工具栏第二行「字体」浮层同一份;字体族 / 粗细 / 字号三行)
@@ -5225,7 +5223,7 @@ private struct NotchAllSettingsDrawer: View {
     /// 设置搜索命中了这个抽屉里的行时的"该展开了"信号(理由与写法同 `OverlayAllSettingsDrawer`)。
     @Environment(\.settingsSearchPendingDrawer) private var pendingSearchDrawer
 
-    // 展开后一组一张卡(同悬浮歌词抽屉,14 章决策 83)。「两耳等宽」和宽度滑杆合成「宽度」一张卡。
+    // 展开后一组一张卡(同悬浮歌词抽屉,14 章决策 83)。宽度、展开宽度两根滑杆合成「宽度」一张卡。
     var body: some View {
         VStack(spacing: 14) {
             SettingsCard(cornerRadius: 18) {
@@ -5234,13 +5232,11 @@ private struct NotchAllSettingsDrawer: View {
             if isExpanded {
                 SettingsGroupCard(title: L10n.t("风格")) { NotchStyleSettingsRows() }
                 SettingsGroupCard(title: L10n.t("屏幕")) { NotchScreenSettingsRows(onScreenChange: {}) }
-                SettingsGroupCard(title: L10n.t("左耳")) { NotchEarSettingsRows(side: .left, includesWidthRows: false) }
-                SettingsGroupCard(title: L10n.t("右耳")) { NotchEarSettingsRows(side: .right, includesWidthRows: false) }
+                SettingsGroupCard(title: L10n.t("左耳")) { NotchEarSettingsRows(side: .left) }
+                SettingsGroupCard(title: L10n.t("右耳")) { NotchEarSettingsRows(side: .right) }
                 SettingsGroupCard(title: L10n.t("宽度")) {
                     SettingsRowGroup {
                         VStack(spacing: 0) {
-                            NotchEarWidthsLinkedRow()
-                            CardDivider()
                             widthRow
                             CardDivider()
                             expandedWidthRow
@@ -5311,23 +5307,13 @@ private struct NotchAllSettingsDrawer: View {
         NotchEditorStage.commitWidths(steady: value, expanded: expandedAtWidthDragStart)
     }
 
-    ///
-    /// 关掉「两耳等宽」后稳态宽由左右耳各自的外露宽决定,这一行换成「左耳宽度」「右耳宽度」两根滑杆,跟左右耳浮层那一行
-    /// 同一份(`NotchEarWidthRow`),滑杆宽跟这张卡另外两根取齐(14 章决策 239)。
-    @ViewBuilder
     private var widthRow: some View {
-        if settings.notchEarWidthsLinked {
-            SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度")) {
-                linkedWidthControl
-            }
-        } else {
-            NotchEarWidthRow(side: .left, title: L10n.t("左耳宽度"), sliderWidth: 150)
-            CardDivider()
-            NotchEarWidthRow(side: .right, title: L10n.t("右耳宽度"), sliderWidth: 150)
+        SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度")) {
+            widthControl
         }
     }
 
-    private var linkedWidthControl: some View {
+    private var widthControl: some View {
         Group {
             HStack(spacing: 8) {
                 // SteppedSlider 而不是原生带步长的构造器:后者会在轨道下面画一排刻度点。

@@ -304,9 +304,6 @@ Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs se
 - Ajustes: Exibição da letra › Notch › Estilo
 - Ajustes: Exibição da letra › Notch › Tela
 - Ajustes: Exibição da letra › Notch › Ouvido esquerdo
-- Ajustes: Exibição da letra › Notch › Ouvido esquerdo › Largura simétrica
-- Ajustes: Exibição da letra › Notch › Largura › Largura do ouvido esquerdo
-- Ajustes: Exibição da letra › Notch › Largura › Largura do ouvido direito
 - Ajustes: Exibição da letra › Notch › Linha da letra › Letra no modo recolhido
 - Ajustes: Atalhos de teclado › Mostrar/ocultar letra no notch
 - Ajustes: Atalhos de teclado › Espiar a letra no notch
@@ -969,7 +966,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 349 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1138,13 +1135,7 @@ Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no c
 
 - **Onda sonora**: Aparece em um lado por vez
 - **Alinhamento**: Compartilhado pelos dois ouvidos
-- **Largura simétrica**: Compartilhado pelos dois ouvidos
 - **Acompanhar a música**: Acompanha o som do player e precisa de permissão para gravar o áudio do sistema; só o volume é lido e nenhum áudio é salvo
-
-### Exibição da letra › Notch › Largura
-
-- **Largura do ouvido esquerdo**
-- **Largura do ouvido direito**
 
 ### Exibição da letra › Notch › Linha da letra
 

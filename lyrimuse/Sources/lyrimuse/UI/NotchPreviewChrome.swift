@@ -29,16 +29,10 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     /// onChange),歌词行按它们定宽居中交叉淡入淡出(NotchChromeSource 里的说明)。初值只是占位。
     @Published private(set) var steadyCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
     @Published private(set) var expandedCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
-    /// 稳态卡片的偏移和两耳不等宽时的顶行歌词段宽,跟两种形态的宽度一起由舞台推进来;`splitTopRowLyricsWidth` 为 nil 时
-    /// 顶行歌词按两耳等宽那套公式现算。
-    @Published private(set) var steadyCardOffset: CGFloat = 0
-    @Published private(set) var splitTopRowLyricsWidth: CGFloat?
 
-    func setCardWidths(steady: CGFloat, expanded: CGFloat, offset: CGFloat = 0, splitTopRowLyricsWidth: CGFloat? = nil) {
+    func setCardWidths(steady: CGFloat, expanded: CGFloat) {
         if steadyCardWidth != steady { steadyCardWidth = steady }
         if expandedCardWidth != expanded { expandedCardWidth = expanded }
-        if steadyCardOffset != offset { steadyCardOffset = offset }
-        if self.splitTopRowLyricsWidth != splitTopRowLyricsWidth { self.splitTopRowLyricsWidth = splitTopRowLyricsWidth }
     }
 
     /// 预览恒为 false。isCollapsed 是真窗口"没在播放就缩回刘海大小、内容整套不渲染"的
@@ -82,7 +76,6 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var topRowLyricsWidth: CGFloat {
         let s = AppSettings.shared
         guard placement == .topRow else { return 0 }
-        if let splitTopRowLyricsWidth { return splitTopRowLyricsWidth }
         let ear = NotchLyricsWindowController.topRowEarWidth(
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
             equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset)
