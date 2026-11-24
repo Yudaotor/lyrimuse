@@ -350,13 +350,20 @@ private func checkDiscordActivity() {
     }
     // 还没在 Discord 开发者后台建应用的播放器(建应用要作者过人机验证),暂时用 Lyrimuse 那个;建好之后把 ID 补进
     // DiscordPresence 再从这里拿掉。
-    let awaitingApplication: Set<PlaybackPlayer> = [.seratoDJ]
+    let awaitingApplication: Set<PlaybackPlayer> = []
+    // 定了不单建、一直用 Lyrimuse 那个的播放器。
+    let sharesLyrimuseApplication: Set<PlaybackPlayer> = [.seratoDJ]
     for player in awaitingApplication {
         expectEqual(DiscordPresence.applicationID(forBundleID: player.bundleIdentifier, webPlatformID: nil),
                     DiscordPresence.applicationID, "Discord 应用: \(player) 还没建应用,用 Lyrimuse 那个")
     }
+    for player in sharesLyrimuseApplication {
+        expectEqual(DiscordPresence.applicationID(forBundleID: player.bundleIdentifier, webPlatformID: nil),
+                    DiscordPresence.applicationID, "Discord 应用: \(player) 定了借用 Lyrimuse 那个")
+    }
     let builtInIDs = PlaybackPlayer.allCases.filter {
         $0 != .auto && !neverPresented.contains($0) && !awaitingApplication.contains($0)
+            && !sharesLyrimuseApplication.contains($0)
     }.map {
         DiscordPresence.applicationID(forBundleID: $0.bundleIdentifier, webPlatformID: nil)
     }
