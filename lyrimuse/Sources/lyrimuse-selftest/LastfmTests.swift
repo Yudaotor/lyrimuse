@@ -8,6 +8,7 @@ import Foundation
 @MainActor
 func runLastfmTests() {
     checkScrobbleAudit()
+    recentListMemoChecks()
 
     // ---- 镜像状态文件只在后台读(14 章决策 194)----
     do {

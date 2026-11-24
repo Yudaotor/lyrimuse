@@ -4844,6 +4844,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if trackChanged || ((!syncEngine.hasContent || enrichMTime != lastEnrichMTime) && !enrichRebuilding) {
             if trackChanged {
                 logger.notice("track changed: \(snapshot.artist ?? "", privacy: .public) - \(snapshot.title ?? "", privacy: .public)")
+                TrackChangeSettle.shared.trackChanged()
                 if snapshot.bundleIdentifier == PlaybackPlayer.lxMusic.bundleIdentifier {
                     let title = snapshot.title, artist = snapshot.artist
                     Task.detached(priority: .utility) { LXMusicPlayLater.noteStartedPlaying(title: title, artist: artist) }

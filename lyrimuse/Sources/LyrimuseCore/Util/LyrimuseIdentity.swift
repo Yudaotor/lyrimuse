@@ -154,7 +154,8 @@ public enum LogFiles {
     /// App 在崩溃前自己留的说明(`WindowFrameLimit`),一个进程号一份,扫崩溃报告时补进对应那份。
     public static var crashNotes: URL { logsDir.appendingPathComponent("crash-notes") }
 
-    /// App 主线程卡住时 MainThreadWatchdog 用 `/usr/bin/sample` 采的调用栈,只留最近一次。诊断导出带上 7 天内的那份。
+    /// App 主线程卡住时 MainThreadWatchdog 用 `/usr/bin/sample` 采的调用栈,最近一次。之前的几份改名留在同目录
+    /// (`MainThreadStallArchive`)。诊断导出带上 7 天内的最近一次。
     public static var mainThreadStall: URL {
         logsDir.appendingPathComponent(LyrimuseIdentity.current.mainThreadStallFileName)
     }

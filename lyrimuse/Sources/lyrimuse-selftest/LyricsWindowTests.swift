@@ -12,6 +12,20 @@ private func r3(_ x: CGFloat) -> Double { r3(Double(x)) }
 
 @MainActor
 func runLyricsWindowTests() {
+    // ---- 进度条每秒一拍的起点不随重算变(07 章决策 222) ----
+    do {
+        let view = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"), encoding: .utf8)) ?? ""
+        let section = sourceBody("private struct WindowProgressSection: View", in: view)
+        let body = sourceBody("var body: some View", in: section).split(separator: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        expectEqual(sourceHas(body, "TimelineView(.periodic(from: anchor.fetchedAt, by: 1))")
+                    && sourceHas(body, "progressBar(positionMs: anchor.extrapolatedPositionMs(now: anchor.fetchedAt), durationMs: anchor.durationMs)")
+                    && !sourceHas(body, "Date()") && !sourceHas(body, "from: .now"), true,
+                    "歌词窗口进度条(契约): 起点取锚点收到的时刻、看不见那一支不拿当下时刻算,onChange 写状态不会在同一帧里来回触发")
+        expectEqual(sourceHas(section, ".onChange(of: fraction) { _, f in"), true, "歌词窗口进度条(契约): 进度变化仍由 onChange(of: fraction) 接")
+    }
+
     // ---- 歌名显示清洗:汉字 / 假名 / 韩文后的组合包围符号去掉,其余原样 ----
     do {
         let mark = "\u{20E0}"

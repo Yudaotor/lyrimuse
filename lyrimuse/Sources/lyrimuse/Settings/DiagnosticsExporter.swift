@@ -615,7 +615,7 @@ enum DiagnosticsExporter {
         return LogRedactor.redactAll(content, secrets: secrets)
     }
 
-    /// App 主线程最近一次卡住时采的调用栈(`LogFiles.mainThreadStall`,MainThreadWatchdog 覆盖写)。
+    /// App 主线程最近一次卡住时采的调用栈(`LogFiles.mainThreadStall`,MainThreadWatchdog 写;往期改名另放,不带)。
     /// 没有这个文件、或者 `days` 天内没写过,返回 nil。内容只有符号和库路径,家目录由调用方统一改写。
     private static func recentMainThreadStallSample(days: Int = 7) -> String? {
         let url = LogFiles.mainThreadStall

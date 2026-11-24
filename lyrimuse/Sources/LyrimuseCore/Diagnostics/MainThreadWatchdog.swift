@@ -7,7 +7,7 @@ import os
 ///
 /// 调用栈用 `/usr/bin/sample` 采,卡满 `sampleAfter` 秒(早于 `hangAfter`)就起采(`StallSample`):`sample` 起来到第一次取样
 /// 还要零点几到一秒多,等算成卡顿再起采,主线程常常已经恢复。这次停顿算成卡顿时采到的栈挪到 `LogFiles.mainThreadStall`
-/// (覆盖写)、补进概况;没卡满 `hangAfter` 就恢复的丢掉。占到当天遥测概况名额的那几次(每天前
+/// (原来那份改名留作往期,`MainThreadStallArchive`)、补进概况;没卡满 `hangAfter` 就恢复的丢掉。占到当天遥测概况名额的那几次(每天前
 /// `TelemetryActivity.maxHangDetailsPerDay` 次)每次都采,别的按 `sampleCooldown` 秒内最多一次(`shouldSample`,14 章决策 195);
 /// 提前起采另外要离上次白采满 `sampleCooldown`(`shouldSampleEarly`),没提前起采的卡满 `hangAfter` 时照旧判一次。见 14 章决策 244。
 ///
@@ -524,7 +524,7 @@ public final class MainThreadWatchdog: @unchecked Sendable {
     /// `sample` 先写的临时文件,跟 `LogFiles.mainThreadStall` 同目录(挪过去是同卷改名)。
     static var pendingSamplePath: String { LogFiles.mainThreadStall.path + ".sampling" }
 
-    /// 在采样队列上做收尾:留下的挪到 `LogFiles.mainThreadStall`、按回执补栈;丢掉的删临时文件。
+    /// 在采样队列上做收尾:留下的挪到 `LogFiles.mainThreadStall`(原来那份先改名留作往期)、按回执补栈;丢掉的删临时文件。
     private static func perform(_ action: StallSample.Action, logger: Logger) {
         let pending = pendingSamplePath
         switch action {
@@ -534,6 +534,8 @@ public final class MainThreadWatchdog: @unchecked Sendable {
             unlink(pending)
         case .commit(let hang):
             let path = LogFiles.mainThreadStall.path
+            MainThreadStallArchive.archiveLatest(directory: LogFiles.mainThreadStall.deletingLastPathComponent(),
+                                                 latestName: LogFiles.mainThreadStall.lastPathComponent)
             guard rename(pending, path) == 0 else {
                 logger.error("main thread: could not keep the stall sample, errno=\(errno, privacy: .public)")
                 unlink(pending)

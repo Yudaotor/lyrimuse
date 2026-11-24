@@ -450,7 +450,7 @@ final class LastfmStatsService: ObservableObject {
     @Published private(set) var recentUpdatedAt: Date?
 
     /// 每页最近记录的本地缓存,翻回看过的页不用再请求、不转圈。只缓存原始行(`RecentTrack`),
-    /// 不缓存"第 N 次听"这类衍生值——那些是 `recentRows` 从 `trackPlayCounts` 现算的,
+    /// 不缓存"第 N 次听"这类衍生值——那些是 LastfmStatsSection 的 `recentRuns` 从 `trackPlayCounts` 算的,
     /// 数字永远反映当下真实状态,不会因为翻页缓存而显示过期次数。
     ///
     /// 取舍:分页是"最新 N 条"上的偏移量,新增 scrobble 会让所有页码整体下移一格——
@@ -3849,7 +3849,7 @@ final class LastfmStatsService: ObservableObject {
     /// 判据③:这一页自己就能证伪缓存的那些 key。推导见 PlayCountRecency.contradicted。
     ///
     /// 按**折叠族**数页内收听数,不按 playCountKey 数 —— trackPlayCounts 存的是整族合并
-    /// 总数,LastfmStatsSection.recentRows 的减法也按族数,三处必须同一把尺子。
+    /// 总数,LastfmStatsSection.recentRuns 的减法也按族数,三处必须同一把尺子。
     private func contradictedPlayCountKeys(_ rows: [RecentTrack], now: Date) -> Set<String> {
         var onPage: [String: Int] = [:]
         for r in rows where !r.nowPlaying {

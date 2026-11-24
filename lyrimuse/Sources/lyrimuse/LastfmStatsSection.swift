@@ -61,6 +61,9 @@ struct LastfmStatsSection: View {
     @State private var recentRefreshing = false
     /// 最近记录里哪几个「连续同一首」的折叠组是展开的,键是组里最新那一行的 id(RecentRun.id)。
     @State private var expandedRuns: Set<String> = []
+    /// 最近记录的「第几次听」和连播分组,输入没变时直接用上次的(`RecentListMemo`,见 `recentRuns`)。引用类型、存在 `@State` 里:
+    /// 读写都不触发重画。
+    @State private var recentMemo = RecentListMemo()
     /// 热力图卡当前画的年份。0 = 还没选过,读的时候折成"最近一个有数据的年份"
     /// (见 heatmapYearBinding)—— 有哪几年要等日桶同步落地才知道,定不到初始值上。
     @State private var heatmapYear = 0
@@ -962,7 +965,7 @@ struct LastfmStatsSection: View {
                     }
                     // 被实时行吸收的那一行(= 当前这次播放的中途 scrobble)不再单独显示,
                     // 见 LastfmStatsService.liveAbsorbedRecentID。注意只在渲染时跳过、
-                    // 不从 recentRows 的构造里剔除 —— 它下面的同曲历史行算"第几次"仍要
+                    // 不从次数的换算里剔除(见 recentRuns) —— 它下面的同曲历史行算"第几次"仍要
                     // 把它数进去。
                     // 连续听同一首的几行折成一组(RecentRepeatRuns)。分组在剔除被实时行吸收的那一行
                     // **之后**做:看的是用户实际看到的相邻关系。
@@ -1050,7 +1053,7 @@ struct LastfmStatsSection: View {
         stats.recent.filter { $0.date != nil }
     }
 
-    /// 最近记录的每一行 + 那一次是这首歌的第几次。
+    /// 最近记录的每一行 + 那一次是这首歌的第几次,按「连续同一首」分好组。
     ///
     /// 服务给的是**当前总数**(userplaycount,已含这一次),不是"那一刻是第几次"。换算:
     /// 当前总数 − 比这一行**更新**的同曲收听次数。列表是最近 N 条、按时间倒序,所以比
@@ -1062,22 +1065,25 @@ struct LastfmStatsSection: View {
     /// 「最近听过」是第二个消费方,而这段里有两把不同的尺子(取总数用 playCountKey、数
     /// 「更新的同曲收听」用 PlayCountFold.familyKey 的折叠族),复制一份就等于把用户
     /// 报的「第 15 次听下面紧跟第 21 次听」的成因复制一份。细节与理由见那边的注释。
-    private var recentRows: [(track: LastfmStatsService.RecentTrack, count: Int?)] {
-        // 第 2 页起要减掉前几页里更新的同曲收听;前几页拼不齐时这一页不显示次数(见 precedingRecentRows)。
-        let counts = RecentPlayOrdinal.ordinals(
-            rows: recentHistory.map { (artist: $0.artist, title: $0.title) },
-            totals: stats.trackPlayCounts,
-            playCountKey: { LastfmStatsService.playCountKey(artist: $0, title: $1) },
-            preceding: stats.precedingRecentRows()?.filter { $0.date != nil }.map { (artist: $0.artist, title: $0.title) })
-        return zip(recentHistory, counts).map { (track: $0, count: $1) }
-    }
-
-    /// 显示用的行按「连续同一首」分好的组。id 取组里最新那一行的 id —— 新 scrobble 进来时
-    /// 下标全体后移,拿下标当 id 会让整张列表被当成替换(滚动位置被顶回去,见 RecentTrack.dup)。
+    ///
+    /// 第 2 页起要减掉前几页里更新的同曲收听;前几页拼不齐时这一页不显示次数(见 precedingRecentRows)。
+    /// 被实时行吸收的那一行不显示,但它下面的同曲历史行算"第几次"仍要把它数进去,所以只在分组时剔除。
+    /// 分组在剔除之后做:看的是用户实际看到的相邻关系。
+    ///
+    /// 每次重画都会读到这里,结果交给 `recentMemo` 按输入记住:输入没变(含别名表的版本号)就不再过 `familyKey`。见 12 章决策 105。
+    /// id 取组里最新那一行的 id —— 新 scrobble 进来时下标全体后移,拿下标当 id 会让整张列表被当成替换
+    /// (滚动位置被顶回去,见 RecentTrack.dup)。
     private var recentRuns: [RecentRun] {
-        let shown = recentRows.filter { $0.track.id != stats.liveAbsorbedRecentID }
-        return RecentRepeatRuns.runs(rows: shown.map { (artist: $0.track.artist, title: $0.track.title) })
-            .map { RecentRun(entries: Array(shown[$0])) }
+        let history = recentHistory
+        let absorbed = stats.liveAbsorbedRecentID
+        let result = recentMemo.result(
+            rows: history.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
+            rowTotals: history.map { stats.trackPlayCounts[LastfmStatsService.playCountKey(artist: $0.artist, title: $0.title)] },
+            preceding: stats.precedingRecentRows()?.filter { $0.date != nil }.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
+            hidden: history.map { $0.id == absorbed })
+        return result.runs.map { run in
+            RecentRun(entries: result.shown[run].map { (track: history[$0], count: result.counts[$0]) })
+        }
     }
 
     fileprivate struct RecentRun: Identifiable {

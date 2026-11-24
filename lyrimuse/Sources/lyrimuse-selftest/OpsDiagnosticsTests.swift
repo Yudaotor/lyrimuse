@@ -8,6 +8,7 @@ import Foundation
 @MainActor
 func runOpsDiagnosticsTests() {
     credentialVaultChecks()
+    stallEvidenceChecks()
     playerReportingDiagnosticsChecks()
     permissionDiagnosticsChecks()
     // ---- LogRedactor(诊断包脱敏) ----

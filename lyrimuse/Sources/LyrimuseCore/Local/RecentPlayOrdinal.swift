@@ -35,16 +35,25 @@ public enum RecentPlayOrdinal {
         playCountKey: (String, String) -> String,
         preceding: [(artist: String, title: String)]? = []
     ) -> [Int?] {
+        ordinals(rows: rows, rowTotals: rows.map { totals[playCountKey($0.artist, $0.title)] }, preceding: preceding)
+    }
+
+    /// 同上,每行的总数由调用方先查好(`rowTotals` 与 `rows` 等长,查不到为 nil)。
+    public static func ordinals(
+        rows: [(artist: String, title: String)],
+        rowTotals: [Int?],
+        preceding: [(artist: String, title: String)]? = []
+    ) -> [Int?] {
         guard let preceding else { return rows.map { _ in nil } }
         var newerSame: [String: Int] = [:]
         for row in preceding {
             newerSame[PlayCountFold.familyKey(artist: row.artist, title: row.title), default: 0] += 1
         }
-        return rows.map { row in
+        return rows.enumerated().map { i, row in
             let familyKey = PlayCountFold.familyKey(artist: row.artist, title: row.title)
             let newer = newerSame[familyKey, default: 0]
             newerSame[familyKey] = newer + 1
-            guard let total = totals[playCountKey(row.artist, row.title)] else { return nil }
+            guard i < rowTotals.count, let total = rowTotals[i] else { return nil }
             let n = total - newer
             return n > 0 ? n : nil
         }
@@ -73,5 +82,71 @@ public enum RecentRepeatRuns {
         }
         if rows.count > start { out.append(start..<rows.count) }
         return out
+    }
+}
+
+/// 最近记录一页的「第几次听」和连播分组,输入没变就直接给上次的结果。设置页 Last.fm 统计区每次重画都要这两样,
+/// 现算的话整页(翻到后面的页还连前几页)每行都要过一遍 `familyKey`。
+///
+/// 输入是每行的歌手 / 歌名、每行查好的总数、前几页的行、哪几行不显示(被实时行吸收的那一行),再加 `PlayCountFold.aliasRevision`:
+/// 别名表换了 `familyKey` 跟着变,号一变就重算。结果跟直接调 `RecentPlayOrdinal.ordinals` 加 `RecentRepeatRuns.runs` 逐条一样
+/// (lastfm 组钉着)。只在主线程用,不加锁。见 12 章决策 105。
+public final class RecentListMemo {
+    public struct Row: Equatable, Sendable {
+        public let artist: String
+        public let title: String
+
+        public init(artist: String, title: String) {
+            self.artist = artist
+            self.title = title
+        }
+    }
+
+    public struct Result: Equatable, Sendable {
+        /// 跟输入的行等长:每行是第几次听,不显示为 nil。
+        public let counts: [Int?]
+        /// 要显示的行在输入里的下标(去掉 `hidden` 的)。
+        public let shown: [Int]
+        /// 在 `shown` 上的连播分组(下标指 `shown` 的位置)。
+        public let runs: [Range<Int>]
+    }
+
+    private struct Input: Equatable {
+        let rows: [Row]
+        let rowTotals: [Int?]
+        let preceding: [Row]?
+        let hidden: [Bool]
+        let aliasRevision: Int
+    }
+
+    private var last: (input: Input, result: Result)?
+    /// 真算过几次(单测读)。
+    public private(set) var computeCount = 0
+
+    public init() {}
+
+    /// - Parameters:
+    ///   - rows: 按时间倒序的已完成收听(同 `RecentPlayOrdinal.ordinals` 的 `rows`)。
+    ///   - rowTotals: 每行查好的总数。
+    ///   - preceding: 同 `RecentPlayOrdinal.ordinals` 的 `preceding`。
+    ///   - hidden: 跟 `rows` 等长,不显示的行为真;只影响分组,不影响次数。
+    public func result(rows: [Row], rowTotals: [Int?], preceding: [Row]?, hidden: [Bool]) -> Result {
+        let input = Input(rows: rows, rowTotals: rowTotals, preceding: preceding, hidden: hidden,
+                          aliasRevision: PlayCountFold.aliasRevision)
+        if let last, last.input == input { return last.result }
+        let result = Self.compute(rows: rows, rowTotals: rowTotals, preceding: preceding, hidden: hidden)
+        computeCount += 1
+        last = (input, result)
+        return result
+    }
+
+    /// 不记结果、直接算(单测拿它跟记住的那份比)。
+    public static func compute(rows: [Row], rowTotals: [Int?], preceding: [Row]?, hidden: [Bool]) -> Result {
+        let pairs = rows.map { (artist: $0.artist, title: $0.title) }
+        let counts = RecentPlayOrdinal.ordinals(rows: pairs, rowTotals: rowTotals,
+                                                preceding: preceding?.map { (artist: $0.artist, title: $0.title) })
+        let shown = rows.indices.filter { !(hidden.indices.contains($0) && hidden[$0]) }
+        let runs = RecentRepeatRuns.runs(rows: shown.map { pairs[$0] })
+        return Result(counts: counts, shown: shown, runs: runs)
     }
 }

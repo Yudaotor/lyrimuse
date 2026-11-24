@@ -318,7 +318,7 @@ public enum PlayCountFold {
     /// 查「写法族」用的键:歌手先归合唱首位(mergeArtist),再把罗马字写法折到中文本名(canonicalArtist,本机推断的歌手别名表);
     /// 歌名走 foldTitle,另外查歌名别名(本机推断表)把歌名维度的罗马字/译名也折到中文本名。
     ///
-    /// 三个调用点必须完全用这一个函数(LastfmStatsService 的 insertForm / playCountSiblings、LastfmStatsSection 的 recentRows),
+    /// 三个调用点必须完全用这一个函数(LastfmStatsService 的 insertForm / playCountSiblings、LastfmStatsSection 的 recentRuns),
     /// 不能各自拼 `key(artist: mergeArtist(...), title:)`:任一处漏改就会出现「取数用的是合并总数、减法用的是另一套键」这种
     /// 自相矛盾(「第 15 次听」下面紧跟「第 21 次听」)。
     ///
@@ -349,14 +349,14 @@ public enum PlayCountFold {
                                      titles: [String: [String: String]], withdrawals: [String: String] = [:]) -> String {
         if !withdrawals.isEmpty, let withdrawn = withdrawals[plainFamilyKey(artist: artist, title: title)] { return withdrawn }
         let canonArtist = canonicalArtist(artist, table: artists)
-        let artistKey = stripSpaces(normalized(canonicalArtist(canonArtist, table: artists)))
+        let artistKey = artistKey(canonicalArtist(canonArtist, table: artists))
         let canonTitle = titles[artistKey]?[foldTitle(title)] ?? title
         return key(artist: canonArtist, title: canonTitle)
     }
 
     private static func canonicalArtist(_ artist: String, table: [String: String]) -> String {
-        let primary = ArtistCredit.mergeArtist(artist)
-        return table[stripSpaces(normalized(primary))] ?? primary
+        let fold = artistFold(artist)
+        return table[fold.key] ?? fold.primary
     }
 
     /// 不套歌手、歌名两张别名表的族键(只归合唱首位、走 key 的折叠),等于两张表都给空表时的 baseFamilyKey。撤出表的键是它。
@@ -377,7 +377,7 @@ public enum PlayCountFold {
     /// "别名表写的键,familyKey 查的时候对不上"的静默失效)。
     /// 参数接受原始歌手写法即可(内部会先 canonicalArtist),不要求调用方先归一。
     public static func canonicalArtistKey(_ artist: String) -> String {
-        stripSpaces(normalized(canonicalArtist(artist)))
+        artistKey(canonicalArtist(artist))
     }
 
     /// 一个歌名折叠键里完全不含汉字/假名 —— 判定"这是候选的罗马字/译名写法,值得去
@@ -393,8 +393,32 @@ public enum PlayCountFold {
     /// 灌进来的表(证据:引擎的 MusicBrainz 缓存 + 两种写法名下曲目共享 ≥ 2 个歌曲 id,详见那个文件的头注)。Last.fm 上同名多人、
     /// 大杂烩实体的歌手名靠那边两道闸挡:MusicBrainz 别名去空格后短于 3 个字符不用、共享 id 单个不算。
     public static func canonicalArtist(_ artist: String) -> String {
-        let primary = ArtistCredit.mergeArtist(artist)
-        return lookupLocalArtistAlias(stripSpaces(normalized(primary))) ?? primary
+        let fold = artistFold(artist)
+        return lookupLocalArtistAlias(fold.key) ?? fold.primary
+    }
+
+    /// 歌手写法查别名表之前那一段:合唱归首位后的写法,和拿它查表用的键。
+    public struct ArtistFold: Equatable, Sendable {
+        public let primary: String
+        public let key: String
+    }
+
+    /// `artistFold`、`artistKey` 的结果按原串记住:两个都是纯函数(合唱归首位、NFKC、繁简、小写、去空格),跟别名表无关,
+    /// 别名表换了不用清;查表那一步每次现查,换表当场生效。最近记录每次刷新都要对整页的歌手各折几遍,大头是繁简变换。
+    /// 上限同 `foldMemo`。见 12 章决策 105。
+    public static let artistFoldMemo = BoundedMemo<ArtistFold>(limit: 20_000)
+    public static let artistKeyMemo = BoundedMemo<String>(limit: 20_000)
+
+    public static func artistFold(_ artist: String) -> ArtistFold {
+        artistFoldMemo.value(for: artist) { raw in
+            let primary = ArtistCredit.mergeArtist(raw)
+            return ArtistFold(primary: primary, key: stripSpaces(normalized(primary)))
+        }
+    }
+
+    /// 歌手写法 → 别名表与歌名别名表外层用的键(`stripSpaces(normalized(写法))`),不查别名表。
+    static func artistKey(_ artist: String) -> String {
+        artistKeyMemo.value(for: artist) { stripSpaces(normalized($0)) }
     }
 
     private static let artistLock = NSLock()
@@ -405,6 +429,24 @@ public enum PlayCountFold {
         artistLock.lock()
         localArtistAliases = table
         artistLock.unlock()
+        bumpAliasRevision()
+    }
+
+    private static let revisionLock = NSLock()
+    nonisolated(unsafe) private static var aliasRevisionValue = 0
+
+    /// 五张别名表(歌手、歌名、撤出、实体、上送写法)任一张换过就加一。按 `familyKey` 算好、存起来的结果拿它判过没过期
+    /// (`RecentListMemo`)。表先换、再加一:读到新号时表已经是新的。
+    public static var aliasRevision: Int {
+        revisionLock.lock()
+        defer { revisionLock.unlock() }
+        return aliasRevisionValue
+    }
+
+    private static func bumpAliasRevision() {
+        revisionLock.lock()
+        aliasRevisionValue &+= 1
+        revisionLock.unlock()
     }
 
     private static func lookupLocalArtistAlias(_ key: String) -> String? {
@@ -426,6 +468,7 @@ public enum PlayCountFold {
         localLock.lock()
         localTitleAliasesByArtist = table
         localLock.unlock()
+        bumpAliasRevision()
     }
 
     private static let entityLock = NSLock()
@@ -436,6 +479,7 @@ public enum PlayCountFold {
         entityLock.lock()
         entityFamilyAliases = table
         entityLock.unlock()
+        bumpAliasRevision()
     }
 
     private static let withdrawalLock = NSLock()
@@ -446,6 +490,7 @@ public enum PlayCountFold {
         withdrawalLock.lock()
         aliasWithdrawals = table
         withdrawalLock.unlock()
+        bumpAliasRevision()
     }
 
     private static func lookupAliasWithdrawal(artist: String, title: String) -> String? {
@@ -471,6 +516,7 @@ public enum PlayCountFold {
         rewriteLock.lock()
         scrobbleRewriteAliases = table
         rewriteLock.unlock()
+        bumpAliasRevision()
     }
 
     private static func lookupScrobbleRewriteAlias(_ key: String) -> String? {
