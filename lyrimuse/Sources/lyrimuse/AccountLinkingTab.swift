@@ -1747,14 +1747,21 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 第二段说明后面接一个强调色的「赞助 Pro 订阅」链接,跟着文字折行。内置 key 被拒时第二段只有赞助句(`lastfmSponsorBody`)。
+    /// 第二段说明后面接一个强调色的「赞助 Pro 订阅」链接,链接整体不拆,放不下就整个换到下一行。内置 key 被拒时第二段只有赞助句(`lastfmSponsorBody`)。
     private var lastfmSponsorNoteText: AttributedString {
         var text = AttributedString(lastfmSponsorBody(builtinRejected: lastfmBuiltinKeyRejected).keepingLastfmTermsTogether + "  ")
-        var link = AttributedString(L10n.t("赞助 Pro 订阅"))
+        var link = AttributedString(Self.unbreakable(L10n.t("赞助 Pro 订阅")))
         link.link = FeedbackLinks.donatePageURL(language: L10n.current)
         link.swiftUI.foregroundColor = .accentColor
         text += link
         return text
+    }
+
+    /// 普通空格换成不换行空格,每个字之间插 U+2060,折行时整串不拆(中文没有空格,靠 U+2060)。只给显示用。
+    private static func unbreakable(_ text: String) -> String {
+        let noBreakSpace = "\u{00A0}"
+        let wordJoiner = "\u{2060}"
+        return text.replacingOccurrences(of: " ", with: noBreakSpace).map(String.init).joined(separator: wordJoiner)
     }
 
     /// 用户自己填的 key(写入用的那把优先)。

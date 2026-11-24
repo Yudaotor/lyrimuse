@@ -3361,8 +3361,10 @@ func runLastfmTests() {
                     && sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmSponsorNoteDismissed","#), true,
                     "赞助说明(契约): 挂在账号卡下面、自成一张跟账号卡同样式的卡,按 key 和 Pro 判显示,点隐藏记本机偏好、不随配置搬家")
         expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
-                    && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(L10n.t(\"赞助 Pro 订阅\"))"), true,
-                    "赞助说明(契约): 卡里第一句加粗当标题行,第二句末尾的链接写「赞助 Pro 订阅」")
+                    && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(Self.unbreakable(L10n.t(\"赞助 Pro 订阅\")))")
+                    && sourceHas(sourceBody("private static func unbreakable(", in: tab),
+                                 "replacingOccurrences(of: \" \", with: noBreakSpace).map(String.init).joined(separator: wordJoiner)"), true,
+                    "赞助说明(契约): 卡里第一句加粗当标题行,第二句末尾的链接写「赞助 Pro 订阅」,链接文字空格换不换行空格、字间插 U+2060,不在中间折行")
         let lastfmL10nLiterals = [tab, sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift"),
                                   sourceText("lyrimuse/Settings/LastfmAuthFlow.swift"), sourceText("lyrimuse/UI/RecentListensPanel.swift"),
                                   sourceText("lyrimuse/Settings/LastfmMirrorNotifier.swift")]
