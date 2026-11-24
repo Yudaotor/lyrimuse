@@ -227,7 +227,9 @@ func runRealAudioTests() {
                  sourceHas(sourceBody("private var followsAudioButton: some View", in: rows),
                            "if showsFollowsAudioButton {\nSettingsGlassPopoverButton(label: L10n.t(\"跟随音乐跳动\")"),
                  sourceHas(sourceBody("var body: some View", in: sourceBody("struct NotchEarSettingsRows: View", in: rows)),
-                           "equalizerRow\nCardDivider()\nSettingsRow(icon: \"rectangle.lefthalf.inset.filled\""),
+                           "equalizerRow\nCardDivider()\nmoduleRows")
+                    && sourceHas(sourceBody("private var moduleRows: some View", in: rows),
+                                 "SettingsRow(icon: \"rectangle.lefthalf.inset.filled\""),
                  sourceHas(sourceBody("struct NotchFollowsAudioPopover: View", in: rows),
                            "Toggle(\"\", isOn: $settings.notchEqualizerFollowsAudio)")],
                 [true, true, true, true, true],

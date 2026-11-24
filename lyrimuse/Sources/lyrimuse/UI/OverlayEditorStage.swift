@@ -122,6 +122,8 @@ struct OverlayEditorStage: View {
 
     /// 浮层高度上限 = 点开那一刻按钮那一行上沿到屏幕顶的距离(见 toolbarButton)。
     @State private var popoverMaxHeight: CGFloat = SettingsPopoverMetrics.defaultMaxHeight
+    /// 浮层最多多宽(`StageTopProbe.popoverMaxWidth`),给了才分列。
+    @State private var popoverMaxWidth: CGFloat?
     @State private var stageTopProbe = StageTopProbe()
 
     /// 真视图报上来的主行 / 读音 / 译文 / 下一句矩形(画布本地坐标,`canvasSpace`)。预览上的可点区域按它划,
@@ -546,6 +548,7 @@ struct OverlayEditorStage: View {
         EditorToolbarHeldSummary(summary: summary) { summary in
             Button {
                 popoverMaxHeight = stageTopProbe.popoverHeightLimit(rowOffset: Self.rowOffsetAboveStage(target))
+                popoverMaxWidth = stageTopProbe.popoverMaxWidth()
                 popoverAnchor = .toolbar
                 popover = target
             } label: {
@@ -557,6 +560,7 @@ struct OverlayEditorStage: View {
                 SettingsPopoverShell(title: target.title, width: target.width, maxHeight: popoverMaxHeight) {
                     popoverRows(for: target)
                 }
+                .environment(\.settingsPopoverMaxWidth, popoverMaxWidth)
             }
         }
     }
@@ -1304,6 +1308,15 @@ final class StageTopProbe {
         let space = screen.visibleFrame.maxY - rectInScreen.maxY - rowOffset - Self.chromeAllowance
         return max(Self.minimumHeight, min(fallback, space))
     }
+
+    /// 浮层最多多宽:所在屏幕可用区宽减两侧余量。内容分列(`SettingsRowGroupStack`)按它定最多几列,NSPopover 自己会横向挪进屏幕,
+    /// 宽度不超过这个就不会出屏(14 章决策 248)。
+    func popoverMaxWidth() -> CGFloat? {
+        guard let view, let window = view.window, let screen = window.screen ?? NSScreen.main else { return nil }
+        return screen.visibleFrame.width - 2 * Self.screenMargin
+    }
+
+    private static let screenMargin: CGFloat = 16
 }
 
 /// 挂在舞台上沿的测量点(悬浮歌词、灵动岛两个编辑台共用)。

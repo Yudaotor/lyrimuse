@@ -4268,7 +4268,7 @@ func runSourceContractSettingsTests() {
         // 被拿掉的正好是「两耳等宽」和宽度两行(整块包在 includesWidthRows 里,别的行不许进这块),两行各是一份独立行视图。
         let earRows = sourceBody("struct NotchEarSettingsRows: View {", in: notchStage)
         expectEqual(sourceHas(earRows, "var includesWidthRows = true")
-                    && sourceHas(earRows, "if includesWidthRows {\nCardDivider()\nlinkedRow\nif !settings.notchEarWidthsLinked {\nCardDivider()\nwidthRow\n}\n}")
+                    && sourceHas(earRows, "if includesWidthRows {\nif current.earLyric != nil || leadingDivider { CardDivider() }\nlinkedRow\nif !settings.notchEarWidthsLinked {\nCardDivider()\nwidthRow\n}\n}")
                     && sourceHas(earRows, "private var linkedRow: some View { NotchEarWidthsLinkedRow() }")
                     && sourceHas(sourceBody("private var widthRow: some View {", in: earRows), "NotchEarWidthRow(side: side,"),
                     true, "抽屉镜像(灵动岛): 左右耳交出去的只有「两耳等宽」和宽度两行,两行是 NotchEarWidthsLinkedRow / NotchEarWidthRow")

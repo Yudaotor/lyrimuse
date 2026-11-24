@@ -789,6 +789,39 @@ private struct SettingsPopoverMaxHeightKey: EnvironmentKey {
     static let defaultValue: CGFloat? = nil
 }
 
+extension EnvironmentValues {
+    /// 宿主给浮层的最大总宽(浮层所在屏幕可用区宽减两侧余量)。只有编辑台工具栏那几个往上弹的浮层给:给了,内容一列
+    /// 放不下时 `SettingsRowGroupStack` 把各组排成几列(`SettingsPopoverColumnsLayout`);不给就始终一列。
+    var settingsPopoverMaxWidth: CGFloat? {
+        get { self[SettingsPopoverMaxWidthKey.self] }
+        set { self[SettingsPopoverMaxWidthKey.self] = newValue }
+    }
+
+    /// `SettingsPopoverShell` 发给内容的分列预算;最外层那个 `SettingsRowGroupStack` 用掉后对里面清成 nil,嵌套的组不再分列。
+    var settingsPopoverColumnBudget: SettingsPopoverColumnBudget? {
+        get { self[SettingsPopoverColumnBudgetKey.self] }
+        set { self[SettingsPopoverColumnBudgetKey.self] = newValue }
+    }
+}
+
+private struct SettingsPopoverMaxWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
+private struct SettingsPopoverColumnBudgetKey: EnvironmentKey {
+    static let defaultValue: SettingsPopoverColumnBudget? = nil
+}
+
+/// 浮层内容分列的预算:一列多宽、内容区放得下多高、浮层最多多宽。见 14 章决策 248。
+struct SettingsPopoverColumnBudget: Equatable {
+    /// 一列的宽度,就是浮层的设计宽度(`SettingsPopoverShell.width`):每组在哪一列都跟单列时一样宽,不会折行或截断。
+    var columnWidth: CGFloat
+    var maxHeight: CGFloat
+    var maxWidth: CGFloat
+
+    var maxColumns: Int { PopoverColumnPlan.maxColumns(columnWidth: columnWidth, maxWidth: maxWidth) }
+}
+
 // MARK: - 一组设置行
 
 /// 一组设置行。在浮层里(或设了 `settingsBoxedGroups` 的卡片里)画成圆角分组框、组名在框上方(同系统设置浮层的分组);
@@ -1145,13 +1178,80 @@ struct SettingsBetaBadge: View {
 }
 
 /// 几组 `SettingsRowGroup` 摞在一起:浮层里组与组之间留 10pt,卡片里紧贴(组名那行小标题自己隔开)。
+///
+/// 编辑台浮层(外壳发了 `settingsPopoverColumnBudget`)里一列放不下时,按顺序把各组切成几列(`SettingsPopoverColumnsLayout`);
+/// 一组整块进一列,不拆。要能分列,各组就得是这里的直接子视图,套一层 `VStack` 就只剩一块。
 struct SettingsRowGroupStack<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @Environment(\.settingsInPopover) private var inPopover
     @Environment(\.settingsBoxedGroups) private var boxedGroups
+    @Environment(\.settingsPopoverColumnBudget) private var budget
 
     var body: some View {
-        VStack(spacing: inPopover || boxedGroups ? 10 : 0) { content() }
+        let spacing: CGFloat = inPopover || boxedGroups ? 10 : 0
+        if let budget {
+            SettingsPopoverColumns(budget: budget, spacing: spacing, content: content)
+        } else {
+            VStack(spacing: spacing) { content() }
+        }
+    }
+}
+
+/// `SettingsRowGroupStack` 在编辑台浮层里的样子:分列布局,排出来的总宽经 `SettingsPopoverContentWidthKey` 报给外壳撑开浮层。
+private struct SettingsPopoverColumns<Content: View>: View {
+    let budget: SettingsPopoverColumnBudget
+    let spacing: CGFloat
+    @ViewBuilder let content: () -> Content
+    @State private var laidOutWidth: CGFloat = 0
+
+    var body: some View {
+        SettingsPopoverColumnsLayout(columnWidth: budget.columnWidth, maxHeight: budget.maxHeight,
+                                     maxColumns: budget.maxColumns, spacing: spacing) { content() }
+            .environment(\.settingsPopoverColumnBudget, nil)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { if abs(laidOutWidth - $0) >= 0.5 { laidOutWidth = $0 } }
+            .preference(key: SettingsPopoverContentWidthKey.self, value: laidOutWidth)
+    }
+}
+
+/// 按顺序把各组切成几列(怎么切见 Core `PopoverColumnPlan`)。列宽恒为 `columnWidth`,不看外面给的宽:外壳按排出来的宽
+/// 撑开浮层,跟着给的宽变就会来回跳。列与列之间不另留缝,各组自带左右 10pt 内边距。
+struct SettingsPopoverColumnsLayout: Layout {
+    var columnWidth: CGFloat
+    var maxHeight: CGFloat
+    var maxColumns: Int
+    var spacing: CGFloat
+
+    private func heights(_ subviews: Subviews) -> [CGFloat] {
+        subviews.map { $0.sizeThatFits(ProposedViewSize(width: columnWidth, height: nil)).height }
+    }
+
+    private func plan(_ heights: [CGFloat]) -> PopoverColumnPlan {
+        PopoverColumnPlan.make(heights: heights, spacing: spacing, maxHeight: maxHeight, maxColumns: maxColumns)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let plan = plan(heights(subviews))
+        return CGSize(width: columnWidth * CGFloat(plan.columns.count), height: plan.tallest)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let hs = heights(subviews)
+        for (column, range) in plan(hs).columns.enumerated() {
+            var y = bounds.minY
+            for index in range {
+                subviews[index].place(at: CGPoint(x: bounds.minX + columnWidth * (CGFloat(column) + 0.5), y: y), anchor: .top,
+                                      proposal: ProposedViewSize(width: columnWidth, height: hs[index]))
+                y += hs[index] + spacing
+            }
+        }
+    }
+}
+
+/// 分列后内容的实际总宽,外壳取它和设计宽度里大的那个。
+struct SettingsPopoverContentWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 
@@ -1649,6 +1749,9 @@ struct SettingsPopoverShell<Content: View>: View {
     /// 标题那一条的高度(实测),内容区的高度上限 = `maxHeight` 减去它。
     @State private var headerHeight: CGFloat = 0
     @Environment(\.settingsPopoverMaxHeight) private var hostMaxHeight
+    @Environment(\.settingsPopoverMaxWidth) private var hostMaxWidth
+    /// 内容分列后的总宽(`SettingsPopoverContentWidthKey`);没分列时是 0,浮层就是 `width`。
+    @State private var contentWidth: CGFloat = 0
     /// 内容往上滚了多少(实测),判断上下还有没有没露出来的内容。
     @State private var scrollOffset: CGFloat = 0
 
@@ -1680,6 +1783,7 @@ struct SettingsPopoverShell<Content: View>: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         content()
+                            .environment(\.settingsPopoverColumnBudget, columnBudget)
                             .padding(.bottom, 8)
                         // 「到底」的标记放在底部留白之后:放在留白之前,滚到它还差 8pt,`moreBelow` 一直为真。
                         Color.clear.frame(height: 0).id(Self.bottomID)
@@ -1719,7 +1823,16 @@ struct SettingsPopoverShell<Content: View>: View {
             .frame(maxHeight: contentMaxHeight)
             .onPreferenceChange(PopoverContentHeightKey.self) { measuredHeight = $0 }
         }
-        .frame(width: width)
+        .onPreferenceChange(SettingsPopoverContentWidthKey.self) { contentWidth = $0 }
+        .frame(width: max(width, contentWidth))
+    }
+
+    /// 宿主给了最大宽才分列。标题还没量出来的第一帧按估的标题高算,免得先按单列弹出、下一帧再变宽。
+    private var columnBudget: SettingsPopoverColumnBudget? {
+        guard let hostMaxWidth else { return nil }
+        let header = headerHeight > 0 ? headerHeight : SettingsPopoverMetrics.estimatedHeaderHeight
+        let available = max(0, min(maxHeight, hostMaxHeight ?? maxHeight) - header) - 8
+        return SettingsPopoverColumnBudget(columnWidth: width, maxHeight: available, maxWidth: hostMaxWidth)
     }
 
     private var contentMaxHeight: CGFloat { max(0, min(maxHeight, hostMaxHeight ?? maxHeight) - headerHeight) }
@@ -1772,6 +1885,8 @@ private struct PopoverScrollEdgeEffectHidden: ViewModifier {
 
 enum SettingsPopoverMetrics {
     static let defaultMaxHeight: CGFloat = 460
+    /// 标题那一条(上 12 + 13pt 粗体一行 + 下 6)的估值,只在实测出来之前用。
+    static let estimatedHeaderHeight: CGFloat = 34
 }
 
 /// `SettingsPopoverShell` 里内容往上滚了多少(内容顶边在滚动区坐标里的 -minY)。默认值必须是 nil:没设这个 key 的子视图

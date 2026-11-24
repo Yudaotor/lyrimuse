@@ -112,76 +112,12 @@ struct NotchStyleSettingsRows: View {
     /// 给圆角滑杆定上限、给「默认」算读数。不碰 `NotchLyricsWindowController.shared`(理由见 NotchPreviewChrome)。
     @StateObject private var card = NotchPreviewChrome()
 
-    // 一框:背景是一行下拉(四种风格选其一),下面两个圆角。浮层往上弹、高度有限,四行单选列表会把它撑到要滚动。
+    @Environment(\.settingsInPopover) private var inPopover
+
+    // 背景两行、圆角两行、进度线一行。浮层里分成三框:往上弹的浮层高度有限,一列放不下时三框可以排到不同列
+    // (`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里仍是一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                SettingsRow(icon: "paintbrush", title: L10n.t("背景")) {
-                    // 玻璃下拉不用分段:英文四档(Solid Black / Frosted Glass / …)在这个浮层里放不下。
-                    // 顺序直接用 allCases(声明序),不另抄一份数组 —— 抄一份的话以后往枚举里加一种
-                    // 风格,这里不加就是"设置里选不到的合法值"。
-                    SettingsGlassMenuPicker(
-                        selection: Binding(
-                            get: { settings.notchCardStyle },
-                            set: { style in
-                                // 相等守卫:@Published 是 willSet 语义,等值赋值照样广播 objectWillChange 打醒
-                                // 所有观察 AppSettings 的界面,didSet 还会白写一次 UserDefaults。
-                                guard settings.notchCardStyle != style else { return }
-                                settings.notchCardStyle = style
-                            }),
-                        options: NotchCardStyle.allCases,
-                        label: \.displayName,
-                        compact: true
-                    )
-                }
-                // 指针停在这两行上时编辑台预览摆成对应那一态,同圆角两行(NotchCornerLive.hover)。
-                .onHover { inside in corners.hover(.collapsed, inside: inside) }
-                CardDivider()
-                SettingsRow(icon: "paintbrush.fill", title: L10n.t("展开背景")) {
-                    // nil = 同上(跟未展开时一样),排在四种风格前面。
-                    SettingsGlassMenuPicker(
-                        selection: Binding(
-                            get: { settings.notchExpandedCardStyle },
-                            set: { style in
-                                guard settings.notchExpandedCardStyle != style else { return }
-                                settings.notchExpandedCardStyle = style
-                            }),
-                        options: [nil] + NotchCardStyle.allCases.map(Optional.some),
-                        label: { $0?.displayName ?? L10n.t("同上") },
-                        compact: true
-                    )
-                }
-                .onHover { inside in corners.hover(.expanded, inside: inside) }
-                CardDivider()
-                cornerRadiusRow(icon: "square.bottomhalf.filled", title: L10n.t("圆角"), slot: .collapsed,
-                                cardHeight: card.cardHeight(expanded: false))
-                CardDivider()
-                cornerRadiusRow(icon: "rectangle.bottomhalf.filled", title: L10n.t("展开圆角"), slot: .expanded,
-                                cardHeight: card.cardHeight(expanded: true))
-                CardDivider()
-                SettingsRow(icon: "minus", title: L10n.t("进度线"), help: L10n.t("未展开时显示播放进度")) {
-                    SettingsGlassMenuPicker(
-                        selection: Binding(
-                            get: {
-                                NotchProgressLineChoice(shows: settings.notchShowsProgressLine,
-                                                        style: settings.notchProgressLineStyle)
-                            },
-                            set: { choice in
-                                // 相等守卫,理由同上面的背景下拉。
-                                if let style = choice.style, settings.notchProgressLineStyle != style {
-                                    settings.notchProgressLineStyle = style
-                                }
-                                if settings.notchShowsProgressLine != choice.shows {
-                                    settings.notchShowsProgressLine = choice.shows
-                                }
-                            }),
-                        options: NotchProgressLineChoice.allCases,
-                        label: \.displayName,
-                        compact: true
-                    )
-                }
-            }
-        }
+        rowGroups
         // 拖到一半、或指针还停在行上时这一页没了(浮层被关、抽屉收起):值写回去,预览也别停在摆出来的那一态上。
         .onDisappear {
             corners.endDrag()
@@ -190,6 +126,97 @@ struct NotchStyleSettingsRows: View {
         // 插拔显示器时刘海高度会变,滑杆上限和读数跟着重算(同 NotchEditorStage 对自己那份 chrome 的处理)。
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
             card.refreshGeometry()
+        }
+    }
+
+    @ViewBuilder private var rowGroups: some View {
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup { VStack(spacing: 0) { backgroundRows } }
+                SettingsRowGroup { VStack(spacing: 0) { cornerRows } }
+                SettingsRowGroup { progressLineRow }
+            }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    backgroundRows
+                    CardDivider()
+                    cornerRows
+                    CardDivider()
+                    progressLineRow
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var backgroundRows: some View {
+        SettingsRow(icon: "paintbrush", title: L10n.t("背景")) {
+            // 玻璃下拉不用分段:英文四档(Solid Black / Frosted Glass / …)在这个浮层里放不下。
+            // 顺序直接用 allCases(声明序),不另抄一份数组 —— 抄一份的话以后往枚举里加一种
+            // 风格,这里不加就是"设置里选不到的合法值"。
+            SettingsGlassMenuPicker(
+                selection: Binding(
+                    get: { settings.notchCardStyle },
+                    set: { style in
+                        // 相等守卫:@Published 是 willSet 语义,等值赋值照样广播 objectWillChange 打醒
+                        // 所有观察 AppSettings 的界面,didSet 还会白写一次 UserDefaults。
+                        guard settings.notchCardStyle != style else { return }
+                        settings.notchCardStyle = style
+                    }),
+                options: NotchCardStyle.allCases,
+                label: \.displayName,
+                compact: true
+            )
+        }
+        // 指针停在这两行上时编辑台预览摆成对应那一态,同圆角两行(NotchCornerLive.hover)。
+        .onHover { inside in corners.hover(.collapsed, inside: inside) }
+        CardDivider()
+        SettingsRow(icon: "paintbrush.fill", title: L10n.t("展开背景")) {
+            // nil = 同上(跟未展开时一样),排在四种风格前面。
+            SettingsGlassMenuPicker(
+                selection: Binding(
+                    get: { settings.notchExpandedCardStyle },
+                    set: { style in
+                        guard settings.notchExpandedCardStyle != style else { return }
+                        settings.notchExpandedCardStyle = style
+                    }),
+                options: [nil] + NotchCardStyle.allCases.map(Optional.some),
+                label: { $0?.displayName ?? L10n.t("同上") },
+                compact: true
+            )
+        }
+        .onHover { inside in corners.hover(.expanded, inside: inside) }
+    }
+
+    @ViewBuilder private var cornerRows: some View {
+        cornerRadiusRow(icon: "square.bottomhalf.filled", title: L10n.t("圆角"), slot: .collapsed,
+                        cardHeight: card.cardHeight(expanded: false))
+        CardDivider()
+        cornerRadiusRow(icon: "rectangle.bottomhalf.filled", title: L10n.t("展开圆角"), slot: .expanded,
+                        cardHeight: card.cardHeight(expanded: true))
+    }
+
+    private var progressLineRow: some View {
+        SettingsRow(icon: "minus", title: L10n.t("进度线"), help: L10n.t("未展开时显示播放进度")) {
+            SettingsGlassMenuPicker(
+                selection: Binding(
+                    get: {
+                        NotchProgressLineChoice(shows: settings.notchShowsProgressLine,
+                                                style: settings.notchProgressLineStyle)
+                    },
+                    set: { choice in
+                        // 相等守卫,理由同上面的背景下拉。
+                        if let style = choice.style, settings.notchProgressLineStyle != style {
+                            settings.notchProgressLineStyle = style
+                        }
+                        if settings.notchShowsProgressLine != choice.shows {
+                            settings.notchShowsProgressLine = choice.shows
+                        }
+                    }),
+                options: NotchProgressLineChoice.allCases,
+                label: \.displayName,
+                compact: true
+            )
         }
     }
 
@@ -397,6 +424,7 @@ struct NotchEarSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var realAudio = RealAudioMeter.shared
     let side: NotchEarPopover.Side
+    @Environment(\.settingsInPopover) private var inPopover
     /// 「两耳等宽」和这只耳朵的宽度两行。「全部设置」抽屉传 false:那两行在抽屉里由「宽度」组承接(同一份行视图),
     /// 不在左耳、右耳两组里再出一遍(14 章决策 239)。
     var includesWidthRows = true
@@ -469,36 +497,62 @@ struct NotchEarSettingsRows: View {
     // 一框:音浪一行开关(「跟随音乐跳动」在开关左边那颗按钮的浮层里),这一侧显示什么一行下拉(选其一;选「不显示」就空着),
     // 选了歌词模块时下面一句说明(只说选中的那一档)和「歌词对齐」一行,「两耳等宽」一行,关掉后再一行这只耳朵的宽度。
     // 说明写在行下、不用 ⓘ:三档的区别要一眼看到,ⓘ 还会占掉行名和下拉那 166pt 里的 20pt。
+    //
+    // 浮层里拆成三框(音浪 / 显示内容和它的说明 / 对齐和宽度),一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,
+    // 14 章决策 248);抽屉里仍是一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                equalizerRow
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup { equalizerRow }
+                SettingsRowGroup { VStack(spacing: 0) { moduleRows } }
+                if hasLayoutRows {
+                    SettingsRowGroup { VStack(spacing: 0) { layoutRows(leadingDivider: false) } }
+                }
+            }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    equalizerRow
+                    CardDivider()
+                    moduleRows
+                    layoutRows(leadingDivider: true)
+                }
+            }
+        }
+    }
+
+    /// 对齐、两耳等宽、宽度这几行有没有(选了歌词模块才有对齐,抽屉里不出宽度两行)。
+    private var hasLayoutRows: Bool { current.earLyric != nil || includesWidthRows }
+
+    /// 「显示内容」下拉和它下面那句说明,同一框、不拆开。
+    @ViewBuilder private var moduleRows: some View {
+        SettingsRow(icon: "rectangle.lefthalf.inset.filled", title: L10n.t("显示内容")) {
+            // 顺序直接用 allCases(声明序),不另抄一份数组 —— 抄一份的话以后往枚举里加一个
+            // 模块,这里不加就是"设置里选不到的合法值"。
+            SettingsGlassMenuPicker(
+                selection: Binding(get: { current }, set: { select($0) }),
+                options: NotchEarModule.allCases,
+                label: \.displayName,
+                compact: true
+            )
+        }
+        if let note = current.earLyricNote {
+            SettingsNote { Text(note) }
+        }
+    }
+
+    /// `leadingDivider`:前面接着别的行(抽屉里的一框)时先画一条分隔线;浮层里自成一框时不画。
+    @ViewBuilder private func layoutRows(leadingDivider: Bool) -> some View {
+        if current.earLyric != nil {
+            if leadingDivider { CardDivider() }
+            NotchEarLyricsAlignmentRow()
+        }
+        if includesWidthRows {
+            if current.earLyric != nil || leadingDivider { CardDivider() }
+            linkedRow
+            if !settings.notchEarWidthsLinked {
                 CardDivider()
-                SettingsRow(icon: "rectangle.lefthalf.inset.filled", title: L10n.t("显示内容")) {
-                    // 顺序直接用 allCases(声明序),不另抄一份数组 —— 抄一份的话以后往枚举里加一个
-                    // 模块,这里不加就是"设置里选不到的合法值"。
-                    SettingsGlassMenuPicker(
-                        selection: Binding(get: { current }, set: { select($0) }),
-                        options: NotchEarModule.allCases,
-                        label: \.displayName,
-                        compact: true
-                    )
-                }
-                if let note = current.earLyricNote {
-                    SettingsNote { Text(note) }
-                }
-                if current.earLyric != nil {
-                    CardDivider()
-                    NotchEarLyricsAlignmentRow()
-                }
-                if includesWidthRows {
-                    CardDivider()
-                    linkedRow
-                    if !settings.notchEarWidthsLinked {
-                        CardDivider()
-                        widthRow
-                    }
-                }
+                widthRow
             }
         }
     }

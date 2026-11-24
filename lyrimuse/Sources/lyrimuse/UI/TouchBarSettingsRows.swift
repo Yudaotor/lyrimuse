@@ -354,6 +354,8 @@ struct TouchBarEditorToolbar: View {
     @State private var popover: TouchBarSettingsGroup?
     /// 浮层高度上限 = 点开那一刻按钮那一行上沿到屏幕顶的距离(见 toolbarButton)。
     @State private var popoverMaxHeight: CGFloat = SettingsPopoverMetrics.defaultMaxHeight
+    /// 浮层最多多宽(`StageTopProbe.popoverMaxWidth`),给了才分列。
+    @State private var popoverMaxWidth: CGFloat?
     @State private var row1Probe = StageTopProbe()
     @State private var row2Probe = StageTopProbe()
 
@@ -394,7 +396,9 @@ struct TouchBarEditorToolbar: View {
     /// 不让系统翻下来(同悬浮歌词、灵动岛编辑台,04 章决策 34、61)。
     private func toolbarButton(_ group: TouchBarSettingsGroup) -> some View {
         Button {
-            popoverMaxHeight = (Self.secondRow.contains(group) ? row2Probe : row1Probe).popoverHeightLimit()
+            let probe = Self.secondRow.contains(group) ? row2Probe : row1Probe
+            popoverMaxHeight = probe.popoverHeightLimit()
+            popoverMaxWidth = probe.popoverMaxWidth()
             popover = group
         } label: {
             EditorToolbarButtonLabel(icon: group.icon, title: group.title, summary: summary(for: group))
@@ -407,6 +411,7 @@ struct TouchBarEditorToolbar: View {
             }), arrowEdge: .top) {
             group.popoverContent()
                 .environment(\.settingsPopoverMaxHeight, popoverMaxHeight)
+                .environment(\.settingsPopoverMaxWidth, popoverMaxWidth)
         }
     }
 

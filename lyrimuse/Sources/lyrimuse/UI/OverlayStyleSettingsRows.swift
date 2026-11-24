@@ -27,6 +27,7 @@ import SwiftUI
 struct OverlayTypeSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @State private var fontSizeThrottle = SliderCommitThrottle()
+    @Environment(\.settingsInPopover) private var inPopover
 
     /// 相等守卫:等值赋值照样广播 objectWillChange,didSet 还会 recomputeFonts()。
     private func commitFontSize(_ value: Double) {
@@ -36,7 +37,13 @@ struct OverlayTypeSettingsRows: View {
 
     var body: some View {
         SettingsRowGroupStack {
-            SettingsRowGroup { mainRows }
+            // 浮层里字号单独一框,一列放不下时可以排到别的列(`SettingsRowGroupStack` 分列,14 章决策 248)。
+            if inPopover {
+                SettingsRowGroup { VStack(spacing: 0) { familyRows } }
+                SettingsRowGroup { sizeRow }
+            } else {
+                SettingsRowGroup { mainRows }
+            }
             // 读音 / 译文 / 下一句的字号占主句的比例,按卡片里从上到下的顺序三格一行,同「排版」里三项间距的样子。
             // 那一行在「内容」里关着时这一格置灰。范围与默认值见 OverlayRowFontScale。
             SettingsTileGrid(title: L10n.t("副行"), columns: 3) { OverlayRowFontScaleCells() }
@@ -45,46 +52,54 @@ struct OverlayTypeSettingsRows: View {
 
     private var mainRows: some View {
         VStack(spacing: 0) {
-            SettingsRow(icon: "character", title: L10n.t("字体")) {
-                // 系统装了什么就能选什么(带搜索、每行用字体自己渲染),见 FontFamilyPicker 顶部注释。
-                FontFamilyPicker(selection: $settings.fontFamilyName)
-            }
+            familyRows
             CardDivider()
-            // 粗细排在字体和字号之间:粗细是"这个字体族的哪一个粗细",跟字体是同一件事的两半,中间隔着字号会把它
-            // 读成一个独立维度。
-            //
-            // 界面上叫「粗细」不叫「字重」:「字重」是排版行话,界面用日常说法。代码里的标识符仍然叫
-            // `overlayFontWeight` / `OverlayFontWeight`,行业术语在那边更准确;这条不对称是有意的,别为了"统一"把界面文案改回去。
-            //
-            // 这里选的是主歌词行那一档,罗马音/译文/下一句三行按固定档位差自动跟着细(见 `OverlayFontWeight`)。
-            // 不做成四行各自可调:那是四个滑杆的复杂度,换来的是可以把译文调得比主歌词还粗——一个没人想要的状态。
-            //
-            // 六个档位:分段放不下(英文更放不下),用玻璃下拉,同 `FontFamilyPicker` 那一行的形态。
-            SettingsRow(icon: "bold", title: L10n.t("粗细")) {
-                SettingsGlassMenuPicker(
-                    selection: $settings.overlayFontWeight,
-                    options: OverlayFontWeight.allCases,
-                    label: \.displayName,
-                    compact: true
-                )
-            }
-            CardDivider()
-            SettingsRow(icon: "textformat.size", title: L10n.t("字号")) {
-                HStack(spacing: 8) {
-                    // SteppedSlider 而不是原生带步长的构造器:后者会在轨道下面画一排刻度点
-                    // (「没有意义,不好看」),量化语义一模一样。
-                    // 拖动中节流提交(SliderCommitThrottle):每写一次 fontSize,didSet 都要 recomputeFonts()
-                    // 一写五发、写盘,真窗口和编辑台各重排一次。
-                    SteppedSlider(value: Binding(
-                        get: { fontSizeThrottle.value(or: settings.fontSize) },
-                        set: { fontSizeThrottle.update($0, commit: commitFontSize) }
-                    ), in: AppSettings.overlayFontSizeRange, step: 1,
-                       onEditingChanged: { fontSizeThrottle.editingChanged($0, commit: commitFontSize) })
-                        .frame(width: 150)
-                    StableReadout(text: String(format: L10n.t("%@pt"), "\(Int(fontSizeThrottle.value(or: settings.fontSize)))"),
-                                  widest: StableReadout.points(AppSettings.overlayFontSizeRange.upperBound), font: nil, minWidth: 46)
-                        .foregroundStyle(.secondary)
-                }
+            sizeRow
+        }
+    }
+
+    @ViewBuilder private var familyRows: some View {
+        SettingsRow(icon: "character", title: L10n.t("字体")) {
+            // 系统装了什么就能选什么(带搜索、每行用字体自己渲染),见 FontFamilyPicker 顶部注释。
+            FontFamilyPicker(selection: $settings.fontFamilyName)
+        }
+        CardDivider()
+        // 粗细排在字体和字号之间:粗细是"这个字体族的哪一个粗细",跟字体是同一件事的两半,中间隔着字号会把它
+        // 读成一个独立维度。
+        //
+        // 界面上叫「粗细」不叫「字重」:「字重」是排版行话,界面用日常说法。代码里的标识符仍然叫
+        // `overlayFontWeight` / `OverlayFontWeight`,行业术语在那边更准确;这条不对称是有意的,别为了"统一"把界面文案改回去。
+        //
+        // 这里选的是主歌词行那一档,罗马音/译文/下一句三行按固定档位差自动跟着细(见 `OverlayFontWeight`)。
+        // 不做成四行各自可调:那是四个滑杆的复杂度,换来的是可以把译文调得比主歌词还粗——一个没人想要的状态。
+        //
+        // 六个档位:分段放不下(英文更放不下),用玻璃下拉,同 `FontFamilyPicker` 那一行的形态。
+        SettingsRow(icon: "bold", title: L10n.t("粗细")) {
+            SettingsGlassMenuPicker(
+                selection: $settings.overlayFontWeight,
+                options: OverlayFontWeight.allCases,
+                label: \.displayName,
+                compact: true
+            )
+        }
+    }
+
+    @ViewBuilder private var sizeRow: some View {
+        SettingsRow(icon: "textformat.size", title: L10n.t("字号")) {
+            HStack(spacing: 8) {
+                // SteppedSlider 而不是原生带步长的构造器:后者会在轨道下面画一排刻度点
+                // (「没有意义,不好看」),量化语义一模一样。
+                // 拖动中节流提交(SliderCommitThrottle):每写一次 fontSize,didSet 都要 recomputeFonts()
+                // 一写五发、写盘,真窗口和编辑台各重排一次。
+                SteppedSlider(value: Binding(
+                    get: { fontSizeThrottle.value(or: settings.fontSize) },
+                    set: { fontSizeThrottle.update($0, commit: commitFontSize) }
+                ), in: AppSettings.overlayFontSizeRange, step: 1,
+                   onEditingChanged: { fontSizeThrottle.editingChanged($0, commit: commitFontSize) })
+                    .frame(width: 150)
+                StableReadout(text: String(format: L10n.t("%@pt"), "\(Int(fontSizeThrottle.value(or: settings.fontSize)))"),
+                              widest: StableReadout.points(AppSettings.overlayFontSizeRange.upperBound), font: nil, minWidth: 46)
+                    .foregroundStyle(.secondary)
             }
         }
     }

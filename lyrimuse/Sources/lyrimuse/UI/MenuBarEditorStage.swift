@@ -161,7 +161,9 @@ struct MenuBarEditorStage: View {
         icon: String, title: String, summary: String, target: MenuBarSettingsGroup
     ) -> some View {
         Button {
-            popoverMaxHeight = (target == .font || target == .behavior ? row2Probe : row1Probe).popoverHeightLimit()
+            let probe = target == .font || target == .behavior ? row2Probe : row1Probe
+            popoverMaxHeight = probe.popoverHeightLimit()
+            popoverMaxWidth = probe.popoverMaxWidth()
             popover = target
         } label: {
             EditorToolbarButtonLabel(icon: icon, title: title, summary: summary)
@@ -170,11 +172,14 @@ struct MenuBarEditorStage: View {
         .popover(isPresented: popoverBinding(target), arrowEdge: .top) {
             target.popoverContent()
                 .environment(\.settingsPopoverMaxHeight, popoverMaxHeight)
+                .environment(\.settingsPopoverMaxWidth, popoverMaxWidth)
         }
     }
 
     /// 浮层高度上限 = 点开那一刻按钮那一行上沿到屏幕可用区顶的距离(见 toolbarButton)。
     @State private var popoverMaxHeight: CGFloat = SettingsPopoverMetrics.defaultMaxHeight
+    /// 浮层最多多宽(`StageTopProbe.popoverMaxWidth`),给了才分列。
+    @State private var popoverMaxWidth: CGFloat?
     /// 两行按钮各自上沿的测量点。「字体」「行为」在第二行,其余在第一行;挪了按钮要一起改 toolbarButton 里的取法。
     @State private var row1Probe = StageTopProbe()
     @State private var row2Probe = StageTopProbe()
@@ -479,22 +484,35 @@ enum MenuBarStyleDefaults {
 /// 都是"这一格放在哪、多宽"。
 struct MenuBarLayoutRows: View {
     @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.settingsInPopover) private var inPopover
 
+    // 浮层里位置一框、屏幕和宽度模式一框,一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                MenuBarPlacementRow()
-                CardDivider()
-                if settings.menuBarLyricsPlacement == .screenCenter {
-                    MenuBarCenterScreenRow()
-                    if !MenuBarPlacementRow.centerInUse(settings) { CardDivider() }
-                }
-                // 放在菜单栏正中时窗口宽跟着内容走、恒居中,宽度模式与对齐方式管不到;用不上正中(菜单栏不常驻)时
-                // 歌词还在图标那一格,照常显示。选了正中就有屏幕那一行,不选就有这一行,所以上面那条分隔线下面总有一行。
-                if !MenuBarPlacementRow.centerInUse(settings) {
-                    MenuBarWidthModeRow()
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup { MenuBarPlacementRow() }
+                SettingsRowGroup { VStack(spacing: 0) { detailRows } }
+            }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    MenuBarPlacementRow()
+                    CardDivider()
+                    detailRows
                 }
             }
+        }
+    }
+
+    @ViewBuilder private var detailRows: some View {
+        if settings.menuBarLyricsPlacement == .screenCenter {
+            MenuBarCenterScreenRow()
+            if !MenuBarPlacementRow.centerInUse(settings) { CardDivider() }
+        }
+        // 放在菜单栏正中时窗口宽跟着内容走、恒居中,宽度模式与对齐方式管不到;用不上正中(菜单栏不常驻)时
+        // 歌词还在图标那一格,照常显示。选了正中就有屏幕那一行,不选就有这一行,所以上面那条分隔线下面总有一行。
+        if !MenuBarPlacementRow.centerInUse(settings) {
+            MenuBarWidthModeRow()
         }
     }
 }
@@ -793,14 +811,30 @@ struct MenuBarColorPopover: View {
 /// 控件直接复用 `FontFamilyPicker`(跟悬浮歌词「字体」浮层、灵动岛「字体」浮层同一个组件、
 /// 同一条"空串 = 跟随系统"规则),渲染侧的接线在 `MenuBarMarqueeRenderer`(见其头注)。
 struct MenuBarFontRows: View {
+    @Environment(\.settingsInPopover) private var inPopover
+
+    // 浮层里字号单独一框,一列放不下时可以排到别的列(`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                MenuBarFontFamilyRow()
-                CardDivider()
-                MenuBarFontWeightRow()
-                CardDivider()
-                MenuBarFontSizeRow()
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup {
+                    VStack(spacing: 0) {
+                        MenuBarFontFamilyRow()
+                        CardDivider()
+                        MenuBarFontWeightRow()
+                    }
+                }
+                SettingsRowGroup { MenuBarFontSizeRow() }
+            }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    MenuBarFontFamilyRow()
+                    CardDivider()
+                    MenuBarFontWeightRow()
+                    CardDivider()
+                    MenuBarFontSizeRow()
+                }
             }
         }
     }
@@ -948,37 +982,56 @@ struct MenuBarColorRows: View {
     @ObservedObject private var settings = AppSettings.shared
     /// 两个色块画的是**菜单栏上**那个颜色,菜单栏由亮转暗时要跟着重画。
     @ObservedObject private var menuBarAppearance = MenuBarAppearanceStore.shared
+    @Environment(\.settingsInPopover) private var inPopover
 
+    // 浮层里两个开关一框、颜色几行一框,一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                SettingsRow(
-                    // 本仓面向用户的术语统一是**卡拉OK效果**:各展示面各一颗同名、同图标、同类说明的开关,别在某一面另起名字。
-                    //
-                    // 这颗就是菜单栏那一份,也是菜单栏(状态栏项 + 面板里那行歌词)逐字填色**唯一**的闸:
-                    // 引擎侧不再有决定"要不要用逐字数据"的全局开关,染不染色全在各展示面自己。
-                    icon: "sparkles",
-                    title: L10n.t("卡拉OK效果"),
-                    help: L10n.t("随演唱进度为已唱部分着色，仅在歌曲有逐字时间轴时生效")
-                ) {
-                    Toggle("", isOn: $settings.menuBarLyricsKaraoke)
+        Group {
+            if inPopover {
+                SettingsRowGroupStack {
+                    SettingsRowGroup { VStack(spacing: 0) { toggleRows } }
+                    if showsColorRows {
+                        SettingsRowGroup { VStack(spacing: 0) { colorRows } }
+                    }
                 }
-                CardDivider()
-                SettingsRow(
-                    icon: "rainbow",
-                    title: L10n.t("彩虹"),
-                    help: L10n.t("歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色")
-                ) {
-                    Toggle("", isOn: $settings.menuBarLyricsRainbow)
-                }
-                // 彩虹时文字颜色、已唱颜色只管进度图标(和间奏三点),没开图标就藏起来。
-                if !settings.menuBarLyricsRainbow || settings.menuBarLyricsIconPosition != .off {
-                    CardDivider()
-                    colorRows
+            } else {
+                SettingsRowGroup {
+                    VStack(spacing: 0) {
+                        toggleRows
+                        if showsColorRows {
+                            CardDivider()
+                            colorRows
+                        }
+                    }
                 }
             }
         }
         .animation(.default, value: settings.menuBarLyricsRainbow)
+    }
+
+    // 彩虹时文字颜色、已唱颜色只管进度图标(和间奏三点),没开图标就藏起来。
+    private var showsColorRows: Bool { !settings.menuBarLyricsRainbow || settings.menuBarLyricsIconPosition != .off }
+
+    @ViewBuilder private var toggleRows: some View {
+        SettingsRow(
+            // 本仓面向用户的术语统一是**卡拉OK效果**:各展示面各一颗同名、同图标、同类说明的开关,别在某一面另起名字。
+            //
+            // 这颗就是菜单栏那一份,也是菜单栏(状态栏项 + 面板里那行歌词)逐字填色**唯一**的闸:
+            // 引擎侧不再有决定"要不要用逐字数据"的全局开关,染不染色全在各展示面自己。
+            icon: "sparkles",
+            title: L10n.t("卡拉OK效果"),
+            help: L10n.t("随演唱进度为已唱部分着色，仅在歌曲有逐字时间轴时生效")
+        ) {
+            Toggle("", isOn: $settings.menuBarLyricsKaraoke)
+        }
+        CardDivider()
+        SettingsRow(
+            icon: "rainbow",
+            title: L10n.t("彩虹"),
+            help: L10n.t("歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色")
+        ) {
+            Toggle("", isOn: $settings.menuBarLyricsRainbow)
+        }
     }
 
     @ViewBuilder

@@ -525,7 +525,7 @@ func runSettingsSearchTests() {
                     && sourceHas(search, "case \"menuBar.centerSelected\": return s.menuBarLyricsPlacement == .screenCenter")
                     && sourceHas(search, "case \"menuBar.centerIdle\": return !MenuBarPlacementRow.centerInUse(s)")
                     && sourceHas(search, "case \"menuBar.fillColorShown\": return s.menuBarLyricsKaraoke || s.menuBarLyricsIconPosition != .off")
-                    && sourceHas(stage, "if !settings.menuBarLyricsRainbow || settings.menuBarLyricsIconPosition != .off {")
+                    && sourceHas(stage, "private var showsColorRows: Bool { !settings.menuBarLyricsRainbow || settings.menuBarLyricsIconPosition != .off }")
                     && sourceHas(search, "case \"menuBar.colorRowsShown\": return !s.menuBarLyricsRainbow || s.menuBarLyricsIconPosition != .off")
                     && sourceHas(search, "highlightedTitles = hit.highlightTitles.union(Self.gateTitles(for: hit.entry))"),
                     true, "搜索门: 菜单栏各行显隐条件与搜索喂的条件同步")

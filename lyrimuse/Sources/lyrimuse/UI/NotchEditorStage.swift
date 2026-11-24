@@ -581,6 +581,7 @@ struct NotchEditorStage: View {
         EditorToolbarHeldSummary(summary: summary) { summary in
             Button {
                 popoverMaxHeight = stageTopProbe.popoverHeightLimit(rowOffset: Self.rowOffsetAboveStage(target))
+                popoverMaxWidth = stageTopProbe.popoverMaxWidth()
                 // 从卡片上点开的浮层还开着、直接点了工具栏:先放掉它钉住的展开。下面 onChange(of: popover) 只认卡片锚点,
                 // 锚点这一下已经换成工具栏;目标浮层相同时 popover 值都不变、根本不触发,预览会一直停在展开态。
                 if case .hotspot = popoverAnchor, popover != nil, adjustingThumb == nil {
@@ -596,6 +597,7 @@ struct NotchEditorStage: View {
             .popover(isPresented: popoverBinding(target), arrowEdge: .top) {
                 popoverContent(for: target)
                     .environment(\.settingsPopoverMaxHeight, popoverMaxHeight)
+                    .environment(\.settingsPopoverMaxWidth, popoverMaxWidth)
             }
         }
     }
@@ -613,6 +615,8 @@ struct NotchEditorStage: View {
 
     /// 浮层高度上限 = 点开那一刻按钮那一行上沿到屏幕顶的距离(见 toolbarButton)。
     @State private var popoverMaxHeight: CGFloat = SettingsPopoverMetrics.defaultMaxHeight
+    /// 浮层最多多宽(`StageTopProbe.popoverMaxWidth`),给了才分列;从卡片上点开的侧边浮层不给。
+    @State private var popoverMaxWidth: CGFloat?
     @State private var stageTopProbe = StageTopProbe()
 
     private enum StagePopover: Equatable {

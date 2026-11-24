@@ -678,7 +678,7 @@ func runNotchTests() {
             let rowSrc = app("UI/NotchLyricsView+LyricRow.swift"), topSrc = app("UI/NotchLyricsView+TopRow.swift")
             expectEqual([sourceHas(settingsSrc, "static let defaultNotchEarLyricsAlignment = NotchEarLyricsAlignment.default"),
                          sourceHas(settingsSrc, "notchEarLyricsAlignment = defaults.string(forKey: Keys.notchEarLyricsAlignment)\n .flatMap(NotchEarLyricsAlignment.init(rawValue:)) ?? Self.defaultNotchEarLyricsAlignment"),
-                         sourceHas(rowsSrc, "if current.earLyric != nil {\n CardDivider()\n NotchEarLyricsAlignmentRow()\n }"),
+                         sourceHas(rowsSrc, "if current.earLyric != nil {\n if leadingDivider { CardDivider() }\n NotchEarLyricsAlignmentRow()\n }"),
                          sourceHas(rowsSrc, "SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,\n options: NotchEarLyricsAlignment.allCases,"),
                          sourceHas(rowsSrc, "settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment"),
                          sourceHas(app("UI/NotchPlayback.swift"), "s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },"),

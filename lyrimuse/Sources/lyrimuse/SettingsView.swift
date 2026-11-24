@@ -2999,6 +2999,8 @@ private struct AppearanceSettingsTab: View {
     @State private var lyricsWindowPopover: LyricsWindowToolbarItem?
     /// 工具栏浮层的高度上限 = 点开那一刻按钮那一行上沿到屏幕顶的距离(见 lyricsWindowToolbarButton)。
     @State private var lyricsWindowPopoverMaxHeight: CGFloat = SettingsPopoverMetrics.defaultMaxHeight
+    /// 浮层最多多宽(`StageTopProbe.popoverMaxWidth`),给了才分列。
+    @State private var lyricsWindowPopoverMaxWidth: CGFloat?
     @State private var lyricsWindowRow1Probe = StageTopProbe()
     @State private var lyricsWindowRow2Probe = StageTopProbe()
     private var section: Section { Section(rawValue: sectionRaw) ?? .overlay }
@@ -3420,6 +3422,7 @@ private struct AppearanceSettingsTab: View {
             Button {
                 let probe = Self.lyricsWindowToolbarFirstRow.contains(item) ? lyricsWindowRow1Probe : lyricsWindowRow2Probe
                 lyricsWindowPopoverMaxHeight = probe.popoverHeightLimit()
+                lyricsWindowPopoverMaxWidth = probe.popoverMaxWidth()
                 lyricsWindowPopover = item
             } label: {
                 label.withSummary(summary)
@@ -3432,6 +3435,7 @@ private struct AppearanceSettingsTab: View {
                 }), arrowEdge: .top) {
                 lyricsWindowPopoverContent(item)
                     .environment(\.settingsPopoverMaxHeight, lyricsWindowPopoverMaxHeight)
+                    .environment(\.settingsPopoverMaxWidth, lyricsWindowPopoverMaxWidth)
             }
         }
     }
@@ -4651,6 +4655,7 @@ private struct NotchLyricRowHeightRow: View {
 @MainActor
 struct NotchLyricRowSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.settingsInPopover) private var inPopover
 
     // 最上面一行「收起时显示歌词」三档;开关排成两列小块(卡拉OK / 封面 / 悬浮淡化 / 预览下一句),其余带下拉、分段、滑杆的行一框。
     // 放在顶行时只留管那一句怎么画的几项(卡拉OK、对齐、颜色);副行、高度、封面、悬停时淡化只属于下面的歌词行。
@@ -4673,30 +4678,52 @@ struct NotchLyricRowSettingsRows: View {
                 }
             }
             if placement != .hidden {
-                SettingsRowGroup {
-                    VStack(spacing: 0) {
-                        NotchLyricsAlignmentRow()
-                        CardDivider()
-                        NotchLyricsColorRow()
-                        if placement == .belowRow {
-                            CardDivider()
-                            LyricSecondaryLineRow()
-                            // 只有译文 / 读音会整首没有(05 章决策 148)。
-                            if settings.notchSecondaryLine.isPerLineText {
+                if inPopover {
+                    SettingsRowGroup { VStack(spacing: 0) { lookRows } }
+                    if placement == .belowRow {
+                        SettingsRowGroup { VStack(spacing: 0) { secondaryRows } }
+                        SettingsRowGroup { VStack(spacing: 0) { sizeRows } }
+                    }
+                } else {
+                    SettingsRowGroup {
+                        VStack(spacing: 0) {
+                            lookRows
+                            if placement == .belowRow {
                                 CardDivider()
-                                LyricSecondaryFallbackRow(secondary: settings.notchSecondaryLine,
-                                                          selection: $settings.notchSecondaryFallback)
-                            }
-                            CardDivider()
-                            NotchLyricRowHeightRow()
-                            if settings.notchLyricRowShowsArtwork {
+                                secondaryRows
                                 CardDivider()
-                                NotchLyricRowArtworkPositionRow()
+                                sizeRows
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    // 对齐和颜色、副行、高度和封面:浮层里各一框,一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,14 章决策 248);
+    // 抽屉里仍是一框。
+    @ViewBuilder private var lookRows: some View {
+        NotchLyricsAlignmentRow()
+        CardDivider()
+        NotchLyricsColorRow()
+    }
+
+    @ViewBuilder private var secondaryRows: some View {
+        LyricSecondaryLineRow()
+        // 只有译文 / 读音会整首没有(05 章决策 148)。
+        if settings.notchSecondaryLine.isPerLineText {
+            CardDivider()
+            LyricSecondaryFallbackRow(secondary: settings.notchSecondaryLine,
+                                      selection: $settings.notchSecondaryFallback)
+        }
+    }
+
+    @ViewBuilder private var sizeRows: some View {
+        NotchLyricRowHeightRow()
+        if settings.notchLyricRowShowsArtwork {
+            CardDivider()
+            NotchLyricRowArtworkPositionRow()
         }
     }
 }
@@ -4713,6 +4740,7 @@ struct NotchLyricRowSettingsRows: View {
 @MainActor
 struct NotchFontSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.settingsInPopover) private var inPopover
     /// 拖动中节流提交(`SliderCommitThrottle`),同悬浮歌词「字号」。
     @State private var fontSizeThrottle = SliderCommitThrottle()
 
@@ -4730,40 +4758,56 @@ struct NotchFontSettingsRows: View {
         String(format: L10n.t("仅调整主行；副行和下一句预览固定为 %@pt"), "\(Int(NotchLyricRowMetrics.secondaryFontSize))")
     }
 
+    // 浮层里字号单独一框,一列放不下时可以排到别的列(`SettingsRowGroupStack` 分列,14 章决策 248);抽屉里一框。
     var body: some View {
-        SettingsRowGroup {
-            VStack(spacing: 0) {
-                SettingsRow(icon: "character", title: L10n.t("字体")) {
-                    FontFamilyPicker(selection: $settings.notchFontFamilyName)
+        if inPopover {
+            SettingsRowGroupStack {
+                SettingsRowGroup { VStack(spacing: 0) { familyRows } }
+                SettingsRowGroup { sizeRow }
+            }
+        } else {
+            SettingsRowGroup {
+                VStack(spacing: 0) {
+                    familyRows
+                    CardDivider()
+                    sizeRow
                 }
-                CardDivider()
-                SettingsRow(
-                    icon: "bold",
-                    title: L10n.t("粗细"),
-                    help: L10n.t("主行的字重；副行和展开时的下一句预览比主行细一档")
-                ) {
-                    SettingsGlassMenuPicker(
-                        selection: $settings.notchFontWeight,
-                        options: OverlayFontWeight.allCases,
-                        label: \.displayName,
-                        compact: true
-                    )
-                }
-                CardDivider()
-                SettingsRow(icon: "textformat.size", title: L10n.t("字号"), help: sizeHelp) {
-                    HStack(spacing: 8) {
-                        SteppedSlider(value: Binding(
-                            get: { fontSizeThrottle.value(or: settings.notchFontSize) },
-                            set: { fontSizeThrottle.update($0, commit: commitFontSize) }
-                        ), in: sizeRange, step: 1,
-                           onEditingChanged: { fontSizeThrottle.editingChanged($0, commit: commitFontSize) })
-                            .frame(width: 150)
-                        // 报实际画字用的字号:存的是原值、画的时候才夹(手改 / 旧版写下的越界值)。
-                        StableReadout(text: String(format: L10n.t("%@pt"), "\(Int(NotchLyricRowMetrics.clampedMainFontSize(CGFloat(fontSizeThrottle.value(or: settings.notchFontSize)))))"),
-                                      widest: StableReadout.points(sizeRange.upperBound), font: nil, minWidth: 46)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            }
+        }
+    }
+
+    @ViewBuilder private var familyRows: some View {
+        SettingsRow(icon: "character", title: L10n.t("字体")) {
+            FontFamilyPicker(selection: $settings.notchFontFamilyName)
+        }
+        CardDivider()
+        SettingsRow(
+            icon: "bold",
+            title: L10n.t("粗细"),
+            help: L10n.t("主行的字重；副行和展开时的下一句预览比主行细一档")
+        ) {
+            SettingsGlassMenuPicker(
+                selection: $settings.notchFontWeight,
+                options: OverlayFontWeight.allCases,
+                label: \.displayName,
+                compact: true
+            )
+        }
+    }
+
+    @ViewBuilder private var sizeRow: some View {
+        SettingsRow(icon: "textformat.size", title: L10n.t("字号"), help: sizeHelp) {
+            HStack(spacing: 8) {
+                SteppedSlider(value: Binding(
+                    get: { fontSizeThrottle.value(or: settings.notchFontSize) },
+                    set: { fontSizeThrottle.update($0, commit: commitFontSize) }
+                ), in: sizeRange, step: 1,
+                   onEditingChanged: { fontSizeThrottle.editingChanged($0, commit: commitFontSize) })
+                    .frame(width: 150)
+                // 报实际画字用的字号:存的是原值、画的时候才夹(手改 / 旧版写下的越界值)。
+                StableReadout(text: String(format: L10n.t("%@pt"), "\(Int(NotchLyricRowMetrics.clampedMainFontSize(CGFloat(fontSizeThrottle.value(or: settings.notchFontSize)))))"),
+                              widest: StableReadout.points(sizeRange.upperBound), font: nil, minWidth: 46)
+                    .foregroundStyle(.secondary)
             }
         }
     }
