@@ -130,6 +130,7 @@ public enum MediaControlClient {
         if !audirvanaWanted { forgetAudirvanaPreference() }
         let seratoWanted = players.contains(.auto) || players.contains(.seratoDJ)
         if !seratoWanted { forgetSeratoPreference() }
+        SeratoRemote.shared.noteAppRunning(seratoWanted && SeratoPlayerInfo.isRunning())
         // Pear Desktop 开着、接口开着就先把令牌要好,不等它在系统里报:刚打开接口时人还在 Pear 里,授权框这时弹最顺。
         if players.contains(.auto) || players.contains(.pearDesktop) {
             PearDesktopAPI.shared.noteAppRunning(
@@ -1179,18 +1180,19 @@ public enum MediaControlClient {
         return nil
     }
 
-    /// 别的来源这一拍没给出在放的歌、Serato DJ 又开着,就读一次它的历史库合成一份(`SeratoPlayerInfo`)。它从不往系统
-    /// Now Playing 报。合成的那份总是在放(库里看不到暂停),所以只顶替什么都没有或暂停着的,系统那边有在放的就让给它。
-    /// 见 02 章决策 298。
+    /// 别的来源这一拍没给出在放的歌、Serato DJ 又开着,就读一次它合成一份(`SeratoPlayerInfo`:遥控协议连着用它推来的台面,
+    /// 否则读历史库)。它从不往系统 Now Playing 报。只顶替什么都没有或暂停着的,系统那边有在放的就让给它;它自己暂停着的那份
+    /// 照 `kasetWins` 的取舍。见 02 章决策 298;遥控协议见 02 章决策 302。
     private static func preferringSerato(_ found: MediaControlSnapshot?, wanted: Bool) -> MediaControlSnapshot? {
         var picked: MediaControlSnapshot?
         if wanted, found?.playing != true, found?.bundleIdentifier != SeratoPlayerInfo.bundleID {
             kasetLock.lock()
             let asked = seratoAskedThisRound
             seratoAskedThisRound = true
+            let alreadyPreferred = seratoPreferredOver != nil
             kasetLock.unlock()
             if !asked, SeratoPlayerInfo.isRunning(), let reading = SeratoPlayerInfo.read(),
-               kasetWins(over: found, kaset: reading) {
+               kasetWins(over: found, kaset: reading, alreadyPreferred: alreadyPreferred) {
                 picked = reading
             }
         }
@@ -1201,9 +1203,9 @@ public enum MediaControlClient {
         kasetLock.unlock()
         if changed {
             if let other {
-                logger.notice("now playing: the system reports \(other, privacy: .public); reading Serato DJ's history database")
+                logger.notice("now playing: the system reports \(other, privacy: .public); reading Serato DJ")
             } else {
-                logger.notice("now playing: stopped reading Serato DJ's history database")
+                logger.notice("now playing: stopped reading Serato DJ")
             }
         }
         return picked ?? found

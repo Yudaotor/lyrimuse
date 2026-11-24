@@ -639,6 +639,8 @@ enum DebugDeepLinks {
                              "editing": MenuBarPanelDebugState.editing,
                              "layout": AppSettings.shared.menuBarPanelLayout.encoded()],
             "knockedOut": SourceKnockout.knockedOut,
+            // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
+            "seratoRemote": SeratoRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
             // 导入字体(字体选单「已导入」区)、此刻能用的字体族(后台重读好之前是 null)、五处字体设置(空串 = 系统字体),
             // 歌词窗口读音 / 译文两处(空串 = 跟随正文)。

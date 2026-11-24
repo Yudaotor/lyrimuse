@@ -1,0 +1,387 @@
+import Foundation
+import LyrimuseCore
+
+/// Serato DJ 遥控协议:OSC 编解码与切帧、认证摘要(对真机收下的值)、拿真机录下的报文回放整场(握手、快照、放 / 停 /
+/// 放过曲尾 / 重新载入、心跳、60 次 / 秒的播放头只在转折处报变化)、断开撑 5 秒后退回历史库、重连切回、两台怎么挑、接线契约。
+@MainActor
+func runSeratoRemoteTests() {
+    typealias R = SeratoRemote
+    func hex(_ s: String) -> Data {
+        var out = Data()
+        var i = s.startIndex
+        while i < s.endIndex {
+            let j = s.index(i, offsetBy: 2)
+            out.append(UInt8(s[i..<j], radix: 16) ?? 0)
+            i = j
+        }
+        return out
+    }
+    func hexString(_ d: Data) -> String { d.map { String(format: "%02x", $0) }.joined() }
+    let base = Date(timeIntervalSince1970: 1_795_540_000)
+    let coverPath = "/Users/me/Music/Lyrimuse测试/Serato/serato-probe-cover.mp3"
+    let coverDuration = 60.055
+    func duration(_ path: String) -> Double? { path == coverPath ? coverDuration : nil }
+    func album(_ path: String) -> String? { path == coverPath ? "Serato Probe" : nil }
+
+    // ---- OSC 编解码 ----
+    do {
+        let request = hex("2f53747265616d4d676d742f417574686f72697a652f526571756573740000002c626969000000000000001035aa82e3763c57a4e43c58de7ec440bd0000000100000001")
+        expectEqual(R.decodePacket(request), [R.Message("/StreamMgmt/Authorize/Request",
+                                                        [.blob(hex("35aa82e3763c57a4e43c58de7ec440bd")), .int(1), .int(1)])],
+                    "Serato 遥控: 真机的认证请求解成 ,bii")
+        let pair = R.Message("/StreamMgmt/Pairing/Pair", [.string("SDJ @ DJ-Mac"), .string("Serato DJ"), .int(0)])
+        expectEqual(R.decodePacket(R.encode(pair)), [pair], "Serato 遥控: Pair(,ssi)编完再解原样")
+        let bundle = hex("2362756e646c65000000000000000001000000282f5374617475732f4465636b2f536f6e672f46696c657061746800002c6973000000000300000000")
+        expectEqual(R.decodePacket(bundle), [R.Message("/Status/Deck/Song/Filepath", [.int(3), .string("")])],
+                    "Serato 遥控: 状态推送装在 OSC bundle 里,展开成里面那一条")
+        expectEqual(R.decodePacket(hex("2f50696e670000002c000000")), [R.Message("/Ping")], "Serato 遥控: 心跳没有参数")
+        expectEqual(R.decodePacket(Data("/Ping\0\0\0".utf8)), [R.Message("/Ping")], "Serato 遥控: 没有类型串的消息算没有参数")
+        expectEqual(R.decodePacket(request.prefix(request.count - 2)), nil, "Serato 遥控: 截断的包不认")
+        expectEqual(R.decodePacket(Data("nope\0\0\0\0".utf8)), nil, "Serato 遥控: 地址不以斜杠开头不认")
+        let probeResponse = R.Message("/StreamMgmt/Authorize/Response",
+                                      [.string("LyrimuseProbe"), .string("3F97E123-EDEF-424C-B288-EBDB208D7357"),
+                                       .blob(hex("7d76c5db9644bc21f2a96426f87e327f"))])
+        expectEqual(hexString(R.encode(probeResponse)),
+                    "2f53747265616d4d676d742f417574686f72697a652f526573706f6e736500002c737362000000004c7972696d75736550726f626500000033463937453132332d454445462d343234432d423238382d45424442323038443733353700000000000000107d76c5db9644bc21f2a96426f87e327f",
+                    "Serato 遥控: 认证回执编出来跟探针发给真机、被它收下的逐字节相同")
+        let playhead = R.Message("/Status/Deck/Playhead", [.int(0), .float(25.709269), .float(0), .float(29.995029)])
+        expectEqual(R.decodePacket(R.encode(playhead)), [playhead], "Serato 遥控: 整数、浮点编完再解原样")
+        let odd = R.Message("/x", [.string("Lyrimuse测试 Serato"), .blob(Data([1, 2, 3, 4, 5])), .int(-7)])
+        expectEqual(R.decodePacket(R.encode(odd)), [odd], "Serato 遥控: 多字节字符串、不齐 4 字节的 blob 编完再解原样")
+    }
+
+    // ---- 认证摘要(三次真机配对,Serato 都收下了)----
+    do {
+        let pairs = [("35aa82e3763c57a4e43c58de7ec440bd", "7d76c5db9644bc21f2a96426f87e327f"),
+                     ("1f3e06e8ee0aab05ab819ebba9b10e6b", "27704243a54dcbd9d34c2c2136b4450e"),
+                     ("04e2c2e955ce13eda0f34fd744b27e5f", "f5b036c2fa0d58508ff010703ba1bb48")]
+        expectEqual(pairs.map { hexString(R.authDigest(nonce: hex($0.0))) }, pairs.map(\.1),
+                    "Serato 遥控: 认证摘要 = MD5(随机数‖认证常量),跟真机三次配对收下的一致")
+    }
+
+    // ---- 切帧 ----
+    do {
+        let frames = [R.Message("/Ping"), R.Message("/Status/Deck/Song/Title", [.int(0), .string("歌")]),
+                      R.Message("/Status/Video/Mixer/Crossfader", [.float(0.5)])]
+        let stream = frames.reduce(Data()) { $0 + R.frame($1) }
+        var splitter = R.FrameSplitter()
+        var got: [Data] = []
+        var i = 0
+        var step = 1
+        while i < stream.count {
+            let j = min(stream.count, i + step)
+            got += splitter.append(stream.subdata(in: i..<j)) ?? []
+            i = j
+            step = step % 13 + 3
+        }
+        expectEqual(got.compactMap(R.decodePacket).flatMap { $0 }, frames, "Serato 遥控: 哨兵被拆在两段里也能切对")
+        var big = R.FrameSplitter()
+        expectEqual(big.append(Data(count: R.maxBufferBytes + 1)) == nil, true, "Serato 遥控: 攒太多还没见到帧尾当流坏了")
+    }
+
+    // ---- 回放 ----
+    struct Line {
+        var t: Double
+        var conn: Int
+        var kind: String
+        var message: R.Message?
+    }
+    func parse(_ text: String) -> [Line] {
+        text.split(separator: "\n").map { raw in
+            let f = raw.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
+            guard f.count >= 5, f[2] == "rx" else { return Line(t: Double(f[0]) ?? 0, conn: Int(f[1]) ?? 0, kind: f[2]) }
+            let tags = Array(f[4].dropFirst())
+            var args: [R.Arg] = []
+            for (k, tag) in tags.enumerated() {
+                let v = f.count > 5 + k ? f[5 + k] : ""
+                switch tag {
+                case "i": args.append(.int(Int32(v) ?? 0))
+                case "f": args.append(.float(Float(v) ?? 0))
+                case "b": args.append(.blob(hex(v)))
+                default: args.append(.string(v))
+                }
+            }
+            return Line(t: Double(f[0]) ?? 0, conn: Int(f[1]) ?? 0, kind: "rx", message: R.Message(f[3], args))
+        }
+    }
+    /// 放着时的播放头按 60 次 / 秒补齐:同一台相邻两条都在放,中间按线性插值补。
+    func densified(_ lines: [Line]) -> [Line] {
+        var out: [Line] = []
+        var last: [Int32: Line] = [:]
+        for line in lines {
+            if let m = line.message, m.address == "/Status/Deck/Playhead", case .int(let d) = m.args[0],
+               case .float(let pos) = m.args[1], case .float(let rate) = m.args[2], rate > 0,
+               let prev = last[d], let pm = prev.message, case .float(let ppos) = pm.args[1], case .float(let prate) = pm.args[2],
+               prate > 0 {
+                var t = prev.t + 1.0 / 60
+                while t < line.t - 0.004 {
+                    let p = ppos + (pos - ppos) * Float((t - prev.t) / (line.t - prev.t))
+                    out.append(Line(t: t, conn: line.conn, kind: "rx",
+                                    message: R.Message(m.address, [.int(d), .float(p), .float(rate), m.args[3]])))
+                    t += 1.0 / 60
+                }
+            }
+            if let m = line.message, m.address == "/Status/Deck/Playhead", case .int(let d) = m.args[0] { last[d] = line }
+            out.append(line)
+        }
+        return out
+    }
+    /// 真机那样装帧:状态推送一条一个 bundle(时间标签 1),握手和心跳是裸包。
+    func wire(_ m: R.Message) -> Data {
+        let packet = R.encode(m)
+        guard m.address.hasPrefix("/Status/") else { return packet + R.sentinel }
+        var size = UInt32(packet.count).bigEndian
+        return Data("#bundle\0".utf8) + Data([0, 0, 0, 0, 0, 0, 0, 1]) + Data(bytes: &size, count: 4) + packet + R.sentinel
+    }
+    struct Replay {
+        var state = R.State()
+        var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
+        var replies: [Int: [R.Message]] = [:]
+        var changes: [(t: Double, change: R.Change)] = []
+        var control: Int?
+        /// 回放到哪一秒了(下一次接着往后放)。
+        var done = -Double.infinity
+    }
+    func play(_ lines: [Line], into r: inout Replay, until: Double = .infinity, offset: Double = 0) {
+        defer { r.done = until }
+        for line in lines where line.t > r.done && line.t <= until {
+            if line.kind == "accept" { r.peers[line.conn] = (R.Peer(), R.FrameSplitter()) }
+            guard let m = line.message, var p = r.peers[line.conn] else { continue }
+            let data = wire(m)
+            let at = base.addingTimeInterval(offset + line.t)
+            for half in [data.prefix(data.count / 2), data.suffix(from: data.count / 2)] {
+                guard let got = R.receive(Data(half), peer: &p.peer, splitter: &p.splitter, state: &r.state,
+                                          instanceID: "TEST-UUID", at: at) else { continue }
+                r.replies[line.conn, default: []] += got.replies
+                if got.pairedNow { r.control = line.conn }
+                if let c = got.change { r.changes.append((offset + line.t, c)) }
+            }
+            r.peers[line.conn] = p
+        }
+    }
+    func snap(_ r: Replay, at t: Double) -> MediaControlSnapshot? {
+        R.snapshot(r.state, now: base.addingTimeInterval(t), fileDuration: duration, fileAlbum: album)?.snapshot
+    }
+    func near(_ a: Double?, _ b: Double, _ tol: Double = 0.02) -> Bool { a.map { abs($0 - b) <= tol } ?? false }
+
+    let session = densified(parse(seratoRemoteSessionLines))
+    expectEqual(session.filter { $0.message?.address == "/Status/Deck/Playhead" }.count > 2500, true,
+                "Serato 遥控回放: 放着的那几段补成了约 60 次 / 秒")
+    var r = Replay()
+
+    // 握手与全量快照(四台都空)。
+    play(session, into: &r, until: 2)
+    expectEqual(r.replies[1] ?? [], [R.Message("/Ping")], "Serato 遥控回放: 只有心跳的那条连接,心跳原样回")
+    let ctl = r.replies[2] ?? []
+    expectEqual(ctl.first?.address, "/StreamMgmt/Authorize/Response", "Serato 遥控回放: 先回认证")
+    expectEqual(ctl.first?.args.last, .blob(hex("7d76c5db9644bc21f2a96426f87e327f")),
+                "Serato 遥控回放: 认证回执里的摘要就是真机收下的那个")
+    expectEqual(Array(ctl.dropFirst().prefix(1)),
+                [R.Message("/StreamMgmt/Pairing/Pair", [.string(R.peerName), .string("TEST-UUID"), .int(1)])],
+                "Serato 遥控回放: 它发 Pair 后回 isActive = 1")
+    expectEqual(ctl.dropFirst(2).map(\.address), R.subscriptions.map { "/Register/Status/" + $0 },
+                "Serato 遥控回放: 配对后订阅台面、播放头、推子")
+    expectEqual([r.control == 2, r.state.paired, R.isLive(r.state, now: base.addingTimeInterval(2))], [true, true, true],
+                "Serato 遥控回放: 配对、收到快照后算连着")
+    expectEqual(r.state.crossfader.map { abs($0 - 0.498039) < 1e-5 }, true, "Serato 遥控回放: 快照里的交叉推子")
+    expectEqual(snap(r, at: 2) == nil, true, "Serato 遥控回放: 四台都空,没有台在屏上")
+
+    // 1 号台载入,没放。
+    play(session, into: &r, until: 200)
+    expectEqual([r.state.decks[0]?.title, r.state.decks[0]?.artist, r.state.decks[0]?.path],
+                ["Serato Cover Click", "Lyrimuse测试 Serato", coverPath], "Serato 遥控回放: 载入推来歌名、歌手、路径")
+    expectEqual(near(r.state.decks[0]?.position, 4.050856, 1e-5), true, "Serato 遥控回放: 载入后停在网格起点 4.05 秒")
+    expectEqual(snap(r, at: 200) == nil, true, "Serato 遥控回放: 只载入、没放过的台不算在台上")
+
+    // 按播放。
+    play(session, into: &r, until: 280)
+    let playing = snap(r, at: 280)
+    expectEqual([playing?.title, playing?.artist, playing?.album], ["Serato Cover Click", "Lyrimuse测试 Serato", "Serato Probe"],
+                "Serato 遥控回放: 在放的快照带歌名、歌手,专辑读文件")
+    expectEqual([playing?.playing == true, playing?.playbackRate == 1, playing?.positionIsPrecise == true,
+                 playing?.duration == coverDuration, playing?.bundleIdentifier == SeratoPlayerInfo.bundleID],
+                [true, true, true, true, true], "Serato 遥控回放: 在放、1 倍速、精确档、时长读文件")
+    expectEqual(near(playing?.elapsedTime, 4.071174 + (280 - 270.927181), 0.05), true,
+                "Serato 遥控回放: 位置跟着推来的播放头走(按播放 9 秒后)")
+
+    // 暂停:停在 25.709,不再走。
+    play(session, into: &r, until: 300)
+    let paused = snap(r, at: 300)
+    expectEqual([paused?.playing == false, paused?.playbackRate == 0, paused?.positionIsPrecise == nil], [true, true, true],
+                "Serato 遥控回放: 暂停推一条倍率 0,快照报暂停")
+    expectEqual(near(paused?.elapsedTime, 25.709269, 1e-4), true, "Serato 遥控回放: 暂停停在推来的位置,过了 8 秒也不走")
+
+    // 再放,放过曲尾(文件 60.055 秒,它推到 65.07 才停)。
+    play(session, into: &r, until: 340)
+    let beforeEnd = snap(r, at: 340)
+    expectEqual(beforeEnd?.playing == true && near(beforeEnd?.elapsedTime, 25.719427 + (340 - 311.378067), 0.05), true,
+                "Serato 遥控回放: 再放之后接着走")
+    play(session, into: &r, until: 349)
+    let pastEnd = snap(r, at: 349)
+    expectEqual([pastEnd?.elapsedTime == coverDuration, pastEnd?.playing == false], [true, true],
+                "Serato 遥控回放: 放过曲尾后位置夹在曲长,按停住报")
+    play(session, into: &r, until: 400)
+    expectEqual([near(r.state.decks[0]?.position, 65.074348, 1e-4), snap(r, at: 400)?.elapsedTime == coverDuration],
+                [true, true], "Serato 遥控回放: 曲尾后停在 65.07,快照仍夹在曲长")
+
+    // 重新载入同一首:位置当场回到 4.05,仍是这一台(载上来以后放过)。
+    play(session, into: &r, until: 445)
+    let reloaded = snap(r, at: 445)
+    expectEqual(reloaded?.playing == false && near(reloaded?.elapsedTime, 4.050856, 1e-4) && r.state.picked == 0, true,
+                "Serato 遥控回放: 重新载入后位置回到网格起点")
+    play(session, into: &r)
+    let last = snap(r, at: 470)
+    expectEqual(last?.playing == false && near(last?.elapsedTime, 9.516253, 1e-4), true,
+                "Serato 遥控回放: 再放 5 秒后暂停,停在 9.516")
+
+    // 60 次 / 秒的播放头只在转折处报变化。
+    expectEqual(r.changes.map(\.change), [.moved, .moved, .paused, .resumed, .paused, .moved, .resumed, .paused],
+                "Serato 遥控回放: 整场只在配对、开播、暂停、恢复、放到曲尾停、重新载入、再放、暂停时报变化")
+    expectEqual(r.changes.map { Int($0.t) }, [1, 270, 292, 311, 350, 444, 446, 452], "Serato 遥控回放: 变化落在对应的那一刻")
+    expectEqual((r.replies[1] ?? []).count, session.filter { $0.conn == 1 && $0.message?.address == "/Ping" }.count,
+                "Serato 遥控回放: 每 10 秒一次的心跳都回了")
+
+    // 状态推送只认配对了的那条连接。
+    do {
+        var s = R.State()
+        var peer = R.Peer()
+        var splitter = R.FrameSplitter()
+        let result = R.receive(wire(R.Message("/Status/Deck/Playhead", [.int(0), .float(3), .float(1), .float(120)])),
+                               peer: &peer, splitter: &splitter, state: &s, instanceID: "X", at: base)
+        expectEqual([result?.change == nil, s.decks.isEmpty, s.statusSeen], [true, true, false],
+                    "Serato 遥控: 没配对的连接推来的状态不认")
+        var unauthorized = R.Peer()
+        expectEqual(R.respond(to: R.Message("/StreamMgmt/Pairing/Pair", [.string("a"), .string("b"), .int(0)]),
+                              peer: &unauthorized, instanceID: "X").replies, [],
+                    "Serato 遥控: 没认证就发 Pair 不回")
+    }
+
+    // ---- 断开:撑 holdSecs,之后退回历史库;重连切回 ----
+    do {
+        var down = r
+        let goneAt = base.addingTimeInterval(480)
+        expectEqual(R.disconnecting(&down.state, at: goneAt), .moved, "Serato 遥控: 推状态的连接断了报一次变化")
+        expectEqual(R.disconnecting(&down.state, at: goneAt.addingTimeInterval(1)), nil, "Serato 遥控: 已经断着再断不重复报")
+        expectEqual([R.isLive(down.state, now: goneAt.addingTimeInterval(R.holdSecs - 0.1)),
+                     R.isLive(down.state, now: goneAt.addingTimeInterval(R.holdSecs + 0.1))], [true, false],
+                    "Serato 遥控: 断开后 5 秒内仍按推来的台面,过了退回历史库")
+        expectEqual(R.isLive(R.State(), now: base), false, "Serato 遥控: 从没连上不算")
+        let snapshot = R.snapshot(r.state, now: base.addingTimeInterval(470), fileDuration: duration, fileAlbum: album)
+        let viaRemote = SeratoPlayerInfo.read(databasePath: "/nonexistent/master.sqlite",
+                                              remote: { .live(snapshot?.snapshot, filePath: snapshot?.path) })
+        expectEqual([viaRemote?.title == "Serato Cover Click", viaRemote?.playing == false,
+                     SeratoPlayerInfo.currentFilePath(artist: "Lyrimuse测试 Serato", title: "Serato Cover Click") == coverPath],
+                    [true, true, true], "Serato 遥控: 连着时读数用它推来的台面,不读历史库,当前文件跟着记")
+        expectEqual(SeratoPlayerInfo.read(databasePath: "/nonexistent/master.sqlite", remote: { .live(nil, filePath: nil) }) == nil,
+                    true, "Serato 遥控: 连着而没有台在屏上就是没有,不退回历史库")
+        expectEqual(SeratoPlayerInfo.read(databasePath: "/nonexistent/master.sqlite", remote: { .unavailable }) == nil,
+                    true, "Serato 遥控: 没连上时退回读历史库(库不在就没有)")
+
+        // 重连:换两条新连接,快照带着台上那首、停在 9.516,载上来以后放过,当场切回。
+        down.peers = [:]
+        down.replies = [:]
+        down.changes = []
+        down.done = -.infinity
+        play(parse(seratoRemoteReconnectLines), into: &down, offset: 490)
+        expectEqual((down.replies[2] ?? []).first?.args.last, .blob(hex("27704243a54dcbd9d34c2c2136b4450e")),
+                    "Serato 遥控重连: 认证摘要跟真机收下的一致")
+        expectEqual([down.state.paired, R.isLive(down.state, now: base.addingTimeInterval(495))], [true, true],
+                    "Serato 遥控重连: 配对后又算连着")
+        expectEqual(down.changes.first?.change, .moved, "Serato 遥控重连: 配对那一下报变化,让轮询切回来")
+        let back = snap(down, at: 495)
+        expectEqual(back?.playing == false && near(back?.elapsedTime, 9.516253, 1e-4), true,
+                    "Serato 遥控重连: 快照带着同一首、停在 9.516,屏上切回它")
+
+        var fresh = Replay()
+        play(parse(seratoRemoteReconnectLines), into: &fresh)
+        expectEqual([R.isLive(fresh.state, now: base.addingTimeInterval(5)), snap(fresh, at: 5) == nil], [true, true],
+                    "Serato 遥控: 连上时台上那首暂停着、没见它放过,不算在台上")
+    }
+
+    // ---- 两台怎么挑 ----
+    do {
+        func deck(_ title: String, rate: Double, started: Double?, upfader: Double? = nil, path: String = "/m/a.mp3") -> R.Deck {
+            var d = R.Deck()
+            d.title = title
+            d.path = path
+            d.rate = rate
+            d.positionAt = base
+            d.playedSinceLoad = true
+            d.startedAt = started.map { base.addingTimeInterval($0) }
+            d.lastPlayingAt = started.map { base.addingTimeInterval($0 + 1) }
+            d.upfader = upfader
+            return d
+        }
+        var s = R.State()
+        s.decks = [0: deck("A", rate: 1, started: 0), 1: deck("B", rate: 1, started: 10)]
+        expectEqual(R.pick(s), 1, "Serato 挑台: 两台都在放、推子一样,认后开播的")
+        s.decks[1]?.upfader = 0.3
+        expectEqual(R.pick(s), 0, "Serato 挑台: 后开播的那台推子拉低了,认响的那台")
+        s.decks[1]?.upfader = 0.95
+        s.decks[0]?.upfader = 1
+        expectEqual(R.pick(s), 1, "Serato 挑台: 响度差不到 0.1 仍认后开播的")
+        s.decks[1]?.upfader = 1
+        s.crossfader = 0
+        expectEqual(R.pick(s), 0, "Serato 挑台: 交叉推子推到最左,右边的 2 号台没声")
+        s.crossfader = 1
+        expectEqual(R.pick(s), 1, "Serato 挑台: 推到最右认 2 号台")
+        expectEqual([R.crossfaderGain(deck: 0, crossfader: 0.498039) == 1, R.crossfaderGain(deck: 1, crossfader: 0.75) == 1,
+                     R.crossfaderGain(deck: 0, crossfader: 0.75) == 0.5, R.crossfaderGain(deck: 3, crossfader: 0.25) == 0.5,
+                     R.crossfaderGain(deck: 2, crossfader: nil) == 1],
+                    [true, true, true, true, true], "Serato 挑台: 交叉推子按左右两半线性衰减,3、4 号台跟 1、2 号台同侧")
+        s.crossfader = nil
+        s.decks[0]?.rate = 0
+        s.decks[1]?.rate = 0
+        expectEqual(R.pick(s), 1, "Serato 挑台: 都停着时认最近在放过的那台(暂停)")
+        s.decks[2] = deck("C", rate: 1, started: 20)
+        s.decks[2]?.playedSinceLoad = false
+        expectEqual(R.pick(s), 1, "Serato 挑台: 没算放过的台不抢")
+        s.decks[3] = deck("Oww", rate: 1, started: 30, path: "/Users/me/Music/_Serato_/Imported/ScratchBankSamples/Oww.wav")
+        expectEqual(R.pick(s), 1, "Serato 挑台: 自带采样在放也不算")
+        let reloaded = R.applying(R.Message("/Status/Deck/Song/Title", [.int(1), .string("D")]), to: s, at: base)
+        expectEqual([reloaded.decks[1]?.playedSinceLoad == false, reloaded.picked == 0], [true, true],
+                    "Serato 挑台: 那台换了一首(还没放)就让回另一台")
+        let emptied = R.applying(R.Message("/Status/Deck/Song/Valid", [.int(1), .float(0)]), to: s, at: base)
+        expectEqual(emptied.picked, 0, "Serato 挑台: 台空了(Valid 0)不算")
+    }
+
+    // ---- 变化 ----
+    do {
+        let a = R.Picked(deck: 0, track: "t", rate: 1, position: 10, at: base)
+        func moved(_ pos: Double, after secs: Double, rate: Double = 1) -> R.Change? {
+            R.change(from: a, to: R.Picked(deck: 0, track: "t", rate: rate, position: pos, at: base.addingTimeInterval(secs)))
+        }
+        expectEqual([moved(10.0167, after: 1.0 / 60), moved(11.2, after: 1), moved(30, after: 1), moved(10.5, after: 0.5, rate: 0)],
+                    [nil, nil, .moved, .paused], "Serato 变化: 照倍率走着不报,跳过 0.25 秒报 moved,倍率归 0 报 paused")
+        expectEqual([R.merged(nil, .moved), R.merged(.paused, .moved), R.merged(.paused, .resumed), R.merged(.moved, .paused)],
+                    [.moved, .paused, .resumed, .paused], "Serato 变化: 待发的暂停 / 恢复不被 moved 盖掉,后到的暂停 / 恢复盖掉先到的")
+    }
+
+    // ---- 接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func code(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let remote = code("LyrimuseCore/Local/SeratoRemote.swift")
+        expectEqual(sourceHas(remote, "params.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)")
+                        && sourceHas(remote, "DNSServiceRegister(&ref, 0, UInt32.max, Self.peerName, Self.serviceType"),
+                    true, "Serato 遥控契约: 只听回环、只在本机发布")
+        expectEqual(remote.split(separator: "\n").contains { $0.contains("logger") && $0.contains("authKey") }, false,
+                    "Serato 遥控契约: 认证常量不进日志")
+        expectEqual(sourceHas(remote, "/Control/"), false, "Serato 遥控契约: 不发控制")
+        let client = code("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual(sourceHas(sourceBody("private static func rawSnapshot(", in: client),
+                              "SeratoRemote.shared.noteAppRunning(seratoWanted && SeratoPlayerInfo.isRunning())"),
+                    true, "Serato 遥控契约: 每拍报一次 Serato 在不在跑、设置认不认它")
+        expectEqual(sourceHas(sourceBody("private static func preferringSerato(", in: client),
+                              "kasetWins(over: found, kaset: reading, alreadyPreferred: alreadyPreferred)"),
+                    true, "Serato 遥控契约: 它暂停着时仍顶着别家更早暂停的会话")
+        let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
+        expectEqual(sourceHas(source, "SeratoRemote.shared.setChangeHandler { change in")
+                        && sourceHas(sourceBody("public func seratoRemoteChanged(", in: source),
+                                     "handlePlayerInfoChanged(freezeExtrapolation: onScreen && change == .paused"),
+                    true, "Serato 遥控契约: 推来的变化补查一次,它在屏上时暂停先冻住外推")
+        expectEqual(SourceKnockout.Leg(rawValue: "serato-remote") == .seratoRemote, true, "Serato 遥控契约: 拔腿开关 serato-remote")
+    }
+}

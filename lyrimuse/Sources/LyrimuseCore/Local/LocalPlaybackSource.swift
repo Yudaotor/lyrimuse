@@ -3208,6 +3208,13 @@ public final class LocalPlaybackSource: ObservableObject {
         handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: true)
     }
 
+    /// Serato DJ 遥控协议推来的变化:补查一次。屏上就是 Serato 时暂停先冻住外推、暂停恢复记成状态变化;别家在屏上时只补查
+    /// (它可能要顶上来),不动别家的锚点。
+    public func seratoRemoteChanged(_ change: SeratoRemote.Change) {
+        let onScreen = lastResolvedBundleID == SeratoPlayerInfo.bundleID
+        handlePlayerInfoChanged(freezeExtrapolation: onScreen && change == .paused, stateSignal: onScreen && change != .moved)
+    }
+
     /// 回放:洛雪的在放信号到时默认输出设备没在转(线上在 handlePlayerInfoChanged 里判)。
     public func replayLXMusicColdStartSignal(at date: Date) { beginLXMusicColdStart(signalAt: date, watch: false) }
 
@@ -3534,6 +3541,10 @@ public final class LocalPlaybackSource: ObservableObject {
                     self?.handlePlayerInfoChanged(freezeExtrapolation: false, stateSignal: true)
                 }
             }
+        }
+        // Serato DJ 遥控协议推来屏上那一台的变化(暂停、恢复、换台换歌、位置跳了、连上断开):同样补查一次 poll()(见 SeratoRemote)。
+        SeratoRemote.shared.setChangeHandler { change in
+            Task { @MainActor [weak self] in self?.seratoRemoteChanged(change) }
         }
         // Safari 页面的钟停住 / 又走了(系统那份什么都不报):同样补查一次 poll(),停住时先冻住外推(见 SafariStallWatch)。
         SafariStallWatch.shared.setChangeHandler { frozen in

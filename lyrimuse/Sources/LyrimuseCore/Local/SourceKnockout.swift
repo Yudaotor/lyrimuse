@@ -52,6 +52,8 @@ public enum SourceKnockout {
         case audirvanaNotice = "audirvana-notice"
         /// Serato DJ 的历史库(`master.sqlite`:台上是哪首、上台时刻,`SeratoPlayerInfo`;它不往系统报):关掉后它整个认不出来。
         case seratoHistory = "serato-history"
+        /// Serato DJ 的遥控协议(`SeratoRemote`:按台推来的暂停、实际位置、歌名、文件):关掉后断开、撤掉发布,`holdSecs` 后退回历史库。
+        case seratoRemote = "serato-remote"
     }
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "knockout")

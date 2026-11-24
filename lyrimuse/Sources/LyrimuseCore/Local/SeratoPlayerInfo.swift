@@ -23,6 +23,8 @@ import os
 ///   (`onAirSince`,有运行日志里按播放那一行就用它的时刻,见 `SeratoTrackStart`),所以按精确读数交出去、不再过锚点类修正;
 ///   跟真实位置的差(暂停过、载入后挪过播放头、变速)只能靠这一首的歌词偏移纠。上台超过时长的 1.1 倍(留给降速)就当放完了。
 ///
+/// 遥控协议连着时不读库,台面、暂停和位置都用它推来的(`SeratoRemote`,02 章决策 302),历史库是它的退路。
+///
 /// 见 02 章决策 298、301。
 public enum SeratoPlayerInfo {
     public static var bundleID: String { PlaybackPlayer.seratoDJ.bundleIdentifier }
@@ -350,11 +352,18 @@ public enum SeratoPlayerInfo {
         return value
     }
 
-    /// 读一次它的历史库,合成此刻在放那首的快照。没在跑、关掉了这条腿、库打不开、没有在台上的为 nil。会读盘,不要在主线程调用。
+    /// 合成此刻在放那首的快照:遥控协议连着(`SeratoRemote`)就用它推来的台面,否则读一次历史库。没在跑、两条腿都关了、
+    /// 库打不开、没有在台上的为 nil。会读盘,不要在主线程调用。
     /// `now` 在查完库之后才求值:取早了,按播放落在取时刻与查询之间时,第一次读到开播的时刻早于日志里按播放那一行,
     /// 那一行就被 `SeratoTrackStart.pressTime` 排除。见 02 章决策 301。
     public static func read(now: @autoclosure () -> Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
-                            logPath: String = SeratoTrackStart.logPath) -> MediaControlSnapshot? {
+                            logPath: String = SeratoTrackStart.logPath,
+                            remote: () -> SeratoRemote.Reading = { SeratoRemote.shared.reading() }) -> MediaControlSnapshot? {
+        if case .live(let snapshot, let path) = remote() {
+            pressAwaitedAt.withLock { $0 = nil }
+            current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path) } }
+            return snapshot
+        }
         guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else {
             pressAwaitedAt.withLock { $0 = nil }
             return nil
