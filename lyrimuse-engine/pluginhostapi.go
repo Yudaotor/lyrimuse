@@ -98,6 +98,7 @@ func (c *pluginRPCClient) hostMatch(params map[string]json.RawMessage) (pluginHo
 	items = items[:min(len(items), pluginMaxMatchItems)]
 	return func(_ context.Context, hr *pluginHostRequest) pluginHostReply {
 		verdicts := make([]map[string]any, len(items))
+		trace := pluginMatchTrace{Items: make([]TrackItem, len(items)), Reasons: make([]string, len(items))}
 		for i, raw := range items {
 			item, ok := pluginMatchItem(raw)
 			reason := "invalid"
@@ -108,6 +109,10 @@ func (c *pluginRPCClient) hostMatch(params map[string]json.RawMessage) (pluginHo
 			if !ok {
 				verdicts[i]["reason"] = reason
 			}
+			trace.Items[i], trace.Reasons[i] = item, reason
+		}
+		if c.services.OnMatch != nil {
+			c.services.OnMatch(trace)
 		}
 		return pluginHostReply{result: map[string]any{"verdicts": verdicts}}
 	}, nil
@@ -198,18 +203,32 @@ func (c *pluginRPCClient) hostFetch(params map[string]json.RawMessage) (pluginHo
 	}
 	rawURL := *given.URL
 	return func(ctx context.Context, hr *pluginHostRequest) pluginHostReply {
+		started := time.Now()
+		// refused:没拿到应答。OnFetch 看得到每一个 host/fetch,连没发出去的在内。
+		refused := func(fault *pluginWireError) pluginHostReply {
+			if c.services.OnFetch != nil {
+				c.services.OnFetch(pluginFetchTrace{Method: req.Method, URL: rawURL, Elapsed: time.Since(started), Fault: fault})
+			}
+			return pluginHostReply{fault: fault}
+		}
 		target, err := url.Parse(rawURL)
 		if err != nil || (target.Scheme != "http" && target.Scheme != "https") || target.Host == "" || target.User != nil {
-			return pluginHostReply{fault: pluginInvalidParams("url must be an absolute http(s) URL without credentials")}
+			return refused(pluginInvalidParams("url must be an absolute http(s) URL without credentials"))
 		}
 		if hr.overLimit {
-			return pluginHostReply{fault: newPluginWireError(rpcResourceExhausted, "too many requests in this call", "limit", "requestsPerCall")}
+			return refused(newPluginWireError(rpcResourceExhausted, "too many requests in this call", "limit", "requestsPerCall"))
 		}
 		req.URL = target
 		task := hr.call.task
 		result, fault := c.fetcher.fetch(ctx, req, task.background, task.deadline)
 		if fault != nil {
-			return pluginHostReply{fault: fault}
+			return refused(fault)
+		}
+		if c.services.OnFetch != nil {
+			c.services.OnFetch(pluginFetchTrace{
+				Method: req.Method, URL: rawURL, Elapsed: time.Since(started),
+				Status: result.Status, FinalURL: result.URL, Redirected: result.Redirected, Bytes: len(result.Body),
+			})
 		}
 		answer := UpstreamAnswer{Status: result.Status}
 		if wait, ok := pluginRetryAfter(result.Header, time.Now()); ok {

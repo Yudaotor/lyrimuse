@@ -226,6 +226,22 @@ type TwoStageConfig struct {
 	Probe *twoStageTrack
 	// Deadline:一个任务最多多久,0 = lyricSearchDeadline。排队等名额的时间算在里面。
 	Deadline time.Duration
+	// Trace:非 nil 时,每次搜索连同它带出来的取词做完交一份记录。只有 plugin-test 给它;记录不影响任务怎么走。
+	Trace func(twoStageAttemptTrace)
+}
+
+// twoStageAttemptTrace:一次搜索和它带出来的取词,给 TwoStageConfig.Trace。
+type twoStageAttemptTrace struct {
+	// Query:这一次交给后端的查询;Local:闸对照的那首歌。
+	Query   TwoStageQuery
+	Local   twoStageTrack
+	Elapsed time.Duration
+	// Failure:搜索那次调用没成(后端答「没有」不算)。
+	Failure *StageError
+	// Items:搜出来的条目,按名次,过闸之前的。
+	Items []TrackItem
+	// Fetched:按名次,取了词的那几条。
+	Fetched []twoStageFetched
 }
 
 // twoStageGate 判一条搜索结果是不是本地这首:歌名、歌手(对不上时退到「同名、专辑对得上、时长吻合」的三角验证)、版本、
@@ -571,9 +587,13 @@ type twoStageRoundResult struct {
 
 // runAttempt:搜一次,过闸,按名次取前几条的歌词。几份取词并发,条目自带歌词的不再取。
 func (p *twoStageProvider) runAttempt(ctx context.Context, task SearchFetchTask, local twoStageTrack, q *TwoStageQuery) twoStageRoundResult {
+	started := time.Now()
 	items, err := task.Search(ctx, q)
 	if err != nil {
 		if se := stageErrorOf(err); se.Status != taskNotFound {
+			if p.cfg.Trace != nil {
+				p.cfg.Trace(twoStageAttemptTrace{Query: *q, Local: local, Elapsed: time.Since(started), Failure: se})
+			}
 			return twoStageRoundResult{failure: se}
 		}
 		items = nil
@@ -613,7 +633,22 @@ func (p *twoStageProvider) runAttempt(ctx context.Context, task SearchFetchTask,
 		}()
 	}
 	wg.Wait()
+	if p.cfg.Trace != nil {
+		p.cfg.Trace(twoStageAttemptTrace{Query: *q, Local: local, Elapsed: time.Since(started), Items: items, Fetched: round.fetched})
+	}
 	return round
+}
+
+// twoStagePick:取了词的几条里挑哪一份。按名次取第一份带同步歌词的;都没有同步的,取第一份纯文本;都没有返回 -1。
+func twoStagePick(fetched []twoStageFetched) int {
+	for _, want := range []func(*LyricsPayload) bool{(*LyricsPayload).synced, (*LyricsPayload).hasPlain} {
+		for i, f := range fetched {
+			if f.payload != nil && want(f.payload) {
+				return i
+			}
+		}
+	}
+	return -1
 }
 
 // twoStageFetchFailure:这一轮没成的取词里,给任务定名的那一个:有后端报的超时取它,否则有后端自己出错取它,再否则取名次
@@ -654,12 +689,8 @@ func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer)
 	if failed != nil {
 		side = failed.Status
 	}
-	for _, want := range []func(*LyricsPayload) bool{(*LyricsPayload).synced, (*LyricsPayload).hasPlain} {
-		for _, f := range round.fetched {
-			if f.payload != nil && want(f.payload) {
-				return twoStageSourceResult(f.item, f.payload), TaskOutcome{Status: taskFound, SideFailure: side}
-			}
-		}
+	if i := twoStagePick(round.fetched); i >= 0 {
+		return twoStageSourceResult(round.fetched[i].item, round.fetched[i].payload), TaskOutcome{Status: taskFound, SideFailure: side}
 	}
 	if len(round.fetched) > 0 && round.fetched[0].payload != nil && round.fetched[0].payload.Instrumental {
 		top := round.fetched[0].item

@@ -104,6 +104,16 @@ func main() {
 		runSearchLyricsCLI(os.Args[2:])
 		return
 	}
+	// `lyrimuse-engine plugin-validate <文件>`:安装歌词源插件之前核对它的清单、在沙箱里加载一次(见 pluginvalidatecli.go)。
+	if len(os.Args) > 1 && os.Args[1] == "plugin-validate" {
+		pluginToolMain(runPluginValidateCLI, os.Args[2:])
+		return
+	}
+	// `lyrimuse-engine plugin-test <文件或已装的插件 id>`:拿一首歌把一个歌词源插件完整问一遍(见 plugintestcli.go)。
+	if len(os.Args) > 1 && os.Args[1] == "plugin-test" {
+		pluginToolMain(runPluginTestCLI, os.Args[2:])
+		return
+	}
 	// `lyrimuse-engine plan-lyrics-import`:歌词管理「导入歌词文件夹…」的预览清单(见 importbatch.go)。
 	if len(os.Args) > 1 && os.Args[1] == "plan-lyrics-import" {
 		runPlanLyricsImportCLI(os.Args[2:])

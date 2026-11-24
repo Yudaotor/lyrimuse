@@ -138,6 +138,29 @@ type pluginHostServices struct {
 	OnTask func(delta int)
 	// OnStart:一条新连接握手、加载完了(err 为 nil)或者没成(*pluginStartError)。nil 时不管。
 	OnStart func(err error)
+	// OnFetch / OnMatch:一个 host/fetch、host/match 处理完了。只有 plugin-test 给它们;nil 时不管。在处理那个请求的
+	// goroutine 里调。
+	OnFetch func(pluginFetchTrace)
+	OnMatch func(pluginMatchTrace)
+}
+
+// pluginFetchTrace:一个 host/fetch 的经过,给 pluginHostServices.OnFetch。
+type pluginFetchTrace struct {
+	Method, URL string
+	Elapsed     time.Duration
+	// Fault:没发成、没拿到应答时回给插件的错误;nil = 拿到了应答。
+	Fault *pluginWireError
+	// 拿到应答时:状态码、最终的地址、有没有跟过重定向、应答体的字节数。
+	Status     int
+	FinalURL   string
+	Redirected bool
+	Bytes      int
+}
+
+// pluginMatchTrace:一个 host/match 的裁决,按插件给的先后;Reasons[i] 为空是过了闸。
+type pluginMatchTrace struct {
+	Items   []TrackItem
+	Reasons []string
 }
 
 // pluginEngineLimits 是引擎握手时声明的上限,零值的项用默认值。
@@ -732,7 +755,9 @@ type pluginStartError struct {
 	// Stage:"initialize" 或 "load"。
 	Stage string
 	// Code:加载阶段插件自己的错误码(SYNTAX_ERROR、LOAD_FAILED……),别的情形为空。
-	Code   string
+	Code string
+	// Limit:加载时撞了哪条资源上限(jsTime、memory),别的情形为空。
+	Limit  string
 	Detail string
 }
 
@@ -779,7 +804,8 @@ func (c *pluginRPCClient) start(source string) error {
 	}
 	switch {
 	case load.fault != nil:
-		return &pluginStartError{Stage: "load", Code: load.fault.pluginCode, Detail: fmt.Sprintf("error %d", load.fault.code)}
+		limit, _ := pluginJSONString(load.fault.data["limit"])
+		return &pluginStartError{Stage: "load", Code: load.fault.pluginCode, Limit: limit, Detail: fmt.Sprintf("error %d", load.fault.code)}
 	case load.lost || json.Unmarshal(load.result, &loaded) != nil || !slices.Contains(loaded.Exports.Lyrics, "search"):
 		return &pluginStartError{Stage: "load", Detail: "malformed response, or the plugin does not export lyrics.search"}
 	}

@@ -195,7 +195,11 @@ func pluginTranslationTarget() string { return features().LyricsTranslationLangu
 // newPluginLyricProvider 把一个插件包成能交给 setDynamicLyricProviders 的歌词来源:描述符从清单生成,两段式适配器接在
 // 它的连接后面。播放器报的平台曲目编号还没有来路(TwoStageConfig.ExternalIDs 为 nil),清单声明了也暂时拿不到。
 func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
-	m := source.manifest
+	return newTwoStageProvider(source.manifest.descriptor(), source, pluginTwoStageConfig(source.manifest))
+}
+
+// pluginTwoStageConfig:一个插件的两段式适配器配置,照清单来。
+func pluginTwoStageConfig(m *pluginManifest) TwoStageConfig {
 	cfg := TwoStageConfig{
 		SelfRequery: m.SelfRequery, FetchTop: m.Limits.FetchTop, ExternalIDKeys: m.ExternalIDs,
 		UILanguage: pluginUILanguage, TranslationTarget: pluginTranslationTarget,
@@ -203,5 +207,5 @@ func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
 	if m.Probe != nil {
 		cfg.Probe = &twoStageTrack{Title: m.Probe.Title, Artist: m.Probe.Artist, Album: m.Probe.Album, DurationSecs: m.Probe.DurationSecs}
 	}
-	return newTwoStageProvider(m.descriptor(), source, cfg)
+	return cfg
 }
