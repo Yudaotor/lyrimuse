@@ -295,7 +295,7 @@ public enum SeratoPlayerInfo {
 
     /// 每条记录最近一次读到它没开播、第一次读到它开播了的时刻,和定下的上台时刻、起播点(按 `id`)。只留最近几十条。
     /// 上台时刻定下就不再按库重算(曲目的 `time_modified` 开播之后还会被改写),只在 `SeratoTrackStart.pressLogWindow` 以内
-    /// 换成日志里按播放那一行的时刻。
+    /// 换成日志里按播放那一行的时刻减去 `SeratoTrackStart.pressLogLag`。
     private static let sightings = OSAllocatedUnfairLock<Sightings>(initialState: Sightings())
 
     /// 记下这一次读到的每台状态,交回各台的上台时刻。`writes` 是运行日志里写元数据的行(`SeratoTrackStart.metadataWrites`)。
@@ -328,7 +328,8 @@ public enum SeratoPlayerInfo {
                     if let logged = SeratoTrackStart.pressTime(writes: writes, path: path, loadTime: entry.startTime,
                                                                lastSeenUnplayed: unplayed, firstSeenPlayed: played,
                                                                modifiedAtPlay: mark.modified) {
-                        since = logged
+                        since = max(Date(timeIntervalSince1970: TimeInterval(entry.startTime)),
+                                    logged.addingTimeInterval(-SeratoTrackStart.pressLogLag))
                     }
                 }
                 if entry.started { mark.since = since }

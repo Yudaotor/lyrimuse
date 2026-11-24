@@ -230,6 +230,10 @@ public enum SeratoTrackStart {
     /// 到点之后的下一行才落盘,它每 30 秒记一次渲染统计)。
     public static let pressLogWindow: TimeInterval = 75
 
+    /// 日志里按播放那一行比 Serato 真正离开 cue 点晚,晚多少随机器负载变;用上那一行时开播时刻往前挪这么多,
+    /// 只取各次实测都够减的那一截(不超过实测最小的那次):多减了歌词会早于出声。见 02 章决策 301。
+    public static let pressLogLag: TimeInterval = 0.1
+
     /// 这一条按播放的时刻:日志里这个文件写元数据的行,落在加载之后、第一次读到开播之前、不晚于开播时读到的曲目改写时刻那一秒;
     /// 几行都对得上取最晚的。下限:
     /// - 看到了翻转(`lastSeenUnplayed` 非 nil):不早于前一次读 1 秒。不看曲目改写时刻的下限:Serato 放着时每约 5 秒改写一次

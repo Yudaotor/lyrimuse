@@ -489,10 +489,10 @@ func runSeratoTests() {
         exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 3) WHERE id = 30")
         appendLog(logLine(at.addingTimeInterval(2.7), track))
         let first = S.read(now: at.addingTimeInterval(5), databasePath: path, logPath: log)
-        expectEqual(first.map { ($0.elapsedTime! * 1000).rounded() }, 6300,
-                    "Serato 起播: 位置 = 网格起点 4 秒 + 日志里按播放(2.7)至今")
+        expectEqual(first.map { ($0.elapsedTime! * 1000).rounded() }, 6400,
+                    "Serato 起播: 位置 = 网格起点 4 秒 + 日志里按播放(2.7)往前挪固定滞后 0.1 秒至今")
         gridFile(9.0)
-        expectEqual(S.read(now: at.addingTimeInterval(6), databasePath: path, logPath: log).map { ($0.elapsedTime! * 1000).rounded() }, 7300,
+        expectEqual(S.read(now: at.addingTimeInterval(6), databasePath: path, logPath: log).map { ($0.elapsedTime! * 1000).rounded() }, 7400,
                     "Serato 起播: 起播点定下后文件标签再改不跟着变")
 
         // 第二首:日志还没落盘先按库里那一秒,窗口内落盘了换上;过了窗口才落盘的不换。
@@ -506,8 +506,8 @@ func runSeratoTests() {
         expectEqual([unlogged?.title, unlogged.map { String(format: "%.1f", $0.elapsedTime!) }], ["Late", "0.5"],
                     "Serato 起播: 日志里还没有那一行,按库里改写的那一秒")
         appendLog(logLine(at.addingTimeInterval(30.4), "/Users/me/late.mp3"))
-        expectEqual(S.read(now: at.addingTimeInterval(40), databasePath: path, logPath: log).map { String(format: "%.1f", $0.elapsedTime!) }, "9.6",
-                    "Serato 起播: 窗口内日志落盘了,换成按播放那一行的时刻")
+        expectEqual(S.read(now: at.addingTimeInterval(40), databasePath: path, logPath: log).map { String(format: "%.1f", $0.elapsedTime!) }, "9.7",
+                    "Serato 起播: 窗口内日志落盘了,换成按播放那一行的时刻减固定滞后")
         exec("UPDATE history_entry SET end_time = \(t0 + 50) WHERE id = 302")
         exec("INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
              + "portable_id, dj_play_count, asset_id) VALUES (303, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 50), -1, 1, 2, "
@@ -598,8 +598,8 @@ func runSeratoTests() {
         press(run1, modified: 1_795_508_791)
         logPress(run1, at: 1_795_508_791.807554)
         press(run1, modified: 1_795_508_796)
-        expectEqual(offset(since(run1, at: 1_795_508_797.099), from: leftCue1), "+0.32",
-                    "Serato 回放第一次: 读到开播时已是周期改写,仍认出日志里按播放那一行(离开 cue 点 +0.32 秒)")
+        expectEqual(offset(since(run1, at: 1_795_508_797.099), from: leftCue1), "+0.22",
+                    "Serato 回放第一次: 读到开播时已是周期改写,仍认出日志里按播放那一行(那一行晚离开 cue 点 0.32 秒,减固定滞后 0.1 秒)")
 
         let run1Database = replay("r4-run1-db", entry: 4002, asset: 4102, load: 1_795_508_731)
         _ = since(run1Database, at: 1_795_508_791.369)
@@ -620,8 +620,8 @@ func runSeratoTests() {
         _ = since(run2, at: 1_795_510_286.052)
         press(run2, modified: 1_795_510_290)
         logPress(run2, at: pressed2)
-        expectEqual(offset(since(run2, at: 1_795_510_292.212), from: pressed2), "+0.00",
-                    "Serato 回放第二次: 1 秒内读到开播,用日志那一行")
+        expectEqual(offset(since(run2, at: 1_795_510_292.212), from: pressed2), "-0.10",
+                    "Serato 回放第二次: 1 秒内读到开播,用日志那一行减固定滞后")
 
         // 两次读之间载入又按播放:第一次见到的这一条,把上一次读当成前一次读到它没开播。
         let between = replay("r4-between", entry: nil, asset: 4105, load: 1_795_510_501)
@@ -629,11 +629,11 @@ func runSeratoTests() {
         exec(between, replayEntry(4005, asset: 4105, load: 1_795_510_501, file: between.file))
         press(between, modified: 1_795_510_508)
         logPress(between, at: 1_795_510_503.4)
-        expectEqual(offset(since(between, at: 1_795_510_509), from: 1_795_510_503.4), "+0.00",
+        expectEqual(offset(since(between, at: 1_795_510_509), from: 1_795_510_503.4), "-0.10",
                     "Serato 回放: 两次读之间载入、按播放,读到时已是周期改写,仍认出日志那一行")
 
         // 第五轮真机第一次:载入 978,2 秒一拍;那一拍在 1021.5 取时刻、1022.001 才查库,按播放日志 18:43:41.742863 落在两者之间,
-        // 库里写 1021;日志在下一拍 1031.310 之前落盘。
+        // 库里写 1021;日志在下一拍 1031.310 之前落盘。Serato 离开 cue 点 1021.186(截图 OCR 拟合)。
         func pressedWhileReading(_ r: Replay, modified: Int64, at epoch: Double) -> Date {
             press(r, modified: modified)
             return Date(timeIntervalSince1970: epoch)
@@ -646,10 +646,13 @@ func runSeratoTests() {
                     "Serato 回放第五轮第一次: 时刻在查完库之后才取,查库时还没开播")
         _ = since(run5, at: 1_795_517_022.001)
         logPress(run5, at: pressed5)
-        expectEqual(offset(since(run5, at: 1_795_517_031.310), from: pressed5), "+0.00",
+        expectEqual(offset(since(run5, at: 1_795_517_031.310), from: pressed5), "-0.10",
                     "Serato 回放第五轮第一次: 按播放落在一拍取时刻与查库之间,日志落盘后仍认出那一行")
+        expectEqual(offset(since(run5, at: 1_795_517_033.310), from: 1_795_517_021.186), "+0.46",
+                    "Serato 回放第五轮第一次: 对离开 cue 点仍慢 0.46 秒(那一行晚 0.56 秒,减固定滞后 0.1 秒)")
 
         // 第五轮真机第三次:载入 492,按播放日志 18:51:35.196313,库里写 1495;1495.403 读到开播时日志还没落盘,下一拍 1501.664 用上它。
+        // Serato 离开 cue 点 1494.796(截图 OCR 拟合)。
         let pressed7 = 1_795_517_495.196313
         let run7 = replay("r5-run3", entry: 4007, asset: 4107, load: 1_795_517_492)
         _ = since(run7, at: 1_795_517_493.051)
@@ -657,8 +660,14 @@ func runSeratoTests() {
         expectEqual(offset(since(run7, at: 1_795_517_495.403), from: pressed7), "+0.21",
                     "Serato 回放第五轮第三次: 日志没落盘,取前一次读到它与库里那一秒之间")
         logPress(run7, at: pressed7)
-        expectEqual(offset(since(run7, at: 1_795_517_501.664), from: pressed7), "+0.00",
-                    "Serato 回放第五轮第三次: 下一拍日志落盘,改用日志那一行")
+        expectEqual(offset(since(run7, at: 1_795_517_501.664), from: pressed7), "-0.10",
+                    "Serato 回放第五轮第三次: 下一拍日志落盘,改用日志那一行减固定滞后")
+        expectEqual(offset(since(run7, at: 1_795_517_503.664), from: 1_795_517_494.796), "+0.30",
+                    "Serato 回放第五轮第三次: 对离开 cue 点仍慢 0.30 秒(那一行晚 0.40 秒,减固定滞后 0.1 秒)")
+
+        // 固定滞后只取各次实测都够减的那一截:日志那一行晚离开 cue 点最少的一次是 0.177 秒(第三轮),再留 OCR 拟合的余量。
+        expectEqual(SeratoTrackStart.pressLogLag > 0 && SeratoTrackStart.pressLogLag <= 0.177 - 0.05, true,
+                    "Serato 按播放: 日志那一行的固定滞后不超过实测最小的那次减余量,多减了歌词早于出声(02 章决策 301)")
     }
 
     // ---- 播放控制 ----
