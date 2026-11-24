@@ -198,6 +198,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: entrega tu letra a la musa";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (buscado a través de YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
+"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar Pro. Si quieres patrocinar este gasto, todo se reanudará automáticamente para todos los usuarios cuando la API Key integrada tenga Pro, sin hacer nada. Los miembros Pro también pueden cambiar a una API Key personal y no se verán afectados";
 "Lyrimuse 反馈" = "Comentarios sobre Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse solo lee el volumen del reproductor para que la onda de audio del notch siga la música. No se guarda ningún audio";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Al iniciar Lyrimuse, abre también los reproductores marcados. Los que ya están abiertos no se tocan y nada te quita el foco";
@@ -656,7 +657,7 @@
 "内置 API Key" = "API Key integrada";
 "内置 API Key 未开通 Pro" = "La API Key integrada requiere Pro";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "La API Key integrada aún no tiene Pro, así que Last.fm ha pausado la recepción de scrobbles. Se reanudará automáticamente cuando lo tenga. Los miembros Pro pueden cambiar a una API Key personal";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "La API Key integrada aún no tiene Pro, así que a partir de esa fecha el scrobble y las estadísticas se pausarán. Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar Pro. Si quieres patrocinar este gasto, todo se reanudará automáticamente para todos los usuarios cuando la API Key integrada tenga Pro, sin hacer nada. Los miembros Pro también pueden cambiar a una API Key personal y no se verán afectados";
+"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "La API Key integrada aún no tiene Pro, así que a partir de esa fecha el scrobble y las estadísticas se pausarán. ";
 "内部数据不是有效的 JSON，已取消保存" = "Los datos no son JSON válido, así que no se ha guardado nada";
 "写入" = "Escribir";
 "写入 config.json 失败：%@" = "No se pudo escribir config.json: %@";

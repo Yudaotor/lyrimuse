@@ -35,6 +35,14 @@ enum LastfmAuthError: Error, LocalizedError {
         }
     }
 
+    /// 向导里显示的失败原因。key 被拒时按这次用的是哪把说:内置 key 是还没开通 Pro、开通后自动恢复,个人 key 是要订阅 Pro。
+    static func message(for error: Error, builtin: Bool) -> String {
+        if builtin, case .keyRejected? = error as? LastfmAuthError {
+            return L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")
+        }
+        return (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+    }
+
     /// 应答被归成 key 被拒时抛 `.keyRejected`,其余照旧。
     static func throwIfKeyRejected(status: Int, data: Data) throws {
         if LastfmErrorClassifier.classify(httpStatus: status, body: data).0 == .keyRejected { throw LastfmAuthError.keyRejected }
@@ -188,7 +196,7 @@ final class LastfmConnectController: ObservableObject {
                 state = .waitingForBrowserAuth(token: token)
             } catch {
                 guard myGen == self.gen else { return }
-                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                let message = LastfmAuthError.message(for: error, builtin: builtin)
                 logger.error("start: requestToken failed — \(message, privacy: .public)")
                 state = .failed(message)
             }
@@ -239,7 +247,7 @@ final class LastfmConnectController: ObservableObject {
                 state = .success(username: result.username)
             } catch {
                 guard myGen == self.gen else { return }
-                let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                let message = LastfmAuthError.message(for: error, builtin: builtin)
                 logger.error("confirmBrowserAuth: exchangeSession failed — \(message, privacy: .public)")
                 state = .failed(message)
             }

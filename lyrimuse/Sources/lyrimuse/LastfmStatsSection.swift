@@ -1296,12 +1296,17 @@ struct LastfmStatsSection: View {
     }
 
     /// Last.fm 拒绝了 API Key 时压在统计、榜单两段最上面的说明:数据停在旧的或空着,原因和出路写在这里。
+    /// 被拒的是内置 key 用内置那条(开通后自动恢复),个人 key 用个人那条(订阅 Pro),判据见 `LastfmStatsService.builtinKeyRejected`。
     /// 跟「Last.fm 账号建议」页同一张卡:行距由 `LastfmSuggestionRowLayout` 自己留,这里别再套 padding。
     @ViewBuilder
     private var keyRejectedNotice: some View {
         if stats.keyRejected {
             SettingsCard(cornerRadius: 18) {
-                LastfmKeyRejectedSuggestionRow()
+                if stats.builtinKeyRejected {
+                    LastfmBuiltinKeyRejectedSuggestionRow()
+                } else {
+                    LastfmKeyRejectedSuggestionRow()
+                }
             }
         }
     }

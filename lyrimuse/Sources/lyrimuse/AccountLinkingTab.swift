@@ -1614,16 +1614,13 @@ struct AccountLinkingTab: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // 三列各自对齐(图标 / 名称 / 说明):标题长短不一,用 HStack 各排各的,说明会参差不齐。
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 9) {
-                lastfmWelcomeRow(symbol: "music.note", title: L10n.t("自动 Scrobble"),
-                                 detail: L10n.t("各播放器中收听的歌曲均会记录"))
-                lastfmWelcomeRow(symbol: "chart.bar", title: L10n.t("统计与榜单"),
-                                 detail: L10n.t("今日、近 7 天，以及收听最多的歌手和歌曲"))
-                lastfmWelcomeRow(symbol: "square.grid.3x3", title: L10n.t("收听足迹"),
-                                 detail: L10n.t("热力图、收听时段、那年今日"))
+            // 一行放得下时每行不折、整块按最宽那行居中;放不下(德语等)时说明那列折行,不撑出卡片。
+            ViewThatFits(in: .horizontal) {
+                lastfmWelcomeFeatures(wraps: false)
+                    .fixedSize()
+                lastfmWelcomeFeatures(wraps: true)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .fixedSize()
             lastfmWelcomeActions
         }
         .frame(maxWidth: .infinity)
@@ -1663,7 +1660,7 @@ struct AccountLinkingTab: View {
                     .controlSize(.large)
                     .settingsProminentGlassButton(tint: .accentColor)
                     .buttonBorderShape(.capsule)
-                lastfmProNote(showsRequirement: false)
+                lastfmProNote(builtinRejected: true)
             }
         case .ok, .unknown:
             VStack(spacing: 8) {
@@ -1674,19 +1671,20 @@ struct AccountLinkingTab: View {
                 Button(L10n.t("使用自己的 API Key")) { openLastfmWizard(builtin: false) }
                     .buttonStyle(.link)
                     .font(.system(size: 12))
-                lastfmProNote(showsRequirement: true)
+                lastfmProNote(builtinRejected: false)
                     .padding(.top, 4)
             }
         }
     }
 
-    /// Last.fm 要 Pro 的说明和赞助的入口,只在有内置 key 的构建里出现。内置 key 被拒时上面已经说过要 Pro,只留赞助那段。
-    private func lastfmProNote(showsRequirement: Bool) -> some View {
+    /// Last.fm 要 Pro 的说明和赞助的入口,只在有内置 key 的构建里出现。内置 key 被拒时上面已经说过要 Pro、已经暂停,
+    /// 标题和状态句都不写,只留赞助句。
+    private func lastfmProNote(builtinRejected: Bool) -> some View {
         VStack(spacing: 6) {
-            if showsRequirement {
+            if !builtinRejected {
                 Text(L10n.t("12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
             }
-            Text(L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响").keepingLastfmTermsTogether)
+            Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { openSponsorPage() }
                 .buttonStyle(.link)
         }
@@ -1695,6 +1693,18 @@ struct AccountLinkingTab: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 400)
+    }
+
+    /// 欢迎卡和已连接说明卡共用的正文:内置 key 还没被拒时状态句(「届时…会暂停」)接赞助句,连成一段;已经被拒时只留赞助句,
+    /// 状态由红字那行说。状态句的键带句号、译文带句末标点和空格,两句直接相接。见 12 章决策 104。
+    private func lastfmSponsorBody(builtinRejected: Bool) -> String {
+        let sponsor = L10n.t("Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响")
+        return builtinRejected ? sponsor : L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。") + sponsor
+    }
+
+    /// 内置 key 被拒:引擎状态文件标的是内置那把,或探到内置 key 被拒。账号卡的 key 标记和说明卡正文都按它。
+    private var lastfmBuiltinKeyRejected: Bool {
+        mirrorStatus.info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected
     }
 
     private func openSponsorPage() {
@@ -1737,9 +1747,9 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 第二段说明后面接一个强调色的「赞助 Pro 订阅」链接,跟着文字折行。
+    /// 第二段说明后面接一个强调色的「赞助 Pro 订阅」链接,跟着文字折行。内置 key 被拒时第二段只有赞助句(`lastfmSponsorBody`)。
     private var lastfmSponsorNoteText: AttributedString {
-        var text = AttributedString(L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响").keepingLastfmTermsTogether + "  ")
+        var text = AttributedString(lastfmSponsorBody(builtinRejected: lastfmBuiltinKeyRejected).keepingLastfmTermsTogether + "  ")
         var link = AttributedString(L10n.t("赞助 Pro 订阅"))
         link.link = FeedbackLinks.donatePageURL(language: L10n.current)
         link.swiftUI.foregroundColor = .accentColor
@@ -1760,7 +1770,7 @@ struct AccountLinkingTab: View {
             sessionSource: forced.map { $0 ? LastfmAppKeys.builtinSource : "" } ?? config.lastfmScrobbleKeySource,
             ownKey: forced == nil ? lastfmOwnKey : "",
             builtinKey: LastfmAppKeys.builtin?.key,
-            builtinRejected: info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected,
+            builtinRejected: lastfmBuiltinKeyRejected,
             builtinPro: mirrorStatus.builtinPro,
             ownRejected: info?.keyRejected == true && info?.builtinKeyRejected != true,
             ownPro: mirrorStatus.ownPro(account: lastfmDisplayName, ownKey: lastfmOwnKey))
@@ -1883,7 +1893,20 @@ struct AccountLinkingTab: View {
         lastfmConnect.startBuiltin()
     }
 
-    private func lastfmWelcomeRow(symbol: String, title: String, detail: String) -> some View {
+    /// 欢迎卡的三行说明。三列各自对齐(图标 / 名称 / 说明):标题长短不一,用 HStack 各排各的,说明会参差不齐。
+    /// `wraps` = 说明那列可以折行(名称不折),各行按首行基线对齐。
+    private func lastfmWelcomeFeatures(wraps: Bool) -> some View {
+        Grid(alignment: wraps ? .leadingFirstTextBaseline : .leading, horizontalSpacing: 10, verticalSpacing: 9) {
+            lastfmWelcomeRow(symbol: "music.note", title: L10n.t("自动 Scrobble"),
+                             detail: L10n.t("各播放器中收听的歌曲均会记录"), wraps: wraps)
+            lastfmWelcomeRow(symbol: "chart.bar", title: L10n.t("统计与榜单"),
+                             detail: L10n.t("今日、近 7 天，以及收听最多的歌手和歌曲"), wraps: wraps)
+            lastfmWelcomeRow(symbol: "square.grid.3x3", title: L10n.t("收听足迹"),
+                             detail: L10n.t("热力图、收听时段、那年今日"), wraps: wraps)
+        }
+    }
+
+    private func lastfmWelcomeRow(symbol: String, title: String, detail: String, wraps: Bool) -> some View {
         GridRow {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .medium))
@@ -1891,11 +1914,14 @@ struct AccountLinkingTab: View {
                 .frame(width: 18)
             Text(title)
                 .font(.system(size: 12.5))
+                .lineLimit(1)
+                .fixedSize()
             Text(detail)
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
+                .lineLimit(wraps ? nil : 1)
+                .fixedSize(horizontal: false, vertical: wraps)
         }
-        .lineLimit(1)
     }
 
     /// 页头右边一行(只在已连接时画):连接状态 + 对应动作。

@@ -172,6 +172,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse：歌詞を音楽の女神に";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind（YouTube Music経由で検索）";
 "Lyrimuse" = "Lyrimuse";
+"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuseは無料のオープンソースで、Proの購読費を払う収入がありません。この費用を支援していただければ、内蔵API KeyがProになった時点で、すべてのユーザーが操作不要で自動的に再開します。Proメンバーは個人API Keyに切り替えることもでき、影響を受けません";
 "Lyrimuse 反馈" = "Lyrimuseフィードバック";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse はプレーヤーの音量のみを読み取り、ノッチのオーディオ波形を音楽に合わせて動かします。音声は保存しません";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Lyrimuseの起動時に、チェックしたプレーヤーも開きます。すでに起動しているプレーヤーには影響せず、フォーカスも奪いません";
@@ -610,7 +611,7 @@
 "内置 API Key" = "内蔵API Key";
 "内置 API Key 未开通 Pro" = "内蔵API KeyにProが必要です";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "内蔵API KeyはまだProになっていないため、Last.fmがScrobbleの受け付けを停止しています。Proになると自動的に再開します。Proメンバーは個人API Keyに切り替えられます";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "内蔵API KeyはまだProになっていないため、その日からScrobbleと統計が一時停止します。Lyrimuseは無料のオープンソースで、Proの購読費を払う収入がありません。この費用を支援していただければ、内蔵API KeyがProになった時点で、すべてのユーザーが操作不要で自動的に再開します。Proメンバーは個人API Keyに切り替えることもでき、影響を受けません";
+"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "内蔵API KeyはまだProになっていないため、その日からScrobbleと統計が一時停止します。";
 "内部数据不是有效的 JSON，已取消保存" = "内部データが有効なJSONではないため、保存を取り消しました";
 "写入" = "書き込む";
 "写入 config.json 失败：%@" = "config.jsonに書き込めませんでした：%@";

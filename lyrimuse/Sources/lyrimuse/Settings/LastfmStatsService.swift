@@ -31,10 +31,13 @@ final class LastfmStatsService: ObservableObject {
         loadPersistedState()
         startFeedWatcher()
         mirrorKeyRejectedSub = LastfmMirrorStatusWatcher.shared.$info
-            .map { $0?.blocksReads == true }
-            .removeDuplicates()
-            .sink { [weak self] rejected in
-                Task { @MainActor in self?.mirrorKeyRejected = rejected }
+            .map { ($0?.blocksReads == true, $0?.builtinKeyRejected == true) }
+            .removeDuplicates(by: ==)
+            .sink { [weak self] rejected, builtin in
+                Task { @MainActor in
+                    self?.mirrorKeyRejected = rejected
+                    self?.mirrorBuiltinKeyRejected = builtin
+                }
             }
     }
 
@@ -45,11 +48,22 @@ final class LastfmStatsService: ObservableObject {
     /// 这边最近一次请求被归成 key 被拒;下一次请求成功就复位。
     @Published private(set) var keyRejectedByRequest = false
     @Published private(set) var mirrorKeyRejected = false
+    @Published private(set) var mirrorBuiltinKeyRejected = false
+    /// 这边最近一次被拒的请求用的是内置 key。
+    @Published private(set) var requestRejectedKeyIsBuiltin = false
     private var mirrorKeyRejectedSub: AnyCancellable?
 
-    /// 一次应答归成 key 被拒时记下;这边的请求成功就撤掉。
-    private func noteKeyRejection(_ rejected: Bool) {
+    /// 被拒的是内置 key:引擎状态文件标的是内置那把,或这边被拒的那次请求用的就是内置 key(只读请求的 key 由
+    /// `LastfmAppKeys.readKey` 挑,没填个人 key 或个人 key 被拒时就是内置的)。统计页、最近记录按它选内置 / 个人 key 那条说明。
+    var builtinKeyRejected: Bool {
+        (mirrorKeyRejected && mirrorBuiltinKeyRejected) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)
+    }
+
+    /// 一次应答归成 key 被拒时记下(连同用的是不是内置 key);这边的请求成功就撤掉。
+    private func noteKeyRejection(_ rejected: Bool, key: String? = nil) {
         if keyRejectedByRequest != rejected { keyRejectedByRequest = rejected }
+        let builtin = rejected && key != nil && key == LastfmAppKeys.builtin?.key
+        if requestRejectedKeyIsBuiltin != builtin { requestRejectedKeyIsBuiltin = builtin }
     }
 
     /// 启动时读过的快照和翻页缓存已经并进来(或者文件不在、读不出)。这之前不读 feed:feed 先到、快照后到,
@@ -136,7 +150,7 @@ final class LastfmStatsService: ObservableObject {
          "feedTotal": lastFeed.map { $0.total as Any } ?? NSNull(),
          "feedNowPlaying": lastFeed?.nowPlaying.map { $0.title as Any } ?? NSNull(),
          "recentRows": recent.count,
-         "keyRejected": ["byRequest": keyRejectedByRequest, "byEngine": mirrorKeyRejected],
+         "keyRejected": ["byRequest": keyRejectedByRequest, "byEngine": mirrorKeyRejected, "builtin": builtinKeyRejected],
          "familyIndex": familyIndexDebugState]
     }
 
@@ -4948,7 +4962,7 @@ final class LastfmStatsService: ObservableObject {
                     // 非 200 也读应答体:key 被拒是 403 + {"error":10 / 26},不读就只是一次没有原因的失败。
                     let (cls, code, message) = LastfmErrorClassifier.classify(httpStatus: status, body: data)
                     logger.notice("\(method, privacy: .public): http \(status) error \(code) \(message, privacy: .public)")
-                    if cls == .keyRejected { noteKeyRejection(true) }
+                    if cls == .keyRejected { noteKeyRejection(true, key: cred.key) }
                     return (nil, false)
                 }
                 let obj = try await Self.decodeJSONObject(data)
@@ -4966,7 +4980,7 @@ final class LastfmStatsService: ObservableObject {
                     let message = (obj?["message"] as? String) ?? ""
                     logger.notice("\(method, privacy: .public): api error \(errCode) \(message, privacy: .public)")
                     if LastfmErrorClassifier.classify(httpStatus: status, code: errCode, message: message) == .keyRejected {
-                        noteKeyRejection(true)
+                        noteKeyRejection(true, key: cred.key)
                     }
                     return (nil, errCode == 6)
                 }

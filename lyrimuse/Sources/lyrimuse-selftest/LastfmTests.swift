@@ -3109,8 +3109,13 @@ func runLastfmTests() {
         let stats = sourceText("lyrimuse/Settings/LastfmStatsService.swift")
         let request = sourceBody("private func requestDetailed(", in: stats)
         expectEqual(sourceHas(request, "LastfmErrorClassifier.classify(httpStatus: status, body: data)")
-                    && sourceHas(request, "noteKeyRejection(true)") && sourceHas(request, "noteKeyRejection(false)"), true,
-                    "key 被拒: 统计请求非 200 也读应答体归类,成功复位")
+                    && sourceHas(request, "noteKeyRejection(true, key: cred.key)") && sourceHas(request, "noteKeyRejection(false)"), true,
+                    "key 被拒: 统计请求非 200 也读应答体归类(记下用的是哪把 key),成功复位")
+        expectEqual(sourceHas(sourceBody("private func noteKeyRejection(", in: stats), "key == LastfmAppKeys.builtin?.key")
+                    && sourceHas(sourceBody("var builtinKeyRejected: Bool", in: stats),
+                                 "(mirrorKeyRejected && mirrorBuiltinKeyRejected) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)")
+                    && sourceHas(stats, "$0?.builtinKeyRejected == true"), true,
+                    "key 被拒: 统计服务分得出被拒的是内置 key(状态文件标内置,或被拒的请求用的是内置 key)")
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
         expectEqual(sourceHas(tab, #"mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效")"#), true,
                     "key 被拒: 账号状态红标说要 Pro,不说授权失效")
@@ -3142,6 +3147,16 @@ func runLastfmTests() {
         expectEqual(sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), "LastfmKeyRejectedSuggestionRow()")
                     && !sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), ".padding("), true,
                     "key 被拒: 统计页说明卡跟账号建议页同一张卡,不再叠一层行距")
+        expectEqual(sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section),
+                              "if stats.builtinKeyRejected { LastfmBuiltinKeyRejectedSuggestionRow() } else { LastfmKeyRejectedSuggestionRow() }")
+                    && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"),
+                                 #"stats.builtinKeyRejected ? L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")"#),
+                    true, "key 被拒: 统计页说明卡和最近记录空态按被拒的 key 选内置 / 个人那条,内置 key 被拒时不说「你的 API Key」")
+        let auth = sourceText("lyrimuse/Settings/LastfmAuthFlow.swift")
+        expectEqual(sourceHas(sourceBody("static func message(for error: Error, builtin: Bool) -> String", in: auth),
+                              #"if builtin, case .keyRejected? = error as? LastfmAuthError { return L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")"#)
+                    && auth.components(separatedBy: "let message = LastfmAuthError.message(for: error, builtin: builtin)").count == 3, true,
+                    "key 被拒: 连接向导用内置 key 登录被拒时说内置 key 没开通 Pro,不说「你的 API Key」")
     }
 
     // ---- 「Last.fm 账号建议」排哪几条(见 LastfmAccountSuggestion)----
@@ -3355,6 +3370,19 @@ func runLastfmTests() {
             .map { literal in String(literal.prefix(while: { $0 != "\"" })) }
         expectEqual(lastfmL10nLiterals.filter { $0.contains("持有人") }, [],
                     "赞助说明(契约): 欢迎卡、赞助说明和 key 被拒的说明(内置 key、个人 key)都不写「API Key 持有人」")
+        expectEqual(sourceHas(sourceBody("private func lastfmSponsorBody(builtinRejected: Bool) -> String", in: tab),
+                              #"return builtinRejected ? sponsor : L10n.t("内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。") + sponsor"#)
+                    && sourceHas(sourceBody("private func lastfmProNote(builtinRejected: Bool) -> some View", in: tab),
+                                 "Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)")
+                    && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab),
+                                 "lastfmSponsorBody(builtinRejected: lastfmBuiltinKeyRejected)")
+                    && sourceHas(sourceBody("private var lastfmWelcomeActions: some View", in: tab), "lastfmProNote(builtinRejected: true)")
+                    && sourceHas(sourceBody("private var lastfmKeyBadge: LastfmKeyBadge", in: tab), "builtinRejected: lastfmBuiltinKeyRejected,"), true,
+                    "赞助说明(契约): 内置 key 已被拒时欢迎卡和说明卡只留赞助句,不再说一遍「还未开通 Pro」和「届时」;没被拒时状态句接赞助句")
+        expectEqual(sourceHas(sourceBody("private var lastfmWelcomeContent: some View", in: tab),
+                              "ViewThatFits(in: .horizontal) { lastfmWelcomeFeatures(wraps: false) .fixedSize() lastfmWelcomeFeatures(wraps: true) .fixedSize(horizontal: false, vertical: true) }")
+                    && sourceHas(sourceBody("private func lastfmWelcomeRow(", in: tab), ".lineLimit(wraps ? nil : 1)"), true,
+                    "欢迎卡(契约): 三行说明一行放不下时说明那列折行,不撑出卡片")
         expectEqual(sourceHas(sourceText("lyrimuse/Settings/ConfigPortability.swift"), #""np:lastfmBuiltinPro","#)
                     && sourceHas(watcher, #"static let builtinProDefaultsKey = "np:lastfmBuiltinPro""#), true,
                     "账号卡(契约): Pro 缓存是机器专属的,不随配置搬家")

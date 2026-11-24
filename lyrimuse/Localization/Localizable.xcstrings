@@ -315580,103 +315580,103 @@
         }
       }
     },
-    "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" : {
+    "Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der integrierte API Key hat noch kein Pro, daher pausieren Scrobbeln und Statistik ab diesem Tag. Lyrimuse ist kostenlos und Open Source und hat keine Einnahmen, um Pro zu bezahlen. Wenn du die Kosten sponsern möchtest, geht es für alle Nutzer automatisch weiter, sobald der integrierte API Key Pro hat, ganz ohne dein Zutun. Pro-Mitglieder können auch zu einem persönlichen API Key wechseln und sind nicht betroffen"
+            "value" : "Lyrimuse ist kostenlos und Open Source und hat keine Einnahmen, um Pro zu bezahlen. Wenn du die Kosten sponsern möchtest, geht es für alle Nutzer automatisch weiter, sobald der integrierte API Key Pro hat, ganz ohne dein Zutun. Pro-Mitglieder können auch zu einem persönlichen API Key wechseln und sind nicht betroffen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The built-in API key doesn’t have Pro yet, so scrobbling and stats will pause from that date. Lyrimuse is free and open source, with no income to pay for Pro. If you’d like to sponsor the cost, everything resumes automatically for all users once the built-in API key has Pro, no action needed. Pro members can also switch to a personal API key and won’t be affected"
+            "value" : "Lyrimuse is free and open source, with no income to pay for Pro. If you’d like to sponsor the cost, everything resumes automatically for all users once the built-in API key has Pro, no action needed. Pro members can also switch to a personal API key and won’t be affected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La API Key integrada aún no tiene Pro, así que a partir de esa fecha el scrobble y las estadísticas se pausarán. Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar Pro. Si quieres patrocinar este gasto, todo se reanudará automáticamente para todos los usuarios cuando la API Key integrada tenga Pro, sin hacer nada. Los miembros Pro también pueden cambiar a una API Key personal y no se verán afectados"
+            "value" : "Lyrimuse es gratuito y de código abierto, y no tiene ingresos para pagar Pro. Si quieres patrocinar este gasto, todo se reanudará automáticamente para todos los usuarios cuando la API Key integrada tenga Pro, sin hacer nada. Los miembros Pro también pueden cambiar a una API Key personal y no se verán afectados"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’API Key intégrée n’a pas encore Pro, le scrobble et les statistiques seront donc suspendus à cette date. Lyrimuse est gratuit et open source, sans revenus pour payer Pro. Si vous souhaitez financer ce coût, tout reprendra automatiquement pour tous les utilisateurs dès que l’API Key intégrée aura Pro, sans aucune action de votre part. Les membres Pro peuvent aussi passer à une API Key personnelle et ne sont pas concernés"
+            "value" : "Lyrimuse est gratuit et open source, sans revenus pour payer Pro. Si vous souhaitez financer ce coût, tout reprendra automatiquement pour tous les utilisateurs dès que l’API Key intégrée aura Pro, sans aucune action de votre part. Les membres Pro peuvent aussi passer à une API Key personnelle et ne sont pas concernés"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बिल्ट-इन API Key को अभी Pro नहीं मिला है, इसलिए उस दिन से स्क्रॉबलिंग और आँकड़े रुक जाएँगे। Lyrimuse मुफ़्त और ओपन सोर्स है, Pro सदस्यता का भुगतान करने के लिए इसकी कोई कमाई नहीं है। अगर आप यह खर्च उठाने में सहयोग करना चाहें, तो बिल्ट-इन API Key को Pro मिलते ही सभी उपयोगकर्ताओं के लिए सब कुछ अपने-आप फिर से चालू हो जाएगा, कुछ करने की ज़रूरत नहीं। Pro सदस्य व्यक्तिगत API Key पर भी जा सकते हैं, उन पर असर नहीं पड़ेगा"
+            "value" : "Lyrimuse मुफ़्त और ओपन सोर्स है, Pro सदस्यता का भुगतान करने के लिए इसकी कोई कमाई नहीं है। अगर आप यह खर्च उठाने में सहयोग करना चाहें, तो बिल्ट-इन API Key को Pro मिलते ही सभी उपयोगकर्ताओं के लिए सब कुछ अपने-आप फिर से चालू हो जाएगा, कुछ करने की ज़रूरत नहीं। Pro सदस्य व्यक्तिगत API Key पर भी जा सकते हैं, उन पर असर नहीं पड़ेगा"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La API Key integrata non ha ancora Pro, quindi da quella data scrobbling e statistiche saranno in pausa. Lyrimuse è gratuito e open source, senza entrate per pagare Pro. Se vuoi sostenere questa spesa, quando la API Key integrata avrà Pro tutto riprenderà automaticamente per tutti gli utenti, senza fare nulla. I membri Pro possono anche passare a una API Key personale e non subiscono interruzioni"
+            "value" : "Lyrimuse è gratuito e open source, senza entrate per pagare Pro. Se vuoi sostenere questa spesa, quando la API Key integrata avrà Pro tutto riprenderà automaticamente per tutti gli utenti, senza fare nulla. I membri Pro possono anche passare a una API Key personale e non subiscono interruzioni"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内蔵API KeyはまだProになっていないため、その日からScrobbleと統計が一時停止します。Lyrimuseは無料のオープンソースで、Proの購読費を払う収入がありません。この費用を支援していただければ、内蔵API KeyがProになった時点で、すべてのユーザーが操作不要で自動的に再開します。Proメンバーは個人API Keyに切り替えることもでき、影響を受けません"
+            "value" : "Lyrimuseは無料のオープンソースで、Proの購読費を払う収入がありません。この費用を支援していただければ、内蔵API KeyがProになった時点で、すべてのユーザーが操作不要で自動的に再開します。Proメンバーは個人API Keyに切り替えることもでき、影響を受けません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내장 API Key가 아직 Pro로 전환되지 않아 그날부터 스크로블과 통계가 일시 정지됩니다. Lyrimuse는 무료 오픈 소스로, Pro 구독료를 낼 수입이 없습니다. 이 비용을 후원해 주시면 내장 API Key가 Pro로 전환된 뒤 모든 사용자가 별도 조작 없이 자동으로 재개됩니다. Pro 회원은 개인 API Key로 바꿔 사용할 수도 있어 영향을 받지 않습니다"
+            "value" : "Lyrimuse는 무료 오픈 소스로, Pro 구독료를 낼 수입이 없습니다. 이 비용을 후원해 주시면 내장 API Key가 Pro로 전환된 뒤 모든 사용자가 별도 조작 없이 자동으로 재개됩니다. Pro 회원은 개인 API Key로 바꿔 사용할 수도 있어 영향을 받지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A API Key integrada ainda não tem Pro, então a partir dessa data o scrobble e as estatísticas vão pausar. O Lyrimuse é gratuito e de código aberto, sem receita para pagar o Pro. Se você quiser patrocinar esse custo, tudo volta automaticamente para todos os usuários quando a API Key integrada tiver Pro, sem precisar fazer nada. Membros Pro também podem mudar para uma API Key pessoal e não são afetados"
+            "value" : "O Lyrimuse é gratuito e de código aberto, sem receita para pagar o Pro. Se você quiser patrocinar esse custo, tudo volta automaticamente para todos os usuários quando a API Key integrada tiver Pro, sem precisar fazer nada. Membros Pro também podem mudar para uma API Key pessoal e não são afetados"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Встроенный API Key пока не получил Pro, поэтому с этой даты скробблинг и статистика будут приостановлены. Lyrimuse бесплатный и с открытым исходным кодом, у него нет доходов, чтобы оплатить Pro. Если вы готовы спонсировать эти расходы, после получения Pro встроенным API Key всё возобновится автоматически у всех пользователей, ничего делать не нужно. Участники Pro также могут перейти на личный API Key, их это не затронет"
+            "value" : "Lyrimuse бесплатный и с открытым исходным кодом, у него нет доходов, чтобы оплатить Pro. Если вы готовы спонсировать эти расходы, после получения Pro встроенным API Key всё возобновится автоматически у всех пользователей, ничего делать не нужно. Участники Pro также могут перейти на личный API Key, их это не затронет"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key ในตัวยังไม่ได้ Pro ตั้งแต่วันนั้น Scrobble และสถิติจะหยุดชั่วคราว Lyrimuse ฟรีและเป็นโอเพนซอร์ส ไม่มีรายได้มาจ่ายค่าสมัคร Pro หากคุณยินดีสนับสนุนค่าใช้จ่ายนี้ เมื่อ API Key ในตัวได้ Pro แล้ว ผู้ใช้ทุกคนจะกลับมาใช้งานได้เองโดยไม่ต้องทำอะไร สมาชิก Pro เปลี่ยนไปใช้ API Key ส่วนตัวได้และไม่ได้รับผลกระทบ"
+            "value" : "Lyrimuse ฟรีและเป็นโอเพนซอร์ส ไม่มีรายได้มาจ่ายค่าสมัคร Pro หากคุณยินดีสนับสนุนค่าใช้จ่ายนี้ เมื่อ API Key ในตัวได้ Pro แล้ว ผู้ใช้ทุกคนจะกลับมาใช้งานได้เองโดยไม่ต้องทำอะไร สมาชิก Pro เปลี่ยนไปใช้ API Key ส่วนตัวได้และไม่ได้รับผลกระทบ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yerleşik API Key henüz Pro değil, bu yüzden o tarihten itibaren skroplama ve istatistikler duraklatılacak. Lyrimuse ücretsiz ve açık kaynaklıdır, Pro aboneliğini ödeyecek bir geliri yok. Bu masrafa sponsor olmak isterseniz, yerleşik API Key Pro’ya geçtiğinde tüm kullanıcılar için her şey hiçbir işlem gerekmeden otomatik olarak devam eder. Pro üyeler kişisel API Key’e de geçebilir, etkilenmezler"
+            "value" : "Lyrimuse ücretsiz ve açık kaynaklıdır, Pro aboneliğini ödeyecek bir geliri yok. Bu masrafa sponsor olmak isterseniz, yerleşik API Key Pro’ya geçtiğinde tüm kullanıcılar için her şey hiçbir işlem gerekmeden otomatik olarak devam eder. Pro üyeler kişisel API Key’e de geçebilir, etkilenmezler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вбудований API Key ще не має Pro, тому з цієї дати скроблінг і статистику буде призупинено. Lyrimuse безкоштовний і з відкритим кодом, у нього немає доходів, щоб оплатити Pro. Якщо ви готові спонсорувати ці витрати, щойно вбудований API Key отримає Pro, усе відновиться автоматично для всіх користувачів, нічого робити не потрібно. Учасники Pro також можуть перейти на особистий API Key, їх це не торкнеться"
+            "value" : "Lyrimuse безкоштовний і з відкритим кодом, у нього немає доходів, щоб оплатити Pro. Якщо ви готові спонсорувати ці витрати, щойно вбудований API Key отримає Pro, усе відновиться автоматично для всіх користувачів, нічого робити не потрібно. Учасники Pro також можуть перейти на особистий API Key, їх це не торкнеться"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key tích hợp chưa có Pro nên từ ngày đó Scrobble và thống kê sẽ tạm dừng. Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí Pro. Nếu bạn muốn tài trợ khoản phí này, khi API Key tích hợp có Pro, mọi người dùng sẽ tự động hoạt động lại mà không cần làm gì. Thành viên Pro cũng có thể chuyển sang API Key cá nhân và không bị ảnh hưởng"
+            "value" : "Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí Pro. Nếu bạn muốn tài trợ khoản phí này, khi API Key tích hợp có Pro, mọi người dùng sẽ tự động hoạt động lại mà không cần làm gì. Thành viên Pro cũng có thể chuyển sang API Key cá nhân và không bị ảnh hưởng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响"
+            "value" : "Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "內建 API Key 還未開通 Pro，屆時 Scrobble 和統計會暫停。Lyrimuse 免費開源，沒有收入來支付 Pro 訂閱。如果你願意贊助這筆費用，內建 API Key 開通後，所有使用者都會自動恢復，不用任何操作。Pro 會員也可以改用個人 API Key，不受影響"
+            "value" : "Lyrimuse 免費開源，沒有收入來支付 Pro 訂閱。如果你願意贊助這筆費用，內建 API Key 開通後，所有使用者都會自動恢復，不用任何操作。Pro 會員也可以改用個人 API Key，不受影響"
           }
         }
       }
@@ -318000,6 +318000,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "兩耳都顯示下一句"
+          }
+        }
+      }
+    },
+    "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der integrierte API Key hat noch kein Pro, daher pausieren Scrobbeln und Statistik ab diesem Tag. "
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in API key doesn’t have Pro yet, so scrobbling and stats will pause from that date. "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrada aún no tiene Pro, así que a partir de esa fecha el scrobble y las estadísticas se pausarán. "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API Key intégrée n’a pas encore Pro, le scrobble et les statistiques seront donc suspendus à cette date. "
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ट-इन API Key को अभी Pro नहीं मिला है, इसलिए उस दिन से स्क्रॉबलिंग और आँकड़े रुक जाएँगे। "
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrata non ha ancora Pro, quindi da quella data scrobbling e statistiche saranno in pausa. "
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵API KeyはまだProになっていないため、その日からScrobbleと統計が一時停止します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 API Key가 아직 Pro로 전환되지 않아 그날부터 스크로블과 통계가 일시 정지됩니다. "
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API Key integrada ainda não tem Pro, então a partir dessa data o scrobble e as estatísticas vão pausar. "
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Встроенный API Key пока не получил Pro, поэтому с этой даты скробблинг и статистика будут приостановлены. "
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ในตัวยังไม่ได้ Pro ตั้งแต่วันนั้น Scrobble และสถิติจะหยุดชั่วคราว "
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşik API Key henüz Pro değil, bu yüzden o tarihten itibaren skroplama ve istatistikler duraklatılacak. "
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вбудований API Key ще не має Pro, тому з цієї дати скроблінг і статистику буде призупинено. "
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key tích hợp chưa có Pro nên từ ngày đó Scrobble và thống kê sẽ tạm dừng. "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 API Key 還未開通 Pro，屆時 Scrobble 和統計會暫停。"
           }
         }
       }

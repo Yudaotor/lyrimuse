@@ -198,6 +198,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse : confiez vos paroles à la Muse";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (recherché via YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
+"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse est gratuit et open source, sans revenus pour payer Pro. Si vous souhaitez financer ce coût, tout reprendra automatiquement pour tous les utilisateurs dès que l’API Key intégrée aura Pro, sans aucune action de votre part. Les membres Pro peuvent aussi passer à une API Key personnelle et ne sont pas concernés";
 "Lyrimuse 反馈" = "Commentaires sur Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse lit uniquement le volume du lecteur pour que l’onde audio de l’encoche suive la musique. Aucun son n’est enregistré";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "Au lancement de Lyrimuse, ouvre aussi les lecteurs cochés. Ceux déjà ouverts ne sont pas touchés, et rien ne passe au premier plan";
@@ -656,7 +657,7 @@
 "内置 API Key" = "API Key intégrée";
 "内置 API Key 未开通 Pro" = "L’API Key intégrée requiert Pro";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "L’API Key intégrée n’a pas encore Pro, Last.fm a donc suspendu la réception des scrobbles. Tout reprendra automatiquement dès qu’elle l’aura. Les membres Pro peuvent passer à une API Key personnelle";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "L’API Key intégrée n’a pas encore Pro, le scrobble et les statistiques seront donc suspendus à cette date. Lyrimuse est gratuit et open source, sans revenus pour payer Pro. Si vous souhaitez financer ce coût, tout reprendra automatiquement pour tous les utilisateurs dès que l’API Key intégrée aura Pro, sans aucune action de votre part. Les membres Pro peuvent aussi passer à une API Key personnelle et ne sont pas concernés";
+"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "L’API Key intégrée n’a pas encore Pro, le scrobble et les statistiques seront donc suspendus à cette date. ";
 "内部数据不是有效的 JSON，已取消保存" = "Les données ne sont pas un JSON valide, rien n’a été enregistré";
 "写入" = "Écrire";
 "写入 config.json 失败：%@" = "Impossible d’écrire config.json : %@";

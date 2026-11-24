@@ -198,6 +198,7 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: affida il tuo testo alla Musa";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (cercato tramite YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
+"Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "Lyrimuse è gratuito e open source, senza entrate per pagare Pro. Se vuoi sostenere questa spesa, quando la API Key integrata avrà Pro tutto riprenderà automaticamente per tutti gli utenti, senza fare nulla. I membri Pro possono anche passare a una API Key personale e non subiscono interruzioni";
 "Lyrimuse 反馈" = "Feedback su Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse legge solo il volume del player perché l’onda audio del notch segua la musica. Nessun audio viene salvato";
 "Lyrimuse 启动时同时打开勾选的播放器，已在运行的播放器不受影响，也不会抢占焦点" = "All’avvio, Lyrimuse apre anche i player selezionati. Quelli già aperti restano come sono e nessuno passa in primo piano";
@@ -656,7 +657,7 @@
 "内置 API Key" = "API Key integrata";
 "内置 API Key 未开通 Pro" = "La API Key integrata richiede Pro";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "La API Key integrata non ha ancora Pro, quindi Last.fm ha sospeso la ricezione degli scrobble. Riprende automaticamente quando lo avrà. I membri Pro possono passare a una API Key personale";
-"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。Lyrimuse 免费开源，没有收入来支付 Pro 订阅。如果你愿意赞助这笔费用，内置 API Key 开通后，所有用户都会自动恢复，不用任何操作。Pro 会员也可以改用个人 API Key，不受影响" = "La API Key integrata non ha ancora Pro, quindi da quella data scrobbling e statistiche saranno in pausa. Lyrimuse è gratuito e open source, senza entrate per pagare Pro. Se vuoi sostenere questa spesa, quando la API Key integrata avrà Pro tutto riprenderà automaticamente per tutti gli utenti, senza fare nulla. I membri Pro possono anche passare a una API Key personale e non subiscono interruzioni";
+"内置 API Key 还未开通 Pro，届时 Scrobble 和统计会暂停。" = "La API Key integrata non ha ancora Pro, quindi da quella data scrobbling e statistiche saranno in pausa. ";
 "内部数据不是有效的 JSON，已取消保存" = "I dati non sono JSON valido, quindi non è stato salvato nulla";
 "写入" = "Scrivi";
 "写入 config.json 失败：%@" = "Impossibile scrivere config.json: %@";
