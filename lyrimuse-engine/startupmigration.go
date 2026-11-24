@@ -70,6 +70,10 @@ const (
 	// 不会再产生,所以是一次性的。
 	migrationKRCNegativeOffsets        = "krc_negative_offsets"
 	migrationKRCNegativeOffsetsVersion = 1
+	// migrationLRCLIBForeignWordTiming:LRCLIB 条目里跟正文不是同一份词的逐字清掉、交给重评(lrclibforeignwords.go)。
+	// 取词时已经拦下(lyricsfileMatchesSynced),运行期不再产生。改了 wordTextsMatchSynced 的判据就 +1。
+	migrationLRCLIBForeignWordTiming        = "lrclib_foreign_word_timing"
+	migrationLRCLIBForeignWordTimingVersion = 1
 
 	// migrationYRCWhitespace:纯空白词条归并(yrcwhitespace.go)。
 	// 它是在 qrcToYRC / krcToYRC 两个出口都补上源头归并**之后**才够格加水位闸的 ——

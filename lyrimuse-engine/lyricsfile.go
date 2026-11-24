@@ -51,6 +51,17 @@ func lyricsfileExtrasFrom(doc, synced string) lyricsfileExtras {
 // 按词比(lyricsfileTokens),不按整行比:同一份词重新断过行、改过个别词的条目逐字照样对。lyricsfile 正文的词至少一半
 // 出现在 synced 里才算同一份。synced 或文档里没有正文时没得比,不拦。见 09 章决策 413。
 func lyricsfileMatchesSynced(lines []any, synced string) bool {
+	texts := make([]string, 0, len(lines))
+	for _, ln := range lines {
+		line, _ := ln.(map[string]any)
+		texts = append(texts, lyricsfileLineText(line))
+	}
+	return wordTextsMatchSynced(texts, synced)
+}
+
+// wordTextsMatchSynced:逐字那一份各行的文字 texts 跟逐行歌词 synced 是不是同一份词,判据同 lyricsfileMatchesSynced。
+// 取词时比 lyricsfile 的行,存量修复比缓存里转好的 YRC 的行(lrclibforeignwords.go),两处必须走这一个函数。
+func wordTextsMatchSynced(texts []string, synced string) bool {
 	vocab := map[string]bool{}
 	for _, text := range kanaBodyLines(synced) {
 		for _, tok := range lyricsfileTokens(text) {
@@ -61,9 +72,8 @@ func lyricsfileMatchesSynced(lines []any, synced string) bool {
 		return true
 	}
 	total, matched := 0, 0
-	for _, ln := range lines {
-		line, _ := ln.(map[string]any)
-		for _, tok := range lyricsfileTokens(lyricsfileLineText(line)) {
+	for _, text := range texts {
+		for _, tok := range lyricsfileTokens(text) {
 			total++
 			if vocab[tok] {
 				matched++
