@@ -29,8 +29,10 @@ var lrcTimestampCaptureRe = regexp.MustCompile(`\[(\d{1,2}):(\d{2})(?:[.:](\d{1,
 // 空行不进分母:「每句之间空一行」的 LRC 一半是空行,算进去就判成没有时间戳。时间戳还要至少有三个
 // 不同的值:整份都挂同一个时间戳(QQ 偶尔回一份全 `[00:00.00]` 的歌词)实际上是纯文本,当成逐行
 // 歌词会一句都对不上,却照样拿行数、专辑、标题的分跟真歌词竞争。
+//
+// 不按长度设上限:应答体读取时已经封顶,这里再截会把长曲目、长篇口播的逐行歌词判成没有时间戳(见 09 章决策 421)。
 func isTimedLRC(s string) bool {
-	if s == "" || len(s) >= 20000 {
+	if s == "" {
 		return false
 	}
 	nonEmpty, timedLines := 0, 0
@@ -2358,10 +2360,15 @@ func albumScore(candidate, target string) int {
 	if nc == nt {
 		return 200
 	}
+	// 「 - Single」「 - EP」是 Apple 标的发行形式,不是名字:只靠它撑起来的包含不算,词元档也不数「single」「ep」。
+	// 去掉后缀才相等或才包含的不往上升档:Apple 的结果里同名单曲和专辑靠这一档分先后。见 09 章决策 421。
+	bc, bt := trimSingleOrEPSuffix(candidate), trimSingleOrEPSuffix(target)
 	if strings.Contains(nc, nt) || strings.Contains(nt, nc) {
-		return 100
+		if nbc, nbt := normLoose(bc), normLoose(bt); strings.Contains(nbc, nbt) || strings.Contains(nbt, nbc) {
+			return 100
+		}
 	}
-	ct, tt := albumTokens(candidate), albumTokens(target)
+	ct, tt := albumTokens(bc), albumTokens(bt)
 	n := 0
 	for t := range tt {
 		if ct[t] {
