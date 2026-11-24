@@ -981,7 +981,10 @@ func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durati
 	var allSongs []neSong
 	// searchRound:几条查询词共用,前一条判出网易云确实没有这首时,后面的不再往下退(neteaseSearchPathsIn)。
 	var searchRound neteaseSearchRound
+	// asked:这一轮已经发过的查询词,挑中的那条没词时的补搜(siblingQuery)问过就不再问。
+	asked := map[string]bool{}
 	for _, q := range queries {
+		asked[q] = true
 		songs, err := neteaseSearchSongsIn(&searchRound, get, q)
 		if err != nil {
 			// 这条查询词没问成(多半是带专辑名、最可能命中对的版本的那条),后面的查询词挑中别的版本时这一份不进缓存
@@ -1190,9 +1193,20 @@ func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durati
 	info.SongID = id
 	bundle, lyricFetchOK := fetchBundle(id)
 	// 挑中的那条没挂歌词:同一批搜索结果里同一段录音的别的条目(neteaseLyricSiblings)挨个取词,第一份能用的顶上。
-	// 只换歌词,SongID、身份、封面、链接照旧是挑中那条的。本机曲库认出的身份没有搜索结果,不找。
+	// 只换歌词,SongID、身份、封面、链接照旧是挑中那条的。
+	// 这一轮的结果里没有兄弟条目(带专辑名那条一次挑中就收工、本机曲库认出的身份没搜过)时,按「歌手 歌名」补搜一次,
+	// 这条检索词这一轮问过就不补。补搜没问成同样不进缓存。见 09 章决策 418。
 	if lyricFetchOK && !info.NoVocals && neteaseLyricsMissing(bundle.lrc, bundle.pureMusic, bundle.uncollected) {
-		for _, s := range neteaseLyricSiblings(allSongs, chosen, artist, title, album) {
+		siblings := neteaseLyricSiblings(allSongs, chosen, artist, title, album)
+		if siblingQuery := ca + " " + ct; len(siblings) == 0 && !asked[siblingQuery] {
+			log.Printf("netease: song %d has no lyrics and no sibling entry in this round's results, searching %q for one", id, siblingQuery)
+			if songs, err := neteaseSearchSongs(get, siblingQuery); err == nil {
+				siblings = neteaseLyricSiblings(songs, chosen, artist, title, album)
+			} else {
+				noteLyricSubFetchFailure(ctx)
+			}
+		}
+		for _, s := range siblings {
 			if b, ok := fetchBundle(s.ID); ok && neteaseLyricsUsable(b.lrc, b.pureMusic) {
 				log.Printf("netease: song %d has no lyrics, using those of song %d (same title, artist and duration)", id, s.ID)
 				bundle = b

@@ -453,13 +453,13 @@ func TestNeteaseProviderMatchesHandwrittenRound(t *testing.T) {
 			}),
 		},
 		{
-			name: "曲库里有这首、正文只有署名:平台没有歌词", artist: artist, title: title, album: album, durationSecs: secs,
+			name: "曲库里有这首、正文只有署名:补搜一次没有兄弟条目,平台没有歌词", artist: artist, title: title, album: album, durationSecs: secs,
 			handle: with(func(f *neParityFake) {
 				f.lyric = func(parityRequest, string) parityReply {
 					return neParityLyric(`{"t":-1,"c":[{"tx":"作曲: "},{"tx":"某某"}]}`+"\n"+`{"t":-1,"c":[{"tx":"制作人: "},{"tx":"某某"}]}`+"\n", "", "", "", false)
 				}
 			}),
-			wantRequests: 2,
+			wantRequests: 3,
 			check: wantNE("应是有歌没词", func(ne neteaseInfo) bool {
 				return ne.TrackFoundNoLyrics && ne.Lyrics == "" && !ne.PureMusic && ne.SongID == 66282
 			}),
