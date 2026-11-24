@@ -26,7 +26,7 @@ type lyricsfileExtras struct {
 }
 
 // lyricsfileExtrasFrom 解析一次文档,取出逐字、罗马音、假名标注。synced 是同一条目的 syncedLyrics,假名标注按它的
-// 正文行对齐。解析不了时全为空。
+// 正文行对齐。解析不了、或文档正文跟 synced 不是同一份词(lyricsfileMatchesSynced)时全为空。
 func lyricsfileExtrasFrom(doc, synced string) lyricsfileExtras {
 	root, ok := parseLyricsfileYAML(doc)
 	if !ok {
@@ -34,6 +34,9 @@ func lyricsfileExtrasFrom(doc, synced string) lyricsfileExtras {
 	}
 	top, _ := root.(map[string]any)
 	lines, _ := top["lines"].([]any)
+	if !lyricsfileMatchesSynced(lines, synced) {
+		return lyricsfileExtras{}
+	}
 	meta, _ := top["metadata"].(map[string]any)
 	romaID, kanaID := lyricsfileTransliterationIDs(meta)
 	return lyricsfileExtras{
@@ -41,6 +44,58 @@ func lyricsfileExtrasFrom(doc, synced string) lyricsfileExtras {
 		roma: lyricsfileRomaLRC(lines, romaID),
 		kana: lyricsfileKanaLine(lines, kanaID, synced),
 	}
+}
+
+// lyricsfileMatchesSynced 判 lyricsfile 的正文跟同一条目的 syncedLyrics 是不是同一份词:LRCLIB 同一条目里这两样可以
+// 对不上(逐字整份是同专辑另一个语言版本的词),对不上时逐字、罗马音、假名标注都不能用,App 有逐字时整份改显示逐字那份。
+// 按词比(lyricsfileTokens),不按整行比:同一份词重新断过行、改过个别词的条目逐字照样对。lyricsfile 正文的词至少一半
+// 出现在 synced 里才算同一份。synced 或文档里没有正文时没得比,不拦。见 09 章决策 413。
+func lyricsfileMatchesSynced(lines []any, synced string) bool {
+	vocab := map[string]bool{}
+	for _, text := range kanaBodyLines(synced) {
+		for _, tok := range lyricsfileTokens(text) {
+			vocab[tok] = true
+		}
+	}
+	if len(vocab) == 0 {
+		return true
+	}
+	total, matched := 0, 0
+	for _, ln := range lines {
+		line, _ := ln.(map[string]any)
+		for _, tok := range lyricsfileTokens(lyricsfileLineText(line)) {
+			total++
+			if vocab[tok] {
+				matched++
+			}
+		}
+	}
+	return total == 0 || matched*2 >= total
+}
+
+// lyricsfileTokens 把一行切成比对用的词:连续的字母、数字算一个词(转小写),汉字和假名一个字一个词,其余字符是分隔。
+func lyricsfileTokens(s string) []string {
+	var out []string
+	var cur strings.Builder
+	flush := func() {
+		if cur.Len() > 0 {
+			out = append(out, cur.String())
+			cur.Reset()
+		}
+	}
+	for _, r := range s {
+		switch {
+		case unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana):
+			flush()
+			out = append(out, string(r))
+		case unicode.IsLetter(r) || unicode.IsNumber(r):
+			cur.WriteRune(unicode.ToLower(r))
+		default:
+			flush()
+		}
+	}
+	flush()
+	return out
 }
 
 // lyricsfileYRC 把 lines[].words[] 转成 YRC:词文本原样拼(自带尾随空格),词缺 end_ms 取下一个词的起点 / 行尾,

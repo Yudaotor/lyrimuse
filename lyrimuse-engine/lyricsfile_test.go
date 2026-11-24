@@ -489,3 +489,87 @@ func TestKanaAnnotationMirrorsSwift(t *testing.T) {
 func lyricsfileWordsToYRC(doc string) string {
 	return lyricsfileExtrasFrom(doc, "").yrc
 }
+
+// 逐字是同专辑另一个语言版本的词(LRCLIB 11742254 的形状:syncedLyrics 是国语版,lyricsfile 是韩文版):
+// 逐字、罗马音、假名标注都不要,正文照用 syncedLyrics。
+const lyricsfileOtherVersionDoc = `version: '1.0'
+metadata:
+  title: 轉身之後
+  artist: 畢書盡
+  language: ko
+lines:
+- text: Bii-轉身之後
+  start_ms: 17700
+  end_ms: 17910
+  words:
+  - text: Bii-
+    start_ms: 17700
+  - text: 轉身之後
+    start_ms: 17880
+- text: 나 떠나간 그 시간 속에
+  start_ms: 17910
+  end_ms: 21510
+  words:
+  - text: '나 '
+    start_ms: 17910
+  - text: 떠나간 그 시간 속에
+    start_ms: 18090
+- text: 너는 울었고 다들 말해
+  start_ms: 22290
+  end_ms: 26460
+  words:
+  - text: '너는 '
+    start_ms: 22290
+  - text: 울었고 다들 말해
+    start_ms: 23070
+`
+
+const lyricsfileOtherVersionSynced = "[00:18.17] 和你相約在這裡 有些事想說明\n[00:25.23] 我的決定 你卻不願意聽\n[00:31.90] 我知道你想逃避 不想問不想聽"
+
+func TestLyricsfileFromOtherLyricsDropped(t *testing.T) {
+	if ex := lyricsfileExtrasFrom(lyricsfileOtherVersionDoc, lyricsfileOtherVersionSynced); ex != (lyricsfileExtras{}) {
+		t.Errorf("lyricsfile 跟 syncedLyrics 不是同一份词,应全为空: %+v", ex)
+	}
+	withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) {
+		return http.StatusOK, nil, `{"trackName":"轉身之後","artistName":"畢書盡","duration":225,"syncedLyrics":` + jsonString(lyricsfileOtherVersionSynced) +
+			`,"hasWordSync":true,"lyricsfile":` + jsonString(lyricsfileOtherVersionDoc) + `}`
+	})
+	r := resolveLRCLIBLyric(qqRoundCtx(), "畢書盡", "轉身之後", "", 225)
+	if r.yrc != "" || r.roma != "" || r.lyrics != lyricsfileOtherVersionSynced {
+		t.Errorf("应只留 syncedLyrics: yrc=%q roma=%q lyrics=%q", r.yrc, r.roma, r.lyrics)
+	}
+}
+
+func TestLyricsfileMatchesSynced(t *testing.T) {
+	doc := func(texts ...string) []any {
+		var out []any
+		for _, s := range texts {
+			out = append(out, map[string]any{"text": s})
+		}
+		return out
+	}
+	synced := "[00:01.00]Te doare, te simt atunci când mă vezi din nou cu ea\n[00:05.00]De carul ăsta te lovești\n[00:09.00]\n[00:10.00]和你相約在這裡"
+	for _, c := range []struct {
+		name  string
+		lines []any
+		want  bool
+	}{
+		{"同一份", doc("Te doare, te simt atunci când mă vezi din nou cu ea", "De carul ăsta te lovești"), true},
+		{"重新断行、改了个别词", doc("Te doare, te simt", "Atunci când mă vezi din nou cu ea", "De karma asta te lovești"), true},
+		{"标点、大小写不同", doc("TE DOARE, TE SIMT!"), true},
+		{"恰好一半", doc("Te doare", "foo bar"), true},
+		{"不到一半", doc("Te doare", "foo bar baz"), false},
+		{"另一种语言的版本", doc("It hurts, I feel you when you see me with her again", "You run into this karma"), false},
+		{"整份别的词", doc("나 떠나간 그 시간 속에", "너는 울었고 다들 말해"), false},
+		{"汉字逐字比", doc("在這裡和你相約"), true},
+		{"空行不算", doc("", "Te doare, te simt", "  "), true},
+		{"文档没有正文", doc("", " ", "…"), true},
+	} {
+		if got := lyricsfileMatchesSynced(c.lines, synced); got != c.want {
+			t.Errorf("%s: got %v want %v", c.name, got, c.want)
+		}
+	}
+	if !lyricsfileMatchesSynced(doc("别的词"), "") || !lyricsfileMatchesSynced(doc("别的词"), "[00:01.00]\n[00:02.00]") {
+		t.Error("synced 没有正文时没得比,不拦")
+	}
+}
