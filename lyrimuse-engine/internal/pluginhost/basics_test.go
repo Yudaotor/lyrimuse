@@ -8,10 +8,12 @@ import (
 	"crypto/aes"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -406,7 +408,8 @@ func TestInflateOutputIsCapped(t *testing.T) {
 	_, _, bomb := deflated(t, make([]byte, 64<<20))
 	_, _, fits := deflated(t, make([]byte, 1000))
 	_, _, over := deflated(t, make([]byte, 1001))
-	h := startInProcess(t, func(o *serverOptions) { o.limits.maxInflateBytes = 1000 })
+	// 这里看的是输出上限,不是执行时间:带竞态检测、机器又忙时,解那份炸弹的 base64 自己就能拖过一秒。
+	h := startInProcess(t, func(o *serverOptions) { o.limits.maxInflateBytes, o.limits.jsTimePerCall = 1000, time.Hour })
 	h.ready(valuePlugin(map[string]string{"x": basicsHelpers + inflateHelpers + fmt.Sprintf(`
 		const started = Date.now();
 		const refused = await inflating(bytesOf(%q), { format: "gzip", maxBytes: 1e9 });
@@ -512,6 +515,47 @@ func TestXMLLimits(t *testing.T) {
 		1, "RangeError: ctx.xml.parse: the document is larger than the limit")
 }
 
+// inflateBombOutcomes / hostileXMLOutcomes:脚本的前半段,把各次尝试的结局收进 outcomes。%q 处填 gzip 炸弹的 base64。
+const inflateBombOutcomes = `const bomb = Uint8Array.from(atob(%q), (c) => c.charCodeAt(0));
+		const outcomes = [];
+		for (const options of [{ format: "gzip" }, { format: "gzip", maxBytes: 1e12 }, { format: "gzip", maxBytes: 9 << 20 }]) {
+			try { outcomes.push((await ctx.zlib.inflate(bomb, options)).length); } catch (e) { outcomes.push(e.name); }
+		}
+`
+
+const hostileXMLOutcomes = `const laughs = '<!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">' +
+			'<!ENTITY lol3 "&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;">]><lolz>&lol3;</lolz>';
+		const outcomes = [];
+		for (const text of [
+			"<a>".repeat(100000) + "</a>".repeat(100000),
+			"<r>" + "<b/>".repeat(1500000) + "</r>",
+			laughs,
+			'<!DOCTYPE a [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><a>&xxe;</a>',
+			"<a>" + "x".repeat(9 << 20) + "</a>",
+		]) {
+			try { ctx.xml.parse(text); outcomes.push("parsed"); } catch (e) { outcomes.push(e.name); }
+		}
+`
+
+const (
+	inflateBombRefused = "RangeError,RangeError,RangeError"
+	hostileXMLRefused  = "RangeError,RangeError,SyntaxError,SyntaxError,RangeError"
+)
+
+// 压缩炸弹、恶意 XML 在产品的上限下各是什么结局。进程内、不设执行时间上限,结局不取决于机器快慢;真进程里的那两条
+// 对抗用例(basics_process_test.go)用的是同一段脚本,看的是进程扛不扛得住。
+func TestHostileInputsAreRefusedAtTheProductionLimits(t *testing.T) {
+	t.Parallel()
+	_, _, bomb := deflated(t, make([]byte, 64<<20))
+	h := startInProcess(t, func(o *serverOptions) { o.limits.jsTimePerCall = time.Hour })
+	h.ready(valuePlugin(map[string]string{
+		"bomb": fmt.Sprintf(inflateBombOutcomes, bomb) + `return outcomes.join();`,
+		"xml":  hostileXMLOutcomes + `return outcomes.join();`,
+	}))
+	wantValue(t, h.value(h.search("bomb")), any(inflateBombRefused))
+	wantValue(t, h.value(h.search("xml")), any(hostileXMLRefused))
+}
+
 // 跑得久的原生函数每做完一块问一次「脚本是不是已经被打断」,是就当场收手。
 func TestLongNativeHelpersStopOnceAborted(t *testing.T) {
 	t.Parallel()
@@ -576,26 +620,98 @@ func TestLongNativeHelpersStopOnceAborted(t *testing.T) {
 	}
 }
 
-// 原生函数问的就是事件循环的那个「这一段脚本被打断过没有」:解析一份八百万个元素的文档要将近一秒,执行时间上限一到
-// 它就收手,调用按超时应答、进程留着;要是它不理会,就会拖过「打断之后还不停」的硬线、进程退出。
-// 文档先拼好、摊平再交给解析,打断落在哪一步结局都一样。带竞态检测时原生的循环慢一个量级,这几个时限不成立,跳过。
+// 原生函数问的就是事件循环的那个「这一段脚本被打断过没有」:解析一份八百万个元素的文档要将近一秒,中途被打断它就
+// 收手,调用按取消应答、进程留着;要是它不理会,就会拖过「打断之后还不停」的硬线、进程退出。
+//
+// 打断由引擎的取消来发,而且等脚本报了「文档拼好了」才发:拼文档、摊平是打不断的,机器忙的时候它们自己就能拖过那条
+// 硬线,不能算进去。脚本报完一步不停地进解析,取消的宽限期(1 毫秒)一过 Interrupt 就落在解析里。
+//
+// 那条硬线是墙上时钟,有两种情形这一遍下不了结论,跳过:进程退出了、而 stallWatch 量到整个测试进程被晾过硬线的三分之一
+// 以上(原生函数再守规矩也赶不上);取消还没发到、解析已经做完了(测试这一头被晾了一秒)。收手这件事本身另有不看时钟的
+// 用例守着(TestLongNativeHelpersStopOnceAborted、TestLongNativeHelpersAreWiredToTheInterrupt、
+// TestRunStateInterruptPending)。
 func TestLongNativeHelperYieldsToTheInterrupt(t *testing.T) {
-	if raceEnabled {
-		t.Skip("the limits in this test assume uninstrumented native loops")
-	}
 	t.Parallel()
+	const hardKill = 300 * time.Millisecond
+	longestStall := stallWatch(t)
 	h := startInProcess(t, func(o *serverOptions) {
-		o.limits.jsTimePerCall, o.limits.interruptHardKill = 30*time.Millisecond, 300*time.Millisecond
+		o.limits.jsTimePerCall, o.limits.cancelGrace, o.limits.interruptHardKill = time.Hour, time.Millisecond, hardKill
 		o.limits.maxXMLBytes, o.limits.maxXMLNodes = 64<<20, 1<<30
 	})
 	h.ready(valuePlugin(map[string]string{
 		"x": `const text = "<a>" + "<b/>".repeat(8000000) + "</a>";
 			text.charCodeAt(text.length - 1);
+			ctx.log("built");
 			return ctx.xml.parse(text).documentElement.children.length;`,
 		"after": `return "alive";`,
 	}))
-	wantFailure(t, h.failure(h.search("x")), codeResourceExhausted, "limit", "jsTime")
+	id := h.search("x")
+	h.hostRequest("host/log")
+	h.notify("$/cancelRequest", message{"id": id})
+	cancelled := time.Now()
+	// 进程内的「退出」只是记一笔:事件循环还卡在原生函数里时输出不会关,所以两头一起等。
+	var response message
+	for response == nil {
+		var line []byte
+		select {
+		case line = <-h.lines:
+		case exit := <-h.exited:
+			if stall := longestStall(); stall >= hardKill/3 {
+				t.Skipf("the test process itself was stalled for %v; a %v hard limit cannot be judged on a machine this busy", stall.Round(time.Millisecond), hardKill)
+			}
+			t.Fatalf("the host exited with code %d %v after the call was cancelled (longest stall of the test process: %v); stderr: %s",
+				exit, time.Since(cancelled).Round(time.Millisecond), longestStall().Round(time.Millisecond), h.stderr.String())
+		case <-time.After(testWait):
+			h.fatalf("neither an answer nor an exit within %v", testWait)
+		}
+		var msg message
+		if err := json.Unmarshal(line, &msg); err != nil {
+			t.Fatalf("not JSON: %s", line)
+		}
+		if _, isRequest := msg["method"]; !isRequest && idOf(msg) == id {
+			response = msg
+		}
+	}
+	failed, isFailure := response["error"].(message)
+	if !isFailure {
+		t.Skipf("the document was parsed before the cancellation got through (longest stall of the test process: %v)", longestStall().Round(time.Millisecond))
+	}
+	if code, _ := failed["code"].(float64); int(code) != codeCancelled {
+		t.Fatalf("got %v", response)
+	}
 	wantValue(t, h.value(h.search("after")), any("alive"))
+}
+
+// stallWatch 量这个测试进程被晾了多久:一个 goroutine 每 5 毫秒醒一次,记下相邻两次醒来最长隔了多久。返回的函数读这个值。
+func stallWatch(t *testing.T) func() time.Duration {
+	t.Helper()
+	const beat = 5 * time.Millisecond
+	var longest atomic.Int64
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(beat)
+		defer ticker.Stop()
+		last := time.Now()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+			}
+			now := time.Now()
+			if gap := int64(now.Sub(last) - beat); gap > longest.Load() {
+				longest.Store(gap)
+			}
+			last = now
+		}
+	}()
+	t.Cleanup(func() {
+		close(stop)
+		<-done
+	})
+	return func() time.Duration { return time.Duration(longest.Load()) }
 }
 
 // 四组原生函数拿到的都是事件循环的 interruptPending,不是一个永远答「没有」的函数。
