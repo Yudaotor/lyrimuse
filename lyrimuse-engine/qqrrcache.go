@@ -76,7 +76,7 @@ func qqLocalQRC(id int64) (qqQRCResult, bool) {
 // qqRRCacheRows 按键取 Cache 表的 data(原始字节)。查不动(没权限、库被锁、格式变了)ok=false;键不在表里不算失败。
 //
 // 这个库是 WAL 模式。先按 mode=ro 打开,能读到还没并回主库的新条目;QQ 退出时检查点过、删掉了 -wal / -shm 的话只读连接
-// 建不了它们、打不开,这时 WAL 里没有东西,改用 immutable=1 照样读得全。别退回读写连接:那会在 QQ 的容器里建文件。
+// 建不了它们、打不开,这时 WAL 里没有东西,改用 mode=ro&immutable=1 照样读得全。别退回读写连接:那会在 QQ 的容器里建文件;immutable 一定跟 mode=ro 一起带(见 02 章决策 300)。
 func qqRRCacheRows(path string, keys ...string) (map[string][]byte, bool) {
 	quoted := make([]string, len(keys))
 	for i, k := range keys {
@@ -88,7 +88,7 @@ func qqRRCacheRows(path string, keys ...string) (map[string][]byte, bool) {
 		if _, walErr := os.Stat(path + "-wal"); walErr == nil {
 			return nil, false
 		}
-		if out, err = qqRRCacheQuery(path, "immutable=1", sql); err != nil {
+		if out, err = qqRRCacheQuery(path, "mode=ro&immutable=1", sql); err != nil {
 			return nil, false
 		}
 	}

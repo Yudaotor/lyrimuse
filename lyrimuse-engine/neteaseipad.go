@@ -103,14 +103,14 @@ func neteaseIPadItemFromRow(raw string) (neteaseIPadItem, bool) {
 }
 
 // neteaseIPadQueryNowPlaying 读 miniBarLastPlay 那一行。库是 WAL 模式,先按 mode=ro 打开(读得到还没并回主库的新内容);
-// 客户端退出时删掉了 -wal / -shm 的话只读连接打不开,这时 WAL 里没有东西,改用 immutable=1。别退回读写连接:那会在它的容器里建文件。
+// 客户端退出时删掉了 -wal / -shm 的话只读连接打不开,这时 WAL 里没有东西,改用 mode=ro&immutable=1。别退回读写连接:那会在它的容器里建文件;immutable 一定跟 mode=ro 一起带(见 02 章决策 300)。
 func neteaseIPadQueryNowPlaying(path string) (neteaseIPadItem, error) {
 	out, err := neteaseIPadQuery(path, "mode=ro")
 	if err != nil {
 		if _, walErr := os.Stat(path + "-wal"); walErr == nil {
 			return neteaseIPadItem{}, err
 		}
-		if out, err = neteaseIPadQuery(path, "immutable=1"); err != nil {
+		if out, err = neteaseIPadQuery(path, "mode=ro&immutable=1"); err != nil {
 			return neteaseIPadItem{}, err
 		}
 	}

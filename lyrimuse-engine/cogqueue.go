@@ -359,7 +359,7 @@ func cogEntries() ([]cogEntry, bool) {
 }
 
 // cogQuery 只读查 Cog 的库。WAL 模式:先按 mode=ro 打开,读得到还没并回主库的改动;Cog 退出时并完、删了 -wal 的话只读
-// 连接建不了它、打不开,这时改用 immutable=1。别退回读写连接,那会在 Cog 的容器里建文件。理由同 qqRRCacheRows。
+// 连接建不了它、打不开,这时改用 mode=ro&immutable=1。别退回读写连接,那会在 Cog 的容器里建文件;immutable 一定跟 mode=ro 一起带,单带会给 Cog 的库打上 com.apple.provenance 属性(见 02 章决策 300)。
 func cogQuery(path, sql string) ([]byte, error) {
 	run := func(query string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), cogQueryTimeout)
@@ -374,7 +374,7 @@ func cogQuery(path, sql string) ([]byte, error) {
 	if _, walErr := os.Stat(path + "-wal"); walErr == nil {
 		return nil, err
 	}
-	return run("immutable=1")
+	return run("mode=ro&immutable=1")
 }
 
 // cogEntryTags 解这几条的元数据归档。解不开的不在结果里。

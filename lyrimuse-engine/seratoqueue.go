@@ -192,7 +192,7 @@ func seratoPrepareRows() ([]seratoPrepareRow, bool) {
 
 // seratoQuery 只读查 Serato 的库。WAL 模式:先按 mode=ro 打开,读得到还没并回主库的改动;Serato 退出时并完、删了 -wal 的话
 // 只读连接建不了它、打不开,这时改用 immutable=1。immutable 一定跟 mode=ro 一起带:单带 immutable 时 sqlite3 仍以读写方式
-// 打开文件(不写,但系统会给 Serato 的库打上 com.apple.provenance 属性);别退回读写连接,那会在 Serato 的数据目录里建文件。
+// 打开文件(不写,但系统会给 Serato 的库打上 com.apple.provenance 属性);别退回读写连接,那会在 Serato 的数据目录里建文件(见 02 章决策 300)。
 func seratoQuery(path, sql string) ([]byte, error) {
 	run := func(query string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), seratoQueryTimeout)
