@@ -508,6 +508,9 @@ enum DebugDeepLinks {
         case let .lastfmBuiltinPro(pro):
             LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
             logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
+        case let .lastfmOwnPro(pro):
+            LastfmMirrorStatusWatcher.shared.setOwnProDebugOverride(pro: pro)
+            logger.notice("debug lastfm own pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
         case let .lastfmKeySource(builtin):
             LastfmMirrorStatusWatcher.shared.setKeySourceDebugOverride(builtin: builtin)
             logger.notice("debug lastfm key source override=\(builtin.map { $0 ? "builtin" : "own" } ?? "auto", privacy: .public)")
@@ -563,6 +566,10 @@ enum DebugDeepLinks {
         out["builtinProCheckedAt"] = watcher.builtinProCheckedAt.map { $0 as Any } ?? NSNull()
         out["builtinProDebugOverride"] = watcher.builtinProDebugOverride.map { $0 as Any } ?? NSNull()
         out["builtinAccount"] = LastfmAppKeys.builtinAccount
+        out["ownPro"] = watcher.ownProVerdict.map { $0.pro as Any } ?? NSNull()
+        out["ownProAccount"] = watcher.ownProVerdict.map { $0.account as Any } ?? NSNull()
+        out["ownProCheckedAt"] = watcher.ownProVerdict.map { $0.at as Any } ?? NSNull()
+        out["ownProDebugOverride"] = watcher.ownProDebugOverride.map { $0 as Any } ?? NSNull()
         let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
         out["readKeyIsBuiltin"] = LastfmAppKeys.builtin.map { LastfmAppKeys.readKey(own: own) == $0.key } ?? false
         return out

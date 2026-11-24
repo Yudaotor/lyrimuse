@@ -1177,7 +1177,7 @@ struct SettingsBetaBadge: View {
     }
 }
 
-/// 「Pro」小标:Last.fm 账号卡上标内置 API Key 已开通 Last.fm Pro。样子同「Beta」小标,换成强调色;「Pro」是品牌名,各语言不译。
+/// 「Pro」小标:Last.fm 账号卡上标这把 API Key 的所有者已开通 Last.fm Pro。样子同「Beta」小标,换成强调色;「Pro」是品牌名,各语言不译。
 struct SettingsProBadge: View {
     var body: some View {
         Text(verbatim: "Pro")

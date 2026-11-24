@@ -377,6 +377,7 @@
 "两者同分" = "Hai kết quả bằng điểm";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Cả hai đều là bản live, nhưng album của kết quả này thuộc một buổi diễn khác (chẳng hạn một tour khác), nên thời gian không khớp với bản thu này";
 "两首探测曲均无响应，该源目前可能不可用" = "Cả hai bài thử đều không có phản hồi, nguồn này có thể đang không khả dụng";
+"个人 API Key" = "API Key cá nhân";
 "个人是一串数字，群组以 -100 开头" = "Cá nhân là một dãy số, nhóm bắt đầu bằng -100";
 "中" = "Vừa";
 "中国移动旗下的音乐平台" = "Nền tảng nhạc của China Mobile";
@@ -2514,7 +2515,6 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Nội dung tùy chỉnh gửi dạng văn bản thuần túy, không dùng bố cục thẻ của từng nền tảng";
 "自定义按钮" = "Nút tùy chỉnh";
 "自定义颜色" = "Màu tùy chỉnh";
-"自己的 API Key" = "API Key của bạn";
 "自带译文" = "Có bản dịch";
 "自带读音" = "Có phát âm";
 "自由" = "Tự do";

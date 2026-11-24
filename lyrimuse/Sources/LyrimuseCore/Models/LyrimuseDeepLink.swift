@@ -259,6 +259,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 账号卡当作内置 Last.fm key 已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-builtin-pro?state=pro|free|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
         case lastfmBuiltinPro(pro: Bool?)
+        /// 账号卡当作已连接账号(用个人 key 时)已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-own-pro?state=pro|free|auto`,
+        /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
+        case lastfmOwnPro(pro: Bool?)
         /// 账号卡当作这次 session 用的是内置 key / 自己的 key(`debug/lastfm-key-source?state=builtin|own|auto`,`auto` = 交还)。
         /// 只换账号卡上标的那把,不改写入签名用的 key、不写 config.json。true = 内置,false = 自己的,nil = auto。
         case lastfmKeySource(builtin: Bool?)
@@ -996,6 +999,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmBuiltinPro(pro: nil))
             default: return nil
             }
+        case ("debug", "/lastfm-own-pro"):
+            switch value("state")?.lowercased() {
+            case "pro": self = .debug(.lastfmOwnPro(pro: true))
+            case "free": self = .debug(.lastfmOwnPro(pro: false))
+            case "auto": self = .debug(.lastfmOwnPro(pro: nil))
+            default: return nil
+            }
         case ("debug", "/lastfm-key-source"):
             switch value("state")?.lowercased() {
             case "builtin": self = .debug(.lastfmKeySource(builtin: true))
@@ -1503,6 +1513,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "state", value: rejected.map { $0 ? "rejected" : "ok" } ?? "auto")]
             case let .lastfmBuiltinPro(pro):
                 components.path = "/lastfm-builtin-pro"
+                components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]
+            case let .lastfmOwnPro(pro):
+                components.path = "/lastfm-own-pro"
                 components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]
             case let .lastfmKeySource(builtin):
                 components.path = "/lastfm-key-source"

@@ -653,6 +653,12 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/lastfm-builtin-pro?state=auto")],
                     [.debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil))],
                     "debug: 内置 key 当作已开通 / 未开通 Pro / 交还")
+        expectEqual([link("lyrimuse://debug/lastfm-own-pro?state=PRO"), link("lyrimuse://debug/lastfm-own-pro?state=free"),
+                     link("lyrimuse://debug/lastfm-own-pro?state=auto")],
+                    [.debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil))],
+                    "debug: 个人 key 的账号当作已开通 / 未开通 Pro / 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-own-pro?state=rejected") == nil && link("lyrimuse://debug/lastfm-own-pro") == nil, true,
+                    "debug: 个人 key 的 Pro 状态认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-key-source?state=builtin"), link("lyrimuse://debug/lastfm-key-source?state=OWN"),
                      link("lyrimuse://debug/lastfm-key-source?state=auto")],
                     [.debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil))],
@@ -1124,6 +1130,7 @@ func runDeepLinkTests() {
             .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
+            .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),

@@ -1700,28 +1700,46 @@ struct AccountLinkingTab: View {
         NSWorkspace.shared.open(URL(string: "https://yudaotor.github.io/donate/")!)
     }
 
-    /// 账号卡标的是哪把 key。`debug/lastfm-key-source` 盖着时只看它,不看自己填的 key。
-    private var lastfmKeyBadge: LastfmKeyBadge {
-        let forced = mirrorStatus.keySourceDebugOverride
-        let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
-        return LastfmKeyBadge.current(
-            sessionSource: forced.map { $0 ? LastfmAppKeys.builtinSource : "" } ?? config.lastfmScrobbleKeySource,
-            ownKey: forced == nil ? own : "",
-            builtinKey: LastfmAppKeys.builtin?.key,
-            builtinRejected: mirrorStatus.info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected,
-            pro: mirrorStatus.builtinPro)
+    /// 用户自己填的 key(写入用的那把优先)。
+    private var lastfmOwnKey: String {
+        config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
     }
 
-    /// 用户名下面那行:「Last.fm 账号 · 内置 API Key · 未开通 Pro  赞助」/「… · 内置 API Key · [Pro]」/「… · 自己的 API Key」。
-    /// 内置 key 被拒时页头已是红色的「内置 API Key 未开通 Pro」,这里不再写 Pro 状态、只留「赞助」。
+    /// 账号卡标的是哪把 key 和它的 Pro 状态。`debug/lastfm-key-source` 盖着时只看它,不看自己填的 key。
+    private var lastfmKeyBadge: LastfmKeyBadge {
+        let forced = mirrorStatus.keySourceDebugOverride
+        let info = mirrorStatus.info
+        return LastfmKeyBadge.current(
+            sessionSource: forced.map { $0 ? LastfmAppKeys.builtinSource : "" } ?? config.lastfmScrobbleKeySource,
+            ownKey: forced == nil ? lastfmOwnKey : "",
+            builtinKey: LastfmAppKeys.builtin?.key,
+            builtinRejected: info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected,
+            builtinPro: mirrorStatus.builtinPro,
+            ownRejected: info?.keyRejected == true && info?.builtinKeyRejected != true,
+            ownPro: mirrorStatus.ownPro(account: lastfmDisplayName, ownKey: lastfmOwnKey))
+    }
+
+    /// 换了 key 种类、账号或个人 key 时副标题的 Pro 查询马上重来,不等下一个 60 秒。
+    private var lastfmProQueryID: String {
+        let kind: String
+        if case .builtin = lastfmKeyBadge { kind = "builtin" } else { kind = "own" }
+        return "\(kind)|\(lastfmDisplayName)|\(LastfmKeyPolicy.fingerprint(lastfmOwnKey))"
+    }
+
+    /// 用户名下面那行:「Last.fm 账号 · 内置 API Key · 未开通 Pro  赞助」/「… · 内置 API Key · [Pro]」/
+    /// 「… · 个人 API Key · 未开通 Pro」/「… · 个人 API Key · [Pro]」。个人 key 查的是已连接账号自己,没有「赞助」。
+    /// 这把 key 被拒时页头已有状态(内置的红色「内置 API Key 未开通 Pro」,个人的「需重新登录」/「需要 Last.fm Pro」),
+    /// 这里不再写 Pro 状态,内置的只留「赞助」。
     /// 一行放不下时 key 那段挪到第二行,再放不下 Pro 状态单独一行,字不截断。最后一档只留「Last.fm 账号」和 key(被拒时只留
     /// 「Last.fm 账号」,红色状态已经说了是内置 key):这一档是副标题最窄的样子,页头状态和按钮按它让出的宽度排,跟加这段之前一样宽。
     /// 见 12 章决策 104。
     private var lastfmAccountSubtitle: some View {
         let badge = lastfmKeyBadge
         let account = Text(L10n.t("Last.fm 账号"))
-        let key = Text(badge == .own ? L10n.t("自己的 API Key") : L10n.t("内置 API Key"))
-        let hasPro = badge == .builtin(.notPro) || badge == .builtin(.pro)
+        let isBuiltin: Bool
+        if case .builtin = badge { isBuiltin = true } else { isBuiltin = false }
+        let key = Text(isBuiltin ? L10n.t("内置 API Key") : L10n.t("个人 API Key"))
+        let hasPro = badge.pro == .notPro || badge.pro == .pro
         let sponsors = badge == .builtin(.notPro) || badge == .builtin(.rejected)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
@@ -1767,9 +1785,12 @@ struct AccountLinkingTab: View {
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
         .lineLimit(1)
-        .task {
+        .task(id: lastfmProQueryID) {
             while !Task.isCancelled {
-                if case .builtin = lastfmKeyBadge { mirrorStatus.refreshBuiltinProIfStale() }
+                switch lastfmKeyBadge {
+                case .builtin: mirrorStatus.refreshBuiltinProIfStale()
+                case .own: mirrorStatus.refreshOwnProIfStale(account: lastfmDisplayName, ownKey: lastfmOwnKey)
+                }
                 try? await Task.sleep(for: .seconds(60))
             }
         }
@@ -1779,12 +1800,12 @@ struct AccountLinkingTab: View {
         Text(verbatim: "·").foregroundStyle(.tertiary)
     }
 
-    /// 副标题里内置 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标。
+    /// 副标题里这把 key 的 Pro 状态:未开通是一段字,已开通是「Pro」小标。
     @ViewBuilder
     private func lastfmProStatus(_ badge: LastfmKeyBadge) -> some View {
-        switch badge {
-        case .builtin(.notPro): Text(L10n.t("未开通 Pro"))
-        case .builtin(.pro): SettingsProBadge()
+        switch badge.pro {
+        case .notPro: Text(L10n.t("未开通 Pro"))
+        case .pro: SettingsProBadge()
         default: EmptyView()
         }
     }

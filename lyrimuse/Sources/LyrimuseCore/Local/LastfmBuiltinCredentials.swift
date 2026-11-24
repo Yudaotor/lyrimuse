@@ -107,14 +107,15 @@ public enum LastfmKeyPolicy {
     }
 }
 
-/// 内置 key 所属账号有没有订阅 Last.fm Pro:不签名查 `user.getInfo`,看应答里的 `subscriber`。结论缓存 `ttl`,
-/// 没问成的 `retryAfterFailure` 之后再问。见 12 章决策 104。
-public enum LastfmBuiltinPro {
+/// 一个 Last.fm 账号有没有订阅 Pro:查 `user.getInfo`(只读、不签名),看应答里的 `subscriber`。账号卡查两份、分开缓存:
+/// 内置 key 所属账号,和用自己 key 的用户自己的账号(key 的所有者不是 Pro 就停用)。结论缓存 `ttl`,没问成的
+/// `retryAfterFailure` 之后再问。见 12 章决策 104。
+public enum LastfmAccountPro {
     public struct Verdict: Codable, Equatable, Sendable {
         public let pro: Bool
         /// 问到的时刻(Unix 秒)。
         public let at: Double
-        /// 内置 key 的指纹(`LastfmKeyPolicy.fingerprint`)和所属账号;换了 key 或账号的旧结论不认。
+        /// 这把 key 的指纹(`LastfmKeyPolicy.fingerprint`)和查的账号;换了 key 或账号的旧结论不认。
         public let fp: String
         public let account: String
 
@@ -152,13 +153,14 @@ public enum LastfmBuiltinPro {
     }
 }
 
-/// 已连接账号卡副标题里标的那把 key:「自己的 API Key」,或「内置 API Key」加它的 Pro 状态。
+/// 已连接账号卡副标题里标的那把 key 和它的 Pro 状态:「个人 API Key」或「内置 API Key」。内置的看 key 所属账号,
+/// 个人的看已连接的账号。
 public enum LastfmKeyBadge: Equatable, Sendable {
-    case own
-    case builtin(BuiltinPro)
+    case own(Pro)
+    case builtin(Pro)
 
-    public enum BuiltinPro: Equatable, Sendable {
-        /// 内置 key 被拒:页头已有红色状态,这里不再写 Pro 状态。
+    public enum Pro: Equatable, Sendable {
+        /// 这把 key 被拒:页头已有状态,这里不再写 Pro 状态。
         case rejected
         case pro
         case notPro
@@ -166,17 +168,27 @@ public enum LastfmKeyBadge: Equatable, Sendable {
         case unknown
     }
 
-    /// session 是内置 key 换的(`builtin`),或自己填的 key 就是内置的那把,算内置。
+    public var pro: Pro {
+        switch self {
+        case let .own(p), let .builtin(p): return p
+        }
+    }
+
+    /// session 是内置 key 换的(`builtin`),或自己填的 key 就是内置的那把,算内置。`ownRejected` 是写入用的个人 key 被拒。
     public static func current(sessionSource: String, ownKey: String, builtinKey: String?,
-                               builtinRejected: Bool, pro: Bool?) -> LastfmKeyBadge {
+                               builtinRejected: Bool, builtinPro: Bool?,
+                               ownRejected: Bool, ownPro: Bool?) -> LastfmKeyBadge {
         let isBuiltin = sessionSource == LastfmKeyPolicy.builtinRole
             || (!ownKey.isEmpty && builtinKey.map { $0 == ownKey } == true)
-        guard isBuiltin else { return .own }
-        if builtinRejected { return .builtin(.rejected) }
+        return isBuiltin ? .builtin(pro(rejected: builtinRejected, builtinPro)) : .own(pro(rejected: ownRejected, ownPro))
+    }
+
+    private static func pro(rejected: Bool, _ pro: Bool?) -> Pro {
+        if rejected { return .rejected }
         switch pro {
-        case true?: return .builtin(.pro)
-        case false?: return .builtin(.notPro)
-        case nil: return .builtin(.unknown)
+        case true?: return .pro
+        case false?: return .notPro
+        case nil: return .unknown
         }
     }
 }

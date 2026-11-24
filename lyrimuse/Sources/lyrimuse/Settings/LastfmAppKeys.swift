@@ -107,7 +107,30 @@ enum LastfmAppKeys {
             return nil
         }
         if LastfmErrorClassifier.classify(httpStatus: status, body: data).0 == .keyRejected { return .rejected }
-        guard (200..<300).contains(status), let pro = LastfmBuiltinPro.subscriber(fromUserInfo: data) else { return nil }
+        guard (200..<300).contains(status), let pro = LastfmAccountPro.subscriber(fromUserInfo: data) else { return nil }
         return .accepted(pro: pro)
+    }
+
+    /// 不签名问一次已连接账号的 `user.getInfo`,带回它有没有订阅 Pro。先用只读请求那把(`readKey`,个人 key 没被拒就是它),
+    /// 被拒再用能用的内置 key 问一次。nil = 没问成(网络错误、两把都被拒、应答里没有 `subscriber`)。
+    static func checkAccountPro(account: String, ownKey: String) async -> Bool? {
+        var keys = [readKey(own: ownKey)]
+        if let b = builtin?.key, !keys.contains(b), builtinUsable { keys.append(b) }
+        for key in keys where !key.isEmpty {
+            var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!
+            comps.queryItems = [
+                URLQueryItem(name: "method", value: "user.getinfo"),
+                URLQueryItem(name: "user", value: account),
+                URLQueryItem(name: "api_key", value: key),
+                URLQueryItem(name: "format", value: "json"),
+            ]
+            guard let url = comps.url, let (data, status) = try? await LastfmAuthFlow.auditedGet(url, operation: "user.getinfo") else {
+                return nil
+            }
+            if LastfmErrorClassifier.classify(httpStatus: status, body: data).0 == .keyRejected { continue }
+            guard (200..<300).contains(status) else { return nil }
+            return LastfmAccountPro.subscriber(fromUserInfo: data)
+        }
+        return nil
     }
 }

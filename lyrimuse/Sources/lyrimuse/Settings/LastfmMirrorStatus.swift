@@ -113,8 +113,8 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
 
     /// 内置 key 所属账号开没开通 Last.fm Pro;nil = 还没问到(或这次构建没有内置 key)。账号卡副标题读它。
     @Published private(set) var builtinPro: Bool?
-    /// 问到的结论,落在偏好里跨启动沿用(`LastfmBuiltinPro.ttl` 之内不重问)。
-    private var builtinProVerdict: LastfmBuiltinPro.Verdict?
+    /// 问到的结论,落在偏好里跨启动沿用(`LastfmAccountPro.ttl` 之内不重问)。
+    private var builtinProVerdict: LastfmAccountPro.Verdict?
     private var builtinProFailedAt: Date?
     private var builtinProInFlight = false
     /// 内置 key 刚从被拒恢复:下一次不管缓存先问一次(多半是刚开通了 Pro)。
@@ -124,6 +124,16 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// `debug/lastfm-key-source` 盖上去的账号卡标注:true = 当作内置 key 换的 session,false = 当作自己的 key,nil = 没盖。
     @Published private(set) var keySourceDebugOverride: Bool?
     static let builtinProDefaultsKey = "np:lastfmBuiltinPro"
+
+    /// 用个人 key 时已连接账号开没开通 Pro,问到的结论(跟内置 key 所属账号那份分开存,`ownProDefaultsKey`);账号卡按
+    /// 现在的账号和 key 用 `ownPro(account:ownKey:)` 认。
+    @Published private(set) var ownProVerdict: LastfmAccountPro.Verdict?
+    /// 上一次没问成的是哪个账号、哪把 key、什么时候;换了账号或 key 不用等重试间隔。
+    private var ownProFailed: (fp: String, account: String, at: Date)?
+    private var ownProInFlight = false
+    /// `debug/lastfm-own-pro` 盖上去的:true = 当作已开通,false = 当作未开通,nil = 没盖。
+    @Published private(set) var ownProDebugOverride: Bool?
+    static let ownProDefaultsKey = "np:lastfmOwnPro"
 
     private var timer: Timer?
     /// 派出的那次后台读还没回来;没回来就不再派(磁盘卡住时不堆积)。
@@ -141,9 +151,12 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         RunLoop.main.add(t, forMode: .common)
         timer = t
         if let data = UserDefaults.standard.data(forKey: Self.builtinProDefaultsKey) {
-            builtinProVerdict = try? JSONDecoder().decode(LastfmBuiltinPro.Verdict.self, from: data)
+            builtinProVerdict = try? JSONDecoder().decode(LastfmAccountPro.Verdict.self, from: data)
         }
         publishBuiltinPro()
+        if let data = UserDefaults.standard.data(forKey: Self.ownProDefaultsKey) {
+            ownProVerdict = try? JSONDecoder().decode(LastfmAccountPro.Verdict.self, from: data)
+        }
         refresh()
     }
 
@@ -217,12 +230,12 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         if shown != builtinPro { builtinPro = shown }
     }
 
-    /// 账号卡标着「内置 API Key」时调:Pro 结论没有、旧过 `LastfmBuiltinPro.ttl`、或内置 key 刚从被拒恢复,就问 Last.fm 一次
+    /// 账号卡标着「内置 API Key」时调:Pro 结论没有、旧过 `LastfmAccountPro.ttl`、或内置 key 刚从被拒恢复,就问 Last.fm 一次
     /// (`LastfmAppKeys.checkBuiltinPro`)。应答顺带当一次内置 key 的探测结论。见 12 章决策 104。
     func refreshBuiltinProIfStale() {
         guard let fp = builtinFingerprint, builtinProDebugOverride == nil, !builtinProInFlight else { return }
         let account = LastfmAppKeys.builtinAccount
-        guard LastfmBuiltinPro.due(cached: builtinProVerdict, fp: fp, account: account, lastFailure: builtinProFailedAt,
+        guard LastfmAccountPro.due(cached: builtinProVerdict, fp: fp, account: account, lastFailure: builtinProFailedAt,
                                    force: builtinProForce, now: Date()) else { return }
         builtinProInFlight = true
         Task { [weak self] in
@@ -234,7 +247,7 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
             case let .accepted(pro):
                 self.builtinProForce = false
                 self.builtinProFailedAt = nil
-                let verdict = LastfmBuiltinPro.Verdict(pro: pro, at: now.timeIntervalSince1970, fp: fp, account: account)
+                let verdict = LastfmAccountPro.Verdict(pro: pro, at: now.timeIntervalSince1970, fp: fp, account: account)
                 self.builtinProVerdict = verdict
                 if let data = try? JSONEncoder().encode(verdict) {
                     UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)
@@ -255,6 +268,45 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     func setBuiltinProDebugOverride(pro: Bool?) {
         builtinProDebugOverride = pro
         publishBuiltinPro()
+    }
+
+    /// 用个人 key 时已连接账号开没开通 Pro:调试覆盖优先,其次是跟这个账号、这把 key 对得上的结论;nil = 还没问到。
+    func ownPro(account: String, ownKey: String) -> Bool? {
+        if let forced = ownProDebugOverride { return forced }
+        guard let v = ownProVerdict, v.matches(fp: LastfmKeyPolicy.fingerprint(ownKey), account: account) else { return nil }
+        return v.pro
+    }
+
+    /// 账号卡标着「个人 API Key」时调:这个账号、这把 key 的 Pro 结论没有或旧过 `LastfmAccountPro.ttl`,就问 Last.fm 一次
+    /// (`LastfmAppKeys.checkAccountPro`,个人 key 被拒时改用内置 key 问)。换了账号或 key 旧结论不认、马上重问。见 12 章决策 104。
+    func refreshOwnProIfStale(account: String, ownKey: String) {
+        guard !account.isEmpty, !ownKey.isEmpty, ownProDebugOverride == nil, !ownProInFlight else { return }
+        let fp = LastfmKeyPolicy.fingerprint(ownKey)
+        let failedAt = ownProFailed.flatMap { $0.fp == fp && $0.account.caseInsensitiveCompare(account) == .orderedSame ? $0.at : nil }
+        guard LastfmAccountPro.due(cached: ownProVerdict, fp: fp, account: account, lastFailure: failedAt,
+                                   force: false, now: Date()) else { return }
+        ownProInFlight = true
+        Task { [weak self] in
+            let pro = await LastfmAppKeys.checkAccountPro(account: account, ownKey: ownKey)
+            guard let self else { return }
+            self.ownProInFlight = false
+            let now = Date()
+            guard let pro else {
+                self.ownProFailed = (fp, account, now)
+                return
+            }
+            self.ownProFailed = nil
+            let verdict = LastfmAccountPro.Verdict(pro: pro, at: now.timeIntervalSince1970, fp: fp, account: account)
+            self.ownProVerdict = verdict
+            if let data = try? JSONEncoder().encode(verdict) {
+                UserDefaults.standard.set(data, forKey: Self.ownProDefaultsKey)
+            }
+        }
+    }
+
+    /// 本机验证用(`debug/lastfm-own-pro`):true = 当作已开通 Pro,false = 当作未开通,nil = 撤掉、交还查到的结论。
+    func setOwnProDebugOverride(pro: Bool?) {
+        ownProDebugOverride = pro
     }
 
     /// 本机验证用(`debug/lastfm-key-source`):只换账号卡上标的是哪把 key,不改写入用的 key。

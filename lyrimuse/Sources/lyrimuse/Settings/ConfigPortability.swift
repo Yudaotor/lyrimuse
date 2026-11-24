@@ -120,6 +120,8 @@ enum ConfigPortability {
         "np:accessibilityEverGranted",
         // 查到的内置 Last.fm key 开没开通 Pro(LastfmMirrorStatusWatcher.builtinProDefaultsKey):只是几小时的缓存,新机器自己再问。
         "np:lastfmBuiltinPro",
+        // 用个人 key 时已连接账号开没开通 Pro(LastfmMirrorStatusWatcher.ownProDefaultsKey):同上一条。
+        "np:lastfmOwnPro",
         // 收听里程碑报过哪几档、累计数上次看到多少(ListenMilestoneCenter)—— 跟上面
         // np:unknownPlayerNotices 同一类「这台机器报过没有」。
         "np:listenMilestoneLedger",

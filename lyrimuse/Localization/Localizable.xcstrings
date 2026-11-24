@@ -316994,103 +316994,103 @@
         }
       }
     },
-    "自己的 API Key" : {
+    "个人 API Key" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eigener API Key"
+            "value" : "Persönlicher API Key"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Own API Key"
+            "value" : "Personal API Key"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu propia API Key"
+            "value" : "API Key personal"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre propre API Key"
+            "value" : "API Key personnelle"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपकी अपनी API Key"
+            "value" : "व्यक्तिगत API Key"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua API Key"
+            "value" : "API Key personale"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自分のAPI Key"
+            "value" : "個人API Key"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내 API Key"
+            "value" : "개인 API Key"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sua própria API Key"
+            "value" : "API Key pessoal"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свой API Key"
+            "value" : "Личный API Key"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key ของคุณเอง"
+            "value" : "API Key ส่วนตัว"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kendi API Key’iniz"
+            "value" : "Kişisel API Key"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Свій API Key"
+            "value" : "Особистий API Key"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API Key của bạn"
+            "value" : "API Key cá nhân"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自己的 API Key"
+            "value" : "个人 API Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自己的 API Key"
+            "value" : "個人 API Key"
           }
         }
       }

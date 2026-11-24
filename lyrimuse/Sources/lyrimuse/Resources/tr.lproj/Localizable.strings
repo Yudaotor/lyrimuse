@@ -377,6 +377,7 @@
 "两者同分" = "İkisi aynı puanı aldı";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "İkisi de canlı sürüm, ancak bu adayın albümü başka bir performansa (örneğin başka bir turneye) ait, bu yüzden zamanlaması bu kayıtla örtüşmez";
 "两首探测曲均无响应，该源目前可能不可用" = "İki deneme parçasının hiçbiri yanıt almadı, bu kaynak şu an kullanılamıyor olabilir";
+"个人 API Key" = "Kişisel API Key";
 "个人是一串数字，群组以 -100 开头" = "Kişi için bir sayı; gruplar -100 ile başlar";
 "中" = "Orta";
 "中国移动旗下的音乐平台" = "China Mobile’a ait müzik hizmeti";
@@ -2514,7 +2515,6 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Özel içerik, platformların kart düzeni uygulanmadan düz metin olarak gönderilir";
 "自定义按钮" = "Özel Düğme";
 "自定义颜色" = "Özel Renk";
-"自己的 API Key" = "Kendi API Key’iniz";
 "自带译文" = "Çeviri var";
 "自带读音" = "Telaffuz var";
 "自由" = "Serbest";

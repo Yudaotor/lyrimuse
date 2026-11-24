@@ -404,6 +404,7 @@
 "两者同分" = "Même note pour les deux";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Les deux sont des versions live, mais l’album de ce résultat correspond à un autre concert (une autre tournée par exemple), son minutage ne s’alignera donc pas sur cet enregistrement";
 "两首探测曲均无响应，该源目前可能不可用" = "Aucun des deux morceaux test n’a répondu ; cette source est peut-être indisponible pour le moment";
+"个人 API Key" = "API Key personnelle";
 "个人是一串数字，群组以 -100 开头" = "Un nombre pour une personne ; les groupes commencent par -100";
 "中" = "Moyenne";
 "中国移动旗下的音乐平台" = "Service musical de China Mobile";
@@ -2605,7 +2606,6 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Le contenu personnalisé est envoyé en texte brut, sans la mise en page en carte de chaque plateforme";
 "自定义按钮" = "Bouton personnalisé";
 "自定义颜色" = "Couleur personnalisée";
-"自己的 API Key" = "Votre propre API Key";
 "自带译文" = "Avec traduction";
 "自带读音" = "Avec romanisation";
 "自由" = "Libre";
