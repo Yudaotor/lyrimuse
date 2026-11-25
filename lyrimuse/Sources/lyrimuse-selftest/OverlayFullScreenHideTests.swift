@@ -34,8 +34,8 @@ func checkOverlayFullScreenHide() {
     let stage = source("lyrimuse/UI/OverlayEditorStage.swift")
     let appSettings = source("lyrimuse/Settings/AppSettings.swift")
 
-    expectEqual(sourceHas(controller, "AppSettings.shared.$overlayHideInFullScreen\n            .combineLatest(FullScreenSpaceMonitor.shared.$fullScreenDisplays)"),
-                true, "悬浮歌词全屏时隐藏: 控制器订阅开关 + 全屏表,两路都从 sink 参数拿")
+    expectEqual(sourceHas(controller, "AppSettings.shared.$overlayHideInFullScreen\n            .combineLatest(FullScreenSpaceMonitor.shared.$fullScreenDisplays, FullScreenSpaceMonitor.shared.$borderlessLayers)\n            .sink { [weak self] enabled, displays, layers in"),
+                true, "悬浮歌词全屏时隐藏: 控制器订阅开关 + 全屏表 + 无边框全屏层级,三路都从 sink 参数拿")
     expectEqual(sourceBytes(controller, contain: "forName: NSWindow.didChangeScreenNotification, object: window, queue: .main"),
                 true, "悬浮歌词全屏时隐藏: 窗口换屏时重算")
     expectEqual(sourceHas(controller, "let shouldShow = OverlayVisibility.shouldShow(isVisible: isVisible, hiddenForNoLyrics: hiddenForNoLyrics,\n                                                      coveredByFullScreen: coveredByFullScreen,"),
@@ -61,4 +61,104 @@ func checkOverlayFullScreenHide() {
                 true, "悬浮歌词全屏时隐藏: 编辑台「行为」摘要把它算进去")
     expectEqual(SettingsSearchCatalog.entries.contains { $0.sectionValue == "overlay" && $0.titleKey == "全屏时隐藏" },
                 true, "悬浮歌词全屏时隐藏: 设置搜索能搜到")
+    checkBorderlessFullScreen(root: root)
+}
+
+/// 游戏的无边框全屏:判据(铺满、前台、层级区间)、抬层、全屏时隐藏认它、接线。见 04 章决策 118。
+private func checkBorderlessFullScreen(root: URL) {
+    typealias B = BorderlessFullScreen
+    let builtIn = B.Display(id: "built-in", bounds: CGRect(x: 0, y: 0, width: 1470, height: 956), topInset: 32)
+    let external = B.Display(id: "External", bounds: CGRect(x: 1470, y: -200, width: 2560, height: 1440))
+    let game: Int32 = 501
+    let front = B.Frontmost(pid: game, isRegularApp: true)
+    func layers(_ windows: [B.Window], front: B.Frontmost? = front, displays: [B.Display] = [builtIn, external]) -> [String: Int] {
+        B.coveringLayers(windows: windows, frontmost: front, displays: displays)
+    }
+    func full(_ layer: Int, _ display: B.Display = builtIn, pid: Int32 = game, alpha: Double = 1) -> B.Window {
+        B.Window(pid: pid, layer: layer, bounds: display.bounds, alpha: alpha)
+    }
+
+    for layer in [25, 26, 27] {
+        expectEqual(layers([full(layer)]), ["BUILT-IN": layer], "无边框全屏: 层级 \(layer) 的窗口铺满内置屏 → 记下这块屏和层级")
+        expectEqual(B.raisedLevel(base: 3, coveringLayer: layer, hideInFullScreen: false), layer + 1,
+                    "无边框全屏: 盖着的是 \(layer) → 悬浮歌词抬到 \(layer + 1)")
+    }
+    expectEqual(B.raisedLevel(base: 3, coveringLayer: nil, hideInFullScreen: false), 3,
+                "无边框全屏: 游戏切走 / 退出全屏(这块屏没人盖着)→ 回到 .floating")
+    expectEqual(B.raisedLevel(base: 3, coveringLayer: 26, hideInFullScreen: true), 3,
+                "无边框全屏: 开着全屏时隐藏 → 窗口藏起来,不抬")
+    expectEqual(B.raisedLevel(base: 0, coveringLayer: 26, hideInFullScreen: false), 0,
+                "无边框全屏: 不置顶的迷你窗(层级 0)不抬")
+    expectEqual(B.raisedLevel(base: 3, coveringLayer: 998, hideInFullScreen: false), 999, "无边框全屏: 998 → 抬到上限 999")
+    expectEqual(B.raisedLevel(base: 3, coveringLayer: 999, hideInFullScreen: false), 3,
+                "无边框全屏: 999 及以上抬了也压不过,不动")
+    let shielding = 2147483628
+    expectEqual(layers([full(shielding)]), [:], "无边框全屏: 独占显示器的 shielding 窗口不当全屏")
+    expectEqual(B.raisedLevel(base: 3, coveringLayer: shielding, hideInFullScreen: false), 3,
+                "无边框全屏: shielding 层级不抬、不超过 999")
+    expectEqual(layers([full(1000)]), [:], "无边框全屏: 屏幕保护那一层(1000)不当全屏")
+    expectEqual(layers([full(998)]), ["BUILT-IN": 998], "无边框全屏: 998 还在区间里")
+    expectEqual(layers([full(3)]), [:], "无边框全屏: 跟悬浮歌词同层(3)的不算")
+    expectEqual(layers([full(0)]), [:], "无边框全屏: 普通层级铺满(最大化、原生全屏的窗口)不算")
+    expectEqual(layers([full(26, alpha: 0)]), [:], "无边框全屏: 全透明的窗口不算")
+    expectEqual(layers([full(26, pid: 777)]), [:], "无边框全屏: 铺满的窗口不是前台 App 的 → 不算")
+    expectEqual(layers([full(26)], front: nil), [:], "无边框全屏: 前台是 Lyrimuse 自己(传 nil)→ 不算")
+    expectEqual(layers([full(26)], front: B.Frontmost(pid: game, isRegularApp: false)), [:],
+                "无边框全屏: 前台是 accessory App(截图工具选区那种满屏窗口)→ 不算")
+    expectEqual(layers([full(26, external)]), ["EXTERNAL": 26], "无边框全屏: 只铺满外接屏 → 只记外接屏,内置屏上的不抬")
+    expectEqual(layers([full(25), full(27)]), ["BUILT-IN": 27], "无边框全屏: 同一块屏上几扇都铺满 → 取最高的层级")
+    let spanning = B.Window(pid: game, layer: 26, bounds: builtIn.bounds.union(external.bounds))
+    expectEqual(layers([spanning]), ["BUILT-IN": 26, "EXTERNAL": 26], "无边框全屏: 一扇横跨两块屏都铺满 → 两块都记")
+
+    func covers(_ rect: CGRect, _ display: B.Display = builtIn) -> Bool { B.covers(rect, display: display) }
+    expectEqual(covers(CGRect(x: 0, y: 0, width: 1468, height: 956)), false, "无边框全屏铺满: 右边差 2pt → 不算")
+    expectEqual(covers(CGRect(x: 0, y: 0, width: 1470, height: 954)), false, "无边框全屏铺满: 底边差 2pt → 不算")
+    expectEqual(covers(CGRect(x: 2, y: 0, width: 1468, height: 956)), false, "无边框全屏铺满: 左边差 2pt → 不算")
+    expectEqual(covers(CGRect(x: 0, y: 32, width: 1470, height: 924)), true, "无边框全屏铺满: 刘海屏上从刘海下沿开始也算")
+    expectEqual(covers(CGRect(x: 0, y: 33, width: 1470, height: 923)), false,
+                "无边框全屏铺满: 从菜单栏下沿(33)开始不算,跟刘海下沿(32)差 1pt 也分得开")
+    expectEqual(covers(CGRect(x: 1470, y: -199, width: 2560, height: 1439), external), false,
+                "无边框全屏铺满: 无刘海外接屏顶边差 1pt → 不算")
+    expectEqual(covers(CGRect(x: 1470, y: -200, width: 2560, height: 1440), external), true,
+                "无边框全屏铺满: 外接屏按 CGDisplayBounds 的坐标(原点在主屏左上角、y 往下)对齐就算")
+
+    let parsed = B.windows(fromWindowList: [
+        ["kCGWindowOwnerPID": 501, "kCGWindowLayer": 26, "kCGWindowAlpha": 1.0,
+         "kCGWindowBounds": ["X": 0, "Y": 0, "Width": 1470, "Height": 956]],
+        ["kCGWindowOwnerPID": 502, "kCGWindowBounds": ["X": 10.5, "Y": 20, "Width": 30, "Height": 40]],
+        ["kCGWindowLayer": 26, "kCGWindowBounds": ["X": 0, "Y": 0, "Width": 1, "Height": 1]],
+        ["kCGWindowOwnerPID": 503, "kCGWindowLayer": 26],
+    ])
+    expectEqual(parsed, [B.Window(pid: 501, layer: 26, bounds: CGRect(x: 0, y: 0, width: 1470, height: 956), alpha: 1),
+                         B.Window(pid: 502, layer: 0, bounds: CGRect(x: 10.5, y: 20, width: 30, height: 40), alpha: 1)],
+                "无边框全屏: 窗口清单解析,缺层级 / 透明度按 0 / 不透明,缺主人或边框的跳过")
+
+    func source(_ path: String) -> String {
+        (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
+    }
+    let monitor = source("lyrimuse/UI/FullScreenSpaceMonitor.swift")
+    let overlay = source("lyrimuse/UI/LyricsOverlayWindowController.swift")
+    let window = source("lyrimuse/UI/LyricsWindowView.swift")
+    let refresh = sourceBody("private func refreshBorderless()", in: monitor)
+    expectEqual(sourceHas(monitor, "let next = spaceDisplays.union(borderlessLayers.keys)"), true,
+                "无边框全屏接线: 全屏表 = 原生全屏 ∪ 无边框全屏,灵动岛、悬浮歌词、迷你窗的「全屏时隐藏」都认")
+    expectEqual(sourceHas(refresh, "Self.windowServerQueue.async") && !refresh.contains("CGWindowListCopyWindowInfo"), true,
+                "无边框全屏接线: 窗口清单在后台队列上问,主线程不同步等 WindowServer")
+    expectEqual(sourceHas(refresh, "if injected == nil, front?.isRegularApp != true {\n applyBorderless([:])\n return\n }"), true,
+                "无边框全屏接线: 前台是自己或不是普通 App 时不问窗口清单")
+    expectEqual(sourceHas(monitor, "forName: NSWorkspace.didActivateApplicationNotification")
+                && sourceHas(refresh, "syncBorderlessPolling(watching: injected != nil || front?.isRegularApp == true)"), true,
+                "无边框全屏接线: 前台 App 换了当场查,前台是别的普通 App 时才补查")
+    expectEqual(sourceHas(overlay, "let level = BorderlessFullScreen.raisedLevel(base: NSWindow.Level.floating.rawValue, coveringLayer: layer,\n hideInFullScreen: fullScreenHideEnabled)")
+                && sourceHas(sourceBody("private func refreshFullScreenCover()", in: overlay),
+                             "FullScreenSpaceMonitor.borderlessLayer(for: window.frame, in: borderlessLayers)"), true,
+                "无边框全屏接线: 悬浮歌词按所在屏抬层,开着全屏时隐藏时不抬")
+    expectEqual(sourceHas(window, "let level: NSWindow.Level = on ? pinnedLevel(of: window) : .normal")
+                && sourceHas(window, "isMini = true\n observeGameLevel(window)\n setAlwaysOnTop(true)")
+                && sourceHas(sourceBody("private func pinnedLevel(of window: NSWindow)", in: window),
+                             "guard window is LyricsMiniPanel else { return .floating }")
+                && sourceHas(window, ".combineLatest(AppSettings.shared.$lyricsWindowMiniHideInFullScreen)\n .sink { [weak self] layers, hide in"),
+                true, "无边框全屏接线: 迷你面板置顶时抬层(完整尺寸不抬),迷你「全屏时隐藏」开着时不抬")
+    expectEqual(sourceHas(sourceBody("private func refreshPinnedLevel()", in: window), "WindowActivation.setLevel(level, of: window)"),
+                true, "无边框全屏接线: 迷你面板重摆层级走 WindowActivation(隐身压着时只记下)")
 }

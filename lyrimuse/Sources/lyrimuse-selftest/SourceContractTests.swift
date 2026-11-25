@@ -2488,7 +2488,7 @@ func runSourceContractSurfaceTests() {
             // 迷你窗:红绿灯只留关闭和最小化;进迷你默认置顶,退出时置顶状态原样还回去。
             expectEqual(lwv.contains("hidden || (type == .zoomButton && isMini)"), true,
                         "迷你窗: 绿键单独藏起来,只留关闭和最小化")
-            expectEqual(sourceHas(lwv, "if isMiniPanel {\n            isMini = true\n            setAlwaysOnTop(true)\n        }"), true,
+            expectEqual(sourceHas(lwv, "if isMiniPanel {\n            isMini = true\n            observeGameLevel(window)\n            setAlwaysOnTop(true)\n        }"), true,
                         "迷你窗: 迷你面板挂上来就是迷你、默认置顶(07 章决策 133)")
             expectEqual(lwv.contains("alwaysOnTopBeforeMini"), false,
                         "迷你窗: 完整尺寸那扇窗的置顶不随切迷你改(两扇窗各管各的)")

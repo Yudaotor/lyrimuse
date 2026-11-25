@@ -78,9 +78,10 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     /// 「全屏时隐藏」开着、窗口所在屏幕的当前 Space 是全屏 App(`OverlayVisibility.fullScreenHides`),
     /// 由 applyFullScreenCover / refreshFullScreenCover 写入。
     private var coveredByFullScreen = false
-    /// 「全屏时隐藏」的两个输入,存订阅收到的值:换屏时重算要用,别回读 AppSettings / 监视器(willSet 坑)。
+    /// 「全屏时隐藏」和抬层的三个输入,存订阅收到的值:换屏时重算要用,别回读 AppSettings / 监视器(willSet 坑)。
     private var fullScreenHideEnabled = false
     private var fullScreenDisplays: Set<String> = []
+    private var borderlessLayers: [String: Int] = [:]
 
     private var moveObserver: NSObjectProtocol?
     private var screenObserver: NSObjectProtocol?
@@ -681,11 +682,12 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
                 hiddenForAd = hide
                 updateActualVisibility(isPlayingNow: PlaybackCoordinator.shared.isPlayingSmoothed)
             }
-        // 「全屏时隐藏」:开关和全屏表两个输入同时从参数拿(同一个 willSet 坑);窗口换了屏另外重算一次。
+        // 「全屏时隐藏」和无边框全屏抬层:开关、全屏表、无边框全屏层级三个输入同时从参数拿(同一个 willSet 坑);
+        // 窗口换了屏另外重算一次。
         fullScreenObserver = AppSettings.shared.$overlayHideInFullScreen
-            .combineLatest(FullScreenSpaceMonitor.shared.$fullScreenDisplays)
-            .sink { [weak self] enabled, displays in
-                self?.applyFullScreenCover(enabled: enabled, displays: displays)
+            .combineLatest(FullScreenSpaceMonitor.shared.$fullScreenDisplays, FullScreenSpaceMonitor.shared.$borderlessLayers)
+            .sink { [weak self] enabled, displays, layers in
+                self?.applyFullScreenCover(enabled: enabled, displays: displays, layers: layers)
             }
         if let window {
             windowScreenObserver = NotificationCenter.default.addObserver(
@@ -740,15 +742,23 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
         updateActualVisibility(isPlayingNow: PlaybackCoordinator.shared.isPlayingSmoothed)
     }
 
-    private func applyFullScreenCover(enabled: Bool, displays: Set<String>) {
+    private func applyFullScreenCover(enabled: Bool, displays: Set<String>, layers: [String: Int]) {
         fullScreenHideEnabled = enabled
         fullScreenDisplays = displays
+        borderlessLayers = layers
         refreshFullScreenCover()
     }
 
-    /// 「全屏时隐藏」:窗口所在屏幕的当前 Space 是全屏 App 时整扇藏起来,切回桌面再摆出来。按 frame 跟各块屏的
-    /// 交叠面积找屏:藏着(orderOut)的窗口 `screen` 不可靠(同迷你窗,07 章决策 142)。
+    /// 「全屏时隐藏」:窗口所在屏幕被全屏占着(原生全屏 Space,或前台 App 的无边框全屏)时整扇藏起来,切回桌面再摆出来。
+    /// 按 frame 跟各块屏的交叠面积找屏:藏着(orderOut)的窗口 `screen` 不可靠(同迷你窗,07 章决策 142)。
+    /// 没开「全屏时隐藏」时,所在屏被无边框全屏盖着就抬到那扇窗口上面一层,盖着的走了回到 `.floating`(04 章决策 118)。
     private func refreshFullScreenCover() {
+        if let window {
+            let layer = FullScreenSpaceMonitor.borderlessLayer(for: window.frame, in: borderlessLayers)
+            let level = BorderlessFullScreen.raisedLevel(base: NSWindow.Level.floating.rawValue, coveringLayer: layer,
+                                                         hideInFullScreen: fullScreenHideEnabled)
+            if window.level.rawValue != level { window.level = NSWindow.Level(rawValue: level) }
+        }
         var covered = false
         if fullScreenHideEnabled, let frame = window?.frame {
             let screen = NSScreen.screens.max { a, b in

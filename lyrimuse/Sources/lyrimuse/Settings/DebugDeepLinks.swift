@@ -410,6 +410,9 @@ enum DebugDeepLinks {
             LocalPlaybackSource.shared.simulationChanged()
         case let .scrobbleHold(minutes, id):
             applyScrobbleHold(minutes: minutes, id: id)
+        case let .fullScreenGame(layer):
+            FullScreenSpaceMonitor.shared.injectGameWindow(layer: layer)
+            logger.notice("debug fullscreen game layer \(layer.map(String.init) ?? "off", privacy: .public)")
         case let .menuBarCenter(center, ignoreNotch, screen, hover, click):
             if let ignoreNotch { MenuBarCenterLyrics.ignoresNotchForDebug = ignoreNotch }
             if let center { AppSettings.shared.menuBarLyricsPlacement = center ? .screenCenter : .statusItem }
@@ -522,6 +525,11 @@ enum DebugDeepLinks {
             if let notch { AutoHideItem.whenNoLyrics.binding(for: .notch).wrappedValue = notch }
             if let mini { AppSettings.shared.lyricsWindowMiniHideWhenNoLyrics = mini }
             logger.notice("debug no-lyrics hide overlay=\(String(describing: overlay), privacy: .public) notch=\(String(describing: notch), privacy: .public) mini=\(String(describing: mini), privacy: .public)")
+        case let .fullScreenHide(overlay, notch, mini):
+            if let overlay { AppSettings.shared.overlayHideInFullScreen = overlay }
+            if let notch { AppSettings.shared.notchHideInFullScreen = notch }
+            if let mini { AppSettings.shared.lyricsWindowMiniHideInFullScreen = mini }
+            logger.notice("debug fullscreen hide overlay=\(String(describing: overlay), privacy: .public) notch=\(String(describing: notch), privacy: .public) mini=\(String(describing: mini), privacy: .public)")
         case let .noLyricsTitle(overlay, menuBar):
             if let overlay { AppSettings.shared.overlayShowsTitleWhenNoLyrics = overlay }
             if let menuBar { AppSettings.shared.menuBarShowsTitleWhenNoLyrics = menuBar }
@@ -663,6 +671,8 @@ enum DebugDeepLinks {
                 "onActiveSpace": w.isOnActiveSpace,
                 "occlusionVisible": w.occlusionState.contains(.visible),
                 "level": w.level.rawValue,
+                // 隐身压着的窗口回到桌面以上时的层级(置顶、抬层照记);没压着是 null。
+                "levelWhenShown": WindowActivation.levelBeforeHiding(w).map { $0.rawValue as Any } ?? NSNull(),
                 // `screencapture -x -o -l <windowNumber>` 用的窗口号;invisible = 隐身开窗压在墙纸后面(14 章决策 218)。
                 "windowNumber": w.windowNumber,
                 "invisible": WindowActivation.isHidden(w),
@@ -680,6 +690,11 @@ enum DebugDeepLinks {
             "menuBarCenter": MenuBarStatusItem.shared.centerDebugState,
             "notch": NotchLyricsWindowController.shared.debugState,
             "realAudio": RealAudioMeter.shared.debugState,
+            // 被全屏占着的屏(原生 + 无边框)、无边框全屏的层级、`debug/fullscreen-game` 注入的层级。
+            "fullScreen": ["displays": FullScreenSpaceMonitor.shared.fullScreenDisplays.sorted(),
+                           "borderlessLayers": FullScreenSpaceMonitor.shared.borderlessLayers,
+                           "injectedGameLayer": FullScreenSpaceMonitor.shared.injectedGameLayer.map { $0 as Any } ?? NSNull()]
+                as [String: Any],
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,

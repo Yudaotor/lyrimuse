@@ -680,6 +680,12 @@ private final class LyricsWindowController: ObservableObject {
     private var userRepositioned = false
     private var willMoveObserver: NSObjectProtocol?
     private var screenParametersObserver: NSObjectProtocol?
+    /// 迷你面板置顶时的抬层(`pinnedLevel(of:)`):无边框全屏层级和迷你「全屏时隐藏」存订阅收到的值(willSet 坑),
+    /// 面板换屏时按存下的值重算。
+    private var gameLevelObserver: AnyCancellable?
+    private var gameScreenObserver: NSObjectProtocol?
+    private var borderlessLayers: [String: Int] = [:]
+    private var miniHideInFullScreen = false
 
     // MARK: - 窗口位置/尺寸/所在屏幕的持久化
     //
@@ -1173,6 +1179,7 @@ private final class LyricsWindowController: ObservableObject {
         let isMiniPanel = window is LyricsMiniPanel
         if isMiniPanel {
             isMini = true
+            observeGameLevel(window)
             setAlwaysOnTop(true)
         } else {
             LyricsWindowSession.sceneWindow = window
@@ -1480,11 +1487,45 @@ private final class LyricsWindowController: ObservableObject {
     private func setAlwaysOnTop(_ on: Bool) {
         guard let window else { return }
         isAlwaysOnTop = on
-        let level: NSWindow.Level = on ? .floating : .normal
+        let level: NSWindow.Level = on ? pinnedLevel(of: window) : .normal
         // 变形动画期间真窗口藏在桌面层级以下,层级等动画收尾一起还(见 LyricsWindowFormMorph.levelAfterMorph)。
         if formMorph.isRunning { formMorph.levelAfterMorph = level } else { WindowActivation.setLevel(level, of: window) }
         // 迷你跨桌面、浮在全屏上跟着置顶走,当场补,不等下一次 didUpdate(07 章决策 134)。
         Self.enforceSpaceBehavior(window, mini: isMini, floating: on)
+    }
+
+    /// 置顶时的层级:迷你面板所在屏被前台 App 的无边框全屏盖着、没开迷你「全屏时隐藏」时抬到那扇窗口上面一层,
+    /// 其余是 `.floating`。完整尺寸那扇不抬(04 章决策 118)。
+    private func pinnedLevel(of window: NSWindow) -> NSWindow.Level {
+        guard window is LyricsMiniPanel else { return .floating }
+        let layer = FullScreenSpaceMonitor.borderlessLayer(for: window.frame, in: borderlessLayers)
+        return NSWindow.Level(rawValue: BorderlessFullScreen.raisedLevel(
+            base: NSWindow.Level.floating.rawValue, coveringLayer: layer, hideInFullScreen: miniHideInFullScreen))
+    }
+
+    /// 迷你面板挂上来时订阅无边框全屏层级和迷你「全屏时隐藏」,两路都从 sink 参数拿;面板换屏时重算。
+    private func observeGameLevel(_ window: NSWindow) {
+        gameLevelObserver = FullScreenSpaceMonitor.shared.$borderlessLayers
+            .combineLatest(AppSettings.shared.$lyricsWindowMiniHideInFullScreen)
+            .sink { [weak self] layers, hide in
+                self?.borderlessLayers = layers
+                self?.miniHideInFullScreen = hide
+                self?.refreshPinnedLevel()
+            }
+        if let gameScreenObserver { NotificationCenter.default.removeObserver(gameScreenObserver) }
+        gameScreenObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeScreenNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshPinnedLevel() }
+        }
+    }
+
+    /// 置顶着的迷你面板按当下的无边框全屏重摆层级。形态切换的动画期间不动:交接收尾按 `setAlwaysOnTop` 重算。
+    private func refreshPinnedLevel() {
+        guard let window, window is LyricsMiniPanel, isAlwaysOnTop, !formMorph.isRunning else { return }
+        let level = pinnedLevel(of: window)
+        guard (WindowActivation.levelBeforeHiding(window) ?? window.level) != level else { return }
+        WindowActivation.setLevel(level, of: window)
     }
 
     /// 真·原生全屏进行中(自己的 Space、三指横滑)。与伪全屏 isActive 是两个独立状态:
@@ -1582,7 +1623,7 @@ private final class LyricsWindowController: ObservableObject {
                          exitFullScreenObserver, fullScreenCapabilityObserver, frameObserver, resizeObserver,
                          liveResizeStartObserver, liveResizeEndObserver, occlusionObserver,
                          terminateObserver, formRequestObserver, willMoveObserver,
-                         screenParametersObserver].compactMap({ $0 }) + fullScreenTransitionObservers {
+                         screenParametersObserver, gameScreenObserver].compactMap({ $0 }) + fullScreenTransitionObservers {
             NotificationCenter.default.removeObserver(observer)
         }
         // coverageMonitor 随本对象释放,自己的 deinit 会停表。

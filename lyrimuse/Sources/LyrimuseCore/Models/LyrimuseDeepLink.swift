@@ -137,6 +137,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case editNotifyChannel(id: String?)
         /// 账号配置按内存里的样子原样保存一次,跟账号页自动保存走同一条 `ConfigStore.save()`(`debug/config-save`)。
         case saveConfig
+        /// 当作前台 App 有一扇这个层级的窗口铺满每块屏(游戏的无边框全屏),悬浮歌词、迷你窗按它抬层,三处「全屏时隐藏」
+        /// 按它判全屏:`debug/fullscreen-game?layer=26`,`off=1` 撤掉(nil)。不读真实窗口、不开窗,见 04 章决策 118。
+        case fullScreenGame(layer: Int?)
         /// 当作屏幕刚锁上:拆掉关着、等锁屏再拆的窗口内容(`debug/release-closed-windows`,同 `ClosedWindowContent.releaseDeferred`)。
         case releaseClosedWindows
         /// 歌词管理的列表做一个动作,做完把列表此刻的样子记进日志(`debug/manager-list?op=<动作>`),验列表、量主线程停顿用;
@@ -306,6 +309,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 悬浮歌词「纯音乐/无歌词时隐藏」、灵动岛「纯音乐/无歌词时收起歌词行」、迷你歌词窗口「纯音乐/无歌词时隐藏」,跟设置页走同三个设置
         /// (`debug/no-lyrics-hide?overlay=0|1&notch=0|1&mini=0|1`,至少带一个)。
         case noLyricsHide(overlay: Bool?, notch: Bool?, mini: Bool?)
+        /// 悬浮歌词、灵动岛、迷你歌词窗口的「全屏时隐藏」,跟设置页走同三个设置
+        /// (`debug/fullscreen-hide?overlay=0|1&notch=0|1&mini=0|1`,至少带一个)。
+        case fullScreenHide(overlay: Bool?, notch: Bool?, mini: Bool?)
         /// 悬浮歌词、菜单栏的「无歌词时显示歌名」,跟设置页走同两个设置(`debug/no-lyrics-title?overlay=0|1&menubar=0|1`,
         /// 至少带一个)。
         case noLyricsTitle(overlay: Bool?, menuBar: Bool?)
@@ -611,6 +617,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             }
         case ("debug", "/config-save"):
             self = .debug(.saveConfig)
+        case ("debug", "/fullscreen-game"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.fullScreenGame(layer: nil))
+            } else {
+                guard let layer = value("layer").flatMap(Int.init), (0...Int(Int32.max)).contains(layer) else { return nil }
+                self = .debug(.fullScreenGame(layer: layer))
+            }
         case ("debug", "/release-closed-windows"):
             self = .debug(.releaseClosedWindows)
         case ("debug", "/manager-list"):
@@ -993,7 +1006,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let menuBar = value("menubar").flatMap(Self.parseBool)
             guard overlay != nil || notch != nil || menuBar != nil else { return nil }
             self = .debug(.rainbow(overlay: overlay, notch: notch, menuBar: menuBar))
-        case ("debug", "/capture-hide"), ("debug", "/ad-hide"), ("debug", "/no-lyrics-hide"):
+        case ("debug", "/capture-hide"), ("debug", "/ad-hide"), ("debug", "/no-lyrics-hide"), ("debug", "/fullscreen-hide"):
             let overlay = value("overlay").flatMap(Self.parseBool)
             let notch = value("notch").flatMap(Self.parseBool)
             let mini = value("mini").flatMap(Self.parseBool)
@@ -1001,6 +1014,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             switch path {
             case "/capture-hide": self = .debug(.captureHide(overlay: overlay, notch: notch, mini: mini))
             case "/ad-hide": self = .debug(.adHide(overlay: overlay, notch: notch, mini: mini))
+            case "/fullscreen-hide": self = .debug(.fullScreenHide(overlay: overlay, notch: notch, mini: mini))
             default: self = .debug(.noLyricsHide(overlay: overlay, notch: notch, mini: mini))
             }
         case ("debug", "/no-lyrics-title"):
@@ -1271,6 +1285,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/notify-channel"
                 if let id { components.queryItems = [URLQueryItem(name: "id", value: id)] }
             case .saveConfig: components.path = "/config-save"
+            case let .fullScreenGame(layer):
+                components.path = "/fullscreen-game"
+                components.queryItems = [layer.map { URLQueryItem(name: "layer", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
             case .releaseClosedWindows: components.path = "/release-closed-windows"
             case let .managerList(op):
                 components.path = "/manager-list"
@@ -1571,10 +1588,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let notch { items.append(URLQueryItem(name: "notch", value: notch ? "1" : "0")) }
                 if let menuBar { items.append(URLQueryItem(name: "menubar", value: menuBar ? "1" : "0")) }
                 components.queryItems = items
-            case let .captureHide(overlay, notch, mini), let .adHide(overlay, notch, mini), let .noLyricsHide(overlay, notch, mini):
+            case let .captureHide(overlay, notch, mini), let .adHide(overlay, notch, mini), let .noLyricsHide(overlay, notch, mini),
+                 let .fullScreenHide(overlay, notch, mini):
                 switch command {
                 case .captureHide: components.path = "/capture-hide"
                 case .adHide: components.path = "/ad-hide"
+                case .fullScreenHide: components.path = "/fullscreen-hide"
                 default: components.path = "/no-lyrics-hide"
                 }
                 var items: [URLQueryItem] = []

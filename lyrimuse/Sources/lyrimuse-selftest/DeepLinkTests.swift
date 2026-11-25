@@ -258,6 +258,18 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/scrobble-hold?minutes=45&id=pe-1"), .debug(.scrobbleHold(minutes: 45, id: "pe-1")),
                     "debug: 测试期开关开 45 分钟")
         expectEqual(link("lyrimuse://debug/scrobble-hold"), .debug(.scrobbleHold(minutes: 30, id: nil)), "debug: 测试期开关不带分钟按默认")
+        expectEqual([link("lyrimuse://debug/fullscreen-game?layer=26"), link("lyrimuse://debug/fullscreen-game?off=1"),
+                     link("lyrimuse://debug/fullscreen-game?layer=26&off=1"), link("lyrimuse://debug/fullscreen-game?layer=2147483628"),
+                     link("lyrimuse://debug/fullscreen-game"), link("lyrimuse://debug/fullscreen-game?layer=-1"),
+                     link("lyrimuse://debug/fullscreen-game?layer=x")],
+                    [.debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)), .debug(.fullScreenGame(layer: nil)),
+                     .debug(.fullScreenGame(layer: 2147483628)), nil, nil, nil],
+                    "debug: 假无边框全屏窗口认层级和 off=1,没带层级、负数、不是数都不认")
+        expectEqual([link("lyrimuse://debug/fullscreen-hide?overlay=1&notch=0&mini=1"), link("lyrimuse://debug/fullscreen-hide?mini=0"),
+                     link("lyrimuse://debug/fullscreen-hide"), link("lyrimuse://debug/fullscreen-hide?overlay=maybe")],
+                    [.debug(.fullScreenHide(overlay: true, notch: false, mini: true)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: false)),
+                     nil, nil],
+                    "debug: 三处全屏时隐藏一起设或只设一处,一个都没带、取值认不出都不认")
         expectEqual(link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1"), .debug(.scrobbleHold(minutes: 0, id: "pe-1")),
                     "debug: 收掉一条测试期开关")
         expectEqual(link("lyrimuse://debug/scrobble-hold?off=1"), .debug(.scrobbleHold(minutes: 0, id: nil)), "debug: 收掉全部测试期开关")
@@ -1236,6 +1248,8 @@ func runDeepLinkTests() {
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
+            .debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)),
+            .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
         ] + LyrimuseAction.allCases.map { .action($0, on: nil, stepSeconds: nil) }
         for value in all {
