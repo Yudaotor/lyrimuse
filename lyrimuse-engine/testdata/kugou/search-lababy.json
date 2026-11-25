@@ -1,0 +1,1070 @@
+{
+ "status": 1,
+ "errcode": 0,
+ "data": {
+  "info": [
+   {
+    "hash": "459081b80cbae362cb5dc226353504eb",
+    "320hash": "45d01723e2972f5e9dd736f1b23bbdbb",
+    "sqhash": "49062f8b23c4212174161519cb86697c",
+    "songname": "Summer Of Love",
+    "singername": "Shawn Mendes、Tainy",
+    "album_name": "Summer Of Love",
+    "album_id": "48156583",
+    "duration": 184,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101163113304400.jpg"
+    },
+    "group": [
+     {
+      "hash": "e077bb748c7c3c98488ab310ca08fc62",
+      "320hash": "ecb8604339b3deaddb3d1335c2828578",
+      "sqhash": "6666b6394b63661f9bd00566d51f34b4",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Love Is In The Air...",
+      "album_id": "49039410",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250425/20250425112139655585.jpg"
+      }
+     },
+     {
+      "hash": "c4ab3cf2e489baedf07a9eb10af5cd75",
+      "320hash": "fa44d63c1170f80c577fc500b7ae7d41",
+      "sqhash": "43d9bed384e4257028c955534aad02d4",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Running Hits 2022 (Explicit)",
+      "album_id": "50514293",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241213/20241213075603735461.jpg"
+      }
+     },
+     {
+      "hash": "f35fcd2623c8ec7a666e96c611c7472e",
+      "320hash": "356c0afff0e6bfb30e3833a7c0e43143",
+      "sqhash": "257067a4f96a2c3ef083117395392f35",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Kids Hits 2022",
+      "album_id": "51028790",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260607/20260607005233409973.jpg"
+      }
+     },
+     {
+      "hash": "4cd34aff2fd0c036e78f61e3b15678fe",
+      "320hash": "2b4086823c9db42fceef4b6032c99cf0",
+      "sqhash": "5a4e1ec7f167a89341d7a2b26f8e3fc8",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Caturday (Explicit)",
+      "album_id": "55494026",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101172849397533.jpg"
+      }
+     },
+     {
+      "hash": "5bd3d5c9b15b03efd64ff74f5cd8c1b6",
+      "320hash": "3b80a085faf5123b5ff43130a39dbef7",
+      "sqhash": "47c67b0e5b71737286f23b902c4ef227",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Summer 2022 (Explicit)",
+      "album_id": "56223241",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221110107415326.jpg"
+      }
+     },
+     {
+      "hash": "b611707cb77b065323bbd704da2cf6a9",
+      "320hash": "8428a8bbb537d826e98c83456f096726",
+      "sqhash": "b33afe31d260703800c15b9772aa4bea",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Viral Hits 2022 (Explicit)",
+      "album_id": "56722931",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251208/20251208194023513870.jpg"
+      }
+     },
+     {
+      "hash": "4c65dab24bec92a489ed0ff7f07226e4",
+      "320hash": "e830b004f06e7b028acf5c39bc237260",
+      "sqhash": "55b4b6937067794f5350d83df9d86e70",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Jogging Music 2022 (Explicit)",
+      "album_id": "56722914",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241108/20241108080301896577.jpg"
+      }
+     },
+     {
+      "hash": "9521182f2884cc65908162eca22581c0",
+      "320hash": "d4476cd8ef50153dabe7320c93cc582b",
+      "sqhash": "5eb4abe87abb443db67c4dd1ebb47b8c",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Summer Vibes 2022 (Explicit)",
+      "album_id": "56834317",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251208/20251208195042221080.jpg"
+      }
+     },
+     {
+      "hash": "3030eacfaffd382359612d345998d654",
+      "320hash": "ba752a249b5733d8b4257bd2b8867a95",
+      "sqhash": "e3c011e72c526a1a9a98c44d826a9547",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "工作摸鱼随身听 (Explicit)",
+      "album_id": "56795896",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101173946882154.jpg"
+      }
+     },
+     {
+      "hash": "16f5136f7e21f5cf65021d8c5ac1dcaa",
+      "320hash": "19b1b6d377c7ba455a1da0589a71321a",
+      "sqhash": "9de819543a8ca41f37defd524080225c",
+      "songname": "Summer Of Love",
+      "singername": "Shawn Mendes、Tainy",
+      "album_name": "Summer Hits 2022 (Explicit)",
+      "album_id": "56856854",
+      "duration": 184,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221110601466299.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "2dcff1dad4a91faf53af2b64cd446ca6",
+    "320hash": "434cc4ec2e875c83590040bfade34a2e",
+    "sqhash": "861a4b14462780dbd435903f8c2572af",
+    "songname": "I Can't Get Enough",
+    "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+    "album_name": "I Can’t Get Enough",
+    "album_id": "16097054",
+    "duration": 158,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210809/20210809085512875131.jpg"
+    },
+    "group": [
+     {
+      "hash": "342bd67cde52ac1ce5010cfdb9f3c583",
+      "320hash": "61c6a2f5cb3b232f4fcd90b8e4e03d71",
+      "sqhash": "31f0128617b91cb07f4f54ae30a2d53f",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Farsangi Party 2021 (Explicit)",
+      "album_id": "41178767",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101155916824044.jpg"
+      }
+     },
+     {
+      "hash": "42561df1caae09c6c0ed9a2511675ac0",
+      "320hash": "2a5039b6eb1f5e81156eda73e391285a",
+      "sqhash": "30831263c6aaaa99ea172a445e0c01ff",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Love Songs 2021 (Explicit)",
+      "album_id": "45319709",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241206/20241206090502493358.jpg"
+      }
+     },
+     {
+      "hash": "46336b309a0d911d449c6f93d1eeaad3",
+      "320hash": "a36d333c25c5f53ac3fc8f2b1290f487",
+      "sqhash": "8a348b26c4747aa8150af98df0683c49",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Latino Hits 2021 (Explicit)",
+      "album_id": "42678860",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221092414809793.jpg"
+      }
+     },
+     {
+      "hash": "8ee6b14709991e3381e99516693912a4",
+      "320hash": "a81f9f8b1cc2cc7c2d07dbf653c61c91",
+      "sqhash": "04bcbf62d7daaf53f839a2e74f637096",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Family Pool Party (Explicit)",
+      "album_id": "47675272",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101170317467759.jpg"
+      }
+     },
+     {
+      "hash": "840d9bb73c09b8f2be824b70ba1814c4",
+      "320hash": "9f99536fdb62089205432bccd07906a0",
+      "sqhash": "000ebf173e1a2aa28fb9985659166b48",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Summer Mix (Explicit)",
+      "album_id": "48732893",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20221008/20221008082114255208.jpg"
+      }
+     },
+     {
+      "hash": "792276a2f540ca33f4e699053e4739f5",
+      "320hash": "357e7ca8e76a1c647af98f898fa72f74",
+      "sqhash": "2ea0e3c62aa35100b0b54b064713d461",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Kinder Pool Party (Explicit)",
+      "album_id": "48849787",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101173458883004.jpg"
+      }
+     },
+     {
+      "hash": "cdcb120148d36bd0a4a105ead2f5700a",
+      "320hash": "6070f99da219163c3611a76080a42485",
+      "sqhash": "de7cd268e1e3b616947e8c228c3d088b",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Summer 2022 (Explicit)",
+      "album_id": "56223241",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221110107415326.jpg"
+      }
+     },
+     {
+      "hash": "a81f19b2669291ec8869040075aef5a6",
+      "320hash": "61c6fd27efc6b905895ab803cf961b33",
+      "sqhash": "a74d2739e31c670aefdccff1d092c41e",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Summerhits 2022 (Explicit)",
+      "album_id": "58371325",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101174759441898.jpg"
+      }
+     },
+     {
+      "hash": "8ac2e5824241443a4f530d5142619096",
+      "320hash": "1c6641ff9610b855fdd495ea15006818",
+      "sqhash": "0860e1ab6f487cee667f79ab7f8784b2",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Selena Gomez、J Balvin、Tainy",
+      "album_name": "Reunión de compañeros de colegio (Explicit)",
+      "album_id": "71997829",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250307/20250307093902290863.jpg"
+      }
+     },
+     {
+      "hash": "0b58fac2523392481e6b2267e22ddbb7",
+      "320hash": "358e3b3dd7ea5b0cd65ef3aa8e26d2e1",
+      "sqhash": "8203819715bfa41b4dbebd66ca778983",
+      "songname": "I Can't Get Enough",
+      "singername": "benny blanco、Tainy、Selena Gomez、J Balvin",
+      "album_name": "Music Baby! Pop Vol. 5 (Explicit)",
+      "album_id": "77926355",
+      "duration": 158,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251018/20251018040131157984.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "7ac9dbcbd611d567df9489b42b8e1e15",
+    "320hash": "fa6ed7f475803da518dacca059610e62",
+    "sqhash": "097ad52963c1e38bd4e509ad2ab80d3a",
+    "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+    "singername": "Tainy、J Balvin",
+    "album_name": "Verano Latino Hits 2020 (Explicit)",
+    "album_id": "38613435",
+    "duration": 157,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221074402217219.jpg"
+    },
+    "group": [
+     {
+      "hash": "dfe5f65d9776b82c3fe4141080711161",
+      "320hash": "f3dcc13a1f4260a6c87bf8b8b080c8c6",
+      "sqhash": "b8d2404dcbaa511bc0f4c7f7141767b3",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "The SpongeBob Movie: Sponge On The Run (Original Motion Picture Soundtrack)",
+      "album_id": "42255061",
+      "duration": 159,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210305/20210305091302935406.jpg"
+      }
+     },
+     {
+      "hash": "fe87d38a0bddbadbd8aab7791d2e7dcb",
+      "320hash": "5d58d21a511bdd6491f1b5ba2c9ac280",
+      "sqhash": "1212eb3c95c64b1853659b18d56d622c",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Hits 2020 (Explicit)",
+      "album_id": "39673277",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221082911153332.jpg"
+      }
+     },
+     {
+      "hash": "e4f8d1e722e0e31a65653486c76b2c6a",
+      "320hash": "080081e831ed12ab2f8e6dfd73896d35",
+      "sqhash": "3766f34bde6d8117bc0070c7c8b38152",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Vibras Veraniegas",
+      "album_id": "41039276",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210108/20210108084803512122.jpg"
+      }
+     },
+     {
+      "hash": "0309ab62afb8e3f2e691f5ab8eb6700d",
+      "320hash": "6c6638429766bb4ab6c2e4809868b74a",
+      "sqhash": "3d2247b86eaf96c61d90ed51ce039909",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Latino Hits 2021 (Explicit)",
+      "album_id": "42678860",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221092414809793.jpg"
+      }
+     },
+     {
+      "hash": "7232a7e77a16d3641b4e7d0901559789",
+      "320hash": "0932edc475a27ebf29251e1373889b0e",
+      "sqhash": "fbee0f080a97191a0c06222a63dfc307",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Hits regaetón 2021 (Explicit)",
+      "album_id": "44720680",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221094101569199.jpg"
+      }
+     },
+     {
+      "hash": "dde9bce41f26d9c27c2f57d745511762",
+      "320hash": "e2a671e93cc2e3de052abb6bf5666ae9",
+      "sqhash": "c622fa255c375394798b30051bd208b2",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Kids Reggae",
+      "album_id": "47103482",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261017/20261017054601414980.jpg"
+      }
+     },
+     {
+      "hash": "9a063406658b289cff2c2fd653a0257d",
+      "320hash": "5106f9504b0a448214261463d5d3a677",
+      "sqhash": "97b8e6ec404ea7683197f47031c98c21",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Noche de Disfraces y Perreo (Explicit)",
+      "album_id": "49955896",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250102/20250102060853810941.jpg"
+      }
+     },
+     {
+      "hash": "19faae3fe62546e9a95f83d53e5333a0",
+      "320hash": "cd3d626d347fe3fa35a535890c6aa681",
+      "sqhash": "eb630c518031262d91cdc3e089de209e",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Viral Top (Explicit)",
+      "album_id": "52088491",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250410/20250410084601787243.jpg"
+      }
+     },
+     {
+      "hash": "7865d9410bded561b986fdab6e5150c3",
+      "320hash": "9f54a7c692fa705bbed1e45b63374255",
+      "sqhash": "a5dcfee11b8a98d10b156a52c0739abd",
+      "songname": "Agua (Music From \"Sponge On The Run\" Movie)",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Se prende el PARTY (Explicit)",
+      "album_id": "52087561",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241231/20241231211203166787.jpg"
+      }
+     },
+     {
+      "hash": "22100c5ec938935bbeb7d4dbc28b4b84",
+      "320hash": "e477d50fb87286978c50ffb6cc15876e",
+      "sqhash": "22a0ed40e1b21a026c84448823c2abde",
+      "songname": "Agua",
+      "singername": "Tainy、J Balvin",
+      "album_name": "Perreo y Antifaz (Explicit)",
+      "album_id": "49953636",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221102503572819.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "505da8c743ee392bde97d11ca6e59ba3",
+    "320hash": "9bde81cb840d80ed39d0c2d09c7d2ba2",
+    "sqhash": "cd0d0639619cb27db21c50ed35a41f3c",
+    "songname": "Fuego",
+    "singername": "DJ Snake、Sean Paul、Anitta、Tainy",
+    "album_name": "Carte Blanche (Explicit)",
+    "album_id": "25879025",
+    "duration": 195,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210824/20210824122739853377.jpg"
+    }
+   },
+   {
+    "hash": "bde40446a593de1357269692325cc8a7",
+    "320hash": "e17c2447841ee69933df1b4bc781e070",
+    "sqhash": "fda651bab98d0d92ee065a5d7334de8c",
+    "songname": "Oh Na Na",
+    "singername": "Camila Cabello、Myke Towers、Tainy",
+    "album_name": "Oh Na Na",
+    "album_id": "49865093",
+    "duration": 203,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20211027/20211027074405403005.jpg"
+    }
+   },
+   {
+    "hash": "a65453425f035455932cfbcb7369f7c2",
+    "320hash": "20980487d120eb301b54992b6f2883f1",
+    "sqhash": "9716106a8a9983ff8d49c9aeea8f25c2",
+    "songname": "Un Día (One Day)",
+    "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+    "album_name": "Future Nostalgia (The Moonlight Edition) [Explicit]",
+    "album_id": "41712116",
+    "duration": 231,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20231111/20231111050404772530.jpg"
+    },
+    "group": [
+     {
+      "hash": "9af5fd4bb6dd28284bb5e7ef959033ad",
+      "320hash": "1bceeec6b93821d599f8ffcdedd2ef9e",
+      "sqhash": "309ce1880a43a961d096d8c4c1e30ece",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Summer Vacation",
+      "album_id": "38779528",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221075024608420.jpg"
+      }
+     },
+     {
+      "hash": "e3a7d2e69d87e4d1839515bd03929853",
+      "320hash": "fc7ebb729e9e9067a086d02781d09a16",
+      "sqhash": "78cf18a60df9a014a8516e78792b7613",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Trending Now Volume 9 (Explicit)",
+      "album_id": "39653501",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230112/20230112064528881081.jpg"
+      }
+     },
+     {
+      "hash": "1631f5bfd5b182fc4a10db53a5c7f0d2",
+      "320hash": "cf1b13eb0a11232abccc934bb98c7061",
+      "sqhash": "e6ca18209caf19869212b71dbbbff485",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Pop Sin Límites (Explicit)",
+      "album_id": "39594022",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251111/20251111234112805280.jpg"
+      }
+     },
+     {
+      "hash": "79b263e55ed76fc50529b2b797093c05",
+      "320hash": "14ecc71e257f585a24ded1696b8939e0",
+      "sqhash": "af81cd165ca3a349a0fc5dd448195557",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "HITS AUTOMNE 2020 (Explicit)",
+      "album_id": "39922566",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101163238354847.jpg"
+      }
+     },
+     {
+      "hash": "9b6723c0a0e0d3e41acc7df05828bd9d",
+      "320hash": "458bf16b87450801572c3c0d9c5464da",
+      "sqhash": "b10c4d8aaffef958b6801e017eade077",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Massive Hits (Explicit)",
+      "album_id": "41509348",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221090610211583.jpg"
+      }
+     },
+     {
+      "hash": "dc0e445358f755d81dd3c81bf80bc1b8",
+      "320hash": "ec9bde406372183e34347e9bb710be4f",
+      "sqhash": "9b58d4edc4a1a666927a5740384ae1e6",
+      "songname": "Un Día (One Day)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Future Nostalgia (The Moonlight Edition) [Explicit]",
+      "album_id": "41712117",
+      "duration": 231,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20231111/20231111050406954147.jpg"
+      }
+     },
+     {
+      "hash": "79ae13ce7c35524641055f027db9eda8",
+      "320hash": "966ed6bbf853f38e120bc75b14db0007",
+      "sqhash": "73fa598246079a84bee693d28fe3e66e",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Latino Hits 2021 (Explicit)",
+      "album_id": "42678860",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221092414809793.jpg"
+      }
+     },
+     {
+      "hash": "4dea3739118fed5704ef6183b16ad0de",
+      "320hash": "2f11c4d05d35f7c24c035dfba5caedf9",
+      "sqhash": "1a3d9ccbc79c14831b3da857c7573233",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Car Music (Explicit)",
+      "album_id": "42971406",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221092602298730.jpg"
+      }
+     },
+     {
+      "hash": "8bf4b837bf3446f37d8758019f183dd5",
+      "320hash": "f5db7826cc7b92ec180dff87c5615785",
+      "sqhash": "6bef739e1f889618c5dd05690649e9bd",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "Summer 2021 (Explicit)",
+      "album_id": "48485781",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101165805103197.jpg"
+      }
+     },
+     {
+      "hash": "227849085672a01697acf4104197ab9b",
+      "320hash": "bb701e18f744372cba82ab7628d66549",
+      "sqhash": "bc6b8b22e24a471ac3c4510c2e918115",
+      "songname": "UN DIA (ONE DAY)",
+      "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+      "album_name": "TUBES 2020",
+      "album_id": "40298569",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20201125/20201125100833398431.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "6817d227c7c4144e28bce18cbf93ed9f",
+    "320hash": "bb701e18f744372cba82ab7628d66549",
+    "sqhash": "919e275ce8296c39c91a741762f1fbe7",
+    "songname": "UN DIA (ONE DAY)",
+    "singername": "J Balvin、Dua Lipa、Bad Bunny、Tainy",
+    "album_name": "UN DIA (ONE DAY)",
+    "album_id": "38625830",
+    "duration": 232,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200724/20200724081210586003.jpg"
+    }
+   },
+   {
+    "hash": "ad9129dbf5d31f38169e4fc8805f5444",
+    "320hash": "f08c84dc776529f8cb5e43ad4f952a93",
+    "sqhash": "303adaa2409b278c87e6314da888c7b5",
+    "songname": "Button",
+    "singername": "Maroon 5、Anuel AA、Tainy",
+    "album_name": "JORDI (Deluxe) [Explicit]",
+    "album_id": "45492256",
+    "duration": 164,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250807/20250807032640168258.jpg"
+    },
+    "group": [
+     {
+      "hash": "c96fe12a7d98671f1e455500b4c634ec",
+      "320hash": "0631746fc89d23f3177c85a99bea660a",
+      "sqhash": "303adaa2409b278c87e6314da888c7b5",
+      "songname": "Button",
+      "singername": "Maroon 5、Anuel AA、Tainy",
+      "album_name": "JORDI (Deluxe)",
+      "album_id": "45474535",
+      "duration": 164,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250807/20250807022641858118.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "8176c9558487a22c6bf87eee38bc12e5",
+    "320hash": "65a3731d56bcc97ffff78accb592b6b3",
+    "sqhash": "e5a9c5bb369aee2ca8796b07b76c0d15",
+    "songname": "Agua (MusicFrom\"SpongeOnTheRun\"Movie)",
+    "singername": "Tainy",
+    "album_name": "Reggaeton Pegajoso Vol. 5",
+    "album_id": "52189701",
+    "duration": 157,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220107/20220107090705458156.jpg"
+    },
+    "group": [
+     {
+      "hash": "dbcf5f66606bdbcec10d6a020d3b3320",
+      "320hash": "4e65ccf4d510cb88144bc2bed5b4555c",
+      "sqhash": "60d443edb3990f5e151ff8390d44be99",
+      "songname": "Agua",
+      "singername": "Tainy",
+      "album_name": "Flow Con Temperatura (Explicit)",
+      "album_id": "52181699",
+      "duration": 157,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220107/20220107091501969605.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "b6ea1cd9dc64f87c75aed4235689aaf7",
+    "320hash": "4d0806aaf5ef7fbe47bb72391e0349d2",
+    "sqhash": "b3038316e728bf63ee4c9819eb749cd1",
+    "songname": "MOJABI GHOST (Explicit)",
+    "singername": "Tainy、Bad Bunny",
+    "album_name": "DATA (Explicit)",
+    "album_id": "79192909",
+    "duration": 232,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+    },
+    "group": [
+     {
+      "hash": "a97deb43bc01fc1f06e3a49c771e8592",
+      "320hash": "bc30322ea152d925439b4201e2c25067",
+      "sqhash": "b92b6868d896b977f34c211eccf9f1fd",
+      "songname": "MOJABI GHOST (Explicit)",
+      "singername": "Tainy、Bad Bunny",
+      "album_name": "DATA (Explicit)",
+      "album_id": "75323594",
+      "duration": 232,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230616/20230616053700210770.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "7dbeadf5be87b679905bf179a7c84d07",
+    "320hash": "40d45fc0a2a3a33ffd4f0dab7203df45",
+    "sqhash": "ed26263fe6a8be8f928411c32a4dfed7",
+    "songname": "La Baby (8-Bit Tainy, Daddy Yankee, Feid & Sech Emulation)",
+    "singername": "8-Bit Arcade",
+    "album_name": "By Request, Vol. 223",
+    "album_id": "76918621",
+    "duration": 182,
+    "trans_param": {
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230803/20230803131300139338.jpg"
+    }
+   },
+   {
+    "hash": "791501cb3335803dfd176d20ca3d1c8e",
+    "320hash": "0c0174a8d7581debeb5e12b1b96bad34",
+    "sqhash": "6c40cc5f1882784acc822d6dda5a7570",
+    "songname": "La Baby (Originally Performed by Tainy Daddy Yankee Feid & Sech)(Karaoke Version)",
+    "singername": "Backing Business",
+    "album_name": "Pristine Karaoke, Vol. 114",
+    "album_id": "76781017",
+    "duration": 162,
+    "trans_param": {
+     "language": "纯音乐",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230803/20230803130701961233.jpg"
+    }
+   },
+   {
+    "hash": "39d2c3c096444e072194fe9b1e1dcebd",
+    "320hash": "8922aabab15a01f67b5039389c86424a",
+    "sqhash": "a5da8760420b6a0b5e39eb3c4c6b1256",
+    "songname": "LA BABY (Explicit)",
+    "singername": "Tainy、Daddy Yankee、Feid、Sech",
+    "album_name": "LA BABY (Explicit)",
+    "album_id": "75151087",
+    "duration": 182,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221120606703260.jpg"
+    },
+    "group": [
+     {
+      "hash": "c46191618ddbe85120d6d93ed6404eef",
+      "320hash": "7e39519fc7788b958a271537fed59702",
+      "sqhash": "830e4e96c80fbd7ccdf0cb4772ac6074",
+      "songname": "LA BABY",
+      "singername": "Tainy、Daddy Yankee、Feid、Sech",
+      "album_name": "DATA (Explicit)",
+      "album_id": "79192909",
+      "duration": 182,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+      }
+     },
+     {
+      "hash": "8ce99cd4570de6213ae7e2d256d6a8d4",
+      "320hash": "9747c9b2bf58482d587d25d8e7329109",
+      "sqhash": "332b97ceaea56c1cc9b695bc22907579",
+      "songname": "LA BABY",
+      "singername": "Tainy、Daddy Yankee、Feid、Sech",
+      "album_name": "DATA (Explicit)",
+      "album_id": "75323594",
+      "duration": 182,
+      "trans_param": {
+       "language": "西班牙语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230616/20230616053700210770.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "6ef787f2438949274a89c6a67158bdbd",
+    "320hash": "52cdd5342a46b37778f6773b842a6624",
+    "sqhash": "0d80b616b875e3e9171706494ec1e93a",
+    "songname": "LA BABY (instrumental)",
+    "singername": "Tainy",
+    "album_name": "DATA (Instrumental)",
+    "album_id": "81369095",
+    "duration": 182,
+    "trans_param": {
+     "language": "纯音乐",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250102/20250102084611511212.jpg"
+    }
+   },
+   {
+    "hash": "0a500c9ea52f80aec5fbf44cd31f2ee8",
+    "320hash": "fda153e337a797764a031231a6563bc4",
+    "sqhash": "74c6195292b15b2bceaf38180233ba22",
+    "songname": "La Baby",
+    "singername": "Andy Rendón",
+    "album_name": "Soñar",
+    "album_id": "214907333",
+    "duration": 115,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261027/20261027172820276409.jpg"
+    }
+   },
+   {
+    "hash": "8fdd3c9300fcaa198865cec4e538b317",
+    "320hash": "2785be8d27823aecd60bdecd4de42774",
+    "sqhash": "44b62328cfae69e13e2f5a6b2bf54028",
+    "songname": "LA BABY (Explicit)",
+    "singername": "$havalote",
+    "album_name": "• IN BLACK LIK£ BATMAN • (Explicit)",
+    "album_id": "214597946",
+    "duration": 172,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261111/20261111075802183711.jpg"
+    }
+   },
+   {
+    "hash": "a7b81e875e71b87f0793829e86001571",
+    "320hash": "477894caaea2e3487100e2c0db032615",
+    "sqhash": "ed74b6f819cf91218b758069883706c7",
+    "songname": "La baby",
+    "singername": "JMAG、Heavyweight Records",
+    "album_name": "La baby",
+    "album_id": "213062516",
+    "duration": 139,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261008/20261008224651908995.jpg"
+    }
+   },
+   {
+    "hash": "2cba06a9456542cb774545865fb83152",
+    "320hash": "9d62686b61188a5abf550d78c5e8008a",
+    "songname": "La baby",
+    "singername": "Artistas Music.",
+    "album_name": "REVERT BEAT ELCTRO HAUSE",
+    "album_id": "212763335",
+    "duration": 80,
+    "trans_param": {
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261027/20261027003301196969.jpg"
+    }
+   },
+   {
+    "hash": "006e530d444cb0bf326b5c9078cb7176",
+    "320hash": "55245adc3c1dc35decbf71f255740570",
+    "sqhash": "fa524c4d4822078b4c84536ee1a5f862",
+    "songname": "LA BABY (Explicit)",
+    "singername": "Souda Clay",
+    "album_name": "P SEASON (Explicit)",
+    "album_id": "214762868",
+    "duration": 162,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261111/20261111213301747617.jpg"
+    }
+   },
+   {
+    "hash": "d11324e18dd5415debf96a264b8bed9f",
+    "320hash": "eac25a9b9fdb903aad3da099c5017855",
+    "sqhash": "746130f8e59b6a583ddf7a11ef834137",
+    "songname": "LA BABY",
+    "singername": "Yeis 157",
+    "album_name": "KING OF KING",
+    "album_id": "211360150",
+    "duration": 82,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261015/20261015004142113467.jpg"
+    }
+   },
+   {
+    "hash": "096297939cbbea98404a69d7ff8c0ba9",
+    "320hash": "ebdd2ec10fa6111a6373943d65fb1100",
+    "sqhash": "ee7dc795d17b334db0b9b17efa78d3ca",
+    "songname": "La Baby",
+    "singername": "Ayoubb",
+    "album_name": "La Baby",
+    "album_id": "211314959",
+    "duration": 174,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261006/20261006234810561402.jpg"
+    }
+   },
+   {
+    "hash": "b68695a2e91502bb274b18b754cf0fea",
+    "320hash": "226bb984377bc75a4548778d0287946a",
+    "sqhash": "f4806dc7233371951ccfb5cba0642798",
+    "songname": "LA BABY",
+    "singername": "LYMNL",
+    "album_name": "LA BABY",
+    "album_id": "211053514",
+    "duration": 295,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261012/20261012132110295657.jpg"
+    }
+   },
+   {
+    "hash": "6fcc9a495624e0d2b7dc90c530a033fe",
+    "320hash": "183a0c55581fa2f397abea33586237c7",
+    "sqhash": "d88fe3b94395f6a1002cb5dae4e3f8e4",
+    "songname": "KIZAO",
+    "singername": "MILLENNIUM PARADE、Rauw Alejandro、Tainy",
+    "album_name": "KIZAO",
+    "album_id": "106423304",
+    "duration": 220,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241003/20241003184501352824.jpg"
+    }
+   },
+   {
+    "hash": "6d62e11c5c58507e263f42005eb6b2b3",
+    "320hash": "2062c67db1a65b47b83d95e76e0a12bd",
+    "sqhash": "6729429d8334df1fbc4922af0c13606e",
+    "songname": "VOLVER (Explicit)",
+    "singername": "Tainy、Skrillex、Four Tet、Rauw Alejandro",
+    "album_name": "DATA (Explicit)",
+    "album_id": "79192909",
+    "duration": 185,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+    }
+   },
+   {
+    "hash": "90a3d936d271eb9e2b9bc4efb1d02878",
+    "320hash": "c643ada65ed77ce1c3f339a61894eab0",
+    "sqhash": "8b0f9fe46256bc278dde06e078bf2ca7",
+    "songname": "PASIEMPRE (Explicit)",
+    "singername": "Tainy、Arcángel、Jhayco、Myke Towers、Omar Courtz、Arca",
+    "album_name": "DATA (Explicit)",
+    "album_id": "79192909",
+    "duration": 355,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+    }
+   },
+   {
+    "hash": "0c6a4859be9e7d98cc5abcf3a4de5471",
+    "320hash": "78dad5da3ed3216dbba3c9ebb8f329fb",
+    "sqhash": "f18346250f445707b8b0b485e3e4840a",
+    "songname": "Todavía (Explicit)",
+    "singername": "Tainy、Wisin & Yandel",
+    "album_name": "DATA (Explicit)",
+    "album_id": "79192909",
+    "duration": 203,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+    }
+   },
+   {
+    "hash": "0341395de4e5261ecba8b4156c8c7723",
+    "320hash": "2e95d6ffa48090e60d01bb8570193b1a",
+    "sqhash": "1bbcf58e26c8d2a2cebe0a4d19191c8a",
+    "songname": "BUENOS AIRES (Explicit)",
+    "singername": "Tainy、Mora、Zion",
+    "album_name": "DATA (Explicit)",
+    "album_id": "79192909",
+    "duration": 118,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+    }
+   },
+   {
+    "hash": "2d4d99839054d9cdbfbb44901c28f814",
+    "320hash": "fc7d89b398fd202a220347edaf792204",
+    "sqhash": "8c44a249b3a12b315f9ba3f5b1bf6fdc",
+    "songname": "11 Y ONCE (Explicit)",
+    "singername": "Tainy、Sech、E.VAX",
+    "album_name": "DATA (Explicit)",
+    "album_id": "79192909",
+    "duration": 196,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101192528866748.jpg"
+    }
+   },
+   {
+    "hash": "41c98f79e2bc22a7d4622b3bb73451f1",
+    "320hash": "0de81a044b73a74527e869685fec101c",
+    "sqhash": "835b139e944b5d11f3fd0f244afaf2bf",
+    "songname": "obstáculo (Explicit)",
+    "singername": "Tainy、Myke Towers",
+    "album_name": "obstáculo (Explicit)",
+    "album_id": "73891961",
+    "duration": 135,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260121/20260121005111411839.jpg"
+    }
+   },
+   {
+    "hash": "d46b995e91290a0bdc3ffb8ba6b8748b",
+    "320hash": "c53af6de125e223176acc2ee4bd34802",
+    "songname": "¿Cuándo Fue?",
+    "singername": "Rauw Alejandro、Tainy",
+    "album_name": "VICE VERSA (Explicit)",
+    "album_id": "51002226",
+    "duration": 169,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20211208/20211208184504770342.jpg"
+    }
+   }
+  ]
+ }
+}

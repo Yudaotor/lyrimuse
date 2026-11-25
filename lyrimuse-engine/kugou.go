@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"compress/zlib"
 	"context"
 	"encoding/base64"
@@ -15,6 +16,7 @@ import (
 	"math"
 	neturl "net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -395,7 +397,8 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 	// 时才换词。详见 searchTitleVariants 的注释。第二跳(krcs 查 KRC 候选)身份是 hash 认的,keyword 照样
 	// 去掉编号那几层(lyricQueryTitle):带着重录年份这类后缀,同一个 hash 也可能一条候选都不回。
 	var chosen, held *kugouSong
-	var pool []kugouSong
+	// pool:前 kugouSearchPrimaryItems 条都挑不出时给后备闸的整页;siblings:各次搜索的前几条连同 Group,挑中那条没词时从这里找兄弟条目。
+	var pool, siblings []kugouSong
 	searched := false
 	for _, q := range searchTitleVariants(title) {
 		songs, ok := kugouSearchSongs(ctx, artist+" "+q)
@@ -406,6 +409,7 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 		}
 		searched = true
 		primary := songs[:min(len(songs), kugouSearchPrimaryItems)]
+		siblings = kugouMergeSongs(siblings, primary)
 		if lyricSearchItemsTap != nil {
 			lyricSearchItemsTap("kugou", artist, title, album, durationSecs, primary)
 		}
@@ -433,16 +437,35 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 		if !searched {
 			return kugouResult{}
 		}
-		return kugouKeywordLyric(ctx, artist, title, durationSecs, nil)
+		r, _ := kugouKeywordLyric(ctx, artist, title, durationSecs, nil)
+		return r
 	}
-	r := kugouLyricForSong(ctx, artist, title, durationSecs, chosen)
+	r, answered := kugouLyricForSong(ctx, artist, title, durationSecs, chosen)
+	if r.lrc == "" && answered {
+		r, _ = kugouLyricFromSiblings(ctx, artist, title, album, durationSecs, chosen, siblings)
+	}
 	r.noVocals = chosen.TransParam.Language == kugouLanguagePureMusic
 	return r
 }
 
 // kugouLyricForSong 取挑中的那一首的歌词:先按 hash 查歌词库,查不到能用的再不带 hash 按关键词查(kugouKeywordLyric)。
-func kugouLyricForSong(ctx context.Context, artist, title string, durationSecs float64, chosen *kugouSong) kugouResult {
-	durMs := int64(chosen.Duration * 1000)
+// answered:取词的请求都问成了(没词也算);有一个没问成就是 false。
+func kugouLyricForSong(ctx context.Context, artist, title string, durationSecs float64, chosen *kugouSong) (kugouResult, bool) {
+	got, ok, answered := kugouHashLyric(ctx, artist, title, durationSecs, chosen)
+	if !answered {
+		return kugouResult{}, false
+	}
+	// 挑不出能用的候选(缺 id / accesskey,或歌名跟挑中的那首对不上),或者答了却没有能用的整行(多半是酷狗给没词的歌挂的
+	// 那条占位,「The Seasons Op. 37b: June - Barcarole」正文只有「纯音乐,请欣赏」)时,跟候选为空一样再不带 hash 查一次。
+	if !ok {
+		return kugouKeywordLyric(ctx, artist, title, durationSecs, chosen)
+	}
+	return kugouSongLyric(ctx, chosen, got), true
+}
+
+// kugouHashLyric 按一条曲目的 hash 查歌词库、下载:ok 是拿到了能用的整行;answered=false 是查歌词库或下载没问成。
+func kugouHashLyric(ctx context.Context, artist, title string, durationSecs float64, song *kugouSong) (got kugouFetched, ok, answered bool) {
+	durMs := int64(song.Duration * 1000)
 	if durMs <= 0 && durationSecs > 0 {
 		durMs = int64(durationSecs * 1000)
 	}
@@ -451,27 +474,67 @@ func kugouLyricForSong(ctx context.Context, artist, title string, durationSecs f
 	}
 	// 搜索词里歌名带编号时去掉带编号的那几层,见 lyricQueryTitle。
 	krcURL := fmt.Sprintf("http://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword=%s&duration=%d&hash=%s",
-		kugouEscape(artist+" - "+lyricQueryTitle(title)), durMs, chosen.Hash)
+		kugouEscape(artist+" - "+lyricQueryTitle(title)), durMs, song.Hash)
 	if err := kugouGet(ctx, krcURL, &kr); err != nil {
-		return kugouResult{}
+		return kugouFetched{}, false, false
 	}
-	if len(kr.Candidates) == 0 {
-		return kugouKeywordLyric(ctx, artist, title, durationSecs, chosen)
+	c, found := kugouHashCandidate(kr.Candidates, song.SongName)
+	if !found {
+		return kugouFetched{}, false, true
 	}
-	// 挑不出能用的候选(缺 id / accesskey,或歌名跟挑中的那首对不上),或者答了却没有能用的整行(多半是酷狗给没词的歌挂的
-	// 那条占位,「The Seasons Op. 37b: June - Barcarole」正文只有「纯音乐,请欣赏」)时,跟候选为空一样再不带 hash 查一次。
-	c, ok := kugouHashCandidate(kr.Candidates, chosen.SongName)
-	if !ok {
-		return kugouKeywordLyric(ctx, artist, title, durationSecs, chosen)
-	}
-	got, ok, answered := kugouFetchLyric(ctx, c.ID, c.AccessKey)
-	if !ok {
-		if answered {
-			return kugouKeywordLyric(ctx, artist, title, durationSecs, chosen)
+	return kugouFetchLyric(ctx, c.ID, c.AccessKey)
+}
+
+// kugouSongLyric:身份(歌名、歌手、专辑、时长、语种、封面)用 song 的,歌词用 got 的。
+func kugouSongLyric(ctx context.Context, song *kugouSong, got kugouFetched) kugouResult {
+	return kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, durationSecs: song.Duration, title: song.SongName, artist: song.SingerName, album: song.AlbumName, language: kugouCanonicalLanguage(song.TransParam.Language), cover: kugouSongCoverURL(ctx, song), machineGenerated: got.machineGenerated}
+}
+
+const (
+	// kugouSiblingMaxTries:挑中那条没有词时最多再试几条兄弟条目,每条一次按 hash 查歌词库。
+	kugouSiblingMaxTries = 2
+	// kugouSiblingMaxDurationDiffSecs:兄弟条目自报时长跟挑中那条最多差多少秒。酷狗的时长是整秒,等于要相同。
+	kugouSiblingMaxDurationDiffSecs = 0.5
+)
+
+// kugouLyricSiblings:pool 里跟挑中那条是同一首、同一个版本的别的条目 —— 不是它自己(三种音质的 hash 都不重)、去掉括号后跟它
+// 同名、歌名过闸(lyricTitleAccepted)、歌手写法跟它一样且过 lyricSourceArtistMatches、版本限定词跟本地对得上(kugouVersionMatches,
+// 语种不算)、自报时长跟它差 kugouSiblingMaxDurationDiffSecs 以内。按时长差排,打平按 pool 的先后,最多 kugouSiblingMaxTries 条。
+// 纯函数,便于单测。
+func kugouLyricSiblings(pool []kugouSong, artist, title, album string, chosen *kugouSong) []*kugouSong {
+	name, singer := normLoose(stripParens(chosen.SongName)), normLoose(chosen.SingerName)
+	var out []*kugouSong
+	for i := range pool {
+		s := &pool[i]
+		if s.Hash == "" || s.hasFileHash(chosen.Hash) || chosen.hasFileHash(s.Hash) || s.Duration <= 0 ||
+			math.Abs(s.Duration-chosen.Duration) > kugouSiblingMaxDurationDiffSecs ||
+			normLoose(stripParens(s.SongName)) != name || !lyricTitleAccepted(s.SongName, title) ||
+			normLoose(s.SingerName) != singer || !lyricSourceArtistMatches(s.SingerName, artist) || !kugouVersionMatches(s, title, album) {
+			continue
 		}
-		return kugouResult{}
+		out = append(out, s)
 	}
-	return kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, durationSecs: chosen.Duration, title: chosen.SongName, artist: chosen.SingerName, album: chosen.AlbumName, language: kugouCanonicalLanguage(chosen.TransParam.Language), cover: kugouSongCoverURL(ctx, chosen), machineGenerated: got.machineGenerated}
+	slices.SortStableFunc(out, func(a, b *kugouSong) int {
+		return cmp.Compare(math.Abs(a.Duration-chosen.Duration), math.Abs(b.Duration-chosen.Duration))
+	})
+	return out[:min(len(out), kugouSiblingMaxTries)]
+}
+
+// kugouLyricFromSiblings:挑中那条按 hash、按关键词都没取到词、取词的请求又都问成了时,换兄弟条目(kugouLyricSiblings)按 hash 取词。
+// 酷狗常把同一次录音上传好几条,挑中的那条可能是没挂词的占位,同名带「(Explicit)」的那条才挂着词。
+// 取到了只换歌词,身份仍是挑中那条的。answered 同 kugouLyricForSong。见 09 章决策 431。
+func kugouLyricFromSiblings(ctx context.Context, artist, title, album string, durationSecs float64, chosen *kugouSong, pool []kugouSong) (kugouResult, bool) {
+	for _, s := range kugouLyricSiblings(pool, artist, title, album, chosen) {
+		got, ok, answered := kugouHashLyric(ctx, artist, title, durationSecs, s)
+		if !answered {
+			return kugouResult{}, false
+		}
+		if ok {
+			log.Printf("lyrics: kugou %q (%s) has no lyrics, took them from sibling %q (%s)", chosen.SongName, chosen.Hash, s.SongName, s.Hash)
+			return kugouSongLyric(ctx, chosen, got), true
+		}
+	}
+	return kugouResult{}, true
 }
 
 // kugouLyricCandidate 是歌词库的一条候选(krcs / lyrics 两个主机的 /search)。
@@ -539,9 +602,9 @@ func kugouFetchLyric(ctx context.Context, id, accessKey string) (got kugouFetche
 // 会挑成片段或别的现场版)。主机先问 krcs(不带 hash 时 lyrics 那台有时回得少,按 hash 查两台一致)。挑中的曲目
 // (chosen)时长也跟本地差 kugouFallbackDurationTolerance 以内时,身份(歌名 / 专辑 / 封面)用它;否则用候选自己的
 // (挑中的是另一个版本,词却是这一版的)。见 09 章决策 148。
-func kugouKeywordLyric(ctx context.Context, artist, title string, durationSecs float64, chosen *kugouSong) kugouResult {
+func kugouKeywordLyric(ctx context.Context, artist, title string, durationSecs float64, chosen *kugouSong) (kugouResult, bool) {
 	if durationSecs <= 0 {
-		return kugouResult{}
+		return kugouResult{}, true
 	}
 	var kr struct {
 		Candidates []kugouLyricCandidate `json:"candidates"`
@@ -550,15 +613,15 @@ func kugouKeywordLyric(ctx context.Context, artist, title string, durationSecs f
 	u := fmt.Sprintf("http://krcs.kugou.com/search?ver=1&man=yes&client=pc&keyword=%s&duration=%d&hash=",
 		kugouEscape(artist+" - "+lyricQueryTitle(title)), int64(durationSecs*1000))
 	if err := kugouGet(ctx, u, &kr); err != nil {
-		return kugouResult{}
+		return kugouResult{}, false
 	}
 	c, found := kugouKeywordCandidate(kr.Candidates, artist, title, durationSecs)
 	if !found {
-		return kugouResult{}
+		return kugouResult{}, true
 	}
-	got, ok, _ := kugouFetchLyric(ctx, c.ID, c.AccessKey)
+	got, ok, answered := kugouFetchLyric(ctx, c.ID, c.AccessKey)
 	if !ok {
-		return kugouResult{}
+		return kugouResult{}, answered
 	}
 	r := kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, title: c.Song, artist: c.Singer, durationSecs: float64(c.Duration) / 1000, machineGenerated: got.machineGenerated}
 	if chosen != nil && durationsWithin(chosen.Duration, durationSecs, kugouFallbackDurationTolerance) {
@@ -566,7 +629,7 @@ func kugouKeywordLyric(ctx context.Context, artist, title string, durationSecs f
 		r.language = kugouCanonicalLanguage(chosen.TransParam.Language)
 		r.cover = kugouSongCoverURL(ctx, chosen)
 	}
-	return r
+	return r, true
 }
 
 // kugouHashCandidate 在按 hash 查回的歌词候选里挑第一条有 id / accesskey、歌名跟挑中的那首(chosenTitle,同是酷狗的写法)
@@ -613,16 +676,67 @@ func kugouKeywordCandidate(cands []kugouLyricCandidate, artist, title string, du
 //  4. 全都打平保持原序(搜索相关性排序)。
 //
 // 只有一条过闸时四个键全部无事发生。
+//
+// 排序之前两步(09 章决策 431):
+//   - 专辑精确相同的先挑(kugouAlbumExactSong):这几条连同各自的 Group 里,过闸门、版本对得上、自报时长对得上、专辑名跟本地
+//     精确相同(albumScore 200)的条目有的话,只在这些里按上面的键挑。同一次录音在原专辑下的那条常只挂在 Group 里,不先看它
+//     会挑成精确同名的演唱会版。
+//   - 版本偏好(kugouPreferVersionGate):过闸门的条目里还有版本限定词对得上的(语种不算),只在这些里挑;一条都没有原样挑,
+//     交给打分层扣分。专辑分、不到一秒的时长差都能让伴奏版、现场版排到原版前面。
 func pickKugouSearchCandidate(songs []kugouSong, artist, title, album string, durationSecs float64) *kugouSong {
-	best, byTriangle := kugouRankSongs(songs, title, album, durationSecs, func(s *kugouSong) (ok, byTriangle bool) {
+	gate := func(s *kugouSong) (ok, byTriangle bool) {
 		return kugouOriginalGate(s, artist, title, album, durationSecs)
-	})
+	}
+	best, byTriangle := kugouAlbumExactSong(songs, title, album, durationSecs, gate)
+	if best == nil {
+		best, byTriangle = kugouRankSongs(songs, title, album, durationSecs, kugouPreferVersionGate(songs, title, album, gate))
+	}
 	// 日志只报**最终选中**的那条:triangle 接受的候选也可能被排序比下去,不选中就不该说 accepted。
 	if best != nil && byTriangle {
 		log.Printf("lyrics: kugou accepted %q by recording triangle (local artist %q vs source %q; album %q vs %q; dur %.3f vs %.3f)",
 			best.SongName, artist, best.SingerName, album, best.AlbumName, durationSecs, best.Duration)
 	}
 	return best
+}
+
+// kugouGate:挑选用的闸门,byTriangle 是靠三角判据放行的。
+type kugouGate = func(s *kugouSong) (ok, byTriangle bool)
+
+// kugouVersionMatches:候选的版本限定词跟本地对得上,国语 / 粤语这类语种标记不算(同 QQ 的 qqPreferVersionMatch)。
+func kugouVersionMatches(s *kugouSong, title, album string) bool {
+	return !versionTagsMismatchIgnoringLanguage(title, album, s.SongName, s.AlbumName, true)
+}
+
+// kugouPreferVersionGate:songs 里过 gate 的条目只要还有版本对得上的(kugouVersionMatches),返回只放行这些的闸门;一条都没有就
+// 原样交回 gate。是偏好不是闸。
+func kugouPreferVersionGate(songs []kugouSong, title, album string, gate kugouGate) kugouGate {
+	for i := range songs {
+		s := &songs[i]
+		if ok, _ := gate(s); ok && s.Hash != "" && kugouVersionMatches(s, title, album) {
+			return func(s *kugouSong) (bool, bool) {
+				if !kugouVersionMatches(s, title, album) {
+					return false, false
+				}
+				return gate(s)
+			}
+		}
+	}
+	return gate
+}
+
+// kugouAlbumExactSong:songs 连同各自 Group 里专辑跟本地精确相同的条目里挑一条(条件见 pickKugouSearchCandidate);没有就是 nil。
+// 本地专辑或时长不知道时不挑。
+func kugouAlbumExactSong(songs []kugouSong, title, album string, durationSecs float64, gate kugouGate) (*kugouSong, bool) {
+	if album == "" || durationSecs <= 0 {
+		return nil, false
+	}
+	return kugouRankSongs(kugouMergeSongs(nil, songs), title, album, durationSecs, func(s *kugouSong) (bool, bool) {
+		if s.Duration <= 0 || !sourceDurationFits(durationSecs, s.Duration) || albumScore(s.AlbumName, album) != 200 ||
+			!kugouVersionMatches(s, title, album) {
+			return false, false
+		}
+		return gate(s)
+	})
 }
 
 // kugouOriginalGate 是 pickKugouSearchCandidate 的闸门:歌名过闸,歌手过 lyricSourceArtistMatches,不过时看三角判据
@@ -652,7 +766,7 @@ func kugouOriginalGate(s *kugouSong, artist, title, album string, durationSecs f
 
 // kugouRankSongs 在 accept 放行的条目里按 pickKugouSearchCandidate 头注的四个排序键挑一条;没有 hash 的跳过。
 // 返回选中那条的 byTriangle。
-func kugouRankSongs(songs []kugouSong, title, album string, durationSecs float64, accept func(s *kugouSong) (ok, byTriangle bool)) (*kugouSong, bool) {
+func kugouRankSongs(songs []kugouSong, title, album string, durationSecs float64, accept kugouGate) (*kugouSong, bool) {
 	const (
 		tierSameNumber = iota
 		tierExact

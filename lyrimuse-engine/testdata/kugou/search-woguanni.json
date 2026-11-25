@@ -1,0 +1,451 @@
+{
+ "status": 1,
+ "errcode": 0,
+ "data": {
+  "info": [
+   {
+    "hash": "1ba885426e1f00a3446d3f37115cdf35",
+    "320hash": "4ffa6ffa836df653c481a31a03b946db",
+    "sqhash": "feea13afb311f83909d5ff3682d3d20c",
+    "songname": "我管你 (真我版)",
+    "singername": "华晨宇",
+    "album_name": "我管你 (真我版)",
+    "album_id": "1974288",
+    "duration": 266,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200909/20200909112617297179.jpg"
+    },
+    "group": [
+     {
+      "hash": "2704d31c5919970b42d878e317c90b7a",
+      "songname": "我管你 (真我版)",
+      "singername": "华晨宇",
+      "duration": 267,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20250422/20250422121601943486.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "68a9501208f1336f48e1f0a9009e410d",
+    "320hash": "efb40c312fb884d86a911a2c8c2c4b88",
+    "sqhash": "1f8bdddbc4bba1d99d0c4c737ecbba46",
+    "songname": "我管你 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手第二季 第七期",
+    "album_id": "8369967",
+    "duration": 267,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210114/20210114163925461439.jpg"
+    },
+    "group": [
+     {
+      "hash": "64de0297f880e738b56f488c01b14d90",
+      "songname": "我管你 (Live)",
+      "singername": "华晨宇",
+      "album_name": "2017湖南卫视快乐中国跨年演唱会",
+      "album_id": "1949817",
+      "duration": 265,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101103403583719.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "f0202fd0976e4366f004f9b3943c428a",
+    "320hash": "3d867e0a8a249bb8e714af503a660edc",
+    "sqhash": "63292c115d5d1c1d0428608b08db9ed3",
+    "songname": "我管你 (Live)",
+    "singername": "华晨宇",
+    "album_name": "王牌对王牌第四季 第10期",
+    "album_id": "18452209",
+    "duration": 102,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241227/20241227185031332333.jpg"
+    }
+   },
+   {
+    "hash": "83dc8d335060f336eccce882f0b3ef5f",
+    "320hash": "9907654e13586163a917452aca463891",
+    "songname": "华晨宇",
+    "singername": "阿哲的音乐信箱",
+    "album_name": "这些歌我舍不得公开",
+    "album_id": "169039731",
+    "duration": 271,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260923/20260923161832943316.jpg"
+    }
+   },
+   {
+    "hash": "24a4b35478929e3e6179ecbd4a0b6f1c",
+    "320hash": "9e16c02c3507a7119d80353da284885c",
+    "sqhash": "a2d89d58928382ebdc918676157a45e3",
+    "songname": "我管你 (Live)",
+    "singername": "华晨宇、宿涵、周行婳伊、王菲",
+    "album_name": "我想和你唱第二季 第8期",
+    "album_id": "19284235",
+    "duration": 247,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250217/20250217144354396572.jpg"
+    }
+   },
+   {
+    "hash": "0148ae8075cd0ee162a35c523b0fc113",
+    "320hash": "227ea20db70082db9e6d31f4ac2968c8",
+    "sqhash": "ec79e6ff2e7bc7f57413b3ce6ff77870",
+    "songname": "国王与乞丐 (Live)",
+    "singername": "华晨宇",
+    "album_name": "2016安徽卫视国剧盛典",
+    "album_id": "1952204",
+    "duration": 177,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250217/20250217144424621953.jpg"
+    }
+   },
+   {
+    "hash": "3541c1a1ec1a3ea303112983e1c619b6",
+    "320hash": "4002decb3e0600dece9e7ed326d98d5b",
+    "sqhash": "89e69acc9d2b8a048f7ec2c7271c496e",
+    "songname": "异类 (Live)",
+    "singername": "华晨宇",
+    "album_name": "唱游天下 第8期",
+    "album_id": "1823382",
+    "duration": 250,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200909/20200909133904838423.jpg"
+    }
+   },
+   {
+    "hash": "1ccdea8f4adf2366e077131d1d49d141",
+    "320hash": "0d196c930e260341a5bb04cc53dec60e",
+    "sqhash": "13895b8f9e299d76373ba187c89598f9",
+    "songname": "我管你 (纯享版)",
+    "singername": "华晨宇、张钰琪",
+    "album_name": "《明日之子》水晶时代 第十期（纯享版）",
+    "album_id": "27653944",
+    "duration": 210,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241227/20241227193748699566.jpg"
+    }
+   },
+   {
+    "hash": "48fd60ab24e00006da112689bc87b517",
+    "320hash": "c58a91f3b24ae5418536949d559448bf",
+    "sqhash": "d412eb2b1fb7cf6a3e7c47037375f7f2",
+    "songname": "向阳而生 (日出live版)",
+    "singername": "华晨宇",
+    "album_name": "向阳而生 (日出live版)",
+    "album_id": "211532989",
+    "duration": 947,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260915/20260915113649201637.png"
+    }
+   },
+   {
+    "hash": "fa7fa99db6abe7642a6fd53fcd985270",
+    "320hash": "7cf380b2f1b75e2394abdf654f6d749e",
+    "sqhash": "23951c22a8f5f137f1ae7e6a16f8f817",
+    "songname": "我管你 (Live)",
+    "singername": "华晨宇、三十位素人",
+    "album_name": "我想和你唱第三季 第8期",
+    "album_id": "8624661",
+    "duration": 242,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101155520998604.jpg"
+    }
+   },
+   {
+    "hash": "5ec9cc1807a415cb9a5a3df109db4102",
+    "320hash": "06c9bbb8d55af3c753eebc3af75d09f2",
+    "sqhash": "54f9b7545bd13d1c18730e197c191612",
+    "songname": "烟火里的尘埃 (2014北京火星演唱会)",
+    "singername": "华晨宇",
+    "duration": 352,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20250422/20250422121601943486.jpg"
+    }
+   },
+   {
+    "hash": "7cf8606ca18338bcefbb4900b301ea9c",
+    "320hash": "35a1cdc41b8983d44c2ae06122974f0c",
+    "sqhash": "1998eddb35e585e938132537fe9b4a39",
+    "songname": "寒鸦少年 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手·当打之年 第1期",
+    "album_id": "36230318",
+    "duration": 346,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220512/20220512172411148852.jpg"
+    }
+   },
+   {
+    "hash": "f559c4a9e13843e5b14320721d838c85",
+    "320hash": "2a65ae48756faa08bf151c6cd7774560",
+    "sqhash": "3a22b32e5305d46197b45023b7e94725",
+    "songname": "烟火里的尘埃 (Live)",
+    "singername": "华晨宇、宿涵",
+    "album_name": "我想和你唱第二季 第8期",
+    "album_id": "19284235",
+    "duration": 198,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250217/20250217144354396572.jpg"
+    }
+   },
+   {
+    "hash": "b1ec9f035947eba2c8dd1dd7ed1de962",
+    "320hash": "63517acab2e67063927ff1b5b521f099",
+    "sqhash": "184392b86bb15b321fb47a2127c1e1b3",
+    "songname": "华晨宇",
+    "singername": "海山来了",
+    "album_name": "时光印记",
+    "album_id": "96923076",
+    "duration": 327,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250821/20250821121313247451.jpg"
+    }
+   },
+   {
+    "hash": "ffd1d0850845fc98ba3b2f6cf873dc23",
+    "320hash": "676a759de358683a916108eb86103c63",
+    "sqhash": "05b244fb86e3267bad4c565c1cdc81c3",
+    "songname": "山海 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手第二季 第九期",
+    "album_id": "8427013",
+    "duration": 309,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210113/20210113013516480514.jpg"
+    }
+   },
+   {
+    "hash": "ec694e4122ce1e47003b1d1e22f0a860",
+    "320hash": "66ae0c3e04e0df999ed7dcf4376f6e0f",
+    "sqhash": "ba20cfb7ecdb9e707cf86848f77cddd1",
+    "songname": "齐天",
+    "singername": "华晨宇",
+    "album_name": "齐天",
+    "album_id": "2695601",
+    "duration": 286,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20170601/20170601174355351478.jpg"
+    }
+   },
+   {
+    "hash": "ea5777f3ea0ab4d80d4f887818a40c09",
+    "320hash": "e62bbe5e905db9d28b130f7a457a5098",
+    "sqhash": "40909c6ab1472e0c63786b4185d62976",
+    "songname": "平凡之路 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手第二季 第十一期",
+    "album_id": "8444001",
+    "duration": 413,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210114/20210114193518467651.jpg"
+    }
+   },
+   {
+    "hash": "b58aa8ff733763cfda214dc568bfad2f",
+    "320hash": "036db687273a5aee3e7703a86edebf7b",
+    "sqhash": "d9bd15be433ffce8798ebc755cc6c0d1",
+    "songname": "白天不懂夜的黑 (Live)",
+    "singername": "华晨宇",
+    "album_name": "王牌对王牌第四季 第10期",
+    "album_id": "18452209",
+    "duration": 239,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241227/20241227185031332333.jpg"
+    }
+   },
+   {
+    "hash": "840ecccb98ed86918880652586e538ba",
+    "320hash": "3cb503bbaee6c4193fb35540b707dea9",
+    "sqhash": "a63ef7e27457016ea44ef5de4541a30f",
+    "songname": "孩子 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手第二季 第五期",
+    "album_id": "8345464",
+    "duration": 321,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210114/20210114193231738413.jpg"
+    }
+   },
+   {
+    "hash": "eb0b49398f16a2a9fee546fe5d838d8b",
+    "320hash": "6593d70b7d5b4a60d0dba91758a395c0",
+    "sqhash": "4e5d30cc16dccb19317de5eade5fa0d9",
+    "songname": "光年之外 (Live)",
+    "singername": "华晨宇、G.E.M.邓紫棋",
+    "album_name": "歌手第二季 歌王之战",
+    "album_id": "8479881",
+    "duration": 277,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210113/20210113181711407286.jpg"
+    }
+   },
+   {
+    "hash": "da82c9268566ad7ec8dc1f5cf1758c97",
+    "320hash": "ab6bd3bc7748d971ae01301b35d465fd",
+    "sqhash": "0c9841d6b658ada7cc068be626228c66",
+    "songname": "安九 (Live)",
+    "singername": "张杰、华晨宇",
+    "album_name": "声生不息·宝岛季 第8期",
+    "album_id": "72885710",
+    "duration": 320,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230506/20230506112502757560.jpg"
+    }
+   },
+   {
+    "hash": "467f399125f2c9c37ca86779be76ce2e",
+    "320hash": "9568cf99878eacf1fc4f307404724ada",
+    "sqhash": "27615e5ac484e311d2c1d8d16da92cc4",
+    "songname": "易燃易爆炸 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手第二季 第八期",
+    "album_id": "8412725",
+    "duration": 245,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210113/20210113131120545136.jpg"
+    }
+   },
+   {
+    "hash": "8e8892c9890d5979ca196f5cc9e05246",
+    "320hash": "e35fdbda5a91040a17e18178149a2042",
+    "sqhash": "45b1c83cf8769ea5c36f003522085d15",
+    "songname": "美好的事可不可以发生在我身上 (Live)",
+    "singername": "华晨宇",
+    "album_name": "声生不息·宝岛季 第6期",
+    "album_id": "72078707",
+    "duration": 350,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230420/20230420181202488838.jpg"
+    }
+   },
+   {
+    "hash": "4f7c7497a0de46178cd1c5ee99f381a7",
+    "320hash": "3833765974a0984e0ca539331c8b22d4",
+    "sqhash": "4eefbdfb0ccc58848302fdd279c6a5f6",
+    "songname": "南屏晚钟 (Live)",
+    "singername": "华晨宇、苏诗丁",
+    "album_name": "天籁之战 半决赛第一场",
+    "album_id": "1944117",
+    "duration": 287,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101100721567183.jpg"
+    }
+   },
+   {
+    "hash": "1280e4898542d816968441e7864ad749",
+    "320hash": "dbcead78bfb52cb65cfea9abbf201dc2",
+    "sqhash": "8648d096c003ec9fb70fa4e43a220b05",
+    "songname": "高山青 (Live)",
+    "singername": "那英、华晨宇、艾薇 Ivy",
+    "album_name": "声生不息·宝岛季 第4期",
+    "album_id": "71296658",
+    "duration": 261,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230406/20230406182402108971.jpg"
+    }
+   },
+   {
+    "hash": "448572fddbb519951b93547eea4737aa",
+    "320hash": "20fcd8864990df6f257d03cc0e796faf",
+    "sqhash": "1fc65c9b33a004b45c217717c67c3677",
+    "songname": "斗牛 (Live)",
+    "singername": "华晨宇",
+    "album_name": "歌手·当打之年 第2期",
+    "album_id": "36309181",
+    "duration": 382,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220512/20220512172410555244.jpg"
+    }
+   },
+   {
+    "hash": "d9cb265430c905547ecea7959c48275b",
+    "320hash": "779712cf4f5ef4599385df21c98c7637",
+    "sqhash": "964fb2d532040d47b760a455fdc9318b",
+    "songname": "代号魂斗罗 (Live)",
+    "singername": "华晨宇",
+    "album_name": "天籁之战第二季 第6期",
+    "album_id": "7795091",
+    "duration": 239,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101112827579431.jpg"
+    }
+   },
+   {
+    "hash": "bbae982795db4c42ff6bbbd75bbc0e42",
+    "320hash": "a87b3f7c640d2c9dd6099bb79a4861f2",
+    "sqhash": "464b80ad464714a584f756edcb0b0a47",
+    "songname": "一人饮酒醉 (Live)",
+    "singername": "华晨宇",
+    "album_name": "天籁之战第二季 第9期",
+    "album_id": "8132457",
+    "duration": 215,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250217/20250217144533175492.jpg"
+    }
+   },
+   {
+    "hash": "f3b4a84eca14154a7a088ce39c83135a",
+    "320hash": "9fe50611f8114726e046c857576e40cd",
+    "sqhash": "a86cbe4f13bf6b5ac74209131ba6ea0a",
+    "songname": "横冲直撞",
+    "singername": "华晨宇",
+    "album_name": "横冲直撞",
+    "album_id": "1076376",
+    "duration": 286,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101094427745422.jpg"
+    }
+   },
+   {
+    "hash": "e292c458621cee807fe233a9206d9cf3",
+    "320hash": "103cd10f325fce5f00c3005f76a8213a",
+    "sqhash": "e70d8c08f383d0ef966278d6530e16f7",
+    "songname": "永不熄灭的火焰",
+    "singername": "华晨宇、和平精英",
+    "album_name": "永不熄灭的火焰",
+    "album_id": "92612235",
+    "duration": 340,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20240426/20240426095702629973.jpg"
+    }
+   }
+  ]
+ }
+}

@@ -3081,7 +3081,28 @@ func recordingVersionTags(title, album string) map[string]bool {
 	if !out["live"] && (qualifierDeclaresCJKLive(title) || qualifierDeclaresCJKLive(album)) {
 		out["live"] = true
 	}
+	if !out["live"] && albumNamesLatinLiveRecording(stripParens(album)) {
+		out["live"] = true
+	}
 	return out
+}
+
+// albumNamesLatinLiveRecording:不带括号的专辑名中间写明这是一场现场录音 ——「concert live」相邻,或「live」后面紧跟年份
+// (「Eason Third Encounter Concert Live 2003」)。单个 live / concert 词元不算:「Live and Let Die」「In Concert」是录音室发行
+// 的名字(见 recordingVersionTags 头注)。见 09 章决策 431。
+func albumNamesLatinLiveRecording(album string) bool {
+	words := strings.FieldsFunc(strings.ToLower(album), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	for i := 1; i < len(words); i++ {
+		if words[i-1] == "concert" && words[i] == "live" {
+			return true
+		}
+		if words[i-1] == "live" && len(words[i]) == 4 && (strings.HasPrefix(words[i], "19") || strings.HasPrefix(words[i], "20")) {
+			if _, err := strconv.Atoi(words[i]); err == nil {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // qualifierDeclaresCJKLive:限定段(括号段 / 破折号尾段,口径同 titleQualifierSegments)的

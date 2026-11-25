@@ -1,0 +1,1192 @@
+{
+ "status": 1,
+ "errcode": 0,
+ "data": {
+  "info": [
+   {
+    "hash": "938cf2d908666b867c3a89bfab4d9473",
+    "320hash": "694d60df6bf63c414811f266d3abafa5",
+    "sqhash": "e614ece05e5bccd69743c43d721cc8b3",
+    "songname": "K歌之王 (普通话版)",
+    "singername": "陈奕迅",
+    "album_name": "你的陈奕迅 国语精选",
+    "album_id": "504177",
+    "duration": 218,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121717769484.jpg"
+    },
+    "group": [
+     {
+      "hash": "f4e269077529b8536c5f4c8d41dbbe7b",
+      "320hash": "36c94f8adc58bb4ec32591420ea67e89",
+      "sqhash": "74377eabfd7594df0e0c727d30a39692",
+      "songname": "K歌之王 (普通话版)",
+      "singername": "陈奕迅",
+      "album_name": "反正是我",
+      "album_id": "504203",
+      "duration": 218,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121701752092.jpg"
+      }
+     },
+     {
+      "hash": "eae87151d3ececc1d71cc8e3d2b4d1b5",
+      "320hash": "ca5a54bba2d2283db324a00ab9d0f170",
+      "sqhash": "f7f8859be22044e015c60e176b0576cb",
+      "songname": "K歌之王 (普通话版)",
+      "singername": "陈奕迅",
+      "album_name": "The Best Moment 精选",
+      "album_id": "526297",
+      "duration": 218,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101072505540370.jpg"
+      }
+     },
+     {
+      "hash": "cc6003c070594860c83cee8dc7b976be",
+      "320hash": "a9d0a988d0f60c04b3c3cad167d73e6b",
+      "sqhash": "6a273bad7e1f1c8bf881ed4593f3b78b",
+      "songname": "K歌之王 (普通话版)",
+      "singername": "陈奕迅",
+      "album_name": "The First Eleven Years 然后呢 - 1997-2007陈奕迅跨世纪国语精选",
+      "album_id": "504175",
+      "duration": 218,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220815/20220815125203601930.jpg"
+      }
+     },
+     {
+      "hash": "f8005651bcbcfc164b8daf722ed2f3a2",
+      "320hash": "49c42f7bb9e580813998e3f0dd129c18",
+      "sqhash": "55801b534b9401c75ec036cd81fcba5e",
+      "songname": "K歌之王 (普通话版)",
+      "singername": "陈奕迅",
+      "album_name": "陈奕迅 国语精选",
+      "album_id": "525571",
+      "duration": 218,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250207/20250207161123181862.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "86b9f10b3edfaf51e71f48d8b37b043b",
+    "320hash": "4991a8211ad217861b36a5e063c4df06",
+    "sqhash": "08780a67b90ffdb9043e92b705c1d74b",
+    "songname": "K歌之王 (粤语版)",
+    "singername": "陈奕迅",
+    "album_name": "打得火热",
+    "album_id": "2996273",
+    "duration": 222,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200620/20200620080150572689.jpg"
+    },
+    "group": [
+     {
+      "hash": "b74f39c3e8602c16995d55ac601a2421",
+      "320hash": "22ffcbf0b600bdfe323ab9175b555f56",
+      "sqhash": "d2ab60e7f0cced8314bfa3d4dfe04b41",
+      "songname": "K歌之王 (粤语版)",
+      "singername": "陈奕迅",
+      "album_name": "LPCD 45",
+      "album_id": "516822",
+      "duration": 226,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160907/20160907172112167418.jpg"
+      }
+     },
+     {
+      "hash": "f258cde7a1912dc71505057db54ed971",
+      "320hash": "7a493bfeba9af8efe8fb16d181e3e1a5",
+      "sqhash": "43b1d541f5e18552eead3b24f49ae7cd",
+      "songname": "K歌之王 (粤语版)",
+      "singername": "陈奕迅",
+      "album_name": "陈奕迅 广东精选",
+      "album_id": "525569",
+      "duration": 223,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101081039755902.jpg"
+      }
+     },
+     {
+      "hash": "6cd2354325a2e1cc82ac4305c4e9929f",
+      "320hash": "32618e22bb392b79ae1d177a0af5b9d3",
+      "sqhash": "c4ca8d9f45a1c030f6c060ae30aaefe7",
+      "songname": "K歌之王 (粤语版)",
+      "singername": "陈奕迅",
+      "album_name": "Sound & Sight",
+      "album_id": "504180",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241205/20241205192440827433.jpg"
+      }
+     },
+     {
+      "hash": "f9a2ffc6b1b4cd4dc956cc4eff8cdd05",
+      "320hash": "e9b8041a3979bbf37f061d49767743cc",
+      "sqhash": "f768963bea13677d4f7b0f65d9d7191d",
+      "songname": "K歌之王 (粤语版)",
+      "singername": "陈奕迅",
+      "album_name": "英皇之最 The Best Of EEG 三周年全记录",
+      "album_id": "1747136",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200909/20200909125233329507.jpg"
+      }
+     },
+     {
+      "hash": "1d58e91b10cea9176cfb352f6a188624",
+      "320hash": "2354e1a82e94de01d6c9dbfcd5207891",
+      "sqhash": "8e05c4e5a73e22bf20bb0de798c194d4",
+      "songname": "K歌之王 (粤语版)",
+      "singername": "陈奕迅",
+      "album_name": "爱.回忆108",
+      "album_id": "2626632",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121923729618.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "034a1ffbeb3a50c4f360a87f6b7104e8",
+    "320hash": "0d93ebe5e98d9cfd24168d8cecf5ac35",
+    "sqhash": "1b7683df07cc3bfdd18c88e012434171",
+    "songname": "K歌之王 AIR (Day Version)",
+    "singername": "陈奕迅",
+    "album_name": "K歌之王 AIR",
+    "album_id": "164790506",
+    "duration": 221,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251017/20251017143031952989.jpg"
+    }
+   },
+   {
+    "hash": "90c64a1fb2f32663fa8037d847aabb57",
+    "320hash": "812742b6bf36b30052e6b96ed5faf6a9",
+    "sqhash": "461a343e22d4fb18a0fe94a16d46bfc2",
+    "songname": "淘汰",
+    "singername": "陈奕迅",
+    "album_name": "认了吧",
+    "album_id": "962514",
+    "duration": 285,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121712161105.jpg"
+    },
+    "group": [
+     {
+      "hash": "c6b1f261d3f0027423d4b886a2363be0",
+      "320hash": "4f95da0df703e1ee5369c33353f6dcce",
+      "sqhash": "66c43eaf8ee574073090aace72de6e3e",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "The First Eleven Years 然后呢 - 1997-2007陈奕迅跨世纪国语精选",
+      "album_id": "504175",
+      "duration": 287,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220815/20220815125203601930.jpg"
+      }
+     },
+     {
+      "hash": "127617d8d38168b9a70680747c5b957b",
+      "320hash": "e692894adeaabdf9916cc0730ee5d2ad",
+      "sqhash": "1f3d8bd96def731654372f53d645041e",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "THE 1ST ELEVEN YEARS 然后呢?",
+      "album_id": "50272052",
+      "duration": 284,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261125/20261125042801397913.jpg"
+      }
+     },
+     {
+      "hash": "fd4c671bcfffee817a0241f105b5fc7f",
+      "320hash": "d53341c7dbd2b45dddad5dee82e79d7d",
+      "sqhash": "1fa8d1e508f3400265264164370a8387",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "LOVE 国语情歌集",
+      "album_id": "554488",
+      "duration": 284,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121630855754.jpg"
+      }
+     },
+     {
+      "hash": "1ade76060ab2ef5eeee79c14dab2ce5c",
+      "320hash": "0ab619334817bd305690326799f479df",
+      "sqhash": "c42bfb4c9d8f500412b471872fab2d51",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "尝味.人生 - 百味华语作品集",
+      "album_id": "517437",
+      "duration": 285,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20190312/20190312194208524696.jpg"
+      }
+     },
+     {
+      "hash": "6f47031a25adc1a8b48bcdda1a83f40f",
+      "320hash": "82fdb42894b14a42befcdc5f3f5a5a45",
+      "sqhash": "17316cd6a37ed447084de3a9ca9354f5",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "Love 07 情歌集 压轴篇",
+      "album_id": "1076539",
+      "duration": 285,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250425/20250425112022919477.jpg"
+      }
+     },
+     {
+      "hash": "b49bff8aa04346f5a07e978aedd405a9",
+      "320hash": "eb3d1595fa64f11e5074cf3fcae30984",
+      "sqhash": "22d233503fcbe989b33fc917ce65eb6d",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "LOVE 07 情歌集",
+      "album_id": "8922250",
+      "duration": 285,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101070427819309.jpg"
+      }
+     },
+     {
+      "hash": "236e99b9d697df90a34fb66632b57e18",
+      "320hash": "f96dd788f2ef46278c912920d91b066a",
+      "sqhash": "8b0416773be1d4c0bf77abb33d81b8b3",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "Nights of Missing You (想你的夜)",
+      "album_id": "45399710",
+      "duration": 284,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250213/20250213090504336540.jpg"
+      }
+     },
+     {
+      "hash": "4e26904b7b801de89a9863ecede8c623",
+      "320hash": "a854b4d6b16d8f0c517000a6a1d6b83c",
+      "sqhash": "13f02f48f77e660a26d5914c3ecd7996",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "爱你，那些年 国语情歌精选",
+      "album_id": "555836",
+      "duration": 285,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250207/20250207161114783270.jpg"
+      }
+     },
+     {
+      "hash": "f8177ea59f8b9a8c96546d9989dea86b",
+      "320hash": "809e5d4e522fd4a5bfca60dd3a205f0d",
+      "sqhash": "721e416928a436d5ab6f85fb51e2d0fa",
+      "songname": "淘汰",
+      "singername": "陈奕迅",
+      "album_name": "Love Mandarin",
+      "album_id": "3772856",
+      "duration": 284,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160909/20160909072559310665.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "6cc56253cd550fc9cdeee4329d4dd7ea",
+    "songname": "K歌之王 (2026 OUT OFF RAME世界巡回演唱会香港站)",
+    "singername": "卫兰、陈奕迅",
+    "duration": 238,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20230614/20230614140414101.jpg"
+    }
+   },
+   {
+    "hash": "709c0f7b3d1d0cc285986dae3e92aa5c",
+    "320hash": "64fbd49d69a9c31185b33d45c4ec5c74",
+    "sqhash": "0b79d741e5069b9cb780ff23f5d15434",
+    "songname": "K歌之王 (Live)",
+    "singername": "陈奕迅",
+    "album_name": "Third Encounter Live",
+    "album_id": "968999",
+    "duration": 232,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20150720/20150720213142110919.jpg"
+    },
+    "group": [
+     {
+      "hash": "c927b23309c92fb358985251ea806b25",
+      "songname": "K歌之王 (Live)",
+      "singername": "陈奕迅",
+      "album_name": "One2Free+903陈奕迅音乐自由LIVE",
+      "album_id": "1864527",
+      "duration": 235,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160907/20160907211653320041.jpg"
+      }
+     },
+     {
+      "hash": "180597a846fc8dce97042d79348981cf",
+      "320hash": "9e131af2fb9bd017ac1f501f43562666",
+      "sqhash": "17bb0a7a103aff10e6f8803d789babd8",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "Eason Third Encounter Concert Live 2003",
+      "album_id": "159851587",
+      "duration": 232,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260622/20260622161411592888.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "2130db193bc388b3641126f7b3ab0a5b",
+    "320hash": "6001978f153184c2996ae1124a99c6c4",
+    "sqhash": "9d837fb4598790ff482ba11376920615",
+    "songname": "K歌之王",
+    "singername": "陈奕迅",
+    "album_name": "2003演唱会",
+    "album_id": "56349672",
+    "duration": 218,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20201112/20201112015725561200.jpg"
+    }
+   },
+   {
+    "hash": "5146461a5717b942f4b13125978618e3",
+    "320hash": "5b437974afd0ba5475b5a6353ef8dd00",
+    "sqhash": "d7a192b007fdfc5948fcb655d40ed3a9",
+    "songname": "十年",
+    "singername": "陈奕迅",
+    "album_name": "黑白灰",
+    "album_id": "504194",
+    "duration": 205,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160907/20160907172212861609.jpg"
+    },
+    "group": [
+     {
+      "hash": "131c32888bde68ec326566630c5481fa",
+      "320hash": "2c0767924a9e41a26a4c26c00ae7567b",
+      "sqhash": "90d96ca57a445ee67c081be5a6dce6d7",
+      "songname": "十年",
+      "singername": "陈奕迅",
+      "album_name": "陈奕迅 国语精选",
+      "album_id": "525571",
+      "duration": 205,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250207/20250207161123181862.jpg"
+      }
+     },
+     {
+      "hash": "9e944db7ff5868ec7d20902ab1261c23",
+      "320hash": "40b7884c875b8fc8c0bd4d2458049c49",
+      "sqhash": "219a589c33dd636c7ad35c7b230d2616",
+      "songname": "十年",
+      "singername": "陈奕迅",
+      "album_name": "The Best Moment 精选",
+      "album_id": "526297",
+      "duration": 205,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101072505540370.jpg"
+      }
+     },
+     {
+      "hash": "23fc3860de177213371dd6f38536a221",
+      "320hash": "207271463325bf004b267092bc959061",
+      "sqhash": "3ec29366a26b1ac9734108243aa5341f",
+      "songname": "十年",
+      "singername": "陈奕迅",
+      "album_name": "校园.告别时",
+      "album_id": "538993",
+      "duration": 205,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20190820/20190820174805493504.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "1fc75336b561bb8c9bde70bd472faec7",
+    "320hash": "5a709ba25d1ec8f780707de06cbd25d9",
+    "sqhash": "e80f85440042a2cc81ed974c4ac7d160",
+    "songname": "K歌之王 AIR (Night Version)",
+    "singername": "陈奕迅",
+    "album_name": "K歌之王 AIR",
+    "album_id": "164790506",
+    "duration": 219,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251017/20251017143031952989.jpg"
+    }
+   },
+   {
+    "hash": "0433f1a94fa162b20fb8ae576a951d6b",
+    "320hash": "4c2a1e8ab2fa1aa0a55b8c05cfbf7152",
+    "sqhash": "81e57867295ffc99208142b60628167f",
+    "songname": "富士山下",
+    "singername": "陈奕迅",
+    "album_name": "What's Going On...? (Remastered 2019)",
+    "album_id": "976404",
+    "duration": 259,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250822/20250822164712115635.jpg"
+    },
+    "group": [
+     {
+      "hash": "d51df1e74dd7975dd2f68ee79b132474",
+      "320hash": "f0a3cbf56a889f2713c1837dc33b4700",
+      "sqhash": "46d3ce1c25aaece61f6258def663ea42",
+      "songname": "富士山下",
+      "singername": "陈奕迅",
+      "album_name": "Love 07 情歌集",
+      "album_id": "1736571",
+      "duration": 258,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101071008712198.jpg"
+      }
+     },
+     {
+      "hash": "ec7f4e803b2c681e4b927b73c98500a4",
+      "320hash": "70a801d835ff228137b1ab5bbde6b87f",
+      "sqhash": "8eb51290e2f957c77e8223c7a7f3ec00",
+      "songname": "富士山下",
+      "singername": "陈奕迅",
+      "album_name": "环球主打热选指南",
+      "album_id": "520882",
+      "duration": 257,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200909/20200909112733805866.jpg"
+      }
+     },
+     {
+      "hash": "2a6f36de9dd51b1dcffa99a209cfdc9f",
+      "320hash": "84d58da403a2b1c310b814d901ce2f85",
+      "sqhash": "e90b3abe33f76a5afd2df227b09ea946",
+      "songname": "富士山下",
+      "singername": "陈奕迅",
+      "album_name": "Solidays 新曲+精选",
+      "album_id": "973769",
+      "duration": 259,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20150717/20150717233523298304.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "d8fb368265a9e2d16f04f6da84cb4b99",
+    "320hash": "c403984e141bc406c920418399b91154",
+    "sqhash": "64dcbe45d85b2807d6abbbf24dc7b4ee",
+    "songname": "K歌之王 (Live)",
+    "singername": "陈奕迅",
+    "album_name": "Get A Life (Live)",
+    "album_id": "974842",
+    "duration": 288,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250221/20250221180718128041.jpg"
+    }
+   },
+   {
+    "hash": "3fa554270a2ae0fe64aaacdddbd8d0b7",
+    "320hash": "ae8f6b58a2055b488ae9dcd7d2853bd5",
+    "sqhash": "e1e7ca3a21f800c16575cd64efa4ee46",
+    "songname": "单车",
+    "singername": "陈奕迅",
+    "album_name": "Shall We Dance? Shall We Talk!",
+    "album_id": "504206",
+    "duration": 211,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241029/20241029161103718107.jpg"
+    },
+    "group": [
+     {
+      "hash": "d068d99a99e7e9a929eb4d03683b11e3",
+      "320hash": "12afae8c393d80243ca8946d7bdbe570",
+      "sqhash": "bd3b79d354960806eb2d2660a42dcd01",
+      "songname": "单车",
+      "singername": "陈奕迅",
+      "album_name": "你其实明白我心意",
+      "album_id": "15807417",
+      "duration": 208,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20170111/20170111190211202795.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "478f7be94edcca24035c98d6102ddec0",
+    "320hash": "1e6ecba2813847960f00e61d90434a67",
+    "sqhash": "7c54d10987357c663aa431a19fe991a8",
+    "songname": "浮夸",
+    "singername": "陈奕迅",
+    "album_name": "U 87",
+    "album_id": "968210",
+    "duration": 283,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121754556709.jpg"
+    },
+    "group": [
+     {
+      "hash": "9a8249db0637c080f5f17e460c85a8eb",
+      "320hash": "a8c7dd00fd5c28b0d3f35f36470ab8a3",
+      "sqhash": "2edea69dc3dc470136d72c72d6cc341c",
+      "songname": "浮夸",
+      "singername": "陈奕迅",
+      "album_name": "Y100",
+      "album_id": "923326",
+      "duration": 286,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121922829661.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "3c5a44ec3b0269809b71b07bcf2e1e8f",
+    "320hash": "ff1ebd05119272fd221b6508cc5703c8",
+    "sqhash": "5fc60ac0ef98dc1b11602cf6d123226a",
+    "songname": "淘汰 (Live)",
+    "singername": "陈奕迅、周杰伦",
+    "album_name": "2015江苏卫视新年演唱会",
+    "album_id": "970862",
+    "duration": 238,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250207/20250207161334880850.jpg"
+    }
+   },
+   {
+    "hash": "0fe46c7b7ec100628a8197b67fde95dd",
+    "320hash": "d0da71b36d2e721ef8a89ce77b647e9b",
+    "sqhash": "38a210b79f7d11bbf6f0885758ffb77e",
+    "songname": "K歌之王 (国语版)",
+    "singername": "陈奕迅",
+    "album_name": "七",
+    "album_id": "504192",
+    "duration": 218,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241118/20241118160614957846.jpg"
+    },
+    "group": [
+     {
+      "hash": "716c325df72a5e43ca3b0c13abd9cfb7",
+      "320hash": "525867c94dc57ddc47a42c18b2549f06",
+      "sqhash": "a4d3a15f909f950b3dcdc792307b5372",
+      "songname": "K歌之王 (国语版)",
+      "singername": "陈奕迅",
+      "album_name": "2013 陈奕迅 Music Life 精选",
+      "album_id": "526291",
+      "duration": 218,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250207/20250207161230890870.jpg"
+      }
+     },
+     {
+      "hash": "3dfe4fc8ce2726ce5201371bd979cbeb",
+      "320hash": "25ea901815275f7ca294cc235e644b2f",
+      "sqhash": "e5bf5d7edb9008c87dc9a410fa6fcd3a",
+      "songname": "K歌之王 (国语版)",
+      "singername": "陈奕迅",
+      "album_name": "艾回20年200曲之华语25金曲",
+      "album_id": "2543013",
+      "duration": 218,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200620/20200620062712447604.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "cbfa7dde592b23322e21e4bdaa9be9f9",
+    "320hash": "b1fe6cac1e88080766a01cad021da367",
+    "sqhash": "148bf355ed2ae02bb8e09bdd0429a13b",
+    "songname": "最佳损友",
+    "singername": "陈奕迅",
+    "album_name": "Life Continues",
+    "album_id": "964332",
+    "duration": 233,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261125/20261125043021947579.jpg"
+    },
+    "group": [
+     {
+      "hash": "9cb348b3bfc8c2b21520ce2a76b02dbf",
+      "320hash": "5e39549d5bb2bd3834d972156ead645f",
+      "sqhash": "82c071a0540977d06a22854af324bc46",
+      "songname": "最佳损友",
+      "singername": "陈奕迅",
+      "album_name": "Eric Kwok's Leet Collection",
+      "album_id": "534750",
+      "duration": 235,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250221/20250221180821655148.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "64b39a6828913e58e1ed1f7f6061a380",
+    "320hash": "82f0fcf0c8a5527741ef5849261c3a15",
+    "sqhash": "dab4992fd972479813ea2678ed2dae65",
+    "songname": "孤勇者",
+    "singername": "陈奕迅",
+    "album_name": "孤勇者",
+    "album_id": "50223611",
+    "duration": 256,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20211108/20211108095904355171.jpg"
+    }
+   },
+   {
+    "hash": "8a54b8a010505f0669c44a710d4fb514",
+    "songname": "K歌之王 (2003 Third Encounter Concert香港演唱会)",
+    "singername": "陈奕迅",
+    "duration": 223,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20231028/20231028131805823273.jpg"
+    }
+   },
+   {
+    "hash": "8e1ddaf172d9c60a28c19358b07bfbf8",
+    "320hash": "4d1218c94bce0a9ed411ff24d20b5cd7",
+    "sqhash": "d2798f0dbd9a5625e1394a67391dff70",
+    "songname": "好久不见",
+    "singername": "陈奕迅",
+    "album_name": "认了吧",
+    "album_id": "962514",
+    "duration": 250,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121712161105.jpg"
+    },
+    "group": [
+     {
+      "hash": "fc49dd227f5250c49e775ca74134eb29",
+      "320hash": "bcf076c203910f9e7925c11c066d2557",
+      "sqhash": "d831acf9ccb9cd1ae867113918a01fc5",
+      "songname": "好久不见",
+      "singername": "陈奕迅",
+      "album_name": "The First Eleven Years 然后呢 - 1997-2007陈奕迅跨世纪国语精选",
+      "album_id": "504175",
+      "duration": 250,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220815/20220815125203601930.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "d0ba4611604d93bbb735fa14a390103d",
+    "320hash": "1100eadf2d2bd510a5976e638502093e",
+    "sqhash": "353216e7aaefb6cf705af805544625ea",
+    "songname": "红玫瑰",
+    "singername": "陈奕迅",
+    "album_name": "认了吧",
+    "album_id": "962514",
+    "duration": 240,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121712161105.jpg"
+    },
+    "group": [
+     {
+      "hash": "11694a26cf9108504ed322eece1a105c",
+      "320hash": "0b5170ce7da8f84c70f6dfcfe78342f8",
+      "sqhash": "6b470ad7a8f319a448932d77fc60349a",
+      "songname": "红玫瑰",
+      "singername": "陈奕迅",
+      "album_name": "The First Eleven Years 然后呢 - 1997-2007陈奕迅跨世纪国语精选",
+      "album_id": "504175",
+      "duration": 241,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220815/20220815125203601930.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "9e0ef5b0b89321a61bc8c0e424b3cb4e",
+    "songname": "淘汰",
+    "singername": "周杰伦",
+    "duration": 112,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20260324/20260324203006202058.jpg"
+    }
+   },
+   {
+    "hash": "90b8469459cba58a5ddedd9350286dd8",
+    "320hash": "76089dd892a5154aa6bbbc878590c123",
+    "sqhash": "2d1be884408b476faf19625acfb1a3b1",
+    "songname": "十面埋伏",
+    "singername": "陈奕迅",
+    "album_name": "Live For Today",
+    "album_id": "2996227",
+    "duration": 232,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121846768425.jpg"
+    },
+    "group": [
+     {
+      "hash": "96f112bc7ca6b87daff827df7ead4713",
+      "320hash": "2203fa08d6cab3874bffa93e407bba18",
+      "sqhash": "94067c844c940a6c8d23501804c2fc4f",
+      "songname": "十面埋伏",
+      "singername": "陈奕迅",
+      "album_name": "LPCD 45",
+      "album_id": "516822",
+      "duration": 229,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160907/20160907172112167418.jpg"
+      }
+     },
+     {
+      "hash": "26ba31979bf07a82134a394c6ae9e670",
+      "320hash": "fb7ee0e2afaaa91e18c9f4047d420d5e",
+      "sqhash": "dab909ab5172c7be6d26dfa72c2789e6",
+      "songname": "十面埋伏",
+      "singername": "陈奕迅",
+      "album_name": "陈奕迅 广东精选",
+      "album_id": "525569",
+      "duration": 232,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101081039755902.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "bc6f884f65e4c52a2b5b96e1fba86b8c",
+    "320hash": "1f7d284c12fc6033e2a6caf562b40c0f",
+    "sqhash": "7041a3938e5fa2f5ceb4f4d551309bf6",
+    "songname": "K歌之王",
+    "singername": "陈奕迅",
+    "album_name": "The Best Moment 精选",
+    "album_id": "526297",
+    "duration": 223,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101072505540370.jpg"
+    },
+    "group": [
+     {
+      "hash": "3ac2d663ff89d5dd730696d1340259bf",
+      "320hash": "8911c3f3f9033e99aa005672c3094e96",
+      "sqhash": "0e3dbcba8806afc624f67e2525e42d1a",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "Great 5000 Secs",
+      "album_id": "2996277",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160907/20160907172206444639.jpg"
+      }
+     },
+     {
+      "hash": "481c68d1c4715a31ace28132f09274b9",
+      "320hash": "412c3c0af87ec594c6003b80ac26e6ae",
+      "sqhash": "2ea02730e6b605c5eba6acd78530288c",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "2013 陈奕迅 Music Life 精选",
+      "album_id": "526291",
+      "duration": 223,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250207/20250207161230890870.jpg"
+      }
+     },
+     {
+      "hash": "fb1f415bd7ec48b4507de8f694392614",
+      "320hash": "181f8611d8e2b747452e33f83fd9d222",
+      "sqhash": "723ae0e73f86d663c5c9ca0f8c17e910",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "我的最好时代",
+      "album_id": "504184",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101072837265863.jpg"
+      }
+     },
+     {
+      "hash": "5f631451860c8d78ad786a0866961f9d",
+      "320hash": "77bfe506122e960d7f24573c185fe52b",
+      "sqhash": "e034a5e3ee843abe6072dfadf6711cde",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "陈奕迅48首选",
+      "album_id": "526293",
+      "duration": 226,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20130703/20130703095016108972.jpg"
+      }
+     },
+     {
+      "hash": "1b06e7fa1b3e48d63d6c831b244ffe97",
+      "320hash": "19a7bdac4797162158e65aac6f6dda0a",
+      "sqhash": "1eda920fef39bd49ffe71632440608b4",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "Eason 4 A Change & Hits",
+      "album_id": "504196",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121804882377.jpg"
+      }
+     },
+     {
+      "hash": "39cc6bbe37509d515e47d1b70113c3f8",
+      "320hash": "3940a4eee9b07ad52188e9d0556615f1",
+      "sqhash": "e4363e298dc4566fb1a07659877bfad0",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "英皇七十周年音乐强阵专辑",
+      "album_id": "55420920",
+      "duration": 221,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20190820/20190820201612279249.jpg"
+      }
+     },
+     {
+      "hash": "5aea17ff27bae9fb0823de0d031c904b",
+      "320hash": "364ef1250b380a66e8ccf13f3bec3036",
+      "sqhash": "6cbffa86fa8473323a7badf270e270f0",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "爱‧回忆情歌108",
+      "album_id": "1738000",
+      "duration": 223,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101090558837044.jpg"
+      }
+     },
+     {
+      "hash": "0c858a7a90b6c440799a00b57c55111d",
+      "320hash": "d6e102715721389273cea5926f40fe89",
+      "sqhash": "44fd3a97b1b126f9c1ce85a023dc14ce",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "英皇之最---三周年纪录",
+      "album_id": "159851496",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260414/20260414202011359472.jpg"
+      }
+     },
+     {
+      "hash": "f4cca69628ba597a9597037ba278b81e",
+      "320hash": "6eafaa26172ee4460f0422b4c5329a8c",
+      "sqhash": "415d33d4a1d15bb98d925cb883f2a00a",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "Glamorous Fifteen: The Best of EEG",
+      "album_id": "547911",
+      "duration": 222,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210108/20210108125625192075.jpg"
+      }
+     },
+     {
+      "hash": "737d67355f0e700036464d7797106886",
+      "320hash": "a78cc4141d93d5963087673f1836d250",
+      "sqhash": "2ffcb471a1d6217c4ddf52371b19ff7d",
+      "songname": "K歌之王",
+      "singername": "陈奕迅",
+      "album_name": "英皇 七十周年音乐强阵专辑",
+      "album_id": "159851545",
+      "duration": 221,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20240130/20240130141215457345.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "fdeea17b3bad24c0c88e4d45f71f1946",
+    "320hash": "9c02cbad9111efb0e34410825c3ccfd0",
+    "sqhash": "10c0d0817ad89b5a77168afd6e4917b6",
+    "songname": "葡萄成熟时",
+    "singername": "陈奕迅",
+    "album_name": "U 87",
+    "album_id": "968210",
+    "duration": 277,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121754556709.jpg"
+    },
+    "group": [
+     {
+      "hash": "93660e5d3509da28c4dbbdb528ba31e7",
+      "320hash": "407d2bb32e9cfbc2620482acb415a63f",
+      "sqhash": "9c9ad3137f3419ef9e3a593ad0de326b",
+      "songname": "葡萄成熟时",
+      "singername": "陈奕迅",
+      "album_name": "正东 10 X 10 我至爱唱片  - 陈奕迅‘U87’  CE",
+      "album_id": "50271611",
+      "duration": 280,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101170849206123.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "a549238fa1b05eabe841dfe110899647",
+    "320hash": "c2d11abb616e928ecbe47e5f3829c795",
+    "sqhash": "95fdd563b4c24325c28104262adb078b",
+    "songname": "爱情转移",
+    "singername": "陈奕迅",
+    "album_name": "认了吧",
+    "album_id": "962514",
+    "duration": 259,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250125/20250125121712161105.jpg"
+    },
+    "group": [
+     {
+      "hash": "95755c79be491dd29706f5c9e879346d",
+      "320hash": "739e70e285f346f995eb8029fe8d6cd8",
+      "sqhash": "f05c75a2405e3e67647e6eb309297aa4",
+      "songname": "爱情转移",
+      "singername": "陈奕迅",
+      "album_name": "THE 1ST ELEVEN YEARS 然后呢?",
+      "album_id": "50272052",
+      "duration": 262,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20261125/20261125042801397913.jpg"
+      }
+     },
+     {
+      "hash": "784aa48280ff8fea998204779c1c667b",
+      "320hash": "6858592ef3997cd6735a0a20fa8e755a",
+      "sqhash": "9263f3c006fdd261a455c626b407d3b8",
+      "songname": "爱情转移",
+      "singername": "陈奕迅",
+      "album_name": "爱情呼叫转移",
+      "album_id": "8167409",
+      "duration": 255,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20161010/20161010200518926406.jpg"
+      }
+     },
+     {
+      "hash": "5a159215fd638e92c7629e73458aab22",
+      "320hash": "59d7423d14cb5d275a2f75048f4ab65e",
+      "sqhash": "e50b04b30ca292355b87e7c583bc155d",
+      "songname": "爱情转移",
+      "singername": "陈奕迅",
+      "album_name": "Love Mandarin",
+      "album_id": "3772856",
+      "duration": 255,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160909/20160909072559310665.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "a2486e09bfb3c7083c3fd46d9f75f83e",
+    "320hash": "7f6f7a2c43ac68d176e289721890d4d4",
+    "sqhash": "82757f40e10f58f4965e5207217be874",
+    "songname": "明年今日",
+    "singername": "陈奕迅",
+    "album_name": "The Line-Up",
+    "album_id": "2996274",
+    "duration": 206,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241205/20241205192507413461.jpg"
+    },
+    "group": [
+     {
+      "hash": "c06ea3296b1a54974bc41bc97e8bbe54",
+      "320hash": "dac7f7e95bb25bdea0dc50230de0ceb5",
+      "sqhash": "87dc4c964aa9cbf9c6e3d6ae15098736",
+      "songname": "明年今日",
+      "singername": "陈奕迅",
+      "album_name": "LPCD 45",
+      "album_id": "516822",
+      "duration": 205,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160907/20160907172112167418.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "b640a0802631f99d590f9d4c238dffca",
+    "320hash": "09be4696268011f31953b4dc5db9e455",
+    "sqhash": "0482e2a91c61ebf39baeeb7d33932276",
+    "songname": "K歌之王 (Live)",
+    "singername": "陈奕迅",
+    "album_name": "The Easy Ride Live",
+    "album_id": "973691",
+    "duration": 265,
+    "trans_param": {
+     "language": "粤语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101072758800709.jpg"
+    },
+    "group": [
+     {
+      "hash": "e5750ffbe254b4d8b416ca1f80c88283",
+      "songname": "K歌之王 (Live)",
+      "singername": "陈奕迅",
+      "duration": 266,
+      "trans_param": {
+       "language": "粤语",
+       "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20231028/20231028131805823273.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "72a9bb44569890399978a49d631df310",
+    "320hash": "9380ef12b69c24e8d9ca9cf9b477acb8",
+    "sqhash": "46f3ae1eebedd2b096b335b67db0bd37",
+    "songname": "孤独患者",
+    "singername": "陈奕迅",
+    "album_name": "?",
+    "album_id": "530848",
+    "duration": 273,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250108/20250108153001937959.jpg"
+    },
+    "group": [
+     {
+      "hash": "345b279dac15d00f925d5455c28c2d69",
+      "320hash": "669677c5b90cad9602f3b80786889c71",
+      "sqhash": "fce7dd57cc7f028d9150179f53e19e56",
+      "songname": "孤独患者",
+      "singername": "陈奕迅",
+      "album_name": "坚强的背后",
+      "album_id": "1737824",
+      "duration": 271,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20160909/20160909041646440217.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "4a002de48d2ed4c0942fa1a5851832c7",
+    "320hash": "9a06329e5c654b6888c2aa691b59d795",
+    "sqhash": "b11dc905d1e038ad91d0ffdcafb4baae",
+    "songname": "不要说话",
+    "singername": "陈奕迅",
+    "album_name": "不想放手",
+    "album_id": "973108",
+    "duration": 288,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241205/20241205201357513791.jpg"
+    },
+    "group": [
+     {
+      "hash": "291e9f9cbd9799ea9a09f3df56ad4316",
+      "320hash": "621ba3a3f6c3c62de6e2f80769332f58",
+      "sqhash": "268af362c62150b779be1fd0326fe1d9",
+      "songname": "不要说话",
+      "singername": "陈奕迅",
+      "album_name": "MOOV Music 1",
+      "album_id": "2507518",
+      "duration": 285,
+      "trans_param": {
+       "language": "国语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200620/20200620060901197125.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "18ab3a8eb949ad1b17842b485c9a5357",
+    "320hash": "33215dabf0fbe5cbfc5598ff4cab7d59",
+    "sqhash": "64bb34def2dbac58a47d58583418121e",
+    "songname": "稳稳的幸福",
+    "singername": "陈奕迅",
+    "album_name": "稳稳的幸福",
+    "album_id": "557102",
+    "duration": 223,
+    "trans_param": {
+     "language": "国语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250228/20250228160327560756.jpg"
+    }
+   }
+  ]
+ }
+}

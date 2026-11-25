@@ -1,0 +1,45 @@
+{
+ "status": 1,
+ "errcode": 0,
+ "data": {
+  "info": [
+   {
+    "hash": "5b3111931f0b8cf26fc7b010ea78a8cc",
+    "320hash": "2d2d86d061fecdda6ec39a801fd361fe",
+    "sqhash": "8de3e44a30d25bbf7397ca3801a8050f",
+    "songname": "Una Vez (Explicit)",
+    "singername": "Bad Bunny、Mora",
+    "album_name": "YHLQMDLG (Explicit)",
+    "album_id": "36477185",
+    "duration": 232,
+    "trans_param": {
+     "language": "西班牙语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20210320/20210320081107993790.jpg"
+    }
+   },
+   {
+    "hash": "1db7766e82dceab497922a0209ec7a8c",
+    "songname": "Una Vez",
+    "singername": "Bad Bunny、Mora",
+    "duration": 232,
+    "trans_param": {
+     "union_cover": "http://singerimg.kugou.com/uploadpic/softhead/{size}/20230721/20230721154322300.jpg"
+    }
+   },
+   {
+    "hash": "4d4d521aa9931a57c4eb6b67aad37b3c",
+    "320hash": "4b7e310ddc26ef4524a817ade19929d1",
+    "sqhash": "312141f5d6259c26d29baab5d8317103",
+    "songname": "Una Vez (Made Popular By Bad Bunny & Mora)(Karaoke Version)",
+    "singername": "Party Tyme Karaoke",
+    "album_name": "Party Tyme 289 (Spanish Karaoke Versions)",
+    "album_id": "64228878",
+    "duration": 233,
+    "trans_param": {
+     "language": "纯音乐",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250103/20250103001127713088.jpg"
+    }
+   }
+  ]
+ }
+}

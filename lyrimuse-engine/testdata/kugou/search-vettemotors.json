@@ -1,0 +1,663 @@
+{
+ "status": 1,
+ "errcode": 0,
+ "data": {
+  "info": [
+   {
+    "hash": "2b0f231ebe377348a0addfa71642dd91",
+    "320hash": "5fc626c4b7202a74ada28f7c1bb054b9",
+    "sqhash": "a0c8c8f96079437b557a4a51bb5b53d6",
+    "songname": "Vette Motors (Explicit)",
+    "singername": "Youngboy Never Broke Again",
+    "album_name": "Vette Motors (Explicit)",
+    "album_id": "58304458",
+    "duration": 173,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250625/20250625034210166493.jpg"
+    },
+    "group": [
+     {
+      "hash": "486aefabf3025ee6ae72c7cd29060850",
+      "320hash": "58171b2e07fa947b357ab52d75511116",
+      "sqhash": "68a6c0f1fc1af5dccc0e1bcbb69eea84",
+      "songname": "Vette Motors (Clean)",
+      "singername": "Youngboy Never Broke Again",
+      "album_name": "The Last Slimeto (Clean)",
+      "album_id": "59594713",
+      "duration": 173,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220805/20220805095501115645.jpg"
+      }
+     },
+     {
+      "hash": "2b0f231ebe377348a0addfa71642dd91",
+      "320hash": "0b4dc970d7bc33f477f018ea0041dfc0",
+      "sqhash": "aeb02165b0009f65ea812d5b299e5867",
+      "songname": "Vette Motors (Explicit)",
+      "singername": "Youngboy Never Broke Again",
+      "album_name": "The Last Slimeto (Explicit)",
+      "album_id": "59594714",
+      "duration": 173,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220805/20220805095503972336.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "46d3f50083c4f8b93a39f3091c0dbd39",
+    "320hash": "69f974a18099b87d43441702f369dde8",
+    "sqhash": "b0efb01ddf4c144f8b6f7cfe4d995c8b",
+    "songname": "Vette Motors (Instrumental)",
+    "singername": "Youngboy Never Broke Again",
+    "album_name": "The Last Slimeto (Instrumental)",
+    "album_id": "59654957",
+    "duration": 173,
+    "trans_param": {
+     "language": "纯音乐",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221112114110215.jpg"
+    }
+   },
+   {
+    "hash": "70ff603983373c766f207dd50136831a",
+    "320hash": "63ead864e1514712fe2455a36048d3e7",
+    "sqhash": "dbb48213d6726069a1064e105e8c7946",
+    "songname": "Won’t Back Down (feat. YoungBoy Never Broke Again Dermot Kennedy & Bailey Zimmerman)",
+    "singername": "Bailey Zimmerman、Dermot Kennedy、Youngboy Never Broke Again",
+    "album_name": "Won’t Back Down (feat. YoungBoy Never Broke Again, Dermot Kennedy & Bailey Zimmerman) (FAST X / Original Motion Picture Soundtrack)",
+    "album_id": "72832346",
+    "duration": 163,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221115702223681.jpg"
+    }
+   },
+   {
+    "hash": "d35d17497cb53affa7448bc41723bca1",
+    "320hash": "57f2c49293da22c357edd3c004322a09",
+    "sqhash": "173fa4d045b6747a625d661f34e81590",
+    "songname": "One Shot (feat. Lil Baby)(Explicit)",
+    "singername": "Youngboy Never Broke Again、Lil Baby",
+    "album_name": "One Shot  [From Road To Fast 9 Mixtape] [Explicit]",
+    "album_id": "38183157",
+    "duration": 196,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101150618823266.jpg"
+    },
+    "group": [
+     {
+      "hash": "b58e8a14acd6c54c40b427f0f75c7cf0",
+      "320hash": "389ac79b6b8b07911625f215f3bee21a",
+      "sqhash": "173fa4d045b6747a625d661f34e81590",
+      "songname": "One Shot (feat. Lil Baby)(Explicit)",
+      "singername": "Youngboy Never Broke Again、Lil Baby",
+      "album_name": "Road To Fast 9 Mixtape (Explicit)",
+      "album_id": "38711008",
+      "duration": 196,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200731/20200731130404312869.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "65a97841f8c226829b64ca68ed74abfb",
+    "320hash": "0328681adbe8e64d5c27409d0187289a",
+    "sqhash": "0909b1ea7832af1b053361dccf2eff0d",
+    "songname": "Kacey Talk",
+    "singername": "Youngboy Never Broke Again",
+    "album_name": "Kacey Talk",
+    "album_id": "38868722",
+    "duration": 151,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200814/20200814004507665525.jpg"
+    }
+   },
+   {
+    "hash": "278f0318fe7dfd8e08bdb5741b1fc45b",
+    "320hash": "d451c6c5c3174ac5b7f5842fec38fa35",
+    "sqhash": "d1722d4e87adbcc08de8bdbeade8d1b8",
+    "songname": "Bandit (Explicit)",
+    "singername": "Juice WRLD、Youngboy Never Broke Again",
+    "album_name": "Bandit (Explicit)",
+    "album_id": "29736349",
+    "duration": 189,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221050003228887.jpg"
+    },
+    "group": [
+     {
+      "hash": "d0a426f49237a5c5324a0a9db974a11e",
+      "320hash": "c18cf9dcfd59b5d050b6c4f49b9a7449",
+      "sqhash": "35fd894cc751929e7e4fc40102f3a1f0",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Death Race For Love (Bonus Track Version) [Explicit]",
+      "album_id": "53494551",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101170843134410.jpg"
+      }
+     },
+     {
+      "hash": "440ce4adacd62c68eae7caccfa48b147",
+      "320hash": "58ab1c46e78f9620b7161f54c6d371b3",
+      "sqhash": "2dc18efad35462b7e6606cf2140504b5",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Home Workout Hits (Explicit)",
+      "album_id": "44935658",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20221001/20221001080411941860.jpg"
+      }
+     },
+     {
+      "hash": "65d6652c7ce0a92abc29ca0e28a5d5fd",
+      "320hash": "0be68990ddf9f472685fbf4fecb04136",
+      "sqhash": "f90a7ce1a13002396848aa9383fc02ab",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Turn Up The Volume (Explicit)",
+      "album_id": "45490819",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101161824612342.jpg"
+      }
+     },
+     {
+      "hash": "0928eaf80f2d19c2e392cab0120ab14a",
+      "320hash": "72512c503edeab4ca8dd2d04df43153c",
+      "sqhash": "f336dd31bac7a8f95d795fee781b5f4f",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Summer Summer Summer (Explicit)",
+      "album_id": "45662705",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101173104910530.jpg"
+      }
+     },
+     {
+      "hash": "5310740e37dec5d45786f43087b01c20",
+      "320hash": "e0ac69e6f65dd9b44b239c66d40f97ae",
+      "sqhash": "3f81548fc9e54a23e10d9a23cdbc82b3",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Playlist for Gamers (Explicit)",
+      "album_id": "48097147",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101163646111223.jpg"
+      }
+     },
+     {
+      "hash": "14ec966212ee33f429505f13f0300f2d",
+      "320hash": "e853db93acd8c565aeb045075f598e6c",
+      "sqhash": "16003e9577aa311633d53ed5ffd43737",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Best of 2021 Gaming (Explicit)",
+      "album_id": "50817632",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260113/20260113173712376863.jpg"
+      }
+     },
+     {
+      "hash": "55032d65cc94043efa3e08dffb93cd67",
+      "320hash": "442b6814100e1ae5b24c8270f85d6403",
+      "sqhash": "700412e1a57492904eed7a4d6e28b0ac",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Hip-Hop Workout 2022 (Explicit)",
+      "album_id": "50991896",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20230114/20230114054515928035.jpg"
+      }
+     },
+     {
+      "hash": "ed5a3dc80aa287b50377e7867ae8e935",
+      "320hash": "9451abeee54c96becbacf7760827bad6",
+      "sqhash": "ff1cea9d3c32601a99c5b9fbd41ced64",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Pop Internacional 2022 (Explicit)",
+      "album_id": "55405435",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241231/20241231214733579679.jpg"
+      }
+     },
+     {
+      "hash": "0279a9aad44f358139b5ab0fb94a0773",
+      "320hash": "f339e33b7b8da39865fdb27665e4269c",
+      "sqhash": "af907fdefaa695233778df30ebf3b8c1",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Gaming Hip Hop Hits (Explicit)",
+      "album_id": "59466939",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101173712130612.jpg"
+      }
+     },
+     {
+      "hash": "61d8f6b69b10d2bd1284dad5d1cf03d8",
+      "320hash": "ba0b57a2ab8fd97453f18ae7dae8c7f2",
+      "sqhash": "fff45ff53c9348b140967b151d9c8047",
+      "songname": "Bandit (Explicit)",
+      "singername": "Juice WRLD、Youngboy Never Broke Again",
+      "album_name": "Trap Talentoso (Explicit)",
+      "album_id": "52183923",
+      "duration": 189,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220107/20220107091107934239.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "d0a50113f540ba392aa55ac5b9ca3b18",
+    "320hash": "34eae386d491a5ced577bd0a8b5d0b60",
+    "songname": "Project Walls (Explicit)",
+    "singername": "Lil Tjay、Youngboy Never Broke Again",
+    "album_name": "Project Walls (Explicit)",
+    "album_id": "75564118",
+    "duration": 151,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221120712535635.jpg"
+    }
+   },
+   {
+    "hash": "530ef918e197c5e97742493293fbe928",
+    "320hash": "04b7fc6eaf6e08bb147ef18835fc619f",
+    "sqhash": "99964afbfa120cf6fc277fd13b65c829",
+    "songname": "WUSYANAME (Explicit)",
+    "singername": "Tyler, The Creator、Youngboy Never Broke Again、Ty Dolla $ign",
+    "album_name": "CALL ME IF YOU GET LOST (Explicit)",
+    "album_id": "46074611",
+    "duration": 121,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101163536896995.jpg"
+    },
+    "group": [
+     {
+      "hash": "aeb20cd2cbba1e70d99fa0dad9976ba8",
+      "320hash": "04b7fc6eaf6e08bb147ef18835fc619f",
+      "sqhash": "a4e3fca43da279d3d40cc05a1cc87445",
+      "songname": "WUSYANAME (Explicit)",
+      "singername": "Tyler, The Creator、Youngboy Never Broke Again、Ty Dolla $ign",
+      "album_name": "CALL ME IF YOU GET LOST: The Estate Sale (Explicit)",
+      "album_id": "71030166",
+      "duration": 121,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101182649760351.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "89b44fed55221437d313a8dd497e69c2",
+    "320hash": "9565f96fc95734c62df257a566a0d0cd",
+    "sqhash": "50056ff8eeacedb5081608ab05e79460",
+    "songname": "Won’t Back Down (feat. YoungBoy Never Broke Again Bailey Zimmerman & Dermot Kennedy)",
+    "singername": "Bailey Zimmerman、Dermot Kennedy、Youngboy Never Broke Again",
+    "album_name": "FAST X (Original Motion Picture Soundtrack) [Explicit]",
+    "album_id": "73511554",
+    "duration": 162,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20240628/20240628062502772062.jpg"
+    }
+   },
+   {
+    "hash": "175c6d4806bf334a4fc1b1c47963e46e",
+    "320hash": "c73754507b9efded69517eb7324ec8ae",
+    "sqhash": "26a847148dde6ac0df1bf1b1917c0e35",
+    "songname": "Trillionaire (Explicit)",
+    "singername": "Future、Youngboy Never Broke Again",
+    "album_name": "High Off Life (Explicit)",
+    "album_id": "37623639",
+    "duration": 167,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20241221/20241221070502902466.jpg"
+    }
+   },
+   {
+    "hash": "c1f2eb2353c2fa6ec250703fe180152a",
+    "320hash": "a9be907c226caf63e40d1a9df9bc8295",
+    "sqhash": "679900d5ad98d8239dacc6257071e463",
+    "songname": "Need It (Explicit)",
+    "singername": "Migos、Youngboy Never Broke Again",
+    "album_name": "Need It (Explicit)",
+    "album_id": "37735318",
+    "duration": 195,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20200522/20200522121605249985.jpg"
+    }
+   },
+   {
+    "hash": "102352c1ed18bd50b68a2d86eb292c6d",
+    "320hash": "bcc2654c43e58cd4ff829878740e7df7",
+    "sqhash": "dfee82a5ccbadb73f70c87a6fad20f47",
+    "songname": "Late To Da Party (Explicit)",
+    "singername": "Lil Nas X、Youngboy Never Broke Again",
+    "album_name": "Late To Da Party (F*CK BET) [Explicit]",
+    "album_id": "58552692",
+    "duration": 180,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250101/20250101174037913662.jpg"
+    }
+   },
+   {
+    "hash": "6989389d78a3f9ec0ca9a481d3c606e8",
+    "320hash": "fdf4d26e5319bbd024660e17b780186f",
+    "sqhash": "87c99860c6b1171d762819b7a2a86b9b",
+    "songname": "Make No Sense (Explicit)",
+    "singername": "Youngboy Never Broke Again",
+    "album_name": "AI YoungBoy 2 (Explicit)",
+    "album_id": "54985171",
+    "duration": 148,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20191127/20191127213805954903.jpg"
+    }
+   },
+   {
+    "hash": "87f32fba35097c8f0e08fd6ef20dca96",
+    "320hash": "3b60ca2f2034eb275340317024ebe3e6",
+    "sqhash": "a50259f45e79f670f38aab3172e9d5b1",
+    "songname": "No Smoke",
+    "singername": "Youngboy Never Broke Again",
+    "album_name": "AI YoungBoy",
+    "album_id": "3057216",
+    "duration": 160,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20170810/20170810063007427148.jpg"
+    }
+   },
+   {
+    "hash": "9f4b62aa43d116c881e15b12f6611349",
+    "320hash": "2a2be6eafb58cbd139851be69228fade",
+    "sqhash": "08854041a134969606dc9181354818b4",
+    "songname": "Bestie (Explicit)",
+    "singername": "DaBaby、Youngboy Never Broke Again",
+    "album_name": "BETTER THAN YOU (Explicit)",
+    "album_id": "55388789",
+    "duration": 112,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260615/20260615005822401900.jpg"
+    }
+   },
+   {
+    "hash": "73d3f3c727933af95bad0660a0b87c36",
+    "320hash": "6fc116afe25721a11994ee1ea5637135",
+    "sqhash": "52b3e6b98cc3620a30614449e3c9257f",
+    "songname": "Right Foot Creep",
+    "singername": "Youngboy Never Broke Again",
+    "album_name": "Top",
+    "album_id": "39435855",
+    "duration": 159,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260109/20260109034322940472.jpg"
+    }
+   },
+   {
+    "hash": "165145797b667752c5cbf426cc238a2d",
+    "320hash": "ae284a882cf483e8aa32a94af612f6cc",
+    "sqhash": "e2418836a7e10720cede9fed269dd712",
+    "songname": "Brother",
+    "singername": "DJ Khaled、Post Malone、Youngboy Never Broke Again",
+    "album_name": "Brother",
+    "album_id": "158998578",
+    "duration": 217,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250829/20250829121721188535.jpg"
+    }
+   },
+   {
+    "hash": "7f6f956527bc3249c562b338b8ab0259",
+    "320hash": "37a8e98cd6fa403c43654b99ef598543",
+    "sqhash": "8eae711b66a2814c505d677fc222c040",
+    "songname": "Cut U Off (Explicit)",
+    "singername": "Joyner Lucas、Youngboy Never Broke Again",
+    "album_name": "Cut U Off (Explicit)",
+    "album_id": "74471143",
+    "duration": 204,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20240404/20240404073702629725.jpg"
+    }
+   },
+   {
+    "hash": "2e11aef19889d4c279031662c7d13555",
+    "320hash": "59b34b4f6945e4db7c28b66dbd749978",
+    "sqhash": "40b234f98660f4af0e34f57a724cef0f",
+    "songname": "Red Rum",
+    "singername": "Chris Brown、Youngboy Never Broke Again",
+    "album_name": "BROWN (Explicit)",
+    "album_id": "189869900",
+    "duration": 212,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260506/20260506205851674843.jpg"
+    }
+   },
+   {
+    "hash": "62009dc565d5b4a1e5dddf8c6ab4c477",
+    "320hash": "21c45ede2f67baf623e612c47d65c1b4",
+    "sqhash": "9ce8969f744dfef7fcbd2b9ae8be9202",
+    "songname": "Creeper (Explicit)",
+    "singername": "DaBaby、Youngboy Never Broke Again",
+    "album_name": "BETTER THAN YOU (Explicit)",
+    "album_id": "55388789",
+    "duration": 168,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260615/20260615005822401900.jpg"
+    }
+   },
+   {
+    "hash": "80edf6c526e400b94a7d00b09946caa1",
+    "320hash": "500596e7b926a700a0264fec9ae09098",
+    "sqhash": "305620b33dca321dede1db116f466f8a",
+    "songname": "Vette Motors (Instrumental)",
+    "singername": "Cardo Grandz",
+    "album_name": "YB Better - A Tribute To YoungBoy Never Broke Again",
+    "album_id": "61620358",
+    "duration": 173,
+    "trans_param": {
+     "language": "纯音乐",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20220929/20220929025711564306.jpg"
+    }
+   },
+   {
+    "hash": "3375c809c1ee84d663ff9b037bd4bc8c",
+    "320hash": "0fca74c529826351431d0eea8012cfcf",
+    "sqhash": "eb3540d76aceaf1a3569ef0d88e1c5be",
+    "songname": "Vette motors (Explicit)",
+    "singername": "Abgpmoney",
+    "album_name": "Letters i never sent (Explicit)",
+    "album_id": "195439922",
+    "duration": 173,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260612/20260612202121102522.jpg"
+    }
+   },
+   {
+    "hash": "783c6d17564c13b16b51e812c16f19b2",
+    "320hash": "4ef90b56227dc8df2e102d1d8c93124c",
+    "sqhash": "6d6a8f133dc3eb69e9ac340ec3218eb9",
+    "songname": "Vette Motors (Explicit)",
+    "singername": "Kinfolk",
+    "album_name": "SWOOSHMIX (Explicit)",
+    "album_id": "175021383",
+    "duration": 173,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260129/20260129224656119449.jpg"
+    }
+   },
+   {
+    "hash": "b76920bcd05ac2f6eea0ea458a3d20cd",
+    "320hash": "de24ae6b1efa61ee889e72336b4282ed",
+    "sqhash": "da84031e56765ef36e0f15e3260be600",
+    "songname": "Shot Callin (Explicit)",
+    "singername": "Millieonthebeat、DJ Solo 44",
+    "album_name": "Vette Motors (Explicit)",
+    "album_id": "151864781",
+    "duration": 179,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250626/20250626100740636409.jpg"
+    }
+   },
+   {
+    "hash": "87e1717ab98656efd8d1aea553bee3ca",
+    "320hash": "5eac227ca7fe6308854920a431f5a002",
+    "sqhash": "90c45c608c53e9140472a4569a2bf9e5",
+    "songname": "Vette Motors (Remix|Explicit)",
+    "singername": "YBK Chucky",
+    "album_name": "Vette Motors (Remix) [Explicit]",
+    "album_id": "166553761",
+    "duration": 118,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251104/20251104023941189271.jpg"
+    }
+   },
+   {
+    "hash": "ed2dba4c107f761713ef6a8fb8eaa8a0",
+    "320hash": "63fcb6d941b178a67d5a66c4d196e33f",
+    "sqhash": "a1467d18af737537001fb124a785e3f1",
+    "songname": "Vette Motors (feat. Loso Loaded)(Explicit)",
+    "singername": "Demon Sossa、Loso Loaded",
+    "album_name": "Vette Motors (feat. Loso Loaded) [Explicit]",
+    "album_id": "164150570",
+    "duration": 120,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251011/20251011080902461113.jpg"
+    }
+   },
+   {
+    "hash": "3bd2d0323fbbf05b365996d0876f0ad7",
+    "320hash": "9b48e9546b3b181015febfb391aa5b95",
+    "sqhash": "f05a60af540a146cd999f3b73daaa757",
+    "songname": "Vette Motors (Explicit)",
+    "singername": "Snf Fah",
+    "album_name": "Vette Motors (Explicit)",
+    "album_id": "154669548",
+    "duration": 149,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250718/20250718052101220508.jpg"
+    },
+    "group": [
+     {
+      "hash": "c15797b768b5df49deceddd080e28a46",
+      "320hash": "03f460f42bd2138bfb256c259a59346f",
+      "sqhash": "f05a60af540a146cd999f3b73daaa757",
+      "songname": "Vette Motors (Explicit)",
+      "singername": "Snf Fah",
+      "album_name": "The D.A.N Tape (Explicit)",
+      "album_id": "167416860",
+      "duration": 149,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251112/20251112150441423862.jpg"
+      }
+     }
+    ]
+   },
+   {
+    "hash": "ebb8de2079ed9f0f6aff079113b903f4",
+    "320hash": "087b97953c4e0065a4da024e83b3a757",
+    "sqhash": "a3cb11ef7d6309060db2fc5ff80d35a8",
+    "songname": "VETTE MOTORS (Explicit)",
+    "singername": "Blisscodi",
+    "album_name": "BLISSCODI (Explicit)",
+    "album_id": "152832596",
+    "duration": 138,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250603/20250603071641750321.jpg"
+    }
+   },
+   {
+    "hash": "b2c1d539f9e721a34822e1c8d733e4a3",
+    "320hash": "50de59f36b198f8ba2e925b002d98ed7",
+    "sqhash": "ef523b1cbbdc6d6f76f874a54038124d",
+    "songname": "Vette Motors (Explicit)",
+    "singername": "spideysenses、Reptiloid",
+    "album_name": "Al on Fleek (Explicit)",
+    "album_id": "152526212",
+    "duration": 93,
+    "trans_param": {
+     "language": "俄语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20260727/20260727032811593137.jpg"
+    }
+   },
+   {
+    "hash": "b698c1f0228c95804ddf9d022e69c5ab",
+    "320hash": "9a513efbb08e558c3b6cf6a601a15f26",
+    "sqhash": "b8f441ceb02281e89150643da959c3bf",
+    "songname": "Vette Motors (Explicit)",
+    "singername": "Millieonthebeat、TopConniver、EmoYoungboy",
+    "album_name": "Vette Motors (Explicit)",
+    "album_id": "151864781",
+    "duration": 120,
+    "trans_param": {
+     "language": "英语",
+     "union_cover": "http://imge.kugou.com/stdmusic/{size}/20250626/20250626100740636409.jpg"
+    },
+    "group": [
+     {
+      "hash": "ec1698cb574a79f82f5b3619ed6802ea",
+      "320hash": "718c4282e7648ed84e7da97158d150fe",
+      "sqhash": "99903e45087d0a8cbe97b65b72e95efc",
+      "songname": "Vette Motors (Explicit)",
+      "singername": "Millieonthebeat、TopConniver、EmoYoungboy",
+      "album_name": "Shot Callin (1960s) [Explicit]",
+      "album_id": "164704714",
+      "duration": 119,
+      "trans_param": {
+       "language": "英语",
+       "union_cover": "http://imge.kugou.com/stdmusic/{size}/20251016/20251016200751815356.jpg"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
