@@ -2505,14 +2505,17 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 // (localfile,plainTextFirst)排在最前,它就是这个文件的歌词;网易云 / QQ 的纯文本(plainTextLast)排在别家后面,只在别家
 // 都没有纯文本时才用(QQ 的正文常带「歌名 - 歌手」那一行标题),有别家的时候取到的跟它们不交纯文本时一样。
 func plainTextFallbackFromScored(scored []scoredLyricCandidateResult) (lyrics, source string) {
+	usable := func(c scoredLyricCandidateResult) bool {
+		return c.PlainTextOnly && c.Lyrics != "" && !plainTextWithoutLyrics(c.Lyrics, c.Title)
+	}
 	for _, c := range scored {
-		if c.PlainTextOnly && c.Lyrics != "" && lyricSourcePlainTextOrder(c.Source) == plainTextFirst {
+		if usable(c) && lyricSourcePlainTextOrder(c.Source) == plainTextFirst {
 			return c.Lyrics, c.Source
 		}
 	}
 	var last scoredLyricCandidateResult
 	for _, c := range scored {
-		if !c.PlainTextOnly || c.Lyrics == "" {
+		if !usable(c) {
 			continue
 		}
 		if lyricSourcePlainTextOrder(c.Source) == plainTextLast {
