@@ -361,6 +361,8 @@ func main() {
 	startupStep("resetUncorroboratedKuwoLyrics", resetUncorroboratedKuwoLyrics)
 	// 冠军是酷我、酷我那条曲长超出现在挑选闸的条目重选,同样在导出之前。
 	startupStep("resetKuwoDurationMismatchLyrics", resetKuwoDurationMismatchLyrics)
+	// 现在这份歌词只有署名的条目清掉、重新自动匹配(判只剩署名的排版多认了几种),同样在导出之前。
+	startupStep("resetCreditOnlyLyrics", resetCreditOnlyLyrics)
 	// LRCLIB 条目里跟正文不是同一份词的逐字(见 lrclibforeignwords.go)。夹在 import 与 export 之间:清掉的逐字、罗马音由
 	// export 同步成删掉对应的文件;排在下面几道修逐字的存量修复之前。
 	startupStep("migrateLRCLIBForeignWordTiming", migrateLRCLIBForeignWordTiming)

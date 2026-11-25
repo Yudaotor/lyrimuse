@@ -494,6 +494,11 @@ func neteaseLocalOutranksCached(ctx context.Context, artist, title, album string
 	return ok
 }
 
+// instrumentalPlaceholderLines:别的语言的纯音乐占位整行(小写)。汽水对纯音乐回的葡语「Apenas melodia」。见 09 章决策 442。
+var instrumentalPlaceholderLines = map[string]bool{
+	"apenas melodia": true,
+}
+
 // isInstrumentalPlaceholderLyric 判断这份 lrc 是不是"纯音乐占位"而不是真歌词。网易云和 QQ 音乐都适用:QQ 对纯音乐曲目回的
 // 是单行 `[00:00:00]此歌曲为没有填词的纯音乐,请您欣赏`,正文含 neteaseInstrumentalPlaceholderMarker、除它之外没有别的正文行,
 // 这个函数直接判 true。
@@ -502,7 +507,7 @@ func neteaseLocalOutranksCached(ctx context.Context, artist, title, album string
 //
 // 占位文案复用 match.go 的 neteaseInstrumentalPlaceholderMarker(那边的 isCreditOnlyLRC 拿它判"这份不是真歌词"、直接判废),
 // 同一个事实别各写一份。这里做的是另一件事:把"判废"升级成"得出结论"。判据收紧成「整份只有占位 + 可选的署名行」,任何一句
-// 真歌词都让它不成立,免得把歌词里恰好唱到"纯音乐"的句子误判。
+// 真歌词都让它不成立,免得把歌词里恰好唱到"纯音乐"的句子误判。别的语言的占位(instrumentalPlaceholderLines)要整行相同才算。
 func isInstrumentalPlaceholderLyric(lrc string) bool {
 	if strings.TrimSpace(lrc) == "" {
 		return false
@@ -513,13 +518,13 @@ func isInstrumentalPlaceholderLyric(lrc string) bool {
 		if body == "" {
 			continue
 		}
-		if strings.Contains(body, neteaseInstrumentalPlaceholderMarker) {
+		if strings.Contains(body, neteaseInstrumentalPlaceholderMarker) || instrumentalPlaceholderLines[strings.ToLower(body)] {
 			hasPlaceholder = true
 			continue
 		}
-		// 署名行(作曲/作词/编曲…)允许共存 —— 纯音乐条目基本都带一行作曲。用宽松版:`吉他 : X`、`OP : X` 这类排版
-		// 严格版认不出,会让带完整职员表的占位判不成纯音乐。
-		if isRelaxedCreditLine(body, nil) {
+		// 署名行(作曲/作词/编曲…)允许共存 —— 纯音乐条目基本都带一行作曲。用判只剩署名的那一套:`吉他 : X`、`OP : X`、
+		// `作曲/编曲 : X` 这类排版严格版认不出,会让带完整职员表的占位判不成纯音乐。
+		if isCreditTableLine(body, nil) {
 			continue
 		}
 		return false // 有真正的歌词内容

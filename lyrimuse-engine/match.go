@@ -171,11 +171,38 @@ var copyrightLabelRe = regexp.MustCompile(`(?i)^(OP|SP|OA|SA)[\s\x{3000}]*[:：]
 // 句中插进来的演唱者标签(`一句歌词 G：下一句`),别放宽成一个。只进宽松版,见 09 章决策 235。
 var bilingualCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,8}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,8})*[\s\x{3000}]*[A-Za-z][\s&/.'()\-]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[:：]`)
 
+// 下面三种排版只在判「整份只有署名」时认(isCreditTableLine),不进 isRelaxedCreditLine:打分里「哪几行算正文」的口径不动。
+//
+// 几个中文职务用 / & 、 连写再冒号:`作曲/编曲 : 甲`、`立体声/杜比全景声混音工程师：乙`。单个职务最长 10 个字。
+var joinedHanCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,10})+[\s\x{3000}]*[:：]`)
+
+// 中文职务加英文职务、用竖线隔开人名:`作曲 Music｜甲`、`錄音工程師 Recording Engineer｜乙`。英文那段必须有,
+// 只有中文加竖线的不认。
+var barCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z][\s\x{3000}]*[｜|]`)
+
+// 英文职务加冒号:`Keyboard：甲`、`Recording Engineers：乙`、`Sitar : 丙`。真歌词里也长得出这个形状(`Oh : …`),
+// 所以只在同一份里已有至少 creditTableAnchorLines 行别的署名时才算(isCreditOnlyLRC)。
+var latinCreditLabelRe = regexp.MustCompile(`^[A-Za-z][A-Za-z\s&/.'()\-]{0,40}[\s\x{3000}]*[:：][\s\x{3000}]*\S`)
+
+// creditTableAnchorLines:英文职务行要算署名,同一份里先得有这么多行别的署名。
+const creditTableAnchorLines = 3
+
+// isCreditTableLine:判「整份只有署名」(isCreditOnlyLRC、isInstrumentalPlaceholderLyric)时算署名的行 —— 宽松版
+// 加上面两种中文排版。见 09 章决策 442。
+func isCreditTableLine(text string, speakers map[string]bool) bool {
+	if isRelaxedCreditLine(text, speakers) {
+		return true
+	}
+	text = normalizeHanCompat(text)
+	return joinedHanCreditLabelRe.MatchString(text) || barCreditLabelRe.MatchString(text)
+}
+
 // isRelaxedCreditLine 是 isCreditLineWithSpeakers 多认上面两种排版的版本。
 //
 // 两套判据是**故意**分开的,别合并成一套:
-//   - 严格版(isCreditLine / isCreditLineWithSpeakers)喂着只剩署名的判废(isCreditOnlyLRC)和内嵌译文对齐 ——
-//     那几处误判的代价是整份歌词被判废或对错行,宁可漏也不能多杀。
+//   - 严格版(isCreditLine / isCreditLineWithSpeakers)喂着内嵌译文对齐 —— 误判的代价是对错行,宁可漏也不能多杀。
+//     只剩署名的判废(isCreditOnlyLRC)用的是比宽松版还宽的 isCreditTableLine:它要整份去掉署名后正文不到 3 行才判,
+//     一首真歌的正文行不会都长成署名的样子。
 //   - 宽松版喂打分里所有「哪几行算正文」的口径:曲长端点(lastLRCTimestampSecs)、整首显示轴(timelineLines /
 //     displayedTimeline)、正文共识与行数(lyricConsensusBody / eachContentLyricLine),外加**翻译选行**和**纯音乐占位判定**。
 //     这几处多认一行署名只是少算一行正文,同一首歌各家署名排版不同,用严格版会让带这类排版的那家正文里多出几行、
@@ -205,7 +232,8 @@ const neteaseInstrumentalPlaceholderMarker = "纯音乐"
 // 没有真正的歌词正文——网易云有时把整首歌的"歌词"就只填了几行 credit,每行都单独带
 // 时间戳(能通过 isTimedLRC 那条"过半行数带时间戳"的检测),但去掉 credit 行之后剩不下
 // 几行真正在唱的词。去掉时间戳和 credit 行之后,剩余非空行少于 3 行就判定为"只有
-// credit,没有正文"。
+// credit,没有正文"。署名行按 isCreditTableLine 认;英文职务行(latinCreditLabelRe)在已有
+// creditTableAnchorLines 行别的署名时也算。见 09 章决策 442。
 func isCreditOnlyLRC(lrc string) bool {
 	// 按行判占位文案(除了署名行只剩「纯音乐」占位),不在整份文本里找这三个字:真歌词的某一句、或者
 	// `[al:…纯音乐…]` 这种元数据行里出现它们,整份候选就会被判废。
@@ -215,14 +243,22 @@ func isCreditOnlyLRC(lrc string) bool {
 	// 演唱者标签行不算 credit(见 lyricspeaker.go):一首每句都带「男：/女：」
 	// 行内前缀的对唱歌,逐行看每一行都命中结构正则,不豁免就会被整份判废。
 	speakers := lyricSpeakerLabels(lrc)
-	nonCredit := 0
+	credit, latin, nonCredit := 0, 0, 0
 	for _, l := range splitLyricLines(lrc) {
 		text := strings.TrimSpace(lrcTimestampRe.ReplaceAllString(l, ""))
 		// 元信息标签行(`[ti:]` `[offset:0]`)也不算正文:源常把它们留在正文开头。见 09 章决策 206。
-		if text == "" || lrcMetaTagPrefixRe.MatchString(text) || isCreditLineWithSpeakers(text, speakers) {
-			continue
+		switch {
+		case text == "" || lrcMetaTagPrefixRe.MatchString(text):
+		case isCreditTableLine(text, speakers):
+			credit++
+		case latinCreditLabelRe.MatchString(text):
+			latin++
+		default:
+			nonCredit++
 		}
-		nonCredit++
+	}
+	if credit < creditTableAnchorLines {
+		nonCredit += latin
 	}
 	return nonCredit < 3
 }
@@ -244,7 +280,7 @@ func lyricsAreCreditsOnly(lrc string) bool {
 		if text == "" || lrcMetaTagPrefixRe.MatchString(text) {
 			continue
 		}
-		if isCreditLineWithSpeakers(text, speakers) {
+		if isCreditTableLine(text, speakers) || latinCreditLabelRe.MatchString(text) {
 			credit++
 		} else {
 			other++

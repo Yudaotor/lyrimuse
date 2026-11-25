@@ -309,7 +309,8 @@ func purgeRetiredLyricSources() {
 }
 
 // removeEmptiedLyricsBody:清空了的条目的正文小文件删掉 —— 没有正文的条目保存时不写小文件,旧的那份不会被盖掉。
-// 这一刻条目又有了正文(别处刚写进来)就不删。
+// 这一刻条目又有了正文(别处刚写进来)就不删。删了就记进 enrichBodiesToRewrite:上次写出的校验值还记在 enrichBodyCRCs 里,
+// 重新匹配选回同一份正文时校验值相同,不重写的话主缓存的精简条目指着一个已经删掉的小文件。见 09 章决策 442。
 func removeEmptiedLyricsBody(key string) {
 	dir := enrichBodiesDir()
 	if dir == "" {
@@ -325,7 +326,9 @@ func removeEmptiedLyricsBody(key string) {
 	}
 	if err := os.Remove(bodySidePath(dir, key)); err != nil && !os.IsNotExist(err) {
 		noteFileErr("remove", bodySidePath(dir, key), err)
+		return
 	}
+	noteEnrichBodiesToRewrite(map[string]bool{key: true})
 }
 
 // decisionSidecars:判决旁路文件里的明细去掉它(decision 的规则),胜者是它的那份明细不要,
