@@ -503,9 +503,12 @@ func runNotchTests() {
         typealias X = NotchTopRowAcrossNotch
         let cjkMeasure: (String) -> CGFloat = { CGFloat($0.count) * 13 }
         let latinMeasure: (String) -> CGFloat = { CGFloat($0.count) * 7 }
-        expectEqual(X.boundaries(words: ["我们在一起"], measure: cjkMeasure),
-                    [0, 13, 26, 39, 52, 65].map { X.Boundary(x: $0, isWordBreak: true) },
-                    "跨刘海: 中文每个字之间都是词缝,句首句尾也算")
+        let cjk5 = X.boundaries(words: ["我们在一起"], measure: cjkMeasure)
+        expectEqual([cjk5.map(\.x), cjk5.map { $0.isWordBreak ? 1 : 0 }, cjk5.map { $0.insideWord ? 1 : 0 }],
+                    [[0, 13, 26, 39, 52, 65], [1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0]],
+                    "跨刘海: 中文每个字之间都是词缝,句首句尾也算,没有一处在西文词里")
+        expectEqual(X.boundaries(words: ["ab cd"], measure: latinMeasure).map(\.insideWord),
+                    [false, true, false, false, true, false], "跨刘海: 西文词中间的缝标成在词里,挨着空格和句首句尾的不算")
         expectEqual(X.boundaries(words: ["ab cd"], measure: latinMeasure).map(\.isWordBreak),
                     [true, false, true, true, false, true], "跨刘海: 西文只有挨着空格的缝是词缝,词中间是字缝")
         expectEqual(X.boundaries(words: ["你", "好 ", "ok"], measure: latinMeasure).map(\.x), [0, 7, 14, 21, 28, 35],
@@ -523,29 +526,79 @@ func runNotchTests() {
         let cjk11 = X.boundaries(words: ["我们在一起像老朋友一样"], measure: cjkMeasure)
         expectEqual(X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 143, boundaries: cjk11,
                                 alignment: .center, rightToLeft: false, shiftLimit: 13),
-                    X.LineFrame(x: 7.5, width: 130, breakX: 65),
+                    X.LineFrame(x: 7.5, width: 130, breakX: 65, leftEnd: 72.5),
                     "跨刘海(不劈字): 放得下但带里余量不够挪时按放不下处理,停住时刘海边照样落在字缝上")
-        let words = X.boundaries(words: ["abcdefghij klm"], measure: latinMeasure)
-        let charGap = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 98, boundaries: words,
-                                  alignment: .center, rightToLeft: false, shiftLimit: 13)
-        let wordGap = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 98, boundaries: words,
-                                  alignment: .center, rightToLeft: false, shiftLimit: 25)
-        expectEqual([charGap.breakX, wordGap.breakX], [49, 70],
-                    "跨刘海(不劈字): 词缝在挪动上限内就落在词缝上,太远才落在最近的字缝上")
+        // 西文(05 章决策 175):碰到刘海边的词整个挪到右段,左段末尾空一截;句首不动。
+        let rock = X.boundaries(words: ["Rock the night away"], measure: latinMeasure)
+        func rockFrame(_ side: LyricDuet.Side) -> X.LineFrame {
+            X.lineFrame(bandWidth: 241, split: 120.5, textWidth: 133, boundaries: rock, alignment: side,
+                        rightToLeft: false, shiftLimit: 13)
+        }
+        expectEqual(rockFrame(.leading), X.LineFrame(x: 0, width: 241, breakX: 105, leftEnd: 105),
+                    "跨刘海(整词): 靠左时句首不动,跨刘海边的 away 整个挪到右段,左段末尾空出 15.5")
+        expectEqual(rockFrame(.center), X.LineFrame(x: -3.5, width: 241, breakX: 63, leftEnd: 113.5),
+                    "跨刘海(整词): 居中时 night away 挪到右段,句子连同那截空整体居中(外侧两头各空 50.5)")
+        expectEqual(rockFrame(.trailing), X.LineFrame(x: -22.5, width: 241, breakX: 35, leftEnd: 120.5),
+                    "跨刘海(整词): 靠右时放得进右段的最长一串整词放右段,其余贴着刘海放左段")
+        let longWord = X.boundaries(words: ["supercalifragilistic"], measure: latinMeasure)
+        expectEqual(X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 140, boundaries: longWord, alignment: .leading,
+                                rightToLeft: false, shiftLimit: 13),
+                    X.LineFrame(x: 2.5, width: 145, breakX: 70, leftEnd: 72.5),
+                    "跨刘海(整词): 词比右段还宽时才在字母间断,照字缝规则")
+        let six = X.boundaries(words: ["one two three four five six"], measure: latinMeasure)
+        let sixFrame = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 189, boundaries: six, alignment: .leading,
+                                   rightToLeft: false, shiftLimit: 13)
+        expectEqual(sixFrame, X.LineFrame(x: 0, width: 112, breakX: 56, leftEnd: 56),
+                    "跨刘海(整词): 放不下时开头 three 整个在右段,滚到句尾时右段从 five 起、five six 整词都在右段")
+        // 西文扫表:几句、几种宽度、三种对齐,静止时(放得下的那一帧、放不下的开头和句尾两帧)刘海边不落在西文词中间,两段都装得下。
+        func clean(_ pos: CGFloat, _ gaps: [X.Boundary]) -> Bool {
+            if let b = gaps.first(where: { abs($0.x - pos) < 0.001 }) { return !b.insideWord }
+            guard let below = gaps.last(where: { $0.x < pos }) else { return false }
+            return below.after == .space
+        }
+        var wordFails: [String] = []
+        let sentences = ["Rock with you all night", "Girl close your eyes", "Let that rhythm get into you",
+                         "Don't stop till you get enough", "I want to rock with you", "and when the groove is dead and gone"]
+        for text in sentences {
+            let gaps = X.boundaries(words: [text], measure: latinMeasure)
+            let w = CGFloat(text.count) * 7
+            for band in stride(from: CGFloat(120), through: 260, by: 10) {
+                let split = band / 2
+                for side in [LyricDuet.Side.leading, .center, .trailing] {
+                    let f = X.lineFrame(bandWidth: band, split: split, textWidth: w, boundaries: gaps, alignment: side,
+                                        rightToLeft: false, shiftLimit: 13)
+                    let ok: Bool
+                    if f.width >= w {
+                        let natural: CGFloat = side == .leading ? 0 : side == .center ? (band - w) / 2 : band - w
+                        let start = natural + f.x
+                        let crosses = start < f.leftEnd - 0.001 && start + w > f.leftEnd + 0.001
+                        ok = start >= -0.001 && start + w <= f.leftEnd + (band - split) + 0.001 && f.leftEnd <= split + 0.001
+                            && (!crosses || clean(f.leftEnd - start, gaps))
+                    } else {
+                        let endStart = f.x + f.width - w
+                        ok = f.x == 0 && clean(f.leftEnd, gaps) && clean(f.leftEnd - endStart, gaps)
+                            && w - (f.leftEnd - endStart) <= band - split + 0.001
+                    }
+                    if !ok { wordFails.append("\(text.prefix(8))/\(Int(band))/\(side.rawValue)") }
+                }
+            }
+        }
+        expectEqual(wordFails, [], "跨刘海(整词): 6 句 × 15 种带宽 × 三种对齐,静止的每一帧西文词都不被刘海劈开、两段都装得下")
         let leading = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 26, boundaries: cjk11,
                                   alignment: .leading, rightToLeft: false, shiftLimit: 13)
         let rtl = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 143, boundaries: cjk11,
                               alignment: .center, rightToLeft: true, shiftLimit: 13)
-        expectEqual([leading, rtl], [X.LineFrame(x: 0, width: 145, breakX: nil), X.LineFrame(x: 0, width: 145, breakX: nil)],
+        expectEqual([leading, rtl], [X.LineFrame(x: 0, width: 145, breakX: nil, leftEnd: 72.5),
+                                     X.LineFrame(x: 0, width: 145, breakX: nil, leftEnd: 72.5)],
                     "跨刘海: 靠左放得下、没碰到刘海边的短句不挪(整句在左段);从右往左的句子不挪")
         // 放不下:开头停住、滚到句尾停住两个时刻刘海边都落在字缝上,行视图两头各让出不到一个字。
         let cjk16 = X.boundaries(words: [String(repeating: "字", count: 16)], measure: cjkMeasure)
         let long = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 208, boundaries: cjk16,
                                alignment: .center, rightToLeft: false, shiftLimit: 13)
         let endOrigin = long.x + long.width - 208
-        expectEqual([long, X.LineFrame(x: 7.5, width: 130, breakX: 65)].map { [$0.x, $0.width, $0.breakX ?? -1] }
+        expectEqual([long, X.LineFrame(x: 7.5, width: 130, breakX: 65, leftEnd: 72.5)].map { [$0.x, $0.width, $0.breakX ?? -1, $0.leftEnd] }
                     + [[cjk16.contains { abs(endOrigin + $0.x - 72.5) < 0.001 } ? 1 : 0]],
-                    [[7.5, 130, 65], [7.5, 130, 65], [1]],
+                    [[7.5, 130, 65, 72.5], [7.5, 130, 65, 72.5], [1]],
                     "跨刘海(不劈字): 放不下时开头停住和滚到句尾两个时刻刘海边都落在字缝上")
         var sweepFails: [String] = []
         for count in 1...16 {
@@ -651,11 +704,11 @@ func runNotchTests() {
         let acrossBody = sourceBody("private var acrossNotchLyrics: some View {", in: topRowView)
         expectEqual([sourceHas(topRowView, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()\n .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)\n }"),
                      sourceHas(acrossBody, "singleLyricLine()\n .frame(width: frame.width, height: height)\n .offset(x: shift)\n .frame(width: width, height: height, alignment: .leading)"),
-                     sourceHas(acrossBody, "segment(width: segments.left, shift: frame.x, outwardLeading: true)\n Color.clear.frame(width: controller.notchWidth)\n segment(width: segments.right, shift: frame.x - segments.left, outwardLeading: false)"),
+                     sourceHas(acrossBody, "segment(width: segments.left, shift: frame.x, leading: Self.segmentBleed,\n trailing: min(0, frame.leftEnd - segments.left))\n Color.clear.frame(width: controller.notchWidth)\n segment(width: segments.right, shift: frame.x - frame.leftEnd, leading: 0, trailing: Self.segmentBleed)"),
                      sourceHas(topRowView, "let boundaries = NotchTopRowAcrossNotch.boundaries(words: pieces) {\n MenuBarMarqueeRenderer.width(of: $0, font: font, lineRightToLeft: rightToLeft)"),
                      sourceHas(topRowView, "alignment: Self.lyricSide(playback.mainLyricAlignment), rightToLeft: rightToLeft, shiftLimit: font.pointSize)")],
                     [true, true, true, true, true],
-                    "跨刘海(契约): 无刘海照旧一份定宽;有刘海时同一句画两份、同宽同位,左段露带的前半、右段接着露后半,刘海那截空着;量缝跟画字同一种量法、同一个对齐")
+                    "跨刘海(契约): 无刘海照旧一份定宽;有刘海时同一句画两份、同宽同位,左段露到 leftEnd、右段从 leftEnd 接着露,刘海那截空着;量缝跟画字同一种量法、同一个对齐")
         // 量缝用的状态文字跟主行状态分支同序同判据:两边按顺序列出条件,一处改了另一处没跟就红。
         let rowSrcForStatus = app("UI/NotchLyricsView+LyricRow.swift")
         func conditions(_ body: String, prefix: String) -> [String] {
@@ -896,7 +949,7 @@ func runNotchTests() {
                          sourceHas(pacedMain, "spec.paused = spec.paused || !layerActive"),
                          sourceHas(pacedMain, "spec.rainbowPaused = (spec.rainbowPaused ?? spec.paused) || !layerActive"),
                          sourceHas(topSrc, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()")
-                            && sourceHas(topSrc, "func segment(width: CGFloat, shift: CGFloat, outwardLeading: Bool) -> some View {\n singleLyricLine()")],
+                            && sourceHas(topSrc, "func segment(width: CGFloat, shift: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {\n singleLyricLine()")],
                         Array(repeating: true, count: 5),
                         "歌词行滚动(契约): 主行 / 顶行 / 展开态没有逐字时间轴的句子按显示时长配速(同耳朵),配不出才退回跑马灯,藏着那层停着")
         }

@@ -72,37 +72,62 @@ public enum NotchTopRowLyrics {
 }
 
 /// 有刘海的屏上顶行那一句怎么跨过刘海:刘海左边那段(宽 `left`)和右边那段(宽 `right`)当成一条被刘海截断的文字带,
-/// 带宽 = 两段之和,刘海那一截不占字。一句按带排成一行,带上 `[0, left)` 画在左段、`[left, 带宽)` 接着画在右段,
-/// 从左读到右是同一句;滚动时字从右段左沿直接接到左段右沿。
+/// 带宽 = 两段之和,刘海那一截不占字。行视图在带上排成一行,带上 `[0, leftEnd)` 画在左段、从 `leftEnd` 起接着画在右段
+/// (右段左沿就是 `leftEnd` 那一处),从左读到右是同一句;滚动时字从右段左沿直接接到左段 `leftEnd` 那里。
 ///
-/// 句子那一行视图(逐字填色、配速滚动、跑马灯照旧)在带上的位置由 `lineFrame` 定,保证几个静止时刻刘海边落在字缝上:
-///  - 放得下:按对齐方式摆好(靠左 = 从左段左沿起,居中 = 带的正中,靠右 = 到右段右沿止),句子跨过刘海边时整句挪一点,
-///    让刘海边落在最近的词缝(空格、标点、中日文每个字之间)上,挪不过 `shiftLimit`;词缝都太远时落在最近的字缝上。
-///    只在带内挪,句子不出带;带里余量不够挪时按放不下处理(慢慢滚过那几个点)。
-///  - 放不下:从左起滚、滚到句尾停住,两个停住的时刻各让刘海边落在字缝上:行视图左沿往右让出 `start`、右沿往左让出 `end`
-///    (各不超过 `shiftLimit`),行视图宽 = 带宽 − 两头让出的。
+/// 句子那一行视图(逐字填色、配速滚动、跑马灯照旧)在带上的位置由 `lineFrame` 定,保证静止时刘海边不劈开字:
+///  - 没有西文词的句子(中日文等,`Glyph.latin` 一个都没有):`leftEnd` 就是左段宽。
+///    - 放得下:按对齐方式摆好(靠左 = 从左段左沿起,居中 = 带的正中,靠右 = 到右段右沿止),句子跨过刘海边时整句挪一点,
+///      让刘海边落在最近的词缝(空格、标点、中日文每个字之间)上,挪不过 `shiftLimit`;词缝都太远时落在最近的字缝上。
+///      只在带内挪,句子不出带;带里余量不够挪时按放不下处理(慢慢滚过那几个点)。
+///    - 放不下:从左起滚、滚到句尾停住,两个停住的时刻各让刘海边落在字缝上:行视图左沿往右让出 `start`、右沿往左让出 `end`
+///      (各不超过 `shiftLimit`),行视图宽 = 带宽 − 两头让出的。
+///  - 有西文词的句子:碰到刘海边的西文词整个挪到右段(像换行),左段末尾留一截空,`leftEnd` = 那个词的词首;句子不挪。
+///    只有词比右段还宽时才在字母间断(退回上面那套字缝规则)。刘海边落在空格里、词与词之间时照原样(空格没有字形)。
+///    - 放得下:靠左从左段左沿起;居中时句子连同那截空整体居中(左右外侧空得一样多);靠右时让句尾尽量贴右段右沿:
+///      挑放得进右段的最长一串整词放右段、其余放左段并贴着刘海。摆不下(右段放不进挪过去的部分)按放不下处理。
+///    - 放不下:开头停住时句首在左段左沿,碰到刘海边的词挪到右段;滚到句尾停住时右段从一个整词的词首开始、放得下的整词都在右段,
+///      行视图宽按这两个时刻算。中间滚动时字连续经过 `leftEnd`。
 ///  - 从右往左的句子、找不到落得下的缝时不挪。
-/// 见 05 章决策 174。
+/// 见 05 章决策 174、175。
 public enum NotchTopRowAcrossNotch {
-    /// 句子里一处可以断开的地方:离句首多远、是不是词缝。
+    /// 缝两边的字是什么:没有(句首句尾)、空白、西文这类靠空格分词的字(字母、数字、它们之间的标点)、其它(中日文等)。
+    public enum Glyph: Sendable {
+        case none
+        case space
+        case latin
+        case other
+    }
+
+    /// 句子里一处可以断开的地方:离句首多远、是不是词缝、两边是什么字。
     public struct Boundary: Equatable, Sendable {
         public let x: CGFloat
         public let isWordBreak: Bool
-        public init(x: CGFloat, isWordBreak: Bool) {
+        public let before: Glyph
+        public let after: Glyph
+        public init(x: CGFloat, isWordBreak: Bool, before: Glyph = .none, after: Glyph = .none) {
             self.x = x
             self.isWordBreak = isWordBreak
+            self.before = before
+            self.after = after
         }
+
+        /// 在一个西文词中间(两边都是西文字):断在这里会把词劈开。
+        public var insideWord: Bool { before == .latin && after == .latin }
     }
 
-    /// 句子那一行视图在文字带上的位置(带坐标,刘海不计),`breakX` 是落在刘海边上的那处缝离句首多远(放不下时是开头停住那一刻)。
+    /// 句子那一行视图在文字带上的位置(带坐标,刘海不计):`x`、`width` 是行视图,`leftEnd` 是左段画到哪、右段从哪接着画,
+    /// `breakX` 是落在 `leftEnd` 上的那处缝离句首多远(放不下时是开头停住那一刻)。
     public struct LineFrame: Equatable, Sendable {
         public let x: CGFloat
         public let width: CGFloat
         public let breakX: CGFloat?
-        public init(x: CGFloat, width: CGFloat, breakX: CGFloat?) {
+        public let leftEnd: CGFloat
+        public init(x: CGFloat, width: CGFloat, breakX: CGFloat?, leftEnd: CGFloat) {
             self.x = x
             self.width = width
             self.breakX = breakX
+            self.leftEnd = leftEnd
         }
     }
 
@@ -115,25 +140,29 @@ public enum NotchTopRowAcrossNotch {
     /// 每段按 `measure` 量宽(跟图层行 `OverlayRowLayout` 同一种排法);段内每个字(字素簇)之间都算一处缝。
     /// 句首、句尾也算词缝。
     public static func boundaries(words: [String], measure: (String) -> CGFloat) -> [Boundary] {
-        var result = [Boundary(x: 0, isWordBreak: true)]
+        var result: [Boundary] = []
         var origin: CGFloat = 0
         var previous: Character?
         for word in words {
             var prefix = ""
             for ch in word {
+                let x = origin + measure(prefix)
                 if let previous {
-                    let x = origin + measure(prefix)
-                    if x > (result.last?.x ?? 0) { result.append(Boundary(x: x, isWordBreak: isWordBreak(previous, ch))) }
+                    if x > (result.last?.x ?? 0) {
+                        result.append(Boundary(x: x, isWordBreak: isWordBreak(previous, ch),
+                                               before: glyph(previous), after: glyph(ch)))
+                    }
+                } else {
+                    result.append(Boundary(x: 0, isWordBreak: true, before: .none, after: glyph(ch)))
                 }
                 prefix.append(ch)
                 previous = ch
             }
             origin += measure(word)
         }
-        if origin > 0 {
-            if result.last?.x == origin { result.removeLast() }
-            result.append(Boundary(x: origin, isWordBreak: true))
-        }
+        guard let previous, origin > 0 else { return [Boundary(x: 0, isWordBreak: true)] }
+        if result.last?.x == origin { result.removeLast() }
+        result.append(Boundary(x: origin, isWordBreak: true, before: glyph(previous), after: .none))
         return result
     }
 
@@ -143,6 +172,13 @@ public enum NotchTopRowAcrossNotch {
             c.isWhitespace || c.isPunctuation || c.unicodeScalars.contains { cjk($0) }
         }
         return loose(a) || loose(b)
+    }
+
+    /// 一个字算哪一类(`Glyph`):中日文、全角符号算 `other`,空白算 `space`,其余(字母、数字、半角标点,也包括靠空格分词的韩文)
+    /// 算 `latin`。
+    public static func glyph(_ c: Character) -> Glyph {
+        if c.isWhitespace { return .space }
+        return c.unicodeScalars.contains { cjk($0) } ? .other : .latin
     }
 
     private static func cjk(_ s: Unicode.Scalar) -> Bool {
@@ -159,20 +195,35 @@ public enum NotchTopRowAcrossNotch {
     /// `textWidth` 是整句排出来多宽,`boundaries` 按 `boundaries(words:measure:)` 给。
     public static func lineFrame(bandWidth: CGFloat, split: CGFloat, textWidth: CGFloat, boundaries: [Boundary],
                                  alignment: LyricDuet.Side, rightToLeft: Bool, shiftLimit: CGFloat) -> LineFrame {
-        let whole = LineFrame(x: 0, width: bandWidth, breakX: nil)
+        let whole = LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split)
         guard bandWidth > 0, textWidth > 0, !rightToLeft, !boundaries.isEmpty else { return whole }
+        if boundaries.contains(where: { $0.before == .latin || $0.after == .latin }) {
+            return wordFrame(bandWidth: bandWidth, split: split, textWidth: textWidth, boundaries: boundaries,
+                             alignment: alignment, shiftLimit: shiftLimit)
+        }
+        return gapFrame(bandWidth: bandWidth, split: split, textWidth: textWidth, boundaries: boundaries,
+                        alignment: alignment, shiftLimit: shiftLimit)
+    }
+
+    private static func alignedOrigin(_ bandWidth: CGFloat, _ textWidth: CGFloat, _ alignment: LyricDuet.Side) -> CGFloat {
+        switch alignment {
+        case .leading: return 0
+        case .center: return (bandWidth - textWidth) / 2
+        case .trailing: return bandWidth - textWidth
+        }
+    }
+
+    /// 没有西文词的句子:刘海边落在字缝上,`leftEnd` = 左段宽。
+    private static func gapFrame(bandWidth: CGFloat, split: CGFloat, textWidth: CGFloat, boundaries: [Boundary],
+                                 alignment: LyricDuet.Side, shiftLimit: CGFloat) -> LineFrame {
+        let whole = LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split)
         if textWidth <= bandWidth {
-            let origin: CGFloat
-            switch alignment {
-            case .leading: origin = 0
-            case .center: origin = (bandWidth - textWidth) / 2
-            case .trailing: origin = bandWidth - textWidth
-            }
+            let origin = alignedOrigin(bandWidth, textWidth, alignment)
             guard origin < split, origin + textWidth > split else { return whole }
             let lower = -origin, upper = bandWidth - textWidth - origin
             if let pick = nearest(boundaries, limit: shiftLimit, shift: { split - origin - $0.x },
                                   allowed: { $0 >= lower - 0.001 && $0 <= upper + 0.001 }) {
-                return LineFrame(x: split - origin - pick.x, width: bandWidth, breakX: pick.x)
+                return LineFrame(x: split - origin - pick.x, width: bandWidth, breakX: pick.x, leftEnd: split)
             }
         }
         let start = nearest(boundaries, limit: shiftLimit, shift: { split - $0.x }, allowed: { $0 >= 0 })
@@ -181,7 +232,85 @@ public enum NotchTopRowAcrossNotch {
         let trail = end.map { bandWidth - textWidth + $0.x - split } ?? 0
         let width = bandWidth - lead - trail
         guard width < textWidth else { return whole }
-        return LineFrame(x: lead, width: width, breakX: start?.x)
+        return LineFrame(x: lead, width: width, breakX: start?.x, leftEnd: split)
+    }
+
+    /// 刘海边落在句子的哪一格:缝上 / 空白里(都劈不开字)、一个放得进右段的西文词里(给出词首词尾)、别的(中日文字、比右段还宽的词)。
+    private enum Cell {
+        case clear
+        case word(start: CGFloat, end: CGFloat)
+        case other
+    }
+
+    private static func cell(at pos: CGFloat, in boundaries: [Boundary], rightWidth: CGFloat) -> Cell {
+        guard let below = boundaries.lastIndex(where: { $0.x <= pos + 0.001 }) else { return .other }
+        if abs(boundaries[below].x - pos) <= 0.001, !boundaries[below].insideWord { return .clear }
+        guard below + 1 < boundaries.count else { return .clear }
+        switch boundaries[below].after {
+        case .space, .none: return .clear
+        case .other: return .other
+        case .latin:
+            var first = below
+            while first > 0, boundaries[first].insideWord { first -= 1 }
+            var last = below + 1
+            while last < boundaries.count - 1, boundaries[last].insideWord { last += 1 }
+            let start = boundaries[first].x, end = boundaries[last].x
+            return end - start <= rightWidth ? .word(start: start, end: end) : .other
+        }
+    }
+
+    /// 有西文词的句子:碰到刘海边的词整个挪到右段,规则见类型头注。
+    private static func wordFrame(bandWidth: CGFloat, split: CGFloat, textWidth: CGFloat, boundaries: [Boundary],
+                                  alignment: LyricDuet.Side, shiftLimit: CGFloat) -> LineFrame {
+        let right = bandWidth - split
+        if textWidth <= bandWidth {
+            let natural = alignedOrigin(bandWidth, textWidth, alignment)
+            guard natural < split, natural + textWidth > split else {
+                return LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split)
+            }
+            var candidates: [CGFloat] = []
+            switch alignment {
+            case .leading:
+                candidates = [0]
+            case .center:
+                if case .word(let start, _) = cell(at: split - natural, in: boundaries, rightWidth: right) {
+                    candidates.append(bandWidth - textWidth - split + start)
+                }
+                candidates += [natural, 0]
+            case .trailing:
+                if let start = boundaries.first(where: { $0.x >= textWidth - right - 0.001 && !$0.insideWord && $0.after != .space }) {
+                    candidates.append(split - start.x)
+                }
+                candidates += [natural, 0]
+            }
+            for origin in candidates where origin >= -0.001 {
+                let view = origin - natural
+                switch cell(at: split - origin, in: boundaries, rightWidth: right) {
+                case .clear where origin + textWidth <= bandWidth + 0.001:
+                    return LineFrame(x: view, width: bandWidth, breakX: split - origin, leftEnd: split)
+                case .word(let start, _) where textWidth - start <= right + 0.001 && origin + start <= split + 0.001:
+                    return LineFrame(x: view, width: bandWidth, breakX: start, leftEnd: origin + start)
+                default:
+                    continue
+                }
+            }
+        }
+        let startCell = cell(at: split, in: boundaries, rightWidth: right)
+        let leftEnd: CGFloat
+        switch startCell {
+        case .clear: leftEnd = split
+        case .word(let start, _): leftEnd = start
+        case .other:
+            return gapFrame(bandWidth: bandWidth, split: split, textWidth: textWidth, boundaries: boundaries,
+                            alignment: alignment, shiftLimit: shiftLimit)
+        }
+        let reach = boundaries.filter { $0.x >= textWidth - right - 0.001 && $0.x > leftEnd + 0.001 }
+        guard let tail = reach.first(where: { !$0.insideWord && $0.after != .space && $0.x < textWidth - 0.001 }) ?? reach.first else {
+            return LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split)
+        }
+        let width = leftEnd + textWidth - tail.x
+        guard width < textWidth else { return LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split) }
+        return LineFrame(x: 0, width: width, breakX: leftEnd, leftEnd: leftEnd)
     }
 
     /// 挪动量不超过 `limit`、`allowed` 认可的缝里挑一处:先挑词缝里挪得最少的,没有再挑字缝里挪得最少的。

@@ -37,25 +37,26 @@ extension NotchLyricsView {
     }
 
     /// 有刘海时的「中间」:刘海左右两段连成一条文字带(`NotchTopRowAcrossNotch`)。同一句画两份、读同一个播放时钟,
-    /// 左段露出带上 `[0, 左段宽)`、右段露出 `[左段宽, 带宽)`,填色、滚动、换句在两段之间是连着的;刘海那一截空着。
-    /// 两份各自裁到自己那一段,朝刘海那一边贴着刘海边裁,朝外那一边和上下多留出阴影的位置。见 05 章决策 174。
+    /// 左段露出带上 `[0, leftEnd)`(西文词整个挪到右段时左段末尾空一截)、右段从 `leftEnd` 接着露出,填色、滚动、换句在两段
+    /// 之间是连着的;刘海那一截空着。两份各自裁到自己那一段,左段裁到 `leftEnd`、右段贴着刘海边裁,朝外那一边和上下多留出
+    /// 阴影的位置。见 05 章决策 174、175。
     private var acrossNotchLyrics: some View {
         let band = controller.topRowLyricsWidth
         let segments = NotchTopRowAcrossNotch.segments(lyricWidth: band)
         let frame = topRowLineFrame(bandWidth: band, split: segments.left)
         let height = controller.contentTopInset
-        func segment(width: CGFloat, shift: CGFloat, outwardLeading: Bool) -> some View {
+        func segment(width: CGFloat, shift: CGFloat, leading: CGFloat, trailing: CGFloat) -> some View {
             singleLyricLine()
                 .frame(width: frame.width, height: height)
                 .offset(x: shift)
                 .frame(width: width, height: height, alignment: .leading)
-                .clipShape(NotchSegmentClip(leading: outwardLeading ? Self.segmentBleed : 0,
-                                            trailing: outwardLeading ? 0 : Self.segmentBleed, vertical: Self.segmentBleed))
+                .clipShape(NotchSegmentClip(leading: leading, trailing: trailing, vertical: Self.segmentBleed))
         }
         return HStack(spacing: 0) {
-            segment(width: segments.left, shift: frame.x, outwardLeading: true)
+            segment(width: segments.left, shift: frame.x, leading: Self.segmentBleed,
+                    trailing: min(0, frame.leftEnd - segments.left))
             Color.clear.frame(width: controller.notchWidth)
-            segment(width: segments.right, shift: frame.x - segments.left, outwardLeading: false)
+            segment(width: segments.right, shift: frame.x - frame.leftEnd, leading: 0, trailing: Self.segmentBleed)
                 .accessibilityHidden(true)
         }
     }
@@ -81,7 +82,7 @@ extension NotchLyricsView {
                 boundaries: [.init(x: 0, isWordBreak: true), .init(x: dots, isWordBreak: true)],
                 alignment: Self.lyricSide(playback.mainLyricAlignment), rightToLeft: false, shiftLimit: dots)
         } else {
-            return NotchTopRowAcrossNotch.LineFrame(x: 0, width: bandWidth, breakX: nil)
+            return NotchTopRowAcrossNotch.LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split)
         }
         let rightToLeft = LyricTextDirection.isRightToLeft(pieces.joined())
         let boundaries = NotchTopRowAcrossNotch.boundaries(words: pieces) {
@@ -557,7 +558,7 @@ extension NotchLyricsView {
     }
 }
 
-/// 文字带一段的裁剪框:视图自己的框,往指定几侧多留出一截(字形出框、阴影),朝刘海那一侧不留。
+/// 文字带一段的裁剪框:视图自己的框,往指定几侧多留出一截(字形出框、阴影),负数是往里收(左段收到 `leftEnd`)。
 private struct NotchSegmentClip: Shape {
     let leading: CGFloat
     let trailing: CGFloat
