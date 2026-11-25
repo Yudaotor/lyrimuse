@@ -1400,4 +1400,23 @@ if (reach !== "undefined,undefined,undefined,undefined") throw new Error("the sa
 			t.Errorf("示例脚本该一条错误和警告都没有地加载成:%d %s", code, mustJSONString(report))
 		}
 	})
+	// 仓库里的官方示例脚本(examples/lyric-plugins)。
+	for name, text := range officialExamplePlugins(t) {
+		t.Run("official example "+name, func(t *testing.T) {
+			t.Parallel()
+			path := filepath.Join(root, "example-"+name)
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			exports := []string{"search"}
+			if name == "self-hosted.js" {
+				exports = append(exports, "getLyrics")
+			}
+			report, code := pluginValidate(env, path, pluginValidateOptions{})
+			if code != 0 || !report.OK || !report.Load.Performed || !slices.Equal(report.Load.Exports, exports) ||
+				len(report.Errors) != 0 || len(report.Warnings) != 0 {
+				t.Errorf("官方示例该一条错误和警告都没有地加载成:%d %s", code, mustJSONString(report))
+			}
+		})
+	}
 }

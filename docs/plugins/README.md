@@ -1,0 +1,604 @@
+# Writing a Custom Lyrics Source
+
+***English** · [简体中文](README.zh-CN.md)*
+
+A custom lyrics source is one JavaScript file that tells Lyrimuse how to ask a server for lyrics. You add the file yourself in **Settings › Labs › Custom Lyrics Sources**, and from then on Lyrimuse asks it alongside the built-in sources.
+
+This guide is for people who want to write such a script for a server they run themselves.
+
+> **Experimental.** The script interface is version `0.1` and may change between Lyrimuse versions. See [Experimental status](#experimental-status).
+
+## What this is, and what it isn't
+
+- Lyrimuse doesn't make, host, list, review or recommend third-party scripts. There is no catalog and no store, and nothing is installed for you.
+- This project publishes two scripts, both in [`examples/lyric-plugins`](../../examples/lyric-plugins):
+  - [`self-hosted.js`](../../examples/lyric-plugins/self-hosted.js): a template for a server you run yourself. Start from this one.
+  - [`lrclib.js`](../../examples/lyric-plugins/lrclib.js): a source for [LRCLIB](https://lrclib.net)'s public API, as a complete worked example.
+- Before you write or add a script, make sure you're allowed to use the service it talks to.
+- Bug reports about the script host itself are welcome. Please reproduce them with the two scripts above or a minimal script that talks to a server you control. Issues, pull requests and discussions about scripts for a particular service are closed without reply.
+
+## Five-minute start
+
+You need Lyrimuse installed and Python 3 (it ships with the Xcode command line tools). The steps use the template and the small server that sits next to it.
+
+**1. Start the example server.** It serves two made-up songs from a folder of `.lrc` and `.txt` files.
+
+```sh
+cd examples/lyric-plugins
+python3 self-hosted-server/server.py
+```
+
+**2. Check the script.** In a second terminal, in the same folder:
+
+```sh
+ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
+"$ENGINE" plugin-validate self-hosted.js
+```
+
+It prints a JSON report. `"ok": true` with empty `errors` and `warnings` means the manifest is valid and the script loads.
+
+**3. Ask it for a song.**
+
+```sh
+"$ENGINE" plugin-test self-hosted.js --title "Paper Lanterns" --artist "Lyrimuse Test Band" --duration 214
+```
+
+The part of the report to look at first:
+
+```json
+{
+  "ok": true,
+  "outcome": { "status": "FOUND", "corrected": false },
+  "picked": { "id": "1", "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214 },
+  "lyrics": { "synced": true, "plain": false, "lines": 8 }
+}
+```
+
+Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
+
+**4. Make it yours.** Open `self-hosted.js` and change three things: the `SERVER` constant, the matching entry in `"hosts"`, and `"id"` / `"name"`. Scripts have no settings screen in this version, so the address lives in the file.
+
+**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…** and choose the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**.
+
+To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. Up to 10 sources can be enabled at the same time. Click a source in the list to see its details and to **Test** it with a song title.
+
+## The shape of a script
+
+A script is one UTF-8 `.js` file of at most 512 KB. It starts with a manifest comment and exports an object with a `lyrics` namespace. This is the smallest script that works against the example server:
+
+```js
+/* @lyrimuse-plugin
+{
+  "id": "com.example.minimal",
+  "name": "Minimal Example",
+  "version": "1.0.0",
+  "apiVersion": "0.1",
+  "hosts": ["http://127.0.0.1:8765"],
+  "provides": ["line"]
+}
+*/
+
+module.exports = {
+  lyrics: {
+    async search(q, ctx) {
+      const res = await ctx.fetch("http://127.0.0.1:8765/api/search", {
+        query: { track_name: q.search.title, artist_name: q.search.artist },
+        responseType: "json",
+      });
+      return res.body.map((record) => ({
+        id: String(record.id),
+        title: record.trackName,
+        artist: record.artistName,
+        durationSecs: record.duration,
+        lyrics: { lines: record.syncedLyrics },
+      }));
+    },
+  },
+};
+```
+
+- Use CommonJS (`module.exports`). ES module syntax (`export default`) is a syntax error.
+- `lyrics.search` is required. `lyrics.getLyrics` is optional: leave it out when search results already carry the lyrics, as here.
+- This script has no error handling. When the server is down, the lookup ends as a script error. [Errors](#errors) shows how to report failures properly; the template already does.
+
+## The manifest
+
+The file must begin with a comment that opens with `/* @lyrimuse-plugin` and holds one JSON object. Only whitespace may come before it. The comment ends at the first `*/`, so the JSON can't contain that sequence.
+
+Every field, in one place:
+
+```js
+/* @lyrimuse-plugin
+{
+  "id": "com.example.my-lyrics-server",
+  "name": "My Lyrics Server",
+  "version": "1.2.0",
+  "apiVersion": "0.1",
+  "minLyrimuse": "1.14.0",
+  "author": "Your Name",
+  "description": "Lyrics from a server I run myself",
+  "homepage": "https://lyrics.example.com",
+  "hosts": ["lyrics.example.com", "*.cdn.example.com", "http://127.0.0.1:8765"],
+  "provides": ["line", "plain", "instrumental"],
+  "rounds": "onDemand",
+  "requery": "host",
+  "limits": { "fetchTop": 2, "maxRequestsPerCall": 4, "ratePerSec": 0.5 },
+  "probe": { "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214 }
+}
+*/
+```
+
+| Field | Required | What it is |
+|---|---|---|
+| `id` | yes | A lowercase reverse-domain name of your own, such as `com.example.my-lyrics-server`: letters, digits and hyphens, at least two parts, at most 100 characters. It identifies the source on this Mac. Adding a file with an `id` that's already installed updates that source |
+| `name` | yes | The name shown in Lyrimuse, 1 to 80 characters |
+| `version` | yes | The script's own version, as semver (`1.2.0`) |
+| `apiVersion` | yes | The script interface the file is written for. It must be the string `"0.1"` |
+| `hosts` | yes | The hosts the script may reach, 1 to 32 entries. See [Hosts](#hosts) |
+| `provides` | yes | What the source can return, shown as Lyrics Types when you add it. A non-empty list of `word`, `line`, `plain`, `translation`, `romanization`, `instrumental`, `background`, `duet`, `songwriters` |
+| `minLyrimuse` | no | The oldest Lyrimuse version the script works with, as semver. An older Lyrimuse refuses to add it |
+| `author`, `description`, `homepage` | no | Shown only on this Mac. At most 500 bytes each; `homepage` is an http(s) URL |
+| `rounds` | no | `"all"` (default): the source is asked whenever Lyrimuse looks for lyrics, including background work such as re-checking songs without lyrics. `"onDemand"`: only for the song that's playing, the songs queued after it, and searches you start yourself. Choose `"onDemand"` when the service shouldn't be queried in bulk |
+| `requery` | no | `"host"` (default): when nothing you returned passes the checks, Lyrimuse calls `search` again with another spelling. `"self"`: `search` is called once and the script decides whether to try again. See [Searching again](#searching-again) |
+| `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
+| `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
+| `externalIds`, `updateURL` | no | Accepted and checked, but not used in this version. Leave them out |
+
+Fields Lyrimuse doesn't know produce a warning and are ignored.
+
+`plugin-validate` also compares `provides` with the code. If the manifest declares `plain` but the word `plain` never appears in the script, you get a `provides_unbacked` warning.
+
+### Hosts
+
+A script can only reach the scheme, host and port combinations listed in `hosts`. Everything else is refused before a request is sent.
+
+| Entry | Allows |
+|---|---|
+| `"lyrics.example.com"` | `https://lyrics.example.com` on port 443 |
+| `"lyrics.example.com:8443"` | https on port 8443 |
+| `"http://lyrics.example.com"` | Plain http on port 80. Shown as an unencrypted connection when the script is added |
+| `"*.example.com"` | https on any host one level below `example.com`: `a.example.com`, but not `example.com` and not `a.b.example.com` |
+| `"http://127.0.0.1:8765"` | A server on this Mac |
+| `"http://192.168.1.20:8080"`, `"https://nas.local:8443"` | A server on your local network |
+
+- Without a scheme, the entry means https. Plain http has to be written out.
+- **A host on this Mac or your local network must name its port.** That covers `localhost`, names ending in `.local` or `.localhost`, and loopback, private and link-local IP addresses. Write IPv6 addresses in brackets: `"http://[::1]:8765"`.
+- A wildcard is `*.` followed by a domain of at least two parts. `*` and `*.com` are refused.
+- `localhost` and `127.0.0.1` are different hosts. Use the same spelling in `hosts` and in the URL you fetch.
+- A host declared as public must not resolve to a local or private address, and a host declared as local must not resolve to a public one. This is checked when the connection is made.
+- Redirects are followed only while every hop stays inside `hosts`.
+
+## `lyrics.search(query, ctx)`
+
+Called to find candidates for one song. It returns (a promise for) an array of [items](#items). An empty array means "this server has no such song".
+
+### `query`
+
+| Field | Type | What it is |
+|---|---|---|
+| `title`, `artist`, `album` | string | The song's tags as the player reports them. `artist` and `album` may be empty |
+| `durationSecs` | number | Length in seconds. `0` when unknown |
+| `cleanTitle` | string | `title` without bracketed parts such as "(Remastered 2011)" |
+| `primaryArtist` | string | The first credited artist |
+| `artists` | string[] | All credited artists, split |
+| `search` | `{ title, artist }` | **The words to search with on this call.** `artist` may be an empty string |
+| `attempt` | `{ index, count, variant }` | Which call this is within the lookup: `index` starts at 1, `count` is how many there can be, `variant` names the spelling in `search`. See [Searching again](#searching-again) |
+| `round` | string | Why Lyrimuse is asking: `"playing"`, `"queue"`, `"manual"` or `"background"`. Treat an unknown value as `"background"` |
+| `uiLanguage` | string | The app's interface language (BCP 47) |
+| `translationTarget` | string, optional | The language the user wants translations in |
+| `isrc`, `language` | string, optional | Present only when Lyrimuse knows them. Don't rely on them |
+
+A script never receives which player is in use, file paths, accounts or any identifier of the Mac.
+
+### Items
+
+An item describes one track on your server:
+
+```js
+({
+  id: "101",
+  title: "Paper Lanterns",
+  artist: "Lyrimuse Test Band",
+  album: "Fixtures",
+  durationSecs: 214,
+  hasSynced: true,
+  lyrics: { lines: "[00:12.00]Paper lanterns in the rain\n[00:17.50]Drifting slowly down the lane\n[00:23.25]Every light a small refrain\n" },
+})
+```
+
+| Field | Required | What it is |
+|---|---|---|
+| `id` | yes | A non-empty string of your choosing. A number is not accepted: write `String(record.id)` |
+| `title` | yes | A non-empty string |
+| `artist` | yes | A string. May be empty |
+| `album` | no | A string |
+| `durationSecs` | no | A number greater than 0 |
+| `isrc` | no | A string |
+| `language` | no | The language the song is sung in. See the note below |
+| `hasSynced` | no | A boolean. Set it only when the search response already says whether the track has synced lyrics. Items with `false` are tried last |
+| `lyrics` | no | A [lyrics result](#the-lyrics-result). Set it when the search response already carries the lyrics; Lyrimuse then doesn't call `getLyrics` for this item |
+
+- An item without a valid `id`, `title` or `artist` is dropped. An optional field of the wrong type is ignored.
+- At most 50 items are read, in the order you return them. Order matters: put the best guess first.
+- You can add fields of your own. They come back unchanged in `getLyrics`. An item may be at most 64 KB, not counting `lyrics`.
+- **`language`**: Lyrimuse uses it for one thing only, telling the Mandarin and Cantonese versions of a song apart. `cmn`, `zh-cmn` and `zh-Hans` count as Mandarin; `yue` and `zh-yue` count as Cantonese. Every other value, including plain `zh` and `zh-Hant`, is treated as not given.
+
+### What Lyrimuse does with the items
+
+Lyrimuse decides which item is the right song. A script can't bypass these checks; it only supplies candidates.
+
+1. **Checks.** Each item is compared with the song being looked up. The first check that fails is reported as the item's `reason` in `plugin-test`:
+   - `title`: the titles must be the same, give or take case, punctuation and a bracketed suffix. A title that merely contains the other doesn't pass.
+   - `artist`: the artist must match one of the song's credited artists. If the name is written differently (another script, a translated name), the item still passes when the title and album agree and the durations are nearly identical.
+   - `version`: markers such as live, remix, acoustic or instrumental in the title or album must not contradict the song.
+   - `language`: only when both sides are known (see above).
+   - `duration`: when both durations are known, they may differ by at most 8 seconds and at most 25%.
+2. **Fetch.** Of the items that pass, Lyrimuse takes the first `fetchTop` (3 by default), items with `hasSynced: false` last. For those without `lyrics` it calls `getLyrics`, all at once.
+3. **Pick.** The first item with synced lyrics wins. If none has any, the first one with plain lyrics. If there are no lyrics at all and the *first* item is marked `instrumental` or `noLyrics`, that becomes the answer.
+
+Fill in `album` and `durationSecs` whenever your server knows them. They let more of the right items through and keep other versions of the song out.
+
+### Searching again
+
+With `"requery": "host"` (the default), when nothing from a call passes the checks, Lyrimuse calls `search` again with other words in `query.search`, up to four calls per lookup:
+
+| `attempt.variant` | `search.title` | `search.artist` |
+|---|---|---|
+| `primary` | `cleanTitle` | `primaryArtist` |
+| `titleOnly` | `cleanTitle` | empty |
+| `rawTitle` | `title` | empty |
+| `normalized` | The title after Lyrimuse's own normalization, for example Traditional Chinese converted to Simplified | The first artist, normalized the same way |
+
+Variants that would repeat an earlier call are skipped, so most lookups take one or two calls. A call that fails with an error isn't retried with another spelling. If you simply build the request from `query.search`, you don't have to think about any of this.
+
+Separately, when no source has anything usable, Lyrimuse may start the lookup over with another name for the artist or the title, such as an alias or the title in its original language. The script then gets a new `query`, with `attempt.index` back at 1. `plugin-test` doesn't do this: it runs one lookup with the tags you give it.
+
+With `"requery": "self"`, `search` is called once per lookup and the script decides. `ctx.match(items)` tells you which items would pass the checks:
+
+```js
+async search(q, ctx) {
+  let items = await searchServer(ctx, q.cleanTitle, q.primaryArtist);
+  const verdicts = await ctx.match(items);
+  if (!verdicts.some((verdict) => verdict.accepted)) {
+    items = await searchServer(ctx, q.cleanTitle, "");
+  }
+  return items;
+}
+```
+
+Each verdict is `{ item, accepted, reason }`, with `reason` set to the check that failed. `ctx.match` is advice: the items you return are checked again.
+
+## `lyrics.getLyrics(item, ctx)`
+
+Called for an item that passed the checks and came without `lyrics`. `item` is the object `search` returned, with your own fields intact. It returns (a promise for) a [lyrics result](#the-lyrics-result).
+
+```js
+async search(q, ctx) {
+  const res = await ctx.fetch(SERVER + "/api/search", {
+    query: { track_name: q.search.title, artist_name: q.search.artist },
+    responseType: "json",
+  });
+  return res.body.map((record) => ({
+    id: String(record.id),
+    title: record.trackName,
+    artist: record.artistName,
+    album: record.albumName,
+    durationSecs: record.duration,
+  }));
+},
+
+async getLyrics(item, ctx) {
+  const res = await ctx.fetch(SERVER + "/api/get/" + encodeURIComponent(item.id), { responseType: "json" });
+  if (res.status === 404) throw ctx.error("NOT_FOUND");
+  return { lines: res.body.syncedLyrics || undefined, plain: res.body.plainLyrics || undefined };
+}
+```
+
+- `ctx.query` is the query of the `search` call the item came from.
+- Several `getLyrics` calls for one lookup run at the same time. If one fails and another returns lyrics, the lyrics are used.
+- When the script has no `getLyrics`, items without `lyrics` are dropped.
+
+### The lyrics result
+
+A plain object. Every field is optional, and a field of the wrong type is ignored on its own.
+
+| Field | Type | What it is |
+|---|---|---|
+| `lines` | string | Line-synced lyrics as LRC text: `[mm:ss.xx]` in front of each line. **At least three timed lines**, otherwise it doesn't count as synced |
+| `plain` | string | Unsynced lyrics, one line per line |
+| `words` | object | Word-synced lyrics. See below |
+| `translation` | `{ lang, lrc }` | A translation as LRC text, with the same timestamps as the original lines. `lang` is a BCP 47 tag |
+| `romanization` | `{ lrc }` | A romanization as LRC text |
+| `instrumental` | boolean | The track has no vocals |
+| `noLyrics` | boolean | The server knows the track but has no lyrics for it |
+| `songwriters` | string[] | Writer credits |
+| `pageURL` | string | The page for these lyrics on your server. Its host must be in `hosts` |
+
+Synced lyrics with a translation:
+
+```js
+({
+  lines: "[00:12.00]Paper lanterns in the rain\n[00:17.50]Drifting slowly down the lane\n[00:23.25]Every light a small refrain\n",
+  translation: { lang: "zh-Hans", lrc: "[00:12.00]雨中的纸灯笼\n[00:17.50]沿着小巷慢慢漂\n[00:23.25]每盏灯是一句小小的副歌\n" },
+  songwriters: ["A. Writer"],
+})
+```
+
+A result with nothing usable in it, such as `{}` or `lines` with fewer than three timed lines and no `plain`, counts as "no lyrics for this item".
+
+**Word-synced lyrics** go in `words`, in one of three formats:
+
+- `{ format: "timeline", lines: [...] }`: Lyrimuse's own JSON format, and the one to prefer. Times are whole milliseconds.
+- `{ format: "ttml", text }`: a TTML document.
+- `{ format: "lrc-a2", text }`: enhanced LRC with `<mm:ss.xx>` marks in front of words. It only carries word start times, so prefer one of the other two when you have word end times.
+
+```js
+({
+  words: {
+    format: "timeline",
+    lines: [
+      {
+        start: 12000,
+        end: 16800,
+        words: [
+          { start: 12000, end: 12900, text: "Paper " },
+          { start: 12900, end: 14100, text: "lanterns " },
+          { start: 14100, end: 14500, text: "in " },
+          { start: 14500, end: 14900, text: "the " },
+          { start: 14900, end: 16800, text: "rain" },
+        ],
+      },
+      { start: 17500, end: 22000, text: "Drifting slowly down the lane", translation: "沿着小巷慢慢漂" },
+      { start: 23250, end: 28000, text: "Every light a small refrain" },
+    ],
+  },
+})
+```
+
+A timeline line has `start` and `end`, and either `words` or `text`. It can also carry `background` (an array like `words`, for backing vocals), `agent` (a label for the singer in a duet; use the same label for the same singer), `translation` and `romanization` (strings; the translation's language goes in `translationLang` next to `format`). Lines must be in ascending `start` order, with at most 5000 lines. A word that sticks out of its line by more than 50 ms makes Lyrimuse drop that line's word timing; the line survives only if it also has `text`.
+
+When `words` yields usable lines, a separate `lines` field isn't needed.
+
+## `ctx`
+
+| Member | What it is |
+|---|---|
+| `ctx.fetch(url, init)` | The only way to reach the network. See below |
+| `ctx.error(code, data)` | Creates an error to `throw`. See [Errors](#errors) |
+| `ctx.match(items)` | Which items would pass the checks. See [Searching again](#searching-again). At most 50 items |
+| `ctx.storage` | A small persistent key-value store. See below |
+| `ctx.log(...args)` | Writes a log line. `console.log`, `.info`, `.debug`, `.warn` and `.error` work too |
+| `ctx.query` | The query of this lookup. Also available in `getLyrics` |
+| `ctx.signal` | An `AbortSignal` that fires when the call is cancelled |
+| `ctx.deadline` | When the whole lookup must be done, as a millisecond timestamp like `Date.now()` |
+| `ctx.host` | `{ apiVersion, experimental, version, features }`. `version` is the Lyrimuse version |
+| `ctx.zlib.inflate(bytes, { format })` | Decompresses a `Uint8Array`. `format` is `"gzip"`, `"zlib"` or `"deflate-raw"`. Resolves to a `Uint8Array` of at most 8 MB |
+| `ctx.xml.parse(text)` | Parses XML into a read-only tree: `documentElement`, and on each element `tagName`, `localName`, `attributes`, `getAttribute(name)`, `children`, `textContent`, `getElementsByTagName(name)` |
+
+### `ctx.fetch(url, init)`
+
+`url` must be an absolute http(s) URL on a host listed in `hosts`.
+
+| `init` field | Default | What it is |
+|---|---|---|
+| `method` | `"GET"` | |
+| `headers` | none | An object of header names and values |
+| `query` | none | An object appended to the URL as query parameters. `undefined` and `null` values are left out |
+| `body` | none | A string, a `Uint8Array`, or a `URLSearchParams` (sent as a form) |
+| `responseType` | `"text"` | `"text"`, `"json"` or `"bytes"` |
+| `timeoutMs` | 6000 | At most 10000 |
+| `redirect` | `"follow"` | `"manual"` hands you the 3xx response instead of following it |
+| `signal` | `ctx.signal` | An `AbortSignal` of your own |
+
+The promise resolves for **any** HTTP status, including 404 and 500. The response has:
+
+- `status`: the HTTP status code.
+- `headers`: `get(name)`, `has(name)`, `getSetCookie()` and `entries()`. Names are case-insensitive.
+- `url` and `redirected`: the final URL and whether a redirect was followed.
+- `body`: a string, the parsed JSON, or a `Uint8Array`, depending on `responseType`.
+
+Good to know:
+
+- Text is decoded for you, including GBK and Big5. Compressed responses are decompressed for you.
+- With `responseType: "json"`, a body that isn't JSON makes the call fail with `BAD_RESPONSE`, whatever the status was. If your server's error pages aren't JSON, fetch as text, check `status`, then `JSON.parse`.
+- The default `User-Agent` is `Lyrimuse/<version> (custom source)`. You can set your own headers, except `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Accept-Encoding` and `Proxy-*`.
+- There is no cookie jar. Read cookies with `headers.getSetCookie()` and send them back in a `Cookie` header yourself.
+
+The promise **rejects** when no response arrived or the request wasn't sent. The error has a numeric `code` and usually a `reason` or `limit`:
+
+| `code` | Meaning | `reason` / `limit` |
+|---|---|---|
+| `-32803` | Not allowed | `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed` |
+| `-32804` | No response | `network`, `timeout`, `tooManyRedirects` |
+| `-32805` | Held back by this source's own cooldown, hourly budget or rate limit. Nothing was sent | `cooldown`, `budget`, `rate`; `retryAfterMs` says how long |
+| `-32802` | Over a limit | `requestsPerCall`, `responseBytes` |
+| `-32602` | The URL isn't an absolute http(s) URL | |
+
+If the call was cancelled, the error is named `AbortError`; if the lookup ran out of time, `TimeoutError`.
+
+**Catch these rejections.** An error that escapes `search` or `getLyrics` counts as a script error, which is not what a server being down should look like. Both example scripts wrap `ctx.fetch` in one small function for this:
+
+```js
+async function request(ctx, url, query) {
+  let res;
+  try {
+    res = await ctx.fetch(url, { query });
+  } catch (e) {
+    if (e && e.code === -32803) throw ctx.error("NEEDS_SETUP");
+    if (e && e.code === -32804) throw ctx.error("UNAVAILABLE");
+    if (e && e.code === -32805) throw ctx.error("SKIPPED");
+    throw e;
+  }
+  if (res.status === 404) return null;
+  if (res.status === 401 || res.status === 403) throw ctx.error("AUTH_FAILED");
+  if (res.status === 429) {
+    const retryAfter = Number(res.headers.get("retry-after"));
+    throw ctx.error("RATE_LIMITED", retryAfter > 0 ? { retryAfter } : undefined);
+  }
+  if (res.status >= 500) throw ctx.error("UNAVAILABLE");
+  if (res.status !== 200) throw ctx.error("BAD_RESPONSE");
+  try {
+    return JSON.parse(res.body);
+  } catch (e) {
+    throw ctx.error("BAD_RESPONSE");
+  }
+}
+```
+
+### `ctx.storage`
+
+A key-value store that survives restarts, for things like a session token. 256 KB per source, counting keys and values. Values are anything JSON can hold.
+
+```js
+async function sessionToken(ctx) {
+  let token = await ctx.storage.get("token");
+  if (token === undefined) {
+    const res = await ctx.fetch(SERVER + "/api/session", { method: "POST", responseType: "json" });
+    token = res.body.token;
+    await ctx.storage.set("token", token, { ttlSecs: 3600 });
+  }
+  return token;
+}
+```
+
+- `get(key)` resolves to the value, or `undefined` when the key is missing or expired.
+- `set(key, value, { ttlSecs })` stores it; `ttlSecs` is optional. It rejects when the store would go over 256 KB.
+- `delete(key)` resolves to whether the key existed. `keys()` resolves to all keys.
+- Keys are strings of 1 to 256 bytes.
+- The store is kept when the script is updated and deleted with the source. `plugin-test` on a file keeps it in memory only.
+
+Module-level variables also stay alive between calls, but only as long as the script's process does. It is started on first use and stops after ten idle minutes, on update, and whenever Lyrimuse restarts it. Calls can overlap, so guard anything shared.
+
+## Globals
+
+Available:
+
+- `console`, `setTimeout` / `clearTimeout`
+- `AbortController` / `AbortSignal`
+- `URL` / `URLSearchParams`
+- `TextEncoder` (UTF-8) and `TextDecoder` (`utf-8`, `utf-16le`, `gbk`, `big5`)
+- `atob` / `btoa`
+- `crypto.getRandomValues`, `crypto.randomUUID`, and `crypto.subtle` with `digest` (SHA-1, SHA-256, SHA-384, SHA-512), HMAC `sign` / `verify`, and AES-GCM / AES-CBC / AES-CTR `encrypt` / `decrypt` with keys imported in `raw` format
+
+Not available:
+
+- `require`, `process`, `Buffer`, and any file, environment or child-process access
+- A global `fetch` or `XMLHttpRequest`: use `ctx.fetch`
+- `setInterval`, `queueMicrotask`, `structuredClone`, `Intl`, `WeakRef`, the DOM
+- ES module syntax, async generators
+- `ctx.settings` and `ctx.secrets`: there are no per-script settings in this version
+- Cryptography beyond the list above: no key generation, derivation or export, and no asymmetric algorithms. A script that needs another algorithm has to carry its own implementation
+
+Timers only run during a call. A timer set at the top level of the file never fires, and timers still pending when a call returns are cancelled, so a script can't do work in the background.
+
+## Limits, timeouts and cooldown
+
+Set in the manifest's `limits`:
+
+| Limit | Default | You can declare | What it limits |
+|---|---|---|---|
+| `fetchTop` | 3 | 1 to 5 | How many items per search Lyrimuse fetches lyrics for |
+| `maxRequestsPerCall` | 8 | 1 to 16 | Requests in one `search` or `getLyrics` call. Refused requests count too |
+| `maxResponseBytes` | 2 MB | up to 16 MB | Size of one response after decompression |
+| `ratePerSec` | 1 | 0.05 to 1 | Sustained request rate. Up to 5 requests can go out in a burst |
+
+A value above the default for the first three is listed when the script is added.
+
+Fixed:
+
+| | |
+|---|---|
+| One lookup (every `search` call and the `getLyrics` calls that follow) | 20 seconds, waiting included |
+| One request | 6 seconds by default, 10 at most |
+| JavaScript run time per call | 1 second. Time spent waiting for requests and timers doesn't count |
+| Memory | About 200 MB. Going over ends the call and resets the script's state |
+| Background requests per source | 60 per hour. Requests for the playing song aren't held back by this |
+| Lookups running at once per source | 2, one of them reserved for the playing song |
+| What one call can return | 50 items; 2 MB per text field; 8 MB in total |
+| Timers per call | 256 |
+| Log lines per call | 100, 4096 bytes each |
+
+**Cooldown.** When the server answers 429, or 503 with a `Retry-After` header, the source pauses for the time given (30 seconds if none is given). `RateLimit-*` and `X-RateLimit-*` headers that say nothing is left do the same, until the reset time. Repeated connection failures and 5xx answers lead to a short pause as well. While a source is paused, Lyrimuse doesn't call it, and a `ctx.fetch` made anyway is rejected with `-32805`. A cooldown only ever affects the source that caused it.
+
+You don't have to wait and retry yourself. Throw `RATE_LIMITED` (see below) and Lyrimuse does the waiting: for the playing song it retries once when the wait is 2 seconds or less.
+
+## Sandbox
+
+Each source runs in its own process, inside a macOS sandbox that denies everything: no files, no network, no other processes. The script never opens a connection itself. `ctx.fetch` hands the request to Lyrimuse, which checks it against `hosts` and the limits before sending it.
+
+So a script can only reach the hosts it declares, and can't read your files or your Keychain. What it does receive is the title, artist, album and duration of the songs it's asked about, and whatever it sends to its hosts is up to the script.
+
+## Errors
+
+To report a failure, throw `ctx.error(code)`:
+
+```js
+async getLyrics(item, ctx) {
+  const res = await ctx.fetch(SERVER + "/api/get/" + encodeURIComponent(item.id));
+  if (res.status === 404) throw ctx.error("NOT_FOUND");
+  if (res.status === 401) throw ctx.error("AUTH_FAILED");
+  if (res.status === 429) throw ctx.error("RATE_LIMITED", { retryAfter: 30 });
+  if (res.status !== 200) throw ctx.error("UNAVAILABLE");
+  const record = JSON.parse(res.body);
+  return { lines: record.syncedLyrics || undefined, plain: record.plainLyrics || undefined };
+}
+```
+
+| Code | Use it when | What Lyrimuse does |
+|---|---|---|
+| `NOT_FOUND` | The server answered and doesn't have the song. Returning `[]` from `search` means the same | Remembers the answer like any source's "no lyrics", and tries another spelling if there is one |
+| `SKIPPED` | The script chose not to ask this time | Nothing is remembered; the source is asked again next time |
+| `RATE_LIMITED` | The server is throttling you. Pass `{ retryAfter: seconds }` if you know | Pauses the source; see Cooldown |
+| `UNAVAILABLE` | The server can't be reached or answered 5xx | Not remembered. Repeated failures pause the source briefly |
+| `AUTH_FAILED` | The server rejected your token or credentials | Shown to the user (below) |
+| `NEEDS_SETUP` | The script isn't configured yet, for example the address in the file was never changed | Shown to the user (below) |
+| `BAD_RESPONSE` | The server answered with something you can't parse | Counts as a script error |
+
+Any other thrown error, a code not in this table, a result of the wrong shape, running out of the 1-second budget, and an uncaught `ctx.fetch` rejection all count as a **script error**.
+
+**What the user sees.** When a source gives no result, the Search Lyrics window shows one of three reasons for it:
+
+| Outcome | Shown as |
+|---|---|
+| `NEEDS_SETUP` | "The script still needs setup" |
+| `AUTH_FAILED` | "The service rejected the script’s credentials" |
+| `BAD_RESPONSE` or a script error | "The script ran into an error" |
+
+**Lyrimuse double-checks "nothing found".** When a lookup ends with no lyrics (`[]`, `NOT_FOUND`, an empty result, `noLyrics`), Lyrimuse looks at the requests the script actually made:
+
+- At least one got a real answer (2xx, 3xx, 404 or 410): your answer stands.
+- No request was made at all: recorded as `SKIPPED`.
+- No real answer, and a 429 was seen: recorded as `RATE_LIMITED`.
+- Otherwise (only 5xx or failed requests): recorded as `UNAVAILABLE`.
+
+This keeps a network problem from being remembered as "this song has no lyrics". In `plugin-test`, `outcome.corrected` is `true` when it happened.
+
+## Debugging
+
+**`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only.
+
+**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
+
+- `outcome.status`: `FOUND`, `INSTRUMENTAL`, `NO_LYRICS`, `NOT_FOUND`, one of the error codes above, `PLUGIN_ERROR` (a script error), `TIMEOUT` or `CANCELLED`.
+- `searches`: every `search` call with the words it was given, each item it returned, whether the item was `accepted`, and the `reason` if not.
+- `requests`: every `ctx.fetch` with its URL, status and error.
+- `logs`: what the script logged.
+- `picked` and `lyrics`: the chosen item, what kinds of lyrics it has, and the first lines.
+
+**`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required. A batch stops early when the source goes into cooldown.
+
+Exit codes for both commands: `0` the check passed or the lookup ran (read `outcome.status` for the result); `1` a problem with the script, such as an invalid manifest or a syntax error; `2` a problem with the tool, such as a wrong argument or an unreadable file.
+
+**In the app**, the source's details have a **Test** button that runs the same lookup and shows the outcome, the items, the first lines, the script's log and the requests.
+
+The report includes the full URLs the script requested and everything it logged. If your script puts a token in a URL, cover it before sharing a report or a screenshot.
+
+## Experimental status
+
+- The feature is in Labs and off by default. The interface in this guide is version `0.1`.
+- A script must declare `"apiVersion": "0.1"` exactly. When the interface changes, the version changes with it, and scripts written for an older version stop loading until they're updated. They aren't deleted, and the lyrics they found stay.
+- Changes are listed here.
+
+| Version | Changes |
+|---|---|
+| `0.1` | First experimental version |

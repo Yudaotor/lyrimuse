@@ -1,0 +1,604 @@
+# 编写自定义歌词来源脚本
+
+*[English](README.md) · **简体中文***
+
+自定义歌词来源是一个 JavaScript 文件，告诉 Lyrimuse 怎么向某个服务器要歌词。文件由你自己在「设置 › 实验室 › 自定义歌词来源」里添加，之后 Lyrimuse 找歌词时会连同内置来源一起问它。
+
+这份说明写给想为自己的服务器写这样一个脚本的人。
+
+> **实验性功能。** 脚本接口的版本是 `0.1`，后续的 Lyrimuse 版本里可能变。见[实验期说明](#实验期说明)。
+
+## 这是什么，不是什么
+
+- Lyrimuse 不制作、不托管、不收录、不审核、不推荐任何第三方脚本。没有目录，没有商店，也不会替你装任何脚本。
+- 本项目只发布两个脚本，都在 [`examples/lyric-plugins`](../../examples/lyric-plugins)：
+  - [`self-hosted.js`](../../examples/lyric-plugins/self-hosted.js)：连你自己的服务器的模板。从它开始改。
+  - [`lrclib.js`](../../examples/lyric-plugins/lrclib.js)：连 [LRCLIB](https://lrclib.net) 公开接口的来源，是一个完整的实例。
+- 写脚本、添加脚本之前，请确认你有权使用它连接的服务。
+- 欢迎报告脚本宿主本身的问题，请用上面两个脚本，或者自己写一个只连你自己服务器的最小脚本来复现。涉及某个具体服务的脚本的 issue、PR 和讨论会直接关闭，不作答复。
+
+## 五分钟上手
+
+需要装好 Lyrimuse 和 Python 3（Xcode 命令行工具自带）。下面用的是模板和它旁边那个小服务器。
+
+**1. 启动示例服务器。** 它从一个放 `.lrc`、`.txt` 文件的文件夹里提供两首虚构的歌。
+
+```sh
+cd examples/lyric-plugins
+python3 self-hosted-server/server.py
+```
+
+**2. 核对脚本。** 另开一个终端，在同一个目录里：
+
+```sh
+ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
+"$ENGINE" plugin-validate self-hosted.js
+```
+
+它打印一份 JSON 报告。`"ok": true`，`errors` 和 `warnings` 都是空的，说明清单合规、脚本能加载。
+
+**3. 拿一首歌问它。**
+
+```sh
+"$ENGINE" plugin-test self-hosted.js --title "Paper Lanterns" --artist "Lyrimuse Test Band" --duration 214
+```
+
+报告里先看这几项：
+
+```json
+{
+  "ok": true,
+  "outcome": { "status": "FOUND", "corrected": false },
+  "picked": { "id": "1", "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214 },
+  "lyrics": { "synced": true, "plain": false, "lines": 8 }
+}
+```
+
+把服务器停掉再跑一遍，结论变成 `UNAVAILABLE`。
+
+**4. 改成你自己的。** 打开 `self-hosted.js`，改三处：`SERVER` 常量、清单 `"hosts"` 里对应的那一项、`"id"` 和 `"name"`。这一版脚本没有设置界面，所以地址写在文件里。
+
+**5. 添加到 Lyrimuse。** 打开「设置 › 实验室」，打开「自定义歌词来源」。进入开关下面出现的来源列表，点「添加…」，选这个 `.js` 文件。Lyrimuse 会显示脚本声明的内容：「此脚本将访问以下主机」、「提供的歌词类型」和「校验值」（文件的 SHA-256，跟 `plugin-validate` 报告里的 `sha256` 是同一个值）。勾选确认项，点「添加」。
+
+更新脚本就再点一次「添加…」、选新文件：`id` 相同的文件会替换旧的。最多同时启用 10 个来源。在列表里点一个来源可以看它的详情，并填一个歌名「测试」它。
+
+## 脚本长什么样
+
+脚本是一个 UTF-8 的 `.js` 文件，不超过 512 KB。开头是一段清单注释，导出一个带 `lyrics` 命名空间的对象。下面是对着示例服务器能跑通的最小脚本：
+
+```js
+/* @lyrimuse-plugin
+{
+  "id": "com.example.minimal",
+  "name": "Minimal Example",
+  "version": "1.0.0",
+  "apiVersion": "0.1",
+  "hosts": ["http://127.0.0.1:8765"],
+  "provides": ["line"]
+}
+*/
+
+module.exports = {
+  lyrics: {
+    async search(q, ctx) {
+      const res = await ctx.fetch("http://127.0.0.1:8765/api/search", {
+        query: { track_name: q.search.title, artist_name: q.search.artist },
+        responseType: "json",
+      });
+      return res.body.map((record) => ({
+        id: String(record.id),
+        title: record.trackName,
+        artist: record.artistName,
+        durationSecs: record.duration,
+        lyrics: { lines: record.syncedLyrics },
+      }));
+    },
+  },
+};
+```
+
+- 用 CommonJS 写法（`module.exports`）。ES 模块语法（`export default`）是语法错误。
+- `lyrics.search` 必须有。`lyrics.getLyrics` 可以不写：像这里一样，搜索结果已经带着歌词时就不用它。
+- 这个脚本没有处理错误：服务器没开时，这次查询会记成脚本出错。怎么正确地报告失败见[错误](#错误)，模板里已经写好了。
+
+## 清单
+
+文件必须以一段注释开头，注释以 `/* @lyrimuse-plugin` 起头，里面是一个 JSON 对象。它前面只能有空白。注释在第一个 `*/` 处结束，所以 JSON 里不能出现这两个字符。
+
+全部字段放在一起是这样：
+
+```js
+/* @lyrimuse-plugin
+{
+  "id": "com.example.my-lyrics-server",
+  "name": "My Lyrics Server",
+  "version": "1.2.0",
+  "apiVersion": "0.1",
+  "minLyrimuse": "1.14.0",
+  "author": "Your Name",
+  "description": "Lyrics from a server I run myself",
+  "homepage": "https://lyrics.example.com",
+  "hosts": ["lyrics.example.com", "*.cdn.example.com", "http://127.0.0.1:8765"],
+  "provides": ["line", "plain", "instrumental"],
+  "rounds": "onDemand",
+  "requery": "host",
+  "limits": { "fetchTop": 2, "maxRequestsPerCall": 4, "ratePerSec": 0.5 },
+  "probe": { "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214 }
+}
+*/
+```
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `id` | 是 | 你自己的小写反向域名，比如 `com.example.my-lyrics-server`：字母、数字和连字符，至少两段，最长 100 个字符。它在这台 Mac 上标识这个来源；添加一个 `id` 已经装过的文件，就是更新那个来源 |
+| `name` | 是 | 在 Lyrimuse 里显示的名字，1 到 80 个字符 |
+| `version` | 是 | 脚本自己的版本，semver 写法（`1.2.0`） |
+| `apiVersion` | 是 | 这个文件是按哪一版脚本接口写的。必须是字符串 `"0.1"` |
+| `hosts` | 是 | 脚本可以连的主机，1 到 32 项。见[主机](#主机) |
+| `provides` | 是 | 这个来源能给什么，添加时显示在「提供的歌词类型」里。从 `word`、`line`、`plain`、`translation`、`romanization`、`instrumental`、`background`、`duet`、`songwriters` 里选，不能为空 |
+| `minLyrimuse` | 否 | 脚本要求的最低 Lyrimuse 版本，semver 写法。更旧的 Lyrimuse 会拒绝添加 |
+| `author`、`description`、`homepage` | 否 | 只在这台 Mac 上显示。各不超过 500 字节；`homepage` 是 http(s) 地址 |
+| `rounds` | 否 | `"all"`（默认）：Lyrimuse 每次找歌词都问它，包括后台的活，比如给没有歌词的歌重新找一遍。`"onDemand"`：只在为正在播放的歌、排在它后面的待播歌曲、你自己发起的搜索找歌词时问。服务不适合被批量查询时选 `"onDemand"` |
+| `requery` | 否 | `"host"`（默认）：你交回来的条目一条都没通过核对时，Lyrimuse 换一种写法再调一次 `search`。`"self"`：`search` 只调一次，要不要再搜由脚本自己决定。见[换写法重搜](#换写法重搜) |
+| `limits` | 否 | 见[限额、超时与冷却](#限额超时与冷却) |
+| `probe` | 否 | 一首这个来源肯定有的歌：`title` 和 `artist`，可选 `album`、`durationSecs`。Lyrimuse 检查各个来源连不连得上时用它。你的服务器只覆盖一部分音乐时，写上一首 |
+| `externalIds`、`updateURL` | 否 | 会收下并核对，但这一版不使用。不用写 |
+
+Lyrimuse 不认识的字段会给一条警告，然后忽略。
+
+`plugin-validate` 还会把 `provides` 跟代码对一遍：清单声明了 `plain`，脚本里却从没出现过 `plain` 这个词，会得到一条 `provides_unbacked` 警告。
+
+### 主机
+
+脚本只能连 `hosts` 里列出的「协议、主机、端口」组合，别的请求在发出去之前就被拒绝。
+
+| 写法 | 允许 |
+|---|---|
+| `"lyrics.example.com"` | `https://lyrics.example.com`，端口 443 |
+| `"lyrics.example.com:8443"` | https，端口 8443 |
+| `"http://lyrics.example.com"` | 明文 http，端口 80。添加脚本时会标成未加密连接 |
+| `"*.example.com"` | `example.com` 下面一层的任何主机，走 https：`a.example.com` 算，`example.com` 和 `a.b.example.com` 不算 |
+| `"http://127.0.0.1:8765"` | 这台 Mac 上的服务器 |
+| `"http://192.168.1.20:8080"`、`"https://nas.local:8443"` | 局域网里的服务器 |
+
+- 不写协议就是 https。明文 http 要显式写出来。
+- **本机或局域网的主机必须写端口。** 包括 `localhost`、以 `.local` 或 `.localhost` 结尾的名字，以及回环、私有、链路本地的 IP 地址。IPv6 地址写在方括号里：`"http://[::1]:8765"`。
+- 通配写法是 `*.` 加至少两段的域名。`*` 和 `*.com` 会被拒绝。
+- `localhost` 和 `127.0.0.1` 是两个不同的主机。`hosts` 里和你请求的地址里要用同一种写法。
+- 声明成公网的主机不能解析到本机或内网地址，声明成本机的主机也不能解析到公网地址。这一条在建立连接时核对。
+- 只有每一跳都还在 `hosts` 里时才跟随重定向。
+
+## `lyrics.search(query, ctx)`
+
+为一首歌找候选时调用。返回一个[条目](#条目)数组（或它的 Promise）。空数组的意思是「服务器上没有这首歌」。
+
+### `query`
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `title`、`artist`、`album` | 字符串 | 播放器报的歌曲标签，原样。`artist` 和 `album` 可能是空的 |
+| `durationSecs` | 数字 | 时长，秒。不知道时是 `0` |
+| `cleanTitle` | 字符串 | 去掉括号部分（比如「(Remastered 2011)」）的 `title` |
+| `primaryArtist` | 字符串 | 署名里的第一位歌手 |
+| `artists` | 字符串数组 | 拆开的全部歌手 |
+| `search` | `{ title, artist }` | **这一次调用该用的检索词。** `artist` 可能是空串 |
+| `attempt` | `{ index, count, variant }` | 这是这次查询里的第几次调用：`index` 从 1 起，`count` 是最多会有几次，`variant` 是 `search` 用的哪种写法。见[换写法重搜](#换写法重搜) |
+| `round` | 字符串 | Lyrimuse 为什么问：`"playing"`、`"queue"`、`"manual"` 或 `"background"`。不认识的值按 `"background"` 对待 |
+| `uiLanguage` | 字符串 | App 的界面语言（BCP 47） |
+| `translationTarget` | 字符串，可无 | 用户想要的译文语言 |
+| `isrc`、`language` | 字符串，可无 | Lyrimuse 知道时才有，别依赖它们 |
+
+脚本永远拿不到正在用哪个播放器、文件路径、账号，以及任何能标识这台 Mac 的东西。
+
+### 条目
+
+一个条目描述你服务器上的一首曲目：
+
+```js
+({
+  id: "101",
+  title: "Paper Lanterns",
+  artist: "Lyrimuse Test Band",
+  album: "Fixtures",
+  durationSecs: 214,
+  hasSynced: true,
+  lyrics: { lines: "[00:12.00]Paper lanterns in the rain\n[00:17.50]Drifting slowly down the lane\n[00:23.25]Every light a small refrain\n" },
+})
+```
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `id` | 是 | 你自己定的非空字符串。数字不收，写成 `String(record.id)` |
+| `title` | 是 | 非空字符串 |
+| `artist` | 是 | 字符串，可以是空的 |
+| `album` | 否 | 字符串 |
+| `durationSecs` | 否 | 大于 0 的数字 |
+| `isrc` | 否 | 字符串 |
+| `language` | 否 | 这首歌用什么语言唱的。见下面的说明 |
+| `hasSynced` | 否 | 布尔值。只在搜索应答已经说明这首有没有同步歌词时才填。标成 `false` 的条目排到最后才试 |
+| `lyrics` | 否 | 一份[歌词结果](#歌词结果)。搜索应答已经带着歌词时填上，Lyrimuse 就不再为这一条调 `getLyrics` |
+
+- `id`、`title`、`artist` 缺了或类型不对的条目会被丢掉。可选字段类型不对的，当作没给。
+- 最多读 50 条，按你返回的顺序。顺序有用：把最有把握的放在最前面。
+- 可以加自己的字段，它们会原样带回 `getLyrics`。一个条目不算 `lyrics` 最多 64 KB。
+- **`language`**：Lyrimuse 只拿它做一件事，区分一首歌的国语版和粤语版。`cmn`、`zh-cmn`、`zh-Hans` 算国语；`yue`、`zh-yue` 算粤语。其它取值，包括不带地区的 `zh` 和 `zh-Hant`，都按没给处理。
+
+### Lyrimuse 拿条目做什么
+
+哪一条才是对的那首歌，由 Lyrimuse 判断。脚本绕不过这些核对，它只负责提供候选。
+
+1. **核对。** 每个条目跟正在找的那首歌比。先卡在哪一项，`plugin-test` 里这个条目的 `reason` 就是哪一项：
+   - `title`：歌名要相同，大小写、标点、结尾的括号部分可以有出入。只是包含对方的歌名不算。
+   - `artist`：歌手要对得上这首歌署名里的某一位。名字写法不同（另一种文字、译名）时，歌名和专辑对得上、时长又几乎相同也能通过。
+   - `version`：歌名或专辑里的现场、混音、不插电、伴奏这类标记不能跟这首歌相反。
+   - `language`：两边都知道时才比（见上）。
+   - `duration`：两边时长都知道时，最多差 8 秒，并且最多差 25%。
+2. **取词。** 通过核对的条目里，Lyrimuse 取前 `fetchTop` 条（默认 3），`hasSynced: false` 的排在最后。其中没带 `lyrics` 的，同时调 `getLyrics`。
+3. **挑选。** 第一条带同步歌词的胜出；都没有就取第一条有纯文本的；一份歌词都没有，而且**第一条**标了 `instrumental` 或 `noLyrics`，就以它为准。
+
+服务器知道 `album` 和 `durationSecs` 时都填上：它们能让更多对的条目通过，也能把同一首歌的其它版本挡在外面。
+
+### 换写法重搜
+
+`"requery": "host"`（默认）时，一次调用交回来的条目一条都没通过核对，Lyrimuse 就换一组 `query.search` 再调 `search`，一次查询最多调四次：
+
+| `attempt.variant` | `search.title` | `search.artist` |
+|---|---|---|
+| `primary` | `cleanTitle` | `primaryArtist` |
+| `titleOnly` | `cleanTitle` | 空 |
+| `rawTitle` | `title` | 空 |
+| `normalized` | Lyrimuse 自己归一之后的歌名，比如繁体转成简体 | 第一位歌手，同样归一 |
+
+跟前面某一次完全相同的写法会跳过，所以多数查询只调一两次。以错误结束的调用不会换写法再试。只要照 `query.search` 拼请求，这些都不用你操心。
+
+另外，所有来源都没给出可用的结果时，Lyrimuse 可能换一个歌手或歌名的叫法（别名、原文歌名这类）把整个查询重来一遍。这时脚本拿到的是一份新的 `query`，`attempt.index` 从 1 重新数。`plugin-test` 不做这一步：它只按你给的标签查一次。
+
+`"requery": "self"` 时，一次查询只调一次 `search`，由脚本自己决定。`ctx.match(items)` 告诉你哪些条目能通过核对：
+
+```js
+async search(q, ctx) {
+  let items = await searchServer(ctx, q.cleanTitle, q.primaryArtist);
+  const verdicts = await ctx.match(items);
+  if (!verdicts.some((verdict) => verdict.accepted)) {
+    items = await searchServer(ctx, q.cleanTitle, "");
+  }
+  return items;
+}
+```
+
+每条裁决是 `{ item, accepted, reason }`，`reason` 是没通过的那一项。`ctx.match` 只是参考：你返回的条目还会再核对一遍。
+
+## `lyrics.getLyrics(item, ctx)`
+
+通过了核对、又没带 `lyrics` 的条目会调它。`item` 就是 `search` 返回的那个对象，你自己加的字段都在。返回一份[歌词结果](#歌词结果)（或它的 Promise）。
+
+```js
+async search(q, ctx) {
+  const res = await ctx.fetch(SERVER + "/api/search", {
+    query: { track_name: q.search.title, artist_name: q.search.artist },
+    responseType: "json",
+  });
+  return res.body.map((record) => ({
+    id: String(record.id),
+    title: record.trackName,
+    artist: record.artistName,
+    album: record.albumName,
+    durationSecs: record.duration,
+  }));
+},
+
+async getLyrics(item, ctx) {
+  const res = await ctx.fetch(SERVER + "/api/get/" + encodeURIComponent(item.id), { responseType: "json" });
+  if (res.status === 404) throw ctx.error("NOT_FOUND");
+  return { lines: res.body.syncedLyrics || undefined, plain: res.body.plainLyrics || undefined };
+}
+```
+
+- `ctx.query` 是搜出这个条目的那次 `search` 的查询。
+- 同一次查询里的几个 `getLyrics` 调用是同时跑的。其中一个失败、另一个拿到了歌词，拿到的照用。
+- 脚本没有 `getLyrics` 时，没带 `lyrics` 的条目会被丢掉。
+
+### 歌词结果
+
+一个普通对象。每个字段都可以不给，某个字段类型不对只是这个字段不算。
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `lines` | 字符串 | 逐行同步的歌词，LRC 文本：每行前面是 `[mm:ss.xx]`。**至少要有三行带时间**，否则不算同步歌词 |
+| `plain` | 字符串 | 不带时间的歌词，一行一句 |
+| `words` | 对象 | 逐字同步的歌词，见下 |
+| `translation` | `{ lang, lrc }` | 译文，LRC 文本，时间戳跟原文各行相同。`lang` 是 BCP 47 标签 |
+| `romanization` | `{ lrc }` | 读音，LRC 文本 |
+| `instrumental` | 布尔值 | 这首没有人声 |
+| `noLyrics` | 布尔值 | 服务器上有这首，但没有它的歌词 |
+| `songwriters` | 字符串数组 | 词曲作者 |
+| `pageURL` | 字符串 | 这份歌词在你服务器上的页面。它的主机必须在 `hosts` 里 |
+
+带译文的同步歌词：
+
+```js
+({
+  lines: "[00:12.00]Paper lanterns in the rain\n[00:17.50]Drifting slowly down the lane\n[00:23.25]Every light a small refrain\n",
+  translation: { lang: "zh-Hans", lrc: "[00:12.00]雨中的纸灯笼\n[00:17.50]沿着小巷慢慢漂\n[00:23.25]每盏灯是一句小小的副歌\n" },
+  songwriters: ["A. Writer"],
+})
+```
+
+里面没有任何可用内容的结果，比如 `{}`，或者 `lines` 不足三行带时间、又没有 `plain`，算「这一条没有歌词」。
+
+**逐字同步的歌词**放在 `words` 里，三种格式选一种：
+
+- `{ format: "timeline", lines: [...] }`：Lyrimuse 自己定义的 JSON 格式，优先用它。时间是整数毫秒。
+- `{ format: "ttml", text }`：一份 TTML 文档。
+- `{ format: "lrc-a2", text }`：增强 LRC，词前面带 `<mm:ss.xx>` 标记。它只有每个词的起点，手头有词的终点时优先用前两种。
+
+```js
+({
+  words: {
+    format: "timeline",
+    lines: [
+      {
+        start: 12000,
+        end: 16800,
+        words: [
+          { start: 12000, end: 12900, text: "Paper " },
+          { start: 12900, end: 14100, text: "lanterns " },
+          { start: 14100, end: 14500, text: "in " },
+          { start: 14500, end: 14900, text: "the " },
+          { start: 14900, end: 16800, text: "rain" },
+        ],
+      },
+      { start: 17500, end: 22000, text: "Drifting slowly down the lane", translation: "沿着小巷慢慢漂" },
+      { start: 23250, end: 28000, text: "Every light a small refrain" },
+    ],
+  },
+})
+```
+
+timeline 的一行有 `start` 和 `end`，外加 `words` 或 `text`。还可以带 `background`（跟 `words` 一样的数组，放背景人声）、`agent`（对唱里是谁唱的；同一个人用同一个标记）、`translation` 和 `romanization`（字符串；译文的语言写在 `format` 旁边的 `translationLang` 里）。各行按 `start` 升序，最多 5000 行。某个词超出所在行起止 50 毫秒以上时，Lyrimuse 丢掉这一行的逐字时间；这一行同时带了 `text` 才会留下。
+
+`words` 给出了可用的行时，不用另外再给 `lines`。
+
+## `ctx`
+
+| 成员 | 说明 |
+|---|---|
+| `ctx.fetch(url, init)` | 联网的唯一办法，见下 |
+| `ctx.error(code, data)` | 造一个用来 `throw` 的错误，见[错误](#错误) |
+| `ctx.match(items)` | 哪些条目能通过核对，见[换写法重搜](#换写法重搜)。一次最多 50 条 |
+| `ctx.storage` | 一个小的持久键值存储，见下 |
+| `ctx.log(...args)` | 写一行日志。`console.log`、`.info`、`.debug`、`.warn`、`.error` 也能用 |
+| `ctx.query` | 这次查询的 `query`，`getLyrics` 里也读得到 |
+| `ctx.signal` | 一个 `AbortSignal`，这次调用被取消时触发 |
+| `ctx.deadline` | 整个查询必须做完的时刻，毫秒时间戳，跟 `Date.now()` 同一种 |
+| `ctx.host` | `{ apiVersion, experimental, version, features }`，`version` 是 Lyrimuse 的版本 |
+| `ctx.zlib.inflate(bytes, { format })` | 解压一个 `Uint8Array`。`format` 是 `"gzip"`、`"zlib"` 或 `"deflate-raw"`。结果是 `Uint8Array`，最大 8 MB |
+| `ctx.xml.parse(text)` | 把 XML 解析成一棵只读的树：`documentElement`，每个元素上有 `tagName`、`localName`、`attributes`、`getAttribute(name)`、`children`、`textContent`、`getElementsByTagName(name)` |
+
+### `ctx.fetch(url, init)`
+
+`url` 必须是绝对的 http(s) 地址，主机在 `hosts` 里。
+
+| `init` 字段 | 默认 | 说明 |
+|---|---|---|
+| `method` | `"GET"` | |
+| `headers` | 无 | 请求头，名字到值的对象 |
+| `query` | 无 | 一个对象，拼到地址后面当查询参数。值是 `undefined`、`null` 的不带 |
+| `body` | 无 | 字符串、`Uint8Array`，或者 `URLSearchParams`（按表单发） |
+| `responseType` | `"text"` | `"text"`、`"json"` 或 `"bytes"` |
+| `timeoutMs` | 6000 | 最长 10000 |
+| `redirect` | `"follow"` | `"manual"` 时不跟随，把 3xx 应答原样交给你 |
+| `signal` | `ctx.signal` | 你自己的 `AbortSignal` |
+
+**不管 HTTP 状态码是多少**，包括 404 和 500，Promise 都是成功的。应答上有：
+
+- `status`：HTTP 状态码。
+- `headers`：`get(name)`、`has(name)`、`getSetCookie()`、`entries()`。名字不分大小写。
+- `url` 和 `redirected`：最终地址，以及有没有跟随过重定向。
+- `body`：按 `responseType`，是字符串、解析好的 JSON，或者 `Uint8Array`。
+
+值得知道的几点：
+
+- 文本已经替你解码好，GBK、Big5 也认。压缩过的应答已经替你解压。
+- `responseType: "json"` 时，正文不是 JSON 会让这次调用以 `BAD_RESPONSE` 失败，不管状态码是什么。你的服务器的错误页不是 JSON 的话，按文本取，先看 `status`，再 `JSON.parse`。
+- 默认的 `User-Agent` 是 `Lyrimuse/<版本> (custom source)`。请求头可以自己设，`Host`、`Content-Length`、`Transfer-Encoding`、`Connection`、`Accept-Encoding`、`Proxy-*` 除外。
+- 没有 Cookie 罐。要用 cookie 就从 `headers.getSetCookie()` 读，下次自己放进 `Cookie` 头。
+
+没拿到应答，或者请求根本没发出去时，Promise 会**失败**。错误上有数字的 `code`，通常还有 `reason` 或 `limit`：
+
+| `code` | 含义 | `reason` / `limit` |
+|---|---|---|
+| `-32803` | 不允许 | `hostNotAllowed`、`addressNotAllowed`、`forbiddenHeader`、`redirectNotAllowed` |
+| `-32804` | 没拿到应答 | `network`、`timeout`、`tooManyRedirects` |
+| `-32805` | 被这个来源自己的冷却、小时额度或限速挡下，什么都没发 | `cooldown`、`budget`、`rate`；`retryAfterMs` 是还要多久 |
+| `-32802` | 超出限额 | `requestsPerCall`、`responseBytes` |
+| `-32602` | 地址不是绝对的 http(s) 地址 | |
+
+调用被取消时，错误叫 `AbortError`；整个查询超时了，叫 `TimeoutError`。
+
+**要接住这些失败。** 从 `search` 或 `getLyrics` 里漏出去的错误算脚本出错，服务器没开不该是这个结果。两个示例脚本都把 `ctx.fetch` 包在一个小函数里处理这件事：
+
+```js
+async function request(ctx, url, query) {
+  let res;
+  try {
+    res = await ctx.fetch(url, { query });
+  } catch (e) {
+    if (e && e.code === -32803) throw ctx.error("NEEDS_SETUP");
+    if (e && e.code === -32804) throw ctx.error("UNAVAILABLE");
+    if (e && e.code === -32805) throw ctx.error("SKIPPED");
+    throw e;
+  }
+  if (res.status === 404) return null;
+  if (res.status === 401 || res.status === 403) throw ctx.error("AUTH_FAILED");
+  if (res.status === 429) {
+    const retryAfter = Number(res.headers.get("retry-after"));
+    throw ctx.error("RATE_LIMITED", retryAfter > 0 ? { retryAfter } : undefined);
+  }
+  if (res.status >= 500) throw ctx.error("UNAVAILABLE");
+  if (res.status !== 200) throw ctx.error("BAD_RESPONSE");
+  try {
+    return JSON.parse(res.body);
+  } catch (e) {
+    throw ctx.error("BAD_RESPONSE");
+  }
+}
+```
+
+### `ctx.storage`
+
+一个重启之后还在的键值存储，放会话令牌这类东西。每个来源 256 KB，键和值都算。值可以是任何能写成 JSON 的东西。
+
+```js
+async function sessionToken(ctx) {
+  let token = await ctx.storage.get("token");
+  if (token === undefined) {
+    const res = await ctx.fetch(SERVER + "/api/session", { method: "POST", responseType: "json" });
+    token = res.body.token;
+    await ctx.storage.set("token", token, { ttlSecs: 3600 });
+  }
+  return token;
+}
+```
+
+- `get(key)` 得到存的值；键不存在或已过期时是 `undefined`。
+- `set(key, value, { ttlSecs })` 存进去，`ttlSecs` 可以不给。存了会超过 256 KB 时失败。
+- `delete(key)` 得到这个键原来在不在。`keys()` 得到全部的键。
+- 键是 1 到 256 字节的字符串。
+- 更新脚本时存储保留，删除来源时一起删。`plugin-test` 测文件时存储只在内存里。
+
+模块顶层的变量在两次调用之间也还在，但只在脚本的进程活着的时候：进程在第一次用到时启动，闲置十分钟、脚本更新、Lyrimuse 重启它时都会结束。调用可能交叠着跑，共用的东西要自己看好。
+
+## 全局对象
+
+有的：
+
+- `console`、`setTimeout` / `clearTimeout`
+- `AbortController` / `AbortSignal`
+- `URL` / `URLSearchParams`
+- `TextEncoder`（UTF-8）和 `TextDecoder`（`utf-8`、`utf-16le`、`gbk`、`big5`）
+- `atob` / `btoa`
+- `crypto.getRandomValues`、`crypto.randomUUID`，以及 `crypto.subtle` 的 `digest`（SHA-1、SHA-256、SHA-384、SHA-512）、HMAC 的 `sign` / `verify`、AES-GCM / AES-CBC / AES-CTR 的 `encrypt` / `decrypt`（密钥按 `raw` 格式导入）
+
+没有的：
+
+- `require`、`process`、`Buffer`，以及任何读写文件、读环境变量、起子进程的办法
+- 全局的 `fetch`、`XMLHttpRequest`：用 `ctx.fetch`
+- `setInterval`、`queueMicrotask`、`structuredClone`、`Intl`、`WeakRef`、DOM
+- ES 模块语法、异步生成器
+- `ctx.settings` 和 `ctx.secrets`：这一版没有每个脚本自己的设置项
+- 上面那份清单之外的加解密：不能生成、派生、导出密钥，没有非对称算法。脚本要用别的算法，得自己带实现
+
+定时器只在调用期间有效。写在文件顶层的定时器不会触发，调用返回时还没到点的定时器会被取消，所以脚本没法在后台干活。
+
+## 限额、超时与冷却
+
+写在清单 `limits` 里的：
+
+| 限额 | 默认 | 可以声明 | 管什么 |
+|---|---|---|---|
+| `fetchTop` | 3 | 1 到 5 | 每次搜索，Lyrimuse 给前几个条目取歌词 |
+| `maxRequestsPerCall` | 8 | 1 到 16 | 一次 `search` 或 `getLyrics` 调用里的请求数。被拒掉的请求也算 |
+| `maxResponseBytes` | 2 MB | 最高 16 MB | 单个应答解压之后的大小 |
+| `ratePerSec` | 1 | 0.05 到 1 | 持续的请求速度。一口气最多能连发 5 个 |
+
+前三项声明得比默认高时，添加脚本的时候会单独列出来。
+
+固定的：
+
+| | |
+|---|---|
+| 一次查询（各次 `search` 调用加上随后的 `getLyrics` 调用） | 20 秒，等待的时间也算 |
+| 一个请求 | 默认 6 秒，最长 10 秒 |
+| 每次调用的 JavaScript 执行时间 | 1 秒。等请求、等定时器的时间不算 |
+| 内存 | 约 200 MB。超了这次调用结束，脚本的状态清空 |
+| 每个来源的后台请求 | 每小时 60 个。为正在播放的歌发的请求不受这一条限制 |
+| 每个来源同时进行的查询 | 2 个，其中 1 个留给正在播放的歌 |
+| 一次调用能交回的内容 | 50 个条目；每个文本字段 2 MB；总共 8 MB |
+| 每次调用的定时器 | 256 个 |
+| 每次调用的日志 | 100 行，每行 4096 字节 |
+
+**冷却。** 服务器回 429，或者回 503 并带 `Retry-After` 头时，这个来源暂停它说的那么久（没说就是 30 秒）。`RateLimit-*`、`X-RateLimit-*` 头说额度用完了也一样，暂停到重置的时刻。连接接连失败、接连回 5xx 也会短暂暂停。暂停期间 Lyrimuse 不调用这个来源，这时还发出的 `ctx.fetch` 会以 `-32805` 失败。冷却只落在引起它的那个来源头上。
+
+不用自己等、自己重试。抛 `RATE_LIMITED`（见下）就行，等待由 Lyrimuse 来做：为正在播放的歌查询、要等的时间不超过 2 秒时，它会重试一次。
+
+## 沙箱
+
+每个来源跑在自己的进程里，外面套着一层什么都不许的 macOS 沙箱：不能读写文件，不能联网，不能起别的进程。脚本自己从不建立连接：`ctx.fetch` 把请求交给 Lyrimuse，Lyrimuse 对照 `hosts` 和各项限额核对之后再发出去。
+
+所以脚本只能连它声明的主机，读不到你的文件和钥匙串。它能拿到的是被问到的那首歌的歌名、歌手、专辑和时长；它把什么发给自己的主机，由脚本决定。
+
+## 错误
+
+要报告失败，就抛 `ctx.error(code)`：
+
+```js
+async getLyrics(item, ctx) {
+  const res = await ctx.fetch(SERVER + "/api/get/" + encodeURIComponent(item.id));
+  if (res.status === 404) throw ctx.error("NOT_FOUND");
+  if (res.status === 401) throw ctx.error("AUTH_FAILED");
+  if (res.status === 429) throw ctx.error("RATE_LIMITED", { retryAfter: 30 });
+  if (res.status !== 200) throw ctx.error("UNAVAILABLE");
+  const record = JSON.parse(res.body);
+  return { lines: record.syncedLyrics || undefined, plain: record.plainLyrics || undefined };
+}
+```
+
+| 代码 | 什么时候用 | Lyrimuse 怎么处理 |
+|---|---|---|
+| `NOT_FOUND` | 服务器答了，没有这首歌。`search` 返回 `[]` 是同一个意思 | 跟别的来源答「没有歌词」一样记下来；还有别的写法就再试 |
+| `SKIPPED` | 脚本这一次决定不问 | 什么都不记，下次照常问它 |
+| `RATE_LIMITED` | 服务器在限你的流。知道要等多久就带上 `{ retryAfter: 秒数 }` | 暂停这个来源，见「冷却」 |
+| `UNAVAILABLE` | 服务器连不上，或者回了 5xx | 不记。接连失败会让这个来源短暂暂停 |
+| `AUTH_FAILED` | 服务器拒绝了你的令牌或凭据 | 显示给用户（见下） |
+| `NEEDS_SETUP` | 脚本还没配置好，比如文件里的地址从没改过 | 显示给用户（见下） |
+| `BAD_RESPONSE` | 服务器回的东西解析不了 | 算脚本出错 |
+
+抛了别的错误、用了表外的代码、交回来的结果形状不对、用完了 1 秒的执行时间、`ctx.fetch` 的失败没接住，都算**脚本出错**。
+
+**用户看到什么。** 一个来源没给出结果时，「搜索歌词」窗口会在三种情况下显示原因：
+
+| 结论 | 显示为 |
+|---|---|
+| `NEEDS_SETUP` | 「脚本尚未完成配置」 |
+| `AUTH_FAILED` | 「服务拒绝了脚本的凭据」 |
+| `BAD_RESPONSE` 或脚本出错 | 「脚本运行出错」 |
+
+**「没有」的结论 Lyrimuse 会再核一遍。** 一次查询以没有歌词结束时（`[]`、`NOT_FOUND`、空的结果、`noLyrics`），Lyrimuse 会看脚本实际发出去的请求：
+
+- 至少有一个得到了确实的应答（2xx、3xx、404 或 410）：照你说的记。
+- 一个请求都没发：记成 `SKIPPED`。
+- 没有确实的应答，而且见过 429：记成 `RATE_LIMITED`。
+- 其余（只有 5xx 或没发成的请求）：记成 `UNAVAILABLE`。
+
+这样网络问题不会被记成「这首歌没有歌词」。发生这种纠正时，`plugin-test` 里的 `outcome.corrected` 是 `true`。
+
+## 调试
+
+**`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。
+
+**`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
+
+- `outcome.status`：`FOUND`、`INSTRUMENTAL`、`NO_LYRICS`、`NOT_FOUND`、上面那些错误代码之一、`PLUGIN_ERROR`（脚本出错）、`TIMEOUT` 或 `CANCELLED`。
+- `searches`：每一次 `search` 调用，它拿到的检索词，它返回的每个条目，条目有没有通过核对（`accepted`），没通过时的 `reason`。
+- `requests`：每一个 `ctx.fetch`，它的地址、状态码和错误。
+- `logs`：脚本写的日志。
+- `picked` 和 `lyrics`：挑中的条目，它有哪几类歌词，以及开头几行。
+
+**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填。来源进了冷却时，这一批会提前停下。
+
+两个命令的退出码：`0` 核对通过，或者查询跑完了（结果看 `outcome.status`）；`1` 脚本的问题，比如清单不合规、语法错误；`2` 工具这一头的问题，比如参数写错、文件读不了。
+
+**在 App 里**，来源的详情里有「测试」按钮，跑的是同一次查询，显示结论、各个条目、开头几行歌词、脚本的日志和请求。
+
+报告里有脚本请求的完整地址和它写的全部日志。脚本要是把令牌拼在地址里，分享报告或截图之前先遮住。
+
+## 实验期说明
+
+- 这个功能在「实验室」里，默认关着。这份说明讲的接口是 `0.1` 版。
+- 脚本必须一字不差地声明 `"apiVersion": "0.1"`。接口变了，版本号跟着变，按旧版本写的脚本在更新之前不再加载。它们不会被删掉，取到的歌词也都留着。
+- 改动记在这里。
+
+| 版本 | 改动 |
+|---|---|
+| `0.1` | 第一个实验版本 |
