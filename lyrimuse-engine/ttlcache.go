@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"sync"
 	"time"
 )
@@ -41,6 +42,16 @@ type ttlEntry[V any] struct {
 
 func newTTLCache[V any](ttl time.Duration, limit int) *ttlCache[V] {
 	return &ttlCache[V]{ttl: ttl, limit: limit, m: map[string]ttlEntry[V]{}}
+}
+
+// cacheAskedDurationJitterSecs:按具体时长挑结果的源,缓存键只分时长知不知道(lrclibCacheKey、kugouCacheKey),问的时候带的
+// 秒数记在缓存值里。现在的时长跟它差在这么多秒以内算同一问(读数抖动);差得更多(同一次播放里播放器改正了开播那一拍报错的
+// 时长)按新时长重问,挑出来的可能是另一条、查无也可能变成查得到。同 LRCLIB /api/get 的 ±2 秒窗口。见 09 章决策 434。
+const cacheAskedDurationJitterSecs = 2.0
+
+// sameAskedDuration:按 asked 秒问出来的缓存,现在按 now 秒问能不能直接用。
+func sameAskedDuration(asked, now float64) bool {
+	return math.Abs(asked-now) <= cacheAskedDurationJitterSecs
 }
 
 // newLyricResultCache:各源取到的歌词结果用的那一档(lyricResultCacheTTL、lyricResultCacheMax)。

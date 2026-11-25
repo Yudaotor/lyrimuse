@@ -163,7 +163,7 @@ func TestKugouProviderMatchesHandwrittenRound(t *testing.T) {
 	localThenSearchedCache := func(t *testing.T) {
 		local(t)
 		kugouMu.Lock()
-		kugouCache.put(kugouCacheKey(artist, title, album, 283), kugouResult{lrc: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist})
+		kugouCache.put(kugouCacheKey(artist, title, album, 283), kugouResult{lrc: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist, askedSecs: 283})
 		kugouMu.Unlock()
 	}
 	onlyKugou := func(ctx context.Context) context.Context { return withLyricSourceOnly(ctx, []string{lyricSourceKugou}) }

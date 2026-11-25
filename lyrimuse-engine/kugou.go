@@ -57,6 +57,8 @@ type kugouResult struct {
 	// localHash:本地缓存那份 KRC 的 [hash:],即这一版录音的文件 hash(跟搜索结果的 hash 是同一个值)。
 	// 只给本地命中补封面用,见 kugouLocalCoverURL。
 	localHash string
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 	// machineGenerated:下载来的 KRC / LRC 是机器生成的(lyricMachineGenerated)。透传给 lyricSourceResult.machineGenerated。
 	machineGenerated bool
 }
@@ -103,12 +105,14 @@ func kugouLyric(ctx context.Context, artist, title, album string, durationSecs f
 	kugouMu.Lock()
 	cachedResult, cached := kugouCache.get(key)
 	kugouMu.Unlock()
+	cached = cached && sameAskedDuration(cachedResult.askedSecs, durationSecs)
 	// 缓存那份是搜来的、这一轮是在放的这首时先问本地缓存,见 playingRoundWantsLocalIdentity。
 	if cached && (cachedResult.fromLocalClient || !playingRoundWantsLocalIdentity(ctx)) {
 		return cachedResult
 	}
 	// 没拿到词的结论排在本地缓存之后:本地有这首就用本地那份。
 	none, noneCached := kugouNoneCache.get(key)
+	noneCached = noneCached && sameAskedDuration(none.askedSecs, durationSecs)
 
 	// 先问酷狗客户端自己的本地缓存 —— 命中就省掉搜索 → 歌词库 → 下载这条链路,而且拿到的是它为用户
 	// 正在听的那一版下的那一份歌词(见 kugoulocal.go);本地缓存不带封面,只为封面再问一次搜索(kugouLocalCoverURL)。
@@ -128,6 +132,7 @@ func kugouLyric(ctx context.Context, artist, title, album string, durationSecs f
 	if !sub.complete(ctx) {
 		return r
 	}
+	r.askedSecs = durationSecs
 	if r.lrc != "" {
 		kugouMu.Lock()
 		kugouCache.put(key, r)

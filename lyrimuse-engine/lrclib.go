@@ -49,10 +49,16 @@ type lrclibResult struct {
 
 var (
 	lrclibMu    sync.Mutex
-	lrclibCache = newLyricResultCache[lrclibResult]() // lrclibCacheKey -> result
-	// lrclibNoneCache:请求都问成了、查无此歌的结论(lrclibCacheKey),同 QQ 的 qqLyricNoneCache。
-	lrclibNoneCache = newTTLCache[struct{}](lrclibNoneTTL, 1024)
+	lrclibCache = newLyricResultCache[lrclibCached]() // lrclibCacheKey -> result
+	// lrclibNoneCache:请求都问成了、查无此歌的结论(lrclibCacheKey -> 问的时候带的本地时长),同 QQ 的 qqLyricNoneCache。
+	lrclibNoneCache = newTTLCache[float64](lrclibNoneTTL, 1024)
 )
+
+// lrclibCached:缓存的结果和问的时候带的本地时长(命中条件见 sameAskedDuration)。
+type lrclibCached struct {
+	r     lrclibResult
+	asked float64
+}
 
 // lrclibNoneTTL:查无的结论留多久。LRCLIB 是社区库,这段时间里刚好有人上传这一首的概率可以忽略。
 const lrclibNoneTTL = 30 * time.Minute
@@ -80,12 +86,12 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 	}
 	key := lrclibCacheKey(artist, title, album, durationSecs)
 	lrclibMu.Lock()
-	if v, ok := lrclibCache.get(key); ok {
+	if v, ok := lrclibCache.get(key); ok && sameAskedDuration(v.asked, durationSecs) {
 		lrclibMu.Unlock()
-		return v
+		return v.r
 	}
 	lrclibMu.Unlock()
-	if _, ok := lrclibNoneCache.get(key); ok {
+	if asked, ok := lrclibNoneCache.get(key); ok && sameAskedDuration(asked, durationSecs) {
 		return lrclibResult{}
 	}
 
@@ -98,18 +104,18 @@ func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs 
 		// 升级重试就再也不问 search 了。
 		if lrclibResultRank(r, durationSecs) == lrclibRankSettled || complete {
 			lrclibMu.Lock()
-			lrclibCache.put(key, r)
+			lrclibCache.put(key, lrclibCached{r: r, asked: durationSecs})
 			lrclibMu.Unlock()
 		}
 	case complete:
-		lrclibNoneCache.put(key, struct{}{})
+		lrclibNoneCache.put(key, durationSecs)
 	}
 	return r
 }
 
 // lrclibCacheKey:artist|title|album 再加一位「本地时长知不知道」。不知道时 get 不带 duration,服务端交最早入库的那条,search
 // 也只取第一个过门的;同一首之后带着时长再问要重新取,不能命中那一份。具体秒数不进键:同一首的时长读数有小抖动,进了键只会
-// 反复穿透缓存。见 09 章决策 425。
+// 反复穿透缓存;秒数记在缓存值里,差出抖动才重问(sameAskedDuration)。见 09 章决策 425。
 func lrclibCacheKey(artist, title, album string, durationSecs float64) string {
 	known := "0"
 	if durationSecs > 0 {

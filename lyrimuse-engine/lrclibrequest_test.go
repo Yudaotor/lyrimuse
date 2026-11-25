@@ -35,7 +35,7 @@ func withLRCLIBFake(t *testing.T, handle func(r *http.Request) (int, http.Header
 	setSharedLyricSourceBreaker(newLyricSourceBreaker(time.Now))
 	lrclibMu.Lock()
 	savedCache := lrclibCache
-	lrclibCache = newLyricResultCache[lrclibResult]()
+	lrclibCache = newLyricResultCache[lrclibCached]()
 	lrclibMu.Unlock()
 	lrclibNoneCache.reset()
 	t.Cleanup(func() {
@@ -428,6 +428,37 @@ func TestLRCLIBNotFoundCachedWhenComplete(t *testing.T) {
 	}
 	if ttl, limit := lrclibNoneCache.bounds(); ttl != 30*time.Minute || limit != 1024 {
 		t.Errorf("查无缓存应是 30 分钟、1024 条,实际 %v %d", ttl, limit)
+	}
+}
+
+// 同一次播放里时长改正了(开播那一拍报 199.8 秒,之后改成 105.4 秒):按旧时长问出的查无和结果都不挡新时长那一问;
+// ±2 秒以内的抖动照样命中。
+func TestLRCLIBCacheRequeriesWhenDurationCorrected(t *testing.T) {
+	f := withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) {
+		if r.URL.Path == "/api/get" {
+			if strings.HasPrefix(r.URL.Query().Get("duration"), "105.") {
+				return http.StatusOK, nil, `{"trackName":"Song","artistName":"Artist","albumName":"Album","duration":105,"syncedLyrics":"[00:01.00]right\n[00:02.00]b\n[00:03.00]c"}`
+			}
+			return http.StatusNotFound, nil, `{"code":404,"name":"TrackNotFound"}`
+		}
+		return http.StatusOK, nil, `[]`
+	})
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 199.8); r.lyrics != "" {
+		t.Fatalf("199.8 秒应查无:%+v", r)
+	}
+	before := len(f.requests())
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 201); r.lyrics != "" || len(f.requests()) != before {
+		t.Fatalf("±2 秒以内应命中查无缓存:%+v,多发 %d 次", r, len(f.requests())-before)
+	}
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 105.4); !strings.Contains(r.lyrics, "right") {
+		t.Fatalf("改正成 105.4 秒应重问并拿到词:%+v", r)
+	}
+	before = len(f.requests())
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 105.9); !strings.Contains(r.lyrics, "right") || len(f.requests()) != before {
+		t.Errorf("105.9 秒应命中 105.4 秒那份结果:%+v,多发 %d 次", r, len(f.requests())-before)
+	}
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 199.8); r.lyrics != "" {
+		t.Errorf("回到 199.8 秒不该拿 105.4 秒那份结果:%+v", r)
 	}
 }
 

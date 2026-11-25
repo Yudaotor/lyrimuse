@@ -123,7 +123,12 @@ func TestKugouCacheKeySeparatesDurationKnown(t *testing.T) {
 	}
 	kugouLyric(qqRoundCtx(), "陈奕迅", "浮夸", "U87", 284)
 	if count() != second {
-		t.Error("同样知道时长,应命中缓存")
+		t.Error("同样知道时长、差在抖动以内,应命中缓存")
+	}
+	// 同一次播放里时长改正了(差出抖动):挑选按时长分档,应按新时长重问。
+	kugouLyric(qqRoundCtx(), "陈奕迅", "浮夸", "U87", 150)
+	if count() == second {
+		t.Error("时长改正成 150 秒,应重新问")
 	}
 }
 

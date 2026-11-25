@@ -46,7 +46,7 @@ func resetSourceCachesForTest(t *testing.T) {
 	kugouMu.Unlock()
 	lrclibMu.Lock()
 	savedLR := lrclibCache
-	lrclibCache = newLyricResultCache[lrclibResult]()
+	lrclibCache = newLyricResultCache[lrclibCached]()
 	lrclibMu.Unlock()
 	lrclibNoneCache.reset()
 	kugouNoneCache.reset()
