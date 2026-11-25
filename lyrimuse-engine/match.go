@@ -376,6 +376,9 @@ type lyricCandidate struct {
 	// 看到这个标记会跳过"不是带时间戳的歌词就判废"那条通用闸,改判一个专门写明"仅纯文本"
 	// 的理由——但分数依旧钉死在 -1,不会被 pickLyricCandidate/自动路径当成可用候选。
 	plainTextOnly bool
+	// machineGenerated:正文是机器生成的(lyricMachineGenerated,或源从原件里认出的 lyricSourceResult.machineGenerated)。
+	// 没有别家正文互证时打分判 scoreRejectMachineGenerated。
+	machineGenerated bool
 	// identityFromLocalClient:这条候选的**身份**(是哪首歌)由播放器客户端自己的本地数据
 	// 给定,不是拿歌名去搜索猜出来的。这几条路径置位,各自给的东西不同:
 	//   - kugou / applemusic:歌词正文就在本地(KRC / TTML),零网络;applemusic 另有一条:Music.app 报的目录 id
@@ -781,6 +784,9 @@ const (
 	// scoreRejectInstrumentalTrack:本地是伴奏版(localIsInstrumentalVersion),这条候选却带着整份歌词。伴奏没有人声,
 	// 人声版的词不配,整首按纯音乐处理。见 09 章决策 209。
 	scoreRejectInstrumentalTrack = "rejectInstrumentalTrack"
+	// scoreRejectMachineGenerated:机器生成的歌词(lyricCandidate.machineGenerated),这一轮又没有别家正文跟它一致。语音识别
+	// 转写只在有人声、又有别家同一份词佐证时才信得过;独家的常是纯音乐、伴奏被配上别的歌的词。见 09 章决策 430。
+	scoreRejectMachineGenerated = "rejectMachineGenerated"
 )
 
 // nativeLyricSources 是「**这一刻正在播的那个播放器**自家的歌词源」("qq"/"netease"/
@@ -944,6 +950,9 @@ func scoreLyricCandidateDetailed(
 	}
 	if isCreditOnlyLRC(c.lyrics) {
 		return reject(scoreRejectCreditOnly)
+	}
+	if c.machineGenerated && consensusPeers < 1 {
+		return reject(scoreRejectMachineGenerated)
 	}
 	if localIsInstrumentalVersion(localTitle, localAlbum) {
 		return reject(scoreRejectInstrumentalTrack)

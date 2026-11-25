@@ -4532,6 +4532,8 @@ type scoredLyricCandidateResult struct {
 	PlayerInstrumental bool `json:"player_instrumental,omitempty"`
 	// instrumentalSeconded:纯音乐标记上,这一轮除了标记记在头上的那个源,还有别的源也说纯音乐(instrumentalRestsOnLRCLIB 看它)。
 	instrumentalSeconded bool
+	// machineGenerated:见 lyricCandidate 同名字段。不落盘;合并几轮时由 lyricCandidateFromScored 带回候选。
+	machineGenerated bool
 	// NoVocalsFallback:只在有曲无词的伪候选上:这个源(描述符带 instrumentalFallbackNoVocals)按播放器本机数据给的身份说这一条
 	// 没有人声。不算纯音乐标记,不影响哪条候选能用;没选出歌词、也没有别的纯音乐说法时 instrumentalFromScored 才采用。
 	NoVocalsFallback bool `json:"no_vocals_fallback,omitempty"`
@@ -5161,6 +5163,7 @@ func lyricCandidateFromScored(r scoredLyricCandidateResult) lyricCandidate {
 		identityFromLocalClient:    r.IdentityFromLocalClient,
 		onDevice:                   r.OnDevice,
 		parenBG:                    r.LyricsBG,
+		machineGenerated:           r.machineGenerated || lyricMachineGenerated(r.Lyrics),
 	}
 }
 
@@ -5440,6 +5443,9 @@ type lyricSourceResult struct {
 	// forPlayingTrack:这次解析的是正在放的那首或它的待播队列(playerSignalApplies),收集循环统一填。只有它为真时,播放器自己的
 	// 信号才算数(playerInstrumentalSource)。
 	forPlayingTrack bool
+	// machineGenerated:源从歌词原件里认出这份是机器生成的(酷狗看 KRC,正文里可能没留 `[by:]`)。装候选时跟正文本身的判断
+	// (lyricMachineGenerated)合起来,见 lyricCandidate.machineGenerated。
+	machineGenerated bool
 }
 
 // lyricSourceResultTap 只给测试用(默认 nil,生产永远不设):fetchScoredLyricCandidatesStreaming
@@ -5567,6 +5573,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			IdentityFromLocalClient:    c.identityFromLocalClient,
 			OnDevice:                   c.onDevice,
 			BakedTranslationLines:      assembled[c.source].bakedLines,
+			machineGenerated:           c.machineGenerated,
 		}
 		r.Score, r.ScoreTerms = scoreLyricCandidateDetailed(
 			artist, title, album, durationSecs, c, corroborated[c.source], len(consensusPeers[c.source]))
@@ -5689,7 +5696,7 @@ func kugouSourceResult(r kugouResult) lyricSourceResult {
 		source: "kugou", lyr: r.lrc, yrc: r.yrc, tr: r.tr, roma: r.roma,
 		matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
 		srcDur: r.durationSecs, language: r.language, noVocals: r.noVocals,
-		identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice,
+		identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice, machineGenerated: r.machineGenerated,
 	}
 }
 

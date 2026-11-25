@@ -2058,6 +2058,7 @@
 "机器人 Token 有误，或机器人已被移出会话" = "Jeton du bot incorrect, ou le bot a été retiré de la discussion";
 "机器人 Token，形如 123456789:AAH…" = "Jeton du bot, ex. 123456789:AAH…";
 "机器人不存在（已被删除，或地址拷贝有误）" = "Bot introuvable (supprimé, ou URL mal copiée)";
+"机器生成的歌词，无其他源印证" = "Paroles générées automatiquement, non confirmées par d’autres sources";
 "机器翻译" = "Traduction automatique";
 "权限与服务" = "Autorisations et services";
 "条目" = "Entrée";
@@ -2486,6 +2487,7 @@
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Utilise la vidéo en boucle du morceau sur Spotify comme fond ; uniquement pour les morceaux lus dans Spotify";
 "由你添加的脚本「%@」提供" = "Récupérées par « %@ », un script que vous avez ajouté";
 "由副行决定" = "Selon la seconde ligne";
+"由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Générées automatiquement par reconnaissance vocale, et aucune autre source de paroles n’a le même texte. C’est fréquent quand un morceau instrumental reçoit les paroles d’une autre chanson";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "Le formulaire ne demande qu’un nom d’application ; laissez le reste vide. Une fois envoyé, la page affiche votre API Key et votre Shared Secret. Le secret ne s’affiche qu’une fois et ne peut pas être récupéré ensuite ; si vous le perdez, créez une nouvelle application";
 "画帧" = "Rendu";
 "界面语言" = "Langue";

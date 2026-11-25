@@ -132,12 +132,6 @@ func kugouLocalNamedIdentity(fileName string) (artist, title string, ok bool) {
 	return artist, title, artist != "" && title != ""
 }
 
-// kugouLocalAIGenerated:客户端给没有官方歌词的歌用 AI 生成的那种(`[by:]` 写着「…AI生成…」,
-// 或正文首行是 AI 语音识别的字幕声明)。不按文件名收进索引,跟它们一向因为标签全空而进不来保持一致。
-func kugouLocalAIGenerated(body string) bool {
-	return strings.Contains(krcTag(body, "by"), "AI生成") || strings.Contains(body, "AI语音识别")
-}
-
 var (
 	kugouLocalMu    sync.Mutex
 	kugouLocalIndex map[string][]kugouLocalEntry
@@ -254,7 +248,7 @@ func indexKugouLocalDir(dir string, ents []os.DirEntry, idx map[string][]kugouLo
 					f.entry = kugouLocalEntry{path: path, artist: artist, title: title, album: album, hash: hash}
 					f.ok = true
 				}
-				if na, nt, named := kugouLocalNamedIdentity(e.Name()); named && !kugouLocalAIGenerated(body) {
+				if na, nt, named := kugouLocalNamedIdentity(e.Name()); named && !lyricMachineGenerated(body) {
 					f.named = kugouLocalEntry{path: path, artist: na, title: nt, album: album, hash: hash}
 					f.hasNamed = kugouLocalKey(na, nt) != ""
 				}

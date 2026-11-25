@@ -355,6 +355,8 @@ func main() {
 	// 下架歌词源留下的内容清掉、交给重新匹配(retiredsource.go)。紧跟 import:lyrics/ 里带着下架源头部的文件刚被导入,
 	// 这里连同文件一起清;排在 export 之前。
 	startupStep("purgeRetiredLyricSources", purgeRetiredLyricSources)
+	// 冠军是独家机器转写的条目清掉、重新自动匹配,同样要在导出之前删它导出过的文件。
+	startupStep("resetMachineGeneratedLyrics", resetMachineGeneratedLyrics)
 	// LRCLIB 条目里跟正文不是同一份词的逐字(见 lrclibforeignwords.go)。夹在 import 与 export 之间:清掉的逐字、罗马音由
 	// export 同步成删掉对应的文件;排在下面几道修逐字的存量修复之前。
 	startupStep("migrateLRCLIBForeignWordTiming", migrateLRCLIBForeignWordTiming)

@@ -54,6 +54,8 @@ type kugouResult struct {
 	// localHash:本地缓存那份 KRC 的 [hash:],即这一版录音的文件 hash(跟搜索结果的 hash 是同一个值)。
 	// 只给本地命中补封面用,见 kugouLocalCoverURL。
 	localHash string
+	// machineGenerated:下载来的 KRC / LRC 是机器生成的(lyricMachineGenerated)。透传给 lyricSourceResult.machineGenerated。
+	machineGenerated bool
 }
 
 var (
@@ -469,7 +471,7 @@ func kugouLyricForSong(ctx context.Context, artist, title string, durationSecs f
 		}
 		return kugouResult{}
 	}
-	return kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, durationSecs: chosen.Duration, title: chosen.SongName, artist: chosen.SingerName, album: chosen.AlbumName, language: kugouCanonicalLanguage(chosen.TransParam.Language), cover: kugouSongCoverURL(ctx, chosen)}
+	return kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, durationSecs: chosen.Duration, title: chosen.SongName, artist: chosen.SingerName, album: chosen.AlbumName, language: kugouCanonicalLanguage(chosen.TransParam.Language), cover: kugouSongCoverURL(ctx, chosen), machineGenerated: got.machineGenerated}
 }
 
 // kugouLyricCandidate 是歌词库的一条候选(krcs / lyrics 两个主机的 /search)。
@@ -481,8 +483,11 @@ type kugouLyricCandidate struct {
 	Duration  int    `json:"duration"` // 毫秒
 }
 
-// kugouFetched 是一次下载拿到的整行、逐字、译文、罗马音。
-type kugouFetched struct{ lrc, yrc, tr, roma string }
+// kugouFetched 是一次下载拿到的整行、逐字、译文、罗马音;machineGenerated 见 kugouResult 同名字段。
+type kugouFetched struct {
+	lrc, yrc, tr, roma string
+	machineGenerated   bool
+}
 
 // kugouFetchLyric 按歌词候选下载:先 fmt=krc,整行用 krcToLRC 从它压出来(fmt=lrc 那份带时间戳的行跟它逐行相同);
 // KRC 没问成、解不开或压不出带时间戳的整行,才下 fmt=lrc。整行拿不到 ok=false;answered 说的是 fmt=lrc 那次服务端
@@ -497,6 +502,7 @@ func kugouFetchLyric(ctx context.Context, id, accessKey string) (got kugouFetche
 		noteLyricSubFetchFailure(ctx)
 	} else if krcDl.Content != "" {
 		if decrypted := decryptKRC(krcDl.Content); decrypted != "" {
+			got.machineGenerated = lyricMachineGenerated(decrypted)
 			// `[language:<base64>]` 那一行先摘出来(它是译文/罗马音两轨的载体,8~12KB 的
 			// base64,原样留在逐字数据里只是一行 App 读不懂的垃圾、还会随 .yrc 导出),剩余
 			// 正文才进 krcToYRC;两轨按 KRC 行序号对齐行始时间戳,见 krcLanguageTracks。
@@ -517,6 +523,7 @@ func kugouFetchLyric(ctx context.Context, id, accessKey string) (got kugouFetche
 			return kugouFetched{}, false, true
 		}
 		got.lrc = string(raw)
+		got.machineGenerated = got.machineGenerated || lyricMachineGenerated(got.lrc)
 	}
 	// KRC 里一条带逐字的计时行都没有(只剩头部标签)时不交逐字:这种壳转出来只有标签行,usableWordTiming 量不出
 	// 它的结束时刻,会当成有逐字放行。
@@ -553,7 +560,7 @@ func kugouKeywordLyric(ctx context.Context, artist, title string, durationSecs f
 	if !ok {
 		return kugouResult{}
 	}
-	r := kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, title: c.Song, artist: c.Singer, durationSecs: float64(c.Duration) / 1000}
+	r := kugouResult{lrc: got.lrc, yrc: got.yrc, tr: got.tr, roma: got.roma, title: c.Song, artist: c.Singer, durationSecs: float64(c.Duration) / 1000, machineGenerated: got.machineGenerated}
 	if chosen != nil && durationsWithin(chosen.Duration, durationSecs, kugouFallbackDurationTolerance) {
 		r.title, r.artist, r.album, r.durationSecs = chosen.SongName, chosen.SingerName, chosen.AlbumName, chosen.Duration
 		r.language = kugouCanonicalLanguage(chosen.TransParam.Language)

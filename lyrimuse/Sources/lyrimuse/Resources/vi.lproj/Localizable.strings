@@ -1968,6 +1968,7 @@
 "机器人 Token 有误，或机器人已被移出会话" = "Token bot không đúng, hoặc bot đã bị xóa khỏi cuộc trò chuyện";
 "机器人 Token，形如 123456789:AAH…" = "Token bot, dạng 123456789:AAH…";
 "机器人不存在（已被删除，或地址拷贝有误）" = "Không tìm thấy bot (đã bị xóa, hoặc sao chép địa chỉ sai)";
+"机器生成的歌词，无其他源印证" = "Lời do máy tạo, không có nguồn khác xác nhận";
 "机器翻译" = "Dịch máy";
 "权限与服务" = "Quyền & dịch vụ";
 "条目" = "Mục";
@@ -2392,6 +2393,7 @@
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Dùng video lặp của bài trên Spotify làm nền; chỉ với bài bạn đã phát trong Spotify";
 "由你添加的脚本「%@」提供" = "Được lấy bởi tập lệnh “%@” do bạn thêm";
 "由副行决定" = "Theo dòng phụ";
+"由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Do nhận dạng giọng nói tự động tạo và không có nguồn lời bài hát nào khác có cùng nội dung. Thường gặp khi bản nhạc không lời bị gán lời của bài khác";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "Trang đăng ký chỉ cần điền “Application name”, các mục khác để trống. Sau khi gửi, trang sẽ hiện API Key và Shared Secret; Secret chỉ hiện một lần và không lấy lại được, nếu mất hãy tạo ứng dụng mới";
 "画帧" = "Kết xuất";
 "界面语言" = "Ngôn ngữ giao diện";

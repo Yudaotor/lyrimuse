@@ -231,6 +231,8 @@ final class LyricsSearchService {
             case "rejectContinuousMix": return L10n.t("连续混音版，与原版编排不同")
             // 见引擎 match.go 的 scoreRejectInstrumentalTrack 头注。
             case "rejectInstrumentalTrack": return L10n.t("伴奏版，不采用人声歌词")
+            // 见引擎 match.go 的 scoreRejectMachineGenerated 头注。
+            case "rejectMachineGenerated": return L10n.t("机器生成的歌词，无其他源印证")
             default: return kind
             }
         }
@@ -282,6 +284,8 @@ final class LyricsSearchService {
                 return L10n.t("按播放器报的时长没有可用候选，这一份是不看时长搜到的：可能是其他版本，也可能是播放器报的时长有误")
             case "rejectInstrumentalTrack":
                 return L10n.t("当前播放的是伴奏版（歌名或专辑标注为伴奏、纯音乐或 Instrumental），不采用人声版歌词，按纯音乐显示")
+            case "rejectMachineGenerated":
+                return L10n.t("由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词")
             case "rejectContinuousMix":
                 return L10n.t("当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴")
             default: return ""

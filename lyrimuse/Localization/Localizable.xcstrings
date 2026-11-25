@@ -333160,6 +333160,208 @@
           }
         }
       }
+    },
+    "机器生成的歌词，无其他源印证" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maschinell erzeugter Text, von keiner anderen Quelle bestätigt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Machine-generated lyrics, not confirmed by other sources"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra generada automáticamente, sin confirmación de otras fuentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paroles générées automatiquement, non confirmées par d’autres sources"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मशीन से बने बोल, किसी दूसरे स्रोत से पुष्टि नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo generato automaticamente, non confermato da altre fonti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機械生成の歌詞で、ほかのソースで裏付けられていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기계가 생성한 가사로, 다른 소스에서 확인되지 않았습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra gerada automaticamente, sem confirmação de outras fontes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст создан автоматически и не подтверждён другими источниками"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงที่สร้างโดยเครื่อง ไม่มีแหล่งอื่นยืนยัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makine tarafından oluşturulmuş sözler, başka kaynaklarca doğrulanmadı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст створено автоматично, інші джерела його не підтверджують"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời do máy tạo, không có nguồn khác xác nhận"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机器生成的歌词，无其他源印证"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機器生成的歌詞，無其他來源印證"
+          }
+        }
+      }
+    },
+    "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch per Spracherkennung erzeugt, und keine andere Liedtextquelle hat denselben Text. Das kommt oft vor, wenn ein Instrumentalstück den Text eines anderen Songs bekommt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generated automatically by speech recognition, and no other lyric source has the same text. This often happens when an instrumental gets another song’s lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generada automáticamente por reconocimiento de voz y ninguna otra fuente de letras tiene el mismo texto. Suele ocurrir cuando a una pieza instrumental se le asigna la letra de otra canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générées automatiquement par reconnaissance vocale, et aucune autre source de paroles n’a le même texte. C’est fréquent quand un morceau instrumental reçoit les paroles d’une autre chanson"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्पीच रिकग्निशन से अपने आप बने बोल, और किसी दूसरे बोल स्रोत में यही सामग्री नहीं है। ऐसा अक्सर तब होता है जब किसी वाद्य संगीत पर किसी दूसरे गाने के बोल लगा दिए जाते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generato automaticamente dal riconoscimento vocale e nessun’altra fonte di testi ha lo stesso contenuto. Succede spesso quando a un brano strumentale viene assegnato il testo di un’altra canzone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声認識で自動生成された歌詞で、同じ内容を収録している歌詞ソースがほかにありません。インストゥルメンタル曲に別の曲の歌詞が付けられている場合によく見られます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성 인식으로 자동 생성된 가사이며, 같은 내용을 수록한 다른 가사 소스가 없습니다. 연주곡에 다른 곡의 가사가 붙은 경우에 자주 나타납니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerada automaticamente por reconhecimento de voz, e nenhuma outra fonte de letras tem o mesmo texto. Isso costuma acontecer quando uma faixa instrumental recebe a letra de outra música"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создан автоматически распознаванием речи, и ни в одном другом источнике текстов нет такого же текста. Так часто бывает, когда инструментальной композиции приписан текст другой песни"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สร้างโดยอัตโนมัติด้วยการรู้จำเสียงพูด และไม่มีแหล่งเนื้อเพลงอื่นที่มีเนื้อหาเดียวกัน มักพบเมื่อเพลงบรรเลงถูกใส่เนื้อเพลงของเพลงอื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konuşma tanıma ile otomatik olarak oluşturuldu ve başka hiçbir şarkı sözü kaynağında aynı metin yok. Enstrümantal bir parçaya başka bir şarkının sözleri verildiğinde sık görülür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Створено автоматично розпізнаванням мовлення, і жодне інше джерело текстів не має такого самого тексту. Так часто буває, коли інструментальній композиції приписано текст іншої пісні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do nhận dạng giọng nói tự động tạo và không có nguồn lời bài hát nào khác có cùng nội dung. Thường gặp khi bản nhạc không lời bị gán lời của bài khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由語音辨識自動生成，且沒有其他歌詞來源收錄相同內容，常見於純音樂被配上其他歌曲的歌詞"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
