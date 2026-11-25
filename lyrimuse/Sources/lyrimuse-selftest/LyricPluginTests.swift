@@ -219,6 +219,19 @@ private func lyricPluginPrivacy() {
         expectEqual(redacted.components(separatedBy: mark).count - 1, 0, "诊断包: 脱敏后搜不到标记串 \(mark)")
     }
     expectEqual(redacted.contains("source=plugin result"), true, "诊断包: 来源名换成 plugin")
+    // 已删除的插件留在引擎日志里的两种 logfmt 行:引号写成 \",手上没有它的 id / 主机可做字面替换。
+    let engineLog = #"""
+    time=t level=INFO msg="lyrics: plugin directory \"com.example.zqxjidmark-gone\" not loaded: disabled "
+    time=t level=INFO msg="lyrics: plugin com.example.zqxjidmark-gone [warn] GET https://zqxjhostmark-gone.example.org/q?t=\"zqxjnamemark\" failed" src=lrclib
+    """#
+    let redactedLog = LyricPluginRedaction.redact(engineLog, tokens: [])
+    for mark in marks {
+        expectEqual(redactedLog.contains(mark), false, "诊断包: 已删插件留在引擎日志里的 \(mark) 也抹掉")
+    }
+    expectEqual(redactedLog.contains(#"msg="lyrics: plugin directory \"plugin\" not loaded: disabled ""#), true,
+                "诊断包: logfmt 转义引号里的目录名换成 plugin,原因照留")
+    expectEqual(redactedLog.contains(#"msg="lyrics: plugin plugin [warn]" src=lrclib"#), true,
+                "诊断包: 脚本自己打的日志只留级别,之后的字段照留")
     expectEqual(LyricPluginRedaction.redact("lyrics source lrclib ok", tokens: ["ab", " "]), "lyrics source lrclib ok",
                 "诊断包: 太短的名字不做字面替换")
     expectEqual(LyricPluginRedaction.hostName("https://*.lyrics.example.com:8443/path"), "lyrics.example.com", "诊断包: 主机名去掉协议、通配、端口、路径")

@@ -628,10 +628,13 @@ public enum LyricPluginRedaction {
     /// 字面替换的最短长度:更短的名字多半也是普通词。
     static let minimumTokenLength = 4
 
+    /// 模板是 NSRegularExpression 的替换模板(`$1` 是第一组)。引擎日志按 logfmt 写,msg 里的引号是 `\"`,两种写法都要认。
     private static let patterns: [(NSRegularExpression, String)] = [
         (#"plugin:[A-Za-z0-9._-]+"#, LyricPluginSource.anonymousName),
-        (#"plugin directory "[^"\n]*""#, "plugin directory \"plugin\""),
+        (#"plugin directory (\\?)"[^"\\\n]*\\?""#, #"plugin directory $1"plugin$1""#),
         (#"plugins/[A-Za-z0-9._-]+"#, "plugins/plugin"),
+        // 脚本自己打的日志(引擎 pluginhostapi.go 的 `lyrics: plugin <id> [<级别>] <正文>`):正文是脚本写的,可能带它的主机和网址,只留级别。
+        (#"lyrics: plugin [^\s\[]+ \[([a-z]+)\](?:\\"|[^"\n])*"#, "lyrics: plugin plugin [$1]"),
     ].compactMap { pattern, template in
         (try? NSRegularExpression(pattern: pattern)).map { ($0, template) }
     }
@@ -642,7 +645,7 @@ public enum LyricPluginRedaction {
         var out = text
         for (regex, template) in patterns {
             let range = NSRange(out.startIndex..., in: out)
-            out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: NSRegularExpression.escapedTemplate(for: template))
+            out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: template)
         }
         let usable = Set(tokens.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { $0.count >= minimumTokenLength })
         for token in usable.sorted(by: { $0.count > $1.count }) {
