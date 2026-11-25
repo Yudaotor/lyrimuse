@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// 西里尔、希腊字母的曲名照拉丁字母那样按词比;一边是原文、后面跟着转写的,对只写原文的一边照样能比;换了文字的、拼法相近的、
-// 编号当歌名的不判。曲名对取自真实条目(kavabanga、Aikyn Tolepbergen、Татьяна Буланова、Assala、GALIN、TINH HÀ)。
+// 西里尔、希腊字母的曲名照拉丁字母那样按词比;一边是原文、后面跟着转写的,对只写原文的一边照样能比;换了文字的按读音比,
+// 是转写的、拼法相近的、编号当歌名的不判。曲名对取自真实条目(kavabanga、Aikyn Tolepbergen、Татьяна Буланова、Assala、GALIN、TINH HÀ)。
 func TestTitleSearchContradictsOtherAlphabets(t *testing.T) {
 	for _, c := range []struct {
 		title, album, found string
@@ -22,8 +22,8 @@ func TestTitleSearchContradictsOtherAlphabets(t *testing.T) {
 		{"На краю", "", "На север", true}, // 只共享虚词
 		{"Seni Sagindim", "", "Сені Сағындым | Seni Sagindim", false},
 		{"Туған Жер", "Асылым", "Асылым", false},    // 专辑名就是这首
-		{"Мамиш (feat. Azis)", "", "Mamish", false}, // 换了文字
-		{"Рано призори", "", "PANICA", false},
+		{"Мамиш (feat. Azis)", "", "Mamish", false}, // 换了文字,是转写
+		{"Рано призори", "", "PANICA", true},        // 换了文字,读音对不上
 		{"Карусель", "", "Карусель (Remix)", false},
 		{"Карусели", "", "Карусель", false},                                                                 // 词前缀相同
 		{"Om El Aaraeys", "Syrian Album", "Oum L aarys", false},                                             // 同一个歌名的两种转写

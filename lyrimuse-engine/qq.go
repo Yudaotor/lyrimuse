@@ -1068,9 +1068,10 @@ const qqAlbumDurationMaxDiffSecs = 1.0
 //	   歌手闸,歌名闸含 ① 的两种写法,自报时长差要在 qqFallbackDurationTolerance 以内。alias 按需取(要联网),
 //	   返回空串就跳过这一档。
 //	③ 歌名对不上(另一种文字的原名、异体字):歌手(严格档)和专辑(albumScore ≥ 100)对得上、自报时长跟本地差
-//	   qqAlbumDurationMaxDiffSecs 以内,而且搜索结果里只有这一条。
+//	   qqAlbumDurationMaxDiffSecs 以内,而且搜索结果里只有这一条;这一条的歌名跟本地明摆着两首歌的不收
+//	   (albumPickTitleContradicts,同一张专辑里两首时长只差零点几秒的歌)。
 //
-// 见 09 章决策 144。
+// 见 09 章决策 144、452。
 func qqFallbackCandidates(items []qqSearchItem, artist, title, album string, durationSecs float64, alias func() string) []qqCand {
 	byArtist := func(singer string) bool { return qqArtistOK(true, singer, artist) || qqArtistOK(false, singer, artist) }
 	if cs := qqDashTailCandidates(items, title, album, durationSecs, byArtist, false); len(cs) > 0 {
@@ -1129,7 +1130,7 @@ func qqAlbumDurationCandidates(items []qqSearchItem, artist, title, album string
 		}
 		hit = append(hit, qqCand{mid: it.Mid, title: it.Name, artist: it.Singer, album: it.Album, interval: it.Interval})
 	}
-	if len(hit) != 1 {
+	if len(hit) != 1 || albumPickTitleContradicts(title, album, hit[0].title) {
 		return nil
 	}
 	return hit

@@ -91,7 +91,7 @@ func recordingISRCsFromScored(playback string, scored []scoredLyricCandidateResu
 }
 
 // isrcCandidateTitleUnproven:候选 r 的曲名证明不了它就是本地这一条 —— 它是标题反查里歌手泛搜只凭时长改写曲名之后那一轮搜到的
-// (RetryMethod 是 title-from-artist-search:改写对不对全看时长凑不凑巧),或者两边都是拉丁字母、明摆着是两首歌
+// (RetryMethod 是 title-from-artist-search:改写对不对全看时长凑不凑巧),或者两个曲名明摆着是两首歌
 // (titleSearchContradicts)。这种号不能当核对过的用:confidentISRC、trustedRecordingISRC 的缓存退路拿它去原产地商店查原名,
 // 配错的那首就被钉住了。同专辑曲目表那一路有专辑钉着,照旧算。调用方可能持 enrichMu,这里只做纯文本判断。见 18 章决策 70。
 func isrcCandidateTitleUnproven(title, album string, r scoredLyricCandidateResult) bool {

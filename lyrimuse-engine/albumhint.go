@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // ---- 专辑名回填:播放器没报专辑名时问 Apple 目录这首歌出自哪张专辑----
@@ -607,6 +608,28 @@ func trimSingleOrEPSuffix(album string) string {
 	}
 	return album
 }
+
+// trimSingleOrEPMarker:trimSingleOrEPSuffix 之外,再去掉结尾一段只写着单曲 / EP 的括号(酷狗「X(Single)」、
+// Genie / 越南源「X (Single)」「X (EP)」、网易云「X (Digital EP)」)。整个专辑名就是这一段括号时原样返回。
+func trimSingleOrEPMarker(album string) string {
+	t := strings.TrimSpace(trimSingleOrEPSuffix(album))
+	if !strings.HasSuffix(t, ")") && !strings.HasSuffix(t, "]") && !strings.HasSuffix(t, "）") {
+		return t
+	}
+	open := strings.LastIndexAny(t, "([（")
+	if open <= 0 {
+		return t
+	}
+	_, closeLen := utf8.DecodeLastRuneInString(t)
+	_, openLen := utf8.DecodeRuneInString(t[open:])
+	if !singleOrEPMarkers[normLoose(t[open+openLen:len(t)-closeLen])] {
+		return t
+	}
+	return strings.TrimSpace(t[:open])
+}
+
+// singleOrEPMarkers:trimSingleOrEPMarker 认的括号内容(normLoose 之后)。
+var singleOrEPMarkers = map[string]bool{"single": true, "ep": true, "digitalsingle": true, "digitalep": true, "单曲": true}
 
 // albumHintHasEditionQualifier:「(Deluxe Edition)」「(2018 Remaster)」「(豪华版)」这类再版 / 加料版,只作
 // 平手时的减分项 —— 同一张专辑的原版和豪华版都对上时,取名字最朴素的那张。

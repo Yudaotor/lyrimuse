@@ -80,7 +80,7 @@ func titleReverseLookup(ctx context.Context, artist, title, album string, durati
 		log.Printf("lyrics: title-reverse-lookup: album track %q picked for pinyin title %q by duration only, but it does not read that way; not using it", albumTitle, title)
 		albumOK = false
 	}
-	if albumOK && !albumTitleBacked && titleSearchContradicts(title, album, albumTitle) {
+	if albumOK && !albumTitleBacked && albumPickTitleContradicts(title, album, albumTitle) {
 		log.Printf("lyrics: title-reverse-lookup: album track %q picked for %q by duration only, but the titles share no word; not using it", albumTitle, title)
 		albumOK = false
 	}
@@ -178,13 +178,16 @@ var titleReverseAlbumSearch = retryTitleFromAlbumDetailed
 // titleSearchContradicts:只凭时长挑出来的曲名 found(歌手泛搜、同专辑曲目表没有近似歌名佐证的那一条)跟本地曲名 title
 // 是不是明摆着两首歌 —— 两边去掉括号段后写的是同一种按空格分词的字母文字(titleSearchShareAlphabet:拉丁、西里尔、希腊字母),
 // 却一个词都不共享(titleSearchWords;一个词是另一个的前缀、且不短于 4 个字母也算共享;去掉空格标点后一边含另一边、或者
-// 去掉虚词后连起来的编辑相似度不低于 titleSearchSpellingMinSimilarity 也算)。本地专辑名里就有 found 时不算:换歌那一拍播放器还报着上一首的
+// 去掉虚词后连起来的编辑相似度不低于 titleSearchSpellingMinSimilarity 也算)。一边只用拉丁字母、另一边只用西里尔或希腊字母的,
+// 按辅音骨架比读音(titleSearchCrossScriptSkeletons),骨架的编辑相似度不到 titleSearchSkeletonMinSimilarity 算两首歌,
+// 转写(「Грустный дэнс」对「Grustnyj dens」)骨架相同。本地专辑名里就有 found 时不算:换歌那一拍播放器还报着上一首的
 // 曲名、专辑和时长已经是这一首,单曲的专辑名常常就是曲名。found 整个是一串 ISRC 的(源把编号填进了歌名)不算。有一边带
-// 汉字、假名、谚文的(英文名对中文原名、罗马字对假名),或者两边换了文字的(罗马字对西里尔字母)这里判不了,不算。
-// 见 09 章决策 215、450。
+// 汉字、假名、谚文的(英文名对中文原名、罗马字对假名)这里判不了,不算。
+// 见 09 章决策 215、450、452。
 func titleSearchContradicts(title, album, found string) bool {
 	local, cand := stripParens(cleanMediaTag(title)), stripParens(found)
-	if !titleSearchShareAlphabet(local, cand) || normalizeISRC(cand) != "" {
+	ws, crossScript := titleSearchCrossScript(local, cand)
+	if !crossScript && !titleSearchShareAlphabet(local, cand) || normalizeISRC(cand) != "" {
 		return false
 	}
 	nl, nc := normLoose(local), normLoose(cand)
@@ -193,6 +196,10 @@ func titleSearchContradicts(title, album, found string) bool {
 	}
 	if na := normLoose(album); na != "" && strings.Contains(na, nc) {
 		return false
+	}
+	if crossScript {
+		a, b := titleSearchCrossScriptSkeletons(local, cand, ws)
+		return a != "" && b != "" && runeSimilarity(a, b) < titleSearchSkeletonMinSimilarity
 	}
 	lw, cw := titleSearchWords(local), titleSearchWords(cand)
 	if len(lw) == 0 || len(cw) == 0 || runeSimilarity(strings.Join(lw, ""), strings.Join(cw, "")) >= titleSearchSpellingMinSimilarity {
@@ -206,6 +213,17 @@ func titleSearchContradicts(title, album, found string) bool {
 		}
 	}
 	return true
+}
+
+// albumPickTitleContradicts:同一张专辑里只凭时长挑出的曲名 found 跟本地曲名明摆着两首歌(titleSearchContradicts)。本地曲名
+// 就是专辑名(appleAlbumIsJustTheTitle)时不算:那张专辑在源里没有这个名字的曲目、却有一首时长对得上的,多半是播放器把专辑名
+// 填进了曲名。只给专辑钉着的几路用(同专辑曲目表、QQ / 酷狗后备闸里只凭专辑和时长那一档),歌手泛搜挑出的曲目不在这张
+// 专辑里,不豁免。见 09 章决策 452。
+func albumPickTitleContradicts(title, album, found string) bool {
+	if appleAlbumIsJustTheTitle(album, title) || appleAlbumIsJustTheTitle(album, stripParens(cleanMediaTag(title))) {
+		return false
+	}
+	return titleSearchContradicts(title, album, found)
 }
 
 // titleMarkedCover:歌名写明是翻唱 —— 限定词位置(括号里、最后一个「 - 」之后)有 cover 这个词或「翻唱」「翻自」「カバー」「커버」,
@@ -235,6 +253,44 @@ func titleMarkedCover(title string) bool {
 func latinOnlyLetters(s string) bool {
 	scripts, ok := titleSearchAlphabetsOf(s)
 	return ok && len(scripts) == 1 && scripts[0] == unicode.Latin
+}
+
+// titleSearchSkeletonMinSimilarity:titleSearchContradicts 里拉丁字母对西里尔 / 希腊字母的两个曲名,辅音骨架的编辑相似度
+// (runeSimilarity)到这个数算同一个歌名的转写。见 09 章决策 452。
+const titleSearchSkeletonMinSimilarity = 0.5
+
+// titleSearchCrossScript:一边只用拉丁字母、另一边只用西里尔或希腊字母(titleSearchAlphabetsOf)时返回后者那套文字。
+func titleSearchCrossScript(a, b string) (writingSystem, bool) {
+	sa, okA := titleSearchAlphabetsOf(a)
+	sb, okB := titleSearchAlphabetsOf(b)
+	if !okA || !okB || len(sa) != 1 || len(sb) != 1 || sa[0] == sb[0] {
+		return wsNone, false
+	}
+	other := sb[0]
+	if other == unicode.Latin {
+		other = sa[0]
+	} else if sa[0] != unicode.Latin {
+		return wsNone, false
+	}
+	if other == unicode.Greek {
+		return wsGreek, true
+	}
+	return wsCyrillic, true
+}
+
+// titleSearchCrossScriptSkeletons:titleSearchCrossScript 认出的两个曲名各自折成辅音骨架(原文那边 nativeSkeleton、拉丁字母那边
+// 按 ws 的转写习惯 latinSkeleton,同转写比对),去掉词间空格,按 a、b 的顺序返回。
+func titleSearchCrossScriptSkeletons(a, b string, ws writingSystem) (string, string) {
+	skeleton := func(s string) string {
+		var parts []string
+		if latinOnlyLetters(s) {
+			parts = latinSkeleton(s, ws)
+		} else {
+			parts = nativeSkeleton(s, ws)
+		}
+		return strings.ReplaceAll(strings.Join(parts, ""), " ", "")
+	}
+	return skeleton(a), skeleton(b)
 }
 
 // titleSearchSpellingMinSimilarity:titleSearchContradicts 里两个曲名的词(titleSearchWords,去掉了虚词)连起来的编辑相似度

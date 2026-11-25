@@ -884,7 +884,8 @@ const kugouAlbumDurationMaxDiffSecs = 1.0
 //	   以内;本地一侧(「X - 电视剧《Y》主题曲」)也改成括号,自报时长差要在 kugouFallbackDurationTolerance 以内。
 //	   歌手过 lyricSourceArtistMatches 或 looseArtistContains。
 //	④ 歌名对不上(另一种文字的原名、异体字):歌手(lyricSourceArtistMatches)和专辑(albumScore ≥ 100)对得上、
-//	   自报时长跟本地差 kugouAlbumDurationMaxDiffSecs 以内,而且 pool 里只有这一条。
+//	   自报时长跟本地差 kugouAlbumDurationMaxDiffSecs 以内,而且 pool 里只有这一条;这一条的歌名跟本地明摆着两首歌的
+//	   不收(albumPickTitleContradicts,同 QQ 后备闸 ③)。
 //
 // ①～③ 有几条放行时按 kugouRankSongs 排。见 09 章决策 148。
 func kugouFallbackSong(pool []kugouSong, artist, title, album string, durationSecs float64) *kugouSong {
@@ -945,6 +946,9 @@ func kugouAlbumDurationSong(pool []kugouSong, artist, title, album string, durat
 			return nil
 		}
 		hit = s
+	}
+	if hit != nil && albumPickTitleContradicts(title, album, hit.SongName) {
+		return nil
 	}
 	return hit
 }
