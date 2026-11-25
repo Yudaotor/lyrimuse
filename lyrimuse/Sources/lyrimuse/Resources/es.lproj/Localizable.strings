@@ -166,6 +166,8 @@
 "CV 署名里的团体" = "Grupo en el crédito de CV";
 "Chat ID" = "ID del chat";
 "DJ 打碟软件，歌词跟着推上去的那一台" = "Software de DJ; la letra sigue al plato que está al aire";
+"Deezer 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Deezer rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde";
+"Deezer 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "La API de búsqueda de Deezer devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior";
 "Discord 仅支持将第一行、第二行或「正在收听」后的内容显示在用户名下方。歌名和歌手均不在这些位置时，对应选项不可用" = "Discord solo puede mostrar bajo tu nombre la primera línea, la segunda o lo que sigue a “Escuchando”. Si ni el título ni el artista están en uno de esos sitios, esa opción no está disponible";
 "Discord 尚未就绪" = "Discord aún no está listo";
 "Discord 拒绝连接" = "Discord rechazó la conexión";

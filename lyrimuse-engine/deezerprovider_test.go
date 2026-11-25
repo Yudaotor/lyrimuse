@@ -24,6 +24,7 @@ var deezerParitySource = providerParitySource{
 		savedCache := deezerCache
 		deezerCache = newLyricResultCache[deezerResult]()
 		deezerMu.Unlock()
+		deezerNoneCache.reset()
 		t.Cleanup(func() {
 			setFeatures(savedFeatures)
 			deezerClearJWT()
@@ -31,6 +32,7 @@ var deezerParitySource = providerParitySource{
 			deezerMu.Lock()
 			deezerCache = savedCache
 			deezerMu.Unlock()
+			deezerNoneCache.reset()
 		})
 	},
 	cacheKeys: func() []string {
@@ -217,12 +219,13 @@ func TestDeezerProviderMatchesHandwrittenRound(t *testing.T) {
 			wantRequests: 4, wantLyrics: true,
 		},
 		{
-			name: "匿名票换不到:搜得到也取不了词,记下失败原因", artist: artist, title: title, album: album, durationSecs: 357,
+			name: "匿名票换不到:整轮不再发 ISRC 直取和搜索,记下失败原因", ctx: withISRC, artist: artist, title: title, album: album, durationSecs: 357,
 			handle: with(func(f *dzParityFake) {
 				f.auth = func(int) parityReply { return parityStatus(http.StatusInternalServerError) }
 				f.public = func(string) parityReply { return parityOK(`{"data":[` + dzParityPublicTrack(track) + `]}`) }
+				f.isrc = func(string) parityReply { return parityOK(dzParityPublicTrack(track)) }
 			}),
-			wantRequests: 2,
+			wantRequests: 1,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if got := strings.Join(o.state, "\n"); !strings.Contains(got, "last failure="+lyricFailureReasonDeezerAuthFailed) || !strings.Contains(got, "jwt fetch failed=yes") {
 					t.Errorf("应记下换票失败:%v", o.state)

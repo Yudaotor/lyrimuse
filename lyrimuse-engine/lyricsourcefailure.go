@@ -17,14 +17,19 @@ const (
 	lyricFailureReasonLyricFindRegionRestricted = "lyricfind_region_restricted"
 	lyricFailureReasonNeteaseRateLimited        = "netease_rate_limited"
 	// deezer_auth_failed:取词要先从 auth.deezer.com 换一张**匿名 JWT**,
-	// 这一步没换到(端点不答、非 200、或响应里没有 jwt 字段)。这是这一路目前**唯一**
-	// 实测见过的失败模式 —— "这首歌没有歌词"(GraphQL 的 LyricsNotFoundError)是正常
-	// 结果,不往这里记,报上去会让用户以为源坏了。见 deezer.go 头注。
+	// 这一步没换到(端点不答、非 200、或响应里没有 jwt 字段)。"这首歌没有歌词"(GraphQL 的
+	// LyricsNotFoundError)是正常结果,不往这里记,报上去会让用户以为源坏了。见 deezer.go 头注。
 	// 这里曾经有过一个 deezer_region_restricted,是**误判**:当时走的 gw-light.php
 	// song.getLyrics 对任何歌都回 "No lyrics id ... and country XX",那句话里的国家极具
 	// 误导性;换出口到 US 照样是同一句,song.getData 更显示 LYRICS_ID 对所有歌恒为 0 ——
 	// 是那条旧接口废了,跟国家无关。整条取词路径已改走 pipe.deezer.com。
 	lyricFailureReasonDeezerAuthFailed = "deezer_auth_failed"
+	// deezer_rejected:Deezer 回了拒绝(401 / 403 / 451,或公开接口 200 应答里不是「查无」的 error,含配额用完,见
+	// deezerReportRejected)。之后任何一个接口正常答了就清掉。
+	lyricFailureReasonDeezerRejected = "deezer_rejected"
+	// deezer_endpoint_changed:Deezer 的 GraphQL 搜索答了 200、data 却是空的或对不上我们认识的形状(网页客户端接口,可能随时变)。
+	// 之后 GraphQL 搜索正常答了就清掉。
+	lyricFailureReasonDeezerEndpointChanged = "deezer_endpoint_changed"
 	// Apple Music 这一路的三种(见 applemusic.go 头注)。
 	//
 	// applemusic_not_connected 跟其余所有代码**不是一类**:它不代表"源坏了",而是

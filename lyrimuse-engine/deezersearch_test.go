@@ -44,6 +44,9 @@ func dzFakeJWT(exp time.Time) string {
 	return "e30." + base64.RawURLEncoding.EncodeToString(payload) + ".sig"
 }
 
+// dzDropConnection:处理函数回这个状态时假服务器不答、直接断开连接(传输层失败)。
+const dzDropConnection = -1
+
 // withDeezerFake 把歌词源传输指到本地假服务器(同 withKugouFake),处理函数拿得到 GraphQL 的 operationName、变量和
 // Accept-Language;回 0 表示不管这个请求 —— 换票请求这时回一张 6 分钟的票,别的回 404。票状态、缓存、译文语言(zh)
 // 测完复原。
@@ -59,6 +62,9 @@ func withDeezerFake(t *testing.T, handle func(c dzCall) (int, string)) *dzFake {
 	savedCache := deezerCache
 	deezerCache = newLyricResultCache[deezerResult]()
 	deezerMu.Unlock()
+	deezerNoneCache.reset()
+	savedFailure := deezerLastFailureReasonNow()
+	deezerSetLastFailureReason("")
 	t.Cleanup(func() {
 		setSharedHostGuard(savedGuard)
 		setSharedLyricSourceBreaker(savedBreaker)
@@ -68,6 +74,8 @@ func withDeezerFake(t *testing.T, handle func(c dzCall) (int, string)) *dzFake {
 		deezerMu.Lock()
 		deezerCache = savedCache
 		deezerMu.Unlock()
+		deezerNoneCache.reset()
+		deezerSetLastFailureReason(savedFailure)
 	})
 	f := &dzFake{}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -100,6 +108,12 @@ func withDeezerFake(t *testing.T, handle func(c dzCall) (int, string)) *dzFake {
 		status, b := handle(c)
 		if status == 0 {
 			status = http.StatusNotFound
+		}
+		if status == dzDropConnection {
+			if conn, _, err := w.(http.Hijacker).Hijack(); err == nil {
+				conn.Close()
+			}
+			return
 		}
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, b)

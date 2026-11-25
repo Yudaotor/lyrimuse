@@ -29,11 +29,16 @@ enum LyricSourceFailureReason {
             return L10n.t("网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障")
         case "deezer_auth_failed":
             // Deezer 取词要先从 auth.deezer.com 换一张匿名 JWT(不需要账号),这一步没换到。
-            // 这是这一路目前**唯一**实测见过的失败模式——"这首歌没有歌词"是正常结果、
-            // 不会报到这里来。 这个 case 曾经是 deezer_region_restricted,那是误判:
+            // "这首歌没有歌词"是正常结果、不会报到这里来。 这个 case 曾经是 deezer_region_restricted,那是误判:
             // 当时走的旧接口对任何歌都回 "No lyrics id ... and country XX",换出口到别的
             // 国家照样如此,真因是那条接口废了,见 lyrimuse-engine/deezer.go 头注。
             return L10n.t("无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）")
+        case "deezer_rejected":
+            // Deezer 回了 401 / 403 / 451 或公开接口的拒绝(查无是正常应答,不会报到这里),之后任何一个接口正常答了引擎就清掉(引擎 deezerReportRejected)。
+            return L10n.t("Deezer 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "deezer_endpoint_changed":
+            // GraphQL 搜索答了 200、内容对不上我们认识的形状(网页客户端接口),报的是接口变了,不是这首没词。
+            return L10n.t("Deezer 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
         case "applemusic_not_connected":
             // 这一条不是故障:Apple Music 的歌词端点只认订阅用户的 media-user-token,
             // 用户还没在设置里连过账号时就是这个码。文案要指路,不要像别的码那样报"失败"。

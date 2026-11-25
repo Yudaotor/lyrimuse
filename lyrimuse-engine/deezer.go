@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -90,6 +91,8 @@ type deezerResult struct {
 	songwriters []string
 	// isrc:挑中那条录音的 ISRC(deezerTrack.ISRC),没有时为空。
 	isrc string
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 func (r deezerResult) empty() bool { return r.lyrics == "" }
@@ -153,6 +156,8 @@ const deezerLyricsQuery = `query SynchronizedTrackLyrics($trackId: String!) {
 var (
 	deezerMu    sync.Mutex
 	deezerCache = newLyricResultCache[deezerResult]()
+	// deezerNoneCache:请求都问成了、没拿到词的结论(查无此歌、都被闸拦下、有曲无词),键同 deezerCache。同酷我的 kuwoNoneCache。
+	deezerNoneCache = newTTLCache[deezerResult](deezerNoneTTL, 1024)
 
 	// deezerJWTMu 保护下面三个值本身;deezerJWTFetchMu 是单飞锁,同一时刻只允许一个
 	// goroutine 真的去换票:相册预取一次能触发
@@ -167,16 +172,28 @@ var (
 	deezerLastFailure string
 )
 
+// deezerNoneTTL:没拿到词的结论留多久。代价是 Deezer 这段时间里补了词最多晚这么久看到。
+const deezerNoneTTL = 30 * time.Minute
+
 func deezerSetLastFailureReason(reason string) {
 	deezerLastFailMu.Lock()
 	deezerLastFailure = reason
 	deezerLastFailMu.Unlock()
 }
 
+// deezerClearLastFailure:当前记着的原因是 reason 时清掉,别的原因留着(各自由自己那一处正常答了时清)。
+func deezerClearLastFailure(reason string) {
+	deezerLastFailMu.Lock()
+	if deezerLastFailure == reason {
+		deezerLastFailure = ""
+	}
+	deezerLastFailMu.Unlock()
+}
+
 // deezerLastFailureReasonNow 供 search-lyrics / test-lyric-sources 用——本次进程里最近
-// 一次识别出的具体失败原因,识别不出就是空串。 目前**只有一种**已实测的失败模式:
-// 匿名 JWT 换不到(auth 端点不答或改了形状)。"这首歌没有歌词"(LyricsNotFoundError)
-// 不算失败,不往这里记 —— 那是正常结果,报上去会让用户以为源坏了。
+// 一次识别出的具体失败原因,识别不出就是空串:换不到匿名 JWT(deezer_auth_failed)、
+// 接口拒绝回答(deezer_rejected,见 deezerReportRejected)、GraphQL 搜索答得不成形状(deezer_endpoint_changed)。
+// "这首歌没有歌词"(LyricsNotFoundError)不算失败,不往这里记 —— 那是正常结果,报上去会让用户以为源坏了。
 func deezerLastFailureReasonNow() string {
 	deezerLastFailMu.Lock()
 	defer deezerLastFailMu.Unlock()
@@ -192,8 +209,14 @@ type deezerProvider struct{ desc *ProviderDescriptor }
 
 func (p deezerProvider) Descriptor() *ProviderDescriptor { return p.desc }
 
-// QueryIndependentFailure:换不到匿名 JWT(deezer_auth_failed)时,换个歌手别名同样一个字都取不回来。
-func (p deezerProvider) QueryIndependentFailure() string { return deezerLastFailureReasonNow() }
+// QueryIndependentFailure:换不到匿名 JWT(deezer_auth_failed)、接口拒绝回答(deezer_rejected)时,换个歌手别名同样一个字都
+// 取不回来。GraphQL 搜索答得不成形状(deezer_endpoint_changed)不在里面:公开搜索兜底还在,换个写法可能搜得到。
+func (p deezerProvider) QueryIndependentFailure() string {
+	if r := deezerLastFailureReasonNow(); r != lyricFailureReasonDeezerEndpointChanged {
+		return r
+	}
+	return ""
+}
 
 func (p deezerProvider) DiagnosedFailure() string { return deezerLastFailureReasonNow() }
 
@@ -205,28 +228,49 @@ func (p deezerProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv
 // isrc:这次播放的这条录音的 ISRC(spotifyisrc.go;只有 Spotify 原生客户端在播、且它的
 // 缓存里记了才有)。空串 = 照原样走名称搜索。
 func deezerLyric(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) deezerResult {
-	if title == "" {
+	// 歌手空着又没有 ISRC 时不发请求:名字检索的歌手闸在本地歌手为空时一律不过,搜了也挑不出来。
+	if title == "" || (strings.TrimSpace(artist) == "" && isrc == "") {
 		return deezerResult{}
 	}
-	// isrc 必须进缓存键。首播那一拍 ISRC 索引往往还没建好(它是后台异步建的),
-	// 那次拿到的是"按名字搜"的结果;不区分的话这条缓存会把后面所有次都挡住,
-	// ISRC 这条路永远轮不到。
-	key := artist + "|" + title + "|" + album + "|" + isrc + "|" + deezerAcceptLanguage()
+	key := deezerCacheKey(artist, title, album, isrc, durationSecs)
 	deezerMu.Lock()
-	if v, ok := deezerCache.get(key); ok {
-		deezerMu.Unlock()
+	v, ok := deezerCache.get(key)
+	deezerMu.Unlock()
+	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
-	deezerMu.Unlock()
+	if v, ok := deezerNoneCache.get(key); ok && sameAskedDuration(v.askedSecs, durationSecs) {
+		return v
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := deezerResolve(ctx, artist, title, album, durationSecs, isrc)
-	if !r.empty() && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	r.askedSecs = durationSecs
+	if !r.empty() {
 		deezerMu.Lock()
 		deezerCache.put(key, r)
 		deezerMu.Unlock()
+	} else {
+		deezerNoneCache.put(key, r)
 	}
 	return r
+}
+
+// deezerCacheKey:歌手|歌名|专辑|ISRC|译文语言,再加一位「本地时长知不知道」。
+//
+// isrc 必须进键。首播那一拍 ISRC 索引往往还没建好(它是后台异步建的),那次拿到的是"按名字搜"的结果;不区分的话这条缓存会把
+// 后面所有次都挡住,ISRC 这条路永远轮不到。时长决定挑哪几条(deezerCandidateScore 的时长闸和时长分),不知道时长挑中的那份
+// 不能给之后知道时长的那一轮用;具体秒数不进键,读数抖动之外的差别由 sameAskedDuration 管。同酷我的 kuwoCacheKey,见 09 章决策 457。
+func deezerCacheKey(artist, title, album, isrc string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + isrc + "|" + deezerAcceptLanguage() + "|" + known
 }
 
 // deezerTrack 只挑这一路真正用得上的字段,字段名与实测 dump 的一致。
@@ -274,8 +318,8 @@ func deezerSearch(ctx context.Context, artist, title string) ([]deezerTrack, err
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	if err := deezerCheckStatus(req, resp); err != nil {
+		return nil, err
 	}
 	var out struct {
 		Data  []deezerTrack   `json:"data"`
@@ -285,8 +329,10 @@ func deezerSearch(ctx context.Context, artist, title string) ([]deezerTrack, err
 		return nil, err
 	}
 	// 配额/参数错误时 Deezer 回 200 + {"error":{...}},不是 4xx —— 不把它当成"没这首歌"。
-	if deezerHasError(out.Error) {
-		return nil, fmt.Errorf("api error %s", strings.TrimSpace(string(out.Error)))
+	if notFound, err := deezerCheckAPIError(req, out.Error); notFound {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
 	}
 	return out.Data, nil
 }
@@ -311,38 +357,47 @@ const deezerISRCDirectScore = 1 << 20
 // deezerTrackByISRC 按 ISRC 直取一条录音。Deezer 有官方端点 /track/isrc:<ISRC>
 // (实测:HKA351401008 → Special Person / Khalil Fong / 259s)。
 //
-// 查不到时 Deezer 回 200 + {"error":{...}}(不是 4xx),所以跟 deezerSearch 一样要过
-// deezerHasError,不能只看状态码。
+// 查不到时 Deezer 回 200 + {"error":{...,"code":800}}(不是 4xx),所以跟 deezerSearch 一样要过
+// deezerCheckAPIError,不能只看状态码。
 func deezerTrackByISRC(ctx context.Context, isrc string) (deezerTrack, bool) {
+	t, ok, _ := deezerLookupISRC(ctx, isrc)
+	return t, ok
+}
+
+// deezerLookupISRC:deezerTrackByISRC 带上没问成的错误。ok = 拿到了这条录音;err 非空 = 没问成(查不到不算)。
+func deezerLookupISRC(ctx context.Context, isrc string) (deezerTrack, bool, error) {
 	if isrc == "" {
-		return deezerTrack{}, false
+		return deezerTrack{}, false, nil
 	}
 	u := deezerTrackAPI + "/isrc:" + neturl.PathEscape(isrc)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
-		return deezerTrack{}, false
+		return deezerTrack{}, false, err
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 	resp, err := doHTTPTracked(lyricHTTPClient(deezerHTTPTimeout), req)
 	if err != nil {
-		return deezerTrack{}, false
+		return deezerTrack{}, false, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return deezerTrack{}, false
+	if err := deezerCheckStatus(req, resp); err != nil {
+		return deezerTrack{}, false, err
 	}
 	var out struct {
 		deezerTrack
 		Error json.RawMessage `json:"error"`
 	}
 	if err := decodeLyricSourceJSON(req, resp, 1<<20, &out); err != nil {
-		return deezerTrack{}, false
+		return deezerTrack{}, false, err
 	}
-	if deezerHasError(out.Error) || out.ID == 0 {
-		return deezerTrack{}, false
+	if notFound, err := deezerCheckAPIError(req, out.Error); notFound || err != nil {
+		return deezerTrack{}, false, err
+	}
+	if out.ID == 0 {
+		return deezerTrack{}, false, nil
 	}
 	log.Printf("deezer: isrc %s -> track %d %q", isrc, out.ID, out.Title)
-	return out.deezerTrack, true
+	return out.deezerTrack, true, nil
 }
 
 // deezerHasError:gw/公开 API 成功时 error 字段是空数组或空对象,失败时才是内容。
@@ -362,13 +417,23 @@ func deezerCandidateScore(t deezerTrack, artist, title, album string, durationSe
 	if !lyricTitleAccepted(t.Title, title) {
 		return -1
 	}
-	if !lyricSourceArtistMatches(t.Artist.Name, artist) {
-		return -1
+	// 歌手写法对不上(「G.E.M.邓紫棋」「孙燕姿 / Yanzi Sun」)时,只差分隔符或中英连写的照样认(artistNameFormMatches,同酷我);
+	// 再不行,同名、专辑对得上、时长差 1% 以内的也认(lyricRecordingTriangleMatchesGuarded,同 Apple Music 等),这样收下的
+	// 排在歌手对得上的后面。见 09 章决策 457。
+	byTriangle := false
+	if !lyricSourceArtistMatches(t.Artist.Name, artist) && !artistNameFormMatches(t.Artist.Name, artist) {
+		if !lyricRecordingTriangleMatchesGuarded(t.Title, t.Album.Title, t.Artist.Name, float64(t.Duration), title, album, artist, durationSecs) {
+			return -1
+		}
+		byTriangle = true
 	}
 	if versionTagsMismatch(title, album, t.Title, t.Album.Title) {
 		return -1
 	}
 	score := 100
+	if byTriangle {
+		score = 0
+	}
 	if durationSecs > 0 {
 		d := float64(t.Duration)
 		if d <= 0 {
@@ -488,8 +553,8 @@ func deezerFetchJWT(ctx context.Context) string {
 		deezerSetLastFailureReason(lyricFailureReasonDeezerAuthFailed)
 		return ""
 	}
-	// 换到了就撤掉早先的失败原因:它是进程级的,不撤的话一次换票失败会让这一路一直不进别名重查。
-	deezerSetLastFailureReason("")
+	// 换到了就撤掉早先的换票失败:它是进程级的,不撤的话一次换票失败会让这一路一直不进别名重查。别的原因各自清。
+	deezerClearLastFailure(lyricFailureReasonDeezerAuthFailed)
 	return strings.TrimSpace(out.JWT)
 }
 
@@ -499,7 +564,8 @@ func deezerJWTRejected(errs string) bool {
 }
 
 // deezerPipeQuery 发一次 GraphQL 请求,返回 data 与 errors 两段原文。lang 非空时作为 Accept-Language。
-// 票被拒(HTTP 401,或 deezerJWTRejected 认得的 GraphQL 错误)时清掉重换,只重试一次。
+// 票被拒(HTTP 401,或 deezerJWTRejected 认得的 GraphQL 错误)时清掉重换,只重试一次;换了新票还被拒、或回 403 / 451,
+// 记 deezerReportRejected。
 func deezerPipeQuery(ctx context.Context, operation, query string, variables map[string]any, lang string) (data, errs json.RawMessage, err error) {
 	body, err := json.Marshal(map[string]any{"operationName": operation, "variables": variables, "query": query})
 	if err != nil {
@@ -531,6 +597,10 @@ func deezerPipeQuery(ctx context.Context, operation, query string, variables map
 			deezerClearJWT()
 			continue
 		}
+		if deezerRejectedStatus(status) {
+			deezerReportRejected(req.URL)
+			return nil, nil, fmt.Errorf("status %d: %w", status, errDeezerRejected)
+		}
 		if status != http.StatusOK {
 			return nil, nil, fmt.Errorf("status %d", status)
 		}
@@ -547,11 +617,15 @@ func deezerPipeQuery(ctx context.Context, operation, query string, variables map
 		if err := json.Unmarshal(raw, &out); err != nil {
 			return nil, nil, err
 		}
-		reportEndpointAccepted(req.URL)
-		if deezerHasError(out.Errors) && deezerJWTRejected(string(out.Errors)) && attempt == 0 {
-			deezerClearJWT()
-			continue
+		if deezerHasError(out.Errors) && deezerJWTRejected(string(out.Errors)) {
+			if attempt == 0 {
+				deezerClearJWT()
+				continue
+			}
+			deezerReportRejected(req.URL)
+			return nil, nil, fmt.Errorf("jwt rejected twice: %w", errDeezerRejected)
 		}
+		deezerReportAccepted(req.URL)
 		return out.Data, out.Errors, nil
 	}
 	return nil, nil, fmt.Errorf("jwt refresh exhausted")
@@ -643,9 +717,13 @@ func deezerGraphQLSearch(ctx context.Context, artist, title string) ([]deezerSea
 			} `json:"results"`
 		} `json:"search"`
 	}
+	// 答了 200、data 却是空的或对不上这个形状:多半是网页客户端的接口改了(公开搜索兜底对中日韩歌几乎过不了名称闸,这条路
+	// 长期坏着只会表现成命中率掉下来),报 deezer_endpoint_changed。不进接口熔断:取词走同一个地址。见 09 章决策 457。
 	if len(data) == 0 || string(data) == "null" || json.Unmarshal(data, &out) != nil {
+		deezerSetLastFailureReason(lyricFailureReasonDeezerEndpointChanged)
 		return nil, fmt.Errorf("graphql search: no data %s", strings.TrimSpace(string(errs)))
 	}
+	deezerClearLastFailure(lyricFailureReasonDeezerEndpointChanged)
 	edges := out.Search.Results.Tracks.Edges
 	if len(edges) == 0 && deezerHasError(errs) {
 		return nil, fmt.Errorf("graphql search error %s", strings.TrimSpace(string(errs)))
@@ -975,6 +1053,12 @@ type deezerScoredTrack struct {
 // 分数恒 -1,只有用户手点才会采用)—— ISRC 直取那条的纯文本排在名字检索的前面。理由同 lrclib 那一路的纯文本回退:
 // 有词可看胜过没有,但绝不让它自动顶掉别的源。
 func resolveDeezerLyric(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) deezerResult {
+	// 取词要匿名票。换不到(换票冷却期里也是)时整轮不发请求:ISRC 直取、搜索拿到了也取不了词。算没问成。见 09 章决策 457。
+	if deezerEnsureJWT(ctx) == "" {
+		noteLyricSubFetchFailure(ctx)
+		return deezerResult{}
+	}
+	round := &deezerRound{}
 	tried := map[int64]bool{}
 	var plain deezerResult
 
@@ -994,15 +1078,24 @@ func resolveDeezerLyric(ctx context.Context, artist, title, album string, durati
 	//
 	// 歌词按上架条目给,同一个 ISRC 挂着好几条时直取回的那一条可能没词,所以没取到带时间轴的词时接着按名字搜,见 09 章决策 456。
 	if isrc != "" {
-		if t, ok := deezerTrackByISRC(ctx, isrc); ok && sourceDurationFits(durationSecs, float64(t.Duration)) {
-			r, p := deezerFetchRanked(ctx, []deezerScoredTrack{{track: t, score: deezerISRCDirectScore}}, tried)
+		t, ok, err := deezerLookupISRC(ctx, isrc)
+		if err != nil {
+			noteLyricSubFetchFailure(ctx)
+			round.note(err)
+		}
+		if ok && sourceDurationFits(durationSecs, float64(t.Duration)) {
+			r, p := deezerFetchRanked(ctx, round, []deezerScoredTrack{{track: t, score: deezerISRCDirectScore}}, tried)
 			if !r.empty() {
 				return r
 			}
 			plain = p
 		}
 	}
-	r, p := deezerFetchRanked(ctx, deezerNameCandidates(ctx, artist, title, album, durationSecs, isrc), tried)
+	// 歌手空着不按名字搜:歌手闸在本地歌手为空时一律不过。
+	if strings.TrimSpace(artist) == "" || round.offline {
+		return plain
+	}
+	r, p := deezerFetchRanked(ctx, round, deezerNameCandidates(ctx, round, artist, title, album, durationSecs, isrc), tried)
 	if !r.empty() {
 		return r
 	}
@@ -1012,14 +1105,29 @@ func resolveDeezerLyric(ctx context.Context, artist, title, album string, durati
 	return plain
 }
 
+// deezerRound:一首歌这一轮 Deezer 请求共用的记录。offline:某个请求传输层失败了(doHTTPTracked 交的 loggedTransportError:
+// DNS 解析不出、连不上、超时),Deezer 每个接口只有一个主机,多半是网络断了,这一轮剩下的请求不再发。服务器答了非 200、
+// 出站闸拦下、ctx 被取消都不算。同 QQ 的 qqRound,见 09 章决策 457。
+type deezerRound struct{ offline bool }
+
+func (r *deezerRound) note(err error) {
+	if err != nil && errors.As(err, new(loggedTransportError)) {
+		r.offline = true
+	}
+}
+
 // deezerNameCandidates 按名字搜、过闸、排好序。isrc 非空时,ISRC 跟它相同、时长对得上的条目是同一条录音的别的上架条目,
-// 不过名称闸(理由同 ISRC 直取)、排在最前。搜索没问成或一条都没过闸返回 nil。
-func deezerNameCandidates(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) []deezerScoredTrack {
+// 不过名称闸(理由同 ISRC 直取)、排在最前。搜索没问成(记 noteLyricSubFetchFailure)或一条都没过闸返回 nil;GraphQL 搜索
+// 断网时不再退公开搜索。
+func deezerNameCandidates(ctx context.Context, round *deezerRound, artist, title, album string, durationSecs float64, isrc string) []deezerScoredTrack {
 	hits, err := deezerGraphQLSearch(ctx, artist, title)
-	if err != nil {
+	round.note(err)
+	if err != nil && !round.offline {
 		hits, err = deezerPublicSearchHits(ctx, artist, title)
+		round.note(err)
 	}
 	if err != nil {
+		noteLyricSubFetchFailure(ctx)
 		return nil
 	}
 	var candidates []deezerScoredTrack
@@ -1038,7 +1146,7 @@ func deezerNameCandidates(ctx context.Context, artist, title, album string, dura
 
 // deezerFetchRanked 给排好序的候选取词:取过的(tried)跳过;搜索明确说没有同步歌词的不在其列、最多取 deezerMaxCandidatesToFetch 条,
 // 全都没有同步歌词时只取第一条、为的是它的纯文本。按名次(不是"谁先拉完")交第一份真同步的(timed),没有时交第一份纯文本(plain)。
-func deezerFetchRanked(ctx context.Context, all []deezerScoredTrack, tried map[int64]bool) (timed, plain deezerResult) {
+func deezerFetchRanked(ctx context.Context, round *deezerRound, all []deezerScoredTrack, tried map[int64]bool) (timed, plain deezerResult) {
 	var candidates []deezerScoredTrack
 	for _, c := range all {
 		if !tried[c.track.ID] {
@@ -1068,6 +1176,9 @@ func deezerFetchRanked(ctx context.Context, all []deezerScoredTrack, tried map[i
 		p, err := deezerFetchLyrics(ctx, strconv.FormatInt(candidates[rank].track.ID, 10))
 		if err != nil {
 			failed[rank] = true
+			if candidates[0].known {
+				round.note(err)
+			}
 			return
 		}
 		if !isTimedLRC(p.lrc) {
@@ -1079,6 +1190,10 @@ func deezerFetchRanked(ctx context.Context, all []deezerScoredTrack, tried map[i
 		// 搜索已经说了哪几条有同步歌词:按名次逐条取,取到就停。几条一起取是给「不知道哪条有词」的公开搜索用的,
 		// 这里照搬只会多打请求(实测同一批 40 首 71 对 90 个请求,找到的一首不差)。
 		for rank := range candidates {
+			if round.offline {
+				failed[rank] = true
+				continue
+			}
 			fetchAt(rank)
 			if got[rank].lrc != "" {
 				break
