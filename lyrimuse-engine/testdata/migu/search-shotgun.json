@@ -1,0 +1,387 @@
+{
+ "code": "000000",
+ "songResultData": {
+  "result": [
+   {
+    "name": "Shotgun (The Wild Remix)",
+    "copyrightId": "6005970VW42",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/6330e6d55be2cbc46743f0643ef764a4/ea7d1bfc52485cb4a8fe48492a12c816",
+    "trcUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/7fbf05091e5e02b8559cff573107f013/ea7d1bfc52485cb4a8fe48492a12c816",
+    "mrcurl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/27275bfca111fe13b3d51437f8eaf71f/c6eb42b018f000586b1a753e5cbba80d",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "5272",
+      "name": "Shotgun (The Wild Remix)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3071625",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7672729",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1533994",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3071625",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7672729",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": ""
+   },
+   {
+    "name": "Shotgun (Gerd Janson Remix)",
+    "copyrightId": "6005970VW3K",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/3s/jy/127b1463e4b44b719d182e2782f88e66",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "5270",
+      "name": "Shotgun (Gerd Janson Remix)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "5764536",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "14405006",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2880240",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "5764536",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "14405006",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": ""
+   },
+   {
+    "name": "Shotgun (KVR Remix)",
+    "copyrightId": "6005970TW0C",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/9g/0e88ed22c61b47398ec7ed44e085ae93",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/9g/198d8b64902b480c9be8b469b92275b2",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1110180628",
+      "name": "Shotgun (KVR Remix)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "2838822",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7090721",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1417592",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "2838822",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7090721",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Shotgun (Acoustic Version)",
+    "copyrightId": "6005970TV40",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/50d481e0a82103ec882ed3924f28c7bf/36d62afb955a4a8e7fd0dbdac8a2bfbc",
+    "trcUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/25ea3e345b3531aabe28e85f4c29d64d/271274de4ab1f8fba2f4dfe252255b6b",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1110167789",
+      "name": "Shotgun (Acoustic Version)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3271160",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8177583",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1635767",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3271160",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8177583",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Barcelona",
+    "copyrightId": "6005970MABM",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/jx/c4714d2ad1d94e46a9db46104e565de5",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/jx/a8fd67a6f25245a08dd6b30d3d1f21df",
+    "mrcurl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/jx/7e1b9190b96845368a7385aed6d1ec56",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1002034401",
+      "name": "Wanted on Voyage"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3029411",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7567194",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1512887",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3029411",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7567194",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "",
+    "translateName": ""
+   },
+   {
+    "name": "Shotgun",
+    "copyrightId": "6005970T5D1",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/ly/7f21e6d72d47486f9a9b5b6de6c7c015",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/ly/f3f62df6b85b47e58d30421c063b0a22",
+    "mrcurl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/ly/301a363f3e2b4d9cbb0f7a3862e7f447",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1109905593",
+      "name": "Staying at Tamara's"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "1011504",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "3226688",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1611525",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "1011504",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "3226688",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Paradise",
+    "copyrightId": "6005971AC2H",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5l/9e/d78ed1dc0ab5434db9d2f712f6a5e9c6",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/3t/qa/2a0c4a7d634c450c883faa0eeecb0dfa",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1109905593",
+      "name": "Staying at Tamara's"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3558130",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8888990",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1777246",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3558130",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8888990",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Paradise (Bakermat Remix)",
+    "copyrightId": "6005970T6FR",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/f21a380224b7d18d5bce9be0001a8173/d02a32fa4b6b94654dc087a85cf53928",
+    "trcUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/da1874b5f0e9aad2e0c33ed58d303eb0/d02a32fa4b6b94654dc087a85cf53928",
+    "mrcurl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/2d0b27a480b63d3854e45cfbf545cd67/8f18923b5b2b41a1d2c3611616a66594",
+    "singers": [
+     {
+      "name": "George Ezra"
+     }
+    ],
+    "albums": [
+     {
+      "id": "5021",
+      "name": "Paradise (Bakermat Remix)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "4599266",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "11491831",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2297396",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "4599266",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "11491831",
+      "fileType": "mp3"
+     }
+    ]
+   }
+  ]
+ }
+}

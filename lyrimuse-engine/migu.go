@@ -10,7 +10,6 @@ import (
 	"net/http"
 	neturl "net/url"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -38,8 +37,8 @@ import (
 // 都认不出来,所以在 miguStripMetaLines 里专门剥(作词/作曲那两行跟别的源一样留给
 // 下游既有的署名处理);② 译文 LRC 顶着同一套元数据头,同样要剥。
 //
-// 搜索结果没有时长字段,时长用恒定码率 MP3 的文件大小估(miguSearchItem.durationSecs):通过身份闸的候选里
-// 时长对得上的排前面(sourceDurationFits,同酷狗 / QQ),选中那条的时长交给打分层。`albums` 对不少曲目为空,
+// 搜索结果没有时长字段,时长用恒定码率 MP3 的文件大小估(miguSearchItem.durationSecs),估出的时长跟本地对不上
+// (sourceDurationFits)的不收,选中那条的时长交给打分层。`albums` 对不少曲目为空,
 // 专辑参与身份闸时按空处理。逐字轨来自
 // 搜索结果里的 `mrcurl`(加密的 MRC 文件),只给选中的那一条拉,解密与转换见 migumrc.go。
 //
@@ -150,22 +149,42 @@ var miguMP3Kbps = []struct {
 	kbps   float64
 }{{"020007", 128}, {"020010", 320}, {"000019", 64}}
 
-// durationSecs 估这条录音的时长:恒定码率 MP3 的文件大小 × 8 ÷ 码率(三档算出来彼此一致,跟实际时长差零点几秒);
-// 没有 MP3 档时用备用搜索给的 duration,都没有是 0。见 09 章决策 140。
+// miguTierAgreement:两档 MP3 估出的时长差这么多以内(占较长那个的比例)才算互相印证。
+const miguTierAgreement = 0.02
+
+// durationSecs 估这条录音的时长:恒定码率 MP3 的文件大小 × 8 ÷ 码率,跟实际时长差零点几秒。各档的文件不一定是同一份
+// (同一条的三档能估出 63 / 81 / 201 秒),所以至少两档估出的时长差 miguTierAgreement 以内才认,取其中按 miguMP3Kbps
+// 排在前面的那档;只有一档、或各档互相对不上,当不知道。这时用备用搜索给的 duration,都没有是 0。见 09 章决策 140、453。
 func (it miguSearchItem) durationSecs() float64 {
+	var est []float64
 	for _, k := range miguMP3Kbps {
-		for _, list := range [][]miguRateFormat{it.NewRateFormats, it.RateFormats} {
-			for _, f := range list {
-				if f.Format != k.format || !strings.EqualFold(f.FileType, "mp3") {
-					continue
-				}
-				if n, err := strconv.ParseFloat(f.Size, 64); err == nil && n > 0 {
-					return n * 8 / (k.kbps * 1000)
-				}
+		if n := it.mp3Size(k.format); n > 0 {
+			est = append(est, n*8/(k.kbps*1000))
+		}
+	}
+	for i, a := range est {
+		for _, b := range est[i+1:] {
+			if durationsWithin(a, b, miguTierAgreement) {
+				return a
 			}
 		}
 	}
 	return it.duration
+}
+
+// mp3Size:format 那一档 MP3 的文件大小(字节),先看 newRateFormats 再看 rateFormats,没有或不是正数为 0。
+func (it miguSearchItem) mp3Size(format string) float64 {
+	for _, list := range [][]miguRateFormat{it.NewRateFormats, it.RateFormats} {
+		for _, f := range list {
+			if f.Format != format || !strings.EqualFold(f.FileType, "mp3") {
+				continue
+			}
+			if n, err := strconv.ParseFloat(f.Size, 64); err == nil && n > 0 {
+				return n
+			}
+		}
+	}
+	return 0
 }
 
 type miguImgItem struct {
@@ -366,10 +385,11 @@ func miguStripMetaLines(lrc string) string {
 }
 
 // miguCandidateScore 给一条搜索结果打分:通过身份闸 = 100,没通过 = -1(淘汰)。咪咕自己
-// 的排序基本可信、结果里又没有时长字段,所以通过者一律同分,靠稳定排序保留咪咕原有顺序
+// 的排序基本可信、结果里又没有时长字段,所以通过者一律同分,保留咪咕原有顺序
 // ——这跟 kuwo.go 那套"不信排序、按时长重排"刻意不同,理由见文件头注。身份闸用跟别的源
-// 完全一致的判定函数,不为这一个源另起一套更松的规则。纯函数,便于单测。
-func miguCandidateScore(item miguSearchItem, artist, title, album string) int {
+// 完全一致的判定函数,不为这一个源另起一套更松的规则。估出的时长跟本地差超 12%(sourceDurationFits,
+// 同酷我、酷狗、Deezer)的是另一次录音,不收;哪边不知道时长都不下结论。纯函数,便于单测。见 09 章决策 453。
+func miguCandidateScore(item miguSearchItem, artist, title, album string, durationSecs float64) int {
 	if strings.TrimSpace(item.LyricURL) == "" {
 		return -1
 	}
@@ -380,6 +400,9 @@ func miguCandidateScore(item miguSearchItem, artist, title, album string) int {
 		return -1
 	}
 	if versionTagsMismatch(title, album, item.Name, item.albumName()) {
+		return -1
+	}
+	if !sourceDurationFits(durationSecs, item.durationSecs()) {
 		return -1
 	}
 	return 100
@@ -411,16 +434,12 @@ func miguAliasCandidate(item miguSearchItem, artist, title, album string, durati
 const miguMaxCandidatesToFetch = 3
 
 // resolveMiguLyric:①搜索(单次请求,10 条;挑不出候选时只用歌名再搜一次,两次都挑不出时才用按别名认的,见 miguAliasCandidate);
-// ②身份闸淘汰、保持原序;③取前几条**并发**拉
+// ②身份闸、时长闸淘汰、保持原序;③取前几条**并发**拉
 // LRC;④剥完头之后不是真同步的(isTimedLRC)先放一边;⑤按名次(不是"谁先拉完")挑第一份
 // 同步的;⑥选中那条有 trcUrl 就再拉译文(同样剥头、同样要求同步;拉不到只是没有译文,不影响
 // 正文);⑦一份同步的都没有时,按名次退回第一份纯文本(plainOnly),口径同 deezer 的纯文本回退。
 func resolveMiguLyric(ctx context.Context, artist, title, album string, durationSecs float64) miguResult {
-	type scoredItem struct {
-		item  miguSearchItem
-		score int
-	}
-	var candidates, aliasCandidates []scoredItem
+	var candidates, aliasCandidates []miguSearchItem
 	for _, q := range miguSearchQueries(artist, title) {
 		items, err := miguSearchQuery(ctx, q)
 		if err != nil {
@@ -428,10 +447,10 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 			break
 		}
 		for _, it := range items {
-			if s := miguCandidateScore(it, artist, title, album); s >= 0 {
-				candidates = append(candidates, scoredItem{it, s})
+			if miguCandidateScore(it, artist, title, album, durationSecs) >= 0 {
+				candidates = append(candidates, it)
 			} else if miguAliasCandidate(it, artist, title, album, durationSecs) {
-				aliasCandidates = append(aliasCandidates, scoredItem{it, 0})
+				aliasCandidates = append(aliasCandidates, it)
 			}
 		}
 		if len(candidates) > 0 {
@@ -444,15 +463,6 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 	if len(candidates) == 0 {
 		return miguResult{}
 	}
-	// 估出来的时长对不上(>12%,同打分层 sourceDurationOff)的排到对得上的后面,组内保持咪咕原有顺序。
-	sort.SliceStable(candidates, func(i, j int) bool {
-		fi := sourceDurationFits(durationSecs, candidates[i].item.durationSecs())
-		fj := sourceDurationFits(durationSecs, candidates[j].item.durationSecs())
-		if fi != fj {
-			return fi
-		}
-		return candidates[i].score > candidates[j].score
-	})
 	if len(candidates) > miguMaxCandidatesToFetch {
 		candidates = candidates[:miguMaxCandidatesToFetch]
 	}
@@ -463,7 +473,7 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 	}
 	fetchedByRank := make([]fetched, len(candidates))
 	var wg sync.WaitGroup
-	for i, c := range candidates {
+	for i, it := range candidates {
 		wg.Add(1)
 		go func(rank int, item miguSearchItem) {
 			defer wg.Done()
@@ -477,7 +487,7 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 			} else if strings.TrimSpace(lrc) != "" {
 				fetchedByRank[rank].plain = lrc
 			}
-		}(i, c.item)
+		}(i, it)
 	}
 	wg.Wait()
 
@@ -499,7 +509,7 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 		if f.lrc == "" {
 			continue
 		}
-		it := candidates[rank].item
+		it := candidates[rank]
 		r := build(it, f.lrc, false)
 		if u := strings.TrimSpace(it.TrcURL); u != "" {
 			tr, err := miguFetchLRC(ctx, u)
@@ -514,7 +524,7 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 	}
 	for rank, f := range fetchedByRank {
 		if f.plain != "" {
-			return build(candidates[rank].item, f.plain, true)
+			return build(candidates[rank], f.plain, true)
 		}
 	}
 	return miguResult{}

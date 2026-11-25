@@ -7,10 +7,10 @@ import (
 	"testing"
 )
 
-// miguAliasItemJSON:一条带别名的 search_all.do 结果,PQ 档大小按 128k 折出时长。
+// miguAliasItemJSON:一条带别名的 search_all.do 结果,PQ 档大小按 128k 折出时长(另带一档对得上的 HQ,见 miguRateFormatsJSON)。
 func miguAliasItemJSON(name, singer, lyricURL, size, alias, translate string) string {
 	return `{"name":"` + name + `","singers":[{"name":"` + singer + `"}],"lyricUrl":"` + lyricURL + `",` +
-		`"newRateFormats":[{"format":"020007","size":"` + size + `","fileType":"mp3"}],` +
+		`"newRateFormats":` + miguRateFormatsJSON(size) + `,` +
 		`"songAliasName":"` + alias + `","translateName":"` + translate + `"}`
 }
 
@@ -31,7 +31,7 @@ func TestMiguAliasNames(t *testing.T) {
 // 按别名认:别名归一全等、本地时长已知且差 3% 以内、歌手闸与版本闸照旧,缺一样都不收。
 func TestMiguAliasCandidate(t *testing.T) {
 	base := miguSearchItem{Name: "爱爱爱", LyricURL: "https://d.musicapp.migu.cn/l/a.lrc", SongAliasName: "This Love、Love Love Love",
-		NewRateFormats: []miguRateFormat{{Format: "020007", Size: "3417600", FileType: "mp3"}}}
+		NewRateFormats: []miguRateFormat{{Format: "020007", Size: "3417600", FileType: "mp3"}, {Format: "020010", Size: "8544000", FileType: "mp3"}}}
 	base.Singers = append(base.Singers, struct {
 		Name string `json:"name"`
 	}{"方大同"})

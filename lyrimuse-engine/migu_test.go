@@ -49,19 +49,19 @@ func TestMiguStripMetaLines(t *testing.T) {
 // 没有 lyricUrl 的条目都淘汰。用的是跟别的源完全一致的判定函数,这里只钉"接上了"。
 func TestMiguCandidateScoreIdentityGate(t *testing.T) {
 	original := miguItemFromJSON(t, `{"name":"稻香","lyricUrl":"https://d.musicapp.migu.cn/x","singers":[{"name":"周杰伦"}]}`)
-	if got := miguCandidateScore(original, "周杰伦", "稻香", "魔杰座"); got < 0 {
+	if got := miguCandidateScore(original, "周杰伦", "稻香", "魔杰座", 0); got < 0 {
 		t.Fatalf("原版录音室版本应该通过身份闸,得到 %d", got)
 	}
 	cover := miguItemFromJSON(t, `{"name":"周杰伦 - 稻香","lyricUrl":"https://d.musicapp.migu.cn/y","singers":[{"name":"稳重的牧牛铃"}],"albums":[{"name":"单曲发行"}]}`)
-	if got := miguCandidateScore(cover, "周杰伦", "稻香", "魔杰座"); got >= 0 {
+	if got := miguCandidateScore(cover, "周杰伦", "稻香", "魔杰座", 0); got >= 0 {
 		t.Fatalf("歌手是别人的翻唱应该被淘汰,得到 %d", got)
 	}
 	live := miguItemFromJSON(t, `{"name":"稻香 (Live)","lyricUrl":"https://d.musicapp.migu.cn/z","singers":[{"name":"周杰伦"}]}`)
-	if got := miguCandidateScore(live, "周杰伦", "稻香", "魔杰座"); got >= 0 {
+	if got := miguCandidateScore(live, "周杰伦", "稻香", "魔杰座", 0); got >= 0 {
 		t.Fatalf("本地是录音室版、候选是 Live 版,版本限定词对不上应该淘汰,得到 %d", got)
 	}
 	noLyric := miguItemFromJSON(t, `{"name":"稻香","lyricUrl":"","singers":[{"name":"周杰伦"}]}`)
-	if got := miguCandidateScore(noLyric, "周杰伦", "稻香", "魔杰座"); got >= 0 {
+	if got := miguCandidateScore(noLyric, "周杰伦", "稻香", "魔杰座", 0); got >= 0 {
 		t.Fatalf("没有 lyricUrl 的条目应该淘汰,得到 %d", got)
 	}
 }

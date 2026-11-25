@@ -1,0 +1,417 @@
+{
+ "code": "000000",
+ "songResultData": {
+  "result": [
+   {
+    "name": "Rise Up 2021 (feat. Jaba)(Radio Edit)",
+    "copyrightId": "6005752RXPB",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/45/6q/d2c8470290ca4368a3288a8e53fcde82",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "jaba"
+     },
+     {
+      "name": "Yves Larock"
+     },
+     {
+      "name": "Steff da Campo"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1140754930",
+      "name": "Rise Up 2021 (feat. Jaba)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "2484978",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "6212129",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1242675",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "2484978",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "6212129",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Rise Up 2K16",
+    "copyrightId": "6005751CK62",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/0fa5bc34190dd2e741f2e7c7148638ad/16bcf3c22e7c8735501508c6ad3e2cb3",
+    "trcUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/30349c695af697a6be6c9f7a8b70c024/66b0ad7cdc61096aa776e3f7b859fd18",
+    "mrcurl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/c51949fb24965c4acadcc9f867028f60/e03aa0d24dfdcfd6d648210d53a1dc69",
+    "singers": [
+     {
+      "name": "jaba"
+     },
+     {
+      "name": "Yves Larock"
+     },
+     {
+      "name": "LVNDSCAPE"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1109346338",
+      "name": "Rise Up 2K16"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3497107",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8736435",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1746526",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3497107",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8736435",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Rise Up 2K16 (Extended Mix)",
+    "copyrightId": "6005751CK63",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/29c1f144bd45d541c52cda35a89e7da0/18a29ca891cdb305026953312749e57f",
+    "trcUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/30349c695af697a6be6c9f7a8b70c024/156de8b0318c8ceafe2b701e30308bea",
+    "mrcurl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/c51949fb24965c4acadcc9f867028f60/d667e1b0ee795e308ad54d00e12f20b8",
+    "singers": [
+     {
+      "name": "jaba"
+     },
+     {
+      "name": "Yves Larock"
+     },
+     {
+      "name": "LVNDSCAPE"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1109346338",
+      "name": "Rise Up 2K16"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "5043556",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "12602557",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2519750",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "5043556",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "12602557",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Rise Up (Original Mix)(电影《快速前进》插曲)",
+    "copyrightId": "6005970GQAF",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/2e/x7/d6",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "jaba"
+     },
+     {
+      "name": "Yves Larock"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1112273387",
+      "name": "Fast Forward (Original Motion Picture Soundtrack)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "5937321",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "14842986",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2968847",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "5937321",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "14842986",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "Rise Up",
+    "translateName": ""
+   },
+   {
+    "name": "Rise Up (Yves Larock Remix)",
+    "copyrightId": "6005751CV94",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/d5b0394e0468ff2cf555a982237a9b67/48740effd92ea3e846cc2af8813e5ef2",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "jaba"
+     },
+     {
+      "name": "Yves Larock"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1109879679",
+      "name": "Rise Up (The Remixes)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "5751997",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "14373659",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2874180",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "5751997",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "14373659",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Rise Up (P Brunkow Remix)",
+    "copyrightId": "6005751CV93",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/d5b0394e0468ff2cf555a982237a9b67/253311f2ad408ba47e63c1cba75090b3",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "Yves Larock"
+     },
+     {
+      "name": "jaba"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1109879679",
+      "name": "Rise Up (The Remixes)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3608285",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "9014378",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1802324",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3608285",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "9014378",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "Rise Up"
+   },
+   {
+    "name": "Rise Up(电影《森林战士》主题曲)",
+    "copyrightId": "6005970DK3X",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/2x/jj/0e873d2029dd4823a6278a3b3833d6b7",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/2x/jj/68d662a535d549679b03cc9ce187c8ea",
+    "mrcurl": "https://d.musicapp.migu.cn/data/oss/resource/00/2x/jj/05c5d6fb8f1f4293a19c05e1e292efd1",
+    "singers": [
+     {
+      "name": "Beyoncé"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1139888230",
+      "name": "Epic (Original Motion Picture Soundtrack)"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3291054",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8221300",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1643708",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3291054",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8221300",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "《森林战士》电影主题曲",
+    "translateName": ""
+   },
+   {
+    "name": "Rise Up",
+    "copyrightId": "6005752MZX3",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/29/2n/v1",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/2v/lo/cd21ab0a3d604f939fd5e2bd3c4ae919",
+    "mrcurl": "https://d.musicapp.migu.cn/data/oss/resource/00/29/2n/v2",
+    "singers": [
+     {
+      "name": "Andra Day"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1137735829",
+      "name": "Big Internet Anthems"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "4054834",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "10136767",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2027604",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "4054834",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "10136767",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "",
+    "translateName": "升起"
+   }
+  ]
+ }
+}

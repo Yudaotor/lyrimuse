@@ -1,0 +1,97 @@
+{
+ "code": "000000",
+ "songResultData": {
+  "result": [
+   {
+    "name": "Being With You",
+    "copyrightId": "60057580506",
+    "lyricUrl": "https://d.musicapp.migu.cn/prod/file-service/file-down/4eedd78464c21ce789dea6928415b323/6950d9569538859487d42697bde22a1d/46e302de92b2a2971bfc70c16dd5f0b8",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "George Benson"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1002210395",
+      "name": "The Ultimate Collection"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3761426",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "9403248",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1880900",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3761426",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "9403248",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "",
+    "translateName": ""
+   },
+   {
+    "name": "Being With You (remastered Lp Version)",
+    "copyrightId": "60074729865",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/1x/er/su",
+    "trcUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5x/x8/d4e8e776b0034130af28be7ef5fa0dc5",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "George Benson"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3036267",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7590350",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1518320",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3036267",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "7590350",
+      "fileType": "mp3"
+     }
+    ]
+   }
+  ]
+ }
+}

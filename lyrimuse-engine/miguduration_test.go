@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -17,8 +18,17 @@ func TestMiguItemDurationSecs(t *testing.T) {
 		item miguSearchItem
 		want float64
 	}{
-		{"PQ 128k", miguSearchItem{NewRateFormats: []miguRateFormat{flac, pq, hq}}, 223.569},
-		{"只有 HQ 320k", miguSearchItem{RateFormats: []miguRateFormat{hq}}, 223.561},
+		{"PQ 128k 跟 HQ 对得上取 PQ", miguSearchItem{NewRateFormats: []miguRateFormat{flac, pq, hq}}, 223.569},
+		{"两档分在两个列表里也算", miguSearchItem{NewRateFormats: []miguRateFormat{hq}, RateFormats: []miguRateFormat{pq}}, 223.569},
+		{"只有一档核对不了,当不知道", miguSearchItem{RateFormats: []miguRateFormat{hq}}, 0},
+		{"只有一档时用接口给的时长", miguSearchItem{RateFormats: []miguRateFormat{hq}, duration: 200}, 200},
+		{"PQ 对不上、HQ 跟 LQ 对得上取 HQ", miguSearchItem{NewRateFormats: []miguRateFormat{{Format: "020007", Size: "1011504", FileType: "mp3"}, hq,
+			{Format: "000019", Size: "1788620", FileType: "mp3"}}}, 223.561},
+		{"相差 2% 以内算对得上", miguSearchItem{NewRateFormats: []miguRateFormat{{Format: "020007", Size: "1000000", FileType: "mp3"},
+			{Format: "020010", Size: "2551000", FileType: "mp3"}}}, 62.5},
+		{"相差超过 2% 对不上", miguSearchItem{NewRateFormats: []miguRateFormat{{Format: "020007", Size: "1000000", FileType: "mp3"},
+			{Format: "020010", Size: "2552000", FileType: "mp3"}}}, 0},
+		{"大小为 0 的档不算", miguSearchItem{NewRateFormats: []miguRateFormat{pq, {Format: "000019", Size: "0", FileType: "mp3"}}}, 0},
 		{"没有 MP3 档用接口给的时长", miguSearchItem{RateFormats: []miguRateFormat{flac}, duration: 200}, 200},
 		{"都没有", miguSearchItem{}, 0},
 	} {
@@ -34,12 +44,22 @@ func TestMiguJadeiteSign(t *testing.T) {
 	}
 }
 
+// miguRateFormatsJSON:PQ 档是 pqSize 字节(按 128k 算时长)、外加一档时长相同的 HQ(320k)的 newRateFormats。估时长要两档对得上
+// (miguSearchItem.durationSecs)。
+func miguRateFormatsJSON(pqSize string) string {
+	n, err := strconv.Atoi(pqSize)
+	if err != nil {
+		panic(err)
+	}
+	return `[{"format":"020007","size":"` + pqSize + `","fileType":"mp3"},{"format":"020010","size":"` + strconv.Itoa(n*5/2) + `","fileType":"mp3"}]`
+}
+
 // miguSearchJSON 拼一份 search_all.do 应答:每条歌名、歌手、歌词地址、PQ 档大小(按 128k 算时长)。
 func miguSearchJSON(items ...[4]string) string {
 	var parts []string
 	for _, it := range items {
 		parts = append(parts, `{"name":"`+it[0]+`","singers":[{"name":"`+it[1]+`"}],"lyricUrl":"`+it[2]+`",`+
-			`"newRateFormats":[{"format":"020007","size":"`+it[3]+`","fileType":"mp3"}]}`)
+			`"newRateFormats":`+miguRateFormatsJSON(it[3])+`}`)
 	}
 	return `{"code":"000000","songResultData":{"result":[` + strings.Join(parts, ",") + `]}}`
 }

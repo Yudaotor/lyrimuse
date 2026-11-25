@@ -53,11 +53,11 @@ var miguParitySource = providerParitySource{
 
 const (
 	miguParityTr = "[00:01.00]第一行\n[00:05.00]第二行\n[00:09.00]第三行\n[00:13.00]第四行\n"
-	// 一条带齐译文、逐字、专辑、封面图、能估出时长(128k 的 3200000 字节 = 200 秒)的条目。
+	// 一条带齐译文、逐字、专辑、封面图、能估出时长(128k 的 3200000 字节、320k 的 8000000 字节都是 200 秒)的条目。
 	miguParityFullItem = `{"name":"oh well","singers":[{"name":"Ariana Grande"}],"albums":[{"id":"9","name":"petal"}],` +
 		`"imgItems":[{"img":"https://d.musicapp.migu.cn/i/small.jpg","imgSizeType":"03"}],` +
 		`"lyricUrl":"https://d.musicapp.migu.cn/l/1.lrc","trcUrl":"https://d.musicapp.migu.cn/l/tr.lrc","mrcurl":"https://d.musicapp.migu.cn/l/1.mrc",` +
-		`"newRateFormats":[{"format":"020007","size":"3200000","fileType":"mp3"}]}`
+		`"newRateFormats":[{"format":"020007","size":"3200000","fileType":"mp3"},{"format":"020010","size":"8000000","fileType":"mp3"}]}`
 	miguParityOtherItem  = `{"name":"7 rings","singers":[{"name":"Ariana Grande"}],"lyricUrl":"https://d.musicapp.migu.cn/l/7.lrc"}`
 	miguParityAlbumCover = `{"code":"000000","resource":[{"resourceType":"2003","albumId":"9","imgItems":[{"img":"https://d.musicapp.migu.cn/i/album.jpg","imgSizeType":"03"}]}]}`
 	miguParityJadeite    = `{"code":"000000","songResultData":{"resultList":[[{"name":"oh well","album":"petal","albumId":"9","duration":200,` +
