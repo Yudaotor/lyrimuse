@@ -33,6 +33,12 @@ func TestCreditOnlyLRCRecognizesCreditTables(t *testing.T) {
 		"英文职务表跟在纯音乐占位后面": "[00:00.00] 作曲 : Rolf Løvland\n[00:01.00] 编曲 : Rolf Løvland\n[00:02.00] 制作人 : Rolf Løvland\n" +
 			"[00:05.00]纯音乐，请欣赏\n[03:29.78] Oboe/English Horn : David Agnew\n[03:30.69] Violin : Fionnuala Sherry\n[03:31.60] Guitar/Mandolin : Des Moore\n" +
 			"[03:32.05] Harp : Andrea Marlish\n[03:33.41] Recording Engineer : Andrew Boland",
+		"九个字的中英职务": "[00:00.00]贝贝 - 李荣浩\n[00:00.01]词：李荣浩\n[00:00.01]曲：李荣浩\n[00:00.02]制作人Producer：李荣浩\n" +
+			"[00:00.29]录音室Recording Studio：北京一样音乐录音室\n[00:00.50]母带后期处理工程师Mastering Engineer：周天澈TC Z.\n" +
+			"[00:00.55]母带后期处理录音室Mastering Studio：TC Faders\n[00:00.60]OP：一样音乐工作室\n[00:00.69]贝贝",
+		"九个字的职务带空格冒号,跟在占位后面": "[00:00.00] 编曲 : 陶喆\n[00:01.00] 制作人 : 陶喆\n[00:05.00]纯音乐，请欣赏\n" +
+			"[00:27.42] 母带后期处理录音室 : A&M Mastering Studios\n[00:28.05] 录音师 : Craig Burbidge\n" +
+			"[00:31.17] 母带后期处理工程师 : Stephen Marcussen/Maggie Chen",
 	}
 	for name, lrc := range cases {
 		if !isCreditOnlyLRC(lrc) {
@@ -57,6 +63,11 @@ func TestCreditOnlyLRCKeepsLyricsShapedLikeCredits(t *testing.T) {
 		"中文竖线句": "[00:01.00]春天｜花开了\n[00:02.00]夏天｜雨来了\n[00:03.00]秋天｜叶落了\n[00:04.00]冬天｜雪白了",
 		"对唱标签带空格": "[00:01.00]男 : 我在这里等你\n[00:02.00]女 : 你在那里看我\n[00:03.00]男 : 风吹过山岗\n[00:04.00]女 : 雨落进海洋\n" +
 			"[00:05.00]男 : 一起唱吧",
+		"十个字以内的中文句子带冒号": "[00:01.00]我想对你说的那句话是：我爱你\n[00:02.00]风吹过山岗\n[00:03.00]雨落进海洋\n[00:04.00]一起唱吧",
+		"十一个字以上的句子带冒号": "[00:01.00]我一直想问你那天晚上说的话：是真的吗\n[00:02.00]你说过的每一句都还在耳边回响：别走\n" +
+			"[00:03.00]我们曾经一起走过的那条小路上：开满了花\n[00:04.00]后来你一个人站在下着雨的街口：等我",
+		"对唱标签之外的长句": "[00:01.00]男：我在这里等你很久\n[00:02.00]女：你在那里看我\n[00:03.00]男：风吹过山岗\n[00:04.00]女：雨落进海洋\n" +
+			"[00:05.00]男/女：一起唱吧",
 		"葡语句子里出现那两个词": "[00:01.00]Eu canto apenas melodia sem fim\n[00:02.00]A noite cai\n[00:03.00]O mar canta\n[00:04.00]Volta pra mim",
 	}
 	for name, lrc := range cases {
@@ -190,5 +201,31 @@ func TestRemoveEmptiedLyricsBodyRewritesSameBody(t *testing.T) {
 	set(enrichEntry{Lyrics: bt(lrc), LyricsSource: "kuwo", TS: 2})
 	if body, _ := readBodyForTest(t, key); body.Lyrics != lrc {
 		t.Errorf("选回同一份正文应把小文件写回来,得到 %q", body.Lyrics)
+	}
+}
+
+// 判据多认了九、十个字的职务之后水位升到 v2:只跑过 v1 的这一轮还要再扫一遍。
+func TestResetCreditOnlyLyricsRerunsAfterV1(t *testing.T) {
+	withTempMigrationState(t)
+	withTempDecisionCache(t)
+	withLyricsDir(t)
+	savedPins := lyricsPinsPath
+	lyricsPinsPath = filepath.Join(t.TempDir(), "pins.json")
+	t.Cleanup(func() {
+		lyricsPinsPath = savedPins
+		lyricsPins, lyricsPinsRead = nil, false
+	})
+	lyricsPins, lyricsPinsRead = nil, false
+	markMigrationDone(migrationCreditOnlyLyrics, 1)
+	credits := "[00:00.00]贝贝 - 李荣浩\n[00:00.01]词：甲\n[00:00.01]曲：甲\n[00:00.02]制作人Producer：甲\n" +
+		"[00:00.50]母带后期处理工程师Mastering Engineer：乙\n[00:00.55]母带后期处理录音室Mastering Studio：丙\n[00:00.69]贝贝"
+	enrichMu.Lock()
+	enrichCache["a|九个字|b"] = enrichEntry{Lyrics: bt(credits), LyricsSource: "kugou", LyricsScore: 174}
+	enrichMu.Unlock()
+	resetCreditOnlyLyrics()
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	if !enrichCache["a|九个字|b"].Lyrics.IsZero() {
+		t.Error("只跑过 v1 时这一轮应再扫一遍,清掉多认出来的职员表")
 	}
 }

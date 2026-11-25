@@ -171,7 +171,7 @@ var copyrightLabelRe = regexp.MustCompile(`(?i)^(OP|SP|OA|SA)[\s\x{3000}]*[:：]
 // 句中插进来的演唱者标签(`一句歌词 G：下一句`),别放宽成一个。只进宽松版,见 09 章决策 235。
 var bilingualCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,8}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,8})*[\s\x{3000}]*[A-Za-z][\s&/.'()\-]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[:：]`)
 
-// 下面三种排版只在判「整份只有署名」时认(isCreditTableLine),不进 isRelaxedCreditLine:打分里「哪几行算正文」的口径不动。
+// 下面几种排版只在判「整份只有署名」时认(isCreditTableLine),不进 isRelaxedCreditLine:打分里「哪几行算正文」的口径不动。
 //
 // 几个中文职务用 / & 、 连写再冒号:`作曲/编曲 : 甲`、`立体声/杜比全景声混音工程师：乙`。单个职务最长 10 个字。
 var joinedHanCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}(?:[\s\x{3000}]*[&/、][\s\x{3000}]*\p{Han}{1,10})+[\s\x{3000}]*[:：]`)
@@ -179,6 +179,10 @@ var joinedHanCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}(?:[\s\x{3000}]*[
 // 中文职务加英文职务、用竖线隔开人名:`作曲 Music｜甲`、`錄音工程師 Recording Engineer｜乙`。英文那段必须有,
 // 只有中文加竖线的不认。
 var barCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z][\s\x{3000}]*[｜|]`)
+
+// 中文职务最长到 10 个字,可带英文职务,冒号前可有空格:`母带后期处理工程师Mastering Engineer：甲`、`母带后期处理录音室：乙`。
+// 宽松版那几条只认到 8 个字。
+var longHanCreditLabelRe = regexp.MustCompile(`^\p{Han}{1,10}(?:[\s\x{3000}]*[A-Za-z][A-Za-z\s&/.'()\-]{0,60}[A-Za-z])?[\s\x{3000}]*[:：]`)
 
 // 英文职务加冒号:`Keyboard：甲`、`Recording Engineers：乙`、`Sitar : 丙`。真歌词里也长得出这个形状(`Oh : …`),
 // 所以只在同一份里已有至少 creditTableAnchorLines 行别的署名时才算(isCreditOnlyLRC)。
@@ -188,13 +192,18 @@ var latinCreditLabelRe = regexp.MustCompile(`^[A-Za-z][A-Za-z\s&/.'()\-]{0,40}[\
 const creditTableAnchorLines = 3
 
 // isCreditTableLine:判「整份只有署名」(isCreditOnlyLRC、isInstrumentalPlaceholderLyric)时算署名的行 —— 宽松版
-// 加上面两种中文排版。见 09 章决策 442。
+// 加上面三种中文排版;演唱者标签(`男：…`、`男/女：…`)不算,同宽松版。见 09 章决策 442、445。
 func isCreditTableLine(text string, speakers map[string]bool) bool {
 	if isRelaxedCreditLine(text, speakers) {
 		return true
 	}
 	text = normalizeHanCompat(text)
-	return joinedHanCreditLabelRe.MatchString(text) || barCreditLabelRe.MatchString(text)
+	if len(speakers) > 0 {
+		if label, _, ok := lyricSplitLabel(text); ok && speakers[label] {
+			return false
+		}
+	}
+	return joinedHanCreditLabelRe.MatchString(text) || barCreditLabelRe.MatchString(text) || longHanCreditLabelRe.MatchString(text)
 }
 
 // isRelaxedCreditLine 是 isCreditLineWithSpeakers 多认上面两种排版的版本。

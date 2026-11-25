@@ -10,7 +10,7 @@ import (
 
 const (
 	migrationCreditOnlyLyrics        = "credit_only_lyrics"
-	migrationCreditOnlyLyricsVersion = 1
+	migrationCreditOnlyLyricsVersion = 2
 )
 
 // creditOnlyResetCandidate:动得了(lyricsResetEligible),现在这份歌词按现行判据只有署名。
