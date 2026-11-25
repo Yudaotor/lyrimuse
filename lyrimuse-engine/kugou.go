@@ -878,11 +878,11 @@ const kugouAlbumDurationMaxDiffSecs = 1.0
 // 歌名判):
 //
 //	① 基础闸门(kugouOriginalGate):正主排在前 kugouSearchPrimaryItems 条以后,或者只挂在某条的 Group 里。
-//	② 歌手名一个包含另一个(looseContains:酷狗把另一种写法接在名字后面,本地只有其中一段):歌名
+//	② 歌手名一个包含另一个(looseArtistContains:酷狗把另一种写法接在名字后面,本地只有其中一段):歌名
 //	   过闸,自报时长差在 kugouFallbackDurationTolerance 以内;本地时长未知时改要求专辑对得上(albumScore ≥ 100)。
 //	③ 歌名的「 - 尾段」写法(dashTailAsBracket):酷狗一侧改成括号再过歌名闸,自报时长要在 sourceDurationFits
 //	   以内;本地一侧(「X - 电视剧《Y》主题曲」)也改成括号,自报时长差要在 kugouFallbackDurationTolerance 以内。
-//	   歌手过 lyricSourceArtistMatches 或 looseContains。
+//	   歌手过 lyricSourceArtistMatches 或 looseArtistContains。
 //	④ 歌名对不上(另一种文字的原名、异体字):歌手(lyricSourceArtistMatches)和专辑(albumScore ≥ 100)对得上、
 //	   自报时长跟本地差 kugouAlbumDurationMaxDiffSecs 以内,而且 pool 里只有这一条。
 //
@@ -898,7 +898,7 @@ func kugouFallbackSong(pool []kugouSong, artist, title, album string, durationSe
 			return ok && versionOK(s), byTriangle
 		},
 		func(s *kugouSong) (bool, bool) {
-			if !lyricTitleAccepted(s.SongName, title) || !looseContains(s.SingerName, artist) || !versionOK(s) {
+			if !lyricTitleAccepted(s.SongName, title) || !looseArtistContains(s.SingerName, artist) || !versionOK(s) {
 				return false, false
 			}
 			if durationSecs > 0 {
@@ -907,7 +907,7 @@ func kugouFallbackSong(pool []kugouSong, artist, title, album string, durationSe
 			return albumScore(s.AlbumName, album) >= 100, false
 		},
 		func(s *kugouSong) (bool, bool) {
-			if !(lyricSourceArtistMatches(s.SingerName, artist) || looseContains(s.SingerName, artist)) || !versionOK(s) {
+			if !(lyricSourceArtistMatches(s.SingerName, artist) || looseArtistContains(s.SingerName, artist)) || !versionOK(s) {
 				return false, false
 			}
 			name, local := dashTailAsBracket(s.SongName), dashTailAsBracket(title)

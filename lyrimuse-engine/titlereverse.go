@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // titleReverseLookup:标题反查轮的「查出更正后的曲名」这一步 —— 同专辑曲目表、歌手泛搜、Apple 原产地商店三路反查,
@@ -74,9 +75,13 @@ func titleReverseLookup(ctx context.Context, artist, title, album string, durati
 			albumOK = false
 		}
 	}
-	// 专辑曲目表那一路没有近似标题佐证、只凭时长挑的,同样过读音这一关。
+	// 专辑曲目表那一路没有近似标题佐证、只凭时长挑的,同样过读音这一关和「明摆着两首歌」这一关。
 	if albumOK && !albumTitleBacked && pinyinTitleContradicts(title, album, albumTitle, chinese) {
 		log.Printf("lyrics: title-reverse-lookup: album track %q picked for pinyin title %q by duration only, but it does not read that way; not using it", albumTitle, title)
+		albumOK = false
+	}
+	if albumOK && !albumTitleBacked && titleSearchContradicts(title, album, albumTitle) {
+		log.Printf("lyrics: title-reverse-lookup: album track %q picked for %q by duration only, but the titles share no word; not using it", albumTitle, title)
 		albumOK = false
 	}
 	// 第三条路:Apple 原产地商店的规范曲名。上面两条**都拿本地标题当输入**
@@ -170,14 +175,16 @@ var titleReverseArtistSearch = retryTitleFromArtistSearchDetailed
 // titleReverseAlbumSearch:同专辑曲目表那一路(retryTitleFromAlbumDetailed)。单测换成假的。
 var titleReverseAlbumSearch = retryTitleFromAlbumDetailed
 
-// titleSearchContradicts:歌手泛搜只凭时长挑出来的曲名 found 跟本地曲名 title 是不是明摆着两首歌 —— 两边去掉括号段后
-// 都只有拉丁字母,却一个词都不共享(titleSearchWords;一个词是另一个的前缀、且不短于 4 个字母也算共享;去掉空格标点后
-// 一边含另一边也算)。本地专辑名里就有 found 时不算:换歌那一拍播放器还报着上一首的曲名、专辑和时长已经是这一首,
-// 单曲的专辑名常常就是曲名。有一边带汉字、假名、谚文的(英文名对中文原名、罗马字对假名)这里判不了,不算。
-// 见 09 章决策 215。
+// titleSearchContradicts:只凭时长挑出来的曲名 found(歌手泛搜、同专辑曲目表没有近似歌名佐证的那一条)跟本地曲名 title
+// 是不是明摆着两首歌 —— 两边去掉括号段后写的是同一种按空格分词的字母文字(titleSearchShareAlphabet:拉丁、西里尔、希腊字母),
+// 却一个词都不共享(titleSearchWords;一个词是另一个的前缀、且不短于 4 个字母也算共享;去掉空格标点后一边含另一边、或者
+// 去掉虚词后连起来的编辑相似度不低于 titleSearchSpellingMinSimilarity 也算)。本地专辑名里就有 found 时不算:换歌那一拍播放器还报着上一首的
+// 曲名、专辑和时长已经是这一首,单曲的专辑名常常就是曲名。found 整个是一串 ISRC 的(源把编号填进了歌名)不算。有一边带
+// 汉字、假名、谚文的(英文名对中文原名、罗马字对假名),或者两边换了文字的(罗马字对西里尔字母)这里判不了,不算。
+// 见 09 章决策 215、450。
 func titleSearchContradicts(title, album, found string) bool {
 	local, cand := stripParens(cleanMediaTag(title)), stripParens(found)
-	if !latinOnlyLetters(local) || !latinOnlyLetters(cand) {
+	if !titleSearchShareAlphabet(local, cand) || normalizeISRC(cand) != "" {
 		return false
 	}
 	nl, nc := normLoose(local), normLoose(cand)
@@ -188,12 +195,12 @@ func titleSearchContradicts(title, album, found string) bool {
 		return false
 	}
 	lw, cw := titleSearchWords(local), titleSearchWords(cand)
-	if len(lw) == 0 || len(cw) == 0 {
+	if len(lw) == 0 || len(cw) == 0 || runeSimilarity(strings.Join(lw, ""), strings.Join(cw, "")) >= titleSearchSpellingMinSimilarity {
 		return false
 	}
 	for _, a := range lw {
 		for _, b := range cw {
-			if a == b || (len(a) >= 4 && strings.HasPrefix(b, a)) || (len(b) >= 4 && strings.HasPrefix(a, b)) {
+			if a == b || (utf8.RuneCountInString(a) >= 4 && strings.HasPrefix(b, a)) || (utf8.RuneCountInString(b) >= 4 && strings.HasPrefix(a, b)) {
 				return false
 			}
 		}
@@ -226,17 +233,49 @@ func titleMarkedCover(title string) bool {
 
 // latinOnlyLetters:s 里有拉丁字母、没有别的文字的字母。
 func latinOnlyLetters(s string) bool {
-	latin := 0
+	scripts, ok := titleSearchAlphabetsOf(s)
+	return ok && len(scripts) == 1 && scripts[0] == unicode.Latin
+}
+
+// titleSearchSpellingMinSimilarity:titleSearchContradicts 里两个曲名的词(titleSearchWords,去掉了虚词)连起来的编辑相似度
+// (runeSimilarity)到这个数就当同一个歌名的不同拼法(同一个外文歌名的两种拉丁转写),不算两首歌。别拿带虚词的整串比:
+// 只共享一个冠词的两个短歌名就能到 0.5。见 09 章决策 450。
+const titleSearchSpellingMinSimilarity = 0.5
+
+// titleSearchAlphabets:titleSearchContradicts 按词比的文字 —— 词与词之间用空格隔开,两个曲名一个词都不共享就是两首歌。
+var titleSearchAlphabets = []*unicode.RangeTable{unicode.Latin, unicode.Cyrillic, unicode.Greek}
+
+// titleSearchAlphabetsOf:s 里的字母用了 titleSearchAlphabets 里的哪几种文字(按 titleSearchAlphabets 的顺序)。有别的文字的
+// 字母(汉字、假名、谚文……)或者一个字母都没有时 ok 为 false。
+func titleSearchAlphabetsOf(s string) (scripts []*unicode.RangeTable, ok bool) {
 	for _, r := range s {
 		if !unicode.IsLetter(r) {
 			continue
 		}
-		if !unicode.Is(unicode.Latin, r) {
-			return false
+		i := slices.IndexFunc(titleSearchAlphabets, func(t *unicode.RangeTable) bool { return unicode.Is(t, r) })
+		if i < 0 {
+			return nil, false
 		}
-		latin++
+		if !slices.Contains(scripts, titleSearchAlphabets[i]) {
+			scripts = append(scripts, titleSearchAlphabets[i])
+		}
 	}
-	return latin > 0
+	return scripts, len(scripts) > 0
+}
+
+// titleSearchShareAlphabet:两个曲名都只用 titleSearchAlphabets 里的字母,其中一边只用一种,另一边也用了这一种。
+// 「原文 | 转写」这种两种文字并列的,对只写原文那种文字的曲名照样能比;两边各用一种不同的文字
+// (罗马字对西里尔字母)是同一首歌换了写法,不算。
+func titleSearchShareAlphabet(a, b string) bool {
+	sa, okA := titleSearchAlphabetsOf(a)
+	sb, okB := titleSearchAlphabetsOf(b)
+	if !okA || !okB {
+		return false
+	}
+	if len(sa) == 1 && slices.Contains(sb, sa[0]) {
+		return true
+	}
+	return len(sb) == 1 && slices.Contains(sa, sb[0])
 }
 
 // titleSearchWords:曲名切成小写、去变音的词,丢掉单字母和虚词(titleSearchStopWords)。
@@ -259,6 +298,7 @@ var titleSearchStopWords = map[string]bool{
 	"my": true, "me": true, "you": true, "your": true, "it": true, "is": true, "be": true, "we": true,
 	"de": true, "la": true, "el": true, "le": true, "les": true, "los": true, "las": true, "di": true, "da": true,
 	"du": true, "des": true, "un": true, "une": true,
+	"на": true, "не": true, "за": true, "по": true, "до": true, "от": true, "из": true, "та": true, "ты": true, "мы": true,
 }
 
 // titleReverseArtists:标题反查拿哪几个署名去查 —— 原串和它的头一个别名;多人合唱、feat. 署名时再加首歌手和首歌手的头一个

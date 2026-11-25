@@ -1315,6 +1315,19 @@ func looseContains(a, b string) bool {
 	return na == nb || strings.Contains(na, nb) || strings.Contains(nb, na)
 }
 
+// looseArtistContains:两个歌手名按 normLoose 归一后相等,或者较短的那个至少 2 个字、被较长的包含。各源歌手闸的宽松档用它,
+// 不直接用 looseContains:归一后只剩一个字的名字(单字母的乐队名、符号写成的别名)哪个歌手名里都找得到。见 09 章决策 450。
+func looseArtistContains(a, b string) bool {
+	short, long := normLoose(a), normLoose(b)
+	if short == "" || long == "" {
+		return false
+	}
+	if utf8.RuneCountInString(short) > utf8.RuneCountInString(long) {
+		short, long = long, short
+	}
+	return short == long || (utf8.RuneCountInString(short) >= 2 && strings.Contains(long, short))
+}
+
 // artistCreditParts splits a "多人合credit"字符串(如"Prince & The Revolution"、
 // "陶喆、卢广仲")按 逗号/斜杠/顿号/& 拆成各自的人名,裁剪空白后丢弃空段。只有真正切出
 // ≥2 段(说明分隔符确实在分隔两个人名)才算数——像"周杰伦、"这种切完只剩 1 段的,分隔符

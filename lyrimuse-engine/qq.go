@@ -950,7 +950,7 @@ const qqResponseMaxBytes = 4 << 20
 
 // qqArtistOK reports whether singer counts as an identity match for artist under
 // the given strictness. artist=="" 表示调用方本来就没有可比对的歌手名，视为通过
-// (标题匹配已经把关)。strict 用 artistMatches(逐段精确相等)；否则退化到 looseContains
+// (标题匹配已经把关)。strict 用 artistMatches(逐段精确相等)；否则退化到 looseArtistContains
 // (规整后互相包含)——比 artistMatches 宽松，但仍要求歌手名字面上沾得上边，不是零校验。
 func qqArtistOK(strict bool, singer, artist string) bool {
 	if artist == "" {
@@ -962,7 +962,7 @@ func qqArtistOK(strict bool, singer, artist string) bool {
 		// 防仿冒守卫见 lyricSourceArtistMatches 注释。
 		return lyricSourceArtistMatches(singer, artist)
 	}
-	return looseContains(singer, artist)
+	return looseArtistContains(singer, artist)
 }
 
 // qqMusicMatch 是 resolveQQMusicMatch 选中同一个 mid 时顺带就已经拿到的
@@ -1027,7 +1027,7 @@ func qqGateCandidates(ctx context.Context, items []qqSearchItem, artist, title, 
 	}
 	cands := qqCollectCandidates(items, artist, title, true)
 	if len(cands) == 0 {
-		cands = qqCollectCandidates(items, artist, title, false) // artistMatches 太严格(跨平台歌手名写法不同)时放宽成 looseContains,但仍要求歌手名沾边
+		cands = qqCollectCandidates(items, artist, title, false) // artistMatches 太严格(跨平台歌手名写法不同)时放宽成 looseArtistContains,但仍要求歌手名沾边
 	}
 	if len(cands) == 0 {
 		cands = qqFallbackCandidates(items, artist, title, album, durationSecs, func() string { return qqArtistAlias(ctx, artist) })
@@ -1340,7 +1340,7 @@ func resolveQQMusicMatchFromSearch(ctx context.Context, artist, title, album str
 		items, degraded = qqSearchSongs(ctx, searchTitleVariants(title), title)
 		titleDegraded = titleDegraded || degraded
 	}
-	// strict 档用 artistMatches(要求逗号/&等分隔的每一段都精确相等);strict 一无所获时放宽成 looseContains 重试 —— 但绝不完全
+	// strict 档用 artistMatches(要求逗号/&等分隔的每一段都精确相等);strict 一无所获时放宽成 looseArtistContains 重试 —— 但绝不完全
 	// 跳过校验:完全不查歌手会让标题撞上、歌手完全不相干的翻唱/仿冒账号蒙混过关、链接指向错误的人(同 match.go artistMatches 注释)。
 	if lyricSearchItemsTap != nil {
 		lyricSearchItemsTap("qq", artist, title, album, durationSecs, items)
