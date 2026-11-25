@@ -1801,7 +1801,8 @@ public final class LocalPlaybackSource: ObservableObject {
         return now.timeIntervalSince(capturedAt) > staleCaptureSecs
     }
 
-    /// 按设备 UID 学到的领先量表。lazy:第一次用到时从 UserDefaults 读,顺带迁移旧的单值键。
+    /// 按设备 UID 学到的领先量表。lazy:第一次用到时从 UserDefaults 读,顺带把旧的单值键迁给 `currentOutputRoute`
+    /// (读到这张表的路径都先确认了它不为 nil)。别在这里现查 `env.outputRoute()`:它在主线程同步问 CoreAudio,见 15 章决策 135。
     private lazy var probeLeadByDevice: [String: Double] = {
         var table: [String: Double] = [:]
         if let json = env.defaults.string(forKey: Self.probeLeadByDeviceDefaultsKey),
@@ -1811,7 +1812,7 @@ public final class LocalPlaybackSource: ObservableObject {
         }
         if env.defaults.object(forKey: Self.legacyProbeLeadDefaultsKey) != nil {
             let legacy = env.defaults.double(forKey: Self.legacyProbeLeadDefaultsKey)
-            if table.isEmpty, let route = env.outputRoute() {
+            if table.isEmpty, let route = currentOutputRoute {
                 table[route.uid] = legacy
                 logger.notice("probe lead: migrated legacy value \(legacy, format: .fixed(precision: 3)) to device \(route.name, privacy: .private)")
             }

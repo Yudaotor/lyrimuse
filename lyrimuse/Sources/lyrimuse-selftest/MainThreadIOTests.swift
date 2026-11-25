@@ -812,6 +812,9 @@ func runMainThreadIOTests() {
                     true, "输出链路(契约): 换了设备时主线程只拿读好的设备,不自己再问 CoreAudio")
         expectEqual(sourceHas(sourceBody("private init() {", in: playback), "outputRoute()"), false,
                     "输出链路(契约): 线上实例建出来时不在主线程上读输出设备,等 startObserving 在后台送第一份")
+        let leadTable = sourceBody("private lazy var probeLeadByDevice: [String: Double] = {", in: playback)
+        expectEqual(sourceHas(leadTable, "let route = currentOutputRoute {") && !sourceHas(leadTable, "outputRoute()"), true,
+                    "输出链路(契约): 领先量表迁移旧单值键时用读好的设备,不在主线程上现问 CoreAudio")
 
         // 全仓的 CoreAudio 属性监听都不派到主队列上。
         var registrations: [String] = []

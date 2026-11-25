@@ -674,7 +674,7 @@ public final class BrowserPositionProbe: @unchecked Sendable {
                 Self.logger.notice("identify: could not read page titles from \(host, privacy: .public)")
                 return
             }
-            let pages = Self.parseIdentifyOutput(result.stdoutText)
+            let pages = Self.parseIdentifyOutput(result.stdoutText, bundleID: host)
             guard let platformID = Self.platformMatchingTitle(title, pages: pages) else {
                 Self.logger.notice("identify: no single platform reports the current title (\(pages.count, privacy: .public) tabs)")
                 return
@@ -722,13 +722,13 @@ public final class BrowserPositionProbe: @unchecked Sendable {
     }
 
     /// 解析 `buildIdentifyScript` 的输出:一行一枚标签页,`<platformID>:<title>`。标题为空的行
-    /// (页面没设 mediaSession)丢掉。
-    public static func parseIdentifyOutput(_ raw: String) -> [PageTitle] {
+    /// (页面没设 mediaSession)丢掉。标题解不解 JSON 按 `bundleID` 定(`BrowserTabProbeScript.decodedOutput(_:bundleID:)`)。
+    public static func parseIdentifyOutput(_ raw: String, bundleID: String) -> [PageTitle] {
         raw.split(whereSeparator: \.isNewline).compactMap { line in
             let parts = line.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2, !parts[0].isEmpty,
                   !parts[1].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-            let title = BrowserTabProbeScript.decodedOutput(String(parts[1]))
+            let title = BrowserTabProbeScript.decodedOutput(String(parts[1]), bundleID: bundleID)
             guard !title.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
             return PageTitle(platformID: String(parts[0]), title: title)
         }

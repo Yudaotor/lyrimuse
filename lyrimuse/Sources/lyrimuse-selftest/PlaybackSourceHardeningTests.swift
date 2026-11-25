@@ -1546,7 +1546,7 @@ private func webProbeTitleGuardTests() {
 
 /// Arc 的 `execute javascript` 把返回值按 JSON 编码交回(外面一对引号,控制字符、`<`、换行、反斜杠写成转义),02 章决策 291。
 private func arcJSONOutputTests() {
-    let D = BrowserTabProbeScript.decodedOutput
+    let D: (String) -> String = BrowserTabProbeScript.decodedOutput
     let us = "\u{1f}", rs = "\u{1e}"
     // osascript 原样打出的 Arc 输出(实测形状:大写十六进制的 \u001F、<)。
     let arcQueue = #""0\u001FNever Gonna Give You Up\u001FRick Astley\u001F\u001F3:34\u001FdQw4w9WgXcQ\u001FMUSIC_VIDEO_TYPE_OMV\u001E1\u001FA < B\u001FX\u001FAlbum\u001F3:41\u001FVBssFzSx6sI\u001FMUSIC_VIDEO_TYPE_ATV""# + "\n"
@@ -1580,14 +1580,22 @@ private func arcJSONOutputTests() {
                 "Arc 输出: 模板去掉前缀、补回引号后解得开")
     let probeScriptSource = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/BrowserTabProbeScript.swift").path,
                                           encoding: .utf8)) ?? ""
-    expectEqual(sourceHas(probeScriptSource, "return decodedOutput(result.stdoutText)"), true,
-                "Arc 输出: run 交回前统一解开")
+    expectEqual(sourceHas(probeScriptSource, "return decodedOutput(result.stdoutText, bundleID: bundleID)"), true,
+                "Arc 输出: run 交回前按浏览器解开")
+    // 只有 Arc 一系解 JSON:别的浏览器整段包在引号里的原样字符串(标题 "Heroes")保留引号。
+    let arc = BrowserTabFocus.arcBundleID
+    let quoted = "\"Heroes\"\n"
+    expectEqual(BrowserTabProbeScript.decodedOutput(quoted, bundleID: "com.google.Chrome"), quoted, "原样输出: Chrome 整段带引号的不解")
+    expectEqual(BrowserTabProbeScript.decodedOutput(quoted, bundleID: "com.apple.Safari"), quoted, "原样输出: Safari 整段带引号的不解")
+    expectEqual(BrowserTabProbeScript.decodedOutput(#""\"Heroes\"""#, bundleID: arc), "\"Heroes\"", "Arc 输出: 按浏览器解开")
+    expectEqual(BrowserPositionProbe.parseIdentifyOutput("youtubeMusic:" + quoted, bundleID: "com.google.Chrome").map(\.title),
+                ["\"Heroes\""], "原样输出: Chrome 标签页标题的引号保留")
     // 广告页翻台前:Arc 交回带引号的 "AD"。
     let arcFocus = BrowserTabFocus.focusScript(bundleID: BrowserTabFocus.arcBundleID, family: .chromium, hostMarker: "music.youtube.com",
                                                avoidFrontWindow: false, eventTimeoutSeconds: 1)
     expectEqual(arcFocus.contains("if r is \"AD\" or r is (quote & \"AD\" & quote) then"), true, "Arc 输出: 广告页认带引号的 AD")
     // 标签页标题、进度读数。
-    expectEqual(BrowserPositionProbe.parseIdentifyOutput("youtubeMusic:\"A \\u003C B \\\"x\\\"\"\nspotifyWeb:\"\"\n").map(\.title),
+    expectEqual(BrowserPositionProbe.parseIdentifyOutput("youtubeMusic:\"A \\u003C B \\\"x\\\"\"\nspotifyWeb:\"\"\n", bundleID: arc).map(\.title),
                 ["A < B \"x\""], "Arc 输出: 标签页标题解开、空标题丢掉")
     expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "\"12.5|0\"\n")?.seconds, 12.5, "Arc 输出: 进度读数照常")
 }

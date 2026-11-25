@@ -114,13 +114,24 @@ public enum BrowserTabProbeScript {
     ///
     /// Arc 的 `execute javascript` 把返回值按 JSON 编码交回:字符串外面一对双引号,里面的 `"` `\` 换行、控制字符(队列的
     /// 字段 / 记录分隔符 US、RS)、`<`、U+2028 / U+2029 都写成转义;Chrome / Edge / Brave 和 Safari 交回原样的字符串。
-    /// 整段是一个合法的 JSON 字符串就解开,否则原样返回。见 02 章决策 291。
+    /// 整段是一个合法的 JSON 字符串就解开,否则原样返回。只对 `encodesResultsAsJSON` 的浏览器用:别的浏览器交回的原样
+    /// 字符串整段包在引号里(标题 `"Heroes"`)也是合法 JSON,解开会剥掉页面上本来就有的引号。见 02 章决策 291、303。
     public static func decodedOutput(_ raw: String) -> String {
         let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard s.count >= 2, s.hasPrefix("\""), s.hasSuffix("\""),
               let decoded = try? JSONSerialization.jsonObject(with: Data(s.utf8), options: [.fragmentsAllowed]) as? String
         else { return raw }
         return decoded
+    }
+
+    /// 这个浏览器的 `execute javascript` 是否把返回值按 JSON 编码交回(Arc 一系)。
+    public static func encodesResultsAsJSON(bundleID: String) -> Bool {
+        bundleID.hasPrefix("company.thebrowser.")
+    }
+
+    /// 按浏览器还原 JS 交回的字符串:按 JSON 编码交回的那一系解开,别的原样返回。
+    public static func decodedOutput(_ raw: String, bundleID: String) -> String {
+        encodesResultsAsJSON(bundleID: bundleID) ? decodedOutput(raw) : raw
     }
 
     /// 拼出那段 AppleScript。公开只为让各探针的 selftest 能对它做文本断言。
@@ -220,6 +231,6 @@ public enum BrowserTabProbeScript {
                                              timeout: processTimeout),
               result.succeeded
         else { return nil }
-        return decodedOutput(result.stdoutText)
+        return decodedOutput(result.stdoutText, bundleID: bundleID)
     }
 }

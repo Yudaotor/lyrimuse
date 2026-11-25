@@ -2660,7 +2660,7 @@ func runPlaybackPositionTests() {
                                             pages: [spo, P.PageTitle(platformID: "youtubeMusic", title: "Chicken Fried")]),
                     nil, "来源角标: 两个平台都开着这首 → 不下结论")
         expectEqual(P.platformMatchingTitle("", pages: [ytm]), nil, "来源角标: 当前标题为空 → 不下结论")
-        expectEqual(P.parseIdentifyOutput("youtubeMusic:A: B\nspotifyWeb:\n\nspotifyWeb:C\n"),
+        expectEqual(P.parseIdentifyOutput("youtubeMusic:A: B\nspotifyWeb:\n\nspotifyWeb:C\n", bundleID: "com.google.Chrome"),
                     [P.PageTitle(platformID: "youtubeMusic", title: "A: B"), P.PageTitle(platformID: "spotifyWeb", title: "C")],
                     "来源角标: 解析认平台输出(标题里的冒号保留、空标题丢掉)")
 

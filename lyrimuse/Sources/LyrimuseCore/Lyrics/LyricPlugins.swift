@@ -635,6 +635,8 @@ public enum LyricPluginRedaction {
         (#"plugins/[A-Za-z0-9._-]+"#, "plugins/plugin"),
         // 脚本自己打的日志(引擎 pluginhostapi.go 的 `lyrics: plugin <id> [<级别>] <正文>`):正文是脚本写的,可能带它的主机和网址,只留级别。
         (#"lyrics: plugin [^\s\[]+ \[([a-z]+)\](?:\\"|[^"\n])*"#, "lyrics: plugin plugin [$1]"),
+        // 宿主 stderr 转进引擎日志的脚本异常(plugin-host runtime.go 的 settle):异常文本是脚本写的,同上只留类别。
+        (#"(host stderr: uncaught exception outside the plugin's entry points)(?:\\"|[^"\n])*"#, "$1"),
     ].compactMap { pattern, template in
         (try? NSRegularExpression(pattern: pattern)).map { ($0, template) }
     }

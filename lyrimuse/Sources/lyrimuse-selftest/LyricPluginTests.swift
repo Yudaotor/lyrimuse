@@ -223,11 +223,14 @@ private func lyricPluginPrivacy() {
     let engineLog = #"""
     time=t level=INFO msg="lyrics: plugin directory \"com.example.zqxjidmark-gone\" not loaded: disabled "
     time=t level=INFO msg="lyrics: plugin com.example.zqxjidmark-gone [warn] GET https://zqxjhostmark-gone.example.org/q?t=\"zqxjnamemark\" failed" src=lrclib
+    time=t level=INFO msg="lyrics: plugin:com.example.zqxjidmark-gone host stderr: uncaught exception outside the plugin's entry points: Error: GET https://zqxjhostmark-gone.example.org/q?t=\\\"zqxjnamemark\\\" failed" src=lrclib
     """#
     let redactedLog = LyricPluginRedaction.redact(engineLog, tokens: [])
     for mark in marks {
         expectEqual(redactedLog.contains(mark), false, "诊断包: 已删插件留在引擎日志里的 \(mark) 也抹掉")
     }
+    expectEqual(redactedLog.contains(#"msg="lyrics: plugin host stderr: uncaught exception outside the plugin's entry points" src=lrclib"#), true,
+                "诊断包: 宿主 stderr 里的脚本异常只留类别,之后的字段照留")
     expectEqual(redactedLog.contains(#"msg="lyrics: plugin directory \"plugin\" not loaded: disabled ""#), true,
                 "诊断包: logfmt 转义引号里的目录名换成 plugin,原因照留")
     expectEqual(redactedLog.contains(#"msg="lyrics: plugin plugin [warn]" src=lrclib"#), true,
