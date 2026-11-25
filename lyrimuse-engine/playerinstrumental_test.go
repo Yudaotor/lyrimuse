@@ -391,7 +391,7 @@ func TestPlayerInstrumentalSignalsAreWired(t *testing.T) {
 	// QQ、汽水、Apple Music 三路的信号在各自的 Resolve 里;Apple 那一路「能不能用播放器的信号」经环境读,要 privPlayerNoVocals。
 	for file, needles := range map[string][]string{
 		"qq.go": {
-			"qqNoVocals := qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic",
+			"qqNoVocals := !qqOtherRecording && qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic",
 			"instrumental: qqInstrumental, noVocals: qqNoVocals,",
 		},
 		"soda.go": {

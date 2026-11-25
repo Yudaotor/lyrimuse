@@ -118,7 +118,7 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 	env.PublishTrackID(qqMid)
 	var lyr, yrc, tr, roma string
 	var qqDur float64
-	var qqInstrumental, qqNoLyrics, qqPlainOnly bool
+	var qqInstrumental, qqNoLyrics, qqPlainOnly, qqOtherRecording bool
 	var qqCover string
 	// qqOnDevice:逐字那一轨读自本机缓存。整行接口那份照旧联网取,所以只在有逐字时算本机。
 	var qqOnDevice bool
@@ -163,13 +163,30 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 		if qqDur <= 0 {
 			qqDur = qqSongMetaCachedOnly(qqMid).interval
 		}
+		// 挑中那条自报的时长跟本地对不上:是另一次录音,词、逐字、纯音乐和有曲无词的结论都不交;身份、封面、链接、曲目 ID
+		// 照旧是它的。管住所有挑选路径(搜索、专辑路线、smartbox、后备闸)。见 09 章决策 451。
+		if !qqLyricDurationFits(q.DurationSecs, qqDur, env) {
+			log.Printf("lyrics: qq %s reports %.1fs against local %.1fs — another recording, lyrics not used", qqMid, qqDur, q.DurationSecs)
+			lyr, yrc, tr, roma = "", "", "", ""
+			qqInstrumental, qqNoLyrics, qqPlainOnly, qqOnDevice = false, false, false, false
+			qqOtherRecording = true
+		}
 	}
 	// language 跟 qqDur 同一个只读缓存、同一条"QRC 那步走通时这里是热的"理由,见上面
 	// qqDur 那行注释——不为它单独发请求。
 	qqMeta := qqSongMetaCachedOnly(qqMid)
 	qqLang := qqCanonicalLanguage(qqMeta)
-	qqNoVocals := qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic
+	qqNoVocals := !qqOtherRecording && qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic
 	return SourceResult{lyr: lyr, yrc: yrc, tr: tr, roma: roma, matchTitle: match.title, matchArtist: match.artist, matchAlbum: match.album, matchCover: qqCover, srcDur: qqDur, language: qqLang, instrumental: qqInstrumental, noVocals: qqNoVocals, trackFoundNoLyrics: qqTrackFoundNoLyrics(qqNoLyrics, lyr, yrc), identityFromLocalClient: match.fromLocalLibrary, plainOnly: qqPlainOnly, onDevice: qqOnDevice, trackIDs: qqTrackIDs(qqMid)}
+}
+
+// qqLyricDurationFits:QQ 挑中那条自报的时长 src 跟本地 local 对得上 sourceDurationFits(哪边不知道都算对得上)。正在放的
+// 是 QQ 音乐、本地时长落在试听范围(qqTrialMinSecs～qqTrialMaxSecs)里时不比:换不回整首时长的试听,本地报的是 60 秒。
+func qqLyricDurationFits(local, src float64, env RoundEnv) bool {
+	if sourceDurationFits(local, src) {
+		return true
+	}
+	return env.ForPlayingTrack && env.PlayingPlayer() == playerQQMusic && local >= qqTrialMinSecs && local <= qqTrialMaxSecs
 }
 
 // qqSmartboxItem is one suggestion from smartbox_new.fcg (mid + song name +
