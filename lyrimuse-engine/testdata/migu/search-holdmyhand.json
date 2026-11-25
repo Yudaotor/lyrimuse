@@ -1,0 +1,104 @@
+{
+ "code": "000000",
+ "songResultData": {
+  "result": [
+   {
+    "name": "Hold My Hand",
+    "copyrightId": "6005973YAWF",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/62/zw/0f8c487b88ea439788bc9ec12c9f4baa",
+    "trcUrl": "",
+    "mrcurl": "https://d.musicapp.migu.cn/data/oss/resource/00/48/s3/15130075b5d949e58fd3ded6ab487416",
+    "singers": [
+     {
+      "name": "Michael Jackson"
+     },
+     {
+      "name": "Akon"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1140269394",
+      "name": "Michael"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3416609",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8541207",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1708491",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3416609",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8541207",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "Hold My Hand纯音乐",
+    "copyrightId": "6005861K3FK",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/48/ts/18e41378313c4d5589273b7e2ae736d5",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "Akon & Michael Jackson"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1140834911",
+      "name": "The Usual R&B Suspects 2"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3427476",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8568374",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1713924",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3427476",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8568374",
+      "fileType": "mp3"
+     }
+    ]
+   }
+  ]
+ }
+}

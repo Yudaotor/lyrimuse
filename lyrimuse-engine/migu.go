@@ -40,7 +40,8 @@ import (
 // 搜索结果没有时长字段,时长用恒定码率 MP3 的文件大小估(miguSearchItem.durationSecs),估出的时长跟本地对不上
 // (sourceDurationFits)的不收,选中那条的时长交给打分层。`albums` 对不少曲目为空,
 // 专辑参与身份闸时按空处理。逐字轨来自
-// 搜索结果里的 `mrcurl`(加密的 MRC 文件),只给选中的那一条拉,解密与转换见 migumrc.go。
+// 搜索结果里的 `mrcurl`(加密的 MRC 文件),只给选中的那一条拉,解密与转换见 migumrc.go;LRC 只有纯文本、MRC 解得开的那条,
+// 整行歌词从逐字压出来(见 resolveMiguLyric)。
 //
 // 合规提醒:这是网页/客户端接口、非公开 API 文档,"可能随时失效、要求验证码或发生变更"
 // ——跟 kuwo.go 同一类风险,不是新引入一种风险类别。healthcheck 走
@@ -54,9 +55,11 @@ type miguResult struct {
 	cover string
 	// durationSecs:选中那条估出来的时长(秒),0 = 估不出来。见 miguSearchItem.durationSecs。
 	durationSecs float64
-	// plainOnly:选中的那条只有纯文本、没有时间戳,lyrics 装的就是纯文本。语义同
+	// plainOnly:选中的那条只有纯文本、没有时间戳,lyrics 装的就是纯文本(经 untimedLyricsText 整理)。语义同
 	// deezerResult.plainOnly:分数恒 -1,只有用户在弹窗里手点才采用;这时不带译文和逐字轨。
 	plainOnly bool
+	// instrumental:选中的那条歌词文件是纯音乐占位(isInstrumentalPlaceholderLyric),lyrics 为空。
+	instrumental bool
 }
 
 var (
@@ -71,7 +74,8 @@ func (p miguProvider) Descriptor() *ProviderDescriptor { return p.desc }
 
 func (p miguProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
 	r := miguLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
-	return SourceResult{lyr: r.lyrics, yrc: r.yrc, tr: r.tr, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, plainOnly: r.plainOnly}
+	return SourceResult{lyr: r.lyrics, yrc: r.yrc, tr: r.tr, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
+		srcDur: r.durationSecs, plainOnly: r.plainOnly, instrumental: r.instrumental}
 }
 
 func miguLyric(ctx context.Context, artist, title, album string, durationSecs float64) miguResult {
@@ -436,8 +440,10 @@ const miguMaxCandidatesToFetch = 3
 // resolveMiguLyric:①搜索(单次请求,10 条;挑不出候选时只用歌名再搜一次,两次都挑不出时才用按别名认的,见 miguAliasCandidate);
 // ②身份闸、时长闸淘汰、保持原序;③取前几条**并发**拉
 // LRC;④剥完头之后不是真同步的(isTimedLRC)先放一边;⑤按名次(不是"谁先拉完")挑第一份
-// 同步的;⑥选中那条有 trcUrl 就再拉译文(同样剥头、同样要求同步;拉不到只是没有译文,不影响
-// 正文);⑦一份同步的都没有时,按名次退回第一份纯文本(plainOnly),口径同 deezer 的纯文本回退。
+// 同步的,LRC 只有纯文本、带 mrcurl 的那一名轮到它时拉 MRC,解得出带时间轴的逐字就从逐字压出整行歌词,算它同步(见 09 章决策 454);
+// ⑥选中那条有 trcUrl 就再拉译文(同样剥头、同样要求同步;拉不到只是没有译文,不影响
+// 正文);⑦一份同步的都没有时,按名次退回第一份纯文本(plainOnly,经 untimedLyricsText 整理,整理后不剩正文的不算)
+// 或纯音乐占位(instrumental),口径同网易云、QQ 的纯文本。
 func resolveMiguLyric(ctx context.Context, artist, title, album string, durationSecs float64) miguResult {
 	var candidates, aliasCandidates []miguSearchItem
 	for _, q := range miguSearchQueries(artist, title) {
@@ -469,7 +475,10 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 
 	type fetched struct {
 		lrc, plain string
-		failed     bool
+		// untimed:LRC 取到了、没有时间戳(不是纯音乐占位);plain 是整理后的正文,可能为空。
+		untimed      bool
+		instrumental bool
+		failed       bool
 	}
 	fetchedByRank := make([]fetched, len(candidates))
 	var wg sync.WaitGroup
@@ -482,10 +491,14 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 				fetchedByRank[rank].failed = true
 				return
 			}
-			if isTimedLRC(lrc) {
+			switch {
+			case isTimedLRC(lrc):
 				fetchedByRank[rank].lrc = lrc
-			} else if strings.TrimSpace(lrc) != "" {
-				fetchedByRank[rank].plain = lrc
+			case isInstrumentalPlaceholderLyric(lrc):
+				fetchedByRank[rank].instrumental = true
+			case strings.TrimSpace(lrc) != "":
+				fetchedByRank[rank].untimed = true
+				fetchedByRank[rank].plain = untimedLyricsText(lrc)
 			}
 		}(i, it)
 	}
@@ -506,11 +519,15 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 		if f.failed {
 			noteLyricSubFetchFailure(ctx)
 		}
-		if f.lrc == "" {
+		it := candidates[rank]
+		lrc, yrc := f.lrc, ""
+		if lrc == "" && f.untimed {
+			lrc, yrc = miguLyricsFromMRC(ctx, it.MrcURL)
+		}
+		if lrc == "" {
 			continue
 		}
-		it := candidates[rank]
-		r := build(it, f.lrc, false)
+		r := build(it, lrc, false)
 		if u := strings.TrimSpace(it.TrcURL); u != "" {
 			tr, err := miguFetchLRC(ctx, u)
 			if err != nil {
@@ -519,15 +536,36 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 				r.tr = tr
 			}
 		}
-		r.yrc = miguFetchMRCYRC(ctx, it.MrcURL)
+		if yrc == "" {
+			yrc = miguFetchMRCYRC(ctx, it.MrcURL)
+		}
+		r.yrc = yrc
 		return r
 	}
 	for rank, f := range fetchedByRank {
+		it := candidates[rank]
+		if f.instrumental {
+			return miguResult{title: it.Name, artist: it.artistName(), album: it.albumName(), durationSecs: it.durationSecs(), instrumental: true}
+		}
 		if f.plain != "" {
-			return build(candidates[rank], f.plain, true)
+			return build(it, f.plain, true)
 		}
 	}
 	return miguResult{}
+}
+
+// miguLyricsFromMRC:LRC 只有纯文本的那条,拉它的 MRC,解得出逐字就把逐字压成整行歌词(yrcToLineLRC),两份一起交;
+// 没有 mrcurl、没取到、解不开或压出来不算带时间轴的歌词(isTimedLRC)时都是空串。
+func miguLyricsFromMRC(ctx context.Context, url string) (lrc, yrc string) {
+	yrc = miguFetchMRCYRC(ctx, url)
+	if yrc == "" {
+		return "", ""
+	}
+	lrc = yrcToLineLRC(yrc)
+	if !isTimedLRC(lrc) {
+		return "", ""
+	}
+	return lrc, yrc
 }
 
 // ---- 备用搜索:jadeite 的另一套搜索服务 ----

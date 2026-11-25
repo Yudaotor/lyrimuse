@@ -174,13 +174,13 @@ func TestMiguProviderMatchesHandwrittenRound(t *testing.T) {
 			wantRequests: 4,
 		},
 		{
-			name: "只有纯文本:标 plainOnly,不取译文", artist: artist, title: title, album: album, durationSecs: 200,
+			name: "只有纯文本:先拉 MRC(只解出两行,不用),标 plainOnly,不取译文", artist: artist, title: title, album: album, durationSecs: 200,
 			handle: with(func(f *miguParityFake) {
-				f.files["/l/1.lrc"] = parityOK("@migu music@\n@migu music@\nline one\nline two\n")
+				f.files["/l/1.lrc"] = parityOK("@migu music@\n@migu music@\nline one\nline two\nline three\n")
 			}),
-			wantRequests: 3, wantLyrics: true,
+			wantRequests: 4, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if !o.result.plainOnly || o.result.lyr != "line one\nline two\n" || o.result.tr != "" {
+				if !o.result.plainOnly || o.result.lyr != "line one\nline two\nline three" || o.result.yrc != "" || o.result.tr != "" {
 					t.Errorf("应交纯文本、不带译文:%+v", o.result)
 				}
 			},

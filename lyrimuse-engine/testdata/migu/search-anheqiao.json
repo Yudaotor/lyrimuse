@@ -1,0 +1,343 @@
+{
+ "code": "000000",
+ "songResultData": {
+  "result": [
+   {
+    "name": "宋冬野-安和桥（放空版）",
+    "copyrightId": "13314600431",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5z/l1/9a1e1aead1b44e47a43969f57f5b2ee6",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "鳄鱼"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "4657112",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "11642464",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2328742",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "4657112",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "11642464",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "宋冬野-安和桥（DJ阿智 remix）",
+    "copyrightId": "13260402683",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/63/p9/da94aba24dd643858ecda94e34b3a3a7",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "大方的摇竹"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3533220",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8832733",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1766796",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3533220",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8832733",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "宋冬野-安和桥（DJ阿智 remix）",
+    "copyrightId": "13045802919",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/63/jd/438446edfbd340a7a71e3fad585683d1",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "初宸"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3483064",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8707345",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1741718",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3483064",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8707345",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "宋冬野《安和桥》钢琴弹奏（落日飞车版）",
+    "copyrightId": "13609900283",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/61/7h/50af154eaf3b4001a0c531a4e02f1ae0",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "宏宏"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "4451476",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "11128374",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2225924",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "4451476",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "11128374",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "安和桥",
+    "copyrightId": "69086700852",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/62/zn/bbe58482b3134f7ab3893312e2d3680f",
+    "trcUrl": "",
+    "mrcurl": "https://d.musicapp.migu.cn/data/oss/resource/00/5u/82/50d40d068beb4c92a9a40ba3afbd8c5a",
+    "singers": [
+     {
+      "name": "宋冬野"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1000590155",
+      "name": "安和桥北"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "4017216",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "10042725",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "2008794",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "4017216",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "10042725",
+      "fileType": "mp3"
+     }
+    ],
+    "songAliasName": "",
+    "translateName": ""
+   },
+   {
+    "name": "宋冬野-安河桥",
+    "copyrightId": "13035903920",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/5y/dg/760b4849b1d14047bdaad2db04d03c04",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "林欣"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "6323515",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "15808472",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "3161944",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "6323515",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "15808472",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "安和桥（Cover 宋冬野）",
+    "copyrightId": "13326202122",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/63/g7/c4d4aab524dc4d089f8c4bbc7c9bb5bb",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "李彬"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3616393",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "9040668",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1808383",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3616393",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "9040668",
+      "fileType": "mp3"
+     }
+    ]
+   },
+   {
+    "name": "安和桥唢呐版 (翻自 宋冬野)",
+    "copyrightId": "14503400258",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/63/e4/bafa4cc1779948c3a505894e36951ea4",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "DJ老晋"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "690678",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "1726381",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "345525",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "690678",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "1726381",
+      "fileType": "mp3"
+     }
+    ]
+   }
+  ]
+ }
+}

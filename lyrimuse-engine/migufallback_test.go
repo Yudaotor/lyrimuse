@@ -77,7 +77,7 @@ func TestMiguFallsBackToTitleOnlySearch(t *testing.T) {
 
 // 前几条都只有纯文本时退回第一份纯文本、标 plainOnly;有一份同步的就用同步的,哪怕它名次靠后。
 func TestMiguFallsBackToPlainText(t *testing.T) {
-	const plain = "@migu music@\n@migu music@\nline one\nline two\n"
+	const plain = "@migu music@\n@migu music@\nline one\nline two\nline three\n"
 	const search = `{"code":"000000","songResultData":{"result":[` +
 		`{"name":"Hit the Wall","singers":[{"name":"Gracie Abrams"}],"lyricUrl":"https://d.musicapp.migu.cn/l/p.lrc","trcUrl":"https://d.musicapp.migu.cn/l/tr.lrc"},` +
 		`{"name":"Hit the Wall","singers":[{"name":"Gracie Abrams"}],"lyricUrl":"https://d.musicapp.migu.cn/l/SECOND.lrc"}]}}`
@@ -86,7 +86,7 @@ func TestMiguFallsBackToPlainText(t *testing.T) {
 		wantLyrics   string
 		wantPlain    bool
 	}{
-		{"只有纯文本", plain, "line one\nline two\n", true},
+		{"只有纯文本", plain, "line one\nline two\nline three", true},
 		{"名次靠后的同步歌词优先", miguFakeLRC, miguFakeLRC, false},
 	}
 	for _, c := range cases {

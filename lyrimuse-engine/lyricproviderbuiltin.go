@@ -116,10 +116,12 @@ func builtinLyricProviderList() []LyricProvider {
 		Name: lyricSourceMigu, Order: 8, TieRank: 7, DefaultPriorityRank: 8,
 		// 搜索 pd.musicapp.migu.cn、歌词文件 d.musicapp.migu.cn 都归这一源。
 		Hosts:           []HostRule{{"migu.cn", hostWithSubdomains}},
-		ParenBackground: true, InstrumentalRank: 4,
+		ParenBackground: true, InstrumentalRank: 4, PlainText: plainTextLast,
+		// 纯文本里常带「歌名 - 歌手」抬头、有的只有中文译文,别家有纯文本时用别家的。歌词文件是纯音乐占位时不交正文、明说纯音乐
+		// (miguResult.instrumental);带时间轴的那份只有占位和署名时由 instrumentalPlaceholder 认。
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldSourceDuration | fieldAlbum | fieldCover | fieldPlainText,
-			Translation: translationFixed, TranslationLang: "zh", Instrumental: instrumentalPlaceholder,
+			Translation: translationFixed, TranslationLang: "zh", Instrumental: instrumentalDeclared | instrumentalPlaceholder,
 		},
 		PeerGroup: peerGroupChinese,
 	}, 0)})

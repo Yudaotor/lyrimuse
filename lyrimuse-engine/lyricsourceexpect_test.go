@@ -260,7 +260,7 @@ func expectedPlainTextFallbackFromScored(scored []scoredLyricCandidateResult) (l
 		if !c.PlainTextOnly || c.Lyrics == "" {
 			continue
 		}
-		if c.Source == "netease" || c.Source == "qq" {
+		if c.Source == "netease" || c.Source == "qq" || c.Source == "migu" {
 			if last.Lyrics == "" {
 				last = c
 			}
@@ -382,7 +382,7 @@ var lyricSourceCandidateShapes = map[string]lyricSourceCandidateShape{
 	lyricSourceLRCLIB:        {reads: "逐字 读音 自报曲长 专辑 纯文本", baked: "strip", instrumental: "明说"},
 	lyricSourceLyricFind:     {reads: "自报曲长 专辑 封面 本机身份 纯文本", baked: "strip"},
 	lyricSourceKuwo:          {reads: "逐字 自报曲长 专辑 封面 本机身份", baked: "adopt"},
-	lyricSourceMigu:          {reads: "逐字 自报曲长 专辑 封面 纯文本", translation: "zh", instrumental: "占位句"},
+	lyricSourceMigu:          {reads: "逐字 自报曲长 专辑 封面 纯文本", translation: "zh", instrumental: "明说 占位句"},
 	lyricSourceDeezer:        {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC 作者", translation: "target"},
 	lyricSourceAppleMusic:    {reads: "逐字 读音 自报曲长 专辑 封面 本机身份 纯文本 ISRC 背景人声轨 作者", translation: "declared"},
 	lyricSourceSoda:          {reads: "逐字 自报曲长 专辑 封面 本机身份", translation: "zh", instrumental: "有曲无词兜底"},
