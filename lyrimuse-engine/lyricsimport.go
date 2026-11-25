@@ -199,10 +199,30 @@ var (
 	lyricsImportRestoreKeys map[string]bool
 )
 
-// 返回值 = 这一轮真正被文件改写的条目 key(只要条数的调用方取 len)。调用方(main.go)据此让启动期迁移
-// 补扫这几条:用户手改 lyrics/ 里的文件是**外来数据**入口,改过的条目得让后面那些存量迁移再过一遍
-// (见 startupmigration.go 的 recheckMigrationsFor)。老调用点忽略返回值即可,行为不变。
+// 返回值 = 这一轮真正被文件改写的条目 key(只要条数的调用方取 len)。老调用点忽略返回值即可,行为不变。
 func importLyricsFromFiles() []string { return importLyricsFromDir(lyricsDir()) }
+
+// importLyricsFromFilesForRecheck:启动那次导入(main.go),同 importLyricsFromFiles,交回的是要让启动期迁移补扫的条目
+// (见 startupmigration.go 的 recheckMigrationsFor):用户手改 lyrics/ 里的文件是**外来数据**入口,改过的条目得让后面那些
+// 存量迁移再过一遍。正文小文件缺了、拿导出之后没动过的文件补回来的不算:补回的是引擎自己导出的那一份,不是外来数据;
+// 算进去的话,冠军整类重选的迁移(09 章决策 438、441)会把运行期又选回来的同一份歌词再清一遍。见 09 章决策 444。
+func importLyricsFromFilesForRecheck() []string {
+	adopted, restored := importLyricsRun(lyricsDir(), true, true)
+	if len(restored) == 0 {
+		return adopted
+	}
+	skip := make(map[string]bool, len(restored))
+	for _, k := range restored {
+		skip[k] = true
+	}
+	var keys []string
+	for _, k := range adopted {
+		if !skip[k] {
+			keys = append(keys, k)
+		}
+	}
+	return keys
+}
 
 // importLyricsFromDir 同 importLyricsFromFiles,只是扫的是指定目录。热切换歌词文件夹时先导入
 // 新目录、再把 lyricsDir 指过去(见 lyricsdirswitch.go)。
@@ -216,14 +236,20 @@ func importLyricsFrom(dir string, persist bool) []string {
 // importLyricsFromOpts:cleanTemps 决定清不清歌词临时文件 —— 只在还没有别的写入方的时候清(启动、刚切过去的新目录)。
 // 常驻进程运行中的导入(从快照恢复)要传 false:另一轮导出可能正写到一半。
 func importLyricsFromOpts(dir string, persist, cleanTemps bool) []string {
+	adopted, _ := importLyricsRun(dir, persist, cleanTemps)
+	return adopted
+}
+
+// importLyricsRun:同 importLyricsFromOpts,另交回 restored —— adopted 里只因正文小文件缺了、拿导出之后没动过的文件
+// 补回来的那几条(lyricsImportRestoreKeys,整组文件跟状态记录一致)。
+func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []string) {
 	if dir == "" {
-		return nil
+		return nil, nil
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil // 目录还不存在(全新安装,还没导出过任何东西)是正常情况
+		return nil, nil // 目录还不存在(全新安装,还没导出过任何东西)是正常情况
 	}
-	var adopted []string
 	// 上次之后没人动过的文件不读(见 lyricsfilestate.go);整组都没动过就整组跳过。
 	useState := lyricsFileStateEnabled(dir)
 	trusted := useState && lyricsFileStateTrustedFor(dir)
@@ -491,6 +517,10 @@ func importLyricsFromOpts(dir string, persist, cleanTemps bool) []string {
 			enrichCache[key] = e
 			enrichDirty = true
 			adopted = append(adopted, key)
+			// 整组没动过还走到这里的,只能是正文缺了要补回(restoreKeys)。
+			if groupUnchanged && !restoreAll {
+				restored = append(restored, key)
+			}
 			if !restoreAll && !restoreKeys[key] && (!e.Lyrics.Equal(prevLyrics) || !e.LyricsYRC.Equal(prevYRC)) {
 				switch {
 				case trusted:
@@ -511,5 +541,5 @@ func importLyricsFromOpts(dir string, persist, cleanTemps bool) []string {
 	if persist {
 		saveEnrichCache() // 内部会检查 enrichDirty,这一轮什么都没变时是无害的空操作
 	}
-	return adopted
+	return adopted, restored
 }

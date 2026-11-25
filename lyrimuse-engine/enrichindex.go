@@ -53,7 +53,9 @@ import (
 // 主缓存旧,重新生成。命令行子命令的保存同样会写这两份(它们也设了 enrichPath)。
 
 // enrichBodyCRCs:上次写出的正文校验值(key → crc,0 = 没有正文、不写文件)。enrichSaveMu 保护;
-// nil = 还没从磁盘上的索引种过。
+// nil = 还没从磁盘上的索引种过。它说的是「盘上这份小文件就是这个校验值」:任何删掉正文小文件的地方,都要持着
+// enrichSaveMu 把那个 key 记进 noteEnrichBodiesToRewrite,不然校验值不变时不再重写,主缓存写成精简条目、正文却
+// 不在任何地方(见 09 章决策 444)。
 var enrichBodyCRCs map[string]uint32
 
 // enrichBodyCRCsDir:enrichBodyCRCs 记的是哪个目录里的文件。主缓存只在「小文件确认写好了」时才写精简条目
@@ -640,7 +642,9 @@ func refreshEnrichIndexAtStartup() {
 }
 
 // sweepKeyedDir 删掉按 key 命名(decisionSidecarName)的目录里没有对应条目的文件,以及写到一半留下的
-// 临时文件。只在常驻进程启动时跑。
+// 临时文件。只在常驻进程启动时跑。扫的是正文小文件目录时,已经没有条目、却还记着校验值的 key 记进
+// noteEnrichBodiesToRewrite(它们的文件这就要当孤儿删掉,同一个 key 带着同一份正文回来时要重写);整段持 enrichSaveMu,
+// 清完之前没有保存能按旧记录跳过重写。
 func sweepKeyedDir(dir, label string) {
 	if dir == "" {
 		return
@@ -649,12 +653,26 @@ func sweepKeyedDir(dir, label string) {
 	if err != nil {
 		return
 	}
+	enrichSaveMu.Lock()
+	defer enrichSaveMu.Unlock()
 	enrichMu.Lock()
 	live := make(map[string]bool, len(enrichCache))
 	for k := range enrichCache {
 		live[decisionSidecarName(k)] = true
 	}
+	var gone map[string]bool
+	if dir == enrichBodiesDir() {
+		for k := range enrichBodyCRCs {
+			if _, ok := enrichCache[k]; !ok {
+				if gone == nil {
+					gone = map[string]bool{}
+				}
+				gone[k] = true
+			}
+		}
+	}
 	enrichMu.Unlock()
+	noteEnrichBodiesToRewrite(gone)
 	removed := 0
 	for _, n := range names {
 		name := n.Name()

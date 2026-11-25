@@ -310,12 +310,16 @@ func purgeRetiredLyricSources() {
 
 // removeEmptiedLyricsBody:清空了的条目的正文小文件删掉 —— 没有正文的条目保存时不写小文件,旧的那份不会被盖掉。
 // 这一刻条目又有了正文(别处刚写进来)就不删。删了就记进 enrichBodiesToRewrite:上次写出的校验值还记在 enrichBodyCRCs 里,
-// 重新匹配选回同一份正文时校验值相同,不重写的话主缓存的精简条目指着一个已经删掉的小文件。见 09 章决策 442。
+// 重新匹配选回同一份正文时校验值相同,不重写的话主缓存的精简条目指着一个已经删掉的小文件(09 章决策 442)。整段持
+// enrichSaveMu,删文件和记重写之间插不进一次按旧记录跳过的保存;退回到这份文件的正文先钉回内存(pinBodiesAt),钉不成
+// 这次不删。见 09 章决策 444。
 func removeEmptiedLyricsBody(key string) {
 	dir := enrichBodiesDir()
 	if dir == "" {
 		return
 	}
+	enrichSaveMu.Lock()
+	defer enrichSaveMu.Unlock()
 	enrichMu.Lock()
 	e, ok := enrichCache[key]
 	empty := ok && e.Lyrics.IsZero() && e.LyricsYRC.IsZero() && e.LyricsTr.IsZero() && e.LyricsRoma.IsZero() &&
@@ -324,8 +328,12 @@ func removeEmptiedLyricsBody(key string) {
 	if !empty {
 		return
 	}
-	if err := os.Remove(bodySidePath(dir, key)); err != nil && !os.IsNotExist(err) {
-		noteFileErr("remove", bodySidePath(dir, key), err)
+	path := bodySidePath(dir, key)
+	if !pinBodiesAt(path, nil) {
+		return
+	}
+	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+		noteFileErr("remove", path, err)
 		return
 	}
 	noteEnrichBodiesToRewrite(map[string]bool{key: true})

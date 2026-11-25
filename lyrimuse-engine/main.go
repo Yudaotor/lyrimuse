@@ -346,9 +346,9 @@ func main() {
 	// 合唱串存下的 canonical_artist 清掉(见 multicreditcanonical.go),约束同上面几条。
 	startupStep("migrateMultiCreditCanonicalArtists", migrateMultiCreditCanonicalArtists)
 	// 用户手改 lyrics/ 里的文件同样是外来数据入口,但只进了改过的那几条:跑过的迁移这一轮只补扫它们,
-	// 不为一个文件把全库重扫一遍(见 recheckMigrationsFor)。
+	// 不为一个文件把全库重扫一遍(见 recheckMigrationsFor)。正文小文件缺了、拿没动过的导出文件补回的不补扫。
 	startupStep("importLyricsFromFiles", func() {
-		if keys := importLyricsFromFiles(); len(keys) > 0 {
+		if keys := importLyricsFromFilesForRecheck(); len(keys) > 0 {
 			recheckMigrationsFor(keys, fmt.Sprintf("%d entries rewritten by lyrics/ files", len(keys)))
 		}
 	})
