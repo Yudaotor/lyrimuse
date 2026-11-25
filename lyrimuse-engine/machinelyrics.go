@@ -64,8 +64,8 @@ func machineLyricsResetCandidate(e enrichEntry, pinned bool) bool {
 	return lyricMachineGenerated(e.Lyrics.String()) || lyricMachineGenerated(e.LyricsYRC.String())
 }
 
-// kuwoUncorroboratedResetCandidate:resetUncorroboratedKuwoLyrics 要看判决的条目 —— 动得了,歌词是酷我给的。
-func kuwoUncorroboratedResetCandidate(e enrichEntry, pinned bool) bool {
+// kuwoLyricsResetCandidate:resetUncorroboratedKuwoLyrics、resetKuwoDurationMismatchLyrics 要看判决的条目 —— 动得了,歌词是酷我给的。
+func kuwoLyricsResetCandidate(e enrichEntry, pinned bool) bool {
 	return e.LyricsSource == lyricSourceKuwo && lyricsResetEligible(e, pinned)
 }
 
@@ -116,12 +116,12 @@ func resetUncorroboratedKuwoLyrics() {
 	var list []lyricsResetPending
 	enrichMu.Lock()
 	for k, e := range scope.entries() {
-		if kuwoUncorroboratedResetCandidate(e, pins[k]) {
+		if kuwoLyricsResetCandidate(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
 		}
 	}
 	enrichMu.Unlock()
-	reset, files := resetUncorroboratedWinners(list, pins, kuwoUncorroboratedResetCandidate)
+	reset, files := resetUncorroboratedWinners(list, pins, kuwoLyricsResetCandidate)
 	log.Printf("kuwo uncorroborated lyrics: checked %d kuwo entries, reset %d with no other source agreeing for a new match, removed %d lyrics files: %s",
 		len(list), len(reset), files, strings.Join(reset, "; "))
 	scope.markDone(migrationKuwoUncorroboratedLyrics, migrationKuwoUncorroboratedLyricsVersion)
@@ -133,13 +133,19 @@ type lyricsResetPending struct {
 	e   enrichEntry
 }
 
-// resetUncorroboratedWinners:读 list 里每条产生现在这份歌词的那一槽判决,冠军就是现在的来源、没有别家互证的
-// (lyricsWinnerUncorroborated)清成没解析过,删掉它导出的歌词文件、判决旁路文件和正文小文件。返回清掉的键(排好序)和删掉的
-// 歌词文件数。清的时候在锁里按 candidate 再认一遍,读判决那段时间里被改过的不动。不在 enrichMu 里调。
+// resetUncorroboratedWinners:resetWinnersWhere,判据是冠军就是现在的来源、没有别家互证(lyricsWinnerUncorroborated)。
 func resetUncorroboratedWinners(list []lyricsResetPending, pins map[string]bool, candidate func(e enrichEntry, pinned bool) bool) (reset []string, files int) {
+	return resetWinnersWhere(list, pins, candidate, lyricsWinnerUncorroborated)
+}
+
+// resetWinnersWhere:读 list 里每条产生现在这份歌词的那一槽判决(带明细),verdict 成立的清成没解析过,删掉它导出的歌词文件、
+// 判决旁路文件和正文小文件。返回清掉的键(排好序)和删掉的歌词文件数。清的时候在锁里按 candidate 再认一遍,读判决那段时间里
+// 被改过的不动。不在 enrichMu 里调。
+func resetWinnersWhere(list []lyricsResetPending, pins map[string]bool, candidate func(e enrichEntry, pinned bool) bool,
+	verdict func(e enrichEntry, d *lyricsDecision) bool) (reset []string, files int) {
 	var hit []string
 	for _, p := range list {
-		if lyricsWinnerUncorroborated(p.e, withDecisionDetails(p.key, lyricsDecisionForCurrent(p.e))) {
+		if verdict(p.e, withDecisionDetails(p.key, lyricsDecisionForCurrent(p.e))) {
 			hit = append(hit, p.key)
 		}
 	}

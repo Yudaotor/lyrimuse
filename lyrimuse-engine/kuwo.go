@@ -379,9 +379,6 @@ func kuwoBuildLRC(lines []kuwoLyricLine) string {
 	return b.String()
 }
 
-// kuwoScoreDurationTolerance 跟别的源的时长闸门(match.go 的 0.25)取同一个值。
-const kuwoScoreDurationTolerance = 0.25
-
 // kuwoCandidateScore 给一条搜索结果打分,分数越高越像本地这首歌;返回负数表示直接
 // 淘汰(不进后续候选)。**必须自己重新排序**,不能信酷我搜索接口自己给的顺序——见
 // 文件头注"搜索排序完全不可信"那段实测。曲名/歌手用跟别的源完全一致的判定函数
@@ -408,11 +405,12 @@ func kuwoCandidateScore(item kuwoSearchItem, artist, title, album string, durati
 		if d <= 0 {
 			return score // 时长未知,没法比对,不额外加分也不扣分
 		}
-		diff := math.Abs(d-durationSecs) / durationSecs
-		if diff > kuwoScoreDurationTolerance {
+		// 时长闸用打分层判「另一次录音」的同一把尺子(sourceDurationFits,差超 12%、分母取较长的),同酷狗、QQ 的挑选。
+		// 见 09 章决策 441。
+		if !sourceDurationFits(durationSecs, d) {
 			return -1
 		}
-		score += int((1 - diff) * 50)
+		score += int((1 - math.Abs(d-durationSecs)/durationSecs) * 50)
 	}
 	return score
 }
