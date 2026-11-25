@@ -145,8 +145,9 @@ const (
 	migrationJyutpingSpeakerLabelsVersion = 1
 	// migrationKuwoSharedStampTranslation:存量酷我正文里挂在下一句时间戳上的烘入译文行(bakedtranslation.go)。
 	// 新抓的在候选装配处就摘,运行期不再产生。改了 splitSharedStampTranslation 的判据就 +1。
-	migrationKuwoSharedStampTranslation        = "kuwo_shared_stamp_translation"
-	migrationKuwoSharedStampTranslationVersion = 1
+	migrationKuwoSharedStampTranslation = "kuwo_shared_stamp_translation"
+	// v2:泰文、西里尔、阿拉伯文……的原文行也认(widenKuwoForeignLine),这类歌重扫一遍,见 09 章决策 439。
+	migrationKuwoSharedStampTranslationVersion = 2
 	// migrationInstrumentalPlaceholder:存量里正文只有纯音乐占位和署名的条目标上纯音乐(instrumentalplaceholder.go)。
 	// 新解析的在打分时判废(isCreditOnlyLRC),运行期不再产生。改了 isInstrumentalPlaceholderLyric 的判据
 	// (连同它用的 isRelaxedCreditLine)就 +1。

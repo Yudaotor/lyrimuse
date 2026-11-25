@@ -381,6 +381,7 @@ func splitSharedStampTranslation(lyrics string, known bool) (cleanLRC, trLRC str
 	parsed := make([]bakedLine, len(lines))
 	for i, l := range lines {
 		parsed[i] = classifyBakedLine(l)
+		widenKuwoForeignLine(&parsed[i])
 	}
 	// nextAt[i]:i 后面第一行带时间戳的(空的占位行也算),没有是 -1。
 	nextAt := make([]int, len(parsed))
@@ -449,9 +450,30 @@ func splitSharedStampTranslation(lyrics string, known bool) (cleanLRC, trLRC str
 	return strings.Join(clean, "\n"), strings.Join(tr, "\n"), n
 }
 
+// widenKuwoForeignLine:classifyBakedText 只认拉丁字母和假名谚文是外文,泰文、西里尔、阿拉伯文……的行落在「混杂」里,当不了
+// 原文锚点,后面那行中文译文就摘不下来。这里把「混杂」里不带汉字、至少 2 个字母的行也算外文原文行。只在酷我逐行认这条路上用:
+// 整首判断(splitBakedTranslation)网易云、QQ、酷狗也走,要改得另外量。见 09 章决策 439。
+func widenKuwoForeignLine(bl *bakedLine) {
+	if bl.class != bakedLineMixed {
+		return
+	}
+	letters := 0
+	for _, r := range bl.text {
+		if unicode.Is(unicode.Han, r) {
+			return
+		}
+		if unicode.IsLetter(r) {
+			letters++
+		}
+	}
+	if letters >= 2 {
+		bl.class = bakedLineForeign
+	}
+}
+
 // sharedStampTranslationText:text 能不能是 foreign 这句的中文译文。只有汉字(单字也算:「我」「噢」);或者以汉字为主,
 // 夹着的字母词都在原文里(bakedMixedTranslationOf),或者字母不到汉字的一半(「24K纯正魔法即将上演」)。整行只有
-// 「男：」这种标签的不算。
+// 「男：」这种标签的不算。字母不分文字(泰文、西里尔……跟拉丁字母一样数),跟 widenKuwoForeignLine 同一个口径。
 func sharedStampTranslationText(text, foreign string) bool {
 	if _, rest, ok := lyricSplitLabel(text); ok && rest == "" {
 		return false
@@ -461,10 +483,10 @@ func sharedStampTranslationText(text, foreign string) bool {
 		switch {
 		case unicode.Is(unicode.Han, r):
 			han++
-		case r < 0x80 && unicode.IsLetter(r):
-			latin++
 		case unicode.Is(unicode.Hiragana, r), unicode.Is(unicode.Katakana, r), unicode.Is(unicode.Hangul, r):
 			return false
+		case unicode.IsLetter(r):
+			latin++
 		}
 	}
 	switch {
