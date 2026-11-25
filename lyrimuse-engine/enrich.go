@@ -5258,6 +5258,8 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 		}
 		cands = append(cands, lyricCandidateFromScored(chosen[s]))
 	}
+	// 整份双空格隔词的压成单空格(见 widewordgap.go),排在重音字母那步之前。
+	collapseCandidateWideWordGaps(cands)
 	// 重音字母旁多切的空格,同 rankLyricSourceResultsWith(见 accentsplit.go)。修的是 cands,下面打分时写回结果。
 	repairCandidateAccentSplits(cands)
 	splitCandidateParenBackground(reg, cands)
@@ -5505,6 +5507,8 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 		}
 	}
 	candidates := slots.inTieOrder(reg.tieOrder)
+	// 整份双空格隔词的压成单空格(见 widewordgap.go),排在重音字母那步之前:那一步只认单个空格两边的拼法。
+	collapseCandidateWideWordGaps(candidates)
 	// 重音字母旁多切的空格,拿整批候选与缓存里见过的拼法证实之后删掉(见 accentsplit.go)。只删空格、不动时间轴。
 	repairCandidateAccentSplits(candidates)
 	// 括号里的背景人声拆成背景人声轨(见 bgparen.go)。在重挂时间轴与打分之前:打分看到的是拆过的正文。
