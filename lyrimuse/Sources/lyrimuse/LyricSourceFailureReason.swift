@@ -59,6 +59,9 @@ enum LyricSourceFailureReason {
         case "kugou_rejected":
             // 酷狗回了 401 / 403 / 451 或应答体里的拒绝码(查无是正常应答,不会报到这里),之后任何一个接口正常答了引擎就清掉(引擎 kugouReportRejected)。
             return L10n.t("酷狗音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "kuwo_rejected":
+            // 酷我回了 401 / 403 / 451 或 getlyric 应答体的拒绝码(查无是正常应答,不会报到这里),之后任何一个接口正常答了引擎就清掉(引擎 kuwoReportRejected)。
+            return L10n.t("酷我音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复")
         case "lrclib_rejected":
             // LRCLIB 回了 401 / 403 / 451(没收录是 404,不会报到这里),之后任何一次请求正常答了引擎就清掉(引擎 lrclibRequest)。
             return L10n.t("LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词")

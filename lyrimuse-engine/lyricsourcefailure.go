@@ -57,6 +57,9 @@ const (
 	// kugou_rejected:酷狗回了拒绝(401 / 403 / 451,或应答体里的拒绝码:搜索的 status / errcode,歌词库查询与下载的 status / errcode /
 	// error_code,见 kugouReportRejected)。之后任何一个接口正常答了就清掉。
 	lyricFailureReasonKugouRejected = "kugou_rejected"
+	// kuwo_rejected:酷我回了拒绝(401 / 403 / 451,或 getlyric 应答体的 code 不是 200,见 kuwoReportRejected)。之后任何一个接口正常答了
+	// 就清掉。
+	lyricFailureReasonKuwoRejected = "kuwo_rejected"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

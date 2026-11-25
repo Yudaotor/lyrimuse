@@ -45,10 +45,12 @@ var kuwoParitySource = providerParitySource{
 		saved := kuwoCache
 		kuwoCache = newLyricResultCache[kuwoResult]()
 		kuwoMu.Unlock()
+		kuwoNoneCache.reset()
 		t.Cleanup(func() {
 			kuwoMu.Lock()
 			kuwoCache = saved
 			kuwoMu.Unlock()
+			kuwoNoneCache.reset()
 		})
 		resetKuwoLocalIndex(t, filepath.Join(t.TempDir(), "no-kuwo-client"))
 	},
@@ -154,7 +156,7 @@ func TestKuwoProviderMatchesHandwrittenRound(t *testing.T) {
 	localThenSearchedCache := func(t *testing.T) {
 		local(t)
 		kuwoMu.Lock()
-		kuwoCache.put(artist+"|"+title+"|"+album, kuwoResult{lyrics: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist})
+		kuwoCache.put(kuwoCacheKey(artist, title, album, 222), kuwoResult{lyrics: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist, askedSecs: 222})
 		kuwoMu.Unlock()
 	}
 	onlyKuwo := func(ctx context.Context) context.Context { return withLyricSourceOnly(ctx, []string{lyricSourceKuwo}) }
@@ -186,8 +188,8 @@ func TestKuwoProviderMatchesHandwrittenRound(t *testing.T) {
 					r.matchCover != kwParityCover || r.srcDur != 222 || r.identityFromLocalClient {
 					t.Errorf("正文、逐字、歌名、歌手、专辑、封面、时长都该带上,不算本机身份:%+v", r)
 				}
-				if len(o.cached) != 1 || o.cached[0] != "五月天|雨眠|爱情万岁" {
-					t.Errorf("进程内缓存的键应是歌手、歌名、专辑:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "五月天|雨眠|爱情万岁|1" {
+					t.Errorf("进程内缓存的键应是歌手、歌名、专辑、时长知不知道:%v", o.cached)
 				}
 			},
 		},
@@ -422,7 +424,7 @@ func TestKuwoProviderMatchesHandwrittenRound(t *testing.T) {
 			}),
 			wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if o.result.matchTitle != "雨眠 (#2)" || len(o.cached) != 1 || o.cached[0] != "五月天|雨眠 (#2)|爱情万岁" {
+				if o.result.matchTitle != "雨眠 (#2)" || len(o.cached) != 1 || o.cached[0] != "五月天|雨眠 (#2)|爱情万岁|1" {
 					t.Errorf("应挑中带编号的那条、缓存的键也按带编号的歌名:%+v %v", o.result, o.cached)
 				}
 			},

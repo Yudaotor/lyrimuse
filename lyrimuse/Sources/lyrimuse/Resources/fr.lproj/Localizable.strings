@@ -3158,6 +3158,7 @@
 "配置文件夹" = "Dossier de configuration";
 "配置文件无法解析，为避免覆盖已取消保存" = "Le fichier de configuration est illisible. Enregistrement annulé pour ne pas l’écraser";
 "酷我音乐" = "Kuwo Music";
+"酷我音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "Kuwo Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement";
 "酷我音乐歌曲页" = "Page du morceau sur Kuwo Music";
 "酷狗音乐" = "Kugou Music";
 "酷狗音乐专辑页" = "Page de l’album sur Kugou Music";

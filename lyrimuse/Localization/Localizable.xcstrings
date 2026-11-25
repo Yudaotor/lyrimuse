@@ -333867,6 +333867,107 @@
           }
         }
       }
+    },
+    "酷我音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music hat die Anfrage abgelehnt (vermutlich Drosselung oder Bot-Schutz). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music rejected the request (possibly rate limiting or anti-bot checks). This doesn’t mean the song has no lyrics; retrying later usually helps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music rechazó la solicitud (quizá por límite de solicitudes o controles antibots). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music a refusé la requête (limitation de débit ou protection anti-robots, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music ने अनुरोध अस्वीकार कर दिया (शायद रेट-लिमिट या बॉट-रोधी जाँच)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं; आम तौर पर बाद में दोबारा कोशिश करने पर ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music ha rifiutato la richiesta (forse per limitazione delle richieste o controlli anti-bot). Non significa che il brano sia senza testo; di solito basta riprovare più tardi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Musicがリクエストを拒否しました（レート制限または不正アクセス対策の可能性があります）。この曲に歌詞がないわけではありません。しばらくしてから再試行すると通常は回復します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music이 요청을 거부했습니다(요청 제한 또는 봇 차단일 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 잠시 후 다시 시도하면 대개 복구됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Kuwo Music recusou a solicitação (talvez por limite de solicitações ou proteção contra bots). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music отклонил запрос (возможно, ограничение частоты или защита от ботов). Это не значит, что у песни нет текста; обычно помогает повторить попытку позже"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music ปฏิเสธคำขอ (อาจถูกจำกัดอัตราหรือระบบกันบอท) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง ลองใหม่ภายหลังมักจะใช้ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music isteği reddetti (hız sınırlaması veya bot koruması olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music відхилив запит (можливо, обмеження частоти або захист від ботів). Це не означає, що пісня не має тексту; зазвичай допомагає повторити спробу пізніше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuwo Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc chặn bot), không phải bài hát này không có lời; thử lại sau thường sẽ ổn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "酷我音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "酷我音樂拒絕了請求（可能被限流或風控），並非這首歌曲無歌詞，稍後重試通常可恢復"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

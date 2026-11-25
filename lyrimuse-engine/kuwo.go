@@ -8,10 +8,12 @@ import (
 	"net/http"
 	neturl "net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // kuwoLyric 是歌词第八个候选来源(酷我音乐,非官方接口:搜索→按元数据重新打分排序→
@@ -55,17 +57,28 @@ type kuwoResult struct {
 	onDevice bool
 	// machineGenerated:原文是机器生成的(kuwoMachineMark)。透传给 lyricSourceResult.machineGenerated。
 	machineGenerated bool
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 var (
 	kuwoMu    sync.Mutex
 	kuwoCache = newLyricResultCache[kuwoResult]()
+	// kuwoNoneCache:请求都问成了、没拿到词的结论(查无此歌、有曲无词),键同 kuwoCache。同酷狗的 kugouNoneCache。
+	kuwoNoneCache = newTTLCache[kuwoResult](kuwoNoneTTL, 1024)
 )
+
+// kuwoNoneTTL:没拿到词的结论留多久。代价是酷我这段时间里补了词最多晚这么久看到。
+const kuwoNoneTTL = 30 * time.Minute
 
 // kuwoProvider 把 kuwoLyric 接到 LyricProvider 上,两个产出点(Resolve、ResolveOffline)都经 kuwoSourceResult 摊平。
 type kuwoProvider struct{ desc *ProviderDescriptor }
 
 func (p kuwoProvider) Descriptor() *ProviderDescriptor { return p.desc }
+
+// DiagnosedFailure:最近一次请求被拒(401 / 403 / 451,或 getlyric 的拒绝码,见 kuwoReportRejected)时交 kuwo_rejected,之后任何
+// 一个接口正常答了就清掉。
+func (p kuwoProvider) DiagnosedFailure() string { return kuwoLastFailureNow() }
 
 func (p kuwoProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
 	return kuwoSourceResult(kuwoLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs))
@@ -81,17 +94,22 @@ func (p kuwoProvider) ResolveOffline(q ProviderQuery) (SourceResult, bool) {
 }
 
 func kuwoLyric(ctx context.Context, artist, title, album string, durationSecs float64) kuwoResult {
-	if title == "" {
+	// 歌手空着不发请求:歌手闸在本地歌手为空时一律不过,搜了也挑不出来;本地落盘那条的索引键也要歌手。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return kuwoResult{}
 	}
-	key := artist + "|" + title + "|" + album
+	key := kuwoCacheKey(artist, title, album, durationSecs)
 	kuwoMu.Lock()
 	cachedResult, cached := kuwoCache.get(key)
 	kuwoMu.Unlock()
+	cached = cached && sameAskedDuration(cachedResult.askedSecs, durationSecs)
 	// 缓存那份是搜来的、这一轮是在放的这首时先问本地,见 playingRoundWantsLocalIdentity。
 	if cached && (cachedResult.fromLocalClient || !playingRoundWantsLocalIdentity(ctx)) {
 		return cachedResult
 	}
+	// 没拿到词的结论排在本地落盘之后:本地有这首就用本地那份。
+	none, noneCached := kuwoNoneCache.get(key)
+	noneCached = noneCached && sameAskedDuration(none.askedSecs, durationSecs)
 
 	// 先问酷我客户端自己落盘的歌词(kuwolocal.go):命中就省掉搜索和取词,拿到的是它为在放的这一版写的那一份;
 	// 本地文件不带封面,只为封面再搜一次(kuwoLocalCoverURL)。没命中照常走网络。
@@ -101,16 +119,35 @@ func kuwoLyric(ctx context.Context, artist, title, album string, durationSecs fl
 		r.cover = kuwoLocalCoverURL(ctx, artist, title, r.rid)
 	} else if cached {
 		return cachedResult
+	} else if noneCached {
+		return none
 	} else {
 		r = resolveKuwoLyric(ctx, artist, title, album, durationSecs)
 	}
-	// 逐字那一趟没问成的不缓存,见 lyricsubfetch.go。
-	if r.lyrics != "" && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	r.askedSecs = durationSecs
+	if r.lyrics != "" {
 		kuwoMu.Lock()
 		kuwoCache.put(key, r)
 		kuwoMu.Unlock()
+	} else {
+		kuwoNoneCache.put(key, r)
 	}
 	return r
+}
+
+// kuwoCacheKey:artist|title|album 再加一位「本地时长知不知道」。时长决定挑哪几条(kuwoCandidateScore 的时长闸和时长分)、
+// 采纳哪一名(kuwoPickFetchedRank 按末句对曲长),不知道时长挑中的那份不能给之后知道时长的那一轮用。具体秒数不进键,
+// 读数抖动之外的差别由 sameAskedDuration 管。同酷狗的 kugouCacheKey。见 09 章决策 440。
+func kuwoCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 // kuwoSearchItem 只挑了搜索响应里用得上的字段(实测响应结构核实过)。
@@ -171,8 +208,8 @@ func kuwoSearchAt(ctx context.Context, endpoint, q string) ([]kuwoSearchItem, er
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	if err := kuwoCheckStatus(req, resp); err != nil {
+		return nil, err
 	}
 	var out struct {
 		Abslist []kuwoSearchItem `json:"abslist"`
@@ -180,6 +217,7 @@ func kuwoSearchAt(ctx context.Context, endpoint, q string) ([]kuwoSearchItem, er
 	if err := decodeLyricSourceJSON(req, resp, lyricSourceResponseMaxBytes, &out); err != nil {
 		return nil, err
 	}
+	kuwoReportAccepted(req.URL)
 	return out.Abslist, nil
 }
 
@@ -287,8 +325,8 @@ func kuwoFetchLyricAt(ctx context.Context, base, musicID string) ([]kuwoLyricLin
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	if err := kuwoCheckStatus(req, resp); err != nil {
+		return nil, err
 	}
 	var out struct {
 		Code int `json:"code"`
@@ -300,10 +338,10 @@ func kuwoFetchLyricAt(ctx context.Context, base, musicID string) ([]kuwoLyricLin
 		return nil, err
 	}
 	if out.Code != 200 {
-		reportEndpointRejected(req.URL)
-		return nil, fmt.Errorf("getlyric code %d", out.Code)
+		kuwoReportRejected(req.URL)
+		return nil, fmt.Errorf("getlyric code %d: %w", out.Code, errKuwoRejected)
 	}
-	reportEndpointAccepted(req.URL)
+	kuwoReportAccepted(req.URL)
 	return out.Data.LrcList, nil
 }
 
@@ -355,8 +393,10 @@ func kuwoCandidateScore(item kuwoSearchItem, artist, title, album string, durati
 		return -1
 	}
 	// 酷我只有这一道歌手闸,没有别的源那种「歌手名包含」的宽松档:它常把「邓紫棋」写成「G.E.M.邓紫棋」、「小宇 宋念宇」写成
-	// 「小宇-宋念宇」,见 artistNameFormMatches。
-	if !lyricSourceArtistMatches(item.Artist, artist) && !artistNameFormMatches(item.Artist, artist) {
+	// 「小宇-宋念宇」,见 artistNameFormMatches。歌手写法对不上(「回春丹乐队」「七叔（叶泽浩）」)时,同名、专辑对得上、时长差 1%
+	// 以内的照样认,同网易云、酷狗等的兜底(lyricRecordingTriangleMatchesGuarded),见 09 章决策 440。
+	if !lyricSourceArtistMatches(item.Artist, artist) && !artistNameFormMatches(item.Artist, artist) &&
+		!lyricRecordingTriangleMatchesGuarded(name, item.Album, item.Artist, kuwoDurationSecs(item.Duration), title, album, artist, durationSecs) {
 		return -1
 	}
 	if versionTagsMismatch(title, album, name, item.Album) {
@@ -453,7 +493,12 @@ func kuwoRankItems(items []kuwoSearchItem, artist, title, album string, duration
 // 让网络响应的先后顺序偷偷决定结果。
 func resolveKuwoLyric(ctx context.Context, artist, title, album string, durationSecs float64) kuwoResult {
 	items, err := kuwoSearch(ctx, artist, title)
-	if err != nil || len(items) == 0 {
+	if err != nil {
+		// 没问成不是「查无此歌」:这一轮的结论不进查无缓存(见 lyricsubfetch.go)。
+		noteLyricSubFetchFailure(ctx)
+		return kuwoResult{}
+	}
+	if len(items) == 0 {
 		return kuwoResult{}
 	}
 	candidates := kuwoRankItems(items, artist, title, album, durationSecs)
@@ -505,6 +550,10 @@ func resolveKuwoLyric(ctx context.Context, artist, title, album string, duration
 	}
 	rank := kuwoPickFetchedRank(lrcs, durationSecs)
 	if rank < 0 {
+		// 一份词都没取到:有没问成的那几名就说不上是「有曲无词」,不进查无缓存。
+		if slices.Contains(failedByRank, true) {
+			noteLyricSubFetchFailure(ctx)
+		}
 		return kuwoResult{}
 	}
 	// 没问成的那几名里可能有更合适的那份:这一份不进缓存,下次再问(见 lyricsubfetch.go)。

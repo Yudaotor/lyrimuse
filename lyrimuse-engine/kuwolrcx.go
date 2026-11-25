@@ -138,10 +138,14 @@ func kuwoFetchMobiLyricAt(ctx context.Context, base, musicID, lrcx string) ([]by
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	if err := kuwoCheckStatus(req, resp); err != nil {
+		return nil, err
 	}
-	return io.ReadAll(io.LimitReader(resp.Body, kuwoLrcxBodyMaxSize))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, kuwoLrcxBodyMaxSize))
+	if err == nil {
+		kuwoReportAccepted(req.URL)
+	}
+	return raw, err
 }
 
 // kuwoDecodeLrcx 解开 mlyric 响应体(lrcx=0 / 1 同一种封装):去掉 `tp=content` 头 → zlib → base64 → 与 `yeelion` 逐字节异或。

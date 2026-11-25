@@ -50,9 +50,11 @@ func resetSourceCachesForTest(t *testing.T) {
 	lrclibMu.Unlock()
 	lrclibNoneCache.reset()
 	kugouNoneCache.reset()
+	kuwoNoneCache.reset()
 	t.Cleanup(func() {
 		lrclibNoneCache.reset()
 		kugouNoneCache.reset()
+		kuwoNoneCache.reset()
 		neteaseMu.Lock()
 		neteaseCache = savedNE
 		neteaseMu.Unlock()
