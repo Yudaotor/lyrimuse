@@ -234,8 +234,8 @@ func runLyricsManagerTests() {
     // ---- 侧栏:状态胶囊(LyricsManagerStatus)、宽度(LyricsManagerSidebarWidth)、搜索相关度与高亮 ----
     do {
         typealias S = LyricsManagerStatus
-        func facts(_ kind: LyricsKind, manual: Bool = false, pinned: Bool = false) -> S.Facts {
-            S.Facts(kind: kind, isManual: manual, isPinned: pinned)
+        func facts(_ kind: LyricsKind, manual: Bool = false, pinned: Bool = false, low: Bool = false) -> S.Facts {
+            S.Facts(kind: kind, isManual: manual, isPinned: pinned, isLowConfidence: low)
         }
         expectEqual(S.missing.matches(facts(.none)), true, "状态胶囊: 没词算缺歌词")
         expectEqual(S.missing.matches(facts(.plainText)), false, "状态胶囊: 有纯文本兜底的不算缺歌词")
@@ -247,9 +247,20 @@ func runLyricsManagerTests() {
                     && !S.adjusted.matches(facts(.lineByLine)), true,
                     "状态胶囊: 改过歌词、调过时间轴偏移都算手动调整")
         let counts = S.counts([facts(.none), facts(.none, pinned: true), facts(.plainText),
-                               facts(.instrumental, manual: true)])
-        expectEqual([counts[.all], counts[.missing], counts[.instrumental], counts[.adjusted]], [4, 2, 1, 2],
-                    "状态胶囊: 计数一遍扫完,各档互不干扰")
+                               facts(.instrumental, manual: true), facts(.lineByLine, low: true)])
+        expectEqual([counts[.all], counts[.missing], counts[.instrumental], counts[.adjusted], counts[.lowConfidence]],
+                    [5, 2, 1, 2, 1], "状态胶囊: 计数一遍扫完,各档互不干扰")
+        expectEqual(S.lowConfidence.matches(facts(.lineByLine, low: true)) && !S.lowConfidence.matches(facts(.lineByLine)), true,
+                    "状态胶囊: 低可信按 isLowConfidence 认")
+        expectEqual([S.isLowConfidence(score: 1, kind: .lineByLine, isManual: false),
+                     S.isLowConfidence(score: 1, kind: .wordByWord, isManual: false),
+                     S.isLowConfidence(score: 2, kind: .lineByLine, isManual: false),
+                     S.isLowConfidence(score: 0, kind: .lineByLine, isManual: false),
+                     S.isLowConfidence(score: 1, kind: .plainText, isManual: false),
+                     S.isLowConfidence(score: 1, kind: .instrumental, isManual: false),
+                     S.isLowConfidence(score: 1, kind: .lineByLine, isManual: true)],
+                    [true, true, false, false, false, false, false],
+                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分")
 
         typealias C = LyricsManagerCleanup
         expectEqual(C.isInvalid(artist: "", kind: .none, isManual: false, isPinned: false, durationSecs: 30), true,

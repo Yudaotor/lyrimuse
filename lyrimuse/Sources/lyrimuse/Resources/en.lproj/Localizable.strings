@@ -540,6 +540,7 @@
 "位置已固定为「%@」，可在 ⚙ 菜单中更改" = "Position is fixed to “%@” — change it in the ⚙ menu";
 "位置已锁定" = "Position locked";
 "低于建议的 2 秒，可能被歌词源限流" = "Below the recommended 2 seconds; lyrics sources may rate-limit requests";
+"低可信" = "Low Confidence";
 "作为浏览器源叠加到直播画面，宽高设为 OBS 画布尺寸" = "Overlay the lyrics on your stream as a browser source. Set its width and height to your OBS canvas size";
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Applies to the lyrics, header, and playback controls. Auto switches between light and dark based on the background’s brightness";
 "作者" = "Author";
@@ -2726,6 +2727,7 @@
 "自动匹配 %@ 首缺失的歌词#one" = "Auto-Match Lyrics for %@ Missing Song";
 "自动匹配不会更改这份歌词" = "Auto-matching won’t change these lyrics";
 "自动匹配中 %1$@/%2$@" = "Auto-matching %1$@/%2$@";
+"自动匹配只得 1 分的歌词" = "Auto-matched lyrics that scored only 1 point";
 "自动匹配完成" = "Auto-Match Finished";
 "自动匹配完成，找到 %@ 首" = "Auto-match finished: %@ found";
 "自动匹配已停止" = "Auto-Match Stopped";

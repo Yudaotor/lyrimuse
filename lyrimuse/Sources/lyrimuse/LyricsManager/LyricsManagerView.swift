@@ -1097,7 +1097,9 @@ struct LyricsManagerView: View {
     }
 
     private func statusFacts(_ s: EnrichCacheStore.Summary, kind: LyricsKind) -> LyricsManagerStatus.Facts {
-        LyricsManagerStatus.Facts(kind: kind, isManual: s.isManualOriginal, isPinned: pins.isPinned(s.key))
+        LyricsManagerStatus.Facts(kind: kind, isManual: s.isManualOriginal, isPinned: pins.isPinned(s.key),
+                                  isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,
+                                                                                       isManual: s.isManual))
     }
 
     /// 每个状态胶囊上的数,全库口径(跟设置页「歌词库」一样,不随搜索和别的筛选变)。
@@ -1637,7 +1639,7 @@ struct LyricsManagerView: View {
     }
 
     /// 侧栏那一行状态胶囊的顺序,LyricsManagerStatus 的每一档都在(见 11 章决策 80)。
-    private static let statusOrder: [LyricsManagerStatus] = [.all, .missing, .instrumental, .adjusted]
+    private static let statusOrder: [LyricsManagerStatus] = [.all, .missing, .instrumental, .adjusted, .lowConfidence]
 
     /// 状态胶囊,一次只看一类,再点一下回到「全部」。
     private var statusChips: some View {
@@ -1655,6 +1657,7 @@ struct LyricsManagerView: View {
         case .missing: return L10n.t("歌词缺失")
         case .instrumental: return L10n.t("纯音乐")
         case .adjusted: return L10n.t("手动调整")
+        case .lowConfidence: return L10n.t("低可信")
         }
     }
 
@@ -1674,6 +1677,7 @@ struct LyricsManagerView: View {
     private static func statusHelp(_ status: LyricsManagerStatus) -> String {
         switch status {
         case .adjusted: return L10n.t("改过歌词或调过时间轴偏移的歌曲")
+        case .lowConfidence: return L10n.t("自动匹配只得 1 分的歌词")
         case .all, .missing, .instrumental: return ""
         }
     }

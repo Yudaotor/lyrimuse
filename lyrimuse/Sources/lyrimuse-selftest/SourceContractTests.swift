@@ -5351,10 +5351,13 @@ func runSourceContractSettingsTests() {
                     && songRowSource.contains("LyricsFeatureTint.wordTiming") && headerTagsSource.contains("LyricsFeatureTint.wordTiming")
                     && searchSheetSource.contains("characteristicBadge(L10n.t(\"逐字时间轴\"), \"text.word.spacing\", LyricsFeatureTint.wordTiming)"),
                     true, "歌词管理: 标签和小标记的颜色读 LyricsFeatureTint,跟搜索候选歌词面板同一份")
-        // 状态胶囊全都摆在侧栏那一行,每一档都在(11 章决策 80)。
-        expectEqual(manager.contains("private static let statusOrder: [LyricsManagerStatus] = [.all, .missing, .instrumental, .adjusted]")
-                    && Set(LyricsManagerStatus.allCases) == [.all, .missing, .instrumental, .adjusted], true,
+        // 状态胶囊全都摆在侧栏那一行,每一档都在(11 章决策 80、191)。
+        expectEqual(manager.contains("private static let statusOrder: [LyricsManagerStatus] = [.all, .missing, .instrumental, .adjusted, .lowConfidence]")
+                    && Set(LyricsManagerStatus.allCases) == [.all, .missing, .instrumental, .adjusted, .lowConfidence], true,
                     "歌词管理: 状态胶囊全都在侧栏那一行,每一档都在")
+        expectEqual(sourceBytes(storeSource, contain: "lyricsScore: entry[\"lyrics_score\"] as? Int ?? 0")
+                    && sourceBytes(manager, contain: "isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,"),
+                    true, "歌词管理: 「低可信」胶囊读条目的 lyrics_score,按 isLowConfidence 认")
         // 逐句编辑也标出正在唱的那一句,找法同预览(11 章决策 81)。
         expectEqual(lineEditorSource.contains("LyricsPreviewText.currentRow(times: entries.map(\\.ms),")
                     && lineEditorSource.contains("row(index, isCurrent: index == current, changed: changed, sIndex: pairs[index])")

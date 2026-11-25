@@ -540,6 +540,7 @@
 "位置已固定为「%@」，可在 ⚙ 菜单中更改" = "Posizione fissata su “%@”: modificala nel menu ⚙";
 "位置已锁定" = "Posizione bloccata";
 "低于建议的 2 秒，可能被歌词源限流" = "Sotto i 2 secondi consigliati; le fonti dei testi potrebbero limitare le richieste";
+"低可信" = "Poco affidabili";
 "作为浏览器源叠加到直播画面，宽高设为 OBS 画布尺寸" = "Sovrapponi il testo alla diretta come fonte browser. Imposta larghezza e altezza sulle dimensioni del canvas di OBS";
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Vale per testo, intestazione e controlli di riproduzione. “Auto” passa da chiaro a scuro in base alla luminosità dello sfondo";
 "作者" = "Autore";
@@ -2726,6 +2727,7 @@
 "自动匹配 %@ 首缺失的歌词#one" = "Associa %@ brano senza testo";
 "自动匹配不会更改这份歌词" = "L’associazione automatica non modificherà questo testo";
 "自动匹配中 %1$@/%2$@" = "Associazione automatica %1$@/%2$@";
+"自动匹配只得 1 分的歌词" = "Testi abbinati automaticamente con un punteggio di appena 1";
 "自动匹配完成" = "Associazione automatica completata";
 "自动匹配完成，找到 %@ 首" = "Associazione automatica completata, trovati: %@";
 "自动匹配已停止" = "Associazione automatica interrotta";

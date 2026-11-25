@@ -12,17 +12,29 @@ public enum LyricsManagerStatus: String, CaseIterable, Sendable {
     case instrumental
     /// 手动调整过:改过歌词(`manual_lyrics`),或者调过时间轴偏移(`LyricsPinStore`)。
     case adjusted
+    /// 低可信:自动选的、照常滚动显示的歌词只得了夹底的 1 分(`isLowConfidence`),方便逐首核对。见 11 章决策 191。
+    case lowConfidence
+
+    /// 引擎打分夹到的底分(`scoreLyricCandidateDetailed` 末尾「负分夹到 1」)。
+    public static let lowConfidenceScore = 1
+
+    /// 算不算低可信:分数是底分、带时间轴(逐字或逐行;另一段录音的 1 分冠军引擎只给纯文本,不在这里),没改过歌词。
+    public static func isLowConfidence(score: Int, kind: LyricsKind, isManual: Bool) -> Bool {
+        score == lowConfidenceScore && (kind == .wordByWord || kind == .lineByLine) && !isManual
+    }
 
     /// 一条记录在胶囊判定里用到的几样事实。
     public struct Facts: Sendable, Equatable {
         public let kind: LyricsKind
         public let isManual: Bool
         public let isPinned: Bool
+        public let isLowConfidence: Bool
 
-        public init(kind: LyricsKind, isManual: Bool, isPinned: Bool) {
+        public init(kind: LyricsKind, isManual: Bool, isPinned: Bool, isLowConfidence: Bool = false) {
             self.kind = kind
             self.isManual = isManual
             self.isPinned = isPinned
+            self.isLowConfidence = isLowConfidence
         }
     }
 
@@ -32,6 +44,7 @@ public enum LyricsManagerStatus: String, CaseIterable, Sendable {
         case .missing: return facts.kind == .none
         case .instrumental: return facts.kind == .instrumental
         case .adjusted: return facts.isManual || facts.isPinned
+        case .lowConfidence: return facts.isLowConfidence
         }
     }
 

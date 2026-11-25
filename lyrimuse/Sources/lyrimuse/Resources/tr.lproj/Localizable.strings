@@ -505,6 +505,7 @@
 "位置已固定为「%@」，可在 ⚙ 菜单中更改" = "Konum “%@” olarak sabitlendi; ⚙ menüsünden değiştirebilirsiniz";
 "位置已锁定" = "Konum kilitli";
 "低于建议的 2 秒，可能被歌词源限流" = "Önerilen 2 saniyenin altında; şarkı sözü kaynakları istekleri sınırlayabilir";
+"低可信" = "Düşük Güvenilirlik";
 "作为浏览器源叠加到直播画面，宽高设为 OBS 画布尺寸" = "Sözleri yayınınıza tarayıcı kaynağı olarak bindirin; genişliğini ve yüksekliğini OBS tuvalinizin boyutuna ayarlayın";
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Şarkı sözleri, üst bilgi ve oynatma denetimleri için geçerli. “Otomatik”, arka planın parlaklığına göre açık ve koyu arasında geçiş yapar";
 "作者" = "Yazar";
@@ -2626,6 +2627,7 @@
 "自动匹配 %@ 首缺失的歌词" = "Eksik %@ Parçanın Sözlerini Otomatik Eşleştir";
 "自动匹配不会更改这份歌词" = "Otomatik eşleştirme bu şarkı sözlerini değiştirmez";
 "自动匹配中 %1$@/%2$@" = "Otomatik eşleştirme: %1$@/%2$@";
+"自动匹配只得 1 分的歌词" = "Otomatik eşleşen ve yalnızca 1 puan alan şarkı sözleri";
 "自动匹配完成" = "Otomatik Eşleştirme Bitti";
 "自动匹配完成，找到 %@ 首" = "Otomatik eşleştirme bitti: %@ parça bulundu";
 "自动匹配已停止" = "Otomatik Eşleştirme Durduruldu";

@@ -82,6 +82,8 @@ public final class EnrichCacheStore: ObservableObject {
         /// 有没有 plain_lyrics(没有时间戳的纯文本兜底,见引擎侧 enrichEntry.PlainLyrics 头注)。列表和详情页
         /// 据此区分"至少有纯文字可读"和"什么都没有",别把前者显示成红色「无歌词」。
         public let hasPlainTextFallback: Bool
+        /// 引擎给现在这份歌词打的分(`lyrics_score`),没有为 0。「低可信」胶囊按它认(`LyricsManagerStatus.isLowConfidence`)。
+        public let lyricsScore: Int
         /// 歌词源(网易云 / QQ 音乐)的曲库里**有这首歌**——netease_url 带 song id、或 qq_music_url
         /// 是 songDetail 页而不是搜索兜底页——但没拿到词。这类多是新发的独立作品:平台收录了歌,只是发行方
         /// 没挂歌词、社区也没人写,跟"九个源一条都没搜到、可能是我们匹配失败"是两种不同的"无歌词",前者不是
@@ -196,7 +198,8 @@ public final class EnrichCacheStore: ObservableObject {
             searchTitleLower: String,
             searchAlbumLower: String,
             reportedNames: [SongVersions.ReportedName] = [],
-            songID: String = ""
+            songID: String = "",
+            lyricsScore: Int = 0
         ) {
             self.key = key
             self.artist = artist
@@ -237,6 +240,7 @@ public final class EnrichCacheStore: ObservableObject {
             self.reportedNames = reportedNames
             self.looseKey = EnrichCacheKeys.looseKey(key)
             self.songID = songID
+            self.lyricsScore = lyricsScore
         }
 
         /// 只给排序/筛选归并用(normPrimaryArtist、EnrichCacheStore.artistMap→distinctArtists→筛选下拉),
@@ -1258,7 +1262,8 @@ public final class EnrichCacheStore: ObservableObject {
             searchTitleLower: parts.title.lowercased(),
             searchAlbumLower: displayAlbum.lowercased(),
             reportedNames: SongVersions.reportedNames(entry: entry),
-            songID: entry["song"] as? String ?? ""
+            songID: entry["song"] as? String ?? "",
+            lyricsScore: entry["lyrics_score"] as? Int ?? 0
         )
     }
 

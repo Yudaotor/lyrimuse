@@ -540,6 +540,7 @@
 "位置已固定为「%@」，可在 ⚙ 菜单中更改" = "Position ist auf „%@“ festgelegt – änderbar im Menü ⚙";
 "位置已锁定" = "Position gesperrt";
 "低于建议的 2 秒，可能被歌词源限流" = "Unter den empfohlenen 2 Sekunden; Liedtextquellen könnten Anfragen drosseln";
+"低可信" = "Unsicher";
 "作为浏览器源叠加到直播画面，宽高设为 OBS 画布尺寸" = "Lege den Liedtext als Browserquelle über deinen Stream. Setze Breite und Höhe auf deine OBS-Leinwandgröße";
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Gilt für Liedtext, Kopfbereich und Wiedergabesteuerung. „Auto“ wechselt je nach Helligkeit des Hintergrunds zwischen hell und dunkel";
 "作者" = "Autor";
@@ -2726,6 +2727,7 @@
 "自动匹配 %@ 首缺失的歌词#one" = "Liedtext für %@ fehlenden Titel zuordnen";
 "自动匹配不会更改这份歌词" = "Die automatische Zuordnung ändert diesen Liedtext nicht";
 "自动匹配中 %1$@/%2$@" = "Zuordnung läuft %1$@/%2$@";
+"自动匹配只得 1 分的歌词" = "Automatisch zugeordnete Liedtexte mit nur 1 Punkt";
 "自动匹配完成" = "Automatische Zuordnung abgeschlossen";
 "自动匹配完成，找到 %@ 首" = "Automatische Zuordnung abgeschlossen: %@ gefunden";
 "自动匹配已停止" = "Automatische Zuordnung gestoppt";
