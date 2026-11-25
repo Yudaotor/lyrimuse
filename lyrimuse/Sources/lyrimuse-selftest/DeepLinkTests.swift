@@ -489,6 +489,9 @@ func runDeepLinkTests() {
                     "debug: 当作指针出了歌词窗口")
         expectEqual(link("lyrimuse://debug/lyrics-window-pointer?inside=maybe") == nil
                     && link("lyrimuse://debug/lyrics-window-pointer") == nil, true, "debug: 指针进出认不出、没带都不认")
+        expectEqual(link("lyrimuse://debug/motion-cover"), .debug(.motionCover(on: nil)), "debug: 拨一下动态封面开关(同点控制条那一格)")
+        expectEqual(link("lyrimuse://debug/motion-cover?on=0"), .debug(.motionCover(on: false)), "debug: 动态封面直接设成关")
+        expectEqual(link("lyrimuse://debug/motion-cover?on=maybe"), nil, "debug: 动态封面开关认不出的取值不认")
         expectEqual(link("lyrimuse://debug/lyrics-window-traffic-hover?x=26&y=19.5"),
                     .debug(.lyricsWindowTrafficHover(x: 26, y: 19.5)), "debug: 当作指针停在红绿灯附近一点")
         expectEqual([link("lyrimuse://debug/lyrics-window-traffic-hover?off=1"),
@@ -1130,6 +1133,7 @@ func runDeepLinkTests() {
                                                   .romanizationColor: "", .translationFont: "", .translationWeight: "",
                                                   .translationColor: "#FFFFFFBA"])),
             .debug(.lyricsWindowPointer(inside: true)), .debug(.lyricsWindowPointer(inside: false)),
+            .debug(.motionCover(on: nil)), .debug(.motionCover(on: true)), .debug(.motionCover(on: false)),
             .debug(.lyricsWindowTrafficHover(x: 26, y: 19.5)), .debug(.lyricsWindowTrafficHoverOff),
             .debug(.lyricsWindowTrafficHoverLegacy(true)), .debug(.lyricsWindowTrafficHoverLegacy(false)),
             .debug(.lyricsWindowKey(override: true)), .debug(.lyricsWindowKey(override: false)), .debug(.lyricsWindowKey(override: nil)),

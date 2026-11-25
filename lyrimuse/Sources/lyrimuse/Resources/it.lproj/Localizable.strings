@@ -616,6 +616,7 @@
 "关联平台" = "Servizi collegati";
 "关闭" = "Chiudi";
 "关闭全部" = "Disattiva tutto";
+"关闭动态封面" = "Disattiva illustrazione animata";
 "关闭后不显示进度条，Discord 将改为显示已播放时长，该计时无法关闭" = "Se disattivata, non c’è la barra di avanzamento; Discord mostra invece il tempo trascorso, che non si può disattivare";
 "关闭后仅保留菜单栏图标" = "Se disattivato, resta solo l’icona nella barra dei menu";
 "关闭后只在灵动岛上滑动调节音量时显示音量提示，键盘音量键等只显示系统自带的提示" = "Se disattivato, l’indicatore del volume appare solo quando scorri sul notch per regolarlo; i tasti del volume e le altre modifiche mostrano solo l’indicatore di sistema";
@@ -1352,6 +1353,7 @@
 "建议" = "Suggerimenti";
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "“Rilevamento auto” riconosce ogni player noto e autorizzato, quindi le caselle sopra ora non hanno effetto. Deselezionalo per riconoscere solo quelli che scegli";
 "开启全部" = "Attiva tutto";
+"开启动态封面" = "Attiva illustrazione animata";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Se attivo, tutti i report di ascolto vengono inviati qui; puoi regolarli report per report in “Report di ascolto”";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Se attiva, questi brani vengono scrobblati a metà ascolto. Le regole ufficiali di Last.fm li escludono";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Se attivo, vengono rilevati tutti i player integrati e le app in “Altre app”";

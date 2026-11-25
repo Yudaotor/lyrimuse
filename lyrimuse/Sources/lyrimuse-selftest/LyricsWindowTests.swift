@@ -1650,7 +1650,7 @@ func runLyricsWindowTests() {
                     && !sourceBytes(window, contain: "ctrl(0.")
                     && sourceBytes(window, contain: ".frame(width: LyricsWindowControlScale.titleButtonSide * titleButtonFactor,")
                     && sourceBytes(window, contain: "LyricsWindowControlScale.titleButtonsFactor(columnWidth: controlScale, buttons: playback.isFavorited == nil ? 2 : 3,")
-                    && sourceBytes(window, contain: "onSearch: { openLyricsSearch() }, scale: controlFactor)")
+                    && sourceBytes(window, contain: "onSearch: { openLyricsSearch() }, scale: controlFactor,")
                     && sourceBytes(window, contain: ".padding(.bottom, 11 + 36 * controlFactor + 8)"),
                     true, "控件大小: 播放控制走共用尺寸,圆钮(放不下时收小)、右下那排、说明条位置跟着倍数")
         expectEqual(sourceBytes(window, contain: "indicatorBottomInset: controlFactor > 1 ? 11 + 36 * controlFactor + 8 : 40,")
@@ -2090,6 +2090,29 @@ func runLyricsWindowTests() {
                     "设置窗口可见性(契约): 接上窗口时挂遮挡检测")
         expectEqual(surface.contains("let visible = debugOverride ?? (occlusionVisible && !coveredByOthers)"), true,
                     "设置窗口可见性(契约): 系统报可见、且没被整扇盖住才算看得见(只有 debug 深链能盖过它)")
+    }
+    // 控制条上的动态封面开关(07 章决策 223):拨的是设置里那个总开关(PlaybackCoordinator 订阅着、当场重算),
+    // 左栏封面卡在就摆、不看这首有没有动态封面;深链跟点那一格走同一处。
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ path: String) -> String {
+            (try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        let actions = source("lyrimuse/UI/LyricsWindowActions.swift")
+        let window = source("lyrimuse/UI/LyricsWindowView.swift")
+        let debug = source("lyrimuse/Settings/DebugDeepLinks.swift")
+        let coordinator = source("lyrimuse/PlaybackCoordinator.swift")
+        expectEqual(sourceHas(sourceBody("static func set(_ on: Bool)", in: actions), "AppSettings.shared.motionCoverEnabled = on")
+                    && sourceHas(actions, "Button { LyricsWindowMotionCover.toggle() } label:")
+                    && sourceHas(actions, "Image(systemName: on ? \"livephoto\" : \"livephoto.slash\")")
+                    && sourceHas(actions, "let label = on ? L10n.t(\"关闭动态封面\") : L10n.t(\"开启动态封面\")"), true,
+                    "动态封面开关(接法): 写设置里的总开关,开 / 关换符号,悬停提示说点了会怎样")
+        expectEqual(sourceHas(actions, "if showsMotionCover {\n                LyricsWindowMotionCoverSlot(")
+                    && sourceHas(window, "showsMotionCover: showPlayerPane)"), true,
+                    "动态封面开关(接法): 只在左栏封面卡在时摆,摆在胶囊最左")
+        expectEqual(sourceHas(debug, "if let on { LyricsWindowMotionCover.set(on) } else { LyricsWindowMotionCover.toggle() }")
+                    && sourceHas(coordinator, "settings.$motionCoverEnabled\n                .dropFirst()\n                .sink { [weak self] enabled in self?.refreshMotionCover(enabled: enabled) }"), true,
+                    "动态封面开关(接法): debug/motion-cover 跟点那一格同一处;关掉当场重算、退回静态封面")
     }
     // 快捷键回声能不能落到歌词窗口(07 章决策 132):完整那扇和迷你面板各报各的、关窗只撤自己那一条。共用一个布尔、
     // 关窗就清的话,形态交接时旧窗后关会把新窗刚报的「看得见」抹掉。

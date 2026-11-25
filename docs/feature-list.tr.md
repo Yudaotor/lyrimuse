@@ -393,7 +393,7 @@ Mini pencere, çalma duraklatıldığında veya boştayken kaybolup çalma başl
 
 ### Hareketli kapak
 
-Apple Music, QQ Music veya NetEase Cloud Music’te hareketli kapağı olan albümler tam boyutlu şarkı sözü penceresinde de hareket eder; Kugou Music’te çaldığınızda hareketli kapağını Kugou Music’in kaydettiği albümler de öyle. Düşük Güç Modu’nda veya “Hareketi Azalt” açıkken duraklar. İndirilen animasyonların ne kadar yer kapladığını görüp bunları temizleyebilirsiniz. Kaynaklar birlikte seçilebilir: Apple Music ve diğer platformlar.
+Apple Music, QQ Music veya NetEase Cloud Music’te hareketli kapağı olan albümler tam boyutlu şarkı sözü penceresinde de hareket eder; Kugou Music’te çaldığınızda hareketli kapağını Kugou Music’in kaydettiği albümler de öyle. Düşük Güç Modu’nda veya “Hareketi Azalt” açıkken duraklar. İndirilen animasyonların ne kadar yer kapladığını görüp bunları temizleyebilirsiniz. Kaynaklar birlikte seçilebilir: Apple Music ve diğer platformlar. Şarkı sözü penceresinin sağ alt köşesindeki denetimlerden de açıp kapatabilirsiniz.
 
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Kapak › Hareketli Kapak

@@ -429,6 +429,9 @@ enum DebugDeepLinks {
         case let .lyricsWindowPointer(inside):
             LyricsWindowRemote.shared.simulatePointer(inside: inside)
             logger.notice("debug lyrics window pointer inside=\(inside, privacy: .public)")
+        case let .motionCover(on):
+            if let on { LyricsWindowMotionCover.set(on) } else { LyricsWindowMotionCover.toggle() }
+            logger.notice("debug motion cover on=\(AppSettings.shared.motionCoverEnabled, privacy: .public)")
         case let .lyricsWindowTrafficHover(x, y):
             trafficHover(at: CGPoint(x: x, y: y))
         case .lyricsWindowTrafficHoverOff:
@@ -682,6 +685,8 @@ enum DebugDeepLinks {
                 "volume": p.soundVolume.map { $0 as Any } ?? NSNull(),
                 "volumeHint": p.volumeHint ?? NSNull(),
                 "volumeHintLevel": p.volumeHintLevel ?? NSNull(),
+                // 此刻叠在封面卡上的动态封面文件名;总开关关着、这首没有、没地方显示时是 null。
+                "motionCoverFile": p.motionCoverFile?.lastPathComponent ?? NSNull(),
             ],
             "settings": [
                 "overlay": s.classicOverlayEnabled, "notch": s.notchOverlayEnabled, "menuBar": s.showLyricsInMenuBar,
@@ -691,6 +696,7 @@ enum DebugDeepLinks {
                 "lyricsWindowOpen": defaults.bool(forKey: LyricsWindowSession.openKey),
                 "lyricsWindowMini": defaults.bool(forKey: LyricsWindowSession.miniModeKey),
                 "lyricsWindowInvisibleOpen": LyricsWindowOpenRecord.isInvisibleOpen(defaults),
+                "motionCover": s.motionCoverEnabled,
             ],
             "appearance": ["mode": s.appearanceMode.rawValue, "app": NSApp.effectiveAppearance.name.rawValue,
                            "systemDark": SystemAppearanceStore.shared.isDark,

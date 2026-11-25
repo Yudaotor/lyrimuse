@@ -3161,10 +3161,12 @@ struct LyricsWindowView: View {
                     // (要不要显示歌词栏 / 换成播放记录 / 开翻译菜单),在预览里既点不动,切出来的
                     // 状态也只属于预览这一份实例,跟用户真打开的那扇窗没关系。
                     HStack(spacing: 8.5) {
-                        // 搜索歌词 / 重新自动匹配 / 用外部编辑器改歌词(07 章决策 112)。广告、电台串场时置灰。
+                        // 搜索歌词 / 重新自动匹配 / 用外部编辑器改歌词(07 章决策 112),左栏有封面卡时多一格动态封面开关
+                        // (07 章决策 223)。广告、电台串场时置灰。
                         if !previewMode, !isIdle {
                             LyricsWindowActionsCapsule(onArtwork: hasArtworkBackground, enabled: !lyricsOnHold,
-                                                       onSearch: { openLyricsSearch() }, scale: controlFactor)
+                                                       onSearch: { openLyricsSearch() }, scale: controlFactor,
+                                                       showsMotionCover: showPlayerPane)
                         }
                         if !previewMode, !isIdle,
                             playback.hasLyricsContent && (trackHasTranslation || trackHasRomanization)

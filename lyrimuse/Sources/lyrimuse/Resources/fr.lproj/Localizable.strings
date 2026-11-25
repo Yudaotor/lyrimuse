@@ -616,6 +616,7 @@
 "关联平台" = "Plateformes liées";
 "关闭" = "Fermer";
 "关闭全部" = "Tout désactiver";
+"关闭动态封面" = "Désactiver l’illustration animée";
 "关闭后不显示进度条，Discord 将改为显示已播放时长，该计时无法关闭" = "Désactivé, pas de barre de progression ; Discord affiche alors le temps écoulé, qui ne peut pas être désactivé";
 "关闭后仅保留菜单栏图标" = "Si désactivé, seule l’icône de la barre des menus reste";
 "关闭后只在灵动岛上滑动调节音量时显示音量提示，键盘音量键等只显示系统自带的提示" = "Désactivé, l’indicateur de volume n’apparaît que lorsque vous balayez l’encoche pour régler le volume ; les touches de volume et les autres changements n’affichent que celui du système";
@@ -1352,6 +1353,7 @@
 "建议" = "Suggestions";
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "« Détection auto » reconnaît tous les lecteurs connus et de confiance : les cases ci-dessus sont sans effet pour l’instant. Décochez-la pour ne reconnaître que ceux que vous choisissez";
 "开启全部" = "Tout activer";
+"开启动态封面" = "Activer l’illustration animée";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Une fois activé, tous les bilans d’écoute sont envoyés ici ; ajustez par bilan sous « Bilans d’écoute »";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Si activé, ces morceaux sont scrobblés à mi-lecture. Les règles officielles de Last.fm les ignorent";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Une fois activé, tous les lecteurs intégrés et les apps sous « Autres apps » sont détectés";

@@ -578,6 +578,7 @@
 "关联平台" = "Dịch vụ liên kết";
 "关闭" = "Đóng";
 "关闭全部" = "Tắt tất cả";
+"关闭动态封面" = "Tắt ảnh bìa động";
 "关闭后不显示进度条，Discord 将改为显示已播放时长，该计时无法关闭" = "Khi tắt sẽ không có thanh tiến trình; Discord chuyển sang hiện thời gian đã phát và không tắt được bộ đếm này";
 "关闭后仅保留菜单栏图标" = "Khi tắt, chỉ giữ biểu tượng trên thanh menu";
 "关闭后只在灵动岛上滑动调节音量时显示音量提示，键盘音量键等只显示系统自带的提示" = "Khi tắt, chỉ hiện chỉ báo âm lượng khi vuốt trên Notch để chỉnh âm lượng; phím âm lượng và các cách khác chỉ hiện chỉ báo của hệ thống";
@@ -1279,6 +1280,7 @@
 "建议" = "Gợi ý";
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "Khi bật “Tự động nhận diện”, mọi trình phát đã biết và đã tin cậy đều được nhận diện, các ô chọn ở trên tạm không có tác dụng. Nếu chỉ muốn nhận diện một số trình phát, hãy bỏ chọn mục này";
 "开启全部" = "Bật tất cả";
+"开启动态封面" = "Bật ảnh bìa động";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Khi bật, mọi báo cáo nghe nhạc đều gửi đến đây; sau đó có thể chỉnh theo từng báo cáo trong “Báo cáo nghe nhạc”";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Khi bật, ghi Scrobble khi phát quá nửa; quy tắc chính thức của Last.fm không ghi các bài này";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Khi bật, mọi trình phát tích hợp và ứng dụng trong “Ứng dụng khác” đều được nhận diện";

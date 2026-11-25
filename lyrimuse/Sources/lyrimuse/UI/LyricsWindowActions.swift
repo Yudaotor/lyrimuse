@@ -1,7 +1,8 @@
 import LyrimuseCore
 import SwiftUI
 
-// 歌词窗口右下角「搜索歌词 / 重新自动匹配 / 用外部编辑器改歌词」三颗图标,和它们上方那句说明(07 章决策 112)。
+// 歌词窗口右下角「搜索歌词 / 重新自动匹配 / 用外部编辑器改歌词」三颗图标,和它们上方那句说明(07 章决策 112);
+// 完整尺寸左栏有封面卡时,最左边多一格「动态封面」开关(07 章决策 223)。
 // 状态都放在下面两个单例里,只有胶囊和说明条订阅:重新匹配跑着时进度一直在变,不能让整扇窗跟着重估。
 
 /// 右下那排按钮发起的动作说的那一句(重新匹配的结论、外部编辑器的回执),几秒后自己收掉。引擎给了 undo_id 时那一句带「撤销」,
@@ -221,6 +222,19 @@ final class LyricsWindowRematch: ObservableObject {
     }
 }
 
+/// 控制条上「动态封面」那一格拨的开关:就是设置里「动态封面」那个总开关(`np:motionCoverEnabled`)。
+/// PlaybackCoordinator 订阅着它,关掉当场撤下动态封面、退回静态封面,打开当场重算。
+@MainActor
+enum LyricsWindowMotionCover {
+    static func set(_ on: Bool) {
+        AppSettings.shared.motionCoverEnabled = on
+    }
+
+    static func toggle() {
+        set(!AppSettings.shared.motionCoverEnabled)
+    }
+}
+
 /// 三颗图标的胶囊,摆在翻译钮左边。只有图标,意思靠悬停提示和辅助功能名称。
 struct LyricsWindowActionsCapsule: View {
     let onArtwork: Bool
@@ -229,6 +243,9 @@ struct LyricsWindowActionsCapsule: View {
     let onSearch: () -> Void
     /// 「控件大小」的倍数(`LyricsWindowControlScale.factor(percent:)`),图标、格子、胶囊高一起放大。
     var scale: CGFloat = 1
+    /// 左栏封面卡在不在(动态封面只在那张卡上播)。在就在最左边摆「动态封面」那一格,这首有没有动态封面都摆:
+    /// 开关关着时判不出这首有没有,按有没有藏的话一关就再也打不开。
+    var showsMotionCover = false
     @ObservedObject private var rematch = LyricsWindowRematch.shared
     @ObservedObject private var menu = LyricsWindowActionMenu.shared
     /// 指针在箭头上 / 在弹出的小菜单上。两处都离开一会儿才收,从箭头往上挪到菜单的半路不收。
@@ -241,6 +258,9 @@ struct LyricsWindowActionsCapsule: View {
 
     var body: some View {
         HStack(spacing: 2) {
+            if showsMotionCover {
+                LyricsWindowMotionCoverSlot(iconColor: iconColor, scale: scale)
+            }
             slot(symbol: "magnifyingglass", label: L10n.t("搜索歌词…"), shortcut: "f", action: onSearch)
                 // 自动匹配在飞时不开搜索面板:在面板里采纳的那份会让这一轮作废,结论跟面板里的回声说的不是一件事。
                 .disabled(rematch.round != nil)
@@ -403,6 +423,29 @@ struct LyricsWindowActionsCapsule: View {
         .help(label)
         .accessibilityLabel(label)
         .keyboardShortcut("r", modifiers: .command)
+    }
+}
+
+/// 「动态封面」那一格:开着是 `livephoto`,关着是带斜杠、调暗的 `livephoto.slash`。单独成一个视图订阅设置,
+/// 别的设置变了不连带整颗胶囊重估。
+private struct LyricsWindowMotionCoverSlot: View {
+    let iconColor: Color
+    let scale: CGFloat
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        let on = settings.motionCoverEnabled
+        let label = on ? L10n.t("关闭动态封面") : L10n.t("开启动态封面")
+        Button { LyricsWindowMotionCover.toggle() } label: {
+            Image(systemName: on ? "livephoto" : "livephoto.slash")
+                .font(.system(size: 14 * scale, weight: .semibold))
+                .foregroundStyle(on ? iconColor : iconColor.opacity(0.55))
+                .frame(width: 30 * scale, height: 30 * scale)
+                .contentShape(Circle())
+        }
+        .buttonStyle(SettingsGlassHoverButtonStyle(pressScale: 0.9))
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
 

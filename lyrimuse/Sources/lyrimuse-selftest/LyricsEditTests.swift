@@ -249,7 +249,7 @@ func runLyricsExternalEditTests(yrc: String, lrc: String) {
                 && window.contains("LyricsWindowActionCaption(currentTitle: playback.title, onArtwork: hasArtworkBackground)"), true,
                 "外部编辑(接法): 歌词窗口右下摆三颗图标和上方的说明条,广告 / 串场时置灰")
     let actions = read("lyrimuse/UI/LyricsWindowActions.swift")
-    expectEqual(sourceCount(actions, ".help(label)\n        .accessibilityLabel(label)") == 3
+    expectEqual(sourceCount(actions, ".help(label)\n        .accessibilityLabel(label)") == 4
                 && actions.contains("LyricsRematchRunner.run(key: key, id: id, isCurrent: { round?.id == id })")
                 && actions.contains("if stored.manualLyrics {") && actions.contains("if stored.instrumental {")
                 && actions.contains("} else if playback.trackLyricsOffsetMs != 0 {"), true,
