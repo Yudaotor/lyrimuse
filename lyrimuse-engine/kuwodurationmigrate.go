@@ -34,7 +34,7 @@ func lyricsWinnerKuwoDurationOff(e enrichEntry, d *lyricsDecision) bool {
 // 歌词那一族清成没解析过,交给补空扫描和播放时重新自动匹配;有别家互证的同样清:互证的是正文,时间轴仍是另一次录音的。
 // 动得了的范围同 resetUncorroboratedKuwoLyrics(kuwoLyricsResetCandidate),位置紧跟它。见 09 章决策 441。
 func resetKuwoDurationMismatchLyrics() {
-	scope := migrationScopeOf(migrationKuwoDurationMismatch, migrationKuwoDurationMismatchVersion)
+	scope := migrationScopeOf(migrationKuwoDurationMismatch, migrationKuwoDurationMismatchVersion).wholeLibraryOnly()
 	if scope.skip() {
 		return
 	}

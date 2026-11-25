@@ -207,8 +207,8 @@ func importLyricsFromFiles() []string { return importLyricsFromDir(lyricsDir()) 
 // importLyricsFromFilesForRecheck:启动那次导入(main.go),同 importLyricsFromFiles,交回的是要让启动期迁移补扫的条目
 // (见 startupmigration.go 的 recheckMigrationsFor):用户手改 lyrics/ 里的文件是**外来数据**入口,改过的条目得让后面那些
 // 存量迁移再过一遍。正文小文件缺了、从文件补回来的是引擎自己导出的那一份(整组文件跟状态记录一致,或补回的正文跟主缓存
-// 记的校验值相同;运行中导出的文件下次启动前没有落盘的状态记录,只能按校验值认)的不算,不是外来数据;
-// 算进去的话,冠军整类重选的迁移(09 章决策 438、441)会把运行期又选回来的同一份歌词再清一遍。见 09 章决策 444。
+// 记的校验值相同;运行中导出的文件下次启动前没有落盘的状态记录,只能按校验值认)的不算,不是外来数据。见 09 章决策 444。
+// 交回的条目里,清掉现在这份歌词的那几道迁移也不补扫(migrationScope.wholeLibraryOnly)。
 func importLyricsFromFilesForRecheck() []string {
 	adopted, restored := importLyricsRun(lyricsDir(), true, true)
 	if len(restored) == 0 {

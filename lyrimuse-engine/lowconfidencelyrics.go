@@ -89,7 +89,7 @@ func lyricsWinnerLowConfidence(e enrichEntry, d *lyricsDecision) bool {
 // 文件删掉;之后补空照常重搜,有了能用的带时间戳的词就换上。锁定、选过、校准过、选定来源、标了纯音乐的不动。位置紧跟
 // resetCreditOnlyLyrics(排在 importLyricsFromFiles 之后、exportLyricsFiles 之前)。挂水位、只跑一次。
 func demoteLowConfidenceLyrics() {
-	scope := migrationScopeOf(migrationLowConfidenceLyrics, migrationLowConfidenceLyricsVersion)
+	scope := migrationScopeOf(migrationLowConfidenceLyrics, migrationLowConfidenceLyricsVersion).wholeLibraryOnly()
 	if scope.skip() {
 		return
 	}

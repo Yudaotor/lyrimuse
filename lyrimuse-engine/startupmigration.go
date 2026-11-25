@@ -216,6 +216,9 @@ type migrationScope struct {
 	all   bool     // 水位没到:全库
 	keys  []string // 水位到了,但这几条这一轮被 lyrics/ 文件夹改写过:只补扫它们
 	epoch int      // 定范围那一刻的 migrationEpoch
+	// name / version:定范围的是哪一道迁移(migrationScopeOf 填),wholeLibraryOnly 记水位用。
+	name    string
+	version int
 }
 
 // migrationScopeOf:水位到了、没有要补扫的 → 整道跳过;水位到了、有要补扫的 → 只扫那几条;
@@ -224,12 +227,25 @@ func migrationScopeOf(name string, version int) migrationScope {
 	migrationStateMu.Lock()
 	defer migrationStateMu.Unlock()
 	if migrationStatePath != "" && migrationState[name] >= version {
-		return migrationScope{epoch: migrationEpoch}
+		return migrationScope{epoch: migrationEpoch, name: name, version: version}
 	}
 	if migrationStatePath != "" && migrationRecheck[name] >= version {
-		return migrationScope{keys: migrationRecheckKeys, epoch: migrationEpoch}
+		return migrationScope{keys: migrationRecheckKeys, epoch: migrationEpoch, name: name, version: version}
 	}
-	return migrationScope{all: true, epoch: migrationEpoch}
+	return migrationScope{all: true, epoch: migrationEpoch, name: name, version: version}
+}
+
+// wholeLibraryOnly:「冠军整类重选」那几道迁移(清掉现在这份歌词、删它导出的文件)定范围用,只在全库那一遍里跑。补扫只因
+// lyrics/ 里的文件被改过才有(recheckMigrationsFor),改它的多半是用户拿文本编辑器改的,导入时不带手改标记;让这几道再判
+// 一次,会把用户改过的那份连同文件清掉。补扫时这几道不扫、只把水位记回去(不记的话下次启动全库重跑,照样清掉);格式清洗类
+// 的迁移照常补扫。见 09 章决策 447。
+func (s migrationScope) wholeLibraryOnly() migrationScope {
+	if s.all || len(s.keys) == 0 {
+		return s
+	}
+	log.Printf("migration state: %s skips the %d entries rewritten by lyrics/ files — it only runs over the whole library", s.name, len(s.keys))
+	s.markDone(s.name, s.version)
+	return migrationScope{epoch: s.epoch, name: s.name, version: s.version}
 }
 
 // skip:这一轮整道跳过。

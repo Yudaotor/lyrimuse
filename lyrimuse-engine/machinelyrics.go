@@ -84,7 +84,7 @@ func lyricsDecisionForCurrent(e enrichEntry) *lyricsDecision {
 // 位置(main.go):排在 importLyricsFromFiles 之后、exportLyricsFiles 之前,同 purgeRetiredLyricSources。读旁路文件不压在
 // enrichMu 里。运行期这种候选在打分时就判废了,挂水位、只跑一次。
 func resetMachineGeneratedLyrics() {
-	scope := migrationScopeOf(migrationMachineGeneratedLyrics, migrationMachineGeneratedLyricsVersion)
+	scope := migrationScopeOf(migrationMachineGeneratedLyrics, migrationMachineGeneratedLyricsVersion).wholeLibraryOnly()
 	if scope.skip() {
 		return
 	}
@@ -108,7 +108,7 @@ func resetMachineGeneratedLyrics() {
 // 天琴机器转写原来认不出(署名在转换时丢了,kuwoMachineMark),这类条目里混着机器转写,存下的正文又没有署名、按正文认不出,
 // 所以整类重选:是机器转写的这回判废,人工的多半还是选回酷我。位置紧跟 resetMachineGeneratedLyrics。见 09 章决策 438。
 func resetUncorroboratedKuwoLyrics() {
-	scope := migrationScopeOf(migrationKuwoUncorroboratedLyrics, migrationKuwoUncorroboratedLyricsVersion)
+	scope := migrationScopeOf(migrationKuwoUncorroboratedLyrics, migrationKuwoUncorroboratedLyricsVersion).wholeLibraryOnly()
 	if scope.skip() {
 		return
 	}

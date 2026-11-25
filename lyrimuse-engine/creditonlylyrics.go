@@ -23,7 +23,7 @@ func creditOnlyResetCandidate(e enrichEntry, pinned bool) bool {
 // 决策 430 / 438 / 441 共用 resetWinnersWhere(判据只看正文,判决怎样都清)。位置紧跟 resetKuwoDurationMismatchLyrics
 // (排在 importLyricsFromFiles 之后、exportLyricsFiles 之前)。挂水位、只跑一次。
 func resetCreditOnlyLyrics() {
-	scope := migrationScopeOf(migrationCreditOnlyLyrics, migrationCreditOnlyLyricsVersion)
+	scope := migrationScopeOf(migrationCreditOnlyLyrics, migrationCreditOnlyLyricsVersion).wholeLibraryOnly()
 	if scope.skip() {
 		return
 	}

@@ -73,7 +73,7 @@ func lyricsWinnerNameSearchDurationOff(e enrichEntry, d *lyricsDecision) bool {
 // (durationMismatchLocalUnsure)不看。动得了的范围同决策 441(lyricsResetEligible),清空那半段共用 resetWinnersWhere。
 // 位置紧跟 demoteLowConfidenceLyrics:底分的另一次录音先按决策 443 留成纯文本。见 09 章决策 446。
 func resetNameSearchDurationMismatchLyrics() {
-	scope := migrationScopeOf(migrationNameSearchDurationMismatch, migrationNameSearchDurationMismatchVersion)
+	scope := migrationScopeOf(migrationNameSearchDurationMismatch, migrationNameSearchDurationMismatchVersion).wholeLibraryOnly()
 	if scope.skip() {
 		return
 	}
