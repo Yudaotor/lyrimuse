@@ -213,9 +213,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 当作指针进 / 出歌词窗口(`debug/lyrics-window-pointer?inside=1|0`):完整尺寸走「闲置隐藏」的进出,迷你走面板的悬停进出,
         /// 跟真指针进出走同一处,不挪鼠标就能验按钮组和红绿灯的显隐。
         case lyricsWindowPointer(inside: Bool)
-        /// 歌词窗口控制条上「动态封面」那一格(`debug/motion-cover`,跟点那一格同一处 `LyricsWindowMotionCover.toggle()`),
+        /// 歌词窗口右下箭头菜单里「动态封面」那一项(`debug/motion-cover`,跟点那一项同一处 `LyricsWindowMotionCover.toggle()`),
         /// `on=1|0` 直接设成开 / 关。写的是设置里「动态封面」那个总开关。
         case motionCover(on: Bool?)
+        /// 歌词窗口右下箭头往上弹的小菜单开 / 收(`debug/lyrics-window-action-menu?open=1|0`),跟点箭头写同一个状态。
+        case lyricsWindowActionMenu(open: Bool)
         /// 当作指针停在歌词窗口红绿灯附近窗口坐标(左上原点)(x, y) 上(`debug/lyrics-window-traffic-hover?x=26&y=26`):按系统组悬停跟踪区
         /// 此刻的矩形判进出,进出变了才给窗口框架报一次进 / 出,不挪鼠标就能验 × − ⤢ 画不画。`off=1` 当作离开。
         case lyricsWindowTrafficHover(x: Double, y: Double)
@@ -951,6 +953,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let on = text.flatMap(Self.parseBool)
             guard (text == nil) == (on == nil) else { return nil }
             self = .debug(.motionCover(on: on))
+        case ("debug", "/lyrics-window-action-menu"):
+            guard let open = value("open").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricsWindowActionMenu(open: open))
         case ("debug", "/lyrics-window-traffic-hover"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.lyricsWindowTrafficHoverOff)
@@ -1538,6 +1543,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .motionCover(on):
                 components.path = "/motion-cover"
                 if let on { components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")] }
+            case let .lyricsWindowActionMenu(open):
+                components.path = "/lyrics-window-action-menu"
+                components.queryItems = [URLQueryItem(name: "open", value: open ? "1" : "0")]
             case let .lyricsWindowTrafficHover(x, y):
                 components.path = "/lyrics-window-traffic-hover"
                 components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]

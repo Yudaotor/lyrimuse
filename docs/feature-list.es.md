@@ -403,7 +403,7 @@ La ventana mini se oculta en pausa o sin reproducción y vuelve al empezar a rep
 
 ### Ilustración animada
 
-Los álbumes con ilustración animada en Apple Music, QQ Music o NetEase Cloud Music también se mueven en la ventana de letra a tamaño completo, igual que los álbumes cuya ilustración animada guardó Kugou Music al reproducirlos allí. Se detiene en modo de bajo consumo o con «Reducir movimiento» activado. Puedes ver cuánto espacio ocupan las ilustraciones animadas descargadas y borrarlas. Puedes elegir varias fuentes: Apple Music y otras plataformas. También puedes activarla o desactivarla desde los controles de la esquina inferior derecha de la ventana de letra.
+Los álbumes con ilustración animada en Apple Music, QQ Music o NetEase Cloud Music también se mueven en la ventana de letra a tamaño completo, igual que los álbumes cuya ilustración animada guardó Kugou Music al reproducirlos allí. Se detiene en modo de bajo consumo o con «Reducir movimiento» activado. Puedes ver cuánto espacio ocupan las ilustraciones animadas descargadas y borrarlas. Puedes elegir varias fuentes: Apple Music y otras plataformas. También puedes activarla o desactivarla desde el menú que abre la flecha de la esquina inferior derecha de la ventana de letra.
 
 - Activada por omisión
 - Ajustes: Mostrar letra › Ventana de letra › Ilustración › Ilustración animada

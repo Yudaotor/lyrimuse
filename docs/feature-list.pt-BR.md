@@ -403,7 +403,7 @@ A janela mini pode sumir na pausa ou sem reprodução e voltar quando a reprodu�
 
 ### Capa animada
 
-Álbuns com capa animada no Apple Music, QQ Music ou NetEase Cloud Music também se movem na janela da letra em tamanho completo, assim como álbuns cuja capa animada o Kugou Music salvou quando você os tocou nele. A animação pausa no Modo Pouca Energia ou com “Reduzir Movimento” ativado. Você pode ver quanto espaço as animações baixadas ocupam e limpá-las. Você pode escolher mais de uma fonte: Apple Music e outras plataformas. Também dá para ativar ou desativar nos controles no canto inferior direito da janela da letra.
+Álbuns com capa animada no Apple Music, QQ Music ou NetEase Cloud Music também se movem na janela da letra em tamanho completo, assim como álbuns cuja capa animada o Kugou Music salvou quando você os tocou nele. A animação pausa no Modo Pouca Energia ou com “Reduzir Movimento” ativado. Você pode ver quanto espaço as animações baixadas ocupam e limpá-las. Você pode escolher mais de uma fonte: Apple Music e outras plataformas. Também dá para ativar ou desativar no menu que abre pela seta no canto inferior direito da janela da letra.
 
 - Ativado por padrão
 - Ajustes: Exibição da letra › Janela da letra › Capa › Capa animada

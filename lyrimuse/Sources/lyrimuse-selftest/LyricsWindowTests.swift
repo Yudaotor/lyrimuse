@@ -2091,8 +2091,8 @@ func runLyricsWindowTests() {
         expectEqual(surface.contains("let visible = debugOverride ?? (occlusionVisible && !coveredByOthers)"), true,
                     "设置窗口可见性(契约): 系统报可见、且没被整扇盖住才算看得见(只有 debug 深链能盖过它)")
     }
-    // 控制条上的动态封面开关(07 章决策 223):拨的是设置里那个总开关(PlaybackCoordinator 订阅着、当场重算),
-    // 左栏封面卡在就摆、不看这首有没有动态封面;深链跟点那一格走同一处。
+    // 右下箭头菜单里的动态封面开关(07 章决策 223):拨的是设置里那个总开关(PlaybackCoordinator 订阅着、当场重算),
+    // 左栏封面卡在就摆、不看这首有没有动态封面;胶囊本身仍是三颗;深链跟点那一项走同一处。
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func source(_ path: String) -> String {
@@ -2107,9 +2107,12 @@ func runLyricsWindowTests() {
                     && sourceHas(actions, "Image(systemName: on ? \"livephoto\" : \"livephoto.slash\")")
                     && sourceHas(actions, "let label = on ? L10n.t(\"关闭动态封面\") : L10n.t(\"开启动态封面\")"), true,
                     "动态封面开关(接法): 写设置里的总开关,开 / 关换符号,悬停提示说点了会怎样")
-        expectEqual(sourceHas(actions, "if showsMotionCover {\n                LyricsWindowMotionCoverSlot(")
+        let capsuleRow = sourceBody("HStack(spacing: 2) {", in: actions)
+        expectEqual(sourceHas(sourceBody("private var menuPanel: some View", in: actions),
+                              "if showsMotionCover {\n                LyricsWindowMotionCoverSlot(")
+                    && !capsuleRow.contains("LyricsWindowMotionCoverSlot")
                     && sourceHas(window, "showsMotionCover: showPlayerPane)"), true,
-                    "动态封面开关(接法): 只在左栏封面卡在时摆,摆在胶囊最左")
+                    "动态封面开关(接法): 只在左栏封面卡在时摆,摆在箭头弹出的小菜单里,胶囊本身不多一颗")
         expectEqual(sourceHas(debug, "if let on { LyricsWindowMotionCover.set(on) } else { LyricsWindowMotionCover.toggle() }")
                     && sourceHas(coordinator, "settings.$motionCoverEnabled\n                .dropFirst()\n                .sink { [weak self] enabled in self?.refreshMotionCover(enabled: enabled) }"), true,
                     "动态封面开关(接法): debug/motion-cover 跟点那一格同一处;关掉当场重算、退回静态封面")

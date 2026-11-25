@@ -403,7 +403,7 @@ Cửa sổ mini có thể biến mất khi tạm dừng hoặc không phát và 
 
 ### Ảnh bìa động
 
-Album có ảnh bìa động trên Apple Music, QQ Music hoặc NetEase Cloud Music cũng chuyển động trong cửa sổ lời cỡ Đầy đủ, cả những album mà Kugou Music đã lưu ảnh bìa động khi bạn phát ở đó. Ảnh bìa động tạm dừng ở Chế độ nguồn điện thấp hoặc khi bật Giảm chuyển động. Bạn có thể xem các ảnh động đã tải về chiếm bao nhiêu dung lượng và xóa chúng. Có thể chọn nhiều nguồn: Apple Music, nền tảng khác. Bạn cũng có thể bật hoặc tắt ngay từ các nút điều khiển ở góc dưới bên phải cửa sổ lời.
+Album có ảnh bìa động trên Apple Music, QQ Music hoặc NetEase Cloud Music cũng chuyển động trong cửa sổ lời cỡ Đầy đủ, cả những album mà Kugou Music đã lưu ảnh bìa động khi bạn phát ở đó. Ảnh bìa động tạm dừng ở Chế độ nguồn điện thấp hoặc khi bật Giảm chuyển động. Bạn có thể xem các ảnh động đã tải về chiếm bao nhiêu dung lượng và xóa chúng. Có thể chọn nhiều nguồn: Apple Music, nền tảng khác. Bạn cũng có thể bật hoặc tắt ngay trong menu mở từ mũi tên ở góc dưới bên phải cửa sổ lời.
 
 - Bật theo mặc định
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Ảnh bìa › Ảnh bìa động

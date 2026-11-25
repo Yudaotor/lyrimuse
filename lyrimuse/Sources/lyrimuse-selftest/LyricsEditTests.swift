@@ -261,7 +261,8 @@ func runLyricsExternalEditTests(yrc: String, lrc: String) {
     expectEqual(actions.contains("Image(systemName: \"chevron.up\")")
                 && sourceHas(actions, "if menu.isOpen {\n                menuPanel")
                 && sourceHas(actions, "Button(\"\", action: openEditor)\n                .keyboardShortcut(\"e\", modifiers: .command)")
-                && actions.contains(".padding(.bottom, menu.isOpen ? 44 : 0)"), true,
+                && actions.contains(".padding(.bottom, menu.captionLift)")
+                && sourceHas(sourceBody("var captionLift: CGFloat", in: actions), "return showsMotionCover ? 76 : 44"), true,
                 "外部编辑(接法): 第三格是箭头,指针停上去或点一下往上弹出放着手动编辑的小菜单,说明条让开;⌘E 不用打开菜单也能用")
     let editor = read("lyrimuse/LyricsManager/LyricsExternalEditor.swift")
     expectEqual(editor.components(separatedBy: "guard EnrichCacheReader.isCurrent else {").count - 1 == 2

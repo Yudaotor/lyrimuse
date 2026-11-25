@@ -2,7 +2,7 @@ import LyrimuseCore
 import SwiftUI
 
 // 歌词窗口右下角「搜索歌词 / 重新自动匹配 / 用外部编辑器改歌词」三颗图标,和它们上方那句说明(07 章决策 112);
-// 完整尺寸左栏有封面卡时,最左边多一格「动态封面」开关(07 章决策 223)。
+// 完整尺寸左栏有封面卡时,箭头弹出的小菜单里多一项「动态封面」开关(07 章决策 223)。
 // 状态都放在下面两个单例里,只有胶囊和说明条订阅:重新匹配跑着时进度一直在变,不能让整扇窗跟着重估。
 
 /// 右下那排按钮发起的动作说的那一句(重新匹配的结论、外部编辑器的回执),几秒后自己收掉。引擎给了 undo_id 时那一句带「撤销」,
@@ -112,12 +112,20 @@ enum LyricsWindowHintSurface {
     }
 }
 
-/// 箭头往上弹的那颗小菜单开没开。胶囊开关它,说明条据此往上让开。
+/// 箭头往上弹的那颗小菜单开没开、有几项。胶囊开关它、报项数,说明条据此往上让开。
 @MainActor
 final class LyricsWindowActionMenu: ObservableObject {
     static let shared = LyricsWindowActionMenu()
 
     @Published var isOpen = false
+    /// 菜单里有没有「动态封面」那一项(左栏封面卡在时才有)。
+    @Published var showsMotionCover = false
+
+    /// 菜单开着时说明条往上让的高度:每项 30、项间 2、上下内边距各 3、跟胶囊之间 8。
+    var captionLift: CGFloat {
+        guard isOpen else { return 0 }
+        return showsMotionCover ? 76 : 44
+    }
 
     private init() {}
 }
@@ -243,7 +251,7 @@ struct LyricsWindowActionsCapsule: View {
     let onSearch: () -> Void
     /// 「控件大小」的倍数(`LyricsWindowControlScale.factor(percent:)`),图标、格子、胶囊高一起放大。
     var scale: CGFloat = 1
-    /// 左栏封面卡在不在(动态封面只在那张卡上播)。在就在最左边摆「动态封面」那一格,这首有没有动态封面都摆:
+    /// 左栏封面卡在不在(动态封面只在那张卡上播)。在就在箭头弹出的小菜单里摆「动态封面」那一项,这首有没有动态封面都摆:
     /// 开关关着时判不出这首有没有,按有没有藏的话一关就再也打不开。
     var showsMotionCover = false
     @ObservedObject private var rematch = LyricsWindowRematch.shared
@@ -258,9 +266,6 @@ struct LyricsWindowActionsCapsule: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            if showsMotionCover {
-                LyricsWindowMotionCoverSlot(iconColor: iconColor, scale: scale)
-            }
             slot(symbol: "magnifyingglass", label: L10n.t("搜索歌词…"), shortcut: "f", action: onSearch)
                 // 自动匹配在飞时不开搜索面板:在面板里采纳的那份会让这一轮作废,结论跟面板里的回声说的不是一件事。
                 .disabled(rematch.round != nil)
@@ -289,6 +294,8 @@ struct LyricsWindowActionsCapsule: View {
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
         .onDisappear { menu.isOpen = false }
+        .onAppear { menu.showsMotionCover = showsMotionCover }
+        .onChange(of: showsMotionCover) { _, shows in menu.showsMotionCover = shows }
         .alert(rematch.confirm.map { String(format: L10n.t("重新匹配《%@》的歌词？"), $0.title) } ?? "",
                isPresented: Binding(get: { rematch.confirm != nil }, set: { if !$0 { rematch.confirm = nil } }),
                presenting: rematch.confirm) { confirm in
@@ -313,7 +320,7 @@ struct LyricsWindowActionsCapsule: View {
         .keyboardShortcut(shortcut, modifiers: .command)
     }
 
-    /// 第三格是个朝上的箭头:指针停上去一会儿、或点一下,往上弹出一颗小菜单(现在只有「用外部编辑器改歌词」),
+    /// 第三格是个朝上的箭头:指针停上去一会儿、或点一下,往上弹出一颗小菜单(「动态封面」开关、「用外部编辑器改歌词」),
     /// 箭头转成朝下;再点一下收起。
     private var arrowSlot: some View {
         // 左栏「⋯」那颗叫「更多」,这里别重名,旁白里分不出是哪一颗。
@@ -339,6 +346,10 @@ struct LyricsWindowActionsCapsule: View {
 
     private var menuPanel: some View {
         VStack(spacing: 2) {
+            // 拨完不收菜单:图标当场换成另一态,一眼看得出拨成了什么。
+            if showsMotionCover {
+                LyricsWindowMotionCoverSlot(iconColor: iconColor, scale: scale)
+            }
             Button {
                 setMenu(false)
                 openEditor()
@@ -426,7 +437,7 @@ struct LyricsWindowActionsCapsule: View {
     }
 }
 
-/// 「动态封面」那一格:开着是 `livephoto`,关着是带斜杠、调暗的 `livephoto.slash`。单独成一个视图订阅设置,
+/// 小菜单里「动态封面」那一项:开着是 `livephoto`,关着是带斜杠、调暗的 `livephoto.slash`。单独成一个视图订阅设置,
 /// 别的设置变了不连带整颗胶囊重估。
 private struct LyricsWindowMotionCoverSlot: View {
     let iconColor: Color
@@ -485,7 +496,7 @@ struct LyricsWindowActionCaption: View {
         .animation(.easeOut(duration: 0.15), value: rematch.round == nil)
         .animation(.easeOut(duration: 0.15), value: notes.note?.id)
         // 箭头弹出的小菜单开着时让到它上面去。
-        .padding(.bottom, menu.isOpen ? 44 : 0)
+        .padding(.bottom, menu.captionLift)
         .animation(.easeOut(duration: 0.15), value: menu.isOpen)
     }
 

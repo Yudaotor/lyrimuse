@@ -403,7 +403,7 @@ Das Mini-Fenster kann bei Pause oder Leerlauf verschwinden und bei Wiedergabebeg
 
 ### Animiertes Cover
 
-Alben mit animiertem Cover auf Apple Music, QQ Music oder NetEase Cloud Music bewegen sich auch im Liedtextfenster in Vollgröße, ebenso Alben, deren animiertes Cover Kugou Music beim Abspielen dort gespeichert hat. Im Stromsparmodus oder mit „Bewegung reduzieren“ pausiert es. Du siehst, wie viel Platz die geladenen Animationen belegen, und kannst sie löschen. Quellen sind kombinierbar: Apple Music und andere Plattformen. Es lässt sich auch über die Steuerelemente unten rechts im Liedtextfenster ein- und ausschalten.
+Alben mit animiertem Cover auf Apple Music, QQ Music oder NetEase Cloud Music bewegen sich auch im Liedtextfenster in Vollgröße, ebenso Alben, deren animiertes Cover Kugou Music beim Abspielen dort gespeichert hat. Im Stromsparmodus oder mit „Bewegung reduzieren“ pausiert es. Du siehst, wie viel Platz die geladenen Animationen belegen, und kannst sie löschen. Quellen sind kombinierbar: Apple Music und andere Plattformen. Es lässt sich auch im Menü ein- und ausschalten, das sich über den Pfeil unten rechts im Liedtextfenster öffnet.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Cover › Animiertes Cover

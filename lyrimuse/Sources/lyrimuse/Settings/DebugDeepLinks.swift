@@ -478,6 +478,9 @@ enum DebugDeepLinks {
         case let .motionCover(on):
             if let on { LyricsWindowMotionCover.set(on) } else { LyricsWindowMotionCover.toggle() }
             logger.notice("debug motion cover on=\(AppSettings.shared.motionCoverEnabled, privacy: .public)")
+        case let .lyricsWindowActionMenu(open):
+            LyricsWindowActionMenu.shared.isOpen = open
+            logger.notice("debug lyrics window action menu open=\(open, privacy: .public)")
         case let .lyricsWindowTrafficHover(x, y):
             trafficHover(at: CGPoint(x: x, y: y))
         case .lyricsWindowTrafficHoverOff:

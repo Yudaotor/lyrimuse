@@ -403,7 +403,7 @@ La finestra Mini può sparire in pausa o quando non c’è riproduzione e tornar
 
 ### Illustrazione animata
 
-Gli album con illustrazione animata su Apple Music, QQ Music o NetEase Cloud Music si animano anche nella finestra testo in dimensione Completa, così come gli album di cui Kugou Music ha salvato l’illustrazione animata quando li hai ascoltati lì. Va in pausa con Risparmio energetico o con “Riduci movimento” attivo. Puoi vedere quanto spazio occupano le animazioni scaricate ed eliminarle. Puoi scegliere più fonti: Apple Music e altre piattaforme. Puoi attivarla o disattivarla anche dai controlli in basso a destra della finestra testo.
+Gli album con illustrazione animata su Apple Music, QQ Music o NetEase Cloud Music si animano anche nella finestra testo in dimensione Completa, così come gli album di cui Kugou Music ha salvato l’illustrazione animata quando li hai ascoltati lì. Va in pausa con Risparmio energetico o con “Riduci movimento” attivo. Puoi vedere quanto spazio occupano le animazioni scaricate ed eliminarle. Puoi scegliere più fonti: Apple Music e altre piattaforme. Puoi attivarla o disattivarla anche dal menu che si apre con la freccia in basso a destra della finestra testo.
 
 - Attiva di default
 - Impostazioni: Visualizzazione testo › Finestra testo › Illustrazione › Illustrazione animata

@@ -403,7 +403,7 @@ La fenêtre mini peut disparaître en pause ou à l’arrêt et revenir au débu
 
 ### Illustration animée
 
-Les albums avec une illustration animée sur Apple Music, QQ Music ou NetEase Cloud Music s’animent aussi dans la fenêtre des paroles en taille complète, tout comme les albums dont Kugou Music a enregistré l’illustration animée quand vous les y avez écoutés. L’animation se met en pause en mode Économie d’énergie ou avec « Réduire les animations ». Vous pouvez voir la place prise par les animations téléchargées et les effacer. Vous pouvez choisir plusieurs sources : Apple Music et autres plateformes. Vous pouvez aussi l’activer ou la désactiver depuis les commandes en bas à droite de la fenêtre des paroles.
+Les albums avec une illustration animée sur Apple Music, QQ Music ou NetEase Cloud Music s’animent aussi dans la fenêtre des paroles en taille complète, tout comme les albums dont Kugou Music a enregistré l’illustration animée quand vous les y avez écoutés. L’animation se met en pause en mode Économie d’énergie ou avec « Réduire les animations ». Vous pouvez voir la place prise par les animations téléchargées et les effacer. Vous pouvez choisir plusieurs sources : Apple Music et autres plateformes. Vous pouvez aussi l’activer ou la désactiver depuis le menu qui s’ouvre avec la flèche en bas à droite de la fenêtre des paroles.
 
 - Activée par défaut
 - Réglages : Affichage des paroles › Fenêtre des paroles › Illustration › Illustration animée
