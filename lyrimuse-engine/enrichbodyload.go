@@ -39,6 +39,8 @@ type bodyHydrateStats struct {
 	missingKeys                    []string // 最多记 3 条,日志里点名
 	// missingSet:正文小文件缺失或损坏的全部 key。启动那次导入按它让 lyrics/ 里的文件补回正文。
 	missingSet map[string]bool
+	// missingCRC:这几条在主缓存里记的正文校验值(body_crc)。导入补回的正文算出同一个值,就是引擎自己那一份。
+	missingCRC map[string]uint32
 	// unreadable:文件在、却读不出来(I/O 错误,不是不存在、也不是内容坏了)的正文小文件路径。常驻进程加载时
 	// 把它们挪到旁边(moveUnreadableBodiesAside),免得下一次保存拿只剩主歌词的内容把它们盖掉。
 	unreadable []string
@@ -123,6 +125,10 @@ func hydrateEnrichBodies(m map[string]enrichEntry, dir string) bodyHydrateStats 
 				st.missingSet = map[string]bool{}
 			}
 			st.missingSet[k] = true
+			if st.missingCRC == nil {
+				st.missingCRC = map[string]uint32{}
+			}
+			st.missingCRC[k] = want
 			if len(st.missingKeys) < 3 {
 				st.missingKeys = append(st.missingKeys, k)
 			}

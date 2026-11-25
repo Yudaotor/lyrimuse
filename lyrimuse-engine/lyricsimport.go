@@ -194,9 +194,11 @@ func migrateStaleAppliedDecisions() {
 // lyricsImportRestoreAll:主缓存读不出 / 解析不动,从空库起;lyricsImportRestoreKeys:主缓存读进来了,但这几条
 // 的正文小文件缺失或损坏,正文(主歌词也在里面)都没有了。这些条目这一轮让 lyrics/ 里的文件赢,把正文补回来 ——
 // 不然导出看到字段是空的,会把正好存着它们的那几个文件删掉。只对下一次导入有效,用完即清。受 enrichMu 保护。
+// lyricsImportRestoreCRCs:这几条在主缓存里记的正文校验值,补回的正文算出同一个值就是引擎自己导出的那一份。
 var (
 	lyricsImportRestoreAll  bool
 	lyricsImportRestoreKeys map[string]bool
+	lyricsImportRestoreCRCs map[string]uint32
 )
 
 // 返回值 = 这一轮真正被文件改写的条目 key(只要条数的调用方取 len)。老调用点忽略返回值即可,行为不变。
@@ -204,7 +206,8 @@ func importLyricsFromFiles() []string { return importLyricsFromDir(lyricsDir()) 
 
 // importLyricsFromFilesForRecheck:启动那次导入(main.go),同 importLyricsFromFiles,交回的是要让启动期迁移补扫的条目
 // (见 startupmigration.go 的 recheckMigrationsFor):用户手改 lyrics/ 里的文件是**外来数据**入口,改过的条目得让后面那些
-// 存量迁移再过一遍。正文小文件缺了、拿导出之后没动过的文件补回来的不算:补回的是引擎自己导出的那一份,不是外来数据;
+// 存量迁移再过一遍。正文小文件缺了、从文件补回来的是引擎自己导出的那一份(整组文件跟状态记录一致,或补回的正文跟主缓存
+// 记的校验值相同;运行中导出的文件下次启动前没有落盘的状态记录,只能按校验值认)的不算,不是外来数据;
 // 算进去的话,冠军整类重选的迁移(09 章决策 438、441)会把运行期又选回来的同一份歌词再清一遍。见 09 章决策 444。
 func importLyricsFromFilesForRecheck() []string {
 	adopted, restored := importLyricsRun(lyricsDir(), true, true)
@@ -240,8 +243,8 @@ func importLyricsFromOpts(dir string, persist, cleanTemps bool) []string {
 	return adopted
 }
 
-// importLyricsRun:同 importLyricsFromOpts,另交回 restored —— adopted 里只因正文小文件缺了、拿导出之后没动过的文件
-// 补回来的那几条(lyricsImportRestoreKeys,整组文件跟状态记录一致)。
+// importLyricsRun:同 importLyricsFromOpts,另交回 restored —— adopted 里只因正文小文件缺了(lyricsImportRestoreKeys)、
+// 补回来的就是引擎自己导出那一份的几条:整组文件跟状态记录一致,或补回的正文跟主缓存记的校验值相同。
 func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []string) {
 	if dir == "" {
 		return nil, nil
@@ -323,8 +326,8 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 	})
 
 	enrichMu.Lock()
-	restoreAll, restoreKeys := lyricsImportRestoreAll, lyricsImportRestoreKeys
-	lyricsImportRestoreAll, lyricsImportRestoreKeys = false, nil
+	restoreAll, restoreKeys, restoreCRCs := lyricsImportRestoreAll, lyricsImportRestoreKeys, lyricsImportRestoreCRCs
+	lyricsImportRestoreAll, lyricsImportRestoreKeys, lyricsImportRestoreCRCs = false, nil, nil
 	// edited:状态记录确认导出之后被用户改过、正文或逐字真的变了的(不含从快照恢复、状态记录作废时的全量读)。
 	var edited []string
 	// 状态记录作废时:predated 是同步之前导出的旧文件(不导入,随后的全量导出按缓存重写),alone 是跟缓存不一样、只改这一条的
@@ -517,8 +520,8 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 			enrichCache[key] = e
 			enrichDirty = true
 			adopted = append(adopted, key)
-			// 整组没动过还走到这里的,只能是正文缺了要补回(restoreKeys)。
-			if groupUnchanged && !restoreAll {
+			// 只因正文缺了才补回的(restoreKeys):整组没动过,或补回的正文跟主缓存记的校验值相同,都是引擎自己导出的那一份。
+			if !restoreAll && restoreKeys[key] && (groupUnchanged || (restoreCRCs[key] != 0 && enrichBodyCRC(e) == restoreCRCs[key])) {
 				restored = append(restored, key)
 			}
 			if !restoreAll && !restoreKeys[key] && (!e.Lyrics.Equal(prevLyrics) || !e.LyricsYRC.Equal(prevYRC)) {

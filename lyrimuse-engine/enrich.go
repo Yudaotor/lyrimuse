@@ -5947,7 +5947,7 @@ func loadEnrichCache(path string) {
 	// 正文在小文件里的条目补回正文,见 enrichbodyload.go。
 	bodies := hydrateEnrichBodies(m, enrichBodiesDirFor(path))
 	// 正文小文件缺了的那几条连主歌词都没有了:启动那次导入要让 lyrics/ 里的文件把它们补回来,见 lyricsImportRestoreKeys。
-	lyricsImportRestoreKeys = bodies.missingSet
+	lyricsImportRestoreKeys, lyricsImportRestoreCRCs = bodies.missingSet, bodies.missingCRC
 	moveUnreadableBodiesAside(bodies.unreadable)
 	enrichDiskFullFormat = bodies.full > 0
 	shared := shareIdenticalDecisions(m) // 内存里两槽相同的判决记录共用一个对象,见 enrichdedupe.go
