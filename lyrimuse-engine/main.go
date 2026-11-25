@@ -363,6 +363,8 @@ func main() {
 	startupStep("resetKuwoDurationMismatchLyrics", resetKuwoDurationMismatchLyrics)
 	// 现在这份歌词只有署名的条目清掉、重新自动匹配(判只剩署名的排版多认了几种),同样在导出之前。
 	startupStep("resetCreditOnlyLyrics", resetCreditOnlyLyrics)
+	// 低可信、另一段录音的冠军改成纯文本兜底,删它导出过的文件,同样在导出之前。
+	startupStep("demoteLowConfidenceLyrics", demoteLowConfidenceLyrics)
 	// LRCLIB 条目里跟正文不是同一份词的逐字(见 lrclibforeignwords.go)。夹在 import 与 export 之间:清掉的逐字、罗马音由
 	// export 同步成删掉对应的文件;排在下面几道修逐字的存量修复之前。
 	startupStep("migrateLRCLIBForeignWordTiming", migrateLRCLIBForeignWordTiming)

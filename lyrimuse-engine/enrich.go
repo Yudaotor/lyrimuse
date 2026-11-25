@@ -2471,7 +2471,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 某个源两者都给,这里的顺序(先纯音乐、后纯文本)也天然让纯音乐结论优先,不会两条
 	// 都命中打架。
 	if picked == nil && !e.Instrumental && e.PlainLyrics.IsZero() && e.Lyrics.IsZero() {
-		if lyrics, source := plainTextFallbackFromScored(scored); lyrics != "" {
+		if lyrics, source := autoPlainTextFallback(scored, sourceChoice); lyrics != "" {
 			e.PlainLyrics, e.PlainLyricsSource = bt(lyrics), source
 			log.Printf("lyrics: %s auto-adopted plain-text fallback from %s (no timed version from any source)", key, source)
 		}
@@ -3935,7 +3935,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 		// plainTextFallbackFromScored 头注)。first-resolve 和 rescore 是两个独立
 		// 写入点,共享挑选逻辑但各自决定何时调用。
 		if !e.Instrumental && e.PlainLyrics.IsZero() {
-			if lyrics, source := plainTextFallbackFromScored(scored); lyrics != "" {
+			if lyrics, source := autoPlainTextFallback(scored, ""); lyrics != "" {
 				e.PlainLyrics, e.PlainLyricsSource = bt(lyrics), source
 			}
 		}
@@ -4268,7 +4268,12 @@ func pickLyricCandidatePreferring(scored []scoredLyricCandidateResult, sourceCho
 // 只用于自动解析路径(resolveTrackEnrichment)。手动搜索(`search-lyrics`)要保留完整排序列表给用户挑,不复用这个函数,
 // 但"启用哪些源"口径一致(searchcli.go 的 filterEnabledLyricSources)。
 func pickLyricCandidate(scored []scoredLyricCandidateResult) *scoredLyricCandidateResult {
-	usable := lyricCandidateUsable(scored)
+	return pickLyricCandidateWith(scored, lyricCandidateUsable(scored))
+}
+
+// pickLyricCandidateWith 是 pickLyricCandidate 换一个「能不能当冠军」判定的版本(低可信那条纯文本兜底要把低可信的也算上,
+// 见 lowConfidencePlainText)。
+func pickLyricCandidateWith(scored []scoredLyricCandidateResult, usable func(scoredLyricCandidateResult) bool) *scoredLyricCandidateResult {
 	if features().LyricsSourceMode == lyricsModePriority {
 		// 先找顺序里第一个给出干净候选的源;各源给的都带扣分项时,退回顺序里第一个能用的。见 09 章决策 296。
 		if p := priorityPick(scored, func(c scoredLyricCandidateResult) bool { return usable(c) && priorityCandidateClean(c) }); p != nil {
@@ -4381,11 +4386,19 @@ func priorityRank(source string) int {
 // (见 09 章决策 208)。同版本、没超长的歌词照常以正文为准。
 //
 // 纯音乐标记是正在放的播放器自己给的(playerSaysInstrumental)时一条都不算:它说的就是这一条录音,别的源的词只能是别的录音的。
+//
+// 低可信、另一段录音的(lyricsLowConfidence)也不算,它只当纯文本兜底,见 lowconfidencelyrics.go。
 func lyricCandidateUsable(scored []scoredLyricCandidateResult) func(scoredLyricCandidateResult) bool {
+	return lyricCandidateUsableWith(scored, false)
+}
+
+// lyricCandidateUsableWith:allowLowConfidence 为真时低可信的也算能用,别的同 lyricCandidateUsable。
+func lyricCandidateUsableWith(scored []scoredLyricCandidateResult, allowLowConfidence bool) func(scoredLyricCandidateResult) bool {
 	instrumental := scoredHasInstrumentalMarker(scored)
 	player := playerSaysInstrumental(scored)
 	return func(c scoredLyricCandidateResult) bool {
-		return c.Score >= 0 && !player && !(instrumental && (c.hasScoreTerm(scoreTermVersionTags) || c.hasScoreTerm(scoreTermDurationOvershoot)))
+		return c.Score >= 0 && !player && !(instrumental && (c.hasScoreTerm(scoreTermVersionTags) || c.hasScoreTerm(scoreTermDurationOvershoot))) &&
+			(allowLowConfidence || !c.lyricsLowConfidence())
 	}
 }
 

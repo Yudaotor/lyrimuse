@@ -157,7 +157,8 @@ func TestPickLyricCandidateInstrumentalMarkerSkipsOvershoot(t *testing.T) {
 	saved := features()
 	defer func() { setFeatures(saved) }()
 	setFeatures(featureFlags{LyricsSources: map[string]bool{"qq": true, "migu": true, "kugou": true}, LyricsSourceMode: lyricsModeSmart})
-	overshoot := scoredLyricCandidateResult{Source: "qq", Score: 1,
+	// 分数高过底分:夹到底分的这种本来就只给纯文本(09 章决策 443),跟纯音乐标记无关。
+	overshoot := scoredLyricCandidateResult{Source: "qq", Score: 50,
 		ScoreTerms: []scoreTerm{{Kind: scoreTermDurationOvershoot, Points: -700}, {Kind: scoreTermWordTiming, Points: 400}}}
 	marker := scoredLyricCandidateResult{Source: "migu", Score: -1, Instrumental: true}
 	fits := scoredLyricCandidateResult{Source: "kugou", Score: 200}

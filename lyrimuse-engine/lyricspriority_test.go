@@ -17,12 +17,12 @@ func withPriorityOrder(t *testing.T, order ...string) {
 		LyricsAutoUpgrade: true, PreferLocalFileLyrics: resolvePreferLocalFileLyrics(nil, lyricsModePriority)})
 }
 
-// 顺序优先跳过带扣分项的候选(版本不符、末句超过曲长……夹到 1 分也照样跳),各源都带扣分时退回顺序里第一个能用的;
-// 逐字加分撤销那一项不算扣分。
+// 顺序优先跳过带扣分项的候选(版本不符、末句超过曲长……),各源都带扣分时退回顺序里第一个能用的;逐字加分撤销那一项不算扣分。
+// 分数都高过底分:夹到底分、扣分里有另一段录音那几类的本来就不能用(09 章决策 443)。
 func TestPriorityPickSkipsPenalizedCandidates(t *testing.T) {
 	withPriorityOrder(t, "qq", "netease", "kugou")
-	versionOff := scoredLyricCandidateResult{Source: "qq", Score: 1, ScoreTerms: []scoreTerm{{Kind: scoreTermVersionTags, Points: -600}}}
-	overshoot := scoredLyricCandidateResult{Source: "netease", Score: 1, ScoreTerms: []scoreTerm{{Kind: scoreTermDurationOvershoot, Points: -600}}}
+	versionOff := scoredLyricCandidateResult{Source: "qq", Score: 50, ScoreTerms: []scoreTerm{{Kind: scoreTermVersionTags, Points: -600}}}
+	overshoot := scoredLyricCandidateResult{Source: "netease", Score: 50, ScoreTerms: []scoreTerm{{Kind: scoreTermDurationOvershoot, Points: -600}}}
 	clean := scoredLyricCandidateResult{Source: "kugou", Score: 900}
 	if got := pickLyricCandidate([]scoredLyricCandidateResult{clean, versionOff, overshoot}); got == nil || got.Source != "kugou" {
 		t.Fatalf("排在前面的两份都带扣分项,该取干净的酷狗, got %+v", got)
