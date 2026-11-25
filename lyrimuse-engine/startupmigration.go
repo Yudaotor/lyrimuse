@@ -78,11 +78,12 @@ const (
 	// v2:汉字、假名改按相邻两字切词,中日文为主的阈值 0.3,见 09 章决策 427。
 	migrationLRCLIBForeignWordTiming        = "lrclib_foreign_word_timing"
 	migrationLRCLIBForeignWordTimingVersion = 2
-	// migrationInstrumentalRecheck:存量里纯音乐依据只有一家(LRCLIB 或酷狗)的条目补记 InstrumentalOneSource(instrumentalrecheck.go)。
-	// 新标的在标纯音乐那一刻记,运行期不再产生。水位名跟常量名不一样,已经记下的水位靠它认,别改。
-	// v2:酷狗的也算,见 09 章决策 432。
+	// migrationInstrumentalRecheck:存量里纯音乐依据只有一家(instrumentalRecheckSources:LRCLIB、酷狗、咪咕)的条目补记
+	// InstrumentalOneSource(instrumentalrecheck.go)。新标的在标纯音乐那一刻记,运行期不再产生。水位名跟常量名不一样,已经记下的
+	// 水位靠它认,别改。
+	// v2:酷狗的也算,见 09 章决策 432。v3:咪咕的也算,见 09 章决策 455。
 	migrationInstrumentalRecheck        = "lrclib_instrumental_recheck"
-	migrationInstrumentalRecheckVersion = 2
+	migrationInstrumentalRecheckVersion = 3
 
 	// migrationYRCWhitespace:纯空白词条归并(yrcwhitespace.go)。
 	// 它是在 qrcToYRC / krcToYRC 两个出口都补上源头归并**之后**才够格加水位闸的 ——

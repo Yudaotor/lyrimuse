@@ -863,6 +863,7 @@
 "启用失败，可能是权限或系统限制导致歌词引擎未能正常启动。导出诊断信息可查看具体原因，也便于反馈问题" = "Etkinleştirilemedi. Bir izin veya sistem kısıtlaması şarkı sözü motorunun başlamasını engellemiş olabilir. “Tanıları Dışa Aktar” asıl nedeni gösterir ve sorun bildirmeyi kolaylaştırır";
 "启用歌词引擎与权限" = "Motor ve İzinler";
 "咪咕音乐" = "Migu Music";
+"咪咕音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "Migu Music isteği reddetti (hız sınırlaması veya bot koruması olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "哈萨克斯坦官方拉丁字母（2021），如 Сәлем → Sälem" = "Kazakistan’ın resmî Latin alfabesi (2021), ör. Сәлем → Sälem";
 "哈萨克语" = "Kazakça";
 "响应大小" = "yanıt boyutu";

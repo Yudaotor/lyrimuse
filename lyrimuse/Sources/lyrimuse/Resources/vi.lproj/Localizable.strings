@@ -863,6 +863,7 @@
 "启用失败，可能是权限或系统限制导致歌词引擎未能正常启动。导出诊断信息可查看具体原因，也便于反馈问题" = "Không thể bật. Có thể do quyền hoặc giới hạn hệ thống khiến công cụ lời bài hát không khởi động được. Xuất chẩn đoán để xem nguyên nhân cụ thể và báo lỗi dễ hơn";
 "启用歌词引擎与权限" = "Công cụ lời bài hát & quyền";
 "咪咕音乐" = "Migu Music";
+"咪咕音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "Migu Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc chặn bot), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "哈萨克斯坦官方拉丁字母（2021），如 Сәлем → Sälem" = "Bảng chữ Latinh chính thức của Kazakhstan (2021), ví dụ Сәлем → Sälem";
 "哈萨克语" = "Tiếng Kazakh";
 "响应大小" = "kích thước phản hồi";

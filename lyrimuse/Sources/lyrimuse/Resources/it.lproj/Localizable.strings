@@ -920,6 +920,7 @@
 "启用失败，可能是权限或系统限制导致歌词引擎未能正常启动。导出诊断信息可查看具体原因，也便于反馈问题" = "Impossibile attivarlo: un permesso o una restrizione di sistema potrebbe aver impedito l’avvio del motore dei testi. “Esporta diagnosi” mostra la causa precisa e facilita la segnalazione";
 "启用歌词引擎与权限" = "Motore e permessi";
 "咪咕音乐" = "Migu Music";
+"咪咕音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "Migu Music ha rifiutato la richiesta (forse per limitazione delle richieste o controlli anti-bot). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
 "哈萨克斯坦官方拉丁字母（2021），如 Сәлем → Sälem" = "Alfabeto latino ufficiale del Kazakistan (2021), ad es. Сәлем → Sälem";
 "哈萨克语" = "Kazako";
 "响应大小" = "dimensione della risposta";

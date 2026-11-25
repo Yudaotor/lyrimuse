@@ -65,12 +65,21 @@ type miguResult struct {
 var (
 	miguMu    sync.Mutex
 	miguCache = newLyricResultCache[miguResult]()
+	// miguNoneCache:请求都问成了、没拿到词的结论(查无此歌、都被闸拦下、有曲无词、纯音乐占位),键同 miguCache。同酷我的 kuwoNoneCache。
+	miguNoneCache = newTTLCache[miguResult](miguNoneTTL, 1024)
 )
+
+// miguNoneTTL:没拿到词的结论留多久。代价是咪咕这段时间里补了词最多晚这么久看到。
+const miguNoneTTL = 30 * time.Minute
 
 // miguProvider 把 miguLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
 type miguProvider struct{ desc *ProviderDescriptor }
 
 func (p miguProvider) Descriptor() *ProviderDescriptor { return p.desc }
+
+// DiagnosedFailure:最近一次请求被拒(401 / 403 / 451,或搜索应答体的拒绝码,见 miguReportRejected)时交 migu_rejected,之后任何
+// 一个接口正常答了就清掉。
+func (p miguProvider) DiagnosedFailure() string { return miguLastFailureNow() }
 
 func (p miguProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
 	r := miguLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
@@ -79,10 +88,11 @@ func (p miguProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) 
 }
 
 func miguLyric(ctx context.Context, artist, title, album string, durationSecs float64) miguResult {
-	if title == "" {
+	// 歌手空着不发请求:歌手闸在本地歌手为空时一律不过,搜了也挑不出来。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return miguResult{}
 	}
-	// 时长进键:挑选按时长排序,按别名认还要求时长已知(miguAliasCandidate),同一首歌换一个时长结果可能不同。
+	// 时长进键:时长闸、按别名认(miguAliasCandidate 要求时长已知)都看它,同一首歌换一个时长结果可能不同。
 	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(durationSecs))
 	miguMu.Lock()
 	if v, ok := miguCache.get(key); ok {
@@ -90,14 +100,22 @@ func miguLyric(ctx context.Context, artist, title, album string, durationSecs fl
 		return v
 	}
 	miguMu.Unlock()
+	if v, ok := miguNoneCache.get(key); ok {
+		return v
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolveMiguLyric(ctx, artist, title, album, durationSecs)
-	// 译文、逐字哪一趟没问成的不缓存,见 lyricsubfetch.go。
-	if r.lyrics != "" && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	if r.lyrics != "" {
 		miguMu.Lock()
 		miguCache.put(key, r)
 		miguMu.Unlock()
+	} else {
+		miguNoneCache.put(key, r)
 	}
 	return r
 }
@@ -292,8 +310,8 @@ func miguSearchAt(ctx context.Context, host, q string) ([]miguSearchItem, error)
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	if err := miguCheckStatus(req, resp); err != nil {
+		return nil, err
 	}
 	var out struct {
 		Code           string `json:"code"` // "000000" = 成功
@@ -306,10 +324,10 @@ func miguSearchAt(ctx context.Context, host, q string) ([]miguSearchItem, error)
 	}
 	if out.Code != "" && out.Code != "000000" {
 		// 查无结果时 code 仍是 000000(实测),别的值是服务端拒绝。
-		reportEndpointRejected(req.URL)
-		return nil, fmt.Errorf("code %s", out.Code)
+		miguReportRejected(req.URL)
+		return nil, fmt.Errorf("code %s: %w", out.Code, errMiguRejected)
 	}
-	reportEndpointAccepted(req.URL)
+	miguReportAccepted(req.URL)
 	return out.SongResultData.Result, nil
 }
 
@@ -348,13 +366,14 @@ func miguFetchFile(ctx context.Context, url string, maxBytes int64) ([]byte, err
 			return err
 		}
 		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("status %d", resp.StatusCode)
+		if err := miguCheckStatus(req, resp); err != nil {
+			return err
 		}
 		b, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes))
 		if err != nil {
 			return err
 		}
+		miguReportAccepted(req.URL)
 		body = b
 		return nil
 	})
@@ -400,7 +419,10 @@ func miguCandidateScore(item miguSearchItem, artist, title, album string, durati
 	if !lyricTitleAccepted(item.Name, title) {
 		return -1
 	}
-	if !lyricSourceArtistMatches(item.artistName(), artist) {
+	// 歌手写法对不上(「回春丹乐队」「七叔（叶泽浩）」)时,同名、专辑对得上、估出的时长差 1% 以内的照样认,同酷我等的兜底
+	// (lyricRecordingTriangleMatchesGuarded),见 09 章决策 455。
+	if !lyricSourceArtistMatches(item.artistName(), artist) &&
+		!lyricRecordingTriangleMatchesGuarded(item.Name, item.albumName(), item.artistName(), item.durationSecs(), title, album, artist, durationSecs) {
 		return -1
 	}
 	if versionTagsMismatch(title, album, item.Name, item.albumName()) {
@@ -449,7 +471,8 @@ func resolveMiguLyric(ctx context.Context, artist, title, album string, duration
 	for _, q := range miguSearchQueries(artist, title) {
 		items, err := miguSearchQuery(ctx, q)
 		if err != nil {
-			// 请求没成(所有备用主机都失败)就别换搜索词再打一遍:换词救不了连不上。
+			// 请求没成(所有备用主机都失败)就别换搜索词再打一遍:换词救不了连不上。没问成不是「查无此歌」,这一轮的结论不进查无缓存。
+			noteLyricSubFetchFailure(ctx)
 			break
 		}
 		for _, it := range items {
@@ -643,8 +666,8 @@ func miguJadeiteSearch(ctx context.Context, q string) ([]miguSearchItem, error) 
 		return nil, err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+	if err := miguCheckStatus(req, resp); err != nil {
+		return nil, err
 	}
 	var out struct {
 		Code           string `json:"code"`
@@ -656,10 +679,10 @@ func miguJadeiteSearch(ctx context.Context, q string) ([]miguSearchItem, error) 
 		return nil, err
 	}
 	if out.Code != "000000" {
-		reportEndpointRejected(req.URL)
-		return nil, fmt.Errorf("code %s", out.Code)
+		miguReportRejected(req.URL)
+		return nil, fmt.Errorf("code %s: %w", out.Code, errMiguRejected)
 	}
-	reportEndpointAccepted(req.URL)
+	miguReportAccepted(req.URL)
 	var items []miguSearchItem
 	for _, group := range out.SongResultData.ResultList {
 		for _, j := range group {

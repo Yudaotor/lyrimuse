@@ -9,13 +9,14 @@ import (
 // 纯音乐依据只有一家、而这一家的说法靠不住(instrumentalRecheckSources)的条目:照样按纯音乐显示,隔几天全源补搜一次。
 //
 // LRCLIB 的 instrumental 多是上传者交的空记录(批量上传工具对没找到词的曲目也发一条),有人声的歌也被标上;酷狗的是搜索结果
-// 那一行的语种标签,挑中的那一行可能不是在放的这一条录音。别的源都没给词时这一条原来永远停在纯音乐,补空、扫库都跳过它。现在
+// 那一行的语种标签,挑中的那一行可能不是在放的这一条录音;咪咕的是歌词文件里的占位句,伴奏版的条目歌名里粘着「纯音乐」、版本闸
+// 认不出,能对照时八成说错。别的源都没给词时这一条原来永远停在纯音乐,补空、扫库都跳过它。现在
 // 标纯音乐那一刻记下依据是不是只有这样的一家(InstrumentalOneSource),是的话补空按 instrumentalRecheckDue 隔几天再查,最多
 // instrumentalRecheckMax 次;哪一次别的源给了能用的词就换上、撤掉标记(retryLyricsUpgradeWith),别的源也说纯音乐就不再查。
-// Apple Music 等播放器说的、用户手标的、本地歌名就是伴奏版的、别的源也说纯音乐的都不进来。见 09 章决策 426、432。
+// Apple Music 等播放器说的、用户手标的、本地歌名就是伴奏版的、别的源也说纯音乐的都不进来。见 09 章决策 426、432、455。
 
 // instrumentalRecheckSources:纯音乐说法要隔几天补搜核实的源。
-var instrumentalRecheckSources = []string{lyricSourceLRCLIB, lyricSourceKugou}
+var instrumentalRecheckSources = []string{lyricSourceLRCLIB, lyricSourceKugou, lyricSourceMigu}
 
 const (
 	instrumentalRecheckInterval = 7 * 24 * time.Hour

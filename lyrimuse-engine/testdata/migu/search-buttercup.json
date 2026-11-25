@@ -1,0 +1,54 @@
+{
+ "code": "000000",
+ "songResultData": {
+  "result": [
+   {
+    "name": "Buttercup ft. The Notorious B.I.G.纯音乐",
+    "copyrightId": "60071716267",
+    "lyricUrl": "https://d.musicapp.migu.cn/data/oss/resource/00/4f/97/db4192ae3c4548548a1cf2a579916bfb",
+    "trcUrl": "",
+    "mrcurl": "",
+    "singers": [
+     {
+      "name": "Michael Jackson"
+     }
+    ],
+    "albums": [
+     {
+      "id": "1130955706",
+      "name": "Make Believe"
+     }
+    ],
+    "newRateFormats": [
+     {
+      "format": "020007",
+      "size": "3345974",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8364619",
+      "fileType": "mp3"
+     }
+    ],
+    "rateFormats": [
+     {
+      "format": "000019",
+      "size": "1673173",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020007",
+      "size": "3345974",
+      "fileType": "mp3"
+     },
+     {
+      "format": "020010",
+      "size": "8364619",
+      "fileType": "mp3"
+     }
+    ]
+   }
+  ]
+ }
+}

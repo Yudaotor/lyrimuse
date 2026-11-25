@@ -11,18 +11,21 @@ var miguParitySource = providerParitySource{
 	name: lyricSourceMigu,
 	handwritten: func(ctx context.Context, artist, title, srcTitle, album string, durationSecs float64) lyricSourceResult {
 		r := miguLyric(ctx, artist, srcTitle, album, durationSecs)
-		return lyricSourceResult{source: "migu", lyr: r.lyrics, yrc: r.yrc, tr: r.tr, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, plainOnly: r.plainOnly}
+		return lyricSourceResult{source: "migu", lyr: r.lyrics, yrc: r.yrc, tr: r.tr, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, plainOnly: r.plainOnly,
+			instrumental: r.instrumental}
 	},
 	reset: func(t *testing.T) {
 		miguMu.Lock()
 		saved := miguCache
 		miguCache = newLyricResultCache[miguResult]()
 		miguMu.Unlock()
+		miguNoneCache.reset()
 		miguAlbumCoverMu.Lock()
 		savedCovers := miguAlbumCoverCache
 		miguAlbumCoverCache = map[string]string{}
 		miguAlbumCoverMu.Unlock()
 		t.Cleanup(func() {
+			miguNoneCache.reset()
 			miguMu.Lock()
 			miguCache = saved
 			miguMu.Unlock()

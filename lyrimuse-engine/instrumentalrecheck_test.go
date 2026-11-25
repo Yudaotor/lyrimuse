@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// 纯音乐结论只有 LRCLIB 或酷狗一家时才算:别的源附和、播放器说的、标记记在别的源头上、两家各有一条、本地就是伴奏版的都不算。
+// 纯音乐结论只有 LRCLIB、酷狗或咪咕一家时才算:别的源附和、播放器说的、标记记在别的源头上、两家各有一条、本地就是伴奏版的都不算。
 func TestInstrumentalRestsOnOneSource(t *testing.T) {
 	marker := func(src string) scoredLyricCandidateResult {
 		return scoredLyricCandidateResult{Source: src, Score: -1, Instrumental: true}
@@ -34,6 +34,7 @@ func TestInstrumentalRestsOnOneSource(t *testing.T) {
 		{"没有纯音乐标记", []scoredLyricCandidateResult{other}, "Song", "Album", false},
 		{"只有酷狗说", []scoredLyricCandidateResult{other, marker(lyricSourceKugou)}, "Song", "Album", true},
 		{"LRCLIB 和酷狗各有一条标记", []scoredLyricCandidateResult{marker(lyricSourceLRCLIB), marker(lyricSourceKugou)}, "Song", "Album", false},
+		{"只有咪咕说", []scoredLyricCandidateResult{other, marker(lyricSourceMigu)}, "Song", "Album", true},
 	} {
 		if got := instrumentalRestsOnOneSource(c.scored, c.title, c.album); got != c.want {
 			t.Errorf("%s:得到 %v,期望 %v", c.name, got, c.want)
@@ -212,6 +213,7 @@ func TestMigrateInstrumentalRecheck(t *testing.T) {
 	}
 	qq := lyricsDecisionCandidate{Source: "qq", Score: -1, Instrumental: true}
 	kg := lyricsDecisionCandidate{Source: lyricSourceKugou, Score: -1, Instrumental: true}
+	mg := lyricsDecisionCandidate{Source: lyricSourceMigu, Score: -1, Instrumental: true, Title: "Buttercup ft. The Notorious B.I.G.纯音乐"}
 	playerLR := lr
 	playerLR.PlayerInstrumental = true
 	won := dec(lr)
@@ -233,7 +235,7 @@ func TestMigrateInstrumentalRecheck(t *testing.T) {
 		"a|只有LRCLIB|b": inst(dec(lr)), "a|旁路|b": inst(stripDecision(external)),
 		"a|QQ也说|b": inst(dec(qq)), "a|播放器|b": inst(dec(playerLR)), "a|有胜者|b": inst(won), "a|撤过|b": cleared, "a|补搜过|b": rechecked,
 		"a|Song (Instrumental)|b": inst(dec(lr)), "a|没判决|b": {Instrumental: true}, "a|不是纯音乐|b": {LyricsDecision: dec(lr)},
-		"a|只有酷狗|b": inst(dec(kg)), "a|LRCLIB 和酷狗|b": inst(dec(lr, kg)),
+		"a|只有酷狗|b": inst(dec(kg)), "a|LRCLIB 和酷狗|b": inst(dec(lr, kg)), "a|只有咪咕|b": inst(dec(mg)), "a|咪咕和 QQ|b": inst(dec(mg, qq)),
 	}
 	enrichMu.Lock()
 	for k, e := range entries {
@@ -247,7 +249,7 @@ func TestMigrateInstrumentalRecheck(t *testing.T) {
 	defer enrichMu.Unlock()
 	for k, before := range entries {
 		e := enrichCache[k]
-		want := k == "a|只有LRCLIB|b" || k == "a|旁路|b" || k == "a|只有酷狗|b"
+		want := k == "a|只有LRCLIB|b" || k == "a|旁路|b" || k == "a|只有酷狗|b" || k == "a|只有咪咕|b"
 		if e.InstrumentalOneSource != want || e.Instrumental != before.Instrumental {
 			t.Errorf("%s:lrclibOnly=%v(期望 %v),instrumental %v → %v", k, e.InstrumentalOneSource, want, before.Instrumental, e.Instrumental)
 		}
