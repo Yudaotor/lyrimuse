@@ -190,7 +190,7 @@ func kuwoLocalLyric(artist, title string, durationSecs float64) (kuwoResult, boo
 	if !ok {
 		return kuwoResult{}, false
 	}
-	lrc, yrc := kuwoLocalFileLyrics(hit.path)
+	lrc, yrc, machine := kuwoLocalFileLyrics(hit.path)
 	if lrc == "" || !kugouLocalLyricFitsDuration(lrc, durationSecs) {
 		return kuwoResult{}, false
 	}
@@ -198,8 +198,9 @@ func kuwoLocalLyric(artist, title string, durationSecs float64) (kuwoResult, boo
 	return kuwoResult{
 		lyrics: lrc, yrc: yrc, title: hit.title, artist: hit.artist, rid: hit.rid,
 		// 宽松命中是按歌名前缀猜的,跟搜索打分一样可能认错版本,不配拿同源加权。
-		fromLocalClient: !loose,
-		onDevice:        true,
+		fromLocalClient:  !loose,
+		onDevice:         true,
+		machineGenerated: machine,
 	}, true
 }
 
@@ -231,35 +232,40 @@ func kuwoLrcxAlbumID(text string) string {
 	return m[1]
 }
 
-// kuwoLocalFileLyrics 读一个本地歌词文件,返回逐行 LRC 和逐字 YRC(.lrc 没有逐字)。读不了、解不开返回空串。
-func kuwoLocalFileLyrics(path string) (lrc, yrc string) {
+// kuwoLocalFileLyrics 读一个本地歌词文件,返回逐行 LRC、逐字 YRC(.lrc 没有逐字)和原文是不是机器生成的(kuwoMachineMark,
+// 署名行留在逐行 LRC 头上)。读不了、解不开返回空串。
+func kuwoLocalFileLyrics(path string) (lrc, yrc string, machine bool) {
 	st, err := os.Stat(path)
 	if err != nil || st.Size() > kuwoLocalMaxFileBytes {
-		return "", ""
+		return "", "", false
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		noteFileErr("read", path, err)
-		return "", ""
+		return "", "", false
 	}
+	var text string
 	if strings.HasSuffix(path, ".lrc") {
-		return kuwoLocalPlainLRC(raw), ""
+		text = kuwoLocalPlainText(raw)
+	} else {
+		var ok bool
+		if text, ok = kuwoDecodeLocalLrcx(raw); !ok {
+			noteParserUnrecognized("kuwo-local-lyric", "lrcx body did not decode")
+			return "", "", false
+		}
+		yrc = kuwoLrcxToYRC(text)
 	}
-	text, ok := kuwoDecodeLocalLrcx(raw)
-	if !ok {
-		noteParserUnrecognized("kuwo-local-lyric", "lrcx body did not decode")
-		return "", ""
-	}
-	return kuwoLrcxToLRC(text), kuwoLrcxToYRC(text)
+	mark := kuwoMachineMarkOf(text)
+	return mark.stamp(kuwoLrcxToLRC(text)), yrc, mark.machine
 }
 
-// kuwoLocalPlainLRC:本地 .lrc 去掉第一行的编码标记 `utf8`,行尾统一成 \n。
-func kuwoLocalPlainLRC(raw []byte) string {
+// kuwoLocalPlainText:本地 .lrc 去掉第一行的编码标记 `utf8`,行尾统一成 \n。
+func kuwoLocalPlainText(raw []byte) string {
 	text := strings.ReplaceAll(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\r", "\n")
 	if first, rest, ok := strings.Cut(text, "\n"); ok && strings.EqualFold(strings.TrimSpace(first), "utf8") {
 		text = rest
 	}
-	return kuwoLrcxToLRC(text)
+	return text
 }
 
 // kuwoDecodeLocalLrcx 解开本地 .lrcx:按 \r\n 分行,第二行补齐 base64 的 `=` 后解码、与 `yeelion` 逐字节异或。

@@ -1,0 +1,22 @@
+{
+ "abslist": [
+  {
+   "MUSICRID": "MUSIC_226104924",
+   "SONGNAME": "Breezin'",
+   "ARTIST": "George Benson",
+   "ALBUM": "Pure Moods Vol II",
+   "DURATION": "339",
+   "ALBUMID": "785481",
+   "web_albumpic_short": "120/57/70/1837735202.jpg"
+  },
+  {
+   "MUSICRID": "MUSIC_345530103",
+   "SONGNAME": "Breezin'",
+   "ARTIST": "George Benson",
+   "ALBUM": "The Very Best Of Smooth Jazz (Box set)",
+   "DURATION": "339",
+   "ALBUMID": "12194340",
+   "web_albumpic_short": "120/29/18/3385770230.jpg"
+  }
+ ]
+}

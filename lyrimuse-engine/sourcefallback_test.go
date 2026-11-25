@@ -74,7 +74,7 @@ func TestKuwoFetchLyricFallsBackToWWW(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	lines, err := kuwoFetchLyric(qqRoundCtx(), "1")
+	lines, _, err := kuwoFetchLyric(qqRoundCtx(), "1")
 	if err != nil || len(lines) != 1 {
 		t.Fatalf("该从 www 主机拿到: %+v %v", lines, err)
 	}

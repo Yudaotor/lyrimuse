@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// 机器生成的歌词:腾讯音乐「天琴实验室」给没有官方歌词的歌用语音识别转写的那种。酷狗、QQ(以及转存它们的洛雪)都会交,
+// 机器生成的歌词:腾讯音乐「天琴实验室」给没有官方歌词的歌用语音识别转写的那种。酷狗、QQ、酷我(以及转存它们的洛雪)都会交,
 // `[by:]` 写着「天琴实验室AI生成v1.0」「天琴实验室生成」「天琴实验室AI识别v1.0」,或者正文首行是「AI语音识别」的字幕声明。
 // 纯音乐、伴奏被配上别的歌的词就是这一类。
 //
@@ -32,6 +32,9 @@ func lyricMachineGenerated(body string) bool {
 const (
 	migrationMachineGeneratedLyrics        = "machine_generated_lyrics"
 	migrationMachineGeneratedLyricsVersion = 1
+	// migrationKuwoUncorroboratedLyrics:resetUncorroboratedKuwoLyrics 的水位。
+	migrationKuwoUncorroboratedLyrics        = "kuwo_uncorroborated_lyrics"
+	migrationKuwoUncorroboratedLyricsVersion = 1
 )
 
 // lyricsWinnerUncorroborated:产生这条现在这份歌词的那一轮判决(d,要带明细,见 withDecisionDetails)里,冠军就是它现在的来源、
@@ -48,13 +51,22 @@ func lyricsWinnerUncorroborated(e enrichEntry, d *lyricsDecision) bool {
 	return false
 }
 
-// machineLyricsResetCandidate:存量修复要看判决的那些条目 —— 自动选的、没锁、没校准、没选定来源、没标纯音乐,正文是机器
-// 生成的。
+// lyricsResetEligible:存量修复动得了的条目 —— 自动选的、没锁、没校准、没选定来源、没标纯音乐、有歌词。
+func lyricsResetEligible(e enrichEntry, pinned bool) bool {
+	return !e.lyricsFromUser() && !pinned && e.LyricsSourceChoice == "" && !e.Instrumental && !e.Lyrics.IsZero()
+}
+
+// machineLyricsResetCandidate:存量修复要看判决的那些条目 —— 动得了(lyricsResetEligible),正文是机器生成的。
 func machineLyricsResetCandidate(e enrichEntry, pinned bool) bool {
-	if e.lyricsFromUser() || pinned || e.LyricsSourceChoice != "" || e.Instrumental || e.Lyrics.IsZero() {
+	if !lyricsResetEligible(e, pinned) {
 		return false
 	}
 	return lyricMachineGenerated(e.Lyrics.String()) || lyricMachineGenerated(e.LyricsYRC.String())
+}
+
+// kuwoUncorroboratedResetCandidate:resetUncorroboratedKuwoLyrics 要看判决的条目 —— 动得了,歌词是酷我给的。
+func kuwoUncorroboratedResetCandidate(e enrichEntry, pinned bool) bool {
+	return e.LyricsSource == lyricSourceKuwo && lyricsResetEligible(e, pinned)
 }
 
 // lyricsDecisionForCurrent:说的是现在这份歌词的那一槽判决 —— 有 LyricsDecisionApplied 用它,没有用最近一轮。
@@ -77,29 +89,64 @@ func resetMachineGeneratedLyrics() {
 		return
 	}
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
-	type pending struct {
-		key string
-		e   enrichEntry
-	}
-	var list []pending
+	var list []lyricsResetPending
 	enrichMu.Lock()
 	for k, e := range scope.entries() {
 		if machineLyricsResetCandidate(e, pins[k]) {
-			list = append(list, pending{k, e})
+			list = append(list, lyricsResetPending{k, e})
 		}
 	}
 	enrichMu.Unlock()
+	reset, files := resetUncorroboratedWinners(list, pins, machineLyricsResetCandidate)
+	// 点名全部:只有冠军是独家机器转写、又没被锁定的条目进来,条数很少。
+	log.Printf("machine-generated lyrics: checked %d entries with machine-generated lyrics, reset %d with no other source agreeing for a new match, removed %d lyrics files: %s",
+		len(list), len(reset), files, strings.Join(reset, "; "))
+	scope.markDone(migrationMachineGeneratedLyrics, migrationMachineGeneratedLyricsVersion)
+}
+
+// resetUncorroboratedKuwoLyrics:启动迁移。冠军是酷我、又没有别家互证的条目,做法同 resetMachineGeneratedLyrics。酷我转存的
+// 天琴机器转写原来认不出(署名在转换时丢了,kuwoMachineMark),这类条目里混着机器转写,存下的正文又没有署名、按正文认不出,
+// 所以整类重选:是机器转写的这回判废,人工的多半还是选回酷我。位置紧跟 resetMachineGeneratedLyrics。见 09 章决策 438。
+func resetUncorroboratedKuwoLyrics() {
+	scope := migrationScopeOf(migrationKuwoUncorroboratedLyrics, migrationKuwoUncorroboratedLyricsVersion)
+	if scope.skip() {
+		return
+	}
+	pins := lyricsPinnedKeys()
+	var list []lyricsResetPending
+	enrichMu.Lock()
+	for k, e := range scope.entries() {
+		if kuwoUncorroboratedResetCandidate(e, pins[k]) {
+			list = append(list, lyricsResetPending{k, e})
+		}
+	}
+	enrichMu.Unlock()
+	reset, files := resetUncorroboratedWinners(list, pins, kuwoUncorroboratedResetCandidate)
+	log.Printf("kuwo uncorroborated lyrics: checked %d kuwo entries, reset %d with no other source agreeing for a new match, removed %d lyrics files: %s",
+		len(list), len(reset), files, strings.Join(reset, "; "))
+	scope.markDone(migrationKuwoUncorroboratedLyrics, migrationKuwoUncorroboratedLyricsVersion)
+}
+
+// lyricsResetPending:存量修复挑出来、还要看判决的一条(调用方在锁里按 candidate 挑,拷一份出来)。
+type lyricsResetPending struct {
+	key string
+	e   enrichEntry
+}
+
+// resetUncorroboratedWinners:读 list 里每条产生现在这份歌词的那一槽判决,冠军就是现在的来源、没有别家互证的
+// (lyricsWinnerUncorroborated)清成没解析过,删掉它导出的歌词文件、判决旁路文件和正文小文件。返回清掉的键(排好序)和删掉的
+// 歌词文件数。清的时候在锁里按 candidate 再认一遍,读判决那段时间里被改过的不动。不在 enrichMu 里调。
+func resetUncorroboratedWinners(list []lyricsResetPending, pins map[string]bool, candidate func(e enrichEntry, pinned bool) bool) (reset []string, files int) {
 	var hit []string
 	for _, p := range list {
 		if lyricsWinnerUncorroborated(p.e, withDecisionDetails(p.key, lyricsDecisionForCurrent(p.e))) {
 			hit = append(hit, p.key)
 		}
 	}
-	var reset []string
 	enrichMu.Lock()
 	for _, k := range hit {
 		e, ok := enrichCache[k]
-		if !ok || !machineLyricsResetCandidate(e, pins[k]) {
+		if !ok || !candidate(e, pins[k]) {
 			continue
 		}
 		cancelInFlightEnrichLocked(k)
@@ -115,7 +162,6 @@ func resetMachineGeneratedLyrics() {
 	if len(reset) > 0 {
 		saveEnrichCache()
 	}
-	files := 0
 	for _, k := range reset {
 		for _, p := range lyricsFilesOwnedBy(k) {
 			if os.Remove(p) == nil {
@@ -125,8 +171,5 @@ func resetMachineGeneratedLyrics() {
 		removeDecisionSidecar(k)
 		removeEmptiedLyricsBody(k)
 	}
-	// 点名全部:只有冠军是独家机器转写、又没被锁定的条目进来,条数很少。
-	log.Printf("machine-generated lyrics: checked %d entries with machine-generated lyrics, reset %d with no other source agreeing for a new match, removed %d lyrics files: %s",
-		len(list), len(reset), files, strings.Join(reset, "; "))
-	scope.markDone(migrationMachineGeneratedLyrics, migrationMachineGeneratedLyricsVersion)
+	return reset, files
 }

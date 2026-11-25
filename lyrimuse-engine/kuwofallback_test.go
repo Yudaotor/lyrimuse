@@ -128,7 +128,7 @@ func TestKuwoLyricFallsBackToMobiLRC(t *testing.T) {
 			return http.StatusNotFound, ""
 		})
 		ctx, _ := withLyricSourceRound(context.Background())
-		lines, err := kuwoFetchLyric(ctx, "214900")
+		lines, _, err := kuwoFetchLyric(ctx, "214900")
 		mu.Lock()
 		hits := mobiHits
 		mu.Unlock()
@@ -171,7 +171,7 @@ func TestKuwoLyricRejectedCodeFallsBackToMobiLRC(t *testing.T) {
 			return http.StatusNotFound, ""
 		})
 		ctx, _ := withLyricSourceRound(context.Background())
-		lines, err := kuwoFetchLyric(ctx, "214900")
+		lines, _, err := kuwoFetchLyric(ctx, "214900")
 		mu.Lock()
 		hits := mobiHits
 		mu.Unlock()

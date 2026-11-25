@@ -45,13 +45,43 @@ var (
 	kuwoLrcxBodyMaxSize = int64(512 << 10)
 )
 
-// kuwoFetchLrcxYRC 拉一首歌的逐字歌词并转成 YRC。拿不到、解不开、没有逐字都返回空串:
+// kuwoMachineMark:酷我原文(逐字 lrcx、mlyric 的 LRC、客户端落盘的歌词)里认出的机器生成标记(lyricMachineGenerated)。
+// 网页端 getlyric 只给计时行、不带 `[by:]`,转 YRC / 整行时又只留计时行,署名只能在转换之前认;认出来的 `[by:]` 行由 stamp
+// 放回整行正文头上,存下之后重评、存量修复按正文照样认得出。见 09 章决策 438。
+type kuwoMachineMark struct {
+	machine bool
+	// byLine:原文里天琴署名那一行(`[by:天琴实验室…]`);只凭「AI语音识别」声明行认出的是空串,声明行本来就在正文里。
+	byLine string
+}
+
+// kuwoMachineMarkOf 认一份酷我原文。
+func kuwoMachineMarkOf(text string) kuwoMachineMark {
+	if !lyricMachineGenerated(text) {
+		return kuwoMachineMark{}
+	}
+	m := kuwoMachineMark{machine: true}
+	if by := krcTag(text, "by"); strings.HasPrefix(by, machineLyricsCredit) {
+		m.byLine = "[by:" + by + "]"
+	}
+	return m
+}
+
+// stamp 把署名行放在整行正文最前面。正文为空、或正文自己已经认得出时原样返回。
+func (m kuwoMachineMark) stamp(lrc string) string {
+	if m.byLine == "" || lrc == "" || lyricMachineGenerated(lrc) {
+		return lrc
+	}
+	return m.byLine + "\n" + lrc
+}
+
+// kuwoFetchLrcxYRC 拉一首歌的逐字歌词并转成 YRC,连同原文里认出的机器生成标记。拿不到、解不开、没有逐字时 YRC 是空串:
 // 调用方照旧只用逐行歌词,不算错误。
-func kuwoFetchLrcxYRC(ctx context.Context, musicID string) string {
+func kuwoFetchLrcxYRC(ctx context.Context, musicID string) (string, kuwoMachineMark) {
 	if musicID == "" {
-		return ""
+		return "", kuwoMachineMark{}
 	}
 	var yrc string
+	var mark kuwoMachineMark
 	reached := false
 	_ = tryEach(ctx, kuwoLrcxBases, func(base string) error {
 		raw, err := kuwoFetchLrcxAt(ctx, base, musicID)
@@ -63,14 +93,14 @@ func kuwoFetchLrcxYRC(ctx context.Context, musicID string) string {
 		if err != nil {
 			return err
 		}
-		yrc = kuwoLrcxToYRC(text)
+		yrc, mark = kuwoLrcxToYRC(text), kuwoMachineMarkOf(text)
 		return nil
 	})
 	// 一个主机都没问成:这份结果缺了逐字,不能缓存(见 lyricsubfetch.go)。问成了、解不开的是这首没有 lrcx。
 	if !reached {
 		noteLyricSubFetchFailure(ctx)
 	}
-	return yrc
+	return yrc, mark
 }
 
 func kuwoFetchLrcxAt(ctx context.Context, base, musicID string) ([]byte, error) {

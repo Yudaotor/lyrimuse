@@ -53,6 +53,8 @@ type kuwoResult struct {
 	fromLocalClient bool
 	// onDevice:正文读自酷我客户端落盘的歌词(kuwoLocalLyric),宽松命中也算。见 lyricSourceResult.onDevice。
 	onDevice bool
+	// machineGenerated:原文是机器生成的(kuwoMachineMark)。透传给 lyricSourceResult.machineGenerated。
+	machineGenerated bool
 }
 
 var (
@@ -225,8 +227,8 @@ type kuwoLyricLine struct {
 // 查无时 `code` 是 200、data 为空或 lrclist 是空数组,按"空列表"处理;出错(参数错误之类)也回 HTTP 200,
 // 但 `code` 不是 200(实测 -1、success=false),按没问成算:换主机,都不行时退到 mlyric。
 // 三个主机都没问成时退到 mlyric.kuwo.cn 的 lrcx=0(另一个主机上的同一份逐行歌词,见 kuwoFetchMobiLRC);
-// 查无(空列表)不退。
-func kuwoFetchLyric(ctx context.Context, musicID string) ([]kuwoLyricLine, error) {
+// 查无(空列表)不退。退到 mlyric 时那份 LRC 带着标签行,机器生成标记从它认(kuwoMachineMark);网页端那份认不出。
+func kuwoFetchLyric(ctx context.Context, musicID string) ([]kuwoLyricLine, kuwoMachineMark, error) {
 	var lines []kuwoLyricLine
 	err := tryEach(ctx, kuwoLyricBases, func(base string) error {
 		got, err := kuwoFetchLyricAt(ctx, base, musicID)
@@ -237,10 +239,10 @@ func kuwoFetchLyric(ctx context.Context, musicID string) ([]kuwoLyricLine, error
 	})
 	if err != nil && ctx.Err() == nil {
 		if lrc, mobiErr := kuwoFetchMobiLRC(ctx, musicID); mobiErr == nil {
-			return kuwoLyricLinesFromLRC(lrc), nil
+			return kuwoLyricLinesFromLRC(lrc), kuwoMachineMarkOf(lrc), nil
 		}
 	}
-	return lines, err
+	return lines, kuwoMachineMark{}, err
 }
 
 // kuwoLyricLinesFromLRC 把 mlyric 给的标准 LRC 拆回 {time, lineLyric},好跟网页端那份走同一个
@@ -460,8 +462,9 @@ func resolveKuwoLyric(ctx context.Context, artist, title, album string, duration
 	}
 
 	type fetched struct {
-		lrc string
-		it  kuwoSearchItem
+		lrc  string
+		it   kuwoSearchItem
+		mark kuwoMachineMark
 	}
 	fetchedByRank := make([]*fetched, len(candidates))
 	failedByRank := make([]bool, len(candidates))
@@ -474,7 +477,7 @@ func resolveKuwoLyric(ctx context.Context, artist, title, album string, duration
 			if musicID == "" {
 				return
 			}
-			lines, err := kuwoFetchLyric(ctx, musicID)
+			lines, mark, err := kuwoFetchLyric(ctx, musicID)
 			if err != nil {
 				failedByRank[rank] = true
 				return
@@ -486,7 +489,7 @@ func resolveKuwoLyric(ctx context.Context, artist, title, album string, duration
 			if !isTimedLRC(lrc) {
 				return // 解析后不是真同步的——丢弃,见文件头注
 			}
-			fetchedByRank[rank] = &fetched{lrc: lrc, it: item}
+			fetchedByRank[rank] = &fetched{lrc: lrc, it: item, mark: mark}
 		}(i, c)
 	}
 	wg.Wait()
@@ -509,10 +512,15 @@ func resolveKuwoLyric(ctx context.Context, artist, title, album string, duration
 		noteLyricSubFetchFailure(ctx)
 	}
 	f := fetchedByRank[rank]
+	// 机器生成标记先认逐字原文(带 `[by:]`),认不出再看退到 mlyric 时那份 LRC。
+	yrc, mark := kuwoFetchLrcxYRC(ctx, kuwoMusicID(f.it.MusicRID))
+	if !mark.machine {
+		mark = f.mark
+	}
 	return kuwoResult{
-		lyrics: f.lrc, title: kuwoSongTitle(f.it.SongName), artist: f.it.Artist, album: f.it.Album,
+		lyrics: mark.stamp(f.lrc), title: kuwoSongTitle(f.it.SongName), artist: f.it.Artist, album: f.it.Album,
 		durationSecs: kuwoDurationSecs(f.it.Duration), cover: kuwoCoverURL(f.it.WebAlbumPicShort),
-		yrc: kuwoFetchLrcxYRC(ctx, kuwoMusicID(f.it.MusicRID)),
+		yrc: yrc, machineGenerated: mark.machine,
 	}
 }
 

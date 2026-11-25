@@ -5443,7 +5443,7 @@ type lyricSourceResult struct {
 	// forPlayingTrack:这次解析的是正在放的那首或它的待播队列(playerSignalApplies),收集循环统一填。只有它为真时,播放器自己的
 	// 信号才算数(playerInstrumentalSource)。
 	forPlayingTrack bool
-	// machineGenerated:源从歌词原件里认出这份是机器生成的(酷狗看 KRC,正文里可能没留 `[by:]`)。装候选时跟正文本身的判断
+	// machineGenerated:源从歌词原件里认出这份是机器生成的(酷狗看 KRC、酷我看逐字原文,正文里可能没留 `[by:]`)。装候选时跟正文本身的判断
 	// (lyricMachineGenerated)合起来,见 lyricCandidate.machineGenerated。
 	machineGenerated bool
 }
@@ -5705,7 +5705,7 @@ func kuwoSourceResult(r kuwoResult) lyricSourceResult {
 	return lyricSourceResult{
 		source: "kuwo", lyr: r.lyrics, yrc: r.yrc,
 		matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover,
-		srcDur: r.durationSecs, identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice,
+		srcDur: r.durationSecs, identityFromLocalClient: r.fromLocalClient, onDevice: r.onDevice, machineGenerated: r.machineGenerated,
 	}
 }
 
