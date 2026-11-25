@@ -123,12 +123,14 @@ func TestTransportFailureCodesAreWired(t *testing.T) {
 // (ytmusicSetLastFailureReason),测试里设一次、结束时清掉。
 func TestLyricSourceFailureReasonsWith(t *testing.T) {
 	// 源特有旁路都是进程级变量,同一个测试二进制里别的测试可能已经设过。进来先存、清,出去还原。
-	savedYT, savedNE := ytmusicLastFailureReasonNow(), neteaseLastFailureReasonNow()
+	savedYT, savedNE, savedKG := ytmusicLastFailureReasonNow(), neteaseLastFailureReasonNow(), kugouLastFailureNow()
 	t.Cleanup(func() {
 		ytmusicSetLastFailureReason(savedYT)
 		neteaseSetLastFailureReason(savedNE)
+		kugouSetLastFailure(savedKG)
 	})
 	neteaseSetLastFailureReason("")
+	kugouSetLastFailure("")
 	ytmusicSetLastFailureReason(lyricFailureReasonLyricFindRegionRestricted)
 	results := []scoredLyricCandidateResult{
 		{Source: "genie", Score: 300},

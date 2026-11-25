@@ -46,10 +46,12 @@ var kugouParitySource = providerParitySource{
 		saved := kugouCache
 		kugouCache = newLyricResultCache[kugouResult]()
 		kugouMu.Unlock()
+		kugouNoneCache.reset()
 		t.Cleanup(func() {
 			kugouMu.Lock()
 			kugouCache = saved
 			kugouMu.Unlock()
+			kugouNoneCache.reset()
 		})
 		resetKugouLocalIndex(t, filepath.Join(t.TempDir(), "no-kugou-client"))
 	},
@@ -161,7 +163,7 @@ func TestKugouProviderMatchesHandwrittenRound(t *testing.T) {
 	localThenSearchedCache := func(t *testing.T) {
 		local(t)
 		kugouMu.Lock()
-		kugouCache.put(artist+"|"+title+"|"+album, kugouResult{lrc: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist})
+		kugouCache.put(kugouCacheKey(artist, title, album, 283), kugouResult{lrc: "[00:01.00]搜来的那份\n[00:02.00]第二句\n[00:03.00]第三句", title: title, artist: artist})
 		kugouMu.Unlock()
 	}
 	onlyKugou := func(ctx context.Context) context.Context { return withLyricSourceOnly(ctx, []string{lyricSourceKugou}) }
@@ -187,8 +189,8 @@ func TestKugouProviderMatchesHandwrittenRound(t *testing.T) {
 					r.srcDur != 283 || r.language != songLanguageCantonese || r.noVocals || r.identityFromLocalClient {
 					t.Errorf("正文、逐字、译文、罗马音、歌名、歌手、专辑、封面、时长、语种都该带上,不算本机身份:%+v", r)
 				}
-				if len(o.cached) != 1 || o.cached[0] != "陈奕迅|浮夸|U87" {
-					t.Errorf("进程内缓存的键应是歌手、歌名、专辑:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "陈奕迅|浮夸|U87|1" {
+					t.Errorf("进程内缓存的键应是歌手、歌名、专辑、时长知不知道:%v", o.cached)
 				}
 			},
 		},
@@ -433,7 +435,7 @@ func TestKugouProviderMatchesHandwrittenRound(t *testing.T) {
 			}),
 			wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if o.result.matchTitle != "浮夸 (#2)" || len(o.cached) != 1 || o.cached[0] != "陈奕迅|浮夸 (#2)|U87" {
+				if o.result.matchTitle != "浮夸 (#2)" || len(o.cached) != 1 || o.cached[0] != "陈奕迅|浮夸 (#2)|U87|1" {
 					t.Errorf("应挑中带编号的那条、缓存的键也按带编号的歌名:%+v %v", o.result, o.cached)
 				}
 			},

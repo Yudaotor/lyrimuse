@@ -356,7 +356,7 @@ func lyricsFillSweepCandidates(req lyricsFillRequest) []string {
 		if req.keys != nil && !req.keys[key] {
 			continue
 		}
-		// 标着纯音乐的只有自动这一轮、到了补搜时候的才收(只有 LRCLIB 说纯音乐的那种,见 lrclibInstrumentalRecheckDue)。
+		// 标着纯音乐的只有自动这一轮、到了补搜时候的才收(纯音乐依据只有一家的那种,见 instrumentalRecheckDue)。
 		if !e.Lyrics.IsZero() || e.ManualLyrics || (e.Instrumental && req.manual) || enrichInflight[key] {
 			continue
 		}
@@ -588,7 +588,7 @@ func lyricsFillSweepOne(ctx context.Context, key string) lyricsSweepOutcome {
 	artist, title, album := splitEnrichKeyForSearch(key)
 	enrichMu.Lock()
 	before, ok := enrichCache[key]
-	if !ok || !before.Lyrics.IsZero() || before.ManualLyrics || (before.Instrumental && !lrclibInstrumentalRecheckDue(before, time.Now())) ||
+	if !ok || !before.Lyrics.IsZero() || before.ManualLyrics || (before.Instrumental && !instrumentalRecheckDue(before, time.Now())) ||
 		enrichInflight[key] {
 		enrichMu.Unlock()
 		return lyricsSweepOutcome{skipped: true}

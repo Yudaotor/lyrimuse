@@ -360,8 +360,8 @@ func main() {
 	// LRCLIB 条目里跟正文不是同一份词的逐字(见 lrclibforeignwords.go)。夹在 import 与 export 之间:清掉的逐字、罗马音由
 	// export 同步成删掉对应的文件;排在下面几道修逐字的存量修复之前。
 	startupStep("migrateLRCLIBForeignWordTiming", migrateLRCLIBForeignWordTiming)
-	// 纯音乐依据只有 LRCLIB 的存量条目补记来源,好让补空隔几天再查(见 lrclibinstrumentalrecheck.go)。只加记号、不改纯音乐标记。
-	startupStep("migrateLRCLIBInstrumentalRecheck", migrateLRCLIBInstrumentalRecheck)
+	// 纯音乐依据只有一家(LRCLIB 或酷狗)的存量条目补记来源,好让补空隔几天再查(见 instrumentalrecheck.go)。只加记号、不改纯音乐标记。
+	startupStep("migrateInstrumentalRecheck", migrateInstrumentalRecheck)
 	// 存量歌词正文里的 HTML / XML 字符实体(酷狗 `they&apos;re`,见 lyricentities.go)。
 	// 紧跟 import:lyrics/ 文件夹赢完之后改的才是权威内容;后面 export 把干净正文写回文件。
 	// 也要排在 migrateManualPickMarks 之前(那一步按最终正文算指纹)。
@@ -389,6 +389,8 @@ func main() {
 	startupStep("migrateQRCLeftoverTokens", migrateQRCLeftoverTokens)
 	// 酷狗逐字里漏转的负偏移标记(见 krcnegativeoffsets.go),同样排在空白词条归并之前。
 	startupStep("migrateKRCNegativeOffsets", migrateKRCNegativeOffsets)
+	// 酷狗逐字里留着的 `[language:]` 行(krclanguageline.go)。在 import 与 export 之间:摘掉之后由 export 重写 .yrc,补上的译文 / 罗马音同理。
+	startupStep("migrateKRCLanguageLines", migrateKRCLanguageLines)
 	startupStep("migrateYRCWhitespaceTokens", migrateYRCWhitespaceTokens)
 	// 整份双空格隔词的压成单空格(见 widewordgap.go)。夹在 import 与 export 之间;排在空白词条归并之后、
 	// 重音字母那步之前。

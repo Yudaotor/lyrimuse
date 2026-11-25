@@ -8,6 +8,7 @@ import (
 	neturl "net/url"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // ---- 酷狗各接口的备用 ----
@@ -75,11 +76,82 @@ func kugouGetVia(ctx context.Context, u string, v any, judged bool) (*neturl.URL
 		}
 		return err
 	})
+	if err == nil && !judged {
+		kugouSetLastFailure("")
+	}
 	return answered, err
 }
 
 // errKugouNotFound:接口答了 404(没有这一条)。是「问成了、没有」,调用方别把它记成没问成。
 var errKugouNotFound = errors.New("kugou: not found")
+
+// errKugouRejected:服务器拒绝回答(kugouRejectedStatus,或应答体里的拒绝码)。算没问成。
+var errKugouRejected = errors.New("kugou: rejected")
+
+// kugouRejectedStatus:服务器拒绝回答的状态码(没授权、被挡、按法律或地区不给),跟 404 的「没有这一条」不是一回事。
+func kugouRejectedStatus(status int) bool {
+	return status == http.StatusUnauthorized || status == http.StatusForbidden || status == http.StatusUnavailableForLegalReasons
+}
+
+var (
+	kugouLastFailureMu sync.Mutex
+	// kugouLastFailure:这个进程里酷狗最近一次认出来的专属失败原因(稳定代码,见 lyricsourcefailure.go),给
+	// kugouProvider.DiagnosedFailure。
+	kugouLastFailure string
+)
+
+func kugouSetLastFailure(reason string) {
+	kugouLastFailureMu.Lock()
+	kugouLastFailure = reason
+	kugouLastFailureMu.Unlock()
+}
+
+func kugouLastFailureNow() string {
+	kugouLastFailureMu.Lock()
+	defer kugouLastFailureMu.Unlock()
+	return kugouLastFailure
+}
+
+// kugouReportRejected:酷狗某个接口拒绝回答。记进接口熔断(连着几次就停发那个主机),失败原因置 kugou_rejected。
+func kugouReportRejected(u *neturl.URL) {
+	reportEndpointRejected(u)
+	kugouSetLastFailure(lyricFailureReasonKugouRejected)
+}
+
+// kugouReportAccepted:酷狗某个接口正常答了(含查无)。清掉接口熔断的拒绝计数和 kugou_rejected。
+func kugouReportAccepted(u *neturl.URL) {
+	reportEndpointAccepted(u)
+	kugouSetLastFailure("")
+}
+
+// kugouLyricAPIStatus:歌词库查询(krcs / lyrics 两台的 /search)和下载(/download)应答里的状态字段。正常应答 status 是 200,
+// 查询的 errcode 也是 200,下载的 error_code 是 0(实测);字段在但不是这些值就是拒绝,字段缺失不算。嵌进应答的结构里用。
+type kugouLyricAPIStatus struct {
+	Status    *int `json:"status"`
+	Errcode   *int `json:"errcode"`
+	ErrorCode *int `json:"error_code"`
+}
+
+func (s *kugouLyricAPIStatus) lyricAPIRejected() bool {
+	return (s.Status != nil && *s.Status != 200) || (s.Errcode != nil && *s.Errcode != 200) || (s.ErrorCode != nil && *s.ErrorCode != 0)
+}
+
+// kugouLyricAPIBody:嵌了 kugouLyricAPIStatus 的应答结构。
+type kugouLyricAPIBody interface{ lyricAPIRejected() bool }
+
+// kugouGetLyricAPI 同 kugouGet,另看应答体里的拒绝码(kugouLyricAPIStatus):拒绝了按 kugouReportRejected 记、交 errKugouRejected。
+func kugouGetLyricAPI(ctx context.Context, u string, v kugouLyricAPIBody) error {
+	au, err := kugouGetJudged(ctx, u, v)
+	if err != nil {
+		return err
+	}
+	if v.lyricAPIRejected() {
+		kugouReportRejected(au)
+		return errKugouRejected
+	}
+	kugouReportAccepted(au)
+	return nil
+}
 
 func kugouGetAt(ctx context.Context, u string, v any, judged bool) (*neturl.URL, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
@@ -94,6 +166,10 @@ func kugouGetAt(ctx context.Context, u string, v any, judged bool) (*neturl.URL,
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("status %d: %w", resp.StatusCode, errKugouNotFound)
+	}
+	if kugouRejectedStatus(resp.StatusCode) {
+		kugouReportRejected(req.URL)
+		return nil, fmt.Errorf("status %d: %w", resp.StatusCode, errKugouRejected)
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("status %d", resp.StatusCode)
@@ -117,10 +193,10 @@ func kugouSearchSongs(ctx context.Context, keyword string) ([]kugouSong, bool) {
 	searchURL := "http://mobilecdn.kugou.com/api/v3/search/song?format=json&keyword=" + kugouEscape(keyword) + "&page=1&pagesize=" + strconv.Itoa(kugouSearchPageSize) + "&showtype=1"
 	if u, err := kugouGetJudged(ctx, searchURL, &sr); err == nil {
 		if !kugouSearchRejected(sr.Status, sr.Errcode) {
-			reportEndpointAccepted(u)
+			kugouReportAccepted(u)
 			return sr.Data.Info, true
 		}
-		reportEndpointRejected(u)
+		kugouReportRejected(u)
 	}
 	// /api/v3 没问成或被拒:退到另一套搜索后端。
 	songs, err := kugouSongSearch(ctx, keyword)
@@ -177,10 +253,10 @@ func kugouSongSearch(ctx context.Context, keyword string) ([]kugouSong, error) {
 		return nil, err
 	}
 	if kugouSearchRejected(out.Status, out.ErrorCode) {
-		reportEndpointRejected(pu)
+		kugouReportRejected(pu)
 		return nil, errors.New("kugou songsearch rejected")
 	}
-	reportEndpointAccepted(pu)
+	kugouReportAccepted(pu)
 	songs := make([]kugouSong, 0, len(out.Data.Lists))
 	for _, s := range out.Data.Lists {
 		songs = append(songs, s.kugouSong())

@@ -54,6 +54,9 @@ const (
 	// lrclib_rejected:LRCLIB 回了拒绝码(401 / 403 / 451,lrclibRejectedStatus),多半是所在网络或地区被挡。之后任何一次请求
 	// 正常答了(含 404 没收录)就清掉。
 	lyricFailureReasonLRCLIBRejected = "lrclib_rejected"
+	// kugou_rejected:酷狗回了拒绝(401 / 403 / 451,或应答体里的拒绝码:搜索的 status / errcode,歌词库查询与下载的 status / errcode /
+	// error_code,见 kugouReportRejected)。之后任何一个接口正常答了就清掉。
+	lyricFailureReasonKugouRejected = "kugou_rejected"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

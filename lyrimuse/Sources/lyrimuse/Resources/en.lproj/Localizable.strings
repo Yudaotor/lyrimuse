@@ -3161,6 +3161,7 @@
 "酷我音乐歌曲页" = "Kuwo Music song page";
 "酷狗音乐" = "Kugou Music";
 "酷狗音乐专辑页" = "Kugou Music album page";
+"酷狗音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "Kugou Music rejected the request (possibly rate limiting or anti-bot checks). This doesn’t mean the song has no lyrics; retrying later usually helps";
 "酷狗音乐播放的歌曲 ID 一致" = "Same Kugou Music song ID from playback";
 "酷狗音乐歌曲页" = "Kugou Music song page";
 "酷狗音乐的加密格式，可带译文" = "Kugou Music’s encrypted format, can carry translations";

@@ -81,8 +81,8 @@ func TestKugouCachedSearchLyricYieldsToLocalForPlayingTrack(t *testing.T) {
 	f := withKugouFake(t, func(string) (int, string) { return http.StatusNotFound, "" })
 	searched := kugouResult{lrc: "[00:01.00]搜来的那份", title: "搁浅", artist: "周杰伦"}
 	kugouMu.Lock()
-	kugouCache.put("周杰伦|搁浅|七里香", searched)
-	kugouCache.put("别人|别的歌|别的专辑", searched)
+	kugouCache.put(kugouCacheKey("周杰伦", "搁浅", "七里香", 0), searched)
+	kugouCache.put(kugouCacheKey("别人", "别的歌", "别的专辑", 0), searched)
 	kugouMu.Unlock()
 	ctx := qqRoundCtx()
 

@@ -70,15 +70,19 @@ const (
 	// 不会再产生,所以是一次性的。
 	migrationKRCNegativeOffsets        = "krc_negative_offsets"
 	migrationKRCNegativeOffsetsVersion = 1
+	// migrationKRCLanguageLines:酷狗逐字里留着的 `[language:]` 行摘掉(krclanguageline.go)。取词时已经先摘,运行期不再产生。
+	migrationKRCLanguageLines        = "krc_language_lines"
+	migrationKRCLanguageLinesVersion = 1
 	// migrationLRCLIBForeignWordTiming:LRCLIB 条目里跟正文不是同一份词的逐字清掉、交给重评(lrclibforeignwords.go)。
 	// 取词时已经拦下(lyricsfileMatchesSynced),运行期不再产生。改了 wordTextsMatchSynced 的判据就 +1。
 	// v2:汉字、假名改按相邻两字切词,中日文为主的阈值 0.3,见 09 章决策 427。
 	migrationLRCLIBForeignWordTiming        = "lrclib_foreign_word_timing"
 	migrationLRCLIBForeignWordTimingVersion = 2
-	// migrationLRCLIBInstrumentalRecheck:存量里纯音乐依据只有 LRCLIB 的条目补记 InstrumentalLRCLIBOnly(lrclibinstrumentalrecheck.go)。
-	// 新标的在标纯音乐那一刻记,运行期不再产生。
-	migrationLRCLIBInstrumentalRecheck        = "lrclib_instrumental_recheck"
-	migrationLRCLIBInstrumentalRecheckVersion = 1
+	// migrationInstrumentalRecheck:存量里纯音乐依据只有一家(LRCLIB 或酷狗)的条目补记 InstrumentalOneSource(instrumentalrecheck.go)。
+	// 新标的在标纯音乐那一刻记,运行期不再产生。水位名跟常量名不一样,已经记下的水位靠它认,别改。
+	// v2:酷狗的也算,见 09 章决策 432。
+	migrationInstrumentalRecheck        = "lrclib_instrumental_recheck"
+	migrationInstrumentalRecheckVersion = 2
 
 	// migrationYRCWhitespace:纯空白词条归并(yrcwhitespace.go)。
 	// 它是在 qrcToYRC / krcToYRC 两个出口都补上源头归并**之后**才够格加水位闸的 ——

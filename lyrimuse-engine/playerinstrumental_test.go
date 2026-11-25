@@ -429,7 +429,8 @@ func TestPlayerInstrumentalSignalsAreWired(t *testing.T) {
 		!containsCode(body[:j], "if playerSaysInstrumental(results) && !manualLyricSearch(ctx) {\n\t\treturn ne, results\n\t}") {
 		t.Error("播放器说是纯音乐时,首轮之后就该返回,排在所有换身份重搜的轮次之前")
 	}
-	if !strings.Contains(string(mustRead(t, "kugou.go")), "r.noVocals = chosen.TransParam.Language == kugouLanguagePureMusic") {
+	if kg := string(mustRead(t, "kugou.go")); !strings.Contains(kg, "r.noVocals = answered && kugouSongSaysNoVocals(chosen, title, album)") ||
+		!strings.Contains(kg, "if chosen.TransParam.Language != kugouLanguagePureMusic {") {
 		t.Error("kugou.go 挑中曲目之后要记下它的语种是不是纯音乐")
 	}
 	if !strings.Contains(string(mustRead(t, "upcoming.go")), "go resolveEnrichAsync(withBackgroundOutbound(withPlayerQueueTrack(") {

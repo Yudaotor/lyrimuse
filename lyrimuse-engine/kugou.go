@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // kugouLyric 是歌词第四个候选来源(酷狗音乐,非官方接口:搜索→KRC 歌词库搜索→下载,三步)。
@@ -63,12 +64,22 @@ type kugouResult struct {
 var (
 	kugouMu    sync.Mutex
 	kugouCache = newLyricResultCache[kugouResult]()
+	// kugouNoneCache:请求都问成了、没拿到词的结论(查无此歌、有曲无词;纯音乐标记一起留着),键同 kugouCache。同 QQ 的
+	// qqLyricNoneCache、LRCLIB 的 lrclibNoneCache。
+	kugouNoneCache = newTTLCache[kugouResult](kugouNoneTTL, 1024)
 )
+
+// kugouNoneTTL:没拿到词的结论留多久。代价是酷狗这段时间里补了词最多晚这么久看到。
+const kugouNoneTTL = 30 * time.Minute
 
 // kugouProvider 把 kugouLyric 接到 LyricProvider 上,两个产出点(Resolve、ResolveOffline)都经 kugouSourceResult 摊平。
 type kugouProvider struct{ desc *ProviderDescriptor }
 
 func (p kugouProvider) Descriptor() *ProviderDescriptor { return p.desc }
+
+// DiagnosedFailure:最近一次请求被拒(401 / 403 / 451,或应答体里的拒绝码,见 kugouReportRejected)时交 kugou_rejected,之后任何一个
+// 接口正常答了就清掉。
+func (p kugouProvider) DiagnosedFailure() string { return kugouLastFailureNow() }
 
 func (p kugouProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
 	return kugouSourceResult(kugouLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs))
@@ -84,12 +95,11 @@ func (p kugouProvider) ResolveOffline(q ProviderQuery) (SourceResult, bool) {
 }
 
 func kugouLyric(ctx context.Context, artist, title, album string, durationSecs float64) kugouResult {
-	if title == "" {
+	// 歌手空着不发请求:挑选和不带 hash 那次查询都要歌手对得上,只按歌名搜挑不出来;本地缓存的索引键也要歌手。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return kugouResult{}
 	}
-	// album 进 key:它参与采纳判定(见 kugouOriginalGate 里的三角判据),同一个 (artist,title) 配不同专辑标签
-	// 可能得出不同结果,不能共用一份缓存。
-	key := artist + "|" + title + "|" + album
+	key := kugouCacheKey(artist, title, album, durationSecs)
 	kugouMu.Lock()
 	cachedResult, cached := kugouCache.get(key)
 	kugouMu.Unlock()
@@ -97,6 +107,8 @@ func kugouLyric(ctx context.Context, artist, title, album string, durationSecs f
 	if cached && (cachedResult.fromLocalClient || !playingRoundWantsLocalIdentity(ctx)) {
 		return cachedResult
 	}
+	// 没拿到词的结论排在本地缓存之后:本地有这首就用本地那份。
+	none, noneCached := kugouNoneCache.get(key)
 
 	// 先问酷狗客户端自己的本地缓存 —— 命中就省掉搜索 → 歌词库 → 下载这条链路,而且拿到的是它为用户
 	// 正在听的那一版下的那一份歌词(见 kugoulocal.go);本地缓存不带封面,只为封面再问一次搜索(kugouLocalCoverURL)。
@@ -107,16 +119,34 @@ func kugouLyric(ctx context.Context, artist, title, album string, durationSecs f
 		r.cover = kugouLocalCoverURL(ctx, artist, title, r.localHash)
 	} else if cached {
 		return cachedResult
+	} else if noneCached {
+		return none
 	} else {
 		r = resolveKugouLyric(ctx, artist, title, album, durationSecs)
 	}
-	// 逐字那一趟没问成的不缓存,见 lyricsubfetch.go。
-	if r.lrc != "" && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	if r.lrc != "" {
 		kugouMu.Lock()
 		kugouCache.put(key, r)
 		kugouMu.Unlock()
+	} else {
+		kugouNoneCache.put(key, r)
 	}
 	return r
+}
+
+// kugouCacheKey:artist|title|album 再加一位「本地时长知不知道」。album 参与采纳判定(kugouOriginalGate 的三角判据、专辑分);
+// 时长决定挑哪一条(kugouRankSongs 的时长档)、要不要不带 hash 再查一次(kugouKeywordLyric),不知道时长挑中的那份不能给之后
+// 知道时长的那一轮用。具体秒数不进键:同一首的时长读数有小抖动,进了键只会反复穿透缓存。同 LRCLIB 的 lrclibCacheKey。
+func kugouCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 // krcXORKey 是酷狗 lyrics.kugou.com 下载接口对 fmt=krc(逐字)响应内容加密用的固定
@@ -245,14 +275,18 @@ func splitKRCLanguageLine(krc string) (b64, rest string) {
 	return "", normalized
 }
 
-// krcLineStarts 返回 KRC 里每条计时行(`[行始,行长]<…>` 形态)的行始毫秒,顺序即行序号。
-// 只认正文以 `<` 开头的行——[ti:]/[ar:] 这类署名头没有 [数字,数字] 前缀本来就进不来,
-// 这里再要求 `<`,防某天出现不带逐字的 [数字,数字] 行把序号挤歪。
+// krcLineStarts 返回 KRC 里每条计时行(`[行始,行长]<…>` 形态)的行始毫秒,顺序即行序号。转成 YRC 之后的(`[行始,行长](…)`,
+// 存量修复 migrateKRCLanguageLines 读缓存里的逐字)同样认,行序号不变。
+// 只认正文以 `<` 或 `(` 开头的行——[ti:]/[ar:] 这类署名头没有 [数字,数字] 前缀本来就进不来,
+// 这里再要求词条开头,防某天出现不带逐字的 [数字,数字] 行把序号挤歪。
 func krcLineStarts(krc string) []int {
 	var starts []int
 	for _, line := range strings.Split(krc, "\n") {
 		m := krcLineRegex.FindStringSubmatch(strings.TrimSpace(line))
-		if m == nil || !strings.HasPrefix(strings.TrimSpace(m[3]), "<") {
+		if m == nil {
+			continue
+		}
+		if body := strings.TrimSpace(m[3]); !strings.HasPrefix(body, "<") && !strings.HasPrefix(body, "(") {
 			continue
 		}
 		start, err := strconv.Atoi(m[2])
@@ -442,10 +476,19 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 	}
 	r, answered := kugouLyricForSong(ctx, artist, title, durationSecs, chosen)
 	if r.lrc == "" && answered {
-		r, _ = kugouLyricFromSiblings(ctx, artist, title, album, durationSecs, chosen, siblings)
+		r, answered = kugouLyricFromSiblings(ctx, artist, title, album, durationSecs, chosen, siblings)
 	}
-	r.noVocals = chosen.TransParam.Language == kugouLanguagePureMusic
+	r.noVocals = answered && kugouSongSaysNoVocals(chosen, title, album)
 	return r
+}
+
+// kugouSongSaysNoVocals:挑中那一行的语种标签是「纯音乐」,而且说的就是在放的这一条 —— 它是伴奏版、本地不是时不算(那是另一条
+// 录音)。调用方另要求取词的请求都问成了:没问成说明不了这一条没有词。见 09 章决策 432。
+func kugouSongSaysNoVocals(chosen *kugouSong, title, album string) bool {
+	if chosen.TransParam.Language != kugouLanguagePureMusic {
+		return false
+	}
+	return !titleClaimsInstrumentalVersion(chosen.SongName, chosen.AlbumName) || titleClaimsInstrumentalVersion(title, album)
 }
 
 // kugouLyricForSong 取挑中的那一首的歌词:先按 hash 查歌词库,查不到能用的再不带 hash 按关键词查(kugouKeywordLyric)。
@@ -470,12 +513,14 @@ func kugouHashLyric(ctx context.Context, artist, title string, durationSecs floa
 		durMs = int64(durationSecs * 1000)
 	}
 	var kr struct {
+		kugouLyricAPIStatus
 		Candidates []kugouLyricCandidate `json:"candidates"`
 	}
 	// 搜索词里歌名带编号时去掉带编号的那几层,见 lyricQueryTitle。
 	krcURL := fmt.Sprintf("http://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword=%s&duration=%d&hash=%s",
 		kugouEscape(artist+" - "+lyricQueryTitle(title)), durMs, song.Hash)
-	if err := kugouGet(ctx, krcURL, &kr); err != nil {
+	if err := kugouGetLyricAPI(ctx, krcURL, &kr); err != nil {
+		noteLyricSubFetchFailure(ctx)
 		return kugouFetched{}, false, false
 	}
 	c, found := kugouHashCandidate(kr.Candidates, song.SongName)
@@ -557,11 +602,12 @@ type kugouFetched struct {
 // 答了(只是没有能用的整行),不是没问成。
 func kugouFetchLyric(ctx context.Context, id, accessKey string) (got kugouFetched, ok, answered bool) {
 	var krcDl struct {
+		kugouLyricAPIStatus
 		Content string `json:"content"`
 	}
 	var lang, body string
 	krcDlURL := fmt.Sprintf("http://lyrics.kugou.com/download?ver=1&client=pc&id=%s&accesskey=%s&fmt=krc&charset=utf8", id, accessKey)
-	if err := kugouGet(ctx, krcDlURL, &krcDl); err != nil {
+	if err := kugouGetLyricAPI(ctx, krcDlURL, &krcDl); err != nil {
 		noteLyricSubFetchFailure(ctx)
 	} else if krcDl.Content != "" {
 		if decrypted := decryptKRC(krcDl.Content); decrypted != "" {
@@ -575,10 +621,12 @@ func kugouFetchLyric(ctx context.Context, id, accessKey string) (got kugouFetche
 	got.lrc = krcToLRC(body)
 	if !isTimedLRC(got.lrc) {
 		var dl struct {
+			kugouLyricAPIStatus
 			Content string `json:"content"`
 		}
 		dlURL := fmt.Sprintf("http://lyrics.kugou.com/download?ver=1&client=pc&id=%s&accesskey=%s&fmt=lrc&charset=utf8", id, accessKey)
-		if err := kugouGet(ctx, dlURL, &dl); err != nil {
+		if err := kugouGetLyricAPI(ctx, dlURL, &dl); err != nil {
+			noteLyricSubFetchFailure(ctx)
 			return kugouFetched{}, false, false
 		}
 		raw, err := base64.StdEncoding.DecodeString(dl.Content)
@@ -607,12 +655,14 @@ func kugouKeywordLyric(ctx context.Context, artist, title string, durationSecs f
 		return kugouResult{}, true
 	}
 	var kr struct {
+		kugouLyricAPIStatus
 		Candidates []kugouLyricCandidate `json:"candidates"`
 	}
 	// 搜索词里歌名带编号时去掉带编号的那几层,见 lyricQueryTitle。
 	u := fmt.Sprintf("http://krcs.kugou.com/search?ver=1&man=yes&client=pc&keyword=%s&duration=%d&hash=",
 		kugouEscape(artist+" - "+lyricQueryTitle(title)), int64(durationSecs*1000))
-	if err := kugouGet(ctx, u, &kr); err != nil {
+	if err := kugouGetLyricAPI(ctx, u, &kr); err != nil {
+		noteLyricSubFetchFailure(ctx)
 		return kugouResult{}, false
 	}
 	c, found := kugouKeywordCandidate(kr.Candidates, artist, title, durationSecs)

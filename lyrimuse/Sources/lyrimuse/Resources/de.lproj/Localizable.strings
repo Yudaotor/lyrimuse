@@ -3161,6 +3161,7 @@
 "酷我音乐歌曲页" = "Songseite in Kuwo Music";
 "酷狗音乐" = "Kugou Music";
 "酷狗音乐专辑页" = "Albumseite bei Kugou Music";
+"酷狗音乐拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复" = "Kugou Music hat die Anfrage abgelehnt (vermutlich Drosselung oder Bot-Schutz). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
 "酷狗音乐播放的歌曲 ID 一致" = "Gleiche Kugou Music-Song-ID aus der Wiedergabe";
 "酷狗音乐歌曲页" = "Songseite in Kugou Music";
 "酷狗音乐的加密格式，可带译文" = "Verschlüsseltes Format von Kugou Music, kann Übersetzungen enthalten";
