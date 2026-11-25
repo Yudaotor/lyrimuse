@@ -909,32 +909,74 @@ func deezerFetchLyrics(ctx context.Context, trackID string) (deezerLyricsPayload
 		return deezerLyricsPayload{}, err
 	}
 	ly := out.Track.Lyrics
+	lrc := deezerBuildLRC(ly.SynchronizedLines)
 	var words []deezerWordLine
-	if deezerWordTrackAgrees(ly.SynchronizedWordByWordLines, ly.SynchronizedLines) {
+	switch {
+	case lrc == "" && deezerWordTrackStandsAlone(ly.SynchronizedWordByWordLines, ly.Text):
+		words = ly.SynchronizedWordByWordLines
+	case deezerWordTrackAgrees(ly.SynchronizedWordByWordLines, ly.SynchronizedLines):
 		words = ly.SynchronizedWordByWordLines
 	}
+	yrc := deezerBuildYRC(words)
+	if lrc == "" {
+		// 只有逐字、没有逐行的条目:整行从逐字压出来,逐字照常交。见 09 章决策 456。
+		lrc = yrcToLineLRC(yrc)
+	}
 	return deezerLyricsPayload{
-		lrc:   deezerBuildLRC(ly.SynchronizedLines),
+		lrc:   lrc,
 		plain: strings.TrimSpace(ly.Text),
-		yrc:   deezerBuildYRC(words),
+		yrc:   yrc,
 		tr:    deezerBuildTranslation(ly.SynchronizedLines, words, features().LyricsTranslationLanguage),
 
 		songwriters: deezerSongwriters(ly.Writers),
 	}, nil
 }
 
-// resolveDeezerLyric:①搜索(单次请求,10 条;GraphQL 没问成才退回公开 API);②身份闸 + 时长闸淘汰、
-// 按分数稳定排序;③取前几条**并发**取词 —— 搜索明确说没有同步歌词的不在其列;④按名次(不是"谁先拉完")
-// 挑第一份真同步的;⑤一份同步的都没有时,退而求其次挑第一份纯文本(plainOnly,分数恒 -1,只有用户手点才会
-// 采用)——理由同 lrclib 那一路的纯文本回退:有词可看胜过没有,但绝不让它自动顶掉别的源。
-// 候选里全是「没有同步歌词」的,只取分数最高那条、为的是它的纯文本。
-func resolveDeezerLyric(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) deezerResult {
-	type scoredTrack struct {
-		track         deezerTrack
-		score         int
-		known, noSync bool
+// deezerWordTrackStandsAlone 判没有逐行轨时逐字轨能不能单独用:没有逐行可对,改核它自己——至少三行有词、行始时刻不倒退、
+// 逐字行的文字在纯文本里找得到对应行的要占到 deezerWordTrackMinAgreement(纯文本为空时一行都对不上,不用)。纯函数,便于单测。
+func deezerWordTrackStandsAlone(words []deezerWordLine, text string) bool {
+	var plain []string
+	for _, l := range strings.Split(text, "\n") {
+		if k := deezerTextKey(l); k != "" {
+			plain = append(plain, k)
+		}
 	}
-	var candidates []scoredTrack
+	lines, agree, last := 0, 0, -1
+	for _, w := range words {
+		t := deezerTextKey(w.text())
+		if t == "" {
+			continue
+		}
+		if w.Start < last {
+			return false
+		}
+		last = w.Start
+		lines++
+		for _, p := range plain {
+			if strings.Contains(p, t) || strings.Contains(t, p) {
+				agree++
+				break
+			}
+		}
+	}
+	return lines >= 3 && float64(agree) >= float64(lines)*deezerWordTrackMinAgreement
+}
+
+// deezerScoredTrack:一条进了挑选的候选。known / noSync 同 deezerSearchHit。
+type deezerScoredTrack struct {
+	track         deezerTrack
+	score         int
+	known, noSync bool
+}
+
+// resolveDeezerLyric:①有 ISRC 先按它直取这条录音(deezerTrackByISRC),取到带时间轴的词就收工;②按名字搜(单次请求,10 条;
+// GraphQL 没问成才退回公开 API),身份闸 + 时长闸淘汰、按分数稳定排序,ISRC 跟这次相同的同一录音的别的上架条目排最前;
+// ③取前几条的词(deezerFetchRanked),按名次挑第一份真同步的;④一份同步的都没有时,退而求其次交第一份纯文本(plainOnly,
+// 分数恒 -1,只有用户手点才会采用)—— ISRC 直取那条的纯文本排在名字检索的前面。理由同 lrclib 那一路的纯文本回退:
+// 有词可看胜过没有,但绝不让它自动顶掉别的源。
+func resolveDeezerLyric(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) deezerResult {
+	tried := map[int64]bool{}
+	var plain deezerResult
 
 	// ISRC 直取:拿到的是**这条录音本身**,不是搜出来最像的那条。
 	//
@@ -949,31 +991,64 @@ func resolveDeezerLyric(ctx context.Context, artist, title, album string, durati
 	// "ZZZZZ9999999"(一眼占位符)在 Deezer 上**查得到歌**,是一首
 	// 完全不相干的曲子。名称对不上可能只是本地化写法,时长差一大截就说明拿到的根本不是
 	// 这首 —— 这是唯一一道对"ISRC 本身是脏数据"还有效的防线。
+	//
+	// 歌词按上架条目给,同一个 ISRC 挂着好几条时直取回的那一条可能没词,所以没取到带时间轴的词时接着按名字搜,见 09 章决策 456。
 	if isrc != "" {
 		if t, ok := deezerTrackByISRC(ctx, isrc); ok && sourceDurationFits(durationSecs, float64(t.Duration)) {
-			candidates = append(candidates, scoredTrack{track: t, score: deezerISRCDirectScore})
-		}
-	}
-
-	if len(candidates) == 0 {
-		hits, err := deezerGraphQLSearch(ctx, artist, title)
-		if err != nil {
-			hits, err = deezerPublicSearchHits(ctx, artist, title)
-		}
-		if err != nil || len(hits) == 0 {
-			return deezerResult{}
-		}
-		for _, h := range hits {
-			if s := deezerCandidateScore(h.track, artist, title, album, durationSecs); s >= 0 {
-				candidates = append(candidates, scoredTrack{track: h.track, score: s, known: h.known, noSync: h.noSync})
+			r, p := deezerFetchRanked(ctx, []deezerScoredTrack{{track: t, score: deezerISRCDirectScore}}, tried)
+			if !r.empty() {
+				return r
 			}
+			plain = p
 		}
 	}
-	if len(candidates) == 0 {
-		return deezerResult{}
+	r, p := deezerFetchRanked(ctx, deezerNameCandidates(ctx, artist, title, album, durationSecs, isrc), tried)
+	if !r.empty() {
+		return r
+	}
+	if plain.empty() {
+		plain = p
+	}
+	return plain
+}
+
+// deezerNameCandidates 按名字搜、过闸、排好序。isrc 非空时,ISRC 跟它相同、时长对得上的条目是同一条录音的别的上架条目,
+// 不过名称闸(理由同 ISRC 直取)、排在最前。搜索没问成或一条都没过闸返回 nil。
+func deezerNameCandidates(ctx context.Context, artist, title, album string, durationSecs float64, isrc string) []deezerScoredTrack {
+	hits, err := deezerGraphQLSearch(ctx, artist, title)
+	if err != nil {
+		hits, err = deezerPublicSearchHits(ctx, artist, title)
+	}
+	if err != nil {
+		return nil
+	}
+	var candidates []deezerScoredTrack
+	for _, h := range hits {
+		s := deezerCandidateScore(h.track, artist, title, album, durationSecs)
+		if isrc != "" && h.track.ID > 0 && strings.EqualFold(h.track.ISRC, isrc) && sourceDurationFits(durationSecs, float64(h.track.Duration)) {
+			s = deezerISRCDirectScore
+		}
+		if s >= 0 {
+			candidates = append(candidates, deezerScoredTrack{track: h.track, score: s, known: h.known, noSync: h.noSync})
+		}
 	}
 	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].score > candidates[j].score })
-	fetch := make([]scoredTrack, 0, deezerMaxCandidatesToFetch)
+	return candidates
+}
+
+// deezerFetchRanked 给排好序的候选取词:取过的(tried)跳过;搜索明确说没有同步歌词的不在其列、最多取 deezerMaxCandidatesToFetch 条,
+// 全都没有同步歌词时只取第一条、为的是它的纯文本。按名次(不是"谁先拉完")交第一份真同步的(timed),没有时交第一份纯文本(plain)。
+func deezerFetchRanked(ctx context.Context, all []deezerScoredTrack, tried map[int64]bool) (timed, plain deezerResult) {
+	var candidates []deezerScoredTrack
+	for _, c := range all {
+		if !tried[c.track.ID] {
+			candidates = append(candidates, c)
+		}
+	}
+	if len(candidates) == 0 {
+		return deezerResult{}, deezerResult{}
+	}
+	fetch := make([]deezerScoredTrack, 0, deezerMaxCandidatesToFetch)
 	for _, c := range candidates {
 		if !c.noSync && len(fetch) < deezerMaxCandidatesToFetch {
 			fetch = append(fetch, c)
@@ -983,6 +1058,9 @@ func resolveDeezerLyric(ctx context.Context, artist, title, album string, durati
 		fetch = candidates[:1]
 	}
 	candidates = fetch
+	for _, c := range candidates {
+		tried[c.track.ID] = true
+	}
 
 	got := make([]deezerLyricsPayload, len(candidates))
 	failed := make([]bool, len(candidates))
@@ -1033,15 +1111,15 @@ func resolveDeezerLyric(ctx context.Context, artist, title, album string, durati
 		if f.lrc != "" {
 			r := build(rank, f.lrc, false)
 			r.yrc, r.tr, r.songwriters = f.yrc, f.tr, f.songwriters
-			return r
+			return r, deezerResult{}
 		}
 	}
 	for rank, f := range got {
 		if f.plain != "" {
 			r := build(rank, f.plain, true)
 			r.songwriters = f.songwriters
-			return r
+			return deezerResult{}, r
 		}
 	}
-	return deezerResult{}
+	return deezerResult{}, deezerResult{}
 }
