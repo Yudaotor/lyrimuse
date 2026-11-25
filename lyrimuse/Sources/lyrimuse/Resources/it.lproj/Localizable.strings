@@ -309,7 +309,6 @@
 "「获取 Lyrimuse」" = "“Ottieni Lyrimuse”";
 "「跟随正文」时比正文细一档" = "“Come il testo” è un livello più sottile del testo";
 "「跟随正文」时比正文细两档" = "“Come il testo” è due livelli più sottile del testo";
-"「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕" = "“Riga superiore” mostra il testo tra le due orecchie senza ingrandire la scheda; solo su schermi senza notch";
 "一" = "L";
 "一切就绪" = "Tutto pronto";
 "一周结束后的 %@ 推送上一周的小结" = "Inviato alle %@ a fine settimana con il riepilogo settimanale";
@@ -358,6 +357,7 @@
 "下一页" = "Successiva";
 "下一首" = "Brano successivo";
 "下列播放器均会自动识别。若要仅识别部分播放器，请先勾选它们，再关闭右上角开关" = "Tutti i player qui sotto vengono rilevati automaticamente. Per rilevarne solo alcuni, selezionali prima e poi disattiva l’interruttore in alto a destra";
+"下方" = "Sotto";
 "下移" = "Sposta in basso";
 "下载 Discord…" = "Scarica Discord…";
 "下载中…" = "Scarico…";
@@ -410,6 +410,7 @@
 "两者各项得分完全相同，按歌词源顺序排列" = "Punteggi identici su ogni criterio; in ordine di fonte";
 "两者同分" = "Stesso punteggio per entrambi";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Sono entrambe versioni live, ma l’album di questo risultato corrisponde a un’altra esibizione (per esempio un altro tour), quindi il timing non combacerà con questa registrazione";
+"两耳" = "Orecchie";
 "两耳都显示下一句" = "Entrambi i lati mostrano la riga successiva";
 "两耳都显示当前句" = "Entrambi i lati mostrano la riga attuale";
 "两首探测曲均无响应，该源目前可能不可用" = "Nessuno dei due brani di prova ha risposto: questa fonte al momento potrebbe non essere disponibile";
@@ -419,6 +420,7 @@
 "中国移动旗下的音乐平台" = "Servizio musicale di China Mobile";
 "中文" = "Cinese";
 "中文歌词统一成简体或繁体" = "Mostra il testo cinese in caratteri semplificati o tradizionali";
+"中间" = "Centro";
 "临时展开灵动岛" = "Espandi il notch per un attimo";
 "为其他播放器单独设置" = "Imposta per un altro player";
 "为勾选的语言标注读音" = "Aggiunge la pronuncia per le lingue selezionate";
@@ -1372,6 +1374,7 @@
 "平台拒收了这条消息" = "La piattaforma ha rifiutato il messaggio";
 "平台服务出错" = "Errore della piattaforma";
 "平台返回" = "Risposta della piattaforma";
+"平时不显示歌词，悬停展开时照常显示" = "Il testo resta nascosto finché non passi il puntatore per espandere";
 "年度听歌小结" = "Riepilogo ascolti annuale";
 "并发请求数" = "richieste simultanee";
 "广告中" = "Pubblicità";
@@ -1421,7 +1424,6 @@
 "当前动态" = "Attività";
 "当前句" = "Riga attuale";
 "当前启用的其余歌词源未应答：%@" = "Altre fonti attive senza risposta: %@";
-"当前屏幕有刘海，顶行放不下歌词" = "Questo schermo ha il notch: in alto non c’è spazio per il testo";
 "当前播放器不支持喜欢" = "Questo player non supporta i preferiti";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Il tuo player indica questo brano come strumentale, quindi nessun risultato viene usato";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "È un estratto di un album DJ Mix (il titolo ha il tag [Mixed] e l’album (DJ Mix)). Questi brani sono tagliati da un set completo, con transizioni prima e dopo e una durata diversa, quindi il timing del testo originale non può allinearsi, e nessuna fonte dei testi fornisce il timing della versione mixata";
@@ -1692,7 +1694,6 @@
 "收起与隐藏" = "Comprimi e nascondi";
 "收起面板后生效" = "Si applica alla chiusura del pannello";
 "改回跟随「全部播放器」" = "Segui di nuovo “Tutti i player”";
-"改放耳朵" = "Mostra ai lati";
 "改过歌词或调过时间轴偏移的歌曲" = "Brani di cui hai modificato il testo o regolato l’offset del timing";
 "放大字号" = "Aumenta dimensione font";
 "放大悬浮歌词字号" = "Ingrandisci testo fluttuante";
@@ -2176,6 +2177,10 @@
 "歌词列表" = "Elenco testi";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Il testo occupa tutta la Touch Bar. Per raggiungere luminosità, volume e altri pulsanti di sistema, tocca prima ✕ a sinistra per chiudere il testo";
 "歌词同步" = "Testo sincronizzato";
+"歌词在下方" = "Testo sotto";
+"歌词在两耳" = "Testo ai lati";
+"歌词在中间" = "Testo al centro";
+"歌词在灵动岛下面另起一行，卡片变高" = "Il testo ha una riga tutta sua sotto e la scheda diventa più alta";
 "歌词导入" = "Importazione testi";
 "歌词已同步显示" = "Testo visualizzato";
 "歌词布局" = "Layout testo";
@@ -2200,6 +2205,8 @@
 "歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色" = "Il testo scorre da sinistra a destra nei colori dell’arcobaleno, scurito su una barra dei menu chiara; i colori di sistema tornano mentre il menu è aperto";
 "歌词提前" = "Anticipa testo";
 "歌词放在" = "Testo in";
+"歌词放在刘海左右两侧，逐句轮流显示" = "Il testo sta ai due lati del notch, alternando riga per riga";
+"歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" = "Il testo sta al centro della barra dei menu e prosegue oltre il notch, se c’è";
 "歌词文件夹" = "Cartella testi";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Spazio su disco usato dalla cartella dei testi e dal file dei record locali";
 "歌词文字与 %@ 相同" = "Stesso testo di %@";
@@ -2670,7 +2677,6 @@
 "耗时" = "Durata";
 "耗时%@，可随时停止" = "Richiede %@; puoi interrompere in qualsiasi momento";
 "耳朵" = "Orecchie";
-"耳朵歌词" = "Testo ai lati";
 "耳朵里对齐" = "Allineamento ai lati";
 "联动" = "Avvio e uscita";
 "联网搜索候选歌词" = "Cerca testi online";
@@ -3265,8 +3271,6 @@
 "音符" = "Nota";
 "音量" = "Volume";
 "音频输出" = "Uscita audio";
-"顶行" = "Riga superiore";
-"顶行歌词" = "Testo in alto";
 "顶部信息" = "Intestazione";
 "顶部信息区占窗口宽度的百分比；文字超出时末尾显示省略号" = "Quanta larghezza della finestra occupa l’intestazione; il testo che non entra termina con i puntini di sospensione";
 "顶部信息区占窗口高度的百分比（按歌名、歌手、时间三行均显示计算），字号与封面等比缩放" = "Quanta altezza della finestra occupa l’intestazione (contando tutte e tre le righe), con testo e illustrazione ridimensionati di conseguenza";

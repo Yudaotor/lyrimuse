@@ -281,7 +281,6 @@
 "「获取 Lyrimuse」" = "“Lyrimuse’u İndir”";
 "「跟随正文」时比正文细一档" = "“Ana Metne Uy” ana metinden bir kademe ince olur";
 "「跟随正文」时比正文细两档" = "“Ana Metne Uy” ana metinden iki kademe ince olur";
-"「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕" = "“Üst Satır”, sözleri iki yan arasında gösterir ve kartı uzatmaz; yalnızca çentiksiz ekranlarda";
 "一" = "P";
 "一切就绪" = "Her Şey Hazır";
 "一周结束后的 %@ 推送上一周的小结" = "Geçen haftanın özeti, hafta bittikten sonra saat %@ gönderilir";
@@ -329,6 +328,7 @@
 "下一页" = "Sonraki";
 "下一首" = "Sonraki Parça";
 "下列播放器均会自动识别。若要仅识别部分播放器，请先勾选它们，再关闭右上角开关" = "Aşağıdaki tüm çalarlar otomatik olarak algılanır. Yalnızca bazılarının algılanması için önce onları işaretleyin, sonra sağ üstteki anahtarı kapatın";
+"下方" = "Altta";
 "下移" = "Aşağıya Taşı";
 "下载 Discord…" = "Discord’u İndir…";
 "下载中…" = "İndiriliyor…";
@@ -381,6 +381,7 @@
 "两者各项得分完全相同，按歌词源顺序排列" = "İkisi her ölçütte aynı puanı aldı; şarkı sözü kaynağı sırasına göre listelendi";
 "两者同分" = "İkisi aynı puanı aldı";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "İkisi de canlı sürüm, ancak bu adayın albümü başka bir performansa (örneğin başka bir turneye) ait, bu yüzden zamanlaması bu kayıtla örtüşmez";
+"两耳" = "Yanlar";
 "两耳都显示下一句" = "İki kulakta da sonraki satır";
 "两耳都显示当前句" = "İki kulakta da geçerli satır";
 "两首探测曲均无响应，该源目前可能不可用" = "İki deneme parçasının hiçbiri yanıt almadı, bu kaynak şu an kullanılamıyor olabilir";
@@ -390,6 +391,7 @@
 "中国移动旗下的音乐平台" = "China Mobile’a ait müzik hizmeti";
 "中文" = "Çince";
 "中文歌词统一成简体或繁体" = "Çince şarkı sözleri Basitleştirilmiş veya Geleneksel karakterlerle gösterilir";
+"中间" = "Ortada";
 "临时展开灵动岛" = "Çentiği Geçici Olarak Genişlet";
 "为其他播放器单独设置" = "Başka Bir Çalar İçin Ayarla";
 "为勾选的语言标注读音" = "İşaretlediğiniz diller için telaffuz ekler";
@@ -1294,6 +1296,7 @@
 "平台拒收了这条消息" = "Platform bu iletiyi reddetti";
 "平台服务出错" = "Platformda bir hata oluştu";
 "平台返回" = "Platform yanıtı";
+"平时不显示歌词，悬停展开时照常显示" = "Sözler, üzerine gelip genişletene kadar gizli kalır";
 "年度听歌小结" = "Yıllık Dinleme Raporu";
 "并发请求数" = "eş zamanlı istek sayısı";
 "广告中" = "Reklam Arası";
@@ -1343,7 +1346,6 @@
 "当前动态" = "Etkinlik";
 "当前句" = "Geçerli Satır";
 "当前启用的其余歌词源未应答：%@" = "Etkin diğer kaynaklar yanıt vermedi: %@";
-"当前屏幕有刘海，顶行放不下歌词" = "Bu ekranda çentik var, üst satırda sözlere yer yok";
 "当前播放器不支持喜欢" = "Bu çalar favorileri desteklemiyor";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Çalarınız bu parçayı enstrümantal olarak işaretliyor, hiçbir aday kullanılmaz";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "Bu, bir DJ Mix albümünden bir bölüm (adında [Mixed], albüm adında (DJ Mix) var). Bu tür parçalar geçişleriyle birlikte tam bir setten kesilir ve süreleri farklıdır; bu yüzden orijinal şarkı sözlerinin zamanlaması uymaz ve hiçbir şarkı sözü kaynağı miks sürümün zamanlamasını sunmaz";
@@ -1609,7 +1611,6 @@
 "收起与隐藏" = "Daraltma ve Gizleme";
 "收起面板后生效" = "Panel kapandıktan sonra etkili olur";
 "改回跟随「全部播放器」" = "Yeniden “Tüm Çalarlar” ile Aynı Yap";
-"改放耳朵" = "Yanlarda Göster";
 "改过歌词或调过时间轴偏移的歌曲" = "Şarkı sözlerini düzenlediğiniz veya zamanlama kaydırmasını ayarladığınız parçalar";
 "放大字号" = "Puntoyu Büyüt";
 "放大悬浮歌词字号" = "Yüzen Sözlerin Puntosunu Büyüt";
@@ -2085,6 +2086,10 @@
 "歌词列表" = "Şarkı Sözü Listesi";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Şarkı sözleri tüm Touch Bar’ı kaplar. Parlaklık, ses ve diğer sistem düğmelerine ulaşmak için önce soldaki ✕ simgesine dokunarak sözleri daraltın";
 "歌词同步" = "Sözler Eşzamanlı";
+"歌词在下方" = "Altta Sözler";
+"歌词在两耳" = "Yanlarda Sözler";
+"歌词在中间" = "Ortada Sözler";
+"歌词在灵动岛下面另起一行，卡片变高" = "Sözler altta ayrı bir satırda görünür, kart uzar";
 "歌词导入" = "Şarkı Sözü İçe Aktarma";
 "歌词已同步显示" = "Şarkı sözleri gösteriliyor";
 "歌词布局" = "Şarkı Sözü Yerleşimi";
@@ -2109,6 +2114,8 @@
 "歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色" = "Şarkı sözleri soldan sağa akan gökkuşağı renklerinde görünür, açık renkli menü çubuğunda otomatik olarak koyulaşır; menü açıkken sistem renklerine döner";
 "歌词提前" = "Sözleri Öne Al";
 "歌词放在" = "Sözlerin Yeri";
+"歌词放在刘海左右两侧，逐句轮流显示" = "Sözler çentiğin iki yanında satır satır sırayla görünür";
+"歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" = "Sözler menü çubuğunun ortasında görünür, çentik varsa çentiğin öbür yanında devam eder";
 "歌词文件夹" = "Şarkı Sözü Klasörü";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Şarkı sözü klasörünün ve yerel kayıt dosyasının kullandığı disk alanı";
 "歌词文字与 %@ 相同" = "Şarkı sözü metni %@ ile aynı";
@@ -2571,7 +2578,6 @@
 "耗时" = "Süre";
 "耗时%@，可随时停止" = "Süre: %@; istediğiniz zaman durdurabilirsiniz";
 "耳朵" = "Yanlar";
-"耳朵歌词" = "Yanlarda Sözler";
 "耳朵里对齐" = "Yanlarda Hizalama";
 "联动" = "Açılış ve Çıkış";
 "联网搜索候选歌词" = "Çevrimiçi Şarkı Sözü Ara";
@@ -3160,8 +3166,6 @@
 "音符" = "Nota";
 "音量" = "Ses Yüksekliği";
 "音频输出" = "Ses Çıkışı";
-"顶行" = "Üst Satır";
-"顶行歌词" = "Üst Satırda Sözler";
 "顶部信息" = "Üst Bilgi";
 "顶部信息区占窗口宽度的百分比；文字超出时末尾显示省略号" = "Üst bilginin kapladığı pencere genişliği yüzdesi; sığmayan metin üç noktayla biter";
 "顶部信息区占窗口高度的百分比（按歌名、歌手、时间三行均显示计算），字号与封面等比缩放" = "Üst bilginin kapladığı pencere yüksekliği yüzdesi (parça adı, sanatçı ve süre satırlarının üçü de gösterilerek hesaplanır); metin ve kapak orantılı ölçeklenir";

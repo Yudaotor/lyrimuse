@@ -309,7 +309,6 @@
 "「获取 Lyrimuse」" = "“Get Lyrimuse”";
 "「跟随正文」时比正文细一档" = "Match Lyrics is one step lighter than the lyrics";
 "「跟随正文」时比正文细两档" = "Match Lyrics is two steps lighter than the lyrics";
-"「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕" = "“Top Row” places lyrics between the two ears without making the card taller; only on screens without a notch";
 "一" = "M";
 "一切就绪" = "All Set";
 "一周结束后的 %@ 推送上一周的小结" = "Pushed at %@ after each week ends, with last week’s summary";
@@ -358,6 +357,7 @@
 "下一页" = "Next";
 "下一首" = "Next Track";
 "下列播放器均会自动识别。若要仅识别部分播放器，请先勾选它们，再关闭右上角开关" = "All players below are detected automatically. To detect only some of them, select those players first, then turn off the switch at the top right";
+"下方" = "Below";
 "下移" = "Move Down";
 "下载 Discord…" = "Download Discord…";
 "下载中…" = "Downloading…";
@@ -410,6 +410,7 @@
 "两者各项得分完全相同，按歌词源顺序排列" = "Both scored identically on every term; listed in source order";
 "两者同分" = "Both scored the same";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Both are live versions, but this candidate’s album points to a different performance (such as another tour), so its timing won’t line up with this recording";
+"两耳" = "Ears";
 "两耳都显示下一句" = "Both ears show the next line";
 "两耳都显示当前句" = "Both ears show the current line";
 "两首探测曲均无响应，该源目前可能不可用" = "Neither probe track got a response — this source may currently be unavailable";
@@ -419,6 +420,7 @@
 "中国移动旗下的音乐平台" = "China Mobile’s music service";
 "中文" = "Chinese";
 "中文歌词统一成简体或繁体" = "Show Chinese lyrics in Simplified or Traditional characters";
+"中间" = "Middle";
 "临时展开灵动岛" = "Peek at Notch Lyrics";
 "为其他播放器单独设置" = "Set for Another Player";
 "为勾选的语言标注读音" = "Adds romanization for the languages you check";
@@ -1372,6 +1374,7 @@
 "平台拒收了这条消息" = "The platform rejected the message";
 "平台服务出错" = "The platform had an error";
 "平台返回" = "Platform response";
+"平时不显示歌词，悬停展开时照常显示" = "Lyrics stay hidden until you hover to expand";
 "年度听歌小结" = "Yearly Listening Digest";
 "并发请求数" = "concurrent requests";
 "广告中" = "Ad Break";
@@ -1421,7 +1424,6 @@
 "当前动态" = "Activity";
 "当前句" = "Current Line";
 "当前启用的其余歌词源未应答：%@" = "Other enabled sources did not respond: %@";
-"当前屏幕有刘海，顶行放不下歌词" = "This screen has a notch, so the top row has no room for lyrics";
 "当前播放器不支持喜欢" = "This player doesn’t support favorites";
 "当前播放器将这首歌曲标记为纯音乐，其他候选均不采用" = "Your player marks this track as instrumental, so no candidate is used";
 "当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴" = "This is a segment of a DJ Mix album (the title is tagged [Mixed] and the album (DJ Mix)). Such tracks are cut from a full set with transitions on either side and a different length, so the original lyrics’ timing can’t line up, and no lyrics source provides timing for the mixed version";
@@ -1692,7 +1694,6 @@
 "收起与隐藏" = "Collapse & Hide";
 "收起面板后生效" = "Takes effect after this panel closes";
 "改回跟随「全部播放器」" = "Follow “All Players” Again";
-"改放耳朵" = "Show in Ears";
 "改过歌词或调过时间轴偏移的歌曲" = "Songs whose lyrics you edited or whose timing offset you adjusted";
 "放大字号" = "Increase Font Size";
 "放大悬浮歌词字号" = "Increase Floating Lyrics Font Size";
@@ -2176,6 +2177,10 @@
 "歌词列表" = "Lyric List";
 "歌词占满整条触控栏；需要调节亮度、音量等时，请先点按左端的 ✕ 收起歌词" = "Lyrics fill the whole Touch Bar. To reach brightness, volume and other system buttons, tap ✕ on the left to collapse the lyrics first";
 "歌词同步" = "Synced Lyrics";
+"歌词在下方" = "Lyrics Below";
+"歌词在两耳" = "Lyrics in Ears";
+"歌词在中间" = "Lyrics in Middle";
+"歌词在灵动岛下面另起一行，卡片变高" = "Lyrics get a row of their own below, making the card taller";
 "歌词导入" = "Lyrics Import";
 "歌词已同步显示" = "Lyrics are showing";
 "歌词布局" = "Lyrics Layout";
@@ -2200,6 +2205,8 @@
 "歌词换成从左往右流动的彩虹，浅色菜单栏上自动压暗；打开菜单反白期间恢复系统颜色" = "Lyrics flow left to right in rainbow colors, darkened on a light menu bar; system colors return while the menu is open";
 "歌词提前" = "Advance Lyrics";
 "歌词放在" = "Show Lyrics In";
+"歌词放在刘海左右两侧，逐句轮流显示" = "Lyrics sit on both sides of the notch, alternating line by line";
+"歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" = "Lyrics sit in the middle of the menu bar row and continue across the notch on screens that have one";
 "歌词文件夹" = "Lyrics Folder";
 "歌词文件夹与本地记录文件占用的磁盘空间" = "Disk space used by the lyrics folder and the local records file";
 "歌词文字与 %@ 相同" = "Same lyrics text as %@";
@@ -2670,7 +2677,6 @@
 "耗时" = "Time taken";
 "耗时%@，可随时停止" = "Takes %@; you can stop at any time";
 "耳朵" = "Ears";
-"耳朵歌词" = "Lyrics in Ears";
 "耳朵里对齐" = "Alignment in Ears";
 "联动" = "Launch & Quit";
 "联网搜索候选歌词" = "Search Online for Lyrics";
@@ -3265,8 +3271,6 @@
 "音符" = "Note";
 "音量" = "Volume";
 "音频输出" = "Audio Output";
-"顶行" = "Top Row";
-"顶行歌词" = "Lyrics in Top Row";
 "顶部信息" = "Header";
 "顶部信息区占窗口宽度的百分比；文字超出时末尾显示省略号" = "How much of the window’s width the header takes up; text that doesn’t fit ends with an ellipsis";
 "顶部信息区占窗口高度的百分比（按歌名、歌手、时间三行均显示计算），字号与封面等比缩放" = "How much of the window’s height the header takes up (counting all three lines), with the text and artwork scaled to match";

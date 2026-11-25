@@ -375,7 +375,7 @@ struct NotchEditorStage: View {
                                      size: Int(NotchLyricRowMetrics.clampedMainFontSize(CGFloat(settings.notchFontSize))))
     }
 
-    /// 「歌词行」按钮摘要:先报「歌词放在」哪一档(歌词行报「显示歌词」、耳朵报「耳朵歌词」、顶行报「顶行歌词」,不显示不报),
+    /// 「歌词行」按钮摘要:先报「歌词放在」哪一档(「歌词在下方」「歌词在两耳」「歌词在中间」,不显示不报),
     /// 再只报那一档用得到、且偏离默认值的项,跟浮层里露出哪几行同一套判据(`NotchLyricRowSettingsRows`,05 章决策 172)。
     /// 不走 `SettingsToggleSummary` 的报数量:「显示封面」开着时额外带上位置(`NotchEarModule.artwork.displayName` 直接借用耳朵
     /// 那边"封面"两个字,不新造一个词),报数量的话"贴左还是贴右"这个用户在意的信息会丢。
@@ -383,9 +383,9 @@ struct NotchEditorStage: View {
         var parts: [String] = []
         let location = settings.notchLyricsLocation
         switch location {
-        case .lyricRow: parts.append(L10n.t("显示歌词"))
-        case .ears: parts.append(L10n.t("耳朵歌词"))
-        case .topRow: parts.append(L10n.t("顶行歌词"))
+        case .lyricRow: parts.append(L10n.t("歌词在下方"))
+        case .ears: parts.append(L10n.t("歌词在两耳"))
+        case .topRow: parts.append(L10n.t("歌词在中间"))
         case .hidden: break
         }
         // 「对齐方式」只在**非默认**时才报。三选一不是开关,套不进上面那条

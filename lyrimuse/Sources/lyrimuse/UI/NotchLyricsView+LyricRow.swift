@@ -388,7 +388,11 @@ extension NotchLyricsView {
     }
 
     /// 放得下时靠哪边:SwiftUI 的水平对齐换成图层行的 `LyricDuet.Side`。
-    private static func lyricSide(_ alignment: Alignment) -> LyricDuet.Side {
+    /// 间奏三点的点径、间距各是主行字号的多少倍(理由见 `lyricContent` 里画三点那处)。
+    static let gapDotSizeRatio: CGFloat = 0.40
+    static let gapDotSpacingRatio: CGFloat = 0.375
+
+    static func lyricSide(_ alignment: Alignment) -> LyricDuet.Side {
         switch alignment.horizontal {
         case .leading: return .leading
         case .trailing: return .trailing
@@ -521,6 +525,7 @@ extension NotchLyricsView {
     private func lyricContent(layerActive: Bool) -> some View {
         Group {
             // 有逐字时间轴的行、能配速的整行不走这里:`mainLyricLine` 先分流到图层行(`layerKaraokeLine` / `pacedMainLine`)。
+            // 下面几支状态文字的顺序和判据,「中间」跨刘海量缝用的 `topRowStatusText`(紧跟在本函数后面)照抄了一份,两处要一起改。
             if playback.isCurrentTrackAdBreak {
                 // 同 LyricsOverlayView.mainLine 的区分,必须排在"还在搜索中"分支前面,
                 // 见 PlaybackCoordinator.isCurrentTrackAdBreak 定义处的注释。
@@ -587,8 +592,8 @@ extension NotchLyricsView {
                     // 维持两处一贯的「间距≈0.94 倍点径」手感。
                     LyricsGapDotsView(
                         startMs: window.startMs, endMs: window.endMs,
-                        dotSize: playback.mainFontSize * 0.40,
-                        spacing: playback.mainFontSize * 0.375,
+                        dotSize: playback.mainFontSize * Self.gapDotSizeRatio,
+                        spacing: playback.mainFontSize * Self.gapDotSpacingRatio,
                         color: accentOrWhite,
                         isPlaying: playback.lyricsClockRunning, isVisible: layerActive,
                         reduceMotion: reduceMotion,
@@ -609,6 +614,21 @@ extension NotchLyricsView {
             }
         }
         .lineLimit(1)
+    }
+
+    /// 主行此刻显示的状态文字(广告中、口白、纯音乐、暂无歌词…),跟上面 `lyricContent` 的状态分支同序同判据,两处要一起改。
+    /// 「中间」跨刘海时按它量缝(`topRowLineFrame`)。
+    var topRowStatusText: String? {
+        if playback.isCurrentTrackAdBreak { return L10n.t("广告中") }
+        if playback.isRadioTalkBreak { return L10n.t("口白") }
+        if playback.isCurrentTrackInstrumental { return L10n.t("纯音乐") }
+        if playback.currentTrackHasNoLyrics {
+            return playback.hasPlainLyrics ? L10n.t("仅有纯文本，无时间戳") : L10n.t("暂无歌词")
+        }
+        if playback.engineNotRunning && playback.isPlayingNow && !playback.hasLyricsContent { return L10n.t("歌词引擎未运行") }
+        if playback.engineNetworkDown && !playback.hasLyricsContent { return L10n.t("网络连接失败") }
+        if playback.isPlayingNow && !playback.hasLyricsContent { return L10n.t("搜索歌词中…") }
+        return nil
     }
 
     /// 灵动岛音浪的振幅:这一刻有没有字正在唱。

@@ -25991,103 +25991,103 @@
         }
       }
     },
-    "「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕" : {
+    "歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Obere Zeile“ zeigt den Liedtext zwischen den beiden Ohren, ohne die Karte zu vergrößern; nur auf Bildschirmen ohne Notch"
+            "value" : "Der Liedtext steht mittig in der Menüleiste und läuft bei einer Notch auf der anderen Seite weiter"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Top Row” places lyrics between the two ears without making the card taller; only on screens without a notch"
+            "value" : "Lyrics sit in the middle of the menu bar row and continue across the notch on screens that have one"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Fila superior» coloca la letra entre las dos orejas sin agrandar la tarjeta; solo en pantallas sin notch"
+            "value" : "La letra va en el centro de la fila de la barra de menús y continúa al otro lado del notch si lo hay"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« Ligne du haut » place les paroles entre les deux oreilles sans agrandir la carte ; uniquement sur les écrans sans encoche"
+            "value" : "Les paroles s’affichent au milieu de la barre des menus et continuent de l’autre côté de l’encoche s’il y en a une"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“ऊपरी पंक्ति” बोल को दोनों ओर के बीच दिखाती है और कार्ड की ऊँचाई नहीं बढ़ाती; सिर्फ़ बिना नॉच वाली स्क्रीन पर"
+            "value" : "बोल मेन्यू बार के बीच में दिखते हैं, नॉच हो तो उसके पार आगे जारी रहते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Riga superiore” mostra il testo tra le due orecchie senza ingrandire la scheda; solo su schermi senza notch"
+            "value" : "Il testo sta al centro della barra dei menu e prosegue oltre il notch, se c’è"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「上段」では歌詞を左右の耳の間に表示し、カードは高くなりません（ノッチのない画面のみ）"
+            "value" : "歌詞をメニューバーの行の中央に表示し、ノッチがあればノッチをまたいで続けます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘상단 행’은 가사를 양쪽 귀 사이에 표시하며 카드 높이는 그대로입니다(노치가 없는 화면에서만)"
+            "value" : "가사를 메뉴 막대 줄 가운데에 표시하며, 노치가 있으면 노치를 건너 이어서 표시합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Linha superior” mostra a letra entre as duas orelhas sem aumentar o cartão; só em telas sem notch"
+            "value" : "A letra fica no meio da barra de menus e continua do outro lado do notch, se houver"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Верхняя строка» показывает текст между ушами, не увеличивая карточку; только на экранах без выреза"
+            "value" : "Текст посередине строки меню, при вырезе продолжается за ним"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“แถวบน” จะแสดงเนื้อเพลงระหว่างสองข้างโดยไม่ทำให้การ์ดสูงขึ้น ใช้ได้เฉพาะหน้าจอที่ไม่มีรอยบาก"
+            "value" : "เนื้อเพลงแสดงกลางแถบเมนู ถ้ามีรอยบากจะแสดงต่อข้ามรอยบาก"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Üst Satır”, sözleri iki yan arasında gösterir ve kartı uzatmaz; yalnızca çentiksiz ekranlarda"
+            "value" : "Sözler menü çubuğunun ortasında görünür, çentik varsa çentiğin öbür yanında devam eder"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Верхній рядок» показує текст між вушками, не збільшуючи картку; лише на екранах без вирізу"
+            "value" : "Текст посередині смуги меню, за наявності вирізу продовжується за ним"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Hàng trên” hiển thị lời giữa hai bên mà không làm thẻ cao hơn; chỉ trên màn hình không có notch"
+            "value" : "Lời hiện ở giữa thanh menu, nếu có notch thì nối tiếp qua notch"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕"
+            "value" : "歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「頂行」將歌詞放在兩隻耳朵之間，卡片不加高，僅適用於無瀏海的螢幕"
+            "value" : "歌詞放在選單列那一行正中，有瀏海時跨過瀏海接著顯示"
           }
         }
       }
@@ -313055,305 +313055,305 @@
         }
       }
     },
-    "顶行" : {
+    "中间" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obere Zeile"
+            "value" : "Mitte"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Top Row"
+            "value" : "Middle"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fila superior"
+            "value" : "Centro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ligne du haut"
+            "value" : "Centre"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऊपरी पंक्ति"
+            "value" : "बीच में"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riga superiore"
+            "value" : "Centro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上段"
+            "value" : "中央"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "상단 행"
+            "value" : "가운데"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Linha superior"
+            "value" : "Centro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Верхняя строка"
+            "value" : "В центре"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แถวบน"
+            "value" : "ตรงกลาง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üst Satır"
+            "value" : "Ortada"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Верхній рядок"
+            "value" : "У центрі"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hàng trên"
+            "value" : "Ở giữa"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顶行"
+            "value" : "中间"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "頂行"
+            "value" : "中間"
           }
         }
       }
     },
-    "顶行歌词" : {
+    "歌词在中间" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liedtext oben"
+            "value" : "Liedtext mittig"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrics in Top Row"
+            "value" : "Lyrics in Middle"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letra en fila superior"
+            "value" : "Letra en el centro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paroles en haut"
+            "value" : "Paroles au centre"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऊपरी पंक्ति में बोल"
+            "value" : "बीच में बोल"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Testo in alto"
+            "value" : "Testo al centro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上段に歌詞"
+            "value" : "中央に歌詞"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "상단 행 가사"
+            "value" : "가운데 가사"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letra no topo"
+            "value" : "Letra no centro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст сверху"
+            "value" : "Текст в центре"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เนื้อเพลงแถวบน"
+            "value" : "เนื้อเพลงตรงกลาง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Üst Satırda Sözler"
+            "value" : "Ortada Sözler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Текст угорі"
+            "value" : "Текст у центрі"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lời ở hàng trên"
+            "value" : "Lời ở giữa"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顶行歌词"
+            "value" : "歌词在中间"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "頂行歌詞"
+            "value" : "歌詞在中間"
           }
         }
       }
     },
-    "当前屏幕有刘海，顶行放不下歌词" : {
+    "歌词在灵动岛下面另起一行，卡片变高" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Bildschirm hat eine Notch, oben ist kein Platz für Liedtext"
+            "value" : "Der Liedtext bekommt darunter eine eigene Zeile, die Karte wird höher"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This screen has a notch, so the top row has no room for lyrics"
+            "value" : "Lyrics get a row of their own below, making the card taller"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta pantalla tiene notch y la fila superior no tiene espacio para la letra"
+            "value" : "La letra va en una fila propia debajo y la tarjeta se hace más alta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cet écran a une encoche : pas de place pour les paroles en haut"
+            "value" : "Les paroles ont leur propre ligne en dessous et la carte s’agrandit"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस स्क्रीन में नॉच है, ऊपरी पंक्ति में बोल के लिए जगह नहीं है"
+            "value" : "बोल नीचे अलग पंक्ति में दिखते हैं, कार्ड ऊँचा हो जाता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo schermo ha il notch: in alto non c’è spazio per il testo"
+            "value" : "Il testo ha una riga tutta sua sotto e la scheda diventa più alta"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この画面にはノッチがあるため、上段に歌詞を表示できません"
+            "value" : "歌詞を下に別の行で表示し、カードが高くなります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "현재 화면에 노치가 있어 상단 행에 가사를 표시할 수 없습니다"
+            "value" : "가사를 아래에 별도 줄로 표시하며 카드가 높아집니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta tela tem notch e não há espaço para a letra no topo"
+            "value" : "A letra ganha uma linha própria abaixo e o cartão fica mais alto"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "У этого экрана есть вырез, сверху тексту не хватает места"
+            "value" : "Текст выводится отдельной строкой снизу, карточка становится выше"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "หน้าจอนี้มีรอยบาก แถวบนไม่มีที่สำหรับเนื้อเพลง"
+            "value" : "เนื้อเพลงแสดงเป็นบรรทัดแยกด้านล่าง การ์ดจะสูงขึ้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu ekranda çentik var, üst satırda sözlere yer yok"
+            "value" : "Sözler altta ayrı bir satırda görünür, kart uzar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Цей екран має виріз, угорі текстові бракує місця"
+            "value" : "Текст виводиться окремим рядком знизу, картка стає вищою"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Màn hình hiện tại có notch, hàng trên không đủ chỗ cho lời"
+            "value" : "Lời hiện ở một dòng riêng bên dưới, thẻ cao hơn"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当前屏幕有刘海，顶行放不下歌词"
+            "value" : "歌词在灵动岛下面另起一行，卡片变高"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "目前螢幕有瀏海，頂行放不下歌詞"
+            "value" : "歌詞在動態島下面另起一行，卡片變高"
           }
         }
       }
@@ -317398,108 +317398,108 @@
         }
       }
     },
-    "改放耳朵" : {
+    "两耳" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In den Ohren zeigen"
+            "value" : "Ohren"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show in Ears"
+            "value" : "Ears"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar a los lados"
+            "value" : "Orejas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher sur les côtés"
+            "value" : "Oreilles"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दोनों ओर दिखाएँ"
+            "value" : "दोनों ओर"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra ai lati"
+            "value" : "Orecchie"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "耳に表示"
+            "value" : "両耳"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "귀에 표시"
+            "value" : "양쪽 귀"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar nas orelhas"
+            "value" : "Orelhas"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показать по бокам"
+            "value" : "Уши"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ย้ายไปสองข้าง"
+            "value" : "สองข้าง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yanlarda Göster"
+            "value" : "Yanlar"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показати з боків"
+            "value" : "Вушка"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chuyển sang hai bên"
+            "value" : "Hai bên"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "改放耳朵"
+            "value" : "两耳"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "改放耳朵"
+            "value" : "兩耳"
           }
         }
       }
     },
-    "耳朵歌词" : {
+    "歌词在两耳" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -317541,13 +317541,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "耳に歌詞"
+            "value" : "両耳に歌詞"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "귀 가사"
+            "value" : "양쪽 귀 가사"
           }
         },
         "pt-BR" : {
@@ -317589,13 +317589,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "耳朵歌词"
+            "value" : "歌词在两耳"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "耳朵歌詞"
+            "value" : "歌詞在兩耳"
           }
         }
       }
@@ -333359,6 +333359,410 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由語音辨識自動生成，且沒有其他歌詞來源收錄相同內容，常見於純音樂被配上其他歌曲的歌詞"
+          }
+        }
+      }
+    },
+    "下方" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessous"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sotto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abaixo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снизу"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ด้านล่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altta"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знизу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bên dưới"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下方"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下方"
+          }
+        }
+      }
+    },
+    "歌词在下方" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liedtext unten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics Below"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra debajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paroles dessous"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नीचे बोल"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo sotto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下に歌詞"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아래 가사"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra abaixo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст снизу"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงด้านล่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altta Sözler"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст знизу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời bên dưới"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词在下方"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞在下方"
+          }
+        }
+      }
+    },
+    "歌词放在刘海左右两侧，逐句轮流显示" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Liedtext steht links und rechts der Notch, Zeile für Zeile abwechselnd"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics sit on both sides of the notch, alternating line by line"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La letra va a ambos lados del notch, alternando línea por línea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les paroles s’affichent de part et d’autre de l’encoche, en alternant ligne par ligne"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल नॉच के दोनों ओर पंक्ति-दर-पंक्ति बारी-बारी से दिखते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo sta ai due lati del notch, alternando riga per riga"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞をノッチの左右に表示し、1行ずつ交互に切り替えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사를 노치 좌우에 한 줄씩 번갈아 표시합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A letra fica dos dois lados do notch, alternando linha a linha"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст по обе стороны выреза, строки чередуются"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงแสดงสองข้างรอยบาก สลับทีละบรรทัด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sözler çentiğin iki yanında satır satır sırayla görünür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст з обох боків вирізу, рядки чергуються"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời hiện ở hai bên notch, lần lượt từng dòng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌词放在刘海左右两侧，逐句轮流显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞放在瀏海左右兩側，逐句輪流顯示"
+          }
+        }
+      }
+    },
+    "平时不显示歌词，悬停展开时照常显示" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Liedtext bleibt verborgen, bis die Karte beim Darüberfahren ausklappt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrics stay hidden until you hover to expand"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La letra no se muestra hasta que pasas el puntero para expandir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les paroles restent masquées jusqu’à ce que le survol développe la carte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल तब तक छिपे रहते हैं जब तक पॉइंटर रखकर कार्ड विस्तारित न हो"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo resta nascosto finché non passi il puntatore per espandere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "普段は歌詞を表示せず、ポインタを重ねて展開したときに表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평소에는 가사를 표시하지 않고, 포인터를 올려 펼치면 표시합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A letra fica oculta até você passar o cursor para expandir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст скрыт, пока карточка не раскроется при наведении"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปกติไม่แสดงเนื้อเพลง แสดงเมื่อวางตัวชี้เพื่อขยาย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sözler, üzerine gelip genişletene kadar gizli kalır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст приховано, доки картка не розгорнеться під вказівником"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bình thường không hiện lời, di chuột vào để mở rộng thì hiện"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平时不显示歌词，悬停展开时照常显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平時不顯示歌詞，指向展開時照常顯示"
           }
         }
       }

@@ -152,7 +152,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 是「歌词放在」此刻是不是「不显示」(快捷操作那颗键的文案读它),由三档和左右耳的镜像算(`refreshLyricsLocationHidden`)。
     @Published private(set) var showsLyrics: Bool = AppSettings.shared.notchShowLyrics
     @Published private(set) var lyricsLocationHidden: Bool = AppSettings.shared.notchLyricsLocation == .hidden
-    /// 「收起时显示歌词」三档(`AppSettings.notchLyricsPlacement`)的镜像,订阅里先写它再重算几何:放在顶行时两只耳朵收窄、
+    /// 「歌词放在」背后三档(`AppSettings.notchLyricsPlacement`)的镜像,订阅里先写它再重算几何:放在顶行时两只耳朵收窄、
     /// 中间给歌词(`NotchTopRowLyrics`)。
     private var lyricsPlacement = AppSettings.shared.notchLyricsPlacement
     /// 顶行歌词那段放得下时的宽度(`recomputeGeometry` 算),0 = 这块屏不在顶行画歌词。
@@ -1562,7 +1562,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
     private func applyShowsLyrics() {
         let shows = NotchVisibility.showsLyrics(
-            setting: lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .belowRow,
+            setting: lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .belowRow,
             collapsedForNoLyrics: lyricsCollapsedForNoLyrics)
         if showsLyrics != shows { showsLyrics = shows }
         let topRow = lyricsCollapsedForNoLyrics ? 0 : topRowLyricsFitWidth
@@ -1737,7 +1737,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 它的边长是这个值的函数。**不给估计值**是刻意的:拿 28pt(高菜单栏机器的上界)当常量,
     /// 在菜单栏 32 的屏上(封面 22pt)就白占 6pt/耳、卡片白宽 12pt。
     ///
-    /// `lyricsPlacement` 是「顶行」且这块屏没有刘海时,下限再抬到放得下两只耳朵和最窄的一段歌词
+    /// `lyricsPlacement` 是「顶行」时,下限再抬到放得下两只耳朵、刘海和最窄的一段歌词
     /// (`NotchTopRowLyrics.minimumCardWidth`)。
     static func contentWidth(baseWidth: CGFloat, notchWidth: CGFloat,
                              leftEar: NotchEarModule, rightEar: NotchEarModule,
@@ -1749,11 +1749,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                           contentTopInset: contentTopInset) * 2
             + NotchMetrics.cardHorizontalPadding * 2
         let currentLineInEar = NotchEarModule.currentLineInEar(left: leftEar, right: rightEar)
-        if lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .topRow {
+        if lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .topRow {
             earBasedFloor = max(earBasedFloor, NotchTopRowLyrics.minimumCardWidth(
                 earWidth: topRowEarWidth(leftEar: leftEar, rightEar: rightEar, showsEqualizer: showsEqualizer,
                                          equalizerEar: equalizerEar, contentTopInset: contentTopInset),
-                cardPadding: NotchMetrics.cardHorizontalPadding))
+                cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth))
         }
         return max(baseWidth, earBasedFloor)
     }
@@ -1971,16 +1971,16 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             contentTopInset: geo.notchHeight,
             lyricsPlacement: lyricsPlacement)
         // 宽度一律按设定画,耳朵里放歌词、顶行歌词都不按菜单栏两侧占用收窄(05 章决策 162)。
-        // 顶行歌词(没有刘海的屏、选了「顶行」):两只耳朵收到刚好放得下模块,中间那段给当前句。
+        // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海剩下的给当前句,有刘海时一句跨过刘海。
         var steadyWidth = newSteady
         var topRowFit: CGFloat = 0
-        let placement = lyricsPlacement.presentation(hasNotch: geo.notchWidth > 0, currentLineInEar: currentLineInEar)
+        let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
         if placement == .topRow {
             let fit = NotchTopRowLyrics.fit(
                 steadyWidth: steadyWidth,
                 earWidth: Self.topRowEarWidth(leftEar: leftEarModule, rightEar: rightEarModule, showsEqualizer: showsEqualizer,
                                               equalizerEar: equalizerEar, contentTopInset: geo.notchHeight),
-                cardPadding: NotchMetrics.cardHorizontalPadding)
+                cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: geo.notchWidth)
             steadyWidth = fit.cardWidth
             topRowFit = fit.lyricWidth
         }

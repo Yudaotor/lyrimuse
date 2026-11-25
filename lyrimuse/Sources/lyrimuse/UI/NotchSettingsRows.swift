@@ -48,17 +48,12 @@ struct NotchStylePopover: View {
     }
 }
 
-/// 「歌词放在」四档(`AppSettings.notchLyricsLocation`):歌词行 / 耳朵 / 顶行 / 不显示。放在「歌词行」浮层与「全部设置」抽屉的
-/// 「歌词行」组最上面,下面只露出选中那一档用得到的设置(`NotchLyricRowSettingsRows`)。见 05 章决策 172。
-/// 选「耳朵」时下面一句说两耳此刻的组合;有刘海的屏选「顶行」时提示放不下,旁边一颗「改放耳朵」。
+/// 「歌词放在」四档(`AppSettings.notchLyricsLocation`):下方 / 两耳 / 中间 / 不显示。放在「歌词行」浮层与「全部设置」抽屉的
+/// 「歌词行」组最上面,下面只露出选中那一档用得到的设置(`NotchLyricRowSettingsRows`)。见 05 章决策 172、174。
+/// ⓘ 只说选中那一档放在哪;选「两耳」时下面一句说两耳此刻的组合。
 @MainActor
 struct NotchLyricsLocationRow: View {
     @ObservedObject private var settings = AppSettings.shared
-
-    /// 灵动岛此刻所在那块屏有没有刘海(`targetScreen()` / `geometry(for:)` 都是 static,不碰 `.shared`)。
-    private var targetHasNotch: Bool {
-        NotchLyricsWindowController.targetScreen().map { NotchLyricsWindowController.geometry(for: $0).notchWidth > 0 } ?? false
-    }
 
     var body: some View {
         let location = settings.notchLyricsLocation
@@ -66,7 +61,7 @@ struct NotchLyricsLocationRow: View {
             SettingsRow(
                 icon: "text.alignleft",
                 title: NotchBehaviorItem.showLyrics.title,
-                help: L10n.t("「顶行」将歌词放在两只耳朵之间，卡片不加高，仅适用于无刘海的屏幕"),
+                help: location.help,
                 // 四档分段压不扁:俄、法这类档名长的语言跟行名排一行时行名被挤成一字一列,放不下就挪到行名下面。
                 trailingWrapsBelow: true
             ) {
@@ -77,15 +72,6 @@ struct NotchLyricsLocationRow: View {
             }
             if location == .ears, let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {
                 SettingsNote { Text(note) }
-            } else if location == .topRow, targetHasNotch {
-                SettingsNote {
-                    Text(L10n.t("当前屏幕有刘海，顶行放不下歌词"))
-                        .foregroundStyle(.orange)
-                    Button(L10n.t("改放耳朵")) { settings.notchLyricsLocation = .ears }
-                        .controlSize(.small)
-                        .settingsGlassButtons()
-                        .buttonBorderShape(.capsule)
-                }
             }
         }
     }
@@ -375,23 +361,24 @@ enum NotchStyleDefaults {
     }
 }
 
-extension NotchLyricsPlacement {
+extension NotchLyricsLocation {
+    /// 档名按放在哪说:下方 = 灵动岛下面另起一行,两耳 = 刘海左右两侧,中间 = 菜单栏那一行正中(有刘海时跨过刘海)。
     var displayName: String {
         switch self {
-        case .belowRow: return L10n.t("歌词行")
-        case .topRow: return L10n.t("顶行")
+        case .lyricRow: return L10n.t("下方")
+        case .ears: return L10n.t("两耳")
+        case .topRow: return L10n.t("中间")
         case .hidden: return L10n.t("不显示")
         }
     }
-}
 
-extension NotchLyricsLocation {
-    var displayName: String {
+    /// 「歌词放在」那一行的 ⓘ:只说选中这一档放在哪。
+    var help: String {
         switch self {
-        case .lyricRow: return L10n.t("歌词行")
-        case .ears: return L10n.t("耳朵")
-        case .topRow: return L10n.t("顶行")
-        case .hidden: return L10n.t("不显示")
+        case .lyricRow: return L10n.t("歌词在灵动岛下面另起一行，卡片变高")
+        case .ears: return L10n.t("歌词放在刘海左右两侧，逐句轮流显示")
+        case .topRow: return L10n.t("歌词放在菜单栏那一行正中，有刘海时跨过刘海接着显示")
+        case .hidden: return L10n.t("平时不显示歌词，悬停展开时照常显示")
         }
     }
 }

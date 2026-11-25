@@ -65,11 +65,11 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     /// 正是用户在这块画布上要看的东西),不能像上面几项那样为了"看样式"钉成常量。
     /// 不用 @Published 镜像:设置一变由 `settingsSubscription` 发一次 objectWillChange,预览按新值重画。
     var showsLyrics: Bool { placement == .belowRow }
-    /// 「收起时显示歌词」在这块屏上实际怎么画,同真窗口:有刘海时顶行按不显示,耳朵里放着当前句时一律不显示。
+    /// 三档实际怎么画,同真窗口:耳朵里放着当前句时一律不显示。
     private var placement: NotchLyricsPlacement {
         let s = AppSettings.shared
         return s.notchLyricsPlacement.presentation(
-            hasNotch: notchWidth > 0, currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))
+            currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))
     }
     var lyricsLocationHidden: Bool { AppSettings.shared.notchLyricsLocation == .hidden }
     /// 顶行歌词那段,同真窗口一套公式(`NotchTopRowLyrics.fit`)。
@@ -80,7 +80,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
             equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset)
         return NotchTopRowLyrics.fit(steadyWidth: steadyCardWidth, earWidth: ear,
-                                     cardPadding: NotchMetrics.cardHorizontalPadding).lyricWidth
+                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth).lyricWidth
     }
     /// 歌词行实际高度,同上现读:拖「行高」滑杆时预览卡片跟着变矮(舞台本身按上限留高度,不跟着动,见 `cardAreaHeight`)。
     var lyricRowHeight: CGFloat { AppSettings.shared.notchEffectiveLyricRowHeight }

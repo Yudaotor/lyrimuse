@@ -384,18 +384,13 @@ func runNotchTests() {
         expectEqual(P.allCases.map { P(showsLyrics: $0.storage.showsLyrics, inTopRow: $0.storage.inTopRow ?? true) }, P.allCases,
                     "歌词三档: 存回两个设置再读出来不变")
         expectEqual(P.hidden.storage.inTopRow == nil, true, "歌词三档: 选不显示不改放在哪,再打开回到原处")
-        expectEqual([P.topRow.presentation(hasNotch: true, currentLineInEar: false),
-                     P.topRow.presentation(hasNotch: false, currentLineInEar: false),
-                     P.belowRow.presentation(hasNotch: true, currentLineInEar: false),
-                     P.hidden.presentation(hasNotch: false, currentLineInEar: false)],
-                    [.hidden, .topRow, .belowRow, .hidden], "歌词三档: 有刘海的屏选顶行按不显示画")
+        expectEqual([P.topRow.presentation(currentLineInEar: false), P.belowRow.presentation(currentLineInEar: false),
+                     P.hidden.presentation(currentLineInEar: false)],
+                    [.topRow, .belowRow, .hidden], "歌词三档: 选「中间」照画顶行,有没有刘海都一样(有刘海时跨过刘海)")
         // 耳朵歌词(05 章决策 159):有一只耳朵放着当前句时,下面的歌词行和顶行都不再画当前句。
-        expectEqual([P.belowRow.presentation(hasNotch: true, currentLineInEar: true),
-                     P.belowRow.presentation(hasNotch: false, currentLineInEar: true),
-                     P.topRow.presentation(hasNotch: false, currentLineInEar: true),
-                     P.topRow.presentation(hasNotch: true, currentLineInEar: true),
-                     P.hidden.presentation(hasNotch: false, currentLineInEar: true)],
-                    [.hidden, .hidden, .hidden, .hidden, .hidden],
+        expectEqual([P.belowRow.presentation(currentLineInEar: true), P.topRow.presentation(currentLineInEar: true),
+                     P.hidden.presentation(currentLineInEar: true)],
+                    [.hidden, .hidden, .hidden],
                     "耳朵歌词: 耳朵里放着当前句时歌词行、顶行一律按不显示画,不重复画当前句")
         // 「歌词放在」四档(NotchLyricsLocation,05 章决策 172):由三档和左右耳合成,有耳朵画当前句就是「耳朵」。
         typealias Loc = NotchLyricsLocation
@@ -491,12 +486,89 @@ func runNotchTests() {
                     "隐藏歌词: 藏着时在设置里选了别的档就清掉记忆,再选一次不显示留着")
 
         typealias T = NotchTopRowLyrics
-        expectEqual(T.fit(steadyWidth: 322, earWidth: 28, cardPadding: 10),
+        expectEqual(T.fit(steadyWidth: 322, earWidth: 28, cardPadding: 10, notchWidth: 0),
                     T.Fit(cardWidth: 322, lyricWidth: 246), "顶行歌词: 按稳态宽,中间 = 宽 − 两耳 − 两侧内边距")
-        expectEqual(T.fit(steadyWidth: 800, earWidth: 28, cardPadding: 10),
+        expectEqual(T.fit(steadyWidth: 800, earWidth: 28, cardPadding: 10, notchWidth: 0),
                     T.Fit(cardWidth: 800, lyricWidth: 724), "顶行歌词: 设定再宽也按设定画,不按菜单栏两侧占用收窄")
-        expectEqual(T.fit(steadyWidth: 100, earWidth: 28, cardPadding: 10),
+        expectEqual(T.fit(steadyWidth: 100, earWidth: 28, cardPadding: 10, notchWidth: 0),
                     T.Fit(cardWidth: 136, lyricWidth: 60), "顶行歌词: 稳态宽太窄时抬到放得下最窄的一段歌词")
+        // 有刘海的屏(05 章决策 174):歌词段扣掉刘海,刘海左右各一半;太窄时抬到放得下刘海加最窄一段。
+        expectEqual([T.fit(steadyWidth: 406, earWidth: 28, cardPadding: 10, notchWidth: 185),
+                     T.fit(steadyWidth: 200, earWidth: 28, cardPadding: 10, notchWidth: 185)],
+                    [T.Fit(cardWidth: 406, lyricWidth: 145), T.Fit(cardWidth: 321, lyricWidth: 60)],
+                    "跨刘海: 刘海屏上歌词段 = 宽 − 两耳 − 两侧内边距 − 刘海,太窄时抬到放得下刘海和最窄一段")
+        expectEqual([NotchTopRowAcrossNotch.segments(lyricWidth: 145).left, NotchTopRowAcrossNotch.segments(lyricWidth: 145).right],
+                    [72.5, 72.5], "跨刘海: 刘海左右两段等宽,卡片以刘海为中心")
+        // 跨刘海那一句的字缝与摆位(NotchTopRowAcrossNotch,05 章决策 174)。
+        typealias X = NotchTopRowAcrossNotch
+        let cjkMeasure: (String) -> CGFloat = { CGFloat($0.count) * 13 }
+        let latinMeasure: (String) -> CGFloat = { CGFloat($0.count) * 7 }
+        expectEqual(X.boundaries(words: ["我们在一起"], measure: cjkMeasure),
+                    [0, 13, 26, 39, 52, 65].map { X.Boundary(x: $0, isWordBreak: true) },
+                    "跨刘海: 中文每个字之间都是词缝,句首句尾也算")
+        expectEqual(X.boundaries(words: ["ab cd"], measure: latinMeasure).map(\.isWordBreak),
+                    [true, false, true, true, false, true], "跨刘海: 西文只有挨着空格的缝是词缝,词中间是字缝")
+        expectEqual(X.boundaries(words: ["你", "好 ", "ok"], measure: latinMeasure).map(\.x), [0, 7, 14, 21, 28, 35],
+                    "跨刘海: 逐字时间轴的词首尾相接、段内逐字量,同图层行的排法")
+        // 放得下、居中、跨过刘海边:整句挪到刘海边正好落在字缝上,挪得不过一个字,句子不出带。
+        func landsOnGap(_ f: X.LineFrame, origin: CGFloat, split: CGFloat, gaps: [X.Boundary]) -> Bool {
+            guard let b = f.breakX else { return false }
+            return abs(origin + f.x + b - split) < 0.001 && gaps.contains { $0.x == b }
+        }
+        let cjk9 = X.boundaries(words: ["我们在一起像老朋友"], measure: cjkMeasure)
+        let centered = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 117, boundaries: cjk9,
+                                   alignment: .center, rightToLeft: false, shiftLimit: 13)
+        expectEqual([landsOnGap(centered, origin: 14, split: 72.5, gaps: cjk9), abs(centered.x) <= 6.5, centered.width == 145],
+                    [true, true, true], "跨刘海(不劈字): 居中放得下的句子挪到刘海边落在字缝上,挪得不过半个字、只在带内挪")
+        let cjk11 = X.boundaries(words: ["我们在一起像老朋友一样"], measure: cjkMeasure)
+        expectEqual(X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 143, boundaries: cjk11,
+                                alignment: .center, rightToLeft: false, shiftLimit: 13),
+                    X.LineFrame(x: 7.5, width: 130, breakX: 65),
+                    "跨刘海(不劈字): 放得下但带里余量不够挪时按放不下处理,停住时刘海边照样落在字缝上")
+        let words = X.boundaries(words: ["abcdefghij klm"], measure: latinMeasure)
+        let charGap = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 98, boundaries: words,
+                                  alignment: .center, rightToLeft: false, shiftLimit: 13)
+        let wordGap = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 98, boundaries: words,
+                                  alignment: .center, rightToLeft: false, shiftLimit: 25)
+        expectEqual([charGap.breakX, wordGap.breakX], [49, 70],
+                    "跨刘海(不劈字): 词缝在挪动上限内就落在词缝上,太远才落在最近的字缝上")
+        let leading = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 26, boundaries: cjk11,
+                                  alignment: .leading, rightToLeft: false, shiftLimit: 13)
+        let rtl = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 143, boundaries: cjk11,
+                              alignment: .center, rightToLeft: true, shiftLimit: 13)
+        expectEqual([leading, rtl], [X.LineFrame(x: 0, width: 145, breakX: nil), X.LineFrame(x: 0, width: 145, breakX: nil)],
+                    "跨刘海: 靠左放得下、没碰到刘海边的短句不挪(整句在左段);从右往左的句子不挪")
+        // 放不下:开头停住、滚到句尾停住两个时刻刘海边都落在字缝上,行视图两头各让出不到一个字。
+        let cjk16 = X.boundaries(words: [String(repeating: "字", count: 16)], measure: cjkMeasure)
+        let long = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: 208, boundaries: cjk16,
+                               alignment: .center, rightToLeft: false, shiftLimit: 13)
+        let endOrigin = long.x + long.width - 208
+        expectEqual([long, X.LineFrame(x: 7.5, width: 130, breakX: 65)].map { [$0.x, $0.width, $0.breakX ?? -1] }
+                    + [[cjk16.contains { abs(endOrigin + $0.x - 72.5) < 0.001 } ? 1 : 0]],
+                    [[7.5, 130, 65], [7.5, 130, 65], [1]],
+                    "跨刘海(不劈字): 放不下时开头停住和滚到句尾两个时刻刘海边都落在字缝上")
+        var sweepFails: [String] = []
+        for count in 1...16 {
+            let gaps = X.boundaries(words: [String(repeating: "字", count: count)], measure: cjkMeasure)
+            for side in [LyricDuet.Side.leading, .center, .trailing] {
+                let w = CGFloat(count) * 13
+                let f = X.lineFrame(bandWidth: 145, split: 72.5, textWidth: w, boundaries: gaps,
+                                    alignment: side, rightToLeft: false, shiftLimit: 13)
+                let ok: Bool
+                if f.width >= w {
+                    let origin: CGFloat = side == .leading ? 0 : side == .center ? (145 - w) / 2 : 145 - w
+                    let crosses = origin < 72.5 && origin + w > 72.5
+                    let inside = origin + f.x >= -0.001 && origin + f.x + w <= 145.001 && f.width == 145
+                    ok = inside && (!crosses || landsOnGap(f, origin: origin, split: 72.5, gaps: gaps))
+                } else {
+                    let endOrigin = f.x + f.width - w
+                    ok = landsOnGap(f, origin: 0, split: 72.5, gaps: gaps)
+                        && gaps.contains { abs(endOrigin + $0.x - 72.5) < 0.001 } && f.x <= 13 && 145 - f.x - f.width <= 13
+                }
+                if !ok { sweepFails.append("\(count)字\(side.rawValue)") }
+            }
+        }
+        expectEqual(sweepFails, [], "跨刘海(不劈字): 1～16 个字、三种对齐,静止时跨过刘海边的都落在字缝上、句子不出带;滚动的两头停住时也落在字缝上")
         expectEqual(T.minimumLyricWidth, MenuBarCenterLayout.minimumSpan, "顶行歌词: 最窄一段跟菜单栏正中歌词同一个数")
 
         let earLayout = NotchCardLayout(
@@ -549,7 +621,7 @@ func runNotchTests() {
         let occupancy = app("MenuBar/MenuBarCenterLyrics.swift")
         let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
         expectEqual(sourceHas(recompute, "if placement == .topRow {\nlet fit = NotchTopRowLyrics.fit(\nsteadyWidth: steadyWidth,")
-                    && sourceHas(recompute, "cardPadding: NotchMetrics.cardHorizontalPadding)\nsteadyWidth = fit.cardWidth")
+                    && sourceHas(recompute, "cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: geo.notchWidth)\nsteadyWidth = fit.cardWidth")
                     && sourceHas(controller, "let newExpanded = NotchWidthBounds.expandedWidth(\nsteady: steadyWidth,"), true,
                     "顶行歌词(契约): 真窗口稳态宽按设定、只抬到放得下歌词,展开宽在稳态宽上取")
         expectEqual(sourceHas(occupancy, "let occupied = Self.occupiedSpan(on: screen, notch: Self.notchRange(of: screen))")
@@ -567,15 +639,40 @@ func runNotchTests() {
         }
         expectEqual([notchSources.count > 20 ? "ok" : "\(notchSources.count)"] + readsOccupancy, ["ok"],
                     "灵动岛宽度(守卫): 灵动岛、编辑台、快捷面板都不登记也不读菜单栏两侧占用,宽度按设定画")
-        expectEqual(sourceHas(controller, "setting: lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .belowRow,")
+        expectEqual(sourceHas(controller, "setting: lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .belowRow,")
                     && sourceHas(controller, "if notchHeight > 0, !ignoresNotchForDebug,"), true,
-                    "顶行歌词(契约): 下面的歌词行只在「歌词行」那档画,有刘海的屏选顶行按不显示;调试开关按无刘海几何摆")
+                    "顶行歌词(契约): 下面的歌词行只在「下方」那档画;调试开关按无刘海几何摆")
         expectEqual(sourceHas(topRowView, "Spacer(minLength: 0).frame(width: controller.cardLayout.topRowGap)")
-                    && sourceHas(topRowView, ".modifier(NotchCardLayerActive(active: controller.showsTopRowLyrics))")
+                    && sourceHas(topRowView, "}\n }\n .modifier(NotchCardLayerActive(active: controller.showsTopRowLyrics))")
                     && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.showsTopRowLyrics)"), true,
                     "顶行歌词(契约): 顶行空当跟耳宽同一份,那一句只切透明度,音浪贴外缘")
-        expectEqual(sourceHas(preview, "cardPadding: NotchMetrics.cardHorizontalPadding).lyricWidth"), true,
-                    "顶行歌词(契约): 编辑台预览同一套公式")
+        expectEqual(sourceHas(preview, "cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth).lyricWidth"), true,
+                    "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
+        let acrossBody = sourceBody("private var acrossNotchLyrics: some View {", in: topRowView)
+        expectEqual([sourceHas(topRowView, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()\n .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)\n }"),
+                     sourceHas(acrossBody, "singleLyricLine()\n .frame(width: frame.width, height: height)\n .offset(x: shift)\n .frame(width: width, height: height, alignment: .leading)"),
+                     sourceHas(acrossBody, "segment(width: segments.left, shift: frame.x, outwardLeading: true)\n Color.clear.frame(width: controller.notchWidth)\n segment(width: segments.right, shift: frame.x - segments.left, outwardLeading: false)"),
+                     sourceHas(topRowView, "let boundaries = NotchTopRowAcrossNotch.boundaries(words: pieces) {\n MenuBarMarqueeRenderer.width(of: $0, font: font, lineRightToLeft: rightToLeft)"),
+                     sourceHas(topRowView, "alignment: Self.lyricSide(playback.mainLyricAlignment), rightToLeft: rightToLeft, shiftLimit: font.pointSize)")],
+                    [true, true, true, true, true],
+                    "跨刘海(契约): 无刘海照旧一份定宽;有刘海时同一句画两份、同宽同位,左段露带的前半、右段接着露后半,刘海那截空着;量缝跟画字同一种量法、同一个对齐")
+        // 量缝用的状态文字跟主行状态分支同序同判据:两边按顺序列出条件,一处改了另一处没跟就红。
+        let rowSrcForStatus = app("UI/NotchLyricsView+LyricRow.swift")
+        func conditions(_ body: String, prefix: String) -> [String] {
+            body.components(separatedBy: "\n").compactMap { line -> String? in
+                let t = line.trimmingCharacters(in: .whitespaces)
+                guard t.hasPrefix(prefix), let brace = t.range(of: " {", options: .backwards) else { return nil }
+                return String(t[t.index(t.startIndex, offsetBy: prefix.count)..<brace.lowerBound])
+            }
+        }
+        let contentConds = Array(conditions(sourceBody("private func lyricContent(layerActive: Bool) -> some View", in: rowSrcForStatus),
+                                            prefix: "if ").prefix(1)
+            + conditions(sourceBody("private func lyricContent(layerActive: Bool) -> some View", in: rowSrcForStatus),
+                         prefix: "} else if ").prefix(6))
+        let statusConds = conditions(sourceBody("var topRowStatusText: String? {", in: rowSrcForStatus), prefix: "if ")
+            .filter { !$0.hasPrefix("let ") }
+        expectEqual([statusConds.count, contentConds.count], [7, 7], "跨刘海(契约): 量缝用的状态文字和主行各列出 7 支状态")
+        expectEqual(statusConds, contentConds, "跨刘海(契约): 量缝用的状态文字跟主行状态分支同序同判据")
         let display = app("UI/NotchModuleDisplay.swift"), stage = app("UI/NotchEditorStage.swift")
         let settingsRows = app("UI/NotchSettingsRows.swift"), debugLinks = app("Settings/DebugDeepLinks.swift")
         expectEqual(sourceHas(settings, "case lyrics\n case currentLine\n case nextLine\n case none\n}")
@@ -620,12 +717,10 @@ func runNotchTests() {
         expectEqual([LyricSecondaryLine.nextLine.expandedNextLine(next: "B", afterCompact: "C"),
                      LyricSecondaryLine.nextLine.expandedPreviewText(next: "B", afterCompact: "C")], ["B", nil],
                     "耳朵歌词: 副行「下一句」时展开预览留空、耳朵那份仍是下一句")
-        expectEqual(sourceHas(controller, "setting: lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .belowRow,")
-                    && sourceHas(controller, "let placement = lyricsPlacement.presentation(hasNotch: geo.notchWidth > 0, currentLineInEar: currentLineInEar)")
-                    && sourceHas(controller, "if lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .topRow {")
-                    && sourceHas(preview, "s.notchLyricsPlacement.presentation(\n hasNotch: notchWidth > 0, currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))")
-                    && !controller.contains("presentation(hasNotch: notchWidth > 0) ")
-                    && !preview.contains("presentation(hasNotch: notchWidth > 0) "), true,
+        expectEqual(sourceHas(controller, "setting: lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .belowRow,")
+                    && sourceHas(controller, "let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)")
+                    && sourceHas(controller, "if lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .topRow {")
+                    && sourceHas(preview, "s.notchLyricsPlacement.presentation(\n currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))"), true,
                     "耳朵歌词(契约): 真窗口、编辑台的歌词行 / 顶行都按「耳朵里有没有当前句」去重")
         expectEqual(sourceHas(recompute, "let newSteady = Self.contentWidth(\nbaseWidth: baseContentWidth,")
                     && sourceHas(recompute, "var steadyWidth = newSteady")
@@ -800,7 +895,8 @@ func runNotchTests() {
                          sourceHas(pacedMain, "var spec = earLyricRow(line, kind: .current, side: Self.lyricSide(restingAlignment)) else { return nil }"),
                          sourceHas(pacedMain, "spec.paused = spec.paused || !layerActive"),
                          sourceHas(pacedMain, "spec.rainbowPaused = (spec.rainbowPaused ?? spec.paused) || !layerActive"),
-                         sourceHas(topSrc, "var topRowLyrics: some View {\n singleLyricLine()")],
+                         sourceHas(topSrc, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()")
+                            && sourceHas(topSrc, "func segment(width: CGFloat, shift: CGFloat, outwardLeading: Bool) -> some View {\n singleLyricLine()")],
                         Array(repeating: true, count: 5),
                         "歌词行滚动(契约): 主行 / 顶行 / 展开态没有逐字时间轴的句子按显示时长配速(同耳朵),配不出才退回跑马灯,藏着那层停着")
         }
@@ -829,7 +925,7 @@ func runNotchTests() {
                     && !settings.contains("removeObject(forKey: Keys.notchShowLyrics)")
                     && sourceHas(settings, "static let defaultNotchLyricsInTopRow = false"), true,
                     "歌词三档(契约): 旧的「收起时显示歌词」原样读,新加的「放在顶行」默认关,升级上来的配置不改写")
-        // 「歌词放在」四档(05 章决策 172):合成设置的读写、设置页按档露出哪几行、刘海屏顶行一键改放耳朵、快捷面板同一个设置。
+        // 「歌词放在」四档(05 章决策 172、174):合成设置的读写、设置页按档露出哪几行、ⓘ 按档说、快捷面板同一个设置。
         let locationProperty = sourceBody("var notchLyricsLocation: NotchLyricsLocation {", in: settings)
         let lyricRows = sourceBody("struct NotchLyricRowSettingsRows: View", in: app("SettingsView.swift"))
         let quick = app("MenuBar/MenuBarPanelQuickSettings.swift")
@@ -843,19 +939,19 @@ func runNotchTests() {
                      sourceHas(lyricRows, "if location == .lyricRow {\n SettingsRowGroup { VStack(spacing: 0) { secondaryRows } }\n SettingsRowGroup { VStack(spacing: 0) { sizeRows } }"),
                      sourceHas(lyricRows, "if location == .lyricRow {\n CardDivider()\n secondaryRows\n CardDivider()\n sizeRows"),
                      sourceHas(settingsRows, "trailingWrapsBelow: true\n ) {\n SettingsGlassTabPicker(selection: $settings.notchLyricsLocation,\n options: NotchLyricsLocation.allCases,"),
-                     sourceHas(settingsRows, "} else if location == .topRow, targetHasNotch {"),
-                     sourceHas(settingsRows, "Button(L10n.t(\"改放耳朵\")) { settings.notchLyricsLocation = .ears }"),
+                     sourceHas(settingsRows, "help: location.help,"),
+                     !settingsRows.contains("改放耳朵") && !settingsRows.contains("targetHasNotch"),
                      sourceHas(settingsRows, "settings.notchEarsBeforeEarLyrics = nil"),
                      sourceHas(settingsRows, "let remembered = NotchLyricsLocation.rememberedAfterEarEdit("),
                      sourceHas(quick, "PanelGlassMenuPicker(selection: $settings.notchLyricsLocation,\n options: NotchLyricsLocation.allCases, label: { $0.displayName })"),
                      sourceHas(quick, "if location != .ears {\n alignmentRow(selection: $settings.notchLyricsAlignment,"),
                      !quick.contains("$settings.notchLyricsPlacement"),
-                     sourceHas(stage, "case .ears: parts.append(L10n.t(\"耳朵歌词\"))"),
+                     sourceHas(stage, "case .ears: parts.append(L10n.t(\"歌词在两耳\"))"),
                      sourceHas(stage, "if location == .lyricRow, settings.notchFadeLyricRowOnHover {"),
                      sourceHas(debugLinks, "if let lyricsLocation { AppSettings.shared.notchLyricsLocation = lyricsLocation }"),
                      sourceHas(controller, "\"lyricsLocation\": AppSettings.shared.notchLyricsLocation.rawValue,")],
                     Array(repeating: true, count: 19),
-                    "歌词放在(契约): 四档由三档和左右耳合成、先写三档再换耳朵;设置页只露出这一档用得到的行;刘海屏顶行一键改放耳朵;恢复默认清记忆、耳朵浮层改模块时记住;快捷面板与摘要按同一档;调试深链与 debug/state")
+                    "歌词放在(契约): 四档由三档和左右耳合成、先写三档再换耳朵;设置页只露出这一档用得到的行;ⓘ 只说选中那一档,刘海屏选中间不再提示放不下;恢复默认清记忆、耳朵浮层改模块时记住;快捷面板与摘要按同一档;调试深链与 debug/state")
         // 快捷操作「显示 / 隐藏歌词」(05 章决策 173):那颗键和调试深链走同一个 toggle,写入顺序不让歌词行冒出来一下,设置里选档清记忆。
         let toggleBody = sourceBody("func toggleNotchLyricsHidden() {", in: settings)
         let expandedView = app("UI/NotchLyricsView+Expanded.swift")
@@ -3111,7 +3207,7 @@ func runNotchTests() {
                     "无歌词收起契约: 灵动岛没有歌词时只收歌词行,不进显隐判据")
         expectEqual(sourceHas(controller, "AppSettings.shared.$notchCollapseLyricsWhenNoLyrics\n            .combineLatest(PlaybackCoordinator.shared.$currentTrackLacksLyrics)"), true,
                     "无歌词收起契约: 每个实例(含镜像副本)自己订阅开关与「这首有没有歌词」,值从 sink 参数拿")
-        expectEqual(sourceHas(controller, "let shows = NotchVisibility.showsLyrics(\nsetting: lyricsPlacement.presentation(hasNotch: notchWidth > 0, currentLineInEar: currentLineInEar) == .belowRow,\ncollapsedForNoLyrics: lyricsCollapsedForNoLyrics)")
+        expectEqual(sourceHas(controller, "let shows = NotchVisibility.showsLyrics(\nsetting: lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .belowRow,\ncollapsedForNoLyrics: lyricsCollapsedForNoLyrics)")
                     && controller.components(separatedBy: "applyShowsLyrics()").count - 1 == 4, true,
                     "无歌词收起契约: 卡片读的 showsLyrics 由 Core 合成,「显示歌词」三档、无歌词、几何重算三路变化都重算")
         expectEqual(controller.contains("subscriptions.removeAll()"), true, "无歌词收起契约: 副本 teardown 摘掉订阅")

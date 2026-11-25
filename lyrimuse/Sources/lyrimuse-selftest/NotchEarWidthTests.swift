@@ -169,7 +169,7 @@ func runNotchEarWidthTests() {
             .filter { $0.1.contains(name) }.map { "\($0.0):\(name)" }
     }
     expectEqual(leftovers, [], "恒等宽(契约): 开关、左右耳各自的宽度、拖柄、分开时的读数和它们的入口都不在了")
-    expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(hasNotch: geo.notchWidth > 0, currentLineInEar: currentLineInEar)\nif placement == .topRow {")
+    expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)\nif placement == .topRow {")
                 && sourceHas(recompute, "let newExpanded = NotchWidthBounds.expandedWidth("),
                 true, "恒等宽(契约): 真窗口只走等宽那一条路,展开宽按「展开 ≥ 稳态」")
     expectEqual(sourceHas(chrome, "topRowLyricsWidth: topRowLyricsWidth)")

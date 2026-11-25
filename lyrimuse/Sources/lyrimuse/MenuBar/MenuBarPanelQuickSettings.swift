@@ -528,7 +528,7 @@ struct PanelQuickSettings: View {
                                      options: NotchCardStyle.allCases, label: { $0.displayName })
             }
             notchWidthRow
-            // 「歌词放在」四档(歌词行 / 耳朵 / 顶行 / 不显示),跟设置页「歌词行」组最上面那一行同一个合成设置
+            // 「歌词放在」四档(下方 / 两耳 / 中间 / 不显示),跟设置页「歌词行」组最上面那一行同一个合成设置
             // (`AppSettings.notchLyricsLocation`,选「耳朵」两耳都换成「歌词」、选回别的档两耳换回原来的模块)。绑定直接写
             // AppSettings 就够:`NotchLyricsWindowController` 自己订阅着三档和左右耳,值一变卡片就重排。
             //
