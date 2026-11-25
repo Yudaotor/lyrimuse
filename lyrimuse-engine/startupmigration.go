@@ -72,8 +72,13 @@ const (
 	migrationKRCNegativeOffsetsVersion = 1
 	// migrationLRCLIBForeignWordTiming:LRCLIB 条目里跟正文不是同一份词的逐字清掉、交给重评(lrclibforeignwords.go)。
 	// 取词时已经拦下(lyricsfileMatchesSynced),运行期不再产生。改了 wordTextsMatchSynced 的判据就 +1。
+	// v2:汉字、假名改按相邻两字切词,中日文为主的阈值 0.3,见 09 章决策 427。
 	migrationLRCLIBForeignWordTiming        = "lrclib_foreign_word_timing"
-	migrationLRCLIBForeignWordTimingVersion = 1
+	migrationLRCLIBForeignWordTimingVersion = 2
+	// migrationLRCLIBInstrumentalRecheck:存量里纯音乐依据只有 LRCLIB 的条目补记 InstrumentalLRCLIBOnly(lrclibinstrumentalrecheck.go)。
+	// 新标的在标纯音乐那一刻记,运行期不再产生。
+	migrationLRCLIBInstrumentalRecheck        = "lrclib_instrumental_recheck"
+	migrationLRCLIBInstrumentalRecheckVersion = 1
 
 	// migrationYRCWhitespace:纯空白词条归并(yrcwhitespace.go)。
 	// 它是在 qrcToYRC / krcToYRC 两个出口都补上源头归并**之后**才够格加水位闸的 ——

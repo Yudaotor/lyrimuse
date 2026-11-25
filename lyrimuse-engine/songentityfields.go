@@ -46,7 +46,7 @@ var songEntityFieldClasses = map[string]songFieldClass{
 	"manual_lyrics": songFieldUserJudgment, "manual_pick_sha": songFieldUserJudgment,
 	"lyrics_source_choice": songFieldUserJudgment, "instrumental": songFieldUserJudgment,
 	"lyrics_entity_origin": songFieldUserJudgment,
-	"instrumental_cleared": songFieldUserJudgment,
+	"instrumental_cleared": songFieldUserJudgment, "instrumental_lrclib_only": songFieldUserJudgment,
 
 	"lyrics_songwriters": songFieldRecording, "song_language": songFieldRecording, "lyrics_tr_source": songFieldRecording,
 	"lyrics_tr_lang": songFieldRecording, "translation_lang": songFieldRecording, "isrcs": songFieldRecording, "isrc_levels": songFieldRecording,
@@ -56,6 +56,7 @@ var songEntityFieldClasses = map[string]songFieldClass{
 	"lyrics_rescore_ts": songFieldBookkeeping, "lyrics_rescore_version": songFieldBookkeeping,
 	"lyrics_rescore_revision": songFieldBookkeeping,
 	"translation_retry_count": songFieldBookkeeping, "translation_ts": songFieldBookkeeping,
+	"instrumental_recheck_count": songFieldBookkeeping,
 
 	"apple_music_url": songFieldTrackID, "netease_url": songFieldTrackID, "qq_music_url": songFieldTrackID,
 	"spotify_url": songFieldTrackID, "spotify_track_id": songFieldTrackID, "kkbox_url": songFieldTrackID,

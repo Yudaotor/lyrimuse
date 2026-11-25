@@ -48,8 +48,8 @@ func lyricsfileExtrasFrom(doc, synced string) lyricsfileExtras {
 
 // lyricsfileMatchesSynced 判 lyricsfile 的正文跟同一条目的 syncedLyrics 是不是同一份词:LRCLIB 同一条目里这两样可以
 // 对不上(逐字整份是同专辑另一个语言版本的词),对不上时逐字、罗马音、假名标注都不能用,App 有逐字时整份改显示逐字那份。
-// 按词比(lyricsfileTokens),不按整行比:同一份词重新断过行、改过个别词的条目逐字照样对。lyricsfile 正文的词至少一半
-// 出现在 synced 里才算同一份。synced 或文档里没有正文时没得比,不拦。见 09 章决策 413。
+// 按词比(lyricsfileTokens),不按整行比:同一份词重新断过行、改过个别词的条目逐字照样对。lyricsfile 正文的词至少有
+// wordMatchMinRatio 那么多出现在 synced 里才算同一份。synced 或文档里没有正文时没得比,不拦。见 09 章决策 413、427。
 func lyricsfileMatchesSynced(lines []any, synced string) bool {
 	texts := make([]string, 0, len(lines))
 	for _, ln := range lines {
@@ -71,41 +71,79 @@ func wordTextsMatchSynced(texts []string, synced string) bool {
 	if len(vocab) == 0 {
 		return true
 	}
-	total, matched := 0, 0
+	total, matched, cjk := 0, 0, 0
 	for _, text := range texts {
 		for _, tok := range lyricsfileTokens(text) {
 			total++
+			if isCJKBigramToken(tok) {
+				cjk++
+			}
 			if vocab[tok] {
 				matched++
 			}
 		}
 	}
-	return total == 0 || matched*2 >= total
+	return total == 0 || float64(matched) >= wordMatchMinRatio(cjk, total)*float64(total)
 }
 
-// lyricsfileTokens 把一行切成比对用的词:连续的字母、数字算一个词(转小写),汉字和假名一个字一个词,其余字符是分隔。
+// wordMatchMinRatio:lyricsfile 正文的词至少要有多少比例出现在 synced 里。按汉字、假名切出来的词占多数时 0.3,其余 0.5。
+// 两字一词的重合本来就比按词低(改一个字丢两个词),0.3 在真配对上一条不误拦,0.35 起开始误拦。
+func wordMatchMinRatio(cjk, total int) float64 {
+	if cjk*2 > total {
+		return 0.3
+	}
+	return 0.5
+}
+
+// lyricsfileTokens 把一行切成比对用的词:连续的字母、数字算一个词(转小写);连续的汉字、假名按相邻两字切,只有一个字的
+// 单独成词;其余字符是分隔。不能一个字一个词:假名一共几十个、常用汉字也有限,一首歌的字表几乎盖满另一首,两首不同的
+// 日文歌九成会被判成同一份词。
 func lyricsfileTokens(s string) []string {
 	var out []string
 	var cur strings.Builder
+	var run []rune
 	flush := func() {
 		if cur.Len() > 0 {
 			out = append(out, cur.String())
 			cur.Reset()
 		}
 	}
+	flushRun := func() {
+		if len(run) == 1 {
+			out = append(out, string(run))
+		}
+		for i := 0; i+1 < len(run); i++ {
+			out = append(out, string(run[i:i+2]))
+		}
+		run = run[:0]
+	}
 	for _, r := range s {
 		switch {
-		case unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana):
+		case isCJKWordRune(r):
 			flush()
-			out = append(out, string(r))
+			run = append(run, r)
 		case unicode.IsLetter(r) || unicode.IsNumber(r):
+			flushRun()
 			cur.WriteRune(unicode.ToLower(r))
 		default:
 			flush()
+			flushRun()
 		}
 	}
 	flush()
+	flushRun()
 	return out
+}
+
+// isCJKWordRune:按两字切词的那一类字:汉字、平假名、片假名,连同长音符「ー」。
+func isCJKWordRune(r rune) bool {
+	return r == 'ー' || unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana)
+}
+
+// isCJKBigramToken:这个词是按汉字、假名切出来的。
+func isCJKBigramToken(tok string) bool {
+	r, _ := utf8.DecodeRuneInString(tok)
+	return isCJKWordRune(r)
 }
 
 // lyricsfileYRC 把 lines[].words[] 转成 YRC:词文本原样拼(自带尾随空格),词缺 end_ms 取下一个词的起点 / 行尾,

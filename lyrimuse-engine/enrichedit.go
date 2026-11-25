@@ -402,6 +402,7 @@ func applyEnrichEditLocked(req enrichEditRequest) enrichEditOutcome {
 				e.InstrumentalCleared = true
 			}
 			e.Instrumental = req.Value
+			e.InstrumentalLRCLIBOnly, e.InstrumentalRecheckCount = false, 0
 			enrichCache[k] = e
 			cancelInFlightEnrichLocked(k)
 			edited = append(edited, k)

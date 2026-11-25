@@ -430,6 +430,12 @@ type enrichEntry struct {
 	// 两条路径(没词条目的补搜、重新打分时那份词是别的版本)看到它就不再标(autoMarksInstrumental);用户重新标上时清掉。
 	// 不记的话撤完标,下一次补搜或打分版本升级后的重评会照着同一个依据再标回去。
 	InstrumentalCleared bool `json:"instrumental_cleared,omitempty"`
+	// InstrumentalLRCLIBOnly:Instrumental 是自动标的,依据只有 LRCLIB 的纯音乐标记(instrumentalRestsOnLRCLIB)。LRCLIB 的这个标记
+	// 多是上传者交的空记录,有人声的歌也有,所以照样按纯音乐显示,但隔几天全源补搜一次(lrclibInstrumentalRecheckDue),次数记在
+	// InstrumentalRecheckCount;别的源有了能用的词就换上、撤掉标记,别的源也说纯音乐就不再补搜。用户标、撤纯音乐时两个都清掉。
+	// 见 09 章决策 426。
+	InstrumentalLRCLIBOnly   bool `json:"instrumental_lrclib_only,omitempty"`
+	InstrumentalRecheckCount int  `json:"instrumental_recheck_count,omitempty"`
 	// TS 是**这条记录当初被解析出来的时刻**,不是任何一种节流时间戳。它只被 needsLyricsRetry
 	// 当作"歌词重搜"6 小时间隔的起算点。
 	//
@@ -1756,8 +1762,8 @@ func lyricsFillBackoff(count int) time.Duration {
 // 三道闸:
 //   - 有歌词了就不是这条路径的事(交给 needsLyricsRetry 去谈升级);
 //   - 用户手改过的绝不自动重搜(跟其余几条路径同一个理由,见 ManualLyrics 注释);
-//   - **明确判定为纯音乐的不重搜** —— 那是有依据的结论(lrclib 的 instrumental 标记),
-//     不是"没搜到"这种含糊状态,重搜一万次也不会有歌词。
+//   - **明确判定为纯音乐的不重搜** —— 那是有依据的结论,不是"没搜到"这种含糊状态。例外是依据只有 LRCLIB 的纯音乐标记的
+//     (InstrumentalLRCLIBOnly):按 lrclibInstrumentalRecheckDue 隔几天补搜一次。
 func needsLyricsFirstFill(e enrichEntry) bool {
 	return needsLyricsFirstFillFor(e, false)
 }
@@ -1779,8 +1785,11 @@ func lyricsFirstFillOnly(e enrichEntry) []string {
 
 // needsLyricsFirstFillFor:bulk 为真时是补空扫描在问,「新开的源」不算只在播放那一侧问的源(lyricSourceEnabledSinceFor)。
 func needsLyricsFirstFillFor(e enrichEntry, bulk bool) bool {
-	if !e.Lyrics.IsZero() || e.ManualLyrics || e.Instrumental {
+	if !e.Lyrics.IsZero() || e.ManualLyrics {
 		return false
+	}
+	if e.Instrumental {
+		return lrclibInstrumentalRecheckDue(e, time.Now())
 	}
 	// 落成"没歌词"的那一轮是按别的时长搜的(开播那一拍播放器报错了时长、同一次播放里才改正):那一轮的结论不作数,
 	// 不等退避、这一拍就按现在的时长补一次。只认还没补过空的;补完决策记录记的是现在的时长,不会反复触发。见 09 章决策 236。
@@ -2324,6 +2333,14 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 算上的话,补空的指数退避、「有源被跳过就快点重来」那一次机会(只认计数 0)、没歌手没专辑
 	// 满 3 次就放弃(lyricsNoAnchorGaveUp)都会被一次断网白白用掉。时间戳照记,免得断网期间每拍重搜。
 	// 只补问几个源的那一轮(onlySources)不算一次补空:别的源这一轮没问,退避照旧按上一次全源那轮算。
+	// 只有 LRCLIB 说纯音乐的条目隔几天补搜的这一轮:问到了源才计一次;这一轮别的源也说纯音乐,就不再补搜。
+	instrumentalRecheck := firstFill && e.Instrumental && e.InstrumentalLRCLIBOnly
+	if instrumentalRecheck && reached && len(opts.onlySources) == 0 {
+		e.InstrumentalRecheckCount++
+	}
+	if instrumentalRecheck && scoredHasInstrumentalMarker(scored) && !instrumentalRestsOnLRCLIB(scored, title, album) {
+		e.InstrumentalLRCLIBOnly = false
+	}
 	if firstFill {
 		if reached && len(opts.onlySources) == 0 {
 			e.LyricsFillCount++
@@ -2409,6 +2426,10 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		if opts.manual {
 			e.ManualLyrics, e.LyricsSourceChoice = false, ""
 		}
+		if instrumentalRecheck {
+			e.Instrumental, e.InstrumentalLRCLIBOnly, e.InstrumentalRecheckCount = false, false, 0
+			log.Printf("lyrics: %s  instrumental mark that rested on lrclib alone dropped, %s has lyrics", key, picked.Source)
+		}
 	} else if durationSecs > 0 && keepsShownLyricsOver(e, picked) {
 		// 冠军跟现存这份上屏看不出差别时不换词(见 keepsShownLyricsOver),时长照记成这一轮的。
 		log.Printf("lyrics upgrade: %s  keeping %s(%d), %s(%d) shows the same lyrics",
@@ -2429,6 +2450,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	if picked == nil && e.autoMarksInstrumental() && (e.Lyrics.IsZero() || (playerSaysInstrumental(scored) && sourceChoice == "" && !opts.manual)) {
 		if ok, src := instrumentalFromScored(scored, artist, title, album, durationSecs); ok {
 			e.Instrumental = true
+			e.InstrumentalLRCLIBOnly = e.Lyrics.IsZero() && instrumentalRestsOnLRCLIB(scored, title, album)
 			turnedInstrumental = true
 			markedInstrumental = !e.Lyrics.IsZero()
 			log.Printf("lyrics: %s marked instrumental by %s (no lyrics from any source)", key, src)
@@ -3906,6 +3928,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 		// "真的谁都没搜到"区分开显示。
 		if ok, _ := instrumentalFromScored(scored, artist, title, album, durationSecs); ok {
 			e.Instrumental = true
+			e.InstrumentalLRCLIBOnly = instrumentalRestsOnLRCLIB(scored, title, album)
 		}
 		// 纯文本(无时间戳)兜底自动采纳——跟 rescoreLyrics 里那段同一个理由/同一条
 		// "只在为空时写、绝不覆盖"规矩(见 PlainLyrics 字段定义处的完整说明和
@@ -4507,6 +4530,8 @@ type scoredLyricCandidateResult struct {
 	// PlayerInstrumental:这条纯音乐标记是正在放的播放器自己给的(见 playerInstrumentalSource)。有它时别的源的词一条都不当冠军
 	// (lyricCandidateUsable),合并多轮时也压过搜出来的标记。
 	PlayerInstrumental bool `json:"player_instrumental,omitempty"`
+	// instrumentalSeconded:纯音乐标记上,这一轮除了标记记在头上的那个源,还有别的源也说纯音乐(instrumentalRestsOnLRCLIB 看它)。
+	instrumentalSeconded bool
 	// NoVocalsFallback:只在有曲无词的伪候选上:这个源(描述符带 instrumentalFallbackNoVocals)按播放器本机数据给的身份说这一条
 	// 没有人声。不算纯音乐标记,不影响哪条候选能用;没选出歌词、也没有别的纯音乐说法时 instrumentalFromScored 才采用。
 	NoVocalsFallback bool `json:"no_vocals_fallback,omitempty"`
@@ -5505,11 +5530,18 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	// 信号原样带出这个函数。几个源都这么说时记在 InstrumentalRank 最靠前的那个头上。标记带上那个源匹配到的是哪一条
 	// (instrumentalMarkerFor),「解析决策」里看得出说纯音乐的是哪条记录。
 	var instrumentalMarker *scoredLyricCandidateResult
+	claims := 0
 	for _, name := range reg.instrumentalOrder {
-		if assembled[name].instrumental {
-			instrumentalMarker = instrumentalMarkerFor(reg.descriptor(name), raw[name])
-			break
+		if !assembled[name].instrumental {
+			continue
 		}
+		claims++
+		if instrumentalMarker == nil {
+			instrumentalMarker = instrumentalMarkerFor(reg.descriptor(name), raw[name])
+		}
+	}
+	if instrumentalMarker != nil {
+		instrumentalMarker.instrumentalSeconded = claims > 1
 	}
 
 	results := make([]scoredLyricCandidateResult, 0, len(candidates))

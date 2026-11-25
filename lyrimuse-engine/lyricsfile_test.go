@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -571,5 +572,69 @@ func TestLyricsfileMatchesSynced(t *testing.T) {
 	}
 	if !lyricsfileMatchesSynced(doc("别的词"), "") || !lyricsfileMatchesSynced(doc("别的词"), "[00:01.00]\n[00:02.00]") {
 		t.Error("synced 没有正文时没得比,不拦")
+	}
+}
+
+// 汉字、假名按相邻两字切:两首不同的日文歌,字表互相盖满时按单字比会判成同一份(决策 413 原来的切法),按两字切不会;同一份词
+// 重新断行、改了一个字照样认。
+func TestWordTextsMatchSyncedCJKBigrams(t *testing.T) {
+	// 逐行那一份:一张假名表,再加上另一首用到的汉字。
+	synced := "[00:01.00]あいうえおかきくけこさしすせそたちつてと\n[00:02.00]なにぬねのはひふへほまみむめもやゆよ\n" +
+		"[00:03.00]らりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼ\n[00:04.00]遠海見風髪揺小夢抱僕行"
+	other := []string{"遠い海を見ていたよ", "風が髪を揺らしてる", "小さな夢を抱いたまま", "僕らはどこへ行くの"}
+	unigram := func(texts []string, synced string) float64 {
+		vocab := map[rune]bool{}
+		for _, line := range kanaBodyLines(synced) {
+			for _, r := range line {
+				vocab[r] = true
+			}
+		}
+		total, hit := 0, 0
+		for _, s := range texts {
+			for _, r := range s {
+				if isCJKWordRune(r) {
+					total++
+					if vocab[r] {
+						hit++
+					}
+				}
+			}
+		}
+		return float64(hit) / float64(total)
+	}
+	if r := unigram(other, synced); r < 0.5 {
+		t.Fatalf("前提:按单字比这两首应判成同一份(重合率 %.2f)", r)
+	}
+	if wordTextsMatchSynced(other, synced) {
+		t.Error("两首不同的歌按两字切不该判成同一份")
+	}
+	same := "[00:01.00]遠い海を見ていたよ\n[00:02.00]風が髪を揺らしてる\n[00:03.00]小さな夢を抱いたまま\n[00:04.00]僕らはどこへ行くの"
+	rebroken := []string{"遠い海を", "見ていたよ風が髪を", "揺らしてた", "小さな夢を抱いたまま僕らはどこへ行くの"}
+	if !wordTextsMatchSynced(rebroken, same) {
+		t.Error("同一份词重新断行、改了一个字应照样认")
+	}
+}
+
+func TestLyricsfileTokensBigrams(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want []string
+	}{
+		{"小酒窝", []string{"小酒", "酒窝"}},
+		{"我 爱你", []string{"我", "爱你"}},
+		{"Hello 世界!", []string{"hello", "世界"}},
+		{"メロディー", []string{"メロ", "ロデ", "ディ", "ィー"}},
+		{"恋をしたAB", []string{"恋を", "をし", "した", "ab"}},
+		{"Ah 雨", []string{"ah", "雨"}},
+	} {
+		if got := lyricsfileTokens(c.in); !slices.Equal(got, c.want) {
+			t.Errorf("lyricsfileTokens(%q) = %q,期望 %q", c.in, got, c.want)
+		}
+	}
+	if wordMatchMinRatio(3, 5) != 0.3 || wordMatchMinRatio(2, 4) != 0.5 || wordMatchMinRatio(0, 5) != 0.5 {
+		t.Error("中日文的词占多数才用 0.3")
+	}
+	if migrationLRCLIBForeignWordTimingVersion != 2 {
+		t.Error("判据改了,存量修复的水位要升到 v2")
 	}
 }
