@@ -257,8 +257,8 @@ struct LyricsSearchSheet: View {
 
     // 歌词源的完整名单,直接读 LyricsSource.allCases(FeatureSettingsStore.swift),别在这里手抄一份。Go / Swift 两份名单
     // 逐个相等、这个文件里没有手抄名单、空状态那句的数字等于源数,由 selftest contracts 组「歌词源名单」守卫钉住。
-    // 顺序跟设置页「歌词源」列表一致(同一个 enum)。
-    private static let allLyricSourceNames = LyricsSource.allCases.map(\.rawValue)
+    // 顺序跟设置页「歌词源」列表一致(同一个 enum);开着的自定义来源(plugin:<id>)接在后面,引擎把它们算进联网源、分母里有它们。
+    private static var allLyricSourceNames: [String] { LyricsSource.allCases.map(\.rawValue) + activeLyricPluginSourceNames() }
 
     // 这一轮里哪些源真的给出过候选(哪怕候选被判-1分),哪些一条
     // 候选都没给——直接从已经收到的 candidates 里反推,跟引擎侧
@@ -407,6 +407,7 @@ struct LyricsSearchSheet: View {
                 Image(systemName: "exclamationmark.circle")
                     .foregroundStyle(.blue)
                 Text(sourceDisplayName(source))
+                if sourceIsCustom(source) { LyricPluginCustomBadge() }
                 Spacer()
                 Text(L10n.t("已匹配，无歌词"))
                     .foregroundStyle(.secondary)
@@ -455,6 +456,7 @@ struct LyricsSearchSheet: View {
                 Image(systemName: responded ? "checkmark.circle.fill" : "xmark.circle")
                     .foregroundStyle(responded ? .green : .secondary)
                 Text(sourceDisplayName(source))
+                if sourceIsCustom(source) { LyricPluginCustomBadge() }
                 Spacer()
                 Text(responded ? L10n.t("已返回候选") : L10n.t("未返回候选"))
                     .foregroundStyle(.secondary)
@@ -480,6 +482,7 @@ struct LyricsSearchSheet: View {
                 .foregroundStyle(.tertiary)
             Text(sourceDisplayName(source))
                 .foregroundStyle(.secondary)
+            if sourceIsCustom(source) { LyricPluginCustomBadge() }
             Spacer()
             Text(L10n.t("未启用"))
                 .foregroundStyle(.tertiary)
@@ -735,7 +738,7 @@ struct LyricsSearchSheet: View {
             FeedbackReporter.openLyricsIssue(FeedbackLinks.LyricsReport(
                 song: originalTitle, artist: originalArtist, album: originalAlbum,
                 source: reportedCurrentSource,
-                answered: Self.allLyricSourceNames.filter(respondedSources.contains).map(sourceDisplayName)
+                answered: Self.feedbackSourceNames(Self.allLyricSourceNames.filter(respondedSources.contains))
                     .joined(separator: L10n.t("、"))))
         } label: {
             Label(L10n.t("未找到正确的歌词？可在 GitHub 反馈"), systemImage: "exclamationmark.bubble")
@@ -750,7 +753,18 @@ struct LyricsSearchSheet: View {
     /// 没有在用的歌词,留空。
     private var reportedCurrentSource: String {
         guard !markedInstrumental, let source = effectiveCurrentSource, !source.isEmpty else { return "" }
-        return sourceDisplayName(source)
+        return Self.feedbackSourceName(source)
+    }
+
+    /// 写进公开 issue 表单的来源名:自定义来源一律写成「自定义歌词来源」,不带脚本的名字和 id。
+    static func feedbackSourceName(_ source: String) -> String {
+        LyricPluginSource.isPlugin(source) ? L10n.t("自定义歌词来源") : sourceDisplayName(source)
+    }
+
+    /// 同上,几个自定义来源并成一项,顺序不变。
+    static func feedbackSourceNames(_ sources: [String]) -> [String] {
+        var seen = Set<String>()
+        return sources.map(feedbackSourceName).filter { seen.insert($0).inserted }
     }
 
     // 三个可编辑的查询维度——默认展示这首歌本身的元数据,.task(id:) 直接拿这三个初始值发起搜索;
@@ -2511,7 +2525,7 @@ struct LyricsSearchSheet: View {
         showsSameGroup = false
         showsExcludedGroup = false
         // 这一轮开着的源,跟引擎子进程读同一份 features.json;语义见 enabledSources 的注释。
-        enabledSources = Set(FeatureSettingsStore.shared.lyricsSources.map(\.rawValue))
+        enabledSources = Set(FeatureSettingsStore.shared.lyricsSources.map(\.rawValue) + activeLyricPluginSourceNames())
         isSearching = true
         do {
             // 交出去搜的三项去掉首尾空白(框里打的内容不动):多出来的空格会原样进各个源的查询。

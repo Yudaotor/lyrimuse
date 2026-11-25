@@ -536,7 +536,10 @@ struct SongVersionsSheet: View {
             .monospacedDigit()
             .help(v.durationSecs == nil ? L10n.t("未提供") : "")
             .frame(width: Self.durationColumn, alignment: .leading)
-        Text(v.source.isEmpty ? "—" : sourceDisplayName(v.source))
+        HStack(spacing: 4) {
+            Text(v.source.isEmpty ? "—" : sourceDisplayName(v.source)).lineLimit(1)
+            if sourceIsCustom(v.source) { LyricPluginCustomBadge() }
+        }
             .help(sourceText(v))
             .frame(width: Self.sourceColumn, alignment: .leading)
         HStack(spacing: 4) {

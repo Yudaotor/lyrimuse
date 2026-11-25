@@ -31,6 +31,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Usar la letra que tu reproductor ya guardó](#feature-player-local-lyrics) | Ajustes › Reproductor › Permisos y servicios › Acceso total al disco |
 | [Preferir la letra del archivo de la canción](#feature-prefer-local-file-lyrics) | Ajustes › Letra › Fuente › Preferir la letra del archivo de la canción |
 | [Escribir la letra en los archivos de canciones](#feature-lyrics-writeback) | Ajustes › Laboratorio › Escribir automáticamente en los archivos de canciones |
+| [Fuentes de letras personalizadas](#feature-custom-lyric-sources) | Ajustes › Laboratorio › Fuentes de letras personalizadas |
 | [Bloquear letra elegida a mano](#feature-lock-hand-picked) | Ajustes › Letra › Fuente › Bloquear letra elegida a mano |
 | [Traducir si no hay traducción](#feature-machine-translation) | Ajustes › Letra › Idioma › Traducir si no hay traducción |
 | [Dividir líneas largas, unir líneas cortas](#feature-split-join-lines) | Ajustes › Letra › Tiempos y cortes › Dividir líneas largas |
@@ -152,6 +153,15 @@ Mientras suena un archivo local MP3, M4A, FLAC, OGG, Opus, WAV o AIFF, el menú 
 - Desactivada por omisión
 - Ajustes: Laboratorio › Escribir automáticamente en los archivos de canciones
 - Ajustes: Laboratorio › Sobrescribir la letra escrita por otras apps
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Fuentes de letras personalizadas
+
+Al activarlo en Laboratorio, puedes añadir archivos JavaScript locales como fuentes de letras, que se consultan junto a las integradas. Cada script se ejecuta en su propio proceso restringido y solo puede conectarse a los hosts que declara; esos hosts se muestran antes de añadirlo y solo se usa cuando lo confirmas. Hasta 10, y cada uno se puede desactivar o eliminar en cualquier momento.
+
+- Desactivada por omisión
+- Ajustes: Laboratorio › Fuentes de letras personalizadas
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 349 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 350 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1424,6 +1434,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 349 en total. Esc
 
 - **Escribir automáticamente en los archivos de canciones**: Al reproducir una canción local, escribe la letra elegida en el archivo
 - **Sobrescribir la letra escrita por otras apps**: Antes de reemplazarla, se guarda una copia de la letra existente
+- **Fuentes de letras personalizadas**: Busca letras con scripts que añades tú
 
 ### Actualización de software
 

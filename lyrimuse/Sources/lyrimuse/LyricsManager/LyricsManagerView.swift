@@ -86,7 +86,14 @@ private enum SourceFilter: Hashable, Identifiable {
         return out
     }
 
-    var id: String { label }
+    /// 按原始来源名区分:显示名会重名(几个已删除的自定义来源、跟内置源同名的自定义来源)。
+    var id: String {
+        switch self {
+        case .all: return "all"
+        case .none: return "none"
+        case .named(let s): return "named:" + s
+        }
+    }
     var label: String {
         switch self {
         case .all: return L10n.t("全部来源")
@@ -390,9 +397,15 @@ func sourceDisplayName(_ source: String) -> String {
     // 用户在「搜索候选歌词」里导入的文件。
     case "import": return L10n.t("导入的文件")
     case "": return L10n.t("无来源")
-    default: return source
+    default:
+        // 自定义来源(plugin:<id>)显示插件自己的名字,已删掉的显示「已删除的自定义来源」;见 14 章「自定义歌词来源」。
+        return LyricPluginSource.displayName(source, names: LyricPluginNameTable.shared.names,
+                                             deletedLabel: L10n.t("已删除的自定义来源")) ?? source
     }
 }
+
+/// 来源名后面要不要跟「自定义」小标。
+func sourceIsCustom(_ source: String) -> Bool { LyricPluginSource.isPlugin(source) }
 
 // 「歌词管理」列表里来源徽章的悬停提示。绝大多数来源就是展示名本身;设置页「歌词来源」那一格悬停说的是
 // `LyricsSource.about`,不走这里。
@@ -409,6 +422,8 @@ func sourceDisplayName(_ source: String) -> String {
 func sourceHelpText(_ source: String) -> String {
     switch source {
     case "lyricfind": return L10n.t("LyricFind（经由 YouTube Music 检索）")
+    case _ where LyricPluginSource.isPlugin(source):
+        return String(format: L10n.t("由你添加的脚本「%@」提供"), sourceDisplayName(source))
     default: return sourceDisplayName(source)
     }
 }
@@ -3832,7 +3847,9 @@ struct LyricsManagerView: View {
                 } else {
                     LyricsManagerTag(icon: "arrow.down.circle", text: sourceDisplayName(summary.lyricsSource),
                                      tint: sourceColor(summary.lyricsSource))
+                        .help(sourceHelpText(summary.lyricsSource))
                 }
+                if sourceIsCustom(summary.lyricsSource) { LyricPluginCustomBadge() }
             }
             // hasWordTiming 在"完全没有歌词"时也是 false,不加 hasLyrics 这道闸的话无歌词的条目会显示一个像真结论的「整行时间轴」。
             if summary.hasLyrics && !summary.isInstrumental {

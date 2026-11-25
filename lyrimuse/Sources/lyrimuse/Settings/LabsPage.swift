@@ -62,6 +62,7 @@ func labsIconBadge(size: CGFloat = 20, cornerRadius: CGFloat = 5) -> some View {
 
 /// 「实验室」总览页。
 struct LabsPage: View {
+    let openLyricPlugins: () -> Void
     let open: (AccountDestination) -> Void
 
     @ObservedObject private var config = ConfigStore.shared
@@ -103,6 +104,8 @@ struct LabsPage: View {
                         }
                     }
                 }
+                // 「自定义歌词来源」:总开关在 features lyric_plugins.enabled,开着时点进列表页,见 14 章「自定义歌词来源」。
+                LyricPluginsLabsCard(openList: openLyricPlugins)
                 SettingsCard {
                     let destinations = AccountDestination.allCases.filter(\.livesInLabs)
                     ForEach(Array(destinations.enumerated()), id: \.element) { index, destination in

@@ -1109,7 +1109,10 @@ struct LyricsDecisionSheet: View {
                 .font(.caption2).foregroundStyle(.secondary)
                 .frame(width: 10)
             if showsCover { candidateCover(c.coverUrl, size: 22) }
-            Text(sourceDisplayName(c.source))
+            HStack(spacing: 4) {
+                Text(sourceDisplayName(c.source))
+                if sourceIsCustom(c.source) { LyricPluginCustomBadge() }
+            }
                 .font(.callout.weight(isChampion ? .semibold : .regular))
                 .foregroundStyle(sourceColor(c.source))
                 .padding(.horizontal, 7).padding(.vertical, 2)

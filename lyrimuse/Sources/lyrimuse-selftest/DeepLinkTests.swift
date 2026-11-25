@@ -392,6 +392,22 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/labs-writeback?overwrite=on"),
                     .debug(.labsWriteback(auto: nil, overwrite: true)), "debug: 只设覆盖子开关")
         expectEqual(link("lyrimuse://debug/labs-writeback?auto=maybe"), nil, "debug: 实验室写回开关什么都没认出来不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugins?enabled=1"), .debug(.lyricPlugins(enabled: true)), "debug: 自定义歌词来源总开关")
+        expectEqual(link("lyrimuse://debug/lyric-plugins"), nil, "debug: 自定义歌词来源总开关不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugins-status?file=/tmp/s.json&engine=0"),
+                    .debug(.lyricPluginsStatus(file: "/tmp/s.json", engineRunning: false, off: false)), "debug: 自定义来源状态换成给定文件、引擎不在")
+        expectEqual(link("lyrimuse://debug/lyric-plugins-status?off=1&file=/tmp/s.json"),
+                    .debug(.lyricPluginsStatus(file: nil, engineRunning: nil, off: true)), "debug: off=1 交还真实状态,别的参数不看")
+        expectEqual(link("lyrimuse://debug/lyric-plugins-status"), nil, "debug: 自定义来源状态什么都没带不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-add?file=/tmp/a.js"), .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil)),
+                    "debug: 添加面板直接用给定文件")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-add?result=/tmp/v.json"), nil, "debug: 添加面板没给文件不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-test?id=com.example.lyrics&result=/tmp/t.json"),
+                    .debug(.lyricPluginTest(id: "com.example.lyrics", result: "/tmp/t.json")), "debug: 给来源备好测试结果")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-test?id=Not%20An%20Id&result=/tmp/t.json"), nil, "debug: 测试结果的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-delete?id=com.example.lyrics&count=128"),
+                    .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 128)), "debug: 删除确认带首数")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-delete?id=com.example.lyrics&count=-1"), nil, "debug: 删除确认首数为负不认")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=converting&format=qrc&done=30&total=100"),
                     .debug(.wordFormatSwitch(state: "converting", format: "qrc", done: 30, total: 100)), "debug: 逐字格式切换摆到改存中")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=backup&done=-3"),
@@ -408,6 +424,10 @@ func runDeepLinkTests() {
                     .debug(.moveWindow(title: "a", x: 1, y: 2, width: 520, height: 600.5)), "debug: 挪窗口连大小一起改")
         expectEqual(link("lyrimuse://debug/move-window?title=a&x=1&y=2&w=0&h=nan"),
                     .debug(.moveWindow(title: "a", x: 1, y: 2)), "debug: 挪窗口的宽高不是正数当没带")
+        expectEqual(link("lyrimuse://debug/window-appearance?title=%E8%AE%BE%E7%BD%AE&mode=dark"),
+                    .debug(.windowAppearance(title: "设置", mode: "dark")), "debug: 按标题换一扇窗口的外观")
+        expectEqual(link("lyrimuse://debug/window-appearance?title=a&mode=sepia") == nil
+                    && link("lyrimuse://debug/window-appearance?mode=dark") == nil, true, "debug: 换外观缺标题或模式不认")
         expectEqual(link("lyrimuse://debug/overlay-layout?width=1270&line-change=0"),
                     .debug(.overlayLayout(width: 1270, lineChange: false)), "debug: 悬浮歌词宽度、换句动画一起设")
         expectEqual(link("lyrimuse://debug/overlay-layout?next-line=0.7"),
@@ -1086,12 +1106,20 @@ func runDeepLinkTests() {
             .debug(.notchLyricList(on: false, lines: 3, secondary: .romanization)),
             .debug(.notchLyricList(on: nil, lines: 5, secondary: nil)),
             .debug(.labsWriteback(auto: true, overwrite: nil)), .debug(.labsWriteback(auto: false, overwrite: true)),
+            .debug(.lyricPlugins(enabled: true)), .debug(.lyricPlugins(enabled: false)),
+            .debug(.lyricPluginsStatus(file: "/tmp/a b/s.json", engineRunning: true, off: false)),
+            .debug(.lyricPluginsStatus(file: nil, engineRunning: false, off: false)),
+            .debug(.lyricPluginsStatus(file: nil, engineRunning: nil, off: true)),
+            .debug(.lyricPluginAdd(file: "/tmp/插件 a.js", result: "/tmp/v.json")), .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil)),
+            .debug(.lyricPluginTest(id: "com.example.lyrics", result: "/tmp/t&1.json")),
+            .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 0)), .debug(.lyricPluginDelete(id: "com.example.lyrics", count: nil)),
             .debug(.wordFormatSwitch(state: "finished", format: "ttml", done: nil, total: 17564)),
             .debug(.wordFormatSwitch(state: "queued", format: nil, done: nil, total: nil)),
             .debug(.overlayLayout(width: 640, lineChange: true)),
             .debug(.moveWindow(title: "搜索歌词…", x: 7, y: 33)),
             .debug(.moveWindow(title: "歌词窗口", x: 7, y: 33, width: 520, height: 480)),
             .debug(.moveWindow(title: "歌词窗口", x: 7, y: 33, height: 480)),
+            .debug(.windowAppearance(title: "设置", mode: "system")),
             .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, volume: 0)),
             .debug(.overlayLayout(width: nil, lineChange: false)),
             .debug(.overlayLayout(width: nil, lineChange: nil, nextLine: 0.75)),

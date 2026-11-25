@@ -49,7 +49,7 @@ const (
 	twoStageRoundBackground = "background"
 )
 
-// 两段式来源交给失败诊断的通用原因代码(FailureDiagnoser、QueryIndependentFailer)。App 那边的文案还没接。
+// 两段式来源交给失败诊断的通用原因代码(FailureDiagnoser、QueryIndependentFailer)。App 侧文案在 LyricSourceFailureReason.swift,两边由 TestLyricSourceFailureCodesMatchSwiftSide 守着。
 const (
 	twoStageFailureNeedsSetup = "plugin_needs_setup"
 	twoStageFailureAuthFailed = "plugin_auth_failed"

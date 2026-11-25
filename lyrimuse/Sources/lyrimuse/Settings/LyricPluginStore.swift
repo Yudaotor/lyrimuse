@@ -1,0 +1,462 @@
+import AppKit
+import LyrimuseCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+// 「实验室 › 自定义歌词来源」的数据:插件目录、引擎写的状态文件、features 里的开关,以及调 plugin-validate / plugin-test。
+// 引擎接口见 09 章「歌词源插件」;界面见 14 章。
+
+/// 设置页上要弹的面板。深链和调试深链设它,列表页用 `.sheet(item:)` 接。
+enum LyricPluginSheet: Identifiable, Equatable {
+    case add(LyricPluginAddRequest)
+    case detail(String)
+
+    var id: String {
+        switch self {
+        case .add(let request): return "add-" + request.id.uuidString
+        case .detail(let id): return "detail-" + id
+        }
+    }
+}
+
+/// 添加面板的输入:选好的文件;`validation` 给了就不再调引擎(调试深链造状态用)。
+struct LyricPluginAddRequest: Equatable {
+    let id = UUID()
+    var file: URL
+    var validation: LyricPluginValidation?
+}
+
+/// 删除确认的输入:`count` 是它名下有几首歌的歌词,问不到时 nil(不显示「同时清除」)。
+struct LyricPluginDeleteRequest: Equatable {
+    let id: String
+    let name: String
+    let count: Int?
+}
+
+@MainActor
+final class LyricPluginStore: ObservableObject {
+    static let shared = LyricPluginStore()
+
+    @Published private(set) var installed: [InstalledLyricPlugin] = []
+    @Published private(set) var status: LyricPluginStatusFile?
+    @Published private(set) var engineRunning = true
+    @Published var pendingSheet: LyricPluginSheet?
+    /// 深链要开系统文件选择框:列表页出现后接走。
+    @Published var pendingFilePicker = false
+    /// 要弹的删除确认:列表页接走后挂在设置窗口上。
+    @Published var pendingDelete: LyricPluginDeleteRequest?
+
+    /// 调试深链盖住的状态文件和引擎在不在(`debug/lyric-plugins-status`)。
+    var debugStatus: LyricPluginStatusFile? { didSet { refresh() } }
+    var debugEngineRunning: Bool? { didSet { refresh() } }
+    /// 调试深链给某个来源备好的测试结果(`debug/lyric-plugin-test`):详情面板点「测试」时直接用它。
+    @Published var debugTestReports: [String: LyricPluginTestReport] = [:]
+
+    private let directory = LyricPluginDirectory.standard
+
+    private init() {}
+
+    func refresh() {
+        let list = directory.installed()
+        if list != installed { installed = list }
+        let file = debugStatus ?? FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
+        if file != status { status = file }
+        let running = debugEngineRunning ?? (EngineDaemonProbe.daemonPID() != nil)
+        if running != engineRunning { engineRunning = running }
+    }
+
+    /// 装着且开着的个数。
+    var enabledCount: Int { installed.filter { isOn($0.id) }.count }
+
+    /// 开着的已到上限:停用的那些开关打不开,新装的默认停用。
+    var isAtEnableLimit: Bool { enabledCount >= LyricPluginSource.maxEnabled }
+
+    /// 这一个的开关能不能拨:开着的随时能关,停用的要还有名额。
+    func canToggle(_ id: String) -> Bool { isOn(id) || !isAtEnableLimit }
+
+    /// 「添加…」能不能点:只在缺运行组件时不能,装着的个数不限。
+    var canAdd: Bool { status?.hostAvailable != false }
+
+    /// 开着且已加载的个数。
+    var inUseCount: Int {
+        installed.filter { rowState($0).kind == .normal }.count
+    }
+
+    /// 总开关。关掉只改 `enabled`,来源名单和插件目录原样留着。
+    func setEnabled(_ on: Bool) {
+        let features = FeatureSettingsStore.shared
+        var setting = features.lyricPlugins ?? LyricPluginsSetting()
+        guard setting.enabled != on else { return }
+        setting.enabled = on
+        features.lyricPlugins = setting
+        Task { await features.save() }
+    }
+
+    /// 深链 `settings/labs/lyric-plugins[/add|/<id>]` 的子目标。
+    func open(_ target: SettingsDeepLink.LyricPluginsTarget) {
+        refresh()
+        switch target {
+        case .list: break
+        case .add: pendingFilePicker = true
+        case .detail(let id): pendingSheet = .detail(id)
+        }
+    }
+
+    /// 系统文件选择框只认 .js;选好后开添加面板。挂在设置窗口上,没有窗口时单独弹。
+    func chooseFile(force: Bool = false) {
+        guard force || canAdd || pendingSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.javaScript]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.message = L10n.t("选择歌词来源脚本")
+        panel.prompt = L10n.t("选择")
+        let done: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            self?.pendingSheet = .add(LyricPluginAddRequest(file: url))
+        }
+        if let window = NSApp.windows.first(where: { $0.isVisible && $0.identifier?.rawValue.localizedCaseInsensitiveContains("settings") == true }) {
+            panel.beginSheetModal(for: window, completionHandler: done)
+        } else {
+            panel.begin(completionHandler: done)
+        }
+    }
+
+    /// 没加载、但再确认一次就能用的(脚本被改过、要的权限变多):拿目录里现有的脚本重走一遍更新面板。
+    func reconfirm(_ plugin: InstalledLyricPlugin) {
+        pendingSheet = .add(LyricPluginAddRequest(file: plugin.scriptURL))
+    }
+
+    /// 先问引擎它名下有几首,再弹删除确认;`countOverride` 给调试深链造状态用。
+    func requestDelete(_ id: String, countOverride: Int? = nil) {
+        let name = installed.first { $0.id == id }?.displayName ?? id
+        if let countOverride {
+            pendingDelete = LyricPluginDeleteRequest(id: id, name: name, count: countOverride)
+            return
+        }
+        Task {
+            let count = await songCount(id)
+            pendingDelete = LyricPluginDeleteRequest(id: id, name: name, count: count)
+        }
+    }
+
+    /// 整套用不了的那一条提示:组件缺失优先;引擎不在只在总开关开着时说(关着时本来就没有状态文件)。
+    var banner: LyricPluginBanner? {
+        if status?.hostAvailable == false { return .hostUnavailable }
+        if FeatureSettingsStore.shared.lyricPluginsEnabled && !engineRunning { return .engineNotRunning }
+        return nil
+    }
+
+    func entry(_ id: String) -> LyricPluginStatusFile.Entry? { status?.entry(id) }
+
+    func isOn(_ id: String) -> Bool { FeatureSettingsStore.shared.lyricPlugins?.isOn(id) ?? false }
+
+    func setOn(_ id: String, _ on: Bool) {
+        let features = FeatureSettingsStore.shared
+        var setting = features.lyricPlugins ?? LyricPluginsSetting()
+        setting.setOn(id, on)
+        features.lyricPlugins = setting
+        Task { await features.save() }
+    }
+
+    func rowState(_ plugin: InstalledLyricPlugin, now: Date = Date()) -> LyricPluginRowState {
+        let on = isOn(plugin.id)
+        return LyricPluginRowState.of(on: on, entry: entry(plugin.id), now: now, enableBlocked: !on && isAtEnableLimit)
+    }
+
+    /// 有问题的个数:开着却没加载、或进程出了问题在退避的。
+    var problemCount: Int {
+        installed.filter { rowState($0).isProblem }.count
+    }
+
+    // MARK: - 安装、删除
+
+    /// 装上 `file`:新装的开着(开着的已到上限时停用),更新的保持原来的开关;总开关一并打开。
+    func install(file: URL, validation: LyricPluginValidation) throws {
+        let data = try Data(contentsOf: file)
+        let plugin = try directory.install(script: data, validation: validation)
+        let features = FeatureSettingsStore.shared
+        var setting = features.lyricPlugins ?? LyricPluginsSetting()
+        let wasInstalled = installed.contains { $0.id == plugin.id }
+        if !wasInstalled { setting.setOn(plugin.id, !isAtEnableLimit) }
+        setting.enabled = true
+        features.lyricPlugins = setting
+        Task { await features.save() }
+        LyricPluginNameTable.shared.invalidate()
+        refresh()
+    }
+
+    /// 从名单里去掉、删整个目录;`purge` 为真时接着让引擎清掉它名下的歌词(要先去掉登记,引擎才肯清)。
+    func remove(_ id: String, purge: Bool) async {
+        let features = FeatureSettingsStore.shared
+        if var setting = features.lyricPlugins, setting.isOn(id) {
+            setting.setOn(id, false)
+            features.lyricPlugins = setting
+            await features.save()
+        }
+        try? directory.remove(id)
+        LyricPluginNameTable.shared.invalidate()
+        refresh()
+        if purge {
+            _ = await EnrichEditChannel.send("purge_plugin_source", ["source": LyricPluginSource.sourceName(id: id)])
+        }
+    }
+
+    /// 它名下有几首歌的歌词;问不到引擎时 nil。
+    func songCount(_ id: String) async -> Int? {
+        let result = await EnrichEditChannel.send("count_plugin_source", ["source": LyricPluginSource.sourceName(id: id)])
+        return result.ok ? result.changed : nil
+    }
+
+    func revealInFinder(_ plugin: InstalledLyricPlugin) {
+        NSWorkspace.shared.activateFileViewerSelecting([plugin.scriptURL])
+    }
+}
+
+/// 这会儿开着的自定义来源的来源名(plugin:<id>),按显示名排:总开关开着、名单里开着、目录里装着的。
+/// 搜索候选的「歌词源可用情况」把它们接在内置源后面。
+@MainActor
+func activeLyricPluginSourceNames() -> [String] {
+    let features = FeatureSettingsStore.shared
+    guard features.lyricPluginsEnabled, let setting = features.lyricPlugins else { return [] }
+    let names = LyricPluginNameTable.shared.names
+    return setting.pluginIDs.filter { names[$0] != nil }
+        .sorted { (names[$0] ?? $0).localizedCaseInsensitiveCompare(names[$1] ?? $1) == .orderedAscending }
+        .map(LyricPluginSource.sourceName(id:))
+}
+
+enum LyricPluginBanner: Equatable {
+    case hostUnavailable
+    case engineNotRunning
+
+    var text: String {
+        switch self {
+        case .hostUnavailable: return L10n.t("当前版本的 Lyrimuse 缺少脚本运行组件，自定义来源暂不可用")
+        case .engineNotRunning: return L10n.t("歌词引擎未运行，无法读取来源状态")
+        }
+    }
+}
+
+// MARK: - 一行的状态
+
+/// 来源行副标题、详情面板「状态」行用的那一句。
+struct LyricPluginRowState: Equatable {
+    enum Kind: Equatable {
+        /// 正常,副标题写主机和能提供的类别。
+        case normal
+        case disabled
+        /// 停用,且开着的已到上限、开关打不开。
+        case enableBlocked
+        /// 没加载或进程出了问题。
+        case problem(String)
+        /// 状态还不知道(引擎还没写状态文件)。
+        case unknown
+    }
+
+    var kind: Kind
+    /// 没加载的原因代码 / 进程死因,详情面板里原样列出。
+    var code: String?
+    var detail: String?
+    /// 退避到什么时候,行里走倒计时。
+    var retryAt: Date?
+    /// 改过文件、要的权限变多:「重新确认…」能修。
+    var fixable = false
+    /// 出错为红,其余问题为橙。
+    var severe = false
+
+    var isProblem: Bool { if case .problem = kind { return true } else { return false } }
+    var isLoaded: Bool { kind == .normal }
+    var isOff: Bool { kind == .disabled || kind == .enableBlocked }
+
+    static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false) -> LyricPluginRowState {
+        if !on { return LyricPluginRowState(kind: enableBlocked ? .enableBlocked : .disabled) }
+        guard let entry else { return LyricPluginRowState(kind: .unknown) }
+        if !entry.isLoaded {
+            let reason = entry.reason ?? ""
+            if reason == "disabled" { return LyricPluginRowState(kind: .disabled) }
+            var state = LyricPluginRowState(kind: .problem(notLoadedText(reason)), code: reason, detail: entry.detail)
+            state.fixable = reason == "sha256_mismatch" || reason.hasPrefix("wider_")
+            state.severe = !state.fixable && reason != "api_version" && reason != "over_limit"
+            return state
+        }
+        guard let host = entry.host else { return LyricPluginRowState(kind: .normal) }
+        let retry = host.retryAt.map { Date(timeIntervalSince1970: TimeInterval($0)) }.flatMap { $0 > now ? $0 : nil }
+        if let loadError = host.loadError, !loadError.isEmpty {
+            return LyricPluginRowState(kind: .problem(loadErrorText(loadError)), code: loadError, detail: entry.detail, retryAt: retry, severe: true)
+        }
+        if let end = host.lastEnd, !host.running, let text = endText(end.reason) {
+            let severe = end.reason.hasPrefix("sandbox_")
+            return LyricPluginRowState(kind: .problem(text), code: end.reason, detail: "exit code \(end.exitCode)", retryAt: retry, severe: severe)
+        }
+        return LyricPluginRowState(kind: .normal)
+    }
+
+    static func notLoadedText(_ reason: String) -> String {
+        switch reason {
+        case "sha256_mismatch": return L10n.t("脚本文件已被修改，未加载")
+        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
+        case "api_version": return L10n.t("脚本接口已更新，需等待脚本适配")
+        case "manifest_invalid": return L10n.t("当前版本的 Lyrimuse 无法识别此脚本的清单，未加载")
+        case "dir_name", "unreadable", "meta_missing", "meta_invalid", "id_mismatch": return L10n.t("安装文件不完整，请删除后重新添加")
+        case "over_limit": return String(format: L10n.plural("已超过同时启用上限（%@ 个），未加载", count: LyricPluginSource.maxEnabled),
+                                         LyricPluginSource.maxEnabled.formatted())
+        default: return L10n.t("无法注册此来源")
+        }
+    }
+
+    static func loadErrorText(_ code: String) -> String {
+        switch code {
+        case "SYNTAX_ERROR": return L10n.t("脚本无法加载：语法错误")
+        case "BAD_EXPORTS": return L10n.t("脚本无法加载：未导出 lyrics.search")
+        default: return L10n.t("脚本无法加载：初始化出错")
+        }
+    }
+
+    /// 进程死因;引擎让它收尾、它自己正常退出的不算问题,返回 nil。
+    static func endText(_ reason: String) -> String? {
+        switch reason {
+        case "stopped", "exited": return nil
+        case "unresponsive_script", "heartbeat_lost", "protocol_killed": return L10n.t("脚本无响应，已停止")
+        case "memory_exceeded", "memory_killed": return L10n.t("脚本内存占用过高，已停止")
+        case "launch_failed", "handshake_failed": return L10n.t("脚本进程启动失败")
+        case "sandbox_not_applied", "sandbox_self_check_failed", "sandbox_unverified": return L10n.t("无法在沙箱中运行，出于安全考虑未加载")
+        case "load_failed": return L10n.t("脚本无法加载：初始化出错")
+        default: return L10n.t("脚本进程意外退出")
+        }
+    }
+
+    /// 「N 秒后重试」「N 分钟后重试」。
+    static func retryText(until: Date, now: Date) -> String? {
+        let left = Int(until.timeIntervalSince(now).rounded(.up))
+        guard left > 0 else { return nil }
+        if left < 60 { return String(format: L10n.t("%@ 秒后重试"), left.formatted()) }
+        let minutes = (left + 59) / 60
+        return String(format: L10n.t("%@ 分钟后重试"), minutes.formatted())
+    }
+}
+
+// MARK: - 文案
+
+enum LyricPluginText {
+    /// 能提供的类别,按清单里的次序。
+    /// 添加面板勾选框上面那四句(方案 3.3)。
+    static var consentLines: [String] {
+        [L10n.t("此脚本并非由 Lyrimuse 提供，也未经 Lyrimuse 审核"),
+         L10n.t("查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机"),
+         L10n.t("请确认你有权使用此脚本及其访问的服务"),
+         L10n.t("脚本获取的歌词仅保存在这台 Mac 上")]
+    }
+
+    static func provides(_ items: [String]) -> String {
+        items.compactMap(provide).joined(separator: L10n.t("、"))
+    }
+
+    static func provide(_ item: String) -> String? {
+        switch item {
+        case "word": return L10n.t("逐字")
+        case "line": return L10n.t("逐行")
+        case "plain": return L10n.t("纯文本")
+        case "translation": return L10n.t("译文")
+        case "romanization": return L10n.t("罗马字")
+        case "instrumental": return L10n.t("纯音乐")
+        case "background": return L10n.t("背景和声")
+        case "duet": return L10n.t("对唱")
+        case "songwriters": return L10n.t("词曲作者")
+        default: return nil
+        }
+    }
+
+    /// 主机显示成去掉协议的写法;`http://` 的原样留着,让人看得出是明文。
+    static func host(_ rule: String) -> String {
+        rule.hasPrefix("https://") ? String(rule.dropFirst("https://".count)) : rule
+    }
+
+    /// 来源行副标题:第一个主机(多个时加「等」不写,主机本身就够认)+ 能提供的类别。
+    static func subtitle(_ plugin: InstalledLyricPlugin) -> String {
+        let hosts = plugin.meta?.hosts.map(LyricPluginSource.hostLabel) ?? []
+        let provides = provides(plugin.meta?.provides ?? [])
+        return [hosts.first ?? "", provides].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// 调高了的限额,一项一句。
+    static func raisedLimits(_ names: [String], limits: [String: JSONValue]?) -> [String] {
+        names.compactMap { name in
+            guard let value = limits?[name], let number = value.numberValue else { return nil }
+            switch name {
+            case "maxResponseBytes":
+                return String(format: L10n.t("单次响应上限 %@"), ByteCountFormatter.string(fromByteCount: Int64(number), countStyle: .binary))
+            case "maxRequestsPerCall":
+                return String(format: L10n.plural("每次查询最多 %@ 个请求", count: Int(number)), Int(number).formatted())
+            case "fetchTop":
+                return String(format: L10n.plural("每次查询最多获取 %@ 份歌词", count: Int(number)), Int(number).formatted())
+            default: return nil
+            }
+        }
+    }
+
+    static func shortHash(_ sha: String) -> String {
+        guard sha.count > 12 else { return sha }
+        return "sha256 " + sha.prefix(4) + "…" + sha.suffix(4)
+    }
+
+    static func limitHit(_ name: String) -> String {
+        switch name {
+        case "requestsPerCall": return L10n.t("单次查询请求数")
+        case "inFlightHostRequests", "inFlightCalls": return L10n.t("并发请求数")
+        case "responseBytes", "lineBytes": return L10n.t("响应大小")
+        case "storageQuota": return L10n.t("存储空间")
+        case "rate": return L10n.t("请求频率")
+        case "budget": return L10n.t("每小时额度")
+        case "cooldown": return L10n.t("冷却")
+        default: return name
+        }
+    }
+}
+
+extension LyricPluginSource {
+    /// 主机名单里一项在界面上的写法。
+    static func hostLabel(_ rule: String) -> String { LyricPluginText.host(rule) }
+}
+
+extension JSONValue {
+    var numberValue: Double? {
+        switch self {
+        case .int(let v): return Double(v)
+        case .double(let v): return v
+        default: return nil
+        }
+    }
+}
+
+// MARK: - 调引擎
+
+/// plugin-validate / plugin-test 一律在后台跑,输出不写日志、不进诊断包和遥测。
+enum LyricPluginEngine {
+    static let validateTimeout: TimeInterval = 30
+    static let testTimeout: TimeInterval = 60
+
+    enum Failure: Error, Equatable {
+        /// 进程没起来或输出读不懂。
+        case couldNotRun
+    }
+
+    static func validate(_ file: URL) async -> Result<LyricPluginValidation, Failure> {
+        await Task.detached(priority: .userInitiated) {
+            guard let result = ProcessRunner.run(LyrimusePaths.bundledEnginePath, ["plugin-validate", file.path],
+                                                 timeout: validateTimeout, environment: LyrimusePaths.engineProcessEnvironment()),
+                  !result.timedOut, let validation = LyricPluginValidation.decode(result.stdout) else { return .failure(.couldNotRun) }
+            return .success(validation)
+        }.value
+    }
+
+    static func test(id: String, title: String, artist: String) async -> Result<LyricPluginTestReport, Failure> {
+        await Task.detached(priority: .userInitiated) {
+            var args = ["plugin-test", id, "--title", title]
+            if !artist.isEmpty { args += ["--artist", artist] }
+            guard let result = ProcessRunner.run(LyrimusePaths.bundledEnginePath, args,
+                                                 timeout: testTimeout, environment: LyrimusePaths.engineProcessEnvironment()),
+                  !result.timedOut, let report = LyricPluginTestReport.decode(result.stdout) else { return .failure(.couldNotRun) }
+            return .success(report)
+        }.value
+    }
+}

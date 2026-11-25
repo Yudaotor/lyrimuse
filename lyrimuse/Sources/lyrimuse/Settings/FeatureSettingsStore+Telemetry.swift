@@ -6,8 +6,9 @@ import LyrimuseCore
 /// 每个 `@Published` 属性要么在 `telemetrySettingEntries()` 里,要么在 `telemetryExcludedSettings` 里(selftest 扫源码核对);
 /// 新加设置时两处选一处加。见 14 章决策 247。
 extension FeatureSettingsStore {
-    /// 不比的属性:读盘时现算的派生值(系统语言、报告语言)、功能快照里另有一项的(信任的播放器)、状态记号。
-    static let telemetryExcludedSettings: Set<String> = ["lastError", "loadFailure", "pendingUntilServiceEnabled", "reportLanguage", "systemLanguage", "trustedPlayers"]
+    /// 不比的属性:读盘时现算的派生值(系统语言、报告语言)、功能快照里另有一项的(信任的播放器)、状态记号、
+    /// 带插件 id 的自定义歌词来源设置(遥测里不带插件 id,来源只记成 `plugin`)。
+    static let telemetryExcludedSettings: Set<String> = ["lastError", "loadFailure", "lyricPlugins", "pendingUntilServiceEnabled", "reportLanguage", "systemLanguage", "trustedPlayers"]
 
     /// 枚举类设置里有意不报取值的:匹配算法已在功能快照的 `lyrics_source_mode` 里。别的枚举类设置都要登记进 Core
     /// `TelemetrySettingChoices.values`,selftest telemetry 组扫源码核对。

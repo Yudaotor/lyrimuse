@@ -374,6 +374,19 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 实验室「自动写入歌曲文件」和它的子开关「覆盖其他软件写入的歌词」,跟实验室页走同两个设置:
         /// `debug/labs-writeback?auto=0|1&overwrite=0|1`,至少带一个。
         case labsWriteback(auto: Bool?, overwrite: Bool?)
+        /// 实验室「自定义歌词来源」总开关,跟实验室页那张卡走同一个设置:`debug/lyric-plugins?enabled=0|1`。
+        case lyricPlugins(enabled: Bool)
+        /// 自定义歌词来源页读的状态文件换成给定的那份、引擎在不在换成给定值,造各行状态和整条提示:
+        /// `debug/lyric-plugins-status?file=<状态文件路径>&engine=0|1`,至少带一个;`?off=1` 交还给真实状态。
+        case lyricPluginsStatus(file: String?, engineRunning: Bool?, off: Bool)
+        /// 打开添加面板并直接用给定的脚本文件,不弹系统的文件选择框:`debug/lyric-plugin-add?file=<.js 路径>`;
+        /// 带 `result=<JSON 路径>` 时用那份 plugin-validate 输出,不调引擎。
+        case lyricPluginAdd(file: String, result: String?)
+        /// 给某个来源备好一份 plugin-test 输出并打开它的详情面板,测试结果就地展开:
+        /// `debug/lyric-plugin-test?id=<插件 id>&result=<JSON 路径>`。
+        case lyricPluginTest(id: String, result: String)
+        /// 打开某个来源的删除确认:`debug/lyric-plugin-delete?id=<插件 id>`;带 `count=N` 时勾选框里的首数用 N,不问引擎。
+        case lyricPluginDelete(id: String, count: Int?)
         /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理和下一句排法,
         /// 跟设置页走同五个设置:`debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate`,
         /// 至少带一个。
@@ -386,6 +399,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `debug/move-window?title=搜索歌词…&x=-200&y=-1200`:把预览会停表的窗口挪到没被盖住的屏上再录帧。
         /// 带 `w`、`h`(点,都要大于 0,可只带一个)时连大小一起改,不低于窗口的最小尺寸:验窄窗 / 宽窗排版用。
         case moveWindow(title: String, x: Double, y: Double, width: Double? = nil, height: Double? = nil)
+        /// 只把标题为 `title` 的那扇 App 窗口(连同它的面板和子窗口)换成深色 / 浅色,`system` 交还给 App 的外观设置:
+        /// `debug/window-appearance?title=设置&mode=dark|light|system`。截深色、浅色界面用,不改外观设置、不碰别的窗口。
+        case windowAppearance(title: String, mode: String)
         /// 当作指针停在灵动岛卡片的这一点上(卡片局部坐标,原点左上角),走真指针那一条判区域:落在只显示的那一截就穿透、挖洞
         /// (`debug/notch-pass-through?x=200&y=50`)。不动真鼠标验穿透和洞的位置。
         case notchPassThrough(x: Double, y: Double)
@@ -775,6 +791,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 value(name).flatMap(Double.init).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             }
             self = .debug(.moveWindow(title: title, x: x, y: y, width: length("w"), height: length("h")))
+        case ("debug", "/window-appearance"):
+            guard let title = value("title"), !title.isEmpty,
+                  let mode = value("mode"), ["dark", "light", "system"].contains(mode) else { return nil }
+            self = .debug(.windowAppearance(title: title, mode: mode))
         case ("debug", "/overlay-layout"):
             let width = value("width").flatMap(Double.init).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             let lineChange = value("line-change").flatMap(Self.parseBool)
@@ -809,6 +829,30 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let overwrite = value("overwrite").flatMap(Self.parseBool)
             guard auto != nil || overwrite != nil else { return nil }
             self = .debug(.labsWriteback(auto: auto, overwrite: overwrite))
+        case ("debug", "/lyric-plugins"):
+            guard let enabled = value("enabled").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricPlugins(enabled: enabled))
+        case ("debug", "/lyric-plugins-status"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.lyricPluginsStatus(file: nil, engineRunning: nil, off: true))
+                return
+            }
+            let file = value("file").flatMap { $0.isEmpty ? nil : $0 }
+            let engine = value("engine").flatMap(Self.parseBool)
+            guard file != nil || engine != nil else { return nil }
+            self = .debug(.lyricPluginsStatus(file: file, engineRunning: engine, off: false))
+        case ("debug", "/lyric-plugin-add"):
+            guard let file = value("file"), !file.isEmpty else { return nil }
+            self = .debug(.lyricPluginAdd(file: file, result: value("result").flatMap { $0.isEmpty ? nil : $0 }))
+        case ("debug", "/lyric-plugin-test"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id), let result = value("result"), !result.isEmpty else { return nil }
+            self = .debug(.lyricPluginTest(id: id, result: result))
+        case ("debug", "/lyric-plugin-delete"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id) else { return nil }
+            let rawCount = value("count")
+            let count = rawCount.flatMap(Int.init)
+            if rawCount != nil && (count ?? -1) < 0 { return nil }
+            self = .debug(.lyricPluginDelete(id: id, count: count))
         case ("debug", "/notch-preview"):
             guard let state = value("state"), ["expanded", "collapsed", "auto"].contains(state) else { return nil }
             self = .debug(.notchPreview(state: state))
@@ -1361,6 +1405,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                                          URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]
                     + [width.map { URLQueryItem(name: "w", value: String($0)) },
                        height.map { URLQueryItem(name: "h", value: String($0)) }].compactMap { $0 }
+            case let .windowAppearance(title, mode):
+                components.path = "/window-appearance"
+                components.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "mode", value: mode)]
             case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement):
                 components.path = "/overlay-layout"
                 var items: [URLQueryItem] = []
@@ -1390,6 +1437,25 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/labs-writeback"
                 components.queryItems = (auto.map { [URLQueryItem(name: "auto", value: $0 ? "1" : "0")] } ?? [])
                     + (overwrite.map { [URLQueryItem(name: "overwrite", value: $0 ? "1" : "0")] } ?? [])
+            case let .lyricPlugins(enabled):
+                components.path = "/lyric-plugins"
+                components.queryItems = [URLQueryItem(name: "enabled", value: enabled ? "1" : "0")]
+            case let .lyricPluginsStatus(file, engineRunning, off):
+                components.path = "/lyric-plugins-status"
+                components.queryItems = off ? [URLQueryItem(name: "off", value: "1")]
+                    : (file.map { [URLQueryItem(name: "file", value: $0)] } ?? [])
+                        + (engineRunning.map { [URLQueryItem(name: "engine", value: $0 ? "1" : "0")] } ?? [])
+            case let .lyricPluginAdd(file, result):
+                components.path = "/lyric-plugin-add"
+                components.queryItems = [URLQueryItem(name: "file", value: file)]
+                    + (result.map { [URLQueryItem(name: "result", value: $0)] } ?? [])
+            case let .lyricPluginTest(id, result):
+                components.path = "/lyric-plugin-test"
+                components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "result", value: result)]
+            case let .lyricPluginDelete(id, count):
+                components.path = "/lyric-plugin-delete"
+                components.queryItems = [URLQueryItem(name: "id", value: id)]
+                    + (count.map { [URLQueryItem(name: "count", value: String($0))] } ?? [])
             case let .notchPreview(state):
                 components.path = "/notch-preview"
                 components.queryItems = [URLQueryItem(name: "state", value: state)]

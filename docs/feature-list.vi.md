@@ -31,6 +31,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Dùng lời mà trình phát đã lưu sẵn](#feature-player-local-lyrics) | Cài đặt › Trình phát › Quyền & dịch vụ › Quyền truy cập đầy đủ vào ổ đĩa |
 | [Ưu tiên lời trong tệp bài hát](#feature-prefer-local-file-lyrics) | Cài đặt › Lời bài hát › Nguồn › Ưu tiên lời trong tệp bài hát |
 | [Ghi lời vào tệp bài hát](#feature-lyrics-writeback) | Cài đặt › Thử nghiệm › Tự động ghi vào tệp bài hát |
+| [Nguồn lời bài hát tùy chỉnh](#feature-custom-lyric-sources) | Cài đặt › Thử nghiệm › Nguồn lời bài hát tùy chỉnh |
 | [Khóa lời đã chọn thủ công](#feature-lock-hand-picked) | Cài đặt › Lời bài hát › Nguồn › Khóa lời đã chọn thủ công |
 | [Tự dịch khi không có bản dịch](#feature-machine-translation) | Cài đặt › Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch |
 | [Tách dòng dài, gộp dòng ngắn](#feature-split-join-lines) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Tách dòng dài |
@@ -152,6 +153,15 @@ Khi đang phát tệp MP3, M4A, FLAC, OGG, Opus, WAV hoặc AIFF cục bộ, men
 - Tắt theo mặc định
 - Cài đặt: Thử nghiệm › Tự động ghi vào tệp bài hát
 - Cài đặt: Thử nghiệm › Ghi đè lời do ứng dụng khác ghi
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Nguồn lời bài hát tùy chỉnh
+
+Sau khi bật trong Thử nghiệm, bạn có thể thêm tệp JavaScript trên máy làm nguồn lời bài hát, được tìm cùng các nguồn tích hợp. Mỗi tập lệnh chạy trong một tiến trình riêng bị giới hạn và chỉ kết nối được tới các máy chủ nó khai báo; các máy chủ này được liệt kê trước khi thêm, và chỉ được dùng sau khi bạn xác nhận. Tối đa 10 nguồn, mỗi nguồn có thể tắt hoặc xóa bất cứ lúc nào.
+
+- Tắt theo mặc định
+- Cài đặt: Thử nghiệm › Nguồn lời bài hát tùy chỉnh
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 349 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 350 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1424,6 +1434,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 349
 
 - **Tự động ghi vào tệp bài hát**: Khi phát bài hát cục bộ, ghi lời đã chọn vào tệp
 - **Ghi đè lời do ứng dụng khác ghi**: Sao lưu lời hiện có trước khi thay
+- **Nguồn lời bài hát tùy chỉnh**: Tìm lời bài hát bằng tập lệnh do bạn tự thêm
 
 ### Cập nhật phần mềm
 

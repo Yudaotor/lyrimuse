@@ -747,6 +747,8 @@ public enum SettingsSearchCatalog {
              kw: ["写回", "内嵌歌词", "USLT", "标签", "歌词写入文件"]),
         labs("覆盖其他软件写入的歌词", sub: "替换前先备份原有歌词",
              kw: ["写回", "覆盖", "替换", "内嵌歌词", "备份", "歌词写入文件"]),
+        labs("自定义歌词来源", sub: "通过自行添加的脚本获取歌词",
+             kw: ["插件", "脚本", "歌词源", "自定义来源", "添加来源", "plugin", "JavaScript"]),
         softwareUpdate("软件更新", kw: ["更新", "Sparkle", "版本", "检查更新", "升级"], group: nil),
         softwareUpdate("自动检查", sub: "每天检查一次新版本", kw: ["更新", "自动"], group: "更新设置"),
         softwareUpdate("自动下载并安装", sub: "在后台下载，退出 Lyrimuse 时安装", kw: ["更新", "自动"], group: "更新设置"),

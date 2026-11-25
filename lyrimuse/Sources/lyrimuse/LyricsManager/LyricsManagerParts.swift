@@ -509,9 +509,12 @@ struct LyricsManagerSongRow: View {
                 Text(L10n.t("无歌词")).foregroundStyle(emphasized ? Color.primary : LyricsFeatureTint.noLyrics)
             }
         } else {
-            Text(sourceDisplayName(summary.lyricsSource))
-                .foregroundStyle(emphasized ? Color.primary : sourceColor(summary.lyricsSource))
-                .help(sourceHelpText(summary.lyricsSource))
+            HStack(spacing: 4) {
+                Text(sourceDisplayName(summary.lyricsSource))
+                    .foregroundStyle(emphasized ? Color.primary : sourceColor(summary.lyricsSource))
+                if sourceIsCustom(summary.lyricsSource) { LyricPluginCustomBadge() }
+            }
+            .help(sourceHelpText(summary.lyricsSource))
         }
     }
 
@@ -1342,7 +1345,10 @@ struct LyricsCompareHeader: View {
 
     private func sourceChip(_ source: String) -> some View {
         let tint = sourceColor(source)
-        return Text(sourceDisplayName(source))
+        return HStack(spacing: 4) {
+            Text(sourceDisplayName(source))
+            if sourceIsCustom(source) { LyricPluginCustomBadge() }
+        }
             .font(.caption.weight(.semibold))
             .foregroundStyle(tint)
             .padding(.horizontal, 7)

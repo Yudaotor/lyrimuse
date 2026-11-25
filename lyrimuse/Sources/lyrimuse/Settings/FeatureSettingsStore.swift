@@ -352,6 +352,9 @@ struct FeatureFlagsFile: Codable, Equatable {
     var lyricsAutoWriteback: Bool?
     // 实验室「覆盖其他软件写入的歌词」:自动写入时连别的软件写的歌词也换掉(引擎先备份原歌词)。nil = 关。
     var lyricsAutoWritebackOverwrite: Bool?
+    // 实验室「自定义歌词来源」:`{"enabled": 总开关, "plugins": [开着的插件 id]}`,引擎 features.go resolveLyricPlugins 读。
+    // 整段原样保留(LyricPluginsSetting),App 只改这两个子键;nil = 文件里没有这个键,写回时也不写。
+    var lyricPlugins: LyricPluginsSetting?
     var lyricsDir: String?
     // 歌词文件夹里逐字歌词写成哪几种格式(LyricsWordFormat 的值),第一个是主格式。nil = 只写 YRC。
     var lyricsWordFormats: [String]?
@@ -443,6 +446,7 @@ struct FeatureFlagsFile: Codable, Equatable {
         case preferLocalFileLyrics = "prefer_local_file_lyrics"
         case lyricsAutoWriteback = "lyrics_auto_writeback"
         case lyricsAutoWritebackOverwrite = "lyrics_auto_writeback_overwrite"
+        case lyricPlugins = "lyric_plugins"
         case lyricsDir = "lyrics_dir"
         case lyricsWordFormats = "lyrics_word_formats"
         case motionCoverSources = "motion_cover_sources"
@@ -637,6 +641,10 @@ public final class FeatureSettingsStore: ObservableObject {
     @Published public var lyricsAutoWriteback = false
     /// 实验室「覆盖其他软件写入的歌词」,默认关,只在 `lyricsAutoWriteback` 开着时起作用。见 FeatureFlagsFile.lyricsAutoWritebackOverwrite。
     @Published public var lyricsAutoWritebackOverwrite = false
+    /// 实验室「自定义歌词来源」那一项,nil = 文件里没有(没开过)。见 FeatureFlagsFile.lyricPlugins。
+    @Published public var lyricPlugins: LyricPluginsSetting?
+    /// 「自定义歌词来源」总开关。
+    public var lyricPluginsEnabled: Bool { lyricPlugins?.enabled ?? false }
     /// 没碰过开关时跟着匹配算法:顺序优先为开(同名 .lrc 一直排第一),智能算法为关。引擎 resolvePreferLocalFileLyrics
     /// 同一条规则,见 09 章决策 346。
     public var effectivePreferLocalFileLyrics: Bool { preferLocalFileLyrics ?? (lyricsSourceMode == .priority) }
@@ -800,6 +808,7 @@ public final class FeatureSettingsStore: ObservableObject {
             preferLocalFileLyrics: preferLocalFileLyrics,
             lyricsAutoWriteback: lyricsAutoWriteback ? true : nil,
             lyricsAutoWritebackOverwrite: lyricsAutoWritebackOverwrite ? true : nil,
+            lyricPlugins: lyricPlugins,
             lyricsDir: lyricsDir.isEmpty ? nil : lyricsDir,
             lyricsWordFormats: lyricsWordFormats == [.yrc] ? nil : lyricsWordFormats.map(\.rawValue),
             motionCoverSources: MotionCoverSource.fileValue(motionCoverSources),
@@ -1100,6 +1109,7 @@ public final class FeatureSettingsStore: ObservableObject {
         preferLocalFileLyrics = f.preferLocalFileLyrics
         lyricsAutoWriteback = f.lyricsAutoWriteback ?? false
         lyricsAutoWritebackOverwrite = f.lyricsAutoWritebackOverwrite ?? false
+        lyricPlugins = f.lyricPlugins
         // 顺序表跟全部源对不上(刚加了新源、旧文件的顺序表还没有它;文件被手改过)时,用户排过的那几位原样保留,
         // 缺的按默认顺序补在末尾(见 completedLyricsPriorityOrder),补完随整份写回。
         lyricsPriorityOrder = Self.completedLyricsPriorityOrder(

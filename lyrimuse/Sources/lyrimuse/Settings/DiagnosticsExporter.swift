@@ -95,9 +95,15 @@ enum DiagnosticsExporter {
     @MainActor
     static func buildReport() async -> String {
         let permissions = await permissionLines()
-        return (stateLines(engine: await engineFactsOffMain()) + permissions + [""] + logLines(secrets: ConfigStore.shared.secretsForRedaction,
+        let text = (stateLines(engine: await engineFactsOffMain()) + permissions + [""] + logLines(secrets: ConfigStore.shared.secretsForRedaction,
                                         currentTrackLines: currentTrackLyricsLines()))
             .joined(separator: "\n")
+        return LyricPluginRedaction.redact(text, tokens: pluginRedactionTokens())
+    }
+
+    /// 自定义来源在诊断包里只记成 `plugin`:已装插件的 id、名字、作者、脚本地址、主机都换掉(14 章「自定义歌词来源」)。
+    static func pluginRedactionTokens() -> [String] {
+        LyricPluginDirectory.standard.installed().flatMap { LyricPluginRedaction.tokens(id: $0.id, meta: $0.meta) }
     }
 
     /// 配置文件三态 → 报告里的一个词。纯函数,不需要 actor。
@@ -580,8 +586,10 @@ enum DiagnosticsExporter {
             files.append(("song-entity-alias-gaps.txt", LogRedactor.redactAll(gaps, secrets: secrets)))
         }
         let home = fm.homeDirectoryForCurrentUser.path
+        let pluginTokens = pluginRedactionTokens()
         for (name, text) in files {
-            FileIO.write(LogRedactor.redactHomePath(text, home: home), to: staging.appendingPathComponent(name))
+            let redacted = LyricPluginRedaction.redact(text, tokens: pluginTokens)
+            FileIO.write(LogRedactor.redactHomePath(redacted, home: home), to: staging.appendingPathComponent(name))
         }
         zipDirectory(staging, to: destination)
     }

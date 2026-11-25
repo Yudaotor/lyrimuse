@@ -83,6 +83,13 @@ enum LyricSourceFailureReason {
             return L10n.t("两首探测曲均无响应，该源目前可能不可用")
         case "network_down":
             return L10n.t("网络请求全部失败（DNS / 连接问题），本轮探测未能执行")
+        // 下面三个只来自自定义来源(plugin:<id>),引擎 lyrictwostage.go 的 twoStageFailure*,见 09 章「歌词源插件」。
+        case "plugin_needs_setup":
+            return L10n.t("脚本尚未完成配置（地址或令牌），请按脚本说明填写")
+        case "plugin_auth_failed":
+            return L10n.t("服务拒绝了脚本的凭据，请检查令牌或账号")
+        case "plugin_error":
+            return L10n.t("脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试")
         case "daily_quota_exhausted":
             // 这个源用完了每日额度,引擎停到重置时刻、这一轮没问它,不是源坏了(引擎 sourcedayquota.go)。
             // 带了恢复时刻的走 text(forCode:resumeAt:)。

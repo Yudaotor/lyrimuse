@@ -26,6 +26,10 @@ func TestLyricSourceFailureCodesMatchSwiftSide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	twoStageSrc, err := os.ReadFile("lyrictwostage.go")
+	if err != nil {
+		t.Fatal(err)
+	}
 	swiftSrc, err := os.ReadFile(swiftFailureReasonPath)
 	if err != nil {
 		t.Fatalf("读不到 Swift 侧(%s): %v —— 文件挪了就把这里的路径一起改掉,别把守卫删掉", swiftFailureReasonPath, err)
@@ -36,6 +40,14 @@ func TestLyricSourceFailureCodesMatchSwiftSide(t *testing.T) {
 	for _, m := range regexp.MustCompile(`(?m)^\s*lyric(?:Failure|Test)Reason\w+\s*=\s*"([a-z0-9_]+)"`).
 		FindAllStringSubmatch(string(goSrc), -1) {
 		goCodes[m[1]] = true
+	}
+	// 两段式来源的通用原因:twoStageFailureXxx = "code";只给补查轮看、不显示的跳过。
+	twoStageInternal := map[string]bool{"plugin_rate_limited": true}
+	for _, m := range regexp.MustCompile(`(?m)^\s*twoStageFailure\w+\s*=\s*"([a-z0-9_]+)"`).
+		FindAllStringSubmatch(string(twoStageSrc), -1) {
+		if !twoStageInternal[m[1]] {
+			goCodes[m[1]] = true
+		}
 	}
 	// Swift 侧:switch 里的 case "code":
 	swiftCodes := map[string]bool{}

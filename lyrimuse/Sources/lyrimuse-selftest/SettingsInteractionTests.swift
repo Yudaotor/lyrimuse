@@ -1225,6 +1225,13 @@ func runSettingsInteractionTests() {
         expectEqual(D(path: "/software-update"), .softwareUpdate, "设置深链: 软件更新页")
         expectEqual(D(path: "/lastfm-suggestions"), .lastfmSuggestions, "设置深链: Last.fm 账号建议页")
         expectEqual(D(path: "/labs"), .labs, "设置深链: 实验室总览页")
+        expectEqual(D(path: "/labs/lyric-plugins"), .lyricPlugins(.list), "设置深链: 自定义歌词来源列表页")
+        expectEqual(D(path: "/labs/lyric-plugins/add"), .lyricPlugins(.add), "设置深链: 自定义歌词来源添加面板")
+        expectEqual(D(path: "/labs/lyric-plugins/com.example.lyrics"), .lyricPlugins(.detail(id: "com.example.lyrics")),
+                    "设置深链: 自定义歌词来源详情面板")
+        expectEqual(D(path: "/labs/lyric-plugins/nodot"), nil, "设置深链: 不像插件 id 的段 → nil")
+        expectEqual(SettingsDeepLink.pagePath(of: "/labs/lyric-plugins/com.example.lyrics"), "/labs/lyric-plugins/com.example.lyrics",
+                    "设置深链: 详情面板的插件 id 不当分段剥掉")
         expectEqual(D(path: ""), nil, "设置深链: 没有路径 → nil(只开窗口)")
         expectEqual(D(path: "/account"), nil, "设置深链: 只有 account → nil")
         expectEqual(D(path: "/account/spotify"), nil, "设置深链: 不存在的账号 → nil")

@@ -31,6 +31,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Usar a letra que o seu player já salvou](#feature-player-local-lyrics) | Ajustes › Player › Permissões e serviços › Acesso Total ao Disco |
 | [Preferir a letra do arquivo da música](#feature-prefer-local-file-lyrics) | Ajustes › Letra › Origem › Preferir a letra do arquivo da música |
 | [Gravar a letra nos arquivos das músicas](#feature-lyrics-writeback) | Ajustes › Labs › Gravar automaticamente nos arquivos das músicas |
+| [Fontes de letras personalizadas](#feature-custom-lyric-sources) | Ajustes › Labs › Fontes de letras personalizadas |
 | [Bloquear letra escolhida à mão](#feature-lock-hand-picked) | Ajustes › Letra › Origem › Bloquear letra escolhida à mão |
 | [Traduzir quando não houver tradução](#feature-machine-translation) | Ajustes › Letra › Idioma › Traduzir quando não houver tradução |
 | [Dividir linhas longas, juntar as curtas](#feature-split-join-lines) | Ajustes › Letra › Tempo e divisão › Dividir linhas longas |
@@ -152,6 +153,15 @@ Enquanto um arquivo local MP3, M4A, FLAC, OGG, Opus, WAV ou AIFF toca, o menu �
 - Desativado por padrão
 - Ajustes: Labs › Gravar automaticamente nos arquivos das músicas
 - Ajustes: Labs › Sobrescrever a letra gravada por outros apps
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Fontes de letras personalizadas
+
+Depois de ativado no Laboratório, você pode adicionar arquivos JavaScript locais como fontes de letras, consultadas junto com as integradas. Cada script roda no seu próprio processo restrito e só pode se conectar aos hosts que declara; esses hosts são mostrados antes de adicionar, e o script só é usado depois que você confirma. Até 10, e cada um pode ser desativado ou removido a qualquer momento.
+
+- Desativado por padrão
+- Ajustes: Labs › Fontes de letras personalizadas
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 349 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 350 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1424,6 +1434,7 @@ Todos os ajustes da janela Ajustes, por local: 349 no total. Digite um nome no c
 
 - **Gravar automaticamente nos arquivos das músicas**: Ao tocar uma música local, grava a letra escolhida no arquivo
 - **Sobrescrever a letra gravada por outros apps**: A letra existente é copiada antes de ser substituída
+- **Fontes de letras personalizadas**: Busca letras com scripts que você adiciona
 
 ### Atualização de software
 

@@ -31,6 +31,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Usa i testi già salvati dal player](#feature-player-local-lyrics) | Impostazioni › Player › Permessi e servizi › Accesso completo al disco |
 | [Preferisci il testo del file del brano](#feature-prefer-local-file-lyrics) | Impostazioni › Testo › Fonte › Preferisci il testo del file del brano |
 | [Scrivere il testo nei file dei brani](#feature-lyrics-writeback) | Impostazioni › Lab › Scrivi automaticamente nei file dei brani |
+| [Fonti dei testi personalizzate](#feature-custom-lyric-sources) | Impostazioni › Lab › Fonti dei testi personalizzate |
 | [Blocca testi scelti a mano](#feature-lock-hand-picked) | Impostazioni › Testo › Fonte › Blocca testi scelti a mano |
 | [Traduci se manca](#feature-machine-translation) | Impostazioni › Testo › Lingua › Traduci se manca |
 | [Dividi le righe lunghe, unisci quelle brevi](#feature-split-join-lines) | Impostazioni › Testo › Timing e a capo › Dividi righe lunghe |
@@ -152,6 +153,15 @@ Durante la riproduzione di un file locale MP3, M4A, FLAC, OGG, Opus, WAV o AIFF,
 - Disattivata di default
 - Impostazioni: Lab › Scrivi automaticamente nei file dei brani
 - Impostazioni: Lab › Sovrascrivi il testo scritto da altre app
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Fonti dei testi personalizzate
+
+Una volta attivato nel Laboratorio, puoi aggiungere file JavaScript locali come fonti dei testi, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host vengono mostrati prima dell’aggiunta e lo script viene usato solo dopo la tua conferma. Fino a 10, ognuno disattivabile o rimovibile in qualsiasi momento.
+
+- Disattivata di default
+- Impostazioni: Lab › Fonti dei testi personalizzate
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 349 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 350 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1424,6 +1434,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 349 in tutto. 
 
 - **Scrivi automaticamente nei file dei brani**: Durante la riproduzione di un brano locale, scrive nel file il testo scelto
 - **Sovrascrivi il testo scritto da altre app**: Il testo esistente viene salvato prima di essere sostituito
+- **Fonti dei testi personalizzate**: Cerca i testi con script aggiunti da te
 
 ### Aggiornamento software
 

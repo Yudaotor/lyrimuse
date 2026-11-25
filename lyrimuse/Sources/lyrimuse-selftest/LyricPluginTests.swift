@@ -1,0 +1,512 @@
+import Foundation
+import LyrimuseCore
+
+// 自定义歌词来源(14 章「自定义歌词来源」、09 章插件来源):features 里 `lyric_plugins` 的读写、App 装插件写的 meta.json
+// 过引擎把关、来源名怎么显示、失败原因跟引擎对拍、遥测和诊断包里不带插件信息。
+
+@MainActor
+func runLyricPluginTests() {
+    lyricPluginFeaturesRoundTrip()
+    lyricPluginDisplayNames()
+    lyricPluginFailureReasons()
+    lyricPluginPrivacy()
+    lyricPluginEngineGate()
+    lyricPluginLimitNames()
+    lyricPluginReportFieldTypes()
+    lyricPluginTestReportEngineShape()
+    lyricPluginPageDropsPendingSheet()
+    lyricPluginEnableLimit()
+}
+
+private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+
+private func lyricPluginRepoText(_ path: String) -> String {
+    (try? String(contentsOfFile: lyricPluginRepoRoot.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+}
+
+/// 跟 App 的 FeatureFlagsFile 同一个键、同一种类型,写盘走同一条路(编码 → 字典 → `JSONConfigDocument.merging`)。
+private struct LyricPluginFeaturesProbe: Codable {
+    var lyricPlugins: LyricPluginsSetting?
+    enum CodingKeys: String, CodingKey { case lyricPlugins = "lyric_plugins" }
+}
+
+private func lyricPluginMerged(_ original: Data, mutate: (inout LyricPluginFeaturesProbe) -> Void) -> (raw: [String: Any], bytes: Data)? {
+    guard case .success(let raw) = JSONConfigDocument.parseObject(original),
+          let rawData = try? JSONConfigDocument.serialize(raw),
+          var probe = try? JSONDecoder().decode(LyricPluginFeaturesProbe.self, from: rawData) else { return nil }
+    mutate(&probe)
+    guard let encoded = try? JSONEncoder().encode(probe),
+          let fields = try? JSONSerialization.jsonObject(with: encoded) as? [String: Any] else { return nil }
+    let doc = JSONConfigDocument(url: URL(fileURLWithPath: "/dev/null"), raw: raw, state: .loaded)
+    let merged = doc.merging(fields: fields, knownKeys: ["lyric_plugins"])
+    guard let bytes = try? JSONConfigDocument.serialize(merged) else { return nil }
+    return (merged, bytes)
+}
+
+private func lyricPluginFeaturesRoundTrip() {
+    // 开关、名单改完写回:别的顶层键、`lyric_plugins` 里不认识的子键原样留着。
+    let withPlugins = Data(#"""
+    {"album_prefetch": false, "future_key": {"a": [1, 2.5, "x"]},
+     "lyric_plugins": {"enabled": false, "future_sub": {"n": 3, "f": 0.25, "s": "y"}, "plugins": ["com.example.one", 7, "com.example.one"]}}
+    """#.utf8)
+    if let (merged, _) = lyricPluginMerged(withPlugins, mutate: { probe in
+        probe.lyricPlugins?.enabled = true
+        probe.lyricPlugins?.setOn("com.example.two", true)
+    }) {
+        let section = merged["lyric_plugins"] as? [String: Any]
+        expectEqual(section?["enabled"] as? Bool, true, "自定义来源: 总开关写回")
+        expectEqual(section?["plugins"] as? [String], ["com.example.one", "com.example.two"],
+                    "自定义来源: 名单写回(非字符串项丢掉、重复去掉、新开的排在后面)")
+        let futureSub = section?["future_sub"] as? [String: Any]
+        expectEqual(futureSub?["n"] as? Int, 3, "自定义来源: 不认识的子键原样保留(整数)")
+        expectEqual(futureSub?["f"] as? Double, 0.25, "自定义来源: 不认识的子键原样保留(小数)")
+        expectEqual(futureSub?["s"] as? String, "y", "自定义来源: 不认识的子键原样保留(字符串)")
+        expectEqual((merged["future_key"] as? [String: Any]).flatMap { try? JSONConfigDocument.serialize($0) }
+                        .flatMap { String(data: $0, encoding: .utf8) }?.filter { !$0.isWhitespace },
+                    #"{"a":[1,2.5,"x"]}"#, "自定义来源: 别的顶层键原样保留")
+        expectEqual(merged["album_prefetch"] as? Bool, false, "自定义来源: 已有设置不受影响")
+    } else {
+        expectEqual(true, false, "自定义来源: features 往返样本解不开")
+    }
+
+    // 没开过的旧文件(没有 lyric_plugins 键)读了再写,逐字节不变。
+    let legacyObject: [String: Any] = ["album_prefetch": true, "lyrics_sources": ["lrclib", "netease"], "future_key": ["k": 1]]
+    if let legacy = try? JSONConfigDocument.serialize(legacyObject),
+       let (merged, bytes) = lyricPluginMerged(legacy, mutate: { _ in }) {
+        expectEqual(merged["lyric_plugins"] == nil, true, "自定义来源: 旧文件写回不凭空加 lyric_plugins")
+        expectEqual(bytes, legacy, "自定义来源: 旧文件读了再写逐字节不变")
+    } else {
+        expectEqual(true, false, "自定义来源: 旧文件样本解不开")
+    }
+
+    // 引擎的解法(features.go resolveLyricPlugins):只有 enabled 恰好是 true 才算开;不是对象的写法改写时换成对象。
+    func setting(_ json: String) -> LyricPluginsSetting? {
+        try? JSONDecoder().decode(LyricPluginsSetting.self, from: Data(json.utf8))
+    }
+    expectEqual(setting(#"{"enabled": "true", "plugins": ["com.example.one"]}"#)?.enabled, false, "自定义来源: enabled 是字符串不算开")
+    expectEqual(setting(#"{"enabled": 1}"#)?.enabled, false, "自定义来源: enabled 是数字不算开")
+    expectEqual(setting(#"{"plugins": "com.example.one"}"#)?.pluginIDs, [], "自定义来源: plugins 不是数组当空")
+    var notObject = setting(#"true"#) ?? LyricPluginsSetting()
+    expectEqual(notObject.enabled, false, "自定义来源: 整段不是对象算关")
+    notObject.enabled = true
+    expectEqual(notObject.raw, .object(["enabled": .bool(true)]), "自定义来源: 不是对象时改写成对象")
+    var toggled = LyricPluginsSetting()
+    toggled.setOn("com.example.one", true)
+    toggled.setOn("com.example.two", true)
+    toggled.setOn("com.example.one", false)
+    expectEqual(toggled.pluginIDs, ["com.example.two"], "自定义来源: 关掉一个只从名单里拿掉它")
+
+    // App 那份 FeatureFlagsFile:可选、键名一致,读进来原样存,没有时不补默认值。
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore.swift")
+    expectEqual(sourceHas(store, "var lyricPlugins: LyricPluginsSetting?"), true, "自定义来源: FeatureFlagsFile 的这一项是可选的")
+    expectEqual(sourceHas(store, #"case lyricPlugins = "lyric_plugins""#), true, "自定义来源: features 键名是 lyric_plugins")
+    expectEqual(sourceHas(store, "lyricPlugins = f.lyricPlugins"), true, "自定义来源: 读盘原样存、不补默认值")
+    expectEqual(sourceHas(store, "lyricPlugins: lyricPlugins,"), true, "自定义来源: 写盘原样写、没有就不写")
+    expectEqual(lyricPluginRepoText("lyrimuse-engine/features.go").contains(#"json:"lyric_plugins"#), true,
+                "自定义来源: 引擎读的也是 lyric_plugins")
+}
+
+private func lyricPluginDisplayNames() {
+    let names = ["com.example.named": "  Example Lyrics  ", "com.example.blank": " "]
+    func shown(_ source: String) -> String? {
+        LyricPluginSource.displayName(source, names: names, deletedLabel: "DELETED")
+    }
+    expectEqual(shown("plugin:com.example.named"), "Example Lyrics", "来源名: 插件来源显示插件名字(去掉首尾空白)")
+    expectEqual(shown("plugin:com.example.blank"), "com.example.blank", "来源名: 名字是空的回落显示 id")
+    expectEqual(shown("plugin:com.example.gone"), "DELETED", "来源名: 已删掉的插件显示「已删除」")
+    expectEqual(shown("plugin:"), "DELETED", "来源名: 没有 id 的插件来源名也不原样露出")
+    expectEqual(shown("lrclib"), nil, "来源名: 内置来源不归这里管")
+    expectEqual(LyricPluginSource.pluginID("plugin:com.example.named"), "com.example.named", "来源名: 取 id")
+    expectEqual(LyricPluginSource.sourceName(id: "com.example.named"), "plugin:com.example.named", "来源名: 拼来源名")
+    expectEqual(LyricPluginSource.isValidID("com.example.named"), true, "插件 id: 反向域名合规")
+    expectEqual(LyricPluginSource.isValidID("Com.Example"), false, "插件 id: 不许大写")
+    expectEqual(LyricPluginSource.isValidID("example"), false, "插件 id: 至少一个点")
+    expectEqual(LyricPluginSource.isValidID("com.example.-x"), false, "插件 id: 段首不许短横线")
+
+    // 插件目录里读名字:meta.json 有名字用名字,没有名字或 meta 坏了回落 id。
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-plugins-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let dir = LyricPluginDirectory(root: root)
+    func put(_ id: String, meta: String?) {
+        let d = dir.directory(id)
+        try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        try? Data("module.exports = {}".utf8).write(to: d.appendingPathComponent(LyricPluginDirectory.scriptName))
+        if let meta { try? Data(meta.utf8).write(to: d.appendingPathComponent(LyricPluginDirectory.metaName)) }
+    }
+    put("com.example.named", meta: #"{"sha256": "00", "hosts": [], "name": "Example Lyrics"}"#)
+    put("com.example.nameless", meta: #"{"sha256": "00", "hosts": []}"#)
+    put("com.example.broken", meta: "{")
+    let read = dir.names()
+    expectEqual(read["com.example.named"], "Example Lyrics", "来源名: 从 meta.json 读名字")
+    expectEqual(read["com.example.nameless"], "com.example.nameless", "来源名: meta.json 没写名字回落 id")
+    expectEqual(read["com.example.broken"], "com.example.broken", "来源名: meta.json 坏了回落 id")
+
+    // 歌词管理「来源」筛选按原始来源名区分选项:显示名会重名(几个已删除的自定义来源)。
+    let manager = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/LyricsManager/LyricsManagerView.swift")
+    expectEqual(sourceHas(manager, #"case .named(let s): return "named:" + s"#), true, "来源筛选: 选项 id 用原始来源名")
+    expectEqual(sourceHas(manager, "var id: String { label }"), false, "来源筛选: 选项 id 不用显示名")
+}
+
+private func lyricPluginFailureReasons() {
+    // 引擎 lyrictwostage.go 里会显示出来的三个失败原因(plugin_rate_limited 只给补查轮看、不显示),App 每个都有说法。
+    let engine = lyricPluginRepoText("lyrimuse-engine/lyrictwostage.go")
+    let engineCodes = engine.split(separator: "\n").compactMap { line -> String? in
+        let t = line.trimmingCharacters(in: .whitespaces)
+        guard t.hasPrefix("twoStageFailure"), let start = t.range(of: "= \"") else { return nil }
+        let rest = t[start.upperBound...]
+        return rest.firstIndex(of: "\"").map { String(rest[..<$0]) }
+    }
+    let shown = engineCodes.filter { $0 != "plugin_rate_limited" }
+    expectEqual(Set(shown), ["plugin_needs_setup", "plugin_auth_failed", "plugin_error"], "失败原因: 引擎报给 App 的插件失败码")
+    let app = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/LyricSourceFailureReason.swift")
+    for code in shown {
+        expectEqual(sourceHas(app, "case \"\(code)\":"), true, "失败原因: App 认得 \(code)")
+    }
+    let catalog = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
+    for key in ["脚本尚未完成配置（地址或令牌），请按脚本说明填写", "服务拒绝了脚本的凭据，请检查令牌或账号",
+                "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试"] {
+        expectEqual(sourceHas(app, "L10n.t(\"\(key)\")"), true, "失败原因: 文案「\(key.prefix(8))…」在用")
+        expectEqual(catalog.contains("\"\(key)\" : {"), true, "失败原因: 文案「\(key.prefix(8))…」在目录里")
+    }
+}
+
+private func lyricPluginPageDropsPendingSheet() {
+    // 离开列表页(含关掉设置窗口)时没处理完的添加 / 更新面板丢掉,重开不会按当时的安装状态再弹一次。
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    expectEqual(sourceHas(page, ".onDisappear { store.pendingSheet = nil }"), true, "列表页: 离开时丢掉没处理完的面板")
+}
+
+private func lyricPluginEnableLimit() {
+    // 装着的个数不限;同时开着的上限跟引擎 pluginMaxLoaded 同一个数,满了停用的开关打不开、新装的默认停用。
+    let engine = lyricPluginRepoText("lyrimuse-engine/pluginstore.go")
+    expectEqual(sourceHas(engine, "pluginMaxLoaded = \(LyricPluginSource.maxEnabled)"), true, "启用上限: App 和引擎是同一个数")
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    expectEqual(sourceHas(store, "var canAdd: Bool { status?.hostAvailable != false }"), true, "启用上限: 添加不看装着几个")
+    expectEqual(sourceHas(store, "var enabledCount: Int { installed.filter { isOn($0.id) }.count }"), true, "启用上限: 只数开着的")
+    expectEqual(sourceHas(store, "if !wasInstalled { setting.setOn(plugin.id, !isAtEnableLimit) }"), true, "启用上限: 满了新装的默认停用")
+    expectEqual(page.components(separatedBy: ".disabled(!store.canToggle(plugin.id))").count - 1, 2, "启用上限: 列表行和详情的开关满了都打不开")
+    expectEqual(sourceHas(page, "case .enableBlocked:\nText(LyricPluginsPage.enableLimitText)"), true, "启用上限: 打不开的那一行写明原因")
+    expectEqual(page.contains("installed.count) /"), false, "启用上限: 卡片头不再显示装着几个 / 上限")
+    expectEqual(sourceHas(page, #"LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态")"#), true,
+                "详情面板: 状态行并在信息表里,标签跟其余各行同一列对齐")
+}
+
+private func lyricPluginPrivacy() {
+    // 标记串:id、名字、作者、主机、脚本地址各带一段不会自然出现的字母串,脱敏后全文一处都不该剩。
+    let marks = ["zqxjidmark", "zqxjnamemark", "zqxjauthmark", "zqxjhostmark", "zqxjfilemark"]
+    let id = "com.example.zqxjidmark"
+    let manifest = LyricPluginManifest(id: id, name: "Zqxjnamemark Lyrics", version: "1.0.0",
+                                       hosts: ["https://api.zqxjhostmark.example.com:8443", "http://*.zqxjhostmark.example.net"],
+                                       provides: ["line"])
+    var withAuthor = manifest
+    withAuthor.author = "zqxjauthmark"
+    let validation = LyricPluginValidation(ok: true, sha256: "00", bytes: 1, manifest: withAuthor)
+    var meta = LyricPluginMeta(validation: validation, installedAt: Date(timeIntervalSince1970: 0))
+    meta.sourceURL = "https://files.example.org/zqxjfilemark.js"
+    let tokens = LyricPluginRedaction.tokens(id: id, meta: meta)
+    let sample = """
+    lyrics: source=plugin:\(id) result=found
+    plugin directory "/Users/a/Library/Application Support/Lyrimuse/plugins/\(id)"
+    plugins/\(id)/plugin.js changed
+    name=Zqxjnamemark Lyrics author=zqxjauthmark host=api.zqxjhostmark.example.com url=https://api.zqxjhostmark.example.com:8443/q
+    wildcard=edge.zqxjhostmark.example.net script=zqxjfilemark.js from https://files.example.org/zqxjfilemark.js
+    old=plugin:com.example.zqxjidmark-removed
+    """
+    let redacted = LyricPluginRedaction.redact(sample, tokens: tokens).lowercased()
+    for mark in marks {
+        expectEqual(redacted.components(separatedBy: mark).count - 1, 0, "诊断包: 脱敏后搜不到标记串 \(mark)")
+    }
+    expectEqual(redacted.contains("source=plugin result"), true, "诊断包: 来源名换成 plugin")
+    expectEqual(LyricPluginRedaction.redact("lyrics source lrclib ok", tokens: ["ab", " "]), "lyrics source lrclib ok",
+                "诊断包: 太短的名字不做字面替换")
+    expectEqual(LyricPluginRedaction.hostName("https://*.lyrics.example.com:8443/path"), "lyrics.example.com", "诊断包: 主机名去掉协议、通配、端口、路径")
+    expectEqual(LyricPluginRedaction.hostName("http://[::1]:9000"), "[::1]", "诊断包: IPv6 主机名去掉端口")
+    let localMeta = LyricPluginMeta(validation: LyricPluginValidation(ok: true, sha256: "00", bytes: 1,
+        manifest: LyricPluginManifest(id: "com.example.local", name: "Local Lyrics", version: "1.0.0",
+                                      hosts: ["http://127.0.0.1:18941", "http://localhost:8080", "http://[::1]:9000"], provides: ["line"])),
+        installedAt: Date(timeIntervalSince1970: 0))
+    let localTokens = LyricPluginRedaction.tokens(id: "com.example.local", meta: localMeta)
+    expectEqual(LyricPluginRedaction.redact("serato remote on 127.0.0.1:54001, web screen localhost:3939, [::1]:9000", tokens: localTokens),
+                "serato remote on 127.0.0.1:54001, web screen localhost:3939, [::1]:9000", "诊断包: 回环主机不做字面替换,别处日志里的本机地址原样留着")
+
+    // 遥测:自定义来源只记成 plugin,键里不带 id。
+    expectEqual(TelemetryLyricSource.tag("plugin:\(id)"), "plugin", "遥测: 自定义来源记成 plugin")
+    let key = TelemetryLyricSource.key(source: "plugin:\(id)", result: .word) ?? ""
+    expectEqual(key.contains("zqxj"), false, "遥测: 来源键不带插件 id")
+    expectEqual(TelemetryLyricSource.tags.contains("plugin"), true, "遥测: plugin 在来源名单里(Worker 同步收)")
+
+    // 诊断包两条出口都过脱敏:报告正文、打包的每个文件。
+    let exporter = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/DiagnosticsExporter.swift")
+    expectEqual(sourceHas(exporter, "return LyricPluginRedaction.redact(text, tokens: pluginRedactionTokens())"), true,
+                "诊断包: 报告正文过插件脱敏")
+    expectEqual(sourceHas(exporter, "let redacted = LyricPluginRedaction.redact(text, tokens: pluginTokens)"), true,
+                "诊断包: 打包的每个文件过插件脱敏")
+    // plugin-validate / plugin-test 的输出只在界面上显示:管插件的两个文件不写日志。
+    for file in ["LyricPluginStore.swift", "LyricPluginsPage.swift"] {
+        let text = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/" + file)
+        let logs = ["Logger(", "logger.", "NSLog(", "print(", "os_log("].filter { text.contains($0) }
+        expectEqual(logs, [], "诊断包: \(file) 不写日志(插件信息和测试结果不进日志)")
+    }
+
+    // 歌词反馈打开的是公开 issue 表单:现在用的来源、返回了候选的来源都不带脚本名字。
+    let search = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/LyricsManager/LyricsSearchSheet.swift")
+    expectEqual(sourceHas(search, "return Self.feedbackSourceName(source)"), true, "反馈链接: 现在用的来源不带脚本名字")
+    expectEqual(sourceHas(search, "answered: Self.feedbackSourceNames("), true, "反馈链接: 返回候选的来源不带脚本名字")
+    expectEqual(sourceHas(search, #"LyricPluginSource.isPlugin(source) ? L10n.t("自定义歌词来源") : sourceDisplayName(source)"#), true,
+                "反馈链接: 自定义来源写成通用名")
+}
+
+/// 用装好的引擎(默认 /Applications/Lyrimuse.app,可用 LYRIMUSE_SELFTEST_ENGINE 指定)在临时数据目录里:plugin-validate 一个
+/// 不联网的示例脚本 → App 按结果装进 plugins/ → 起常驻引擎读状态文件,这个插件是 loaded。没有装好的引擎或旁边没有
+/// plugin-host 时跳过。
+private func lyricPluginEngineGate() {
+    let env = ProcessInfo.processInfo.environment
+    let engine = env["LYRIMUSE_SELFTEST_ENGINE"] ?? "/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine"
+    let host = URL(fileURLWithPath: engine).deletingLastPathComponent().appendingPathComponent("lyrimuse-plugin-host").path
+    let fm = FileManager.default
+    guard fm.isExecutableFile(atPath: engine), fm.isExecutableFile(atPath: host) else {
+        if !quietOutput { print("skip - 自定义来源过引擎把关: 没有装好的引擎和 plugin-host(\(engine))") }
+        return
+    }
+    let work = fm.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-gate-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: work) }
+    let data = work.appendingPathComponent("data"), cache = work.appendingPathComponent("cache")
+    try? fm.createDirectory(at: data, withIntermediateDirectories: true)
+    try? fm.createDirectory(at: cache, withIntermediateDirectories: true)
+    let id = "com.example.selftest-gate"
+    let script = Data("""
+    /* @lyrimuse-plugin
+    {"id":"\(id)","name":"Selftest Gate","version":"1.2.0","apiVersion":"0.1","hosts":["https://lyrics.example.com"],"provides":["line"]}
+    */
+    module.exports = { lyrics: { async search(query, ctx) { return []; } } };
+    """.utf8)
+    let scriptURL = work.appendingPathComponent("gate.js")
+    try? script.write(to: scriptURL)
+    var childEnv = env
+    childEnv["LYRIMUSE_CONFIG_DIR"] = data.path
+    childEnv["LYRIMUSE_CACHE_DIR"] = cache.path
+    childEnv["LYRIMUSE_LOG_FILE"] = work.appendingPathComponent("engine.log").path
+
+    let validate = Process()
+    validate.executableURL = URL(fileURLWithPath: engine)
+    validate.arguments = ["plugin-validate", scriptURL.path]
+    validate.environment = childEnv
+    let out = Pipe()
+    validate.standardOutput = out
+    validate.standardError = FileHandle.nullDevice
+    guard (try? validate.run()) != nil else {
+        expectEqual(true, false, "自定义来源过引擎把关: plugin-validate 起不来")
+        return
+    }
+    let validateOutput = out.fileHandleForReading.readDataToEndOfFile()
+    validate.waitUntilExit()
+    guard let validation = LyricPluginValidation.decode(validateOutput), validation.ok else {
+        expectEqual(String(data: validateOutput, encoding: .utf8) ?? "", "ok", "自定义来源过引擎把关: plugin-validate 通过")
+        return
+    }
+    let plugins = LyricPluginDirectory(root: data.appendingPathComponent("plugins"))
+    guard (try? plugins.install(script: script, validation: validation)) != nil else {
+        expectEqual(true, false, "自定义来源过引擎把关: App 装不上")
+        return
+    }
+    var features = LyricPluginsSetting()
+    features.enabled = true
+    features.setOn(id, true)
+    if let section = try? JSONEncoder().encode(LyricPluginFeaturesProbe(lyricPlugins: features)) {
+        try? section.write(to: data.appendingPathComponent("lyrimuse-features.json"))
+    }
+
+    let resident = Process()
+    resident.executableURL = URL(fileURLWithPath: engine)
+    resident.environment = childEnv
+    resident.standardOutput = FileHandle.nullDevice
+    resident.standardError = FileHandle.nullDevice
+    guard (try? resident.run()) != nil else {
+        expectEqual(true, false, "自定义来源过引擎把关: 常驻引擎起不来")
+        return
+    }
+    defer {
+        resident.terminate()
+        resident.waitUntilExit()
+    }
+    let statusURL = data.appendingPathComponent("lyrimuse-lyric-plugins-status.json")
+    var entry: LyricPluginStatusFile.Entry?
+    let deadline = Date().addingTimeInterval(20)
+    while Date() < deadline {
+        entry = (try? Data(contentsOf: statusURL)).flatMap(LyricPluginStatusFile.decode)?.entry(id)
+        if entry?.isLoaded == true || entry?.reason != nil { break }
+        Thread.sleep(forTimeInterval: 0.1)
+    }
+    expectEqual(entry?.state, "loaded", "自定义来源过引擎把关: App 写的 meta.json 过了引擎的把关(原因 \(entry?.reason ?? "-"))")
+    expectEqual(entry?.version, "1.2.0", "自定义来源过引擎把关: 状态文件里带版本")
+}
+
+private func lyricPluginLimitNames() {
+    // 引擎在测试报告 limitsHit 里写的每个限额名(`"limit", "<名>"`、`"limit": "<名>"`、pluginThrottle 常量),
+    // App 的 LyricPluginText.limitHit 都要有 case,不然界面上露出原始键名。
+    let fm = FileManager.default
+    var names = Set<String>()
+    let patterns = [#""limit",\s*"([A-Za-z]+)""#, #""limit":\s*"([A-Za-z]+)""#, #"pluginThrottle[A-Za-z]+\s*=\s*"([A-Za-z]+)""#]
+    for dir in ["lyrimuse-engine", "lyrimuse-engine/internal/pluginhost"] {
+        let files = (try? fm.contentsOfDirectory(atPath: lyricPluginRepoRoot.appendingPathComponent(dir).path)) ?? []
+        for file in files where file.hasSuffix(".go") && !file.hasSuffix("_test.go") {
+            let text = lyricPluginRepoText(dir + "/" + file)
+            guard text.contains("limit") || text.contains("pluginThrottle") else { continue }
+            for pattern in patterns {
+                guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+                for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                    if let range = Range(match.range(at: 1), in: text) { names.insert(String(text[range])) }
+                }
+            }
+        }
+    }
+    expectEqual(names.count >= 6, true, "自定义来源: 从引擎源码扫到的限额名不该这么少(\(names.sorted()))")
+    let body = sourceBody("static func limitHit(", in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift"))
+    for name in names.sorted() {
+        expectEqual(body.contains("\"\(name)\""), true, "自定义来源: 限额名 \(name) 在 limitHit 里有译名")
+    }
+}
+
+/// 字段在 JSON 里是哪一类:number / string / bool / array / object;嵌套结构体和 JSONValue 返回 nil(不比)。
+private func lyricPluginGoKind(_ type: String) -> String? {
+    var t = type
+    while t.hasPrefix("*") { t.removeFirst() }
+    if t.hasPrefix("[]") { return "array" }
+    if t.hasPrefix("map[") { return "object" }
+    if ["int", "int32", "int64", "uint", "uint32", "uint64", "float64", "float32"].contains(t) { return "number" }
+    if t == "string" { return "string" }
+    if t == "bool" { return "bool" }
+    return nil
+}
+
+private func lyricPluginSwiftKind(_ type: String) -> String? {
+    var t = type.trimmingCharacters(in: .whitespaces)
+    if t.hasSuffix("?") { t.removeLast() }
+    if t.hasPrefix("[") { return t.contains(":") ? "object" : "array" }
+    if ["Int", "Int32", "Int64", "Double"].contains(t) { return "number" }
+    if t == "String" { return "string" }
+    if t == "Bool" { return "bool" }
+    return nil
+}
+
+/// 引擎 Go 结构体的 json 字段名 → 类型(内嵌的结构体展开)。
+private func lyricPluginGoFields(_ name: String, in sources: [String]) -> [String: String] {
+    for text in sources {
+        guard let start = text.range(of: "\ntype \(name) struct {\n") else { continue }
+        guard let end = text.range(of: "\n}\n", range: start.upperBound..<text.endIndex) else { return [:] }
+        var fields: [String: String] = [:]
+        for raw in text[start.upperBound..<end.lowerBound].split(separator: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("//") || line.isEmpty { continue }
+            let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+            if parts.count == 1 {
+                fields.merge(lyricPluginGoFields(String(parts[0]), in: sources)) { a, _ in a }
+                continue
+            }
+            guard parts.count >= 3, let tag = line.range(of: "json:\""),
+                  let close = line[tag.upperBound...].firstIndex(where: { $0 == "\"" || $0 == "," }) else { continue }
+            let jsonName = String(line[tag.upperBound..<close])
+            if jsonName == "-" || jsonName.isEmpty { continue }
+            fields[jsonName] = String(parts[1])
+        }
+        return fields
+    }
+    return [:]
+}
+
+/// Swift 结构体自己这一层的存储属性名 → 类型(不进嵌套结构体,不算计算属性)。
+private func lyricPluginSwiftFields(_ path: String, in text: String) -> [String: String] {
+    var scope = Substring(text)
+    for name in path.split(separator: ".") {
+        guard let head = scope.range(of: "struct \(name): "), let open = scope[head.upperBound...].firstIndex(of: "{") else { return [:] }
+        var depth = 0
+        var close = open
+        for index in scope[open...].indices {
+            if scope[index] == "{" { depth += 1 }
+            if scope[index] == "}" { depth -= 1; if depth == 0 { close = index; break } }
+        }
+        scope = scope[scope.index(after: open)..<close]
+    }
+    var fields: [String: String] = [:]
+    var depth = 0
+    for raw in scope.split(separator: "\n", omittingEmptySubsequences: false) {
+        let line = raw.trimmingCharacters(in: .whitespaces)
+        if depth == 0, line.hasPrefix("public var "), !line.contains("{"), let colon = line.firstIndex(of: ":") {
+            let name = line[line.index(line.startIndex, offsetBy: 11)..<colon].replacingOccurrences(of: "`", with: "")
+            fields[name] = String(line[line.index(after: colon)...])
+        }
+        depth += line.filter { $0 == "{" }.count - line.filter { $0 == "}" }.count
+    }
+    return fields
+}
+
+private func lyricPluginReportFieldTypes() {
+    // App 解码引擎写的 JSON(状态文件、校验 / 测试报告):同名字段两边类型要一致,Swift 这边的字段名引擎里要有。
+    // 一处类型不符,整份 JSON 解码失败,界面上那块整个不出来。App 写、引擎读的 meta.json 由 lyricPluginEngineGate 拿真引擎验。
+    let fm = FileManager.default
+    let dir = "lyrimuse-engine"
+    let goSources = ((try? fm.contentsOfDirectory(atPath: lyricPluginRepoRoot.appendingPathComponent(dir).path)) ?? [])
+        .filter { $0.hasPrefix("plugin") && $0.hasSuffix(".go") && !$0.hasSuffix("_test.go") }
+        .sorted()
+        .map { lyricPluginRepoText(dir + "/" + $0) }
+    let swift = lyricPluginRepoText("lyrimuse/Sources/LyrimuseCore/Lyrics/LyricPlugins.swift")
+    let pairs: [(String, String)] = [
+        ("LyricPluginStatusFile", "pluginStatusFile"),
+        ("LyricPluginStatusFile.Entry", "pluginStatusEntry"),
+        ("LyricPluginStatusFile.Host", "pluginStatusHost"),
+        ("LyricPluginStatusFile.End", "pluginStatusEnd"),
+        ("LyricPluginIssue", "pluginToolIssue"),
+        ("LyricPluginManifest", "pluginManifestReport"),
+        ("LyricPluginManifest.HostRule", "pluginHostRuleReport"),
+        ("LyricPluginValidation", "pluginValidateReport"),
+        ("LyricPluginTestReport", "pluginTestReport"),
+        ("LyricPluginTestReport.Cooldown", "pluginTestCooldown"),
+        ("LyricPluginTestReport.Plugin", "pluginTestPlugin"),
+        ("LyricPluginTestReport.Outcome", "pluginTestOutcome"),
+        ("LyricPluginTestReport.Item", "pluginTestItem"),
+        ("LyricPluginTestReport.Picked", "pluginTestItemRef"),
+        ("LyricPluginTestReport.Lyrics", "pluginTestLyrics"),
+        ("LyricPluginTestReport.Search", "pluginTestSearch"),
+        ("LyricPluginTestReport.StageError", "pluginTestStageError"),
+        ("LyricPluginTestReport.Request", "pluginTestRequest"),
+        ("LyricPluginTestReport.RequestError", "pluginTestRequestError"),
+    ]
+    for (swiftPath, goName) in pairs {
+        let mine = lyricPluginSwiftFields(swiftPath, in: swift)
+        let theirs = lyricPluginGoFields(goName, in: goSources)
+        expectEqual(mine.isEmpty || theirs.isEmpty, false, "自定义来源: \(swiftPath) / \(goName) 两边都读得到字段")
+        for (name, type) in mine.sorted(by: { $0.key < $1.key }) {
+            guard let goType = theirs[name] else {
+                expectEqual(false, true, "自定义来源: \(swiftPath).\(name) 在引擎 \(goName) 里有同名 json 字段")
+                continue
+            }
+            guard let a = lyricPluginSwiftKind(type), let b = lyricPluginGoKind(goType) else { continue }
+            expectEqual(a, b, "自定义来源: \(swiftPath).\(name) 跟引擎 \(goName) 同类型")
+        }
+    }
+}
+
+private func lyricPluginTestReportEngineShape() {
+    // 引擎 plugin-test 真实输出的形状:请求没拿到应答时 status 是 0、error.code 是数字协议错误码。
+    let json = """
+    {"ok":true,"plugin":{"id":"com.example.local-demo","name":"Local Demo","version":"1.0.0","source":"plugin:com.example.local-demo",
+    "installed":false,"sha256":"00"},"track":{"title":"Paper Lanterns","artist":"Lyrimuse测试乐队","durationSecs":214},
+    "outcome":{"status":"PLUGIN_ERROR","corrected":false},
+    "searches":[{"index":1,"count":2,"variant":"primary","title":"Paper Lanterns","artist":"Lyrimuse测试乐队","elapsedMs":11,
+    "error":{"status":"PLUGIN_ERROR","detail":"error -32000 SCRIPT_ERROR"},"itemCount":0,"accepted":0,"items":[]}],
+    "matches":[],"requests":[{"method":"GET","url":"http://127.0.0.1:18941/search","status":0,"redirected":false,"bytes":0,
+    "elapsedMs":7,"error":{"code":-32804,"message":"request failed","reason":"network"}},
+    {"method":"GET","url":"http://127.0.0.1:18941/lyrics","status":200,"redirected":false,"bytes":10,"elapsedMs":3,
+    "error":{"code":-32802,"message":"too large","reason":"limit","limit":"responseBytes","retryAfterMs":1500}}],
+    "requestCount":2,"limitsHit":["responseBytes"],"cooldown":{"active":true,"remainingMs":1500},"elapsedMs":11,
+    "logs":["searching"],"hostLog":[],"errors":[],"warnings":[]}
+    """
+    let report = LyricPluginTestReport.decode(Data(json.utf8))
+    expectNotEqual(report, nil, "自定义来源: 引擎真实形状的测试报告(error.code 是数字)能解码")
+    expectEqual(report?.requests?.first?.error?.code, -32804, "自定义来源: 请求错误码按数字读")
+    expectEqual(report?.requests?.first?.statusLabel, "network", "自定义来源: 没拿到应答的请求显示错误原因,不显示状态码 0")
+    expectEqual(report?.requests?.last?.statusLabel, "responseBytes", "自定义来源: 被限额挡下的请求显示限额名")
+    expectEqual(report?.requests?.last?.error?.retryAfterMs, 1500, "自定义来源: retryAfterMs 读得到")
+}

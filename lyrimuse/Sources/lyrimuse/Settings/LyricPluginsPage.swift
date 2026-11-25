@@ -1,0 +1,1105 @@
+import AppKit
+import LyrimuseCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+// 「实验室 › 自定义歌词来源」:实验室页的开关卡、列表页、添加 / 更新面板、详情面板(就地测试)、删除确认。
+// 数据在 LyricPluginStore;引擎接口见 09 章「歌词源插件」,界面规格见 14 章。
+
+/// 名字后面那枚「自定义」小标:样子同「Beta」小标。歌词管理、搜索面板这些写来源名的地方都跟在插件名字后面。
+struct LyricPluginCustomBadge: View {
+    var body: some View {
+        Text(L10n.t("自定义"))
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.secondary.opacity(0.15)))
+            .fixedSize()
+    }
+}
+
+/// 来源的图标:灰底花括号,不给每个来源配色。
+func lyricPluginIcon(size: CGFloat = 22) -> some View {
+    iconBadge("curlybraces", tint: Color(white: 0.52), top: Color(white: 0.64), size: size, cornerRadius: size * 0.25)
+}
+
+// MARK: - 实验室页的开关卡
+
+/// 实验室总览页上的那张卡:总开关;开着时多一行「来源」,点了进列表页。
+struct LyricPluginsLabsCard: View {
+    let openList: () -> Void
+    @ObservedObject private var features = FeatureSettingsStore.shared
+    @ObservedObject private var store = LyricPluginStore.shared
+    @State private var hovering = false
+
+    var body: some View {
+        SettingsCard {
+            SettingsRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: L10n.t("通过自行添加的脚本获取歌词")) {
+                Toggle(L10n.t("自定义歌词来源"), isOn: Binding(
+                    get: { features.lyricPluginsEnabled },
+                    set: { on in withAnimation(.settingsCardReveal) { store.setEnabled(on) } }
+                ))
+                .labelsHidden()
+            }
+            if features.lyricPluginsEnabled {
+                CardDivider()
+                summaryRow
+            }
+        }
+        .settingsPolling(every: 3, runsOnAppear: true) { store.refresh() }
+    }
+
+    private var summaryRow: some View {
+        HStack(spacing: 6) {
+            Text(L10n.t("来源"))
+                .font(.system(size: 13))
+            Spacer(minLength: 12)
+            summary
+                .font(.system(size: 12))
+                .lineLimit(1)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.leading, SettingsRowMetrics.horizontalPadding + SettingsRowMetrics.iconWidth + SettingsRowMetrics.iconTextSpacing)
+        .padding(.trailing, SettingsRowMetrics.horizontalPadding)
+        .padding(.vertical, 9)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(hovering ? 0.05 : 0))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+        }
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: openList)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { openList() }
+    }
+
+    @ViewBuilder private var summary: some View {
+        if store.installed.isEmpty {
+            Text(L10n.t("尚未添加")).foregroundStyle(.secondary)
+        } else {
+            let inUse = store.inUseCount, problems = store.problemCount
+            HStack(spacing: 0) {
+                Text(String(format: L10n.plural("已启用 %@ 个", count: inUse), inUse.formatted()))
+                    .foregroundStyle(.secondary)
+                if problems > 0 {
+                    Text(verbatim: " · ").foregroundStyle(.secondary)
+                    Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted()))
+                        .foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - 列表页
+
+struct LyricPluginsPage: View {
+    @ObservedObject private var store = LyricPluginStore.shared
+    @ObservedObject private var features = FeatureSettingsStore.shared
+    @State private var window: NSWindow?
+
+    var body: some View {
+        SettingsPage(title: L10n.t("自定义歌词来源"), subtitle: L10n.t("实验性功能，脚本接口可能在后续版本中变更")) {
+            VStack(alignment: .leading, spacing: 8) {
+                SettingsCard(cornerRadius: 18) {
+                    SettingsCardHeader(title: L10n.t("来源")) {
+                        if !store.installed.isEmpty { addButton }
+                    }
+                    if let banner = store.banner {
+                        bannerRow(banner)
+                    }
+                    if store.installed.isEmpty {
+                        emptyState
+                    } else {
+                        ForEach(Array(store.installed.enumerated()), id: \.element.id) { index, plugin in
+                            if index > 0 || store.banner != nil { CardDivider() }
+                            LyricPluginRow(plugin: plugin)
+                        }
+                    }
+                }
+                Text(L10n.t("Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加"))
+                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11))
+                .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+            }
+        }
+        .settingsPolling(every: 2, runsOnAppear: true) { store.refresh() }
+        .sheet(item: $store.pendingSheet) { sheet in
+            switch sheet {
+            case .add(let request): LyricPluginAddSheet(request: request)
+            case .detail(let id): LyricPluginDetailSheet(id: id)
+            }
+        }
+        .background(LyricPluginWindowCapture { window = $0 })
+        // 离开列表页或关掉设置窗口:没处理完的面板一并丢掉,下次进来不再弹。
+        .onDisappear { store.pendingSheet = nil }
+        .onChange(of: store.pendingDelete) { _, request in
+            guard let request else { return }
+            store.pendingDelete = nil
+            presentDeleteAlert(request)
+        }
+        .onChange(of: store.pendingFilePicker, initial: true) { _, wanted in
+            guard wanted else { return }
+            store.pendingFilePicker = false
+            store.chooseFile()
+        }
+        .id(L10n.current)
+    }
+
+    static var enableLimitText: String {
+        String(format: L10n.plural("最多同时启用 %@ 个来源，请先停用一个", count: LyricPluginSource.maxEnabled),
+               LyricPluginSource.maxEnabled.formatted())
+    }
+
+    private var addButton: some View {
+        Button(L10n.t("添加…")) { store.chooseFile() }
+            .controlSize(.small)
+            .settingsGlassButtons()
+            .buttonBorderShape(.capsule)
+            .disabled(!store.canAdd)
+    }
+
+    private func bannerRow(_ banner: LyricPluginBanner) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 11))
+                .foregroundStyle(.orange)
+            Text(banner.text)
+                .font(.system(size: 12))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        .padding(.vertical, 9)
+        .background(Color.orange.opacity(0.08))
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 10) {
+            lyricPluginIcon(size: 28)
+            Text(L10n.t("尚无自定义来源"))
+                .font(.system(size: 13, weight: .medium))
+            addButton
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 20)
+        .padding(.horizontal, 16)
+    }
+
+    private func presentDeleteAlert(_ request: LyricPluginDeleteRequest) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(format: L10n.t("删除「%@」？"), request.name)
+        alert.informativeText = L10n.t("脚本及其存储的数据将从这台 Mac 上删除")
+        let delete = alert.addButton(withTitle: L10n.t("删除"))
+        delete.hasDestructiveAction = true
+        alert.addButton(withTitle: L10n.t("取消")).keyEquivalent = "\u{1b}"
+        if let count = request.count, count > 0 {
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = String(format: L10n.plural("同时清除该来源获取的歌词（%@ 首）", count: count), count.formatted())
+            alert.suppressionButton?.state = .off
+        }
+        let id = request.id
+        let handler: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .alertFirstButtonReturn else { return }
+            let purge = alert.suppressionButton?.state == .on && alert.showsSuppressionButton
+            Task { await LyricPluginStore.shared.remove(id, purge: purge) }
+        }
+        if let window {
+            alert.beginSheetModal(for: window, completionHandler: handler)
+        } else {
+            handler(alert.runModal())
+        }
+    }
+}
+
+/// 列表里的一行:图标、名字和版本、副标题(主机和能提供;停用 / 出问题时换成原因,退避中带倒数),行尾开关。点一行开详情面板。
+private struct LyricPluginRow: View {
+    let plugin: InstalledLyricPlugin
+    @ObservedObject private var store = LyricPluginStore.shared
+
+    var body: some View {
+        let state = store.rowState(plugin)
+        HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
+            lyricPluginIcon()
+                .opacity(state.isOff ? 0.45 : 1)
+                .frame(width: SettingsRowMetrics.iconWidth)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(plugin.displayName)
+                        .font(.system(size: 13))
+                        .foregroundStyle(state.isOff ? .secondary : .primary)
+                        .lineLimit(1)
+                    if let version = plugin.meta?.version, !version.isEmpty {
+                        Text(verbatim: version)
+                            .font(.system(size: 11).monospacedDigit())
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                LyricPluginStateLine(plugin: plugin, state: state, listStyle: true)
+                    .font(.system(size: 11))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            Spacer(minLength: 8)
+            if state.fixable {
+                Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }
+                    .controlSize(.small)
+                    .settingsGlassButtons()
+                    .buttonBorderShape(.capsule)
+            }
+            Toggle(plugin.displayName, isOn: Binding(get: { store.isOn(plugin.id) }, set: { store.setOn(plugin.id, $0) }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .disabled(!store.canToggle(plugin.id))
+        }
+        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        .padding(.vertical, 8)
+        .settingsHoverRow()
+        .contentShape(Rectangle())
+        .onTapGesture { store.pendingSheet = .detail(plugin.id) }
+        .contextMenu {
+            Button(L10n.t("在访达中显示")) { store.revealInFinder(plugin) }
+            Button(L10n.t("删除…"), role: .destructive) { store.requestDelete(plugin.id) }
+        }
+    }
+}
+
+/// 一个来源此刻的状态那一句。列表行里正常时写主机和能提供,详情面板里写「已加载」;退避中按秒倒数。
+private struct LyricPluginStateLine: View {
+    let plugin: InstalledLyricPlugin
+    let state: LyricPluginRowState
+    let listStyle: Bool
+
+    var body: some View {
+        switch state.kind {
+        case .normal, .unknown:
+            if listStyle {
+                Text(LyricPluginText.subtitle(plugin)).foregroundStyle(.secondary)
+            } else if state.kind == .normal {
+                HStack(spacing: 5) {
+                    Circle().fill(Color.green).frame(width: 7, height: 7)
+                    Text(L10n.t("已加载"))
+                }
+            } else {
+                Text(verbatim: "—").foregroundStyle(.secondary)
+            }
+        case .disabled:
+            Text(L10n.t("已停用")).foregroundStyle(.secondary)
+        case .enableBlocked:
+            Text(LyricPluginsPage.enableLimitText).foregroundStyle(.orange)
+        case .problem(let text):
+            let tint: Color = state.severe ? .red : .orange
+            if let until = state.retryAt {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(LyricPluginRowState.retryText(until: until, now: context.date).map { text + " · " + $0 } ?? text)
+                        .foregroundStyle(tint)
+                }
+            } else {
+                Text(text).foregroundStyle(tint)
+            }
+        }
+    }
+}
+
+// MARK: - 添加 / 更新面板
+
+struct LyricPluginAddSheet: View {
+    let request: LyricPluginAddRequest
+    @ObservedObject private var store = LyricPluginStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var phase: Phase = .checking
+    @State private var acknowledged = false
+    @State private var installError = false
+
+    enum Phase: Equatable {
+        case checking
+        case validated(LyricPluginValidation)
+        case couldNotRun
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            switch phase {
+            case .checking:
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.t("检查中…")).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 80)
+                buttons(primary: nil)
+            case .couldNotRun:
+                LyricPluginProblemBox(title: L10n.t("暂时无法添加脚本"), subtitle: nil, code: nil, detail: nil)
+                buttons(primary: nil, reselect: true)
+            case .validated(let validation):
+                if validation.ok, let manifest = validation.manifest {
+                    readyBody(validation, manifest: manifest)
+                } else {
+                    let failure = LyricPluginValidationText.failure(validation)
+                    LyricPluginProblemBox(title: failure.title, subtitle: failure.subtitle, code: failure.code, detail: failure.detail)
+                    buttons(primary: nil, reselect: !validation.isHostProblem)
+                }
+            }
+        }
+        .padding(20)
+        .frame(width: 480)
+        .task(id: request.id) { await check() }
+    }
+
+    private var existing: InstalledLyricPlugin? {
+        guard case .validated(let v) = phase, let id = v.manifest?.id else { return nil }
+        return store.installed.first { $0.id == id }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            lyricPluginIcon(size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(existing.map { String(format: L10n.t("更新「%@」"), $0.displayName) } ?? L10n.t("添加自定义歌词来源"))
+                    .font(.system(size: 15, weight: .semibold))
+                Text(verbatim: request.file.lastPathComponent)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func readyBody(_ validation: LyricPluginValidation, manifest: LyricPluginManifest) -> some View {
+        let old = existing
+        let oldHosts = Set(old?.meta?.hosts ?? [])
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L10n.t("此脚本将访问以下主机"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+            ForEach(Array(manifest.hosts.enumerated()), id: \.offset) { index, host in
+                let rule = manifest.hostRules?.indices.contains(index) == true ? manifest.hostRules?[index] : nil
+                HStack(spacing: 6) {
+                    Text(verbatim: LyricPluginText.host(host))
+                        .font(.system(size: 14, weight: .semibold))
+                        .textSelection(.enabled)
+                    if rule?.scheme == "http" { LyricPluginTag(text: L10n.t("未加密连接"), tint: .orange) }
+                    if rule?.private == true { LyricPluginTag(text: L10n.t("本机或局域网"), tint: .secondary) }
+                    if old != nil, !oldHosts.contains(host) { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+
+        LyricPluginFacts(rows: facts(validation, manifest: manifest, old: old))
+            .padding(14)
+            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+
+        let warnings = validation.warnings.compactMap(LyricPluginValidationText.warning)
+        if !warnings.isEmpty {
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(warnings, id: \.self) { Text($0) }
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(LyricPluginText.consentLines, id: \.self) { line in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: "•").foregroundStyle(.secondary)
+                        Text(line).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .font(.system(size: 12))
+            Toggle(L10n.t("我已了解以上内容，并自行承担添加和使用此脚本的责任"), isOn: $acknowledged)
+                .toggleStyle(.checkbox)
+                .font(.system(size: 12, weight: .medium))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+
+        if installError {
+            Text(L10n.t("无法注册此来源"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.red)
+        }
+        buttons(primary: old == nil ? L10n.t("添加") : L10n.t("立即更新"),
+                enabled: acknowledged) { install(validation) }
+    }
+
+    private func facts(_ validation: LyricPluginValidation, manifest: LyricPluginManifest, old: InstalledLyricPlugin?) -> [LyricPluginFacts.Row] {
+        var rows: [LyricPluginFacts.Row] = []
+        if let old {
+            let from = old.meta?.version ?? ""
+            rows.append(.init(label: L10n.t("版本"), value: from.isEmpty || from == manifest.version ? manifest.version : from + " → " + manifest.version))
+        } else {
+            rows.append(.init(label: L10n.t("名称"), value: manifest.name, trailing: manifest.version))
+        }
+        if let author = manifest.author, !author.isEmpty { rows.append(.init(label: L10n.t("作者"), value: author)) }
+        let provides = manifest.provides.compactMap(LyricPluginText.provide).joined(separator: " · ")
+        if !provides.isEmpty { rows.append(.init(label: L10n.t("提供的歌词类型"), value: provides)) }
+        if manifest.rounds == "onDemand" { rows.append(.init(label: L10n.t("使用时机"), value: L10n.t("仅在播放和搜索歌词时使用"))) }
+        if let ids = manifest.externalIds, !ids.isEmpty {
+            rows.append(.init(label: L10n.t("曲目 ID"), value: L10n.t("将接收播放器提供的曲目 ID"), detail: ids.joined(separator: ", ")))
+        }
+        let limits = LyricPluginText.raisedLimits(manifest.raisedLimits ?? [], limits: manifest.limits)
+        if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
+        if let sha = validation.sha256 {
+            let oldSha = old?.meta?.sha256 ?? ""
+            let value = oldSha.isEmpty || oldSha == sha ? LyricPluginText.shortHash(sha)
+                : LyricPluginText.shortHash(oldSha) + " → " + LyricPluginText.shortHash(sha).replacingOccurrences(of: "sha256 ", with: "")
+            rows.append(.init(label: L10n.t("校验值"), value: value, monospaced: true))
+        }
+        return rows
+    }
+
+    @ViewBuilder
+    private func buttons(primary: String?, reselect: Bool = false, enabled: Bool = true, action: @escaping () -> Void = {}) -> some View {
+        HStack {
+            if reselect {
+                Button(L10n.t("重新选择…")) {
+                    dismiss()
+                    store.chooseFile(force: true)
+                }
+            }
+            Spacer()
+            if let primary {
+                Button(L10n.t("取消")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button(primary, action: action)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!enabled)
+            } else {
+                Button(phase == .checking ? L10n.t("取消") : L10n.t("好")) { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .settingsGlassButtons(inSheet: true)
+    }
+
+    private func check() async {
+        acknowledged = false
+        installError = false
+        if let given = request.validation {
+            phase = .validated(given)
+            return
+        }
+        phase = .checking
+        switch await LyricPluginEngine.validate(request.file) {
+        case .success(let validation): phase = .validated(validation)
+        case .failure: phase = .couldNotRun
+        }
+    }
+
+    private func install(_ validation: LyricPluginValidation) {
+        do {
+            try store.install(file: request.file, validation: validation)
+            dismiss()
+        } catch {
+            installError = true
+        }
+    }
+}
+
+/// 主机后面那枚小标(明文连接、本机或局域网、新)。
+private struct LyricPluginTag: View {
+    let text: String
+    let tint: Color
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(tint.opacity(0.13)))
+            .fixedSize()
+    }
+}
+
+/// 面板里的一张两列信息表。
+private struct LyricPluginFacts: View {
+    struct Row: Identifiable {
+        let id = UUID()
+        var label: String
+        var value: String
+        var trailing: String? = nil
+        var detail: String? = nil
+        var monospaced = false
+        var tint: Color? = nil
+        /// 有值时第二列显示它,不用 value / trailing / detail。
+        var content: AnyView? = nil
+    }
+
+    let rows: [Row]
+
+    var body: some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 7) {
+            ForEach(rows) { row in
+                GridRow {
+                    Text(row.label)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                        .gridColumnAlignment(.trailing)
+                    if let content = row.content {
+                        content
+                    } else {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(row.value)
+                                    .font(row.monospaced ? .system(size: 12, design: .monospaced) : .system(size: 12))
+                                    .foregroundStyle(row.tint ?? .primary)
+                                    .fixedSize(horizontal: row.monospaced, vertical: true)
+                                if let trailing = row.trailing, !trailing.isEmpty {
+                                    Text(verbatim: trailing).foregroundStyle(.secondary)
+                                }
+                            }
+                            if let detail = row.detail {
+                                Text(verbatim: detail)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .font(.system(size: 12))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 出了问题时那一块:一句人话、一句补充,下面灰框里放引擎的代码和英文说明。
+private struct LyricPluginProblemBox: View {
+    let title: String
+    let subtitle: String?
+    let code: String?
+    let detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+            if let subtitle {
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if code != nil || detail != nil {
+                LyricPluginCodeBox(code: code, detail: detail)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+    }
+}
+
+/// 引擎原样给的代码和英文说明,等宽、可选中。
+private struct LyricPluginCodeBox: View {
+    let code: String?
+    let detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            if let code { Text(verbatim: code).foregroundStyle(.secondary) }
+            if let detail, !detail.isEmpty { Text(verbatim: detail).fixedSize(horizontal: false, vertical: true) }
+        }
+        .font(.system(size: 11, design: .monospaced))
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.primary.opacity(0.05)))
+    }
+}
+
+// MARK: - 详情面板
+
+struct LyricPluginDetailSheet: View {
+    let id: String
+    @ObservedObject private var store = LyricPluginStore.shared
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let plugin = store.installed.first(where: { $0.id == id }) {
+                content(plugin)
+            } else {
+                Text(L10n.t("已删除的自定义来源"))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                HStack {
+                    Spacer()
+                    Button(L10n.t("完成")) { dismiss() }
+                        .keyboardShortcut(.defaultAction)
+                }
+                .settingsGlassButtons(inSheet: true)
+            }
+        }
+        .padding(20)
+        .frame(width: 480)
+    }
+
+    @ViewBuilder
+    private func content(_ plugin: InstalledLyricPlugin) -> some View {
+        let state = store.rowState(plugin)
+        HStack(spacing: 10) {
+            lyricPluginIcon(size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(plugin.displayName)
+                    .font(.system(size: 15, weight: .semibold))
+                Text(verbatim: [plugin.meta?.version, plugin.meta?.author, plugin.id].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 8)
+            Toggle(plugin.displayName, isOn: Binding(get: { store.isOn(plugin.id) }, set: { store.setOn(plugin.id, $0) }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .disabled(!store.canToggle(plugin.id))
+        }
+
+        VStack(alignment: .leading, spacing: 10) {
+            // 状态并进信息表,跟其余各行共用一列标签、同样靠右对齐
+            LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态"), value: "", content: AnyView(
+                LyricPluginStateLine(plugin: plugin, state: state, listStyle: false)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            ))] + facts(plugin))
+            if state.isProblem, state.code != nil || state.detail != nil {
+                LyricPluginCodeBox(code: state.code, detail: state.detail)
+            }
+        }
+        .padding(14)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+
+        LyricPluginTestSection(id: plugin.id)
+
+        HStack {
+            if state.fixable {
+                Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }
+            }
+            Button(L10n.t("在访达中显示")) { store.revealInFinder(plugin) }
+            Button(L10n.t("删除…")) {
+                dismiss()
+                store.requestDelete(plugin.id)
+            }
+            Spacer()
+            Button(L10n.t("完成")) { dismiss() }
+                .keyboardShortcut(.defaultAction)
+        }
+        .settingsGlassButtons(inSheet: true)
+    }
+
+    private func facts(_ plugin: InstalledLyricPlugin) -> [LyricPluginFacts.Row] {
+        var rows: [LyricPluginFacts.Row] = []
+        let hosts = (plugin.meta?.hosts ?? []).map(LyricPluginText.host)
+        if !hosts.isEmpty { rows.append(.init(label: L10n.t("访问主机"), value: hosts.joined(separator: "\n"))) }
+        let provides = (plugin.meta?.provides ?? []).compactMap(LyricPluginText.provide).joined(separator: " · ")
+        if !provides.isEmpty { rows.append(.init(label: L10n.t("提供的歌词类型"), value: provides)) }
+        let limits = LyricPluginText.raisedLimits(plugin.meta?.raisedLimits ?? [], limits: plugin.meta?.limits)
+        if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
+        if let sha = plugin.meta?.sha256, !sha.isEmpty {
+            rows.append(.init(label: L10n.t("校验值"), value: LyricPluginText.shortHash(sha), monospaced: true))
+        }
+        if let date = plugin.meta?.installedDate {
+            rows.append(.init(label: L10n.t("添加时间"), value: date.formatted(date: .numeric, time: .omitted)))
+        }
+        return rows
+    }
+}
+
+// MARK: - 测试
+
+/// 详情面板里的「测试」:歌名、歌手默认填正在播放的那首,结果就地展开。测试不看开关;输出不写日志。
+private struct LyricPluginTestSection: View {
+    let id: String
+    @ObservedObject private var store = LyricPluginStore.shared
+    @State private var title = ""
+    @State private var artist = ""
+    @State private var running = false
+    @State private var result: Result<LyricPluginTestReport, LyricPluginEngine.Failure>?
+    @State private var showRequests = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.t("测试"))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                TextField(L10n.t("歌名"), text: $title)
+                TextField(L10n.t("歌手（可选）"), text: $artist)
+                Button(L10n.t("测试")) { run() }
+                    .disabled(running || title.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .settingsGlassButtons(inSheet: true)
+            }
+            .textFieldStyle(.roundedBorder)
+            .controlSize(.small)
+            if running {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text(L10n.t("测试中…")).foregroundStyle(.secondary)
+                }
+                .font(.system(size: 12))
+            } else if let result {
+                switch result {
+                case .success(let report): LyricPluginTestResultView(report: report, showRequests: $showRequests)
+                case .failure: Text(L10n.t("无法运行测试")).font(.system(size: 12.5, weight: .semibold))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        .onAppear {
+            let now = PlaybackCoordinator.shared
+            if title.isEmpty { title = now.title }
+            if artist.isEmpty { artist = now.artist }
+            if let report = store.debugTestReports[id] { result = .success(report) }
+        }
+        .onChange(of: store.debugTestReports[id]) { _, report in
+            if let report { result = .success(report) }
+        }
+    }
+
+    private func run() {
+        if let report = store.debugTestReports[id] {
+            result = .success(report)
+            return
+        }
+        running = true
+        let title = title.trimmingCharacters(in: .whitespaces), artist = artist.trimmingCharacters(in: .whitespaces)
+        Task {
+            let outcome = await LyricPluginEngine.test(id: id, title: title, artist: artist)
+            result = outcome
+            running = false
+        }
+    }
+}
+
+private struct LyricPluginTestResultView: View {
+    let report: LyricPluginTestReport
+    @Binding var showRequests: Bool
+
+    var body: some View {
+        let text = LyricPluginTestText(report: report)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text.headline)
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(text.headlineTint)
+            if let note = text.note {
+                Text(note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let picked = text.picked {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(L10n.t("匹配结果")).foregroundStyle(.secondary)
+                    Text(verbatim: picked).lineLimit(2)
+                }
+                .font(.system(size: 12))
+            }
+            if let preview = report.lyrics?.preview, !preview.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    LyricPluginCodeBox(code: nil, detail: preview.joined(separator: "\n"))
+                    Text(L10n.t("仅显示前几行"))
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            if !text.limits.isEmpty {
+                Text(String(format: L10n.t("已达限额：%@"), text.limits))
+                    .font(.system(size: 12))
+                    .foregroundStyle(.orange)
+            }
+            if let logs = report.logs, !logs.isEmpty, report.outcome?.status == "PLUGIN_ERROR" {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(L10n.t("脚本日志")).font(.system(size: 11)).foregroundStyle(.secondary)
+                    LyricPluginCodeBox(code: nil, detail: logs.suffix(6).joined(separator: "\n"))
+                }
+            }
+            if let error = text.error {
+                LyricPluginCodeBox(code: error.code, detail: error.detail)
+            }
+            if !text.stats.isEmpty {
+                Text(text.stats)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            if let requests = report.requests, !requests.isEmpty {
+                DisclosureGroup(isExpanded: $showRequests) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(Array(requests.enumerated()), id: \.offset) { _, request in
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(verbatim: request.method ?? "GET").foregroundStyle(.secondary)
+                                Text(verbatim: request.url ?? "").lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 4)
+                                Text(verbatim: request.statusLabel)
+                                    .foregroundStyle(request.error == nil ? Color.secondary : Color.orange)
+                                if let ms = request.elapsedMs { Text(verbatim: "\(ms) ms").foregroundStyle(.secondary) }
+                            }
+                            .font(.system(size: 10.5, design: .monospaced))
+                        }
+                        Text(L10n.t("请求地址可能包含令牌，分享截图前请注意遮盖"))
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .textSelection(.enabled)
+                    .padding(.top, 4)
+                } label: {
+                    Text(L10n.t("请求详情")).font(.system(size: 11.5))
+                }
+            }
+        }
+    }
+}
+
+/// 一份 plugin-test 输出在结果卡上的几句话。
+struct LyricPluginTestText {
+    let report: LyricPluginTestReport
+
+    var status: String { report.outcome?.status ?? "" }
+
+    var headline: String {
+        switch status {
+        case "FOUND":
+            let lyrics = report.lyrics
+            let kind = lyrics?.word == true ? L10n.t("逐字") : lyrics?.synced == true ? L10n.t("逐行") : L10n.t("纯文本")
+            var parts = [L10n.t("已找到歌词"), kind]
+            if let lines = lyrics?.lines, lines > 0 { parts.append(String(format: L10n.t("%@ 行"), lines.formatted())) }
+            return parts.joined(separator: " · ")
+        case "INSTRUMENTAL": return L10n.t("此歌曲被标记为纯音乐")
+        case "NOT_FOUND": return L10n.t("未找到此歌曲")
+        case "NO_LYRICS": return L10n.t("已找到此歌曲，但该歌曲无歌词")
+        case "SKIPPED": return L10n.t("脚本已跳过此歌曲")
+        case "PLUGIN_ERROR": return L10n.t("脚本运行出错")
+        case "RATE_LIMITED": return L10n.t("服务已限制请求频率")
+        case "NEEDS_SETUP": return L10n.t("脚本尚未完成配置")
+        case "AUTH_FAILED": return L10n.t("服务拒绝了脚本的凭据")
+        case "TIMEOUT":
+            let secs = max(1, Int(((Double(report.elapsedMs ?? 0)) / 1000).rounded()))
+            return String(format: L10n.t("查询超时（%@ 秒）"), secs.formatted())
+        case "UNAVAILABLE": return L10n.t("无法连接到服务")
+        case "BAD_RESPONSE": return L10n.t("服务的响应格式不符合脚本预期")
+        default: return L10n.t("无法运行测试")
+        }
+    }
+
+    var headlineTint: Color {
+        switch report.kind {
+        case .found: return .primary
+        case .notFound: return .primary
+        case .limited: return .orange
+        case .failed: return status.isEmpty ? .red : .orange
+        }
+    }
+
+    var note: String? {
+        switch status {
+        case "NOT_FOUND":
+            guard report.itemTotal > 0 else { return L10n.t("服务未返回任何结果") }
+            let head = String(format: L10n.plural("返回 %@ 条结果，均未通过校验", count: report.itemTotal), report.itemTotal.formatted())
+            let reasons = report.rejectionCounts.compactMap { item -> String? in
+                let format: String
+                switch item.reason {
+                case "title": format = L10n.t("歌名不符 %@")
+                case "artist": format = L10n.t("歌手不符 %@")
+                case "version": format = L10n.t("版本不符 %@")
+                case "language": format = L10n.t("语言不符 %@")
+                case "duration": format = L10n.t("时长不符 %@")
+                default: return nil
+                }
+                return String(format: format, item.count.formatted())
+            }
+            return reasons.isEmpty ? head : String(format: L10n.t("%1$@：%2$@"), head, reasons.joined(separator: " · "))
+        case "RATE_LIMITED":
+            var parts: [String] = []
+            if let secs = report.outcome?.retryAfterSecs, secs > 0 { parts.append(String(format: L10n.t("需等待 %@ 秒"), secs.formatted())) }
+            if report.cooldown?.active == true, let ms = report.cooldown?.remainingMs {
+                parts.append(String(format: L10n.t("冷却中，剩余 %@ 秒"), max(1, (ms + 999) / 1000).formatted()))
+            }
+            return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        case "NEEDS_SETUP": return L10n.t("请按脚本说明填写地址或令牌")
+        case "AUTH_FAILED": return L10n.t("请检查令牌或账号")
+        case "":
+            guard let issue = report.errors?.first else { return nil }
+            if issue.code == "sha256_mismatch" { return L10n.t("脚本文件已被修改，未加载") }
+            return LyricPluginValidationText.failure(issue: issue).subtitle ?? LyricPluginValidationText.failure(issue: issue).title
+        default: return nil
+        }
+    }
+
+    var picked: String? {
+        guard ["FOUND", "INSTRUMENTAL", "NO_LYRICS"].contains(status), let p = report.picked else { return nil }
+        var text = [p.title, p.artist].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " — ")
+        if let secs = p.durationSecs, secs > 0 {
+            let total = Int(secs.rounded())
+            text += String(format: " · %d:%02d", total / 60, total % 60)
+        }
+        return text.isEmpty ? nil : text
+    }
+
+    var limits: String {
+        (report.limitsHit ?? []).map(LyricPluginText.limitHit).joined(separator: L10n.t("、"))
+    }
+
+    var error: (code: String, detail: String?)? {
+        guard status.isEmpty, let issue = report.errors?.first else { return nil }
+        return ([issue.stage, issue.code].joined(separator: " · "), issue.detail)
+    }
+
+    var stats: String {
+        guard !status.isEmpty else { return "" }
+        var parts: [String] = []
+        let searches = report.searches?.count ?? 0
+        if searches > 0 { parts.append(String(format: L10n.plural("搜索 %@ 次", count: searches), searches.formatted())) }
+        if report.itemTotal > 0 {
+            parts.append(String(format: L10n.t("返回 %1$@ 条结果，%2$@ 条通过校验"),
+                                report.itemTotal.formatted(), report.acceptedTotal.formatted()))
+        }
+        if let count = report.requestCount, count > 0 { parts.append(String(format: L10n.plural("%@ 个请求", count: count), count.formatted())) }
+        if let ms = report.elapsedMs {
+            parts.append(String(format: L10n.t("%@ 秒"), (Double(ms) / 1000).formatted(.number.precision(.fractionLength(1)))))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+// MARK: - 校验结果的文案
+
+enum LyricPluginValidationText {
+    struct Failure: Equatable {
+        var title: String
+        var subtitle: String?
+        var code: String?
+        var detail: String?
+    }
+
+    static func failure(_ validation: LyricPluginValidation) -> Failure {
+        guard let issue = validation.errors.first else { return Failure(title: L10n.t("脚本无法加载")) }
+        return failure(issue: issue)
+    }
+
+    static func failure(issue: LyricPluginIssue) -> Failure {
+        let code = [issue.stage, issue.code, issue.field == issue.code ? nil : issue.field].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        var out = Failure(title: L10n.t("脚本清单有一项不符合规范"), code: code, detail: issue.detail)
+        switch (issue.stage, issue.code) {
+        case ("host", let c):
+            out.title = L10n.t("暂时无法添加脚本")
+            if c == "host_unavailable" {
+                out.subtitle = L10n.t("当前版本的 Lyrimuse 缺少脚本运行组件")
+            } else if c.hasPrefix("sandbox_") {
+                out.subtitle = L10n.t("无法在沙箱中运行脚本，出于安全考虑不予加载")
+            } else if c == "launch_failed" || c == "handshake_failed" {
+                out.subtitle = L10n.t("脚本进程启动失败")
+            } else {
+                out.subtitle = L10n.t("脚本进程意外退出")
+            }
+        case ("load", let c):
+            out.title = L10n.t("脚本无法加载")
+            if c == "SYNTAX_ERROR" {
+                out.subtitle = L10n.t("脚本存在语法错误")
+            } else if c == "BAD_EXPORTS" || (issue.detail ?? "").contains("does not export lyrics.search") {
+                out.subtitle = L10n.t("脚本未导出 lyrics.search")
+            } else if issue.limit == "memory" {
+                out.subtitle = L10n.t("加载时内存占用过高")
+            } else if issue.detail == "no response" {
+                out.subtitle = L10n.t("加载超时")
+            } else {
+                out.subtitle = L10n.t("脚本初始化出错")
+            }
+        case ("file", "file_size"), ("manifest", "file_size"):
+            out.title = L10n.t("无法读取此文件")
+            out.subtitle = String(format: L10n.t("文件大小超过 %@"), ByteCountFormatter.string(fromByteCount: 512 << 10, countStyle: .binary))
+        case ("file", "encoding"), ("manifest", "encoding"):
+            out.title = L10n.t("无法读取此文件")
+            out.subtitle = L10n.t("文件不是 UTF-8 编码的文本")
+        case ("file", _), ("usage", _):
+            out.title = L10n.t("无法读取此文件")
+        case ("manifest", "header"):
+            out.title = L10n.t("此文件不是 Lyrimuse 歌词来源脚本")
+            out.subtitle = L10n.t("文件开头缺少 @lyrimuse-plugin 清单注释")
+        case ("manifest", "json"):
+            out.subtitle = L10n.t("清单注释不是有效的 JSON")
+        case ("manifest", "api_version"):
+            let quoted = quotedValues(issue.detail ?? "")
+            if quoted.count >= 2, !quoted[1].isEmpty {
+                out.title = L10n.t("此脚本适用于其他版本的实验接口")
+                out.subtitle = String(format: L10n.t("脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@"), quoted[1], quoted[0])
+            }
+        case ("manifest", "min_lyrimuse"):
+            if (issue.detail ?? "").hasPrefix("needs Lyrimuse") { out.title = L10n.t("此脚本需要更高版本的 Lyrimuse") }
+        case ("manifest", "hosts_private_port"):
+            out.subtitle = L10n.t("本机或局域网主机须指定端口")
+        case ("install", "sha256_mismatch"):
+            out.title = L10n.t("脚本文件已被修改，未加载")
+        default:
+            break
+        }
+        return out
+    }
+
+    /// 清单警告一条一句;不认识的警告不显示。
+    static func warning(_ issue: LyricPluginIssue) -> String? {
+        switch issue.code {
+        case "provides_unbacked":
+            guard let what = quotedValues(issue.detail ?? "").first, let name = LyricPluginText.provide(what) else { return nil }
+            return String(format: L10n.t("清单声明提供%@，但脚本中未找到对应输出"), name)
+        case "unknown_field", "unknown_limit":
+            return String(format: L10n.t("清单包含无法识别的字段，已忽略：%@"), issue.field ?? "")
+        case "unknown_external_id":
+            let key = quotedValues(issue.detail ?? "").first ?? ""
+            return String(format: L10n.t("清单包含无法识别的字段，已忽略：%@"), key.isEmpty ? (issue.field ?? "") : "externalIds." + key)
+        default:
+            return nil
+        }
+    }
+
+    /// 引擎英文说明里用双引号括起来的值,按出现次序。
+    static func quotedValues(_ text: String) -> [String] {
+        var out: [String] = []
+        var current: String?
+        for ch in text {
+            if ch == "\"" {
+                if let value = current { out.append(value); current = nil } else { current = "" }
+            } else if current != nil {
+                current?.append(ch)
+            }
+        }
+        return out
+    }
+}
+
+// MARK: - 取宿主窗口
+
+/// 删除确认的 NSAlert 要挂在设置窗口上。
+private struct LyricPluginWindowCapture: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { onWindow(view.window) }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { onWindow(nsView.window) }
+    }
+}

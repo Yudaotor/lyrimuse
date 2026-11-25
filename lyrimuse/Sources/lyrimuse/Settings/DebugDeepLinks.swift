@@ -176,6 +176,19 @@ enum DebugDeepLinks {
                               height: max(height ?? window.frame.height, window.minSize.height))
             window.setFrame(NSRect(x: x, y: mainHeight - y - size.height, width: size.width, height: size.height), display: true)
             logger.notice("debug move window \(title, privacy: .public) to \(x, privacy: .public),\(y, privacy: .public) size=\(size.width, privacy: .public)x\(size.height, privacy: .public)")
+        case let .windowAppearance(title, mode):
+            // 面板(sheet)跟着父窗口一起设,只按标题找父窗口。
+            guard let window = NSApp.windows.first(where: { $0.title == title && $0.isVisible && !$0.isSheet }) else {
+                logger.notice("debug window appearance: no visible window titled \(title, privacy: .public)")
+                return
+            }
+            let appearance = mode == "dark" ? NSAppearance(named: .darkAqua) : mode == "light" ? NSAppearance(named: .aqua) : nil
+            // SwiftUI 管的窗口会把 NSWindow.appearance 写回去,内容视图上也设一份才留得住。
+            for w in [window] + window.sheets + (window.childWindows ?? []) {
+                w.appearance = appearance
+                w.contentView?.appearance = appearance
+            }
+            logger.notice("debug window appearance \(title, privacy: .public) mode=\(mode, privacy: .public)")
         case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement):
             if let width {
                 let snapped = OverlayEditorStage.snappedWidth(width)
@@ -225,6 +238,39 @@ enum DebugDeepLinks {
             if let overwrite { features.lyricsAutoWritebackOverwrite = overwrite }
             Task { await features.save() }
             logger.notice("debug labs writeback auto=\(features.lyricsAutoWriteback, privacy: .public) overwrite=\(features.lyricsAutoWritebackOverwrite, privacy: .public)")
+        case let .lyricPlugins(enabled):
+            LyricPluginStore.shared.setEnabled(enabled)
+            logger.notice("debug lyric plugins enabled=\(enabled, privacy: .public)")
+        case let .lyricPluginsStatus(file, engineRunning, off):
+            let store = LyricPluginStore.shared
+            if off {
+                store.debugStatus = nil
+                store.debugEngineRunning = nil
+            } else {
+                if let file { store.debugStatus = FileIO.read(URL(fileURLWithPath: file)).flatMap(LyricPluginStatusFile.decode) }
+                if let engineRunning { store.debugEngineRunning = engineRunning }
+            }
+            logger.notice("debug lyric plugins status off=\(off, privacy: .public) file=\(store.debugStatus != nil, privacy: .public) engine=\(store.engineRunning, privacy: .public)")
+        case let .lyricPluginAdd(file, result):
+            let validation = result.flatMap { FileIO.read(URL(fileURLWithPath: $0)) }.flatMap(LyricPluginValidation.decode)
+            openLyricPluginsPage()
+            LyricPluginStore.shared.pendingSheet = .add(LyricPluginAddRequest(file: URL(fileURLWithPath: file), validation: validation))
+            logger.notice("debug lyric plugin add given=\(validation != nil, privacy: .public)")
+        case let .lyricPluginTest(id, result):
+            let report = FileIO.read(URL(fileURLWithPath: result)).flatMap(LyricPluginTestReport.decode)
+            let store = LyricPluginStore.shared
+            store.debugTestReports[id] = report
+            // 同一个来源的详情面板已经开着时只换报告:再开一次设置会把隐身的设置窗口重新呈现出来。
+            if store.pendingSheet != .detail(id) {
+                openLyricPluginsPage()
+                store.pendingSheet = .detail(id)
+            }
+            logger.notice("debug lyric plugin test given=\(report != nil, privacy: .public)")
+        case let .lyricPluginDelete(id, count):
+            openLyricPluginsPage()
+            LyricPluginStore.shared.pendingSheet = nil
+            LyricPluginStore.shared.requestDelete(id, countOverride: count)
+            logger.notice("debug lyric plugin delete count=\(count.map(String.init) ?? "nil", privacy: .public)")
         case let .notchPreview(state):
             NotchCornerLive.shared.pinPreview(state == "expanded" ? .expanded : state == "collapsed" ? .collapsed : nil)
             logger.notice("debug notch preview state=\(state, privacy: .public)")
@@ -919,6 +965,13 @@ enum DebugDeepLinks {
 
     /// 验证时会开、会关的那几种窗口(SwiftUI 场景)。悬浮歌词、灵动岛、菜单栏这些常驻窗口不在这里:恢复时不碰它们的窗口,
     /// 只按开关设回去。歌词窗口也不在这里:它有迷你、完整两种形态,按形态记、按形态恢复(`restoreLyricsWindow`)。
+    /// 自定义歌词来源列表页:面板和删除确认都挂在它上面。
+    private static func openLyricPluginsPage() {
+        LyricPluginStore.shared.refresh()
+        AppActions.shared.requestSettings(.lyricPlugins)
+        AppActions.shared.openSettings?()
+    }
+
     private static let sceneIDs = ["settings", "lyrics-manager", "lyrics-quick-search", "lyrics-share", "whats-new", "onboarding"]
 
     private static func openSceneWindows() -> [String: NSWindow] {

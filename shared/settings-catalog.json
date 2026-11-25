@@ -2601,6 +2601,14 @@
       "title" : "覆盖其他软件写入的歌词"
     },
     {
+      "dest" : "labs",
+      "path" : [
+        "实验室"
+      ],
+      "subtitle" : "通过自行添加的脚本获取歌词",
+      "title" : "自定义歌词来源"
+    },
+    {
       "dest" : "softwareUpdate",
       "path" : [
         "软件更新"

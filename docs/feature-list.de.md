@@ -31,6 +31,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Vom Player gespeicherte Liedtexte nutzen](#feature-player-local-lyrics) | Einstellungen › Player › Berechtigungen & Dienste › Festplattenvollzugriff |
 | [Liedtext aus der Datei bevorzugen](#feature-prefer-local-file-lyrics) | Einstellungen › Liedtext › Quelle › Liedtext aus der Datei bevorzugen |
 | [Liedtexte in Songdateien schreiben](#feature-lyrics-writeback) | Einstellungen › Labor › Automatisch in Songdateien schreiben |
+| [Eigene Liedtextquellen](#feature-custom-lyric-sources) | Einstellungen › Labor › Eigene Liedtextquellen |
 | [Manuell gewählte Texte sperren](#feature-lock-hand-picked) | Einstellungen › Liedtext › Quelle › Manuell gewählte Texte sperren |
 | [Übersetzen, wenn keine Übersetzung vorliegt](#feature-machine-translation) | Einstellungen › Liedtext › Sprache › Übersetzen, wenn keine vorhanden |
 | [Lange Zeilen teilen, kurze zusammenfassen](#feature-split-join-lines) | Einstellungen › Liedtext › Timing und Umbrüche › Lange Zeilen teilen |
@@ -152,6 +153,15 @@ Während eine lokale MP3-, M4A-, FLAC-, OGG-, Opus-, WAV- oder AIFF-Datei läuft
 - Standardmäßig aus
 - Einstellungen: Labor › Automatisch in Songdateien schreiben
 - Einstellungen: Labor › Von anderen Apps geschriebene Liedtexte überschreiben
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Eigene Liedtextquellen
+
+Nach dem Einschalten im Labor lassen sich lokale JavaScript-Dateien als Liedtextquellen hinzufügen, die zusammen mit den integrierten Quellen abgefragt werden. Jedes Skript läuft in einem eigenen, eingeschränkten Prozess und kann sich nur mit den Hosts verbinden, die es angibt; diese Hosts werden vor dem Hinzufügen angezeigt, und das Skript wird erst nach deiner Bestätigung verwendet. Bis zu 10, jedes jederzeit abschalt- oder entfernbar.
+
+- Standardmäßig aus
+- Einstellungen: Labor › Eigene Liedtextquellen
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 349. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 350. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1424,6 +1434,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 349. Gib einen N
 
 - **Automatisch in Songdateien schreiben**: Schreibt beim Abspielen eines lokalen Titels den festgelegten Liedtext in die Datei
 - **Von anderen Apps geschriebene Liedtexte überschreiben**: Der vorhandene Liedtext wird vor dem Ersetzen gesichert
+- **Eigene Liedtextquellen**: Liedtexte mit selbst hinzugefügten Skripten suchen
 
 ### Softwareupdate
 

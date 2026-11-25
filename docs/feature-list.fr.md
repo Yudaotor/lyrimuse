@@ -31,6 +31,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Utiliser les paroles déjà enregistrées par le lecteur](#feature-player-local-lyrics) | Réglages › Lecteur › Autorisations et services › Accès complet au disque |
 | [Privilégier les paroles du fichier](#feature-prefer-local-file-lyrics) | Réglages › Paroles › Source › Privilégier les paroles du fichier |
 | [Écrire les paroles dans les fichiers des morceaux](#feature-lyrics-writeback) | Réglages › Labo › Écrire automatiquement dans les fichiers des morceaux |
+| [Sources de paroles personnalisées](#feature-custom-lyric-sources) | Réglages › Labo › Sources de paroles personnalisées |
 | [Verrouiller les paroles choisies](#feature-lock-hand-picked) | Réglages › Paroles › Source › Verrouiller les paroles choisies |
 | [Traduire si aucune traduction](#feature-machine-translation) | Réglages › Paroles › Langue › Traduire si non fournie |
 | [Couper les lignes longues, joindre les courtes](#feature-split-join-lines) | Réglages › Paroles › Minutage et coupures › Couper les lignes longues |
@@ -152,6 +153,15 @@ Pendant la lecture d’un fichier local MP3, M4A, FLAC, OGG, Opus, WAV ou AIFF, 
 - Désactivée par défaut
 - Réglages : Labo › Écrire automatiquement dans les fichiers des morceaux
 - Réglages : Labo › Écraser les paroles écrites par d’autres apps
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Sources de paroles personnalisées
+
+Une fois activé dans le Labo, vous pouvez ajouter des fichiers JavaScript locaux comme sources de paroles, interrogées avec les sources intégrées. Chaque script s’exécute dans son propre processus restreint et ne peut se connecter qu’aux hôtes qu’il déclare ; ces hôtes sont affichés avant l’ajout, et le script n’est utilisé qu’après votre confirmation. Jusqu’à 10, chacun pouvant être désactivé ou supprimé à tout moment.
+
+- Désactivée par défaut
+- Réglages : Labo › Sources de paroles personnalisées
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 349 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 350 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1424,6 +1434,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 349 au 
 
 - **Écrire automatiquement dans les fichiers des morceaux** : Pendant la lecture d’un morceau local, écrit les paroles retenues dans le fichier
 - **Écraser les paroles écrites par d’autres apps** : Les paroles existantes sont sauvegardées avant d’être remplacées
+- **Sources de paroles personnalisées** : Recherche des paroles avec les scripts que vous ajoutez
 
 ### Mise à jour du logiciel
 

@@ -31,6 +31,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Use the lyrics your player already saved](#feature-player-local-lyrics) | Settings › Player › Permissions & Services › Full Disk Access |
 | [Prefer lyrics from the song file](#feature-prefer-local-file-lyrics) | Settings › Lyrics › Source › Prefer Lyrics from the Song File |
 | [Write lyrics into song files](#feature-lyrics-writeback) | Settings › Labs › Write to Song Files Automatically |
+| [Custom lyrics sources](#feature-custom-lyric-sources) | Settings › Labs › Custom Lyrics Sources |
 | [Lock hand-picked lyrics](#feature-lock-hand-picked) | Settings › Lyrics › Source › Lock Hand-Picked Lyrics |
 | [Translate when none is provided](#feature-machine-translation) | Settings › Lyrics › Language › Translate When None Is Provided |
 | [Split long lines, join short ones](#feature-split-join-lines) | Settings › Lyrics › Timing & Breaks › Split Long Lines |
@@ -152,6 +153,15 @@ While a local MP3, M4A, FLAC, OGG, Opus, WAV or AIFF file is playing, Lyrics Man
 - Off by default
 - Settings: Labs › Write to Song Files Automatically
 - Settings: Labs › Overwrite Lyrics Written by Other Apps
+
+<a id="feature-custom-lyric-sources"></a>
+
+### Custom lyrics sources
+
+Once turned on in Labs, you can add local JavaScript files as lyrics sources that are searched alongside the built-in ones. Each script runs in its own restricted process and can only connect to the hosts it declares; those hosts are listed before you add it, and it is only used after you confirm. Up to 10, and each can be turned off or removed at any time.
+
+- Off by default
+- Settings: Labs › Custom Lyrics Sources
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -966,7 +976,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 349 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 350 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1424,6 +1434,7 @@ Every setting in the Settings window, by where it lives: 349 in all. Type a name
 
 - **Write to Song Files Automatically**: When a local song plays, writes the settled lyrics into its file
 - **Overwrite Lyrics Written by Other Apps**: The existing lyrics are backed up before being replaced
+- **Custom Lyrics Sources**: Look up lyrics with scripts you add yourself
 
 ### Software Update
 

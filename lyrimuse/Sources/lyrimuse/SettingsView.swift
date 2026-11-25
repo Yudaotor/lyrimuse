@@ -209,6 +209,8 @@ enum SettingsSidebarItem: Hashable {
     /// 「实验室」总览页(LabsPage)。住在实验室的几页(`AccountDestination.livesInLabs`)没有自己的侧栏行,
     /// 停在它们上面时侧栏亮的是「实验室」这一行(见 `sidebarSelection`)。
     case labs
+    /// 「实验室 › 自定义歌词来源」列表页(LyricPluginsPage),从实验室页那张卡点进来;侧栏同样亮「实验室」。
+    case lyricPlugins
 }
 
 extension SettingsSidebarItem {
@@ -229,6 +231,7 @@ extension SettingsSidebarItem {
         case .softwareUpdate: self = .softwareUpdate
         case .lastfmSuggestions: self = .lastfmSuggestions
         case .labs: self = .labs
+        case .lyricPlugins: self = .lyricPlugins
         }
     }
 
@@ -244,6 +247,7 @@ extension SettingsSidebarItem {
         case .softwareUpdate: return "software-update"
         case .lastfmSuggestions: return "lastfm-suggestions"
         case .labs: return "labs"
+        case .lyricPlugins: return SettingsDeepLink.lyricPluginsPath
         }
     }
 }
@@ -573,6 +577,7 @@ struct SettingsView: View {
             get: {
                 switch selection {
                 case .account(let destination)? where destination.livesInLabs: return .labs
+                case .lyricPlugins?: return .labs
                 case .softwareUpdate? where !updateBadge.isVisible: return .tab(.about)
                 case .lastfmSuggestions? where suggestions.items.isEmpty: return .account(.lastfm)
                 default: return selection
@@ -620,7 +625,8 @@ struct SettingsView: View {
                 case .tab(.about): AboutSettingsTab()
                 case .softwareUpdate: SoftwareUpdatePage()
                 case .lastfmSuggestions: LastfmSuggestionsPage()
-                case .labs: LabsPage { selection = .account($0) }
+                case .labs: LabsPage(openLyricPlugins: { selection = .lyricPlugins }) { selection = .account($0) }
+                case .lyricPlugins: LyricPluginsPage()
                 case .account(let destination):
                     AccountLinkingTab(destination: destination, onJumpToAccount: { target in
                         selection = .account(target)
@@ -815,6 +821,7 @@ struct SettingsView: View {
         case .softwareUpdate: return L10n.t("软件更新")
         case .lastfmSuggestions: return L10n.t("Last.fm 账号建议")
         case .labs: return L10n.t("实验室")
+        case .lyricPlugins: return L10n.t("自定义歌词来源")
         case nil: return L10n.t("设置")
         }
     }
@@ -6446,7 +6453,7 @@ private struct PlayerSettingsTab: View {
 
     /// 一个网页平台一格:平台图标 + 名字,下面一排配对的浏览器头像和「+」。外壳跟另外两张卡的方块格同一套。
     ///
-    /// 配对了至少一个浏览器就是选中样式 —— "选中"不是一个新的独立开关,而是直接复用"配了/没配"这个状态
+    /// 配对了至少一个浏览器就是选中样式 —— "匹配结果"不是一个新的独立开关,而是直接复用"配了/没配"这个状态
     /// (配对本身就是显式的用户动作)。配对的浏览器无论开没开「自动识别」都会被采纳
     /// (见 MediaControlClient.fetchMultiSelectedSnapshot),所以高亮如实反映"这确实是一个会生效的来源"。
     /// 整格不是一个 `Button`(配对的是一组浏览器,不是单选一个),只有头像和「+」各自可点,所以关掉悬停底。
