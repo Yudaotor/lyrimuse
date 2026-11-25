@@ -482,14 +482,17 @@ func TestLRCLIBProviderMatchesHandwrittenRound(t *testing.T) {
 			},
 		},
 		{
-			name: "标了纯音乐", artist: "Artist", title: "Song", durationSecs: 200,
+			name: "标了纯音乐、搜不出同一版带时间轴的", artist: "Artist", title: "Song", durationSecs: 200,
 			handle: func(r *http.Request, _ int) (int, http.Header, string) {
-				return http.StatusOK, nil, `{"instrumental":true}`
+				if r.URL.Path == "/api/search" {
+					return http.StatusOK, nil, `[]`
+				}
+				return http.StatusOK, nil, `{"trackName":"Song","artistName":"Artist","duration":200,"instrumental":true}`
 			},
-			wantRequests: 1,
+			wantRequests: 2,
 			check: func(t *testing.T, o lrclibRoundOutcome) {
-				if !o.result.instrumental {
-					t.Errorf("应带纯音乐标记:%+v", o.result)
+				if !o.result.instrumental || o.result.matchTitle != "Song" || o.result.srcDur != 200 {
+					t.Errorf("应带纯音乐标记和命中的那一条:%+v", o.result)
 				}
 			},
 		},

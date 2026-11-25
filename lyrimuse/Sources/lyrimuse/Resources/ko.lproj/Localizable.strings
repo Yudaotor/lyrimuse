@@ -156,6 +156,7 @@
 "ISRC 一致" = "ISRC 일치";
 "KKBOX 歌曲 ID 一致" = "KKBOX 노래 ID 일치";
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX, Spotify, Amazon Music, LX Music이 자체적으로 캐시한 가사";
+"LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB가 요청을 거부했습니다(현재 네트워크나 지역이 차단되었을 수 있음). 이 노래에 가사가 없다는 뜻은 아닙니다";
 "Last.fm 上无当天的收听记录" = "Last.fm에 그날의 재생 기록이 없습니다";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm과 Spotify의 연결이 %@에 만료되었으며 Lyrimuse에서도 Spotify가 선택되어 있지 않습니다";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm은 최근 2주 이내의 재생 기록만 받습니다";

@@ -156,6 +156,7 @@
 "ISRC 一致" = "ISRCが一致";
 "KKBOX 歌曲 ID 一致" = "KKBOXの曲IDが一致";
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX、Spotify、Amazon Music、LX Musicが独自にキャッシュした歌詞";
+"LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIBがリクエストを拒否しました（ネットワークまたは地域がブロックされている可能性があります）。この曲に歌詞がないわけではありません";
 "Last.fm 上无当天的收听记录" = "Last.fmにこの日の再生履歴はありません";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fmとSpotifyの接続は%@に期限切れになりました。LyrimuseでもSpotifyにチェックが入っていません";
 "Last.fm 仅接受两周内的收听记录" = "Last.fmは過去2週間以内の再生のみ受け付けます";

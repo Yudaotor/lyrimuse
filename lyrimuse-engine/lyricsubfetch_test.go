@@ -48,7 +48,9 @@ func resetSourceCachesForTest(t *testing.T) {
 	savedLR := lrclibCache
 	lrclibCache = newLyricResultCache[lrclibResult]()
 	lrclibMu.Unlock()
+	lrclibNoneCache.reset()
 	t.Cleanup(func() {
+		lrclibNoneCache.reset()
 		neteaseMu.Lock()
 		neteaseCache = savedNE
 		neteaseMu.Unlock()

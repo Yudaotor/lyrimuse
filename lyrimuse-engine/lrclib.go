@@ -16,18 +16,16 @@ import (
 
 // lrclibLyric 是网易云/QQ 音乐都没能给出逐行歌词时的第三档兜底。LRCLIB(lrclib.net)
 // 是免费、无需 key 的开源逐行 LRC 歌词库，对网易云/QQ 音乐这类中文平台曲库覆盖偏弱的
-// 欧美/R&B 等曲目往往有收录。"拿到时长对得上的逐行歌词"或"确认是纯音乐"的结果照缓存;纯文本、时长对不上的
-// 兜底只在这次的请求都问成了(没有 5xx / 429 / 连不上)时才缓存,查无此歌不缓存,留给下次 enrich 重试。
+// 欧美/R&B 等曲目往往有收录。"拿到时长对得上的逐行歌词"的结果照缓存;纯音乐、纯文本、时长对不上的兜底只在这次的请求
+// 都问成了(没有 5xx / 429 / 拒绝 / 连不上)时才缓存;查无此歌在都问成了时进 lrclibNoneCache(lrclibNoneTTL)。
 // lrclibResult.title/artist/album 是 LRCLIB 收录的这首歌的 trackName/artistName/
 // albumName——纯粹给"搜索候选歌词"弹窗展示用,不参与任何匹配/打分逻辑,取自 /api/get
 // 响应本身(本来就已经查到,只是原来只挑了 syncedLyrics 就把其余字段丢了)。LRCLIB 的
-// API 没有封面图字段,这个来源永远给不出封面,不是没查、是压根不存在。
+// API 没有封面图字段,这个来源永远给不出封面,不是没查、是压根不存在。纯音乐的结果同样带上命中的那一条。
 //
-// instrumental 是 LRCLIB 自己标注的"这首歌是纯音乐"——补上:这个字段
-// 原来读出来就直接丢了(instrumental==true 时跟"这个源压根没查到"返回同一个空结构体
-// 处理),下游"啥都没有"的空状态因此永远只有一种,用户分不清"是真没找到歌词"还是
-// "这首歌本来就没有歌词"。见 fetchScoredLyricCandidatesStreaming 里怎么把这个信号
-// 一路传到 enrichEntry.Instrumental。
+// instrumental 是 LRCLIB 自己标注的"这首歌是纯音乐",一路传到 enrichEntry.Instrumental(见
+// fetchScoredLyricCandidatesStreaming)。这个字段实际多是上传者交的空记录(批量上传工具对没找到词的曲目也发一条),
+// 有人声的歌也有,所以 get 说纯音乐不算结论,照样往下搜(lrclibSearchPastInstrumental)。
 type lrclibResult struct {
 	lyrics, title, artist, album string
 	// yrc / roma:条目 lyricsfile 里的逐字时间转成的 YRC、逐行罗马音(lrclibItemExtras),没有时为空。只跟带时间轴的
@@ -51,13 +49,23 @@ type lrclibResult struct {
 
 var (
 	lrclibMu    sync.Mutex
-	lrclibCache = newLyricResultCache[lrclibResult]() // artist|title|album -> result
+	lrclibCache = newLyricResultCache[lrclibResult]() // lrclibCacheKey -> result
+	// lrclibNoneCache:请求都问成了、查无此歌的结论(lrclibCacheKey),同 QQ 的 qqLyricNoneCache。
+	lrclibNoneCache = newTTLCache[struct{}](lrclibNoneTTL, 1024)
 )
+
+// lrclibNoneTTL:查无的结论留多久。LRCLIB 是社区库,这段时间里刚好有人上传这一首的概率可以忽略。
+const lrclibNoneTTL = 30 * time.Minute
 
 // lrclibProvider 把 lrclibLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
 type lrclibProvider struct{ desc *ProviderDescriptor }
 
 func (p lrclibProvider) Descriptor() *ProviderDescriptor { return p.desc }
+
+// DiagnosedFailure / QueryIndependentFailure:最近一次请求被拒(lrclibRejectedStatus)时交 lrclib_rejected,之后任何一次请求
+// 正常答了(含 404)就清掉。被拒跟检索词无关,补查轮换个写法照样被拒。
+func (p lrclibProvider) DiagnosedFailure() string        { return lrclibLastFailureNow() }
+func (p lrclibProvider) QueryIndependentFailure() string { return lrclibLastFailureNow() }
 
 func (p lrclibProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) SourceResult {
 	r := lrclibLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
@@ -65,29 +73,49 @@ func (p lrclibProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv
 }
 
 func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs float64) lrclibResult {
-	if title == "" {
+	// 歌手空着不发请求:/api/get 的歌手是必填参数,空着必回 400;search 挑选要歌手对得上(lyricSourceArtistMatches 对空歌手
+	// 一条都不认),只拿歌名搜也挑不出来。见 09 章决策 425。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return lrclibResult{}
 	}
-	// 缓存键仍然只用 artist|title|album——durationSecs 只影响 /api/search 那一级挑哪个
-	// 候选,不构成曲目身份;把它并进键里只会让同一首歌因为时长读数的微小抖动反复穿透缓存。
-	key := artist + "|" + title + "|" + album
+	key := lrclibCacheKey(artist, title, album, durationSecs)
 	lrclibMu.Lock()
 	if v, ok := lrclibCache.get(key); ok {
 		lrclibMu.Unlock()
 		return v
 	}
 	lrclibMu.Unlock()
+	if _, ok := lrclibNoneCache.get(key); ok {
+		return lrclibResult{}
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolveLRCLIBLyricForms(ctx, artist, title, album, durationSecs)
-	// 兜底结果是在有请求没问成时退下来的就不缓存:search 那一级被 503 打掉、只剩 get 的纯文本时,缓存下来之后的
-	// 升级重试就再也不问 search 了。
-	if (r.lyrics != "" || r.instrumental) && (lrclibResultRank(r, durationSecs) == lrclibRankSettled || sub.complete(ctx)) {
-		lrclibMu.Lock()
-		lrclibCache.put(key, r)
-		lrclibMu.Unlock()
+	complete := sub.complete(ctx)
+	switch {
+	case r.lyrics != "" || r.instrumental:
+		// 兜底结果是在有请求没问成时退下来的就不缓存:search 那一级被 503 打掉、只剩 get 的纯文本或纯音乐时,缓存下来之后的
+		// 升级重试就再也不问 search 了。
+		if lrclibResultRank(r, durationSecs) == lrclibRankSettled || complete {
+			lrclibMu.Lock()
+			lrclibCache.put(key, r)
+			lrclibMu.Unlock()
+		}
+	case complete:
+		lrclibNoneCache.put(key, struct{}{})
 	}
 	return r
+}
+
+// lrclibCacheKey:artist|title|album 再加一位「本地时长知不知道」。不知道时 get 不带 duration,服务端交最早入库的那条,search
+// 也只取第一个过门的;同一首之后带着时长再问要重新取,不能命中那一份。具体秒数不进键:同一首的时长读数有小抖动,进了键只会
+// 反复穿透缓存。见 09 章决策 425。
+func lrclibCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 // resolveLRCLIBLyricForms:查询词被 searchQueryFields 改过写法(繁体转简体)时,先按原样写法(searchQueryOriginalFrom)
@@ -110,11 +138,14 @@ func resolveLRCLIBLyricForms(ctx context.Context, artist, title, album string, d
 	return first
 }
 
-// lrclibResultRank 给 resolveLRCLIBLyric 的结果排个高低:带时间轴且时长对得上(或明说纯音乐)> 带时间轴 > 纯文本 > 没有。
+// lrclibResultRank 给 resolveLRCLIBLyric 的结果排个高低:带时间轴且时长对得上 > 纯音乐(search 里也没挑出同一版带时间轴的)
+// > 带时间轴 > 纯文本 > 没有。
 func lrclibResultRank(r lrclibResult, durationSecs float64) int {
 	switch {
-	case r.instrumental || (r.lyrics != "" && !r.plainOnly && sourceDurationFits(durationSecs, r.durationSecs)):
+	case r.lyrics != "" && !r.plainOnly && sourceDurationFits(durationSecs, r.durationSecs):
 		return lrclibRankSettled
+	case r.instrumental:
+		return 3
 	case r.lyrics != "" && !r.plainOnly:
 		return 2
 	case r.lyrics != "":
@@ -123,7 +154,7 @@ func lrclibResultRank(r lrclibResult, durationSecs float64) int {
 	return 0
 }
 
-const lrclibRankSettled = 3
+const lrclibRankSettled = 4
 
 // resolveLRCLIBLyric 三级降级,越往后越宽松,一级失败才试下一级(比"整源判没收录"更宽松)。
 //
@@ -154,15 +185,19 @@ const lrclibRankSettled = 3
 // 503 重试(lrclibRequest)与第二种写法那一遍(resolveLRCLIBLyricForms)不在这份预算里,同样受 20s 截止约束:
 // 503 当场就回(约 0.6s),重试只多 1～2s;第二种写法只在查询词被繁转简改过时才查。
 //
-// get 层只在拿到**带时间轴、时长也对得上**(sourceDurationFits;本地或它自报的时长未知时不看)的版本时提前收工,
-// 或者它明说这首是纯音乐。只有纯文本、或者时长明显不对的,先记下来当兜底、照常往下走:search 层可能有同名的
+// get 层只在拿到**带时间轴、时长也对得上**(sourceDurationFits;本地或它自报的时长未知时不看)的版本时提前收工。
+// 只有纯文本、或者时长明显不对的,先记下来当兜底、照常往下走:search 层可能有同名的
 // 带时间轴版本,「带时间戳的一条都挑不出来,才轮到纯文本」(见 lrclibSearch)。search 层也没挑出带时间轴的,
-// 再用这份兜底。
+// 再用这份兜底。get 说纯音乐的不问第二级 get(去掉专辑只会再拿到同一条或同名更早入库的那条),直接按 lrclibSearchPastInstrumental
+// 去搜;挑不出同一版带时间轴的就交 get 那条纯音乐,不退给纯文本。见 09 章决策 425。
 func resolveLRCLIBLyric(ctx context.Context, artist, title, album string, durationSecs float64) lrclibResult {
-	var fallback lrclibResult
+	var fallback, instrumental lrclibResult
 	settled := func(r lrclibResult) bool {
-		if r.instrumental || (r.lyrics != "" && !r.plainOnly && sourceDurationFits(durationSecs, r.durationSecs)) {
+		if r.lyrics != "" && !r.plainOnly && sourceDurationFits(durationSecs, r.durationSecs) {
 			return true
+		}
+		if r.instrumental && !instrumental.instrumental {
+			instrumental = r
 		}
 		if fallback.lyrics == "" && r.lyrics != "" {
 			fallback = r
@@ -172,10 +207,13 @@ func resolveLRCLIBLyric(ctx context.Context, artist, title, album string, durati
 	if r := lrclibGet(ctx, artist, title, album, durationSecs, 8*time.Second); settled(r) {
 		return r
 	}
-	if album != "" {
+	if album != "" && !instrumental.instrumental {
 		if r := lrclibGet(ctx, artist, title, "", durationSecs, 5*time.Second); settled(r) {
 			return r
 		}
+	}
+	if instrumental.instrumental {
+		return lrclibSearchPastInstrumental(ctx, artist, title, album, durationSecs, instrumental, 5*time.Second)
 	}
 	s := lrclibSearch(ctx, artist, title, album, durationSecs, 5*time.Second)
 	if s.instrumental || (s.lyrics != "" && !s.plainOnly) || fallback.lyrics == "" {
@@ -190,7 +228,8 @@ func resolveLRCLIBLyric(ctx context.Context, artist, title, album string, durati
 // Retry-After 等一下再发一次(lrclibOverloadWait),只重试这一次;429 带同样短的 Retry-After 时一样。第一次挂
 // withLyricSourceRetryPending,一次过载应答加它的重试只算熔断的一次失败。见 09 章决策 137、272。
 //
-// 没问成(连不上、5xx、429、重试放弃)记一次 noteLyricSubFetchFailure;404(没收录)和别的 4xx 是问成了。
+// 没问成(连不上、5xx、429、拒绝码 lrclibRejectedStatus、重试放弃)记一次 noteLyricSubFetchFailure;404(没收录)和别的 4xx
+// (400 是参数不对)是问成了。拒绝码另记失败原因 lrclib_rejected,问成了的应答清掉它。
 func lrclibRequest(ctx context.Context, url string, timeout time.Duration, out any) bool {
 	for attempt := 0; ; attempt++ {
 		reqCtx := ctx
@@ -212,10 +251,19 @@ func lrclibRequest(ctx context.Context, url string, timeout time.Duration, out a
 			resp.Body.Close()
 			if !ok {
 				noteLyricSubFetchFailure(ctx)
+			} else {
+				lrclibSetLastFailure("")
 			}
 			return ok
 		}
-		failed := resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests
+		rejected := lrclibRejectedStatus(resp.StatusCode)
+		failed := rejected || resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests
+		switch {
+		case rejected:
+			lrclibSetLastFailure(lyricFailureReasonLRCLIBRejected)
+		case !failed:
+			lrclibSetLastFailure("")
+		}
 		wait, retry := lrclibOverloadWait(resp.StatusCode, resp.Header.Get("Retry-After"))
 		resp.Body.Close()
 		if retry && attempt == 0 {
@@ -228,6 +276,28 @@ func lrclibRequest(ctx context.Context, url string, timeout time.Duration, out a
 			return false // 404(未收录)或其它错误放弃;下次 enrich 短 TTL 到期自然再试
 		}
 	}
+}
+
+// lrclibRejectedStatus:服务器拒绝回答的状态码(没授权、被挡、按法律或地区不给),跟 404 的「没收录」不是一回事。
+func lrclibRejectedStatus(status int) bool {
+	return status == http.StatusUnauthorized || status == http.StatusForbidden || status == http.StatusUnavailableForLegalReasons
+}
+
+var (
+	lrclibLastFailureMu sync.Mutex
+	lrclibLastFailure   string
+)
+
+func lrclibSetLastFailure(reason string) {
+	lrclibLastFailureMu.Lock()
+	lrclibLastFailure = reason
+	lrclibLastFailureMu.Unlock()
+}
+
+func lrclibLastFailureNow() string {
+	lrclibLastFailureMu.Lock()
+	defer lrclibLastFailureMu.Unlock()
+	return lrclibLastFailure
 }
 
 // lrclibUserAgent:LRCLIB 的使用规范要求带上能标识调用方的 User-Agent,链接指向项目现在的仓库。
@@ -312,7 +382,7 @@ func lrclibGet(ctx context.Context, artist, title, album string, durationSecs fl
 		return lrclibResult{}
 	}
 	if out.Instrumental {
-		return lrclibResult{instrumental: true}
+		return lrclibResult{instrumental: true, durationSecs: out.Duration, title: out.TrackName, artist: out.ArtistName, album: out.AlbumName}
 	}
 	if isTimedLRC(out.SyncedLyrics) {
 		ex := lrclibItemExtras(out)
@@ -365,7 +435,71 @@ func lrclibSearchItems(ctx context.Context, artist, title string, timeout time.D
 }
 
 func lrclibSearch(ctx context.Context, artist, title, album string, durationSecs float64, timeout time.Duration) lrclibResult {
-	// 原样标题和去括号裸标题各搜一次,**并发**跑,合并候选后统一挑一条。
+	items := lrclibSearchCandidates(ctx, artist, title, album, durationSecs, timeout)
+	// 带时间戳的候选优先(allowPlainOnly=false,跟旧行为一致);一条都挑不出来才退一步
+	// 认纯文本兜底——不是"两档一起扫、纯文本也能跟带时间戳的候选抢"，是"带时间戳的确实
+	// 一条都没有,才轮到纯文本"(见 lrclibResult.plainOnly 头注)。
+	best, plainOnly := pickLRCLIBSearchResultDetailed(items, artist, title, album, durationSecs, false)
+	if best == nil {
+		best, plainOnly = pickLRCLIBSearchResultDetailed(items, artist, title, album, durationSecs, true)
+	}
+	if best == nil {
+		return lrclibResult{}
+	}
+	if plainOnly {
+		return lrclibResult{lyrics: best.PlainLyrics, plainOnly: true, durationSecs: best.Duration, title: best.TrackName, artist: best.ArtistName, album: best.AlbumName}
+	}
+	return lrclibTimedResult(*best)
+}
+
+// lrclibInstrumentalSameCutSecs:get 说纯音乐时,search 里带时间轴的条目自报时长跟本地时长、跟 get 那条的时长都得差在这么多秒
+// 以内才采用。同 /api/get 的 duration 窗口(服务端只认 ±2 秒)。
+const lrclibInstrumentalSameCutSecs = 2.0
+
+// lrclibSearchPastInstrumental:get 说这首是纯音乐时照样去 search。LRCLIB 的 instrumental 多是上传者交的空记录,同一首带时间轴
+// 的正版常在同一份 search 结果里;真纯音乐的同名带词条目常是别的剪辑版,所以只认自报时长跟本地、跟 get 那条都差在
+// lrclibInstrumentalSameCutSecs 以内的(lrclibSameCut)。本地和 get 那条的时长都不知道时没法核对,不搜。挑不出就交 get 那条纯音乐。
+// 见 09 章决策 425。
+func lrclibSearchPastInstrumental(ctx context.Context, artist, title, album string, durationSecs float64, inst lrclibResult, timeout time.Duration) lrclibResult {
+	anchor := durationSecs
+	if anchor <= 0 {
+		anchor = inst.durationSecs
+	}
+	if anchor <= 0 {
+		return inst
+	}
+	var same []lrclibSearchItem
+	for _, it := range lrclibSearchCandidates(ctx, artist, title, album, durationSecs, timeout) {
+		if lrclibSameCut(it.Duration, durationSecs, inst.durationSecs) {
+			same = append(same, it)
+		}
+	}
+	best, _ := pickLRCLIBSearchResultDetailed(same, artist, title, album, anchor, false)
+	if best == nil {
+		return inst
+	}
+	return lrclibTimedResult(*best)
+}
+
+// lrclibSameCut:自报时长 d 跟本地时长 local、跟另一条的时长 other 都差在 lrclibInstrumentalSameCutSecs 以内;不知道的那一边不看,
+// 两边都不知道、或 d 不知道时不算。
+func lrclibSameCut(d, local, other float64) bool {
+	if d <= 0 || (local <= 0 && other <= 0) {
+		return false
+	}
+	return (local <= 0 || math.Abs(d-local) <= lrclibInstrumentalSameCutSecs) &&
+		(other <= 0 || math.Abs(d-other) <= lrclibInstrumentalSameCutSecs)
+}
+
+// lrclibTimedResult:一条带时间轴的条目交成结果,逐字、罗马音、假名标注从它的 lyricsfile 取。
+func lrclibTimedResult(it lrclibSearchItem) lrclibResult {
+	ex := lrclibItemExtras(it)
+	return lrclibResult{lyrics: attachKanaLine(it.SyncedLyrics, ex.kana), yrc: ex.yrc, roma: ex.roma, durationSecs: it.Duration, title: it.TrackName, artist: it.ArtistName, album: it.AlbumName}
+}
+
+// lrclibSearchCandidates 按 searchTitleVariants 的几种写法并发搜,合并候选,不做挑选。
+func lrclibSearchCandidates(ctx context.Context, artist, title, album string, durationSecs float64, timeout time.Duration) []lrclibSearchItem {
+	// 原样标题和去括号裸标题各搜一次,**并发**跑,合并候选后由调用方统一挑一条。
 	//
 	// 为什么并发而不是再串一级降级:上面 resolveLRCLIBLyric 的三级已经吃掉 8+5+5=18s,
 	// 而 enrich 那边 20s 是**硬**截止(到点就不再读 resultsCh,晚到的结果整轮丢弃,前两级
@@ -393,25 +527,10 @@ func lrclibSearch(ctx context.Context, artist, title, album string, durationSecs
 	// 挑选判定用的始终是**本地原样标题** title,裸标题只是搜索词——放宽的是"拿什么去搜",
 	// 不是"什么算匹配"。合并顺序跟着 searchTitleVariants 走(忽略括号档裸标题在前、严格档
 	// 原样在前),时长同样接近时排在前面的那一档优先(pick 的并列取先到者)。
-	//
-	// 带时间戳的候选优先(allowPlainOnly=false,跟旧行为一致);一条都挑不出来才退一步
-	// 认纯文本兜底——不是"两档一起扫、纯文本也能跟带时间戳的候选抢"，是"带时间戳的确实
-	// 一条都没有,才轮到纯文本"(见 lrclibResult.plainOnly 头注)。
 	if lyricSearchItemsTap != nil {
 		lyricSearchItemsTap("lrclib", artist, title, album, durationSecs, items)
 	}
-	best, plainOnly := pickLRCLIBSearchResultDetailed(items, artist, title, album, durationSecs, false)
-	if best == nil {
-		best, plainOnly = pickLRCLIBSearchResultDetailed(items, artist, title, album, durationSecs, true)
-	}
-	if best == nil {
-		return lrclibResult{}
-	}
-	if plainOnly {
-		return lrclibResult{lyrics: best.PlainLyrics, plainOnly: true, durationSecs: best.Duration, title: best.TrackName, artist: best.ArtistName, album: best.AlbumName}
-	}
-	ex := lrclibItemExtras(*best)
-	return lrclibResult{lyrics: attachKanaLine(best.SyncedLyrics, ex.kana), yrc: ex.yrc, roma: ex.roma, durationSecs: best.Duration, title: best.TrackName, artist: best.ArtistName, album: best.AlbumName}
+	return items
 }
 
 // 曲名判定统一走 match.go 的 lyricTitleAccepted。

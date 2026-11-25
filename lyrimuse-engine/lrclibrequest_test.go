@@ -37,7 +37,9 @@ func withLRCLIBFake(t *testing.T, handle func(r *http.Request) (int, http.Header
 	savedCache := lrclibCache
 	lrclibCache = newLyricResultCache[lrclibResult]()
 	lrclibMu.Unlock()
+	lrclibNoneCache.reset()
 	t.Cleanup(func() {
+		lrclibNoneCache.reset()
 		setSharedHostGuard(savedGuard)
 		setSharedLyricSourceBreaker(savedBreaker)
 		setSharedLyricSourceTransport(savedTransport)
@@ -361,5 +363,119 @@ func TestLRCLIBFallsBackToNormalizedForm(t *testing.T) {
 		if r.lyrics == "" || r.plainOnly || r.artist != "苏打绿" {
 			t.Errorf("%s: 应当用简体查到的带时间轴版本: %+v", c.name, r)
 		}
+	}
+}
+
+// 进程内缓存分时长知不知道:先在时长不知道时取到最早入库的那条(180 秒),之后带着 240 秒再问要重新取,不能命中那一份。
+func TestLRCLIBCacheSeparatesUnknownDuration(t *testing.T) {
+	f := withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) {
+		if r.URL.Path == "/api/get" {
+			if r.URL.Query().Get("duration") == "" {
+				return http.StatusOK, nil, `{"trackName":"Song","artistName":"Artist","albumName":"Album","duration":180,"syncedLyrics":"[00:01.00]old\n[00:02.00]b\n[00:03.00]c"}`
+			}
+			return http.StatusOK, nil, `{"trackName":"Song","artistName":"Artist","albumName":"Album","duration":240,"syncedLyrics":"[00:01.00]right\n[00:02.00]b\n[00:03.00]c"}`
+		}
+		return http.StatusOK, nil, `[]`
+	})
+	a := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 0)
+	b := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 240)
+	if a.durationSecs != 180 || b.durationSecs != 240 || !strings.Contains(b.lyrics, "right") {
+		t.Fatalf("时长知道之后应重新取 240 秒那条:先 %v,后 %v %q", a.durationSecs, b.durationSecs, b.lyrics)
+	}
+	if n := len(f.requests()); n != 2 {
+		t.Errorf("两次各发一次 get,应 2 次请求,实际 %d", n)
+	}
+	// 时长读数的小抖动不穿透缓存。
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 240.3); r.durationSecs != 240 || len(f.requests()) != 2 {
+		t.Errorf("240.3 秒应命中 240 秒那份缓存:%v,请求 %d 次", r.durationSecs, len(f.requests()))
+	}
+}
+
+// 查无此歌:请求都问成了时进 lrclibNoneCache,30 分钟内同一首不再问;有请求没问成的不缓存。
+func TestLRCLIBNotFoundCachedWhenComplete(t *testing.T) {
+	withLRCLIBInstantPause(t)
+	searchStatus := http.StatusServiceUnavailable
+	f := withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) {
+		if r.URL.Path == "/api/get" {
+			return http.StatusNotFound, nil, `{"code":404,"name":"TrackNotFound"}`
+		}
+		if searchStatus != http.StatusOK {
+			return searchStatus, lrclibOverloaded, `{}`
+		}
+		return http.StatusOK, nil, `[]`
+	})
+	lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 200)
+	first := len(f.requests())
+	lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 200)
+	if again := len(f.requests()) - first; again != first {
+		t.Fatalf("search 没问成:第二轮应照样重问 %d 次,实际 %d 次", first, again)
+	}
+	searchStatus = http.StatusOK
+	lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 200)
+	before := len(f.requests())
+	if r := lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 200); r.lyrics != "" || r.instrumental {
+		t.Fatalf("应还是查无:%+v", r)
+	}
+	if n := len(f.requests()) - before; n != 0 {
+		t.Errorf("都问成了的查无结论应缓存,第二轮还发了 %d 次", n)
+	}
+	saved := ttlCacheNow
+	t.Cleanup(func() { ttlCacheNow = saved })
+	ttlCacheNow = func() time.Time { return time.Now().Add(30 * time.Minute) }
+	lrclibLyric(qqRoundCtx(), "Artist", "Song", "Album", 200)
+	if n := len(f.requests()) - before; n != 3 {
+		t.Errorf("满 30 分钟应重新问(两级 get + search 3 次),实际 %d 次", n)
+	}
+	if ttl, limit := lrclibNoneCache.bounds(); ttl != 30*time.Minute || limit != 1024 {
+		t.Errorf("查无缓存应是 30 分钟、1024 条,实际 %v %d", ttl, limit)
+	}
+}
+
+// 歌手为空(含只有空白):一个请求都不发。
+func TestLRCLIBEmptyArtistSendsNothing(t *testing.T) {
+	f := withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) {
+		return http.StatusBadRequest, nil, `{"code":400,"name":"ValidationError"}`
+	})
+	for _, artist := range []string{"", "  "} {
+		if r := lrclibLyric(qqRoundCtx(), artist, "Click C", "", 150); r.lyrics != "" || r.instrumental {
+			t.Errorf("歌手 %q:应交空结果:%+v", artist, r)
+		}
+	}
+	if n := len(f.requests()); n != 0 {
+		t.Errorf("歌手为空不该发请求,实际 %d 次", n)
+	}
+}
+
+// 401 / 403 / 451 是拒绝:记没问成、报 lrclib_rejected,结论不缓存;之后正常答了(含 404)就清掉原因。400 是参数不对,算问成了。
+func TestLRCLIBRejectedStatusIsNotReached(t *testing.T) {
+	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusUnavailableForLegalReasons} {
+		code := status
+		f := withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) { return code, nil, `{}` })
+		lrclibSetLastFailure("")
+		ctx, sub := withLyricSubFetch(qqRoundCtx())
+		lrclibGet(ctx, "Artist", "Song", "", 200, time.Second)
+		if sub.complete(ctx) {
+			t.Errorf("%d:应记没问成", status)
+		}
+		p := lrclibProvider{}
+		if p.DiagnosedFailure() != lyricFailureReasonLRCLIBRejected || p.QueryIndependentFailure() != lyricFailureReasonLRCLIBRejected {
+			t.Errorf("%d:应报 lrclib_rejected,实际 %q", status, p.DiagnosedFailure())
+		}
+		before := len(f.requests())
+		lrclibLyric(qqRoundCtx(), "Artist", "Song", "", 200)
+		if len(f.requests()) == before {
+			t.Errorf("%d:被拒的这一轮不该缓存成查无", status)
+		}
+	}
+	withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) { return http.StatusNotFound, nil, `{}` })
+	lrclibLyric(qqRoundCtx(), "Artist", "Song", "", 200)
+	if got := lrclibLastFailureNow(); got != "" {
+		t.Errorf("404 正常答了,应清掉失败原因,实际 %q", got)
+	}
+	withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) { return http.StatusBadRequest, nil, `{}` })
+	ctx, sub := withLyricSubFetch(qqRoundCtx())
+	lrclibGet(ctx, "Artist", "Song", "", 200, time.Second)
+	if !sub.complete(ctx) || lrclibLastFailureNow() != "" {
+		t.Errorf("400 算问成了、不报原因:complete=%v reason=%q", sub.complete(ctx), lrclibLastFailureNow())
 	}
 }

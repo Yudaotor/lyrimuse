@@ -318306,6 +318306,107 @@
           }
         }
       }
+    },
+    "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB hat die Anfrage abgelehnt (vermutlich ist dein Netzwerk oder deine Region gesperrt). Das heißt nicht, dass der Titel keinen Text hat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB rejected the request (your network or region may be blocked). This doesn’t mean the song has no lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB rechazó la solicitud (puede que tu red o tu región estén bloqueadas). No significa que la canción no tenga letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB a refusé la requête (votre réseau ou votre région est peut-être bloqué). Le morceau a sans doute des paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB ने अनुरोध अस्वीकार कर दिया (शायद आपका नेटवर्क या क्षेत्र ब्लॉक है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB ha rifiutato la richiesta (forse la tua rete o la tua regione è bloccata). Non significa che il brano sia senza testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIBがリクエストを拒否しました（ネットワークまたは地域がブロックされている可能性があります）。この曲に歌詞がないわけではありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB가 요청을 거부했습니다(현재 네트워크나 지역이 차단되었을 수 있음). 이 노래에 가사가 없다는 뜻은 아닙니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O LRCLIB recusou a solicitação (talvez sua rede ou região esteja bloqueada). Isso não significa que a música não tenha letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB отклонил запрос (возможно, ваша сеть или регион заблокированы). Это не значит, что у песни нет текста"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB ปฏิเสธคำขอ (เครือข่ายหรือภูมิภาคของคุณอาจถูกบล็อก) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB isteği reddetti (ağınız veya bölgeniz engellenmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB відхилив запит (можливо, вашу мережу чи регіон заблоковано). Це не означає, що пісня не має тексту"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB từ chối yêu cầu (có thể mạng hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LRCLIB 拒絕了請求（可能是所在網路或地區被攔截），並非這首歌曲無歌詞"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

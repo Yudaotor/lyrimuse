@@ -156,6 +156,7 @@
 "ISRC 一致" = "ISRC aynı";
 "KKBOX 歌曲 ID 一致" = "KKBOX parça kimliği aynı";
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX, Spotify, Amazon Music ve LX Music’in kendi önbelleğe aldığı şarkı sözleri";
+"LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB isteği reddetti (ağınız veya bölgeniz engellenmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez";
 "Last.fm 上无当天的收听记录" = "Last.fm’de o güne ait skroplama yok";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Last.fm’in Spotify bağlantısının süresi %@ tarihinde doldu ve Lyrimuse’da da Spotify işaretli değil";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm yalnızca son iki haftanın dinlemelerini kabul eder";

@@ -182,6 +182,7 @@
 "ISRC 一致" = "ISRC समान";
 "KKBOX 歌曲 ID 一致" = "KKBOX गीत ID समान";
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "KKBOX, Spotify, Amazon Music और LX Music के अपने कैश किए गए बोल";
+"LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB ने अनुरोध अस्वीकार कर दिया (शायद आपका नेटवर्क या क्षेत्र ब्लॉक है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं";
 "Last.fm 上无当天的收听记录" = "Last.fm पर इस दिन का कोई स्क्रॉबल नहीं";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "Spotify से Last.fm के कनेक्शन की अवधि %@ को समाप्त हो गई और Lyrimuse में भी Spotify चुना नहीं गया है";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm सिर्फ़ पिछले दो सप्ताह के प्ले स्वीकार करता है";

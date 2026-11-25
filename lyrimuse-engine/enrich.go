@@ -5502,11 +5502,12 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	applyLineScoreReference(candidates)
 	// 有源说这首是纯音乐时(各源凭什么说见描述符的 Assembly.Instrumental),搭车塞一条 Score:-1 的
 	// 标记进 results——见 Instrumental 字段定义处的注释,不参与打分/排序,不会被 pickLyricCandidate 选中,只是把这个
-	// 信号原样带出这个函数。几个源都这么说时记在 InstrumentalRank 最靠前的那个头上。
+	// 信号原样带出这个函数。几个源都这么说时记在 InstrumentalRank 最靠前的那个头上。标记带上那个源匹配到的是哪一条
+	// (instrumentalMarkerFor),「解析决策」里看得出说纯音乐的是哪条记录。
 	var instrumentalMarker *scoredLyricCandidateResult
 	for _, name := range reg.instrumentalOrder {
 		if assembled[name].instrumental {
-			instrumentalMarker = &scoredLyricCandidateResult{Source: name, Score: -1, Instrumental: true}
+			instrumentalMarker = instrumentalMarkerFor(reg.descriptor(name), raw[name])
 			break
 		}
 	}
@@ -5605,6 +5606,18 @@ const (
 //     免得日后哪个源的判据松了就冒出两条打架的结论)。
 //
 // 源序按联网源名单(reg 的)固定,跟别处一样确定且可复现,不跟到达顺序走。raw 是摊平过的(unpackSourceResults)。
+// instrumentalMarkerFor:d 这个源说纯音乐时搭车的那条标记,带上它匹配到的歌名、歌手,描述符读专辑、自报曲长的再带上这两样。
+func instrumentalMarkerFor(d *ProviderDescriptor, r lyricSourceResult) *scoredLyricCandidateResult {
+	m := &scoredLyricCandidateResult{Source: d.Name, Score: -1, Instrumental: true, Title: r.matchTitle, Artist: r.matchArtist}
+	if d.Assembly != nil && d.Assembly.Reads.has(fieldAlbum) {
+		m.Album = r.matchAlbum
+	}
+	if d.Assembly != nil && d.Assembly.Reads.has(fieldSourceDuration) {
+		m.SourceReportedDurationSecs = r.srcDur
+	}
+	return m
+}
+
 func noLyricsMarkers(reg *lyricProviderRegistry, raw map[string]lyricSourceResult, instrumental *scoredLyricCandidateResult) []scoredLyricCandidateResult {
 	var out []scoredLyricCandidateResult
 	for _, source := range reg.networkNames {

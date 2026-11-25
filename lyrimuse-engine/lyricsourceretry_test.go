@@ -112,7 +112,7 @@ func TestLRCLIBFallbackCachedOnlyWhenComplete(t *testing.T) {
 			t.Fatalf("%s: 应退回纯文本: %+v", c.name, r)
 		}
 		lrclibMu.Lock()
-		_, cached := lrclibCache.get("Artist|Song|Album")
+		_, cached := lrclibCache.get(lrclibCacheKey("Artist", "Song", "Album", 200))
 		lrclibMu.Unlock()
 		if cached != c.wantCached {
 			t.Errorf("%s: 缓存了 = %v,期望 %v", c.name, cached, c.wantCached)

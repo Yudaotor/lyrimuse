@@ -664,6 +664,8 @@ struct LyricsDecisionSheet: View {
             if row.core.isInstrumentalMarker {
                 lines.append(sourceDisplayName(c.source) + " · " + L10n.t("纯音乐"))
                 lines.append(L10n.t("该源标记此曲为纯音乐，未参与评分"))
+                let matched = matchedText(c)
+                if !matched.isEmpty { lines.append(matched) }
                 continue
             }
             if row.core.isNoLyricsMarker {

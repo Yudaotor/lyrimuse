@@ -182,6 +182,7 @@
 "ISRC 一致" = "Même ISRC";
 "KKBOX 歌曲 ID 一致" = "Même ID de morceau KKBOX";
 "KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的歌词" = "Paroles mises en cache par KKBOX, Spotify, Amazon Music et LX Music eux-mêmes";
+"LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "LRCLIB a refusé la requête (votre réseau ou votre région est peut-être bloqué). Le morceau a sans doute des paroles";
 "Last.fm 上无当天的收听记录" = "Last.fm n’a aucun scrobble pour ce jour";
 "Last.fm 与 Spotify 的连接已于 %@ 过期，Lyrimuse 中也未勾选 Spotify" = "La connexion de Last.fm à Spotify a expiré le %@, et Spotify n’est pas coché dans Lyrimuse non plus";
 "Last.fm 仅接受两周内的收听记录" = "Last.fm n’accepte que les écoutes des deux dernières semaines";
