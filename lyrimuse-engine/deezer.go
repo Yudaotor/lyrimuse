@@ -107,8 +107,6 @@ const (
 	// deezerTrackAPI:曲目端点。这里只用它的 /isrc:<ISRC> 形式(按录音直取,见 deezerTrackByISRC)。
 	deezerTrackAPI = "https://api.deezer.com/track"
 	deezerPipeAPI  = "https://pipe.deezer.com/api"
-	// deezerScoreDurationTolerance 跟别的源的时长闸门(match.go 的 0.25)取同一个值。
-	deezerScoreDurationTolerance = 0.25
 	// deezerMaxCandidatesToFetch:通过身份闸后最多拉几条歌词。Deezer 排序可信、原版通常
 	// 就是第一条,3 条足够覆盖"第一条恰好没词"的情况——理由同 migu,不必像 kuwo 拉 5 条。
 	deezerMaxCandidatesToFetch = 3
@@ -376,11 +374,11 @@ func deezerCandidateScore(t deezerTrack, artist, title, album string, durationSe
 		if d <= 0 {
 			return score // 时长未知,没法比对,不加不扣
 		}
-		diff := math.Abs(d-durationSecs) / durationSecs
-		if diff > deezerScoreDurationTolerance {
+		// 时长闸用打分层判「另一次录音」的同一把尺子(sourceDurationFits),同 ISRC 直取那条。见 09 章决策 446。
+		if !sourceDurationFits(durationSecs, d) {
 			return -1
 		}
-		score += int((1 - diff) * 50)
+		score += int((1 - math.Abs(d-durationSecs)/durationSecs) * 50)
 	}
 	return score
 }

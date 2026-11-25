@@ -110,8 +110,6 @@ const (
 	// applemusicStorefrontsURL:各区的元数据(默认语言、支持的语言),见 applemusicStorefrontEnglishTag。
 	applemusicStorefrontsURL = "https://amp-api.music.apple.com/v1/storefronts/"
 	applemusicHTTPTimeout    = 8 * time.Second
-	// applemusicScoreDurationTolerance 跟别的源的时长闸门(match.go 的 0.25)取同一个值。
-	applemusicScoreDurationTolerance = 0.25
 	// applemusicMaxCandidatesToFetch:通过身份闸后最多拉几条。Apple 的 catalog search
 	// 排序非常可信(原版几乎总是第一条,实测),3 条足够覆盖"第一条恰好没词"——理由同 deezer。
 	applemusicMaxCandidatesToFetch = 3
@@ -997,11 +995,11 @@ func applemusicCandidateScore(s applemusicSong, artist, title, album string, dur
 		if d <= 0 {
 			return score // 时长未知,没法比对,不加不扣
 		}
-		diff := math.Abs(d-durationSecs) / durationSecs
-		if diff > applemusicScoreDurationTolerance {
+		// 时长闸同 ISRC 直取、本机曲库那两条路(sourceDurationFits)。见 09 章决策 446。
+		if !sourceDurationFits(durationSecs, d) {
 			return -1
 		}
-		score += int((1 - diff) * 50)
+		score += int((1 - math.Abs(d-durationSecs)/durationSecs) * 50)
 	}
 	return score
 }

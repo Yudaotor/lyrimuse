@@ -1,0 +1,325 @@
+{
+ "data": [
+  {
+   "id": 977948,
+   "title": "I Want to Know What Love Is (2008 Remaster)",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "(2008 Remaster)",
+   "isrc": "USAT20802340",
+   "duration": 301,
+   "artist": {
+    "id": 2310,
+    "name": "Foreigner"
+   },
+   "album": {
+    "id": 108852,
+    "title": "No End in Sight: The Very Best of Foreigner"
+   }
+  },
+  {
+   "id": 675818,
+   "title": "I Want to Know What Love Is (1999 Remaster)",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "(1999 Remaster)",
+   "isrc": "USAT29900662",
+   "duration": 304,
+   "artist": {
+    "id": 2310,
+    "name": "Foreigner"
+   },
+   "album": {
+    "id": 81722,
+    "title": "Agent Provocateur"
+   }
+  },
+  {
+   "id": 4299360232,
+   "title": "I Want to Know What Love Is (Lab Edition)",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "(Lab Edition)",
+   "isrc": "USSM12604759",
+   "duration": 233,
+   "artist": {
+    "id": 794548,
+    "name": "Labrinth"
+   },
+   "album": {
+    "id": 1101869832,
+    "title": "I Want to Know What Love Is (Lab Edition)"
+   }
+  },
+  {
+   "id": 3762766552,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "SE3EM1600402",
+   "duration": 247,
+   "artist": {
+    "id": 4506238,
+    "name": "Amason"
+   },
+   "album": {
+    "id": 893407802,
+    "title": "California Airport Love"
+   }
+  },
+  {
+   "id": 3335632741,
+   "title": "I Want To Know What Love Is",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "",
+   "isrc": "NLYK92500131",
+   "duration": 168,
+   "artist": {
+    "id": 1249134,
+    "name": "Coral Reef"
+   },
+   "album": {
+    "id": 746208591,
+    "title": "I Want To Know What Love Is"
+   }
+  },
+  {
+   "id": 4363493841,
+   "title": "I Want To Know What Love Is",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "",
+   "isrc": "USM952600017",
+   "duration": 219,
+   "artist": {
+    "id": 372617,
+    "name": "Boyce Avenue"
+   },
+   "album": {
+    "id": 1127637751,
+    "title": "I Want To Know What Love Is"
+   }
+  },
+  {
+   "id": 74490758,
+   "title": "I Want to Know What Love Is (Live at Swr1)",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "(Live at Swr1)",
+   "isrc": "DEH841400012",
+   "duration": 366,
+   "artist": {
+    "id": 2310,
+    "name": "Foreigner"
+   },
+   "album": {
+    "id": 7357460,
+    "title": "An Acoustic Evening with Foreigner (Live at Swr1)"
+   }
+  },
+  {
+   "id": 75768197,
+   "title": "I Want To Know What Love Is",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "",
+   "isrc": "USCRB0302130",
+   "duration": 341,
+   "artist": {
+    "id": 316973,
+    "name": "Wynonna Judd"
+   },
+   "album": {
+    "id": 7505900,
+    "title": "What The World Needs Now Is Love"
+   }
+  },
+  {
+   "id": 2594230152,
+   "title": "I Want To Know What Love Is",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "",
+   "isrc": "QZW9M2336348",
+   "duration": 311,
+   "artist": {
+    "id": 315020,
+    "name": "Liga Joe"
+   },
+   "album": {
+    "id": 526263402,
+    "title": "Flashbacks, Vol. 1"
+   }
+  },
+  {
+   "id": 3243302331,
+   "title": "I Want to Know What Love Is (Bootleg Mix)",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "(Bootleg Mix)",
+   "isrc": "CH3132419671",
+   "duration": 243,
+   "artist": {
+    "id": 157656,
+    "name": "Dinka"
+   },
+   "album": {
+    "id": 716237661,
+    "title": "I Want to Know What Love Is"
+   }
+  },
+  {
+   "id": 2932933,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "AUSM09700156",
+   "duration": 381,
+   "artist": {
+    "id": 7775,
+    "name": "Tina Arena"
+   },
+   "album": {
+    "id": 285277,
+    "title": "The Best & Le Meilleur"
+   }
+  },
+  {
+   "id": 1161009642,
+   "title": "I Want To Know What Love Is",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "",
+   "isrc": "GBAHT2000932",
+   "duration": 270,
+   "artist": {
+    "id": 131767,
+    "name": "Mica Paris"
+   },
+   "album": {
+    "id": 190030942,
+    "title": "Gospel"
+   }
+  },
+  {
+   "id": 3208747511,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "QZN882527033",
+   "duration": 241,
+   "artist": {
+    "id": 12781353,
+    "name": "Juliana Marques"
+   },
+   "album": {
+    "id": 705080451,
+    "title": "I Love You Seresta"
+   }
+  },
+  {
+   "id": 3260334191,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "DECE72500542",
+   "duration": 198,
+   "artist": {
+    "id": 6573967,
+    "name": "YouNotUs"
+   },
+   "album": {
+    "id": 721565121,
+    "title": "I Want to Know What Love Is"
+   }
+  },
+  {
+   "id": 128474711,
+   "title": "I Want to Know What Love Is (feat. Nate Ruess)",
+   "title_short": "I Want to Know What Love Is (feat. Nate Ruess)",
+   "title_version": "",
+   "isrc": "USAT21602108",
+   "duration": 270,
+   "artist": {
+    "id": 2310,
+    "name": "Foreigner"
+   },
+   "album": {
+    "id": 13571011,
+    "title": "I Want to Know What Love Is (feat. Nate Ruess)"
+   }
+  },
+  {
+   "id": 1789022577,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "USA2P1334303",
+   "duration": 273,
+   "artist": {
+    "id": 65834,
+    "name": "Lucky Dube"
+   },
+   "album": {
+    "id": 326886757,
+    "title": "Love Songs"
+   }
+  },
+  {
+   "id": 899940912,
+   "title": "I Want To Know What Love Is (BLOND:ISH Sunrise Jungle Rework)",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "(BLOND:ISH Sunrise Jungle Rework)",
+   "isrc": "NLZ542000225",
+   "duration": 228,
+   "artist": {
+    "id": 2310,
+    "name": "Foreigner"
+   },
+   "album": {
+    "id": 135614312,
+    "title": "I Want To Know What Love Is (BLOND:ISH Sunrise Jungle Rework)"
+   }
+  },
+  {
+   "id": 581279782,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "USAT21811075",
+   "duration": 291,
+   "artist": {
+    "id": 2310,
+    "name": "Foreigner"
+   },
+   "album": {
+    "id": 77884872,
+    "title": "80s Symphonic"
+   }
+  },
+  {
+   "id": 2968273851,
+   "title": "I Want To Know What Love Is",
+   "title_short": "I Want To Know What Love Is",
+   "title_version": "",
+   "isrc": "SEVVQ1700101",
+   "duration": 248,
+   "artist": {
+    "id": 9691,
+    "name": "Ane Brun"
+   },
+   "album": {
+    "id": 635428721,
+    "title": "Portrayals"
+   }
+  },
+  {
+   "id": 536164,
+   "title": "I Want to Know What Love Is",
+   "title_short": "I Want to Know What Love Is",
+   "title_version": "",
+   "isrc": "AUSM09700156",
+   "duration": 381,
+   "artist": {
+    "id": 7775,
+    "name": "Tina Arena"
+   },
+   "album": {
+    "id": 71302,
+    "title": "Un Autre Univers/In Deep"
+   }
+  }
+ ],
+ "total": 20
+}

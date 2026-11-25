@@ -1,0 +1,47 @@
+{
+ "results": {
+  "songs": {
+   "data": [
+    {
+     "id": "296066937",
+     "type": "songs",
+     "attributes": {
+      "name": "Sonjas Sang Til Julestjernen",
+      "artistName": "Hanne Krogh",
+      "albumName": "God Jul: Hannes Beste Julesanger",
+      "durationInMillis": 122693,
+      "isrc": "NOX9X3235510",
+      "hasLyrics": true,
+      "hasTimeSyncedLyrics": true
+     }
+    },
+    {
+     "id": "296087852",
+     "type": "songs",
+     "attributes": {
+      "name": "Sonjas Sang Til Julestjernen",
+      "artistName": "Hanne Krogh",
+      "albumName": "Julens Vakreste",
+      "durationInMillis": 120333,
+      "isrc": "NOX9X3042103",
+      "hasLyrics": true,
+      "hasTimeSyncedLyrics": true
+     }
+    },
+    {
+     "id": "1519792294",
+     "type": "songs",
+     "attributes": {
+      "name": "Sonjas Sang Til Julestjernen",
+      "artistName": "Hanne Krogh",
+      "albumName": "Barnas Nasjonalskatt",
+      "durationInMillis": 117300,
+      "isrc": "NOJLA1004030",
+      "hasLyrics": true,
+      "hasTimeSyncedLyrics": true
+     }
+    }
+   ]
+  }
+ }
+}
