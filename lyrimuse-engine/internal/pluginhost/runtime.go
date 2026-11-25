@@ -140,8 +140,9 @@ func (h *jsHost) settle(owner *call, err error) {
 		h.s.diag("uncaught exception outside the plugin's entry points: %s", truncateUTF8(exception.Error(), 300))
 	case errors.As(err, &internal):
 		h.s.diag("%v", internal)
-		h.s.finish(owner, errorLine(owner.id.raw, rpcError{Code: codeInternalError, Message: "plugin-host internal error"}), true)
-		h.dropRuntime()
+		h.discardRuntime(func(c *call) []byte {
+			return errorLine(c.id.raw, rpcError{Code: codeInternalError, Message: "plugin-host internal error"})
+		})
 	}
 }
 
@@ -151,10 +152,7 @@ func (h *jsHost) checkMemory() {
 	if !h.s.memExceeded.Load() {
 		return
 	}
-	for _, c := range h.s.activeCalls() {
-		h.s.finish(c, resourceLine(c, "memory", "the plugin used too much memory"), true)
-	}
-	h.dropRuntime()
+	h.discardRuntime(func(c *call) []byte { return resourceLine(c, "memory", "the plugin used too much memory") })
 	runtime.GC()
 	debug.FreeOSMemory()
 	if heap := heapObjectsBytes(); heap >= h.s.lim.heapSoftBytes {
@@ -163,6 +161,15 @@ func (h *jsHost) checkMemory() {
 		return
 	}
 	h.s.memExceeded.Store(false)
+}
+
+// discardRuntime 作废 runtime,在途调用(都在这个 runtime 里)一律按 line 应答。只调 dropRuntime 的话,别的在途调用的
+// 定时器和宿主应答被丢掉,要等截止定时器才应答超时。
+func (h *jsHost) discardRuntime(line func(*call) []byte) {
+	for _, c := range h.s.activeCalls() {
+		h.s.finish(c, line(c), true)
+	}
+	h.dropRuntime()
 }
 
 // dropRuntime 作废 runtime:模块状态清空,下一次调用用留着的脚本全文重建。

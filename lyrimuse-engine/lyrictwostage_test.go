@@ -852,3 +852,28 @@ func TestTwoStageFailureReporting(t *testing.T) {
 		t.Error("Descriptor 交的是构造时给的描述符")
 	}
 }
+
+// 前台在两个名额都空着时一律拿只给前台的那个,共用的留给后台;两个都被前台占了,后台等到 ctx 结束。
+func TestTwoStageSlotsForegroundPrefersReservedSlot(t *testing.T) {
+	for i := 0; i < 64; i++ {
+		s := newTwoStageSlots()
+		release := s.acquire(context.Background(), false)
+		if release == nil || len(s.foreground) != 1 || len(s.shared) != 0 {
+			t.Fatalf("第 %d 次:前台应拿只给前台的名额,foreground=%d shared=%d", i, len(s.foreground), len(s.shared))
+		}
+		bg := s.acquire(context.Background(), true)
+		if bg == nil || len(s.shared) != 1 {
+			t.Fatalf("第 %d 次:后台应拿到共用名额", i)
+		}
+		bg()
+		release()
+	}
+	s := newTwoStageSlots()
+	s.acquire(context.Background(), false)
+	s.acquire(context.Background(), false)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if s.acquire(ctx, true) != nil {
+		t.Error("两个名额都被占时后台应等到 ctx 结束、返回 nil")
+	}
+}

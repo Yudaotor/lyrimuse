@@ -274,13 +274,15 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 
 // forgetPluginSourceState 清掉一个不再登记的插件按源名留在出站这一层的东西:熔断器里的冷却和失败计数、出站闸里带它
 // 标签的接口熔断 / 后台暂停、小时额度(连同额度文件里的记录)、在途名额通道,再把插件传输层的空闲连接关掉。
-func forgetPluginSourceState(source string) {
+// 返回额度文件里有没有删掉它那一份(出站闸没接额度文件时恒为 false)。
+func forgetPluginSourceState(source string) (budgetFileRewritten bool) {
 	sharedLyricSourceBreaker().forgetSource(source)
 	guard := sharedHostGuard()
 	guard.forgetTaggedSource(source)
-	guard.forgetSourceBudget(source)
+	budgetFileRewritten = guard.forgetSourceBudget(source)
 	forgetLyricSourceSlots(source)
 	pluginHTTPTransport.CloseIdleConnections()
+	return budgetFileRewritten
 }
 
 // shutDownLocked 把这一层收干净:登记的插件全撤、进程全收、状态文件删掉。forget 为 true 时(总开关被关)连同各插件

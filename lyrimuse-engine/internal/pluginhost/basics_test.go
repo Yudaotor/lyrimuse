@@ -755,3 +755,24 @@ func TestRunStateInterruptPending(t *testing.T) {
 		t.Fatal("这一段跑完之后不算")
 	}
 }
+
+// 运行中作废 runtime(内部错误、内存超限)一律经 discardRuntime:同一个 runtime 里别的在途调用当场应答,不等截止定时器。
+// 内存超限那一路的行为由 TestMemorySoftLimitDiscardsTheRuntimeAndTheNextCallRebuildsIt 覆盖;内部错误造不出来,这里钉住两处都走它。
+func TestRuntimeDiscardAnswersEveryActiveCall(t *testing.T) {
+	t.Parallel()
+	source, err := os.ReadFile("runtime.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fn := range []string{"func (h *jsHost) settle(", "func (h *jsHost) checkMemory("} {
+		start := strings.Index(string(source), fn)
+		if start < 0 {
+			t.Fatalf("runtime.go 里没有 %s", fn)
+		}
+		body := string(source[start:])
+		body = body[:strings.Index(body, "\n}\n")]
+		if !strings.Contains(body, "h.discardRuntime(") || strings.Contains(body, "h.dropRuntime()") {
+			t.Errorf("%s 作废 runtime 应经 discardRuntime、不直接 dropRuntime", fn)
+		}
+	}
+}

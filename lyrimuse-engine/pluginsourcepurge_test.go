@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -571,5 +572,28 @@ func TestReloadFeaturesNowSkipsTheThrottle(t *testing.T) {
 	reloadFeaturesNow()
 	if features().LyricPlugins.On["com.example.lyrics"] || !features().LyricPlugins.Enabled {
 		t.Errorf("当场重读之后该是新的开关:%+v", features().LyricPlugins)
+	}
+}
+
+// 常驻引擎里出站闸接着额度文件:forgetPluginSourceState 删掉文件里那一份并如实交回,删插件那条日志才不会写成 false。
+func TestForgetPluginSourceStateReportsTheBudgetFileRecord(t *testing.T) {
+	saved := sharedHostGuard()
+	t.Cleanup(func() { setSharedHostGuard(saved) })
+	path := filepath.Join(t.TempDir(), "budget.json")
+	now := time.Now().UnixMilli()
+	if err := os.WriteFile(path, []byte(fmt.Sprintf(`{"%s":[%d],"deezer":[%d]}`, purgeSource, now, now)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g := newHostGuard(time.Now)
+	g.useSourceBudgetFile(path)
+	setSharedHostGuard(g)
+	if !forgetPluginSourceState(purgeSource) {
+		t.Fatal("额度文件里有它那一份,应交回已删")
+	}
+	if forgetPluginSourceState(purgeSource) {
+		t.Error("已经删过,应交回没删")
+	}
+	if raw, _ := os.ReadFile(path); strings.Contains(string(raw), purgeSource) || !strings.Contains(string(raw), "deezer") {
+		t.Errorf("只去掉它那一份:%s", raw)
 	}
 }

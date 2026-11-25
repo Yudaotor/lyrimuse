@@ -135,8 +135,9 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 	nudgeEnrichPush()
 	sidecars := scrub.decisionSidecars()
 	pres := scrub.songSharePres()
-	forgetPluginSourceState(source)
-	budget := forgetSourceBudgetFile(configFilePath(clientName+"-source-budget.json"), source)
+	// 常驻引擎里出站闸接着额度文件,第一步就删掉了;一次性子命令没接,要自己删。
+	budget := forgetPluginSourceState(source)
+	budget = forgetSourceBudgetFile(configFilePath(clientName+"-source-budget.json"), source) || budget
 	stats := forgetLyricSourceStats(scrub)
 	log.Printf("plugin source purge: %s: reset %d entries (%d songs) for a new match, scrubbed %d, removed %d lyrics files; "+
 		"rewrote %d decision files and %d sync snapshots; hourly budget record removed: %v, stats removed: %v",

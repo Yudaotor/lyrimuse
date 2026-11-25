@@ -279,11 +279,18 @@ func newTwoStageSlots() twoStageSlots {
 	return twoStageSlots{shared: make(chan struct{}, 1), foreground: make(chan struct{}, 1)}
 }
 
-// acquire 等一个名额,ctx 先结束返回 nil。返回的函数还名额。
+// acquire 等一个名额,ctx 先结束返回 nil。返回的函数还名额。前台先不阻塞地试只给前台的那个:两个都空着时 select 随机挑,
+// 挑中共用的那个会让后台白等。
 func (s twoStageSlots) acquire(ctx context.Context, background bool) (release func()) {
 	foreground := s.foreground
 	if background {
 		foreground = nil
+	} else {
+		select {
+		case foreground <- struct{}{}:
+			return func() { <-s.foreground }
+		default:
+		}
 	}
 	select {
 	case foreground <- struct{}{}:
