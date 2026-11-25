@@ -556,13 +556,10 @@ func corroboratedEndings(candidates []lyricCandidate, durationSecs float64) map[
 // sourceDurationOff 完全一致(偏差 >12% 就是另一次录音,分母取较大者),任一边不知道时长时不下结论
 // (返回 true)。
 //
-// 提出来给**检索层挑选**用(kugou pickKugouSearchCandidate / qq qqPickCandidate*):
-// 检索时若"标题精确同名"压倒一切、专辑分和时长只在同名档内部才比,会挑到同名但
-// 完全不同版本(如完整版 vs 节选版)的候选,挑回来的候选到打分层立刻吃
-// durationOvershoot -700 + sourceDurationOff -400 变成 1 分,而 1 分 ≥ 0 照样被采用。
-// 网易云的 pick 早在 v8 就有"时长 ≤1% + 专辑亲和"的锚定档,所以它选对了;这里把"自报曲长偏差
-// >12%"直接当**第一排序键**(对不上的排到所有对得上的后面,标题档只在同一组内部再比):打分层
-// 既然已经把 >12% 判成另一次录音,检索层还把这样的候选挑回来就是白跑一趟。
+// 提出来给**检索层挑选**用:酷狗(kugouOriginalGate)、汽水、酷我、Deezer、Apple Music 和各家本机曲库拿它当闸,对不上的
+// 不收(09 章决策 441、446、448);QQ(qqPickCandidate*)拿它当第一排序键,对不上的排到对得上的后面,一条对得上的都没有时
+// 照样挑。打分层既然已经把 >12% 判成另一次录音,检索层还把这样的候选挑回来,到打分层吃 sourceDurationOff −400,
+// 有逐字、互证时照样当冠军。
 func sourceDurationFits(localSecs, sourceSecs float64) bool {
 	if localSecs <= 0 || sourceSecs <= 0 {
 		return true

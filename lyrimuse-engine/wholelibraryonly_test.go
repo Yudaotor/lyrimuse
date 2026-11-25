@@ -52,6 +52,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 		"Lyrimuse测试|底分另一版|测试专辑": entry("lrclib", sung, lyricScoreFloor, dec("lrclib", lyricScoreFloor, 200, 200,
 			[]scoreTerm{{Kind: scoreTermVersionTags, Points: -300}}, "qq")),
 		"Lyrimuse测试|名字检索时长|测试专辑": entry("deezer", sung, 300, dec("deezer", 300, 376.853, 304, nil, "lrclib")),
+		"Lyrimuse测试|酷狗汽水时长|测试专辑": entry("kugou", sung, 300, dec("kugou", 300, 376.853, 305, nil, "lrclib")),
 	}
 	withEnrichCache(t, entries)
 	for _, name := range []struct {
@@ -64,6 +65,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 		{migrationCreditOnlyLyrics, migrationCreditOnlyLyricsVersion},
 		{migrationLowConfidenceLyrics, migrationLowConfidenceLyricsVersion},
 		{migrationNameSearchDurationMismatch, migrationNameSearchDurationMismatchVersion},
+		{migrationKugouSodaDurationMismatch, migrationKugouSodaDurationMismatchVersion},
 	} {
 		markMigrationDone(name.n, name.v)
 	}
@@ -97,6 +99,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 		resetCreditOnlyLyrics()
 		demoteLowConfidenceLyrics()
 		resetNameSearchDurationMismatchLyrics()
+		resetKugouSodaDurationMismatchLyrics()
 	}
 	runWholeLibraryOnlyMigrations()
 
@@ -114,7 +117,7 @@ func TestWholeLibraryOnlyMigrationsKeepHandEditedLyricsFiles(t *testing.T) {
 	}
 	disk := readMigrationStateForTest(t, statePath)
 	for _, n := range []string{migrationMachineGeneratedLyrics, migrationKuwoUncorroboratedLyrics, migrationKuwoDurationMismatch,
-		migrationCreditOnlyLyrics, migrationLowConfidenceLyrics, migrationNameSearchDurationMismatch} {
+		migrationCreditOnlyLyrics, migrationLowConfidenceLyrics, migrationNameSearchDurationMismatch, migrationKugouSodaDurationMismatch} {
 		if disk[n] == 0 {
 			t.Errorf("%s 补扫时没扫,水位也要写回磁盘(不然下次启动全库重跑、照样清掉): %v", n, disk)
 		}

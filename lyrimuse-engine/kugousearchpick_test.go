@@ -26,8 +26,7 @@ func TestPickKugouSearchCandidate(t *testing.T) {
 	})
 
 	t.Run("标题档位:normLoose 精确同名压过剥括号档,与出现顺序无关", func(t *testing.T) {
-		// 两条自报时长都跟本地对得上(≤12%),比的才是标题档——自报曲长是第一排序键,
-		// 原来这里精确同名那条写的 999 秒会先被时长键排到后面(见下一个用例),所以改成 275。
+		// 两条自报时长都跟本地对得上(≤12%),比的才是标题档——自报曲长对不上的过不了闸门(见下一个用例)。
 		songs := []kugouSong{
 			{Hash: "A", SongName: "简单爱 (别的场次)", SingerName: "周杰伦", Duration: 273},
 			{Hash: "B", SongName: "简单爱 (Live)", SingerName: "周杰伦", Duration: 275},
@@ -41,8 +40,8 @@ func TestPickKugouSearchCandidate(t *testing.T) {
 	// ,现象是 PRINCE《319》"搜不到"。本地是《The VERSACE Experience (PRELUDE 2 GOLD)》里
 	// 88 秒的 X-cerpt 节选版;酷狗搜索结果里正主「319 (X-cerpt)」88s 排第 2,但第 1 条是
 	// 《The Gold Experience》185 秒的完整版「319」——标题精确同名压过一切,挑回去到打分层立刻吃
-	// durationOvershoot -700 + sourceDurationOff -400 变 1 分,而 1 分照样被采用。现在自报曲长对不上
-	// (>12%,与 sourceDurationOff 同口径)的排到所有对得上的后面,标题档只在同一组内比。
+	// durationOvershoot -700 + sourceDurationOff -400 变 1 分,而 1 分照样被采用。自报曲长对不上
+	// (>12%,与 sourceDurationOff 同口径)的过不了闸门(09 章决策 448)。
 	// 字符串与时长全部取自真实搜索结果。
 	t.Run("自报曲长对不上的精确同名不再压过对得上的剥括号版(PRINCE《319》X-cerpt)", func(t *testing.T) {
 		songs := []kugouSong{

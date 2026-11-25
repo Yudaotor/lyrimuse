@@ -435,7 +435,7 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 	// 一条都收不下,不是 kugouGet 报错——必须靠 chosen==nil 才能发现,不能只在 err != nil
 	// 时才换词。详见 searchTitleVariants 的注释。第二跳(krcs 查 KRC 候选)身份是 hash 认的,keyword 照样
 	// 去掉编号那几层(lyricQueryTitle):带着重录年份这类后缀,同一个 hash 也可能一条候选都不回。
-	var chosen, held *kugouSong
+	var chosen *kugouSong
 	// pool:前 kugouSearchPrimaryItems 条都挑不出时给后备闸的整页;siblings:各次搜索的前几条连同 Group,挑中那条没词时从这里找兄弟条目。
 	var pool, siblings []kugouSong
 	searched := false
@@ -453,14 +453,6 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 			lyricSearchItemsTap("kugou", artist, title, album, durationSecs, primary)
 		}
 		chosen = pickKugouSearchCandidate(primary, artist, title, album, durationSecs)
-		// 歌名带编号时完整歌名排在最前面(searchTitleVariants);它搜回来挑中的那条自报时长对不上时先记着,接着试去掉编号的
-		// 写法,都没有更合适的再用它。
-		if chosen != nil && hasStrongTitleIdentifier(title) && !sourceDurationFits(durationSecs, chosen.Duration) {
-			if held == nil {
-				held = chosen
-			}
-			chosen = nil
-		}
 		if chosen != nil {
 			break
 		}
@@ -468,9 +460,6 @@ func resolveKugouLyric(ctx context.Context, artist, title, album string, duratio
 	}
 	if chosen == nil {
 		chosen = kugouFallbackSong(pool, artist, title, album, durationSecs)
-	}
-	if chosen == nil {
-		chosen = held
 	}
 	if chosen == nil {
 		if !searched {
@@ -718,8 +707,8 @@ func kugouKeywordCandidate(cands []kugouLyricCandidate, artist, title string, du
 
 // pickKugouSearchCandidate 从一页搜索结果里挑"这份歌词该跟谁走"。
 //
-// 不能**第一条过闸就收工**:闸门只有标题(lyricTitleAccepted)和歌手,不看专辑和时长,排序靠前的
-// 杂项(比如一段几十秒的演唱会片段,剥括号后标题也对、歌手也对)能把同页靠后的正主(标题精确相等 +
+// 不能**第一条过闸就收工**:闸门看标题(lyricTitleAccepted)、歌手和 12% 以内的自报时长,不看专辑,排序靠前的
+// 杂项(剥括号后标题也对、歌手也对、时长差在 12% 以内的现场版、合辑版)能把同页靠后的正主(标题精确相等 +
 // 专辑对得上 + 时长几乎相同)顶掉。netease.go 的 queries 注释说的"取第一条通过校验的候选就收工,
 // 搜索词一偏就直接定死在错版本上"那一类源里,不包括酷狗。
 //
@@ -794,9 +783,13 @@ func kugouAlbumExactSong(songs []kugouSong, title, album string, durationSecs fl
 	})
 }
 
-// kugouOriginalGate 是 pickKugouSearchCandidate 的闸门:歌名过闸,歌手过 lyricSourceArtistMatches,不过时看三角判据
-// (byTriangle=true)。
+// kugouOriginalGate 是 pickKugouSearchCandidate 的闸门:自报时长过 sourceDurationFits(哪边不知道时长不下结论),歌名过闸,
+// 歌手过 lyricSourceArtistMatches,不过时看三角判据(byTriangle=true)。时长对不上的不收,前几条一条对得上的都没有时也不拿它
+// 兜底,见 09 章决策 448。
 func kugouOriginalGate(s *kugouSong, artist, title, album string, durationSecs float64) (ok, byTriangle bool) {
+	if !sourceDurationFits(durationSecs, s.Duration) {
+		return false, false
+	}
 	// 判定用的始终是**本地原样标题** title,不是搜索词——放宽的只是"拿什么去搜",
 	// 不是"什么算匹配"。
 	// 歌手闸用 lyricSourceArtistMatches:酷狗的合唱署名固定用顿号("UMI、V"),
@@ -832,7 +825,7 @@ func kugouRankSongs(songs []kugouSong, title, album string, durationSecs float64
 	var best *kugouSong
 	bestTier, bestAlbum := 0, 0
 	bestDur := math.Inf(1)
-	bestByTriangle, bestFits := false, false
+	bestByTriangle := false
 	for i := range songs {
 		s := &songs[i]
 		if s.Hash == "" {
@@ -856,15 +849,10 @@ func kugouRankSongs(songs []kugouSong, title, album string, durationSecs float64
 		if durationSecs > 0 && s.Duration > 0 {
 			dd = math.Abs(s.Duration - durationSecs)
 		}
-		// 自报曲长对不上(>12%,与打分层 sourceDurationOff 同口径)的候选排到所有对得上的后面,
-		// 标题档只在同一组内部再比——理由见 match.go sourceDurationFits。
-		fits := sourceDurationFits(durationSecs, s.Duration)
 		better := false
 		switch {
 		case best == nil:
 			better = true
-		case fits != bestFits:
-			better = fits
 		case tier != bestTier:
 			better = tier < bestTier
 		case asc != bestAlbum:
@@ -873,7 +861,7 @@ func kugouRankSongs(songs []kugouSong, title, album string, durationSecs float64
 			better = dd < bestDur
 		}
 		if better {
-			best, bestTier, bestAlbum, bestDur, bestByTriangle, bestFits = s, tier, asc, dd, byTriangle, fits
+			best, bestTier, bestAlbum, bestDur, bestByTriangle = s, tier, asc, dd, byTriangle
 		}
 	}
 	return best, bestByTriangle

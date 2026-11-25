@@ -441,7 +441,8 @@ func TestKugouRankSongsPrefersSameNumber(t *testing.T) {
 	}
 }
 
-// 带编号的歌:完整歌名搜回来的只有自报时长对不上的,接着拿去掉编号的写法搜;不带编号的歌照旧挑到就停。
+// 带编号的歌:完整歌名搜回来的只有自报时长对不上的,接着拿去掉编号的写法搜;都没有对得上的不拿它兜底。不带编号的歌同样
+// 不收时长对不上的,挑到对得上的就停。见 09 章决策 448。
 func TestResolveKugouLyricKeepsLookingWhenNumberedPickDoesNotFit(t *testing.T) {
 	run := func(title string, pages map[string][]string) string {
 		var asked string
@@ -468,15 +469,19 @@ func TestResolveKugouLyricKeepsLookingWhenNumberedPickDoesNotFit(t *testing.T) {
 		t.Errorf("时长对不上的该先记着、接着搜: asked=%q", got)
 	}
 	numbered["Enigma Sadeness"] = nil
-	if got := run("Sadeness (Part I)", numbered); got != "short" {
-		t.Errorf("都没有更合适的,用记着的那条: asked=%q", got)
+	if got := run("Sadeness (Part I)", numbered); got != "" {
+		t.Errorf("都没有对得上的,不拿时长对不上的兜底: asked=%q", got)
 	}
 	live := map[string][]string{
 		"Enigma Sadeness (Live)": {`{"hash":"short","songname":"Sadeness (Live)","singername":"Enigma","album_name":"Single","duration":181}`},
 		"Enigma Sadeness":        {`{"hash":"right","songname":"Sadeness (Live)","singername":"Enigma","album_name":"The Platinum Collection","duration":255}`},
 	}
-	if got := run("Sadeness (Live)", live); got != "short" {
-		t.Errorf("不带编号的歌照旧挑到就停: asked=%q", got)
+	if got := run("Sadeness (Live)", live); got != "right" {
+		t.Errorf("不带编号的歌同样不收时长对不上的: asked=%q", got)
+	}
+	live["Enigma Sadeness (Live)"] = []string{`{"hash":"first","songname":"Sadeness (Live)","singername":"Enigma","album_name":"Single","duration":250}`}
+	if got := run("Sadeness (Live)", live); got != "first" {
+		t.Errorf("挑到对得上的就停: asked=%q", got)
 	}
 }
 

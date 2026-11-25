@@ -671,8 +671,6 @@ const (
 	sodaSearchAID = "386088"
 	// sodaSearchCount:一次要多少条。身份闸会淘汰大半,20 条足够覆盖"原版排在几条之后"。
 	sodaSearchCount = 20
-	// sodaSearchDurationTolerance:时长偏差超过这个比例直接淘汰,口径同酷我。
-	sodaSearchDurationTolerance = 0.25
 	// sodaSearchParserName:parserdrift.go 里整页搜索这条路径的名字;sodaSearchHealthItem 也读它。
 	sodaSearchParserName = "soda-search"
 	// sodaSearchMaxTries:通过身份闸后最多按名次试几条。取词那一步响应不小(实测 ~250KB),
@@ -784,11 +782,11 @@ func sodaCandidateScore(item sodaSearchItem, artist, title, album string, durati
 		if item.Duration <= 0 {
 			return score // 时长未知,不额外加分也不扣分
 		}
-		diff := math.Abs(item.Duration-durationSecs) / durationSecs
-		if diff > sodaSearchDurationTolerance {
+		// 时长闸同本机队列、曲库那几条路(sourceDurationFits)。见 09 章决策 448。
+		if !sourceDurationFits(durationSecs, item.Duration) {
 			return -1
 		}
-		score += int((1 - diff) * 50)
+		score += int((1 - math.Abs(item.Duration-durationSecs)/durationSecs) * 50)
 	}
 	return score
 }

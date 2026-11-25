@@ -235,7 +235,7 @@ func TestSodaCandidateScoreRecordingTriangle(t *testing.T) {
 	if got < 0 || got > 50 {
 		t.Fatalf("三角验证收下的候选应在 0~50 分, got %d", got)
 	}
-	exact := sodaSearchItem{ID: "2", Name: "摩天动物园", Artist: "G.E.M.邓紫棋", Album: "另一张", Duration: 320}
+	exact := sodaSearchItem{ID: "2", Name: "摩天动物园", Artist: "G.E.M.邓紫棋", Album: "另一张", Duration: 280}
 	if s := sodaCandidateScore(exact, artist, title, album, dur); s <= got {
 		t.Errorf("歌手对得上的(%d)应排在三角验证收下的(%d)前面", s, got)
 	}
