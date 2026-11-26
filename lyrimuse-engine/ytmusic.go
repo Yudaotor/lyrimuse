@@ -60,6 +60,8 @@ type ytmusicResult struct {
 	// fromLocalClient:按播放器报的 videoId 取的(ytmusicVideoLyric),不是按名字搜的。同源加权的准入条件,见
 	// lyricCandidate.identityFromLocalClient。
 	fromLocalClient bool
+	// askedSecs:按名字搜的那份进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 const (
@@ -94,7 +96,7 @@ const (
 
 var (
 	ytmusicMu sync.Mutex
-	// ytmusicCache:按名字搜到的按 artist|title|album 记,按 videoId 取到的按 ytmusicVideoCacheKey 记。只记取到了的。
+	// ytmusicCache:按名字搜到的按 ytmusicCacheKey 记,按 videoId 取到的按 ytmusicVideoCacheKey 记。只记取到了的。
 	ytmusicCache = newLyricResultCache[ytmusicResult]()
 
 	// ytmusicVisitorMu 保护下面三个值,不跨 I/O 持有。
@@ -474,16 +476,14 @@ func ytmusicParseDurationText(s string) float64 {
 	return total
 }
 
-// ytmusicSearchDurationTolerance 跟 lrclibSearchDurationTolerance/scoreLyricCandidate
-// 的时长闸门取同一个值——挑一个下游注定会因为时长对不上而丢弃的候选毫无意义。
-const ytmusicSearchDurationTolerance = 0.25
-
 // ytmusicPickSearchItem 从解析好的候选里挑一个,挑不出返回 ok=false。纯函数,便于单测。
 //
-// 三道门,顺序无关但都必须过(跟 pickLRCLIBSearchResult 同一套判定,复用 match.go 的
-// 共用函数——版本限定词/歌名/歌手判定不该每个源各写一份):
+// 四道门,顺序无关但每一条都必须过(跟 pickLRCLIBSearchResult 同一套判定,复用 match.go 的
+// 共用函数——版本限定词/歌名/歌手/时长判定不该每个源各写一份):
 // ① 曲名要对得上(lyricTitleAccepted);② 歌手要对得上(lyricSourceArtistMatches);
-// ③ 版本限定词不能相反(versionTagsRejected:同一次录音的豁免照打分层)。
+// ③ 版本限定词不能相反(versionTagsRejected:同一次录音的豁免照打分层);
+// ④ 自报时长要对得上(sourceDurationFits,哪边不知道时长都不下结论)。第一条过了前三道的也要过,
+// 对不上的是另一次录音(剪辑版、加长版),它的词不是这一版的。见 09 章决策 460。
 //
 // 过门之后优先选 isATV(真录音室曲目,过滤掉现场/翻唱视频误配);再按时长挑最接近的,
 // 本地时长未知时退回"第一个过门的"。
@@ -499,23 +499,20 @@ func ytmusicPickSearchItem(items []ytmusicParsedSearchItem, artist, title, album
 		if versionTagsRejected(title, album, durationSecs, it.title, it.album, it.durationSecs) {
 			continue
 		}
-		if !found {
-			best, found, bestATV = it, true, it.isATV
-			if durationSecs > 0 && it.durationSecs > 0 {
-				bestDiff = mathAbs(it.durationSecs-durationSecs) / durationSecs
-			}
-			continue
-		}
-		// 已经选中的是真录音室曲目、这条不是 → 不换(ATV 优先级最高)。
-		if bestATV && !it.isATV {
+		if !sourceDurationFits(durationSecs, it.durationSecs) {
 			continue
 		}
 		diff := -1.0
 		if durationSecs > 0 && it.durationSecs > 0 {
 			diff = mathAbs(it.durationSecs-durationSecs) / durationSecs
-			if diff > ytmusicSearchDurationTolerance {
-				continue
-			}
+		}
+		if !found {
+			best, found, bestATV, bestDiff = it, true, it.isATV, diff
+			continue
+		}
+		// 已经选中的是真录音室曲目、这条不是 → 不换(ATV 优先级最高)。
+		if bestATV && !it.isATV {
+			continue
 		}
 		// 真录音室曲目顶掉别的,同一档里时长更贴近的胜出;bestDiff 跟着换上来的那条走。
 		if (it.isATV && !bestATV) || (diff >= 0 && (bestDiff < 0 || diff < bestDiff)) {
@@ -840,22 +837,38 @@ func ytmusicLyric(ctx context.Context, artist, title, album string, durationSecs
 			return r
 		}
 	}
-	key := artist + "|" + title + "|" + album
+	// 歌手空着不按名字搜:歌手闸在本地歌手为空时一律不过,搜了也挑不出来。按 videoId 直取的那条不受影响。见 09 章决策 460。
+	if strings.TrimSpace(artist) == "" {
+		return ytmusicResult{}
+	}
+	key := ytmusicCacheKey(artist, title, album, durationSecs)
 	ytmusicMu.Lock()
-	if v, ok := ytmusicCache.get(key); ok {
-		ytmusicMu.Unlock()
+	v, ok := ytmusicCache.get(key)
+	ytmusicMu.Unlock()
+	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
-	ytmusicMu.Unlock()
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolveYTMusicLyric(ctx, artist, title, album, durationSecs)
 	if r.lyrics != "" && sub.complete(ctx) {
+		r.askedSecs = durationSecs
 		ytmusicMu.Lock()
 		ytmusicCache.put(key, r)
 		ytmusicMu.Unlock()
 	}
 	return r
+}
+
+// ytmusicCacheKey:按名字搜的那份的缓存键,歌手|歌名|专辑,再加一位「本地时长知不知道」。时长决定挑哪一条(ytmusicPickSearchItem
+// 的时长闸和时长排序),不知道时长挑中的那份不能给之后知道时长的那一轮用;具体秒数不进键,读数抖动之外的差别由 sameAskedDuration
+// 管。同 Deezer 的 deezerCacheKey,见 09 章决策 460。
+func ytmusicCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 // ytmusicVideoLyric:有这首的 videoId 时(Kaset 报的,见 youTubeMusicVideoIDFrom)直接取那一版的歌词,不按名字搜 —— 搜到的

@@ -268,7 +268,7 @@ func TestLyricFindTranslationThroughPipeline(t *testing.T) {
 		setFeatures(saved)
 		onDeviceTranslator, lyricsSourceTranslations = savedDevice, savedSource
 		ytmusicMu.Lock()
-		ytmusicCache.delete("Adele|Hello|25")
+		ytmusicCache.delete(ytmusicCacheKey("Adele", "Hello", "25", 295))
 		ytmusicMu.Unlock()
 	})
 	featuresRef().LyricsSources = map[string]bool{"lyricfind": true}

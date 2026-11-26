@@ -254,7 +254,7 @@ func TestLyricFindPlainOnlyThroughPipeline(t *testing.T) {
 	t.Cleanup(func() {
 		setFeatures(saved)
 		ytmusicMu.Lock()
-		ytmusicCache.delete("Adele|Hello|25")
+		ytmusicCache.delete(ytmusicCacheKey("Adele", "Hello", "25", 295))
 		ytmusicMu.Unlock()
 	})
 	featuresRef().LyricsSources = map[string]bool{"lyricfind": true}
@@ -423,7 +423,7 @@ func TestYtmusicVideoLyricSkipsMusicVideo(t *testing.T) {
 func TestYtmusicLyricFallsBackToSearch(t *testing.T) {
 	resetYtmusicRegionState(t)
 	withKasetAudioVideoIDs(t)
-	forgetYtmusicCache(t, "Adele|Hello|25")
+	forgetYtmusicCache(t, ytmusicCacheKey("Adele", "Hello", "25", 295))
 	reqs := withYtmusicFake(t, func(w http.ResponseWriter, req ytmusicFakeReq) {
 		switch {
 		case req.target == ytmSearchURL:

@@ -250,8 +250,8 @@ func TestLyricFindProviderMatchesHandwrittenRound(t *testing.T) {
 			name: "同一首连问两轮:第二轮读进程内缓存", rounds: 2, artist: artist, title: title, album: album, durationSecs: 295,
 			handle: hit.handler(), wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if len(o.cached) != 1 || o.cached[0] != "Adele|Hello|25" {
-					t.Errorf("进程内缓存的键是歌手、歌名、专辑:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "Adele|Hello|25|1" {
+					t.Errorf("进程内缓存的键是歌手、歌名、专辑、时长知不知道:%v", o.cached)
 				}
 			},
 		},
@@ -268,7 +268,7 @@ func TestLyricFindProviderMatchesHandwrittenRound(t *testing.T) {
 			}),
 			wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if o.result.matchTitle != "Hello (#2)" || len(o.cached) != 1 || o.cached[0] != "Adele|Hello (#2)|25" {
+				if o.result.matchTitle != "Hello (#2)" || len(o.cached) != 1 || o.cached[0] != "Adele|Hello (#2)|25|1" {
 					t.Errorf("应挑中带编号的那条、缓存的键也按带编号的歌名:%+v %v", o.result, o.cached)
 				}
 			},
