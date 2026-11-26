@@ -499,6 +499,28 @@ func runNotchTests() {
                     "跨刘海: 刘海屏上歌词段 = 宽 − 两耳 − 两侧内边距 − 刘海,太窄时抬到放得下刘海和最窄一段")
         expectEqual([NotchTopRowAcrossNotch.segments(lyricWidth: 145).left, NotchTopRowAcrossNotch.segments(lyricWidth: 145).right],
                     [72.5, 72.5], "跨刘海: 刘海左右两段等宽,卡片以刘海为中心")
+        // 耳朵里的模块跟歌词段之间的空(05 章决策 176):封面 22 / 音浪 16 + 间距 5,两耳取较宽的 22 再加 10;刘海屏稳态 496 时歌词段 233。
+        expectEqual([T.earLyricGap, T.earWidth(leftContent: 22, rightContent: 21),
+                     T.fit(steadyWidth: 496, earWidth: T.earWidth(leftContent: 22, rightContent: 21), cardPadding: 10, notchWidth: 179).lyricWidth],
+                    [10, 32, 233], "中间档耳朵: 封面左、音浪右时耳宽 32、歌词段 233,封面跟歌词空 10")
+        // 扫表:封面、音浪、播放控制、时长、播放器图标、播放次数、文字模块各种组合(左右互换也算),两侧的空都不小于 10,
+        // 较宽那只正好 10;耳宽 + 歌词段 + 内边距 + 刘海正好铺满卡片;稳态宽太窄时下限把空一起算进去。
+        let earContents: [CGFloat] = [0, 16, 21, 22, 26, 37, 43, 47, 48, 60, 64, 85]
+        var earGapMisses: [String] = []
+        for l in earContents {
+            for r in earContents {
+                let ear = T.earWidth(leftContent: l, rightContent: r)
+                for notch: CGFloat in [0, 179] {
+                    let fit = T.fit(steadyWidth: 496, earWidth: ear, cardPadding: 10, notchWidth: notch)
+                    let narrow = T.fit(steadyWidth: 100, earWidth: ear, cardPadding: 10, notchWidth: notch)
+                    if min(ear - l, ear - r) != T.earLyricGap || 2 * ear + fit.lyricWidth + 20 + notch != fit.cardWidth
+                        || narrow.cardWidth != 2 * (max(l, r) + 10) + 20 + notch + T.minimumLyricWidth {
+                        earGapMisses.append("\(l)/\(r)/\(notch)")
+                    }
+                }
+            }
+        }
+        expectEqual(earGapMisses, [], "中间档耳朵(扫表): 模块跟歌词段至少空 10,较宽那只正好 10,几何铺满卡片,下限算上这段空")
         // 跨刘海那一句的字缝与摆位(NotchTopRowAcrossNotch,05 章决策 174)。
         typealias X = NotchTopRowAcrossNotch
         let cjkMeasure: (String) -> CGFloat = { CGFloat($0.count) * 13 }
@@ -658,13 +680,16 @@ func runNotchTests() {
                      EQ.slotWidth(earWidth: 20, notchInset: notchInset, allowance: eqSpace)],
                     [21, 0, 54.5, 75.5, 0],
                     "耳朵歌词 + 音浪: 设定 362 时歌词槽 81.5 − 6 − 21 = 54.5(没音浪 75.5),耳朵窄过音浪时槽宽停在 0")
-        // 宽度下限 = 模块下限 + 音浪占位 + 内缩:歌词跑马灯 0 + 21 + 6 = 27,顶行歌词时文字耳 64 + 21 + 6 = 91;播放控制 48 + 0 + 6。
+        // 宽度下限 = 模块下限 + 音浪占位 + 内缩:歌词跑马灯 0 + 21 + 6 = 27,播放控制 48 + 0 + 6;
+        // 顶行歌词时文字耳 64 + 21,朝歌词那一侧缩 10(`NotchTopRowLyrics.earWidth`)= 95。
         func earFloor(content: CGFloat, yields: Bool) -> CGFloat {
             content + EQ.allowance(draws: EQ.draws(showsEqualizer: true, onThisEar: true, yieldsToModule: yields),
-                                   barsWidth: eqBars, spacing: eqSpacing) + notchInset
+                                   barsWidth: eqBars, spacing: eqSpacing)
         }
-        expectEqual([earFloor(content: 0, yields: false), earFloor(content: 64, yields: false), earFloor(content: 48, yields: true)],
-                    [27, 91, 54], "耳朵歌词 + 音浪: 歌词耳朵的宽度下限把音浪算进去,播放控制照旧不算")
+        expectEqual([earFloor(content: 0, yields: false) + notchInset,
+                     NotchTopRowLyrics.earWidth(leftContent: earFloor(content: 64, yields: false), rightContent: 0),
+                     earFloor(content: 48, yields: true) + notchInset],
+                    [27, 95, 54], "耳朵歌词 + 音浪: 歌词耳朵的宽度下限把音浪算进去,播放控制照旧不算")
         func app(_ path: String) -> String {
             (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("lyrimuse/" + path), encoding: .utf8)) ?? ""
@@ -701,6 +726,19 @@ func runNotchTests() {
                     "顶行歌词(契约): 顶行空当跟耳宽同一份,那一句只切透明度,音浪贴外缘")
         expectEqual(sourceHas(preview, "cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth).lyricWidth"), true,
                     "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
+        let chromeSource = app("UI/NotchChromeSource.swift")
+        let topRowBody = sourceBody("func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {", in: topRowView)
+        expectEqual([sourceHas(controller, "contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0)\nreturn NotchTopRowLyrics.earWidth(leftContent: sides.left, rightContent: sides.right)"),
+                     sourceHas(controller, "+ equalizerAllowance(forEar: .left, module: leftEar)\n+ innerInset")
+                        && sourceHas(controller, "+ equalizerAllowance(forEar: .right, module: rightEar)\n+ innerInset"),
+                     sourceHas(chromeSource, "var earInnerInset: CGFloat {\nshowsTopRowLyrics ? NotchTopRowLyrics.earLyricGap : NotchMetrics.earNotchInset\n}"),
+                     sourceHas(topRowBody, ".padding(.trailing, controller.earInnerInset)\n.frame(width: leftEarWidth)")
+                        && sourceHas(topRowBody, ".padding(.leading, controller.earInnerInset)"),
+                     topRowBody.contains("NotchMetrics.earNotchInset"),
+                     sourceHas(controller, "notchInset: earInnerInset, allowance: Self.equalizerSpace(drawn: drawn))"),
+                     sourceHas(chromeSource, "static let artworkLyricSpacing: CGFloat = 10") && NotchTopRowLyrics.earLyricGap == 10],
+                    [true, true, true, true, false, true, true],
+                    "中间档耳朵(契约): 耳宽按模块连音浪加 10 算,顶行渲染画着「中间」那一句时两耳朝里缩 10、平时 6,debug/state 同一份;10 跟下方歌词行封面间距一致")
         let acrossBody = sourceBody("private var acrossNotchLyrics: some View {", in: topRowView)
         expectEqual([sourceHas(topRowView, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()\n .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)\n }"),
                      sourceHas(acrossBody, "singleLyricLine()\n .frame(width: frame.width, height: height)\n .offset(x: shift)\n .frame(width: width, height: height, alignment: .leading)"),

@@ -276,6 +276,11 @@ extension NotchChromeSource {
     var expandedTrackInfoHeaderHeight: CGFloat { cardLayout.expandedTrackInfoHeaderHeight }
     var expandedExtraHeightMax: CGFloat { cardLayout.expandedExtraHeightMax }
     var topRowPadding: CGFloat { cardLayout.topRowPadding }
+    /// 两只耳朵朝里那一侧的内缩:画着「中间」那一句时让出 `NotchTopRowLyrics.earLyricGap`(跟 `topRowEarWidth` 算耳宽时同一份),
+    /// 别的时候 `earNotchInset`。
+    var earInnerInset: CGFloat {
+        showsTopRowLyrics ? NotchTopRowLyrics.earLyricGap : NotchMetrics.earNotchInset
+    }
     func earWidth(cardWidth: CGFloat) -> CGFloat { cardLayout.earWidth(cardWidth: cardWidth) }
     func earWidths(cardWidth: CGFloat, offset: CGFloat) -> (left: CGFloat, right: CGFloat) {
         cardLayout.earWidths(cardWidth: cardWidth, offset: offset)

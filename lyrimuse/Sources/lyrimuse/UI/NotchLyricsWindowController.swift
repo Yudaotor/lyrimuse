@@ -278,19 +278,20 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         NotchEarEqualizer.allowance(draws: drawn, barsWidth: EqualizerBars.width, spacing: NotchMetrics.earWaveSpacing)
     }
 
-    /// 稳态时一只耳朵里模块那一格的宽:耳宽减朝刘海内缩、音浪占位(`NotchEarEqualizer.slotWidth`)。只给 `debug/state` 报。
+    /// 稳态时一只耳朵里模块那一格的宽:耳宽减朝里内缩(`earInnerInset`)、音浪占位(`NotchEarEqualizer.slotWidth`)。只给 `debug/state` 报。
     private func steadyEarSlotWidth(_ side: NotchEqualizerEar) -> CGFloat {
         let module = side == .left ? leftEarModule : rightEarModule
         let ears = cardLayout.earWidths(cardWidth: cardLayout.steadyCardWidth, offset: cardLayout.steadyOffset)
         let drawn = module.drawsEqualizer(showsEqualizer: showsEqualizer, equalizerEar: equalizerEar, side: side)
         return NotchEarEqualizer.slotWidth(earWidth: side == .left ? ears.left : ears.right,
-                                           notchInset: NotchMetrics.earNotchInset, allowance: Self.equalizerSpace(drawn: drawn))
+                                           notchInset: earInnerInset, allowance: Self.equalizerSpace(drawn: drawn))
     }
 
-    /// 左右耳各自的最低可用宽度(`minEarWidth` 取两者较大者)。
+    /// 左右耳各自的最低可用宽度(`minEarWidth` 取两者较大者)。`innerInset` 是朝里那一侧的内缩,0 = 只算模块连音浪。
     static func minEarWidths(leftEar: NotchEarModule, rightEar: NotchEarModule,
                              showsEqualizer: Bool, equalizerEar: NotchEqualizerEar,
-                             contentTopInset: CGFloat, textEarWidth: CGFloat = 0) -> NotchEarSpan {
+                             contentTopInset: CGFloat, textEarWidth: CGFloat = 0,
+                             innerInset: CGFloat = NotchMetrics.earNotchInset) -> NotchEarSpan {
         // 音浪贴哪只耳朵外缘是可配的,所以两只耳朵都要按
         // "自己是不是那一侧"单独判断要不要多留音浪的空间。它是播放指示灯、不是可配模块
         // (见 NotchEarModule 上方那段),例外是那只耳朵选了播放控制——那时音浪
@@ -308,19 +309,21 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         }
         let left = content(leftEar)
             + equalizerAllowance(forEar: .left, module: leftEar)
-            + NotchMetrics.earNotchInset
+            + innerInset
         let right = content(rightEar)
             + equalizerAllowance(forEar: .right, module: rightEar)
-            + NotchMetrics.earNotchInset
+            + innerInset
         return NotchEarSpan(left: left, right: right)
     }
 
-    /// 顶行歌词时一只耳朵的宽度:按两只耳朵的模块收到刚好放得下(文字模块给 `NotchTopRowLyrics.textEarWidth`),中间那段给歌词。
+    /// 顶行歌词时一只耳朵的宽度:按两只耳朵的模块收到刚好放得下(文字模块给 `NotchTopRowLyrics.textEarWidth`),朝歌词那一侧
+    /// 留 `NotchTopRowLyrics.earLyricGap`(`NotchTopRowLyrics.earWidth`),中间那段给歌词。
     static func topRowEarWidth(leftEar: NotchEarModule, rightEar: NotchEarModule,
                                showsEqualizer: Bool, equalizerEar: NotchEqualizerEar,
                                contentTopInset: CGFloat) -> CGFloat {
-        minEarWidth(leftEar: leftEar, rightEar: rightEar, showsEqualizer: showsEqualizer, equalizerEar: equalizerEar,
-                    contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth)
+        let sides = minEarWidths(leftEar: leftEar, rightEar: rightEar, showsEqualizer: showsEqualizer, equalizerEar: equalizerEar,
+                                 contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0)
+        return NotchTopRowLyrics.earWidth(leftContent: sides.left, rightContent: sides.right)
     }
     /// 几何重算(`recomputeGeometry`)读的设置里,不是 chrome 属性的那几项的镜像。跟 `showsEqualizer`、`expandedShows*`、
     /// `lyricRowHeight` 这些 chrome 镜像同一条规矩:订阅的 sink 先写镜像、再无参重算。`@Published` 在 willSet 时机派发,

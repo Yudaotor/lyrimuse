@@ -172,7 +172,8 @@ extension NotchLyricsView {
     /// 不画占位方块(理由同 artworkThumbnail)。
     ///
     /// 布局细节两条,收起与稳态一致、不随状态变:朝刘海那一侧内缩 `earNotchInset`(收起态 34pt 的耳朵减掉 6 还剩 28,放得下 23pt 的
-    /// 封面 / 14pt 的音浪);左耳内容靠左外缘、右耳靠右外缘(05 章「指示条贴外缘,收放切换时不横跳」)。
+    /// 封面 / 14pt 的音浪),画着「中间」那一句时朝歌词那一侧内缩 `NotchTopRowLyrics.earLyricGap`(`controller.earInnerInset`);
+    /// 左耳内容靠左外缘、右耳靠右外缘(05 章「指示条贴外缘,收放切换时不横跳」)。
     ///
     /// 两耳不等宽时左右耳宽不同(`NotchCardLayout.earWidths`),音浪居中与否也按各自那只耳朵判(05 章决策 160)。
     func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {
@@ -239,7 +240,7 @@ extension NotchLyricsView {
             .padding(.leading, soloEqualizerLeft ? soloInset(.left, earWidth: leftEarWidth) : 0)
             // 内缩必须在 .frame(width:) **之前** —— 之后加等于把耳朵整体变宽 6pt,
             // 三段就不再严丝合缝铺满,背景形状/刘海空当会跟着错位。
-            .padding(.trailing, NotchMetrics.earNotchInset)
+            .padding(.trailing, controller.earInnerInset)
             .frame(width: leftEarWidth)
 
             // 刘海本身的空当——物理硬件不发光区域。那枚肉眼看不见的彩蛋(notchSeam)
@@ -258,7 +259,7 @@ extension NotchLyricsView {
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.trailing, soloEqualizerRight ? soloInset(.right, earWidth: rightEarWidth) : 0) // 理由同左耳
-            .padding(.leading, NotchMetrics.earNotchInset) // 理由同左耳,见 earNotchInset
+            .padding(.leading, controller.earInnerInset) // 理由同左耳,见 earInnerInset
             .frame(width: rightEarWidth)
         }
         // 展开态收到跟下面那一列内容同一条边界(见 topRowPadding),跟卡片同一条弹簧过去。

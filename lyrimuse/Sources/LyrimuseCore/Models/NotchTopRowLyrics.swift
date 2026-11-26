@@ -47,6 +47,15 @@ public enum NotchTopRowLyrics {
     public static let minimumLyricWidth: CGFloat = MenuBarCenterLayout.minimumSpan
     /// 耳朵配了歌名 / 歌手 / 专辑时这只耳朵给这么宽:平时它们按 0 算下限、靠跑马灯兜底,顶行歌词把耳朵收到下限时会只剩音浪。
     public static let textEarWidth: CGFloat = 64
+    /// 耳朵里的模块跟歌词段之间至少空这么宽,同下方歌词行封面跟歌词的间距(App `NotchMetrics.artworkLyricSpacing`)。
+    /// 耳朵朝里那一侧平时只缩 `earNotchInset`(6pt,挨着的是刘海),选「中间」时挨着的是歌词,两耳朝里缩这么多。见 05 章决策 176。
+    public static let earLyricGap: CGFloat = 10
+
+    /// 一只耳朵的宽度(两只恒等宽):左右耳里模块连音浪各占多宽(`leftContent` / `rightContent`,不含朝里的空)取较宽的那只,
+    /// 再加 `earLyricGap`。模块贴耳朵外缘,较窄那只多出来的宽度落在歌词这一侧,所以两侧的空都不小于 `earLyricGap`。
+    public static func earWidth(leftContent: CGFloat, rightContent: CGFloat) -> CGFloat {
+        max(leftContent, rightContent) + earLyricGap
+    }
 
     public struct Fit: Equatable, Sendable {
         /// 稳态卡片的宽度。
