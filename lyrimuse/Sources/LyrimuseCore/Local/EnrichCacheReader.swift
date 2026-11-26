@@ -2003,9 +2003,8 @@ public enum EnrichCacheReader {
         aliasTablesGeneration += 1
         let gen = aliasTablesGeneration
         let entries = all
-        // 先看再读:看完、读之前它们又变了的话,记下的是旧样子,下一次采纳时照样会重算。
+        // 先看再读:看完、读之前它们又变了的话,记下的是旧样子,下一次采纳时照样会重算。三份缓存随歌手数增长,在后台那一段里读。
         let cachesStamp = ArtistIdentityCaches.stamp()
-        let caches = ArtistIdentityCaches.load()
         let rewriteStamp = ScrobbleRewriteFamilies.stamp()
         let remembered = aliasLyricsBodies
         let dir = bodiesDir
@@ -2032,7 +2031,7 @@ public enum EnrichCacheReader {
             var bodies = EnrichTitleAliases.StoredBodies(remembered: remembered) { ref in
                 readBody(forKey: ref.key, crc: ref.crc, in: dir)?.lyrics
             }
-            let tables = deriveLocalAliasTables(entries: inputs, caches: caches, rewrites: ScrobbleRewriteFamilies.load(),
+            let tables = deriveLocalAliasTables(entries: inputs, caches: ArtistIdentityCaches.load(), rewrites: ScrobbleRewriteFamilies.load(),
                                                 storedBody: { bodies.body(for: $0) })
             return (tables, bodies.used)
         }.value
@@ -2101,7 +2100,8 @@ public enum EnrichCacheReader {
     // 内容未换,拿它触发会把 lastEnrichMTime 提前推进,后台解码完成后再没有任何东西触发
     // reload,新歌词永远不上屏。
     //
-    // 只有冷启动(cachedEntries == nil 且不是内存压力让出的)走同步解码,保住"启动即有词"。
+    // 冷启动(cachedEntries == nil 且不是内存压力让出的)那一次也在后台解(decodeColdStart):主线程第一次要条目时
+    // 最多等 coldDecodeFirstWait,平常早已解完,首帧照旧有词;等不到就先当「重建中」。
     // 其余一律后台:包括「歌词管理」改完之后的重读(reloadSoon)—— 精简索引已经 32MB,release 构建
     // 实测同步解一次 125~200ms,四个展示面一起卡;以及内存压力让出之后的重建(见 isRebuilding)。
     // 解码失败(文件损坏/半写状态)保留旧缓存不清空——下一拍 mtime 仍不等,自然重试。
@@ -2138,7 +2138,8 @@ public enum EnrichCacheReader {
          "fileMTime": fileModificationDate.map { $0.timeIntervalSince1970 as Any } ?? NSNull(),
          "isCurrent": isCurrent,
          "contentVersion": decodedContentVersion.description,
-         "diskReads": ["background": diskReadsInBackground, "main": diskReadsOnMain]]
+         "diskReads": ["background": diskReadsInBackground, "main": diskReadsOnMain],
+         "coldDecode": ["waited": coldDecodeAdopted.waited, "later": coldDecodeAdopted.later]]
     }
 
     /// 已解码的就是盘上此刻那一版(引擎刚写过、还没解完,或者内存压力让出之后还没重建时是 false)。读原样内容去改、
@@ -2301,7 +2302,7 @@ public enum EnrichCacheReader {
                               inode: (attrs?[.systemFileNumber] as? NSNumber)?.uint64Value)
     }
 
-    /// 每拍 poll 调一次:stat 文件,内容落后时安排解码(首次同步、其余后台)。
+    /// 每拍 poll 调一次:stat 文件,内容落后时安排后台解码(冷启动那一次见 `decodeColdStart`)。
     public static func refreshIfNeeded() {
         let mtime = fileModificationDate
         if mtime == cachedMTime { return }
@@ -2319,7 +2320,7 @@ public enum EnrichCacheReader {
             return
         }
         if cachedEntries == nil && !releasedUnderMemoryPressure {
-            decodeSynchronously()
+            decodeColdStart()
         } else {
             // 压力让出之后重建走后台(见 releasedUnderMemoryPressure):同步解这份文件实测
             // 要 0.5 秒以上,主线程停这么久是四个展示面一起停;少一拍歌词只是这一拍查不到。
@@ -2350,13 +2351,13 @@ public enum EnrichCacheReader {
         kickBackgroundDecode()
     }
 
-    /// 缓存被内存压力让出、正在(或等着)后台重建。这段时间 loadEntries 返回 nil 而不是同步解,
-    /// LocalPlaybackSource 也不因为"内容版本变了"去重灌同一首歌(引擎里已经解析好的歌词照常显示)。
+    /// 缓存被内存压力让出、正在(或等着)后台重建,或者冷启动那次后台解码过了头一回的等待还没解完。这段时间 loadEntries
+    /// 返回 nil 而不是同步解,LocalPlaybackSource 也不因为"内容版本变了"去重灌同一首歌(引擎里已经解析好的歌词照常显示)。
     static var isRebuilding: Bool {
         cachedEntries == nil && (releasedUnderMemoryPressure || inFlightGeneration != nil)
     }
 
-    /// 同步解码失败的那一版文件的 mtime(见 decodeSynchronously)。
+    /// 整份解不开的那一版文件的 mtime(冷启动那次、后台那次都记)。
     private static var failedDecodeMTime: Date?
 
     /// 这一版文件是不是上次就没解开。mtime 取不到时不挡(那是文件不在,不是解不开)。纯函数,selftest 覆盖。
@@ -2365,46 +2366,88 @@ public enum EnrichCacheReader {
         return mtime == failedMTime
     }
 
-    private static func decodeSynchronously() {
-        // mtime 取读文件**之前**的:rename 发生在 stat 与 read 之间时,读到的是更新的内容
-        // 而记的是旧 mtime——下一拍会再解一次,方向安全;反过来记新 mtime 配旧内容会把
-        // 一版内容永久漏掉。
+    /// 冷启动时主线程第一次要条目最多等多久。平常整份解完远用不了这么久,首帧照旧有词;锁屏、优先级被压到后台档时
+    /// 解码要十几秒,等满就先当「重建中」(lookup 查不到、不同步解),解完回主线程采纳、捅一次 poll。见 02 章决策 304。
+    public nonisolated static let coldDecodeFirstWait: TimeInterval = 2
+
+    /// 冷启动那一次整份解码的结果:文件读不出或解不开时 `entries` 为 nil。
+    fileprivate struct ColdDecoded: Sendable {
+        let entries: [String: EnrichCacheEntry]?
+        let data: Data?
+    }
+
+    /// 正在后台跑的冷启动解码,连同起它时那一版文件的 mtime(取在读文件之前:rename 发生在 stat 与 read 之间时读到的是
+    /// 更新的内容、记的是旧 mtime,下一拍会再解一次,方向安全)。
+    private struct ColdDecode {
+        let work: BoundedWaitBackgroundWork<ColdDecoded>
+        let generation: Int
+        let mtime: Date?
+        let fromIndex: Bool
+    }
+
+    private static var coldDecode: ColdDecode?
+    /// 冷启动解码是主线程等到的、还是后来回主线程收的(`debug/state` 的 `enrichCache.coldDecode`)。
+    private static var coldDecodeAdopted = (waited: 0, later: 0)
+
+    /// 冷启动要条目:后台那次还没起就起,主线程第一次最多等 `coldDecodeFirstWait`,解完了当场采纳;之后再问只看解完没有。
+    /// 别改回在主线程上读文件、解码:被节流时一次要十几秒,整个 App 跟着停(见 02 章决策 304)。
+    private static func decodeColdStart() {
+        guard let run = startColdDecode(), let decoded = run.work.result(firstWait: coldDecodeFirstWait) else { return }
+        finishColdDecode(generation: run.generation, decoded, waited: true)
+    }
+
+    /// 在跑的冷启动解码;还没有就起一个。别的后台解码在飞(`reloadSoon`、压力让出后的重建)、文件不在、这一版上次就解不开时
+    /// 返回 nil。
+    private static func startColdDecode() -> ColdDecode? {
+        if let run = coldDecode, run.generation == decodeGeneration { return run }
+        guard inFlightGeneration == nil else { return nil }
         let source = currentSource()
-        let mtime = source.mtime
-        // 同一版文件上次就没解开:不再每拍在主线程把几十 MB 重读重解一遍,等文件变了再试。
-        if let mtime, mtime == failedDecodeMTime { return }
+        guard source.mtime != nil, !decodeAlreadyFailed(mtime: source.mtime, failedMTime: failedDecodeMTime) else { return nil }
         lastDecodeKick = ProcessInfo.processInfo.systemUptime
+        decodeGeneration += 1
+        let gen = decodeGeneration
+        inFlightGeneration = gen
+        let url = source.url
         // 整份按映射读,几十 MB 的文件内容不拷进堆(见 15 章决策 22)。引擎换这份文件一律是新文件改名过来,不会原地截断。
-        guard let data = FileIO.read(source.url, options: .mappedIfSafe),
-              let all = FileIO.decodeJSON([String: EnrichCacheEntry].self, from: data, source: source.url)
-        else {
-            failedDecodeMTime = mtime
-            // 解不开的是索引就作废这一版索引,下一次改读主缓存(见 currentSource)。
-            if source.isIndex, let mtime { indexRejectedAt = mtime; failedDecodeMTime = nil }
-            cachedMTime = nil
-            cachedEntries = nil
-            cachedCoverIndex = nil
-            cachedAlbumCoverIndex = nil
-            cachedLooseIndex = nil
-            cachedLegacyLooseIndex = nil
-            cachedSongIndex = nil
-            cachedAliasTables = nil; aliasTablesGeneration += 1
-            cachedFingerprints = nil; contentGeneration += 1
+        let work = BoundedWaitBackgroundWork<ColdDecoded>(work: {
+            let data = FileIO.read(url, options: .mappedIfSafe)
+            return ColdDecoded(entries: data.flatMap { FileIO.decodeJSON([String: EnrichCacheEntry].self, from: $0, source: url) },
+                               data: data)
+        }, finished: { decoded in
+            finishColdDecode(generation: gen, decoded, waited: false)
+        })
+        let run = ColdDecode(work: work, generation: gen, mtime: source.mtime, fromIndex: source.isIndex)
+        coldDecode = run
+        return run
+    }
+
+    /// 收下冷启动解码的结果:主线程等到的那次(`waited`)和解完回主线程的那次都走这里,先到的收,另一次什么都不做。
+    /// 被 `reloadSoon`、压力让出顶掉的不收。
+    private static func finishColdDecode(generation gen: Int, _ decoded: ColdDecoded, waited: Bool) {
+        guard let run = coldDecode, run.generation == gen else { return }
+        coldDecode = nil
+        if inFlightGeneration == gen { inFlightGeneration = nil }
+        guard gen == decodeGeneration, cachedEntries == nil else { return }
+        guard let all = decoded.entries, let data = decoded.data else {
+            // 同一版文件不再重试,等文件变了再说;解不开的是索引就作废这一版索引,下一次改读主缓存(见 currentSource)。
+            failedDecodeMTime = run.mtime
+            if run.fromIndex, let mtime = run.mtime { indexRejectedAt = mtime; failedDecodeMTime = nil }
             return
         }
-        adopt(entries: all, mtime: mtime, fromIndex: source.isIndex)
+        if waited { coldDecodeAdopted.waited += 1 } else { coldDecodeAdopted.later += 1 }
+        adopt(entries: all, mtime: run.mtime, fromIndex: run.fromIndex, notify: !waited)
         // 校验值表在后台按同一份映射算,算好时还是这一代才收下
-        let gen = contentGeneration
+        let content = contentGeneration
         Task.detached(priority: .utility) {
             let fingerprints = EnrichIndexDiff.fingerprints(of: data)
-            await MainActor.run { if contentGeneration == gen { cachedFingerprints = fingerprints } }
+            await MainActor.run { if contentGeneration == content { cachedFingerprints = fingerprints } }
         }
     }
 
     private static func kickBackgroundDecode() {
         guard inFlightGeneration == nil else { return } // 在飞的完成后,下一拍 poll 自然再 kick(2s 节拍天然节流)
         let source = currentSource()
-        // 同一版文件上次就没解开:等文件变了再试,口径同同步那条路(见 failedDecodeMTime)。不挡的话每拍(2 秒)
+        // 同一版文件上次就没解开:等文件变了再试,口径同冷启动那条路(见 failedDecodeMTime)。不挡的话每拍(2 秒)
         // 重读重解一遍几十 MB,而 App 一直停在旧的那一版。
         if Self.decodeAlreadyFailed(mtime: source.mtime, failedMTime: failedDecodeMTime) { return }
         lastDecodeKick = ProcessInfo.processInfo.systemUptime
@@ -2433,7 +2476,7 @@ public enum EnrichCacheReader {
                 guard gen == decodeGeneration else { return } // 被 reloadSoon/压力清空顶掉
                 guard let refresh else {
                     // 失败保留旧缓存;记下这一版,文件变了才再试。解不开的是索引就作废这一版索引,下一次改读主缓存
-                    // (同同步那条路)。
+                    // (同冷启动那条路)。
                     failedDecodeMTime = mtime
                     if fromIndex, let mtime { indexRejectedAt = mtime; failedDecodeMTime = nil }
                     return
@@ -2453,7 +2496,7 @@ public enum EnrichCacheReader {
     public static var hasDecodedEntries: Bool { cachedEntries != nil }
 
     /// 本机封面查询(`coverURL` / `albumVerifiedCoverURL` / `albumCoverURL`)要用的条目和三份派生索引都在手上。
-    /// 冷启动同步解出来的那一版不带索引(见 `decodeSynchronously`),第一次查询在主线程上整份建。
+    /// 冷启动解出来的那一版不带索引(见 `decodeColdStart`),第一次查询在主线程上整份建。
     public static var coverLookupsReady: Bool {
         cachedEntries != nil && cachedLooseIndex != nil && cachedCoverIndex != nil && cachedAlbumCoverIndex != nil
     }
@@ -2471,8 +2514,8 @@ public enum EnrichCacheReader {
 
     /// 把本机封面查询要用的东西在后台备好、回主线程一次换上,不在主线程同步整份解码再逐份建索引:还没解过(冷启动)
     /// 就在后台从盘上解一份,解过但索引没建就只建索引。完成时(换上了,或者期间内容换过代、这份作废)在主线程调 `done`。
-    /// 已经备好、压力让出后正在重建、文件不在、这一版上次就解不开时不起,返回 false,调用方照旧当场查。
-    /// 期间别的调用方要条目照旧走同步解(`loadEntries`),歌词不等它;那样的话只在同一版文件上补上索引,条目不换。
+    /// 已经备好、压力让出后正在重建、冷启动解码在飞、文件不在、这一版上次就解不开时不起,返回 false,调用方照旧当场查。
+    /// 期间别的调用方要条目照旧走 `loadEntries`,歌词不等它;那样的话只在同一版文件上补上索引,条目不换。
     public static func prepareCoverLookupsInBackground(_ done: @escaping @MainActor () -> Void) -> Bool {
         if coverLookupWaiters != nil {
             coverLookupWaiters?.append(done)
@@ -2574,7 +2617,7 @@ public enum EnrichCacheReader {
 
     /// 上一次清空是不是内存压力让出的。
     ///
-    /// 冷启动那次必须同步解(没有缓存就什么都查不到,而那一刻屏幕上还没有东西在动);
+    /// 冷启动那次主线程先等一会儿后台解码(没有缓存就什么都查不到,见 `decodeColdStart`);
     /// 压力让出不一样 —— 它发生在**播放中**,同步解就是当场冻住主线程。文件已经涨到
     /// 上百 MB,`Data(contentsOf:)` 加 `JSONDecoder` 实测 0.5 秒起步,而压力事件在内存
     /// 紧张的机器上并不罕见,于是表现为"播着播着毫无征兆地卡死半秒"。
@@ -2659,7 +2702,7 @@ public enum EnrichCacheReader {
     }
 
     /// 内存压力时把全量缓存让出去(解码后的全曲库歌词字符串常驻 ~21MB,而稳态消费只有
-    /// 当前 1 个 key)。清空 = 回到冷启动态,下一拍 poll 同步重建。 如实说明让出的
+    /// 当前 1 个 key)。清空之后下一拍 poll 在后台重建(见 releasedUnderMemoryPressure)。 如实说明让出的
     /// 时效(对抗核实订正):**有快照在轮询**的状态下,下一拍(2-10s)就会冷启动式重建,
     /// 让出只有一拍;真正长效的让出发生在**空闲态**(无播放时 poll 是 10s 档且 lookup
     /// 不消费)。只订「严重」:警告级别并不罕见,让出的十几 MB 一拍之后就重建回来,重建还要临时多占内存;
@@ -2694,14 +2737,11 @@ public enum EnrichCacheReader {
     private static func loadEntries() -> [String: EnrichCacheEntry]? {
         // 常规读取路径不再自己 stat/解码:poll 每拍的 refreshIfNeeded() 负责推进内容。
         // 这里兜一层"从未加载过"(App 启动后第一次消费先于第一拍 poll,或设置窗的
-        // LastfmStatsService 独立调进来)的同步初始化。
-        // 内存压力让出之后别在这里同步解:那正是 releasedUnderMemoryPressure 要避开的 0.5 秒冻结,
+        // LastfmStatsService 独立调进来):同冷启动那一拍,后台解、主线程只等头一回(decodeColdStart)。
+        // 内存压力让出之后别在这里解:那正是 releasedUnderMemoryPressure 要避开的 0.5 秒冻结,
         // 而 11 个调用点(封面、平台链接、lookup……)任何一个先到都会把它绕过去。拿 nil 的调用方
         // 在重建完那一拍(onContentAdopted → poll,封面那条经 enrichContentVersion)会再来。
-        if cachedEntries == nil {
-            guard !isRebuilding else { return nil }
-            decodeSynchronously()
-        }
+        if cachedEntries == nil, !releasedUnderMemoryPressure { decodeColdStart() }
         return cachedEntries
     }
 }

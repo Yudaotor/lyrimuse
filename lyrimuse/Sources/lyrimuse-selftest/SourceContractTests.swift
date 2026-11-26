@@ -1264,8 +1264,9 @@ func runSourceContractTests() {
                let lps = text("lyrimuse/Sources/LyrimuseCore/Local/LocalPlaybackSource.swift") {
                 expectEqual(reader.contains("static func reloadNow("), false,
                             "缓存直读: 强制重读别再是同步解码")
-                expectEqual(reader.contains("guard !isRebuilding else { return nil }"), true,
-                            "缓存直读: 压力让出后正在重建时 loadEntries 不许同步解")
+                expectEqual(sourceHas(sourceBody("private static func loadEntries() ->", in: reader),
+                                      "if cachedEntries == nil, !releasedUnderMemoryPressure { decodeColdStart() }"), true,
+                            "缓存直读: 压力让出后正在重建时 loadEntries 不解,冷启动走后台解码")
                 expectEqual(reader.contains("makeMemoryPressureSource(eventMask: [.critical], queue: .main)"), true,
                             "缓存直读: 只在内存「严重」时让出缓存,警告级别不让(见 15 章决策 28)")
                 if let r = lps.range(of: "public func forceReloadLyricsForCurrentTrack() {") {

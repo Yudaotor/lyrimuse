@@ -72,6 +72,45 @@ public final class SingleFlightBackgroundRead<Value> {
     }
 }
 
+/// 冷启动那种「最好当场就有、但不能为它把主线程卡住」的一次后台活:一创建就在后台队列上跑 `work`;主线程第一次要结果时
+/// 最多等 `firstWait` 秒,之后再问只看做完没有、不再等。做完后在主线程调一次 `finished`(主线程已经等到过也照调,调用方
+/// 自己认收没收过)。见 02 章决策 304。
+public final class BoundedWaitBackgroundWork<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private let done = DispatchGroup()
+    private var value: Value?
+    private var waited = false
+    private var workOnMain: Bool?
+
+    public init(qos: DispatchQoS.QoSClass = .userInitiated, work: @escaping @Sendable () -> Value,
+                finished: @escaping @MainActor @Sendable (Value) -> Void) {
+        done.enter()
+        DispatchQueue.global(qos: qos).async { [self] in
+            let onMain = Thread.isMainThread
+            let result = work()
+            lock.withLock {
+                value = result
+                workOnMain = onMain
+            }
+            done.leave()
+            DispatchQueue.main.async { MainActor.assumeIsolated { finished(result) } }
+        }
+    }
+
+    /// 做完了返回结果。没做完时:这是头一回问就最多等 `firstWait` 秒,不是就直接返回 nil。
+    public func result(firstWait: TimeInterval) -> Value? {
+        let first = lock.withLock { () -> Bool in
+            defer { waited = true }
+            return !waited
+        }
+        if first { _ = done.wait(timeout: .now() + firstWait) }
+        return lock.withLock { value }
+    }
+
+    /// `work` 是不是在主线程上跑的;还没跑完为 nil。
+    public var ranOnMain: Bool? { lock.withLock { workOnMain } }
+}
+
 /// 把不是 Sendable 的值交给后台任务再交回来:读出来的值只在两头各被碰一次,不并发访问。
 private struct UncheckedBox<T>: @unchecked Sendable {
     let value: T

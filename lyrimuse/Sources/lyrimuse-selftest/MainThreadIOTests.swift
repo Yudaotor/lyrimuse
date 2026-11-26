@@ -82,6 +82,57 @@ func runMainThreadIOTests() {
     }
 
     do {
+        print("\n== 主线程 I/O:冷启动的整份歌词缓存在后台解,主线程只等头一回(02 章决策 304) ==")
+        MainActor.assumeIsolated {
+            final class Seen: @unchecked Sendable { var finished: [Int] = [] }
+            let seen = Seen()
+            let gate = DispatchSemaphore(value: 0)
+            let slow = BoundedWaitBackgroundWork<Int>(work: {
+                gate.wait()
+                return 7
+            }) { seen.finished.append($0) }
+            let firstAsk = Date()
+            let firstResult = slow.result(firstWait: 0.05)
+            let firstTook = Date().timeIntervalSince(firstAsk)
+            let secondAsk = Date()
+            let secondResult = slow.result(firstWait: 5)
+            let secondTook = Date().timeIntervalSince(secondAsk)
+            expectEqual([firstResult, secondResult], [nil, nil], "后台活: 没做完时拿不到结果")
+            expectEqual(firstTook < 1 && secondTook < 1, true,
+                        "后台活: 头一回最多等 firstWait,之后不再等(实测 \(firstTook) / \(secondTook) 秒)")
+            gate.signal()
+            spin(until: { !seen.finished.isEmpty })
+            expectEqual([seen.finished, [slow.result(firstWait: 0) ?? -1]], [[7], [7]], "后台活: 做完回主线程交一次,之后问得到结果")
+            expectEqual(slow.ranOnMain, false, "后台活: 活在后台线程上跑")
+            let fast = BoundedWaitBackgroundWork<Int>(work: { 8 }) { seen.finished.append($0) }
+            expectEqual(fast.result(firstWait: 3), 8, "后台活: 头一回问时等得到就当场拿到(首帧照旧有词)")
+            spin(until: { seen.finished.count == 2 })
+            expectEqual(seen.finished, [7, 8], "后台活: 主线程已经等到过,做完照样回主线程交一次")
+        }
+        let reader = core("Local/EnrichCacheReader.swift")
+        expectEqual(reader.contains("decodeSynchronously"), false, "冷启动解码(契约): 主线程同步整份解码那条路不在了")
+        let wholeDecode = "FileIO.decodeJSON([String: EnrichCacheEntry].self"
+        let start = sourceBody("private static func startColdDecode() -> ColdDecode? {", in: reader)
+        let work = start.components(separatedBy: "BoundedWaitBackgroundWork<ColdDecoded>(work: {").dropFirst().first ?? ""
+        let prepare = sourceBody("public static func prepareCoverLookupsInBackground(", in: reader)
+        let detached = prepare.components(separatedBy: "Task.detached(priority: .userInitiated) {").dropFirst().first ?? ""
+        expectEqual(sourceCount(reader, wholeDecode) == 2 && sourceCount(work, wholeDecode) == 1 && sourceCount(detached, wholeDecode) == 1,
+                    true, "冷启动解码(契约): 整份解码只有两处,都在后台那一段里(冷启动解码、封面预备)")
+        expectEqual(sourceHas(sourceBody("public static func refreshIfNeeded()", in: reader),
+                              "if cachedEntries == nil && !releasedUnderMemoryPressure {\ndecodeColdStart()")
+                    && sourceHas(sourceBody("private static func decodeColdStart()", in: reader),
+                                 "run.work.result(firstWait: coldDecodeFirstWait)"),
+                    true, "冷启动解码(契约): 每拍轮询的冷启动那一支走后台解码,主线程只等头一回")
+        expectEqual(EnrichCacheReader.coldDecodeFirstWait < MainThreadWatchdog.sampleAfter, true,
+                    "冷启动解码: 主线程头一回等的时长不够看门狗起采,等满也不算卡顿")
+        let aliases = sourceBody("public static func computeLocalAliasTables() async -> LocalAliasTables? {", in: reader)
+        let aliasesBackground = aliases.components(separatedBy: "await Task.detached(priority: .utility) {")
+        expectEqual(aliasesBackground.count == 2 && !aliasesBackground[0].contains("ArtistIdentityCaches.load(")
+                    && aliasesBackground[1].contains("caches: ArtistIdentityCaches.load()"), true,
+                    "别名表(契约): 三份 MusicBrainz 歌手缓存在后台那一段里读,主线程只看 stamp")
+    }
+
+    do {
         print("\n== 主线程 I/O:播放状态写盘 ==")
         final class Threads: @unchecked Sendable {
             let lock = NSLock()
