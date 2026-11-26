@@ -153,6 +153,20 @@ public final class LyricPluginNameTable: @unchecked Sendable {
     }
 }
 
+// MARK: - 《编写说明》
+
+/// 仓库里给脚本作者的《编写说明》在 GitHub 上的地址。只有中英两份:界面是简体或繁体开中文那份,其余语言开英文那份。
+public enum LyricPluginGuideLink {
+    public static let englishPath = "docs/plugins/README.md"
+    public static let chinesePath = "docs/plugins/README.zh-CN.md"
+
+    /// `language` 是 `L10n.current` 的取值;认不出的值当英文。
+    public static func url(language: String) -> URL {
+        let path = language.lowercased().hasPrefix("zh") ? chinesePath : englishPath
+        return URL(string: LegalNoticeLinks.repo + "/blob/main/" + path)!
+    }
+}
+
 // MARK: - 插件目录(引擎 pluginstore.go:<数据目录>/plugins/<id>/plugin.js + meta.json)
 
 /// 装着的一个插件。meta.json 读不出来时 `meta` 是 nil(引擎那边会报 meta_missing / meta_invalid)。

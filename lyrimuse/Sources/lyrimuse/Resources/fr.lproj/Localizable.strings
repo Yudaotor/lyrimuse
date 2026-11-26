@@ -2116,7 +2116,7 @@
 "查询 %d 组" = "%d jeux de requêtes";
 "查询 %d 组#one" = "%d jeu de requêtes";
 "查询中" = "Recherche";
-"查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机" = "Lors de la recherche de paroles, le titre, l’artiste, l’album et la durée du morceau seront envoyés aux hôtes ci-dessus";
+"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Lors de la recherche de paroles, le titre, l’artiste, l’album et la durée du morceau, ainsi que les informations de langue, seront envoyés aux hôtes ci-dessus";
 "查询词：%@" = "Requête : %@";
 "查询超时（%@ 秒）" = "Délai de recherche dépassé (%@ s)";
 "标为纯音乐" = "Marquer comme instrumental";
@@ -2653,6 +2653,7 @@
 "继续显示" = "Garder affiché";
 "继续编辑" = "Continuer à modifier";
 "缓存" = "Cache";
+"编写说明" = "Guide des scripts";
 "编码器" = "Encodeur";
 "编辑…" = "Modifier…";
 "编辑「%@」" = "Modifier « %@ »";
@@ -2726,7 +2727,6 @@
 "脚本未导出 lyrics.search" = "Le script n’exporte pas lyrics.search";
 "脚本清单有一项不符合规范" = "Un élément du manifeste du script n’est pas valide";
 "脚本申请的权限超出已确认的范围，未加载" = "Le script demande plus d’autorisations que celles confirmées : non chargé";
-"脚本获取的歌词仅保存在这台 Mac 上" = "Les paroles récupérées par le script ne sont enregistrées que sur ce Mac";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Le script demande la version %1$@ ; cette version de Lyrimuse utilise la %2$@";
 "脚本运行出错" = "Le script a rencontré une erreur";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "Le script a rencontré une erreur : recherche impossible cette fois. Vous pouvez le tester dans Labo › Sources de paroles personnalisées";

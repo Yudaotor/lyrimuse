@@ -8,14 +8,14 @@ This guide is for people who want to write such a script for a server they run t
 
 > **Experimental.** The script interface is version `0.1` and may change between Lyrimuse versions. See [Experimental status](#experimental-status).
 
-## What this is, and what it isn't
+## Example scripts and scope of support
 
-- Lyrimuse doesn't make, host, list, review or recommend third-party scripts. There is no catalog and no store, and nothing is installed for you.
-- This project publishes two scripts, both in [`examples/lyric-plugins`](../../examples/lyric-plugins):
+- The repository includes two scripts, both in [`examples/lyric-plugins`](../../examples/lyric-plugins):
   - [`self-hosted.js`](../../examples/lyric-plugins/self-hosted.js): a template for a server you run yourself. Start from this one.
   - [`lrclib.js`](../../examples/lyric-plugins/lrclib.js): a source for [LRCLIB](https://lrclib.net)'s public API, as a complete worked example.
+- Any other script is chosen and added by the person who uses it. Lyrimuse doesn't review these scripts and doesn't provide a script catalog.
 - Before you write or add a script, make sure you're allowed to use the service it talks to.
-- Bug reports about the script host itself are welcome. Please reproduce them with the two scripts above or a minimal script that talks to a server you control. Issues, pull requests and discussions about scripts for a particular service are closed without reply.
+- Reports of problems with the script runtime itself are welcome. Please reproduce them with the two scripts above or a minimal script that talks only to a server you control. Scripts for a particular service are outside the scope of this project's support.
 
 ## Five-minute start
 

@@ -148,7 +148,7 @@ Quando a música que está tocando é um arquivo neste Mac, o .lrc com o mesmo n
 
 ### Gravar a letra nos arquivos das músicas
 
-Enquanto um arquivo local MP3, M4A, FLAC, OGG, Opus, WAV ou AIFF toca, o menu ⋯ do Gerenciador de letras pode gravar a letra da música no arquivo, para que outros players também a mostrem. O arquivo só é substituído depois que uma cópia é gravada e verificada, sem atrapalhar o player que o está lendo. Em faixas do Apple Music, só o texto é gravado, sem marcações de tempo. Com a opção do Laboratório ativada, a letra é gravada automaticamente assim que é definida. A que outros apps gravaram fica como está, a menos que você também ative a sobrescrita, que faz uma cópia antes.
+Enquanto um arquivo local MP3, M4A, FLAC, OGG, Opus, WAV ou AIFF toca, o menu ⋯ do Gerenciador de letras pode gravar a letra da música no arquivo, para que outros players também a mostrem. O arquivo só é substituído depois que uma cópia é gravada e verificada, sem atrapalhar o player que o está lendo. Em faixas do Apple Music, só o texto é gravado, sem marcações de tempo. Com a opção em Labs ativada, a letra é gravada automaticamente assim que é definida. A que outros apps gravaram fica como está, a menos que você também ative a sobrescrita, que faz uma cópia antes.
 
 - Desativado por padrão
 - Ajustes: Labs › Gravar automaticamente nos arquivos das músicas
@@ -158,7 +158,7 @@ Enquanto um arquivo local MP3, M4A, FLAC, OGG, Opus, WAV ou AIFF toca, o menu �
 
 ### Fontes de letras personalizadas
 
-Depois de ativado no Laboratório, você pode adicionar arquivos JavaScript locais como fontes de letras, consultadas junto com as integradas. Cada script roda no seu próprio processo restrito e só pode se conectar aos hosts que declara; esses hosts são mostrados antes de adicionar, e o script só é usado depois que você confirma. Até 10, e cada um pode ser desativado ou removido a qualquer momento.
+Depois de ativado em Labs, você pode adicionar arquivos JavaScript locais como fontes de letras, consultadas junto com as integradas. Cada script roda no seu próprio processo restrito e só pode se conectar aos hosts que declara; esses hosts são mostrados antes de adicionar, e o script só é usado depois que você confirma. Você pode adicionar quantos quiser e manter até 10 ativados ao mesmo tempo; cada um pode ser desativado ou removido a qualquer momento.
 
 - Desativado por padrão
 - Ajustes: Labs › Fontes de letras personalizadas

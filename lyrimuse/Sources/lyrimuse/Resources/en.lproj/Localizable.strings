@@ -2116,7 +2116,7 @@
 "查询 %d 组" = "%d query sets";
 "查询 %d 组#one" = "%d query set";
 "查询中" = "Looking up";
-"查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机" = "When lyrics are looked up, the song’s title, artist, album and duration will be sent to the hosts above";
+"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "When lyrics are looked up, the song’s title, artist, album and duration, along with language information, will be sent to the hosts above";
 "查询词：%@" = "Query: %@";
 "查询超时（%@ 秒）" = "Query timed out (%@s)";
 "标为纯音乐" = "Mark as Instrumental";
@@ -2653,6 +2653,7 @@
 "继续显示" = "Keep Showing";
 "继续编辑" = "Keep Editing";
 "缓存" = "Cache";
+"编写说明" = "Script Guide";
 "编码器" = "Encoder";
 "编辑…" = "Edit…";
 "编辑「%@」" = "Edit “%@”";
@@ -2726,7 +2727,6 @@
 "脚本未导出 lyrics.search" = "The script doesn’t export lyrics.search";
 "脚本清单有一项不符合规范" = "An item in the script’s manifest isn’t valid";
 "脚本申请的权限超出已确认的范围，未加载" = "The script asks for more access than you confirmed, so it wasn’t loaded";
-"脚本获取的歌词仅保存在这台 Mac 上" = "Lyrics the script fetches are stored only on this Mac";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "The script needs %1$@; this version of Lyrimuse has %2$@";
 "脚本运行出错" = "The script ran into an error";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "The script ran into an error, so it couldn’t be searched this round. You can test it in Labs › Custom Lyrics Sources";

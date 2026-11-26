@@ -2025,7 +2025,7 @@
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Bu şarkı sözlerinin neden seçildiği: karar anındaki adaylar, puanlar ve elenme nedenleri";
 "查询 %d 组" = "%d sorgu grubu";
 "查询中" = "Sorgulanıyor";
-"查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机" = "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü ve süresi yukarıdaki sunuculara gönderilir";
+"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü ve süresi ile dil bilgileri yukarıdaki sunuculara gönderilir";
 "查询词：%@" = "Arama sorgusu: %@";
 "查询超时（%@ 秒）" = "Sorgu zaman aşımına uğradı (%@ sn)";
 "标为纯音乐" = "Enstrümantal Olarak İşaretle";
@@ -2555,6 +2555,7 @@
 "继续显示" = "Göstermeye Devam Et";
 "继续编辑" = "Düzenlemeyi Sürdür";
 "缓存" = "Önbellek";
+"编写说明" = "Betik Kılavuzu";
 "编码器" = "Kodlayıcı";
 "编辑…" = "Düzenle…";
 "编辑「%@」" = "Düzenle: “%@”";
@@ -2627,7 +2628,6 @@
 "脚本未导出 lyrics.search" = "Betik lyrics.search işlevini dışa aktarmıyor";
 "脚本清单有一项不符合规范" = "Betiğin manifestindeki bir öğe geçersiz";
 "脚本申请的权限超出已确认的范围，未加载" = "Betik onaylanandan fazla izin istiyor; yüklenmedi";
-"脚本获取的歌词仅保存在这台 Mac 上" = "Betiğin aldığı şarkı sözleri yalnızca bu Mac’te saklanır";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Betik %1$@ sürümünü istiyor; bu Lyrimuse sürümünde %2$@ var";
 "脚本运行出错" = "Betik çalışırken hata oluştu";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "Betik çalışırken hata oluştu, bu turda aranamadı. “Deneysel › Özel Şarkı Sözü Kaynakları” bölümünde test edebilirsiniz";

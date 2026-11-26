@@ -8,6 +8,8 @@ body:
       value: |
         Please search existing issues first. For lyrics problems, use the "Lyrics missing or wrong" form instead.
         提交前请先搜索已有的 issue，有相同的问题请在那一条下补充。歌词方面的问题，请改用「歌词搜不到或不对」表单。
+        If the problem is with a third-party script added under Custom Lyrics Sources, please contact the script's author.
+        如果问题出在第三方的自定义歌词来源脚本上，请联系脚本作者。
   - type: textarea
     id: what
     attributes:

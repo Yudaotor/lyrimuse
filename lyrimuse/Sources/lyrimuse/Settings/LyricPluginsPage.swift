@@ -100,6 +100,22 @@ struct LyricPluginsLabsCard: View {
 
 // MARK: - 列表页
 
+/// 「来源」卡下面那一行:左边一句说明,右端「编写说明」链接,用浏览器开 GitHub 上给脚本作者的说明。
+struct LyricPluginsFooter: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(L10n.t("Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加"))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }
+                .buttonStyle(.link)
+                .fixedSize()
+        }
+        .font(.system(size: 11))
+    }
+}
+
 struct LyricPluginsPage: View {
     @ObservedObject private var store = LyricPluginStore.shared
     @ObservedObject private var features = FeatureSettingsStore.shared
@@ -124,10 +140,8 @@ struct LyricPluginsPage: View {
                         }
                     }
                 }
-                Text(L10n.t("Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加"))
-                    .foregroundStyle(.secondary)
-                    .font(.system(size: 11))
-                .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+                LyricPluginsFooter()
+                    .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
             }
         }
         .settingsPolling(every: 2, runsOnAppear: true) { store.refresh() }

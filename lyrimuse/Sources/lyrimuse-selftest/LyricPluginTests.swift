@@ -16,6 +16,8 @@ func runLyricPluginTests() {
     lyricPluginTestReportEngineShape()
     lyricPluginPageDropsPendingSheet()
     lyricPluginEnableLimit()
+    lyricPluginConsentLines()
+    lyricPluginGuideLink()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -191,6 +193,58 @@ private func lyricPluginEnableLimit() {
     expectEqual(page.contains("installed.count) /"), false, "启用上限: 卡片头不再显示装着几个 / 上限")
     expectEqual(sourceHas(page, #"LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态")"#), true,
                 "详情面板: 状态行并在信息表里,标签跟其余各行同一列对齐")
+}
+
+private func lyricPluginConsentLines() {
+    // 添加面板勾选框上面三句;第二句写明交给脚本的内容,引擎 pluginWireQuery 往线上写的每个键都要落在这句话
+    // (歌曲信息、语言信息)或信息表「曲目 ID」那一行说到的范围里。
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let lines = ["此脚本并非由 Lyrimuse 提供，也未经 Lyrimuse 审核",
+                 "查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机",
+                 "请确认你有权使用此脚本及其访问的服务"]
+    let body = sourceBody("static var consentLines: [String] {", in: store)
+    expectEqual(sourceCount(body, "L10n.t(\""), lines.count, "添加面板: 确认文案是三句")
+    let catalog = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
+    for line in lines {
+        expectEqual(sourceHas(body, "L10n.t(\"\(line)\")"), true, "添加面板: 确认文案「\(line.prefix(8))…」在用")
+        expectEqual(catalog.contains("\"\(line)\" : {"), true, "添加面板: 确认文案「\(line.prefix(8))…」在目录里")
+    }
+    expectEqual(catalog.contains("仅保存在这台 Mac 上\" : {"), false, "添加面板: 「歌词仅保存在这台 Mac 上」那句连键一起删了")
+
+    let wire = sourceBody("func pluginWireQuery(", in: lyricPluginRepoText("lyrimuse-engine/pluginsource.go"))
+    var keys: Set<String> = []
+    for pattern in [#""([A-Za-z]+)":"#, #"wire\["([A-Za-z]+)"\]"#] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+        for match in regex.matches(in: wire, range: NSRange(wire.startIndex..., in: wire)) {
+            if let range = Range(match.range(at: 1), in: wire) { keys.insert(String(wire[range])) }
+        }
+    }
+    let song: Set<String> = ["title", "artist", "album", "durationSecs", "cleanTitle", "primaryArtist", "artists", "search"]
+    let language: Set<String> = ["uiLanguage", "language", "translationTarget"]
+    let trackIDs: Set<String> = ["externalIds"]
+    let bookkeeping: Set<String> = ["attempt", "index", "count", "variant", "round"]
+    expectEqual(song.union(language).isSubset(of: keys), true, "添加面板: 读到了引擎交给脚本的歌曲信息和语言信息")
+    expectEqual(keys.subtracting(song).subtracting(language).subtracting(trackIDs).subtracting(bookkeeping).sorted(), [],
+                "添加面板: 引擎交给脚本的查询内容多了新的一类,先改确认文案第二句")
+}
+
+private func lyricPluginGuideLink() {
+    // 列表页「编写说明」:中文界面(简体、繁体)开中文那份,其余语言开英文那份;两份文件都在仓库里。
+    expectEqual(LyricPluginGuideLink.url(language: "zh-hans").absoluteString,
+                "https://github.com/Yudaotor/lyrimuse/blob/main/docs/plugins/README.zh-CN.md", "编写说明: 简体界面开中文那份")
+    expectEqual(LyricPluginGuideLink.url(language: "zh-hant").absoluteString,
+                "https://github.com/Yudaotor/lyrimuse/blob/main/docs/plugins/README.zh-CN.md", "编写说明: 繁体界面开中文那份")
+    for language in ["en", "ja", "ko", "es", "fr", "de", "it", "pt-br", "vi", "ru", "uk", "th", "tr", "hi", "system"] {
+        expectEqual(LyricPluginGuideLink.url(language: language).absoluteString,
+                    "https://github.com/Yudaotor/lyrimuse/blob/main/docs/plugins/README.md", "编写说明: \(language) 界面开英文那份")
+    }
+    for path in [LyricPluginGuideLink.englishPath, LyricPluginGuideLink.chinesePath] {
+        expectEqual(FileManager.default.fileExists(atPath: lyricPluginRepoRoot.appendingPathComponent(path).path), true,
+                    "编写说明: 仓库里有 \(path)")
+    }
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    expectEqual(sourceHas(page, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }"#), true,
+                "编写说明: 列表页的链接按界面语言开")
 }
 
 private func lyricPluginPrivacy() {

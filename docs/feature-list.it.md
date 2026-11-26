@@ -148,7 +148,7 @@ Quando il brano in riproduzione è un file su questo Mac, il suo .lrc con lo ste
 
 ### Scrivere il testo nei file dei brani
 
-Durante la riproduzione di un file locale MP3, M4A, FLAC, OGG, Opus, WAV o AIFF, il menu ⋯ della Gestione testi può scrivere il testo del brano nel file, così anche altri player lo mostrano. Il file viene sostituito solo dopo aver scritto e verificato una copia, senza disturbare il player che lo sta leggendo. Per i brani di Apple Music viene scritto solo il testo, senza tempi. Con l’opzione del Laboratorio attiva, il testo viene scritto automaticamente appena è definito. Quello scritto da altre app resta com’è, a meno che non attivi anche la sovrascrittura, che prima ne salva una copia.
+Durante la riproduzione di un file locale MP3, M4A, FLAC, OGG, Opus, WAV o AIFF, il menu ⋯ della Gestione testi può scrivere il testo del brano nel file, così anche altri player lo mostrano. Il file viene sostituito solo dopo aver scritto e verificato una copia, senza disturbare il player che lo sta leggendo. Per i brani di Apple Music viene scritto solo il testo, senza tempi. Con l’opzione in Lab attiva, il testo viene scritto automaticamente appena è definito. Quello scritto da altre app resta com’è, a meno che non attivi anche la sovrascrittura, che prima ne salva una copia.
 
 - Disattivata di default
 - Impostazioni: Lab › Scrivi automaticamente nei file dei brani
@@ -158,7 +158,7 @@ Durante la riproduzione di un file locale MP3, M4A, FLAC, OGG, Opus, WAV o AIFF,
 
 ### Fonti dei testi personalizzate
 
-Una volta attivato nel Laboratorio, puoi aggiungere file JavaScript locali come fonti dei testi, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host vengono mostrati prima dell’aggiunta e lo script viene usato solo dopo la tua conferma. Fino a 10, ognuno disattivabile o rimovibile in qualsiasi momento.
+Una volta attivato in Lab, puoi aggiungere file JavaScript locali come fonti dei testi, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host vengono mostrati prima dell’aggiunta e lo script viene usato solo dopo la tua conferma. Puoi aggiungerne quanti vuoi e tenerne attivi al massimo 10 contemporaneamente; ognuno può essere disattivato o rimosso in qualsiasi momento.
 
 - Disattivata di default
 - Impostazioni: Lab › Fonti dei testi personalizzate

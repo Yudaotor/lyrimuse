@@ -8,6 +8,8 @@ body:
       value: |
         You can try another candidate in Lyrics Manager › Search for Lyrics first. Opening this form from "Can't find the right lyrics?" there fills in the song details.
         可以先在 歌词管理 › 搜索候选歌词 里换一份试试。从那里点按「找不到对的歌词？」进来时，下面的歌曲信息已自动填好。
+        If the problem is with a third-party script added under Custom Lyrics Sources, please contact the script's author.
+        如果问题出在第三方的自定义歌词来源脚本上，请联系脚本作者。
   - type: input
     id: song
     attributes:

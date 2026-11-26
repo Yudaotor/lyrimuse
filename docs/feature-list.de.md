@@ -158,7 +158,7 @@ Während eine lokale MP3-, M4A-, FLAC-, OGG-, Opus-, WAV- oder AIFF-Datei läuft
 
 ### Eigene Liedtextquellen
 
-Nach dem Einschalten im Labor lassen sich lokale JavaScript-Dateien als Liedtextquellen hinzufügen, die zusammen mit den integrierten Quellen abgefragt werden. Jedes Skript läuft in einem eigenen, eingeschränkten Prozess und kann sich nur mit den Hosts verbinden, die es angibt; diese Hosts werden vor dem Hinzufügen angezeigt, und das Skript wird erst nach deiner Bestätigung verwendet. Bis zu 10, jedes jederzeit abschalt- oder entfernbar.
+Nach dem Einschalten im Labor lassen sich lokale JavaScript-Dateien als Liedtextquellen hinzufügen, die zusammen mit den integrierten Quellen abgefragt werden. Jedes Skript läuft in einem eigenen, eingeschränkten Prozess und kann sich nur mit den Hosts verbinden, die es angibt; diese Hosts werden vor dem Hinzufügen angezeigt, und das Skript wird erst nach deiner Bestätigung verwendet. Beliebig viele lassen sich hinzufügen und höchstens 10 gleichzeitig einschalten; jedes lässt sich jederzeit ausschalten oder entfernen.
 
 - Standardmäßig aus
 - Einstellungen: Labor › Eigene Liedtextquellen

@@ -338,15 +338,14 @@ struct LyricPluginRowState: Equatable {
 // MARK: - 文案
 
 enum LyricPluginText {
-    /// 能提供的类别,按清单里的次序。
-    /// 添加面板勾选框上面那四句(方案 3.3)。
+    /// 添加面板勾选框上面那三句(方案 3.3)。第二句列的是引擎交给脚本的查询内容(`pluginWireQuery`),那边加减字段这里跟着改。
     static var consentLines: [String] {
         [L10n.t("此脚本并非由 Lyrimuse 提供，也未经 Lyrimuse 审核"),
-         L10n.t("查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机"),
-         L10n.t("请确认你有权使用此脚本及其访问的服务"),
-         L10n.t("脚本获取的歌词仅保存在这台 Mac 上")]
+         L10n.t("查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机"),
+         L10n.t("请确认你有权使用此脚本及其访问的服务")]
     }
 
+    /// 能提供的类别,按清单里的次序。
     static func provides(_ items: [String]) -> String {
         items.compactMap(provide).joined(separator: L10n.t("、"))
     }

@@ -158,7 +158,7 @@ While a local MP3, M4A, FLAC, OGG, Opus, WAV or AIFF file is playing, Lyrics Man
 
 ### Custom lyrics sources
 
-Once turned on in Labs, you can add local JavaScript files as lyrics sources that are searched alongside the built-in ones. Each script runs in its own restricted process and can only connect to the hosts it declares; those hosts are listed before you add it, and it is only used after you confirm. Up to 10, and each can be turned off or removed at any time.
+Once turned on in Labs, you can add local JavaScript files as lyrics sources that are searched alongside the built-in ones. Each script runs in its own restricted process and can only connect to the hosts it declares; those hosts are listed before you add it, and it is only used after you confirm. Any number can be added and up to 10 turned on at once; each can be turned off or removed at any time.
 
 - Off by default
 - Settings: Labs › Custom Lyrics Sources

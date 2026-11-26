@@ -324250,103 +324250,103 @@
         }
       }
     },
-    "查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机" : {
+    "查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bei der Liedtextsuche werden Titel, Künstler, Album und Dauer des Songs an die oben genannten Hosts gesendet"
+            "value" : "Bei der Liedtextsuche werden Titel, Künstler, Album und Dauer des Songs sowie Sprachinformationen an die oben genannten Hosts gesendet"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When lyrics are looked up, the song’s title, artist, album and duration will be sent to the hosts above"
+            "value" : "When lyrics are looked up, the song’s title, artist, album and duration, along with language information, will be sent to the hosts above"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al buscar letras, el título, el artista, el álbum y la duración de la canción se enviarán a los hosts indicados arriba"
+            "value" : "Al buscar letras, el título, el artista, el álbum y la duración de la canción, junto con la información de idioma, se enviarán a los hosts indicados arriba"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lors de la recherche de paroles, le titre, l’artiste, l’album et la durée du morceau seront envoyés aux hôtes ci-dessus"
+            "value" : "Lors de la recherche de paroles, le titre, l’artiste, l’album et la durée du morceau, ainsi que les informations de langue, seront envoyés aux hôtes ci-dessus"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बोल खोजते समय गीत का शीर्षक, कलाकार, ऐल्बम और अवधि ऊपर दिए गए होस्ट को भेजी जाएगी"
+            "value" : "बोल खोजते समय गीत का शीर्षक, कलाकार, ऐल्बम, अवधि और भाषा की जानकारी ऊपर दिए गए होस्ट को भेजी जाएगी"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durante la ricerca dei testi, titolo, artista, album e durata del brano verranno inviati agli host indicati sopra"
+            "value" : "Durante la ricerca dei testi, titolo, artista, album e durata del brano, insieme alle informazioni sulla lingua, verranno inviati agli host indicati sopra"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞を検索するとき、曲名、アーティスト、アルバム、長さが上記のホストに送信されます"
+            "value" : "歌詞を検索するとき、曲名、アーティスト、アルバム、長さ、言語情報が上記のホストに送信されます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사를 조회할 때 노래의 제목, 아티스트, 앨범, 길이가 위의 호스트로 전송됩니다"
+            "value" : "가사를 조회할 때 노래의 제목, 아티스트, 앨범, 길이 및 언어 정보가 위의 호스트로 전송됩니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao buscar letras, o título, o artista, o álbum e a duração da música serão enviados aos hosts acima"
+            "value" : "Ao buscar letras, o título, o artista, o álbum e a duração da música, além das informações de idioma, serão enviados aos hosts acima"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При поиске текста название, артист, альбом и длительность трека отправляются на указанные выше хосты"
+            "value" : "При поиске текста название, артист, альбом и длительность трека, а также сведения о языке отправляются на указанные выше хосты"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อค้นหาเนื้อเพลง ชื่อเพลง ศิลปิน อัลบั้ม และความยาวของเพลงจะถูกส่งไปยังโฮสต์ข้างต้น"
+            "value" : "เมื่อค้นหาเนื้อเพลง ชื่อเพลง ศิลปิน อัลบั้ม ความยาวของเพลง และข้อมูลภาษาจะถูกส่งไปยังโฮสต์ข้างต้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü ve süresi yukarıdaki sunuculara gönderilir"
+            "value" : "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü ve süresi ile dil bilgileri yukarıdaki sunuculara gönderilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Під час пошуку тексту назва, виконавець, альбом і тривалість трека надсилаються на зазначені вище вузли"
+            "value" : "Під час пошуку тексту назва, виконавець, альбом і тривалість трека, а також відомості про мову надсилаються на зазначені вище вузли"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi tra lời bài hát, tên bài, nghệ sĩ, album và thời lượng sẽ được gửi đến các máy chủ ở trên"
+            "value" : "Khi tra lời bài hát, tên bài, nghệ sĩ, album, thời lượng và thông tin ngôn ngữ sẽ được gửi đến các máy chủ ở trên"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机"
+            "value" : "查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查詢歌詞時，歌曲的名稱、歌手、專輯和時長將傳送至以上主機"
+            "value" : "查詢歌詞時，歌曲的名稱、歌手、專輯、時長及語言資訊將傳送至以上主機"
           }
         }
       }
@@ -324452,103 +324452,103 @@
         }
       }
     },
-    "脚本获取的歌词仅保存在这台 Mac 上" : {
+    "编写说明" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vom Skript geladene Liedtexte werden nur auf diesem Mac gesichert"
+            "value" : "Skript-Anleitung"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrics the script fetches are stored only on this Mac"
+            "value" : "Script Guide"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las letras que obtiene el script solo se guardan en este Mac"
+            "value" : "Guía de scripts"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les paroles récupérées par le script ne sont enregistrées que sur ce Mac"
+            "value" : "Guide des scripts"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "स्क्रिप्ट से मिले गीत के बोल सिर्फ़ इसी Mac पर सहेजे जाते हैं"
+            "value" : "स्क्रिप्ट गाइड"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I testi recuperati dallo script vengono salvati solo su questo Mac"
+            "value" : "Guida agli script"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリプトが取得した歌詞はこのMacにのみ保存されます"
+            "value" : "作成ガイド"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크립트가 가져온 가사는 이 Mac에만 저장됩니다"
+            "value" : "작성 가이드"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As letras obtidas pelo script ficam salvas apenas neste Mac"
+            "value" : "Guia de scripts"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тексты, полученные скриптом, хранятся только на этом Mac"
+            "value" : "Руководство по скриптам"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เนื้อเพลงที่สคริปต์ดึงมาจะเก็บไว้ใน Mac เครื่องนี้เท่านั้น"
+            "value" : "คู่มือการเขียนสคริปต์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Betiğin aldığı şarkı sözleri yalnızca bu Mac’te saklanır"
+            "value" : "Betik Kılavuzu"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Тексти, отримані скриптом, зберігаються лише на цьому Mac"
+            "value" : "Посібник зі скриптів"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lời bài hát do tập lệnh lấy về chỉ được lưu trên máy Mac này"
+            "value" : "Hướng dẫn viết tập lệnh"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "脚本获取的歌词仅保存在这台 Mac 上"
+            "value" : "编写说明"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "指令碼取得的歌詞僅儲存在這部 Mac 上"
+            "value" : "編寫說明"
           }
         }
       }

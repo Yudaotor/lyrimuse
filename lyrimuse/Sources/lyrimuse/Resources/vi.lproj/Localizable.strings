@@ -2025,7 +2025,7 @@
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Xem căn cứ chọn lời này: các kết quả lúc đó, điểm số và lý do loại";
 "查询 %d 组" = "Truy vấn %d nhóm";
 "查询中" = "Đang tra cứu";
-"查询歌词时，歌曲的名称、歌手、专辑和时长将发送至以上主机" = "Khi tra lời bài hát, tên bài, nghệ sĩ, album và thời lượng sẽ được gửi đến các máy chủ ở trên";
+"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Khi tra lời bài hát, tên bài, nghệ sĩ, album, thời lượng và thông tin ngôn ngữ sẽ được gửi đến các máy chủ ở trên";
 "查询词：%@" = "Từ khóa: %@";
 "查询超时（%@ 秒）" = "Truy vấn quá thời gian (%@ giây)";
 "标为纯音乐" = "Đánh dấu là nhạc không lời";
@@ -2555,6 +2555,7 @@
 "继续显示" = "Tiếp tục hiện";
 "继续编辑" = "Tiếp tục sửa";
 "缓存" = "Bộ nhớ đệm";
+"编写说明" = "Hướng dẫn viết tập lệnh";
 "编码器" = "Bộ mã hóa";
 "编辑…" = "Sửa…";
 "编辑「%@」" = "Sửa “%@”";
@@ -2627,7 +2628,6 @@
 "脚本未导出 lyrics.search" = "Tập lệnh không xuất lyrics.search";
 "脚本清单有一项不符合规范" = "Manifest của tập lệnh có một mục không hợp lệ";
 "脚本申请的权限超出已确认的范围，未加载" = "Tập lệnh yêu cầu nhiều quyền hơn mức đã xác nhận nên không được tải";
-"脚本获取的歌词仅保存在这台 Mac 上" = "Lời bài hát do tập lệnh lấy về chỉ được lưu trên máy Mac này";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Tập lệnh cần %1$@, phiên bản Lyrimuse này là %2$@";
 "脚本运行出错" = "Tập lệnh gặp lỗi khi chạy";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "Tập lệnh gặp lỗi khi chạy, vòng này không truy vấn được. Có thể kiểm tra tập lệnh trong Thử nghiệm › Nguồn lời bài hát tùy chỉnh";

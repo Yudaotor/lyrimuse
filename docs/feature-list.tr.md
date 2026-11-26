@@ -158,7 +158,7 @@ Yerel bir MP3, M4A, FLAC, OGG, Opus, WAV veya AIFF dosyası çalarken Şarkı S�
 
 ### Özel şarkı sözü kaynakları
 
-Deneysel bölümünde açıldığında, yerel JavaScript dosyalarını yerleşik kaynaklarla birlikte sorgulanan şarkı sözü kaynakları olarak ekleyebilirsiniz. Her betik kendi kısıtlı işleminde çalışır ve yalnızca bildirdiği sunuculara bağlanabilir; bu sunucular eklemeden önce listelenir ve betik yalnızca siz onayladıktan sonra kullanılır. En fazla 10 tane eklenebilir, her biri istendiğinde kapatılabilir veya silinebilir.
+Deneysel bölümünde açıldığında, yerel JavaScript dosyalarını yerleşik kaynaklarla birlikte sorgulanan şarkı sözü kaynakları olarak ekleyebilirsiniz. Her betik kendi kısıtlı işleminde çalışır ve yalnızca bildirdiği sunuculara bağlanabilir; bu sunucular eklemeden önce listelenir ve betik yalnızca siz onayladıktan sonra kullanılır. İstediğiniz kadar eklenebilir, aynı anda en fazla 10 tanesi açık tutulabilir; her biri istendiğinde kapatılabilir veya silinebilir.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Deneysel › Özel Şarkı Sözü Kaynakları
