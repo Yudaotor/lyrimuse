@@ -1,0 +1,164 @@
+{
+  "id": "requery-stops-when-throttled",
+  "category": "requery",
+  "title": "头一种写法的请求被这个来源自己的冷却挡下(-32805)、插件接住了交空数组:引擎不再换写法,任务按 RATE_LIMITED 记",
+  "subject": "engine",
+  "covers": ["lyrics/search", "host/fetch"],
+  "fixture": {
+    "manifest": "manifests/basic.json",
+    "manifestPatch": {"requery": "host"},
+    "plugin": "plugins/searchonly.js",
+    "http": [
+      {
+        "request": {"method": "GET", "url": "https://lyrics.example/search?title=warm-up&artist=Lyrimuse%20Test%20Band"},
+        "response": {"status": 429, "headers": [["retry-after", "30"]], "body": ""}
+      }
+    ]
+  },
+  "drive": [
+    {"before": "initialize", "do": "start"},
+    {
+      "before": "warm-up",
+      "do": "resolve",
+      "task": "t0",
+      "track": {"title": "warm-up", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 215},
+      "round": "playing"
+    },
+    {
+      "before": "search",
+      "do": "resolve",
+      "task": "t1",
+      "track": {
+        "title": "Paper Lanterns (Live at Fixture Hall)",
+        "artist": "Lyrimuse Test Band",
+        "album": "Fixtures",
+        "durationSecs": 215
+      },
+      "round": "playing"
+    },
+    {"before": "shutdown", "do": "stop"}
+  ],
+  "steps": [
+    {"include": "fragments/handshake.json"},
+    {"include": "fragments/load-search-only.json"},
+    {
+      "label": "warm-up",
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s0", "sample": 3},
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {"$var": "c0", "sample": "c0"},
+            "task": {"$var": "t0", "sample": "t0"},
+            "timeoutMs": {"$any": "integer", "sample": 20000}
+          },
+          "query": {
+            "title": "warm-up",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "warm-up",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": ["Lyrimuse Test Band"],
+            "search": {"title": "warm-up", "artist": "Lyrimuse Test Band"},
+            "attempt": {"index": 1, "count": 2, "variant": "primary"},
+            "uiLanguage": {"$any": "string", "sample": "en"},
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "f0", "sample": 1},
+        "method": "host/fetch",
+        "params": {
+          "call": {"$var": "c0"},
+          "request": {
+            "url": "https://lyrics.example/search?title=warm-up&artist=Lyrimuse%20Test%20Band",
+            "method": {"$optional": "GET"}
+          }
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "f0"},
+        "result": {
+          "status": 429,
+          "headers": {"$contains": [["retry-after", "30"]]},
+          "url": "https://lyrics.example/search?title=warm-up&artist=Lyrimuse%20Test%20Band",
+          "redirected": false,
+          "body": {"encoding": "utf8", "data": ""}
+        }
+      }
+    },
+    {"from": "host", "message": {"jsonrpc": "2.0", "id": {"$var": "s0"}, "result": {"items": []}}},
+    {"observe": {"task": "t0", "outcome": {"status": "RATE_LIMITED", "retryAfter": 30, "corrected": true}}},
+    {
+      "label": "search",
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1", "sample": 4},
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {"$var": "c1", "sample": "c1"},
+            "task": {"$var": "t1", "sample": "t1"},
+            "timeoutMs": {"$any": "integer", "sample": 20000}
+          },
+          "query": {
+            "title": "Paper Lanterns (Live at Fixture Hall)",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "Paper Lanterns",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": ["Lyrimuse Test Band"],
+            "search": {"title": "Paper Lanterns", "artist": "Lyrimuse Test Band"},
+            "attempt": {"index": 1, "count": 3, "variant": "primary"},
+            "uiLanguage": {"$any": "string", "sample": "en"},
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "f1", "sample": 2},
+        "method": "host/fetch",
+        "params": {
+          "call": {"$var": "c1"},
+          "request": {
+            "url": "https://lyrics.example/search?title=Paper%20Lanterns&artist=Lyrimuse%20Test%20Band",
+            "method": {"$optional": "GET"}
+          }
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "f1"},
+        "error": {
+          "code": -32805,
+          "message": {"$any": "string", "sample": "error"},
+          "data": {"reason": "cooldown", "retryAfterMs": {"$any": "integer", "sample": 30000}}
+        }
+      }
+    },
+    {"from": "host", "message": {"jsonrpc": "2.0", "id": {"$var": "s1"}, "result": {"items": []}}},
+    {"observe": {"task": "t1", "outcome": {"status": "RATE_LIMITED", "retryAfter": 30, "corrected": true}}},
+    {"include": "fragments/bye.json"}
+  ]
+}

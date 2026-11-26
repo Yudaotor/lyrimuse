@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 	"slices"
 	"strconv"
@@ -46,17 +47,35 @@ type ppCallRec struct {
 	result           map[string]any
 	// item:这是一次 lyrics/getLyrics 时,它取的那一条的 id。
 	item string
+	// attempt / attempts:这是一次 lyrics/search 时,它是这一轮第几次搜、最多几次。
+	attempt, attempts int
 }
 
 // ppFetchRec 是一次 host/fetch。status 为 0 表示没有拿到上游的应答。
 type ppFetchRec struct {
+	// call:它所属的那次调用的 id。
+	call        string
 	method, url string
 	status      int
-	retryAfter  int
-	redirected  bool
-	errCode     int
-	errReason   string
-	answered    bool
+	// retryAfter:应答的 Retry-After(秒);被 -32805 挡下时是 data.retryAfterMs 进位成的秒数。
+	retryAfter int
+	redirected bool
+	errCode    int
+	errReason  string
+	answered   bool
+}
+
+// throttled:请求被这个来源自己的冷却、额度或令牌桶挡下了。
+func (f *ppFetchRec) throttled() bool { return f.errCode == -32805 }
+
+// ppLimitedFetch:几个 host/fetch 里被限流的那一个:答了 429 的排在前面,没有时取被 -32805 挡下的;都没有返回 nil。
+func ppLimitedFetch(fetches []*ppFetchRec) *ppFetchRec {
+	for _, limited := range []func(*ppFetchRec) bool{func(f *ppFetchRec) bool { return f.status == 429 }, (*ppFetchRec).throttled} {
+		if i := slices.IndexFunc(fetches, limited); i >= 0 {
+			return fetches[i]
+		}
+	}
+	return nil
 }
 
 type ppTaskRec struct {
@@ -264,7 +283,7 @@ func (k *ppChecker) message(from string, msg map[string]any, invalid string) {
 	}
 	if method == "host/fetch" && call != nil {
 		request, _ := params["request"].(map[string]any)
-		rec := &ppFetchRec{method: "GET"}
+		rec := &ppFetchRec{method: "GET", call: callID}
 		rec.url, _ = request["url"].(string)
 		if m, ok := request["method"].(string); ok {
 			rec.method = m
@@ -295,6 +314,12 @@ func (k *ppChecker) newCall(method string, params map[string]any) *ppCallRec {
 	rec.task, _ = callParam["task"].(string)
 	if item, _ := params["item"].(map[string]any); item != nil {
 		rec.item, _ = item["id"].(string)
+	}
+	if query, _ := params["query"].(map[string]any); method == "lyrics/search" && query != nil {
+		attempt, _ := query["attempt"].(map[string]any)
+		index, _ := attempt["index"].(float64)
+		count, _ := attempt["count"].(float64)
+		rec.attempt, rec.attempts = int(index), int(count)
 	}
 	if timeout, ok := callParam["timeoutMs"].(float64); !ok || timeout <= 0 {
 		k.problem("call.timeoutMs 要是正整数")
@@ -429,6 +454,9 @@ func (k *ppChecker) response(from string, msg map[string]any, id any, hasID bool
 		if p.fetch != nil {
 			p.fetch.errCode = code
 			p.fetch.errReason, _ = data["reason"].(string)
+			if ms, ok := data["retryAfterMs"].(float64); ok && code == -32805 {
+				p.fetch.retryAfter = int(math.Ceil(ms / 1000))
+			}
 			if reason, _ := data["limit"].(string); reason != "" {
 				p.fetch.errReason = reason
 			}
@@ -775,12 +803,26 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 			lastSearch = i
 		}
 	}
+	// fetchesOf:一次调用名下的 host/fetch。
+	fetchesOf := func(call *ppCallRec) []*ppFetchRec {
+		var own []*ppFetchRec
+		for _, f := range task.fetches {
+			if f.call == call.id {
+				own = append(own, f)
+			}
+		}
+		return own
+	}
 	// failureOf:一次调用没成时是哪一种失败。成了的、答「没有」的返回空串。
 	failureOf := func(call *ppCallRec) (string, int) {
 		known := slices.Contains(k.cat.PluginErrors.Call, call.pluginCode)
 		switch {
 		case call.errCode == -32801:
 			return "TIMEOUT", 0
+		case call.errCode == -32000 && call.pluginCode == "SCRIPT_ERROR" && slices.ContainsFunc(fetchesOf(call), (*ppFetchRec).throttled):
+			// 脚本没接住的异常,而这次调用里有请求被这个来源自己的闸挡下过:按被限流记。
+			own := fetchesOf(call)
+			return "RATE_LIMITED", own[slices.IndexFunc(own, (*ppFetchRec).throttled)].retryAfter
 		case call.lost, call.malformed, call.errCode != 0 && call.errCode != -32000,
 			call.errCode == -32000 && (!known || call.pluginCode == "SCRIPT_ERROR" || call.pluginCode == "BAD_RESULT"):
 			return "PLUGIN_ERROR", 0
@@ -831,6 +873,10 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 		f.verdict = &verdict
 	}
 	fetched = slices.DeleteFunc(fetched, func(f ppFetched) bool { return !f.used })
+	// 还有写法没问就停下的那一次搜索:它一条用得上的都没交,名下的请求里有被限流的,引擎因此不再换写法。
+	if limited := ppLimitedFetch(fetchesOf(calls[0])); len(fetched) == 0 && calls[0].attempt < calls[0].attempts && limited != nil {
+		return "RATE_LIMITED", limited.retryAfter, true
+	}
 	// 标了没有同步歌词的条目先放一边,一条别的都不剩才用它们。
 	if synced := slices.DeleteFunc(slices.Clone(fetched), func(f ppFetched) bool { return f.notSynced }); len(synced) > 0 {
 		fetched = synced
@@ -870,7 +916,6 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 		claim = "NO_LYRICS"
 	}
 	// 宿主纠正:插件说「没有」,要这个任务里至少有一个请求确实得到了对方的回答才算数。
-	limited := -1
 	for _, f := range task.fetches {
 		if (f.status >= 200 && f.status < 400) || f.status == 404 || f.status == 410 {
 			if claim == "EMPTY" {
@@ -878,15 +923,12 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 			}
 			return "NO_LYRICS", 0, false
 		}
-		if f.status == 429 && limited < 0 {
-			limited = f.retryAfter
-		}
 	}
-	switch {
-	case len(task.fetches) == 0:
+	if len(task.fetches) == 0 {
 		return "SKIPPED", 0, true
-	case limited >= 0:
-		return "RATE_LIMITED", limited, true
+	}
+	if limited := ppLimitedFetch(task.fetches); limited != nil {
+		return "RATE_LIMITED", limited.retryAfter, true
 	}
 	return "UNAVAILABLE", 0, true
 }

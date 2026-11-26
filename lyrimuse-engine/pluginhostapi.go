@@ -209,6 +209,9 @@ func (c *pluginRPCClient) hostFetch(params map[string]json.RawMessage) (pluginHo
 			if c.services.OnFetch != nil {
 				c.services.OnFetch(pluginFetchTrace{Method: req.Method, URL: rawURL, Elapsed: time.Since(started), Fault: fault})
 			}
+			if fault.Code == rpcThrottled {
+				c.noteThrottledFetch(hr, fault)
+			}
 			return pluginHostReply{fault: fault}
 		}
 		target, err := url.Parse(rawURL)
@@ -247,6 +250,21 @@ func (c *pluginRPCClient) hostFetch(params map[string]json.RawMessage) (pluginHo
 			},
 		}
 	}, nil
+}
+
+// noteThrottledFetch:一个 host/fetch 被这个来源自己的冷却、额度或令牌桶挡下了。记进任务的上游请求记录和它所属的调用;
+// 记在应答发出去之前,脚本看到这个错误时两处都已经有了。
+func (c *pluginRPCClient) noteThrottledFetch(hr *pluginHostRequest, fault *pluginWireError) {
+	answer := UpstreamAnswer{Throttled: true}
+	if ms, ok := fault.Data["retryAfterMs"].(int64); ok {
+		answer.RetryAfterSecs = int(math.Ceil(float64(ms) / 1000))
+	}
+	hr.call.task.settleFetch(hr.fetchIndex, answer)
+	c.mu.Lock()
+	if hr.call.throttled == nil {
+		hr.call.throttled = &answer
+	}
+	c.mu.Unlock()
 }
 
 // pluginWireBody 是线上的正文:encoding 是 utf8(data 是文本)或 base64(data 是字节的 base64)。

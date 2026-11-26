@@ -416,7 +416,7 @@ The promise **rejects** when no response arrived or the request wasn't sent. The
 
 If the call was cancelled, the error is named `AbortError`; if the lookup ran out of time, `TimeoutError`.
 
-**Catch these rejections.** An error that escapes `search` or `getLyrics` counts as a script error, which is not what a server being down should look like. Both example scripts wrap `ctx.fetch` in one small function for this:
+**Catch these rejections.** An error that escapes `search` or `getLyrics` counts as a script error, which is not what a server being down should look like. The one exception is `-32805`: when it escapes, Lyrimuse records the lookup as rate limited. Both example scripts wrap `ctx.fetch` in one small function for this:
 
 ```js
 async function request(ctx, url, query) {
@@ -518,7 +518,7 @@ Fixed:
 | Timers per call | 256 |
 | Log lines per call | 100, 4096 bytes each |
 
-**Cooldown.** When the server answers 429, or 503 with a `Retry-After` header, the source pauses for the time given (30 seconds if none is given). `RateLimit-*` and `X-RateLimit-*` headers that say nothing is left do the same, until the reset time. Repeated connection failures and 5xx answers lead to a short pause as well. While a source is paused, Lyrimuse doesn't call it, and a `ctx.fetch` made anyway is rejected with `-32805`. A cooldown only ever affects the source that caused it.
+**Cooldown.** When the server answers 429, or 503 with a `Retry-After` header, the source pauses for the time given (30 seconds if none is given). `RateLimit-*` and `X-RateLimit-*` headers that say nothing is left do the same, until the reset time. Repeated connection failures and 5xx answers lead to a short pause as well. While a source is paused, Lyrimuse doesn't call it, and a `ctx.fetch` made anyway is rejected with `-32805`. When a search finds nothing and one of its requests got a 429 or was held back, Lyrimuse doesn't go on to the next spelling: the lookup ends as `RATE_LIMITED`. A cooldown only ever affects the source that caused it.
 
 You don't have to wait and retry yourself. Throw `RATE_LIMITED` (see below) and Lyrimuse does the waiting: for the playing song it retries once when the wait is 2 seconds or less.
 
@@ -554,7 +554,7 @@ async getLyrics(item, ctx) {
 | `NEEDS_SETUP` | The script isn't configured yet, for example the address in the file was never changed | Shown to the user (below) |
 | `BAD_RESPONSE` | The server answered with something you can't parse | Counts as a script error |
 
-Any other thrown error, a code not in this table, a result of the wrong shape, running out of the 1-second budget, and an uncaught `ctx.fetch` rejection all count as a **script error**.
+Any other thrown error, a code not in this table, a result of the wrong shape, running out of the 1-second budget, and an uncaught `ctx.fetch` rejection all count as a **script error**. An uncaught `-32805` is the exception: it is recorded as `RATE_LIMITED`.
 
 **What the user sees.** When a source gives no result, the Search Lyrics window shows one of three reasons for it:
 
@@ -568,7 +568,7 @@ Any other thrown error, a code not in this table, a result of the wrong shape, r
 
 - At least one got a real answer (2xx, 3xx, 404 or 410): your answer stands.
 - No request was made at all: recorded as `SKIPPED`.
-- No real answer, and a 429 was seen: recorded as `RATE_LIMITED`.
+- No real answer, and a 429 was seen or a request was held back with `-32805`: recorded as `RATE_LIMITED`.
 - Otherwise (only 5xx or failed requests): recorded as `UNAVAILABLE`.
 
 This keeps a network problem from being remembered as "this song has no lyrics". In `plugin-test`, `outcome.corrected` is `true` when it happened.

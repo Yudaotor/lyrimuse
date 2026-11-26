@@ -263,6 +263,8 @@ type pluginCall struct {
 	local twoStageTrack
 	// fetches:这次调用累计发了几个 host/fetch。
 	fetches int
+	// throttled:这次调用里有 host/fetch 被这个来源自己的冷却、额度或令牌桶挡下了(-32805),记的是头一个。
+	throttled *UpstreamAnswer
 	// cancelled:引擎已经取消了这次调用(原因);nil = 没取消。取消之后它名下新来的 host/* 请求一律回错误。
 	cancelled error
 	// requests:它名下在途的 host/* 请求。
@@ -913,7 +915,10 @@ func (c *pluginRPCClient) invoke(ctx context.Context, task *pluginTask, method s
 	case p.lost:
 		return nil, &StageError{Status: taskPluginError, Detail: "no usable response"}
 	case p.fault != nil:
-		return nil, pluginCallFailure(p.fault)
+		c.mu.Lock()
+		held := call.throttled
+		c.mu.Unlock()
+		return nil, pluginCallFailure(p.fault, held)
 	case len(p.result) > c.limits.MaxResultBytes:
 		return nil, &StageError{Status: taskPluginError, Detail: "result is larger than maxResultBytes"}
 	}
@@ -924,13 +929,19 @@ func (c *pluginRPCClient) invoke(ctx context.Context, task *pluginTask, method s
 // 一律按后端出错记。
 var pluginCallStatuses = []string{taskNotFound, taskSkipped, taskRateLimited, taskUnavailable, taskAuthFailed, taskNeedsSetup, taskBadResponse}
 
-// pluginCallFailure:一次调用的错误应答换成任务结论。
-func pluginCallFailure(fault *pluginIncomingError) *StageError {
+// pluginCodeScriptError:脚本抛了没接住的异常时 plugin-host 回的 data.code。
+const pluginCodeScriptError = "SCRIPT_ERROR"
+
+// pluginCallFailure:一次调用的错误应答换成任务结论。held 非 nil 是这次调用里有 host/fetch 被这个来源自己的闸挡下过:
+// 脚本以没接住的异常收场时按被限流记,不算脚本出错。脚本自己用 ctx.error 抛的代码照旧按它说的记。
+func pluginCallFailure(fault *pluginIncomingError, held *UpstreamAnswer) *StageError {
 	switch {
 	case fault.code == rpcDeadlineExceeded:
 		return &StageError{Status: taskTimeout}
 	case fault.code == rpcPluginError && slices.Contains(pluginCallStatuses, fault.pluginCode):
 		return &StageError{Status: fault.pluginCode, RetryAfterSecs: fault.retryAfterSecs}
+	case fault.code == rpcPluginError && fault.pluginCode == pluginCodeScriptError && held != nil:
+		return &StageError{Status: taskRateLimited, RetryAfterSecs: held.RetryAfterSecs, Throttled: true, Detail: "uncaught error after a throttled host/fetch"}
 	}
 	return &StageError{Status: taskPluginError, Detail: fmt.Sprintf("error %d %s", fault.code, fault.pluginCode)}
 }

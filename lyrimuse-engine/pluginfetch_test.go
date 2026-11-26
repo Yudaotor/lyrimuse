@@ -752,7 +752,7 @@ func TestPluginRPCFetchCountsRequestsPerCallAndRecordsUpstreamAnswers(t *testing
 		}
 		p.reply(request, map[string]any{"items": []any{}})
 		<-done
-		want := []UpstreamAnswer{{Status: 200}, {}, {}, {}, {Status: 503, RetryAfterSecs: 3}, {}, {}, {}, {Status: 200}}
+		want := []UpstreamAnswer{{Status: 200}, {}, {}, {}, {Status: 503, RetryAfterSecs: 3}, {}, {}, {Throttled: true, RetryAfterSecs: 3}, {Status: 200}}
 		if got := task.answers(); !slices.Equal(got, want) {
 			t.Errorf("任务名下各个请求得到的应答\n%+v\n期望\n%+v", got, want)
 		}

@@ -149,6 +149,8 @@ type StageError struct {
 	Status         string
 	RetryAfterSecs int
 	Detail         string
+	// Throttled:Status 是 RATE_LIMITED 时,挡下请求的是这个来源自己的冷却、额度或令牌桶,不是对方这一次说的。
+	Throttled bool
 }
 
 func (e *StageError) Error() string {
@@ -171,6 +173,8 @@ func stageErrorOf(err error) *StageError {
 type UpstreamAnswer struct {
 	Status         int
 	RetryAfterSecs int
+	// Throttled:请求没发出去,被这个来源自己的冷却、额度或令牌桶挡下了(Status 为 0);RetryAfterSecs 是多久之后放行。
+	Throttled bool
 }
 
 // answered:对方确实答了。
@@ -203,6 +207,8 @@ type TaskOutcome struct {
 	Status string
 	// RetryAfterSecs:Status 是 RATE_LIMITED 时对方要等多久,不知道为 0。
 	RetryAfterSecs int
+	// Throttled:Status 是 RATE_LIMITED 时,挡下请求的是这个来源自己的冷却、额度或令牌桶:冷却已经记着,不再让它冷却一次。
+	Throttled bool
 	// Corrected:结论是拿上游请求的结果纠正出来的,不是后端自报的。
 	Corrected bool
 	// SideFailure:结论是找到了或纯音乐时,同一轮里没成的那份取词是什么失败(任务结论的取值);都成了为空。只给诊断看。
@@ -423,25 +429,51 @@ func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env 
 		tq := base
 		tq.SearchTitle, tq.SearchArtist = attempts[i].title, attempts[i].artist
 		tq.Attempt = SearchAttempt{Index: i + 1, Count: len(attempts), Variant: attempts[i].variant}
+		asked := len(task.Upstream())
 		round := p.runAttempt(ctx, task, local, &tq)
 		if ctx.Err() != nil {
 			return SourceResult{}, TaskOutcome{Status: ctxTaskStatus(ctx)}
 		}
+		var result SourceResult
+		var outcome TaskOutcome
 		if round.failure == nil && round.gated == 0 && i+1 < len(attempts) {
-			i++
-			continue
+			// 换写法的前提是这一次搜索没被限流:它名下的请求里有 429 或被这个来源自己的闸挡下的,下一种写法也发不出去。
+			upstream := task.Upstream()
+			held, throttled := twoStageThrottledAnswer(upstream[min(asked, len(upstream)):])
+			if !throttled {
+				i++
+				continue
+			}
+			outcome = TaskOutcome{Status: taskRateLimited, RetryAfterSecs: held.RetryAfterSecs, Throttled: held.Throttled, Corrected: true}
+		} else {
+			result, outcome = concludeTwoStageRound(round, task.Upstream())
 		}
-		result, outcome := concludeTwoStageRound(round, task.Upstream())
 		if outcome.Status != taskRateLimited {
 			return result, outcome
 		}
 		wait := time.Duration(outcome.RetryAfterSecs) * time.Second
-		task.NoteRateLimited(wait)
+		if !outcome.Throttled {
+			task.NoteRateLimited(wait)
+		}
 		if retried || background || !twoStageWaitOutRateLimit(ctx, wait) {
 			return result, outcome
 		}
 		retried = true
 	}
+}
+
+// twoStageThrottledAnswer:几个上游请求里被限流的那一个:对方答了 429 的排在前面,没有 429 时取被这个来源自己的闸挡下的
+// (Throttled)。都没有时 ok 为 false。
+func twoStageThrottledAnswer(answers []UpstreamAnswer) (answer UpstreamAnswer, ok bool) {
+	for _, limited := range []func(UpstreamAnswer) bool{
+		func(a UpstreamAnswer) bool { return a.Status == 429 },
+		func(a UpstreamAnswer) bool { return a.Throttled },
+	} {
+		if i := slices.IndexFunc(answers, limited); i >= 0 {
+			return answers[i], true
+		}
+	}
+	return UpstreamAnswer{}, false
 }
 
 // ctxTaskStatus:任务的 ctx 结束了,是到了截止还是被取消。
@@ -685,12 +717,12 @@ func twoStageFetchFailure(fetched []twoStageFetched) *StageError {
 //  5. 按名次,交了正文却一行都用不了的,结论是 BAD_RESPONSE;没有这种、取词又有别的失败的,结论是名次最前的那一个失败。
 //  6. 剩下的是后端说「没有」或「有歌没词」:名次最前的那一份标了有歌没词才算「有歌没词」,别的名次标的不认。拿这个
 //     任务里上游请求的结果核一遍(upstream),至少有一个对方确实答了才照它说的记;一个请求都没发按 SKIPPED,见过
-//     429 按 RATE_LIMITED,其余按 UNAVAILABLE。
+//     429 或者有请求被这个来源自己的闸挡下的按 RATE_LIMITED,其余按 UNAVAILABLE。
 //
-// 见 09 章决策 405、407。
+// 见 09 章决策 405、407、464。
 func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer) (SourceResult, TaskOutcome) {
 	if round.failure != nil {
-		return SourceResult{}, TaskOutcome{Status: round.failure.Status, RetryAfterSecs: round.failure.RetryAfterSecs}
+		return SourceResult{}, TaskOutcome{Status: round.failure.Status, RetryAfterSecs: round.failure.RetryAfterSecs, Throttled: round.failure.Throttled}
 	}
 	failed, side := twoStageFetchFailure(round.fetched), ""
 	if failed != nil {
@@ -711,7 +743,7 @@ func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer)
 		return SourceResult{}, TaskOutcome{Status: taskBadResponse}
 	}
 	if failed != nil {
-		return SourceResult{}, TaskOutcome{Status: failed.Status, RetryAfterSecs: failed.RetryAfterSecs}
+		return SourceResult{}, TaskOutcome{Status: failed.Status, RetryAfterSecs: failed.RetryAfterSecs, Throttled: failed.Throttled}
 	}
 	claimed := SourceResult{}
 	claim := TaskOutcome{Status: taskNotFound}
@@ -726,8 +758,8 @@ func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer)
 	if len(upstream) == 0 {
 		return SourceResult{}, TaskOutcome{Status: taskSkipped, Corrected: true}
 	}
-	if i := slices.IndexFunc(upstream, func(a UpstreamAnswer) bool { return a.Status == 429 }); i >= 0 {
-		return SourceResult{}, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: upstream[i].RetryAfterSecs, Corrected: true}
+	if held, throttled := twoStageThrottledAnswer(upstream); throttled {
+		return SourceResult{}, TaskOutcome{Status: taskRateLimited, RetryAfterSecs: held.RetryAfterSecs, Throttled: held.Throttled, Corrected: true}
 	}
 	return SourceResult{}, TaskOutcome{Status: taskUnavailable, Corrected: true}
 }

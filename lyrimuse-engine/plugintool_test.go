@@ -1205,6 +1205,7 @@ func toolRealBody(base string) string {
 module.exports = { lyrics: {
   async search(q, ctx) {
     if (q.title === "limited") { await ctx.fetch(base + "/limited"); return []; }
+    if (q.title === "broken") return q.missing.field;
     if (q.title === "many") {
       for (let i = 0; i < 4; i++) { try { await ctx.fetch(base + "/missing"); } catch (e) { ctx.log("refused", e.limit); } }
       return [];
@@ -1332,6 +1333,27 @@ func TestPluginTestAgainstTheRealPluginHost(t *testing.T) {
 	if upstream.hits.Load() != before || report.RequestCount != 1 || report.Requests[0].Error == nil || report.Requests[0].Error.Code != rpcThrottled ||
 		report.Requests[0].Error.Reason != "cooldown" || report.Requests[0].Error.RetryAfterMs <= 0 || !slices.Equal(report.LimitsHit, []string{"cooldown"}) {
 		t.Errorf("冷却里再测 %s", mustJSONString(report))
+	}
+	// 这个脚本没接被挡下的请求:按被限流记,不算脚本出错。真的脚本错误在冷却里照旧是脚本出错。
+	if report.Outcome.Status != taskRateLimited || report.Outcome.Corrected || report.Outcome.RetryAfterSecs < 100 || report.Outcome.RetryAfterSecs > 120 ||
+		len(report.Searches) != 1 || report.Searches[0].Error == nil || report.Searches[0].Error.Status != taskRateLimited {
+		t.Errorf("冷却里没接住被挡下的请求 %s", mustJSONString(report))
+	}
+	if report, _ = pluginTest(env, path, track("broken")); report.Outcome.Status != taskPluginError || report.RequestCount != 0 {
+		t.Errorf("脚本自己出错 %s", mustJSONString(report))
+	}
+
+	// 由引擎换写法的来源:头一种写法吃到 429、脚本交空数组,引擎不再拿下一种写法去问(那一次只会被冷却挡下)。
+	fixture = pluginFixture{id: "org.example.realrequery", manifest: map[string]any{"hosts": []any{upstream.URL}}, body: toolRealBody(upstream.URL)}
+	requeried := filepath.Join(root, "loose", fixture.id+".js")
+	if err := os.WriteFile(requeried, []byte(fixture.text()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before = upstream.hits.Load()
+	report, _ = pluginTest(env, requeried, track("limited"))
+	if report.Outcome.Status != taskRateLimited || !report.Outcome.Corrected || report.Outcome.RetryAfterSecs != 120 || len(report.Searches) != 1 ||
+		report.Searches[0].Count != 2 || report.RequestCount != 1 || report.Requests[0].Status != 429 || upstream.hits.Load() != before+1 {
+		t.Errorf("限流之后不再换写法 %s", mustJSONString(report))
 	}
 }
 
