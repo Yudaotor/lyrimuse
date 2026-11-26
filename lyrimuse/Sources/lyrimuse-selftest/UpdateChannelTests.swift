@@ -267,8 +267,20 @@ func runUpdateChannelTests() {
                     true, "自己装(契约): 「立即更新 / 立即重启」手里有把手就直接装")
         let readyCase = driverBody.components(separatedBy: "case .readyToInstall(let reply):").dropFirst().first?
             .components(separatedBy: "case .installing(").first ?? ""
-        expectEqual(sourceHas(readyCase, "if installRequestedFromPage {") && sourceHas(readyCase, "flow = .readyToInstall reply(.install) return }"),
-                    true, "自己装(契约): 点了「立即更新」的,下完直接装、不停在「下完待装」")
+        expectEqual(sourceHas(readyCase, "if let trigger = installTriggerWhenReady {")
+                    && sourceHas(readyCase, "if !isInstallingUpdate, let version = pendingItem?.version { recordInstall(version: version, trigger: trigger) } reply(.install) return }"),
+                    true, "自己装(契约): 已经答过 install 的,下完 / 解包完直接装、不停在「下完待装」,先记下这次安装")
+        let pageInstall = sourceBody("private func installFromPage(", in: sparkle)
+        expectEqual(sourceHas(pageInstall, "if installsNow { if let version = pendingItem?.version { recordInstall(version: version, trigger: .manual) } } else { installTriggerWhenReady = .manual } reply(.install)")
+                    && sourceHas(driverBody, "installFromPage(reply, installsNow: state.stage == .installing)")
+                    && sourceHas(driverBody, "foundReply = reply foundInstallsNow = state.stage == .installing")
+                    && sourceHas(sourceBody("func installPendingUpdate()", in: sparkle), "installFromPage(reply, installsNow: foundInstallsNow)"),
+                    true, "自己装(契约): 页面上的「立即更新」不看下没下好,当场装的先记、还要下载或解包的到「下完待装」直接装")
+        expectEqual(sourceHas(sourceBody("func installPendingUpdate()", in: sparkle),
+                              "readyReply = nil if let version = pendingItem?.version { recordInstall(version: version, trigger: .manual) } reply(.install)")
+                    && sourceHas(sourceBody("private func install(trigger:", in: sparkle), "recordInstall(version: handle.version, trigger: trigger)")
+                    && sourceHas(sourceBody("private func install(trigger:", in: sparkle), "installHandle = nil installTriggerWhenReady = trigger"),
+                    true, "自己装(契约): 每一处真去装的 install 答复之前都记下这次安装(重启后补查、翻回设置页靠它)")
         let launch = sourceBody("private func afterLaunch()", in: sparkle)
         expectEqual(sourceHas(launch, "if defaults.bool(forKey: UpdateKeys.recheckOnLaunch) {")
                     && sourceHas(launch, "updater.checkForUpdatesInBackground()"), true,

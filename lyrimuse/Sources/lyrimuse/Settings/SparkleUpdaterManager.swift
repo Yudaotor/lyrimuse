@@ -131,8 +131,8 @@ final class SparkleUpdaterManager: ObservableObject {
     private let autoInstall = UpdateAutoInstallMonitor()
     /// 用过一次把手、App 没退:这一版不再自己装(免得每分钟重试),只留按钮和提醒。
     private var autoInstallFailed = false
-    /// 页面上点了「立即更新」、Sparkle 还在下:下完那一步直接答 install,不再停在「下完待装」等第二次点。
-    private var installRequestedFromPage = false
+    /// 已经答了 install、Sparkle 还要下载或解包:到「下完待装」那一步按这个原因直接装,不再停下等第二次点。
+    private var installTriggerWhenReady: UpdateAutoInstall.Trigger?
     /// 下好放满一天还没装:菜单栏图标的圆点(经 `SoftwareUpdateBadge`)。
     @Published private(set) var reminderDue = false
     /// 通知中心里还留着的那条提醒(`debug/state` 回读用)。
@@ -201,6 +201,8 @@ final class SparkleUpdaterManager: ObservableObject {
     private var pageIntent: PageIntent = .none
     /// 攥着的 Sparkle 闭包。每个最多攥一份,答过 / 取消过就置 nil。
     private var foundReply: ((SPUUserUpdateChoice) -> Void)?
+    /// 攥着的 foundReply 答 install 时 Sparkle 当场装(已解包好,stage == .installing);否则还要下载或解包。
+    private var foundInstallsNow = false
     private var readyReply: ((SPUUserUpdateChoice) -> Void)?
     private var cancelCheck: (() -> Void)?
     private var cancelDownload: (() -> Void)?
@@ -232,13 +234,13 @@ final class SparkleUpdaterManager: ObservableObject {
         }
         if let reply = foundReply {
             foundReply = nil
-            installRequestedFromPage = pendingItem?.downloaded != true
             flow = pendingItem?.downloaded == true ? .readyToInstall : .downloading(received: 0, expected: nil)
-            reply(.install)
+            installFromPage(reply, installsNow: foundInstallsNow)
             return
         }
         if let reply = readyReply {
             readyReply = nil
+            if let version = pendingItem?.version { recordInstall(version: version, trigger: .manual) }
             reply(.install)
             return
         }
@@ -247,12 +249,22 @@ final class SparkleUpdaterManager: ObservableObject {
         beginPageCheck(.install)
     }
 
-    /// 用把手装好重启。先把原因、要不要重启后再查一次、要不要翻回设置页记下来(进程马上就没了)。
-    private func install(trigger: UpdateAutoInstall.Trigger) {
-        guard let handle = installHandle else { return }
-        logger.notice("installing \(handle.version, privacy: .public) trigger=\(trigger.rawValue, privacy: .public)")
+    /// 页面上的「立即更新」答 install:已解包好的当场装,先记下这次安装;还要下载或解包的,到「下完待装」时直接装、那时再记。
+    private func installFromPage(_ reply: (SPUUserUpdateChoice) -> Void, installsNow: Bool) {
+        if installsNow {
+            if let version = pendingItem?.version { recordInstall(version: version, trigger: .manual) }
+        } else {
+            installTriggerWhenReady = .manual
+        }
+        reply(.install)
+    }
+
+    /// 装之前把版本、原因、时刻、要不要重启后再查一次、要不要翻回设置页记下来(进程马上就没了),重启后 `afterLaunch` 按它收尾。
+    /// Sparkle 真去装的每一处 install 答复之前都要调:漏了重启后不补查、设置页翻不回来、`lastInstall` 是空的。
+    private func recordInstall(version: String, trigger: UpdateAutoInstall.Trigger) {
+        logger.notice("installing \(version, privacy: .public) trigger=\(trigger.rawValue, privacy: .public)")
         let defaults = UserDefaults.standard
-        defaults.set(handle.version, forKey: UpdateKeys.lastInstallVersion)
+        defaults.set(version, forKey: UpdateKeys.lastInstallVersion)
         defaults.set(trigger.rawValue, forKey: UpdateKeys.lastInstallTrigger)
         defaults.set(Date(), forKey: UpdateKeys.lastInstallAt)
         if automaticallyChecksForUpdates { defaults.set(true, forKey: UpdateKeys.recheckOnLaunch) }
@@ -261,11 +273,18 @@ final class SparkleUpdaterManager: ObservableObject {
         } else {
             defaults.removeObject(forKey: UpdateKeys.reopenSettings)
         }
+    }
+
+    /// 用把手装好重启。
+    private func install(trigger: UpdateAutoInstall.Trigger) {
+        guard let handle = installHandle else { return }
+        recordInstall(version: handle.version, trigger: trigger)
         isInstallingUpdate = true
         autoInstall.stop()
         switch handle.kind {
         case .reply:
             installHandle = nil
+            installTriggerWhenReady = trigger
             flow = .readyToInstall
         case .immediate:
             flow = .installing(applicationTerminated: false)
@@ -477,14 +496,14 @@ final class SparkleUpdaterManager: ObservableObject {
             switch pageIntent {
             case .install:
                 pageIntent = .none
-                installRequestedFromPage = !downloaded
                 flow = downloaded ? .readyToInstall : .downloading(received: 0, expected: nil)
-                reply(.install)
+                installFromPage(reply, installsNow: state.stage == .installing)
             case .check:
                 pageIntent = .none
                 flow = .idle
                 // 攥着不答:页面上「立即更新」才答 install,窗口关掉答 dismiss。
                 foundReply = reply
+                foundInstallsNow = state.stage == .installing
             case .none:
                 // 周期检查,没人在页面上等:记下来给侧栏 / 页面显示。已经下好的不 dismiss,答复攥着当「现在就装」的
                 // 把手,时机到了或点「立即重启」时答 install(见 15 章决策 137);还没下的立刻 dismiss 让 Sparkle 结束这一轮。
@@ -514,7 +533,7 @@ final class SparkleUpdaterManager: ObservableObject {
             acknowledge()
         case .failed(let error, let acknowledge):
             clearSessionClosures()
-            installRequestedFromPage = false
+            installTriggerWhenReady = nil
             pageIntent = .none
             flow = .failed(message: error.localizedDescription)
             acknowledge()
@@ -540,13 +559,12 @@ final class SparkleUpdaterManager: ObservableObject {
             pendingItem?.downloaded = true
             installOnQuit = false
             if let version = pendingItem?.version { recordPending(version: version) }
-            if installRequestedFromPage {
-                // 页面上点的是「立即更新」:下完直接装,不停在「下完待装」。
-                installRequestedFromPage = false
-                if let mode = Self.settingsReopenMode() {
-                    UserDefaults.standard.set(mode, forKey: UpdateKeys.reopenSettings)
-                }
+            if let trigger = installTriggerWhenReady {
+                // 已经答过 install(页面上的「立即更新」、自己装的时机到了):下完 / 解包完直接装,不停在「下完待装」。
+                // 用把手装的在 install(trigger:) 里已经记过。
+                installTriggerWhenReady = nil
                 flow = .readyToInstall
+                if !isInstallingUpdate, let version = pendingItem?.version { recordInstall(version: version, trigger: trigger) }
                 reply(.install)
                 return
             }
@@ -566,7 +584,7 @@ final class SparkleUpdaterManager: ObservableObject {
             acknowledge()
         case .dismissed:
             clearSessionClosures()
-            installRequestedFromPage = false
+            installTriggerWhenReady = nil
             // 攥着的答复随这一轮会话作废;willInstallUpdateOnQuit 给的 block 不走这里,留着。
             if installHandle?.kind == .reply { installHandle = nil }
             if case .installing = flow { return }
