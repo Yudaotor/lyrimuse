@@ -3998,7 +3998,7 @@ const (
 )
 
 // contentConsensusPeers 对整批候选统一计算"每个源的正文被**哪些其它源**印证"。
-// 打分侧只看 len(peers):>=2 → +250 / ==1 → +150 —— 判据一个字没变。
+// 打分侧看名单折成几家(consensusPeerCount,全是内置来源时就是 len(peers)):>=2 → +250 / ==1 → +150。
 //
 // 返回**名单**而不是计数:两两 Jaccard 本来就在下面这个双重
 // 循环里算过了,只是原来当场折成一个 int 扔掉了配对关系。而"跟谁一致"恰恰是事后复盘
@@ -4023,7 +4023,7 @@ const (
 // lyricConsensusMinBodyRunes 字符的不参与(既不领分也不为别人作证)。
 //
 // 第二个返回值 familyPeers 是给 inheritIdentityTerms 的名单:每个源的互证伙伴所在家族里、跟它正文一致的全部成员
-// (不按家族去重,不含它自己那一家),跟 peers 过同一道时长闸。
+// (不按家族去重,不含它自己那一家,不含不算一整家的来源),跟 peers 过同一道时长闸。
 // sourceFamily 回答"这两条候选算不算**两个独立信源**"——跨源共识
 // (contentConsensusPeers)按它归组,而不是按源名。默认每个源自成一家。
 //
@@ -4034,10 +4034,11 @@ const (
 // 接 deezer 时从**另一个方向**踩进同一个坑——不是"一个源里混进别家数据",而是"两个源来自
 // 同一家",而共识那段只比 source 字符串,拦不住。两处后果都要堵:① 它俩互相不算 peer;
 // ② 第三方(比如 lrclib)不能因为"deezer 和 lyricfind 都跟我一致"就拿到 2 家的 +250 ——
-// 那只有 1 家独立印证。所以 agree 列表按家族去重,列表长度直接就是"独立信源数",
-// len(consensusPeers[源]) 那两个消费点(enrich.go)不用各自再去重一遍。
+// 那只有 1 家独立印证。所以 agree 列表按家族去重,一项就是一家独立信源,
+// 数名单的那两个消费点(enrich.go 里的 consensusPeerCount)不用各自再去重一遍。
 //
-// 留痕里因此只会看到同家族的**第一个**代表(名单进 lyricsDecision 的 consensus_peers)。
+// 留痕里因此只会看到同家族的**一个**代表(名单进 lyricsDecision 的 consensus_peers):ConsensusWeight 最大的那一员,
+// 一样大取第一个。
 // 这是有意的:那个字段回答的是"有几家独立信源跟它一致、分别是谁",不是"哪些源的正文长得像"。
 //
 // Deezer 的**时间轴**其实是它自己做的(LyricFind 只供词),所以严格说两条管道只有正文同源;
@@ -4049,6 +4050,27 @@ func (r *lyricProviderRegistry) sourceFamily(source string) string {
 		return d.ConsensusFamily
 	}
 	return source
+}
+
+// consensusHalves:source 的 ConsensusWeight 折成几个半家;没登记的名字是一整家。
+func (r *lyricProviderRegistry) consensusHalves(source string) int {
+	if d := r.descriptor(source); d != nil {
+		return d.ConsensusWeight.halves()
+	}
+	return consensusWeightFull.halves()
+}
+
+// consensusPeerCount:source 这条候选的正文被几家独立信源印证。peers 是 contentConsensusPeers 给它的名单(每个信源家族
+// 一个代表)。一次互证算多少家是两边的 ConsensusWeight 相乘:两边都是一整家的算一家,有一边不算的是零,有一边是半家的
+// 算半家,两边都是半家的算四分之一家;加起来不足一家的零头舍掉。名单里、连同 source 自己全是一整家的来源时就是
+// len(peers)。打分里看「有几家互证」的几处(共识加分的两档、语言闸和机器生成歌词的豁免)都读它,别直接数名单。
+// 见 09 章决策 459。
+func (r *lyricProviderRegistry) consensusPeerCount(source string, peers []string) int {
+	own, quarters := r.consensusHalves(source), 0
+	for _, p := range peers {
+		quarters += own * r.consensusHalves(p)
+	}
+	return quarters / 4
 }
 
 // identityTermPoints:这条候选**自己**在专辑亲和、标题吻合两项上该拿多少(不含继承)。
@@ -4162,11 +4184,17 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 	}
 	// 两两是否一致只算一次。一致、而且显示轴是同一份的副本(timelinesIdentical)的两条并成一家:同一份歌词被几个源
 	// 原样收录(QQ / 酷我九成是这样),互相印证不是独立证据。见 09 章决策 227。
+	//
+	// 不算一整家的来源(partial)只挂进别人家里,不把两家连成一家:它跟谁是同一份副本先记在 copies 里,等一整家的
+	// 来源之间并完再挂(见下面「挂靠」)。直接并的话,它跟两家各差一点时会把那两家连成一家,那两家就不再互相印证。
 	agrees := make([][]bool, len(members))
 	family := make([]int, len(members))
+	partial := make([]bool, len(members))
+	var copies [][2]int
 	for i := range members {
 		agrees[i] = make([]bool, len(members))
 		family[i] = i
+		partial[i] = reg.consensusHalves(members[i].source) < consensusWeightFull.halves()
 	}
 	root := func(i int) int {
 		for family[i] != i {
@@ -4183,10 +4211,34 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 				continue
 			}
 			agrees[i][j], agrees[j][i] = true, true
-			if reg.sourceFamily(members[i].source) == reg.sourceFamily(members[j].source) ||
-				timelinesIdentical(members[i].timeline, members[j].timeline) {
-				family[root(j)] = root(i)
+			if reg.sourceFamily(members[i].source) != reg.sourceFamily(members[j].source) &&
+				!timelinesIdentical(members[i].timeline, members[j].timeline) {
+				continue
 			}
+			if partial[i] || partial[j] {
+				copies = append(copies, [2]int{i, j})
+				continue
+			}
+			family[root(j)] = root(i)
+		}
+	}
+	// 挂靠:不算一整家的来源挂进跟它是同一份副本的第一个一整家的来源那一家;还没挂上的(这时它是自己那一组的根),跟它
+	// 互为副本的另一个不算一整家的来源在哪家就进哪家,都没挂上的并成一家。两边各挂了一家的不动:根是一整家的来源的
+	// 家不往别处并。
+	for _, pair := range copies {
+		for side, i := range pair {
+			if host := pair[1-side]; partial[i] && !partial[host] && family[i] == i {
+				family[i] = root(host)
+			}
+		}
+	}
+	for _, pair := range copies {
+		switch a, b := root(pair[0]), root(pair[1]); {
+		case a == b:
+		case partial[b]:
+			family[b] = a
+		case partial[a]:
+			family[a] = b
 		}
 	}
 	peers, familyPeers = map[string][]string{}, map[string][]string{}
@@ -4195,19 +4247,24 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 			continue
 		}
 		var agree, agreeAll []string
-		// 按**信源家族**去重,不是按源名 —— 见 sourceFamily 的头注;时间轴是同一份副本的几条也算一家。
-		seenFamily := map[int]bool{root(i): true}
+		// 按**信源家族**去重,不是按源名 —— 见 sourceFamily 的头注;时间轴是同一份副本的几条也算一家。一家的代表取
+		// ConsensusWeight 最大的那一员(一样大取先出现的):consensusPeerCount 按代表的权重算这一家。
+		representative := map[int]int{}
 		for j := range members {
-			if i == j || !agrees[i][j] {
+			fam := root(j)
+			if i == j || !agrees[i][j] || fam == root(i) {
 				continue
 			}
-			fam := root(j)
-			if fam != root(i) {
+			if !partial[j] {
 				agreeAll = append(agreeAll, members[j].source)
 			}
-			if !seenFamily[fam] {
+			at, seen := representative[fam]
+			switch {
+			case !seen:
+				representative[fam] = len(agree)
 				agree = append(agree, members[j].source)
-				seenFamily[fam] = true
+			case reg.consensusHalves(members[j].source) > reg.consensusHalves(agree[at]):
+				agree[at] = members[j].source
 			}
 		}
 		peers[members[i].source] = agree

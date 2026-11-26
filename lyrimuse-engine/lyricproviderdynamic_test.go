@@ -641,6 +641,7 @@ func TestDynamicSourceRegistrationRules(t *testing.T) {
 	got := *lyricProviders().descriptor("plugin:ok")
 	want := *ok.desc
 	want.Origin, want.Order, want.TieRank, want.DefaultPriorityRank = originDynamic, len(lyricSourceNames)+1, len(lyricCandidateTieOrder)+1, len(lyricSourceNames)+1
+	want.ConsensusWeight = dynamicSourceConsensusWeight
 	gotAssembly, wantAssembly := *got.Assembly, *ok.desc.Assembly
 	got.Assembly, want.Assembly = nil, nil
 	if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(gotAssembly, wantAssembly) {

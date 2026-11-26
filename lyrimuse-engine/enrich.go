@@ -4485,8 +4485,8 @@ type scoredLyricCandidateResult struct {
 	// 弹窗把分数摊开显示用。只在那条手动搜索路径上有意义,自动解析路径不读它。
 	ScoreTerms []scoreTerm `json:"score_terms,omitempty"`
 	// ConsensusPeers:这条候选的正文跟**哪些**其它源高度一致(3-gram Jaccard >=
-	// lyricConsensusSimThreshold),由 contentConsensusPeers 整批算好。打分侧只看它的长度
-	// (>=2 → +250 / ==1 → +150),名单本身**不参与任何判据** —— 它存在的唯一理由是让
+	// lyricConsensusSimThreshold),由 contentConsensusPeers 整批算好。打分侧只看它折成几家
+	// (consensusPeerCount:>=2 → +250 / ==1 → +150),名单本身**不参与任何判据** —— 它存在的唯一理由是让
 	// 决策留痕能回答"冠亚军这两份到底是不是同一份词"(理由见 contentConsensusPeers 头注)。
 	// 因此加它不需要 bump lyricsScoringVersion。
 	ConsensusPeers []string `json:"consensus_peers,omitempty"`
@@ -5304,7 +5304,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 			r.LyricsRoma = stripParenBackgroundAux(r.LyricsRoma, cands[i].parenBGStamps)
 		}
 		r.Score, r.ScoreTerms = scoreLyricCandidateDetailed(
-			artist, title, album, durationSecs, cands[i], corroborated[s], len(consensusPeers[s]))
+			artist, title, album, durationSecs, cands[i], corroborated[s], reg.consensusPeerCount(s, consensusPeers[s]))
 		r.ConsensusPeers = consensusPeers[s]
 		if instrumental != nil && s == instrumental.Source && r.Score >= 0 {
 			hasRealFromMarkerSource = true
@@ -5592,7 +5592,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			machineGenerated:           c.machineGenerated,
 		}
 		r.Score, r.ScoreTerms = scoreLyricCandidateDetailed(
-			artist, title, album, durationSecs, c, corroborated[c.source], len(consensusPeers[c.source]))
+			artist, title, album, durationSecs, c, corroborated[c.source], reg.consensusPeerCount(c.source, consensusPeers[c.source]))
 		r.ConsensusPeers = consensusPeers[c.source]
 		// 译文、罗马音、背景人声轨、作者、借来的曲长在这个源那一格里(assembledSource.writeAux)。
 		assembled[c.source].writeAux(&r, c, artist, title, round.target)

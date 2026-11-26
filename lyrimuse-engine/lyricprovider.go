@@ -289,6 +289,29 @@ const (
 	plainTextLast
 )
 
+// ConsensusWeight:这个来源在跨源正文共识里算多少家(lyricProviderRegistry.consensusPeerCount)。
+type ConsensusWeight int
+
+const (
+	// consensusWeightFull:一整家(零值)。编在核心里的来源都是这一档。
+	consensusWeightFull ConsensusWeight = iota
+	// consensusWeightHalf:半家。没有来源取这一档,量这个权重该取多少的对照用(TestConsensusWeightTiersReport)。
+	consensusWeightHalf
+	// consensusWeightNone:不算。它印证不了别人,别人也印证不了它。运行时登记的来源是这一档(dynamicSourceConsensusWeight)。
+	consensusWeightNone
+)
+
+// halves:这一档折成几个半家。
+func (w ConsensusWeight) halves() int {
+	switch w {
+	case consensusWeightHalf:
+		return 1
+	case consensusWeightNone:
+		return 0
+	}
+	return 2
+}
+
 // PriorityPlacement:「顺序优先」模式里这个来源排在哪(priorityTiers / priorityPick)。
 type PriorityPlacement int
 
@@ -412,6 +435,8 @@ type ProviderDescriptor struct {
 	PlainText          PlainTextOrder
 	// ConsensusFamily:正文同出一家的源互不印证(lyricProviderRegistry.sourceFamily);空 = 自成一家。
 	ConsensusFamily string
+	// ConsensusWeight:跟别的源正文互证时算多少家。只由 admitDynamicLyricSource 写,编在核心里的来源留零值。
+	ConsensusWeight ConsensusWeight
 	// HandTypedTimeline:时间轴是上传者手打的。它那份跟正文共识的另一家整体错开时扣分(applyHandTypedTimelinePenalty)。
 	HandTypedTimeline bool
 	ISRCLookup        ISRCLookupMode

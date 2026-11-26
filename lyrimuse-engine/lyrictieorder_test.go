@@ -10,8 +10,14 @@ import (
 func tieOrderProbeRaw() map[string]lyricSourceResult {
 	const lrc = "[00:01.00]第一句歌词在这里\n[00:05.00]第二句歌词在这里\n[00:09.00]第三句歌词在这里\n" +
 		"[00:13.00]第四句歌词在这里\n[00:17.00]第五句歌词在这里\n[00:21.00]第六句歌词在这里\n"
+	return tieOrderRaw(lyricCandidateTieOrder, func(int) string { return lrc })
+}
+
+// tieOrderRaw:sources 各交一份歌词,第 i 个来源的正文是 lyricOf(i)。
+func tieOrderRaw(sources []string, lyricOf func(i int) string) map[string]lyricSourceResult {
 	raw := map[string]lyricSourceResult{}
-	for _, s := range lyricCandidateTieOrder {
+	for i, s := range sources {
+		lrc := lyricOf(i)
 		r := lyricSourceResult{source: s, lyr: lrc, matchTitle: "测试", matchArtist: "歌手"}
 		switch s {
 		case lyricSourceNetease:
@@ -22,6 +28,19 @@ func tieOrderProbeRaw() map[string]lyricSourceResult {
 		raw[s] = r
 	}
 	return raw
+}
+
+// tieOrderUnrelatedLRC:第 i 份歌词。各份行数、每行字数、时间轴都一样,用的字互不重复:分数一样,谁也不跟谁互证。
+func tieOrderUnrelatedLRC(i int) string {
+	var b strings.Builder
+	for line := 0; line < 6; line++ {
+		b.WriteString(formatLRCStamp(1000 + 4000*line))
+		for k := 0; k < 8; k++ {
+			b.WriteRune(rune(0x4E00 + 64*i + 8*line + k))
+		}
+		b.WriteByte('\n')
+	}
+	return b.String()
 }
 
 // 同分决胜的源序(登记表的 tieOrder,期望表 lyricCandidateTieOrder)就是排序里候选的先后:合并几轮结果时按同一份重建,
@@ -92,13 +111,11 @@ func TestMergeLyricCandidateRoundsKeepsTieOrder(t *testing.T) {
 }
 
 // 运行时登记的来源同分时排在别的内置联网源和本机来源之后、垫底的 AMLL 之前,它们之间照登记的先后;过一遍合并
-// (另一轮为空)先后不变。导入库自带加分排最前,不在同分的那一段里。
+// (另一轮为空)先后不变。导入库自带加分排最前,不在同分的那一段里。各来源交的歌词互不相同:交同一份的话内置来源互相
+// 印证、各拿共识分,运行时登记的来源拿不到,就不同分了。
 func TestDynamicSourcesTieBreakBeforeBottomBuiltin(t *testing.T) {
 	useDynamicLyricProviders(t, newDynamicStub("dyn:tie-a", nil), newDynamicStub("dyn:tie-b", nil))
-	raw := tieOrderProbeRaw()
-	for _, s := range []string{"dyn:tie-a", "dyn:tie-b"} {
-		raw[s] = lyricSourceResult{source: s, lyr: raw[lyricSourceLRCLIB].lyr, matchTitle: "测试", matchArtist: "歌手"}
-	}
+	raw := tieOrderRaw(slices.Concat(lyricCandidateTieOrder, []string{"dyn:tie-a", "dyn:tie-b"}), tieOrderUnrelatedLRC)
 	bottom := len(lyricCandidateTieOrder) - 1
 	var want []string
 	for _, s := range slices.Concat(lyricCandidateTieOrder[:bottom], []string{"dyn:tie-a", "dyn:tie-b"}, lyricCandidateTieOrder[bottom:]) {

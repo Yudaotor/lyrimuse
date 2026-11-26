@@ -502,8 +502,8 @@ func timelinesIdentical(a, b []timelineLine) bool {
 const handTypedTimelineShiftMs = 1500
 
 // applyHandTypedTimelinePenalty:时间轴是上传者手打的源(描述符的 HandTypedTimeline),个别整体晚好几秒,而正文共识只比文字、
-// 照样给分。它跟正文共识的另一家(ConsensusPeers 里的信源家族)逐行对齐:有一家对得上就不动;对不上的里至少一家整体平移
-// handTypedTimelineShiftMs 以上、方向一致时,扣 timelineOffsetPenalty 分、记一条 scoreTermTimelineOffset。
+// 照样给分。它跟正文共识的另一家(ConsensusPeers 里的信源家族,只认算一整家的来源)逐行对齐:有一家对得上就不动;对不上的
+// 里至少一家整体平移 handTypedTimelineShiftMs 以上、方向一致时,扣 timelineOffsetPenalty 分、记一条 scoreTermTimelineOffset。
 // 没有别家可比(只有它一家、共识的几家都是纯文本或配不上行)时不扣。只看手打时间轴的源,别的源的分不动。
 // 调用位置紧跟 applyTimelineOffsetPenalty,两条流水线都要调;那一步已经扣过它的就不再扣。
 func applyHandTypedTimelinePenalty(reg *lyricProviderRegistry, results []scoredLyricCandidateResult) {
@@ -515,7 +515,9 @@ func applyHandTypedTimelinePenalty(reg *lyricProviderRegistry, results []scoredL
 		}
 		families := map[string]bool{}
 		for _, p := range r.ConsensusPeers {
-			families[reg.sourceFamily(p)] = true
+			if reg.consensusHalves(p) == consensusWeightFull.halves() {
+				families[reg.sourceFamily(p)] = true
+			}
 		}
 		own := displayedTimeline(r.Lyrics, r.LyricsYRC)
 		later, earlier := 0, 0
