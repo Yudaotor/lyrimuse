@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,6 +31,11 @@ import (
 //
 // 让目标赢:组内各家的 duration、lines 分都抬到组内最大值(只往上抬),总分按分项重算,于是同组同分;再把目标在
 // results 里换到组内最靠前那一家的位置,交给后面的稳定排序。不给目标额外加分。
+//
+// 不算一整家的来源(wholeSource)只挂靠:分组、声部、目标都只在算一整家的来源里定,跟没有它时一样;它对得上哪一组的
+// 领头(同一套并组条件;落单的领头也收)就挂在那一组上,duration、lines 分改成跟那一组的目标(只有一个声部时是领头)
+// 一样,在 results 里排在目标前面的再让 1 分 —— 同一份歌词它不压过算一整家的来源。哪一组都挂不上的,它们之间照
+// 上面的规则自己分组。见 09 章决策 465。
 //
 // 时间轴整体错开的几项批级扣分(timelineOffset / timelineIntrusion / sourceDurationNearMiss)排在它前面,
 // 吃了扣分的候选分项就不同、不会并进没吃的那一组。两条流水线都要调,排在 applyWordTimingTitleOverride 与排序之前。
@@ -107,38 +113,43 @@ func durationTieSameEnding(a, b []timelineLine) bool {
 	return x <= durationTieWindowMs && -x <= durationTieWindowMs
 }
 
-func applyDurationNearTie(results []scoredLyricCandidateResult, durationSecs float64) {
+func applyDurationNearTie(reg *lyricProviderRegistry, results []scoredLyricCandidateResult, durationSecs float64) {
 	if durationSecs <= 0 {
 		return
 	}
 	lines := make([][]timelineLine, len(results))
-	for _, g := range durationTieGroups(results, lines) {
-		voices, pairMs := durationTieVoices(lines, g)
-		if len(voices) < 2 {
-			continue
+	for _, g := range durationTieGroups(reg, results, lines) {
+		host := g.lead
+		if voices, pairMs := durationTieVoices(lines, g); len(voices) >= 2 {
+			target := durationTieTarget(voices, pairMs)
+			maxDuration, maxLines := 0, 0
+			for _, i := range g.members {
+				maxDuration = max(maxDuration, scoreTermPoints(results[i].ScoreTerms, scoreTermDuration))
+				maxLines = max(maxLines, scoreTermPoints(results[i].ScoreTerms, scoreTermLines))
+			}
+			for _, i := range g.members {
+				raiseDurationTieTerms(&results[i], maxDuration, maxLines)
+			}
+			host = g.members[0]
+			results[host], results[target] = results[target], results[host]
 		}
-		target := durationTieTarget(voices, pairMs)
-		maxDuration, maxLines := 0, 0
-		for _, i := range g.members {
-			maxDuration = max(maxDuration, scoreTermPoints(results[i].ScoreTerms, scoreTermDuration))
-			maxLines = max(maxLines, scoreTermPoints(results[i].ScoreTerms, scoreTermLines))
+		for _, i := range g.attached {
+			levelDurationTieTerms(&results[i], results[host], i < host)
 		}
-		for _, i := range g.members {
-			raiseDurationTieTerms(&results[i], maxDuration, maxLines)
-		}
-		first := g.members[0]
-		results[first], results[target] = results[target], results[first]
 	}
 }
 
-// durationTieGroup:一组候选在 results 里的下标(升序)和各家相对领头的中位差(毫秒,正数是比领头晚)。
+// durationTieGroup:一组候选在 results 里的下标(升序)、领头,和各家相对领头的中位差(毫秒,正数是比领头晚)。
 type durationTieGroup struct {
 	members []int
+	lead    int
 	offset  map[int]int
+	// attached:挂在这一组上的、不算一整家的来源(构造顺序)。不进声部、不当目标。
+	attached []int
 }
 
-// durationTieGroups 按文件头的规则分组,只返回两家以上的组;顺带把参与分组的候选显示轴填进 lines。
-func durationTieGroups(results []scoredLyricCandidateResult, lines [][]timelineLine) []durationTieGroup {
+// durationTieGroups 按文件头的规则分组,只返回两家以上、或者有来源挂靠的组;顺带把参与分组的候选显示轴填进 lines。
+func durationTieGroups(reg *lyricProviderRegistry, results []scoredLyricCandidateResult, lines [][]timelineLine) []durationTieGroup {
 	buckets := map[string][]int{}
 	var order []string
 	last := make([]float64, len(results))
@@ -161,26 +172,34 @@ func durationTieGroups(results []scoredLyricCandidateResult, lines [][]timelineL
 		}
 		buckets[sig] = append(buckets[sig], i)
 	}
-	var groups []durationTieGroup
-	for _, sig := range order {
-		rest := buckets[sig]
-		for len(rest) > 1 {
+	// joins:i 能不能并进 lead 领头的那一组;能时 med 是它相对 lead 的中位差。
+	joins := func(i, lead int) (med int, ok bool) {
+		spread := scoreTermPoints(results[i].ScoreTerms, scoreTermLines) - scoreTermPoints(results[lead].ScoreTerms, scoreTermLines)
+		med, ok = durationTieOffsetMs(lines[i], lines[lead])
+		if !ok || spread > durationTieLinesSpread || -spread > durationTieLinesSpread ||
+			math.Abs(last[i]-last[lead])*1000 > durationTieWindowMs && !durationTieSameEnding(lrcLines[i], lrcLines[lead]) {
+			return 0, false
+		}
+		return med, true
+	}
+	// form:rest 里反复取分数最高的作领头、把并得进的收成一组;落单的领头也各成一组(等着别人挂靠)。
+	form := func(rest []int) []durationTieGroup {
+		var formed []durationTieGroup
+		for len(rest) > 0 {
 			lead := rest[0]
 			for _, i := range rest {
 				if results[i].Score > results[lead].Score {
 					lead = i
 				}
 			}
-			g := durationTieGroup{members: []int{lead}, offset: map[int]int{lead: 0}}
+			g := durationTieGroup{members: []int{lead}, lead: lead, offset: map[int]int{lead: 0}}
 			var left []int
 			for _, i := range rest {
 				if i == lead {
 					continue
 				}
-				spread := scoreTermPoints(results[i].ScoreTerms, scoreTermLines) - scoreTermPoints(results[lead].ScoreTerms, scoreTermLines)
-				med, ok := durationTieOffsetMs(lines[i], lines[lead])
-				if !ok || spread > durationTieLinesSpread || -spread > durationTieLinesSpread ||
-					math.Abs(last[i]-last[lead])*1000 > durationTieWindowMs && !durationTieSameEnding(lrcLines[i], lrcLines[lead]) {
+				med, ok := joins(i, lead)
+				if !ok {
 					left = append(left, i)
 					continue
 				}
@@ -188,8 +207,36 @@ func durationTieGroups(results []scoredLyricCandidateResult, lines [][]timelineL
 				g.offset[i] = med
 			}
 			rest = left
-			if len(g.members) > 1 {
-				sort.Ints(g.members)
+			sort.Ints(g.members)
+			formed = append(formed, g)
+		}
+		return formed
+	}
+	var groups []durationTieGroup
+	for _, sig := range order {
+		var whole, partial []int
+		for _, i := range buckets[sig] {
+			if reg.wholeSource(results[i].Source) {
+				whole = append(whole, i)
+			} else {
+				partial = append(partial, i)
+			}
+		}
+		cores := form(whole)
+		var loose []int
+		for _, p := range partial {
+			host := slices.IndexFunc(cores, func(g durationTieGroup) bool {
+				_, ok := joins(p, g.lead)
+				return ok
+			})
+			if host < 0 {
+				loose = append(loose, p)
+				continue
+			}
+			cores[host].attached = append(cores[host].attached, p)
+		}
+		for _, g := range append(cores, form(loose)...) {
+			if len(g.members) > 1 || len(g.attached) > 0 {
 				groups = append(groups, g)
 			}
 		}
@@ -261,6 +308,35 @@ func durationTieTarget(voices [][]int, pairMs func(a, b int) int) int {
 		return target
 	}
 	return voices[0][0]
+}
+
+// levelDurationTieTerms 把挂靠的那一份的 duration、lines 分项改成跟 host 一样(往上往下都改;原本没有 lines 项的补上),
+// yield 时 duration 再少 1 分;总分按分项重算(夹底同 scoreLyricCandidateDetailed)。
+func levelDurationTieTerms(r *scoredLyricCandidateResult, host scoredLyricCandidateResult, yield bool) {
+	duration, lineCount := scoreTermPoints(host.ScoreTerms, scoreTermDuration), scoreTermPoints(host.ScoreTerms, scoreTermLines)
+	if yield {
+		duration--
+	}
+	terms := append([]scoreTerm(nil), r.ScoreTerms...)
+	hasLines := false
+	for k := range terms {
+		switch terms[k].Kind {
+		case scoreTermDuration:
+			terms[k].Points = duration
+		case scoreTermLines:
+			terms[k].Points = lineCount
+			hasLines = true
+		}
+	}
+	if !hasLines && lineCount > 0 {
+		terms = append(terms, scoreTerm{Kind: scoreTermLines, Points: lineCount})
+	}
+	sum := 0
+	for _, t := range terms {
+		sum += t.Points
+	}
+	r.ScoreTerms = terms
+	r.Score = max(sum, 1)
 }
 
 // raiseDurationTieTerms 把 duration、lines 分项抬到给定分值(只往上抬;原本没有 lines 项的补上),总分按分项重算

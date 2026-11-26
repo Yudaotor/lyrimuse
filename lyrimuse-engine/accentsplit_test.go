@@ -146,7 +146,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 			{source: "kugou", lyrics: damaged, wordTimingYRC: damagedYRC, hasWordTiming: true},
 			{source: "lrclib", lyrics: "Aus der großen Traumfabrik.", plainTextOnly: true},
 		}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if cands[0].lyrics != "[00:16.27]Aus der großen traumfabrik" || !strings.Contains(cands[0].wordTimingYRC, "groß(16870,200,0)en ") {
 			t.Errorf("没修好: %q / %q", cands[0].lyrics, cands[0].wordTimingYRC)
 		}
@@ -157,7 +157,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 	t.Run("缓存里的词当证据", func(t *testing.T) {
 		withAccentCacheWords(t, "Die großen Träume")
 		cands := []lyricCandidate{{source: "kugou", lyrics: damaged, wordTimingYRC: damagedYRC}}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if cands[0].lyrics != "[00:16.27]Aus der großen traumfabrik" || strings.Contains(cands[0].wordTimingYRC, "groß ") {
 			t.Errorf("没修好: %q / %q", cands[0].lyrics, cands[0].wordTimingYRC)
 		}
@@ -166,7 +166,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 		withAccentCacheWords(t, "Die großen Träume")
 		in := "[00:01.00]Für dich\n" + damaged
 		cands := []lyricCandidate{{source: "kugou", lyrics: in}}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if cands[0].lyrics != in {
 			t.Errorf("不该动: %q", cands[0].lyrics)
 		}
@@ -174,7 +174,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 	t.Run("自己的整行当证据修逐字", func(t *testing.T) {
 		withAccentCacheWords(t)
 		cands := []lyricCandidate{{source: "netease", lyrics: "[00:12.17]Was gibt's da zu grübeln", wordTimingYRC: accentYRCOnly}}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if strings.Contains(cands[0].wordTimingYRC, "ü (") || !strings.Contains(cands[0].wordTimingYRC, "ü(13382,135,0)beln") {
 			t.Errorf("逐字没修: %q", cands[0].wordTimingYRC)
 		}
@@ -183,7 +183,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 		withAccentCacheWords(t)
 		clean := "[16270,1000](16270,200,0)Aus (16470,200,0)der (16670,200,0)groß(16870,200,0)en (17070,200,0)traumfabrik"
 		cands := []lyricCandidate{{source: "qq", lyrics: damaged, wordTimingYRC: clean}}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if cands[0].lyrics != "[00:16.27]Aus der großen traumfabrik" || cands[0].wordTimingYRC != clean {
 			t.Errorf("整行没修: %q / %q", cands[0].lyrics, cands[0].wordTimingYRC)
 		}
@@ -192,7 +192,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 		withAccentCacheWords(t, "Die großen Träume")
 		lrc := "[00:01.00]Für dich"
 		cands := []lyricCandidate{{source: "qq", lyrics: lrc, wordTimingYRC: damagedYRC}}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if cands[0].lyrics != lrc || strings.Contains(cands[0].wordTimingYRC, "groß ") {
 			t.Errorf("逐字没有词中重音字母,该用缓存证据修: %q / %q", cands[0].lyrics, cands[0].wordTimingYRC)
 		}
@@ -200,7 +200,7 @@ func TestRepairCandidateAccentSplits(t *testing.T) {
 	t.Run("没有重音字母", func(t *testing.T) {
 		withAccentCacheWords(t, "Die großen Träume")
 		cands := []lyricCandidate{{source: "qq", lyrics: "[00:01.00]晴天 我 爱 你"}, {source: "lrclib", lyrics: "Hello world"}}
-		repairCandidateAccentSplits(cands)
+		repairCandidateAccentSplits(builtinLyricRegistry(), cands)
 		if cands[0].lyrics != "[00:01.00]晴天 我 爱 你" || cands[1].lyrics != "Hello world" {
 			t.Errorf("不该动: %+v", cands)
 		}

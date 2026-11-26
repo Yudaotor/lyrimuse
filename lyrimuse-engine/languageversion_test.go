@@ -70,7 +70,7 @@ func TestLanguageVersionVerdictsWithoutQQSongDetail(t *testing.T) {
 	if got := inferLocalLanguageVersion("K歌之王", "打得火热", 222.351, cands); got != languageVersionTagCantonese {
 		t.Fatalf("本地语种 = %q, want %q", got, languageVersionTagCantonese)
 	}
-	applyLanguageVersionVerdicts("K歌之王", "打得火热", 222.351, cands)
+	applyLanguageVersionVerdicts(builtinLyricRegistry(), "K歌之王", "打得火热", 222.351, cands)
 	for _, c := range cands {
 		if c.languageVersionMismatch || !c.languageVersionAgrees {
 			t.Errorf("%s: mismatch=%v agrees=%v, 两条都该判成同语种", c.source, c.languageVersionMismatch, c.languageVersionAgrees)
@@ -81,13 +81,13 @@ func TestLanguageVersionVerdictsWithoutQQSongDetail(t *testing.T) {
 	if got := inferLocalLanguageVersion("K歌之王", "打得火热", 222.351, bare); got != "" {
 		t.Errorf("只有一条没带语种的候选时本地语种 = %q, 应推不出", got)
 	}
-	applyLanguageVersionVerdicts("K歌之王 (粵)", "打得火热", 222.351, bare)
+	applyLanguageVersionVerdicts(builtinLyricRegistry(), "K歌之王 (粵)", "打得火热", 222.351, bare)
 	if bare[0].languageVersionMismatch || bare[0].languageVersionAgrees {
 		t.Errorf("没带语种的候选对粤语本地: mismatch=%v agrees=%v, 两个都该是 false", bare[0].languageVersionMismatch, bare[0].languageVersionAgrees)
 	}
 	// 详情答了国语的照旧判成语种不符。
 	answered := []lyricCandidate{{source: "qq", title: "K歌之王", album: "打得火热", sourceReportedDurationSecs: 222, language: qqCanonicalLanguage(qqSongMeta{id: 1, language: 0})}}
-	applyLanguageVersionVerdicts("K歌之王 (粵)", "打得火热", 222.351, answered)
+	applyLanguageVersionVerdicts(builtinLyricRegistry(), "K歌之王 (粵)", "打得火热", 222.351, answered)
 	if !answered[0].languageVersionMismatch {
 		t.Errorf("详情答了国语的候选对粤语本地应判成语种不符")
 	}
@@ -95,7 +95,7 @@ func TestLanguageVersionVerdictsWithoutQQSongDetail(t *testing.T) {
 
 func TestApplyLanguageVersionVerdicts_KGeZhiWang(t *testing.T) {
 	cands := kgezhiwangBatch()
-	applyLanguageVersionVerdicts("K歌之王", "打得火热", 222.351, cands)
+	applyLanguageVersionVerdicts(builtinLyricRegistry(), "K歌之王", "打得火热", 222.351, cands)
 	want := map[string][2]bool{ // mismatch, agrees
 		"netease": {false, false},
 		"qq":      {false, true},

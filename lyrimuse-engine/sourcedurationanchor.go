@@ -44,7 +44,7 @@ func applySourceDurationNearMissPenalty(reg *lyricProviderRegistry, results []sc
 	}
 	anchored := false
 	for _, r := range results {
-		if r.Score >= 0 && r.Lyrics != "" && timelineAnchorEligible(r, durationSecs) {
+		if r.Score >= 0 && r.Lyrics != "" && reg.timelineAnchor(r, durationSecs) {
 			anchored = true
 			break
 		}

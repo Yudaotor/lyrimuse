@@ -264,7 +264,7 @@ func goldenComputeEvidence(q goldenQuery, ranked []scoredLyricCandidateResult) g
 	for i := range ranked {
 		cands[i] = lyricCandidateFromScored(ranked[i])
 	}
-	applyLanguageVersionVerdicts(q.Title, q.Album, q.DurationSecs, cands)
+	applyLanguageVersionVerdicts(builtinLyricRegistry(), q.Title, q.Album, q.DurationSecs, cands)
 	var wc lyricCandidate
 	for i := range ranked {
 		if ranked[i].Source == winner.Source {

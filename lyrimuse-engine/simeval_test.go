@@ -471,7 +471,7 @@ func TestSimEval(t *testing.T) {
 				album:                 rc.Album,
 			})
 		}
-		corro := corroboratedEndings(batch, tr.dur)
+		corro := corroboratedEndings(builtinLyricRegistry(), batch, tr.dur)
 		peers, _ := contentConsensusPeers(lyricProviders(), tr.la, tr.lt, batch, tr.dur)
 		for i, rc := range run.Result.Candidates {
 			nCands++

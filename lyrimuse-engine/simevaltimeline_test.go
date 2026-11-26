@@ -138,7 +138,7 @@ func deltaRichsyncLRCAt(guarded bool) func(tr *evalTrack, i int) int {
 			batch[j] = tr.cands[j].c
 		}
 		batch[i].lyrics = newLyrics
-		corro := corroboratedEndings(batch, tr.dur)
+		corro := corroboratedEndings(builtinLyricRegistry(), batch, tr.dur)
 		peers, _ := contentConsensusPeers(lyricProviders(), tr.la, tr.lt, batch, tr.dur)
 		_, terms := scoreLyricCandidateDetailed(tr.la, tr.lt, tr.lal, tr.dur, batch[i], corro[batch[i].source], len(peers[batch[i].source]))
 		newRaw := 0

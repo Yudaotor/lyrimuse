@@ -519,7 +519,9 @@ func durationFits(lastSecs, durationSecs float64) bool {
 // 源自报曲长跟本地差出 sourceDurationMismatchTolerance 的候选不算「吻合」:它自己说了挂在另一次录音上,
 // 末句贴近本地曲长只是巧合,证伪不了「这一版的歌词本来就早早结束」。不排除它的话,一份别的录音就能
 // 让一整批长尾奏的正确候选全吃 durationOff,自己反而胜出。见 09 章决策 367。
-func corroboratedEndings(candidates []lyricCandidate, durationSecs float64) map[string]bool {
+//
+// 不算一整家的来源(wholeSource)不进这一步:它的末句印证不了别人、证伪不了别人,也没有人印证它。
+func corroboratedEndings(reg *lyricProviderRegistry, candidates []lyricCandidate, durationSecs float64) map[string]bool {
 	type ending struct {
 		source           string
 		secs             float64
@@ -527,6 +529,9 @@ func corroboratedEndings(candidates []lyricCandidate, durationSecs float64) map[
 	}
 	var endings []ending
 	for _, c := range candidates {
+		if !reg.wholeSource(c.source) {
+			continue
+		}
 		if secs, ok := lastLRCTimestampSecs(c.lyrics); ok {
 			endings = append(endings, ending{c.source, secs, sourceReportsAnotherRecording(c.sourceReportedDurationSecs, durationSecs)})
 		}
@@ -3443,8 +3448,14 @@ func inferLocalLanguageVersion(localTitle, localAlbum string, durationSecs float
 // contentConsensusPeers 一样是批级步骤,必须在 scoreLyricCandidateDetailed 之前跑(两条打分
 // 流水线各调一次,见 enrich.go);直接构造 lyricCandidate 的调用点不调它,两个字段保持 false,
 // 行为等于 v14。两边任一不知道语种 → 两个字段都 false。
-func applyLanguageVersionVerdicts(localTitle, localAlbum string, durationSecs float64, candidates []lyricCandidate) {
-	local := inferLocalLanguageVersion(localTitle, localAlbum, durationSecs, candidates)
+//
+// 本地语种只拿算一整家的来源(wholeSource)的候选来推;推出来的判决整批候选都吃。
+func applyLanguageVersionVerdicts(reg *lyricProviderRegistry, localTitle, localAlbum string, durationSecs float64, candidates []lyricCandidate) {
+	witnesses := candidates
+	if slices.ContainsFunc(candidates, func(c lyricCandidate) bool { return !reg.wholeSource(c.source) }) {
+		witnesses = slices.DeleteFunc(slices.Clone(candidates), func(c lyricCandidate) bool { return !reg.wholeSource(c.source) })
+	}
+	local := inferLocalLanguageVersion(localTitle, localAlbum, durationSecs, witnesses)
 	for i := range candidates {
 		candidates[i].languageVersionMismatch, candidates[i].languageVersionAgrees = false, false
 		if local == "" {
@@ -3922,28 +3933,43 @@ func contentWordCount(lyrics string) int {
 
 // applyLineScoreReference 给整批候选填上 lineWordsRef:正文够 lineScoreRefMinLines 行的候选里,每行词数的中位。
 // 一条候选也照算,折出来就是它自己的行数。
-func applyLineScoreReference(candidates []lyricCandidate) {
-	var perLine []float64
+//
+// 中位只在算一整家的来源(wholeSource)里取,整批候选都用它;这一批没有够格的一整家来源时,不算一整家的来源改用全部
+// 候选的中位,算一整家的来源照旧没有参照。
+func applyLineScoreReference(reg *lyricProviderRegistry, candidates []lyricCandidate) {
+	var whole, all []float64
 	for _, c := range candidates {
 		if c.plainTextOnly || !isTimedLRC(c.lyrics) {
 			continue
 		}
 		if lines := contentLineCount(c.lyrics); lines >= lineScoreRefMinLines {
-			perLine = append(perLine, float64(contentWordCount(c.lyrics))/float64(lines))
+			perLine := float64(contentWordCount(c.lyrics)) / float64(lines)
+			all = append(all, perLine)
+			if reg.wholeSource(c.source) {
+				whole = append(whole, perLine)
+			}
 		}
 	}
-	ref := 0.0
-	if len(perLine) > 0 {
-		slices.Sort(perLine)
-		mid := len(perLine) / 2
-		ref = perLine[mid]
-		if len(perLine)%2 == 0 {
-			ref = (perLine[mid-1] + perLine[mid]) / 2
-		}
-	}
+	ref, fallback := lineWordsMedian(whole), lineWordsMedian(all)
 	for i := range candidates {
 		candidates[i].lineWordsRef = ref
+		if len(whole) == 0 && !reg.wholeSource(candidates[i].source) {
+			candidates[i].lineWordsRef = fallback
+		}
 	}
+}
+
+// lineWordsMedian:几个每行词数的中位;一个都没有是 0。会把 perLine 排序。
+func lineWordsMedian(perLine []float64) float64 {
+	if len(perLine) == 0 {
+		return 0
+	}
+	slices.Sort(perLine)
+	mid := len(perLine) / 2
+	if len(perLine)%2 == 0 {
+		return (perLine[mid-1] + perLine[mid]) / 2
+	}
+	return perLine[mid]
 }
 
 const lineScoreRefMinLines = 5
@@ -4060,6 +4086,13 @@ func (r *lyricProviderRegistry) consensusHalves(source string) int {
 	return consensusWeightFull.halves()
 }
 
+// wholeSource:source 算不算一整家(ConsensusWeight 是一整家;没登记的名字也算)。批级步骤里拿「别家也这么说」当旁证的几处
+// (末句互证、正文共识的时长闸、行数参照、时间轴锚点、近似同分的声部、纯音乐附议)只认算一整家的来源:不算一整家的来源
+// 当不了别的候选的旁证,它在不在场,算一整家的来源的候选分数都一样。见 09 章决策 459、465。
+func (r *lyricProviderRegistry) wholeSource(source string) bool {
+	return r.consensusHalves(source) == consensusWeightFull.halves()
+}
+
 // consensusPeerCount:source 这条候选的正文被几家独立信源印证。peers 是 contentConsensusPeers 给它的名单(每个信源家族
 // 一个代表)。一次互证算多少家是两边的 ConsensusWeight 相乘:两边都是一整家的算一家,有一边不算的是零,有一边是半家的
 // 算半家,两边都是半家的算四分之一家;加起来不足一家的零头舍掉。名单里、连同 source 自己全是一整家的来源时就是
@@ -4154,10 +4187,10 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 	members := make([]member, 0, len(candidates))
 	// anyFits 在**全量**候选上统计,跟 corroboratedEndings 保持同一口径:一条"时长吻合
 	// 但会被打分 reject"的候选,照样证伪了"这首歌的歌词本来就早早结束",两套互证机制
-	// 不该对同一批输入一个开闸一个关闸(审阅)。
+	// 不该对同一批输入一个开闸一个关闸(审阅)。同样只看算一整家的来源。
 	anyFits := false
 	for _, c := range candidates {
-		if durationSecs > 0 {
+		if durationSecs > 0 && reg.wholeSource(c.source) {
 			if last, ok := lastLRCTimestampSecs(c.lyrics); ok && durationFits(last, durationSecs) {
 				anyFits = true
 			}
@@ -4194,7 +4227,7 @@ func contentConsensusPeers(reg *lyricProviderRegistry, localArtist, localTitle s
 	for i := range members {
 		agrees[i] = make([]bool, len(members))
 		family[i] = i
-		partial[i] = reg.consensusHalves(members[i].source) < consensusWeightFull.halves()
+		partial[i] = !reg.wholeSource(members[i].source)
 	}
 	root := func(i int) int {
 		for family[i] != i {

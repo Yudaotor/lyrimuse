@@ -5280,16 +5280,16 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	// 整份双空格隔词的压成单空格(见 widewordgap.go),排在重音字母那步之前。
 	collapseCandidateWideWordGaps(cands)
 	// 重音字母旁多切的空格,同 rankLyricSourceResultsWith(见 accentsplit.go)。修的是 cands,下面打分时写回结果。
-	repairCandidateAccentSplits(cands)
+	repairCandidateAccentSplits(reg, cands)
 	splitCandidateParenBackground(reg, cands)
 	// v15:批级语种判决,跟下面两个批级步骤同一位置(理由见 match.go applyLanguageVersionVerdicts)。
-	applyLanguageVersionVerdicts(title, album, durationSecs, cands)
+	applyLanguageVersionVerdicts(reg, title, album, durationSecs, cands)
 	applyScriptMarkerVerdicts(title, album, cands)
 	applyVerifiedTitleVersion(title, album, durationSecs, verifiedRecordingTitle(base, extra), cands)
-	corroborated := corroboratedEndings(cands, durationSecs)
+	corroborated := corroboratedEndings(reg, cands, durationSecs)
 	consensusPeers, familyPeers := contentConsensusPeers(reg, artist, title, cands, durationSecs)
 	inheritIdentityTerms(title, album, cands, familyPeers)
-	applyLineScoreReference(cands)
+	applyLineScoreReference(reg, cands)
 	out := make([]scoredLyricCandidateResult, 0, len(ordered)+1)
 	// "合并后有没有**标记那个源自己**的真候选"。按标记的 Source 判,别写死 lrclib ——
 	// 纯音乐标记也可能来自网易云(见 scoreAndSort 里的 instrumentalMarker),写死会让
@@ -5338,7 +5338,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	applyHandTypedTimelinePenalty(reg, out)
 	applyTimelineIntrusionPenalty(reg, out, durationSecs)
 	applyGarbledTextPenalty(out)
-	applyDurationNearTie(out, durationSecs)
+	applyDurationNearTie(reg, out, durationSecs)
 	applyNativeSourceWordYield(reg, out)
 	applyNativeScriptPriority(out)
 	applyWordTimingTitleOverride(out)
@@ -5532,7 +5532,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	// 整份双空格隔词的压成单空格(见 widewordgap.go),排在重音字母那步之前:那一步只认单个空格两边的拼法。
 	collapseCandidateWideWordGaps(candidates)
 	// 重音字母旁多切的空格,拿整批候选与缓存里见过的拼法证实之后删掉(见 accentsplit.go)。只删空格、不动时间轴。
-	repairCandidateAccentSplits(candidates)
+	repairCandidateAccentSplits(reg, candidates)
 	// 括号里的背景人声拆成背景人声轨(见 bgparen.go)。在重挂时间轴与打分之前:打分看到的是拆过的正文。
 	splitCandidateParenBackground(reg, candidates)
 	// 时间轴自洽修复:候选自带的行级 LRC 与逐字轴打架时,以逐字轴为准重挂行时间戳
@@ -5543,14 +5543,14 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	// v15:批级语种判决(见 match.go applyLanguageVersionVerdicts)。放在重挂时间轴之后、
 	// 其余批级步骤之前——它只读 title/album/language/自报时长,与时间轴无关,位置只求跟另一条
 	// 流水线(mergeLyricCandidateRounds)一致。
-	applyLanguageVersionVerdicts(title, album, durationSecs, candidates)
+	applyLanguageVersionVerdicts(reg, title, album, durationSecs, candidates)
 	applyScriptMarkerVerdicts(title, album, candidates)
-	corroborated := corroboratedEndings(candidates, durationSecs)
+	corroborated := corroboratedEndings(reg, candidates, durationSecs)
 	// v3:跨源正文共识,整批统一算(理由同 corroboratedEndings——peers 随后到的源变化,
 	// 每轮全量重算)。artist/title 已是 toSimplified 后的搜索关键词,与打分入参一致。
 	consensusPeers, familyPeers := contentConsensusPeers(reg, artist, title, candidates, durationSecs)
 	inheritIdentityTerms(title, album, candidates, familyPeers)
-	applyLineScoreReference(candidates)
+	applyLineScoreReference(reg, candidates)
 	// 有源说这首是纯音乐时(各源凭什么说见描述符的 Assembly.Instrumental),搭车塞一条 Score:-1 的
 	// 标记进 results——见 Instrumental 字段定义处的注释,不参与打分/排序,不会被 pickLyricCandidate 选中,只是把这个
 	// 信号原样带出这个函数。几个源都这么说时记在 InstrumentalRank 最靠前的那个头上。标记带上那个源匹配到的是哪一条
@@ -5561,7 +5561,10 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 		if !assembled[name].instrumental {
 			continue
 		}
-		claims++
+		// 附议只数算一整家的来源(wholeSource)。
+		if reg.wholeSource(name) {
+			claims++
+		}
 		if instrumentalMarker == nil {
 			instrumentalMarker = instrumentalMarkerFor(reg.descriptor(name), raw[name])
 		}
@@ -5630,7 +5633,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	applyHandTypedTimelinePenalty(reg, results)
 	applyTimelineIntrusionPenalty(reg, results, durationSecs)
 	applyGarbledTextPenalty(results)
-	applyDurationNearTie(results, durationSecs)
+	applyDurationNearTie(reg, results, durationSecs)
 	applyNativeSourceWordYield(reg, results)
 	applyNativeScriptPriority(results)
 	applyWordTimingTitleOverride(results)

@@ -276,7 +276,7 @@ func TestApplyDurationNearTie(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			applyDurationNearTie(tc.batch, 187)
+			applyDurationNearTie(builtinLyricRegistry(), tc.batch, 187)
 			if got := dtSortedSources(tc.batch); strings.Join(got, " ") != strings.Join(tc.want, " ") {
 				t.Fatalf("排序后 %v,要 %v", got, tc.want)
 			}
@@ -301,7 +301,7 @@ func TestApplyDurationNearTieUnknownDuration(t *testing.T) {
 		dtResult("qq", 264, 34, dtLRC(0), dtCommon...),
 		dtResult("migu", 266, 34, dtLRC(0.4), dtCommon...),
 	}
-	applyDurationNearTie(batch, 0)
+	applyDurationNearTie(builtinLyricRegistry(), batch, 0)
 	if batch[0].Source != "qq" || batch[0].Score != 1098 || batch[1].Score != 1100 {
 		t.Fatalf("曲长未知不该动,实际 %s %d / %s %d", batch[0].Source, batch[0].Score, batch[1].Source, batch[1].Score)
 	}

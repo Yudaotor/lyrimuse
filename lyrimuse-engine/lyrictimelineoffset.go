@@ -159,6 +159,12 @@ func timelineAnchorEligible(r scoredLyricCandidateResult, durationSecs float64) 
 		scoreTermPoints(r.ScoreTerms, scoreTermDurationOvershoot) == 0
 }
 
+// timelineAnchor:c 在这一批里当不当锚点 —— 够格(timelineAnchorEligible),而且来源算一整家(wholeSource)。不算一整家的
+// 来源只被锚点判,不当锚点。时间轴的两项批级判定和自报曲长的收紧档(applySourceDurationNearMissPenalty)共用。
+func (r *lyricProviderRegistry) timelineAnchor(c scoredLyricCandidateResult, durationSecs float64) bool {
+	return timelineAnchorEligible(c, durationSecs) && r.wholeSource(c.Source)
+}
+
 // timelineLinesMatch:配对时 a、b 两行算不算同一句。各家分行不同(一句拆成两行、两句并成一行)时,
 // 拆开的第一段跟整句同一时刻开始,按开头相同配上;拆出来的后半段配不上,不参与比较。见 09 章决策 218。
 func timelineLinesMatch(a, b string) bool {
@@ -246,7 +252,7 @@ func applyTimelineOffsetPenalty(reg *lyricProviderRegistry, results []scoredLyri
 			continue
 		}
 		lines[i] = displayedTimeline(r.Lyrics, r.LyricsYRC)
-		if timelineAnchorEligible(r, durationSecs) {
+		if reg.timelineAnchor(r, durationSecs) {
 			anchors = append(anchors, i)
 		} else {
 			others = append(others, i)
@@ -309,9 +315,10 @@ func applyTimelineOffsetPenalty(reg *lyricProviderRegistry, results []scoredLyri
 	for _, i := range penalized {
 		scores[i] = max(scores[i]-timelineOffsetPenalty, 1) // 跟 scoreLyricCandidateDetailed 末尾同一条夹底纪律
 	}
+	// 第一名只在算一整家的来源里找:不算一整家的来源排在最前面时,别的候选该不该扣照旧。
 	top := -1
 	for i := range results {
-		if results[i].Score >= 0 && (top == -1 || scores[i] > scores[top]) {
+		if results[i].Score >= 0 && reg.wholeSource(results[i].Source) && (top == -1 || scores[i] > scores[top]) {
 			top = i
 		}
 	}
@@ -515,7 +522,7 @@ func applyHandTypedTimelinePenalty(reg *lyricProviderRegistry, results []scoredL
 		}
 		families := map[string]bool{}
 		for _, p := range r.ConsensusPeers {
-			if reg.consensusHalves(p) == consensusWeightFull.halves() {
+			if reg.wholeSource(p) {
 				families[reg.sourceFamily(p)] = true
 			}
 		}

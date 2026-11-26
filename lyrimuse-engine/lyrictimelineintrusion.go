@@ -99,7 +99,7 @@ func applyTimelineIntrusionPenalty(reg *lyricProviderRegistry, results []scoredL
 			continue
 		}
 		lines[i] = displayedTimeline(r.Lyrics, r.LyricsYRC)
-		anchor[i] = timelineAnchorEligible(r, durationSecs) && len(lines[i]) >= timelineOffsetMinMatched
+		anchor[i] = reg.timelineAnchor(r, durationSecs) && len(lines[i]) >= timelineOffsetMinMatched
 	}
 	penalized := map[int]bool{}
 	for i := range results {
@@ -131,9 +131,10 @@ func applyTimelineIntrusionPenalty(reg *lyricProviderRegistry, results []scoredL
 			scores[i] = max(r.Score-timelineIntrusionPenalty, 1) // 跟 scoreLyricCandidateDetailed 末尾同一条夹底纪律
 		}
 	}
+	// 第一名只在算一整家的来源里找,同 applyTimelineOffsetPenalty。
 	top := -1
 	for i := range results {
-		if results[i].Score >= 0 && (top == -1 || scores[i] > scores[top]) {
+		if results[i].Score >= 0 && reg.wholeSource(results[i].Source) && (top == -1 || scores[i] > scores[top]) {
 			top = i
 		}
 	}

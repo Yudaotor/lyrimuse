@@ -936,7 +936,7 @@ func TestCorroborationIgnoresAnotherRecordingThatHappensToFit(t *testing.T) {
 	kugou := lyricCandidate{source: "kugou", lyrics: lrcEndingAt(238, 40), sourceReportedDurationSecs: 332}
 	session := lyricCandidate{source: "kuwo", lyrics: lrcEndingAt(275, 44), sourceReportedDurationSecs: 282}
 
-	corr := corroboratedEndings([]lyricCandidate{qq, kugou, session}, dur)
+	corr := corroboratedEndings(builtinLyricRegistry(), []lyricCandidate{qq, kugou, session}, dur)
 	if !corr["qq"] || !corr["kugou"] {
 		t.Fatalf("另一次录音碰巧吻合,不该取消专辑版的互证豁免, got %v", corr)
 	}
@@ -955,12 +955,12 @@ func TestCorroborationIgnoresAnotherRecordingThatHappensToFit(t *testing.T) {
 
 	// 自报曲长对得上的吻合候选照旧取消豁免(Valentina 那一形态不受影响)。
 	fits := lyricCandidate{source: "lrclib", lyrics: lrcEndingAt(275, 44), sourceReportedDurationSecs: 332}
-	if corr := corroboratedEndings([]lyricCandidate{qq, kugou, fits}, dur); len(corr) != 0 {
+	if corr := corroboratedEndings(builtinLyricRegistry(), []lyricCandidate{qq, kugou, fits}, dur); len(corr) != 0 {
 		t.Errorf("自报曲长对得上的吻合候选照旧取消豁免, got %v", corr)
 	}
 	// 不报曲长的吻合候选同样照旧:没有证据不等于反面证据。
 	unknown := lyricCandidate{source: "lrclib", lyrics: lrcEndingAt(275, 44)}
-	if corr := corroboratedEndings([]lyricCandidate{qq, kugou, unknown}, dur); len(corr) != 0 {
+	if corr := corroboratedEndings(builtinLyricRegistry(), []lyricCandidate{qq, kugou, unknown}, dur); len(corr) != 0 {
 		t.Errorf("不报曲长的吻合候选照旧取消豁免, got %v", corr)
 	}
 }
@@ -993,7 +993,7 @@ func TestCorroborationYieldsToAWellFittingCandidate(t *testing.T) {
 	fits := lyricCandidate{source: "lrclib", lyrics: lrcEndingAt(226, 44)}
 
 	// ① 有一条吻合 → 印证豁免整体作废,两条短的该吃时长惩罚
-	corr := corroboratedEndings([]lyricCandidate{shortA, shortB, fits}, dur)
+	corr := corroboratedEndings(builtinLyricRegistry(), []lyricCandidate{shortA, shortB, fits}, dur)
 	if len(corr) != 0 {
 		t.Errorf("有候选时长吻合时不该再发印证豁免, got %v", corr)
 	}
@@ -1009,7 +1009,7 @@ func TestCorroborationYieldsToAWellFittingCandidate(t *testing.T) {
 	}
 
 	// ② 没有任何一条吻合(真·长尾奏)→ 印证照旧生效,别错杀
-	corr2 := corroboratedEndings([]lyricCandidate{shortA, shortB}, dur)
+	corr2 := corroboratedEndings(builtinLyricRegistry(), []lyricCandidate{shortA, shortB}, dur)
 	if !corr2[shortA.source] || !corr2[shortB.source] {
 		t.Errorf("所有源都提前结束时,印证豁免必须保留(长尾奏的歌全靠它), got %v", corr2)
 	}
@@ -1018,7 +1018,7 @@ func TestCorroborationYieldsToAWellFittingCandidate(t *testing.T) {
 	}
 
 	// ③ 本地时长未知时不做任何判断,行为跟以前一致
-	if corr3 := corroboratedEndings([]lyricCandidate{shortA, shortB, fits}, 0); !corr3[shortA.source] {
+	if corr3 := corroboratedEndings(builtinLyricRegistry(), []lyricCandidate{shortA, shortB, fits}, 0); !corr3[shortA.source] {
 		t.Errorf("时长未知时不该收紧, got %v", corr3)
 	}
 }

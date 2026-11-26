@@ -73,7 +73,7 @@ func TestLinesTermIgnoresLineSplitting(t *testing.T) {
 	split := lyricCandidate{source: "petitlyrics", lyrics: lineScoreLRC(lineScoreSentences, true), title: "Hero", artist: "Singer"}
 	missing := lyricCandidate{source: "lrclib", lyrics: lineScoreLRC(lineScoreSentences[:5], false), title: "Hero", artist: "Singer"}
 	cands := []lyricCandidate{whole, split, missing}
-	applyLineScoreReference(cands)
+	applyLineScoreReference(builtinLyricRegistry(), cands)
 
 	score := func(c lyricCandidate) (int, int) {
 		s, terms := scoreLyricCandidateDetailed("Singer", "Hero", "", 0, c, false, 0)
@@ -96,7 +96,7 @@ func TestLinesTermIgnoresLineSplitting(t *testing.T) {
 func TestApplyLineScoreReference(t *testing.T) {
 	// 一条候选:折出来就是自己的行数
 	one := []lyricCandidate{{lyrics: lineScoreLRC(lineScoreSentences, true)}}
-	applyLineScoreReference(one)
+	applyLineScoreReference(builtinLyricRegistry(), one)
 	if got := contentLineEquivalent(one[0]); got != 2*len(lineScoreSentences) {
 		t.Errorf("单条候选折算 %d,该是实际行数 %d", got, 2*len(lineScoreSentences))
 	}
@@ -106,7 +106,7 @@ func TestApplyLineScoreReference(t *testing.T) {
 		{lyrics: lineScoreLRC(lineScoreSentences, true), plainTextOnly: true},
 		{lyrics: lineScoreLRC(lineScoreSentences[:2], true)},
 	}
-	applyLineScoreReference(cands)
+	applyLineScoreReference(builtinLyricRegistry(), cands)
 	want := float64(contentWordCount(cands[0].lyrics)) / float64(len(lineScoreSentences))
 	for i, c := range cands {
 		if c.lineWordsRef != want {
@@ -115,7 +115,7 @@ func TestApplyLineScoreReference(t *testing.T) {
 	}
 	// 偶数份取中间两份的平均
 	two := []lyricCandidate{{lyrics: lineScoreLRC(lineScoreSentences, false)}, {lyrics: lineScoreLRC(lineScoreSentences, true)}}
-	applyLineScoreReference(two)
+	applyLineScoreReference(builtinLyricRegistry(), two)
 	whole := float64(contentWordCount(two[0].lyrics)) / float64(len(lineScoreSentences))
 	if want := (whole + whole/2) / 2; two[0].lineWordsRef != want {
 		t.Errorf("两份候选的参照 %v,该是两者平均 %v", two[0].lineWordsRef, want)
@@ -133,8 +133,8 @@ func TestLineScoreReferenceWiredInBothBatchPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"inheritIdentityTerms(title, album, cands, familyPeers)\n\tapplyLineScoreReference(cands)",
-		"inheritIdentityTerms(title, album, candidates, familyPeers)\n\tapplyLineScoreReference(candidates)",
+		"inheritIdentityTerms(title, album, cands, familyPeers)\n\tapplyLineScoreReference(reg, cands)",
+		"inheritIdentityTerms(title, album, candidates, familyPeers)\n\tapplyLineScoreReference(reg, candidates)",
 	} {
 		if !containsCode(string(src), want) {
 			t.Errorf("enrich.go 缺少 %q", want)

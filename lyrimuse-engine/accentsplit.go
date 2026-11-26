@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"log"
+	"maps"
 	"os"
 	"sort"
 	"strings"
@@ -326,26 +327,42 @@ func accentAttested(own, cached accentWordSet, useCached bool) func(string) bool
 	return func(w string) bool { return own.has(w) || cached.has(w) }
 }
 
-// repairCandidateAccentSplits 就地修一批候选的整行歌词与逐字数据。第一级证据是整批候选的整行与逐字文字。
+// repairCandidateAccentSplits 就地修一批候选的整行歌词与逐字数据。第一级证据是整批候选里算一整家的来源(wholeSource)
+// 的整行与逐字文字;不算一整家的来源的文字只给它自己那一份作证。
 //
 // 调用时机(enrich.go):候选装配完、打分之前,rankLyricSourceResults 与 mergeLyricCandidateRounds 都调 ——
 // 后一轮到的源可能正好带来证据。
-func repairCandidateAccentSplits(candidates []lyricCandidate) {
+func repairCandidateAccentSplits(reg *lyricProviderRegistry, candidates []lyricCandidate) {
 	inRound := accentWordSet{}
+	partial := false
 	for _, c := range candidates {
+		if !reg.wholeSource(c.source) {
+			partial = true
+			continue
+		}
 		inRound.addText(c.lyrics)
 		inRound.addYRC(c.wordTimingYRC)
 	}
-	if len(inRound) == 0 {
+	if len(inRound) == 0 && !partial {
 		return
 	}
 	cached := currentAccentCacheWords()
 	for i := range candidates {
 		c := &candidates[i]
-		if fixed, ok := repairAccentSplitLRC(c.lyrics, accentAttested(inRound, cached, !accentInsideWord(c.lyrics))); ok {
+		attesting := inRound
+		if !reg.wholeSource(c.source) {
+			attesting = accentWordSet{}
+			maps.Copy(attesting, inRound)
+			attesting.addText(c.lyrics)
+			attesting.addYRC(c.wordTimingYRC)
+		}
+		if len(attesting) == 0 {
+			continue
+		}
+		if fixed, ok := repairAccentSplitLRC(c.lyrics, accentAttested(attesting, cached, !accentInsideWord(c.lyrics))); ok {
 			c.lyrics = fixed
 		}
-		if fixed, ok := repairAccentSplitYRC(c.wordTimingYRC, accentAttested(inRound, cached, !yrcAccentInsideWord(c.wordTimingYRC))); ok {
+		if fixed, ok := repairAccentSplitYRC(c.wordTimingYRC, accentAttested(attesting, cached, !yrcAccentInsideWord(c.wordTimingYRC))); ok {
 			c.wordTimingYRC = fixed
 		}
 	}

@@ -88,11 +88,13 @@ type consensusOutcome struct {
 	wordTiming     bool
 	consensus      map[string]int
 	verdict        map[string]string
+	// ranked:排好的整批结果。
+	ranked []scoredLyricCandidateResult
 }
 
 func (r consensusRound) rank(reg *lyricProviderRegistry, raw map[string]lyricSourceResult) consensusOutcome {
 	ranked := rankLyricSourceResultsWith(reg, r.artist, r.title, r.album, r.durationSecs, raw)
-	o := consensusOutcome{consensus: map[string]int{}, verdict: goldenExpectFromRanked(ranked).Verdicts}
+	o := consensusOutcome{consensus: map[string]int{}, verdict: goldenExpectFromRanked(ranked).Verdicts, ranked: ranked}
 	for _, c := range ranked {
 		if !c.Instrumental && !c.TrackFoundNoLyrics {
 			o.consensus[c.Source] = scoreTermPoints(c.ScoreTerms, scoreTermConsensus)
@@ -125,8 +127,9 @@ func goldenConsensusRound(fx *goldenFixture) consensusRound {
 		durationSecs: fx.Query.DurationSecs, raw: goldenRawRound(fx)}
 }
 
-// 金标集每一首、每个能用的候选各被一个运行时登记的来源转发一次(时间轴挪 250 毫秒):内置候选的共识分和判决一个都不变,
-// 冠军还是原来那个来源。冠军被原样转发(时间轴不动)时也一样。
+// 金标集每一首、每个能用的候选各被一个运行时登记的来源转发一次(时间轴挪 250 毫秒):内置来源的每一行(分数、每个分项、
+// 正文、标记,wsBuiltinRows)跟没有转发时逐字相同、先后也相同,冠军还是原来那个来源。冠军被原样转发(时间轴不动)、被两个
+// 来源转发(一个挪晚 250 毫秒、一个挪早 500 毫秒)时也一样;后一种再过一遍合并。
 func TestRuntimeMirrorOnGolden(t *testing.T) {
 	useDynamicLyricProviders(t, consensusMirrorProviders()...)
 	reg := lyricProviders()
@@ -139,20 +142,27 @@ func TestRuntimeMirrorOnGolden(t *testing.T) {
 				t.Fatalf("用例前提:没有转发来源交结果时冠军是金标的 %q,得到 %q", fx.Expect.Winner, base.winner)
 			}
 			type trial struct {
-				source  string
-				shiftMs int
-				got     consensusOutcome
+				source string
+				shifts []int
+				// merge:排完再过一遍合并。
+				merge  bool
+				got    consensusOutcome
+				merged []scoredLyricCandidateResult
 			}
 			var trials []*trial
 			for _, s := range base.usableSources() {
-				trials = append(trials, &trial{source: s, shiftMs: consensusMirrorShiftMs})
+				trials = append(trials, &trial{source: s, shifts: []int{consensusMirrorShiftMs}})
 			}
 			if base.winner != "" {
-				trials = append(trials, &trial{source: base.winner})
+				trials = append(trials, &trial{source: base.winner, shifts: []int{0}},
+					&trial{source: base.winner, shifts: []int{consensusMirrorShiftMs, -2 * consensusMirrorShiftMs}, merge: true})
+			}
+			merge := func(ranked []scoredLyricCandidateResult) []scoredLyricCandidateResult {
+				return mergeLyricCandidateRounds(round.artist, round.title, round.album, round.durationSecs, ranked, nil)
 			}
 			var wg sync.WaitGroup
 			for _, tr := range trials {
-				raw, ok := round.withMirrors(tr.source, tr.shiftMs)
+				raw, ok := round.withMirrors(tr.source, tr.shifts...)
 				if !ok {
 					t.Fatalf("用例前提:%s 有带时间轴的正文可转发", tr.source)
 				}
@@ -160,21 +170,37 @@ func TestRuntimeMirrorOnGolden(t *testing.T) {
 				go func() {
 					defer wg.Done()
 					tr.got = round.rank(reg, raw)
+					if tr.merge {
+						tr.merged = merge(tr.got.ranked)
+					}
 				}()
 			}
 			wg.Wait()
+			rows := wsBuiltinRows(base.ranked)
 			for _, tr := range trials {
 				for s, want := range base.consensus {
 					if tr.got.consensus[s] != want || tr.got.verdict[s] != base.verdict[s] {
-						t.Errorf("转发 %s(挪 %d 毫秒):%s 的共识分 %d、判决 %s,没有转发时是 %d、%s",
-							tr.source, tr.shiftMs, s, tr.got.consensus[s], tr.got.verdict[s], want, base.verdict[s])
+						t.Errorf("转发 %s(挪 %v 毫秒):%s 的共识分 %d、判决 %s,没有转发时是 %d、%s",
+							tr.source, tr.shifts, s, tr.got.consensus[s], tr.got.verdict[s], want, base.verdict[s])
 					}
 				}
-				if tr.got.consensus[consensusMirrorA] != 0 {
-					t.Errorf("转发 %s(挪 %d 毫秒):转发的那一份拿到了共识分 %d", tr.source, tr.shiftMs, tr.got.consensus[consensusMirrorA])
+				if got := wsBuiltinRows(tr.got.ranked); !slices.Equal(got, rows) {
+					t.Errorf("转发 %s(挪 %v 毫秒):内置来源的行变了\n得到 %s\n期望 %s", tr.source, tr.shifts, strings.Join(got, "\n     "), strings.Join(rows, "\n     "))
+				}
+				if tr.got.consensus[consensusMirrorA] != 0 || tr.got.consensus[consensusMirrorB] != 0 {
+					t.Errorf("转发 %s(挪 %v 毫秒):转发的那一份拿到了共识分 %d / %d", tr.source, tr.shifts, tr.got.consensus[consensusMirrorA], tr.got.consensus[consensusMirrorB])
 				}
 				if tr.got.winner != base.winner {
-					t.Errorf("转发 %s(挪 %d 毫秒):冠军从 %s 成了 %s", tr.source, tr.shiftMs, base.winner, tr.got.winner)
+					t.Errorf("转发 %s(挪 %v 毫秒):冠军从 %s 成了 %s", tr.source, tr.shifts, base.winner, tr.got.winner)
+				}
+				if !tr.merge {
+					continue
+				}
+				if got, want := wsBuiltinRows(tr.merged), wsBuiltinRows(merge(base.ranked)); !slices.Equal(got, want) {
+					t.Errorf("转发 %s(挪 %v 毫秒):合并之后内置来源的行变了\n得到 %s\n期望 %s", tr.source, tr.shifts, strings.Join(got, "\n     "), strings.Join(want, "\n     "))
+				}
+				if p := pickLyricCandidate(tr.merged); p == nil || p.Source != base.winner {
+					t.Errorf("转发 %s(挪 %v 毫秒):合并之后冠军不再是 %s", tr.source, tr.shifts, base.winner)
 				}
 			}
 		})

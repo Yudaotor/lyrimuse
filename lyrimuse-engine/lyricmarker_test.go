@@ -61,7 +61,7 @@ func TestMarkerLineDoesNotStripPeersOfCorroboration(t *testing.T) {
 		{source: "soda", lyrics: body(-300) + end, title: "Overtime"},
 	}
 	const dur = 273
-	corro := corroboratedEndings(batch, dur)
+	corro := corroboratedEndings(builtinLyricRegistry(), batch, dur)
 	peers, _ := contentConsensusPeers(lyricProviders(), "Mk.gee", "Overtime", batch, dur)
 	for _, c := range batch {
 		if !corro[c.source] || len(peers[c.source]) != 2 {
