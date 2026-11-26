@@ -169,7 +169,7 @@ func TestTwoStageGateIsTheOnlyGateEntry(t *testing.T) {
 	}
 	gate := goFuncSource(t, "lyrictwostage.go", "twoStageGate")
 	rest := strings.Replace(string(raw), gate, "", 1)
-	for _, primitive := range []string{"lyricTitleAccepted(", "lyricSourceArtistMatches(", "lyricRecordingTriangleMatchesGuarded(", "versionTagsMismatch("} {
+	for _, primitive := range []string{"lyricTitleAccepted(", "lyricSourceArtistMatches(", "lyricRecordingTriangleMatchesGuarded(", "versionTagsRejected("} {
 		if !containsCode(gate, primitive) {
 			t.Errorf("twoStageGate 里该用到 %s", primitive)
 		}

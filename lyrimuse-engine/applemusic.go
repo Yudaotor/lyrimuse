@@ -976,7 +976,7 @@ func applemusicCandidateScore(s applemusicSong, artist, title, album string, dur
 		}
 		byTriangle = true
 	}
-	if versionTagsMismatch(title, album, a.Name, a.AlbumName) {
+	if versionTagsRejected(title, album, durationSecs, a.Name, a.AlbumName, float64(a.DurationInMillis)/1000) {
 		return -1
 	}
 	score := 100

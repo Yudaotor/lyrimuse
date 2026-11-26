@@ -14,7 +14,7 @@ const qqTestNoLyric = `{"retcode":-1901,"code":-1901,"subcode":-1901}`
 func TestQQLyricSiblings(t *testing.T) {
 	_, items := qqSearchFixture(t, "bulanova.json")
 	// 真实结果:挑中 Grand Collection 那条(266 秒),Большая коллекция 那条同名同长(大小写不同),Женское сердце 那条 213 秒排掉。
-	got := qqLyricSiblings(items, "002ez70139tn77", "Ледяное Сердце", 266, "Татьяна Буланова", "Ледяное сердце", "")
+	got := qqLyricSiblings(items, "002ez70139tn77", "Ледяное Сердце", 266, "Татьяна Буланова", "Ледяное сердце", "", 0)
 	if len(got) != 1 || got[0].Mid != "0037l8Nt3s4KAo" {
 		t.Fatalf("该只找到 Большая коллекция 那条:%+v", got)
 	}
@@ -35,7 +35,7 @@ func TestQQLyricSiblings(t *testing.T) {
 		mk("", "Song", "Band", "H", 200),
 		mk("nodur", "Song", "Band", "I", 0),
 	}
-	got = qqLyricSiblings(synthetic, "chosen", "Song", 200, "Band", "Song", "A")
+	got = qqLyricSiblings(synthetic, "chosen", "Song", 200, "Band", "Song", "A", 0)
 	var mids []string
 	for _, s := range got {
 		mids = append(mids, s.Mid)
@@ -43,10 +43,10 @@ func TestQQLyricSiblings(t *testing.T) {
 	if strings.Join(mids, ",") != "same,same2" {
 		t.Fatalf("按时长差排、打平按搜索顺序、去重、最多 2 条:%v", mids)
 	}
-	if got := qqLyricSiblings(synthetic[:3], "chosen", "Song", 200, "Band", "Song", "A"); len(got) != 1 || got[0].Mid != "half" {
+	if got := qqLyricSiblings(synthetic[:3], "chosen", "Song", 200, "Band", "Song", "A", 0); len(got) != 1 || got[0].Mid != "half" {
 		t.Fatalf("差 0.5 秒的收、差 1 秒的不收:%+v", got)
 	}
-	if got := qqLyricSiblings(synthetic, "chosen", "Song", 0, "Band", "Song", "A"); got != nil {
+	if got := qqLyricSiblings(synthetic, "chosen", "Song", 0, "Band", "Song", "A", 0); got != nil {
 		t.Fatalf("挑中那条没有时长时不找:%+v", got)
 	}
 }

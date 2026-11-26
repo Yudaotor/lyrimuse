@@ -262,7 +262,7 @@ func genieCandidateScore(item genieSearchItem, artist, title, album string, dura
 		!lyricRecordingTriangleMatchesGuarded(name, item.Album.Original, item.Artist.Original, d, title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsMismatch(title, album, name, item.Album.Original) {
+	if versionTagsRejected(title, album, durationSecs, name, item.Album.Original, d) {
 		return -1
 	}
 	score := 100

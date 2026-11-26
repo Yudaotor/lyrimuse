@@ -333,7 +333,7 @@ func vibeCandidateScore(item vibeSearchItem, artist, title, album string, durati
 		!lyricRecordingTriangleMatchesGuarded(name, item.Album.Title, item.artistName(), d, title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsMismatch(title, album, name, item.Album.Title) {
+	if versionTagsRejected(title, album, durationSecs, name, item.Album.Title, d) {
 		return -1
 	}
 	score := 100

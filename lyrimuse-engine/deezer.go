@@ -427,7 +427,7 @@ func deezerCandidateScore(t deezerTrack, artist, title, album string, durationSe
 		}
 		byTriangle = true
 	}
-	if versionTagsMismatch(title, album, t.Title, t.Album.Title) {
+	if versionTagsRejected(title, album, durationSecs, t.Title, t.Album.Title, float64(t.Duration)) {
 		return -1
 	}
 	score := 100

@@ -455,7 +455,7 @@ func petitCandidateScore(s petitSong, artist, title, album string, durationSecs 
 		!lyricRecordingTriangleMatchesGuarded(s.Title, s.Album, s.Artist, d, title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsMismatch(title, album, s.Title, s.Album) {
+	if versionTagsRejected(title, album, durationSecs, s.Title, s.Album, d) {
 		return -1
 	}
 	score := 100

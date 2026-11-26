@@ -615,7 +615,7 @@ func zingCandidateScore(item zingSearchItem, artist, title, album string, durati
 		!lyricRecordingTriangleMatchesGuarded(item.Title, item.Album.Title, item.ArtistsNames, d, title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsMismatch(title, album, item.Title, item.Album.Title) {
+	if versionTagsRejected(title, album, durationSecs, item.Title, item.Album.Title, d) {
 		return -1
 	}
 	score := 100

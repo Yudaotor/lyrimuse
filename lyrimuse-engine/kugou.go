@@ -874,7 +874,7 @@ const kugouFallbackDurationTolerance = 0.03
 const kugouAlbumDurationMaxDiffSecs = 1.0
 
 // kugouFallbackSong 是每个检索词的前 kugouSearchPrimaryItems 条都挑不出时的后备,在 pool(各次搜索的整页加每条的
-// Group,见 kugouMergeSongs)里按顺序试,前一档有结果就用它,每一档都过版本闸(versionTagsMismatch,按完整的本地
+// Group,见 kugouMergeSongs)里按顺序试,前一档有结果就用它,每一档都过版本闸(versionTagsRejected,按完整的本地
 // 歌名判):
 //
 //	① 基础闸门(kugouOriginalGate):正主排在前 kugouSearchPrimaryItems 条以后,或者只挂在某条的 Group 里。
@@ -889,7 +889,9 @@ const kugouAlbumDurationMaxDiffSecs = 1.0
 //
 // ①～③ 有几条放行时按 kugouRankSongs 排。见 09 章决策 148。
 func kugouFallbackSong(pool []kugouSong, artist, title, album string, durationSecs float64) *kugouSong {
-	versionOK := func(s *kugouSong) bool { return !versionTagsMismatch(title, album, s.SongName, s.AlbumName) }
+	versionOK := func(s *kugouSong) bool {
+		return !versionTagsRejected(title, album, durationSecs, s.SongName, s.AlbumName, s.Duration)
+	}
 	near := func(s *kugouSong) bool {
 		return durationsWithin(s.Duration, durationSecs, kugouFallbackDurationTolerance)
 	}
@@ -939,7 +941,7 @@ func kugouAlbumDurationSong(pool []kugouSong, artist, title, album string, durat
 		s := &pool[i]
 		if s.Hash == "" || s.Duration <= 0 || math.Abs(s.Duration-durationSecs) > kugouAlbumDurationMaxDiffSecs ||
 			!lyricSourceArtistMatches(s.SingerName, artist) || albumScore(s.AlbumName, album) < 100 ||
-			versionTagsMismatch(title, album, s.SongName, s.AlbumName) {
+			versionTagsRejected(title, album, durationSecs, s.SongName, s.AlbumName, s.Duration) {
 			continue
 		}
 		if hit != nil {

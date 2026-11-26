@@ -20,9 +20,10 @@ const qqLyricSiblingMaxDiffSecs = 0.5
 
 // qqLyricSiblings:挑中的那条(chosenMid,QQ 上的名字 chosenName、自报时长 chosenSecs)没挂词时,items 里可能是同一段
 // 录音的别的条目。判据:跟 chosenName 逐字同名(lyricTitleSameName)、歌手过严格档(qqArtistOK)、按本地歌名和专辑过版本
-// 偏好同一把尺子(versionTagsMismatchIgnoringLanguage,忽略语种标记)、自报时长跟挑中那条差不超过 qqLyricSiblingMaxDiffSecs。
+// 偏好同一把尺子(versionTagsMismatchIgnoringLanguage,忽略语种标记;本地时长 localSecs 跟它差 1% 以内、专辑对得上的同一次录音
+// 照打分层豁免,sameRecordingDespiteVersionTagsIgnoringLanguage)、自报时长跟挑中那条差不超过 qqLyricSiblingMaxDiffSecs。
 // 按时长差从小到大、打平按搜索排序,最多 qqLyricSiblingMaxFetches 条。挑中那条没有时长时不找。
-func qqLyricSiblings(items []qqSearchItem, chosenMid, chosenName string, chosenSecs float64, artist, title, album string) []qqSearchItem {
+func qqLyricSiblings(items []qqSearchItem, chosenMid, chosenName string, chosenSecs float64, artist, title, album string, localSecs float64) []qqSearchItem {
 	if chosenMid == "" || chosenSecs <= 0 {
 		return nil
 	}
@@ -38,7 +39,8 @@ func qqLyricSiblings(items []qqSearchItem, chosenMid, chosenName string, chosenS
 		}
 		diff := math.Abs(it.Interval - chosenSecs)
 		if diff > qqLyricSiblingMaxDiffSecs || !lyricTitleSameName(it.Name, chosenName) || !qqArtistOK(true, it.Singer, artist) ||
-			versionTagsMismatchIgnoringLanguage(title, album, it.Name, it.Album, true) {
+			versionTagsMismatchIgnoringLanguage(title, album, it.Name, it.Album, true) &&
+				!sameRecordingDespiteVersionTagsIgnoringLanguage(title, album, localSecs, it.Name, it.Album, it.Interval, true) {
 			continue
 		}
 		seen[it.Mid] = true
@@ -96,7 +98,7 @@ func qqLyricsWithSibling(ctx context.Context, match qqMusicMatch, mid string, q 
 		log.Printf("qq: song %s has no lyrics and no search results to look for a sibling entry in, searching %q", mid, q.Artist+" "+q.SourceTitle)
 		items, _ = qqSearchSongs(ctx, qqSearchQueries(q.Artist, q.SourceTitle), q.SourceTitle)
 	}
-	for _, s := range qqLyricSiblings(items, mid, match.title, chosenSecs, q.Artist, q.SourceTitle, q.Album) {
+	for _, s := range qqLyricSiblings(items, mid, match.title, chosenSecs, q.Artist, q.SourceTitle, q.Album, q.DurationSecs) {
 		l := qqLyric(ctx, s.Mid)
 		if !qqSiblingLineUsable(l) {
 			continue

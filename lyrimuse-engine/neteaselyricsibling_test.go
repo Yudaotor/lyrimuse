@@ -156,22 +156,22 @@ func TestNeteaseLyricSiblings(t *testing.T) {
 		song(9, "Song", "Artist", "Album", 0, 0),
 	}
 	var ids []int64
-	for _, s := range neteaseLyricSiblings(songs, &chosen, "Artist", "Song", "Best Of") {
+	for _, s := range neteaseLyricSiblings(songs, &chosen, "Artist", "Song", "Best Of", 0) {
 		ids = append(ids, s.ID)
 	}
 	if fmt.Sprint(ids) != "[8 1]" {
 		t.Errorf("兄弟条目 = %v,该按时长差排、去重、最多两条: [8 1]", ids)
 	}
-	all := neteaseLyricSiblings(songs[:4], &chosen, "Artist", "Song", "Best Of")
+	all := neteaseLyricSiblings(songs[:4], &chosen, "Artist", "Song", "Best Of", 0)
 	if len(all) != 2 || all[1].ID != 2 {
 		t.Errorf("时长差正好 500ms 算,501ms 不算: %v", all)
 	}
 	noDur := chosen
 	noDur.Duration = 0
-	if got := neteaseLyricSiblings(songs, &noDur, "Artist", "Song", "Best Of"); got != nil {
+	if got := neteaseLyricSiblings(songs, &noDur, "Artist", "Song", "Best Of", 0); got != nil {
 		t.Errorf("挑中那条没有时长时不找: %v", got)
 	}
-	if got := neteaseLyricSiblings(songs, nil, "Artist", "Song", "Best Of"); got != nil {
+	if got := neteaseLyricSiblings(songs, nil, "Artist", "Song", "Best Of", 0); got != nil {
 		t.Errorf("没有挑中的不找: %v", got)
 	}
 }

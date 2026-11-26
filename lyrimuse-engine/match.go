@@ -3518,6 +3518,18 @@ func sameRecordingDespiteVersionTags(
 		candTitle, candAlbum, candDurationSecs, false)
 }
 
+// versionTagsRejected 是检索层的版本闸:版本限定词对不上(versionTagsMismatch),而且 sameRecordingDespiteVersionTags 的四道门
+// 证明不了是同一次录音,才把这条候选扔掉。跟打分层 versionTags 那道 -600 同一对组合,不然打分层会豁免的同一录音在检索层就被
+// 扔掉、进不了打分。拿得到候选时长的检索闸都用它;拿不到时长或专辑的照旧直接调 versionTagsMismatch,名单和理由在
+// TestRetrievalVersionGatesUseSameRecordingExemption 里。见 09 章决策 458。
+func versionTagsRejected(
+	localTitle, localAlbum string, localDurationSecs float64,
+	candTitle, candAlbum string, candDurationSecs float64,
+) bool {
+	return versionTagsMismatch(localTitle, localAlbum, candTitle, candAlbum) &&
+		!sameRecordingDespiteVersionTags(localTitle, localAlbum, localDurationSecs, candTitle, candAlbum, candDurationSecs)
+}
+
 // sameRecordingDespiteVersionTagsIgnoringLanguage 是 sameRecordingDespiteVersionTags 的 v15 实体,
 // ignoreLanguage 的语义同 versionTagsMismatchIgnoringLanguage:判决一致时语种键不参与第③④门。
 // false 时逐字节等于 v14。

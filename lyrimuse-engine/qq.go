@@ -1059,7 +1059,7 @@ const qqFallbackDurationTolerance = 0.03
 const qqAlbumDurationMaxDiffSecs = 1.0
 
 // qqFallbackCandidates 是两档歌手闸都一条没放行时的后备,按顺序试,前一档有结果就用它;每一档都过版本闸
-// (versionTagsMismatch,按完整的本地歌名判):
+// (versionTagsRejected,按完整的本地歌名判):
 //
 //	① 歌名的「 - 尾段」写法(dashTailAsBracket):QQ 一侧(「X - Explicit Ver.」)改成括号再过歌名闸,自报时长要在
 //	   sourceDurationFits 以内;本地一侧(「X - 电视剧《Y》主题曲」)也改成括号,自报时长差要在
@@ -1091,7 +1091,7 @@ func qqDashTailCandidates(items []qqSearchItem, title, album string, durationSec
 	local := dashTailAsBracket(title)
 	var cs []qqCand
 	for _, it := range items {
-		if it.Mid == "" || !artistOK(it.Singer) || versionTagsMismatch(title, album, it.Name, it.Album) {
+		if it.Mid == "" || !artistOK(it.Singer) || versionTagsRejected(title, album, durationSecs, it.Name, it.Album, it.Interval) {
 			continue
 		}
 		name := dashTailAsBracket(it.Name)
@@ -1125,7 +1125,7 @@ func qqAlbumDurationCandidates(items []qqSearchItem, artist, title, album string
 			d = -d
 		}
 		if it.Mid == "" || it.Interval <= 0 || d > qqAlbumDurationMaxDiffSecs || !qqArtistOK(true, it.Singer, artist) ||
-			albumScore(it.Album, album) < 100 || versionTagsMismatch(title, album, it.Name, it.Album) {
+			albumScore(it.Album, album) < 100 || versionTagsRejected(title, album, durationSecs, it.Name, it.Album, it.Interval) {
 			continue
 		}
 		hit = append(hit, qqCand{mid: it.Mid, title: it.Name, artist: it.Singer, album: it.Album, interval: it.Interval})

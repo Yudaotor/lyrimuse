@@ -735,7 +735,7 @@ func neteaseLyricOnlyPick(songs []neSearchSong, artist, title, album string, dur
 		s := &songs[i]
 		d := s.Duration / 1000
 		titleOK := lyricTitleAccepted(s.Name, title) || (head != title && lyricTitleAccepted(s.Name, head))
-		if d <= 0 || !titleOK || versionTagsMismatch(title, album, s.Name, s.Album.Name) {
+		if d <= 0 || !titleOK || versionTagsRejected(title, album, durationSecs, s.Name, s.Album.Name, d) {
 			continue
 		}
 		diff := math.Abs(d-durationSecs) / durationSecs
@@ -766,10 +766,11 @@ const neteaseLyricSiblingMaxDiffMs = 500
 
 // neteaseLyricSiblings:挑中的那条(chosen)在网易云上没挂歌词时,同一批搜索结果里可能是同一段录音的别的条目(原专辑、
 // OST 分批发行、精选集各一条)。判据:跟 chosen 逐字同名(lyricTitleSameName)、有一位歌手过 neteaseArtistMatches、
-// 按本地歌名和专辑过版本闸、没有无人声标记、自报时长跟 chosen 差不超过 neteaseLyricSiblingMaxDiffMs。
+// 按本地歌名、专辑和时长 durationSecs 过版本闸(versionTagsRejected)、没有无人声标记、自报时长跟 chosen 差不超过
+// neteaseLyricSiblingMaxDiffMs。
 // 按时长差从小到大、打平按搜索排序,最多 neteaseLyricSiblingMaxFetches 条。只拿来取歌词,身份、封面、链接照旧用 chosen 的。
 // 见 09 章决策 418。
-func neteaseLyricSiblings(songs []neSearchSong, chosen *neSearchSong, artist, title, album string) []neSearchSong {
+func neteaseLyricSiblings(songs []neSearchSong, chosen *neSearchSong, artist, title, album string, durationSecs float64) []neSearchSong {
 	if chosen == nil || chosen.Duration <= 0 {
 		return nil
 	}
@@ -785,7 +786,7 @@ func neteaseLyricSiblings(songs []neSearchSong, chosen *neSearchSong, artist, ti
 		}
 		diff := math.Abs(s.Duration - chosen.Duration)
 		if diff > neteaseLyricSiblingMaxDiffMs || s.Mark&neteaseMarkNoVocals != 0 || !lyricTitleSameName(s.Name, chosen.Name) ||
-			versionTagsMismatch(title, album, s.Name, s.Album.Name) {
+			versionTagsRejected(title, album, durationSecs, s.Name, s.Album.Name, s.Duration/1000) {
 			continue
 		}
 		matched := false
@@ -1202,11 +1203,11 @@ func resolveNeteaseInfo(ctx context.Context, artist, title, album string, durati
 	// 这一轮的结果里没有兄弟条目(带专辑名那条一次挑中就收工、本机曲库认出的身份没搜过)时,按「歌手 歌名」补搜一次,
 	// 这条检索词这一轮问过就不补。补搜没问成同样不进缓存。见 09 章决策 418。
 	if lyricFetchOK && !info.NoVocals && neteaseLyricsMissing(bundle.lrc, bundle.pureMusic, bundle.uncollected) {
-		siblings := neteaseLyricSiblings(allSongs, chosen, artist, title, album)
+		siblings := neteaseLyricSiblings(allSongs, chosen, artist, title, album, durationSecs)
 		if siblingQuery := ca + " " + ct; len(siblings) == 0 && !asked[siblingQuery] {
 			log.Printf("netease: song %d has no lyrics and no sibling entry in this round's results, searching %q for one", id, siblingQuery)
 			if songs, err := neteaseSearchSongs(get, siblingQuery); err == nil {
-				siblings = neteaseLyricSiblings(songs, chosen, artist, title, album)
+				siblings = neteaseLyricSiblings(songs, chosen, artist, title, album, durationSecs)
 			} else {
 				noteLyricSubFetchFailure(ctx)
 			}

@@ -483,7 +483,7 @@ const ytmusicSearchDurationTolerance = 0.25
 // 三道门,顺序无关但都必须过(跟 pickLRCLIBSearchResult 同一套判定,复用 match.go 的
 // 共用函数——版本限定词/歌名/歌手判定不该每个源各写一份):
 // ① 曲名要对得上(lyricTitleAccepted);② 歌手要对得上(lyricSourceArtistMatches);
-// ③ 版本限定词不能相反(versionTagsMismatch)。
+// ③ 版本限定词不能相反(versionTagsRejected:同一次录音的豁免照打分层)。
 //
 // 过门之后优先选 isATV(真录音室曲目,过滤掉现场/翻唱视频误配);再按时长挑最接近的,
 // 本地时长未知时退回"第一个过门的"。
@@ -496,7 +496,7 @@ func ytmusicPickSearchItem(items []ytmusicParsedSearchItem, artist, title, album
 		if !lyricTitleAccepted(it.title, title) || !lyricSourceArtistMatches(it.artist, artist) {
 			continue
 		}
-		if versionTagsMismatch(title, album, it.title, it.album) {
+		if versionTagsRejected(title, album, durationSecs, it.title, it.album, it.durationSecs) {
 			continue
 		}
 		if !found {
