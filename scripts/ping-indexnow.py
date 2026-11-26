@@ -5,6 +5,9 @@
     python3 scripts/ping-indexnow.py              # 提交 sitemap 里的全部 URL
     python3 scripts/ping-indexnow.py --dry-run    # 只打印将要提交什么,不发送
     python3 scripts/ping-indexnow.py <URL…>       # 只提交指定的几条
+    python3 scripts/ping-indexnow.py --endpoint bing <URL…>   # 直接推 Bing 的接口,不经 api.indexnow.org
+
+每次真提交都把时间、接口、返回码、响应体和网址追加进 `LOG_PATH`,发版收尾查「推没推、推了几条」只看这一份。
 
 # 为什么 URL 列表要从线上 sitemap 读,而不是写死在这里
 
@@ -23,27 +26,39 @@ key 文件不在主机根目录时,IndexNow 只授权**它所在目录及其子�
 
 # 返回码(IndexNow 规范)
 
-    200  已提交
-    202  已接收,key 待验证
+    200  已提交,key 已被验证过
+    202  已接收,key 待验证(随便编一个不存在的 key 也回 202,所以 202 不能证明 key 有效)
     4xx  key 或 URL 不合规
 
 非 2xx 一律非零退出 —— 发版流程要能看出这一步失败了,而不是把失败当成功走过去。
+这把 key 早已验证过,正常应回 200;回 202 说明 key 文件被换掉或读不到,要去核 `KEY_LOCATION`。
+
+# 在哪核对
+
+推送有没有被接收,以返回码 200 和 `LOG_PATH` 为准。Bing Webmaster Tools 里落地页是子目录属性
+(`SITE`),它的 IndexNow 页没有数据、只显示 Get Started,不能拿它判断推送是否生效。
 """
 
 import argparse
+import datetime
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
-ENDPOINT = "https://api.indexnow.org/indexnow"
+ENDPOINTS = {
+    "indexnow": "https://api.indexnow.org/indexnow",
+    "bing": "https://www.bing.com/indexnow",
+}
 HOST = "yudaotor.github.io"
 SITE = "https://yudaotor.github.io/lyrimuse/"
 SITEMAP_URL = SITE + "sitemap.xml"
 KEY = "4df677cccc6f33d536fceb0d1eb27d24"
 KEY_LOCATION = SITE + KEY + ".txt"
 TIMEOUT = 20
+LOG_PATH = os.path.expanduser("~/.config/lyrimuse-landing/indexnow.log")
 
 
 def fetch(url):
@@ -87,7 +102,16 @@ def check_in_scope(urls):
             "以下 URL 不在 key 的授权目录 " + scope + " 之内:\n  " + "\n  ".join(bad))
 
 
-def submit(urls, dry_run):
+def append_log(endpoint, urls, status, text):
+    stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    lines = [f"=== {stamp}  POST {endpoint}  {len(urls)} 条  HTTP {status}  {text or '(空响应体)'}"]
+    lines += ["  " + u for u in urls]
+    os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+    with open(LOG_PATH, "a", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n\n")
+
+
+def submit(urls, dry_run, endpoint):
     payload = {
         "host": HOST,
         "key": KEY,
@@ -97,10 +121,10 @@ def submit(urls, dry_run):
     body = json.dumps(payload, ensure_ascii=False, indent=2)
     if dry_run:
         print(body)
-        print(f"\n--dry-run:未发送。真要提交去掉这个参数。({len(urls)} 条)")
+        print(f"\n--dry-run:未发送到 {endpoint}。真要提交去掉这个参数。({len(urls)} 条)")
         return 0
     req = urllib.request.Request(
-        ENDPOINT,
+        endpoint,
         data=body.encode("utf-8"),
         headers={"Content-Type": "application/json; charset=utf-8"},
         method="POST",
@@ -110,7 +134,16 @@ def submit(urls, dry_run):
             status, text = resp.status, resp.read().decode("utf-8", "replace").strip()
     except urllib.error.HTTPError as e:
         status, text = e.code, e.read().decode("utf-8", "replace").strip()
+    except (urllib.error.URLError, OSError) as e:
+        print(f"POST {endpoint}\n连不上:{e}", file=sys.stderr)
+        append_log(endpoint, urls, "-", f"连不上:{e}")
+        return 1
+    print(f"POST {endpoint}")
     print(f"HTTP {status}" + (f"  {text}" if text else "  (空响应体,正常)"))
+    append_log(endpoint, urls, status, text)
+    print(f"已记入 {LOG_PATH}")
+    if status == 202:
+        print("202:key 未被验证过,这把 key 正常应回 200,去核 KEY_LOCATION", file=sys.stderr)
     if 200 <= status < 300:
         print(f"已提交 {len(urls)} 条")
         return 0
@@ -122,6 +155,8 @@ def main():
     ap = argparse.ArgumentParser(description="把落地页 URL 提交给 IndexNow")
     ap.add_argument("urls", nargs="*", help="只提交这几条;不给就用 sitemap 里的全部")
     ap.add_argument("--dry-run", action="store_true", help="只打印将要提交什么,不发送")
+    ap.add_argument("--endpoint", choices=sorted(ENDPOINTS), default="indexnow",
+                    help="indexnow = api.indexnow.org(转给各家,默认);bing = 直接推 Bing")
     args = ap.parse_args()
 
     urls = args.urls or sitemap_urls()
@@ -131,7 +166,7 @@ def main():
     for u in urls:
         print("  " + u)
     print()
-    return submit(urls, args.dry_run)
+    return submit(urls, args.dry_run, ENDPOINTS[args.endpoint])
 
 
 if __name__ == "__main__":
