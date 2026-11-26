@@ -243,8 +243,10 @@
 "YouTube Music 原名" = "Tên gốc trên YouTube Music";
 "YouTube Music 在当前网络所在地区不可用（地区限制，并非网络故障）" = "YouTube Music không khả dụng ở khu vực của mạng hiện tại (giới hạn khu vực, không phải lỗi mạng)";
 "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改" = "YouTube Music phát trong trình duyệt, Lyrimuse đọc vị trí phát qua trình duyệt đó. Chọn các trình duyệt bạn dùng (có thể chọn nhiều), rồi chọn “Cho phép” khi macOS yêu cầu cấp quyền. Có thể thay đổi sau trong Cài đặt › Trình phát › Web";
+"YouTube Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "YouTube Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "YouTube Music 歌手页" = "Trang nghệ sĩ YouTube Music";
 "YouTube Music 歌曲页" = "Trang bài hát YouTube Music";
+"YouTube Music 的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API lời của YouTube Music trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "YouTube Music 的浏览器" = "Trình duyệt cho YouTube Music";
 "YouTube Music 的第三方 Mac 客户端" = "Ứng dụng Mac bên thứ ba cho YouTube Music";
 "YouTube Music 视频 ID 一致" = "Cùng ID video YouTube Music";

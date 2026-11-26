@@ -243,8 +243,10 @@
 "YouTube Music 原名" = "YouTube Music’teki özgün ad";
 "YouTube Music 在当前网络所在地区不可用（地区限制，并非网络故障）" = "YouTube Music bu ağın bulunduğu bölgede kullanılamıyor (bölge kısıtlaması, ağ hatası değil)";
 "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改" = "YouTube Music tarayıcıda çalar ve Lyrimuse çalma konumunu bu tarayıcı üzerinden okur. Kullandığınız tarayıcıları seçin (birden fazla seçilebilir), sonra macOS izin istediğinde “İzin Ver” düğmesini seçin. Bunu daha sonra Ayarlar › Çalar › Web bölümünden değiştirebilirsiniz";
+"YouTube Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "YouTube Music isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
 "YouTube Music 歌手页" = "YouTube Music sanatçı sayfası";
 "YouTube Music 歌曲页" = "YouTube Music parça sayfası";
+"YouTube Music 的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "YouTube Music’in şarkı sözü API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "YouTube Music 的浏览器" = "YouTube Music için Tarayıcı";
 "YouTube Music 的第三方 Mac 客户端" = "YouTube Music için üçüncü taraf Mac istemcisi";
 "YouTube Music 视频 ID 一致" = "YouTube Music video kimliği aynı";

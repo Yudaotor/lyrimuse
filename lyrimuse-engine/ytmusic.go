@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -98,6 +97,12 @@ var (
 	ytmusicMu sync.Mutex
 	// ytmusicCache:按名字搜到的按 ytmusicCacheKey 记,按 videoId 取到的按 ytmusicVideoCacheKey 记。只记取到了的。
 	ytmusicCache = newLyricResultCache[ytmusicResult]()
+	// ytmusicNoneCache:请求都问成了、没拿到 LyricFind 的词的结论(搜不到、挑不出、没有歌词页、歌词页是别家供的),键同 ytmusicCache。
+	// 见 09 章决策 461。
+	ytmusicNoneCache = newTTLCache[ytmusicResult](ytmusicNoneTTL, 1024)
+	// ytmusicPageNoneCache:按歌词页 browseId 记「这一页没有 LyricFind 的词」(别家供的、没有词),问到的那几趟都问成了才记。
+	// 别的查询词(别名、去括号写法)、按 videoId 直取挑到同一页时不再取词。
+	ytmusicPageNoneCache = newTTLCache[bool](ytmusicNoneTTL, 1024)
 
 	// ytmusicVisitorMu 保护下面三个值,不跨 I/O 持有。
 	ytmusicVisitorMu sync.Mutex
@@ -121,7 +126,12 @@ var (
 	// 没验证过的理由。
 	ytmusicLastFailureMu     sync.Mutex
 	ytmusicLastFailureReason string
+	// ytmusicShapeBroken:最近一次应答认不出形状的端点(ytmusicNoteShape),同受 ytmusicLastFailureMu 保护。
+	ytmusicShapeBroken = map[string]bool{}
 )
+
+// ytmusicNoneTTL:没拿到词的结论留多久。代价是 LyricFind 这段时间里补了词、YouTube Music 换了供词方,最多晚这么久看到。
+const ytmusicNoneTTL = 30 * time.Minute
 
 func ytmusicSetLastFailureReason(reason string) {
 	ytmusicLastFailureMu.Lock()
@@ -129,11 +139,24 @@ func ytmusicSetLastFailureReason(reason string) {
 	ytmusicLastFailureMu.Unlock()
 }
 
+// ytmusicClearLastFailure:当前记着的原因是 reason 时清掉,别的原因留着(各自由自己那一处正常答了时清)。
+func ytmusicClearLastFailure(reason string) {
+	ytmusicLastFailureMu.Lock()
+	if ytmusicLastFailureReason == reason {
+		ytmusicLastFailureReason = ""
+	}
+	ytmusicLastFailureMu.Unlock()
+}
+
 // ytmusicLastFailureReasonNow 供 test-lyric-sources 用——本次进程里最近一次识别出的
-// 具体失败原因,识别不出就是空串。
+// 具体失败原因,识别不出就是空串:地区受限(lyricfind_region_restricted)、拒绝回答(lyricfind_rejected),
+// 都没有时有端点的应答认不出形状就是 lyricfind_endpoint_changed(ytmusicNoteShape)。
 func ytmusicLastFailureReasonNow() string {
 	ytmusicLastFailureMu.Lock()
 	defer ytmusicLastFailureMu.Unlock()
+	if ytmusicLastFailureReason == "" && len(ytmusicShapeBroken) > 0 {
+		return lyricFailureReasonLyricFindEndpointChanged
+	}
 	return ytmusicLastFailureReason
 }
 
@@ -257,8 +280,8 @@ func ytmusicVisitorFromHome(html string) string {
 			ytmusicSetLastFailureReason(lyricFailureReasonLyricFindRegionRestricted)
 		}
 	} else {
-		// 拿到了就撤掉早先的地区限制结论(换了网络 / 节点)。
-		ytmusicSetLastFailureReason("")
+		// 拿到了就撤掉早先的地区限制结论(换了网络 / 节点)。别的原因各自清。
+		ytmusicClearLastFailure(lyricFailureReasonLyricFindRegionRestricted)
 	}
 	return v
 }
@@ -321,7 +344,7 @@ func ytmusicPost(ctx context.Context, endpoint string, body map[string]any, visi
 }
 
 // ytmusicPostAt 发到一个 InnerTube 主机。Origin 始终是 music.youtube.com:三个主机同一套接口,
-// 按 Origin 认这是 YouTube Music 的请求。err 非 nil 是没问成(含非 200)。prettyPrint=false 要带:不带时应答是缩进
+// 按 Origin 认这是 YouTube Music 的请求。err 非 nil 是没问成(非 200 是 ytmusicStatusError)。prettyPrint=false 要带:不带时应答是缩进
 // 排版的 JSON,搜索那一次传输 41KB、解压后 682KB,带了是 13KB / 195KB。
 func ytmusicPostAt(ctx context.Context, base, endpoint string, raw []byte, visitorID string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/youtubei/v1/"+endpoint+"?prettyPrint=false&alt=json", bytes.NewReader(raw))
@@ -340,7 +363,7 @@ func ytmusicPostAt(ctx context.Context, base, endpoint string, raw []byte, visit
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("status %d", resp.StatusCode)
+		return nil, ytmusicStatusError{status: resp.StatusCode}
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err == nil {
@@ -542,13 +565,26 @@ func ytmusicSearchHL(artist, title, album string) string {
 	return hl
 }
 
-// ytmusicSearchSong 搜「歌手 歌名」(见 ytmusicSearchSongItems),挑一条(ytmusicPickSearchItem)。
-// noItems:问成了、但一条结果都没有(地区受限时搜什么都是这样,见 ytmusicCheckRegion);没问成时为 false。
+// ytmusicSearchSong 搜「歌手 歌名」(请求同 ytmusicSearchSongItems,走 ytmusicLyricPost),挑一条(ytmusicPickSearchItem)。
+// noItems:问成了、但一条结果都没有(地区受限时搜什么都是这样,见 ytmusicCheckRegion);没问成时为 false,记没问成。
+// 答了 200 却认不出形状(没有 contents,或者有条目却一条都解析不出来)算没问成、报 lyricfind_endpoint_changed。YouTube Music 的歌曲
+// 搜索对乱码也回模糊结果,一条都没有只在地区受限时见过(那时去查首页),所以没有条目本身不算改了形状。
 func ytmusicSearchSong(ctx context.Context, artist, title, album string, durationSecs float64) (item ytmusicParsedSearchItem, ok, noItems bool) {
-	parsed, err := ytmusicSearchSongItems(ctx, artist, title, album)
+	raw, err := ytmusicLyricPost(ctx, "search", ytmusicSearchBody(artist, title, album))
+	var parsed []ytmusicParsedSearchItem
+	if err == nil {
+		items := ytmusicExtractSearchItems(raw)
+		parsed = ytmusicParseSearchItems(items)
+		if !ytmusicHasContents(raw) || (len(items) > 0 && len(parsed) == 0) {
+			ytmusicNoteShape("search", false)
+			err = errYtmusicEndpointChanged
+		}
+	}
 	if err != nil {
+		noteLyricSubFetchFailure(ctx)
 		return ytmusicParsedSearchItem{}, false, false
 	}
+	ytmusicNoteShape("search", true)
 	if len(parsed) == 0 {
 		return ytmusicParsedSearchItem{}, false, true
 	}
@@ -559,8 +595,21 @@ func ytmusicSearchSong(ctx context.Context, artist, title, album string, duratio
 // errYtmusicEmptyResponse:search 问成了、应答却是空的,按没问成处理。
 var errYtmusicEmptyResponse = errors.New("ytmusic: empty response")
 
-// ytmusicSearchSongItems 搜「歌手 歌名」(只看歌曲,界面语言见 ytmusicSearchHL),解析出每一条。没问成返回 err。
+// ytmusicSearchSongItems 搜「歌手 歌名」(只看歌曲,界面语言见 ytmusicSearchHL),解析出每一条。没问成返回 err。Kaset 补判专辑
+// (kasetSearchAudioVersion)用,走 ytmusicPost;歌词这一路的搜歌见 ytmusicSearchSong。
 func ytmusicSearchSongItems(ctx context.Context, artist, title, album string) ([]ytmusicParsedSearchItem, error) {
+	raw, err := ytmusicPost(ctx, "search", ytmusicSearchBody(artist, title, album), ytmusicCachedVisitorID())
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) == 0 {
+		return nil, errYtmusicEmptyResponse
+	}
+	return ytmusicParseSearchItems(ytmusicExtractSearchItems(raw)), nil
+}
+
+// ytmusicSearchBody:搜「歌手 歌名」的请求体,只看歌曲,界面语言见 ytmusicSearchHL。
+func ytmusicSearchBody(artist, title, album string) map[string]any {
 	body := ytmusicContext(ytmusicWebClientName, ytmusicWebClientVersion())
 	if hl := ytmusicSearchHL(artist, title, album); hl != "" {
 		if c, ok := body["context"].(map[string]any)["client"].(map[string]any); ok {
@@ -570,20 +619,18 @@ func ytmusicSearchSongItems(ctx context.Context, artist, title, album string) ([
 	// 搜索词里歌名带编号时去掉带编号的那几层,见 lyricQueryTitle。
 	body["query"] = strings.TrimSpace(artist + " " + lyricQueryTitle(title))
 	body["params"] = ytmusicSongsFilterParams
-	raw, err := ytmusicPost(ctx, "search", body, ytmusicCachedVisitorID())
-	if err != nil {
-		return nil, err
-	}
-	if len(raw) == 0 {
-		return nil, errYtmusicEmptyResponse
-	}
+	return body
+}
+
+// ytmusicParseSearchItems:解析得出的那几条,解析不出的跳过。
+func ytmusicParseSearchItems(items []ytmusicSearchItem) []ytmusicParsedSearchItem {
 	var parsed []ytmusicParsedSearchItem
-	for _, it := range ytmusicExtractSearchItems(raw) {
+	for _, it := range items {
 		if p, ok := ytmusicParseSearchItem(it); ok {
 			parsed = append(parsed, p)
 		}
 	}
-	return parsed, nil
+	return parsed
 }
 
 // ytmusicExtractSearchItems 从整份 search 响应里摘出 musicResponsiveListItemRenderer
@@ -667,15 +714,31 @@ func ytmusicLyricsBrowseID(raw []byte) string {
 
 // ytmusicFetchLyricsBrowseID 只带 videoId 问 next。别带 playlistId(`RDAMVM`+videoId 的自动电台)那一套:应答会
 // 多出整张电台列表,解压后 2MB、传输 117KB,只带 videoId 是 61KB / 6KB,歌词 tab 的 browseId 一样。
-func ytmusicFetchLyricsBrowseID(ctx context.Context, videoID string) string {
+// 这首没有歌词页返回空串;没问成返回 err(见 ytmusicNext)。
+func ytmusicFetchLyricsBrowseID(ctx context.Context, videoID string) (string, error) {
 	body := ytmusicContext(ytmusicWebClientName, ytmusicWebClientVersion())
 	body["videoId"] = videoID
 	body["isAudioOnly"] = true
-	raw, err := ytmusicPost(ctx, "next", body, ytmusicCachedVisitorID())
-	if err != nil || len(raw) == 0 {
-		return ""
+	raw, err := ytmusicNext(ctx, body)
+	if err != nil {
+		return "", err
 	}
-	return ytmusicLyricsBrowseID(raw)
+	return ytmusicLyricsBrowseID(raw), nil
+}
+
+// ytmusicNext:歌词这一路问一次 next。没问成、应答没有 contents(报 lyricfind_endpoint_changed)时记没问成、返回 err。
+func ytmusicNext(ctx context.Context, body map[string]any) ([]byte, error) {
+	raw, err := ytmusicLyricPost(ctx, "next", body)
+	if err == nil && !ytmusicHasContents(raw) {
+		ytmusicNoteShape("next", false)
+		err = errYtmusicEndpointChanged
+	}
+	if err != nil {
+		noteLyricSubFetchFailure(ctx)
+		return nil, err
+	}
+	ytmusicNoteShape("next", true)
+	return raw, nil
 }
 
 // ---- ③ browse:browseId → 带时间戳的逐行歌词 ----
@@ -748,32 +811,40 @@ func ytmusicBuildLRC(lines []ytmusicLyricLine) string {
 	return b.String()
 }
 
-func ytmusicFetchTimedLyrics(ctx context.Context, browseID string) (string, string) {
+// ytmusicFetchTimedLyrics:Android 身份取这一页带时间戳的逐行歌词和来源标注。没问成、应答没有 contents(报 lyricfind_endpoint_changed)
+// 时返回 err,记没问成:接着取到的纯文本不进缓存,下次再问带时间戳的(见 lyricsubfetch.go)。
+func ytmusicFetchTimedLyrics(ctx context.Context, browseID string) (string, string, error) {
 	body := ytmusicContext(ytmusicMobileClientName, ytmusicMobileClientVersion)
 	body["browseId"] = browseID
-	raw, err := ytmusicPost(ctx, "browse", body, ytmusicCachedVisitorID())
-	if err != nil || len(raw) == 0 {
-		// 没问成(ytmusicPost 所有主机都失败时返回空):接着取到的纯文本不进缓存,下次再问带时间戳的(见 lyricsubfetch.go)。
-		noteLyricSubFetchFailure(ctx)
-		return "", ""
+	raw, err := ytmusicLyricPost(ctx, "browse", body)
+	if err == nil && !ytmusicHasContents(raw) {
+		ytmusicNoteShape("browse-android", false)
+		err = errYtmusicEndpointChanged
 	}
+	if err != nil {
+		noteLyricSubFetchFailure(ctx)
+		return "", "", err
+	}
+	ytmusicNoteShape("browse-android", true)
 	lines, source := ytmusicParseTimedLyrics(raw)
 	if len(lines) == 0 {
-		return "", ""
+		return "", "", nil
 	}
-	return ytmusicBuildLRC(lines), source
+	return ytmusicBuildLRC(lines), source, nil
 }
 
 // ytmusicParsePlainLyrics 从 Web 身份的 browse 应答里取不带时间戳的歌词:musicDescriptionShelfRenderer 的
 // description 是正文、footer 是来源标注(形如 "Source: LyricFind")。没有歌词时那一页是一条「Lyrics not available」
-// 提示(messageRenderer),这里取不到东西,返回空。纯函数,便于单测。
-func ytmusicParsePlainLyrics(raw []byte) (string, string) {
+// 提示(messageRenderer),这里取不到东西,返回空。known:应答是这两种形状之一。纯函数,便于单测。
+func ytmusicParsePlainLyrics(raw []byte) (text, source string, known bool) {
 	var tree any
 	if json.Unmarshal(raw, &tree) != nil {
-		return "", ""
+		return "", "", false
 	}
-	var text, source string
 	ytmusicWalkJSON(tree, func(node map[string]any) {
+		if _, ok := node["messageRenderer"].(map[string]any); ok {
+			known = true
+		}
 		if text != "" {
 			return
 		}
@@ -781,6 +852,7 @@ func ytmusicParsePlainLyrics(raw []byte) (string, string) {
 		if !ok {
 			return
 		}
+		known = true
 		runs := func(key string) string {
 			obj, _ := shelf[key].(map[string]any)
 			list, _ := obj["runs"].([]any)
@@ -794,18 +866,29 @@ func ytmusicParsePlainLyrics(raw []byte) (string, string) {
 		}
 		text, source = runs("description"), runs("footer")
 	})
-	return text, source
+	return text, source, known
 }
 
-// ytmusicFetchPlainLyrics:Android 身份拿不到带时间戳的歌词时,纯文本只在 Web 身份的应答里有(Android 那份里没有)。
-func ytmusicFetchPlainLyrics(ctx context.Context, browseID string) (string, string) {
+// ytmusicFetchPlainLyrics:Android 身份拿不到带时间戳的歌词时,纯文本只在 Web 身份的应答里有(Android 那份里没有)。没问成、应答既不是
+// 歌词也不是「没有歌词」的提示(报 lyricfind_endpoint_changed)时记没问成、返回 err。
+func ytmusicFetchPlainLyrics(ctx context.Context, browseID string) (string, string, error) {
 	body := ytmusicContext(ytmusicWebClientName, ytmusicWebClientVersion())
 	body["browseId"] = browseID
-	raw, err := ytmusicPost(ctx, "browse", body, ytmusicCachedVisitorID())
-	if err != nil || len(raw) == 0 {
-		return "", ""
+	raw, err := ytmusicLyricPost(ctx, "browse", body)
+	var text, source string
+	if err == nil {
+		var known bool
+		if text, source, known = ytmusicParsePlainLyrics(raw); !known {
+			ytmusicNoteShape("browse-web", false)
+			err = errYtmusicEndpointChanged
+		}
 	}
-	return ytmusicParsePlainLyrics(raw)
+	if err != nil {
+		noteLyricSubFetchFailure(ctx)
+		return "", "", err
+	}
+	ytmusicNoteShape("browse-web", true)
+	return text, source, nil
 }
 
 // ---- 对外入口 ----
@@ -817,8 +900,14 @@ type lyricFindProvider struct{ desc *ProviderDescriptor }
 
 func (p lyricFindProvider) Descriptor() *ProviderDescriptor { return p.desc }
 
-// QueryIndependentFailure:地区受限(拿不到 visitor id、整站只回提示页)时换个写法照样搜不到。
-func (p lyricFindProvider) QueryIndependentFailure() string { return ytmusicLastFailureReasonNow() }
+// QueryIndependentFailure:地区受限(拿不到 visitor id、整站只回提示页)、拒绝回答(lyricfind_rejected)时换个写法照样问不到。
+// 应答认不出形状(lyricfind_endpoint_changed)不在里面:只是某个端点的一份应答,换个写法可能照常。
+func (p lyricFindProvider) QueryIndependentFailure() string {
+	if r := ytmusicLastFailureReasonNow(); r != lyricFailureReasonLyricFindEndpointChanged {
+		return r
+	}
+	return ""
+}
 
 func (p lyricFindProvider) DiagnosedFailure() string { return ytmusicLastFailureReasonNow() }
 
@@ -827,11 +916,13 @@ func (p lyricFindProvider) Resolve(ctx context.Context, q ProviderQuery, _ Round
 	return SourceResult{lyr: r.lyrics, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, plainOnly: r.plainOnly, identityFromLocalClient: r.fromLocalClient}
 }
 
-// ytmusicLyric:ctx 上有这首的 videoId 时先按它取(ytmusicVideoLyric),取不到再按名字搜(resolveYTMusicLyric)。
+// ytmusicLyric:ctx 上有这首的 videoId 时先按它取(ytmusicVideoLyric),取不到再按名字搜(resolveYTMusicLyric)。两条路共用一份
+// 这一轮的断网记录(ytmusicRound)。
 func ytmusicLyric(ctx context.Context, artist, title, album string, durationSecs float64) ytmusicResult {
 	if title == "" {
 		return ytmusicResult{}
 	}
+	ctx = withYTMusicRound(ctx)
 	if videoID := youTubeMusicVideoIDFrom(ctx); videoID != "" {
 		if r := ytmusicVideoLyric(ctx, videoID, ytmusicSearchHL(artist, title, album)); r.lyrics != "" {
 			return r
@@ -848,14 +939,23 @@ func ytmusicLyric(ctx context.Context, artist, title, album string, durationSecs
 	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
+	if v, ok := ytmusicNoneCache.get(key); ok && sameAskedDuration(v.askedSecs, durationSecs) {
+		return v
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolveYTMusicLyric(ctx, artist, title, album, durationSecs)
-	if r.lyrics != "" && sub.complete(ctx) {
-		r.askedSecs = durationSecs
+	// 有请求没问成的不缓存(含带时间戳那一趟没问成、照交纯文本的那份,决策 273),见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	r.askedSecs = durationSecs
+	if r.lyrics != "" {
 		ytmusicMu.Lock()
 		ytmusicCache.put(key, r)
 		ytmusicMu.Unlock()
+	} else {
+		ytmusicNoneCache.put(key, r)
 	}
 	return r
 }
@@ -875,7 +975,7 @@ func ytmusicCacheKey(artist, title, album string, durationSecs float64) string {
 // 未必是正在放的那一版。取的是它的音轨版本(kasetAudioVideoIDFor:Kaset 待播队列里给它配的,没配就是它自己):MV / 视频
 // 版本的歌词页没有带时间戳的那份。next 按 hl 那种界面语言问(跟搜歌同一种,见 ytmusicSearchHL),一次拿到这一版的登记
 // 信息和歌词页。不是音轨版本(放的是 MV、队列里又没配)、没有歌词页、没问成、歌词不是 LyricFind 供的,都返回空,调用方
-// 照旧按名字搜。取到的标 fromLocalClient,按 ytmusicVideoCacheKey 记下。
+// 照旧按名字搜。取到的标 fromLocalClient,按 ytmusicVideoCacheKey 记下;都问成了、没取到的同一个键记进 ytmusicNoneCache。
 func ytmusicVideoLyric(ctx context.Context, videoID, hl string) ytmusicResult {
 	target := kasetAudioVideoIDFor(videoID)
 	if youtubeMusicWatchURL(target) == "" || ytmusicRegionBlockedNow(time.Now()) {
@@ -888,7 +988,16 @@ func ytmusicVideoLyric(ctx context.Context, videoID, hl string) ytmusicResult {
 		return v
 	}
 	ytmusicMu.Unlock()
+	if _, ok := ytmusicNoneCache.get(key); ok {
+		return ytmusicResult{}
+	}
 	ctx, sub := withLyricSubFetch(ctx)
+	none := func() ytmusicResult {
+		if sub.complete(ctx) {
+			ytmusicNoneCache.put(key, ytmusicResult{})
+		}
+		return ytmusicResult{}
+	}
 	body := ytmusicContext(ytmusicWebClientName, ytmusicWebClientVersion())
 	if hl != "" {
 		if c, ok := body["context"].(map[string]any)["client"].(map[string]any); ok {
@@ -897,17 +1006,21 @@ func ytmusicVideoLyric(ctx context.Context, videoID, hl string) ytmusicResult {
 	}
 	body["videoId"] = target
 	body["isAudioOnly"] = true
-	raw, err := ytmusicPost(ctx, "next", body, ytmusicCachedVisitorID())
-	if err != nil || len(raw) == 0 {
+	raw, err := ytmusicNext(ctx, body)
+	if err != nil {
 		return ytmusicResult{}
 	}
 	credit, browseID := ytmusicCreditFromNext(raw, target), ytmusicLyricsBrowseID(raw)
-	if credit.videoType != ytmusicVideoTypeATV || browseID == "" {
+	if credit.title == "" {
+		// 应答里没有这一条的登记信息:不知道它是不是音轨版本,不记查无。
 		return ytmusicResult{}
+	}
+	if credit.videoType != ytmusicVideoTypeATV || browseID == "" {
+		return none()
 	}
 	lyrics, plainOnly := ytmusicLyricsOf(ctx, browseID)
 	if lyrics == "" {
-		return ytmusicResult{}
+		return none()
 	}
 	r := ytmusicResult{
 		lyrics: lyrics, plainOnly: plainOnly, fromLocalClient: true,
@@ -932,20 +1045,26 @@ func ytmusicVideoCacheKey(hl, videoID string) string {
 //
 // 超时预算:search / next / browse 各 6s,没有带时间戳的歌词时多一次 browse;查地区限制那一次首页 8s,只在搜不到时、
 // ytmusicRegionRecheck 一次。
+//
+// 地区受限、查出受限的那一次都算没问成(不进查无缓存),见 ytmusicLyric。
 func resolveYTMusicLyric(ctx context.Context, artist, title, album string, durationSecs float64) ytmusicResult {
 	if ytmusicRegionBlockedNow(time.Now()) {
+		noteLyricSubFetchFailure(ctx)
 		return ytmusicResult{}
 	}
 	item, ok, noItems := ytmusicSearchSong(ctx, artist, title, album, durationSecs)
 	if noItems {
 		ytmusicCheckRegion(ctx)
+		if ytmusicRegionBlockedNow(time.Now()) {
+			noteLyricSubFetchFailure(ctx)
+		}
 	}
 	if !ok {
 		return ytmusicResult{}
 	}
 	ytmusicNoteSearchWorks()
-	browseID := ytmusicFetchLyricsBrowseID(ctx, item.videoID)
-	if browseID == "" {
+	browseID, err := ytmusicFetchLyricsBrowseID(ctx, item.videoID)
+	if err != nil || browseID == "" {
 		return ytmusicResult{}
 	}
 	lyrics, plainOnly := ytmusicLyricsOf(ctx, browseID)
@@ -970,20 +1089,29 @@ func ytmusicNoteSearchWorks() {
 // ytmusicLyricsOf:browseId 那一页的歌词。先切到 Android 客户端身份取带时间戳的逐行歌词,没有时用 Web 身份再 browse 一次
 // 取纯文本(plainOnly)。两种都**只在来源标注 LyricFind 时才接受**(ytmusicIsLyricFindSource,理由见文件头注),标着别家供应商的
 // 当"这一源没查到"。收下逐行歌词时连同 browseId 记一笔(ytmusicRememberTranslatable),机翻链第 0 级凭它取译文。
+// 这一页没有 LyricFind 的词(别家供的、没有词)、问到的几趟都问成了时记进 ytmusicPageNoneCache,30 分钟里不再取这一页。见 09 章决策 461。
 func ytmusicLyricsOf(ctx context.Context, browseID string) (lyrics string, plainOnly bool) {
-	lrc, source := ytmusicFetchTimedLyrics(ctx, browseID)
+	if _, ok := ytmusicPageNoneCache.get(browseID); ok {
+		return "", false
+	}
+	lrc, source, timedErr := ytmusicFetchTimedLyrics(ctx, browseID)
 	if isTimedLRC(lrc) {
 		if !ytmusicIsLyricFindSource(source) {
+			ytmusicPageNoneCache.put(browseID, true)
 			return "", false
 		}
 		ytmusicRememberTranslatable(lrc, browseID)
 		return lrc, false
 	}
 	if source != "" && !ytmusicIsLyricFindSource(source) {
+		ytmusicPageNoneCache.put(browseID, true)
 		return "", false
 	}
-	plain, plainSource := ytmusicFetchPlainLyrics(ctx, browseID)
+	plain, plainSource, plainErr := ytmusicFetchPlainLyrics(ctx, browseID)
 	if plain == "" || !ytmusicIsLyricFindSource(plainSource) {
+		if timedErr == nil && plainErr == nil && ctx.Err() == nil {
+			ytmusicPageNoneCache.put(browseID, true)
+		}
 		return "", false
 	}
 	return plain, true

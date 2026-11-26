@@ -25,6 +25,12 @@ enum LyricSourceFailureReason {
         switch code {
         case "lyricfind_region_restricted":
             return L10n.t("YouTube Music 在当前网络所在地区不可用（地区限制，并非网络故障）")
+        case "lyricfind_rejected":
+            // LyricFind 这一路经 YouTube Music 检索,出事按管道写(09 章决策 306)。主机回了 401 / 403 / 451,之后任何一台主机正常答了引擎就清掉(引擎 ytmusicReportRejected)。
+            return L10n.t("YouTube Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "lyricfind_endpoint_changed":
+            // 搜歌、歌词页入口、取词有一个端点答了 200 却认不出形状(InnerTube 是私有接口),报的是接口变了,不是这首没词。
+            return L10n.t("YouTube Music 的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
         case "netease_rate_limited":
             return L10n.t("网易云音乐接口限流（短时间内请求过多，code 405），并非网络故障")
         case "deezer_auth_failed":

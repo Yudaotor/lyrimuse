@@ -330,12 +330,12 @@ func TestYtmusicSearchSongSendsHL(t *testing.T) {
 
 // Web 身份应答里的纯文本:description 是正文、footer 是来源;「Lyrics not available」那一页取不到东西。
 func TestYtmusicParsePlainLyrics(t *testing.T) {
-	text, src := ytmusicParsePlainLyrics([]byte(ytmFakePlain("Source: LyricFind")))
-	if text != "Line one\nLine two\nLine three" || src != "Source: LyricFind" {
-		t.Errorf("got %q / %q", text, src)
+	text, src, known := ytmusicParsePlainLyrics([]byte(ytmFakePlain("Source: LyricFind")))
+	if text != "Line one\nLine two\nLine three" || src != "Source: LyricFind" || !known {
+		t.Errorf("got %q / %q / %v", text, src, known)
 	}
-	if text, _ := ytmusicParsePlainLyrics([]byte(ytmFakeNoLyrics)); text != "" {
-		t.Errorf("没有歌词的那一页不该取到东西: %q", text)
+	if text, _, known := ytmusicParsePlainLyrics([]byte(ytmFakeNoLyrics)); text != "" || !known {
+		t.Errorf("没有歌词的那一页不该取到东西、形状认得: %q %v", text, known)
 	}
 }
 

@@ -115,7 +115,7 @@ func TestSodaSharePageResultNotCached(t *testing.T) {
 func TestYtmusicTimedLyricsFailureIsIncomplete(t *testing.T) {
 	withLRCLIBFake(t, func(r *http.Request) (int, http.Header, string) { return http.StatusBadGateway, nil, "" })
 	ctx, sub := withLyricSubFetch(qqRoundCtx())
-	if lrc, _ := ytmusicFetchTimedLyrics(ctx, "MPLYt_x"); lrc != "" {
+	if lrc, _, err := ytmusicFetchTimedLyrics(ctx, "MPLYt_x"); lrc != "" || err == nil {
 		t.Fatalf("没问成应为空: %q", lrc)
 	}
 	if sub.complete(ctx) {

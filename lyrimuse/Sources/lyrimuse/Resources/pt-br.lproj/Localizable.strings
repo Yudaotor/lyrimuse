@@ -271,8 +271,10 @@
 "YouTube Music 原名" = "Nome original no YouTube Music";
 "YouTube Music 在当前网络所在地区不可用（地区限制，并非网络故障）" = "O YouTube Music não está disponível na região desta rede (restrição regional, não falha de rede)";
 "YouTube Music 在浏览器中播放，Lyrimuse 需通过所用浏览器读取播放进度。请选择常用的浏览器（可多选），随后在系统授权请求中选择「允许」。之后可在设置的「播放器 › 网页版」中更改" = "O YouTube Music toca no navegador, e o Lyrimuse lê a posição de reprodução por ele. Escolha os navegadores que você usa (pode ser mais de um) e depois escolha “Permitir” quando o macOS pedir permissão. Você pode mudar isso depois em Ajustes › Player › Web";
+"YouTube Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "O YouTube Music recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver";
 "YouTube Music 歌手页" = "Página do artista no YouTube Music";
 "YouTube Music 歌曲页" = "Página da música no YouTube Music";
+"YouTube Music 的歌词接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "A API de letras do YouTube Music retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir";
 "YouTube Music 的浏览器" = "Navegador do YouTube Music";
 "YouTube Music 的第三方 Mac 客户端" = "Cliente de Mac de terceiros para o YouTube Music";
 "YouTube Music 视频 ID 一致" = "Mesmo ID de vídeo do YouTube Music";

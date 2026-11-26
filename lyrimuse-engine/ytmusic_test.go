@@ -316,14 +316,24 @@ func resetYtmusicRegionState(t *testing.T) {
 	savedVisitor, savedAt, savedBlocked := ytmusicVisitorID, ytmusicRegionCheckedAt, ytmusicRegionBlocked
 	ytmusicVisitorID, ytmusicRegionCheckedAt, ytmusicRegionBlocked = "", time.Time{}, false
 	ytmusicVisitorMu.Unlock()
-	savedReason, savedFetch := ytmusicLastFailureReasonNow(), ytmusicDoFetchVisitorID
-	ytmusicSetLastFailureReason("")
+	ytmusicLastFailureMu.Lock()
+	savedReason, savedShapes := ytmusicLastFailureReason, ytmusicShapeBroken
+	ytmusicLastFailureReason, ytmusicShapeBroken = "", map[string]bool{}
+	ytmusicLastFailureMu.Unlock()
+	savedFetch := ytmusicDoFetchVisitorID
+	// 查无结论一并清:各用例的假应答里歌词页 browseId 相同、给的东西不同。
+	ytmusicNoneCache.reset()
+	ytmusicPageNoneCache.reset()
 	t.Cleanup(func() {
 		ytmusicVisitorMu.Lock()
 		ytmusicVisitorID, ytmusicRegionCheckedAt, ytmusicRegionBlocked = savedVisitor, savedAt, savedBlocked
 		ytmusicVisitorMu.Unlock()
-		ytmusicSetLastFailureReason(savedReason)
+		ytmusicLastFailureMu.Lock()
+		ytmusicLastFailureReason, ytmusicShapeBroken = savedReason, savedShapes
+		ytmusicLastFailureMu.Unlock()
 		ytmusicDoFetchVisitorID = savedFetch
+		ytmusicNoneCache.reset()
+		ytmusicPageNoneCache.reset()
 	})
 }
 

@@ -15,7 +15,12 @@ package main
 // "两侧必须同步"提醒。
 const (
 	lyricFailureReasonLyricFindRegionRestricted = "lyricfind_region_restricted"
-	lyricFailureReasonNeteaseRateLimited        = "netease_rate_limited"
+	// lyricfind_rejected:YouTube Music 的主机回了 401 / 403 / 451(歌词这一路的请求,见 ytmusicReportRejected),之后任何一台主机
+	// 正常答了就清掉。文案按管道写 YouTube Music(决策 306)。
+	lyricFailureReasonLyricFindRejected = "lyricfind_rejected"
+	// lyricfind_endpoint_changed:搜歌、歌词页入口、取词有一个端点答了 200 却认不出形状(ytmusicNoteShape),那个端点正常答一次就撤掉。
+	lyricFailureReasonLyricFindEndpointChanged = "lyricfind_endpoint_changed"
+	lyricFailureReasonNeteaseRateLimited       = "netease_rate_limited"
 	// deezer_auth_failed:取词要先从 auth.deezer.com 换一张**匿名 JWT**,
 	// 这一步没换到(端点不答、非 200、或响应里没有 jwt 字段)。"这首歌没有歌词"(GraphQL 的
 	// LyricsNotFoundError)是正常结果,不往这里记,报上去会让用户以为源坏了。见 deezer.go 头注。
