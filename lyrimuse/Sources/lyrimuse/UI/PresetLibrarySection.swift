@@ -79,6 +79,8 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .fixedSize()
+                    // 设置搜索里「我的主题」「我的预设」各登记成一条,落点是这一行标题。
+                    .settingsSearchHighlight(title: texts.title)
                 Spacer(minLength: 12)
                 editorControls
             }
