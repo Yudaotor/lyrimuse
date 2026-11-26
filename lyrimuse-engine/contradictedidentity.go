@@ -12,11 +12,15 @@ import (
 //   - 冠军的歌手跟本地歌手对不上,只是包含了某个别名轮署名归一后只剩一个字的写法(looseArtistContains 不再认);
 //   - QQ、酷狗后备闸只凭专辑和时长挑的那一档挑出的曲目,歌名跟本地明摆着两首歌(albumPickTitleContradicts 不再收)。
 //
-// 水位 v2 起拉丁字母对西里尔 / 希腊字母的改写也按读音判。见 09 章决策 450、452。
+// 没有带时间轴歌词、只有纯文本兜底的条目,纯文本是标题反查改写成明摆着另一首歌之后那一轮搜到的(plainTextFromContradictedRewrite),
+// 清掉纯文本。
+//
+// 水位 v2 起拉丁字母对西里尔 / 希腊字母的改写也按读音判;v3 起希伯来、阿拉伯字母的改写也按词判,并清纯文本那一类。
+// 见 09 章决策 450、452、462。
 
 const (
 	migrationContradictedIdentity        = "contradicted_identity_lyrics"
-	migrationContradictedIdentityVersion = 2
+	migrationContradictedIdentityVersion = 3
 )
 
 // lyricsWinnerIdentityContradicted:产生现在这份歌词的那一槽判决(d,要带明细)里冠军就是现在的来源,而且:
@@ -58,6 +62,41 @@ func lyricsWinnerIdentityContradicted(key string, e enrichEntry, d *lyricsDecisi
 	return false
 }
 
+// plainTextFromContradictedRewrite:条目只有纯文本兜底(没有带时间轴的歌词),它最近一轮判决里标题反查的歌手泛搜或同专辑曲目表
+// 把曲名改写成了明摆着另一首歌(同 lyricsWinnerIdentityContradicted 的判据),纯文本那个源这一轮交的候选歌名过不了本地曲名的
+// 歌名闸、却对得上改写后的曲名 —— 这份纯文本是按改写后的曲名搜来的另一首歌。用户导入的、手改的、选定来源的、锁定的不算。
+// d 是最近一轮判决(要带明细):纯文本只在空着时才写,写下它的那一轮之后改写照旧会发生、候选照旧会出现。本地曲名、专辑取 key。
+func plainTextFromContradictedRewrite(key string, e enrichEntry, d *lyricsDecision, pinned bool) bool {
+	if d == nil || e.PlainLyrics.IsZero() || !e.Lyrics.IsZero() || e.PlainLyricsSource == "" || e.PlainLyricsSource == importLyricsSource ||
+		e.lyricsFromUser() || e.LyricsSourceChoice != "" || pinned {
+		return false
+	}
+	_, title, album := splitEnrichKeyForSearch(key)
+	var plainTitle string
+	for _, c := range d.Candidates {
+		if c.Source == e.PlainLyricsSource && c.Title != "" {
+			plainTitle = c.Title
+			break
+		}
+	}
+	if plainTitle == "" || lyricTitleAccepted(plainTitle, title) {
+		return false
+	}
+	for _, q := range d.QueriesTried {
+		var contradicted bool
+		switch q.Reason {
+		case lyricQueryReasonTitleSearch:
+			contradicted = titleSearchContradicts(title, album, q.Title)
+		case lyricQueryReasonTitleAlbum:
+			contradicted = albumPickTitleContradicts(title, album, q.Title)
+		}
+		if contradicted && lyricTitleAccepted(plainTitle, q.Title) {
+			return true
+		}
+	}
+	return false
+}
+
 // lyricsDecisionWinnerTitle:判决里冠军那个源交的歌名(第一条不是纯音乐、不是「曲库里有、没给词」标记的同源候选)。
 func lyricsDecisionWinnerTitle(d *lyricsDecision) string {
 	for _, c := range d.Candidates {
@@ -66,6 +105,44 @@ func lyricsDecisionWinnerTitle(d *lyricsDecision) string {
 		}
 	}
 	return ""
+}
+
+// clearPlainTextFromContradictedRewrites:list 里的条目按 plainTextFromContradictedRewrite 清掉纯文本(连同来源),别的字段不动,同决策 449 的
+// clearPlainTextWithoutLyrics:条目变回「无歌词」,补空照原来的退避重搜。判决明细在锁外读(要读旁路文件);写回前在锁里核对
+// 条目没变(还是那一槽判决、那份纯文本,仍然动得了),变了就不动。变空的正文小文件删掉。返回清掉的 key(排好序)。
+func clearPlainTextFromContradictedRewrites(list []lyricsResetPending, pins map[string]bool) []string {
+	var hit []lyricsResetPending
+	for _, p := range list {
+		if plainTextFromContradictedRewrite(p.key, p.e, withDecisionDetails(p.key, p.e.LyricsDecision), pins[p.key]) {
+			hit = append(hit, p)
+		}
+	}
+	var cleared []string
+	enrichMu.Lock()
+	for _, p := range hit {
+		k := p.key
+		e, ok := enrichCache[k]
+		if !ok || e.LyricsDecision != p.e.LyricsDecision || e.PlainLyricsSource != p.e.PlainLyricsSource || !e.PlainLyrics.EqualString(p.e.PlainLyrics.String()) ||
+			!e.Lyrics.IsZero() || e.lyricsFromUser() || e.LyricsSourceChoice != "" {
+			continue
+		}
+		cancelInFlightEnrichLocked(k)
+		e.PlainLyrics, e.PlainLyricsSource = bodyText{}, ""
+		enrichCache[k] = e
+		cleared = append(cleared, k)
+	}
+	if len(cleared) > 0 {
+		enrichDirty = true
+	}
+	enrichMu.Unlock()
+	slices.Sort(cleared)
+	if len(cleared) > 0 {
+		saveEnrichCache()
+	}
+	for _, k := range cleared {
+		removeEmptiedLyricsBody(k)
+	}
+	return cleared
 }
 
 // resetContradictedIdentityLyrics:启动迁移。冠军身份现在过不了闸的条目(lyricsWinnerIdentityContradicted)清成没解析过,交给补空
@@ -77,11 +154,14 @@ func resetContradictedIdentityLyrics() {
 		return
 	}
 	pins := lyricsPinnedKeys() // 读文件,不能压在 enrichMu 里(见 lyricsPinnedKeys 头注)
-	var list []lyricsResetPending
+	var list, plainOnly []lyricsResetPending
 	enrichMu.Lock()
 	for k, e := range scope.entries() {
 		if lyricsResetEligible(e, pins[k]) {
 			list = append(list, lyricsResetPending{k, e})
+		}
+		if !e.PlainLyrics.IsZero() && e.Lyrics.IsZero() && e.LyricsDecision != nil {
+			plainOnly = append(plainOnly, lyricsResetPending{k, e})
 		}
 	}
 	enrichMu.Unlock()
@@ -93,5 +173,7 @@ func resetContradictedIdentityLyrics() {
 	reset, files := resetWinnersWhere(list, pins, lyricsResetEligible, func(enrichEntry, *lyricsDecision) bool { return true })
 	log.Printf("contradicted identity: checked %d entries, reset %d whose winner no longer passes the title / artist gate for a new match, removed %d lyrics files: %s",
 		checked, len(reset), files, strings.Join(reset, "; "))
+	cleared := clearPlainTextFromContradictedRewrites(plainOnly, pins)
+	log.Printf("contradicted identity: cleared %d plain texts found under a title rewritten into another song: %s", len(cleared), strings.Join(cleared, "; "))
 	scope.markDone(migrationContradictedIdentity, migrationContradictedIdentityVersion)
 }

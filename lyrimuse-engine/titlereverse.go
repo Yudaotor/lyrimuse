@@ -176,14 +176,15 @@ var titleReverseArtistSearch = retryTitleFromArtistSearchDetailed
 var titleReverseAlbumSearch = retryTitleFromAlbumDetailed
 
 // titleSearchContradicts:只凭时长挑出来的曲名 found(歌手泛搜、同专辑曲目表没有近似歌名佐证的那一条)跟本地曲名 title
-// 是不是明摆着两首歌 —— 两边去掉括号段后写的是同一种按空格分词的字母文字(titleSearchShareAlphabet:拉丁、西里尔、希腊字母),
+// 是不是明摆着两首歌 —— 两边去掉括号段后写的是同一种按空格分词的字母文字(titleSearchShareAlphabet:拉丁、西里尔、希腊、
+// 希伯来、阿拉伯字母),
 // 却一个词都不共享(titleSearchWords;一个词是另一个的前缀、且不短于 4 个字母也算共享;去掉空格标点后一边含另一边、或者
 // 去掉虚词后连起来的编辑相似度不低于 titleSearchSpellingMinSimilarity 也算)。一边只用拉丁字母、另一边只用西里尔或希腊字母的,
 // 按辅音骨架比读音(titleSearchCrossScriptSkeletons),骨架的编辑相似度不到 titleSearchSkeletonMinSimilarity 算两首歌,
 // 转写(「Грустный дэнс」对「Grustnyj dens」)骨架相同。本地专辑名里就有 found 时不算:换歌那一拍播放器还报着上一首的
 // 曲名、专辑和时长已经是这一首,单曲的专辑名常常就是曲名。found 整个是一串 ISRC 的(源把编号填进了歌名)不算。有一边带
-// 汉字、假名、谚文的(英文名对中文原名、罗马字对假名)这里判不了,不算。
-// 见 09 章决策 215、450、452。
+// 汉字、假名、谚文的(英文名对中文原名、罗马字对假名)这里判不了,不算;希伯来、阿拉伯字母对拉丁字母的转写也不按读音比,不算。
+// 见 09 章决策 215、450、452、462。
 func titleSearchContradicts(title, album, found string) bool {
 	local, cand := stripParens(cleanMediaTag(title)), stripParens(found)
 	ws, crossScript := titleSearchCrossScript(local, cand)
@@ -272,10 +273,13 @@ func titleSearchCrossScript(a, b string) (writingSystem, bool) {
 	} else if sa[0] != unicode.Latin {
 		return wsNone, false
 	}
-	if other == unicode.Greek {
+	switch other {
+	case unicode.Greek:
 		return wsGreek, true
+	case unicode.Cyrillic:
+		return wsCyrillic, true
 	}
-	return wsCyrillic, true
+	return wsNone, false
 }
 
 // titleSearchCrossScriptSkeletons:titleSearchCrossScript 认出的两个曲名各自折成辅音骨架(原文那边 nativeSkeleton、拉丁字母那边
@@ -299,7 +303,8 @@ func titleSearchCrossScriptSkeletons(a, b string, ws writingSystem) (string, str
 const titleSearchSpellingMinSimilarity = 0.5
 
 // titleSearchAlphabets:titleSearchContradicts 按词比的文字 —— 词与词之间用空格隔开,两个曲名一个词都不共享就是两首歌。
-var titleSearchAlphabets = []*unicode.RangeTable{unicode.Latin, unicode.Cyrillic, unicode.Greek}
+// 希伯来、阿拉伯字母只跟同一种文字比(titleSearchCrossScript 只认拉丁对西里尔 / 希腊)。见 09 章决策 462。
+var titleSearchAlphabets = []*unicode.RangeTable{unicode.Latin, unicode.Cyrillic, unicode.Greek, unicode.Hebrew, unicode.Arabic}
 
 // titleSearchAlphabetsOf:s 里的字母用了 titleSearchAlphabets 里的哪几种文字(按 titleSearchAlphabets 的顺序)。有别的文字的
 // 字母(汉字、假名、谚文……)或者一个字母都没有时 ok 为 false。
@@ -334,8 +339,15 @@ func titleSearchShareAlphabet(a, b string) bool {
 	return len(sb) == 1 && slices.Contains(sa, sb[0])
 }
 
-// titleSearchWords:曲名切成小写、去变音的词,丢掉单字母和虚词(titleSearchStopWords)。
+// titleSearchWords:曲名切成小写、去变音的词,丢掉单字母和虚词(titleSearchStopWords)。组合附加符号(希伯来文的点符、阿拉伯文的
+// 短元音符)先去掉:它们不算字母,留着会把一个词从中间切开。
 func titleSearchWords(s string) []string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Mn, r) {
+			return -1
+		}
+		return r
+	}, s)
 	var out []string
 	for _, w := range strings.FieldsFunc(foldDiacritics(strings.ToLower(s)), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
