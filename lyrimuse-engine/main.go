@@ -385,6 +385,8 @@ func main() {
 	// 存量歌词的换行统一成 LF、去掉开头的 BOM(见 lyriclineendings.go),同样夹在 import 与 export 之间、
 	// 排在 migrateManualPickMarks 之前。
 	startupStep("migrateLyricLineEndings", migrateLyricLineEndings)
+	// 纯文本被上面两道格式清洗清成空、来源名还留着的条目清掉来源名,删掉只剩占位的正文小文件(danglingplainsource.go)。
+	startupStep("clearDanglingPlainLyricsSources", clearDanglingPlainLyricsSources)
 	// 存量酷我正文里还留着的烘入译文行(见 bakedtranslation.go),同样夹在 import 与 export 之间、
 	// 排在 migrateManualPickMarks 之前(它改正文)。
 	startupStep("migrateKuwoSharedStampTranslation", migrateKuwoSharedStampTranslation)

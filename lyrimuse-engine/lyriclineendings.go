@@ -115,6 +115,7 @@ func migrateLyricLineEndings() {
 			e.ManualPickSHA = manualPickFingerprint(lyrics)
 		}
 		e.Lyrics, e.LyricsTr, e.LyricsRoma, e.LyricsYRC, e.PlainLyrics, e.LyricsBG = bt(lyrics), bt(tr), bt(roma), bt(yrc), bt(plain), bt(bg)
+		dropDanglingPlainLyricsSource(&e)
 		enrichCache[k] = e
 		fixed++
 	}

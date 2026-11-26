@@ -114,6 +114,10 @@ const (
 	// normalizeLyricText 去掉的字符就 +1(2:去掉控制字符;3:制表符、U+2028 / U+2029 换成空格,占位文字当成没有歌词)。
 	migrationLyricLineEndings        = "lyric_line_endings"
 	migrationLyricLineEndingsVersion = 3
+	// migrationDanglingPlainLyricsSource:纯文本已经是空的、来源名还留着的条目清掉来源名(danglingplainsource.go)。改正文的
+	// 格式清洗(migrateLyricLineEndings、migrateLyricEntities)改完顺手清,运行期不再产生。见 09 章决策 463。
+	migrationDanglingPlainLyricsSource        = "dangling_plain_lyrics_source"
+	migrationDanglingPlainLyricsSourceVersion = 1
 	// migrationUntranslatedMachineLines:存量机翻里外文原样没动的行(untranslatedmachine.go)。新翻出来的在各级出口
 	// 就不收,运行期不再产生。改了 lineTranslated 的判据就 +1。
 	migrationUntranslatedMachineLines        = "untranslated_machine_lines"
