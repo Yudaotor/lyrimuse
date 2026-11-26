@@ -47,6 +47,7 @@ final class NotchTransientCenter: ObservableObject {
 struct NotchTransientRow: View {
     let banner: NotchTransientCenter.Banner
     let tint: Color
+    let inset: CGFloat
 
     var body: some View {
         HStack(spacing: 8) {
@@ -72,6 +73,6 @@ struct NotchTransientRow: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, NotchMetrics.expandedContentInset)
+        .padding(.horizontal, inset)
     }
 }

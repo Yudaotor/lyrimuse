@@ -127,6 +127,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
     /// Spotify 广告插播中。写入规则与 isPlayingNow 相同:只取 sink 参数值。
     @Published private(set) var isAdBreakNow: Bool = false
+    /// 左耳此刻画不画广告喇叭、带不带「可跳过」提示(nil = 不在广告),几何重算按它给顶行左耳留位(`topRowEarWidth`)。
+    /// 提示的判据比视图(`showsAdSkipHint`)宽:页面放出跳过键就算,不看是不是 YT Music、展没展开,多留不会压字。
+    private var adEarIconHint: Bool?
+    /// 上一次几何重算给顶行左耳留的喇叭宽,只给 `debug/state` 报。
+    private var topRowAdIconWidth: CGFloat = 0
 
     /// 暂停时要不要收缩,真值在 `AppSettings.notchCollapsesWhenPaused`(见那边的注释)。
     /// 镜像到这里是同一条性能审计纪律:`NotchWindowRoot` 只观察这个控制器、
@@ -273,9 +278,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         return max(sides.left, sides.right)
     }
 
-    /// 音浪在一只耳朵里占的宽(`NotchEarEqualizer.allowance`,条宽 + 跟模块的间距);不画时 0。
-    static func equalizerSpace(drawn: Bool) -> CGFloat {
-        NotchEarEqualizer.allowance(draws: drawn, barsWidth: EqualizerBars.width, spacing: NotchMetrics.earWaveSpacing)
+    /// 音浪在一只耳朵里占的宽(`NotchEarEqualizer.allowance`,条宽 + 跟模块的间距 `equalizerSpacing`);不画时 0。
+    static func equalizerSpace(drawn: Bool, module: NotchEarModule) -> CGFloat {
+        NotchEarEqualizer.allowance(draws: drawn, barsWidth: EqualizerBars.width, spacing: module.equalizerSpacing)
     }
 
     /// 稳态时一只耳朵里模块那一格的宽:耳宽减朝里内缩(`earInnerInset`)、音浪占位(`NotchEarEqualizer.slotWidth`)。只给 `debug/state` 报。
@@ -284,20 +289,22 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let ears = cardLayout.earWidths(cardWidth: cardLayout.steadyCardWidth, offset: cardLayout.steadyOffset)
         let drawn = module.drawsEqualizer(showsEqualizer: showsEqualizer, equalizerEar: equalizerEar, side: side)
         return NotchEarEqualizer.slotWidth(earWidth: side == .left ? ears.left : ears.right,
-                                           notchInset: earInnerInset, allowance: Self.equalizerSpace(drawn: drawn))
+                                           notchInset: earInnerInset, allowance: Self.equalizerSpace(drawn: drawn, module: module))
     }
 
     /// 左右耳各自的最低可用宽度(`minEarWidth` 取两者较大者)。`innerInset` 是朝里那一侧的内缩,0 = 只算模块连音浪。
+    /// `leftAdIconWidth`:广告期间左耳那枚喇叭的宽(换掉原来的模块),左耳模块那一格按两者较宽的算;0 = 不在广告。
     static func minEarWidths(leftEar: NotchEarModule, rightEar: NotchEarModule,
                              showsEqualizer: Bool, equalizerEar: NotchEqualizerEar,
                              contentTopInset: CGFloat, textEarWidth: CGFloat = 0,
-                             innerInset: CGFloat = NotchMetrics.earNotchInset) -> NotchEarSpan {
+                             innerInset: CGFloat = NotchMetrics.earNotchInset, leftAdIconWidth: CGFloat = 0) -> NotchEarSpan {
         // 音浪贴哪只耳朵外缘是可配的,所以两只耳朵都要按
         // "自己是不是那一侧"单独判断要不要多留音浪的空间。它是播放指示灯、不是可配模块
         // (见 NotchEarModule 上方那段),例外是那只耳朵选了播放控制——那时音浪
         // 让位(`NotchEarModule.yieldsEqualizer`)。歌词耳朵照留(05 章决策 165)。
         func equalizerAllowance(forEar ear: NotchEqualizerEar, module: NotchEarModule) -> CGFloat {
-            equalizerSpace(drawn: module.drawsEqualizer(showsEqualizer: showsEqualizer, equalizerEar: equalizerEar, side: ear))
+            equalizerSpace(drawn: module.drawsEqualizer(showsEqualizer: showsEqualizer, equalizerEar: equalizerEar, side: ear),
+                           module: module)
         }
         func content(_ module: NotchEarModule) -> CGFloat {
             let floor: CGFloat
@@ -307,7 +314,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             }
             return max(floor, module.minEarContentWidth(contentTopInset: contentTopInset))
         }
-        let left = content(leftEar)
+        let left = max(content(leftEar), leftAdIconWidth)
             + equalizerAllowance(forEar: .left, module: leftEar)
             + innerInset
         let right = content(rightEar)
@@ -317,12 +324,15 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     /// 顶行歌词时一只耳朵的宽度:按两只耳朵的模块收到刚好放得下(文字模块给 `NotchTopRowLyrics.textEarWidth`),朝歌词那一侧
-    /// 留 `NotchTopRowLyrics.earLyricGap`(`NotchTopRowLyrics.earWidth`),中间那段给歌词。
+    /// 留 `NotchTopRowLyrics.earLyricGap`(`NotchTopRowLyrics.earWidth`),中间那段给歌词。广告期间左耳画喇叭,按 `adIconWidth`
+    /// (`NotchEarAdIconGlyphs.width`)留位,喇叭不压进那 10pt 的空;宽度下限不算它(广告期间放不下时 `NotchTopRowLyrics.fit` 把卡片抬宽)。
+    /// 见 05 章决策 177。
     static func topRowEarWidth(leftEar: NotchEarModule, rightEar: NotchEarModule,
                                showsEqualizer: Bool, equalizerEar: NotchEqualizerEar,
-                               contentTopInset: CGFloat) -> CGFloat {
+                               contentTopInset: CGFloat, adIconWidth: CGFloat = 0) -> CGFloat {
         let sides = minEarWidths(leftEar: leftEar, rightEar: rightEar, showsEqualizer: showsEqualizer, equalizerEar: equalizerEar,
-                                 contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0)
+                                 contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0,
+                                 leftAdIconWidth: adIconWidth)
         return NotchTopRowLyrics.earWidth(leftContent: sides.left, rightContent: sides.right)
     }
     /// 几何重算(`recomputeGeometry`)读的设置里,不是 chrome 属性的那几项的镜像。跟 `showsEqualizer`、`expandedShows*`、
@@ -484,6 +494,17 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             self?.isAdBreakNow = isAd
         }
         .store(in: &subscriptions)
+        // 左耳喇叭(连「可跳过」提示)占的宽进顶行歌词的耳宽:变了就重算几何,存 sink 参数值。
+        PlaybackCoordinator.shared.$isCurrentTrackAdBreak
+            .combineLatest(YouTubeMusicAdSkipCenter.shared.$adSkipAvailable)
+            .map { isAd, skippable in isAd ? skippable : nil }
+            .removeDuplicates()
+            .sink { [weak self] hint in
+                guard let self, self.adEarIconHint != hint else { return }
+                self.adEarIconHint = hint
+                self.recomputeGeometry(animate: false)
+            }
+            .store(in: &subscriptions)
 
         // 空闲面板三档高度:上次那首、挑出的那句、「发现新播放器」提议一起定,存 sink 参数值。
         let idleTrack = NotchIdleLastTrack.shared
@@ -1164,6 +1185,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "notchWidth": notchWidth,
                 "ignoresNotch": Self.ignoresNotchForDebug, "steadyCardWidth": steadyCardWidth,
                 "topRowLyricsWidth": topRowLyricsWidth, "showsTopRowLyrics": showsTopRowLyrics,
+                "topRowAdIconWidth": topRowAdIconWidth,
                 "leftEar": leftEarModule.rawValue, "rightEar": rightEarModule.rawValue,
                 "leftEarLyric": earLines.left?.rawValue ?? NSNull(), "rightEarLyric": earLines.right?.rawValue ?? NSNull(),
                 "earLyricsAlignment": AppSettings.shared.notchEarLyricsAlignment.rawValue,
@@ -1977,17 +1999,20 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 顶行歌词(选了「顶行」):两只耳朵收到刚好放得下模块,中间扣掉刘海剩下的给当前句,有刘海时一句跨过刘海。
         var steadyWidth = newSteady
         var topRowFit: CGFloat = 0
+        let adIconWidth = adEarIconHint.map { NotchEarAdIconGlyphs.width(contentTopInset: geo.notchHeight, withSkipHint: $0) } ?? 0
         let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)
         if placement == .topRow {
             let fit = NotchTopRowLyrics.fit(
                 steadyWidth: steadyWidth,
                 earWidth: Self.topRowEarWidth(leftEar: leftEarModule, rightEar: rightEarModule, showsEqualizer: showsEqualizer,
-                                              equalizerEar: equalizerEar, contentTopInset: geo.notchHeight),
+                                              equalizerEar: equalizerEar, contentTopInset: geo.notchHeight,
+                                              adIconWidth: adIconWidth),
                 cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: geo.notchWidth)
             steadyWidth = fit.cardWidth
             topRowFit = fit.lyricWidth
         }
         topRowLyricsFitWidth = topRowFit
+        topRowAdIconWidth = placement == .topRow ? adIconWidth : 0
         if steadyCardWidth != steadyWidth { steadyCardWidth = steadyWidth }
         // 展开宽 = max(稳态真实宽, 展开设定)。稳态已经过耳朵下限,所以展开这边
         // 不必再算一遍下限;两个设定值的不变量「展开 ≥ 稳态」由 NotchWidthBounds 统一兜住,

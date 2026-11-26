@@ -206,7 +206,8 @@ extension NotchLyricsView {
             // 所以音浪排在模块**前面**(下面右耳反过来,音浪排在模块后面)。
             // `.none` 不渲染(它是一条空的跑马灯,在 HStack 里会把音浪推到另一头去;要"贴外缘"
             // 靠的是外面那句 .frame(maxWidth:alignment:))。
-            HStack(spacing: NotchMetrics.earWaveSpacing) {
+            // 广告期间左耳的模块换成喇叭,挨音浪按普通模块的间距。
+            HStack(spacing: controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing) {
                 if equalizerOnLeft {
                     equalizerBars
                 }
@@ -249,7 +250,7 @@ extension NotchLyricsView {
 
             // 右耳:模块 + (可选)音浪。控制键不放耳朵里:岛是 hover 展开的,光标到达耳朵之前岛已经展开,完整三键就在展开卡的
             // 进度条下方(见 expandedContent),耳朵里再留一枚播放键是重复目标。
-            HStack(spacing: NotchMetrics.earWaveSpacing) {
+            HStack(spacing: rightModule.equalizerSpacing) {
                 if rightModule != .none {
                     earContent(rightModule, alignment: .trailing)
                 }
@@ -387,22 +388,8 @@ extension NotchLyricsView {
     /// 喇叭本体(不含占满耳朵的那层 frame):换歌翻牌那枚翻牌里也画它。
     @ViewBuilder
     private var adBreakEarIconContent: some View {
-        let side = NotchMetrics.earAdIconSize(contentTopInset: controller.contentTopInset)
         let hint = showsAdSkipHint
-        HStack(spacing: side * 0.22) {
-            Image(systemName: "megaphone.fill")
-                .font(.system(size: side, weight: .semibold))
-            if hint {
-                // 比喇叭小一号、再淡一点:它是**附注**(这条广告能跳),不是这一格的主语(在放广告)。
-                // 符号跟展开卡那颗「跳过广告」键同一枚 `forward.end.fill` —— 同一件事在这张卡上
-                // 不该出现两种画法(同喇叭那条)。
-                // 0.78:喇叭 ~13pt 时这枚约 10pt,跟悬浮窗那排非主按钮的 10.5pt 同量级(那是这个
-                // 仓库验过的"小到不挡视线、又还认得出"的下界),再小就开始糊成一个点。
-                Image(systemName: "forward.end.fill")
-                    .font(.system(size: side * 0.78, weight: .semibold))
-                    .opacity(0.85)
-            }
-        }
+        NotchEarAdIconGlyphs(side: NotchMetrics.earAdIconSize(contentTopInset: controller.contentTopInset), hint: hint)
         .foregroundStyle(accentOrWhite.opacity(0.7))
         .notchTextShadow()
         // 喇叭本身是装饰(同一行的「广告中 · 还剩 0:20」已经说清楚了);带上提示之后这一组就有了
@@ -568,5 +555,42 @@ private struct NotchSegmentClip: Shape {
     func path(in rect: CGRect) -> Path {
         Path(CGRect(x: rect.minX - leading, y: rect.minY - vertical,
                     width: rect.width + leading + trailing, height: rect.height + 2 * vertical))
+    }
+}
+
+/// 广告期间左耳那枚喇叭的字形,带「可跳过」提示时后面跟一枚 `forward.end.fill`;颜色、投影、读屏由调用方加。顶行歌词给左耳留位
+/// 量的就是这个视图(`width`),改字形、字号或间距两边一起变。见 05 章决策 177。
+struct NotchEarAdIconGlyphs: View {
+    let side: CGFloat
+    let hint: Bool
+
+    var body: some View {
+        HStack(spacing: side * 0.22) {
+            Image(systemName: "megaphone.fill")
+                .font(.system(size: side, weight: .semibold))
+            if hint {
+                // 比喇叭小一号、再淡一点:它是**附注**(这条广告能跳),不是这一格的主语(在放广告)。
+                // 符号跟展开卡那颗「跳过广告」键同一枚 `forward.end.fill` —— 同一件事在这张卡上
+                // 不该出现两种画法(同喇叭那条)。
+                // 0.78:喇叭 ~13pt 时这枚约 10pt,跟悬浮窗那排非主按钮的 10.5pt 同量级(那是这个
+                // 仓库验过的"小到不挡视线、又还认得出"的下界),再小就开始糊成一个点。
+                Image(systemName: "forward.end.fill")
+                    .font(.system(size: side * 0.78, weight: .semibold))
+                    .opacity(0.85)
+            }
+        }
+    }
+
+    @MainActor private static var widths: [String: CGFloat] = [:]
+
+    /// 这枚喇叭在这档刘海高度下排出来多宽,按字号和带不带提示缓存。
+    @MainActor static func width(contentTopInset: CGFloat, withSkipHint: Bool) -> CGFloat {
+        let side = NotchMetrics.earAdIconSize(contentTopInset: contentTopInset)
+        let key = "\(side)|\(withSkipHint)"
+        if let cached = widths[key] { return cached }
+        let width = NSHostingController(rootView: Self(side: side, hint: withSkipHint))
+            .sizeThatFits(in: CGSize(width: 1000, height: 1000)).width
+        widths[key] = width
+        return width
     }
 }

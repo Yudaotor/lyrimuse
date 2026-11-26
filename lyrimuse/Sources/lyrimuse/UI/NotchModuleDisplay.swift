@@ -39,6 +39,10 @@ extension NotchEarModule {
     /// 画不画、占多宽经 `NotchEarEqualizer`,渲染、宽度下限、工具栏摘要、`debug/state` 读同一份。见 05 章决策 165。
     var yieldsEqualizer: Bool { self == .controls }
 
+    /// 这只耳朵的模块跟音浪之间的间距:歌词模块 `NotchMetrics.earLyricWaveSpacing`,别的模块 `earWaveSpacing`。
+    /// 渲染、宽度下限、`debug/state` 读同一份。见 05 章决策 177。
+    var equalizerSpacing: CGFloat { earLyric != nil ? NotchMetrics.earLyricWaveSpacing : NotchMetrics.earWaveSpacing }
+
     /// 这只耳朵此刻画不画音浪(`NotchEarEqualizer.draws`)。
     func drawsEqualizer(showsEqualizer: Bool, equalizerEar: NotchEqualizerEar, side: NotchEqualizerEar) -> Bool {
         NotchEarEqualizer.draws(showsEqualizer: showsEqualizer, onThisEar: equalizerEar == side, yieldsToModule: yieldsEqualizer)

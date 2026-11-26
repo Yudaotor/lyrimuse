@@ -79,15 +79,16 @@ extension NotchLyricsView {
 
     /// 歌词行,外面包一层瞬态横幅:有瞬态提示(改歌词偏移/调音量)时这一行让位给提示条,提示到期再换回歌词。只盖歌词行、
     /// 不动卡片高度和顶行控件:提示是"顺带说一句",不该让整块卡片跳一下。
-    func lyricRow(reportsWidth: Bool) -> some View {
+    /// `expanded`:展开那份(左右内边距跟展开态那一列对齐)还是稳态那份(跟两耳外沿对齐),见 `NotchMetrics.lyricRowInset`。
+    func lyricRow(reportsWidth: Bool, expanded: Bool) -> some View {
         // NotchTransientCenter 的订阅下沉在 NotchTransientHost 子视图里 —— 横幅出现/
         // 消失(音量连调时每档一次)只失效歌词行,不打醒整卡 body。
-        NotchTransientHost(tint: accentOrWhite) {
-            lyricRowContent(reportsWidth: reportsWidth)
+        NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: expanded)) {
+            lyricRowContent(reportsWidth: reportsWidth, inset: NotchMetrics.lyricRowInset(expanded: expanded))
         }
     }
 
-    private func lyricRowContent(reportsWidth: Bool) -> some View {
+    private func lyricRowContent(reportsWidth: Bool, inset: CGFloat) -> some View {
         HStack(spacing: NotchMetrics.artworkLyricSpacing) {
             // 封面贴左还是贴右可配(`notchLyricRowShowsArtwork` / `notchLyricRowArtworkPosition`,见 NotchPlayback 的注释),默认贴右、
             // 默认开:升级上来的人不能发现封面凭空挪位或消失。
@@ -121,7 +122,7 @@ extension NotchLyricsView {
             }
             if playback.lyricRowArtworkPosition == .right { lyricRowArtwork }
         }
-        .padding(.horizontal, NotchMetrics.expandedContentInset)
+        .padding(.horizontal, inset)
         // 封面在场性的变化必须是瞬时的,不能落进任何补间,否则歌词会被封面挡住一截。
         //
         // 机制:封面是这个 HStack 的**条件兄弟**。它从不在场变在场时,SwiftUI 把它当结构性

@@ -663,9 +663,9 @@ func runNotchTests() {
                      earLyrics { $0.hasTrack = false }, earLyrics { $0.isAdBreak = true }],
                     [true, false, false, false, false], "耳朵歌词: 只在稳态画,展开、收起、没曲目、广告时不画")
         // 歌词耳朵与音浪并存(05 章决策 165):音浪画在外沿,歌词槽扣掉音浪那一截;只有播放控制让位。
-        // 音浪宽 16、间距 5、朝刘海内缩 6 住在 app target,下面「耳朵歌词 + 音浪(契约)」钉着取值处读的是同一份常量。
+        // 音浪宽 16、歌词挨音浪 10(别的模块 5)、朝刘海内缩 6 住在 app target,下面「耳朵歌词 + 音浪(契约)」钉着取值处读的是同一份常量。
         typealias EQ = NotchEarEqualizer
-        let eqBars: CGFloat = 16, eqSpacing: CGFloat = 5, notchInset: CGFloat = 6
+        let eqBars: CGFloat = 16, eqSpacing: CGFloat = 10, moduleEqSpacing: CGFloat = 5, notchInset: CGFloat = 6
         expectEqual([EQ.draws(showsEqualizer: true, onThisEar: true, yieldsToModule: false),
                      EQ.draws(showsEqualizer: true, onThisEar: true, yieldsToModule: true),
                      EQ.draws(showsEqualizer: true, onThisEar: false, yieldsToModule: false),
@@ -678,18 +678,19 @@ func runNotchTests() {
                      EQ.slotWidth(earWidth: earAt362, notchInset: notchInset, allowance: eqSpace),
                      EQ.slotWidth(earWidth: earAt362, notchInset: notchInset, allowance: 0),
                      EQ.slotWidth(earWidth: 20, notchInset: notchInset, allowance: eqSpace)],
-                    [21, 0, 54.5, 75.5, 0],
-                    "耳朵歌词 + 音浪: 设定 362 时歌词槽 81.5 − 6 − 21 = 54.5(没音浪 75.5),耳朵窄过音浪时槽宽停在 0")
-        // 宽度下限 = 模块下限 + 音浪占位 + 内缩:歌词跑马灯 0 + 21 + 6 = 27,播放控制 48 + 0 + 6;
-        // 顶行歌词时文字耳 64 + 21,朝歌词那一侧缩 10(`NotchTopRowLyrics.earWidth`)= 95。
-        func earFloor(content: CGFloat, yields: Bool) -> CGFloat {
+                    [26, 0, 49.5, 75.5, 0],
+                    "耳朵歌词 + 音浪: 设定 362 时歌词槽 81.5 − 6 − 26 = 49.5(没音浪 75.5),耳朵窄过音浪时槽宽停在 0")
+        // 宽度下限 = 模块下限 + 音浪占位 + 内缩:歌词跑马灯 0 + 26 + 6 = 32,播放控制 48 + 0 + 6;
+        // 顶行歌词时歌名耳 64 + 21、「下一句」耳 64 + 26,朝歌词那一侧缩 10(`NotchTopRowLyrics.earWidth`)= 95 / 100。
+        func earFloor(content: CGFloat, yields: Bool, spacing: CGFloat = eqSpacing) -> CGFloat {
             content + EQ.allowance(draws: EQ.draws(showsEqualizer: true, onThisEar: true, yieldsToModule: yields),
-                                   barsWidth: eqBars, spacing: eqSpacing)
+                                   barsWidth: eqBars, spacing: spacing)
         }
         expectEqual([earFloor(content: 0, yields: false) + notchInset,
+                     NotchTopRowLyrics.earWidth(leftContent: earFloor(content: 64, yields: false, spacing: moduleEqSpacing), rightContent: 0),
                      NotchTopRowLyrics.earWidth(leftContent: earFloor(content: 64, yields: false), rightContent: 0),
                      earFloor(content: 48, yields: true) + notchInset],
-                    [27, 95, 54], "耳朵歌词 + 音浪: 歌词耳朵的宽度下限把音浪算进去,播放控制照旧不算")
+                    [32, 95, 100, 54], "耳朵歌词 + 音浪: 歌词耳朵的宽度下限把音浪和 10pt 间距算进去,歌名照旧 5pt,播放控制照旧不算")
         func app(_ path: String) -> String {
             (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("lyrimuse/" + path), encoding: .utf8)) ?? ""
@@ -728,17 +729,63 @@ func runNotchTests() {
                     "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
         let chromeSource = app("UI/NotchChromeSource.swift")
         let topRowBody = sourceBody("func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {", in: topRowView)
-        expectEqual([sourceHas(controller, "contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0)\nreturn NotchTopRowLyrics.earWidth(leftContent: sides.left, rightContent: sides.right)"),
+        expectEqual([sourceHas(controller, "contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0,\n leftAdIconWidth: adIconWidth)\nreturn NotchTopRowLyrics.earWidth(leftContent: sides.left, rightContent: sides.right)"),
                      sourceHas(controller, "+ equalizerAllowance(forEar: .left, module: leftEar)\n+ innerInset")
                         && sourceHas(controller, "+ equalizerAllowance(forEar: .right, module: rightEar)\n+ innerInset"),
                      sourceHas(chromeSource, "var earInnerInset: CGFloat {\nshowsTopRowLyrics ? NotchTopRowLyrics.earLyricGap : NotchMetrics.earNotchInset\n}"),
                      sourceHas(topRowBody, ".padding(.trailing, controller.earInnerInset)\n.frame(width: leftEarWidth)")
                         && sourceHas(topRowBody, ".padding(.leading, controller.earInnerInset)"),
                      topRowBody.contains("NotchMetrics.earNotchInset"),
-                     sourceHas(controller, "notchInset: earInnerInset, allowance: Self.equalizerSpace(drawn: drawn))"),
+                     sourceHas(controller, "notchInset: earInnerInset, allowance: Self.equalizerSpace(drawn: drawn, module: module))"),
                      sourceHas(chromeSource, "static let artworkLyricSpacing: CGFloat = 10") && NotchTopRowLyrics.earLyricGap == 10],
                     [true, true, true, true, false, true, true],
                     "中间档耳朵(契约): 耳宽按模块连音浪加 10 算,顶行渲染画着「中间」那一句时两耳朝里缩 10、平时 6,debug/state 同一份;10 跟下方歌词行封面间距一致")
+        // 三处间距(05 章决策 177):「两耳」档歌词挨音浪 10、别的模块 5;「下方」档稳态歌词行左右 10 跟两耳外沿对齐、展开那份照旧 16;
+        // 广告期间左耳的喇叭进「中间」档耳宽,不压进那 10pt 的空。
+        let moduleDisplay = app("UI/NotchModuleDisplay.swift"), gapRowSrc = app("UI/NotchLyricsView+LyricRow.swift")
+        let cardView = app("UI/NotchLyricsView.swift")
+        expectEqual([sourceHas(chromeSource, "static let earLyricWaveSpacing: CGFloat = NotchTopRowLyrics.earLyricGap"),
+                     sourceHas(moduleDisplay, "var equalizerSpacing: CGFloat { earLyric != nil ? NotchMetrics.earLyricWaveSpacing : NotchMetrics.earWaveSpacing }"),
+                     sourceHas(topRowBody, "HStack(spacing: controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing) {")
+                        && sourceHas(topRowBody, "HStack(spacing: rightModule.equalizerSpacing) {"),
+                     topRowBody.contains("HStack(spacing: NotchMetrics.earWaveSpacing)")],
+                    [true, true, true, false],
+                    "两耳档间距(契约): 歌词模块挨音浪 10(同「中间」那一句跟耳朵的空),别的模块和广告喇叭 5;渲染、宽度下限、debug/state 读同一份")
+        expectEqual([sourceHas(chromeSource, "static func lyricRowInset(expanded: Bool) -> CGFloat { expanded ? expandedContentInset : cardHorizontalPadding }"),
+                     sourceHas(gapRowSrc, "NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: expanded)) {\n lyricRowContent(reportsWidth: reportsWidth, inset: NotchMetrics.lyricRowInset(expanded: expanded))")
+                        && sourceHas(gapRowSrc, "if playback.lyricRowArtworkPosition == .right { lyricRowArtwork }\n }\n .padding(.horizontal, inset)"),
+                     gapRowSrc.contains("expandedContentInset"),
+                     sourceHas(cardView, "lyricRow(reportsWidth: reportsLineLayout, expanded: false)\n .frame(width: controller.steadyCardWidth, height: controller.lyricRowHeight)")
+                        && sourceHas(cardView, "lyricRow(reportsWidth: reportsLineLayout && !controller.showsLyrics, expanded: true)\n .frame(width: controller.expandedCardWidth, height: controller.lyricRowHeight)"),
+                     sourceHas(cardView, "NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: false)) { Color.clear }\n .frame(width: controller.steadyCardWidth"),
+                     sourceHas(cardView, "|| NotchMetrics.lyricRowInset(expanded: false) != NotchMetrics.lyricRowInset(expanded: true)"),
+                     sourceHas(app("UI/NotchTransientCenter.swift"), ".padding(.horizontal, inset)\n }\n}")],
+                    [true, true, false, true, true, true, true],
+                    "下方档歌词行(契约): 稳态那份左右 10 跟两耳外沿对齐、展开那份 16 跟展开那一列对齐,横幅跟它盖住的那一格同一份;两份落点不同,收放时错开淡入淡出")
+        let glyphSrc = sourceBody("struct NotchEarAdIconGlyphs: View {", in: topRowView)
+        expectEqual([sourceHas(controller, "let left = max(content(leftEar), leftAdIconWidth)\n + equalizerAllowance(forEar: .left, module: leftEar)"),
+                     sourceHas(controller, "contentTopInset: contentTopInset, textEarWidth: NotchTopRowLyrics.textEarWidth, innerInset: 0,\n leftAdIconWidth: adIconWidth)"),
+                     sourceHas(recompute, "let adIconWidth = adEarIconHint.map { NotchEarAdIconGlyphs.width(contentTopInset: geo.notchHeight, withSkipHint: $0) } ?? 0")
+                        && sourceHas(recompute, "equalizerEar: equalizerEar, contentTopInset: geo.notchHeight,\n adIconWidth: adIconWidth),"),
+                     sourceHas(controller, ".combineLatest(YouTubeMusicAdSkipCenter.shared.$adSkipAvailable)\n .map { isAd, skippable in isAd ? skippable : nil }")
+                        && sourceHas(controller, "self.adEarIconHint = hint\n self.recomputeGeometry(animate: false)"),
+                     sourceHas(preview, "equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)"),
+                     sourceHas(glyphSrc, "let width = NSHostingController(rootView: Self(side: side, hint: withSkipHint))"),
+                     sourceHas(controller, "\"topRowAdIconWidth\": topRowAdIconWidth,")],
+                    [true, true, true, true, true, true, true],
+                    "广告喇叭留位(契约): 广告期间左耳按喇叭(连「可跳过」提示)和原模块较宽的留位,量的是渲染同一个视图;广告态、提示一变就重算几何,编辑台同一份")
+        // 喇叭 19 / 带提示 34(刘海高 33 时实测)换掉各种左耳模块,两侧的空都不小于 10。
+        var adGapMisses: [String] = []
+        for module in earContents {
+            for ad: CGFloat in [15, 19, 34] {
+                for right in earContents {
+                    let left = max(module, ad)
+                    let ear = NotchTopRowLyrics.earWidth(leftContent: left, rightContent: right)
+                    if ear - left < NotchTopRowLyrics.earLyricGap || ear - right < NotchTopRowLyrics.earLyricGap { adGapMisses.append("\(module)/\(ad)/\(right)") }
+                }
+            }
+        }
+        expectEqual(adGapMisses, [], "广告喇叭留位(扫表): 喇叭换掉左耳模块后,两侧的空仍不小于 10")
         let acrossBody = sourceBody("private var acrossNotchLyrics: some View {", in: topRowView)
         expectEqual([sourceHas(topRowView, "if controller.notchWidth > 0 {\n acrossNotchLyrics\n } else {\n singleLyricLine()\n .frame(width: controller.topRowLyricsWidth, height: controller.contentTopInset)\n }"),
                      sourceHas(acrossBody, "singleLyricLine()\n .frame(width: frame.width, height: height)\n .offset(x: shift)\n .frame(width: width, height: height, alignment: .leading)"),
@@ -775,8 +822,8 @@ func runNotchTests() {
                     && sourceHas(display, "var yieldsEqualizer: Bool { self == .controls }")
                     && sourceHas(display, "NotchEarEqualizer.draws(showsEqualizer: showsEqualizer, onThisEar: equalizerEar == side, yieldsToModule: yieldsEqualizer)")
                     && sourceHas(display, "case .none, .title, .artist, .album, .lyrics, .currentLine, .nextLine: return 0")
-                    && sourceHas(controller, "equalizerSpace(drawn: module.drawsEqualizer(showsEqualizer: showsEqualizer, equalizerEar: equalizerEar, side: ear))")
-                    && sourceHas(controller, "NotchEarEqualizer.allowance(draws: drawn, barsWidth: EqualizerBars.width, spacing: NotchMetrics.earWaveSpacing)")
+                    && sourceHas(controller, "equalizerSpace(drawn: module.drawsEqualizer(showsEqualizer: showsEqualizer, equalizerEar: equalizerEar, side: ear),\n module: module)")
+                    && sourceHas(controller, "NotchEarEqualizer.allowance(draws: drawn, barsWidth: EqualizerBars.width, spacing: module.equalizerSpacing)")
                     && sourceHas(controller, "case .title, .artist, .album, .lyrics, .currentLine, .nextLine: floor = textEarWidth")
                     && sourceHas(controller, "\"leftEarSlotWidth\": steadyEarSlotWidth(.left), \"rightEarSlotWidth\": steadyEarSlotWidth(.right),")
                     && sourceHas(app("UI/NotchChromeSource.swift"), "static let earNotchInset: CGFloat = 6")
@@ -1724,7 +1771,7 @@ func runNotchTests() {
             expectEqual(sourceBytes(view, contain: "MarqueeText("), false,
                         "灵动岛接线: 灵动岛里不再有 SwiftUI 跑马灯 —— 逐帧 SwiftUI 动画每帧带整窗布局、提交(05 章决策 99)")
             expectEqual(sourceHas(view, "fallback()\n .modifier(NotchCardLayerActive(active: transients.banner == nil))")
-                        && !sourceHas(view, "NotchTransientRow(banner: banner, tint: tint)\n .transition(.opacity)\n } else {"), true,
+                        && !sourceHas(view, "NotchTransientRow(banner: banner, tint: tint, inset: inset)\n .transition(.opacity)\n } else {"), true,
                         "灵动岛接线: 横幅盖上来时歌词行常驻、只藏起来,不拆掉重建(05 章决策 101)")
             expectEqual(sourceHas(view, "if controller.hasTrack {\n cardBodyLayer\n")
                         && sourceHas(view, ".modifier(NotchCardLayerActive(active: !controller.isCollapsed))"), true,
@@ -2801,8 +2848,10 @@ func runNotchTests() {
         if let earStart = view.range(of: "private func adBreakEarIcon"),
            let earEnd = view.range(of: "private var showsAdSkipHint") {
             let ear = String(view[earStart.lowerBound ..< earEnd.lowerBound])
-            expectEqual(ear.contains("megaphone.fill"), true, "广告态契约: 左耳那枚喇叭还在(提示是加在它旁边,不是顶掉它)")
-            expectEqual(ear.contains("forward.end.fill"), true,
+            let glyphs = sourceBody("struct NotchEarAdIconGlyphs: View {", in: view)
+            expectEqual(sourceHas(ear, "NotchEarAdIconGlyphs(side: NotchMetrics.earAdIconSize(contentTopInset: controller.contentTopInset), hint: hint)")
+                        && glyphs.contains("megaphone.fill"), true, "广告态契约: 左耳那枚喇叭还在(提示是加在它旁边,不是顶掉它)")
+            expectEqual(glyphs.contains("forward.end.fill"), true,
                         "广告态契约: 提示用的是跟「跳过广告」键同一枚 forward.end.fill(同一件事不画两种)")
             expectEqual(ear.contains("accessibilityHidden(!hint)"), true,
                         "广告态契约: 带提示时这一组要念给读屏(稳态下它是唯一能知道「能跳」的地方)")
@@ -4225,7 +4274,7 @@ func runNotchTests() {
                     && sourceHas(list, "secondary.showsLyricListSecondary(in: MiniLyricsSelection.lines(all, karaoke: karaoke).lazy.map(\\.line))")
                     && !list.contains("feed.secondaryLine.showsLyricListSecondary"), true,
                     "多行歌词: 摆法按这首歌实际有没有小字算行距,不按设置里的副行")
-        expectEqual(sourceHas(v, "if showsList {\n NotchTransientHost(tint: accentOrWhite) { NotchExpandedLyricList(tint: lyricListTint) }"), true,
+        expectEqual(sourceHas(v, "if showsList {\n NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {\n NotchExpandedLyricList(tint: lyricListTint)\n }"), true,
                     "多行歌词: 列表那一格也是横幅的宿主,展开且显示列表时横幅照样看得见")
         let layerActiveBody = sourceBody("struct NotchCardLayerActive: ViewModifier", in: src("NotchCardModifiers.swift"))
         expectEqual(sourceHas(layerActiveBody, ".allowsHitTesting(active)")

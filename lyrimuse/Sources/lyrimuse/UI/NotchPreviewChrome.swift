@@ -76,9 +76,13 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var topRowLyricsWidth: CGFloat {
         let s = AppSettings.shared
         guard placement == .topRow else { return 0 }
+        let adIconWidth = isAdBreakNow
+            ? NotchEarAdIconGlyphs.width(contentTopInset: contentTopInset,
+                                         withSkipHint: YouTubeMusicAdSkipCenter.shared.adSkipAvailable)
+            : 0
         let ear = NotchLyricsWindowController.topRowEarWidth(
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
-            equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset)
+            equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)
         return NotchTopRowLyrics.fit(steadyWidth: steadyCardWidth, earWidth: ear,
                                      cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth).lyricWidth
     }
@@ -88,7 +92,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     ///
     /// 这两项比「显示歌词」更不能钉成常量:它们**同时**决定顶行怎么排
     /// (`NotchLyricsView.topRow`)和卡片宽度下限(`NotchLyricsWindowController.minEarWidth`
-    /// 要按"哪只耳朵挂音浪"留出 `EqualizerBars.width + earWaveSpacing`)。钉死的话编辑台那根
+    /// 要按"哪只耳朵挂音浪"留出 `EqualizerBars.width + equalizerSpacing`)。钉死的话编辑台那根
     /// 宽度调整条的下界会跟真窗口对不上 —— 而"设定值和真实宽度之间不许有歧义"正是这块画布
     /// 改造的出发点(见 widthValueText / `NotchLyricsWindowController.usableWidthRange`)。
     var showsEqualizer: Bool { AppSettings.shared.notchShowsEqualizer }

@@ -175,7 +175,7 @@ struct NotchLyricsView: View {
             // 见 NotchTransientHost)。
             .overlay(alignment: .top) {
                 if controller.showsBannerStrip {
-                    NotchTransientHost(tint: accentOrWhite) { Color.clear }
+                    NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: false)) { Color.clear }
                         .frame(width: controller.steadyCardWidth, height: NotchMetrics.trackDropHeight)
                         .padding(.top, controller.contentTopInset)
                         .opacity(revealContentOpacity)
@@ -334,7 +334,8 @@ struct NotchLyricsView: View {
     /// 溢出跑马灯、在宽容器里装得下就按 restingAlignment 摆,两份的字根本不在同一个 x 上。这两份若在同一段时间里都停在半透明
     /// (卡片那条尺寸弹簧驱动 opacity 时就是如此,弹簧尾巴长,中段两份都在 0.4~0.6),视觉上会把两个错位的半透明副本积分成
     /// 「一个东西斜着滑过去」,是假位移,比真平移和干脆切换都难看。曲线与时序在 `NotchCardLayerActive`。反过来,两宽相等且展开
-    /// 头部关掉时两份落点逐像素重合,那时错开会变成白闪一下,所以 `staggered` 必须按落点算、不能写死 true。
+    /// 头部关掉时两份落点逐像素重合,那时错开会变成白闪一下,所以 `staggered` 必须按落点算、不能写死 true。两份歌词行的左右内边距
+    /// 不同(`NotchMetrics.lyricRowInset`)时横向也不重合,同样要错开。
     ///
     /// 为什么是常驻 + 透明度,而不是 if/else 换视图或把行留在 VStack 里:吃满卡片宽的行会跟着卡片左沿滑(卡片从稳态宽长到展开宽时,
     /// 靠左的歌词 / 歌名一路向左滑一百多 pt,头部插进来时歌词行还同时往下滑);if/else 直接放 VStack、放进定宽 overlay 容器、只把
@@ -363,6 +364,7 @@ struct NotchLyricsView: View {
         // 两者都为零时两份逐像素重合,淡出淡入必须同步进行(错开会白闪一下);只要有一样不为零,
         // 就必须错开,否则两个错位的半透明副本会被看成「歌词斜着滑过去」。见头注那条。
         let staggered = headerHeight > 0 || controller.expandedCardWidth != controller.steadyCardWidth
+            || NotchMetrics.lyricRowInset(expanded: false) != NotchMetrics.lyricRowInset(expanded: true)
         let showsList = controller.showsExpandedLyricList
         // 必须是**显式**的 ZStack(alignment: .top),不能让 @ViewBuilder 直接吐一个 TupleView 再在外面套
         // .opacity:套了修饰符的 TupleView 是一个视图,里面几块按**居中**叠,外面 overlay 的 .top 只管这一个整体
@@ -380,21 +382,23 @@ struct NotchLyricsView: View {
             // 的注释(回归护栏:漏了展开这一档的表现是"展开后有下一句预览、却看不到正在播放的当前行")。
             // 按宽度断句只认一份歌词行的宽:稳态那份(更窄)在就报它,不在(「显示歌词」关着)才报展开那份。
             if controller.showsLyrics {
-                lyricRow(reportsWidth: reportsLineLayout)
+                lyricRow(reportsWidth: reportsLineLayout, expanded: false)
                     .frame(width: controller.steadyCardWidth, height: controller.lyricRowHeight)
                     .padding(.top, top)
                     // 换歌翻牌的歌名盖在这一行上时让开(见 body 里那条 NotchTrackDropStrip)。
                     .modifier(NotchCardLayerActive(active: !expanded && shownTrackDrop == nil, staggered: staggered))
             }
             // 开着多行歌词时展开那份歌词行让给列表,但照样建着、只是藏着(停表):「显示歌词」关着时按宽度断句报的是它。
-            lyricRow(reportsWidth: reportsLineLayout && !controller.showsLyrics)
+            lyricRow(reportsWidth: reportsLineLayout && !controller.showsLyrics, expanded: true)
                 .frame(width: controller.expandedCardWidth, height: controller.lyricRowHeight)
                 .padding(.top, top + headerHeight)
                 .modifier(NotchCardLayerActive(active: expanded && !showsList, staggered: staggered))
             // 列表那一格同样是横幅的宿主:展开那份歌词行这时藏着,横幅盖在列表上。`showsTransientBanner` 认定展开态显示得了
             // 横幅,展开态里每一种歌词那一格都得接得住。
             if showsList {
-                NotchTransientHost(tint: accentOrWhite) { NotchExpandedLyricList(tint: lyricListTint) }
+                NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {
+                    NotchExpandedLyricList(tint: lyricListTint)
+                }
                     .frame(width: controller.expandedCardWidth, height: controller.expandedLyricListHeight)
                     .padding(.top, top + headerHeight)
                     .modifier(NotchCardLayerActive(active: expanded, staggered: staggered, waitsForResize: true))
@@ -462,10 +466,13 @@ extension View {
 struct NotchTransientHost<Fallback: View>: View {
     @ObservedObject private var transients = NotchTransientCenter.shared
     let tint: Color
+    /// 横幅左右内边距,跟它盖住的那一格同一份(`NotchMetrics.lyricRowInset`)。
+    let inset: CGFloat
     @ViewBuilder let fallback: () -> Fallback
 
-    init(tint: Color, @ViewBuilder fallback: @escaping () -> Fallback) {
+    init(tint: Color, inset: CGFloat, @ViewBuilder fallback: @escaping () -> Fallback) {
         self.tint = tint
+        self.inset = inset
         self.fallback = fallback
     }
 
@@ -475,7 +482,7 @@ struct NotchTransientHost<Fallback: View>: View {
                 .modifier(NotchCardLayerActive(active: transients.banner == nil))
             ZStack {
                 if let banner = transients.banner {
-                    NotchTransientRow(banner: banner, tint: tint)
+                    NotchTransientRow(banner: banner, tint: tint, inset: inset)
                         .transition(.opacity)
                 }
             }

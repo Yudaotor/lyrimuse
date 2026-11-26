@@ -54,12 +54,18 @@ enum NotchMetrics {
     /// 展开态那一列内容(曲目信息头部、歌词行 / 多行歌词、进度条、控制键)的左右内边距。展开态顶行也收到这里,两只耳朵的外沿跟它们
     /// 对齐(`NotchChromeSource.topRowPadding`)。
     static let expandedContentInset: CGFloat = 16
+    /// 下方歌词行(连同盖在它上面的瞬态横幅)的左右内边距:稳态那份跟顶行两耳外沿对齐(`cardHorizontalPadding`),展开那份跟
+    /// 展开态那一列内容对齐(`expandedContentInset`)。两份各读各的。见 05 章决策 177。
+    static func lyricRowInset(expanded: Bool) -> CGFloat { expanded ? expandedContentInset : cardHorizontalPadding }
     /// 交给 Core `NotchCardLayout` 算卡片宽高的那几项固定尺寸。
     static let cardLayout = NotchCardLayout.Metrics(
         cardPadding: cardHorizontalPadding, contentInset: expandedContentInset, collapsedEarWidth: collapsedEarWidth,
         milestonePanelHeight: milestonePanelHeight, trackDropHeight: trackDropHeight, progressLineStrip: progressLineStrip)
     /// 耳朵里「可配模块」与外缘那簇音浪之间的间距(音浪贴哪只耳朵可配,两只耳朵都用得到)。同样要进宽度下限的账(见 `minEarWidth`)。
     static let earWaveSpacing: CGFloat = 5
+    /// 耳朵里的歌词(歌词 / 当前句 / 下一句)跟音浪之间的间距,同「中间」那一句跟耳朵模块之间的空。哪个模块用哪个间距读
+    /// `NotchEarModule.equalizerSpacing`。见 05 章决策 177。
+    static let earLyricWaveSpacing: CGFloat = NotchTopRowLyrics.earLyricGap
     /// 耳朵里那枚封面的边长(收起态右耳那枚、稳态耳朵配成「封面」时那枚,同一档)。
     ///
     /// **三处必须用这一份**:两处渲染 + 一处宽度下限(`NotchEarModule.minEarContentWidth`)。
