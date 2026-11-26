@@ -637,11 +637,11 @@ func TestCatalogCachePersistence(t *testing.T) {
 		t.Errorf("当前口径的条目应读回,got %+v ok=%v", d, ok)
 	}
 
-	col.store("A & B\n某首歌", lastfmCatalogDecision{
+	col.storeSince("A & B\n某首歌", lastfmCatalogDecision{
 		Verdict: verdictMatch, Artist: "A", Track: "某首歌(繁)",
 		Own:    &lastfmCatalogProbe{Found: false},
 		Chosen: &lastfmCatalogProbe{Found: true, MBID: "mb-a", Listeners: 3},
-	})
+	}, lastfmCatalogForgetGen.Load())
 	raw, err := os.ReadFile(lastfmCatalogPath)
 	if err != nil {
 		t.Fatal(err)

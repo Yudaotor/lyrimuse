@@ -18,6 +18,7 @@ func runLyricPluginTests() {
     lyricPluginEnableLimit()
     lyricPluginConsentLines()
     lyricPluginGuideLink()
+    lyricPluginRemovalCleanup()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -245,6 +246,31 @@ private func lyricPluginGuideLink() {
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     expectEqual(sourceHas(page, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }"#), true,
                 "编写说明: 列表页的链接按界面语言开")
+}
+
+private func lyricPluginRemovalCleanup() {
+    // 移除来源:勾了清歌词发 purge_plugin_source,没勾也要发 forget_plugin_source(歌词留着、去掉从它自报的署名学到的东西);
+    // 两个 op 引擎都认。发完歌手榜标成过期(引擎合并歌手榜用的别名是从这些署名推的)。
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let remove = sourceBody("func remove(_ id: String, purge: Bool) async {", in: store)
+    expectEqual(sourceHas(remove, #"let op = purge ? "purge_plugin_source" : "forget_plugin_source""#), true, "移除来源: 没勾清歌词也让引擎收尾")
+    expectEqual(sourceHas(remove, #"_ = await EnrichEditChannel.send(op, ["source": LyricPluginSource.sourceName(id: id)])"#), true,
+                "移除来源: 两条路都发请求")
+    let sent = remove.range(of: "EnrichEditChannel.send(op")?.lowerBound
+    let gone = remove.range(of: "try? directory.remove(id)")?.lowerBound
+    let stale = remove.range(of: "LastfmStatsService.shared.mergedArtistChartsWentStale()")?.lowerBound
+    expectEqual(sent != nil && gone != nil && stale != nil && gone! < sent! && sent! < stale!, true,
+                "移除来源: 先删目录再发请求(引擎要它撤了登记才肯做),引擎做完再让歌手榜过期")
+    let engine = lyricPluginRepoText("lyrimuse-engine/enrichedit.go")
+    expectEqual(sourceHas(engine, #"case "count_plugin_source", "purge_plugin_source", "forget_plugin_source":"#), true,
+                "移除来源: 三个 op 引擎都认")
+    let stats = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LastfmStatsService.swift")
+    let body = sourceBody("func mergedArtistChartsWentStale() {", in: stats)
+    expectEqual(sourceHas(body, #"for period in Period.allCases { fetchedAt["\(ChartKind.artists.rawValue)|\(period.rawValue)"] = nil }"#), true,
+                "歌手榜过期: 各档歌手榜的新鲜戳去掉")
+    expectEqual(sourceHas(body, "artistTracksFetched = [:]") && sourceHas(body, "if persistedStateLoaded { scheduleSnapshotSave() }"), true,
+                "歌手榜过期: 展开行一并过期,快照里的新鲜戳跟着去掉(启动时的快照还没并进来时不存)")
+    expectEqual(body.contains("charts["), false, "歌手榜过期: 榜上现有的行留着显示")
 }
 
 private func lyricPluginPrivacy() {

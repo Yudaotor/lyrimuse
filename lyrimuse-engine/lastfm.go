@@ -205,6 +205,7 @@ func lastfmScrobblerIfEnabled(cfg *config) *lastfmScrobbler {
 		// 用**只读**的那把 api_key:track.getInfo 不需要签名/session key,判定这一步不碰写凭据。
 		// 三档都建(匹配器只是读了一下缓存文件),档位在 resolveScrobbleTags 里判。
 		s.catalog = newLastfmCatalogMatcher(cfg.lastfmReadPrimaryKey())
+		residentLastfmCatalog.Store(s.catalog)
 		s.sentNPPath = lfmSentNPPath
 		s.restoreSentNowPlaying()
 	}

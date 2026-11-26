@@ -286,6 +286,11 @@ func refreshArtistSourceAliases(now time.Time) {
 	if age := now.Sub(at); !at.IsZero() && age >= 0 && age < artistSourceAliasMaxAge {
 		return
 	}
+	rebuildArtistSourceAliases(now)
+}
+
+// rebuildArtistSourceAliases 不看上次换表的时刻,当场用内存里的 enrich 缓存重算别名表。自己取 enrichMu,必须在不持有该锁时调用。
+func rebuildArtistSourceAliases(now time.Time) {
 	enrichMu.Lock()
 	samples := make([]sourceCreditSample, 0, len(enrichCache))
 	for k, e := range enrichCache {

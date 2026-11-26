@@ -281,16 +281,8 @@ func (c *lastfmCatalogMatcher) extNames(ctx context.Context, artist, track strin
 		partial = true
 	}
 	for _, n := range lyricNames {
-		// 「BTS(防弹少年团)」这种括号写法拆成括号外、括号里两个名字;整串本身不是任何人的名字,不查。
-		if outer, inner, ok := parenthesizedAlias(n); ok {
-			add(outer, identityWeak)
-			add(inner, identityWeak)
-			continue
-		}
-		add(n, identityWeak)
-		if han, latin, ok := bilingualArtistHalves(n); ok {
-			add(han, identityWeak)
-			add(latin, identityWeak)
+		for _, name := range lyricCreditCatalogNames(n) {
+			add(name, identityWeak)
 		}
 	}
 	halvesOf := aliasOf

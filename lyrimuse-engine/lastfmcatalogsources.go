@@ -66,7 +66,7 @@ func enrichLyricsWinnerArtists(artist, title string) (names []string, pending bo
 	if enrichPath == "" {
 		return nil, false
 	}
-	prefix := cleanMediaTag(artist) + "|" + normEnrichTitle(title) + "|"
+	prefix := lyricsIdentityKeyPrefix(artist, title)
 	enrichMu.Lock()
 	defer enrichMu.Unlock()
 	found := false
@@ -91,6 +91,24 @@ func enrichLyricsWinnerArtists(artist, title string) (names []string, pending bo
 		pending = true
 	}
 	return names, pending
+}
+
+// lyricsIdentityKeyPrefix:enrichLyricsWinnerArtists 找「同歌手同曲名」各条用的前缀,比的是 legacyOfEnrichKey(key)。
+func lyricsIdentityKeyPrefix(artist, title string) string {
+	return cleanMediaTag(artist) + "|" + normEnrichTitle(title) + "|"
+}
+
+// lyricCreditCatalogNames:一条歌词署名拿去编目里查的名字。「BTS(防弹少年团)」这种括号写法拆成括号外、括号里两个名字,
+// 整串本身不是任何人的名字,不查;其余是整串,双语写法再加两半。
+func lyricCreditCatalogNames(credit string) []string {
+	if outer, inner, ok := parenthesizedAlias(credit); ok {
+		return []string{outer, inner}
+	}
+	names := []string{credit}
+	if han, latin, ok := bilingualArtistHalves(credit); ok {
+		names = append(names, han, latin)
+	}
+	return names
 }
 
 // catalogLinkedNameCache:按「来源|歌手|曲名」缓存两路 id 对应查询的结果(含查空),只在内存。短期结论

@@ -186,7 +186,8 @@ final class LyricPluginStore: ObservableObject {
         refresh()
     }
 
-    /// 从名单里去掉、删整个目录;`purge` 为真时接着让引擎清掉它名下的歌词(要先去掉登记,引擎才肯清)。
+    /// 从名单里去掉、删整个目录,再让引擎收尾(要先去掉登记,引擎才肯做):`purge` 为真时清掉它名下的歌词,否则歌词留着、
+    /// 只去掉从它自报的歌手署名学到的东西。引擎合并歌手榜用的别名也是从这些署名推的,所以歌手榜跟着标成过期。
     func remove(_ id: String, purge: Bool) async {
         let features = FeatureSettingsStore.shared
         if var setting = features.lyricPlugins, setting.isOn(id) {
@@ -197,9 +198,9 @@ final class LyricPluginStore: ObservableObject {
         try? directory.remove(id)
         LyricPluginNameTable.shared.invalidate()
         refresh()
-        if purge {
-            _ = await EnrichEditChannel.send("purge_plugin_source", ["source": LyricPluginSource.sourceName(id: id)])
-        }
+        let op = purge ? "purge_plugin_source" : "forget_plugin_source"
+        _ = await EnrichEditChannel.send(op, ["source": LyricPluginSource.sourceName(id: id)])
+        LastfmStatsService.shared.mergedArtistChartsWentStale()
     }
 
     /// 它名下有几首歌的歌词;问不到引擎时 nil。

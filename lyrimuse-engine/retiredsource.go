@@ -342,6 +342,12 @@ func removeEmptiedLyricsBody(key string) {
 // decisionSidecars:判决旁路文件里的明细去掉它(decision 的规则),胜者是它的那份明细不要,
 // 两份都不要了就删文件。返回改写 / 删掉了几个文件。指纹字段不变,主缓存那一槽照样对得上。
 func (s lyricSourceScrub) decisionSidecars() int {
+	return rewriteDecisionSidecars(s.mentioned, s.sidecar)
+}
+
+// rewriteDecisionSidecars:判决旁路文件里内容过了 mentioned 预筛的逐个解出来交给 edit 改,改了的写回;两份明细都没了的删文件。
+// 返回改写 / 删掉了几个文件。
+func rewriteDecisionSidecars(mentioned func([]byte) bool, edit func(*decisionSidecar) bool) int {
 	dir := decisionSidecarDir()
 	if dir == "" {
 		return 0
@@ -358,14 +364,14 @@ func (s lyricSourceScrub) decisionSidecars() int {
 		}
 		path := filepath.Join(dir, name)
 		raw, err := os.ReadFile(path)
-		if err != nil || !s.mentioned(raw) {
+		if err != nil || !mentioned(raw) {
 			continue
 		}
 		var rec decisionSidecar
 		if json.Unmarshal(raw, &rec) != nil {
 			continue
 		}
-		if !s.sidecar(&rec) {
+		if !edit(&rec) {
 			continue
 		}
 		if rec.Latest == nil && rec.Applied == nil {
@@ -416,6 +422,14 @@ func (s lyricSourceScrub) sidecar(rec *decisionSidecar) bool {
 
 // songSharePres:同步留底里的条目照 entry 清,返回改写了几个文件。
 func (s lyricSourceScrub) songSharePres() int {
+	return rewriteSongSharePres(s.mentioned, func(e *enrichEntry) bool {
+		changed, _ := s.entry(e)
+		return changed
+	})
+}
+
+// rewriteSongSharePres:同步留底里内容过了 mentioned 预筛的逐个解出条目交给 edit 改,改了的写回。返回改写了几个文件。
+func rewriteSongSharePres(mentioned func([]byte) bool, edit func(*enrichEntry) bool) int {
 	dir := songSharePreDir()
 	names, err := os.ReadDir(dir)
 	if err != nil {
@@ -429,7 +443,7 @@ func (s lyricSourceScrub) songSharePres() int {
 		}
 		path := filepath.Join(dir, name)
 		raw, err := os.ReadFile(path)
-		if err != nil || !s.mentioned(raw) {
+		if err != nil || !mentioned(raw) {
 			continue
 		}
 		var rec songSharePre
@@ -440,7 +454,7 @@ func (s lyricSourceScrub) songSharePres() int {
 		if json.Unmarshal(rec.Entry, &e) != nil {
 			continue
 		}
-		if changed, _ := s.entry(&e); !changed {
+		if !edit(&e) {
 			continue
 		}
 		entry, err := json.Marshal(e)

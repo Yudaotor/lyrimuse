@@ -281,6 +281,7 @@ func (c *lastfmCatalogMatcher) resolve(ctx context.Context, artist, track string
 	}
 
 	key := trimmedArtist + "\n" + trimmedTrack
+	forgetGen := lastfmCatalogForgetGen.Load()
 	// 没时长时判出的 defer 挡不住这次带时长的判定(先放了 MV、再放录音室版,不能让前者的 90 天 defer 管住后者)。
 	if d, ok := c.lookup(key, time.Now(), scope); ok && !(d.Verdict == verdictDefer && d.NoDuration && durationSecs > 0) {
 		return d.Artist, orDefault(d.Track, trimmedTrack), d.Verdict == verdictMatch || d.Verdict == verdictKeep
@@ -307,7 +308,7 @@ func (c *lastfmCatalogMatcher) resolve(ctx context.Context, artist, track string
 	if d.Verdict == verdictDefer && durationSecs <= 0 {
 		d.NoDuration = true
 	}
-	c.store(key, d)
+	c.storeSince(key, d, forgetGen)
 	switch d.Verdict {
 	case verdictMatch:
 		log.Printf("lastfm catalog: %q / %q -> %q / %q (own: %s; chosen: %s; via %s)",
@@ -608,11 +609,19 @@ func (c *lastfmCatalogMatcher) lookup(key string, now time.Time, scope matchScop
 	}
 }
 
-func (c *lastfmCatalogMatcher) store(key string, d lastfmCatalogDecision) {
+// storeSince 把一条结论记进缓存并整份落盘。forgetGen 是这次判定开始时读到的 lastfmCatalogForgetGen,判定期间有结论
+// 被作废过(forgetLastfmCatalogMatches)就不存:这次判定读名字时可能还带着已经被去掉的歌词署名。取快照到写完文件
+// 整段持 lastfmCatalogStoreMu,跟作废那一步不交错。
+func (c *lastfmCatalogMatcher) storeSince(key string, d lastfmCatalogDecision, forgetGen int64) {
 	d.TS = time.Now().Unix()
 	d.V = lastfmCatalogDecisionVersion
 	d.Ext = lastfmCatalogExtVersion
 	d.Tail = lastfmCatalogTailVersion
+	lastfmCatalogStoreMu.Lock()
+	defer lastfmCatalogStoreMu.Unlock()
+	if lastfmCatalogForgetGen.Load() != forgetGen {
+		return
+	}
 	c.mu.Lock()
 	c.cache[key] = d
 	snapshot := make(map[string]lastfmCatalogDecision, len(c.cache))

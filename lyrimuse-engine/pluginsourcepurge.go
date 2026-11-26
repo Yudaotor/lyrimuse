@@ -13,14 +13,16 @@ import (
 
 // ---- 按单个插件来源清本机数据 ----
 //
-// App 删掉一个歌词源插件、用户勾了「同时清掉它取到的歌词」时用。走歌词缓存的改动通道(enrichedit.go),两个 op,请求里的
+// App 删掉一个歌词源插件、用户勾了「同时清掉它取到的歌词」时用(没勾时走 forget_plugin_source,只去掉从它自报的署名
+// 学到的东西,pluginsourceforget.go)。走歌词缓存的改动通道(enrichedit.go),两个 op,请求里的
 // source 是来源名 plugin:<id>:
 //   - count_plugin_source:只数不改,结果的 changed 是歌词来源是它的歌有几首(同步出去的手改副本不算,口径同
 //     count_manual_lock)。
 //   - purge_plugin_source:照下架源那一套清(retiredsource.go 的 lyricSourceScrub,判据换成「源名等于它」):歌词来源是它
 //     的条目整族清空、交给下次播放和补空扫描重新找;别的条目上它留下的(纯文本兜底、借来的译文、按播放器存的那份、
 //     几张源名单、选定的来源、判决里它的候选)去掉;判决旁路文件和同步留底照同样的规则清;它名下的出站状态、小时额度、
-//     近况统计一起去掉。结果的 changed 是清空了几首(跟 count 同一口径),scrubbed 是别的条目里改了几条。
+//     近况统计一起去掉;从它自报的署名学到、落在别处的东西照 forget_plugin_source 那样去掉(forgetLearnedFromCredits)。
+//     结果的 changed 是清空了几首(跟 count 同一口径),scrubbed 是别的条目里改了几条。
 //
 // 只收 plugin:<合规的插件 id>,别的源名(内置的、下架的、本机类的)一律拒绝(not_plugin_source)。这个来源在这份引擎里
 // 还登记着(装着、开着)时也拒绝(source_active):清完下一首又会从它那里取回来。常驻进程判之前先把设置和插件目录重读
@@ -60,7 +62,7 @@ func pluginSourceSongsLocked(source string) int {
 	return n
 }
 
-// applyPluginSourceEdit 执行 count_plugin_source / purge_plugin_source。
+// applyPluginSourceEdit 执行 count_plugin_source / purge_plugin_source / forget_plugin_source。
 func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 	res := enrichEditResult{ID: req.ID}
 	refuse := func(code, detail string) enrichEditResult {
@@ -83,10 +85,14 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 	if lyricProviders().descriptor(source) != nil {
 		return refuse(enrichEditErrSourceActive, fmt.Sprintf("%s: %s is still installed and switched on", req.Op, source))
 	}
+	if req.Op == "forget_plugin_source" {
+		return forgetPluginSourceCredit(req, source)
+	}
 	scrub := pluginSourceScrub(source)
 	var resetKeys, exports []string
 	songs, scrubbed := 0, 0
 	enrichMu.Lock()
+	credits := pluginSourceCreditsLocked(source)
 	for k, e := range enrichCache {
 		before := e
 		changed, reset := scrub.entry(&e)
@@ -139,9 +145,11 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 	budget := forgetPluginSourceState(source)
 	budget = forgetSourceBudgetFile(configFilePath(clientName+"-source-budget.json"), source) || budget
 	stats := forgetLyricSourceStats(scrub)
+	catalog := forgetLearnedFromCredits(credits)
 	log.Printf("plugin source purge: %s: reset %d entries (%d songs) for a new match, scrubbed %d, removed %d lyrics files; "+
-		"rewrote %d decision files and %d sync snapshots; hourly budget record removed: %v, stats removed: %v",
-		source, len(resetKeys), songs, scrubbed, files, sidecars, pres, budget, stats)
+		"rewrote %d decision files and %d sync snapshots; hourly budget record removed: %v, stats removed: %v; "+
+		"dropped %d Last.fm catalog decisions",
+		source, len(resetKeys), songs, scrubbed, files, sidecars, pres, budget, stats, catalog)
 	if saveErr != nil && enrichNotify == nil {
 		// 一次性子命令:进程一退,内存里的改动就没了。
 		res.Error = saveErr.Error()

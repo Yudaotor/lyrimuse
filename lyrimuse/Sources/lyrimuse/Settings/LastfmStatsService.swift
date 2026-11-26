@@ -4731,6 +4731,17 @@ final class LastfmStatsService: ObservableObject {
         if startNow { startArtistTracks(period: p, names: entries.map(\.name), full: full) }
     }
 
+    /// 引擎合并歌手榜用的证据变了(移除自定义歌词来源时,从它自报的署名推出来的歌手别名没了):各档歌手榜和展开行
+    /// 标成过期,下次显示(refreshChart / loadArtistTracks)时重取,不等新鲜期过完;快照里的新鲜戳一并去掉。
+    /// 榜上现有的行留着显示。启动时的快照还没并进来时不存快照:这一刻存下去的是一份空的。
+    func mergedArtistChartsWentStale() {
+        for period in Period.allCases {
+            fetchedAt["\(ChartKind.artists.rawValue)|\(period.rawValue)"] = nil
+        }
+        artistTracksFetched = [:]
+        if persistedStateLoaded { scheduleSnapshotSave() }
+    }
+
     private func artistTracksFresh(_ p: String, names: [String], full: Bool) -> Bool {
         guard let last = artistTracksFetched[p], last.full || !full, artistTracks[p] != nil,
               Set(names).isSubset(of: last.names) else { return false }
