@@ -1450,7 +1450,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au 
 ### Mise à jour du logiciel › Réglages de mise à jour
 
 - **Vérifier automatiquement** : Recherche une nouvelle version une fois par jour
-- **Télécharger et installer automatiquement** : Téléchargement en arrière-plan, installation à la fermeture de Lyrimuse
+- **Télécharger et installer automatiquement** : Téléchargement en arrière-plan, installation quand vous êtes absent
 - **Mises à jour bêta** : Préversions, parfois instables
 
 ### À propos › Mises à jour et aide

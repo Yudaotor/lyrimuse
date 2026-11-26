@@ -39,6 +39,8 @@ final class MenuBarStatusItem: NSObject {
     /// 悬停三键那一层(见 MenuBarHoverControlsView 头注)。默认隐藏,
     /// 只在接管时露出来;它同时是 hover 事件的收口(tracking area 的 owner)。
     private let hoverControls = MenuBarHoverControlsView()
+    /// 下好的更新放满一天还没装时右上角的小圆点。
+    private let updateDot = MenuBarUpdateDot()
     /// 「菜单栏正中」那一档的窗口(见 MenuBarCenterLyrics 头注)。用着时状态栏这一格只留图标。
     private let centerLyrics = MenuBarCenterLyrics()
 
@@ -87,6 +89,9 @@ final class MenuBarStatusItem: NSObject {
                 guard let self else { return }
                 for label in [self.scrollingLabel] + self.centerLyrics.labels { label.systemColorsDidChange() }
             }.store(in: &cancellables)
+        SoftwareUpdateBadge.shared.$reminderDue.removeDuplicates()
+            .sink { [weak self] due in self?.updateDot.isHidden = !due }
+            .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)
             .sink { [weak self] note in
                 guard let self, let window = note.object as? NSWindow,
@@ -533,6 +538,7 @@ final class MenuBarStatusItem: NSObject {
         liveIconView.frame = button.bounds
         liveIconView.autoresizingMask = [.width, .height]
         button.addSubview(liveIconView)
+        updateDot.attach(to: button)
         // 悬停三键那一层**加在最后** = z 序最上。前两层是互斥的歌词层/图标层,这一层跟它们
         // 不是同一维度:接管时那两层被 clear 掉,它自己露出来画三个键。
         hoverControls.removeFromSuperview()
@@ -605,6 +611,8 @@ final class MenuBarStatusItem: NSObject {
     private var panelIsOpen = false
     /// 给 `debug/state` 和 `debug/restore` 读。
     var isPanelOpen: Bool { panelIsOpen }
+    /// 更新提醒的圆点此刻挂在按钮上、没隐藏(`debug/state` 用)。
+    var updateDotShown: Bool { !updateDot.isHidden && updateDot.superview != nil }
     /// 右键菜单 / 首次「⌘ 拖拽」提示气泡开着没有。跟面板同一个理由:它们都锚在状态栏按钮上,开着期间
     /// 重建会把锚拆掉。右键菜单借 performClick 弹出、追踪循环里 GCD 主队列照样会跑,推迟的重建
     /// (pendingRefresh 走 asyncAfter)不挡就会在菜单开着时落地。

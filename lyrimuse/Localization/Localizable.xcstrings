@@ -124457,97 +124457,97 @@
         }
       }
     },
-    "在后台下载，退出 Lyrimuse 时安装" : {
+    "在后台下载，空闲时自动安装" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lädt im Hintergrund und installiert beim Beenden von Lyrimuse"
+            "value" : "Lädt im Hintergrund und installiert, wenn du nicht am Mac bist"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Downloads in the background and installs when you quit Lyrimuse"
+            "value" : "Downloads in the background and installs when you’re away"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se descarga en segundo plano y se instala al salir de Lyrimuse"
+            "value" : "Se descarga en segundo plano y se instala cuando no estás usando el Mac"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Téléchargement en arrière-plan, installation à la fermeture de Lyrimuse"
+            "value" : "Téléchargement en arrière-plan, installation quand vous êtes absent"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बैकग्राउंड में डाउनलोड करता है और Lyrimuse बंद करने पर इंस्टॉल करता है"
+            "value" : "बैकग्राउंड में डाउनलोड करता है और आपके दूर रहने पर इंस्टॉल करता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scarica in background e installa quando esci da Lyrimuse"
+            "value" : "Scarica in background e installa quando non usi il Mac"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バックグラウンドでダウンロードし、Lyrimuseの終了時にインストールします"
+            "value" : "バックグラウンドでダウンロードし、使っていないときにインストールします"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "백그라운드에서 다운로드하고 Lyrimuse를 종료할 때 설치합니다"
+            "value" : "백그라운드에서 다운로드하고 사용하지 않을 때 설치합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baixa em segundo plano e instala quando você encerra o Lyrimuse"
+            "value" : "Baixa em segundo plano e instala quando você está ausente"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Загружает в фоне и устанавливает при выходе из Lyrimuse"
+            "value" : "Загружает в фоне и устанавливает, когда вы отойдёте"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ดาวน์โหลดเบื้องหลังและติดตั้งเมื่อออกจาก Lyrimuse"
+            "value" : "ดาวน์โหลดเบื้องหลังและติดตั้งเมื่อคุณไม่ได้ใช้งาน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arka planda indirir, Lyrimuse’dan çıktığınızda yükler"
+            "value" : "Arka planda indirir, bilgisayardan uzaktayken yükler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Викачує у фоні й інсталює, коли ви завершуєте Lyrimuse"
+            "value" : "Викачує у фоні й інсталює, коли ви відійдете"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tải về trong nền, cài đặt khi thoát Lyrimuse"
+            "value" : "Tải về trong nền, cài đặt khi bạn không dùng máy"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在背景下載，結束 Lyrimuse 時安裝"
+            "value" : "在背景下載，閒置時自動安裝"
           }
         }
       }
@@ -336894,6 +336894,309 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Music 的搜尋介面傳回了無法識別的內容（介面可能已變更），並非這首歌曲無歌詞，通常將在後續版本中修復"
+          }
+        }
+      }
+    },
+    "将在空闲时自动安装" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird automatisch installiert, wenn du nicht am Mac bist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Will install automatically when you’re away"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se instalará automáticamente cuando no estés usando el Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation automatique quand vous êtes absent"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके दूर रहने पर अपने-आप इंस्टॉल होगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrà installato automaticamente quando non usi il Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使っていないときに自動でインストールします"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용하지 않을 때 자동으로 설치됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Será instalada automaticamente quando você estiver ausente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Установится автоматически, когда вы отойдёте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จะติดตั้งอัตโนมัติเมื่อคุณไม่ได้ใช้งาน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilgisayardan uzaktayken otomatik yüklenecek"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інсталюється автоматично, коли ви відійдете"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sẽ tự động cài đặt khi bạn không dùng máy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将在空闲时自动安装"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將在閒置時自動安裝"
+          }
+        }
+      }
+    },
+    "新版本 %@ 已下载好" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ ist bereit zur Installation"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ is ready to install"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ está listo para instalar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ est prêt à être installé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ इंस्टॉल के लिए तैयार है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ è pronto da installare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョン%@のダウンロードが完了しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 버전 %@ 다운로드 완료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ está pronto para instalar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ готов к установке"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ พร้อมติดตั้งแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ yüklenmeye hazır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lyrimuse %@ готовий до інсталяції"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã tải về Lyrimuse %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本 %@ 已下载好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本 %@ 已下載好"
+          }
+        }
+      }
+    },
+    "点按此处更新" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke zum Aktualisieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to update"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic para actualizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez pour mettre à jour"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट करने के लिए क्लिक करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic per aggiornare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックしてアップデート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클릭하여 업데이트"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique para atualizar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите, чтобы обновить"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลิกที่นี่เพื่ออัปเดต"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncellemek için tıklayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Натисніть, щоб оновити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bấm vào đây để cập nhật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按此处更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下此處更新"
           }
         }
       }

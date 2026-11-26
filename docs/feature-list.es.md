@@ -1450,7 +1450,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 352 en total. Esc
 ### Actualización de software › Ajustes de actualización
 
 - **Comprobar automáticamente**: Busca una nueva versión una vez al día
-- **Descargar e instalar automáticamente**: Se descarga en segundo plano y se instala al salir de Lyrimuse
+- **Descargar e instalar automáticamente**: Se descarga en segundo plano y se instala cuando no estás usando el Mac
 - **Actualizaciones beta**: Versiones preliminares; pueden ser inestables
 
 ### Acerca de › Actualizaciones y ayuda

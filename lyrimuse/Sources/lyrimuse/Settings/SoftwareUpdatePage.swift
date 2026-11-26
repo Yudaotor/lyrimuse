@@ -112,7 +112,9 @@ struct SoftwareUpdatePage: View {
                 .foregroundStyle(.red)
         case .idle:
             if let item {
-                if updater.installOnQuit {
+                if updater.autoInstallArmed {
+                    secondaryLine(L10n.t("将在空闲时自动安装"))
+                } else if updater.installOnQuit {
                     secondaryLine(L10n.t("将在退出 Lyrimuse 时安装"))
                 } else if item.downloaded {
                     secondaryLine(L10n.t("已下载，可安装"))
@@ -273,9 +275,9 @@ struct SoftwareUpdatePage: View {
                 ))
             }
             CardDivider()
-            // 自动下好的包在 dismiss 后由 Sparkle 在退出时装(见 SparkleUpdaterManager 的 installOnQuit)。
+            // 自动下好的包由 SparkleUpdaterManager 挑空闲时装好重启,退出时 Sparkle 也会装(见那边「自己挑时机装」)。
             SettingsRow(icon: "arrow.down.circle", title: L10n.t("自动下载并安装"),
-                        subtitle: L10n.t("在后台下载，退出 Lyrimuse 时安装")) {
+                        subtitle: L10n.t("在后台下载，空闲时自动安装")) {
                 Toggle("", isOn: Binding(
                     get: { updater.automaticallyDownloadsUpdates },
                     set: { updater.automaticallyDownloadsUpdates = $0 }

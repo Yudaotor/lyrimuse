@@ -935,7 +935,7 @@
 "在其他设备上播放，Last.fm 已收到" = "Đang phát trên thiết bị khác, Last.fm đã nhận";
 "在列表中显示" = "Hiện trong danh sách";
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Hiện biểu tượng Lyrimuse trong Control Strip, chạm để mở lời";
-"在后台下载，退出 Lyrimuse 时安装" = "Tải về trong nền, cài đặt khi thoát Lyrimuse";
+"在后台下载，空闲时自动安装" = "Tải về trong nền, cài đặt khi bạn không dùng máy";
 "在后台重新评估，可能换用更合适的版本" = "Đánh giá lại trong nền, có thể đổi sang bản phù hợp hơn";
 "在外部编辑器中编辑歌词" = "Sửa lời trong trình soạn thảo ngoài";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Mở bằng tác vụ “Mở URL X-Callback” trong Phím tắt; tên bài hát, nghệ sĩ, album và lời hiện tại sẽ được trả về dưới dạng tham số";
@@ -1074,6 +1074,7 @@
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Ảnh bìa động và bộ nhớ đệm tra cứu trực tuyến sẽ bị xóa, Lyrimuse khởi động lại ngay và lấy lại khi cần; cài đặt, lời và lịch sử nghe không bị ảnh hưởng";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Xóa mọi thông tin đăng nhập tài khoản, khóa và cài đặt trên máy Mac này; hướng dẫn thiết lập sẽ hiện lại ở lần mở tiếp theo. Bản sao lưu và tệp đã xuất không bị ảnh hưởng. Nếu chưa có bản sao lưu, hãy sao lưu trước";
 "将听歌报告推送到手机、群聊或自建服务" = "Gửi báo cáo nghe nhạc đến điện thoại, nhóm chat hoặc dịch vụ riêng của bạn";
+"将在空闲时自动安装" = "Sẽ tự động cài đặt khi bạn không dùng máy";
 "将在退出 Lyrimuse 时安装" = "Sẽ cài đặt khi thoát Lyrimuse";
 "将完整的决策记录拷贝到剪贴板（纯文本）" = "Sao chép toàn bộ bản ghi quyết định vào bảng nhớ tạm (văn bản thuần)";
 "将导入 %@" = "Sẽ nhập %@";
@@ -1676,6 +1677,7 @@
 "新歌手名单" = "Tên nghệ sĩ mới";
 "新歌手数" = "Số nghệ sĩ mới";
 "新添加的渠道会自动勾上" = "Kênh mới thêm được tự động chọn";
+"新版本 %@ 已下载好" = "Đã tải về Lyrimuse %@";
 "方向" = "Hướng";
 "方糖 · 服务通知" = "Fangtang · Thông báo dịch vụ";
 "方糖 · 消息详情" = "ServerChan · Chi tiết tin nhắn";
@@ -2393,6 +2395,7 @@
 "点按查看当天收听最多的歌曲" = "Bấm để xem các bài nghe nhiều nhất trong ngày đó";
 "点按此处前往设置查看" = "Bấm vào đây để xem trong Cài đặt";
 "点按此处前往设置重新连接" = "Bấm vào đây để kết nối lại trong Cài đặt";
+"点按此处更新" = "Bấm vào đây để cập nhật";
 "点按此处查看受影响的播放器" = "Bấm vào đây để xem các trình phát bị ảnh hưởng";
 "热力图、收听时段、那年今日" = "Bản đồ nhiệt, giờ nghe và Ngày này năm xưa";
 "版本" = "Phiên bản";

@@ -19,9 +19,15 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "update
 // SUFeedURL 仍决定要不要做周期性后台检查、读哪份 appcast。
 //
 // 页面那半边的状态机(`flow` / `pendingItem` / 攥着的 reply 闭包)见下面「软件更新页」一节;要点是**谁在等**:
-//   - 周期检查(没人在页面上等)发现更新 → 记下来给侧栏 / 页面显示,立刻 dismiss 让 Sparkle 收工;
+//   - 周期检查(没人在页面上等)发现还没下的更新 → 记下来给侧栏 / 页面显示,立刻 dismiss 让 Sparkle 收工;
+//     发现已经下好的 → 不 dismiss,答复攥着当「现在就装」的把手(见下面「自己挑时机装」);
 //   - 页面上点「检查更新」→ 找到后攥着 reply,「立即更新」才答 install,窗口关掉答 dismiss;
 //   - 页面上点「立即更新 / 立即重启」而手里没有 reply(周期检查早就 dismiss 过)→ 再发一次检查,找到时自动答 install。
+//
+// 自己挑时机装:Sparkle 后台下好之后问 `willInstallUpdateOnQuit`,我们接管(答 true)并攥着它给的
+// immediateInstallationBlock;周期检查交来已下好的更新时攥着答复。两种都存成 `installHandle`,没在放歌、碰上锁屏 /
+// 屏保 / 刚唤醒 / 闲置时用它装好重启(判决在 Core `UpdateAutoInstall`,盯现状的是 `UpdateAutoInstallMonitor`);
+// 「立即更新 / 立即重启」也直接用它。下好放满一天还没装:菜单栏图标加圆点、每一版发一条通知。见 15 章决策 137。
 //
 // updaterDelegate 自接一个只**记状态**的桥(UpdaterDelegateBridge):Sparkle
 // 发现/下载完/用户跳过/开始安装时把结论写进 `availableUpdate`,给菜单栏面板底栏那一格
@@ -111,6 +117,59 @@ final class SparkleUpdaterManager: ObservableObject {
     /// 重启后 Sparkle 报「刚才那一版装好了」时记下当前版本,页面说一句「已更新到 X」;只在这一次进程内有效。
     @Published private(set) var updatedToVersion: String?
 
+    // MARK: - 自己挑时机装、提醒
+
+    /// 「现在就装」的把手。`immediate` 是 willInstallUpdateOnQuit 给的 block(装不成时可以再调);`reply` 是周期检查交来
+    /// 已下好的更新时攥着的答复(只能答一次)。
+    private struct InstallHandle {
+        enum Kind { case immediate, reply }
+        let version: String
+        let kind: Kind
+        let run: () -> Void
+    }
+    private var installHandle: InstallHandle?
+    private let autoInstall = UpdateAutoInstallMonitor()
+    /// 用过一次把手、App 没退:这一版不再自己装(免得每分钟重试),只留按钮和提醒。
+    private var autoInstallFailed = false
+    /// 页面上点了「立即更新」、Sparkle 还在下:下完那一步直接答 install,不再停在「下完待装」等第二次点。
+    private var installRequestedFromPage = false
+    /// 下好放满一天还没装:菜单栏图标的圆点(经 `SoftwareUpdateBadge`)。
+    @Published private(set) var reminderDue = false
+    /// 通知中心里还留着的那条提醒(`debug/state` 回读用)。
+    private var deliveredReminders: [String] = []
+
+    /// 机器状态,`settings:` 前缀不随配置导出。遥测读 `pendingSince` / `reminderNotifiedVersion` / `lastInstall`。
+    enum UpdateKeys {
+        static let pendingVersion = "settings:updatePendingVersion"
+        static let pendingSince = "settings:updatePendingSince"
+        static let reminderNotifiedVersion = "settings:updateReminderNotifiedVersion"
+        static let lastInstallVersion = "settings:updateLastInstallVersion"
+        static let lastInstallTrigger = "settings:updateLastInstallTrigger"
+        static let lastInstallAt = "settings:updateLastInstallAt"
+        /// 装好重启后马上在后台再查一次:待装的那版不一定是最新的(Sparkle 接着装的是早先准备好的那一版)。
+        static let recheckOnLaunch = "settings:updateRecheckOnLaunch"
+        /// 从设置页点的「立即更新」:重启后把设置窗口翻回「软件更新」页。值 front / invisible。
+        static let reopenSettings = "settings:updateReopenSettings"
+    }
+
+    /// 已下好、还没装的那一版从什么时候起待装;没有待装的为 nil。
+    var pendingSince: Date? {
+        guard pendingItem?.downloaded == true else { return nil }
+        return UserDefaults.standard.object(forKey: UpdateKeys.pendingSince) as? Date
+    }
+    /// 已经发过提醒通知的那一版。
+    var reminderNotifiedVersion: String? { UserDefaults.standard.string(forKey: UpdateKeys.reminderNotifiedVersion) }
+    /// 最近一次用把手装的版本、原因(`UpdateAutoInstall.Trigger` 的原始值)、时刻;重启后照样读得到。
+    var lastInstall: (version: String, trigger: String, at: Date)? {
+        let d = UserDefaults.standard
+        guard let version = d.string(forKey: UpdateKeys.lastInstallVersion),
+              let trigger = d.string(forKey: UpdateKeys.lastInstallTrigger),
+              let at = d.object(forKey: UpdateKeys.lastInstallAt) as? Date else { return nil }
+        return (version, trigger, at)
+    }
+    /// 手里有把手、「自动下载并安装」开着:页面说「将在不放歌时自动安装」。
+    var autoInstallArmed: Bool { installHandle != nil && !autoInstallFailed && automaticallyDownloadsUpdates }
+
     /// Sparkle 现在接不接受一次新检查(有会话在跑就不接受)。
     var canCheckForUpdates: Bool { updater.canCheckForUpdates }
 
@@ -167,8 +226,13 @@ final class SparkleUpdaterManager: ObservableObject {
     /// 「立即更新」/「立即重启」。手里有 Sparkle 在等的 reply 就直接答 install;没有(周期检查早就 dismiss 过了)
     /// 就再发一次检查,found 里按 `.install` 意图自动答 —— 已经下好的包 Sparkle 会直接进安装。
     func installPendingUpdate() {
+        if installHandle != nil {
+            install(trigger: .manual)
+            return
+        }
         if let reply = foundReply {
             foundReply = nil
+            installRequestedFromPage = pendingItem?.downloaded != true
             flow = pendingItem?.downloaded == true ? .readyToInstall : .downloading(received: 0, expected: nil)
             reply(.install)
             return
@@ -181,6 +245,100 @@ final class SparkleUpdaterManager: ObservableObject {
         guard SoftwareUpdateCheckRules.startsCheck(flow: flow, holdingReply: holdingReply, canCheck: canCheckForUpdates)
         else { return }
         beginPageCheck(.install)
+    }
+
+    /// 用把手装好重启。先把原因、要不要重启后再查一次、要不要翻回设置页记下来(进程马上就没了)。
+    private func install(trigger: UpdateAutoInstall.Trigger) {
+        guard let handle = installHandle else { return }
+        logger.notice("installing \(handle.version, privacy: .public) trigger=\(trigger.rawValue, privacy: .public)")
+        let defaults = UserDefaults.standard
+        defaults.set(handle.version, forKey: UpdateKeys.lastInstallVersion)
+        defaults.set(trigger.rawValue, forKey: UpdateKeys.lastInstallTrigger)
+        defaults.set(Date(), forKey: UpdateKeys.lastInstallAt)
+        if automaticallyChecksForUpdates { defaults.set(true, forKey: UpdateKeys.recheckOnLaunch) }
+        if trigger == .manual, let mode = Self.settingsReopenMode() {
+            defaults.set(mode, forKey: UpdateKeys.reopenSettings)
+        } else {
+            defaults.removeObject(forKey: UpdateKeys.reopenSettings)
+        }
+        isInstallingUpdate = true
+        autoInstall.stop()
+        switch handle.kind {
+        case .reply:
+            installHandle = nil
+            flow = .readyToInstall
+        case .immediate:
+            flow = .installing(applicationTerminated: false)
+        }
+        handle.run()
+        // 正常情况下 Sparkle 这就让 App 退出、装好再开;两分钟后还活着说明没装成,收回「正在安装」,这一版不再自己装。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
+            guard let self, self.isInstallingUpdate, self.installHandle?.version == handle.version else { return }
+            logger.error("install of \(handle.version, privacy: .public) did not relaunch the app")
+            self.isInstallingUpdate = false
+            self.autoInstallFailed = true
+            if case .installing = self.flow { self.flow = .idle }
+            self.autoInstall.start()
+        }
+    }
+
+    /// 设置窗口开着时重启后怎么翻回来:隐身压着的(`invisible=1` 开的)照样隐身。没开着为 nil。
+    private static func settingsReopenMode() -> String? {
+        guard let window = NSApp.windows.first(where: {
+            $0.isVisible && $0.identifier?.rawValue.hasPrefix("com_apple_SwiftUI_Settings_window") == true
+        }) else { return nil }
+        return WindowActivation.isHidden(window) ? "invisible" : "front"
+    }
+
+    /// 接住一个「现在就装」的把手:记待装起始时刻、开始盯时机。
+    private func hold(_ handle: InstallHandle) {
+        installHandle = handle
+        autoInstallFailed = false
+        installOnQuit = true
+        availableUpdate = AvailableUpdate(version: handle.version, downloaded: true)
+        recordPending(version: handle.version)
+        logger.notice("holding install of \(handle.version, privacy: .public) kind=\(String(describing: handle.kind), privacy: .public)")
+        autoInstall.start()
+    }
+
+    private func recordPending(version: String) {
+        let defaults = UserDefaults.standard
+        let since = UpdateAutoInstall.pendingSince(version: version,
+                                                   storedVersion: defaults.string(forKey: UpdateKeys.pendingVersion),
+                                                   storedSince: defaults.object(forKey: UpdateKeys.pendingSince) as? Date,
+                                                   now: Date())
+        defaults.set(version, forKey: UpdateKeys.pendingVersion)
+        defaults.set(since, forKey: UpdateKeys.pendingSince)
+        if !autoInstall.isRunning { autoInstall.start() }
+        refreshReminder()
+    }
+
+    /// 没有待装的了(装好、已是最新、会话没了):收掉把手、待装时刻、提醒。
+    private func clearPending() {
+        installHandle = nil
+        autoInstall.stop()
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: UpdateKeys.pendingVersion)
+        defaults.removeObject(forKey: UpdateKeys.pendingSince)
+        refreshReminder()
+        SoftwareUpdateReminder.withdraw()
+    }
+
+    /// 圆点按时刻重算;到了时候、这一版还没发过通知就发一条。
+    private func refreshReminder() {
+        let now = Date()
+        let since = pendingSince
+        let due = UpdateAutoInstall.reminderDue(pendingSince: since, now: now)
+        if reminderDue != due { reminderDue = due }
+        if SoftwareUpdateBadge.shared.reminderDue != due { SoftwareUpdateBadge.shared.reminderDue = due }
+        guard let version = pendingItem?.version,
+              UpdateAutoInstall.shouldNotify(version: version, pendingSince: since,
+                                             notifiedVersion: reminderNotifiedVersion, now: now) else { return }
+        UserDefaults.standard.set(version, forKey: UpdateKeys.reminderNotifiedVersion)
+        Task {
+            await SoftwareUpdateReminder.deliver(version: version)
+            deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
+        }
     }
 
     /// 「退出时安装」:包已经下好,Sparkle 在 App 退出时装(dismiss 在这一步的语义,见 SPUUserDriver.h)。
@@ -240,11 +398,43 @@ final class SparkleUpdaterManager: ObservableObject {
 
     /// `debug/state` 的 softwareUpdate 一节:页面进行态、显示的版本、手里有没有攥着 Sparkle 的答复。
     var debugState: [String: Any] {
-        ["flow": String(describing: flow),
-         "pendingVersion": pendingItem?.version as Any? ?? NSNull(),
-         "holdingReply": holdingReply,
-         "installOnQuit": installOnQuit,
-         "canCheck": canCheckForUpdates]
+        let last = lastInstall
+        return ["flow": String(describing: flow),
+                "pendingVersion": pendingItem?.version as Any? ?? NSNull(),
+                "holdingReply": holdingReply,
+                "installOnQuit": installOnQuit,
+                "canCheck": canCheckForUpdates,
+                "appVersion": Self.appVersionString,
+                "installHandle": installHandle.map { "\($0.version):\(String(describing: $0.kind))" } ?? NSNull(),
+                "autoInstallArmed": autoInstallArmed,
+                "autoInstallFailed": autoInstallFailed,
+                "pendingSince": pendingSince.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
+                "reminderDue": reminderDue,
+                "reminderNotifiedVersion": reminderNotifiedVersion ?? NSNull(),
+                "deliveredReminders": deliveredReminders,
+                "lastInstall": last.map { ["version": $0.version, "trigger": $0.trigger,
+                                           "at": ISO8601DateFormatter().string(from: $0.at)] } ?? NSNull(),
+                "autoInstall": autoInstall.debugState]
+    }
+
+    /// `debug/update-autoinstall`:模拟时机、把待装时刻往前拨、后台检查一次、按「立即更新」。
+    func debugAutoInstall(_ action: LyrimuseDeepLink.UpdateAutoInstallDebug) {
+        logger.notice("debug auto-install: \(String(describing: action), privacy: .public)")
+        switch action {
+        case let .simulate(simulation):
+            autoInstall.simulation = simulation
+        case let .pendingHours(hours):
+            guard pendingItem?.downloaded == true else { return }
+            UserDefaults.standard.set(Date().addingTimeInterval(-hours * 3600), forKey: UpdateKeys.pendingSince)
+            refreshReminder()
+        case .check:
+            updater.checkForUpdatesInBackground()
+        case .install:
+            installPendingUpdate()
+        }
+        Task {
+            deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
+        }
     }
 
     /// 把设置窗口翻到「软件更新」页并叫出来(信箱 + subject 两条路,见 AppActions.requestSettings)。
@@ -287,6 +477,7 @@ final class SparkleUpdaterManager: ObservableObject {
             switch pageIntent {
             case .install:
                 pageIntent = .none
+                installRequestedFromPage = !downloaded
                 flow = downloaded ? .readyToInstall : .downloading(received: 0, expected: nil)
                 reply(.install)
             case .check:
@@ -295,11 +486,14 @@ final class SparkleUpdaterManager: ObservableObject {
                 // 攥着不答:页面上「立即更新」才答 install,窗口关掉答 dismiss。
                 foundReply = reply
             case .none:
-                // 周期检查,没人在页面上等:记下来给侧栏 / 页面显示,立刻 dismiss 让 Sparkle 结束这一轮。
-                // 自动下载开着时 stage 已是 downloaded,dismiss 之后 Sparkle 会在退出时装,页面据 installOnQuit 说明。
+                // 周期检查,没人在页面上等:记下来给侧栏 / 页面显示。已经下好的不 dismiss,答复攥着当「现在就装」的
+                // 把手,时机到了或点「立即重启」时答 install(见 15 章决策 137);还没下的立刻 dismiss 让 Sparkle 结束这一轮。
                 flow = .idle
-                if downloaded { installOnQuit = true }
-                reply(.dismiss)
+                if downloaded {
+                    hold(InstallHandle(version: next.version, kind: .reply) { reply(.install) })
+                } else {
+                    reply(.dismiss)
+                }
             }
         case .releaseNotes(let download):
             guard var item = pendingItem else { return }
@@ -316,9 +510,11 @@ final class SparkleUpdaterManager: ObservableObject {
             pendingItem = nil
             installOnQuit = false
             flow = .idle
+            clearPending()
             acknowledge()
         case .failed(let error, let acknowledge):
             clearSessionClosures()
+            installRequestedFromPage = false
             pageIntent = .none
             flow = .failed(message: error.localizedDescription)
             acknowledge()
@@ -341,9 +537,20 @@ final class SparkleUpdaterManager: ObservableObject {
         case .extractionProgress(let progress):
             flow = .extracting(progress: progress)
         case .readyToInstall(let reply):
-            readyReply = reply
             pendingItem?.downloaded = true
             installOnQuit = false
+            if let version = pendingItem?.version { recordPending(version: version) }
+            if installRequestedFromPage {
+                // 页面上点的是「立即更新」:下完直接装,不停在「下完待装」。
+                installRequestedFromPage = false
+                if let mode = Self.settingsReopenMode() {
+                    UserDefaults.standard.set(mode, forKey: UpdateKeys.reopenSettings)
+                }
+                flow = .readyToInstall
+                reply(.install)
+                return
+            }
+            readyReply = reply
             flow = .readyToInstall
         case .installing(let applicationTerminated, let retry):
             retryTerminating = retry
@@ -355,9 +562,13 @@ final class SparkleUpdaterManager: ObservableObject {
             pendingItem = nil
             installOnQuit = false
             flow = .idle
+            clearPending()
             acknowledge()
         case .dismissed:
             clearSessionClosures()
+            installRequestedFromPage = false
+            // 攥着的答复随这一轮会话作废;willInstallUpdateOnQuit 给的 block 不走这里,留着。
+            if installHandle?.kind == .reply { installHandle = nil }
             if case .installing = flow { return }
             // 出错时 Sparkle 在我们 acknowledge 之后会异步再调一次 dismissUpdateInstallation
             // (SPUUIBasedUpdateDriver._abortUpdateWithError):不拦的话「更新失败」和「重试」刚显示就被
@@ -437,6 +648,80 @@ final class SparkleUpdaterManager: ObservableObject {
             Task { await refreshBetaFeed(force: false) }
         }
         refreshBadge() // 预览钩子在这一刻就生效(见 previewItem)
+        bridge.installOnQuitHandler = { [weak self] item, install in
+            guard let self else { return false }
+            return self.takeOverInstall(item: item, install: install)
+        }
+        autoInstall.autoInstallEnabled = { [weak self] in self?.automaticallyDownloadsUpdates ?? false }
+        autoInstall.canInstall = { [weak self] in
+            guard let self else { return false }
+            return self.installHandle != nil && !self.autoInstallFailed && !self.isInstallingUpdate
+        }
+        autoInstall.onInstall = { [weak self] trigger in self?.install(trigger: trigger) }
+        autoInstall.onTick = { [weak self] in self?.refreshReminder() }
+        afterLaunch()
+    }
+
+    /// Sparkle 后台下好、问要不要接管安装:接管,攥着它给的 block(见文件头注「自己挑时机装」)。
+    private func takeOverInstall(item: SUAppcastItem, install: @escaping () -> Void) -> Bool {
+        var next = SoftwareUpdateItem(appcastItem: item, downloaded: true)
+        if next.notesHTML == nil, let kept = pendingItem, kept.version == next.version {
+            next.notesHTML = kept.notesHTML
+            next.notesArePlainText = kept.notesArePlainText
+        }
+        pendingItem = next
+        updatedToVersion = nil
+        hold(InstallHandle(version: next.version, kind: .immediate, run: install))
+        return true
+    }
+
+    /// 启动时:上次装的那版已经是现在这版 → 收掉待装记录和提醒;装好重启的这一次在后台再查一次(Sparkle 头文件说
+    /// 只该在 start 之后马上调);从设置页点「立即更新」装的,把设置窗口翻回「软件更新」页。
+    private func afterLaunch() {
+        let defaults = UserDefaults.standard
+        let current = Self.appVersionString
+        if let pending = defaults.string(forKey: UpdateKeys.pendingVersion), pending == current {
+            clearPending()
+        }
+        let installedNow = defaults.string(forKey: UpdateKeys.lastInstallVersion) == current
+        if defaults.bool(forKey: UpdateKeys.recheckOnLaunch) {
+            defaults.removeObject(forKey: UpdateKeys.recheckOnLaunch)
+            if installedNow, automaticallyChecksForUpdates {
+                logger.notice("relaunched into \(current, privacy: .public) after install, checking again in background")
+                updater.checkForUpdatesInBackground()
+            }
+        }
+        if let mode = defaults.string(forKey: UpdateKeys.reopenSettings) {
+            defaults.removeObject(forKey: UpdateKeys.reopenSettings)
+            guard installedNow else { return }
+            updatedToVersion = current
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                self?.reopenSettings(mode: mode, attempt: 0)
+            }
+        }
+    }
+
+    /// 重启后头几秒开设置窗口会落空:开窗动作还没接上;启动时 SwiftUI 按默认开出一扇设置窗口、透明着当场关掉
+    /// (14 章决策 62),这时看到的「开着」不算。启动阶段过去再试,每秒一次,看到不透明的设置窗口就停,最多试 20 次。
+    private func reopenSettings(mode: String, attempt: Int) {
+        let shown = NSApp.windows.contains {
+            $0.isVisible && $0.alphaValue > 0 && $0.identifier?.rawValue.hasPrefix("com_apple_SwiftUI_Settings_window") == true
+        }
+        if shown, !LaunchPhase.isLaunching { return }
+        guard attempt < 20 else {
+            logger.notice("settings reopen after install gave up")
+            return
+        }
+        if AppActions.shared.openSettings != nil, !LaunchPhase.isLaunching {
+            if mode == "invisible", let url = URL(string: LyrimuseIdentity.urlScheme + "://settings/software-update?invisible=1") {
+                DeepLinkRouter.handle(url)
+            } else {
+                showUpdatePage()
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            self?.reopenSettings(mode: mode, attempt: attempt + 1)
+        }
     }
 
     private func handle(_ event: UpdaterDelegateBridge.Event) {
@@ -616,9 +901,10 @@ final class SparkleUpdaterManager: ObservableObject {
 /// 再把事件交回 @MainActor 的管理器。Sparkle 2 的 SPUUpdaterDelegate 回调都在主线程上,
 /// assumeIsolated 成立。
 ///
-/// 实现的回调分两类:「记状态」五个(found / notFound / downloaded / willInstall / skipped)加「一轮跑完」
+/// 实现的回调分三类:「记状态」五个(found / notFound / downloaded / willInstall / skipped)加「一轮跑完」
 /// (didFinishUpdateCycle)和「排下一轮」(willScheduleUpdateCheckAfterDelay)两个,后两个只用来按 TTL 刷新
-/// Release 列表;「改决策」两个(feedURLString / allowedChannels),只为「接收测试版更新」那个开关,具体语义见文件头注。
+/// Release 列表;「改决策」两个(feedURLString / allowedChannels),只为「接收测试版更新」那个开关,具体语义见文件头注;
+/// 「接管安装」一个(willInstallUpdateOnQuit,答 true 并交出 block,见文件头注「自己挑时机装」)。
 /// 仍然**不实现** mayPerformUpdateCheck / shouldProceedWithUpdate 之类会拦截 Sparkle 流程的。
 private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
     enum Event {
@@ -635,6 +921,8 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
     /// 返回 nil = 让 Sparkle 用 Info.plist / defaults 里的默认地址。
     var feedURLProvider: (@MainActor () -> String?)?
     var allowedChannelsProvider: (@MainActor () -> Set<String>)?
+    /// 答 true = 接管安装,Sparkle 这一轮停住、不再排周期检查,退出时照样会装。
+    var installOnQuitHandler: (@MainActor (SUAppcastItem, @escaping () -> Void) -> Bool)?
 
     private func emit(_ event: Event) {
         MainActor.assumeIsolated { onEvent?(event) }
@@ -668,6 +956,11 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
         emit(.scheduled(delay: delay))
     }
 
+    func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+                 immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
+        MainActor.assumeIsolated { installOnQuitHandler?(item, immediateInstallHandler) ?? false }
+    }
+
     func feedURLString(for updater: SPUUpdater) -> String? {
         MainActor.assumeIsolated { feedURLProvider?() ?? nil }
     }
@@ -699,4 +992,6 @@ extension SparkleUpdaterManager {
 final class SoftwareUpdateBadge: ObservableObject {
     static let shared = SoftwareUpdateBadge()
     @Published fileprivate(set) var isVisible = false
+    /// 下好放满一天还没装:菜单栏图标带圆点。同样只在变了时由管理器写。
+    @Published fileprivate(set) var reminderDue = false
 }

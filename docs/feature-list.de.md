@@ -1450,7 +1450,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen N
 ### Softwareupdate › Update-Einstellungen
 
 - **Automatisch prüfen**: Sucht einmal täglich nach einer neuen Version
-- **Automatisch laden und installieren**: Lädt im Hintergrund und installiert beim Beenden von Lyrimuse
+- **Automatisch laden und installieren**: Lädt im Hintergrund und installiert, wenn du nicht am Mac bist
 - **Beta-Updates**: Vorabversionen, möglicherweise instabil
 
 ### Über › Updates & Hilfe

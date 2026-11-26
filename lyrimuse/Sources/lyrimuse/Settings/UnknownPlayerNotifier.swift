@@ -341,6 +341,16 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
             }
             return
         }
+        // 更新下好放满一天还没装:点正文打开设置的「软件更新」页(「立即重启」在那张状态卡上)。
+        if response.notification.request.content.categoryIdentifier == SoftwareUpdateReminder.categoryID {
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+                await MainActor.run {
+                    NSApp.activate(ignoringOtherApps: true)
+                    SparkleUpdaterManager.shared.showUpdatePage()
+                }
+            }
+            return
+        }
         // Last.fm 授权失效、Last.fm 跟 Spotify 的连接过期这两条通知:点正文打开设置里的 Last.fm 账号页(重新连接在页头那张卡里,
         // Spotify 那条在卡下面的「建议」分组)。先 requestSettings 再 openSettings,理由同下面「播放器」那一支。
         let category = response.notification.request.content.categoryIdentifier

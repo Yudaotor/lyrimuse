@@ -1450,7 +1450,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 352
 ### Cập nhật phần mềm › Cài đặt cập nhật
 
 - **Tự động kiểm tra**: Kiểm tra phiên bản mới mỗi ngày một lần
-- **Tự động tải về và cài đặt**: Tải về trong nền, cài đặt khi thoát Lyrimuse
+- **Tự động tải về và cài đặt**: Tải về trong nền, cài đặt khi bạn không dùng máy
 - **Bản cập nhật beta**: Bản phát hành trước, có thể không ổn định
 
 ### Giới thiệu › Cập nhật & trợ giúp

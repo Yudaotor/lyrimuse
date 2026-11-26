@@ -1450,7 +1450,7 @@ Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no c
 ### Atualização de software › Ajustes de atualização
 
 - **Verificar automaticamente**: Busca uma nova versão uma vez por dia
-- **Baixar e instalar automaticamente**: Baixa em segundo plano e instala quando você encerra o Lyrimuse
+- **Baixar e instalar automaticamente**: Baixa em segundo plano e instala quando você está ausente
 - **Atualizações beta**: Versões de pré-lançamento; podem ser instáveis
 
 ### Sobre › Atualizações e ajuda

@@ -1450,7 +1450,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. 
 ### Aggiornamento software › Impostazioni aggiornamenti
 
 - **Verifica automaticamente**: Cerca una nuova versione una volta al giorno
-- **Scarica e installa automaticamente**: Scarica in background e installa quando esci da Lyrimuse
+- **Scarica e installa automaticamente**: Scarica in background e installa quando non usi il Mac
 - **Aggiornamenti beta**: Versioni preliminari; possono essere instabili
 
 ### Info › Aggiornamenti e aiuto

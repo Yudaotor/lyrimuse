@@ -992,7 +992,7 @@
 "在其他设备上播放，Last.fm 已收到" = "In riproduzione su un altro dispositivo; Last.fm l’ha ricevuto";
 "在列表中显示" = "Mostra nell’elenco";
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Aggiunge un pulsante Lyrimuse alla Control Strip; toccalo per mostrare il testo";
-"在后台下载，退出 Lyrimuse 时安装" = "Scarica in background e installa quando esci da Lyrimuse";
+"在后台下载，空闲时自动安装" = "Scarica in background e installa quando non usi il Mac";
 "在后台重新评估，可能换用更合适的版本" = "Rivalutato in background; può passare a una versione migliore";
 "在外部编辑器中编辑歌词" = "Modifica testo in un editor esterno";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Aprilo con “Apri URL X-Callback” in Comandi Rapidi. Titolo, artista, album e riga attuale vengono restituiti come parametri";
@@ -1134,6 +1134,7 @@
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Le illustrazioni animate e le ricerche in cache verranno eliminate e Lyrimuse si riavvierà subito, recuperandole quando servono. Impostazioni, testi e cronologia ascolti restano";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Cancella tutte le credenziali degli account, le chiavi e le impostazioni su questo Mac; la configurazione guidata riparte al prossimo avvio. Backup e file esportati restano. Se non hai un backup, creane uno prima";
 "将听歌报告推送到手机、群聊或自建服务" = "Invia i report di ascolto al telefono, alle chat di gruppo o al tuo servizio";
+"将在空闲时自动安装" = "Verrà installato automaticamente quando non usi il Mac";
 "将在退出 Lyrimuse 时安装" = "Verrà installato all’uscita da Lyrimuse";
 "将完整的决策记录拷贝到剪贴板（纯文本）" = "Copia l’intero registro decisionale negli appunti come solo testo";
 "将导入 %@" = "Da importare %@";
@@ -1759,6 +1760,7 @@
 "新歌手名单" = "Nomi nuovi artisti";
 "新歌手数" = "Nuovi artisti";
 "新添加的渠道会自动勾上" = "I nuovi canali vengono selezionati automaticamente";
+"新版本 %@ 已下载好" = "Lyrimuse %@ è pronto da installare";
 "方向" = "Direzione";
 "方糖 · 服务通知" = "Fangtang · Notifica di servizio";
 "方糖 · 消息详情" = "ServerChan · Dettagli messaggio";
@@ -2487,6 +2489,7 @@
 "点按查看当天收听最多的歌曲" = "Fai clic per vedere i brani più ascoltati quel giorno";
 "点按此处前往设置查看" = "Fai clic per vedere in Impostazioni";
 "点按此处前往设置重新连接" = "Fai clic per riconnetterti in Impostazioni";
+"点按此处更新" = "Fai clic per aggiornare";
 "点按此处查看受影响的播放器" = "Fai clic per vedere i player interessati";
 "热力图、收听时段、那年今日" = "Mappa di calore, orari di ascolto e “Accadde oggi”";
 "版本" = "Versione";

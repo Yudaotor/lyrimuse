@@ -1450,7 +1450,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 352. Bir ayara 
 ### Yazılım Güncelleme › Güncelleme Ayarları
 
 - **Otomatik Olarak Denetle**: Günde bir kez yeni sürümü denetler
-- **Otomatik Olarak İndir ve Yükle**: Arka planda indirir, Lyrimuse’dan çıktığınızda yükler
+- **Otomatik Olarak İndir ve Yükle**: Arka planda indirir, bilgisayardan uzaktayken yükler
 - **Beta Güncellemeleri**: Yayın öncesi sürümler; kararsız olabilir
 
 ### Hakkında › Güncellemeler ve Yardım

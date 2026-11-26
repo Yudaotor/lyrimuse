@@ -935,7 +935,7 @@
 "在其他设备上播放，Last.fm 已收到" = "Başka bir aygıtta çalıyor; Last.fm’e ulaştı";
 "在列表中显示" = "Listede Göster";
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Control Strip’e bir Lyrimuse düğmesi ekler; şarkı sözlerini göstermek için ona dokunun";
-"在后台下载，退出 Lyrimuse 时安装" = "Arka planda indirir, Lyrimuse’dan çıktığınızda yükler";
+"在后台下载，空闲时自动安装" = "Arka planda indirir, bilgisayardan uzaktayken yükler";
 "在后台重新评估，可能换用更合适的版本" = "Arka planda yeniden değerlendirilir; daha uygun bir sürüme geçilebilir";
 "在外部编辑器中编辑歌词" = "Şarkı Sözlerini Harici Düzenleyicide Düzenle";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Kestirmeler’de “X-Callback URL’sini Aç” ile açın; parça adı, sanatçı, albüm ve şu anki söz parametre olarak döndürülür";
@@ -1074,6 +1074,7 @@
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Hareketli kapaklar ve çevrimiçi sorgu önbelleği silinir, Lyrimuse hemen yeniden başlar; bunlar gerektiğinde yeniden alınır. Ayarlar, şarkı sözleri ve dinleme geçmişi etkilenmez";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Bu Mac’teki tüm hesap kimlik bilgileri, anahtarlar ve ayarlar silinir; sonraki açılışta kurulum kılavuzu yeniden gösterilir. Yedekler ve dışa aktarılan dosyalar etkilenmez. Yedeğiniz yoksa önce yedek alın";
 "将听歌报告推送到手机、群聊或自建服务" = "Dinleme raporlarını telefonunuza, grup sohbetlerine veya kendi hizmetinize gönderir";
+"将在空闲时自动安装" = "Bilgisayardan uzaktayken otomatik yüklenecek";
 "将在退出 Lyrimuse 时安装" = "Lyrimuse’dan çıkınca yüklenecek";
 "将完整的决策记录拷贝到剪贴板（纯文本）" = "Tüm karar kaydını düz metin olarak panoya kopyala";
 "将导入 %@" = "İçe aktarılacak %@";
@@ -1676,6 +1677,7 @@
 "新歌手名单" = "Yeni sanatçı adları";
 "新歌手数" = "Yeni sanatçı sayısı";
 "新添加的渠道会自动勾上" = "Yeni eklenen kanallar otomatik olarak işaretlenir";
+"新版本 %@ 已下载好" = "Lyrimuse %@ yüklenmeye hazır";
 "方向" = "Yön";
 "方糖 · 服务通知" = "Fangtang · Hizmet Bildirimi";
 "方糖 · 消息详情" = "Fangtang · İleti ayrıntıları";
@@ -2393,6 +2395,7 @@
 "点按查看当天收听最多的歌曲" = "O gün en çok dinlenen parçaları görmek için tıklayın";
 "点按此处前往设置查看" = "Ayarlar’da görüntülemek için tıklayın";
 "点按此处前往设置重新连接" = "Ayarlar’da yeniden bağlanmak için tıklayın";
+"点按此处更新" = "Güncellemek için tıklayın";
 "点按此处查看受影响的播放器" = "Etkilenen çalarları görmek için tıklayın";
 "热力图、收听时段、那年今日" = "Isı haritası, dinleme saatleri ve Geçmişte Bugün";
 "版本" = "Sürüm";

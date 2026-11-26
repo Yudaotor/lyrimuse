@@ -273,6 +273,17 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/scrobble-hold?off=1&id=pe-1"), .debug(.scrobbleHold(minutes: 0, id: "pe-1")),
                     "debug: 收掉一条测试期开关")
         expectEqual(link("lyrimuse://debug/scrobble-hold?off=1"), .debug(.scrobbleHold(minutes: 0, id: nil)), "debug: 收掉全部测试期开关")
+        expectEqual(link("lyrimuse://debug/update-autoinstall?simulate=wake"), .debug(.updateAutoInstall(.simulate(.wake))),
+                    "debug: 已下好的更新模拟刚唤醒")
+        expectEqual(link("lyrimuse://debug/update-autoinstall?simulate=OFF"), .debug(.updateAutoInstall(.simulate(nil))),
+                    "debug: 收掉模拟,大小写不敏感")
+        expectEqual(link("lyrimuse://debug/update-autoinstall?pending-hours=25"), .debug(.updateAutoInstall(.pendingHours(25))),
+                    "debug: 待装时刻往前拨 25 小时")
+        expectEqual(link("lyrimuse://debug/update-autoinstall?install=1"), .debug(.updateAutoInstall(.install)), "debug: 立即更新")
+        expectEqual([link("lyrimuse://debug/update-autoinstall"), link("lyrimuse://debug/update-autoinstall?simulate=sleep"),
+                     link("lyrimuse://debug/update-autoinstall?pending-hours=-1"), link("lyrimuse://debug/update-autoinstall?pending-hours=x"),
+                     link("lyrimuse://debug/update-autoinstall?check=0")], [nil, nil, nil, nil, nil],
+                    "debug: 已下好的更新不带动作、认不出的时机、负数或不是数的小时、check=0 都不认")
         expectEqual([link("lyrimuse://debug/scrobble-hold?minutes=0"), link("lyrimuse://debug/scrobble-hold?minutes=121"),
                      link("lyrimuse://debug/scrobble-hold?minutes=x")], [nil, nil, nil], "debug: 测试期开关分钟数 0、超上限、不是数都不认")
         do {
@@ -1271,6 +1282,9 @@ func runDeepLinkTests() {
             .debug(.editNotifyChannel(id: nil)), .debug(.editNotifyChannel(id: "Legacy-1")),
             .debug(.scrobbleHold(minutes: 45, id: "pe 1")), .debug(.scrobbleHold(minutes: 30, id: nil)),
             .debug(.scrobbleHold(minutes: 0, id: "pe-1")), .debug(.scrobbleHold(minutes: 0, id: nil)),
+            .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),
+            .debug(.updateAutoInstall(.simulate(nil))), .debug(.updateAutoInstall(.pendingHours(25))),
+            .debug(.updateAutoInstall(.pendingHours(0.5))), .debug(.updateAutoInstall(.check)), .debug(.updateAutoInstall(.install)),
             .debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),

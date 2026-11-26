@@ -992,7 +992,7 @@
 "在其他设备上播放，Last.fm 已收到" = "Lecture sur un autre appareil ; Last.fm l’a reçue";
 "在列表中显示" = "Afficher dans la liste";
 "在功能栏中显示 Lyrimuse 图标，轻点展开歌词" = "Ajoute un bouton Lyrimuse à la Control Strip ; touchez-le pour afficher les paroles";
-"在后台下载，退出 Lyrimuse 时安装" = "Téléchargement en arrière-plan, installation à la fermeture de Lyrimuse";
+"在后台下载，空闲时自动安装" = "Téléchargement en arrière-plan, installation quand vous êtes absent";
 "在后台重新评估，可能换用更合适的版本" = "Réévaluées en arrière-plan ; peuvent passer à une meilleure version";
 "在外部编辑器中编辑歌词" = "Modifier les paroles dans un éditeur externe";
 "在快捷指令中通过「打开 X-Callback URL」打开，歌名、歌手、专辑和当前歌词将作为参数返回" = "Ouvrez-le avec « Ouvrir l’URL X-Callback » dans Raccourcis. Le titre, l’artiste, l’album et la ligne actuelle sont renvoyés en paramètres";
@@ -1134,6 +1134,7 @@
 "将删除动态封面和联网查询的缓存并立即重启，用到时会重新获取；设置、歌词与播放记录不受影响" = "Les illustrations animées et les recherches en cache seront supprimées et Lyrimuse redémarrera aussitôt, puis les récupérera au besoin. Réglages, paroles et historique d’écoute sont conservés";
 "将删除本机的全部账号凭证、密钥与设置，下次启动时重新显示设置引导。备份与导出的文件不受影响，没有备份时请先备份" = "Efface tous les identifiants de compte, clés et réglages de ce Mac. L’assistant de configuration se relancera au prochain démarrage. Sauvegardes et fichiers exportés sont conservés. Sans sauvegarde, faites-en une d’abord";
 "将听歌报告推送到手机、群聊或自建服务" = "Envoie les bilans d’écoute sur votre téléphone, dans des groupes ou sur votre propre service";
+"将在空闲时自动安装" = "Installation automatique quand vous êtes absent";
 "将在退出 Lyrimuse 时安装" = "Installation à la fermeture de Lyrimuse";
 "将完整的决策记录拷贝到剪贴板（纯文本）" = "Copier tout l’historique de décision dans le presse-papiers en texte brut";
 "将导入 %@" = "À importer %@";
@@ -1759,6 +1760,7 @@
 "新歌手名单" = "Noms des nouveaux artistes";
 "新歌手数" = "Nouveaux artistes";
 "新添加的渠道会自动勾上" = "Les nouveaux canaux sont cochés automatiquement";
+"新版本 %@ 已下载好" = "Lyrimuse %@ est prêt à être installé";
 "方向" = "Direction";
 "方糖 · 服务通知" = "Fangtang · Notification de service";
 "方糖 · 消息详情" = "ServerChan · Détails du message";
@@ -2487,6 +2489,7 @@
 "点按查看当天收听最多的歌曲" = "Cliquez pour voir les morceaux les plus écoutés ce jour-là";
 "点按此处前往设置查看" = "Cliquez pour voir dans Réglages";
 "点按此处前往设置重新连接" = "Cliquez pour vous reconnecter dans Réglages";
+"点按此处更新" = "Cliquez pour mettre à jour";
 "点按此处查看受影响的播放器" = "Cliquez pour voir les lecteurs concernés";
 "热力图、收听时段、那年今日" = "Carte de chaleur, heures d’écoute et « Ce jour-là »";
 "版本" = "Version";

@@ -1450,7 +1450,7 @@ Every setting in the Settings window, by where it lives: 352 in all. Type a name
 ### Software Update › Update Settings
 
 - **Check Automatically**: Checks for a new version once a day
-- **Download and Install Automatically**: Downloads in the background and installs when you quit Lyrimuse
+- **Download and Install Automatically**: Downloads in the background and installs when you’re away
 - **Beta Updates**: Pre-release builds; may be unstable
 
 ### About › Updates & Help

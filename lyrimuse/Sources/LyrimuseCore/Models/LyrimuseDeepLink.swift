@@ -26,6 +26,7 @@ import Foundation
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
+///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新(见 `UpdateAutoInstallDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -75,6 +76,18 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     case lastfmAuthCallback
 
     /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
+    /// `debug/update-autoinstall` 的几种动作。
+    public enum UpdateAutoInstallDebug: Equatable, Sendable {
+        /// `simulate=locked|screensaver|wake|idle`:判的时候当作碰上了这种时机,别的照真值;`simulate=off` 收掉。
+        case simulate(UpdateAutoInstall.Simulation?)
+        /// `pending-hours=<小时>`:把待装起始时刻拨到这么多小时以前(验提醒圆点和通知)。
+        case pendingHours(Double)
+        /// `check=1`:在后台检查一次(自动下载开着时下好就交来接管)。
+        case check
+        /// `install=1`:跟「软件更新」页的「立即更新 / 立即重启」同一个入口。
+        case install
+    }
+
     public enum DebugCommand: Equatable, Sendable {
         /// 把一扇窗画成 PNG(App 自己画,不需要屏幕录制权限,窗口在别的桌面空间也画得出)。
         case snapshot(window: String)
@@ -312,6 +325,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 悬浮歌词、灵动岛、迷你歌词窗口的「全屏时隐藏」,跟设置页走同三个设置
         /// (`debug/fullscreen-hide?overlay=0|1&notch=0|1&mini=0|1`,至少带一个)。
         case fullScreenHide(overlay: Bool?, notch: Bool?, mini: Bool?)
+        /// 已下好待装的更新(15 章决策 137),一条链接做一件事,见 `UpdateAutoInstallDebug`。
+        case updateAutoInstall(UpdateAutoInstallDebug)
         /// 悬浮歌词、菜单栏的「无歌词时显示歌名」,跟设置页走同两个设置(`debug/no-lyrics-title?overlay=0|1&menubar=0|1`,
         /// 至少带一个)。
         case noLyricsTitle(overlay: Bool?, menuBar: Bool?)
@@ -1042,6 +1057,24 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "/fullscreen-hide": self = .debug(.fullScreenHide(overlay: overlay, notch: notch, mini: mini))
             default: self = .debug(.noLyricsHide(overlay: overlay, notch: notch, mini: mini))
             }
+        case ("debug", "/update-autoinstall"):
+            if let raw = value("simulate")?.lowercased() {
+                if raw == "off" {
+                    self = .debug(.updateAutoInstall(.simulate(nil)))
+                } else {
+                    guard let simulation = UpdateAutoInstall.Simulation(rawValue: raw) else { return nil }
+                    self = .debug(.updateAutoInstall(.simulate(simulation)))
+                }
+            } else if let raw = value("pending-hours") {
+                guard let hours = Double(raw), hours.isFinite, (0...24 * 365).contains(hours) else { return nil }
+                self = .debug(.updateAutoInstall(.pendingHours(hours)))
+            } else if value("check").flatMap(Self.parseBool) == true {
+                self = .debug(.updateAutoInstall(.check))
+            } else if value("install").flatMap(Self.parseBool) == true {
+                self = .debug(.updateAutoInstall(.install))
+            } else {
+                return nil
+            }
         case ("debug", "/no-lyrics-title"):
             let overlay = value("overlay").flatMap(Self.parseBool)
             let menuBar = value("menubar").flatMap(Self.parseBool)
@@ -1639,6 +1672,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let notch { items.append(URLQueryItem(name: "notch", value: notch ? "1" : "0")) }
                 if let mini { items.append(URLQueryItem(name: "mini", value: mini ? "1" : "0")) }
                 components.queryItems = items
+            case let .updateAutoInstall(action):
+                components.path = "/update-autoinstall"
+                switch action {
+                case let .simulate(simulation):
+                    components.queryItems = [URLQueryItem(name: "simulate", value: simulation?.rawValue ?? "off")]
+                case let .pendingHours(hours):
+                    components.queryItems = [URLQueryItem(name: "pending-hours", value: String(hours))]
+                case .check: components.queryItems = [URLQueryItem(name: "check", value: "1")]
+                case .install: components.queryItems = [URLQueryItem(name: "install", value: "1")]
+                }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"
                 var items: [URLQueryItem] = []

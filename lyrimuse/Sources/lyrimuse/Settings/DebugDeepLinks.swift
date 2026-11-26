@@ -436,6 +436,8 @@ enum DebugDeepLinks {
         case let .knockout(leg, on):
             SourceKnockout.set(leg, out: !on)
             LocalPlaybackSource.shared.simulationChanged()
+        case let .updateAutoInstall(action):
+            SparkleUpdaterManager.shared.debugAutoInstall(action)
         case let .scrobbleHold(minutes, id):
             applyScrobbleHold(minutes: minutes, id: id)
         case let .fullScreenGame(layer):
@@ -742,6 +744,7 @@ enum DebugDeepLinks {
             // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
             "seratoRemote": SeratoRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
+            "menuBarUpdateDot": MenuBarStatusItem.shared.updateDotShown,
             // 导入字体(字体选单「已导入」区)、此刻能用的字体族(后台重读好之前是 null)、五处字体设置(空串 = 系统字体),
             // 歌词窗口读音 / 译文两处(空串 = 跟随正文)。
             "fonts": [

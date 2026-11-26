@@ -46,6 +46,8 @@ final class LyricsExternalEditor {
 
     private var sessions: [String: Session] = [:]
     private var timer: Timer?
+    /// 有没有还开着的外部编辑:会话只在内存里,重启就断(软件更新据此不自己重启)。
+    var isEditing: Bool { !sessions.isEmpty }
     private var notes: LyricsWindowActionNotes { .shared }
 
     private init() {}
