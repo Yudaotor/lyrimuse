@@ -45,7 +45,7 @@ func lyricsWinnerUncorroborated(e enrichEntry, d *lyricsDecision) bool {
 	}
 	for _, c := range d.Candidates {
 		if c.Source == d.Winner && !c.Instrumental && !c.TrackFoundNoLyrics {
-			return len(c.ConsensusPeers) == 0
+			return !slices.ContainsFunc(c.ConsensusPeers, archivedSourceVouches)
 		}
 	}
 	return false

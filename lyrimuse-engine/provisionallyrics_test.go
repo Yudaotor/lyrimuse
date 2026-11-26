@@ -80,8 +80,8 @@ func TestProvisionalLyricsIsWired(t *testing.T) {
 		"round.skippedSources(), queries.queries(), false, provisionalSource, lastShown)",
 		"shown := *picked\n\t\t\t\tonScreen = &shown\n",
 		"\tif rescue || romaRetry || len(missing) > 0 {\n\t\tnotifyProvisionalLyrics(ctx, ne, results)\n",
-		"primary != \"\" && usableLyricSourceCount(results) < targetSources {\n\t\tnotifyProvisionalLyrics(ctx, ne, results)\n",
-		"\n\tif usableLyricSourceCount(results) < targetSources {\n\t\tnotifyProvisionalLyrics(ctx, ne, results)\n",
+		"primary != \"\" && corroboratingLyricSourceCount(results) < targetSources {\n\t\tnotifyProvisionalLyrics(ctx, ne, results)\n",
+		"\n\tif corroboratingLyricSourceCount(results) < targetSources {\n\t\tnotifyProvisionalLyrics(ctx, ne, results)\n",
 	} {
 		if !containsCode(src, needle) {
 			t.Errorf("enrich.go 缺 %q", needle)

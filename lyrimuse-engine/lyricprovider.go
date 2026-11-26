@@ -686,6 +686,17 @@ func (r *lyricProviderRegistry) enabledNetworkCount() int {
 	return n
 }
 
+// enabledWholeNetworkCount:enabledNetworkCount 里算一整家的来源(wholeSource)有几个。
+func (r *lyricProviderRegistry) enabledWholeNetworkCount() int {
+	n := 0
+	for _, s := range r.networkNames {
+		if r.sourceEnabled(s) && r.wholeSource(s) {
+			n++
+		}
+	}
+	return n
+}
+
 // networkLyricSourceNames:联网歌词源的名字,按 Order。每个联网源一轮一个并发 goroutine;结果通道的缓冲、进度分母、到齐判断、
 // 熔断轮次、近况统计、设置里的开关都只数它们,本机类源(读播放器本机数据的、导入库)不在里面。返回的是登记表里那一份,别改它。
 func networkLyricSourceNames() []string { return lyricProviders().networkNames }

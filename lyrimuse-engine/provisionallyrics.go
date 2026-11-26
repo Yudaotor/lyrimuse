@@ -142,7 +142,7 @@ func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSe
 	e.LyricsTr, e.LyricsRoma, e.LyricsYRC = bt(picked.LyricsTr), bt(picked.LyricsRoma), bt(picked.LyricsYRC)
 	e.LyricsBG, e.LyricsBGChecked = bt(picked.LyricsBG), lyricsBGParserVersion
 	refreshKana(&e, scored)
-	e.SongLanguage = entrySongLanguage(picked.Lyrics, picked.LyricsRoma, scored)
+	e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 	e.dropHokkienRoma()
 	e.dropUnusableCantoneseRoma()
 	// 这里只做粤拼(纯查表)。helper 那一步要起子进程,排在出词之后由 resolveTrackEnrichment 补。
@@ -180,6 +180,10 @@ func (l *earlyCommitLog) note(key, source string) {
 // 内容也一样的那一条;找不到就照旧用 picked。见 09 章决策 203。
 func keepShownLyrics(scored []scoredLyricCandidateResult, picked, onScreen *scoredLyricCandidateResult) *scoredLyricCandidateResult {
 	if picked == nil || onScreen == nil || picked.Source == onScreen.Source || !sameShownLyrics(*picked, *onScreen) {
+		return picked
+	}
+	// 屏上那份是不算一整家的来源(wholeSource)交的、挑中的算一整家:同一份歌词记在挑中的那个来源头上。
+	if reg := lyricProviders(); reg.wholeSource(picked.Source) && !reg.wholeSource(onScreen.Source) {
 		return picked
 	}
 	usable := lyricCandidateUsable(scored)

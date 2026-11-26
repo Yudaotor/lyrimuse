@@ -80,12 +80,14 @@ func acceptedSourceISRC(results []scoredLyricCandidateResult, source string, dur
 // 才并进来,口径同跨源共识(lyricConsensusBody 归一后的 3-gram Jaccard 不低于 lyricConsensusSimThreshold)。
 // 按 ISRC 直取不过歌名闸,这是那一轮唯一的身份核对;不看时长,时长照旧交给打分。前面几轮没有正文够长的
 // 已认可候选、或者补来的这条正文太短没法比时,照旧收下。见 09 章决策 188。
+// 参照只收算一整家的来源(wholeSource)的候选:不算一整家的来源的正文不替补来的候选作证,也不把它挡在外面。
 type isrcRetryReference []map[string]struct{}
 
 func newISRCRetryReference(base []scoredLyricCandidateResult) isrcRetryReference {
+	reg := lyricProviders()
 	var ref isrcRetryReference
 	for _, r := range base {
-		if r.Score < 0 {
+		if r.Score < 0 || !reg.wholeSource(r.Source) {
 			continue
 		}
 		if g := isrcRetryGrams(r.Lyrics); g != nil {

@@ -34,9 +34,12 @@ import (
 // picked.Language,遇到"胜出的歌词正文来自网易云,但 QQ/酷狗也搜到了这首歌"这种常见
 // 情况,SongLanguage 会白白留空,即使别的候选已经给出了权威的语种真值。取哪个候选的
 // 歌词正文(picked)和这首歌到底是什么语种(SongLanguage)是两件独立的事,不能混着判。
-func songLanguageFromScored(scored []scoredLyricCandidateResult) string {
+//
+// champion 是冠军的来源:不算一整家的来源报的语种只在冠军就是它时才认(lyricSourceStandsFor),别的来源的正文不按它报的语种处理。
+func songLanguageFromScored(scored []scoredLyricCandidateResult, champion string) string {
+	reg := lyricProviders()
 	for _, c := range scored {
-		if c.Language != "" {
+		if c.Language != "" && reg.lyricSourceStandsFor(c.Source, champion) {
 			return c.Language
 		}
 	}
@@ -91,10 +94,14 @@ func writtenInCJKScript(lyrics string) bool {
 //
 // 只看能用的候选(Score >= 0):被判废的多半是别的歌(对不上歌手、语种不对),它是什么文字、带没带信号都说明不了这一首,
 // 不该为它多跑一轮全源重查,也不该因为它带着信号就不跑。
+//
+// 只看算一整家的来源(wholeSource):不算一整家的来源带着信号不顶替别的来源的这一轮,它缺信号也不为它全源重查
+// (它自己的读音、语种只跟着它那份正文走,见 songLanguageFromScored)。
 func needsRomanizationRetry(results []scoredLyricCandidateResult) bool {
+	reg := lyricProviders()
 	needsScript := false
 	for _, r := range results {
-		if r.Score < 0 {
+		if r.Score < 0 || !reg.wholeSource(r.Source) {
 			continue
 		}
 		if r.LyricsRoma != "" || r.Language != "" {
@@ -2252,7 +2259,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	// 罗马音兜底可能要起子进程,在上锁之前算好(见 maybeGenerateRoma);只在这一轮会换正文时才算。
 	var preparedRoma string
 	if picked != nil && picked.LyricsRoma == "" && !startLyrics.EqualString(picked.Lyrics) {
-		preparedRoma = generatedRomaFor(picked.Lyrics, "", entrySongLanguage(picked.Lyrics, picked.LyricsRoma, scored),
+		preparedRoma = generatedRomaFor(picked.Lyrics, "", entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored),
 			nextLyricsKana(startKana, picked.Lyrics, picked.LyricsYRC, scored))
 	}
 	// 换上去会让正在播的这首丢掉能用的译文时,先把新正文翻好,跟正文同一次换上。
@@ -2413,7 +2420,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 			e.LyricsRoma = keptRoma
 		}
 		e.LyricsBG, e.LyricsBGChecked = bt(picked.LyricsBG), lyricsBGParserVersion
-		e.SongLanguage = entrySongLanguage(picked.Lyrics, picked.LyricsRoma, scored)
+		e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 		e.dropHokkienRoma()
 		e.dropUnusableCantoneseRoma()
 		e.applyPregeneratedRoma(preparedRoma)
@@ -2707,13 +2714,13 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		rescorePlayerLocalUnreachable(currentSource, key)
 	// 当前这份跟这一轮哪一份都对不上:是另一首歌的词,当前来源没应答也可判,换不换也不再看它留不留得住
 	// (见 rescoreCurrentContradicted)。
-	contradicted := rescoreCurrentContradicted(startLyrics.String(), scored, picked)
+	contradicted := rescoreCurrentContradicted(startLyrics.String(), currentSource, scored, picked)
 	decidable = decidable || contradicted
 	seen := lyricSourcesWithCandidates(scored)
 	// 罗马音兜底在上锁之前算好,同 retryLyricsUpgrade。
 	var preparedRoma string
 	if decidable && picked != nil && picked.LyricsRoma == "" && !startLyrics.EqualString(picked.Lyrics) {
-		preparedRoma = generatedRomaFor(picked.Lyrics, "", entrySongLanguage(picked.Lyrics, picked.LyricsRoma, scored),
+		preparedRoma = generatedRomaFor(picked.Lyrics, "", entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored),
 			nextLyricsKana(startKana, picked.Lyrics, picked.LyricsYRC, scored))
 	}
 	// 同 retryLyricsUpgrade:换正文会让正在播的这首丢掉能用的译文时先翻好。判据对着下面 default 分支换正文那一支。
@@ -2922,7 +2929,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			e.Lyrics = bt(picked.Lyrics)
 			e.LyricsTr, e.LyricsRoma, e.LyricsYRC = bt(picked.LyricsTr), bt(picked.LyricsRoma), bt(picked.LyricsYRC)
 			e.LyricsBG, e.LyricsBGChecked = bt(picked.LyricsBG), lyricsBGParserVersion
-			e.SongLanguage = entrySongLanguage(picked.Lyrics, picked.LyricsRoma, scored)
+			e.SongLanguage = entrySongLanguage(picked.Source, picked.Lyrics, picked.LyricsRoma, scored)
 			e.dropHokkienRoma()
 			e.dropUnusableCantoneseRoma()
 			e.applyPregeneratedRoma(preparedRoma)
@@ -3042,10 +3049,12 @@ func rescoreKeepsCurrent(e enrichEntry, scored []scoredLyricCandidateResult, pic
 // 几份取最高),加上当前这份带着、那份候选没带的东西按打分同一口径该得的分(currentLyricsExtraPoints)。gained:补上了。
 // ok:这一轮有同文的候选。同一段词常挂在同一首歌的几个条目下,有的带逐字、有的没有(换专辑、同曲共享、同一个源的
 // 不同曲目 ID),只拿候选的分会把当前这份的逐字算丢,输给分数更低的另一份。被判不可用(负分)的候选不补。见 09 章决策 304。
+// 不算一整家的来源的候选只代表它自己那份(lyricSourceStandsFor):当前这份是别的来源给的时,它交的同文候选不算当前这份参加了比较。
 func currentLyricsRoundScore(e enrichEntry, scored []scoredLyricCandidateResult, sameSource bool) (score int, gained, ok bool) {
+	reg := lyricProviders()
 	for i := range scored {
 		c := &scored[i]
-		if (sameSource && c.Source != e.LyricsSource) || !e.Lyrics.EqualString(c.Lyrics) {
+		if (sameSource && c.Source != e.LyricsSource) || !reg.lyricSourceStandsFor(c.Source, e.LyricsSource) || !e.Lyrics.EqualString(c.Lyrics) {
 			continue
 		}
 		s, extra := c.Score, 0
@@ -3116,7 +3125,10 @@ const rescoreContradictedMaxSim = 0.1
 // 也算)相似度都低于 rescoreContradictedMaxSim,可比的至少两份。成立时当前来源没应答也可判(当初那份多半是搜歪了
 // 才拿到的,换了搜法就再也搜不到它),rescoreKeepsLyrics 也不留它:另一首歌的词没有可保护的,它有逐字、分数没被
 // 比过都不算留的理由。见 09 章决策 214。
-func rescoreCurrentContradicted(current string, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
+//
+// currentSource 是当前这份的来源。拿来比的候选只认算一整家的来源和 currentSource 自己的(lyricSourceStandsFor):不算一整家的
+// 来源交的候选不替别的来源那份歌词作证(跟它相似不算对上了),也不凑「可比的至少两份」的数。
+func rescoreCurrentContradicted(current, currentSource string, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult) bool {
 	if picked == nil || scoreTermPoints(picked.ScoreTerms, scoreTermTitleMatch) <= 0 ||
 		scoreTermPoints(picked.ScoreTerms, scoreTermConsensus) <= 0 ||
 		scoreTermPoints(picked.ScoreTerms, scoreTermDuration) <= 0 ||
@@ -3129,8 +3141,9 @@ func rescoreCurrentContradicted(current string, scored []scoredLyricCandidateRes
 	}
 	grams := lyricGram3Set(body)
 	comparable := 0
+	reg := lyricProviders()
 	for _, c := range scored {
-		if c.Lyrics == "" || c.Instrumental || c.TrackFoundNoLyrics {
+		if c.Lyrics == "" || c.Instrumental || c.TrackFoundNoLyrics || !reg.lyricSourceStandsFor(c.Source, currentSource) {
 			continue
 		}
 		b := lyricConsensusBody(c.Lyrics)
@@ -3156,11 +3169,14 @@ func rescoreWouldLoseWordTiming(e enrichEntry, scored []scoredLyricCandidateResu
 
 // rescoreCurrentTimelineOff:当前这份的时间轴跟这一轮某份扣了 timelineOffset 的候选是同一份(timelinesIdentical),
 // 即这一轮判了它整首错开,它的逐字填色也跟着错开。跟哪一份被扣分的候选都对不上时不算。见 09 章决策 217。
+// 被扣分的那份是不算一整家的来源交的、当前这份又是别的来源给的时不算(lyricSourceStandsFor)。
 func rescoreCurrentTimelineOff(e enrichEntry, scored []scoredLyricCandidateResult) bool {
 	current := displayedTimeline(e.Lyrics.String(), e.LyricsYRC.String())
+	reg := lyricProviders()
 	for i := range scored {
 		c := &scored[i]
-		if scoreTermPoints(c.ScoreTerms, scoreTermTimelineOffset) < 0 && timelinesIdentical(current, displayedTimeline(c.Lyrics, c.LyricsYRC)) {
+		if scoreTermPoints(c.ScoreTerms, scoreTermTimelineOffset) < 0 && reg.lyricSourceStandsFor(c.Source, e.LyricsSource) &&
+			timelinesIdentical(current, displayedTimeline(c.Lyrics, c.LyricsYRC)) {
 			return true
 		}
 	}
@@ -4447,10 +4463,14 @@ func playerOwnsLyricSource(src string) bool {
 	return isNativeLyricSource(src)
 }
 
-// scoredHasInstrumentalMarker:这一轮有没有源明确说这首是纯音乐(搭车的 Score:-1 标记,见 Instrumental 字段)。
+// scoredHasInstrumentalMarker:这一轮有没有算一整家的来源明确说这首是纯音乐(搭车的 Score:-1 标记,见 Instrumental 字段)。
+// 拿这句话判别的候选能不能当冠军(lyricCandidateUsableWith)、现存那份歌词该不该改按纯音乐处理、纯音乐的依据是不是不止一家
+// 的几处都读它。只有不算一整家的来源(wholeSource)这么说时不算:它的标记只在没有歌词可选时当它自己的答案被采用
+// (instrumentalFromScored)。
 func scoredHasInstrumentalMarker(scored []scoredLyricCandidateResult) bool {
+	reg := lyricProviders()
 	for _, c := range scored {
-		if c.Instrumental {
+		if c.Instrumental && reg.wholeSource(c.Source) {
 			return true
 		}
 	}
@@ -4871,11 +4891,12 @@ func scoredLyricCandidatesStreaming(ctx context.Context, artist, title, album st
 	// 触发阈值按**启用源数**封顶:只启用 1 个歌词源时可用源数上限就是 1,写死阈值会让多人
 	// 合credit的歌每次都白跑最多 3 轮全源抓取(merged 计数永远追不上阈值,采纳门槛每次都把
 	// 结果丢掉,网络却已经打出去了)。
+	// 门槛数的是算一整家的来源(corroboratingLyricSourceCount、enabledWholeLyricSourceCount):不算一整家的来源给出候选不顶一家的数。
 	targetSources := 3
-	if n := enabledLyricSourceCount(); n < targetSources {
+	if n := enabledWholeLyricSourceCount(); n < targetSources {
 		targetSources = n
 	}
-	if primary := lyricPrimaryQueryArtist(artist); primary != "" && usableLyricSourceCount(results) < targetSources {
+	if primary := lyricPrimaryQueryArtist(artist); primary != "" && corroboratingLyricSourceCount(results) < targetSources {
 		notifyProvisionalLyrics(ctx, ne, results)
 		tryVariant := func(alt artistIdentity) {
 			// onUpdate 包一层:变体轮期间把每次流式更新先与已有结果合并再上报。裸透传的话
@@ -4916,13 +4937,13 @@ func scoredLyricCandidatesStreaming(ctx context.Context, artist, title, album st
 			}
 		}
 		tryVariant(artistIdentity{name: primary})
-		if usableLyricSourceCount(results) < targetSources {
+		if corroboratingLyricSourceCount(results) < targetSources {
 			// 首歌手本身没救回来时,再试首歌手的已知别名/MusicBrainz 中文名(比如本地
 			// 标签 "Leah Dou & 别人" 截出 "Leah Dou" 还是查不到,换 "窦靖童" 再试)。
 			// retryArtistIdentities 自带去重,最多两个变体,每轮 20s 兜底,上限可控。
 			for _, alt := range retryArtistIdentitiesWithOrigin(ctx, primary) {
 				tryVariant(alt)
-				if usableLyricSourceCount(results) >= targetSources {
+				if corroboratingLyricSourceCount(results) >= targetSources {
 					break
 				}
 			}
@@ -4932,7 +4953,7 @@ func scoredLyricCandidatesStreaming(ctx context.Context, artist, title, album st
 	// 再搜英文标题,几个源依然全部落空)。触发条件跟首歌手变体轮同一个"可用源数 < targetSources"(不是"全空":常见的
 	// 是某个源靠原标题就查到了,hasUsableLyricCandidate 一直是真),放在最后是因为这是最贵的一道兜底(要多打两次网易云
 	// 请求:搜专辑 + 浏览专辑全部曲目,见 retryTitleFromAlbum 的头注)。
-	if usableLyricSourceCount(results) < targetSources {
+	if corroboratingLyricSourceCount(results) < targetSources {
 		notifyProvisionalLyrics(ctx, ne, results)
 		// 反查专辑本身也吃"英文艺人名+双语专辑名混一起查"这个坑(跟歌曲搜索同一个毛病,见 retryArtistIdentities
 		// 头注):"Khalil Fong 梦想家 The Dreamer" 网易云专辑搜索零条,换成 "方大同 梦想家 The Dreamer" 才能搜到 ——
@@ -5130,11 +5151,23 @@ func dropSourcesMissingIDFeeders(sources []string) []string {
 // 开关,raw 结果里照样在场,但挑选和手动搜索都只认启用的源);KKBOX / Spotify / Amazon Music 的本地歌词(读的是播放器
 // 自己的缓存,不是歌词源,也不随换检索词变多,算进去的话一份本地歌词加一条弱候选就凑够门槛,后面的别名 / 标题反查轮
 // 全被跳过)。
+//
+// 补查轮采不采纳(合并之后可用的源多了没有)数它;补查轮跑不跑的门槛数 corroboratingLyricSourceCount。
 func usableLyricSourceCount(scored []scoredLyricCandidateResult) int {
+	return usableLyricSourceCountWhere(scored, func(string) bool { return true })
+}
+
+// corroboratingLyricSourceCount:usableLyricSourceCount 里算一整家的来源(wholeSource)有几个。首歌手变体轮、标题反查轮跑不跑
+// 看它够不够 targetSources:够数说明这套检索词在几家曲库里都查得到,不算一整家的来源查到了说明不了这一点。
+func corroboratingLyricSourceCount(scored []scoredLyricCandidateResult) int {
+	return usableLyricSourceCountWhere(scored, lyricProviders().wholeSource)
+}
+
+func usableLyricSourceCountWhere(scored []scoredLyricCandidateResult, counts func(source string) bool) int {
 	seen := map[string]bool{}
 	for _, c := range scored {
 		if c.Score >= 0 && !c.Instrumental && !lyricSourceKindIs(c.Source, providerKindPlayerLocal) &&
-			lyricSourceEnabled(c.Source) {
+			lyricSourceEnabled(c.Source) && counts(c.Source) {
 			seen[c.Source] = true
 		}
 	}
@@ -5215,7 +5248,9 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	noLyrics := map[string]scoredLyricCandidateResult{}
 	take := func(r scoredLyricCandidateResult) bool {
 		if r.Instrumental {
-			if instrumental == nil || (r.PlayerInstrumental && !instrumental.PlayerInstrumental) {
+			// 算一整家的来源(wholeSource)的标记压过不算一整家的:后者留着会把前者那句话挤掉。
+			if instrumental == nil || (r.PlayerInstrumental && !instrumental.PlayerInstrumental) ||
+				(!reg.wholeSource(instrumental.Source) && reg.wholeSource(r.Source)) {
 				rr := r
 				instrumental = &rr
 			}
@@ -5398,6 +5433,11 @@ func keepShownRoundUpdate(onUpdate lyricSearchUpdateFunc, base []scoredLyricCand
 // 读当前生效的登记表;一轮搜索自己的进度分母读它那一轮的(fetchScoredLyricCandidatesStreaming)。
 func enabledLyricSourceCount() int {
 	return lyricProviders().enabledNetworkCount()
+}
+
+// enabledWholeLyricSourceCount:开着的联网源里算一整家的(wholeSource)有几个,补查轮的门槛按它封顶。
+func enabledWholeLyricSourceCount() int {
+	return lyricProviders().enabledWholeNetworkCount()
 }
 
 // lyricSourceResult 是**一个源这一轮的原始应答**——fetchScoredLyricCandidatesStreaming 里九个

@@ -24,14 +24,17 @@ const (
 )
 
 // instrumentalRestsOnOneSource:这一轮的纯音乐结论只有 instrumentalRecheckSources 里一家的说法 —— 有纯音乐标记,每一条都记在这样的
-// 一家头上、不是播放器给的、这一轮也没有别的源附和(instrumentalSeconded),本地歌名专辑也不像伴奏版。
+// 一家头上、不是播放器给的、这一轮也没有别的源附和(instrumentalSeconded),本地歌名专辑也不像伴奏版。标记记在不算一整家的
+// 来源(wholeSource)头上时同样算:它排在各内置来源之后,记在它头上就是没有一个算一整家的来源这么说。
 func instrumentalRestsOnOneSource(scored []scoredLyricCandidateResult, title, album string) bool {
+	reg := lyricProviders()
 	src := ""
 	for _, c := range scored {
 		if !c.Instrumental {
 			continue
 		}
-		if !slices.Contains(instrumentalRecheckSources, c.Source) || c.PlayerInstrumental || c.instrumentalSeconded || (src != "" && c.Source != src) {
+		recheck := slices.Contains(instrumentalRecheckSources, c.Source) || !reg.wholeSource(c.Source)
+		if !recheck || c.PlayerInstrumental || c.instrumentalSeconded || (src != "" && c.Source != src) {
 			return false
 		}
 		src = c.Source

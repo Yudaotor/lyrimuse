@@ -57,7 +57,7 @@ func TestEntrySongLanguageCantoneseLyrics(t *testing.T) {
 		{"源说普通话、书面语", lrcOf(mandarinWritten...), withLang(songLanguageMandarin), songLanguageMandarin},
 		{"源没报、书面语", lrcOf(mandarinWritten...), nil, ""},
 	} {
-		if got := entrySongLanguage(c.lyrics, "", c.scored); got != c.want {
+		if got := entrySongLanguage("", c.lyrics, "", c.scored); got != c.want {
 			t.Errorf("%s: got %q want %q", c.name, got, c.want)
 		}
 	}
@@ -159,13 +159,13 @@ func TestRomaLooksJyutping(t *testing.T) {
 
 func TestEntrySongLanguageJyutpingRoma(t *testing.T) {
 	mandarin := []scoredLyricCandidateResult{{Source: "qq", Score: 900, Language: songLanguageMandarin}}
-	if got := entrySongLanguage(mixedLyrics, mixedJyutping, nil); got != songLanguageCantonese {
+	if got := entrySongLanguage("", mixedLyrics, mixedJyutping, nil); got != songLanguageCantonese {
 		t.Errorf("源没报、读音是粤拼: got %q", got)
 	}
-	if got := entrySongLanguage(mixedLyrics, mixedJyutping, mandarin); got != songLanguageCantonese {
+	if got := entrySongLanguage("", mixedLyrics, mixedJyutping, mandarin); got != songLanguageCantonese {
 		t.Errorf("源说普通话、读音是粤拼: got %q", got)
 	}
-	if got := entrySongLanguage(mixedLyrics, mixedPinyin, nil); got != "" {
+	if got := entrySongLanguage("", mixedLyrics, mixedPinyin, nil); got != "" {
 		t.Errorf("源没报、读音是拼音: got %q", got)
 	}
 }

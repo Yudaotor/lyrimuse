@@ -22,7 +22,7 @@ func TestRescoreCurrentContradicted(t *testing.T) {
 		return []scoredLyricCandidateResult{picked, {Source: "kugou", Score: 1090, Lyrics: rescoreTestNewBody}}
 	}
 	scored := batch(contradictedPicked(good...))
-	if !rescoreCurrentContradicted(rescoreOtherSongBody, scored, &scored[0]) {
+	if !rescoreCurrentContradicted(rescoreOtherSongBody, "netease", scored, &scored[0]) {
 		t.Fatal("当前这份跟两家都不像,冠军歌名对得上、有印证,应判对不上")
 	}
 	cases := []struct {
@@ -40,12 +40,12 @@ func TestRescoreCurrentContradicted(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if rescoreCurrentContradicted(c.current, c.scored, &c.scored[0]) {
+			if rescoreCurrentContradicted(c.current, "netease", c.scored, &c.scored[0]) {
 				t.Fatal("不该判对不上")
 			}
 		})
 	}
-	if rescoreCurrentContradicted(rescoreOtherSongBody, scored, nil) {
+	if rescoreCurrentContradicted(rescoreOtherSongBody, "netease", scored, nil) {
 		t.Fatal("没有冠军时不该判对不上")
 	}
 }

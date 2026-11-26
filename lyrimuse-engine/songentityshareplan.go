@@ -251,7 +251,7 @@ func shareEvalPlan(keys []string, entries []enrichEntry, own []*songPlanLyrics, 
 		if found {
 			before = fmt.Sprintf("%s %d 分 %s", e.LyricsSource, curScore, songEvalKind(e.Lyrics.String(), e.LyricsYRC.String()))
 		}
-		contradicted := rescoreCurrentContradicted(e.Lyrics.String(), scored, choice)
+		contradicted := rescoreCurrentContradicted(e.Lyrics.String(), e.LyricsSource, scored, choice)
 		why := ""
 		switch {
 		case own[i] != nil && (own[i].manual || own[i].pinned):
