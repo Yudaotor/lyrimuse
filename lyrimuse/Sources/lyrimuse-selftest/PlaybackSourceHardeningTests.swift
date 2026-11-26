@@ -640,7 +640,7 @@ private func wiringContracts() {
                  sourceHas(source, "if lxColdStart == nil, let device = ProcessAudioOutput.defaultOutputDeviceState(), !device.running {"),
                  sourceHas(source, "if let warm = open.first(where: { Self.coldStartOutputStillOpen(\n"
                                    + "                    pauseAt: lastPauseSignalAt, outputtingAtPause: pauseOutputProcesses.contains($0.process),")
-                    && sourceHas(source, "pauseOutputProcesses = Set(outputtingAll.map(\\.process))"),
+                    && sourceHas(source, "pauseOutputProcesses = Set(sample.outputting)"),
                  sourceHas(source, "let audioAt = Self.coldStartEstimatedAudioAt(outputAt: started, leadSecs: p.leadSecs,\n"
                                    + "                                                                       flagKnownBroken: knownBroken, now: now)"),
                  sourceHas(source, "let knownBroken = device.map { outputFlagBrokenDevices.contains($0) } ?? false"),

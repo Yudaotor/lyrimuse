@@ -839,6 +839,34 @@ func runMainThreadIOTests() {
     }
 
     do {
+        print("\n== 主线程 I/O:暂停那一拍不在主线程上问 CoreAudio(15 章决策 136) ==")
+        MainActor.assumeIsolated { pauseOutputProbeChecks() }
+        let playback = core("Local/LocalPlaybackSource.swift")
+        let learn = sourceBody("private func learnOutputFlagReliability() {", in: playback)
+        expectEqual([sourceHas(learn, "probe.runInBackground {\n"
+                                   + "guard generations.withLock({ $0 == generation }), let sample = probe.sample() else { return }\n"
+                                   + "probe.deliverOnMain { MainActor.assumeIsolated { apply(sample) } }"),
+                     sourceHas(learn, "ProcessAudioOutput."), sourceHas(learn, "LXMusicOpenAPI."), sourceHas(learn, "PlayerProcess.")],
+                    [true, false, false, false],
+                    "暂停送声探测(契约): 问 CoreAudio、读洛雪配置、看播放器在不在跑都在后台那一段里,主线程这边不调")
+        expectEqual([sourceHas(sourceBody("private func applyPauseOutputSample(", in: playback),
+                               "guard pauseOutputProbeGeneration.withLock({ $0 == generation }) else { return }"),
+                     sourceHas(sourceBody("private func handlePlayerInfoChanged(", in: playback),
+                               "if resumeSignal {\npauseOutputProbeGeneration.withLock { $0 &+= 1 }")],
+                    [true, true], "暂停送声探测(契约): 结果回主线程先核代次;续播信号作废还没回来的那次")
+        let probe = core("Local/PauseOutputProbe.swift")
+        expectEqual([sourceHas(probe, "runInBackground: { work in queue.async(execute: work) },"),
+                     sourceHas(probe, "deliverOnMain: { work in DispatchQueue.main.async(execute: work) })"),
+                     sourceHas(probe, #"public static let queue = DispatchQueue(label: "me.yudaotor.lyrimuse.pause-output-probe""#),
+                     sourceHas(sourceBody("public static var live: PlaybackPositionEnvironment {",
+                                          in: core("Local/PlaybackPositionEnvironment.swift")), "pauseOutputProbe: .live)")],
+                    [true, true, true, true], "暂停送声探测(契约): 线上实例排在自己的串行队列上,结果用 main.async 交回")
+        expectEqual([ProcessAudioOutput.outputtingBundleIDs(among: []),
+                     ProcessAudioOutput.outputtingBundleIDs(among: ["me.yudaotor.lyrimuse.no-such-app"]) ?? []],
+                    [[], []] as [Set<String>?], "暂停送声探测: 空集合不问、表里没有的进程不算在送声")
+    }
+
+    do {
         print("\n== 主线程 I/O:灵动岛自家图标在后台读(05 章决策 154) ==")
         let icon = app("UI/NotchIdleAppIcon.swift")
         let own = sourceBody("final class NotchOwnAppIcon: ObservableObject {", in: icon)
@@ -1040,5 +1068,126 @@ func runMainThreadIOTests() {
                                   + "AuxiliaryWindowActivation.windowDidAppear(\"settings\")\nplayerHealth.start()\n"
                                   + "SettingsSearchIndex.shared.prefetch()"), true,
                     "设置搜索(契约): 设置窗口一出现就开始读")
+    }
+}
+
+/// 暂停那一拍的送声探测(15 章决策 136):主线程上只排一次后台探测、不问 CoreAudio;洛雪、foobar2000 都没在跑时不问;
+/// 晚到的旧结果不盖掉新状态。后台队列和回主线程都换成手动排空的队列,同步断言。
+@MainActor
+private func pauseOutputProbeChecks() {
+    final class Rig: @unchecked Sendable {
+        var running: Set<String> = []
+        var lxToDefault = true
+        var outputting: Set<String> = []
+        var device: PauseOutputProbe.Device? = PauseOutputProbe.Device(id: 7, running: false)
+        var asked: [Set<String>] = []
+        var deviceReads = 0
+        var lxConfigReads = 0
+        var background: [@Sendable () -> Void] = []
+        var delivered: [@Sendable () -> Void] = []
+    }
+    let foobar = PlaybackPlayer.foobar2000.bundleIdentifier
+    let lx = PlaybackPlayer.lxMusic.bundleIdentifier
+    let lxHelper = "cn.toside.music.desktop.helper"
+    let t0 = Date(timeIntervalSince1970: 1_795_000_000)
+    let suite = "lyrimuse-selftest.pause-output-probe.\(ProcessInfo.processInfo.processIdentifier)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    func make() -> (Rig, LocalPlaybackSource) {
+        let rig = Rig()
+        let probe = PauseOutputProbe(
+            isPlayerRunning: { rig.running.contains($0) },
+            lxOutputsToDefault: { rig.lxConfigReads += 1; return rig.lxToDefault },
+            outputtingProcesses: { rig.asked.append($0); return rig.outputting.intersection($0) },
+            defaultOutputDevice: { rig.deviceReads += 1; return rig.device },
+            runInBackground: { rig.background.append($0) },
+            deliverOnMain: { rig.delivered.append($0) })
+        let env = PlaybackPositionEnvironment(
+            defaults: defaults, readPositionBias: { nil }, writePositionBias: { _ in }, outputRoute: { nil },
+            browserProbeTrackChanged: { _, _ in }, browserProbeKick: { _, _, _ in }, browserProbeConsume: { _, _, _ in nil },
+            browserProbeReopenAfterResume: { _ in }, spotifyProbeTrackChanged: { _, _ in }, spotifyProbeConsume: { _, _, _ in nil },
+            spotifyProbeRequestConfirmation: { _ in }, latestAnchorPublishedWhilePaused: { false }, pauseOutputProbe: probe)
+        return (rig, LocalPlaybackSource.makeForPositionReplay(environment: env))
+    }
+    func runBackground(_ rig: Rig) { if !rig.background.isEmpty { rig.background.removeFirst()() } }
+    func deliver(_ rig: Rig) { if !rig.delivered.isEmpty { rig.delivered.removeFirst()() } }
+
+    // 暂停那一拍主线程上只排一次后台探测;排空之前一次 CoreAudio 都没问,送声进程按「没学到」(空)算。
+    do {
+        let (rig, source) = make()
+        rig.running = [foobar]
+        rig.outputting = [foobar]
+        source.replayPauseSignal(at: t0)
+        expectEqual([rig.asked.count, rig.deviceReads, rig.background.count, source.replayPauseOutputProcesses.count],
+                    [0, 0, 1, 0], "暂停送声探测: 暂停那一拍主线程上不问 CoreAudio,只排一次后台探测")
+        runBackground(rig)
+        expectEqual([rig.asked.count, rig.deviceReads, rig.delivered.count, source.replayPauseOutputProcesses.count],
+                    [1, 1, 1, 0], "暂停送声探测: 后台问完,结果回主线程之前不写状态")
+        deliver(rig)
+        expectEqual(source.replayPauseOutputProcesses, [foobar], "暂停送声探测: 结果回到主线程才记下送声进程")
+        expectEqual(source.replayOutputFlagBrokenDevices, [7], "暂停送声探测: 设备报没在转、foobar2000 还在送声,记成不可信")
+    }
+
+    // 洛雪、foobar2000 都没在跑时不问;在跑的那几个进程只枚举一遍进程对象表;洛雪不在跑不读它的配置。
+    do {
+        let (rig, source) = make()
+        source.replayPauseSignal(at: t0)
+        runBackground(rig)
+        expectEqual([rig.asked.count, rig.deviceReads, rig.lxConfigReads, rig.delivered.count], [0, 0, 0, 0],
+                    "暂停送声探测: 洛雪、foobar2000 都没在跑时不问 CoreAudio、不读洛雪配置")
+        rig.running = [foobar]
+        source.replayPauseSignal(at: t0.addingTimeInterval(10))
+        runBackground(rig)
+        expectEqual(rig.asked, [[foobar]], "暂停送声探测: 只有 foobar2000 在跑时只问它")
+        expectEqual([rig.deviceReads, rig.lxConfigReads], [1, 0], "暂停送声探测: 洛雪没在跑时不读它的配置")
+        rig.running = [foobar, lx]
+        rig.outputting = [lxHelper]
+        source.replayPauseSignal(at: t0.addingTimeInterval(20))
+        runBackground(rig)
+        deliver(rig)
+        deliver(rig)
+        expectEqual([rig.asked.count, rig.lxConfigReads], [2, 1], "暂停送声探测: 两个都在跑时进程对象表也只问一次")
+        expectEqual(rig.asked.last, [foobar, lxHelper], "暂停送声探测: 洛雪看的是它的 helper 进程")
+        expectEqual(source.replayPauseOutputProcesses, [lxHelper], "暂停送声探测: 洛雪在送声")
+        rig.running = [lx]
+        rig.lxToDefault = false
+        source.replayPauseSignal(at: t0.addingTimeInterval(30))
+        runBackground(rig)
+        deliver(rig)
+        expectEqual([rig.asked.count, rig.deviceReads], [2, 3],
+                    "暂停送声探测: 洛雪选了别的输出设备时不问它送没送声,默认设备照读")
+        expectEqual(source.replayPauseOutputProcesses, [], "暂停送声探测: 洛雪选了别的输出设备时不记它")
+    }
+
+    // 晚到的旧结果不盖掉新状态:后台还没排到就来了新信号,那次不再问;问完、回主线程之前来了新信号,结果丢掉。
+    do {
+        let (rig, source) = make()
+        rig.running = [foobar]
+        rig.outputting = [foobar]
+        source.replayPauseSignal(at: t0)
+        runBackground(rig)
+        source.replayResumeSignal(at: t0.addingTimeInterval(1))
+        deliver(rig)
+        expectEqual([source.replayPauseOutputProcesses.count, source.replayOutputFlagBrokenDevices.count], [0, 0],
+                    "暂停送声探测: 续播信号之后才回来的暂停结果丢掉")
+        source.replayPauseSignal(at: t0.addingTimeInterval(5))
+        source.replayPauseSignal(at: t0.addingTimeInterval(6))
+        runBackground(rig)
+        expectEqual([rig.asked.count, rig.delivered.count], [1, 0], "暂停送声探测: 排到时已不是最新那次暂停,不问 CoreAudio")
+        rig.outputting = []
+        rig.device = PauseOutputProbe.Device(id: 7, running: true)
+        runBackground(rig)
+        source.replayPauseSignal(at: t0.addingTimeInterval(8))
+        rig.outputting = [foobar]
+        rig.device = PauseOutputProbe.Device(id: 7, running: false)
+        runBackground(rig)
+        expectEqual(rig.delivered.count, 2, "暂停送声探测: 两次结果都排着等回主线程")
+        deliver(rig)
+        expectEqual([source.replayPauseOutputProcesses.count, source.replayOutputFlagBrokenDevices.count], [0, 0],
+                    "暂停送声探测: 旧那次暂停的结果晚到,丢掉")
+        deliver(rig)
+        expectEqual([source.replayPauseOutputProcesses, Set(source.replayOutputFlagBrokenDevices.map(String.init))],
+                    [[foobar], ["7"]], "暂停送声探测: 最新那次暂停的结果照写")
     }
 }

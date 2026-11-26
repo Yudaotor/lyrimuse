@@ -14,6 +14,20 @@ public enum ProcessAudioOutput {
         }
     }
 
+    /// 这几个 bundle id 里此刻在送声的:进程对象表只枚举一遍,每个对象读一次 bundle id,对上了才读在不在输出。读不到进程对象表为 nil。
+    /// 判据同 `isRunningOutput`。
+    public static func outputtingBundleIDs(among bundleIDs: Set<String>) -> Set<String>? {
+        guard !bundleIDs.isEmpty else { return [] }
+        guard let objects = processObjectList() else { return nil }
+        var outputting: Set<String> = []
+        for object in objects {
+            guard let id = stringProperty(object, kAudioProcessPropertyBundleID), bundleIDs.contains(id),
+                  !outputting.contains(id) else { continue }
+            if (uint32Property(object, kAudioProcessPropertyIsRunningOutput) ?? 0) != 0 { outputting.insert(id) }
+        }
+        return outputting
+    }
+
     /// 默认输出设备此刻在不在转(有没有哪个 App 在往它送声音)。蓝牙耳机闲着时为假,开始出声前那一刻才转起来。读不到时 nil。
     /// 有的设备出着声也一直报没在转(实测 AirPods Max),要信它的地方自己判(见 `LocalPlaybackSource.outputFlagBroken`)。
     public static func defaultOutputDeviceIsRunning() -> Bool? {

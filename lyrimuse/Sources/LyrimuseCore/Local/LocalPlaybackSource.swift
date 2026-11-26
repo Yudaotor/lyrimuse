@@ -531,6 +531,9 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 最近一次暂停那一拍,冷恢复要看的进程里哪些在送声。别的播放器暂停时洛雪、foobar2000 没在送声,接着点播它们是冷的。
     /// 见 02 章决策 251。
     private var pauseOutputProcesses: Set<String> = []
+    /// 暂停那一拍那次送声探测(见 learnOutputFlagReliability)的代次:暂停、续播信号各加一。探测排到时、结果回来时不是最新的
+    /// 就丢,晚到的旧结果不盖掉之后的状态。后台排到时也要读,所以带锁。
+    private let pauseOutputProbeGeneration = OSAllocatedUnfairLock(initialState: UInt64(0))
     /// 洛雪中途改速度(见 lxMusicRateCorrected):这一拍按哪次改速度修正过读数,`lxRateAnchoredChange` 是已经按它重锚过的那次。
     private var lxRateChange: Date?
     private var lxRateAnchoredChange: Date?
@@ -3286,27 +3289,54 @@ public final class LocalPlaybackSource: ObservableObject {
         poll()
     }
 
-    /// 暂停那一拍判默认输出设备的在转信号可不可信(见 outputFlagBroken)。
+    /// 暂停那一拍判默认输出设备的在转信号可不可信(见 outputFlagBroken),记下要看的进程哪些在送声。问 CoreAudio 的那段在后台
+    /// (`env.pauseOutputProbe`),主线程上不问;结果回来之前 `pauseOutputProcesses` 是空的(当作都没在送声)。见 15 章决策 136。
     private func learnOutputFlagReliability() {
-        let watched = Self.coldStartWatchedProcesses(
-            lxOutputsToDefault: LXMusicOpenAPI.outputsToDefaultDevice(LXMusicOpenAPI.shared.currentConfig()))
-        let outputtingAll = watched.filter { ProcessAudioOutput.isRunningOutput(bundleID: $0.process) }
-        pauseOutputProcesses = Set(outputtingAll.map(\.process))
-        guard let device = ProcessAudioOutput.defaultOutputDeviceState() else { return }
-        let outputting = outputtingAll.first
+        pauseOutputProcesses = []
+        let generations = pauseOutputProbeGeneration
+        let generation = generations.withLock { value -> UInt64 in
+            value &+= 1
+            return value
+        }
+        let apply: @MainActor @Sendable (PauseOutputProbe.Sample) -> Void = { [weak self] sample in
+            self?.applyPauseOutputSample(sample, generation: generation)
+        }
+        let probe = env.pauseOutputProbe
+        probe.runInBackground {
+            guard generations.withLock({ $0 == generation }), let sample = probe.sample() else { return }
+            probe.deliverOnMain { MainActor.assumeIsolated { apply(sample) } }
+        }
+    }
+
+    /// 暂停那一拍的探测结果回到主线程:之后又来了暂停或续播信号(代次变了)就丢。
+    private func applyPauseOutputSample(_ sample: PauseOutputProbe.Sample, generation: UInt64) {
+        guard pauseOutputProbeGeneration.withLock({ $0 == generation }) else { return }
+        pauseOutputProcesses = Set(sample.outputting)
+        guard let device = sample.device else { return }
+        let outputting = sample.outputting.first
         switch Self.outputFlagBroken(deviceRunning: device.running, processOutputting: outputting != nil) {
         case true?:
-            if outputFlagBrokenDevices.insert(device.device).inserted {
-                logger.notice("output device \(device.device, privacy: .public) reports idle while \(outputting?.process ?? "", privacy: .public) is still outputting, not trusting its running flag")
+            if outputFlagBrokenDevices.insert(device.id).inserted {
+                logger.notice("output device \(device.id, privacy: .public) reports idle while \(outputting ?? "", privacy: .public) is still outputting, not trusting its running flag")
             }
         case false?:
-            if outputFlagBrokenDevices.remove(device.device) != nil {
-                logger.notice("output device \(device.device, privacy: .public) reported running, trusting its running flag again")
+            if outputFlagBrokenDevices.remove(device.id) != nil {
+                logger.notice("output device \(device.id, privacy: .public) reported running, trusting its running flag again")
             }
         case nil:
             break
         }
     }
+
+    /// 回放:一条暂停信号到达(线上是 handlePlayerInfoChanged 里暂停那一拍)。
+    public func replayPauseSignal(at date: Date) {
+        lastPauseSignalAt = date
+        learnOutputFlagReliability()
+    }
+
+    /// 回放:暂停那一拍记下的送声进程、记着的在转信号不可信的设备。
+    public var replayPauseOutputProcesses: Set<String> { pauseOutputProcesses }
+    public var replayOutputFlagBrokenDevices: Set<UInt32> { outputFlagBrokenDevices }
 
     private func expireLXMusicColdStart(signalAt: Date) {
         guard lxColdStart?.signalAt == signalAt, lxColdStart?.audioAt == nil else { return }
@@ -3330,6 +3360,7 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 回放:一条「恢复播放」信号到达(线上是 handlePlayerInfoChanged 的 resumeSignal)。
     public func replayResumeSignal(at date: Date) {
+        pauseOutputProbeGeneration.withLock { $0 &+= 1 }
         posStateSignalAt = date
         posResumeSignalAt = date
         if posResumeEpisodeAt == nil { posResumeEpisodeAt = date }
@@ -3616,6 +3647,7 @@ public final class LocalPlaybackSource: ObservableObject {
             }
         }
         if resumeSignal {
+            pauseOutputProbeGeneration.withLock { $0 &+= 1 }
             posResumeSignalAt = Date()
             if posResumeEpisodeAt == nil { posResumeEpisodeAt = posResumeSignalAt }
             // 不看上一份是不是洛雪:打开洛雪点歌时 App 记着的还是别的播放器。只在洛雪、foobar2000 的读数上用,见调用处。洛雪在它设置里
