@@ -4901,14 +4901,13 @@ struct NotchBehaviorSettingsRows: View {
     // 浮层里一组小块(三列)、不带组名:组名和组间距多出的二十来 pt 正好让第三行出界,浮层要滚。
     // 抽屉不限高,分「收起与隐藏 / 提示 / 手势」三组。两种排法的项和顺序一致。
     var body: some View {
+        // 浮层里「显示在」是网格第一格(十二格正好四行,跟没有它时一样高);抽屉里是最上面单独一行。
         if inPopover {
-            VStack(spacing: 0) {
-                NotchScreenSettingsRows(onScreenChange: onScreenChange)
-                SettingsTileGrid(columns: 3) {
-                    collapseAndHideTiles
-                    notificationTiles
-                    NotchBehaviorToggleTile(item: .gestures)
-                }
+            SettingsTileGrid(columns: 3) {
+                NotchScreenSettingsRows(onScreenChange: onScreenChange, asTile: true)
+                collapseAndHideTiles
+                notificationTiles
+                NotchBehaviorToggleTile(item: .gestures)
             }
         } else {
             SettingsRowGroupStack {
@@ -5406,7 +5405,7 @@ private struct NotchAllSettingsDrawer: View {
                     .font(.system(size: 13))
                 Spacer(minLength: 12)
                 if !isExpanded {
-                    AllSettingsGroupNames([L10n.t("风格"), L10n.t("屏幕"), L10n.t("左耳"), L10n.t("右耳"), L10n.t("宽度"), L10n.t("歌词行"),
+                    AllSettingsGroupNames([L10n.t("预设"), L10n.t("风格"), L10n.t("左耳"), L10n.t("右耳"), L10n.t("宽度"), L10n.t("歌词行"),
                                             L10n.t("字体"), L10n.t("展开时"), L10n.t("行为")])
                 }
             }

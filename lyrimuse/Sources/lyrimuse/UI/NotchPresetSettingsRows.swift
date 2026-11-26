@@ -6,10 +6,11 @@ import SwiftUI
 // 判「当前是哪套」按设置值现算(`NotchStylePreset.matches`),不存选中的 id。见 05 章决策 178。
 
 enum NotchPresetGalleryMetrics {
-    /// 一行三张,六套内置两行排完。
-    static let columns = Array(repeating: GridItem(.flexible(minimum: 120, maximum: 260), spacing: 10, alignment: .top), count: 3)
+    /// 一行六张,六套内置一行排完:浮层从舞台上沿往上弹,高度封顶在按钮那一行到屏幕顶的空间里,两行卡在设置窗口靠近
+    /// 屏幕顶时第二行要滚才看得见(同悬浮歌词「主题」一行排完的理由)。
+    static let columns = Array(repeating: GridItem(.flexible(minimum: 70, maximum: 160), spacing: 8, alignment: .top), count: 6)
     static let rowSpacing: CGFloat = 10
-    static let tileHeight: CGFloat = 58
+    static let tileHeight: CGFloat = 46
     static let cornerRadius: CGFloat = 8
 }
 
@@ -20,13 +21,13 @@ struct NotchPresetThumbnail: View {
 
     private static let accent = Color(red: 1.0, green: 0.62, blue: 0.48)
     private static let menuBarHeight: CGFloat = 11
-    private static let notchWidth: CGFloat = 46
+    private static let notchWidth: CGFloat = 30
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let location = preset.lyricsLocation(NotchStylePreset.earRules)
-            let cardWidth = min(width - 12, max(Self.notchWidth + 64, width * CGFloat(preset.minSteadyWidth ?? 300) / 560))
+            let cardWidth = min(width - 8, max(Self.notchWidth + 44, width * CGFloat(preset.minSteadyWidth ?? 300) / 480))
             ZStack(alignment: .top) {
                 backdrop
                 Rectangle().fill(Color.white.opacity(0.55)).frame(height: Self.menuBarHeight)
@@ -112,11 +113,11 @@ struct NotchPresetThumbnail: View {
         case "controls":
             Image(systemName: "playpause.fill").font(.system(size: 6)).foregroundStyle(.white.opacity(0.9))
         case "lyrics", "currentLine", "nextLine":
-            Capsule().fill(Self.accent.opacity(0.9)).frame(width: 16, height: 2.5)
+            Capsule().fill(Self.accent.opacity(0.9)).frame(width: 12, height: 2.5)
         case "title":
-            Capsule().fill(Color.white.opacity(0.9)).frame(width: 14, height: 2.5)
+            Capsule().fill(Color.white.opacity(0.9)).frame(width: 11, height: 2.5)
         default:
-            Capsule().fill(Color.white.opacity(0.55)).frame(width: 11, height: 2.5)
+            Capsule().fill(Color.white.opacity(0.55)).frame(width: 8, height: 2.5)
         }
     }
 
@@ -127,9 +128,9 @@ struct NotchPresetThumbnail: View {
         return HStack(spacing: 3) {
             if preset.lyricRowShowsArtwork, preset.lyricRowArtworkPosition == "left" { rowArtwork }
             VStack(alignment: alignment, spacing: 2.5) {
-                lyricBar(fill: preset.lyricsKaraoke ? 0.55 : 1).frame(width: 46)
+                lyricBar(fill: preset.lyricsKaraoke ? 0.55 : 1).frame(width: 30)
                 if preset.secondaryLine != .off {
-                    Capsule().fill(Color.white.opacity(0.35)).frame(width: 34, height: 2)
+                    Capsule().fill(Color.white.opacity(0.35)).frame(width: 22, height: 2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
@@ -274,7 +275,7 @@ struct NotchPresetSettingsRows: View {
     }
 }
 
-/// 工具栏第一行「预设」入口的浮层。720 同悬浮歌词「主题」浮层,一行三张卡。
+/// 工具栏第一行「预设」入口的浮层。720 同悬浮歌词「主题」浮层,六张卡一行。
 struct NotchPresetPopover: View {
     var body: some View {
         SettingsPopoverShell(title: L10n.t("预设"), width: 720) {

@@ -605,6 +605,9 @@ struct NotchFollowsAudioPopover: View {
 struct NotchScreenSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
     var onScreenChange: () -> Void
+    /// 画成开关小块那样的一格(「行为」浮层的三列网格里排第一格),不是一整行。浮层高度封顶在舞台上方的空间里,
+    /// 单独占一行会让网格多出一行、要滚才看得全。
+    var asTile = false
 
     /// 下拉/列表里的选项来源。用 @State 快照而不是每次 body 现读 NSScreen.screens:
     /// 插拔显示器时 SwiftUI 不会因为一个全局数组变了就重算 body,得靠下面那条
@@ -643,24 +646,23 @@ struct NotchScreenSettingsRows: View {
     // 一行「显示在 [下拉]」,说明在这一行的 ⓘ 里(浮层和抽屉两个宿主都看得到)。别做成没有行名、居中铺开的下拉:
     // 放进抽屉那张宽卡里就是一个孤零零浮在中间的框,看不出在选什么。
     var body: some View {
-        SettingsRowGroup {
-            SettingsRow(
-                icon: "display",
-                title: L10n.t("显示在"),
-                help: L10n.t("「自动」优先带刘海的屏幕；指定的屏幕断开时暂按「自动」显示"),
-                titleKeepsLine: true
-            ) {
-                let options = screenOptions
-                SettingsGlassMenuPicker(
-                    selection: Binding(get: { selection }, set: { apply($0) }),
-                    options: options.map(\.tag),
-                    label: { tag in options.first { $0.tag == tag }?.name ?? "" },
-                    compact: true,
-                    truncatesTitle: true
-                )
+        Group {
+            if asTile {
+                SettingsControlCell(icon: "display", title: L10n.t("显示在"),
+                                    help: L10n.t("「自动」优先带刘海的屏幕；指定的屏幕断开时暂按「自动」显示")) { picker }
+                    // 搜索目录里这一项按「屏幕」登记。
+                    .settingsSearchHighlight(title: L10n.t("屏幕"))
+            } else {
+                SettingsRowGroup {
+                    SettingsRow(
+                        icon: "display",
+                        title: L10n.t("显示在"),
+                        help: L10n.t("「自动」优先带刘海的屏幕；指定的屏幕断开时暂按「自动」显示"),
+                        titleKeepsLine: true
+                    ) { picker }
+                    .settingsSearchHighlight(title: L10n.t("屏幕"))
+                }
             }
-            // 搜索目录里这一项按「屏幕」登记。
-            .settingsSearchHighlight(title: L10n.t("屏幕"))
         }
         // 设置页开着的时候插拔显示器,列表里的选项要跟着变。
         .onReceive(
@@ -669,6 +671,17 @@ struct NotchScreenSettingsRows: View {
         ) { _ in
             availableScreens = NSScreen.screens
         }
+    }
+
+    private var picker: some View {
+        let options = screenOptions
+        return SettingsGlassMenuPicker(
+            selection: Binding(get: { selection }, set: { apply($0) }),
+            options: options.map(\.tag),
+            label: { tag in options.first { $0.tag == tag }?.name ?? "" },
+            compact: true,
+            truncatesTitle: true
+        )
     }
 
     /// 只写设置:主灵动岛自己订阅 `notchScreenID`(`NotchLyricsWindowController` init),这里不碰它的 `.shared`。

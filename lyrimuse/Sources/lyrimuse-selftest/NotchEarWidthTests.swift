@@ -217,15 +217,18 @@ func runNotchEarWidthTests() {
         return need > earBudget ? "\(pack) \(Int(need))" : nil
     }
     expectEqual(earOverflow, [], "左右耳浮层: 「显示内容」选最长的模块时各语言都排一行(行名 + 下拉字 ≤ \(Int(earBudget)))")
-    // 「显示在」在「行为」浮层最上面(05 章决策 178),按那个浮层的宽量。
+    // 「显示在」是「行为」浮层三列网格的第一格(05 章决策 178):一格宽 =(浮层宽 − 两侧 10 − 两道 6 间距)/ 3,格内左右各 10。
+    // 名字跟下拉排一行放不下时下拉换到名字下面(`SettingsControlCell`),所以只要名字 + ⓘ 排得下一行、下拉自己留得下 40pt 字。
     let behaviorPopover = sourceBody("struct NotchBehaviorPopover: View", in: drawer)
-    let screenBudget = (behaviorPopover.range(of: #"width: (\d+)"#, options: .regularExpression)
-        .flatMap { Double(behaviorPopover[$0].dropFirst("width: ".count)) }.map { CGFloat($0) } ?? 0) - 154 - 20
+    let behaviorWidth = behaviorPopover.range(of: #"width: (\d+)"#, options: .regularExpression)
+        .flatMap { Double(behaviorPopover[$0].dropFirst("width: ".count)) }.map { CGFloat($0) } ?? 0
+    let screenBudget = (behaviorWidth - 20 - 12) / 3 - 20
     let screenFixed = ["自动", "跟随当前窗口", "全部屏幕", "已断开的屏幕"].map { textWidth(localized($0, "en"), 12) }.max()!
-    expectEqual(textWidth(localized("显示在", "en"), 13) + screenFixed <= screenBudget, true,
-                "屏幕那一行: 英文「Show On」+ ⓘ + 最长的固定选项不截断")
-    let screenTight = UILanguage.packs.filter { textWidth(localized("显示在", $0), 13) + 40 > screenBudget }
-    expectEqual(screenTight, [], "屏幕那一行: 各语言「显示在」排一行后下拉还留得下 40pt 字")
+    expectEqual(screenFixed + 40 <= screenBudget, true, "屏幕那一格: 英文最长的固定选项在一格里不截断")
+    let screenTight = UILanguage.packs.filter { 16 + 6 + textWidth(localized("显示在", $0), 12.5) + 20 > screenBudget }
+    expectEqual(screenTight, [], "屏幕那一格: 各语言「显示在」+ ⓘ 排得下一行")
+    expectEqual(sourceHas(drawer, "NotchScreenSettingsRows(onScreenChange: onScreenChange, asTile: true)"), true,
+                "屏幕那一格: 浮层里排在网格里,不另占一行")
     let screenRow = sourceBody("struct NotchScreenSettingsRows: View", in: rows)
     let design = app("Settings/SettingsDesignSystem.swift")
     expectEqual(sourceHas(screenRow, "titleKeepsLine: true") && sourceHas(screenRow, "truncatesTitle: true")

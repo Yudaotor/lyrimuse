@@ -886,7 +886,7 @@
 "右耳显示下一句" = "O ouvido direito mostra a próxima linha";
 "右耳显示当前句" = "O ouvido direito mostra a linha atual";
 "右键点按主题可重命名、用当前配色覆盖或删除" = "Clique com o botão direito em um tema para renomeá-lo, substituí-lo pelas cores atuais ou apagá-lo";
-"右键点按预设可重命名、用当前设置覆盖或删除" = "Clique com o botão direito em uma predefinição para renomeá-la, substituí-la pelos ajustes atuais ou apagá-la";
+"右键点按预设可重命名、用当前设置覆盖或删除" = "Clique com o botão direito em um preset para renomeá-lo, substituí-lo pelos ajustes atuais ou apagá-lo";
 "各处是否显示译文，在「歌词显示」中设置" = "Onde a tradução aparece é definido em “Exibição da letra”";
 "各处显示为纯音乐，不自动搜索歌词" = "Mostrada como instrumental em todo lugar, e a letra não é buscada automaticamente";
 "各处显示为纯音乐，不自动搜索歌词。原有歌词将保留，取消标记即可恢复" = "Mostrada como instrumental em todo lugar, e a letra não é buscada automaticamente. A letra existente é mantida e volta quando você remove a marca";
@@ -1399,7 +1399,7 @@
 "广告时隐藏" = "Ocultar durante anúncios";
 "广告期间仅保留顶部窄条，悬停时仍可展开" = "Durante anúncios, só a faixa superior fica visível; passar o cursor ainda a expande";
 "应用主题前手动调整的配色，点按即可恢复" = "As cores que você definiu antes de aplicar um tema. Clique para restaurá-las";
-"应用预设前手动调整的设置，点按即可恢复" = "Os ajustes que você fez antes de aplicar uma predefinição. Clique para restaurá-los";
+"应用预设前手动调整的设置，点按即可恢复" = "Os ajustes que você fez antes de aplicar um preset. Clique para restaurá-los";
 "应答" = "Respondeu";
 "应答源最少" = "Menos fontes responderam";
 "底栏" = "Barra inferior";
@@ -1459,7 +1459,7 @@
 "当前版本的 Lyrimuse 缺少脚本运行组件，自定义来源暂不可用" = "Esta versão do Lyrimuse não tem o componente que executa scripts, então as fontes personalizadas estão indisponíveis por enquanto";
 "当前系统未提供触控栏接口" = "API da Touch Bar indisponível";
 "当前系统未提供触控栏接口，开启后不生效" = "Esta versão do macOS não oferece as interfaces da Touch Bar de que o Lyrimuse precisa, então ativar isto não tem efeito";
-"当前设置尚未保存，点按保存为预设" = "Estes ajustes ainda não foram salvos. Clique para salvá-los como predefinição";
+"当前设置尚未保存，点按保存为预设" = "Estes ajustes ainda não foram salvos. Clique para salvá-los como preset";
 "当前输出设备不支持调节音量" = "O dispositivo de saída atual não permite ajustar o volume";
 "当前这句有歌词时才显示" = "Aparece só quando a linha atual tem texto";
 "当前连续" = "Sequência atual";
@@ -1505,7 +1505,7 @@
 "我已了解以上内容，并自行承担添加和使用此脚本的责任" = "Entendo o que foi dito acima e assumo a responsabilidade por adicionar e usar este script";
 "我已完成授权，继续" = "Já autorizei";
 "我的主题" = "Meus temas";
-"我的预设" = "Minhas predefinições";
+"我的预设" = "Meus presets";
 "截屏、录屏和屏幕共享均无法捕捉，但你仍可正常看到" = "Capturas de tela, gravações e compartilhamento de tela não a capturam, mas você continua vendo";
 "截屏时隐藏" = "Ocultar em capturas de tela";
 "所在屏幕有 App 全屏时隐藏" = "Oculta quando um app está em tela cheia na mesma tela";
@@ -2958,7 +2958,7 @@
 "调低音量" = "Diminuir volume";
 "调整" = "Ajustar";
 "调整宽度" = "Ajustar largura";
-"调整设置后，此处将出现「自定义」，点按即可保存为预设" = "Depois que você altera algum ajuste, um cartão “Personalizado” aparece aqui. Clique nele para salvar os ajustes como predefinição";
+"调整设置后，此处将出现「自定义」，点按即可保存为预设" = "Depois que você altera algum ajuste, um cartão “Personalizado” aparece aqui. Clique nele para salvar os ajustes como preset";
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "Depois que você altera alguma cor, um cartão “Personalizado” aparece aqui. Clique nele para salvar as cores como tema";
 "调高音量" = "Aumentar volume";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "O site de streaming de música do Google, em music.youtube.com";
@@ -3324,8 +3324,8 @@
 "预览：有新版本时将在此显示更新日志" = "Prévia: as notas da versão aparecem aqui quando há uma atualização";
 "预解析待播曲目" = "Pré-carregar próximas músicas";
 "预计还需%@" = "faltam %@";
-"预设" = "Predefinições";
-"预设名称" = "Nome da predefinição";
+"预设" = "Presets";
+"预设名称" = "Nome do preset";
 "颜色" = "Cor";
 "风格" = "Estilo";
 "飞书" = "Feishu";

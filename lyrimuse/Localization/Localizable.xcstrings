@@ -334783,7 +334783,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorlagen"
+            "value" : "Presets"
           }
         },
         "en" : {
@@ -334831,7 +334831,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Predefinições"
+            "value" : "Presets"
           }
         },
         "ru" : {
@@ -334884,7 +334884,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Meine Vorlagen"
+            "value" : "Meine Presets"
           }
         },
         "en" : {
@@ -334932,7 +334932,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minhas predefinições"
+            "value" : "Meus presets"
           }
         },
         "ru" : {
@@ -335995,7 +335995,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Einstellungen sind noch nicht gesichert. Klicke, um sie als Vorlage zu sichern"
+            "value" : "Diese Einstellungen sind noch nicht gesichert. Klicke, um sie als Preset zu sichern"
           }
         },
         "en" : {
@@ -336043,7 +336043,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Estes ajustes ainda não foram salvos. Clique para salvá-los como predefinição"
+            "value" : "Estes ajustes ainda não foram salvos. Clique para salvá-los como preset"
           }
         },
         "ru" : {
@@ -336096,7 +336096,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Einstellungen vor dem Anwenden einer Vorlage. Klicke, um sie wiederherzustellen"
+            "value" : "Die Einstellungen vor dem Anwenden eines Presets. Klicke, um sie wiederherzustellen"
           }
         },
         "en" : {
@@ -336144,7 +336144,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os ajustes que você fez antes de aplicar uma predefinição. Clique para restaurá-los"
+            "value" : "Os ajustes que você fez antes de aplicar um preset. Clique para restaurá-los"
           }
         },
         "ru" : {
@@ -336298,7 +336298,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vorlagenname"
+            "value" : "Presetname"
           }
         },
         "en" : {
@@ -336346,7 +336346,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome da predefinição"
+            "value" : "Nome do preset"
           }
         },
         "ru" : {
@@ -336500,7 +336500,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du Einstellungen änderst, erscheint hier eine Karte „Eigene“. Klicke darauf, um sie als Vorlage zu sichern"
+            "value" : "Wenn du Einstellungen änderst, erscheint hier eine Karte „Eigene“. Klicke darauf, um sie als Preset zu sichern"
           }
         },
         "en" : {
@@ -336548,7 +336548,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois que você altera algum ajuste, um cartão “Personalizado” aparece aqui. Clique nele para salvar os ajustes como predefinição"
+            "value" : "Depois que você altera algum ajuste, um cartão “Personalizado” aparece aqui. Clique nele para salvar os ajustes como preset"
           }
         },
         "ru" : {
@@ -336601,7 +336601,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klicke mit der rechten Maustaste auf eine Vorlage, um sie umzubenennen, mit den aktuellen Einstellungen zu überschreiben oder zu löschen"
+            "value" : "Klicke mit der rechten Maustaste auf ein Preset, um es umzubenennen, mit den aktuellen Einstellungen zu überschreiben oder zu löschen"
           }
         },
         "en" : {
@@ -336649,7 +336649,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clique com o botão direito em uma predefinição para renomeá-la, substituí-la pelos ajustes atuais ou apagá-la"
+            "value" : "Clique com o botão direito em um preset para renomeá-lo, substituí-lo pelos ajustes atuais ou apagá-lo"
           }
         },
         "ru" : {
