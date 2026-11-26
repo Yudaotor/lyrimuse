@@ -121,6 +121,14 @@ const MAX_SETTING_CHOICES = 80;
 // 设置里菜单栏图标是 12 种样式加「专辑封面」在同一格里选:开着封面时样式不生效,统计时记到 menuBarIconStyle 的 artwork 下,
 // 这一组之和就是报了的台数。
 const ICON_ARTWORK = "artwork";
+// 软件更新的现状(心跳功能快照的 update,Core TelemetryUpdateStatus):各档名单跟 Core 逐字一致,selftest telemetry 组核对。
+// 存在心跳的 features 里,不加列。见 14 章决策 257。
+const UPDATE_PENDING = ["none", "<1d", "1-3d", "3-7d", "7-30d", "30d+"];
+const UPDATE_LAST_CHECK = ["never", "unknown", "up_to_date", "os_too_old", "available", "error_network", "error_signature", "error_install", "error_other"];
+const UPDATE_LOCATIONS = ["applications", "user_applications", "translocated", "volume", "other"];
+const UPDATE_UPTIME = ["<1h", "1-24h", "1-3d", "3-7d", "7-30d", "30d+"];
+// 统计里每台归到的一步(updateStage),按这个顺序判、按这个顺序列。
+const UPDATE_STAGES = ["location", "waiting_install", "auto_check_off", "check_error", "download_off", "not_downloaded", "os_too_old", "up_to_date", "not_checked"];
 const SONG_LANGUAGES = ["zh", "yue", "ja", "ko", "ru", "uk", "bg", "be", "sr", "mk", "kk", "el", "th", "ar", "hi", "bn", "pa", "gu", "ta", "te", "kn", "ml", "si", "en", "es", "pt", "fr", "de", "it", "nl", "sv", "pl", "tr", "vi", "he", "other"];
 // 卡顿概况(Core TelemetryHang)的取值,跟 Core 那几份名单一致,selftest telemetry 组核对。
 const HANG_DURATIONS = ["5-10s", "10-30s", "30s+", "unrecovered"];
@@ -302,6 +310,17 @@ function settingChoices(v) {
   return out;
 }
 
+// update:开关只收布尔,各档只收名单里的,不认的记 null;不是对象(旧版 App 不发)时为 undefined,JSON 里不带这个键。
+function cleanUpdate(u) {
+  if (u === undefined) return undefined;
+  u = u && typeof u === "object" && !Array.isArray(u) ? u : {};
+  return {
+    auto_check: bool(u.auto_check), auto_download: bool(u.auto_download),
+    pending: oneOf(u.pending, UPDATE_PENDING), last_check: oneOf(u.last_check, UPDATE_LAST_CHECK),
+    location: oneOf(u.location, UPDATE_LOCATIONS), uptime: oneOf(u.uptime, UPDATE_UPTIME),
+  };
+}
+
 function int(v, min, max) {
   return Number.isInteger(v) && v >= min && v <= max ? v : null;
 }
@@ -360,6 +379,8 @@ function cleanFeatures(f) {
       ? [...new Set(f.lyrics_word_formats.filter((v) => LYRICS_WORD_FORMATS.includes(v)))] : [],
     // 多选一设置的取值。旧版 App 不发时不带这个键(JSON 里没有),跟「报了、一项都不在名单里」的 {} 分开。
     setting_values: f.setting_values === undefined ? undefined : settingChoices(f.setting_values),
+    // 软件更新的现状。旧版 App 不发时不带这个键。
+    update: cleanUpdate(f.update),
   };
 }
 
@@ -907,6 +928,9 @@ function computeStats(raw, { days, now, includeExcluded }) {
     // 多选一设置各取值的台数:按每台窗口内最近那条心跳算,一台只算一次;reports 是这条心跳报了 setting_values 的台数
     // (旧版 App 不报,不算进来)。每个设置列出名单里的全部取值(0 台也列),按台数从多到少,同数按名单顺序。
     setting_values: settingValueStats(rows),
+    // 软件更新的现状:按每台窗口内最近那条心跳算,一台只算一次,按版本分开列(面板挑出比最新正式版旧的那几版,看没升级的
+    // 卡在哪一步);reports 是报了这一项的台数(旧版 App 不报,不算进来)。
+    update_status: updateStatusStats(rows),
     machines: rows.length,
     crashes_omitted: allCrashGroups.length - crashes.results.length,
     crashes: crashes.results.map(({ versions, ...c }) => {
@@ -929,6 +953,40 @@ function settingValueStats(rows) {
     return { setting, n: sorted.reduce((n, [, c]) => n + c, 0), values: sorted };
   });
   return { reports: reported.length, settings };
+}
+
+// 一台机器停在升级的哪一步(先判先得):装在磁盘映像 / 被系统隔离转移的位置;已下好、等着装;没开自动检查;上次检查出错;
+// 查到了新版但没开自动下载 / 开着但还没下好;系统太旧装不了;查过说已是最新;还没查过(或结果是这一版开始记之前的)。
+function updateStage(u) {
+  if (u.location === "translocated" || u.location === "volume") return "location";
+  if (u.pending && u.pending !== "none") return "waiting_install";
+  if (u.auto_check === false) return "auto_check_off";
+  if ((u.last_check || "").startsWith("error_")) return "check_error";
+  if (u.last_check === "available") return u.auto_download === false ? "download_off" : "not_downloaded";
+  if (u.last_check === "os_too_old") return "os_too_old";
+  if (u.last_check === "up_to_date") return "up_to_date";
+  return "not_checked";
+}
+
+function updateStatusStats(rows) {
+  const reported = rows.filter((r) => r.features.update && typeof r.features.update === "object");
+  const fields = { stage: UPDATE_STAGES, auto_check: [true, false], auto_download: [true, false], pending: UPDATE_PENDING,
+                   last_check: UPDATE_LAST_CHECK, location: UPDATE_LOCATIONS, uptime: UPDATE_UPTIME };
+  const byVersion = new Map();
+  for (const r of reported) {
+    const v = r.app_version || "(unknown)";
+    let g = byVersion.get(v);
+    if (!g) {
+      g = { app_version: v, n: 0, ...Object.fromEntries(Object.entries(fields).map(([k, list]) => [k, new Map(list.map((x) => [x, 0]))])) };
+      byVersion.set(v, g);
+    }
+    g.n += 1;
+    const u = { ...r.features.update, stage: updateStage(r.features.update) };
+    for (const k of Object.keys(fields)) if (g[k].has(u[k])) g[k].set(u[k], g[k].get(u[k]) + 1);
+  }
+  const versions = [...byVersion.values()].sort((a, b) => compareVersions(b.app_version, a.app_version))
+    .map((g) => ({ ...g, ...Object.fromEntries(Object.keys(fields).map((k) => [k, [...g[k].entries()]])) }));
+  return { reports: reported.length, versions };
 }
 
 // events 的 windows / stack 已解析(loadStatsRows)。

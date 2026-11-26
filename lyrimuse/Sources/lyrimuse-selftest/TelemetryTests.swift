@@ -1288,7 +1288,9 @@ func runTelemetryTests() {
                                          webPlatforms: ["youtube-music"], showInDock: true, launchAtLogin: true,
                                          betaUpdates: false, installMethod: "homebrew",
                                          settingsChanged: ["notchGestures"], permissionsMissing: ["automation.apple_music"],
-                                         lyricsWordFormats: ["ttml"], settingValues: ["menuBarIconStyle": "vinyl"])
+                                         lyricsWordFormats: ["ttml"], settingValues: ["menuBarIconStyle": "vinyl"],
+                                         update: TelemetryUpdateStatus(autoCheck: true, autoDownload: false, pending: "1-3d",
+                                                                       lastCheck: "available", location: "applications", uptime: "<1h"))
         let beat = TelemetryHeartbeat(installID: "i", day: "2026-10-31", env: env, features: features,
                                       activity: [TelemetryActivityDay(day: "2026-10-30")])
         func keys(_ value: some Encodable) -> [String] {
@@ -1378,12 +1380,14 @@ func runTelemetryTests() {
                     && sourceHas(worker, "env.INGEST_LIMITER.limit({ key: clientIP(request) })")
                     && !worker.contains("limit({ key: ip })"), true,
                     "Worker: 入口限流和按 IP 的硬限额都按 quotaIPKey 计(IPv6 取前缀),行为单测在 telemetry-worker/test")
-        let fields = keys(regional) + keys(features) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang)
+        let fields = keys(regional) + keys(features) + keys(features.update!) + keys(TelemetryActivityDay(day: "2026-10-30")) + keys(throttledHang) + keys(pagedHang)
             + ["install_id", "origin", "report_id", "exception_type", "termination_indicator", "frames", "exception_frames", "binary_uuid"]
             + TelemetryAction.allCases.map(\.rawValue)
-        expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values"]
+        expectEqual(["install_method", "settings_changed", "permissions_missing", "lyrics_word_formats", "setting_values", "update"]
                         .allSatisfy(keys(features).contains),
-                    true, "心跳: 功能快照带安装渠道、改过的设置、缺的权限、逐字歌词格式、多选一设置的取值")
+                    true, "心跳: 功能快照带安装渠道、改过的设置、缺的权限、逐字歌词格式、多选一设置的取值、软件更新的现状")
+        expectEqual(keys(features.update!), ["auto_check", "auto_download", "last_check", "location", "pending", "uptime"],
+                    "心跳: 软件更新现状的键名")
         let missing = fields.filter { !worker.contains($0) }
         expectEqual(missing, [], "Worker: 认得 App 发的每个字段")
         // 卡顿概况的取值 Worker 按白名单收,名单跟 Core 不一致的那一档会被静默丢掉。
@@ -1968,12 +1972,88 @@ func runTelemetryTests() {
                     true, "名单: 扫描间隔的可选档、听歌报告数据来源的两种取值跟写明的一致")
         let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
-                              "settingValues: settings.telemetrySettingChoices().merging(store.telemetrySettingChoices()) { app, _ in app })")
+                              "settingValues: settings.telemetrySettingChoices().merging(store.telemetrySettingChoices()) { app, _ in app },")
                         && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: featureSnapshot),
                                      "TelemetrySettingChoices.reported(current)")
                         && sourceHas(sourceBody("func previewHeartbeat() async throws -> Data", in: service), "features: await features(),")
                         && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: snapshot),
                                      "TelemetrySettingChoices.reported(current)"),
                     true, "接线: 心跳和本机预览(debug/telemetry-preview)都带当前取值,发出前按名单筛")
+    }
+    do {
+        print("\n== 遥测:软件更新的现状(update)==")
+        typealias U = TelemetryUpdateStatus
+        let now = Date(timeIntervalSince1970: 1_795_000_000)
+        func pending(_ version: String?, _ hours: Double?, current: String = "1.15.0") -> String {
+            U.pendingBucket(pendingVersion: version, currentVersion: current,
+                            pendingSince: hours.map { now.addingTimeInterval(-$0 * 3600) }, now: now)
+        }
+        expectEqual([pending(nil, 5), pending("1.16.0", nil), pending("1.15.0", 50), pending("1.14.0", 50)],
+                    ["none", "none", "none", "none"], "待装: 没有待装、没记时刻、就是这一版或更旧的都算 none")
+        expectEqual([pending("1.16.0", 0), pending("1.16.0", 23.9), pending("1.16.0", 24), pending("1.16.0", 71.9), pending("1.16.0", 72),
+                     pending("1.16.0", 7 * 24), pending("1.16.0", 30 * 24), pending("1.16.0", -5)],
+                    ["<1d", "<1d", "1-3d", "1-3d", "3-7d", "7-30d", "30d+", "<1d"], "待装: 按天分档,时刻在将来(改过系统时间)算刚开始")
+        expectEqual([pending("1.16.0-beta.1", 30), pending("custom", 30, current: "1.15.0"), pending("1.15.0-beta.2", 30)],
+                    ["1-3d", "1-3d", "none"], "待装: 比现在新的测试版算;版本号认不出时不同就算;比正式版旧的测试版不算")
+
+        let domain = "SUSparkleErrorDomain", reasonKey = "SPUNoUpdateFoundReason"
+        func result(_ error: NSError?) -> String? { U.checkResult(error: error, sparkleDomain: domain, noUpdateReasonKey: reasonKey) }
+        func sparkle(_ code: Int, _ info: [String: Any] = [:]) -> NSError { NSError(domain: domain, code: code, userInfo: info) }
+        let urlError = NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut)
+        expectEqual([result(nil), result(sparkle(1001)), result(sparkle(1001, [reasonKey: NSNumber(value: 1)])),
+                     result(sparkle(1001, [reasonKey: NSNumber(value: 3)]))],
+                    ["available", "up_to_date", "up_to_date", "os_too_old"], "检查结果: 没出错 = 有新版;没有新版看原因,系统太旧单列")
+        expectEqual([result(sparkle(1002)), result(sparkle(2001)), result(sparkle(1004)), result(urlError),
+                     result(sparkle(1000, [NSUnderlyingErrorKey: urlError]))],
+                    ["error_network", "error_network", "error_network", "error_network", "error_network"],
+                    "检查结果: 取 appcast、下载失败,下层是网络错误的一律算网络")
+        expectEqual([result(sparkle(3001)), result(sparkle(3002)), result(sparkle(1)), result(sparkle(2))],
+                    ["error_signature", "error_signature", "error_signature", "error_signature"], "检查结果: 签名、校验算签名")
+        expectEqual([result(sparkle(1003)), result(sparkle(4005)), result(sparkle(4012)), result(sparkle(4007))],
+                    ["error_install", "error_install", "error_install", "error_install"], "检查结果: 从磁盘映像运行、4000 段算安装")
+        expectEqual([result(sparkle(1000)), result(sparkle(5000)), result(NSError(domain: "Other", code: 9))],
+                    ["error_other", "error_other", "error_other"], "检查结果: 其余算其他")
+        expectEqual(result(NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)), nil, "检查结果: 用户取消的不记")
+        expectEqual([U.lastCheck(recorded: nil, everChecked: false), U.lastCheck(recorded: nil, everChecked: true),
+                     U.lastCheck(recorded: "error_network", everChecked: true), U.lastCheck(recorded: "garbage", everChecked: true)],
+                    ["never", "unknown", "error_network", "unknown"], "检查结果: 没查过 never,查过没记下 unknown,记下的不认识也算 unknown")
+
+        let home = "/Users/someone"
+        expectEqual([U.location(bundlePath: "/Applications/Lyrimuse.app", homeDirectory: home),
+                     U.location(bundlePath: "/Users/someone/Applications/Lyrimuse.app", homeDirectory: home + "/"),
+                     U.location(bundlePath: "/private/var/folders/x/T/AppTranslocation/ABC/d/Lyrimuse.app", homeDirectory: home),
+                     U.location(bundlePath: "/Volumes/Lyrimuse/Lyrimuse.app", homeDirectory: home),
+                     U.location(bundlePath: "/Users/someone/Downloads/Lyrimuse.app", homeDirectory: home),
+                     U.location(bundlePath: "/Users/other/Applications/Lyrimuse.app", homeDirectory: home)],
+                    ["applications", "user_applications", "translocated", "volume", "other", "other"], "位置: 只报类别")
+        let uptimes: [TimeInterval] = [59 * 60, 3600, 23.9 * 3600, 24 * 3600, 72 * 3600, 7 * 86_400, 30 * 86_400]
+        expectEqual(uptimes.map { U.uptimeBucket(seconds: $0) },
+                    ["<1h", "1-24h", "1-24h", "1-3d", "3-7d", "7-30d", "30d+"], "运行时长: 分档")
+        let odd = U(autoCheck: true, autoDownload: true, pending: "2d", lastCheck: "SUError", location: "/Users/x", uptime: "5h")
+        expectEqual([odd.pending, odd.lastCheck, odd.location, odd.uptime], ["none", "unknown", "other", "<1h"],
+                    "现状: 名单外的取值发不出去")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let worker = sourceText("../../telemetry-worker/src/index.js")
+        func jsList(_ name: String, _ values: [String]) -> String {
+            "const \(name) = [" + values.map { "\"\($0)\"" }.joined(separator: ", ") + "];"
+        }
+        expectEqual([jsList("UPDATE_PENDING", U.pendingBuckets), jsList("UPDATE_LAST_CHECK", U.lastCheckResults),
+                     jsList("UPDATE_LOCATIONS", U.locations), jsList("UPDATE_UPTIME", U.uptimeBuckets)].filter { !worker.contains($0) }, [],
+                    "Worker: 软件更新现状的四份名单跟 Core 逐字一致(含顺序)")
+        expectEqual(sourceHas(worker, "update: cleanUpdate(f.update),") && sourceHas(worker, "update_status: updateStatusStats(rows),"),
+                    true, "Worker: 按名单收 update(旧版不发时不带),统计带 update_status(行为单测在 telemetry-worker/test/update-status.test.mjs)")
+        let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
+        let updater = sourceText("lyrimuse/Settings/SparkleUpdaterManager.swift")
+        expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
+                              "update: SparkleUpdaterManager.shared.telemetryStatus())")
+                        && sourceHas(updater, "recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,")
+                        && sourceHas(updater, "emit(.cycleFinished(error: error.map { $0 as NSError }))")
+                        && sourceHas(sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: updater),
+                                  "case .found(let version): // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。 recordCheckResult(TelemetryUpdateStatus.available)"),
+                    true, "接线: 心跳带软件更新现状;一轮检查结束按 Sparkle 的错误记结果,查到新版(已下好被攥着、这一轮不结束)时先记有新版")
     }
 }

@@ -477,6 +477,8 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
     public var lyricsWordFormats: [String]
     /// 多选一设置此刻的取值(`TelemetrySettingChoices.reported`,属性名 → 取值)。nil 时不发这个键。
     public var settingValues: [String: String]?
+    /// 软件更新的现状(`TelemetryUpdateStatus`)。nil 时不发这个键。
+    public var update: TelemetryUpdateStatus?
 
     public init(surfaces: [String], playersSelected: [String], lyricsSourceMode: String, lyricsSourcesEnabled: Int,
                 translation: Bool, romanization: Bool, machineTranslation: Bool, accounts: [String],
@@ -484,7 +486,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
                 showInDock: Bool, launchAtLogin: Bool, betaUpdates: Bool,
                 installMethod: String? = nil,
                 settingsChanged: [String] = [], permissionsMissing: [String] = [], lyricsWordFormats: [String] = [],
-                settingValues: [String: String]? = nil) {
+                settingValues: [String: String]? = nil, update: TelemetryUpdateStatus? = nil) {
         self.surfaces = surfaces.sorted()
         self.playersSelected = playersSelected.sorted()
         self.lyricsSourceMode = lyricsSourceMode
@@ -505,6 +507,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
         for name in lyricsWordFormats where LyricsWordFormat(rawValue: name) != nil && !formats.contains(name) { formats.append(name) }
         self.lyricsWordFormats = formats
         self.settingValues = settingValues.map(TelemetrySettingChoices.reported)
+        self.update = update
     }
 
     enum CodingKeys: String, CodingKey {
@@ -515,7 +518,7 @@ public struct TelemetryFeatures: Codable, Equatable, Sendable {
         case launchAtLogin = "launch_at_login", betaUpdates = "beta_updates"
         case installMethod = "install_method"
         case settingsChanged = "settings_changed", permissionsMissing = "permissions_missing"
-        case lyricsWordFormats = "lyrics_word_formats", settingValues = "setting_values"
+        case lyricsWordFormats = "lyrics_word_formats", settingValues = "setting_values", update
     }
 }
 

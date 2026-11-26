@@ -103,6 +103,8 @@ Each hang summary carries the UUID of the main binary of the process that record
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_events ADD COLUMN binary_uuid TEXT"
 ```
 
+Each heartbeat's feature snapshot also carries the state of software updates (`update`): whether automatic checks and automatic download-and-install are on, how long a downloaded update has been waiting (`none`, `<1d` … `30d+`), the result of the last update check (`never`, `unknown`, `up_to_date`, `os_too_old`, `available`, or `error_network` / `error_signature` / `error_install` / `error_other`), where the app runs from (`applications`, `user_applications`, `translocated`, `volume`, `other`; never the path) and how long it has been running. Values outside the lists (`UPDATE_*`, the same lists as Core `TelemetryUpdateStatus`) are stored as null; older apps don't send the key. It lives in the `features` JSON, so no column is added. `/v1/stats` returns `update_status`: per app version, the distribution of each field plus a `stage` per machine (where an update that hasn't happened is stuck), counted from each machine's latest heartbeat in the window.
+
 The per-IP limits need the `ingest_quota` table; on an existing database run `schema.sql` again before deploying (every statement is `IF NOT EXISTS`).
 
 ## Tests
@@ -113,4 +115,4 @@ npm test    # node --test: the IP prefix key, and the per-IP limits against inde
 
 ---
 
-接收 Lyrimuse 的匿名使用数据（设置 › 关于 › 诊断与数据「发送匿名使用数据」，默认开），跑在 Cloudflare Workers + D1 上，域名 `telemetry.yudaotor.me`。只存白名单字段，不存 IP，只存 Cloudflare 按 IP 给的国家 / 地区码；App 另报系统设置里的地区（`system_region`）。请求体超过 64 KB（按字节）回 413；日期要是真实存在的公历日期；活动最多收心跳那天之前 30 天的。按来源 IP 限额（IPv6 按前 56 位算一个来源，同一段里换源地址不重新计；IPv4 映射的 IPv6 按里面的 IPv4 算）：心跳每分钟 5 条、新安装 ID 每天 20 个、崩溃每分钟 30 份，超了心跳回 429、崩溃回 503，App 都会下次再发；计数在 `ingest_quota` 表，键是 IP 加时间窗的带密钥 HMAC，不存 IP 本身，旧时间窗的行随写随删。App 不发歌名、歌手、本机路径、账号名和凭据。部署步骤同上（用 wrangler 4 部署）；上面列的这几列之前建的库，部署前先按对应的 `ALTER TABLE` 各补一次，`ingest_quota` 表重跑一遍 `schema.sql` 建出来。单测：`npm test`（node 自带的测试，D1 用 `node:sqlite` 代）。
+接收 Lyrimuse 的匿名使用数据（设置 › 关于 › 诊断与数据「发送匿名使用数据」，默认开），跑在 Cloudflare Workers + D1 上，域名 `telemetry.yudaotor.me`。只存白名单字段，不存 IP，只存 Cloudflare 按 IP 给的国家 / 地区码；App 另报系统设置里的地区（`system_region`）。请求体超过 64 KB（按字节）回 413；日期要是真实存在的公历日期；活动最多收心跳那天之前 30 天的。按来源 IP 限额（IPv6 按前 56 位算一个来源，同一段里换源地址不重新计；IPv4 映射的 IPv6 按里面的 IPv4 算）：心跳每分钟 5 条、新安装 ID 每天 20 个、崩溃每分钟 30 份，超了心跳回 429、崩溃回 503，App 都会下次再发；计数在 `ingest_quota` 表，键是 IP 加时间窗的带密钥 HMAC，不存 IP 本身，旧时间窗的行随写随删。App 不发歌名、歌手、本机路径、账号名和凭据。心跳的功能快照另带软件更新的现状（`update`：两个开关、已下好的更新等了多久、上次检查的结果、App 放在哪一类位置、这次运行了多久，都是名单里的档位，名单外的存 null），存在 `features` 里、不加列；`/v1/stats` 的 `update_status` 按版本给出各项分布和每台停在哪一步（`stage`）。部署步骤同上（用 wrangler 4 部署）；上面列的这几列之前建的库，部署前先按对应的 `ALTER TABLE` 各补一次，`ingest_quota` 表重跑一遍 `schema.sql` 建出来。单测：`npm test`（node 自带的测试，D1 用 `node:sqlite` 代）。

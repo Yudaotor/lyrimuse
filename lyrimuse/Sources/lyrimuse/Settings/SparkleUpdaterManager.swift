@@ -138,7 +138,7 @@ final class SparkleUpdaterManager: ObservableObject {
     /// 通知中心里还留着的那条提醒(`debug/state` 回读用)。
     private var deliveredReminders: [String] = []
 
-    /// 机器状态,`settings:` 前缀不随配置导出。遥测读 `pendingSince` / `reminderNotifiedVersion` / `lastInstall`。
+    /// 机器状态,`settings:` 前缀不随配置导出。遥测读 `telemetryStatus`。
     enum UpdateKeys {
         static let pendingVersion = "settings:updatePendingVersion"
         static let pendingSince = "settings:updatePendingSince"
@@ -150,6 +150,8 @@ final class SparkleUpdaterManager: ObservableObject {
         static let recheckOnLaunch = "settings:updateRecheckOnLaunch"
         /// 从设置页点的「立即更新」:重启后把设置窗口翻回「软件更新」页。值 front / invisible。
         static let reopenSettings = "settings:updateReopenSettings"
+        /// 上次检查的结果(`TelemetryUpdateStatus.lastCheckResults` 之一),给遥测。
+        static let lastCheckResult = "settings:updateLastCheckResult"
     }
 
     /// 已下好、还没装的那一版从什么时候起待装;没有待装的为 nil。
@@ -167,6 +169,28 @@ final class SparkleUpdaterManager: ObservableObject {
               let at = d.object(forKey: UpdateKeys.lastInstallAt) as? Date else { return nil }
         return (version, trigger, at)
     }
+    /// 心跳里的软件更新现状。待装时长读存下的待装起始时刻(重启后 Sparkle 还没再交来那一版时也算),不看内存里的 `pendingItem`。
+    func telemetryStatus(now: Date = Date()) -> TelemetryUpdateStatus {
+        let defaults = UserDefaults.standard
+        let started = StorageMigrationRunner.processStartTime(getpid()).map { Date(timeIntervalSince1970: $0) }
+        return TelemetryUpdateStatus(
+            autoCheck: automaticallyChecksForUpdates,
+            autoDownload: automaticallyDownloadsUpdates,
+            pending: TelemetryUpdateStatus.pendingBucket(pendingVersion: defaults.string(forKey: UpdateKeys.pendingVersion),
+                                                         currentVersion: Self.appVersionString,
+                                                         pendingSince: defaults.object(forKey: UpdateKeys.pendingSince) as? Date, now: now),
+            lastCheck: TelemetryUpdateStatus.lastCheck(recorded: defaults.string(forKey: UpdateKeys.lastCheckResult),
+                                                       everChecked: lastUpdateCheckDate != nil),
+            location: TelemetryUpdateStatus.location(bundlePath: Bundle.main.bundlePath, homeDirectory: NSHomeDirectory()),
+            uptime: TelemetryUpdateStatus.uptimeBucket(seconds: started.map { now.timeIntervalSince($0) } ?? 0))
+    }
+
+    /// 记下这一轮检查的结果(`TelemetryUpdateStatus.checkResult`);用户取消的不记。
+    private func recordCheckResult(_ result: String?) {
+        guard let result else { return }
+        UserDefaults.standard.set(result, forKey: UpdateKeys.lastCheckResult)
+    }
+
     /// 手里有把手、「自动下载并安装」开着:页面说「将在不放歌时自动安装」。
     var autoInstallArmed: Bool { installHandle != nil && !autoInstallFailed && automaticallyDownloadsUpdates }
 
@@ -433,6 +457,7 @@ final class SparkleUpdaterManager: ObservableObject {
                 "deliveredReminders": deliveredReminders,
                 "lastInstall": last.map { ["version": $0.version, "trigger": $0.trigger,
                                            "at": ISO8601DateFormatter().string(from: $0.at)] } ?? NSNull(),
+                "lastCheckResult": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckResult) ?? NSNull(),
                 "autoInstall": autoInstall.debugState]
     }
 
@@ -745,6 +770,8 @@ final class SparkleUpdaterManager: ObservableObject {
     private func handle(_ event: UpdaterDelegateBridge.Event) {
         switch event {
         case .found(let version):
+            // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。
+            recordCheckResult(TelemetryUpdateStatus.available)
             if availableUpdate?.version != version {
                 availableUpdate = AvailableUpdate(version: version, downloaded: false)
             }
@@ -757,7 +784,9 @@ final class SparkleUpdaterManager: ObservableObject {
             // 已是最新 / 用户点了「跳过此版本」(Sparkle 之后也不会再提它)/ 已开始安装
             // (马上重启,上面那个分支)——三种情况底栏都不该再喊「有新版本」。
             if availableUpdate != nil { availableUpdate = nil }
-        case .cycleFinished:
+        case .cycleFinished(let error):
+            recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,
+                                                                noUpdateReasonKey: SPUNoUpdateFoundReasonKey))
             // 「软件更新」页的「上次检查」读的是 Sparkle 那份(lastUpdateCheckDate),不会自己发变化:一轮跑完让页面重读。
             objectWillChange.send()
             if AppSettings.shared.receiveBetaUpdates {
@@ -920,8 +949,8 @@ final class SparkleUpdaterManager: ObservableObject {
 /// assumeIsolated 成立。
 ///
 /// 实现的回调分三类:「记状态」五个(found / notFound / downloaded / willInstall / skipped)加「一轮跑完」
-/// (didFinishUpdateCycle)和「排下一轮」(willScheduleUpdateCheckAfterDelay)两个,后两个只用来按 TTL 刷新
-/// Release 列表;「改决策」两个(feedURLString / allowedChannels),只为「接收测试版更新」那个开关,具体语义见文件头注;
+/// (didFinishUpdateCycle)和「排下一轮」(willScheduleUpdateCheckAfterDelay)两个,后两个用来按 TTL 刷新
+/// Release 列表,「一轮跑完」另把这一轮的结果记给遥测;「改决策」两个(feedURLString / allowedChannels),只为「接收测试版更新」那个开关,具体语义见文件头注;
 /// 「接管安装」一个(willInstallUpdateOnQuit,答 true 并交出 block,见文件头注「自己挑时机装」)。
 /// 仍然**不实现** mayPerformUpdateCheck / shouldProceedWithUpdate 之类会拦截 Sparkle 流程的。
 private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
@@ -931,7 +960,7 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
         case notFound
         case skipped
         case willInstall
-        case cycleFinished
+        case cycleFinished(error: NSError?)
         case scheduled(delay: TimeInterval)
     }
 
@@ -967,7 +996,7 @@ private final class UpdaterDelegateBridge: NSObject, SPUUpdaterDelegate {
     }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?) {
-        emit(.cycleFinished)
+        emit(.cycleFinished(error: error.map { $0 as NSError }))
     }
 
     func updater(_ updater: SPUUpdater, willScheduleUpdateCheckAfterDelay delay: TimeInterval) {
