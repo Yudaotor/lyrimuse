@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -95,6 +96,8 @@ type applemusicResult struct {
 	// fromPlayerCatalogID:取词的条目就是播放侧记下的那个目录 id(过了 appleCatalogAnchor 校验,见 platformtrackid.go),
 	// 是正在播的这一条录音本身,跟 fromLocalClient 一样透传给 identityFromLocalClient。见 09 章决策 256。
 	fromPlayerCatalogID bool
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 func (r applemusicResult) empty() bool { return r.lyrics == "" && r.yrc == "" }
@@ -116,11 +119,16 @@ const (
 	// applemusicDevTokenRenewMargin:提前这么久就当 developer token 过期。实测它的有效期
 	// 是 70 天量级,留一天余量绰绰有余。
 	applemusicDevTokenRenewMargin = 24 * time.Hour
+	// applemusicNoneTTL:没拿到词的结论留多久。代价是 Apple 这段时间里补了词最多晚这么久看到。
+	applemusicNoneTTL = 30 * time.Minute
 )
 
 var (
 	applemusicMu    sync.Mutex
 	applemusicCache = newLyricResultCache[applemusicResult]()
+	// applemusicNoneCache:请求都问成了、没拿到词的结论(搜不到、都被闸拦下、有曲无词、同一录音没词、ISRC 查不到),键同 applemusicCache。
+	// 同 deezerNoneCache。
+	applemusicNoneCache = newTTLCache[applemusicResult](applemusicNoneTTL, 1024)
 
 	// 单飞锁,理由同 deezer:相册预取一次能触发十几首歌并发解析,各自去抓一次
 	// JS bundle(3MB)是纯浪费。
@@ -136,6 +144,15 @@ var (
 func applemusicSetLastFailureReason(reason string) {
 	applemusicLastFailMu.Lock()
 	applemusicLastFailure = reason
+	applemusicLastFailMu.Unlock()
+}
+
+// applemusicClearLastFailure:当前记着的原因是 reasons 之一时清掉,别的原因留着(各自由自己那一处正常答了时清)。
+func applemusicClearLastFailure(reasons ...string) {
+	applemusicLastFailMu.Lock()
+	if slices.Contains(reasons, applemusicLastFailure) {
+		applemusicLastFailure = ""
+	}
 	applemusicLastFailMu.Unlock()
 }
 
@@ -776,25 +793,52 @@ func (s applemusicSong) cover() string {
 // 主机按 applemusicSearchBases(不带 userToken)或 applemusicLyricsBases(带)的顺序试,只在传输失败 / 5xx
 // 时换下一个;其余状态码是答了,原样交给调用方。
 func applemusicAPIGet(ctx context.Context, path, devToken, userToken string) ([]byte, int, error) {
+	raw, status, _, err := applemusicAPIGetFrom(ctx, path, devToken, userToken)
+	return raw, status, err
+}
+
+// applemusicAPIGetFrom 同 applemusicAPIGet,另交答话那台主机上的完整地址(没答成时为 nil,拒绝码记接口熔断用)。ctx 上挂着
+// 这一轮(applemusicRound)时:这一轮已判断网就不发、交 errApplemusicRoundOffline;这一次在每台主机上都是传输层失败就判断网。
+func applemusicAPIGetFrom(ctx context.Context, path, devToken, userToken string) ([]byte, int, *neturl.URL, error) {
+	round := applemusicRoundOf(ctx)
+	if round.isOffline() {
+		return nil, 0, nil, errApplemusicRoundOffline
+	}
 	bases := applemusicSearchBases
 	if userToken != "" {
 		bases = applemusicLyricsBases
 	}
 	var raw []byte
 	var status int
+	answered := ""
+	tries, dropped := 0, 0
 	err := tryEach(ctx, bases, func(base string) error {
+		tries++
 		var e error
 		raw, status, e = applemusicAPIGetAt(ctx, base, path, devToken, userToken)
-		if e == nil && status >= 500 {
-			return fmt.Errorf("status %d", status)
+		if errors.As(e, new(loggedTransportError)) {
+			dropped++
+		}
+		if e == nil {
+			answered = base
+			if status >= 500 {
+				return fmt.Errorf("status %d", status)
+			}
 		}
 		return e
 	})
+	if tries > 0 && dropped == tries && ctx.Err() == nil {
+		round.markOffline()
+	}
+	var u *neturl.URL
+	if answered != "" {
+		u, _ = neturl.Parse(answered + path)
+	}
 	if err != nil && status >= 500 {
 		// 主机都回 5xx:状态码照样交出去,调用方按非 200 处理。
-		return raw, status, nil
+		return raw, status, u, nil
 	}
-	return raw, status, err
+	return raw, status, u, err
 }
 
 func applemusicAPIGetAt(ctx context.Context, base, path, devToken, userToken string) ([]byte, int, error) {
@@ -830,35 +874,27 @@ func applemusicSearch(ctx context.Context, storefront, lang, artist, title, devT
 	if lang != "" {
 		path += "&l=" + neturl.QueryEscape(lang)
 	}
-	raw, status, err := applemusicAPIGet(ctx, path, devToken, "")
+	raw, status, err := applemusicCatalogGet(ctx, path, devToken)
 	if err != nil {
 		return nil, err
-	}
-	if status == http.StatusUnauthorized || status == http.StatusForbidden {
-		// developer token 失效(Apple 轮换了 bundle 里的那张票),作废重来一次。
-		applemusicClearDevToken(devToken)
-		newTok := applemusicEnsureDeveloperToken(ctx)
-		if newTok == "" || newTok == devToken {
-			return nil, fmt.Errorf("developer token rejected (status %d)", status)
-		}
-		raw, status, err = applemusicAPIGet(ctx, path, newTok, "")
-		if err != nil {
-			return nil, err
-		}
 	}
 	if status != http.StatusOK {
 		return nil, fmt.Errorf("status %d", status)
 	}
+	// 查无时应答是 {"results":{},"meta":…}。答了 200 却没有 results、或者解不开:接口变了,报 applemusic_endpoint_changed,算没问成;
+	// 不然它长期坏着只会表现成命中率掉下来。
 	var out struct {
-		Results struct {
+		Results *struct {
 			Songs struct {
 				Data []applemusicSong `json:"data"`
 			} `json:"songs"`
 		} `json:"results"`
 	}
-	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, err
+	if err := json.Unmarshal(raw, &out); err != nil || out.Results == nil {
+		applemusicSetLastFailureReason(lyricFailureReasonAppleMusicEndpointChanged)
+		return nil, fmt.Errorf("search: unrecognized response (%d bytes)", len(raw))
 	}
+	applemusicClearLastFailure(lyricFailureReasonAppleMusicEndpointChanged)
 	return out.Results.Songs.Data, nil
 }
 
@@ -904,6 +940,11 @@ func applemusicStorefrontEnglishTag(ctx context.Context, storefront, devToken st
 	if ok {
 		return tag
 	}
+	// 没问成时这一轮少了英文那次补搜,查无的结论不能缓存。
+	if applemusicRoundOf(ctx).isOffline() {
+		noteLyricSubFetchFailure(ctx)
+		return ""
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, applemusicStorefrontsURL+neturl.PathEscape(storefront), nil)
 	if err != nil {
 		return ""
@@ -913,10 +954,12 @@ func applemusicStorefrontEnglishTag(ctx context.Context, storefront, devToken st
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 	resp, err := doHTTPTracked(lyricHTTPClient(applemusicHTTPTimeout), req)
 	if err != nil {
+		noteLyricSubFetchFailure(ctx)
 		return ""
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		noteLyricSubFetchFailure(ctx)
 		return ""
 	}
 	var out struct {
@@ -928,6 +971,7 @@ func applemusicStorefrontEnglishTag(ctx context.Context, storefront, devToken st
 		} `json:"data"`
 	}
 	if decodeLyricSourceJSON(req, resp, 1<<20, &out) != nil || len(out.Data) == 0 {
+		noteLyricSubFetchFailure(ctx)
 		return ""
 	}
 	tag = applemusicEnglishTagFrom(out.Data[0].Attributes.DefaultLanguageTag, out.Data[0].Attributes.SupportedLanguageTags)
@@ -968,9 +1012,10 @@ func applemusicCandidateScore(s applemusicSong, artist, title, album string, dur
 	if !lyricTitleAccepted(a.Name, title) {
 		return -1
 	}
-	// 歌手写法对不上时的第二条依据,口径同汽水。这样收下的分数压在 100 以下,排在歌手对得上的后面。
+	// 歌手写法对不上(「G.E.M.邓紫棋」「孙燕姿 / Yanzi Sun」)时,只差分隔符或中英连写的照样认(artistNameFormMatches,同 Deezer、
+	// 酷我);再不行走三角,口径同汽水,这样收下的分数压在 100 以下,排在歌手对得上的后面。
 	byTriangle := false
-	if !lyricSourceArtistMatches(a.ArtistName, artist) {
+	if !lyricSourceArtistMatches(a.ArtistName, artist) && !artistNameFormMatches(a.ArtistName, artist) {
 		if !lyricRecordingTriangleMatchesGuarded(a.Name, a.AlbumName, a.ArtistName, float64(a.DurationInMillis)/1000, title, album, artist, durationSecs) {
 			return -1
 		}
@@ -1067,14 +1112,15 @@ func applemusicFetchTTML(ctx context.Context, storefront, songID, kind, devToken
 	for attempt := 0; ; attempt++ {
 		var status int
 		var err error
-		raw, status, err = applemusicAPIGet(ctx, path, devToken, userToken)
+		var u *neturl.URL
+		raw, status, u, err = applemusicAPIGetFrom(ctx, path, devToken, userToken)
 		if err != nil {
 			return "", err
 		}
 		if status == http.StatusOK || status == http.StatusNotFound {
 			// 带着 user token 正常答了:账号连着、两张票都能用,撤掉早先记下的失败原因(没连账号、拿不到票、令牌被拒),
 			// 不然它留到进程重启,别名补查一直跳过这个源。见 09 章决策 272。
-			applemusicSetLastFailureReason("")
+			applemusicClearLastFailure(lyricFailureReasonAppleMusicNotConnected, lyricFailureReasonAppleMusicNoDevToken, lyricFailureReasonAppleMusicTokenRejected)
 		}
 		switch status {
 		case http.StatusOK:
@@ -1094,6 +1140,10 @@ func applemusicFetchTTML(ctx context.Context, storefront, songID, kind, devToken
 				return "", fmt.Errorf("media-user-token rejected (status %d): %w", status, errApplemusicAuthRejected)
 			}
 			return "", fmt.Errorf("developer token rejected (status %d): %w", status, errApplemusicAuthRejected)
+		case http.StatusUnavailableForLegalReasons:
+			// 按法律或地区不给(401 / 403 归上面的令牌被拒)。
+			applemusicReportRejected(u)
+			return "", fmt.Errorf("status %d: %w", status, errApplemusicRejected)
 		default:
 			return "", fmt.Errorf("status %d", status)
 		}
@@ -1290,22 +1340,32 @@ func applemusicDropRoleSpans(s string) string {
 // catalogID:正在播的这首在 Apple 目录里的 id(同 applemusicLyric),没有时为空。
 // isrc:这次播放的这条录音的 ISRC(lyricSourceISRC;只有 Spotify 原生客户端在播时有),没有时为空。
 func resolveApplemusicLyric(ctx context.Context, artist, title, album string, durationSecs float64, catalogID, isrc string) applemusicResult {
+	// 没连账号、拿不到票、问不到店面都算没问成:结论不进查无缓存,连上、换到票之后下一轮照问。
 	userToken, storefront := applemusicLoadUserToken()
 	if userToken == "" {
 		applemusicSetLastFailureReason(lyricFailureReasonAppleMusicNotConnected)
+		noteLyricSubFetchFailure(ctx)
+		return applemusicResult{}
+	}
+	// 歌手为空时不按名字搜(只剩歌名的检索词搜回来的多是同名别人的歌);没有目录 id、ISRC 时这一轮什么都不问。
+	byName := strings.TrimSpace(artist) != ""
+	if !byName && catalogID == "" && isrc == "" {
 		return applemusicResult{}
 	}
 	devToken := applemusicEnsureDeveloperToken(ctx)
 	if devToken == "" {
+		noteLyricSubFetchFailure(ctx)
 		return applemusicResult{} // 原因已由 ensure 记下
 	}
 	if storefront == "" {
 		// 登录时没拿到账号所在区,问 Apple 并写回。问不到就判失败 —— 见
 		// applemusicLoadUserToken 的注释:猜一个区会让这一源静默全灭。
 		if storefront = applemusicEnsureStorefront(ctx, userToken, devToken); storefront == "" {
+			noteLyricSubFetchFailure(ctx)
 			return applemusicResult{}
 		}
 	}
+	ctx = withApplemusicRound(ctx)
 
 	tried := map[string]bool{}
 	var plain applemusicResult
@@ -1326,10 +1386,17 @@ func resolveApplemusicLyric(ctx context.Context, artist, title, album string, du
 		return timed, !timed.empty()
 	}
 
-	// 按目录 id 直取:就是 Music.app 正在放的那一条,歌词也是它歌词页显示的那一份。
+	// 按目录 id 直取:就是 Music.app 正在放的那一条,歌词也是它歌词页显示的那一份。它没词、只有纯文本时,名字检索只在同一录音里挑
+	// (applemusicPickCandidates)。
+	var playing *applemusicSong
 	if catalogID != "" {
-		if r, done := try(applemusicSongByID(ctx, storefront, catalogID, devToken), false); done {
-			return r
+		if song, ok := applemusicSongByID(ctx, storefront, catalogID, devToken); ok {
+			playing = &song
+			if song.Attributes.HasLyrics {
+				if r, done := try([]applemusicSong{song}, false); done {
+					return r
+				}
+			}
 		}
 	}
 	// 按 ISRC 直取:拿到的是正在播的这条录音本身,歌名 / 歌手写法跟本地对不上也取得到(Apple 上的名字常多带
@@ -1342,8 +1409,10 @@ func resolveApplemusicLyric(ctx context.Context, artist, title, album string, du
 			return r
 		}
 	}
-	if r, done := try(applemusicNameCandidates(ctx, storefront, artist, title, album, durationSecs, devToken), false); done {
-		return r
+	if byName {
+		if r, done := try(applemusicNameCandidates(ctx, storefront, artist, title, album, durationSecs, devToken, playing), false); done {
+			return r
+		}
 	}
 	if r, done := try(offAlbum, true); done {
 		return r
@@ -1351,25 +1420,77 @@ func resolveApplemusicLyric(ctx context.Context, artist, title, album string, du
 	return plain
 }
 
-// applemusicNameCandidates 按名字搜候选:用户所在区搜一次,一条都挑不出时按 applemusicFallbackSearches 再搜。
-// 搜索没问成或挑不出返回 nil。
-func applemusicNameCandidates(ctx context.Context, storefront, artist, title, album string, durationSecs float64, devToken string) []applemusicSong {
+// applemusicNameCandidates 按名字搜候选:用户所在区搜一次,挑不出、也没认出本地这一录音时按 applemusicFallbackSearches 再搜。
+// playing:按目录 id 直取到的在播那一条(没有为 nil),见 applemusicPickCandidates。搜索没问成或挑不出返回 nil。
+func applemusicNameCandidates(ctx context.Context, storefront, artist, title, album string, durationSecs float64, devToken string, playing *applemusicSong) []applemusicSong {
 	songs, err := applemusicSearch(ctx, storefront, "", artist, title, devToken)
 	if err != nil {
 		noteLyricSubFetchFailure(ctx)
 		return nil
 	}
-	if candidates := applemusicRankCandidates(songs, artist, title, album, durationSecs); len(candidates) > 0 {
+	if candidates, found := applemusicPickCandidates(songs, artist, title, album, durationSecs, playing); len(candidates) > 0 || found {
 		return candidates
 	}
 	for _, v := range applemusicFallbackSearches(ctx, storefront, artist, title, devToken) {
-		if songs, err := applemusicSearch(ctx, v.storefront, v.lang, artist, title, devToken); err == nil {
-			if candidates := applemusicRankCandidates(songs, artist, title, album, durationSecs); len(candidates) > 0 {
-				return candidates
-			}
+		songs, err := applemusicSearch(ctx, v.storefront, v.lang, artist, title, devToken)
+		if err != nil {
+			noteLyricSubFetchFailure(ctx)
+			continue
+		}
+		if candidates, found := applemusicPickCandidates(songs, artist, title, album, durationSecs, playing); len(candidates) > 0 || found {
+			return candidates
 		}
 	}
 	return nil
+}
+
+// applemusicSameRecording:这条搜索结果就是本地这一录音:在播的那个目录 id,或者歌名过闸、专辑对得上(albumScore >= 100)、
+// 时长差 1% 以内(同 ISRC 组、决策 254 的口径)。不看有没有词。
+func applemusicSameRecording(s applemusicSong, title, album string, durationSecs float64, playingID string) bool {
+	if strings.TrimSpace(s.ID) == "" {
+		return false
+	}
+	if playingID != "" && s.ID == playingID {
+		return true
+	}
+	a := s.Attributes
+	return strings.TrimSpace(album) != "" && albumScore(a.AlbumName, album) >= 100 &&
+		durationsWithin(durationSecs, float64(a.DurationInMillis)/1000, 0.01) && lyricTitleAccepted(a.Name, title)
+}
+
+// applemusicPickCandidates 从一次搜索的结果里挑要取词的。结果里有本地这一录音(applemusicSameRecording,found 为真)、或者按目录
+// id 直取到了在播那一条(playing)时,只在同一录音里挑:那几条、跟它们 ISRC 相同的、时长差 1% 以内的(同一录音挂在合辑下);
+// 同一录音没词就交空,别拿同名的另一次录音(现场版的录音室版、钢琴曲的演唱版)顶上 —— 有时间轴的那 200 分会把它排到前面。
+// 都没有时照旧按 applemusicRankCandidates 挑。纯函数,便于单测。见 09 章决策 469。
+func applemusicPickCandidates(songs []applemusicSong, artist, title, album string, durationSecs float64, playing *applemusicSong) (candidates []applemusicSong, found bool) {
+	isrcs := map[string]bool{}
+	playingID := ""
+	if playing != nil {
+		playingID = playing.ID
+		if c := strings.ToUpper(strings.TrimSpace(playing.Attributes.Isrc)); c != "" {
+			isrcs[c] = true
+		}
+	}
+	for _, s := range songs {
+		if applemusicSameRecording(s, title, album, durationSecs, playingID) {
+			found = true
+			if c := strings.ToUpper(strings.TrimSpace(s.Attributes.Isrc)); c != "" {
+				isrcs[c] = true
+			}
+		}
+	}
+	if !found && playing == nil {
+		return applemusicRankCandidates(songs, artist, title, album, durationSecs), false
+	}
+	var same []applemusicSong
+	for _, s := range songs {
+		if applemusicSameRecording(s, title, album, durationSecs, playingID) ||
+			isrcs[strings.ToUpper(strings.TrimSpace(s.Attributes.Isrc))] ||
+			durationsWithin(durationSecs, float64(s.Attributes.DurationInMillis)/1000, 0.01) {
+			same = append(same, s)
+		}
+	}
+	return applemusicRankCandidates(same, artist, title, album, durationSecs), found
 }
 
 // errApplemusicAuthRejected:取词被 401 / 403 拒了(令牌问题),这一轮别的候选再试也是一样。
@@ -1404,7 +1525,7 @@ func applemusicFetchCandidates(ctx context.Context, storefront string, candidate
 		}
 		if err != nil {
 			noteLyricSubFetchFailure(ctx)
-			if errors.Is(err, errApplemusicAuthRejected) {
+			if errors.Is(err, errApplemusicAuthRejected) || errors.Is(err, errApplemusicRejected) {
 				return lineTimed, applemusicResult{}, lineTimed.empty()
 			}
 			return lineTimed, plain, false
@@ -1432,34 +1553,35 @@ func applemusicFetchCandidates(ctx context.Context, storefront string, candidate
 	return lineTimed, plain, false
 }
 
-// applemusicSongByID 取 storefront 这个区里目录 id 为 id 的那一条;没上架、没有歌词、没问成都返回 nil。
-func applemusicSongByID(ctx context.Context, storefront, id, devToken string) []applemusicSong {
-	raw, status, err := applemusicAPIGet(ctx, neturl.PathEscape(storefront)+"/songs/"+neturl.PathEscape(id), devToken, "")
+// applemusicSongByID 取 storefront 这个区里目录 id 为 id 的那一条,有没有歌词都交(调用方看 HasLyrics);没上架、没问成时 ok 为假。
+func applemusicSongByID(ctx context.Context, storefront, id, devToken string) (applemusicSong, bool) {
+	raw, status, err := applemusicCatalogGet(ctx, neturl.PathEscape(storefront)+"/songs/"+neturl.PathEscape(id), devToken)
 	if err != nil || status != http.StatusOK {
 		if err != nil || status != http.StatusNotFound {
 			noteLyricSubFetchFailure(ctx)
 		}
-		return nil
+		return applemusicSong{}, false
 	}
 	var out struct {
 		Data []applemusicSong `json:"data"`
 	}
 	if json.Unmarshal(raw, &out) != nil {
-		return nil
+		noteLyricSubFetchFailure(ctx)
+		return applemusicSong{}, false
 	}
 	for _, s := range out.Data {
-		if s.ID == id && s.Attributes.HasLyrics {
-			return []applemusicSong{s}
+		if s.ID == id {
+			return s, true
 		}
 	}
-	return nil
+	return applemusicSong{}, false
 }
 
 // applemusicSongsByISRC 按 ISRC 直取这条录音在 storefront 这个区上架的条目(同一条录音常同时挂在单曲、专辑和
 // 各种合辑下)。只需要 developer token。没问成或没有返回 nil。
 func applemusicSongsByISRC(ctx context.Context, storefront, isrc, devToken string) []applemusicSong {
 	path := neturl.PathEscape(storefront) + "/songs?filter[isrc]=" + neturl.QueryEscape(isrc)
-	raw, status, err := applemusicAPIGet(ctx, path, devToken, "")
+	raw, status, err := applemusicCatalogGet(ctx, path, devToken)
 	if err != nil || status != http.StatusOK {
 		if err != nil || status != http.StatusNotFound {
 			noteLyricSubFetchFailure(ctx)
@@ -1579,7 +1701,22 @@ func (p appleMusicProvider) Descriptor() *ProviderDescriptor { return p.desc }
 // QueryIndependentFailure:没连过账号、令牌过期、拿不到 developer token,三种都跟歌手名的写法无关。连上了只是没搜到时为空,
 // 这一路照常进补查轮:它是拿歌手名加歌名去搜的,别名会影响命中。设置页的「测试」对没连账号另有专门的提示,不走
 // FailureDiagnoser。
-func (p appleMusicProvider) QueryIndependentFailure() string { return applemusicLastFailureReasonNow() }
+//
+// 搜索答得不成形状(applemusic_endpoint_changed)不在里面:按 ISRC 直取不走搜索,补查轮还值得问。
+func (p appleMusicProvider) QueryIndependentFailure() string {
+	if r := applemusicLastFailureReasonNow(); r != lyricFailureReasonAppleMusicEndpointChanged {
+		return r
+	}
+	return ""
+}
+
+// DiagnosedFailure:手动搜索的「歌词源可用情况」和设置页「测试」显示的原因。没连账号不在里面,那两处各有自己的提示。
+func (p appleMusicProvider) DiagnosedFailure() string {
+	if r := applemusicLastFailureReasonNow(); r != lyricFailureReasonAppleMusicNotConnected {
+		return r
+	}
+	return ""
+}
 
 func (p appleMusicProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) SourceResult {
 	appleID, _ := env.PlaybackTrackIDs(ctx)
@@ -1608,18 +1745,22 @@ func applemusicLyric(ctx context.Context, artist, title, album string, durationS
 	// catalogID 进缓存键:首播那一拍 Music.app 可能还没写完缓存(实测延迟 0.5~1 秒),
 	// 那次只拿得到搜索的结果;不区分的话这条缓存会把后面每一次都挡住。isrc 同理(Spotify 的 ISRC 索引是后台建的,
 	// 首播那一拍常还没有),同 deezer。
-	key := artist + "|" + title + "|" + album + "|" + catalogID + "|" + isrc + "|" + features().LyricsTranslationLanguage
+	key := applemusicCacheKey(artist, title, album, catalogID, isrc, durationSecs)
 	applemusicMu.Lock()
-	if v, ok := applemusicCache.get(key); ok {
-		applemusicMu.Unlock()
+	v, ok := applemusicCache.get(key)
+	applemusicMu.Unlock()
+	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
-	applemusicMu.Unlock()
+	if v, ok := applemusicNoneCache.get(key); ok && sameAskedDuration(v.askedSecs, durationSecs) {
+		return v
+	}
 
 	// 本地命中就直接用:那是 Music.app 为**正在播的这一条**取回的官方歌词,比搜索出来的
 	// 候选更权威,也不必再花一轮网络。按名字认时用播放器原样标签(lyricIdentityFields):缓存里存的就是它显示的写法。
 	idArtist, idTitle, idAlbum := lyricIdentityFields(ctx, artist, title, album)
 	if r, ok := applemusicLocalLyric(catalogID, idArtist, idTitle, idAlbum, durationSecs); ok {
+		r.askedSecs = durationSecs
 		applemusicMu.Lock()
 		applemusicCache.put(key, r)
 		applemusicMu.Unlock()
@@ -1630,13 +1771,29 @@ func applemusicLyric(ctx context.Context, artist, title, album string, durationS
 	r := resolveApplemusicLyric(ctx, artist, title, album, durationSecs, catalogID, isrc)
 	// 按名字搜到的碰巧也是这一条同样算:身份由目录 id 定,不看是哪条路取到的。
 	r.fromPlayerCatalogID = catalogID != "" && r.songID == catalogID
-	// 纯文本是在哪一步没问成时退下来的就不缓存,不然带时间轴的那一版这个进程里再也取不到(见 lyricsubfetch.go)。
-	if !r.empty() && (!r.plainOnly || sub.complete(ctx)) {
+	r.askedSecs = durationSecs
+	// 纯文本是在哪一步没问成时退下来的就不缓存,不然带时间轴的那一版这个进程里再也取不到(见 lyricsubfetch.go)。没拿到词的结论
+	// 同样只在请求都问成了时进查无缓存。
+	switch {
+	case !r.empty() && (!r.plainOnly || sub.complete(ctx)):
 		applemusicMu.Lock()
 		applemusicCache.put(key, r)
 		applemusicMu.Unlock()
+	case r.empty() && sub.complete(ctx):
+		applemusicNoneCache.put(key, r)
 	}
 	return r
+}
+
+// applemusicCacheKey:歌手|歌名|专辑|目录 id|ISRC|译文语言,再加一位「本地时长知不知道」。时长决定挑哪几条(名字检索、ISRC 组、本地
+// 缓存那条的 12% 时长闸,同一录音的 1%),不知道时长挑中的那份不能给之后知道时长的那一轮用;具体秒数不进键,读数抖动之外的差别
+// 由 sameAskedDuration 管。同 deezerCacheKey。
+func applemusicCacheKey(artist, title, album, catalogID, isrc string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + catalogID + "|" + isrc + "|" + features().LyricsTranslationLanguage + "|" + known
 }
 
 // applemusicNoVocalsCache:applemusicCatalogNoVocals 按目录 id 记下的结论。

@@ -432,21 +432,21 @@ func TestISRCRetryPlanAddsAMLL(t *testing.T) {
 	savedStore := sharedAMLLIndexStore()
 	t.Cleanup(func() { setSharedAMLLIndexStore(savedStore) })
 	setSharedAMLLIndexStore(newAMLLIndexStore("", time.Now))
-	if isrc, _ := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{apple}, 258); isrc != "" {
+	if isrc, _ := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{apple}, "", 258); isrc != "" {
 		t.Errorf("没有索引时不问 amll: %q", isrc)
 	}
 
 	amllTestStore(t, append(amllFillerEntries(), amllIndexEntry{Titles: []string{"君に夢中"}, ISRCs: []string{"JPU902104759"}, Apple: []string{"1"}}), time.Now(), time.Now)
-	if isrc, s := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{apple}, 258); isrc != "JPU902104759" || strings.Join(s, ",") != "amll" {
+	if isrc, s := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{apple}, "", 258); isrc != "JPU902104759" || strings.Join(s, ",") != "amll" {
 		t.Fatalf("索引里有这个 ISRC 时该问 amll: %q %v", isrc, s)
 	}
 	other := apple
 	other.ISRC = "USUG12601721"
-	if isrc, _ := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{other}, 258); isrc != "" {
+	if isrc, _ := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{other}, "", 258); isrc != "" {
 		t.Errorf("索引里没有这个 ISRC 时不问 amll: %q", isrc)
 	}
 	usable := scoredLyricCandidateResult{Source: "amll", Score: 900, Lyrics: "[00:01.00]a"}
-	if isrc, _ := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{apple, usable}, 258); isrc != "" {
+	if isrc, _ := isrcRetryPlan(context.Background(), []scoredLyricCandidateResult{apple, usable}, "", 258); isrc != "" {
 		t.Errorf("amll 已有可用候选时不问: %q", isrc)
 	}
 }

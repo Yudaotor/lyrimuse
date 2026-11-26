@@ -25,10 +25,12 @@ func withEmptyApplemusicCache(t *testing.T) {
 	saved := applemusicCache
 	applemusicCache = newLyricResultCache[applemusicResult]()
 	applemusicMu.Unlock()
+	applemusicNoneCache.reset()
 	t.Cleanup(func() {
 		applemusicMu.Lock()
 		applemusicCache = saved
 		applemusicMu.Unlock()
+		applemusicNoneCache.reset()
 	})
 }
 

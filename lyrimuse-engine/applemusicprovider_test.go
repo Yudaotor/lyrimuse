@@ -237,8 +237,8 @@ func TestAppleMusicProviderMatchesHandwrittenRound(t *testing.T) {
 				if !strings.Contains(reqs, "Authorization=Bearer test-dev-token") || !strings.Contains(reqs, "Media-User-Token=test-user-token") {
 					t.Errorf("搜索带 developer token、取词另带用户令牌:%v", o.requests)
 				}
-				if len(o.cached) != 1 || o.cached[0] != "王力宏|公转自转|公转.自转|||zh" {
-					t.Errorf("进程内缓存的键带歌手、歌名、专辑、目录 id、ISRC、译文语言:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "王力宏|公转自转|公转.自转|||zh|1" {
+					t.Errorf("进程内缓存的键带歌手、歌名、专辑、目录 id、ISRC、译文语言、本地时长知不知道:%v", o.cached)
 				}
 			},
 		},

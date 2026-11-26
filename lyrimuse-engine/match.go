@@ -2732,6 +2732,9 @@ var distinctRecordingVersionTags = []string{
 	// 伴奏版的缩写:QQ 常写的「(Inst.)」「(inst)」,日系的「(Off Vocal)」「(オフボーカル)」,都折成 instrumental
 	// (versionTagAliases)。inst 按词元认,「Instant」「Instinct」不算。见 09 章决策 260。
 	"inst", "off vocal", "offvocal", "オフボーカル",
+	// 西语 / 葡语的现场(折成 live)、土耳其语 / 德语和西葡语的原声(折成 acoustic,acustico 按去掉重音的词元认「Acústico」)。
+	// 「Medley」「演唱版」不收:组曲常就是专辑里那一轨本身的名字,只有一边写了不等于另一次录音。见 09 章决策 469。
+	"en vivo", "ao vivo", "akustik", "acustico",
 }
 
 // versionTagWordForms:拉丁限定词除了原形还认哪几种词形。titleVersionTags 原来对拉丁词用子串匹配,
@@ -2776,6 +2779,10 @@ var versionTagAliases = map[string]string{
 	// 刻意**不**跟 djRemixVersionTag("dj混音")合并:那个是单曲被某位 DJ 重新混音上传,
 	// 跟"整场演出连播剪出一段"不是同一种录音差异。
 	"continuous mix": continuousMixVersionTag,
+	"en vivo":        "live",
+	"ao vivo":        "live",
+	"akustik":        "acoustic",
+	"acustico":       "acoustic",
 }
 
 // canonicalVersionTag 把词表里的一个限定词折成集合用的规范键;不在别名表里的原样返回。

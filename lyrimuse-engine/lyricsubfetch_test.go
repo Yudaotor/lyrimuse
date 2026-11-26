@@ -53,12 +53,14 @@ func resetSourceCachesForTest(t *testing.T) {
 	kuwoNoneCache.reset()
 	miguNoneCache.reset()
 	deezerNoneCache.reset()
+	applemusicNoneCache.reset()
 	t.Cleanup(func() {
 		lrclibNoneCache.reset()
 		kugouNoneCache.reset()
 		kuwoNoneCache.reset()
 		miguNoneCache.reset()
 		deezerNoneCache.reset()
+		applemusicNoneCache.reset()
 		neteaseMu.Lock()
 		neteaseCache = savedNE
 		neteaseMu.Unlock()

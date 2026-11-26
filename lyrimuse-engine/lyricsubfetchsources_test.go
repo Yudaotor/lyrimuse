@@ -133,10 +133,10 @@ func TestApplemusicSearchFailureIsIncomplete(t *testing.T) {
 		return http.StatusNotFound, nil, ""
 	})
 	ctx, sub := withLyricSubFetch(qqRoundCtx())
-	if got := applemusicSongByID(ctx, "cn", "9", "test-dev-token"); got != nil || !sub.complete(ctx) {
+	if got, ok := applemusicSongByID(ctx, "cn", "9", "test-dev-token"); ok || !sub.complete(ctx) {
 		t.Fatalf("目录 id 404 是没上架、不算没问成: %v complete=%v", got, sub.complete(ctx))
 	}
-	if got := applemusicNameCandidates(ctx, "cn", "A", "T", "", 200, "test-dev-token"); got != nil || sub.complete(ctx) {
+	if got := applemusicNameCandidates(ctx, "cn", "A", "T", "", 200, "test-dev-token", nil); got != nil || sub.complete(ctx) {
 		t.Fatalf("搜索没问成应记下: %v complete=%v", got, sub.complete(ctx))
 	}
 }

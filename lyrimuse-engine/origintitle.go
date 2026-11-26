@@ -243,10 +243,10 @@ func trustedRecordingISRC(ctx context.Context, artist, title, album string, dura
 	if code := lyricSourceISRC(ctx, artist, title, album); code != "" {
 		return code
 	}
-	if code := acceptedAppleMusicISRC(results, durationSecs); code != "" {
+	if code := acceptedAppleMusicISRC(results, album, durationSecs); code != "" {
 		return code
 	}
-	if code := acceptedSourceISRC(results, "deezer", durationSecs); code != "" {
+	if code := acceptedSourceISRC(results, "deezer", album, durationSecs); code != "" {
 		return code
 	}
 	if e, ok := resolvedEnrichEntry(artist, title, album); ok {

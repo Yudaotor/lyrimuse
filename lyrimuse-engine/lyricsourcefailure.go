@@ -35,7 +35,7 @@ const (
 	// deezer_endpoint_changed:Deezer 的 GraphQL 搜索答了 200、data 却是空的或对不上我们认识的形状(网页客户端接口,可能随时变)。
 	// 之后 GraphQL 搜索正常答了就清掉。
 	lyricFailureReasonDeezerEndpointChanged = "deezer_endpoint_changed"
-	// Apple Music 这一路的三种(见 applemusic.go 头注)。
+	// Apple Music 这一路的几种(见 applemusic.go 头注、applemusicround.go)。
 	//
 	// applemusic_not_connected 跟其余所有代码**不是一类**:它不代表"源坏了",而是
 	// "用户还没在设置里连过 Apple Music"——这一路的取词端点只认订阅用户的
@@ -47,6 +47,11 @@ const (
 	// 连 developer token 都没拿到(music.apple.com 的 JS bundle 拿不下来 / 里面的 JWT 全被拒)。
 	// 这个跟用户的账号无关,是那条公开的白嫖通路本身出了问题。
 	lyricFailureReasonAppleMusicNoDevToken = "applemusic_no_developer_token"
+	// applemusic_rejected:Apple Music 的曲库接口(搜索、按目录 id、按 ISRC 直取)回了 401 / 403,排除了 developer token 的问题之后还是
+	// 被拒,或者回 451;取词端点回 451 也算(401 / 403 归令牌被拒)。见 applemusicCatalogGet。之后任何一个曲库接口正常答了就清掉。
+	lyricFailureReasonAppleMusicRejected = "applemusic_rejected"
+	// applemusic_endpoint_changed:Apple Music 的搜索答了 200,应答里却没有 results 或解不开。之后搜索正常答了就清掉。
+	lyricFailureReasonAppleMusicEndpointChanged = "applemusic_endpoint_changed"
 	// soda_endpoint_changed:汽水那一路的取词端点不再是我们认识的形状(回了 200,但响应里
 	// 连 seo_track.track.id 都没有)。这一路走的是给搜索引擎爬的 SEO 端点、不是稳定契约,
 	// 同一客户端的 PC track_v2 已经整个下线过一次(实测现在回 200 + 0 字节)——所以"它哪天

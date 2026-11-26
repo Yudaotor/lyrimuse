@@ -54,6 +54,12 @@ enum LyricSourceFailureReason {
             return L10n.t("Apple Music 的登录已过期或被吊销（有效期 6 个月，Apple 不提供自动续期），请在「歌词来源」卡片底部重新连接")
         case "applemusic_no_developer_token":
             return L10n.t("无法获取 Apple Music 接口的公共访问令牌（无法连接 music.apple.com），可能是网络问题，稍后重试通常可恢复")
+        case "applemusic_rejected":
+            // 曲库接口回了 401 / 403(排除了公共访问令牌的问题之后)或 451,取词端点回 451 也算,之后任何一个曲库接口正常答了引擎就清掉(引擎 applemusicCatalogGet)。
+            return L10n.t("Apple Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "applemusic_endpoint_changed":
+            // 搜索答了 200、应答里没有 results 或解不开,报的是接口变了,不是这首没词。
+            return L10n.t("Apple Music 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
         case "soda_endpoint_changed":
             // 这一条报的是**接口本身变了**,不是"这首歌没词"。汽水的取词走的是给搜索
             // 引擎爬的 SEO 端点、不是稳定契约(同一客户端的 PC 接口已经整个下线过一次),

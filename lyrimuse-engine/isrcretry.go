@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"sort"
+	"strings"
 )
 
 // 按 ISRC 补取未应答的源。
@@ -35,8 +36,8 @@ func lyricSourceISRC(ctx context.Context, artist, title, album string) string {
 // isrcRetryPlan:拿哪个 ISRC、去问哪几个源。源:能按 ISRC 取(lyricSourceTakesISRC:直取的,或者本地索引里有这个 ISRC 的)、
 // 启用着、这一轮没给出可用候选、换个身份还值得再问(lyricSourcesWorthRetry 剔掉连不上的、地区受限的)。
 // ISRC 见 acceptedAppleMusicISRC。任何一样没有就返回空。
-func isrcRetryPlan(ctx context.Context, results []scoredLyricCandidateResult, durationSecs float64) (string, []string) {
-	isrc := acceptedAppleMusicISRC(results, durationSecs)
+func isrcRetryPlan(ctx context.Context, results []scoredLyricCandidateResult, album string, durationSecs float64) (string, []string) {
+	isrc := acceptedAppleMusicISRC(results, album, durationSecs)
 	if isrc == "" {
 		return "", nil
 	}
@@ -54,16 +55,16 @@ func isrcRetryPlan(ctx context.Context, results []scoredLyricCandidateResult, du
 }
 
 // acceptedAppleMusicISRC:acceptedSourceISRC 的 applemusic 那份。
-func acceptedAppleMusicISRC(results []scoredLyricCandidateResult, durationSecs float64) string {
-	return acceptedSourceISRC(results, "applemusic", durationSecs)
+func acceptedAppleMusicISRC(results []scoredLyricCandidateResult, album string, durationSecs float64) string {
+	return acceptedSourceISRC(results, "applemusic", album, durationSecs)
 }
 
-// acceptedSourceISRC:source 这个源里分数最高的那条已被认可(Score >= 0)、带 ISRC、自报时长跟本地对得上的候选报的
-// ISRC,同分取先出现的;没有返回空。
-func acceptedSourceISRC(results []scoredLyricCandidateResult, source string, durationSecs float64) string {
+// acceptedSourceISRC:source 这个源里分数最高的那条已被认可(Score >= 0)、带 ISRC、而且是本地这一录音(isrcCandidateIsLocalRecording)
+// 的候选报的 ISRC,同分取先出现的;没有返回空。
+func acceptedSourceISRC(results []scoredLyricCandidateResult, source, album string, durationSecs float64) string {
 	best := -1
 	for i, r := range results {
-		if r.Source != source || r.ISRC == "" || r.Score < 0 || !sourceDurationFits(durationSecs, r.SourceReportedDurationSecs) {
+		if r.Source != source || r.ISRC == "" || r.Score < 0 || !isrcCandidateIsLocalRecording(r, album, durationSecs) {
 			continue
 		}
 		if best < 0 || r.Score > results[best].Score {
@@ -74,6 +75,17 @@ func acceptedSourceISRC(results []scoredLyricCandidateResult, source string, dur
 		return ""
 	}
 	return results[best].ISRC
+}
+
+// isrcCandidateIsLocalRecording:这条候选配上的是不是本地这一录音,它报的 ISRC 才能拿去问别家:时长过 12% 闸,而且专辑对得上
+// (albumScore >= 100)或两边时长都知道、差 1% 以内。只过 12% 的会把现场版配上的录音室版的 ISRC 拿去问,别家按它直取回来的又是
+// 录音室版。见 09 章决策 469。
+func isrcCandidateIsLocalRecording(r scoredLyricCandidateResult, album string, durationSecs float64) bool {
+	if !sourceDurationFits(durationSecs, r.SourceReportedDurationSecs) {
+		return false
+	}
+	return (strings.TrimSpace(album) != "" && albumScore(r.Album, album) >= 100) ||
+		durationsWithin(durationSecs, r.SourceReportedDurationSecs, 0.01)
 }
 
 // isrcRetryReference:前面几轮已认可的候选的正文。按 ISRC 补取那一轮带回来的候选,正文要跟其中至少一条对得上

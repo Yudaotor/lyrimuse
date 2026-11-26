@@ -151,11 +151,13 @@
 "Amazon Music 歌曲页" = "Página de la canción en Amazon Music";
 "Android" = "Android";
 "Apple Music" = "Apple Music";
+"Apple Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Apple Music rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde";
 "Apple Music 播放的曲目 ID 一致" = "Mismo ID de pista de Apple Music en la reproducción";
 "Apple Music 曲目只写入歌词文字" = "En las pistas de Apple Music solo se escribe el texto de la letra";
 "Apple Music 检索结果为同一曲目" = "Misma pista en la búsqueda de Apple Music";
 "Apple Music 登录已失效（已过期或被撤销），请重新连接" = "Tu sesión de Apple Music ya no es válida (caducó o se revocó). Vuelve a conectarte para continuar";
 "Apple Music 的官方歌词，连接账号后可用" = "Letra oficial de Apple Music, disponible al conectar tu cuenta";
+"Apple Music 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "La API de búsqueda de Apple Music devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior";
 "Apple Music 的登录已过期或被吊销（有效期 6 个月，Apple 不提供自动续期），请在「歌词来源」卡片底部重新连接" = "La sesión de Apple Music caducó o se revocó (dura 6 meses y Apple no ofrece renovación automática). Vuelve a conectarte al final de la tarjeta «Fuentes de letras»";
 "Apple Music 等使用的标准格式，可带背景人声和译文" = "El formato estándar de Apple Music y otros; admite voces de fondo y traducciones";
 "Apple Music 账号连接" = "Conexión de la cuenta de Apple Music";

@@ -123,11 +123,13 @@
 "Amazon Music 歌曲页" = "Trang bài hát Amazon Music";
 "Android" = "Android";
 "Apple Music" = "Apple Music";
+"Apple Music 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Apple Music từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Apple Music 播放的曲目 ID 一致" = "Cùng ID bài hát khi phát trên Apple Music";
 "Apple Music 曲目只写入歌词文字" = "Với bài trong Apple Music, chỉ ghi phần chữ của lời";
 "Apple Music 检索结果为同一曲目" = "Cùng bài hát khi tìm trên Apple Music";
 "Apple Music 登录已失效（已过期或被撤销），请重新连接" = "Thông tin đăng nhập Apple Music không còn hợp lệ (đã hết hạn hoặc bị thu hồi). Hãy kết nối lại";
 "Apple Music 的官方歌词，连接账号后可用" = "Lời chính thức của Apple Music, dùng được sau khi kết nối tài khoản";
+"Apple Music 的搜索接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API tìm kiếm của Apple Music trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "Apple Music 的登录已过期或被吊销（有效期 6 个月，Apple 不提供自动续期），请在「歌词来源」卡片底部重新连接" = "Đăng nhập Apple Music đã hết hạn hoặc bị thu hồi (hiệu lực 6 tháng, Apple không hỗ trợ tự động gia hạn), hãy kết nối lại ở cuối thẻ “Nguồn lời bài hát”";
 "Apple Music 等使用的标准格式，可带背景人声和译文" = "Định dạng chuẩn mà Apple Music và các ứng dụng khác dùng, có thể kèm giọng nền và bản dịch";
 "Apple Music 账号连接" = "Kết nối tài khoản Apple Music";
