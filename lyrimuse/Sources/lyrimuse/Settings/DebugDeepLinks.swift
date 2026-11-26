@@ -24,6 +24,8 @@ enum DebugDeepLinks {
     static let hoverNoteNotification = Notification.Name("lyrimuse.debug.hoverNote")
     /// 最近一次 `debug/hover-note` 的匹配文字,晚于它出现的气泡锚点挂载时也按它比对。
     static var hoverNoteQuery = ""
+    /// `debug/notch-popover`:object 是浮层名(String,nil = 收起),灵动岛编辑台收到后从工具栏打开那个浮层。
+    static let notchPopoverNotification = Notification.Name("lyrimuse.debug.notchPopover")
     /// `debug/notify-channel` 的渠道 id(空串 = 第一个),推送渠道卡收到后打开那个渠道的编辑弹窗。
     static let editNotifyChannelNotification = Notification.Name("lyrimuse.debug.editNotifyChannel")
     /// `debug/manager-visibility`:object 是 NSNumber(true = 当作露出来,false = 当作挡住),nil = 交还给遮挡状态。
@@ -54,6 +56,24 @@ enum DebugDeepLinks {
         let inside = TitlebarButtonPlacement.simulateGroupHover(in: window, at: point)
         let area = TitlebarButtonPlacement.hoverGeometry(in: window)?.hoverArea.map { NSStringFromRect($0) } ?? "-"
         logger.notice("debug lyrics window traffic hover at=\(point.map { "\($0.x),\($0.y)" } ?? "off", privacy: .public) inside=\(inside.map { String($0) } ?? "no-area", privacy: .public) area=\(area, privacy: .public)")
+    }
+
+    /// `debug/notch-preset`:套用、存为我的预设、删我的预设、套回「之前的自定义」,各走界面上同一条路
+    /// (`applyKeepingUnsaved` / `PresetLibrarySection` 的存与删 / 「之前的自定义」卡)。
+    private static func notchPreset(apply: String?, save: String?, delete: String?, restore: Bool) {
+        let settings = AppSettings.shared
+        if let apply {
+            if let preset = NotchStylePreset.known(settings).first(where: { $0.id == apply }) {
+                preset.applyKeepingUnsaved(to: settings)
+            }
+        } else if let save {
+            settings.customNotchPresets.append(NotchStylePreset.current(settings, name: save))
+        } else if let delete {
+            settings.customNotchPresets.removeAll { $0.id == delete }
+        } else if restore, let snapshot = UnsavedNotchPresetSnapshot.restorable(settings) {
+            snapshot.apply(to: settings)
+        }
+        logger.notice("debug notch preset apply=\(apply ?? "-", privacy: .public) save=\(save != nil, privacy: .public) delete=\(delete ?? "-", privacy: .public) restore=\(restore, privacy: .public) now=\(NotchStylePreset.currentMatch(settings)?.id ?? "custom", privacy: .public)")
     }
 
     static var outputDir: URL {
@@ -235,6 +255,11 @@ enum DebugDeepLinks {
         case .notchToggleLyrics:
             AppSettings.shared.toggleNotchLyricsHidden()
             logger.notice("debug notch toggle lyrics location=\(AppSettings.shared.notchLyricsLocation.rawValue, privacy: .public)")
+        case let .notchPopover(open):
+            NotificationCenter.default.post(name: notchPopoverNotification, object: open)
+            logger.notice("debug notch popover open=\(open ?? "off", privacy: .public)")
+        case let .notchPreset(apply, save, delete, restore):
+            notchPreset(apply: apply, save: save, delete: delete, restore: restore)
         case let .labsWriteback(auto, overwrite):
             let features = FeatureSettingsStore.shared
             if let auto { features.lyricsAutoWriteback = auto }
@@ -692,6 +717,11 @@ enum DebugDeepLinks {
             "previews": LyricsPreviewDebugState.snapshot,
             "menuBarCenter": MenuBarStatusItem.shared.centerDebugState,
             "notch": NotchLyricsWindowController.shared.debugState,
+            // 灵动岛预设:当前对得上哪套(nil = 自定义)、我的预设、有没有「之前的自定义」可恢复。
+            "notchPreset": ["current": NotchStylePreset.currentMatch(AppSettings.shared)?.id ?? NSNull(),
+                            "label": NotchStylePreset.currentLabel,
+                            "custom": AppSettings.shared.customNotchPresets.map { ["id": $0.id, "name": $0.name] },
+                            "restorable": UnsavedNotchPresetSnapshot.restorable(AppSettings.shared) != nil] as [String: Any],
             "realAudio": RealAudioMeter.shared.debugState,
             // 被全屏占着的屏(原生 + 无边框)、无边框全屏的层级、`debug/fullscreen-game` 注入的层级。
             "fullScreen": ["displays": FullScreenSpaceMonitor.shared.fullScreenDisplays.sorted(),

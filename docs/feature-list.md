@@ -307,12 +307,14 @@ Lyrics floating above every window, always on top, lit up word by word. Leave th
 
 ### Notch lyrics
 
-A Dynamic Island-style capsule beside the notch at the top of the screen; Macs without a notch and external displays get one too. Each side can show the title, artist, album, artwork, playback controls, or elapsed or remaining time, next to a moving audio wave. The current lyric can also sit between the two sides, keeping the capsule as tall as the menu bar; on notched screens the line runs from the left of the notch on to its right. Either side can also show the current or next lyric line, which works on notched screens too. With lyrics on both sides, lines take turns left and right, and the line being sung lights up. Hover to expand it for controls, a seekable progress bar, lyrics timing and quick buttons such as like and search lyrics. During ads it counts down the time left. Each side's width can also be set separately.
+A Dynamic Island-style capsule beside the notch at the top of the screen; Macs without a notch and external displays get one too. Each side can show the title, artist, album, artwork, playback controls, or elapsed or remaining time, next to a moving audio wave. The current lyric can also sit between the two sides, keeping the capsule as tall as the menu bar; on notched screens the line runs from the left of the notch on to its right. Either side can also show the current or next lyric line, which works on notched screens too. With lyrics on both sides, lines take turns left and right, and the line being sung lights up. Hover to expand it for controls, a seekable progress bar, lyrics timing and quick buttons such as like and search lyrics. During ads it counts down the time left. Each side's width can also be set separately. Six built-in presets (Default, Minimal, Flush, Full, Vivid, Handy) change the whole look in one click, and you can save your own setup as a preset.
 
 - Off by default
 - Settings: Lyrics Display › Notch › Notch Lyrics
+- Settings: Lyrics Display › Notch › Presets
+- Settings: Lyrics Display › Notch › Presets › My Presets
 - Settings: Lyrics Display › Notch › Style
-- Settings: Lyrics Display › Notch › Display
+- Settings: Lyrics Display › Notch › Behavior › Display
 - Settings: Lyrics Display › Notch › Left Ear
 - Settings: Lyrics Display › Notch › Lyric Row › Show Lyrics In
 - Settings: Keyboard Shortcuts › Show/Hide Notch Lyrics
@@ -976,7 +978,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 350 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 352 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1126,13 +1128,17 @@ Every setting in the Settings window, by where it lives: 350 in all. Type a name
 ### Lyrics Display › Notch
 
 - **Notch Lyrics**
+- **Presets**
 - **Style**
-- **Display**
 - **Left Ear**
 - **Right Ear**
 - **Width**
 - **Expanded Width**
 - **Reset to Defaults**: Width and the Notch Lyrics switch stay as they are
+
+### Lyrics Display › Notch › Presets
+
+- **My Presets**
 
 ### Lyrics Display › Notch › Style
 
@@ -1179,6 +1185,7 @@ Every setting in the Settings window, by where it lives: 350 in all. Type a name
 
 ### Lyrics Display › Notch › Behavior
 
+- **Display**
 - **Collapse When Paused**
 - **Hide in Screenshots**
 - **Hide When Paused**

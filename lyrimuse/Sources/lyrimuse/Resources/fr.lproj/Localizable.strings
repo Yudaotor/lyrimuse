@@ -379,6 +379,7 @@
 "不含宽度和「菜单栏歌词」开关" = "La largeur et l’option « Paroles de la barre des menus » restent inchangées";
 "不含播放时实时生成的读音" = "Hors romanisation générée pendant la lecture";
 "不含时间戳" = "Sans horodatage";
+"不往下伸，歌词跨过刘海" = "Reste dans la barre des menus, les paroles traversent l’encoche";
 "不显示" = "Aucun";
 "不标注读音" = "Sans romanisation";
 "不自定义时的整份正文" = "Tout le corps par défaut";
@@ -416,6 +417,7 @@
 "两者同分" = "Même note pour les deux";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Les deux sont des versions live, mais l’album de ce résultat correspond à un autre concert (une autre tournée par exemple), son minutage ne s’alignera donc pas sur cet enregistrement";
 "两耳" = "Oreilles";
+"两耳显示歌名和歌手，歌词带译文，展开全开" = "Titre et artiste de chaque côté, paroles avec traduction, tout activé une fois déplié";
 "两耳都显示下一句" = "Les deux côtés affichent la ligne suivante";
 "两耳都显示当前句" = "Les deux côtés affichent la ligne actuelle";
 "两首探测曲均无响应，该源目前可能不可用" = "Aucun des deux morceaux test n’a répondu ; cette source est peut-être indisponible pour le moment";
@@ -431,6 +433,7 @@
 "为勾选的语言标注读音" = "Ajoute la romanisation pour les langues cochées";
 "为勾选的语言标注读音；是否显示在「歌词显示」中设置" = "Ajoute la romanisation pour les langues cochées ; son affichage se règle dans « Affichage des paroles »";
 "为大曲库设计的本地音乐播放器" = "Lecteur de musique local conçu pour les grandes bibliothèques";
+"为当前设置命名" = "Nommer ces réglages";
 "为当前配色命名" = "Nommer ces couleurs";
 "为歌手和专辑添加前缀" = "Préfixer artiste et album";
 "主打无损和高解析音质的本地音乐播放器" = "Lecteur de musique local dédié à l’audio sans perte et haute résolution";
@@ -877,9 +880,11 @@
 "右对齐" = "Droite";
 "右移" = "Déplacer à droite";
 "右耳" = "Droite";
+"右耳放播放控制，不展开就能切歌" = "Commandes à droite pour changer de morceau sans déplier";
 "右耳显示下一句" = "La droite affiche la ligne suivante";
 "右耳显示当前句" = "La droite affiche la ligne actuelle";
 "右键点按主题可重命名、用当前配色覆盖或删除" = "Clic droit sur un thème pour le renommer, le remplacer par les couleurs actuelles ou le supprimer";
+"右键点按预设可重命名、用当前设置覆盖或删除" = "Clic droit sur un préréglage pour le renommer, le remplacer par les réglages actuels ou le supprimer";
 "各处是否显示译文，在「歌词显示」中设置" = "L’affichage des traductions à chaque endroit se règle dans « Affichage des paroles »";
 "各处显示为纯音乐，不自动搜索歌词" = "Affiché comme instrumental partout, sans recherche automatique de paroles";
 "各处显示为纯音乐，不自动搜索歌词。原有歌词将保留，取消标记即可恢复" = "Affiché comme instrumental partout, sans recherche automatique de paroles. Les paroles existantes sont conservées et reviennent si vous retirez la marque";
@@ -1076,6 +1081,7 @@
 "完整说明" = "Référence complète";
 "官网" = "Site web";
 "定位" = "Localiser";
+"实用" = "Pratique";
 "实验室" = "Labo";
 "实验性功能，脚本接口可能在后续版本中变更" = "Fonction expérimentale ; l’API des scripts peut changer";
 "宽度" = "Largeur";
@@ -1117,6 +1123,8 @@
 "封面" = "Illustration";
 "封面与进度" = "Illustration et progression";
 "封面位置" = "Position de l’illustration";
+"封面色卡片，左耳封面，歌词在下方" = "Carte aux couleurs de l’illustration, illustration à gauche, paroles en dessous";
+"封面色铺满，歌词居中带译文" = "Couleurs de l’illustration partout, paroles centrées avec traduction";
 "封面角标" = "Badge d’illustration";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copie « Lyrimuse » pour le coller comme nom de l’app";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Supprime les %d enregistrements locaux, y compris les paroles modifiées ou choisies parmi les résultats, ainsi que leurs fichiers de paroles exportés. Une sauvegarde est faite automatiquement avant, restaurable via « Restaurer depuis la sauvegarde auto » dans ce menu. Les morceaux seront réassociés à leur prochaine lecture";
@@ -1389,6 +1397,7 @@
 "广告时隐藏" = "Masquer pendant les pubs";
 "广告期间仅保留顶部窄条，悬停时仍可展开" = "Pendant les pubs, seule la bande du haut reste ; le survol la développe toujours";
 "应用主题前手动调整的配色，点按即可恢复" = "Les couleurs définies avant d’appliquer un thème. Cliquez pour les restaurer";
+"应用预设前手动调整的设置，点按即可恢复" = "Les réglages définis avant d’appliquer un préréglage. Cliquez pour les restaurer";
 "应答" = "A répondu";
 "应答源最少" = "Le moins de sources ayant répondu";
 "底栏" = "Barre inférieure";
@@ -1448,6 +1457,7 @@
 "当前版本的 Lyrimuse 缺少脚本运行组件，自定义来源暂不可用" = "Cette version de Lyrimuse n’inclut pas le composant qui exécute les scripts : les sources personnalisées sont indisponibles pour l’instant";
 "当前系统未提供触控栏接口" = "API de la Touch Bar indisponible";
 "当前系统未提供触控栏接口，开启后不生效" = "Cette version de macOS ne fournit pas les interfaces Touch Bar nécessaires : l’activer n’a aucun effet";
+"当前设置尚未保存，点按保存为预设" = "Ces réglages ne sont pas enregistrés. Cliquez pour les enregistrer comme préréglage";
 "当前输出设备不支持调节音量" = "La sortie audio actuelle ne permet pas de régler le volume";
 "当前这句有歌词时才显示" = "Affiché seulement si la ligne actuelle contient du texte";
 "当前连续" = "Série actuelle";
@@ -1493,6 +1503,7 @@
 "我已了解以上内容，并自行承担添加和使用此脚本的责任" = "J’ai compris ce qui précède et j’assume la responsabilité de l’ajout et de l’utilisation de ce script";
 "我已完成授权，继续" = "J’ai autorisé";
 "我的主题" = "Mes thèmes";
+"我的预设" = "Mes préréglages";
 "截屏、录屏和屏幕共享均无法捕捉，但你仍可正常看到" = "Captures d’écran, enregistrements et partage d’écran ne peuvent pas le capturer, mais vous le voyez toujours";
 "截屏时隐藏" = "Masquer dans les captures";
 "所在屏幕有 App 全屏时隐藏" = "Masqué quand une app est en plein écran sur son écran";
@@ -2495,6 +2506,7 @@
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Utilisez « Importer un dossier de paroles… » ou définissez un dossier surveillé ci-dessous";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号" = "Aide à améliorer Lyrimuse : version, système, fonctions utilisées et rapports de plantage. Jamais de titres ni de comptes";
 "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度" = "Permet de se connecter à Serato DJ sur ce Mac pour lire le morceau en cours et sa position";
+"用当前设置覆盖" = "Remplacer par les réglages actuels";
 "用当前配色覆盖" = "Remplacer par les couleurs actuelles";
 "用户名下方显示" = "Sous votre nom";
 "用这一期的真实数据看看推送在这个平台上的样子" = "Voyez l’aspect d’un push sur cette plateforme avec les données réelles de cette période";
@@ -2573,6 +2585,7 @@
 "签名密钥（可选）" = "Clé de signature (facultatif)";
 "签名有误" = "Signature incorrecte";
 "简体" = "Simplifié";
+"简约" = "Épuré";
 "算法更新后重新选择" = "Rechoisir après mise à jour de l’algorithme";
 "管理" = "Bibliothèque";
 "管理…" = "Gérer…";
@@ -2617,6 +2630,7 @@
 "纯音乐/无歌词时收起歌词行" = "Réduire si instrumental ou sans paroles";
 "纯音乐/无歌词时隐藏" = "Masquer sans paroles";
 "纯黑" = "Noir uni";
+"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Capsule noire avec une seule ligne de paroles, réduite en pause, sans paroles ou pendant les pubs";
 "纸白卡片" = "Carte papier";
 "细" = "Léger";
 "经典" = "Classique";
@@ -2807,6 +2821,7 @@
 "要清除全部设置吗？" = "Effacer tous les réglages ?";
 "覆盖其他软件写入的歌词" = "Écraser les paroles écrites par d’autres apps";
 "规则" = "Règles";
+"视觉" = "Visuel";
 "视频流" = "Flux vidéo";
 "解析 Last.fm 响应失败" = "Impossible de lire la réponse de Last.fm";
 "解析决策" = "Décision de sélection";
@@ -2941,11 +2956,13 @@
 "调低音量" = "Baisser le volume";
 "调整" = "Ajuster";
 "调整宽度" = "Ajuster la largeur";
+"调整设置后，此处将出现「自定义」，点按即可保存为预设" = "Dès que vous modifiez un réglage, une carte « Personnalisé » apparaît ici. Cliquez dessus pour les enregistrer comme préréglage";
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "Dès que vous modifiez une couleur, une carte « Personnalisé » apparaît ici. Cliquez dessus pour les enregistrer comme thème";
 "调高音量" = "Monter le volume";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "Le site de streaming musical de Google, à l’adresse music.youtube.com";
 "账号 Token" = "Jeton du compte";
 "账号信息" = "Infos du compte";
+"贴顶" = "Au ras";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Le « ×× » de « Écoute ×× » sur votre profil. Discord sur iOS et le web l’ignore et affiche toujours le lecteur\nAvec « Titre » ou « Artiste » ici, « Sous votre nom » ne peut pas afficher le lecteur";
 "赞助" = "Soutenir";
 "赞助 Pro 订阅" = "Soutenir l’abonnement Pro";
@@ -3305,6 +3322,8 @@
 "预览：有新版本时将在此显示更新日志" = "Aperçu : les notes de version s’afficheront ici quand une mise à jour sera disponible";
 "预解析待播曲目" = "Préparer les morceaux suivants";
 "预计还需%@" = "Encore %@";
+"预设" = "Préréglages";
+"预设名称" = "Nom du préréglage";
 "颜色" = "Couleur";
 "风格" = "Style";
 "飞书" = "Feishu";

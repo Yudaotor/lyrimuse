@@ -199,15 +199,11 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     ///
     /// 可重入,有**两个**触发源:
     ///   - 插拔显示器(didChangeScreenParametersNotification);
-    ///   - 用户在「屏幕」浮层里改了「显示于」。只订通知的话,从"内建屏"换到一块没有刘海的外接屏之后,预览里的刘海空当和让位高度
+    ///   - 用户在「行为」浮层里改了「显示在」。只订通知的话,从"内建屏"换到一块没有刘海的外接屏之后,预览里的刘海空当和让位高度
     ///     还是旧屏的;编辑台把刘海本身也画出来了(见 notchCutout),陈旧值会直接表现成"画了一个那块屏根本没有的刘海"。
-    /// 两个赋值**刻意不判等**。这个方法只在屏幕插拔和「屏幕」浮层提交时跑(低频到可以
-    /// 忽略),判等省下的那次 objectWillChange 没有任何收益,却会掐掉编辑台唯一的一条刷新
-    /// 通道:工具栏「屏幕」按钮上的摘要(`NotchScreenSummary.current`)是从 `NSScreen.screens`
-    /// 现算的**纯派生值**,那个全局没有任何 publisher,只能靠这次发布带着 body 重估一遍。
-    /// 判等版本会在"刘海几何恰好没变"的插拔里让摘要停在旧值 —— 典型场景:一台没有内建刘海
-    /// 的机器接两块菜单栏等高的外接屏,钉住的那块拔掉/插回,notchWidth 恒 0、notchHeight 相等,
-    /// 于是按钮上仍写着已经拔掉的那台显示器的名字(反过来插回来则卡在「已断开的屏幕」)。
+    /// 两个赋值**刻意不判等**。这个方法只在屏幕插拔和「显示在」提交时跑(低频到可以忽略),判等省下的那次
+    /// objectWillChange 没有任何收益,却会掐掉编辑台一条刷新通道:「显示在」下拉里的屏幕名是从 `NSScreen.screens`
+    /// 现算的,那个全局没有任何 publisher,只能靠这次发布带着 body 重估一遍。
     func refreshGeometry() {
         guard let screen = NotchLyricsWindowController.targetScreen() else { return }
         let geo = NotchLyricsWindowController.geometry(for: screen)

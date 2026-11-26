@@ -217,12 +217,15 @@ func runNotchEarWidthTests() {
         return need > earBudget ? "\(pack) \(Int(need))" : nil
     }
     expectEqual(earOverflow, [], "左右耳浮层: 「显示内容」选最长的模块时各语言都排一行(行名 + 下拉字 ≤ \(Int(earBudget)))")
-    let screenBudget = popoverWidth("struct NotchScreenPopover: View") - 154 - 20
+    // 「显示在」在「行为」浮层最上面(05 章决策 178),按那个浮层的宽量。
+    let behaviorPopover = sourceBody("struct NotchBehaviorPopover: View", in: drawer)
+    let screenBudget = (behaviorPopover.range(of: #"width: (\d+)"#, options: .regularExpression)
+        .flatMap { Double(behaviorPopover[$0].dropFirst("width: ".count)) }.map { CGFloat($0) } ?? 0) - 154 - 20
     let screenFixed = ["自动", "跟随当前窗口", "全部屏幕", "已断开的屏幕"].map { textWidth(localized($0, "en"), 12) }.max()!
     expectEqual(textWidth(localized("显示在", "en"), 13) + screenFixed <= screenBudget, true,
-                "屏幕浮层: 英文「Show On」+ ⓘ + 最长的固定选项不截断")
+                "屏幕那一行: 英文「Show On」+ ⓘ + 最长的固定选项不截断")
     let screenTight = UILanguage.packs.filter { textWidth(localized("显示在", $0), 13) + 40 > screenBudget }
-    expectEqual(screenTight, [], "屏幕浮层: 各语言「显示在」排一行后下拉还留得下 40pt 字")
+    expectEqual(screenTight, [], "屏幕那一行: 各语言「显示在」排一行后下拉还留得下 40pt 字")
     let screenRow = sourceBody("struct NotchScreenSettingsRows: View", in: rows)
     let design = app("Settings/SettingsDesignSystem.swift")
     expectEqual(sourceHas(screenRow, "titleKeepsLine: true") && sourceHas(screenRow, "truncatesTitle: true")

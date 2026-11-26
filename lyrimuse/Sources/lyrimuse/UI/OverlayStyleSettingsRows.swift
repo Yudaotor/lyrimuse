@@ -632,30 +632,12 @@ struct OverlayAlignmentSegmentedControl: View {
 /// 开关;跟随时不比那个备用色)。套用会按主题自己的值写两处跟随封面(`ColorTheme.apply(to:)`)。
 /// 悬浮窗右键的「主题」子菜单(`OverlayQuickSettingsMenu.colorThemeMenu`)是同一张清单、同一条判据。
 ///
-/// 自存主题的改名 / 用当前配色覆盖 / 删除挂在卡片的右键菜单上。命名、改名与删除确认都摆在
-/// 「我的主题」那行标题的右侧,不另起一行:编辑台里这组视图是从舞台上沿往上弹的浮层,高度封顶在
-/// 舞台上方的剩余空间里,多长一行就得滚动才看得见。也不用 `.alert`:宿主之一是 transient 的
-/// `NSPopover`,alert 以 sheet 挂在窗口上,点进去时承载状态的视图树可能已随浮层销毁。空名禁用「保存」
-/// 而不是静默丢弃;删除必须二次确认(`customColorThemes` 的 didSet 立刻落盘、没有撤销)。
+/// 「我的主题」那一段(「自定义」卡、「之前的自定义」、自存主题的命名 / 改名 / 覆盖 / 删除)是 `PresetLibrarySection`,
+/// 跟灵动岛「预设」共用一份。
 @MainActor
 struct OverlayThemeSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
-
-    private enum Editing: Equatable {
-        case none
-        case naming
-        case renaming(ColorTheme.ID)
-        case confirmingDeletion(ColorTheme.ID)
-    }
-
-    @State private var editing: Editing = .none
     @Environment(\.settingsInPopover) private var inPopover
-    @State private var draftName = ""
-    @FocusState private var nameFieldFocused: Bool
-
-    private var trimmedName: String {
-        draftName.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
 
     var body: some View {
         let current = ColorTheme.current(settings)
@@ -675,8 +657,6 @@ struct OverlayThemeSettingsRows: View {
                 customSection(current: current)
             }
         }
-        .animation(.default, value: editing)
-        .animation(.default, value: settings.customColorThemes)
     }
 
     /// 「我的主题」那一段只剩空状态提示:当前配色对得上某套、没有可恢复的那套、也没存过主题(判据同 customSection)。
@@ -688,156 +668,34 @@ struct OverlayThemeSettingsRows: View {
         return restorable == nil && settings.customColorThemes.isEmpty
     }
 
-    @ViewBuilder
     private func customSection(current: ColorTheme) -> some View {
-        // 当前配色跟哪套都对不上 = 用户调过、还没存:排第一张「自定义」卡,用当前配色画、描选中框、
-        // 右上角一个存储标记,点一下长出命名行。对得上时它不出现 —— 那时存下来只是某套主题的复本。
+        // 当前配色跟哪套都对不上 = 用户调过、还没存。对得上时不出「自定义」卡 —— 那时存下来只是某套主题的复本。
         let isUnsaved = !UnsavedColorThemeSnapshot.isKnown(current, settings: settings)
         // 套用主题之前手调、没存过的那套(见 ColorTheme.applyKeepingUnsaved)。当前配色本身就是没存过的
-        // 那套时不再另外摆:上面那张「自定义」卡已经是它。
+        // 那套时不再另外摆:「自定义」卡已经是它。
         let restorable: ColorTheme? = isUnsaved ? nil : UnsavedColorThemeSnapshot.load().flatMap {
             UnsavedColorThemeSnapshot.isKnown($0, settings: settings) ? nil : $0
         }
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Text(L10n.t("我的主题"))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                Spacer(minLength: 12)
-                editorControls
-            }
-            .frame(minHeight: 22)
-            if isUnsaved || restorable != nil || !settings.customColorThemes.isEmpty {
-                LazyVGrid(columns: ThemeGalleryMetrics.columns, spacing: ThemeGalleryMetrics.rowSpacing) {
-                    if isUnsaved {
-                        ThemePreviewCard(
-                            theme: ColorTheme.current(settings, name: L10n.t("自定义")), isCurrent: true,
-                            badge: "square.and.arrow.down", help: L10n.t("当前配色尚未保存，点按保存为主题")
-                        ) {
-                            draftName = ""
-                            editing = .naming
-                        }
-                    }
-                    if let restorable {
-                        ThemePreviewCard(
-                            theme: { var t = restorable; t.name = L10n.t("之前的自定义"); return t }(), isCurrent: false,
-                            badge: "arrow.uturn.backward", help: L10n.t("应用主题前手动调整的配色，点按即可恢复")
-                        ) {
-                            restorable.apply(to: settings)
-                        }
-                    }
-                    ForEach(settings.customColorThemes) { theme in
-                        ThemePreviewCard(theme: theme, isCurrent: theme.hasSameColors(as: current)) {
-                            theme.applyKeepingUnsaved(to: settings)
-                        }
-                        .contextMenu { customThemeMenu(theme) }
-                    }
-                }
-            } else {
-                Text(L10n.t("调整颜色后，此处将出现「自定义」，点按即可保存为主题"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-            }
-            if !settings.customColorThemes.isEmpty {
-                Text(L10n.t("右键点按主题可重命名、用当前配色覆盖或删除"))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.tertiary)
-            }
+        return PresetLibrarySection(
+            texts: PresetLibraryTexts(
+                title: L10n.t("我的主题"),
+                unsavedHelp: L10n.t("当前配色尚未保存，点按保存为主题"),
+                restorableHelp: L10n.t("应用主题前手动调整的配色，点按即可恢复"),
+                namingPlaceholder: L10n.t("为当前配色命名"),
+                renamingPlaceholder: L10n.t("主题名称"),
+                overwrite: L10n.t("用当前配色覆盖"),
+                emptyHint: L10n.t("调整颜色后，此处将出现「自定义」，点按即可保存为主题"),
+                contextHint: L10n.t("右键点按主题可重命名、用当前配色覆盖或删除")),
+            columns: ThemeGalleryMetrics.columns, rowSpacing: ThemeGalleryMetrics.rowSpacing,
+            saved: $settings.customColorThemes,
+            isUnsaved: isUnsaved, restorable: restorable,
+            snapshot: { name in ColorTheme.current(settings, name: name) },
+            isCurrent: { $0.hasSameColors(as: current) },
+            apply: { theme in theme.applyKeepingUnsaved(to: settings) },
+            restore: { snapshot in snapshot.apply(to: settings) }
+        ) { theme, isCurrent, badge, help, action in
+            ThemePreviewCard(theme: theme, isCurrent: isCurrent, badge: badge, help: help, action: action)
         }
-        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-        .padding(.vertical, 12)
-    }
-
-    @ViewBuilder
-    private func customThemeMenu(_ theme: ColorTheme) -> some View {
-        Button(L10n.t("重命名…")) {
-            draftName = theme.name
-            editing = .renaming(theme.id)
-        }
-        Button(L10n.t("用当前配色覆盖")) { overwrite(theme.id) }
-        Divider()
-        Button(L10n.t("删除"), role: .destructive) { editing = .confirmingDeletion(theme.id) }
-    }
-
-    /// 标题行右侧的编辑控件:命名 / 改名是输入框 + 保存 + 取消,删除确认是一句提示 + 删除 + 取消。
-    @ViewBuilder
-    private var editorControls: some View {
-        switch editing {
-        case .none:
-            EmptyView()
-        case .naming:
-            HStack(spacing: 8) {
-                nameField(placeholder: L10n.t("为当前配色命名")) { saveNewTheme() }
-                Button(L10n.t("保存")) { saveNewTheme() }
-                    .disabled(trimmedName.isEmpty)
-                    .fixedSize()
-                Button(L10n.t("取消")) { editing = .none }
-                    .fixedSize()
-            }
-            .settingsGlassButtons()
-        case .renaming(let id):
-            HStack(spacing: 8) {
-                nameField(placeholder: L10n.t("主题名称")) { rename(id) }
-                Button(L10n.t("保存")) { rename(id) }
-                    .disabled(trimmedName.isEmpty)
-                    .fixedSize()
-                Button(L10n.t("取消")) { editing = .none }
-                    .fixedSize()
-            }
-            .settingsGlassButtons()
-        case .confirmingDeletion(let id):
-            if let theme = settings.customColorThemes.first(where: { $0.id == id }) {
-                HStack(spacing: 8) {
-                    Text(String(format: L10n.t("删除「%@」？删除后无法恢复"), theme.name))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Button(L10n.t("删除"), role: .destructive) {
-                        settings.customColorThemes.removeAll { $0.id == id }
-                        editing = .none
-                    }
-                    .foregroundStyle(.red)
-                    .tint(.red)
-                    .fixedSize()
-                    Button(L10n.t("取消")) { editing = .none }
-                        .fixedSize()
-                }
-                .settingsGlassButtons()
-            }
-        }
-    }
-
-    private func nameField(placeholder: String, onSubmit: @escaping () -> Void) -> some View {
-        TextField(placeholder, text: $draftName)
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 170)
-            .focused($nameFieldFocused)
-            .onSubmit(onSubmit)
-            .onAppear { nameFieldFocused = true }
-    }
-
-    private func saveNewTheme() {
-        let name = trimmedName
-        guard !name.isEmpty else { return }
-        settings.customColorThemes.append(ColorTheme.current(settings, name: name))
-        editing = .none
-    }
-
-    private func rename(_ id: ColorTheme.ID) {
-        let name = trimmedName
-        guard !name.isEmpty, let index = settings.customColorThemes.firstIndex(where: { $0.id == id }) else { return }
-        settings.customColorThemes[index].name = name
-        editing = .none
-    }
-
-    private func overwrite(_ id: ColorTheme.ID) {
-        guard let index = settings.customColorThemes.firstIndex(where: { $0.id == id }) else { return }
-        let existing = settings.customColorThemes[index]
-        var updated = ColorTheme.current(settings, name: existing.name)
-        updated.id = existing.id
-        settings.customColorThemes[index] = updated
     }
 
     /// 工具栏「主题」按钮的摘要:配色等于哪套就报哪套的名字,都不等报「自定义」。

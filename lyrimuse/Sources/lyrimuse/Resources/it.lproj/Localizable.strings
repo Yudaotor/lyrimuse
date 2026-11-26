@@ -379,6 +379,7 @@
 "不含宽度和「菜单栏歌词」开关" = "La larghezza e l’opzione “Testo nella barra dei menu” restano invariate";
 "不含播放时实时生成的读音" = "Esclusa la pronuncia generata durante la riproduzione";
 "不含时间戳" = "Senza timestamp";
+"不往下伸，歌词跨过刘海" = "Resta nella barra dei menu, il testo scorre oltre il notch";
 "不显示" = "Nessuno";
 "不标注读音" = "Nessuna pronuncia";
 "不自定义时的整份正文" = "L’intero corpo predefinito";
@@ -416,6 +417,7 @@
 "两者同分" = "Stesso punteggio per entrambi";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Sono entrambe versioni live, ma l’album di questo risultato corrisponde a un’altra esibizione (per esempio un altro tour), quindi il timing non combacerà con questa registrazione";
 "两耳" = "Orecchie";
+"两耳显示歌名和歌手，歌词带译文，展开全开" = "Titolo e artista ai lati, testo con traduzione, tutto attivo quando espanso";
 "两耳都显示下一句" = "Entrambi i lati mostrano la riga successiva";
 "两耳都显示当前句" = "Entrambi i lati mostrano la riga attuale";
 "两首探测曲均无响应，该源目前可能不可用" = "Nessuno dei due brani di prova ha risposto: questa fonte al momento potrebbe non essere disponibile";
@@ -431,6 +433,7 @@
 "为勾选的语言标注读音" = "Aggiunge la pronuncia per le lingue selezionate";
 "为勾选的语言标注读音；是否显示在「歌词显示」中设置" = "Aggiunge la pronuncia per le lingue selezionate; se mostrarla si imposta in “Visualizzazione testo”";
 "为大曲库设计的本地音乐播放器" = "Lettore musicale locale pensato per librerie di grandi dimensioni";
+"为当前设置命名" = "Dai un nome a queste impostazioni";
 "为当前配色命名" = "Dai un nome a questi colori";
 "为歌手和专辑添加前缀" = "Prefissi per artista e album";
 "主打无损和高解析音质的本地音乐播放器" = "Player musicale locale pensato per audio lossless e hi-res";
@@ -877,9 +880,11 @@
 "右对齐" = "Destra";
 "右移" = "Sposta a destra";
 "右耳" = "Destra";
+"右耳放播放控制，不展开就能切歌" = "Controlli a destra, cambi brano senza espandere";
 "右耳显示下一句" = "A destra la riga successiva";
 "右耳显示当前句" = "A destra la riga attuale";
 "右键点按主题可重命名、用当前配色覆盖或删除" = "Fai clic con il tasto destro su un tema per rinominarlo, sovrascriverlo con i colori attuali o eliminarlo";
+"右键点按预设可重命名、用当前设置覆盖或删除" = "Fai clic con il tasto destro su un preset per rinominarlo, sovrascriverlo con le impostazioni attuali o eliminarlo";
 "各处是否显示译文，在「歌词显示」中设置" = "Se mostrare le traduzioni nei vari punti si imposta in “Visualizzazione testo”";
 "各处显示为纯音乐，不自动搜索歌词" = "Mostrato come strumentale ovunque, senza ricerca automatica del testo";
 "各处显示为纯音乐，不自动搜索歌词。原有歌词将保留，取消标记即可恢复" = "Mostrato come strumentale ovunque, senza ricerca automatica del testo. Il testo esistente viene conservato e torna quando rimuovi il contrassegno";
@@ -1076,6 +1081,7 @@
 "完整说明" = "Guida completa";
 "官网" = "Sito web";
 "定位" = "Individua";
+"实用" = "Pratico";
 "实验室" = "Lab";
 "实验性功能，脚本接口可能在后续版本中变更" = "Funzione sperimentale: l’API degli script può cambiare";
 "宽度" = "Larghezza";
@@ -1117,6 +1123,8 @@
 "封面" = "Illustrazione";
 "封面与进度" = "Illustrazione e avanzamento";
 "封面位置" = "Posizione illustrazione";
+"封面色卡片，左耳封面，歌词在下方" = "Scheda col colore della copertina, copertina a sinistra, testo sotto";
+"封面色铺满，歌词居中带译文" = "Colori della copertina ovunque, testo centrato con traduzione";
 "封面角标" = "Badge illustrazione";
 "将「Lyrimuse」拷贝到剪贴板，用作申请页中的应用名称" = "Copia “Lyrimuse” da incollare come nome dell’app";
 "将删除全部 %d 条本地记录，包括手动编辑和从候选中采纳的歌词，已导出的歌词文件也会一并删除。清空前会自动备份，可通过此菜单中的「从自动备份恢复」找回。之后播放的歌曲会重新匹配歌词" = "Elimina tutti i %d record locali, inclusi i testi modificati o adottati dai risultati, insieme ai relativi file di testo esportati. Prima viene creato un backup automatico, ripristinabile con “Ripristina da backup auto” in questo menu. I brani vengono riassociati quando li riproduci";
@@ -1389,6 +1397,7 @@
 "广告时隐藏" = "Nascondi durante la pubblicità";
 "广告期间仅保留顶部窄条，悬停时仍可展开" = "Durante la pubblicità resta solo la striscia superiore; passandoci sopra con il puntatore si espande comunque";
 "应用主题前手动调整的配色，点按即可恢复" = "I colori impostati prima di applicare un tema. Fai clic per ripristinarli";
+"应用预设前手动调整的设置，点按即可恢复" = "Le impostazioni scelte prima di applicare un preset. Fai clic per ripristinarle";
 "应答" = "Ha risposto";
 "应答源最少" = "Meno fonti con risposta";
 "底栏" = "Barra inferiore";
@@ -1448,6 +1457,7 @@
 "当前版本的 Lyrimuse 缺少脚本运行组件，自定义来源暂不可用" = "A questa versione di Lyrimuse manca il componente che esegue gli script: le fonti personalizzate non sono disponibili per ora";
 "当前系统未提供触控栏接口" = "API Touch Bar non disponibile";
 "当前系统未提供触控栏接口，开启后不生效" = "Questa versione di macOS non fornisce le interfacce Touch Bar necessarie a Lyrimuse, quindi attivarla non ha effetto";
+"当前设置尚未保存，点按保存为预设" = "Queste impostazioni non sono ancora salvate. Fai clic per salvarle come preset";
 "当前输出设备不支持调节音量" = "Il dispositivo di uscita attuale non consente di regolare il volume";
 "当前这句有歌词时才显示" = "Visibile solo se la riga attuale ha del testo";
 "当前连续" = "Serie attuale";
@@ -1493,6 +1503,7 @@
 "我已了解以上内容，并自行承担添加和使用此脚本的责任" = "Ho compreso quanto sopra e mi assumo la responsabilità di aggiungere e usare questo script";
 "我已完成授权，继续" = "Ho autorizzato";
 "我的主题" = "I miei temi";
+"我的预设" = "I miei preset";
 "截屏、录屏和屏幕共享均无法捕捉，但你仍可正常看到" = "Screenshot, registrazioni e condivisione dello schermo non possono catturarlo, ma tu lo vedi comunque";
 "截屏时隐藏" = "Nascondi negli screenshot";
 "所在屏幕有 App 全屏时隐藏" = "Si nasconde quando un’app è a tutto schermo sul suo schermo";
@@ -2495,6 +2506,7 @@
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Usa “Importa cartella testi…” o imposta una cartella monitorata qui sotto";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号" = "Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate e resoconti dei blocchi. Mai titoli dei brani o account";
 "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度" = "Serve per collegarsi a Serato DJ su questo Mac e leggere il brano in riproduzione e la sua posizione";
+"用当前设置覆盖" = "Sovrascrivi con impostazioni attuali";
 "用当前配色覆盖" = "Sovrascrivi con colori attuali";
 "用户名下方显示" = "Sotto il tuo nome";
 "用这一期的真实数据看看推送在这个平台上的样子" = "Guarda come appare un push su questa piattaforma, con i dati reali di questo periodo";
@@ -2573,6 +2585,7 @@
 "签名密钥（可选）" = "Chiave di firma (facoltativa)";
 "签名有误" = "Firma errata";
 "简体" = "Semplificato";
+"简约" = "Minimale";
 "算法更新后重新选择" = "Riscegli dopo aggiornamento algoritmo";
 "管理" = "Libreria";
 "管理…" = "Gestisci…";
@@ -2617,6 +2630,7 @@
 "纯音乐/无歌词时收起歌词行" = "Comprimi riga se non c’è testo";
 "纯音乐/无歌词时隐藏" = "Nascondi se non c’è testo";
 "纯黑" = "Nero uniforme";
+"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Capsula nera con una sola riga di testo, compressa in pausa, senza testo o durante la pubblicità";
 "纸白卡片" = "Scheda carta";
 "细" = "Leggero";
 "经典" = "Classico";
@@ -2807,6 +2821,7 @@
 "要清除全部设置吗？" = "Vuoi cancellare tutte le impostazioni?";
 "覆盖其他软件写入的歌词" = "Sovrascrivi il testo scritto da altre app";
 "规则" = "Regole";
+"视觉" = "Visivo";
 "视频流" = "Stream video";
 "解析 Last.fm 响应失败" = "Impossibile leggere la risposta di Last.fm";
 "解析决策" = "Decisione di selezione";
@@ -2941,11 +2956,13 @@
 "调低音量" = "Abbassa volume";
 "调整" = "Regola";
 "调整宽度" = "Regola larghezza";
+"调整设置后，此处将出现「自定义」，点按即可保存为预设" = "Quando modifichi un’impostazione, qui compare la scheda “Personalizzato”. Fai clic per salvare le impostazioni come preset";
 "调整颜色后，此处将出现「自定义」，点按即可保存为主题" = "Quando modifichi un colore, qui compare la scheda “Personalizzato”. Fai clic per salvare i colori come tema";
 "调高音量" = "Alza volume";
 "谷歌旗下的流媒体音乐网站，网址 music.youtube.com" = "Il sito di streaming musicale di Google, music.youtube.com";
 "账号 Token" = "Token account";
 "账号信息" = "Info account";
+"贴顶" = "A filo";
 "资料卡「正在收听 ××」中的 ××。iOS 版和网页版 Discord 不支持此项，仍显示播放器名\n选择歌名或歌手时，用户名下方无法再选择「播放器」" = "Il “××” di “Sta ascoltando ××” nel tuo profilo. Discord su iOS e sul web lo ignora e continua a mostrare il player\nCon “Titolo” o “Artista” qui, “Sotto il tuo nome” non può mostrare il player";
 "赞助" = "Sostieni";
 "赞助 Pro 订阅" = "Sostieni l’abbonamento Pro";
@@ -3305,6 +3322,8 @@
 "预览：有新版本时将在此显示更新日志" = "Anteprima: le note di rilascio appariranno qui quando c’è un aggiornamento";
 "预解析待播曲目" = "Prepara brani successivi";
 "预计还需%@" = "Ancora %@";
+"预设" = "Preset";
+"预设名称" = "Nome preset";
 "颜色" = "Colore";
 "风格" = "Stile";
 "飞书" = "Feishu";

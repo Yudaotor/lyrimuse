@@ -608,6 +608,8 @@ final class AppSettings: ObservableObject {
         // 看懂),自定义配色主题数组是个例外,但用 JSON 编码成字符串(不是 Data blob)
         // 存,`defaults read` 好歹还能读出一段可辨认的 JSON 文本,不是不可读的乱码。
         static let customColorThemesJSON = "np:customColorThemesJSON"
+        // 灵动岛「我的预设」(`NotchStylePreset` 数组),同上存 JSON 字符串。
+        static let customNotchPresetsJSON = "np:customNotchPresetsJSON"
         // 上一轮内置主题的升级迁移跑过没有(见 migrateLegacyBuiltInTheme)。
         static let legacyBuiltInThemesMigrated = "np:legacyBuiltInThemesMigrated"
         // 平台 id → 已配对浏览器 bundle id 集合。同样存 JSON 字符串(不是 Data),理由见
@@ -2712,6 +2714,10 @@ final class AppSettings: ObservableObject {
             defaults.set(json, forKey: Keys.customColorThemesJSON)
         }
     }
+    /// 灵动岛「我的预设」(`NotchStylePreset`,内置六套不存盘)。读盘时缺字段按出厂值补(`NotchStylePreset.decodeList`)。
+    @Published var customNotchPresets: [NotchStylePreset] {
+        didSet { defaults.set(NotchStylePreset.encodeList(customNotchPresets), forKey: Keys.customNotchPresetsJSON) }
+    }
     // 设置页「网页版」卡片:哪个网页音乐平台(BrowserPositionProbe.supportedPlatforms 的 id)配对了哪些
     // 浏览器(FeatureSettingsStore.trustedPlayers 的 bundle id)。只是 AppSettings 这边的持久化——真正让探针
     // 生效要靠写配对的地方双写进 BrowserPositionProbe.shared.platformBrowserPairs(见 BrowserPairing,跟
@@ -3470,6 +3476,7 @@ final class AppSettings: ObservableObject {
         } else {
             customColorThemes = []
         }
+        customNotchPresets = NotchStylePreset.decodeList(defaults.string(forKey: Keys.customNotchPresetsJSON))
         if let json = defaults.string(forKey: Keys.browserPlatformPairsJSON),
            let data = json.data(using: .utf8),
            let pairs = try? JSONDecoder().decode([String: Set<String>].self, from: data) {

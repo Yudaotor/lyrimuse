@@ -264,10 +264,6 @@ func runSettingsAuditContracts() {
     let layoutBody = sourceBody("static var layout: String", in: styleRows)
     expectEqual(sourceHas(layoutBody, "OverlayAlignmentSegmentedControl.label(for: AppSettings.shared.overlayDuetAlignmentOverride)")
                 && !layoutBody.contains("OverlayLineOverflowLabel"), true, "工具栏摘要: 排版只报对齐方式")
-    let screenSummary = sourceBody("enum NotchScreenSummary", in: app("UI/NotchSettingsRows.swift"))
-    expectEqual(sourceHas(screenSummary, "if settings.notchFollowsActiveScreen { return L10n.t(\"跟随窗口\") }")
-                && sourceHas(screenSummary, "return ScreenIdentity.isBuiltIn(screen) ? L10n.t(\"内建屏幕\") : screen.localizedName")
-                && sourceHas(screenSummary, "return L10n.t(\"已断开\")"), true, "工具栏摘要: 屏幕报短名")
     let overlayStage = app("UI/OverlayEditorStage.swift")
     let notchStage = app("UI/NotchEditorStage.swift")
     expectEqual(sourceHas(overlayStage, "detail: SettingsToggleSummary.detail(behaviorEntries),")
@@ -292,7 +288,7 @@ func runSettingsAuditContracts() {
     }
     expectEqual(localized.isEmpty, false, "工具栏摘要: 读到了 Localizable.xcstrings")
     let summaryKeys = ["全部开启", "全部关闭", "%@ 项开启", "自动", "居中", "左对齐", "右对齐", "自由", "顶部居中", "底部居中",
-                       "已开启", "未开启", "跟随窗口", "全部屏幕", "内建屏幕", "已断开", "无副行", "自动对齐"]
+                       "已开启", "未开启", "无副行", "自动对齐", "默认", "简约", "贴顶", "完整", "视觉", "实用", "自定义"]
     let tooLong = summaryKeys.filter { key in
         guard let en = localized[key]?["en"], let hant = localized[key]?["zh-Hant"] else { return true }
         let filled = { (s: String) in s.replacingOccurrences(of: "%@", with: "9") }

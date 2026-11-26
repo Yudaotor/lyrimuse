@@ -261,17 +261,26 @@ struct NotchEditorStage: View {
         ) { _ in
             chrome.refreshGeometry()
         }
+        // 本机验证:`debug/notch-popover?open=<浮层>` 从工具栏打开那个浮层,`off=1` 收起。
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.notchPopoverNotification)) { note in
+            guard let target = (note.object as? String).flatMap(StagePopover.init(rawValue:)) else {
+                popover = nil
+                return
+            }
+            openToolbarPopover(target)
+        }
     }
 
     // MARK: - 工具栏
 
-    /// 编辑台顶上那一条:四个浮层入口(风格 / 屏幕 / 左耳 / 右耳)+ 右边一个「重置 ▾」菜单。
+    /// 编辑台顶上那一条:四个浮层入口(预设 / 风格 / 左耳 / 右耳)+ 右边一个「重置 ▾」菜单。「预设」排第一,同悬浮歌词「主题」;
+    /// 「屏幕」在「行为」浮层最上面(`NotchBehaviorSettingsRows`)。见 05 章决策 178。
     ///
     /// 「重置」范围是"风格 + 左右耳 + 屏幕 + 全部内容开关"(`NotchStyleDefaults.restoreDefaults()`),不是只重置「风格」这一项。
     ///
     /// 横向够不够:这一条的可用宽度就是卡片列宽(窗口按默认宽度打开时 600pt,窗口拖到最窄时约 535pt,侧栏再拉到最宽约 499pt,见
-    /// SettingsSidebarWidth.windowMinWidth)。「屏幕」那截报短名(`NotchScreenSummary`:内建屏报「内建屏幕」、跟随窗口报「跟随窗口」),
-    /// 外接显示器名长度不受控,摘要那截限宽 140 + 单行 + 尾部省略(见 `EditorToolbarButtonLabel`)。
+    /// SettingsSidebarWidth.windowMinWidth)。「预设」报对得上的那套名字或「自定义」,摘要那截限宽 140 + 单行 + 尾部省略
+    /// (见 `EditorToolbarButtonLabel`)。
     ///
     /// 四颗按内容分宽(`EditorToolbarContentWidthRow`,同悬浮歌词第一行):摘要短的那颗不陪长的被截,挤不下时先压摘要、
     /// 标题始终完整;这一组的布局优先级高于中间的空白,先拿到「重置 ▾」以外的全部宽度。「重置 ▾」本身是固定宽度的 `Menu`,
@@ -280,16 +289,16 @@ struct NotchEditorStage: View {
         HStack(spacing: 8) {
             EditorToolbarContentWidthRow(spacing: 8) {
                 toolbarButton(
+                    icon: "square.grid.2x2",
+                    title: L10n.t("预设"),
+                    summary: NotchStylePreset.currentLabel,
+                    target: .preset
+                )
+                toolbarButton(
                     icon: "paintbrush.pointed",
                     title: L10n.t("风格"),
                     summary: settings.notchCardStyle.displayName,
                     target: .style
-                )
-                toolbarButton(
-                    icon: "display",
-                    title: L10n.t("屏幕"),
-                    summary: NotchScreenSummary.current,
-                    target: .screen
                 )
                 // 左右耳各一个入口。图标用带方向的 `arrow.left.to.line` / `arrow.right.to.line`,跟浮层里那两行是同一对记号。
                 //
@@ -483,15 +492,7 @@ struct NotchEditorStage: View {
         // 浮层开着时摘要停住(`EditorToolbarHeldSummary`),浮层里改字号、开关时这一行不重排、浮层不挪。
         EditorToolbarHeldSummary(summary: summary) { summary in
             Button {
-                popoverMaxHeight = stageTopProbe.popoverHeightLimit(rowOffset: Self.rowOffsetAboveStage(target))
-                popoverMaxWidth = stageTopProbe.popoverMaxWidth()
-                // 从卡片上点开的浮层还开着、直接点了工具栏:先放掉它钉住的展开。下面 onChange(of: popover) 只认卡片锚点,
-                // 锚点这一下已经换成工具栏;目标浮层相同时 popover 值都不变、根本不触发,预览会一直停在展开态。
-                if case .hotspot = popoverAnchor, popover != nil, adjustingThumb == nil {
-                    chrome.setExpandedFromPreview(false)
-                }
-                popoverAnchor = .toolbar
-                popover = target
+                openToolbarPopover(target)
             } label: {
                 // 两行都按内容分宽,标签报文字本身的宽(`EditorToolbarContentWidthRow`)。
                 EditorToolbarButtonLabel(icon: icon, title: title, summary: summary, detail: detail, fitsContent: true)
@@ -505,11 +506,24 @@ struct NotchEditorStage: View {
         }
     }
 
-    /// 按钮所在那一行的上沿比舞台上沿高多少:第一行(风格 / 屏幕 / 左耳 / 右耳)隔着两行,其余在第二行。
+    /// 从工具栏打开一个浮层:工具栏按钮和深链 `debug/notch-popover?open=` 都走这里。
+    private func openToolbarPopover(_ target: StagePopover) {
+        popoverMaxHeight = stageTopProbe.popoverHeightLimit(rowOffset: Self.rowOffsetAboveStage(target))
+        popoverMaxWidth = stageTopProbe.popoverMaxWidth()
+        // 从卡片上点开的浮层还开着、直接点了工具栏:先放掉它钉住的展开。下面 onChange(of: popover) 只认卡片锚点,
+        // 锚点这一下已经换成工具栏;目标浮层相同时 popover 值都不变、根本不触发,预览会一直停在展开态。
+        if case .hotspot = popoverAnchor, popover != nil, adjustingThumb == nil {
+            chrome.setExpandedFromPreview(false)
+        }
+        popoverAnchor = .toolbar
+        popover = target
+    }
+
+    /// 按钮所在那一行的上沿比舞台上沿高多少:第一行(预设 / 风格 / 左耳 / 右耳)隔着两行,其余在第二行。
     /// 跟 `toolbar` / `toolbarRow2` 里按钮的分行一致,挪了按钮要一起改。
     private static func rowOffsetAboveStage(_ target: StagePopover) -> CGFloat {
         switch target {
-        case .style, .screen, .leftEar, .rightEar: return (toolbarHeight + toolbarSpacing) * 2
+        case .preset, .style, .leftEar, .rightEar: return (toolbarHeight + toolbarSpacing) * 2
         case .lyricRow, .font, .expanded, .behavior: return toolbarHeight + toolbarSpacing
         }
     }
@@ -522,9 +536,9 @@ struct NotchEditorStage: View {
     @State private var popoverMaxWidth: CGFloat?
     @State private var stageTopProbe = StageTopProbe()
 
-    private enum StagePopover: Equatable {
+    private enum StagePopover: String, Equatable {
+        case preset
         case style
-        case screen
         case leftEar
         case rightEar
         case lyricRow
@@ -573,15 +587,14 @@ struct NotchEditorStage: View {
     @ViewBuilder
     private func popoverContent(for target: StagePopover) -> some View {
         switch target {
+        case .preset: NotchPresetPopover()
         case .style: NotchStylePopover()
-        // 浮层里改完屏幕,编辑台的刘海几何要跟着重算 —— 换到一块没有刘海的外接屏,
-        // 画面里那个刘海必须消失。
-        case .screen: NotchScreenPopover(onScreenChange: { chrome.refreshGeometry() })
         case .leftEar: NotchEarPopover(side: .left)
         case .rightEar: NotchEarPopover(side: .right)
         case .lyricRow: NotchLyricRowPopover()
         case .font: NotchFontPopover()
-        case .behavior: NotchBehaviorPopover()
+        // 「行为」最上面是「屏幕」:改完屏幕编辑台的刘海几何要跟着重算 —— 换到一块没有刘海的外接屏,画面里那个刘海必须消失。
+        case .behavior: NotchBehaviorPopover(onScreenChange: { chrome.refreshGeometry() })
         case .expanded: NotchExpandedPopover()
         }
     }

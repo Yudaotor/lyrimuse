@@ -3,30 +3,6 @@ import Combine
 import LyrimuseCore
 import SwiftUI
 
-// MARK: - 工具栏摘要
-
-/// 「屏幕」那颗按钮上的摘要。
-///
-/// 不能存成 `static let`:`L10n.t` 要在每次取值时现算,存进 static let 等于把首次访问时的
-/// 语言冻在里面(同 OverlayAlignmentSegmentedControl.label(for:) 那条)。
-@MainActor
-/// 报短名:胶囊上留给摘要的只有五六十 pt。「跟随当前窗口」报「跟随窗口」,内建屏报「内建屏幕」
-/// (`localizedName` 是「内建视网膜显示器」/「Built-in Retina Display」),外接屏照报 `localizedName`。
-enum NotchScreenSummary {
-    static var current: String {
-        let settings = AppSettings.shared
-        if settings.notchAllScreens { return L10n.t("全部屏幕") }
-        if settings.notchFollowsActiveScreen { return L10n.t("跟随窗口") }
-        if settings.notchScreenID.isEmpty { return L10n.t("自动") }
-        if let screen = ScreenIdentity.screen(withID: settings.notchScreenID) {
-            return ScreenIdentity.isBuiltIn(screen) ? L10n.t("内建屏幕") : screen.localizedName
-        }
-        // 存着的那块屏现在没接着。报"自动"是撒谎(偏好还在,屏幕插回来就会恢复),
-        // 报一个空串更糟。
-        return L10n.t("已断开")
-    }
-}
-
 // MARK: - 「风格」浮层
 
 /// 「✦ 风格」浮层。四种卡片背景四选一,下面两行「圆角 / 展开圆角」,最后一行「进度线」。
@@ -617,26 +593,14 @@ struct NotchFollowsAudioPopover: View {
 
 /// 「🖥 屏幕」浮层。跟「风格」同一个形态(单选列表),理由见 NotchStylePopover。
 ///
+/// 「显示在」那一行(屏幕),放在「行为」浮层和抽屉「行为」组最上面(`NotchBehaviorSettingsRows`)。
+///
 /// 「所有屏幕」从一个独立的 Toggle 并进了这个选择:它跟"选哪一块屏"
 /// 本来就是同一个问题的几个互斥答案 —— 拆成"下拉 + 一个会把下拉整个禁用掉的开关"是把一个
 /// 选择硬掰成两个控件,还得额外写一句"开启后上面的指定屏幕不再起作用"来解释它们的关系。
 /// 现在是一行「显示在」+ 下拉(浮层往上弹、高度有限,单选列表会撑高),那条并法原样保留。
-///
-/// 宽度 360:按英文最长的固定选项「Follow Active Window」放下不截断(浮层宽减 154 是行名 13pt + 胶囊里的字 12pt 能用的宽,
-/// 再减 ⓘ 20)。下拉里还有 `NSScreen.localizedName`,运行时才知道多长:这一行标题先排满一行(`titleKeepsLine`),
+/// 下拉里有 `NSScreen.localizedName`,运行时才知道多长:这一行标题先排满一行(`titleKeepsLine`),
 /// 放不下的名字在胶囊里中间截断。
-@MainActor
-struct NotchScreenPopover: View {
-    /// 选完之后让宿主重算编辑台的刘海几何(换到没有刘海的外接屏,画面里那个刘海要消失)。
-    var onScreenChange: () -> Void
-
-    var body: some View {
-        SettingsPopoverShell(title: L10n.t("屏幕"), width: 360) {
-            NotchScreenSettingsRows(onScreenChange: onScreenChange)
-        }
-    }
-}
-
 @MainActor
 struct NotchScreenSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared

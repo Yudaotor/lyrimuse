@@ -307,12 +307,14 @@ Tüm pencerelerin üstünde, her zaman en önde duran ve kelime kelime vurgulana
 
 ### Çentik sözleri
 
-Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; çentiği olmayan Mac’lerde ve harici ekranlarda da çıkar. Her iki yanda parça adı, sanatçı, albüm, kapak, oynatma denetimleri veya geçen ya da kalan süre, hareketli bir ses dalgasının yanında gösterilebilir. Geçerli satır iki yanın arasında da gösterilebilir; kapsül menü çubuğu yüksekliğinde kalır, çentikli ekranlarda satır çentiğin solundan sağına devam eder. Her iki yan geçerli ya da sonraki satırı da gösterebilir; bu, çentikli ekranlarda da çalışır. İki yanda da şarkı sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir. Denetimler, sürüklenebilir ilerleme çubuğu, şarkı sözü zamanlaması ve beğenme, şarkı sözü arama gibi hızlı düğmeler için üzerine gelerek genişletin. Reklamlar sırasında kalan süreyi geri sayar. Her iki tarafın genişliği de ayrı ayrı ayarlanabilir.
+Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; çentiği olmayan Mac’lerde ve harici ekranlarda da çıkar. Her iki yanda parça adı, sanatçı, albüm, kapak, oynatma denetimleri veya geçen ya da kalan süre, hareketli bir ses dalgasının yanında gösterilebilir. Geçerli satır iki yanın arasında da gösterilebilir; kapsül menü çubuğu yüksekliğinde kalır, çentikli ekranlarda satır çentiğin solundan sağına devam eder. Her iki yan geçerli ya da sonraki satırı da gösterebilir; bu, çentikli ekranlarda da çalışır. İki yanda da şarkı sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir. Denetimler, sürüklenebilir ilerleme çubuğu, şarkı sözü zamanlaması ve beğenme, şarkı sözü arama gibi hızlı düğmeler için üzerine gelerek genişletin. Reklamlar sırasında kalan süreyi geri sayar. Her iki tarafın genişliği de ayrı ayrı ayarlanabilir. Altı hazır ayar (Saptanmış, Sade, Kenara Yaslı, Tam, Görsel, Pratik) tüm görünümü tek tıkla değiştirir; kendi ayarlarınızı da hazır ayar olarak kaydedebilirsiniz.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Çentik Sözleri
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Hazır Ayarlar
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Hazır Ayarlar › Hazır Ayarlarım
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Stil
-- Ayarlar: Şarkı Sözü Görünümü › Çentik › Ekran
+- Ayarlar: Şarkı Sözü Görünümü › Çentik › Davranış › Ekran
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Sol Kulak
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Şarkı Sözü Satırı › Sözlerin Yeri
 - Ayarlar: Klavye Kestirmeleri › Çentik Sözlerini Göster/Gizle
@@ -976,7 +978,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 350. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 352. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1126,13 +1128,17 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 350. Bir ayara 
 ### Şarkı Sözü Görünümü › Çentik
 
 - **Çentik Sözleri**
+- **Hazır Ayarlar**
 - **Stil**
-- **Ekran**
 - **Sol Kulak**
 - **Sağ Kulak**
 - **Genişlik**
 - **Genişletilmiş Genişlik**
 - **Saptanmışlara Dön**: Genişlik ve “Çentik Sözleri” anahtarı değişmez
+
+### Şarkı Sözü Görünümü › Çentik › Hazır Ayarlar
+
+- **Hazır Ayarlarım**
 
 ### Şarkı Sözü Görünümü › Çentik › Stil
 
@@ -1179,6 +1185,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 350. Bir ayara 
 
 ### Şarkı Sözü Görünümü › Çentik › Davranış
 
+- **Ekran**
 - **Duraklatınca Daralt**
 - **Ekran Resimlerinde Gizle**
 - **Duraklatınca Gizle**

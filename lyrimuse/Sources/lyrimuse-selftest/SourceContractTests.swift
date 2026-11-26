@@ -4252,7 +4252,7 @@ func runSourceContractSettingsTests() {
 
         // 灵动岛:popoverContent(for:) 的每个 case 是一个 NotchXxxPopover,它的 body 里是一份行视图;
         // 左右耳是同一份行视图带 side 参数,抽屉里两边都要有。
-        let notchStageCases = enumCases("private enum StagePopover: Equatable {", in: notchStage)
+        let notchStageCases = enumCases("private enum StagePopover: String, Equatable {", in: notchStage)
         let notchCases = captures(#"case \.(\w+): (Notch\w+Popover)\((.*)$"#,
                                   in: sourceBody("private func popoverContent(for target: StagePopover) -> some View {", in: notchStage))
         expectEqual(notchStageCases.isEmpty, false, "抽屉镜像(灵动岛): 认得出浮层枚举")
@@ -6076,14 +6076,16 @@ func runSourceContractIdentityTests() {
                     "主题: 快捷菜单套用也先留存手调配色")
         expectEqual(rows.contains("theme.apply(to: settings)") || quickMenu.contains("theme.apply(to: AppSettings.shared)"), false,
                     "主题: 没有绕过留存直接套用的入口")
-        expectEqual(rows.contains("theme: ColorTheme.current(settings, name: L10n.t(\"自定义\")), isCurrent: true,"), true,
+        let library = stripComments(code("UI/PresetLibrarySection.swift"))
+        expectEqual(rows.contains("snapshot: { name in ColorTheme.current(settings, name: name) },")
+                    && sourceHas(library, "card(snapshot(L10n.t(\"自定义\")), true, \"square.and.arrow.down\", texts.unsavedHelp)"), true,
                     "主题: 「自定义」卡用当前配色画、描选中框")
         expectEqual(rows.contains("Toggle(isOn: Binding("), false,
                     "主题: SwiftUI Menu 里的 Toggle 条目实测会让整份菜单画不出来(决策 21)")
         expectEqual(rows.contains("guard !settings.followsCoverArt"), false,
                     "配色主题: 当前是哪套不许被「跟随封面」短路")
-        expectEqual(rows.contains(".alert("), false, "主题: 命名 / 改名 / 删除确认都是内联,宿主之一是 transient 的 NSPopover")
-        expectEqual(sourceHas(rows, "Spacer(minLength: 12)\n                editorControls"), true,
+        expectEqual(rows.contains(".alert(") || library.contains(".alert("), false, "主题: 命名 / 改名 / 删除确认都是内联,宿主之一是 transient 的 NSPopover")
+        expectEqual(rows.contains("PresetLibrarySection(") && sourceHas(library, "Spacer(minLength: 12)\n                editorControls"), true,
                     "主题: 命名 / 改名 / 删除确认摆在「我的配色主题」标题行右侧,不另起一行(浮层高度封顶,多一行就得滚动)")
         let gallery = stripComments(code("UI/OverlayThemeGallery.swift"))
         expectEqual(gallery.contains(".lyricsTextStroke("), true, "主题预览卡: 描边跟悬浮窗同一个实现")
@@ -6948,7 +6950,7 @@ func notchCardSourceIfReadable(_ read: (String) -> String?) -> String? {
 
 /// 灵动岛设置页编辑台那一组文件(编辑台 `NotchEditorStage.swift`、预览替身、工具栏浮层与「全部设置」抽屉共用的设置行)。
 /// 用法同 `notchCardSource`。
-let notchStageViewFiles = ["NotchEditorStage.swift", "NotchPreviewChrome.swift", "NotchSettingsRows.swift"]
+let notchStageViewFiles = ["NotchEditorStage.swift", "NotchPreviewChrome.swift", "NotchSettingsRows.swift", "NotchPresetSettingsRows.swift"]
 
 func notchStageSource(_ read: (String) -> String) -> String {
     notchStageViewFiles.map(read).joined(separator: "\n")

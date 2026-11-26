@@ -4886,7 +4886,7 @@ private struct NotchExpandedLyricListRows: View {
 }
 
 /// 「行为」组 —— 工具栏「行为」浮层(`NotchBehaviorPopover`)与抽屉 `behaviorGroup` 同一份:
-/// 「暂停时收起」+ 自动隐藏那几行(`AutoHideSettingsRows`,跟悬浮歌词共用同一份视图、靠 `surface`
+/// 最上面「显示在」(屏幕,`NotchScreenSettingsRows`:屏幕是「在哪儿显示」,跟什么时候显示 / 隐藏同类)+「暂停时收起」+ 自动隐藏那几行(`AutoHideSettingsRows`,跟悬浮歌词共用同一份视图、靠 `surface`
 /// 分流到灵动岛那几个键,无歌词那一行在灵动岛上是收起歌词行)+「全屏时隐藏」(只有灵动岛有,所以不进 `AutoHideItem`)+「锁屏时显示」+「换歌时显示歌名」+「收听里程碑」
 /// +「按音量键时提示」+「触控板手势」。
 ///
@@ -4895,18 +4895,24 @@ private struct NotchExpandedLyricListRows: View {
 @MainActor
 struct NotchBehaviorSettingsRows: View {
     @Environment(\.settingsInPopover) private var inPopover
+    /// 换了屏幕之后宿主要做的事(编辑台重算刘海几何);抽屉里没有预览,不给。
+    var onScreenChange: () -> Void = {}
 
     // 浮层里一组小块(三列)、不带组名:组名和组间距多出的二十来 pt 正好让第三行出界,浮层要滚。
     // 抽屉不限高,分「收起与隐藏 / 提示 / 手势」三组。两种排法的项和顺序一致。
     var body: some View {
         if inPopover {
-            SettingsTileGrid(columns: 3) {
-                collapseAndHideTiles
-                notificationTiles
-                NotchBehaviorToggleTile(item: .gestures)
+            VStack(spacing: 0) {
+                NotchScreenSettingsRows(onScreenChange: onScreenChange)
+                SettingsTileGrid(columns: 3) {
+                    collapseAndHideTiles
+                    notificationTiles
+                    NotchBehaviorToggleTile(item: .gestures)
+                }
             }
         } else {
             SettingsRowGroupStack {
+                NotchScreenSettingsRows(onScreenChange: onScreenChange)
                 SettingsTileGrid(title: L10n.t("收起与隐藏"), columns: 3) { collapseAndHideTiles }
                 SettingsTileGrid(title: L10n.t("提示"), columns: 3) { notificationTiles }
                 SettingsTileGrid(title: L10n.t("手势"), columns: 3) { NotchBehaviorToggleTile(item: .gestures) }
@@ -4973,9 +4979,11 @@ struct NotchExpandedPopover: View {
 /// 宽度 840:三列开关小块,最长的英文「Collapse Lyric Row for Instrumentals & No Lyrics」+ ⓘ + 开关要两行排下,
 /// 窄了第二行截尾。
 struct NotchBehaviorPopover: View {
+    var onScreenChange: () -> Void
+
     var body: some View {
         SettingsPopoverShell(title: L10n.t("行为"), width: 840) {
-            NotchBehaviorSettingsRows()
+            NotchBehaviorSettingsRows(onScreenChange: onScreenChange)
         }
     }
 }
@@ -5205,20 +5213,20 @@ struct LyricsWindowAllSettingsDrawer<Content: View>: View {
 /// 收纳盒",是**这个形态全部可配项的完整兜底通路**(键盘 / VoiceOver / "我就想找个开关,不想点开
 /// 浮层"的场合)。工具栏那几个浮层入口和宽度调整条这些**原有**配置项,也必须能在"全部设置"里找到。
 ///
-/// **各组的顺序 = 工具栏两行入口的顺序**(风格 → 屏幕 → 左耳 → 右耳 → 宽度 / 展开宽度 →
-/// 歌词行 → 字体 → 展开态 → 行为 → 恢复默认),标题也跟工具栏按钮一字不差 —— 抽屉是浮层的镜像,
+/// **各组的顺序 = 工具栏两行入口的顺序**(预设 → 风格 → 左耳 → 右耳 → 宽度 / 展开宽度 →
+/// 歌词行 → 字体 → 展开态 → 行为(最上面是屏幕)→ 恢复默认),标题也跟工具栏按钮一字不差 —— 抽屉是浮层的镜像,
 /// 同一组东西在两个入口叫两个名字、排两种顺序就是"这一个那一个"。
 ///
 /// 顶部工具栏和编辑台里那条宽度调整条**本体不受影响** —— 那条横向空间是"刚好塞满、不能再挤"
 /// 的上限(见 NotchEditorStage.toolbar 头上那条提醒)。这里是**多开一条兜底入口**,不是挪走原来
 /// 那条:每一组都复用浮层背后**同一份**组件,不是另起一份平行实现:
+///   - 预设 → `NotchPresetSettingsRows()`
 ///   - 风格 → `NotchStyleSettingsRows()`
-///   - 屏幕 → `NotchScreenSettingsRows(onScreenChange:)`(这里没有编辑台预览要刷新,传空闭包——真窗口
-///     的更新在组件内部已经带着 `notchOverlayEnabled` 守卫做完了)
 ///   - 左耳 / 右耳 → `NotchEarSettingsRows(side:)`(顶部那行「显示音浪」开关也在里面)
 ///   - 宽度 / 展开宽度 → 本文件的 `widthRow` / `expandedWidthRow`,只调 `NotchEditorStage` 的静态入口;两只耳朵恒等宽
 ///   - 歌词行 / 展开态 / 行为 → `NotchLyricRowSettingsRows` / `NotchExpandedSettingsRows` /
-///     `NotchBehaviorSettingsRows`(跟三个浮层是同一份视图,不是"同样的 items 数组")
+///     `NotchBehaviorSettingsRows`(跟三个浮层是同一份视图,不是"同样的 items 数组";「行为」最上面的屏幕那一行
+///     在抽屉里没有编辑台预览要刷新,不传 `onScreenChange`)
 ///   - 字体 → `NotchFontSettingsRows`(跟工具栏第二行「字体」浮层同一份;字体族 / 粗细 / 字号三行)
 private struct NotchAllSettingsDrawer: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -5242,8 +5250,8 @@ private struct NotchAllSettingsDrawer: View {
                 disclosureHeader
             }
             if isExpanded {
+                SettingsGroupCard(title: L10n.t("预设")) { NotchPresetSettingsRows() }
                 SettingsGroupCard(title: L10n.t("风格")) { NotchStyleSettingsRows() }
-                SettingsGroupCard(title: L10n.t("屏幕")) { NotchScreenSettingsRows(onScreenChange: {}) }
                 SettingsGroupCard(title: L10n.t("左耳")) { NotchEarSettingsRows(side: .left) }
                 SettingsGroupCard(title: L10n.t("右耳")) { NotchEarSettingsRows(side: .right) }
                 SettingsGroupCard(title: L10n.t("宽度")) {

@@ -307,12 +307,14 @@ Letra sobre todas las ventanas, siempre visible, iluminada palabra por palabra. 
 
 ### Letra del notch
 
-Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y botones rápidos como favorito o buscar letra. Durante los anuncios muestra el tiempo restante. El ancho de cada lado también se puede ajustar por separado.
+Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y botones rápidos como favorito o buscar letra. Durante los anuncios muestra el tiempo restante. El ancho de cada lado también se puede ajustar por separado. Seis preajustes incluidos (Predeterminado, Mínimo, Al ras, Completo, Visual y Práctico) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.
 
 - Desactivada por omisión
 - Ajustes: Mostrar letra › Notch › Letra en el notch
+- Ajustes: Mostrar letra › Notch › Preajustes
+- Ajustes: Mostrar letra › Notch › Preajustes › Mis preajustes
 - Ajustes: Mostrar letra › Notch › Estilo
-- Ajustes: Mostrar letra › Notch › Pantalla
+- Ajustes: Mostrar letra › Notch › Comportamiento › Pantalla
 - Ajustes: Mostrar letra › Notch › Izquierda
 - Ajustes: Mostrar letra › Notch › Fila de letra › Mostrar letra en
 - Ajustes: Atajos de teclado › Mostrar/ocultar letra en el notch
@@ -976,7 +978,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 350 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 352 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1126,13 +1128,17 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 350 en total. Esc
 ### Mostrar letra › Notch
 
 - **Letra en el notch**
+- **Preajustes**
 - **Estilo**
-- **Pantalla**
 - **Izquierda**
 - **Derecha**
 - **Ancho**
 - **Ancho expandido**
 - **Restaurar valores predeterminados**: No cambia el ancho ni el interruptor «Letra en el notch»
+
+### Mostrar letra › Notch › Preajustes
+
+- **Mis preajustes**
 
 ### Mostrar letra › Notch › Estilo
 
@@ -1179,6 +1185,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 350 en total. Esc
 
 ### Mostrar letra › Notch › Comportamiento
 
+- **Pantalla**
 - **Contraer en pausa**
 - **Ocultar en capturas**
 - **Ocultar en pausa**

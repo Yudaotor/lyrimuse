@@ -307,12 +307,14 @@ A letra flutua acima de todas as janelas, sempre na frente, acendendo palavra po
 
 ### Letra no notch
 
-Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs sem notch e telas externas também ganham uma. Cada lado pode mostrar o título, o artista, o álbum, a capa, os controles de reprodução ou o tempo decorrido ou restante, junto de uma onda de áudio animada. A linha atual também pode ficar entre os dois lados, com a cápsula da altura da barra de menus; em telas com notch, a linha continua da esquerda para a direita do notch. Cada lado também pode mostrar a linha atual ou a próxima, inclusive em telas com notch. Com a letra nos dois lados, as linhas se alternam entre esquerda e direita e a que está sendo cantada se acende. Passe o ponteiro sobre ela para expandi-la e ver controles, uma barra de progresso em que dá para mudar a posição, o ajuste de tempo da letra e botões rápidos como favoritar e buscar letra. Durante anúncios, mostra a contagem regressiva do tempo restante. A largura de cada lado também pode ser ajustada separadamente.
+Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs sem notch e telas externas também ganham uma. Cada lado pode mostrar o título, o artista, o álbum, a capa, os controles de reprodução ou o tempo decorrido ou restante, junto de uma onda de áudio animada. A linha atual também pode ficar entre os dois lados, com a cápsula da altura da barra de menus; em telas com notch, a linha continua da esquerda para a direita do notch. Cada lado também pode mostrar a linha atual ou a próxima, inclusive em telas com notch. Com a letra nos dois lados, as linhas se alternam entre esquerda e direita e a que está sendo cantada se acende. Passe o ponteiro sobre ela para expandi-la e ver controles, uma barra de progresso em que dá para mudar a posição, o ajuste de tempo da letra e botões rápidos como favoritar e buscar letra. Durante anúncios, mostra a contagem regressiva do tempo restante. A largura de cada lado também pode ser ajustada separadamente. Seis predefinições incluídas (Padrão, Mínimo, Rente, Completo, Visual e Prático) mudam todo o visual com um clique, e você pode salvar seus próprios ajustes como predefinição.
 
 - Desativado por padrão
 - Ajustes: Exibição da letra › Notch › Letra no notch
+- Ajustes: Exibição da letra › Notch › Predefinições
+- Ajustes: Exibição da letra › Notch › Predefinições › Minhas predefinições
 - Ajustes: Exibição da letra › Notch › Estilo
-- Ajustes: Exibição da letra › Notch › Tela
+- Ajustes: Exibição da letra › Notch › Comportamento › Tela
 - Ajustes: Exibição da letra › Notch › Ouvido esquerdo
 - Ajustes: Exibição da letra › Notch › Linha da letra › Letra em
 - Ajustes: Atalhos de teclado › Mostrar/ocultar letra no notch
@@ -976,7 +978,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 350 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1126,13 +1128,17 @@ Todos os ajustes da janela Ajustes, por local: 350 no total. Digite um nome no c
 ### Exibição da letra › Notch
 
 - **Letra no notch**
+- **Predefinições**
 - **Estilo**
-- **Tela**
 - **Ouvido esquerdo**
 - **Ouvido direito**
 - **Largura**
 - **Largura expandida**
 - **Restaurar padrões**: A largura e a opção “Letra no notch” ficam como estão
+
+### Exibição da letra › Notch › Predefinições
+
+- **Minhas predefinições**
 
 ### Exibição da letra › Notch › Estilo
 
@@ -1179,6 +1185,7 @@ Todos os ajustes da janela Ajustes, por local: 350 no total. Digite um nome no c
 
 ### Exibição da letra › Notch › Comportamento
 
+- **Tela**
 - **Recolher na pausa**
 - **Ocultar em capturas de tela**
 - **Ocultar na pausa**

@@ -401,6 +401,18 @@ func runDeepLinkTests() {
                     .debug(.notchQuickActions(layout: "close,,settings|favorite")), "debug: 灵动岛快捷操作格子")
         expectEqual(link("lyrimuse://debug/notch-quick-actions"), nil, "debug: 快捷操作排法没带 layout 不认")
         expectEqual(link("lyrimuse://debug/notch-toggle-lyrics"), .debug(.notchToggleLyrics), "debug: 按一下灵动岛「显示 / 隐藏歌词」")
+        expectEqual(link("lyrimuse://debug/notch-popover?open=preset"), .debug(.notchPopover(open: "preset")),
+                    "debug: 从工具栏打开灵动岛「预设」浮层")
+        expectEqual(link("lyrimuse://debug/notch-popover?off=1"), .debug(.notchPopover(open: nil)), "debug: 收起灵动岛编辑台浮层")
+        expectEqual(link("lyrimuse://debug/notch-popover"), nil, "debug: 灵动岛浮层什么都没带不认")
+        expectEqual(link("lyrimuse://debug/notch-preset?apply=builtin-flush"),
+                    .debug(.notchPreset(apply: "builtin-flush", save: nil, delete: nil, restore: false)), "debug: 套用灵动岛预设")
+        expectEqual(link("lyrimuse://debug/notch-preset?save=%E6%88%91%E7%9A%84"),
+                    .debug(.notchPreset(apply: nil, save: "我的", delete: nil, restore: false)), "debug: 当前设置存为我的预设")
+        expectEqual(link("lyrimuse://debug/notch-preset?restore=1"),
+                    .debug(.notchPreset(apply: nil, save: nil, delete: nil, restore: true)), "debug: 套回之前的自定义")
+        expectEqual(link("lyrimuse://debug/notch-preset?apply=a&save=b"), nil, "debug: 灵动岛预设一次只认一个动作")
+        expectEqual(link("lyrimuse://debug/notch-preset"), nil, "debug: 灵动岛预设什么都没带不认")
         expectEqual(link("lyrimuse://debug/notch-preview?state=expanded"),
                     .debug(.notchPreview(state: "expanded")), "debug: 设置页灵动岛预览钉在展开态")
         expectEqual(link("lyrimuse://debug/notch-preview?state=open"), nil, "debug: 预览状态只认 expanded / collapsed / auto")
@@ -1123,6 +1135,11 @@ func runDeepLinkTests() {
             .debug(.notchQuickActions(layout: "close,,settings|favorite")),
             .debug(.notchQuickActions(layout: "")),
             .debug(.notchToggleLyrics),
+            .debug(.notchPopover(open: "behavior")), .debug(.notchPopover(open: nil)),
+            .debug(.notchPreset(apply: "builtin-minimal", save: nil, delete: nil, restore: false)),
+            .debug(.notchPreset(apply: nil, save: "夜 & 日", delete: nil, restore: false)),
+            .debug(.notchPreset(apply: nil, save: nil, delete: "x-1", restore: false)),
+            .debug(.notchPreset(apply: nil, save: nil, delete: nil, restore: true)),
             .debug(.notchPreview(state: "auto")), .debug(.notchPreview(state: "collapsed")),
             .debug(.notchLyricList(on: false, lines: 3, secondary: .romanization)),
             .debug(.notchLyricList(on: nil, lines: 5, secondary: nil)),

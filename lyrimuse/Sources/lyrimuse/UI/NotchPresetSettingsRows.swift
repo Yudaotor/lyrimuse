@@ -1,0 +1,284 @@
+import LyrimuseCore
+import SwiftUI
+
+// 灵动岛「预设」:编辑台工具栏第一颗「预设」浮层与「全部设置」抽屉「预设」组同一份视图(`NotchPresetSettingsRows`)。
+// 内置六套画成示意卡,点一下整套套用;下面「我的预设」跟悬浮歌词「我的主题」共用 `PresetLibrarySection`。
+// 判「当前是哪套」按设置值现算(`NotchStylePreset.matches`),不存选中的 id。见 05 章决策 178。
+
+enum NotchPresetGalleryMetrics {
+    /// 一行三张,六套内置两行排完。
+    static let columns = Array(repeating: GridItem(.flexible(minimum: 120, maximum: 260), spacing: 10, alignment: .top), count: 3)
+    static let rowSpacing: CGFloat = 10
+    static let tileHeight: CGFloat = 58
+    static let cornerRadius: CGFloat = 8
+}
+
+/// 一张预设卡的示意缩略图:一小段屏幕顶边(菜单栏 + 刘海 + 壁纸),上面挂着按这套的值画的灵动岛平时那一态 ——
+/// 背景按风格上色、两耳按模块画小图标或短条、歌词画成一两根圆角条。只读预设值、不读正在放的歌。
+struct NotchPresetThumbnail: View {
+    let preset: NotchStylePreset
+
+    private static let accent = Color(red: 1.0, green: 0.62, blue: 0.48)
+    private static let menuBarHeight: CGFloat = 11
+    private static let notchWidth: CGFloat = 46
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            let location = preset.lyricsLocation(NotchStylePreset.earRules)
+            let cardWidth = min(width - 12, max(Self.notchWidth + 64, width * CGFloat(preset.minSteadyWidth ?? 300) / 560))
+            ZStack(alignment: .top) {
+                backdrop
+                Rectangle().fill(Color.white.opacity(0.55)).frame(height: Self.menuBarHeight)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                card(width: cardWidth, location: location)
+            }
+        }
+    }
+
+    private var backdrop: some View {
+        LinearGradient(colors: [Color(red: 0.96, green: 0.80, blue: 0.62), Color(red: 0.52, green: 0.42, blue: 0.52)],
+                       startPoint: .top, endPoint: .bottom)
+    }
+
+    private var rowHeight: CGFloat { preset.secondaryLine == .off ? 12 : 18 }
+
+    private func card(width: CGFloat, location: NotchLyricsLocation) -> some View {
+        let below = location == .lyricRow
+        let height = Self.menuBarHeight + (below ? rowHeight : 0) + (preset.showsProgressLine && preset.progressLineStyle == .bottom && !below ? 3 : 0)
+        let radius: CGFloat = preset.cornerRadius == NotchOutline.notchRadiusSetting ? 3 : 6
+        let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
+        return ZStack(alignment: .top) {
+            shape.fill(cardFill)
+            if preset.cardStyle == "frostedGlass" { shape.fill(.ultraThinMaterial).opacity(0.6) }
+            VStack(spacing: 0) {
+                topRow(width: width, location: location)
+                    .frame(height: Self.menuBarHeight)
+                if below { lyricRow.frame(height: rowHeight) }
+            }
+            .padding(.horizontal, 5)
+            if preset.showsProgressLine { progressLine(width: width, height: height) }
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Color.black)
+                .frame(width: Self.notchWidth, height: Self.menuBarHeight)
+        }
+        .frame(width: width, height: height)
+        .clipShape(shape)
+    }
+
+    private var cardFill: AnyShapeStyle {
+        switch preset.cardStyle {
+        case "solidBlack": return AnyShapeStyle(Color.black)
+        case "frostedGlass": return AnyShapeStyle(Color(white: 0.32).opacity(0.85))
+        case "darkGradient":
+            return AnyShapeStyle(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.04)], startPoint: .top, endPoint: .bottom))
+        default:
+            return AnyShapeStyle(LinearGradient(colors: [Color(red: 0.55, green: 0.24, blue: 0.30), Color(red: 0.24, green: 0.13, blue: 0.24)],
+                                                startPoint: .leading, endPoint: .trailing))
+        }
+    }
+
+    /// 刘海两侧:左耳、右耳,歌词放「中间」时一根条从刘海左边接到右边。
+    private func topRow(width: CGFloat, location: NotchLyricsLocation) -> some View {
+        HStack(spacing: 3) {
+            ear(preset.leftEar, side: "left")
+            if location == .topRow { lyricBar(fill: 0.5).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
+            Color.clear.frame(width: Self.notchWidth - 4)
+            if location == .topRow { lyricBar(fill: 0).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
+            ear(preset.rightEar, side: "right")
+        }
+    }
+
+    @ViewBuilder
+    private func ear(_ module: String, side: String) -> some View {
+        let wave = preset.showsEqualizer && preset.equalizerEar == side && module != "controls"
+        HStack(spacing: 2) {
+            if wave, side == "right" { moduleGlyph(module) }
+            if wave {
+                Image(systemName: "waveform").font(.system(size: 6, weight: .bold)).foregroundStyle(Self.accent)
+            }
+            if !wave || side == "left" { moduleGlyph(module) }
+        }
+    }
+
+    @ViewBuilder
+    private func moduleGlyph(_ module: String) -> some View {
+        switch module {
+        case "none":
+            EmptyView()
+        case "artwork":
+            RoundedRectangle(cornerRadius: 1.5).fill(LinearGradient(
+                colors: ThemeSwatch.coverHintColors.map { Color(nsColor: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 7, height: 7)
+        case "controls":
+            Image(systemName: "playpause.fill").font(.system(size: 6)).foregroundStyle(.white.opacity(0.9))
+        case "lyrics", "currentLine", "nextLine":
+            Capsule().fill(Self.accent.opacity(0.9)).frame(width: 16, height: 2.5)
+        case "title":
+            Capsule().fill(Color.white.opacity(0.9)).frame(width: 14, height: 2.5)
+        default:
+            Capsule().fill(Color.white.opacity(0.55)).frame(width: 11, height: 2.5)
+        }
+    }
+
+    /// 下方歌词行:一根主条(卡拉OK 开着时前半截染强调色),副行开着时下面再一根淡的;封面开着时在一侧画一枚。
+    private var lyricRow: some View {
+        let alignment: HorizontalAlignment = preset.lyricsAlignment == "center" ? .center
+            : preset.lyricsAlignment == "trailing" ? .trailing : .leading
+        return HStack(spacing: 3) {
+            if preset.lyricRowShowsArtwork, preset.lyricRowArtworkPosition == "left" { rowArtwork }
+            VStack(alignment: alignment, spacing: 2.5) {
+                lyricBar(fill: preset.lyricsKaraoke ? 0.55 : 1).frame(width: 46)
+                if preset.secondaryLine != .off {
+                    Capsule().fill(Color.white.opacity(0.35)).frame(width: 34, height: 2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
+            if preset.lyricRowShowsArtwork, preset.lyricRowArtworkPosition != "left" { rowArtwork }
+        }
+    }
+
+    private var rowArtwork: some View {
+        RoundedRectangle(cornerRadius: 1.5).fill(LinearGradient(
+            colors: ThemeSwatch.coverHintColors.map { Color(nsColor: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .frame(width: 9, height: 9)
+    }
+
+    /// 一根歌词条:前 `fill` 染强调色(已唱),其余白色。
+    private func lyricBar(fill: CGFloat) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.85))
+                Capsule().fill(Self.accent).frame(width: geo.size.width * fill)
+            }
+        }
+        .frame(height: 3)
+    }
+
+    @ViewBuilder
+    private func progressLine(width: CGFloat, height: CGFloat) -> some View {
+        if preset.progressLineStyle == .bottom {
+            Rectangle().fill(Self.accent).frame(width: width * 0.4, height: 1.2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        } else {
+            HStack {
+                Rectangle().fill(Self.accent).frame(width: 1.2, height: height * 0.6)
+                Spacer()
+                Rectangle().fill(Self.accent).frame(width: 1.2, height: height * 0.6)
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+    }
+}
+
+/// 一张预设卡:上面示意缩略图,下面名字。当前对得上的那张描强调色边框、名字加粗。`badge` 叠在缩略图右上角
+/// (「自定义」那张标「点一下能存」);`help` 不给就用名字。
+struct NotchPresetCard: View {
+    let preset: NotchStylePreset
+    let isCurrent: Bool
+    var badge: String?
+    var help: String?
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                NotchPresetThumbnail(preset: preset)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: NotchPresetGalleryMetrics.tileHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: NotchPresetGalleryMetrics.cornerRadius, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: NotchPresetGalleryMetrics.cornerRadius, style: .continuous)
+                            .strokeBorder(borderColor, lineWidth: isCurrent ? 2 : 0.5)
+                    )
+                    .overlay(alignment: .topTrailing) {
+                        if let badge {
+                            Image(systemName: badge)
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 18, height: 18)
+                                .background(Circle().fill(Color.accentColor))
+                                .padding(4)
+                        }
+                    }
+                Text(preset.name)
+                    .font(.system(size: 11, weight: isCurrent ? .semibold : .regular))
+                    .foregroundStyle(isCurrent ? Color.primary : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .truncationMode(.tail)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .help(help ?? preset.name)
+        .accessibilityLabel(preset.name)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+
+    private var borderColor: Color {
+        if isCurrent { return .accentColor }
+        return Color.primary.opacity(isHovering ? 0.35 : 0.12)
+    }
+}
+
+/// 「预设」那一组:内置六套 + 「我的预设」。浮层和抽屉同一份。
+@MainActor
+struct NotchPresetSettingsRows: View {
+    @ObservedObject private var settings = AppSettings.shared
+    @Environment(\.settingsInPopover) private var inPopover
+
+    var body: some View {
+        let rules = NotchStylePreset.earRules
+        let current = NotchStylePreset.current(settings)
+        let isUnsaved = NotchStylePreset.firstMatch(for: current, in: NotchStylePreset.known(settings), rules: rules) == nil
+        let restorable = UnsavedNotchPresetSnapshot.restorable(settings)
+        VStack(alignment: .leading, spacing: 0) {
+            LazyVGrid(columns: NotchPresetGalleryMetrics.columns, spacing: NotchPresetGalleryMetrics.rowSpacing) {
+                ForEach(NotchStylePreset.builtInPresets) { preset in
+                    NotchPresetCard(preset: preset, isCurrent: preset.matches(current, rules: rules),
+                                    help: NotchStylePreset.builtInHelp(preset.id)) {
+                        preset.applyKeepingUnsaved(to: settings)
+                    }
+                }
+            }
+            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+            .padding(.vertical, 12)
+            // 浮层里没存过预设、也没有待存 / 可恢复的那套时整段不画:只剩一句提示,往上弹的浮层放不下。抽屉里照旧显示。
+            if !(inPopover && !isUnsaved && restorable == nil && settings.customNotchPresets.isEmpty) {
+                CardDivider()
+                PresetLibrarySection(
+                    texts: PresetLibraryTexts(
+                        title: L10n.t("我的预设"),
+                        unsavedHelp: L10n.t("当前设置尚未保存，点按保存为预设"),
+                        restorableHelp: L10n.t("应用预设前手动调整的设置，点按即可恢复"),
+                        namingPlaceholder: L10n.t("为当前设置命名"),
+                        renamingPlaceholder: L10n.t("预设名称"),
+                        overwrite: L10n.t("用当前设置覆盖"),
+                        emptyHint: L10n.t("调整设置后，此处将出现「自定义」，点按即可保存为预设"),
+                        contextHint: L10n.t("右键点按预设可重命名、用当前设置覆盖或删除")),
+                    columns: NotchPresetGalleryMetrics.columns, rowSpacing: NotchPresetGalleryMetrics.rowSpacing,
+                    saved: $settings.customNotchPresets,
+                    isUnsaved: isUnsaved, restorable: restorable,
+                    snapshot: { name in NotchStylePreset.current(settings, name: name) },
+                    isCurrent: { $0.matches(current, rules: rules) },
+                    apply: { preset in preset.applyKeepingUnsaved(to: settings) },
+                    restore: { snapshot in snapshot.apply(to: settings) }
+                ) { preset, isCurrent, badge, help, action in
+                    NotchPresetCard(preset: preset, isCurrent: isCurrent, badge: badge, help: help, action: action)
+                }
+            }
+        }
+    }
+}
+
+/// 工具栏第一行「预设」入口的浮层。720 同悬浮歌词「主题」浮层,一行三张卡。
+struct NotchPresetPopover: View {
+    var body: some View {
+        SettingsPopoverShell(title: L10n.t("预设"), width: 720) {
+            NotchPresetSettingsRows()
+        }
+    }
+}

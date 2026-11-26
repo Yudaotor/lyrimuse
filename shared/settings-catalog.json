@@ -834,6 +834,23 @@
         "歌词显示",
         "灵动岛"
       ],
+      "title" : "预设"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "预设"
+      ],
+      "title" : "我的预设"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛"
+      ],
       "title" : "风格"
     },
     {
@@ -871,14 +888,6 @@
         "风格"
       ],
       "title" : "进度线"
-    },
-    {
-      "dest" : "tab:appearance",
-      "path" : [
-        "歌词显示",
-        "灵动岛"
-      ],
-      "title" : "屏幕"
     },
     {
       "dest" : "tab:appearance",
@@ -1128,6 +1137,15 @@
         "展开时"
       ],
       "title" : "曲目信息"
+    },
+    {
+      "dest" : "tab:appearance",
+      "path" : [
+        "歌词显示",
+        "灵动岛",
+        "行为"
+      ],
+      "title" : "屏幕"
     },
     {
       "dest" : "tab:appearance",

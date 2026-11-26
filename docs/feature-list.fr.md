@@ -307,12 +307,14 @@ Des paroles qui flottent au-dessus de toutes les fenêtres, toujours au premier 
 
 ### Paroles de l’encoche
 
-Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ; les Mac sans encoche et les écrans externes y ont droit aussi. Chaque côté peut afficher le titre, l’artiste, l’album, l’illustration, les commandes de lecture, ou le temps écoulé ou restant, à côté d’une onde audio animée. La ligne en cours peut aussi s’afficher entre les deux côtés, la capsule gardant la hauteur de la barre des menus ; sur les écrans avec encoche, la ligne passe de la gauche de l’encoche à sa droite. Chaque côté peut aussi afficher la ligne en cours ou la suivante, y compris sur les écrans à encoche. Avec les paroles des deux côtés, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire. Survolez-la pour la développer et accéder aux commandes, à une barre de progression cliquable, au minutage des paroles et à des boutons rapides comme Favori ou Rechercher les paroles. Pendant les pubs, elle affiche un compte à rebours du temps restant. La largeur de chaque côté se règle aussi séparément.
+Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ; les Mac sans encoche et les écrans externes y ont droit aussi. Chaque côté peut afficher le titre, l’artiste, l’album, l’illustration, les commandes de lecture, ou le temps écoulé ou restant, à côté d’une onde audio animée. La ligne en cours peut aussi s’afficher entre les deux côtés, la capsule gardant la hauteur de la barre des menus ; sur les écrans avec encoche, la ligne passe de la gauche de l’encoche à sa droite. Chaque côté peut aussi afficher la ligne en cours ou la suivante, y compris sur les écrans à encoche. Avec les paroles des deux côtés, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire. Survolez-la pour la développer et accéder aux commandes, à une barre de progression cliquable, au minutage des paroles et à des boutons rapides comme Favori ou Rechercher les paroles. Pendant les pubs, elle affiche un compte à rebours du temps restant. La largeur de chaque côté se règle aussi séparément. Six préréglages intégrés (Par défaut, Épuré, Au ras, Complet, Visuel et Pratique) changent tout l’aspect en un clic, et vous pouvez enregistrer vos propres réglages comme préréglage.
 
 - Désactivée par défaut
 - Réglages : Affichage des paroles › Encoche › Paroles de l’encoche
+- Réglages : Affichage des paroles › Encoche › Préréglages
+- Réglages : Affichage des paroles › Encoche › Préréglages › Mes préréglages
 - Réglages : Affichage des paroles › Encoche › Style
-- Réglages : Affichage des paroles › Encoche › Écran
+- Réglages : Affichage des paroles › Encoche › Comportement › Écran
 - Réglages : Affichage des paroles › Encoche › Gauche
 - Réglages : Affichage des paroles › Encoche › Ligne de paroles › Paroles dans
 - Réglages : Raccourcis clavier › Afficher/masquer les paroles de l’encoche
@@ -976,7 +978,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 350 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1126,13 +1128,17 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 350 au 
 ### Affichage des paroles › Encoche
 
 - **Paroles de l’encoche**
+- **Préréglages**
 - **Style**
-- **Écran**
 - **Gauche**
 - **Droite**
 - **Largeur**
 - **Largeur déployée**
 - **Par défaut** : La largeur et l’option « Paroles de l’encoche » ne changent pas
+
+### Affichage des paroles › Encoche › Préréglages
+
+- **Mes préréglages**
 
 ### Affichage des paroles › Encoche › Style
 
@@ -1179,6 +1185,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 350 au 
 
 ### Affichage des paroles › Encoche › Comportement
 
+- **Écran**
 - **Réduire en pause**
 - **Masquer dans les captures**
 - **Masquer en pause**

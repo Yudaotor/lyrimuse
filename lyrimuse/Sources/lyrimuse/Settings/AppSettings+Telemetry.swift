@@ -279,6 +279,7 @@ extension AppSettings {
             ("overlayTextOpacity", overlayTextOpacity),
             ("followsCoverArt", followsCoverArt),
             ("customColorThemes", customColorThemes),
+            ("customNotchPresets", customNotchPresets),
         ]
         return values
     }

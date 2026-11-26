@@ -307,12 +307,14 @@ Liedtext, der über allen Fenstern schwebt, immer im Vordergrund, Wort für Wort
 
 ### Liedtext an der Notch
 
-Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; Macs ohne Notch und externe Displays bekommen ebenfalls eine. Jede Seite kann Titel, Künstler, Album, Cover, Wiedergabesteuerung oder verstrichene bzw. verbleibende Zeit zeigen, neben einer bewegten Audiowelle. Die aktuelle Zeile kann auch zwischen den beiden Seiten stehen, und die Kapsel bleibt so hoch wie die Menüleiste; bei einer Notch läuft die Zeile von links der Notch rechts davon weiter. Jede Seite kann auch die aktuelle oder die nächste Zeile zeigen, auch auf Bildschirmen mit Notch. Mit Liedtext auf beiden Seiten wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf. Zeige darauf, um sie auszuklappen: mit Steuerung, verschiebbarem Fortschrittsbalken, Liedtext-Timing und Schnelltasten wie Favorit und Liedtext suchen. Während Werbung zählt sie die verbleibende Zeit herunter. Die Breite jeder Seite lässt sich auch einzeln einstellen.
+Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; Macs ohne Notch und externe Displays bekommen ebenfalls eine. Jede Seite kann Titel, Künstler, Album, Cover, Wiedergabesteuerung oder verstrichene bzw. verbleibende Zeit zeigen, neben einer bewegten Audiowelle. Die aktuelle Zeile kann auch zwischen den beiden Seiten stehen, und die Kapsel bleibt so hoch wie die Menüleiste; bei einer Notch läuft die Zeile von links der Notch rechts davon weiter. Jede Seite kann auch die aktuelle oder die nächste Zeile zeigen, auch auf Bildschirmen mit Notch. Mit Liedtext auf beiden Seiten wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf. Zeige darauf, um sie auszuklappen: mit Steuerung, verschiebbarem Fortschrittsbalken, Liedtext-Timing und Schnelltasten wie Favorit und Liedtext suchen. Während Werbung zählt sie die verbleibende Zeit herunter. Die Breite jeder Seite lässt sich auch einzeln einstellen. Sechs mitgelieferte Vorlagen (Standard, Minimal, Bündig, Vollständig, Visuell, Praktisch) ändern das ganze Aussehen mit einem Klick, und eigene Einstellungen lassen sich als Vorlage sichern.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Notch › Notch-Text
+- Einstellungen: Liedtext-Anzeige › Notch › Vorlagen
+- Einstellungen: Liedtext-Anzeige › Notch › Vorlagen › Meine Vorlagen
 - Einstellungen: Liedtext-Anzeige › Notch › Stil
-- Einstellungen: Liedtext-Anzeige › Notch › Display
+- Einstellungen: Liedtext-Anzeige › Notch › Verhalten › Display
 - Einstellungen: Liedtext-Anzeige › Notch › Linkes Ohr
 - Einstellungen: Liedtext-Anzeige › Notch › Textzeile › Liedtext in
 - Einstellungen: Tastaturkurzbefehle › Notch-Text ein-/ausblenden
@@ -976,7 +978,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 350. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1126,13 +1128,17 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 350. Gib einen N
 ### Liedtext-Anzeige › Notch
 
 - **Notch-Text**
+- **Vorlagen**
 - **Stil**
-- **Display**
 - **Linkes Ohr**
 - **Rechtes Ohr**
 - **Breite**
 - **Breite ausgeklappt**
 - **Standard**: Breite und der Schalter „Notch-Text“ bleiben unverändert
+
+### Liedtext-Anzeige › Notch › Vorlagen
+
+- **Meine Vorlagen**
 
 ### Liedtext-Anzeige › Notch › Stil
 
@@ -1179,6 +1185,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 350. Gib einen N
 
 ### Liedtext-Anzeige › Notch › Verhalten
 
+- **Display**
 - **Bei Pause einklappen**
 - **In Bildschirmfotos ausblenden**
 - **Bei Pause ausblenden**

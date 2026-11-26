@@ -307,12 +307,14 @@ Testo che fluttua sopra tutte le finestre, sempre in primo piano, e si illumina 
 
 ### Testo nel notch
 
-Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce l’hanno anche i Mac senza notch e gli schermi esterni. Ogni lato può mostrare titolo, artista, album, illustrazione, controlli di riproduzione, o tempo trascorso o rimanente, accanto a un’onda audio animata. La riga corrente può stare anche tra i due lati, con la capsula alta quanto la barra dei menu; sugli schermi con notch la riga prosegue da sinistra a destra del notch. Ogni lato può anche mostrare la riga corrente o la successiva, anche sugli schermi con notch. Con il testo su entrambi i lati, le righe si alternano tra sinistra e destra e quella cantata si illumina. Passaci sopra con il puntatore per espanderla e avere i controlli, una barra di avanzamento su cui spostarti, il timing del testo e pulsanti rapidi come Preferito e Cerca testo. Durante la pubblicità mostra il conto alla rovescia del tempo rimanente. Anche la larghezza di ciascun lato si può impostare separatamente.
+Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce l’hanno anche i Mac senza notch e gli schermi esterni. Ogni lato può mostrare titolo, artista, album, illustrazione, controlli di riproduzione, o tempo trascorso o rimanente, accanto a un’onda audio animata. La riga corrente può stare anche tra i due lati, con la capsula alta quanto la barra dei menu; sugli schermi con notch la riga prosegue da sinistra a destra del notch. Ogni lato può anche mostrare la riga corrente o la successiva, anche sugli schermi con notch. Con il testo su entrambi i lati, le righe si alternano tra sinistra e destra e quella cantata si illumina. Passaci sopra con il puntatore per espanderla e avere i controlli, una barra di avanzamento su cui spostarti, il timing del testo e pulsanti rapidi come Preferito e Cerca testo. Durante la pubblicità mostra il conto alla rovescia del tempo rimanente. Anche la larghezza di ciascun lato si può impostare separatamente. Sei preset inclusi (Default, Minimale, A filo, Completo, Visivo e Pratico) cambiano tutto l’aspetto con un clic, e puoi salvare le tue impostazioni come preset.
 
 - Disattivata di default
 - Impostazioni: Visualizzazione testo › Notch › Testo nel notch
+- Impostazioni: Visualizzazione testo › Notch › Preset
+- Impostazioni: Visualizzazione testo › Notch › Preset › I miei preset
 - Impostazioni: Visualizzazione testo › Notch › Stile
-- Impostazioni: Visualizzazione testo › Notch › Schermo
+- Impostazioni: Visualizzazione testo › Notch › Comportamento › Schermo
 - Impostazioni: Visualizzazione testo › Notch › Sinistra
 - Impostazioni: Visualizzazione testo › Notch › Riga del testo › Testo in
 - Impostazioni: Scorciatoie da tastiera › Mostra/nascondi testo nel notch
@@ -976,7 +978,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 350 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1126,13 +1128,17 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 350 in tutto. 
 ### Visualizzazione testo › Notch
 
 - **Testo nel notch**
+- **Preset**
 - **Stile**
-- **Schermo**
 - **Sinistra**
 - **Destra**
 - **Larghezza**
 - **Larghezza espansa**
 - **Ripristina default**: Larghezza e interruttore “Testo nel notch” restano invariati
+
+### Visualizzazione testo › Notch › Preset
+
+- **I miei preset**
 
 ### Visualizzazione testo › Notch › Stile
 
@@ -1179,6 +1185,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 350 in tutto. 
 
 ### Visualizzazione testo › Notch › Comportamento
 
+- **Schermo**
 - **Comprimi in pausa**
 - **Nascondi negli screenshot**
 - **Nascondi in pausa**

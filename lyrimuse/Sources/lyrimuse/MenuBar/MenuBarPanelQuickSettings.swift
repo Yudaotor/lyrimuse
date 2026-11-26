@@ -523,6 +523,8 @@ struct PanelQuickSettings: View {
                             }
                         }))
         case .surface(.notch):
+            // 「预设」排第一,同悬浮歌词那一格的「主题」:整块卡片放不下,用下拉(`PanelNotchPresetMenu`)。见 05 章决策 178。
+            row(L10n.t("预设")) { PanelNotchPresetMenu() }
             row(L10n.t("风格")) {
                 PanelGlassMenuPicker(selection: $settings.notchCardStyle,
                                      options: NotchCardStyle.allCases, label: { $0.displayName })
@@ -1252,6 +1254,23 @@ private struct PanelThemeMenu: View {
                                set: { id in themes.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings) }),
             options: themes.map { Optional($0.id) },
             label: { id in themes.first(where: { $0.id == id })?.name ?? OverlayThemeSettingsRows.currentThemeLabel })
+    }
+}
+
+/// 灵动岛「预设」的下拉:内置六套,再是我的预设,跟设置页「预设」浮层同一份列表。当前设置对得上哪套就勾哪套,标题同工具栏摘要
+/// (`NotchStylePreset.currentLabel`,都对不上写「自定义」);选了走 `applyKeepingUnsaved`(手调没存的那套留着能恢复)。
+/// 条目只用纯文字 Picker,理由同 `PanelThemeMenu`。
+private struct PanelNotchPresetMenu: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        let presets = NotchStylePreset.known(settings)
+        let selected = NotchStylePreset.currentMatch(settings)?.id
+        PanelGlassMenuPicker(
+            selection: Binding(get: { selected },
+                               set: { id in presets.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings) }),
+            options: presets.map { Optional($0.id) },
+            label: { id in presets.first(where: { $0.id == id })?.name ?? NotchStylePreset.currentLabel })
     }
 }
 

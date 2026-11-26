@@ -375,6 +375,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 按一下灵动岛快捷操作「显示 / 隐藏歌词」,跟那颗键同一条路(`debug/notch-toggle-lyrics`):不是「不显示」就记住此刻那一档
         /// 切到「不显示」,再按回到记住的那一档。落盘。
         case notchToggleLyrics
+        /// 设置页灵动岛编辑台从工具栏打开一个浮层,跟点那颗按钮同一条路:`debug/notch-popover?open=preset|style|leftEar|rightEar|lyricRow|font|expanded|behavior`,
+        /// `off=1` 收起(`open` 为 nil)。认不认得浮层名由 App 判,认不出的当收起。
+        case notchPopover(open: String?)
+        /// 灵动岛预设,跟「预设」浮层里点卡片同一条路:`debug/notch-preset?apply=<预设 id>`(内置 `builtin-…` 或我的预设的 id)、
+        /// `save=<名字>` 把当前设置存为我的预设、`delete=<id>` 删一套我的预设、`restore=1` 套回「之前的自定义」,只认一个。落盘。
+        case notchPreset(apply: String?, save: String?, delete: String?, restore: Bool)
         /// 设置页灵动岛预览摆成哪一态,不用指针悬停:`debug/notch-preview?state=expanded|collapsed|auto`(`auto` = 交还给指针)。
         case notchPreview(state: String)
         /// 灵动岛「多行歌词」开关、行数和「副行」,跟设置页走同三个设置:
@@ -844,6 +850,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.notchQuickActions(layout: layout))
         case ("debug", "/notch-toggle-lyrics"):
             self = .debug(.notchToggleLyrics)
+        case ("debug", "/notch-popover"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.notchPopover(open: nil))
+            } else {
+                guard let open = value("open"), !open.isEmpty else { return nil }
+                self = .debug(.notchPopover(open: open))
+            }
+        case ("debug", "/notch-preset"):
+            let apply = value("apply").flatMap { $0.isEmpty ? nil : $0 }
+            let save = value("save").flatMap { $0.isEmpty ? nil : $0 }
+            let delete = value("delete").flatMap { $0.isEmpty ? nil : $0 }
+            let restore = value("restore").flatMap(Self.parseBool) ?? false
+            guard [apply != nil, save != nil, delete != nil, restore].filter({ $0 }).count == 1 else { return nil }
+            self = .debug(.notchPreset(apply: apply, save: save, delete: delete, restore: restore))
         case ("debug", "/labs-writeback"):
             let auto = value("auto").flatMap(Self.parseBool)
             let overwrite = value("overwrite").flatMap(Self.parseBool)
@@ -1462,6 +1482,17 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/notch-quick-actions"
                 components.queryItems = [URLQueryItem(name: "layout", value: layout)]
             case .notchToggleLyrics: components.path = "/notch-toggle-lyrics"
+            case let .notchPopover(open):
+                components.path = "/notch-popover"
+                components.queryItems = [open.map { URLQueryItem(name: "open", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
+            case let .notchPreset(apply, save, delete, restore):
+                components.path = "/notch-preset"
+                var items: [URLQueryItem] = []
+                if let apply { items.append(URLQueryItem(name: "apply", value: apply)) }
+                if let save { items.append(URLQueryItem(name: "save", value: save)) }
+                if let delete { items.append(URLQueryItem(name: "delete", value: delete)) }
+                if restore { items.append(URLQueryItem(name: "restore", value: "1")) }
+                components.queryItems = items
             case let .labsWriteback(auto, overwrite):
                 components.path = "/labs-writeback"
                 components.queryItems = (auto.map { [URLQueryItem(name: "auto", value: $0 ? "1" : "0")] } ?? [])
