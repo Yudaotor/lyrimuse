@@ -40,6 +40,9 @@ const (
 	amllIndexMinEntries = 500
 	// amllIndexFileVersion:落盘格式的版本;读到别的版本当作没有落盘的索引。
 	amllIndexFileVersion = 1
+	// amllIndexStaleAfter:索引离上次核对成功超过这么久,healthcheck 报一条提醒(后台每 amllIndexRefreshInterval 核对一次,
+	// 没成功时隔 amllIndexRetryCooldown 再试)。
+	amllIndexStaleAfter = 24 * time.Hour
 	// amllIndexLookupMaxFetches:按 ISRC / 歌名找到的,一轮最多取这么多份。
 	amllIndexLookupMaxFetches = 3
 	// amllNameLookupMinAlbumScore:按歌名找时专辑至少要对到 albumScore 的包含档。同名的翻唱、重录、别的歌手合唱的
@@ -474,7 +477,12 @@ func fetchAMLLIndex(ctx context.Context, cur *amllIndex, now time.Time) (next *a
 	return next, changed, err
 }
 
-// fetchAMLLIndexAt:etag 非空时带 If-None-Match,对方回 304 时 notModified 为 true。
+// amllIndexParserName:parserdrift.go 里索引这一路的名字。镜像答了 200、内容却解不出够数的条目(或者超过大小上限),说明
+// 索引的路径或格式变了;只写日志的话,索引旧到 amllIndexMaxAge 之后就静默退回逐个 ID 直取。
+const amllIndexParserName = "amll-ttml-db-index"
+
+// fetchAMLLIndexAt:etag 非空时带 If-None-Match,对方回 304 时 notModified 为 true。回 401 / 403 / 451 报 amll_rejected
+// (amllReportRejected),答了 200 却解不出够数的条目记解析漂移(amllIndexParserName)。
 func fetchAMLLIndexAt(ctx context.Context, base, etag string) (entries []amllIndexEntry, newETag string, notModified bool, err error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/"+amllIndexRemotePath, nil)
 	if err != nil {
@@ -490,21 +498,30 @@ func fetchAMLLIndexAt(ctx context.Context, base, etag string) (entries []amllInd
 	defer resp.Body.Close()
 	switch {
 	case resp.StatusCode == http.StatusNotModified && etag != "":
+		amllReportAccepted(req.URL)
+		noteParserRecognized(amllIndexParserName)
 		return nil, etag, true, nil
 	case resp.StatusCode != http.StatusOK:
+		if amllRejectedStatus(resp.StatusCode) {
+			amllReportRejected(req.URL)
+		}
 		return nil, "", false, fmt.Errorf("status %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, amllIndexMaxBytes+1))
 	if err != nil {
 		return nil, "", false, err
 	}
+	amllReportAccepted(req.URL)
 	if len(body) > amllIndexMaxBytes {
+		noteParserUnrecognized(amllIndexParserName, fmt.Sprintf("index larger than %d bytes from %s", amllIndexMaxBytes, req.URL.Host))
 		return nil, "", false, fmt.Errorf("index larger than %d bytes", amllIndexMaxBytes)
 	}
 	entries = parseAMLLIndex(body)
 	if len(entries) < amllIndexMinEntries {
+		noteParserUnrecognized(amllIndexParserName, fmt.Sprintf("index has only %d usable entries from %s", len(entries), req.URL.Host))
 		return nil, "", false, fmt.Errorf("index has only %d usable entries", len(entries))
 	}
+	noteParserRecognized(amllIndexParserName)
 	return entries, resp.Header.Get("ETag"), false, nil
 }
 
@@ -530,4 +547,27 @@ func writeAMLLIndexFile(path string, x *amllIndex) error {
 		return err
 	}
 	return writeFileAtomic(path, raw)
+}
+
+// amllIndexHealthItem:healthcheck 的「AMLL 歌词索引」一项,x 是落盘的那份(没有或读不出时为 nil)。amll 没开时不出。后台核对
+// 失败只写日志,索引一直更新不了时只有这里看得出来。
+func amllIndexHealthItem(x *amllIndex, enabled bool, now time.Time) (healthCheckItem, bool) {
+	if !enabled {
+		return healthCheckItem{}, false
+	}
+	item := healthCheckItem{Name: "AMLL 歌词索引", Status: healthWarn}
+	if x == nil {
+		item.Detail = "还没有下载到或读不出来:按曲目 ID 逐个直取,不在库里的 ID 也发请求,不按 ISRC / 歌名找"
+		return item, true
+	}
+	checked := x.checkedAt.Format("2006-01-02 15:04")
+	switch age := now.Sub(x.checkedAt); {
+	case age >= amllIndexMaxAge:
+		item.Detail = fmt.Sprintf("%d 条,%s 之后一直没核对成功,已不再拿它挡请求:不在库里的 ID 也发请求", len(x.entries), checked)
+	case age >= amllIndexStaleAfter:
+		item.Detail = fmt.Sprintf("%d 条,%s 之后一直没核对成功(引擎日志里搜 amll index)", len(x.entries), checked)
+	default:
+		item.Status, item.Detail = healthOK, fmt.Sprintf("%d 条,上次核对 %s", len(x.entries), checked)
+	}
+	return item, true
 }

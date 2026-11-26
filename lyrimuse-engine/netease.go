@@ -330,12 +330,21 @@ func (p neteaseProvider) HintsNoVocals(q ProviderQuery) bool {
 
 func (p neteaseProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) SourceResult {
 	info := neteaseLookup(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
-	if info.SongID > 0 {
-		env.PublishTrackID(strconv.FormatInt(info.SongID, 10))
-	} else {
-		env.PublishTrackID("")
-	}
+	env.PublishTrackID(neteaseAMLLTrackID(info, q.DurationSecs))
 	return SourceResult{ne: info}
+}
+
+// neteaseAMLLTrackID:递给 AMLL 的曲目 ID,没搜到时是空串。挑中那条自报的时长跟本地对不上 sourceDurationFits 时是另一次录音,
+// AMLL 按它的 ID 取到的是那一版的词,却会顶着本地的歌名专辑去打分,也递空串;网易云自己交不交词不受影响。见 09 章决策 466。
+func neteaseAMLLTrackID(info neteaseInfo, localSecs float64) string {
+	if info.SongID <= 0 {
+		return ""
+	}
+	if !sourceDurationFits(localSecs, info.DurationSecs) {
+		log.Printf("lyrics: netease %d reports %.1fs against local %.1fs — another recording, id not handed to amll", info.SongID, info.DurationSecs, localSecs)
+		return ""
+	}
+	return strconv.FormatInt(info.SongID, 10)
 }
 
 // unpackNeteaseResult 是网易云的 CandidateAssembly.Unpack:把 ne 上排序要读的内容摊到公共栏上。带时间轴的正文和不带

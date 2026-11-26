@@ -144,6 +144,7 @@
 "2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "À partir du 1er décembre 2026, Last.fm n’accepte que les API Keys des membres Pro";
 "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "À partir du 1er décembre 2026, demander et utiliser une API Key nécessite un abonnement Last.fm Pro";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Laissez « Allow access from LAN » décoché";
+"AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL a refusé la requête (votre réseau ou votre région est peut-être bloqué). Le morceau a sans doute des paroles";
 "Amazon Music 专辑页" = "Page de l’album sur Amazon Music";
 "Amazon Music 曲目 ID 一致" = "Même ID de morceau Amazon Music";
 "Amazon Music 歌手页" = "Page de l’artiste sur Amazon Music";

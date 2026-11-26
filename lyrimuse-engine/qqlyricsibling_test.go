@@ -57,6 +57,7 @@ type qqSiblingFake struct {
 	line     map[string]string // mid → 整行接口应答
 	qrc      map[int64]string  // songID → GetPlayLyricInfo 的 data
 	language map[string]int    // mid → 单曲详情的 language
+	onLyric  func()            // 整行接口每收到一个请求先调一次(可空)
 }
 
 func (sf qqSiblingFake) id(mid string) int64 {
@@ -83,6 +84,9 @@ func (sf qqSiblingFake) install(t *testing.T) *qqFake {
 		case strings.HasSuffix(target, "/splcloud/fcgi-bin/smartbox_new.fcg"):
 			return http.StatusOK, qqTestEmptySmartbox
 		case strings.HasSuffix(target, "/lyric/fcgi-bin/fcg_query_lyric_new.fcg"):
+			if sf.onLyric != nil {
+				sf.onLyric()
+			}
 			if l, ok := sf.line[q.Get("songmid")]; ok {
 				return http.StatusOK, l
 			}

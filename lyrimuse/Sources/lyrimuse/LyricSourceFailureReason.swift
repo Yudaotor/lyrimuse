@@ -79,6 +79,9 @@ enum LyricSourceFailureReason {
         case "lrclib_rejected":
             // LRCLIB 回了 401 / 403 / 451(没收录是 404,不会报到这里),之后任何一次请求正常答了引擎就清掉(引擎 lrclibRequest)。
             return L10n.t("LRCLIB 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词")
+        case "amll_rejected":
+            // amll-ttml-db 的镜像、AMLL 官方接口或索引下载回了 401 / 403 / 451(库里没有是 404,不会报到这里),之后任何一处正常答了引擎就清掉(引擎 amllReportRejected)。
+            return L10n.t("AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词")
         // 下面四个是传输层通用代码(引擎侧 sourcebreaker.go 最后一节的
         // classifyLyricSourceTransportFailure + searchcli.go 派生的 upstream_unreachable),任何源都
         // 可能出现,含义是"这一轮该源一个 HTTP 响应都没拿到 / 根本没法查"——跟"曲库里确实

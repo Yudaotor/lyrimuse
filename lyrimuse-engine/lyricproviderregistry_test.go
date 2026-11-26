@@ -622,6 +622,7 @@ var lyricSourceFailureProbes = map[string]struct {
 	lyricSourceKugou:      {kugouLastFailureNow, kugouSetLastFailure},
 	lyricSourceKuwo:       {kuwoLastFailureNow, kuwoSetLastFailure},
 	lyricSourceMigu:       {miguLastFailureNow, miguSetLastFailure},
+	lyricSourceAMLL:       {amllLastFailureNow, amllSetLastFailure},
 }
 
 // clearLyricSourceFailuresForTest 把各源的失败原因和网易云的「成功过」标记清掉,测试结束时还原。

@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	neturl "net/url"
 	"slices"
@@ -78,6 +79,9 @@ type amllResult struct {
 	// ncmIDs / qqIDs / isrcs:head 里 <amll:meta> 登记的这份歌词那条录音的网易云 ID、QQ ID(songmid 与数字 ID
 	// 两种写法都有)、ISRC(normalizeAMLLISRC 归一过)。只有 parseAMLLTTMLFor 填,借封面用(amllCandidateCover)。
 	ncmIDs, qqIDs, isrcs []string
+	// headTitles / headAlbums:head 里 <amll:meta> 登记的歌名、专辑(索引里的歌名、专辑也是从这里来的)。只有 parseAMLLTTMLFor 填,
+	// 按网易云 / QQ 递来的 ID 取到时核对重录标记用(rerecordingMismatch)。
+	headTitles, headAlbums []string
 	// matchTitle / matchArtist / matchAlbum:按 ISRC / 歌名在索引里找到时,索引里这一份的歌名 / 歌手 / 专辑(候选拿它们
 	// 去打分);按 ID 取到的为空。
 	matchTitle, matchArtist, matchAlbum string
@@ -94,6 +98,21 @@ type amllResult struct {
 }
 
 func (r amllResult) empty() bool { return r.lrc == "" && r.yrc == "" }
+
+// rerecordingMismatch:head 登记的歌名、专辑跟本地一边带重录标记、一边不带(amllRerecordingMismatch,挑歌名、专辑的办法同索引查找)。
+// 本地歌名不知道时不比。
+func (r amllResult) rerecordingMismatch(title, album string) bool {
+	if strings.TrimSpace(title) == "" {
+		return false
+	}
+	e := amllIndexEntry{Titles: r.headTitles, Albums: r.headAlbums}
+	t := e.acceptedTitle(title)
+	if t == "" {
+		t = strings.Join(e.Titles, " ")
+	}
+	a, _ := e.bestAlbum(album)
+	return amllRerecordingMismatch(title, album, t, a)
+}
 
 // unpackAMLLResult 是 AMLL 的 CandidateAssembly.Unpack:把 amll 上排序要读的内容摊到公共栏上。歌名、歌手、专辑只有按
 // ISRC / 歌名在索引里找到的才有,按曲目编号直取的为空(候选沿用查询的那一组,UnnamedIsQueryTrack)。
@@ -182,6 +201,23 @@ type ttmlDoc struct {
 type ttmlMeta struct {
 	Key   string `xml:"key,attr"`
 	Value string `xml:"value,attr"`
+}
+
+// amllHeadNames:head 登记的歌名、专辑,去掉首尾空白与空值,保留文档顺序。
+func amllHeadNames(meta []ttmlMeta) (titles, albums []string) {
+	for _, m := range meta {
+		v := strings.TrimSpace(m.Value)
+		if v == "" {
+			continue
+		}
+		switch m.Key {
+		case "musicName":
+			titles = append(titles, v)
+		case "album":
+			albums = append(albums, v)
+		}
+	}
+	return titles, albums
 }
 
 // amllHeadIDs:head 登记的网易云 ID、QQ ID、ISRC,去掉首尾空白与空值(ISRC 按归一之后判空),保留文档顺序。
@@ -826,6 +862,7 @@ func parseTTMLLyrics(raw, target string, amll bool) (amllResult, bool) {
 		return r, true
 	}
 	r.ncmIDs, r.qqIDs, r.isrcs = amllHeadIDs(doc.Meta)
+	r.headTitles, r.headAlbums = amllHeadNames(doc.Meta)
 	if r.tr != "" {
 		r.trLang = amllTrLangTag(trLang)
 	} else if t, lang := amllHeadTranslation(doc.ITunes, lines, target); t != "" {
@@ -1070,26 +1107,41 @@ func buildYRCLine(startMs, endMs int, prefix string, words []ttmlWord) string {
 	return b.String()
 }
 
+// amllFetchResult:一次按平台目录 + 音乐 ID 取词的结果。answered:有一处答了(找到或 404),全都没问成时为 false;
+// offline:三个镜像加官方接口全是传输层失败(amllTransportFailure),多半是断网了。
+type amllFetchResult struct {
+	ttml                     string
+	found, answered, offline bool
+}
+
 // amllFetch 按平台目录 + 音乐 ID 直取 TTML。404 = 这首歌不在库里,不是错误。按 amllBases 的顺序试,
-// 只有没问成(传输失败 / 5xx 等非 200、非 404)才换镜像;404 是答了,不换。三个都没问成时再问官方接口
-// (amllFetchAPI)。answered:有一处答了(找到或 404);全都没问成时为 false。
-func amllFetch(ctx context.Context, platformDir, musicID string) (ttml string, found, answered bool) {
+// 只有没问成(传输失败、拒绝码、5xx 等非 200、非 404)才换镜像;404 是答了,不换。三个都没问成时再问官方接口
+// (amllFetchAPI)。
+func amllFetch(ctx context.Context, platformDir, musicID string) amllFetchResult {
+	var out amllFetchResult
 	if platformDir == "" || musicID == "" {
-		return "", false, false
+		return out
 	}
+	transport := 0
 	err := tryEach(ctx, amllBases, func(base string) error {
 		body, ok, err := amllFetchAt(ctx, base, platformDir, musicID)
 		if err == nil {
-			ttml, found, answered = body, ok, true
+			out.ttml, out.found, out.answered = body, ok, true
+		} else if amllTransportFailure(err) {
+			transport++
 		}
 		return err
 	})
 	if err != nil && ctx.Err() == nil {
-		if body, ok, err := amllFetchAPI(ctx, platformDir, musicID); err == nil {
-			ttml, found, answered = body, ok, true
+		body, ok, err := amllFetchAPI(ctx, platformDir, musicID)
+		switch {
+		case err == nil:
+			out.ttml, out.found, out.answered = body, ok, true
+		case amllTransportFailure(err) && transport == len(amllBases) && ctx.Err() == nil:
+			out.offline = true
 		}
 	}
-	return ttml, found, answered
+	return out
 }
 
 // amllLayoutParserName:parserdrift.go 里这条路径的名字。索引里登记了的 ID 取回来却是 404,或者取回来的 TTML 解不出来,
@@ -1138,9 +1190,13 @@ func amllFetchAPI(ctx context.Context, platformDir, musicID string) (string, boo
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
+		amllReportAccepted(req.URL)
 		return "", false, nil
 	}
 	if resp.StatusCode != http.StatusOK {
+		if amllRejectedStatus(resp.StatusCode) {
+			amllReportRejected(req.URL)
+		}
 		return "", false, fmt.Errorf("status %d", resp.StatusCode)
 	}
 	var out struct {
@@ -1151,6 +1207,7 @@ func amllFetchAPI(ctx context.Context, platformDir, musicID string) (string, boo
 	if err := decodeLyricSourceJSON(req, resp, 8<<20, &out); err != nil {
 		return "", false, err
 	}
+	amllReportAccepted(req.URL)
 	if strings.TrimSpace(out.Data.Lyrics) == "" {
 		return "", false, nil
 	}
@@ -1188,6 +1245,43 @@ func amllPageURL(raw string) string {
 	return u.String()
 }
 
+// amllPageTarget:来源链接(amllRepoFileURL 拼的那种)指向的平台目录和 ID。不是仓库里某一份 TTML 的页面时 ok 为 false。
+func amllPageTarget(pageURL string) (dir, id string, ok bool) {
+	u := amllPageURL(pageURL)
+	rest, found := strings.CutPrefix(u, amllRepoURL+"/blob/main/")
+	if !found {
+		return "", "", false
+	}
+	dir, file, found := strings.Cut(rest, "/")
+	id, isTTML := strings.CutSuffix(file, ".ttml")
+	if _, known := amllAPIIDParams[dir]; !found || !isTTML || !known || id == "" || strings.Contains(id, "/") {
+		return "", "", false
+	}
+	return dir, id, true
+}
+
+// amllLyricAt 按平台目录和 ID 取那一份,不比别的线索(补背景人声按来源链接重取用,bgbackfill.go)。索引在手、够新时,不在
+// 索引里的不发请求。
+func amllLyricAt(ctx context.Context, dir, id string) amllResult {
+	listed := false
+	if idx := sharedAMLLIndexStore().current(); idx != nil {
+		_, listed = idx.entryFor(dir, id)
+		if !listed && idx.gates(time.Now()) {
+			return amllResult{}
+		}
+	}
+	res := amllFetch(ctx, dir, id)
+	r, parsed := amllResult{}, false
+	if res.found {
+		r, parsed = parseAMLLTTMLFor(res.ttml, "")
+	}
+	noteAMLLFetchShape(dir, id, listed, res.found, res.answered, parsed)
+	if !parsed {
+		return amllResult{}
+	}
+	return r
+}
+
 // amllPageSegment:路径里的一段只有 ASCII 字母、数字和「._-」,而且不是「.」「..」。
 func amllPageSegment(s string) bool {
 	if s == "" || s == "." || s == ".." {
@@ -1216,15 +1310,20 @@ func amllFetchAt(ctx context.Context, base, platformDir, musicID string) (string
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
+		amllReportAccepted(req.URL)
 		return "", false, nil
 	}
 	if resp.StatusCode != http.StatusOK {
+		if amllRejectedStatus(resp.StatusCode) {
+			amllReportRejected(req.URL)
+		}
 		return "", false, fmt.Errorf("status %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
 		return "", false, err
 	}
+	amllReportAccepted(req.URL)
 	return string(body), true, nil
 }
 
@@ -1296,12 +1395,19 @@ func amllLyric(ctx context.Context, q amllQuery) amllResult {
 		return amllResult{}
 	}
 	gate := idx != nil && idx.gates(time.Now())
+	round := newAMLLFetchRound()
+	// tried:这一轮问过的索引条目。几个 ID 多半登记在同一条上(同一份歌词),问过的不再按别的 ID 问。
 	tried := map[int]bool{}
-	for _, try := range []struct{ dir, id string }{
-		{"am-lyrics", q.appleCatalogID},
-		{"spotify-lyrics", q.spotifyTrackID},
-		{"ncm-lyrics", q.neteaseID},
-		{"qq-lyrics", q.qqID},
+	// searched:网易云 / QQ 搜出来的 ID,可能是同名的另一次录音。重录版跟原版的时长常常差不多,递 ID 那一家的时长闸挡不住
+	// (qqAMLLTrackID / neteaseAMLLTrackID),这里按 head 登记的歌名专辑再核一次重录标记。见 09 章决策 466。
+	for _, try := range []struct {
+		dir, id  string
+		searched bool
+	}{
+		{"am-lyrics", q.appleCatalogID, false},
+		{"spotify-lyrics", q.spotifyTrackID, false},
+		{"ncm-lyrics", q.neteaseID, true},
+		{"qq-lyrics", q.qqID, true},
 	} {
 		if try.id == "" {
 			continue
@@ -1309,7 +1415,7 @@ func amllLyric(ctx context.Context, q amllQuery) amllResult {
 		listed := false
 		if idx != nil {
 			i, inIndex := idx.entryFor(try.dir, try.id)
-			if !inIndex && gate {
+			if (!inIndex && gate) || (inIndex && tried[i]) {
 				continue
 			}
 			if inIndex {
@@ -1317,16 +1423,21 @@ func amllLyric(ctx context.Context, q amllQuery) amllResult {
 			}
 			listed = inIndex
 		}
-		raw, ok, answered := amllFetch(ctx, try.dir, try.id)
+		res := round.fetch(ctx, try.dir, try.id)
 		r, parsed := amllResult{}, false
-		if ok {
-			r, parsed = parseAMLLTTMLFor(raw, q.translationLang)
+		if res.found {
+			r, parsed = parseAMLLTTMLFor(res.ttml, q.translationLang)
 		}
-		noteAMLLFetchShape(try.dir, try.id, listed, ok, answered, parsed)
-		if parsed {
-			r.platform, r.pageURL = try.dir, amllRepoFileURL(try.dir, try.id)
-			return r
+		noteAMLLFetchShape(try.dir, try.id, listed, res.found, res.answered, parsed)
+		if !parsed {
+			continue
 		}
+		if try.searched && r.rerecordingMismatch(q.title, q.album) {
+			log.Printf("amll: %s/%s is another recording of %q (re-recording marker differs), skipped", try.dir, try.id, q.title)
+			continue
+		}
+		r.platform, r.pageURL = try.dir, amllRepoFileURL(try.dir, try.id)
+		return r
 	}
 	if idx == nil {
 		return amllResult{}
@@ -1336,12 +1447,12 @@ func amllLyric(ctx context.Context, q amllQuery) amllResult {
 			continue
 		}
 		dir, id := idx.fetchTarget(m.entry)
-		raw, ok, answered := amllFetch(ctx, dir, id)
+		res := round.fetch(ctx, dir, id)
 		r, parsed := amllResult{}, false
-		if ok {
-			r, parsed = parseAMLLTTMLFor(raw, q.translationLang)
+		if res.found {
+			r, parsed = parseAMLLTTMLFor(res.ttml, q.translationLang)
 		}
-		noteAMLLFetchShape(dir, id, true, ok, answered, parsed)
+		noteAMLLFetchShape(dir, id, true, res.found, res.answered, parsed)
 		if !parsed || !amllLookupFits(m, r, q.durationSecs) {
 			continue
 		}

@@ -66,9 +66,15 @@ func backfillBackgroundVocals(key, artist, title, album string, durationSecs flo
 	var songwriters []string
 	switch e.LyricsSource {
 	case "amll":
-		// 只按 ID 重取:要的是当初选中的那一份,在索引里按歌名另找的未必是它。
-		r := amllLyric(ctx, amllQuery{neteaseID: neteaseSongIDFromURL(e.NeteaseURL), qqID: qqMidFromURL(e.QQURL),
-			appleCatalogID: appleID, spotifyTrackID: spotifyID})
+		// 要的是当初选中的那一份:有来源链接时按它的平台目录和 ID 取(按 ISRC / 歌名在索引里找到的那份只有链接对得上);
+		// 没有链接(决策 388 之前选上的)时只按 ID 重取,在索引里按歌名另找的未必是它。见 09 章决策 467。
+		var r amllResult
+		if dir, id, ok := amllPageTarget(e.LyricsSourceURL); ok {
+			r = amllLyricAt(ctx, dir, id)
+		} else {
+			r = amllLyric(ctx, amllQuery{neteaseID: neteaseSongIDFromURL(e.NeteaseURL), qqID: qqMidFromURL(e.QQURL),
+				appleCatalogID: appleID, spotifyTrackID: spotifyID})
+		}
 		if r.empty() {
 			log.Printf("bg backfill: %s  amll returned nothing", key)
 			return

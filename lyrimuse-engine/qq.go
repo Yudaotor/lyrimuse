@@ -114,8 +114,11 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 	// 另外调 qqMusicURL 时共用同一份 qqURLCache,谁先算出来谁写缓存,不要求哪边在前。
 	match := qqMusicMatchCached(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)
 	qqMid := qqMidFromURL(match.url)
-	// 曲目 ID 一到手就递给等它的源,不等下面取词:它们只要 ID,等取词就是白等。
-	env.PublishTrackID(qqMid)
+	// 曲目 ID 一到手就递给等它的源,不等下面取词:它们只要 ID,等取词就是白等。挑中那条的时长要等取词时读单曲详情才知道的,
+	// 递 ID 也等到那时(下面 qqDur 那里),时长对不上本地就递空串,见 qqAMLLTrackID。
+	if qqMid == "" || match.interval > 0 {
+		env.PublishTrackID(qqAMLLTrackID(qqMid, q.DurationSecs, match.interval, env))
+	}
 	var lyr, yrc, tr, roma string
 	var qqDur float64
 	var qqInstrumental, qqNoLyrics, qqPlainOnly, qqOtherRecording bool
@@ -163,6 +166,8 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 		if qqDur <= 0 {
 			qqDur = qqSongMetaCachedOnly(qqMid).interval
 		}
+		// 上面已经递过的(挑中那条自带时长)这一次不算数。
+		env.PublishTrackID(qqAMLLTrackID(qqMid, q.DurationSecs, qqDur, env))
 		// 挑中那条自报的时长跟本地对不上:是另一次录音,词、逐字、纯音乐和有曲无词的结论都不交;身份、封面、链接、曲目 ID
 		// 照旧是它的。管住所有挑选路径(搜索、专辑路线、smartbox、后备闸)。见 09 章决策 451。
 		if !qqLyricDurationFits(q.DurationSecs, qqDur, env) {
@@ -178,6 +183,15 @@ func (p qqProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) 
 	qqLang := qqCanonicalLanguage(qqMeta)
 	qqNoVocals := !qqOtherRecording && qqMeta.id != 0 && qqMeta.language == qqLanguagePureMusic
 	return SourceResult{lyr: lyr, yrc: yrc, tr: tr, roma: roma, matchTitle: match.title, matchArtist: match.artist, matchAlbum: match.album, matchCover: qqCover, srcDur: qqDur, language: qqLang, instrumental: qqInstrumental, noVocals: qqNoVocals, trackFoundNoLyrics: qqTrackFoundNoLyrics(qqNoLyrics, lyr, yrc), identityFromLocalClient: match.fromLocalLibrary, plainOnly: qqPlainOnly, onDevice: qqOnDevice, trackIDs: qqTrackIDs(qqMid)}
+}
+
+// qqAMLLTrackID:递给 AMLL 的曲目 ID。挑中那条的时长 src 过不了 qqLyricDurationFits 时是另一次录音,AMLL 按它的 ID 取到的
+// 是那一版的词,却会顶着本地的歌名专辑去打分,所以递空串。见 09 章决策 466。
+func qqAMLLTrackID(mid string, local, src float64, env RoundEnv) string {
+	if mid == "" || !qqLyricDurationFits(local, src, env) {
+		return ""
+	}
+	return mid
 }
 
 // qqLyricDurationFits:QQ 挑中那条自报的时长 src 跟本地 local 对得上 sourceDurationFits(哪边不知道都算对得上)。正在放的

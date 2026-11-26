@@ -153,6 +153,12 @@ func runHealthcheckCLI(args []string) {
 		}
 		add("网页与本地文件解析", healthWarn, "上游可能改版,已退回备用路径:%s", strings.Join(parts, ";"))
 	}
+	if cacheDir() != "" {
+		idx := readAMLLIndexFile(cacheFilePath(clientName + "-amll-index.json"))
+		if it, ok := amllIndexHealthItem(idx, slices.Contains(enabled, lyricSourceAMLL), time.Now()); ok {
+			report.Items = append(report.Items, it)
+		}
+	}
 	// 冒用上游客户端身份的硬编码参数(upstreamidentity.go):太久没核对的提一句,上游升级后它们是最先失效的。
 	if stale, text := upstreamIdentitySummary(time.Now()); stale {
 		add("上游客户端参数", healthWarn, "%s", text)

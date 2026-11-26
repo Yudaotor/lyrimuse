@@ -73,6 +73,9 @@ const (
 	// migu_rejected:咪咕回了拒绝(401 / 403 / 451,或搜索、备用搜索应答体的 code 不是 000000,见 miguReportRejected)。之后任何一个接口
 	// 正常答了就清掉。
 	lyricFailureReasonMiguRejected = "migu_rejected"
+	// amll_rejected:amll-ttml-db 的镜像、AMLL 官方接口或索引下载回了 401 / 403 / 451(amllReportRejected)。之后任何一处正常答了
+	// (含 404 库里没有)就清掉。
+	lyricFailureReasonAMLLRejected = "amll_rejected"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

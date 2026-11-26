@@ -81,11 +81,11 @@ var lyricSourceOwnProbeCalls = map[string]string{
 }
 
 // lyricSourceQueryIndependentFailers:带着「跟检索词无关的失败原因」时补查轮不问的源(实现 QueryIndependentFailer 的)。
-var lyricSourceQueryIndependentFailers = []string{"lyricfind", "deezer", "applemusic", "zing", "lrclib"}
+var lyricSourceQueryIndependentFailers = []string{"lyricfind", "deezer", "applemusic", "zing", "lrclib", "amll"}
 
 // lyricSourceFailureDiagnosers:手动搜索的可用情况和设置页「测试」显示专属失败原因的源(实现 FailureDiagnoser 的)。
 // 跟上面那一组不是同一组。
-var lyricSourceFailureDiagnosers = []string{"netease", "qq", "kugou", "kuwo", "migu", "lyricfind", "deezer", "soda", "zing", "lrclib"}
+var lyricSourceFailureDiagnosers = []string{"netease", "qq", "kugou", "kuwo", "migu", "lyricfind", "deezer", "soda", "zing", "lrclib", "amll"}
 
 // expectedHostRateFor:各主机的令牌桶参数(歌词源主机的出自 ProviderDescriptor.HostRates,另两个不是歌词源的主机写在
 // hostRateFor 里)。
