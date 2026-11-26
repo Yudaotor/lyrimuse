@@ -469,6 +469,7 @@ public final class MainThreadWatchdog: @unchecked Sendable {
                       memoryPressure: memory.pressure, pageins: memory.pageinsAtReport(now: HangMemory.readPageins()),
                       mainCPUMilliseconds: MainThreadCPU.millisecondsBetween(mainCPUAtStart, MainThreadCPU.readMicroseconds(thread: mainThread)),
                       appVersion: TelemetryHang.currentAppVersion,
+                      binaryUUID: TelemetryHang.currentBinaryUUID,
                       simulated: isSimulated(probeSentAt: probeSentAt) ? true : nil,
                       settingsPage: SettingsPageSnapshot.shared.current)
     }

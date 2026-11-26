@@ -1,5 +1,6 @@
 import Foundation
 import LyrimuseCore
+import MachO
 
 func runTelemetryTests() {
     do {
@@ -300,6 +301,30 @@ func runTelemetryTests() {
         activity.waitForPendingWrites()
         expectEqual(TelemetryActivity(defaults: .standard, key: key).completedDays(before: "9999-12-31").map(\.hangs), [1],
                     "写盘: 写盘在后台队列,落地后新实例读得回")
+        activity.clear()
+        // 旧进程记下的卡顿由升级后的新进程补报:版本、主程序 UUID 是记的那一刻定下的,补报时原样带上,不换成发心跳那个进程的。
+        let recordedUUID = "E2E85D72-A0CA-3B0D-B4B5-4DD629A00248"
+        activity.noteHang(TelemetryHang(sinceLaunch: "<1m", sinceWake: nil, windows: [], thermal: "nominal",
+                                        appVersion: "1.13.0", binaryUUID: recordedUUID), now: day1)
+        activity.waitForPendingWrites()
+        let replayed = TelemetryActivity(defaults: .standard, key: key).completedDays(before: "9999-12-31")
+        let replayHeartbeat = TelemetryHeartbeat(installID: "i", day: Telemetry.day(day2),
+                                                 env: TelemetryEnvironment(appVersion: "1.15.0", build: "1.15.0.1", osVersion: "27.0",
+                                                                           arch: "arm64", uiLanguage: "zh-Hans", systemLanguage: "zh-Hans"),
+                                                 features: TelemetryFeatures(surfaces: [], playersSelected: [], lyricsSourceMode: "smart",
+                                                                             lyricsSourcesEnabled: 1, translation: false, romanization: false,
+                                                                             machineTranslation: false, accounts: [], trustedPlayers: [],
+                                                                             webPlatforms: [], showInDock: false, launchAtLogin: false,
+                                                                             betaUpdates: false),
+                                                 activity: replayed)
+        let replayJSON = (try? JSONEncoder().encode(replayHeartbeat)).flatMap {
+            try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
+        }
+        let replayDetail = ((replayJSON?["activity"] as? [[String: Any]])?.first?["hang_details"] as? [[String: Any]])?.first
+        expectEqual([replayDetail?["app_version"] as? String, replayDetail?["binary_uuid"] as? String,
+                     (replayJSON?["env"] as? [String: Any])?["app_version"] as? String],
+                    ["1.13.0", recordedUUID, "1.15.0"],
+                    "补报: 新进程发的心跳里,卡顿概况带记卡顿时的版本和主程序 UUID,不是发心跳时的")
         activity.clear()
         activity.waitForPendingWrites()
         expectEqual(UserDefaults.standard.data(forKey: key) == nil, true, "写盘: 清空也落到磁盘")
@@ -1301,6 +1326,28 @@ func runTelemetryTests() {
         versionedHang.appVersion = "1.14.0"
         expectEqual(Set(keys(versionedHang)).subtracting(keys(hang)).sorted(), ["app_version"],
                     "卡顿概况: 带记卡顿时的版本 app_version,取不到时不带")
+        var uuidHang = hang
+        uuidHang.binaryUUID = "028DD9AD-3CB8-39B3-A9E1-ECDF809B6916"
+        expectEqual(Set(keys(uuidHang)).subtracting(keys(hang)).sorted(), ["binary_uuid"],
+                    "卡顿概况: 带记卡顿那个进程的主程序 UUID binary_uuid,读不到时不带")
+        expectEqual(TelemetryHang.currentBinaryUUID.map { CrashReportSummary.normalizedUUID($0) == $0 } ?? false, true,
+                    "卡顿概况: 读得到本进程主程序的 UUID(大写带连字符)")
+        // 手拼的 64 位 Mach-O 头:一条别的加载命令,再一条 LC_UUID。
+        func machO(magic: UInt32 = MH_MAGIC_64, uuid: [UInt8]) -> [UInt8] {
+            func le(_ v: UInt32) -> [UInt8] { withUnsafeBytes(of: v.littleEndian) { Array($0) } }
+            let other = le(UInt32(LC_SOURCE_VERSION)) + le(16) + [UInt8](repeating: 0, count: 8)
+            let uuidCommand = le(UInt32(LC_UUID)) + le(24) + uuid
+            return le(magic) + le(0) + le(0) + le(0) + le(2) + le(UInt32(other.count + uuidCommand.count)) + le(0) + le(0)
+                + other + uuidCommand
+        }
+        func parsed(_ bytes: [UInt8]) -> String? {
+            bytes.withUnsafeBytes { TelemetryHang.machOUUID(header: $0.baseAddress!.assumingMemoryBound(to: mach_header.self)) }
+        }
+        let uuidBytes: [UInt8] = [0x02, 0x8D, 0xD9, 0xAD, 0x3C, 0xB8, 0x39, 0xB3, 0xA9, 0xE1, 0xEC, 0xDF, 0x80, 0x9B, 0x69, 0x16]
+        expectEqual([parsed(machO(uuid: uuidBytes)), parsed(machO(uuid: [UInt8](repeating: 0, count: 16))),
+                     parsed(machO(magic: MH_MAGIC, uuid: uuidBytes))],
+                    ["028DD9AD-3CB8-39B3-A9E1-ECDF809B6916", nil, nil],
+                    "主程序 UUID: 跳过别的加载命令取 LC_UUID;全 0、不是 64 位头的不认")
         var simulatedKeyHang = hang
         simulatedKeyHang.simulated = true
         expectEqual(Set(keys(simulatedKeyHang)).subtracting(keys(hang)).sorted(), ["simulated"],
@@ -1310,12 +1357,12 @@ func runTelemetryTests() {
         expectEqual(Set(keys(pagedHang)).subtracting(keys(hang)).sorted(), ["settings_page"],
                     "卡顿概况: 设置窗口开着时带 settings_page,关着不带")
         expectEqual(sourceHas(worker, "settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),")
-                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page)));")
+                        && sourceHas(worker, "h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid)));")
                         && sourceHas(worker, "settings_page: countBy(parsed, (h) => settingsPageBucket(h)),"),
                     true, "Worker: 设置页按名单收、入库,统计带分布")
         expectEqual(sourceHas(worker, "simulated: h.simulated === true ? 1 : null,")
                         && sourceHas(worker, "FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page)));")
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid)));")
                         && sourceHas(worker, "hangs + simulatedDetails));"),
                     true, "Worker: 模拟的卡顿概况照存(simulated = 1),统计读概况时跳过")
         expectEqual(sourceHas(worker, "binary_uuid: machoUUID(body.binary_uuid), simulated: body.simulated === true ? 1 : null,")
@@ -1323,6 +1370,10 @@ func runTelemetryTests() {
                     true, "Worker: 崩溃收主程序 UUID;故意造的崩溃照存(simulated = 1),统计跳过")
         expectEqual(sourceHas(worker, "app_version: str(h.app_version, 32),") && sourceHas(worker, "h.app_version ?? e.app_version"), true,
                     "Worker: 卡顿概况的版本先取概况自己带的,旧版 App 不带时退回心跳的")
+        expectEqual(sourceHas(worker, "binary_uuid: machoUUID(h.binary_uuid),")
+                        && sourceHas(worker, "main_cpu_ms, settings_page, binary_uuid FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1")
+                        && sourceHas(sourceBody("function hangSummary(parsed) {", in: worker), "...binaryUUIDCounts(list),"),
+                    true, "Worker: 卡顿概况收主程序 UUID,卡在哪的表按类列出 UUID 各几次(行为单测在 telemetry-worker/test/hangs.test.mjs)")
         expectEqual(sourceHas(worker, "return quotaIPKey(request.headers.get(\"cf-connecting-ip\"));")
                     && sourceHas(worker, "env.INGEST_LIMITER.limit({ key: clientIP(request) })")
                     && !worker.contains("limit({ key: ip })"), true,
@@ -1354,7 +1405,7 @@ func runTelemetryTests() {
                     true, "Worker: 内存压力档位(从松到紧)、换页次数上限跟 Core 一致")
         expectEqual(worker.contains("const MAX_HANG_MAIN_CPU_MS = \(MainThreadCPU.maxMilliseconds);")
                         && sourceHas(worker, "main_cpu_ms: int(h.main_cpu_ms, 0, MAX_HANG_MAIN_CPU_MS),")
-                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page)));"),
+                        && sourceHas(worker, "h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page, h.binary_uuid)));"),
                     true, "Worker: 主线程 CPU 时间按毫秒收 0~上限的整数(上限跟 Core 一致),入库")
         expectEqual(worker.contains("const MAX_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxHangDetailsPerDay);")
                         && worker.contains("const MAX_THROTTLED_HANG_DETAILS_PER_DAY = \(TelemetryActivity.maxThrottledHangDetailsPerDay);"),
@@ -1517,7 +1568,8 @@ func runTelemetryTests() {
                         && sourceHas(sourceBody("private func observeStall(", in: watchdog), "memory.observe(pressure: HangMemory.readPressure())")
                         && sourceHas(sourceBody("private func hangContext(", in: watchdog),
                                      "memoryPressure: memory.pressure, pageins: memory.pageinsAtReport(now: HangMemory.readPageins()),")
-                        && sourceHas(sourceBody("private func hangContext(", in: watchdog), "appVersion: TelemetryHang.currentAppVersion")
+                        && sourceHas(sourceBody("private func hangContext(", in: watchdog),
+                                     "appVersion: TelemetryHang.currentAppVersion,\nbinaryUUID: TelemetryHang.currentBinaryUUID,")
                         && sourceHas(sourceBody("case .recovered(let seconds, let throttle):", in: handleBody),
                                      "let pageins = memory.pageinsExcludingSample(now: HangMemory.readPageins())"),
                     true, "接线: 每次投探测记下换页累计,停顿期间读内存压力,报卡顿和恢复时各取一次换页差值(恢复时扣掉采栈的)记进概况,带上记卡顿时的版本")

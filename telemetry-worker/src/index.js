@@ -17,7 +17,8 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 // selftest telemetry 组拿 App 侧真实取值逐个对这两个正则。
 const TAG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const HEX16_RE = /^[0-9a-f]{16}$/;
-// 崩溃进程主程序的 Mach-O UUID(App 侧 CrashReportSummary.mainImageUUID,大写带连字符,同 dwarfdump --uuid)。
+// 崩溃进程主程序的 Mach-O UUID(App 侧 CrashReportSummary.mainImageUUID,大写带连字符,同 dwarfdump --uuid);
+// 卡顿概况带的是记卡顿那个进程自己的(TelemetryHang.binaryUUID),同一格式。
 const MACHO_UUID_RE = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
 // bundle id 与 players_played 里的播放器(内置的 rawValue 带下划线)。
 const ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -434,11 +435,12 @@ async function heartbeat(request, env) {
     details.map(cleanHang).filter(Boolean).forEach((h, seq) => statements.push(env.DB.prepare(
       `INSERT INTO hang_events (day, install_id, seq, received_at, app_version, os_version, arch, duration, since_launch,
                                 since_wake, player, windows, thermal, stack, signature, throttled, memory_pressure, pageins,
-                                main_cpu_ms, simulated, settings_page)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)`
+                                main_cpu_ms, simulated, settings_page, binary_uuid)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)`
     ).bind(a.day, installID, seq, now, h.app_version ?? e.app_version, e.os_version, e.arch, h.duration, h.since_launch, h.since_wake,
            h.player, JSON.stringify(h.windows), h.thermal, JSON.stringify(h.stack), hangSignature(h.stack),
-           h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page)));
+           h.throttled.length ? JSON.stringify(h.throttled) : null, h.memory_pressure, h.pageins, h.main_cpu_ms, h.simulated, h.settings_page,
+           h.binary_uuid)));
   }
   await env.DB.batch(statements);
   return json({ ok: true });
@@ -519,6 +521,8 @@ function cleanHang(h) {
     settings_page: oneOf(h.settings_page, HANG_SETTINGS_PAGES),
     // 记卡顿时的 App 版本;旧版 App 不发,入库时退回心跳的版本。
     app_version: str(h.app_version, 32),
+    // 记卡顿那个进程主程序的 UUID;1.15 之前的 App 不发、格式不对的记空(14 章决策 255)。
+    binary_uuid: machoUUID(h.binary_uuid),
   };
 }
 
@@ -679,7 +683,7 @@ async function loadStatsRows(db, since) {
                        termination_reasons, exception_frames, binary_uuid FROM crashes WHERE day >= ?1 AND simulated IS NOT 1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, app_version, duration, since_launch, since_wake, player, windows, thermal, stack, signature, received_at,
-                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page
+                       throttled, memory_pressure, pageins, main_cpu_ms, settings_page, binary_uuid
                 FROM hang_events WHERE day >= ?1 AND simulated IS NOT 1`).bind(since).all(),
     db.prepare(`SELECT install_id FROM excluded_installs`).all(),
   ]);
@@ -737,11 +741,10 @@ function crashGroups(crashes) {
   const groups = new Map();
   for (const c of crashes) {
     let g = groups.get(c.signature);
-    if (!g) groups.set(c.signature, (g = { n: 0, ids: new Set(), versions: new Set(), uuids: new Map(), noUUID: 0, last: c }));
+    if (!g) groups.set(c.signature, (g = { n: 0, ids: new Set(), versions: new Set(), last: c, list: [] }));
     g.n += 1;
+    g.list.push(c);
     g.ids.add(c.ix);
-    if (c.binary_uuid) g.uuids.set(c.binary_uuid, (g.uuids.get(c.binary_uuid) || 0) + 1);
-    else g.noUUID += 1;
     if (c.app_version) g.versions.add(c.app_version);
     if (c.received_at > g.last.received_at) g.last = c;
   }
@@ -749,11 +752,20 @@ function crashGroups(crashes) {
     signature, process: g.last.process, exception_type: g.last.exception_type, termination_indicator: g.last.termination_indicator,
     n: g.n, installs: g.ids.size, versions: [...g.versions].join(","), last_at: g.last.received_at,
     frames: g.last.frames, reasons: g.last.termination_reasons, exception_frames: g.last.exception_frames,
-    // 崩溃进程主程序的 UUID 各几次(最多 10 种,多的在前)与没带 UUID 的次数(1.15 之前的 App 不报):
-    // 拿官方发版包的清单比,分出官方构建和同 bundle id 的自编 / 分叉构建,见 14 章决策 250。
-    binary_uuids: [...g.uuids.entries()].sort((a, b) => b[1] - a[1] || byText(a[0], b[0])).slice(0, 10),
-    no_uuid: g.noUUID,
+    ...binaryUUIDCounts(g.list),
   })).sort((a, b) => b.n - a.n || b.last_at - a.last_at);
+}
+
+// 一类崩溃 / 卡顿里主程序 UUID 各几次(最多 10 种,多的在前)与没带 UUID 的次数(1.15 之前的 App 不报):
+// 拿官方发版包的清单比,分出官方构建和同 bundle id 的自编 / 分叉构建,见 14 章决策 250。
+function binaryUUIDCounts(list) {
+  const uuids = new Map();
+  let noUUID = 0;
+  for (const r of list) {
+    if (r.binary_uuid) uuids.set(r.binary_uuid, (uuids.get(r.binary_uuid) || 0) + 1);
+    else noUUID += 1;
+  }
+  return { binary_uuids: [...uuids.entries()].sort((a, b) => b[1] - a[1] || byText(a[0], b[0])).slice(0, 10), no_uuid: noUUID };
 }
 
 function distinct(rows, size) {
@@ -949,6 +961,7 @@ function hangSummary(parsed) {
       pageins: countBy(list, (h) => pageinsBucket(h.pageins)),
       main_cpu: countBy(list, (h) => mainCPUBucket(h.main_cpu_ms)),
       settings_page: countBy(list, (h) => settingsPageBucket(h)),
+      ...binaryUUIDCounts(list),
     };
   }).sort((a, b) => b.n - a.n || b.last_at - a.last_at);
   return { detailed: parsed.length, context, hotspots: hotspots.slice(0, TOP_GROUPS),
@@ -1127,7 +1140,8 @@ function render(s) {
            "内存压力: " + (h.memory_pressure || []).map(([k, v]) => k + " " + v).join(" · "),
            "换页次数: " + (h.pageins || []).map(([k, v]) => k + " " + v).join(" · "),
            "主线程 CPU: " + (h.main_cpu || []).map(([k, v]) => k + " " + v).join(" · "),
-           "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · ")].join("\\n")) + "</pre></details>").join("") +
+           "设置页: " + (h.settings_page || []).map(([k, v]) => k + " " + v).join(" · "),
+           ...uuidLines(h)].join("\\n")) + "</pre></details>").join("") +
       omitted(hg.hotspots_omitted) + "</div>";
   }
   html += '<div class="card"><h2>崩溃(按归并键)</h2>' + (s.crashes.length ? s.crashes.map((c) =>
@@ -1136,10 +1150,13 @@ function render(s) {
     esc([...(c.reasons || []),
          ...((c.exception_frames || []).length ? ["抛出异常处:", ...c.exception_frames.map(frameLine), "故障线程:"] : []),
          ...(c.frames || []).map(frameLine),
-         ...((c.binary_uuids || []).length ? ["主程序 UUID: " + c.binary_uuids.map(([u, n]) => u + " ×" + n).join(" · ") +
-                                               (c.no_uuid ? " · 没带 ×" + c.no_uuid : "")] : [])].join("\\n")) +
+         ...uuidLines(c)].join("\\n")) +
     "</pre></details>").join("") + omitted(s.crashes_omitted) : '<p class="muted">窗口内没有崩溃</p>') + "</div>";
   $("out").innerHTML = html;
+}
+function uuidLines(r) {
+  return (r.binary_uuids || []).length ? ["主程序 UUID: " + r.binary_uuids.map(([u, n]) => u + " ×" + n).join(" · ") +
+                                          (r.no_uuid ? " · 没带 ×" + r.no_uuid : "")] : [];
 }
 function omitted(n) { return n ? '<p class="muted">另有 ' + n + " 类没列出</p>" : ""; }
 function frameLine(f, i) { return i + "  " + (f.image || "?") + "  " + (f.symbol || "+" + f.offset); }

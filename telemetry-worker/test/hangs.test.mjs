@@ -91,3 +91,29 @@ test("卡在哪的表次数相同按最近一次排,截掉的类数随表返回"
   const ones = s.hangs_all.hotspots.filter((h) => h.n === 1).map((h) => h.last_at);
   assert.deepEqual(ones, [...ones].sort((a, b) => b - a));
 });
+
+test("卡顿概况收主程序 UUID 和记卡顿时的版本:按类列出 UUID 各几次,旧版 App 不带时 UUID 记空、版本退回心跳的", async () => {
+  const OFFICIAL = "028DD9AD-3CB8-39B3-A9E1-ECDF809B6916", forked = "11111111-2222-3333-4444-555555555555";
+  const at = { stack: [{ image: "lyrimuse", offset: 777001 }] };
+  const id = randomUUID(), legacy = randomUUID(), simulated = randomUUID();
+  assert.equal((await beat(id, 3, [hang({ ...at, binary_uuid: OFFICIAL.toLowerCase(), app_version: "1.13.0" }),
+                                   hang({ ...at, binary_uuid: forked, app_version: "1.15.0" }),
+                                   hang({ ...at, binary_uuid: "not-a-uuid" })])).status, 200);
+  assert.equal((await beat(legacy, 1, [hang(at)])).status, 200);
+  assert.equal((await beat(simulated, 0, [hang({ ...at, binary_uuid: forked, simulated: true })])).status, 200);
+  const rows = db.prepare(`SELECT install_id, binary_uuid, app_version FROM hang_events WHERE install_id IN (?, ?) ORDER BY install_id = ?, seq`)
+    .all(id, legacy, legacy).map((r) => [r.binary_uuid, r.app_version]);
+  assert.deepEqual(rows, [[OFFICIAL, "1.13.0"], [forked, "1.15.0"], [null, "9.9.9"], [null, "9.9.9"]]);
+  const s = await stats();
+  for (const view of [s.hangs, s.hangs_all]) {
+    const spot = view.hotspots.find((h) => h.signature === "lyrimuse+777001");
+    assert.ok(spot);
+    assert.equal(spot.n, 4, "模拟的那条不算");
+    assert.deepEqual(spot.binary_uuids, [[OFFICIAL, 1], [forked, 1]]);
+    assert.equal(spot.no_uuid, 2);
+    assert.equal(spot.min_version, "1.13.0");
+    assert.equal(spot.max_version, "9.9.9");
+  }
+  const old = s.hangs.hotspots.find((h) => h.signature === "(no stack)");
+  assert.ok(old && Array.isArray(old.binary_uuids) && old.no_uuid === old.n, "旧版 App 的卡顿类:UUID 表为空,全部算没带");
+});

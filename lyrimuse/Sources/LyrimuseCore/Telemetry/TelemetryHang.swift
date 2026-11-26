@@ -1,4 +1,5 @@
 import Foundation
+import MachO
 
 /// 一次主线程卡顿(`MainThreadWatchdog` 报「unresponsive」)的概况,跟着那一天的活动随心跳发出。
 /// 只有分档、枚举值、换页次数、主线程 CPU 时间和调用栈帧(系统库符号、Lyrimuse 自己的偏移),不带歌名、路径和账号。见 14 章决策 183。
@@ -31,6 +32,10 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     /// 记这一条时的 App 版本(`CFBundleShortVersionString`)。心跳带的是发出时的版本,升级当天旧版记的卡顿要按这一项归版本;
     /// 取不到为 nil,编码时不带这个键,接收端退回心跳的版本。
     public var appVersion: String?
+    /// 记这一条的那个进程主程序的 Mach-O UUID(`currentBinaryUUID`,格式同 `CrashReportSummary.mainImageUUID`)。跟 `appVersion`
+    /// 一样是记的时候定下的,别的进程补报时不换;拿官方发版包的清单比,分得出官方构建和自编 / 分叉构建(14 章决策 255)。
+    /// 读不到为 nil,编码时不带这个键。
+    public var binaryUUID: String?
     /// 调试深链 / 启动参数故意造的停顿(`MainThreadWatchdog.simulateStall`)为 true:接收端照存,统计不算,
     /// 当天活动也不计进卡顿次数。真卡顿为 nil,编码时不带这个键。
     public var simulated: Bool?
@@ -38,7 +43,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     public init(duration: String = TelemetryHang.unrecovered, sinceLaunch: String, sinceWake: String?, player: String? = nil,
                 windows: [String], thermal: String, stack: [TelemetryCrash.Frame] = [], throttled: [String]? = nil,
                 memoryPressure: String? = nil, pageins: Int? = nil, mainCPUMilliseconds: Int? = nil, appVersion: String? = nil,
-                simulated: Bool? = nil, settingsPage: String? = nil) {
+                binaryUUID: String? = nil, simulated: Bool? = nil, settingsPage: String? = nil) {
         self.duration = duration
         self.sinceLaunch = sinceLaunch
         self.sinceWake = sinceWake
@@ -51,6 +56,7 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
         self.pageins = pageins
         self.mainCPUMilliseconds = mainCPUMilliseconds
         self.appVersion = appVersion
+        self.binaryUUID = binaryUUID
         self.simulated = simulated
         self.settingsPage = settingsPage
     }
@@ -58,12 +64,30 @@ public struct TelemetryHang: Codable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case duration, sinceLaunch = "since_launch", sinceWake = "since_wake", player, windows, thermal, stack, throttled
         case memoryPressure = "memory_pressure", pageins, mainCPUMilliseconds = "main_cpu_ms", appVersion = "app_version"
-        case simulated, settingsPage = "settings_page"
+        case binaryUUID = "binary_uuid", simulated, settingsPage = "settings_page"
     }
 
     public static let unrecovered = "unrecovered"
     /// 本进程的 App 版本,看门狗记概况时填进 `appVersion`;不是以 App 身份跑(selftest)时为 nil。
     public static let currentAppVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+    /// 本进程主程序的 Mach-O UUID(dyld 第 0 个映像的 `LC_UUID`),看门狗记概况时填进 `binaryUUID`。
+    public static let currentBinaryUUID: String? = _dyld_get_image_header(0).flatMap { machOUUID(header: $0) }
+
+    /// 已映射进内存的 64 位 Mach-O 头里的 `LC_UUID`,大写带连字符;不是 64 位头、没有这条、全 0 时为 nil。
+    public static func machOUUID(header: UnsafePointer<mach_header>) -> String? {
+        guard header.pointee.magic == MH_MAGIC_64 else { return nil }
+        var command = UnsafeRawPointer(header).advanced(by: MemoryLayout<mach_header_64>.size)
+        for _ in 0..<header.pointee.ncmds {
+            let load = command.loadUnaligned(as: load_command.self)
+            if load.cmd == UInt32(LC_UUID) {
+                let uuid = command.loadUnaligned(as: uuid_command.self).uuid
+                return CrashReportSummary.normalizedUUID(UUID(uuid: uuid).uuidString)
+            }
+            guard load.cmdsize >= UInt32(MemoryLayout<load_command>.size) else { return nil }
+            command = command.advanced(by: Int(load.cmdsize))
+        }
+        return nil
+    }
     /// Worker(telemetry-worker/src/index.js 的 HANG_DURATIONS / HANG_ELAPSED / HANG_WINDOWS / HANG_THERMAL)认的取值,两处一起改。
     public static let durationBuckets = ["5-10s", "10-30s", "30s+", unrecovered]
     public static let elapsedBuckets = ["<1m", "1-10m", "10-60m", "1-6h", "6h+"]

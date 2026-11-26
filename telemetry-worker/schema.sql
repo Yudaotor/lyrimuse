@@ -97,6 +97,8 @@ CREATE TABLE IF NOT EXISTS hang_events (
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN simulated INTEGER
   settings_page TEXT,    -- 卡住时设置窗口停在哪一页(lyrics/display、account/lastfm/stats 这类);设置窗口关着、旧版 App 为空。
                          -- 旧库:ALTER TABLE hang_events ADD COLUMN settings_page TEXT
+  binary_uuid  TEXT,     -- 记卡顿那个进程主程序的 Mach-O UUID(大写),比官方发版包清单分官方 / 自编构建;旧版 App 为空。
+                         -- 旧库:ALTER TABLE hang_events ADD COLUMN binary_uuid TEXT
   PRIMARY KEY (day, install_id, seq)
 );
 CREATE INDEX IF NOT EXISTS hang_events_day ON hang_events(day);

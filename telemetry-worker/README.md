@@ -97,6 +97,12 @@ npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crash
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE crashes ADD COLUMN simulated INTEGER"
 ```
 
+Each hang summary carries the UUID of the main binary of the process that recorded it (`binary_uuid`), fixed when the hang is recorded like its `app_version`, so a hang recorded by an older build and sent after an update still names that build. `/v1/stats` lists each hang hotspot's UUIDs the same way as crashes (`binary_uuids`, `no_uuid`). Added once before deploying:
+
+```sh
+npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_events ADD COLUMN binary_uuid TEXT"
+```
+
 The per-IP limits need the `ingest_quota` table; on an existing database run `schema.sql` again before deploying (every statement is `IF NOT EXISTS`).
 
 ## Tests
