@@ -284,6 +284,10 @@ enum DebugDeepLinks {
             openLyricPluginsPage()
             LyricPluginStore.shared.pendingSheet = .add(LyricPluginAddRequest(file: URL(fileURLWithPath: file), validation: validation))
             logger.notice("debug lyric plugin add given=\(validation != nil, privacy: .public)")
+        case let .lyricPluginCheckUpdate(id, file):
+            openLyricPluginsPage()
+            let opened = LyricPluginStore.shared.checkForUpdate(id, feed: file.map { URL(fileURLWithPath: $0) })
+            logger.notice("debug lyric plugin check update fed=\(file != nil, privacy: .public) opened=\(opened, privacy: .public)")
         case let .lyricPluginTest(id, result):
             let report = FileIO.read(URL(fileURLWithPath: result)).flatMap(LyricPluginTestReport.decode)
             let store = LyricPluginStore.shared

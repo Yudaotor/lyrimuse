@@ -104,7 +104,7 @@ enum DeepLinkRouter {
              .action(.toggleLyricsWindowMiniHotkey, _, _): return "lyrics-window"
         case .lyricsSearch, .lyricsWindowSearch, .action(.lyricsQuickSearchHotkey, _, _),
              .debug(.lyricsSearch): return "lyrics-quick-search"
-        case .debug(.lyricPluginAdd), .debug(.lyricPluginTest), .debug(.lyricPluginDelete): return "settings"
+        case .debug(.lyricPluginAdd), .debug(.lyricPluginCheckUpdate), .debug(.lyricPluginTest), .debug(.lyricPluginDelete): return "settings"
         case .lyricsShare: return "lyrics-share"
         case .whatsNew: return WhatsNewWindow.sceneID
         case .onboarding: return "onboarding"

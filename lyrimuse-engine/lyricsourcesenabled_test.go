@@ -75,11 +75,13 @@ func TestLyricsSourcesEnabledWrittenAtRoundEnd(t *testing.T) {
 			e.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
 		}
 		e.LyricsSourcesEnabled = opts.mergedSources(e.LyricsSourcesEnabled, round.enabledSources())
+		e.LyricsPluginMajors = opts.mergedPluginMajors(e.LyricsPluginMajors, round.pluginMajorVersions())
 	}`) {
 		t.Error("补空 / 升级重试那一支该只在 reached 时更新名单")
 	}
 	if !containsCode(src, `e.LyricsListedAlbum = listedAlbum
 	e.LyricsSourcesEnabled = round.enabledSources()
+	e.LyricsPluginMajors = round.pluginMajorVersions()
 	recordISRCs(`) {
 		t.Error("首次解析那一支没记名单")
 	}

@@ -638,6 +638,8 @@ type lyricSourceRound struct {
 	// enabled:开搜那一刻开着的联网歌词源。在开搜时取、不在写缓存时取:一轮要搜十几秒,用户在这期间新开的源
 	// 这一轮没问到,记进名单就不会再按它补搜。
 	enabled []string
+	// pluginMajors:enabled 里的插件来源在开搜那一刻的主版本号(pluginmajorreask.go)。
+	pluginMajors map[string]int
 }
 
 type lyricSourceRoundKey struct{}
@@ -651,7 +653,7 @@ func withLyricSourceRound(ctx context.Context) (context.Context, *lyricSourceRou
 		}
 	}
 	r := &lyricSourceRound{skipped: map[string]bool{}, skipReason: map[string]string{}, reached: map[string]bool{},
-		parent: lyricSourceRoundFrom(ctx), enabled: enabled}
+		parent: lyricSourceRoundFrom(ctx), enabled: enabled, pluginMajors: pluginMajorsOf(enabled)}
 	return context.WithValue(ctx, lyricSourceRoundKey{}, r), r
 }
 
@@ -661,6 +663,14 @@ func (r *lyricSourceRound) enabledSources() []string {
 		return nil
 	}
 	return r.enabled
+}
+
+// pluginMajorVersions:nil 接收者返回 nil。
+func (r *lyricSourceRound) pluginMajorVersions() map[string]int {
+	if r == nil {
+		return nil
+	}
+	return r.pluginMajors
 }
 
 func lyricSourceRoundFrom(ctx context.Context) *lyricSourceRound {

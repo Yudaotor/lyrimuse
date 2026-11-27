@@ -58,9 +58,11 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
 **4. Make it yours.** Open `self-hosted.js` and change three things: the `SERVER` constant, the matching entry in `"hosts"`, and `"id"` / `"name"`. Scripts have no settings screen in this version, so the address lives in the file.
 
-**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…** and choose the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**.
+**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**.
 
-To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. Up to 10 sources can be enabled at the same time. Click a source in the list to see its details and to **Test** it with a song title.
+A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation. The download is a single request with no cookies, the file can be up to 512 KB, and a redirect is followed only when it stays on the same host.
+
+To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, or more `externalIds`. Lyrimuse checks only when you ask it to. The script's stored data, its switch and the lyrics it found stay as they are. Up to 10 sources can be enabled at the same time. Click a source in the list to see its details and to **Test** it with a song title.
 
 ## The shape of a script
 
@@ -132,7 +134,7 @@ Every field, in one place:
 |---|---|---|
 | `id` | yes | A lowercase reverse-domain name of your own, such as `com.example.my-lyrics-server`: letters, digits and hyphens, at least two parts, at most 100 characters. It identifies the source on this Mac. Adding a file with an `id` that's already installed updates that source |
 | `name` | yes | The name shown in Lyrimuse, 1 to 80 characters |
-| `version` | yes | The script's own version, as semver (`1.2.0`) |
+| `version` | yes | The script's own version, as semver (`1.2.0`). After an update that changes the major version, Lyrimuse asks the source once more for the songs it had no lyrics for |
 | `apiVersion` | yes | The script interface the file is written for. It must be the string `"0.1"` |
 | `hosts` | yes | The hosts the script may reach, 1 to 32 entries. See [Hosts](#hosts) |
 | `provides` | yes | What the source can return, shown as Lyrics Types when you add it. A non-empty list of `word`, `line`, `plain`, `translation`, `romanization`, `instrumental`, `background`, `duet`, `songwriters` |
@@ -142,7 +144,8 @@ Every field, in one place:
 | `requery` | no | `"host"` (default): when nothing you returned passes the checks, Lyrimuse calls `search` again with another spelling. `"self"`: `search` is called once and the script decides whether to try again. See [Searching again](#searching-again) |
 | `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
 | `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
-| `externalIds`, `updateURL` | no | Accepted and checked, but not used in this version. Leave them out |
+| `updateURL` | no | Where **Check for Updates** downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
+| `externalIds` | no | Accepted and checked, but not used in this version. Leave it out |
 
 Fields Lyrimuse doesn't know produce a warning and are ignored.
 

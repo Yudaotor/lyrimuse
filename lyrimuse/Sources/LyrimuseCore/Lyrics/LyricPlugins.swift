@@ -198,7 +198,7 @@ public enum LyricPluginInstallError: Error, Equatable {
 }
 
 /// `plugins/` 目录的读写。安装先写进同一卷上的 `plugins-staging/`,核对校验值后整个目录换进去,
-/// 引擎每次重扫看到的要么是旧的一份、要么是新的一份。
+/// 引擎每次重扫看到的要么是旧的一份、要么是新的一份;换之前哪一步失败,装着的那份原样不动。
 public struct LyricPluginDirectory: Sendable {
     public static let scriptName = "plugin.js"
     public static let metaName = "meta.json"
@@ -236,9 +236,12 @@ public struct LyricPluginDirectory: Sendable {
         Dictionary(installed().map { ($0.id, $0.displayName) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// 装上(或换成)`script`。`validation` 是这份文件的 plugin-validate 结果;同 id 已装时保留原来的添加时间。
+    /// 装上(或换成)`script`。`validation` 是这份文件的 plugin-validate 结果。`sourceURL` 是这份内容的安装来源地址,
+    /// nil 时同 id 已装的沿用原来记的(本机文件新装的是空串)。同 id 已装时保留原来的添加时间,目录里引擎自己写的
+    /// 文件(`storage.json` 这些)一并带到新目录。
     @discardableResult
-    public func install(script: Data, validation: LyricPluginValidation, now: Date = Date()) throws -> InstalledLyricPlugin {
+    public func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil,
+                        now: Date = Date()) throws -> InstalledLyricPlugin {
         guard validation.ok, let manifest = validation.manifest, LyricPluginSource.isValidID(manifest.id),
               let expected = validation.sha256 else { throw LyricPluginInstallError.notValidated }
         let actual = SHA256.hash(data: script).map { String(format: "%02x", $0) }.joined()
@@ -249,6 +252,7 @@ public struct LyricPluginDirectory: Sendable {
         let previous = FileIO.read(dest.appendingPathComponent(Self.metaName)).flatMap(LyricPluginMeta.decode)
         var meta = LyricPluginMeta(validation: validation, installedAt: now)
         if let kept = previous?.installedAt { meta.installedAt = kept }
+        meta.sourceURL = sourceURL ?? previous?.sourceURL ?? ""
 
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
@@ -258,12 +262,27 @@ public struct LyricPluginDirectory: Sendable {
         try script.write(to: temp.appendingPathComponent(Self.scriptName), options: .atomic)
         try meta.encoded().write(to: temp.appendingPathComponent(Self.metaName), options: .atomic)
         if fm.fileExists(atPath: dest.path) {
+            try carryOver(from: dest, to: temp)
             _ = try fm.replaceItemAt(dest, withItemAt: temp, backupItemName: nil, options: [])
         } else {
             try fm.moveItem(at: temp, to: dest)
         }
         return InstalledLyricPlugin(id: manifest.id, meta: meta, directory: dest)
     }
+
+    /// 换目录之前把旧目录里脚本和 meta.json 以外的普通文件拷进新目录(引擎写的 `storage.json` 和它的坏文件留底);
+    /// 锁文件不带,引擎用到时自己建。
+    private func carryOver(from old: URL, to new: URL) throws {
+        let fm = FileManager.default
+        for name in try fm.contentsOfDirectory(atPath: old.path) where !Self.replacedOnInstall.contains(name) && !name.hasSuffix(".lock") {
+            let source = old.appendingPathComponent(name)
+            let values = try source.resourceValues(forKeys: [.isRegularFileKey])
+            guard values.isRegularFile == true else { continue }
+            try fm.copyItem(at: source, to: new.appendingPathComponent(name))
+        }
+    }
+
+    private static let replacedOnInstall: Set<String> = [scriptName, metaName]
 
     /// 整个目录删掉:先挪出 `plugins/` 再删,引擎重扫不会看到删了一半的目录。不存在不算错。
     public func remove(_ id: String) throws {
@@ -385,6 +404,8 @@ public struct LyricPluginManifest: Codable, Equatable, Sendable {
     public var externalIds: [String]?
     public var limits: [String: JSONValue]?
     public var raisedLimits: [String]?
+    /// 清单里写的检查更新地址,没写时没有这一项。
+    public var updateURL: String?
 
     public struct HostRule: Codable, Equatable, Sendable {
         public var scheme: String
@@ -458,7 +479,10 @@ public struct LyricPluginMeta: Codable, Equatable, Sendable {
     public var limits: [String: JSONValue]?
     public var rounds: String?
     public var externalIds: [String]?
+    /// 安装来源地址:粘贴地址装的记那个地址,本机文件装的是空串。
     public var sourceURL: String?
+    /// 清单的 `updateURL`,检查更新先用它(`LyricPluginUpdate.address`);清单没写是空串。
+    public var updateURL: String?
     public var name: String?
     public var version: String?
     public var author: String?
@@ -476,6 +500,7 @@ public struct LyricPluginMeta: Codable, Equatable, Sendable {
         rounds = m?.rounds
         externalIds = m?.externalIds ?? []
         sourceURL = ""
+        updateURL = m?.updateURL ?? ""
         name = m?.name
         version = m?.version
         author = m?.author
@@ -670,15 +695,16 @@ public enum LyricPluginRedaction {
         return out
     }
 
-    /// 一个已装插件要抹掉的字面串:id、名字、作者、脚本地址和文件名、每个主机(去掉协议和端口的主机名,和原样的地址)。
-    /// 回环主机不算:它指认不了插件,换掉会把别处日志里的本机地址一起改成 `plugin`。
+    /// 一个已装插件要抹掉的字面串:id、名字、作者、安装来源地址和更新地址(整条、文件名、主机)、每个主机(去掉协议和
+    /// 端口的主机名,和原样的地址)。回环主机不算:它指认不了插件,换掉会把别处日志里的本机地址一起改成 `plugin`。
     public static func tokens(id: String, meta: LyricPluginMeta?) -> [String] {
         var out = [id]
         if let meta {
             out += [meta.name, meta.author].compactMap { $0 }
-            if let source = meta.sourceURL, !source.isEmpty {
-                out.append(source)
-                out.append(URL(string: source)?.lastPathComponent ?? (source as NSString).lastPathComponent)
+            for address in [meta.sourceURL, meta.updateURL].compactMap({ $0 }) where !address.isEmpty {
+                out.append(address)
+                out.append(URL(string: address)?.lastPathComponent ?? (address as NSString).lastPathComponent)
+                if let host = URL(string: address)?.host, !isLoopback(host) { out.append(host) }
             }
             for host in meta.hosts where !isLoopback(hostName(host)) {
                 out.append(host)

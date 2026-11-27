@@ -449,6 +449,17 @@ func runDeepLinkTests() {
                     .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 128)), "debug: 删除确认带首数")
         expectEqual(link("lyrimuse://debug/lyric-plugin-delete?id=com.example.lyrics&count=-1"), nil, "debug: 删除确认首数为负不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-install?file=/tmp/a.js"), nil, "debug: 没有不经添加面板确认就装上的深链")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-install?url=https://example.com/source.js"), nil, "debug: 没有按地址装脚本的深链")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-add-url?url=https://example.com/source.js"), nil, "debug: 没有带地址开添加面板的深链")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-add?url=https://example.com/source.js"), nil, "debug: 添加面板只认本机文件,给地址不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-check-update?id=com.example.lyrics"),
+                    .debug(.lyricPluginCheckUpdate(id: "com.example.lyrics", file: nil)), "debug: 对装着的来源开检查更新面板")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-check-update?id=com.example.lyrics&file=/tmp/new.js"),
+                    .debug(.lyricPluginCheckUpdate(id: "com.example.lyrics", file: "/tmp/new.js")), "debug: 检查更新拿本机文件当新内容")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-check-update?id=com.example.lyrics&url=https://example.com/source.js"),
+                    .debug(.lyricPluginCheckUpdate(id: "com.example.lyrics", file: nil)), "debug: 检查更新不认地址参数")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-check-update?file=/tmp/new.js"), nil, "debug: 检查更新不说是哪个来源不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-check-update?id=Not%20An%20Id"), nil, "debug: 检查更新的插件 id 不合规不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-remove?id=com.example.lyrics&purge=0"),
                     .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), "debug: 不弹确认直接删、歌词留着")
         expectEqual(link("lyrimuse://debug/lyric-plugin-remove?id=com.example.lyrics&purge=1"),
@@ -1171,6 +1182,8 @@ func runDeepLinkTests() {
             .debug(.lyricPluginsStatus(file: nil, engineRunning: false, off: false)),
             .debug(.lyricPluginsStatus(file: nil, engineRunning: nil, off: true)),
             .debug(.lyricPluginAdd(file: "/tmp/插件 a.js", result: "/tmp/v.json")), .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil)),
+            .debug(.lyricPluginCheckUpdate(id: "com.example.lyrics", file: nil)),
+            .debug(.lyricPluginCheckUpdate(id: "com.example.lyrics", file: "/tmp/新 内容.js")),
             .debug(.lyricPluginTest(id: "com.example.lyrics", result: "/tmp/t&1.json")),
             .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 0)), .debug(.lyricPluginDelete(id: "com.example.lyrics", count: nil)),
             .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: true)),

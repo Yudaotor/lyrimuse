@@ -9,6 +9,7 @@ import Foundation
 ///     /lastfm-suggestions    Last.fm 账号建议页
 ///     /labs                  「实验室」总览页
 ///     /labs/lyric-plugins    「实验室 › 自定义歌词来源」列表页;/labs/lyric-plugins/add 另弹添加面板(先弹系统文件选择框),
+///                            /labs/lyric-plugins/add-url 另弹粘贴地址的面板(不带地址参数,地址由用户在面板里填),
 ///                            /labs/lyric-plugins/<插件 id> 另开那个来源的详情面板。插件 id 一定带点,不会跟 add 撞
 ///     /<页>/<分段>           翻到页里的某个分段(/appearance/overlay、/lyrics/manage、/account/discord/privacy …):
 ///                            哪一页有哪些分段见 LyrimuseDeepLink.swift 里的 `sectionTable`;本类型的 init 不认分段,
@@ -30,6 +31,8 @@ public enum SettingsDeepLink: Equatable {
     public enum LyricPluginsTarget: Equatable {
         case list
         case add
+        /// 粘贴地址的面板。不带地址:地址只能由用户在面板里填。
+        case addAddress
         case detail(id: String)
     }
 
@@ -57,6 +60,8 @@ public enum SettingsDeepLink: Equatable {
             guard parts.count == 3 else { self = .lyricPlugins(.list); return }
             if parts[2] == "add" {
                 self = .lyricPlugins(.add)
+            } else if parts[2] == "add-url" {
+                self = .lyricPlugins(.addAddress)
             } else if LyricPluginSource.isValidID(parts[2]) {
                 self = .lyricPlugins(.detail(id: parts[2]))
             } else {

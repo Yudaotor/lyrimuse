@@ -19,11 +19,42 @@ enum LyricPluginSheet: Identifiable, Equatable {
     }
 }
 
-/// 添加面板的输入:选好的文件;`validation` 给了就不再调引擎(调试深链造状态用)。
+/// 添加 / 更新面板的输入。`validation` 给了就不再调引擎(调试深链造状态用)。
 struct LyricPluginAddRequest: Equatable {
+    /// 脚本内容从哪来。
+    enum Origin: Equatable {
+        /// 本机文件:系统选择框选的、「重新确认…」用的目录里那份。`sourceURL` 是核对时要带的安装来源地址(重新确认时才有)。
+        case file(URL, sourceURL: String?)
+        /// 粘贴地址:面板先出地址输入框,下载到的内容再走跟本机文件一样的核对和确认。
+        case address
+        /// 检查更新:从这个来源的更新地址取。`feed` 是调试深链给的本机文件,代替下载。
+        case update(id: String, feed: URL?)
+    }
+
     let id = UUID()
-    var file: URL
+    var origin: Origin
     var validation: LyricPluginValidation?
+
+    init(origin: Origin, validation: LyricPluginValidation? = nil) {
+        self.origin = origin
+        self.validation = validation
+    }
+
+    init(file: URL, sourceURL: String? = nil, validation: LyricPluginValidation? = nil) {
+        self.init(origin: .file(file, sourceURL: sourceURL), validation: validation)
+    }
+
+    var isUpdateCheck: Bool {
+        if case .update = origin { return true }
+        return false
+    }
+}
+
+/// 面板里下载到(或调试深链喂进来)的一份脚本:内容、给 plugin-validate 读的临时文件、要记进 meta.json 的来源地址。
+struct LyricPluginPayload: Equatable {
+    var data: Data
+    var file: URL
+    var sourceURL: String?
 }
 
 /// 删除确认的输入:`count` 是它名下有几首歌的歌词,问不到时 nil(不显示「同时清除」)。
@@ -98,8 +129,52 @@ final class LyricPluginStore: ObservableObject {
         switch target {
         case .list: break
         case .add: pendingFilePicker = true
+        case .addAddress: pasteAddress()
         case .detail(let id): pendingSheet = .detail(id)
         }
+    }
+
+    /// 开粘贴地址的面板;地址只能由用户在面板里填。
+    func pasteAddress() {
+        guard canAdd else { return }
+        pendingSheet = .add(LyricPluginAddRequest(origin: .address))
+    }
+
+    /// 下载脚本用的那一份设置。
+    var fetcher: LyricPluginFetcher {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        return LyricPluginFetcher(userAgent: LyricPluginFetcher.userAgent(version: version))
+    }
+
+    /// 这个来源有没有地方可以检查更新(清单的 updateURL 或安装来源地址)。
+    func canCheckForUpdate(_ plugin: InstalledLyricPlugin) -> Bool {
+        LyricPluginUpdate.address(meta: plugin.meta) != nil
+    }
+
+    /// 开检查更新的面板。没有更新地址(也没给 `feed`)时不开,返回 false。
+    @discardableResult
+    func checkForUpdate(_ id: String, feed: URL? = nil) -> Bool {
+        guard let plugin = installed.first(where: { $0.id == id }), feed != nil || canCheckForUpdate(plugin) else { return false }
+        pendingSheet = .add(LyricPluginAddRequest(origin: .update(id: id, feed: feed)))
+        return true
+    }
+
+    /// 把一份脚本内容写成临时文件给 plugin-validate 读;面板关掉时 `discard`。
+    func scratch(_ data: Data, sourceURL: String?) -> LyricPluginPayload? {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-plugin-" + UUID().uuidString, isDirectory: true)
+        let file = dir.appendingPathComponent(LyricPluginDirectory.scriptName)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: file, options: .atomic)
+        } catch {
+            return nil
+        }
+        return LyricPluginPayload(data: data, file: file, sourceURL: sourceURL)
+    }
+
+    func discard(_ payload: LyricPluginPayload?) {
+        guard let payload else { return }
+        try? FileManager.default.removeItem(at: payload.file.deletingLastPathComponent())
     }
 
     /// 系统文件选择框只认 .js;选好后开添加面板。挂在设置窗口上,没有窗口时单独弹。
@@ -124,7 +199,7 @@ final class LyricPluginStore: ObservableObject {
 
     /// 没加载、但再确认一次就能用的(脚本被改过、要的权限变多):拿目录里现有的脚本重走一遍更新面板。
     func reconfirm(_ plugin: InstalledLyricPlugin) {
-        pendingSheet = .add(LyricPluginAddRequest(file: plugin.scriptURL))
+        pendingSheet = .add(LyricPluginAddRequest(file: plugin.scriptURL, sourceURL: plugin.meta?.sourceURL))
     }
 
     /// 先问引擎它名下有几首,再弹删除确认;`countOverride` 给调试深链造状态用。
@@ -171,10 +246,13 @@ final class LyricPluginStore: ObservableObject {
 
     // MARK: - 安装、删除
 
-    /// 装上 `file`:新装的开着(开着的已到上限时停用),更新的保持原来的开关;总开关一并打开。
-    func install(file: URL, validation: LyricPluginValidation) throws {
-        let data = try Data(contentsOf: file)
-        let plugin = try directory.install(script: data, validation: validation)
+    /// 装上 `script`:新装的开着(开着的已到上限时停用),更新的保持原来的开关;总开关一并打开。`sourceURL` 是粘贴地址装的
+    /// 那个地址,nil 时已装的沿用原来记的。检查更新装的(`fromUpdateCheck`)两级开关都不动。
+    func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {
+        let plugin = try directory.install(script: script, validation: validation, sourceURL: sourceURL)
+        LyricPluginNameTable.shared.invalidate()
+        defer { refresh() }
+        guard !fromUpdateCheck else { return }
         let features = FeatureSettingsStore.shared
         var setting = features.lyricPlugins ?? LyricPluginsSetting()
         let wasInstalled = installed.contains { $0.id == plugin.id }
@@ -182,8 +260,6 @@ final class LyricPluginStore: ObservableObject {
         setting.enabled = true
         features.lyricPlugins = setting
         Task { await features.save() }
-        LyricPluginNameTable.shared.invalidate()
-        refresh()
     }
 
     /// 从名单里去掉、删整个目录,再让引擎收尾(要先去掉登记,引擎才肯做):`purge` 为真时清掉它名下的歌词,否则歌词留着、
@@ -399,6 +475,41 @@ enum LyricPluginText {
         return "sha256 " + sha.prefix(4) + "…" + sha.suffix(4)
     }
 
+    /// 下载没成的那一句。
+    static func fetchFailure(_ failure: LyricPluginFetchFailure) -> String {
+        switch failure {
+        case .notHTTPS: return L10n.t("地址须以 https:// 开头")
+        case .malformed: return L10n.t("地址无效")
+        case .redirectedElsewhere: return L10n.t("此地址跳转到了其他主机")
+        case .tooLarge:
+            return String(format: L10n.t("文件大小超过 %@"), ByteCountFormatter.string(fromByteCount: Int64(LyricPluginFetcher.maxBytes), countStyle: .binary))
+        case .unreachable: return L10n.t("无法连接到此地址")
+        case .status(let code): return String(format: L10n.t("服务器返回了错误（%@）"), String(code))
+        }
+    }
+
+    /// 更新比确认过的多要了什么,一项一句。
+    static func updateDiff(_ diff: LyricPluginUpdateDiff, manifest: LyricPluginManifest) -> [String] {
+        var lines: [String] = []
+        let separator = L10n.t("、")
+        if !diff.addedHosts.isEmpty {
+            lines.append(String(format: L10n.t("访问更多主机：%@"), diff.addedHosts.map(host).joined(separator: separator)))
+        }
+        if !diff.addedProvides.isEmpty {
+            lines.append(String(format: L10n.t("提供更多歌词类型：%@"), provides(diff.addedProvides)))
+        }
+        if !diff.raisedLimits.isEmpty {
+            var limits = raisedLimits(diff.raisedLimits, limits: manifest.limits)
+            if diff.raisedLimits.contains("ratePerSec") { limits.append(L10n.t("更高的请求频率")) }
+            lines.append(String(format: L10n.t("提高限额：%@"), limits.joined(separator: " · ")))
+        }
+        if diff.roundsWidened { lines.append(L10n.t("不再仅限播放和搜索歌词时使用")) }
+        if !diff.addedExternalIds.isEmpty {
+            lines.append(String(format: L10n.t("接收更多曲目 ID：%@"), diff.addedExternalIds.joined(separator: ", ")))
+        }
+        return lines
+    }
+
     static func limitHit(_ name: String) -> String {
         switch name {
         case "requestsPerCall": return L10n.t("单次查询请求数")
@@ -418,16 +529,6 @@ extension LyricPluginSource {
     static func hostLabel(_ rule: String) -> String { LyricPluginText.host(rule) }
 }
 
-extension JSONValue {
-    var numberValue: Double? {
-        switch self {
-        case .int(let v): return Double(v)
-        case .double(let v): return v
-        default: return nil
-        }
-    }
-}
-
 // MARK: - 调引擎
 
 /// plugin-validate / plugin-test 一律在后台跑,输出不写日志、不进诊断包和遥测。
@@ -440,9 +541,13 @@ enum LyricPluginEngine {
         case couldNotRun
     }
 
-    static func validate(_ file: URL) async -> Result<LyricPluginValidation, Failure> {
+    /// `sourceURL` 是这份内容的安装来源地址(下载来的、或装着的那份记的):清单的 updateURL 可以指向它的主机。
+    static func validate(_ file: URL, sourceURL: String? = nil) async -> Result<LyricPluginValidation, Failure> {
         await Task.detached(priority: .userInitiated) {
-            guard let result = ProcessRunner.run(LyrimusePaths.bundledEnginePath, ["plugin-validate", file.path],
+            var args = ["plugin-validate"]
+            if let sourceURL, !sourceURL.isEmpty { args += ["--source-url", sourceURL] }
+            args.append(file.path)
+            guard let result = ProcessRunner.run(LyrimusePaths.bundledEnginePath, args,
                                                  timeout: validateTimeout, environment: LyrimusePaths.engineProcessEnvironment()),
                   !result.timedOut, let validation = LyricPluginValidation.decode(result.stdout) else { return .failure(.couldNotRun) }
             return .success(validation)

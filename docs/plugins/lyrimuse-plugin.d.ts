@@ -108,7 +108,7 @@ export interface Manifest {
   probe?: ManifestProbe;
   /** Accepted and checked (an array of strings), but not used in this version. Leave it out. */
   externalIds?: string[];
-  /** Accepted and checked (a URL on one of `hosts`), but not used in this version. Leave it out. */
+  /** Where Check for Updates downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Optional. */
   updateURL?: string;
 }
 

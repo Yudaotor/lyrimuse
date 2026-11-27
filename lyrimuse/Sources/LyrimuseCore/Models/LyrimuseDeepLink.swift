@@ -413,6 +413,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 打开添加面板并直接用给定的脚本文件,不弹系统的文件选择框:`debug/lyric-plugin-add?file=<.js 路径>`;
         /// 带 `result=<JSON 路径>` 时用那份 plugin-validate 输出,不调引擎。
         case lyricPluginAdd(file: String, result: String?)
+        /// 对一个装着的来源开检查更新的面板,跟来源行菜单里「检查更新」走同一条路:`debug/lyric-plugin-check-update?id=<插件 id>`;
+        /// 带 `file=<.js 路径>` 时拿这个本机文件当取到的新内容、不联网。不认地址参数,没有不经面板确认就替换的写法。
+        case lyricPluginCheckUpdate(id: String, file: String?)
         /// 给某个来源备好一份 plugin-test 输出并打开它的详情面板,测试结果就地展开:
         /// `debug/lyric-plugin-test?id=<插件 id>&result=<JSON 路径>`。
         case lyricPluginTest(id: String, result: String)
@@ -904,6 +907,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyric-plugin-add"):
             guard let file = value("file"), !file.isEmpty else { return nil }
             self = .debug(.lyricPluginAdd(file: file, result: value("result").flatMap { $0.isEmpty ? nil : $0 }))
+        case ("debug", "/lyric-plugin-check-update"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id) else { return nil }
+            self = .debug(.lyricPluginCheckUpdate(id: id, file: value("file").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/lyric-plugin-test"):
             guard let id = value("id"), LyricPluginSource.isValidID(id), let result = value("result"), !result.isEmpty else { return nil }
             self = .debug(.lyricPluginTest(id: id, result: result))
@@ -1555,6 +1561,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/lyric-plugin-add"
                 components.queryItems = [URLQueryItem(name: "file", value: file)]
                     + (result.map { [URLQueryItem(name: "result", value: $0)] } ?? [])
+            case let .lyricPluginCheckUpdate(id, file):
+                components.path = "/lyric-plugin-check-update"
+                components.queryItems = [URLQueryItem(name: "id", value: id)]
+                    + (file.map { [URLQueryItem(name: "file", value: $0)] } ?? [])
             case let .lyricPluginTest(id, result):
                 components.path = "/lyric-plugin-test"
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "result", value: result)]

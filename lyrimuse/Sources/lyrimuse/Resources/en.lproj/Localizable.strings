@@ -373,6 +373,7 @@
 "不了" = "Don’t Move";
 "不使用" = "Off";
 "不保存" = "Don’t Save";
+"不再仅限播放和搜索歌词时使用" = "No longer limited to playback and lyrics searches";
 "不再悬停显示播放控制" = "Stop Showing Playback Controls on Hover";
 "不分组" = "No Grouping";
 "不可用" = "Unusable";
@@ -1017,6 +1018,8 @@
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Scales up or down the font size that adjusts with the window, Web Lyrics included";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "In your Feishu group: Settings → Group Bots → Add Bot → Custom Bot, then copy the webhook URL after creating it. For an extra layer of verification, enable “Signature Verification” and enter the secret in the “Signature Secret” field below";
 "地址不存在" = "URL not found";
+"地址无效" = "Invalid URL";
+"地址须以 https:// 开头" = "The URL must start with https://";
 "均为独立匹配" = "All Matched Separately";
 "均衡器" = "Equalizer";
 "域名解析失败（DNS），请求未能发出。常见于 VPN 或公司网络接管 DNS 的情况；浏览器能打开网页并不代表此处可以连接" = "DNS lookup failed, so no request was ever sent. Common when a VPN or corporate network takes over DNS; a browser loading pages doesn’t mean this can get through";
@@ -1634,6 +1637,7 @@
 "排版" = "Layout";
 "排队" = "Queued";
 "接收" = "Download";
+"接收更多曲目 ID：%@" = "Receives more track IDs: %@";
 "接近平分，但内容印证不完整" = "Nearly tied, but not fully corroborated";
 "控件大小" = "Control Size";
 "推到" = "Send to";
@@ -1648,6 +1652,7 @@
 "推送记录" = "Delivery History";
 "描边粗细" = "Outline Width";
 "描边颜色" = "Outline Color";
+"提供更多歌词类型：%@" = "Provides more lyrics types: %@";
 "提供的歌词类型" = "Lyrics Types";
 "提前" = "Advance";
 "提前 %@ 秒显示" = "Show %@s earlier";
@@ -1655,6 +1660,7 @@
 "提前获取待播歌曲的歌词" = "Fetches lyrics for upcoming songs in advance";
 "提示" = "Notifications";
 "提醒" = "Alerts";
+"提高限额：%@" = "Raises limits: %@";
 "搜索" = "Search";
 "搜索 %@ 次" = "%@ searches";
 "搜索 %@ 次#one" = "%@ search";
@@ -1788,6 +1794,8 @@
 "无法撤销：已超过撤销时限" = "Couldn’t undo: the time to undo has passed";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Couldn’t undo: this song’s lyrics were changed by another action";
 "无法撤销：部分歌曲已有其他改动" = "Couldn’t undo: some of these songs were changed by another action";
+"无法更新此来源" = "Couldn’t update this source";
+"无法检查更新" = "Couldn’t check for updates";
 "无法注册此来源" = "Couldn’t register this source";
 "无法添加" = "Couldn’t Add It";
 "无法确定歌手，不存入" = "Artist unknown, not saved";
@@ -1817,6 +1825,7 @@
 "无法连接上游源，未能查询：%@" = "Upstream unreachable, could not search: %@";
 "无法连接任何歌词源" = "Couldn’t Reach Any Source";
 "无法连接到服务" = "Couldn’t reach the service";
+"无法连接到此地址" = "Couldn’t reach this URL";
 "无法连接同步服务，网页上的状态未更新" = "Can’t reach the sync server, so the web page isn’t updating";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Its upstream sources (NetEase / QQ Music) could not be reached, so it could not be searched this round";
 "无源应答" = "No source responded";
@@ -1933,12 +1942,15 @@
 "更新「%@」" = "Update “%@”";
 "更新与帮助" = "Updates & Help";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "After the update, the previous permission is no longer valid. In System Settings, remove Lyrimuse with “−”, add it again with “+”, then click Restart Lyrics Engine";
+"更新地址" = "Update URL";
+"更新地址上的脚本属于其他来源" = "The script at the update URL belongs to a different source";
 "更新备份" = "Update Backup";
 "更新失败" = "Update failed";
 "更新时间 新→旧" = "Updated Newest→Oldest";
 "更新时间 旧→新" = "Updated Oldest→Newest";
 "更新设置" = "Update Settings";
 "更早的记录尚未加载，这些行暂不编号" = "Older plays aren’t loaded yet, so those rows aren’t numbered";
+"更高的请求频率" = "A higher request rate";
 "替换" = "Replace";
 "替换前先备份原有歌词" = "The existing lyrics are backed up before being replaced";
 "替换并锁定" = "Replace and Lock";
@@ -1970,6 +1982,7 @@
 "有软件更新可用" = "Software Update Available";
 "服务器报错（5xx）：%@" = "Server error (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Server Settings → Integrations → Webhooks → New Webhook. Pick the channel to post to, then copy the Webhook URL";
+"服务器返回了错误（%@）" = "The server returned an error (%@)";
 "服务器错误（HTTP 5xx），稍后重试通常可恢复" = "Server error (HTTP 5xx); retrying later usually works";
 "服务已限制请求频率" = "The service rate-limited the script";
 "服务拒绝了脚本的凭据" = "The service rejected the script’s credentials";
@@ -2060,6 +2073,7 @@
 "本机已记录 %@ 首#one" = "%@ play saved on this Mac";
 "本机或局域网" = "This Mac or local network";
 "本机或局域网主机须指定端口" = "Hosts on this Mac or the local network must specify a port";
+"本机文件" = "Local File";
 "本机翻译所需的系统语言包" = "System languages used for on-device translation";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” didn’t respond this round, so nothing was changed to avoid a downgrade. Try again later";
 "本轮候选明细已不可用" = "This round’s candidate details are no longer available";
@@ -2086,6 +2100,7 @@
 "来源" = "Source";
 "来源 A→Z" = "Source A→Z";
 "来源 Z→A" = "Source Z→A";
+"来源地址" = "Source URL";
 "来源已选定：%@" = "Source pinned: %@";
 "来自 Last.fm" = "From Last.fm";
 "来自 QQ 音乐" = "From QQ Music";
@@ -2334,12 +2349,14 @@
 "此为上限：窗口足够大时使用此字号，窗口缩小时文字随之缩小，以免超出窗口" = "This is a ceiling: the text uses this size when the window is large enough, and shrinks with the window so it never overflows";
 "此为手动修改前的最后一次自动评估" = "This records the last automatic evaluation before your manual edit";
 "此后手动选定的歌曲不再自动锁定" = "From now on, manually picked songs are no longer locked automatically";
+"此地址跳转到了其他主机" = "This URL redirects to a different host";
 "此广告可跳过" = "This ad can be skipped";
 "此广告暂不可跳过" = "This ad can’t be skipped yet";
 "此文件不是 Lyrimuse 歌词来源脚本" = "This isn’t a Lyrimuse lyrics source script";
 "此时段暂无记录" = "No scrobbles in this period";
 "此期间暂无收听记录" = "No scrobbles in this period";
 "此期间的歌曲排行中无该歌手的歌曲" = "No songs by this artist in this period’s track chart";
+"此次更新申请了更多权限" = "This update asks for more access";
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "This is taking longer than usual. If a system dialog appeared, respond to it there. If you don’t see one, you can turn this on in System Settings instead";
 "此歌曲被标记为纯音乐" = "This song is marked as instrumental";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "These lyrics have no timing, so they can’t highlight or auto-scroll along with playback";
@@ -2596,6 +2613,7 @@
 "粗细" = "Weight";
 "粘贴 API Key" = "Paste API Key";
 "粘贴 Shared Secret" = "Paste Shared Secret";
+"粘贴地址…" = "Paste URL…";
 "粤拼" = "Jyutping";
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Jyutping, e.g. 你好 → nei5 hou2";
 "粤语" = "Cantonese";
@@ -2648,6 +2666,7 @@
 "统一使用这份修正后的歌词？" = "Use these corrected lyrics for all entries?";
 "统计" = "Stats";
 "统计与榜单" = "Stats & Charts";
+"继续" = "Continue";
 "继续即表示你已了解" = "By continuing, you acknowledge the";
 "继续导出" = "Export";
 "继续播放" = "Resume";
@@ -2713,6 +2732,7 @@
 "脚本内存占用过高，已停止" = "The script used too much memory and was stopped";
 "脚本初始化出错" = "An error occurred while loading the script";
 "脚本及其存储的数据将从这台 Mac 上删除" = "The script and the data it stored will be deleted from this Mac";
+"脚本地址" = "Script URL";
 "脚本存在语法错误" = "The script has a syntax error";
 "脚本尚未完成配置" = "The script still needs setup";
 "脚本尚未完成配置（地址或令牌），请按脚本说明填写" = "The script still needs setup (an address or token). Add it as the script’s instructions say";
@@ -2856,6 +2876,7 @@
 "访问令牌" = "Access Token";
 "访问令牌无效，同步服务拒绝了推送" = "The sync server rejected the access token";
 "访问令牌（可选）" = "Access Token (Optional)";
+"访问更多主机：%@" = "Accesses more hosts: %@";
 "访问链接" = "Access Link";
 "评估后未更换" = "Evaluated, not replaced";
 "评分时被排除的候选（如无时间戳、语言或时长不符），自动匹配不会选用；仍可预览和采用" = "Candidates excluded during scoring (for example no timestamps, or the wrong language or length). Automatic matching won’t pick them, but you can still preview and use them";
@@ -3139,6 +3160,7 @@
 "选择左侧或表格中的其他条目，可与当前条目逐项对比" = "Select another entry on the left or in the table to compare it with the current entry";
 "选择左侧的设置分类" = "Select a Settings Category on the Left";
 "选择播放器" = "Choose Players";
+"选择文件…" = "Choose File…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Choose a lyrics file on this Mac and preview it before applying";
 "选择歌曲" = "Choose Song";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Choose a lyrics file. You can also select its translation and romanization files with the same name";

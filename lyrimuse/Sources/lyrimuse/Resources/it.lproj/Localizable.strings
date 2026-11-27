@@ -373,6 +373,7 @@
 "不了" = "Non spostare";
 "不使用" = "Nessuno";
 "不保存" = "Non salvare";
+"不再仅限播放和搜索歌词时使用" = "Non più limitato alla riproduzione e alla ricerca dei testi";
 "不再悬停显示播放控制" = "Non mostrare più i controlli al passaggio del mouse";
 "不分组" = "Nessun gruppo";
 "不可用" = "Inutilizzabile";
@@ -1017,6 +1018,8 @@
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Ingrandisce o riduce la dimensione del testo adattata alla finestra, anche nel testo web";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "Nel gruppo Feishu: Impostazioni → Bot del gruppo → Aggiungi bot → Bot personalizzato, poi copia l’URL del webhook dopo averlo creato. Per una verifica in più attiva “Verifica della firma” e inserisci la chiave nel campo “Chiave di firma” qui sotto";
 "地址不存在" = "URL non trovato";
+"地址无效" = "URL non valido";
+"地址须以 https:// 开头" = "L’URL deve iniziare con https://";
 "均为独立匹配" = "Tutte indipendenti";
 "均衡器" = "Equalizzatore";
 "域名解析失败（DNS），请求未能发出。常见于 VPN 或公司网络接管 DNS 的情况；浏览器能打开网页并不代表此处可以连接" = "Risoluzione DNS non riuscita, quindi nessuna richiesta è partita. Succede spesso quando una VPN o una rete aziendale gestisce il DNS; se il browser carica le pagine non significa che qui la connessione passi";
@@ -1634,6 +1637,7 @@
 "排版" = "Layout";
 "排队" = "In coda";
 "接收" = "Download";
+"接收更多曲目 ID：%@" = "Riceve altri ID dei brani: %@";
 "接近平分，但内容印证不完整" = "Quasi pari, ma conferma incompleta";
 "控件大小" = "Dimensioni dei controlli";
 "推到" = "Invia a";
@@ -1648,6 +1652,7 @@
 "推送记录" = "Cronologia invii";
 "描边粗细" = "Spessore contorno";
 "描边颜色" = "Colore contorno";
+"提供更多歌词类型：%@" = "Offre altri tipi di testo: %@";
 "提供的歌词类型" = "Tipi di testo";
 "提前" = "Anticipa";
 "提前 %@ 秒显示" = "Mostra %@ s prima";
@@ -1655,6 +1660,7 @@
 "提前获取待播歌曲的歌词" = "Recupera in anticipo il testo dei brani in arrivo";
 "提示" = "Notifiche";
 "提醒" = "Avvisi";
+"提高限额：%@" = "Aumenta i limiti: %@";
 "搜索" = "Cerca";
 "搜索 %@ 次" = "%@ ricerche";
 "搜索 %@ 次#one" = "%@ ricerca";
@@ -1788,6 +1794,8 @@
 "无法撤销：已超过撤销时限" = "Impossibile annullare: il tempo per annullare è scaduto";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Impossibile annullare: il testo di questo brano è stato modificato nel frattempo";
 "无法撤销：部分歌曲已有其他改动" = "Impossibile annullare: alcuni di questi brani sono stati modificati nel frattempo";
+"无法更新此来源" = "Impossibile aggiornare questa fonte";
+"无法检查更新" = "Impossibile verificare gli aggiornamenti";
 "无法注册此来源" = "Impossibile registrare questa fonte";
 "无法添加" = "Impossibile aggiungerla";
 "无法确定歌手，不存入" = "Artista sconosciuto, non salvato";
@@ -1817,6 +1825,7 @@
 "无法连接上游源，未能查询：%@" = "Fonte a monte non raggiungibile, ricerca non riuscita: %@";
 "无法连接任何歌词源" = "Nessuna fonte raggiungibile";
 "无法连接到服务" = "Servizio non raggiungibile";
+"无法连接到此地址" = "URL non raggiungibile";
 "无法连接同步服务，网页上的状态未更新" = "Server di sincronizzazione non raggiungibile, quindi la pagina web non si aggiorna";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Le sue fonti a monte (NetEase / QQ Music) non sono raggiungibili, quindi non è stato possibile cercare in questo giro";
 "无源应答" = "Nessuna fonte ha risposto";
@@ -1933,12 +1942,15 @@
 "更新「%@」" = "Aggiorna “%@”";
 "更新与帮助" = "Aggiornamenti e aiuto";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Dopo l’aggiornamento il permesso precedente non è più valido. In Impostazioni di Sistema rimuovi Lyrimuse con “−”, aggiungilo di nuovo con “+”, poi fai clic su “Riavvia motore dei testi”";
+"更新地址" = "URL di aggiornamento";
+"更新地址上的脚本属于其他来源" = "Lo script all’URL di aggiornamento appartiene a un’altra fonte";
 "更新备份" = "Aggiorna backup";
 "更新失败" = "Aggiornamento non riuscito";
 "更新时间 新→旧" = "Aggiornato: recente→vecchio";
 "更新时间 旧→新" = "Aggiornato: vecchio→recente";
 "更新设置" = "Impostazioni aggiornamenti";
 "更早的记录尚未加载，这些行暂不编号" = "Gli ascolti precedenti non sono ancora caricati, quindi queste righe non sono numerate";
+"更高的请求频率" = "Frequenza delle richieste più alta";
 "替换" = "Sostituisci";
 "替换前先备份原有歌词" = "Il testo esistente viene salvato prima di essere sostituito";
 "替换并锁定" = "Sostituisci e blocca";
@@ -1970,6 +1982,7 @@
 "有软件更新可用" = "Aggiornamento disponibile";
 "服务器报错（5xx）：%@" = "Errore del server (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Impostazioni server → Integrazioni → Webhook → Nuovo webhook. Scegli il canale in cui pubblicare, poi copia l’URL del webhook";
+"服务器返回了错误（%@）" = "Il server ha restituito un errore (%@)";
 "服务器错误（HTTP 5xx），稍后重试通常可恢复" = "Errore del server (HTTP 5xx); di solito basta riprovare più tardi";
 "服务已限制请求频率" = "Il servizio ha limitato le richieste";
 "服务拒绝了脚本的凭据" = "Il servizio ha rifiutato le credenziali dello script";
@@ -2060,6 +2073,7 @@
 "本机已记录 %@ 首#one" = "%@ ascolto salvato su questo Mac";
 "本机或局域网" = "Questo Mac o rete locale";
 "本机或局域网主机须指定端口" = "Gli host su questo Mac o nella rete locale devono indicare la porta";
+"本机文件" = "File locale";
 "本机翻译所需的系统语言包" = "Lingue di sistema usate per la traduzione sul dispositivo";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” non ha risposto in questo tentativo, quindi non è stato cambiato nulla per evitare un peggioramento. Riprova più tardi";
 "本轮候选明细已不可用" = "I dettagli dei risultati di questo giro non sono più disponibili";
@@ -2086,6 +2100,7 @@
 "来源" = "Fonte";
 "来源 A→Z" = "Fonte A→Z";
 "来源 Z→A" = "Fonte Z→A";
+"来源地址" = "URL di origine";
 "来源已选定：%@" = "Fonte fissata: %@";
 "来自 Last.fm" = "Da Last.fm";
 "来自 QQ 音乐" = "Da QQ Music";
@@ -2334,12 +2349,14 @@
 "此为上限：窗口足够大时使用此字号，窗口缩小时文字随之缩小，以免超出窗口" = "È un limite massimo: il testo usa questa dimensione se la finestra è abbastanza grande e si riduce con la finestra per non uscirne mai";
 "此为手动修改前的最后一次自动评估" = "Ultima valutazione automatica prima della tua modifica manuale";
 "此后手动选定的歌曲不再自动锁定" = "D’ora in poi i brani scelti manualmente non vengono più bloccati automaticamente";
+"此地址跳转到了其他主机" = "Questo URL reindirizza a un altro host";
 "此广告可跳过" = "Questa pubblicità si può saltare";
 "此广告暂不可跳过" = "Questa pubblicità non si può ancora saltare";
 "此文件不是 Lyrimuse 歌词来源脚本" = "Non è uno script di fonte dei testi per Lyrimuse";
 "此时段暂无记录" = "Nessun ascolto in questo periodo";
 "此期间暂无收听记录" = "Nessun ascolto in questo periodo";
 "此期间的歌曲排行中无该歌手的歌曲" = "Nessun brano di questo artista nella classifica brani di questo periodo";
+"此次更新申请了更多权限" = "Questo aggiornamento chiede più permessi";
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "Ci vuole più del solito. Se è apparsa una finestra di dialogo di sistema, rispondi lì. Se non la vedi, puoi attivare l’opzione in Impostazioni di Sistema";
 "此歌曲被标记为纯音乐" = "Questo brano è contrassegnato come strumentale";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "Questo testo non ha timing, quindi non può essere evidenziato né scorrere automaticamente durante la riproduzione";
@@ -2596,6 +2613,7 @@
 "粗细" = "Spessore";
 "粘贴 API Key" = "Incolla API Key";
 "粘贴 Shared Secret" = "Incolla Shared Secret";
+"粘贴地址…" = "Incolla URL…";
 "粤拼" = "Jyutping";
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Jyutping, es. 你好 → nei5 hou2";
 "粤语" = "Cantonese";
@@ -2648,6 +2666,7 @@
 "统一使用这份修正后的歌词？" = "Vuoi usare questo testo corretto per tutte le voci?";
 "统计" = "Statistiche";
 "统计与榜单" = "Statistiche e classifiche";
+"继续" = "Continua";
 "继续即表示你已了解" = "Continuando, confermi di aver letto:";
 "继续导出" = "Esporta";
 "继续播放" = "Riprendi";
@@ -2713,6 +2732,7 @@
 "脚本内存占用过高，已停止" = "Lo script usava troppa memoria ed è stato fermato";
 "脚本初始化出错" = "Si è verificato un errore durante il caricamento dello script";
 "脚本及其存储的数据将从这台 Mac 上删除" = "Lo script e i dati che ha salvato verranno eliminati da questo Mac";
+"脚本地址" = "URL dello script";
 "脚本存在语法错误" = "Lo script contiene un errore di sintassi";
 "脚本尚未完成配置" = "La configurazione dello script è incompleta";
 "脚本尚未完成配置（地址或令牌），请按脚本说明填写" = "La configurazione dello script è incompleta (indirizzo o token): completala seguendo le istruzioni dello script";
@@ -2856,6 +2876,7 @@
 "访问令牌" = "Token di accesso";
 "访问令牌无效，同步服务拒绝了推送" = "Il server di sincronizzazione ha rifiutato il token di accesso";
 "访问令牌（可选）" = "Token di accesso (facoltativo)";
+"访问更多主机：%@" = "Accede ad altri host: %@";
 "访问链接" = "Link di accesso";
 "评估后未更换" = "Valutato, non sostituito";
 "评分时被排除的候选（如无时间戳、语言或时长不符），自动匹配不会选用；仍可预览和采用" = "Risultati esclusi dal punteggio (ad esempio senza timestamp, o con lingua o durata errate). L’associazione automatica non li sceglie, ma puoi comunque vederli in anteprima e usarli";
@@ -3139,6 +3160,7 @@
 "选择左侧或表格中的其他条目，可与当前条目逐项对比" = "Seleziona un’altra voce a sinistra o nella tabella per confrontarla con quella attuale";
 "选择左侧的设置分类" = "Seleziona una categoria a sinistra";
 "选择播放器" = "Scegli i player";
+"选择文件…" = "Scegli file…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Scegli un file del testo su questo Mac e visualizzane l’anteprima prima di applicarlo";
 "选择歌曲" = "Scegli brano";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Scegli un file del testo. Puoi selezionare anche i file di traduzione e pronuncia con lo stesso nome";

@@ -344,6 +344,7 @@
 "不了" = "Taşıma";
 "不使用" = "Kapalı";
 "不保存" = "Kaydetme";
+"不再仅限播放和搜索歌词时使用" = "Artık yalnızca çalma ve şarkı sözü aramayla sınırlı değil";
 "不再悬停显示播放控制" = "Üzerine Gelince Denetimleri Gösterme";
 "不分组" = "Gruplama Yok";
 "不可用" = "Uygun Değil";
@@ -960,6 +961,8 @@
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Pencereye göre ayarlanan yazı boyutunu büyütür veya küçültür; tarayıcıdaki şarkı sözlerinde de geçerlidir";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "Feishu grubunuzda: Settings → Group Bots → Add Bot → Custom Bot; oluşturduktan sonra webhook URL’sini kopyalayın. Ek doğrulama için “Signature Verification” seçeneğini açıp anahtarı aşağıdaki “İmza Anahtarı” alanına girin";
 "地址不存在" = "URL bulunamadı";
+"地址无效" = "Geçersiz URL";
+"地址须以 https:// 开头" = "URL, https:// ile başlamalı";
 "均为独立匹配" = "Tümü Ayrı Eşleşti";
 "均衡器" = "Ekolayzer";
 "域名解析失败（DNS），请求未能发出。常见于 VPN 或公司网络接管 DNS 的情况；浏览器能打开网页并不代表此处可以连接" = "Alan adı çözümlenemedi (DNS), istek hiç gönderilmedi. VPN veya şirket ağı DNS’i devraldığında sık görülür; tarayıcının sayfa açabilmesi buradan bağlanılabileceği anlamına gelmez";
@@ -1552,6 +1555,7 @@
 "排版" = "Yerleşim";
 "排队" = "Sırada";
 "接收" = "İndirme";
+"接收更多曲目 ID：%@" = "Alınan ek parça kimlikleri: %@";
 "接近平分，但内容印证不完整" = "Neredeyse eşit, ama tam doğrulanmadı";
 "控件大小" = "Denetim Boyutu";
 "推到" = "Hedef";
@@ -1566,6 +1570,7 @@
 "推送记录" = "Gönderim Geçmişi";
 "描边粗细" = "Kontur Kalınlığı";
 "描边颜色" = "Kontur Rengi";
+"提供更多歌词类型：%@" = "Ek şarkı sözü türleri: %@";
 "提供的歌词类型" = "Şarkı Sözü Türleri";
 "提前" = "Öne Al";
 "提前 %@ 秒显示" = "%@ sn önce göster";
@@ -1573,6 +1578,7 @@
 "提前获取待播歌曲的歌词" = "Sıradaki parçaların şarkı sözlerini önceden alır";
 "提示" = "Bildirimler";
 "提醒" = "Uyarılar";
+"提高限额：%@" = "Yükseltilen sınırlar: %@";
 "搜索" = "Ara";
 "搜索 %@ 次" = "%@ arama";
 "搜索候选歌词" = "Şarkı Sözü Ara";
@@ -1705,6 +1711,8 @@
 "无法撤销：已超过撤销时限" = "Geri alınamadı: geri alma süresi doldu";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Geri alınamadı: bu şarkının sözleri o zamandan beri değişti";
 "无法撤销：部分歌曲已有其他改动" = "Geri alınamadı: bu şarkılardan bazıları o zamandan beri değişti";
+"无法更新此来源" = "Bu kaynak güncellenemedi";
+"无法检查更新" = "Güncellemeler denetlenemedi";
 "无法注册此来源" = "Bu kaynak kaydedilemedi";
 "无法添加" = "Eklenemedi";
 "无法确定歌手，不存入" = "Sanatçı belirlenemedi, kaydedilmez";
@@ -1734,6 +1742,7 @@
 "无法连接上游源，未能查询：%@" = "Üst kaynağa ulaşılamadı, aranamadı: %@";
 "无法连接任何歌词源" = "Hiçbir Kaynağa Ulaşılamadı";
 "无法连接到服务" = "Servise ulaşılamadı";
+"无法连接到此地址" = "Bu URL’ye ulaşılamadı";
 "无法连接同步服务，网页上的状态未更新" = "Eşzamanlama sunucusuna ulaşılamıyor, web sayfası güncellenmiyor";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Bağlı olduğu üst kaynaklara (NetEase Cloud Music / QQ Music) ulaşılamadı, bu turda aranamadı";
 "无源应答" = "Hiçbir kaynak yanıt vermedi";
@@ -1848,12 +1857,15 @@
 "更新「%@」" = "“%@” Kaynağını Güncelle";
 "更新与帮助" = "Güncellemeler ve Yardım";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Güncellemeden sonra önceki izin artık geçerli değil. Sistem Ayarları’nda Lyrimuse’u “−” ile kaldırın, “+” ile yeniden ekleyin, sonra “Şarkı Sözü Motorunu Yeniden Başlat” düğmesini tıklayın";
+"更新地址" = "Güncelleme URL’si";
+"更新地址上的脚本属于其他来源" = "Güncelleme URL’sindeki betik başka bir kaynağa ait";
 "更新备份" = "Yedeği Güncelle";
 "更新失败" = "Güncelleme başarısız oldu";
 "更新时间 新→旧" = "Güncellenme Yeni→Eski";
 "更新时间 旧→新" = "Güncellenme Eski→Yeni";
 "更新设置" = "Güncelleme Ayarları";
 "更早的记录尚未加载，这些行暂不编号" = "Daha eski dinlemeler henüz yüklenmedi, bu satırlar numaralandırılmadı";
+"更高的请求频率" = "Daha yüksek istek hızı";
 "替换" = "Değiştir";
 "替换前先备份原有歌词" = "Mevcut şarkı sözleri değiştirilmeden önce yedeklenir";
 "替换并锁定" = "Değiştir ve Kilitle";
@@ -1882,6 +1894,7 @@
 "有软件更新可用" = "Yazılım Güncellemesi Var";
 "服务器报错（5xx）：%@" = "Sunucu hatası (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Sunucu Ayarları → Entegrasyonlar → Webhook’lar → Yeni Webhook. Gönderilecek kanalı seçin, ardından Webhook URL’sini kopyalayın";
+"服务器返回了错误（%@）" = "Sunucu bir hata döndürdü (%@)";
 "服务器错误（HTTP 5xx），稍后重试通常可恢复" = "Sunucu hatası (HTTP 5xx); daha sonra yeniden denemek genellikle işe yarar";
 "服务已限制请求频率" = "Servis hız sınırı uyguladı";
 "服务拒绝了脚本的凭据" = "Servis betiğin kimlik bilgilerini reddetti";
@@ -1971,6 +1984,7 @@
 "本机已记录 %@ 首" = "Bu Mac’te %@ dinleme kayıtlı";
 "本机或局域网" = "Bu Mac veya yerel ağ";
 "本机或局域网主机须指定端口" = "Bu Mac’teki veya yerel ağdaki sunucular için kapı belirtilmelidir";
+"本机文件" = "Yerel Dosya";
 "本机翻译所需的系统语言包" = "Aygıt üzerinde çeviri için gereken sistem dilleri";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "“%@” kaynağı bu turda yanıt vermedi; yanlışlıkla daha kötüsüne geçmemek için hiçbir şey değiştirilmedi. Daha sonra yeniden deneyin";
 "本轮候选明细已不可用" = "Bu turun aday ayrıntıları artık kullanılamıyor";
@@ -1996,6 +2010,7 @@
 "来源" = "Kaynak";
 "来源 A→Z" = "Kaynak A→Z";
 "来源 Z→A" = "Kaynak Z→A";
+"来源地址" = "Kaynak URL’si";
 "来源已选定：%@" = "Kaynak sabitlendi: %@";
 "来自 Last.fm" = "Kaynak: Last.fm";
 "来自 QQ 音乐" = "Kaynak: QQ Music";
@@ -2243,12 +2258,14 @@
 "此为上限：窗口足够大时使用此字号，窗口缩小时文字随之缩小，以免超出窗口" = "Bu bir üst sınırdır: pencere yeterince büyükse metin bu puntoyu kullanır, pencere küçüldükçe taşmaması için metin de küçülür";
 "此为手动修改前的最后一次自动评估" = "Bu, elle düzenlemenizden önceki son otomatik değerlendirmedir";
 "此后手动选定的歌曲不再自动锁定" = "Bundan sonra elle seçilen parçalar artık otomatik kilitlenmez";
+"此地址跳转到了其他主机" = "Bu URL başka bir sunucuya yönlendiriyor";
 "此广告可跳过" = "Bu reklam atlanabilir";
 "此广告暂不可跳过" = "Bu reklam henüz atlanamaz";
 "此文件不是 Lyrimuse 歌词来源脚本" = "Bu bir Lyrimuse şarkı sözü kaynağı betiği değil";
 "此时段暂无记录" = "Bu dönemde skroplama yok";
 "此期间暂无收听记录" = "Bu dönemde dinleme yok";
 "此期间的歌曲排行中无该歌手的歌曲" = "Bu dönemin parça listesinde bu sanatçıya ait parça yok";
+"此次更新申请了更多权限" = "Bu güncelleme daha fazla izin istiyor";
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "Bu istek normalden uzun sürüyor. Bir sistem sorgu kutusu göründüyse önce onu yanıtlayın; görmüyorsanız bunu Sistem Ayarları’nda elle açabilirsiniz";
 "此歌曲被标记为纯音乐" = "Bu parça enstrümantal olarak işaretlenmiş";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "Bu şarkı sözlerinde zamanlama yok; çalmayla birlikte vurgulanamaz veya otomatik kaydırılamaz";
@@ -2500,6 +2517,7 @@
 "粗细" = "Kalınlık";
 "粘贴 API Key" = "API Key’i Yapıştır";
 "粘贴 Shared Secret" = "Shared Secret’i Yapıştır";
+"粘贴地址…" = "URL Yapıştır…";
 "粤拼" = "Jyutping";
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Jyutping, örneğin 你好 → nei5 hou2";
 "粤语" = "Kantonca";
@@ -2550,6 +2568,7 @@
 "统一使用这份修正后的歌词？" = "Düzeltilmiş bu sözler tüm kayıtlarda kullanılsın mı?";
 "统计" = "İstatistikler";
 "统计与榜单" = "İstatistikler ve Listeler";
+"继续" = "Sürdür";
 "继续即表示你已了解" = "Devam ederseniz şunu okumuş sayılırsınız:";
 "继续导出" = "Dışa Aktar";
 "继续播放" = "Sürdür";
@@ -2614,6 +2633,7 @@
 "脚本内存占用过高，已停止" = "Betik çok fazla bellek kullandı; durduruldu";
 "脚本初始化出错" = "Betik yüklenirken hata oluştu";
 "脚本及其存储的数据将从这台 Mac 上删除" = "Betik ve sakladığı veriler bu Mac’ten silinecek";
+"脚本地址" = "Betik URL’si";
 "脚本存在语法错误" = "Betikte sözdizimi hatası var";
 "脚本尚未完成配置" = "Betiğin kurulumu eksik";
 "脚本尚未完成配置（地址或令牌），请按脚本说明填写" = "Betiğin kurulumu eksik (adres veya jeton); betiğin yönergelerine göre tamamlayın";
@@ -2755,6 +2775,7 @@
 "访问令牌" = "Erişim Jetonu";
 "访问令牌无效，同步服务拒绝了推送" = "Eşzamanlama sunucusu erişim jetonunu reddetti";
 "访问令牌（可选）" = "Erişim Jetonu (İsteğe Bağlı)";
+"访问更多主机：%@" = "Ek sunuculara erişim: %@";
 "访问链接" = "Erişim Bağlantısı";
 "评估后未更换" = "Değerlendirildi, değiştirilmedi";
 "评分时被排除的候选（如无时间戳、语言或时长不符），自动匹配不会选用；仍可预览和采用" = "Puanlamada elenen adaylar (örneğin zaman damgası yok ya da dili veya süresi uyuşmuyor). Otomatik eşleştirme bunları seçmez, ama yine de önizleyip kullanabilirsiniz";
@@ -3036,6 +3057,7 @@
 "选择左侧或表格中的其他条目，可与当前条目逐项对比" = "Geçerli kayıtla karşılaştırmak için soldan veya tablodan başka bir kayıt seçin";
 "选择左侧的设置分类" = "Soldan Bir Ayar Kategorisi Seçin";
 "选择播放器" = "Çalarları Seç";
+"选择文件…" = "Dosya Seç…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Bu Mac’teki bir şarkı sözü dosyasını seçin ve uygulamadan önce önizleyin";
 "选择歌曲" = "Parça Seç";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Bir şarkı sözü dosyası seçin; aynı adlı çeviri ve telaffuz dosyalarını da birlikte seçebilirsiniz";

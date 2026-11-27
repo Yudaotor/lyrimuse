@@ -236,6 +236,14 @@ func (s lyricSourceScrub) entry(e *enrichEntry) (changed, reset bool) {
 			*l, changed = n, true
 		}
 	}
+	if slices.ContainsFunc(slices.Collect(maps.Keys(e.LyricsPluginMajors)), s.source) {
+		e.LyricsPluginMajors = maps.Clone(e.LyricsPluginMajors)
+		maps.DeleteFunc(e.LyricsPluginMajors, func(name string, _ int) bool { return s.source(name) })
+		if len(e.LyricsPluginMajors) == 0 {
+			e.LyricsPluginMajors = nil
+		}
+		changed = true
+	}
 	if slices.ContainsFunc(s.keys, func(k string) bool { _, ok := e.Unknown[k]; return ok }) {
 		e.Unknown = maps.Clone(e.Unknown)
 		for _, k := range s.keys {

@@ -323,6 +323,9 @@ type enrichEntry struct {
 	LyricsSourcesSkipped []string `json:"lyrics_sources_skipped,omitempty"`
 	// 这一轮开搜时开着的联网歌词源(lyricSourceRound.enabled)。歌词为空时 needsLyricsFirstFill 拿它跟现在开着的比。
 	LyricsSourcesEnabled []string `json:"lyrics_sources_enabled,omitempty"`
+	// 那一轮问到的插件来源(plugin:<id>)各自清单 version 的主版本号,跟 LyricsSourcesEnabled 同进同出。歌词为空时
+	// needsLyricsFirstFill 拿它跟现在登记着的比,主版本变了补问一次(pluginmajorreask.go)。
+	LyricsPluginMajors map[string]int `json:"lyrics_plugin_majors,omitempty"`
 	// 最近一轮歌词评估拿去当专辑搜索、打分的 YouTube Music 登记专辑(播放器没报专辑时才有,见 lyricsSearchAlbum)。
 	// 跟 YouTubeMusicAlbum 对不上就带着登记专辑重搜一次,见 listedAlbumLyricsWorthRecheck。
 	LyricsListedAlbum string `json:"lyrics_listed_album,omitempty"`
@@ -1792,7 +1795,7 @@ func lyricsFirstFillOnly(e enrichEntry) []string {
 	}
 	var out []string
 	for _, s := range enabledNetworkLyricSources() {
-		if onDemandOnlyLyricSource(s) && !slices.Contains(e.LyricsSourcesEnabled, s) {
+		if onDemandOnlyLyricSource(s) && (!slices.Contains(e.LyricsSourcesEnabled, s) || pluginMajorChanged(e.LyricsPluginMajors, s)) {
 			out = append(out, s)
 		}
 	}
@@ -1814,7 +1817,8 @@ func needsLyricsFirstFillFor(e enrichEntry, bulk bool) bool {
 	}
 	// 设置里新开了歌词源、上一轮搜的时候它还没开:不等退避,按现在开着的源补一次。补完名单跟着更新,不会反复触发;
 	// 一个源都没连上的那一轮不更新名单,隔 lyricsFillSkippedReadyRetryInterval 再来,别在断网时每拍重搜。见 09 章决策 311。
-	if lyricSourceEnabledSinceFor(e.LyricsSourcesEnabled, bulk) &&
+	// 插件来源的主版本号变了同样算「新开的源」(pluginmajorreask.go)。
+	if (lyricSourceEnabledSinceFor(e.LyricsSourcesEnabled, bulk) || lyricPluginMajorChangedFor(e.LyricsPluginMajors, bulk)) &&
 		time.Now().Unix()-e.LyricsFillTS >= int64(lyricsFillSkippedReadyRetryInterval/time.Second) {
 		return true
 	}
@@ -2383,6 +2387,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 			e.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
 		}
 		e.LyricsSourcesEnabled = opts.mergedSources(e.LyricsSourcesEnabled, round.enabledSources())
+		e.LyricsPluginMajors = opts.mergedPluginMajors(e.LyricsPluginMajors, round.pluginMajorVersions())
 	}
 	if sw := songwritersFromScored(scored); len(sw) > 0 {
 		e.LyricsSongwriters = sw
@@ -3950,6 +3955,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 	}
 	e.LyricsListedAlbum = listedAlbum
 	e.LyricsSourcesEnabled = round.enabledSources()
+	e.LyricsPluginMajors = round.pluginMajorVersions()
 	recordISRCs(&e, recordingISRCsFromScored(lyricSourceISRC(ctx, artist, title, searchAlbum), scored, durationSecs, title, album))
 	e.LyricsNativeVideoID = kasetNativeLyricsVideoID(ctx, round, scored)
 	// 首次解析这里拿不到 key(它由上层 trackEnrichment 用**未转简体**的原始标签拼),

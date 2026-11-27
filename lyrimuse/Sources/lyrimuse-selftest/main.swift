@@ -97,6 +97,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "settings-ui", summary: "设置页交互纯逻辑:顺序优先列表拖拽排序(滞回 / 让位 / 写回)/ 导入字体 / 配置包自报信息 / 系统语言(样例与引擎共用)/ 设置深链 / 设置窗侧栏宽度与收不起 / 关窗放内容", run: runSettingsInteractionTests),
     TestGroup(name: "lyrics-writeback", summary: "歌词写回:能不能写的判定、Apple Music 只写文字、错误码文案与引擎对拍", run: runLyricsWritebackTests),
     TestGroup(name: "lyric-plugins", summary: "自定义歌词来源:features 往返 / App 写的 meta.json 过引擎把关 / 来源名显示 / 失败原因跟引擎对拍 / 遥测和诊断包不带插件信息", run: runLyricPluginTests),
+    TestGroup(name: "lyric-plugin-remote", summary: "自定义歌词来源从网上取脚本:地址只认 https / 下载规矩(桩传输层)/ 检查更新从哪取、差在哪要重新确认 / 换目录保住旧的一份 / App 接线", run: runLyricPluginRemoteTests),
     TestGroup(name: "deep-links", summary: "lyrimuse:// 路由表:老链接兼容 / 认不出不落进授权回调 / 往返 / 设置二级分段对得上 App 枚举", run: runDeepLinkTests),
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
     TestGroup(name: "onboarding", summary: "首启引导:步骤序列 / 翻页防越界 / 锁与收尾 / 体检清单 / 收尾页顺序 / 开场时间轴与月桂冠 / 撒花几何", run: runOnboardingTests),

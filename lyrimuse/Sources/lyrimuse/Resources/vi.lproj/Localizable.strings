@@ -344,6 +344,7 @@
 "不了" = "Không di chuyển";
 "不使用" = "Tắt";
 "不保存" = "Không lưu";
+"不再仅限播放和搜索歌词时使用" = "Không còn chỉ dùng khi phát và khi tìm lời bài hát";
 "不再悬停显示播放控制" = "Không hiện điều khiển phát khi di chuột";
 "不分组" = "Không nhóm";
 "不可用" = "Không dùng được";
@@ -960,6 +961,8 @@
 "在随窗口大小自动调整的字号上放大或缩小，网页歌词同样生效" = "Phóng to hoặc thu nhỏ cỡ chữ vốn tự điều chỉnh theo cửa sổ, áp dụng cả cho lời trên web";
 "在飞书群中：设置 → 群机器人 → 添加机器人 → 自定义机器人，创建后拷贝 Webhook 地址。如需额外校验，可开启「签名校验」，并将密钥填入下方的「签名密钥」" = "Trong nhóm Feishu: Cài đặt → Bot nhóm → Thêm bot → Bot tùy chỉnh, sau khi tạo thì sao chép URL Webhook. Nếu cần xác minh thêm, bật “Xác minh chữ ký” và nhập khóa vào ô “Khóa chữ ký” bên dưới";
 "地址不存在" = "Địa chỉ không tồn tại";
+"地址无效" = "URL không hợp lệ";
+"地址须以 https:// 开头" = "URL phải bắt đầu bằng https://";
 "均为独立匹配" = "Đều khớp riêng";
 "均衡器" = "Bộ chỉnh âm";
 "域名解析失败（DNS），请求未能发出。常见于 VPN 或公司网络接管 DNS 的情况；浏览器能打开网页并不代表此处可以连接" = "Phân giải tên miền (DNS) không thành công, yêu cầu chưa được gửi đi. Thường gặp khi VPN hoặc mạng công ty kiểm soát DNS; trình duyệt mở được trang web không có nghĩa là ở đây kết nối được";
@@ -1552,6 +1555,7 @@
 "排版" = "Bố cục";
 "排队" = "Đang chờ";
 "接收" = "Nhận";
+"接收更多曲目 ID：%@" = "Nhận thêm ID bài hát: %@";
 "接近平分，但内容印证不完整" = "Gần như hòa, nhưng nội dung chưa được xác nhận đầy đủ";
 "控件大小" = "Cỡ nút điều khiển";
 "推到" = "Gửi đến";
@@ -1566,6 +1570,7 @@
 "推送记录" = "Lịch sử gửi";
 "描边粗细" = "Độ dày viền";
 "描边颜色" = "Màu viền";
+"提供更多歌词类型：%@" = "Cung cấp thêm loại lời bài hát: %@";
 "提供的歌词类型" = "Loại lời bài hát";
 "提前" = "Sớm hơn";
 "提前 %@ 秒显示" = "Hiện sớm %@ giây";
@@ -1573,6 +1578,7 @@
 "提前获取待播歌曲的歌词" = "Lấy trước lời cho các bài sắp phát";
 "提示" = "Thông báo";
 "提醒" = "Nhắc nhở";
+"提高限额：%@" = "Nâng giới hạn: %@";
 "搜索" = "Tìm kiếm";
 "搜索 %@ 次" = "Tìm %@ lần";
 "搜索候选歌词" = "Tìm lời bài hát";
@@ -1705,6 +1711,8 @@
 "无法撤销：已超过撤销时限" = "Không hoàn tác được: đã quá thời hạn hoàn tác";
 "无法撤销：这首歌曲的歌词已有其他改动" = "Không hoàn tác được: lời của bài hát này đã có thay đổi khác";
 "无法撤销：部分歌曲已有其他改动" = "Không hoàn tác được: một số bài hát này đã có thay đổi khác";
+"无法更新此来源" = "Không cập nhật được nguồn này";
+"无法检查更新" = "Không kiểm tra được bản cập nhật";
 "无法注册此来源" = "Không đăng ký được nguồn này";
 "无法添加" = "Không thể thêm";
 "无法确定歌手，不存入" = "Không rõ nghệ sĩ, không lưu";
@@ -1734,6 +1742,7 @@
 "无法连接上游源，未能查询：%@" = "Không kết nối được nguồn dữ liệu gốc, không truy vấn được: %@";
 "无法连接任何歌词源" = "Không kết nối được nguồn lời nào";
 "无法连接到服务" = "Không kết nối được dịch vụ";
+"无法连接到此地址" = "Không kết nối được URL này";
 "无法连接同步服务，网页上的状态未更新" = "Không thể kết nối máy chủ đồng bộ, trạng thái trên trang web không được cập nhật";
 "无法连接所依赖的上游源（网易云音乐 / QQ 音乐），本轮未能查询" = "Không kết nối được nguồn dữ liệu gốc mà nguồn này dựa vào (NetEase Cloud Music / QQ Music), vòng này không truy vấn được";
 "无源应答" = "Không nguồn nào phản hồi";
@@ -1848,12 +1857,15 @@
 "更新「%@」" = "Cập nhật “%@”";
 "更新与帮助" = "Cập nhật & trợ giúp";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Sau khi cập nhật, quyền cũ không còn hiệu lực. Trong Cài đặt hệ thống, xóa Lyrimuse bằng “−”, thêm lại bằng “+”, rồi bấm vào “Khởi động lại công cụ lời bài hát”";
+"更新地址" = "URL cập nhật";
+"更新地址上的脚本属于其他来源" = "Tập lệnh tại URL cập nhật thuộc về một nguồn khác";
 "更新备份" = "Cập nhật bản sao lưu";
 "更新失败" = "Cập nhật không thành công";
 "更新时间 新→旧" = "Cập nhật: mới→cũ";
 "更新时间 旧→新" = "Cập nhật: cũ→mới";
 "更新设置" = "Cài đặt cập nhật";
 "更早的记录尚未加载，这些行暂不编号" = "Lượt phát cũ hơn chưa được tải, nên tạm chưa đánh số các hàng này";
+"更高的请求频率" = "Tốc độ yêu cầu cao hơn";
 "替换" = "Thay thế";
 "替换前先备份原有歌词" = "Sao lưu lời hiện có trước khi thay";
 "替换并锁定" = "Thay và khóa";
@@ -1882,6 +1894,7 @@
 "有软件更新可用" = "Có bản cập nhật phần mềm";
 "服务器报错（5xx）：%@" = "Máy chủ báo lỗi (5xx): %@";
 "服务器设置 → 整合（Integrations） → Webhook → 新建 Webhook，选择要发送到的频道后拷贝 Webhook URL" = "Cài đặt máy chủ → Tích hợp (Integrations) → Webhook → Webhook mới, chọn kênh muốn gửi đến rồi sao chép URL Webhook";
+"服务器返回了错误（%@）" = "Máy chủ trả về lỗi (%@)";
 "服务器错误（HTTP 5xx），稍后重试通常可恢复" = "Lỗi máy chủ (HTTP 5xx), thử lại sau thường sẽ khắc phục được";
 "服务已限制请求频率" = "Dịch vụ đã giới hạn tốc độ";
 "服务拒绝了脚本的凭据" = "Dịch vụ đã từ chối thông tin đăng nhập của tập lệnh";
@@ -1971,6 +1984,7 @@
 "本机已记录 %@ 首" = "Đã lưu %@ lượt phát trên máy này";
 "本机或局域网" = "Máy Mac này hoặc mạng cục bộ";
 "本机或局域网主机须指定端口" = "Máy chủ trên máy Mac này hoặc trong mạng cục bộ phải ghi rõ cổng";
+"本机文件" = "Tệp cục bộ";
 "本机翻译所需的系统语言包" = "Gói ngôn ngữ hệ thống cần cho dịch trên máy";
 "本轮「%@」未应答，为避免误降级未作更换，可稍后重试" = "Lần này “%@” không phản hồi nên chưa thay đổi để tránh hạ cấp nhầm, hãy thử lại sau";
 "本轮候选明细已不可用" = "Chi tiết kết quả của lượt này không còn khả dụng";
@@ -1996,6 +2010,7 @@
 "来源" = "Nguồn";
 "来源 A→Z" = "Nguồn A→Z";
 "来源 Z→A" = "Nguồn Z→A";
+"来源地址" = "URL nguồn";
 "来源已选定：%@" = "Đã cố định nguồn: %@";
 "来自 Last.fm" = "Từ Last.fm";
 "来自 QQ 音乐" = "Từ QQ Music";
@@ -2243,12 +2258,14 @@
 "此为上限：窗口足够大时使用此字号，窗口缩小时文字随之缩小，以免超出窗口" = "Đây là mức tối đa: khi cửa sổ đủ lớn sẽ dùng cỡ chữ này, khi thu nhỏ cửa sổ chữ cũng nhỏ theo để không tràn ra ngoài";
 "此为手动修改前的最后一次自动评估" = "Đây là lần đánh giá tự động cuối cùng trước khi bạn sửa thủ công";
 "此后手动选定的歌曲不再自动锁定" = "Từ nay bài chọn thủ công sẽ không tự động khóa nữa";
+"此地址跳转到了其他主机" = "URL này chuyển hướng sang máy chủ khác";
 "此广告可跳过" = "Có thể bỏ qua quảng cáo này";
 "此广告暂不可跳过" = "Chưa thể bỏ qua quảng cáo này";
 "此文件不是 Lyrimuse 歌词来源脚本" = "Đây không phải tập lệnh nguồn lời bài hát của Lyrimuse";
 "此时段暂无记录" = "Không có Scrobble trong khoảng thời gian này";
 "此期间暂无收听记录" = "Không có lượt phát trong giai đoạn này";
 "此期间的歌曲排行中无该歌手的歌曲" = "Bảng xếp hạng bài hát kỳ này không có bài nào của nghệ sĩ này";
+"此次更新申请了更多权限" = "Bản cập nhật này yêu cầu thêm quyền";
 "此次请求耗时较长。如已出现系统对话框，请先处理；如未找到对话框，可直接在系统设置中手动开启" = "Yêu cầu này mất nhiều thời gian hơn bình thường. Nếu hộp thoại hệ thống đã xuất hiện, hãy xử lý hộp thoại đó trước; nếu không thấy, bạn có thể bật thủ công trong Cài đặt hệ thống";
 "此歌曲被标记为纯音乐" = "Bài hát này được đánh dấu là nhạc không lời";
 "此歌词无时间戳，无法随播放高亮或自动滚动" = "Lời này không có dấu thời gian, nên không thể tô sáng hoặc tự cuộn theo nhạc";
@@ -2500,6 +2517,7 @@
 "粗细" = "Độ đậm";
 "粘贴 API Key" = "Dán API Key";
 "粘贴 Shared Secret" = "Dán Shared Secret";
+"粘贴地址…" = "Dán URL…";
 "粤拼" = "Jyutping";
 "粤拼（Jyutping），如 你好 → nei5 hou2" = "Việt bính (Jyutping), ví dụ 你好 → nei5 hou2";
 "粤语" = "Tiếng Quảng Đông";
@@ -2550,6 +2568,7 @@
 "统一使用这份修正后的歌词？" = "Dùng lời đã sửa này cho tất cả các mục?";
 "统计" = "Thống kê";
 "统计与榜单" = "Thống kê & bảng xếp hạng";
+"继续" = "Tiếp tục";
 "继续即表示你已了解" = "Tiếp tục nghĩa là bạn đã đọc";
 "继续导出" = "Xuất";
 "继续播放" = "Tiếp tục";
@@ -2614,6 +2633,7 @@
 "脚本内存占用过高，已停止" = "Tập lệnh dùng quá nhiều bộ nhớ nên đã dừng";
 "脚本初始化出错" = "Đã xảy ra lỗi khi tải tập lệnh";
 "脚本及其存储的数据将从这台 Mac 上删除" = "Tập lệnh và dữ liệu do nó lưu sẽ bị xóa khỏi máy Mac này";
+"脚本地址" = "URL tập lệnh";
 "脚本存在语法错误" = "Tập lệnh có lỗi cú pháp";
 "脚本尚未完成配置" = "Tập lệnh còn thiếu cấu hình";
 "脚本尚未完成配置（地址或令牌），请按脚本说明填写" = "Tập lệnh còn thiếu cấu hình (địa chỉ hoặc token), hãy bổ sung theo hướng dẫn của tập lệnh";
@@ -2755,6 +2775,7 @@
 "访问令牌" = "Token truy cập";
 "访问令牌无效，同步服务拒绝了推送" = "Token truy cập không hợp lệ, máy chủ đồng bộ đã từ chối";
 "访问令牌（可选）" = "Token truy cập (tùy chọn)";
+"访问更多主机：%@" = "Truy cập thêm máy chủ: %@";
 "访问链接" = "Liên kết truy cập";
 "评估后未更换" = "Đã đánh giá, không thay thế";
 "评分时被排除的候选（如无时间戳、语言或时长不符），自动匹配不会选用；仍可预览和采用" = "Các kết quả bị loại khi chấm điểm (ví dụ: không có dấu thời gian, sai ngôn ngữ hoặc thời lượng). Tự động tìm sẽ không chọn chúng, nhưng bạn vẫn có thể xem trước và dùng";
@@ -3036,6 +3057,7 @@
 "选择左侧或表格中的其他条目，可与当前条目逐项对比" = "Chọn một mục khác ở bên trái hoặc trong bảng để so sánh với mục hiện tại";
 "选择左侧的设置分类" = "Chọn một mục cài đặt ở bên trái";
 "选择播放器" = "Chọn trình phát";
+"选择文件…" = "Chọn tệp…";
 "选择本机的歌词文件，预览后再决定是否采用" = "Chọn tệp lời trên máy, xem trước rồi quyết định có áp dụng không";
 "选择歌曲" = "Chọn bài hát";
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Chọn tệp lời, có thể chọn cùng lúc tệp bản dịch và phát âm cùng tên";

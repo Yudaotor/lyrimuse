@@ -1227,6 +1227,8 @@ func runSettingsInteractionTests() {
         expectEqual(D(path: "/labs"), .labs, "设置深链: 实验室总览页")
         expectEqual(D(path: "/labs/lyric-plugins"), .lyricPlugins(.list), "设置深链: 自定义歌词来源列表页")
         expectEqual(D(path: "/labs/lyric-plugins/add"), .lyricPlugins(.add), "设置深链: 自定义歌词来源添加面板")
+        expectEqual(D(path: "/labs/lyric-plugins/add-url"), .lyricPlugins(.addAddress), "设置深链: 自定义歌词来源粘贴地址的面板,不带地址")
+        expectEqual(SettingsDeepLink.pagePath(of: "/labs/lyric-plugins/add-url"), "/labs/lyric-plugins/add-url", "设置深链: 粘贴地址那一段不当成分段剥掉")
         expectEqual(D(path: "/labs/lyric-plugins/com.example.lyrics"), .lyricPlugins(.detail(id: "com.example.lyrics")),
                     "设置深链: 自定义歌词来源详情面板")
         expectEqual(D(path: "/labs/lyric-plugins/nodot"), nil, "设置深链: 不像插件 id 的段 → nil")

@@ -172,12 +172,13 @@ struct LyricPluginsPage: View {
                LyricPluginSource.maxEnabled.formatted())
     }
 
+    /// 「添加…」点开两条路:选本机文件,或粘贴一个地址。
     private var addButton: some View {
-        Button(L10n.t("添加…")) { store.chooseFile() }
-            .controlSize(.small)
-            .settingsGlassButtons()
-            .buttonBorderShape(.capsule)
-            .disabled(!store.canAdd)
+        SettingsGlassActionMenu(title: L10n.t("添加…"), entries: [
+            .action(L10n.t("选择文件…")) { store.chooseFile() },
+            .action(L10n.t("粘贴地址…")) { store.pasteAddress() },
+        ])
+        .disabled(!store.canAdd)
     }
 
     private func bannerRow(_ banner: LyricPluginBanner) -> some View {
@@ -281,6 +282,9 @@ private struct LyricPluginRow: View {
         .contentShape(Rectangle())
         .onTapGesture { store.pendingSheet = .detail(plugin.id) }
         .contextMenu {
+            if store.canCheckForUpdate(plugin) {
+                Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }
+            }
             Button(L10n.t("在访达中显示")) { store.revealInFinder(plugin) }
             Button(L10n.t("删除…"), role: .destructive) { store.requestDelete(plugin.id) }
         }
@@ -326,6 +330,8 @@ private struct LyricPluginStateLine: View {
 
 // MARK: - 添加 / 更新面板
 
+/// 添加、更新共用的面板。脚本内容有三条来路(本机文件、粘贴的地址、检查更新),取到之后都走同一套:plugin-validate、
+/// 预览、确认,用户按了主按钮才写入。检查更新取到的新内容没有多要东西时不用重新勾选(14 章决策 259)。
 struct LyricPluginAddSheet: View {
     let request: LyricPluginAddRequest
     @ObservedObject private var store = LyricPluginStore.shared
@@ -333,8 +339,19 @@ struct LyricPluginAddSheet: View {
     @State private var phase: Phase = .checking
     @State private var acknowledged = false
     @State private var installError = false
+    @State private var address = ""
+    @State private var addressProblem: LyricPluginFetchFailure?
+    @State private var payload: LyricPluginPayload?
+    @State private var download: Task<Void, Never>?
 
     enum Phase: Equatable {
+        /// 粘贴地址:等用户填。
+        case addressInput
+        /// 下载中 / 检查更新中。
+        case fetching
+        /// 检查更新没取到。
+        case fetchFailed(LyricPluginFetchFailure)
+        case upToDate
         case checking
         case validated(LyricPluginValidation)
         case couldNotRun
@@ -344,34 +361,57 @@ struct LyricPluginAddSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             switch phase {
-            case .checking:
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(L10n.t("检查中…")).foregroundStyle(.secondary)
+            case .addressInput:
+                addressBody(busy: false)
+            case .fetching:
+                if request.origin == .address {
+                    addressBody(busy: true)
+                } else {
+                    progress(L10n.t("正在检查更新…"))
+                    buttons(primary: nil)
                 }
-                .frame(maxWidth: .infinity, minHeight: 80)
+            case .fetchFailed(let failure):
+                LyricPluginProblemBox(title: L10n.t("无法检查更新"), subtitle: LyricPluginText.fetchFailure(failure), code: nil, detail: nil)
+                buttons(primary: nil)
+            case .upToDate:
+                upToDateBox
+                buttons(primary: nil)
+            case .checking:
+                progress(L10n.t("检查中…"))
                 buttons(primary: nil)
             case .couldNotRun:
-                LyricPluginProblemBox(title: L10n.t("暂时无法添加脚本"), subtitle: nil, code: nil, detail: nil)
+                LyricPluginProblemBox(title: request.isUpdateCheck ? L10n.t("无法检查更新") : L10n.t("暂时无法添加脚本"),
+                                      subtitle: nil, code: nil, detail: nil)
                 buttons(primary: nil, reselect: true)
             case .validated(let validation):
-                if validation.ok, let manifest = validation.manifest {
-                    readyBody(validation, manifest: manifest)
-                } else {
-                    let failure = LyricPluginValidationText.failure(validation)
-                    LyricPluginProblemBox(title: failure.title, subtitle: failure.subtitle, code: failure.code, detail: failure.detail)
-                    buttons(primary: nil, reselect: !validation.isHostProblem)
-                }
+                validatedBody(validation)
             }
         }
         .padding(20)
         .frame(width: 480)
-        .task(id: request.id) { await check() }
+        .task(id: request.id) { await start() }
+        .onDisappear {
+            download?.cancel()
+            store.discard(payload)
+        }
     }
 
+    private var isBusy: Bool { phase == .checking || phase == .fetching }
+
+    /// 检查更新时是那个装着的来源;别的来路是校验出来的 id 对上的那个(已装 = 更新)。
     private var existing: InstalledLyricPlugin? {
+        if case .update(let id, _) = request.origin { return store.installed.first { $0.id == id } }
         guard case .validated(let v) = phase, let id = v.manifest?.id else { return nil }
         return store.installed.first { $0.id == id }
+    }
+
+    /// 标题下那一行:文件名,或者内容取自的地址。
+    private var sourceLine: String? {
+        switch request.origin {
+        case .file(let url, _): return url.lastPathComponent
+        case .address: return payload?.sourceURL
+        case .update(_, let feed): return feed?.lastPathComponent ?? existing.flatMap { LyricPluginUpdate.address(meta: $0.meta) }
+        }
     }
 
     private var header: some View {
@@ -380,19 +420,111 @@ struct LyricPluginAddSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(existing.map { String(format: L10n.t("更新「%@」"), $0.displayName) } ?? L10n.t("添加自定义歌词来源"))
                     .font(.system(size: 15, weight: .semibold))
-                Text(verbatim: request.file.lastPathComponent)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                if let sourceLine {
+                    Text(verbatim: sourceLine)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
             }
         }
     }
 
+    private func progress(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small)
+            Text(text).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 80)
+    }
+
+    private var upToDateBox: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            Text(L10n.t("已是最新版本"))
+            if let version = existing?.meta?.version, !version.isEmpty {
+                Text(verbatim: version).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+        .font(.system(size: 13))
+        .frame(maxWidth: .infinity, minHeight: 60)
+    }
+
+    /// 粘贴地址那一步。占位文字是中性的示例写法,面板里不出现任何真实地址。
     @ViewBuilder
-    private func readyBody(_ validation: LyricPluginValidation, manifest: LyricPluginManifest) -> some View {
+    private func addressBody(busy: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L10n.t("脚本地址"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+            TextField(text: $address, prompt: Text(verbatim: "https://example.com/source.js")) { Text(L10n.t("脚本地址")) }
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
+                .disabled(busy)
+                .onSubmit { startDownload() }
+                .accessibilityIdentifier("lyric-plugin-address")
+            if let addressProblem {
+                Text(LyricPluginText.fetchFailure(addressProblem))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+
+        HStack(spacing: 8) {
+            if busy {
+                ProgressView().controlSize(.small)
+                Text(L10n.t("下载中…")).font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button(L10n.t("取消")) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            Button(L10n.t("继续")) { startDownload() }
+                .keyboardShortcut(.defaultAction)
+                .disabled(busy || address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .settingsGlassButtons(inSheet: true)
+    }
+
+    @ViewBuilder
+    private func validatedBody(_ validation: LyricPluginValidation) -> some View {
+        if case .update(let id, _) = request.origin {
+            switch LyricPluginUpdate.outcome(installedID: id, meta: existing?.meta, validation: validation) {
+            case .upToDate:
+                upToDateBox
+                buttons(primary: nil)
+            case .differentSource:
+                LyricPluginProblemBox(title: L10n.t("无法更新此来源"), subtitle: L10n.t("更新地址上的脚本属于其他来源"), code: nil, detail: nil)
+                buttons(primary: nil)
+            case .invalid:
+                failedBody(validation)
+            case .ready(let diff):
+                if let manifest = validation.manifest { readyBody(validation, manifest: manifest, diff: diff) }
+            }
+        } else if validation.ok, let manifest = validation.manifest {
+            readyBody(validation, manifest: manifest, diff: nil)
+        } else {
+            failedBody(validation)
+        }
+    }
+
+    @ViewBuilder
+    private func failedBody(_ validation: LyricPluginValidation) -> some View {
+        let failure = LyricPluginValidationText.failure(validation)
+        LyricPluginProblemBox(title: failure.title, subtitle: failure.subtitle, code: failure.code, detail: failure.detail)
+        buttons(primary: nil, reselect: !validation.isHostProblem)
+    }
+
+    /// `diff` 只有检查更新时有:新清单比确认过的多要了什么。不空才出那张清单和勾选;别的来路一律要勾选。
+    @ViewBuilder
+    private func readyBody(_ validation: LyricPluginValidation, manifest: LyricPluginManifest, diff: LyricPluginUpdateDiff?) -> some View {
         let old = existing
         let oldHosts = Set(old?.meta?.hosts ?? [])
+        let needsConsent = diff?.needsConsent ?? true
         VStack(alignment: .leading, spacing: 6) {
             Text(L10n.t("此脚本将访问以下主机"))
                 .font(.system(size: 11.5))
@@ -427,9 +559,12 @@ struct LyricPluginAddSheet: View {
             .fixedSize(horizontal: false, vertical: true)
         }
 
-        VStack(alignment: .leading, spacing: 8) {
+        if let diff, diff.needsConsent {
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(LyricPluginText.consentLines, id: \.self) { line in
+                Text(L10n.t("此次更新申请了更多权限"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.orange)
+                ForEach(LyricPluginText.updateDiff(diff, manifest: manifest), id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(verbatim: "•").foregroundStyle(.secondary)
                         Text(line).fixedSize(horizontal: false, vertical: true)
@@ -437,13 +572,30 @@ struct LyricPluginAddSheet: View {
                 }
             }
             .font(.system(size: 12))
-            Toggle(L10n.t("我已了解以上内容，并自行承担添加和使用此脚本的责任"), isOn: $acknowledged)
-                .toggleStyle(.checkbox)
-                .font(.system(size: 12, weight: .medium))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .settingsCardBackground(cornerRadius: 12, inSheet: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+
+        if needsConsent {
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(LyricPluginText.consentLines, id: \.self) { line in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(verbatim: "•").foregroundStyle(.secondary)
+                            Text(line).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .font(.system(size: 12))
+                Toggle(L10n.t("我已了解以上内容，并自行承担添加和使用此脚本的责任"), isOn: $acknowledged)
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 12, weight: .medium))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
 
         if installError {
             Text(L10n.t("无法注册此来源"))
@@ -451,7 +603,7 @@ struct LyricPluginAddSheet: View {
                 .foregroundStyle(.red)
         }
         buttons(primary: old == nil ? L10n.t("添加") : L10n.t("立即更新"),
-                enabled: acknowledged) { install(validation) }
+                enabled: !needsConsent || acknowledged) { install(validation) }
     }
 
     private func facts(_ validation: LyricPluginValidation, manifest: LyricPluginManifest, old: InstalledLyricPlugin?) -> [LyricPluginFacts.Row] {
@@ -480,14 +632,17 @@ struct LyricPluginAddSheet: View {
         return rows
     }
 
+    /// 没有主按钮时只有一颗收起面板的按钮。`reselect`:给一条回头路,本机文件重新选,粘贴的地址回到输入框。
     @ViewBuilder
     private func buttons(primary: String?, reselect: Bool = false, enabled: Bool = true, action: @escaping () -> Void = {}) -> some View {
         HStack {
-            if reselect {
+            if reselect, case .file = request.origin {
                 Button(L10n.t("重新选择…")) {
                     dismiss()
                     store.chooseFile(force: true)
                 }
+            } else if reselect, request.origin == .address {
+                Button(L10n.t("返回")) { backToAddress() }
             }
             Spacer()
             if let primary {
@@ -497,30 +652,145 @@ struct LyricPluginAddSheet: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(!enabled)
             } else {
-                Button(phase == .checking ? L10n.t("取消") : L10n.t("好")) { dismiss() }
+                Button(isBusy ? L10n.t("取消") : L10n.t("好")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
         }
         .settingsGlassButtons(inSheet: true)
     }
 
-    private func check() async {
+    // MARK: 流程
+
+    private func start() async {
         acknowledged = false
         installError = false
-        if let given = request.validation {
-            phase = .validated(given)
-            return
+        setPayload(nil)
+        switch request.origin {
+        case .file(let url, let sourceURL):
+            if let given = request.validation {
+                phase = .validated(given)
+                return
+            }
+            phase = .checking
+            await validate(url, sourceURL: sourceURL)
+        case .address:
+            addressProblem = nil
+            phase = .addressInput
+        case .update(let id, let feed):
+            await checkForUpdate(id: id, feed: feed)
         }
-        phase = .checking
-        switch await LyricPluginEngine.validate(request.file) {
+    }
+
+    private func setPayload(_ next: LyricPluginPayload?) {
+        store.discard(payload)
+        payload = next
+    }
+
+    private func validate(_ file: URL, sourceURL: String?) async {
+        switch await LyricPluginEngine.validate(file, sourceURL: sourceURL) {
         case .success(let validation): phase = .validated(validation)
         case .failure: phase = .couldNotRun
         }
     }
 
+    /// 取到的内容落成临时文件再核对;`recorded` 是装上后要记的来源地址,`known` 是核对时带给引擎的那个。
+    private func validateFetched(_ data: Data, recorded: String?, known: String?) async {
+        guard !Task.isCancelled else { return }
+        guard let next = store.scratch(data, sourceURL: recorded) else {
+            phase = .couldNotRun
+            return
+        }
+        setPayload(next)
+        if let given = request.validation {
+            phase = .validated(given)
+            return
+        }
+        phase = .checking
+        await validate(next.file, sourceURL: known)
+        // 面板在核对期间关掉了:临时文件这时才能收。
+        if Task.isCancelled { setPayload(nil) }
+    }
+
+    private func startDownload() {
+        guard phase == .addressInput else { return }
+        let url: URL
+        switch LyricPluginAddress.parse(address) {
+        case .failure(.notHTTPS):
+            addressProblem = .notHTTPS
+            return
+        case .failure(.malformed):
+            addressProblem = .malformed
+            return
+        case .success(let parsed):
+            url = parsed
+        }
+        addressProblem = nil
+        phase = .fetching
+        let fetcher = store.fetcher
+        download = Task {
+            let result = await fetcher.fetch(url, purpose: .add)
+            guard !Task.isCancelled, phase == .fetching else { return }
+            switch result {
+            case .failure(let failure):
+                addressProblem = failure
+                phase = .addressInput
+            case .success(let data):
+                await validateFetched(data, recorded: url.absoluteString, known: url.absoluteString)
+            }
+        }
+    }
+
+    private func backToAddress() {
+        setPayload(nil)
+        acknowledged = false
+        installError = false
+        phase = .addressInput
+    }
+
+    private func checkForUpdate(id: String, feed: URL?) async {
+        guard let plugin = store.installed.first(where: { $0.id == id }) else {
+            phase = .fetchFailed(.unreachable)
+            return
+        }
+        phase = .fetching
+        let fetched: Result<Data, LyricPluginFetchFailure>
+        if let feed {
+            fetched = Self.readFeed(feed)
+        } else if let address = LyricPluginUpdate.address(meta: plugin.meta) {
+            fetched = await store.fetcher.fetch(address, purpose: .update)
+        } else {
+            fetched = .failure(.malformed)
+        }
+        switch fetched {
+        case .failure(let failure):
+            phase = .fetchFailed(failure)
+        case .success(let data):
+            if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) {
+                phase = .upToDate
+            } else {
+                await validateFetched(data, recorded: nil, known: plugin.meta?.sourceURL)
+            }
+        }
+    }
+
+    /// 调试深链喂的本机文件,当成取到的新内容;大小上限同下载。
+    private static func readFeed(_ file: URL) -> Result<Data, LyricPluginFetchFailure> {
+        guard let data = FileIO.read(file) else { return .failure(.unreachable) }
+        return data.count > LyricPluginFetcher.maxBytes ? .failure(.tooLarge) : .success(data)
+    }
+
     private func install(_ validation: LyricPluginValidation) {
         do {
-            try store.install(file: request.file, validation: validation)
+            switch request.origin {
+            case .file(let url, _):
+                try store.install(script: Data(contentsOf: url), validation: validation)
+            case .address:
+                guard let payload else { throw LyricPluginInstallError.notValidated }
+                try store.install(script: payload.data, validation: validation, sourceURL: payload.sourceURL)
+            case .update:
+                guard let payload else { throw LyricPluginInstallError.notValidated }
+                try store.install(script: payload.data, validation: validation, fromUpdateCheck: true)
+            }
             dismiss()
         } catch {
             installError = true
@@ -735,7 +1005,46 @@ struct LyricPluginDetailSheet: View {
         if let date = plugin.meta?.installedDate {
             rows.append(.init(label: L10n.t("添加时间"), value: date.formatted(date: .numeric, time: .omitted)))
         }
+        rows += sourceRows(plugin)
         return rows
+    }
+
+    /// 「来源地址」:粘贴地址装的写那个地址,本机文件装的写「本机文件」;清单另给了更新地址时多一行「更新地址」。
+    /// 「检查更新」跟在取更新的那个地址后面,两样都没有时不出。
+    private func sourceRows(_ plugin: InstalledLyricPlugin) -> [LyricPluginFacts.Row] {
+        let source = plugin.meta?.sourceURL?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let update = LyricPluginUpdate.address(meta: plugin.meta)
+        var rows: [LyricPluginFacts.Row] = []
+        if source.isEmpty {
+            rows.append(.init(label: L10n.t("来源地址"), value: L10n.t("本机文件")))
+        } else {
+            rows.append(.init(label: L10n.t("来源地址"), value: "", content: AnyView(addressValue(source, plugin: update == source ? plugin : nil))))
+        }
+        if let update, update != source {
+            rows.append(.init(label: L10n.t("更新地址"), value: "", content: AnyView(addressValue(update, plugin: plugin))))
+        }
+        return rows
+    }
+
+    /// 一个地址;`plugin` 给了就在后面跟一颗「检查更新」。
+    private func addressValue(_ address: String, plugin: InstalledLyricPlugin?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: address)
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+                .help(address)
+            Spacer(minLength: 0)
+            if let plugin {
+                Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }
+                    .controlSize(.small)
+                    .settingsGlassButtons(inSheet: true)
+                    .buttonBorderShape(.capsule)
+                    .fixedSize()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
