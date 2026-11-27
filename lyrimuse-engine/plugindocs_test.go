@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,8 +16,10 @@ import (
 )
 
 // docs/plugins 下的类型声明(lyrimuse-plugin.d.ts)和几份文档跟引擎对得上:声明里清单、查询、条目、歌词结果、错误码的
-// 名字跟引擎实际读写的一一对应,引擎多一个、声明多一个都红;文档里的站内链接都指得到东西。ctx 那一半对着真的运行时
-// 核,在 internal/pluginhost 的 TestTypeDeclarationMatchesTheScriptAPI。
+// 名字跟引擎实际读写的一一对应,引擎多一个、声明多一个都红;文档里的站内链接都指得到东西。ctx 那一半分两步:
+// internal/pluginhost 的 TestScriptAPISurfaceMatchesTheRecordedList 拿真的运行时核一份记录(它的 testdata/script-api.json),
+// 这里的 TestPluginTypeDeclarationMatchesTheScriptAPI 拿同一份记录核声明。声明在模块目录之外,只有主包的测试读它:
+// 提交校验按「哪些测试读了改过的模块外文件」挑测试时只看主包(scripts/go-test-plan.py)。
 
 const (
 	pluginDocsDir      = "../docs/plugins"
@@ -244,6 +247,22 @@ func TestPluginTypeDeclarationMatchesTheWireShapes(t *testing.T) {
 	}
 	wantSameNames(t, "MatchReason 的取值", pluginDeclLiterals(t, decl, "MatchReason"),
 		[]string{gateReasonTitle, gateReasonArtist, gateReasonVersion, gateReasonLanguage, gateReasonDuration, "invalid"})
+}
+
+// 声明里 ctx 那一半(ctx 的成员、它交回的各个对象、几组选项)跟运行时的记录一样。记录由 internal/pluginhost 的测试对着
+// 真的运行时守着。
+func TestPluginTypeDeclarationMatchesTheScriptAPI(t *testing.T) {
+	decl := pluginTypeDecl(t)
+	var recorded map[string][]string
+	if err := json.Unmarshal([]byte(readSource(t, "internal/pluginhost/testdata/script-api.json")), &recorded); err != nil {
+		t.Fatal(err)
+	}
+	if len(recorded) == 0 {
+		t.Fatal("运行时的记录是空的")
+	}
+	for name, names := range recorded {
+		wantSameNames(t, name+" 的成员", pluginDeclFields(t, decl, name), names)
+	}
 }
 
 // 声明里的错误码跟协议目录(protocol.json)和 plugin-host 认的一样:ctx.error 的代码、host/* 被拒时的 reason、limit。

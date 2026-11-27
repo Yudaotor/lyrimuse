@@ -1,23 +1,26 @@
 package pluginhost
 
 import (
+	"encoding/json"
 	"os"
-	"slices"
+	"reflect"
 	"testing"
-
-	"github.com/Yudaotor/lyrimuse/lyrimuse-engine/internal/tsdecl"
 )
 
-// 类型声明(docs/plugins/lyrimuse-plugin.d.ts)里 ctx 那一半跟真的运行时对得上:脚本在一次调用里把 ctx 和它交回的各个
-// 对象上的成员名、ctx.fetch / ctx.storage.set / ctx.zlib.inflate 实际读的选项名报回来,逐个接口跟声明比,运行时多一个、
-// 声明多一个都红。清单、查询、结果、错误码那一半在引擎主包的 TestPluginTypeDeclaration*。
-func TestTypeDeclarationMatchesTheScriptAPI(t *testing.T) {
+// testdata/script-api.json 记着脚本接口里 ctx 那一半在运行时的样子:接口名 → 成员名(排好序)。这里让一个脚本在一次调用
+// 里把 ctx 和它交回的各个对象上的成员名、ctx.fetch / ctx.storage.set / ctx.zlib.inflate 实际读的选项名报回来,跟这份
+// 记录逐项比,多一个少一个都红。引擎主包的 TestPluginTypeDeclarationMatchesTheScriptAPI 拿同一份记录去核类型声明
+// (docs/plugins/lyrimuse-plugin.d.ts):运行时变了,先改这份记录,那一条接着要求改声明。
+func TestScriptAPISurfaceMatchesTheRecordedList(t *testing.T) {
 	t.Parallel()
-	raw, err := os.ReadFile("../../../docs/plugins/lyrimuse-plugin.d.ts")
+	raw, err := os.ReadFile("testdata/script-api.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	decl := string(raw)
+	var recorded map[string][]string
+	if err := json.Unmarshal(raw, &recorded); err != nil {
+		t.Fatal(err)
+	}
 
 	h := startInProcess(t, nil)
 	h.ready(valuePlugin(map[string]string{"x": `
@@ -59,21 +62,25 @@ func TestTypeDeclarationMatchesTheScriptAPI(t *testing.T) {
 	h.reply(h.hostRequest("host/storage.set"), message{})
 	surface, _ := h.value(id).(message)
 
-	if len(surface) == 0 {
+	actual := map[string][]string{}
+	for name, got := range surface {
+		names := []string{}
+		for _, v := range got.([]any) {
+			names = append(names, v.(string))
+		}
+		actual[name] = names
+	}
+	if len(actual) == 0 {
 		t.Fatal("脚本没把接口的成员名报回来")
 	}
-	for name, got := range surface {
-		declared, ok := tsdecl.FieldNames(decl, name)
-		if !ok {
-			t.Errorf("类型声明里没有 export interface %s", name)
-			continue
+	for name := range recorded {
+		if _, reported := actual[name]; !reported {
+			t.Errorf("记录里的 %s 这条测试没有核到", name)
 		}
-		var actual []string
-		for _, v := range got.([]any) {
-			actual = append(actual, v.(string))
-		}
-		if len(actual) == 0 || !slices.Equal(declared, actual) {
-			t.Errorf("%s 对不上:\n类型声明:%v\n运行时:  %v", name, declared, actual)
+	}
+	for name, names := range actual {
+		if len(names) == 0 || !reflect.DeepEqual(recorded[name], names) {
+			t.Errorf("%s 跟 testdata/script-api.json 对不上:\n记录:  %v\n运行时:%v", name, recorded[name], names)
 		}
 	}
 }

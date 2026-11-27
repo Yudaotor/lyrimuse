@@ -1,0 +1,18 @@
+{
+  "Context": ["deadline", "error", "fetch", "host", "log", "match", "query", "signal", "storage", "xml", "zlib"],
+  "FetchInit": ["body", "headers", "method", "query", "redirect", "responseType", "signal", "timeoutMs"],
+  "FetchResponse": ["body", "headers", "redirected", "status", "url"],
+  "HostError": ["code", "data", "limit", "name", "reason", "retryAfterMs"],
+  "HostInfo": ["apiVersion", "experimental", "features", "version"],
+  "InflateOptions": ["format", "maxBytes"],
+  "KeyValueStorage": ["delete", "get", "keys", "set"],
+  "MatchVerdict": ["accepted", "item", "reason"],
+  "PluginError": ["code", "name"],
+  "ResponseHeaders": ["entries", "get", "getSetCookie", "has"],
+  "StorageSetOptions": ["ttlSecs"],
+  "Xml": ["parse"],
+  "XmlAttribute": ["name", "value"],
+  "XmlDocument": ["documentElement", "getElementsByTagName"],
+  "XmlElement": ["attributes", "children", "getAttribute", "getElementsByTagName", "localName", "tagName", "textContent"],
+  "Zlib": ["inflate"]
+}
