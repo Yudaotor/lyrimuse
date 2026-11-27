@@ -171,9 +171,25 @@ public enum SeratoTrackStart {
 
     // MARK: 按播放的时刻
 
-    /// 它的运行日志(glog 指向当前那份的链接)。
-    public static var logPath: String {
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/_Serato_/Logs/DJ.INFO").path
+    /// 它的运行日志目录。
+    public static var logDirectory: String {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/_Serato_/Logs").path
+    }
+
+    /// glog 指向当前那份日志的链接:只指向最后启动的那个 Serato(Lite、Pro 能同时开,各写各的)。
+    public static var logPath: String { logDirectory + "/DJ.INFO" }
+
+    /// 在跑的几个 Serato 各自的日志:目录里 `<启动时刻>.<pid>.log`,每个在跑的 pid 取启动时刻最晚的那份(pid 会被重用);
+    /// 一份都对不上时用 `DJ.INFO`。纯函数,selftest 覆盖。
+    public static func liveLogNames(_ names: [String], pids: [Int32]) -> [String] {
+        let picked = pids.compactMap { pid in names.filter { $0.hasSuffix(".\(pid).log") }.max() }
+        return picked.isEmpty ? ["DJ.INFO"] : Array(Set(picked)).sorted()
+    }
+
+    /// 在跑的几个 Serato 各自的日志路径(`liveLogNames`)。会读目录,别在主线程调。
+    public static func liveLogPaths(pids: [Int32], directory: String = SeratoTrackStart.logDirectory) -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory)) ?? []
+        return liveLogNames(names, pids: pids).map { directory + "/" + $0 }
     }
 
     /// 日志只读末尾这么多字节。
@@ -206,14 +222,19 @@ public enum SeratoTrackStart {
         return ("/" + path.drop { $0 == "/" }, base.addingTimeInterval(TimeInterval(micros) / 1_000_000))
     }
 
-    private static let logCache = OSAllocatedUnfairLock<(stamp: [Int64], writes: [(path: String, at: Date)])?>(initialState: nil)
+    private static let logCache = OSAllocatedUnfairLock<[String: (stamp: [Int64], writes: [(path: String, at: Date)])]>(initialState: [:])
+
+    /// 几份日志末尾里所有写元数据的行,按时刻排。读不到的那份算空。会读盘,别在主线程调。
+    public static func metadataWrites(logPaths: [String]) -> [(path: String, at: Date)] {
+        logPaths.flatMap { metadataWrites(logPath: $0) }.sorted { $0.at < $1.at }
+    }
 
     /// 日志末尾里所有写元数据的行(按日志顺序)。日志大小、修改时刻没变时用上一次的结果。读不到为空。会读盘,别在主线程调。
     public static func metadataWrites(logPath: String = SeratoTrackStart.logPath) -> [(path: String, at: Date)] {
         var info = stat()
         guard stat(logPath, &info) == 0 else { return [] }
         let stamp = [Int64(info.st_size), Int64(info.st_mtimespec.tv_sec), Int64(info.st_mtimespec.tv_nsec), Int64(info.st_ino)]
-        if let hit = logCache.withLock({ $0 }), hit.stamp == stamp { return hit.writes }
+        if let hit = logCache.withLock({ $0[logPath] }), hit.stamp == stamp { return hit.writes }
         guard let handle = FileHandle(forReadingAtPath: logPath) else { return [] }
         defer { try? handle.close() }
         let size = UInt64(max(0, info.st_size))
@@ -222,7 +243,10 @@ public enum SeratoTrackStart {
         var lines = String(decoding: data, as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: true)
         if from > 0, !lines.isEmpty { lines.removeFirst() }
         let writes = lines.compactMap { metadataWrite(line: $0) }
-        logCache.withLock { $0 = (stamp, writes) }
+        logCache.withLock { cache in
+            if cache.count >= 4 { cache.removeAll() }
+            cache[logPath] = (stamp, writes)
+        }
         return writes
     }
 

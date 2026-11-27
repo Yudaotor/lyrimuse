@@ -393,6 +393,27 @@ func runSeratoTests() {
         ].map { T.metadataWrite(line: $0[...], timeZone: shanghai) == nil }, [true, true, true, true],
                     "Serato 日志: 载入时的写元数据、别的行、不是 I 级、时刻不全的不认")
 
+        // Lite、Pro 同时开时各写各的日志,DJ.INFO 只指向后启动的那个。
+        let logNames = ["20261124-150702.78576.log", "20261126-215251.96564.log", "20261127-100756.92861.log",
+                        "20260101-000000.92861.log", "DJ.INFO"]
+        expectEqual([T.liveLogNames(logNames, pids: [92861, 96564]), T.liveLogNames(logNames, pids: [92861]),
+                     T.liveLogNames(logNames, pids: [123]), T.liveLogNames(logNames, pids: [])],
+                    [["20261126-215251.96564.log", "20261127-100756.92861.log"], ["20261127-100756.92861.log"], ["DJ.INFO"], ["DJ.INFO"]],
+                    "Serato 日志: 每个在跑的 Serato 取它 pid 最新的那份;都对不上用 DJ.INFO")
+        do {
+            let logDir = FileManager.default.temporaryDirectory.appendingPathComponent("serato-logs-\(getpid())-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: logDir, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: logDir) }
+            let marker = "] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for file://"
+            let liteLog = logDir.appendingPathComponent("20261126-215251.96564.log").path
+            let proLog = logDir.appendingPathComponent("20261127-100756.92861.log").path
+            try? "I20261127 10:20:05.000000 1 :0\(marker)/m/lite.mp3\n".write(toFile: liteLog, atomically: true, encoding: .utf8)
+            try? "I20261127 10:20:01.000000 1 :0\(marker)/m/pro.mp3\n".write(toFile: proLog, atomically: true, encoding: .utf8)
+            let paths = T.liveLogPaths(pids: [92861, 96564], directory: logDir.path)
+            expectEqual(T.metadataWrites(logPaths: paths).map(\.path), ["/m/pro.mp3", "/m/lite.mp3"],
+                        "Serato 日志: 两个 Serato 的日志都读,按时刻排")
+        }
+
         // 按播放的时刻:第三轮真机,载入 712、分析完写一次 712.9、按播放 747.662(库里先写 747、下一秒又写 748)。
         let cover = "/m/cover.mp3"
         let r3: Int64 = 1_795_503_700
@@ -485,40 +506,40 @@ func runSeratoTests() {
                 sqlite3_close(handle)
             }
         }
-        expectEqual(S.read(now: at, databasePath: path, logPath: log) == nil, true, "Serato 起播: 只载入不出快照")
+        expectEqual(S.read(now: at, databasePath: path, logPaths: { [log] }) == nil, true, "Serato 起播: 只载入不出快照")
         exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 3) WHERE id = 30")
         appendLog(logLine(at.addingTimeInterval(2.7), track))
-        let first = S.read(now: at.addingTimeInterval(5), databasePath: path, logPath: log)
+        let first = S.read(now: at.addingTimeInterval(5), databasePath: path, logPaths: { [log] })
         expectEqual(first.map { ($0.elapsedTime! * 1000).rounded() }, 6400,
                     "Serato 起播: 位置 = 网格起点 4 秒 + 日志里按播放(2.7)往前挪固定滞后 0.1 秒至今")
         gridFile(9.0)
-        expectEqual(S.read(now: at.addingTimeInterval(6), databasePath: path, logPath: log).map { ($0.elapsedTime! * 1000).rounded() }, 7400,
+        expectEqual(S.read(now: at.addingTimeInterval(6), databasePath: path, logPaths: { [log] }).map { ($0.elapsedTime! * 1000).rounded() }, 7400,
                     "Serato 起播: 起播点定下后文件标签再改不跟着变")
 
         // 第二首:日志还没落盘先按库里那一秒,窗口内落盘了换上;过了窗口才落盘的不换。
         exec("INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
              + "portable_id, dj_play_count, asset_id) VALUES (302, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 20), -1, 1, 2, "
              + "'Users/me/late.mp3', 0, 31)")
-        expectEqual(S.read(now: at.addingTimeInterval(21), databasePath: path, logPath: log)?.title, "Grid", "Serato 起播: 另一台只载入不抢")
-        _ = S.read(now: at.addingTimeInterval(29), databasePath: path, logPath: log)
+        expectEqual(S.read(now: at.addingTimeInterval(21), databasePath: path, logPaths: { [log] })?.title, "Grid", "Serato 起播: 另一台只载入不抢")
+        _ = S.read(now: at.addingTimeInterval(29), databasePath: path, logPaths: { [log] })
         exec("UPDATE asset SET dj_play_count = 1, time_modified = \(t0 + 31) WHERE id = 31")
-        let unlogged = S.read(now: at.addingTimeInterval(32), databasePath: path, logPath: log)
+        let unlogged = S.read(now: at.addingTimeInterval(32), databasePath: path, logPaths: { [log] })
         expectEqual([unlogged?.title, unlogged.map { String(format: "%.1f", $0.elapsedTime!) }], ["Late", "0.5"],
                     "Serato 起播: 日志里还没有那一行,按库里改写的那一秒")
         appendLog(logLine(at.addingTimeInterval(30.4), "/Users/me/late.mp3"))
-        expectEqual(S.read(now: at.addingTimeInterval(40), databasePath: path, logPath: log).map { String(format: "%.1f", $0.elapsedTime!) }, "9.7",
+        expectEqual(S.read(now: at.addingTimeInterval(40), databasePath: path, logPaths: { [log] }).map { String(format: "%.1f", $0.elapsedTime!) }, "9.7",
                     "Serato 起播: 窗口内日志落盘了,换成按播放那一行的时刻减固定滞后")
         exec("UPDATE history_entry SET end_time = \(t0 + 50) WHERE id = 302")
         exec("INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
              + "portable_id, dj_play_count, asset_id) VALUES (303, 1, '2', 'Late', 'Lyrimuse测试 Serato', '', 240000, \(t0 + 50), -1, 1, 2, "
              + "'Users/me/late.mp3', 1, 31)")
-        _ = S.read(now: at.addingTimeInterval(51), databasePath: path, logPath: log)
-        _ = S.read(now: at.addingTimeInterval(59), databasePath: path, logPath: log)
+        _ = S.read(now: at.addingTimeInterval(51), databasePath: path, logPaths: { [log] })
+        _ = S.read(now: at.addingTimeInterval(59), databasePath: path, logPaths: { [log] })
         exec("UPDATE asset SET dj_play_count = 2, time_modified = \(t0 + 61) WHERE id = 31")
-        _ = S.read(now: at.addingTimeInterval(62), databasePath: path, logPath: log)
+        _ = S.read(now: at.addingTimeInterval(62), databasePath: path, logPaths: { [log] })
         appendLog(logLine(at.addingTimeInterval(60.4), "/Users/me/late.mp3"))
         let window = SeratoTrackStart.pressLogWindow
-        expectEqual(S.read(now: at.addingTimeInterval(62 + window + 1), databasePath: path, logPath: log)
+        expectEqual(S.read(now: at.addingTimeInterval(62 + window + 1), databasePath: path, logPaths: { [log] })
                         .map { String(format: "%.1f", $0.elapsedTime!) }, String(format: "%.1f", window + 1.5),
                     "Serato 起播: 过了窗口才落盘的那一行不再换")
     }
@@ -581,7 +602,7 @@ func runSeratoTests() {
         }
         /// 读一次,交回推出的开播时刻(读数时刻减位置;文件不在,起播点是 0)。
         func since(_ r: Replay, at epoch: Double) -> Double? {
-            S.read(now: Date(timeIntervalSince1970: epoch), databasePath: r.database, logPath: r.log)
+            S.read(now: Date(timeIntervalSince1970: epoch), databasePath: r.database, logPaths: { [r.log] })
                 .map { epoch - ($0.elapsedTime ?? 0) }
         }
         func offset(_ value: Double?, from truth: Double) -> String {
@@ -642,7 +663,7 @@ func runSeratoTests() {
         let run5 = replay("r5-run1", entry: 4006, asset: 4106, load: 1_795_516_978)
         _ = since(run5, at: 1_795_517_019.578)
         expectEqual(S.read(now: pressedWhileReading(run5, modified: 1_795_517_021, at: 1_795_517_021.5),
-                           databasePath: run5.database, logPath: run5.log) == nil, true,
+                           databasePath: run5.database, logPaths: { [run5.log] }) == nil, true,
                     "Serato 回放第五轮第一次: 时刻在查完库之后才取,查库时还没开播")
         _ = since(run5, at: 1_795_517_022.001)
         logPress(run5, at: pressed5)

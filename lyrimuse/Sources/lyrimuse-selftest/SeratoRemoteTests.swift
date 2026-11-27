@@ -298,6 +298,95 @@ func runSeratoRemoteTests() {
                     "Serato 遥控: 连上时台上那首暂停着、没见它放过,不算在台上")
     }
 
+    // ---- Lite、Pro 同时开:两条连接各推各的 ----
+    do {
+        // 两个 Serato 发来的认证请求、Pair 逐字节相同(真机录的),只能按连接分开记。
+        let auth = R.Message("/StreamMgmt/Authorize/Request", [.blob(hex("1fa129ca70f227c7e2cd603f3a85ca63")), .int(1), .int(1)])
+        let pair = R.Message("/StreamMgmt/Pairing/Pair", [.string("SDJ @ DJ-chenyuhao"), .string("Serato DJ"), .int(0)])
+        func load(_ d: Int32, _ title: String) -> [R.Message] {
+            [R.Message("/Status/Deck/Song/Title", [.int(d), .string(title)]),
+             R.Message("/Status/Deck/Song/Artist", [.int(d), .string("Lyrimuse测试 Serato")]),
+             R.Message("/Status/Deck/Song/Filepath", [.int(d), .string("/m/\(title).mp3")]),
+             R.Message("/Status/Deck/Song/Valid", [.int(d), .float(1)])]
+        }
+        func head(_ d: Int32, _ pos: Float, _ rate: Float) -> R.Message {
+            R.Message("/Status/Deck/Playhead", [.int(d), .float(pos), .float(rate), .float(120)])
+        }
+        struct Multi {
+            var states: [Int: R.State] = [:]
+            var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
+            var changes: [R.Change] = []
+            var paired: [Int] = []
+        }
+        func feed(_ m: inout Multi, _ conn: Int, _ t: Double, _ messages: [R.Message]) {
+            var p = m.peers[conn] ?? (R.Peer(), R.FrameSplitter())
+            for message in messages {
+                guard let got = R.receive(wire(message), connection: conn, peer: &p.peer, splitter: &p.splitter,
+                                          states: &m.states, instanceID: "TEST-UUID", at: base.addingTimeInterval(t)) else { continue }
+                if got.pairedNow { m.paired.append(conn) }
+                if let c = got.change { m.changes.append(c) }
+            }
+            m.peers[conn] = p
+        }
+        func shown(_ m: Multi, at t: Double) -> MediaControlSnapshot? {
+            R.active(m.states, now: base.addingTimeInterval(t)).flatMap { m.states[$0] }
+                .flatMap { R.snapshot($0, now: base.addingTimeInterval(t), fileDuration: { _ in 180 }, fileAlbum: { _ in nil })?.snapshot }
+        }
+        let lite = 1, pro = 2
+        var m = Multi()
+        feed(&m, lite, 0, [auth, pair])
+        feed(&m, pro, 0.1, [auth, pair])
+        expectEqual([m.paired == [lite, pro], m.states.keys.sorted() == [lite, pro], m.changes == [.moved, .moved]],
+                    [true, true, true], "Serato 两个同开: 两条连接各配对一次、各记一份")
+
+        feed(&m, lite, 1, load(0, "Lite歌") + [head(0, 4, 0), head(0, 4.1, 1)])
+        feed(&m, pro, 2, load(0, "Pro歌") + [head(0, 10, 0)])
+        expectEqual([m.states[lite]?.decks[0]?.title, m.states[pro]?.decks[0]?.title], ["Lite歌", "Pro歌"],
+                    "Serato 两个同开: 都是 0 号台也不串")
+        expectEqual([R.active(m.states, now: base.addingTimeInterval(3)) == lite, shown(m, at: 3)?.title == "Lite歌"],
+                    [true, true], "Serato 两个同开: 只有一边在放,屏上是它")
+
+        m.changes = []
+        feed(&m, lite, 3, [head(0, 6.1, 1)])
+        feed(&m, lite, 4, [head(0, 7.1, 1)])
+        feed(&m, pro, 3.5, [head(0, 10, 0)])
+        expectEqual(m.changes, [], "Serato 两个同开: 在放的那边照倍率走、另一边推停着的播放头都不报变化")
+
+        feed(&m, pro, 5, [head(0, 10, 0), head(0, 10.05, 1.08)])
+        let proShown = shown(m, at: 6)
+        expectEqual([R.active(m.states, now: base.addingTimeInterval(6)) == pro, proShown?.title == "Pro歌",
+                     proShown?.playbackRate.map { abs($0 - 1.08) < 1e-4 } == true,
+                     near(proShown?.elapsedTime, 10.05 + 1.08, 0.01)], [true, true, true, true],
+                    "Serato 两个同开: 另一边后开播就换成它,倍率 1.08 照推来的算位置")
+        expectEqual(m.changes, [.moved], "Serato 两个同开: 换成另一个 Serato 的台报 moved")
+
+        m.changes = []
+        feed(&m, lite, 7, [head(0, 9, 0)])
+        expectEqual(m.changes, [], "Serato 两个同开: 不在屏上的那边暂停不报")
+        feed(&m, pro, 8, [head(0, 13.5, 0)])
+        expectEqual([m.changes == [.paused], R.active(m.states, now: base.addingTimeInterval(9)) == pro], [true, true],
+                    "Serato 两个同开: 屏上那边暂停报 paused,两边都停着认最近在放的那边")
+
+        var down = m
+        expectEqual(R.disconnecting(&down.states, connection: lite, at: base.addingTimeInterval(10)), nil,
+                    "Serato 两个同开: 不在屏上的那条断了不报")
+        expectEqual(R.disconnecting(&down.states, connection: pro, at: base.addingTimeInterval(10)), .moved,
+                    "Serato 两个同开: 屏上那条断了报 moved")
+        expectEqual(R.pruned(down.states, now: base.addingTimeInterval(10 + R.holdSecs + 0.1)).isEmpty, true,
+                    "Serato 两个同开: 断开过了撑的时间,两份都清掉")
+        var oneLeft = m
+        _ = R.disconnecting(&oneLeft.states, connection: pro, at: base.addingTimeInterval(10))
+        let later = base.addingTimeInterval(10 + R.holdSecs + 0.1)
+        expectEqual([R.pruned(oneLeft.states, now: later).keys.sorted() == [lite], R.active(oneLeft.states, now: later) == lite],
+                    [true, true], "Serato 两个同开: 一边断了撑过 5 秒,屏上退回还连着的那边")
+
+        // 断了的那个重连:新连接接着用断开那一份的台面,旧的那份清掉。
+        feed(&oneLeft, 3, 11, [auth, pair])
+        expectEqual([oneLeft.states.keys.sorted() == [lite, 3], oneLeft.states[3]?.decks[0]?.title == "Pro歌",
+                     oneLeft.states[3]?.decks[0]?.playedSinceLoad == true], [true, true, true],
+                    "Serato 两个同开: 重连接着用断开那一份,同一首照旧算放过")
+    }
+
     // ---- 两台怎么挑 ----
     do {
         func deck(_ title: String, rate: Double, started: Double?, upfader: Double? = nil, path: String = "/m/a.mp3") -> R.Deck {

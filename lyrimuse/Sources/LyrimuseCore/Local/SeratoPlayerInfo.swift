@@ -33,6 +33,39 @@ public enum SeratoPlayerInfo {
         !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty
     }
 
+    /// 在跑的几个 Serato 的 pid(Lite、Pro 是同一个 bundle id,能同时开)。
+    public static func runningPIDs() -> [Int32] {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).map(\.processIdentifier)
+    }
+
+    /// 本机哪个 Serato 进程开着以 `port` 为本端端口的 TCP 连接:交回它的可执行文件名。对不上为 nil。
+    /// 遥控协议是 Serato 连过来,Lyrimuse 这边看到的对端端口就是它那边的本端端口。会查进程的文件描述符,别在主线程调。
+    public static func executable(owningTCPPort port: UInt16) -> String? {
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        where localTCPPorts(pid: app.processIdentifier).contains(port) {
+            return app.executableURL?.lastPathComponent
+        }
+        return nil
+    }
+
+    /// 某个进程开着的 TCP 连接的本端端口。查不到为空。
+    static func localTCPPorts(pid: pid_t) -> Set<UInt16> {
+        let size = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0)
+        guard size > 0 else { return [] }
+        var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(size) / MemoryLayout<proc_fdinfo>.stride)
+        let got = fds.withUnsafeMutableBytes { proc_pidinfo(pid, PROC_PIDLISTFDS, 0, $0.baseAddress, size) }
+        guard got > 0 else { return [] }
+        var ports: Set<UInt16> = []
+        for fd in fds.prefix(Int(got) / MemoryLayout<proc_fdinfo>.stride) where fd.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
+            var info = socket_fdinfo()
+            let length = Int32(MemoryLayout<socket_fdinfo>.size)
+            guard proc_pidfdinfo(pid, fd.proc_fd, PROC_PIDFDSOCKETINFO, &info, length) == length,
+                  info.psi.soi_kind == Int32(SOCKINFO_TCP) else { continue }
+            ports.insert(UInt16(bigEndian: UInt16(truncatingIfNeeded: info.psi.soi_proto.pri_tcp.tcpsi_ini.insi_lport)))
+        }
+        return ports
+    }
+
     /// 它的历史库。
     public static var databasePath: String {
         FileManager.default.homeDirectoryForCurrentUser
@@ -357,7 +390,7 @@ public enum SeratoPlayerInfo {
     /// `now` 在查完库之后才求值:取早了,按播放落在取时刻与查询之间时,第一次读到开播的时刻早于日志里按播放那一行,
     /// 那一行就被 `SeratoTrackStart.pressTime` 排除。见 02 章决策 301。
     public static func read(now: @autoclosure () -> Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
-                            logPath: String = SeratoTrackStart.logPath,
+                            logPaths: () -> [String] = { SeratoTrackStart.liveLogPaths(pids: SeratoPlayerInfo.runningPIDs()) },
                             remote: () -> SeratoRemote.Reading = { SeratoRemote.shared.reading() }) -> MediaControlSnapshot? {
         if case .live(let snapshot, let path) = remote() {
             pressAwaitedAt.withLock { $0 = nil }
@@ -370,7 +403,7 @@ public enum SeratoPlayerInfo {
         }
         let readAt = now()
         pressAwaitedAt.withLock { $0 = awaitingPress(decks, now: readAt) ? readAt : nil }
-        let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPath: logPath) : []
+        let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPaths: logPaths()) : []
         guard let picked = pick(noteSightings(decks, now: readAt, writes: writes, database: databasePath), now: readAt) else {
             current.withLock { $0 = nil }
             return nil

@@ -12,6 +12,8 @@ import os
 /// - 握手:Serato 发 `/StreamMgmt/Authorize/Request ,bii`(随机数, 1, 1),回 `,ssb`(名字, 实例 UUID, MD5(随机数‖`authKey`));
 ///   它再发 `Pair`,回 `Pair(名字, UUID, 1)` 并订阅 `subscriptions`,之后先推一遍全量再按事件推。另一条连接只有 `/Ping`,原样回。
 /// - 播放头 `,ifff`(台, 位置, 倍率, BPM):放着时约每 16.7 毫秒一条,暂停推一条倍率 0 后停推;放过曲尾倍率 1 还会走约 5 秒。
+/// - Serato DJ Lite 和 Pro 同时开着时各自连上来、各推各的台面(Pair 报文一模一样,分不出谁是谁):按连接分开记,
+///   屏上用哪一份由 `active` 定。
 /// - 只读状态,不发任何控制。
 ///
 /// 协议照 chrisle/serato-connect(MIT)的 `docs/protocol.md`、`src/remote/`。见 02 章决策 302。
@@ -373,12 +375,15 @@ public final class SeratoRemote: @unchecked Sendable {
 
     /// 屏上那一台的要点,前后比一比就知道要不要补查。
     public struct Picked: Equatable, Sendable {
+        /// 哪一条连接(哪一个 Serato)的台面。
+        public var source: Int
         public var deck: Int
         public var track: String
         public var rate: Double
         public var position: Double
         public var at: Date?
-        public init(deck: Int, track: String, rate: Double, position: Double, at: Date?) {
+        public init(deck: Int, track: String, rate: Double, position: Double, at: Date?, source: Int = 0) {
+            self.source = source
             self.deck = deck
             self.track = track
             self.rate = rate
@@ -387,17 +392,17 @@ public final class SeratoRemote: @unchecked Sendable {
         }
     }
 
-    public static func picked(_ s: State) -> Picked? {
+    public static func picked(_ s: State, source: Int = 0) -> Picked? {
         guard let d = s.picked, let deck = s.decks[d] else { return nil }
         return Picked(deck: d, track: deck.title + "\u{1F}" + deck.artist + "\u{1F}" + deck.path, rate: deck.rate,
-                      position: deck.position, at: deck.positionAt)
+                      position: deck.position, at: deck.positionAt, source: source)
     }
 
     /// 前后两次的屏上那一台差在哪:换了台或歌、位置跳了算 `moved`,在放和暂停互换算 `paused` / `resumed`,放着走着为 nil。
     /// 纯函数,selftest 覆盖。
     public static func change(from before: Picked?, to after: Picked?) -> Change? {
         guard let before, let after else { return before == nil && after == nil ? nil : .moved }
-        if before.deck != after.deck || before.track != after.track { return .moved }
+        if before.source != after.source || before.deck != after.deck || before.track != after.track { return .moved }
         if (before.rate > 0) != (after.rate > 0) { return after.rate > 0 ? .resumed : .paused }
         var expected = before.position
         if before.rate > 0, let from = before.at, let to = after.at {
@@ -483,6 +488,63 @@ public final class SeratoRemote: @unchecked Sendable {
         return pending
     }
 
+    // MARK: 几个 Serato 同时连着
+
+    /// 各连接(键是连接的序号)的状态里屏上该用哪一份:只看能当真的(`isLive`);屏上那一台在放的优先,几份都在放认
+    /// 那一段后开播的;都没在放认最近在放过的;都没有台在屏上时随便一份能当真的(交回的就是「没有台」)。
+    /// 没有能当真的为 nil(退回历史库)。纯函数,selftest 覆盖。
+    public static func active(_ states: [Int: State], now: Date) -> Int? {
+        func rank(_ s: State) -> (Int, Date) {
+            guard let d = s.picked, let deck = s.decks[d] else { return (0, .distantPast) }
+            return deck.rate > 0 ? (2, deck.startedAt ?? .distantPast) : (1, deck.lastPlayingAt ?? .distantPast)
+        }
+        return states.filter { isLive($0.value, now: now) }
+            .max { a, b in
+                let (ra, rb) = (rank(a.value), rank(b.value))
+                return ra.0 != rb.0 ? ra.0 < rb.0 : ra.1 != rb.1 ? ra.1 < rb.1 : a.key > b.key
+            }?.key
+    }
+
+    /// 屏上那一份的要点(带上是哪条连接)。
+    public static func activePicked(_ states: [Int: State], now: Date) -> Picked? {
+        guard let id = active(states, now: now), let s = states[id] else { return nil }
+        return picked(s, source: id)
+    }
+
+    /// 某条连接收到一段字节:并进它自己那份状态(`receive`),变化按屏上那一份前后比(另一个 Serato 的推送不打扰屏上这台;
+    /// 屏上换成另一个 Serato 的台算 `moved`)。配对那一下照旧报 `moved`。缓冲超了交回 nil。纯函数,selftest 覆盖。
+    public static func receive(_ data: Data, connection: Int, peer: inout Peer, splitter: inout FrameSplitter,
+                               states: inout [Int: State], instanceID: String,
+                               at now: Date) -> (replies: [Message], pairedNow: Bool, change: Change?)? {
+        let before = activePicked(states, now: now)
+        // 还没配对的连接先拿最近断开的那一份垫底:Serato 断了重连是一条新连接,台面接着用(同一首暂停着、见它放过的照旧算);
+        // 推来的跟它不一样(另一个 Serato、换了歌)按换歌清掉。
+        let inherited = peer.paired || states[connection] != nil ? nil
+            : states.filter { !$0.value.paired && $0.value.disconnectedAt != nil }
+                .max { ($0.value.disconnectedAt ?? .distantPast) < ($1.value.disconnectedAt ?? .distantPast) }?.key
+        var state = states[connection] ?? inherited.flatMap { states[$0] } ?? State()
+        guard let got = receive(data, peer: &peer, splitter: &splitter, state: &state, instanceID: instanceID, at: now)
+        else { return nil }
+        if got.pairedNow, let inherited { states[inherited] = nil }
+        if got.pairedNow || states[connection] != nil { states[connection] = state }
+        let change = change(from: before, to: activePicked(states, now: now))
+        return (got.replies, got.pairedNow, got.pairedNow ? change ?? .moved : change)
+    }
+
+    /// 某条连接断了:它那份记下断开时刻(`holdSecs` 内仍能当真)。它就是屏上那一份时交回 `moved`。纯函数,selftest 覆盖。
+    public static func disconnecting(_ states: inout [Int: State], connection: Int, at now: Date) -> Change? {
+        guard var state = states[connection] else { return nil }
+        let wasActive = active(states, now: now) == connection
+        let change = disconnecting(&state, at: now)
+        states[connection] = state
+        return wasActive ? change : nil
+    }
+
+    /// 去掉没配对、也不再能当真的那几份(断开超过 `holdSecs`、或连上了却没配对过)。纯函数,selftest 覆盖。
+    public static func pruned(_ states: [Int: State], now: Date) -> [Int: State] {
+        states.filter { $0.value.paired || isLive($0.value, now: now) }
+    }
+
     /// 读一次的结果:`live` = 遥控这条连着(或刚断不到 `holdSecs`),交回的就是答案(nil = 没有台在屏上,别再读历史库);
     /// `unavailable` = 没连上,退回读历史库。
     public enum Reading: Sendable {
@@ -495,7 +557,10 @@ public final class SeratoRemote: @unchecked Sendable {
     public static let shared = SeratoRemote()
 
     private struct Shared {
-        var state = State()
+        /// 各连接的状态,键是连接序号(`serial`)。
+        var states: [Int: State] = [:]
+        /// 各连接是哪个 Serato(可执行文件名,配对时按对端端口查;查不到没有这一项)。
+        var apps: [Int: String] = [:]
         var listeningPort: UInt16?
         var connections = 0
         var lastLive: Bool?
@@ -511,8 +576,10 @@ public final class SeratoRemote: @unchecked Sendable {
     // 以下只在 `queue` 上读写。
     private var listener: NWListener?
     private var registration: DNSServiceRef?
-    private var peers: [ObjectIdentifier: (connection: NWConnection, peer: Peer, splitter: FrameSplitter)] = [:]
-    private var controlID: ObjectIdentifier?
+    private var peers: [Int: (connection: NWConnection, peer: Peer, splitter: FrameSplitter)] = [:]
+    /// 配对着、推状态的那几条连接。
+    private var pairedIDs: Set<Int> = []
+    private var nextSerial = 1
     private var started = false
     private var publishedAt: Date?
     private var notRunningSince: Date?
@@ -536,8 +603,9 @@ public final class SeratoRemote: @unchecked Sendable {
 
     /// 这一刻的读数。不阻塞(读文件时长、专辑只在换歌后第一次读盘),别在主线程调。
     public func reading(now: Date = Date()) -> Reading {
-        let state = box.withLock { $0.state }
-        let live = Self.isLive(state, now: now)
+        let states = box.withLock { $0.states }
+        let state = Self.active(states, now: now).flatMap { states[$0] }
+        let live = state != nil
         let changed = box.withLock { s -> Bool in
             defer { s.lastLive = live }
             return s.lastLive != live
@@ -545,7 +613,7 @@ public final class SeratoRemote: @unchecked Sendable {
         if changed {
             logger.notice("serato remote: \(live ? "using the remote's decks and playhead" : "not connected, reading the history database", privacy: .public)")
         }
-        guard live else { return .unavailable }
+        guard let state else { return .unavailable }
         let made = Self.snapshot(state, now: now, fileDuration: VoxPlayerInfo.cachedFileDuration, fileAlbum: cachedAlbum)
         return .live(made?.snapshot, filePath: made?.path)
     }
@@ -554,16 +622,30 @@ public final class SeratoRemote: @unchecked Sendable {
     public var debugState: [String: Any] {
         let s = box.withLock { $0 }
         let now = Date()
-        let decks: [[String: Any]] = s.state.decks.keys.sorted().compactMap { d in
-            guard let deck = s.state.decks[d], deck.valid != nil || !deck.title.isEmpty else { return nil }
-            return ["deck": d, "title": deck.title, "artist": deck.artist, "path": deck.path, "valid": deck.valid ?? NSNull(),
-                    "position": deck.position(at: now), "rate": deck.rate, "playedSinceLoad": deck.playedSinceLoad,
-                    "upfader": deck.upfader ?? NSNull()]
+        func describe(_ state: State) -> [String: Any] {
+            let decks: [[String: Any]] = state.decks.keys.sorted().compactMap { d in
+                guard let deck = state.decks[d], deck.valid != nil || !deck.title.isEmpty else { return nil }
+                return ["deck": d, "title": deck.title, "artist": deck.artist, "path": deck.path, "valid": deck.valid ?? NSNull(),
+                        "position": deck.position(at: now), "rate": deck.rate, "playedSinceLoad": deck.playedSinceLoad,
+                        "upfader": deck.upfader ?? NSNull()]
+            }
+            return ["paired": state.paired, "live": Self.isLive(state, now: now), "picked": state.picked ?? NSNull(),
+                    "crossfader": state.crossfader ?? NSNull(), "decks": decks,
+                    "disconnectedAt": state.disconnectedAt.map { $0.timeIntervalSince1970 } ?? NSNull()]
         }
-        return ["listeningPort": s.listeningPort.map { Int($0) } ?? NSNull(), "connections": s.connections,
-                "paired": s.state.paired, "live": Self.isLive(s.state, now: now), "picked": s.state.picked ?? NSNull(),
-                "crossfader": s.state.crossfader ?? NSNull(), "decks": decks,
-                "disconnectedAt": s.state.disconnectedAt.map { $0.timeIntervalSince1970 } ?? NSNull()]
+        let active = Self.active(s.states, now: now)
+        var out = describe(active.flatMap { s.states[$0] } ?? State())
+        out["app"] = active.flatMap { s.apps[$0] } ?? NSNull()
+        out["listeningPort"] = s.listeningPort.map { Int($0) } ?? NSNull()
+        out["connections"] = s.connections
+        out["active"] = active ?? NSNull()
+        out["sources"] = s.states.keys.sorted().map { id -> [String: Any] in
+            var one = describe(s.states[id] ?? State())
+            one["connection"] = id
+            one["app"] = s.apps[id] ?? NSNull()
+            return one
+        }
+        return out
     }
 
     private func cachedAlbum(_ path: String) -> String? {
@@ -585,14 +667,14 @@ public final class SeratoRemote: @unchecked Sendable {
             notRunningSince = nil
             if !started {
                 start(now: now)
-            } else if controlID == nil, let at = publishedAt, now.timeIntervalSince(at) >= Self.republishSecs {
+            } else if pairedIDs.isEmpty, let at = publishedAt, now.timeIntervalSince(at) >= Self.republishSecs {
                 logger.notice("serato remote: Serato has not connected in \(Int(Self.republishSecs))s, publishing again")
                 restart(now: now)
             }
             return
         }
         if notRunningSince == nil { notRunningSince = now }
-        if started, controlID == nil, let since = notRunningSince, now.timeIntervalSince(since) >= Self.stopAfterSecs {
+        if started, pairedIDs.isEmpty, let since = notRunningSince, now.timeIntervalSince(since) >= Self.stopAfterSecs {
             stop(reset: true, reason: "Serato is not running", now: now)
         }
     }
@@ -650,7 +732,8 @@ public final class SeratoRemote: @unchecked Sendable {
     }
 
     private func accept(_ connection: NWConnection) {
-        let id = ObjectIdentifier(connection)
+        let id = nextSerial
+        nextSerial += 1
         peers[id] = (connection, Peer(), FrameSplitter())
         box.withLock { $0.connections = peers.count }
         connection.stateUpdateHandler = { [weak self] newState in
@@ -663,7 +746,7 @@ public final class SeratoRemote: @unchecked Sendable {
         receive(connection, id: id)
     }
 
-    private func receive(_ connection: NWConnection, id: ObjectIdentifier) {
+    private func receive(_ connection: NWConnection, id: Int) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, complete, error in
             guard let self else { return }
             if let data, !data.isEmpty { self.handle(data, from: id) }
@@ -676,12 +759,13 @@ public final class SeratoRemote: @unchecked Sendable {
         }
     }
 
-    private func handle(_ data: Data, from id: ObjectIdentifier) {
+    private func handle(_ data: Data, from id: Int) {
         guard var entry = peers[id] else { return }
         let now = Date()
         let instanceID = instanceID
         let result = box.withLock { s in
-            Self.receive(data, peer: &entry.peer, splitter: &entry.splitter, state: &s.state, instanceID: instanceID, at: now)
+            Self.receive(data, connection: id, peer: &entry.peer, splitter: &entry.splitter, states: &s.states,
+                         instanceID: instanceID, at: now)
         }
         guard let result else {
             logger.notice("serato remote: \(Self.maxBufferBytes) bytes without a frame end, closing the connection")
@@ -692,28 +776,44 @@ public final class SeratoRemote: @unchecked Sendable {
         peers[id] = entry
         for reply in result.replies { entry.connection.send(content: Self.frame(reply), completion: .idempotent) }
         if result.pairedNow {
-            controlID = id
-            logger.notice("serato remote: paired with Serato")
+            pairedIDs.insert(id)
+            var app: String?
+            if case .hostPort(_, let port) = entry.connection.endpoint {
+                app = SeratoPlayerInfo.executable(owningTCPPort: port.rawValue)
+            }
+            box.withLock { $0.apps[id] = app }
+            logger.notice("serato remote: paired with \(app ?? "an unidentified Serato", privacy: .public) (connection \(id), \(self.pairedIDs.count) paired)")
         }
         if let change = result.change { emit(change) }
     }
 
-    private func closed(_ id: ObjectIdentifier) {
+    /// 一条推状态的连接断了只撤它那一份;另一个 Serato 还连着就不重发布(重发布会断掉它),都断了才重发布等它连回。
+    private func closed(_ id: Int) {
         guard let entry = peers.removeValue(forKey: id) else { return }
         entry.connection.stateUpdateHandler = nil
         box.withLock { $0.connections = peers.count }
-        guard id == controlID else { return }
-        controlID = nil
+        guard pairedIDs.remove(id) != nil else { return }
         let now = Date()
-        markDisconnected(at: now)
+        markDisconnected([id], at: now)
+        guard pairedIDs.isEmpty else {
+            logger.notice("serato remote: one Serato closed its connection, \(self.pairedIDs.count) still paired")
+            return
+        }
         logger.notice("serato remote: Serato closed the connection, publishing again")
         restart(now: now)
     }
 
-    private func markDisconnected(at now: Date) {
-        guard let change = box.withLock({ Self.disconnecting(&$0.state, at: now) }) else { return }
-        emit(change)
-        queue.asyncAfter(deadline: .now() + Self.holdSecs + 0.2) { [weak self] in self?.emit(.moved) }
+    private func markDisconnected(_ ids: [Int], at now: Date) {
+        let changes = box.withLock { s in ids.compactMap { Self.disconnecting(&s.states, connection: $0, at: now) } }
+        changes.forEach(emit)
+        queue.asyncAfter(deadline: .now() + Self.holdSecs + 0.2) { [weak self] in
+            guard let self else { return }
+            self.box.withLock { s in
+                s.states = Self.pruned(s.states, now: Date())
+                s.apps = s.apps.filter { s.states[$0.key] != nil }
+            }
+            self.emit(.moved)
+        }
     }
 
     private func restart(now: Date) {
@@ -722,21 +822,21 @@ public final class SeratoRemote: @unchecked Sendable {
     }
 
     private func stop(reset: Bool, reason: String, now: Date) {
-        if let id = controlID, let entry = peers[id] {
-            entry.connection.send(content: Self.frame(Message("/StreamMgmt/Pairing/UnPair")), completion: .idempotent)
+        for id in pairedIDs {
+            peers[id]?.connection.send(content: Self.frame(Message("/StreamMgmt/Pairing/UnPair")), completion: .idempotent)
         }
-        controlID = nil
+        let wasPaired = Array(pairedIDs)
         tearDown()
         started = false
         publishedAt = nil
         if reset {
             let had = box.withLock { s -> Bool in
-                defer { s.state = State() }
-                return Self.picked(s.state) != nil
+                defer { s.states = [:] }
+                return Self.activePicked(s.states, now: now) != nil
             }
             if had { emit(.moved) }
         } else {
-            markDisconnected(at: now)
+            markDisconnected(wasPaired, at: now)
         }
         logger.notice("serato remote: stopped (\(reason, privacy: .public))")
     }
@@ -753,7 +853,7 @@ public final class SeratoRemote: @unchecked Sendable {
             entry.connection.cancel()
         }
         peers.removeAll()
-        controlID = nil
+        pairedIDs.removeAll()
         box.withLock {
             $0.listeningPort = nil
             $0.connections = 0
