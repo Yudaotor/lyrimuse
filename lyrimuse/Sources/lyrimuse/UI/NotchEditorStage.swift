@@ -201,9 +201,12 @@ struct NotchEditorStage: View {
     ///
     /// 宽度调得很小时真窗口会被"两只耳朵放得下按钮"的下限顶宽,编辑台得跟着一起顶,否则
     /// 这一段恰恰在最容易出岔的区间失真(这条是从 NotchPreviewBar 继承的,不是新想的)。
+    /// 选了顶行时再过一遍顶行那套排法(`NotchPreviewChrome.topRowFit`):真实广告期间左耳给喇叭留位,卡片跟真窗口一样抬宽,
+    /// 歌词段和卡片按同一份宽算(05 章决策 177)。
     private var steadyCardWidth: CGFloat {
-        NotchLyricsWindowController.contentWidth(
+        let width = NotchLyricsWindowController.contentWidth(
             baseWidth: CGFloat(baseWidth), notchWidth: chrome.notchWidth, contentTopInset: chrome.contentTopInset)
+        return chrome.topRowFit(steadyWidth: width)?.cardWidth ?? width
     }
 
     /// 展开态卡片此刻真实有多宽:`max(稳态真实宽, 展开设定)`,跟真窗口 `recomputeGeometry`
@@ -385,13 +388,13 @@ struct NotchEditorStage: View {
     }
 
     /// 「歌词行」按钮摘要:先报「歌词放在」哪一档(「歌词在下方」「歌词在两耳」「歌词在中间」,不显示不报),
-    /// 再只报那一档用得到、且偏离默认值的项,跟浮层里露出哪几行同一套判据(`NotchLyricRowSettingsRows`,05 章决策 172)。
+    /// 再只报任一态看得见、且偏离默认值的项,跟浮层里露出哪几行同一套判据(`NotchLyricLookReach`,05 章决策 172、184)。
     /// 不走 `SettingsToggleSummary` 的报数量:「显示封面」开着时额外带上位置(`NotchEarModule.artwork.displayName` 直接借用耳朵
     /// 那边"封面"两个字,不新造一个词),报数量的话"贴左还是贴右"这个用户在意的信息会丢。
     private var lyricRowSummary: String {
         var parts: [String] = []
-        let location = settings.notchLyricsLocation
-        switch location {
+        let reach = settings.notchLyricLookReach
+        switch reach.location {
         case .lyricRow: parts.append(L10n.t("歌词在下方"))
         case .ears: parts.append(L10n.t("歌词在两耳"))
         case .topRow: parts.append(L10n.t("歌词在中间"))
@@ -402,21 +405,20 @@ struct NotchEditorStage: View {
         // 按钮上加一句恒定噪声、还要跟 140pt 限宽抢地方。非默认才报 = 跟"只列开着的"同一个
         // 精神(只说偏离缺省的那部分)。文案走 `LyricsAlignmentSegmentedControl.label(for:)`,
         // 跟控件里的标签是同一份口径 —— 控件写「左对齐」、摘要写「左」是同一个值的两种叫法
-        // (悬浮歌词那边为这件事专门把 label 提成了 static func,见那个注释)。放在耳朵里时报「耳朵里对齐」,同一条规则。
-        if location == .lyricRow || location == .topRow,
-           settings.notchLyricsAlignment != AppSettings.defaultNotchLyricsAlignment {
+        // (悬浮歌词那边为这件事专门把 label 提成了 static func,见那个注释)。耳朵放着歌词时「耳朵里对齐」同一条规则。
+        if settings.notchLyricsAlignment != AppSettings.defaultNotchLyricsAlignment {
             parts.append(LyricsAlignmentSegmentedControl.label(for: settings.notchLyricsAlignment))
         }
-        if location == .ears, settings.notchEarLyricsAlignment != AppSettings.defaultNotchEarLyricsAlignment {
+        if reach.earAlignment, settings.notchEarLyricsAlignment != AppSettings.defaultNotchEarLyricsAlignment {
             parts.append(settings.notchEarLyricsAlignment.displayName)
         }
         // 「歌词颜色」同一条规则:只在非默认时报,自定义报「自定义颜色」(单说「自定义」看不出是哪一项)。
-        if location != .hidden, settings.notchLyricsColor != AppSettings.defaultNotchLyricsColor {
+        if settings.notchLyricsColor != AppSettings.defaultNotchLyricsColor {
             parts.append(settings.notchLyricsColor == .custom ? L10n.t("自定义颜色") : settings.notchLyricsColor.displayName)
         }
         // 「副行」同一条规则:四选一,只在非默认时报档名本身(「下一句」「译文」),非默认的关掉报「无副行」;
         // 不带「副行 ·」前缀,同菜单栏「内容」那颗。
-        if location == .lyricRow, settings.notchSecondaryLine != AppSettings.defaultNotchSecondaryLine {
+        if settings.notchSecondaryLine != AppSettings.defaultNotchSecondaryLine {
             parts.append(settings.notchSecondaryLine == .off ? L10n.t("无副行") : settings.notchSecondaryLine.displayName)
         }
         // 「展开时预览下一句」(从「展开态」搬来):副行选「下一句」时它被顶掉、浮层里也不显示
@@ -427,13 +429,13 @@ struct NotchEditorStage: View {
         }
         // 「高度」同「对齐方式」那条规则:只在不是默认(刚好放得下文字)时报,报实际画出来的高度,写成「高度 44pt」。
         let rowHeight = settings.notchEffectiveLyricRowHeight
-        if location == .lyricRow, Double(rowHeight) > settings.notchLyricRowHeightRange.lowerBound {
+        if reach.steadyRow, Double(rowHeight) > settings.notchLyricRowHeightRange.lowerBound {
             parts.append("\(L10n.t("高度")) \(String(format: L10n.t("%@pt"), "\(Int(rowHeight))"))")
         }
-        if location == .lyricRow, settings.notchLyricRowShowsArtwork {
+        if reach.anyLyricRow, settings.notchLyricRowShowsArtwork {
             parts.append("\(NotchEarModule.artwork.displayName) · \(settings.notchLyricRowArtworkPosition.displayName)")
         }
-        if location == .lyricRow, settings.notchFadeLyricRowOnHover {
+        if reach.steadyRow, settings.notchFadeLyricRowOnHover {
             parts.append(NotchBehaviorItem.lyricRowFade.title)
         }
         guard !parts.isEmpty else { return L10n.t("全部关闭") }

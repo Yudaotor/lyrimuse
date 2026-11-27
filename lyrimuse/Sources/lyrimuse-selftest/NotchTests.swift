@@ -725,7 +725,7 @@ func runNotchTests() {
                     && sourceHas(topRowView, "}\n }\n .modifier(NotchCardLayerActive(active: controller.showsTopRowLyrics))")
                     && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.showsTopRowLyrics)"), true,
                     "顶行歌词(契约): 顶行空当跟耳宽同一份,那一句只切透明度,音浪贴外缘")
-        expectEqual(sourceHas(preview, "cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth).lyricWidth"), true,
+        expectEqual(sourceHas(preview, "return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,\n cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)"), true,
                     "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
         let chromeSource = app("UI/NotchChromeSource.swift")
         let topRowBody = sourceBody("func topRow(leftEarWidth: CGFloat, rightEarWidth: CGFloat) -> some View {", in: topRowView)
@@ -771,9 +771,11 @@ func runNotchTests() {
                         && sourceHas(controller, "self.adEarIconHint = hint\n self.recomputeGeometry(animate: false)"),
                      sourceHas(preview, "equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)"),
                      sourceHas(glyphSrc, "let width = NSHostingController(rootView: Self(side: side, hint: withSkipHint))"),
-                     sourceHas(controller, "\"topRowAdIconWidth\": topRowAdIconWidth,")],
-                    [true, true, true, true, true, true, true],
-                    "广告喇叭留位(契约): 广告期间左耳按喇叭(连「可跳过」提示)和原模块较宽的留位,量的是渲染同一个视图;广告态、提示一变就重算几何,编辑台同一份")
+                     sourceHas(controller, "\"topRowAdIconWidth\": topRowAdIconWidth,"),
+                     sourceHas(preview, "var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }")
+                        && sourceHas(notchStageSource { app("UI/" + $0) }, "return chrome.topRowFit(steadyWidth: width)?.cardWidth ?? width")],
+                    [true, true, true, true, true, true, true, true],
+                    "广告喇叭留位(契约): 广告期间左耳按喇叭(连「可跳过」提示)和原模块较宽的留位,量的是渲染同一个视图;广告态、提示一变就重算几何,编辑台同一份(卡片宽同真窗口取 fit.cardWidth,歌词段和卡片按同一份宽)")
         // 喇叭 19 / 带提示 34(刘海高 33 时实测)换掉各种左耳模块,两侧的空都不小于 10。
         var adGapMisses: [String] = []
         for module in earContents {
@@ -868,8 +870,9 @@ func runNotchTests() {
                     "耳朵歌词(契约): 真窗口、编辑台、快捷面板读数的稳态宽都是设定宽过耳朵下限,耳朵里放没放歌词同一条路")
         expectEqual(sourceHas(settingsRows, "if location == .ears, let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {\n SettingsNote { Text(note) }")
                     && !settingsRows.contains("此项不生效")
-                    && sourceHas(debugLinks, "if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchLeftEar = module }"), true,
-                    "耳朵歌词(契约): 歌词在耳朵里时「歌词放在」直接是耳朵档、下面一句说两耳组合,不再写「此项不生效」;调试深链能改左右耳")
+                    && sourceHas(debugLinks, "if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.setNotchEarModule(module, left: true) }")
+                    && sourceHas(debugLinks, "if let module = rightEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.setNotchEarModule(module, left: false) }"), true,
+                    "耳朵歌词(契约): 歌词在耳朵里时「歌词放在」直接是耳朵档、下面一句说两耳组合,不再写「此项不生效」;调试深链能改左右耳,跟耳朵浮层走同一个方法")
         // 耳朵「歌词」两耳轮流(05 章决策 163)。
         typealias E = NotchEarLyricLines
         expectEqual([E.currentOnLeft(shownIndex: 0, lineIndex: nil, hasFollowingLine: true),
@@ -1004,7 +1007,7 @@ func runNotchTests() {
             let rowSrc = app("UI/NotchLyricsView+LyricRow.swift"), topSrc = app("UI/NotchLyricsView+TopRow.swift")
             expectEqual([sourceHas(settingsSrc, "static let defaultNotchEarLyricsAlignment = NotchEarLyricsAlignment.default"),
                          sourceHas(settingsSrc, "notchEarLyricsAlignment = defaults.string(forKey: Keys.notchEarLyricsAlignment)\n .flatMap(NotchEarLyricsAlignment.init(rawValue:)) ?? Self.defaultNotchEarLyricsAlignment"),
-                         sourceHas(app("SettingsView.swift"), "if location == .ears {\n NotchEarLyricsAlignmentRow()\n } else {\n NotchLyricsAlignmentRow()\n }")
+                         sourceHas(app("SettingsView.swift"), "NotchLyricsAlignmentRow()\n if reach.earAlignment {\n CardDivider()\n NotchEarLyricsAlignmentRow()\n }")
                             && rowsSrc.components(separatedBy: "NotchEarLyricsAlignmentRow()").count == 1,
                          sourceHas(rowsSrc, "SettingsGlassTabPicker(selection: $settings.notchEarLyricsAlignment,\n options: NotchEarLyricsAlignment.allCases,"),
                          sourceHas(rowsSrc, "settings.notchEarLyricsAlignment = AppSettings.defaultNotchEarLyricsAlignment"),
@@ -1072,20 +1075,22 @@ func runNotchTests() {
         expectEqual([sourceHas(locationProperty, "get { NotchLyricsLocation(placement: notchLyricsPlacement, left: notchLeftEar.earLyric, right: notchRightEar.earLyric) }"),
                      sourceHas(locationProperty, "lyrics: .lyrics, fallback: NotchEarPair(left: Self.defaultNotchLeftEar, right: Self.defaultNotchRightEar),"),
                      placementWrite != nil && earWrite != nil && placementWrite!.lowerBound < earWrite!.lowerBound,
-                     sourceHas(lyricRows, "if location != .hidden {\n NotchBehaviorToggleTile(item: .karaoke)\n }"),
-                     sourceHas(lyricRows, "if location == .lyricRow {\n NotchBehaviorToggleTile(item: .lyricRowArtwork)\n NotchBehaviorToggleTile(item: .lyricRowFade)\n }"),
-                     sourceHas(lyricRows, "if location == .lyricRow {\n SettingsRowGroup { VStack(spacing: 0) { secondaryRows } }\n SettingsRowGroup { VStack(spacing: 0) { sizeRows } }"),
-                     sourceHas(lyricRows, "if location == .lyricRow {\n CardDivider()\n secondaryRows\n CardDivider()\n sizeRows"),
+                     sourceHas(lyricRows, "SettingsTileGrid {\n NotchBehaviorToggleTile(item: .karaoke)\n if reach.anyLyricRow {"),
+                     sourceHas(lyricRows, "if reach.steadyRow {\n NotchBehaviorToggleTile(item: .lyricRowFade)\n }"),
+                     sourceHas(lyricRows, "SettingsRowGroup { VStack(spacing: 0) { secondaryRows(reach) } }\n if showsSize {\n SettingsRowGroup { VStack(spacing: 0) { sizeRows(reach) } }"),
+                     sourceHas(lyricRows, "if reach.steadyRow {\n NotchLyricRowHeightRow()\n }"),
                      sourceHas(settingsRows, "trailingWrapsBelow: true\n ) {\n SettingsGlassTabPicker(selection: $settings.notchLyricsLocation,\n options: NotchLyricsLocation.allCases,"),
                      sourceHas(settingsRows, "help: location.help,"),
                      !settingsRows.contains("改放耳朵") && !settingsRows.contains("targetHasNotch"),
                      sourceHas(settingsRows, "settings.notchEarsBeforeEarLyrics = nil"),
-                     sourceHas(settingsRows, "let remembered = NotchLyricsLocation.rememberedAfterEarEdit("),
+                     sourceHas(sourceBody("func setNotchEarModule(_ module: NotchEarModule, left: Bool) {", in: settings),
+                               "let remembered = NotchLyricsLocation.rememberedAfterEarEdit(")
+                        && sourceHas(settingsRows, "settings.setNotchEarModule(module, left: side == .left)"),
                      sourceHas(quick, "PanelGlassMenuPicker(selection: $settings.notchLyricsLocation,\n options: NotchLyricsLocation.allCases, label: { $0.displayName })"),
-                     sourceHas(quick, "if location != .ears {\n alignmentRow(selection: $settings.notchLyricsAlignment,"),
+                     sourceHas(quick, "let reach = settings.notchLyricLookReach\n alignmentRow(selection: $settings.notchLyricsAlignment,"),
                      !quick.contains("$settings.notchLyricsPlacement"),
                      sourceHas(stage, "case .ears: parts.append(L10n.t(\"歌词在两耳\"))"),
-                     sourceHas(stage, "if location == .lyricRow, settings.notchFadeLyricRowOnHover {"),
+                     sourceHas(stage, "if reach.steadyRow, settings.notchFadeLyricRowOnHover {"),
                      sourceHas(debugLinks, "if let lyricsLocation { AppSettings.shared.notchLyricsLocation = lyricsLocation }"),
                      sourceHas(controller, "\"lyricsLocation\": AppSettings.shared.notchLyricsLocation.rawValue,")],
                     Array(repeating: true, count: 19),
@@ -1103,13 +1108,20 @@ func runNotchTests() {
                         && earsFirst!.lowerBound < placementThen!.lowerBound && placementThen!.lowerBound < earsLast!.lowerBound,
                      sourceHas(locationProperty, "if !NotchLyricsLocation.keepsHiddenMemory(from: notchLyricsLocation, to: newValue), notchLyricsBeforeHidden != nil {\n notchLyricsBeforeHidden = nil"),
                      sourceHas(settingsRows, "settings.notchEarsBeforeEarLyrics = nil\n settings.notchLyricsBeforeHidden = nil"),
-                     sourceHas(settingsRows, "NotchLyricsLocation(placement: settings.notchLyricsPlacement, left: after.left.earLyric, right: after.right.earLyric) != .hidden {\n settings.notchLyricsBeforeHidden = nil"),
+                     sourceHas(settings, "NotchLyricsLocation(placement: notchLyricsPlacement, left: after.left.earLyric, right: after.right.earLyric) != .hidden {\n notchLyricsBeforeHidden = nil"),
                      sourceHas(debugLinks, "case .notchToggleLyrics:\n AppSettings.shared.toggleNotchLyricsHidden()"),
+                     sourceHas(sourceBody("func setNotchLyricsPlacement(_ placement: NotchLyricsPlacement) {", in: settings),
+                               "if !NotchLyricsLocation.keepsHiddenMemory(from: notchLyricsLocation, to: next), notchLyricsBeforeHidden != nil {\n notchLyricsBeforeHidden = nil")
+                        && sourceHas(debugLinks, "if let placement { AppSettings.shared.setNotchLyricsPlacement(placement) }")
+                        && sourceHas(debugLinks, "AppSettings.shared.setNotchLyricsPlacement(\n NotchLyricsPlacement(showsLyrics: showLyrics, inTopRow: AppSettings.shared.notchLyricsInTopRow))")
+                        && !debugLinks.contains("AppSettings.shared.notchShowLyrics = showLyrics")
+                        && !debugLinks.contains("AppSettings.shared.notchLyricsPlacement = placement"),
+                     sourceHas(debugLinks, "\"notch\": AppSettings.shared.notchOverlayEnabled ? NotchLyricsWindowController.shared.debugState as Any : NSNull(),"),
                      sourceHas(controller, "let hidden = NotchLyricsLocation(placement: lyricsPlacement, left: leftEarModule.earLyric, right: rightEarModule.earLyric) == .hidden"),
                      sourceHas(controller, "self?.rightEarModule = module\n self?.recomputeGeometry(animate: false)\n self?.refreshLyricsLocationHidden()"),
                      sourceHas(controller, "\"lyricsBeforeHidden\": AppSettings.shared.notchLyricsBeforeHidden.map")],
-                    Array(repeating: true, count: 11),
-                    "隐藏歌词(契约): 快捷键与调试深链走同一个 toggle,结果是耳朵档先换耳朵再写三档、否则反过来;设置里选档、耳朵浮层改出歌词、恢复默认清记忆;键的文案按「不显示」;debug/state 报记忆")
+                    Array(repeating: true, count: 13),
+                    "隐藏歌词(契约): 快捷键与调试深链走同一个 toggle,结果是耳朵档先换耳朵再写三档、否则反过来;设置里选档、耳朵浮层改出歌词、调试深链改三档、恢复默认清记忆;键的文案按「不显示」;debug/state 报记忆,灵动岛关着时不建控制器")
     }
 
     // ---- NotchCardLayout:卡片宽高、各块画不画、收起判据(真窗口和编辑台读同一份,05 章决策 109)----

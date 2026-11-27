@@ -36,7 +36,8 @@ struct PresetLibraryTexts {
 /// 命名、改名与删除确认都摆在标题行右侧,不另起一行:编辑台里这组视图在从舞台上沿往上弹的浮层里,高度封顶在舞台上方的剩余
 /// 空间里,多长一行就得滚动才看得见。也不用 `.alert`:宿主之一是 transient 的 `NSPopover`,alert 以 sheet 挂在窗口上,
 /// 点进去时承载状态的视图树可能已随浮层销毁。空名禁用「保存」而不是静默丢弃;删除必须二次确认(自存列表的 didSet 立刻落盘、
-/// 没有撤销)。
+/// 没有撤销)。存新的、用当前覆盖都只在当前设置对不上任何一套(`isUnsaved`)时做:命名框开着时套了别的预设,框随「自定义」卡
+/// 一起收掉,不然存下的是那一套的重复副本。
 @MainActor
 struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
     let texts: PresetLibraryTexts
@@ -119,6 +120,9 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
         .padding(.vertical, 12)
         .animation(.default, value: editing)
         .animation(.default, value: saved)
+        .onChange(of: isUnsaved) { _, unsaved in
+            if !unsaved, editing == .naming { editing = .none }
+        }
     }
 
     @ViewBuilder
@@ -128,6 +132,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
             editing = .renaming(item.id)
         }
         Button(texts.overwrite) { overwrite(item.id) }
+            .disabled(!isUnsaved)
         Divider()
         Button(L10n.t("删除"), role: .destructive) { editing = .confirmingDeletion(item.id) }
     }
@@ -192,7 +197,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
 
     private func saveNew() {
         let name = trimmedName
-        guard !name.isEmpty else { return }
+        guard isUnsaved, !name.isEmpty else { return }
         saved.append(snapshot(name))
         editing = .none
     }
@@ -205,7 +210,7 @@ struct PresetLibrarySection<Item: PresetLibraryItem, Card: View>: View {
     }
 
     private func overwrite(_ id: String) {
-        guard let index = saved.firstIndex(where: { $0.id == id }) else { return }
+        guard isUnsaved, let index = saved.firstIndex(where: { $0.id == id }) else { return }
         var updated = snapshot(saved[index].name)
         updated.id = saved[index].id
         saved[index] = updated

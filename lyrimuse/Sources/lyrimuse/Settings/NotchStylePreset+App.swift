@@ -86,12 +86,21 @@ extension NotchStylePreset {
         return p
     }
 
-    /// 整套写进设置:只写跟现在不一样的项(套回同一套一个键都不写),清掉「两耳 / 不显示」的记忆(同「恢复默认」),
-    /// 宽度比建议最小宽度窄才抬(`raisedWidths`,走编辑台唯一的落盘路径)。预设范围外的键一律不碰。
+    /// 整套写进设置:当前设置已经对得上这一套(`matches`)时预设管的键一个都不写,「同上」这类看起来一样的写法原样留着;
+    /// 对不上时只写跟现在不一样的项,清掉「两耳 / 不显示」的记忆(同「恢复默认」)。两种情况宽度都是比建议最小宽度窄才抬
+    /// (`raisedWidths`,走编辑台唯一的落盘路径)。预设范围外的键一律不碰。
     /// 「歌词放在」的写入顺序同 `AppSettings.notchLyricsLocation`:进两耳先换耳朵再写三档,否则先写三档再换耳朵,
     /// 中间那一拍歌词行不会冒出来。
     @MainActor
     func apply(to s: AppSettings) {
+        if !matches(NotchStylePreset.current(s), rules: NotchStylePreset.earRules) { writeKeys(to: s) }
+        if let widths = raisedWidths(steady: s.notchContentWidth, expanded: s.notchExpandedContentWidth) {
+            NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)
+        }
+    }
+
+    @MainActor
+    private func writeKeys(to s: AppSettings) {
         func set<T: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppSettings, T>, _ value: T) {
             if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }
         }
@@ -148,22 +157,19 @@ extension NotchStylePreset {
         set(\.notchCollapsesDuringAds, collapsesDuringAds)
         set(\.notchShowsTrackDrop, showsTrackDrop)
         set(\.notchListenMilestones, listenMilestones)
-        if let widths = raisedWidths(steady: s.notchContentWidth, expanded: s.notchExpandedContentWidth) {
-            NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)
-        }
     }
 
-    /// 所有「点一下套用预设」的入口都走这里:当前设置跟哪套都对不上(手调过、没存)时先记一份「之前的自定义」再整套覆盖。
+    /// 所有「点一下套用预设」的入口都走这里:当前设置跟哪套都对不上(手调过、没存)时整套覆盖之后记一份「之前的自定义」,
+    /// 连同这次套用把宽度从多少抬到了多少(`NotchUnsavedPresetDraft`),恢复时宽度也能回去。
     @MainActor
     func applyKeepingUnsaved(to s: AppSettings) {
-        NotchStylePreset.rememberUnsaved(s)
+        let unsaved = NotchStylePreset.snapshotToRemember(current: NotchStylePreset.current(s), known: NotchStylePreset.known(s),
+                                                          rules: NotchStylePreset.earRules)
+        let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)
         apply(to: s)
-    }
-
-    @MainActor
-    static func rememberUnsaved(_ s: AppSettings) {
-        if let snapshot = snapshotToRemember(current: current(s), known: known(s), rules: earRules) {
-            UnsavedNotchPresetSnapshot.save(snapshot)
+        if let unsaved {
+            UnsavedNotchPresetSnapshot.save(.remembering(unsaved, widthsBefore: widthsBefore,
+                                                         widthsAfter: UnsavedNotchPresetSnapshot.widths(s)))
         }
     }
 
@@ -183,15 +189,35 @@ extension NotchStylePreset {
 }
 
 /// 套用预设之前那套手调、没存过的灵动岛设置。只留最近一份,本机草稿、不随配置导出(`ConfigPortability`);
-/// 「我的预设」里显示成一张可恢复的卡,点一下套回去。
+/// 「我的预设」里显示成一张可恢复的卡,点一下套回去(`restore`)。
 enum UnsavedNotchPresetSnapshot {
     static let key = "np:unsavedNotchPresetSnapshotJSON"
 
-    static func load() -> NotchStylePreset? { NotchStylePreset.decodeOne(UserDefaults.standard.string(forKey: key)) }
+    static func loadDraft() -> NotchUnsavedPresetDraft? {
+        NotchUnsavedPresetDraft.decode(UserDefaults.standard.string(forKey: key))
+    }
 
-    static func save(_ preset: NotchStylePreset) {
-        guard let json = preset.encodedJSON() else { return }
+    static func load() -> NotchStylePreset? { loadDraft()?.preset }
+
+    static func save(_ draft: NotchUnsavedPresetDraft) {
+        guard let json = draft.encodedJSON() else { return }
         UserDefaults.standard.set(json, forKey: key)
+    }
+
+    @MainActor
+    static func widths(_ s: AppSettings) -> NotchUnsavedPresetDraft.Widths {
+        .init(steady: s.notchContentWidth, expanded: s.notchExpandedContentWidth)
+    }
+
+    /// 套回「之前的自定义」:整套写回;记下它的那次套用抬过宽度、而当前宽度还是抬上去的值时,宽度也写回套用前的。
+    @MainActor
+    static func restore(_ s: AppSettings) {
+        guard let draft = loadDraft() else { return }
+        let widthsNow = widths(s)
+        draft.preset.apply(to: s)
+        if let back = draft.widthsToRestore(current: widthsNow) {
+            NotchEditorStage.commitWidths(steady: back.steady, expanded: back.expanded)
+        }
     }
 
     /// 「之前的自定义」那张卡此刻要不要出、出哪一份(`NotchStylePreset.restorableSnapshot`)。

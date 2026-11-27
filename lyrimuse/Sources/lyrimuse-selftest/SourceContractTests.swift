@@ -1981,7 +1981,7 @@ func runSourceContractSurfaceTests() {
         let secondaryAt = notchRows.range(of: "LyricSecondaryLineRow()")?.lowerBound
         let fallbackAt = notchRows.range(of: "LyricSecondaryFallbackRow(secondary: settings.notchSecondaryLine,")?.lowerBound
         let heightAt = notchRows.range(of: "NotchLyricRowHeightRow()")?.lowerBound
-        expectEqual(notchRows.contains("if settings.notchSecondaryLine.isPerLineText {") && secondaryAt != nil && fallbackAt != nil
+        expectEqual(notchRows.contains("if reach.showsSecondaryFallback(settings.notchSecondaryLine) {") && secondaryAt != nil && fallbackAt != nil
                         && heightAt != nil && secondaryAt! < fallbackAt! && fallbackAt! < heightAt!, true,
                     "副行回退: 灵动岛「无译文时 / 无读音时」只在译文 / 读音时出现,排在副行和高度之间")
         let menuBarStage = read("UI/MenuBarEditorStage.swift")
@@ -1998,7 +1998,7 @@ func runSourceContractSurfaceTests() {
                     "副行回退: 菜单栏「字体」摘要报字号的条件同「字号」那一行")
         let quick = read("MenuBar/MenuBarPanelQuickSettings.swift")
         expectEqual(quick.contains("secondaryFallbackRow(secondary: settings.notchSecondaryLine, selection: $settings.notchSecondaryFallback)")
-                        && quick.contains("if belowRow, settings.notchSecondaryLine.isPerLineText {")
+                        && quick.contains("if reach.showsSecondaryFallback(settings.notchSecondaryLine) {")
                         && quick.contains("if settings.menuBarShowsSecondaryFallback {")
                         && quick.contains("secondaryFallbackRow(secondary: settings.menuBarSecondaryLine, selection: $settings.menuBarSecondaryFallback)")
                         && quick.contains("if !settings.menuBarFontSizeApplies {")

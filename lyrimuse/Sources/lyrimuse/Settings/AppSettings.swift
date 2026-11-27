@@ -1856,6 +1856,39 @@ final class AppSettings: ObservableObject {
             if change.ears.right != notchRightEar { notchRightEar = change.ears.right }
         }
     }
+    /// 歌词那几项此刻在哪一态画得出来(`NotchLyricLookReach`):设置页「歌词行」组、工具栏摘要、面板快捷设置按它显隐,
+    /// 预设判等(`NotchStylePreset.lyricLookReach`)用同一份规则。
+    var notchLyricLookReach: NotchLyricLookReach {
+        NotchLyricLookReach(location: notchLyricsLocation,
+                            hasEarLyrics: notchLeftEar.earLyric != nil || notchRightEar.earLyric != nil,
+                            expandedLyricList: notchExpandedLyricList)
+    }
+    /// 换一只耳朵的模块,耳朵浮层的「显示内容」和调试深链都走这里:进出「耳朵」档时顺带记住 / 清掉改之前的两耳
+    /// (`NotchLyricsLocation.rememberedAfterEarEdit`);改完不是「不显示」了(藏着时选了歌词模块),「显示 / 隐藏歌词」
+    /// 藏起前的记忆清掉。相等守卫不能去掉:@Published 是 willSet 语义,等值赋值照样广播,didSet 还会白写一次 UserDefaults。
+    func setNotchEarModule(_ module: NotchEarModule, left: Bool) {
+        let before = NotchEarPair(left: notchLeftEar, right: notchRightEar)
+        var after = before
+        if left { after.left = module } else { after.right = module }
+        guard after != before else { return }
+        let remembered = NotchLyricsLocation.rememberedAfterEarEdit(
+            before: before, after: after, remembered: notchEarsBeforeEarLyrics, lyric: \.earLyric)
+        if remembered != notchEarsBeforeEarLyrics { notchEarsBeforeEarLyrics = remembered }
+        if notchLyricsBeforeHidden != nil,
+           NotchLyricsLocation(placement: notchLyricsPlacement, left: after.left.earLyric, right: after.right.earLyric) != .hidden {
+            notchLyricsBeforeHidden = nil
+        }
+        if left { notchLeftEar = module } else { notchRightEar = module }
+    }
+    /// 直接改三档(调试深链 `show-lyrics=` / `lyrics=`):跟「歌词放在」选档一样,结果不是藏着时再选「不显示」就清掉
+    /// 「显示 / 隐藏歌词」藏起前的记忆。
+    func setNotchLyricsPlacement(_ placement: NotchLyricsPlacement) {
+        let next = NotchLyricsLocation(placement: placement, left: notchLeftEar.earLyric, right: notchRightEar.earLyric)
+        if !NotchLyricsLocation.keepsHiddenMemory(from: notchLyricsLocation, to: next), notchLyricsBeforeHidden != nil {
+            notchLyricsBeforeHidden = nil
+        }
+        if placement != notchLyricsPlacement { notchLyricsPlacement = placement }
+    }
     /// 灵动岛快捷操作「显示 / 隐藏歌词」按一下:不是「不显示」就记住此刻的样子、切到「不显示」,是「不显示」就回到记住的那一档
     /// (没记住回「歌词行」),规则在 `NotchLyricsLocation.toggledHidden`。见 05 章决策 173。
     /// 写入顺序跟 `notchLyricsLocation` 同一个道理:结果是「耳朵」时先换耳朵、再写三档,否则先写三档、再换耳朵,

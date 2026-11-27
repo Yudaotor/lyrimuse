@@ -266,7 +266,7 @@ struct NotchPresetSettingsRows: View {
                     snapshot: { name in NotchStylePreset.current(settings, name: name) },
                     isCurrent: { $0.matches(current, rules: rules) },
                     apply: { preset in preset.applyKeepingUnsaved(to: settings) },
-                    restore: { snapshot in snapshot.apply(to: settings) }
+                    restore: { _ in UnsavedNotchPresetSnapshot.restore(settings) }
                 ) { preset, isCurrent, badge, help, action in
                     NotchPresetCard(preset: preset, isCurrent: isCurrent, badge: badge, help: help, action: action)
                 }

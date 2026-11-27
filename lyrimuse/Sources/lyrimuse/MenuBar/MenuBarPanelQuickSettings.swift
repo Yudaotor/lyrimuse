@@ -534,32 +534,28 @@ struct PanelQuickSettings: View {
             // (`AppSettings.notchLyricsLocation`,选「耳朵」两耳都换成「歌词」、选回别的档两耳换回原来的模块)。绑定直接写
             // AppSettings 就够:`NotchLyricsWindowController` 自己订阅着三档和左右耳,值一变卡片就重排。
             //
-            // 下面几行跟着这一档显隐,判据同设置页(`NotchLyricRowSettingsRows`):不显示时都不给;对齐方式只管歌词行和顶行
-            // (耳朵里的对齐是排版项、配一次不再动,不进面板,05 章决策 168);副行、高度只属于下面的歌词行;字号歌词行、耳朵、
-            // 顶行都管。位置紧挨上面的风格 / 宽度之后:那两项说的是整张卡,这几行是歌词自己的事。
+            // 对齐方式、副行、无译文时的显隐判据同设置页(`NotchLyricLookReach`):展开时总有歌词在画,对齐方式和副行每一档都给;
+            // 耳朵里的对齐是排版项、配一次不再动,不进面板(05 章决策 168)。字号、高度不进预设,仍按平时那一态:不显示时不给字号,
+            // 高度只属于下面的歌词行。位置紧挨上面的风格 / 宽度之后:那两项说的是整张卡,这几行是歌词自己的事。
             row(L10n.t("歌词放在")) {
                 PanelGlassMenuPicker(selection: $settings.notchLyricsLocation,
                                      options: NotchLyricsLocation.allCases, label: { $0.displayName })
             }
             let location = settings.notchLyricsLocation
+            let reach = settings.notchLyricLookReach
+            alignmentRow(selection: $settings.notchLyricsAlignment,
+                         options: LyricsRestingAlignment.notchOptions,
+                         label: LyricsAlignmentSegmentedControl.label(for:))
+            // 「副行」「字号」补。两样都是这块面板建好**之后**才加进
+            // 设置页的(副行 09-06、字号 09-09),当时没回补到这里 —— 不是判过不该收:两者都
+            // 正好是头注那条判据说的"这个形态自己的、调了立刻看得见的旋钮"(切到「译文」当场
+            // 多一行字、字号拖一格主行当场变大)。
+            secondaryLineRow(selection: $settings.notchSecondaryLine)
+            // 同设置页:选了译文 / 读音、画着某一份歌词行时才有「无译文时 / 无读音时」(05 章决策 148)。
+            if reach.showsSecondaryFallback(settings.notchSecondaryLine) {
+                secondaryFallbackRow(secondary: settings.notchSecondaryLine, selection: $settings.notchSecondaryFallback)
+            }
             if location != .hidden {
-                if location != .ears {
-                    alignmentRow(selection: $settings.notchLyricsAlignment,
-                                 options: LyricsRestingAlignment.notchOptions,
-                                 label: LyricsAlignmentSegmentedControl.label(for:))
-                }
-                // 「副行」「字号」补。两样都是这块面板建好**之后**才加进
-                // 设置页的(副行 09-06、字号 09-09),当时没回补到这里 —— 不是判过不该收:两者都
-                // 正好是头注那条判据说的"这个形态自己的、调了立刻看得见的旋钮"(切到「译文」当场
-                // 多一行字、字号拖一格主行当场变大)。
-                let belowRow = location == .lyricRow
-                if belowRow {
-                    secondaryLineRow(selection: $settings.notchSecondaryLine)
-                }
-                // 同设置页:选了译文 / 读音才有「无译文时 / 无读音时」(05 章决策 148)。
-                if belowRow, settings.notchSecondaryLine.isPerLineText {
-                    secondaryFallbackRow(secondary: settings.notchSecondaryLine, selection: $settings.notchSecondaryFallback)
-                }
                 // 灵动岛的字号跟「副行」**互不影响**,不要照搬菜单栏那边的「由副行决定」:
                 // 副行与展开预览固定 11pt、不随主行字号变,这正是 Core `NotchLyricRowMetrics`
                 // 刻意的取舍(那边注释:"不跟着放大是为了让主行的字号范围不依赖副行开没开")。
@@ -570,7 +566,7 @@ struct PanelQuickSettings: View {
                    onEditingChanged: { notchFontSizeThrottle.editingChanged($0, commit: commitNotchFontSize) })
                 // 歌词行「高度」,设置页「歌词行」组那根的第二个入口:区间(下界跟着字号和副行现算)和显示值(实际画出来的
                 // 高度)都读 AppSettings 那一份,排在字号后面 —— 字号一变,它的下界当场跟着变,挨着看得出因果。
-                if belowRow {
+                if reach.steadyRow {
                     sliderRow(L10n.t("高度"), value: Binding(
                         get: { notchRowHeightThrottle.value(or: Double(settings.notchEffectiveLyricRowHeight)) },
                         set: { notchRowHeightThrottle.update($0, commit: settings.setNotchLyricRowHeight(fromSlider:)) }

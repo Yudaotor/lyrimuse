@@ -162,10 +162,11 @@ extension NotchStylePreset {
                             left: rules.earLyric(leftEar), right: rules.earLyric(rightEar))
     }
 
-    /// 此刻看得见的样子:看不见的项写成 nil,两套的这一份相等就算同一套。不比宽度。
+    /// 在任一态(平时或展开)看得见的样子:哪一态都看不见的项写成 nil,两套的这一份相等就算同一套。不比宽度。
     ///
-    /// - 歌词不在下方:副行、无译文时、歌词行封面、悬停时淡化都不比;无译文时只在副行是译文 / 读音时比,封面位置只在封面开着时比。
-    /// - 对齐方式只在下方 / 中间比,耳朵里对齐只在两耳比;不显示时不比歌词颜色和卡拉OK。
+    /// - 歌词那几项按 `NotchLyricLookReach` 判:卡拉OK、对齐方式总比(展开时总有列表或展开那份歌词行在画);副行、歌词颜色比
+    ///   此刻分得出来的那一档;无译文时、歌词行封面只在画着某一份歌词行时比,封面位置只在封面开着时比;悬停时淡化只在下方比;
+    ///   耳朵里对齐只在有耳朵放歌词类模块时比。
     /// - 展开背景「同上」跟显式写同一种算一样;进度线关着不比样式;音浪按实际画在哪只耳比(关着或贴着播放控制都算没画)。
     /// - 「展开时预览下一句」比的是它画不画出来:开关开着、没被副行「下一句」顶掉、多行歌词关着。
     /// - 多行歌词关着不比行数。
@@ -179,11 +180,11 @@ extension NotchStylePreset {
         var leftEar: String
         var rightEar: String
         var equalizerEar: String?
-        var lyricsAlignment: String?
+        var lyricsAlignment: String
         var earLyricsAlignment: NotchEarLyricsAlignment?
-        var lyricsColor: NotchLyricsColor?
-        var lyricsKaraoke: Bool?
-        var secondaryLine: LyricSecondaryLine?
+        var lyricsColor: NotchLyricsColor
+        var lyricsKaraoke: Bool
+        var secondaryLine: LyricSecondaryLine
         var secondaryFallback: LyricSecondaryFallback?
         var lyricRowArtwork: Bool?
         var lyricRowArtworkPosition: String?
@@ -194,9 +195,16 @@ extension NotchStylePreset {
         var behaviorFlags: [Bool]
     }
 
+    /// 歌词那几项此刻在哪一态画得出来,判等和设置页显隐同一份。
+    public func lyricLookReach(_ rules: EarRules) -> NotchLyricLookReach {
+        NotchLyricLookReach(location: lyricsLocation(rules),
+                            hasEarLyrics: rules.earLyric(leftEar) != nil || rules.earLyric(rightEar) != nil,
+                            expandedLyricList: expandedLyricList)
+    }
+
     func visibleSignature(_ rules: EarRules) -> VisibleSignature {
-        let location = lyricsLocation(rules)
-        let belowRow = location == .lyricRow
+        let reach = lyricLookReach(rules)
+        let location = reach.location
         let equalizerModule = equalizerEar == "left" ? leftEar : rightEar
         return VisibleSignature(
             cardStyle: cardStyle,
@@ -208,15 +216,15 @@ extension NotchStylePreset {
             leftEar: leftEar,
             rightEar: rightEar,
             equalizerEar: showsEqualizer && !rules.yieldsEqualizer(equalizerModule) ? equalizerEar : nil,
-            lyricsAlignment: location == .lyricRow || location == .topRow ? lyricsAlignment : nil,
-            earLyricsAlignment: location == .ears ? earLyricsAlignment : nil,
-            lyricsColor: location == .hidden ? nil : lyricsColor,
-            lyricsKaraoke: location == .hidden ? nil : lyricsKaraoke,
-            secondaryLine: belowRow ? secondaryLine : nil,
-            secondaryFallback: belowRow && secondaryLine.isPerLineText ? secondaryFallback : nil,
-            lyricRowArtwork: belowRow ? lyricRowShowsArtwork : nil,
-            lyricRowArtworkPosition: belowRow && lyricRowShowsArtwork ? lyricRowArtworkPosition : nil,
-            fadeLyricRowOnHover: belowRow ? fadeLyricRowOnHover : nil,
+            lyricsAlignment: lyricsAlignment,
+            earLyricsAlignment: reach.earAlignment ? earLyricsAlignment : nil,
+            lyricsColor: reach.visibleLyricsColor(lyricsColor),
+            lyricsKaraoke: lyricsKaraoke,
+            secondaryLine: reach.visibleSecondaryLine(secondaryLine),
+            secondaryFallback: reach.showsSecondaryFallback(secondaryLine) ? secondaryFallback : nil,
+            lyricRowArtwork: reach.anyLyricRow ? lyricRowShowsArtwork : nil,
+            lyricRowArtworkPosition: reach.anyLyricRow && lyricRowShowsArtwork ? lyricRowArtworkPosition : nil,
+            fadeLyricRowOnHover: reach.steadyRow ? fadeLyricRowOnHover : nil,
             nextLinePreviewShown: !expandedLyricList
                 && LyricSecondaryLine.expandedNextLinePreviewVisible(userToggle: expandedShowsNextLine, secondary: secondaryLine),
             lyricListLines: expandedLyricList ? expandedLyricListLines : nil,
@@ -394,6 +402,80 @@ extension NotchStylePreset: Codable {
     public static func decodeOne(_ json: String?) -> NotchStylePreset? {
         guard let data = json?.data(using: .utf8) else { return nil }
         return try? JSONDecoder().decode(NotchStylePreset.self, from: data)
+    }
+
+    public func encodedJSON() -> String? {
+        (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) }
+    }
+}
+
+// MARK: - 之前的自定义
+
+/// 「之前的自定义」本机草稿(`np:unsavedNotchPresetSnapshotJSON`):那套设置,外加记下它的那次套用把宽度从多少抬到了多少。
+/// 宽度不进预设本身,跟预设的字段写在同一个 JSON 对象里;没抬过宽度、或老草稿没有这两项时,恢复不碰宽度。
+public struct NotchUnsavedPresetDraft: Equatable, Sendable {
+    public struct Widths: Codable, Equatable, Sendable {
+        public var steady: Double
+        public var expanded: Double
+
+        public init(steady: Double, expanded: Double) {
+            self.steady = steady
+            self.expanded = expanded
+        }
+    }
+
+    public var preset: NotchStylePreset
+    /// 套用前的宽度;那次套用没抬宽度时 nil。
+    public var widthsBefore: Widths?
+    /// 那次套用抬上去的宽度;没抬时 nil。
+    public var widthsRaised: Widths?
+
+    public init(preset: NotchStylePreset, widthsBefore: Widths? = nil, widthsRaised: Widths? = nil) {
+        self.preset = preset
+        self.widthsBefore = widthsBefore
+        self.widthsRaised = widthsRaised
+    }
+
+    /// 套用之后记一份:宽度前后没变就不记宽度。
+    public static func remembering(_ preset: NotchStylePreset, widthsBefore: Widths, widthsAfter: Widths) -> NotchUnsavedPresetDraft {
+        widthsBefore == widthsAfter
+            ? NotchUnsavedPresetDraft(preset: preset)
+            : NotchUnsavedPresetDraft(preset: preset, widthsBefore: widthsBefore, widthsRaised: widthsAfter)
+    }
+
+    /// 恢复时写回的宽度:当前宽度仍是那次抬上去的值才写回套用前的;之后手调过宽度(或别的预设又抬过)就不动。
+    public func widthsToRestore(current: Widths) -> Widths? {
+        guard let widthsBefore, let widthsRaised, widthsRaised == current else { return nil }
+        return widthsBefore
+    }
+}
+
+extension NotchUnsavedPresetDraft: Codable {
+    private enum WidthKeys: String, CodingKey {
+        case widthsBefore, widthsRaised
+    }
+
+    public init(from decoder: Decoder) throws {
+        preset = try NotchStylePreset(from: decoder)
+        let c = try decoder.container(keyedBy: WidthKeys.self)
+        widthsBefore = try? c.decodeIfPresent(Widths.self, forKey: .widthsBefore)
+        widthsRaised = try? c.decodeIfPresent(Widths.self, forKey: .widthsRaised)
+        if widthsBefore == nil || widthsRaised == nil {
+            widthsBefore = nil
+            widthsRaised = nil
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        try preset.encode(to: encoder)
+        var c = encoder.container(keyedBy: WidthKeys.self)
+        try c.encodeIfPresent(widthsBefore, forKey: .widthsBefore)
+        try c.encodeIfPresent(widthsRaised, forKey: .widthsRaised)
+    }
+
+    public static func decode(_ json: String?) -> NotchUnsavedPresetDraft? {
+        guard let data = json?.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(NotchUnsavedPresetDraft.self, from: data)
     }
 
     public func encodedJSON() -> String? {

@@ -65,16 +65,27 @@ func runNotchPresetTests() {
         }
     }
 
-    // ---- 判等只比看得见的项,不比宽度 ----
+    // ---- 判等比任一态看得见的项,不比宽度 ----
     do {
         let flush = preset("builtin-flush")
         var x = flush
-        x.secondaryLine = .nextLine
         x.secondaryFallback = .mainOnly
         x.lyricRowShowsArtwork = false
         x.fadeLyricRowOnHover = true
+        expectEqual(x.matches(flush, rules: rules), true,
+                    "判等: 歌词在两耳、开着多行歌词时哪一态都没有歌词行,不比无译文时、歌词行封面、悬停时淡化")
+        x = flush
+        x.secondaryLine = .off
+        expectEqual(x.matches(flush, rules: rules), false, "判等: 贴顶关掉副行是自定义(展开时多行歌词每句下面的译文没了)")
+        x = flush
         x.lyricsAlignment = "center"
-        expectEqual(x.matches(flush, rules: rules), true, "判等: 歌词在两耳时不比副行、歌词行封面、悬停时淡化、下方对齐")
+        expectEqual(x.matches(flush, rules: rules), false, "判等: 歌词在两耳时也比对齐方式(展开时多行歌词按它排)")
+        x = flush
+        x.lyricsKaraoke = false
+        expectEqual(x.matches(flush, rules: rules), false, "判等: 歌词在两耳时也比卡拉OK(展开时多行歌词逐字填色)")
+        x = flush
+        x.lyricsColor = .custom
+        expectEqual(x.matches(flush, rules: rules), false, "判等: 歌词颜色比")
         x = flush
         x.earLyricsAlignment = .inner
         expectEqual(x.matches(flush, rules: rules), false, "判等: 歌词在两耳时比耳朵里对齐")
@@ -85,8 +96,11 @@ func runNotchPresetTests() {
         expectEqual(y.matches(top, rules: rules), false, "判等: 歌词在中间时比对齐方式")
         y = top
         y.earLyricsAlignment = .outer
-        y.secondaryLine = .translation
-        expectEqual(y.matches(top, rules: rules), true, "判等: 歌词在中间时不比耳朵里对齐和副行")
+        y.secondaryLine = .nextLine
+        expectEqual(y.matches(top, rules: rules), true,
+                    "判等: 歌词在中间、开着多行歌词时不比耳朵里对齐,副行「下一句」跟关着一样(列表里本来就有下一句)")
+        y.secondaryLine = .romanization
+        expectEqual(y.matches(top, rules: rules), false, "判等: 开着多行歌词时副行读音看得见(列表每句下面那行小字)")
         var black = NotchStylePreset.factoryDefault
         black.cardStyle = "solidBlack"
         black.expandedCardStyle = "coverArt"
@@ -135,13 +149,61 @@ func runNotchPresetTests() {
         var f = NotchStylePreset.factoryDefault
         f.showsEqualizer = false
         expectEqual(d.matches(f, rules: rules), true, "判等: 音浪关着不比贴哪只耳")
-        d = NotchStylePreset.factoryDefault
-        d.showLyrics = false
-        d.lyricsColor = .rainbow
-        d.lyricsKaraoke = false
         f = NotchStylePreset.factoryDefault
         f.showLyrics = false
-        expectEqual(d.matches(f, rules: rules), true, "判等: 歌词不显示时不比歌词颜色和卡拉OK")
+        d = f
+        d.lyricsColor = .rainbow
+        d.secondaryLine = .nextLine
+        d.secondaryFallback = .mainOnly
+        d.lyricRowShowsArtwork = true
+        expectEqual(d.matches(f, rules: rules), true,
+                    "判等: 不显示、开着多行歌词时只剩列表:彩虹跟强调色一样,副行下一句跟关着一样,不比歌词行封面")
+        d = f
+        d.lyricsColor = .custom
+        expectEqual(d.matches(f, rules: rules), false, "判等: 不显示时也比自定义颜色(展开时多行歌词跟它)")
+        d = f
+        d.lyricsKaraoke = false
+        expectEqual(d.matches(f, rules: rules), false, "判等: 不显示时也比卡拉OK(展开时多行歌词逐字填色)")
+        d = f
+        d.lyricsAlignment = "trailing"
+        expectEqual(d.matches(f, rules: rules), false, "判等: 不显示时也比对齐方式")
+        // 关着多行歌词:展开那份歌词行不看「歌词放在」照画,歌词行那几项都看得见;悬停时淡化只管稳态那一行。
+        f.expandedLyricList = false
+        for change in ["color", "secondary", "artwork", "fallback"] {
+            d = f
+            switch change {
+            case "color": d.lyricsColor = .rainbow
+            case "secondary": d.secondaryLine = .nextLine
+            case "artwork": d.lyricRowShowsArtwork = true
+            default:
+                d.secondaryLine = .translation
+                var g = f
+                g.secondaryLine = .translation
+                g.secondaryFallback = .mainOnly
+                expectEqual(d.matches(g, rules: rules), false, "判等: 不显示、关着多行歌词时比无译文时(展开那份歌词行)")
+                continue
+            }
+            expectEqual(d.matches(f, rules: rules), false, "判等: 不显示、关着多行歌词时比 \(change)(展开那份歌词行)")
+        }
+        d = f
+        d.fadeLyricRowOnHover = true
+        d.lyricRowArtworkPosition = "left"
+        expectEqual(d.matches(f, rules: rules), true, "判等: 不在下方时不比悬停时淡化,封面关着不比位置")
+        // 「下方」档加一只「下一句」耳朵:耳朵里的句子按耳朵里对齐摆,要比;两只耳朵都不放歌词时不比。
+        var nextEar = NotchStylePreset.factoryDefault
+        nextEar.rightEar = "nextLine"
+        var n = nextEar
+        n.earLyricsAlignment = .outer
+        expectEqual(nextEar.lyricsLocation(rules), .lyricRow, "判等: 只放「下一句」的耳朵不算歌词在两耳")
+        expectEqual(n.matches(nextEar, rules: rules), false, "判等: 有一只耳朵放「下一句」时比耳朵里对齐")
+        n = NotchStylePreset.factoryDefault
+        n.earLyricsAlignment = .outer
+        expectEqual(n.matches(NotchStylePreset.factoryDefault, rules: rules), true, "判等: 耳朵都不放歌词时不比耳朵里对齐")
+        // 「极简」开了卡拉OK:平时看不见,展开时列表逐字填色看得见,认成自定义。
+        var minimalKaraoke = preset("builtin-minimal")
+        minimalKaraoke.lyricsKaraoke = true
+        expectEqual(NotchStylePreset.firstMatch(for: minimalKaraoke, in: builtIns, rules: rules) == nil, true,
+                    "判等: 极简开了卡拉OK 是自定义")
         d = NotchStylePreset.factoryDefault
         d.leftEar = "lyrics"
         d.rightEar = "lyrics"
@@ -161,6 +223,32 @@ func runNotchPresetTests() {
         wide.id = "x"
         wide.name = "y"
         expectEqual(wide.matches(flush, rules: rules), true, "判等: 不比 id、名字、建议宽度")
+    }
+
+    // ---- 判等与设置页显隐同一份(`NotchLyricLookReach`) ----
+    do {
+        typealias R = NotchLyricLookReach
+        let hiddenList = R(location: .hidden, hasEarLyrics: false, expandedLyricList: true)
+        expectEqual([hiddenList.steadyRow, hiddenList.expandedRow, hiddenList.anyLyricRow, hiddenList.earAlignment,
+                     hiddenList.allLyricsColors], [false, false, false, false, false],
+                    "显隐: 不显示、开着多行歌词时只剩列表")
+        expectEqual([hiddenList.visibleLyricsColor(.rainbow), hiddenList.visibleLyricsColor(.custom)], [.accent, .custom],
+                    "显隐: 只剩列表时彩虹看起来是强调色,自定义照样分得出")
+        expectEqual(LyricSecondaryLine.allCases.map { hiddenList.visibleSecondaryLine($0) }, [.off, .off, .translation, .romanization],
+                    "显隐: 只剩列表时副行只分得出译文 / 读音")
+        expectEqual(LyricSecondaryLine.allCases.map { hiddenList.showsSecondaryFallback($0) }, [false, false, false, false],
+                    "显隐: 只剩列表时用不上无译文时")
+        let hiddenRow = R(location: .hidden, hasEarLyrics: false, expandedLyricList: false)
+        expectEqual([hiddenRow.expandedRow, hiddenRow.anyLyricRow, hiddenRow.allLyricsColors, hiddenRow.steadyRow], [true, true, true, false],
+                    "显隐: 关着多行歌词时展开那份歌词行照画,不看「歌词放在」")
+        expectEqual(LyricSecondaryLine.allCases.map { hiddenRow.showsSecondaryFallback($0) }, [false, false, true, true],
+                    "显隐: 画着歌词行时译文 / 读音才有无译文时")
+        let nextEarRow = R(location: .lyricRow, hasEarLyrics: true, expandedLyricList: true)
+        expectEqual([nextEarRow.earAlignment, nextEarRow.steadyRow, nextEarRow.anyLyricRow], [true, true, true],
+                    "显隐: 下方加一只「下一句」耳朵时有耳朵里对齐")
+        expectEqual(R(location: .topRow, hasEarLyrics: false, expandedLyricList: true).allLyricsColors, true, "显隐: 中间档平时画着歌词")
+        expectEqual(preset("builtin-flush").lyricLookReach(rules),
+                    R(location: .ears, hasEarLyrics: true, expandedLyricList: true), "显隐: 预设按自己的值算")
     }
 
     // ---- 宽度只抬不压 ----
@@ -194,6 +282,32 @@ func runNotchPresetTests() {
         expectEqual(NotchStylePreset.restorableSnapshot(custom, current: preset("builtin-full"), known: known + [saved], rules: rules) == nil,
                     true, "自定义: 存成我的预设之后不再出")
         expectEqual(NotchStylePreset.firstMatch(for: custom, in: known + [saved], rules: rules)?.name, "我的", "自定义: 存下之后认成我的预设")
+    }
+
+    // ---- 「之前的自定义」连宽度一起恢复 ----
+    do {
+        typealias W = NotchUnsavedPresetDraft.Widths
+        var custom = NotchStylePreset.factoryDefault
+        custom.cardStyle = "solidBlack"
+        let before = W(steady: 256, expanded: 482)
+        let raised = preset("builtin-flush").raisedWidths(steady: before.steady, expanded: before.expanded)
+        let after = W(steady: raised?.steady ?? 0, expanded: raised?.expanded ?? 0)
+        let draft = NotchUnsavedPresetDraft.remembering(custom, widthsBefore: before, widthsAfter: after)
+        expectEqual(draft.widthsToRestore(current: after), before, "宽度: 套贴顶抬了宽度,恢复之前的自定义时宽度回到套用前")
+        expectEqual(draft.widthsToRestore(current: W(steady: 520, expanded: 560)) == nil, true,
+                    "宽度: 套用后手调过宽度,恢复时不压掉手调的值")
+        expectEqual(NotchUnsavedPresetDraft.remembering(custom, widthsBefore: before, widthsAfter: before)
+                        .widthsToRestore(current: before) == nil, true, "宽度: 那次套用没抬宽度,恢复不碰宽度")
+        let json = draft.encodedJSON()
+        expectEqual(NotchUnsavedPresetDraft.decode(json), draft, "宽度: 草稿往返,宽度跟预设字段存在同一个键")
+        expectEqual(NotchStylePreset.decodeOne(json), custom, "宽度: 草稿里的预设照旧按预设解")
+        expectEqual([json?.contains("widthsRaised") == true, NotchStylePreset.encodeList([custom]).contains("widths")], [true, false],
+                    "宽度: 宽度只进草稿,不进预设本身")
+        let old = NotchUnsavedPresetDraft.decode(custom.encodedJSON())
+        expectEqual(old?.preset, custom, "宽度: 老草稿(只有预设字段)照样解")
+        expectEqual(old?.widthsToRestore(current: after) == nil, true, "宽度: 老草稿没有宽度,恢复不碰宽度")
+        let half = #"{"cardStyle":"solidBlack","widthsBefore":{"steady":256,"expanded":482}}"#
+        expectEqual(NotchUnsavedPresetDraft.decode(half)?.widthsBefore == nil, true, "宽度: 只有一半宽度的草稿当没记宽度")
     }
 
     // ---- 我的预设存取 ----
@@ -340,15 +454,30 @@ func runNotchPresetTests() {
     expectEqual(sourceHas(settings, "customNotchPresets = NotchStylePreset.decodeList(defaults.string(forKey: Keys.customNotchPresetsJSON))"),
                 true, "迁移: 启动时只读我的预设")
     expectEqual(sourceCount(settings, "forKey: Keys.customNotchPresetsJSON)"), 2, "迁移: 我的预设只在 didSet 里写、init 里读")
-    expectEqual(sourceCount(presetApp, "UserDefaults.standard.set("), 1, "迁移: 之前的自定义只在套用前记一份时写")
-    // 套用只写跟现在不一样的项、清两耳 / 不显示的记忆、宽度走编辑台唯一的落盘路径。
+    expectEqual(sourceCount(presetApp, "UserDefaults.standard.set("), 1, "迁移: 之前的自定义只在套用时记一份时写")
+    // 套用:已经对得上这一套就一个键都不写(「同上」不会被写成显式值);对不上才逐项判等再写、清两耳 / 不显示的记忆;
+    // 宽度两种情况都只抬、走编辑台唯一的落盘路径。
     let applyBody = sourceBody("func apply(to s: AppSettings) {", in: presetApp)
-    expectEqual(sourceHas(applyBody, "if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }")
-                && sourceHas(applyBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
-                && sourceHas(applyBody, "if s.notchLyricsBeforeHidden != nil { s.notchLyricsBeforeHidden = nil }")
-                && sourceHas(applyBody, "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)"), true,
-                "套用: 判等再写、清记忆、宽度只抬走 commitWidths")
-    expectEqual(sourceCount(applyBody, "set(\\.notch"), 36, "套用: 36 个键都写到")
+    let writeBody = sourceBody("private func writeKeys(to s: AppSettings) {", in: presetApp)
+    expectEqual(sourceHas(applyBody, "if !matches(NotchStylePreset.current(s), rules: NotchStylePreset.earRules) { writeKeys(to: s) }")
+                && sourceHas(applyBody, "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
+                && !applyBody.contains("set(\\.notch"), true, "套用: 对得上这一套时一个键都不写,宽度照样只抬")
+    expectEqual(sourceHas(writeBody, "if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }")
+                && sourceHas(writeBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
+                && sourceHas(writeBody, "if s.notchLyricsBeforeHidden != nil { s.notchLyricsBeforeHidden = nil }"), true,
+                "套用: 判等再写、清记忆")
+    expectEqual(sourceCount(writeBody, "set(\\.notch"), 36, "套用: 36 个键都写到")
+    // 「之前的自定义」:套用之后连同前后宽度记一份;恢复按草稿的宽度规则写回,卡片和深链同一条路。
+    let keepBody = sourceBody("func applyKeepingUnsaved(to s: AppSettings) {", in: presetApp)
+    let applyAt = keepBody.range(of: "apply(to: s)")
+    let saveAt = keepBody.range(of: "UnsavedNotchPresetSnapshot.save(.remembering(unsaved, widthsBefore: widthsBefore,")
+    expectEqual(applyAt != nil && saveAt != nil && applyAt!.lowerBound < saveAt!.lowerBound
+                && sourceHas(keepBody, "let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)"), true,
+                "之前的自定义: 套用前记下宽度、套用后连同抬上去的宽度一起存")
+    let restoreBody = sourceBody("static func restore(_ s: AppSettings) {", in: presetApp)
+    expectEqual(sourceHas(restoreBody, "let widthsNow = widths(s)\n draft.preset.apply(to: s)")
+                && sourceHas(restoreBody, "if let back = draft.widthsToRestore(current: widthsNow) {\n NotchEditorStage.commitWidths(steady: back.steady, expanded: back.expanded)"),
+                true, "之前的自定义: 恢复时宽度仍是抬上去的值才写回")
     // 套用的入口都先留「之前的自定义」:浮层 / 抽屉、面板下拉、深链。
     let rows = app("UI/NotchPresetSettingsRows.swift")
     let panel = app("MenuBar/MenuBarPanelQuickSettings.swift")
@@ -357,6 +486,35 @@ func runNotchPresetTests() {
     expectEqual(sourceCount(rows, ".applyKeepingUnsaved(to: settings)") == 2
                 && sourceHas(panel, "presets.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings)")
                 && sourceHas(debug, "preset.applyKeepingUnsaved(to: settings)"), true, "套用: 内置、我的预设、面板、深链都先留存手调设置")
+    expectEqual(sourceHas(rows, "restore: { _ in UnsavedNotchPresetSnapshot.restore(settings) }")
+                && sourceHas(debug, "} else if restore, UnsavedNotchPresetSnapshot.restorable(settings) != nil {\n UnsavedNotchPresetSnapshot.restore(settings)")
+                && !rows.contains("snapshot.apply(to: settings)") && !debug.contains("snapshot.apply(to: settings)"), true,
+                "之前的自定义: 卡片和深链都走带宽度的恢复")
+    // 「我的…」(悬浮歌词主题共用):命名框开着时套了别的预设就收起,存新的、用当前覆盖都只在对不上任何一套时做。
+    let library = app("UI/PresetLibrarySection.swift")
+    expectEqual([sourceHas(library, ".onChange(of: isUnsaved) { _, unsaved in\n if !unsaved, editing == .naming { editing = .none }"),
+                 sourceHas(library, "guard isUnsaved, !name.isEmpty else { return }"),
+                 sourceHas(library, "guard isUnsaved, let index = saved.firstIndex(where: { $0.id == id }) else { return }"),
+                 sourceHas(library, "Button(texts.overwrite) { overwrite(item.id) }\n .disabled(!isUnsaved)"),
+                 sourceHas(debug, "} else if let save, NotchStylePreset.currentMatch(settings) == nil {")],
+                Array(repeating: true, count: 5), "我的预设: 当前已是某一套时不存重复副本(命名框收起、保存和覆盖都拦,深链同)")
+    // 设置页「歌词行」组、工具栏摘要、面板快捷设置的显隐走 `NotchLyricLookReach`,跟判等同一份。
+    let lyricRows = sourceBody("struct NotchLyricRowSettingsRows: View", in: app("SettingsView.swift"))
+    let stageSource = app("UI/NotchEditorStage.swift")
+    let summary = sourceBody("private var lyricRowSummary: String {", in: stageSource)
+    let quick = panel.components(separatedBy: "row(L10n.t(\"预设\")) { PanelNotchPresetMenu() }").dropFirst().first?
+        .components(separatedBy: "case .surface(.menuBar):").first ?? ""
+    expectEqual([sourceHas(settings, "hasEarLyrics: notchLeftEar.earLyric != nil || notchRightEar.earLyric != nil,\n expandedLyricList: notchExpandedLyricList)"),
+                 sourceHas(lyricRows, "let reach = settings.notchLyricLookReach"),
+                 !lyricRows.contains("location != .hidden") && !lyricRows.contains("location == .lyricRow"),
+                 sourceHas(lyricRows, "if reach.earAlignment {\n CardDivider()\n NotchEarLyricsAlignmentRow()"),
+                 sourceHas(lyricRows, "if reach.showsSecondaryFallback(settings.notchSecondaryLine) {"),
+                 sourceHas(lyricRows, "if reach.anyLyricRow {\n NotchBehaviorToggleTile(item: .lyricRowArtwork)"),
+                 sourceHas(summary, "let reach = settings.notchLyricLookReach"),
+                 !summary.contains("location == .") && !summary.contains("location != ."),
+                 sourceHas(quick, "if reach.showsSecondaryFallback(settings.notchSecondaryLine) {"),
+                 !quick.contains("if location != .ears {")],
+                Array(repeating: true, count: 10), "显隐: 设置页、摘要、面板按任一态看得见判,跟预设判等同一份")
     expectEqual(sourceHas(app("UI/NotchEditorStage.swift"), "summary: NotchStylePreset.currentLabel,"), true, "工具栏: 预设摘要报当前那套或自定义")
     expectEqual(sourceHas(app("Settings/ConfigPortability.swift"), "UnsavedNotchPresetSnapshot.key,"), true,
                 "导出: 之前的自定义是本机草稿,不随配置导出")

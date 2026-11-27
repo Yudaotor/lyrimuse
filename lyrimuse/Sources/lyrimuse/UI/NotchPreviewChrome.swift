@@ -73,9 +73,12 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     }
     var lyricsLocationHidden: Bool { AppSettings.shared.notchLyricsLocation == .hidden }
     /// 顶行歌词那段,同真窗口一套公式(`NotchTopRowLyrics.fit`)。
-    var topRowLyricsWidth: CGFloat {
+    var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }
+    /// 选了顶行时卡片和中间那段怎么排,同真窗口 `recomputeGeometry`:广告期间耳朵给喇叭留位,放不下时卡片抬宽。
+    /// 编辑台的卡片宽取它的 `cardWidth`(`NotchEditorStage.steadyCardWidth`),歌词段和卡片按同一份宽。不是顶行时 nil。
+    func topRowFit(steadyWidth: CGFloat) -> NotchTopRowLyrics.Fit? {
         let s = AppSettings.shared
-        guard placement == .topRow else { return 0 }
+        guard placement == .topRow else { return nil }
         let adIconWidth = isAdBreakNow
             ? NotchEarAdIconGlyphs.width(contentTopInset: contentTopInset,
                                          withSkipHint: YouTubeMusicAdSkipCenter.shared.adSkipAvailable)
@@ -83,8 +86,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
         let ear = NotchLyricsWindowController.topRowEarWidth(
             leftEar: s.notchLeftEar, rightEar: s.notchRightEar, showsEqualizer: s.notchShowsEqualizer,
             equalizerEar: s.notchEqualizerEar, contentTopInset: contentTopInset, adIconWidth: adIconWidth)
-        return NotchTopRowLyrics.fit(steadyWidth: steadyCardWidth, earWidth: ear,
-                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth).lyricWidth
+        return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,
+                                     cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)
     }
     /// 歌词行实际高度,同上现读:拖「行高」滑杆时预览卡片跟着变矮(舞台本身按上限留高度,不跟着动,见 `cardAreaHeight`)。
     var lyricRowHeight: CGFloat { AppSettings.shared.notchEffectiveLyricRowHeight }

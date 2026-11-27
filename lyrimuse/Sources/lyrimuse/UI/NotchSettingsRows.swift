@@ -510,27 +510,15 @@ struct NotchEarSettingsRows: View {
 
     /// 下拉选中哪个就是哪个(「不显示」= `NotchEarModule.none`)。写全 `NotchEarModule.none`,别缩成 `.none`:这个枚举有个
     /// 成员就叫 `none`,而 `.none` 同时也是 `Optional` 的成员,挪进可选上下文含义会静默换成"空值"。
-    /// 相等守卫不能去掉:@Published 是 willSet 语义,等值赋值照样广播 objectWillChange,didSet 还会白写一次 UserDefaults。
-    /// 这一改让「歌词放在」进出「耳朵」档时顺带记住 / 清掉改之前的两耳(`NotchLyricsLocation.rememberedAfterEarEdit`)。
-    /// 改完不是「不显示」了(藏着时选了歌词模块),「显示 / 隐藏歌词」藏起前的记忆清掉。
+    /// 记忆的记与清在 `AppSettings.setNotchEarModule`(调试深链同一条路)。
     private func select(_ module: NotchEarModule) {
-        let before = NotchEarPair(left: settings.notchLeftEar, right: settings.notchRightEar)
-        var after = before
-        if side == .left { after.left = module } else { after.right = module }
-        guard after != before else { return }
-        let remembered = NotchLyricsLocation.rememberedAfterEarEdit(
-            before: before, after: after, remembered: settings.notchEarsBeforeEarLyrics, lyric: \.earLyric)
-        if remembered != settings.notchEarsBeforeEarLyrics { settings.notchEarsBeforeEarLyrics = remembered }
-        if settings.notchLyricsBeforeHidden != nil,
-           NotchLyricsLocation(placement: settings.notchLyricsPlacement, left: after.left.earLyric, right: after.right.earLyric) != .hidden {
-            settings.notchLyricsBeforeHidden = nil
-        }
-        if side == .left { settings.notchLeftEar = module } else { settings.notchRightEar = module }
+        settings.setNotchEarModule(module, left: side == .left)
     }
 }
 
-/// 「耳朵里对齐」:耳朵里的句子放得下时靠中间(贴刘海)还是靠两侧(贴屏幕外侧),左右耳共用。只在「歌词放在」选「耳朵」时出现在
-/// 「歌词行」组里(浮层与抽屉同一份),左右耳浮层不再各放一行。见 05 章决策 168、172。
+/// 「耳朵里对齐」:耳朵里的句子放得下时靠中间(贴刘海)还是靠两侧(贴屏幕外侧),左右耳共用。有耳朵放歌词类模块时
+/// (含只放「下一句」的那只,`NotchLyricLookReach.earAlignment`)出现在「歌词行」组里(浮层与抽屉同一份),左右耳浮层不再各放一行。
+/// 见 05 章决策 168、172。
 @MainActor
 struct NotchEarLyricsAlignmentRow: View {
     @ObservedObject private var settings = AppSettings.shared

@@ -59,19 +59,19 @@ enum DebugDeepLinks {
     }
 
     /// `debug/notch-preset`:套用、存为我的预设、删我的预设、套回「之前的自定义」,各走界面上同一条路
-    /// (`applyKeepingUnsaved` / `PresetLibrarySection` 的存与删 / 「之前的自定义」卡)。
+    /// (`applyKeepingUnsaved` / `PresetLibrarySection` 的存与删,当前对得上某一套时不存 / 「之前的自定义」卡)。
     private static func notchPreset(apply: String?, save: String?, delete: String?, restore: Bool) {
         let settings = AppSettings.shared
         if let apply {
             if let preset = NotchStylePreset.known(settings).first(where: { $0.id == apply }) {
                 preset.applyKeepingUnsaved(to: settings)
             }
-        } else if let save {
+        } else if let save, NotchStylePreset.currentMatch(settings) == nil {
             settings.customNotchPresets.append(NotchStylePreset.current(settings, name: save))
         } else if let delete {
             settings.customNotchPresets.removeAll { $0.id == delete }
-        } else if restore, let snapshot = UnsavedNotchPresetSnapshot.restorable(settings) {
-            snapshot.apply(to: settings)
+        } else if restore, UnsavedNotchPresetSnapshot.restorable(settings) != nil {
+            UnsavedNotchPresetSnapshot.restore(settings)
         }
         logger.notice("debug notch preset apply=\(apply ?? "-", privacy: .public) save=\(save != nil, privacy: .public) delete=\(delete ?? "-", privacy: .public) restore=\(restore, privacy: .public) now=\(NotchStylePreset.currentMatch(settings)?.id ?? "custom", privacy: .public)")
     }
@@ -163,8 +163,8 @@ enum DebugDeepLinks {
             if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }
             if let showsEqualizer { AppSettings.shared.notchShowsEqualizer = showsEqualizer }
             if let side = equalizerEar.flatMap(NotchEqualizerEar.init(rawValue:)) { AppSettings.shared.notchEqualizerEar = side }
-            if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchLeftEar = module }
-            if let module = rightEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.notchRightEar = module }
+            if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.setNotchEarModule(module, left: true) }
+            if let module = rightEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.setNotchEarModule(module, left: false) }
             if width != nil || expandedWidth != nil {
                 let range = NotchWidthBounds.storageRange
                 NotchEditorStage.commitWidths(steady: width.map { min(max($0, range.lowerBound), range.upperBound) },
@@ -172,8 +172,11 @@ enum DebugDeepLinks {
             }
             if let volumeKeyBanner { AppSettings.shared.notchVolumeBannerForVolumeKeys = volumeKeyBanner }
             if let realAudio { AppSettings.shared.notchEqualizerFollowsAudio = realAudio }
-            if let showLyrics { AppSettings.shared.notchShowLyrics = showLyrics }
-            if let placement { AppSettings.shared.notchLyricsPlacement = placement }
+            if let showLyrics {
+                AppSettings.shared.setNotchLyricsPlacement(
+                    NotchLyricsPlacement(showsLyrics: showLyrics, inTopRow: AppSettings.shared.notchLyricsInTopRow))
+            }
+            if let placement { AppSettings.shared.setNotchLyricsPlacement(placement) }
             if let lyricsLocation { AppSettings.shared.notchLyricsLocation = lyricsLocation }
             if let ignoreNotch, ignoreNotch != NotchLyricsWindowController.ignoresNotchForDebug {
                 NotchLyricsWindowController.ignoresNotchForDebug = ignoreNotch
@@ -736,7 +739,8 @@ enum DebugDeepLinks {
             "windows": windows,
             "previews": LyricsPreviewDebugState.snapshot,
             "menuBarCenter": MenuBarStatusItem.shared.centerDebugState,
-            "notch": NotchLyricsWindowController.shared.debugState,
+            // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器和订阅。
+            "notch": AppSettings.shared.notchOverlayEnabled ? NotchLyricsWindowController.shared.debugState as Any : NSNull(),
             // 灵动岛预设:当前对得上哪套(nil = 自定义)、我的预设、有没有「之前的自定义」可恢复。
             "notchPreset": ["current": NotchStylePreset.currentMatch(AppSettings.shared)?.id ?? NSNull(),
                             "label": NotchStylePreset.currentLabel,

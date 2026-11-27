@@ -4647,9 +4647,9 @@ private struct NotchLyricRowHeightRow: View {
 /// 先把歌词这一格自己的事说完(放在哪、怎么对齐、下面加哪一行、多高、怎么填色),再说行末那枚封面。
 /// 「高度」紧跟「副行」:它的下限跟着副行开没开走,挨着放才看得出为什么拖不下去。
 ///
-/// **「歌词放在」选「不显示」时其余整组隐藏**(不是禁用):没有歌词,"靠哪边 / 副行放什么 / 怎么填色 /
-/// 封面贴哪一行"这些事都没有意义。 唯一的例外是「展开时预览下一句」:它画在展开区、不依赖
-/// 歌词行(选「不显示」后展开时下一句预览照常显示,见 05 章「显示歌词」节),所以这时它**仍然显示**。
+/// **每一行在任一态(平时或展开)看得见才出现**(不是禁用),判据是 `NotchLyricLookReach`,跟预设判等比不比这一项同一份:
+/// 展开时总有多行歌词或展开那份歌词行在画,所以选「不显示」也照样有卡拉OK、对齐方式、歌词颜色、副行;无译文时、歌词行封面
+/// 跟着「画着某一份歌词行」;悬停时淡化、高度只管稳态下方那一行;「耳朵里对齐」跟着有没有耳朵放歌词类模块。
 ///
 /// 「展开时预览下一句」从属于「副行」(`SettingsSubRow`):副行选了「下一句」时稳态就常显下一句,
 /// 展开再画一行是重复,这颗开关翻了也没有效果 —— 没有意义的开关不显示(判据只有 Core 一份
@@ -4663,44 +4663,42 @@ struct NotchLyricRowSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
     @Environment(\.settingsInPopover) private var inPopover
 
-    // 最上面一行「歌词放在」四档,下面只露出选中那一档用得到的设置;开关排成两列小块(卡拉OK / 封面 / 悬浮淡化 / 预览下一句),
-    // 其余带下拉、分段、滑杆的行一框。顶行只留管那一句怎么画的几项(卡拉OK、对齐、颜色);耳朵留卡拉OK、「耳朵里对齐」、颜色
-    // (字体在「字体」组,同样管耳朵);副行、高度、封面、悬停时淡化只属于下面的歌词行。见 05 章决策 158、172。
+    // 最上面一行「歌词放在」四档,下面只露出任一态看得见的设置;开关排成两列小块(卡拉OK / 封面 / 悬浮淡化 / 预览下一句),
+    // 其余带下拉、分段、滑杆的行一框(字体在「字体」组,同样管耳朵)。见 05 章决策 158、172、184。
     var body: some View {
-        let location = settings.notchLyricsLocation
+        let reach = settings.notchLyricLookReach
+        let showsSize = reach.steadyRow || (reach.anyLyricRow && settings.notchLyricRowShowsArtwork)
         SettingsRowGroupStack {
             SettingsRowGroup {
                 NotchLyricsLocationRow()
             }
             SettingsTileGrid {
-                if location != .hidden {
-                    NotchBehaviorToggleTile(item: .karaoke)
-                }
-                if location == .lyricRow {
+                NotchBehaviorToggleTile(item: .karaoke)
+                if reach.anyLyricRow {
                     NotchBehaviorToggleTile(item: .lyricRowArtwork)
+                }
+                if reach.steadyRow {
                     NotchBehaviorToggleTile(item: .lyricRowFade)
                 }
                 if !settings.notchSecondaryLine.hidesExpandedNextLinePreview, !settings.notchExpandedLyricList {
                     NotchBehaviorToggleTile(item: .expandedNextLine)
                 }
             }
-            if location != .hidden {
-                if inPopover {
-                    SettingsRowGroup { VStack(spacing: 0) { lookRows(location) } }
-                    if location == .lyricRow {
-                        SettingsRowGroup { VStack(spacing: 0) { secondaryRows } }
-                        SettingsRowGroup { VStack(spacing: 0) { sizeRows } }
-                    }
-                } else {
-                    SettingsRowGroup {
-                        VStack(spacing: 0) {
-                            lookRows(location)
-                            if location == .lyricRow {
-                                CardDivider()
-                                secondaryRows
-                                CardDivider()
-                                sizeRows
-                            }
+            if inPopover {
+                SettingsRowGroup { VStack(spacing: 0) { lookRows(reach) } }
+                SettingsRowGroup { VStack(spacing: 0) { secondaryRows(reach) } }
+                if showsSize {
+                    SettingsRowGroup { VStack(spacing: 0) { sizeRows(reach) } }
+                }
+            } else {
+                SettingsRowGroup {
+                    VStack(spacing: 0) {
+                        lookRows(reach)
+                        CardDivider()
+                        secondaryRows(reach)
+                        if showsSize {
+                            CardDivider()
+                            sizeRows(reach)
                         }
                     }
                 }
@@ -4710,31 +4708,33 @@ struct NotchLyricRowSettingsRows: View {
 
     // 对齐和颜色、副行、高度和封面:浮层里各一框,一列放不下时可以排到不同列(`SettingsRowGroupStack` 分列,14 章决策 248);
     // 抽屉里仍是一框。
-    /// 对齐这一行按放在哪换:耳朵里是「耳朵里对齐」(靠中间 / 靠两侧),歌词行和顶行是「对齐方式」。
-    @ViewBuilder private func lookRows(_ location: NotchLyricsLocation) -> some View {
-        if location == .ears {
+    /// 「对齐方式」管歌词行、顶行和展开时的歌词,一直在;「耳朵里对齐」只在有耳朵放歌词类模块时跟在后面。
+    @ViewBuilder private func lookRows(_ reach: NotchLyricLookReach) -> some View {
+        NotchLyricsAlignmentRow()
+        if reach.earAlignment {
+            CardDivider()
             NotchEarLyricsAlignmentRow()
-        } else {
-            NotchLyricsAlignmentRow()
         }
         CardDivider()
         NotchLyricsColorRow()
     }
 
-    @ViewBuilder private var secondaryRows: some View {
+    @ViewBuilder private func secondaryRows(_ reach: NotchLyricLookReach) -> some View {
         LyricSecondaryLineRow()
-        // 只有译文 / 读音会整首没有(05 章决策 148)。
-        if settings.notchSecondaryLine.isPerLineText {
+        // 只有译文 / 读音会整首没有(05 章决策 148);只剩多行列表时这句没有译文就空着,用不上它。
+        if reach.showsSecondaryFallback(settings.notchSecondaryLine) {
             CardDivider()
             LyricSecondaryFallbackRow(secondary: settings.notchSecondaryLine,
                                       selection: $settings.notchSecondaryFallback)
         }
     }
 
-    @ViewBuilder private var sizeRows: some View {
-        NotchLyricRowHeightRow()
-        if settings.notchLyricRowShowsArtwork {
-            CardDivider()
+    @ViewBuilder private func sizeRows(_ reach: NotchLyricLookReach) -> some View {
+        if reach.steadyRow {
+            NotchLyricRowHeightRow()
+        }
+        if reach.anyLyricRow, settings.notchLyricRowShowsArtwork {
+            if reach.steadyRow { CardDivider() }
             NotchLyricRowArtworkPositionRow()
         }
     }
