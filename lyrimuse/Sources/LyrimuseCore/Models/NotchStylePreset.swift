@@ -1,6 +1,6 @@
 import Foundation
 
-/// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置六套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
+/// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置四套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
 ///
 /// 不存「当前选的是哪套」:当前设置也打包成一份(App 侧 `NotchStylePreset.current`),按此刻看得见的样子跟每套比
 /// (`matches`),对不上就是「自定义」。屏幕、宽度、字体、快捷操作排法、隐私和环境类开关不进预设;宽度只带建议最小值,
@@ -79,9 +79,7 @@ extension NotchStylePreset {
         public static let minimal = "builtin-minimal"
         public static let flush = "builtin-flush"
         public static let full = "builtin-full"
-        public static let vivid = "builtin-vivid"
-        public static let handy = "builtin-handy"
-        public static let all = [standard, minimal, flush, full, vivid, handy]
+        public static let all = [standard, minimal, flush, full]
     }
 
     /// 出厂那套(「默认」):每一项都等于 App 里对应的 `AppSettings.defaultNotch*`,selftest 扫源码核对。
@@ -105,9 +103,9 @@ extension NotchStylePreset {
             minSteadyWidth: nil, minExpandedWidth: nil)
     }
 
-    /// 六套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
-    /// 每套各把一根轴用到头:简约 = 内容最少,贴顶 = 不往下伸,完整 = 内容最多,视觉 = 封面和排版,实用 = 不展开就能操作。
-    /// 建议最小宽度来自离屏量的效果图:贴顶 252 宽时中间只剩约 4 个字,完整 252 宽时两耳的歌名歌手放不下。
+    /// 四套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
+    /// 极简 = 内容最少,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180)。
+    /// 建议最小宽度:贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词;完整 252 宽时两耳的歌名歌手放不下。
     public static var builtIns: [NotchStylePreset] {
         var minimal = factoryDefault
         minimal.id = BuiltInID.minimal
@@ -128,9 +126,14 @@ extension NotchStylePreset {
 
         var flush = factoryDefault
         flush.id = BuiltInID.flush
-        flush.cardStyle = "solidBlack"
         flush.expandedCardStyle = "coverArt"
-        flush.lyricsInTopRow = true
+        flush.leftEar = "lyrics"
+        flush.rightEar = "lyrics"
+        flush.earLyricsAlignment = .outer
+        flush.secondaryLine = .translation
+        flush.lyricRowShowsArtwork = true
+        flush.expandedLyricListLines = 3
+        flush.expandedShowsArtwork = true
         flush.minSteadyWidth = 480
         flush.minExpandedWidth = 560
 
@@ -148,30 +151,7 @@ extension NotchStylePreset {
         full.minSteadyWidth = 400
         full.minExpandedWidth = 560
 
-        var vivid = factoryDefault
-        vivid.id = BuiltInID.vivid
-        vivid.leftEar = "none"
-        vivid.lyricsAlignment = "center"
-        vivid.secondaryLine = .translation
-        vivid.lyricRowShowsArtwork = true
-        vivid.lyricRowArtworkPosition = "left"
-        vivid.expandedLyricListLines = 7
-        vivid.expandedShowsLyricsOffset = false
-        vivid.expandedShowsQuickActions = false
-        vivid.expandedShowsArtwork = true
-        vivid.expandedShowsAlbum = false
-
-        var handy = factoryDefault
-        handy.id = BuiltInID.handy
-        handy.cardStyle = "frostedGlass"
-        handy.progressLineStyle = .bottom
-        handy.leftEar = "title"
-        handy.rightEar = "controls"
-        handy.fadeLyricRowOnHover = true
-        handy.expandedLyricList = false
-        handy.expandedShowsAlbum = false
-
-        return [factoryDefault, minimal, flush, full, vivid, handy]
+        return [factoryDefault, minimal, flush, full]
     }
 
     public var isBuiltIn: Bool { BuiltInID.all.contains(id) }

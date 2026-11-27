@@ -334979,7 +334979,7 @@
         }
       }
     },
-    "简约" : {
+    "极简" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -335069,13 +335069,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "简约"
+            "value" : "极简"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "簡約"
+            "value" : "極簡"
           }
         }
       }
@@ -335177,208 +335177,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼頂"
-          }
-        }
-      }
-    },
-    "视觉" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visuell"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vivid"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visual"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visuel"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आकर्षक"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visivo"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ビジュアル"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "비주얼"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visual"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Яркий"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เน้นภาพ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Görsel"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Яскравий"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nổi bật"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "视觉"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "視覺"
-          }
-        }
-      }
-    },
-    "实用" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Praktisch"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Handy"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Práctico"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pratique"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "व्यावहारिक"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pratico"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "実用"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "실용"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prático"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Практичный"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ใช้งานง่าย"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pratik"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Практичний"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiện dụng"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "實用"
           }
         }
       }
@@ -335585,103 +335383,103 @@
         }
       }
     },
-    "不往下伸，歌词跨过刘海" : {
+    "不往下伸，歌词在刘海两侧轮流显示" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bleibt in der Menüleiste, der Liedtext läuft über die Notch"
+            "value" : "Bleibt in der Menüleiste, der Liedtext wechselt zwischen links und rechts der Notch"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stays in the menu bar row, lyrics run across the notch"
+            "value" : "Stays in the menu bar row, lyrics alternate on both sides of the notch"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No baja de la barra de menús, la letra cruza el notch"
+            "value" : "No baja de la barra de menús, la letra se alterna a ambos lados del notch"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reste dans la barre des menus, les paroles traversent l’encoche"
+            "value" : "Reste dans la barre des menus, les paroles alternent de part et d’autre de l’encoche"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नीचे नहीं फैलता, बोल नॉच के पार दिखते हैं"
+            "value" : "नीचे नहीं फैलता, बोल नॉच के दोनों ओर बारी-बारी से दिखते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resta nella barra dei menu, il testo scorre oltre il notch"
+            "value" : "Resta nella barra dei menu, il testo si alterna ai due lati del notch"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下に伸びず、歌詞はノッチをまたいで表示"
+            "value" : "下に伸びず、歌詞はノッチの左右に交互に表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아래로 내려오지 않고 가사가 노치를 건너 표시됨"
+            "value" : "아래로 내려오지 않고 가사가 노치 좌우에 번갈아 표시됨"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fica na barra de menus, a letra atravessa o notch"
+            "value" : "Fica na barra de menus, a letra alterna dos dois lados do notch"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не опускается ниже строки меню, текст идет через вырез"
+            "value" : "Не опускается ниже строки меню, строки текста чередуются по обе стороны выреза"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไม่ยื่นลงมา เนื้อเพลงแสดงข้ามรอยบาก"
+            "value" : "ไม่ยื่นลงมา เนื้อเพลงสลับแสดงสองข้างรอยบาก"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aşağı uzanmaz, sözler çentiğin üzerinden geçer"
+            "value" : "Aşağı uzanmaz, sözler çentiğin iki yanında sırayla görünür"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не опускається нижче смуги меню, текст іде через виріз"
+            "value" : "Не опускається нижче смуги меню, рядки тексту чергуються з обох боків вирізу"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không kéo xuống, lời nối qua notch"
+            "value" : "Không kéo xuống, lời lần lượt hiện ở hai bên notch"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不往下伸，歌词跨过刘海"
+            "value" : "不往下伸，歌词在刘海两侧轮流显示"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不往下伸，歌詞跨過瀏海"
+            "value" : "不往下伸，歌詞在瀏海兩側輪流顯示"
           }
         }
       }
@@ -335783,208 +335581,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "兩耳顯示歌名和歌手，歌詞帶譯文，展開全開"
-          }
-        }
-      }
-    },
-    "封面色铺满，歌词居中带译文" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durchgehend in Coverfarben, Liedtext zentriert mit Übersetzung"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Artwork colors throughout, centered lyrics with translation"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colores de la ilustración en todo, letra centrada con traducción"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couleurs de l’illustration partout, paroles centrées avec traduction"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हर जगह कवर के रंग, बोल बीच में अनुवाद के साथ"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Colori della copertina ovunque, testo centrato con traduzione"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アートワーク色で全体を彩り、歌詞は中央揃えで翻訳付き"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아트워크 색으로 가득 채우고 가사는 가운데 정렬에 번역과 함께"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cores da capa em tudo, letra centralizada com tradução"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Цвета обложки повсюду, текст по центру с переводом"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ใช้สีตามภาพหน้าปกทั้งหมด เนื้อเพลงจัดกึ่งกลางพร้อมคำแปล"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her yer kapak renginde, sözler ortalı ve çeviriyle"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кольори обкладинки всюди, текст по центру з перекладом"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phủ màu ảnh bìa, lời căn giữa kèm bản dịch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "封面色铺满，歌词居中带译文"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "封面色鋪滿，歌詞置中帶譯文"
-          }
-        }
-      }
-    },
-    "右耳放播放控制，不展开就能切歌" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steuerung rechts, Titel wechseln ohne Ausklappen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Playback controls on the right, skip tracks without expanding"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controles a la derecha para cambiar de canción sin expandir"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commandes à droite pour changer de morceau sans déplier"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "दाईं ओर प्लेबैक कंट्रोल, बिना फैलाए गाना बदलें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controlli a destra, cambi brano senza espandere"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右に再生コントロール、展開しなくても曲を切り替え"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오른쪽에 재생 제어, 펼치지 않고도 곡 넘기기"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Controles à direita para trocar de música sem expandir"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Управление справа, переключать треки можно без разворачивания"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ปุ่มควบคุมการเล่นด้านขวา เปลี่ยนเพลงได้โดยไม่ต้องขยาย"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sağda denetimler, genişletmeden parça değiştirin"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Керування праворуч, перемикати треки можна без розгортання"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Điều khiển phát bên phải, chuyển bài không cần mở rộng"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右耳放播放控制，不展开就能切歌"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右耳放播放控制，不展開就能切歌"
           }
         }
       }

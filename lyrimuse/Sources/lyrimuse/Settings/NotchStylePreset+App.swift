@@ -11,7 +11,7 @@ extension NotchStylePreset {
         earLyric: { NotchEarModule(rawValue: $0)?.earLyric },
         yieldsEqualizer: { NotchEarModule(rawValue: $0)?.yieldsEqualizer ?? false })
 
-    /// 内置六套,名字按当前界面语言现取。必须是计算属性:`L10n.t` 存进静态常量会冻在第一次访问时的语言上。
+    /// 内置四套,名字按当前界面语言现取。必须是计算属性:`L10n.t` 存进静态常量会冻在第一次访问时的语言上。
     static var builtInPresets: [NotchStylePreset] {
         builtIns.map { preset in
             var named = preset
@@ -23,11 +23,9 @@ extension NotchStylePreset {
     static func builtInName(_ id: String) -> String? {
         switch id {
         case BuiltInID.standard: return L10n.t("默认")
-        case BuiltInID.minimal: return L10n.t("简约")
+        case BuiltInID.minimal: return L10n.t("极简")
         case BuiltInID.flush: return L10n.t("贴顶")
         case BuiltInID.full: return L10n.t("完整")
-        case BuiltInID.vivid: return L10n.t("视觉")
-        case BuiltInID.handy: return L10n.t("实用")
         default: return nil
         }
     }
@@ -37,10 +35,8 @@ extension NotchStylePreset {
         switch id {
         case BuiltInID.standard: return L10n.t("封面色卡片，左耳封面，歌词在下方")
         case BuiltInID.minimal: return L10n.t("纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起")
-        case BuiltInID.flush: return L10n.t("不往下伸，歌词跨过刘海")
+        case BuiltInID.flush: return L10n.t("不往下伸，歌词在刘海两侧轮流显示")
         case BuiltInID.full: return L10n.t("两耳显示歌名和歌手，歌词带译文，展开全开")
-        case BuiltInID.vivid: return L10n.t("封面色铺满，歌词居中带译文")
-        case BuiltInID.handy: return L10n.t("右耳放播放控制，不展开就能切歌")
         default: return nil
         }
     }

@@ -288,7 +288,7 @@ func runSettingsAuditContracts() {
     }
     expectEqual(localized.isEmpty, false, "工具栏摘要: 读到了 Localizable.xcstrings")
     let summaryKeys = ["全部开启", "全部关闭", "%@ 项开启", "自动", "居中", "左对齐", "右对齐", "自由", "顶部居中", "底部居中",
-                       "已开启", "未开启", "无副行", "自动对齐", "默认", "简约", "贴顶", "完整", "视觉", "实用", "自定义"]
+                       "已开启", "未开启", "无副行", "自动对齐", "默认", "极简", "贴顶", "完整", "自定义"]
     let tooLong = summaryKeys.filter { key in
         guard let en = localized[key]?["en"], let hant = localized[key]?["zh-Hant"] else { return true }
         let filled = { (s: String) in s.replacingOccurrences(of: "%@", with: "9") }

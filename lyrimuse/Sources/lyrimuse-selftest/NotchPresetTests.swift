@@ -1,7 +1,7 @@
 import Foundation
 import LyrimuseCore
 
-/// 灵动岛预设(Core `NotchStylePreset`,05 章决策 178):六套内置的取值、按看得见的样子判等(不比宽度)、宽度只抬不压、
+/// 灵动岛预设(Core `NotchStylePreset`,05 章决策 178、180):四套内置的取值、按看得见的样子判等(不比宽度)、宽度只抬不压、
 /// 「之前的自定义」记与恢复、我的预设存取(老 JSON 缺字段)、老用户升级零写入(干净默认认成「默认」,一份真实配置认成「贴顶」),
 /// 以及跟 App 的接线:每个 `defaultNotch*` 常量要么进预设、要么写明不进,「默认」跟 App 的出厂值逐项一致。
 func runNotchPresetTests() {
@@ -33,10 +33,11 @@ func runNotchPresetTests() {
         return out
     }
 
-    // ---- 内置六套的取值(05 章「预设」逐项表) ----
+    // ---- 内置四套的取值(05 章「预设」逐项表) ----
     do {
-        expectEqual(builtIns.map(\.id), ["builtin-default", "builtin-minimal", "builtin-flush", "builtin-full", "builtin-vivid", "builtin-handy"],
-                    "预设: 六套内置,默认排第一")
+        expectEqual(builtIns.map(\.id), ["builtin-default", "builtin-minimal", "builtin-flush", "builtin-full"],
+                    "预设: 四套内置,默认排第一")
+        expectEqual(NotchStylePreset.BuiltInID.all, builtIns.map(\.id), "预设: 内置 id 表跟四套一致")
         expectEqual(fields(NotchStylePreset.factoryDefault).count, 36, "预设: 管 36 个设置")
         expectEqual(diff(preset("builtin-default")), [:], "预设: 「默认」就是出厂那套")
         expectEqual(diff(preset("builtin-minimal")), [
@@ -44,25 +45,19 @@ func runNotchPresetTests() {
             "expandedLyricList": "0", "expandedShowsLyricsOffset": "0", "expandedShowsQuickActions": "0", "expandedShowsAlbum": "0",
             "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1", "collapsesDuringAds": "1", "showsTrackDrop": "0",
             "listenMilestones": "0",
-        ], "预设: 「简约」")
-        expectEqual(diff(preset("builtin-flush")), ["cardStyle": "solidBlack", "expandedCardStyle": "coverArt", "lyricsInTopRow": "1"],
-                    "预设: 「贴顶」")
+        ], "预设: 「极简」")
+        expectEqual(diff(preset("builtin-flush")), [
+            "expandedCardStyle": "coverArt", "leftEar": "lyrics", "rightEar": "lyrics", "earLyricsAlignment": "outer",
+            "secondaryLine": "translation", "lyricRowShowsArtwork": "1", "expandedLyricListLines": "3", "expandedShowsArtwork": "1",
+        ], "预设: 「贴顶」")
+        expectEqual(preset("builtin-flush").lyricsLocation(rules), .ears, "预设: 「贴顶」歌词在两耳")
         expectEqual(diff(preset("builtin-full")), [
             "cardStyle": "darkGradient", "expandedCardStyle": "coverArt", "progressLineStyle": "bottom", "leftEar": "title",
             "rightEar": "artist", "secondaryLine": "translation", "lyricRowShowsArtwork": "1", "expandedLyricListLines": "7",
             "expandedShowsArtwork": "1",
         ], "预设: 「完整」")
-        expectEqual(diff(preset("builtin-vivid")), [
-            "leftEar": "none", "lyricsAlignment": "center", "secondaryLine": "translation", "lyricRowShowsArtwork": "1",
-            "lyricRowArtworkPosition": "left", "expandedLyricListLines": "7", "expandedShowsLyricsOffset": "0",
-            "expandedShowsQuickActions": "0", "expandedShowsArtwork": "1", "expandedShowsAlbum": "0",
-        ], "预设: 「视觉」")
-        expectEqual(diff(preset("builtin-handy")), [
-            "cardStyle": "frostedGlass", "progressLineStyle": "bottom", "leftEar": "title", "rightEar": "controls",
-            "fadeLyricRowOnHover": "1", "expandedLyricList": "0", "expandedShowsAlbum": "0",
-        ], "预设: 「实用」")
         expectEqual(builtIns.map { "\($0.minSteadyWidth.map { Int($0) } ?? 0)/\($0.minExpandedWidth.map { Int($0) } ?? 0)" },
-                    ["0/0", "0/0", "480/560", "400/560", "0/0", "0/0"], "预设: 只有贴顶、完整带建议最小宽度")
+                    ["0/0", "0/0", "480/560", "400/560"], "预设: 只有贴顶、完整带建议最小宽度")
         for p in builtIns {
             expectEqual(builtIns.filter { $0.matches(p, rules: rules) }.map(\.id), [p.id], "预设: \(p.id) 只认得自己")
         }
@@ -72,20 +67,30 @@ func runNotchPresetTests() {
     do {
         let flush = preset("builtin-flush")
         var x = flush
-        x.secondaryLine = .translation
+        x.secondaryLine = .nextLine
         x.secondaryFallback = .mainOnly
-        x.lyricRowShowsArtwork = true
+        x.lyricRowShowsArtwork = false
         x.fadeLyricRowOnHover = true
-        expectEqual(x.matches(flush, rules: rules), true, "判等: 歌词在中间时不比副行、歌词行封面、悬停时淡化")
-        x = flush
         x.lyricsAlignment = "center"
-        expectEqual(x.matches(flush, rules: rules), false, "判等: 歌词在中间时比对齐方式")
+        expectEqual(x.matches(flush, rules: rules), true, "判等: 歌词在两耳时不比副行、歌词行封面、悬停时淡化、下方对齐")
         x = flush
-        x.earLyricsAlignment = .outer
-        expectEqual(x.matches(flush, rules: rules), true, "判等: 不在两耳时不比耳朵里对齐")
-        x = flush
-        x.expandedCardStyle = nil
-        expectEqual(x.matches(flush, rules: rules), false, "判等: 展开背景同上跟封面色不一样")
+        x.earLyricsAlignment = .inner
+        expectEqual(x.matches(flush, rules: rules), false, "判等: 歌词在两耳时比耳朵里对齐")
+        var top = NotchStylePreset.factoryDefault
+        top.lyricsInTopRow = true
+        var y = top
+        y.lyricsAlignment = "center"
+        expectEqual(y.matches(top, rules: rules), false, "判等: 歌词在中间时比对齐方式")
+        y = top
+        y.earLyricsAlignment = .outer
+        y.secondaryLine = .translation
+        expectEqual(y.matches(top, rules: rules), true, "判等: 歌词在中间时不比耳朵里对齐和副行")
+        var black = NotchStylePreset.factoryDefault
+        black.cardStyle = "solidBlack"
+        black.expandedCardStyle = "coverArt"
+        var sameAbove = black
+        sameAbove.expandedCardStyle = nil
+        expectEqual(sameAbove.matches(black, rules: rules), false, "判等: 展开背景同上跟封面色不一样")
         var d = NotchStylePreset.factoryDefault
         d.expandedCardStyle = "coverArt"
         expectEqual(d.matches(NotchStylePreset.factoryDefault, rules: rules), true, "判等: 展开背景写成跟背景一样 = 同上")
@@ -110,7 +115,9 @@ func runNotchPresetTests() {
         m.expandedLyricListLines = 3
         m.progressLineStyle = .bottom
         expectEqual(m.matches(minimal, rules: rules), true, "判等: 多行歌词关着不比行数,进度线关着不比样式")
-        let handy = preset("builtin-handy")
+        var handy = NotchStylePreset.factoryDefault
+        handy.leftEar = "title"
+        handy.rightEar = "controls"
         var h = handy
         h.equalizerEar = "left"
         expectEqual(h.matches(handy, rules: rules), false, "判等: 音浪换到画得出来的那只耳朵要比")
@@ -212,13 +219,27 @@ func runNotchPresetTests() {
     do {
         expectEqual(NotchStylePreset.firstMatch(for: NotchStylePreset.factoryDefault, in: builtIns, rules: rules)?.id, "builtin-default",
                     "迁移: 从没动过灵动岛设置的认成「默认」")
-        // 一份真实在用的灵动岛配置:纯黑、展开封面色、歌词在中间,其余出厂,宽 496 / 582。
-        var author = NotchStylePreset.factoryDefault
-        author.cardStyle = "solidBlack"
-        author.expandedCardStyle = "coverArt"
-        author.lyricsInTopRow = true
-        expectEqual(NotchStylePreset.firstMatch(for: author, in: builtIns, rules: rules)?.id, "builtin-flush", "迁移: 那份真实配置认成「贴顶」")
+        // 一份真实在用的灵动岛配置(老 JSON 的样子,字段齐全):封面色、两耳歌词靠外、副行译文、歌词行封面、展开 3 行带封面,
+        // 其余出厂,宽 496 / 582。
+        let author = NotchStylePreset.decodeOne(#"{"id":"u","name":"","cardStyle":"coverArt","expandedCardStyle":"coverArt","cornerRadius":-1,"expandedCornerRadius":-1,"showsProgressLine":true,"progressLineStyle":"ears","showLyrics":true,"lyricsInTopRow":false,"leftEar":"lyrics","rightEar":"lyrics","showsEqualizer":true,"equalizerEar":"right","earLyricsAlignment":"outer","lyricsAlignment":"automatic","lyricsColor":"accent","lyricsKaraoke":true,"secondaryLine":"translation","secondaryFallback":"nextLine","lyricRowShowsArtwork":true,"lyricRowArtworkPosition":"right","fadeLyricRowOnHover":false,"expandedShowsNextLine":true,"expandedLyricList":true,"expandedLyricListLines":3,"expandedShowsControls":true,"expandedShowsLyricsOffset":true,"expandedShowsQuickActions":true,"expandedShowsArtwork":true,"expandedShowsTrackTitle":true,"expandedShowsArtist":true,"expandedShowsAlbum":true,"collapsesWhenPaused":false,"collapseLyricsWhenNoLyrics":false,"collapsesDuringAds":false,"showsTrackDrop":true,"listenMilestones":true}"#)
+        expectEqual(author.flatMap { NotchStylePreset.firstMatch(for: $0, in: builtIns, rules: rules)?.id }, "builtin-flush",
+                    "迁移: 那份真实配置认成「贴顶」")
+        expectEqual(author.map { diff($0) == diff(preset("builtin-flush")) }, true, "迁移: 那份真实配置跟「贴顶」逐字段相同,套回时预设管的键一个都不写")
         expectEqual(preset("builtin-flush").raisedWidths(steady: 496, expanded: 582) == nil, true, "迁移: 套回贴顶宽度不动")
+        // 删掉的内置(视觉 / 实用)只是 id:深链、面板下拉按 id 在现有几套里找,找不到就什么都不做;
+        // 之前按它们的样子调出来的设置现在报「自定义」,存过的「我的预设」和「之前的自定义」按值存、不受影响。
+        for gone in ["builtin-vivid", "builtin-handy"] {
+            expectEqual(builtIns.contains { $0.id == gone }, false, "迁移: \(gone) 不再是内置")
+        }
+        var oldVivid = NotchStylePreset.factoryDefault
+        oldVivid.leftEar = "none"
+        oldVivid.lyricsAlignment = "center"
+        expectEqual(NotchStylePreset.firstMatch(for: oldVivid, in: builtIns, rules: rules) == nil, true, "迁移: 照「视觉」调的设置现在是自定义")
+        var savedOld = oldVivid
+        savedOld.id = "builtin-vivid"
+        savedOld.name = "存过的"
+        expectEqual(NotchStylePreset.decodeList(NotchStylePreset.encodeList([savedOld])).first?.isBuiltIn, false,
+                    "迁移: 带旧内置 id 的存档不会被当成内置")
     }
 
     // ---- 跟 App 的接线(扫源码) ----
@@ -313,6 +334,7 @@ func runNotchPresetTests() {
     let rows = app("UI/NotchPresetSettingsRows.swift")
     let panel = app("MenuBar/MenuBarPanelQuickSettings.swift")
     let debug = app("Settings/DebugDeepLinks.swift")
+    expectEqual(sourceHas(rows, "alignment: .top), count: \(builtIns.count))"), true, "浮层: 内置几套就一行几张,一行排完")
     expectEqual(sourceCount(rows, ".applyKeepingUnsaved(to: settings)") == 2
                 && sourceHas(panel, "presets.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings)")
                 && sourceHas(debug, "preset.applyKeepingUnsaved(to: settings)"), true, "套用: 内置、我的预设、面板、深链都先留存手调设置")

@@ -1257,7 +1257,7 @@ private struct PanelThemeMenu: View {
     }
 }
 
-/// 灵动岛「预设」的下拉:内置六套,再是我的预设,跟设置页「预设」浮层同一份列表。当前设置对得上哪套就勾哪套,标题同工具栏摘要
+/// 灵动岛「预设」的下拉:内置四套,再是我的预设,跟设置页「预设」浮层同一份列表。当前设置对得上哪套就勾哪套,标题同工具栏摘要
 /// (`NotchStylePreset.currentLabel`,都对不上写「自定义」);选了走 `applyKeepingUnsaved`(手调没存的那套留着能恢复)。
 /// 条目只用纯文字 Picker,理由同 `PanelThemeMenu`。
 private struct PanelNotchPresetMenu: View {

@@ -2,13 +2,13 @@ import LyrimuseCore
 import SwiftUI
 
 // 灵动岛「预设」:编辑台工具栏第一颗「预设」浮层与「全部设置」抽屉「预设」组同一份视图(`NotchPresetSettingsRows`)。
-// 内置六套画成示意卡,点一下整套套用;下面「我的预设」跟悬浮歌词「我的主题」共用 `PresetLibrarySection`。
+// 内置四套画成示意卡,点一下整套套用;下面「我的预设」跟悬浮歌词「我的主题」共用 `PresetLibrarySection`。
 // 判「当前是哪套」按设置值现算(`NotchStylePreset.matches`),不存选中的 id。见 05 章决策 178。
 
 enum NotchPresetGalleryMetrics {
-    /// 一行六张,六套内置一行排完:浮层从舞台上沿往上弹,高度封顶在按钮那一行到屏幕顶的空间里,两行卡在设置窗口靠近
+    /// 一行四张,四套内置一行排完:浮层从舞台上沿往上弹,高度封顶在按钮那一行到屏幕顶的空间里,两行卡在设置窗口靠近
     /// 屏幕顶时第二行要滚才看得见(同悬浮歌词「主题」一行排完的理由)。
-    static let columns = Array(repeating: GridItem(.flexible(minimum: 70, maximum: 160), spacing: 8, alignment: .top), count: 6)
+    static let columns = Array(repeating: GridItem(.flexible(minimum: 70, maximum: 160), spacing: 8, alignment: .top), count: 4)
     static let rowSpacing: CGFloat = 10
     static let tileHeight: CGFloat = 46
     static let cornerRadius: CGFloat = 8
@@ -225,7 +225,7 @@ struct NotchPresetCard: View {
     }
 }
 
-/// 「预设」那一组:内置六套 + 「我的预设」。浮层和抽屉同一份。
+/// 「预设」那一组:内置四套 + 「我的预设」。浮层和抽屉同一份。
 @MainActor
 struct NotchPresetSettingsRows: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -275,10 +275,10 @@ struct NotchPresetSettingsRows: View {
     }
 }
 
-/// 工具栏第一行「预设」入口的浮层。720 同悬浮歌词「主题」浮层,六张卡一行。
+/// 工具栏第一行「预设」入口的浮层。四张卡一行,卡宽跟六张一行时相近。
 struct NotchPresetPopover: View {
     var body: some View {
-        SettingsPopoverShell(title: L10n.t("预设"), width: 720) {
+        SettingsPopoverShell(title: L10n.t("预设"), width: 520) {
             NotchPresetSettingsRows()
         }
     }
