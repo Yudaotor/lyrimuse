@@ -2,7 +2,8 @@ import Foundation
 import LyrimuseCore
 
 /// Serato DJ 遥控协议:OSC 编解码与切帧、认证摘要(对真机收下的值)、拿真机录下的报文回放整场(握手、快照、放 / 停 /
-/// 放过曲尾 / 重新载入、心跳、60 次 / 秒的播放头只在转折处报变化)、断开撑 5 秒后退回历史库、重连切回、两台怎么挑、接线契约。
+/// 放过曲尾 / 重新载入、心跳、60 次 / 秒的播放头只在转折处报变化)、Pro 与 Lite 同开的整场真机回放、断开撑 5 秒后
+/// 退回历史库、重连切回、两台怎么挑、接线契约。
 @MainActor
 func runSeratoRemoteTests() {
     typealias R = SeratoRemote
@@ -104,24 +105,26 @@ func runSeratoRemoteTests() {
             return Line(t: Double(f[0]) ?? 0, conn: Int(f[1]) ?? 0, kind: "rx", message: R.Message(f[3], args))
         }
     }
-    /// 放着时的播放头按 60 次 / 秒补齐:同一台相邻两条都在放,中间按线性插值补。
-    func densified(_ lines: [Line]) -> [Line] {
+    /// 放着时的播放头按每秒 `hz` 次补齐(默认跟真机一样 60 次):同一条连接同一台相邻两条都在放,中间按线性插值补。
+    func densified(_ lines: [Line], hz: Double = 60) -> [Line] {
         var out: [Line] = []
-        var last: [Int32: Line] = [:]
+        var last: [Int: Line] = [:]
         for line in lines {
             if let m = line.message, m.address == "/Status/Deck/Playhead", case .int(let d) = m.args[0],
                case .float(let pos) = m.args[1], case .float(let rate) = m.args[2], rate > 0,
-               let prev = last[d], let pm = prev.message, case .float(let ppos) = pm.args[1], case .float(let prate) = pm.args[2],
+               let prev = last[line.conn * 100 + Int(d)], let pm = prev.message, case .float(let ppos) = pm.args[1], case .float(let prate) = pm.args[2],
                prate > 0 {
-                var t = prev.t + 1.0 / 60
+                var t = prev.t + 1 / hz
                 while t < line.t - 0.004 {
                     let p = ppos + (pos - ppos) * Float((t - prev.t) / (line.t - prev.t))
                     out.append(Line(t: t, conn: line.conn, kind: "rx",
                                     message: R.Message(m.address, [.int(d), .float(p), .float(rate), m.args[3]])))
-                    t += 1.0 / 60
+                    t += 1 / hz
                 }
             }
-            if let m = line.message, m.address == "/Status/Deck/Playhead", case .int(let d) = m.args[0] { last[d] = line }
+            if let m = line.message, m.address == "/Status/Deck/Playhead", case .int(let d) = m.args[0] {
+                last[line.conn * 100 + Int(d)] = line
+            }
             out.append(line)
         }
         return out
@@ -385,6 +388,150 @@ func runSeratoRemoteTests() {
         expectEqual([oneLeft.states.keys.sorted() == [lite, 3], oneLeft.states[3]?.decks[0]?.title == "Pro歌",
                      oneLeft.states[3]?.decks[0]?.playedSinceLoad == true], [true, true, true],
                     "Serato 两个同开: 重连接着用断开那一份,同一首照旧算放过")
+    }
+
+    // ---- Serato DJ Pro 真机回放(Lite 同时开着,两边各推各的)----
+    do {
+        let epoch = Date(timeIntervalSince1970: 1_795_748_902.489303)
+        let pathA = "/Users/me/Music/Lyrimuse测试/Serato/serato-probe-A.mp3"
+        let pathB = "/Users/me/Music/Lyrimuse测试/Serato/serato-probe-B.mp3"
+        let fileSecs = 240.039184
+        func fileDuration(_ path: String) -> Double? { path == pathA || path == pathB ? fileSecs : nil }
+        // 按 10 次 / 秒补齐:60 次 / 秒只在转折处报变化由上面 Lite 那一场守着,这里两台同时放的那两分多钟补满 60 次要几秒。
+        let lines = densified(parse(seratoRemoteProSessionLines), hz: 10)
+        let (oldPro, lite, pro) = (2, 4, 6)
+        struct ProReplay {
+            var states: [Int: R.State] = [:]
+            var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
+            var replies: [Int: [R.Message]] = [:]
+            var paired: [Int] = []
+            var changes: [(t: Double, change: R.Change)] = []
+            /// 断开后 `holdSecs` + 0.2 秒清掉过期的那几份(线上 `markDisconnected` 的做法)。
+            var prunes: [Double] = []
+            /// 下一条要放的行。
+            var next = 0
+        }
+        func prune(_ r: inout ProReplay, through t: Double) {
+            while let p = r.prunes.first, p <= t {
+                r.prunes.removeFirst()
+                r.states = R.pruned(r.states, now: epoch.addingTimeInterval(p))
+            }
+        }
+        func play(_ r: inout ProReplay, until: Double) {
+            while r.next < lines.count, lines[r.next].t <= until {
+                let line = lines[r.next]
+                r.next += 1
+                prune(&r, through: line.t)
+                let at = epoch.addingTimeInterval(line.t)
+                switch line.kind {
+                case "accept":
+                    r.peers[line.conn] = (R.Peer(), R.FrameSplitter())
+                case "closed":
+                    r.peers[line.conn] = nil
+                    if let c = R.disconnecting(&r.states, connection: line.conn, at: at) { r.changes.append((line.t, c)) }
+                    r.prunes.append(line.t + R.holdSecs + 0.2)
+                default:
+                    guard let m = line.message, var p = r.peers[line.conn],
+                          let got = R.receive(wire(m), connection: line.conn, peer: &p.peer, splitter: &p.splitter,
+                                              states: &r.states, instanceID: "TEST-UUID", at: at) else { continue }
+                    r.peers[line.conn] = p
+                    r.replies[line.conn, default: []] += got.replies
+                    if got.pairedNow { r.paired.append(line.conn) }
+                    if let c = got.change { r.changes.append((line.t, c)) }
+                }
+            }
+            prune(&r, through: min(until, lines.last?.t ?? 0))
+        }
+        func shown(_ r: ProReplay, at t: Double) -> MediaControlSnapshot? {
+            let now = epoch.addingTimeInterval(t)
+            return R.active(r.states, now: now).flatMap { r.states[$0] }
+                .flatMap { R.snapshot($0, now: now, fileDuration: fileDuration, fileAlbum: { _ in nil })?.snapshot }
+        }
+        var r = ProReplay()
+        /// 真机截图那一刻 Lyrimuse 的 `debug/state`(屏上是 Pro 的哪一台、Pro 各台的位置和倍率):回放到同一刻逐项对。
+        func shot(_ name: String, at t: Double, picked: Int, _ decks: [(deck: Int, position: Double, rate: Double)]) {
+            play(&r, until: t)
+            let now = epoch.addingTimeInterval(t)
+            let s = r.states[pro]
+            let fits = decks.allSatisfy { want in
+                s?.decks[want.deck].map { abs($0.position(at: now) - want.position) <= 0.05 && $0.rate == want.rate } == true
+            }
+            expectEqual([R.active(r.states, now: now) == pro, s?.picked == picked, fits], [true, true, true],
+                        "Serato Pro 回放: \(name)跟同一刻的 debug/state 一致(屏上 Pro 的 \(picked) 号台、位置差不过 0.05 秒)")
+        }
+
+        // 四条连接同时连上:Pro、Lite 的认证请求和 Pair 逐字节相同,各配对一次、各记一份,台都空着。
+        play(&r, until: 3)
+        expectEqual([r.replies[oldPro]?.first?.args.last, r.replies[lite]?.first?.args.last],
+                    [.blob(hex("69885a411c60c14655310178e58db50b")), .blob(hex("69885a411c60c14655310178e58db50b"))],
+                    "Serato Pro 回放: 两边认证回执里的摘要就是真机收下的那个")
+        expectEqual([r.paired == [oldPro, lite], r.states.keys.sorted() == [oldPro, lite], shown(r, at: 3) == nil],
+                    [true, true, true], "Serato Pro 回放: Pro、Lite 各配对、各记一份,台都空着没有台在屏上")
+
+        // Pro 退出:推状态那条断开,撑过 holdSecs 清掉,只剩 Lite 那一份。
+        play(&r, until: 4906)
+        expectEqual([r.states[oldPro]?.paired == false, R.isLive(r.states[oldPro] ?? R.State(), now: epoch.addingTimeInterval(4906))],
+                    [true, true], "Serato Pro 回放: Pro 断开后 5 秒内那一份还算数")
+        play(&r, until: 4920)
+        expectEqual(r.states.keys.sorted(), [lite], "Serato Pro 回放: 断开撑过 5 秒清掉,只剩 Lite 那一份")
+
+        // 重开的 Pro 连上:新连接新配对,另一条只发心跳的不记。
+        play(&r, until: 4940)
+        expectEqual(r.replies[pro]?.first?.args.last, .blob(hex("3e5b0619cba02b7a1e971e5dfd75678e")),
+                    "Serato Pro 回放: 重开后的认证摘要跟真机收下的一致")
+        expectEqual([r.paired == [oldPro, lite, pro], r.states.keys.sorted() == [lite, pro],
+                     r.states[pro]?.decks.keys.sorted() == [0, 1, 2, 3]], [true, true, true],
+                    "Serato Pro 回放: 重开的 Pro 另记一份,台号 0~3,只发心跳的那条不记")
+
+        // 1 号台(台号 0)载入 A,没放:不在屏上。
+        play(&r, until: 7166)
+        let loadedA = r.states[pro]?.decks[0]
+        expectEqual([loadedA?.title, loadedA?.artist, loadedA?.path], ["Serato探针 A", "Lyrimuse测试 Serato", pathA],
+                    "Serato Pro 回放: 1 号台载入推来的是台号 0")
+        expectEqual(shown(r, at: 7166) == nil, true, "Serato Pro 回放: 只载入、没放过不在屏上")
+
+        shot("v-02 开播", at: 7206.988187, picked: 0, [(0, 38.455188, 1)])
+        let playing = shown(r, at: 7206.988187)
+        expectEqual([playing?.title == "Serato探针 A", playing?.playing == true, playing?.playbackRate == 1,
+                     playing?.duration == fileSecs, playing?.positionIsPrecise == true], [true, true, true, true, true],
+                    "Serato Pro 回放: 开播后屏上是 Pro 的 A,在放、1 倍速、精确档")
+        shot("v-03 暂停", at: 7228.304228, picked: 0, [(0, 53.668571, 0)])
+        shot("v-04 暂停 3 秒后", at: 7232.065050, picked: 0, [(0, 53.668571, 0)])
+        shot("v-05 拖播放头之前", at: 7297.144324, picked: 0, [(0, 53.668571, 0)])
+        shot("v-06 暂停着拖到 232 秒", at: 7314.211395, picked: 0, [(0, 232.486420, 0)])
+        shot("v-07 快到曲尾", at: 7329.689057, picked: 0, [(0, 240.268923, 1)])
+        let nearEnd = shown(r, at: 7329.689057)
+        expectEqual([nearEnd?.elapsedTime == fileSecs, nearEnd?.playing == false], [true, true],
+                    "Serato Pro 回放: 推来的位置过了曲长,快照夹在曲长、按停住报")
+        shot("v-08 放过曲尾", at: 7340.050923, picked: 0, [(0, 245.073090, 0)])
+        expectEqual([shown(r, at: 7340.050923)?.elapsedTime == fileSecs, r.states[pro]?.decks[0]?.rate == 0], [true, true],
+                    "Serato Pro 回放: 放过曲尾它推一条倍率 0,快照仍夹在曲长")
+        shot("v-09 重新载入", at: 7460.161, picked: 0, [(0, 0, 0)])
+        expectEqual(shown(r, at: 7460.161)?.elapsedTime, 0, "Serato Pro 回放: 重新载入同一首位置回到 0,仍在屏上")
+        shot("v-10 2 号台开播", at: 7484.669, picked: 1, [(0, 0, 0), (1, 5.771548, 1)])
+        expectEqual(shown(r, at: 7484.669)?.title, "Serato探针 B", "Serato Pro 回放: 2 号台(台号 1)放起来,屏上换成 B")
+        play(&r, until: 7492)
+        expectEqual(r.states[pro]?.picked, 0, "Serato Pro 回放: 1 号台后开播、交叉推子在中间,认后开播的 1 号台")
+        shot("v-11 交叉推子推到左边", at: 7499.915, picked: 0, [(0, 9.472471, 1), (1, 21.022313, 1)])
+        shot("v-12 交叉推子推到右边", at: 7509.787, picked: 1, [(0, 19.347995, 1), (1, 30.897836, 1)])
+        expectEqual(r.states[pro]?.crossfader.map { abs($0 - 0.760784) < 1e-5 }, true, "Serato Pro 回放: 推子停在右边 0.76")
+        shot("v-13 两台都放", at: 7521.192, picked: 1, [(0, 30.750361, 1), (1, 42.300200, 1)])
+        shot("v-14 两台都放", at: 7541.172, picked: 1, [(0, 50.725598, 1), (1, 62.275441, 1)])
+        shot("v-15 1 号台暂停", at: 7618.545, picked: 1, [(0, 121.295235, 0), (1, 139.647079, 1)])
+        shot("v-16 2 号台也暂停", at: 7628.210, picked: 1, [(0, 121.295235, 0), (1, 143.410156, 0)])
+        play(&r, until: .infinity)
+        expectEqual([r.states.keys.sorted() == [lite, pro], r.states[lite]?.picked == nil,
+                     R.active(r.states, now: epoch.addingTimeInterval(7700)) == pro], [true, true, true],
+                    "Serato Pro 回放: Lite 的台一直空着,屏上始终是 Pro 那一份")
+        expectEqual(r.changes.map(\.change), [.moved, .moved, .moved, .moved, .moved, .paused, .moved, .resumed, .paused, .moved,
+                                               .moved, .moved, .moved, .paused],
+                    "Serato Pro 回放: 整场只在两边配对、Pro 断开、重开配对、开播、暂停、拖播放头、再放、放过曲尾、重新载入、2 号台开播、"
+                        + "1 号台后开播、推子推到右边、2 号台暂停时报变化")
+        expectEqual(r.changes.map { Int($0.t) }, [1, 1, 4905, 4933, 7168, 7222, 7308, 7321, 7334, 7454, 7478, 7490, 7504, 7622],
+                    "Serato Pro 回放: 变化落在对应的那一刻(不在屏上的 1 号台暂停、推子推到左边、两边重推空台都不报)")
+        expectEqual([1, 3, 5].map { conn in (r.replies[conn] ?? []).count },
+                    [1, 3, 5].map { conn in lines.filter { $0.conn == conn && $0.message?.address == "/Ping" }.count },
+                    "Serato Pro 回放: 只发心跳的几条连接,心跳都回了")
     }
 
     // ---- 两台怎么挑 ----
