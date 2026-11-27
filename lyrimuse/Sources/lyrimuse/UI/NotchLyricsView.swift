@@ -82,14 +82,18 @@ struct NotchLyricsView: View {
                 // - 压根没有曲目:没有封面可跟、没有内容要衬(尺寸由 collapsesWhenPaused 管,底色不看它),hover 展开时同样黑底;
                 // - 广告期间:广告没有封面可跟(`accent` 退回默认冷色、`coverArt` 风格退回那块灰),底色既衬不了内容、也代表不了这一刻
                 //   在放什么。广告一结束自动退回原风格。
-                // 用 opacity 而不是 if/else 换填充:跟卡片收放同一条弹簧渐变,不硬切。没有曲目、广告这两档变化时卡片尺寸和收起状态都
-                // 不变,外层那几条弹簧(绑在尺寸和 isCollapsed 上)带不动它,得自己挂一条;收起那一档仍跟外层弹簧走。
+                // 用 opacity 而不是 if/else 换填充,不硬切。收起那一档跟外层弹簧走;没有曲目、广告这两档可能不带尺寸变化,外层弹簧
+                // 带不动,另挂一条曲线,所以拆成两层。那条曲线只套在 opacity 上(`.animation(_:body:)`):写成整层的
+                // `.animation(_:value:)` 的话,这两档跟卡片收放同一拍变时黑罩的尺寸也改走它、跟外形那条弹簧对不上,
+                // 卡片边上露出一条底色(05 章决策 179)。
                 // 用纯 `Color` 而不是 `NotchHangingShape.fill(.black)`:形状填充是 CG 路径光栅化、卡片每变一次尺寸就重画一遍整卡,而
                 // `Color` 只是一层 backgroundColor;圆角交给外层那道统一的 clipShape(理由同 backgroundLayer 里的打底层)。
                 Color.black
-                    .opacity(controller.isCollapsed || isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.35),
-                               value: isIdleNoTrack || controller.isAdBreakNow)
+                    .opacity(controller.isCollapsed ? 1 : 0)
+                Color.black
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {
+                        $0.opacity(isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)
+                    }
                 // 刘海空当里的品牌胶囊(notchSeam)直接钉在 ZStack 顶部居中,不画在顶行的 HStack 里:位置只由 ZStack 的居中对齐
                 // 决定,跟耳朵怎么换、怎么长都无关。挂在顶行里的话,收放过渡中按离场 / 插入时的耳宽布局,胶囊会跑出刘海的遮挡范围、
                 // 在屏幕上漏出来一会。它本来就不属于哪只耳朵,顶行里这个位置只留同宽的空当(notchGap)。
@@ -260,6 +264,9 @@ struct NotchLyricsView: View {
     //
     // 展开时另选了一种风格(`notchExpandedCardStyle`)就叠一层展开那种在上面,按展开与否淡入淡出;两种相同时只画一层。
     // 两层都常驻、只切透明度:展开时现建封面那层的话,模糊图要重新铺,淡入那几帧是空的。见 05 章决策 123。
+    // 淡入淡出那条曲线只套在 opacity 上(`.animation(_:body:)`),别写回整层的 `.animation(_:value: isExpanded)`:
+    // 那样展开 / 收起这一拍上面这层的尺寸也改走淡入曲线、不跟卡片外形那条弹簧,封面比卡片小一圈,
+    // 露出纯黑那层的边和没压暗的封面底边。见 05 章决策 179。
     @ViewBuilder
     private func backgroundLayers(size: CGSize) -> some View {
         let resting = playback.notchCardStyle
@@ -267,8 +274,9 @@ struct NotchLyricsView: View {
         backgroundLayer(style: resting, size: size)
         if expanded != resting {
             backgroundLayer(style: expanded, size: size)
-                .opacity(controller.isExpanded ? 1 : 0)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: controller.isExpanded)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                    $0.opacity(controller.isExpanded ? 1 : 0)
+                }
         }
     }
 

@@ -2360,9 +2360,13 @@ func runNotchTests() {
                                                   encoding: .utf8)) ?? ""
             let coordinatorBgSrc = (try? String(contentsOf: uiDir.deletingLastPathComponent()
                 .appendingPathComponent("PlaybackCoordinator.swift"), encoding: .utf8)) ?? ""
-            expectEqual(sourceHas(v, "let expanded = playback.notchExpandedCardStyle ?? resting\nbackgroundLayer(style: resting, size: size)\nif expanded != resting {\nbackgroundLayer(style: expanded, size: size)\n.opacity(controller.isExpanded ? 1 : 0)")
+            let layersBody = sourceBody("private func backgroundLayers(size: CGSize)", in: v)
+            expectEqual(sourceHas(layersBody, "let expanded = playback.notchExpandedCardStyle ?? resting\nbackgroundLayer(style: resting, size: size)\nif expanded != resting {\nbackgroundLayer(style: expanded, size: size)\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {\n$0.opacity(controller.isExpanded ? 1 : 0)\n}")
                         && v.contains("backgroundLayers(size: proxy.size)"), true,
                         "展开背景契约: 展开风格不同时叠一层、按展开与否淡入淡出,相同时只画一层(05 章决策 123)")
+            // 淡入曲线只套在 opacity 上:整层的 `.animation(_:value:)` 会把展开那一拍这层的尺寸也带走,跟卡片外形那条弹簧对不上。
+            expectEqual(!layersBody.isEmpty && !sourceHas(layersBody, "value:"), true,
+                        "展开背景契约: 背景叠层不挂按值触发的整层动画,尺寸跟卡片外形同一条弹簧(05 章决策 179)")
             expectEqual(v.contains("controller.isExpanded ? playback.expandedAccent : playback.accent")
                         && notchPlaybackBgSrc.contains("(expanded ?? style) == .coverArt ? (accent ?? .white) : .white")
                         && coordinatorBgSrc.contains(".map { $0 == .coverArt || $1 == .coverArt }"), true,
@@ -2869,8 +2873,9 @@ func runNotchTests() {
         // 用户要的两件(圈图:「广告时候的灵动岛的配色帮我设置为和机器刘海一样的
         // 纯黑色」「在左耳那边加上一个广告的标识图标」)。都钉住,因为它们各自很容易被后来的
         // 改动无声抹掉:纯黑那条是一个 `||` 分支,左耳那条夹在两个 else if 之间。
-        expectEqual(view.contains("controller.isCollapsed || isIdleNoTrack || controller.isAdBreakNow"), true,
-                    "广告态契约: 广告期间整卡盖成纯黑(跟收起态/无曲目同一层 Color.black)")
+        expectEqual(sourceHas(view, "Color.black\n.opacity(controller.isCollapsed ? 1 : 0)\nColor.black\n.animation(reduceMotion ? nil : .easeInOut(duration: 0.35)) {\n$0.opacity(isIdleNoTrack || controller.isAdBreakNow ? 1 : 0)\n}")
+                    && !sourceHas(view, "value: isIdleNoTrack || controller.isAdBreakNow"), true,
+                    "广告态契约: 广告期间整卡盖成纯黑(跟无曲目同一层 Color.black,收起态那层跟外层弹簧);淡入曲线只套在 opacity 上(05 章决策 179)")
         // 「恒显示」是定好的口径(任何广告都固定显示),不是忘了加条件 ——
         // 钉住它,免得以后有人看见"广告有缩略图时喇叭把图顶掉了"当成 bug 修回去。
         expectEqual(view.contains("} else if controller.isAdBreakNow {"), true,
