@@ -191,6 +191,32 @@ func TestZingSkipsRomanizedLyricsForCJKSong(t *testing.T) {
 		t.Error("歌词里有汉字时照交")
 	}
 
+	// 越南歌的标签带中文艺名(「Duy Khánh 周周」)、歌名带中文括号:越南文歌词照交,拼音照样不交。
+	for _, c := range []struct{ artist, title string }{{"VSTRA, Duy Khánh 周周", "Ai Ngoài Anh"}, {"VSTRA", "Ai Ngoài Anh (我爱你)"}} {
+		withZingCountingFake(t, func(_ *http.Request, target string) (int, string) {
+			switch target {
+			case zingTestSearchURL:
+				return http.StatusOK, zingTestSearch
+			case zingTestLyricURL:
+				return http.StatusOK, zingTestLyric("")
+			}
+			return http.StatusNotFound, ""
+		})
+		if r := zingLyric(qqRoundCtx(), c.artist, c.title, "", 201); r.lyrics == "" || r.yrc == "" {
+			t.Errorf("%s《%s》:越南文歌词照交:%+v", c.artist, c.title, r)
+		}
+	}
+	for _, s := range []string{"Trời xanh", "Một hai", "ĐI", "Ừ", "Sẽ"} {
+		if !zingHasVietnameseLetters(s) {
+			t.Errorf("%q 有越南文字母", s)
+		}
+	}
+	for _, s := range []string{"Rúguǒ bù ài yòu wèihé", "Hajimete no ruuburu wa", "Son deureora gwangbok", "Café à la crème"} {
+		if zingHasVietnameseLetters(s) {
+			t.Errorf("%q 没有越南文才有的字母", s)
+		}
+	}
+
 	// 只有歌手或只有专辑带中日韩字也算;第一名是罗马字时看下一名,下一名有中日韩字就交它。
 	const otherFile = "https://static-zmp3.zmdcdn.me/lyrics/test/cjk.lrc"
 	for _, c := range []struct{ artist, album string }{{"田园", ""}, {"VSTRA", "中文专辑"}} {
