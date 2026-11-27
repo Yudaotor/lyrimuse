@@ -393,6 +393,41 @@ public struct LyricPluginStatusFile: Codable, Equatable, Sendable {
     public static var standardURL: URL { LyrimusePaths.configFile("lyrimuse-lyric-plugins-status.json") }
 
     public func entry(_ id: String) -> Entry? { plugins.first { $0.id == id } }
+
+    /// 被引擎自动停用着的插件 id。
+    public var autoDisabledIDs: Set<String> {
+        Set(plugins.filter { $0.autoDisabledReason != nil }.map(\.id))
+    }
+}
+
+/// 被引擎自动停用着的插件 id,给界面上每次重画都要问的地方读(搜索候选的「歌词源可用情况」)。读的时候距上次读状态文件
+/// 超过 `maxAge` 秒才重读,别在视图的 body 里直接读文件。
+public final class LyricPluginAutoDisabledTable: @unchecked Sendable {
+    public static let shared = LyricPluginAutoDisabledTable {
+        FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)?.autoDisabledIDs ?? []
+    }
+
+    public static let maxAge: TimeInterval = 3
+
+    private let lock = NSLock()
+    private let loader: () -> Set<String>
+    private var cached: Set<String> = []
+    private var loadedAt: Date?
+
+    public init(loader: @escaping () -> Set<String>) { self.loader = loader }
+
+    public var ids: Set<String> {
+        lock.lock(); defer { lock.unlock() }
+        if let loadedAt, Date().timeIntervalSince(loadedAt) < Self.maxAge { return cached }
+        cached = loader()
+        loadedAt = Date()
+        return cached
+    }
+
+    public func invalidate() {
+        lock.lock(); defer { lock.unlock() }
+        loadedAt = nil
+    }
 }
 
 // MARK: - plugin-validate 输出(引擎 pluginvalidatecli.go)

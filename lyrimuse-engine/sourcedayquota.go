@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -184,34 +185,33 @@ func forgetSourceDayQuota(source string) {
 	sourceDayQuotaMu.Lock()
 	defer sourceDayQuotaMu.Unlock()
 	reloadSourceDayQuotaLocked()
-	if _, has := sourceDayQuota[source]; !has {
-		return
-	}
 	delete(sourceDayQuota, source)
-	if sourceDayQuotaPath == "" {
-		return
-	}
-	unlock := exclusiveFileLock(sourceDayQuotaPath)
-	defer unlock()
-	var saved map[string]sourceDayQuotaRecord
-	data, err := os.ReadFile(sourceDayQuotaPath)
-	if err != nil || json.Unmarshal(data, &saved) != nil {
-		return
-	}
-	delete(saved, source)
-	for src, r := range saved {
-		sourceDayQuota[src] = mergedSourceDayQuota(sourceDayQuota[src], r)
-	}
-	if data, err = json.Marshal(sourceDayQuota); err != nil {
-		return
-	}
-	if err := writeFileAtomic(sourceDayQuotaPath, data); err != nil {
-		noteFileErr("write", sourceDayQuotaPath, err)
+	if sourceDayQuotaPath == "" || !forgetSourceDayQuotaFile(sourceDayQuotaPath, source) {
 		return
 	}
 	if st, err := os.Stat(sourceDayQuotaPath); err == nil {
 		sourceDayQuotaMtime = st.ModTime()
 	}
+}
+
+// forgetSourceDayQuotaFile 去掉每日额度文件 path 里 source 的那一份,返回有没有改写。跟存盘用同一把文件锁。
+func forgetSourceDayQuotaFile(path, source string) bool {
+	if !filepath.IsAbs(path) {
+		return false
+	}
+	unlock := exclusiveFileLock(path)
+	defer unlock()
+	var saved map[string]sourceDayQuotaRecord
+	data, err := os.ReadFile(path)
+	if err != nil || json.Unmarshal(data, &saved) != nil {
+		return false
+	}
+	if _, has := saved[source]; !has {
+		return false
+	}
+	delete(saved, source)
+	data, err = json.Marshal(saved)
+	return err == nil && writeFileAtomic(path, data) == nil
 }
 
 // sourceDayQuotaPausedFor:source 用完了每日额度、还要停多久。

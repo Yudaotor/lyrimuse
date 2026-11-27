@@ -331,8 +331,8 @@ func activeLyricPluginSourceNames() -> [String] {
     let features = FeatureSettingsStore.shared
     guard features.lyricPluginsEnabled, let setting = features.lyricPlugins else { return [] }
     let names = LyricPluginNameTable.shared.names
-    let status = FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
-    return setting.pluginIDs.filter { names[$0] != nil && status?.entry($0)?.autoDisabledReason == nil }
+    let autoDisabled = LyricPluginAutoDisabledTable.shared.ids
+    return setting.pluginIDs.filter { names[$0] != nil && !autoDisabled.contains($0) }
         .sorted { (names[$0] ?? $0).localizedCaseInsensitiveCompare(names[$1] ?? $1) == .orderedAscending }
         .map(LyricPluginSource.sourceName(id:))
 }

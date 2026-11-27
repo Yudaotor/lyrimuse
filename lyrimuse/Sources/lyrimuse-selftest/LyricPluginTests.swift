@@ -678,6 +678,21 @@ private func lyricPluginAutoDisable() {
                 "自动停用: 行状态单列一种")
     expectEqual(sourceHas(store, #"reason == "memory" ? L10n.t("已自动停用：内存占用过高") : L10n.t("已自动停用：连续出错")"#), true, "自动停用: 两种原因各一句")
     expectEqual(sourceHas(store, "var isOff: Bool { kind == .disabled || kind == .enableBlocked || isAutoDisabled }"), true, "自动停用: 行按停用的样子画")
-    expectEqual(sourceHas(store, "status?.entry($0)?.autoDisabledReason == nil"), true, "自动停用: 搜索候选的来源可用情况不列被自动停用的")
+    expectEqual(sourceHas(store, "let autoDisabled = LyricPluginAutoDisabledTable.shared.ids") && sourceHas(store, "names[$0] != nil && !autoDisabled.contains($0)"), true,
+                "自动停用: 搜索候选的来源可用情况不列被自动停用的")
+    let active = sourceBody("func activeLyricPluginSourceNames(", in: store)
+    expectEqual(active.isEmpty || active.contains("FileIO.read"), false, "自动停用: 每次重画都问的那个函数不直接读文件")
+    // 那张表:几秒内只读一次状态文件,invalidate 之后当场重读。
+    var loads = 0
+    let table = LyricPluginAutoDisabledTable { loads += 1; return loads == 1 ? ["com.example.flaky"] : [] }
+    expectEqual([table.ids, table.ids, table.ids], Array(repeating: ["com.example.flaky"], count: 3), "自动停用表: 读到的是状态文件里停用着的")
+    expectEqual(loads, 1, "自动停用表: 几秒内只读一次")
+    table.invalidate()
+    expectEqual(table.ids, [], "自动停用表: 作废之后当场重读")
+    expectEqual(loads, 2, "自动停用表: 重读只读一次")
+    expectEqual(decoded?.autoDisabledIDs, ["com.example.flaky"], "自动停用表: 状态文件里挑出停用着的 id")
+    expectEqual(LyricPluginStatusFile(updatedAt: 1, pid: 1, hostAvailable: true, plugins: [
+        Entry(id: "a", state: "loaded"), Entry(id: "b", state: "not_loaded", reason: "disabled"),
+        Entry(id: "c", state: "not_loaded", reason: "auto_disabled", detail: "errors")]).autoDisabledIDs, ["c"], "自动停用表: 加载着的、用户自己关的不算")
     expectEqual(sourceHas(links, "if allowed { store.toggle(id, on) }"), true, "自动停用: 调试深链拨开关走同一条路")
 }

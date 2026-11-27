@@ -1361,3 +1361,45 @@ func TestPluginDayQuotaIsPersistedAndShared(t *testing.T) {
 		t.Error("内置来源的记录不受影响")
 	}
 }
+
+// App 移除来源时(勾没勾「同时清除」都一样)它自动停用的记录当场丢掉;勾了的那一路另把每日额度文件里它那一份删掉。
+// 别的来源的记录不动。实验总开关关着、没有常驻的总管在扫目录时也是这样。
+func TestRemovingAPluginSourceDropsItsHealthAndDayQuotaRecords(t *testing.T) {
+	for _, op := range []string{"purge_plugin_source", "forget_plugin_source"} {
+		t.Run(op, func(t *testing.T) {
+			resetSourceDayQuotaForTest(t)
+			dir, _ := setUpPluginSourcePurge(t, map[string]enrichEntry{})
+			clock := newHealthClock()
+			health := filepath.Join(dir, pluginHealthFileName)
+			gone, kept := strings.TrimPrefix(purgeSource, pluginSourcePrefix), strings.TrimPrefix(purgeSibling, pluginSourcePrefix)
+			l := newTestHealthLedger(health, clock)
+			for range pluginFaultLimit + 1 {
+				l.noteFault(gone, healthDigest, "")
+			}
+			l.noteFault(kept, healthDigest, "")
+			quota := filepath.Join(dir, sourceDayQuotaFileName)
+			reset := strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10)
+			record := `{"remaining":5,"reset_at":` + reset + `,"seen_at":1}`
+			if err := os.WriteFile(quota, []byte(`{"`+purgeSource+`":`+record+`,"`+purgeSibling+`":`+record+`}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if res := purgeEdit(op, purgeSource); !res.OK {
+				t.Fatalf("%s 没成:%+v", op, res)
+			}
+			after := newTestHealthLedger(health, clock)
+			if after.peek(gone) != nil || after.peek(kept) == nil {
+				t.Errorf("移除的来源的记录丢掉,别的来源的留着:%+v %+v", after.peek(gone), after.peek(kept))
+			}
+			raw, err := os.ReadFile(quota)
+			if err != nil || !strings.Contains(string(raw), `"`+purgeSibling+`"`) {
+				t.Fatalf("别的来源的每日额度记录留着:%s %v", raw, err)
+			}
+			if has := strings.Contains(string(raw), `"`+purgeSource+`"`); has != (op == "forget_plugin_source") {
+				t.Errorf("每日额度文件里它那一份:只有清歌词的那一路删(跟小时额度文件同一处),现在在不在=%v", has)
+			}
+		})
+	}
+	if forgetPluginHealthRecord("megalobiz") || forgetPluginHealthRecord("plugin:com.example.never-seen") {
+		t.Error("不是插件来源、没有记录的:什么都不做")
+	}
+}

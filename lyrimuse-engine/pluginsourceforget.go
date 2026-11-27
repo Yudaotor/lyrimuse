@@ -198,6 +198,8 @@ func forgetPluginSourceCredit(req enrichEditRequest, source string) enrichEditRe
 	sidecars := rewriteDecisionSidecars(mentioned, func(rec *decisionSidecar) bool { return forgetSidecarWinnerCredit(rec, source) })
 	pres := rewriteSongSharePres(mentioned, func(e *enrichEntry) bool { return forgetEntryWinnerCredit(e, source) })
 	catalog := forgetLearnedFromCredits(credits)
+	// 来源已经移除:它自动停用的记录不留着。
+	forgetPluginHealthRecord(source)
 	log.Printf("plugin source forget: %s: cleared its artist credit on %d entries; rewrote %d decision files and %d sync snapshots; "+
 		"dropped %d Last.fm catalog decisions", source, cleared, sidecars, pres, catalog)
 	if saveErr != nil && enrichNotify == nil {
