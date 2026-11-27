@@ -18,6 +18,7 @@ import (
 //     导出到 lyrics/ 的文件、正文小文件、判决旁路文件一起删,交给补空扫描和播放到时重新自动匹配。
 //   - 别的条目上它留下的:纯文本兜底、借来的译文、它的图床上的封面、按播放器存的那份、几张源名单、胜者是它的判决
 //     那一槽、判决明细里它的候选和只问它的查询。
+//   - 纯音乐结论是它一家给的条目:撤掉标记,见 dropRemovedSourceInstrumental。
 //   - 同步留底里的那份条目照同样的规则清(恢复时不能把它带回来)。
 //   - 它自己的缓存文件(retiredLyricSourceFiles)和小时额度里它那一份;各源近况统计在读进来时剔掉(dropRetiredLyricSourceStats)。
 //   - 只有它供数据、随它整列删掉的条目字段(retiredEnrichKeys):这个构建不认识它们,解码时进 enrichEntry.Unknown 原样保留,
@@ -257,6 +258,75 @@ func (s lyricSourceScrub) entry(e *enrichEntry) (changed, reset bool) {
 	return changed, reset
 }
 
+// oneSourceInstrumentalVerdicts:entries 里自动标的、依据只有一家的纯音乐条目(InstrumentalOneSource;用户标的、撤过的
+// 没有这个记号)和各自最近一轮的判决,等着按判决明细认那一家是谁。调用方持 enrichMu。
+func oneSourceInstrumentalVerdicts(entries map[string]enrichEntry) map[string]*lyricsDecision {
+	var out map[string]*lyricsDecision
+	for k, e := range entries {
+		if !autoInstrumentalOnOneSource(e) || e.LyricsDecision == nil {
+			continue
+		}
+		if out == nil {
+			out = map[string]*lyricsDecision{}
+		}
+		out[k] = e.LyricsDecision
+	}
+	return out
+}
+
+// autoInstrumentalOnOneSource:e 的纯音乐标记是自动标的、依据只有一家,条目没有歌词、没被手改锁定。
+func autoInstrumentalOnOneSource(e enrichEntry) bool {
+	return e.Instrumental && e.InstrumentalOneSource && e.Lyrics.IsZero() && !e.ManualLyrics
+}
+
+// instrumentalOnlyFrom:verdicts 里纯音乐结论是它一家给的那几条(decisionInstrumentalOnlyFrom),值原样带回。已经拆进
+// 旁路文件的候选明细读回来看,所以别持 enrichMu 调。
+func (s lyricSourceScrub) instrumentalOnlyFrom(verdicts map[string]*lyricsDecision) map[string]*lyricsDecision {
+	var out map[string]*lyricsDecision
+	for k, d := range verdicts {
+		if !s.decisionInstrumentalOnlyFrom(withDecisionDetails(k, d)) {
+			continue
+		}
+		if out == nil {
+			out = map[string]*lyricsDecision{}
+		}
+		out[k] = d
+	}
+	return out
+}
+
+// decisionInstrumentalOnlyFrom:d 这一轮没选出歌词,候选明细里带纯音乐标记的都是它的、不是播放器给的。一轮里算一整家的
+// 来源也说纯音乐时标记记在那一家头上,所以记在它头上就是别家没这么说。明细里没有带标记的候选(最近一轮没有来源说
+// 纯音乐,标记是更早一轮留下的)答不是:认不出那一轮是谁说的。
+func (s lyricSourceScrub) decisionInstrumentalOnlyFrom(d *lyricsDecision) bool {
+	if d == nil || d.Winner != "" {
+		return false
+	}
+	marked := false
+	for _, c := range d.Candidates {
+		if !c.Instrumental {
+			continue
+		}
+		if !s.source(c.Source) || c.PlayerInstrumental {
+			return false
+		}
+		marked = true
+	}
+	return marked
+}
+
+// dropRemovedSourceInstrumental:e 的纯音乐结论是被清的来源一家给的(was:instrumentalOnlyFrom 认的时候看的那一槽判决,
+// 没认出来的传 nil)时,撤掉标记和复核账、补空的退避从头算,条目回到没找到歌词的样子,交给下次播放和补空扫描重新找。
+// 认过之后条目换了判决、标记变了的不动。必须在 entry 之前调:entry 会把判决换成去掉它的候选的拷贝。见 09 章决策 474。
+func dropRemovedSourceInstrumental(e *enrichEntry, was *lyricsDecision) bool {
+	if was == nil || e.LyricsDecision != was || !autoInstrumentalOnOneSource(*e) {
+		return false
+	}
+	e.Instrumental, e.InstrumentalOneSource, e.InstrumentalRecheckCount = false, false, 0
+	e.LyricsFillTS, e.LyricsFillCount = 0, 0
+	return true
+}
+
 // scrubRetiredLyricSources:清掉 e 上下架源留下的东西。
 func scrubRetiredLyricSources(e *enrichEntry) (changed, reset bool) { return retiredScrub.entry(e) }
 
@@ -267,12 +337,20 @@ func purgeRetiredLyricSources() {
 		return
 	}
 	enrichMu.Lock()
+	verdicts := oneSourceInstrumentalVerdicts(scope.entries())
+	enrichMu.Unlock()
+	instrumental := retiredScrub.instrumentalOnlyFrom(verdicts)
+	enrichMu.Lock()
 	var resetKeys []string
-	scrubbed := 0
+	scrubbed, unmarked := 0, 0
 	for k, e := range scope.entries() {
+		dropped := dropRemovedSourceInstrumental(&e, instrumental[k])
 		changed, reset := retiredScrub.entry(&e)
-		if !changed {
+		if !changed && !dropped {
 			continue
+		}
+		if dropped {
+			unmarked++
 		}
 		cancelInFlightEnrichLocked(k)
 		enrichCache[k] = e
@@ -307,8 +385,8 @@ func purgeRetiredLyricSources() {
 		cacheFiles = removeRetiredLyricSourceFiles()
 	}
 	log.Printf("retired lyric sources: reset %d entries for a new match, scrubbed %d, removed %d lyrics files; "+
-		"rewrote %d decision files and %d sync snapshots; removed %d cache files",
-		len(resetKeys), scrubbed, files, sidecars, pres, cacheFiles)
+		"rewrote %d decision files and %d sync snapshots; removed %d cache files; dropped %d instrumental marks",
+		len(resetKeys), scrubbed, files, sidecars, pres, cacheFiles, unmarked)
 	scope.markDone(migrationRetiredLyricSources, migrationRetiredLyricSourcesVersion)
 }
 

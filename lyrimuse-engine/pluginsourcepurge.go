@@ -20,7 +20,8 @@ import (
 //     count_manual_lock)。
 //   - purge_plugin_source:照下架源那一套清(retiredsource.go 的 lyricSourceScrub,判据换成「源名等于它」):歌词来源是它
 //     的条目整族清空(连词曲作者名单)、交给下次播放和补空扫描重新找;别的条目上它留下的(纯文本兜底、借来的译文、按播放器存的那份、
-//     几张源名单、选定的来源、判决里它的候选)去掉;判决旁路文件和同步留底照同样的规则清;它名下的出站状态、小时额度、
+//     几张源名单、选定的来源、判决里它的候选)去掉;纯音乐结论是它一家给的条目撤掉标记(dropRemovedSourceInstrumental);
+//     判决旁路文件和同步留底照同样的规则清;它名下的出站状态、小时额度、
 //     近况统计一起去掉;从它自报的署名学到、落在别处的东西照 forget_plugin_source 那样去掉(forgetLearnedFromCredits)。
 //     结果的 changed 是清空了几首(跟 count 同一口径),scrubbed 是别的条目里改了几条。
 //
@@ -89,15 +90,23 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 		return forgetPluginSourceCredit(req, source)
 	}
 	scrub := pluginSourceScrub(source)
+	enrichMu.Lock()
+	verdicts := oneSourceInstrumentalVerdicts(enrichCache)
+	enrichMu.Unlock()
+	instrumental := scrub.instrumentalOnlyFrom(verdicts)
 	var resetKeys, exports []string
-	songs, scrubbed := 0, 0
+	songs, scrubbed, unmarked := 0, 0, 0
 	enrichMu.Lock()
 	credits := pluginSourceCreditsLocked(source)
 	for k, e := range enrichCache {
 		before := e
+		dropped := dropRemovedSourceInstrumental(&e, instrumental[k])
 		changed, reset := scrub.entry(&e)
-		if !changed {
+		if !changed && !dropped {
 			continue
+		}
+		if dropped {
+			unmarked++
 		}
 		cancelInFlightEnrichLocked(k)
 		enrichCache[k] = e
@@ -148,8 +157,8 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 	catalog := forgetLearnedFromCredits(credits)
 	log.Printf("plugin source purge: %s: reset %d entries (%d songs) for a new match, scrubbed %d, removed %d lyrics files; "+
 		"rewrote %d decision files and %d sync snapshots; hourly budget record removed: %v, stats removed: %v; "+
-		"dropped %d Last.fm catalog decisions",
-		source, len(resetKeys), songs, scrubbed, files, sidecars, pres, budget, stats, catalog)
+		"dropped %d Last.fm catalog decisions and %d instrumental marks",
+		source, len(resetKeys), songs, scrubbed, files, sidecars, pres, budget, stats, catalog, unmarked)
 	if saveErr != nil && enrichNotify == nil {
 		// 一次性子命令:进程一退,内存里的改动就没了。
 		res.Error = saveErr.Error()
