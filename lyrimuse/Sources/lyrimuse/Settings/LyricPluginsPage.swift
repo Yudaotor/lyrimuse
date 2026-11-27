@@ -343,6 +343,7 @@ struct LyricPluginAddSheet: View {
     @State private var addressProblem: LyricPluginFetchFailure?
     @State private var payload: LyricPluginPayload?
     @State private var download: Task<Void, Never>?
+    @FocusState private var addressFocused: Bool
 
     enum Phase: Equatable {
         /// 粘贴地址:等用户填。
@@ -390,6 +391,12 @@ struct LyricPluginAddSheet: View {
         .padding(20)
         .frame(width: 480)
         .task(id: request.id) { await start() }
+        // 回到地址输入这一步(下载没成、从报错页返回)时把光标放回输入框:下载期间输入框是停用的,停用会让它丢掉焦点。
+        // 放到下一轮再设,这一轮里输入框还没恢复可用。
+        .onChange(of: phase) { _, now in
+            guard now == .addressInput else { return }
+            DispatchQueue.main.async { addressFocused = true }
+        }
         .onDisappear {
             download?.cancel()
             store.discard(payload)
@@ -462,6 +469,7 @@ struct LyricPluginAddSheet: View {
                 .textFieldStyle(.roundedBorder)
                 .labelsHidden()
                 .disabled(busy)
+                .focused($addressFocused)
                 .onSubmit { startDownload() }
                 .accessibilityIdentifier("lyric-plugin-address")
             if let addressProblem {

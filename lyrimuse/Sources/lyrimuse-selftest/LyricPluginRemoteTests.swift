@@ -544,6 +544,9 @@ private func lyricPluginRemoteWiring() {
     expectEqual(sourceHas(sheet, #"TextField(text: $address, prompt: Text(verbatim: "https://example.com/source.js"))"#), true,
                 "添加: 地址输入框的占位文字是 example.com 的中性写法")
     expectEqual(sourceHas(sheet, #"@State private var address = """#), true, "添加: 地址输入框开出来是空的")
+    expectEqual(sourceHas(sheet, ".disabled(busy) .focused($addressFocused)"), true, "添加: 地址输入框接着焦点状态")
+    expectEqual(sourceHas(sheet, ".onChange(of: phase) { _, now in guard now == .addressInput else { return } DispatchQueue.main.async { addressFocused = true } }"), true,
+                "添加: 回到地址输入这一步时光标放回输入框")
     for (name, text) in [("LyricPluginsPage.swift", page), ("LyricPluginStore.swift", store)] {
         let links = text.components(separatedBy: "https://").dropFirst().map { String($0.prefix(24)) }
         // 允许的三种:占位文字、「地址须以 https:// 开头」这句文案、只有协议头的字面量。
