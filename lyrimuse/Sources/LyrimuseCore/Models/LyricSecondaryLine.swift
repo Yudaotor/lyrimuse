@@ -5,8 +5,8 @@ import Foundation
 /// 先为灵动岛做(方案二,05 章决策 24),同日菜单栏歌词也接了同一套(用户从五档
 /// HTML 对比里选了 B 方案,06 章决策 27),于是从 `NotchSecondaryLine` 改成这个通用名 —— 两个展示面
 /// **同一个枚举、同一条取值规则**(`secondaryText(currentLine:nextLineText:)`),设置各存各的键
-/// (`np:notchSecondaryLine` / `np:menuBarSecondaryLine`),默认值也各自定(灵动岛默认下一句、
-/// 菜单栏默认不显示 —— 菜单栏开副行要把主行从 13pt 压到 10pt,是硬代价,按需开)。
+/// (`np:notchSecondaryLine` / `np:menuBarSecondaryLine`),默认值也各自定(`AppSettings.defaultNotchSecondaryLine` /
+/// `defaultMenuBarSecondaryLine`)。
 ///
 /// 灵动岛:行高恒为 44pt,不随选项变 —— 两行(13pt 主行 + 11pt 副行 + 3pt 间距 = 31pt,见
 /// `NotchLyricRowMetrics`)本来就塞得进去。所以这一项走 `NotchPlayback` 现读、不进 `NotchChromeSource`

@@ -754,8 +754,9 @@ final class AppSettings: ObservableObject {
     static let defaultNotchLyricsColor = NotchLyricsColor.accent
     /// 空串 = 没选过,「自定义」那一档画白色(`NotchLyricsColor.customRGB(hex:)`)。
     static let defaultNotchLyricsColorHex = ""
-    /// 灵动岛歌词行「副行」默认「下一句」:这项的主要目的是让它可以提前看到下一行歌词,默认就该是那个。
-    static let defaultNotchSecondaryLine = LyricSecondaryLine.nextLine
+    /// 灵动岛歌词行「副行」默认不显示:歌词行只有一行,下一句 / 译文 / 罗马音由用户自己打开(05 章决策 183)。
+    /// 只管灵动岛,菜单栏、触控栏的副行默认值各自定。
+    static let defaultNotchSecondaryLine = LyricSecondaryLine.off
     static let defaultNotchSecondaryFallback = LyricSecondaryFallback.nextLine
     /// 灵动岛歌词的字体三件,默认系统字体 / semibold / 13pt。字号的默认值与合法区间真源在 Core
     /// `NotchLyricRowMetrics`(行高不变量在那边有 selftest 钉着),这里只转发。
@@ -816,9 +817,9 @@ final class AppSettings: ObservableObject {
     /// 装不下)。滑杆拖回系统字号那一格时存回 0 而不是 13,保住「跟随」语义 —— 不写死系统当前的
     /// 数字,理由同 `MenuBarMarqueeRenderer.font`。
     static let defaultMenuBarLyricsFontSize: CGFloat = 0
-    /// 菜单栏歌词的副行。默认 `.nextLine`,跟灵动岛那侧的 `defaultNotchSecondaryLine` 取齐 ——
-    /// "提前看到下一句"在两个面上是同一个诉求。代价:开副行要把主行从 13pt 压到 10pt(项高不变,
-    /// 仍是 22pt)、「字号」滑杆随之让位,见 `LyricSecondaryLine` 与 06 章「副行:双排歌词」。
+    /// 菜单栏歌词的副行。默认 `.nextLine`(提前看到下一句),跟灵动岛的 `defaultNotchSecondaryLine` 各管各的。
+    /// 代价:开副行要把主行从 13pt 压到 10pt(项高不变,仍是 22pt)、「字号」滑杆随之让位,
+    /// 见 `LyricSecondaryLine` 与 06 章「副行:双排歌词」。
     static let defaultMenuBarSecondaryLine = LyricSecondaryLine.nextLine
     static let defaultMenuBarSecondaryFallback = LyricSecondaryFallback.nextLine
 
