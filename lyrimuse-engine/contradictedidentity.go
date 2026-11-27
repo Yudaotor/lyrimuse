@@ -7,26 +7,28 @@ import (
 )
 
 // 存量里冠军的身份现在过不了闸的两类条目,由 resetContradictedIdentityLyrics 清掉重新自动匹配:
-//   - 标题反查的歌手泛搜、同专辑曲目表只凭时长改写了曲名,改写后的曲名跟本地曲名是同一种字母文字、一个词都不共享
-//     (titleSearchContradicts 多认了西里尔、希腊字母,也管到了同专辑曲目表那一路);
+//   - 标题反查的歌手泛搜、同专辑曲目表只凭时长改写了曲名,或者按歌词搜改写了曲名,改写后的曲名跟本地曲名是同一种字母文字、
+//     一个词都不共享(titleSearchContradicts 多认了西里尔、希腊字母,也管到了同专辑曲目表那一路;按歌词搜那一路另按
+//     lyricSearchTitleContradicts 判);
 //   - 冠军的歌手跟本地歌手对不上,只是包含了某个别名轮署名归一后只剩一个字的写法(looseArtistContains 不再认);
 //   - QQ、酷狗后备闸只凭专辑和时长挑的那一档挑出的曲目,歌名跟本地明摆着两首歌(albumPickTitleContradicts 不再收)。
 //
 // 没有带时间轴歌词、只有纯文本兜底的条目,纯文本是标题反查改写成明摆着另一首歌之后那一轮搜到的(plainTextFromContradictedRewrite),
 // 清掉纯文本。
 //
-// 水位 v2 起拉丁字母对西里尔 / 希腊字母的改写也按读音判;v3 起希伯来、阿拉伯字母的改写也按词判,并清纯文本那一类。
-// 见 09 章决策 450、452、462。
+// 水位 v2 起拉丁字母对西里尔 / 希腊字母的改写也按读音判;v3 起希伯来、阿拉伯字母的改写也按词判,并清纯文本那一类;v4 起
+// 管按歌词搜改写的那一路,一边去掉虚词后不剩词的曲名也按全部的词判。
+// 见 09 章决策 450、452、462、472。
 
 const (
 	migrationContradictedIdentity        = "contradicted_identity_lyrics"
-	migrationContradictedIdentityVersion = 3
+	migrationContradictedIdentityVersion = 4
 )
 
 // lyricsWinnerIdentityContradicted:产生现在这份歌词的那一槽判决(d,要带明细)里冠军就是现在的来源,而且:
-//   - 冠军来自歌手泛搜、同专辑曲目表改写曲名之后那一轮(RetryMethod),改写后的曲名跟本地曲名明摆着两首歌
-//     (歌手泛搜按 titleSearchContradicts,同专辑曲目表按 albumPickTitleContradicts;同专辑曲目表那一路有近似歌名佐证的,
-//     两个曲名本来就共享词);或者
+//   - 冠军来自歌手泛搜、同专辑曲目表、按歌词搜改写曲名之后那一轮(RetryMethod),改写后的曲名跟本地曲名明摆着两首歌
+//     (歌手泛搜按 titleSearchContradicts,同专辑曲目表按 albumPickTitleContradicts,按歌词搜按 lyricSearchTitleContradicts、
+//     拼音只认带空格的(判决里没留「这首是中文歌」的线索);同专辑曲目表那一路有近似歌名佐证的,两个曲名本来就共享词);或者
 //   - 冠军是没改写曲名、不是从同一首歌别的写法同步或拿别的写法搜来的(出处不是 song-entity-share)QQ / 酷狗候选,它的歌名过不了本地曲名的歌名闸(lyricTitleAccepted),
 //     又跟本地明摆着两首歌(albumPickTitleContradicts):这样的候选只可能来自两家后备闸里只凭专辑和时长那一档;或者
 //   - 冠军的歌手(WinnerArtist)按严格档、宽松档(looseArtistContains)都对不上本地歌手,却含着这一轮某个查询署名归一后的
@@ -43,6 +45,8 @@ func lyricsWinnerIdentityContradicted(key string, e enrichEntry, d *lyricsDecisi
 	case d.RetryMethod == lyricQueryReasonTitleSearch && titleSearchContradicts(title, album, d.CorrectedTitle):
 		return true
 	case d.RetryMethod == lyricQueryReasonTitleAlbum && albumPickTitleContradicts(title, album, d.CorrectedTitle):
+		return true
+	case d.RetryMethod == lyricQueryReasonTitleLyrics && lyricSearchTitleContradicts(title, album, d.CorrectedTitle, false):
 		return true
 	}
 	if d.RetryMethod == "" && d.ReusedFrom == "" && d.Path != lyricsDecisionPathSongEntityShare && (d.Winner == lyricSourceQQ || d.Winner == lyricSourceKugou) {
@@ -62,8 +66,8 @@ func lyricsWinnerIdentityContradicted(key string, e enrichEntry, d *lyricsDecisi
 	return false
 }
 
-// plainTextFromContradictedRewrite:条目只有纯文本兜底(没有带时间轴的歌词),它最近一轮判决里标题反查的歌手泛搜或同专辑曲目表
-// 把曲名改写成了明摆着另一首歌(同 lyricsWinnerIdentityContradicted 的判据),纯文本那个源这一轮交的候选歌名过不了本地曲名的
+// plainTextFromContradictedRewrite:条目只有纯文本兜底(没有带时间轴的歌词),它最近一轮判决里标题反查的歌手泛搜、同专辑曲目表或
+// 按歌词搜把曲名改写成了明摆着另一首歌(同 lyricsWinnerIdentityContradicted 的判据),纯文本那个源这一轮交的候选歌名过不了本地曲名的
 // 歌名闸、却对得上改写后的曲名 —— 这份纯文本是按改写后的曲名搜来的另一首歌。用户导入的、手改的、选定来源的、锁定的不算。
 // d 是最近一轮判决(要带明细):纯文本只在空着时才写,写下它的那一轮之后改写照旧会发生、候选照旧会出现。本地曲名、专辑取 key。
 func plainTextFromContradictedRewrite(key string, e enrichEntry, d *lyricsDecision, pinned bool) bool {
@@ -89,6 +93,8 @@ func plainTextFromContradictedRewrite(key string, e enrichEntry, d *lyricsDecisi
 			contradicted = titleSearchContradicts(title, album, q.Title)
 		case lyricQueryReasonTitleAlbum:
 			contradicted = albumPickTitleContradicts(title, album, q.Title)
+		case lyricQueryReasonTitleLyrics:
+			contradicted = lyricSearchTitleContradicts(title, album, q.Title, false)
 		}
 		if contradicted && lyricTitleAccepted(plainTitle, q.Title) {
 			return true

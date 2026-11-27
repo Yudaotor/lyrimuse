@@ -13,8 +13,17 @@ import (
 // 前三条都拿名字当线索 —— 本地标题、本地专辑名、Apple 商店里的叫法。播放器报的歌名、专辑名都是它自己的意译,而商店
 // 里只有原文名时三条都够不着,可这首的歌词往往已经在手上:播放器自带的那份,或者首轮哪个源按别的写法答出来的。拿其中几句去网易云按歌词搜
 // (type=1006),在歌手对得上的结果里按时长挑。判据跟歌手泛搜那条相同:只看前 retryTitleFromLyricSearchMaxRank 条、
-// bestAlbumTrackByDurationDetailed(2 秒容差,两首不同的歌一样近就弃权)。翻唱靠歌手、现场版和别的录音靠时长挡。
-// 见 09 章决策 211。
+// bestAlbumTrackByDurationDetailed(2 秒容差,两首不同的歌一样近就弃权)。翻唱靠歌手、现场版和别的录音靠时长挡。挑出的曲名还要过
+// 歌手泛搜那两道曲名闸(lyricSearchTitleContradicts)。
+// 见 09 章决策 211、472。
+
+// lyricSearchTitleContradicts:按歌词搜挑出的曲名 found 跟本地曲名明摆着两首歌 —— 同一种字母文字一个词都不共享、拉丁对西里尔 /
+// 希腊字母读音对不上(titleSearchContradicts),或者本地是拼音、读音对不上(pinyinTitleContradicts)。网易云按词模糊搜歌词,同一歌手
+// 另一首有相近的句子就会排进前几条,同一歌手的歌时长又常挤在 2 秒以内。本地专辑名里就有 found 的不算(两道闸自带这条豁免)。
+// 英文意译对中文原名、罗马字对假名这类跨文字的改写两道闸都判不了,照常放行。
+func lyricSearchTitleContradicts(title, album, found string, chinese bool) bool {
+	return titleSearchContradicts(title, album, found) || pinyinTitleContradicts(title, album, found, chinese)
+}
 
 // retryTitleFromLyricSearchMaxRank:按歌词搜回来、歌手对得上的结果只看前这么多条。
 const retryTitleFromLyricSearchMaxRank = 5

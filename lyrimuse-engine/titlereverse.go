@@ -114,7 +114,12 @@ func titleReverseLookup(ctx context.Context, artist, title, album string, durati
 		correctedTitle, retryMethod, titleArtist = searchTitle, "title-from-artist-search", searchWinArtist
 	default:
 		var lyricArtist string
-		if lyricTitle, lyricArtist, lyricDiff, lyricOK = retryTitleFromLyricSearchDetailed(ctx, titleArtists, samples, durationSecs); lyricOK {
+		lyricTitle, lyricArtist, lyricDiff, lyricOK = titleReverseLyricSearch(ctx, titleArtists, samples, durationSecs)
+		if lyricOK && lyricSearchTitleContradicts(title, album, lyricTitle, chinese) {
+			log.Printf("lyrics: title-reverse-lookup: lyric search picked %q for %q, but the titles name another song; not using it", lyricTitle, title)
+			lyricOK = false
+		}
+		if lyricOK {
 			correctedTitle, retryMethod, titleArtist = lyricTitle, lyricQueryReasonTitleLyrics, lyricArtist
 		}
 	}
@@ -175,16 +180,21 @@ var titleReverseArtistSearch = retryTitleFromArtistSearchDetailed
 // titleReverseAlbumSearch:同专辑曲目表那一路(retryTitleFromAlbumDetailed)。单测换成假的。
 var titleReverseAlbumSearch = retryTitleFromAlbumDetailed
 
+// titleReverseLyricSearch:按歌词搜那一路(retryTitleFromLyricSearchDetailed)。单测换成假的。
+var titleReverseLyricSearch = retryTitleFromLyricSearchDetailed
+
 // titleSearchContradicts:只凭时长挑出来的曲名 found(歌手泛搜、同专辑曲目表没有近似歌名佐证的那一条)跟本地曲名 title
 // 是不是明摆着两首歌 —— 两边去掉括号段后写的是同一种按空格分词的字母文字(titleSearchShareAlphabet:拉丁、西里尔、希腊、
 // 希伯来、阿拉伯字母),
 // 却一个词都不共享(titleSearchWords;一个词是另一个的前缀、且不短于 4 个字母也算共享;去掉空格标点后一边含另一边、或者
 // 去掉虚词后连起来的编辑相似度不低于 titleSearchSpellingMinSimilarity 也算)。一边只用拉丁字母、另一边只用西里尔或希腊字母的,
 // 按辅音骨架比读音(titleSearchCrossScriptSkeletons),骨架的编辑相似度不到 titleSearchSkeletonMinSimilarity 算两首歌,
-// 转写(「Грустный дэнс」对「Grustnyj dens」)骨架相同。本地专辑名里就有 found 时不算:换歌那一拍播放器还报着上一首的
-// 曲名、专辑和时长已经是这一首,单曲的专辑名常常就是曲名。found 整个是一串 ISRC 的(源把编号填进了歌名)不算。有一边带
-// 汉字、假名、谚文的(英文名对中文原名、罗马字对假名)这里判不了,不算;希伯来、阿拉伯字母对拉丁字母的转写也不按读音比,不算。
-// 见 09 章决策 215、450、452、462。
+// 转写(「Грустный дэнс」对「Grustnyj dens」)骨架相同。一边去掉虚词、单字母后一个词都不剩的(「My」「4×4×U」),两边都按全部的词
+// 比(titleSearchTokens),不当成判不了;这时有一边带星号(脏字打码,「F*****Y」对「****BOY」)的比不出来,不算。本地专辑名里
+// 就有 found 时不算:换歌那一拍播放器还报着上一首的曲名、专辑和时长已经是这一首,单曲的专辑名常常就是曲名。found 整个是一串
+// ISRC 的(源把编号填进了歌名)不算。有一边带汉字、假名、谚文的(英文名对中文原名、罗马字对假名)这里判不了,不算;希伯来、
+// 阿拉伯字母对拉丁字母的转写也不按读音比,不算。
+// 见 09 章决策 215、450、452、462、472。
 func titleSearchContradicts(title, album, found string) bool {
 	local, cand := stripParens(cleanMediaTag(title)), stripParens(found)
 	ws, crossScript := titleSearchCrossScript(local, cand)
@@ -203,6 +213,12 @@ func titleSearchContradicts(title, album, found string) bool {
 		return a != "" && b != "" && runeSimilarity(a, b) < titleSearchSkeletonMinSimilarity
 	}
 	lw, cw := titleSearchWords(local), titleSearchWords(cand)
+	if len(lw) == 0 || len(cw) == 0 {
+		if strings.ContainsRune(local+cand, '*') {
+			return false
+		}
+		lw, cw = titleSearchTokens(local, true), titleSearchTokens(cand, true)
+	}
 	if len(lw) == 0 || len(cw) == 0 || runeSimilarity(strings.Join(lw, ""), strings.Join(cw, "")) >= titleSearchSpellingMinSimilarity {
 		return false
 	}
@@ -339,9 +355,12 @@ func titleSearchShareAlphabet(a, b string) bool {
 	return len(sb) == 1 && slices.Contains(sa, sb[0])
 }
 
-// titleSearchWords:曲名切成小写、去变音的词,丢掉单字母和虚词(titleSearchStopWords)。组合附加符号(希伯来文的点符、阿拉伯文的
-// 短元音符)先去掉:它们不算字母,留着会把一个词从中间切开。
-func titleSearchWords(s string) []string {
+// titleSearchWords:曲名切成小写、去变音的词,丢掉单字母和虚词(titleSearchStopWords)。
+func titleSearchWords(s string) []string { return titleSearchTokens(s, false) }
+
+// titleSearchTokens:曲名切成小写、去变音的词;all 为假时丢掉单字母和虚词(titleSearchStopWords)。组合附加符号(希伯来文的点符、
+// 阿拉伯文的短元音符)先去掉:它们不算字母,留着会把一个词从中间切开。
+func titleSearchTokens(s string, all bool) []string {
 	s = strings.Map(func(r rune) rune {
 		if unicode.Is(unicode.Mn, r) {
 			return -1
@@ -352,7 +371,7 @@ func titleSearchWords(s string) []string {
 	for _, w := range strings.FieldsFunc(foldDiacritics(strings.ToLower(s)), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}) {
-		if len([]rune(w)) >= 2 && !titleSearchStopWords[w] {
+		if all || len([]rune(w)) >= 2 && !titleSearchStopWords[w] {
 			out = append(out, w)
 		}
 	}
