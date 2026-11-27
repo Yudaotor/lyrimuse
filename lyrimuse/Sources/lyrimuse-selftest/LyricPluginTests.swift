@@ -19,6 +19,7 @@ func runLyricPluginTests() {
     lyricPluginConsentLines()
     lyricPluginGuideLink()
     lyricPluginRemovalCleanup()
+    lyricPluginAutoDisable()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -187,7 +188,7 @@ private func lyricPluginEnableLimit() {
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     expectEqual(sourceHas(store, "var canAdd: Bool { status?.hostAvailable != false }"), true, "启用上限: 添加不看装着几个")
-    expectEqual(sourceHas(store, "var enabledCount: Int { installed.filter { isOn($0.id) }.count }"), true, "启用上限: 只数开着的")
+    expectEqual(sourceHas(store, "var enabledCount: Int { installed.filter { isShownOn($0.id) }.count }"), true, "启用上限: 只数开着的,被自动停用的不占名额")
     expectEqual(sourceHas(store, "if !wasInstalled { setting.setOn(plugin.id, !isAtEnableLimit) }"), true, "启用上限: 满了新装的默认停用")
     expectEqual(page.components(separatedBy: ".disabled(!store.canToggle(plugin.id))").count - 1, 2, "启用上限: 列表行和详情的开关满了都打不开")
     expectEqual(sourceHas(page, "case .enableBlocked:\nText(LyricPluginsPage.enableLimitText)"), true, "启用上限: 打不开的那一行写明原因")
@@ -605,4 +606,78 @@ private func lyricPluginTestReportEngineShape() {
     expectEqual(report?.requests?.first?.statusLabel, "network", "自定义来源: 没拿到应答的请求显示错误原因,不显示状态码 0")
     expectEqual(report?.requests?.last?.statusLabel, "responseBytes", "自定义来源: 被限额挡下的请求显示限额名")
     expectEqual(report?.requests?.last?.error?.retryAfterMs, 1500, "自定义来源: retryAfterMs 读得到")
+}
+
+private func lyricPluginAutoDisable() {
+    // 引擎把连着出错的来源自动停用(状态文件里 not_loaded / auto_disabled,detail 是原因);App 把它的开关显示成关着、
+    // 写明原因,用户再打开就是恢复:往 meta.json 里记一笔,引擎看到内容变了就丢掉停用的记录(09 章决策 482)。
+    typealias Entry = LyricPluginStatusFile.Entry
+    expectEqual(Entry(id: "a", state: "not_loaded", reason: "auto_disabled", detail: "errors").autoDisabledReason, "errors", "自动停用: 连续出错")
+    expectEqual(Entry(id: "a", state: "not_loaded", reason: "auto_disabled", detail: "memory").autoDisabledReason, "memory", "自动停用: 内存超限")
+    expectEqual(Entry(id: "a", state: "not_loaded", reason: "auto_disabled").autoDisabledReason, "", "自动停用: 没带原因也认")
+    expectEqual(Entry(id: "a", state: "not_loaded", reason: "disabled").autoDisabledReason, nil, "自动停用: 用户自己关的不算")
+    expectEqual(Entry(id: "a", state: "not_loaded", reason: "api_version", detail: "errors").autoDisabledReason, nil, "自动停用: 别的没加载原因不算")
+    expectEqual(Entry(id: "a", state: "loaded", reason: "auto_disabled", detail: "errors").autoDisabledReason, nil, "自动停用: 加载着的不算")
+    let decoded = LyricPluginStatusFile.decode(Data(#"{"updatedAt":1,"pid":2,"hostAvailable":true,"plugins":[{"id":"com.example.flaky","state":"not_loaded","reason":"auto_disabled","detail":"memory","version":"1.0.0"}]}"#.utf8))
+    expectEqual(decoded?.entry("com.example.flaky")?.autoDisabledReason, "memory", "自动停用: 引擎写的状态文件解得出原因")
+
+    let engineStore = lyricPluginRepoText("lyrimuse-engine/pluginstore.go")
+    let engineHealth = lyricPluginRepoText("lyrimuse-engine/pluginhealth.go")
+    expectEqual(sourceHas(engineStore, "pluginNotLoadedAutoDisabled = \"\(Entry.autoDisabledCode)\""), true, "自动停用: 原因代码跟引擎同一个")
+    expectEqual(sourceHas(engineHealth, #"pluginAutoDisabledErrors = "errors""#) && sourceHas(engineHealth, #"pluginAutoDisabledMemory = "memory""#), true,
+                "自动停用: 两种原因的代码跟引擎同一套")
+
+    // 恢复:meta.json 多一项 resumedAt,别的键原样;内容变了引擎才认。
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-plugins-resume-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: root) }
+    let plugins = LyricPluginDirectory(root: root)
+    let id = "com.example.flaky"
+    let metaFile = plugins.directory(id).appendingPathComponent(LyricPluginDirectory.metaName)
+    try? fm.createDirectory(at: plugins.directory(id), withIntermediateDirectories: true)
+    let before = Data(#"{"sha256":"00","hosts":["lyrics.example.com"],"sourceURL":"","name":"Flaky","version":"1.0.0","installedAt":"2026-11-27T00:00:00Z"}"#.utf8)
+    try? before.write(to: metaFile)
+    expectEqual(LyricPluginMeta.decode(before)?.resumedAt, nil, "恢复: 没恢复过的没有这一项")
+    expectEqual((try? LyricPluginMeta.decode(before)?.encoded()).flatMap { String(data: $0, encoding: .utf8) }?.contains("resumedAt"), false,
+                "恢复: 没恢复过的 meta.json 写出来不带这一项")
+    let first = Date(timeIntervalSince1970: 1_795_780_800.25)
+    expectEqual(plugins.markResumed(id, now: first), true, "恢复: 记得上")
+    let afterFirst = (try? Data(contentsOf: metaFile)) ?? Data()
+    let meta = LyricPluginMeta.decode(afterFirst)
+    expectEqual(meta?.resumedAt, "2026-11-27T12:00:00.250Z", "恢复: 记下这一刻(带毫秒)")
+    expectEqual([meta?.sha256, meta?.name, meta?.version, meta?.installedAt, meta?.sourceURL], ["00", "Flaky", "1.0.0", "2026-11-27T00:00:00Z", ""], "恢复: 别的键原样")
+    expectEqual(meta?.hosts, ["lyrics.example.com"], "恢复: 确认过的主机名单原样")
+    expectEqual(afterFirst == before, false, "恢复: meta.json 的内容变了(引擎按内容的指纹认)")
+    expectEqual(plugins.markResumed(id, now: first.addingTimeInterval(0.5)), true, "恢复: 再恢复一次也记得上")
+    expectEqual((try? Data(contentsOf: metaFile)) == afterFirst, false, "恢复: 隔半秒再恢复,内容又变一次")
+    expectEqual(plugins.markResumed("com.example.missing"), false, "恢复: 没装的记不上")
+    // 不合规的 id 指到插件目录外面、那里又正好有一份 meta.json 时也不写。
+    let outsideName = "lyrimuse-selftest-escape-\(UUID().uuidString.lowercased())"
+    let outside = root.deletingLastPathComponent().appendingPathComponent(outsideName, isDirectory: true)
+    defer { try? fm.removeItem(at: outside) }
+    try? fm.createDirectory(at: outside, withIntermediateDirectories: true)
+    try? before.write(to: outside.appendingPathComponent(LyricPluginDirectory.metaName))
+    expectEqual(plugins.markResumed("../" + outsideName), false, "恢复: 不合规的 id 不碰文件")
+    expectEqual((try? Data(contentsOf: outside.appendingPathComponent(LyricPluginDirectory.metaName))) == before, true, "恢复: 插件目录外面的文件原样")
+    let engineMeta = lyricPluginRepoText("lyrimuse-engine/pluginstore.go")
+    expectEqual(engineMeta.contains("resumedAt"), false, "恢复: 引擎不读这一项的值,只看内容变没变")
+
+    // 界面接线。
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let links = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/DebugDeepLinks.swift")
+    expectEqual(page.components(separatedBy: "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })").count - 1, 2,
+                "自动停用: 列表行和详情的开关都按「显示成开着」读、按 toggle 写")
+    expectEqual(page.contains("store.setOn(plugin.id"), false, "自动停用: 界面不直接改名单")
+    expectEqual(sourceHas(page, "case .autoDisabled(let text):\nText(text).foregroundStyle(.orange)"), true, "自动停用: 那一行写明原因")
+    expectEqual(sourceHas(store, "func isShownOn(_ id: String) -> Bool { isOn(id) && !isAutoDisabled(id) }"), true, "自动停用: 开关显示成关着")
+    expectEqual(sourceHas(store, "if on, isAutoDisabled(id) { resume(id) } else { setOn(id, on) }"), true, "自动停用: 再打开是恢复,不改名单")
+    expectEqual(sourceHas(store, "guard isAutoDisabled(id), canToggle(id), directory.markResumed(id) else { return }"), true, "自动停用: 恢复要还有名额、写得上才算")
+    expectEqual(sourceHas(store, "func canToggle(_ id: String) -> Bool { isShownOn(id) || !isAtEnableLimit }"), true, "自动停用: 开着的满了时恢复不了")
+    expectEqual(sourceHas(store, "if let why = entry.autoDisabledReason { return LyricPluginRowState(kind: .autoDisabled(autoDisabledText(why)), code: reason, detail: entry.detail) }"), true,
+                "自动停用: 行状态单列一种")
+    expectEqual(sourceHas(store, #"reason == "memory" ? L10n.t("已自动停用：内存占用过高") : L10n.t("已自动停用：连续出错")"#), true, "自动停用: 两种原因各一句")
+    expectEqual(sourceHas(store, "var isOff: Bool { kind == .disabled || kind == .enableBlocked || isAutoDisabled }"), true, "自动停用: 行按停用的样子画")
+    expectEqual(sourceHas(store, "status?.entry($0)?.autoDisabledReason == nil"), true, "自动停用: 搜索候选的来源可用情况不列被自动停用的")
+    expectEqual(sourceHas(links, "if allowed { store.toggle(id, on) }"), true, "自动停用: 调试深链拨开关走同一条路")
 }

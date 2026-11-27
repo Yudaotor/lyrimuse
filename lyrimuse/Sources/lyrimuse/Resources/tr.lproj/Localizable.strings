@@ -1263,6 +1263,8 @@
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Parçalara uygulanmış şarkı sözleri olduğu gibi kalır; yalnızca parçalar yeniden eşleştirilirken artık karşılaştırılmaz";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "“Otomatik Algıla” devrede. Yalnızca seçili çalarların tanınması için onu kapatın";
 "已缓存读音" = "Önbellekteki Telaffuzlar";
+"已自动停用：内存占用过高" = "Otomatik olarak kapatıldı: çok fazla bellek kullanımı";
+"已自动停用：连续出错" = "Otomatik olarak kapatıldı: yinelenen hatalar";
 "已自动跳过广告" = "Reklam otomatik olarak atlandı";
 "已自定义，按纯文本推送" = "Özelleştirildi, düz metin olarak gönderilir";
 "已补 %@ 条" = "%@ skroplama gönderildi";

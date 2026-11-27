@@ -131,7 +131,7 @@ func runSearchLyricsCLI(args []string) {
 		// 歌词源的小时 / 每日额度跟常驻引擎记在同一份文件里:这里发的请求一样算数,那边记下的用完了这里也不问(sourcedayquota.go)。
 		useSharedLyricSourceQuota()
 		// 开着的歌词源插件在发任何请求之前登记好;这个进程拉起的 plugin-host 结束前收掉(pluginloader.go)。
-		defer loadLyricPluginsOnce()()
+		defer loadLyricPluginsOnce(true)()
 		// AMLL 索引只读磁盘上那份,核对交给常驻引擎(见 amllIndexRefreshEnabled)。
 		amllIndexRefreshEnabled.Store(false)
 		// 搜的是正在放的这首时,播放器给的身份照常驻进程那样记下,见 notePlaybackIDsFromAppState。
@@ -255,6 +255,8 @@ func runSearchLyricsCLI(args []string) {
 	go retryArtistIdentities(context.Background(), sArtist)
 
 	searchCtx = withSearchQueryOriginal(searchCtx, *artist, queryTitle, searchAlbum)
+	// 这条子命令没有 lyricSourceRound:给这一次搜索挂一个记号,歌词源插件在首轮、别名轮里各出一次错时只算一次(pluginhealth.go)。
+	searchCtx = withLyricLookup(searchCtx)
 	// 这首在缓存里有条目时,学署名同样不拿它自己的署名给它当别名。
 	searchCtx = withLearnedAliasSelf(searchCtx, key)
 	// 条目里记着带编号的歌名时,跟自动解析一样交给各歌词源(见 withLyricSourceTitle);改过歌名再搜的对不上 key,不带。

@@ -211,7 +211,7 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		guard := sharedHostGuard()
 		guard.sourceBudget = lyricSourceBudgetPerHour
 
-		m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName))
+		m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName), "")
 		t.Cleanup(func() {
 			m.shutDown()
 			_ = setDynamicLyricProviders(nil)

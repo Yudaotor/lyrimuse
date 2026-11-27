@@ -640,6 +640,8 @@ type lyricSourceRound struct {
 	enabled []string
 	// pluginMajors:enabled 里的插件来源在开搜那一刻的主版本号(pluginmajorreask.go)。
 	pluginMajors map[string]int
+	// lookup:这一轮在本进程里的序号(lyricLookupFrom 用它认「同一轮搜索」)。
+	lookup uint64
 }
 
 type lyricSourceRoundKey struct{}
@@ -653,7 +655,7 @@ func withLyricSourceRound(ctx context.Context) (context.Context, *lyricSourceRou
 		}
 	}
 	r := &lyricSourceRound{skipped: map[string]bool{}, skipReason: map[string]string{}, reached: map[string]bool{},
-		parent: lyricSourceRoundFrom(ctx), enabled: enabled, pluginMajors: pluginMajorsOf(enabled)}
+		parent: lyricSourceRoundFrom(ctx), enabled: enabled, pluginMajors: pluginMajorsOf(enabled), lookup: lyricLookupSeq.Add(1)}
 	return context.WithValue(ctx, lyricSourceRoundKey{}, r), r
 }
 

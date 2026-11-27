@@ -137,7 +137,7 @@ func (t *pluginSourceTask) Search(ctx context.Context, q *TwoStageQuery) ([]Trac
 	}
 	items, ok := t.decoder(q).items(result)
 	if !ok {
-		return nil, &StageError{Status: taskPluginError, Detail: "lyrics/search result has no items array"}
+		return nil, &StageError{Status: taskPluginError, Detail: "lyrics/search result has no items array", Fault: taskFaultScript}
 	}
 	return items, nil
 }
@@ -151,7 +151,7 @@ func (t *pluginSourceTask) Fetch(ctx context.Context, q *TwoStageQuery, item Tra
 	}
 	payload, ok := t.decoder(q).lyrics(result)
 	if !ok {
-		return nil, &StageError{Status: taskPluginError, Detail: "lyrics/getLyrics result has no lyrics object"}
+		return nil, &StageError{Status: taskPluginError, Detail: "lyrics/getLyrics result has no lyrics object", Fault: taskFaultScript}
 	}
 	return payload, nil
 }

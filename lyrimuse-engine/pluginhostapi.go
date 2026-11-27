@@ -209,8 +209,12 @@ func (c *pluginRPCClient) hostFetch(params map[string]json.RawMessage) (pluginHo
 			if c.services.OnFetch != nil {
 				c.services.OnFetch(pluginFetchTrace{Method: req.Method, URL: rawURL, Elapsed: time.Since(started), Fault: fault})
 			}
-			if fault.Code == rpcThrottled {
+			switch fault.Code {
+			case rpcThrottled:
 				c.noteThrottledFetch(hr, fault)
+			case rpcDenied, rpcResourceExhausted, rpcInvalidParams:
+				// 引擎没让发:跟网络和对方都无关。
+				hr.call.task.settleFetch(hr.fetchIndex, UpstreamAnswer{Refused: true})
 			}
 			return pluginHostReply{fault: fault}
 		}

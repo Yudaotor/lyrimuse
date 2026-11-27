@@ -120,7 +120,7 @@ func TestInstalledPluginThatPassesEveryCheckIsLoadable(t *testing.T) {
 		"limits": map[string]any{"maxRequestsPerCall": 12, "fetchTop": 5}, "rounds": "onDemand", "externalIds": []any{"spotify"},
 	}}
 	fixture.install(t, root, "")
-	found := scanInstalledPlugins(root, pluginsOn("org.example.ok"), nil)
+	found := scanInstalledPlugins(root, pluginsOn("org.example.ok"), nil, nil)
 	if len(found) != 1 || !found[0].loadable() {
 		t.Fatalf("合规的插件该过关:%+v", found)
 	}
@@ -212,7 +212,7 @@ func TestInstalledPluginGateReasons(t *testing.T) {
 			if tc.spoil != nil {
 				tc.spoil(t, filepath.Join(root, dir))
 			}
-			found := scanInstalledPlugins(root, pluginsOn(dir), nil)
+			found := scanInstalledPlugins(root, pluginsOn(dir), nil, nil)
 			if len(found) != 1 || found[0].Reason != tc.wantReason {
 				t.Fatalf("原因 %q(%s),期望 %q", found[0].Reason, found[0].Detail, tc.wantReason)
 			}
@@ -285,7 +285,7 @@ func TestScanInstalledPluginsReadsOnlyWhatIsSwitchedOn(t *testing.T) {
 	if err := os.Symlink(filepath.Join(root, "org.example.a"), filepath.Join(root, "org.example.link")); err != nil {
 		t.Fatal(err)
 	}
-	found := scanInstalledPlugins(root, pluginsOn("org.example.a", "org.example.b", "org.example.link"), nil)
+	found := scanInstalledPlugins(root, pluginsOn("org.example.a", "org.example.b", "org.example.link"), nil, nil)
 	want := map[string]string{"org.example.a": "", "org.example.b": "", "org.example.off": pluginNotLoadedDisabled}
 	if got := scanReasons(found); !reflect.DeepEqual(got, want) {
 		t.Errorf("扫出来 %v,期望 %v", got, want)
@@ -293,7 +293,7 @@ func TestScanInstalledPluginsReadsOnlyWhatIsSwitchedOn(t *testing.T) {
 	if dirs := []string{found[0].Dir, found[1].Dir, found[2].Dir}; !slices.IsSorted(dirs) {
 		t.Errorf("结果该按目录名排:%v", dirs)
 	}
-	if scanInstalledPlugins(filepath.Join(root, "missing"), pluginsOn("org.example.a"), nil) != nil {
+	if scanInstalledPlugins(filepath.Join(root, "missing"), pluginsOn("org.example.a"), nil, nil) != nil {
 		t.Error("插件目录不在时什么都没有")
 	}
 }
@@ -311,7 +311,7 @@ func TestScanInstalledPluginsCapsHowManyLoad(t *testing.T) {
 	pluginFixture{id: "org.example.a-off"}.install(t, root, "")
 	pluginFixture{id: "org.example.a-bad", meta: map[string]any{"sha256": strings.Repeat("0", 64)}}.install(t, root, "")
 	on = append(on, "org.example.a-bad")
-	found := scanInstalledPlugins(root, pluginsOn(on...), nil)
+	found := scanInstalledPlugins(root, pluginsOn(on...), nil, nil)
 	reasons := scanReasons(found)
 	loaded := 0
 	for i := range pluginMaxLoaded + 2 {
@@ -334,7 +334,7 @@ func TestScanInstalledPluginsCapsHowManyLoad(t *testing.T) {
 	for _, p := range found {
 		known[p.Dir] = p
 	}
-	again := scanReasons(scanInstalledPlugins(root, pluginsOn(on[1:]...), known))
+	again := scanReasons(scanInstalledPlugins(root, pluginsOn(on[1:]...), known, nil))
 	if again[on[0]] != pluginNotLoadedDisabled || again[on[pluginMaxLoaded]] != "" || again[on[pluginMaxLoaded+1]] != pluginNotLoadedOverLimit {
 		t.Errorf("关掉一个之后:%q %q %q", again[on[0]], again[on[pluginMaxLoaded]], again[on[pluginMaxLoaded+1]])
 	}
@@ -346,9 +346,9 @@ func TestScanInstalledPluginsRereadsOnlyChangedFiles(t *testing.T) {
 	fixture := pluginFixture{id: "org.example.keep"}
 	fixture.install(t, root, "")
 	on := pluginsOn("org.example.keep")
-	first := scanInstalledPlugins(root, on, nil)
+	first := scanInstalledPlugins(root, on, nil, nil)
 	known := map[string]*installedPlugin{first[0].Dir: first[0]}
-	if second := scanInstalledPlugins(root, on, known); second[0] != first[0] {
+	if second := scanInstalledPlugins(root, on, known, nil); second[0] != first[0] {
 		t.Error("文件没变时沿用上一遍的那一份")
 	}
 	// 只动修改时刻、内容不变:重读,指纹不变。
@@ -356,26 +356,26 @@ func TestScanInstalledPluginsRereadsOnlyChangedFiles(t *testing.T) {
 	if err := os.Chtimes(filepath.Join(root, "org.example.keep", pluginScriptFileName), later, later); err != nil {
 		t.Fatal(err)
 	}
-	touched := scanInstalledPlugins(root, on, known)
+	touched := scanInstalledPlugins(root, on, known, nil)
 	if touched[0] == first[0] || touched[0].Digest != first[0].Digest || !touched[0].loadable() {
 		t.Errorf("修改时刻变了要重读,内容没变指纹不变:%+v", touched[0])
 	}
 	// 换一份内容(连同 meta.json):指纹变。
 	pluginFixture{id: "org.example.keep", body: "module.exports = { lyrics: { async search() { return [1]; } } };"}.install(t, root, "")
-	updated := scanInstalledPlugins(root, on, map[string]*installedPlugin{touched[0].Dir: touched[0]})
+	updated := scanInstalledPlugins(root, on, map[string]*installedPlugin{touched[0].Dir: touched[0]}, nil)
 	if !updated[0].loadable() || updated[0].Digest == first[0].Digest {
 		t.Errorf("内容换了指纹要变:%+v", updated[0])
 	}
 	// 只改 meta.json(确认过的东西变了):指纹也变。
 	pluginFixture{id: "org.example.keep", body: "module.exports = { lyrics: { async search() { return [1]; } } };",
 		meta: map[string]any{"hosts": []any{"lyrics.example", "more.example"}}}.install(t, root, "")
-	remeta := scanInstalledPlugins(root, on, map[string]*installedPlugin{updated[0].Dir: updated[0]})
+	remeta := scanInstalledPlugins(root, on, map[string]*installedPlugin{updated[0].Dir: updated[0]}, nil)
 	if !remeta[0].loadable() || remeta[0].Digest == updated[0].Digest {
 		t.Errorf("meta.json 换了指纹要变:%+v", remeta[0])
 	}
 	// 上一遍没开、这一遍开了:要读文件。
-	off := scanInstalledPlugins(root, nil, nil)
-	if on := scanInstalledPlugins(root, on, map[string]*installedPlugin{off[0].Dir: off[0]}); !on[0].loadable() {
+	off := scanInstalledPlugins(root, nil, nil, nil)
+	if on := scanInstalledPlugins(root, on, map[string]*installedPlugin{off[0].Dir: off[0]}, nil); !on[0].loadable() {
 		t.Errorf("开关打开之后要过一遍关:%+v", on[0])
 	}
 }
@@ -409,7 +409,7 @@ func TestPluginMetaIgnoresKeysTheEngineDoesNotRead(t *testing.T) {
 		"name": "Example Lyrics", "version": "9.9.9", "installedAt": 1763953200, "notes": map[string]any{"a": []any{1, "x", nil}}, "enabled": false,
 	}}
 	fixture.install(t, root, "")
-	got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil)[0]
+	got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil, nil)[0]
 	if !got.loadable() || got.Manifest.Version != "1.0.0" || got.Manifest.Name != "Fixture org.example.display" {
 		t.Errorf("带着展示用的键照常加载,名字和版本以清单为准:%q %q %+v", got.Reason, got.Detail, got.Manifest)
 	}
@@ -442,12 +442,12 @@ func TestParsePluginMeta(t *testing.T) {
 	root := t.TempDir()
 	fixture := pluginFixture{id: "org.example.update", manifest: map[string]any{"updateURL": "https://plugins.example/a.js"}}
 	fixture.install(t, root, "")
-	if got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil)[0]; got.Reason != pluginNotLoadedManifest || got.Detail != pluginManifestRuleUpdateURL {
+	if got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil, nil)[0]; got.Reason != pluginNotLoadedManifest || got.Detail != pluginManifestRuleUpdateURL {
 		t.Errorf("没记安装来源时 updateURL 指向别的主机过不了清单校验:%q %q", got.Reason, got.Detail)
 	}
 	fixture.meta = map[string]any{"sourceURL": "https://plugins.example/a.js"}
 	fixture.install(t, root, "")
-	if got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil)[0]; !got.loadable() {
+	if got := scanInstalledPlugins(root, pluginsOn(fixture.id), nil, nil)[0]; !got.loadable() {
 		t.Errorf("记了安装来源之后 updateURL 可以指向它:%q %q", got.Reason, got.Detail)
 	}
 }

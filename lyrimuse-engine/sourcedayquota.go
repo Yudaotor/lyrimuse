@@ -18,6 +18,8 @@ import (
 //     一轮里按冷却跳过(原因 lyricSourceSkipReasonBudget),条目的待补搜名单不收它(剩余冷却远超补搜等待)。
 //   - 状态存进 sourceDayQuotaFileName,常驻引擎和手动搜索、设置页测试的子进程共用,重启也记得;判之前看到文件变了就重读。
 //     单测不开存盘。
+//   - 歌词源插件用同一份记录、同一个留量判「剩得不多只留给前台」(noteSourceDayQuotaLeft、sourceDayQuotaLowUntil);
+//     它用完之后的停不记在这里,由它自己的冷却管(pluginoutbound.go)。
 
 const (
 	sourceDayQuotaFileName = "lyrimuse-source-day-quota.json"
@@ -152,12 +154,63 @@ func noteSourceDayQuota(source string, status int, h http.Header, now time.Time)
 		r.PausedUntil = resetAt.Unix()
 		slog.Info("lyric source used up its daily quota, pausing it until the reset", "source", source, "until", logClock(resetAt))
 	}
+	storeSourceDayQuotaLocked(source, before, r, lyricSourceDayReserve(source))
+}
+
+// storeSourceDayQuotaLocked 把 source 的记录从 before 换成 r。剩余次数每个应答都变,只在跨过留量(reserve)、用完、
+// 换了一天时落盘;别的进程看到的剩余略旧不要紧。持 sourceDayQuotaMu。
+func storeSourceDayQuotaLocked(source string, before, r sourceDayQuotaRecord, reserve int) {
 	sourceDayQuota[source] = r
-	// 剩余次数每个应答都变,只在跨过留量、用完、换了一天时落盘;别的进程看到的剩余略旧不要紧。
-	reserve := lyricSourceDayReserve(source)
 	if r.PausedUntil != before.PausedUntil || r.ResetAt/3600 != before.ResetAt/3600 ||
 		(r.Remaining <= reserve) != (before.Remaining <= reserve) || before.SeenAt == 0 {
 		saveSourceDayQuotaLocked()
+	}
+}
+
+// noteSourceDayQuotaLeft 只记 source 这一天还剩几次、几点重置,不动「停到什么时候」:给用完之后的停另有地方记的来源用
+// (歌词源插件:剩余为 0 时由它自己的冷却停到重置时刻,pluginoutbound.go)。reserve 是它的留量。
+func noteSourceDayQuotaLeft(source string, remaining int, resetAt, now time.Time, reserve int) {
+	sourceDayQuotaMu.Lock()
+	defer sourceDayQuotaMu.Unlock()
+	reloadSourceDayQuotaLocked()
+	before := sourceDayQuota[source]
+	r := before
+	r.Remaining, r.ResetAt, r.SeenAt = remaining, resetAt.Unix(), now.Unix()
+	storeSourceDayQuotaLocked(source, before, r, reserve)
+}
+
+// forgetSourceDayQuota 丢掉 source 的每日额度记录:这个进程记着的,和文件里的那一份。
+func forgetSourceDayQuota(source string) {
+	sourceDayQuotaMu.Lock()
+	defer sourceDayQuotaMu.Unlock()
+	reloadSourceDayQuotaLocked()
+	if _, has := sourceDayQuota[source]; !has {
+		return
+	}
+	delete(sourceDayQuota, source)
+	if sourceDayQuotaPath == "" {
+		return
+	}
+	unlock := exclusiveFileLock(sourceDayQuotaPath)
+	defer unlock()
+	var saved map[string]sourceDayQuotaRecord
+	data, err := os.ReadFile(sourceDayQuotaPath)
+	if err != nil || json.Unmarshal(data, &saved) != nil {
+		return
+	}
+	delete(saved, source)
+	for src, r := range saved {
+		sourceDayQuota[src] = mergedSourceDayQuota(sourceDayQuota[src], r)
+	}
+	if data, err = json.Marshal(sourceDayQuota); err != nil {
+		return
+	}
+	if err := writeFileAtomic(sourceDayQuotaPath, data); err != nil {
+		noteFileErr("write", sourceDayQuotaPath, err)
+		return
+	}
+	if st, err := os.Stat(sourceDayQuotaPath); err == nil {
+		sourceDayQuotaMtime = st.ModTime()
 	}
 }
 
@@ -178,15 +231,23 @@ func sourceDayQuotaPausedFor(source string, now time.Time) (time.Duration, bool)
 
 // sourceDayQuotaLow:source 这一天剩下的不到它的留量(只给前台用)。不知道、或已经过了重置时刻的不算。
 func sourceDayQuotaLow(source string, now time.Time) bool {
-	reserve := lyricSourceDayReserve(source)
+	_, low := sourceDayQuotaLowUntil(source, lyricSourceDayReserve(source), now)
+	return low
+}
+
+// sourceDayQuotaLowUntil:source 这一天剩下的不到 reserve 时,low 为 true,resetAt 是这一天的额度几点重置。
+func sourceDayQuotaLowUntil(source string, reserve int, now time.Time) (resetAt time.Time, low bool) {
 	if reserve <= 0 {
-		return false
+		return time.Time{}, false
 	}
 	sourceDayQuotaMu.Lock()
 	defer sourceDayQuotaMu.Unlock()
 	reloadSourceDayQuotaLocked()
 	r := sourceDayQuota[source]
-	return r.SeenAt > 0 && now.Unix() < r.ResetAt && r.Remaining <= reserve
+	if r.SeenAt > 0 && now.Unix() < r.ResetAt && r.Remaining <= reserve {
+		return time.Unix(r.ResetAt, 0), true
+	}
+	return time.Time{}, false
 }
 
 // useSharedLyricSourceQuota:常驻引擎和会问歌词源的子命令(手动搜索、设置页测试)共用的额度记账:小时额度(sourcebudget.go)、

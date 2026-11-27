@@ -333,7 +333,7 @@ export type DeniedReason = "hostNotAllowed" | "addressNotAllowed" | "forbiddenHe
 /** Why a request got no response (`code` -32804). */
 export type TransportReason = "timeout" | "network" | "tooManyRedirects";
 
-/** Why a request was held back by this source's own cooldown, hourly budget or rate limit (`code` -32805). */
+/** Why a request was held back by this source's own cooldown, hourly budget or daily quota (`budget`), or rate limit (`code` -32805). */
 export type ThrottledReason = "cooldown" | "budget" | "rate";
 
 /** Which limit a request went over (`code` -32802). */

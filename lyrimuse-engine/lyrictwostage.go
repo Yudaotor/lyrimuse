@@ -152,6 +152,8 @@ type StageError struct {
 	Detail         string
 	// Throttled:Status 是 RATE_LIMITED 时,挡下请求的是这个来源自己的冷却、额度或令牌桶,不是对方这一次说的。
 	Throttled bool
+	// Fault:这次没成算不算后端(脚本)自己的错,taskFault* 之一;空串 = 不算、或者认不出。只在认得出的地方填。
+	Fault string
 }
 
 func (e *StageError) Error() string {
@@ -176,11 +178,20 @@ type UpstreamAnswer struct {
 	RetryAfterSecs int
 	// Throttled:请求没发出去,被这个来源自己的冷却、额度或令牌桶挡下了(Status 为 0);RetryAfterSecs 是多久之后放行。
 	Throttled bool
+	// Refused:请求没发出去,是引擎没让发(主机不在白名单、设了禁设的请求头、超过次数或大小上限、参数不对),跟网络和
+	// 对方都无关(Status 为 0)。
+	Refused bool
 }
 
 // answered:对方确实答了。
 func (a UpstreamAnswer) answered() bool {
 	return (a.Status >= 200 && a.Status < 400) || a.Status == 404 || a.Status == 410
+}
+
+// unsettled:这个请求没问成:没拿到对方的应答(连不上、超时、还在途就被取消、被这个来源自己的闸挡下,Status 都是 0)、
+// 对方答 5xx 或 429。引擎没让发的(Refused)不算。
+func (a UpstreamAnswer) unsettled() bool {
+	return !a.Refused && (a.Status == 0 || a.Status == 429 || a.Status >= 500)
 }
 
 // SearchFetcher 是两段式来源的后端。
@@ -214,6 +225,20 @@ type TaskOutcome struct {
 	Corrected bool
 	// SideFailure:结论是找到了或纯音乐时,同一轮里没成的那份取词是什么失败(任务结论的取值);都成了为空。只给诊断看。
 	SideFailure string
+	// Fault:结论是 PLUGIN_ERROR / BAD_RESPONSE / TIMEOUT 时,给任务定名的那次失败算不算后端自己的错(taskFault*)。
+	Fault string
+}
+
+// twoStageTaskEnd:后端接过的一个任务结束时交给 TwoStageConfig.OnTaskEnd 的那一份。
+type twoStageTaskEnd struct {
+	Outcome TaskOutcome
+	// Upstream:这个任务名下的上游请求各得到了什么。
+	Upstream []UpstreamAnswer
+	// Started:后端接下这个任务的时刻。
+	Started time.Time
+	// Lookup:这个任务属于哪一轮搜索(lyricLookupFrom):一首歌的一次解析里,首轮、别名轮、补查轮各是一个任务,
+	// Lookup 相同。不在哪一轮里时为空。
+	Lookup string
 }
 
 // TwoStageConfig:一个两段式来源的配置。
@@ -235,6 +260,10 @@ type TwoStageConfig struct {
 	Deadline time.Duration
 	// Trace:非 nil 时,每次搜索连同它带出来的取词做完交一份记录。只有 plugin-test 给它;记录不影响任务怎么走。
 	Trace func(twoStageAttemptTrace)
+	// Suspended:非 nil 且返回 true 时这个来源不接任务(结论 SKIPPED),后端不会被调到。
+	Suspended func() bool
+	// OnTaskEnd:非 nil 时,后端接过的每个任务结束时交一份;不影响任务怎么走。排队时就结束、后端没接下的任务不交。
+	OnTaskEnd func(twoStageTaskEnd)
 }
 
 // twoStageAttemptTrace:一次搜索和它带出来的取词,给 TwoStageConfig.Trace。
@@ -397,9 +426,9 @@ func (p *twoStageProvider) resolveTask(ctx context.Context, q ProviderQuery, env
 	return result, outcome
 }
 
-func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env RoundEnv) (SourceResult, TaskOutcome) {
+func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env RoundEnv) (result SourceResult, outcome TaskOutcome) {
 	base, local := p.baseQuery(parent, q, env)
-	if local.Title == "" {
+	if local.Title == "" || (p.cfg.Suspended != nil && p.cfg.Suspended()) {
 		return SourceResult{}, TaskOutcome{Status: taskSkipped}
 	}
 	ctx, cancel := context.WithTimeout(parent, p.cfg.Deadline)
@@ -423,20 +452,29 @@ func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env 
 		return SourceResult{}, TaskOutcome{Status: se.Status, RetryAfterSecs: se.RetryAfterSecs}
 	}
 	defer task.End()
+	if p.cfg.OnTaskEnd != nil {
+		started := time.Now()
+		defer func() {
+			p.cfg.OnTaskEnd(twoStageTaskEnd{Outcome: outcome, Upstream: task.Upstream(), Started: started, Lookup: lyricLookupFrom(parent)})
+		}()
+	}
 
 	attempts := p.attempts(base, q)
 	retried := false
 	for i := 0; ; {
+		result, outcome = SourceResult{}, TaskOutcome{}
 		tq := base
 		tq.SearchTitle, tq.SearchArtist = attempts[i].title, attempts[i].artist
 		tq.Attempt = SearchAttempt{Index: i + 1, Count: len(attempts), Variant: attempts[i].variant}
 		asked := len(task.Upstream())
 		round := p.runAttempt(ctx, task, local, &tq)
 		if ctx.Err() != nil {
-			return SourceResult{}, TaskOutcome{Status: ctxTaskStatus(ctx)}
+			ended := TaskOutcome{Status: ctxTaskStatus(ctx)}
+			if ended.Status == taskTimeout {
+				ended.Fault = round.timeoutFault()
+			}
+			return SourceResult{}, ended
 		}
-		var result SourceResult
-		var outcome TaskOutcome
 		if round.failure == nil && round.gated == 0 && i+1 < len(attempts) {
 			// 换写法的前提是这一次搜索没被限流:它名下的请求里有 429 或被这个来源自己的闸挡下的,下一种写法也发不出去。
 			upstream := task.Upstream()
@@ -628,6 +666,20 @@ type twoStageRoundResult struct {
 	fetched []twoStageFetched
 }
 
+// timeoutFault:任务到了截止时,这一次搜索和取词里有没有一次调用是到截止还没交结果的(后端报的超时带着归因);
+// 有就返回它的归因,没有(截止到的时候后端没在被调)返回空串。
+func (r twoStageRoundResult) timeoutFault() string {
+	if r.failure != nil && r.failure.Status == taskTimeout {
+		return r.failure.Fault
+	}
+	for _, f := range r.fetched {
+		if f.err != nil && f.err.Status == taskTimeout && f.err.Fault != "" {
+			return f.err.Fault
+		}
+	}
+	return ""
+}
+
 // runAttempt:搜一次,过闸,按名次取前几条的歌词。几份取词并发,条目自带歌词的不再取。
 func (p *twoStageProvider) runAttempt(ctx context.Context, task SearchFetchTask, local twoStageTrack, q *TwoStageQuery) twoStageRoundResult {
 	started := time.Now()
@@ -726,7 +778,7 @@ func twoStageFetchFailure(fetched []twoStageFetched) *StageError {
 // 见 09 章决策 405、407、464。
 func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer) (SourceResult, TaskOutcome) {
 	if round.failure != nil {
-		return SourceResult{}, TaskOutcome{Status: round.failure.Status, RetryAfterSecs: round.failure.RetryAfterSecs, Throttled: round.failure.Throttled}
+		return SourceResult{}, TaskOutcome{Status: round.failure.Status, RetryAfterSecs: round.failure.RetryAfterSecs, Throttled: round.failure.Throttled, Fault: round.failure.Fault}
 	}
 	failed, side := twoStageFetchFailure(round.fetched), ""
 	if failed != nil {
@@ -741,13 +793,13 @@ func concludeTwoStageRound(round twoStageRoundResult, upstream []UpstreamAnswer)
 			TaskOutcome{Status: taskInstrumental, SideFailure: side}
 	}
 	if failed != nil && (failed.Status == taskTimeout || failed.Status == taskPluginError) {
-		return SourceResult{}, TaskOutcome{Status: failed.Status}
+		return SourceResult{}, TaskOutcome{Status: failed.Status, Fault: failed.Fault}
 	}
 	if slices.ContainsFunc(round.fetched, func(f twoStageFetched) bool { return f.payload != nil && f.payload.Unusable }) {
-		return SourceResult{}, TaskOutcome{Status: taskBadResponse}
+		return SourceResult{}, TaskOutcome{Status: taskBadResponse, Fault: taskFaultScript}
 	}
 	if failed != nil {
-		return SourceResult{}, TaskOutcome{Status: failed.Status, RetryAfterSecs: failed.RetryAfterSecs, Throttled: failed.Throttled}
+		return SourceResult{}, TaskOutcome{Status: failed.Status, RetryAfterSecs: failed.RetryAfterSecs, Throttled: failed.Throttled, Fault: failed.Fault}
 	}
 	claimed := SourceResult{}
 	claim := TaskOutcome{Status: taskNotFound}

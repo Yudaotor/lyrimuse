@@ -904,7 +904,12 @@ func (c *pluginRPCClient) invoke(ctx context.Context, task *pluginTask, method s
 			cause = errPluginCallDeadline
 		}
 		c.cancelCall(p, cause)
-		return nil, &StageError{Status: ctxTaskStatus(ctx)}
+		ended := &StageError{Status: ctxTaskStatus(ctx)}
+		if ended.Status == taskTimeout {
+			// 到了截止脚本还没交结果。
+			ended.Fault = taskFaultScript
+		}
+		return nil, ended
 	}
 	c.mu.Lock()
 	stopped := c.stopping
@@ -913,14 +918,19 @@ func (c *pluginRPCClient) invoke(ctx context.Context, task *pluginTask, method s
 	case stopped:
 		return nil, &StageError{Status: taskCancelled}
 	case p.lost:
-		return nil, &StageError{Status: taskPluginError, Detail: "no usable response"}
+		lost := &StageError{Status: taskPluginError, Detail: "no usable response"}
+		if c.dead.Load() {
+			// 调用还在途,对面的进程就没了(被看门狗杀掉、自己退出、崩了)。
+			lost.Fault = taskFaultWatchdog
+		}
+		return nil, lost
 	case p.fault != nil:
 		c.mu.Lock()
 		held := call.throttled
 		c.mu.Unlock()
 		return nil, pluginCallFailure(p.fault, held)
 	case len(p.result) > c.limits.MaxResultBytes:
-		return nil, &StageError{Status: taskPluginError, Detail: "result is larger than maxResultBytes"}
+		return nil, &StageError{Status: taskPluginError, Detail: "result is larger than maxResultBytes", Fault: taskFaultScript}
 	}
 	return p.result, nil
 }
@@ -934,17 +944,39 @@ const pluginCodeScriptError = "SCRIPT_ERROR"
 
 // pluginCallFailure:一次调用的错误应答换成任务结论。held 非 nil 是这次调用里有 host/fetch 被这个来源自己的闸挡下过:
 // 脚本以没接住的异常收场时按被限流记,不算脚本出错。脚本自己用 ctx.error 抛的代码照旧按它说的记。
+//
+// Fault(算不算脚本自己的错,见 pluginTaskFault)在这里定:-32000 里它没接住的异常、交回来的东西不合规、它自己报的
+// BAD_RESPONSE 和不认识的代码,以及到了截止还没交结果,是 taskFaultScript;被 plugin-host 的看门狗打断是
+// taskFaultWatchdog(执行时间)或 taskFaultMemory(内存);它自己报的别的代码(没有、不问、被限流、连不上、鉴权被拒、
+// 要先配置)和 plugin-host 回的别的错误码不算。
 func pluginCallFailure(fault *pluginIncomingError, held *UpstreamAnswer) *StageError {
 	switch {
 	case fault.code == rpcDeadlineExceeded:
-		return &StageError{Status: taskTimeout}
+		return &StageError{Status: taskTimeout, Fault: taskFaultScript}
+	case fault.code == rpcPluginError && fault.pluginCode == taskBadResponse:
+		return &StageError{Status: taskBadResponse, RetryAfterSecs: fault.retryAfterSecs, Fault: taskFaultScript}
 	case fault.code == rpcPluginError && slices.Contains(pluginCallStatuses, fault.pluginCode):
 		return &StageError{Status: fault.pluginCode, RetryAfterSecs: fault.retryAfterSecs}
 	case fault.code == rpcPluginError && fault.pluginCode == pluginCodeScriptError && held != nil:
 		return &StageError{Status: taskRateLimited, RetryAfterSecs: held.RetryAfterSecs, Throttled: true, Detail: "uncaught error after a throttled host/fetch"}
 	}
-	return &StageError{Status: taskPluginError, Detail: fmt.Sprintf("error %d %s", fault.code, fault.pluginCode)}
+	failed := &StageError{Status: taskPluginError, Detail: fmt.Sprintf("error %d %s", fault.code, fault.pluginCode)}
+	switch limit, _ := pluginJSONString(fault.data["limit"]); {
+	case fault.code == rpcPluginError:
+		failed.Fault = taskFaultScript
+	case fault.code == rpcResourceExhausted && limit == pluginLimitMemory:
+		failed.Fault = taskFaultMemory
+	case fault.code == rpcResourceExhausted && limit == pluginLimitJSTime:
+		failed.Fault = taskFaultWatchdog
+	}
+	return failed
 }
+
+// plugin-host 回 -32802 时 data.limit 里引擎要分辨的两个:堆过了软线、执行时间用完。
+const (
+	pluginLimitMemory = "memory"
+	pluginLimitJSTime = "jsTime"
+)
 
 // cancelCall 取消一次在途的调用:发 $/cancelRequest,把它名下在途的 host/* 请求都结掉,开始计时等它的应答,到点还
 // 没有就杀掉对面。应答已经到了的什么都不做。

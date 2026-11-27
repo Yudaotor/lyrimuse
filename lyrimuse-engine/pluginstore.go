@@ -46,6 +46,7 @@ const (
 	pluginNotLoadedWiderLimits      = "wider_limits"       // 清单的限额比用户确认过的高
 	pluginNotLoadedWiderRounds      = "wider_rounds"       // 用户确认的是只在前台问,清单要的是所有轮次
 	pluginNotLoadedWiderExternalIDs = "wider_external_ids" // 清单要的平台曲目编号里有用户没确认过的
+	pluginNotLoadedAutoDisabled     = "auto_disabled"      // 连着出错被自动停用(Detail 是 pluginAutoDisabled*),等用户再打开
 	pluginNotLoadedOverLimit        = "over_limit"         // 排在它前面的已经有 pluginMaxLoaded 个
 	pluginNotLoadedRejected         = "rejected"           // 登记表没收(Detail 是登记校验的规则代码)
 )
@@ -269,19 +270,25 @@ func inspectInstalledPlugin(root, dir string) *installedPlugin {
 // scanInstalledPlugins 把插件目录过一遍:每个子目录一项,按目录名排。开关没开的不读它的文件;开着、过了关的按目录名
 // 排,第 pluginMaxLoaded 个之后的不加载。known 是上一遍的结果:两个文件的大小和修改时刻都没变的沿用,不重读。
 // 目录读不出来(还没装过插件)时返回空。
-func scanInstalledPlugins(root string, on map[string]bool, known map[string]*installedPlugin) []*installedPlugin {
+//
+// health 是自动停用的账本(nil = 不管这件事):过了关却停用着的标 auto_disabled、不占名额;开关没开的、目录已经不在的
+// 丢掉它的出错记录,用户再打开时从头数。
+func scanInstalledPlugins(root string, on map[string]bool, known map[string]*installedPlugin, health *pluginHealthLedger) []*installedPlugin {
 	entries, err := os.ReadDir(root)
 	if err != nil {
 		return nil
 	}
 	var found []*installedPlugin
+	var dirs []string
 	loadable := 0
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
 		dir := entry.Name()
+		dirs = append(dirs, dir)
 		if !on[dir] {
+			health.forget(dir)
 			found = append(found, &installedPlugin{Dir: dir, Reason: pluginNotLoadedDisabled})
 			continue
 		}
@@ -289,11 +296,18 @@ func scanInstalledPlugins(root string, on map[string]bool, known map[string]*ins
 		// 上一遍开关没开的那一项没读过文件,stamp 是空的,这里一定对不上。
 		if p == nil || p.stamp != pluginFilesStamp(filepath.Join(root, dir)) {
 			p = inspectInstalledPlugin(root, dir)
-		} else if p.Reason == pluginNotLoadedOverLimit {
-			// 排在它前面的有几个是每一遍现数的。
+		} else if p.Reason == pluginNotLoadedOverLimit || p.Reason == pluginNotLoadedAutoDisabled {
+			// 排在它前面的有几个、它还停不停用着,都是每一遍现看的。
 			copied := *p
 			copied.Reason, copied.Detail = "", ""
 			p = &copied
+		}
+		if p.loadable() {
+			if reason, held := health.heldBack(dir, p.Digest); held {
+				copied := *p
+				copied.Reason, copied.Detail = pluginNotLoadedAutoDisabled, reason
+				p = &copied
+			}
 		}
 		if p.loadable() {
 			if loadable++; loadable > pluginMaxLoaded {
@@ -304,5 +318,6 @@ func scanInstalledPlugins(root string, on map[string]bool, known map[string]*ins
 		}
 		found = append(found, p)
 	}
+	health.retain(dirs)
 	return found
 }

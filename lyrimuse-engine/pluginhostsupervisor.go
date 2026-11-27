@@ -20,6 +20,7 @@ import (
 //   - 没有任务在途满 IdleExit 就让它收尾退出;
 //   - 进程结束时记下死因,连着异常结束的拉长重拉的间隔(退避),退避期间不拉进程。
 //
+// 出错多到自动停用这个插件不在这里,在 pluginhealth.go。
 // 进程怎么拉起在 pluginhostproc.go,插件怎么从目录里读出来、登记成来源在 pluginloader.go。见 09 章决策 408。
 
 const (
@@ -225,6 +226,8 @@ type pluginHostSupervisor struct {
 	onChange func()
 	// onEnded:一个进程结束、死因记下之后调(这个插件的存储趁这时落盘),nil 时不管。
 	onEnded func()
+	// onEndReason:一个进程结束、死因(pluginHostEnd*)定下来之后调,nil 时不管。自动停用拿它数内存超限(pluginhealth.go)。
+	onEndReason func(reason string)
 
 	// calls:在途的 lyrics/* 调用数;busySince / lastBeat:它从 0 变成正数的时刻、最近一次心跳的时刻(UnixNano)。
 	calls     atomic.Int64
@@ -521,12 +524,16 @@ func (s *pluginHostSupervisor) sessionEnded(session *pluginHostSession) {
 	if s.onEnded != nil {
 		s.onEnded()
 	}
+	if s.onEndReason != nil {
+		s.onEndReason(reason)
+	}
 	s.changed()
 }
 
 // recordEndLocked 记下一次进程结束,返回这之后要退避多久(0 = 下一个任务就可以再拉)。调用方持着 s.mu。
 // 连着异常结束:第一次不退避;第二次起 BackoffBase、每次翻倍、最长 BackoffMax。沙箱没套上那一类马上再拉也一样,
 // 第一次就按 BackoffMax。离上一次异常结束超过 CrashWindow 的不算连着。
+// 退避只管隔多久再拉进程;出错多到要停用这个插件是另一层(pluginhealth.go),两边各数各的。
 func (s *pluginHostSupervisor) recordEndLocked(reason string, exit pluginHostExit, abnormal, sandbox bool) time.Duration {
 	now := time.Now()
 	s.lastEnd = pluginHostEndRecord{Reason: reason, ExitCode: exit.Code, At: now}

@@ -1263,6 +1263,8 @@
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Lời đã dùng cho bài hát giữ nguyên, chỉ là sau này không còn được so sánh khi tìm lại";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "Đã do “Tự động nhận diện” đảm nhận; tắt “Tự động nhận diện” thì chỉ nhận diện các trình phát đã chọn";
 "已缓存读音" = "Phát âm đã lưu";
+"已自动停用：内存占用过高" = "Đã tự động tắt: dùng quá nhiều bộ nhớ";
+"已自动停用：连续出错" = "Đã tự động tắt: lỗi liên tiếp";
 "已自动跳过广告" = "Đã tự động bỏ qua quảng cáo";
 "已自定义，按纯文本推送" = "Đã tùy chỉnh, gửi dạng văn bản thuần túy";
 "已补 %@ 条" = "Đã gửi bù %@ lượt";

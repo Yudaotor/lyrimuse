@@ -1337,6 +1337,8 @@
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Lyrics already applied to songs stay as they are; they just won’t be compared again when songs are rematched";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "Covered by Auto-detect. Turn it off to recognize only the selected players";
 "已缓存读音" = "Cached Romanization";
+"已自动停用：内存占用过高" = "Turned off automatically: high memory use";
+"已自动停用：连续出错" = "Turned off automatically: repeated errors";
 "已自动跳过广告" = "Ad skipped automatically";
 "已自定义，按纯文本推送" = "Customized, sent as plain text";
 "已补 %@ 条" = "%@ backfilled";

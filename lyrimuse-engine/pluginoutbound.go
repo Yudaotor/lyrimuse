@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/netip"
@@ -23,6 +24,8 @@ import (
 //     跟打同一个主机的所有来源共用。
 //   - 冷却放在共享熔断器里这个来源的那一份状态上(进程内),小时额度放在出站闸的额度文件里(几个引擎进程共用),跟内置
 //     联网源同一套存法;这个插件自己的令牌桶只在本进程里。
+//   - 对方用应答头报每日额度时,剩得不多(pluginDayQuotaReserve)就只留给前台:后台请求不发,前台照发;记录跟内置来源
+//     放在同一份每日额度文件里(sourcedayquota.go)。剩余为 0 时照旧由冷却停到重置时刻。
 //   - 建立连接时拿真正要连的地址问清单那条规则许不许(pluginDialContext),不靠预先解析。
 //
 // 见 09 章决策 406。
@@ -35,14 +38,16 @@ type pluginOutbound struct {
 	source string
 	// bucket:这个插件自己的令牌桶。只用 pluginLocalFetchGate 的令牌那一部分,它的冷却和额度不用。
 	bucket *pluginLocalFetchGate
+	// dayQuotaLogged:上一次为「每日额度剩得不多」打日志时的重置时刻(unix 秒):同一天的额度只打一行。
+	dayQuotaLogged atomic.Int64
 }
 
 func newPluginOutbound(source string, limits pluginLimits) *pluginOutbound {
 	return &pluginOutbound{source: source, bucket: newPluginLocalFetchGate(limits)}
 }
 
-// Admit:冷却读共享熔断器里这个来源的那一份;后台请求再看出站闸里它的小时额度;最后取它自己的令牌。额度在请求真的
-// 发出去时才扣(出站闸按跳数记)。
+// Admit:冷却读共享熔断器里这个来源的那一份;后台请求再看出站闸里它的小时额度、它的每日额度是不是剩得不多;最后取它
+// 自己的令牌。小时额度在请求真的发出去时才扣(出站闸按跳数记)。
 func (o *pluginOutbound) Admit(now time.Time, background bool, maxWait time.Duration) (time.Duration, *pluginThrottledError) {
 	if left, cooling := sharedLyricSourceBreaker().coolingDown(o.source); cooling {
 		return 0, &pluginThrottledError{Reason: pluginThrottleCooldown, RetryAfter: left}
@@ -51,13 +56,31 @@ func (o *pluginOutbound) Admit(now time.Time, background bool, maxWait time.Dura
 		if wait := sharedHostGuard().sourceBudgetFreesIn(o.source); wait > 0 {
 			return 0, &pluginThrottledError{Reason: pluginThrottleBudget, RetryAfter: wait}
 		}
+		if wait := o.dayQuotaFreesIn(now); wait > 0 {
+			return 0, &pluginThrottledError{Reason: pluginThrottleBudget, RetryAfter: wait}
+		}
 	}
 	return o.bucket.Admit(now, false, maxWait)
+}
+
+// dayQuotaFreesIn:这个插件的每日额度剩得不多、只留给前台时,离重置还有多久;够用、对方没报每日额度时返回 0。
+func (o *pluginOutbound) dayQuotaFreesIn(now time.Time) time.Duration {
+	resetAt, low := sourceDayQuotaLowUntil(o.source, pluginDayQuotaReserve, now)
+	if !low {
+		return 0
+	}
+	if o.dayQuotaLogged.Swap(resetAt.Unix()) != resetAt.Unix() {
+		log.Printf("lyrics: source %s has little of its daily quota left, keeping it for foreground requests until %s", o.source, logClock(resetAt))
+	}
+	return resetAt.Sub(now)
 }
 
 func (o *pluginOutbound) Observe(now time.Time, status int, header http.Header) {
 	if d, cool := pluginAnswerCooldown(status, header, now); cool {
 		o.Cooldown(now, d)
+	}
+	if remaining, resetAt, ok := pluginDayQuotaLeft(header, now); ok {
+		noteSourceDayQuotaLeft(o.source, remaining, resetAt, now, pluginDayQuotaReserve)
 	}
 }
 
@@ -132,6 +155,9 @@ func (o *pluginOutbound) heldBack(req *pluginHTTPRequest, err error) *pluginThro
 			return held(until)
 		}
 		if wait := guard.sourceBudgetFreesIn(o.source); wait > 0 {
+			return &pluginThrottledError{Reason: pluginThrottleBudget, RetryAfter: wait}
+		}
+		if wait := o.dayQuotaFreesIn(guard.now()); wait > 0 {
 			return &pluginThrottledError{Reason: pluginThrottleBudget, RetryAfter: wait}
 		}
 	}

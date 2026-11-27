@@ -414,7 +414,7 @@ func TestPluginManifestDescriptorPassesRegistration(t *testing.T) {
 
 	reads := fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldLanguage | fieldPlainText | fieldISRC | fieldBackground
 	wantFull := ProviderDescriptor{
-		Name: "plugin:org.example.lrclib-mirror", Kind: providerKindNetwork, Rounds: roundsOnDemand, HourlyBudget: 60,
+		Name: "plugin:org.example.lrclib-mirror", Kind: providerKindNetwork, Rounds: roundsOnDemand, HourlyBudget: 60, DayQuotaReserve: 100,
 		Baked: bakedStripOnly, ParenBackground: true, InstrumentalRank: 1, SongwritersRank: 1,
 		Assembly: &CandidateAssembly{Reads: reads, Translation: translationDeclared, Instrumental: instrumentalDeclared},
 		Probe:    &ProbeTrack{Artist: "Queen", Title: "Bohemian Rhapsody"},

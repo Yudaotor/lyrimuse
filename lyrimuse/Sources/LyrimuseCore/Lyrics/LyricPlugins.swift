@@ -284,6 +284,24 @@ public struct LyricPluginDirectory: Sendable {
 
     private static let replacedOnInstall: Set<String> = [scriptName, metaName]
 
+    /// 用户把被自动停用的来源再打开:往它的 meta.json 里记下这一刻(`resumedAt`),别的键原样。写成了返回 true。
+    @discardableResult
+    public func markResumed(_ id: String, now: Date = Date()) -> Bool {
+        guard LyricPluginSource.isValidID(id) else { return false }
+        let file = directory(id).appendingPathComponent(Self.metaName)
+        guard var meta = FileIO.read(file).flatMap(LyricPluginMeta.decode) else { return false }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        meta.resumedAt = formatter.string(from: now)
+        guard let data = try? meta.encoded() else { return false }
+        do {
+            try data.write(to: file, options: .atomic)
+        } catch {
+            return false
+        }
+        return true
+    }
+
     /// 整个目录删掉:先挪出 `plugins/` 再删,引擎重扫不会看到删了一半的目录。不存在不算错。
     public func remove(_ id: String) throws {
         guard LyricPluginSource.isValidID(id) else { return }
@@ -316,6 +334,13 @@ public struct LyricPluginStatusFile: Codable, Equatable, Sendable {
         public var host: Host?
 
         public var isLoaded: Bool { state == "loaded" }
+
+        /// 连着出错被引擎自动停用时是原因代码(`errors` / `memory`,引擎 pluginhealth.go),否则 nil。
+        public var autoDisabledReason: String? {
+            !isLoaded && reason == Self.autoDisabledCode ? (detail ?? "") : nil
+        }
+
+        public static let autoDisabledCode = "auto_disabled"
 
         public init(id: String, state: String, reason: String? = nil, detail: String? = nil, version: String? = nil, host: Host? = nil) {
             self.id = id
@@ -491,6 +516,9 @@ public struct LyricPluginMeta: Codable, Equatable, Sendable {
     public var raisedLimits: [String]?
     /// ISO 8601。
     public var installedAt: String?
+    /// 用户把被自动停用的来源再打开的时刻(ISO 8601,带毫秒)。引擎不读它的值:meta.json 的内容变了,引擎就把这个来源
+    /// 自动停用的记录丢掉、重新加载(引擎 pluginhealth.go 的 heldBack)。重装、更新时不带过去。
+    public var resumedAt: String?
 
     public init(validation: LyricPluginValidation, installedAt: Date) {
         let m = validation.manifest

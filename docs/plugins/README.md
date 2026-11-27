@@ -414,7 +414,7 @@ The promise **rejects** when no response arrived or the request wasn't sent. The
 |---|---|---|
 | `-32803` | Not allowed | `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed` |
 | `-32804` | No response | `network`, `timeout`, `tooManyRedirects` |
-| `-32805` | Held back by this source's own cooldown, hourly budget or rate limit. Nothing was sent | `cooldown`, `budget`, `rate`; `retryAfterMs` says how long |
+| `-32805` | Held back by this source's own cooldown, hourly budget, daily quota or rate limit. Nothing was sent | `cooldown`, `budget`, `rate`; `retryAfterMs` says how long |
 | `-32802` | Over a limit | `requestsPerCall`, `responseBytes` |
 | `-32602` | The URL isn't an absolute http(s) URL | |
 
@@ -517,12 +517,13 @@ Fixed:
 | JavaScript run time per call | 1 second. Time spent waiting for requests and timers doesn't count |
 | Memory | About 200 MB. Going over ends the call and resets the script's state |
 | Background requests per source | 60 per hour. Requests for the playing song aren't held back by this |
+| A daily quota the server reports | Once 100 requests or fewer are left, they are kept for the playing song and for searches the user starts |
 | Lookups running at once per source | 2, one of them reserved for the playing song |
 | What one call can return | 50 items; 2 MB per text field; 8 MB in total |
 | Timers per call | 256 |
 | Log lines per call | 100, 4096 bytes each |
 
-**Cooldown.** When the server answers 429, or 503 with a `Retry-After` header, the source pauses for the time given (30 seconds if none is given). `RateLimit-*` and `X-RateLimit-*` headers that say nothing is left do the same, until the reset time. Repeated connection failures and 5xx answers lead to a short pause as well. While a source is paused, Lyrimuse doesn't call it, and a `ctx.fetch` made anyway is rejected with `-32805`. When a search finds nothing and one of its requests got a 429 or was held back, Lyrimuse doesn't go on to the next spelling: the lookup ends as `RATE_LIMITED`. A cooldown only ever affects the source that caused it.
+**Cooldown.** When the server answers 429, or 503 with a `Retry-After` header, the source pauses for the time given (30 seconds if none is given). `RateLimit-*` and `X-RateLimit-*` headers that say nothing is left do the same, until the reset time. When `X-RateLimit-Remaining-Day` says 100 requests or fewer are left for the day, background requests (prefetching the queue, filling in the library) are rejected with `-32805` (`budget`) until the reset, while requests for the playing song and for a search the user starts still go out. Repeated connection failures and 5xx answers lead to a short pause as well. While a source is paused, Lyrimuse doesn't call it, and a `ctx.fetch` made anyway is rejected with `-32805`. When a search finds nothing and one of its requests got a 429 or was held back, Lyrimuse doesn't go on to the next spelling: the lookup ends as `RATE_LIMITED`. A cooldown only ever affects the source that caused it.
 
 You don't have to wait and retry yourself. Throw `RATE_LIMITED` (see below) and Lyrimuse does the waiting: for the playing song it retries once when the wait is 2 seconds or less.
 
@@ -561,6 +562,8 @@ async getLyrics(item, ctx) {
 | `BAD_RESPONSE` | The server answered with something you can't parse | Counts as a script error |
 
 Any other thrown error, a code not in this table, a result of the wrong shape, running out of the 1-second budget, and an uncaught `ctx.fetch` rejection all count as a **script error**. An uncaught `-32805` is the exception: it is recorded as `RATE_LIMITED`.
+
+**Repeated errors turn a source off.** Script errors in more than 5 lookups within 10 minutes, or going over the memory limit twice in a row, turn the source off. Lyrimuse may call a script several times while looking up one song; errors in those calls count once. Settings shows the reason, and the source stays off until the user switches it on again or installs an update of the script. A lookup that still has no result when its 20 seconds are up counts as an error too. Errors aren't counted when a request in the same lookup got no response, a 5xx or a 429, or was held back with `-32805`, so a server that is down doesn't turn the source off. Neither are errors from the Test button, `plugin-test` or `plugin-validate`.
 
 **What the user sees.** When a source gives no result, the Search Lyrics window shows one of three reasons for it:
 

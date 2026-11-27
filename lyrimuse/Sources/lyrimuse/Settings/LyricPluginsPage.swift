@@ -236,6 +236,7 @@ struct LyricPluginsPage: View {
 }
 
 /// 列表里的一行:图标、名字和版本、副标题(主机和能提供;停用 / 出问题时换成原因,退避中带倒数),行尾开关。点一行开详情面板。
+/// 被引擎自动停用的来源开关显示成关着,再打开就是恢复(`LyricPluginStore.toggle`)。
 private struct LyricPluginRow: View {
     let plugin: InstalledLyricPlugin
     @ObservedObject private var store = LyricPluginStore.shared
@@ -270,7 +271,7 @@ private struct LyricPluginRow: View {
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
             }
-            Toggle(plugin.displayName, isOn: Binding(get: { store.isOn(plugin.id) }, set: { store.setOn(plugin.id, $0) }))
+            Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
@@ -314,6 +315,8 @@ private struct LyricPluginStateLine: View {
             Text(L10n.t("已停用")).foregroundStyle(.secondary)
         case .enableBlocked:
             Text(LyricPluginsPage.enableLimitText).foregroundStyle(.orange)
+        case .autoDisabled(let text):
+            Text(text).foregroundStyle(.orange)
         case .problem(let text):
             let tint: Color = state.severe ? .red : .orange
             if let until = state.retryAt {
@@ -961,7 +964,7 @@ struct LyricPluginDetailSheet: View {
                     .textSelection(.enabled)
             }
             Spacer(minLength: 8)
-            Toggle(plugin.displayName, isOn: Binding(get: { store.isOn(plugin.id) }, set: { store.setOn(plugin.id, $0) }))
+            Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .disabled(!store.canToggle(plugin.id))

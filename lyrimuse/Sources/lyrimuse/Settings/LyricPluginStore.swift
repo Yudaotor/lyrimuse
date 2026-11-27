@@ -82,6 +82,9 @@ final class LyricPluginStore: ObservableObject {
     var debugEngineRunning: Bool? { didSet { refresh() } }
     /// 调试深链给某个来源备好的测试结果(`debug/lyric-plugin-test`):详情面板点「测试」时直接用它。
     @Published var debugTestReports: [String: LyricPluginTestReport] = [:]
+    /// 被自动停用、用户刚再打开的来源和打开的时刻:引擎下一遍对账(2 秒内)之前状态文件还写着停用,这期间按开着显示。
+    @Published private(set) var resuming: [String: Date] = [:]
+    static let resumeGrace: TimeInterval = 10
 
     private let directory = LyricPluginDirectory.standard
 
@@ -94,16 +97,44 @@ final class LyricPluginStore: ObservableObject {
         if file != status { status = file }
         let running = debugEngineRunning ?? (EngineDaemonProbe.daemonPID() != nil)
         if running != engineRunning { engineRunning = running }
+        let now = Date()
+        let waiting = resuming.filter { now.timeIntervalSince($0.value) < Self.resumeGrace && file?.entry($0.key)?.autoDisabledReason != nil }
+        if waiting != resuming { resuming = waiting }
     }
 
-    /// 装着且开着的个数。
-    var enabledCount: Int { installed.filter { isOn($0.id) }.count }
+    /// 装着且开着的个数。被自动停用的不算:引擎那头它不占名额。
+    var enabledCount: Int { installed.filter { isShownOn($0.id) }.count }
 
     /// 开着的已到上限:停用的那些开关打不开,新装的默认停用。
     var isAtEnableLimit: Bool { enabledCount >= LyricPluginSource.maxEnabled }
 
     /// 这一个的开关能不能拨:开着的随时能关,停用的要还有名额。
-    func canToggle(_ id: String) -> Bool { isOn(id) || !isAtEnableLimit }
+    func canToggle(_ id: String) -> Bool { isShownOn(id) || !isAtEnableLimit }
+
+    /// 名单里开着、却被引擎自动停用了(连着出错)。用户刚再打开、引擎还没对账的不算。
+    func isAutoDisabled(_ id: String) -> Bool {
+        isOn(id) && resuming[id] == nil && entry(id)?.autoDisabledReason != nil
+    }
+
+    /// 开关显示成开着:名单里开着,而且没被自动停用。
+    func isShownOn(_ id: String) -> Bool { isOn(id) && !isAutoDisabled(id) }
+
+    /// 拨一个来源的开关。被自动停用的再打开是恢复(名单里它本来就开着),别的照改名单。
+    func toggle(_ id: String, _ on: Bool) {
+        if on, isAutoDisabled(id) {
+            resume(id)
+        } else {
+            setOn(id, on)
+        }
+    }
+
+    /// 恢复一个被自动停用的来源:在它的 meta.json 里记下这一刻,引擎看到内容变了就丢掉停用的记录、重新加载。
+    /// 见 14 章决策 260。
+    func resume(_ id: String) {
+        guard isAutoDisabled(id), canToggle(id), directory.markResumed(id) else { return }
+        resuming[id] = Date()
+        refresh()
+    }
 
     /// 「添加…」能不能点:只在缺运行组件时不能,装着的个数不限。
     var canAdd: Bool { status?.hostAvailable != false }
@@ -236,7 +267,10 @@ final class LyricPluginStore: ObservableObject {
 
     func rowState(_ plugin: InstalledLyricPlugin, now: Date = Date()) -> LyricPluginRowState {
         let on = isOn(plugin.id)
-        return LyricPluginRowState.of(on: on, entry: entry(plugin.id), now: now, enableBlocked: !on && isAtEnableLimit)
+        let entry = resuming[plugin.id] == nil ? entry(plugin.id) : nil
+        var state = LyricPluginRowState.of(on: on, entry: entry, now: now, enableBlocked: !on && isAtEnableLimit)
+        if state.isAutoDisabled, isAtEnableLimit { state.kind = .enableBlocked }
+        return state
     }
 
     /// 有问题的个数:开着却没加载、或进程出了问题在退避的。
@@ -290,14 +324,15 @@ final class LyricPluginStore: ObservableObject {
     }
 }
 
-/// 这会儿开着的自定义来源的来源名(plugin:<id>),按显示名排:总开关开着、名单里开着、目录里装着的。
+/// 这会儿开着的自定义来源的来源名(plugin:<id>),按显示名排:总开关开着、名单里开着、目录里装着、没被引擎自动停用的。
 /// 搜索候选的「歌词源可用情况」把它们接在内置源后面。
 @MainActor
 func activeLyricPluginSourceNames() -> [String] {
     let features = FeatureSettingsStore.shared
     guard features.lyricPluginsEnabled, let setting = features.lyricPlugins else { return [] }
     let names = LyricPluginNameTable.shared.names
-    return setting.pluginIDs.filter { names[$0] != nil }
+    let status = FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
+    return setting.pluginIDs.filter { names[$0] != nil && status?.entry($0)?.autoDisabledReason == nil }
         .sorted { (names[$0] ?? $0).localizedCaseInsensitiveCompare(names[$1] ?? $1) == .orderedAscending }
         .map(LyricPluginSource.sourceName(id:))
 }
@@ -326,6 +361,8 @@ struct LyricPluginRowState: Equatable {
         case enableBlocked
         /// 没加载或进程出了问题。
         case problem(String)
+        /// 连着出错被引擎自动停用,等用户再打开开关;带那一句说明。
+        case autoDisabled(String)
         /// 状态还不知道(引擎还没写状态文件)。
         case unknown
     }
@@ -341,9 +378,15 @@ struct LyricPluginRowState: Equatable {
     /// 出错为红,其余问题为橙。
     var severe = false
 
-    var isProblem: Bool { if case .problem = kind { return true } else { return false } }
+    var isProblem: Bool {
+        switch kind {
+        case .problem, .autoDisabled: return true
+        default: return false
+        }
+    }
     var isLoaded: Bool { kind == .normal }
-    var isOff: Bool { kind == .disabled || kind == .enableBlocked }
+    var isAutoDisabled: Bool { if case .autoDisabled = kind { return true } else { return false } }
+    var isOff: Bool { kind == .disabled || kind == .enableBlocked || isAutoDisabled }
 
     static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false) -> LyricPluginRowState {
         if !on { return LyricPluginRowState(kind: enableBlocked ? .enableBlocked : .disabled) }
@@ -351,6 +394,9 @@ struct LyricPluginRowState: Equatable {
         if !entry.isLoaded {
             let reason = entry.reason ?? ""
             if reason == "disabled" { return LyricPluginRowState(kind: .disabled) }
+            if let why = entry.autoDisabledReason {
+                return LyricPluginRowState(kind: .autoDisabled(autoDisabledText(why)), code: reason, detail: entry.detail)
+            }
             var state = LyricPluginRowState(kind: .problem(notLoadedText(reason)), code: reason, detail: entry.detail)
             state.fixable = reason == "sha256_mismatch" || reason.hasPrefix("wider_")
             state.severe = !state.fixable && reason != "api_version" && reason != "over_limit"
@@ -379,6 +425,11 @@ struct LyricPluginRowState: Equatable {
                                          LyricPluginSource.maxEnabled.formatted())
         default: return L10n.t("无法注册此来源")
         }
+    }
+
+    /// 自动停用的那一句,按引擎给的原因(`errors` / `memory`);不认识的原因按连续出错说。
+    static func autoDisabledText(_ reason: String) -> String {
+        reason == "memory" ? L10n.t("已自动停用：内存占用过高") : L10n.t("已自动停用：连续出错")
     }
 
     static func loadErrorText(_ code: String) -> String {

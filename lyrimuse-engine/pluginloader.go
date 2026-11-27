@@ -98,6 +98,10 @@ type lyricPluginManager struct {
 	logf     func(format string, args ...any)
 	// dirty:某个插件的进程状态变了,该重写状态文件。
 	dirty chan struct{}
+	// health:自动停用的账本(pluginhealth.go);observe:要不要把任务的结论和进程的死因记进去。用户亲手点的测试
+	// (设置页「测试」的子命令)不记。
+	health  *pluginHealthLedger
+	observe bool
 
 	mu sync.Mutex
 	// active:总开关开着、这一层在干活。关着时下面几栏都是空的。
@@ -114,8 +118,9 @@ type lyricPluginManager struct {
 	published []byte
 }
 
-func newLyricPluginManager(dir, statusPath string) *lyricPluginManager {
-	return &lyricPluginManager{
+// newLyricPluginManager:healthPath 是自动停用的记录存哪,空 = 只记在这个总管的内存里。
+func newLyricPluginManager(dir, statusPath, healthPath string) *lyricPluginManager {
+	m := &lyricPluginManager{
 		dir: dir, statusPath: statusPath, policy: defaultPluginHostPolicy(), kernel: realPluginHostKernel(),
 		settings: func() lyricPluginSettings { return features().LyricPlugins },
 		hostPath: func() (string, error) { return pluginHostExecutablePath() },
@@ -123,8 +128,12 @@ func newLyricPluginManager(dir, statusPath string) *lyricPluginManager {
 		register: setDynamicLyricProviders,
 		logf:     log.Printf,
 		dirty:    make(chan struct{}, 1),
+		observe:  true,
 		loaded:   map[string]*loadedPlugin{},
 	}
+	m.health = newPluginHealthLedger(healthPath, func(format string, args ...any) { m.logf(format, args...) })
+	m.health.onDisabled = kickLyricPlugins
+	return m
 }
 
 func (m *lyricPluginManager) markDirty() {
@@ -163,7 +172,7 @@ func (m *lyricPluginManager) reconcile() {
 	}
 	m.hostMissing = false
 	previous := m.known
-	m.scanned = scanInstalledPlugins(m.dir, settings.On, previous)
+	m.scanned = scanInstalledPlugins(m.dir, settings.On, previous, m.health)
 	m.applyLocked(hostPath)
 	m.known = make(map[string]*installedPlugin, len(m.scanned))
 	for _, p := range m.scanned {
@@ -269,17 +278,30 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	supervisor.onEnded = storage.Flush
 	plugin := newPluginSource(p.Manifest, p.Text, supervisor, services, supervisor.engineLimits())
 	supervisor.attach(plugin)
-	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: newPluginLyricProvider(plugin)}
+	provider := newPluginLyricProvider(plugin)
+	id, digest, health := p.Dir, p.Digest, m.health
+	provider.cfg.Suspended = func() bool { return health.suspended(id, digest) }
+	if m.observe {
+		provider.cfg.OnTaskEnd = func(end twoStageTaskEnd) { health.observeTask(id, digest, end) }
+		supervisor.onEndReason = func(reason string) {
+			if pluginEndIsMemory(reason) {
+				health.noteMemoryOverrun(id, digest, time.Time{})
+			}
+		}
+	}
+	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider}
 }
 
 // forgetPluginSourceState 清掉一个不再登记的插件按源名留在出站这一层的东西:熔断器里的冷却和失败计数、出站闸里带它
-// 标签的接口熔断 / 后台暂停、小时额度(连同额度文件里的记录)、在途名额通道,再把插件传输层的空闲连接关掉。
+// 标签的接口熔断 / 后台暂停、小时额度(连同额度文件里的记录)、每日额度的记录(同样连文件)、在途名额通道,再把插件
+// 传输层的空闲连接关掉。自动停用的记录不在这里清(pluginhealth.go):被自动停用的插件也走这里。
 // 返回额度文件里有没有删掉它那一份(出站闸没接额度文件时恒为 false)。
 func forgetPluginSourceState(source string) (budgetFileRewritten bool) {
 	sharedLyricSourceBreaker().forgetSource(source)
 	guard := sharedHostGuard()
 	guard.forgetTaggedSource(source)
 	budgetFileRewritten = guard.forgetSourceBudget(source)
+	forgetSourceDayQuota(source)
 	forgetLyricSourceSlots(source)
 	pluginHTTPTransport.CloseIdleConnections()
 	return budgetFileRewritten
@@ -440,7 +462,7 @@ func syncLyricPluginsNow() {
 // startLyricPlugins 在常驻进程里把歌词源插件这一层跑起来:先对一遍(返回时该登记的已经登记),之后在后台跟着设置和
 // 插件目录走。返回的 stop 让它收干净(登记撤掉、进程回收)并等它做完,引擎退出前调。
 func startLyricPlugins(ctx context.Context) (stop func()) {
-	m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName))
+	m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName), pluginHealthFilePath())
 	m.reconcile()
 	residentLyricPlugins.Store(m)
 	ctx, cancel := context.WithCancel(ctx)
@@ -457,9 +479,19 @@ func startLyricPlugins(ctx context.Context) (stop func()) {
 }
 
 // loadLyricPluginsOnce 给会问歌词源的一次性子命令用:在发任何请求之前把开着的插件登记好。返回的 stop 收掉这个进程
-// 拉起的 plugin-host,子命令结束前调。
-func loadLyricPluginsOnce() (stop func()) {
-	m := newLyricPluginManager(configFilePath(pluginsDirName), "")
+// 拉起的 plugin-host,子命令结束前调。observe 为 false 时这个进程里出的错不计进自动停用(设置页「测试」);被自动停用的
+// 插件两种都不加载。
+func loadLyricPluginsOnce(observe bool) (stop func()) {
+	m := newLyricPluginManager(configFilePath(pluginsDirName), "", pluginHealthFilePath())
+	m.observe = observe
 	m.reconcile()
 	return m.shutDown
+}
+
+// pluginHealthFilePath:自动停用的记录存哪。没有数据目录(configFilePath 交回的不是绝对路径)时不存盘。
+func pluginHealthFilePath() string {
+	if p := configFilePath(pluginHealthFileName); filepath.IsAbs(p) {
+		return p
+	}
+	return ""
 }

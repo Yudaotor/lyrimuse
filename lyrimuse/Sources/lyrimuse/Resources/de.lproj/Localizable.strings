@@ -1337,6 +1337,8 @@
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Bereits verwendete Liedtexte bleiben erhalten, werden bei einer neuen Zuordnung aber nicht mehr verglichen";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "Durch „Automatisch erkennen“ abgedeckt. Deaktiviere es, um nur die ausgewählten Player zu erkennen";
 "已缓存读音" = "Umschrift im Cache";
+"已自动停用：内存占用过高" = "Automatisch ausgeschaltet: zu hoher Speicherverbrauch";
+"已自动停用：连续出错" = "Automatisch ausgeschaltet: wiederholte Fehler";
 "已自动跳过广告" = "Werbung automatisch übersprungen";
 "已自定义，按纯文本推送" = "Angepasst, als reiner Text gesendet";
 "已补 %@ 条" = "%@ nachgetragen";

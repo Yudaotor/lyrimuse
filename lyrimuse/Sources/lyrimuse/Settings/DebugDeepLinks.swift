@@ -314,8 +314,8 @@ enum DebugDeepLinks {
         case let .lyricPluginSwitch(id, on):
             let store = LyricPluginStore.shared
             store.refresh()
-            let allowed = store.installed.contains { $0.id == id } && store.isOn(id) != on && (!on || store.canToggle(id))
-            if allowed { store.setOn(id, on) }
+            let allowed = store.installed.contains { $0.id == id } && store.isShownOn(id) != on && (!on || store.canToggle(id))
+            if allowed { store.toggle(id, on) }
             logger.notice("debug lyric plugin switch on=\(on, privacy: .public) changed=\(allowed, privacy: .public)")
         case let .notchPreview(state):
             NotchCornerLive.shared.pinPreview(state == "expanded" ? .expanded : state == "collapsed" ? .collapsed : nil)

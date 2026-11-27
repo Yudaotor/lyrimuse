@@ -231,6 +231,21 @@ func pluginQuotaExhausted(header http.Header, now time.Time) (wait time.Duration
 	return wait, exhausted
 }
 
+// pluginDayQuotaLeft 读应答里按天的那一组额度头:这一天还剩几次(X-RateLimit-Remaining-Day,负数按 0)、几点重置
+// (X-RateLimit-Reset-Day,写法同 pluginQuotaResetIn;没写、读不懂、已经过了、比 sourceDayQuotaMaxPause 还远的按下一个
+// UTC 零点,跟内置来源同一种取法)。没报剩余、或者读不懂时 ok 为 false。
+func pluginDayQuotaLeft(header http.Header, now time.Time) (remaining int, resetAt time.Time, ok bool) {
+	left, err := strconv.ParseFloat(strings.TrimSpace(header.Get("X-RateLimit-Remaining-Day")), 64)
+	if err != nil || left != left {
+		return 0, time.Time{}, false
+	}
+	resetAt = nextUTCMidnight(now)
+	if wait := pluginQuotaResetIn(header.Get("X-RateLimit-Reset-Day"), now); wait > 0 && wait <= sourceDayQuotaMaxPause {
+		resetAt = now.Add(wait)
+	}
+	return int(min(max(left, 0), 1<<30)), resetAt, true
+}
+
 // pluginQuotaResetIn 读额度的重置时刻,返回离它还有多久;读不懂、已经过了返回 0。写的是离现在多少秒;数字大到只能是
 // unix 时刻的按时刻读(秒,再大的按毫秒)。
 func pluginQuotaResetIn(v string, now time.Time) time.Duration {

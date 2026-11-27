@@ -752,7 +752,9 @@ func TestPluginRPCFetchCountsRequestsPerCallAndRecordsUpstreamAnswers(t *testing
 		}
 		p.reply(request, map[string]any{"items": []any{}})
 		<-done
-		want := []UpstreamAnswer{{Status: 200}, {}, {}, {}, {Status: 503, RetryAfterSecs: 3}, {}, {}, {Throttled: true, RetryAfterSecs: 3}, {Status: 200}}
+		// 白名单外的、超了每次调用上限的两个是引擎没让发(Refused);连不上、超时的不标。
+		refused := UpstreamAnswer{Refused: true}
+		want := []UpstreamAnswer{{Status: 200}, refused, {}, {}, {Status: 503, RetryAfterSecs: 3}, refused, refused, {Throttled: true, RetryAfterSecs: 3}, {Status: 200}}
 		if got := task.answers(); !slices.Equal(got, want) {
 			t.Errorf("任务名下各个请求得到的应答\n%+v\n期望\n%+v", got, want)
 		}

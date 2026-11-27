@@ -42,6 +42,9 @@ const (
 	pluginRateBurst = 5
 	// pluginHourlyBudget:每个插件后台一小时的请求额度。
 	pluginHourlyBudget = 60
+	// pluginDayQuotaReserve:对方用应答头报每日额度(X-RateLimit-Remaining-Day)时,这一天剩到这么多次就只留给前台。
+	// 跟内置来源用的是同一个数。
+	pluginDayQuotaReserve = megalobizDayQuotaReserve
 
 	pluginManifestMaxHosts    = 32
 	pluginManifestMaxTextSize = 500
@@ -664,7 +667,7 @@ func (rs pluginHostRules) match(u *url.URL) (pluginHostRule, bool) {
 func (m *pluginManifest) descriptor() *ProviderDescriptor {
 	d := &ProviderDescriptor{
 		Name: m.sourceName(), Kind: providerKindNetwork, Rounds: roundsAll,
-		HourlyBudget: pluginHourlyBudget,
+		HourlyBudget: pluginHourlyBudget, DayQuotaReserve: pluginDayQuotaReserve,
 		// 烘在正文里的译文只摘不接:插件要交译文就放进 translation。
 		Baked: bakedStripOnly,
 		// 自己交背景人声轨的插件,正文里的括号是它判成主唱的部分,不再拆。

@@ -40,7 +40,7 @@ func newManagedPlugins(t *testing.T, script sourceScript) *managedPlugins {
 	dir := t.TempDir()
 	mp := &managedPlugins{t: t, root: filepath.Join(dir, pluginsDirName), hosts: &fakeHosts{t: t, script: script}}
 	mp.settings.Store(&lyricPluginSettings{})
-	m := newLyricPluginManager(mp.root, filepath.Join(dir, pluginStatusFileName))
+	m := newLyricPluginManager(mp.root, filepath.Join(dir, pluginStatusFileName), "")
 	m.settings = func() lyricPluginSettings {
 		mp.reads.Add(1)
 		return *mp.settings.Load()
@@ -628,7 +628,7 @@ func TestLyricPluginsPublishHostStateAndShutDown(t *testing.T) {
 				}
 				p.reply(request, map[string]any{"apiVersion": "0.1", "exports": map[string]any{"lyrics": []any{"search"}}})
 			},
-			call: func(p *rpcPeer, _ map[string]any) { mp.hosts.handleOf(p).die(86) },
+			call: func(p *rpcPeer, _ map[string]any) { mp.hosts.handleOf(p).die(87) },
 		})
 		pluginFixture{id: "org.example.a"}.install(t, mp.root, "")
 		pluginFixture{id: "org.example.b"}.install(t, mp.root, "")
@@ -656,7 +656,7 @@ func TestLyricPluginsPublishHostStateAndShutDown(t *testing.T) {
 		askPlugin("plugin:org.example.b")
 		synctest.Wait()
 		b := mp.entry("org.example.b")
-		wantEnd := &pluginStatusEnd{Reason: pluginHostEndMemoryExceeded, ExitCode: 86, At: crashed}
+		wantEnd := &pluginStatusEnd{Reason: pluginHostEndUnresponsive, ExitCode: 87, At: crashed}
 		if b.Host.Running || !reflect.DeepEqual(b.Host.LastEnd, wantEnd) || b.Host.RetryAt != crashed+int64(pluginHostBackoffBase/time.Second) {
 			t.Errorf("连着两次死掉的插件:%+v 死因 %+v", b.Host, b.Host.LastEnd)
 		}
@@ -702,7 +702,7 @@ func TestLyricPluginEntryPoints(t *testing.T) {
 	statusPath := filepath.Join(dir, clientName+"-lyric-plugins-status.json")
 
 	setFeatureForTest(t, func(f *featureFlags) { f.LyricPlugins = lyricPluginSettings{} })
-	loadLyricPluginsOnce()()
+	loadLyricPluginsOnce(true)()
 	stopDaemon := startLyricPlugins(context.Background())
 	if len(registeredPlugins()) != 0 {
 		t.Fatal("总开关关着时两个入口都不登记")
@@ -715,7 +715,7 @@ func TestLyricPluginEntryPoints(t *testing.T) {
 	setFeatureForTest(t, func(f *featureFlags) {
 		f.LyricPlugins = lyricPluginSettings{Enabled: true, On: pluginsOn("org.example.a")}
 	})
-	stop := loadLyricPluginsOnce()
+	stop := loadLyricPluginsOnce(true)
 	if got := registeredPlugins(); !slices.Equal(got, []string{"plugin:org.example.a"}) {
 		t.Fatalf("子命令开头登记:%v", got)
 	}
@@ -749,11 +749,12 @@ func TestLyricPluginsAreWiredIntoTheThreeEntryPoints(t *testing.T) {
 	if countCode(main, "stopLyricPlugins := startLyricPlugins(ctx)") != 1 || !containsCode(main, "err = run(ctx, cfg, lb)\n\t// 自己拉起的 plugin-host 进程在退出前收掉。\n\tstopLyricPlugins()") {
 		t.Error("main.go:常驻进程启动时接上歌词源插件、run 返回之后收掉")
 	}
-	for _, file := range []string{"searchcli.go", "testlyricsourcescli.go"} {
+	// 手动搜索里出的错计进自动停用,设置页「测试」是用户亲手点的、不计。
+	for file, load := range map[string]string{"searchcli.go": "defer loadLyricPluginsOnce(true)()", "testlyricsourcescli.go": "defer loadLyricPluginsOnce(false)()"} {
 		src := readSource(t, file)
-		quota, load := strings.Index(src, "useSharedLyricSourceQuota()"), strings.Index(src, "defer loadLyricPluginsOnce()()")
-		if quota < 0 || load < quota || countCode(src, "loadLyricPluginsOnce()") != 1 {
-			t.Errorf("%s:共用额度之后、发请求之前登记歌词源插件,结束前收掉", file)
+		quota, loaded := strings.Index(src, "useSharedLyricSourceQuota()"), strings.Index(src, load)
+		if quota < 0 || loaded < quota || countCode(src, "loadLyricPluginsOnce(") != 1 {
+			t.Errorf("%s:共用额度之后、发请求之前登记歌词源插件(%s),结束前收掉", file, load)
 		}
 	}
 	entries, err := os.ReadDir(".")
