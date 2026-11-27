@@ -305,7 +305,7 @@ func runSeratoRemoteTests() {
     do {
         // 两个 Serato 发来的认证请求、Pair 逐字节相同(真机录的),只能按连接分开记。
         let auth = R.Message("/StreamMgmt/Authorize/Request", [.blob(hex("1fa129ca70f227c7e2cd603f3a85ca63")), .int(1), .int(1)])
-        let pair = R.Message("/StreamMgmt/Pairing/Pair", [.string("SDJ @ DJ-chenyuhao"), .string("Serato DJ"), .int(0)])
+        let pair = R.Message("/StreamMgmt/Pairing/Pair", [.string("SDJ @ DJ-Mac"), .string("Serato DJ"), .int(0)])
         func load(_ d: Int32, _ title: String) -> [R.Message] {
             [R.Message("/Status/Deck/Song/Title", [.int(d), .string(title)]),
              R.Message("/Status/Deck/Song/Artist", [.int(d), .string("Lyrimuse测试 Serato")]),
