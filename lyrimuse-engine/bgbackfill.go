@@ -28,10 +28,10 @@ const bgBackfillAlignToleranceMs = 30
 var bgBackfillTried = map[string]bool{}
 
 // needsBackgroundVocalsBackfill:胜出源是 amll / applemusic、还没按当前 TTML 附属内容解析器取过的有词条目。
-// 手改过的不动(背景人声对不上用户改过的正文);标了纯音乐的不补(歌词不显示)。
+// 手改过的不动(背景人声对不上用户改过的正文);标了纯音乐的不补(歌词不显示);那个源现在在设置里关着的不补(重取就是向它要歌词)。
 func needsBackgroundVocalsBackfill(e enrichEntry) bool {
 	return e.LyricsBGChecked < lyricsBGParserVersion && !e.Lyrics.IsZero() && !e.Instrumental && !e.lyricsHandEdited() &&
-		(e.LyricsSource == "amll" || e.LyricsSource == "applemusic")
+		(e.LyricsSource == "amll" || e.LyricsSource == "applemusic") && lyricSourceEnabled(e.LyricsSource)
 }
 
 // bgBackfillOnce:这一进程里第一次问到这个 key 时返回 true。调用方持 enrichMu。

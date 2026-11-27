@@ -697,6 +697,18 @@ func (r *lyricProviderRegistry) enabledWholeNetworkCount() int {
 	return n
 }
 
+// romanizationSignalSourceOn:开着的联网源里有没有能给读音或语种信号的 —— 算一整家(wholeSource)、描述符读罗马音或语种
+// (fieldRomanization / fieldLanguage)。一个都没有时换歌手名重查也等不来这类信号,见 needsRomanizationRetry。
+func (r *lyricProviderRegistry) romanizationSignalSourceOn() bool {
+	for _, s := range r.networkNames {
+		d := r.descriptor(s)
+		if d != nil && d.Assembly != nil && d.Assembly.Reads.has(fieldRomanization|fieldLanguage) && r.wholeSource(s) && r.sourceEnabled(s) {
+			return true
+		}
+	}
+	return false
+}
+
 // networkLyricSourceNames:联网歌词源的名字,按 Order。每个联网源一轮一个并发 goroutine;结果通道的缓冲、进度分母、到齐判断、
 // 熔断轮次、近况统计、设置里的开关都只数它们,本机类源(读播放器本机数据的、导入库)不在里面。返回的是登记表里那一份,别改它。
 func networkLyricSourceNames() []string { return lyricProviders().networkNames }

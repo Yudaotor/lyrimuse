@@ -768,7 +768,7 @@ func resolveGenericArtistCanonicalName(ctx context.Context, rawArtist string) st
 	if v := canonicalArtistViaMusicBrainz(ctx, rawArtist); v != "" {
 		return v
 	}
-	return cachedQQArtistCanonicalName(rawArtist)
+	return cachedQQArtistCanonicalName(ctx, rawArtist)
 }
 
 // cachedGenericArtistCanonicalName 是 resolveGenericArtistCanonicalName 的只读缓存版：三步的

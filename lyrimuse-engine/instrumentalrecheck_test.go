@@ -170,6 +170,8 @@ func TestInstrumentalRecheckRound(t *testing.T) {
 	}
 	deezerResolve = func(context.Context, string, string, string, float64, string) deezerResult { return deezerResult{} }
 	resetDeezerCacheForTest(t)
+	// LRCLIB 上一轮的结果也清掉:这一轮要真问到一个源才计一次。
+	resetSourceCachesForTest(t)
 	e = run()
 	if !e.Instrumental || !e.InstrumentalOneSource || e.InstrumentalRecheckCount != 2 || !e.Lyrics.IsZero() {
 		t.Errorf("还是只有 LRCLIB 说纯音乐:标记留着、计一次:instrumental=%v only=%v count=%d", e.Instrumental, e.InstrumentalOneSource, e.InstrumentalRecheckCount)

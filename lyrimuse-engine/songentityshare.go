@@ -487,6 +487,7 @@ type songShareRound struct {
 	skipped    []string
 	statsSkips map[string]string
 	queries    []lyricQueryRecord
+	borrowsOff []string
 }
 
 // complete:这一轮没有源被跳过(熔断冷却、后台暂停),结论按完整信息得出。
@@ -512,6 +513,7 @@ var searchShareRound = func(ctx context.Context, key, artist, title, album strin
 		skipped:        round.skippedSources(),
 		statsSkips:     round.statsSkips(),
 		queries:        queries.queries(),
+		borrowsOff:     queries.borrowsOffList(),
 	}
 }
 
@@ -646,6 +648,7 @@ func applyShareRound(keys []string, own []*songPlanLyrics, snap []enrichEntry, s
 		}
 		d = buildLyricsDecision(lyricsDecisionPathSongEntityShare, round.Artist, round.Title, round.Album, round.Duration, round.Scored, top, true)
 		d.SourcesSkipped, d.statsSkips, d.QueriesTried = round.skipped, round.statsSkips, round.queries
+		d.BorrowsOff = round.borrowsOff
 		traceLyricsDecision(round.Key, d)
 	}
 	// 组里钉着、手改或采纳的写法进不了这一轮(shareEvalGroups),开搜之后才钉住的、组里现在有手改或采纳的(开搜之前就改了的

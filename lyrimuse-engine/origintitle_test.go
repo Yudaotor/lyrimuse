@@ -351,7 +351,8 @@ func TestOriginTitleRound(t *testing.T) {
 func TestOriginTitleRoundOriginArtist(t *testing.T) {
 	saved := features()
 	t.Cleanup(func() { setFeatures(saved) })
-	featuresRef().LyricsSources = map[string]bool{"deezer": true, "lrclib": true}
+	// Apple Music 开着:原产地的曲名和署名按 ISRC 问的是它的曲库(这里没连账号,它自己那一路不发请求)。
+	featuresRef().LyricsSources = map[string]bool{"deezer": true, "lrclib": true, "applemusic": true}
 	resetDeezerCacheForTest(t)
 	var mu sync.Mutex
 	var dzArtists []string

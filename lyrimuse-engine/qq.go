@@ -34,13 +34,21 @@ var (
 // smartbox + single-song album enrichment (see resolveQQMusicMatch). Cached per
 // artist|title|album; only real song URLs are cached — the search-link fallback
 // is not, so a later poll retries exact resolution.
+//
+// QQ 在设置里关着时不搜(lyricSourceBorrowAllowed):只认缓存里的和 QQ 客户端本机曲库里的(qqMusicMatchOffline),
+// 都没有就是下面那个本地拼的搜索链接。
 func qqMusicURL(ctx context.Context, artist, title, album string, durationSecs float64) string {
-	m := qqMusicMatchCached(ctx, artist, title, album, durationSecs)
-	if m.url != "" {
-		return m.url
-	}
 	if title == "" {
 		return ""
+	}
+	var m qqMusicMatch
+	if lyricSourceBorrowAllowed(ctx, lyricSourceQQ, sourceBorrowSongLink) {
+		m = qqMusicMatchCached(ctx, artist, title, album, durationSecs)
+	} else {
+		m = qqMusicMatchOffline(ctx, artist, title, album, durationSecs)
+	}
+	if m.url != "" {
+		return m.url
 	}
 	// smartbox 无结果/无标题匹配时，退回 QQ 搜索链接：桌面能打开搜索页、绝不串到错歌
 	// (用户自己选)。不缓存，下次提交再试精确解析。
@@ -66,6 +74,17 @@ func isQQSearchFallbackURL(u string) bool {
 // 时长排序键),所以也进缓存 key——同一首歌两个不同时长的本地实体(专辑版 / 节选版)是两次不同的挑选。
 // 取整到秒:调用方给的时长小数位随播放器抖动,不能让 88.226 和 88.231 变成两条缓存。
 func qqMusicMatchCached(ctx context.Context, artist, title, album string, durationSecs float64) qqMusicMatch {
+	return qqMusicMatchWith(ctx, artist, title, album, durationSecs, true)
+}
+
+// qqMusicMatchOffline:qqMusicMatchCached 不联网的那一半 —— 缓存里的,没有再问 QQ 客户端的本机曲库(qqLocalMatch);
+// 都没有返回零值。
+func qqMusicMatchOffline(ctx context.Context, artist, title, album string, durationSecs float64) qqMusicMatch {
+	return qqMusicMatchWith(ctx, artist, title, album, durationSecs, false)
+}
+
+// qqMusicMatchWith:online 为 false 时缓存和本机曲库都没有就返回零值,不去搜。
+func qqMusicMatchWith(ctx context.Context, artist, title, album string, durationSecs float64, online bool) qqMusicMatch {
 	if title == "" {
 		return qqMusicMatch{}
 	}
@@ -86,6 +105,9 @@ func qqMusicMatchCached(ctx context.Context, artist, title, album string, durati
 	if !viaLocal {
 		if cached {
 			return cachedMatch
+		}
+		if !online {
+			return qqMusicMatch{}
 		}
 		m = resolveQQMusicMatch(ctx, artist, title, album, durationSecs)
 	}
@@ -779,7 +801,10 @@ func qqArtistCanonicalNameFromCache(rawArtist string) string {
 // qqArtistNameRetryAfter:QQ 规范名没问成之后隔多久再问。
 const qqArtistNameRetryAfter = 10 * time.Minute
 
-func cachedQQArtistCanonicalName(rawArtist string) string {
+// cachedQQArtistCanonicalName:rawArtist 在 QQ 音乐歌手搜索建议里的中文名,查一次缓存住;已经带汉字的不查。
+//
+// QQ 在设置里关着时只读缓存、不问(lyricSourceBorrowAllowed)。
+func cachedQQArtistCanonicalName(ctx context.Context, rawArtist string) string {
 	rawArtist = strings.TrimSpace(rawArtist)
 	if rawArtist == "" || containsHan(rawArtist) {
 		return ""
@@ -794,6 +819,9 @@ func cachedQQArtistCanonicalName(rawArtist string) string {
 	qqArtistNameMu.Unlock()
 	if artistCanonicalCacheOnly || time.Now().Before(retryAt) {
 		return "" // 见 musicbrainz.go artistCanonicalCacheOnly
+	}
+	if !lyricSourceBorrowAllowed(ctx, lyricSourceQQ, sourceBorrowArtistName) {
+		return ""
 	}
 
 	resolved, ok := qqArtistCanonicalName(rawArtist)
@@ -892,8 +920,19 @@ func qqSongCoverAndSinger(ctx context.Context, mid string) (cover, singer, album
 //
 // 多歌手只取第一位:QQ 的歌手页是一人一页,合唱曲目没有"这首歌的歌手页"这种东西,
 // 取主歌手是唯一说得通的选择(与 CanonicalArtist 只在单一歌手时才给值同一个取向)。
+//
+// QQ 在设置里关着时不问单曲详情(lyricSourceBorrowAllowed),只认这一进程里已经取到过的(qqSongDetailCached)。
 func qqSongCatalogMids(ctx context.Context, mid string) (albumMid, singerMid string) {
-	d, ok := qqSongDetail(ctx, mid)
+	if mid == "" {
+		return "", ""
+	}
+	var d qqSongDetailInfo
+	var ok bool
+	if lyricSourceBorrowAllowed(ctx, lyricSourceQQ, sourceBorrowSongLink) {
+		d, ok = qqSongDetail(ctx, mid)
+	} else {
+		d, ok = qqSongDetailCached(mid)
+	}
 	if !ok {
 		return "", ""
 	}
@@ -911,8 +950,13 @@ func qqSongCatalogMids(ctx context.Context, mid string) (albumMid, singerMid str
 // 有专辑名时跟 resolveQQMusicMatch 用同一套专辑感知挑选(qqPickCandidateWithAlbum,按 albumScore 选最贴合本地专辑的那条),
 // 单独过一遍下面的身份校验:只取 smartbox 第一条身份对得上的,同一首歌被合辑/精选集顶替时就会拿到精选集封面。通不过(或
 // 没传专辑名)时退回"逐条按 smartbox 原始顺序试、第一条双重校验通过就用"。
+//
+// QQ 在设置里关着时不搜(lyricSourceBorrowAllowed),当作没有。
 func qqCoverFallback(ctx context.Context, artist, title, album string) (cover, canonicalArtist, coverAlbum string) {
 	if artist == "" || title == "" {
+		return "", "", ""
+	}
+	if !lyricSourceBorrowAllowed(ctx, lyricSourceQQ, sourceBorrowCover) {
 		return "", "", ""
 	}
 	ctx = withQQRound(ctx)

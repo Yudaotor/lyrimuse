@@ -2246,7 +2246,7 @@ func retryArtistIdentitiesWithOrigin(ctx context.Context, artist string) []artis
 	// 第三条:QQ 音乐自己的歌手搜索建议(cachedQQArtistCanonicalName,
 	// 见其头注)——覆盖前两条 MusicBrainz 路径查不到、或者查错成另一个同名艺人的场景
 	// (david tao/lexie liu 实测案例)。
-	add(cachedQQArtistCanonicalName(artist), lyricQueryOriginQQArtist)
+	add(cachedQQArtistCanonicalName(ctx, artist), lyricQueryOriginQQArtist)
 	return out
 }
 

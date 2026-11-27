@@ -18,6 +18,9 @@ import (
 // 曲名里自带正式写法的两种形状直接改写、不联网反查,也不再走后面三路:「歌手『歌名』」取引号里的歌名
 // (quotedSongAfterArtist),「English Name 中文名」这种英文在前的双语曲名取中文那段(bilingualTitleHanPart)。
 // 见 09 章决策 189。
+//
+// 同专辑曲目表、歌手泛搜和第四条按歌词搜问的都是网易云:它在设置里关着时这三路都不问(lyricSourceBorrowAllowed),
+// 只剩上面两种改写和 Apple 原产地商店那一路。见 09 章决策 478。
 func titleReverseLookup(ctx context.Context, artist, title, album string, durationSecs float64, samples []string, isrc string, chinese bool) (correctedTitle, retryMethod, titleArtist string) {
 	if song := quotedSongAfterArtist(artist, title); song != "" {
 		log.Printf("lyrics: title-reverse-lookup: quoted song %q in title %q -> corrected=%q", song, title, song)
@@ -27,7 +30,12 @@ func titleReverseLookup(ctx context.Context, artist, title, album string, durati
 		log.Printf("lyrics: title-reverse-lookup: bilingual title %q -> corrected=%q", title, part)
 		return part, lyricQueryReasonTitleBilingual, artist
 	}
-	titleArtists := titleReverseArtists(ctx, artist)
+	// 网易云关着时署名的别名也不查:只有它那三路用得上。
+	neteaseOn := lyricSourceBorrowAllowed(ctx, lyricSourceNetease, sourceBorrowTitleReverse)
+	var titleArtists []string
+	if neteaseOn {
+		titleArtists = titleReverseArtists(ctx, artist)
+	}
 	// 两条反查都跑、比谁的时长误差更小 —— **不是**"哪个先成功就用哪个"。两条各自都有
 	// 例子证明"我更准、对方错":
 	//   ①「Love Love Love」= 方大同《爱爱爱》,本地专辑标"This Love"——retryTitleFromAlbum
@@ -112,6 +120,8 @@ func titleReverseLookup(ctx context.Context, artist, title, album string, durati
 		correctedTitle, retryMethod, titleArtist = albumTitle, "title-from-album", albumWinArtist
 	case searchOK:
 		correctedTitle, retryMethod, titleArtist = searchTitle, "title-from-artist-search", searchWinArtist
+	case !neteaseOn:
+		// 按歌词搜问的也是网易云。
 	default:
 		var lyricArtist string
 		lyricTitle, lyricArtist, lyricDiff, lyricOK = titleReverseLyricSearch(ctx, titleArtists, samples, durationSecs)

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"sort"
 	"sync"
 )
 
@@ -134,6 +135,8 @@ type lyricQueryRecord struct {
 type lyricQueryLog struct {
 	mu      sync.Mutex
 	records []lyricQueryRecord
+	// borrowsOff:这一轮因来源在设置里关着没做的借用(「源名:名目」,见 sourceborrow.go)。
+	borrowsOff map[string]bool
 }
 
 type lyricQueryLogKey struct{}
@@ -231,6 +234,41 @@ func (l *lyricQueryLog) queries() []lyricQueryRecord {
 		return nil
 	}
 	return append([]lyricQueryRecord(nil), l.records...)
+}
+
+// noteBorrowOff 记一项因来源关着没做的借用,返回是不是这一轮头一次记它。nil 接收者(没挂收集器)不记,返回 true。
+func (l *lyricQueryLog) noteBorrowOff(item string) bool {
+	if l == nil {
+		return true
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.borrowsOff[item] {
+		return false
+	}
+	if l.borrowsOff == nil {
+		l.borrowsOff = map[string]bool{}
+	}
+	l.borrowsOff[item] = true
+	return true
+}
+
+// borrowsOffList 返回这一轮记下的没做的借用,按字典序;一项都没有时为 nil。
+func (l *lyricQueryLog) borrowsOffList() []string {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.borrowsOff) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(l.borrowsOff))
+	for item := range l.borrowsOff {
+		out = append(out, item)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // sortedLyricSourceOnly 把 ctx 上那份"只查这几个源"的名单(withLyricSourceOnly 挂的

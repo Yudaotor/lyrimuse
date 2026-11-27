@@ -97,8 +97,14 @@ func writtenInCJKScript(lyrics string) bool {
 //
 // 只看算一整家的来源(wholeSource):不算一整家的来源带着信号不顶替别的来源的这一轮,它缺信号也不为它全源重查
 // (它自己的读音、语种只跟着它那份正文走,见 songLanguageFromScored)。
+//
+// 能给这类信号的来源一个都没开着(romanizationSignalSourceOn)时不触发:这一轮重查的只有开着的来源,换了名字也等不来信号,
+// 白跑一遍认歌手别名的查询。见 09 章决策 478。
 func needsRomanizationRetry(results []scoredLyricCandidateResult) bool {
 	reg := lyricProviders()
+	if !reg.romanizationSignalSourceOn() {
+		return false
+	}
 	needsScript := false
 	for _, r := range results {
 		if r.Score < 0 || !reg.wholeSource(r.Source) {
@@ -1293,7 +1299,11 @@ func needsPeripheralBackfill(e enrichEntry, artist, album string) bool {
 	// QQ 的专辑/歌手 mid 是后加的字段,存量条目一个都没有 —— 靠这一条把它们纳进自愈。
 	// 只在**已经拿到真·歌曲页链接**时才算缺:搜索兜底链接里没有 songmid、压根查不出 mid,
 	// 把它算成缺只会让那批条目白重试 5 次。
-	missingQQMids := qqMidFromURL(e.QQURL) != "" && (e.QQAlbumMid == "" || e.QQSingerMid == "")
+	// QQ 这三项(没有链接、只有搜索兜底链接、缺专辑 / 歌手 mid)只有问 QQ 才补得上,QQ 作为歌词源被关掉时不问
+	// (qqMusicURL、qqSongCatalogMids),都不算缺,理由同下面的网易云链接。
+	qqOn := lyricSourceEnabled(lyricSourceQQ)
+	missingQQMids := qqOn && qqMidFromURL(e.QQURL) != "" && (e.QQAlbumMid == "" || e.QQSingerMid == "")
+	missingQQURL := qqOn && (e.QQURL == "" || isQQSearchFallbackURL(e.QQURL))
 	// 搜索兜底链接本身也该继续争取升级成真·歌曲页。只判 `QQURL == ""` 的话,兜底 URL 非空
 	// 的那批条目**永远不会**再被补一次,「前往专辑/前往艺人」对它们也就永远做不了。
 	// 网易云链接只有网易云那一路查询能给(e.NeteaseURL = ne.SongURL),而网易云作为歌词源被
@@ -1313,8 +1323,7 @@ func needsPeripheralBackfill(e enrichEntry, artist, album string) bool {
 	// 设备封面太小(deviceCoverSmall,排在最后:要读本机文件)也算缺:这一轮查到的远程封面跟它是同一张图、更清晰就换上
 	// (backfillPeripheralFields 里 deviceCoverUpgradable 那段)。存这张小图的时候手上常常还没有远程封面可比,之后没有
 	// 别的时机再比一次。
-	return missingAccent || e.AppleURL == "" || e.QQURL == "" || missingNeteaseURL ||
-		isQQSearchFallbackURL(e.QQURL) || missingQQMids ||
+	return missingAccent || e.AppleURL == "" || missingQQURL || missingNeteaseURL || missingQQMids ||
 		missingCanonical || coverNeedsAlbumCheck(e, album) ||
 		coverCanUpgradeToVerifiedSiblingLocked(e, artist, album) ||
 		(e.CoverSource == "device" && deviceCoverSmall(e.CoverURL))
@@ -2393,6 +2402,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		e.LyricsDecision.SourcesSkipped = roundSkipped
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.QueriesTried = queries.queries()
+		e.LyricsDecision.BorrowsOff = queries.borrowsOffList()
 		traceLyricsDecision(key, e.LyricsDecision)
 	}
 	// 换上了新的、或胜者就是现存这份(分数没严格更高所以没"升级",但等于再次确认了当前
@@ -2847,6 +2857,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 		e.LyricsDecision.SourcesSkipped = skipped
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.QueriesTried = queries.queries()
+		e.LyricsDecision.BorrowsOff = queries.borrowsOffList()
 		traceLyricsDecision(key, e.LyricsDecision)
 		// rescore 可判且有胜者:无论内容换没换,这一轮之后当前歌词就是 picked 那份
 		// (见下面 default 分支),它就是新的出处(分槽语义见 LyricsDecisionApplied)。
@@ -3921,7 +3932,8 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 	}
 	ne, scored = scoredLyricCandidates(roundCtx, artist, title, searchAlbum, durationSecs)
 	// 封面/主色/平台跳转链接是基础展示信息,不做成可关闭的开关,以下逻辑无条件执行——
-	// 唯一的例外是上面说的:网易云作为歌词源被关掉时 ne 是空的,这里自然拿不到它的封面和链接。
+	// 例外是歌词源开关:网易云作为歌词源被关掉时 ne 是空的,这里自然拿不到它的封面和链接;QQ 被关掉时不为链接、
+	// 封面兜底、按歌名认人去问它(见 sourceborrow.go)。
 	// 决策固化(见 decision.go):首次解析是最要紧的一份 —— 缓存永久保留,这一刻的运气
 	// 就是这首歌以后一直显示的东西,不记下来事后无从复盘。
 	shownMu.Lock()
@@ -3934,6 +3946,7 @@ func resolveTrackEnrichment(ctx context.Context, artist, title, album string, du
 		// 不算跳过。不带的话导入清单、首次解析里被额度挡下的几千轮全记成跳过,设置页报这个源「连续出错」。
 		e.LyricsDecision.statsSkips = round.statsSkips()
 		e.LyricsDecision.skipStats = roundCtx.Err() != nil || lyricSourceStatsOff(roundCtx)
+		e.LyricsDecision.BorrowsOff = queries.borrowsOffList()
 	}
 	e.LyricsListedAlbum = listedAlbum
 	e.LyricsSourcesEnabled = round.enabledSources()

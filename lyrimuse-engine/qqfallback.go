@@ -421,6 +421,14 @@ var (
 	qqSongDetailCache = map[string]qqSongDetailInfo{}
 )
 
+// qqSongDetailCached:qqSongDetail 这一进程里已经取到过的那份,没有就是 ok=false,不发请求。
+func qqSongDetailCached(mid string) (qqSongDetailInfo, bool) {
+	qqSongDetailMu.Lock()
+	defer qqSongDetailMu.Unlock()
+	v, ok := qqSongDetailCache[mid]
+	return v, ok
+}
+
 // qqSongDetail 取一首歌的单曲详情:网页接口(几个主机)→ 客户端网关。ok=false 是没取到(没问成,或
 // 接口答了但没有这首)。只缓存取到了的。
 func qqSongDetail(ctx context.Context, mid string) (qqSongDetailInfo, bool) {

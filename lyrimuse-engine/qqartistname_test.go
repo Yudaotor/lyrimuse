@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // pickQQArtistCanonicalName 的判据——见 qqArtistCanonicalName 头注(
 // David Tao/Lexie Liu 通用命中案例 + Prince/Wanting 两个反例)。
@@ -71,15 +74,15 @@ func TestCachedQQArtistCanonicalNameGuardsAndCacheHit(t *testing.T) {
 	}()
 	qqArtistNamePath = ""
 
-	if got := cachedQQArtistCanonicalName("陶喆"); got != "" {
+	if got := cachedQQArtistCanonicalName(context.Background(), "陶喆"); got != "" {
 		t.Errorf("已经是中文标签的不该查:got %q", got)
 	}
-	if got := cachedQQArtistCanonicalName(""); got != "" {
+	if got := cachedQQArtistCanonicalName(context.Background(), ""); got != "" {
 		t.Errorf("空输入应返回空:got %q", got)
 	}
 
 	qqArtistNameCache = map[string]string{"Cached Artist": "缓存艺人"}
-	if got := cachedQQArtistCanonicalName("Cached Artist"); got != "缓存艺人" {
+	if got := cachedQQArtistCanonicalName(context.Background(), "Cached Artist"); got != "缓存艺人" {
 		t.Errorf("缓存命中应直接返回,不该发起网络请求:got %q", got)
 	}
 }

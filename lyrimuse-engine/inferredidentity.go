@@ -19,9 +19,13 @@ type inferredIdentity struct {
 // inferredIdentityDurationTolerance:QQ 报的曲长跟播放器报的差多少秒以内才算同一首。
 const inferredIdentityDurationTolerance = 2.0
 
-// inferIdentityByTitle:QQ 按歌名搜(不带歌手),结果交给 pickInferredIdentity。歌名或时长不知道时不搜。
+// inferIdentityByTitle:QQ 按歌名搜(不带歌手),结果交给 pickInferredIdentity。歌名或时长不知道时不搜;QQ 在设置里关着时
+// 也不搜(lyricSourceBorrowAllowed)。
 func inferIdentityByTitle(ctx context.Context, title string, durationSecs float64) (inferredIdentity, bool) {
 	if strings.TrimSpace(title) == "" || durationSecs <= 0 {
+		return inferredIdentity{}, false
+	}
+	if !lyricSourceBorrowAllowed(ctx, lyricSourceQQ, sourceBorrowIdentity) {
 		return inferredIdentity{}, false
 	}
 	items, _ := qqSearchSongs(ctx, qqSearchQueries("", title), title)
@@ -47,9 +51,10 @@ func pickInferredIdentity(items []qqSearchItem, title string, durationSecs float
 }
 
 // inferredIdentityWorthBackfill:播放器没报歌手、歌名和时长都有、还没认出来,值得补一次外围去认(次数与间隔跟别的
-// 外围补全共用 peripheralBackfillWindowOpen)。
+// 外围补全共用 peripheralBackfillWindowOpen)。QQ 作为歌词源关着时认不了(inferIdentityByTitle 不搜),不为它补。
 func inferredIdentityWorthBackfill(e enrichEntry, artist, title string, durationSecs float64) bool {
-	return artist == "" && strings.TrimSpace(title) != "" && durationSecs > 0 && e.InferredArtist == ""
+	return artist == "" && strings.TrimSpace(title) != "" && durationSecs > 0 && e.InferredArtist == "" &&
+		lyricSourceEnabled(lyricSourceQQ)
 }
 
 func inferredDurationMatches(songSecs, playingSecs float64) bool {

@@ -223,9 +223,13 @@ func albumTracks(artist, title, album, bundleID string) ([]albumTrack, bool) {
 			return tracks, true
 		}
 	}
+	// 往下靠网易云的搜索和专辑曲目表:它在设置里关着时不问,这张专辑不预取。
+	if !lyricSourceBorrowAllowed(context.Background(), lyricSourceNetease, sourceBorrowAlbumTracks) {
+		return nil, false
+	}
 	// 复用解析歌词时那次搜索的结果 —— 当前这首歌刚按真实时长解析过,neteaseCachedLookup 不看缓存 key 里的时长,
-	// 这里是缓存命中、零网络;拿到的 AlbumID 是**这首歌自己所属**的那张专辑。缓存里没有(还没解析完、网易云这一路
-	// 关着)才真的去查一次,durationSecs 传 0:这条路径查的是"这首歌属于哪张专辑",预取时还没有真实播放时长。
+	// 这里是缓存命中、零网络;拿到的 AlbumID 是**这首歌自己所属**的那张专辑。缓存里没有(还没解析完)才真的去查一次,
+	// durationSecs 传 0:这条路径查的是"这首歌属于哪张专辑",预取时还没有真实播放时长。
 	ne, cached := neteaseCachedLookup(artist, title, album)
 	if !cached {
 		ne = neteaseLookup(context.Background(), artist, title, album, 0)

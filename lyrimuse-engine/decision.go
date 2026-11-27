@@ -91,6 +91,12 @@ type lyricsDecision struct {
 	// 手动搜索 CLI 在 buildLyricsDecision **之后**填(跟 SourcesSkipped 同一个位置、
 	// 同一个理由:不给这个函数再加参数)。
 	QueriesTried []lyricQueryRecord `json:"queries_tried,omitempty"`
+	// BorrowsOff:这一轮里因来源在设置里关着而没做的借用,「源名:名目」(名目见 sourceborrow.go 的 sourceBorrow*),按字典序。
+	// 借的是来源的检索接口去认这是哪首歌、哪位歌手(标题反查、歌手名建议、按 ISRC 认录音),不是找歌词。关着的来源不进
+	// SourcesSkipped:那是冷却缺席的名单,记进去会招来补搜。
+	//
+	// 同样服从头注那条"只写不读"铁律:解析逻辑不许拿它当输入。
+	BorrowsOff []string `json:"borrows_off,omitempty"`
 	// ReusedFrom:这份歌词不是这条自己检索来的,是从另一条复用过来的,值是那条的完整 key。非空时 Path 是
 	// "cross-album-reuse"(另一张专辑下的同一段录音)或 "artist-alias-reuse"(KKBOX 的另一种歌手写法)。
 	//

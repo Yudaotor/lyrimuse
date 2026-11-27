@@ -141,7 +141,7 @@ var (
 
 // appleRecordingLocale:这条录音在 Apple 曲库里报的演唱语言。有 ISRC 按 ISRC 依次问 us、cn(先有的那个,一个 ISRC 挂着几个发行时
 // 按时长挑,同 pickISRCSong);只有目录 id 时在它所在的商店(目录锚点的链接,没有就 us)按 id 问,ISRC 也取回来(时长对得上才认)。
-// 只要 developer token;没问成不记结论。
+// 只要 developer token;没问成不记结论。Apple Music 在设置里关着时只读已有的结论、不问(lyricSourceBorrowAllowed)。
 func appleRecordingLocale(ctx context.Context, isrc, appleID string, durationSecs float64) (locale, idISRC string) {
 	key := "isrc:" + isrc
 	if isrc == "" {
@@ -153,6 +153,9 @@ func appleRecordingLocale(ctx context.Context, isrc, appleID string, durationSec
 		return v.locale, v.isrc
 	}
 	appleRecordingLocaleMu.Unlock()
+	if !lyricSourceBorrowAllowed(ctx, lyricSourceAppleMusic, sourceBorrowRecording) {
+		return "", ""
+	}
 	var facts appleRecordingFacts
 	answered := false
 	if isrc != "" {
@@ -331,7 +334,7 @@ var (
 )
 
 // appleMusicRecordingByISRC:ISRC 在 storefront(小写,如 jp)这个商店的 Apple Music 曲库里对应的曲名和署名(pickISRCSong)。
-// 只要 developer token。没问成返回零值、不记结论。
+// 只要 developer token。没问成返回零值、不记结论。Apple Music 在设置里关着时只读已有的结论、不问(lyricSourceBorrowAllowed)。
 func appleMusicRecordingByISRC(ctx context.Context, isrc, storefront string, durationSecs float64) originRecording {
 	key := isrc + "|" + storefront
 	appleMusicISRCMu.Lock()
@@ -340,6 +343,9 @@ func appleMusicRecordingByISRC(ctx context.Context, isrc, storefront string, dur
 		return v
 	}
 	appleMusicISRCMu.Unlock()
+	if !lyricSourceBorrowAllowed(ctx, lyricSourceAppleMusic, sourceBorrowRecording) {
+		return originRecording{}
+	}
 	devToken := applemusicEnsureDeveloperToken(ctx)
 	if devToken == "" {
 		return originRecording{}

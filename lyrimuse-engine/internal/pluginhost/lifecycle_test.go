@@ -305,16 +305,29 @@ func TestShutdownCancelsCallsBeforeAnswering(t *testing.T) {
 	second := h.search("hang")
 	shutdown := h.request("shutdown", nil)
 	rejected := h.search("fetch")
-	seen := map[int]int{}
-	for len(seen) < 3 {
+	// 四条应答按 id 收齐。补发的那次调用什么时候被读到取决于这一头什么时候写完:它的应答排在 shutdown 的应答前后都对,
+	// 别按到达的先后数它。
+	codes, arrived := map[int]int{}, map[int]int{}
+	var shutdownReply message
+	for len(codes) < 4 {
 		msg := h.next()
+		id := idOf(msg)
 		e, _ := msg["error"].(message)
 		code, _ := e["code"].(float64)
-		seen[idOf(msg)] = int(code)
+		codes[id], arrived[id] = int(code), len(arrived)
+		if id == shutdown {
+			shutdownReply = msg
+		}
 	}
-	// 收到 shutdown 之后不接新调用;在途的两个按取消应答,都排在 shutdown 的应答之前。
-	wantValue(t, seen, map[int]int{first: codeCancelled, second: codeCancelled, rejected: codeInvalidState})
-	wantValue(t, h.result(shutdown), any(nil))
+	// 收到 shutdown 之后不接新调用;在途的两个按取消应答;shutdown 自己成功,结果是 null。
+	wantValue(t, codes, map[int]int{first: codeCancelled, second: codeCancelled, rejected: codeInvalidState, shutdown: 0})
+	if result, answered := shutdownReply["result"]; !answered || result != nil {
+		t.Fatalf("shutdown should succeed with a null result, got %v", shutdownReply)
+	}
+	// 在途的两个都排在 shutdown 的应答之前。
+	if arrived[shutdown] < arrived[first] || arrived[shutdown] < arrived[second] {
+		t.Fatalf("shutdown was answered before a call in flight: arrival order %v", arrived)
+	}
 	wantFailure(t, h.failure(h.request("shutdown", nil)), codeInvalidState, "state", "shuttingDown")
 	h.notify("exit", nil)
 	wantValue(t, h.waitExit(), exitAfterShutdown)

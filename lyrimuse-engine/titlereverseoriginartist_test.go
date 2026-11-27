@@ -97,7 +97,8 @@ func TestTrustedRecordingISRCFallsBackToDeezer(t *testing.T) {
 func TestTitleReverseOriginArtistRound(t *testing.T) {
 	saved := features()
 	t.Cleanup(func() { setFeatures(saved) })
-	featuresRef().LyricsSources = map[string]bool{"lrclib": true}
+	// Apple Music 开着:原产地署名按 ISRC 问的是它的曲库(这里没连账号,它自己那一路不发请求)。
+	featuresRef().LyricsSources = map[string]bool{"lrclib": true, "applemusic": true}
 	var mu sync.Mutex
 	withTestDevToken(t)
 	resetOriginTitleState(t)

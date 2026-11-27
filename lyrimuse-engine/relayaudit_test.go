@@ -316,7 +316,7 @@ func TestQQArtistCanonicalNameRetriesAfterFailure(t *testing.T) {
 		qqArtistNameCache, qqArtistNameRetryAt = savedCache, savedRetry
 		qqArtistNameMu.Unlock()
 	})
-	if got := cachedQQArtistCanonicalName("Some Singer"); got != "" {
+	if got := cachedQQArtistCanonicalName(context.Background(), "Some Singer"); got != "" {
 		t.Fatalf("没问成返回空: %q", got)
 	}
 	qqArtistNameMu.Lock()
@@ -339,7 +339,7 @@ func TestQQArtistCanonicalNameRetriesAfterFailure(t *testing.T) {
 	setSharedHostGuard(newHostGuard(time.Now))
 	setSharedLyricSourceBreaker(newLyricSourceBreaker(time.Now))
 	before := total()
-	cachedQQArtistCanonicalName("Some Singer")
+	cachedQQArtistCanonicalName(context.Background(), "Some Singer")
 	if total() != before {
 		t.Error("重试时刻之前不再问")
 	}
