@@ -388,18 +388,25 @@ func runSettingsAuditContracts() {
                 && sourceHas(controlCell, "ViewThatFits(in: .horizontal) {\nHStack(spacing: 6) {\nlabel(fits: true)")
                 && sourceHas(controlCell, "Text(title).font(.system(size: 12.5)).lineLimit(1).fixedSize()"), true,
                 "面板行 / 控件小格: 名字跟控件排不下一行时控件换到名字下面,不截名字")
-    let toolbarLabel = sourceBody("private var summaryView: some View {", in: app("UI/EditorToolbarButtonLabel.swift"))
+    let toolbarLabel = sourceBody("private func summaryView(_ summary: String) -> some View {", in: app("UI/EditorToolbarButtonLabel.swift"))
     expectEqual(sourceHas(toolbarLabel, "let candidates = EditorToolbarSummary.candidates(summary)\nreturn ViewThatFits(in: .horizontal) {")
                 && sourceHas(toolbarLabel, "summaryLine(candidates[index]).fixedSize()")
                 && sourceHas(toolbarLabel, "hideBelow: Self.allowsTailTruncation(summary) ? EditorToolbarSummarySlot.hideBelow : .infinity"), true,
                 "编辑台工具栏摘要: 整句、少掉末尾的值几档逐个试,都放不下就整截藏掉,只有放不全的长名字才截断(04 章决策 87)")
     let toolbarLabelFile = app("UI/EditorToolbarButtonLabel.swift")
     let heldSummary = sourceBody("struct EditorToolbarHeldSummary<Content: View>: View {", in: toolbarLabelFile)
-    expectEqual(sourceHas(heldSummary, "let shown = hold.shown(live: summary)\ncontent(shown)")
+    expectEqual(sourceHas(heldSummary, "let measured = hold.measured(live: summary)\ncontent(measured)")
                 && sourceHas(heldSummary, ".onChange(of: holding, initial: true) { _, now in hold.update(holding: now, live: summary) }")
-                && sourceHas(heldSummary, ".editorToolbarSummarySlack(shown)")
+                && sourceHas(heldSummary, ".editorToolbarSummarySlack(measured)")
                 && sourceHas(toolbarLabelFile, "private extension View {\n/// 告诉 `EditorToolbarContentWidthRow`"), true,
-                "编辑台工具栏摘要停住: 包装层画的、分宽量的都是停住的那一句,量宽的布局值只能经它挂(04 章决策 101)")
+                "编辑台工具栏摘要停住: 包装层交给标签占宽的、分宽量的都是停住的那一句,量宽的布局值只能经它挂(04 章决策 101)")
+    let labelBody = sourceBody("struct EditorToolbarButtonLabel: View {", in: toolbarLabelFile)
+    let summarySlot = sourceBody("private var summarySlot: some View {", in: toolbarLabelFile)
+    expectEqual(sourceHas(labelBody, "summarySlot\n.clipped()\n.layoutPriority(-1)")
+                && sourceHas(summarySlot, "if let measuredSummary, measuredSummary != summary {\nsummaryFrame(summaryView(measuredSummary))\n.hidden()\n.overlay(alignment: .leading) {\nsummaryLine(summary)\n.frame(maxWidth: .infinity, alignment: .leading)")
+                && sourceHas(summarySlot, "} else {\nsummaryFrame(summaryView(summary))")
+                && sourceHas(labelBody, ".help(title + \" · \" + (detail ?? summary))"), true,
+                "编辑台工具栏摘要: 浮层开着时按停住的那句占宽、藏着,上面画现值(放不下尾部截断、不藏),按钮上的字当场换、宽度不变(04 章决策 119)")
     let heldHosts: [(name: String, source: String, holding: String, rows: Int)] = [
         ("悬浮歌词", app("UI/OverlayEditorStage.swift"), "popover != nil", 2),
         ("灵动岛", app("UI/NotchEditorStage.swift"), "popover != nil", 2),
@@ -412,8 +419,10 @@ func runSettingsAuditContracts() {
                 "编辑台工具栏摘要停住: 按内容分宽的工具栏都要接上 EditorToolbarHeldSummary,新加一段就补进下面的名单(04 章决策 101)")
     for host in heldHosts {
         expectEqual(sourceHas(host.source, "EditorToolbarHeldSummary(summary:")
+                    && sourceHas(host.source, ".measuring(measured)")
+                    && !host.source.contains("withSummary(")
                     && host.source.components(separatedBy: ".environment(\\.editorToolbarHoldsSummaries, \(host.holding))").count - 1 == host.rows,
-                    true, "编辑台工具栏摘要停住: \(host.name)工具栏按钮包在 EditorToolbarHeldSummary 里,每行按有没有浮层开着设停住(04 章决策 101)")
+                    true, "编辑台工具栏摘要停住: \(host.name)工具栏按钮包在 EditorToolbarHeldSummary 里,标签按停住那句量宽、画现值,每行按有没有浮层开着设停住(04 章决策 101、119)")
     }
     expectEqual(sourceHas(toolbarLabelFile, "min(textWidth(text) - summaryFloor, summaryWidth)")
                 && sourceHas(toolbarLabelFile, "let full = summaryLineWidth(summary)")

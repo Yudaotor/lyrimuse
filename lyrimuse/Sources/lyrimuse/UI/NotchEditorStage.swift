@@ -491,13 +491,14 @@ struct NotchEditorStage: View {
     private func toolbarButton(
         icon: String, title: String, summary: String, detail: String? = nil, target: StagePopover
     ) -> some View {
-        // 浮层开着时摘要停住(`EditorToolbarHeldSummary`),浮层里改字号、开关时这一行不重排、浮层不挪。
-        EditorToolbarHeldSummary(summary: summary) { summary in
+        // 浮层开着时摘要量宽停住(`EditorToolbarHeldSummary`),浮层里改字号、开关时这一行不重排、浮层不挪,按钮上的字照常换。
+        EditorToolbarHeldSummary(summary: summary) { measured in
             Button {
                 openToolbarPopover(target)
             } label: {
                 // 两行都按内容分宽,标签报文字本身的宽(`EditorToolbarContentWidthRow`)。
                 EditorToolbarButtonLabel(icon: icon, title: title, summary: summary, detail: detail, fitsContent: true)
+                    .measuring(measured)
             }
             .editorToolbarButtonStyle()
             .popover(isPresented: popoverBinding(target), arrowEdge: .top) {

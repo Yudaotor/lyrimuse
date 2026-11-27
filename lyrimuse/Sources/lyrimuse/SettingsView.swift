@@ -3424,15 +3424,15 @@ private struct AppearanceSettingsTab: View {
     /// 不让系统翻下来(同另外几段编辑台,04 章决策 34、61)。
     private func lyricsWindowToolbarButton(_ item: LyricsWindowToolbarItem) -> some View {
         let label = lyricsWindowToolbarLabel(item)
-        // 浮层开着时摘要停住(`EditorToolbarHeldSummary`),同悬浮歌词、灵动岛编辑台。
-        return EditorToolbarHeldSummary(summary: label.summary) { summary in
+        // 浮层开着时摘要量宽停住(`EditorToolbarHeldSummary`),按钮上的字照常换,同悬浮歌词、灵动岛编辑台。
+        return EditorToolbarHeldSummary(summary: label.summary) { measured in
             Button {
                 let probe = Self.lyricsWindowToolbarFirstRow.contains(item) ? lyricsWindowRow1Probe : lyricsWindowRow2Probe
                 lyricsWindowPopoverMaxHeight = probe.popoverHeightLimit()
                 lyricsWindowPopoverMaxWidth = probe.popoverMaxWidth()
                 lyricsWindowPopover = item
             } label: {
-                label.withSummary(summary)
+                label.measuring(measured)
             }
             .editorToolbarButtonStyle()
             .popover(isPresented: Binding(

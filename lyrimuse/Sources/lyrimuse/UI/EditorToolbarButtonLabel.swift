@@ -22,6 +22,9 @@ struct EditorToolbarButtonLabel: View {
     /// 按内容分宽的那一行(`EditorToolbarContentWidthRow`)用:摘要的理想宽度就是文字本身的宽(上限仍是 `summaryWidth`),
     /// 那一行据此给每颗量宽。等分的行不传,理由见 `summaryWidth`。
     var fitsContent = false
+    /// 这颗按钮量宽用的那一句(`EditorToolbarHeldSummary` 给):跟 `summary` 不同时,摘要那一截按它占宽,
+    /// 上面画 `summary`,放不下时尾部截断。不给就按 `summary` 量。
+    var measuredSummary: String?
 
     /// 图标那一格的宽度 —— **定宽,而且必须定宽**:这批图标的本征宽度在 13~15pt 之间不等,
     /// 不定宽的话同一列胶囊的标题起笔前后差 2.5pt。
@@ -52,8 +55,7 @@ struct EditorToolbarButtonLabel: View {
             Text(title)
                 .lineLimit(1)
             if beta { SettingsBetaBadge() }
-            summaryView
-                .frame(idealWidth: fitsContent ? nil : Self.summaryWidth, maxWidth: Self.summaryWidth, alignment: .leading)
+            summarySlot
                 .clipped()
                 .layoutPriority(-1)
         }
@@ -65,7 +67,7 @@ struct EditorToolbarButtonLabel: View {
     /// 「 · 」分开的值、末尾加「…」;连第一个值都放不下就整截藏掉,只剩图标和标题。只有第一个值本身比摘要上限还长
     /// (用户自选的长字体名、长主题名,任何宽度下都放不全)才照旧按尾部截断。挑哪一档靠 `ViewThatFits` 比各档的
     /// 理想宽度,第一档是整句,所以按内容分宽那一行量到的理想宽度不变。见 04 章决策 87。
-    private var summaryView: some View {
+    private func summaryView(_ summary: String) -> some View {
         let candidates = EditorToolbarSummary.candidates(summary)
         return ViewThatFits(in: .horizontal) {
             ForEach(candidates.indices, id: \.self) { index in
@@ -76,6 +78,27 @@ struct EditorToolbarButtonLabel: View {
             ) {
                 summaryLine(EditorToolbarSummary.parts(summary)[0])
             }
+        }
+    }
+
+    private func summaryFrame(_ content: some View) -> some View {
+        content.frame(idealWidth: fitsContent ? nil : Self.summaryWidth, maxWidth: Self.summaryWidth, alignment: .leading)
+    }
+
+    /// 量宽的那一句跟现值不同时(浮层开着、浮层里改了设置):占宽的是量宽那一句(藏着),现值画在它上面、用满这一截,
+    /// 这一行的分宽和挂在按钮上的浮层不动,按钮上的字当场换(04 章决策 119)。现值比这一截长时尾部截断、不整截藏掉:
+    /// 藏掉的话浮层里一改,按钮上的摘要反而没了。别把现值直接交给 `summaryView` 去占宽:那样按钮跟着变宽、整行重新分宽。
+    @ViewBuilder
+    private var summarySlot: some View {
+        if let measuredSummary, measuredSummary != summary {
+            summaryFrame(summaryView(measuredSummary))
+                .hidden()
+                .overlay(alignment: .leading) {
+                    summaryLine(summary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+        } else {
+            summaryFrame(summaryView(summary))
         }
     }
 
@@ -92,10 +115,10 @@ struct EditorToolbarButtonLabel: View {
 }
 
 extension EditorToolbarButtonLabel {
-    /// 同一颗按钮换一句摘要(`EditorToolbarHeldSummary` 停住的那句)。
-    func withSummary(_ summary: String) -> Self {
+    /// 同一颗按钮按另一句摘要量宽(`EditorToolbarHeldSummary` 停住的那句),画的仍是 `summary`。
+    func measuring(_ measuredSummary: String) -> Self {
         var label = self
-        label.summary = summary
+        label.measuredSummary = measuredSummary
         return label
     }
 
@@ -215,16 +238,17 @@ extension EditorToolbarButtonLabel {
 }
 
 private extension View {
-    /// 告诉 `EditorToolbarContentWidthRow` 这颗的摘要能让多少宽。只给 `EditorToolbarHeldSummary` 用:分宽量的必须是画出来的那一句。
+    /// 告诉 `EditorToolbarContentWidthRow` 这颗的摘要能让多少宽。只给 `EditorToolbarHeldSummary` 用:分宽量的必须是标签占宽的那一句。
     func editorToolbarSummarySlack(_ summary: String) -> some View {
         layoutValue(key: EditorToolbarSummarySlack.self, value: EditorToolbarButtonLabel.summarySlack(summary))
             .layoutValue(key: EditorToolbarSummarySteps.self, value: EditorToolbarButtonLabel.summarySteps(summary))
     }
 }
 
-/// `EditorToolbarContentWidthRow` 里的一颗按钮:`content` 拿到的摘要在浮层开着(`editorToolbarHoldsSummaries`)时停在打开那一刻,
-/// 关掉再换成现值,这一行的分宽和挂在按钮上的浮层就不随浮层里改的设置挪位。分宽要读的布局值也挂在这一层,跟画出来的是同一句。
-/// 这一行的按钮都要包在这里,宿主在工具栏外面按「有没有浮层开着」设 `editorToolbarHoldsSummaries`。见 04 章决策 101。
+/// `EditorToolbarContentWidthRow` 里的一颗按钮:`content` 拿到的是量宽用的那一句,浮层开着(`editorToolbarHoldsSummaries`)时
+/// 停在打开那一刻,关掉再换成现值,这一行的分宽和挂在按钮上的浮层就不随浮层里改的设置挪位。宿主把它交给标签的 `measuredSummary`,
+/// 标签上画的仍是现值。分宽要读的布局值也挂在这一层,跟标签占宽的是同一句。
+/// 这一行的按钮都要包在这里,宿主在工具栏外面按「有没有浮层开着」设 `editorToolbarHoldsSummaries`。见 04 章决策 101、119。
 struct EditorToolbarHeldSummary<Content: View>: View {
     let summary: String
     @ViewBuilder let content: (String) -> Content
@@ -233,10 +257,10 @@ struct EditorToolbarHeldSummary<Content: View>: View {
     @State private var hold = EditorToolbarSummaryHold()
 
     var body: some View {
-        let shown = hold.shown(live: summary)
-        content(shown)
+        let measured = hold.measured(live: summary)
+        content(measured)
             .onChange(of: holding, initial: true) { _, now in hold.update(holding: now, live: summary) }
-            .editorToolbarSummarySlack(shown)
+            .editorToolbarSummarySlack(measured)
     }
 }
 
@@ -245,7 +269,7 @@ private struct EditorToolbarHoldsSummariesKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// 编辑台有浮层开着:工具栏按钮的摘要先不跟着设置变(`EditorToolbarHeldSummary`)。
+    /// 编辑台有浮层开着:工具栏按钮的摘要量宽先不跟着设置变(`EditorToolbarHeldSummary`),画的照常是现值。
     var editorToolbarHoldsSummaries: Bool {
         get { self[EditorToolbarHoldsSummariesKey.self] }
         set { self[EditorToolbarHoldsSummariesKey.self] = newValue }

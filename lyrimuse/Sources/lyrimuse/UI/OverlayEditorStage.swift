@@ -544,8 +544,9 @@ struct OverlayEditorStage: View {
     private func toolbarButton(
         icon: String, title: String, summary: String, detail: String? = nil, target: StagePopover
     ) -> some View {
-        // 浮层开着时摘要停住(`EditorToolbarHeldSummary`),拖「文字不透明度」这类改摘要的控件时这一行不重排、浮层不挪。
-        EditorToolbarHeldSummary(summary: summary) { summary in
+        // 浮层开着时摘要量宽停住(`EditorToolbarHeldSummary`),拖「文字不透明度」这类改摘要的控件时这一行不重排、浮层不挪,
+        // 按钮上的字照常换。
+        EditorToolbarHeldSummary(summary: summary) { measured in
             Button {
                 popoverMaxHeight = stageTopProbe.popoverHeightLimit(rowOffset: Self.rowOffsetAboveStage(target))
                 popoverMaxWidth = stageTopProbe.popoverMaxWidth()
@@ -554,6 +555,7 @@ struct OverlayEditorStage: View {
             } label: {
                 // 两行都按内容分宽,标签报文字本身的宽(`EditorToolbarContentWidthRow`)。
                 EditorToolbarButtonLabel(icon: icon, title: title, summary: summary, detail: detail, fitsContent: true)
+                    .measuring(measured)
             }
             .editorToolbarButtonStyle()
             .popover(isPresented: popoverBinding(target), arrowEdge: .top) {
