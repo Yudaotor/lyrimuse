@@ -18,16 +18,19 @@ var petitParitySource = providerParitySource{
 	},
 	reset: func(t *testing.T) {
 		petitMu.Lock()
-		saved := petitCache
-		petitCache = newLyricResultCache[petitResult]()
+		saved, savedNone := petitCache, petitNoneCache
+		petitCache, petitNoneCache = newLyricResultCache[petitResult](), newTTLCache[petitResult](petitNoneTTL, 1024)
 		petitMu.Unlock()
 		savedIdx := petitClientIdx.Load()
 		petitClientIdx.Store(0)
+		savedFailure := petitLastFailureNow()
+		petitSetLastFailure("")
 		t.Cleanup(func() {
 			petitMu.Lock()
-			petitCache = saved
+			petitCache, petitNoneCache = saved, savedNone
 			petitMu.Unlock()
 			petitClientIdx.Store(savedIdx)
+			petitSetLastFailure(savedFailure)
 		})
 	},
 	cacheKeys: func() []string {
@@ -200,8 +203,8 @@ func TestPetitProviderMatchesHandwrittenRound(t *testing.T) {
 			name: "同一首连问两轮:第二轮读进程内缓存", rounds: 2, artist: artist, title: title, album: album, durationSecs: 207,
 			handle: hit, wantRequests: 1, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if len(o.cached) != 1 || o.cached[0] != "Ayumu Imazu|結び|結び|207" {
-					t.Errorf("进程内缓存的键应带歌手、歌名、专辑和取整的时长:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "Ayumu Imazu|結び|結び|1" {
+					t.Errorf("进程内缓存的键应带歌手、歌名、专辑和时长知不知道:%v", o.cached)
 				}
 			},
 		},
@@ -222,7 +225,7 @@ func TestPetitProviderMatchesHandwrittenRound(t *testing.T) {
 			},
 		},
 		{
-			// 它的请求是 POST、不在出站闸认的只读 POST 里(guardReadOnlyPOST),429 不触发后台暂停,也不换客户端。
+			// 429 不算这组客户端坏了,不换客户端。
 			name: "吃到 429:什么都不给,不换客户端", artist: artist, title: title, album: album, durationSecs: 207,
 			handle: func(parityRequest) parityReply { return parityStatus(http.StatusTooManyRequests) }, wantRequests: 1,
 			check: func(t *testing.T, o providerParityOutcome) {

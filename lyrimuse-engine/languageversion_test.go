@@ -273,3 +273,43 @@ func termPoints(terms []scoreTerm, kind string) int {
 	}
 	return 0
 }
+
+// 拉丁字母的语种缩写按整词认(TAEYANG《Ringa Linga》韩文原版配上 PetitLyrics、网易云、酷我的《RINGA LINGA (JPN Ver.)》日文版):
+// jpn / chn 单独一个词就算,jp / kr / kor / cn / eng 要紧跟 ver / version;子串、别处的同形词不算。
+func TestLanguageVersionAbbreviations(t *testing.T) {
+	for _, c := range []struct {
+		title, want string
+	}{
+		{"RINGA LINGA (JPN Ver.)", languageVersionTagJapanese},
+		{"Stupid Liar(JPN)", languageVersionTagJapanese},
+		{"Lovesick Girls (JP Ver.)", languageVersionTagJapanese},
+		{"SOBER (KR Ver.|BIGBANG JAPAN DOME TOUR 2017 -LAST DANCE-)", languageVersionTagKorean},
+		{"WE LIKE 2 PARTY (KR Version|BIGBANG JAPAN DOME TOUR 2017 -LAST DANCE- : THE FINAL)", languageVersionTagKorean},
+		{"Song (Kor Ver.)", languageVersionTagKorean},
+		{"Song (Eng Ver.)", languageVersionTagEnglish},
+		{"Song (CN Ver.)", languageVersionTagMandarin},
+		{"Song (CHN)", languageVersionTagMandarin},
+		{"Song - JPN ver.", languageVersionTagJapanese},
+		{"Song (feat. JP Cooper)", ""},
+		{"Song (feat. Mc Lele JP)", ""},
+		{"Song (En Vivo)", ""},
+		{"Song (Új kor)", ""},
+		{"Song (Eng)", ""},
+		{"Song (Japan Version)", ""},
+		{"Song (JPNX Ver.)", ""},
+		{"Song (BIGBANG JAPAN DOME TOUR 2017 -LAST DANCE-)", ""},
+	} {
+		if got := declaredLanguageVersion(c.title); got != c.want {
+			t.Errorf("declaredLanguageVersion(%q) = %q, want %q", c.title, got, c.want)
+		}
+	}
+	if !versionTagsMismatch("Ringa Linga", "Rise", "RINGA LINGA (JPN Ver.)", "RISE") {
+		t.Error("本地韩文原版、候选 JPN Ver.:版本不符")
+	}
+	if versionTagsMismatch("RINGA LINGA (JPN Ver.)", "RISE", "RINGA LINGA (Japanese Ver.)", "RISE") {
+		t.Error("JPN Ver. 跟 Japanese Ver. 是同一个声明")
+	}
+	if !versionTagsRejected("Ringa Linga", "Rise", 227.0, "RINGA LINGA (JPN Ver.)", "RISE", 228.572) {
+		t.Error("同专辑、时长差 0.7% 也证明不了是同一次录音:语种版本不在豁免里")
+	}
+}

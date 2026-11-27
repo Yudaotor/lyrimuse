@@ -3262,7 +3262,7 @@ var languageVersionTagSet = map[string]bool{
 // languageVersionTagOfSegment 判一段括号/破折号尾段声明的语种版本,返回规范键或空串。
 // "(國)"/"(粵)" 这种 Apple 用的单字缩写只认**整段就是这一个字**——按子串认会把「(国际版)」
 // 「(中国之星现场)」全打成国语。整词形态(粤语/国语/cantonese/mandarin,含"粤语版"这类带尾巴的)
-// 按子串认,normLoose 已折繁简、折大小写。
+// 按子串认,normLoose 已折繁简、折大小写。拉丁字母的缩写(「JPN Ver.」「KR Ver.」)按整词认,见 languageVersionAbbrevTag。
 func languageVersionTagOfSegment(seg string) string {
 	n := normLoose(seg)
 	switch n {
@@ -3288,6 +3288,29 @@ func languageVersionTagOfSegment(seg string) string {
 		return languageVersionTagJapanese
 	case strings.Contains(n, "韩语") || strings.Contains(n, "韩文") || strings.Contains(n, "korean"):
 		return languageVersionTagKorean
+	}
+	return languageVersionAbbrevTag(versionTagTokens(seg))
+}
+
+// languageVersionAbbrevs:单独一个词就算语种声明的缩写。languageVersionVerAbbrevs:后面紧跟 ver / version 才算的缩写 ——
+// 它们太短、在别处另有意思(「feat. JP Cooper」、匈牙利语的 kor、英文缩写 eng)。都不按子串认。见 09 章决策 477。
+var (
+	languageVersionAbbrevs    = map[string]string{"jpn": languageVersionTagJapanese, "chn": languageVersionTagMandarin}
+	languageVersionVerAbbrevs = map[string]string{
+		"jp": languageVersionTagJapanese, "kr": languageVersionTagKorean, "kor": languageVersionTagKorean,
+		"cn": languageVersionTagMandarin, "eng": languageVersionTagEnglish,
+	}
+)
+
+// languageVersionAbbrevTag:一段的词(versionTagTokens)里写的语种缩写,返回规范键或空串。
+func languageVersionAbbrevTag(toks []string) string {
+	for i, tok := range toks {
+		if lang, ok := languageVersionAbbrevs[tok]; ok {
+			return lang
+		}
+		if lang, ok := languageVersionVerAbbrevs[tok]; ok && i+1 < len(toks) && (toks[i+1] == "ver" || toks[i+1] == "version") {
+			return lang
+		}
 	}
 	return ""
 }

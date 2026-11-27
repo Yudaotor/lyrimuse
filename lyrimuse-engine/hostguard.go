@@ -296,7 +296,8 @@ func guardApplies(req *http.Request) bool {
 //     lyric_download 回拒绝时调的 reportEndpointRejected 也只有过闸才拦得住下一次);
 //   - 网易云的 eapi(neteasefallback.go 把 /eapi/ 路径改写成加密表单 POST);
 //   - Deezer 的 GraphQL(pipe.deezer.com/api);
-//   - YouTube Music 的 InnerTube(/youtubei/v1/,lyricfind 的全部请求)。
+//   - YouTube Music 的 InnerTube(/youtubei/v1/,lyricfind 的全部请求);
+//   - PetitLyrics 的 GetPetitLyricsData.php(三台主机,petitlyrics.go 的全部请求)。
 //
 // 上送类 POST 不在这里,理由见文件头注。
 func guardReadOnlyPOST(req *http.Request) bool {
@@ -313,6 +314,8 @@ func guardReadOnlyPOST(req *http.Request) bool {
 		return path == "/api"
 	case host == "music.youtube.com" || host == "www.youtube.com" || host == "youtubei.googleapis.com":
 		return strings.HasPrefix(path, "/youtubei/v1/")
+	case host == "p1.petitlyrics.com" || host == "p0.petitlyrics.com" || host == "on.petitlyrics.com":
+		return path == "/api/GetPetitLyricsData.php"
 	}
 	return false
 }

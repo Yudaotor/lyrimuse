@@ -88,6 +88,12 @@ enum LyricSourceFailureReason {
         case "amll_rejected":
             // amll-ttml-db 的镜像、AMLL 官方接口或索引下载回了 401 / 403 / 451(库里没有是 404,不会报到这里),之后任何一处正常答了引擎就清掉(引擎 amllReportRejected)。
             return L10n.t("AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词")
+        case "petitlyrics_rejected":
+            // PetitLyrics 回了 401 / 403 / 451 或应答里的错误码(查无是正常应答,不会报到这里),之后任何一次正常答了引擎就清掉(引擎 petitReportRejected)。
+            return L10n.t("PetitLyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "petitlyrics_endpoint_changed":
+            // 借来的几组客户端编号全被作废,或应答解不开、没有状态码:都要跟着改引擎 petitlyrics.go 才好,不是这首没词。
+            return L10n.t("PetitLyrics 不再接受内置的访问编号或返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
         // 下面四个是传输层通用代码(引擎侧 sourcebreaker.go 最后一节的
         // classifyLyricSourceTransportFailure + searchcli.go 派生的 upstream_unreachable),任何源都
         // 可能出现,含义是"这一轮该源一个 HTTP 响应都没拿到 / 根本没法查"——跟"曲库里确实

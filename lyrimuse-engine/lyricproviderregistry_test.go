@@ -611,18 +611,19 @@ var lyricSourceFailureProbes = map[string]struct {
 	get func() string
 	set func(string)
 }{
-	lyricSourceNetease:    {neteaseLastFailureReasonNow, neteaseSetLastFailureReason},
-	lyricSourceQQ:         {qqLastFailureReasonNow, qqSetLastFailureReason},
-	lyricSourceLyricFind:  {ytmusicLastFailureReasonNow, ytmusicSetLastFailureReason},
-	lyricSourceDeezer:     {deezerLastFailureReasonNow, deezerSetLastFailureReason},
-	lyricSourceAppleMusic: {applemusicLastFailureReasonNow, applemusicSetLastFailureReason},
-	lyricSourceSoda:       {sodaLastFailureReasonNow, sodaSetLastFailureReason},
-	lyricSourceZing:       {zingLastFailureReasonNow, zingSetLastFailureReason},
-	lyricSourceLRCLIB:     {lrclibLastFailureNow, lrclibSetLastFailure},
-	lyricSourceKugou:      {kugouLastFailureNow, kugouSetLastFailure},
-	lyricSourceKuwo:       {kuwoLastFailureNow, kuwoSetLastFailure},
-	lyricSourceMigu:       {miguLastFailureNow, miguSetLastFailure},
-	lyricSourceAMLL:       {amllLastFailureNow, amllSetLastFailure},
+	lyricSourceNetease:     {neteaseLastFailureReasonNow, neteaseSetLastFailureReason},
+	lyricSourceQQ:          {qqLastFailureReasonNow, qqSetLastFailureReason},
+	lyricSourceLyricFind:   {ytmusicLastFailureReasonNow, ytmusicSetLastFailureReason},
+	lyricSourceDeezer:      {deezerLastFailureReasonNow, deezerSetLastFailureReason},
+	lyricSourceAppleMusic:  {applemusicLastFailureReasonNow, applemusicSetLastFailureReason},
+	lyricSourceSoda:        {sodaLastFailureReasonNow, sodaSetLastFailureReason},
+	lyricSourceZing:        {zingLastFailureReasonNow, zingSetLastFailureReason},
+	lyricSourceLRCLIB:      {lrclibLastFailureNow, lrclibSetLastFailure},
+	lyricSourceKugou:       {kugouLastFailureNow, kugouSetLastFailure},
+	lyricSourceKuwo:        {kuwoLastFailureNow, kuwoSetLastFailure},
+	lyricSourceMigu:        {miguLastFailureNow, miguSetLastFailure},
+	lyricSourceAMLL:        {amllLastFailureNow, amllSetLastFailure},
+	lyricSourcePetitLyrics: {petitLastFailureNow, petitSetLastFailure},
 }
 
 // clearLyricSourceFailuresForTest 把各源的失败原因和网易云的「成功过」标记清掉,测试结束时还原。

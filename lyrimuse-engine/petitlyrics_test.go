@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 // petitWord 的测试写法:{起点, 终点, 字}。
@@ -54,13 +55,26 @@ var petitTestSync = petitTestWSY(
 	petitChars(13000, 200, "通りに"),
 )
 
-// withPetitFake:withKugouFakeReq 加上把轮换位置归零(用例之间不互相影响)。
+// withPetitFake:withKugouFakeReq 加上把轮换位置归零、查无缓存和失败原因换成空的(用例之间不互相影响)。
 func withPetitFake(t *testing.T, handle func(r *http.Request, target string) (int, string)) *kgFake {
 	t.Helper()
 	saved := petitClientIdx.Load()
 	petitClientIdx.Store(0)
-	t.Cleanup(func() { petitClientIdx.Store(saved) })
-	return withKugouFakeReq(t, handle)
+	savedNone := petitNoneCache
+	petitNoneCache = newTTLCache[petitResult](petitNoneTTL, 1024)
+	savedFailure := petitLastFailureNow()
+	petitSetLastFailure("")
+	t.Cleanup(func() {
+		petitClientIdx.Store(saved)
+		petitNoneCache = savedNone
+		petitSetLastFailure(savedFailure)
+	})
+	f := withKugouFakeReq(t, handle)
+	// 它的请求过出站闸(guardReadOnlyPOST):令牌给足,用例里连着发的请求不排队。
+	g := newHostGuard(time.Now)
+	g.rateFor = func(string) hostRate { return hostRate{perSec: 1000, burst: 1000} }
+	setSharedHostGuard(g)
+	return f
 }
 
 func petitTestSong(id, title, artist, album string, durMs int, lyricsType, official, data string) string {

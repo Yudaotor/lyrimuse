@@ -42,6 +42,8 @@ type petitResult struct {
 	// durationSecs:这份歌词登记的曲长(毫秒精度),0 = 没给。
 	durationSecs float64
 	plainOnly    bool
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 const (
@@ -49,16 +51,18 @@ const (
 	petitSearchMax = 20
 	// petitMaxCandidatesToFetch:带逐字、过了闸的最多并发取几份。
 	petitMaxCandidatesToFetch = 3
-	// petitScoreDurationTolerance 跟别的源的时长闸(match.go 的 0.25)取同一个值。
-	petitScoreDurationTolerance = 0.25
 	// petitServerArtistMaxDiffSecs:歌手对不上、靠服务端按歌手过滤收下的那条,时长最多差几秒(petitServerArtistMatch)。
 	petitServerArtistMaxDiffSecs = 1.0
-	// petitMaxDurationDiffSecs:两边时长都知道时差多少秒就不是同一版,同 vibeMaxDurationDiffSecs。
+	// petitMaxDurationDiffSecs:两边时长都知道时差多少秒就不是同一版,同 vibeMaxDurationDiffSecs。比例那道是 sourceDurationFits,两道都要过。
 	petitMaxDurationDiffSecs = 8.0
 	// petitOfficialMaxDiffSecs:官方同步是对着它登记的那条录音做的,时长差过这个数就不是这一条录音,官方那份不再优先。
 	petitOfficialMaxDiffSecs = 1.0
 	// petitCoverWait:歌词取完之后封面还没回来时最多再等多久。封面跟取歌词并发,一般先到;等不到就不带封面,不拖慢歌词。
 	petitCoverWait = 1500 * time.Millisecond
+	// petitNoneTTL:没拿到词的结论留多久。代价是 PetitLyrics 这段时间里补了词最多晚这么久看到。
+	petitNoneTTL = 30 * time.Minute
+	// petitExactAlbumScore:albumScore 里「归一后逐字相同」那一档。
+	petitExactAlbumScore = 200
 
 	petitTypePlain = "1"
 	petitTypeLine  = "2"
@@ -85,6 +89,8 @@ var petitClientIdx atomic.Int32
 var (
 	petitMu    sync.Mutex
 	petitCache = newLyricResultCache[petitResult]()
+	// petitNoneCache:请求都问成了、没拿到词的结论(搜不到、都被闸拦下、取到的档都解不开),键同 petitCache。同 deezerNoneCache。
+	petitNoneCache = newTTLCache[petitResult](petitNoneTTL, 1024)
 )
 
 // petitProvider 把 petitLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
@@ -98,27 +104,47 @@ func (p petitProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv)
 }
 
 func petitLyric(ctx context.Context, artist, title, album string, durationSecs float64) petitResult {
-	if title == "" {
+	// 歌手为空(空白也算)不问:检索词只剩「只按歌名」一组,服务端按时长回一串同长的同名歌,能过闸的只剩三角。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return petitResult{}
 	}
 	artist, title, album = originalScriptQueryFields(ctx, artist, title, album)
-	// 带上时长:选候选要过时长闸,同名的不同剪辑(~durN 变体)不能共用一份结果。
-	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
+	key := petitCacheKey(artist, title, album, durationSecs)
 	petitMu.Lock()
-	if v, ok := petitCache.get(key); ok {
-		petitMu.Unlock()
+	v, ok := petitCache.get(key)
+	petitMu.Unlock()
+	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
-	petitMu.Unlock()
+	if v, ok := petitNoneCache.get(key); ok && sameAskedDuration(v.askedSecs, durationSecs) {
+		return v
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolvePetitLyric(ctx, artist, title, album, durationSecs)
-	if r.lyrics != "" && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	r.askedSecs = durationSecs
+	if r.lyrics != "" {
 		petitMu.Lock()
 		petitCache.put(key, r)
 		petitMu.Unlock()
+	} else {
+		petitNoneCache.put(key, r)
 	}
 	return r
+}
+
+// petitCacheKey:歌手|歌名|专辑,再加一位「本地时长知不知道」。时长决定挑哪几条(时长闸、时长分),不知道时长挑中的那份不能给
+// 之后知道时长的那一轮用;具体秒数不进键,读数抖动之外的差别由 sameAskedDuration 管。同 deezerCacheKey。
+func petitCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 // petitSong 是应答里一条歌词的元数据。数字字段按字符串收:没有值时是空串。
@@ -147,7 +173,7 @@ type petitResponse struct {
 	Songs  []petitSong `xml:"songs>song"`
 }
 
-// petitStatusError:应答的 status 不是成功;petitHTTPError:HTTP 不是 200。都算没问成。
+// petitStatusError:应答的 status 不是成功(空串 = 应答里没有 status);petitHTTPError:HTTP 不是 200。都算没问成。
 type petitStatusError string
 
 func (e petitStatusError) Error() string { return "petitlyrics status " + string(e) }
@@ -157,8 +183,10 @@ type petitHTTPError int
 func (e petitHTTPError) Error() string { return fmt.Sprintf("petitlyrics HTTP %d", int(e)) }
 
 // petitPost 用当前那组发一次;那组被作废、连不上或 5xx 时挪到下一组再发,每组至多一次。参数错、4xx、应答解不开不换(换了也一样)。
+// 三组都回「编号被作废」时报 petitlyrics_endpoint_changed。
 func petitPost(ctx context.Context, form neturl.Values) (petitResponse, error) {
 	var lastErr error
+	revoked := 0
 	for range petitClients {
 		i := int(petitClientIdx.Load()) % len(petitClients)
 		out, err := petitPostWith(ctx, petitClients[i], form)
@@ -166,16 +194,25 @@ func petitPost(ctx context.Context, form neturl.Values) (petitResponse, error) {
 			return out, err
 		}
 		lastErr = err
+		if errors.Is(err, petitStatusError(petitStatusUnknownClient)) {
+			revoked++
+		}
 		if petitClientIdx.CompareAndSwap(int32(i), int32((i+1)%len(petitClients))) {
 			log.Printf("petitlyrics: %s (%s) failed: %v; switching to %s", petitClients[i].host, petitClients[i].appID, err,
 				petitClients[(i+1)%len(petitClients)].host)
 		}
 	}
+	if revoked == len(petitClients) {
+		petitSetLastFailure(lyricFailureReasonPetitLyricsEndpointChanged)
+	}
 	return petitResponse{}, lastErr
 }
 
-// petitClientFailed:这个错是这一组的问题、换一组可能就好 —— 编号被作废、5xx、连接层失败。
+// petitClientFailed:这个错是这一组的问题、换一组可能就好 —— 编号被作废、5xx、连接层失败。空应答体、解不开的不换。
 func petitClientFailed(err error) bool {
+	if errors.Is(err, errLyricSourceEmptyAnswer) {
+		return false
+	}
 	var se petitStatusError
 	if errors.As(err, &se) {
 		return se == petitStatusUnknownClient
@@ -207,17 +244,38 @@ func petitPostWith(ctx context.Context, c petitClient, form neturl.Values) (peti
 		return petitResponse{}, err
 	}
 	defer resp.Body.Close()
+	if petitRejectedStatus(resp.StatusCode) {
+		petitReportRejected(req.URL)
+		return petitResponse{}, petitHTTPError(resp.StatusCode)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return petitResponse{}, petitHTTPError(resp.StatusCode)
 	}
-	var out petitResponse
-	if err := xml.NewDecoder(io.LimitReader(resp.Body, lyricSourceResponseMaxBytes)).Decode(&out); err != nil {
+	raw, err := readLyricSourceBody(req, resp, lyricSourceResponseMaxBytes)
+	if err != nil {
+		// 空应答体是网关整体拒收(readLyricSourceBody 已记进接口熔断);读到一半断了线是没问成。
+		if errors.Is(err, errLyricSourceEmptyAnswer) {
+			petitSetLastFailure(lyricFailureReasonPetitLyricsRejected)
+		}
 		return petitResponse{}, err
 	}
-	if out.Status != petitStatusOK {
-		return petitResponse{}, petitStatusError(out.Status)
+	var out petitResponse
+	if err := xml.Unmarshal(raw, &out); err != nil {
+		petitSetLastFailure(lyricFailureReasonPetitLyricsEndpointChanged)
+		return petitResponse{}, err
 	}
-	return out, nil
+	switch out.Status {
+	case petitStatusOK:
+		petitReportAccepted(req.URL)
+		return out, nil
+	case "":
+		petitSetLastFailure(lyricFailureReasonPetitLyricsEndpointChanged)
+	case petitStatusUnknownClient:
+		reportEndpointRejected(req.URL)
+	default:
+		petitReportRejected(req.URL)
+	}
+	return petitResponse{}, petitStatusError(out.Status)
 }
 
 // petitSearch 按歌名(和歌手)搜。时长交给服务端当参考:只按歌名搜时它能把同名的别的歌筛掉大半。
@@ -290,8 +348,9 @@ func petitAllLatin(s string) bool {
 }
 
 // petitBuildLyrics 把逐字那一档(base64 的 XML)拼成 LRC 和 YRC。行首取第一个字的起点;后一个字的起点早于前一个字的终点时把
-// 前一个截到后一个的起点(同 lxMusicWordsToYRC);连着的英文字母并成一个词;一行没有带时间的字时丢掉,只有空白的行在 LRC 里
-// 写成只有时间戳的一行(一句唱完、后面是间奏);行首早于上一行的丢掉。解不开时两个都是空串。纯函数,便于单测。
+// 前一个截到后一个的起点(同 lxMusicWordsToYRC);连着的英文字母并成一个词,标点并进相邻的字(petitMergePunct);一行没有带时间的
+// 字时丢掉,只有空白的行在 LRC 里写成只有时间戳的一行(一句唱完、后面是间奏);行首早于上一行的丢掉。解不开时两个都是空串。
+// 纯函数,便于单测。
 func petitBuildLyrics(data string) (lrc, yrc string) {
 	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(data))
 	if err != nil {
@@ -327,6 +386,7 @@ func petitBuildLyrics(data string) (lrc, yrc string) {
 			}
 			words = append(words, petitWord{start: start, end: end, text: w.Text})
 		}
+		words = petitMergePunct(words)
 		if len(words) == 0 || words[0].start < last {
 			continue
 		}
@@ -351,6 +411,69 @@ func petitBuildLyrics(data string) (lrc, yrc string) {
 	}
 	yrc, _ = yrcMergeWhitespaceTokens(strings.TrimSuffix(yb.String(), "\n"))
 	return lb.String(), yrc
+}
+
+// petitMergePunct:只有标点的字不单独占一段时间(逐字染色会在标点上停一下)。开括号、前引号和紧跟在空格后面的(「like, "Hey」
+// 里那个直引号)并进后一个字,起点提到它的起点;别的并进前一个字,终点延到它的终点;一行开头的(没有前一个字)和一行末尾的开括号
+// 没处并时照旧单独一个字。文字次序不变。
+// 见 09 章决策 477。
+func petitMergePunct(words []petitWord) []petitWord {
+	out := make([]petitWord, 0, len(words))
+	var lead *petitWord
+	for _, w := range words {
+		switch {
+		case !petitPunctOnly(w.text):
+			if lead != nil {
+				w.text, w.start = lead.text+w.text, lead.start
+				lead = nil
+			}
+			out = append(out, w)
+		case lead != nil:
+			lead.text += w.text
+			lead.end = max(lead.end, w.end)
+		case petitOpeningPunct(w.text) || len(out) > 0 && strings.TrimSpace(out[len(out)-1].text) == "":
+			l := w
+			lead = &l
+		case len(out) > 0:
+			prev := &out[len(out)-1]
+			prev.text += w.text
+			prev.end = max(prev.end, w.end)
+		default:
+			out = append(out, w)
+		}
+	}
+	if lead != nil {
+		if n := len(out); n > 0 {
+			out[n-1].text += lead.text
+			out[n-1].end = max(out[n-1].end, lead.end)
+		} else {
+			out = append(out, *lead)
+		}
+	}
+	return out
+}
+
+// petitPunctOnly:整个字都是标点或符号(「,」「、」「…」「~」)。
+func petitPunctOnly(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if !unicode.IsPunct(r) && !unicode.IsSymbol(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// petitOpeningPunct:开括号、前引号(「(」「「」「“」),它属于后面那个字。
+func petitOpeningPunct(s string) bool {
+	for _, r := range s {
+		if !unicode.In(r, unicode.Ps, unicode.Pi) {
+			return false
+		}
+	}
+	return s != ""
 }
 
 // petitPlainText 解开纯文本那一档(base64 的 UTF-8 正文,CRLF 换行)。
@@ -442,7 +565,8 @@ var petitAltScriptTitleRe = regexp.MustCompile(`(?i)[(（\[［【]\s*(romaji|rom
 // 三角验证。时长对得上的官方同步优先,其次是逐字。纯函数,便于单测。
 //
 // artistKeyed:这条是带着歌手搜回来的。服务端按歌手过滤时认得罗马字艺名、本名这类别名,不按任意子串匹配,乱写一个歌手
-// 一条不回;歌名逐字相同、时长差不超过 petitServerArtistMaxDiffSecs 时,歌手对不上也收。见 09 章决策 314。
+// 一条不回;歌名逐字相同、时长差不超过 petitServerArtistMaxDiffSecs 时,歌手对不上也收。见 09 章决策 314。歌手对不上时的
+// 三角兜底见 petitTriangleMatch。
 func petitCandidateScore(s petitSong, artist, title, album string, durationSecs float64, artistKeyed bool) int {
 	if s.LyricsID == "" || s.LyricsType == "" {
 		return -1
@@ -452,7 +576,7 @@ func petitCandidateScore(s petitSong, artist, title, album string, durationSecs 
 	}
 	d := s.durationSecs()
 	if !lyricSourceArtistMatches(s.Artist, artist) && !petitServerArtistMatch(s, title, durationSecs, artistKeyed) &&
-		!lyricRecordingTriangleMatchesGuarded(s.Title, s.Album, s.Artist, d, title, album, artist, durationSecs) {
+		!petitTriangleMatch(s, artist, title, album, durationSecs, artistKeyed) {
 		return -1
 	}
 	if versionTagsRejected(title, album, durationSecs, s.Title, s.Album, d) {
@@ -462,7 +586,7 @@ func petitCandidateScore(s petitSong, artist, title, album string, durationSecs 
 	sameRecording := true
 	if durationSecs > 0 && d > 0 {
 		diff := math.Abs(d - durationSecs)
-		if diff/durationSecs > petitScoreDurationTolerance || diff > petitMaxDurationDiffSecs {
+		if !sourceDurationFits(durationSecs, d) || diff > petitMaxDurationDiffSecs {
 			return -1
 		}
 		sameRecording = diff <= petitOfficialMaxDiffSecs
@@ -478,6 +602,16 @@ func petitCandidateScore(s petitSong, artist, title, album string, durationSecs 
 		score += 15
 	}
 	return score
+}
+
+// petitTriangleMatch:歌手对不上时的三角兜底(lyricRecordingTriangleMatchesGuarded:同名、专辑对得上、时长差 1% 以内)。只按歌名
+// 搜回来的(artistKeyed 为 false)另要专辑名归一后逐字相同:那一组带着时长问,服务端回的本来就是同长的同名歌,「时长差 1% 以内」
+// 证明不了什么。见 09 章决策 477。
+func petitTriangleMatch(s petitSong, artist, title, album string, durationSecs float64, artistKeyed bool) bool {
+	if !lyricRecordingTriangleMatchesGuarded(s.Title, s.Album, s.Artist, s.durationSecs(), title, album, artist, durationSecs) {
+		return false
+	}
+	return artistKeyed || albumScore(s.Album, album) >= petitExactAlbumScore
 }
 
 // petitServerArtistMatch:见 petitCandidateScore 的 artistKeyed。
@@ -522,6 +656,7 @@ func resolvePetitLyric(ctx context.Context, artist, title, album string, duratio
 	for qi, q := range queries {
 		songs, err := petitSearch(ctx, q[0], q[1], durationSecs)
 		if err != nil {
+			noteLyricSubFetchFailure(ctx)
 			return petitResult{}
 		}
 		for _, s := range songs {

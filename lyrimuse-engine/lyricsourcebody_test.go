@@ -174,16 +174,12 @@ func TestLyricSourceEmptyAnswersTripEndpointBreaker(t *testing.T) {
 // 歌词源读 200 应答体走 lyricsourcebody.go 的共用入口,不直接在 resp.Body 上解码:那样空应答体只是一次 EOF 失败、喂不到接口熔断。
 // 只查打歌词源的文件(用 lyricHTTPClient 的)。
 func TestLyricSourceBodiesUseSharedReader(t *testing.T) {
-	// 例外:请求不过出站闸,接口熔断拦不住,报了也没用。
-	exempt := map[string]string{
-		"petitlyrics.go": "GetPetitLyricsData.php 是 POST,不在 guardReadOnlyPOST 里",
-	}
 	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") || exempt[f] != "" {
+		if strings.HasSuffix(f, "_test.go") {
 			continue
 		}
 		b, err := os.ReadFile(f)
@@ -202,9 +198,6 @@ func TestLyricSourceBodiesUseSharedReader(t *testing.T) {
 				t.Errorf("%s:%d 读歌词源应答体改用 decodeLyricSourceJSON / decodeJudgedLyricSourceJSON: %s", f, i+1, strings.TrimSpace(line))
 			}
 		}
-	}
-	if _, err := os.Stat("petitlyrics.go"); err != nil {
-		t.Errorf("例外名单里的文件不在了,删掉那一条: %v", err)
 	}
 }
 

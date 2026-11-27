@@ -204,6 +204,8 @@
 "OBS 输出" = "Đầu ra OBS";
 "POST 到你填的地址" = "POST đến địa chỉ bạn đã nhập";
 "Pear Desktop 接口" = "API của Pear Desktop";
+"PetitLyrics 不再接受内置的访问编号或返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "PetitLyrics không còn chấp nhận mã truy cập tích hợp hoặc trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
+"PetitLyrics 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "PetitLyrics từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "Plex 的音乐播放器，播放自建服务器上的曲库" = "Trình phát nhạc của Plex, phát thư viện nhạc trên máy chủ riêng";
 "QQ 群" = "Nhóm QQ";
 "QQ 音乐" = "QQ Music";
