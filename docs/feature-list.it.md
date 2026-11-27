@@ -158,7 +158,7 @@ Durante la riproduzione di un file locale MP3, M4A, FLAC, OGG, Opus, WAV o AIFF,
 
 ### Fonti dei testi personalizzate
 
-Una volta attivato in Lab, puoi aggiungere file JavaScript locali come fonti dei testi, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host vengono mostrati prima dell’aggiunta e lo script viene usato solo dopo la tua conferma. Puoi aggiungerne quanti vuoi e tenerne attivi al massimo 10 contemporaneamente; ognuno può essere disattivato o rimosso in qualsiasi momento.
+Una volta attivato in Lab, puoi aggiungere script JavaScript come fonti dei testi, da un file locale o incollando un URL https, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host e gli ID dei brani che chiede di ricevere vengono mostrati prima dell’aggiunta, e lo script viene usato solo dopo la tua conferma. Per le fonti con un URL di aggiornamento puoi verificare gli aggiornamenti manualmente. Una fonte che dà errori ripetuti o usa troppa memoria viene disattivata automaticamente, con il motivo indicato. Puoi aggiungerne quanti vuoi e tenerne attivi al massimo 10 contemporaneamente; ognuno può essere disattivato o rimosso in qualsiasi momento.
 
 - Disattivata di default
 - Impostazioni: Lab › Fonti dei testi personalizzate

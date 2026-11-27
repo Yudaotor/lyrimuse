@@ -158,7 +158,7 @@ Mientras suena un archivo local MP3, M4A, FLAC, OGG, Opus, WAV o AIFF, el menú 
 
 ### Fuentes de letras personalizadas
 
-Al activarlo en Laboratorio, puedes añadir archivos JavaScript locales como fuentes de letras, que se consultan junto a las integradas. Cada script se ejecuta en su propio proceso restringido y solo puede conectarse a los hosts que declara; esos hosts se muestran antes de añadirlo y solo se usa cuando lo confirmas. Puedes añadir todos los que quieras y tener activados hasta 10 a la vez; cada uno se puede desactivar o eliminar en cualquier momento.
+Al activarlo en Laboratorio, puedes añadir scripts JavaScript como fuentes de letras, desde un archivo local o pegando una URL https, que se consultan junto a las integradas. Cada script se ejecuta en su propio proceso restringido y solo puede conectarse a los hosts que declara; esos hosts y los ID de canciones que pide recibir se muestran antes de añadirlo, y solo se usa cuando lo confirmas. En las fuentes con URL de actualización puedes buscar actualizaciones manualmente. Una fuente que falla repetidamente o usa demasiada memoria se desactiva automáticamente y se indica el motivo. Puedes añadir todos los que quieras y tener activados hasta 10 a la vez; cada uno se puede desactivar o eliminar en cualquier momento.
 
 - Desactivada por omisión
 - Ajustes: Laboratorio › Fuentes de letras personalizadas

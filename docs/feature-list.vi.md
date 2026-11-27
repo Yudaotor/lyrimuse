@@ -158,7 +158,7 @@ Khi đang phát tệp MP3, M4A, FLAC, OGG, Opus, WAV hoặc AIFF cục bộ, men
 
 ### Nguồn lời bài hát tùy chỉnh
 
-Sau khi bật trong Thử nghiệm, bạn có thể thêm tệp JavaScript trên máy làm nguồn lời bài hát, được tìm cùng các nguồn tích hợp. Mỗi tập lệnh chạy trong một tiến trình riêng bị giới hạn và chỉ kết nối được tới các máy chủ nó khai báo; các máy chủ này được liệt kê trước khi thêm, và chỉ được dùng sau khi bạn xác nhận. Số lượng thêm vào không giới hạn, bật tối đa 10 nguồn cùng lúc; mỗi nguồn có thể tắt hoặc xóa bất cứ lúc nào.
+Sau khi bật trong Thử nghiệm, bạn có thể thêm tập lệnh JavaScript làm nguồn lời bài hát, từ tệp trên máy hoặc bằng cách dán URL https, được tìm cùng các nguồn tích hợp. Mỗi tập lệnh chạy trong một tiến trình riêng bị giới hạn và chỉ kết nối được tới các máy chủ nó khai báo; các máy chủ này và các ID bài hát mà nó muốn nhận được liệt kê trước khi thêm, và chỉ được dùng sau khi bạn xác nhận. Với nguồn có URL cập nhật, bạn có thể kiểm tra bản cập nhật thủ công. Nguồn bị lỗi liên tiếp hoặc dùng quá nhiều bộ nhớ sẽ tự động tắt, kèm lý do. Số lượng thêm vào không giới hạn, bật tối đa 10 nguồn cùng lúc; mỗi nguồn có thể tắt hoặc xóa bất cứ lúc nào.
 
 - Tắt theo mặc định
 - Cài đặt: Thử nghiệm › Nguồn lời bài hát tùy chỉnh

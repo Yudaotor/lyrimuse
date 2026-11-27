@@ -158,7 +158,7 @@ Pendant la lecture d’un fichier local MP3, M4A, FLAC, OGG, Opus, WAV ou AIFF, 
 
 ### Sources de paroles personnalisées
 
-Une fois activé dans le Labo, vous pouvez ajouter des fichiers JavaScript locaux comme sources de paroles, interrogées avec les sources intégrées. Chaque script s’exécute dans son propre processus restreint et ne peut se connecter qu’aux hôtes qu’il déclare ; ces hôtes sont affichés avant l’ajout, et le script n’est utilisé qu’après votre confirmation. Vous pouvez en ajouter autant que vous voulez et en activer jusqu’à 10 à la fois ; chacun peut être désactivé ou supprimé à tout moment.
+Une fois activé dans le Labo, vous pouvez ajouter des scripts JavaScript comme sources de paroles, depuis un fichier local ou en collant une URL https ; elles sont interrogées avec les sources intégrées. Chaque script s’exécute dans son propre processus restreint et ne peut se connecter qu’aux hôtes qu’il déclare ; ces hôtes et les ID de morceau qu’il demande à recevoir sont affichés avant l’ajout, et le script n’est utilisé qu’après votre confirmation. Pour les sources qui ont une URL de mise à jour, vous pouvez rechercher les mises à jour manuellement. Une source qui échoue à répétition ou utilise trop de mémoire est désactivée automatiquement, avec la raison indiquée. Vous pouvez en ajouter autant que vous voulez et en activer jusqu’à 10 à la fois ; chacun peut être désactivé ou supprimé à tout moment.
 
 - Désactivée par défaut
 - Réglages : Labo › Sources de paroles personnalisées
