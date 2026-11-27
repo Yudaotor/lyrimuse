@@ -170,7 +170,7 @@ export interface Query {
   language?: string;
   /** The song's ISRC. Reserved: part of the interface, but not sent in this version. */
   isrc?: string;
-  /** Track identifiers for the keys the manifest declares in `externalIds`. Reserved: not sent in this version. */
+  /** Track identifiers for the keys the manifest declares in `externalIds`. Reserved: Lyrimuse doesn't send it when it looks up songs in this version. */
   externalIds?: { [key: string]: string };
 }
 

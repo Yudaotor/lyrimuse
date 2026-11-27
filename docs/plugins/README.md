@@ -186,7 +186,7 @@ Called to find candidates for one song. It returns (a promise for) an array of [
 | `round` | string | Why Lyrimuse is asking: `"playing"`, `"queue"`, `"manual"` or `"background"`. Treat an unknown value as `"background"` |
 | `uiLanguage` | string | The app's interface language (BCP 47) |
 | `translationTarget` | string, optional | The language the user wants translations in |
-| `isrc` | string, optional | Present only when Lyrimuse knows it. Don't rely on it |
+| `isrc` | string, optional | Reserved. Lyrimuse doesn't send it in this version |
 | `language` | string, optional | The language the song is sung in, when Lyrimuse already knows it: `cmn` (Mandarin), `yue` (Cantonese) or `nan` (Hokkien). It is sent only when Lyrimuse looks up again a song it already has lyrics for and has identified as one of these three. A song's first lookup never has it, and neither does `plugin-test`. Don't rely on it |
 
 A script never receives which player is in use, file paths, accounts or any identifier of the Mac.

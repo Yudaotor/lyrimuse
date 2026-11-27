@@ -538,7 +538,7 @@ General rules: `null` equals a missing field. Unknown fields are ignored ([secti
 | `language` | string | no | The language the song is sung in, when the engine already knows it (BCP 47): `cmn` Mandarin, `yue` Cantonese, `nan` Hokkien. More values may be added; an unknown value is to be treated as not given. When it is present is described below the table |
 | `translationTarget` | string | no | The language the user wants translations in |
 | `isrc` | string | no | The song's ISRC. Defined, but Lyrimuse's engine doesn't send it in this version |
-| `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`. Never present when the manifest doesn't declare the field or the song isn't the one playing. Lyrimuse's engine doesn't send it in this version |
+| `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`. Never present when the manifest doesn't declare the field or the song isn't the one playing. In this version Lyrimuse's engine has no source for these identifiers, so its lookups never send the field; only the `plugin-test` command can supply it, for testing |
 
 When `language` is present:
 
