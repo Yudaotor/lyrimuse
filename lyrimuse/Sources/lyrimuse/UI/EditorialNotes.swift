@@ -80,6 +80,9 @@ struct EditorialCard: Equatable, Codable {
 /// 明确没有的 7 天内重启也不再问(18 章决策 54)。同一张专辑 / 同一位歌手在飞时不重复发,
 /// 请求回来时已经换歌,就按此刻在放的曲目再查一次(命中刚记下的结果,不多发请求)。
 /// 没有消费方时一个请求都不发。
+/// **借歌词来源接口的三路跟着「歌词来源」开关走**(`LyricsSource.borrowStep` / `borrowAllowed`):QQ 音乐的歌曲简介跟 QQ 音乐,
+/// 网易云的歌曲详情、专辑介绍、歌手介绍跟网易云,Apple Music 曲库里歌手的出生日期与类型跟 Apple Music。来源关着时不发请求,
+/// 记着的结论照用,没记着就当这一家给不出、交给下一个来源,不记成「明确没有」。见 05 章决策 181。
 @MainActor
 final class EditorialNotesStore: ObservableObject {
     static let shared = EditorialNotesStore()
@@ -138,6 +141,11 @@ final class EditorialNotesStore: ObservableObject {
     private let albumPages = EditorialMemo<Int64, FetchedAlbum>("apple-album") { $0.page.notes == nil }
     /// 值为 nil = 查过了,这位歌手没有简介。
     private let artistCards = EditorialMemo<Int64, EditorialCard>("apple-artist")
+    /// 歌手 ID → true:这位的卡片是 Apple Music 歌词来源关着时记下的,出生日期与类型没问过(不是问过、没有)。
+    /// 来源重新开着时补问(`backfillArtistFacts`)。
+    private let artistFactsWithheld = EditorialMemo<Int64, Bool>("apple-artist-facts-off")
+    /// 这次启动里补问过出生日期与类型的歌手:没问成的不在每次重查时再发。
+    private var artistFactsBackfilled: Set<Int64> = []
     /// 按歌手名(`cleanTag`)记住兜底找到的歌手;值为 nil = 找过了,找不到。
     private var artistLinks: [String: ResolvedArtist?] = [:]
     private var albumsInFlight: Set<Int64> = []
@@ -321,12 +329,14 @@ final class EditorialNotesStore: ObservableObject {
         if let cached = artistCards[link.id] {
             artist = cached
             if cached == nil { fallback(.artist, track) }
+            if let cached { backfillArtistFacts(into: cached, resolved, for: track) }
             return
         }
         guard !artistsInFlight.contains(link.id) else { return }
         artistsInFlight.insert(link.id)
         let storefront = resolved.storefront
-        let token = AppleMusicDeveloperToken.cached()
+        let factsAllowed = LyricsSource.applemusic.borrowAllowed(for: .artistFacts)
+        let token = factsAllowed ? AppleMusicDeveloperToken.cached() : nil
         Self.logger.notice("fetch artist \(link.id, privacy: .public) storefront \(storefront, privacy: .public)")
         Task { [weak self] in
             async let bio = Self.fetchBio(artistID: link.id, storefront: storefront)
@@ -338,9 +348,34 @@ final class EditorialNotesStore: ObservableObject {
             guard let text else { return }
             let card = text.isEmpty ? nil : Self.artistCard(name: link.name, bio: text, facts: extra)
             self.artistCards[link.id] = card
+            if card != nil, !factsAllowed { self.artistFactsWithheld[link.id] = true }
             guard self.currentKey == track.key else { return self.refreshCurrent() }
             self.artist = card
             if card == nil { self.fallback(.artist, track) }
+        }
+    }
+
+    /// 记着的歌手卡片是 Apple Music 歌词来源关着时取的(出生日期与类型没问过):来源此刻开着、手上有 token 就补问一次,
+    /// 问到了换上带那两行的卡片、撤掉标记。没问成标记留着,同一位这次启动里不再补问。正文用记着的那份,不重取歌手页。
+    private func backfillArtistFacts(into cached: EditorialCard, _ resolved: ResolvedArtist, for track: Track) {
+        let id = resolved.link.id
+        guard artistFactsWithheld.value(id) == true, !artistFactsBackfilled.contains(id), !artistsInFlight.contains(id),
+              LyricsSource.applemusic.borrowAllowed(for: .artistFacts),
+              let token = AppleMusicDeveloperToken.cached() else { return }
+        artistFactsBackfilled.insert(id)
+        artistsInFlight.insert(id)
+        let storefront = resolved.storefront
+        Self.logger.notice("fetch artist facts \(id, privacy: .public) storefront \(storefront, privacy: .public)")
+        Task { [weak self] in
+            let facts = await Self.fetchFacts(artistID: id, storefront: storefront, token: token)
+            guard let self else { return }
+            self.artistsInFlight.remove(id)
+            guard let facts else { return }
+            let card = Self.artistCard(name: cached.title, bio: cached.text, facts: facts)
+            self.artistCards[id] = card
+            self.artistFactsWithheld[id] = false
+            guard self.currentKey == track.key else { return self.refreshCurrent() }
+            self.artist = card
         }
     }
 
@@ -955,9 +990,13 @@ final class EditorialNotesStore: ObservableObject {
     }
 
     /// 这首的简介:记过就地回调;没有就问一次。回来时已经换歌,按当前曲目重查(命中刚记下的,不多发请求)。
-    /// 繁体界面转成繁体(`QQSongInfo.localized`)。
+    /// 繁体界面转成繁体(`QQSongInfo.localized`)。QQ 音乐歌词来源关着时不问:没记过就回调 nil,不记结论。
     private func withQQSongText(mid: String, for track: Track, then: @escaping (String?) -> Void) {
-        if let known = qqSongTexts[mid] { return then(known) }
+        switch LyricsSource.qq.borrowStep(for: .songIntro, known: qqSongTexts[mid]) {
+        case .known(let text): return then(text)
+        case .off: return then(nil)
+        case .ask: break
+        }
         guard !qqSongsInFlight.contains(mid) else { return }
         qqSongsInFlight.insert(mid)
         let language = L10n.current
@@ -1002,7 +1041,7 @@ final class EditorialNotesStore: ObservableObject {
     /// 缓存里没有网易云歌曲页、署名对不上、网易云没有介绍都算明确没有,回调 nil 交给下一个来源;没问成不回调。
     private func neteaseArtist(_ track: Track, then: @escaping (EditorialCard?) -> Void) {
         guard let songID = neteaseSongID(track) else { return then(nil) }
-        withNeteaseSong(songID: songID, for: track) { [weak self] song in
+        withNeteaseSong(songID: songID, for: track, off: { then(nil) }) { [weak self] song in
             guard let link = AlbumEditorialNotes.pickArtist(song.artists, localArtist: track.artist) else { return then(nil) }
             self?.withNeteaseCard(link, for: track, then: then)
         }
@@ -1013,7 +1052,7 @@ final class EditorialNotesStore: ObservableObject {
     /// 回调 nil 交给下一个来源;没问成不回调。
     private func neteaseAlbum(_ track: Track, then: @escaping (EditorialCard?) -> Void) {
         guard let songID = neteaseSongID(track) else { return then(nil) }
-        withNeteaseSong(songID: songID, for: track) { [weak self] song in
+        withNeteaseSong(songID: songID, for: track, off: { then(nil) }) { [weak self] song in
             guard let album = song.album, album.matches(playing: track.album) else { return then(nil) }
             self?.withNeteaseAlbumText(album, for: track) { text in
                 then(text.map {
@@ -1024,10 +1063,15 @@ final class EditorialNotesStore: ObservableObject {
     }
 
     /// 这首的歌曲详情:记过就地回调;在飞就排进等它的队;都没有就问一次。回来时队里有为别的曲目要的(已经换歌),
-    /// 就按当前曲目重查(命中刚记下的,不多发请求),否则挨个回调。
-    private func withNeteaseSong(songID: Int64, for track: Track,
+    /// 就按当前曲目重查(命中刚记下的,不多发请求),否则挨个回调。网易云歌词来源关着时不问:没记过就叫 `off`
+    /// (这一路当网易云给不出),不记结论;下面的专辑介绍、歌手介绍同理,回调 nil。
+    private func withNeteaseSong(songID: Int64, for track: Track, off: () -> Void,
                                  _ body: @escaping (NeteaseEditorialInfo.Song) -> Void) {
-        if let known = neteaseSongs.value(songID) { return body(known) }
+        switch LyricsSource.netease.borrowStep(for: .albumArtistIntro, known: neteaseSongs.value(songID)) {
+        case .known(let song): return body(song)
+        case .off: return off()
+        case .ask: break
+        }
         let waiter = (key: track.key, body: body)
         guard neteaseSongWaiters[songID] == nil else {
             neteaseSongWaiters[songID]?.append(waiter)
@@ -1051,7 +1095,11 @@ final class EditorialNotesStore: ObservableObject {
     /// 这张专辑的介绍:记过就地回调;没有就问一次。繁体界面转成繁体(`NeteaseEditorialInfo.localized`)。
     private func withNeteaseAlbumText(_ album: NeteaseEditorialInfo.Album, for track: Track,
                                       then: @escaping (String?) -> Void) {
-        if let known = neteaseAlbumTexts[album.id] { return then(known) }
+        switch LyricsSource.netease.borrowStep(for: .albumArtistIntro, known: neteaseAlbumTexts[album.id]) {
+        case .known(let text): return then(text)
+        case .off: return then(nil)
+        case .ask: break
+        }
         guard !neteaseAlbumsInFlight.contains(album.id) else { return }
         neteaseAlbumsInFlight.insert(album.id)
         let albumID = album.id, language = L10n.current
@@ -1075,7 +1123,11 @@ final class EditorialNotesStore: ObservableObject {
     /// 这位歌手的介绍:记过就地回调;没有就问一次。繁体界面转成繁体(`NeteaseEditorialInfo.localized`)。
     private func withNeteaseCard(_ link: AlbumEditorialNotes.ArtistLink, for track: Track,
                                  then: @escaping (EditorialCard?) -> Void) {
-        if let known = neteaseCards[link.id] { return then(known) }
+        switch LyricsSource.netease.borrowStep(for: .albumArtistIntro, known: neteaseCards[link.id]) {
+        case .known(let card): return then(card)
+        case .off: return then(nil)
+        case .ask: break
+        }
         guard !neteaseArtistsInFlight.contains(link.id) else { return }
         neteaseArtistsInFlight.insert(link.id)
         let language = L10n.current
