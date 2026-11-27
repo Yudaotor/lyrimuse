@@ -182,7 +182,6 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: trao lời ca cho nàng thơ";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (tìm qua YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加" = "Tập lệnh do bạn tự thêm, Lyrimuse không cung cấp và không kiểm duyệt";
 "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse miễn phí và mã nguồn mở, không có thu nhập để trả phí đăng ký. Nếu bạn sẵn lòng tài trợ, các tính năng Last.fm sẽ hoạt động bình thường trở lại. Cảm ơn bạn";
 "Lyrimuse 反馈" = "Phản hồi Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm ở notch nhảy theo nhạc. Không lưu âm thanh";
@@ -2630,6 +2629,7 @@
 "脚本日志" = "Nhật ký tập lệnh";
 "脚本未导出 lyrics.search" = "Tập lệnh không xuất lyrics.search";
 "脚本清单有一项不符合规范" = "Manifest của tập lệnh có một mục không hợp lệ";
+"脚本由你自行选择和添加，Lyrimuse 不对其进行审核" = "Tập lệnh do bạn tự chọn và thêm vào, Lyrimuse không kiểm duyệt chúng";
 "脚本申请的权限超出已确认的范围，未加载" = "Tập lệnh yêu cầu nhiều quyền hơn mức đã xác nhận nên không được tải";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Tập lệnh cần %1$@, phiên bản Lyrimuse này là %2$@";
 "脚本运行出错" = "Tập lệnh gặp lỗi khi chạy";

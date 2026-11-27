@@ -448,6 +448,17 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lyric-plugin-delete?id=com.example.lyrics&count=128"),
                     .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 128)), "debug: 删除确认带首数")
         expectEqual(link("lyrimuse://debug/lyric-plugin-delete?id=com.example.lyrics&count=-1"), nil, "debug: 删除确认首数为负不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-install?file=/tmp/a.js"), nil, "debug: 没有不经添加面板确认就装上的深链")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-remove?id=com.example.lyrics&purge=0"),
+                    .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), "debug: 不弹确认直接删、歌词留着")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-remove?id=com.example.lyrics&purge=1"),
+                    .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: true)), "debug: 不弹确认直接删、同时清歌词")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-remove?id=com.example.lyrics"), nil, "debug: 直接删不说清不清歌词不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-remove?id=Not%20An%20Id&purge=1"), nil, "debug: 直接删的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-switch?id=com.example.lyrics&on=0"),
+                    .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: false)), "debug: 停用某个来源")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-switch?id=com.example.lyrics"), nil, "debug: 来源开关不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-switch?id=Not%20An%20Id&on=1"), nil, "debug: 来源开关的插件 id 不合规不认")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=converting&format=qrc&done=30&total=100"),
                     .debug(.wordFormatSwitch(state: "converting", format: "qrc", done: 30, total: 100)), "debug: 逐字格式切换摆到改存中")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=backup&done=-3"),
@@ -1162,6 +1173,8 @@ func runDeepLinkTests() {
             .debug(.lyricPluginAdd(file: "/tmp/插件 a.js", result: "/tmp/v.json")), .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil)),
             .debug(.lyricPluginTest(id: "com.example.lyrics", result: "/tmp/t&1.json")),
             .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 0)), .debug(.lyricPluginDelete(id: "com.example.lyrics", count: nil)),
+            .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: true)),
+            .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: true)), .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: false)),
             .debug(.wordFormatSwitch(state: "finished", format: "ttml", done: nil, total: 17564)),
             .debug(.wordFormatSwitch(state: "queued", format: nil, done: nil, total: nil)),
             .debug(.overlayLayout(width: 640, lineChange: true)),

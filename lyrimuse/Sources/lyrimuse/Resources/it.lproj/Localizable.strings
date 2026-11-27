@@ -210,7 +210,6 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: affida il tuo testo alla Musa";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (cercato tramite YouTube Music)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加" = "Gli script li aggiungi tu: Lyrimuse non li fornisce e non li verifica";
 "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse è gratuito e open source, senza entrate per pagare l’abbonamento. Se vuoi sostenerlo, le funzioni di Last.fm torneranno a funzionare normalmente. Grazie";
 "Lyrimuse 反馈" = "Feedback su Lyrimuse";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse legge solo il volume del player perché l’onda audio del notch segua la musica. Nessun audio viene salvato";
@@ -2729,6 +2728,7 @@
 "脚本日志" = "Log dello script";
 "脚本未导出 lyrics.search" = "Lo script non esporta lyrics.search";
 "脚本清单有一项不符合规范" = "Una voce del manifest dello script non è valida";
+"脚本由你自行选择和添加，Lyrimuse 不对其进行审核" = "Gli script li scegli e li aggiungi tu, e Lyrimuse non li verifica";
 "脚本申请的权限超出已确认的范围，未加载" = "Lo script chiede più permessi di quelli confermati: non caricato";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Lo script richiede la %1$@; questa versione di Lyrimuse usa la %2$@";
 "脚本运行出错" = "Lo script ha riscontrato un errore";

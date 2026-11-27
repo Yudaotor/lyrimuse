@@ -299,6 +299,20 @@ enum DebugDeepLinks {
             LyricPluginStore.shared.pendingSheet = nil
             LyricPluginStore.shared.requestDelete(id, countOverride: count)
             logger.notice("debug lyric plugin delete count=\(count.map(String.init) ?? "nil", privacy: .public)")
+        case let .lyricPluginRemove(id, purge):
+            Task { @MainActor in
+                let store = LyricPluginStore.shared
+                store.refresh()
+                let known = store.installed.contains { $0.id == id }
+                if known { await store.remove(id, purge: purge) }
+                logger.notice("debug lyric plugin remove purge=\(purge, privacy: .public) done=\(known, privacy: .public)")
+            }
+        case let .lyricPluginSwitch(id, on):
+            let store = LyricPluginStore.shared
+            store.refresh()
+            let allowed = store.installed.contains { $0.id == id } && store.isOn(id) != on && (!on || store.canToggle(id))
+            if allowed { store.setOn(id, on) }
+            logger.notice("debug lyric plugin switch on=\(on, privacy: .public) changed=\(allowed, privacy: .public)")
         case let .notchPreview(state):
             NotchCornerLive.shared.pinPreview(state == "expanded" ? .expanded : state == "collapsed" ? .collapsed : nil)
             logger.notice("debug notch preview state=\(state, privacy: .public)")

@@ -182,7 +182,6 @@
 "Lyric × Muse：把歌词交给音乐女神" = "Lyric × Muse: şarkı sözlerinizi ilham perisine emanet edin";
 "LyricFind（经由 YouTube Music 检索）" = "LyricFind (YouTube Music üzerinden aranır)";
 "Lyrimuse" = "Lyrimuse";
-"Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加" = "Betikleri siz eklersiniz; Lyrimuse bunları sağlamaz ve incelemez";
 "Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢" = "Lyrimuse ücretsiz ve açık kaynaklıdır, aboneliği ödeyecek bir geliri yok. Sponsor olmak isterseniz Last.fm özellikleri yeniden normal çalışır. Teşekkürler";
 "Lyrimuse 反馈" = "Lyrimuse Geri Bildirimi";
 "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音" = "Lyrimuse, çentikteki ses dalgasının müzikle hareket etmesi için yalnızca çaların ses düzeyini okur. Ses kaydedilmez";
@@ -2630,6 +2629,7 @@
 "脚本日志" = "Betik Günlüğü";
 "脚本未导出 lyrics.search" = "Betik lyrics.search işlevini dışa aktarmıyor";
 "脚本清单有一项不符合规范" = "Betiğin manifestindeki bir öğe geçersiz";
+"脚本由你自行选择和添加，Lyrimuse 不对其进行审核" = "Betikleri siz seçip eklersiniz, Lyrimuse bunları incelemez";
 "脚本申请的权限超出已确认的范围，未加载" = "Betik onaylanandan fazla izin istiyor; yüklenmedi";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Betik %1$@ sürümünü istiyor; bu Lyrimuse sürümünde %2$@ var";
 "脚本运行出错" = "Betik çalışırken hata oluştu";

@@ -418,6 +418,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lyricPluginTest(id: String, result: String)
         /// 打开某个来源的删除确认:`debug/lyric-plugin-delete?id=<插件 id>`;带 `count=N` 时勾选框里的首数用 N,不问引擎。
         case lyricPluginDelete(id: String, count: Int?)
+        /// 不弹确认,直接删掉一个装着的来源:`debug/lyric-plugin-remove?id=<插件 id>&purge=0|1`;
+        /// `purge` 是确认框里「同时清除该来源获取的歌词」那个勾选,必带。
+        case lyricPluginRemove(id: String, purge: Bool)
+        /// 某个装着的来源自己的开关,跟来源行右边那个开关走同一个设置:`debug/lyric-plugin-switch?id=<插件 id>&on=0|1`。
+        case lyricPluginSwitch(id: String, on: Bool)
         /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理和下一句排法,
         /// 跟设置页走同五个设置:`debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate`,
         /// 至少带一个。
@@ -908,6 +913,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let count = rawCount.flatMap(Int.init)
             if rawCount != nil && (count ?? -1) < 0 { return nil }
             self = .debug(.lyricPluginDelete(id: id, count: count))
+        case ("debug", "/lyric-plugin-remove"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id),
+                  let purge = value("purge").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricPluginRemove(id: id, purge: purge))
+        case ("debug", "/lyric-plugin-switch"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id),
+                  let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricPluginSwitch(id: id, on: on))
         case ("debug", "/notch-preview"):
             guard let state = value("state"), ["expanded", "collapsed", "auto"].contains(state) else { return nil }
             self = .debug(.notchPreview(state: state))
@@ -1549,6 +1562,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/lyric-plugin-delete"
                 components.queryItems = [URLQueryItem(name: "id", value: id)]
                     + (count.map { [URLQueryItem(name: "count", value: String($0))] } ?? [])
+            case let .lyricPluginRemove(id, purge):
+                components.path = "/lyric-plugin-remove"
+                components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "purge", value: purge ? "1" : "0")]
+            case let .lyricPluginSwitch(id, on):
+                components.path = "/lyric-plugin-switch"
+                components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .notchPreview(state):
                 components.path = "/notch-preview"
                 components.queryItems = [URLQueryItem(name: "state", value: state)]

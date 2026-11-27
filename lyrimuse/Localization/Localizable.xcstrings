@@ -319682,103 +319682,103 @@
         }
       }
     },
-    "Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加" : {
+    "脚本由你自行选择和添加，Lyrimuse 不对其进行审核" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du fügst die Skripte selbst hinzu. Lyrimuse stellt sie nicht bereit und prüft sie nicht"
+            "value" : "Die Skripte wählst du selbst aus und fügst sie selbst hinzu; Lyrimuse prüft sie nicht"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You add the scripts yourself. Lyrimuse doesn’t provide or review them"
+            "value" : "Scripts are yours to choose and add, and Lyrimuse doesn’t review them"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los scripts los añades tú; Lyrimuse no los ofrece ni los revisa"
+            "value" : "Los scripts los eliges y añades tú, y Lyrimuse no los revisa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous ajoutez les scripts vous-même ; Lyrimuse ne les fournit pas et ne les vérifie pas"
+            "value" : "Les scripts sont choisis et ajoutés par vos soins, et Lyrimuse ne les vérifie pas"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "स्क्रिप्ट आपकी ओर से जोड़ी जाती हैं। Lyrimuse इन्हें न उपलब्ध कराता है, न जाँचता है"
+            "value" : "स्क्रिप्ट आप ख़ुद चुनते और जोड़ते हैं, और Lyrimuse उनकी जाँच नहीं करता"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gli script li aggiungi tu: Lyrimuse non li fornisce e non li verifica"
+            "value" : "Gli script li scegli e li aggiungi tu, e Lyrimuse non li verifica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリプトは自分で追加するものです。Lyrimuseは提供も審査も行いません"
+            "value" : "スクリプトはご自身で選んで追加するもので、Lyrimuseによる審査は行っていません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크립트는 사용자가 직접 추가하며, Lyrimuse는 제공하거나 검토하지 않습니다"
+            "value" : "스크립트는 사용자가 직접 선택해 추가하는 것으로, Lyrimuse는 이를 검토하지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os scripts são adicionados por você; o Lyrimuse não os fornece nem os revisa"
+            "value" : "Os scripts são escolhidos e adicionados por você, e o Lyrimuse não os revisa"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрипты вы добавляете сами. Lyrimuse их не предоставляет и не проверяет"
+            "value" : "Скрипты вы выбираете и добавляете сами, Lyrimuse их не проверяет"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คุณเป็นผู้เพิ่มสคริปต์เอง Lyrimuse ไม่ได้จัดหาและไม่ได้ตรวจสอบ"
+            "value" : "คุณเป็นผู้เลือกและเพิ่มสคริปต์เอง Lyrimuse ไม่ได้ตรวจสอบสคริปต์เหล่านั้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Betikleri siz eklersiniz; Lyrimuse bunları sağlamaz ve incelemez"
+            "value" : "Betikleri siz seçip eklersiniz, Lyrimuse bunları incelemez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрипти ви додаєте самі. Lyrimuse їх не надає і не перевіряє"
+            "value" : "Скрипти ви обираєте й додаєте самостійно, Lyrimuse їх не перевіряє"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tập lệnh do bạn tự thêm, Lyrimuse không cung cấp và không kiểm duyệt"
+            "value" : "Tập lệnh do bạn tự chọn và thêm vào, Lyrimuse không kiểm duyệt chúng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加"
+            "value" : "脚本由你自行选择和添加，Lyrimuse 不对其进行审核"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse 不提供、不審核任何指令碼，指令碼由你自行新增"
+            "value" : "指令碼由你自行選擇和新增，Lyrimuse 不對其進行審核"
           }
         }
       }

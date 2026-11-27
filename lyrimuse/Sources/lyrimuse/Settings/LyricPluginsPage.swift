@@ -104,7 +104,7 @@ struct LyricPluginsLabsCard: View {
 struct LyricPluginsFooter: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(L10n.t("Lyrimuse 不提供、不审核任何脚本，脚本由你自行添加"))
+            Text(L10n.t("脚本由你自行选择和添加，Lyrimuse 不对其进行审核"))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
