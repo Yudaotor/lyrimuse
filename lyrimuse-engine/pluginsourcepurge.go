@@ -19,7 +19,7 @@ import (
 //   - count_plugin_source:只数不改,结果的 changed 是歌词来源是它的歌有几首(同步出去的手改副本不算,口径同
 //     count_manual_lock)。
 //   - purge_plugin_source:照下架源那一套清(retiredsource.go 的 lyricSourceScrub,判据换成「源名等于它」):歌词来源是它
-//     的条目整族清空、交给下次播放和补空扫描重新找;别的条目上它留下的(纯文本兜底、借来的译文、按播放器存的那份、
+//     的条目整族清空(连词曲作者名单)、交给下次播放和补空扫描重新找;别的条目上它留下的(纯文本兜底、借来的译文、按播放器存的那份、
 //     几张源名单、选定的来源、判决里它的候选)去掉;判决旁路文件和同步留底照同样的规则清;它名下的出站状态、小时额度、
 //     近况统计一起去掉;从它自报的署名学到、落在别处的东西照 forget_plugin_source 那样去掉(forgetLearnedFromCredits)。
 //     结果的 changed 是清空了几首(跟 count 同一口径),scrubbed 是别的条目里改了几条。

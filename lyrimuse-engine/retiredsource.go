@@ -14,8 +14,8 @@ import (
 // ---- 下架的歌词源 ----
 //
 // 代码里已经删掉的歌词源在本机留下的东西,新版启动时清一遍(见 09 章决策 370):
-//   - 歌词来源是它的条目(手改过、锁定、选定来源的也算):歌词那一族字段连同手改标记、出处、退避账一起清空,导出到
-//     lyrics/ 的文件、正文小文件、判决旁路文件一起删,交给补空扫描和播放到时重新自动匹配。
+//   - 歌词来源是它的条目(手改过、锁定、选定来源的也算):歌词那一族字段连同手改标记、出处、退避账、词曲作者名单一起清空,
+//     导出到 lyrics/ 的文件、正文小文件、判决旁路文件一起删,交给补空扫描和播放到时重新自动匹配。
 //   - 别的条目上它留下的:纯文本兜底、借来的译文、它的图床上的封面、按播放器存的那份、几张源名单、胜者是它的判决
 //     那一槽、判决明细里它的候选和只问它的查询。
 //   - 同步留底里的那份条目照同样的规则清(恢复时不能把它带回来)。
@@ -170,6 +170,7 @@ func (s lyricSourceScrub) queries(qs []lyricQueryRecord) ([]lyricQueryRecord, bo
 
 // resetRemovedSourceLyrics:歌词来源是要清的源的条目,清成「还没解析过歌词」的样子:歌词那一族(songShareLyricsFields 管的那些,
 // 连同手改标记、出处、源名单)、选定的来源、判决、退避账、导出读音都清掉。封面、链接、时长这些跟歌词无关的留着。
+// 词曲作者名单不在这里清:来源还在、只是这份歌词不要了的调用方(machinelyrics.go、lowconfidencelyrics.go)留着它。
 func resetRemovedSourceLyrics(e *enrichEntry) {
 	songShareLyricsFields(e, enrichEntry{})
 	e.LyricsSourceChoice = ""
@@ -185,6 +186,9 @@ func resetRemovedSourceLyrics(e *enrichEntry) {
 func (s lyricSourceScrub) entry(e *enrichEntry) (changed, reset bool) {
 	if s.source(e.LyricsSource) {
 		resetRemovedSourceLyrics(e)
+		// 词曲作者名单跟这份歌词同去同留:条目没记名单出自哪个来源,歌词是它给的就一起清,下次匹配重新取。
+		// 歌词是别的来源给的条目认不出名单是谁报的,不动。见 09 章决策 473。
+		e.LyricsSongwriters = nil
 		changed, reset = true, true
 	}
 	if s.source(e.LyricsSourceChoice) {
