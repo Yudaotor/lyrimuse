@@ -153,6 +153,7 @@ func runSearchLyricsCLI(args []string) {
 		key = *cacheKey
 	}
 	enrichMu.Lock()
+	searchCtx = withCachedSongLanguageLocked(searchCtx, key)
 	searchCtx = withCachedYouTubeMusicVideoIDLocked(searchCtx, key)
 	storedSearchTitle := enrichCache[key].LyricsSearchTitle
 	listedAlbum := enrichCache[key].YouTubeMusicAlbum

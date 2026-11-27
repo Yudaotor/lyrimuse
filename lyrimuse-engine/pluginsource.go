@@ -176,13 +176,27 @@ func pluginWireQuery(q *TwoStageQuery) map[string]any {
 	if len(q.ExternalIDs) > 0 {
 		wire["externalIds"] = q.ExternalIDs
 	}
-	if q.Language != "" {
-		wire["language"] = q.Language
+	if language := pluginWireLanguage(q.Language); language != "" {
+		wire["language"] = language
 	}
 	if q.TranslationTarget != "" {
 		wire["translationTarget"] = q.TranslationTarget
 	}
 	return wire
+}
+
+// pluginWireLanguage 把引擎内部的语种取值写成线上 query.language 的语言标签(BCP 47):国语 cmn、粤语 yue、台语 nan。
+// 别的取值不发(交空串):内部加了新取值,要在这里和协议文档 8.1 的对照表里各加一行才会出现在线上。
+func pluginWireLanguage(language string) string {
+	switch language {
+	case songLanguageMandarin:
+		return "cmn"
+	case songLanguageCantonese:
+		return "yue"
+	case songLanguageHokkien:
+		return "nan"
+	}
+	return ""
 }
 
 // pluginUILanguage:界面语言。App 写进设置的那一个;没写过时用系统语言,再没有是 en。

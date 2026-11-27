@@ -497,7 +497,7 @@ func (r *songShareRound) complete() bool { return len(r.skipped) == 0 }
 var searchShareRound = func(ctx context.Context, key, artist, title, album string, dur float64) songShareRound {
 	enrichMu.Lock()
 	listed, stored := enrichCache[key].YouTubeMusicAlbum, enrichCache[key].LyricsSearchTitle
-	sctx := withCachedYouTubeMusicVideoIDLocked(ctx, key)
+	sctx := withCachedSongLanguageLocked(withCachedYouTubeMusicVideoIDLocked(ctx, key), key)
 	enrichMu.Unlock()
 	sctx = withOtherTrackRound(withLearnedAliasSelf(sctx, key))
 	searchAlbum, _ := lyricsSearchAlbum(sctx, album, listed, dur, artist, title)

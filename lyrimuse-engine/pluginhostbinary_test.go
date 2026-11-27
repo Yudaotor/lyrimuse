@@ -18,7 +18,7 @@ import (
 // 引擎主包不 import 它的代码,只在这里把它编出来当外部进程测。
 
 // ppHostSubjectCases 是用例目录里 subject 为 host 或 both 的用例数。
-const ppHostSubjectCases = 122
+const ppHostSubjectCases = 125
 
 // ppRealHost 拉起 plugin-host 的方式跟引擎该用的一样:只给三个管道,环境变量除了用例要的握手上限之外是空的。
 type ppRealHost struct {

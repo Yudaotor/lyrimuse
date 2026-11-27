@@ -186,7 +186,8 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 | `round` | 字符串 | Lyrimuse 为什么问：`"playing"`、`"queue"`、`"manual"` 或 `"background"`。不认识的值按 `"background"` 对待 |
 | `uiLanguage` | 字符串 | App 的界面语言（BCP 47） |
 | `translationTarget` | 字符串，可无 | 用户想要的译文语言 |
-| `isrc`、`language` | 字符串，可无 | Lyrimuse 知道时才有，别依赖它们 |
+| `isrc` | 字符串，可无 | Lyrimuse 知道时才有，别依赖它 |
+| `language` | 字符串，可无 | 这首歌的语种，Lyrimuse 已经知道时才有：`cmn` 国语、`yue` 粤语、`nan` 台语。只有已经有歌词、并且判出是这三种之一的歌，再次查找时才带；第一次查一首歌时没有，`plugin-test` 也不带。别依赖它 |
 
 脚本永远拿不到正在用哪个播放器、文件路径、账号，以及任何能标识这台 Mac 的东西。
 

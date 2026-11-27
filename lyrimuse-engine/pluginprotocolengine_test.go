@@ -279,6 +279,10 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 				}
 				ctx = context.WithValue(ctx, ppExternalIDsKey{}, ids)
 			}
+			// songLanguage:resolve 时引擎「此刻知道的语种」,引擎内部的取值。
+			if language, ok := d["songLanguage"].(string); ok {
+				ctx = withKnownSongLanguage(ctx, language)
+			}
 			ctx, cancel := context.WithCancel(ctx)
 			if ms, ok := d["deadlineMs"].(float64); ok {
 				ctx, cancel = context.WithTimeout(ctx, time.Duration(ms)*time.Millisecond)

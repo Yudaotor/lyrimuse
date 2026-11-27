@@ -2232,6 +2232,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	listed := enrichCache[key].YouTubeMusicAlbum
 	storedSearchTitle := enrichCache[key].LyricsSearchTitle
 	stamp := enrichEditStampLocked()
+	ctx = withCachedSongLanguageLocked(ctx, key)
 	ctx = withCachedYouTubeMusicVideoIDLocked(ctx, key)
 	enrichMu.Unlock()
 	ctx = withLearnedAliasSelf(ctx, key)
@@ -2685,6 +2686,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 	listed := enrichCache[key].YouTubeMusicAlbum
 	storedSearchTitle := enrichCache[key].LyricsSearchTitle
 	stamp := enrichEditStampLocked()
+	ctx = withCachedSongLanguageLocked(ctx, key)
 	ctx = withCachedYouTubeMusicVideoIDLocked(ctx, key)
 	enrichMu.Unlock()
 	ctx = withLearnedAliasSelf(ctx, key)

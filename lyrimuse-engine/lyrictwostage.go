@@ -77,7 +77,7 @@ const (
 type twoStageTrack struct {
 	Title, Artist, Album string
 	DurationSecs         float64
-	// Language:引擎已经知道的语种(songLanguageMandarin / songLanguageCantonese),不知道为空。
+	// Language:闸拿来跟条目比的语种(songLanguageMandarin / songLanguageCantonese),空 = 不比。baseQuery 不填它。
 	Language string
 }
 
@@ -137,7 +137,8 @@ type TwoStageQuery struct {
 	Attempt                   SearchAttempt
 	// ExternalIDs:播放器报的平台曲目编号,只有来源声明过、引擎又知道的键;没有时为 nil。
 	ExternalIDs map[string]string
-	// Language:引擎已经知道的语种,不知道为空。
+	// Language:这一轮开查时引擎已经知道的语种(knownSongLanguageFrom:songLanguageMandarin / songLanguageCantonese /
+	// songLanguageHokkien),不知道为空。只交给后端看。
 	Language                      string
 	TranslationTarget, UILanguage string
 	// Round:twoStageRound* 之一。
@@ -587,6 +588,9 @@ func (p *twoStageProvider) baseQuery(ctx context.Context, q ProviderQuery, env R
 		}
 	}
 	base.CleanTitle, base.PrimaryArtist, base.Artists = twoStageCleanTitle(base.Title), firstCreditedArtist(base.Artist), twoStageArtists(base.Artist)
+	// 已知的语种只放进查询,别填进 local.Language:条目里记的可能是台语,或者平台标错的国语,拿去过闸会把对的条目挡掉。
+	// 语种版本的判决在排序里做(applyLanguageVersionVerdicts)。见 09 章决策 475。
+	base.Language = knownSongLanguageFrom(ctx)
 	if p.cfg.UILanguage != nil {
 		base.UILanguage = p.cfg.UILanguage()
 	}

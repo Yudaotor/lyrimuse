@@ -40,18 +40,23 @@ module.exports = { lyrics: { async search(q, ctx) {
     case "slow": await ctx.fetch(base + "/slow"); return [];
     case "limited": await ctx.fetch(base + "/limited"); return [];
     case "visit": await ctx.storage.set("visits", ((await ctx.storage.get("visits")) || 0) + 1, { ttlSecs: 3600 }); return [];
+    case "language": {
+      const seen = JSON.stringify(q.language === undefined ? null : q.language);
+      return (await ctx.fetch(base + "/search?title=language&language=" + encodeURIComponent(seen), { responseType: "json" })).body.items;
+    }
   }
   const res = await ctx.fetch(base + "/search?title=" + encodeURIComponent(q.search.title), { responseType: "json" });
   return res.body.items;
 } } };`
 }
 
-// launchUpstream 是假上游:/search 交一条带歌词的条目,/slow 拖 1.2 秒才答、/hang 拖 8 秒(请求被取消就提前结束),
-// /limited 答 429、让等两分钟。
+// launchUpstream 是假上游:/search 交一条带歌词的条目(请求带了 language 参数的记下来),/slow 拖 1.2 秒才答、/hang 拖 8 秒
+// (请求被取消就提前结束),/limited 答 429、让等两分钟。
 type launchUpstream struct {
 	*httptest.Server
 	mu         sync.Mutex
 	userAgents []string
+	languages  []string
 }
 
 func newLaunchUpstream(t *testing.T) *launchUpstream {
@@ -63,6 +68,11 @@ func newLaunchUpstream(t *testing.T) *launchUpstream {
 		u.mu.Unlock()
 		switch r.URL.Path {
 		case "/search":
+			if r.URL.Query().Has("language") {
+				u.mu.Lock()
+				u.languages = append(u.languages, r.URL.Query().Get("language"))
+				u.mu.Unlock()
+			}
 			item := map[string]any{"id": "1", "title": r.URL.Query().Get("title"), "artist": "Snapshot Artist", "durationSecs": 70,
 				"lyrics": map[string]any{"lines": snapshotStubLRC}}
 			_ = json.NewEncoder(w).Encode(map[string]any{"items": []any{item}})
@@ -256,6 +266,31 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		}
 		if state := supervisor.state(); state.LastEnd.Reason != pluginHostEndStopped || state.LastEnd.ExitCode != 0 {
 			t.Errorf("正常收尾的进程以 0 退出:%+v", state.LastEnd)
+		}
+	})
+
+	// 条目里记着语种的歌:重查时挂到 ctx 上的语种经适配器、线上的 query.language 到脚本手上(脚本原样带给假上游);
+	// 条目没记语种的歌,脚本读到的 query 里没有这个字段。
+	t.Run("已知的语种交到脚本手上", func(t *testing.T) {
+		r := newRealSupervised(t, binary, "com.example.songlanguage", upstream, defaultPluginHostPolicy())
+		const known, unknown = "Snapshot Artist|language|Known", "Snapshot Artist|language|Unknown"
+		withEnrichCache(t, map[string]enrichEntry{
+			known:   {Lyrics: bt(snapshotStubLRC), SongLanguage: songLanguageCantonese},
+			unknown: {Lyrics: bt(snapshotStubLRC)},
+		})
+		for _, key := range []string{known, unknown} {
+			enrichMu.Lock()
+			ctx := withCachedSongLanguageLocked(context.Background(), key)
+			enrichMu.Unlock()
+			if result := r.provider.Resolve(ctx, ProviderQuery{Artist: "Snapshot Artist", Title: "language", DurationSecs: 70}, RoundEnv{}); result.lyr != snapshotStubLRC {
+				t.Fatalf("%s:这一次该拿到歌词:%+v\n%s", key, result, r.logs())
+			}
+		}
+		upstream.mu.Lock()
+		seen := slices.Clone(upstream.languages)
+		upstream.mu.Unlock()
+		if !slices.Equal(seen, []string{`"yue"`, "null"}) {
+			t.Errorf("脚本读到的 query.language 依次是 %q,期望记着粤语的那首是 \"yue\"、没记的没有这个字段", seen)
 		}
 	})
 
