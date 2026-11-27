@@ -16,13 +16,14 @@ import (
 	"time"
 )
 
-// resetZingState 清掉进程内的 Zing 状态(缓存、cookie、当前密钥、失败原因),固定签名用的时间。
+// resetZingState 清掉进程内的 Zing 状态(缓存、查无缓存、cookie、当前密钥、失败原因),固定签名用的时间。
 func resetZingState(t *testing.T) {
 	t.Helper()
 	reset := func() {
 		zingMu.Lock()
 		zingCache = newLyricResultCache[zingResult]()
 		zingMu.Unlock()
+		zingNoneCache = newTTLCache[zingResult](zingNoneTTL, 1024)
 		zingCookieMu.Lock()
 		zingCookie = ""
 		zingCookieMu.Unlock()
@@ -215,7 +216,7 @@ func TestZingCandidateScoreGates(t *testing.T) {
 	short := base
 	short.Duration = 27
 	if zingCandidateScore(short, "VSTRA", "Ai Ngoài Anh", "", 20) >= 0 {
-		t.Error("短歌差 7 秒(没过 8 秒)但超出 25% 的淘汰")
+		t.Error("短歌差 7 秒(没过 8 秒)但超出 12% 的淘汰")
 	}
 	remix := base
 	remix.Title = "Ai Ngoài Anh (Remix)"
@@ -236,7 +237,8 @@ const zingTestSearch = `{"err":0,"msg":"Success","data":{"items":[
  {"encodeId":"ZOK2","title":"Ai Ngoài Anh","artistsNames":"VSTRA","duration":199,"hasLyric":true,"album":{"title":"Album"}},
  {"encodeId":"ZNOLYRIC","title":"Ai Ngoài Anh","artistsNames":"VSTRA","duration":200}]}}`
 
-const zingTestEmptySearch = `{"err":0,"msg":"Success","data":{}}`
+// zingTestEmptySearch:真实的查无应答,data 里只有 correctKeyword。
+const zingTestEmptySearch = `{"err":0,"msg":"Success","data":{"correctKeyword":null}}`
 
 func zingTestLyric(file string) string {
 	return `{"err":0,"msg":"Success","data":{"sentences":[
@@ -312,10 +314,10 @@ func TestResolveZingLyricEndToEnd(t *testing.T) {
 	gotQueries, gotIDs, gotNoSession := slices.Clone(queries), slices.Clone(lyricIDs), noSession
 	mu.Unlock()
 	if !slices.Equal(gotQueries, []string{"Ai Ngoài Anh", "Ai Ngoài Anh VSTRA"}) {
-		t.Errorf("「歌名 歌手」和只按歌名各搜一次: %v", gotQueries)
+		t.Errorf("「歌名 歌手」没过闸,再只按歌名搜一次: %v", gotQueries)
 	}
-	if !slices.Equal(gotIDs, []string{"ZOK1", "ZOK2"}) {
-		t.Errorf("只取过闸的(Remix、没有歌词标记的不取): %v", gotIDs)
+	if !slices.Equal(gotIDs, []string{"ZOK1"}) {
+		t.Errorf("按名次逐条取,第一名就带时间轴、不取第二名(Remix、没有歌词标记的不取): %v", gotIDs)
 	}
 	if gotNoSession == 0 {
 		t.Error("没带 cookie 的那次应收到 -201 并重发")
@@ -331,7 +333,7 @@ func TestResolveZingLyricEndToEnd(t *testing.T) {
 		t.Errorf("元数据: %+v", r)
 	}
 	if !sub.complete(ctx) {
-		t.Error("都问成了应算完整(ZOK2 回 err 0 没词是答了)")
+		t.Error("都问成了应算完整")
 	}
 }
 
@@ -471,17 +473,21 @@ func TestZingKeyRotationAndRejection(t *testing.T) {
 }
 
 func TestZingCallErrorsAreNotAnswers(t *testing.T) {
-	for _, body := range []string{`{"err":-1,"msg":"x"}`, `{"msg":"no err"}`, `<html>`} {
-		zingSimpleFake(t, func(*http.Request, string) (int, string) { return http.StatusOK, body })
+	for _, c := range []struct{ body, reason string }{
+		{`{"err":-1,"msg":"x"}`, lyricFailureReasonZingRejected},
+		{`{"msg":"no err"}`, lyricFailureReasonZingEndpointChanged},
+		{`<html>`, lyricFailureReasonZingRejected},
+	} {
+		zingSimpleFake(t, func(*http.Request, string) (int, string) { return http.StatusOK, c.body })
 		ctx, sub := withLyricSubFetch(qqRoundCtx())
 		if r := resolveZingLyric(ctx, "VSTRA", "Ai Ngoài Anh", "", 200); r.lyrics != "" || sub.complete(ctx) {
-			t.Errorf("%s:应算没问成: %+v complete=%v", body, r, sub.complete(ctx))
+			t.Errorf("%s:应算没问成: %+v complete=%v", c.body, r, sub.complete(ctx))
 		}
-		if zingLastFailureReasonNow() != "" {
-			t.Errorf("%s:别的错误不报签名失效", body)
+		if zingLastFailureReasonNow() != c.reason {
+			t.Errorf("%s:失败原因 %q,期望 %q", c.body, zingLastFailureReasonNow(), c.reason)
 		}
 	}
-	// -201 但没下发 cookie:不重发,算没问成。
+	// -201 但没下发 cookie:不重发,算被拒。
 	calls := 0
 	// 共享传输层把所有主机都导到假服务器;只数 Zing 的搜索请求。
 	zingSimpleFake(t, func(_ *http.Request, target string) (int, string) {
@@ -490,8 +496,8 @@ func TestZingCallErrorsAreNotAnswers(t *testing.T) {
 		}
 		return http.StatusOK, `{"err":-201}`
 	})
-	if _, err := zingSearch(qqRoundCtx(), "x"); err == nil || calls != 1 {
-		t.Errorf("没下发 cookie 的 -201 不重发: err=%v calls=%d", err, calls)
+	if _, err := zingSearch(qqRoundCtx(), "x"); err == nil || calls != 1 || zingLastFailureReasonNow() != lyricFailureReasonZingRejected {
+		t.Errorf("没下发 cookie 的 -201 不重发、算被拒: err=%v calls=%d 原因 %q", err, calls, zingLastFailureReasonNow())
 	}
 	// 搜索答了没有:这一轮完整、没有结果。
 	zingSimpleFake(t, func(*http.Request, string) (int, string) { return http.StatusOK, zingTestEmptySearch })

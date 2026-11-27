@@ -63,6 +63,12 @@ const (
 	// zing_signature_rejected:Zing MP3 把轮换的几组签名密钥全拒了(err -104 / -116),多半是网页升级换了密钥,
 	// 要跟着改 zing.go 的 zingKeys。没词的曲目回 err 0,不往这里记。
 	lyricFailureReasonZingSignatureRejected = "zing_signature_rejected"
+	// zing_rejected:Zing MP3 的接口回了 401 / 403 / 451,或 200 却是空应答体、不是 JSON,或 err 是别的非 0 值(含拿不到新会话 cookie
+	// 的 -201,见 zingfailure.go)。之后任何一次答了 err 0 就清掉。
+	lyricFailureReasonZingRejected = "zing_rejected"
+	// zing_endpoint_changed:Zing MP3 答了 200,JSON 里却没有 err,或 data 不是认识的形状(搜索没有 items 也没有 correctKeyword,
+	// 取词的 data 不是对象)。只有跟着改 zing.go 才好。之后任何一次答了 err 0 就清掉。
+	lyricFailureReasonZingEndpointChanged = "zing_endpoint_changed"
 	// qq_rejected:QQ 音乐某个接口回了 200、应答体里却是拒绝码(网页接口的 code / retcode / result,网关的 code /
 	// request.code,查无类的那几个除外,见 qqReportRejected)。之后任何一个 QQ 接口正常答了就清掉。
 	lyricFailureReasonQQRejected = "qq_rejected"

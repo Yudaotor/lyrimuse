@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -11,18 +12,21 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"maps"
 	"math"
 	"net/http"
 	neturl "net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode"
 )
 
-// zingLyric 是 Zing MP3(越南)这一路:搜索 → 按元数据重新打分排序 → 并发取前几条的歌词 → 按名次挑第一份带时间轴的。
+// zingLyric 是 Zing MP3(越南)这一路:搜索 → 按元数据重新打分排序 → 按名次逐条取词,第一份带时间轴的就停。
 // 接口是 zingmp3.vn 网页端的私有接口,不要账号:每个请求带 `ctime`、`version`、`apiKey` 和签名 `sig`
 // (HMAC-SHA512,见 zingSign),外加一个会话 cookie `zmp3_rqid` —— 没有它一律回 err -201,而它就在那条 -201 应答的
 // Set-Cookie 里,拿到再发一次即可,不用先取首页(首页对越南以外的出口 302 到 restrict.html,接口不限出口)。
@@ -41,6 +45,8 @@ type zingResult struct {
 	lyrics, yrc, title, artist, album, cover string
 	// durationSecs:搜索结果自报的时长(秒),0 = 没给。
 	durationSecs float64
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 const (
@@ -51,20 +57,20 @@ const (
 	zingCookieName = "zmp3_rqid"
 	// zingSearchCount:一次搜索取几条。同名的翻唱、Remix、伴奏常排在原版前后,20 条够把原版留在里面。
 	zingSearchCount = 20
-	// zingMaxCandidatesToFetch:过了闸之后最多并发取几条的歌词。
+	// zingMaxCandidatesToFetch:过了闸之后按名次逐条取词,最多取几条。
 	zingMaxCandidatesToFetch = 3
-	// zingScoreDurationTolerance / zingMaxDurationDiffSecs:时长闸,口径同 VIBE(09 章决策 283)。
-	zingScoreDurationTolerance = 0.25
-	zingMaxDurationDiffSecs    = 8.0
-	// zingConcurrentQueries:开头同时发几条检索词,同 genieConcurrentQueries。
-	zingConcurrentQueries = 2
+	// zingMaxDurationDiffSecs:两边时长都知道时差多少秒就不是同一版,口径同 VIBE(09 章决策 283)。比例那道是 sourceDurationFits,
+	// 两道都要过。
+	zingMaxDurationDiffSecs = 8.0
+	// zingNoneTTL:没拿到词的结论留多久。代价是 Zing 这段时间里补了词最多晚这么久看到。
+	zingNoneTTL = 30 * time.Minute
 	// zingWordTrackMaxOffsetMs / zingWordTrackMinAgreement:逐字的一句在这么多毫秒内找得到文字对得上的逐行、
 	// 而且这样的句子占到这个比例,逐字才用。口径同 Deezer(deezerWordTrackAgrees)。
 	zingWordTrackMaxOffsetMs  = 1500
 	zingWordTrackMinAgreement = 0.8
 )
 
-// 应答 JSON 里的 err。别的非 0 值一律算没问成。
+// 应答 JSON 里的 err。别的非 0 值算被拒(zingfailure.go)。
 const (
 	zingErrOK = 0
 	// zingErrNoSession:没带会话 cookie(或它过期了)。
@@ -95,6 +101,8 @@ var zingNow = time.Now
 var (
 	zingMu    sync.Mutex
 	zingCache = newLyricResultCache[zingResult]()
+	// zingNoneCache:请求都问成了、没拿到词的结论(搜不到、都被闸拦下、取词都答了没有或是罗马字),键同 zingCache。同 vibeNoneCache。
+	zingNoneCache = newTTLCache[zingResult](zingNoneTTL, 1024)
 
 	zingCookieMu sync.Mutex
 	zingCookie   string
@@ -109,8 +117,8 @@ func zingSetLastFailureReason(reason string) {
 	zingLastFailMu.Unlock()
 }
 
-// zingLastFailureReasonNow 供 search-lyrics / test-lyric-sources 用:本进程里最近一次认出的失败原因,目前只有
-// zing_signature_rejected(全部密钥都被拒)。接口正经答一次就清掉。
+// zingLastFailureReasonNow 供 search-lyrics / test-lyric-sources 用:本进程里最近一次认出的失败原因:zing_signature_rejected
+// (全部密钥都被拒)、zing_rejected、zing_endpoint_changed(zingfailure.go)。接口答一次 err 0 就清掉。
 func zingLastFailureReasonNow() string {
 	zingLastFailMu.Lock()
 	defer zingLastFailMu.Unlock()
@@ -122,7 +130,7 @@ type zingProvider struct{ desc *ProviderDescriptor }
 
 func (p zingProvider) Descriptor() *ProviderDescriptor { return p.desc }
 
-// QueryIndependentFailure:密钥全被拒(zing_signature_rejected)时换个别名照样被拒。
+// QueryIndependentFailure:密钥全被拒、被拒、接口变形时换个别名照样问不成。
 func (p zingProvider) QueryIndependentFailure() string { return zingLastFailureReasonNow() }
 
 func (p zingProvider) DiagnosedFailure() string { return zingLastFailureReasonNow() }
@@ -139,26 +147,46 @@ func (p zingProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) 
 }
 
 func zingLyric(ctx context.Context, artist, title, album string, durationSecs float64) zingResult {
-	if title == "" {
+	// 歌手为空(空白也算)不问:检索词只剩歌名,能过闸的只剩三角。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return zingResult{}
 	}
-	// 带上时长:选候选要过时长闸,同名的不同剪辑(~durN 变体)不能共用一份结果。
-	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
+	key := zingCacheKey(artist, title, album, durationSecs)
 	zingMu.Lock()
-	if v, ok := zingCache.get(key); ok {
-		zingMu.Unlock()
+	v, ok := zingCache.get(key)
+	zingMu.Unlock()
+	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
-	zingMu.Unlock()
+	if v, ok := zingNoneCache.get(key); ok && sameAskedDuration(v.askedSecs, durationSecs) {
+		return v
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolveZingLyric(ctx, artist, title, album, durationSecs)
-	if r.lyrics != "" && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	r.askedSecs = durationSecs
+	if r.lyrics != "" {
 		zingMu.Lock()
 		zingCache.put(key, r)
 		zingMu.Unlock()
+	} else {
+		zingNoneCache.put(key, r)
 	}
 	return r
+}
+
+// zingCacheKey:歌手|歌名|专辑,再加一位「本地时长知不知道」。时长决定挑哪几条(时长闸、时长分),不知道时长挑中的那份不能给
+// 之后知道时长的那一轮用;具体秒数不进键,读数抖动之外的差别由 sameAskedDuration 管。同 vibeCacheKey。
+func zingCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 // zingSign 算签名:参数里属于签名范围的几项(zingSignedParam)按键名排序拼成「k=v」串,取 SHA-256 的十六进制,
@@ -190,11 +218,7 @@ func zingSignedParam(k string) bool {
 	return false
 }
 
-// zingAPIError:应答的 err 不是 0。zingStatusError:HTTP 不是 200。都算没问成。
-type zingAPIError int
-
-func (e zingAPIError) Error() string { return fmt.Sprintf("zing err %d", int(e)) }
-
+// zingStatusError:HTTP 不是 200,算没问成。401 / 403 / 451 另算被拒(zingRejectedStatus)。
 type zingStatusError int
 
 func (e zingStatusError) Error() string { return fmt.Sprintf("zing HTTP %d", int(e)) }
@@ -205,19 +229,19 @@ var errZingKeysRejected = errors.New("zing: all signing keys rejected")
 func zingKeyRejected(code int) bool { return code == zingErrBadSignature || code == zingErrBadAPIKey }
 
 // zingCall 发一次签名请求,回应答的 data。缺会话 cookie(-201)时用那条应答下发的 cookie 再发一次;这组密钥被拒时
-// 挪到下一组再发,每组至多一次;全被拒时记失败原因、整源暂停。
+// 挪到下一组再发,每组至多一次;全被拒时记失败原因、整源暂停。别的非 0 err 是被拒(zingfailure.go)。
 func zingCall(ctx context.Context, path string, params map[string]string) (json.RawMessage, error) {
 	sessionRetried := false
 	tried := 0
 	for tried < len(zingKeys) {
 		i := int(zingKeyIdx.Load()) % len(zingKeys)
-		code, data, sentCookie, err := zingCallWith(ctx, zingKeys[i], path, params)
+		code, data, sentCookie, u, err := zingCallWith(ctx, zingKeys[i], path, params)
 		if err != nil {
 			return nil, err
 		}
 		switch {
 		case code == zingErrOK:
-			zingSetLastFailureReason("")
+			zingReportAccepted(u)
 			if b := sharedLyricSourceBreaker(); b != nil {
 				b.clearBlocked(lyricSourceZing)
 			}
@@ -233,7 +257,8 @@ func zingCall(ctx context.Context, path string, params map[string]string) (json.
 			}
 			continue
 		}
-		return nil, zingAPIError(code)
+		zingReportRejected(u)
+		return nil, fmt.Errorf("%w (err %d)", errZingRejected, code)
 	}
 	log.Printf("zing: every signing key was rejected; pausing the source")
 	zingSetLastFailureReason(lyricFailureReasonZingSignatureRejected)
@@ -250,8 +275,9 @@ func zingSessionRenewed(sent string) bool {
 	return zingCookie != "" && zingCookie != sent
 }
 
-// zingCallWith 用一组密钥发一次。sentCookie:这次带的会话 cookie;应答下发的新 cookie 当场存下。
-func zingCallWith(ctx context.Context, k zingKey, path string, params map[string]string) (code int, data json.RawMessage, sentCookie string, err error) {
+// zingCallWith 用一组密钥发一次。sentCookie:这次带的会话 cookie;应答下发的新 cookie 当场存下。u 是这次的请求地址,给
+// zingCall 按 err 记接口熔断。答了 200、是 JSON、带 err 时回 code 和 data;别的情形回错误,被拒、变形的认法见 zingfailure.go。
+func zingCallWith(ctx context.Context, k zingKey, path string, params map[string]string) (code int, data json.RawMessage, sentCookie string, u *neturl.URL, err error) {
 	p := make(map[string]string, len(params)+4)
 	for key, v := range params {
 		p[key] = v
@@ -267,8 +293,9 @@ func zingCallWith(ctx context.Context, k zingKey, path string, params map[string
 	q.Set("sig", sig)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, zingAPIBase+path+"?"+q.Encode(), nil)
 	if err != nil {
-		return 0, nil, sentCookie, err
+		return 0, nil, sentCookie, nil, err
 	}
+	u = req.URL
 	req.Header.Set("User-Agent", "Mozilla/5.0")
 	req.Header.Set("Accept", "application/json")
 	zingCookieMu.Lock()
@@ -279,7 +306,7 @@ func zingCallWith(ctx context.Context, k zingKey, path string, params map[string
 	}
 	resp, err := doHTTPTracked(lyricHTTPClient(zingHTTPTimeout), req)
 	if err != nil {
-		return 0, nil, sentCookie, err
+		return 0, nil, sentCookie, u, err
 	}
 	defer resp.Body.Close()
 	for _, c := range resp.Cookies() {
@@ -290,27 +317,43 @@ func zingCallWith(ctx context.Context, k zingKey, path string, params map[string
 		}
 	}
 	if resp.StatusCode != http.StatusOK {
-		return 0, nil, sentCookie, zingStatusError(resp.StatusCode)
+		if zingRejectedStatus(resp.StatusCode) {
+			zingReportRejected(u)
+		}
+		return 0, nil, sentCookie, u, zingStatusError(resp.StatusCode)
+	}
+	raw, err := readLyricSourceBody(req, resp, lyricSourceResponseMaxBytes)
+	if err != nil {
+		// 空应答体是网关整体拒收(readLyricSourceBody 已记进接口熔断);读到一半断了线是没问成。
+		if errors.Is(err, errLyricSourceEmptyAnswer) {
+			zingSetLastFailureReason(lyricFailureReasonZingRejected)
+		}
+		return 0, nil, sentCookie, u, err
 	}
 	var out struct {
 		Err  *int            `json:"err"`
 		Data json.RawMessage `json:"data"`
 	}
-	if err := decodeLyricSourceJSON(req, resp, lyricSourceResponseMaxBytes, &out); err != nil {
-		return 0, nil, sentCookie, err
+	if err := json.NewDecoder(bytes.NewReader(raw)).Decode(&out); err != nil {
+		zingReportRejected(u)
+		return 0, nil, sentCookie, u, fmt.Errorf("%w: answer is not JSON", errZingRejected)
 	}
 	if out.Err == nil {
-		return 0, nil, sentCookie, fmt.Errorf("zing: response without err field")
+		return 0, nil, sentCookie, u, zingReportEndpointChanged()
 	}
-	return *out.Err, out.Data, sentCookie, nil
+	return *out.Err, out.Data, sentCookie, u, nil
 }
 
 // zingSearchItem 是搜索结果里用得上的字段。
 type zingSearchItem struct {
-	EncodeID     string  `json:"encodeId"`
-	Title        string  `json:"title"`
-	ArtistsNames string  `json:"artistsNames"`
-	Duration     float64 `json:"duration"`
+	EncodeID     string `json:"encodeId"`
+	Title        string `json:"title"`
+	ArtistsNames string `json:"artistsNames"`
+	// Artists:结构化的署名。多人合作曲的 artistsNames 常是占位名「Nhiều nghệ sĩ」(多位歌手),真名只在这里。
+	Artists []struct {
+		Name string `json:"name"`
+	} `json:"artists"`
+	Duration float64 `json:"duration"`
 	// HasLyric:有歌词时为 true,没有时这个字段不出现。
 	HasLyric   bool   `json:"hasLyric"`
 	ThumbnailM string `json:"thumbnailM"`
@@ -319,11 +362,25 @@ type zingSearchItem struct {
 	} `json:"album"`
 }
 
-type zingSearchOutcome struct {
-	items []zingSearchItem
-	err   error
+// artistName:这条的歌手。artistsNames 是占位名(isPlaceholderArtistCredit)时用 artists[] 的名字拼成「A, B」,artists 为空时
+// 退回 artistsNames。歌手闸、三角和交出去的署名都用它。
+func (it zingSearchItem) artistName() string {
+	if !isPlaceholderArtistCredit(it.ArtistsNames) {
+		return it.ArtistsNames
+	}
+	var names []string
+	for _, a := range it.Artists {
+		if n := strings.TrimSpace(a.Name); n != "" {
+			names = append(names, n)
+		}
+	}
+	if len(names) == 0 {
+		return it.ArtistsNames
+	}
+	return strings.Join(names, ", ")
 }
 
+// zingSearch:查无时 data 里只有 correctKeyword、没有 items 键;两样都没有(含 data 为 null)的是接口变了形状。
 func zingSearch(ctx context.Context, query string) ([]zingSearchItem, error) {
 	data, err := zingCall(ctx, zingSearchPath, map[string]string{
 		"q": query, "type": "song", "page": "1", "count": strconv.Itoa(zingSearchCount),
@@ -332,15 +389,16 @@ func zingSearch(ctx context.Context, query string) ([]zingSearchItem, error) {
 		return nil, err
 	}
 	var out struct {
-		Items []zingSearchItem `json:"items"`
+		Items          *[]zingSearchItem `json:"items"`
+		CorrectKeyword json.RawMessage   `json:"correctKeyword"`
 	}
-	if len(data) == 0 || string(data) == "null" {
+	if err := json.Unmarshal(data, &out); err != nil || out.Items == nil && out.CorrectKeyword == nil {
+		return nil, zingReportEndpointChanged()
+	}
+	if out.Items == nil {
 		return nil, nil
 	}
-	if err := json.Unmarshal(data, &out); err != nil {
-		return nil, err
-	}
-	return out.Items, nil
+	return *out.Items, nil
 }
 
 // zingWord / zingSentence 是取词应答 sentences 里的一个词 / 一句。
@@ -396,7 +454,11 @@ type zingSyncLine struct {
 	text string
 }
 
-// zingParseLRC 解析 LRC 文件:只认行首带时间戳、正文不空的行,按起点排序。纯函数,便于单测。
+// zingCreditLineRe:老格式 LRC 文件开头的署名行(「Bài hát: …」歌名、「Ca sĩ: …」歌手,打着 0 秒、2 秒这类时间戳)。
+var zingCreditLineRe = regexp.MustCompile(`(?i)^(bài hát|ca sĩ|sáng tác|nhạc sĩ|trình bày|lời bài hát)\s*:`)
+
+// zingParseLRC 解析 LRC 文件:只认行首带时间戳、正文不空的行,按起点排序;开头连着的署名行(zingCreditLineRe)去掉,
+// 正文里的不动。纯函数,便于单测。
 func zingParseLRC(text string) []zingSyncLine {
 	var out []zingSyncLine
 	for _, raw := range strings.Split(text, "\n") {
@@ -414,6 +476,9 @@ func zingParseLRC(text string) []zingSyncLine {
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].ms < out[j].ms })
+	for len(out) > 0 && zingCreditLineRe.MatchString(out[0].text) {
+		out = out[1:]
+	}
 	return out
 }
 
@@ -602,6 +667,58 @@ func zingCoverURL(thumb string) string {
 	return "https://photo-zmp3.zmdcdn.me/" + parts[1]
 }
 
+// zingVersionWords:越南曲库常见、共用版本闸(versionTagsMismatch)不认的版本写法,键是规范名,值是去掉声调、小写之后的词元写法。
+// 只在 Zing 的挑选里用(zingVersionMismatch);加进共用词表会改掉别的源的版本判定,见 09 章决策 483。
+var zingVersionWords = map[string][]string{
+	"drill":        {"drill"},
+	"lofi":         {"lofi", "lo fi"},
+	"rumba":        {"rumba"},
+	"vinahouse":    {"vinahouse"},
+	"remake":       {"remake"},
+	"beat":         {"beat"},
+	"instrumental": {"khong loi", "hoa tau"},
+	"speed up":     {"speed up", "sped up", "speedup"},
+	"mashup":       {"mashup", "mash up"},
+	"nightcore":    {"nightcore"},
+	"8d":           {"8d"},
+}
+
+// zingVersionSegmentRe:歌名、专辑名里的一段括号。
+var zingVersionSegmentRe = regexp.MustCompile(`[(\[（【]([^)\]）】]*)[)\]）】]`)
+
+// zingVersionTags 收这几个字段里的 Zing 版本词(zingVersionWords 的键)。只看括号段和最后一个「 - 」之后,同 titleVersionTags。
+func zingVersionTags(fields ...string) map[string]bool {
+	out := map[string]bool{}
+	for _, f := range fields {
+		var segs []string
+		for _, m := range zingVersionSegmentRe.FindAllStringSubmatch(f, -1) {
+			segs = append(segs, m[1])
+		}
+		if i := strings.LastIndex(f, " - "); i >= 0 {
+			segs = append(segs, f[i+len(" - "):])
+		}
+		for _, seg := range segs {
+			words := strings.FieldsFunc(strings.ToLower(foldDiacritics(seg)), func(r rune) bool {
+				return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+			})
+			joined := " " + strings.Join(words, " ") + " "
+			for key, forms := range zingVersionWords {
+				for _, w := range forms {
+					if strings.Contains(joined, " "+w+" ") {
+						out[key] = true
+					}
+				}
+			}
+		}
+	}
+	return out
+}
+
+// zingVersionMismatch:本地(歌名 + 专辑)和候选(歌名 + 专辑)带的 Zing 版本词不一样。两边对称比:本地也带同一个词的不算。
+func zingVersionMismatch(localTitle, localAlbum, candTitle, candAlbum string) bool {
+	return !maps.Equal(zingVersionTags(localTitle, localAlbum), zingVersionTags(candTitle, candAlbum))
+}
+
 // zingCandidateScore 给一条搜索结果打分,越高越像本地这首;负数 = 淘汰。口径同 vibeCandidateScore。纯函数,便于单测。
 func zingCandidateScore(item zingSearchItem, artist, title, album string, durationSecs float64) int {
 	if !item.HasLyric || item.EncodeID == "" {
@@ -611,41 +728,45 @@ func zingCandidateScore(item zingSearchItem, artist, title, album string, durati
 		return -1
 	}
 	d := item.Duration
-	if !lyricSourceArtistMatches(item.ArtistsNames, artist) &&
-		!lyricRecordingTriangleMatchesGuarded(item.Title, item.Album.Title, item.ArtistsNames, d, title, album, artist, durationSecs) {
+	itemArtist := item.artistName()
+	if !lyricSourceArtistMatches(itemArtist, artist) &&
+		!lyricRecordingTriangleMatchesGuarded(item.Title, item.Album.Title, itemArtist, d, title, album, artist, durationSecs) {
 		return -1
 	}
-	if versionTagsRejected(title, album, durationSecs, item.Title, item.Album.Title, d) {
+	if versionTagsRejected(title, album, durationSecs, item.Title, item.Album.Title, d) ||
+		zingVersionMismatch(title, album, item.Title, item.Album.Title) {
 		return -1
 	}
 	score := 100
 	if durationSecs > 0 && d > 0 {
-		diff := math.Abs(d-durationSecs) / durationSecs
-		if diff > zingScoreDurationTolerance || math.Abs(d-durationSecs) > zingMaxDurationDiffSecs {
+		if !sourceDurationFits(durationSecs, d) || math.Abs(d-durationSecs) > zingMaxDurationDiffSecs {
 			return -1
 		}
-		score += int((1 - diff) * 50)
+		score += int((1 - math.Abs(d-durationSecs)/durationSecs) * 50)
 	}
 	return score
 }
 
-// zingFetched 是一条候选取词的结果。
+// zingFetched 是一条候选取词的结果。refused:接口整体不答(zingHostRefused),后面几名也不用再取。
 type zingFetched struct {
 	lyrics, yrc string
 	failed      bool
+	refused     bool
 }
 
 // zingFetchLyric 取一条候选的歌词:先取词接口,有 LRC 文件再取文件。逐字过了 zingWordTrackAgrees 才带上;
-// LRC 文件没问成时这一条算没问成(结果照用 sentences 拼的逐行,但不进缓存)。
+// LRC 文件没问成时这一条算没问成(结果照用 sentences 拼的逐行,但不进缓存)。没词时 data 是空对象(也有不带 data 的),
+// data 不是对象的是接口变了形状。
 func zingFetchLyric(ctx context.Context, id string) zingFetched {
 	data, err := zingCall(ctx, zingLyricPath, map[string]string{"id": id})
 	if err != nil {
-		return zingFetched{failed: true}
+		return zingFetched{failed: true, refused: zingHostRefused(err)}
 	}
 	var d zingLyricData
-	if len(data) > 0 && string(data) != "null" {
-		if err := json.Unmarshal(data, &d); err != nil {
-			return zingFetched{failed: true}
+	if trimmed := bytes.TrimSpace(data); len(trimmed) > 0 && string(trimmed) != "null" {
+		if trimmed[0] != '{' || json.Unmarshal(trimmed, &d) != nil {
+			_ = zingReportEndpointChanged()
+			return zingFetched{failed: true, refused: true}
 		}
 	}
 	var lines []zingSyncLine
@@ -670,42 +791,29 @@ func zingFetchLyric(ctx context.Context, id string) zingFetched {
 	return out
 }
 
-// resolveZingLyric:检索词的顺序同 resolveGenieLyric(「歌名 第一位歌手」→ 只按歌名 → 歌名被清理过时按原样),
-// 前两条同时发;过闸的按分数取前几条并发取词,按名次挑第一份带时间轴的。
+// resolveZingLyric:检索词的顺序同 resolveGenieLyric(「歌名 第一位歌手」→ 只按歌名 → 歌名被清理过时按原样),前一条有过闸的
+// 就不发下一条;过闸的按分数(同分时歌名跟本地一样的在前)从高到低逐条取词,第一份带时间轴的就交、后面的不再取。
+// 搜索出错整轮交空、记没问成;取词被拒、换了形状时后面的也不再取。本地歌名、歌手或专辑带汉字、假名或谚文,而这份歌词
+// 一个这样的字都没有时(拼音、罗马音、韩文罗马字)不交这份。
 func resolveZingLyric(ctx context.Context, artist, title, album string, durationSecs float64) zingResult {
 	type scoredItem struct {
-		item  zingSearchItem
-		score int
+		item       zingSearchItem
+		score      int
+		exactTitle bool
 	}
 	qTitle := vibeQueryText(lyricQueryTitle(title))
 	queries := vibeQueries(qTitle, strings.TrimSpace(qTitle+" "+vibeQueryText(firstCreditedArtist(artist))),
 		strings.TrimSpace(lyricQueryTitle(title)))
-	// 第二条用不上时让它在后台跑完,别取消:取消掉的请求会被熔断记成一次失败(同 resolveGenieLyric)。
-	pending := make([]chan zingSearchOutcome, len(queries))
-	start := func(i int) {
-		ch := make(chan zingSearchOutcome, 1)
-		pending[i] = ch
-		go func() {
-			items, err := zingSearch(ctx, queries[i])
-			ch <- zingSearchOutcome{items, err}
-		}()
-	}
-	for i := 0; i < len(queries) && i < zingConcurrentQueries; i++ {
-		start(i)
-	}
 	var candidates []scoredItem
-	for qi := range queries {
-		if pending[qi] == nil {
-			start(qi)
-		}
-		res := <-pending[qi]
-		if res.err != nil {
+	for _, q := range queries {
+		items, err := zingSearch(ctx, q)
+		if err != nil {
 			noteLyricSubFetchFailure(ctx)
 			return zingResult{}
 		}
-		for _, it := range res.items {
+		for _, it := range items {
 			if s := zingCandidateScore(it, artist, title, album, durationSecs); s >= 0 {
-				candidates = append(candidates, scoredItem{it, s})
+				candidates = append(candidates, scoredItem{it, s, normLoose(it.Title) == normLoose(title)})
 			}
 		}
 		if len(candidates) > 0 {
@@ -715,31 +823,33 @@ func resolveZingLyric(ctx context.Context, artist, title, album string, duration
 	if len(candidates) == 0 {
 		return zingResult{}
 	}
-	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].score > candidates[j].score })
+	sort.SliceStable(candidates, func(i, j int) bool {
+		if candidates[i].score != candidates[j].score {
+			return candidates[i].score > candidates[j].score
+		}
+		return candidates[i].exactTitle && !candidates[j].exactTitle
+	})
 	if len(candidates) > zingMaxCandidatesToFetch {
 		candidates = candidates[:zingMaxCandidatesToFetch]
 	}
 
-	fetched := make([]zingFetched, len(candidates))
-	var wg sync.WaitGroup
-	for i, c := range candidates {
-		wg.Add(1)
-		go func(rank int, id string) {
-			defer wg.Done()
-			fetched[rank] = zingFetchLyric(ctx, id)
-		}(i, c.item.EncodeID)
-	}
-	wg.Wait()
-
-	for rank, c := range candidates {
-		f := fetched[rank]
+	cjkLocal := containsCJKScript(title) || containsCJKScript(artist) || containsCJKScript(album)
+	for _, c := range candidates {
+		f := zingFetchLyric(ctx, c.item.EncodeID)
 		if f.failed {
 			noteLyricSubFetchFailure(ctx)
+			if f.refused {
+				break
+			}
 		}
 		if !isTimedLRC(f.lyrics) {
 			continue
 		}
-		return zingResult{lyrics: f.lyrics, yrc: f.yrc, title: c.item.Title, artist: c.item.ArtistsNames,
+		if cjkLocal && !containsCJKScript(f.lyrics) {
+			log.Printf("zing: %s has no CJK characters for a CJK song, skipping it (romanized lyrics)", c.item.EncodeID)
+			continue
+		}
+		return zingResult{lyrics: f.lyrics, yrc: f.yrc, title: c.item.Title, artist: c.item.artistName(),
 			album: c.item.Album.Title, cover: zingCoverURL(c.item.ThumbnailM), durationSecs: c.item.Duration}
 	}
 	return zingResult{}

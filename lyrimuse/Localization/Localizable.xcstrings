@@ -339826,6 +339826,208 @@
           }
         }
       }
+    },
+    "Zing MP3 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 ने अनुरोध अस्वीकार कर दिया (शायद रेट-लिमिट या आपका क्षेत्र ब्लॉक है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं; आम तौर पर बाद में दोबारा कोशिश करने पर ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3がリクエストを拒否しました（レート制限または地域のブロックの可能性があります）。この曲に歌詞がないわけではありません。しばらくしてから再試行すると通常は回復します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3가 요청을 거부했습니다(요청 제한 또는 지역 차단일 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 잠시 후 다시 시도하면 대개 복구됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Zing MP3 recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 отклонил запрос (возможно, ограничение частоты или блокировка вашего региона). Это не значит, что у песни нет текста; обычно помогает повторить попытку позже"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 ปฏิเสธคำขอ (อาจถูกจำกัดอัตราหรือภูมิภาคของคุณถูกบล็อก) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง ลองใหม่ภายหลังมักจะใช้ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 відхилив запит (можливо, обмеження частоти або блокування вашого регіону). Це не означає, що пісня не має тексту; зазвичай допомагає повторити спробу пізніше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 拒絕了請求（可能被限流或所在地區被攔截），並非這首歌曲無歌詞，稍後重試通常可恢復"
+          }
+        }
+      }
+    },
+    "Zing MP3 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die API von Zing MP3 hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API de Zing MP3 devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API de Zing MP3 a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 के API ने ऐसा कॉन्टेंट लौटाया जिसे पहचाना नहीं जा सका (शायद API बदल गया है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं। आमतौर पर बाद के अपडेट में ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API di Zing MP3 ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3のAPIが認識できない内容を返しました（APIが変更された可能性があります）。この曲に歌詞がないわけではありません。通常は今後のアップデートで修正されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3의 API가 인식할 수 없는 내용을 반환했습니다(API가 변경되었을 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 대개 이후 업데이트에서 수정됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API do Zing MP3 retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Zing MP3 вернул нераспознанные данные (возможно, API изменился). Это не значит, что у песни нет текста; обычно это исправляется в следующей версии"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ของ Zing MP3 ส่งเนื้อหาที่ไม่รู้จักกลับมา (API อาจเปลี่ยนไป) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง มักจะแก้ไขได้ในเวอร์ชั่นถัดไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3’ün API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Zing MP3 повернув нерозпізнаний вміст (можливо, API змінився). Це не означає, що пісня не має тексту; зазвичай це виправляється в наступній версії"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API của Zing MP3 trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zing MP3 的介面傳回了無法識別的內容（介面可能已變更），並非這首歌曲無歌詞，通常將在後續版本中修復"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

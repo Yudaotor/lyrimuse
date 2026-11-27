@@ -55,6 +55,8 @@ import (
 //     「唯一」判断,所以排除它只会让这一条学不到,不会学出原来判成歧义的别名。见 09 章决策 185。
 //   - 正文是用户给的条目(lyricsFromUser)整条不算,也不进「唯一」判断:它的决策记录记的是被换掉的那一份,
 //     署名可能正是用户换掉的那个人。见 09 章决策 186。
+//   - 占位署名(isPlaceholderArtistCredit:「Nhiều nghệ sĩ」「Various Artists」「群星」)不算,也不进「唯一」判断:它不是哪一位
+//     歌手的名字,学成别名后别名轮会把任何署这个占位名的同名歌当成本人。见 09 章决策 483。
 //   - 跟本地标签自身相同的不算别名(它不提供任何新信息;retryArtistIdentities 的 add()
 //     也会去重,这里提前挡掉只是省事)。
 //   - 包含本地标签自身的也不算(「Taylor Swift」名下那首合作曲,源署的是「Taylor Swift、Ed Sheeran、Future」):
@@ -91,7 +93,7 @@ func learnedSourceArtistAlias(artist, selfKey string) string {
 			continue
 		}
 		name := winningCandidateArtist(e)
-		if name == "" || strings.Contains(normLoose(name), self) {
+		if name == "" || isPlaceholderArtistCredit(name) || strings.Contains(normLoose(name), self) {
 			continue
 		}
 		distinct[normLoose(name)] = true
@@ -106,6 +108,23 @@ func learnedSourceArtistAlias(artist, selfKey string) string {
 	}
 	sort.Strings(names)
 	return names[0]
+}
+
+// placeholderArtistCredits:源那边给多人合作曲、合辑署的占位名(Zing MP3 的「Nhiều nghệ sĩ」是越南语「多位歌手」)。
+var placeholderArtistCredits = []string{"Nhiều nghệ sĩ", "Various Artists", "群星"}
+
+// isPlaceholderArtistCredit:这个署名是不是占位名(placeholderArtistCredits),按 normLoose 比。
+func isPlaceholderArtistCredit(name string) bool {
+	k := normLoose(name)
+	if k == "" {
+		return false
+	}
+	for _, p := range placeholderArtistCredits {
+		if k == normLoose(p) {
+			return true
+		}
+	}
+	return false
 }
 
 type learnedAliasSelfKey struct{}

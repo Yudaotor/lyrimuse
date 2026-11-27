@@ -70,6 +70,12 @@ enum LyricSourceFailureReason {
         case "zing_signature_rejected":
             // Zing MP3 把内置的几组接口签名密钥全拒了,多半是网页版升级换了密钥,要跟着改引擎 zing.go 的 zingKeys。
             return L10n.t("Zing MP3 拒绝了内置的接口签名（网页版可能已升级），并非这首歌曲无歌词，通常将在后续版本中修复")
+        case "zing_rejected":
+            // Zing MP3 回了 401 / 403 / 451、不是 JSON 的应答或别的错误码(每个进程头一次的 -201 换上会话 cookie 重发,不会报到这里),之后任何一次正常答了引擎就清掉(引擎 zingfailure.go)。
+            return L10n.t("Zing MP3 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "zing_endpoint_changed":
+            // 答了 200、JSON 里没有 err 或 data 对不上我们认识的形状(网页端接口),要跟着改引擎 zing.go 才好,不是这首没词。
+            return L10n.t("Zing MP3 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
         case "qq_rejected":
             // QQ 音乐某个接口回了 200、应答体里却是拒绝码(不是查无),之后任何一个接口正常答了引擎就清掉(引擎 qqReportRejected)。
             return L10n.t("QQ 音乐的接口拒绝了请求（可能被限流或风控），并非这首歌曲无歌词，稍后重试通常可恢复")

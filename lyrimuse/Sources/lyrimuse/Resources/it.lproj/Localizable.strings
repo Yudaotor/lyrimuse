@@ -285,6 +285,8 @@
 "YouTube Music 的第三方 Mac 客户端" = "Un client Mac di terze parti per YouTube Music";
 "YouTube Music 视频 ID 一致" = "Stesso ID video YouTube Music";
 "Zing MP3 拒绝了内置的接口签名（网页版可能已升级），并非这首歌曲无歌词，通常将在后续版本中修复" = "Zing MP3 ha rifiutato la firma API integrata (il player web potrebbe essere stato aggiornato). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
+"Zing MP3 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Zing MP3 ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
+"Zing MP3 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di Zing MP3 ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "https://api.day.app/你的Key" = "https://api.day.app/TuaChiave";
 "https://ntfy.sh/你的主题" = "https://ntfy.sh/tuo-argomento";
 "https://sctapi.ftqq.com/你的SendKey.send" = "https://sctapi.ftqq.com/TuaSendKey.send";

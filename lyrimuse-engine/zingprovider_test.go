@@ -40,26 +40,20 @@ const (
 	zingParityNoLyric   = `{"err":0,"msg":"Success","data":{}}`
 )
 
-// zingParityFake:Zing 头两条检索词是并发发的,假服务器让检索请求两个两个地一起到(pairGate)。api 先看每个发给接口的
-// 请求(检索和取词),返回非 nil 就拿它当应答(会话、密钥被拒这类);search 答检索,返回 nil 表示挂到这一轮结束
-// (parityHang):带歌手的那条有候选或失败时源不再等另一条,另一条的应答到得早晚会改掉源自己的状态,所以一律挂住;
-// lyric 答取词(按 id);file 答 LRC 文件。unpairedAfter 非零时只有前这么多个请求配对(之后只剩一路在发)。
+// zingParityFake:检索词逐条发,前一条有过闸的就不发下一条。api 先看每个发给接口的请求(检索和取词),返回非 nil 就拿它当
+// 应答(会话、密钥被拒这类);search 答检索,返回 nil 表示挂到这一轮结束(parityHang,用来钉「这一条不该发」);lyric 答取词
+// (按 id);file 答 LRC 文件。
 type zingParityFake struct {
-	api           func(r parityRequest) *parityReply
-	search        func(query string) *parityReply
-	lyric         func(id string) parityReply
-	file          parityReply
-	unpairedAfter int
+	api    func(r parityRequest) *parityReply
+	search func(query string) *parityReply
+	lyric  func(id string) parityReply
+	file   parityReply
 }
 
 func (f zingParityFake) handler() func(parityRequest) parityReply {
-	gate := &pairGate{}
 	return func(r parityRequest) parityReply {
 		if r.target == zingParityFileURL {
 			return f.file
-		}
-		if r.target == zingParitySearchURL && (f.unpairedAfter == 0 || r.nth <= f.unpairedAfter) && !gate.arrive() {
-			return pairGateTimedOut
 		}
 		if f.api != nil {
 			if reply := f.api(r); reply != nil {
@@ -92,7 +86,7 @@ func zingParityLyricFor(ids ...string) func(string) parityReply {
 
 const zingParityWithArtist = "Ai Ngoài Anh VSTRA"
 
-// zingParityHits:带歌手的那条给结果,只按歌名的那条挂住。
+// zingParityHits:带歌手的那条给结果,只按歌名的那条挂住(不该发)。
 func zingParityHits(q string) *parityReply {
 	if q != zingParityWithArtist {
 		return nil
@@ -121,8 +115,8 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 	}
 	cases := []providerParityCase{
 		{
-			name: "「歌名 歌手」那条就命中", artist: artist, title: title, durationSecs: 201,
-			handle: hit.handler(), wantRequests: 5, wantLyrics: true,
+			name: "「歌名 歌手」那条就命中:不再按歌名搜,第一名带时间轴、第二名不取", artist: artist, title: title, durationSecs: 201,
+			handle: hit.handler(), wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				r := o.result
 				if r.lyr != zingTestLRC || !strings.HasPrefix(r.yrc, "[21840,1160](21840,280,0)Ai ") || r.matchTitle != "Ai Ngoài Anh" || r.matchArtist != "VSTRA, Tyronee" ||
@@ -141,7 +135,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 					return &parityReply{body: zingTestSearch}
 				}
 			}),
-			wantRequests: 5, wantLyrics: true,
+			wantRequests: 4, wantLyrics: true,
 		},
 		{
 			name: "哪一条都没搜到", artist: artist, title: title, durationSecs: 201,
@@ -152,7 +146,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "搜索没问成", artist: artist, title: title, durationSecs: 201,
-			handle: with(hit, func(f *zingParityFake) { f.search = failFirst(http.StatusBadGateway) }), wantRequests: 2,
+			handle: with(hit, func(f *zingParityFake) { f.search = failFirst(http.StatusBadGateway) }), wantRequests: 1,
 		},
 		{
 			name: "没带会话:收到 -201 和 cookie 后带上重发", artist: artist, title: title, durationSecs: 201,
@@ -164,7 +158,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 					return &parityReply{body: `{"err":-201,"msg":"Request has been blocked"}`, header: http.Header{"Set-Cookie": {zingCookieName + "=rq1; Path=/"}}}
 				}
 			}),
-			wantRequests: 7, wantLyrics: true,
+			wantRequests: 4, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.state[len(o.state)-3] != "cookie=rq1" {
 					t.Errorf("会话 cookie 应记下:%v", o.state)
@@ -181,7 +175,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 					return nil
 				}
 			}),
-			wantRequests: 7, wantLyrics: true,
+			wantRequests: 4, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.state[len(o.state)-2] != "key=1" || o.state[len(o.state)-1] != "last failure=" {
 					t.Errorf("应换到第二组密钥、不留失败原因:%v", o.state)
@@ -190,9 +184,8 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "两组密钥都被拒:报签名被拒、整源暂停,下一轮直接跳过", rounds: 2, artist: artist, title: title, durationSecs: 201,
-			// 带歌手的那条两组密钥各被拒一次;只按歌名的那条挂在第一次上,不然它也会去撞第二组、动密钥位置和暂停状态。
+			// 带歌手的那条两组密钥各被拒一次,只按歌名的那条不再发。
 			handle: with(hit, func(f *zingParityFake) {
-				f.unpairedAfter = 2
 				f.api = func(r parityRequest) *parityReply {
 					if r.URL.Query().Get("q") != withArtist {
 						return nil
@@ -201,7 +194,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 				}
 				f.search = func(string) *parityReply { return nil }
 			}),
-			wantRequests: 3,
+			wantRequests: 2,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.state[len(o.state)-1] != "last failure="+lyricFailureReasonZingSignatureRejected || !strings.Contains(o.state[0], `reason="`+lyricSourceCooldownReasonBlocked+`"`) {
 					t.Errorf("应记下签名被拒、整源暂停:%v", o.state)
@@ -214,7 +207,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "逐行文件 404:用逐字压出来的整行", artist: artist, title: title, durationSecs: 201,
-			handle: with(hit, func(f *zingParityFake) { f.file = parityStatus(http.StatusNotFound) }), wantRequests: 5, wantLyrics: true,
+			handle: with(hit, func(f *zingParityFake) { f.file = parityStatus(http.StatusNotFound) }), wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.result.yrc == "" || len(o.cached) != 1 {
 					t.Errorf("文件没有是答了,逐字照收、照进缓存:%+v %v", o.result, o.cached)
@@ -223,7 +216,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "逐行文件 502:整行照交,不收逐字、不进缓存", artist: artist, title: title, durationSecs: 201,
-			handle: with(hit, func(f *zingParityFake) { f.file = parityStatus(http.StatusBadGateway) }), wantRequests: 5, wantLyrics: true,
+			handle: with(hit, func(f *zingParityFake) { f.file = parityStatus(http.StatusBadGateway) }), wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.result.yrc != "" || len(o.cached) != 0 {
 					t.Errorf("文件没问成时核不了逐字,这一轮不完整:%+v %v", o.result, o.cached)
@@ -232,7 +225,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "第一名没有词,用第二名", artist: artist, title: title, durationSecs: 201,
-			handle: with(hit, func(f *zingParityFake) { f.lyric = zingParityLyricFor("ZOK2") }), wantRequests: 5, wantLyrics: true,
+			handle: with(hit, func(f *zingParityFake) { f.lyric = zingParityLyricFor("ZOK2") }), wantRequests: 4, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.result.matchAlbum != "Album" || o.result.srcDur != 199 {
 					t.Errorf("应是第二名那份:%+v", o.result)
@@ -241,10 +234,10 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "同一首连问两轮:第二轮读进程内缓存", rounds: 2, artist: artist, title: title, album: "Ai Ngoài Anh (Single)", durationSecs: 201,
-			handle: hit.handler(), wantRequests: 5, wantLyrics: true,
+			handle: hit.handler(), wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if len(o.cached) != 1 || o.cached[0] != "VSTRA|Ai Ngoài Anh|Ai Ngoài Anh (Single)|201" {
-					t.Errorf("进程内缓存的键应带歌手、歌名、专辑和取整的时长:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "VSTRA|Ai Ngoài Anh|Ai Ngoài Anh (Single)|1" {
+					t.Errorf("进程内缓存的键应带歌手、歌名、专辑和时长知不知道:%v", o.cached)
 				}
 			},
 		},
@@ -263,7 +256,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 					return &parityReply{body: strings.ReplaceAll(zingTestSearch, `"title":"Ai Ngoài Anh",`, `"title":"Ai Ngoài Anh (#2)",`)}
 				}
 			}),
-			wantRequests: 5, wantLyrics: true,
+			wantRequests: 3, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.result.matchTitle != "Ai Ngoài Anh (#2)" || len(o.cached) != 1 || !strings.HasPrefix(o.cached[0], "VSTRA|Ai Ngoài Anh (#2)|") {
 					t.Errorf("应挑中带编号的那条、缓存的键也按带编号的歌名:%+v %v", o.result, o.cached)
@@ -272,7 +265,7 @@ func TestZingProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "后台吃到 429:后台请求暂停", ctx: withBackgroundOutbound, artist: artist, title: title, durationSecs: 201,
-			handle: with(hit, func(f *zingParityFake) { f.search = failFirst(http.StatusTooManyRequests) }), wantRequests: 2,
+			handle: with(hit, func(f *zingParityFake) { f.search = failFirst(http.StatusTooManyRequests) }), wantRequests: 1,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if !strings.Contains(strings.Join(o.state, "\n"), "background paused zingmp3.vn") {
 					t.Errorf("后台档 429 后后台请求应暂停:%v", o.state)
