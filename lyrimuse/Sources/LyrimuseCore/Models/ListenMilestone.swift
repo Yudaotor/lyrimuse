@@ -1,8 +1,8 @@
 import Foundation
 
 /// 一次收听里程碑:这首歌第 N 次,或累计第 N 次收听。灵动岛报喜时画的就是它。
-public struct ListenMilestone: Equatable, Sendable {
-    public enum Kind: Equatable, Sendable {
+public struct ListenMilestone: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
         /// 这首歌(写法族合并之后)第 `count` 次。
         case track
         /// 这个 Last.fm 账号累计第 `count` 次收听。

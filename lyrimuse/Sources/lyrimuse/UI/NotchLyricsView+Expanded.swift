@@ -46,6 +46,7 @@ extension NotchLyricsView {
                 anchor: playback.anchor,
                 pausedPositionMs: playback.pausedPositionMs,
                 durationMs: playback.currentDurationMs,
+                reservesHeight: controller.expandedShowsScrubber,
                 isPlayingNow: playback.isPlayingNow,
                 seekable: PlaybackCoordinator.shared.acceptsSeek,
                 tint: accentOrWhite,
@@ -278,9 +279,9 @@ extension NotchLyricsView {
             VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
                 ForEach(0..<slots.usedRowCount(visibleSlots: visibleSlots), id: \.self) { row in
                     HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
-                        ForEach(Array(slots.visibleRow(row, visibleSlots: visibleSlots, available: available).enumerated()),
-                                id: \.offset) { _, cell in
-                            if let cell {
+                        // 身份是格号(从右数),不是从左数第几格,见 `NotchQuickSlots.visibleCells`。
+                        ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \.slot) { visible in
+                            if let cell = visible.action {
                                 quickActionCell(cell, favorited: favorited ?? false)
                             } else {
                                 Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),
@@ -339,14 +340,20 @@ extension NotchLyricsView {
             quickActionButton(action.symbolName, label: L10n.t("设置…")) { openNotchSettingsPage() }
         case .close:
             quickActionButton(action.symbolName, label: L10n.t("关闭灵动岛歌词")) { controller.closeFromQuickAction() }
+        // 播放控制被拦下时跟下面那排一样画灰、悬停说原因(`controlsWithheldReason`)。
         case .previous:
-            quickActionButton(action.symbolName, label: L10n.t("上一首")) { transport { MusicPlaybackController.previousTrack() } }
+            quickActionButton(action.symbolName, label: L10n.t("上一首"), withheldReason: playback.controlsWithheldReason) {
+                transport { MusicPlaybackController.previousTrack() }
+            }
         case .playPause:
-            quickActionButton(playback.isPlayingNow ? "pause.fill" : "play.fill", key: "play-pause", label: L10n.t("播放/暂停")) {
+            quickActionButton(playback.isPlayingNow ? "pause.fill" : "play.fill", key: "play-pause", label: L10n.t("播放/暂停"),
+                              withheldReason: playback.controlsWithheldReason) {
                 transport { PlaybackCoordinator.shared.userTogglePlayPause() }
             }
         case .next:
-            quickActionButton(action.symbolName, label: L10n.t("下一首")) { transport { MusicPlaybackController.nextTrack() } }
+            quickActionButton(action.symbolName, label: L10n.t("下一首"), withheldReason: playback.controlsWithheldReason) {
+                transport { MusicPlaybackController.nextTrack() }
+            }
         case .shuffle:
             let mode = playback.fullPlaybackMode
             quickActionButton(action.symbolName, label: L10n.t("随机播放"), lit: mode == .shuffle) {
@@ -535,26 +542,31 @@ extension NotchLyricsView {
     ///
     /// `key` 是气泡认这颗键用的名字,字形会随状态换的键(喜欢:心 / 实心)要给一个固定的,不然点完气泡对不上它。
     /// `lit`:点亮样式(字形全亮 + 淡底),同随机 / 循环键。
+    /// `withheldReason` 不为 nil(播放控制被拦下,只给上一首 / 播放暂停 / 下一首传):字形压到 `withheldControlOpacity`,
+    /// 悬停说的是这句原因、不是 `label`,同下面那排的 `controlButton`。
     private func quickActionButton(_ systemName: String, key: String? = nil, label: String, dimmed: Bool = false,
-                                   lit: Bool = false, action: @escaping () -> Void) -> some View {
+                                   lit: Bool = false, withheldReason: String? = nil,
+                                   action: @escaping () -> Void) -> some View {
         let hintKey = key ?? systemName
+        let hint = withheldReason ?? label
+        let opacity = withheldReason != nil ? PlaybackCoordinator.withheldControlOpacity : (lit ? 1 : (dimmed ? 0.4 : 0.75))
         return NotchIconButton(systemName: systemName, glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
-                               tint: accentOrWhite, glyphOpacity: lit ? 1 : (dimmed ? 0.4 : 0.75),
+                               tint: accentOrWhite, glyphOpacity: opacity,
                                restingLevel: lit ? 0.16 : 0, action: action)
             // 指针进出这颗键。离开时**只在"记着的还是自己"时**才清 —— 相邻两颗键的 enter/exit
             // 到达顺序没有保证,少了这道守卫会出现 B 刚记上就被 A 那条迟到的 exit 抹掉。
             .onHover { inside in
                 if inside {
-                    hoveredQuickAction = QuickActionHint(key: hintKey, text: label)
+                    hoveredQuickAction = QuickActionHint(key: hintKey, text: hint)
                 } else if hoveredQuickAction?.key == hintKey {
                     hoveredQuickAction = nil
                 }
             }
             // 「显示 / 隐藏歌词」那颗点完 `label` 就变,但指针没动、`onHover` 不会再来一次 —— 不同步
             // 的话气泡会停在点之前那句,而这颗键的状态本来就靠这句提示交代(05 章决策 28)。
-            .onChange(of: label) { _, newLabel in
+            .onChange(of: hint) { _, newHint in
                 if hoveredQuickAction?.key == hintKey {
-                    hoveredQuickAction = QuickActionHint(key: hintKey, text: newLabel)
+                    hoveredQuickAction = QuickActionHint(key: hintKey, text: newHint)
                 }
             }
             // 把自己的位置报给上面那层,气泡靠它对准这颗键 —— 几何交给 SwiftUI 算,不在别处照着
@@ -563,7 +575,7 @@ extension NotchLyricsView {
             .accessibilityLabel(label)
             .onReceive(NotchDebugHover.hintKeys) { key in
                 if key == hintKey {
-                    hoveredQuickAction = QuickActionHint(key: hintKey, text: label)
+                    hoveredQuickAction = QuickActionHint(key: hintKey, text: hint)
                 } else if hoveredQuickAction?.key == hintKey {
                     hoveredQuickAction = nil
                 }

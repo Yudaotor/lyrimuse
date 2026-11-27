@@ -15,10 +15,14 @@ import os
 ///  - 暂停:anchor 被清成 nil(见 PlaybackCoordinator.pausedPositionMs 的注释),改用冻结位置 + 曲目时长照常显示,时钟不走。
 /// 暂停这一档不能省:没有它一暂停整条进度条凭空消失,展开区也失去撑宽度的内容(「暂停时下一句歌词跑到中间」,见 expandedContent
 /// 末尾注释)。
+/// 分母两档都是在放那一版的时长(`ProgressAnchor.shownDurationMs`),不是锚点自带的目录时长,不然暂停一下会跳。
+/// 父视图按时长留了这一段的高度(`reservesHeight`)、两样数据都还没到时,画一块同高的隐形占位,下面的播放键不挪。见 05 章决策 186。
 struct NotchScrubber: View {
     let anchor: ProgressAnchor?
     let pausedPositionMs: Int?
     let durationMs: Int?
+    /// 展开区按这首有时长留了这一段的高度(`NotchChromeSource.expandedShowsScrubber`)。
+    let reservesHeight: Bool
     let isPlayingNow: Bool
     /// 能不能拖(`PlaybackCoordinator.acceptsSeek`)。由父视图算好传进来,广告开始、结束那一拍这里跟着重算。
     let seekable: Bool
@@ -43,11 +47,12 @@ struct NotchScrubber: View {
 
     var body: some View {
         let fingerFraction = scrubbingFraction
-        if let anchor, anchor.durationMs > 0 {
+        let playingDurationMs = durationMs
+        if let anchor, let total = ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: playingDurationMs) {
             // 拖动期间显示手指按住的位置,而不是外推出的真实位置——否则进度条会在
             // 手指底下被时钟每帧拉回去。松手才真的发 seek。
-            scrubberAndTimes(durationMs: anchor.durationMs, ticking: isPlayingNow && cardLayerActive) { now in
-                fingerFraction.map { Int($0 * Double(anchor.durationMs)) } ?? anchor.extrapolatedPositionMs(now: now)
+            scrubberAndTimes(durationMs: total, ticking: isPlayingNow && cardLayerActive) { now in
+                fingerFraction.map { Int($0 * Double(total)) } ?? anchor.shownPositionMs(now: now, playingDurationMs: playingDurationMs)
             }
         } else if let paused = pausedPositionMs,
                   let duration = durationMs, duration > 0 {
@@ -55,6 +60,11 @@ struct NotchScrubber: View {
             scrubberAndTimes(durationMs: duration, ticking: false) { _ in
                 fingerFraction.map { Int($0 * Double(duration)) } ?? paused
             }
+        } else if reservesHeight {
+            // 隐形占位:跟真进度条同一份布局,时钟停着、不吃点击、读屏不念。
+            scrubberAndTimes(durationMs: 1, ticking: false) { _ in 0 }
+                .hidden()
+                .accessibilityHidden(true)
         }
     }
 

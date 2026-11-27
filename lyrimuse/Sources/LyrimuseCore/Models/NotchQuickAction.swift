@@ -101,11 +101,12 @@ public enum NotchQuickAction: String, CaseIterable, Codable, Sendable {
     /// 头部里封面、文字、按钮区之间的间距(`trackInfoHeader` 的 HStack)。
     public static let headerSpacing: Double = 8
 
-    /// 头部给按钮区留多宽:内容区宽减去封面、歌名歌手那一列的最小宽和它们之间的间距。
+    /// 头部给按钮区留多宽:内容区宽减去封面、歌名歌手那一列的最小宽和它们之间的间距。四项文字全关时那一列是个空的、撑满的
+    /// VStack(把按钮推到右端),宽可以是 0,它跟按钮区之间那份间距照样占着,所以总要扣(05 章决策 186)。
     public static func capacity(contentWidth: Double, showsArtwork: Bool, showsText: Bool, artworkSide: Double) -> Double {
-        var used = 0.0
+        var used = headerSpacing
         if showsArtwork { used += artworkSide + headerSpacing }
-        if showsText { used += minTextWidth + headerSpacing }
+        if showsText { used += minTextWidth }
         return max(0, contentWidth - used)
     }
 
@@ -217,12 +218,24 @@ public struct NotchQuickSlots: Equatable, Sendable {
     /// 灵动岛上这一行画什么,**从左往右**:看得见的那几格(`visibleSlots`,按宽度算)里,`available` 为假的键
     /// (播放器没有「喜欢」、没连 Last.fm、广告期间的喜欢)当空格画,保住别的键的位置;左边起头的空格不画(不占宽)。
     public func visibleRow(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [NotchQuickAction?] {
+        visibleCells(row, visibleSlots: visibleSlots, available: available).map(\.action)
+    }
+
+    /// 画出来的一格:`slot` 是它在这一行的格号(从右数,`rows[row][slot]`),`action` 为 nil 是空格。
+    public struct VisibleCell: Equatable, Sendable {
+        public let slot: Int
+        public let action: NotchQuickAction?
+    }
+
+    /// 同 `visibleRow`,每格带上格号。左边起头那颗键时有时无(「复制当前歌词」进出间奏)时从左数的序号整排错位,
+    /// 格号不变:画法拿它当这一格的身份,各键自己的悬停状态不会落到别的键上(05 章决策 186)。
+    public func visibleCells(_ row: Int, visibleSlots: Int, available: (NotchQuickAction) -> Bool) -> [VisibleCell] {
         guard rows.indices.contains(row) else { return [] }
         let count = min(max(visibleSlots, 0), Self.slotsPerRow)
-        let cells = rows[row].prefix(count).map { action -> NotchQuickAction? in
-            guard let action, action.isDivider || available(action) else { return nil }
-            return action
+        let cells = rows[row].prefix(count).enumerated().map { slot, action -> VisibleCell in
+            guard let action, action.isDivider || available(action) else { return VisibleCell(slot: slot, action: nil) }
+            return VisibleCell(slot: slot, action: action)
         }
-        return Array(cells.reversed().drop { $0 == nil })
+        return Array(cells.reversed().drop { $0.action == nil })
     }
 }

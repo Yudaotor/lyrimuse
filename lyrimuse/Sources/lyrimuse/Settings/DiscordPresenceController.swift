@@ -546,7 +546,7 @@ final class DiscordPresenceController: ObservableObject {
             // Apple Music 的歌手页缓存里没有,用按曲目 ID 查封面时顺带拿到的那个。
             artistURL: extras.artistURL ?? coverLookups[extras.coverKey]?.hit?.artistPage,
             positionMs: anchor.flatMap { $0.rate > 0 ? $0.extrapolatedPositionMs(now: now) : nil },
-            durationMs: anchor?.durationMs ?? playback.currentDurationMs,
+            durationMs: ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: playback.currentDurationMs),
             applicationID: applicationID,
             lyric: currentLyric(now: now),
             buttons: presenceButtons(songURL: extras.songURL, applicationID: applicationID, playerName: player))

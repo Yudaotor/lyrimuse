@@ -48,3 +48,24 @@ public struct ProgressAnchor {
         return Int(pos)
     }
 }
+
+extension ProgressAnchor {
+    /// 界面上的总时长(进度条的分母、剩余时间、拖进度换算):有在放那一版的时长(`currentDurationMs`)就用它,没有才用锚点
+    /// 自带的。锚点的 `durationMs` 是快照里的时长,Apple Music 放空间音频版时那是目录里立体声版的(08 章决策 54)。
+    /// 两者差出空间音频那个区间(`LocalPlaybackSource.spatialDurationMaxSecs`)就不是同一份录音(换歌那一拍两样先后到),
+    /// 用锚点自带的、跟外推的位置配套(05 章决策 89)。没锚点时只看在放那一版的;都拿不到是 nil。见 05 章决策 186。
+    public static func shownDurationMs(anchor: ProgressAnchor?, playingDurationMs: Int?) -> Int? {
+        let playing = playingDurationMs.flatMap { $0 > 0 ? $0 : nil }
+        guard let anchor, anchor.durationMs > 0 else { return playing }
+        guard let playing,
+              Double(abs(playing - anchor.durationMs)) <= LocalPlaybackSource.spatialDurationMaxSecs * 1000 else { return anchor.durationMs }
+        return playing
+    }
+
+    /// 界面上的播放位置:从锚点外推,再夹进 `shownDurationMs` 那个分母里(在放那一版比目录短时,外推值会越过它)。
+    public func shownPositionMs(now: Date = Date(), playingDurationMs: Int?) -> Int {
+        let position = extrapolatedPositionMs(now: now)
+        guard let total = Self.shownDurationMs(anchor: self, playingDurationMs: playingDurationMs) else { return position }
+        return min(position, total)
+    }
+}

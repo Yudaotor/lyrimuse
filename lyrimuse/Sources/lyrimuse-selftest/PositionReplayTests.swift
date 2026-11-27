@@ -98,6 +98,7 @@ func runPositionReplayTests() {
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
     replaySpotifyStaleFirstReadingAfterLaunch()
+    replayTrackChangeWithoutPositionDropsPreviousTrack()
     replaySpotifyAfterAd()
     replaySpotifySameTrackJump()
     replaySpotifyStartLeadMigration()
@@ -962,6 +963,57 @@ private func replaySpotifyStaleFirstReadingAfterLaunch() {
     rig.tick(spotify("180度", raw: 112.16, duration: 259, capturedAt: at(2.33)), at: at(2.33))
     expectEqual(near(rig.shown(at: at(2.33)), 112.16 - LocalPlaybackSource.spotifyStartLeadPrior(.fresh), 0.05), true,
                 "回放·Spotify 启动时旧读数: 之后照常跟着钟走")
+}
+
+/// 换了歌、这一拍位置算不了(没有时长 / Spotify 读数过期)时,上一首的总时长、冻结位置跟锚点一起拿掉,总时长换成这一首的。
+/// 对照组没有这一拍:之后有了时长的那几拍,两组屏上位置、偏置逐拍相同,拿掉的只是展示状态,不碰位置判定。见 02 章决策 306。
+@MainActor
+private func replayTrackChangeWithoutPositionDropsPreviousTrack() {
+    let soda = PlaybackPlayer.soda.bundleIdentifier
+    var dropPreviousTrackRows: [Bool: [Double?]] = [:]
+    for withGap in [true, false] {
+        let rig = ReplayRig("drop-previous-no-duration-\(withGap)")
+        defer { rig.tearDown() }
+        for t in stride(from: 0.0, through: 20, by: 2) {
+            rig.tick(mediaControl(soda, "My Anata", anchor: 0, elapsed: 0.3 + t, duration: 104), at: at(t))
+        }
+        rig.tick(mediaControl(soda, "My Anata", anchor: 21.3, elapsed: 21.3, duration: 104, playing: false), at: at(21))
+        expectEqual(rig.source.pausedPositionMs != nil && rig.source.currentDurationMs == 104_000, true,
+                    "回放·换歌缺时长: 上一首暂停着,冻结位置和总时长都在")
+        if withGap {
+            rig.tick(.forReplay(title: "情话", artist: "Fujii Kaze", album: "Prema", duration: nil, elapsedTime: 0.2,
+                                playing: true, playbackRate: 1, bundleIdentifier: soda, anchorElapsedTime: 0), at: at(24))
+            expectEqual([rig.source.currentDurationMs, rig.source.pausedPositionMs, rig.shown(at: at(24)).map { Int($0 * 1000) }],
+                        [nil, nil, nil], "回放·换歌缺时长: 上一首的总时长、冻结位置、锚点都拿掉(展开卡不为它留进度条那 24pt)")
+        }
+        rig.tick(mediaControl(soda, "情话", anchor: 0, elapsed: 2.2, duration: 200), at: at(26))
+        expectEqual(rig.source.currentDurationMs, 200_000, "回放·换歌缺时长: 有了时长照常发布这一首的")
+        rig.tick(mediaControl(soda, "情话", anchor: 0, elapsed: 4.2, duration: 200), at: at(28))
+        let row = [rig.shown(at: at(26)), rig.shown(at: at(28)), rig.shown(at: at(30)), rig.source.replayReportedBiasSecs]
+        dropPreviousTrackRows[withGap] = row
+    }
+    expectEqual(dropPreviousTrackRows[true]?.map { $0.map { ($0 * 1000).rounded() } },
+                dropPreviousTrackRows[false]?.map { $0.map { ($0 * 1000).rounded() } },
+                "回放·换歌缺时长: 有没有缺时长那一拍,之后的屏上位置和偏置逐拍相同")
+
+    for withStale in [true, false] {
+        let rig = ReplayRig("drop-previous-spotify-stale-\(withStale)")
+        defer { rig.tearDown() }
+        for t in stride(from: 0.0, through: 20, by: 2) {
+            rig.tick(spotify("180度", raw: 100 + t, duration: 259, capturedAt: at(t)), at: at(t))
+        }
+        if withStale {
+            rig.tick(spotify("黑色柳丁", raw: 0.4, duration: 223, capturedAt: at(18.3)), at: at(22))
+            expectEqual(rig.source.currentDurationMs == 223_000 && rig.shown(at: at(22)) == nil, true,
+                        "回放·Spotify 换歌读数过期: 锚点拿掉,总时长当场换成这一首的,不留上一首的 259 秒")
+        }
+        rig.tick(spotify("黑色柳丁", raw: 2.4, duration: 223, capturedAt: at(24)), at: at(24))
+        rig.tick(spotify("黑色柳丁", raw: 4.4, duration: 223, capturedAt: at(26)), at: at(26))
+        dropPreviousTrackRows[withStale] = [rig.shown(at: at(24)), rig.shown(at: at(26)), rig.source.replayReportedBiasSecs]
+    }
+    expectEqual(dropPreviousTrackRows[true]?.map { $0.map { ($0 * 1000).rounded() } },
+                dropPreviousTrackRows[false]?.map { $0.map { ($0 * 1000).rounded() } },
+                "回放·Spotify 换歌读数过期: 有没有过期那一拍,之后的屏上位置和偏置逐拍相同")
 }
 
 /// 广告放完接着放:广告报 29.99s、29.09s 就结束。上一首是广告时归 afterAd,暂停反推的真实领先 0.496

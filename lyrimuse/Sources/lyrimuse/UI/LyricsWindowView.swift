@@ -6634,17 +6634,19 @@ private struct WindowProgressSection: View {
             // 看不见那一支也别拿 `Date()` 算位置:progressBar 里 `onChange(of: fraction)` 写 `shownFraction` 会让 body 重算,
             // 起点或当下时刻跟着变,`fraction` 又变,同一帧里来回几十次(SwiftUI 报 `onChange(of: Double) action tried to
             // update multiple times per frame`)。见 07 章决策 222。
+            // 分母是在放那一版的时长,不是锚点自带的目录时长(`ProgressAnchor.shownDurationMs`,05 章决策 186)。
             TimelineView(.periodic(from: anchor.fetchedAt, by: 1)) { context in
                 progressBar(
-                    positionMs: anchor.extrapolatedPositionMs(now: context.date),
-                    durationMs: anchor.durationMs,
+                    positionMs: anchor.shownPositionMs(now: context.date, playingDurationMs: durationMs),
+                    durationMs: ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: durationMs) ?? 0,
                     // 播放中每过一墙钟秒,播放头前进多少毫秒(倍速播放时不是 1000)。
                     // 补间要用它把终点提前一秒,见 progressBar 里 onChange 的注释。
                     advancePerSecondMs: 1000 * anchor.rate)
             }
         } else if let anchor {
             // 窗口面看不见:画锚点收到那一刻的位置就停。恢复可见时回到上面那支,进度条的 onAppear 直接对齐到真实位置。
-            progressBar(positionMs: anchor.extrapolatedPositionMs(now: anchor.fetchedAt), durationMs: anchor.durationMs)
+            progressBar(positionMs: anchor.shownPositionMs(now: anchor.fetchedAt, playingDurationMs: durationMs),
+                        durationMs: ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: durationMs) ?? 0)
         } else if let paused = pausedPositionMs, let duration = durationMs, duration > 0 {
             // 暂停:显示冻结位置(anchor 此时是 nil,见 pausedPositionMs 定义处注释)。
             progressBar(positionMs: paused, durationMs: duration)

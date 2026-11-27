@@ -1343,8 +1343,9 @@ final class WebLyricsScreenRenderer {
         playback.anchor?.extrapolatedPositionMs(now: Date()) ?? playback.pausedPositionMs ?? 0
     }
 
+    /// 在放那一版的时长优先(`ProgressAnchor.shownDurationMs`,05 章决策 186)。
     private func currentDurationMs() -> Int {
-        playback.anchor?.durationMs ?? playback.currentDurationMs ?? 0
+        ProgressAnchor.shownDurationMs(anchor: playback.anchor, playingDurationMs: playback.currentDurationMs) ?? 0
     }
 
     static func artistAlbum(_ artist: String, _ album: String) -> String {

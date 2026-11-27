@@ -3458,8 +3458,9 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "quickActionButton(favorited ? \"heart.fill\" : \"heart\", key: \"favorite\","), true,
                     "快捷操作契约: 喜欢键的气泡认固定的 key")
         expectEqual(NotchQuickSlots.default.rows[0].first ?? nil, .close, "快捷操作契约: 默认格子最右是关闭")
-        expectEqual(sourceHas(view, "slots.visibleRow(row, visibleSlots: visibleSlots, available: available)"), true,
-                    "快捷操作契约: 灵动岛按格子画,看得见几格按宽度算,画不出的键当空格")
+        expectEqual(sourceHas(view, "ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \\.slot) { visible in")
+                    && !view.contains("id: \\.offset) { _, cell in"), true,
+                    "快捷操作契约: 灵动岛按格子画,看得见几格按宽度算,画不出的键当空格;每格的身份是格号,不是从左数第几格(05 章决策 186)")
         expectEqual(sourceHas(view, "Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),"), true,
                     "快捷操作契约: 空格子照样占一格的宽")
         let chrome = read("NotchChromeSource.swift")
@@ -3486,8 +3487,19 @@ func runNotchTests() {
                     "快捷操作契约: 随机、循环只在播放器此刻两样都能切时画")
         expectEqual(sourceHas(view, "case .lockOverlay: return controller.classicOverlayOn"), true,
                     "快捷操作契约: 锁定位置只在悬浮歌词开着时画")
-        expectEqual(sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"上一首\")) { transport { MusicPlaybackController.previousTrack() } }"), true,
+        expectEqual(sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"上一首\"), withheldReason: playback.controlsWithheldReason) {\ntransport { MusicPlaybackController.previousTrack() }"), true,
                     "快捷操作契约: 快捷操作里的播放键先查自动化权限")
+        expectEqual(sourceHas(view, "label: L10n.t(\"播放/暂停\"),\nwithheldReason: playback.controlsWithheldReason) {\ntransport { PlaybackCoordinator.shared.userTogglePlayPause() }")
+                    && sourceHas(view, "quickActionButton(action.symbolName, label: L10n.t(\"下一首\"), withheldReason: playback.controlsWithheldReason) {")
+                    && view.components(separatedBy: "withheldReason: playback.controlsWithheldReason").count - 1 == 3, true,
+                    "快捷操作契约: 只有上一首 / 播放暂停 / 下一首三颗跟播放控制被拦下(05 章决策 186)")
+        let quickButton = sourceBody("private func quickActionButton(", in: view)
+        expectEqual(sourceHas(quickButton, "let hint = withheldReason ?? label")
+                    && sourceHas(quickButton, "let opacity = withheldReason != nil ? PlaybackCoordinator.withheldControlOpacity : (lit ? 1 : (dimmed ? 0.4 : 0.75))")
+                    && quickButton.components(separatedBy: "QuickActionHint(key: hintKey, text: hint)").count - 1 == 2
+                    && sourceHas(quickButton, ".onChange(of: hint) { _, newHint in")
+                    && !quickButton.contains("text: label)"), true,
+                    "快捷操作契约: 播放控制被拦下时压到 withheldControlOpacity,悬停和 debug/notch-hint 说原因,跟下面那排一样")
         expectEqual(sourceHas(controller, "AppSettings.shared.$showLyricsInMenuBar.removeDuplicates().sink { [weak self] on in\n            self?.menuBarLyricsOn = on")
                     && sourceHas(controller, "AppSettings.shared.$lockPosition.removeDuplicates().sink { [weak self] on in\n            self?.overlayLocked = on"), true,
                     "快捷操作契约: 菜单栏歌词、锁定位置的点亮状态跟着设置变")
@@ -3625,8 +3637,25 @@ func runNotchTests() {
             // 宽度
             expectEqual(Q.capacity(contentWidth: 436, showsArtwork: true, showsText: true, artworkSide: 32), 436 - 40 - 128,
                         "宽度: 内容区减封面、文字最小宽和间距")
-            expectEqual(Q.capacity(contentWidth: 436, showsArtwork: false, showsText: false, artworkSide: 32), 436,
-                        "宽度: 只有按钮时整行都给它")
+            expectEqual(Q.capacity(contentWidth: 436, showsArtwork: false, showsText: false, artworkSide: 32), 436 - 8,
+                        "宽度: 四项文字全关时空的文字列还在,它跟按钮区之间那份间距照样扣(05 章决策 186)")
+            expectEqual(Q.capacity(contentWidth: 436, showsArtwork: true, showsText: false, artworkSide: 32), 436 - 40 - 8,
+                        "宽度: 只开封面时扣封面、两份间距")
+            // 头部 HStack(spacing: 8) 里恒有文字列(四项全关时是空的、宽 0),按钮区画出来的宽 + 前面各块 + 间距不超出内容区。
+            var overflows: [String] = []
+            for width in stride(from: 120.0, through: 640, by: 1) {
+                for artwork in [false, true] {
+                    for text in [false, true] {
+                        let cap = Q.capacity(contentWidth: width, showsArtwork: artwork, showsText: text, artworkSide: 32)
+                        let n = min(Q.slotsThatFit(capacity: cap), NotchQuickSlots.slotsPerRow)
+                        guard n > 0 else { continue }
+                        let row = Double(n) * Q.cellWidth + Double(n - 1) * Q.cellSpacing
+                        let used = (artwork ? 32 + Q.headerSpacing : 0) + (text ? Q.minTextWidth : 0) + Q.headerSpacing
+                        if used + row > width + 0.001 { overflows.append("w\(Int(width)) a\(artwork) t\(text)") }
+                    }
+                }
+            }
+            expectEqual(overflows.prefix(5).map { $0 }, [], "宽度: 按钮区不超出内容区右边界(封面 / 文字开关四种组合 × 120~640 每 1pt)")
             expectEqual(Q.capacity(contentWidth: 100, showsArtwork: true, showsText: true, artworkSide: 32), 0, "宽度: 不会是负数")
             expectEqual([Q.slotsThatFit(capacity: 22), Q.slotsThatFit(capacity: 45), Q.slotsThatFit(capacity: 46),
                          Q.slotsThatFit(capacity: 0)], [1, 1, 2, 0], "宽度: 一格 22、格间 2")
@@ -3640,7 +3669,8 @@ func runNotchTests() {
         }
         expectEqual(sourceHas(view, "label: favorited ? L10n.t(\"取消喜欢\") : L10n.t(\"喜欢\"), lit: favorited) {\n                        PlaybackCoordinator.shared.toggleFavorited()"), true,
                     "快捷操作契约: 喜欢键走 toggleFavorited,已喜欢时点亮")
-        expectEqual(sourceHas(view, "glyphOpacity: lit ? 1 : (dimmed ? 0.4 : 0.75),\n                               restingLevel: lit ? 0.16 : 0"), true,
+        expectEqual(sourceHas(view, "(lit ? 1 : (dimmed ? 0.4 : 0.75))")
+                    && sourceHas(view, "glyphOpacity: opacity,\n                               restingLevel: lit ? 0.16 : 0"), true,
                     "快捷操作契约: 点亮样式同随机 / 循环键(字形全亮 + 0.16 淡底)")
         expectEqual(view.contains("p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 }"), true,
                     "快捷操作契约: 灵动岛镜像协调器的 isFavorited")
@@ -4110,8 +4140,9 @@ func runNotchTests() {
                     "灵动岛五项: 播放器耳朵按来源刷新,不只按曲目")
         expectEqual(v.contains("if !isIdleNoTrack, !playback.isCurrentTrackAdBreak, radioTalkStation == nil {\n                NotchEarPlayCount("), true,
                     "灵动岛五项: 电台口白期间不显示收听次数")
-        expectEqual(v.contains("durationMs: (playback.anchor?.durationMs).flatMap { $0 > 0 ? $0 : nil }"), true,
-                    "灵动岛五项: 进度线有锚点时用锚点的时长")
+        expectEqual(v.components(separatedBy: "durationMs: ProgressAnchor.shownDurationMs(anchor: playback.anchor,").count == 3
+                    && !v.contains("playback.anchor?.durationMs).flatMap"), true,
+                    "灵动岛五项: 进度线两档都用在放那一版的时长(05 章决策 186)")
         expectEqual(v.contains("showsProgressLine: showsProgressLine,")
                     && v.contains("var showsBottomProgressLine: Bool { cardLayout.showsBottomProgressLine }"), true,
                     "灵动岛五项: 进度线只在没展开时画,关着歌词行时卡片为它多长一截")
@@ -4145,7 +4176,8 @@ func runNotchTests() {
                     && sourceHas(progressLine, ".stroke(tint, style: StrokeStyle(lineWidth: Self.strokeWidth, lineCap: .round))")
                     && progressLine.components(separatedBy: "value: tint)").count == 3, true,
                     "进度线耳朵动效: 跳进度才滑、暂停变暗、不画线头、换封面时颜色渐变(纯色描边,底边那档同样);卡片外形和线的圆弧自己拆折线,封面背景和线先合成再裁,1x 屏卡片外垫一圈只在外面的柔边")
-        expectEqual(v.components(separatedBy: "?? playback.currentDurationMs, tint: progressLineTint,").count == 3
+        expectEqual(v.components(separatedBy: "playingDurationMs: playback.currentDurationMs),").count == 3
+                    && v.components(separatedBy: "tint: progressLineTint,").count == 3
                     && sourceHas(v, "private var progressLineTint: Color {\n playback.vividDeepAccent ?? accentOrWhite\n }"), true,
                     "进度线: 底边和耳朵两档都用封面大片那种色相的深色版,没有时退回前景色")
         expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint)")
@@ -4474,5 +4506,84 @@ func runNotchTests() {
                     "歌词颜色: 选了自定义才露取色器,不给不透明度")
         expectEqual(sourceHas(app("UI/NotchEditorStage.swift"), "settings.notchLyricsColor == .custom ? L10n.t(\"自定义颜色\")"), true,
                     "歌词颜色: 工具栏摘要选了自定义报「自定义颜色」")
+    }
+
+    // ---- 展开态审查(05 章决策 186):进度条的分母和占位、快捷操作格号、播放控制被拦下、连着报喜 ----
+    do {
+        let fetched = Date(timeIntervalSince1970: 1_790_300_000)
+        let catalog = ProgressAnchor(durationMs: 435_364, progressMs: 430_000, rate: 1, progressTs: nil, baseAgeMs: 0, fetchedAt: fetched)
+        expectEqual(ProgressAnchor.shownDurationMs(anchor: catalog, playingDurationMs: 430_853), 430_853,
+                    "进度分母: 有在放那一版的时长就用它(空间音频版比目录短 4.5 秒)")
+        expectEqual(ProgressAnchor.shownDurationMs(anchor: catalog, playingDurationMs: nil), 435_364, "进度分母: 没有才用锚点自带的")
+        expectEqual(ProgressAnchor.shownDurationMs(anchor: catalog, playingDurationMs: 0), 435_364, "进度分母: 0 当没有")
+        expectEqual(ProgressAnchor.shownDurationMs(anchor: nil, playingDurationMs: 200_000), 200_000, "进度分母: 没锚点看在放那一版的")
+        expectEqual([ProgressAnchor.shownDurationMs(anchor: catalog, playingDurationMs: 435_364 - 15_000),
+                     ProgressAnchor.shownDurationMs(anchor: catalog, playingDurationMs: 435_364 - 15_001),
+                     ProgressAnchor.shownDurationMs(anchor: catalog, playingDurationMs: 200_000)],
+                    [420_364, 435_364, 435_364],
+                    "进度分母: 差出空间音频那个区间(15 秒)就不是同一份录音(换歌那一拍两样先后到),用锚点自带的、跟位置配套")
+        expectEqual(ProgressAnchor.shownDurationMs(anchor: nil, playingDurationMs: nil), nil, "进度分母: 两样都没有是 nil")
+        expectEqual(catalog.shownPositionMs(now: fetched.addingTimeInterval(3), playingDurationMs: 430_853), 430_853,
+                    "进度位置: 外推越过在放那一版的结尾时夹在结尾(剩余显示 0:00,不是 -0:04)")
+        expectEqual(catalog.shownPositionMs(now: fetched.addingTimeInterval(0.5), playingDurationMs: 430_853), 430_500,
+                    "进度位置: 没越过就是外推值")
+        expectEqual(catalog.shownPositionMs(now: fetched.addingTimeInterval(9), playingDurationMs: nil), 435_364,
+                    "进度位置: 没有在放那一版的时长时照旧夹在锚点时长")
+
+        let uiDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/UI")
+        func src(_ n: String) -> String { (try? String(contentsOf: uiDir.appendingPathComponent(n), encoding: .utf8)) ?? "" }
+        let scrubber = sourceBody("var body: some View", in: src("NotchScrubber.swift"))
+        expectEqual(sourceHas(scrubber, "if let anchor, let total = ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: playingDurationMs) {")
+                    && sourceHas(scrubber, "?? anchor.shownPositionMs(now: now, playingDurationMs: playingDurationMs)")
+                    && !scrubber.contains("anchor.durationMs") && !scrubber.contains("extrapolatedPositionMs"), true,
+                    "展开进度条: 播放中的分母、剩余时间、拖动换算用在放那一版的时长,跟暂停那一支同一个数")
+        expectEqual(sourceHas(scrubber, "} else if reservesHeight {")
+                    && sourceHas(scrubber, "scrubberAndTimes(durationMs: 1, ticking: false) { _ in 0 }\n.hidden()\n.accessibilityHidden(true)"), true,
+                    "展开进度条: 留了高度、锚点和冻结位置都没到时画同高的隐形占位,播放键不挪")
+        expectEqual(sourceHas(src("NotchLyricsView+Expanded.swift"), "reservesHeight: controller.expandedShowsScrubber,")
+                    && sourceHas(src("NotchLyricsView+Expanded.swift"), "hasScrubber: controller.expandedShowsScrubber,"), true,
+                    "展开进度条: 占不占位跟展开区留不留这一段高度读同一个判据")
+
+        // 快捷操作格号:左边起头那颗时有时无,其余各格的格号不变。
+        typealias S = NotchQuickSlots
+        let slots = S(rows: [[.close, .settings, nil, .favorite, .copyLine]])
+        let withCopy = slots.visibleCells(0, visibleSlots: 10, available: { _ in true })
+        let withoutCopy = slots.visibleCells(0, visibleSlots: 10, available: { $0 != .copyLine })
+        expectEqual(withCopy.map(\.slot), [4, 3, 2, 1, 0], "快捷操作格号: 从左往右,格号是从右数的")
+        expectEqual(withoutCopy.map(\.slot), [3, 2, 1, 0], "快捷操作格号: 最左那颗画不出时整排不画它,别的格号不变")
+        expectEqual(Dictionary(uniqueKeysWithValues: withoutCopy.compactMap { c in c.action.map { (c.slot, $0) } }),
+                    Dictionary(uniqueKeysWithValues: withCopy.compactMap { c in c.action.map { (c.slot, $0) } }.filter { $0.1 != .copyLine }),
+                    "快捷操作格号: 同一格号始终是同一颗键")
+        expectEqual(slots.visibleRow(0, visibleSlots: 10, available: { _ in true }), withCopy.map(\.action),
+                    "快捷操作格号: visibleRow 是 visibleCells 去掉格号")
+
+        // 连着报喜:按这一条认身份,一条直接换成另一条时扫光重来。
+        let card = src("NotchLyricsView.swift")
+        expectEqual(sourceHas(card, "NotchMilestonePanel(milestone: milestone, tint: accentOrWhite, animated: !reduceMotion)\n.id(milestone)"), true,
+                    "报喜面板: 按里程碑认身份,直接换成另一条时 shine 从头扫")
+        let a = ListenMilestone(kind: .track, count: 100, title: "a", artist: "x")
+        expectEqual(Set([a, a, ListenMilestone(kind: .total, count: 100, title: "a", artist: "x")]).count, 2,
+                    "报喜面板: 种类、次数、歌名、歌手一样才是同一条")
+    }
+
+    // ---- 界面上的总时长统一用在放那一版的(05 章决策 186):别处不再拿锚点的目录时长优先 ----
+    do {
+        let appDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        var hits: [String] = []
+        if let files = FileManager.default.enumerator(at: appDir, includingPropertiesForKeys: nil) {
+            for case let url as URL in files where url.pathExtension == "swift" {
+                guard let text = try? String(contentsOf: url, encoding: .utf8),
+                      sourceBytes(text, contain: "durationMs") else { continue }
+                for pattern in ["anchor?.durationMs ?? ", "[anchor?.durationMs,", "anchor?.durationMs).flatMap"]
+                where text.contains(pattern) {
+                    hits.append("\(url.lastPathComponent): \(pattern)")
+                }
+            }
+        }
+        // 快捷操作的快退 / 快进只拿时长来夹取,`LocalPlaybackSource.seek` 会按 `currentDurationMs` 再夹一次。
+        expectEqual(hits.sorted(), ["NotchLyricsView+Expanded.swift: anchor?.durationMs ?? "],
+                    "总时长: 进度条、剩余时间、拖动换算、Discord、菜单栏图标都走 ProgressAnchor.shownDurationMs")
     }
 }

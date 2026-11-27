@@ -2258,8 +2258,13 @@ func runMenuBarTests() {
                               "if event.modifierFlags.contains(.control) {\nholdWork?.cancel()\ndispatch(press.handle(.secondaryClick))"), true,
                     "面板钮块: ⌃左键当右键,翻出快捷设置")
         let panel = src("MenuBarPanel.swift")
-        expectEqual(panel.contains("if let anchor, anchor.durationMs > 0, anchor.isFrozen {"), true,
+        expectEqual(sourceHas(panel, "if let anchor, let total = ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: playingDurationMs),\n anchor.isFrozen {"), true,
                     "面板进度条: 锚点冻住时不挂 0.5 秒一拍的重画")
+        let panelProgress = sourceBody("@ViewBuilder var body: some View", in: sourceBody("private struct PanelProgressSection: View", in: panel))
+        expectEqual(sourceHas(panelProgress, "?? anchor.shownPositionMs(now: context.date, playingDurationMs: playingDurationMs)\nprogressBar(currentMs: current, durationMs: total)")
+                    && sourceHas(panelProgress, "?? anchor.shownPositionMs(now: Date(), playingDurationMs: playingDurationMs)")
+                    && !panelProgress.contains("anchor.durationMs") && !panelProgress.contains("extrapolatedPositionMs"), true,
+                    "面板进度条: 播放中的分母、剩余时间、拖动换算用在放那一版的时长,位置夹进这个分母(05 章决策 186)")
         let ui = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse")
         let stage = (try? String(contentsOf: ui.appendingPathComponent("UI/MenuBarEditorStage.swift"), encoding: .utf8)) ?? ""

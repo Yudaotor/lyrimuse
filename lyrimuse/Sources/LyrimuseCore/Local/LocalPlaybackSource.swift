@@ -4392,9 +4392,21 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 播放控制此刻会不会被拦下,变了才发布。
     private func refreshPlaybackControlsWithheld() {
-        let withheld = MusicPlaybackController.controlsWithheld() ? (lastResolvedBundleID ?? "") : nil
+        let withheld = (playbackControlsWithheldOverride ?? MusicPlaybackController.controlsWithheld()) ? (lastResolvedBundleID ?? "") : nil
         if withheld != playbackControlsWithheldBundleID { playbackControlsWithheldBundleID = withheld }
     }
+
+    private var playbackControlsWithheldOverride: Bool?
+
+    /// 本机验证用(`debug/controls-withheld`):播放控制当作被拦下(true)/ 没拦下(false),nil 交还给真实判定。只改展示,
+    /// 真发指令照旧走 `MusicPlaybackController` 自己的判定。当场刷新一次,不等下一拍轮询。
+    public func setPlaybackControlsWithheldOverride(_ withheld: Bool?) {
+        playbackControlsWithheldOverride = withheld
+        refreshPlaybackControlsWithheld()
+        logger.notice("playback controls withheld override \(withheld.map { $0 ? "on" : "off" } ?? "auto", privacy: .public)")
+    }
+
+    public var hasPlaybackControlsWithheldOverride: Bool { playbackControlsWithheldOverride != nil }
 
     /// Kaset 是当前播放器(在放、暂停着都算)时盯着它内嵌网页那份会话,换了播放器、停了不盯。每拍轮询收尾调。
     private func syncKasetWebWatch() {
@@ -5003,6 +5015,15 @@ public final class LocalPlaybackSource: ObservableObject {
         }
     }
 
+    /// 换了歌、这一拍位置却算不了(`applyPosition` 开头那两支提前返回):上一首留下的锚点、冻结位置拿掉,总时长换成这一首的
+    /// (没有就是 nil)。不碰 `posTrackingKey` 和各项学习:下一拍有了时长照常按换歌处理。见 02 章决策 306。
+    private func dropPreviousTrackPosition(_ snapshot: MediaControlSnapshot) {
+        if anchor != nil { anchor = nil }
+        if pausedPositionMs != nil { pausedPositionMs = nil }
+        let duration = Self.durationMs(playingDuration(snapshot))
+        if duration != currentDurationMs { currentDurationMs = duration }
+    }
+
     /// 位置状态机:这一拍的快照 → 锚点 / 暂停位置 / 偏置,以及各项学习。`apply` 每拍调一次;
     /// 回放测试经 `replayPosition` 直接调它(外部依赖全走 `env`,见 PlaybackPositionEnvironment)。
     /// - isAdBreak: 这一首此刻是不是广告(`isCurrentTrackAdBreak`),下一次换歌时当"上一首是不是广告"用。
@@ -5028,13 +5049,13 @@ public final class LocalPlaybackSource: ObservableObject {
         // 新曲,下一拍有了时长就被当成「同曲稳定播放」,换歌那一支(锚点滞后预置、自然切歌校正)整首都不跑。这一拍什么都
         // 不记:同一首留着原来的锚点接着外推;换了歌先拿掉上一首的锚点,等有时长的那一拍按换歌处理。
         if playing, snapshot.trackDuration == nil {
-            if key != posTrackingKey, anchor != nil { anchor = nil }
+            if key != posTrackingKey { dropPreviousTrackPosition(snapshot) }
             return
         }
         // Spotify 自己的钟(AppleScript 那份)在播、但读数是好几秒前读的:位置同样算不了,照上面那支处理。拿它起锚的话,
         // 下一拍新读数领先好几秒、被当成拖动按 seek 档扣领先量,重启接回偏置的连续性签名也对不上。只对 Spotify 这一份。见 02 章决策 221。
         if playing, isSpotifyNative, snapshot.anchorElapsedTime == nil, Self.isStaleCapture(snapshot, now: now) {
-            if key != posTrackingKey, anchor != nil { anchor = nil }
+            if key != posTrackingKey { dropPreviousTrackPosition(snapshot) }
             logger.notice("stale snapshot skipped for position: captured \(now.timeIntervalSince(snapshot.capturedAt ?? now), format: .fixed(precision: 3))s ago")
             return
         }

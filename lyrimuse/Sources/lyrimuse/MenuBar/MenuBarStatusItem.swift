@@ -412,15 +412,14 @@ final class MenuBarStatusItem: NSObject {
     /// 虚报 2 秒。染色那条**必须**加(它对的是歌词时间轴),这条**必须**不加(它对的是
     /// 播放位置)。两个函数长得像,改其中一个之前先看清是哪一条。
     ///
-    /// 曲长优先取锚点里那份(跟位置是同一次采样、最配套),它缺/为 0 时退回
-    /// `currentDurationMs`;两个都没有就传 nil —— 标签那边会整枚只画基础色,不假装有进度。
+    /// 曲长优先取在放那一版的(`currentDurationMs`),没有时退回锚点里那份(`ProgressAnchor.shownDurationMs`,
+    /// 05 章决策 186);两个都没有就传 nil —— 标签那边会整枚只画基础色,不假装有进度。
     private func syncProgressClock(force: Bool = false) {
         let coordinator = PlaybackCoordinator.shared
         let anchor = coordinator.anchor
         let raw: Int? = anchor.map { $0.extrapolatedPositionMs(now: Date()) }
             ?? coordinator.pausedPositionMs
-        let duration = [anchor?.durationMs, coordinator.currentDurationMs]
-            .compactMap { $0 }.first { $0 > 0 }
+        let duration = ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: coordinator.currentDurationMs)
         for label in [scrollingLabel] + centerLyrics.labels {
             label.updateProgressClock(
                 positionMs: raw, durationMs: duration,

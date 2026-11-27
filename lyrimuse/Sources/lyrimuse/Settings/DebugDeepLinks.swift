@@ -622,6 +622,8 @@ enum DebugDeepLinks {
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
         case let .engineAlive(override):
             LocalPlaybackSource.shared.setEngineDaemonPresenceOverride(override)
+        case let .controlsWithheld(override):
+            LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(override)
         case let .engineBackgroundItem(disabled):
             EngineServiceManager.setBackgroundItemDisabledOverride(disabled)
         case let .lastfmStatus(keyRejected, key):
@@ -1127,6 +1129,7 @@ enum DebugDeepLinks {
         endSimulation()
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
+        if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
         lyricsSearchGeneration += 1
         if NotchLyricsWindowController.ignoresNotchForDebug {
             NotchLyricsWindowController.ignoresNotchForDebug = false

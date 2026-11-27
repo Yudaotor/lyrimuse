@@ -255,15 +255,14 @@ struct MenuBarPreviewBar<Lane: View>: View {
         anchor?.extrapolatedPositionMs(now: Date()) ?? pausedPositionMs
     }
 
-    /// 曲长。优先取锚点里那份(跟位置是同一次采样),它缺/为 0 时现读 coordinator ——
+    /// 曲长。优先取在放那一版的(现读 coordinator,`ProgressAnchor.shownDurationMs`),没有时退回锚点里那份 ——
     /// 跟上面 `dwellSeconds` 同一个理由在 body 求值时读,不为它另开一条 @State 镜像
     /// (锚点每 ~2s 重发一次会带着 body 重算,晚一步也补得上)。
     ///
     /// 都没有 → nil → 整枚图标只画基础色。**没在放歌时的示例句因此不会演假进度**,跟
     /// 上面 karaokeFillPath 那条"不为示例句编造进度"是同一个原则。
     private var progressDurationMs: Int? {
-        [anchor?.durationMs, PlaybackCoordinator.shared.currentDurationMs]
-            .compactMap { $0 }.first { $0 > 0 }
+        ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: PlaybackCoordinator.shared.currentDurationMs)
     }
 
     /// 歌词那一格本身有多宽(**不含**旁边那枚进度图标)。虚线边界按它画。

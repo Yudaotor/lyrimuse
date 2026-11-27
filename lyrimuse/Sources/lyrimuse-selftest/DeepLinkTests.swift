@@ -737,6 +737,24 @@ func runDeepLinkTests() {
                      .debug(.engineAlive(override: nil))], "debug: 歌词引擎常驻进程当作不在 / 在 / 交还")
         expectEqual(link("lyrimuse://debug/engine-alive?state=down") == nil
                     && link("lyrimuse://debug/engine-alive") == nil, true, "debug: 引擎在不在认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/controls-withheld?state=on"), link("lyrimuse://debug/controls-withheld?state=OFF"),
+                     link("lyrimuse://debug/controls-withheld?state=auto"), link("lyrimuse://debug/controls-withheld?state=1"),
+                     link("lyrimuse://debug/controls-withheld")],
+                    [.debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
+                     .debug(.controlsWithheld(override: nil)), nil, nil],
+                    "debug: 播放控制当作被拦下 / 没拦下 / 交还;认不出的、没带都不认(05 章决策 186)")
+        let debugLinksSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
+        let playbackSourceText = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(debugLinksSource, "case let .controlsWithheld(override):\nLocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(override)")
+                    && sourceHas(sourceBody("private static func restore()", in: debugLinksSource),
+                                 "if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }")
+                    && sourceHas(sourceBody("private func refreshPlaybackControlsWithheld()", in: playbackSourceText),
+                                 "(playbackControlsWithheldOverride ?? MusicPlaybackController.controlsWithheld())")
+                    && sourceHas(sourceBody("public func setPlaybackControlsWithheldOverride(", in: playbackSourceText),
+                                 "playbackControlsWithheldOverride = withheld\nrefreshPlaybackControlsWithheld()"), true,
+                    "debug/controls-withheld: 只替换展示用的判定、当场刷新,debug/restore 交还")
         expectEqual([link("lyrimuse://debug/engine-background-item?state=disabled"),
                      link("lyrimuse://debug/engine-background-item?state=Enabled"),
                      link("lyrimuse://debug/engine-background-item?state=auto")],
@@ -1265,6 +1283,8 @@ func runDeepLinkTests() {
             .debug(.settingsVisibility(override: true)), .debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: nil)),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
+            .debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
+            .debug(.controlsWithheld(override: nil)),
             .debug(.engineBackgroundItem(disabled: true)), .debug(.engineBackgroundItem(disabled: false)),
             .debug(.engineBackgroundItem(disabled: nil)),
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),

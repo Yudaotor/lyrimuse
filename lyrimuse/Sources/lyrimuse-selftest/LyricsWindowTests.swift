@@ -20,10 +20,13 @@ func runLyricsWindowTests() {
         let body = sourceBody("var body: some View", in: section).split(separator: "\n")
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         expectEqual(sourceHas(body, "TimelineView(.periodic(from: anchor.fetchedAt, by: 1))")
-                    && sourceHas(body, "progressBar(positionMs: anchor.extrapolatedPositionMs(now: anchor.fetchedAt), durationMs: anchor.durationMs)")
+                    && sourceHas(body, "progressBar(positionMs: anchor.shownPositionMs(now: anchor.fetchedAt, playingDurationMs: durationMs),\n durationMs: ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: durationMs) ?? 0)")
                     && !sourceHas(body, "Date()") && !sourceHas(body, "from: .now"), true,
                     "歌词窗口进度条(契约): 起点取锚点收到的时刻、看不见那一支不拿当下时刻算,onChange 写状态不会在同一帧里来回触发")
         expectEqual(sourceHas(section, ".onChange(of: fraction) { _, f in"), true, "歌词窗口进度条(契约): 进度变化仍由 onChange(of: fraction) 接")
+        expectEqual(sourceHas(body, "positionMs: anchor.shownPositionMs(now: context.date, playingDurationMs: durationMs),\n durationMs: ProgressAnchor.shownDurationMs(anchor: anchor, playingDurationMs: durationMs) ?? 0,")
+                    && !body.contains("anchor.durationMs"), true,
+                    "歌词窗口进度条(契约): 播放中的分母用在放那一版的时长,跟暂停那一支同一个数,位置夹进这个分母(05 章决策 186)")
     }
 
     // ---- 歌名显示清洗:汉字 / 假名 / 韩文后的组合包围符号去掉,其余原样 ----

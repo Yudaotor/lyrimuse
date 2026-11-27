@@ -162,7 +162,9 @@ struct NotchLyricsView: View {
             // 收听里程碑:报喜面板顶替顶行以下那一块;卡片高度那边换成同一个 milestonePanelHeight。
             .overlay(alignment: .top) {
                 if let milestone = controller.milestone, !controller.isCollapsed {
+                    // 按这一条认身份:一条直接换成另一条(指针停在卡片上时上一条还没收)也重新扫一次光(05 章决策 186)。
                     NotchMilestonePanel(milestone: milestone, tint: accentOrWhite, animated: !reduceMotion)
+                        .id(milestone)
                         .frame(width: controller.expandedCardWidth, height: NotchMetrics.milestonePanelHeight)
                         .padding(.top, controller.contentTopInset)
                         .opacity(revealContentOpacity)
@@ -197,9 +199,10 @@ struct NotchLyricsView: View {
                 if controller.showsProgressLine && controller.progressLineStyle == .bottom {
                     let shows = controller.showsBottomProgressLine
                     NotchProgressLine(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
-                                      // 有锚点时用锚点自己的时长,跟外推的位置同一次采样(同展开区的 NotchScrubber),换歌那一拍不跳。
-                                      durationMs: (playback.anchor?.durationMs).flatMap { $0 > 0 ? $0 : nil }
-                                          ?? playback.currentDurationMs, tint: progressLineTint,
+                                      // 在放那一版的时长优先(同展开区的 NotchScrubber,05 章决策 186)。
+                                      durationMs: ProgressAnchor.shownDurationMs(anchor: playback.anchor,
+                                                                                 playingDurationMs: playback.currentDurationMs),
+                                      tint: progressLineTint,
                                       active: surfaceVisible && shows, outline: controller.cardOutline)
                         .padding(.bottom, 1)
                         .animation(NotchProgressLine.fade(showing: shows, reduceMotion: reduceMotion)) {
@@ -217,8 +220,9 @@ struct NotchLyricsView: View {
                 if controller.showsProgressLine && controller.progressLineStyle == .ears {
                     let shows = controller.showsEarProgressLine
                     NotchEarProgressLine(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
-                                         durationMs: (playback.anchor?.durationMs).flatMap { $0 > 0 ? $0 : nil }
-                                             ?? playback.currentDurationMs, tint: progressLineTint,
+                                         durationMs: ProgressAnchor.shownDurationMs(anchor: playback.anchor,
+                                                                                    playingDurationMs: playback.currentDurationMs),
+                                         tint: progressLineTint,
                                          active: surfaceVisible && shows, outline: controller.cardOutline,
                                          notchWidth: controller.notchWidth,
                                          cardSize: CGSize(width: controller.cardWidth, height: controller.cardHeight),
