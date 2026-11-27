@@ -34,7 +34,7 @@ extension NotchStylePreset {
     static func builtInHelp(_ id: String) -> String? {
         switch id {
         case BuiltInID.standard: return L10n.t("封面色卡片，左耳封面，歌词在下方")
-        case BuiltInID.minimal: return L10n.t("纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起")
+        case BuiltInID.minimal: return L10n.t("纯黑胶囊平时不显示歌词，暂停和广告时收起")
         case BuiltInID.flush: return L10n.t("不往下伸，歌词在刘海两侧轮流显示")
         case BuiltInID.full: return L10n.t("两耳显示歌名和歌手，歌词带译文，展开全开")
         default: return nil

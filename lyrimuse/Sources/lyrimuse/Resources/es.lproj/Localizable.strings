@@ -2651,7 +2651,7 @@
 "纯音乐/无歌词时收起歌词行" = "Contraer fila de letra en instrumentales y sin letra";
 "纯音乐/无歌词时隐藏" = "Ocultar si no hay letra";
 "纯黑" = "Negro sólido";
-"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Cápsula negra con una sola línea de letra que se contrae en pausa, sin letra o durante anuncios";
+"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Cápsula negra que oculta la letra hasta expandirse y se contrae en pausa o durante anuncios";
 "纸白卡片" = "Tarjeta de papel";
 "细" = "Ligera";
 "经典" = "Clásico";

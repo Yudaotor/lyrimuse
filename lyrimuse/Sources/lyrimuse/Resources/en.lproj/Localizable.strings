@@ -2651,7 +2651,7 @@
 "纯音乐/无歌词时收起歌词行" = "Collapse Lyric Row for Instrumentals & No Lyrics";
 "纯音乐/无歌词时隐藏" = "Hide When No Lyrics";
 "纯黑" = "Solid Black";
-"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "A black capsule with one lyric line that collapses when paused, without lyrics or during ads";
+"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "A black capsule that hides lyrics until expanded and collapses when paused or during ads";
 "纸白卡片" = "Paper Card";
 "细" = "Light";
 "经典" = "Classic";

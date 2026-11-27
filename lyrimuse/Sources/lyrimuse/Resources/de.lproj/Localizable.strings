@@ -2651,7 +2651,7 @@
 "纯音乐/无歌词时收起歌词行" = "Bei Instrumental & ohne Text einklappen";
 "纯音乐/无歌词时隐藏" = "Ohne Liedtext ausblenden";
 "纯黑" = "Schwarz";
-"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Schwarze Kapsel mit einer Liedtextzeile, eingeklappt bei Pause, ohne Liedtext oder bei Werbung";
+"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Schwarze Kapsel, die den Liedtext erst beim Ausklappen zeigt, eingeklappt bei Pause oder Werbung";
 "纸白卡片" = "Papierkarte";
 "细" = "Leicht";
 "经典" = "Klassisch";

@@ -335282,103 +335282,103 @@
         }
       }
     },
-    "纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" : {
+    "纯黑胶囊平时不显示歌词，暂停和广告时收起" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schwarze Kapsel mit einer Liedtextzeile, eingeklappt bei Pause, ohne Liedtext oder bei Werbung"
+            "value" : "Schwarze Kapsel, die den Liedtext erst beim Ausklappen zeigt, eingeklappt bei Pause oder Werbung"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A black capsule with one lyric line that collapses when paused, without lyrics or during ads"
+            "value" : "A black capsule that hides lyrics until expanded and collapses when paused or during ads"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cápsula negra con una sola línea de letra que se contrae en pausa, sin letra o durante anuncios"
+            "value" : "Cápsula negra que oculta la letra hasta expandirse y se contrae en pausa o durante anuncios"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capsule noire avec une seule ligne de paroles, réduite en pause, sans paroles ou pendant les pubs"
+            "value" : "Capsule noire qui masque les paroles jusqu’au développement, réduite en pause ou pendant les pubs"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "एक पंक्ति बोल वाला काला कैप्सूल, पॉज़, बिना बोल और विज्ञापन के दौरान छोटा हो जाता है"
+            "value" : "काला कैप्सूल, बोल विस्तारित करने पर ही दिखते हैं, पॉज़ और विज्ञापन के दौरान छोटा हो जाता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capsula nera con una sola riga di testo, compressa in pausa, senza testo o durante la pubblicità"
+            "value" : "Capsula nera che nasconde il testo finché non si espande, compressa in pausa o durante la pubblicità"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞 1 行だけの黒いカプセル。一時停止中、歌詞なし、広告中は折りたたみます"
+            "value" : "普段は歌詞を表示しない黒いカプセル。一時停止中と広告中は折りたたみます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사 한 줄만 남긴 검은 캡슐, 일시 정지·가사 없음·광고 중에는 접힘"
+            "value" : "평소에는 가사를 표시하지 않는 검은 캡슐, 일시 정지·광고 중에는 접힘"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cápsula preta com uma linha de letra, recolhida na pausa, sem letra ou durante anúncios"
+            "value" : "Cápsula preta que oculta a letra até expandir, recolhida na pausa ou durante anúncios"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Черная капсула с одной строкой текста, сворачивается на паузе, без текста и во время рекламы"
+            "value" : "Черная капсула без текста до раскрытия, сворачивается на паузе и во время рекламы"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แคปซูลสีดำมีเนื้อเพลงบรรทัดเดียว ยุบเมื่อหยุดพัก ไม่มีเนื้อเพลง หรือมีโฆษณา"
+            "value" : "แคปซูลสีดำ ปกติไม่แสดงเนื้อเพลง ยุบเมื่อหยุดพักหรือมีโฆษณา"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tek satır sözlü siyah kapsül; duraklatınca, söz yokken ve reklamlarda daralır"
+            "value" : "Genişletilene kadar söz göstermeyen siyah kapsül; duraklatınca ve reklamlarda daralır"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чорна капсула з одним рядком тексту, згортається на паузі, без тексту й під час реклами"
+            "value" : "Чорна капсула без тексту до розгортання, згортається на паузі й під час реклами"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Viên nang đen chỉ một dòng lời, thu gọn khi tạm dừng, không có lời hoặc có quảng cáo"
+            "value" : "Viên nang đen, bình thường không hiện lời, thu gọn khi tạm dừng hoặc có quảng cáo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起"
+            "value" : "纯黑胶囊平时不显示歌词，暂停和广告时收起"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "純黑膠囊只留一行歌詞，暫停、無歌詞和廣告時收起"
+            "value" : "純黑膠囊平時不顯示歌詞，暫停和廣告時收起"
           }
         }
       }

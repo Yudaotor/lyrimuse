@@ -2651,7 +2651,7 @@
 "纯音乐/无歌词时收起歌词行" = "Comprimi riga se non c’è testo";
 "纯音乐/无歌词时隐藏" = "Nascondi se non c’è testo";
 "纯黑" = "Nero uniforme";
-"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Capsula nera con una sola riga di testo, compressa in pausa, senza testo o durante la pubblicità";
+"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Capsula nera che nasconde il testo finché non si espande, compressa in pausa o durante la pubblicità";
 "纸白卡片" = "Scheda carta";
 "细" = "Leggero";
 "经典" = "Classico";

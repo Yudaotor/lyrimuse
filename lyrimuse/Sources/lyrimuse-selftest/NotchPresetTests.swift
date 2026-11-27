@@ -2,7 +2,7 @@ import Foundation
 import LyrimuseCore
 
 /// 灵动岛预设(Core `NotchStylePreset`,05 章决策 178、180):四套内置的取值、按看得见的样子判等(不比宽度)、宽度只抬不压、
-/// 「之前的自定义」记与恢复、我的预设存取(老 JSON 缺字段)、老用户升级零写入(干净默认认成「默认」,一份真实配置认成「贴顶」),
+/// 「之前的自定义」记与恢复、我的预设存取(老 JSON 缺字段)、老用户升级零写入(干净默认认成「默认」,两份真实配置分别认成「贴顶」「极简」),
 /// 以及跟 App 的接线:每个 `defaultNotch*` 常量要么进预设、要么写明不进,「默认」跟 App 的出厂值逐项一致。
 func runNotchPresetTests() {
     // 跟 App `NotchEarModule.earLyric` / `yieldsEqualizer` 同一套(那两个属性的源码在 notch 组钉着)。
@@ -41,11 +41,11 @@ func runNotchPresetTests() {
         expectEqual(fields(NotchStylePreset.factoryDefault).count, 36, "预设: 管 36 个设置")
         expectEqual(diff(preset("builtin-default")), [:], "预设: 「默认」就是出厂那套")
         expectEqual(diff(preset("builtin-minimal")), [
-            "cardStyle": "solidBlack", "cornerRadius": "-2", "showsProgressLine": "0", "lyricsKaraoke": "0", "secondaryLine": "off",
-            "expandedLyricList": "0", "expandedShowsLyricsOffset": "0", "expandedShowsQuickActions": "0", "expandedShowsAlbum": "0",
-            "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1", "collapsesDuringAds": "1", "showsTrackDrop": "0",
-            "listenMilestones": "0",
+            "cardStyle": "solidBlack", "cornerRadius": "-2", "showsProgressLine": "0", "showLyrics": "0", "lyricsKaraoke": "0",
+            "secondaryLine": "off", "expandedLyricListLines": "3", "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1",
+            "collapsesDuringAds": "1",
         ], "预设: 「极简」")
+        expectEqual(preset("builtin-minimal").lyricsLocation(rules), .hidden, "预设: 「极简」平时不显示歌词")
         expectEqual(diff(preset("builtin-flush")), [
             "expandedCardStyle": "coverArt", "leftEar": "lyrics", "rightEar": "lyrics", "earLyricsAlignment": "outer",
             "secondaryLine": "translation", "lyricRowShowsArtwork": "1", "expandedLyricListLines": "3", "expandedShowsArtwork": "1",
@@ -107,14 +107,17 @@ func runNotchPresetTests() {
         d = NotchStylePreset.factoryDefault
         d.expandedShowsNextLine = false
         expectEqual(d.matches(NotchStylePreset.factoryDefault, rules: rules), true, "判等: 多行歌词开着时不比展开时预览下一句")
-        let minimal = preset("builtin-minimal")
-        var m = minimal
+        var single = NotchStylePreset.factoryDefault
+        single.showsProgressLine = false
+        single.secondaryLine = .off
+        single.expandedLyricList = false
+        var m = single
         m.expandedShowsNextLine = false
-        expectEqual(m.matches(minimal, rules: rules), false, "判等: 预览下一句画得出来时比它")
-        m = minimal
+        expectEqual(m.matches(single, rules: rules), false, "判等: 预览下一句画得出来时比它")
+        m = single
         m.expandedLyricListLines = 3
         m.progressLineStyle = .bottom
-        expectEqual(m.matches(minimal, rules: rules), true, "判等: 多行歌词关着不比行数,进度线关着不比样式")
+        expectEqual(m.matches(single, rules: rules), true, "判等: 多行歌词关着不比行数,进度线关着不比样式")
         var handy = NotchStylePreset.factoryDefault
         handy.leftEar = "title"
         handy.rightEar = "controls"
@@ -226,6 +229,12 @@ func runNotchPresetTests() {
                     "迁移: 那份真实配置认成「贴顶」")
         expectEqual(author.map { diff($0) == diff(preset("builtin-flush")) }, true, "迁移: 那份真实配置跟「贴顶」逐字段相同,套回时预设管的键一个都不写")
         expectEqual(preset("builtin-flush").raisedWidths(steady: 496, expanded: 582) == nil, true, "迁移: 套回贴顶宽度不动")
+        // 另一份真实在用的配置:纯黑、圆角跟随刘海、无进度线、歌词不显示、展开 3 行,暂停 / 无歌词 / 广告时收起,其余出厂。
+        let blackCapsule = NotchStylePreset.decodeOne(#"{"id":"b","name":"","cardStyle":"solidBlack","expandedCardStyle":null,"cornerRadius":-2,"expandedCornerRadius":-1,"showsProgressLine":false,"progressLineStyle":"ears","showLyrics":false,"lyricsInTopRow":false,"leftEar":"artwork","rightEar":"none","showsEqualizer":true,"equalizerEar":"right","earLyricsAlignment":"inner","lyricsAlignment":"automatic","lyricsColor":"accent","lyricsKaraoke":false,"secondaryLine":"off","secondaryFallback":"nextLine","lyricRowShowsArtwork":false,"lyricRowArtworkPosition":"right","fadeLyricRowOnHover":false,"expandedShowsNextLine":true,"expandedLyricList":true,"expandedLyricListLines":3,"expandedShowsControls":true,"expandedShowsLyricsOffset":true,"expandedShowsQuickActions":true,"expandedShowsArtwork":false,"expandedShowsTrackTitle":true,"expandedShowsArtist":true,"expandedShowsAlbum":true,"collapsesWhenPaused":true,"collapseLyricsWhenNoLyrics":true,"collapsesDuringAds":true,"showsTrackDrop":true,"listenMilestones":true}"#)
+        expectEqual(blackCapsule.flatMap { NotchStylePreset.firstMatch(for: $0, in: builtIns, rules: rules)?.id }, "builtin-minimal",
+                    "迁移: 纯黑不显示歌词那份认成「极简」")
+        expectEqual(blackCapsule.map { diff($0) == diff(preset("builtin-minimal")) }, true,
+                    "迁移: 那份配置跟「极简」逐字段相同,套回时预设管的键一个都不写")
         // 删掉的内置(视觉 / 实用)只是 id:深链、面板下拉按 id 在现有几套里找,找不到就什么都不做;
         // 之前按它们的样子调出来的设置现在报「自定义」,存过的「我的预设」和「之前的自定义」按值存、不受影响。
         for gone in ["builtin-vivid", "builtin-handy"] {

@@ -2553,7 +2553,7 @@
 "纯音乐/无歌词时收起歌词行" = "Thu gọn dòng lời khi nhạc không lời/không có lời";
 "纯音乐/无歌词时隐藏" = "Ẩn khi nhạc không lời/không có lời";
 "纯黑" = "Đen tuyền";
-"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Viên nang đen chỉ một dòng lời, thu gọn khi tạm dừng, không có lời hoặc có quảng cáo";
+"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Viên nang đen, bình thường không hiện lời, thu gọn khi tạm dừng hoặc có quảng cáo";
 "纸白卡片" = "Thẻ giấy trắng";
 "细" = "Mảnh";
 "经典" = "Cổ điển";

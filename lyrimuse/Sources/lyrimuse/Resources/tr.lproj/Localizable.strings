@@ -2553,7 +2553,7 @@
 "纯音乐/无歌词时收起歌词行" = "Söz Yoksa Satırı Daralt";
 "纯音乐/无歌词时隐藏" = "Söz Yoksa Gizle";
 "纯黑" = "Düz Siyah";
-"纯黑胶囊只留一行歌词，暂停、无歌词和广告时收起" = "Tek satır sözlü siyah kapsül; duraklatınca, söz yokken ve reklamlarda daralır";
+"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Genişletilene kadar söz göstermeyen siyah kapsül; duraklatınca ve reklamlarda daralır";
 "纸白卡片" = "Kâğıt Kart";
 "细" = "Hafif";
 "经典" = "Klasik";
