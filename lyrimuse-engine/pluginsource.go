@@ -214,7 +214,8 @@ func pluginUILanguage() string {
 func pluginTranslationTarget() string { return features().LyricsTranslationLanguage }
 
 // newPluginLyricProvider 把一个插件包成能交给 setDynamicLyricProviders 的歌词来源:描述符从清单生成,两段式适配器接在
-// 它的连接后面。播放器报的平台曲目编号还没有来路(TwoStageConfig.ExternalIDs 为 nil),清单声明了也暂时拿不到。
+// 它的连接后面。播放器报的平台曲目编号从哪读(TwoStageConfig.ExternalIDs)不在这里接:常驻进程的总管给它接上
+// (lyricPluginManager.trackIDs),别处建的拿不到。
 func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
 	return newTwoStageProvider(source.manifest.descriptor(), source, pluginTwoStageConfig(source.manifest))
 }

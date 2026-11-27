@@ -133,6 +133,12 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 	src := readSource(t, "pluginmanifest.go")
 	wantSameNames(t, "Manifest 的字段", pluginDeclFields(t, decl, "Manifest"), pluginManifestFields)
 	wantSameNames(t, "Provides 的取值", pluginDeclLiterals(t, decl, "Provides"), pluginProvides)
+	wantSameNames(t, "ExternalIdKey 的取值", pluginDeclLiterals(t, decl, "ExternalIdKey"), pluginExternalIDKeys)
+	for field, want := range map[string]string{"Manifest": "ExternalIdKey[]", "Query": "Partial<Record<ExternalIdKey, string>>"} {
+		if got := pluginDeclMember(t, decl, field, "externalIds").Type; got != want {
+			t.Errorf("%s.externalIds 的类型是 %q,该用 ExternalIdKey 写成 %q", field, got, want)
+		}
+	}
 	limits := pluginGoFunc(t, src, "func (v *pluginManifestValidator) limits(")
 	wantSameNames(t, "ManifestLimits 的字段", pluginDeclFields(t, decl, "ManifestLimits"), pluginSourceKeys(limits, `(?:whole\(|given\[)"(\w+)"`))
 	probe := pluginGoFunc(t, src, "func (v *pluginManifestValidator) probe(")
@@ -156,7 +162,7 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"author": "Someone", "description": "Lyrics from a server I run myself", "homepage": "https://lyrics.example.com",
 		"hosts": []string{"lyrics.example.com"}, "provides": pluginDeclLiterals(t, decl, "Provides"), "rounds": "onDemand", "requery": "self",
 		"limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
-		"externalIds": []string{}, "updateURL": "https://lyrics.example.com/source.js",
+		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "updateURL": "https://lyrics.example.com/source.js",
 	}
 	wantSameNames(t, "这条测试写全的清单", pluginDeclFields(t, decl, "Manifest"), slices.Collect(maps.Keys(full)))
 	if _, warnings, err := parsePluginManifest(mustJSON(full), pluginManifestOptions{}); err != nil || len(warnings) != 0 {

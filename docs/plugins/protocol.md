@@ -538,7 +538,7 @@ General rules: `null` equals a missing field. Unknown fields are ignored ([secti
 | `language` | string | no | The language the song is sung in, when the engine already knows it (BCP 47): `cmn` Mandarin, `yue` Cantonese, `nan` Hokkien. More values may be added; an unknown value is to be treated as not given. When it is present is described below the table |
 | `translationTarget` | string | no | The language the user wants translations in |
 | `isrc` | string | no | The song's ISRC. Defined, but Lyrimuse's engine doesn't send it in this version |
-| `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`. Never present when the manifest doesn't declare the field or the song isn't the one playing. In this version Lyrimuse's engine has no source for these identifiers, so its lookups never send the field; only the `plugin-test` command can supply it, for testing |
+| `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`: any of `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, each a string. When it is present is described below the table |
 
 When `language` is present:
 
@@ -546,6 +546,14 @@ When `language` is present:
 - When it is sent, every `lyrics/search` of the task (including searches with another spelling) and every `lyrics/getLyrics` carries the same value in `query`.
 - It is absent for a song's first lookup, for a song the engine has no lyrics for, and for a song whose language the engine hasn't recorded.
 - `cmn` and `yue` can be put into `Item.language` as they are ([section 8.2](#82-item)); `nan` put there counts as not given. The engine doesn't use `query.language` in its checks.
+
+When `externalIds` is present:
+
+- Only keys the manifest declares appear, and of those only the ones the engine knows for this song when the task starts. When it knows none, the field is absent; it is never an empty object. A manifest that declares more keys than the user confirmed isn't loaded at all.
+- The engine's only origin for an identifier is what the player in use reports for the song: `appleMusic` is the track's id in the Apple Music catalog (digits), known once the engine has checked it against the catalog; `spotify` is the Spotify track id (22 letters and digits); `youtube` is the video id a YouTube Music client reports (11 characters); `netease` (digits) and `qqMusic` (letters and digits) are the song's id in that app's own play queue on the machine. An identifier that doesn't have this shape isn't sent. Identifiers found by other sources are never passed on.
+- It is sent only in a task that looks up the playing song, or a song queued after it, under the tags the player reports (`round` is `"playing"` or `"queue"`). It is absent when `round` is `"manual"` or `"background"`, and in a task the engine starts for the same song under a rewritten title or artist, whatever its `round`.
+- When it is sent, every `lyrics/search` of the task (including searches with another spelling) and every `lyrics/getLyrics` carries the same value in `query`.
+- The `plugin-test` command has no player; it sends the identifiers given on its command line, for the keys the manifest declares.
 
 How searching again with another spelling looks on the wire:
 
@@ -967,7 +975,7 @@ When an engine is under test, the wire script alone isn't enough: something has 
 | `do` | What it does |
 |---|---|
 | `start` | Starts (connects to) the plugin-host, performs the handshake and loads the script of the `fixture`. Always the first entry |
-| `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `externalIds` (the identifiers the engine knows at this point), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
+| `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `externalIds` (the identifiers the engine knows at this point), `rewritten` (`true` when the task looks the song up under a rewritten title or artist), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
 | `cancel` | Cancels `task` |
 | `releaseHttp` | Releases the fake upstream response held under `gate` |
 | `stop` | Stops using the source: `shutdown` and `exit` |
@@ -1026,7 +1034,7 @@ How many cases list each method in `covers`, by category. This table and the cas
 |---|---|---|
 | `initialize` | 16 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 2 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 115 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 13, correction 8, compat 2, runtime 8 |
+| `lyrics/search` | 119 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 17, correction 8, compat 2, runtime 8 |
 | `lyrics/getLyrics` | 21 | lifecycle 1, load 1, lyrics 13, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
@@ -1221,8 +1229,12 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `malformed-unknown-notification-engine` | engine | `lyrics/search` |
 | `malformed-unknown-notification-host` | plugin-host | `shutdown` |
 | `requery-external-ids-declared` | both | `lyrics/search` |
+| `requery-external-ids-malformed-dropped` | engine | `lyrics/search` |
 | `requery-external-ids-not-declared` | both | `lyrics/search` |
 | `requery-external-ids-not-for-background` | engine | `lyrics/search` |
+| `requery-external-ids-not-for-manual` | engine | `lyrics/search` |
+| `requery-external-ids-not-for-rewritten` | engine | `lyrics/search` |
+| `requery-external-ids-queue` | engine | `lyrics/search` |
 | `requery-host-driven-all-attempts` | both | `lyrics/search`, `host/fetch` |
 | `requery-host-driven-second-attempt` | both | `lyrics/search`, `host/fetch` |
 | `requery-no-requery-after-failure` | engine | `lyrics/search`, `host/fetch` |

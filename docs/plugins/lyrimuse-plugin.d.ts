@@ -61,6 +61,14 @@ export interface ManifestLimits {
   ratePerSec?: number;
 }
 
+/**
+ * A kind of track ID a script can ask for in the manifest's `externalIds`: `appleMusic` is the track ID in the Apple Music
+ * catalog (digits), `spotify` the Spotify track ID (22 letters and digits), `youtube` the YouTube video ID (11 characters),
+ * `netease` the NetEase Cloud Music song ID (digits), `qqMusic` the QQ Music `songmid`. The guide's Track IDs section says
+ * when each is known.
+ */
+export type ExternalIdKey = "appleMusic" | "spotify" | "youtube" | "netease" | "qqMusic";
+
 /** A song the source is known to have. Lyrimuse uses it when it checks whether its sources are reachable. */
 export interface ManifestProbe {
   /** The song's title. Not empty. */
@@ -106,8 +114,8 @@ export interface Manifest {
   limits?: ManifestLimits;
   /** A song this source is known to have. Optional. */
   probe?: ManifestProbe;
-  /** Accepted and checked (an array of strings), but not used in this version. Leave it out. */
-  externalIds?: string[];
+  /** The track IDs the script wants to receive. Optional. The list is shown as Track IDs when the script is added; a key Lyrimuse doesn't know produces a warning and is ignored. */
+  externalIds?: ExternalIdKey[];
   /** Where Check for Updates downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Optional. */
   updateURL?: string;
 }
@@ -170,8 +178,8 @@ export interface Query {
   language?: string;
   /** The song's ISRC. Reserved: part of the interface, but not sent in this version. */
   isrc?: string;
-  /** Track identifiers for the keys the manifest declares in `externalIds`. Reserved: Lyrimuse doesn't send it when it looks up songs in this version. */
-  externalIds?: { [key: string]: string };
+  /** The track IDs the player reported for this song, under the keys the manifest declares in `externalIds`. Optional: sent only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports, and only with the keys it knows at that moment. Never sent for background work, searches the user starts, or a lookup repeated under another artist name or title. */
+  externalIds?: Partial<Record<ExternalIdKey, string>>;
 }
 
 // ---------------------------------------------------------------------------------------------

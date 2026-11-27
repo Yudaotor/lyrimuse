@@ -471,7 +471,7 @@ func openPluginTestRun(env pluginToolEnv, arg string) (*pluginTestRun, *pluginTe
 	})
 	cfg := pluginTwoStageConfig(manifest)
 	cfg.Trace = rec.attempt
-	cfg.ExternalIDs = func(context.Context, ProviderQuery) map[string]string {
+	cfg.ExternalIDs = func(context.Context, ProviderQuery, RoundEnv, []string) map[string]string {
 		if track := run.track.Load(); track != nil {
 			return track.ExternalIDs
 		}

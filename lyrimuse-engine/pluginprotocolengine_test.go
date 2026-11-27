@@ -220,9 +220,10 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 	}, limits)
 	provider := newPluginLyricProvider(source)
 	provider.cfg.UILanguage, provider.cfg.TranslationTarget = func() string { return "en" }, func() string { return "" }
-	provider.cfg.ExternalIDs = func(ctx context.Context, _ ProviderQuery) map[string]string {
+	// 哪种轮次给、形状对不对照常驻进程的规矩判(playerTrackIDsForRound),「此刻知道的编号」换成用例给的。
+	provider.cfg.ExternalIDs = func(ctx context.Context, _ ProviderQuery, env RoundEnv, keys []string) map[string]string {
 		ids, _ := ctx.Value(ppExternalIDsKey{}).(map[string]string)
-		return ids
+		return playerTrackIDsForRound(ctx, env, keys, func(key string) string { return ids[key] })
 	}
 
 	var mu sync.Mutex
@@ -278,6 +279,10 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 					ids[key], _ = value.(string)
 				}
 				ctx = context.WithValue(ctx, ppExternalIDsKey{}, ids)
+			}
+			// rewritten:这个任务是换了歌名或歌手再查的那种轮次。
+			if rewritten, _ := d["rewritten"].(bool); rewritten {
+				ctx = withLyricQueryReason(ctx, lyricQueryReasonAliasRescue)
 			}
 			// songLanguage:resolve 时引擎「此刻知道的语种」,引擎内部的取值。
 			if language, ok := d["songLanguage"].(string); ok {

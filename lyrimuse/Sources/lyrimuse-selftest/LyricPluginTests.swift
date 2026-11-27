@@ -195,6 +195,16 @@ private func lyricPluginEnableLimit() {
     expectEqual(page.contains("installed.count) /"), false, "启用上限: 卡片头不再显示装着几个 / 上限")
     expectEqual(sourceHas(page, #"LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态")"#), true,
                 "详情面板: 状态行并在信息表里,标签跟其余各行同一列对齐")
+    // 「曲目 ID」一行:添加面板列清单声明的键,详情列添加时确认过的键(引擎按它把关);两处同一种写法。
+    expectEqual(sourceHas(page, "if let row = LyricPluginFacts.trackIDRow(manifest.externalIds) { rows.append(row) }"), true,
+                "添加面板: 清单声明了曲目 ID 就单列一行")
+    expectEqual(sourceHas(page, "if let row = LyricPluginFacts.trackIDRow(plugin.meta?.externalIds) { rows.append(row) }"), true,
+                "详情面板: 确认过的曲目 ID 单列一行")
+    let trackIDRow = sourceBody("static func trackIDRow(_ keys: [String]?) -> Row? {", in: page)
+    expectEqual(sourceHas(trackIDRow, "guard let keys, !keys.isEmpty else { return nil }"), true, "曲目 ID 一行: 一个键都没有时不出")
+    expectEqual(sourceHas(trackIDRow, #"Row(label: L10n.t("曲目 ID"), value: L10n.t("将接收播放器提供的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,
+                "曲目 ID 一行: 写明会接收播放器提供的曲目 ID,键原样列在下面")
+    expectEqual(sourceCount(page, #"L10n.t("将接收播放器提供的曲目 ID")"#), 1, "曲目 ID 一行: 添加面板和详情共用一处")
 }
 
 private func lyricPluginConsentLines() {

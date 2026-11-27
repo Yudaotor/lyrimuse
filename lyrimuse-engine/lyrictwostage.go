@@ -249,9 +249,9 @@ type TwoStageConfig struct {
 	FetchTop int
 	// ExternalIDKeys:这个来源声明要用的平台曲目编号的键。
 	ExternalIDKeys []string
-	// ExternalIDs:播放器为这一首报的平台曲目编号,键同 ExternalIDKeys;nil = 引擎这一侧还没有来路。只在解析在播的歌
-	// (RoundEnv.ForPlayingTrack)时问。
-	ExternalIDs func(ctx context.Context, q ProviderQuery) map[string]string
+	// ExternalIDs:播放器为这一首报的平台曲目编号里 keys 列的那几种,不知道的键不出现;nil = 这个进程里不给。只在解析
+	// 在播的歌(RoundEnv.ForPlayingTrack)时问,keys 是 ExternalIDKeys。常驻进程接的是 playerReportedTrackIDs。
+	ExternalIDs func(ctx context.Context, q ProviderQuery, env RoundEnv, keys []string) map[string]string
 	// UILanguage / TranslationTarget:界面语言、用户要的译文语言。
 	UILanguage, TranslationTarget func() string
 	// Probe:这个来源自己的探测曲,描述符带 Probe 时要有。
@@ -636,7 +636,7 @@ func (p *twoStageProvider) baseQuery(ctx context.Context, q ProviderQuery, env R
 		base.TranslationTarget = p.cfg.TranslationTarget()
 	}
 	if env.ForPlayingTrack && p.cfg.ExternalIDs != nil && len(p.cfg.ExternalIDKeys) > 0 {
-		known := p.cfg.ExternalIDs(ctx, q)
+		known := p.cfg.ExternalIDs(ctx, q, env, p.cfg.ExternalIDKeys)
 		for _, key := range p.cfg.ExternalIDKeys {
 			if id := known[key]; id != "" {
 				if base.ExternalIDs == nil {

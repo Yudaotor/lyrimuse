@@ -58,7 +58,7 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
 **4. Make it yours.** Open `self-hosted.js` and change three things: the `SERVER` constant, the matching entry in `"hosts"`, and `"id"` / `"name"`. Scripts have no settings screen in this version, so the address lives in the file.
 
-**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**.
+**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`) and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**.
 
 A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation. The download is a single request with no cookies, the file can be up to 512 KB, and a redirect is followed only when it stays on the same host.
 
@@ -145,7 +145,7 @@ Every field, in one place:
 | `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
 | `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
 | `updateURL` | no | Where **Check for Updates** downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
-| `externalIds` | no | Accepted and checked, but not used in this version. Leave it out |
+| `externalIds` | no | The track IDs the script wants to receive, as a list of keys: `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`. The list is shown as Track IDs when the script is added. See [Track IDs](#track-ids). A key Lyrimuse doesn't know produces a warning and is ignored |
 
 Fields Lyrimuse doesn't know produce a warning and are ignored.
 
@@ -190,9 +190,29 @@ Called to find candidates for one song. It returns (a promise for) an array of [
 | `uiLanguage` | string | The app's interface language (BCP 47) |
 | `translationTarget` | string, optional | The language the user wants translations in |
 | `isrc` | string, optional | Reserved. Lyrimuse doesn't send it in this version |
+| `externalIds` | object, optional | The track IDs the player reported for this song, under the keys the manifest declares in `externalIds`. Sent only for the playing song and the songs queued after it. See [Track IDs](#track-ids) |
 | `language` | string, optional | The language the song is sung in, when Lyrimuse already knows it: `cmn` (Mandarin), `yue` (Cantonese) or `nan` (Hokkien). It is sent only when Lyrimuse looks up again a song it already has lyrics for and has identified as one of these three. A song's first lookup never has it, and neither does `plugin-test`. Don't rely on it |
 
-A script never receives which player is in use, file paths, accounts or any identifier of the Mac.
+Apart from the track IDs a script declares, a script never receives which player is in use, file paths, accounts or any identifier of the Mac.
+
+### Track IDs
+
+When the player reports an ID for the song, a script can receive it and fetch the song directly instead of searching by name. List the keys you want in the manifest's `externalIds`. When the script is added, a Track IDs row shows those keys; a script that doesn't declare the field never receives an ID.
+
+| Key | What it is | Present when |
+|---|---|---|
+| `appleMusic` | The song's track ID in the Apple Music catalog (digits) | The song plays in Apple Music from its catalog and Lyrimuse has checked the ID against the catalog. A file imported into the library has none. The check takes a few seconds after a song starts, so a song's first lookup often comes without it |
+| `spotify` | The Spotify track ID (22 letters and digits) | The song plays in Spotify |
+| `youtube` | The YouTube video ID (11 characters) | The song plays in a YouTube Music client that reports the ID |
+| `netease` | The NetEase Cloud Music song ID (digits) | The song plays in the NetEase Cloud Music app and is found in the app's play queue on this Mac |
+| `qqMusic` | The QQ Music `songmid` | The song plays in the QQ Music app and is found in the app's play queue on this Mac |
+
+- `query.externalIds` holds only keys you declared, and of those only the ones Lyrimuse knows for this song at that moment. When it knows none, the field is absent. Keep searching by name as the fallback.
+- IDs are sent only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports (`round` is `"playing"` or `"queue"`). They are never sent for background work, for searches the user starts, for the **Test** button, or when Lyrimuse repeats a lookup under another artist name or title: after such a change the ID may belong to a different recording.
+- The IDs come from the player only. IDs found by other lyrics sources aren't passed on, and track IDs in what a script returns are ignored.
+- An ID that doesn't have the shape in the table isn't sent.
+- A track ID tells your server what the user listens to and on which service. Declare a key only if the server uses it.
+- `plugin-test` has no player. Give `--external-id <key>=<id>` (repeatable) to try a key; only keys the manifest declares reach the script.
 
 ### Items
 

@@ -629,9 +629,7 @@ struct LyricPluginAddSheet: View {
         let provides = manifest.provides.compactMap(LyricPluginText.provide).joined(separator: " · ")
         if !provides.isEmpty { rows.append(.init(label: L10n.t("提供的歌词类型"), value: provides)) }
         if manifest.rounds == "onDemand" { rows.append(.init(label: L10n.t("使用时机"), value: L10n.t("仅在播放和搜索歌词时使用"))) }
-        if let ids = manifest.externalIds, !ids.isEmpty {
-            rows.append(.init(label: L10n.t("曲目 ID"), value: L10n.t("将接收播放器提供的曲目 ID"), detail: ids.joined(separator: ", ")))
-        }
+        if let row = LyricPluginFacts.trackIDRow(manifest.externalIds) { rows.append(row) }
         let limits = LyricPluginText.raisedLimits(manifest.raisedLimits ?? [], limits: manifest.limits)
         if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
         if let sha = validation.sha256 {
@@ -839,6 +837,13 @@ private struct LyricPluginFacts: View {
         var content: AnyView? = nil
     }
 
+    /// 「曲目 ID」一行:脚本要接收的平台曲目 ID 的键原样列在下面;一个都没有时不出这一行。添加面板按清单声明的列,
+    /// 详情按添加时确认过的列(`meta.json`),引擎只把这几种交给脚本。
+    static func trackIDRow(_ keys: [String]?) -> Row? {
+        guard let keys, !keys.isEmpty else { return nil }
+        return Row(label: L10n.t("曲目 ID"), value: L10n.t("将接收播放器提供的曲目 ID"), detail: keys.joined(separator: ", "))
+    }
+
     let rows: [Row]
 
     var body: some View {
@@ -1008,6 +1013,7 @@ struct LyricPluginDetailSheet: View {
         if !hosts.isEmpty { rows.append(.init(label: L10n.t("访问主机"), value: hosts.joined(separator: "\n"))) }
         let provides = (plugin.meta?.provides ?? []).compactMap(LyricPluginText.provide).joined(separator: " · ")
         if !provides.isEmpty { rows.append(.init(label: L10n.t("提供的歌词类型"), value: provides)) }
+        if let row = LyricPluginFacts.trackIDRow(plugin.meta?.externalIds) { rows.append(row) }
         let limits = LyricPluginText.raisedLimits(plugin.meta?.raisedLimits ?? [], limits: plugin.meta?.limits)
         if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
         if let sha = plugin.meta?.sha256, !sha.isEmpty {

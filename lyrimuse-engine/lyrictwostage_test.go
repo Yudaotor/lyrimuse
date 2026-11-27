@@ -272,7 +272,13 @@ func TestTwoStageExternalIDsOnlyDeclaredAndOnlyForPlayingTrack(t *testing.T) {
 		b := &fakeStageBackend{search: stageSearchReturns(), upstream: answeredOK}
 		cfg := TwoStageConfig{SelfRequery: true, ExternalIDKeys: tc.keys}
 		if tc.source {
-			cfg.ExternalIDs = func(context.Context, ProviderQuery) map[string]string { asked++; return known }
+			cfg.ExternalIDs = func(_ context.Context, _ ProviderQuery, _ RoundEnv, keys []string) map[string]string {
+				if !slices.Equal(keys, tc.keys) {
+					t.Errorf("%s:问的键该是来源声明的那几种,得到 %v", name, keys)
+				}
+				asked++
+				return known
+			}
 		}
 		before := asked
 		newStageProvider(b, cfg).Resolve(context.Background(), stageTestQuery, RoundEnv{ForPlayingTrack: tc.playing})

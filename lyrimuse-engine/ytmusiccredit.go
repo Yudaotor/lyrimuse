@@ -32,13 +32,29 @@ func youTubeMusicVideoIDFrom(ctx context.Context) string {
 	return id
 }
 
+type youTubeMusicVideoIDFromCacheKey struct{}
+
 // withCachedYouTubeMusicVideoIDLocked:ctx 上还没有 videoId 时,用这首缓存里存过的 YouTube Music 歌曲页补上。
-// 重播时补空、补空扫描、全量扫库、手动重试都不在 Kaset 的播放现场,videoId 只能从缓存里取。调用方持有 enrichMu。
+// 重播时补空、补空扫描、全量扫库、手动重试都不在 Kaset 的播放现场,videoId 只能从缓存里取。补上的那种另标一笔
+// (playerReportedYouTubeMusicVideoID 不认它)。调用方持有 enrichMu。
 func withCachedYouTubeMusicVideoIDLocked(ctx context.Context, key string) context.Context {
 	if youTubeMusicVideoIDFrom(ctx) != "" {
 		return ctx
 	}
-	return withYouTubeMusicVideoID(ctx, youtubeMusicVideoIDOfURL(enrichCache[key].YouTubeMusicURL))
+	id := youtubeMusicVideoIDOfURL(enrichCache[key].YouTubeMusicURL)
+	if id == "" {
+		return ctx
+	}
+	return context.WithValue(withYouTubeMusicVideoID(ctx, id), youTubeMusicVideoIDFromCacheKey{}, true)
+}
+
+// playerReportedYouTubeMusicVideoID:ctx 上的 videoId 是播放器这一次报的(经播放状态、待播队列带来)时返回它;从缓存条目
+// 补上的是以前某次播放留下的,返回空。
+func playerReportedYouTubeMusicVideoID(ctx context.Context) string {
+	if fromCache, _ := ctx.Value(youTubeMusicVideoIDFromCacheKey{}).(bool); fromCache {
+		return ""
+	}
+	return youTubeMusicVideoIDFrom(ctx)
 }
 
 // youtubeMusicVideoIDOfURL:歌曲页里的 videoId。不是 youtubeMusicWatchURL 拼得出来的形状返回空。
