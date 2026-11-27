@@ -370,6 +370,9 @@ func runDeepLinkTests() {
                     [.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, showsEqualizer: false)),
                      .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, equalizerEar: "left")), nil, nil],
                     "debug: 音浪开关与贴哪只耳朵单带也认;开关不是布尔、耳朵空着不认")
+        expectEqual([link("lyrimuse://debug/notch-behavior?lyrics-align=center"), link("lyrimuse://debug/notch-behavior?lyrics-align=")],
+                    [.debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsAlignment: "center")), nil],
+                    "debug: 灵动岛对齐方式单带也认,空着不认(认不认得这个值由 App 判)")
         expectEqual(link("lyrimuse://debug/notch-pass-through?off=1"), .debug(.notchPassThroughOff), "debug: 灵动岛结束模拟指针")
         expectEqual(link("lyrimuse://debug/notch-pass-through?x=200"), nil, "debug: 灵动岛模拟指针缺 y 不认")
         expectEqual([link("lyrimuse://debug/notch-occlusion?state=hidden"), link("lyrimuse://debug/notch-occlusion?state=Visible"),
@@ -1223,6 +1226,7 @@ func runDeepLinkTests() {
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsLocation: .ears)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsLocation: .hidden)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, showsEqualizer: true, equalizerEar: "right")),
+            .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, lyricsAlignment: "trailing")),
             .debug(.knockout(leg: .voxScript, on: false)), .debug(.knockout(leg: .systemArtwork, on: true)),
             .debug(.reportingSwitchHint(bundleID: "com.tencent.QQMusic")),
             .debug(.menuBarCenter(center: true, ignoreNotch: true)), .debug(.menuBarCenter(center: false, ignoreNotch: nil)),

@@ -159,8 +159,11 @@ enum DebugDeepLinks {
             usleep(UInt32(ms) * 1000)
         case let .notchBehavior(collapse, hide, progressLine, allScreens, showLyrics, lyricRowFade, volumeKeyBanner, realAudio,
                                 placement, ignoreNotch, leftEar, rightEar, width, expandedWidth, earLyricsAlignment, lyricsLocation,
-                                showsEqualizer, equalizerEar):
+                                showsEqualizer, equalizerEar, lyricsAlignment):
             if let earLyricsAlignment { AppSettings.shared.notchEarLyricsAlignment = earLyricsAlignment }
+            if let alignment = lyricsAlignment.flatMap(LyricsRestingAlignment.init(rawValue:)) {
+                AppSettings.shared.notchLyricsAlignment = alignment
+            }
             if let showsEqualizer { AppSettings.shared.notchShowsEqualizer = showsEqualizer }
             if let side = equalizerEar.flatMap(NotchEqualizerEar.init(rawValue:)) { AppSettings.shared.notchEqualizerEar = side }
             if let module = leftEar.flatMap(NotchEarModule.init(rawValue:)) { AppSettings.shared.setNotchEarModule(module, left: true) }
