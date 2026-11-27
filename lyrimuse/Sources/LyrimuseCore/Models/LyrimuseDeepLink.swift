@@ -449,6 +449,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case notchPointer(x: Double, y: Double)
         /// 结束上面两条模拟,交还真指针(`debug/notch-pass-through?off=1`)。
         case notchPassThroughOff
+        /// 灵动岛主实例当作被挡住 / 露出来(锁屏、屏保、熄屏那样),不看遮挡状态(`debug/notch-occlusion?state=hidden|visible|auto`,
+        /// `auto` = 交还给它)。不锁用户的屏幕就能验看不见、又看得见那一来一回。nil = auto。
+        case notchOcclusion(visible: Bool?)
         /// 模拟指针在灵动岛上沿一串点走,喂给卡片自己的悬停处理(进出、过刘海展开、横扫收回),每 `step` 秒一个点,
         /// 走完停在最后一点直到 `debug/notch-hover?off=1`:`debug/notch-hover?path=-150,10;-40,10;40,10;220,10&step=0.03`。
         /// 每点相对卡片顶边中点(`x` 往右为正、`y` 往下为正),按卡片此刻的宽换成卡片局部坐标,卡片展开变宽时指针在屏上不动。
@@ -952,6 +955,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
                   x.isFinite, y.isFinite else { return nil }
             self = .debug(.notchPassThrough(x: x, y: y))
+        case ("debug", "/notch-occlusion"):
+            switch value("state")?.lowercased() {
+            case "visible": self = .debug(.notchOcclusion(visible: true))
+            case "hidden": self = .debug(.notchOcclusion(visible: false))
+            case "auto": self = .debug(.notchOcclusion(visible: nil))
+            default: return nil
+            }
         case ("debug", "/notch-pointer"):
             guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
                   x.isFinite, y.isFinite else { return nil }
@@ -1597,6 +1607,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .notchPassThroughOff:
                 components.path = "/notch-pass-through"
                 components.queryItems = [URLQueryItem(name: "off", value: "1")]
+            case let .notchOcclusion(visible):
+                components.path = "/notch-occlusion"
+                components.queryItems = [URLQueryItem(name: "state", value: visible.map { $0 ? "visible" : "hidden" } ?? "auto")]
             case let .notchHover(path, stepSecs):
                 components.path = "/notch-hover"
                 components.queryItems = [

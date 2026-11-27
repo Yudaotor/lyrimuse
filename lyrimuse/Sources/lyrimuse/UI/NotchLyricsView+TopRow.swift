@@ -17,7 +17,7 @@ extension NotchLyricsView {
     /// 「截屏/录屏时隐藏」开着时整窗不进截图,不必另加开关。高度按顶行让 8pt 边、夹在
     /// 14～22pt(矮刘海机型顶行可能不到 26pt)。装饰元素,读屏不念。
     /// 顶行中间刘海那一段的**占位**:只有宽度,什么都不画。胶囊本体(notchSeam)和顶行歌词(`topRowLyrics`)都自钉在 body 的
-    /// ZStack 顶部居中(理由见那里),顶行只需要把这段宽度让出来。宽度跟耳宽同一份(`NotchCardLayout.topRowGap`)。
+    /// 卡片顶部居中(胶囊在 ZStack 里、顶行歌词在 overlay 里,理由见那里),顶行只需要把这段宽度让出来。宽度跟耳宽同一份(`NotchCardLayout.topRowGap`)。
     private var notchGap: some View {
         Spacer(minLength: 0).frame(width: controller.cardLayout.topRowGap)
     }
@@ -65,7 +65,8 @@ extension NotchLyricsView {
     private static let segmentBleed: CGFloat = 8
 
     /// 这一句的行视图在文字带上摆在哪(`NotchTopRowAcrossNotch.lineFrame`)。量宽跟画字同一口径:逐字时间轴的词逐个量、首尾相接
-    /// (同 `OverlayRowLayout`),没有就整句一段;状态文字一段;间奏三点当一段不拆的(宽按 `lyricContent` 里三点的点径和间距算)。
+    /// (同 `OverlayRowLayout`),没有就整句一段;状态文字一段;间奏三点、♪ 各当一段不拆的(三点的宽按 `lyricContent` 里三点的
+    /// 点径和间距算,♪ 按主行字体量)。跟 `lyricContent` 末尾那几支同序同判据,两处要一起改。
     private func topRowLineFrame(bandWidth: CGFloat, split: CGFloat) -> NotchTopRowAcrossNotch.LineFrame {
         let font = playback.mainNSFont
         let pieces: [String]
@@ -77,10 +78,12 @@ extension NotchLyricsView {
             pieces = [status]
         } else if !isIdleNoTrack, playback.rawGapWindow != nil {
             let dots = playback.mainFontSize * (3 * Self.gapDotSizeRatio + 2 * Self.gapDotSpacingRatio)
-            return NotchTopRowAcrossNotch.lineFrame(
-                bandWidth: bandWidth, split: split, textWidth: dots,
-                boundaries: [.init(x: 0, isWordBreak: true), .init(x: dots, isWordBreak: true)],
-                alignment: Self.lyricSide(playback.mainLyricAlignment), rightToLeft: false, shiftLimit: dots)
+            return NotchTopRowAcrossNotch.unbreakableFrame(bandWidth: bandWidth, split: split, width: dots,
+                                                           alignment: Self.lyricSide(playback.mainLyricAlignment))
+        } else if !isIdleNoTrack {
+            let note = MenuBarMarqueeRenderer.width(of: "♪", font: font, lineRightToLeft: false)
+            return NotchTopRowAcrossNotch.unbreakableFrame(bandWidth: bandWidth, split: split, width: note,
+                                                           alignment: Self.lyricSide(playback.mainLyricAlignment))
         } else {
             return NotchTopRowAcrossNotch.LineFrame(x: 0, width: bandWidth, breakX: nil, leftEnd: split)
         }
@@ -189,6 +192,8 @@ extension NotchLyricsView {
         // 本来就贴外缘 —— 那时音浪跟模块是一组,而文字跑马灯溢出时必须从外缘起排,不能居中。
         // **hover 展开态也不居中**(「展开要在最边上」):展开时耳朵宽出一大截,居中
         // 就成了飘在中间 —— 判据与推导见 soloEqualizerInset 的注释。
+        // 「歌词放在」是「中间」时一律不居中:下限是为那一句抬上去的,这首被「纯音乐 / 无歌词时收起歌词行」收掉、
+        // 中间空着时耳朵宽出一大截,按「顶在下限」居中会往里跳(05 章决策 185)。
         let soloEqualizerLeft = equalizerOnLeft && !controller.isAdBreakNow
             && leftModule == .none
         let soloEqualizerRight = equalizerOnRight && rightModule == .none
@@ -198,7 +203,7 @@ extension NotchLyricsView {
                 cardPadding: controller.topRowPadding,
                 shoulder: NotchOutline.shoulderRadius(notchHeight: controller.contentTopInset),
                 expanded: controller.isExpanded,
-                atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.showsTopRowLyrics)
+                atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)
         }
         return HStack(spacing: 0) {
             // 左耳:模块 + (可选)音浪。音浪贴哪只耳朵可配,

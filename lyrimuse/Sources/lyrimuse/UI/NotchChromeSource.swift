@@ -308,6 +308,15 @@ extension NotchChromeSource {
     /// 某一只耳朵此刻是否顶在自己的宽度下限上:两只耳朵恒等宽,同 `isCardAtMinimumWidth`。音浪独占耳朵时按它决定居中还是贴外缘。
     func isEarAtMinimumWidth(_ side: NotchEqualizerEar) -> Bool { isCardAtMinimumWidth }
 
+    /// 「歌词放在」是「中间」,这首被「纯音乐 / 无歌词时收起歌词行」收掉也算。这时宽度下限为那一句抬过
+    /// (`NotchLyricsWindowController.contentWidth`),顶着它不说明耳朵窄,音浪独占耳朵时不按它居中(05 章决策 185)。
+    /// 跟 `isCardAtMinimumWidth` 抬下限读同一份设置。
+    var placesLyricsInTopRow: Bool {
+        let settings = AppSettings.shared
+        return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(
+            left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow
+    }
+
     /// 卡片外形要的几何(两个圆角设置另由 `NotchCornerLive` 给)。卡片自裁、纯色底、出场裁剪、编辑台虚线框四处都传这一个。
     var cardOutline: NotchCardOutline {
         NotchCardOutline(notchHeight: contentTopInset, collapsedHeight: cardHeight(expanded: false),

@@ -101,10 +101,6 @@ struct NotchLyricsView: View {
                     .frame(height: controller.contentTopInset)
                     .offset(x: -cardOffset)
                     .opacity(revealContentOpacity)
-                if controller.topRowLyricsWidth > 0, controller.hasTrack {
-                    topRowLyrics
-                        .opacity(revealContentOpacity)
-                }
                 VStack(spacing: 0) {
                     // 顶行占菜单栏那一条高度,收起后跟菜单栏齐平、不额外占屏。两种形态:
                     // 收起(没在播放)= iPhone 灵动岛式极简(左耳封面、右耳音浪,
@@ -120,6 +116,14 @@ struct NotchLyricsView: View {
                 // 出场动画的内容淡入:值来自 NotchWindowRoot 的 keyframeAnimator,
                 // 平时恒为 1;背景层不套它,所以卡片形状先长出来、字后到。
                 .opacity(revealContentOpacity)
+            }
+            // 「中间」那一句同样挂成 overlay、顶部居中:它定宽(歌词段加刘海),收起态卡片只有刘海加两只收起的耳朵那么宽,
+            // 做 ZStack 的子视图会把 ZStack 撑宽,整卡内容右移(理由同下面那段,05 章决策 185)。
+            .overlay(alignment: .top) {
+                if controller.topRowLyricsWidth > 0, controller.hasTrack {
+                    topRowLyrics
+                        .opacity(revealContentOpacity)
+                }
             }
             // 顶行以下的内容(曲目信息头部 / 两份歌词行变体 / 展开区)作为 ZStack 的 **overlay**、顶部居中,
             // 理由见 cardBodyLayer。

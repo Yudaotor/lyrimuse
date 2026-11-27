@@ -201,8 +201,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var soundVolume: Int? = PlaybackCoordinator.shared.soundVolume
     /// 卡拉OK效果开着没有:快捷操作那颗键的点亮状态。
     @Published private(set) var karaokeOn: Bool = AppSettings.shared.notchLyricsKaraoke
-    /// 「在 Last.fm 上喜欢」能不能点(连着 Last.fm、在放歌)、当前这首喜欢了没有。格子里放了这颗键才去读状态
-    /// (`LastfmLoveModel.retain` / `release` 成对,见 `quickSlots` 的订阅)。
+    /// 「在 Last.fm 上喜欢」能不能点(连着 Last.fm、在放歌)、当前这首喜欢了没有。这扇灵动岛开着、展开时画快捷操作、
+    /// 格子里放了这颗键才去读状态(`LastfmLoveModel.retain` / `release` 成对,见 `isVisible` 那条订阅)。
     @Published private(set) var lastfmLoveAvailable: Bool = LastfmLoveModel.shared.target != nil
     @Published private(set) var lastfmLoved: Bool? = LastfmLoveModel.shared.loved
     private var retainsLastfmLove = false
@@ -765,7 +765,6 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 self.quickSlots = slots
                 if rowsChanged { self.recomputeGeometry(animate: false) }
             }
-            self.updateLastfmLoveRetain(slots)
         }
         .store(in: &subscriptions)
         AppSettings.shared.$classicOverlayEnabled.removeDuplicates().sink { [weak self] on in
@@ -836,6 +835,13 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .removeDuplicates()
             .sink { [weak self] wants in self?.setEditorialDemand(wants) }
         .store(in: &subscriptions)
+        // 同上按这扇灵动岛开没开:锁屏那份藏起来、主实例关掉后都不拆,只看格子的话每首歌照样问 Last.fm(05 章决策 185)。
+        $isVisible
+            .combineLatest($expandedShowsQuickActions, $quickSlots)
+            .map { visible, shows, slots in visible && shows && slots.placed.contains(.lastfmLove) }
+            .removeDuplicates()
+            .sink { [weak self] wants in self?.setLastfmLoveDemand(wants) }
+        .store(in: &subscriptions)
 
         // 两个自动隐藏开关、一对宽度:每个实例(主实例与镜像副本)自己订阅,设置的写入口只写 AppSettings、不碰控制器。
         // 值取 sink 参数(willSet 时机回读 AppSettings 是旧值);开窗那一刻的同步在 setVisible / syncStateFromSettings。
@@ -885,13 +891,30 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     private func applySurfaceVisible(_ visible: Bool) {
+        let visible = (pinnedScreenID == nil ? Self.debugSurfaceVisible : nil) ?? visible
         guard isSurfaceVisible != visible else { return }
         isSurfaceVisible = visible
         Self.hoverLog.notice("surface visible=\(visible, privacy: .public)")
         // 看不见了(锁屏、屏保、熄屏;灵动岛在屏保层,别的窗口挡不住它):控制器这份悬停也清掉,跟视图那份
         // (NotchWindowRoot 里 isSurfaceVisible 的 onChange)配对。只清视图那份的话,解锁时指针已经移开,
         // 之后的离开事件都不算边沿,卡片一直停在展开态。
-        if !visible { resetHoverAfterHide() }
+        // 又看得见了:清悬停时卸掉的指针监听装回来、按此刻的指针位置对一次点击收放。窗口一直在屏上,不经过
+        // `.show(orderFront: true)` 那一处;漏了这里 `ignoresMouseEvents` 停在看不见之前的值上(05 章决策 185)。
+        if visible {
+            passThrough?.refresh()
+        } else {
+            resetHoverAfterHide()
+        }
+    }
+
+    /// `debug/notch-occlusion`:主实例当作被挡住(false)/ 露出来(true),nil = 看真的遮挡状态。不锁屏就能验
+    /// 看不见、又看得见那一来一回。
+    private(set) static var debugSurfaceVisible: Bool?
+
+    static func setDebugSurfaceVisible(_ visible: Bool?) {
+        debugSurfaceVisible = visible
+        guard let panel = shared.window else { return }
+        shared.applySurfaceVisible(panel.isVisible ? panel.occlusionState.contains(.visible) : shared.isSurfaceVisible)
     }
 
     /// 展开态头部快捷操作里那颗 ✕:关掉「灵动岛歌词」总开关。只是 `setVisible(false)`
@@ -1170,6 +1193,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             currentOnLeft: NotchEarLyricLines.currentOnLeft(coordinator.notchLyrics, secondary: shown, showsCurrentLine: current != nil))
         return ["passThrough": passThrough?.isActive ?? false, "ignoresMouseEvents": window?.ignoresMouseEvents ?? false,
                 "managesHitTesting": passThrough?.managesHitTesting ?? false,
+                "pointerMonitors": passThrough?.monitorsInstalled ?? false, "surfaceVisible": isSurfaceVisible,
                 "expanded": isExpanded, "passThroughBandTop": passThroughBandTop.map { $0 as Any } ?? NSNull(),
                 "cardHovered": cardHovered, "simulatedHover": simulatedHoverPointer != nil,
                 "secondaryLine": settings.notchSecondaryLine.rawValue,
@@ -1914,8 +1938,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         assignHideWhenNotPlaying(settings.notchHideWhenNotPlaying)
         // sharingType 直接写、不判等,理由见 applyBehaviorSettings。
         window?.sharingType = settings.notchHideDuringScreenCapture ? .none : .readWrite
-        updateActualVisibility(isPlayingNow: PlaybackCoordinator.shared.isPlayingSmoothed)
+        // 先摆到这块屏现在的位置再上屏:锁屏那份不收屏幕参数变化,解锁时改过分辨率、插拔过屏幕的话,反过来会先在旧位置露一下
+        // (05 章决策 185)。
         recomputeGeometry(animate: false)
+        updateActualVisibility(isPlayingNow: PlaybackCoordinator.shared.isPlayingSmoothed)
         refreshFullScreenCover()
     }
 
@@ -1967,9 +1993,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     // contentWidth(baseWidth:notchWidth:),展开宽在它之上再取 NotchWidthBounds.expandedWidth)。
     // 这个函数跟播放状态无关(isCollapsed 是计算属性,见那边的注释)。
     /// 只读镜像(`leftEarModule` 那组和 chrome 的设置镜像),不回读 AppSettings,见 `leftEarModule` 头注。
-    /// 格子里有「在 Last.fm 上喜欢」时才让 `LastfmLoveModel` 去读这首喜欢没喜欢,拿掉就放手(retain / release 成对)。
-    private func updateLastfmLoveRetain(_ slots: NotchQuickSlots) {
-        let wants = slots.placed.contains(.lastfmLove)
+    /// 画得出「在 Last.fm 上喜欢」时才让 `LastfmLoveModel` 去读这首喜欢没喜欢,画不出就放手(retain / release 成对)。
+    private func setLastfmLoveDemand(_ wants: Bool) {
         guard wants != retainsLastfmLove else { return }
         retainsLastfmLove = wants
         if wants { LastfmLoveModel.shared.retain() } else { LastfmLoveModel.shared.release() }

@@ -55,6 +55,8 @@ final class NotchLyricRowPassThrough {
     private(set) var isActive = false
     /// 穿透过一次之后按指针位置显式管点击(见头注)。
     private(set) var managesHitTesting = false
+    /// 指针监听器此刻装着(`debug/state` 报)。
+    var monitorsInstalled: Bool { !monitors.isEmpty }
 
     /// 设了就拿它代替真指针(屏幕坐标,`debug/notch-pass-through`),只管这一次穿透。
     var debugPointer: NSPoint?
@@ -98,8 +100,8 @@ final class NotchLyricRowPassThrough {
         NotchLyricsWindowController.hoverLog.notice("pass-through end")
     }
 
-    /// 窗口收起(隐藏)时调:退出穿透、卸监听,不然指针在哪动都唤醒 App。显式管点击照旧(回不去,见头注),
-    /// 重新露面时 `refresh()` 把监听装回来。
+    /// 窗口收起(隐藏)或看不见(锁屏、屏保、熄屏)时调:退出穿透、卸监听,不然指针在哪动都唤醒 App。显式管点击照旧
+    /// (回不去,见头注),重新上屏、重新看得见时宿主调 `refresh()` 把监听装回来,两处都要调(05 章决策 185)。
     func suspend() {
         end()
         monitors.forEach(NSEvent.removeMonitor)

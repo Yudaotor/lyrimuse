@@ -357,6 +357,9 @@ enum DebugDeepLinks {
         case .notchPassThroughOff:
             NotchLyricsWindowController.shared.simulatePassThrough(at: nil)
             logger.notice("debug notch pass-through off")
+        case let .notchOcclusion(visible):
+            NotchLyricsWindowController.setDebugSurfaceVisible(visible)
+            logger.notice("debug notch occlusion visible=\(visible.map { String($0) } ?? "auto", privacy: .public)")
         case let .notchHover(path, stepSecs):
             NotchLyricsWindowController.shared.simulateHover(path: path, stepSecs: stepSecs)
             logger.notice("debug notch hover points=\(path.count, privacy: .public) step=\(stepSecs, privacy: .public)")
@@ -1120,6 +1123,7 @@ enum DebugDeepLinks {
     private static func restore() {
         endSimulation()
         WindowSurfaceState.setDebugScreenLocked(false)
+        if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         lyricsSearchGeneration += 1
         if NotchLyricsWindowController.ignoresNotchForDebug {
             NotchLyricsWindowController.ignoresNotchForDebug = false

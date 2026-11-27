@@ -372,6 +372,12 @@ func runDeepLinkTests() {
                     "debug: 音浪开关与贴哪只耳朵单带也认;开关不是布尔、耳朵空着不认")
         expectEqual(link("lyrimuse://debug/notch-pass-through?off=1"), .debug(.notchPassThroughOff), "debug: 灵动岛结束模拟指针")
         expectEqual(link("lyrimuse://debug/notch-pass-through?x=200"), nil, "debug: 灵动岛模拟指针缺 y 不认")
+        expectEqual([link("lyrimuse://debug/notch-occlusion?state=hidden"), link("lyrimuse://debug/notch-occlusion?state=Visible"),
+                     link("lyrimuse://debug/notch-occlusion?state=auto"), link("lyrimuse://debug/notch-occlusion?state=on"),
+                     link("lyrimuse://debug/notch-occlusion")],
+                    [.debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)),
+                     .debug(.notchOcclusion(visible: nil)), nil, nil],
+                    "debug: 灵动岛当作挡住 / 露出来 / 交还;认不出的、没带都不认")
         expectEqual(link("lyrimuse://debug/notch-pointer?x=200&y=20"), .debug(.notchPointer(x: 200, y: 20)),
                     "debug: 灵动岛一直当作指针停在卡片一点上")
         expectEqual(link("lyrimuse://debug/notch-pointer?y=20"), nil, "debug: 灵动岛常驻模拟指针缺 x 不认")
@@ -678,6 +684,8 @@ func runDeepLinkTests() {
             .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(debugLinks, "WindowSurfaceState.setDebugScreenLocked(locked)")
                     && sourceHas(sourceBody("private static func restore()", in: debugLinks), "WindowSurfaceState.setDebugScreenLocked(false)")
+                    && sourceHas(sourceBody("private static func restore()", in: debugLinks),
+                                 "if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }")
                     && sourceHas(debugLinks, "\"previews\": LyricsPreviewDebugState.snapshot,"), true,
                     "debug: 锁屏模拟走 WindowSurfaceState、restore 解掉;debug/state 带各份预览的当前句和跟随(11 章决策 188)")
         expectEqual(link("lyrimuse://debug/manager-instrumental?key=a%7Cb%7Cc&on=1"), .debug(.managerInstrumental(key: "a|b|c", on: true)),
@@ -1201,6 +1209,7 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, overflow: .wrap)),
             .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .below)),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
+            .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
             .debug(.notchHover(path: [CGPoint(x: -150, y: 10), CGPoint(x: 220.25, y: 0)], stepSecs: 0.05)), .debug(.notchHoverOff),
             .debug(.notchHint(key: "heart")), .debug(.notchHint(key: nil)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, showLyrics: true)),

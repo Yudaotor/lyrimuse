@@ -723,8 +723,15 @@ func runNotchTests() {
                     "顶行歌词(契约): 下面的歌词行只在「下方」那档画;调试开关按无刘海几何摆")
         expectEqual(sourceHas(topRowView, "Spacer(minLength: 0).frame(width: controller.cardLayout.topRowGap)")
                     && sourceHas(topRowView, "}\n }\n .modifier(NotchCardLayerActive(active: controller.showsTopRowLyrics))")
-                    && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.showsTopRowLyrics)"), true,
+                    && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)"), true,
                     "顶行歌词(契约): 顶行空当跟耳宽同一份,那一句只切透明度,音浪贴外缘")
+        // 「中间」这首被收掉时(topRowLyricsWidth = 0)下限仍是为那一句抬过的,按配置判、不按此刻画没画(05 章决策 185)。
+        expectEqual([sourceHas(app("UI/NotchChromeSource.swift"), "var placesLyricsInTopRow: Bool {\n let settings = AppSettings.shared\n return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(\n left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow\n }"),
+                     sourceHas(controller, "if lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .topRow {\n earBasedFloor = max(earBasedFloor, NotchTopRowLyrics.minimumCardWidth("),
+                     sourceHas(controller, "lyricsPlacement: AppSettings.shared.notchLyricsPlacement)"),
+                     topRowView.contains("&& !controller.showsTopRowLyrics)")],
+                    [true, true, true, false],
+                    "中间档音浪(契约): 「中间」时音浪独占耳朵一律不按「顶在下限」居中,判据跟抬下限读同一份设置,这首被收掉、中间空着也贴外缘")
         expectEqual(sourceHas(preview, "return NotchTopRowLyrics.fit(steadyWidth: steadyWidth, earWidth: ear,\n cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)"), true,
                     "顶行歌词(契约): 编辑台预览同一套公式,刘海宽一样扣")
         let chromeSource = app("UI/NotchChromeSource.swift")
@@ -744,6 +751,12 @@ func runNotchTests() {
         // 广告期间左耳的喇叭进「中间」档耳宽,不压进那 10pt 的空。
         let moduleDisplay = app("UI/NotchModuleDisplay.swift"), gapRowSrc = app("UI/NotchLyricsView+LyricRow.swift")
         let cardView = app("UI/NotchLyricsView.swift")
+        // 「中间」那一句定宽(歌词段加刘海),挂在 ZStack 外面的 overlay 上;做子视图会把收起态的 ZStack 撑宽、整卡右移(05 章决策 185)。
+        let cardZStack = sourceBody("ZStack(alignment: .top) {", in: sourceBody("var body: some View {", in: cardView))
+        expectEqual([cardZStack.isEmpty, cardZStack.contains("topRowLyrics"),
+                     sourceHas(cardView, ".overlay(alignment: .top) {\n if controller.topRowLyricsWidth > 0, controller.hasTrack {\n topRowLyrics\n .opacity(revealContentOpacity)\n }\n }")],
+                    [false, false, true],
+                    "中间档收起(契约): 「中间」那一句是顶部居中的 overlay、不是 ZStack 的子视图,收起态卡片比它窄时不撑宽、不右移")
         expectEqual([sourceHas(chromeSource, "static let earLyricWaveSpacing: CGFloat = NotchTopRowLyrics.earLyricGap"),
                      sourceHas(moduleDisplay, "var equalizerSpacing: CGFloat { earLyric != nil ? NotchMetrics.earLyricWaveSpacing : NotchMetrics.earWaveSpacing }"),
                      sourceHas(topRowBody, "HStack(spacing: controller.isAdBreakNow ? NotchMetrics.earWaveSpacing : leftModule.equalizerSpacing) {")
@@ -796,6 +809,29 @@ func runNotchTests() {
                      sourceHas(topRowView, "alignment: Self.lyricSide(playback.mainLyricAlignment), rightToLeft: rightToLeft, shiftLimit: font.pointSize)")],
                     [true, true, true, true, true],
                     "跨刘海(契约): 无刘海照旧一份定宽;有刘海时同一句画两份、同宽同位,左段露到 leftEnd、右段从 leftEnd 接着露,刘海那截空着;量缝跟画字同一种量法、同一个对齐")
+        // ♪ 跟间奏三点一样当一段不拆的量,居中时不被刘海劈开(05 章决策 185)。
+        let lineFrameBody = sourceBody("private func topRowLineFrame(bandWidth: CGFloat, split: CGFloat)", in: topRowView)
+        expectEqual([sourceHas(lineFrameBody, "} else if !isIdleNoTrack, playback.rawGapWindow != nil {\n let dots = playback.mainFontSize * (3 * Self.gapDotSizeRatio + 2 * Self.gapDotSpacingRatio)\n return NotchTopRowAcrossNotch.unbreakableFrame(bandWidth: bandWidth, split: split, width: dots,"),
+                     sourceHas(lineFrameBody, "} else if !isIdleNoTrack {\n let note = MenuBarMarqueeRenderer.width(of: \"♪\", font: font, lineRightToLeft: false)\n return NotchTopRowAcrossNotch.unbreakableFrame(bandWidth: bandWidth, split: split, width: note,"),
+                     sourceHas(app("UI/NotchLyricsView+LyricRow.swift"), "} else {\n Text(isIdleNoTrack ? \"\" : \"♪\")")],
+                    [true, true, true],
+                    "跨刘海(契约): 间奏三点和 ♪ 都当一段不拆的量,判据跟主行末尾那几支一样")
+        var noteSplits: [String] = []
+        for side in [LyricDuet.Side.leading, .center, .trailing] {
+            for (band, split) in [(CGFloat(145), CGFloat(72.5)), (241, 120.5), (160, 60), (120, 60)] {
+                for w: CGFloat in [6.4, 10, 13, 17] {
+                    let f = X.unbreakableFrame(bandWidth: band, split: split, width: w, alignment: side)
+                    let natural: CGFloat = side == .leading ? 0 : side == .center ? (band - w) / 2 : band - w
+                    let start = natural + f.x
+                    let straddles = start < f.leftEnd - 0.001 && start + w > f.leftEnd + 0.001
+                    let fits = f.width == band && start >= -0.001 && start + w <= band + 0.001
+                    if straddles || !fits { noteSplits.append("\(side.rawValue)/\(Int(band))/\(w)") }
+                }
+            }
+        }
+        expectEqual(noteSplits, [], "跨刘海(不劈占位): 一段不拆的占位三种对齐、几种带宽和字号下都不跨刘海边,也不出带")
+        expectEqual(X.unbreakableFrame(bandWidth: 145, split: 72.5, width: 13, alignment: .center).x.magnitude, 6.5,
+                    "跨刘海(不劈占位): 居中 13pt 的 ♪ 正好挪半个自己的宽,整个落到刘海一侧")
         // 量缝用的状态文字跟主行状态分支同序同判据:两边按顺序列出条件,一处改了另一处没跟就红。
         let rowSrcForStatus = app("UI/NotchLyricsView+LyricRow.swift")
         func conditions(_ body: String, prefix: String) -> [String] {
@@ -3465,8 +3501,12 @@ func runNotchTests() {
                     "快捷操作契约: 在 Last.fm 上喜欢只在连着 Last.fm、在放歌时画")
         expectEqual(sourceHas(view, "AppSettings.shared.notchSecondaryLine = NotchQuickAction.nextSecondaryLine(after: AppSettings.shared.notchSecondaryLine)"), true,
                     "快捷操作契约: 切换副行按点下去那一刻的档位往后轮")
-        expectEqual(sourceHas(controller, "let wants = slots.placed.contains(.lastfmLove)\n        guard wants != retainsLastfmLove else { return }"), true,
-                    "快捷操作契约: 格子里放了 Last.fm 喜欢才去读状态,retain / release 成对")
+        expectEqual([sourceHas(controller, "$isVisible\n .combineLatest($expandedShowsQuickActions, $quickSlots)\n .map { visible, shows, slots in visible && shows && slots.placed.contains(.lastfmLove) }\n .removeDuplicates()\n .sink { [weak self] wants in self?.setLastfmLoveDemand(wants) }"),
+                     sourceHas(controller, "private func setLastfmLoveDemand(_ wants: Bool) {\n guard wants != retainsLastfmLove else { return }"),
+                     controller.contains("slots.placed.contains(.lastfmLove)\n        guard"),
+                     sourceBody("AppSettings.shared.$notchQuickSlots.removeDuplicates().sink", in: controller).contains("Lastfm")],
+                    [true, true, false, false],
+                    "快捷操作契约: 这扇灵动岛开着、展开画快捷操作、格子里放了 Last.fm 喜欢才去读状态,retain / release 成对;关掉、锁屏那份藏起来就放手(05 章决策 185)")
         expectEqual(sourceHas(controller, "setEditorialDemand(false)\n        if retainsLastfmLove {\n            retainsLastfmLove = false\n            LastfmLoveModel.shared.release()"), true,
                     "快捷操作契约: 副本 / 锁屏实例拆掉时放掉自己那份 Last.fm 喜欢")
         do {
@@ -4037,6 +4077,12 @@ func runNotchTests() {
                         && sourceHas(sourceBody("func suspend()", in: pass), "end()\nmonitors.forEach(NSEvent.removeMonitor)\nmonitors.removeAll()")
                         && sourceHas(sourceBody("func refresh()", in: pass), "if managesHitTesting, window?.isVisible == true { installMonitors() }"), true,
                     "歌词行穿透: 窗口收起时退出穿透、卸掉全局指针监听,重新露面再装回来")
+        let surfaceBody = sourceBody("private func applySurfaceVisible(_ visible: Bool) {", in: ctrl)
+        expectEqual([sourceHas(surfaceBody, "if visible {\n passThrough?.refresh()\n } else {\n resetHoverAfterHide()\n }"),
+                     sourceHas(surfaceBody, "let visible = (pinnedScreenID == nil ? Self.debugSurfaceVisible : nil) ?? visible\n guard isSurfaceVisible != visible else { return }"),
+                     sourceHas(ctrl, "\"pointerMonitors\": passThrough?.monitorsInstalled ?? false, \"surfaceVisible\": isSurfaceVisible,")],
+                    [true, true, true],
+                    "歌词行穿透: 锁屏 / 屏保 / 熄屏回来(窗口一直在屏上、不经 orderFront)也把指针监听装回来、按此刻指针对一次;debug/notch-occlusion 造这一来一回,debug/state 报监听装没装(05 章决策 185)")
         expectEqual(ctrl.contains("LyrimuseActionRunner.perform(.nextTrackHotkey)")
                     && ctrl.contains("VolumeMonitor.adjustSystemVolume(by: delta)"), true,
                     "灵动岛五项: 切歌走快捷键那一条(先查自动化权限),音量调的是系统音量")
@@ -4346,6 +4392,9 @@ func runNotchTests() {
                         && sourceHas(presenter, "instance.syncStateFromSettings(notchEnabled: true)")
                         && !presenter.contains("NotchLyricsWindowController.shared"), true,
                     "锁屏显示: 显隐经 syncStateFromSettings 定,不碰灵动岛 .shared")
+        expectEqual(sourceHas(sourceBody("func syncStateFromSettings(notchEnabled: Bool? = nil) {", in: controller),
+                              "recomputeGeometry(animate: false)\n updateActualVisibility(isPlayingNow: PlaybackCoordinator.shared.isPlayingSmoothed)\n refreshFullScreenCover()"), true,
+                    "锁屏显示: 先按这块屏现在的几何摆好再上屏,锁屏那份不收屏幕参数变化,反过来会先在旧位置露一下(05 章决策 185)")
         expectEqual(sourceHas(presenter, "settings.$notchShowOnLockScreen\n .combineLatest(settings.$notchOverlayEnabled)\n .dropFirst()\n .sink { enabled, notchEnabled in apply(enabled: enabled && notchEnabled) }"), true,
                     "锁屏显示: 开关和灵动岛总开关从 sink 参数拿")
         expectEqual(space.contains("dlopen(\"/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight\", RTLD_LAZY)")

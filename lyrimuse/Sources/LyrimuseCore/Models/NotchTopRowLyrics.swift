@@ -214,6 +214,14 @@ public enum NotchTopRowAcrossNotch {
                         alignment: alignment, shiftLimit: shiftLimit)
     }
 
+    /// 一段不拆的占位(间奏三点、♪):只有首尾两道缝,碰到刘海边就整段挪到刘海一侧,挪得不过它自己的宽。
+    public static func unbreakableFrame(bandWidth: CGFloat, split: CGFloat, width: CGFloat,
+                                        alignment: LyricDuet.Side) -> LineFrame {
+        lineFrame(bandWidth: bandWidth, split: split, textWidth: width,
+                  boundaries: [Boundary(x: 0, isWordBreak: true), Boundary(x: width, isWordBreak: true)],
+                  alignment: alignment, rightToLeft: false, shiftLimit: width)
+    }
+
     private static func alignedOrigin(_ bandWidth: CGFloat, _ textWidth: CGFloat, _ alignment: LyricDuet.Side) -> CGFloat {
         switch alignment {
         case .leading: return 0
