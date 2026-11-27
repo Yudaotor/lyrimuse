@@ -632,8 +632,48 @@ func TestPluginProtocolExternalHost(t *testing.T) {
 
 // ---- 协议文档跟 protocol.json、跟用例对得上 ----
 
-// ppDocPaths:协议文档可能在的地方。功能发布前在只留本地的 docs/proposals/ 下,发布那一版搬到 docs/plugins/。
-var ppDocPaths = []string{"../docs/plugins/protocol.md", "../docs/proposals/lyric-plugin-protocol.md"}
+// ppDoc 是一份协议文档和它表格里用的那套叫法。
+type ppDoc struct {
+	name, path string
+	// localOnly:只留本地的文档,提交校验和 CI 的目录里没有,读不到就跳过。
+	localOnly bool
+	// directions / kinds:方法表「方向」「类型」两列的写法;stages:插件错误码表「阶段」一列的写法(load、call)。
+	directions, kinds, stages map[string]string
+	// categoryJoin:「方法和用例的对照」里各分类之间的分隔。
+	categoryJoin string
+	// caseRow:「用例清单」里一个用例的那一行。
+	caseRow func(c *ppCase) string
+}
+
+// ppDocs:对外那份(英文,docs/plugins/protocol.md)和成文时的底稿(中文,只留本地)。两份的表都跟同一份目录、同一批用例核对。
+var ppDocs = []ppDoc{
+	{
+		name: "public", path: "../docs/plugins/protocol.md",
+		directions:   map[string]string{ppEngine: "engine → plugin-host", ppHost: "plugin-host → engine", "both": "both"},
+		kinds:        map[string]string{"request": "request", "notification": "notification"},
+		stages:       map[string]string{"load": "load", "call": "call"},
+		categoryJoin: ", ",
+		caseRow: func(c *ppCase) string {
+			subjects := map[string]string{ppEngine: "engine", ppHost: "plugin-host", "both": "both"}
+			methods := make([]string, 0, len(c.Covers))
+			for _, m := range c.Covers {
+				methods = append(methods, "`"+m+"`")
+			}
+			return fmt.Sprintf("| `%s` | %s | %s |", c.ID, subjects[c.Subject], strings.Join(methods, ", "))
+		},
+	},
+	{
+		name: "draft", path: "../docs/proposals/lyric-plugin-protocol.md", localOnly: true,
+		directions:   map[string]string{ppEngine: "引擎 → plugin-host", ppHost: "plugin-host → 引擎", "both": "两个方向"},
+		kinds:        map[string]string{"request": "请求", "notification": "通知"},
+		stages:       map[string]string{"load": "加载", "call": "调用"},
+		categoryJoin: "、",
+		caseRow: func(c *ppCase) string {
+			subjects := map[string]string{ppEngine: "引擎", ppHost: "plugin-host", "both": "两头"}
+			return fmt.Sprintf("| `%s` | %s | %s |", c.ID, subjects[c.Subject], strings.ReplaceAll(c.Title, "|", "\\|"))
+		},
+	},
+}
 
 // ppDocBlock 取文档里 <!-- name:begin --> 和 <!-- name:end --> 之间的表格数据行(不含表头和分隔行),每行拆成单元格。
 func ppDocBlock(t *testing.T, doc, name string) [][]string {
@@ -668,7 +708,7 @@ func ppFirstCells(rows [][]string, n int) []string {
 }
 
 // ppCoverageRows 是文档里「方法和用例的对照」那张表该有的内容:每个方法有几个用例、按分类各几个。
-func ppCoverageRows(cat *ppCatalog, cases []*ppCase) []string {
+func ppCoverageRows(d ppDoc, cat *ppCatalog, cases []*ppCase) []string {
 	var rows []string
 	for _, m := range cat.Methods {
 		perCategory := map[string]int{}
@@ -685,17 +725,16 @@ func ppCoverageRows(cat *ppCatalog, cases []*ppCase) []string {
 				parts = append(parts, fmt.Sprintf("%s %d", category, n))
 			}
 		}
-		rows = append(rows, fmt.Sprintf("| `%s` | %d | %s |", m.Name, total, strings.Join(parts, "、")))
+		rows = append(rows, fmt.Sprintf("| `%s` | %d | %s |", m.Name, total, strings.Join(parts, d.categoryJoin)))
 	}
 	return rows
 }
 
 // ppCaseRows 是文档里「用例清单」那张表该有的内容。
-func ppCaseRows(cases []*ppCase) []string {
-	subjects := map[string]string{ppEngine: "引擎", ppHost: "plugin-host", "both": "两头"}
+func ppCaseRows(d ppDoc, cases []*ppCase) []string {
 	rows := make([]string, 0, len(cases))
 	for _, c := range cases {
-		rows = append(rows, fmt.Sprintf("| `%s` | %s | %s |", c.ID, subjects[c.Subject], strings.ReplaceAll(c.Title, "|", "\\|")))
+		rows = append(rows, d.caseRow(c))
 	}
 	return rows
 }
@@ -709,23 +748,27 @@ func ppReplaceDocBlock(doc, name string, rows []string) string {
 	return doc[:i+len(begin)] + "\n" + strings.Join(body, "\n") + "\n" + doc[j:]
 }
 
-// 协议文档里的方法表、错误码表、插件错误码表、上限表跟 protocol.json 一致,「方法和用例的对照」「用例清单」跟用例目录一致。
-// 文档只留本地时 CI 和提交校验的目录里没有它,整条跳过;LYRIMUSE_WRITE_PLUGIN_PROTOCOL_DOC=1 时把后两张表重写进文档。
+// 每份协议文档里的方法表、错误码表、插件错误码表、上限表跟 protocol.json 一致,「方法和用例的对照」「用例清单」跟用例目录
+// 一致。对外那份必须在;只留本地的那份读不到就跳过。LYRIMUSE_WRITE_PLUGIN_PROTOCOL_DOC=1 时把后两张表重写进文档。
 func TestPluginProtocolDocMatchesCatalogAndCases(t *testing.T) {
-	var path, doc string
-	for _, p := range ppDocPaths {
-		if raw, err := os.ReadFile(p); err == nil {
-			path, doc = p, string(raw)
-			break
-		}
-	}
-	if path == "" {
-		t.Skip("这棵树里没有协议文档(只留本地的 docs/proposals/ 不在提交校验和 CI 的目录里)")
-	}
 	cat := ppLoadCatalog(t)
 	cases := ppLoadCases(t)
+	for _, d := range ppDocs {
+		t.Run(d.name, func(t *testing.T) {
+			raw, err := os.ReadFile(d.path)
+			if err != nil && d.localOnly {
+				t.Skip("这棵树里没有这份只留本地的协议文档")
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			ppCheckDoc(t, d, string(raw), cat, cases)
+		})
+	}
+}
 
-	generated := map[string][]string{"protocol-coverage": ppCoverageRows(cat, cases), "protocol-cases": ppCaseRows(cases)}
+func ppCheckDoc(t *testing.T, d ppDoc, doc string, cat *ppCatalog, cases []*ppCase) {
+	generated := map[string][]string{"protocol-coverage": ppCoverageRows(d, cat, cases), "protocol-cases": ppCaseRows(d, cases)}
 	if os.Getenv("LYRIMUSE_WRITE_PLUGIN_PROTOCOL_DOC") == "1" {
 		updated := doc
 		for name, rows := range generated {
@@ -733,27 +776,25 @@ func TestPluginProtocolDocMatchesCatalogAndCases(t *testing.T) {
 			updated = ppReplaceDocBlock(updated, name, rows)
 		}
 		if updated != doc {
-			if err := os.WriteFile(path, []byte(updated), 0o644); err != nil {
+			if err := os.WriteFile(d.path, []byte(updated), 0o644); err != nil {
 				t.Fatal(err)
 			}
 			doc = updated
 		}
 	}
 
-	directions := map[string]string{ppEngine: "引擎 → plugin-host", ppHost: "plugin-host → 引擎", "both": "两个方向"}
-	kinds := map[string]string{"request": "请求", "notification": "通知"}
 	var wantMethods, wantErrors, wantPluginErrors, wantLimits []string
 	for _, m := range cat.Methods {
-		wantMethods = append(wantMethods, m.Name+" | "+directions[m.From]+" | "+kinds[m.Kind])
+		wantMethods = append(wantMethods, m.Name+" | "+d.directions[m.From]+" | "+d.kinds[m.Kind])
 	}
 	for _, e := range cat.Errors {
 		wantErrors = append(wantErrors, strconv.Itoa(e.Code)+" | "+e.Name)
 	}
 	for _, code := range cat.PluginErrors.Load {
-		wantPluginErrors = append(wantPluginErrors, code+" | 加载")
+		wantPluginErrors = append(wantPluginErrors, code+" | "+d.stages["load"])
 	}
 	for _, code := range cat.PluginErrors.Call {
-		wantPluginErrors = append(wantPluginErrors, code+" | 调用")
+		wantPluginErrors = append(wantPluginErrors, code+" | "+d.stages["call"])
 	}
 	for name, value := range cat.Limits {
 		wantLimits = append(wantLimits, name+" | "+strconv.Itoa(value))
@@ -772,7 +813,7 @@ func TestPluginProtocolDocMatchesCatalogAndCases(t *testing.T) {
 		got := ppFirstCells(ppDocBlock(t, doc, check.block), check.cells)
 		sort.Strings(check.want)
 		if !slices.Equal(got, check.want) {
-			t.Errorf("%s 的 %s 跟 protocol.json 对不上:\n文档:%v\n目录:%v", path, check.block, got, check.want)
+			t.Errorf("%s 的 %s 跟 protocol.json 对不上:\n文档:%v\n目录:%v", d.path, check.block, got, check.want)
 		}
 	}
 	for name, rows := range generated {
@@ -785,7 +826,7 @@ func TestPluginProtocolDocMatchesCatalogAndCases(t *testing.T) {
 			want = append(want, strings.Join(cells, " | "))
 		}
 		if !slices.Equal(got, want) {
-			t.Errorf("%s 的 %s 跟用例目录对不上;在 lyrimuse-engine 下带 LYRIMUSE_WRITE_PLUGIN_PROTOCOL_DOC=1 跑这条测试重写", path, name)
+			t.Errorf("%s 的 %s 跟用例目录对不上;在 lyrimuse-engine 下带 LYRIMUSE_WRITE_PLUGIN_PROTOCOL_DOC=1 跑这条测试重写", d.path, name)
 		}
 	}
 }

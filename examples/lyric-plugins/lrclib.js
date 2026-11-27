@@ -23,6 +23,10 @@
 
 "use strict";
 
+// The @type and @param comments below are optional. They give an editor that understands TypeScript
+// the types in docs/plugins/lyrimuse-plugin.d.ts. If you move this file, copy that file along and
+// change the paths.
+
 const API = "https://lrclib.net/api";
 
 // Error codes of a rejected ctx.fetch.
@@ -30,12 +34,14 @@ const NO_RESPONSE = -32804; // network error, timeout, too many redirects
 const HELD_BACK = -32805; // this source's own cooldown, hourly budget or rate limit; nothing was sent
 
 // LRCLIB asks every client to name itself: application, version and a link.
+/** @param {import("../../docs/plugins/lyrimuse-plugin").Context} ctx */
 function userAgent(ctx) {
   return "Lyrimuse/" + ctx.host.version + " lrclib-example/1.0.0 (+https://github.com/Yudaotor/lyrimuse)";
 }
 
 // GET one API path. Resolves to the parsed JSON body, or to null when LRCLIB says it has no such
 // track. Anything else is thrown as an error code Lyrimuse understands.
+/** @param {import("../../docs/plugins/lyrimuse-plugin").Context} ctx */
 async function request(ctx, path, query) {
   let res;
   try {
@@ -104,6 +110,7 @@ function byDurationDistance(durationSecs) {
 
 module.exports = {
   lyrics: {
+    /** @type {import("../../docs/plugins/lyrimuse-plugin").Search} */
     async search(q, ctx) {
       const items = [];
       const seen = new Set();

@@ -28,6 +28,10 @@
 
 "use strict";
 
+// The @type and @param comments below are optional. They give an editor that understands TypeScript
+// the types in docs/plugins/lyrimuse-plugin.d.ts. If you move this file, copy that file along and
+// change the paths.
+
 const SERVER = "http://127.0.0.1:8765";
 
 // Sent as "Authorization: Bearer <TOKEN>" when not empty. Anyone who can read this file can read it.
@@ -40,6 +44,7 @@ const HELD_BACK = -32805; // this source's own cooldown, hourly budget or rate l
 
 // GET one path on the server. Resolves to the parsed JSON body, or to null on 404. Anything else is
 // thrown as an error code Lyrimuse understands.
+/** @param {import("../../docs/plugins/lyrimuse-plugin").Context} ctx */
 async function request(ctx, path, query) {
   const headers = { Accept: "application/json" };
   if (TOKEN) headers.Authorization = "Bearer " + TOKEN;
@@ -76,6 +81,7 @@ module.exports = {
   lyrics: {
     // Returns candidates without lyrics. Lyrimuse checks title, artist, version and duration,
     // then calls getLyrics for the first few that pass.
+    /** @type {import("../../docs/plugins/lyrimuse-plugin").Search} */
     async search(q, ctx) {
       const found = await request(ctx, "/api/search", {
         track_name: q.search.title,
@@ -92,6 +98,7 @@ module.exports = {
     },
 
     // `item` is one of the objects search returned, handed back as is.
+    /** @type {import("../../docs/plugins/lyrimuse-plugin").GetLyrics} */
     async getLyrics(item, ctx) {
       const record = await request(ctx, "/api/get/" + encodeURIComponent(item.id));
       if (!record) throw ctx.error("NOT_FOUND");

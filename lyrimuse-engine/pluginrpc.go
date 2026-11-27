@@ -23,7 +23,7 @@ import (
 //
 // 并发:一个连接一个读循环(readLoop),只读、分发,不在里面等任何东西;写一行持写锁一次写完;每个发出去的请求有自己的
 // 等待槽(pluginPending),对面的每个 host/* 请求各用一个 goroutine 处理。连接断开、对面违规被杀时,所有在途请求立刻以
-// 「连接没了」结束。协议的成文规格在 docs/proposals/lyric-plugin-protocol.md,一致性用例在 testdata/pluginprotocol/。
+// 「连接没了」结束。协议的成文规格在 docs/plugins/protocol.md,一致性用例在 testdata/pluginprotocol/。
 // 见 09 章决策 402。
 
 const (

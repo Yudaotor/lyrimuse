@@ -529,6 +529,8 @@ Each source runs in its own process, inside a macOS sandbox that denies everythi
 
 So a script can only reach the hosts it declares, and can't read your files or your Keychain. What it does receive is the title, artist, album and duration of the songs it's asked about, and whatever it sends to its hosts is up to the script.
 
+The protocol between Lyrimuse and that process is specified in [protocol.md](protocol.md). It is written for people who want to build another script runtime; you don't need it to write a script.
+
 ## Errors
 
 To report a failure, throw `ctx.error(code)`:
@@ -593,6 +595,30 @@ Exit codes for both commands: `0` the check passed or the lookup ran (read `outc
 **In the app**, the source's details have a **Test** button that runs the same lookup and shows the outcome, the items, the first lines, the script's log and the requests.
 
 The report includes the full URLs the script requested and everything it logged. If your script puts a token in a URL, cover it before sharing a report or a screenshot.
+
+## Type declarations
+
+[`lyrimuse-plugin.d.ts`](lyrimuse-plugin.d.ts) declares the script interface for TypeScript: the manifest, `query`, items, the lyrics result, every member of `ctx`, and the errors. To get completion and checking in your editor, copy the file next to your script and annotate the two functions:
+
+```js
+// @ts-check
+module.exports = {
+  lyrics: {
+    /** @type {import("./lyrimuse-plugin").Search} */
+    async search(q, ctx) {
+      return [];
+    },
+    /** @type {import("./lyrimuse-plugin").GetLyrics} */
+    async getLyrics(item, ctx) {
+      return {};
+    },
+  },
+};
+```
+
+- These lines are comments and don't change what the script does. `// @ts-check` goes below the manifest comment, which has to stay first in the file.
+- A helper function that takes `ctx` can say so with `/** @param {import("./lyrimuse-plugin").Context} ctx */`.
+- Both example scripts are annotated this way. To check a script from the command line: `tsc --noEmit --allowJs --checkJs --target es2020 my-script.js`.
 
 ## Experimental status
 

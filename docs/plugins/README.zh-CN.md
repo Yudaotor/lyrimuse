@@ -529,6 +529,8 @@ async function sessionToken(ctx) {
 
 所以脚本只能连它声明的主机，读不到你的文件和钥匙串。它能拿到的是被问到的那首歌的歌名、歌手、专辑和时长；它把什么发给自己的主机，由脚本决定。
 
+Lyrimuse 和这个进程之间的协议写在 [protocol.md](protocol.md)（英文）里。它写给想实现另一种脚本运行环境的人，写脚本用不到。
+
 ## 错误
 
 要报告失败，就抛 `ctx.error(code)`：
@@ -593,6 +595,30 @@ async getLyrics(item, ctx) {
 **在 App 里**，来源的详情里有「测试」按钮，跑的是同一次查询，显示结论、各个条目、开头几行歌词、脚本的日志和请求。
 
 报告里有脚本请求的完整地址和它写的全部日志。脚本要是把令牌拼在地址里，分享报告或截图之前先遮住。
+
+## 类型声明
+
+[`lyrimuse-plugin.d.ts`](lyrimuse-plugin.d.ts)（注释为英文）用 TypeScript 声明了脚本接口：清单、`query`、条目、歌词结果、`ctx` 的全部成员和错误类型。想在编辑器里得到补全和检查，把这个文件拷到脚本旁边，给两个函数加上标注：
+
+```js
+// @ts-check
+module.exports = {
+  lyrics: {
+    /** @type {import("./lyrimuse-plugin").Search} */
+    async search(q, ctx) {
+      return [];
+    },
+    /** @type {import("./lyrimuse-plugin").GetLyrics} */
+    async getLyrics(item, ctx) {
+      return {};
+    },
+  },
+};
+```
+
+- 这几行都是注释，不改变脚本的行为。`// @ts-check` 写在清单注释下面，清单注释必须是文件里的第一样东西。
+- 接收 `ctx` 的辅助函数可以写 `/** @param {import("./lyrimuse-plugin").Context} ctx */`。
+- 两个示例脚本都是这样标注的。在命令行里检查脚本：`tsc --noEmit --allowJs --checkJs --target es2020 my-script.js`。
 
 ## 实验期说明
 
