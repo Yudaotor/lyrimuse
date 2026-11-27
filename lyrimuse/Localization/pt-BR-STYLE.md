@@ -85,6 +85,7 @@ Chinese music services use the names in the English string (NetEase Cloud Music,
 | 内容 | Content | Conteúdo |
 | 行为 | Behavior | Comportamento |
 | 布局 / 排版 | Layout | Layout |
+| 左耳 / 右耳 / 两耳 (Dynamic Island) | Left Ear / Right Ear / Ears | Esquerda / Direita / Orelhas (in sentences “o lado esquerdo”, “os dois lados”, never “ouvido”; same as es / fr / it, the toolbar has no room for a two-word name) |
 | 位置 | Position | Posição |
 | 跟随封面 | Artwork | Capa |
 | 纯色 / 渐变 / 毛玻璃 / 透明 | Solid / Gradient / Frosted Glass / Transparent | Sólido / Degradê / Vidro fosco / Transparente |

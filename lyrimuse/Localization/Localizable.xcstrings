@@ -34550,7 +34550,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvido direito"
+            "value" : "Direita"
           }
         },
         "ru" : {
@@ -42484,7 +42484,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvido esquerdo"
+            "value" : "Esquerda"
           }
         },
         "ru" : {
@@ -313513,7 +313513,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido direito mostra a linha atual"
+            "value" : "O lado direito mostra a linha atual"
           }
         },
         "ru" : {
@@ -313614,7 +313614,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido direito mostra a próxima linha"
+            "value" : "O lado direito mostra a próxima linha"
           }
         },
         "ru" : {
@@ -313715,7 +313715,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As linhas se alternam entre os ouvidos esquerdo e direito e a que está sendo cantada se acende"
+            "value" : "As linhas se alternam entre esquerda e direita e a que está sendo cantada se acende"
           }
         },
         "ru" : {
@@ -313816,7 +313816,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido esquerdo mostra a linha atual"
+            "value" : "O lado esquerdo mostra a linha atual"
           }
         },
         "ru" : {
@@ -313917,7 +313917,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido esquerdo mostra a próxima linha"
+            "value" : "O lado esquerdo mostra a próxima linha"
           }
         },
         "ru" : {
@@ -317654,7 +317654,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido esquerdo mostra a linha atual e o direito, a próxima"
+            "value" : "O lado esquerdo mostra a linha atual e o direito, a próxima"
           }
         },
         "ru" : {
@@ -317755,7 +317755,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O ouvido esquerdo mostra a próxima linha e o direito, a atual"
+            "value" : "O lado esquerdo mostra a próxima linha e o direito, a atual"
           }
         },
         "ru" : {
@@ -317856,7 +317856,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os dois ouvidos mostram a linha atual"
+            "value" : "Os dois lados mostram a linha atual"
           }
         },
         "ru" : {
@@ -317957,7 +317957,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os dois ouvidos mostram a próxima linha"
+            "value" : "Os dois lados mostram a próxima linha"
           }
         },
         "ru" : {

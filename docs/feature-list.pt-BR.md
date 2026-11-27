@@ -54,7 +54,7 @@ Estes recursos vêm desativados depois da instalação. Ative-os antes nos ajust
 | [Notch na Tela Bloqueada](#feature-notch-show-on-lock-screen) | Ajustes › Exibição da letra › Notch › Comportamento › Mostrar na Tela Bloqueada |
 | [Letra flutuante sai de cena em tela cheia](#feature-overlay-hide-in-full-screen) | Ajustes › Exibição da letra › Letra flutuante › Comportamento › Ocultar em tela cheia |
 | [Esmaecer a linha da letra do notch ao passar o ponteiro](#feature-notch-lyric-row-fade) | Ajustes › Exibição da letra › Notch › Linha da letra › Esmaecer ao passar o ponteiro |
-| [Onda sonora que acompanha a música](#feature-notch-wave-follows-music) | Ajustes › Exibição da letra › Notch › Ouvido esquerdo › Acompanhar a música |
+| [Onda sonora que acompanha a música](#feature-notch-wave-follows-music) | Ajustes › Exibição da letra › Notch › Esquerda › Acompanhar a música |
 | [Letra na web: um celular ou tablet como segunda tela, ou uma fonte de navegador no OBS](#feature-web-lyrics) | Ajustes › Exibição da letra › Janela da letra › Letra na web |
 | [YouTube Music e Spotify Web no navegador](#feature-web-players) | Ajustes › Player › Web |
 | [Pular anúncios do YouTube Music automaticamente](#feature-skip-youtube-ads) | Ajustes › Player › Web › Pular anúncios do YouTube Music |
@@ -315,7 +315,7 @@ Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs se
 - Ajustes: Exibição da letra › Notch › Presets › Meus presets
 - Ajustes: Exibição da letra › Notch › Estilo
 - Ajustes: Exibição da letra › Notch › Comportamento › Tela
-- Ajustes: Exibição da letra › Notch › Ouvido esquerdo
+- Ajustes: Exibição da letra › Notch › Esquerda
 - Ajustes: Exibição da letra › Notch › Linha da letra › Letra em
 - Ajustes: Atalhos de teclado › Mostrar/ocultar letra no notch
 - Ajustes: Atalhos de teclado › Espiar a letra no notch
@@ -644,7 +644,7 @@ Quando o notch se expande sob o ponteiro, a área da letra vira uma lista de 3, 
 A onda sonora do notch acompanha o som que o player está tocando de fato, dividida em cinco faixas dos graves aos agudos (macOS 14.2 ou posterior). O Lyrimuse só lê o volume e não salva áudio; o macOS pede uma vez permissão para gravar o áudio do sistema. O que não toca neste Mac, como a reprodução em um iPhone, mantém a onda no ritmo da letra.
 
 - Desativado por padrão
-- Ajustes: Exibição da letra › Notch › Ouvido esquerdo › Acompanhar a música
+- Ajustes: Exibição da letra › Notch › Esquerda › Acompanhar a música
 
 <a id="feature-web-lyrics"></a>
 
@@ -1130,8 +1130,8 @@ Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no c
 - **Letra no notch**
 - **Presets**
 - **Estilo**
-- **Ouvido esquerdo**
-- **Ouvido direito**
+- **Esquerda**
+- **Direita**
 - **Largura**
 - **Largura expandida**
 - **Restaurar padrões**: A largura e a opção “Letra no notch” ficam como estão
@@ -1147,7 +1147,7 @@ Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no c
 - **Cantos expandidos**
 - **Linha de progresso**: Mostra o progresso da reprodução quando não está expandido
 
-### Exibição da letra › Notch › Ouvido esquerdo
+### Exibição da letra › Notch › Esquerda
 
 - **Onda sonora**: Aparece em um lado por vez
 - **Acompanhar a música**: Acompanha o som do player e precisa de permissão para gravar o áudio do sistema; só o volume é lido e nenhum áudio é salvo
