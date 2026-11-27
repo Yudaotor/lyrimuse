@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"math"
 	"net/http"
 	neturl "net/url"
@@ -13,15 +16,16 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode"
 )
 
-// vibeLyric 是 Naver VIBE 这一路:搜索 → 按元数据重新打分排序 → 并发拉前几条的歌词 → 按名次挑第一份带同步时间轴的。
+// vibeLyric 是 Naver VIBE 这一路:搜索 → 按元数据重新打分排序 → 按名次逐条取词,第一份带同步时间轴的就停。
 // 两个接口都是 VIBE 网页端在用的 `apis.naver.com/vibeWeb/musicapiweb`,不要账号、不签名,回 JSON。
 //
-// 只有逐行(`syncLyric.startTimeIndex` 秒数 + `contents[].text`),没有逐字。外语歌多一轨韩文译文(`languageType`
-// 为 "ko" 的那份 contents,跟原文逐句对齐,没译的句子是空串),译文语言设成韩文时用得上。没有同步歌词、只有
-// `normalLyric` 纯文本时交 plainOnly。
+// 只有逐行(`syncLyric.startTimeIndex` 秒数 + `contents[].text`),没有逐字。原文那份 contents 的 `languageType` 是 "default"
+// (韩文歌也是);外语歌多一份 "ko" 的韩文译文,跟原文逐句对齐,没译的句子是空串,译文语言设成韩文时用得上。没有同步歌词、
+// 只有 `normalLyric` 纯文本,或同步那份的时间戳往回跳(vibeMaxDroppedSyncLines)时交 plainOnly。
 //
 // 曲库是全球的,但写法按韩国习惯:中文歌用繁体、歌手名是韩文音译(周杰伦 →「주걸륜」),外语歌名后面常挂一段
 // 韩文读音 / 译名的括号(「晴天(청천)」「夜に駆ける (밤을 달리다, Into The Night / Yoru ni Kakeru)」),韩国歌手
@@ -36,19 +40,25 @@ type vibeResult struct {
 	// durationSecs:搜索结果自报的时长(`playTime`,精确到秒),0 = 没给。
 	durationSecs float64
 	plainOnly    bool
+	// askedSecs:进缓存时这一问带的本地时长,命中条件见 sameAskedDuration。不是结果的一部分。
+	askedSecs float64
 }
 
 const (
 	vibeAPIBase = "https://apis.naver.com/vibeWeb/musicapiweb"
 	// vibeSearchDisplay:一次搜索取几条。同名的 MR(伴奏)、翻唱、Live 常排在原版后面几位,10 条够把原版留在里面。
 	vibeSearchDisplay = 10
-	// vibeMaxCandidatesToFetch:过了身份闸之后最多并发拉几条歌词。VIBE 的排序基本可信,原版通常在前两位。
+	// vibeMaxCandidatesToFetch:过了身份闸之后按名次逐条取词,最多取几条。VIBE 的排序基本可信,原版通常在前两位。
 	vibeMaxCandidatesToFetch = 3
-	// vibeScoreDurationTolerance 跟别的源的时长闸(match.go 的 0.25)取同一个值。
-	vibeScoreDurationTolerance = 0.25
 	// vibeMaxDurationDiffSecs:两边时长都知道时差多少秒就不是同一版。VIBE 的 playTime 精确到秒,同一版跟播放器报的差
-	// 不过一两秒;差十几秒的是另一个剪辑(Remix、节目现场版),时间轴整体错开(09 章决策 283)。
+	// 不过一两秒;差十几秒的是另一个剪辑(Remix、节目现场版),时间轴整体错开(09 章决策 283)。比例那道是 sourceDurationFits,
+	// 两道都要过。
 	vibeMaxDurationDiffSecs = 8.0
+	// vibeMaxDroppedSyncLines:同步歌词里时间戳早于前面、拼 LRC 时丢掉的句子最多容几句。再多就是这份时间轴乱了(不停跳回开头),
+	// 改交 normalLyric 纯文本。见 09 章决策 481。
+	vibeMaxDroppedSyncLines = 1
+	// vibeNoneTTL:没拿到词的结论留多久。代价是 VIBE 这段时间里补了词最多晚这么久看到。
+	vibeNoneTTL = 30 * time.Minute
 	// vibeTranslationLang:VIBE 只给韩文译文。
 	vibeTranslationLang = "ko"
 )
@@ -56,6 +66,8 @@ const (
 var (
 	vibeMu    sync.Mutex
 	vibeCache = newLyricResultCache[vibeResult]()
+	// vibeNoneCache:请求都问成了、没拿到词的结论(搜不到、都被闸拦下、取词都答了没有),键同 vibeCache。同 deezerNoneCache。
+	vibeNoneCache = newTTLCache[vibeResult](vibeNoneTTL, 1024)
 )
 
 // vibeProvider 把 vibeLyric 接到 LyricProvider 上。结果的源名由调度填(runLyricProvider)。
@@ -69,26 +81,46 @@ func (p vibeProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv) 
 }
 
 func vibeLyric(ctx context.Context, artist, title, album string, durationSecs float64) vibeResult {
-	if title == "" {
+	// 歌手为空(空白也算)不问:检索词只剩歌名,能过闸的只剩三角。
+	if title == "" || strings.TrimSpace(artist) == "" {
 		return vibeResult{}
 	}
-	// 带上时长:选候选要过时长闸,同名的不同剪辑(~durN 变体)不能共用一份结果。
-	key := artist + "|" + title + "|" + album + "|" + strconv.Itoa(int(math.Round(durationSecs)))
+	key := vibeCacheKey(artist, title, album, durationSecs)
 	vibeMu.Lock()
-	if v, ok := vibeCache.get(key); ok {
-		vibeMu.Unlock()
+	v, ok := vibeCache.get(key)
+	vibeMu.Unlock()
+	if ok && sameAskedDuration(v.askedSecs, durationSecs) {
 		return v
 	}
-	vibeMu.Unlock()
+	if v, ok := vibeNoneCache.get(key); ok && sameAskedDuration(v.askedSecs, durationSecs) {
+		return v
+	}
 
 	ctx, sub := withLyricSubFetch(ctx)
 	r := resolveVibeLyric(ctx, artist, title, album, durationSecs)
-	if r.lyrics != "" && sub.complete(ctx) {
+	// 有请求没问成的不缓存,见 lyricsubfetch.go。
+	if !sub.complete(ctx) {
+		return r
+	}
+	r.askedSecs = durationSecs
+	if r.lyrics != "" {
 		vibeMu.Lock()
 		vibeCache.put(key, r)
 		vibeMu.Unlock()
+	} else {
+		vibeNoneCache.put(key, r)
 	}
 	return r
+}
+
+// vibeCacheKey:歌手|歌名|专辑,再加一位「本地时长知不知道」。时长决定挑哪几条(时长闸、时长分),不知道时长挑中的那份不能给
+// 之后知道时长的那一轮用;具体秒数不进键,读数抖动之外的差别由 sameAskedDuration 管。同 petitCacheKey。
+func vibeCacheKey(artist, title, album string, durationSecs float64) string {
+	known := "0"
+	if durationSecs > 0 {
+		known = "1"
+	}
+	return artist + "|" + title + "|" + album + "|" + known
 }
 
 type vibeArtist struct {
@@ -121,17 +153,23 @@ func (it vibeSearchItem) artistName() string {
 	return strings.Join(names, ", ")
 }
 
+// vibeSearch:查无时应答里只有 trackTotalCount(0)、没有 tracks 键;两样都没有的是接口变了形状。
 func vibeSearch(ctx context.Context, query string) ([]vibeSearchItem, error) {
 	u := vibeAPIBase + "/v4/search/track?query=" + neturl.QueryEscape(query) +
 		"&start=1&display=" + strconv.Itoa(vibeSearchDisplay)
 	var out struct {
 		Response struct {
-			Result struct {
-				Tracks []vibeSearchItem `json:"tracks"`
+			Result *struct {
+				Tracks          []vibeSearchItem `json:"tracks"`
+				TrackTotalCount *int             `json:"trackTotalCount"`
 			} `json:"result"`
 		} `json:"response"`
 	}
-	if err := vibeGetJSON(ctx, u, &out); err != nil {
+	recognized := func() bool {
+		r := out.Response.Result
+		return r != nil && (r.Tracks != nil || r.TrackTotalCount != nil)
+	}
+	if err := vibeGetJSON(ctx, u, false, &out, recognized); err != nil {
 		return nil, err
 	}
 	return out.Response.Result.Tracks, nil
@@ -157,22 +195,36 @@ func vibeFetchLyric(ctx context.Context, trackID int64) (vibeLyricBody, error) {
 	var out struct {
 		Response struct {
 			Result struct {
-				Lyric vibeLyricBody `json:"lyric"`
+				Lyric *vibeLyricBody `json:"lyric"`
 			} `json:"result"`
 		} `json:"response"`
 	}
-	err := vibeGetJSON(ctx, fmt.Sprintf("%s/vibe/v4/lyric/%d", vibeAPIBase, trackID), &out)
-	return out.Response.Result.Lyric, err
+	recognized := func() bool { return out.Response.Result.Lyric != nil }
+	if err := vibeGetJSON(ctx, fmt.Sprintf("%s/vibe/v4/lyric/%d", vibeAPIBase, trackID), true, &out, recognized); err != nil {
+		return vibeLyricBody{}, err
+	}
+	return *out.Response.Result.Lyric, nil
 }
 
-// vibeStatusError:VIBE 回了非 200。取词的 403(19 禁要成人认证)、404(没有这首的词)是答了「没有」,不算没问成。
+// vibeStatusError:VIBE 回了非 200、又不是答了没有(errVibeNoLyric),算没问成。
 type vibeStatusError int
 
 func (e vibeStatusError) Error() string { return fmt.Sprintf("status %d", int(e)) }
 
-func vibeAnsweredNone(err error) bool {
+var (
+	// errVibeNoLyric:取词答了「没有」—— 404(没有这首的词)、403 且应答体是 NO_PERMISSON(19 禁要成人认证)。不算没问成。
+	errVibeNoLyric = errors.New("vibe: no lyric for this track")
+	// errVibeEndpointChanged:答了 200,应答却解不开、或不是认识的形状。
+	errVibeEndpointChanged = errors.New("vibe: unrecognized answer")
+)
+
+func vibeAnsweredNone(err error) bool { return errors.Is(err, errVibeNoLyric) }
+
+// vibeHostRefused:这个错是主机整体不答(被拒、空应答体、换了形状),同一轮再问下一条也一样。
+func vibeHostRefused(err error) bool {
 	var se vibeStatusError
-	return errors.As(err, &se) && (se == http.StatusForbidden || se == http.StatusNotFound)
+	return errors.As(err, &se) && vibeRejectedStatus(int(se)) || errors.Is(err, errLyricSourceEmptyAnswer) ||
+		errors.Is(err, errVibeEndpointChanged)
 }
 
 // vibeFeatSegmentRe / vibeFeatTailRe:歌名里的合作者段(括号里带 feat / ft / with / prod 的,以及末尾不带括号的 feat. …)。
@@ -190,7 +242,9 @@ func vibeQueryText(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-func vibeGetJSON(ctx context.Context, u string, out any) error {
+// vibeGetJSON 发一次 GET,把 200 应答解进 out;recognized 回答解出来的是不是认识的形状。lyricFetch:这是取词请求,404 和
+// 应答体是 NO_PERMISSON 的 403 是答了没有(errVibeNoLyric)。被拒、变形的认法见 vibefailure.go 文件头。
+func vibeGetJSON(ctx context.Context, u string, lyricFetch bool, out any, recognized func() bool) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
@@ -203,29 +257,54 @@ func vibeGetJSON(ctx context.Context, u string, out any) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		code := ""
+		if resp.StatusCode == http.StatusForbidden {
+			code = vibeAPIStatusCode(resp.Body)
+		}
+		switch {
+		case lyricFetch && (resp.StatusCode == http.StatusNotFound || code == vibeAdultAPIStatus):
+			vibeReportAccepted(req.URL)
+			return errVibeNoLyric
+		case vibeRejectedStatus(resp.StatusCode):
+			vibeReportRejected(req.URL)
+		}
 		return vibeStatusError(resp.StatusCode)
 	}
-	return decodeLyricSourceJSON(req, resp, lyricSourceResponseMaxBytes, out)
+	raw, err := readLyricSourceBody(req, resp, lyricSourceResponseMaxBytes)
+	if err != nil {
+		// 空应答体是网关整体拒收(readLyricSourceBody 已记进接口熔断);读到一半断了线是没问成。
+		if errors.Is(err, errLyricSourceEmptyAnswer) {
+			vibeSetLastFailure(lyricFailureReasonVibeRejected)
+		}
+		return err
+	}
+	if err := json.NewDecoder(bytes.NewReader(raw)).Decode(out); err != nil || !recognized() {
+		vibeSetLastFailure(lyricFailureReasonVibeEndpointChanged)
+		return errVibeEndpointChanged
+	}
+	vibeReportAccepted(req.URL)
+	return nil
 }
 
 // vibeBuildLRC 把 startTimeIndex 和同序号的一份 contents 拼成 LRC。空句写成只有时间戳的行(那是一句唱完、
-// 后面是间奏的标记);两边长度不一致时按短的那份;时间倒退的句子丢掉。纯函数,便于单测。
-func vibeBuildLRC(starts []float64, text []string) string {
+// 后面是间奏的标记);两边长度不一致时按短的那份;时间早于前面的句子丢掉,dropped 是丢了几句。纯函数,便于单测。
+func vibeBuildLRC(starts []float64, text []string) (lrc string, dropped int) {
 	var b strings.Builder
 	last := -1
 	for i := 0; i < len(starts) && i < len(text); i++ {
 		ms := int(math.Round(starts[i] * 1000))
 		if ms < 0 || ms < last {
+			dropped++
 			continue
 		}
 		last = ms
 		b.WriteString(formatLRCStamp(ms) + strings.TrimSpace(text[i]) + "\n")
 	}
-	return b.String()
+	return b.String(), dropped
 }
 
-// vibeLyricTracks 取出原文和韩文译文两份 contents。原文是 languageType 不为 "ko" 的第一份;原文本身就是韩文时
-// 只有 "ko" 那一份,它就是原文、没有译文。
+// vibeLyricTracks 取出原文和韩文译文两份 contents。原文是 languageType 不为 "ko" 的第一份(实测都标 "default",韩文歌也是,
+// 那时没有 "ko" 那份);只有 "ko" 一份时它就是原文、没有译文。
 func vibeLyricTracks(contents []vibeLyricContent) (orig, ko []string) {
 	var koTrack []string
 	for _, c := range contents {
@@ -248,7 +327,8 @@ func vibeLyricTracks(contents []vibeLyricContent) (orig, ko []string) {
 // vibeBuildTranslation 只留有字的句子:没译的句子(空串)不写,免得译文轨里出现一行行空白。
 func vibeBuildTranslation(starts []float64, ko []string) string {
 	var b strings.Builder
-	for _, line := range strings.Split(vibeBuildLRC(starts, ko), "\n") {
+	lrc, _ := vibeBuildLRC(starts, ko)
+	for _, line := range strings.Split(lrc, "\n") {
 		if i := strings.Index(line, "]"); i >= 0 && strings.TrimSpace(line[i+1:]) != "" {
 			b.WriteString(line + "\n")
 		}
@@ -341,11 +421,10 @@ func vibeCandidateScore(item vibeSearchItem, artist, title, album string, durati
 		score += 20
 	}
 	if durationSecs > 0 && d > 0 {
-		diff := math.Abs(d-durationSecs) / durationSecs
-		if diff > vibeScoreDurationTolerance || math.Abs(d-durationSecs) > vibeMaxDurationDiffSecs {
+		if !sourceDurationFits(durationSecs, d) || math.Abs(d-durationSecs) > vibeMaxDurationDiffSecs {
 			return -1
 		}
-		score += int((1 - diff) * 50)
+		score += int((1 - math.Abs(d-durationSecs)/durationSecs) * 50)
 	}
 	return score
 }
@@ -363,7 +442,8 @@ func vibeQueries(qTitle, withArtist, raw string) []string {
 }
 
 // resolveVibeLyric:先按「歌名 第一位歌手」搜(都过一遍 vibeQueryText),一条都没过闸再只按歌名搜一次(歌手在 VIBE 上常是另一种写法,
-// 写进检索词反而搜不到),还没有且歌名被清理过时再按原样的歌名搜一次;过闸的按分数取前几条并发拉歌词,按名次挑第一份带同步时间轴的。全都只有纯文本时交名次最高的那份。
+// 写进检索词反而搜不到),还没有且歌名被清理过时再按原样的歌名搜一次;过闸的按分数从高到低逐条取词,第一份带同步时间轴的就交、
+// 后面的不再取。全都只有纯文本时交名次最高的那份。搜索出错整轮交空、记没问成;取词被拒、换了形状时后面的也不再取。
 func resolveVibeLyric(ctx context.Context, artist, title, album string, durationSecs float64) vibeResult {
 	type scoredItem struct {
 		item  vibeSearchItem
@@ -377,6 +457,7 @@ func resolveVibeLyric(ctx context.Context, artist, title, album string, duration
 	for qi, q := range queries {
 		items, err := vibeSearch(ctx, q)
 		if err != nil {
+			noteLyricSubFetchFailure(ctx)
 			return vibeResult{}
 		}
 		for _, it := range items {
@@ -399,44 +480,32 @@ func resolveVibeLyric(ctx context.Context, artist, title, album string, duration
 		candidates = candidates[:vibeMaxCandidatesToFetch]
 	}
 
-	bodies := make([]*vibeLyricBody, len(candidates))
-	failed := make([]bool, len(candidates))
-	var wg sync.WaitGroup
-	for i, c := range candidates {
-		wg.Add(1)
-		go func(rank int, id int64) {
-			defer wg.Done()
-			body, err := vibeFetchLyric(ctx, id)
-			if err != nil {
-				failed[rank] = !vibeAnsweredNone(err)
-				return
-			}
-			bodies[rank] = &body
-		}(i, c.item.TrackID)
-	}
-	wg.Wait()
-
 	result := func(it vibeSearchItem) vibeResult {
 		return vibeResult{title: vibeSongTitle(it.Title), artist: it.artistName(), album: it.Album.Title,
 			cover: vibeCoverURL(it.Album.ImageURL), durationSecs: vibePlayTimeSecs(it.PlayTime)}
 	}
 	var plain *vibeResult
-	for rank, body := range bodies {
-		if body == nil {
-			if failed[rank] {
-				noteLyricSubFetchFailure(ctx)
+	for _, c := range candidates {
+		body, err := vibeFetchLyric(ctx, c.item.TrackID)
+		if err != nil {
+			if vibeAnsweredNone(err) {
+				continue
+			}
+			noteLyricSubFetchFailure(ctx)
+			if vibeHostRefused(err) {
+				break
 			}
 			continue
 		}
-		orig, ko := vibeLyricTracks(body.SyncLyric.Contents)
-		if lrc := vibeBuildLRC(body.SyncLyric.StartTimeIndex, orig); body.HasSyncLyric && isTimedLRC(lrc) {
-			r := result(candidates[rank].item)
+		if lrc, ok := vibeSyncedLRC(c.item.TrackID, body); ok {
+			_, ko := vibeLyricTracks(body.SyncLyric.Contents)
+			r := result(c.item)
 			r.lyrics = lrc
 			r.tr = vibeBuildTranslation(body.SyncLyric.StartTimeIndex, ko)
 			return r
 		}
 		if plain == nil && strings.TrimSpace(body.NormalLyric.Text) != "" {
-			r := result(candidates[rank].item)
+			r := result(c.item)
 			r.lyrics, r.plainOnly = strings.TrimSpace(body.NormalLyric.Text), true
 			plain = &r
 		}
@@ -445,4 +514,23 @@ func resolveVibeLyric(ctx context.Context, artist, title, album string, duration
 		return *plain
 	}
 	return vibeResult{}
+}
+
+// vibeSyncedLRC:这份取词结果里能用的同步歌词。时间戳早于前面、拼 LRC 时丢掉的句子超过 vibeMaxDroppedSyncLines 句时算这份
+// 时间轴乱了,不用(调用方退到 normalLyric 纯文本);丢得少的照用,丢了几句都记一行日志。
+func vibeSyncedLRC(trackID int64, body vibeLyricBody) (string, bool) {
+	if !body.HasSyncLyric {
+		return "", false
+	}
+	orig, _ := vibeLyricTracks(body.SyncLyric.Contents)
+	lrc, dropped := vibeBuildLRC(body.SyncLyric.StartTimeIndex, orig)
+	if dropped > vibeMaxDroppedSyncLines {
+		log.Printf("vibe: track %d sync timestamps go backwards (%d of %d lines dropped), using the plain text", trackID, dropped,
+			min(len(body.SyncLyric.StartTimeIndex), len(orig)))
+		return "", false
+	}
+	if dropped > 0 {
+		log.Printf("vibe: track %d dropped %d sync line(s) whose timestamp goes backwards", trackID, dropped)
+	}
+	return lrc, isTimedLRC(lrc)
 }

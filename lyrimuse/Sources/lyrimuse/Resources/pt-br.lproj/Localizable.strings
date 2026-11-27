@@ -269,6 +269,8 @@
 "Token 已失效" = "Token rejeitado";
 "Token 已失效，收听提交已暂停" = "Token rejeitado — envio de reproduções pausado";
 "Token 无效，请重新拷贝" = "Token inválido, copie de novo";
+"VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "O VIBE recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver";
+"VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "A API do VIBE retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir";
 "Webhook 地址" = "URL do webhook";
 "YouTube Music 专辑页" = "Página do álbum no YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "Qual navegador você usa para o YouTube Music?";
@@ -672,7 +674,9 @@
 "其他平台包括 %@" = "Outras plataformas: %@";
 "其他折叠规则" = "Outra regra de junção";
 "其他文字" = "Outras escritas";
+"其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Outras fontes de letras indicam que a música é instrumental ou não tem letra, e nenhuma outra fonte de letras tem o mesmo texto. Isso costuma acontecer quando uma faixa instrumental recebe a letra de outra música";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Outras fontes de letras informam a mesma duração da música local, mas a desta fonte difere em mais de 5%; provavelmente é outra gravação, como uma versão ao vivo ou remix";
+"其他源说这首没有歌词，这份无其他源印证" = "Outras fontes indicam que a música não tem letra, e nenhuma confirma esta";
 "其余 %@ 个源" = "Mais %@ fontes";
 "其余 %@ 个源#one" = "Mais %@ fonte";
 "其余 %@ 个源未返回候选" = "Mais %@ fontes sem resultados";

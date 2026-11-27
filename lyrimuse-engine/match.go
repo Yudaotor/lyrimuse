@@ -834,6 +834,9 @@ const (
 	// scoreRejectMachineGenerated:机器生成的歌词(lyricCandidate.machineGenerated),这一轮又没有别家正文跟它一致。语音识别
 	// 转写只在有人声、又有别家同一份词佐证时才信得过;独家的常是纯音乐、伴奏被配上别的歌的词。见 09 章决策 430。
 	scoreRejectMachineGenerated = "rejectMachineGenerated"
+	// scoreRejectPeersSayNoLyrics:描述符带 YieldsToPeerNoLyrics 的源交的候选,这一轮别家明说这首是纯音乐或没有歌词,它又没有别家
+	// 正文互证(applyPeerNoLyricsYield)。见 09 章决策 481。
+	scoreRejectPeersSayNoLyrics = "rejectPeersSayNoLyrics"
 )
 
 // nativeLyricSources 是「**这一刻正在播的那个播放器**自家的歌词源」("qq"/"netease"/

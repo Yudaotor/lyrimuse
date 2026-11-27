@@ -339220,6 +339220,410 @@
           }
         }
       }
+    },
+    "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE ने अनुरोध अस्वीकार कर दिया (शायद रेट-लिमिट या आपका क्षेत्र ब्लॉक है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं; आम तौर पर बाद में दोबारा कोशिश करने पर ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBEがリクエストを拒否しました（レート制限または地域のブロックの可能性があります）。この曲に歌詞がないわけではありません。しばらくしてから再試行すると通常は回復します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE가 요청을 거부했습니다(요청 제한 또는 지역 차단일 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 잠시 후 다시 시도하면 대개 복구됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O VIBE recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE отклонил запрос (возможно, ограничение частоты или блокировка вашего региона). Это не значит, что у песни нет текста; обычно помогает повторить попытку позже"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE ปฏิเสธคำขอ (อาจถูกจำกัดอัตราหรือภูมิภาคของคุณถูกบล็อก) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง ลองใหม่ภายหลังมักจะใช้ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE відхилив запит (можливо, обмеження частоти або блокування вашого регіону). Це не означає, що пісня не має тексту; зазвичай допомагає повторити спробу пізніше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE 拒絕了請求（可能被限流或所在地區被攔截），並非這首歌曲無歌詞，稍後重試通常可恢復"
+          }
+        }
+      }
+    },
+    "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die API von VIBE hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API de VIBE devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API de VIBE a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE के API ने ऐसा कॉन्टेंट लौटाया जिसे पहचाना नहीं जा सका (शायद API बदल गया है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं। आमतौर पर बाद के अपडेट में ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API di VIBE ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBEのAPIが認識できない内容を返しました（APIが変更された可能性があります）。この曲に歌詞がないわけではありません。通常は今後のアップデートで修正されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE의 API가 인식할 수 없는 내용을 반환했습니다(API가 변경되었을 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 대개 이후 업데이트에서 수정됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API do VIBE retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API VIBE вернул нераспознанные данные (возможно, API изменился). Это не значит, что у песни нет текста; обычно это исправляется в следующей версии"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ของ VIBE ส่งเนื้อหาที่ไม่รู้จักกลับมา (API อาจเปลี่ยนไป) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง มักจะแก้ไขได้ในเวอร์ชั่นถัดไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE’ın API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API VIBE повернув нерозпізнаний вміст (можливо, API змінився). Це не означає, що пісня не має тексту; зазвичай це виправляється в наступній версії"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API của VIBE trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIBE 的介面傳回了無法識別的內容（介面可能已變更），並非這首歌曲無歌詞，通常將在後續版本中修復"
+          }
+        }
+      }
+    },
+    "其他源说这首没有歌词，这份无其他源印证" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Quellen geben an, dass der Titel keinen Text hat, und keine bestätigt diesen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other sources say this song has no lyrics, and none confirm these"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras fuentes indican que la canción no tiene letra y ninguna confirma esta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’autres sources indiquent que le morceau n’a pas de paroles, et aucune ne confirme celles-ci"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे स्रोतों के अनुसार इस गाने में बोल नहीं हैं, और किसी से इनकी पुष्टि नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre fonti indicano che il brano non ha testo e nessuna conferma questo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのソースでは歌詞なしとされ、この歌詞を裏付けるソースもありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 소스에서는 가사가 없는 곡으로 나오며, 이 가사를 확인한 소스도 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outras fontes indicam que a música não tem letra, e nenhuma confirma esta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другие источники сообщают, что у песни нет текста, и ни один не подтверждает этот"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหล่งอื่นระบุว่าเพลงนี้ไม่มีเนื้อเพลง และไม่มีแหล่งใดยืนยันเนื้อเพลงนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer kaynaklar parçanın sözü olmadığını belirtiyor ve hiçbiri bu sözleri doğrulamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інші джерела вказують, що пісня не має тексту, і жодне не підтверджує цей"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các nguồn khác cho biết bài hát này không có lời, và không nguồn nào xác nhận lời này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他源说这首没有歌词，这份无其他源印证"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他來源表示這首沒有歌詞，這份無其他來源印證"
+          }
+        }
+      }
+    },
+    "其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Liedtextquellen geben an, dass der Titel ein Instrumentalstück ist oder keinen Text hat, und keine andere Liedtextquelle hat denselben Text. Das kommt oft vor, wenn ein Instrumentalstück den Text eines anderen Songs bekommt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other lyric sources state that this song is instrumental or has no lyrics, and no other lyric source has the same text. This often happens when an instrumental gets another song’s lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras fuentes de letras indican que la canción es instrumental o no tiene letra, y ninguna otra fuente de letras tiene el mismo texto. Suele ocurrir cuando a una pieza instrumental se le asigna la letra de otra canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’autres sources de paroles indiquent que le morceau est instrumental ou n’a pas de paroles, et aucune autre source de paroles n’a le même texte. C’est fréquent quand un morceau instrumental reçoit les paroles d’une autre chanson"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरे बोल स्रोत बताते हैं कि यह गाना वाद्य संगीत है या इसमें बोल नहीं हैं, और किसी दूसरे बोल स्रोत में यही सामग्री नहीं है। ऐसा अक्सर तब होता है जब किसी वाद्य संगीत पर किसी दूसरे गाने के बोल लगा दिए जाते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altre fonti di testi indicano che il brano è strumentale o non ha testo e nessun’altra fonte di testi ha lo stesso contenuto. Succede spesso quando a un brano strumentale viene assegnato il testo di un’altra canzone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかの歌詞ソースではインストゥルメンタル曲または歌詞なしとされ、同じ内容を収録している歌詞ソースもありません。インストゥルメンタル曲に別の曲の歌詞が付けられている場合によく見られます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 가사 소스에서는 연주곡이거나 가사가 없는 곡으로 나오며, 같은 내용을 수록한 다른 가사 소스도 없습니다. 연주곡에 다른 곡의 가사가 붙은 경우에 자주 나타납니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outras fontes de letras indicam que a música é instrumental ou não tem letra, e nenhuma outra fonte de letras tem o mesmo texto. Isso costuma acontecer quando uma faixa instrumental recebe a letra de outra música"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другие источники текстов сообщают, что это инструментальная композиция или у песни нет текста, и ни в одном другом источнике нет такого же текста. Так часто бывает, когда инструментальной композиции приписан текст другой песни"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหล่งเนื้อเพลงอื่นระบุว่าเพลงนี้เป็นเพลงบรรเลงหรือไม่มีเนื้อเพลง และไม่มีแหล่งเนื้อเพลงอื่นที่มีเนื้อหาเดียวกัน มักพบเมื่อเพลงบรรเลงถูกใส่เนื้อเพลงของเพลงอื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer şarkı sözü kaynakları parçanın enstrümantal olduğunu veya sözü olmadığını belirtiyor ve başka hiçbir şarkı sözü kaynağında aynı metin yok. Enstrümantal bir parçaya başka bir şarkının sözleri verildiğinde sık görülür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інші джерела текстів вказують, що це інструментальна композиція або пісня без тексту, і жодне інше джерело текстів не має такого самого тексту. Так часто буває, коли інструментальній композиції приписано текст іншої пісні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các nguồn lời bài hát khác cho biết đây là bản nhạc không lời hoặc không có lời, và không có nguồn lời bài hát nào khác có cùng nội dung. Thường gặp khi bản nhạc không lời bị gán lời của bài khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他歌詞來源明確表示這首是純音樂或沒有歌詞，而沒有其他歌詞來源收錄與這份相同的內容，常見於純音樂被配上其他歌曲的歌詞"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -241,6 +241,8 @@
 "Token 已失效" = "Jeton reddedildi";
 "Token 已失效，收听提交已暂停" = "Jeton reddedildi, dinleme gönderimi duraklatıldı";
 "Token 无效，请重新拷贝" = "Jeton geçersiz, yeniden kopyalayın";
+"VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar";
+"VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "VIBE’ın API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir";
 "Webhook 地址" = "Webhook URL’si";
 "YouTube Music 专辑页" = "YouTube Music albüm sayfası";
 "YouTube Music 使用哪个浏览器？" = "YouTube Music için hangi tarayıcıyı kullanıyorsunuz?";
@@ -626,7 +628,9 @@
 "其他平台包括 %@" = "Diğer platformlar: %@";
 "其他折叠规则" = "Diğer birleştirme kuralı";
 "其他文字" = "Diğer Yazı Sistemleri";
+"其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Diğer şarkı sözü kaynakları parçanın enstrümantal olduğunu veya sözü olmadığını belirtiyor ve başka hiçbir şarkı sözü kaynağında aynı metin yok. Enstrümantal bir parçaya başka bir şarkının sözleri verildiğinde sık görülür";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Diğer şarkı sözü kaynaklarının bildirdiği parça süresi yereldekiyle aynı, ancak bu kaynağınki yüzde 5’ten fazla farklı; canlı kayıt veya remiks gibi başka bir kayıt olabilir";
+"其他源说这首没有歌词，这份无其他源印证" = "Diğer kaynaklar parçanın sözü olmadığını belirtiyor ve hiçbiri bu sözleri doğrulamıyor";
 "其余 %@ 个源" = "Diğer %@ kaynak";
 "其余 %@ 个源未返回候选" = "Diğer %@ kaynak aday döndürmedi";
 "内容" = "İçerik";

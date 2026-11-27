@@ -439,7 +439,10 @@ type ProviderDescriptor struct {
 	ConsensusWeight ConsensusWeight
 	// HandTypedTimeline:时间轴是上传者手打的。它那份跟正文共识的另一家整体错开时扣分(applyHandTypedTimelinePenalty)。
 	HandTypedTimeline bool
-	ISRCLookup        ISRCLookupMode
+	// YieldsToPeerNoLyrics:这一轮别家明说这首是纯音乐或没有歌词、它的候选又没有别家正文互证时判废(applyPeerNoLyricsYield)。
+	// 给曲库里常有人在纯音乐上填词、贴别的歌的词的源。
+	YieldsToPeerNoLyrics bool
+	ISRCLookup           ISRCLookupMode
 	// ISRCAuthority:它报的 ISRC 可以当这条录音的记下来(recordingISRCsFromScored)。
 	ISRCAuthority bool
 	// PageURL:核对这份歌词在源网站上的页面地址(verifiedLyricSourcePageURL),nil = 不链回。
@@ -830,6 +833,12 @@ func lyricSourcePlainTextOrder(source string) PlainTextOrder {
 func (r *lyricProviderRegistry) sourceTimelineHandTyped(source string) bool {
 	d := r.descriptor(source)
 	return d != nil && d.HandTypedTimeline
+}
+
+// sourceYieldsToPeerNoLyrics:source 的孤证候选要给别家的纯音乐 / 没有歌词结论让位(描述符的 YieldsToPeerNoLyrics)。没登记的名字不是。
+func (r *lyricProviderRegistry) sourceYieldsToPeerNoLyrics(source string) bool {
+	d := r.descriptor(source)
+	return d != nil && d.YieldsToPeerNoLyrics
 }
 
 // lyricSourceKindIs:name 这一路登记的是不是 kind 这一类。没登记的名字一律不是。播放器本机(providerKindPlayerLocal)和导入库

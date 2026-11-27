@@ -87,6 +87,12 @@ const (
 	// petitlyrics_endpoint_changed:借来的三组 clientAppId 在同一次请求里全被作废,或答了 200 却解不开、没有 status。两种都只有
 	// 跟着改 petitlyrics.go 才好,文案同一条。之后任何一次正常答了就清掉。
 	lyricFailureReasonPetitLyricsEndpointChanged = "petitlyrics_endpoint_changed"
+	// vibe_rejected:VIBE 的搜索或取词回了 401 / 403 / 451(取词 403 带 NO_PERMISSON 的是 19 禁,算答了没有),或 200 却是空应答体
+	// (vibeReportRejected)。之后任何一次正常答了就清掉。
+	lyricFailureReasonVibeRejected = "vibe_rejected"
+	// vibe_endpoint_changed:VIBE 答了 200,应答却解不开、或不是认识的形状(搜索没有 tracks 也没有 trackTotalCount,取词没有 lyric)。
+	// 只有跟着改 vibe.go 才好。之后任何一次正常答了就清掉。
+	lyricFailureReasonVibeEndpointChanged = "vibe_endpoint_changed"
 )
 
 // 传输层通用代码。由 sourcebreaker.go

@@ -13,17 +13,7 @@ var vibeParitySource = providerParitySource{
 		r := vibeLyric(ctx, artist, srcTitle, album, durationSecs)
 		return lyricSourceResult{source: "vibe", lyr: r.lyrics, tr: r.tr, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, matchCover: r.cover, srcDur: r.durationSecs, plainOnly: r.plainOnly}
 	},
-	reset: func(t *testing.T) {
-		vibeMu.Lock()
-		saved := vibeCache
-		vibeCache = newLyricResultCache[vibeResult]()
-		vibeMu.Unlock()
-		t.Cleanup(func() {
-			vibeMu.Lock()
-			vibeCache = saved
-			vibeMu.Unlock()
-		})
-	},
+	reset: withVibeCaches,
 	cacheKeys: func() []string {
 		vibeMu.Lock()
 		defer vibeMu.Unlock()
@@ -62,8 +52,8 @@ func TestVibeProviderMatchesHandwrittenRound(t *testing.T) {
 	const artist, title, album = "아이유", "밤편지", "밤편지"
 	cases := []providerParityCase{
 		{
-			name: "「歌名 歌手」那条就命中", artist: artist, title: title, album: album, durationSecs: 253,
-			handle: vibeParityHit, wantRequests: 3, wantLyrics: true,
+			name: "「歌名 歌手」那条就命中:第一名带同步,第二名不取", artist: artist, title: title, album: album, durationSecs: 253,
+			handle: vibeParityHit, wantRequests: 2, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				r := o.result
 				if r.matchTitle != "밤편지" || r.matchArtist != "아이유(IU)" || r.matchAlbum != "밤편지" || r.srcDur != 253 ||
@@ -80,7 +70,7 @@ func TestVibeProviderMatchesHandwrittenRound(t *testing.T) {
 				}
 				return vibeParityHit(r)
 			},
-			wantRequests: 4, wantLyrics: true,
+			wantRequests: 3, wantLyrics: true,
 		},
 		{
 			name: "哪一条都没搜到", artist: artist, title: title, album: album, durationSecs: 253,
@@ -180,10 +170,10 @@ func TestVibeProviderMatchesHandwrittenRound(t *testing.T) {
 		},
 		{
 			name: "同一首连问两轮:第二轮读进程内缓存", rounds: 2, artist: artist, title: title, album: album, durationSecs: 253,
-			handle: vibeParityHit, wantRequests: 3, wantLyrics: true,
+			handle: vibeParityHit, wantRequests: 2, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
-				if len(o.cached) != 1 || o.cached[0] != "아이유|밤편지|밤편지|253" {
-					t.Errorf("进程内缓存的键应带歌手、歌名、专辑和取整的时长:%v", o.cached)
+				if len(o.cached) != 1 || o.cached[0] != "아이유|밤편지|밤편지|1" {
+					t.Errorf("进程内缓存的键应带歌手、歌名、专辑和时长知不知道:%v", o.cached)
 				}
 			},
 		},
@@ -199,7 +189,7 @@ func TestVibeProviderMatchesHandwrittenRound(t *testing.T) {
 				}
 				return parityOK(vibeTestSync)
 			},
-			wantRequests: 3, wantLyrics: true,
+			wantRequests: 2, wantLyrics: true,
 			check: func(t *testing.T, o providerParityOutcome) {
 				if o.result.matchTitle != "밤편지 (#2)" || len(o.cached) != 1 || !strings.HasPrefix(o.cached[0], "아이유|밤편지 (#2)|") {
 					t.Errorf("应挑中带编号的那条、缓存的键也按带编号的歌名:%+v %v", o.result, o.cached)

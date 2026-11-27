@@ -241,6 +241,8 @@
 "Token 已失效" = "Token không còn hợp lệ";
 "Token 已失效，收听提交已暂停" = "Token không còn hợp lệ, đã tạm dừng gửi lượt phát";
 "Token 无效，请重新拷贝" = "Token không hợp lệ, hãy sao chép lại";
+"VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
+"VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của VIBE trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "Webhook 地址" = "URL Webhook";
 "YouTube Music 专辑页" = "Trang album YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "Bạn nghe YouTube Music bằng trình duyệt nào?";
@@ -626,7 +628,9 @@
 "其他平台包括 %@" = "Nền tảng khác: %@";
 "其他折叠规则" = "Quy tắc gộp khác";
 "其他文字" = "Chữ viết khác";
+"其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Các nguồn lời bài hát khác cho biết đây là bản nhạc không lời hoặc không có lời, và không có nguồn lời bài hát nào khác có cùng nội dung. Thường gặp khi bản nhạc không lời bị gán lời của bài khác";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Các nguồn lời khác ghi thời lượng bài khớp với bản trên máy, còn nguồn này lệch hơn 5%, có thể là bản thu khác như bản live hoặc bản phối lại";
+"其他源说这首没有歌词，这份无其他源印证" = "Các nguồn khác cho biết bài hát này không có lời, và không nguồn nào xác nhận lời này";
 "其余 %@ 个源" = "%@ nguồn khác";
 "其余 %@ 个源未返回候选" = "%@ nguồn khác không trả về kết quả";
 "内容" = "Nội dung";

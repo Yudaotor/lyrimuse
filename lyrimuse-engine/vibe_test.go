@@ -36,8 +36,8 @@ func TestVibeBuildLRCAndTranslation(t *testing.T) {
 	starts := []float64{13.7, 27.67, 30.31, 29}
 	orig := []string{"Yeah", "I've been tryna call", "", "倒退的一句"}
 	ko := []string{"", "자꾸만 전화기를 들어요", "", "x"}
-	if got, want := vibeBuildLRC(starts, orig), "[00:13.70]Yeah\n[00:27.67]I've been tryna call\n[00:30.31]\n"; got != want {
-		t.Errorf("正文 = %q,期望 %q(空句只留时间戳、时间倒退的丢掉)", got, want)
+	if got, dropped := vibeBuildLRC(starts, orig); got != "[00:13.70]Yeah\n[00:27.67]I've been tryna call\n[00:30.31]\n" || dropped != 1 {
+		t.Errorf("正文 = %q、丢了 %d 句,期望空句只留时间戳、时间倒退的那一句丢掉", got, dropped)
 	}
 	if got, want := vibeBuildTranslation(starts, ko), "[00:27.67]자꾸만 전화기를 들어요\n"; got != want {
 		t.Errorf("译文 = %q,期望 %q(没译的句子不写)", got, want)
@@ -359,15 +359,7 @@ func TestVibeCacheKeyedByDuration(t *testing.T) {
 		}
 		return http.StatusNotFound, ""
 	})
-	vibeMu.Lock()
-	saved := vibeCache
-	vibeCache = newLyricResultCache[vibeResult]()
-	vibeMu.Unlock()
-	t.Cleanup(func() {
-		vibeMu.Lock()
-		vibeCache = saved
-		vibeMu.Unlock()
-	})
+	withVibeCaches(t)
 	if r := vibeLyric(qqRoundCtx(), "아이유", "밤편지", "밤편지", 253); r.lyrics == "" {
 		t.Fatal("253 秒那一版应拿到歌词")
 	}

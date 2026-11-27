@@ -269,6 +269,8 @@
 "Token 已失效" = "Token rejected";
 "Token 已失效，收听提交已暂停" = "Token rejected — listen submissions paused";
 "Token 无效，请重新拷贝" = "Invalid token — copy it again";
+"VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps";
+"VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "VIBE’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
 "Webhook 地址" = "Webhook URL";
 "YouTube Music 专辑页" = "YouTube Music album page";
 "YouTube Music 使用哪个浏览器？" = "Which browser do you use for YouTube Music?";
@@ -672,7 +674,9 @@
 "其他平台包括 %@" = "Other platforms: %@";
 "其他折叠规则" = "Other fold rule";
 "其他文字" = "Other Scripts";
+"其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Other lyric sources state that this song is instrumental or has no lyrics, and no other lyric source has the same text. This often happens when an instrumental gets another song’s lyrics";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Other lyric sources report the same track length as the local one, but this source’s differs by more than 5%; likely another recording such as a live version or remix";
+"其他源说这首没有歌词，这份无其他源印证" = "Other sources say this song has no lyrics, and none confirm these";
 "其余 %@ 个源" = "%@ other sources";
 "其余 %@ 个源#one" = "%@ other source";
 "其余 %@ 个源未返回候选" = "%@ other sources returned no candidates";

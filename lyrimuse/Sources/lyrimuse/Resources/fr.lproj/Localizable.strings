@@ -269,6 +269,8 @@
 "Token 已失效" = "Jeton refusé";
 "Token 已失效，收听提交已暂停" = "Jeton refusé : envoi des écoutes suspendu";
 "Token 无效，请重新拷贝" = "Jeton non valide, copiez-le à nouveau";
+"VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement";
+"VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API de VIBE a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème";
 "Webhook 地址" = "URL du webhook";
 "YouTube Music 专辑页" = "Page de l’album sur YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "Quel navigateur utilisez-vous pour YouTube Music ?";
@@ -672,7 +674,9 @@
 "其他平台包括 %@" = "Autres plateformes : %@";
 "其他折叠规则" = "Autre règle de regroupement";
 "其他文字" = "Autres écritures";
+"其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "D’autres sources de paroles indiquent que le morceau est instrumental ou n’a pas de paroles, et aucune autre source de paroles n’a le même texte. C’est fréquent quand un morceau instrumental reçoit les paroles d’une autre chanson";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "D’autres sources de paroles indiquent la même durée que le morceau local, mais celle de cette source diffère de plus de 5 % ; sans doute un autre enregistrement, comme une version live ou un remix";
+"其他源说这首没有歌词，这份无其他源印证" = "D’autres sources indiquent que le morceau n’a pas de paroles, et aucune ne confirme celles-ci";
 "其余 %@ 个源" = "%@ autres sources";
 "其余 %@ 个源#one" = "%@ autre source";
 "其余 %@ 个源未返回候选" = "%@ autres sources n’ont renvoyé aucun résultat";

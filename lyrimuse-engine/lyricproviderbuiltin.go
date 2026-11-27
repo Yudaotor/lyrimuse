@@ -181,6 +181,8 @@ func builtinLyricProviderList() []LyricProvider {
 		// 搜索和取词都在这个主机的 /vibeWeb/ 下(vibe.go);封面图在 musicmeta-phinf.pstatic.net,不进来。
 		Hosts:         []HostRule{{"apis.naver.com", hostExact}},
 		ProxyFallback: true, ParenBackground: true,
+		// 用户录入的词,纯音乐上也有人填词、贴别的歌的词(09 章决策 481)。
+		YieldsToPeerNoLyrics: true,
 		Assembly: &CandidateAssembly{
 			Reads:       fieldSourceDuration | fieldAlbum | fieldCover | fieldPlainText,
 			Translation: translationFixed, TranslationLang: vibeTranslationLang,

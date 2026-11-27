@@ -113,8 +113,8 @@ func TestLyricSourceEmptyAnswersTripEndpointBreaker(t *testing.T) {
 			func(ctx context.Context) { _, _ = kuwoSearchAt(ctx, kuwoSearchEndpoints[0], "x") }},
 		"酷我取词": {"https://www.kuwo.cn/openapi/v1/www/lyric/getlyric", `{"code":200,"data":{"lrclist":[]}}`,
 			func(ctx context.Context) { _, _ = kuwoFetchLyricAt(ctx, "https://www.kuwo.cn", "1") }},
-		"VIBE": {"https://apis.naver.com/vibeWeb/musicapiweb/vibe/v4/lyric/1", `{}`,
-			func(ctx context.Context) { _ = vibeGetJSON(ctx, vibeAPIBase+"/vibe/v4/lyric/1", new(any)) }},
+		"VIBE": {"https://apis.naver.com/vibeWeb/musicapiweb/v4/search/track", `{"response":{"result":{"trackTotalCount":0}}}`,
+			func(ctx context.Context) { _, _ = vibeSearch(ctx, "x") }},
 		"LRCLIB": {"https://lrclib.net/api/search", `[]`,
 			func(ctx context.Context) {
 				_ = lrclibRequest(ctx, "https://lrclib.net/api/search?q=x", time.Second, new(any))
