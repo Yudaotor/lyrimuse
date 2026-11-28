@@ -609,6 +609,7 @@ func discordApplicationIcon(_ application: DiscordPresence.Application) -> NSIma
     case .audirvana: player = .audirvana
     case .kuwo: player = .kuwo
     case .cog: player = .cog
+    case .seratoDJ: player = .seratoDJ
     }
     return AppIconResolver.icon(forBundleID: player.bundleIdentifier)
         ?? player.bundledIconResourceName.flatMap { AppIconResolver.icon(bundledResourceName: $0) }

@@ -28,14 +28,20 @@ enum AppIconResolver {
     /// 空字符串(比如 `PlaybackPlayer.auto` 没有唯一固定的目标 App)直接返回 nil,
     /// 不去问 NSWorkspace——那样问到的是"哪个 App 声明了处理空 bundle id",没有意义。
     ///
-    /// Serato DJ 的键(本体的 bundle id、带版本的 `SeratoEdition.iconKey`)按 Lite / Pro 各自的 .app 取,不按 bundle id 问:
-    /// 两版同一个 bundle id,问到哪一个不定。
+    /// Serato DJ 一律用 Pro 的图标:装了 Pro 取它的 .app,没装 Pro(只装 Lite 也算)用随包的 Pro 图,不按 bundle id 问
+    /// (Lite、Pro 同一个 bundle id,问到哪一个不定)。
     nonisolated static func loadInstalledIcon(bundleID: String) -> NSImage? {
         guard !bundleID.isEmpty else { return nil }
-        let resolved = SeratoEdition.handles(iconKey: bundleID)
-            ? SeratoEdition.applicationURL(iconKey: bundleID, installed: SeratoEdition.installedApplications())
-            : PlayerBundleAliases.applicationURL(forBundleID: bundleID)
-        guard let url = resolved else { return nil }
+        let url: URL
+        if SeratoEdition.handles(iconKey: bundleID) {
+            guard let pro = SeratoEdition.iconApplicationURL(installed: SeratoEdition.installedApplications()) else {
+                return PlaybackPlayer.seratoDJ.bundledIconResourceName.flatMap(loadBundledIcon(named:))
+            }
+            url = pro
+        } else {
+            guard let found = PlayerBundleAliases.applicationURL(forBundleID: bundleID) else { return nil }
+            url = found
+        }
         return fullBleedLegacyIcon(appURL: url).map(fittedToIconGrid)
             ?? rasterizedRepresentations(of: NSWorkspace.shared.icon(forFile: url.path), maxPixels: 256)
     }
@@ -172,12 +178,17 @@ enum AppIconResolver {
     static func icon(bundledResourceName name: String) -> NSImage? {
         let key = "bundled:" + name
         if let cached = cache[key] { return cached }
+        guard let image = loadBundledIcon(named: name) else { return nil }
+        cache[key] = image
+        return image
+    }
+
+    /// 读 `Contents/Resources/` 里的随包 PNG 并画好,不进缓存。哪条线程上调都行。
+    nonisolated static func loadBundledIcon(named name: String) -> NSImage? {
         guard let path = Bundle.main.path(forResource: name, ofType: "png"),
               let loaded = NSImage(contentsOfFile: path) else { return nil }
         // 打包图取自那个 App 的 icns,铺满的那种(AmazonMusicIcon)同样按图标网格摆,跟装了时一个样子。
-        let image = isFullBleed(loaded) ? fittedToIconGrid(loaded) : prerendered(loaded)
-        cache[key] = image
-        return image
+        return isFullBleed(loaded) ? fittedToIconGrid(loaded) : prerendered(loaded)
     }
 }
 

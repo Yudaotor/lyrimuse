@@ -1,7 +1,8 @@
 import AppKit
 
 /// Serato DJ 的 Lite、Pro 两版:同一个 bundle id(`com.serato.seratodj`)、图标不同,只能按可执行文件名(也是进程名)分。
-/// 按 bundle id 问 LaunchServices 只给其中一个,两版都装时给哪个不定,图标、名字都按这里挑。见 02 章决策 307。
+/// 按 bundle id 问 LaunchServices 只给其中一个,两版都装时给哪个不定。界面上的图标一律用 Pro 的,名字一律是「Serato DJ」,
+/// 不分在放的是哪一版。见 02 章决策 308。
 public enum SeratoEdition: String, CaseIterable, Sendable {
     case pro = "Serato DJ Pro"
     case lite = "Serato DJ Lite"
@@ -12,37 +13,17 @@ public enum SeratoEdition: String, CaseIterable, Sendable {
         self = edition
     }
 
-    /// 在放时界面上、Discord「正在听」后面写的名字。品牌名,不翻译。
-    public var displayName: String { rawValue }
-
-    /// 图标缓存里这一版的键:bundle id 后面接 `#` 和可执行文件名。只给 `AppIconCache` 当键用,不是真的 bundle id。
-    public var iconKey: String { Self.bundleID + "#" + rawValue }
-
     static var bundleID: String { PlaybackPlayer.seratoDJ.bundleIdentifier }
 
-    /// 挑哪一版。在放的那一版(遥控协议配对时按连接认出的)优先;不在放、认不出在放哪一版时,两版都装了用 Pro,
-    /// 只装一版用那一版;都没装为 nil,调用方用随包图。纯函数,selftest 覆盖。
-    public static func pick(playing: SeratoEdition?, installed: Set<SeratoEdition>) -> SeratoEdition? {
-        if let playing { return playing }
-        if installed.contains(.pro) { return .pro }
-        if installed.contains(.lite) { return .lite }
-        return nil
-    }
-
-    /// 这个图标缓存键归不归这里管:Serato 的 bundle id 本身,和 `iconKey` 那种带版本的。
+    /// 这个图标缓存键是不是 Serato 的:是的话按 `iconApplicationURL` 取,不按 bundle id 问 LaunchServices。
     public static func handles(iconKey key: String) -> Bool {
-        key == bundleID || key.hasPrefix(bundleID + "#")
+        key == bundleID
     }
 
-    /// 图标缓存键对应的 .app:带版本的取那一版,没装为 nil;不带版本的按 `pick` 不在放时的规则。纯函数,selftest 覆盖。
-    public static func applicationURL(iconKey key: String, installed: [SeratoEdition: URL]) -> URL? {
-        if key == bundleID {
-            return pick(playing: nil, installed: Set(installed.keys)).flatMap { installed[$0] }
-        }
-        guard key.hasPrefix(bundleID + "#"), let edition = Self(rawValue: String(key.dropFirst(bundleID.count + 1))) else {
-            return nil
-        }
-        return installed[edition]
+    /// 取 Serato 图标用哪一个 .app:只认 Pro;没装 Pro(只装 Lite、都没装)为 nil,调用方用随包的 Pro 图,
+    /// 别拿 Lite 的 .app 顶。纯函数,selftest 覆盖。
+    public static func iconApplicationURL(installed: [SeratoEdition: URL]) -> URL? {
+        installed[.pro]
     }
 
     /// 把一批 .app 按可执行文件名分成两版;认不出的跳过,同一版有几份取先出现的那份。纯函数,selftest 覆盖。

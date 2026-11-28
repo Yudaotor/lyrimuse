@@ -338,6 +338,9 @@ private func checkDiscordActivity() {
     expectEqual(app(.mygoMusic), .mygoMusic, "Discord 应用: MyGo Music 归自己的应用")
     expectEqual(app(.audirvana), .audirvana, "Discord 应用: Audirvana 归自己的应用")
     expectEqual(app(.kuwo), .kuwo, "Discord 应用: 酷我音乐归自己的应用")
+    expectEqual([app(.seratoDJ).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.seratoDJ.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.seratoDJ.registeredName], ["seratoDJ", "1576294226818375840", "Serato DJ"],
+                "Discord 应用: Serato DJ(Lite、Pro 同一个 bundle id)归自己的应用,注册名不带版本")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
@@ -352,7 +355,7 @@ private func checkDiscordActivity() {
     // DiscordPresence 再从这里拿掉。
     let awaitingApplication: Set<PlaybackPlayer> = []
     // 定了不单建、一直用 Lyrimuse 那个的播放器。
-    let sharesLyrimuseApplication: Set<PlaybackPlayer> = [.seratoDJ]
+    let sharesLyrimuseApplication: Set<PlaybackPlayer> = []
     for player in awaitingApplication {
         expectEqual(DiscordPresence.applicationID(forBundleID: player.bundleIdentifier, webPlatformID: nil),
                     DiscordPresence.applicationID, "Discord 应用: \(player) 还没建应用,用 Lyrimuse 那个")

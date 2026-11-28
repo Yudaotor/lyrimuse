@@ -81,9 +81,9 @@ struct NotchEarPlayerIcon: View {
         .id("\(trackKey)|\(sourceKey ?? "")")
     }
 
-    /// 位图缓存按来源分:网页平台按平台,别的按取图标用的键(Serato DJ 分 Lite / Pro,`PlaybackCoordinator.playingIconKey`)。
+    /// 位图缓存按来源分:网页平台按平台,别的按播放器的 bundle id。
     static var cacheKey: String? {
         if let platform = PlaybackCoordinator.shared.resolvedWebPlatformID { return "web:\(platform)" }
-        return LocalPlaybackSource.shared.lastResolvedBundleID.map(PlaybackCoordinator.playingIconKey)
+        return LocalPlaybackSource.shared.lastResolvedBundleID
     }
 }

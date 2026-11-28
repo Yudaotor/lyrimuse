@@ -358,9 +358,6 @@ final class PlaybackCoordinator: ObservableObject {
            let platform = BrowserPositionProbe.supportedPlatforms.first(where: { $0.id == platformID }) {
             return platform.displayName
         }
-        if id == PlaybackPlayer.seratoDJ.bundleIdentifier, let edition = SeratoRemote.shared.activeEdition() {
-            return edition.displayName
-        }
         return PlaybackPlayer.allCases.first { $0 != .auto && $0.bundleIdentifier == id }?.displayName
     }
 
@@ -391,16 +388,7 @@ final class PlaybackCoordinator: ObservableObject {
             return icon
         }
         // 浏览器图标按宿主取:Safari 上报的 com.apple.WebKit.GPU 查不到 App 图标。
-        return AppIconResolver.icon(forBundleID: Self.playingIconKey(BrowserPositionProbe.probeTargetBundleID(forReported: id) ?? id))
-    }
-
-    /// 在放时取图标用的键。Serato DJ 的 Lite、Pro 同一个 bundle id、图标不同:遥控协议认得出屏上是哪一版就取那一版的,
-    /// 认不出用 bundle id(装了 Pro 用 Pro 的,`SeratoEdition.pick`)。
-    static func playingIconKey(_ bundleID: String) -> String {
-        guard bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier, let edition = SeratoRemote.shared.activeEdition() else {
-            return bundleID
-        }
-        return edition.iconKey
+        return AppIconResolver.icon(forBundleID: BrowserPositionProbe.probeTargetBundleID(forReported: id) ?? id)
     }
 
     /// 点面板右上角的来源角标:把正在播放的那个播放器唤到前台。
