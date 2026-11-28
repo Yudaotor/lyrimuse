@@ -31,7 +31,7 @@ import Foundation
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
 /// `invisible=1`:在 background 之外把开出来的窗口压到墙纸后面,用户看不见,`screencapture -l` 照样截得到(`wantsInvisible(_:)`),
-/// 本机验证截图、录帧用这个(14 章决策 218)。
+/// 本机验证截图、录帧用这个(14 章决策 218)。菜单栏面板(`menubar-panel`、`action/toggle-menubar-panel`)也认 `invisible=1`(14 章决策 262)。
 /// host 和路径大小写不敏感;scheme 由调用方给(正式 `lyrimuse`,Dev `lyrimuse-dev`,`LyrimuseIdentity.urlScheme`)。
 /// 改名、删除任何一条都要先看对外说过没有(CHANGELOG、README、支持回复),说过的保持能用。对外开放的链接都写在
 /// docs/url-scheme.md 及其简中、日、韩、西、法、德、意、葡、越、俄、乌克兰、泰、土耳其、印地语版(`docsLanguages`),加、改一条几份一起改(selftest deep-links 组对着动作、设置页和分段查)。
@@ -348,6 +348,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 菜单栏面板点到外面、切 App、切桌面空间时不自动收起(`debug/panel-pin?on=1`,`on=0` 恢复),不落盘:
         /// 验证脚本得先把窗口提到前台才能拖动,一提前台面板就被当成点到外面收掉了。
         case panelPin(on: Bool)
+        /// 菜单栏面板的画法,下次打开面板时生效、不落盘:`unavailable` 当作每个钮块格子都用不了、编辑时底栏每项都用不了、
+        /// 「可添加」里底栏已满(只改画法,不改判定);`appearance` 让面板按深色 / 浅色画(`auto` 跟随系统),不切系统外观。
+        /// `debug/panel-look?unavailable=1&appearance=dark`,至少带一项。验「用不了的调淡」用。
+        case panelLook(unavailable: Bool?, appearance: String?)
         /// 打开外部链接(歌词来源处的链接,`LyricsSourceLinkOpener`)时只记下地址、不弹浏览器(`debug/hold-opens?on=1`,`on=0` 恢复),
         /// 记下的在 `state` 的 `heldOpens` 里,打开时清空;不落盘。验点了打开的是哪个地址时用,不在用户面前开浏览器。
         case holdOpens(on: Bool)
@@ -729,6 +733,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/panel-pin"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.panelPin(on: on))
+        case ("debug", "/panel-look"):
+            let unavailable = value("unavailable").flatMap(Self.parseBool)
+            let appearance = value("appearance")?.lowercased()
+            if let appearance, !["dark", "light", "auto"].contains(appearance) { return nil }
+            guard unavailable != nil || appearance != nil else { return nil }
+            self = .debug(.panelLook(unavailable: unavailable, appearance: appearance))
         case ("debug", "/hold-opens"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.holdOpens(on: on))
@@ -1473,6 +1483,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .panelPin(on):
                 components.path = "/panel-pin"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .panelLook(unavailable, appearance):
+                components.path = "/panel-look"
+                var items: [URLQueryItem] = []
+                if let unavailable { items.append(URLQueryItem(name: "unavailable", value: unavailable ? "1" : "0")) }
+                if let appearance { items.append(URLQueryItem(name: "appearance", value: appearance)) }
+                components.queryItems = items
             case let .holdOpens(on):
                 components.path = "/hold-opens"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]

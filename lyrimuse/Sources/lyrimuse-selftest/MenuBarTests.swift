@@ -1982,7 +1982,7 @@ func runMenuBarTests() {
         let belowBody = sourceBody("func toggle(below anchor: @escaping () -> (rect: NSRect, visible: NSRect)?, onClose: @escaping () -> Void)", in: panel)
         expectEqual(sourceHas(belowBody, "anchorView = nil\nanchorRect = anchor\nself.onClose = onClose\nopen(quick: nil, editing: false, anchorWindow: nil)"), true,
                     "面板挂屏幕矩形: 清掉视图锚点、记下矩形和收起回调,不盯锚点窗口")
-        expectEqual(sourceHas(sourceBody("func close()", in: panel), "anchorRect = nil\nlet closed = onClose\nonClose = nil")
+        expectEqual(sourceHas(sourceBody("func close()", in: panel), "anchorRect = nil\nisInvisible = false\nlet closed = onClose\nonClose = nil")
                     && sourceHas(sourceBody("func close()", in: panel), "onVisibilityChange?(false)\nclosed?()"), true,
                     "面板挂屏幕矩形: 收起时调一次收起回调、清掉矩形")
         expectEqual(sourceHas(placeBody, "if let anchorRect {\nguard let fixed = anchorRect() else { return }\n"
@@ -2308,9 +2308,9 @@ func runMenuBarTests() {
                     && sourceHas(item, "at: NSPoint(x: point.x, y: view.bounds.minY - Self.menuTopInset), in: view)"), true,
                     "菜单栏正中: 左键弹面板(挂在这一扇下面)、点在三键上是播放控制,右键弹完整菜单")
         expectEqual(sourceHas(item, "guard !hoverControlsEngaged, !centerLyrics.hoverEngaged, !hintActive else { return }")
-                    && sourceHas(item, "let want = centerLyrics.isHovered && AppSettings.shared.menuBarHoverShowsControls && !panelIsOpen"), true,
+                    && sourceHas(item, "let want = centerLyrics.isHovered && AppSettings.shared.menuBarHoverShowsControls && !panelShown"), true,
                     "菜单栏正中悬停三键: 接管期间 refresh 早退,面板开着不接管")
-        expectEqual(sourceHas(item, "let highlighted = on && self.panelController.isAnchored(to: self.statusItem?.button)"), true,
+        expectEqual(sourceHas(item, "let highlighted = on && !self.panelController.isInvisible && self.panelController.isAnchored(to: self.statusItem?.button)"), true,
                     "菜单栏正中: 面板挂在正中时状态栏那一格不反白")
         expectEqual(sourceHas(src("MenuBarPanel.swift"), "func toggle(relativeTo anchor: NSView, quick: PanelQuickTarget? = nil, editing: Bool = false) {"), true,
                     "菜单栏面板: 能挂在任意视图下面")
@@ -2696,8 +2696,20 @@ func runMenuBarTests() {
         expectEqual(sourceHas(panel, "draggingTile = nil\ndragBase = nil\ndragPreview = nil\ndragCell = []\nresizingTile = nil\nresizeBase = nil"), true,
                     "面板编辑: 进出编辑清掉拖动、换尺寸的中间状态")
         expectEqual(sourceHas(panel, "let items = playback.panelLayout.footer\n")
-                    && sourceHas(panel, ".opacity(footerItemAvailable(item) ? 1 : 0.45)"), true,
+                    && sourceHas(panel, ".opacity(footerItemAvailable(item) && !MenuBarPanelDebugState.forcesUnavailable ? 1 : 0.45)"), true,
                     "面板编辑: 编辑页底栏画出存下的每一项,用不了的调淡,满不满按存下的项数")
+        // 格子用不了时圆底、图标、名字各自乘透明度:名字是 `.primary`,玻璃里按加深混合画,整个内容 `.opacity` 在浅色下只压浅一个固定量(06 章决策 116)。
+        let knobTile = sourceBody("private struct KnobTile: View {", in: panel)
+        expectEqual([knobTile.contains(".opacity(enabled ? 1 : 0.4)"),
+                     sourceHas(knobTile, ".foregroundStyle(enabled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(layerOpacity)))"),
+                     sourceHas(knobTile, ".foregroundStyle(enabled ? AnyShapeStyle(on ? Color.white : Color.secondary) : AnyShapeStyle((on ? Color.white : Color.secondary).opacity(layerOpacity)))"),
+                     sourceHas(knobTile, ": AnyShapeStyle(Color(nsColor: .tertiarySystemFill))) .opacity(layerOpacity)"),
+                     sourceHas(knobTile, "private var layerOpacity: Double { enabled ? 1 : Self.unavailableOpacity }")],
+                    [false, true, true, true, true],
+                    "面板格子: 用不了时名字、图标、圆底各自乘透明度,不在整格内容上写 .opacity")
+        expectEqual(sourceHas(panel, "enabled: enabled && !MenuBarPanelDebugState.forcesUnavailable")
+                    && sourceHas(panel, "let dimmed = full || MenuBarPanelDebugState.forcesUnavailable"), true,
+                    "面板格子: debug/panel-look?unavailable=1 只改画法(格子、编辑页底栏、「可添加」底栏项)")
         expectEqual(sourceHas(source("lyrimuse/MenuBar/MenuBarPanelVolume.swift"), ".accessibilityAdjustableAction { direction in"), true,
                     "面板音量: 只在按着时写音量,辅助功能的增减单独接")
         let volumeTile = source("lyrimuse/MenuBar/MenuBarPanelVolume.swift")

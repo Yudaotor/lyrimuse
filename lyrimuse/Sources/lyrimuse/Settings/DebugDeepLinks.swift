@@ -455,6 +455,10 @@ enum DebugDeepLinks {
         case let .panelPin(on):
             MenuBarPanelDebugState.pinned = on
             logger.notice("debug panel pin \(on, privacy: .public)")
+        case let .panelLook(unavailable, appearance):
+            if let unavailable { MenuBarPanelDebugState.forcesUnavailable = unavailable }
+            if let appearance { MenuBarPanelDebugState.appearance = appearance == "auto" ? nil : appearance }
+            logger.notice("debug panel look unavailable=\(MenuBarPanelDebugState.forcesUnavailable, privacy: .public) appearance=\(MenuBarPanelDebugState.appearance ?? "auto", privacy: .public)")
         case let .holdOpens(on):
             DebugExternalOpens.holding = on
             if on { DebugExternalOpens.held = [] }
@@ -779,6 +783,8 @@ enum DebugDeepLinks {
             // 悬浮歌词关着时不碰 `.shared`:读一下就会建出窗口。
             "overlay": AppSettings.shared.classicOverlayEnabled ? LyricsOverlayWindowController.shared.debugState as Any : NSNull(),
             "menuBarPanel": ["open": MenuBarStatusItem.shared.isPanelOpen,
+                             "look": ["unavailable": MenuBarPanelDebugState.forcesUnavailable,
+                                      "appearance": MenuBarPanelDebugState.appearance ?? "auto"] as [String: Any],
                              "anchor": MenuBarStatusItem.shared.panelDebugAnchor.map { $0 as Any } ?? NSNull(),
                              "quick": MenuBarPanelDebugState.quickTarget.map { $0 as Any } ?? NSNull(),
                              "editing": MenuBarPanelDebugState.editing,
@@ -1156,6 +1162,9 @@ enum DebugDeepLinks {
         for (id, window) in openSceneWindows() where WindowActivation.isHidden(window) || saved?.sceneWindows.contains(id) == false {
             window.close()
         }
+        MenuBarStatusItem.shared.closeInvisiblePanel()
+        MenuBarPanelDebugState.forcesUnavailable = false
+        MenuBarPanelDebugState.appearance = nil
         guard let saved else {
             logger.notice("debug restore: no checkpoint")
             return
@@ -1421,6 +1430,13 @@ enum MenuBarPanelDebugState {
     static var editing = false
     /// `debug/panel-pin`:开着时点到外面、切 App、切桌面空间都不收面板(不落盘)。
     static var pinned = false
+    /// `debug/panel-look?unavailable=1`:下次打开的面板把格子、底栏项都按用不了画(只改画法)。
+    static var forcesUnavailable = false
+    /// `debug/panel-look?appearance=dark|light`:下次打开的面板按这个外观画;nil 跟随系统。
+    static var appearance: String?
+    static var nsAppearance: NSAppearance? {
+        appearance == "dark" ? NSAppearance(named: .darkAqua) : appearance == "light" ? NSAppearance(named: .aqua) : nil
+    }
 }
 
 /// `debug/main-thread-gaps` 的主线程心跳:每 10 毫秒一拍,两拍隔了门槛(默认 100 毫秒)以上记一行,带上最近一次 `debug/manager-list` 动作

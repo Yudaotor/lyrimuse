@@ -89,10 +89,21 @@ enum DeepLinkRouter {
     }
 
     /// `invisible=1` 时要压到墙纸后面的场景:开的那扇,「歌词窗口 › 搜索」连带它先开的歌词窗口(迷你时是面板)。见 14 章决策 221。
+    /// 菜单栏面板不是场景窗,由面板自己认这个场景名压下(`MenuBarPanelController.isInvisible`,14 章决策 262)。
     private static func invisibleScenes(for link: LyrimuseDeepLink) -> Set<String> {
         var scenes = Set([sceneID(for: link)].compactMap { $0 })
         if case .lyricsWindowSearch = link { scenes.insert("lyrics-window") }
+        if opensMenuBarPanel(link) { scenes.insert(MenuBarPanelController.invisibleScene) }
         return scenes
+    }
+
+    /// 会开菜单栏面板的链接:`menubar-panel`、同快捷键的 `action/toggle-menubar-panel`、`debug/menubar-center?click=left`。
+    private static func opensMenuBarPanel(_ link: LyrimuseDeepLink) -> Bool {
+        switch link {
+        case .menuBarPanel, .action(.toggleMenuBarPanelHotkey, _, _): return true
+        case let .debug(.menuBarCenter(_, _, _, _, click)): return click != nil && click != "right"
+        default: return false
+        }
     }
 
     /// 开窗类链接开的是哪一扇 SwiftUI 场景窗(`background=1` 时开完摆到最前用);不开窗的是 nil。

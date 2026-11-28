@@ -65,8 +65,8 @@ final class MenuBarStatusItem: NSObject {
         // 启动就白白多一次邻居重排。
         panelController.onVisibilityChange = { [weak self] on in
             guard let self else { return }
-            // 挂在「菜单栏正中」那一扇下面时状态栏这一格不反白:点的不是它。
-            let highlighted = on && self.panelController.isAnchored(to: self.statusItem?.button)
+            // 挂在「菜单栏正中」那一扇下面时状态栏这一格不反白:点的不是它。隐身开的也不反白:用户看不见面板。
+            let highlighted = on && !self.panelController.isInvisible && self.panelController.isAnchored(to: self.statusItem?.button)
             self.setButtonHighlighted(highlighted)
             self.scrollingLabel.setHighlighted(highlighted)
             self.liveIconView.setHighlighted(highlighted)
@@ -636,14 +636,18 @@ final class MenuBarStatusItem: NSObject {
     /// (pendingRefresh 走 asyncAfter)不挡就会在菜单开着时落地。
     private var statusMenuIsOpen = false
     private var positionHintIsOpen = false
+    /// 面板开着、而且用户看得见(不是隐身开的)。重建闸和悬停三键看它:隐身那扇用户看不见,开着期间菜单栏照常重排、悬停照常接管,
+    /// 锚点被重建拆掉时面板留在原处。
+    private var panelShown: Bool { panelIsOpen && !panelController.isInvisible }
     /// 状态栏按钮此刻有东西锚在上面,不许重建(present() 里那道闸)。
-    private var anchorIsBusy: Bool { panelIsOpen || statusMenuIsOpen || positionHintIsOpen }
+    private var anchorIsBusy: Bool { panelShown || statusMenuIsOpen || positionHintIsOpen }
 
     /// lyrimuse://menubar-panel:开 / 关左键面板,跟普通左键按下同一个结果(不认控制键、不走悬停三键)。
     /// 带 `quick` 时打开就翻到那一格的快捷设置,`editing` 时打开就进编辑;这两种面板开着也不关:收起再按那一页重新打开
     /// (自动化要的是「打开并翻到那一页」,不是开关)。
+    /// 带 `invisible=1` 时隐身打开(`MenuBarPanelController.isInvisible`);用户自己开着的面板原样不动。
     func togglePanelFromDeepLink(quick: PanelQuickTarget? = nil, editing: Bool = false) {
-        guard let button = statusItem?.button else { return }
+        guard let button = statusItem?.button, !panelController.yieldsToShownPanel else { return }
         if quick != nil || editing, panelIsOpen { panelController.close() }
         panelController.toggle(relativeTo: button, quick: quick, editing: editing)
     }
@@ -661,6 +665,11 @@ final class MenuBarStatusItem: NSObject {
 
     /// `debug/state` 的 `menuBarPanel.anchor`。
     var panelDebugAnchor: [String: Any]? { panelController.debugAnchor }
+
+    /// 隐身开着的面板收掉(`debug/restore`);没开或用户看得见的不动。
+    func closeInvisiblePanel() {
+        if panelController.isInvisible { panelController.close() }
+    }
 
     /// lyrimuse://menubar-menu:弹出右键菜单,同右键点状态栏图标;面板开着先收起。
     /// 用 `.common` 模式的一次性定时器推迟到链接处理返回之后再弹,别换成 `DispatchQueue.main.async`:
@@ -1146,7 +1155,7 @@ final class MenuBarStatusItem: NSObject {
         if !hoverControlsEngaged { hoverControls.setSlot(currentLyricsSlot()) }
         let want = hoverInside
             && AppSettings.shared.menuBarHoverShowsControls
-            && !panelIsOpen
+            && !panelShown
             && (displayClass == "text" || displayClass == "fixed")
             && hoverControls.fitsControls
         guard want != hoverControlsEngaged else { return }
@@ -1171,7 +1180,7 @@ final class MenuBarStatusItem: NSObject {
     /// 「菜单栏正中」那几扇的悬停三键。条件同状态栏那一格(`evaluateHoverEngagement`):指针在某一扇上、开关开着、
     /// 面板没开、那一扇的歌词格装得下三个键。接管期间 `refresh()` 早退、窗口不动,退出时补一次。
     private func evaluateCenterHoverEngagement() {
-        let want = centerLyrics.isHovered && AppSettings.shared.menuBarHoverShowsControls && !panelIsOpen
+        let want = centerLyrics.isHovered && AppSettings.shared.menuBarHoverShowsControls && !panelShown
         guard want != centerLyrics.hoverEngaged else { return }
         if want {
             let coordinator = PlaybackCoordinator.shared

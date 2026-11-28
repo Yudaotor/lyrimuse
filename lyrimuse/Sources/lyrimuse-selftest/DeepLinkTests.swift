@@ -199,6 +199,13 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/panel-layout"), .debug(.panelLayout(json: nil)), "debug: 面板布局不带 json 恢复默认")
         expectEqual(link("lyrimuse://debug/panel-pin?on=1"), .debug(.panelPin(on: true)), "debug: 面板不自动收起")
         expectEqual(link("lyrimuse://debug/panel-pin") == nil, true, "debug: 面板钉住没给 on 不认")
+        expectEqual([link("lyrimuse://debug/panel-look?unavailable=1&appearance=Dark"), link("lyrimuse://debug/panel-look?appearance=auto"),
+                     link("lyrimuse://debug/panel-look?unavailable=0")],
+                    [.debug(.panelLook(unavailable: true, appearance: "dark")), .debug(.panelLook(unavailable: nil, appearance: "auto")),
+                     .debug(.panelLook(unavailable: false, appearance: nil))], "debug: 面板画法(用不了 / 外观)")
+        expectEqual([link("lyrimuse://debug/panel-look"), link("lyrimuse://debug/panel-look?appearance=sepia"),
+                     link("lyrimuse://debug/panel-look?unavailable=maybe")].map { $0 == nil }, [true, true, true],
+                    "debug: 面板画法一项都没带、外观认不出、unavailable 写坏都不认")
         expectEqual(link("lyrimuse://debug/hold-opens?on=1"), .debug(.holdOpens(on: true)), "debug: 外部链接只记下不打开")
         expectEqual(link("lyrimuse://debug/hold-opens") == nil, true, "debug: 外部链接只记下没给 on 不认")
         expectEqual(link("lyrimuse://debug/panel-drag?from=205,436&to=350.5,436"),
@@ -1082,6 +1089,31 @@ func runDeepLinkTests() {
                                #"if !(WindowActivation.isInvisible && LyricsMiniPanelHost.panel?.isVisible == true) { WindowActivation.prepareOpen("lyrics-window") }"#)],
                     [true, true, true, true, true, true],
                     "隐身开窗: 深链处理完都扫一次、搜索连带歌词窗口、新面板上屏前就压下、压着的窗口当 key 时还原、面板开着时不预压完整那扇")
+        // 菜单栏面板隐身打开(14 章决策 262):面板不是场景窗,由面板自己认场景名、上屏前压下;不装「点到外面就收」那几样;
+        // 状态栏不反白、不挡重建和悬停三键;用户自己开着的面板不动;隐身那扇被正常请求收掉后照常打开;debug/restore 收掉。
+        let panelSource = source("lyrimuse/MenuBar/MenuBarPanel.swift")
+        let panelOpen = sourceBody("private func open(quick: PanelQuickTarget?, editing: Bool, anchorWindow: NSWindow?) {", in: panelSource)
+        let statusItem = source("lyrimuse/MenuBar/MenuBarStatusItem.swift")
+        expectEqual([sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
+                               "if opensMenuBarPanel(link) { scenes.insert(MenuBarPanelController.invisibleScene) }"),
+                     sourceHas(sourceBody("private static func opensMenuBarPanel(", in: invisibleRouter),
+                               "case .menuBarPanel, .action(.toggleMenuBarPanelHotkey, _, _): return true"),
+                     sourceHas(panelOpen, "isInvisible = invisibleRequest"),
+                     sourceHas(panelOpen, "if !isInvisible { installDismissWatchers(for: window) }"),
+                     sourceHas(panelOpen, "if isInvisible { WindowActivation.hideOwned(window) } window.orderFrontRegardless()"),
+                     sourceHas(sourceBody("private func setGalleryVisible(", in: panelSource),
+                               "if isInvisible { WindowActivation.hideOwned(window) } window.orderFrontRegardless()"),
+                     sourceHas(sourceBody("func close() {", in: panelSource), "window.orderOut(nil) WindowActivation.releaseOwned(window)"),
+                     sourceHas(sourceBody("private func closeForToggle() -> Bool {", in: panelSource),
+                               "if yieldsToShownPanel { return true } let wasInvisible = isInvisible close() return !wasInvisible || invisibleRequest"),
+                     panelSource.components(separatedBy: "if closeForToggle() { return }").count - 1 == 2,
+                     sourceHas(sourceBody("static func isHidden(", in: activation), "|| ownedHidden.contains(ObjectIdentifier(window))"),
+                     sourceHas(statusItem, "let highlighted = on && !self.panelController.isInvisible && self.panelController.isAnchored(to: self.statusItem?.button)"),
+                     sourceHas(statusItem, "private var anchorIsBusy: Bool { panelShown || statusMenuIsOpen || positionHintIsOpen }"),
+                     sourceHas(statusItem, "guard let button = statusItem?.button, !panelController.yieldsToShownPanel else { return }"),
+                     sourceHas(sourceBody("private static func restore() {", in: debug), "MenuBarStatusItem.shared.closeInvisiblePanel()")],
+                    Array(repeating: true, count: 14),
+                    "隐身开窗: 菜单栏面板压到墙纸后面、不装收起监视、不反白不挡重建、不动用户开着的那扇、restore 收掉")
         // 形态切换管着的窗口(07 章决策 215):setLevel、隐身窗口还原都只记下想要的层级;后台开窗收尾头一次找到的还没上屏就不摆,
         // 等开窗入口自己摆(出迷你的变形动画先把复用的完整那扇压到墙纸后面),抢在前面摆会在原层级露一下。
         expectEqual([sourceHas(sourceBody("static func setLevel(", in: activation),
@@ -1200,7 +1232,7 @@ func runDeepLinkTests() {
             .debug(.simulateIdle),
             .debug(.toggleFavorite), .debug(.idleResume), .debug(.seek(seconds: 99.7)), .debug(.seek(seconds: 0)),
             .debug(.knockout(leg: .appleMusicScript, on: false)), .debug(.knockout(leg: .spotifyScript, on: true)),
-            .debug(.knockout(leg: .kasetScript, on: false)), .debug(.saveConfig), .debug(.releaseClosedWindows), .debug(.panelLayout(json: nil)), .debug(.panelPin(on: true)), .debug(.panelPin(on: false)), .debug(.holdOpens(on: true)), .debug(.holdOpens(on: false)), .debug(.panelDrag(from: CGPoint(x: 1.5, y: 2), to: CGPoint(x: 300, y: 400))), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), via: [CGPoint(x: 5, y: 6)])), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), inGallery: true)), .debug(.panelClick(at: CGPoint(x: 1, y: 2))), .debug(.panelClick(at: CGPoint(x: 1, y: 2), inGallery: true)), .debug(.windowClick(window: "lyrics-window", at: CGPoint(x: 1.5, y: 2))), .debug(.windowKey(window: "lyrics-search", key: "down", command: false)), .debug(.windowKey(window: "lyrics-search", key: "r", command: true)), .debug(.panelScroll(at: CGPoint(x: 1.5, y: 2), dy: 1)), .debug(.panelScroll(at: CGPoint(x: 1, y: 2), dy: -2.5, trackpad: true, steps: 20)),
+            .debug(.knockout(leg: .kasetScript, on: false)), .debug(.saveConfig), .debug(.releaseClosedWindows), .debug(.panelLayout(json: nil)), .debug(.panelPin(on: true)), .debug(.panelPin(on: false)), .debug(.panelLook(unavailable: true, appearance: "dark")), .debug(.panelLook(unavailable: false, appearance: nil)), .debug(.panelLook(unavailable: nil, appearance: "auto")), .debug(.holdOpens(on: true)), .debug(.holdOpens(on: false)), .debug(.panelDrag(from: CGPoint(x: 1.5, y: 2), to: CGPoint(x: 300, y: 400))), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), via: [CGPoint(x: 5, y: 6)])), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), inGallery: true)), .debug(.panelClick(at: CGPoint(x: 1, y: 2))), .debug(.panelClick(at: CGPoint(x: 1, y: 2), inGallery: true)), .debug(.windowClick(window: "lyrics-window", at: CGPoint(x: 1.5, y: 2))), .debug(.windowKey(window: "lyrics-search", key: "down", command: false)), .debug(.windowKey(window: "lyrics-search", key: "r", command: true)), .debug(.panelScroll(at: CGPoint(x: 1.5, y: 2), dy: 1)), .debug(.panelScroll(at: CGPoint(x: 1, y: 2), dy: -2.5, trackpad: true, steps: 20)),
             .debug(.panelLayout(json: MenuBarPanelLayout(placements: [.init(tile: .translation, size: .large, column: 0, row: 0)], footer: [.version]).encoded())), .debug(.volume(percent: 0)), .debug(.volume(percent: 100)),
             .debug(.stall(ms: 1)), .debug(.stall(ms: 2000)), .debug(.milestonePreview),
             .debug(.notchBehavior(collapseWhenPaused: true, hideWhenNotPlaying: nil)),

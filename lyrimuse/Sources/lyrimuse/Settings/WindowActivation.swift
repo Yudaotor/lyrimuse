@@ -20,6 +20,9 @@ enum WindowActivation {
     /// 隐身开窗开始前就在屏上的窗口:不压,用户正看着的不能被收走。
     private static var visibleBeforeInvisible: Set<ObjectIdentifier> = []
     private static var hidden: [ObjectIdentifier: HiddenWindow] = [:]
+    /// 自己管开收、收起只 orderOut、下次现建的隐身窗口(菜单栏面板和编辑时旁边的「可添加」):上屏前压下,收起时 `releaseOwned`。
+    /// 不进 `hidden`:那一套靠 willClose 和正常打开同一场景还原层级,这两扇收起就丢,不用还原。
+    private static var ownedHidden: Set<ObjectIdentifier> = []
 
     private struct HiddenWindow {
         weak var window: NSWindow?
@@ -133,7 +136,19 @@ enum WindowActivation {
 
     // MARK: - 隐身压下去的窗口
 
-    static func isHidden(_ window: NSWindow) -> Bool { hidden[ObjectIdentifier(window)] != nil }
+    static func isHidden(_ window: NSWindow) -> Bool {
+        hidden[ObjectIdentifier(window)] != nil || ownedHidden.contains(ObjectIdentifier(window))
+    }
+
+    /// 自己管开收的面板上屏前调:压到 `invisibleLevel`,`debug/state` 报 `invisible`。收起时必须 `releaseOwned`。
+    static func hideOwned(_ window: NSWindow) {
+        ownedHidden.insert(ObjectIdentifier(window))
+        window.level = invisibleLevel
+    }
+
+    static func releaseOwned(_ window: NSWindow) {
+        ownedHidden.remove(ObjectIdentifier(window))
+    }
 
     /// 隐身开窗期间新上屏的、这次要开的场景窗压下去(开始前就在屏上的不动;歌词窗口连迷你面板)。开窗入口开完当场扫一次,
     /// 之后每 1/120 秒再扫,直到这一小段结束:SwiftUI 头一次建场景窗可能晚一拍才上屏。深链处理完不管开没开窗都扫一次

@@ -213,13 +213,32 @@ final class MenuBarPanelController {
     /// 面板开/关 —— 状态栏那行滚动歌词要跟着反白,跟 NSMenu 的 delegate 回调同一件事。
     var onVisibilityChange: ((Bool) -> Void)?
 
+    /// 深链 `invisible=1` 认的场景名(`DeepLinkRouter.invisibleScenes`)。
+    static let invisibleScene = "menubar-panel"
+    /// 这次开着的面板是隐身开的:压在墙纸后面(`WindowActivation.hideOwned`),不当 key,点到外面、切 App、切桌面空间都不收,
+    /// 状态栏这一格不反白。收法:再发一次同一条深链、`debug/restore`,或用户自己点图标(收掉隐身那扇、照常打开)。见 14 章决策 262。
+    private(set) var isInvisible = false
+
+    /// 这一下是隐身深链发起的(`menubar-panel?invisible=1` 那一小段)。
+    private var invisibleRequest: Bool { WindowActivation.isInvisible(scene: Self.invisibleScene) }
+
+    /// 隐身深链碰上用户自己开着、看得见的面板:原样不动,不把用户正看着的收走。
+    var yieldsToShownPanel: Bool { panel != nil && !isInvisible && invisibleRequest }
+
+    /// 开着时再要一次:返回 true = 这一下到此为止(收起了,或让着用户开着的那扇)。隐身那扇被不隐身的请求(用户点图标、
+    /// 不带 invisible 的深链)收起后返回 false、接着照常打开:用户看不见它,这一下是要开。没开着时返回 false。
+    private func closeForToggle() -> Bool {
+        guard panel != nil else { return false }
+        if yieldsToShownPanel { return true }
+        let wasInvisible = isInvisible
+        close()
+        return !wasInvisible || invisibleRequest
+    }
+
     /// `quick`:打开就翻到那一格的快捷设置(lyrimuse://menubar-panel?quick=…),nil = 正常的钮块网格。
     /// `editing`:打开就进编辑布局(lyrimuse://menubar-panel?quick=edit)。
     func toggle(relativeTo anchor: NSView, quick: PanelQuickTarget? = nil, editing: Bool = false) {
-        if panel != nil {
-            close()
-            return
-        }
+        if closeForToggle() { return }
         anchorView = anchor
         anchorRect = nil
         open(quick: quick, editing: editing, anchorWindow: anchor.window)
@@ -228,10 +247,7 @@ final class MenuBarPanelController {
     /// 挂在 `anchor` 给的屏幕矩形下面开 / 关(灵动岛上那颗「打开菜单栏面板」),不碰状态栏按钮:图标被系统挤掉、看不见时也打得开。
     /// 开着时再调是收起,同 `toggle(relativeTo:)`。`onClose` 在这次打开的面板收起时调一次。见 05 章决策 167。
     func toggle(below anchor: @escaping () -> (rect: NSRect, visible: NSRect)?, onClose: @escaping () -> Void) {
-        if panel != nil {
-            close()
-            return
-        }
+        if closeForToggle() { return }
         anchorView = nil
         anchorRect = anchor
         self.onClose = onClose
@@ -245,7 +261,9 @@ final class MenuBarPanelController {
     }
 
     private func open(quick: PanelQuickTarget?, editing: Bool, anchorWindow: NSWindow?) {
+        isInvisible = invisibleRequest
         let window = MenuBarPanelWindow()
+        window.appearance = MenuBarPanelDebugState.nsAppearance
         window.onCancel = { [weak self] in self?.close() }
         window.onKeyDown = { [weak window] event in
             guard let window else { return false }
@@ -266,10 +284,13 @@ final class MenuBarPanelController {
         observeAnchorWindow(anchorWindow)
         window.setContent(host)
         place(size: host.fittingSize)
-        installDismissWatchers(for: window)
+        // 隐身开的不装:用户照常在别处点、切 App,装了就当场收掉。
+        if !isInvisible { installDismissWatchers(for: window) }
         // 面板开着时预取简介:歌名、歌手名、专辑名只在有简介时可点,得提前知道。与 close 里的 release 成对。
         EditorialNotesStore.shared.retain()
         onVisibilityChange?(true)
+        // 上屏前压下,不在原层级闪一下。
+        if isInvisible { WindowActivation.hideOwned(window) }
         window.orderFrontRegardless()
         // 深链带 background=1 时不当 key:不激活的面板当了 key 照样接走键盘输入,用户在别的 App 里打的字会落进面板。
         if !WindowActivation.isBackground { window.makeKey() }
@@ -284,7 +305,7 @@ final class MenuBarPanelController {
     var debugAnchor: [String: Any]? {
         guard let panel else { return nil }
         let rect = anchorScreenRect
-        return ["kind": anchorRect != nil ? "rect" : "view",
+        return ["kind": anchorRect != nil ? "rect" : "view", "invisible": isInvisible, "windowNumber": panel.windowNumber,
                 "anchorRect": rect.map { [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "frame": [panel.frame.minX, panel.frame.minY, panel.frame.width, panel.frame.height]]
     }
@@ -300,9 +321,11 @@ final class MenuBarPanelController {
         // 收起即整树释放:下次 toggle 本来就是全新建(onAppear 快照语义还依赖这一点)。
         panel = nil
         anchorRect = nil
+        isInvisible = false
         let closed = onClose
         onClose = nil
         window.orderOut(nil)
+        WindowActivation.releaseOwned(window)
         onVisibilityChange?(false)
         closed?()
     }
@@ -370,6 +393,7 @@ final class MenuBarPanelController {
     private func setGalleryVisible(_ on: Bool) {
         guard on else {
             gallery?.orderOut(nil)
+            if let gallery { WindowActivation.releaseOwned(gallery) }
             gallery = nil
             galleryHost = nil
             PanelEditBridge.shared.galleryWindow = nil
@@ -377,6 +401,7 @@ final class MenuBarPanelController {
         }
         guard gallery == nil, panel != nil else { return }
         let window = MenuBarPanelWindow(becomesKey: false)
+        window.appearance = MenuBarPanelDebugState.nsAppearance
         let host = FirstMouseHostingView(rootView: MenuBarPanelRoot(
             content: MenuBarPanelView(close: { [weak self] in self?.close() }, gallery: true)))
         host.sizingOptions = [.intrinsicContentSize]
@@ -386,6 +411,7 @@ final class MenuBarPanelController {
         PanelEditBridge.shared.galleryWindow = window
         window.setContent(host)
         placeGallery()
+        if isInvisible { WindowActivation.hideOwned(window) }
         window.orderFrontRegardless()
     }
 
@@ -1821,7 +1847,7 @@ private struct MenuBarPanelView: View {
                           enabled: Bool = true, help: String? = nil,
                           quick: PanelQuickTarget? = nil,
                           action: @escaping () -> Void) -> some View {
-        KnobTile(symbol: symbol, title: title, subtitle: subtitle, on: on, enabled: enabled, help: help,
+        KnobTile(symbol: symbol, title: title, subtitle: subtitle, on: on, enabled: enabled && !MenuBarPanelDebugState.forcesUnavailable, help: help,
                  action: action,
                  // 只有能长按的格子才接一个去处;没接的长按 / 右键就当普通按一下(见 KnobTile.body 的 onSecondary)。
                  openQuick: quick.map { target in { setQuickTarget(target) } })
@@ -1852,9 +1878,14 @@ private struct MenuBarPanelView: View {
 
         private var cornerRadius: CGFloat { panelTileCornerRadius }
 
+        /// 用不了时圆底、图标、名字各自乘的透明度。各层自己乘,别在整个 `content` 上写 `.opacity`:名字是 `.primary`,在玻璃里按
+        /// 加深混合画,视图透明度在浅色下只把它压浅一个固定量,看着还是黑的。能用时字色别带 `.opacity`,`.opacity(1)` 也会让图标
+        /// 换成普通混合、比原来浅(06 章决策 116)。
+        static let unavailableOpacity = 0.4
+        private var layerOpacity: Double { enabled ? 1 : Self.unavailableOpacity }
+
         var body: some View {
             content
-                .opacity(enabled ? 1 : 0.4)
                 // 玻璃格,同正在播放卡;悬停 / 按下在玻璃上再叠一层灰,整格跟着微微浮起 / 压下(玻璃自带的交互反馈
                 // 收不到:鼠标事件都落在上面那层 TileMouseRouter 上;不激活 App 的面板里 `.interactive()` 玻璃悬停也几乎看不出变化)。
                 .background(
@@ -1946,11 +1977,13 @@ private struct MenuBarPanelView: View {
         private func iconCircle(_ diameter: CGFloat, glyph: CGFloat) -> some View {
             SymbolImage(name: symbol, size: glyph, weight: .semibold)
                 .environment(\.locale, Locale(identifier: "en"))
-                .foregroundStyle(on ? Color.white : Color.secondary)
+                .foregroundStyle(enabled ? AnyShapeStyle(on ? Color.white : Color.secondary)
+                                 : AnyShapeStyle((on ? Color.white : Color.secondary).opacity(layerOpacity)))
                 .frame(width: diameter, height: diameter)
                 .background(
                     Circle().fill(on ? AnyShapeStyle(Color.accentColor)
                                      : AnyShapeStyle(Color(nsColor: .tertiarySystemFill)))
+                        .opacity(layerOpacity)
                 )
         }
 
@@ -1974,7 +2007,7 @@ private struct MenuBarPanelView: View {
 
         private func titleLabel(_ fontSize: CGFloat) -> some View {
             Text(title).font(.system(size: fontSize, weight: .semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(enabled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(layerOpacity)))
                 .multilineTextAlignment(.center)
         }
     }
@@ -2324,8 +2357,9 @@ private struct MenuBarPanelView: View {
         let slot = Self.grid.width / CGFloat(max(items.count, 1))
         return HStack(spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.element) { index, item in
+                // 底栏项是 `.secondary` 字、实色品牌图,在玻璃里按普通混合画,整项 `.opacity` 照常调淡;格子名字那种 `.primary` 不行(06 章决策 116)。
                 footerEditChip(item, compact: items.count > 3)
-                    .opacity(footerItemAvailable(item) ? 1 : 0.45)
+                    .opacity(footerItemAvailable(item) && !MenuBarPanelDebugState.forcesUnavailable ? 1 : 0.45)
                     .frame(width: slot)
                     .offset(x: footerDragItem == item ? footerDragOffset : 0)
                     .zIndex(footerDragItem == item ? 1 : 0)
@@ -2389,6 +2423,7 @@ private struct MenuBarPanelView: View {
     /// 「可添加」那块里底栏能加的一项:点一下(或「+」)加到底栏最后;底栏满了灰着。
     private func addableFooterChip(_ item: MenuBarPanelLayout.FooterItem) -> some View {
         let full = playback.panelLayout.footer.count >= MenuBarPanelLayout.maxFooterItems
+        let dimmed = full || MenuBarPanelDebugState.forcesUnavailable
         return HStack(spacing: 5) {
             footerIcon(item)
             Text(item.panelTitle)
@@ -2399,7 +2434,7 @@ private struct MenuBarPanelView: View {
         .frame(maxWidth: .infinity)
         .frame(height: 30)
         .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.primary.opacity(0.07)))
-        .opacity(full ? 0.45 : 1)
+        .opacity(dimmed ? 0.45 : 1)
         .contentShape(Rectangle())
         .onTapGesture { updateLayout { $0.addFooter(item) } }
         .overlay(alignment: .topLeading) {
