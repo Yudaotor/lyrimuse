@@ -194,7 +194,7 @@ func TestPlayerLocalReadersTreatImportLibraryAsOrdinary(t *testing.T) {
 	}
 }
 
-// 只在播放那一侧问的源(Megalobiz):批量轮次的名单不记它、补空扫描不因为它重搜,播到时只补问它。
+// 只在播放那一侧问的源(Megalobiz):批量轮次的名单不记它;它还要别家互证,没词的条目不管哪种轮次都不因为它重搜。
 func TestOnDemandOnlySourceReaders(t *testing.T) {
 	saved := features()
 	t.Cleanup(func() { setFeatures(saved) })
@@ -213,7 +213,7 @@ func TestOnDemandOnlySourceReaders(t *testing.T) {
 	if lyricSourceEnabledSinceFor(prev, true) {
 		t.Error("批量轮次不该因为只在播放那一侧问的源没问过就重搜")
 	}
-	if !lyricSourceEnabledSinceFor(prev, false) {
-		t.Error("播到时它算新开的源")
+	if lyricSourceEnabledSinceFor(prev, false) {
+		t.Error("要别家互证的源播到时也不算新开的源")
 	}
 }

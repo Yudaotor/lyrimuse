@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -468,21 +469,21 @@ func TestMegalobizSkippedInBulkRounds(t *testing.T) {
 	}
 }
 
-// 补空扫描不因为只在播放那一侧问的源「新开」就重搜(扫描本来就不问它);播到时照常补问一次。
-func TestMegalobizNewSourceFillOnlyOnPlayback(t *testing.T) {
+// Megalobiz「新开」(名单里缺它)不让没词的条目重搜:补空扫描本来就不问它,播到时它一家交不出词(要别家互证)。
+func TestMegalobizNewSourceNoFill(t *testing.T) {
 	saved := features()
 	t.Cleanup(func() { setFeatures(saved) })
 	featuresRef().LyricsSources = map[string]bool{"vibe": true, "megalobiz": true}
 	e := enrichEntry{LyricsSourcesEnabled: []string{"vibe"}, LyricsFillTS: time.Now().Add(-time.Hour).Unix(), TS: time.Now().Unix()}
-	if !needsLyricsFirstFillFor(e, false) {
-		t.Errorf("播到时 Megalobiz 算新开的源,补问一次")
+	if needsLyricsFirstFillFor(e, false) {
+		t.Errorf("播到时不因 Megalobiz 补问")
 	}
 	if needsLyricsFirstFillFor(e, true) {
 		t.Errorf("补空扫描不因 Megalobiz 重搜")
 	}
 	featuresRef().LyricsSources = map[string]bool{"vibe": true, "megalobiz": true, "genie": true}
-	if !needsLyricsFirstFillFor(e, true) {
-		t.Errorf("别的源新开时补空扫描照常补")
+	if !needsLyricsFirstFillFor(e, true) || !needsLyricsFirstFillFor(e, false) {
+		t.Errorf("别的源新开时补空扫描、播放时照常补")
 	}
 }
 
@@ -767,20 +768,20 @@ func TestLyricsRescoreOptsMergedSources(t *testing.T) {
 	}
 }
 
-// 补空扫描不问 Megalobiz,条目里「开过的源」缺它;播到这首没词的歌时只补问 Megalobiz,不把别的源全重搜一遍。
-// 补问那一轮只改 Megalobiz 的账、不算一次补空;什么都没给出时留着上一次全源那轮的决策记录。这一轮只有它一家,它交的词没有别家
-// 互证,判废、不换上(RequiresPeerConsensus)。
-func TestMegalobizFirstFillOnlyAsksMissingOnDemandSource(t *testing.T) {
+// 补空扫描不问 Megalobiz,条目里「开过的源」缺它;播到这首没词的歌时不为它单独补问(那一轮只有它一家,没有别家互证交不出词),
+// 一个请求都不发。退避到期的全源那一轮照常问它和别的源、名单记上它。
+func TestMegalobizNotReaskedAloneForEmptyEntry(t *testing.T) {
 	deezerCalls := 0
 	setupRescoreTest(t, []string{"deezer", "megalobiz"}, func(context.Context) { deezerCalls++ })
 	resetMegalobizCacheForTest(t)
-	found := true
+	var megalobizCalls atomic.Int32
 	withKugouFakeReq(t, func(r *http.Request, target string) (int, string) {
+		if strings.Contains(target, "megalobiz") {
+			megalobizCalls.Add(1)
+		}
 		switch {
-		case strings.HasSuffix(target, "/search") && found:
-			return http.StatusOK, `{"results":[{"id":5,"title":"Fill Song","artist":"` + rescoreTestArtist + `","duration":180,"url":"https://megalobiz.com/lrc/5/fill-song"}]}`
 		case strings.HasSuffix(target, "/search"):
-			return http.StatusOK, `{"results":[]}`
+			return http.StatusOK, `{"results":[{"id":5,"title":"Fill Song","artist":"` + rescoreTestArtist + `","duration":180,"url":"https://megalobiz.com/lrc/5/fill-song"}]}`
 		case strings.HasSuffix(target, "/lrc/5"):
 			return http.StatusOK, `{"id":5,"duration":180,"url":"https://megalobiz.com/lrc/5/fill-song","lines":[{"time_ms":5000,"text":"Fill line one"},{"time_ms":15000,"text":"Fill line two"},{"time_ms":25000,"text":"Fill line three"},{"time_ms":35000,"text":"Fill line four"}]}`
 		}
@@ -790,53 +791,56 @@ func TestMegalobizFirstFillOnlyAsksMissingOnDemandSource(t *testing.T) {
 	prevDecision := &lyricsDecision{Path: lyricsDecisionPathRefill}
 	base := enrichEntry{TS: now, LyricsFillTS: now - 3600, LyricsFillCount: 1, LyricsSourcesEnabled: []string{"deezer"},
 		LyricsSourcesSeen: []string{"deezer"}, LyricsSourcesResponded: []string{"deezer"}, LyricsDecision: prevDecision}
-	if got := lyricsFirstFillOnly(base); !slices.Equal(got, []string{"megalobiz"}) {
-		t.Fatalf("只因为缺 Megalobiz 才补的,只补问它: %v", got)
-	}
-	due := base
-	due.LyricsFillTS, due.TS = now-30*24*3600, now-30*24*3600
-	if got := lyricsFirstFillOnly(due); got != nil {
-		t.Errorf("退避也到期了就全源补一轮: %v", got)
-	}
-	if got := lyricsFirstFillOnly(enrichEntry{TS: now, LyricsFillTS: now, LyricsSourcesEnabled: []string{"deezer", "megalobiz"}}); got != nil {
-		t.Errorf("不用补的不补: %v", got)
+	if needsLyricsFirstFill(base) || needsLyricsFirstFillFor(base, true) || lyricsFirstFillOnly(base) != nil {
+		t.Fatalf("只缺 Megalobiz 不补: only=%v", lyricsFirstFillOnly(base))
 	}
 
+	due := base
+	due.LyricsFillTS, due.TS = now-30*24*3600, now-30*24*3600
+	if !needsLyricsFirstFill(due) || lyricsFirstFillOnly(due) != nil {
+		t.Fatalf("退避到期全源补一轮: only=%v", lyricsFirstFillOnly(due))
+	}
 	key := enrichKey(rescoreTestArtist, "Fill Song", "")
-	run := func() enrichEntry {
-		enrichMu.Lock()
-		enrichCache = map[string]enrichEntry{key: base}
-		enrichMu.Unlock()
-		retryLyricsUpgradeWith(withOnDemandLyricRound(context.Background()), key, rescoreTestArtist, "Fill Song", "", 180, true,
-			lyricsRescoreOpts{onlySources: lyricsFirstFillOnly(base)})
-		enrichMu.Lock()
-		defer enrichMu.Unlock()
-		return enrichCache[key]
+	enrichMu.Lock()
+	enrichCache = map[string]enrichEntry{key: due}
+	enrichMu.Unlock()
+	retryLyricsUpgradeWith(withOnDemandLyricRound(context.Background()), key, rescoreTestArtist, "Fill Song", "", 180, true,
+		lyricsRescoreOpts{onlySources: lyricsFirstFillOnly(due)})
+	enrichMu.Lock()
+	e := enrichCache[key]
+	enrichMu.Unlock()
+	if megalobizCalls.Load() == 0 || deezerCalls == 0 {
+		t.Errorf("全源那一轮照常问 Megalobiz 和别的源: megalobiz=%d deezer=%d", megalobizCalls.Load(), deezerCalls)
 	}
-	e := run()
-	if deezerCalls != 0 {
-		t.Errorf("别的源不重搜: deezer 问了 %d 次", deezerCalls)
+	if e.LyricsSource != "deezer" {
+		t.Errorf("别家给出的词照常换上: %q", e.LyricsSource)
 	}
-	if e.LyricsSource != "" || !e.Lyrics.IsZero() || e.LyricsDecision != prevDecision {
-		t.Errorf("Megalobiz 一家孤证的词不换上: %q %q", e.LyricsSource, e.LyricsSourceURL)
+	if !slices.Contains(e.LyricsSourcesEnabled, "megalobiz") || e.LyricsFillCount != 2 {
+		t.Errorf("全源那一轮记上它、算一次补空: enabled=%v count=%d", e.LyricsSourcesEnabled, e.LyricsFillCount)
 	}
-	if !slices.Equal(e.LyricsSourcesEnabled, []string{"deezer", "megalobiz"}) || !slices.Contains(e.LyricsSourcesSeen, "deezer") ||
-		!slices.Contains(e.LyricsSourcesResponded, "deezer") || !slices.Contains(e.LyricsSourcesResponded, "megalobiz") {
-		t.Errorf("只改 Megalobiz 的账: enabled=%v seen=%v responded=%v", e.LyricsSourcesEnabled, e.LyricsSourcesSeen, e.LyricsSourcesResponded)
+}
+
+// 只在播放那一侧问的插件新开或主版本变了、只补问它的那一轮,名单里同样缺着的 Megalobiz 不跟着补问;退避也到期时全源补一轮。
+func TestMegalobizNotInPluginFirstFillRound(t *testing.T) {
+	withFeaturesFile(t, `{"lyrics_sources":["netease","megalobiz"]}`)
+	t.Cleanup(func() { _ = setDynamicLyricProviders(nil) })
+	const source = "plugin:org.example.ondemand"
+	registerPluginVersions(t, map[string]string{"org.example.ondemand": "2.0.0"}, "org.example.ondemand")
+	if !lyricSourceEnabled(lyricSourceMegalobiz) {
+		t.Fatal("Megalobiz 要开着")
 	}
-	if e.LyricsFillCount != 1 {
-		t.Errorf("补问不算一次补空: %d", e.LyricsFillCount)
+	now := time.Now().Unix()
+	e := enrichEntry{TS: now, LyricsSourcesEnabled: []string{"netease", source}, LyricsPluginMajors: map[string]int{source: 1}}
+	if got := lyricsFirstFillOnly(e); !slices.Equal(got, []string{source}) {
+		t.Errorf("只补问插件,不带 Megalobiz: %v", got)
 	}
-	found = false
-	resetMegalobizCacheForTest(t)
-	e = run()
-	if e.LyricsDecision != prevDecision || !e.Lyrics.IsZero() {
-		t.Errorf("什么都没给出时留着上一次全源那轮的决策记录: %+v", e.LyricsDecision)
+	added := enrichEntry{TS: now, LyricsFillTS: now - 3600, LyricsSourcesEnabled: []string{"netease"}}
+	if got := lyricsFirstFillOnly(added); !needsLyricsFirstFill(added) || !slices.Equal(got, []string{source}) {
+		t.Errorf("插件新开,播到时只补问它: %v", got)
 	}
-	if !slices.Equal(e.LyricsSourcesEnabled, []string{"deezer", "megalobiz"}) || lyricsFirstFillOnly(e) != nil || needsLyricsFirstFill(e) {
-		t.Errorf("问过之后名单补齐、不再补问: %v", e.LyricsSourcesEnabled)
-	}
-	if deezerCalls != 0 {
-		t.Errorf("别的源不重搜: deezer 问了 %d 次", deezerCalls)
+	due := added
+	due.TS, due.LyricsFillTS = now-30*24*3600, now-30*24*3600
+	if got := lyricsFirstFillOnly(due); !needsLyricsFirstFill(due) || got != nil {
+		t.Errorf("退避也到期了就全源补一轮: %v", got)
 	}
 }

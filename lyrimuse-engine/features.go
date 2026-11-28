@@ -726,20 +726,21 @@ func enabledNetworkLyricSources() []string {
 	return out
 }
 
-// lyricSourceEnabledSince:prev 是某一轮开搜时开着的联网歌词源,现在开着、那时没开的有没有。
-// prev 为空(没记这份名单的老条目)一律 false。
+// lyricSourceEnabledSince:prev 是某一轮开搜时开着的联网歌词源,现在开着、那时没开的有没有(要别家互证的源不算,
+// 见 lyricSourceEnabledSinceFor)。prev 为空(没记这份名单的老条目)一律 false。
 func lyricSourceEnabledSince(prev []string) bool {
 	return lyricSourceEnabledSinceFor(prev, false)
 }
 
 // lyricSourceEnabledSinceFor:bulk 为真时问的是批量轮次(补空扫描)补不补,只在播放那一侧问的源不算:批量轮次本来就不问它,
-// 算进来的话每一轮扫描都把这些空条目重搜一遍、名单照旧缺它。
+// 算进来的话每一轮扫描都把这些空条目重搜一遍、名单照旧缺它。要别家互证才能用的源(RequiresPeerConsensus)两种轮次都不算:
+// 只有没词的条目问这个,上一轮别家都没给出,多问它一家交不出词(09 章决策 488)。
 func lyricSourceEnabledSinceFor(prev []string, bulk bool) bool {
 	if len(prev) == 0 {
 		return false
 	}
 	for _, s := range enabledNetworkLyricSources() {
-		if bulk && onDemandOnlyLyricSource(s) {
+		if (bulk && onDemandOnlyLyricSource(s)) || lyricProviders().sourceRequiresPeerConsensus(s) {
 			continue
 		}
 		if !slices.Contains(prev, s) {

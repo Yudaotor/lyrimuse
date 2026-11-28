@@ -1191,7 +1191,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 		} else if needsLyricsFirstFill(e) && !enrichInflight[key] {
 			// "条目已存在但一条歌词都没有" —— 少了这条,一首歌搜砸一次就永久卡住,见
 			// needsLyricsFirstFill 的注释。排在下面两条前面无所谓先后:那两条对空歌词条目都
-			// 直接 return false。只因为补空扫描没问只在播放那一侧问的源才补的,只补问那几个(lyricsFirstFillOnly)。
+			// 直接 return false。只因为补空扫描没问只在播放那一侧问的插件才补的,只补问那几个(lyricsFirstFillOnly)。
 			enrichInflight[key] = true
 			go retryLyricsUpgradeWith(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs, true,
 				lyricsRescoreOpts{onlySources: lyricsFirstFillOnly(e)})
@@ -1795,14 +1795,15 @@ func needsLyricsFirstFill(e enrichEntry) bool {
 }
 
 // lyricsFirstFillOnly:播放时补空只因为有只在播放那一侧问的源没问过(补空扫描不问它们,名单里缺它们)时,只补问这几个源;
-// 别的理由(退避到期、新开了别的源、时长改了)也成立时返回 nil,全源补一轮。
+// 别的理由(退避到期、新开了别的源、时长改了)也成立时返回 nil,全源补一轮。要别家互证的源(Megalobiz)不单独补问,
+// 也不跟着别的源补问,只在全源那一轮里问(09 章决策 488)。
 func lyricsFirstFillOnly(e enrichEntry) []string {
 	if needsLyricsFirstFillFor(e, true) || !needsLyricsFirstFillFor(e, false) {
 		return nil
 	}
 	var out []string
 	for _, s := range enabledNetworkLyricSources() {
-		if onDemandOnlyLyricSource(s) && (!slices.Contains(e.LyricsSourcesEnabled, s) || pluginMajorChanged(e.LyricsPluginMajors, s)) {
+		if onDemandOnlyLyricSource(s) && !lyricProviders().sourceRequiresPeerConsensus(s) && (!slices.Contains(e.LyricsSourcesEnabled, s) || pluginMajorChanged(e.LyricsPluginMajors, s)) {
 			out = append(out, s)
 		}
 	}
