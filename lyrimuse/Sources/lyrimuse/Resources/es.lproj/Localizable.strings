@@ -227,6 +227,8 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse lee la posición de reproducción de LX Music y ajusta su volumen mediante esta API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse necesita enviar Apple Events a reproductores y navegadores para leer la canción en reproducción y mostrar la letra sincronizada.";
 "MV" = "Videoclip";
+"Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde";
+"Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "La API de Megalobiz devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior";
 "MusicBrainz 中文名" = "Nombre chino en MusicBrainz";
 "MusicBrainz 别名" = "Alias en MusicBrainz";
 "MusicBrainz 录音 ID 一致" = "Misma grabación de MusicBrainz";
@@ -2544,6 +2546,7 @@
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Usa el vídeo en bucle de la canción en Spotify como fondo; solo para canciones que hayas reproducido en Spotify";
 "由你添加的脚本「%@」提供" = "Obtenida por «%@», un script que añadiste";
 "由副行决定" = "Según la segunda línea";
+"由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" = "Subida por usuarios y ninguna otra fuente de letras tiene el mismo texto. Estas letras suelen ser traducciones, romanizaciones o la letra de otra canción";
 "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Generada automáticamente por reconocimiento de voz y ninguna otra fuente de letras tiene el mismo texto. Suele ocurrir cuando a una pieza instrumental se le asigna la letra de otra canción";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "El formulario solo necesita el nombre de la aplicación; deja lo demás en blanco. Al enviarlo, la página muestra tu API Key y tu Shared Secret. El secreto solo se muestra una vez y no se puede recuperar después; si lo pierdes, crea una aplicación nueva";
 "画帧" = "Renderizado";
@@ -2696,6 +2699,7 @@
 "缩小悬浮歌词字号" = "Reducir tamaño de la letra flotante";
 "缺少用户名" = "Falta el nombre de usuario";
 "缺少用户名，无法生成听歌报告" = "Falta el nombre de usuario: no se pueden generar los resúmenes de escucha";
+"网友上传的歌词，无其他源印证" = "Letra subida por usuarios, sin confirmación de otras fuentes";
 "网友上传的逐行歌词站" = "Sitio de letras por línea subidas por usuarios";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music o QQ Music tiene esta canción, pero aún sin letra, algo habitual en estrenos. Volver a buscar coincidencias servirá de poco; busca letras o vuelve a intentarlo más tarde";

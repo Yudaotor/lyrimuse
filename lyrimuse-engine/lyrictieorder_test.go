@@ -112,14 +112,14 @@ func TestMergeLyricCandidateRoundsKeepsTieOrder(t *testing.T) {
 
 // 运行时登记的来源同分时排在别的内置联网源和本机来源之后、垫底的 AMLL 之前,它们之间照登记的先后;过一遍合并
 // (另一轮为空)先后不变。导入库自带加分排最前,不在同分的那一段里。各来源交的歌词互不相同:交同一份的话内置来源互相
-// 印证、各拿共识分,运行时登记的来源拿不到,就不同分了。
+// 印证、各拿共识分,运行时登记的来源拿不到,就不同分了。要别家互证的来源(RequiresPeerConsensus)在这里判废,也不在那一段里。
 func TestDynamicSourcesTieBreakBeforeBottomBuiltin(t *testing.T) {
 	useDynamicLyricProviders(t, newDynamicStub("dyn:tie-a", nil), newDynamicStub("dyn:tie-b", nil))
 	raw := tieOrderRaw(slices.Concat(lyricCandidateTieOrder, []string{"dyn:tie-a", "dyn:tie-b"}), tieOrderUnrelatedLRC)
 	bottom := len(lyricCandidateTieOrder) - 1
 	var want []string
 	for _, s := range slices.Concat(lyricCandidateTieOrder[:bottom], []string{"dyn:tie-a", "dyn:tie-b"}, lyricCandidateTieOrder[bottom:]) {
-		if s != importLyricsSource {
+		if s != importLyricsSource && !lyricProviders().sourceRequiresPeerConsensus(s) {
 			want = append(want, s)
 		}
 	}
@@ -130,7 +130,7 @@ func TestDynamicSourcesTieBreakBeforeBottomBuiltin(t *testing.T) {
 	tied := func(results []scoredLyricCandidateResult) []string {
 		var got []string
 		for _, r := range results {
-			if r.Source == importLyricsSource {
+			if r.Source == importLyricsSource || lyricProviders().sourceRequiresPeerConsensus(r.Source) {
 				continue
 			}
 			if r.Score != ranked[1].Score {

@@ -112,6 +112,12 @@ enum LyricSourceFailureReason {
         case "genie_endpoint_changed":
             // 搜索或取词答了 200、内容对不上我们认识的形状(App 端接口),要跟着改引擎 genie.go 才好,不是这首没词。
             return L10n.t("Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
+        case "megalobiz_rejected":
+            // Megalobiz 的搜索或取词回了 401 / 403 / 451,或 200 却是空应答体、网页(人机验证页),之后任何一次正常答了引擎就清掉(引擎 megalobizReportRejected)。
+            return L10n.t("Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复")
+        case "megalobiz_endpoint_changed":
+            // 搜索或取词答了 200、内容对不上我们认识的形状(公开接口),要跟着改引擎 megalobiz.go 才好,不是这首没词。
+            return L10n.t("Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复")
         // 下面四个是传输层通用代码(引擎侧 sourcebreaker.go 最后一节的
         // classifyLyricSourceTransportFailure + searchcli.go 派生的 upstream_unreachable),任何源都
         // 可能出现,含义是"这一轮该源一个 HTTP 响应都没拿到 / 根本没法查"——跟"曲库里确实

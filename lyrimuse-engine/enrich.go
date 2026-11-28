@@ -5412,6 +5412,7 @@ func mergeLyricCandidateRounds(artist, title, album string, durationSecs float64
 	// 的注释。变体轮合并出来的这批候选一样要过这道闸,不然同一首歌走没走变体轮,判定标准会不一致。
 	// 时间轴平移扣分同理,且排在它前面(见 applyTimelineOffsetPenalty)。
 	applyPeerNoLyricsYield(reg, out)
+	applyPeerConsensusRequirement(reg, out)
 	applySourceDurationNearMissPenalty(reg, out, durationSecs)
 	applyTimelineOffsetPenalty(reg, out, durationSecs)
 	applyHandTypedTimelinePenalty(reg, out)
@@ -5713,6 +5714,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 	// instrumentalMarker(Score:-1)不受影响,函数内部本来就跳过负分。
 	// 时间轴整体平移的扣分排在它前面:那一步要看的是扣完之后谁赢(见 applyTimelineOffsetPenalty)。
 	applyPeerNoLyricsYield(reg, results)
+	applyPeerConsensusRequirement(reg, results)
 	applySourceDurationNearMissPenalty(reg, results, durationSecs)
 	applyTimelineOffsetPenalty(reg, results, durationSecs)
 	applyHandTypedTimelinePenalty(reg, results)

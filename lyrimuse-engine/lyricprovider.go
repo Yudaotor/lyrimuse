@@ -442,7 +442,10 @@ type ProviderDescriptor struct {
 	// YieldsToPeerNoLyrics:这一轮别家明说这首是纯音乐或没有歌词、它的候选又没有别家正文互证时判废(applyPeerNoLyricsYield)。
 	// 给曲库里常有人在纯音乐上填词、贴别的歌的词的源。
 	YieldsToPeerNoLyrics bool
-	ISRCLookup           ISRCLookupMode
+	// RequiresPeerConsensus:它的候选没有别家正文互证就判废(applyPeerConsensusRequirement),别家都没有词时也不当选。给上传的词里
+	// 常混着译文、罗马字、别的歌的词的源。
+	RequiresPeerConsensus bool
+	ISRCLookup            ISRCLookupMode
 	// ISRCAuthority:它报的 ISRC 可以当这条录音的记下来(recordingISRCsFromScored)。
 	ISRCAuthority bool
 	// PageURL:核对这份歌词在源网站上的页面地址(verifiedLyricSourcePageURL),nil = 不链回。
@@ -839,6 +842,12 @@ func (r *lyricProviderRegistry) sourceTimelineHandTyped(source string) bool {
 func (r *lyricProviderRegistry) sourceYieldsToPeerNoLyrics(source string) bool {
 	d := r.descriptor(source)
 	return d != nil && d.YieldsToPeerNoLyrics
+}
+
+// sourceRequiresPeerConsensus:source 的候选要有别家正文互证才能用(描述符的 RequiresPeerConsensus)。没登记的名字不要求。
+func (r *lyricProviderRegistry) sourceRequiresPeerConsensus(source string) bool {
+	d := r.descriptor(source)
+	return d != nil && d.RequiresPeerConsensus
 }
 
 // lyricSourceKindIs:name 这一路登记的是不是 kind 这一类。没登记的名字一律不是。播放器本机(providerKindPlayerLocal)和导入库

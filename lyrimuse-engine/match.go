@@ -837,6 +837,9 @@ const (
 	// scoreRejectPeersSayNoLyrics:描述符带 YieldsToPeerNoLyrics 的源交的候选,这一轮别家明说这首是纯音乐或没有歌词,它又没有别家
 	// 正文互证(applyPeerNoLyricsYield)。见 09 章决策 481。
 	scoreRejectPeersSayNoLyrics = "rejectPeersSayNoLyrics"
+	// scoreRejectNoPeerConsensus:描述符带 RequiresPeerConsensus 的源交的候选,这一轮没有别家正文跟它一致
+	// (applyPeerConsensusRequirement)。见 09 章决策 487。
+	scoreRejectNoPeerConsensus = "rejectNoPeerConsensus"
 )
 
 // nativeLyricSources 是「**这一刻正在播的那个播放器**自家的歌词源」("qq"/"netease"/

@@ -58,7 +58,7 @@ func TestMegalobizSongTitle(t *testing.T) {
 		// 方括号里没有点号的不是下载站标记。
 		{"[Live] Song", "X", "[Live] Song", "[Live] Song", "X"},
 	} {
-		title, artist := megalobizSongTitle(c.raw, c.artist, c.local)
+		title, artist := megalobizSongTitle(c.raw, c.artist, c.local, "")
 		if title != c.wantTitle || artist != c.wantArtist {
 			t.Errorf("megalobizSongTitle(%q,%q,%q) = %q,%q 期望 %q,%q", c.raw, c.artist, c.local, title, artist, c.wantTitle, c.wantArtist)
 		}
@@ -105,23 +105,23 @@ func TestMegalobizCandidateScoreGates(t *testing.T) {
 }
 
 func TestMegalobizBuildLRC(t *testing.T) {
-	got := megalobizBuildLRC(megalobizLRCBody{Lines: []megalobizLine{
+	got, dropped := megalobizBuildLRC(megalobizLRCBody{Lines: []megalobizLine{
 		{TimeMs: 1000, Text: " a "}, {TimeMs: 2500, Text: ""}, {TimeMs: 2000, Text: "倒退的丢掉"}, {TimeMs: 3000, Text: "b"},
 	}})
-	if got != "[00:01.00]a\n[00:02.50]\n[00:03.00]b\n" {
-		t.Errorf("lines 拼 LRC: %q", got)
+	if got != "[00:01.00]a\n[00:02.50]\n[00:03.00]b\n" || dropped != 1 {
+		t.Errorf("lines 拼 LRC: %q 丢 %d 句", got, dropped)
 	}
-	got = megalobizBuildLRC(megalobizLRCBody{LRC: "[ar:X]\r\n[ti:Y]\r\n[length:03:10.69]\r\n[re:Megalobiz]\r\n[00:05.07]Eh\r\n[00:06.92]Tu\r\n"})
+	got, _ = megalobizBuildLRC(megalobizLRCBody{LRC: "[ar:X]\r\n[ti:Y]\r\n[length:03:10.69]\r\n[re:Megalobiz]\r\n[00:05.07]Eh\r\n[00:06.92]Tu\r\n"})
 	if got != "[00:05.07]Eh\n[00:06.92]Tu\n" {
 		t.Errorf("lines 空时退回 lrc 全文、去掉标签行: %q", got)
 	}
-	got = megalobizBuildLRC(megalobizLRCBody{Lines: []megalobizLine{
+	got, _ = megalobizBuildLRC(megalobizLRCBody{Lines: []megalobizLine{
 		{TimeMs: 1000, Text: "a"}, {TimeMs: 2000, Text: "====="}, {TimeMs: 3000, Text: " ~ "}, {TimeMs: 4000, Text: "b!"}, {TimeMs: 5000, Text: "1"},
 	}})
 	if got != "[00:01.00]a\n[00:02.00]\n[00:03.00]\n[00:04.00]b!\n[00:05.00]1\n" {
 		t.Errorf("装饰行只留时间戳: %q", got)
 	}
-	got = megalobizBuildLRC(megalobizLRCBody{LRC: "[00:05.07]Eh\n[00:06.00]=====\n[00:06.92]Tu\n"})
+	got, _ = megalobizBuildLRC(megalobizLRCBody{LRC: "[00:05.07]Eh\n[00:06.00]=====\n[00:06.92]Tu\n"})
 	if got != "[00:05.07]Eh\n[00:06.00]\n[00:06.92]Tu\n" {
 		t.Errorf("lrc 全文里的装饰行同样只留时间戳: %q", got)
 	}
@@ -635,14 +635,12 @@ func assertWrittenWithLyricsSource(t *testing.T, field string) {
 	}
 }
 
-// 组装候选:页地址透传到结果的 SourceURL,不参与打分。
+// 组装候选:页地址透传到结果的 SourceURL,不参与打分。另带一家正文一致的(没有互证的 Megalobiz 候选判废,见 TestMegalobizRequiresPeerConsensus)。
 func TestRankLyricSourceResultsMegalobiz(t *testing.T) {
-	var lrc strings.Builder
-	for i := 0; i < 20; i++ {
-		lrc.WriteString(formatLRCStamp((10+i*10)*1000) + "Line " + string(rune('A'+i)) + "\n")
-	}
-	raw := map[string]lyricSourceResult{"megalobiz": {source: "megalobiz", lyr: lrc.String(), srcDur: 220, matchTitle: "Song", matchArtist: "Artist",
-		sourceURL: "https://megalobiz.com/lrc/1/song"}}
+	lrc := peerNoLyricsTestLRC("Line", 0)
+	raw := map[string]lyricSourceResult{"megalobiz": {source: "megalobiz", lyr: lrc, srcDur: 220, matchTitle: "Song", matchArtist: "Artist",
+		sourceURL: "https://megalobiz.com/lrc/1/song"},
+		"lrclib": {lyr: peerNoLyricsTestLRC("Line", 300), srcDur: 220, matchTitle: "Song", matchArtist: "Artist"}}
 	var got *scoredLyricCandidateResult
 	for _, c := range rankLyricSourceResults("Artist", "Song", "", 220, raw) {
 		if c.Source == "megalobiz" {
@@ -652,7 +650,7 @@ func TestRankLyricSourceResultsMegalobiz(t *testing.T) {
 	if got == nil || got.SourceURL != "https://megalobiz.com/lrc/1/song" || got.Score < 0 || got.HasWordTiming {
 		t.Fatalf("megalobiz 候选: %+v", got)
 	}
-	raw["megalobiz"] = lyricSourceResult{source: "megalobiz", lyr: lrc.String(), srcDur: 220, matchTitle: "Song", matchArtist: "Artist"}
+	raw["megalobiz"] = lyricSourceResult{source: "megalobiz", lyr: lrc, srcDur: 220, matchTitle: "Song", matchArtist: "Artist"}
 	for _, c := range rankLyricSourceResults("Artist", "Song", "", 220, raw) {
 		if c.Source == "megalobiz" && c.Score != got.Score {
 			t.Errorf("页地址不参与打分: %d vs %d", c.Score, got.Score)
@@ -770,7 +768,8 @@ func TestLyricsRescoreOptsMergedSources(t *testing.T) {
 }
 
 // 补空扫描不问 Megalobiz,条目里「开过的源」缺它;播到这首没词的歌时只补问 Megalobiz,不把别的源全重搜一遍。
-// 补问那一轮只改 Megalobiz 的账、不算一次补空;什么都没给出时留着上一次全源那轮的决策记录。
+// 补问那一轮只改 Megalobiz 的账、不算一次补空;什么都没给出时留着上一次全源那轮的决策记录。这一轮只有它一家,它交的词没有别家
+// 互证,判废、不换上(RequiresPeerConsensus)。
 func TestMegalobizFirstFillOnlyAsksMissingOnDemandSource(t *testing.T) {
 	deezerCalls := 0
 	setupRescoreTest(t, []string{"deezer", "megalobiz"}, func(context.Context) { deezerCalls++ })
@@ -818,11 +817,11 @@ func TestMegalobizFirstFillOnlyAsksMissingOnDemandSource(t *testing.T) {
 	if deezerCalls != 0 {
 		t.Errorf("别的源不重搜: deezer 问了 %d 次", deezerCalls)
 	}
-	if e.LyricsSource != "megalobiz" || e.LyricsSourceURL != "https://megalobiz.com/lrc/5/fill-song" || e.Lyrics.IsZero() {
-		t.Errorf("Megalobiz 给出的词换上: %q %q", e.LyricsSource, e.LyricsSourceURL)
+	if e.LyricsSource != "" || !e.Lyrics.IsZero() || e.LyricsDecision != prevDecision {
+		t.Errorf("Megalobiz 一家孤证的词不换上: %q %q", e.LyricsSource, e.LyricsSourceURL)
 	}
 	if !slices.Equal(e.LyricsSourcesEnabled, []string{"deezer", "megalobiz"}) || !slices.Contains(e.LyricsSourcesSeen, "deezer") ||
-		!slices.Contains(e.LyricsSourcesSeen, "megalobiz") || !slices.Contains(e.LyricsSourcesResponded, "deezer") {
+		!slices.Contains(e.LyricsSourcesResponded, "deezer") || !slices.Contains(e.LyricsSourcesResponded, "megalobiz") {
 		t.Errorf("只改 Megalobiz 的账: enabled=%v seen=%v responded=%v", e.LyricsSourcesEnabled, e.LyricsSourcesSeen, e.LyricsSourcesResponded)
 	}
 	if e.LyricsFillCount != 1 {

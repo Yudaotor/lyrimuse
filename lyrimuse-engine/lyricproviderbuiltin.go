@@ -226,7 +226,9 @@ func builtinLyricProviderList() []LyricProvider {
 		HostRates:    map[string]hostRate{"api.megalobiz.com": {perSec: 0.4, burst: 6, reserve: 2}},
 		HourlyBudget: megalobizHourlyBudget, DayQuotaReserve: megalobizDayQuotaReserve, ProxyFallback: true,
 		ParenBackground: true, PageURL: megalobizPageURL, HandTypedTimeline: true,
-		Assembly: &CandidateAssembly{Reads: fieldSourceDuration | fieldSourceURL},
+		// 上传的词里常混着译文、罗马字、翻唱、别的歌的词,没有别家互证的几乎全错(09 章决策 487)。
+		RequiresPeerConsensus: true,
+		Assembly:              &CandidateAssembly{Reads: fieldSourceDuration | fieldSourceURL},
 	}, 0)})
 
 	r.implement(kkboxLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{

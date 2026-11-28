@@ -340331,6 +340331,410 @@
           }
         }
       }
+    },
+    "Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz a refusé la requête (limitation de débit ou blocage de votre région, probablement). Le morceau a sans doute des paroles ; réessayer plus tard suffit généralement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz ने अनुरोध अस्वीकार कर दिया (शायद रेट-लिमिट या आपका क्षेत्र ब्लॉक है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं; आम तौर पर बाद में दोबारा कोशिश करने पर ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobizがリクエストを拒否しました（レート制限または地域のブロックの可能性があります）。この曲に歌詞がないわけではありません。しばらくしてから再試行すると通常は回復します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz가 요청을 거부했습니다(요청 제한 또는 지역 차단일 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 잠시 후 다시 시도하면 대개 복구됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Megalobiz recusou a solicitação (talvez por limite de solicitações ou bloqueio da sua região). Isso não significa que a música não tenha letra; tentar de novo mais tarde costuma resolver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz отклонил запрос (возможно, ограничение частоты или блокировка вашего региона). Это не значит, что у песни нет текста; обычно помогает повторить попытку позже"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz ปฏิเสธคำขอ (อาจถูกจำกัดอัตราหรือภูมิภาคของคุณถูกบล็อก) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง ลองใหม่ภายหลังมักจะใช้ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz isteği reddetti (hız sınırlaması veya bölgenizin engellenmesi olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; daha sonra yeniden denemek genellikle işe yarar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz відхилив запит (можливо, обмеження частоти або блокування вашого регіону). Це не означає, що пісня не має тексту; зазвичай допомагає повторити спробу пізніше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz 拒絕了請求（可能被限流或所在地區被攔截），並非這首歌曲無歌詞，稍後重試通常可恢復"
+          }
+        }
+      }
+    },
+    "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die API von Megalobiz hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API de Megalobiz devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API de Megalobiz a renvoyé un contenu non reconnu (l’API a peut-être changé). Le morceau a sans doute des paroles ; une mise à jour corrige généralement le problème"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz के API ने ऐसा कॉन्टेंट लौटाया जिसे पहचाना नहीं जा सका (शायद API बदल गया है)। इसका मतलब यह नहीं कि गीत के बोल नहीं हैं। आमतौर पर बाद के अपडेट में ठीक हो जाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API di Megalobiz ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MegalobizのAPIが認識できない内容を返しました（APIが変更された可能性があります）。この曲に歌詞がないわけではありません。通常は今後のアップデートで修正されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz의 API가 인식할 수 없는 내용을 반환했습니다(API가 변경되었을 수 있음). 이 노래에 가사가 없다는 뜻은 아니며 대개 이후 업데이트에서 수정됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API do Megalobiz retornou conteúdo não reconhecido (a API pode ter mudado). Isso não significa que a música não tenha letra; uma atualização futura costuma corrigir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Megalobiz вернул нераспознанные данные (возможно, API изменился). Это не значит, что у песни нет текста; обычно это исправляется в следующей версии"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API ของ Megalobiz ส่งเนื้อหาที่ไม่รู้จักกลับมา (API อาจเปลี่ยนไป) ไม่ได้หมายความว่าเพลงนี้ไม่มีเนื้อเพลง มักจะแก้ไขได้ในเวอร์ชั่นถัดไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz’in API’si tanınmayan bir içerik döndürdü (API değişmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez; genellikle sonraki bir güncellemede düzeltilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Megalobiz повернув нерозпізнаний вміст (можливо, API змінився). Це не означає, що пісня не має тексту; зазвичай це виправляється в наступній версії"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API của Megalobiz trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megalobiz 的介面傳回了無法識別的內容（介面可能已變更），並非這首歌曲無歌詞，通常將在後續版本中修復"
+          }
+        }
+      }
+    },
+    "网友上传的歌词，无其他源印证" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Nutzern hochgeladener Text, von keiner anderen Quelle bestätigt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User-uploaded lyrics, not confirmed by other sources"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra subida por usuarios, sin confirmación de otras fuentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paroles envoyées par des utilisateurs, non confirmées par d’autres sources"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपयोगकर्ताओं के अपलोड किए बोल, किसी दूसरे स्रोत से पुष्टि नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo caricato dagli utenti, non confermato da altre fonti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザー投稿の歌詞で、ほかのソースで裏付けられていません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자가 올린 가사로, 다른 소스에서 확인되지 않았습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letra enviada por usuários, sem confirmação de outras fontes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст загружен пользователями и не подтверждён другими источниками"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เนื้อเพลงที่ผู้ใช้อัปโหลด ไม่มีแหล่งอื่นยืนยัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanıcıların yüklediği sözler, başka kaynaklarca doğrulanmadı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Текст завантажено користувачами, інші джерела його не підтверджують"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lời do người dùng tải lên, không có nguồn khác xác nhận"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网友上传的歌词，无其他源印证"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "網友上傳的歌詞，無其他來源印證"
+          }
+        }
+      }
+    },
+    "由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Nutzern hochgeladen, und keine andere Liedtextquelle hat denselben Text. Solche Texte sind oft Übersetzungen, Umschriften oder der Text eines anderen Songs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploaded by users, and no other lyric source has the same text. Such uploads are often translations, romanizations or another song’s lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subida por usuarios y ninguna otra fuente de letras tiene el mismo texto. Estas letras suelen ser traducciones, romanizaciones o la letra de otra canción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyées par des utilisateurs, et aucune autre source de paroles n’a le même texte. Ce sont souvent des traductions, des romanisations ou les paroles d’une autre chanson"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उपयोगकर्ताओं के अपलोड किए बोल, और किसी दूसरे बोल स्रोत में यही सामग्री नहीं है। ऐसे बोल अक्सर अनुवाद, रोमन लिपि में लिखे बोल या किसी दूसरे गाने के बोल होते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricato dagli utenti e nessun’altra fonte di testi ha lo stesso contenuto. Spesso si tratta di traduzioni, traslitterazioni o del testo di un’altra canzone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザーが投稿した歌詞で、同じ内容を収録している歌詞ソースがほかにありません。この種の歌詞は翻訳、ローマ字表記、または別の曲の歌詞であることがよくあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자가 올린 가사이며, 같은 내용을 수록한 다른 가사 소스가 없습니다. 이런 가사는 번역, 로마자 표기 또는 다른 곡의 가사인 경우가 많습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviada por usuários, e nenhuma outra fonte de letras tem o mesmo texto. Essas letras costumam ser traduções, romanizações ou a letra de outra música"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загружен пользователями, и ни в одном другом источнике текстов нет такого же текста. Такие тексты часто оказываются переводом, транслитерацией или текстом другой песни"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ผู้ใช้อัปโหลด และไม่มีแหล่งเนื้อเพลงอื่นที่มีเนื้อหาเดียวกัน เนื้อเพลงแบบนี้มักเป็นคำแปล คำอ่านอักษรโรมัน หรือเนื้อเพลงของเพลงอื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanıcılar tarafından yüklendi ve başka hiçbir şarkı sözü kaynağında aynı metin yok. Bu tür sözler çoğu zaman çeviri, Latin harfli okunuş ya da başka bir şarkının sözleridir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажено користувачами, і жодне інше джерело текстів не має такого самого тексту. Такі тексти часто є перекладом, транслітерацією або текстом іншої пісні"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do người dùng tải lên và không có nguồn lời bài hát nào khác có cùng nội dung. Loại lời này thường là bản dịch, phiên âm La-tinh hoặc lời của bài khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由網友上傳，且沒有其他歌詞來源收錄相同內容，這類歌詞常是譯文、羅馬拼音或其他歌曲的歌詞"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

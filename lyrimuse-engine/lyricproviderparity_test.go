@@ -592,7 +592,7 @@ func TestMigratedLyricSourcesAreWiredThroughProviders(t *testing.T) {
 
 // migratedLyricSources:LRCLIB 之后迁到 LyricProvider 上的源,和各自 Resolve 里调入口函数的那一行。
 var migratedLyricSources = []struct{ name, file, entry, call string }{
-	{lyricSourceMegalobiz, "megalobiz.go", "megalobizLyric", "megalobizLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)"},
+	{lyricSourceMegalobiz, "megalobiz.go", "megalobizLyric", "megalobizLyric(megalobizOutboundContext(ctx), q.Artist, q.SourceTitle, q.Album, q.DurationSecs)"},
 	{lyricSourceVibe, "vibe.go", "vibeLyric", "vibeLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)"},
 	{lyricSourceGenie, "genie.go", "genieLyric", "genieLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)"},
 	{lyricSourcePetitLyrics, "petitlyrics.go", "petitLyric", "petitLyric(ctx, q.Artist, q.SourceTitle, q.Album, q.DurationSecs)"},

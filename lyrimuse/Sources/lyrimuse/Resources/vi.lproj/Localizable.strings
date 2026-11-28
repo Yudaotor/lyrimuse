@@ -199,6 +199,8 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse đọc vị trí phát của LX Music và chỉnh âm lượng qua API này";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse cần đọc bài hát đang phát trong trình phát và trình duyệt để hiển thị lời đồng bộ.";
 "MV" = "Video nhạc";
+"Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
+"Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của Megalobiz trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "MusicBrainz 中文名" = "Tên tiếng Trung trên MusicBrainz";
 "MusicBrainz 别名" = "Tên khác trên MusicBrainz";
 "MusicBrainz 录音 ID 一致" = "Cùng ID bản thu MusicBrainz";
@@ -2450,6 +2452,7 @@
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Dùng video lặp của bài trên Spotify làm nền; chỉ với bài bạn đã phát trong Spotify";
 "由你添加的脚本「%@」提供" = "Được lấy bởi tập lệnh “%@” do bạn thêm";
 "由副行决定" = "Theo dòng phụ";
+"由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" = "Do người dùng tải lên và không có nguồn lời bài hát nào khác có cùng nội dung. Loại lời này thường là bản dịch, phiên âm La-tinh hoặc lời của bài khác";
 "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Do nhận dạng giọng nói tự động tạo và không có nguồn lời bài hát nào khác có cùng nội dung. Thường gặp khi bản nhạc không lời bị gán lời của bài khác";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "Trang đăng ký chỉ cần điền “Application name”, các mục khác để trống. Sau khi gửi, trang sẽ hiện API Key và Shared Secret; Secret chỉ hiện một lần và không lấy lại được, nếu mất hãy tạo ứng dụng mới";
 "画帧" = "Kết xuất";
@@ -2598,6 +2601,7 @@
 "缩小悬浮歌词字号" = "Giảm cỡ Lời nổi";
 "缺少用户名" = "Thiếu tên người dùng";
 "缺少用户名，无法生成听歌报告" = "Thiếu tên người dùng, không thể tạo báo cáo nghe nhạc";
+"网友上传的歌词，无其他源印证" = "Lời do người dùng tải lên, không có nguồn khác xác nhận";
 "网友上传的逐行歌词站" = "Trang lời từng dòng do người dùng tải lên";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music hoặc QQ Music đã có bài hát này nhưng chưa cung cấp lời, thường gặp với bài mới phát hành. Tìm lại ít hiệu quả; hãy tìm lời bài hát hoặc thử lại sau";

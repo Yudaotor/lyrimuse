@@ -21,7 +21,8 @@ func megalobizDorofeevaRaw(t *testing.T) (mgz, am string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return megalobizBuildLRC(body), string(amRaw)
+	mgz, _ = megalobizBuildLRC(body)
+	return mgz, string(amRaw)
 }
 
 func megalobizRanked(t *testing.T, raw map[string]lyricSourceResult) map[string]scoredLyricCandidateResult {

@@ -235,6 +235,8 @@ final class LyricsSearchService {
             case "rejectMachineGenerated": return L10n.t("机器生成的歌词，无其他源印证")
             // 见引擎 match.go 的 scoreRejectPeersSayNoLyrics 头注。
             case "rejectPeersSayNoLyrics": return L10n.t("其他源说这首没有歌词，这份无其他源印证")
+            // 见引擎 match.go 的 scoreRejectNoPeerConsensus 头注。
+            case "rejectNoPeerConsensus": return L10n.t("网友上传的歌词，无其他源印证")
             default: return kind
             }
         }
@@ -290,6 +292,8 @@ final class LyricsSearchService {
                 return L10n.t("由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词")
             case "rejectPeersSayNoLyrics":
                 return L10n.t("其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词")
+            case "rejectNoPeerConsensus":
+                return L10n.t("由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词")
             case "rejectContinuousMix":
                 return L10n.t("当前播放的是 DJ Mix 专辑中的片段（歌名带 [Mixed]，专辑名带 (DJ Mix)）。此类曲目截取自完整演出，前后带有过渡，时长与原版不同，原版歌词的时间轴无法对齐，且暂无歌词源收录混音版的时间轴")
             default: return ""

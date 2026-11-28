@@ -227,6 +227,8 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse reads LX Music’s playback position and adjusts its volume through this API";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse needs to send Apple Events to media players and browsers to read the currently playing track and show synced lyrics.";
 "MV" = "Music Video";
+"Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz rejected the request (possibly rate limiting or a block on your region). This doesn’t mean the song has no lyrics; retrying later usually helps";
+"Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Megalobiz’s API returned unrecognized content (the API may have changed). This doesn’t mean the song has no lyrics; a later update usually fixes it";
 "MusicBrainz 中文名" = "Chinese name on MusicBrainz";
 "MusicBrainz 别名" = "Alias on MusicBrainz";
 "MusicBrainz 录音 ID 一致" = "Same MusicBrainz recording";
@@ -2544,6 +2546,7 @@
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Uses the song’s looping Spotify video as the background; only for songs you’ve played in Spotify";
 "由你添加的脚本「%@」提供" = "Fetched by “%@”, a script you added";
 "由副行决定" = "Set by Second Line";
+"由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" = "Uploaded by users, and no other lyric source has the same text. Such uploads are often translations, romanizations or another song’s lyrics";
 "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Generated automatically by speech recognition, and no other lyric source has the same text. This often happens when an instrumental gets another song’s lyrics";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "The form only needs an application name; leave everything else blank. After you submit it, the page shows your API Key and Shared Secret. The secret is shown only once and can’t be retrieved later; if you lose it, create a new application";
 "画帧" = "Rendered";
@@ -2696,6 +2699,7 @@
 "缩小悬浮歌词字号" = "Decrease Floating Lyrics Font Size";
 "缺少用户名" = "Username missing";
 "缺少用户名，无法生成听歌报告" = "Username missing — listening digests can’t run";
+"网友上传的歌词，无其他源印证" = "User-uploaded lyrics, not confirmed by other sources";
 "网友上传的逐行歌词站" = "Line-synced lyrics site uploaded by users";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music or QQ Music lists this song but has no lyrics for it yet, which is common for new releases. Re-matching is unlikely to help; search for lyrics or try again later";

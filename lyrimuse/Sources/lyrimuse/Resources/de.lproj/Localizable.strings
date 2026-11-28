@@ -227,6 +227,8 @@
 "Lyrimuse 通过此接口读取洛雪音乐的播放进度并调节其音量" = "Lyrimuse liest über diese API die Wiedergabeposition von LX Music und regelt seine Lautstärke";
 "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。" = "Lyrimuse muss Apple Events an Medienplayer und Browser senden, um den aktuellen Titel zu lesen und synchronen Liedtext anzuzeigen.";
 "MV" = "Musikvideo";
+"Megalobiz 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Megalobiz hat die Anfrage abgelehnt (vermutlich Drosselung oder eine Sperre deiner Region). Das heißt nicht, dass der Titel keinen Text hat; später erneut versuchen hilft meist";
+"Megalobiz 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "Die API von Megalobiz hat unbekannte Daten geliefert (die API hat sich vielleicht geändert). Das heißt nicht, dass der Titel keinen Text hat; ein späteres Update behebt das meist";
 "MusicBrainz 中文名" = "Chinesischer Name bei MusicBrainz";
 "MusicBrainz 别名" = "Alias bei MusicBrainz";
 "MusicBrainz 录音 ID 一致" = "Gleiche MusicBrainz-Aufnahme";
@@ -2544,6 +2546,7 @@
 "用这首歌在 Spotify 上的循环短片当背景；仅限在 Spotify 中放过的歌曲" = "Nutzt das Endlosvideo des Titels auf Spotify als Hintergrund; nur für Titel, die du in Spotify abgespielt hast";
 "由你添加的脚本「%@」提供" = "Geladen von „%@“, einem von dir hinzugefügten Skript";
 "由副行决定" = "Durch Zweitzeile bestimmt";
+"由网友上传，且没有其他歌词源收录相同内容，这类歌词常是译文、罗马音或其他歌曲的歌词" = "Von Nutzern hochgeladen, und keine andere Liedtextquelle hat denselben Text. Solche Texte sind oft Übersetzungen, Umschriften oder der Text eines anderen Songs";
 "由语音识别自动生成，且没有其他歌词源收录相同内容，常见于纯音乐被配上其他歌曲的歌词" = "Automatisch per Spracherkennung erzeugt, und keine andere Liedtextquelle hat denselben Text. Das kommt oft vor, wenn ein Instrumentalstück den Text eines anderen Songs bekommt";
 "申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用" = "Das Formular braucht nur einen Anwendungsnamen; lass alles andere leer. Nach dem Absenden zeigt die Seite deinen API Key und dein Shared Secret. Das Secret erscheint nur einmal und lässt sich später nicht abrufen; verlierst du es, erstelle eine neue Anwendung";
 "画帧" = "Gerendert";
@@ -2696,6 +2699,7 @@
 "缩小悬浮歌词字号" = "Schwebenden Text verkleinern";
 "缺少用户名" = "Benutzername fehlt";
 "缺少用户名，无法生成听歌报告" = "Benutzername fehlt – Hörrückblicke können nicht erstellt werden";
+"网友上传的歌词，无其他源印证" = "Von Nutzern hochgeladener Text, von keiner anderen Quelle bestätigt";
 "网友上传的逐行歌词站" = "Seite mit zeilenweisen Liedtexten von Nutzern";
 "网易云音乐" = "NetEase Cloud Music";
 "网易云音乐或 QQ 音乐已收录这首歌曲，但尚未提供歌词，常见于新发行的歌曲。重新匹配效果有限，可搜索候选歌词或稍后重试" = "NetEase Cloud Music oder QQ Music führt diesen Titel, hat aber noch keinen Liedtext dafür – häufig bei Neuerscheinungen. Neu zuordnen hilft hier kaum; suche nach Liedtexten oder versuche es später erneut";
