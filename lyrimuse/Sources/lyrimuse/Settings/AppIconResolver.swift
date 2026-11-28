@@ -27,8 +27,15 @@ enum AppIconResolver {
     ///
     /// 空字符串(比如 `PlaybackPlayer.auto` 没有唯一固定的目标 App)直接返回 nil,
     /// 不去问 NSWorkspace——那样问到的是"哪个 App 声明了处理空 bundle id",没有意义。
+    ///
+    /// Serato DJ 的键(本体的 bundle id、带版本的 `SeratoEdition.iconKey`)按 Lite / Pro 各自的 .app 取,不按 bundle id 问:
+    /// 两版同一个 bundle id,问到哪一个不定。
     nonisolated static func loadInstalledIcon(bundleID: String) -> NSImage? {
-        guard !bundleID.isEmpty, let url = PlayerBundleAliases.applicationURL(forBundleID: bundleID) else { return nil }
+        guard !bundleID.isEmpty else { return nil }
+        let resolved = SeratoEdition.handles(iconKey: bundleID)
+            ? SeratoEdition.applicationURL(iconKey: bundleID, installed: SeratoEdition.installedApplications())
+            : PlayerBundleAliases.applicationURL(forBundleID: bundleID)
+        guard let url = resolved else { return nil }
         return fullBleedLegacyIcon(appURL: url).map(fittedToIconGrid)
             ?? rasterizedRepresentations(of: NSWorkspace.shared.icon(forFile: url.path), maxPixels: 256)
     }

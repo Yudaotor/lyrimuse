@@ -709,6 +709,41 @@ func runSeratoTests() {
                     "Serato 控制: 顶替时交给它(读数叠在 Audirvana 之后、洛雪之前);切歌间隙保持着别家照回退目标")
     }
 
+    // ---- Lite / Pro 两版:图标与名字挑哪一版 ----
+    do {
+        typealias E = SeratoEdition
+        expectEqual([E(executable: "Serato DJ Pro"), E(executable: "Serato DJ Lite"), E(executable: "crashpad_handler"),
+                     E(executable: "Serato DJ"), E(executable: nil)], [.pro, .lite, nil, nil, nil],
+                    "Serato 两版: 按可执行文件名认,别的进程名、空的认不出")
+        expectEqual([E.pick(playing: .pro, installed: [.pro, .lite]), E.pick(playing: .lite, installed: [.pro, .lite]),
+                     E.pick(playing: .lite, installed: [.pro])], [.pro, .lite, .lite],
+                    "Serato 两版: 在放时跟在放的那一版(Lite 在放显示 Lite,不被装着的 Pro 盖掉)")
+        expectEqual([E.pick(playing: nil, installed: [.lite, .pro]), E.pick(playing: nil, installed: [.lite]),
+                     E.pick(playing: nil, installed: [.pro]), E.pick(playing: nil, installed: [])], [.pro, .lite, .pro, nil],
+                    "Serato 两版: 不在放时两版都装用 Pro,只装一版用那一版,都没装为 nil(用随包图)")
+        let lite = URL(fileURLWithPath: "/Applications/Serato DJ Lite.app")
+        let pro = URL(fileURLWithPath: "/Applications/Serato DJ Pro.app")
+        let proCopy = URL(fileURLWithPath: "/Volumes/X/Serato DJ Pro.app")
+        let other = URL(fileURLWithPath: "/Applications/Other.app")
+        let executables = [lite: "Serato DJ Lite", pro: "Serato DJ Pro", proCopy: "Serato DJ Pro", other: "Other"]
+        let found = E.editions(of: [lite, pro, proCopy, other]) { executables[$0] }
+        expectEqual(found, [.lite: lite, .pro: pro], "Serato 两版: 按可执行文件名分,同一版几份取先出现的,认不出的跳过")
+        let bundle = PlaybackPlayer.seratoDJ.bundleIdentifier
+        expectEqual([E.applicationURL(iconKey: bundle, installed: [.lite: lite, .pro: pro]),
+                     E.applicationURL(iconKey: bundle, installed: [.lite: lite]),
+                     E.applicationURL(iconKey: bundle, installed: [:])], [pro, lite, nil],
+                    "Serato 两版: 不带版本的图标键按不在放的规则取 .app(LaunchServices 先列 Lite 也取 Pro)")
+        expectEqual([E.applicationURL(iconKey: E.pro.iconKey, installed: [.lite: lite, .pro: pro]),
+                     E.applicationURL(iconKey: E.lite.iconKey, installed: [.lite: lite, .pro: pro]),
+                     E.applicationURL(iconKey: E.lite.iconKey, installed: [.pro: pro]),
+                     E.applicationURL(iconKey: bundle + "#Other", installed: [.pro: pro])], [pro, lite, nil, nil],
+                    "Serato 两版: 带版本的图标键取那一版,没装为 nil(不拿另一版顶)")
+        expectEqual([E.handles(iconKey: bundle), E.handles(iconKey: E.pro.iconKey), E.handles(iconKey: "com.apple.Music"),
+                     E.handles(iconKey: bundle + "x")], [true, true, false, false], "Serato 两版: 只管 Serato 的图标键")
+        expectEqual([E.pro.displayName, E.lite.displayName, E.pro.iconKey], ["Serato DJ Pro", "Serato DJ Lite", bundle + "#Serato DJ Pro"],
+                    "Serato 两版: 名字是品牌名,图标键是 bundle id 接可执行文件名")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -749,6 +784,25 @@ func runSeratoTests() {
         expectEqual(sourceHas(code("lyrimuse/PlaybackCoordinator.swift"),
                               "if player == .seratoDJ { return String(format: L10n.t(\"「%@」不接受外部的播放控制\"), player.displayName) }"),
                     true, "Serato 契约: 控制画灰时说它不收控制,不说焦点被占")
+        let coordinator = code("lyrimuse/PlaybackCoordinator.swift")
+        expectEqual(sourceHas(sourceBody("var resolvedPlayerIcon: NSImage? {", in: coordinator),
+                              "AppIconResolver.icon(forBundleID: Self.playingIconKey(BrowserPositionProbe.probeTargetBundleID(forReported: id) ?? id))")
+                        && sourceHas(sourceBody("static func playingIconKey(_ bundleID: String) -> String {", in: coordinator),
+                                     "guard bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier, let edition = SeratoRemote.shared.activeEdition() else {")
+                        && sourceHas(sourceBody("var resolvedPlayerDisplayName: String? {", in: coordinator),
+                                     "if id == PlaybackPlayer.seratoDJ.bundleIdentifier, let edition = SeratoRemote.shared.activeEdition() {\nreturn edition.displayName"),
+                    true, "Serato 两版契约: 在放时的图标、名字跟遥控协议认出的那一版")
+        expectEqual(sourceHas(code("lyrimuse/UI/NotchEarExtras.swift"),
+                              "return LocalPlaybackSource.shared.lastResolvedBundleID.map(PlaybackCoordinator.playingIconKey)"),
+                    true, "Serato 两版契约: 灵动岛左耳的位图缓存按两版分开,换了一版不沿用另一版的图")
+        expectEqual(sourceHas(sourceBody("nonisolated static func loadInstalledIcon(bundleID: String) -> NSImage? {",
+                                         in: code("lyrimuse/Settings/AppIconResolver.swift")),
+                              "let resolved = SeratoEdition.handles(iconKey: bundleID)\n? SeratoEdition.applicationURL(iconKey: bundleID, installed: SeratoEdition.installedApplications())\n: PlayerBundleAliases.applicationURL(forBundleID: bundleID)"),
+                    true, "Serato 两版契约: 取图标按两版各自的 .app,不按 bundle id 问 LaunchServices")
+        expectEqual(sourceHas(sourceBody("public func activeEdition(now: Date = Date()) -> SeratoEdition? {",
+                                         in: code("LyrimuseCore/Local/SeratoRemote.swift")),
+                              "SeratoEdition(executable: Self.active(s.states, now: now).flatMap { s.apps[$0] })"),
+                    true, "Serato 两版契约: 在放的那一版取屏上那条连接配对时认出的可执行文件名")
     }
 }
 

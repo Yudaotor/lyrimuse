@@ -618,6 +618,11 @@ public final class SeratoRemote: @unchecked Sendable {
         return .live(made?.snapshot, filePath: made?.path)
     }
 
+    /// 屏上那一份是哪一版 Serato(配对时按连接认出的可执行文件名);没连着、认不出为 nil。只读内存,主线程上调也行。
+    public func activeEdition(now: Date = Date()) -> SeratoEdition? {
+        box.withLock { s in SeratoEdition(executable: Self.active(s.states, now: now).flatMap { s.apps[$0] }) }
+    }
+
     /// 写进 `debug/state` 的:监听端口、连接数、配对着没有、能不能当真、屏上哪一台、各台的样子。
     public var debugState: [String: Any] {
         let s = box.withLock { $0 }
