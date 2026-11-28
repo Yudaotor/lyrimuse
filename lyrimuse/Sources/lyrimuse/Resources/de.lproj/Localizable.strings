@@ -427,7 +427,7 @@
 "两者同分" = "Beide gleich bewertet";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Beides sind Live-Versionen, aber das Album dieses Treffers gehört zu einem anderen Auftritt (etwa einer anderen Tour), daher passt sein Timing nicht zu dieser Aufnahme";
 "两耳" = "Ohren";
-"两耳显示歌名和歌手，歌词带译文，展开全开" = "Titel und Interpret an den Seiten, Liedtext mit Übersetzung, ausgeklappt alles an";
+"两耳显示歌名和歌手，歌词带下一句，展开全开" = "Titel und Interpret an den Seiten, Liedtext mit nächster Zeile, ausgeklappt alles an";
 "两耳都显示下一句" = "Beide Ohren zeigen die nächste Zeile";
 "两耳都显示当前句" = "Beide Ohren zeigen die aktuelle Zeile";
 "两首探测曲均无响应，该源目前可能不可用" = "Keiner der beiden Testtitel hat geantwortet – diese Quelle ist eventuell nicht verfügbar";

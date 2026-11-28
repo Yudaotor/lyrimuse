@@ -40,8 +40,9 @@ func runNotchPresetTests() {
         expectEqual(NotchStylePreset.BuiltInID.all, builtIns.map(\.id), "预设: 内置 id 表跟四套一致")
         expectEqual(fields(NotchStylePreset.factoryDefault).count, 36, "预设: 管 36 个设置")
         expectEqual(diff(preset("builtin-default")), [:], "预设: 「默认」就是出厂那套")
-        expectEqual(builtIns.map(\.secondaryLine), [.off, .off, .translation, .translation],
-                    "预设: 「默认」「极简」歌词行单行(副行关),「贴顶」「完整」副行译文")
+        expectEqual(builtIns.map(\.secondaryLine), [.off, .off, .translation, .nextLine],
+                    "预设: 「默认」「极简」歌词行单行(副行关),「贴顶」副行译文,「完整」副行下一句")
+        expectEqual(builtIns.map(\.expandedLyricListLines), [5, 3, 3, 5], "预设: 展开多行歌词依次 5 / 3 / 3 / 5 行")
         expectEqual(diff(preset("builtin-minimal")), [
             "cardStyle": "solidBlack", "cornerRadius": "-2", "showsProgressLine": "0", "showLyrics": "0", "lyricsKaraoke": "0",
             "expandedLyricListLines": "3", "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1",
@@ -55,8 +56,7 @@ func runNotchPresetTests() {
         expectEqual(preset("builtin-flush").lyricsLocation(rules), .ears, "预设: 「贴顶」歌词在两耳")
         expectEqual(diff(preset("builtin-full")), [
             "cardStyle": "darkGradient", "expandedCardStyle": "coverArt", "progressLineStyle": "bottom", "leftEar": "title",
-            "rightEar": "artist", "secondaryLine": "translation", "lyricRowShowsArtwork": "1", "expandedLyricListLines": "7",
-            "expandedShowsArtwork": "1",
+            "rightEar": "artist", "secondaryLine": "nextLine", "lyricRowShowsArtwork": "1", "expandedShowsArtwork": "1",
         ], "预设: 「完整」")
         expectEqual(builtIns.map { "\($0.minSteadyWidth.map { Int($0) } ?? 0)/\($0.minExpandedWidth.map { Int($0) } ?? 0)" },
                     ["0/0", "0/0", "480/560", "400/560"], "预设: 只有贴顶、完整带建议最小宽度")

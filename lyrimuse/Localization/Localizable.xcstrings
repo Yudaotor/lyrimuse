@@ -335484,103 +335484,103 @@
         }
       }
     },
-    "两耳显示歌名和歌手，歌词带译文，展开全开" : {
+    "两耳显示歌名和歌手，歌词带下一句，展开全开" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titel und Interpret an den Seiten, Liedtext mit Übersetzung, ausgeklappt alles an"
+            "value" : "Titel und Interpret an den Seiten, Liedtext mit nächster Zeile, ausgeklappt alles an"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Title and artist beside the notch, lyrics with translation, everything on when expanded"
+            "value" : "Title and artist beside the notch, lyrics with the next line, everything on when expanded"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título y artista a los lados, letra con traducción y todo activado al expandir"
+            "value" : "Título y artista a los lados, letra con la línea siguiente y todo activado al expandir"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titre et artiste de chaque côté, paroles avec traduction, tout activé une fois déplié"
+            "value" : "Titre et artiste de chaque côté, paroles avec la ligne suivante, tout activé une fois déplié"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दोनों ओर शीर्षक और कलाकार, बोल अनुवाद के साथ, फैलाने पर सब कुछ चालू"
+            "value" : "दोनों ओर शीर्षक और कलाकार, बोल अगली पंक्ति के साथ, फैलाने पर सब कुछ चालू"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titolo e artista ai lati, testo con traduzione, tutto attivo quando espanso"
+            "value" : "Titolo e artista ai lati, testo con la riga successiva, tutto attivo quando espanso"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "両耳に曲名とアーティスト、歌詞は翻訳付き、展開時はすべて表示"
+            "value" : "両耳に曲名とアーティスト、歌詞は次の行付き、展開時はすべて表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "양쪽에 제목과 아티스트, 가사는 번역과 함께, 펼치면 모두 표시"
+            "value" : "양쪽에 제목과 아티스트, 가사는 다음 줄과 함께, 펼치면 모두 표시"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título e artista nas laterais, letra com tradução e tudo ativado ao expandir"
+            "value" : "Título e artista nas laterais, letra com a próxima linha e tudo ativado ao expandir"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Название и исполнитель по бокам, текст с переводом, в развернутом виде всё включено"
+            "value" : "Название и исполнитель по бокам, текст со следующей строкой, в развернутом виде всё включено"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สองข้างแสดงชื่อเพลงและศิลปิน เนื้อเพลงมีคำแปล ขยายแล้วแสดงทั้งหมด"
+            "value" : "สองข้างแสดงชื่อเพลงและศิลปิน เนื้อเพลงมีบรรทัดถัดไป ขยายแล้วแสดงทั้งหมด"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yanlarda parça adı ve sanatçı, sözler çeviriyle, genişletince her şey açık"
+            "value" : "Yanlarda parça adı ve sanatçı, sözler sonraki satırla, genişletince her şey açık"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Назва й виконавець з боків, текст із перекладом, у розгорнутому вигляді все ввімкнено"
+            "value" : "Назва й виконавець з боків, текст із наступним рядком, у розгорнутому вигляді все ввімкнено"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hai bên hiện tên bài và nghệ sĩ, lời kèm bản dịch, mở rộng hiện tất cả"
+            "value" : "Hai bên hiện tên bài và nghệ sĩ, lời kèm dòng tiếp theo, mở rộng hiện tất cả"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "两耳显示歌名和歌手，歌词带译文，展开全开"
+            "value" : "两耳显示歌名和歌手，歌词带下一句，展开全开"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兩耳顯示歌名和歌手，歌詞帶譯文，展開全開"
+            "value" : "兩耳顯示歌名和歌手，歌詞帶下一句，展開全開"
           }
         }
       }

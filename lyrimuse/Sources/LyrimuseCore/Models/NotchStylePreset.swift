@@ -104,7 +104,7 @@ extension NotchStylePreset {
     }
 
     /// 四套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
-    /// 极简 = 纯黑胶囊、平时不显示歌词,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180、182)。
+    /// 极简 = 纯黑胶囊、平时不显示歌词,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180、182、187)。
     /// 建议最小宽度:贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词;完整 252 宽时两耳的歌名歌手放不下。
     public static var builtIns: [NotchStylePreset] {
         var minimal = factoryDefault
@@ -140,9 +140,9 @@ extension NotchStylePreset {
         full.progressLineStyle = .bottom
         full.leftEar = "title"
         full.rightEar = "artist"
-        full.secondaryLine = .translation
+        full.secondaryLine = .nextLine
         full.lyricRowShowsArtwork = true
-        full.expandedLyricListLines = 7
+        full.expandedLyricListLines = 5
         full.expandedShowsArtwork = true
         full.minSteadyWidth = 400
         full.minExpandedWidth = 560
