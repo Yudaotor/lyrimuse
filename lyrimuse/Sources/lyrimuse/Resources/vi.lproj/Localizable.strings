@@ -152,6 +152,8 @@
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (Liên Hợp Quốc khuyến nghị), ví dụ Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (Liên Hợp Quốc khuyến nghị), ví dụ Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
+"Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
+"Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của Genie trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
 "GitHub Star 数" = "Số sao GitHub";
 "HDR 高亮" = "Tô sáng HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ví dụ नमस्ते → namastē";

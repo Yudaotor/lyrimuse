@@ -791,13 +791,6 @@ func zingFetchLyric(ctx context.Context, id string) zingFetched {
 	return out
 }
 
-// zingVietnameseLetters:越南文才有的字母(ă đ ơ ư 和带下点、问号钩、波浪的元音)。拼音、日文罗马音、韩文罗马字里都没有。
-const zingVietnameseLetters = "ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ" +
-	"ĂĐƠƯẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸ"
-
-// zingHasVietnameseLetters:s 里有没有越南文才有的字母。
-func zingHasVietnameseLetters(s string) bool { return strings.ContainsAny(s, zingVietnameseLetters) }
-
 // resolveZingLyric:检索词的顺序同 resolveGenieLyric(「歌名 第一位歌手」→ 只按歌名 → 歌名被清理过时按原样),前一条有过闸的
 // 就不发下一条;过闸的按分数(同分时歌名跟本地一样的在前)从高到低逐条取词,第一份带时间轴的就交、后面的不再取。
 // 搜索出错整轮交空、记没问成;取词被拒、换了形状时后面的也不再取。本地歌名、歌手或专辑带汉字、假名或谚文,而这份歌词
@@ -853,7 +846,7 @@ func resolveZingLyric(ctx context.Context, artist, title, album string, duration
 		if !isTimedLRC(f.lyrics) {
 			continue
 		}
-		if cjkLocal && !containsCJKScript(f.lyrics) && !zingHasVietnameseLetters(f.lyrics) {
+		if cjkLocal && lyricsLookRomanized(f.lyrics) {
 			log.Printf("zing: %s has no CJK characters for a CJK song, skipping it (romanized lyrics)", c.item.EncodeID)
 			continue
 		}

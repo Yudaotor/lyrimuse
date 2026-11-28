@@ -180,6 +180,8 @@
 "ELOT 743（联合国推荐），如 Καλημέρα → Kaliméra" = "ELOT 743 (raccomandato dall’ONU), ad es. Καλημέρα → Kaliméra";
 "GOST 1983（联合国推荐），如 Привет → Privet" = "GOST 1983 (raccomandato dall’ONU), ad es. Привет → Privet";
 "GPL-3.0" = "GPL-3.0";
+"Genie 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "Genie ha rifiutato la richiesta (forse per limitazione delle richieste o un blocco della tua regione). Non significa che il brano sia senza testo; di solito basta riprovare più tardi";
+"Genie 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "L’API di Genie ha restituito contenuti non riconosciuti (l’API potrebbe essere cambiata). Non significa che il brano sia senza testo; di solito un aggiornamento successivo risolve";
 "GitHub Star 数" = "Stelle GitHub";
 "HDR 高亮" = "Evidenziazione HDR";
 "ISO 15919，如 नमस्ते → namastē" = "ISO 15919, ad es. नमस्ते → namastē";

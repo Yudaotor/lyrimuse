@@ -207,12 +207,12 @@ func TestZingSkipsRomanizedLyricsForCJKSong(t *testing.T) {
 		}
 	}
 	for _, s := range []string{"Trời xanh", "Một hai", "ĐI", "Ừ", "Sẽ"} {
-		if !zingHasVietnameseLetters(s) {
+		if !hasVietnameseLetters(s) {
 			t.Errorf("%q 有越南文字母", s)
 		}
 	}
 	for _, s := range []string{"Rúguǒ bù ài yòu wèihé", "Hajimete no ruuburu wa", "Son deureora gwangbok", "Café à la crème"} {
-		if zingHasVietnameseLetters(s) {
+		if hasVietnameseLetters(s) {
 			t.Errorf("%q 没有越南文才有的字母", s)
 		}
 	}

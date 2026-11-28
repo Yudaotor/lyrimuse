@@ -99,6 +99,12 @@ const (
 	// vibe_endpoint_changed:VIBE 答了 200,应答却解不开、或不是认识的形状(搜索没有 tracks 也没有 trackTotalCount,取词没有 lyric)。
 	// 只有跟着改 vibe.go 才好。之后任何一次正常答了就清掉。
 	lyricFailureReasonVibeEndpointChanged = "vibe_endpoint_changed"
+	// genie_rejected:Genie 的搜索或取词回了 401 / 403 / 451,或 200 却是空应答体、网页(genieReportRejected)。之后任何一次正常答了
+	// 就清掉。
+	lyricFailureReasonGenieRejected = "genie_rejected"
+	// genie_endpoint_changed:Genie 答了 200,应答却解不开、或不是认识的形状(搜索没有 songs、或 songs 里既没有 items 也没有 total,
+	// 取词不是「NOT FOUND LYRICS」也不是 GenieCallback 对照表)。只有跟着改 genie.go 才好。之后任何一次正常答了就清掉。
+	lyricFailureReasonGenieEndpointChanged = "genie_endpoint_changed"
 )
 
 // 传输层通用代码。由 sourcebreaker.go
