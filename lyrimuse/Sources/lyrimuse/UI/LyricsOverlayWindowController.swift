@@ -108,6 +108,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
     private var adObserver: AnyCancellable?
     private var fullScreenObserver: AnyCancellable?
     private var windowScreenObserver: NSObjectProtocol?
+    /// 切桌面后窗口不在当前桌面时重新摆出来(05 章决策 188)。单例常驻,不摘。
+    private var spaceGuard: SpaceMembershipGuard?
     private var shadowObserver: AnyCancellable?
     private var appearanceObserver: AnyCancellable?
     private var placementModeObserver: AnyCancellable?
@@ -695,6 +697,8 @@ final class LyricsOverlayWindowController: NSWindowController, ObservableObject,
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.refreshFullScreenCover() }
             }
+            spaceGuard = SpaceMembershipGuard(window: window, name: "overlay",
+                                              hidesInFullScreen: { AppSettings.shared.overlayHideInFullScreen })
         }
     }
 

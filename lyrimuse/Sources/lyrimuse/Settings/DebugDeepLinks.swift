@@ -363,6 +363,11 @@ enum DebugDeepLinks {
         case let .notchOcclusion(visible):
             NotchLyricsWindowController.setDebugSurfaceVisible(visible)
             logger.notice("debug notch occlusion visible=\(visible.map { String($0) } ?? "auto", privacy: .public)")
+        case let .spaceRecover(force):
+            // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。
+            if AppSettings.shared.notchOverlayEnabled { NotchLyricsWindowController.debugRecoverSpace(force: force) }
+            SpaceMembershipGuard.debugCheckAll(force: force)
+            logger.notice("debug space recover force=\(force, privacy: .public)")
         case let .notchHover(path, stepSecs):
             NotchLyricsWindowController.shared.simulateHover(path: path, stepSecs: stepSecs)
             logger.notice("debug notch hover points=\(path.count, privacy: .public) step=\(stepSecs, privacy: .public)")

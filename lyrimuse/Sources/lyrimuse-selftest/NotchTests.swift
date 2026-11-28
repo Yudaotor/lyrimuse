@@ -3386,16 +3386,94 @@ func runNotchTests() {
                     "可见性契约: 每扇灵动岛窗口(含镜像副本)都监听自己的遮挡变化")
         expectEqual(controller.contains("@Published private(set) var isSurfaceVisible = true"), true,
                     "可见性契约: 初值按可见算(上屏前 occlusionState 也是不可见,不能先停表)")
-        expectEqual(controller.components(separatedBy: "removeObserver(occlusionObserver)").count - 1, 2,
-                    "可见性契约: deinit 与 teardown 两处都摘掉遮挡通知")
+        expectEqual(controller.components(separatedBy: "removeObserver(occlusionObserver)").count - 1, 4,
+                    "可见性契约: deinit、换窗口、重挂遮挡通知前与 teardown 都摘掉旧的那条")
+        let notchWindow = read("NotchLyricsWindow.swift")
+        expectEqual(sourceHas(controller, """
+            if !presentsOnLockScreen {
+                activeSpaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                    forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+            """) && controller.contains("self?.scheduleSpaceRecovery()"), true,
+                    "桌面恢复契约: 主实例与镜像副本都盯切桌面;锁屏那份不挂,不换掉挪进锁屏那层的窗口(05 章决策 188)")
+        expectEqual(sourceHas(controller, "NotchVisibility.spaceRecoveryDelay(hidesInFullScreen: AppSettings.shared.notchHideInFullScreen)"), true,
+                    "桌面恢复契约: 隔多久查按「全屏时隐藏」走 Core 那一份")
+        let recoverBody = sourceBody("private func recoverAfterSpaceChange(force: Bool = false)", in: controller)
+        let beforeReplace = recoverBody.components(separatedBy: "replacePanelForActiveSpace(from: panel)").first ?? ""
+        expectEqual(!recoverBody.isEmpty && recoverBody.contains("replacePanelForActiveSpace(from: panel)")
+                    && sourceHas(recoverBody, "let isOnActiveSpace = !force && panel.isOnActiveSpace")
+                    && sourceHas(recoverBody, "guard windowIsVisible, NotchVisibility.needsSpaceReassert("), true,
+                    "桌面恢复契约: 窗口在屏上、Core 判要恢复才换窗口;force 只当作不在当前桌面")
+        expectEqual(beforeReplace.contains("spaceLog.debug("), true,
+                    "桌面恢复契约: 每次切桌面的例行检查只写 debug")
+        expectEqual(beforeReplace.contains(".notice(") || beforeReplace.contains(".error(")
+                    || beforeReplace.contains(".info(") || beforeReplace.contains(".fault("), false,
+                    "桌面恢复契约: 不需要恢复时不写 notice / error,正常系统上切桌面不留日志")
+        let teardownBody = sourceBody("func teardown()", in: controller)
+        expectEqual(sourceHas(teardownBody, "if let activeSpaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(activeSpaceObserver) self.activeSpaceObserver = nil }")
+                    && sourceHas(teardownBody, "spaceRecoveryWork?.cancel()")
+                    && sourceHas(teardownBody, "spaceRecoveryVerificationWork?.cancel()")
+                    && sourceHas(teardownBody, "NotificationCenter.default.removeObserver(occlusionObserver)"), true,
+                    "桌面恢复契约: teardown 跟遮挡通知一样摘掉切桌面通知、撤掉排着的检查和核对")
+        let deinitBody = sourceBody("deinit {", in: controller)
+        expectEqual(deinitBody.contains("removeObserver(activeSpaceObserver)") && deinitBody.contains("spaceRecoveryWork?.cancel()")
+                    && deinitBody.contains("spaceRecoveryVerificationWork?.cancel()"), true,
+                    "桌面恢复契约: deinit 同样摘掉、撤掉")
+        expectEqual(sourceHas(controller, "\"windowNumber\": window?.windowNumber ?? 0, \"onActiveSpace\": window?.isOnActiveSpace ?? false")
+                    && sourceHas(controller, "\"spaceReplacements\": spaceReplacementCount"), true,
+                    "桌面恢复契约: debug/state 的 notch 报当前窗口号、在不在当前桌面、换过几次")
+        expectEqual(sourceHas(controller, "static func debugRecoverSpace(force: Bool) {")
+                    && sourceHas(controller, "shared.recoverAfterSpaceChange(force: force)"), true,
+                    "桌面恢复契约: debug/space-recover 走同一条恢复路径")
+        let spaceGuard = read("SpaceMembershipGuard.swift"), overlayForSpace = read("LyricsOverlayWindowController.swift")
+        let miniPanel = read("LyricsMiniPanel.swift")
+        let guardCheck = sourceBody("private func check(force: Bool)", in: spaceGuard)
+        expectEqual(sourceHas(guardCheck, "guard let window, window.isVisible, force || !window.isOnActiveSpace else { return }")
+                    && sourceHas(guardCheck, "let behavior = window.collectionBehavior window.collectionBehavior = [] window.collectionBehavior = behavior window.orderFrontRegardless()"), true,
+                    "桌面恢复契约: 悬浮歌词、迷你窗只在窗口在屏上、不在当前桌面时重设自己那套 collectionBehavior 再摆到前面")
+        expectEqual(sourceHas(spaceGuard, "NotchVisibility.spaceRecoveryDelay(hidesInFullScreen: hidesInFullScreen())")
+                    && spaceGuard.contains("forName: NSWorkspace.activeSpaceDidChangeNotification"), true,
+                    "桌面恢复契约: 轻量补救同样按「全屏时隐藏」定隔多久查")
+        expectEqual(sourceHas(overlayForSpace, "spaceGuard = SpaceMembershipGuard(window: window, name: \"overlay\", hidesInFullScreen: { AppSettings.shared.overlayHideInFullScreen })"), true,
+                    "桌面恢复契约: 悬浮歌词挂轻量补救,按它自己的全屏时隐藏")
+        expectEqual(sourceHas(miniPanel, "spaceGuard = SpaceMembershipGuard(window: panel, name: \"mini\", hidesInFullScreen: { AppSettings.shared.lyricsWindowMiniHideInFullScreen })")
+                    && sourceHas(sourceBody("private static func release()", in: miniPanel), "spaceGuard?.stop() spaceGuard = nil"), true,
+                    "桌面恢复契约: 迷你窗建面板时挂、放掉面板时停")
+        let replacementBody: String = {
+            guard let a = controller.range(of: "private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow)"),
+                  let b = controller.range(of: "private func observeOcclusionState", range: a.upperBound..<controller.endIndex)
+            else { return "" }
+            return String(controller[a.lowerBound..<b.lowerBound])
+        }()
+        let oldCloseAt = replacementBody.range(of: "oldPanel.close()")?.lowerBound
+        let controllerAssignmentAt = replacementBody.range(of: "window = replacement")?.lowerBound
+        expectEqual(replacementBody.contains("let hostingView = oldPanel.contentView")
+                    && replacementBody.contains("replacement.contentView = hostingView")
+                    && oldCloseAt != nil && controllerAssignmentAt != nil && oldCloseAt! < controllerAssignmentAt!
+                    && replacementBody.contains("replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }")
+                    && replacementBody.contains("replacement.setFrame(frame, display: false)")
+                    && replacementBody.contains("replacement.orderFrontRegardless()")
+                    && replacementBody.contains("passThrough?.replaceWindow(replacement)")
+                    && replacementBody.contains("observeOcclusionState(of: replacement)")
+                    && replacementBody.contains("NotchEditorialPanel.shared.close(ifOwner: oldPanel)")
+                    && replacementBody.contains("replacement.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite")
+                    && !replacementBody.contains("isVanished =")
+                    && !replacementBody.contains("surfaceFeed.set(false)"), true,
+                    "桌面恢复契约: 新窗口接管原托管视图、穿透、遮挡通知和截屏设置,不重建播放 / 歌词树")
+        expectEqual(replacementBody.contains("if oldPanel.ignoresMouseEvents { replacement.ignoresMouseEvents = true }")
+                    && !replacementBody.contains("replacement.ignoresMouseEvents = oldPanel.ignoresMouseEvents")
+                    && !replacementBody.contains("ignoresMouseEvents = false"), true,
+                    "桌面恢复契约: 新窗口只照搬 ignoresMouseEvents = true;显式设 false 会连透明处都接点击(05 章决策 126)")
+        expectEqual(notchWindow.contains("static let spaceCollectionBehavior: NSWindow.CollectionBehavior = [\n        .canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle\n    ]")
+                    && notchWindow.contains("collectionBehavior = Self.spaceCollectionBehavior"), true,
+                    "桌面恢复契约: 新窗口与重试都用同一套 collectionBehavior")
         expectEqual(controller.contains("let step = NotchVisibility.step(") && controller.contains("let stillShow = NotchVisibility.shouldShow("), true,
                     "显隐契约: 控制器按 Core 的 NotchVisibility 决定显示 / 隐藏,延迟隐藏到点的复核也走同一份")
         expectEqual(controller.contains("(!hideWhenNotPlaying || isPlayingNow || alertHold)")
                     || controller.contains("(!self.hideWhenNotPlaying || PlaybackCoordinator.shared.isPlayingSmoothed"), false,
                     "显隐契约: 控制器里不许再内联写一份「该不该显示」的判据")
         expectEqual(controller.components(separatedBy: "coveredByFullScreen: coveredByFullScreen)").count - 1
-                    + controller.components(separatedBy: "coveredByFullScreen: self.coveredByFullScreen)").count - 1, 2,
-                    "全屏契约: 立刻判定与延迟隐藏到点的复核都带上全屏条件")
+                    + controller.components(separatedBy: "coveredByFullScreen: self.coveredByFullScreen)").count - 1, 4,
+                    "全屏契约: 立刻判定、延迟隐藏到点的复核、切桌面后的恢复判定和换窗口后的核对都带上全屏条件")
         expectEqual(controller.contains("hiddenForNoLyrics"), false,
                     "无歌词收起契约: 灵动岛没有歌词时只收歌词行,不进显隐判据")
         expectEqual(sourceHas(controller, "AppSettings.shared.$notchCollapseLyricsWhenNoLyrics\n            .combineLatest(PlaybackCoordinator.shared.$currentTrackLacksLyrics)"), true,
@@ -3805,6 +3883,33 @@ func runNotchTests() {
         expectEqual(step(false, last: true, reduce: true), .hideNow, "显隐: 减弱动态效果 = 立刻隐藏")
         expectEqual(step(false, visible: false, last: true, pending: true), .hideNow,
                     "显隐: 等缩回动画期间用户关掉灵动岛 = 立刻隐藏,不等那条动画")
+
+        // 切桌面后的恢复判定:灵动岛开着、按显隐判据该显示、窗口不在当前桌面,三条同时成立才恢复(05 章决策 188)。
+        func reassert(_ isVisible: Bool, _ shouldShow: Bool, _ isOnActiveSpace: Bool) -> Bool {
+            V.needsSpaceReassert(isVisible: isVisible, shouldShow: shouldShow, isOnActiveSpace: isOnActiveSpace)
+        }
+        expectEqual(reassert(true, true, false), true, "桌面恢复: 该显示却不在当前桌面 = 恢复")
+        expectEqual(reassert(false, true, false), false, "桌面恢复: 灵动岛关着 = 不恢复(哪怕 shouldShow 是旧值)")
+        expectEqual(reassert(true, false, false), false, "桌面恢复: 按显隐判据该藏 = 不恢复,走常规显示路径")
+        expectEqual(reassert(true, true, true), false, "桌面恢复: 已在当前桌面 = 不动")
+        let combos: [(Bool, Bool, Bool)] = [
+            (true, true, true), (true, true, false), (true, false, true), (true, false, false),
+            (false, true, true), (false, true, false), (false, false, true), (false, false, false),
+        ]
+        expectEqual(combos.map { reassert($0.0, $0.1, $0.2) },
+                    [false, true, false, false, false, false, false, false],
+                    "桌面恢复: 八个组合里只有「开着 + 该显示 + 不在当前桌面」要恢复")
+        // 隔多久查:开着「全屏时隐藏」要晚于全屏判定补读的 0.6 秒,不然切进全屏桌面时先摆出来再被藏掉。
+        let fullScreenSettle: Double = {
+            let src = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("lyrimuse/UI/FullScreenSpaceMonitor.swift"), encoding: .utf8)) ?? ""
+            guard let r = src.range(of: "private static let settleDelay: TimeInterval = ") else { return .nan }
+            return Double(src[r.upperBound...].prefix { $0 == "." || $0.isNumber }) ?? .nan
+        }()
+        expectEqual(fullScreenSettle == 0.6, true, "桌面恢复: 读到全屏判定补读的间隔")
+        expectEqual(V.spaceRecoveryDelay(hidesInFullScreen: true) > fullScreenSettle, true,
+                    "桌面恢复: 开着全屏时隐藏,等全屏判定补读完再查")
+        expectEqual(V.spaceRecoveryDelay(hidesInFullScreen: false), 0.2, "桌面恢复: 关着全屏时隐藏,0.2 秒就查")
     }
 
     // ---- 源码契约:专辑简介的三个入口 ----

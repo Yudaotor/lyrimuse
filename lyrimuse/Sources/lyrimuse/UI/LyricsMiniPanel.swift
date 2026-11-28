@@ -46,6 +46,8 @@ enum LyricsMiniPanelHost {
     private(set) static var panel: LyricsMiniPanel?
     private static var closeObserver: NSObjectProtocol?
     private static var captureHideObserver: AnyCancellable?
+    /// 切桌面后面板不在当前桌面时重新摆出来(05 章决策 188);面板放掉时一起停。
+    private static var spaceGuard: SpaceMembershipGuard?
 
     /// 建好面板、摆到 `frame`,还不上屏(上屏由调用方决定:交接时先藏在桌面以下再亮出来)。已经有一扇就挪过去。
     static func make(frame: NSRect) -> LyricsMiniPanel {
@@ -64,6 +66,8 @@ enum LyricsMiniPanelHost {
         self.panel = panel
         WindowActivation.hideBeforeShowing(panel, scene: "lyrics-window")
         LyricsMiniPanelAutoHide.shared.attach(panel)
+        spaceGuard = SpaceMembershipGuard(window: panel, name: "mini",
+                                          hidesInFullScreen: { AppSettings.shared.lyricsWindowMiniHideInFullScreen })
         // 「截屏时隐藏」:订阅时先报一次当前值,建窗即写;之后每次变了直接写、不判等(运行中读回来的 sharingType 不可靠,
         // 同灵动岛 `applyBehaviorSettings`)。关着时回到面板的默认 `.readOnly`。见 07 章决策 209。
         captureHideObserver = AppSettings.shared.$lyricsWindowMiniHideDuringScreenCapture
@@ -102,6 +106,8 @@ enum LyricsMiniPanelHost {
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
         closeObserver = nil
         captureHideObserver = nil
+        spaceGuard?.stop()
+        spaceGuard = nil
         panel.contentView = nil
         self.panel = nil
     }

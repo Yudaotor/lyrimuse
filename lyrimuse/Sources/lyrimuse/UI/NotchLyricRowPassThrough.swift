@@ -58,6 +58,12 @@ final class NotchLyricRowPassThrough {
     /// 指针监听器此刻装着(`debug/state` 报)。
     var monitorsInstalled: Bool { !monitors.isEmpty }
 
+    /// 切桌面后换了一扇窗口(`NotchLyricsWindowController.replacePanelForActiveSpace`):指针监听、淡化遮罩、显式管点击照旧,
+    /// 只换管的那扇窗。
+    func replaceWindow(_ window: NSWindow) {
+        self.window = window
+    }
+
     /// 设了就拿它代替真指针(屏幕坐标,`debug/notch-pass-through`),只管这一次穿透。
     var debugPointer: NSPoint?
     /// 设了就一直拿它代替真指针(屏幕坐标,`debug/notch-pointer`),直到 `debug/notch-pass-through?off=1` 清掉。

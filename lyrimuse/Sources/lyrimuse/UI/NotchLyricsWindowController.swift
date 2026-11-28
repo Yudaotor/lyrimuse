@@ -361,8 +361,15 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var pendingDrop: (title: String, artist: String, since: Date)?
     /// 掉歌名的判定日志:换了一首、判成要掉时写一行(掉了,或卡片此刻不显示没掉)。
     private static let trackDropLog = Logger(subsystem: "me.yudaotor.lyrimuse", category: "notch-track-drop")
+    /// 切桌面后窗口不在当前桌面时的恢复日志。只在真要恢复时写 notice,每次切桌面的例行检查只写 debug。
+    private static let spaceLog = Logger(subsystem: "me.yudaotor.lyrimuse", category: "notch-space")
     private var screenParamsObserver: NSObjectProtocol?
     private var occlusionObserver: NSObjectProtocol?
+    private var activeSpaceObserver: NSObjectProtocol?
+    private var spaceRecoveryWork: DispatchWorkItem?
+    private var spaceRecoveryVerificationWork: DispatchWorkItem?
+    /// 切桌面后换过几次窗口(`debug/state` 的 `notch.spaceReplacements`)。
+    private var spaceReplacementCount = 0
     // recomputeGeometry 里要把 hostingView 的 frame 也显式设一遍,别只信 autoresizingMask:那条隐式路径下
     // AppKit 层的 frame 跟上了,NSHostingView 内部的 SwiftUI 布局树却不重新走一遍,新撑出来的区域什么都不画。
     private var hostingView: NSHostingView<NotchWindowRoot>?
@@ -430,12 +437,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
         // 窗口还没 orderFront 时 occlusionState 也是「不可见」,所以初值保持 true;上屏后系统会补一次通知。
         // 主实例和镜像副本都要挂:每扇窗各管各的树。
-        occlusionObserver = NotificationCenter.default.addObserver(
-            forName: NSWindow.didChangeOcclusionStateNotification, object: panel, queue: .main
-        ) { [weak self] note in
-            guard let win = note.object as? NSWindow else { return }
-            MainActor.assumeIsolated { self?.applySurfaceVisible(win.occlusionState.contains(.visible)) }
-        }
+        observeOcclusionState(of: panel)
         // 解锁后系统不一定补发「又看得见了」那条遮挡通知,屏幕锁上 / 解锁时按当下重读一次(11 章决策 188)。
         // 只在窗口在屏上时读:还没 orderFront 时 occlusionState 也是「不可见」。
         WindowSurfaceState.screenChanges.sink { [weak self] in
@@ -463,6 +465,16 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     self?.refreshFullScreenCover()
                     self?.syncActiveScreenTracking()
                 }
+            }
+        }
+
+        // 切桌面后窗口该显示却不在当前桌面时换一扇窗口摆出来(`recoverAfterSpaceChange`,05 章决策 188)。镜像副本也挂;
+        // 锁屏那份不挂:它被挪进锁屏那层的私有桌面,换掉就出了那一层,`NotchLockScreenPresenter` 留着的旧窗口也跟着失效。
+        if !presentsOnLockScreen {
+            activeSpaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleSpaceRecovery() }
             }
         }
         NotificationCenter.default.publisher(for: Self.debugGeometryChanged)
@@ -888,6 +900,137 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     deinit {
         if let screenParamsObserver { NotificationCenter.default.removeObserver(screenParamsObserver) }
         if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
+        if let activeSpaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(activeSpaceObserver) }
+        spaceRecoveryWork?.cancel()
+        spaceRecoveryVerificationWork?.cancel()
+    }
+
+    private func scheduleSpaceRecovery() {
+        spaceRecoveryWork?.cancel()
+        spaceRecoveryVerificationWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.recoverAfterSpaceChange() }
+        }
+        spaceRecoveryWork = work
+        let delay = NotchVisibility.spaceRecoveryDelay(hidesInFullScreen: AppSettings.shared.notchHideInFullScreen)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
+    }
+
+    /// 切桌面稳定后查一次:窗口在屏上、按显隐判据该显示、却不在当前桌面时,换一扇新窗口摆到当前桌面;换完还不在,
+    /// 再去掉又加上 `collectionBehavior` 并 `orderFrontRegardless`。`force` 当作不在当前桌面(`debug/space-recover?force=1`)。
+    private func recoverAfterSpaceChange(force: Bool = false) {
+        spaceRecoveryWork = nil
+        guard !presentsOnLockScreen else { return }
+        guard let panel = window as? NotchLyricsWindow else { return }
+
+        let windowIsVisible = panel.isVisible
+        let isOnActiveSpace = !force && panel.isOnActiveSpace
+        let shouldShow = NotchVisibility.shouldShow(
+            isVisible: isVisible, hideWhenNotPlaying: hideWhenNotPlaying,
+            isPlaying: isPlayingNow, alertHold: alertHold, coveredByFullScreen: coveredByFullScreen)
+        Self.spaceLog.debug(
+            "space change settled visible=\(windowIsVisible, privacy: .public) onActiveSpace=\(isOnActiveSpace, privacy: .public) shouldShow=\(shouldShow, privacy: .public)"
+        )
+
+        guard windowIsVisible,
+              NotchVisibility.needsSpaceReassert(
+                  isVisible: isVisible, shouldShow: shouldShow, isOnActiveSpace: isOnActiveSpace) else { return }
+
+        let oldWindowNumber = panel.windowNumber
+        let oldScreenID = panel.screen.flatMap(ScreenIdentity.id(of:)) ?? "unknown"
+        let behavior = String(describing: panel.collectionBehavior)
+        guard let replacement = replacePanelForActiveSpace(from: panel) else { return }
+        spaceReplacementCount += 1
+        let newScreenID = replacement.screen.flatMap(ScreenIdentity.id(of:)) ?? "unknown"
+        Self.spaceLog.notice(
+            "space recovery replaced panel force=\(force, privacy: .public) oldWindowNumber=\(oldWindowNumber, privacy: .public) newWindowNumber=\(replacement.windowNumber, privacy: .public) oldScreen=\(oldScreenID, privacy: .public) newScreen=\(newScreenID, privacy: .public) behavior=\(behavior, privacy: .public) level=\(panel.level.rawValue, privacy: .public)"
+        )
+
+        // `isOnActiveSpace` 要等 WindowServer 处理完这次换窗口才更新,隔一拍再核对。
+        let work = DispatchWorkItem { [weak self, weak panel = replacement] in
+            MainActor.assumeIsolated {
+                guard let self, let panel else { return }
+                self.spaceRecoveryVerificationWork = nil
+                let shouldStillShow = NotchVisibility.shouldShow(
+                    isVisible: self.isVisible, hideWhenNotPlaying: self.hideWhenNotPlaying,
+                    isPlaying: self.isPlayingNow, alertHold: self.alertHold,
+                    coveredByFullScreen: self.coveredByFullScreen)
+                guard panel.isVisible, self.isVisible, shouldStillShow else {
+                    Self.spaceLog.notice("space recovery verification skipped: panel no longer should be visible")
+                    return
+                }
+                guard !panel.isOnActiveSpace else {
+                    Self.spaceLog.notice("space recovery verified onActiveSpace=true")
+                    return
+                }
+
+                Self.spaceLog.error("space recovery replacement is still outside active Space")
+                panel.collectionBehavior = []
+                panel.collectionBehavior = NotchLyricsWindow.spaceCollectionBehavior
+                panel.orderFrontRegardless()
+                self.passThrough?.refresh()
+                Self.spaceLog.notice("space recovery retried collection behavior on replacement panel")
+            }
+        }
+        spaceRecoveryVerificationWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work)
+    }
+
+    /// 换一扇新窗口摆到当前桌面:托管视图整块搬过去(SwiftUI 树和里面的播放、歌词状态不重建),控制器、换句闸、
+    /// 窗口位置都不动。别改成在旧窗口上重设 `collectionBehavior` 或 `orderOut` 再 `orderFront`:出问题的系统上那样回不到
+    /// 当前桌面(05 章决策 188)。
+    ///
+    /// `ignoresMouseEvents` 只在旧窗口是 true 时照搬:新窗口显式设成 false 会连透明处都接点击(05 章决策 126),
+    /// 不设时透明像素照旧穿透;显式管点击的由 `passThrough.refresh()` 按此刻的指针位置重设。
+    private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow) -> NotchLyricsWindow? {
+        guard let hostingView = oldPanel.contentView else {
+            Self.spaceLog.error("space recovery cannot replace panel without its content view")
+            return nil
+        }
+
+        let frame = oldPanel.frame
+        let replacement = NotchLyricsWindow(contentRect: frame)
+        replacement.setFrame(frame, display: false)
+        replacement.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite
+        if oldPanel.ignoresMouseEvents { replacement.ignoresMouseEvents = true }
+        replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
+
+        NotchEditorialPanel.shared.close(ifOwner: oldPanel)
+        oldPanel.contentView = nil
+        replacement.contentView = hostingView
+        if let occlusionObserver {
+            NotificationCenter.default.removeObserver(occlusionObserver)
+            self.occlusionObserver = nil
+        }
+
+        oldPanel.orderOut(nil)
+        oldPanel.close()
+        // 关掉旧窗口之后才换 `window`:NSWindowController 收到它管的窗口关闭时会把 `window` 清掉。
+        window = replacement
+        passThrough?.replaceWindow(replacement)
+        observeOcclusionState(of: replacement)
+        replacement.orderFrontRegardless()
+        passThrough?.refresh()
+        return replacement
+    }
+
+    /// `debug/space-recover`:主实例当场按切过桌面查一次,`force` 当作不在当前桌面、走换窗口那条。
+    static func debugRecoverSpace(force: Bool) {
+        shared.spaceRecoveryWork?.cancel()
+        shared.spaceRecoveryVerificationWork?.cancel()
+        shared.recoverAfterSpaceChange(force: force)
+    }
+
+    private func observeOcclusionState(of panel: NSWindow) {
+        if let occlusionObserver {
+            NotificationCenter.default.removeObserver(occlusionObserver)
+        }
+        occlusionObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: panel, queue: .main
+        ) { [weak self] note in
+            guard let win = note.object as? NSWindow else { return }
+            MainActor.assumeIsolated { self?.applySurfaceVisible(win.occlusionState.contains(.visible)) }
+        }
     }
 
     private func applySurfaceVisible(_ visible: Bool) {
@@ -1194,6 +1337,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         return ["passThrough": passThrough?.isActive ?? false, "ignoresMouseEvents": window?.ignoresMouseEvents ?? false,
                 "managesHitTesting": passThrough?.managesHitTesting ?? false,
                 "pointerMonitors": passThrough?.monitorsInstalled ?? false, "surfaceVisible": isSurfaceVisible,
+                "windowNumber": window?.windowNumber ?? 0, "onActiveSpace": window?.isOnActiveSpace ?? false,
+                "spaceReplacements": spaceReplacementCount,
                 "expanded": isExpanded, "passThroughBandTop": passThroughBandTop.map { $0 as Any } ?? NSNull(),
                 "cardHovered": cardHovered, "simulatedHover": simulatedHoverPointer != nil,
                 "secondaryLine": settings.notchSecondaryLine.rawValue,
@@ -1980,6 +2125,14 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             NotificationCenter.default.removeObserver(occlusionObserver)
             self.occlusionObserver = nil
         }
+        if let activeSpaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(activeSpaceObserver)
+            self.activeSpaceObserver = nil
+        }
+        spaceRecoveryWork?.cancel()
+        spaceRecoveryWork = nil
+        spaceRecoveryVerificationWork?.cancel()
+        spaceRecoveryVerificationWork = nil
         pendingHoverWork?.cancel()
         pendingHoverWork = nil
         passThrough?.stop()

@@ -13,6 +13,22 @@ public enum NotchVisibility {
         isVisible && !coveredByFullScreen && (!hideWhenNotPlaying || isPlaying || alertHold)
     }
 
+    /// 切桌面后要不要把灵动岛窗口在当前桌面重新摆出来:灵动岛开着、按显隐判据此刻该显示、窗口却不在当前桌面,
+    /// 三条同时成立才要。没开、按判据该藏(暂停时隐藏、全屏时隐藏)、已经在当前桌面的都不动。`.canJoinAllSpaces`
+    /// 的窗口正常一直在当前桌面,只有部分系统上 `.screenSaver` 层的窗口会留在上屏时那个桌面(见 05 章决策 188)。
+    ///
+    /// `isVisible` 是灵动岛开关(同 `shouldShow(...)` 的入参,不是 `NSWindow.isVisible`;窗口在不在屏上由调用方另判),
+    /// `shouldShow` 传 `shouldShow(...)` 的结论,`isOnActiveSpace` 传 `NSWindow.isOnActiveSpace`。
+    public static func needsSpaceReassert(isVisible: Bool, shouldShow: Bool, isOnActiveSpace: Bool) -> Bool {
+        isVisible && shouldShow && !isOnActiveSpace
+    }
+
+    /// 切桌面后隔多久查一次窗口在不在当前桌面。开着「全屏时隐藏」时要晚于全屏判定的补读(`FullScreenSpaceMonitor`
+    /// 的 `settleDelay`,0.6 秒):早于它的话,切进全屏桌面那一下全屏表可能还是旧的,窗口先被摆出来、再被全屏藏掉。
+    public static func spaceRecoveryDelay(hidesInFullScreen: Bool) -> Double {
+        hidesInFullScreen ? 0.7 : 0.2
+    }
+
     /// 稳态那一行歌词画不画(卡片读的生效值):「显示歌词」开着,且没被「纯音乐/无歌词时收起歌词行」收掉
     /// (`collapsedForNoLyrics` = `NoLyricsAutoHide.hides`)。收掉后跟关了「显示歌词」一样只留顶行,hover 展开照常。
     public static func showsLyrics(setting: Bool, collapsedForNoLyrics: Bool) -> Bool {

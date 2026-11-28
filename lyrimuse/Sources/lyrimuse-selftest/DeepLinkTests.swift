@@ -381,6 +381,11 @@ func runDeepLinkTests() {
                     [.debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)),
                      .debug(.notchOcclusion(visible: nil)), nil, nil],
                     "debug: 灵动岛当作挡住 / 露出来 / 交还;认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/space-recover"), link("lyrimuse://debug/space-recover?force=1"),
+                     link("lyrimuse://debug/space-recover?force=0"), link("lyrimuse://debug/space-recover?force=maybe")],
+                    [.debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),
+                     .debug(.spaceRecover(force: false)), nil],
+                    "debug: 切桌面后的恢复当场查一次 / 强制走恢复那条;force 不是布尔不认(05 章决策 188)")
         expectEqual(link("lyrimuse://debug/notch-pointer?x=200&y=20"), .debug(.notchPointer(x: 200, y: 20)),
                     "debug: 灵动岛一直当作指针停在卡片一点上")
         expectEqual(link("lyrimuse://debug/notch-pointer?y=20"), nil, "debug: 灵动岛常驻模拟指针缺 x 不认")
@@ -1231,6 +1236,7 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .below)),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
+            .debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),
             .debug(.notchHover(path: [CGPoint(x: -150, y: 10), CGPoint(x: 220.25, y: 0)], stepSecs: 0.05)), .debug(.notchHoverOff),
             .debug(.notchHint(key: "heart")), .debug(.notchHint(key: nil)),
             .debug(.notchBehavior(collapseWhenPaused: nil, hideWhenNotPlaying: nil, showLyrics: true)),

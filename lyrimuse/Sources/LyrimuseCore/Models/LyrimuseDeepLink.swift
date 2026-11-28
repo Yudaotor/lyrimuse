@@ -456,6 +456,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 灵动岛主实例当作被挡住 / 露出来(锁屏、屏保、熄屏那样),不看遮挡状态(`debug/notch-occlusion?state=hidden|visible|auto`,
         /// `auto` = 交还给它)。不锁用户的屏幕就能验看不见、又看得见那一来一回。nil = auto。
         case notchOcclusion(visible: Bool?)
+        /// 当场按切过桌面查一次「所有桌面」常驻窗口在不在当前桌面(`debug/space-recover[?force=1]`):灵动岛主实例不在就换一扇窗口,
+        /// 悬浮歌词、迷你窗不在就重设一遍再摆到前面。`force=1` 当作都不在,不切桌面也能走一遍恢复那条路(05 章决策 188)。
+        case spaceRecover(force: Bool)
         /// 模拟指针在灵动岛上沿一串点走,喂给卡片自己的悬停处理(进出、过刘海展开、横扫收回),每 `step` 秒一个点,
         /// 走完停在最后一点直到 `debug/notch-hover?off=1`:`debug/notch-hover?path=-150,10;-40,10;40,10;220,10&step=0.03`。
         /// 每点相对卡片顶边中点(`x` 往右为正、`y` 往下为正),按卡片此刻的宽换成卡片局部坐标,卡片展开变宽时指针在屏上不动。
@@ -969,6 +972,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.notchOcclusion(visible: nil))
             default: return nil
             }
+        case ("debug", "/space-recover"):
+            guard let raw = value("force") else {
+                self = .debug(.spaceRecover(force: false))
+                break
+            }
+            guard let force = Self.parseBool(raw) else { return nil }
+            self = .debug(.spaceRecover(force: force))
         case ("debug", "/notch-pointer"):
             guard let x = value("x").flatMap(Double.init), let y = value("y").flatMap(Double.init),
                   x.isFinite, y.isFinite else { return nil }
@@ -1625,6 +1635,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchOcclusion(visible):
                 components.path = "/notch-occlusion"
                 components.queryItems = [URLQueryItem(name: "state", value: visible.map { $0 ? "visible" : "hidden" } ?? "auto")]
+            case let .spaceRecover(force):
+                components.path = "/space-recover"
+                if force { components.queryItems = [URLQueryItem(name: "force", value: "1")] }
             case let .notchHover(path, stepSecs):
                 components.path = "/notch-hover"
                 components.queryItems = [
