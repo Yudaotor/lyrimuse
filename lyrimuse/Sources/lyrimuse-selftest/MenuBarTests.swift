@@ -1520,8 +1520,8 @@ func runMenuBarTests() {
             // 反推内容宽的两处必须跟申请用**同一个**常量,差一截就是
             // 「点暂停生效上一首」的形状。
             let lyricsUses = text.components(separatedBy: "Self.lyricsSlotPadding").count - 1
-            expectEqual(lyricsUses, 8,
-                        "内边距: 歌词态八处(text 申请 / fixed 申请 / 两处反推 / 地板槽宽反推歌词格 / 菜单栏正中两处 / 正中悬停三键反推)同源,实际 \(lyricsUses)")
+            expectEqual(lyricsUses, 10,
+                        "内边距: 歌词态十处(text 申请 / fixed 申请 / 两处反推 / 地板槽宽反推歌词格 / 菜单栏正中两处 / 正中悬停三键反推 / 收窄上限反推歌词格 / 藏掉时最窄整格)同源,实际 \(lyricsUses)")
         } else {
             expectEqual(true, false, "内边距: 读不到 MenuBarStatusItem.swift(路径挪了?)")
         }
@@ -1858,7 +1858,7 @@ func runMenuBarTests() {
             let preview = read("lyrimuse/UI/SectionPreviewBars.swift")
             expectEqual(item.components(separatedBy: "settings.menuBarLyricsWidth,").count == 1
                         && item.components(separatedBy: "settings.menuBarLyricsWidth)").count == 1
-                        && item.contains("let maxWidth = MenuBarMarqueeRenderer.lyricsMaxWidth(settings)")
+                        && sourceHas(item, "let maxWidth = MenuBarStatusItemFit.lyricsWidth(\nmaxWidth: MenuBarMarqueeRenderer.lyricsMaxWidth(settings), cap: fitCap,")
                         && item.contains("let cap = min(MenuBarMarqueeRenderer.lyricsMaxWidth(AppSettings.shared),")
                         && !preview.contains("settings.menuBarLyricsWidth)") && !preview.contains("settings.menuBarLyricsWidth,")
                         && !preview.contains("settings.menuBarLyricsWidth -"),
@@ -2041,6 +2041,127 @@ func runMenuBarTests() {
                     "面板报尺寸: 跟摆位同一个整点口径,摆好之后不再觉得差半点")
         expectEqual(P.needsReport(fitting: CGSize(width: 336, height: 385), current: CGSize(width: 336, height: 384)), true,
                     "面板报尺寸: 差到一点就报")
+    }
+
+    // ---- 状态栏那一格被系统藏掉:判位置、收窄一次、只留图标(06 章决策 114) ----
+    do {
+        typealias F = MenuBarStatusItemFit
+        // 1470×956 的刘海屏,刘海 645.5～824.5(auxiliaryTopLeftArea / auxiliaryTopRightArea 实测)。
+        let screen = CGRect(x: 0, y: 0, width: 1470, height: 956)
+        let notched = [F.Screen(frame: screen, notch: 645.5...824.5)]
+        let plain = [F.Screen(frame: screen, notch: nil)]
+        // 新建 40 / 400 / 900pt 的状态栏项、停稳之后的按钮窗口(探针实测的 frame):40 报在刘海右边,窗口左缘比刘海右沿早 1.5、
+        // 内容 831～871;400 和 900 都被挪到主屏下沿外面。只看 frame 的判法,不带「显示隐藏菜单栏项目」按钮。
+        expectEqual(F.placement(window: CGRect(x: 823, y: 923, width: 56, height: 33), length: 40, screens: notched), .onMenuBar,
+                    "状态栏放不下: 40pt 在菜单栏上,窗口两侧的边距压到刘海不算")
+        expectEqual(F.placement(window: CGRect(x: 0, y: -33, width: 416, height: 33), length: 400, screens: notched), .offScreen,
+                    "状态栏放不下: 400pt 被挪到屏幕下沿外")
+        expectEqual(F.placement(window: CGRect(x: 0, y: -33, width: 916, height: 33), length: 900, screens: notched), .offScreen,
+                    "状态栏放不下: 900pt 被挪到屏幕下沿外")
+        expectEqual(F.placement(window: CGRect(x: 600, y: 923, width: 416, height: 33), length: 400, screens: notched), .underNotch,
+                    "状态栏放不下: 400pt 摆在菜单栏那一行但横跨刘海")
+        expectEqual(F.placement(window: CGRect(x: 600, y: 923, width: 416, height: 33), length: 400, screens: plain), .onMenuBar,
+                    "状态栏放不下: 没有刘海的屏同一个位置算在菜单栏上")
+        expectEqual(F.placement(window: CGRect(x: 0, y: 0, width: 38, height: 0), length: 22, screens: notched), .pending,
+                    "状态栏放不下: 冷启动头几秒窗口在 (0, 0) 高 0,不下结论")
+        expectEqual(F.placement(window: CGRect(x: -2000, y: 923, width: 56, height: 33), length: 40, screens: plain), .offScreen,
+                    "状态栏放不下: 被推到屏幕左边外面也算藏掉")
+        let stacked = notched + [F.Screen(frame: CGRect(x: -300, y: 956, width: 2560, height: 1440), notch: nil)]
+        expectEqual(F.placement(window: CGRect(x: 1900, y: 2363, width: 56, height: 33), length: 40, screens: stacked), .onMenuBar,
+                    "状态栏放不下: 摆在上面那块外接屏的菜单栏上")
+        expectEqual([F.Placement.pending, .onMenuBar, .offScreen, .underNotch, .overflowed].map(\.isHidden),
+                    [false, false, true, true, true], "状态栏放不下: 屏外、压刘海、在「显示隐藏菜单栏项目」按钮左边算藏掉")
+        // MenuBarAgent 排的菜单栏(实测):305pt 窗口 872～1193 画得出来,「显示隐藏菜单栏项目」按钮在它左边 847～864.5;
+        // 310pt 画面上没有,窗口却报 859～1185,按钮挪到 1168～1185.5。辅助功能坐标 y 1、高 30,换成 AppKit 是 925。
+        let buttonLeft = CGRect(x: 847, y: 925, width: 17.5, height: 30)
+        let buttonRight = CGRect(x: 1168, y: 925, width: 17.5, height: 30)
+        expectEqual(F.placement(window: CGRect(x: 872, y: 923, width: 321, height: 33), length: 305, screens: notched,
+                                overflowButton: buttonLeft), .onMenuBar, "状态栏放不下: 在那颗按钮右边算在菜单栏上")
+        expectEqual(F.placement(window: CGRect(x: 859, y: 923, width: 326, height: 33), length: 310, screens: notched,
+                                overflowButton: buttonRight), .overflowed, "状态栏放不下: 窗口报在菜单栏上、压在那颗按钮底下算藏掉")
+        expectEqual(F.placement(window: CGRect(x: 859, y: 923, width: 326, height: 33), length: 310, screens: notched,
+                                overflowButton: CGRect(x: 1168, y: 2360, width: 17.5, height: 30)), .onMenuBar,
+                    "状态栏放不下: 那颗按钮在别的屏上不看它")
+        // 290pt 那一格窗口 887～1193(实测),内容右缘 1185,左边那颗按钮右缘 864.5:1185 - 864.5 - 16 = 304,放得下的 305 以内。
+        let last = F.contentRect(window: CGRect(x: 887, y: 923, width: 306, height: 33), length: 290)
+        expectEqual(last, CGRect(x: 895, y: 923, width: 290, height: 33), "状态栏放不下: 内容那一段去掉窗口两侧边距")
+        expectEqual(F.fittingLength(lastPlacedContent: last, screens: notched, menusMaxX: 300, overflowButtonMaxX: 864.5), 304,
+                    "状态栏放不下: 上次左边有那颗按钮时按它的右缘估")
+        expectEqual(F.fittingLength(lastPlacedContent: last, screens: notched, menusMaxX: 300, reservesOverflowButton: true), 304,
+                    "状态栏放不下: 没记到那颗按钮时按刘海右沿加上它要占的那一截估")
+        expectEqual(F.fittingLength(lastPlacedContent: last, screens: notched, menusMaxX: 300), 344,
+                    "状态栏放不下: 老系统有刘海时按刘海右沿估,不看 App 菜单")
+        expectEqual(F.fittingLength(lastPlacedContent: last, screens: plain, menusMaxX: 400), 769,
+                    "状态栏放不下: 没有刘海时按前台 App 菜单的右缘估")
+        expectEqual(F.fittingLength(lastPlacedContent: last, screens: plain, menusMaxX: nil), 1169,
+                    "状态栏放不下: 读不到 App 菜单按屏幕左缘估")
+        expectEqual(F.fittingLength(lastPlacedContent: CGRect(x: 0, y: -33, width: 40, height: 33), screens: notched, menusMaxX: nil), nil,
+                    "状态栏放不下: 上一次的位置不在菜单栏上就估不出")
+        expectEqual(F.fallback(hiddenLength: 900, fittingLength: 352, narrowedBefore: false, minimumLength: 111), .narrow(352),
+                    "状态栏放不下: 头一次藏掉收窄到估出来的长度")
+        expectEqual(F.fallback(hiddenLength: 352, fittingLength: 300, narrowedBefore: true, minimumLength: 111), .iconOnly,
+                    "状态栏放不下: 收窄过仍藏掉就只留图标,估出来更窄也不再试")
+        expectEqual(F.fallback(hiddenLength: 300, fittingLength: 100, narrowedBefore: false, minimumLength: 111), .iconOnly,
+                    "状态栏放不下: 估出来放不下最窄的歌词格就只留图标")
+        expectEqual(F.fallback(hiddenLength: 300, fittingLength: nil, narrowedBefore: false, minimumLength: 111), .iconOnly,
+                    "状态栏放不下: 估不出就只留图标")
+        expectEqual(F.fallback(hiddenLength: 300, fittingLength: 400, narrowedBefore: false, minimumLength: 111), .iconOnly,
+                    "状态栏放不下: 估出来不比现在短(左边还有别家的项)就只留图标")
+        expectEqual([F.slotLength(200, debugMinimum: 0, cap: nil), F.slotLength(200, debugMinimum: 900, cap: nil),
+                     F.slotLength(200, debugMinimum: 900, cap: 352), F.slotLength(400, debugMinimum: 0, cap: 352)],
+                    [200, 900, 352, 352], "状态栏放不下: 调试撑宽之后再夹进收窄后的上限")
+        expectEqual([F.lyricsWidth(maxWidth: 260, cap: nil, reserved: 31), F.lyricsWidth(maxWidth: 260, cap: 200, reserved: 31),
+                     F.lyricsWidth(maxWidth: 260, cap: 100, reserved: 31)],
+                    [260, 169, 80], "状态栏放不下: 收窄后「最大宽度」夹到那一格里,不窄于最窄的歌词格")
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ rel: String) -> String { (try? String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
+        let item = source("lyrimuse/MenuBar/MenuBarStatusItem.swift")
+        expectEqual(F.minimumLyricsWidth == 80
+                    && sourceHas(source("lyrimuse/Settings/AppSettings.swift"), "static let menuBarLyricsWidthRange: ClosedRange<Double> = 80...600"),
+                    true, "状态栏放不下: 最窄的歌词格跟「最大宽度」滑杆的下限相同")
+        // 每次重建都盯新窗口;窗口每挪一次重新计时,停稳 1.5 秒才判;判成藏掉要隔一个稳定窗再判一次、frame 没变才退。
+        expectEqual(sourceHas(sourceBody("private func rebuildStatusItem(length: CGFloat)", in: item), "watchPlacement(of: item)\n// 上一代及更早的键"),
+                    true, "状态栏放不下(契约): 重建之后盯住新窗口")
+        let watch = sourceBody("private func watchPlacement(of item: NSStatusItem)", in: item)
+        expectEqual(sourceHas(watch, "let names = [NSWindow.didMoveNotification, NSWindow.didResizeNotification, NSWindow.didChangeScreenNotification]")
+                    && sourceHas(watch, "MainActor.assumeIsolated { self?.schedulePlacementCheck() }")
+                    && sourceHas(watch, "hiddenCandidate = nil") && sourceHas(watch, "}\n}\nschedulePlacementCheck()\n}"), true,
+                    "状态栏放不下(契约): 窗口挪动、改尺寸、换屏都重新计时,盯上就排一次")
+        let schedule = sourceBody("private func schedulePlacementCheck()", in: item)
+        expectEqual(sourceHas(schedule, "placementCheck?.cancel()")
+                    && sourceHas(schedule, "DispatchQueue.main.asyncAfter(deadline: .now() + Self.placementSettleSecs, execute: work)")
+                    && sourceHas(item, "private static let placementSettleSecs: TimeInterval = 1.5"), true,
+                    "状态栏放不下(契约): 防抖,窗口停稳 1.5 秒才判")
+        let check = sourceBody("private func checkPlacement()", in: item)
+        expectEqual(sourceHas(check, "case .offScreen, .underNotch, .overflowed:\nguard hiddenCandidate == frame else {\nhiddenCandidate = frame\nschedulePlacementCheck()\nreturn\n}\nhiddenCandidate = nil\nwithdrawHiddenSlot(length: item.length)")
+                    && sourceHas(check, "case .onMenuBar:\nhiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nlastPlacedContent = content")
+                    && sourceHas(check, "overflowButton: overflowButtonFrame)")
+                    && sourceHas(check, "case .pending:\nhiddenCandidate = nil\nguard pendingRechecks < Self.maxPendingRechecks else { return }"), true,
+                    "状态栏放不下(契约): 藏掉要连判两次同一个 frame,在菜单栏上时记下位置,高 0 不下结论")
+        let withdraw = sourceBody("private func withdrawHiddenSlot(length: CGFloat)", in: item)
+        expectEqual(sourceHas(withdraw, "guard displayClass == \"text\" || displayClass == \"fixed\", !fitIconOnly else { return }")
+                    && sourceHas(withdraw, "narrowedBefore: fitCap != nil")
+                    && sourceHas(withdraw, "case .narrow(let cap):") && sourceHas(withdraw, "fitCap = cap")
+                    && sourceHas(withdraw, "case .iconOnly:") && sourceHas(withdraw, "fitIconOnly = true")
+                    && sourceHas(withdraw, "fitIconOnly = true\n}\nrefresh()\n}"), true,
+                    "状态栏放不下(契约): 歌词那一格藏掉时收窄一次,再藏掉只留图标,然后重算")
+        let refresh = sourceBody("private func refresh()", in: item)
+        expectEqual(sourceHas(refresh, "guard !fitIconOnly else {\npresent(class: \"icon\", length: iconSlotLength, collapseDelay: 0) {")
+                    && sourceHas(refresh, "let maxWidth = MenuBarStatusItemFit.lyricsWidth(")
+                    && sourceCount(refresh, "debugMinimum: debugMinSlotLength, cap: fitCap)") == 2, true,
+                    "状态栏放不下(契约): 只留图标走图标槽,收窄后两种宽度模式都夹进上限")
+        expectEqual(sourceHas(sourceBody("private func present(class cls: String", in: item), "item.length <= fitCap ?? .infinity,\nMenuBarSlotPolicy.skipsResize("),
+                    true, "状态栏放不下(契约): 当前槽比收窄后的上限宽时,短命行也不跳过这次收窄")
+        expectEqual(sourceCount(item, "self?.resetSlotFit()") == 4
+                    && sourceHas(item, "self?.resetSlotFit()\n// 屏幕排列 / 分辨率变了"), true,
+                    "状态栏放不下(契约): 屏幕参数、最大宽度、宽度模式、歌词位置变了都重新试")
+        let stage = source("lyrimuse/UI/MenuBarEditorStage.swift")
+        expectEqual(sourceHas(stage, "guard settings.menuBarLyricsPlacement == .statusItem, fit.lyricsWithdrawn else { return nil }\nreturn L10n.t(\"菜单栏右侧放不下歌词\")")
+                    && sourceHas(stage, "subtitle: unavailableNote ?? withdrawnNote"), true,
+                    "状态栏放不下(契约): 只留图标时设置页「歌词位置」那一行提示")
+        expectEqual(sourceHas(source("lyrimuse/Settings/DebugDeepLinks.swift"), "\"statusItem\": MenuBarStatusItem.shared.statusItemDebugState,"),
+                    true, "状态栏放不下(契约): debug/state 报状态栏那一格")
     }
 
     // ---- 菜单栏正中:落在哪块屏、哪一段(06 章「菜单栏正中」) ----

@@ -2832,6 +2832,7 @@
 "获取正在播放" = "Get Now Playing";
 "菜单栏" = "Menu Bar";
 "菜单栏与 Dock" = "Menu Bar & Dock";
+"菜单栏右侧放不下歌词" = "Not enough room for lyrics on the right side of the menu bar";
 "菜单栏图标" = "Menu Bar Icon";
 "菜单栏图标：%@" = "Menu bar icon: %@";
 "菜单栏歌词" = "Menu Bar Lyrics";

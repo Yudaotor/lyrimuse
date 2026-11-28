@@ -26,6 +26,7 @@ enum DebugDeepLinks {
     static var hoverNoteQuery = ""
     /// `debug/notch-popover`:object 是浮层名(String,nil = 收起),灵动岛编辑台收到后从工具栏打开那个浮层。
     static let notchPopoverNotification = Notification.Name("lyrimuse.debug.notchPopover")
+    static let menuBarPopoverNotification = Notification.Name("lyrimuse.debug.menuBarPopover")
     /// `debug/notify-channel` 的渠道 id(空串 = 第一个),推送渠道卡收到后打开那个渠道的编辑弹窗。
     static let editNotifyChannelNotification = Notification.Name("lyrimuse.debug.editNotifyChannel")
     /// `debug/manager-visibility`:object 是 NSNumber(true = 当作露出来,false = 当作挡住),nil = 交还给遮挡状态。
@@ -483,6 +484,12 @@ enum DebugDeepLinks {
             MenuBarStatusItem.shared.debugCenterInput(
                 hover: hover, click: click.map { $0 == "right" ? MenuBarCenterLyrics.Click.menu : .primary })
             logger.notice("debug menubar center=\(String(describing: center), privacy: .public) ignoreNotch=\(String(describing: ignoreNotch), privacy: .public)")
+        case let .menuBarPopover(open):
+            NotificationCenter.default.post(name: menuBarPopoverNotification, object: open)
+            logger.notice("debug menubar popover open=\(open ?? "off", privacy: .public)")
+        case let .menuBarSlot(minWidth, room, reset):
+            MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset)
+            logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public)")
         case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
                                  keepPaused):
             if let artwork { AppSettings.shared.menuBarIconShowsArtwork = artwork }
@@ -752,6 +759,7 @@ enum DebugDeepLinks {
             "windows": windows,
             "previews": LyricsPreviewDebugState.snapshot,
             "menuBarCenter": MenuBarStatusItem.shared.centerDebugState,
+            "statusItem": MenuBarStatusItem.shared.statusItemDebugState,
             // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器和订阅。
             "notch": AppSettings.shared.notchOverlayEnabled ? NotchLyricsWindowController.shared.debugState as Any : NSNull(),
             // 灵动岛预设:当前对得上哪套(nil = 自定义)、我的预设、有没有「之前的自定义」可恢复。

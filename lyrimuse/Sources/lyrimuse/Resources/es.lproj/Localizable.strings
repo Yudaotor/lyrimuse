@@ -2832,6 +2832,7 @@
 "获取正在播放" = "Obtener reproducción actual";
 "菜单栏" = "Barra de menús";
 "菜单栏与 Dock" = "Barra de menús y Dock";
+"菜单栏右侧放不下歌词" = "No hay espacio para la letra en el lado derecho de la barra de menús";
 "菜单栏图标" = "Icono de la barra de menús";
 "菜单栏图标：%@" = "Icono de la barra de menús: %@";
 "菜单栏歌词" = "Letra en la barra de menús";

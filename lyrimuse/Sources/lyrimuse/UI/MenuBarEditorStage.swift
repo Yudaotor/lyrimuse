@@ -37,6 +37,21 @@ struct MenuBarEditorStage: View {
                 stageWidthBar.padding(.bottom, 8)
             }
         }
+        // 本机验证:`debug/menubar-popover?open=<浮层>` 从工具栏打开那个浮层,`off=1` 收起。
+        .onReceive(NotificationCenter.default.publisher(for: DebugDeepLinks.menuBarPopoverNotification)) { note in
+            guard let target = (note.object as? String).flatMap(MenuBarSettingsGroup.init(debugName:)) else {
+                popover = nil
+                return
+            }
+            openToolbarPopover(target)
+        }
+    }
+
+    private func openToolbarPopover(_ target: MenuBarSettingsGroup) {
+        let probe = target == .font || target == .behavior ? row2Probe : row1Probe
+        popoverMaxHeight = probe.popoverHeightLimit()
+        popoverMaxWidth = probe.popoverMaxWidth()
+        popover = target
     }
 
     // MARK: - 工具栏
@@ -161,10 +176,7 @@ struct MenuBarEditorStage: View {
         icon: String, title: String, summary: String, target: MenuBarSettingsGroup
     ) -> some View {
         Button {
-            let probe = target == .font || target == .behavior ? row2Probe : row1Probe
-            popoverMaxHeight = probe.popoverHeightLimit()
-            popoverMaxWidth = probe.popoverMaxWidth()
-            popover = target
+            openToolbarPopover(target)
         } label: {
             EditorToolbarButtonLabel(icon: icon, title: title, summary: summary)
         }
@@ -675,6 +687,7 @@ struct MenuBarWidthModeRow: View {
 struct MenuBarPlacementRow: View {
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var permission = AccessibilityPermission.shared
+    @ObservedObject private var fit = MenuBarStatusItem.shared.fitStatus
 
     /// 放正中这一档此刻真的在用(选了、也有能用的屏)。
     static func centerInUse(_ settings: AppSettings) -> Bool {
@@ -694,6 +707,12 @@ struct MenuBarPlacementRow: View {
         return L10n.t("所选屏幕没有常驻的菜单栏，歌词仍显示在图标旁")
     }
 
+    /// 选了图标旁、那一格收窄过仍被系统藏掉,此刻只留图标(06 章决策 114)。
+    private var withdrawnNote: String? {
+        guard settings.menuBarLyricsPlacement == .statusItem, fit.lyricsWithdrawn else { return nil }
+        return L10n.t("菜单栏右侧放不下歌词")
+    }
+
     private var needsPermission: Bool { Self.centerInUse(settings) && !permission.trusted }
 
     var body: some View {
@@ -701,9 +720,10 @@ struct MenuBarPlacementRow: View {
             SettingsRow(
                 icon: "menubar.rectangle",
                 title: L10n.t("歌词位置"),
-                subtitle: unavailableNote ?? (needsPermission ? L10n.t("未获得「辅助功能」权限，可能会盖住 App 菜单") : nil),
+                subtitle: unavailableNote ?? withdrawnNote
+                    ?? (needsPermission ? L10n.t("未获得「辅助功能」权限，可能会盖住 App 菜单") : nil),
                 help: L10n.t("菜单栏正中：歌词显示在菜单栏中间，避开 App 菜单、右侧图标和刘海"),
-                subtitleTint: needsPermission && unavailableNote == nil ? .orange : nil
+                subtitleTint: withdrawnNote != nil || (needsPermission && unavailableNote == nil) ? .orange : nil
             ) {
                 SettingsPillSegmentedControl(
                     selection: $settings.menuBarLyricsPlacement,
@@ -1206,6 +1226,18 @@ enum MenuBarSettingsGroup: Equatable {
     case color
     case font
     case behavior
+
+    /// `debug/menubar-popover?open=` 认的名字。
+    init?(debugName: String) {
+        switch debugName.lowercased() {
+        case "layout": self = .layout
+        case "content": self = .content
+        case "color": self = .color
+        case "font": self = .font
+        case "behavior": self = .behavior
+        default: return nil
+        }
+    }
 
     /// 跟工具栏按钮的标题同一份文案。
     var title: String {

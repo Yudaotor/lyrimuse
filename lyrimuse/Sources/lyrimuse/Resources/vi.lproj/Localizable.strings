@@ -2732,6 +2732,7 @@
 "获取正在播放" = "Lấy bài đang phát";
 "菜单栏" = "Thanh menu";
 "菜单栏与 Dock" = "Thanh menu & Dock";
+"菜单栏右侧放不下歌词" = "Bên phải thanh menu không đủ chỗ cho lời";
 "菜单栏图标" = "Biểu tượng thanh menu";
 "菜单栏图标：%@" = "Biểu tượng thanh menu: %@";
 "菜单栏歌词" = "Lời trên thanh menu";

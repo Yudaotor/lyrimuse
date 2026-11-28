@@ -2832,6 +2832,7 @@
 "获取正在播放" = "Aktuelle Wiedergabe abrufen";
 "菜单栏" = "Menüleiste";
 "菜单栏与 Dock" = "Menüleiste & Dock";
+"菜单栏右侧放不下歌词" = "Rechts in der Menüleiste ist kein Platz für den Text";
 "菜单栏图标" = "Menüleistensymbol";
 "菜单栏图标：%@" = "Menüleistensymbol: %@";
 "菜单栏歌词" = "Menüleisten-Text";

@@ -314,6 +314,19 @@ func runDeepLinkTests() {
                     .debug(.menuBarCenter(center: nil, ignoreNotch: nil, hover: true, click: "right")),
                     "debug: 当作指针停在正中、右键点一下")
         expectEqual(link("lyrimuse://debug/menubar-center?click=middle"), nil, "debug: 认不出的点法不认")
+        expectEqual(link("lyrimuse://debug/menubar-popover?open=layout"), .debug(.menuBarPopover(open: "layout")),
+                    "debug: 打开菜单栏编辑台的「布局」浮层")
+        expectEqual([link("lyrimuse://debug/menubar-popover?off=1"), link("lyrimuse://debug/menubar-popover")],
+                    [.debug(.menuBarPopover(open: nil)), nil], "debug: 收起菜单栏编辑台浮层,什么都没带不认")
+        expectEqual(link("lyrimuse://debug/menubar-slot?min-width=900"), .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)),
+                    "debug: 状态栏那一格撑宽")
+        expectEqual(link("lyrimuse://debug/menubar-slot?room=600&reset=1"), .debug(.menuBarSlot(minWidth: nil, room: 600, reset: true)),
+                    "debug: 当作还能放多长并撤掉收窄")
+        expectEqual(link("lyrimuse://debug/menubar-slot?off=1"), .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true)),
+                    "debug: off=1 三样一起撤")
+        expectEqual([link("lyrimuse://debug/menubar-slot"), link("lyrimuse://debug/menubar-slot?min-width=-1"),
+                     link("lyrimuse://debug/menubar-slot?room=wide"), link("lyrimuse://debug/menubar-slot?min-width=5000")],
+                    [nil, nil, nil, nil], "debug: 状态栏那一格什么都没带、负数、不是数、超出范围都不认")
         expectEqual(link("lyrimuse://debug/menubar-display?artwork=1"),
                     .debug(.menuBarDisplay(artwork: true, content: nil)), "debug: 菜单栏图标用封面")
         expectEqual(link("lyrimuse://debug/menubar-display?content=titleArtist&artwork=0"),
@@ -1257,6 +1270,9 @@ func runDeepLinkTests() {
             .debug(.menuBarCenter(center: nil, ignoreNotch: false)),
             .debug(.menuBarCenter(center: true, ignoreNotch: nil, screen: "37D8832A-2D66-02CA-B9F7-8F30A301B230")),
             .debug(.menuBarCenter(center: nil, ignoreNotch: nil, hover: false, click: "left")),
+            .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)), .debug(.menuBarSlot(minWidth: nil, room: 352.5, reset: true)),
+            .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true)),
+            .debug(.menuBarPopover(open: "behavior")), .debug(.menuBarPopover(open: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.lyricsWindowControls(percent: 100)), .debug(.lyricsWindowControls(percent: 162.5)),
             .debug(.lyricsWindowControls(percent: 140, draft: true)),
