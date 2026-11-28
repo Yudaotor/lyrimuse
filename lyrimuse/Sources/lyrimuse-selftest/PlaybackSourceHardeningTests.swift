@@ -745,6 +745,11 @@ private func wiringContracts() {
     let windowText = code("lyrimuse/UI/LyricsWindowView.swift")
     expectEqual(windowText.components(separatedBy: ".opacity(playback.controlsWithheldReason == nil ? 1 : PlaybackCoordinator.withheldControlOpacity)").count - 1, 2,
                 "拦下置灰: 歌词窗口完整、迷你两排都置灰")
+    // 菜单栏面板的内容在玻璃里按加深混合画:整个视图 `.opacity` 只压浅一个固定量、灰底上看不出画灰,透明度要给颜色本身(06 章决策 115)。
+    let panelControl = sourceBody("private func controlButton(_ symbol: String, size: CGFloat,", in: code("lyrimuse/MenuBar/MenuBarPanel.swift"))
+    expectEqual(sourceHas(panelControl, "AnyShapeStyle(Color.primary.opacity(PlaybackCoordinator.withheldControlOpacity))")
+                    && !sourceHas(panelControl, ".opacity(playback.controlsWithheldReason"),
+                true, "拦下置灰: 菜单栏面板走带三键把透明度给颜色,不给整个视图")
     let focusLost = sourceBody("private static func snapshotAfterFocusLost() -> MediaControlSnapshot? {", in: client)
     expectEqual(focusLost.contains("fallbackFailureStreak = snapshot == nil ? fallbackFailureStreak + 1 : 0")
                 && focusLost.contains("consecutiveFailures: fallbackFailureStreak)"), true,

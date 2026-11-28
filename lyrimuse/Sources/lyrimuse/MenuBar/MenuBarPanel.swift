@@ -1799,10 +1799,13 @@ private struct MenuBarPanelView: View {
         // cornerRadius 13 = 26pt 高的胶囊,视觉上就是个圆钮;命中区 30×26,
         // 不改尺寸(改了会把卡片撑高)。
         ChipButton(cornerRadius: 13, action: action) {
+            // 被拦下时把透明度给颜色本身,别写成整个视图 `.opacity`:面板内容在玻璃里按加深混合画,视图透明度只把字形
+            // 压浅一个固定量,灰底上几乎还是黑的,看不出画灰(见 06 章决策 115)。
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(.primary)
-                .opacity(playback.controlsWithheldReason == nil ? 1 : PlaybackCoordinator.withheldControlOpacity)
+                .foregroundStyle(playback.controlsWithheldReason == nil
+                                 ? AnyShapeStyle(.primary)
+                                 : AnyShapeStyle(Color.primary.opacity(PlaybackCoordinator.withheldControlOpacity)))
                 .frame(width: 30, height: 26)
         }
         // 播放控制被拦下时说明原因;没拦下时不弹(空串不出提示)。
