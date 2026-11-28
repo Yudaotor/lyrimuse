@@ -2805,6 +2805,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Le contenu personnalisé est envoyé en texte brut, sans la mise en page en carte de chaque plateforme";
 "自定义按钮" = "Bouton personnalisé";
 "自定义歌词来源" = "Sources de paroles personnalisées";
+"自定义歌词来源未开启" = "Sources de paroles personnalisées désactivées";
 "自定义颜色" = "Couleur personnalisée";
 "自带译文" = "Avec traduction";
 "自带读音" = "Avec romanisation";

@@ -2805,6 +2805,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Il contenuto personalizzato viene inviato come testo semplice, senza il layout a schede delle piattaforme";
 "自定义按钮" = "Pulsante personalizzato";
 "自定义歌词来源" = "Fonti dei testi personalizzate";
+"自定义歌词来源未开启" = "“Fonti dei testi personalizzate” è disattivato";
 "自定义颜色" = "Colore personalizzato";
 "自带译文" = "Con traduzione";
 "自带读音" = "Con pronuncia";

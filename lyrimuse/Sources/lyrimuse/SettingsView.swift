@@ -1216,6 +1216,9 @@ private struct LyricsSettingsTab: View {
                         .padding(.bottom, 4)
                 }
             }
+            // 卡底的入口行:两种匹配算法下都在,不跟着自定义歌词来源的总开关藏。
+            CardDivider()
+            LyricPluginsEntryRow()
         }
         // 顺序列表拖拽排序的几何基础(见 priorityRow / priorityDragGesture):行中线与指针位移都在这个命名坐标
         // 空间里量;行数或匹配模式一变就丢掉进行中的拖拽,避免 offset 残留在一份已经不同的列表上。

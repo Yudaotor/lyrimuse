@@ -246,11 +246,16 @@ final class LyricPluginStore: ObservableObject {
         }
     }
 
-    /// 整套用不了的那一条提示:组件缺失优先;引擎不在只在总开关开着时说(关着时本来就没有状态文件)。
+    /// 列表页卡顶的那一条提示(哪种情况说哪一条见 `LyricPluginBanner.of`)。
     var banner: LyricPluginBanner? {
-        if status?.hostAvailable == false { return .hostUnavailable }
-        if FeatureSettingsStore.shared.lyricPluginsEnabled && !engineRunning { return .engineNotRunning }
-        return nil
+        .of(hostAvailable: status?.hostAvailable, enabled: FeatureSettingsStore.shared.lyricPluginsEnabled,
+            installed: installed.count, engineRunning: engineRunning)
+    }
+
+    /// 一句摘要:实验室卡「来源」行和「歌词 › 来源」卡底的入口行都读它。
+    var summary: LyricPluginsSummary {
+        .of(enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count,
+            inUse: inUseCount, problems: problemCount)
     }
 
     func entry(_ id: String) -> LyricPluginStatusFile.Entry? { status?.entry(id) }
@@ -337,13 +342,11 @@ func activeLyricPluginSourceNames() -> [String] {
         .map(LyricPluginSource.sourceName(id:))
 }
 
-enum LyricPluginBanner: Equatable {
-    case hostUnavailable
-    case engineNotRunning
-
+extension LyricPluginBanner {
     var text: String {
         switch self {
         case .hostUnavailable: return L10n.t("当前版本的 Lyrimuse 缺少脚本运行组件，自定义来源暂不可用")
+        case .switchedOff: return L10n.t("自定义歌词来源未开启")
         case .engineNotRunning: return L10n.t("歌词引擎未运行，无法读取来源状态")
         }
     }

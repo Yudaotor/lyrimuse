@@ -430,6 +430,41 @@ public final class LyricPluginAutoDisabledTable: @unchecked Sendable {
     }
 }
 
+// MARK: - 设置页上的摘要、列表页卡顶的提示
+
+/// 自定义歌词来源的一句摘要说哪一种。实验室卡「来源」行和「歌词 › 来源」那张卡底下的入口行共用,见 14 章决策 261。
+public enum LyricPluginsSummary: Equatable, Sendable {
+    /// 一个都没装;总开关开没开都是这一句。
+    case noneAdded
+    /// 装着,总开关关着。
+    case off
+    /// 总开关开着:开着且已加载的个数、有问题的个数。
+    case inUse(Int, problems: Int)
+
+    public static func of(enabled: Bool, installed: Int, inUse: Int, problems: Int) -> LyricPluginsSummary {
+        if installed == 0 { return .noneAdded }
+        guard enabled else { return .off }
+        return .inUse(inUse, problems: problems)
+    }
+}
+
+/// 列表页「来源」卡顶上的那一条提示。
+public enum LyricPluginBanner: Equatable, Sendable {
+    /// 缺脚本运行组件(状态文件 `hostAvailable` 为 false)。
+    case hostUnavailable
+    /// 总开关关着而装着来源:这一条带「启用」。
+    case switchedOff
+    /// 总开关开着,引擎没在跑。
+    case engineNotRunning
+
+    /// 缺运行组件优先。总开关关着时没有状态文件,引擎在不在都不说;一个都没装时也不说(添加第一个会把总开关打开)。
+    public static func of(hostAvailable: Bool?, enabled: Bool, installed: Int, engineRunning: Bool) -> LyricPluginBanner? {
+        if hostAvailable == false { return .hostUnavailable }
+        guard enabled else { return installed > 0 ? .switchedOff : nil }
+        return engineRunning ? nil : .engineNotRunning
+    }
+}
+
 // MARK: - plugin-validate 输出(引擎 pluginvalidatecli.go)
 
 public struct LyricPluginIssue: Codable, Equatable, Sendable {

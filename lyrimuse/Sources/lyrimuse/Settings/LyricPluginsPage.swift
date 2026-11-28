@@ -55,9 +55,7 @@ struct LyricPluginsLabsCard: View {
             Text(L10n.t("来源"))
                 .font(.system(size: 13))
             Spacer(minLength: 12)
-            summary
-                .font(.system(size: 12))
-                .lineLimit(1)
+            LyricPluginsSummaryLabel()
             Image(systemName: "chevron.right")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.tertiary)
@@ -79,22 +77,50 @@ struct LyricPluginsLabsCard: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { openList() }
     }
+}
 
-    @ViewBuilder private var summary: some View {
-        if store.installed.isEmpty {
-            Text(L10n.t("尚未添加")).foregroundStyle(.secondary)
-        } else {
-            let inUse = store.inUseCount, problems = store.problemCount
-            HStack(spacing: 0) {
-                Text(String(format: L10n.plural("已启用 %@ 个", count: inUse), inUse.formatted()))
-                    .foregroundStyle(.secondary)
-                if problems > 0 {
-                    Text(verbatim: " · ").foregroundStyle(.secondary)
-                    Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted()))
-                        .foregroundStyle(.orange)
+// MARK: - 摘要、「歌词 › 来源」页的入口行
+
+/// 自定义歌词来源的一句摘要(`LyricPluginStore.summary`):「尚未添加」「未开启」或「已启用 N 个」,有异常时再跟橙色的「N 个异常」。
+/// 实验室卡「来源」行和「歌词 › 来源」卡底的入口行画的是同一个,别在两处各写一份。
+struct LyricPluginsSummaryLabel: View {
+    @ObservedObject private var features = FeatureSettingsStore.shared
+    @ObservedObject private var store = LyricPluginStore.shared
+
+    var body: some View {
+        Group {
+            switch store.summary {
+            case .noneAdded:
+                Text(L10n.t("尚未添加")).foregroundStyle(.secondary)
+            case .off:
+                Text(L10n.t("未开启")).foregroundStyle(.secondary)
+            case .inUse(let inUse, let problems):
+                HStack(spacing: 0) {
+                    Text(String(format: L10n.plural("已启用 %@ 个", count: inUse), inUse.formatted()))
+                        .foregroundStyle(.secondary)
+                    if problems > 0 {
+                        Text(verbatim: " · ").foregroundStyle(.secondary)
+                        Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted()))
+                            .foregroundStyle(.orange)
+                    }
                 }
             }
         }
+        .font(.system(size: 12))
+        .lineLimit(1)
+    }
+}
+
+/// 「歌词 › 来源」那张「歌词来源」卡底下的入口行:图标和名字同实验室那张卡,行尾是同一句摘要,点了进列表页。
+/// 总开关关着也在、也进得去;来源的列表和添加都在列表页,这一行只管跳转。见 14 章决策 261。
+struct LyricPluginsEntryRow: View {
+    var body: some View {
+        SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: "", opensExternally: false) {
+            AppActions.shared.requestSettings(.lyricPlugins)
+        } accessory: {
+            LyricPluginsSummaryLabel()
+        }
+        .settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }
     }
 }
 
@@ -181,19 +207,40 @@ struct LyricPluginsPage: View {
         .disabled(!store.canAdd)
     }
 
-    private func bannerRow(_ banner: LyricPluginBanner) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 11))
-                .foregroundStyle(.orange)
+    @ViewBuilder private func bannerRow(_ banner: LyricPluginBanner) -> some View {
+        if banner == .switchedOff {
+            switchedOffRow(banner)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                Text(banner.text)
+                    .font(.system(size: 12))
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+            .padding(.vertical, 9)
+            .background(Color.orange.opacity(0.08))
+        }
+    }
+
+    /// 总开关关着而装着来源时的那一条:不是故障,不用橙色;「启用」打开的就是实验室卡上那个总开关。
+    private func switchedOffRow(_ banner: LyricPluginBanner) -> some View {
+        HStack(spacing: 8) {
             Text(banner.text)
                 .font(.system(size: 12))
+                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
+            Button(L10n.t("启用")) { withAnimation(.settingsCardReveal) { store.setEnabled(true) } }
+                .controlSize(.small)
+                .settingsGlassButtons()
+                .buttonBorderShape(.capsule)
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, 9)
-        .background(Color.orange.opacity(0.08))
     }
 
     private var emptyState: some View {

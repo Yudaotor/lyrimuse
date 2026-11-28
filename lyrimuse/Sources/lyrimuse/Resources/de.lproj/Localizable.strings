@@ -2805,6 +2805,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Eigener Inhalt wird als reiner Text gesendet, ohne das Kartenlayout der Plattformen";
 "自定义按钮" = "Eigener Button";
 "自定义歌词来源" = "Eigene Liedtextquellen";
+"自定义歌词来源未开启" = "Eigene Liedtextquellen sind aus";
 "自定义颜色" = "Eigene Farbe";
 "自带译文" = "Mit Übersetzung";
 "自带读音" = "Mit Umschrift";

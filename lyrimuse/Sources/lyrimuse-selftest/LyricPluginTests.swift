@@ -20,6 +20,7 @@ func runLyricPluginTests() {
     lyricPluginGuideLink()
     lyricPluginRemovalCleanup()
     lyricPluginAutoDisable()
+    lyricPluginSourcesEntry()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -705,4 +706,95 @@ private func lyricPluginAutoDisable() {
         Entry(id: "a", state: "loaded"), Entry(id: "b", state: "not_loaded", reason: "disabled"),
         Entry(id: "c", state: "not_loaded", reason: "auto_disabled", detail: "errors")]).autoDisabledIDs, ["c"], "自动停用表: 加载着的、用户自己关的不算")
     expectEqual(sourceHas(links, "if allowed { store.toggle(id, on) }"), true, "自动停用: 调试深链拨开关走同一条路")
+}
+
+/// 「歌词 › 来源」那张卡底下的入口行(14 章决策 261):摘要跟实验室卡同一份、总开关关着也在、点了进列表页并留得下后退;
+/// 列表页在总开关关着而装着来源时给出「启用」。
+private func lyricPluginSourcesEntry() {
+    typealias S = LyricPluginsSummary
+    // 一个都没装时不看总开关;装着而总开关关着是「未开启」,不拿读不到状态时的 0 去说「已启用 0 个」。
+    expectEqual(S.of(enabled: false, installed: 0, inUse: 0, problems: 0), .noneAdded, "入口摘要: 总开关关着、没有来源")
+    expectEqual(S.of(enabled: true, installed: 0, inUse: 0, problems: 0), .noneAdded, "入口摘要: 总开关开着、没有来源")
+    expectEqual(S.of(enabled: false, installed: 2, inUse: 0, problems: 0), .off, "入口摘要: 装着而总开关关着")
+    expectEqual(S.of(enabled: false, installed: 2, inUse: 2, problems: 1), .off, "入口摘要: 总开关关着时不报个数和异常")
+    expectEqual(S.of(enabled: true, installed: 3, inUse: 2, problems: 0), .inUse(2, problems: 0), "入口摘要: 已启用的个数")
+    expectEqual(S.of(enabled: true, installed: 3, inUse: 2, problems: 1), .inUse(2, problems: 1), "入口摘要: 带上异常的个数")
+    expectEqual(S.of(enabled: true, installed: 1, inUse: 0, problems: 1), .inUse(0, problems: 1), "入口摘要: 全是异常时照报 0 个")
+
+    typealias B = LyricPluginBanner
+    expectEqual(B.of(hostAvailable: nil, enabled: false, installed: 0, engineRunning: true), nil, "列表页提示: 总开关关着、没有来源时不说")
+    expectEqual(B.of(hostAvailable: nil, enabled: false, installed: 1, engineRunning: true), .switchedOff, "列表页提示: 装着而总开关关着")
+    expectEqual(B.of(hostAvailable: nil, enabled: false, installed: 1, engineRunning: false), .switchedOff,
+                "列表页提示: 总开关关着时不说引擎没在跑")
+    expectEqual(B.of(hostAvailable: false, enabled: false, installed: 1, engineRunning: true), .hostUnavailable, "列表页提示: 缺运行组件优先")
+    expectEqual(B.of(hostAvailable: true, enabled: true, installed: 1, engineRunning: false), .engineNotRunning, "列表页提示: 开着而引擎没在跑")
+    expectEqual(B.of(hostAvailable: true, enabled: true, installed: 1, engineRunning: true), nil, "列表页提示: 一切正常时不说")
+    expectEqual(B.of(hostAvailable: nil, enabled: true, installed: 0, engineRunning: true), nil, "列表页提示: 开着、没有来源时不说")
+
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let settings = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
+
+    // 两处读同一份数据、画同一个视图。
+    expectEqual(sourceHas(sourceBody("var summary: LyricPluginsSummary {", in: store),
+                          ".of(enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count, inUse: inUseCount, problems: problemCount)"),
+                true, "入口摘要: 取总开关、装着的个数、已加载的个数、异常的个数")
+    let label = sourceBody("struct LyricPluginsSummaryLabel: View {", in: page)
+    expectEqual(sourceHas(label, "switch store.summary {"), true, "入口摘要: 视图按 Store 的那一份画")
+    expectEqual(sourceHas(label, "@ObservedObject private var features = FeatureSettingsStore.shared")
+                    && sourceHas(label, "@ObservedObject private var store = LyricPluginStore.shared"), true,
+                "入口摘要: 总开关或来源变了跟着重画")
+    expectEqual(sourceHas(label, #"case .noneAdded: Text(L10n.t("尚未添加")).foregroundStyle(.secondary)"#)
+                    && sourceHas(label, #"case .off: Text(L10n.t("未开启")).foregroundStyle(.secondary)"#), true,
+                "入口摘要: 没有来源、总开关关着各一句")
+    expectEqual(sourceHas(label, #"Text(String(format: L10n.plural("已启用 %@ 个", count: inUse), inUse.formatted()))"#)
+                    && sourceHas(label, #"if problems > 0 { Text(verbatim: " · ").foregroundStyle(.secondary) Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted())) .foregroundStyle(.orange) }"#),
+                true, "入口摘要: 已启用的个数,有异常时跟橙色的个数")
+    let labsCard = sourceBody("struct LyricPluginsLabsCard: View {", in: page)
+    let entry = sourceBody("struct LyricPluginsEntryRow: View {", in: page)
+    expectEqual(sourceCount(labsCard, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 实验室卡「来源」行画共用的那一个")
+    expectEqual(sourceCount(entry, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 入口行画共用的那一个")
+    expectEqual(sourceCount(page, #"L10n.plural("已启用 %@ 个""#), 1, "入口摘要: 那一句只写一处")
+    expectEqual(sourceCount(page, #"L10n.plural("%@ 个异常""#), 1, "入口摘要: 异常那一句只写一处")
+
+    // 入口行:图标、名字同实验室卡,点了进列表页;自己定时重读(这一页没有别的地方读来源目录和状态文件)。
+    expectEqual(sourceHas(entry, #"SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: "", opensExternally: false) { AppActions.shared.requestSettings(.lyricPlugins) } accessory: {"#),
+                true, "入口行: 整行可点的入口行,点了进自定义歌词来源列表页")
+    expectEqual(sourceHas(labsCard, #"SettingsRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"),"#), true, "入口行: 图标和名字跟实验室卡同一份")
+    expectEqual(sourceHas(entry, ".settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }"), true,
+                "入口行: 出现时读一次、之后定时重读")
+    expectEqual(entry.contains("lyricPluginsEnabled") || entry.contains("添加"), false, "入口行: 不看总开关、不放添加按钮")
+
+    // 「歌词来源」卡:入口行在卡的最后,排在两种匹配算法的分支之外,也不套总开关的判断。
+    let card = sourceBody("private var sourcesCard: some View {", in: settings)
+    expectEqual(sourceCount(card, "LyricPluginsEntryRow()"), 1, "歌词来源卡: 有入口行")
+    expectEqual(sourceHas(card, "CardDivider() LyricPluginsEntryRow() }"), true, "歌词来源卡: 入口行前面一条分隔线,是卡里最后一行")
+    expectEqual(sourceBody("if features.lyricsSourceMode == .priority {", in: card).contains("LyricPluginsEntryRow"), false,
+                "歌词来源卡: 入口行不在顺序优先那一支里面")
+    expectEqual(sourceHas(card, "} else { SettingsRawRow { sourceGrid(LyricsSource.settingsDisplayOrder) .padding(.bottom, 4) } }"), true,
+                "歌词来源卡: 智能算法那一支只有来源网格,入口行在两支之外")
+    expectEqual(card.contains("lyricPluginsEnabled"), false, "歌词来源卡: 入口行不跟着总开关藏")
+
+    // 跳转走设置窗口那条公共入口,位置变化由根视图记进前进 / 后退。
+    expectEqual(sourceHas(settings, ".onReceive(AppActions.shared.selectionRequests) { item in selection = item"), true,
+                "入口行跳转: 设置窗口接到请求就换页")
+    expectEqual(sourceHas(settings, ".onChange(of: currentLocation) { _, location in"), true, "入口行跳转: 位置变化记进前进 / 后退")
+    struct Location: Hashable { let panel: String; let section: String? }
+    var history = NavigationHistory<Location>()
+    history.seed(Location(panel: "lyrics", section: "fetch"))
+    history.record(Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil))
+    expectEqual(history.canGoBack, true, "入口行跳转: 进了列表页能后退")
+    expectEqual(history.goBack(), Location(panel: "lyrics", section: "fetch"), "入口行跳转: 后退回到「歌词 › 来源」")
+    expectEqual(history.goForward(), Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil), "入口行跳转: 前进再回列表页")
+
+    // 列表页:总开关关着而装着来源时卡顶一条「未开启」,「启用」打开的是同一个总开关。
+    expectEqual(sourceHas(sourceBody("var banner: LyricPluginBanner? {", in: store),
+                          ".of(hostAvailable: status?.hostAvailable, enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count, engineRunning: engineRunning)"),
+                true, "列表页提示: 按状态文件、总开关、装着的个数、引擎在不在判")
+    expectEqual(sourceHas(store, #"case .switchedOff: return L10n.t("自定义歌词来源未开启")"#), true, "列表页提示: 未开启那一句")
+    expectEqual(sourceHas(page, "if banner == .switchedOff { switchedOffRow(banner) } else {"), true, "列表页提示: 未开启那一条单独画")
+    expectEqual(sourceHas(sourceBody("private func switchedOffRow(_ banner: LyricPluginBanner) -> some View {", in: page),
+                          #"Button(L10n.t("启用")) { withAnimation(.settingsCardReveal) { store.setEnabled(true) } }"#),
+                true, "列表页提示: 「启用」打开总开关")
+    expectEqual(sourceHas(page, "if store.installed.isEmpty { emptyState } else {"), true, "列表页: 没有来源时照旧是带「添加…」的空状态")
 }

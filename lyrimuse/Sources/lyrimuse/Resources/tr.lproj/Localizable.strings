@@ -2705,6 +2705,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Özel içerik, platformların kart düzeni uygulanmadan düz metin olarak gönderilir";
 "自定义按钮" = "Özel Düğme";
 "自定义歌词来源" = "Özel Şarkı Sözü Kaynakları";
+"自定义歌词来源未开启" = "Özel Şarkı Sözü Kaynakları kapalı";
 "自定义颜色" = "Özel Renk";
 "自带译文" = "Çeviri var";
 "自带读音" = "Telaffuz var";

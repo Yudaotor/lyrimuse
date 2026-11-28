@@ -2705,6 +2705,7 @@
 "自定义内容按纯文本推送，不套用各平台的卡片排版" = "Nội dung tùy chỉnh gửi dạng văn bản thuần túy, không dùng bố cục thẻ của từng nền tảng";
 "自定义按钮" = "Nút tùy chỉnh";
 "自定义歌词来源" = "Nguồn lời bài hát tùy chỉnh";
+"自定义歌词来源未开启" = "Nguồn lời bài hát tùy chỉnh đang tắt";
 "自定义颜色" = "Màu tùy chỉnh";
 "自带译文" = "Có bản dịch";
 "自带读音" = "Có phát âm";
