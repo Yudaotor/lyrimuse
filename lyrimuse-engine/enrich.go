@@ -1144,14 +1144,21 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			kkboxLyrics: kkboxInfo.lyrics, amazonLyrics: amazonLyricsAvail, spotifyLyrics: spotifyLyricsAvail,
 			localFileLyrics: localFileLyricsAvail, lxMusicLyrics: lxMusicLyricsAvail,
 		})
-		// 一次只跑一路后台任务(都会重新取锁改同一条记录),下次播放时轮到下一个。
+		// 一次只跑一路后台任务(都会重新取锁改同一条记录):这条链每次调用最多起一个分支,排在后面的等下一次调用。
+		// 同一次播放里的调用:开播那一次(isNewTrack)、取设备封面让出的那一次(见下面第一个分支)、挂起的首条每拍重试、
+		// 发「正在播放」(开播、每 playingNowRefresh、暂停 / 恢复、拖进度)、到点提交收听、配了网页中继时每拍推送。
+		// 后三类在测试播放(heldForTest)时不调,发「正在播放」在歌手为空时也不调。
+		//
 		// 设备直送封面排最前面:只在"新曲目开始播放" + 现有封面还不是设备直送 / 播放器自带这两档时才
 		// 起——后一条门槛避免同一首歌每次重播都重新取一遍设备封面(coverSource 一旦
 		// 变成 "device" 或 "player" 就此定案,不再需要每次播放都重新验证,见 applyDeviceCoverUpgrade
 		// 头注)。后台补封面给专辑定下的封面(coverSettled)设备封面不再顶掉,也不起。
+		// 这一档没有次数上限(播放器给不出封面的歌每次开播都走到),所以它取完第一趟要把这一次调用让给后面的分支
+		// (dispatchAgainFor,歌名给播放器原样报的那份)。见 09 章决策 486。
 		if isNewTrack && e.CoverSource != "device" && e.CoverSource != "player" && !coverSettled(e) && !enrichInflight[key] {
 			enrichInflight[key] = true
-			go applyDeviceCoverUpgrade(withPlayerCover(withOnDemandLyricRound(context.Background()), playerCover), key, artist, title, album, bundleID)
+			go applyDeviceCoverUpgrade(withPlayerCover(withOnDemandLyricRound(context.Background()), playerCover), key, artist, title, album, bundleID,
+				dispatchAgainFor(artist, reported.Title, album, bundleID, durationSecs, radio))
 		} else if isNewTrack && e.CoverSource == "device" && !deviceCoverUpgradeTried[key] && !enrichInflight[key] &&
 			deviceCoverSmall(e.CoverURL) {
 			// 存量的小设备封面换成同一张图的清晰版(见 upgradeSmallDeviceCover)。每个条目每次启动只试一次:
@@ -1835,8 +1842,9 @@ func needsLyricsFirstFillFor(e enrichEntry, bulk bool) bool {
 	// 两档:被跳过的那些源**现在还在冷却**就等 10 分钟(熔断最长 5 分钟,10 分钟足够它过期,
 	// 这是原有的兜底);都不冷却了就只等 30 秒。后面这一档存在的理由:一次几十秒的 DNS 抽风
 	// 就能把 7 个源全部熔断,而 10 分钟的等待比整首歌还长,于是**整首歌**都挂着"暂无歌词",
-	// 几分钟后手动搜索却候选满屏。30 秒这一档让重搜落在同一次播放里:trackEnrichment 每次
-	// poll 都会重新过一遍这个判定(见它里面那串后台任务分派),所以不需要额外的定时器。
+	// 几分钟后手动搜索却候选满屏。30 秒这一档让重搜落在同一次播放里:trackEnrichment 每次被调到
+	// 都会重新过一遍这个判定,不另设定时器。它不是每拍 poll 都调:配了网页中继时每拍一次,没配时是发
+	// 「正在播放」的那几个时刻和到点提交收听(见它里面那串后台任务分派的头注),满 30 秒后要等到下一次调用。
 	//
 	// 为什么不干脆判"不冷却就立刻重来":那会在冷却刚过、故障其实还没好的窗口里把唯一一次
 	// 快速补空烧掉(补完 LyricsFillCount 就是 1,直接掉回 24 小时起步的退避)。30 秒是给
@@ -3443,17 +3451,31 @@ func commitEnrichEntrySince(key string, e enrichEntry, stamp uint64) {
 // 调用方(trackEnrichment 的缓存命中分支)已经把 isNewTrack 判过了,这里恒传 true 给
 // deviceCoverURLIfFresh——真正去取设备封面(读 App 写的当前封面文件)的动作就发生在这个 goroutine
 // 里,不是同步拿到值才起这个 goroutine(那会阻塞 poll 循环,见 trackEnrichment 参数注释)。
-func applyDeviceCoverUpgrade(ctx context.Context, key, artist, title, album, bundleID string) {
-	defer func() {
-		enrichMu.Lock()
-		delete(enrichInflight, key)
-		enrichMu.Unlock()
-	}()
+//
+// yield(dispatchAgainFor 给的):头一趟做完、放开 enrichInflight 之后调一次,让 trackEnrichment 的分派链接着起后面的
+// 分支(这一路占掉了开播那一次调用,见分派链头注)。只在条目还在、正在播的还是这一首时调;必须排在放开占位之后,不然那一遍
+// 每个分支都被 enrichInflight 挡住。那一遍读到的是头一趟写完封面之后的条目。
+func applyDeviceCoverUpgrade(ctx context.Context, key, artist, title, album, bundleID string, yield func()) {
 	deviceCoverUpgradePass(ctx, key, artist, title, album, bundleID)
+	enrichMu.Lock()
+	delete(enrichInflight, key)
+	_, exists := enrichCache[key]
+	enrichMu.Unlock()
 	// 头一趟拿到的可能是播放器自己的占位图,真封面晚几秒才推——见 deviceCoverSettleDelays。
 	// 另起 goroutine 而不是在这儿等:登记表 enrichInflight 是给「一次只跑一路后台任务」用的,
 	// 捏着它横跨十几秒会把同一首歌的其它自愈路径一起挡掉。
 	go settleDeviceCover(ctx, key, artist, title, album, bundleID)
+	if exists && isEnrichPlayingKey(key) {
+		yield()
+	}
+}
+
+// dispatchAgainFor 返回取设备封面那一路让出时调的函数:按这次开播的参数(title 是播放器原样报的歌名)再调一次
+// trackEnrichment,让分派链起下一个分支。isNewTrack 传 false:要「新曲目开播」的两个分支(取设备封面、小设备封面换清晰版)
+// 在这一遍里都不起。别改成传 true:取不到封面的歌会回到取设备封面那个分支、做完又让出,原地打转;小设备封面那个分支
+// 每次启动只试一次,提前到占位图还没换成真封面的这一刻会把这一次用在占位图上。
+func dispatchAgainFor(artist, title, album, bundleID string, durationSecs float64, radio bool) func() {
+	return func() { trackEnrichment(artist, title, album, bundleID, durationSecs, false, radio) }
 }
 
 // deviceCoverSettleDelays:头一张设备封面拿到之后,再隔这些间隔各取一次(累计 3 / 8 / 16 秒),
