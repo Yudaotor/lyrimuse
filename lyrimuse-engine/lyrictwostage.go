@@ -140,6 +140,8 @@ type TwoStageQuery struct {
 	Attempt                   SearchAttempt
 	// ExternalIDs:播放器报的平台曲目编号,只有来源声明过、引擎又知道的键;没有时为 nil。
 	ExternalIDs map[string]string
+	// PeerIDs:别的来源这一轮找到的平台曲目编号,只有来源声明过、这一轮又递出来了的键;没有时为 nil。
+	PeerIDs map[string]string
 	// ISRC:引擎为这一轮知道的这条录音的 ISRC(twoStageRoundISRC),不知道为空。
 	ISRC string
 	// Language:这一轮开查时引擎已经知道的语种(knownSongLanguageFrom:songLanguageMandarin / songLanguageCantonese /
@@ -257,6 +259,11 @@ type TwoStageConfig struct {
 	// ExternalIDs:播放器为这一首报的平台曲目编号里 keys 列的那几种,不知道的键不出现;nil = 这个进程里不给。只在解析
 	// 在播的歌(RoundEnv.ForPlayingTrack)时问,keys 是 ExternalIDKeys。常驻进程接的是 playerReportedTrackIDs。
 	ExternalIDs func(ctx context.Context, q ProviderQuery, env RoundEnv, keys []string) map[string]string
+	// PeerIDKeys:这个来源声明要用的、别的来源找到的平台曲目编号的键。
+	PeerIDKeys []string
+	// PeerIDs:别的来源这一轮递出来的平台曲目编号里 keys 列的那几种,没有的键不出现;nil = 这个进程里不给。只在解析
+	// 在播的歌时问,keys 是 PeerIDKeys;可能要等别的来源(有上限),所以在排任务名额之前问。常驻进程接的是 roundPeerTrackIDs。
+	PeerIDs func(ctx context.Context, env RoundEnv, keys []string) map[string]string
 	// UILanguage / TranslationTarget:界面语言、用户要的译文语言。
 	UILanguage, TranslationTarget func() string
 	// Probe:这个来源自己的探测曲,描述符带 Probe 时要有。
@@ -455,6 +462,7 @@ func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env 
 	}
 	ctx, cancel := context.WithTimeout(parent, p.cfg.Deadline)
 	defer cancel()
+	base.PeerIDs = p.peerIDs(ctx, env)
 	background := isBackgroundOutbound(parent)
 	release := p.slots.acquire(ctx, background)
 	if release == nil {
@@ -671,6 +679,24 @@ func (p *twoStageProvider) baseQuery(ctx context.Context, q ProviderQuery, env R
 		}
 	}
 	return base, local
+}
+
+// peerIDs:这个任务的查询里放哪几个别的来源找到的编号。没声明、这个进程里不给、不是在播的歌时不问,也就不等。
+func (p *twoStageProvider) peerIDs(ctx context.Context, env RoundEnv) map[string]string {
+	if !env.ForPlayingTrack || p.cfg.PeerIDs == nil || len(p.cfg.PeerIDKeys) == 0 {
+		return nil
+	}
+	known := p.cfg.PeerIDs(ctx, env, p.cfg.PeerIDKeys)
+	var ids map[string]string
+	for _, key := range p.cfg.PeerIDKeys {
+		if id := known[key]; id != "" {
+			if ids == nil {
+				ids = map[string]string{}
+			}
+			ids[key] = id
+		}
+	}
+	return ids
 }
 
 // twoStageFetched:取了词的一条和取回来的东西。

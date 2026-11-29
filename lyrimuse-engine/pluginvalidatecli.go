@@ -18,7 +18,7 @@ import (
 
 // `lyrimuse-engine plugin-validate [--no-load] [--source-url <地址>] <文件>`:安装一个歌词源插件之前核对它。
 //
-//   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds……)。
+//   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds、peerIds……)。
 //   - provides 跟脚本对一遍:清单声明了、脚本里却找不到对应字段名的,给警告(判不准就不报)。
 //   - 在 plugin-host 里加载一次(--no-load 时不做):握手、复核沙箱、plugin/load,确认导出了 lyrics.search。加载时脚本
 //     拿不到 ctx,发不了请求;引擎这头仍然接的是一律拒绝的网络出口和用完就丢的存储,不读不写插件目录。
@@ -68,8 +68,10 @@ type pluginManifestReport struct {
 	Rounds  string `json:"rounds"`
 	Requery string `json:"requery"`
 	// ExternalIDs:它声明要用的平台曲目编号的键,只留引擎认识的。
-	ExternalIDs []string           `json:"externalIds"`
-	Limits      pluginLimitsReport `json:"limits"`
+	ExternalIDs []string `json:"externalIds"`
+	// PeerIDs:它声明要用的、别的来源找到的平台曲目编号的键,只留引擎认识的。
+	PeerIDs []string           `json:"peerIds"`
+	Limits  pluginLimitsReport `json:"limits"`
 	// RaisedLimits:比默认值高的那几项限额的名字。
 	RaisedLimits []string           `json:"raisedLimits"`
 	Probe        *pluginProbeReport `json:"probe,omitempty"`
@@ -105,7 +107,7 @@ func newPluginManifestReport(m *pluginManifest) *pluginManifestReport {
 		ID: m.ID, Name: m.Name, Version: m.Version, APIVersion: m.APIVersion, MinLyrimuse: m.MinLyrimuse,
 		Author: m.Author, Homepage: m.Homepage, Description: m.Description,
 		Hosts: []string{}, HostRules: []pluginHostRuleReport{}, Provides: append([]string{}, m.Provides...),
-		Rounds: "all", Requery: "host", ExternalIDs: append([]string{}, m.ExternalIDs...),
+		Rounds: "all", Requery: "host", ExternalIDs: append([]string{}, m.ExternalIDs...), PeerIDs: append([]string{}, m.PeerIDs...),
 		Limits: pluginLimitsReport{
 			MaxResponseBytes: m.Limits.MaxResponseBytes, MaxRequestsPerCall: m.Limits.MaxRequestsPerCall,
 			FetchTop: m.Limits.FetchTop, RatePerSec: m.Limits.RatePerSec,

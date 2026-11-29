@@ -88,6 +88,8 @@ type pluginTestTrack struct {
 	// ISRC:模拟引擎知道的这条录音的 ISRC(query.isrc)。
 	ISRC        string            `json:"isrc,omitempty"`
 	ExternalIDs map[string]string `json:"externalIds,omitempty"`
+	// PeerIDs:模拟别的来源这一轮找到的平台曲目编号(query.peerIds)。
+	PeerIDs map[string]string `json:"peerIds,omitempty"`
 }
 
 type pluginTestOutcome struct {
@@ -479,6 +481,12 @@ func openPluginTestRun(env pluginToolEnv, arg string) (*pluginTestRun, *pluginTe
 		}
 		return nil
 	}
+	cfg.PeerIDs = func(context.Context, RoundEnv, []string) map[string]string {
+		if track := run.track.Load(); track != nil {
+			return track.PeerIDs
+		}
+		return nil
+	}
 	run.provider = newTwoStageProvider(manifest.descriptor(), run.host.source, cfg)
 	if err := env.register([]LyricProvider{run.provider}); err != nil {
 		detail := err.Error()
@@ -527,7 +535,7 @@ func pluginTestAsk(run *pluginTestRun, track pluginTestTrack) pluginTestAsked {
 	artist, title, album := searchQueryFields(track.Artist, track.Title, track.Album)
 	started := time.Now()
 	result, outcome := run.provider.resolveTask(ctx, ProviderQuery{Artist: artist, Title: title, Album: album, DurationSecs: track.DurationSecs},
-		RoundEnv{ForPlayingTrack: len(track.ExternalIDs) > 0})
+		RoundEnv{ForPlayingTrack: len(track.ExternalIDs) > 0 || len(track.PeerIDs) > 0})
 	return pluginTestAsked{result: result, outcome: outcome, elapsed: time.Since(started)}
 }
 
@@ -623,32 +631,47 @@ type pluginExternalIDFlags map[string]string
 func (f pluginExternalIDFlags) String() string { return fmt.Sprint(map[string]string(f)) }
 
 func (f pluginExternalIDFlags) Set(value string) error {
+	return pluginIDFlagSet(f, value, pluginExternalIDKeys)
+}
+
+// pluginPeerIDFlags 收 `--peer-id <键>=<值>`,可以给几次。
+type pluginPeerIDFlags map[string]string
+
+func (f pluginPeerIDFlags) String() string { return fmt.Sprint(map[string]string(f)) }
+
+func (f pluginPeerIDFlags) Set(value string) error {
+	return pluginIDFlagSet(f, value, pluginPeerIDKeys)
+}
+
+// pluginIDFlagSet:把一个 `<键>=<值>` 收进 into;键要在 known 里。
+func pluginIDFlagSet(into map[string]string, value string, known []string) error {
 	key, id, ok := strings.Cut(value, "=")
 	if !ok || key == "" || id == "" {
 		return errors.New("write it as <key>=<value>")
 	}
-	if !slices.Contains(pluginExternalIDKeys, key) {
-		return fmt.Errorf("unknown key %q (known: %s)", key, strings.Join(pluginExternalIDKeys, ", "))
+	if !slices.Contains(known, key) {
+		return fmt.Errorf("unknown key %q (known: %s)", key, strings.Join(known, ", "))
 	}
-	f[key] = id
+	into[key] = id
 	return nil
 }
 
 // pluginTestUsage:命令行写得不对时报的那一句。
 const pluginTestUsage = "usage: lyrimuse-engine plugin-test <file or installed plugin id> (--title <title> [--artist <artist>] [--album <album>] " +
-	"[--duration <seconds>] [--isrc <code>] [--external-id <key>=<value>]... | --batch <jsonl file>)"
+	"[--duration <seconds>] [--isrc <code>] [--external-id <key>=<value>]... [--peer-id <key>=<value>]... | --batch <jsonl file>)"
 
 func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("plugin-test", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	var track pluginTestTrack
-	ids := pluginExternalIDFlags{}
+	ids, peers := pluginExternalIDFlags{}, pluginPeerIDFlags{}
 	fs.StringVar(&track.Title, "title", "", "歌名(问一首时必填)")
 	fs.StringVar(&track.Artist, "artist", "", "歌手")
 	fs.StringVar(&track.Album, "album", "", "专辑")
 	fs.Float64Var(&track.DurationSecs, "duration", 0, "时长(秒)")
 	fs.StringVar(&track.ISRC, "isrc", "", "模拟引擎知道的这条录音的 ISRC")
 	fs.Var(ids, "external-id", "模拟播放器报的平台曲目编号,写成 <键>=<值>,可以给几次")
+	fs.Var(peers, "peer-id", "模拟别的来源这一轮找到的平台曲目编号,写成 <键>=<值>,可以给几次")
 	batch := fs.String("batch", "", "一批歌的 JSONL 文件(每行一首):挨个问一遍、出统计;不跟上面几个一起给")
 	targets, err := pluginToolArgs(fs, args)
 	usage := pluginToolIssue{Stage: pluginToolStageUsage, Code: pluginToolStageUsage, tool: true, Detail: pluginTestUsage}
@@ -691,6 +714,9 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	}
 	if len(ids) > 0 {
 		track.ExternalIDs = ids
+	}
+	if len(peers) > 0 {
+		track.PeerIDs = peers
 	}
 	settings()
 	report, code := pluginTest(defaultPluginToolEnv(), targets[0], track)

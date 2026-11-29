@@ -146,7 +146,8 @@ module.exports = {
 | `limits` | 否 | 见[限额、超时与冷却](#限额超时与冷却) |
 | `probe` | 否 | 一首这个来源肯定有的歌：`title` 和 `artist`，可选 `album`、`durationSecs`。Lyrimuse 检查各个来源连不连得上时用它。你的服务器只覆盖一部分音乐时，写上一首 |
 | `updateURL` | 否 | 「检查更新」从哪里下载脚本：一个 `https://` 地址，主机要在 `hosts` 里，或者就是添加这个脚本时用的那个主机。不写的话，从地址添加的来源按那个地址检查，从文件添加的来源没有「检查更新」 |
-| `externalIds` | 否 | 脚本想接收的曲目 ID，写成键的列表：`appleMusic`、`spotify`、`youtube`、`netease`、`qqMusic`。添加脚本时这份列表显示在「曲目 ID」一行。见[曲目 ID](#曲目-id)。Lyrimuse 不认识的键会给一条警告并忽略 |
+| `externalIds` | 否 | 脚本想接收的、播放器提供的曲目 ID，写成键的列表：`appleMusic`、`spotify`、`youtube`、`netease`、`qqMusic`、`amazonMusic`、`sodaMusic`、`kugou`、`kuwo`、`kkbox`。添加脚本时这份列表显示在「曲目 ID」一行。见[曲目 ID](#曲目-id)。Lyrimuse 不认识的键会给一条警告并忽略 |
+| `peerIds` | 否 | 脚本想接收的、其他歌词来源为这首歌找到的曲目 ID，写成键的列表：`netease`、`qqMusic`。添加脚本时这份列表显示在「其他来源的 ID」一行。见[其他来源找到的 ID](#其他来源找到的-id)。Lyrimuse 不认识的键会给一条警告并忽略 |
 
 Lyrimuse 不认识的字段会给一条警告，然后忽略。
 
@@ -192,9 +193,10 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 | `translationTarget` | 字符串，可无 | 用户想要的译文语言 |
 | `isrc` | 字符串，可无 | 这条录音的 ISRC，Lyrimuse 知道时才有。见 [ISRC](#isrc) |
 | `externalIds` | 对象，可无 | 播放器为这首歌报的曲目 ID，键是清单 `externalIds` 里声明的那几种。只在查正在播放的那首和排在它后面的歌时才发。见[曲目 ID](#曲目-id) |
+| `peerIds` | 对象，可无 | 其他歌词来源在这一次查找里为这首歌找到的曲目 ID，键是清单 `peerIds` 里声明的那几种。发的时机同 `externalIds`。见[其他来源找到的 ID](#其他来源找到的-id) |
 | `language` | 字符串，可无 | 这首歌的语种，Lyrimuse 已经知道时才有：`cmn` 国语、`yue` 粤语、`nan` 台语。只有已经有歌词、并且判出是这三种之一的歌，再次查找时才带；第一次查一首歌时没有，`plugin-test` 也不带。别依赖它 |
 
-除了脚本自己声明要的曲目 ID，脚本永远拿不到正在用哪个播放器、文件路径、账号，以及任何能标识这台 Mac 的东西。
+除了脚本自己声明要的两类曲目 ID，脚本永远拿不到正在用哪个播放器、文件路径、账号，以及任何能标识这台 Mac 的东西。
 
 ### 曲目 ID
 
@@ -207,13 +209,35 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 | `youtube` | YouTube 的视频 ID（11 个字符） | 用会报这个 ID 的 YouTube Music 客户端放 |
 | `netease` | 网易云音乐的歌曲 ID（一串数字） | 用网易云音乐客户端放，并且在它本机的播放队列里找到了这首 |
 | `qqMusic` | QQ 音乐的 `songmid` | 用 QQ 音乐客户端放，并且在它本机的播放队列里找到了这首 |
+| `amazonMusic` | Amazon Music 的 ASIN（10 位大写字母和数字） | 用 Amazon Music 放，并且认出了正在放的这一首。排在后面的歌没有 |
+| `sodaMusic` | 汽水音乐的曲目 ID（一串数字） | 用汽水音乐客户端放，并且在它本机的数据里找到了这首 |
+| `kugou` | 酷狗音乐的歌曲 ID（一串数字） | 用酷狗音乐客户端放，并且在它本机的播放队列里找到了正在放的这一首 |
+| `kuwo` | 酷我音乐的歌曲 ID（一串数字） | 用酷我音乐客户端放，并且它已经为这首歌在本机存了歌词 |
+| `kkbox` | KKBOX 的曲目 ID | 用 KKBOX 客户端放，并且它本机的缓存里有这首歌的详情 |
 
 - `query.externalIds` 里只有你声明过的键，其中又只有 Lyrimuse 此刻知道的那几种。一种都不知道时没有这个字段。按名字搜的那条路要留着当后备。
 - 只有 Lyrimuse 按播放器报的标签查正在播放的那首、或排在它后面的歌时才发（`round` 是 `"playing"` 或 `"queue"`）。后台工作、用户自己发起的搜索、「测试」按钮，以及 Lyrimuse 换一个歌手名或歌名重查的时候都不发：换了叫法之后，这个 ID 可能已经不是同一条录音。
-- ID 只来自播放器。别的歌词来源找到的 ID 不会转给脚本，脚本交回的内容里的曲目 ID 也不会被采用。
+- 这个字段里的 ID 只来自播放器。其他歌词来源找到的 ID 走另一个字段，见[其他来源找到的 ID](#其他来源找到的-id)。脚本交回的内容里的曲目 ID 不会被采用。
 - 形状跟表里写的不一样的 ID 不发。
 - 曲目 ID 会让你的服务器知道用户在听什么、用的是哪个服务。服务器用得上才声明。
 - `plugin-test` 没有播放器。要试某个键，给 `--external-id <键>=<ID>`（可以给几次）；只有清单声明过的键才会交给脚本。
+
+### 其他来源找到的 ID
+
+Lyrimuse 查一首歌时会同时问好几个歌词来源。其中有的来源在自己的曲库里找到这首歌之后，会把它在那个曲库里的曲目 ID 告诉 Lyrimuse。脚本在清单的 `peerIds` 里列出想要的键，就能在 `query.peerIds` 里收到这些 ID，用来直接按 ID 取这首歌。添加脚本时，「其他来源的 ID」一行会列出这些键；没有声明这个字段的脚本收不到，查找的先后也跟原来完全一样。
+
+| 键 | 是什么 |
+|---|---|
+| `netease` | 网易云音乐的歌曲 ID（一串数字） |
+| `qqMusic` | QQ 音乐的 `songmid` |
+
+- **它跟 `externalIds` 是两回事。** `externalIds` 是播放器报的，对着正在放的这条录音。`peerIds` 是别的来源按歌名和歌手搜出来的，偶尔会配到同名的另一版。Lyrimuse 只转交时长跟这首歌对得上的；拿它取回来的歌词，条目里照常填曲库记的歌名、歌手和时长，交给 Lyrimuse 核对。
+- **要等一下。** 声明了 `peerIds` 的脚本，Lyrimuse 会先等那几个来源报出 ID，再调 `search`，最多等 3 秒，这段时间算在这次查询的时限里。到点还没报出来的键这一次没有。那个来源被用户关掉、正在冷却、或者没找到这首歌时不用等，那个键也没有。
+- `query.peerIds` 里只有你声明过的键，其中又只有这一次报出来的那几种。一种都没有时没有这个字段。按名字搜的那条路要留着当后备。
+- 发的时机同 `externalIds`：只在 Lyrimuse 按播放器报的标签查正在播放的那首、或排在它后面的歌时。后台工作、用户自己发起的搜索、「测试」按钮，以及换一个歌手名或歌名重查的时候都不发。
+- 形状跟表里写的不一样的 ID 不发。脚本自己交回的曲目 ID 不会转给别的来源。
+- 这些 ID 会让你的服务器知道用户在听什么。服务器用得上才声明。
+- `plugin-test` 用 `--peer-id <键>=<ID>` 试（可以给几次）；只有清单声明过的键才会交给脚本。
 
 ### ISRC
 
@@ -619,7 +643,7 @@ async getLyrics(item, ctx) {
 
 **`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。
 
-**`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>] [--isrc <编码>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
+**`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>] [--isrc <编码>] [--external-id <键>=<ID>] [--peer-id <键>=<ID>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
 
 - `outcome.status`：`FOUND`、`INSTRUMENTAL`、`NO_LYRICS`、`NOT_FOUND`、上面那些错误代码之一、`PLUGIN_ERROR`（脚本出错）、`TIMEOUT` 或 `CANCELLED`。
 - `searches`：每一次 `search` 调用，它拿到的检索词，它返回的每个条目，条目有没有通过核对（`accepted`），没通过时的 `reason`。
@@ -627,7 +651,7 @@ async getLyrics(item, ctx) {
 - `logs`：脚本写的日志。
 - `picked` 和 `lyrics`：挑中的条目，它有哪几类歌词，以及开头几行。
 
-**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填，还可以写 `album`、`isrc`、`externalIds`。来源进了冷却时，这一批会提前停下。
+**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填，还可以写 `album`、`isrc`、`externalIds`、`peerIds`。来源进了冷却时，这一批会提前停下。
 
 两个命令的退出码：`0` 核对通过，或者查询跑完了（结果看 `outcome.status`）；`1` 脚本的问题，比如清单不合规、语法错误；`2` 工具这一头的问题，比如参数写错、文件读不了。
 

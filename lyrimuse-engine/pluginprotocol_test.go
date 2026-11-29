@@ -358,6 +358,11 @@ func TestPluginProtocolDeviationsAreCaught(t *testing.T) {
 			query := c.Steps[i].pattern.(map[string]any)["params"].(map[string]any)["query"].(map[string]any)
 			query["externalIds"] = map[string]any{"appleMusic": "1440000001"}
 		}, "$.params.query.externalIds: 不该有这个字段"},
+		{"没声明却给了 peerIds", "requery-peer-ids-not-declared", ppEngine, func(t *testing.T, c *ppCase) {
+			i := ppStepWhere(t, c, 0, ppIsCallFrom(ppEngine, "lyrics/search"))
+			query := c.Steps[i].pattern.(map[string]any)["params"].(map[string]any)["query"].(map[string]any)
+			query["peerIds"] = map[string]any{"netease": "1901371647"}
+		}, "$.params.query.peerIds: 不该有这个字段"},
 		{"取消的是别的 id", "cancel-late-result", ppEngine, func(t *testing.T, c *ppCase) {
 			i := ppStepWhere(t, c, 0, ppIsCallFrom(ppEngine, "$/cancelRequest"))
 			c.Steps[i].pattern.(map[string]any)["params"].(map[string]any)["id"] = 4242.0

@@ -167,6 +167,8 @@ func TestPluginManifestRules(t *testing.T) {
 		{"rounds 不是字符串", map[string]any{"rounds": true}, pluginManifestOptions{}, pluginManifestRuleRounds},
 		{"requery 是别的值", map[string]any{"requery": "engine"}, pluginManifestOptions{}, pluginManifestRuleRequery},
 		{"isrcLookup 不是布尔值", map[string]any{"isrcLookup": "yes"}, pluginManifestOptions{}, pluginManifestRuleISRCLookup},
+		{"peerIds 不是数组", map[string]any{"peerIds": "netease"}, pluginManifestOptions{}, pluginManifestRulePeerIDs},
+		{"peerIds 里不是字符串", map[string]any{"peerIds": []any{"netease", 7}}, pluginManifestOptions{}, pluginManifestRulePeerIDs},
 		{"externalIds 不是数组", map[string]any{"externalIds": "appleMusic"}, pluginManifestOptions{}, pluginManifestRuleExternalIDs},
 		{"externalIds 里不是字符串", map[string]any{"externalIds": []any{"appleMusic", 7}}, pluginManifestOptions{}, pluginManifestRuleExternalIDs},
 		{"limits 不是对象", map[string]any{"limits": 3}, pluginManifestOptions{}, pluginManifestRuleLimits},
@@ -267,7 +269,7 @@ func TestPluginManifestAcceptsBoundaryValues(t *testing.T) {
 func TestPluginManifestWarnsAboutIgnoredContent(t *testing.T) {
 	m, warnings, err := parsePluginManifest(patchedManifest(t, map[string]any{
 		"settings": []any{}, "publicKey": "abc", "x-vendor": 1,
-		"externalIds": []string{"spotify", "kkbox", "spotify"},
+		"externalIds": []string{"spotify", "tidal", "spotify"},
 		"limits":      map[string]any{"fetchTop": 2, "maxHeapBytes": 1},
 	}), pluginManifestOptions{})
 	if err != nil {

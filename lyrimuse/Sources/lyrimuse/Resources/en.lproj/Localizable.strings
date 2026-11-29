@@ -680,6 +680,7 @@
 "其他平台包括 %@" = "Other platforms: %@";
 "其他折叠规则" = "Other fold rule";
 "其他文字" = "Other Scripts";
+"其他来源的 ID" = "IDs from Other Sources";
 "其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Other lyric sources state that this song is instrumental or has no lyrics, and no other lyric source has the same text. This often happens when an instrumental gets another song’s lyrics";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Other lyric sources report the same track length as the local one, but this source’s differs by more than 5%; likely another recording such as a live version or remix";
 "其他源说这首没有歌词，这份无其他源印证" = "Other sources say this song has no lyrics, and none confirm these";
@@ -1151,6 +1152,7 @@
 "将导入 %@" = "Will import %@";
 "将当前播放状态推送到网页小组件和状态徽章" = "Pushes the current playback status to the web widget and status badge";
 "将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处" = "Opens the Last.fm authorization page. Click “Yes, allow access” to return here automatically";
+"将接收其他歌词来源为这首歌曲找到的曲目 ID" = "Receives track IDs that other lyrics sources find for the song";
 "将接收播放器提供的曲目 ID" = "Receives track IDs provided by the player";
 "将播放记录同步到 Last.fm" = "Syncs what you play to Last.fm";
 "将播放记录同步到 ListenBrainz" = "Syncs what you play to ListenBrainz";
@@ -1650,6 +1652,7 @@
 "排版" = "Layout";
 "排队" = "Queued";
 "接收" = "Download";
+"接收更多其他来源的 ID：%@" = "Receives more IDs from other sources: %@";
 "接收更多曲目 ID：%@" = "Receives more track IDs: %@";
 "接近平分，但内容印证不完整" = "Nearly tied, but not fully corroborated";
 "控件大小" = "Control Size";

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // LyricProvider 是引擎问一个歌词源的统一接口:一轮对一首歌问一次,源自己做完检索、过闸、回退、取词,交一份结果。
@@ -165,6 +166,31 @@ func (s *roundTrackID) await() string {
 	}
 	<-s.done
 	return s.id
+}
+
+// awaitWithin:等这一格递出来,最多等 d;到点、ctx 先结束都返回空串。s 是 nil 时立刻返回空串。只读不占:递的一方
+// 照常只认第一次。
+func (s *roundTrackID) awaitWithin(ctx context.Context, d time.Duration) string {
+	if s == nil {
+		return ""
+	}
+	select {
+	case <-s.done:
+		return s.id
+	default:
+	}
+	if d <= 0 {
+		return ""
+	}
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-s.done:
+		return s.id
+	case <-timer.C:
+	case <-ctx.Done():
+	}
+	return ""
 }
 
 // IdentityFields:播放器原样标签(歌手、歌名、专辑),本机类源按它在播放器自己的数据里认这一首,不用检索词。

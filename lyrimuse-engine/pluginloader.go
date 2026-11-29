@@ -108,6 +108,9 @@ type lyricPluginManager struct {
 	// trackIDs:声明了 externalIds 的插件,播放器报的平台曲目编号从哪读(TwoStageConfig.ExternalIDs);nil = 这个进程里
 	// 不给。只有常驻进程接(startLyricPlugins):手动搜索、设置页「测试」的子命令不在播放现场。见 09 章决策 484。
 	trackIDs func(ctx context.Context, q ProviderQuery, env RoundEnv, keys []string) map[string]string
+	// peerIDs:声明了 peerIds 的插件,别的来源这一轮找到的平台曲目编号从哪读(TwoStageConfig.PeerIDs);nil = 这个进程里
+	// 不给。同样只有常驻进程接。见 09 章决策 492。
+	peerIDs func(ctx context.Context, env RoundEnv, keys []string) map[string]string
 
 	mu sync.Mutex
 	// active:总开关开着、这一层在干活。关着时下面几栏都是空的。
@@ -300,6 +303,7 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	supervisor.attach(plugin)
 	provider := newPluginLyricProvider(plugin)
 	provider.cfg.ExternalIDs = m.trackIDs
+	provider.cfg.PeerIDs = m.peerIDs
 	id, digest, health := p.Dir, p.Digest, m.health
 	provider.cfg.Suspended = func() bool { return health.suspended(id, digest) }
 	if m.observe {
@@ -486,6 +490,7 @@ func syncLyricPluginsNow() {
 // 插件目录走。返回的 stop 让它收干净(登记撤掉、进程回收)并等它做完,引擎退出前调。
 func startLyricPlugins(ctx context.Context) (stop func()) {
 	m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName), pluginHealthFilePath())
+	m.peerIDs = roundPeerTrackIDs
 	m.trackIDs = playerReportedTrackIDs
 	m.reconcile()
 	residentLyricPlugins.Store(m)

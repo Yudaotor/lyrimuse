@@ -542,6 +542,8 @@ public struct LyricPluginManifest: Codable, Equatable, Sendable {
     public var rounds: String?
     public var requery: String?
     public var externalIds: [String]?
+    /// 清单声明要接收的、别的歌词来源找到的曲目 ID 的键。
+    public var peerIds: [String]?
     public var limits: [String: JSONValue]?
     public var raisedLimits: [String]?
     /// 清单里写的检查更新地址,没写时没有这一项。
@@ -556,7 +558,7 @@ public struct LyricPluginManifest: Codable, Equatable, Sendable {
     }
 
     public init(id: String, name: String, version: String, hosts: [String], provides: [String],
-                author: String? = nil, rounds: String? = "all", externalIds: [String]? = [],
+                author: String? = nil, rounds: String? = "all", externalIds: [String]? = [], peerIds: [String]? = [],
                 limits: [String: JSONValue]? = nil, raisedLimits: [String]? = []) {
         self.id = id
         self.name = name
@@ -566,6 +568,7 @@ public struct LyricPluginManifest: Codable, Equatable, Sendable {
         self.author = author
         self.rounds = rounds
         self.externalIds = externalIds
+        self.peerIds = peerIds
         self.limits = limits
         self.raisedLimits = raisedLimits
     }
@@ -611,14 +614,16 @@ public struct LyricPluginValidation: Codable, Equatable, Sendable {
 
 // MARK: - meta.json(引擎 pluginstore.go parsePluginMeta)
 
-/// App 安装时写的 meta.json。引擎只读 sha256 / hosts / limits / rounds / externalIds / sourceURL 六个键(大小写不敏感),
-/// 其余是界面展示用的,不能跟这六个只差大小写;内容算进插件指纹,别放会频繁变的东西。
+/// App 安装时写的 meta.json。引擎只读 sha256 / hosts / limits / rounds / externalIds / peerIds / sourceURL 七个键(大小写不敏感),
+/// 其余是界面展示用的,不能跟这七个只差大小写;内容算进插件指纹,别放会频繁变的东西。
 public struct LyricPluginMeta: Codable, Equatable, Sendable {
     public var sha256: String
     public var hosts: [String]
     public var limits: [String: JSONValue]?
     public var rounds: String?
     public var externalIds: [String]?
+    /// 用户确认过的、别的歌词来源找到的曲目 ID 的键;引擎只把这几种交给脚本。
+    public var peerIds: [String]?
     /// 安装来源地址:粘贴地址装的记那个地址,本机文件装的是空串。
     public var sourceURL: String?
     /// 清单的 `updateURL`,检查更新先用它(`LyricPluginUpdate.address`);清单没写是空串。
@@ -642,6 +647,7 @@ public struct LyricPluginMeta: Codable, Equatable, Sendable {
         limits = m?.limits
         rounds = m?.rounds
         externalIds = m?.externalIds ?? []
+        peerIds = m?.peerIds ?? []
         sourceURL = ""
         updateURL = m?.updateURL ?? ""
         name = m?.name

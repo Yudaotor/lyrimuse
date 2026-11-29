@@ -74,6 +74,7 @@ const probes = {
   },
   "big-result": async () => "x".repeat(5000),
   "external-ids": async (ctx, q) => JSON.stringify(q.externalIds === undefined ? null : q.externalIds),
+  "peer-ids": async (ctx, q) => JSON.stringify(q.peerIds === undefined ? null : q.peerIds),
   "language": async (ctx, q) => JSON.stringify(q.language === undefined ? null : q.language),
   "isrc": async (ctx, q) => JSON.stringify(q.isrc === undefined ? null : q.isrc),
   "none": async () => "no requests",

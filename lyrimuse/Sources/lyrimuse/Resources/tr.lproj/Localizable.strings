@@ -634,6 +634,7 @@
 "其他平台包括 %@" = "Diğer platformlar: %@";
 "其他折叠规则" = "Diğer birleştirme kuralı";
 "其他文字" = "Diğer Yazı Sistemleri";
+"其他来源的 ID" = "Diğer Kaynakların Kimlikleri";
 "其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Diğer şarkı sözü kaynakları parçanın enstrümantal olduğunu veya sözü olmadığını belirtiyor ve başka hiçbir şarkı sözü kaynağında aynı metin yok. Enstrümantal bir parçaya başka bir şarkının sözleri verildiğinde sık görülür";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Diğer şarkı sözü kaynaklarının bildirdiği parça süresi yereldekiyle aynı, ancak bu kaynağınki yüzde 5’ten fazla farklı; canlı kayıt veya remiks gibi başka bir kayıt olabilir";
 "其他源说这首没有歌词，这份无其他源印证" = "Diğer kaynaklar parçanın sözü olmadığını belirtiyor ve hiçbiri bu sözleri doğrulamıyor";
@@ -1091,6 +1092,7 @@
 "将导入 %@" = "İçe aktarılacak %@";
 "将当前播放状态推送到网页小组件和状态徽章" = "Geçerli oynatma durumunu web araç takımına ve durum rozetine gönderir";
 "将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处" = "Last.fm yetkilendirme sayfasını açar. “Yes, allow access” düğmesini tıklayınca otomatik olarak buraya dönersiniz";
+"将接收其他歌词来源为这首歌曲找到的曲目 ID" = "Diğer şarkı sözü kaynaklarının bu parça için bulduğu parça kimliklerini alır";
 "将接收播放器提供的曲目 ID" = "Çaların sağladığı parça kimliklerini alır";
 "将播放记录同步到 Last.fm" = "Çaldıklarınızı Last.fm ile eşzamanlar";
 "将播放记录同步到 ListenBrainz" = "Çaldıklarınızı ListenBrainz ile eşzamanlar";
@@ -1568,6 +1570,7 @@
 "排版" = "Yerleşim";
 "排队" = "Sırada";
 "接收" = "İndirme";
+"接收更多其他来源的 ID：%@" = "Alınan ek diğer kaynak kimlikleri: %@";
 "接收更多曲目 ID：%@" = "Alınan ek parça kimlikleri: %@";
 "接近平分，但内容印证不完整" = "Neredeyse eşit, ama tam doğrulanmadı";
 "控件大小" = "Denetim Boyutu";

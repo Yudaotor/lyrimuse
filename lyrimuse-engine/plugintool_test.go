@@ -256,6 +256,7 @@ func TestPluginValidateReportShape(t *testing.T) {
 			"hosts":    []any{"Lyrics.Example", "*.cdn.example", "http://localhost:8080", "https://10.0.0.5:8443"},
 			"provides": []any{"word", "line", "translation"}, "rounds": "onDemand", "requery": "self",
 			"externalIds": []any{"spotify", "tidal", "appleMusic"},
+			"peerIds":     []any{"qqMusic", "spotify"},
 			"limits":      map[string]any{"maxResponseBytes": 4194304, "maxRequestsPerCall": 8, "fetchTop": 5, "ratePerSec": 0.5, "burst": 9},
 			"probe":       map[string]any{"title": "Probe Song", "artist": "Probe Artist", "durationSecs": 180},
 			"updateURL":   "https://lyrics.example/plugin.js", "futureField": true,
@@ -277,6 +278,7 @@ func TestPluginValidateReportShape(t *testing.T) {
 			},
 			Provides: []string{"word", "line", "translation"}, Rounds: "onDemand", Requery: "self",
 			ExternalIDs:  []string{"spotify", "appleMusic"},
+			PeerIDs:      []string{"qqMusic"},
 			Limits:       pluginLimitsReport{MaxResponseBytes: 4194304, MaxRequestsPerCall: 8, FetchTop: 5, RatePerSec: 0.5},
 			RaisedLimits: []string{"maxResponseBytes", "fetchTop"},
 			Probe:        &pluginProbeReport{Title: "Probe Song", Artist: "Probe Artist", DurationSecs: 180},
@@ -285,7 +287,7 @@ func TestPluginValidateReportShape(t *testing.T) {
 		if !reflect.DeepEqual(report.Manifest, want) {
 			t.Errorf("清单\n%+v\n期望\n%+v", report.Manifest, want)
 		}
-		if got := toolIssueCodes(report.Warnings); got != "manifest:unknown_external_id@externalIds manifest:unknown_limit@limits.burst manifest:unknown_field@futureField "+
+		if got := toolIssueCodes(report.Warnings); got != "manifest:unknown_external_id@externalIds manifest:unknown_peer_id@peerIds manifest:unknown_limit@limits.burst manifest:unknown_field@futureField "+
 			"manifest:provides_unbacked@provides manifest:provides_unbacked@provides" {
 			t.Errorf("警告 %q", got)
 		}
@@ -310,7 +312,7 @@ func TestPluginValidateReportShape(t *testing.T) {
 		}
 		for path, keys := range map[string]string{
 			"":                     "bytes,errors,load,manifest,ok,sha256,warnings",
-			"manifest":             "apiVersion,author,description,externalIds,homepage,hostRules,hosts,id,limits,name,probe,provides,raisedLimits,requery,rounds,updateURL,version",
+			"manifest":             "apiVersion,author,description,externalIds,homepage,hostRules,hosts,id,limits,name,peerIds,probe,provides,raisedLimits,requery,rounds,updateURL,version",
 			"manifest/hostRules/0": "host,port,private,scheme,wildcard",
 			"manifest/limits":      "fetchTop,maxRequestsPerCall,maxResponseBytes,ratePerSec",
 			"manifest/probe":       "artist,durationSecs,title",

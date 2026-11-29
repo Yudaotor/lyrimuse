@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -14,7 +15,7 @@ import (
 // `lyrimuse-engine plugin-test <文件或已装的插件 id> --batch <jsonl>`:拿一批歌把一个歌词源插件挨个问一遍、出统计,给插件
 // 作者量覆盖面用。<jsonl> 每行一首,字段跟单首输出里的 track 一样:
 //
-//	{"title":"…","artist":"…","album":"…","durationSecs":215,"isrc":"…","externalIds":{"appleMusic":"…"}}
+//	{"title":"…","artist":"…","album":"…","durationSecs":215,"isrc":"…","externalIds":{"appleMusic":"…"},"peerIds":{"netease":"…"}}
 //
 // 只有 title 必填,空行跳过。认不得的字段、空的 title、负的时长、不合规的 ISRC、认不得的曲目编号键都算这一行写错了:整批不跑,报出是
 // 哪一行(写错的字段要是悄悄不算数,量出来的就不是作者以为的那批歌)。
@@ -168,12 +169,18 @@ func pluginBatchTrackProblem(track pluginTestTrack) string {
 	case track.ISRC != "" && normalizeISRC(track.ISRC) == "":
 		return "isrc is not a valid ISRC"
 	}
-	for key, id := range track.ExternalIDs {
-		if !slices.Contains(pluginExternalIDKeys, key) {
-			return fmt.Sprintf("unknown externalIds key %q (known: %s)", key, strings.Join(pluginExternalIDKeys, ", "))
-		}
-		if id == "" {
-			return fmt.Sprintf("externalIds.%s is empty", key)
+	for _, ids := range []struct {
+		field string
+		given map[string]string
+		known []string
+	}{{"externalIds", track.ExternalIDs, pluginExternalIDKeys}, {"peerIds", track.PeerIDs, pluginPeerIDKeys}} {
+		for _, key := range slices.Sorted(maps.Keys(ids.given)) {
+			if !slices.Contains(ids.known, key) {
+				return fmt.Sprintf("unknown %s key %q (known: %s)", ids.field, key, strings.Join(ids.known, ", "))
+			}
+			if ids.given[key] == "" {
+				return fmt.Sprintf("%s.%s is empty", ids.field, key)
+			}
 		}
 	}
 	return ""
@@ -210,6 +217,9 @@ func readPluginTestBatch(path string) ([]pluginBatchEntry, *pluginToolIssue) {
 		}
 		if len(track.ExternalIDs) == 0 {
 			track.ExternalIDs = nil
+		}
+		if len(track.PeerIDs) == 0 {
+			track.PeerIDs = nil
 		}
 		if len(entries) == pluginTestBatchMaxTracks {
 			return fail(pluginBatchTooMany, fmt.Sprintf("the batch file has more than %d tracks", pluginTestBatchMaxTracks))

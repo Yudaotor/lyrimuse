@@ -538,7 +538,8 @@ General rules: `null` equals a missing field. Unknown fields are ignored ([secti
 | `language` | string | no | The language the song is sung in, when the engine already knows it (BCP 47): `cmn` Mandarin, `yue` Cantonese, `nan` Hokkien. More values may be added; an unknown value is to be treated as not given. When it is present is described below the table |
 | `translationTarget` | string | no | The language the user wants translations in |
 | `isrc` | string | no | The recording's ISRC, when the engine knows it: 12 uppercase letters and digits, without hyphens. When it is present is described below the table |
-| `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`: any of `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, each a string. When it is present is described below the table |
+| `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`: any of `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, `amazonMusic`, `sodaMusic`, `kugou`, `kuwo`, `kkbox`, each a string. When it is present is described below the table |
+| `peerIds` | object | no | Track identifiers other lyrics sources found for the song during this lookup, under the keys the manifest declared in `peerIds`: any of `netease`, `qqMusic`, each a string. When it is present is described below the table |
 
 When `language` is present:
 
@@ -558,10 +559,19 @@ When `isrc` is present:
 When `externalIds` is present:
 
 - Only keys the manifest declares appear, and of those only the ones the engine knows for this song when the task starts. When it knows none, the field is absent; it is never an empty object. A manifest that declares more keys than the user confirmed isn't loaded at all.
-- The engine's only origin for an identifier is what the player in use reports for the song: `appleMusic` is the track's id in the Apple Music catalog (digits), known once the engine has checked it against the catalog; `spotify` is the Spotify track id (22 letters and digits); `youtube` is the video id a YouTube Music client reports (11 characters); `netease` (digits) and `qqMusic` (letters and digits) are the song's id in that app's own play queue on the machine. An identifier that doesn't have this shape isn't sent. Identifiers found by other sources are never passed on.
+- The engine's only origin for an identifier is what the player in use reports for the song: `appleMusic` is the track's id in the Apple Music catalog (digits), known once the engine has checked it against the catalog; `spotify` is the Spotify track id (22 letters and digits); `youtube` is the video id a YouTube Music client reports (11 characters); `netease` (digits) and `qqMusic` (letters and digits) are the song's id in that app's own play queue on the machine; `amazonMusic` is the ASIN of the track Amazon Music is playing (10 uppercase letters and digits); `sodaMusic` (digits), `kugou` (digits), `kuwo` (digits) and `kkbox` (letters, digits, `-` and `_`) are the song's id in that app's own data on the machine. An identifier that doesn't have this shape isn't sent. Identifiers found by other sources never appear in this field; they have their own, `peerIds`.
 - It is sent only in a task that looks up the playing song, or a song queued after it, under the tags the player reports (`round` is `"playing"` or `"queue"`). It is absent when `round` is `"manual"` or `"background"`, and in a task the engine starts for the same song under a rewritten title or artist, whatever its `round`.
 - When it is sent, every `lyrics/search` of the task (including searches with another spelling) and every `lyrics/getLyrics` carries the same value in `query`.
 - The `plugin-test` command has no player; it sends the identifiers given on its command line, for the keys the manifest declares.
+
+When `peerIds` is present:
+
+- Only keys the manifest declares appear, and of those only the ones another source has reported for this song in the same lookup. When there are none, the field is absent; it is never an empty object. A manifest that declares more keys than the user confirmed isn't loaded at all.
+- The origin is a built-in source of the engine that found the song in its own catalog during this lookup: `netease` is the NetEase Cloud Music song id (digits), `qqMusic` the QQ Music `songmid` (letters and digits). The id comes from a search by title and artist, so it may belong to another recording of the same title; the engine passes it on only when that source's duration agrees with the song. An identifier that doesn't have this shape isn't sent. Sources that run scripts never supply identifiers: nothing a script returns reaches another source.
+- The engine waits for those sources before it sends the task's first `lyrics/search`: at most 3 seconds for all declared keys together, counted toward the task's deadline. A key not reported by then is absent. When the source isn't asked in this lookup or finishes without an identifier, the engine doesn't wait for it. A task for a manifest that declares no `peerIds` never waits.
+- It is sent in exactly the tasks in which `externalIds` may be sent: the playing song or a song queued after it, looked up under the tags the player reports. It is absent when `round` is `"manual"` or `"background"`, and in a task the engine starts for the same song under a rewritten title or artist.
+- When it is sent, every `lyrics/search` of the task and every `lyrics/getLyrics` carries the same value in `query`.
+- The `plugin-test` command sends the identifiers given on its command line, for the keys the manifest declares.
 
 How searching again with another spelling looks on the wire:
 
@@ -838,7 +848,7 @@ The engine side must guarantee the following, whatever a plugin-host sends. The 
 3. **A plugin-host can't widen its own permissions or limits.** The manifest travels in one direction only: from the engine to the plugin-host, in `plugin/load`. For the allowlist, the limits and when the source is asked, the engine uses the manifest the user confirmed when adding the script, which is stored on the engine's side. Limits a plugin-host declares in the handshake can only make the engine send less, never grant more.
 4. **A plugin-host can't pose as another source.** Whose outgoing request it is and whose storage is read or written follow from the connection. No message has a source field.
 5. **A plugin-host can't get anything the protocol doesn't define.** There are no methods to read files, read environment variables, start processes, read the Keychain or read another source's data. Such a request is answered with `-32601`.
-6. **Some things the engine never puts on the wire**: which player is in use, file paths, accounts, an installation id, and track identifiers the manifest didn't declare.
+6. **Some things the engine never puts on the wire**: which player is in use, file paths, accounts, an installation id, and track identifiers the manifest didn't declare, whether the player reported them or another source found them.
 7. **What a script returns carries no privilege.** Items and lyrics results have no fields for an identity of the machine, track identifiers, a no-vocals signal or cover art. Extra fields are ignored like any unknown field.
 8. **`host/match` can't bypass the checks.** It is advice; the engine applies the checks to the final result regardless.
 9. **The engine executes nothing a plugin-host hands it.** Logs are text only. `pageURL` is kept only when its host is in the manifest's `hosts`. The `message` of an error isn't parsed and isn't shown as interface text.
@@ -983,7 +993,7 @@ When an engine is under test, the wire script alone isn't enough: something has 
 | `do` | What it does |
 |---|---|
 | `start` | Starts (connects to) the plugin-host, performs the handshake and loads the script of the `fixture`. Always the first entry |
-| `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `isrc` (the ISRC the engine knows at this point), `externalIds` (the identifiers the engine knows at this point), `rewritten` (`true` when the task looks the song up under a rewritten title or artist), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
+| `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `isrc` (the ISRC the engine knows at this point), `externalIds` (the identifiers the engine knows at this point), `peerIds` (the identifiers other sources have reported at this point), `rewritten` (`true` when the task looks the song up under a rewritten title or artist), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
 | `cancel` | Cancels `task` |
 | `releaseHttp` | Releases the fake upstream response held under `gate` |
 | `stop` | Stops using the source: `shutdown` and `exit` |
@@ -1042,7 +1052,7 @@ How many cases list each method in `covers`, by category. This table and the cas
 |---|---|---|
 | `initialize` | 16 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 2 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 124 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 22, correction 8, compat 2, runtime 8 |
+| `lyrics/search` | 132 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 2, runtime 8 |
 | `lyrics/getLyrics` | 21 | lifecycle 1, load 1, lyrics 13, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
@@ -1238,6 +1248,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `malformed-unknown-notification-host` | plugin-host | `shutdown` |
 | `requery-external-ids-declared` | both | `lyrics/search` |
 | `requery-external-ids-malformed-dropped` | engine | `lyrics/search` |
+| `requery-external-ids-more-keys` | both | `lyrics/search` |
 | `requery-external-ids-not-declared` | both | `lyrics/search` |
 | `requery-external-ids-not-for-background` | engine | `lyrics/search` |
 | `requery-external-ids-not-for-manual` | engine | `lyrics/search` |
@@ -1251,6 +1262,13 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `requery-isrc-same-recording-accepted` | both | `lyrics/search`, `host/fetch` |
 | `requery-isrc-unknown` | both | `lyrics/search` |
 | `requery-no-requery-after-failure` | engine | `lyrics/search`, `host/fetch` |
+| `requery-peer-ids-declared` | both | `lyrics/search` |
+| `requery-peer-ids-malformed-dropped` | engine | `lyrics/search` |
+| `requery-peer-ids-not-declared` | both | `lyrics/search` |
+| `requery-peer-ids-not-for-background` | engine | `lyrics/search` |
+| `requery-peer-ids-not-for-manual` | engine | `lyrics/search` |
+| `requery-peer-ids-not-for-rewritten` | engine | `lyrics/search` |
+| `requery-peer-ids-queue` | engine | `lyrics/search` |
 | `requery-rate-limited-retry-same-attempt` | engine | `lyrics/search`, `host/fetch` |
 | `requery-self-single-attempt` | engine | `lyrics/search`, `host/fetch` |
 | `requery-song-language-every-call` | both | `lyrics/search`, `lyrics/getLyrics`, `host/fetch` |

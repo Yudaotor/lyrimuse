@@ -146,7 +146,8 @@ Every field, in one place:
 | `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
 | `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
 | `updateURL` | no | Where **Check for Updates** downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
-| `externalIds` | no | The track IDs the script wants to receive, as a list of keys: `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`. The list is shown as Track IDs when the script is added. See [Track IDs](#track-ids). A key Lyrimuse doesn't know produces a warning and is ignored |
+| `externalIds` | no | The track IDs from the player that the script wants to receive, as a list of keys: `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, `amazonMusic`, `sodaMusic`, `kugou`, `kuwo`, `kkbox`. The list is shown as Track IDs when the script is added. See [Track IDs](#track-ids). A key Lyrimuse doesn't know produces a warning and is ignored |
+| `peerIds` | no | The track IDs found by other lyrics sources that the script wants to receive, as a list of keys: `netease`, `qqMusic`. The list is shown as IDs from Other Sources when the script is added. See [IDs found by other sources](#ids-found-by-other-sources). A key Lyrimuse doesn't know produces a warning and is ignored |
 
 Fields Lyrimuse doesn't know produce a warning and are ignored.
 
@@ -192,9 +193,10 @@ Called to find candidates for one song. It returns (a promise for) an array of [
 | `translationTarget` | string, optional | The language the user wants translations in |
 | `isrc` | string, optional | The recording's ISRC, when Lyrimuse knows it. See [ISRC](#isrc) |
 | `externalIds` | object, optional | The track IDs the player reported for this song, under the keys the manifest declares in `externalIds`. Sent only for the playing song and the songs queued after it. See [Track IDs](#track-ids) |
+| `peerIds` | object, optional | The track IDs other lyrics sources found for this song during this lookup, under the keys the manifest declares in `peerIds`. Sent in the same lookups as `externalIds`. See [IDs found by other sources](#ids-found-by-other-sources) |
 | `language` | string, optional | The language the song is sung in, when Lyrimuse already knows it: `cmn` (Mandarin), `yue` (Cantonese) or `nan` (Hokkien). It is sent only when Lyrimuse looks up again a song it already has lyrics for and has identified as one of these three. A song's first lookup never has it, and neither does `plugin-test`. Don't rely on it |
 
-Apart from the track IDs a script declares, a script never receives which player is in use, file paths, accounts or any identifier of the Mac.
+Apart from the two kinds of track IDs a script declares, a script never receives which player is in use, file paths, accounts or any identifier of the Mac.
 
 ### Track IDs
 
@@ -207,13 +209,35 @@ When the player reports an ID for the song, a script can receive it and fetch th
 | `youtube` | The YouTube video ID (11 characters) | The song plays in a YouTube Music client that reports the ID |
 | `netease` | The NetEase Cloud Music song ID (digits) | The song plays in the NetEase Cloud Music app and is found in the app's play queue on this Mac |
 | `qqMusic` | The QQ Music `songmid` | The song plays in the QQ Music app and is found in the app's play queue on this Mac |
+| `amazonMusic` | The Amazon Music ASIN (10 uppercase letters and digits) | The song plays in Amazon Music and the playing track has been identified. Songs queued after it have none |
+| `sodaMusic` | The Soda Music track ID (digits) | The song plays in the Soda Music app and is found in the app's data on this Mac |
+| `kugou` | The Kugou Music song ID (digits) | The song plays in the Kugou Music app and the playing track is found in the app's play queue on this Mac |
+| `kuwo` | The Kuwo Music song ID (digits) | The song plays in the Kuwo Music app and the app has stored lyrics for it on this Mac |
+| `kkbox` | The KKBOX track ID | The song plays in the KKBOX app and the app's cache on this Mac has the song's details |
 
 - `query.externalIds` holds only keys you declared, and of those only the ones Lyrimuse knows for this song at that moment. When it knows none, the field is absent. Keep searching by name as the fallback.
 - IDs are sent only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports (`round` is `"playing"` or `"queue"`). They are never sent for background work, for searches the user starts, for the **Test** button, or when Lyrimuse repeats a lookup under another artist name or title: after such a change the ID may belong to a different recording.
-- The IDs come from the player only. IDs found by other lyrics sources aren't passed on, and track IDs in what a script returns are ignored.
+- The IDs in this field come from the player only. IDs found by other lyrics sources travel in another field, see [IDs found by other sources](#ids-found-by-other-sources). Track IDs in what a script returns are ignored.
 - An ID that doesn't have the shape in the table isn't sent.
 - A track ID tells your server what the user listens to and on which service. Declare a key only if the server uses it.
 - `plugin-test` has no player. Give `--external-id <key>=<id>` (repeatable) to try a key; only keys the manifest declares reach the script.
+
+### IDs found by other sources
+
+Lyrimuse asks several lyrics sources at once when it looks up a song. Some of them, after finding the song in their own catalog, tell Lyrimuse the song's track ID in that catalog. A script that lists the keys it wants in the manifest's `peerIds` receives these IDs in `query.peerIds` and can fetch the song directly by ID. When the script is added, an IDs from Other Sources row shows those keys; a script that doesn't declare the field receives none, and the timing of its lookups stays exactly as before.
+
+| Key | What it is |
+|---|---|
+| `netease` | The NetEase Cloud Music song ID (digits) |
+| `qqMusic` | The QQ Music `songmid` |
+
+- **This is not `externalIds`.** `externalIds` come from the player and belong to the recording that is playing. `peerIds` were found by another source searching by title and artist, and now and then belong to another recording of the same title. Lyrimuse only passes on IDs whose duration agrees with the song. When you fetch lyrics with one, fill the item with the title, artist and duration the catalog has on record, so Lyrimuse can check it as usual.
+- **There is a short wait.** For a script that declares `peerIds`, Lyrimuse waits for those sources to report an ID before it calls `search`, for at most 3 seconds, and the wait counts toward the lookup's time limit. A key that hasn't been reported by then is absent this time. If the source is switched off by the user, cooling down, or didn't find the song, there is nothing to wait for and the key is absent.
+- `query.peerIds` holds only keys you declared, and of those only the ones reported in this lookup. When there are none, the field is absent. Keep searching by name as the fallback.
+- It is sent in the same lookups as `externalIds`: only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports. It is never sent for background work, for searches the user starts, for the **Test** button, or when Lyrimuse repeats a lookup under another artist name or title.
+- An ID that doesn't have the shape in the table isn't sent. Track IDs a script returns aren't passed on to other sources.
+- These IDs tell your server what the user listens to. Declare a key only if the server uses it.
+- In `plugin-test`, give `--peer-id <key>=<id>` (repeatable); only keys the manifest declares reach the script.
 
 ### ISRC
 
@@ -619,7 +643,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 
 **`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only.
 
-**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
+**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>] [--external-id <key>=<id>] [--peer-id <key>=<id>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
 
 - `outcome.status`: `FOUND`, `INSTRUMENTAL`, `NO_LYRICS`, `NOT_FOUND`, one of the error codes above, `PLUGIN_ERROR` (a script error), `TIMEOUT` or `CANCELLED`.
 - `searches`: every `search` call with the words it was given, each item it returned, whether the item was `accepted`, and the `reason` if not.
@@ -627,7 +651,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 - `logs`: what the script logged.
 - `picked` and `lyrics`: the chosen item, what kinds of lyrics it has, and the first lines.
 
-**`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required, and `album`, `isrc` and `externalIds` can be added. A batch stops early when the source goes into cooldown.
+**`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required, and `album`, `isrc`, `externalIds` and `peerIds` can be added. A batch stops early when the source goes into cooldown.
 
 Exit codes for both commands: `0` the check passed or the lookup ran (read `outcome.status` for the result); `1` a problem with the script, such as an invalid manifest or a syntax error; `2` a problem with the tool, such as a wrong argument or an unreadable file.
 

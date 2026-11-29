@@ -680,6 +680,7 @@
 "其他平台包括 %@" = "Andere Plattformen: %@";
 "其他折叠规则" = "Andere Regel";
 "其他文字" = "Andere Schriften";
+"其他来源的 ID" = "IDs anderer Quellen";
 "其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Andere Liedtextquellen geben an, dass der Titel ein Instrumentalstück ist oder keinen Text hat, und keine andere Liedtextquelle hat denselben Text. Das kommt oft vor, wenn ein Instrumentalstück den Text eines anderen Songs bekommt";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Andere Liedtextquellen nennen dieselbe Titellänge wie die lokale Datei, diese Quelle weicht aber um mehr als 5 % ab; vermutlich eine andere Aufnahme wie eine Live-Version oder ein Remix";
 "其他源说这首没有歌词，这份无其他源印证" = "Andere Quellen geben an, dass der Titel keinen Text hat, und keine bestätigt diesen";
@@ -1151,6 +1152,7 @@
 "将导入 %@" = "Bereit zum Import %@";
 "将当前播放状态推送到网页小组件和状态徽章" = "Sendet den aktuellen Wiedergabestatus an Web-Widget und Status-Badge";
 "将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处" = "Öffnet die Autorisierungsseite von Last.fm. Klicke auf „Yes, allow access“, um automatisch hierher zurückzukehren";
+"将接收其他歌词来源为这首歌曲找到的曲目 ID" = "Erhält die Titel-IDs, die andere Liedtextquellen für den Song finden";
 "将接收播放器提供的曲目 ID" = "Erhält die vom Player bereitgestellten Titel-IDs";
 "将播放记录同步到 Last.fm" = "Synchronisiert deine Wiedergaben mit Last.fm";
 "将播放记录同步到 ListenBrainz" = "Synchronisiert deine Wiedergaben mit ListenBrainz";
@@ -1650,6 +1652,7 @@
 "排版" = "Layout";
 "排队" = "In Warteschlange";
 "接收" = "Download";
+"接收更多其他来源的 ID：%@" = "Erhält weitere IDs anderer Quellen: %@";
 "接收更多曲目 ID：%@" = "Erhält weitere Titel-IDs: %@";
 "接近平分，但内容印证不完整" = "Fast gleich, aber nicht vollständig bestätigt";
 "控件大小" = "Größe der Bedienelemente";

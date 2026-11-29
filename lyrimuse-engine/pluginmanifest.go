@@ -70,6 +70,7 @@ const (
 	pluginManifestRuleRequery          = "requery"            // requery 不是 host / self
 	pluginManifestRuleISRCLookup       = "isrc_lookup"        // isrcLookup 不是布尔值
 	pluginManifestRuleExternalIDs      = "external_ids"       // externalIds 不是字符串数组
+	pluginManifestRulePeerIDs          = "peer_ids"           // peerIds 不是字符串数组
 	pluginManifestRuleLimits           = "limits"             // limits 的某一项类型不对或超出许声明的范围
 	pluginManifestRuleProbe            = "probe"              // probe 缺 title / artist,或者类型不对
 	pluginManifestRuleUpdateURL        = "update_url"         // updateURL 不是 http(s) 地址,或者主机不在 hosts 和安装来源里
@@ -79,6 +80,7 @@ const (
 const (
 	pluginManifestWarnUnknownField      = "unknown_field"       // 这一版不认识、或者还不支持的字段
 	pluginManifestWarnUnknownExternalID = "unknown_external_id" // externalIds 里引擎不认识的键
+	pluginManifestWarnUnknownPeerID     = "unknown_peer_id"     // peerIds 里引擎不认识的键
 	pluginManifestWarnUnknownLimit      = "unknown_limit"       // limits 里不认识的键
 )
 
@@ -108,12 +110,14 @@ type pluginManifestWarning struct {
 var pluginProvides = []string{"word", "line", "plain", "translation", "romanization", "instrumental", "background", "duet", "songwriters"}
 
 // pluginExternalIDKeys:清单 externalIds 许声明的平台曲目编号的键。
-var pluginExternalIDKeys = []string{"appleMusic", "spotify", "youtube", "netease", "qqMusic"}
+var pluginExternalIDKeys = []string{
+	"appleMusic", "spotify", "youtube", "netease", "qqMusic", "amazonMusic", "sodaMusic", "kugou", "kuwo", "kkbox",
+}
 
 // pluginManifestFields:这一版认的清单字段。
 var pluginManifestFields = []string{
 	"id", "name", "version", "apiVersion", "minLyrimuse", "author", "homepage", "description", "hosts", "provides",
-	"rounds", "requery", "isrcLookup", "externalIds", "limits", "probe", "updateURL",
+	"rounds", "requery", "isrcLookup", "externalIds", "peerIds", "limits", "probe", "updateURL",
 }
 
 var (
@@ -156,7 +160,9 @@ type pluginManifest struct {
 	ISRCLookup bool
 	// ExternalIDs:它声明要用的平台曲目编号的键,只留引擎认识的。
 	ExternalIDs []string
-	Limits      pluginLimits
+	// PeerIDs:它声明要用的、别的来源这一轮找到的平台曲目编号的键,只留引擎认识的。
+	PeerIDs []string
+	Limits  pluginLimits
 	// Probe:探测曲,没写是 nil。
 	Probe     *pluginProbeTrack
 	UpdateURL string
@@ -207,7 +213,7 @@ func parsePluginManifest(raw []byte, opts pluginManifestOptions) (*pluginManifes
 	v := &pluginManifestValidator{fields: fields, opts: opts}
 	m := &pluginManifest{Raw: json.RawMessage(bytes.TrimSpace(raw))}
 	steps := []func(*pluginManifest) *pluginManifestError{
-		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.limits, v.probe, v.updateURL,
+		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL,
 	}
 	for _, step := range steps {
 		if err := step(m); err != nil {
@@ -382,22 +388,37 @@ func (v *pluginManifestValidator) modes(m *pluginManifest) *pluginManifestError 
 }
 
 func (v *pluginManifestValidator) externalIDs(m *pluginManifest) *pluginManifestError {
-	if !v.has("externalIds") {
-		return nil
+	keys, err := v.idKeys("externalIds", pluginExternalIDKeys, pluginManifestRuleExternalIDs, pluginManifestWarnUnknownExternalID)
+	m.ExternalIDs = keys
+	return err
+}
+
+func (v *pluginManifestValidator) peerIDs(m *pluginManifest) *pluginManifestError {
+	keys, err := v.idKeys("peerIds", pluginPeerIDKeys, pluginManifestRulePeerIDs, pluginManifestWarnUnknownPeerID)
+	m.PeerIDs = keys
+	return err
+}
+
+// idKeys:清单里一个「平台曲目编号的键」列表(field),只留 known 里有的、去重、保持写的先后;不是字符串数组按 rule
+// 拒绝,不认识的键按 warning 出警告并忽略。没写这个字段交 nil。
+func (v *pluginManifestValidator) idKeys(field string, known []string, rule, warning string) ([]string, *pluginManifestError) {
+	if !v.has(field) {
+		return nil, nil
 	}
 	var list []string
-	if json.Unmarshal(v.fields["externalIds"], &list) != nil {
-		return &pluginManifestError{pluginManifestRuleExternalIDs, "externalIds", "externalIds must be an array of strings"}
+	if json.Unmarshal(v.fields[field], &list) != nil {
+		return nil, &pluginManifestError{rule, field, field + " must be an array of strings"}
 	}
+	var keys []string
 	for _, key := range list {
 		switch {
-		case !slices.Contains(pluginExternalIDKeys, key):
-			v.warn(pluginManifestWarnUnknownExternalID, "externalIds", fmt.Sprintf("%q is not a known id key, ignored", key))
-		case !slices.Contains(m.ExternalIDs, key):
-			m.ExternalIDs = append(m.ExternalIDs, key)
+		case !slices.Contains(known, key):
+			v.warn(warning, field, fmt.Sprintf("%q is not a known id key, ignored", key))
+		case !slices.Contains(keys, key):
+			keys = append(keys, key)
 		}
 	}
-	return nil
+	return keys, nil
 }
 
 func (v *pluginManifestValidator) limits(m *pluginManifest) *pluginManifestError {

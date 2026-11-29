@@ -29,6 +29,9 @@ import (
 // ppExternalIDsKey:resolve 时引擎「此刻知道的平台曲目编号」挂在 ctx 上的键。
 type ppExternalIDsKey struct{}
 
+// ppPeerIDsKey:resolve 时「别的来源这一轮找到的平台曲目编号」挂在 ctx 上的键。
+type ppPeerIDsKey struct{}
+
 // ppEngineTransport 把用例的连接当成跟 plugin-host 进程的连接。
 type ppEngineTransport struct {
 	conn   *ppConn
@@ -225,6 +228,10 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 		ids, _ := ctx.Value(ppExternalIDsKey{}).(map[string]string)
 		return playerTrackIDsForRound(ctx, env, keys, func(key string) string { return ids[key] })
 	}
+	provider.cfg.PeerIDs = func(ctx context.Context, env RoundEnv, keys []string) map[string]string {
+		ids, _ := ctx.Value(ppPeerIDsKey{}).(map[string]string)
+		return peerTrackIDsForRound(ctx, env, keys, func(key string) string { return ids[key] })
+	}
 
 	var mu sync.Mutex
 	var wg sync.WaitGroup
@@ -273,12 +280,14 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 			default:
 				return fmt.Errorf("drive 的 round %q 适配器不认识", round)
 			}
-			if given, ok := d["externalIds"].(map[string]any); ok {
-				ids := map[string]string{}
-				for key, value := range given {
-					ids[key], _ = value.(string)
+			for field, key := range map[string]any{"externalIds": ppExternalIDsKey{}, "peerIds": ppPeerIDsKey{}} {
+				if given, ok := d[field].(map[string]any); ok {
+					ids := map[string]string{}
+					for name, value := range given {
+						ids[name], _ = value.(string)
+					}
+					ctx = context.WithValue(ctx, key, ids)
 				}
-				ctx = context.WithValue(ctx, ppExternalIDsKey{}, ids)
 			}
 			// rewritten:这个任务是换了歌名或歌手再查的那种轮次。
 			if rewritten, _ := d["rewritten"].(bool); rewritten {

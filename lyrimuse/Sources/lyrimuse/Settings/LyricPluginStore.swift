@@ -454,7 +454,7 @@ struct LyricPluginRowState: Equatable {
     static func notLoadedText(_ reason: String) -> String {
         switch reason {
         case "sha256_mismatch": return L10n.t("脚本文件已被修改，未加载")
-        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
+        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
         case "api_version": return L10n.t("脚本接口已更新，需等待脚本适配")
         case "manifest_invalid": return L10n.t("当前版本的 Lyrimuse 无法识别此脚本的清单，未加载")
         case "dir_name", "unreadable", "meta_missing", "meta_invalid", "id_mismatch": return L10n.t("安装文件不完整，请删除后重新添加")
@@ -594,6 +594,9 @@ enum LyricPluginText {
         if diff.roundsWidened { lines.append(L10n.t("不再仅限播放和搜索歌词时使用")) }
         if !diff.addedExternalIds.isEmpty {
             lines.append(String(format: L10n.t("接收更多曲目 ID：%@"), diff.addedExternalIds.joined(separator: ", ")))
+        }
+        if !diff.addedPeerIds.isEmpty {
+            lines.append(String(format: L10n.t("接收更多其他来源的 ID：%@"), diff.addedPeerIds.joined(separator: ", ")))
         }
         return lines
     }

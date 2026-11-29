@@ -295,11 +295,14 @@ public struct LyricPluginUpdateDiff: Equatable, Sendable {
     /// 确认的是只在播放和搜索时用,新清单要所有轮次。
     public var roundsWidened = false
     public var addedExternalIds: [String] = []
+    /// 确认过的名单里没有的、别的歌词来源找到的曲目 ID 的键。
+    public var addedPeerIds: [String] = []
 
     public init() {}
 
     public var needsConsent: Bool {
         !addedHosts.isEmpty || !addedProvides.isEmpty || !raisedLimits.isEmpty || roundsWidened || !addedExternalIds.isEmpty
+            || !addedPeerIds.isEmpty
     }
 
     public static let limitNames = ["maxResponseBytes", "maxRequestsPerCall", "fetchTop", "ratePerSec"]
@@ -320,6 +323,8 @@ public struct LyricPluginUpdateDiff: Equatable, Sendable {
         diff.roundsWidened = installed?.rounds == "onDemand" && manifest.rounds != "onDemand"
         let ids = Set(installed?.externalIds ?? [])
         diff.addedExternalIds = (manifest.externalIds ?? []).filter { !ids.contains($0) }
+        let peers = Set(installed?.peerIds ?? [])
+        diff.addedPeerIds = (manifest.peerIds ?? []).filter { !peers.contains($0) }
         return diff
     }
 }

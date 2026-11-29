@@ -179,6 +179,9 @@ func pluginWireQuery(q *TwoStageQuery) map[string]any {
 	if len(q.ExternalIDs) > 0 {
 		wire["externalIds"] = q.ExternalIDs
 	}
+	if len(q.PeerIDs) > 0 {
+		wire["peerIds"] = q.PeerIDs
+	}
 	if language := pluginWireLanguage(q.Language); language != "" {
 		wire["language"] = language
 	}
@@ -217,8 +220,8 @@ func pluginUILanguage() string {
 func pluginTranslationTarget() string { return features().LyricsTranslationLanguage }
 
 // newPluginLyricProvider 把一个插件包成能交给 setDynamicLyricProviders 的歌词来源:描述符从清单生成,两段式适配器接在
-// 它的连接后面。播放器报的平台曲目编号从哪读(TwoStageConfig.ExternalIDs)不在这里接:常驻进程的总管给它接上
-// (lyricPluginManager.trackIDs),别处建的拿不到。
+// 它的连接后面。播放器报的、别的来源找到的平台曲目编号从哪读(TwoStageConfig.ExternalIDs / PeerIDs)不在这里接:
+// 常驻进程的总管给它接上(lyricPluginManager.trackIDs / peerIDs),别处建的拿不到。
 func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
 	return newTwoStageProvider(source.manifest.descriptor(), source, pluginTwoStageConfig(source.manifest))
 }
@@ -226,7 +229,7 @@ func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
 // pluginTwoStageConfig:一个插件的两段式适配器配置,照清单来。
 func pluginTwoStageConfig(m *pluginManifest) TwoStageConfig {
 	cfg := TwoStageConfig{
-		SelfRequery: m.SelfRequery, FetchTop: m.Limits.FetchTop, ExternalIDKeys: m.ExternalIDs,
+		SelfRequery: m.SelfRequery, FetchTop: m.Limits.FetchTop, ExternalIDKeys: m.ExternalIDs, PeerIDKeys: m.PeerIDs,
 		UILanguage: pluginUILanguage, TranslationTarget: pluginTranslationTarget,
 	}
 	if m.Probe != nil {

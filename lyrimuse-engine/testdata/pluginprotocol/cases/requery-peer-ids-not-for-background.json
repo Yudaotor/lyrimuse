@@ -1,0 +1,65 @@
+{
+  "id": "requery-peer-ids-not-for-background",
+  "category": "requery",
+  "title": "不是在播的歌(后台轮次):声明了也不给 peerIds",
+  "subject": "engine",
+  "covers": ["lyrics/search"],
+  "fixture": {"manifest": "manifests/basic.json", "manifestPatch": {"peerIds": ["netease"]}, "plugin": "plugins/probe.js"},
+  "drive": [
+    {"before": "initialize", "do": "start"},
+    {
+      "before": "search",
+      "do": "resolve",
+      "task": "t1",
+      "track": {"title": "peer-ids", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 215},
+      "round": "background",
+      "peerIds": {"netease": "1901371647", "qqMusic": "002bbbbCCCCddd"}
+    },
+    {"before": "shutdown", "do": "stop"}
+  ],
+  "steps": [
+    {"include": "fragments/handshake.json"},
+    {"include": "fragments/load.json"},
+    {
+      "label": "search",
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1", "sample": 3},
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {"$var": "c1", "sample": "c1"},
+            "task": {"$var": "t1", "sample": "t1"},
+            "timeoutMs": {"$any": "integer", "sample": 20000}
+          },
+          "query": {
+            "title": "peer-ids",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "peer-ids",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": ["Lyrimuse Test Band"],
+            "search": {"title": "peer-ids", "artist": "Lyrimuse Test Band"},
+            "attempt": {"index": 1, "count": 1, "variant": "primary"},
+            "uiLanguage": {"$any": "string", "sample": "en"},
+            "round": "background",
+            "peerIds": {"$absent": true}
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {"$var": "s1"},
+        "result": {
+          "items": [{"id": "peer-ids", "title": "peer-ids", "artist": "Lyrimuse Test Band", "lyrics": {"plain": "null"}}]
+        }
+      }
+    },
+    {"include": "fragments/bye.json"}
+  ]
+}

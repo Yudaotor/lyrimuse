@@ -634,6 +634,7 @@
 "其他平台包括 %@" = "Nền tảng khác: %@";
 "其他折叠规则" = "Quy tắc gộp khác";
 "其他文字" = "Chữ viết khác";
+"其他来源的 ID" = "ID từ nguồn khác";
 "其他歌词源明确表示这首是纯音乐或没有歌词，而没有其他歌词源收录与这份相同的内容，常见于纯音乐被配上其他歌曲的歌词" = "Các nguồn lời bài hát khác cho biết đây là bản nhạc không lời hoặc không có lời, và không có nguồn lời bài hát nào khác có cùng nội dung. Thường gặp khi bản nhạc không lời bị gán lời của bài khác";
 "其他歌词源标注的曲目时长与本地一致，该源标注的时长却相差 5% 以上，可能是现场版、混音版等其他录音" = "Các nguồn lời khác ghi thời lượng bài khớp với bản trên máy, còn nguồn này lệch hơn 5%, có thể là bản thu khác như bản live hoặc bản phối lại";
 "其他源说这首没有歌词，这份无其他源印证" = "Các nguồn khác cho biết bài hát này không có lời, và không nguồn nào xác nhận lời này";
@@ -1091,6 +1092,7 @@
 "将导入 %@" = "Sẽ nhập %@";
 "将当前播放状态推送到网页小组件和状态徽章" = "Đẩy trạng thái phát hiện tại đến tiện ích web và huy hiệu trạng thái";
 "将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处" = "Mở trang cấp quyền của Last.fm, bấm vào “Yes, allow access” để tự quay lại đây";
+"将接收其他歌词来源为这首歌曲找到的曲目 ID" = "Sẽ nhận ID bài hát mà các nguồn lời bài hát khác tìm được cho bài hát này";
 "将接收播放器提供的曲目 ID" = "Sẽ nhận ID bài hát do trình phát cung cấp";
 "将播放记录同步到 Last.fm" = "Đồng bộ lịch sử phát lên Last.fm";
 "将播放记录同步到 ListenBrainz" = "Đồng bộ lịch sử phát lên ListenBrainz";
@@ -1568,6 +1570,7 @@
 "排版" = "Bố cục";
 "排队" = "Đang chờ";
 "接收" = "Nhận";
+"接收更多其他来源的 ID：%@" = "Nhận thêm ID từ nguồn khác: %@";
 "接收更多曲目 ID：%@" = "Nhận thêm ID bài hát: %@";
 "接近平分，但内容印证不完整" = "Gần như hòa, nhưng nội dung chưa được xác nhận đầy đủ";
 "控件大小" = "Cỡ nút điều khiển";

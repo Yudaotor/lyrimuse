@@ -46,6 +46,7 @@ const (
 	pluginNotLoadedWiderLimits      = "wider_limits"       // 清单的限额比用户确认过的高
 	pluginNotLoadedWiderRounds      = "wider_rounds"       // 用户确认的是只在前台问,清单要的是所有轮次
 	pluginNotLoadedWiderExternalIDs = "wider_external_ids" // 清单要的平台曲目编号里有用户没确认过的
+	pluginNotLoadedWiderPeerIDs     = "wider_peer_ids"     // 清单要的别的来源找到的曲目编号里有用户没确认过的
 	pluginNotLoadedAutoDisabled     = "auto_disabled"      // 连着出错被自动停用(Detail 是 pluginAutoDisabled*),等用户再打开
 	pluginNotLoadedOverLimit        = "over_limit"         // 排在它前面的已经有 pluginMaxLoaded 个
 	pluginNotLoadedRejected         = "rejected"           // 登记表没收(Detail 是登记校验的规则代码)
@@ -65,9 +66,11 @@ type pluginMeta struct {
 	OnDemand bool
 	// ExternalIDs:用户确认过的平台曲目编号的键。
 	ExternalIDs []string
+	// PeerIDs:用户确认过的、别的来源找到的平台曲目编号的键。
+	PeerIDs []string
 }
 
-// parsePluginMeta 解 meta.json。sha256 和 hosts 必须有;limits、rounds、externalIds 没写的按清单的默认值算(用户
+// parsePluginMeta 解 meta.json。sha256 和 hosts 必须有;limits、rounds、externalIds、peerIds 没写的按清单的默认值算(用户
 // 确认的就是默认值)。主机名单、限额的写法跟清单里的一样,同一套解析。
 func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 	var given struct {
@@ -77,6 +80,7 @@ func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 		Limits      json.RawMessage   `json:"limits"`
 		Rounds      *string           `json:"rounds"`
 		ExternalIDs []json.RawMessage `json:"externalIds"`
+		PeerIDs     []json.RawMessage `json:"peerIds"`
 	}
 	if err := json.Unmarshal(raw, &given); err != nil {
 		return nil, errors.New("meta.json is not a JSON object of the expected shape")
@@ -114,12 +118,17 @@ func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 			return nil, errors.New(`rounds must be "all" or "onDemand"`)
 		}
 	}
-	for _, item := range given.ExternalIDs {
-		var key string
-		if json.Unmarshal(item, &key) != nil {
-			return nil, errors.New("externalIds must be an array of strings")
+	for field, list := range map[string]struct {
+		given []json.RawMessage
+		into  *[]string
+	}{"externalIds": {given.ExternalIDs, &meta.ExternalIDs}, "peerIds": {given.PeerIDs, &meta.PeerIDs}} {
+		for _, item := range list.given {
+			var key string
+			if json.Unmarshal(item, &key) != nil {
+				return nil, errors.New(field + " must be an array of strings")
+			}
+			*list.into = append(*list.into, key)
 		}
-		meta.ExternalIDs = append(meta.ExternalIDs, key)
 	}
 	if source, err := url.Parse(given.SourceURL); err == nil && source.Scheme == "https" {
 		meta.SourceHost = strings.ToLower(source.Hostname())
@@ -145,6 +154,11 @@ func pluginWiderThanConfirmed(m *pluginManifest, meta *pluginMeta) string {
 	for _, key := range m.ExternalIDs {
 		if !slices.Contains(meta.ExternalIDs, key) {
 			return pluginNotLoadedWiderExternalIDs
+		}
+	}
+	for _, key := range m.PeerIDs {
+		if !slices.Contains(meta.PeerIDs, key) {
+			return pluginNotLoadedWiderPeerIDs
 		}
 	}
 	return ""
@@ -213,7 +227,7 @@ func pluginFilesStamp(dir string) string {
 //  2. plugin.js、meta.json 读得出来,meta.json 是要的形状;
 //  3. plugin.js 的 sha256 跟 meta.json 记的一样;
 //  4. 清单过校验(apiVersion 只认这一版引擎的那一个),清单的 id 就是目录名;
-//  5. 清单的主机名单、限额、轮次、平台曲目编号不比 meta.json 里用户确认过的宽。
+//  5. 清单的主机名单、限额、轮次、两类平台曲目编号不比 meta.json 里用户确认过的宽。
 func inspectInstalledPlugin(root, dir string) *installedPlugin {
 	p := &installedPlugin{Dir: dir, stamp: pluginFilesStamp(filepath.Join(root, dir))}
 	refuse := func(reason, detail string) *installedPlugin {

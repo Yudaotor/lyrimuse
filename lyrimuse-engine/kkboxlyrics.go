@@ -325,6 +325,29 @@ func (c kkboxCache) songURLFor(artist, title string, durationSecs float64) strin
 	return ""
 }
 
+// trackIDFor:缓存里这首的单曲详情是按哪个曲目 id 取的(详情接口地址 `/v2/tracks/<id>` 的最后一段);缓存里没有这首
+// 返回空串。两边时长都知道时还要对得上(sourceDurationFits):同名同歌手的另一版不认。
+func (c kkboxCache) trackIDFor(artist, title string, durationSecs float64) string {
+	for _, e := range c {
+		id, ok := strings.CutPrefix(e.url.Path, "/v2/tracks/")
+		if !ok || id == "" || strings.Contains(id, "/") {
+			continue
+		}
+		body, ok := e.body()
+		if !ok {
+			continue
+		}
+		var d struct {
+			Data kkboxTrack `json:"data"`
+		}
+		if json.Unmarshal(body, &d) == nil && kkboxLyricMatch(d.Data, artist, title, durationSecs) &&
+			sourceDurationFits(durationSecs, d.Data.DurationMs/1000) {
+			return id
+		}
+	}
+	return ""
+}
+
 // kkboxSongPageURL:`https://www.kkbox.com/<地区>/<语言>/song/<id>` 这种形状才认(缓存条目是别的 App 写的,不照单全收)。
 func kkboxSongPageURL(raw string) bool {
 	u, err := url.Parse(raw)

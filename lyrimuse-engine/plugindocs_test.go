@@ -134,6 +134,12 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 	wantSameNames(t, "Manifest 的字段", pluginDeclFields(t, decl, "Manifest"), pluginManifestFields)
 	wantSameNames(t, "Provides 的取值", pluginDeclLiterals(t, decl, "Provides"), pluginProvides)
 	wantSameNames(t, "ExternalIdKey 的取值", pluginDeclLiterals(t, decl, "ExternalIdKey"), pluginExternalIDKeys)
+	wantSameNames(t, "PeerIdKey 的取值", pluginDeclLiterals(t, decl, "PeerIdKey"), pluginPeerIDKeys)
+	for field, want := range map[string]string{"Manifest": "PeerIdKey[]", "Query": "Partial<Record<PeerIdKey, string>>"} {
+		if got := pluginDeclMember(t, decl, field, "peerIds").Type; got != want {
+			t.Errorf("%s.peerIds 的类型是 %q,该用 PeerIdKey 写成 %q", field, got, want)
+		}
+	}
 	for field, want := range map[string]string{"Manifest": "ExternalIdKey[]", "Query": "Partial<Record<ExternalIdKey, string>>"} {
 		if got := pluginDeclMember(t, decl, field, "externalIds").Type; got != want {
 			t.Errorf("%s.externalIds 的类型是 %q,该用 ExternalIdKey 写成 %q", field, got, want)
@@ -162,7 +168,8 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"author": "Someone", "description": "Lyrics from a server I run myself", "homepage": "https://lyrics.example.com",
 		"hosts": []string{"lyrics.example.com"}, "provides": pluginDeclLiterals(t, decl, "Provides"), "rounds": "onDemand", "requery": "self",
 		"isrcLookup": true, "limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
-		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "updateURL": "https://lyrics.example.com/source.js",
+		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "peerIds": pluginDeclLiterals(t, decl, "PeerIdKey"),
+		"updateURL": "https://lyrics.example.com/source.js",
 	}
 	wantSameNames(t, "这条测试写全的清单", pluginDeclFields(t, decl, "Manifest"), slices.Collect(maps.Keys(full)))
 	if _, warnings, err := parsePluginManifest(mustJSON(full), pluginManifestOptions{}); err != nil || len(warnings) != 0 {
@@ -185,7 +192,7 @@ func TestPluginTypeDeclarationMatchesTheWireShapes(t *testing.T) {
 	wire := pluginWireQuery(&TwoStageQuery{
 		Title: "t", Artist: "a", Album: "b", DurationSecs: 1, CleanTitle: "t", PrimaryArtist: "a", Artists: []string{"a"},
 		SearchTitle: "t", SearchArtist: "a", Attempt: SearchAttempt{Index: 1, Count: 1, Variant: searchVariantPrimary},
-		ISRC: "USRC17607839", ExternalIDs: map[string]string{"k": "v"}, Language: songLanguageCantonese, TranslationTarget: "y", UILanguage: "en",
+		ISRC: "USRC17607839", ExternalIDs: map[string]string{"k": "v"}, PeerIDs: map[string]string{"k": "v"}, Language: songLanguageCantonese, TranslationTarget: "y", UILanguage: "en",
 		Round: twoStageRoundPlaying,
 	})
 	keys := func(m map[string]any) []string { return slices.Collect(maps.Keys(m)) }

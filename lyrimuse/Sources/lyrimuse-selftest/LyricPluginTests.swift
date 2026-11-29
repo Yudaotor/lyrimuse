@@ -296,11 +296,23 @@ private func lyricPluginEnableLimit() {
     expectEqual(sourceHas(trackIDRow, #"Row(label: L10n.t("曲目 ID"), value: L10n.t("将接收播放器提供的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,
                 "曲目 ID 一行: 写明会接收播放器提供的曲目 ID,键原样列在下面")
     expectEqual(sourceCount(page, #"L10n.t("将接收播放器提供的曲目 ID")"#), 1, "曲目 ID 一行: 添加面板和详情共用一处")
+    // 「其他来源的 ID」一行:别的歌词来源找到的曲目 ID 跟播放器提供的分开列,同样是添加面板列清单声明的、详情列确认过的。
+    expectEqual(sourceHas(page, "if let row = LyricPluginFacts.peerIDRow(manifest.peerIds) { rows.append(row) }"), true,
+                "添加面板: 清单声明了其他来源的 ID 就单列一行")
+    expectEqual(sourceHas(page, "if let row = LyricPluginFacts.peerIDRow(plugin.meta?.peerIds) { rows.append(row) }"), true,
+                "详情面板: 确认过的其他来源的 ID 单列一行")
+    let peerIDRow = sourceBody("static func peerIDRow(_ keys: [String]?) -> Row? {", in: page)
+    expectEqual(sourceHas(peerIDRow, "guard let keys, !keys.isEmpty else { return nil }"), true, "其他来源的 ID 一行: 一个键都没有时不出")
+    expectEqual(sourceHas(peerIDRow, #"Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,
+                "其他来源的 ID 一行: 写明是其他歌词来源为这首歌曲找到的,键原样列在下面")
+    expectEqual(sourceCount(page, #"L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID")"#), 1, "其他来源的 ID 一行: 添加面板和详情共用一处")
+    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids": return"#), true,
+                "把关表: 多要其他来源的 ID 跟别的超范围同一句")
 }
 
 private func lyricPluginConsentLines() {
     // 添加面板勾选框上面三句;第二句写明交给脚本的内容,引擎 pluginWireQuery 往线上写的每个键都要落在这句话
-    // (歌曲信息含 ISRC、语言信息)或信息表「曲目 ID」那一行说到的范围里。
+    // (歌曲信息含 ISRC、语言信息)或信息表「曲目 ID」「其他来源的 ID」两行说到的范围里。
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let lines = ["此脚本并非由 Lyrimuse 提供，也未经 Lyrimuse 审核",
                  "查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机",
@@ -324,7 +336,7 @@ private func lyricPluginConsentLines() {
     }
     let song: Set<String> = ["title", "artist", "album", "durationSecs", "cleanTitle", "primaryArtist", "artists", "search", "isrc"]
     let language: Set<String> = ["uiLanguage", "language", "translationTarget"]
-    let trackIDs: Set<String> = ["externalIds"]
+    let trackIDs: Set<String> = ["externalIds", "peerIds"]
     let bookkeeping: Set<String> = ["attempt", "index", "count", "variant", "round"]
     expectEqual(song.union(language).isSubset(of: keys), true, "添加面板: 读到了引擎交给脚本的歌曲信息和语言信息")
     expectEqual(keys.subtracting(song).subtracting(language).subtracting(trackIDs).subtracting(bookkeeping).sorted(), [],

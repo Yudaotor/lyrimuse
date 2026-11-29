@@ -343,6 +343,20 @@ private func lyricPluginUpdateDiff() {
     expectEqual(diff(ids).addedExternalIds, ["spotify"], "更新差异: externalIds 多了键")
     expectEqual(diff(ids).needsConsent, true, "更新差异: externalIds 多了键要重新确认")
 
+    var peers = base
+    peers.peerIds = ["netease"]
+    expectEqual(diff(peers).addedPeerIds, ["netease"], "更新差异: peerIds 多了键")
+    expectEqual(diff(peers).addedExternalIds, [], "更新差异: peerIds 多的键不算进 externalIds")
+    expectEqual(diff(peers).needsConsent, true, "更新差异: peerIds 多了键要重新确认")
+    var confirmedPeers = confirmed
+    confirmedPeers.peerIds = ["netease", "qqMusic"]
+    expectEqual(LyricPluginUpdateDiff.between(installed: confirmedPeers, manifest: peers).needsConsent, false,
+                "更新差异: 要的 peerIds 都确认过不用重新确认")
+    var sameKeyOtherKind = confirmed
+    sameKeyOtherKind.externalIds = ["appleMusic", "netease"]
+    expectEqual(LyricPluginUpdateDiff.between(installed: sameKeyOtherKind, manifest: peers).addedPeerIds, ["netease"],
+                "更新差异: 确认过播放器提供的同名键不顶其他来源的那一类")
+
     let fresh = LyricPluginUpdateDiff.between(installed: nil, manifest: base)
     expectEqual(fresh.addedHosts == base.hosts && fresh.addedProvides == base.provides && fresh.addedExternalIds == ["appleMusic"], true,
                 "更新差异: 没有确认记录时全部算新增")

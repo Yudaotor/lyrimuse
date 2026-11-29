@@ -64,10 +64,20 @@ export interface ManifestLimits {
 /**
  * A kind of track ID a script can ask for in the manifest's `externalIds`: `appleMusic` is the track ID in the Apple Music
  * catalog (digits), `spotify` the Spotify track ID (22 letters and digits), `youtube` the YouTube video ID (11 characters),
- * `netease` the NetEase Cloud Music song ID (digits), `qqMusic` the QQ Music `songmid`. The guide's Track IDs section says
- * when each is known.
+ * `netease` the NetEase Cloud Music song ID (digits), `qqMusic` the QQ Music `songmid`, `amazonMusic` the Amazon Music
+ * ASIN (10 uppercase letters and digits), `sodaMusic` the Soda Music track ID (digits), `kugou` the Kugou Music song ID
+ * (digits), `kuwo` the Kuwo Music song ID (digits), `kkbox` the KKBOX track ID. The guide's Track IDs section says when
+ * each is known.
  */
-export type ExternalIdKey = "appleMusic" | "spotify" | "youtube" | "netease" | "qqMusic";
+export type ExternalIdKey =
+  | "appleMusic" | "spotify" | "youtube" | "netease" | "qqMusic" | "amazonMusic" | "sodaMusic" | "kugou" | "kuwo" | "kkbox";
+
+/**
+ * A kind of track ID found by another lyrics source that a script can ask for in the manifest's `peerIds`: `netease` is
+ * the NetEase Cloud Music song ID (digits), `qqMusic` the QQ Music `songmid`. The guide's section on IDs found by other
+ * sources says when each is known.
+ */
+export type PeerIdKey = "netease" | "qqMusic";
 
 /** A song the source is known to have. Lyrimuse uses it when it checks whether its sources are reachable. */
 export interface ManifestProbe {
@@ -118,6 +128,8 @@ export interface Manifest {
   probe?: ManifestProbe;
   /** The track IDs the script wants to receive. Optional. The list is shown as Track IDs when the script is added; a key Lyrimuse doesn't know produces a warning and is ignored. */
   externalIds?: ExternalIdKey[];
+  /** The track IDs found by other lyrics sources that the script wants to receive. Optional. The list is shown when the script is added; a key Lyrimuse doesn't know produces a warning and is ignored. */
+  peerIds?: PeerIdKey[];
   /** Where Check for Updates downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Optional. */
   updateURL?: string;
 }
@@ -182,6 +194,8 @@ export interface Query {
   isrc?: string;
   /** The track IDs the player reported for this song, under the keys the manifest declares in `externalIds`. Optional: sent only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports, and only with the keys it knows at that moment. Never sent for background work, searches the user starts, or a lookup repeated under another artist name or title. */
   externalIds?: Partial<Record<ExternalIdKey, string>>;
+  /** The track IDs other lyrics sources found for this song during this lookup, under the keys the manifest declares in `peerIds`. Optional: sent in the same lookups as `externalIds`, and only with the keys another source has reported within 3 seconds. Such an ID comes from a search by name and may belong to another recording of the same title. */
+  peerIds?: Partial<Record<PeerIdKey, string>>;
 }
 
 // ---------------------------------------------------------------------------------------------
