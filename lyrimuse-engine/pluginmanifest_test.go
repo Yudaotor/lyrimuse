@@ -415,7 +415,8 @@ func TestPluginManifestDescriptorPassesRegistration(t *testing.T) {
 	}
 	useDynamicLyricProviders(t, manifestStubProvider{full.descriptor()}, manifestStubProvider{minimal.descriptor()})
 
-	reads := fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldLanguage | fieldPlainText | fieldISRC | fieldBackground
+	reads := fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldLanguage | fieldPlainText | fieldISRC | fieldBackground |
+		fieldCover | fieldSourceURL | fieldCanonicalArtist
 	wantFull := ProviderDescriptor{
 		Name: "plugin:org.example.lrclib-mirror", Kind: providerKindNetwork, Rounds: roundsOnDemand, HourlyBudget: 60, DayQuotaReserve: 100,
 		Baked: bakedStripOnly, ParenBackground: true, InstrumentalRank: 1, SongwritersRank: 1,

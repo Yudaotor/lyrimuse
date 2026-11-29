@@ -768,10 +768,22 @@ func lyricSourcePeerGroup(source string) []string {
 	return r.peerGroups[d.PeerGroup]
 }
 
-// verifiedLyricSourcePageURL:source 这个源的歌词页地址核过之后的样子(描述符的 PageURL);不是要链回的源、地址不对时为空。
+// SourcePageVerifier:来源自己核它的来源页地址(过了交原文,没过交空串)。给描述符带不了 PageURL 函数的来源(运行时
+// 登记的)用;不带特权,登记表那一层照转。
+type SourcePageVerifier interface{ VerifiedPageURL(raw string) string }
+
+// verifiedLyricSourcePageURL:source 这个源的歌词页地址核过之后的样子(描述符的 PageURL,没有时问它的
+// SourcePageVerifier);不是要链回的源、地址不对时为空。
 func verifiedLyricSourcePageURL(source, raw string) string {
-	d := lyricProviders().descriptor(source)
-	if d == nil || d.PageURL == nil {
+	reg := lyricProviders()
+	d := reg.descriptor(source)
+	if d == nil {
+		return ""
+	}
+	if d.PageURL == nil {
+		if v, ok := reg.provider(source).(SourcePageVerifier); ok {
+			return v.VerifiedPageURL(raw)
+		}
 		return ""
 	}
 	return d.PageURL(raw)

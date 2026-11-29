@@ -90,6 +90,7 @@ func applyPluginSourceEdit(req enrichEditRequest) enrichEditResult {
 		return forgetPluginSourceCredit(req, source)
 	}
 	scrub := pluginSourceScrub(source)
+	pluginCovers.forget(source)
 	enrichMu.Lock()
 	verdicts := oneSourceInstrumentalVerdicts(enrichCache)
 	enrichMu.Unlock()

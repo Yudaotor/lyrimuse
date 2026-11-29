@@ -373,7 +373,9 @@ A plain object. Every field is optional, and a field of the wrong type is ignore
 | `instrumental` | boolean | The track has no vocals |
 | `noLyrics` | boolean | The server knows the track but has no lyrics for it |
 | `songwriters` | string[] | Writer credits |
-| `pageURL` | string | The page for these lyrics on your server. Its host must be in `hosts` |
+| `pageURL` | string | The page for this track, or for these lyrics, on your server. Lyrimuse shows it as a link next to your source's name while these lyrics are in use |
+| `coverURL` | string | The track's cover art. Lyrimuse uses it only when it has no cover of its own for the track |
+| `canonicalArtist` | string | How your server writes this artist's name, for a track by a single artist. Lyrimuse uses it only when it has found no standard name for the artist by other means |
 
 Synced lyrics with a translation:
 
@@ -386,6 +388,12 @@ Synced lyrics with a translation:
 ```
 
 A result with nothing usable in it, such as `{}` or `lines` with fewer than three timed lines and no `plain`, counts as "no lyrics for this item".
+
+**The page, the cover and the artist name** are optional extras that come along with the lyrics:
+
+- `pageURL` and `coverURL` must be `https` addresses of at most 2048 bytes, without a user name or password, on a host listed in `hosts`. List the host that serves your pages or images there even if the script never requests it. An address that doesn't qualify is dropped; the lyrics are still used.
+- `coverURL` and `canonicalArtist` are fallbacks. Lyrimuse looks for a cover and a standard artist name by its own means first, and uses yours only when it found none. When Lyrimuse downloads the cover itself, the request goes through your source's allowlist and counts against its limits.
+- `canonicalArtist` is plain text of at most 100 characters, without line breaks. Fill it only for a track by a single artist, and make sure the item's `artist` is the name the track is credited to: Lyrimuse takes the name only from an item whose artist it matched to the track's.
 
 **Word-synced lyrics** go in `words`, in one of three formats:
 

@@ -57,6 +57,10 @@ func candidatesWithoutCredit(cands []lyricsDecisionCandidate, source string) ([]
 func forgetEntryWinnerCredit(e *enrichEntry, source string) bool {
 	latest, applied := e.LyricsDecision, e.LyricsDecisionApplied
 	changed := false
+	// 它顺带交的规范歌手名也是从它自报的名字来的,一起去掉。
+	if e.CanonicalArtistSource == source {
+		e.CanonicalArtist, e.CanonicalArtistSource, changed = "", "", true
+	}
 	if d, ok := forgetWinnerCredit(latest, source); ok {
 		e.LyricsDecision, changed = d, true
 	}

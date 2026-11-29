@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // 插件协议里的 Item 和 LyricsResult 怎么变成两段式适配器认的 TrackItem / LyricsPayload。plugin-host 交回来的每个字节都
@@ -26,6 +28,10 @@ const (
 	pluginMaxTimelineLines = 5000
 	// pluginTimelineWordSlackMs:timeline 的一个词超出所在行的起止这么多毫秒以上,这一行的逐字不要。
 	pluginTimelineWordSlackMs = 50
+	// pluginMaxLinkBytes:LyricsResult 里一个地址栏(coverURL、pageURL)的上限。
+	pluginMaxLinkBytes = 2048
+	// pluginMaxArtistNameRunes:canonicalArtist 最多几个字符。
+	pluginMaxArtistNameRunes = 100
 )
 
 // 逐字歌词的三种格式(LyricsResult.words.format)。
@@ -38,10 +44,38 @@ const (
 // pluginWordFormats:握手时报的、引擎收得下的逐字格式。
 var pluginWordFormats = []string{pluginWordsTimeline, pluginWordsTTML, pluginWordsLRCA2}
 
-// pluginLyricsDecoder 带着校验时要对照的两样:清单的白名单(pageURL 的主机要在里面)、用户要的译文语言。
+// pluginLyricsDecoder 带着校验时要对照的两样:清单的白名单(coverURL、pageURL 的主机要在里面)、用户要的译文语言。
 type pluginLyricsDecoder struct {
 	hosts  pluginHostRules
 	target string
+}
+
+// pluginDeclaredLink 核一个要存下来、给人点开或给 App 取图的地址:https、不带用户名密码、不超过 pluginMaxLinkBytes,
+// 协议 / 主机 / 端口对得上清单 hosts 里的一条规则。过了交原文,没过交空串。LyricsResult 的 coverURL、pageURL 解码时
+// 过它;手动采纳候选时 App 带回来的来源页地址再过一遍(twoStageProvider.VerifiedPageURL)。
+func pluginDeclaredLink(hosts pluginHostRules, raw string) string {
+	if raw == "" || len(raw) > pluginMaxLinkBytes || strings.ContainsFunc(raw, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Hostname() == "" {
+		return ""
+	}
+	if _, listed := hosts.match(u); !listed {
+		return ""
+	}
+	return raw
+}
+
+// pluginPlainName 把一个名字当纯文本收:去掉首尾空白之后非空、不超过 pluginMaxArtistNameRunes 个字符、里面没有控制字符和
+// 换行(含 U+2028 / U+2029)。不合规交空串。
+func pluginPlainName(raw string) string {
+	name := strings.TrimSpace(raw)
+	if name == "" || utf8.RuneCountInString(name) > pluginMaxArtistNameRunes || !utf8.ValidString(name) ||
+		strings.ContainsFunc(name, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
+		return ""
+	}
+	return name
 }
 
 // pluginJSONString:raw 是 JSON 字符串时交它的值。
@@ -213,11 +247,13 @@ func (d pluginLyricsDecoder) payload(fields map[string]json.RawMessage) *LyricsP
 		p.Songwriters = ttmlSongwriters(writers)
 	}
 	if page, ok := pluginJSONString(fields["pageURL"]); ok {
-		if u, err := url.Parse(page); err == nil {
-			if _, listed := d.hosts.match(u); listed {
-				p.PageURL = page
-			}
-		}
+		p.PageURL = pluginDeclaredLink(d.hosts, page)
+	}
+	if cover, ok := pluginJSONString(fields["coverURL"]); ok {
+		p.CoverURL = pluginDeclaredLink(d.hosts, cover)
+	}
+	if name, ok := pluginJSONString(fields["canonicalArtist"]); ok {
+		p.CanonicalArtist = pluginPlainName(name)
 	}
 	return p
 }

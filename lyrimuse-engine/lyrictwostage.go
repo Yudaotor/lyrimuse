@@ -112,7 +112,9 @@ type LyricsPayload struct {
 	Background             string
 	Instrumental, NoLyrics bool
 	Songwriters            []string
-	PageURL                string
+	// PageURL:这首歌在对方那里的页面;CoverURL:这首歌的封面;CanonicalArtist:对方曲库里这位歌手的规范写法。后端核过
+	// 形状才填(插件的在 pluginLyricsDecoder.payload)。
+	PageURL, CoverURL, CanonicalArtist string
 	// Unusable:后端交了带时间轴的正文,但校验下来一行都用不了。没有别的歌词时任务按 BAD_RESPONSE 记。
 	Unusable bool
 }
@@ -276,6 +278,8 @@ type TwoStageConfig struct {
 	Suspended func() bool
 	// OnTaskEnd:非 nil 时,后端接过的每个任务结束时交一份;不影响任务怎么走。排队时就结束、后端没接下的任务不交。
 	OnTaskEnd func(twoStageTaskEnd)
+	// VerifyPageURL:核一个来源页地址(手动采纳候选时 App 带回来的那一个),过了交原文、没过交空串;nil = 这个来源不链回。
+	VerifyPageURL func(raw string) string
 }
 
 // twoStageAttemptTrace:一次搜索和它带出来的取词,给 TwoStageConfig.Trace。
@@ -395,6 +399,14 @@ func (p *twoStageProvider) Descriptor() *ProviderDescriptor { return p.desc }
 func (p *twoStageProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) SourceResult {
 	r, _ := p.resolveTask(ctx, q, env)
 	return r
+}
+
+// VerifiedPageURL:这个来源的来源页地址核过之后的样子(SourcePageVerifier)。
+func (p *twoStageProvider) VerifiedPageURL(raw string) string {
+	if p.cfg.VerifyPageURL == nil {
+		return ""
+	}
+	return p.cfg.VerifyPageURL(raw)
 }
 
 // QueryIndependentFailure:最近一个任务是鉴权被拒、要先配置或者被限流时非空,补查轮不问它。
@@ -877,6 +889,7 @@ func twoStageSourceResult(item TrackItem, payload *LyricsPayload) SourceResult {
 		isrc: item.ISRC, language: item.Language,
 		tr: payload.Translation, trLang: payload.TranslationLang, roma: payload.Romanization,
 		songwriters: payload.Songwriters, sourceURL: payload.PageURL,
+		matchCover: payload.CoverURL, canonicalArtist: payload.CanonicalArtist,
 	}
 	if payload.synced() {
 		r.lyr, r.yrc, r.bg = payload.Lines, payload.YRC, payload.Background

@@ -80,6 +80,8 @@ type loadedPlugin struct {
 	supervisor *pluginHostSupervisor
 	storage    *pluginFileStorage
 	provider   LyricProvider
+	// cover:引擎自己取这个来源交的封面时用的出口(pluginCoverRegistry),白名单和限额照它的清单。
+	cover *pluginFetcher
 }
 
 // retire 收掉这个插件:进程收尾退出,存储里还没落盘的写入落盘。存储文件留着,停用不删。
@@ -258,6 +260,17 @@ func (m *lyricPluginManager) applyLocked(hostPath string, independent map[string
 	}
 	wg.Wait()
 	m.loaded = next
+	m.publishCoverFetchersLocked()
+}
+
+// publishCoverFetchersLocked 把登记着的各来源的取图出口交给封面的来路表:之后引擎取它们交的封面走各自的出口,没登记着
+// 的来源交的封面不取。
+func (m *lyricPluginManager) publishCoverFetchersLocked() {
+	fetchers := make(map[string]*pluginFetcher, len(m.loaded))
+	for _, plugin := range m.loaded {
+		fetchers[plugin.source] = plugin.cover
+	}
+	pluginCovers.setFetchers(fetchers)
 }
 
 func samePlugins(a, b map[string]*loadedPlugin) bool {
@@ -314,7 +327,8 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 			}
 		}
 	}
-	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider}
+	cover := &pluginFetcher{source: source, hosts: p.Manifest.Hosts, maxResponseBytes: p.Manifest.Limits.MaxResponseBytes, doer: outbound, gate: outbound}
+	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider, cover: cover}
 }
 
 // forgetPluginSourceState 清掉一个不再登记的插件按源名留在出站这一层的东西:熔断器里的冷却和失败计数、出站闸里带它
@@ -352,6 +366,7 @@ func (m *lyricPluginManager) shutDownLocked(forget bool) {
 	}
 	wg.Wait()
 	m.loaded = map[string]*loadedPlugin{}
+	m.publishCoverFetchersLocked()
 	m.grants = nil
 	m.scanned, m.known = nil, nil
 	m.active, m.hostMissing = false, false
@@ -490,6 +505,7 @@ func syncLyricPluginsNow() {
 // 插件目录走。返回的 stop 让它收干净(登记撤掉、进程回收)并等它做完,引擎退出前调。
 func startLyricPlugins(ctx context.Context) (stop func()) {
 	m := newLyricPluginManager(configFilePath(pluginsDirName), configFilePath(pluginStatusFileName), pluginHealthFilePath())
+	seedPluginCoverOrigins()
 	m.peerIDs = roundPeerTrackIDs
 	m.trackIDs = playerReportedTrackIDs
 	m.reconcile()

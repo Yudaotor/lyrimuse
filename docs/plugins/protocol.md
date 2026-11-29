@@ -614,7 +614,9 @@ How the engine validates items:
 | `instrumental` | boolean | The track has no vocals |
 | `noLyrics` | boolean | The server knows the track but has no lyrics for it |
 | `songwriters` | string array | Writer credits |
-| `pageURL` | string | The page for these lyrics on the source's site. Its host must be in the manifest's `hosts`; otherwise the engine discards it |
+| `pageURL` | string | The page for this track, or for these lyrics, on the source's site. Shown as a link next to the source's name while these lyrics are in use |
+| `coverURL` | string | The track's cover art. Used only when the engine has found no cover for the track by its own means |
+| `canonicalArtist` | string | How the source's catalog writes this artist's name, for a track by a single artist. Used only when the engine has found no standard name for the artist by its own means |
 
 `lines` of the `timeline` format is an array. Each line:
 
@@ -633,7 +635,9 @@ How the engine validates a lyrics result:
 - `timeline`: lines are in ascending `start` order. A line whose `end` is less than `start`, that has neither `text` nor `words`, or that is out of order is discarded. When the `words` of a line are invalid (including a word that sticks out of its line by more than 50 ms), that line's word timing is dropped and the line survives only if it has `text`. Invalid `background` only drops the backing vocals. When **no line is usable** and the result has no other lyrics, the task is recorded as `BAD_RESPONSE`.
 - Each text field (`words.text`, `lines`, `plain`, `translation.lrc`, `romanization.lrc`) is at most 2097152 bytes and a `timeline` has at most 5000 lines. A field over its limit is discarded.
 - A result with no lyrics at all and neither `instrumental` nor `noLyrics` counts as not found for this item.
-- There are no fields for an identity of the machine, track identifiers, a player's no-vocals signal or cover art, and nowhere to put them if a script sends them.
+- `pageURL` and `coverURL` must each be an `https` address of at most 2048 bytes with no user name or password, and its scheme, host and port must match an entry in the manifest's `hosts`. `canonicalArtist` is taken as plain text: surrounding whitespace is trimmed, and it must then be non-empty, at most 100 characters, and free of control characters and line breaks. A field that fails its check is discarded; the rest of the result is used.
+- These three fields ride on the lyrics they come with. `pageURL` is kept with the lyrics when they are chosen. `coverURL` and `canonicalArtist` are fallbacks: the engine uses its own result whenever it has one. When the engine fetches the cover image itself, the request goes out under this source's name and through its allowlist and limits (section 7.6), and it isn't sent while the source isn't loaded. The engine doesn't take `canonicalArtist` from an item whose artist it couldn't match to the track's artist by name, or for a track credited to several artists.
+- There are no fields for an identity of the machine, track identifiers or a player's no-vocals signal, and nowhere to put them if a script sends them.
 
 ## 9. Error codes
 
@@ -851,7 +855,7 @@ The engine side must guarantee the following, whatever a plugin-host sends. The 
 6. **Some things the engine never puts on the wire**: which player is in use, file paths, accounts, an installation id, and track identifiers the manifest didn't declare, whether the player reported them or another source found them.
 7. **What a script returns carries no privilege.** Items and lyrics results have no fields for an identity of the machine, track identifiers, a no-vocals signal or cover art. Extra fields are ignored like any unknown field.
 8. **`host/match` can't bypass the checks.** It is advice; the engine applies the checks to the final result regardless.
-9. **The engine executes nothing a plugin-host hands it.** Logs are text only. `pageURL` is kept only when its host is in the manifest's `hosts`. The `message` of an error isn't parsed and isn't shown as interface text.
+9. **The engine executes nothing a plugin-host hands it.** Logs are text only. `pageURL` and `coverURL` are kept only as `https` addresses whose host is in the manifest's `hosts`; the engine fetches a `coverURL` only through that source's own allowlist, address checks and limits, and never while the source isn't loaded. `canonicalArtist` is stored as plain text. The `message` of an error isn't parsed and isn't shown as interface text.
 10. **A plugin-host without a sandbox loads no script.** When `hostInfo.sandbox` in the handshake result is `"none"` or missing, a release engine must refuse to send `plugin/load` and send `exit` instead; only development and test builds may proceed. The handshake happens before any script code runs, so the field can be trusted at that point.
 
 The engine is the trusted end, and a plugin-host doesn't have to defend against it. It still has to handle malformed messages as in [section 4.4](#44-malformed-messages), so that a bug in the engine doesn't become a crash of the plugin-host.
@@ -1052,12 +1056,12 @@ How many cases list each method in `covers`, by category. This table and the cas
 |---|---|---|
 | `initialize` | 16 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 2 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 132 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 2, runtime 8 |
+| `lyrics/search` | 134 | lifecycle 6, lyrics 23, errors 14, badresult 7, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 2, runtime 8 |
 | `lyrics/getLyrics` | 21 | lifecycle 1, load 1, lyrics 13, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
 | `$/cancelRequest` | 12 | lifecycle 1, cancel 10, compat 1 |
-| `host/fetch` | 90 | lifecycle 3, lyrics 22, errors 8, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
+| `host/fetch` | 92 | lifecycle 3, lyrics 23, errors 8, badresult 1, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
 | `host/match` | 4 | hostapi 3, malformed 1 |
 | `host/storage.get` | 1 | hostapi 1 |
 | `host/storage.set` | 3 | hostapi 2, malformed 1 |
@@ -1082,6 +1086,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `badresult-items-not-array-engine` | engine | `lyrics/search` |
 | `badresult-lyrics-missing-engine` | engine | `lyrics/getLyrics` |
 | `badresult-lyrics-wrong-types-engine` | engine | `lyrics/getLyrics` |
+| `badresult-peripheral-fields-dropped-engine` | engine | `lyrics/search`, `host/fetch` |
 | `badresult-search-not-array` | plugin-host | `lyrics/search` |
 | `badresult-timeline-end-before-start-engine` | engine | `lyrics/search` |
 | `badresult-words-unknown-format-engine` | engine | `lyrics/search` |
@@ -1201,6 +1206,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `lyrics-get-words-ttml` | both | `lyrics/search`, `lyrics/getLyrics`, `host/fetch` |
 | `lyrics-inline-instrumental` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-inline-lines-with-extras` | both | `lyrics/search`, `host/fetch` |
+| `lyrics-inline-lines-with-peripheral` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-inline-lines` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-inline-no-lyrics` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-inline-plain` | both | `lyrics/search`, `host/fetch` |

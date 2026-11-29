@@ -228,9 +228,11 @@ func newPluginLyricProvider(source *pluginSource) *twoStageProvider {
 
 // pluginTwoStageConfig:一个插件的两段式适配器配置,照清单来。
 func pluginTwoStageConfig(m *pluginManifest) TwoStageConfig {
+	hosts := m.Hosts
 	cfg := TwoStageConfig{
 		SelfRequery: m.SelfRequery, FetchTop: m.Limits.FetchTop, ExternalIDKeys: m.ExternalIDs, PeerIDKeys: m.PeerIDs,
 		UILanguage: pluginUILanguage, TranslationTarget: pluginTranslationTarget,
+		VerifyPageURL: func(raw string) string { return pluginDeclaredLink(hosts, raw) },
 	}
 	if m.Probe != nil {
 		cfg.Probe = &twoStageTrack{Title: m.Probe.Title, Artist: m.Probe.Artist, Album: m.Probe.Album, DurationSecs: m.Probe.DurationSecs}

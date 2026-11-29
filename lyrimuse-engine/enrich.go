@@ -281,6 +281,9 @@ type enrichEntry struct {
 	// 就是这么标的，天然贴合"能识别就用中文名"的诉求，不需要额外维护中英文对照表)。
 	// 识别不出时留空，lbMeta 原样使用本地(Apple Music)标签，不瞎猜。
 	CanonicalArtist string `json:"canonical_artist,omitempty"`
+	// CanonicalArtistSource:CanonicalArtist 是哪个歌词来源顺带交的(只有自定义歌词来源交,candidateCanonicalArtist);别的
+	// 办法给出的为空。移除那个来源时照它把名字一起清掉。跟 CanonicalArtist 同写同清。
+	CanonicalArtistSource string `json:"canonical_artist_source,omitempty"`
 	// InferredArtist / InferredAlbum:播放器没报歌手时按「歌名 + 时长」认出来的歌手和专辑(inferredidentity.go)。
 	// 给 App 显示、找封面、拼链接用;不进 fields(),打卡照旧按播放器报的。
 	InferredArtist string `json:"inferred_artist,omitempty"`
@@ -3819,7 +3822,7 @@ func backfillPeripheralFields(ctx context.Context, key, artist, title, album str
 		e.NeteaseURL = fresh.NeteaseURL
 	}
 	if e.CanonicalArtist == "" {
-		e.CanonicalArtist = fresh.CanonicalArtist
+		e.CanonicalArtist, e.CanonicalArtistSource = fresh.CanonicalArtist, fresh.CanonicalArtistSource
 	}
 	mergeEntryISRCs(&e, fresh)
 	// 这一轮认出了播放器没报的歌手就换上(专辑跟着这一轮的);认不出不清旧的。
@@ -4186,6 +4189,8 @@ func finishTrackEnrichment(ctx context.Context, e enrichEntry, scored []scoredLy
 		// 别名,最后试 QQ 音乐自己的歌手搜索建议),见其头注。
 		e.CanonicalArtist = resolveGenericArtistCanonicalName(ctx, artist)
 	}
+	// 上面几级都没给出统一歌手名:用歌词候选顺带交的那一个(只有自定义歌词来源交)。
+	adoptCandidateCanonicalArtist(&e, scored, artist)
 	if e.CoverURL != "" && webRelayConfigured() {
 		// 封面主色调,供网页按专辑动态配色(浏览器读跨域封面像素会被 CORS 挡,故服务端算)。
 		//
@@ -4219,6 +4224,42 @@ func finishTrackEnrichment(ctx context.Context, e enrichEntry, scored []scoredLy
 	}
 	e.fillMotionCover(ctx, lookupArtist, title, album)
 	return e
+}
+
+// candidateCanonicalArtist:歌词候选顺带交的规范歌手名(scoredLyricCandidateResult.CanonicalArtist,只有自定义歌词来源交)里
+// 能当这首歌的 canonical_artist 的那一个,连同交它的来源名;没有时都为空。只在别的办法(MusicBrainz、手工表、QQ 歌手
+// 搜索建议)都没给出名字时用。门槛:
+//   - 本地署名是单一歌手(expectsCanonicalArtist),合唱串不收;
+//   - 候选得了正分,而且它报的署名对得上本地署名(lyricSourceArtistMatches)—— 靠「同名、专辑对得上、时长吻合」放行、
+//     署名对不上的候选是另一位歌手名下的条目,它交的名字不收;
+//   - 先看胜出的那条,它没有再按候选的先后。
+//
+// 见 09 章决策 493。
+func candidateCanonicalArtist(scored []scoredLyricCandidateResult, artist string) (name, source string) {
+	if strings.TrimSpace(artist) == "" || !expectsCanonicalArtist(artist) {
+		return "", ""
+	}
+	usable := func(c scoredLyricCandidateResult) bool {
+		return c.Score > 0 && c.CanonicalArtist != "" && lyricSourceArtistMatches(c.Artist, artist)
+	}
+	if picked := pickLyricCandidate(scored); picked != nil && usable(*picked) {
+		return picked.CanonicalArtist, picked.Source
+	}
+	for _, c := range scored {
+		if usable(c) {
+			return c.CanonicalArtist, c.Source
+		}
+	}
+	return "", ""
+}
+
+// adoptCandidateCanonicalArtist:e 还没有统一歌手名时,用歌词候选顺带交的那一个(candidateCanonicalArtist),记下是谁交的;
+// 已经有名字(别的办法给出的)时不动。
+func adoptCandidateCanonicalArtist(e *enrichEntry, scored []scoredLyricCandidateResult, artist string) {
+	if e.CanonicalArtist != "" {
+		return
+	}
+	e.CanonicalArtist, e.CanonicalArtistSource = candidateCanonicalArtist(scored, artist)
 }
 
 // fillMotionCover:对着这条记录现在的封面(CoverURL)核出动态封面结论(见 motioncover.go),整组记下(recordMotionVerdict)。
@@ -4594,9 +4635,12 @@ type scoredLyricCandidateResult struct {
 	// (applyBorrowedCovers)。只给「搜索候选歌词」显示缩略图,不参与打分,不进歌词判决、不当条目封面。
 	BorrowedCoverURL  string `json:"borrowed_cover_url,omitempty"`
 	BorrowedCoverFrom string `json:"borrowed_cover_from,omitempty"`
-	// SourceURL:这份歌词在源网站上的页面(只有 megalobiz、amll 给),选中后写进条目的 lyrics_source_url,App 在来源处做成链接。
-	// 不参与打分。
+	// SourceURL:这份歌词在源网站上的页面(megalobiz、amll 和自定义歌词来源给),选中后写进条目的 lyrics_source_url,App 在来源处
+	// 做成链接。不参与打分。
 	SourceURL string `json:"source_url,omitempty"`
+	// CanonicalArtist:对方曲库里这位歌手的规范写法(只有自定义歌词来源给)。不参与打分;别的办法都没给出统一歌手名时
+	// 才拿它当条目的 canonical_artist(candidateCanonicalArtist)。
+	CanonicalArtist string `json:"canonical_artist,omitempty"`
 	// RetryMethod/RetriedTitle:这条候选是**标题反查改写标题之后**那一轮搜出来的。
 	// RetryMethod 是 "title-from-album" / "title-from-artist-search",RetriedTitle 是改写后
 	// 实际拿去搜的标题。两者都空 = 这条来自按本地标题的正常那一轮。
@@ -5511,9 +5555,11 @@ type lyricSourceResult struct {
 	matchAlbum, matchCover  string
 	srcDur                  float64 // 源自己声明的曲长(秒),0=没给。见 lyricCandidate.sourceReportedDurationSecs
 	isrc                    string  // 源报的这条录音的 ISRC,applemusic、deezer、petitlyrics 填,见 isrcretry.go
-	// sourceURL:这份歌词在源网站上的页面,显示时做成来源链接。只有 megalobiz、amll 有(amll 的摊平时从 amll.pageURL 抄过来),
+	// sourceURL:这份歌词在源网站上的页面,显示时做成来源链接。megalobiz、amll(摊平时从 amll.pageURL 抄过来)和自定义歌词来源有,
 	// 见 lyricCandidate.sourceURL。
 	sourceURL string
+	// canonicalArtist:对方曲库里这位歌手的规范写法,只有自定义歌词来源交,见 lyricCandidate.canonicalArtist。
+	canonicalArtist string
 	// trackIDs:这一路匹配到的曲目在该平台上的 ID。只有 qq 走这里(songmid 与数字 ID,见 qqTrackIDs),amll 借封面时
 	// 跟 TTML 登记的 ID 比(amllCandidateCover);网易云的在 ne.SongID。
 	trackIDs []string
@@ -5682,6 +5728,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			Album:                      c.album,
 			CoverURL:                   c.cover,
 			SourceURL:                  c.sourceURL,
+			CanonicalArtist:            c.canonicalArtist,
 			Language:                   c.language,
 			PlainTextOnly:              c.plainTextOnly,
 			IdentityFromLocalClient:    c.identityFromLocalClient,

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"image"
 	"io"
@@ -57,6 +58,9 @@ func measureCoverEdge(ctx context.Context, coverURL string) int {
 		}
 		defer f.Close()
 		r = f
+	case pluginCovers.fromPlugin(coverURL):
+		data, _ := pluginCoverBytes(ctx, coverURL, coverHeaderMaxBytes)
+		r = bytes.NewReader(data)
 	case strings.HasPrefix(coverURL, "https://"), strings.HasPrefix(coverURL, "http://"):
 		cli := &http.Client{Timeout: 4 * time.Second}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, coverURL, nil)

@@ -116,11 +116,13 @@ func offlineLegResult(p LyricProvider, d *ProviderDescriptor, q ProviderQuery) (
 // 「身份由播放器本机数据给定」(两处:identityFromLocalClient 和 ne.FromLocalClient);没有 privPeripheral 的源顺带交的
 // 封面、平台链接、规范歌手名(ne.Cover / ne.SongURL / ne.Artist)不收;没有 privPlayerNoVocals 的源自己填的
 // forPlayingTrack 不收(联网源的这一栏由收集循环统一填,本机类源只有交播放器无人声信号的那一份自己填)。运行时登记的
-// 来源的结果只有公共栏:两个专用子结构、给别的源比对用的平台曲目编号整个不收。
+// 来源的结果只有公共栏:两个专用子结构、给别的源比对用的平台曲目编号整个不收;它交的封面地址记下来路
+// (pluginCoverRegistry),引擎自己取这张图时走它的网络出口。
 func sealProviderResult(d *ProviderDescriptor, r SourceResult) SourceResult {
 	r.source = d.Name
 	if d.Origin == originDynamic {
 		r.ne, r.amll, r.trackIDs = neteaseInfo{}, amllResult{}, nil
+		pluginCovers.note(d.Name, r.matchCover)
 	}
 	if !d.Privileges.has(privLocalClientIdentity) {
 		r.identityFromLocalClient, r.ne.FromLocalClient = false, false

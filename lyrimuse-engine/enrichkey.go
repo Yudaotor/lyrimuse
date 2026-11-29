@@ -327,7 +327,7 @@ func mergePeripheralInto(winner, loser enrichEntry) enrichEntry {
 		winner.YouTubeMusicAlbum = loser.YouTubeMusicAlbum
 	}
 	if winner.CanonicalArtist == "" {
-		winner.CanonicalArtist = loser.CanonicalArtist
+		winner.CanonicalArtist, winner.CanonicalArtistSource = loser.CanonicalArtist, loser.CanonicalArtistSource
 	}
 	if winner.DurationSecs == 0 {
 		winner.DurationSecs = loser.DurationSecs

@@ -293,8 +293,22 @@ export interface LyricsResult {
   noLyrics?: boolean;
   /** Writer credits. */
   songwriters?: string[];
-  /** The page for these lyrics on your server. Its host must be in the manifest's `hosts`. */
+  /**
+   * The page for this track (or these lyrics) on your server, shown as a link next to the source's name
+   * when these lyrics are in use. An `https` address of at most 2048 bytes whose host is in the manifest's `hosts`.
+   */
   pageURL?: string;
+  /**
+   * The track's cover art. Used only when Lyrimuse has no cover of its own for the track. An `https` address
+   * of at most 2048 bytes whose host is in the manifest's `hosts`; when Lyrimuse fetches the image itself, the
+   * request goes through this source's allowlist and counts against its limits.
+   */
+  coverURL?: string;
+  /**
+   * How your server writes this artist's name, for a track by a single artist. Plain text of at most 100
+   * characters. Used only when Lyrimuse has found no standard name for the artist by other means.
+   */
+  canonicalArtist?: string;
 }
 
 /**

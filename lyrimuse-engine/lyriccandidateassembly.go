@@ -47,6 +47,8 @@ const (
 	fieldBackground
 	// fieldUntimedBody:另一栏不带时间戳的正文(untimed)。带时间轴的那一栏(lyr)为空时拿它出一条纯文本候选,两栏二选一。
 	fieldUntimedBody
+	// fieldCanonicalArtist:对方曲库里这位歌手的规范写法(canonicalArtist)。
+	fieldCanonicalArtist
 )
 
 func (f resultFields) has(bit resultFields) bool { return f&bit != 0 }
@@ -253,6 +255,9 @@ func assembleSourceCandidate(d *ProviderDescriptor, r lyricSourceResult, round a
 	}
 	if as.Reads.has(fieldSourceURL) {
 		c.sourceURL = r.sourceURL
+	}
+	if as.Reads.has(fieldCanonicalArtist) {
+		c.canonicalArtist = r.canonicalArtist
 	}
 	if as.BorrowFromPeers != nil {
 		b := as.BorrowFromPeers(r, round.peers)

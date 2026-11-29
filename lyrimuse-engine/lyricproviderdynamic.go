@@ -99,8 +99,8 @@ func (e *dynamicSourceError) Error() string {
 }
 
 // dynamicLyricSource 是登记表里的一个动态来源:描述符是登记时校验过、分好名次的副本,Resolve 转给登记进来的实现。
-// 可选接口只转 QueryIndependentFailer、FailureDiagnoser、OwnProbeProvider 这三个;登记进来的实现另外实现了什么
-// (OfflineResolver、PreSearchNoVocalsHinter、ISRCIndexProvider……),经这一层都问不到。
+// 可选接口只转 QueryIndependentFailer、FailureDiagnoser、OwnProbeProvider、SourcePageVerifier 这四个;登记进来的实现另外
+// 实现了什么(OfflineResolver、PreSearchNoVocalsHinter、ISRCIndexProvider……),经这一层都问不到。
 type dynamicLyricSource struct {
 	desc  *ProviderDescriptor
 	inner LyricProvider
@@ -124,6 +124,14 @@ func (s *dynamicLyricSource) QueryIndependentFailure() string {
 func (s *dynamicLyricSource) DiagnosedFailure() string {
 	if f, ok := s.inner.(FailureDiagnoser); ok {
 		return f.DiagnosedFailure()
+	}
+	return ""
+}
+
+// VerifiedPageURL:登记进来的实现没实现 SourcePageVerifier 时为空(不链回)。
+func (s *dynamicLyricSource) VerifiedPageURL(raw string) string {
+	if v, ok := s.inner.(SourcePageVerifier); ok {
+		return v.VerifiedPageURL(raw)
 	}
 	return ""
 }

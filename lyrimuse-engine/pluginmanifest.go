@@ -703,7 +703,7 @@ func (m *pluginManifest) descriptor() *ProviderDescriptor {
 		InstrumentalRank: 1, SongwritersRank: 1,
 		Assembly: &CandidateAssembly{
 			Reads: fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldAlbum | fieldLanguage | fieldPlainText |
-				fieldISRC | fieldBackground,
+				fieldISRC | fieldBackground | fieldCover | fieldSourceURL | fieldCanonicalArtist,
 			Translation: translationDeclared, Instrumental: instrumentalDeclared,
 		},
 	}

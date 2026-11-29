@@ -126,7 +126,10 @@ type pluginTestLyrics struct {
 	// Lines:正文的行数;Preview:开头几行。
 	Lines   int      `json:"lines"`
 	Preview []string `json:"preview,omitempty"`
-	PageURL string   `json:"pageURL,omitempty"`
+	// PageURL / CoverURL / CanonicalArtist:顺带交的三栏周边信息里过了校验的。
+	PageURL         string `json:"pageURL,omitempty"`
+	CoverURL        string `json:"coverURL,omitempty"`
+	CanonicalArtist string `json:"canonicalArtist,omitempty"`
 }
 
 type pluginTestSearch struct {
@@ -336,6 +339,7 @@ func pluginTestLyricsOf(r SourceResult) *pluginTestLyrics {
 		Synced: r.lyr != "" && !r.plainOnly, Word: r.yrc != "", Plain: r.lyr != "" && r.plainOnly,
 		Translation: r.tr != "", TranslationLang: r.trLang, Romanization: r.roma != "", Background: r.bg != "",
 		Instrumental: r.instrumental, NoLyrics: r.trackFoundNoLyrics, Songwriters: len(r.songwriters), PageURL: r.sourceURL,
+		CoverURL: r.matchCover, CanonicalArtist: r.canonicalArtist,
 	}
 	for _, line := range strings.Split(r.lyr, "\n") {
 		if line = strings.TrimSpace(line); line == "" {

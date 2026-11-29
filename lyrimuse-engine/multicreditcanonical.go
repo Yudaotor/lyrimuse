@@ -16,7 +16,7 @@ func migrateMultiCreditCanonicalArtists() {
 		if expectsCanonicalArtist(artist) {
 			continue
 		}
-		e.CanonicalArtist = ""
+		e.CanonicalArtist, e.CanonicalArtistSource = "", ""
 		enrichCache[k] = e
 		cleared++
 	}

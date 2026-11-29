@@ -80,6 +80,13 @@ func loadCoverImage(ctx context.Context, coverURL string) image.Image {
 		}
 		return img
 	}
+	if data, routed := pluginCoverBytes(ctx, coverURL, coverImageMaxBytes); routed {
+		img, err := decodeCoverImage(data)
+		if err != nil {
+			return nil
+		}
+		return img
+	}
 	small := coverThumbURL(coverURL)
 	cli := &http.Client{Timeout: 4 * time.Second}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, small, nil)

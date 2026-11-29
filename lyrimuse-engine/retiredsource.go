@@ -195,6 +195,9 @@ func (s lyricSourceScrub) entry(e *enrichEntry) (changed, reset bool) {
 	if s.source(e.LyricsSourceChoice) {
 		e.LyricsSourceChoice, changed = "", true
 	}
+	if e.CanonicalArtistSource != "" && s.source(e.CanonicalArtistSource) {
+		e.CanonicalArtist, e.CanonicalArtistSource, changed = "", "", true
+	}
 	if s.source(e.PlainLyricsSource) {
 		e.PlainLyrics, e.PlainLyricsSource, changed = bodyText{}, "", true
 	}

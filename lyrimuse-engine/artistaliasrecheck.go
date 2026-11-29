@@ -134,7 +134,7 @@ func replaceCanonicalArtist(raw, old, v string) int {
 		if artist, _, _ := splitEnrichKey(k); artist != want {
 			continue
 		}
-		e.CanonicalArtist = v
+		e.CanonicalArtist, e.CanonicalArtistSource = v, ""
 		enrichCache[k] = e
 		n++
 	}

@@ -686,9 +686,11 @@ func ppJudgeLyrics(v any) ppLyricsVerdict {
 			bad("songwriters 不是字符串数组")
 		}
 	}
-	if raw, has := obj["pageURL"]; has && raw != nil {
-		if _, ok := raw.(string); !ok {
-			bad("pageURL 不是字符串")
+	for _, key := range []string{"pageURL", "coverURL", "canonicalArtist"} {
+		if raw, has := obj[key]; has && raw != nil {
+			if _, ok := raw.(string); !ok {
+				bad("%s 不是字符串", key)
+			}
 		}
 	}
 	return out
