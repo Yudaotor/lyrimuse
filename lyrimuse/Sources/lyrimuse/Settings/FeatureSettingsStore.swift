@@ -125,12 +125,15 @@ extension PlaybackPlayer {
     }
 }
 
-/// 「顺序优先」列表里的一行:一个歌词源,或「播放器自带歌词」—— KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的那份,
-/// 不是歌词源、没有开关,只占一个名次(reAMP 歌曲旁边的同名 .lrc 不在这一项里,引擎固定排最前)。落盘进 lyrics_source_order,
-/// 后者写成 `playerLocalRawValue`,跟引擎 features.go `lyricsPriorityPlayerLocal` 逐字相同。
+/// 「顺序优先」列表里的一行:一个歌词源、「播放器自带歌词」—— KKBOX、Spotify、Amazon Music、洛雪音乐自己缓存的那份,
+/// 不是歌词源、没有开关,只占一个名次(reAMP 歌曲旁边的同名 .lrc 不在这一项里,引擎固定排最前)—— 或一个自定义歌词来源。
+/// 落盘进 lyrics_source_order:「播放器自带歌词」写成 `playerLocalRawValue`,跟引擎 features.go `lyricsPriorityPlayerLocal`
+/// 逐字相同;自定义歌词来源写成来源名 `plugin:<id>`,引擎照表里的位置取用登记着的那几个(priorityTiers)。
 public enum LyricsPriorityEntry: Hashable, Identifiable {
     case source(LyricsSource)
     case playerLocal
+    /// 一个自定义歌词来源,带的是插件 id。用户排过才在表里;停用、总开关关着时留在表里不显示,移除来源时去掉。
+    case plugin(String)
 
     public static let playerLocalRawValue = "player_local"
     /// 没排过时的顺序:全部源(`LyricsSource.allCases`),再是「播放器自带歌词」,同引擎 resolveLyricsSourceOrder。
@@ -141,6 +144,8 @@ public enum LyricsPriorityEntry: Hashable, Identifiable {
             self = .playerLocal
         } else if let source = LyricsSource(rawValue: rawValue) {
             self = .source(source)
+        } else if let id = LyricPluginSource.pluginID(rawValue), LyricPluginSource.isValidID(id) {
+            self = .plugin(id)
         } else {
             return nil
         }
@@ -150,7 +155,13 @@ public enum LyricsPriorityEntry: Hashable, Identifiable {
         switch self {
         case .source(let source): return source.rawValue
         case .playerLocal: return Self.playerLocalRawValue
+        case .plugin(let id): return LyricPluginSource.sourceName(id: id)
         }
+    }
+
+    public var pluginID: String? {
+        if case .plugin(let id) = self { return id }
+        return nil
     }
 
     public var id: String { rawValue }
@@ -713,6 +724,37 @@ public final class FeatureSettingsStore: ObservableObject {
         var seen = Set<LyricsPriorityEntry>()
         let kept = order.filter { seen.insert($0).inserted }
         return kept + LyricsPriorityEntry.defaultOrder.filter { !seen.contains($0) }
+    }
+
+    /// 「顺序优先」列表此刻显示的各行,按先后:开着的歌词源、「播放器自带歌词」、`pluginIDs` 里的自定义歌词来源
+    /// (此刻该出现在表里的那几个,`LyricPluginStore.priorityListIDs`)。还没排进顺序表的自定义歌词来源接在最后。
+    func visibleLyricsPriorityEntries(pluginIDs: [String]) -> [LyricsPriorityEntry] {
+        Self.completedLyricsPriorityOrder(lyricsPriorityOrder, pluginIDs: pluginIDs)
+            .filter { isLyricsPriorityEntryVisible($0, pluginIDs: pluginIDs) }
+    }
+
+    func isLyricsPriorityEntryVisible(_ entry: LyricsPriorityEntry, pluginIDs: [String]) -> Bool {
+        switch entry {
+        case .source(let source): return lyricsSources.contains(source)
+        case .playerLocal: return true
+        case .plugin(let id): return pluginIDs.contains(id)
+        }
+    }
+
+    /// 顺序表补上 `pluginIDs` 里还没排进去的自定义歌词来源(接在末尾,先后同引擎,见 `LyricPluginPriority`)。
+    static func completedLyricsPriorityOrder(_ order: [LyricsPriorityEntry], pluginIDs: [String]) -> [LyricsPriorityEntry] {
+        LyricPluginPriority.appendingMissing(order.map(\.rawValue), sources: pluginIDs.map(LyricPluginSource.sourceName(id:)))
+            .compactMap(LyricsPriorityEntry.init(rawValue:))
+    }
+
+    /// 把可见列表里的一行挪到第 `to` 位(0 起)。挪之前先把显示着、还没排进表里的自定义歌词来源写进顺序表,位置才记得住;
+    /// 不可见的各项原位不动。返回顺序表变没变(变了由调用方 save)。
+    func moveLyricsPriorityEntry(_ entry: LyricsPriorityEntry, toVisibleIndex to: Int, pluginIDs: [String]) -> Bool {
+        let completed = Self.completedLyricsPriorityOrder(lyricsPriorityOrder, pluginIDs: pluginIDs)
+        let visible = completed.filter { isLyricsPriorityEntryVisible($0, pluginIDs: pluginIDs) }
+        guard let from = visible.firstIndex(of: entry), visible.indices.contains(to), from != to else { return false }
+        lyricsPriorityOrder = ReorderDrag.moved(completed, isVisible: { isLyricsPriorityEntryVisible($0, pluginIDs: pluginIDs) }, from: from, to: to)
+        return true
     }
 
     /// 这台机器是不是**头一回**用 lyrimuse。只给"新装的默认值跟老用户不一样"的开关用

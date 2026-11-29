@@ -4398,9 +4398,10 @@ func priorityPick(scored []scoredLyricCandidateResult, ok func(scoredLyricCandid
 // priorityTiers:「顺序优先」实际的取用先后,每一项是占同一个名次的几个来源。各来源排在哪是描述符的 PriorityPlacement:
 // 开着「优先用歌曲文件自带的歌词」时文件自带的歌词(priorityFileLyrics)排最前,关着时并进「播放器自带歌词」那一项;用户
 // 顺序里的歌词源各占一个名次,关掉的跳过;「播放器自带歌词」(lyricsPriorityPlayerLocal)展开成 priorityWithPlayerLocal 的
-// 那几个来源,顺序表里没有那一项时(没经过 resolveLyricsSourceOrder 的数据)排在最后。运行时登记的来源不在用户的顺序表里,
-// 各占一个名次、排在上面这些之后(登记表的 dynamicPriorityNames)。返回的切片别改:里面有登记表自己的那几份名单。
-// 见 09 章决策 297、346、401。
+// 那几个来源,顺序表里没有那一项时(没经过 resolveLyricsSourceOrder 的数据)排在最后。运行时登记的来源各占一个名次:用户
+// 排进顺序表的(表里写着它的源名)就在用户排的位置,表里没有的排在上面这些之后(登记表的 dynamicPriorityNames)。表里写着、
+// 此刻却没登记着的来源名(停用了、被自动停用、总开关关着、还没加载)不占名次。返回的切片别改:里面有登记表自己的那几份名单。
+// 见 09 章决策 297、346、401、491。
 func priorityTiers() [][]string {
 	reg := lyricProviders()
 	var tiers [][]string
@@ -4411,10 +4412,16 @@ func priorityTiers() [][]string {
 		playerLocal = append(slices.Clone(playerLocal), reg.priorityFileNames...)
 	}
 	placed := false
+	var ranked []string
 	for _, entry := range features().LyricsSourceOrder {
 		switch {
 		case entry == lyricsPriorityPlayerLocal:
 			tiers, placed = append(tiers, playerLocal), true
+		case reg.dynamicSource(entry):
+			if !slices.Contains(ranked, entry) {
+				tiers, ranked = append(tiers, []string{entry}), append(ranked, entry)
+			}
+		case strings.HasPrefix(entry, pluginSourcePrefix):
 		case lyricSourceEnabled(entry):
 			tiers = append(tiers, []string{entry})
 		}
@@ -4423,7 +4430,9 @@ func priorityTiers() [][]string {
 		tiers = append(tiers, playerLocal)
 	}
 	for _, name := range reg.dynamicPriorityNames {
-		tiers = append(tiers, []string{name})
+		if !slices.Contains(ranked, name) {
+			tiers = append(tiers, []string{name})
+		}
 	}
 	return tiers
 }

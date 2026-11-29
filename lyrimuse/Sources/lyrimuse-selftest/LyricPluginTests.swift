@@ -8,6 +8,7 @@ import LyrimuseCore
 func runLyricPluginTests() {
     lyricPluginFeaturesRoundTrip()
     lyricPluginIndependentSetting()
+    lyricPluginPriorityOrder()
     lyricPluginDisplayNames()
     lyricPluginFailureReasons()
     lyricPluginPrivacy()
@@ -154,6 +155,51 @@ private func lyricPluginIndependentSetting() {
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     expectEqual(sourceHas(page, "Binding(get: { store.isIndependent(plugin.id) }, set: { store.setIndependent(plugin.id, $0) })"), true,
                 "独立来源: 详情面板的开关读写设置里的声明")
+}
+
+private func lyricPluginPriorityOrder() {
+    // 没排进顺序表的来源接在表的末尾、按来源名排(引擎对没排进表里的来源是登记的先后 = 目录名的先后);表里已有的不动。
+    typealias P = LyricPluginPriority
+    let order = ["kugou", "plugin:com.example.ranked", "player_local", "qq"]
+    expectEqual(P.appendingMissing(order, sources: ["plugin:org.example.z", "plugin:com.example.ranked", "plugin:com.example.a", "plugin:org.example.z"]),
+                order + ["plugin:com.example.a", "plugin:org.example.z"], "顺序表: 没排的接在末尾、按来源名排、不重复")
+    expectEqual(P.appendingMissing(order, sources: []), order, "顺序表: 没有要补的原样返回")
+    expectEqual(P.appendingMissing([], sources: ["plugin:b.b", "plugin:a.a"]), ["plugin:a.a", "plugin:b.b"], "顺序表: 空表也照来源名排")
+    expectEqual(P.removing(order, source: "plugin:com.example.ranked"), ["kugou", "player_local", "qq"], "顺序表: 移除来源时去掉它那一项")
+    expectEqual(P.removing(order, source: "plugin:com.example.gone"), order, "顺序表: 表里没有的来源不动别的")
+
+    // App 接线:顺序表的一项认 plugin:<id>、落盘成同一个名字;列表只列设置里开着的来源;挪动前先把显示着的来源写进表;
+    // 移除来源时清掉;遥测比较不带自定义来源那几项。
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore.swift")
+    expectEqual(sourceHas(store, "} else if let id = LyricPluginSource.pluginID(rawValue), LyricPluginSource.isValidID(id) {\nself = .plugin(id)"), true,
+                "顺序表: 一项认 plugin:<合规的 id>")
+    expectEqual(sourceHas(store, "case .plugin(let id): return LyricPluginSource.sourceName(id: id)"), true, "顺序表: 落盘成来源名")
+    expectEqual(sourceHas(store, "case .plugin(let id): return pluginIDs.contains(id)"), true, "顺序表: 自定义来源只在该出现时可见")
+    let move = sourceBody("func moveLyricsPriorityEntry(_ entry: LyricsPriorityEntry, toVisibleIndex to: Int, pluginIDs: [String]) -> Bool", in: store)
+    expectEqual(sourceHas(move, "let completed = Self.completedLyricsPriorityOrder(lyricsPriorityOrder, pluginIDs: pluginIDs)")
+                && sourceHas(move, "lyricsPriorityOrder = ReorderDrag.moved(completed,"), true, "顺序表: 挪动前先把显示着的自定义来源写进表")
+    let plugins = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let ids = sourceBody("var priorityListIDs: [String]", in: plugins)
+    expectEqual(sourceHas(ids, "guard features.lyricPluginsEnabled else { return [] }")
+                && sourceHas(ids, "return installed.map(\\.id).filter { isOn($0) }"), true, "顺序表: 只列总开关开着、装着、自己开着的来源")
+    expectEqual(ids.contains("isAutoDisabled") || ids.contains("rowState") || ids.contains("status"), false,
+                "顺序表: 该不该有一行只看设置,不等引擎的状态文件(总开关刚开那几秒不闪)")
+    expectEqual(sourceHas(sourceBody("func remove(_ id: String, purge: Bool) async", in: plugins), "features.lyricsPriorityOrder.removeAll { $0 == .plugin(id) }"), true,
+                "顺序表: 移除来源时去掉它那一项")
+    let telemetry = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
+    expectEqual(sourceHas(telemetry, #"("lyricsPriorityOrder", effectiveBuiltinLyricsPriorityOrder),"#)
+                && sourceHas(telemetry, "var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }"), true,
+                "顺序表: 遥测比较不带自定义来源那几项")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
+    let tile = sourceBody("private func lyricPluginPriorityTile(_ id: String) -> some View", in: page)
+    expectEqual(sourceHas(tile, #"Image(systemName: "curlybraces")"#) && sourceHas(tile, "LyricPluginCustomBadge()"), true,
+                "顺序表: 自定义来源那一行带花括号图标和「自定义」小标")
+    expectEqual(sourceHas(tile, "let note = lyricPluginStore.priorityListNote(id)") && sourceHas(tile, "Text(verbatim: note)"), true,
+                "顺序表: 开着却没参加匹配的来源在行里写明原因")
+    // 引擎那头:表里留着合规的插件来源名,登记着的才占名次。
+    let engine = lyricPluginRepoText("lyrimuse-engine/features.go")
+    expectEqual(sourceHas(engine, "if (slices.Contains(defaults, s) || purgeablePluginSource(s)) && !slices.Contains(out, s) {"), true,
+                "顺序表: 引擎的顺序表留下合规的插件来源名")
 }
 
 private func lyricPluginDisplayNames() {

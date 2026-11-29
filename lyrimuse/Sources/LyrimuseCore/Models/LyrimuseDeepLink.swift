@@ -445,6 +445,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lyricPluginSwitch(id: String, on: Bool)
         /// 某个装着的来源的「独立来源」开关,跟详情面板里那个开关走同一个设置:`debug/lyric-plugin-independent?id=<插件 id>&on=0|1`。
         case lyricPluginIndependent(id: String, on: Bool)
+        /// 「歌词 › 来源」卡的匹配算法和「顺序优先」列表,跟卡上的分段和拖动走同两个设置:
+        /// `debug/lyrics-source-order?mode=smart|priority&move=<顺序表里的名字>&to=<第几位,1 起>`。`mode` 和 `move` + `to`
+        /// 至少带一样;`move` 是落盘的名字(歌词源名、`player_local`、`plugin:<插件 id>`),挪的是列表里显示着的那一行。
+        case lyricsSourceOrder(mode: String?, move: String?, to: Int?)
         /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理和下一句排法,
         /// 跟设置页走同五个设置:`debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate`,
         /// 至少带一个。
@@ -986,6 +990,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let id = value("id"), LyricPluginSource.isValidID(id),
                   let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricPluginIndependent(id: id, on: on))
+        case ("debug", "/lyrics-source-order"):
+            let mode = value("mode").flatMap { $0.isEmpty ? nil : $0 }
+            if let mode, mode != "smart", mode != "priority" { return nil }
+            let move = value("move").flatMap { $0.isEmpty ? nil : $0 }
+            let to = value("to").flatMap(Int.init)
+            guard (move == nil) == (to == nil), mode != nil || move != nil, (to ?? 1) >= 1 else { return nil }
+            self = .debug(.lyricsSourceOrder(mode: mode, move: move, to: to))
         case ("debug", "/notch-preview"):
             guard let state = value("state"), ["expanded", "collapsed", "auto"].contains(state) else { return nil }
             self = .debug(.notchPreview(state: state))
@@ -1679,6 +1690,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricPluginIndependent(id, on):
                 components.path = "/lyric-plugin-independent"
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .lyricsSourceOrder(mode, move, to):
+                components.path = "/lyrics-source-order"
+                var items: [URLQueryItem] = []
+                if let mode { items.append(URLQueryItem(name: "mode", value: mode)) }
+                if let move { items.append(URLQueryItem(name: "move", value: move)) }
+                if let to { items.append(URLQueryItem(name: "to", value: String(to))) }
+                components.queryItems = items
             case let .notchPreview(state):
                 components.path = "/notch-preview"
                 components.queryItems = [URLQueryItem(name: "state", value: state)]

@@ -508,6 +508,17 @@ func runDeepLinkTests() {
                     .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: true)), "debug: 把某个来源声明成独立来源")
         expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=com.example.lyrics"), nil, "debug: 独立来源开关不带值不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=Not%20An%20Id&on=0"), nil, "debug: 独立来源开关的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?mode=priority"),
+                    .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)), "debug: 匹配算法切到顺序优先")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?move=plugin:com.example.lyrics&to=1"),
+                    .debug(.lyricsSourceOrder(mode: nil, move: "plugin:com.example.lyrics", to: 1)), "debug: 把一个自定义歌词来源挪到顺序列表第一位")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?mode=smart&move=player_local&to=3"),
+                    .debug(.lyricsSourceOrder(mode: "smart", move: "player_local", to: 3)), "debug: 匹配算法和顺序一起给")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order"), nil, "debug: 顺序列表什么都不带不认")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?mode=fastest"), nil, "debug: 匹配算法不认识的值不认")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?move=qq"), nil, "debug: 挪动不带位置不认")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?to=2"), nil, "debug: 只带位置不认")
+        expectEqual(link("lyrimuse://debug/lyrics-source-order?move=qq&to=0"), nil, "debug: 位置从 1 起")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=converting&format=qrc&done=30&total=100"),
                     .debug(.wordFormatSwitch(state: "converting", format: "qrc", done: 30, total: 100)), "debug: 逐字格式切换摆到改存中")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=backup&done=-3"),
@@ -1274,6 +1285,9 @@ func runDeepLinkTests() {
             .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: true)),
             .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: true)), .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: false)),
             .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: true)), .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: false)),
+            .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)),
+            .debug(.lyricsSourceOrder(mode: nil, move: "plugin:com.example.lyrics", to: 2)),
+            .debug(.lyricsSourceOrder(mode: "smart", move: "player_local", to: 1)),
             .debug(.wordFormatSwitch(state: "finished", format: "ttml", done: nil, total: 17564)),
             .debug(.wordFormatSwitch(state: "queued", format: nil, done: nil, total: nil)),
             .debug(.overlayLayout(width: 640, lineChange: true)),

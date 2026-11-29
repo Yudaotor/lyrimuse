@@ -61,7 +61,7 @@ extension FeatureSettingsStore {
             ("preferLocalFileLyrics", preferLocalFileLyrics),
             ("lyricsAutoWriteback", lyricsAutoWriteback),
             ("lyricsAutoWritebackOverwrite", lyricsAutoWritebackOverwrite),
-            ("lyricsPriorityOrder", lyricsPriorityOrder),
+            ("lyricsPriorityOrder", effectiveBuiltinLyricsPriorityOrder),
             ("lyricsDir", lyricsDir),
             ("lyricsWordFormats", lyricsWordFormats),
             ("motionCoverSources", motionCoverSources),
@@ -72,6 +72,9 @@ extension FeatureSettingsStore {
             ("networkProxyServer", networkProxyServer),
         ]
     }
+
+    /// 顺序表里去掉自定义歌词来源那几项:排没排它们不进「改过默认值的设置」的比较,同 lyric_plugins(telemetryExcludedSettings)。
+    var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }
 
     /// 全默认的那一份:不读盘的一份,再按全新装机的两处默认抬档,跟 `load()` 文件不存在那段一致(两处要一起改,selftest 核对)。
     static func telemetryDefaultSettingValues() -> [String: String] {

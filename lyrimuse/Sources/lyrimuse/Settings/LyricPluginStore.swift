@@ -270,6 +270,24 @@ final class LyricPluginStore: ObservableObject {
         Task { await features.save() }
     }
 
+    /// 「顺序优先」列表里此刻该有一行的来源(插件 id,按 id 排):总开关开着、装着、自己的开关在名单里开着。只看设置,
+    /// 不等引擎的状态文件:总开关刚打开那几秒状态文件还没写出来,按状态判的话这些行会先出现、等状态到了又变。
+    /// 开着却没在用的(被自动停用、没加载)照样占一行,行里写明原因(`priorityListNote`)。
+    var priorityListIDs: [String] {
+        let features = FeatureSettingsStore.shared
+        guard features.lyricPluginsEnabled else { return [] }
+        return installed.map(\.id).filter { isOn($0) }.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+    }
+
+    /// 顺序列表里这个来源那一行要不要补一句:开着却没参加匹配时是它的原因(被自动停用、没加载),参加着、状态还不知道时为 nil。
+    func priorityListNote(_ id: String, now: Date = Date()) -> String? {
+        guard let plugin = installed.first(where: { $0.id == id }) else { return nil }
+        switch rowState(plugin, now: now).kind {
+        case .autoDisabled(let text), .problem(let text): return text
+        default: return nil
+        }
+    }
+
     /// 用户有没有把这个来源声明成独立来源(详情面板里的开关)。
     func isIndependent(_ id: String) -> Bool { FeatureSettingsStore.shared.lyricPlugins?.isIndependent(id) ?? false }
 
@@ -318,10 +336,12 @@ final class LyricPluginStore: ObservableObject {
     /// 只去掉从它自报的歌手署名学到的东西。引擎合并歌手榜用的别名也是从这些署名推的,所以歌手榜跟着标成过期。
     func remove(_ id: String, purge: Bool) async {
         let features = FeatureSettingsStore.shared
-        if var setting = features.lyricPlugins, setting.isOn(id) || setting.isIndependent(id) {
+        let ranked = features.lyricsPriorityOrder.contains(.plugin(id))
+        if var setting = features.lyricPlugins, setting.isOn(id) || setting.isIndependent(id) || ranked {
             setting.setOn(id, false)
             setting.setIndependent(id, false)
             features.lyricPlugins = setting
+            features.lyricsPriorityOrder.removeAll { $0 == .plugin(id) }
             await features.save()
         }
         try? directory.remove(id)

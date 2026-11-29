@@ -498,7 +498,8 @@ type lyricProviderRegistry struct {
 	// playerNoVocalsNames:带 privPlayerNoVocals 的来源,按登记的先后。正在放的播放器至多认其中一个是自家的
 	// (playerOwnsLyricSource),先后不影响结果。
 	playerNoVocalsNames []string
-	// dynamicPriorityNames:运行时登记的来源按 DefaultPriorityRank(顺序优先里排在用户顺序表的各名次之后,priorityTiers)。
+	// dynamicPriorityNames:运行时登记的来源按 DefaultPriorityRank(顺序优先里,用户没排进顺序表的那几个按它排在各名次
+	// 之后,priorityTiers)。
 	dynamicPriorityNames []string
 	// peerGroups:同类组的名字 → 组里的联网源按 Order。
 	peerGroups map[string][]string
@@ -651,6 +652,12 @@ func (r *lyricProviderRegistry) provider(name string) LyricProvider {
 // descriptor:没登记的名字返回 nil。
 func (r *lyricProviderRegistry) descriptor(name string) *ProviderDescriptor {
 	return r.byName[name]
+}
+
+// dynamicSource:name 是这份登记表里一个运行时登记的来源。
+func (r *lyricProviderRegistry) dynamicSource(name string) bool {
+	d := r.byName[name]
+	return d != nil && d.Origin == originDynamic
 }
 
 var (

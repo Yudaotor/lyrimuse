@@ -151,6 +151,25 @@ public enum LyricPluginSource {
     }
 }
 
+/// 「顺序优先」顺序表(`lyrics_source_order`)里自定义歌词来源那几项的排法。表里存的是来源名 `plugin:<id>`,引擎
+/// (`priorityTiers`)照表里的位置取用登记着的来源,没排进表里的接在表后面、按登记的先后(= 插件目录名的先后)。
+public enum LyricPluginPriority {
+    /// 把还没排进表里的来源接在表的末尾:`order` 里已有的不动,`sources` 里不在表里的按来源名排好接在最后,
+    /// 跟引擎对没排进表里的来源的先后一致。
+    public static func appendingMissing(_ order: [String], sources: [String]) -> [String] {
+        let known = Set(order)
+        var seen = Set<String>()
+        let missing = sources.filter { !known.contains($0) && seen.insert($0).inserted }
+            .sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        return order + missing
+    }
+
+    /// 表里去掉一个来源(移除来源时)。
+    public static func removing(_ order: [String], source: String) -> [String] {
+        order.filter { $0 != source }
+    }
+}
+
 /// 已装插件 id → 显示名,给不在主线程的来源名显示函数读。读的时候距上次读目录超过 `maxAge` 秒就重读一遍;
 /// App 装、删、改完插件调 `invalidate()`,下一次读当场重读。
 public final class LyricPluginNameTable: @unchecked Sendable {

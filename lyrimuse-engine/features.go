@@ -807,15 +807,16 @@ func resolveLyricsSourceMode(mode string) string {
 	return lyricsModeSmart
 }
 
-// resolveLyricsSourceOrder:用户排的顺序里认得的项(歌词源和「播放器自带歌词」lyricsPriorityPlayerLocal)按原顺序保留
-// (去重、丢掉不认得的),没排进去的按默认顺序(全部源,再是「播放器自带歌词」)补在末尾 —— 新加了一个源、旧文件的顺序表
-// 还没有它时,用户手排的前几位原样生效,新源排最后。口径与 Swift 侧 FeatureSettingsStore.completedLyricsPriorityOrder 一致。
-// 「全部源」是编在核心里的联网源(builtinLyricRegistry):运行时登记的来源不进顺序表,排在哪由 priorityTiers 定。
+// resolveLyricsSourceOrder:用户排的顺序里认得的项(歌词源、「播放器自带歌词」lyricsPriorityPlayerLocal、写法合规的插件来源名
+// `plugin:<id>`)按原顺序保留(去重、丢掉不认得的),没排进去的按默认顺序(全部源,再是「播放器自带歌词」)补在末尾 —— 新加了
+// 一个源、旧文件的顺序表还没有它时,用户手排的前几位原样生效,新源排最后。口径与 Swift 侧
+// FeatureSettingsStore.completedLyricsPriorityOrder 一致。「全部源」是编在核心里的联网源(builtinLyricRegistry)。插件来源名
+// 留在表里不等于它参加:此刻登记着的才占名次,没排进表里的登记着的排在表后面,都由 priorityTiers 定。见 09 章决策 491。
 func resolveLyricsSourceOrder(order []string) []string {
 	defaults := append(slices.Clone(builtinLyricRegistry().defaultPriorityOrder), lyricsPriorityPlayerLocal)
 	out := make([]string, 0, len(defaults))
 	for _, s := range order {
-		if slices.Contains(defaults, s) && !slices.Contains(out, s) {
+		if (slices.Contains(defaults, s) || purgeablePluginSource(s)) && !slices.Contains(out, s) {
 			out = append(out, s)
 		}
 	}

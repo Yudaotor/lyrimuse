@@ -23,7 +23,8 @@ import (
 //   - 描述符是纯数据:函数字段一律不许带,登记表存的是校验过的副本,登记之后外面改不到;
 //   - 通用代码对它成立:只能是联网源,轮次只有「都问」和「只在播放那一侧问」,要有 Assembly。
 //
-// 动态来源没有设置里的开关:登记着就是开着(lyricProviderRegistry.sourceEnabled),停用 = 从这一组里拿掉。
+// 动态来源没有设置里的开关:登记着就是开着(lyricProviderRegistry.sourceEnabled),停用 = 从这一组里拿掉。顺序优先里排在
+// 哪不看描述符:用户排进顺序表的照表,没排的照这里重排的名次接在表后面(priorityTiers)。
 
 // dynamicSourceConsensusWeight:运行时登记的来源在跨源正文共识里默认算多少家。取值依据(三档在金标集和回放样本上的对照)
 // 见 09 章决策 459;要换一档先重跑 TestConsensusWeightTiersReport。

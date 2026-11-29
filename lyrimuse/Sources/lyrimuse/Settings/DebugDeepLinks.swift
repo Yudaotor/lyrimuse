@@ -330,6 +330,21 @@ enum DebugDeepLinks {
             let allowed = store.installed.contains { $0.id == id } && store.isIndependent(id) != on
             if allowed { store.setIndependent(id, on) }
             logger.notice("debug lyric plugin independent on=\(on, privacy: .public) changed=\(allowed, privacy: .public)")
+        case let .lyricsSourceOrder(mode, move, to):
+            let features = FeatureSettingsStore.shared
+            let store = LyricPluginStore.shared
+            store.refresh()
+            var changed = false
+            if let picked = mode.flatMap(LyricsSourceMode.init(rawValue:)), features.lyricsSourceMode != picked {
+                features.lyricsSourceMode = picked
+                changed = true
+            }
+            if let entry = move.flatMap(LyricsPriorityEntry.init(rawValue:)), let to,
+               features.moveLyricsPriorityEntry(entry, toVisibleIndex: to - 1, pluginIDs: store.priorityListIDs) {
+                changed = true
+            }
+            if changed { Task { await features.save() } }
+            logger.notice("debug lyrics source order changed=\(changed, privacy: .public)")
         case let .notchPreview(state):
             NotchCornerLive.shared.pinPreview(state == "expanded" ? .expanded : state == "collapsed" ? .collapsed : nil)
             logger.notice("debug notch preview state=\(state, privacy: .public)")
