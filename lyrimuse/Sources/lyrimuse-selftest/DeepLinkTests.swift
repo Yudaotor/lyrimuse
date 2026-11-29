@@ -1076,7 +1076,7 @@ func runDeepLinkTests() {
                     "隐身开窗: 设置 / 场景窗 / 歌词窗口入口都先 prepareOpen,压到墙纸后面(桌面层减二),关窗还原层级")
         // 隐身开窗的几处漏口(14 章决策 221):切迷你当场建的面板、「歌词窗口 › 搜索」连带开的歌词窗口、不经 prepareOpen 摆出来的压着的窗口。
         let invisibleRouter = source("lyrimuse/Settings/DeepLinkRouter.swift")
-        expectEqual([sourceHas(invisibleRouter, "defer { if invisible { WindowActivation.hideNewWindows() } if background, let scene = sceneToSurface(for: link)"),
+        expectEqual([sourceHas(invisibleRouter, "defer { if invisible { WindowActivation.hideNewWindows() WindowActivation.endInvisible(scene: MenuBarPanelController.invisibleScene) } if background, let scene = sceneToSurface(for: link)"),
                      sourceHas(sourceBody("private static func invisibleScenes(", in: invisibleRouter),
                                #"if case .lyricsWindowSearch = link { scenes.insert("lyrics-window") }"#),
                      sourceHas(sourceBody("static func make(frame: NSRect) -> LyricsMiniPanel {", in: source("lyrimuse/UI/LyricsMiniPanel.swift")),
@@ -1111,8 +1111,10 @@ func runDeepLinkTests() {
                      sourceHas(statusItem, "let highlighted = on && !self.panelController.isInvisible && self.panelController.isAnchored(to: self.statusItem?.button)"),
                      sourceHas(statusItem, "private var anchorIsBusy: Bool { panelShown || statusMenuIsOpen || positionHintIsOpen }"),
                      sourceHas(statusItem, "guard let button = statusItem?.button, !panelController.yieldsToShownPanel else { return }"),
-                     sourceHas(sourceBody("private static func restore() {", in: debug), "MenuBarStatusItem.shared.closeInvisiblePanel()")],
-                    Array(repeating: true, count: 14),
+                     sourceHas(sourceBody("private static func restore() {", in: debug), "MenuBarStatusItem.shared.closeInvisiblePanel()"),
+                     sourceHas(sourceBody("static func endInvisible(scene: String) {", in: activation), "invisibleScenes.remove(scene)"),
+                     sourceHas(panelSource, "private var invisibleRequest: Bool { WindowActivation.isInvisible(scene: Self.invisibleScene) }")],
+                    Array(repeating: true, count: 16),
                     "隐身开窗: 菜单栏面板压到墙纸后面、不装收起监视、不反白不挡重建、不动用户开着的那扇、restore 收掉")
         // 形态切换管着的窗口(07 章决策 215):setLevel、隐身窗口还原都只记下想要的层级;后台开窗收尾头一次找到的还没上屏就不摆,
         // 等开窗入口自己摆(出迷你的变形动画先把复用的完整那扇压到墙纸后面),抢在前面摆会在原层级露一下。

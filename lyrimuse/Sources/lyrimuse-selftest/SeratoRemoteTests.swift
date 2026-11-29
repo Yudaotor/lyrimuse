@@ -270,8 +270,11 @@ func runSeratoRemoteTests() {
                     "Serato 遥控: 断开后 5 秒内仍按推来的台面,过了退回历史库")
         expectEqual(R.isLive(R.State(), now: base), false, "Serato 遥控: 从没连上不算")
         let snapshot = R.snapshot(r.state, now: base.addingTimeInterval(470), fileDuration: duration, fileAlbum: album)
+        var noted: [SeratoRemote.Fallback?] = []
         let viaRemote = SeratoPlayerInfo.read(databasePath: "/nonexistent/master.sqlite",
-                                              remote: { .live(snapshot?.snapshot, filePath: snapshot?.path) })
+                                              remote: { .live(snapshot?.snapshot, filePath: snapshot?.path) },
+                                              noteFallback: { noted.append($0) })
+        expectEqual(noted, [nil], "Serato 遥控: 连着时每拍把退路记录清掉")
         expectEqual([viaRemote?.title == "Serato Cover Click", viaRemote?.playing == false,
                      SeratoPlayerInfo.currentFilePath(artist: "Lyrimuse测试 Serato", title: "Serato Cover Click") == coverPath],
                     [true, true, true], "Serato 遥控: 连着时读数用它推来的台面,不读历史库,当前文件跟着记")
@@ -321,11 +324,12 @@ func runSeratoRemoteTests() {
             var changes: [R.Change] = []
             var paired: [Int] = []
         }
-        func feed(_ m: inout Multi, _ conn: Int, _ t: Double, _ messages: [R.Message]) {
+        func feed(_ m: inout Multi, _ conn: Int, _ t: Double, _ messages: [R.Message], fallback: R.Fallback? = nil) {
             var p = m.peers[conn] ?? (R.Peer(), R.FrameSplitter())
             for message in messages {
                 guard let got = R.receive(wire(message), connection: conn, peer: &p.peer, splitter: &p.splitter,
-                                          states: &m.states, instanceID: "TEST-UUID", at: base.addingTimeInterval(t)) else { continue }
+                                          states: &m.states, instanceID: "TEST-UUID", fallback: fallback,
+                                          at: base.addingTimeInterval(t)) else { continue }
                 if got.pairedNow { m.paired.append(conn) }
                 if let c = got.change { m.changes.append(c) }
             }
@@ -388,6 +392,62 @@ func runSeratoRemoteTests() {
         expectEqual([oneLeft.states.keys.sorted() == [lite, 3], oneLeft.states[3]?.decks[0]?.title == "Pro歌",
                      oneLeft.states[3]?.decks[0]?.playedSinceLoad == true], [true, true, true],
                     "Serato 两个同开: 重连接着用断开那一份,同一首照旧算放过")
+
+        // 退路期间在 Serato 里暂停、断开那份已清掉后连回来:退路正报在放的那首推来停着,当场报暂停、停在推来的位置。
+        let gone = R.pruned(down.states, now: base.addingTimeInterval(20))
+        let fell = R.Fallback(paths: ["/m/Pro歌.mp3", "m/Pro歌.mp3"], seenAt: base.addingTimeInterval(29))
+        var back = Multi(states: gone)
+        feed(&back, 4, 30, [auth, pair] + load(0, "Pro歌") + [head(0, 71.78, 0)], fallback: fell)
+        let paused = shown(back, at: 33)
+        expectEqual([back.states[4]?.picked == 0, paused?.title == "Pro歌", paused?.playing == false,
+                     near(paused?.elapsedTime, 71.78, 0.01), back.changes.first == .moved], [true, true, true, true, true],
+                    "Serato 遥控重连作保: 退路报在放的那首连回来停着,报暂停、停在推来的位置,配对那一下报变化")
+        expectEqual(back.states[4]?.decks[0]?.lastPlayingAt, fell.seenAt, "Serato 遥控重连作保: 最近在放记成退路最后报在放的时刻")
+        var early = Multi(states: gone)
+        feed(&early, 4, 30, [auth, pair, head(0, 71.78, 0)] + load(0, "Pro歌"), fallback: fell)
+        expectEqual(early.states[4]?.picked, 0, "Serato 遥控重连作保: 播放头先到、路径后到也认")
+        var headless = Multi(states: gone)
+        feed(&headless, 4, 30, [auth, pair] + load(0, "Pro歌"), fallback: fell)
+        expectEqual(headless.states[4]?.picked, nil, "Serato 遥控重连作保: 还没推播放头(不知道停在哪)先不认")
+        var nfd = Multi(states: gone)
+        let decomposed = R.Fallback(paths: ["/m/Pro歌.mp3".decomposedStringWithCanonicalMapping], seenAt: fell.seenAt)
+        feed(&nfd, 4, 30, [auth, pair] + load(0, "Pro歌") + [head(0, 71.78, 0)], fallback: decomposed)
+        expectEqual(nfd.states[4]?.picked, 0, "Serato 遥控重连作保: 路径按 Unicode 规范等价比(组合形式不同也认)")
+        let unvouched: [(String, R.Fallback?)] = [
+            ("没有退路记录", nil), ("退路报的是别的曲目", R.Fallback(paths: ["/m/别的.mp3"], seenAt: fell.seenAt)),
+            ("退路最后报在放太久以前", R.Fallback(paths: fell.paths, seenAt: base.addingTimeInterval(30 - R.vouchFreshSecs - 1))),
+        ]
+        for (name, fallback) in unvouched {
+            var none = Multi(states: gone)
+            feed(&none, 4, 30, [auth, pair] + load(0, "Pro歌") + [head(0, 71.78, 0)], fallback: fallback)
+            expectEqual([none.states[4]?.picked == nil, shown(none, at: 33) == nil], [true, true],
+                        "Serato 遥控重连作保: \(name)时照旧不算(没见放过)")
+        }
+        var reload = back
+        feed(&reload, 4, 30 + R.vouchSecs + 1, [R.Message("/Status/Deck/Song/Title", [.int(0), .string("别的")]),
+                                                R.Message("/Status/Deck/Song/Title", [.int(0), .string("Pro歌")]),
+                                                head(0, 0, 0)])
+        expectEqual([reload.states[4]?.vouch == nil, reload.states[4]?.picked == nil], [true, true],
+                    "Serato 遥控重连作保: 只认配对后那几秒,之后重新载入同一首照旧要按一次播放")
+        var resumed = back
+        resumed.changes = []
+        feed(&resumed, 4, 34, [head(0, 71.8, 1)])
+        expectEqual([resumed.changes == [.resumed], shown(resumed, at: 35)?.playing == true,
+                     near(shown(resumed, at: 35)?.elapsedTime, 72.8, 0.01)], [true, true, true],
+                    "Serato 遥控重连作保: 连回来后按播放,当场报恢复、位置照推来的走")
+        feed(&resumed, 4, 34.5, [head(0, 72.3, 0)])
+        expectEqual(resumed.states[4]?.decks[0]?.lastPlayingAt, base.addingTimeInterval(34),
+                    "Serato 遥控重连作保: 连回来后真见它放过,最近在放照推来的记,不再改成退路的时刻")
+        var inherit = Multi(states: down.states)
+        feed(&inherit, 5, 10.5, [auth, pair], fallback: fell)
+        expectEqual(inherit.states[5]?.vouch, nil, "Serato 遥控重连作保: 接着用断开那一份时不作保")
+        // Lite、Pro 同开时一起连回来:各起一份、各带作保;只有台上真是那首、停着的那边算,另一边只载入的照旧不算。
+        var both = Multi(states: gone)
+        feed(&both, 6, 30, [auth, pair] + load(0, "Lite歌") + [head(0, 4, 0)], fallback: fell)
+        feed(&both, 7, 30.2, [auth, pair] + load(0, "Pro歌") + [head(0, 71.78, 0)], fallback: fell)
+        expectEqual([both.states[6]?.picked == nil, both.states[7]?.picked == 0,
+                     R.active(both.states, now: base.addingTimeInterval(31)) == 7, shown(both, at: 31)?.title == "Pro歌"],
+                    [true, true, true, true], "Serato 遥控重连作保: 两个 Serato 一起连回来,屏上是台上真有那首的那边")
     }
 
     // ---- Serato DJ Pro 真机回放(Lite 同时开着,两边各推各的)----

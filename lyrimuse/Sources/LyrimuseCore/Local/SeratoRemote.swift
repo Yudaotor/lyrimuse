@@ -240,7 +240,7 @@ public final class SeratoRemote: @unchecked Sendable {
         public var rate: Double = 0
         /// 最近一条播放头到达的时刻。
         public var positionAt: Date?
-        /// 这首载上台以后见过它在放(倍率大于 0)。连上之前就放过、连上时暂停着的,不算。
+        /// 这首载上台以后见过它在放(倍率大于 0)。连上之前就放过、连上时暂停着的,不算;历史库退路正报它在放时除外(`Vouch`)。
         public var playedSinceLoad = false
         /// 这一段在放从哪一刻起(倍率从 0 变成大于 0 的那条)。
         public var startedAt: Date?
@@ -282,7 +282,47 @@ public final class SeratoRemote: @unchecked Sendable {
         public var statusSeen = false
         /// 推状态的那条连接断开的时刻;连着、或从没连上为 nil。
         public var disconnectedAt: Date?
+        /// 新配对时历史库退路正报着在放的那首(`receive(_:connection:…fallback:)`):`until` 之前推来它停着的台,算放过。
+        public var vouch: Vouch?
         public init() {}
+    }
+
+    /// 历史库退路最近一次报在放的那首:台面路径(本地文件的绝对路径、流媒体的 `streaming://…`)和读到的时刻。
+    /// 由 `SeratoPlayerInfo.read` 退路那一支记(`noteFallback`)。
+    public struct Fallback: Equatable, Sendable {
+        public var paths: Set<String>
+        public var seenAt: Date
+
+        public init(paths: Set<String>, seenAt: Date) {
+            self.paths = paths.filter { !$0.isEmpty }
+            self.seenAt = seenAt
+        }
+    }
+
+    /// 新配对的那份台面替退路在放的那首作保:`until` 之前推来路径对得上、倍率 0 的台,当作载上来以后放过、最近在放是 `seenAt`。
+    /// 见 02 章决策 312。
+    public struct Vouch: Equatable, Sendable {
+        public var paths: Set<String>
+        public var seenAt: Date
+        public var until: Date
+    }
+
+    /// 退路最后报在放离配对超过这么久就不作保(Serato 退出又重开、Lyrimuse 早就不读它了)。
+    public static let vouchFreshSecs: TimeInterval = 30
+    /// 配对后这么久以内推来的全量台面才认作保。
+    public static let vouchSecs: TimeInterval = holdSecs
+
+    /// 作保还在有效期里时,把路径对得上、推过播放头、还没算放过(推来倍率 0)的台记成放过。纯函数,selftest 覆盖。
+    static func applyingVouch(_ s: inout State, at now: Date) {
+        guard let vouch = s.vouch else { return }
+        guard now <= vouch.until else {
+            s.vouch = nil
+            return
+        }
+        for (d, deck) in s.decks where !deck.playedSinceLoad && deck.positionAt != nil && vouch.paths.contains(deck.path) {
+            s.decks[d]?.playedSinceLoad = true
+            s.decks[d]?.lastPlayingAt = vouch.seenAt
+        }
     }
 
     /// 屏上那一台的变化。`moved` 包括换台、换歌、位置跳了、连上断开。
@@ -345,6 +385,7 @@ public final class SeratoRemote: @unchecked Sendable {
             return s
         }
         if message.address.hasPrefix("/Status/") { s.statusSeen = true }
+        applyingVouch(&s, at: now)
         s.picked = pick(s)
         return s
     }
@@ -519,9 +560,11 @@ public final class SeratoRemote: @unchecked Sendable {
     }
 
     /// 某条连接收到一段字节:并进它自己那份状态(`receive`),变化按屏上那一份前后比(另一个 Serato 的推送不打扰屏上这台;
-    /// 屏上换成另一个 Serato 的台算 `moved`)。配对那一下照旧报 `moved`。缓冲超了交回 nil。纯函数,selftest 覆盖。
+    /// 屏上换成另一个 Serato 的台算 `moved`)。配对那一下照旧报 `moved`。缓冲超了交回 nil。
+    /// `fallback` 是历史库退路最近报在放的那首:没有可接着用的台面、新起一份时带上作保(`Vouch`),退路期间在 Serato 里
+    /// 暂停了的那台连回来就报暂停,不交空。纯函数,selftest 覆盖。
     public static func receive(_ data: Data, connection: Int, peer: inout Peer, splitter: inout FrameSplitter,
-                               states: inout [Int: State], instanceID: String,
+                               states: inout [Int: State], instanceID: String, fallback: Fallback? = nil,
                                at now: Date) -> (replies: [Message], pairedNow: Bool, change: Change?)? {
         let before = activePicked(states, now: now)
         // 还没配对的连接先拿最近断开的那一份垫底:Serato 断了重连是一条新连接,台面接着用(同一首暂停着、见它放过的照旧算);
@@ -530,6 +573,10 @@ public final class SeratoRemote: @unchecked Sendable {
             : states.filter { !$0.value.paired && $0.value.disconnectedAt != nil }
                 .max { ($0.value.disconnectedAt ?? .distantPast) < ($1.value.disconnectedAt ?? .distantPast) }?.key
         var state = states[connection] ?? inherited.flatMap { states[$0] } ?? State()
+        if states[connection] == nil, inherited == nil, !peer.paired, let fallback, !fallback.paths.isEmpty,
+           now.timeIntervalSince(fallback.seenAt) <= vouchFreshSecs {
+            state.vouch = Vouch(paths: fallback.paths, seenAt: fallback.seenAt, until: now.addingTimeInterval(vouchSecs))
+        }
         guard let got = receive(data, peer: &peer, splitter: &splitter, state: &state, instanceID: instanceID, at: now)
         else { return nil }
         if got.pairedNow, let inherited { states[inherited] = nil }
@@ -572,6 +619,8 @@ public final class SeratoRemote: @unchecked Sendable {
         var connections = 0
         var lastLive: Bool?
         var onChange: (@Sendable (Change) -> Void)?
+        /// 历史库退路最近报在放的那首(`noteFallback`),新配对的连接拿它作保。
+        var fallback: Fallback?
     }
 
     private let queue = DispatchQueue(label: "lyrimuse.serato-remote", qos: .userInitiated)
@@ -608,6 +657,11 @@ public final class SeratoRemote: @unchecked Sendable {
         queue.async { [self] in update(running: running, knockedOut: knockedOut, now: Date()) }
     }
 
+    /// 历史库退路这一拍报在放的那首;没在读退路、退路没报在放时传 nil。`SeratoPlayerInfo.read` 每拍调。
+    public func noteFallback(_ fallback: Fallback?) {
+        box.withLock { $0.fallback = fallback }
+    }
+
     /// 这一刻的读数。不阻塞(读文件时长、专辑、流媒体曲目的库里那一条只在换歌后第一次读盘),别在主线程调。
     public func reading(now: Date = Date()) -> Reading {
         let states = box.withLock { $0.states }
@@ -638,7 +692,7 @@ public final class SeratoRemote: @unchecked Sendable {
                         "upfader": deck.upfader ?? NSNull()]
             }
             return ["paired": state.paired, "live": Self.isLive(state, now: now), "picked": state.picked ?? NSNull(),
-                    "crossfader": state.crossfader ?? NSNull(), "decks": decks,
+                    "crossfader": state.crossfader ?? NSNull(), "decks": decks, "vouching": state.vouch != nil,
                     "disconnectedAt": state.disconnectedAt.map { $0.timeIntervalSince1970 } ?? NSNull()]
         }
         let active = Self.active(s.states, now: now)
@@ -773,7 +827,7 @@ public final class SeratoRemote: @unchecked Sendable {
         let instanceID = instanceID
         let result = box.withLock { s in
             Self.receive(data, connection: id, peer: &entry.peer, splitter: &entry.splitter, states: &s.states,
-                         instanceID: instanceID, at: now)
+                         instanceID: instanceID, fallback: s.fallback, at: now)
         }
         guard let result else {
             logger.notice("serato remote: \(Self.maxBufferBytes) bytes without a frame end, closing the connection")

@@ -887,10 +887,17 @@ func runSeratoTests() {
         FileManager.default.createFile(atPath: log, contents: Data(logLines(fourth, fourth.lines).utf8))
         let knocked = database("stream-knockout.sqlite", fourth, entry: 9028, asset: 26954, count: 1, modified: fourth.modified)
         let knockAt = 1_795_937_235.302
+        var noted: [SeratoRemote.Fallback?] = []
         expectEqual(S.read(now: at(knockAt), databasePath: knocked, logPaths: { [log] }, metadataDirectory: dir.path,
-                           remote: { .unavailable })
+                           remote: { .unavailable }, noteFallback: { noted.append($0) })
                         .map { String(format: "%+.2f", knockAt - ($0.elapsedTime ?? 0) - 1_795_937_173.166) }, "+0.03",
                     "Serato 流媒体退路(拔遥控): 开播时刻取按播放那一行,对遥控推来的起播晚约 30 毫秒(先分析完那行早 11 秒,不能取)")
+        expectEqual(noted, [SeratoRemote.Fallback(paths: [fourth.stream], seenAt: at(knockAt))],
+                    "Serato 流媒体退路(拔遥控): 报在放的那首记给遥控,连回来时作保")
+        noted = []
+        _ = S.read(now: at(knockAt), databasePath: "/nonexistent/master.sqlite", logPaths: { [] }, metadataDirectory: dir.path,
+                   remote: { .unavailable }, noteFallback: { noted.append($0) })
+        expectEqual(noted, [nil], "Serato 退路: 库读不到时清掉退路记录")
         // 一直读历史库(看到翻转):《踩.脚.踏.车》按播放档 2 秒一拍,按播放之前读到没开播;读到开播时分析那行也已落盘、
         // 曲目改写成分析那一秒。
         let second = plays[1]

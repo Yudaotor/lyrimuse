@@ -402,13 +402,18 @@ public enum SeratoPlayerInfo {
     }
 
     /// 合成此刻在放那首的快照:遥控协议连着(`SeratoRemote`)就用它推来的台面,否则读一次历史库。没在跑、两条腿都关了、
-    /// 库打不开、没有在台上的为 nil。会读盘,不要在主线程调用。
+    /// 库打不开、没有在台上的为 nil。退路这一拍报在放的那首交给 `noteFallback`(遥控连回来时替它作保),别的情况交 nil。
+    /// 会读盘,不要在主线程调用。
     /// `now` 在查完库之后才求值:取早了,按播放落在取时刻与查询之间时,第一次读到开播的时刻早于日志里按播放那一行,
     /// 那一行就被 `SeratoTrackStart.pressTime` 排除。见 02 章决策 301。
     public static func read(now: @autoclosure () -> Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
                             logPaths: () -> [String] = { SeratoTrackStart.liveLogPaths(pids: SeratoPlayerInfo.runningPIDs()) },
                             metadataDirectory: String = SeratoTrackStart.appleMusicMetadataDirectory,
-                            remote: () -> SeratoRemote.Reading = { SeratoRemote.shared.reading() }) -> MediaControlSnapshot? {
+                            remote: () -> SeratoRemote.Reading = { SeratoRemote.shared.reading() },
+                            noteFallback: (SeratoRemote.Fallback?) -> Void = { SeratoRemote.shared.noteFallback($0) })
+        -> MediaControlSnapshot? {
+        var fallback: SeratoRemote.Fallback?
+        defer { noteFallback(fallback) }
         if case .live(let snapshot, let path, let stream) = remote() {
             pressAwaitedAt.withLock { $0 = nil }
             current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path, stream) } }
@@ -441,6 +446,10 @@ public enum SeratoPlayerInfo {
         }
         let stream = SeratoStreaming.isStreaming(picked.entry.portableID) ? picked.entry.portableID : nil
         current.withLock { $0 = (snapshot.title ?? "", snapshot.artist ?? "", picked.entry.filePath, stream) }
+        if snapshot.playing == true {
+            fallback = SeratoRemote.Fallback(paths: Set([picked.entry.filePath, picked.entry.portableID].compactMap { $0 }),
+                                             seenAt: readAt)
+        }
         return snapshot
     }
 

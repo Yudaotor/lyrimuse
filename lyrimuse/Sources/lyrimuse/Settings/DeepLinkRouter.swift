@@ -26,8 +26,13 @@ enum DeepLinkRouter {
         } else if background {
             WindowActivation.beginBackground()
         }
+        // 菜单栏面板在这一条里当场开完、自己压下,处理完就撤掉它的隐身:别留到两秒窗口期结束,不然这期间用户点图标、
+        // 不带 invisible 的深链也被当成隐身(14 章决策 262)。
         defer {
-            if invisible { WindowActivation.hideNewWindows() }
+            if invisible {
+                WindowActivation.hideNewWindows()
+                WindowActivation.endInvisible(scene: MenuBarPanelController.invisibleScene)
+            }
             if background, let scene = sceneToSurface(for: link) { WindowActivation.surface(identifier: scene) }
         }
         switch link {

@@ -76,6 +76,12 @@ enum WindowActivation {
         visibleBeforeInvisible = Set(NSApp.windows.filter(\.isVisible).map(ObjectIdentifier.init))
     }
 
+    /// 这次隐身开窗不再管 `scene`:同步开完、自己压下的面板,深链处理完就调,之后两秒内不带 invisible 的请求照常开收。
+    /// 见 14 章决策 262。
+    static func endInvisible(scene: String) {
+        invisibleScenes.remove(scene)
+    }
+
     static func activateApp() {
         guard !isBackground else { return }
         NSApp.activate(ignoringOtherApps: true)
