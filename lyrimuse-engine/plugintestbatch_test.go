@@ -398,6 +398,7 @@ func TestPluginTestBatchFileProblems(t *testing.T) {
 		"null":       {new(`null`), "2 batch:bad_line", "line 1: title is required"},
 		"数组":         {new(`["a"]`), "2 batch:bad_line", "line 1: "},
 		"时长是负的":      {new(`{"title":"a","durationSecs":-1}`), "2 batch:bad_line", "line 1: durationSecs must not be negative"},
+		"ISRC 不合规":   {new(`{"title":"a","isrc":"ZZZZZ9999999"}`), "2 batch:bad_line", "line 1: isrc is not a valid ISRC"},
 		"认不得的曲目编号键":  {new(`{"title":"a","externalIds":{"tidal":"1"}}`), "2 batch:bad_line", `line 1: unknown externalIds key "tidal"`},
 		"曲目编号是空的":    {new(`{"title":"a","externalIds":{"spotify":""}}`), "2 batch:bad_line", "line 1: externalIds.spotify is empty"},
 		"一行两个值":      {new(`{"title":"a"} {"title":"b"}`), "2 batch:bad_line", "line 1: more than one JSON value"},

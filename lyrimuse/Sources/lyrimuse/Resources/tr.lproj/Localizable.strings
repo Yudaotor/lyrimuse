@@ -2053,7 +2053,7 @@
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Bu şarkı sözlerinin neden seçildiği: karar anındaki adaylar, puanlar ve elenme nedenleri";
 "查询 %d 组" = "%d sorgu grubu";
 "查询中" = "Sorgulanıyor";
-"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü ve süresi ile dil bilgileri yukarıdaki sunuculara gönderilir";
+"查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机" = "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü, süresi ve ISRC kodu ile dil bilgileri yukarıdaki sunuculara gönderilir";
 "查询词：%@" = "Arama sorgusu: %@";
 "查询超时（%@ 秒）" = "Sorgu zaman aşımına uğradı (%@ sn)";
 "标为纯音乐" = "Enstrümantal Olarak İşaretle";

@@ -572,7 +572,6 @@ func TestDynamicSourceRegistrationRules(t *testing.T) {
 		{dynamicSourceRulePageURL, plain(func(d *ProviderDescriptor) { d.PageURL = func(raw string) string { return raw } })},
 		{dynamicSourceRulePlainText, plain(func(d *ProviderDescriptor) { d.PlainText = plainTextFirst })},
 		{dynamicSourceRuleConsensusFamily, plain(func(d *ProviderDescriptor) { d.ConsensusFamily = lyricSourceLyricFind })},
-		{dynamicSourceRuleISRC, plain(func(d *ProviderDescriptor) { d.ISRCLookup = isrcLookupDirect })},
 		{dynamicSourceRuleISRC, plain(func(d *ProviderDescriptor) { d.ISRCLookup = isrcLookupIndexed })},
 		{dynamicSourceRuleISRC, plain(func(d *ProviderDescriptor) { d.ISRCAuthority = true })},
 		{dynamicSourceRulePeerGroup, plain(func(d *ProviderDescriptor) { d.PeerGroup = peerGroupGlobal })},

@@ -2144,7 +2144,7 @@
 "查询 %d 组" = "%d query sets";
 "查询 %d 组#one" = "%d query set";
 "查询中" = "Looking up";
-"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "When lyrics are looked up, the song’s title, artist, album and duration, along with language information, will be sent to the hosts above";
+"查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机" = "When lyrics are looked up, the song’s title, artist, album, duration and ISRC, along with language information, will be sent to the hosts above";
 "查询词：%@" = "Query: %@";
 "查询超时（%@ 秒）" = "Query timed out (%@s)";
 "标为纯音乐" = "Mark as Instrumental";

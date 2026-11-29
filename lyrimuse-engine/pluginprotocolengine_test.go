@@ -284,6 +284,10 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 			if rewritten, _ := d["rewritten"].(bool); rewritten {
 				ctx = withLyricQueryReason(ctx, lyricQueryReasonAliasRescue)
 			}
+			// isrc:resolve 时引擎「此刻知道的这条录音的 ISRC」。
+			if isrc, ok := d["isrc"].(string); ok {
+				ctx = withRecordingISRC(ctx, isrc)
+			}
 			// songLanguage:resolve 时引擎「此刻知道的语种」,引擎内部的取值。
 			if language, ok := d["songLanguage"].(string); ok {
 				ctx = withKnownSongLanguage(ctx, language)

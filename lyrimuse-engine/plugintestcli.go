@@ -81,11 +81,13 @@ type pluginTestPlugin struct {
 }
 
 type pluginTestTrack struct {
-	Title        string            `json:"title"`
-	Artist       string            `json:"artist"`
-	Album        string            `json:"album,omitempty"`
-	DurationSecs float64           `json:"durationSecs,omitempty"`
-	ExternalIDs  map[string]string `json:"externalIds,omitempty"`
+	Title        string  `json:"title"`
+	Artist       string  `json:"artist"`
+	Album        string  `json:"album,omitempty"`
+	DurationSecs float64 `json:"durationSecs,omitempty"`
+	// ISRC:模拟引擎知道的这条录音的 ISRC(query.isrc)。
+	ISRC        string            `json:"isrc,omitempty"`
+	ExternalIDs map[string]string `json:"externalIds,omitempty"`
 }
 
 type pluginTestOutcome struct {
@@ -519,6 +521,9 @@ type pluginTestAsked struct {
 func pluginTestAsk(run *pluginTestRun, track pluginTestTrack) pluginTestAsked {
 	run.track.Store(&track)
 	ctx := withSearchQueryOriginal(context.Background(), track.Artist, track.Title, track.Album)
+	if track.ISRC != "" {
+		ctx = withRecordingISRC(ctx, track.ISRC)
+	}
 	artist, title, album := searchQueryFields(track.Artist, track.Title, track.Album)
 	started := time.Now()
 	result, outcome := run.provider.resolveTask(ctx, ProviderQuery{Artist: artist, Title: title, Album: album, DurationSecs: track.DurationSecs},
@@ -631,7 +636,7 @@ func (f pluginExternalIDFlags) Set(value string) error {
 
 // pluginTestUsage:命令行写得不对时报的那一句。
 const pluginTestUsage = "usage: lyrimuse-engine plugin-test <file or installed plugin id> (--title <title> [--artist <artist>] [--album <album>] " +
-	"[--duration <seconds>] [--external-id <key>=<value>]... | --batch <jsonl file>)"
+	"[--duration <seconds>] [--isrc <code>] [--external-id <key>=<value>]... | --batch <jsonl file>)"
 
 func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("plugin-test", flag.ContinueOnError)
@@ -642,6 +647,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	fs.StringVar(&track.Artist, "artist", "", "歌手")
 	fs.StringVar(&track.Album, "album", "", "专辑")
 	fs.Float64Var(&track.DurationSecs, "duration", 0, "时长(秒)")
+	fs.StringVar(&track.ISRC, "isrc", "", "模拟引擎知道的这条录音的 ISRC")
 	fs.Var(ids, "external-id", "模拟播放器报的平台曲目编号,写成 <键>=<值>,可以给几次")
 	batch := fs.String("batch", "", "一批歌的 JSONL 文件(每行一首):挨个问一遍、出统计;不跟上面几个一起给")
 	targets, err := pluginToolArgs(fs, args)
@@ -675,7 +681,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 		writePluginToolReport(stdout, report)
 		return code
 	}
-	if err != nil || len(targets) != 1 || strings.TrimSpace(track.Title) == "" || track.DurationSecs < 0 {
+	if err != nil || len(targets) != 1 || pluginBatchTrackProblem(track) != "" {
 		report := pluginTestReport{
 			Track: track, Searches: []pluginTestSearch{}, Matches: []pluginTestMatch{}, Requests: []pluginTestRequest{}, LimitsHit: []string{},
 			Logs: []string{}, HostLog: []string{}, Warnings: []pluginToolIssue{}, Errors: []pluginToolIssue{usage},

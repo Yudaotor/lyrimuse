@@ -142,6 +142,7 @@ module.exports = {
 | `author`、`description`、`homepage` | 否 | 只在这台 Mac 上显示。各不超过 500 字节；`homepage` 是 http(s) 地址 |
 | `rounds` | 否 | `"all"`（默认）：Lyrimuse 每次找歌词都问它，包括后台的活，比如给没有歌词的歌重新找一遍。`"onDemand"`：只在为正在播放的歌、排在它后面的待播歌曲、你自己发起的搜索找歌词时问。服务不适合被批量查询时选 `"onDemand"` |
 | `requery` | 否 | `"host"`（默认）：你交回来的条目一条都没通过核对时，Lyrimuse 换一种写法再调一次 `search`。`"self"`：`search` 只调一次，要不要再搜由脚本自己决定。见[换写法重搜](#换写法重搜) |
+| `isrcLookup` | 否 | `true`：脚本会按 `query.isrc` 直接找这条录音。前面几次查找都没有交出可用的歌词、Lyrimuse 又在这期间得知了这首歌的 ISRC 时，会带着它再问这个来源一次。默认 `false`。见 [ISRC](#isrc) |
 | `limits` | 否 | 见[限额、超时与冷却](#限额超时与冷却) |
 | `probe` | 否 | 一首这个来源肯定有的歌：`title` 和 `artist`，可选 `album`、`durationSecs`。Lyrimuse 检查各个来源连不连得上时用它。你的服务器只覆盖一部分音乐时，写上一首 |
 | `updateURL` | 否 | 「检查更新」从哪里下载脚本：一个 `https://` 地址，主机要在 `hosts` 里，或者就是添加这个脚本时用的那个主机。不写的话，从地址添加的来源按那个地址检查，从文件添加的来源没有「检查更新」 |
@@ -189,7 +190,7 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 | `round` | 字符串 | Lyrimuse 为什么问：`"playing"`、`"queue"`、`"manual"` 或 `"background"`。不认识的值按 `"background"` 对待 |
 | `uiLanguage` | 字符串 | App 的界面语言（BCP 47） |
 | `translationTarget` | 字符串，可无 | 用户想要的译文语言 |
-| `isrc` | 字符串，可无 | 预留的字段，这一版 Lyrimuse 不发送 |
+| `isrc` | 字符串，可无 | 这条录音的 ISRC，Lyrimuse 知道时才有。见 [ISRC](#isrc) |
 | `externalIds` | 对象，可无 | 播放器为这首歌报的曲目 ID，键是清单 `externalIds` 里声明的那几种。只在查正在播放的那首和排在它后面的歌时才发。见[曲目 ID](#曲目-id) |
 | `language` | 字符串，可无 | 这首歌的语种，Lyrimuse 已经知道时才有：`cmn` 国语、`yue` 粤语、`nan` 台语。只有已经有歌词、并且判出是这三种之一的歌，再次查找时才带；第一次查一首歌时没有，`plugin-test` 也不带。别依赖它 |
 
@@ -214,6 +215,16 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 - 曲目 ID 会让你的服务器知道用户在听什么、用的是哪个服务。服务器用得上才声明。
 - `plugin-test` 没有播放器。要试某个键，给 `--external-id <键>=<ID>`（可以给几次）；只有清单声明过的键才会交给脚本。
 
+### ISRC
+
+ISRC 是一条录音的国际标准编码，同一条录音在各个曲库里是同一个号。Lyrimuse 知道这首歌的 ISRC 时把它放进 `query.isrc`：12 位大写字母和数字，不带连字符，比如 `QZES12600001`。这个字段不用声明。
+
+- **什么时候有**：播放器报了这首歌的 ISRC 时；或者清单写了 `"isrcLookup": true`、Lyrimuse 带着查找过程中得知的 ISRC 再问一次时。多数查询里没有这个字段，按名字搜的那条路要留着。
+- **怎么用**：服务器能按 ISRC 查时先按它查，查到的曲目照常当条目交回来，条目的 `isrc` 填服务器记的那个号。
+- **核对**：条目的 `isrc` 跟 `query.isrc` 相同时，Lyrimuse 认它就是这条录音，歌名、歌手、版本不再比，时长照比。同一条录音在服务器上登记的是另一种文字的歌名时，靠这一条通过核对。
+- **`isrcLookup`**：服务器真能按 ISRC 查才写。不读 `query.isrc` 的脚本写了它，多出来的那一次只是把同样的搜索再发一遍。再问的这一次没有 `query.externalIds`。
+- `plugin-test` 用 `--isrc <编码>` 试。
+
 ### 条目
 
 一个条目描述你服务器上的一首曲目：
@@ -237,7 +248,7 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 | `artist` | 是 | 字符串，可以是空的 |
 | `album` | 否 | 字符串 |
 | `durationSecs` | 否 | 大于 0 的数字 |
-| `isrc` | 否 | 字符串 |
+| `isrc` | 否 | 字符串。跟 `query.isrc` 相同时，这个条目按同一条录音通过核对，见 [ISRC](#isrc) |
 | `language` | 否 | 这首歌用什么语言唱的。见下面的说明 |
 | `hasSynced` | 否 | 布尔值。只在搜索应答已经说明这首有没有同步歌词时才填。标成 `false` 的条目排到最后才试 |
 | `lyrics` | 否 | 一份[歌词结果](#歌词结果)。搜索应答已经带着歌词时填上，Lyrimuse 就不再为这一条调 `getLyrics` |
@@ -257,6 +268,8 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
    - `version`：歌名或专辑里的现场、混音、不插电、伴奏这类标记不能跟这首歌相反。
    - `language`：两边都知道时才比（见上）。
    - `duration`：两边时长都知道时，最多差 8 秒，并且最多差 25%。
+
+   `query.isrc` 有值、条目的 `isrc` 跟它相同时，`title`、`artist`、`version` 三项不比，见 [ISRC](#isrc)。
 2. **取词。** 通过核对的条目里，Lyrimuse 取前 `fetchTop` 条（默认 3），`hasSynced: false` 的排在最后。其中没带 `lyrics` 的，同时调 `getLyrics`。
 3. **挑选。** 第一条带同步歌词的胜出；都没有就取第一条有纯文本的；一份歌词都没有，而且**第一条**标了 `instrumental` 或 `noLyrics`，就以它为准。
 
@@ -606,7 +619,7 @@ async getLyrics(item, ctx) {
 
 **`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。
 
-**`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
+**`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>] [--isrc <编码>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
 
 - `outcome.status`：`FOUND`、`INSTRUMENTAL`、`NO_LYRICS`、`NOT_FOUND`、上面那些错误代码之一、`PLUGIN_ERROR`（脚本出错）、`TIMEOUT` 或 `CANCELLED`。
 - `searches`：每一次 `search` 调用，它拿到的检索词，它返回的每个条目，条目有没有通过核对（`accepted`），没通过时的 `reason`。
@@ -614,7 +627,7 @@ async getLyrics(item, ctx) {
 - `logs`：脚本写的日志。
 - `picked` 和 `lyrics`：挑中的条目，它有哪几类歌词，以及开头几行。
 
-**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填。来源进了冷却时，这一批会提前停下。
+**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填，还可以写 `album`、`isrc`、`externalIds`。来源进了冷却时，这一批会提前停下。
 
 两个命令的退出码：`0` 核对通过，或者查询跑完了（结果看 `outcome.status`）；`1` 脚本的问题，比如清单不合规、语法错误；`2` 工具这一头的问题，比如参数写错、文件读不了。
 

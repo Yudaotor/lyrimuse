@@ -324250,103 +324250,103 @@
         }
       }
     },
-    "查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" : {
+    "查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bei der Liedtextsuche werden Titel, Künstler, Album und Dauer des Songs sowie Sprachinformationen an die oben genannten Hosts gesendet"
+            "value" : "Bei der Liedtextsuche werden Titel, Künstler, Album, Dauer und ISRC des Songs sowie Sprachinformationen an die oben genannten Hosts gesendet"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When lyrics are looked up, the song’s title, artist, album and duration, along with language information, will be sent to the hosts above"
+            "value" : "When lyrics are looked up, the song’s title, artist, album, duration and ISRC, along with language information, will be sent to the hosts above"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al buscar letras, el título, el artista, el álbum y la duración de la canción, junto con la información de idioma, se enviarán a los hosts indicados arriba"
+            "value" : "Al buscar letras, el título, el artista, el álbum, la duración y el ISRC de la canción, junto con la información de idioma, se enviarán a los hosts indicados arriba"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lors de la recherche de paroles, le titre, l’artiste, l’album et la durée du morceau, ainsi que les informations de langue, seront envoyés aux hôtes ci-dessus"
+            "value" : "Lors de la recherche de paroles, le titre, l’artiste, l’album, la durée et l’ISRC du morceau, ainsi que les informations de langue, seront envoyés aux hôtes ci-dessus"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बोल खोजते समय गीत का शीर्षक, कलाकार, ऐल्बम, अवधि और भाषा की जानकारी ऊपर दिए गए होस्ट को भेजी जाएगी"
+            "value" : "बोल खोजते समय गीत का शीर्षक, कलाकार, ऐल्बम, अवधि, ISRC और भाषा की जानकारी ऊपर दिए गए होस्ट को भेजी जाएगी"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durante la ricerca dei testi, titolo, artista, album e durata del brano, insieme alle informazioni sulla lingua, verranno inviati agli host indicati sopra"
+            "value" : "Durante la ricerca dei testi, titolo, artista, album, durata e ISRC del brano, insieme alle informazioni sulla lingua, verranno inviati agli host indicati sopra"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歌詞を検索するとき、曲名、アーティスト、アルバム、長さ、言語情報が上記のホストに送信されます"
+            "value" : "歌詞を検索するとき、曲名、アーティスト、アルバム、長さ、ISRC、言語情報が上記のホストに送信されます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "가사를 조회할 때 노래의 제목, 아티스트, 앨범, 길이 및 언어 정보가 위의 호스트로 전송됩니다"
+            "value" : "가사를 조회할 때 노래의 제목, 아티스트, 앨범, 길이, ISRC 및 언어 정보가 위의 호스트로 전송됩니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao buscar letras, o título, o artista, o álbum e a duração da música, além das informações de idioma, serão enviados aos hosts acima"
+            "value" : "Ao buscar letras, o título, o artista, o álbum, a duração e o ISRC da música, além das informações de idioma, serão enviados aos hosts acima"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При поиске текста название, артист, альбом и длительность трека, а также сведения о языке отправляются на указанные выше хосты"
+            "value" : "При поиске текста название, артист, альбом, длительность и ISRC трека, а также сведения о языке отправляются на указанные выше хосты"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อค้นหาเนื้อเพลง ชื่อเพลง ศิลปิน อัลบั้ม ความยาวของเพลง และข้อมูลภาษาจะถูกส่งไปยังโฮสต์ข้างต้น"
+            "value" : "เมื่อค้นหาเนื้อเพลง ชื่อเพลง ศิลปิน อัลบั้ม ความยาวของเพลง รหัส ISRC และข้อมูลภาษาจะถูกส่งไปยังโฮสต์ข้างต้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü ve süresi ile dil bilgileri yukarıdaki sunuculara gönderilir"
+            "value" : "Şarkı sözü aranırken parçanın adı, sanatçısı, albümü, süresi ve ISRC kodu ile dil bilgileri yukarıdaki sunuculara gönderilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Під час пошуку тексту назва, виконавець, альбом і тривалість трека, а також відомості про мову надсилаються на зазначені вище вузли"
+            "value" : "Під час пошуку тексту назва, виконавець, альбом, тривалість та ISRC трека, а також відомості про мову надсилаються на зазначені вище вузли"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi tra lời bài hát, tên bài, nghệ sĩ, album, thời lượng và thông tin ngôn ngữ sẽ được gửi đến các máy chủ ở trên"
+            "value" : "Khi tra lời bài hát, tên bài, nghệ sĩ, album, thời lượng, mã ISRC và thông tin ngôn ngữ sẽ được gửi đến các máy chủ ở trên"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机"
+            "value" : "查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "查詢歌詞時，歌曲的名稱、歌手、專輯、時長及語言資訊將傳送至以上主機"
+            "value" : "查詢歌詞時，歌曲的名稱、歌手、專輯、時長、ISRC 及語言資訊將傳送至以上主機"
           }
         }
       }

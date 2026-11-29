@@ -569,7 +569,7 @@ func TestPluginToolCommandLines(t *testing.T) {
 	}
 	for _, args := range [][]string{{}, {path}, {path, "--title", " "}, {"--title", "x"}, {path, path, "--title", "x"}, {path, "--title", "x", "--duration", "-1"},
 		{path, "--title", "x", "--duration", "long"}, {path, "--title", "x", "--external-id", "spotify"}, {path, "--title", "x", "--external-id", "tidal=1"},
-		{path, "--title", "x", "--external-id", "=1"}} {
+		{path, "--title", "x", "--external-id", "=1"}, {path, "--title", "x", "--isrc", "not-an-isrc"}} {
 		if code, report := run(test, args...); code != pluginToolExitToolError || !usage(report) {
 			t.Errorf("plugin-test %v 该是用法错误:%d %v", args, code, report)
 		}

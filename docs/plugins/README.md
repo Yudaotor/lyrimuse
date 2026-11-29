@@ -142,6 +142,7 @@ Every field, in one place:
 | `author`, `description`, `homepage` | no | Shown only on this Mac. At most 500 bytes each; `homepage` is an http(s) URL |
 | `rounds` | no | `"all"` (default): the source is asked whenever Lyrimuse looks for lyrics, including background work such as re-checking songs without lyrics. `"onDemand"`: only for the song that's playing, the songs queued after it, and searches you start yourself. Choose `"onDemand"` when the service shouldn't be queried in bulk |
 | `requery` | no | `"host"` (default): when nothing you returned passes the checks, Lyrimuse calls `search` again with another spelling. `"self"`: `search` is called once and the script decides whether to try again. See [Searching again](#searching-again) |
+| `isrcLookup` | no | `true`: the script can find a recording directly from `query.isrc`. When earlier lookups returned nothing usable and Lyrimuse learned the song's ISRC along the way, it asks this source once more with that ISRC. `false` by default. See [ISRC](#isrc) |
 | `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
 | `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
 | `updateURL` | no | Where **Check for Updates** downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
@@ -189,7 +190,7 @@ Called to find candidates for one song. It returns (a promise for) an array of [
 | `round` | string | Why Lyrimuse is asking: `"playing"`, `"queue"`, `"manual"` or `"background"`. Treat an unknown value as `"background"` |
 | `uiLanguage` | string | The app's interface language (BCP 47) |
 | `translationTarget` | string, optional | The language the user wants translations in |
-| `isrc` | string, optional | Reserved. Lyrimuse doesn't send it in this version |
+| `isrc` | string, optional | The recording's ISRC, when Lyrimuse knows it. See [ISRC](#isrc) |
 | `externalIds` | object, optional | The track IDs the player reported for this song, under the keys the manifest declares in `externalIds`. Sent only for the playing song and the songs queued after it. See [Track IDs](#track-ids) |
 | `language` | string, optional | The language the song is sung in, when Lyrimuse already knows it: `cmn` (Mandarin), `yue` (Cantonese) or `nan` (Hokkien). It is sent only when Lyrimuse looks up again a song it already has lyrics for and has identified as one of these three. A song's first lookup never has it, and neither does `plugin-test`. Don't rely on it |
 
@@ -214,6 +215,16 @@ When the player reports an ID for the song, a script can receive it and fetch th
 - A track ID tells your server what the user listens to and on which service. Declare a key only if the server uses it.
 - `plugin-test` has no player. Give `--external-id <key>=<id>` (repeatable) to try a key; only keys the manifest declares reach the script.
 
+### ISRC
+
+An ISRC is the international standard code of a recording: the same recording has the same code in every catalog. When Lyrimuse knows the song's ISRC it puts it in `query.isrc`: 12 uppercase letters and digits without hyphens, such as `QZES12600001`. This field needs no declaration.
+
+- **When it is present**: when the player reports the song's ISRC; or when the manifest says `"isrcLookup": true` and Lyrimuse asks once more with an ISRC it learned during the lookup. Most queries come without it, so keep searching by name as the fallback.
+- **How to use it**: if the server can look up by ISRC, try that first and return the track as an ordinary item, with the item's `isrc` set to the code the server has on record.
+- **Checks**: when an item's `isrc` equals `query.isrc`, Lyrimuse accepts it as this recording. Title, artist and version are no longer compared; the duration still is. This is how an item passes when the server lists the recording under a title in another script.
+- **`isrcLookup`**: declare it only if the server really looks up by ISRC. For a script that doesn't read `query.isrc`, the extra call just repeats the same search. That extra call comes without `query.externalIds`.
+- In `plugin-test`, give `--isrc <code>`.
+
 ### Items
 
 An item describes one track on your server:
@@ -237,7 +248,7 @@ An item describes one track on your server:
 | `artist` | yes | A string. May be empty |
 | `album` | no | A string |
 | `durationSecs` | no | A number greater than 0 |
-| `isrc` | no | A string |
+| `isrc` | no | A string. An item whose `isrc` equals `query.isrc` passes the checks as the same recording, see [ISRC](#isrc) |
 | `language` | no | The language the song is sung in. See the note below |
 | `hasSynced` | no | A boolean. Set it only when the search response already says whether the track has synced lyrics. Items with `false` are tried last |
 | `lyrics` | no | A [lyrics result](#the-lyrics-result). Set it when the search response already carries the lyrics; Lyrimuse then doesn't call `getLyrics` for this item |
@@ -257,6 +268,8 @@ Lyrimuse decides which item is the right song. A script can't bypass these check
    - `version`: markers such as live, remix, acoustic or instrumental in the title or album must not contradict the song.
    - `language`: only when both sides are known (see above).
    - `duration`: when both durations are known, they may differ by at most 8 seconds and at most 25%.
+
+   When `query.isrc` is present and an item's `isrc` equals it, `title`, `artist` and `version` aren't compared. See [ISRC](#isrc).
 2. **Fetch.** Of the items that pass, Lyrimuse takes the first `fetchTop` (3 by default), items with `hasSynced: false` last. For those without `lyrics` it calls `getLyrics`, all at once.
 3. **Pick.** The first item with synced lyrics wins. If none has any, the first one with plain lyrics. If there are no lyrics at all and the *first* item is marked `instrumental` or `noLyrics`, that becomes the answer.
 
@@ -606,7 +619,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 
 **`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only.
 
-**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
+**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
 
 - `outcome.status`: `FOUND`, `INSTRUMENTAL`, `NO_LYRICS`, `NOT_FOUND`, one of the error codes above, `PLUGIN_ERROR` (a script error), `TIMEOUT` or `CANCELLED`.
 - `searches`: every `search` call with the words it was given, each item it returned, whether the item was `accepted`, and the `reason` if not.
@@ -614,7 +627,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 - `logs`: what the script logged.
 - `picked` and `lyrics`: the chosen item, what kinds of lyrics it has, and the first lines.
 
-**`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required. A batch stops early when the source goes into cooldown.
+**`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required, and `album`, `isrc` and `externalIds` can be added. A batch stops early when the source goes into cooldown.
 
 Exit codes for both commands: `0` the check passed or the lookup ran (read `outcome.status` for the result); `1` a problem with the script, such as an invalid manifest or a syntax error; `2` a problem with the tool, such as a wrong argument or an unreadable file.
 

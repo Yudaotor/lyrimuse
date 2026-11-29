@@ -173,6 +173,9 @@ func pluginWireQuery(q *TwoStageQuery) map[string]any {
 		"attempt":    map[string]any{"index": q.Attempt.Index, "count": q.Attempt.Count, "variant": q.Attempt.Variant},
 		"uiLanguage": q.UILanguage, "round": q.Round,
 	}
+	if q.ISRC != "" {
+		wire["isrc"] = q.ISRC
+	}
 	if len(q.ExternalIDs) > 0 {
 		wire["externalIds"] = q.ExternalIDs
 	}

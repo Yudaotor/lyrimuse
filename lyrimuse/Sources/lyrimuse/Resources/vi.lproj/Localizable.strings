@@ -2053,7 +2053,7 @@
 "查看选用这份歌词的依据：当时的候选、得分与淘汰原因" = "Xem căn cứ chọn lời này: các kết quả lúc đó, điểm số và lý do loại";
 "查询 %d 组" = "Truy vấn %d nhóm";
 "查询中" = "Đang tra cứu";
-"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Khi tra lời bài hát, tên bài, nghệ sĩ, album, thời lượng và thông tin ngôn ngữ sẽ được gửi đến các máy chủ ở trên";
+"查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机" = "Khi tra lời bài hát, tên bài, nghệ sĩ, album, thời lượng, mã ISRC và thông tin ngôn ngữ sẽ được gửi đến các máy chủ ở trên";
 "查询词：%@" = "Từ khóa: %@";
 "查询超时（%@ 秒）" = "Truy vấn quá thời gian (%@ giây)";
 "标为纯音乐" = "Đánh dấu là nhạc không lời";

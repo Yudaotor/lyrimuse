@@ -14,7 +14,8 @@ import (
 // 轮次用的是开搜时取的那一份,下一轮起用新的。现在没有生产调用方。见 09 章决策 401。
 //
 // 校验守的是四件事,规则代码见 dynamicSourceRule*:
-//   - 动态来源拿不到特权:特权位、等别的源的编号、能看到别家结果的钩子、本机身份、ISRC 的记录权一律不许带;
+//   - 动态来源拿不到特权:特权位、等别的源的编号、能看到别家结果的钩子、本机身份、ISRC 的记录权一律不许带;按 ISRC
+//     补取那一轮只许按直取参加(isrcLookupDirect),不许带本地索引;
 //   - 不改内置来源:名字不能撞,名次一律由登记表重排到内置之后(同分决胜是排在内置垫底的那一个之前、别的内置之后,
 //     tieOrderNames),纯文本回退不能排到最前,不能并进内置的信源家族、同类组,主机归源表不收它的规则;正文共识里
 //     一律不算(ConsensusWeight 不管写了什么都改成 dynamicSourceConsensusWeight);
@@ -58,7 +59,7 @@ const (
 	dynamicSourceRulePageURL           = "page_url"           // 带了核对来源链接的函数
 	dynamicSourceRulePlainText         = "plain_text"         // 纯文本回退要排在最前
 	dynamicSourceRuleConsensusFamily   = "consensus_family"   // 要并进某个信源家族
-	dynamicSourceRuleISRC              = "isrc"               // 要参加按 ISRC 补取,或者要它报的 ISRC 被记下来
+	dynamicSourceRuleISRC              = "isrc"               // 要按本地索引参加按 ISRC 补取,或者要它报的 ISRC 被记下来
 	dynamicSourceRulePeerGroup         = "peer_group"         // 要进近况统计的同类组
 	dynamicSourceRuleProbe             = "probe"              // 探测曲不完整,或者实现不会探
 	dynamicSourceRuleHosts             = "hosts"              // 带了主机归源规则、主机令牌桶参数
@@ -218,8 +219,8 @@ func admitDynamicLyricSource(builtin *lyricProviderRegistry, p LyricProvider, ne
 		return reject(dynamicSourceRulePlainText, "cannot be the first choice for plain text")
 	case d.ConsensusFamily != "":
 		return reject(dynamicSourceRuleConsensusFamily, "cannot join a consensus family")
-	case d.ISRCLookup != isrcLookupNone || d.ISRCAuthority:
-		return reject(dynamicSourceRuleISRC, "ISRC lookup and ISRC authority are for built-in sources only")
+	case d.ISRCLookup == isrcLookupIndexed || d.ISRCAuthority:
+		return reject(dynamicSourceRuleISRC, "an ISRC index and ISRC authority are for built-in sources only")
 	case d.PeerGroup != "":
 		return reject(dynamicSourceRulePeerGroup, "cannot join a peer group")
 	case len(d.Hosts) != 0 || len(d.HostRates) != 0:

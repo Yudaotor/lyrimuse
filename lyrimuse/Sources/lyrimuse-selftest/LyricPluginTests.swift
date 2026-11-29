@@ -210,10 +210,10 @@ private func lyricPluginEnableLimit() {
 
 private func lyricPluginConsentLines() {
     // 添加面板勾选框上面三句;第二句写明交给脚本的内容,引擎 pluginWireQuery 往线上写的每个键都要落在这句话
-    // (歌曲信息、语言信息)或信息表「曲目 ID」那一行说到的范围里。
+    // (歌曲信息含 ISRC、语言信息)或信息表「曲目 ID」那一行说到的范围里。
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let lines = ["此脚本并非由 Lyrimuse 提供，也未经 Lyrimuse 审核",
-                 "查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机",
+                 "查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机",
                  "请确认你有权使用此脚本及其访问的服务"]
     let body = sourceBody("static var consentLines: [String] {", in: store)
     expectEqual(sourceCount(body, "L10n.t(\""), lines.count, "添加面板: 确认文案是三句")
@@ -232,7 +232,7 @@ private func lyricPluginConsentLines() {
             if let range = Range(match.range(at: 1), in: wire) { keys.insert(String(wire[range])) }
         }
     }
-    let song: Set<String> = ["title", "artist", "album", "durationSecs", "cleanTitle", "primaryArtist", "artists", "search"]
+    let song: Set<String> = ["title", "artist", "album", "durationSecs", "cleanTitle", "primaryArtist", "artists", "search", "isrc"]
     let language: Set<String> = ["uiLanguage", "language", "translationTarget"]
     let trackIDs: Set<String> = ["externalIds"]
     let bookkeeping: Set<String> = ["attempt", "index", "count", "variant", "round"]

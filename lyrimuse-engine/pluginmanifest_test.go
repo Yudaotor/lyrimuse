@@ -166,6 +166,7 @@ func TestPluginManifestRules(t *testing.T) {
 		{"rounds 是别的值", map[string]any{"rounds": "primaryOnly"}, pluginManifestOptions{}, pluginManifestRuleRounds},
 		{"rounds 不是字符串", map[string]any{"rounds": true}, pluginManifestOptions{}, pluginManifestRuleRounds},
 		{"requery 是别的值", map[string]any{"requery": "engine"}, pluginManifestOptions{}, pluginManifestRuleRequery},
+		{"isrcLookup 不是布尔值", map[string]any{"isrcLookup": "yes"}, pluginManifestOptions{}, pluginManifestRuleISRCLookup},
 		{"externalIds 不是数组", map[string]any{"externalIds": "appleMusic"}, pluginManifestOptions{}, pluginManifestRuleExternalIDs},
 		{"externalIds 里不是字符串", map[string]any{"externalIds": []any{"appleMusic", 7}}, pluginManifestOptions{}, pluginManifestRuleExternalIDs},
 		{"limits 不是对象", map[string]any{"limits": 3}, pluginManifestOptions{}, pluginManifestRuleLimits},

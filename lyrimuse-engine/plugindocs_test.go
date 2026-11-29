@@ -161,7 +161,7 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"id": "com.example.typed", "name": "Typed", "version": "1.0.0", "apiVersion": pluginAPIVersion, "minLyrimuse": "1.0.0",
 		"author": "Someone", "description": "Lyrics from a server I run myself", "homepage": "https://lyrics.example.com",
 		"hosts": []string{"lyrics.example.com"}, "provides": pluginDeclLiterals(t, decl, "Provides"), "rounds": "onDemand", "requery": "self",
-		"limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
+		"isrcLookup": true, "limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
 		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "updateURL": "https://lyrics.example.com/source.js",
 	}
 	wantSameNames(t, "这条测试写全的清单", pluginDeclFields(t, decl, "Manifest"), slices.Collect(maps.Keys(full)))
@@ -185,11 +185,12 @@ func TestPluginTypeDeclarationMatchesTheWireShapes(t *testing.T) {
 	wire := pluginWireQuery(&TwoStageQuery{
 		Title: "t", Artist: "a", Album: "b", DurationSecs: 1, CleanTitle: "t", PrimaryArtist: "a", Artists: []string{"a"},
 		SearchTitle: "t", SearchArtist: "a", Attempt: SearchAttempt{Index: 1, Count: 1, Variant: searchVariantPrimary},
-		ExternalIDs: map[string]string{"k": "v"}, Language: songLanguageCantonese, TranslationTarget: "y", UILanguage: "en", Round: twoStageRoundPlaying,
+		ISRC: "USRC17607839", ExternalIDs: map[string]string{"k": "v"}, Language: songLanguageCantonese, TranslationTarget: "y", UILanguage: "en",
+		Round: twoStageRoundPlaying,
 	})
 	keys := func(m map[string]any) []string { return slices.Collect(maps.Keys(m)) }
 	// 接口里留了位置、这一版引擎不发的键。
-	reserved := []string{"isrc"}
+	reserved := []string{}
 	for _, key := range reserved {
 		if _, sent := wire[key]; sent {
 			t.Errorf("引擎已经在发 query.%s,类型声明里它不该再标成没发", key)

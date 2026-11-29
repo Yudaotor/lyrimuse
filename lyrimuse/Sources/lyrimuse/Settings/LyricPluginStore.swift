@@ -472,7 +472,7 @@ enum LyricPluginText {
     /// 添加面板勾选框上面那三句(方案 3.3)。第二句列的是引擎交给脚本的查询内容(`pluginWireQuery`),那边加减字段这里跟着改。
     static var consentLines: [String] {
         [L10n.t("此脚本并非由 Lyrimuse 提供，也未经 Lyrimuse 审核"),
-         L10n.t("查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机"),
+         L10n.t("查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机"),
          L10n.t("请确认你有权使用此脚本及其访问的服务")]
     }
 

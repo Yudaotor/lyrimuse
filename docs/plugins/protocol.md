@@ -465,7 +465,7 @@ Sends one HTTP request for the script. The allowlist, redirects, the local-netwo
 
 ### 7.7 `host/match`
 
-Asks the engine which items would pass its checks (title, artist, version, language, duration). The items are compared with the `query` of the call named in `call`. The result is advice: the engine checks whatever `lyrics/search` finally returns again.
+Asks the engine which items would pass its checks (title, artist, version, language, duration; an item whose `isrc` equals `query.isrc` skips the first three). The items are compared with the `query` of the call named in `call`. The result is advice: the engine checks whatever `lyrics/search` finally returns again.
 
 - Parameters: `{call, items}`. `items` is an array of items (shaped as in [section 8.2](#82-item); at least `title` and `artist` are needed). At most 50 items are judged per request; the rest are left out.
 - Result: `{verdicts}`, by position, for the first 50 entries of `items`. Each verdict is `{accepted, reason?}`. For an item that didn't pass, `reason` names the check that stopped it: `"title"`, `"artist"`, `"version"`, `"language"` or `"duration"`. An item that is itself invalid (not an object, `title` or `artist` not a string, an empty `title`) gets `"invalid"`. More values may be added later.
@@ -537,7 +537,7 @@ General rules: `null` equals a missing field. Unknown fields are ignored ([secti
 | `round` | string | yes | `"playing"`, `"queue"`, `"manual"` or `"background"`. An unknown value is to be treated as `"background"` |
 | `language` | string | no | The language the song is sung in, when the engine already knows it (BCP 47): `cmn` Mandarin, `yue` Cantonese, `nan` Hokkien. More values may be added; an unknown value is to be treated as not given. When it is present is described below the table |
 | `translationTarget` | string | no | The language the user wants translations in |
-| `isrc` | string | no | The song's ISRC. Defined, but Lyrimuse's engine doesn't send it in this version |
+| `isrc` | string | no | The recording's ISRC, when the engine knows it: 12 uppercase letters and digits, without hyphens. When it is present is described below the table |
 | `externalIds` | object | no | Track identifiers reported by the player, under the keys the manifest declared in `externalIds`: any of `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, each a string. When it is present is described below the table |
 
 When `language` is present:
@@ -546,6 +546,14 @@ When `language` is present:
 - When it is sent, every `lyrics/search` of the task (including searches with another spelling) and every `lyrics/getLyrics` carries the same value in `query`.
 - It is absent for a song's first lookup, for a song the engine has no lyrics for, and for a song whose language the engine hasn't recorded.
 - `cmn` and `yue` can be put into `Item.language` as they are ([section 8.2](#82-item)); `nan` put there counts as not given. The engine doesn't use `query.language` in its checks.
+
+When `isrc` is present:
+
+- The engine has two origins for it: the ISRC the player in use reports for the song, and, in a task the engine starts for a source whose manifest says `"isrcLookup": true`, the ISRC it learned from another source's result earlier in the same lookup. It needs no declaration. A value that isn't shaped like an ISRC, or that looks like a placeholder, isn't sent.
+- The extra task for `isrcLookup` is started only when the source returned nothing usable in the earlier tasks of the lookup. It comes without `externalIds`.
+- When it is sent, every `lyrics/search` of the task and every `lyrics/getLyrics` carries the same value in `query`.
+- An item whose `isrc` equals it (compared without hyphens and case) passes the engine's checks as the same recording: title, artist and version aren't compared, language and duration still are. `host/match` judges the same way.
+- The `plugin-test` command sends the ISRC given on its command line.
 
 When `externalIds` is present:
 
@@ -571,7 +579,7 @@ How searching again with another spelling looks on the wire:
 | `artist` | string | yes | May be an empty string |
 | `album` | string | no | |
 | `durationSecs` | number | no | Greater than 0 |
-| `isrc` | string | no | |
+| `isrc` | string | no | The track's ISRC. When it equals `query.isrc`, the item is accepted as the same recording ([section 8.1](#81-query)) |
 | `language` | string | no | BCP 47. The engine uses it only to tell the Mandarin and Cantonese versions of a song apart: `cmn`, `zh-cmn` and `zh-Hans` count as Mandarin, `yue` and `zh-yue` as Cantonese, and every other value as not given |
 | `hasSynced` | boolean | no | Set when the search response already says whether the track has synced lyrics |
 | `lyrics` | `LyricsResult` | no | Set when the search result already carries the lyrics. The engine then doesn't call `getLyrics` for this item |
@@ -975,7 +983,7 @@ When an engine is under test, the wire script alone isn't enough: something has 
 | `do` | What it does |
 |---|---|
 | `start` | Starts (connects to) the plugin-host, performs the handshake and loads the script of the `fixture`. Always the first entry |
-| `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `externalIds` (the identifiers the engine knows at this point), `rewritten` (`true` when the task looks the song up under a rewritten title or artist), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
+| `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `isrc` (the ISRC the engine knows at this point), `externalIds` (the identifiers the engine knows at this point), `rewritten` (`true` when the task looks the song up under a rewritten title or artist), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
 | `cancel` | Cancels `task` |
 | `releaseHttp` | Releases the fake upstream response held under `gate` |
 | `stop` | Stops using the source: `shutdown` and `exit` |
@@ -1034,12 +1042,12 @@ How many cases list each method in `covers`, by category. This table and the cas
 |---|---|---|
 | `initialize` | 16 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 2 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 119 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 17, correction 8, compat 2, runtime 8 |
+| `lyrics/search` | 124 | lifecycle 6, lyrics 22, errors 14, badresult 6, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 22, correction 8, compat 2, runtime 8 |
 | `lyrics/getLyrics` | 21 | lifecycle 1, load 1, lyrics 13, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
 | `$/cancelRequest` | 12 | lifecycle 1, cancel 10, compat 1 |
-| `host/fetch` | 88 | lifecycle 3, lyrics 22, errors 8, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 8, correction 7, compat 1 |
+| `host/fetch` | 90 | lifecycle 3, lyrics 22, errors 8, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
 | `host/match` | 4 | hostapi 3, malformed 1 |
 | `host/storage.get` | 1 | hostapi 1 |
 | `host/storage.set` | 3 | hostapi 2, malformed 1 |
@@ -1237,6 +1245,11 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `requery-external-ids-queue` | engine | `lyrics/search` |
 | `requery-host-driven-all-attempts` | both | `lyrics/search`, `host/fetch` |
 | `requery-host-driven-second-attempt` | both | `lyrics/search`, `host/fetch` |
+| `requery-isrc-known` | both | `lyrics/search` |
+| `requery-isrc-malformed-dropped` | engine | `lyrics/search` |
+| `requery-isrc-other-recording-gated` | both | `lyrics/search`, `host/fetch` |
+| `requery-isrc-same-recording-accepted` | both | `lyrics/search`, `host/fetch` |
+| `requery-isrc-unknown` | both | `lyrics/search` |
 | `requery-no-requery-after-failure` | engine | `lyrics/search`, `host/fetch` |
 | `requery-rate-limited-retry-same-attempt` | engine | `lyrics/search`, `host/fetch` |
 | `requery-self-single-attempt` | engine | `lyrics/search`, `host/fetch` |

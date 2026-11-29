@@ -14,9 +14,9 @@ import (
 // `lyrimuse-engine plugin-test <文件或已装的插件 id> --batch <jsonl>`:拿一批歌把一个歌词源插件挨个问一遍、出统计,给插件
 // 作者量覆盖面用。<jsonl> 每行一首,字段跟单首输出里的 track 一样:
 //
-//	{"title":"…","artist":"…","album":"…","durationSecs":215,"externalIds":{"appleMusic":"…"}}
+//	{"title":"…","artist":"…","album":"…","durationSecs":215,"isrc":"…","externalIds":{"appleMusic":"…"}}
 //
-// 只有 title 必填,空行跳过。认不得的字段、空的 title、负的时长、认不得的曲目编号键都算这一行写错了:整批不跑,报出是
+// 只有 title 必填,空行跳过。认不得的字段、空的 title、负的时长、不合规的 ISRC、认不得的曲目编号键都算这一行写错了:整批不跑,报出是
 // 哪一行(写错的字段要是悄悄不算数,量出来的就不是作者以为的那批歌)。
 //
 //   - 跟单首的 plugin-test 是同一套(pluginTestRun):拉一个 plugin-host 挨个问,每一首走的就是那条两段式流程,白名单、
@@ -165,6 +165,8 @@ func pluginBatchTrackProblem(track pluginTestTrack) string {
 		return "title is required"
 	case track.DurationSecs < 0:
 		return "durationSecs must not be negative"
+	case track.ISRC != "" && normalizeISRC(track.ISRC) == "":
+		return "isrc is not a valid ISRC"
 	}
 	for key, id := range track.ExternalIDs {
 		if !slices.Contains(pluginExternalIDKeys, key) {

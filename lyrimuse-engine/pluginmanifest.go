@@ -68,6 +68,7 @@ const (
 	pluginManifestRuleProvides         = "provides"           // provides 缺了、是空的,或者有不认识的取值
 	pluginManifestRuleRounds           = "rounds"             // rounds 不是 all / onDemand
 	pluginManifestRuleRequery          = "requery"            // requery 不是 host / self
+	pluginManifestRuleISRCLookup       = "isrc_lookup"        // isrcLookup 不是布尔值
 	pluginManifestRuleExternalIDs      = "external_ids"       // externalIds 不是字符串数组
 	pluginManifestRuleLimits           = "limits"             // limits 的某一项类型不对或超出许声明的范围
 	pluginManifestRuleProbe            = "probe"              // probe 缺 title / artist,或者类型不对
@@ -112,7 +113,7 @@ var pluginExternalIDKeys = []string{"appleMusic", "spotify", "youtube", "netease
 // pluginManifestFields:这一版认的清单字段。
 var pluginManifestFields = []string{
 	"id", "name", "version", "apiVersion", "minLyrimuse", "author", "homepage", "description", "hosts", "provides",
-	"rounds", "requery", "externalIds", "limits", "probe", "updateURL",
+	"rounds", "requery", "isrcLookup", "externalIds", "limits", "probe", "updateURL",
 }
 
 var (
@@ -151,6 +152,8 @@ type pluginManifest struct {
 	OnDemand bool
 	// SelfRequery:requery 是 self(引擎每轮只调一次 search,不换写法)。
 	SelfRequery bool
+	// ISRCLookup:isrcLookup 是 true(它会按 query.isrc 直接找这条录音,参加按 ISRC 补取那一轮)。
+	ISRCLookup bool
 	// ExternalIDs:它声明要用的平台曲目编号的键,只留引擎认识的。
 	ExternalIDs []string
 	Limits      pluginLimits
@@ -372,6 +375,9 @@ func (v *pluginManifestValidator) modes(m *pluginManifest) *pluginManifestError 
 		return &pluginManifestError{pluginManifestRuleRequery, "requery", `requery must be "host" or "self"`}
 	}
 	m.OnDemand, m.SelfRequery = rounds == "onDemand", requery == "self"
+	if v.has("isrcLookup") && json.Unmarshal(v.fields["isrcLookup"], &m.ISRCLookup) != nil {
+		return &pluginManifestError{pluginManifestRuleISRCLookup, "isrcLookup", "isrcLookup must be true or false"}
+	}
 	return nil
 }
 
@@ -663,7 +669,8 @@ func (rs pluginHostRules) match(u *url.URL) (pluginHostRule, bool) {
 }
 
 // descriptor 生成这个插件运行时登记用的描述符。取值都落在登记校验(admitDynamicLyricSource)许的范围里:联网源、
-// 不带特权位和任何函数字段、不带主机规则;名次填非 0 只表示参加,实际名次由登记表排到内置之后。
+// 不带特权位和任何函数字段、不带主机规则;名次填非 0 只表示参加,实际名次由登记表排到内置之后;清单声明了 isrcLookup
+// 的参加按 ISRC 补取那一轮(isrcLookupDirect),它报的 ISRC 照旧不记。
 func (m *pluginManifest) descriptor() *ProviderDescriptor {
 	d := &ProviderDescriptor{
 		Name: m.sourceName(), Kind: providerKindNetwork, Rounds: roundsAll,
@@ -681,6 +688,9 @@ func (m *pluginManifest) descriptor() *ProviderDescriptor {
 	}
 	if m.OnDemand {
 		d.Rounds = roundsOnDemand
+	}
+	if m.ISRCLookup {
+		d.ISRCLookup = isrcLookupDirect
 	}
 	if m.Probe != nil {
 		d.Probe = &ProbeTrack{Artist: m.Probe.Artist, Title: m.Probe.Title}

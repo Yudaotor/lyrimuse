@@ -79,6 +79,9 @@ type twoStageTrack struct {
 	DurationSecs         float64
 	// Language:闸拿来跟条目比的语种(songLanguageMandarin / songLanguageCantonese),空 = 不比。baseQuery 不填它。
 	Language string
+	// ISRC:引擎为这一轮知道的这条录音的 ISRC(normalizeISRC 过的写法),不知道为空。条目报的 ISRC 跟它相同时,闸不再比
+	// 歌名、歌手、版本。
+	ISRC string
 }
 
 // TrackItem 是后端搜出来的一条。
@@ -137,6 +140,8 @@ type TwoStageQuery struct {
 	Attempt                   SearchAttempt
 	// ExternalIDs:播放器报的平台曲目编号,只有来源声明过、引擎又知道的键;没有时为 nil。
 	ExternalIDs map[string]string
+	// ISRC:引擎为这一轮知道的这条录音的 ISRC(twoStageRoundISRC),不知道为空。
+	ISRC string
 	// Language:这一轮开查时引擎已经知道的语种(knownSongLanguageFrom:songLanguageMandarin / songLanguageCantonese /
 	// songLanguageHokkien),不知道为空。只交给后端看。
 	Language                      string
@@ -283,16 +288,21 @@ type twoStageAttemptTrace struct {
 // twoStageGate 判一条搜索结果是不是本地这首:歌名、歌手(对不上时退到「同名、专辑对得上、时长吻合」的三角验证)、版本、
 // 语种、时长,按这个先后,卡在哪一道就交哪一道。适配器对搜索结果过闸、后端回答「哪些条目能过闸」的提问,都只许调
 // 这一个入口,参数是同一个 local:后端问到的结论不能比最后过闸时宽。
+//
+// 引擎知道这条录音的 ISRC(local.ISRC)、条目报的又是同一个时,歌名、歌手、版本三道不比:同一条录音在对方曲库里登记的
+// 可能是另一种文字的写法。语种和时长照比,时长是 ISRC 本身不对时剩下的一道。见 09 章决策 489。
 func twoStageGate(local twoStageTrack, item TrackItem) (accepted bool, reason string) {
-	if !lyricTitleAccepted(item.Title, local.Title) {
-		return false, gateReasonTitle
-	}
-	if !lyricSourceArtistMatches(item.Artist, local.Artist) &&
-		!lyricRecordingTriangleMatchesGuarded(item.Title, item.Album, item.Artist, item.DurationSecs, local.Title, local.Album, local.Artist, local.DurationSecs) {
-		return false, gateReasonArtist
-	}
-	if versionTagsRejected(local.Title, local.Album, local.DurationSecs, item.Title, item.Album, item.DurationSecs) {
-		return false, gateReasonVersion
+	if !twoStageSameRecording(local, item) {
+		if !lyricTitleAccepted(item.Title, local.Title) {
+			return false, gateReasonTitle
+		}
+		if !lyricSourceArtistMatches(item.Artist, local.Artist) &&
+			!lyricRecordingTriangleMatchesGuarded(item.Title, item.Album, item.Artist, item.DurationSecs, local.Title, local.Album, local.Artist, local.DurationSecs) {
+			return false, gateReasonArtist
+		}
+		if versionTagsRejected(local.Title, local.Album, local.DurationSecs, item.Title, item.Album, item.DurationSecs) {
+			return false, gateReasonVersion
+		}
 	}
 	if local.Language != "" && item.Language != "" && local.Language != item.Language {
 		return false, gateReasonLanguage
@@ -304,6 +314,18 @@ func twoStageGate(local twoStageTrack, item TrackItem) (accepted bool, reason st
 		}
 	}
 	return true, ""
+}
+
+// twoStageSameRecording:引擎知道这条录音的 ISRC,条目报的是同一个。
+func twoStageSameRecording(local twoStageTrack, item TrackItem) bool {
+	return local.ISRC != "" && normalizeISRC(item.ISRC) == local.ISRC
+}
+
+// twoStageRoundISRC:引擎为这一轮知道的这条录音的 ISRC:播放器报的(按播放器原样标签查,别的歌那一轮没有),其次是按
+// ISRC 补取那一轮挂在 ctx 上的。读法同内置来源(lyricSourceISRC);形状不对、占位符样式的不算。要读播放器的本机缓存,
+// 调用方不能持着 enrichMu。
+func twoStageRoundISRC(ctx context.Context, q ProviderQuery) string {
+	return normalizeISRC(lyricSourceISRC(ctx, q.Artist, q.Title, q.Album))
 }
 
 // twoStageSlots:一个来源同时最多两个任务,其中一个只给前台(正在放的、手动搜索),后台只能用另一个。
@@ -629,6 +651,8 @@ func (p *twoStageProvider) baseQuery(ctx context.Context, q ProviderQuery, env R
 	// 已知的语种只放进查询,别填进 local.Language:条目里记的可能是台语,或者平台标错的国语,拿去过闸会把对的条目挡掉。
 	// 语种版本的判决在排序里做(applyLanguageVersionVerdicts)。见 09 章决策 475。
 	base.Language = knownSongLanguageFrom(ctx)
+	base.ISRC = twoStageRoundISRC(ctx, q)
+	local.ISRC = base.ISRC
 	if p.cfg.UILanguage != nil {
 		base.UILanguage = p.cfg.UILanguage()
 	}

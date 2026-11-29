@@ -2144,7 +2144,7 @@
 "查询 %d 组" = "%d grupos de consultas";
 "查询 %d 组#one" = "%d grupo de consultas";
 "查询中" = "Buscando";
-"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Ao buscar letras, o título, o artista, o álbum e a duração da música, além das informações de idioma, serão enviados aos hosts acima";
+"查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机" = "Ao buscar letras, o título, o artista, o álbum, a duração e o ISRC da música, além das informações de idioma, serão enviados aos hosts acima";
 "查询词：%@" = "Consulta: %@";
 "查询超时（%@ 秒）" = "A consulta expirou (%@ s)";
 "标为纯音乐" = "Marcar como instrumental";

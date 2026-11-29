@@ -2144,7 +2144,7 @@
 "查询 %d 组" = "%d jeux de requêtes";
 "查询 %d 组#one" = "%d jeu de requêtes";
 "查询中" = "Recherche";
-"查询歌词时，歌曲的名称、歌手、专辑、时长及语言信息将发送至以上主机" = "Lors de la recherche de paroles, le titre, l’artiste, l’album et la durée du morceau, ainsi que les informations de langue, seront envoyés aux hôtes ci-dessus";
+"查询歌词时，歌曲的名称、歌手、专辑、时长、ISRC 及语言信息将发送至以上主机" = "Lors de la recherche de paroles, le titre, l’artiste, l’album, la durée et l’ISRC du morceau, ainsi que les informations de langue, seront envoyés aux hôtes ci-dessus";
 "查询词：%@" = "Requête : %@";
 "查询超时（%@ 秒）" = "Délai de recherche dépassé (%@ s)";
 "标为纯音乐" = "Marquer comme instrumental";
