@@ -304,6 +304,8 @@ private func lyricPluginEnableLimit() {
                 "详情面板: 确认过的其他来源的 ID 单列一行")
     expectEqual(sourceHas(page, "Text(verbatim: detail) .font(.system(size: 11)) .foregroundStyle(.secondary) .fixedSize(horizontal: false, vertical: true)"), true,
                 "信息表: 键的那一行放不下时折行,不截断(用户要确认的内容)")
+    expectEqual(sourceHas(page, ".fixedSize(horizontal: false, vertical: true) } } .frame(maxWidth: .infinity, alignment: .leading)"), true,
+                "信息表: 第二列占满剩下的宽度,有折行的行不把整列挤窄")
     expectEqual(sourceHas(page, ".toggleStyle(.checkbox) .font(.system(size: 12, weight: .medium)) .fixedSize(horizontal: false, vertical: true)"), true,
                 "添加面板: 勾选那一行放不下时折行,不截断")
     let peerIDRow = sourceBody("static func peerIDRow(_ keys: [String]?) -> Row? {", in: page)
