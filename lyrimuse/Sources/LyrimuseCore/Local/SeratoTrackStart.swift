@@ -288,8 +288,9 @@ public enum SeratoTrackStart {
 
     // MARK: 流媒体曲目按播放的时刻
 
-    /// 流媒体曲目同一首写元数据的行:音频下完连写两行(相隔不到 1 毫秒)、按播放一行、按播放后 1～6 秒再一行;库里曲目的
-    /// `time_modified` 和播放计数记的是按播放后那一行(或再晚一秒),不周期改写。两行隔得比这还近算下完那一对。
+    /// 流媒体曲目同一首写元数据的行:音频下完连写两行(相隔不到 1 毫秒);分析完一行(载入时没分析过的才有);按播放一行。
+    /// 分析可能在按播放之前完成,也可能在之后;曲目的 `time_modified` 记的是后写的那一行那一秒(或再晚一秒),不周期改写。
+    /// 两行隔得比这还近算下完那一对。
     public static let streamPairGap: TimeInterval = 0.01
 
     /// 按播放那一行最多比开播时读到的曲目改写时刻早这么多秒。
@@ -299,20 +300,25 @@ public enum SeratoTrackStart {
     public static let streamPressLogLag: TimeInterval = 0
 
     /// 流媒体曲目这一条按播放的时刻:这首写元数据的行里去掉下完那一对,落在加载之后、第一次读到开播之前、
-    /// 曲目改写时刻往前 `streamPressLead` 到那一秒之内的,取最早的那行(之后那行是按播放后再写的那次)。不看前一次读:
-    /// 播放计数比按播放晚好几秒才写,按播放之后读到没开播是常事。没有对得上的为 nil。纯函数,selftest 覆盖。见 02 章决策 310。
+    /// 曲目改写时刻往前 `streamPressLead` 到那一秒之内。
+    /// - 看到了翻转(`lastSeenUnplayed` 非 nil):不早于前一次读 1 秒,取最早的(之后那行是按播放后才分析完的那次)。
+    /// - 没看到翻转:取最晚的。分不出另一行是按播放之前还是之后分析完的,取最早的会认成分析那行、早出整段等待;
+    ///   取最晚的最多晚到分析写完那一刻,歌词不会早于出声。
+    /// 没有对得上的为 nil。纯函数,selftest 覆盖。见 02 章决策 310。
     public static func streamPressTime(writes: [(path: String, at: Date)], stream: String, loadTime: Int64,
-                                       firstSeenPlayed: Date, modifiedAtPlay: Int64?) -> Date? {
+                                       lastSeenUnplayed: Date?, firstSeenPlayed: Date, modifiedAtPlay: Int64?) -> Date? {
         guard let modifiedAtPlay else { return nil }
         let load = Date(timeIntervalSince1970: TimeInterval(loadTime))
         let lines = writes.filter { $0.path == stream && $0.at >= load }.map(\.at).sorted()
-        let earliest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay) - streamPressLead)
+        var earliest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay) - streamPressLead)
+        if let lastSeenUnplayed { earliest = max(earliest, lastSeenUnplayed.addingTimeInterval(-1)) }
         let latest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay + 1))
-        return lines.indices.first { i in
+        let picked = lines.indices.filter { i in
             let at = lines[i]
             let paired = (i > 0 && at.timeIntervalSince(lines[i - 1]) < streamPairGap)
                 || (i + 1 < lines.count && lines[i + 1].timeIntervalSince(at) < streamPairGap)
             return !paired && at >= earliest && at < latest && at <= firstSeenPlayed
         }.map { lines[$0] }
+        return lastSeenUnplayed == nil ? picked.last : picked.first
     }
 }

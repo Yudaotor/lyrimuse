@@ -788,7 +788,7 @@ func runSeratoTests() {
         expectEqual(S.currentAppleMusicCatalogID(artist: "蛋堡", title: "别的歌"), nil, "Serato 流媒体: 别的歌不给目录 id")
     }
 
-    // ---- 流媒体曲目按播放的时刻:真机 11-29 三首 Apple Music 流媒体的运行日志(北京时间)与库里的改写时刻 ----
+    // ---- 流媒体曲目按播放的时刻:真机 11-29 四首 Apple Music 流媒体的运行日志(北京时间)与库里的改写时刻 ----
     do {
         typealias T = SeratoTrackStart
         let shanghai = TimeZone(identifier: "Asia/Shanghai")!
@@ -805,71 +805,112 @@ func runSeratoTests() {
         ].map { T.metadataWrite(line: $0[...], timeZone: shanghai) == nil }, [true, true, true, true],
                     "Serato 日志: 载入时的那种、别的 scheme、拆不出服务和 id、file:// 后面是空的都不认")
 
-        // 三首:载入(start_time)、音频下完连写两行、按播放一行(遥控推来的起播 13:48:37.045 前后,只晚约 30 毫秒)、
-        // 按播放后再一行(隔 2.0 / 0.95 / 6.0 秒),曲目 time_modified 记的是后那行那一秒或晚一秒。
+        // 四首:载入(start_time)、音频下完连写两行、分析完一行、按播放一行(《遇见》遥控推来的起播 13:48:37.045 前后、
+        // 《We Are Never Ever…》15:26:13.166,按播放那一行都只晚约 30 毫秒)。前三首按播放之后才分析完(隔 2.0 / 0.95 / 6.0 秒),
+        // 第四首载入 5 秒后就分析完、11 秒后才按播放;曲目 time_modified 记的是后写的那一行那一秒或晚一秒。
         func at(_ epoch: Double) -> Date { Date(timeIntervalSince1970: epoch) }
-        struct Play { var stream: String; var load: Int64; var lines: [Double]; var press: Double; var modified: Int64 }
+        struct Play { var stream: String; var load: Int64; var lines: [Double]; var press: Double; var analysed: Double; var modified: Int64 }
         let plays = [
             Play(stream: stream, load: 1_795_931_306, lines: [1_795_931_311.207500, 1_795_931_311.207631, 1_795_931_317.073728,
-                                                             1_795_931_319.107654], press: 1_795_931_317.073728, modified: 1_795_931_319),
+                                                             1_795_931_319.107654],
+                 press: 1_795_931_317.073728, analysed: 1_795_931_319.107654, modified: 1_795_931_319),
             Play(stream: "streaming://apple_music/677031526", load: 1_795_932_645,
                  lines: [1_795_932_647.911415, 1_795_932_647.911578, 1_795_932_656.061067, 1_795_932_657.011432],
-                 press: 1_795_932_656.061067, modified: 1_795_932_657),
+                 press: 1_795_932_656.061067, analysed: 1_795_932_657.011432, modified: 1_795_932_657),
             Play(stream: "streaming://apple_music/1448339516", load: 1_795_932_806,
                  lines: [1_795_932_811.424363, 1_795_932_811.424549, 1_795_932_816.991217, 1_795_932_823.007513],
-                 press: 1_795_932_816.991217, modified: 1_795_932_824),
+                 press: 1_795_932_816.991217, analysed: 1_795_932_823.007513, modified: 1_795_932_824),
+            Play(stream: "streaming://apple_music/1440935564", load: 1_795_937_154,
+                 lines: [1_795_937_156.945392, 1_795_937_156.945521, 1_795_937_162.044900, 1_795_937_173.195370],
+                 press: 1_795_937_173.195370, analysed: 1_795_937_162.044900, modified: 1_795_937_173),
         ]
         let allWrites = plays.flatMap { play in play.lines.map { (path: play.stream, at: at($0)) } }
-        expectEqual(plays.map { play in
-            T.streamPressTime(writes: allWrites, stream: play.stream, loadTime: play.load,
-                              firstSeenPlayed: at(Double(play.modified) + 3), modifiedAtPlay: play.modified)
-        }, plays.map { at($0.press) }, "Serato 流媒体按播放: 三首都挑中按播放那一行(去掉下完那一对,取最早的)")
-        let first = plays[0]
-        expectEqual(T.pressTime(writes: allWrites, path: first.stream, loadTime: first.load, lastSeenUnplayed: nil,
-                                firstSeenPlayed: at(1_795_931_322), modifiedAtPlay: first.modified), at(1_795_931_319.107654),
-                    "Serato 流媒体按播放: 本地文件那套取法会挑成按播放后再写的那行(晚 2 秒),所以流媒体另取")
-        func press(_ lines: [Double], stream other: String? = nil, load: Int64? = nil, played: Double = 1_795_931_322,
-                   modified: Int64?? = .none) -> Date? {
-            T.streamPressTime(writes: lines.map { (path: first.stream, at: at($0)) }, stream: other ?? first.stream,
-                              loadTime: load ?? first.load, firstSeenPlayed: at(played), modifiedAtPlay: modified ?? first.modified)
+        func pick(_ play: Play, unplayed: Date?) -> Date? {
+            T.streamPressTime(writes: allWrites, stream: play.stream, loadTime: play.load, lastSeenUnplayed: unplayed,
+                              firstSeenPlayed: at(max(play.press, play.analysed) + 0.5), modifiedAtPlay: play.modified)
         }
-        expectEqual(press(Array(first.lines.prefix(3))), at(first.press), "Serato 流媒体按播放: 按播放后那行还没落盘也认得出")
+        expectEqual(plays.map { pick($0, unplayed: at($0.press - 1)) }, plays.map { at($0.press) },
+                    "Serato 流媒体按播放: 看到翻转时四首都挑中按播放那一行(去掉下完那一对,先分析完的那行早于前一次读,取最早的)")
+        expectEqual(plays.map { pick($0, unplayed: nil) }, plays.map { at(max($0.press, $0.analysed)) },
+                    "Serato 流媒体按播放: 没看到翻转时取最晚的:先分析完的挑中按播放那一行,按播放后才分析完的晚到分析那一刻、不会早")
+        let first = plays[0]
+        expectEqual(T.pressTime(writes: allWrites, path: first.stream, loadTime: first.load, lastSeenUnplayed: at(first.press - 1),
+                                firstSeenPlayed: at(1_795_931_322), modifiedAtPlay: first.modified), at(first.analysed),
+                    "Serato 流媒体按播放: 本地文件那套取法看到翻转也挑成分析那行(晚 2 秒),所以流媒体另取")
+        func press(_ lines: [Double], stream other: String? = nil, load: Int64? = nil, unplayed: Double? = 1_795_931_316.5,
+                   played: Double = 1_795_931_322, modified: Int64?? = .none) -> Date? {
+            T.streamPressTime(writes: lines.map { (path: first.stream, at: at($0)) }, stream: other ?? first.stream,
+                              loadTime: load ?? first.load, lastSeenUnplayed: unplayed.map(at), firstSeenPlayed: at(played),
+                              modifiedAtPlay: modified ?? first.modified)
+        }
+        expectEqual(press(Array(first.lines.prefix(3))), at(first.press), "Serato 流媒体按播放: 分析那行还没落盘也认得出")
+        expectEqual(press(first.lines, unplayed: 1_795_931_311), at(first.press),
+                    "Serato 流媒体按播放: 前一次读在音频下完之前,下完那一对不当按播放")
         expectEqual([press(Array(first.lines.prefix(2))), press(first.lines, stream: "streaming://apple_music/1"),
                      press(first.lines, modified: .some(nil)), press(first.lines, load: 1_795_931_318),
                      press(first.lines, played: 1_795_931_317), press(first.lines, modified: 1_795_931_340),
-                     press(first.lines, modified: 1_795_931_316)].map { $0.map { String(format: "%.3f", $0.timeIntervalSince1970) } },
-                    [nil, nil, nil, "1795931319.108", nil, nil, nil],
+                     press(first.lines, modified: 1_795_931_316), press(first.lines, unplayed: 1_795_931_318.5)]
+                        .map { $0.map { String(format: "%.3f", $0.timeIntervalSince1970) } },
+                    [nil, nil, nil, "1795931319.108", nil, nil, nil, "1795931319.108"],
                     "Serato 流媒体按播放: 只有下完那一对、别的曲目、查不到曲目、早于载入、晚于读到开播、早于改写时刻 15 秒以上、"
-                        + "晚于改写那一秒的都不认(载入晚于按播放时只剩后那行)")
+                        + "晚于改写那一秒的都不认;载入或前一次读晚于按播放时只剩分析那行")
         expectEqual(T.streamPressLogLag >= 0 && T.streamPressLogLag <= 0.03, true,
                     "Serato 流媒体按播放: 那一行只比起播晚约 30 毫秒,往前挪不超过它,多挪了歌词早于出声(02 章决策 310)")
 
-        // 读一次:拔掉遥控后退回历史库,《遇见》已放了 40 多秒,第一次读到开播时日志里三行都在。
+        // 读一次,两种退路:日志按真机写进 stream-DJ.INFO,库按每一拍的状态改。
         let log = dir.appendingPathComponent("stream-DJ.INFO").path
         let stamp = DateFormatter()
         stamp.locale = Locale(identifier: "en_US_POSIX")
         stamp.timeZone = .current
         stamp.dateFormat = "yyyyMMdd HH:mm:ss"
-        func logLine(_ epoch: Double, _ target: String) -> String {
-            let micros = Int((epoch - epoch.rounded(.down)) * 1_000_000 + 0.5)
-            return "I" + stamp.string(from: at(epoch)) + "." + String(format: "%06ld", micros) + " 90731840 :0" + marker + target + "\n"
+        func logLines(_ play: Play, _ epochs: [Double]) -> String {
+            epochs.map { epoch in
+                let micros = Int((epoch - epoch.rounded(.down)) * 1_000_000 + 0.5)
+                return "I" + stamp.string(from: at(epoch)) + "." + String(format: "%06ld", micros) + " 90731840 :0" + marker + play.stream + "\n"
+            }.joined()
         }
-        FileManager.default.createFile(atPath: log, contents: Data((first.lines.map { logLine($0, stream) }.joined()).utf8))
-        let path = makeDatabase("stream-press.sqlite", ddl: seratoFixtureDDL + seratoAssetDDL, rows: [
-            "INSERT INTO location (id, path) VALUES (4, NULL)",
-            "INSERT INTO connection (location_id, database_uri) VALUES (4, '/Users/me/Library/Application Support/Serato/Library/apple_music.sqlite')",
-            "INSERT INTO history_session (id, start_time, end_time) VALUES (8, \(first.load - 600), -1)",
-            "INSERT INTO asset (id, external_id, location_id, portable_id, file_name, type, format, name, artist, album, length_ms, "
-                + "third_party_type, dj_play_count, time_modified) VALUES (22716, 0, 4, '\(stream)', '\(stream)', "
-                + "'audio', '', '遇见', '蛋堡', '收敛水', 233000, 6, 1, \(first.modified))",
-            "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, "
-                + "location_id, portable_id, dj_play_count, asset_id) VALUES (9025, 8, '1', '遇见', '蛋堡', '收敛水', 233000, "
-                + "\(first.load), -1, 1, 4, '\(stream)', 0, 22716)",
-        ])
-        let readAt = 1_795_931_362.9
-        let read = S.read(now: at(readAt), databasePath: path, logPaths: { [log] }, remote: { .unavailable })
-        expectEqual(read.map { String(format: "%+.2f", readAt - ($0.elapsedTime ?? 0) - 1_795_931_317.045) }, "+0.03",
-                    "Serato 流媒体退路: 开播时刻取日志里按播放那一行,对遥控推来的起播只晚约 30 毫秒(取曲目改写时刻要晚 2.4 秒)")
+        func database(_ name: String, _ play: Play, entry: Int, asset: Int, count: Int, modified: Int64) -> String {
+            makeDatabase(name, ddl: seratoFixtureDDL + seratoAssetDDL, rows: [
+                "INSERT INTO location (id, path) VALUES (4, NULL)",
+                "INSERT INTO connection (location_id, database_uri) VALUES (4, '/Users/me/Library/Application Support/Serato/Library/apple_music.sqlite')",
+                "INSERT INTO history_session (id, start_time, end_time) VALUES (8, \(play.load - 600), -1)",
+                "INSERT INTO asset (id, external_id, location_id, portable_id, file_name, type, format, name, artist, album, length_ms, "
+                    + "third_party_type, dj_play_count, time_modified) VALUES (\(asset), 0, 4, '\(play.stream)', '\(play.stream)', "
+                    + "'audio', '', '曲', 'Lyrimuse测试 Serato', '专辑', 233000, 6, \(count), \(modified))",
+                "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, "
+                    + "location_id, portable_id, dj_play_count, asset_id) VALUES (\(entry), 8, '1', '曲', 'Lyrimuse测试 Serato', '专辑', "
+                    + "233000, \(play.load), -1, 1, 4, '\(play.stream)', 0, \(asset))",
+            ])
+        }
+        // 拔掉遥控后退回历史库(没看到翻转):《We Are Never Ever…》已放了 62 秒,日志里四行都在。
+        let fourth = plays[3]
+        FileManager.default.createFile(atPath: log, contents: Data(logLines(fourth, fourth.lines).utf8))
+        let knocked = database("stream-knockout.sqlite", fourth, entry: 9028, asset: 26954, count: 1, modified: fourth.modified)
+        let knockAt = 1_795_937_235.302
+        expectEqual(S.read(now: at(knockAt), databasePath: knocked, logPaths: { [log] }, remote: { .unavailable })
+                        .map { String(format: "%+.2f", knockAt - ($0.elapsedTime ?? 0) - 1_795_937_173.166) }, "+0.03",
+                    "Serato 流媒体退路(拔遥控): 开播时刻取按播放那一行,对遥控推来的起播晚约 30 毫秒(先分析完那行早 11 秒,不能取)")
+        // 一直读历史库(看到翻转):《踩.脚.踏.车》按播放档 2 秒一拍,按播放之前读到没开播;读到开播时分析那行也已落盘、
+        // 曲目改写成分析那一秒。
+        let second = plays[1]
+        let flipLog = dir.appendingPathComponent("stream-flip-DJ.INFO").path
+        FileManager.default.createFile(atPath: flipLog, contents: Data(logLines(second, Array(second.lines.prefix(2))).utf8))
+        let flipped = database("stream-flip.sqlite", second, entry: 9026, asset: 22717, count: 0, modified: second.load)
+        _ = S.read(now: at(1_795_932_655.5), databasePath: flipped, logPaths: { [flipLog] }, remote: { .unavailable })
+        var handle: OpaquePointer?
+        if sqlite3_open(flipped, &handle) == SQLITE_OK {
+            sqlite3_exec(handle, "UPDATE asset SET dj_play_count = 1, time_modified = \(second.modified) WHERE id = 22717", nil, nil, nil)
+            sqlite3_close(handle)
+        }
+        if let h = FileHandle(forWritingAtPath: flipLog) {
+            h.seekToEndOfFile()
+            h.write(Data(logLines(second, Array(second.lines.suffix(2))).utf8))
+            try? h.close()
+        }
+        let flipAt = 1_795_932_658.0
+        expectEqual(S.read(now: at(flipAt), databasePath: flipped, logPaths: { [flipLog] }, remote: { .unavailable })
+                        .map { String(format: "%+.2f", flipAt - ($0.elapsedTime ?? 0) - second.press) }, "+0.00",
+                    "Serato 流媒体退路(一直读库): 看到翻转,开播时刻取按播放那一行,不是之后分析完那行(晚 0.95 秒)")
     }
 
     // ---- 接线契约 ----

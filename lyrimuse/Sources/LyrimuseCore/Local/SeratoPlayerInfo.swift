@@ -360,8 +360,8 @@ public enum SeratoPlayerInfo {
                                                      firstSeenPlayed: mark.played, assetModified: entry.assetModified)
                 if entry.started, let played = mark.played, now.timeIntervalSince(played) <= SeratoTrackStart.pressLogWindow {
                     let loaded = Date(timeIntervalSince1970: TimeInterval(entry.startTime))
+                    let unplayed = mark.unplayed.flatMap { played.timeIntervalSince($0) <= flipObservationWindow ? $0 : nil }
                     if let path = entry.filePath {
-                        let unplayed = mark.unplayed.flatMap { played.timeIntervalSince($0) <= flipObservationWindow ? $0 : nil }
                         if let logged = SeratoTrackStart.pressTime(writes: writes, path: path, loadTime: entry.startTime,
                                                                    lastSeenUnplayed: unplayed, firstSeenPlayed: played,
                                                                    modifiedAtPlay: mark.modified) {
@@ -369,8 +369,8 @@ public enum SeratoPlayerInfo {
                         }
                     } else if SeratoStreaming.isStreaming(entry.portableID),
                               let logged = SeratoTrackStart.streamPressTime(writes: writes, stream: entry.portableID,
-                                                                            loadTime: entry.startTime, firstSeenPlayed: played,
-                                                                            modifiedAtPlay: mark.modified) {
+                                                                            loadTime: entry.startTime, lastSeenUnplayed: unplayed,
+                                                                            firstSeenPlayed: played, modifiedAtPlay: mark.modified) {
                         since = max(loaded, logged.addingTimeInterval(-SeratoTrackStart.streamPressLogLag))
                     }
                 }
