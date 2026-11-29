@@ -96,7 +96,7 @@ struct PlayerChoiceCard: View {
         case .mygoMusic: return L10n.t("开源的多音源音乐播放器")
         case .lxMusic: return L10n.t("开源的音乐播放器，曲库来自国内各大平台")
         case .weread: return L10n.t("腾讯旗下的读书和听书 App")
-        case .seratoDJ: return L10n.t("DJ 打碟软件，歌词跟着推上去的那一台")
+        case .seratoDJ: return L10n.t("专业 DJ 常用的打碟软件")
         case .auto: return nil
         }
     }

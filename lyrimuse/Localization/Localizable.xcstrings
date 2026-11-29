@@ -315075,103 +315075,103 @@
         }
       }
     },
-    "DJ 打碟软件，歌词跟着推上去的那一台" : {
+    "专业 DJ 常用的打碟软件" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ-Software; der Songtext folgt dem Deck, das gerade läuft"
+            "value" : "DJ-Software, die Profi-DJs häufig nutzen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ software; lyrics follow the deck that’s on air"
+            "value" : "DJ software widely used by professional DJs"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Software de DJ; la letra sigue al plato que está al aire"
+            "value" : "Software de DJ muy usado por DJs profesionales"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logiciel de DJ ; les paroles suivent la platine à l’antenne"
+            "value" : "Logiciel de DJ très utilisé par les DJ professionnels"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ सॉफ़्टवेयर; बोल उसी डेक के साथ चलते हैं जो अभी ऑन एयर है"
+            "value" : "पेशेवर DJ के बीच लोकप्रिय DJ सॉफ़्टवेयर"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Software per DJ; il testo segue il deck in onda"
+            "value" : "Software per DJ molto usato dai DJ professionisti"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJソフト。歌詞はフェーダーを上げているデッキに合わせて表示"
+            "value" : "プロのDJがよく使うDJソフト"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ 소프트웨어, 가사는 페이더를 올린 덱을 따라갑니다"
+            "value" : "프로 DJ가 즐겨 쓰는 DJ 소프트웨어"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Software de DJ; a letra acompanha o deck que está no ar"
+            "value" : "Software de DJ muito usado por DJs profissionais"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Программа для диджеев; текст следует за деком, который сейчас в эфире"
+            "value" : "Программа для диджеев, которой часто пользуются профессионалы"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ซอฟต์แวร์ดีเจ เนื้อเพลงตามเด็คที่กำลังออกเสียงอยู่"
+            "value" : "ซอฟต์แวร์ดีเจที่ดีเจมืออาชีพนิยมใช้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ yazılımı; şarkı sözleri yayındaki deck’i izler"
+            "value" : "Profesyonel DJ’lerin sık kullandığı DJ yazılımı"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Програма для діджеїв; текст іде за деком, що зараз в ефірі"
+            "value" : "Програма для діджеїв, якою часто користуються професіонали"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phần mềm DJ; lời bài hát theo deck đang phát ra loa"
+            "value" : "Phần mềm DJ được các DJ chuyên nghiệp dùng nhiều"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ 打碟软件，歌词跟着推上去的那一台"
+            "value" : "专业 DJ 常用的打碟软件"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "DJ 打碟軟體，歌詞跟著推上去的那一台"
+            "value" : "專業 DJ 常用的打碟軟體"
           }
         }
       }
