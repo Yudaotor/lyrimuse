@@ -324,6 +324,12 @@ enum DebugDeepLinks {
             let allowed = store.installed.contains { $0.id == id } && store.isShownOn(id) != on && (!on || store.canToggle(id))
             if allowed { store.toggle(id, on) }
             logger.notice("debug lyric plugin switch on=\(on, privacy: .public) changed=\(allowed, privacy: .public)")
+        case let .lyricPluginIndependent(id, on):
+            let store = LyricPluginStore.shared
+            store.refresh()
+            let allowed = store.installed.contains { $0.id == id } && store.isIndependent(id) != on
+            if allowed { store.setIndependent(id, on) }
+            logger.notice("debug lyric plugin independent on=\(on, privacy: .public) changed=\(allowed, privacy: .public)")
         case let .notchPreview(state):
             NotchCornerLive.shared.pinPreview(state == "expanded" ? .expanded : state == "collapsed" ? .collapsed : nil)
             logger.notice("debug notch preview state=\(state, privacy: .public)")

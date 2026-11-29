@@ -13,7 +13,11 @@ func (r *lyricProviderRegistry) lyricSourceStandsFor(source, current string) boo
 }
 
 // archivedSourceVouches:存档(判决留痕的互证名单)里的源名算不算一整家。存档比登记表活得久:插件卸掉之后它的源名不在登记表里,
-// 而没登记的名字算一整家,所以带插件前缀的一律不算。
+// 而没登记的名字算一整家,所以带插件前缀的要此刻登记着、又算一整家(用户声明成独立来源的)才算。
 func archivedSourceVouches(source string) bool {
-	return !strings.HasPrefix(source, pluginSourcePrefix) && lyricProviders().wholeSource(source)
+	reg := lyricProviders()
+	if strings.HasPrefix(source, pluginSourcePrefix) && reg.descriptor(source) == nil {
+		return false
+	}
+	return reg.wholeSource(source)
 }

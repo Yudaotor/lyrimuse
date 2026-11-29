@@ -1427,6 +1427,7 @@
 "开启「自动识别」时，将识别所有已知和已信任的播放器，上方的勾选暂不生效。如只需识别部分播放器，请取消勾选此项。" = "« Détection auto » reconnaît tous les lecteurs connus et de confiance : les cases ci-dessus sont sans effet pour l’instant. Décochez-la pour ne reconnaître que ceux que vous choisissez";
 "开启全部" = "Tout activer";
 "开启动态封面" = "Activer l’illustration animée";
+"开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" = "Une fois activée, cette source et les autres sources de paroles peuvent se confirmer mutuellement. Prévue pour une source qui fournit ses propres paroles au lieu de relayer celles d’une autre";
 "开启后所有听歌报告都会推到这里，之后可在「听歌报告」里按报告调整" = "Une fois activé, tous les bilans d’écoute sont envoyés ici ; ajustez par bilan sous « Bilans d’écoute »";
 "开启后播放过半即记录；Last.fm 官方规则不记录" = "Si activé, ces morceaux sont scrobblés à mi-lecture. Les règles officielles de Last.fm les ignorent";
 "开启后识别所有内置播放器和「其他 App」中的 App" = "Une fois activé, tous les lecteurs intégrés et les apps sous « Autres apps » sont détectés";
@@ -2533,6 +2534,7 @@
 "状态文字" = "Texte d’état";
 "状态未知" = "État inconnu";
 "独立匹配" = "Indépendante";
+"独立来源" = "Source indépendante";
 "现在" = "maintenant";
 "现场版场次不符" = "Enregistrement live d’un autre concert";
 "玻璃浓淡" = "Densité du verre";

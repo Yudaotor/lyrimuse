@@ -496,37 +496,48 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 	}
 }
 
-// lyricPluginSettings 是设置里跟歌词源插件有关的两样。
+// lyricPluginSettings 是设置里跟歌词源插件有关的几样。
 type lyricPluginSettings struct {
 	// Enabled:实验总开关。关着时引擎不读插件目录、不登记任何插件来源、不拉 plugin-host。
 	Enabled bool
 	// On:开着的插件 id。装了却不在里面的插件不加载。
 	On map[string]bool
+	// Independent:用户声明成「独立来源」的插件 id。在里面的登记时算一整家(dynamicSourceGrant),不在的照旧不算。
+	// 只有设置文件能写它:插件的清单、脚本、meta.json 里都没有对应的字段。见 09 章决策 490。
+	Independent map[string]bool
 }
 
 // equal:两份设置是不是同一个意思。
 func (s lyricPluginSettings) equal(other lyricPluginSettings) bool {
-	return s.Enabled == other.Enabled && maps.Equal(s.On, other.On)
+	return s.Enabled == other.Enabled && maps.Equal(s.On, other.On) && maps.Equal(s.Independent, other.Independent)
 }
 
-// resolveLyricPlugins 解 lyric_plugins 这一项。键缺失、不是对象、enabled 不是 true 都算总开关关着;plugins 里不是
-// 字符串的项丢掉。
+// resolveLyricPlugins 解 lyric_plugins 这一项。键缺失、不是对象、enabled 不是 true 都算总开关关着;plugins、independent
+// 里不是字符串的项丢掉。
 func resolveLyricPlugins(raw json.RawMessage) lyricPluginSettings {
 	var given struct {
-		Enabled *bool             `json:"enabled"`
-		Plugins []json.RawMessage `json:"plugins"`
+		Enabled     *bool             `json:"enabled"`
+		Plugins     []json.RawMessage `json:"plugins"`
+		Independent []json.RawMessage `json:"independent"`
 	}
 	if len(raw) == 0 || json.Unmarshal(raw, &given) != nil || given.Enabled == nil || !*given.Enabled {
 		return lyricPluginSettings{}
 	}
-	on := map[string]bool{}
-	for _, item := range given.Plugins {
-		var id string
-		if json.Unmarshal(item, &id) == nil && id != "" {
-			on[id] = true
+	ids := func(items []json.RawMessage) map[string]bool {
+		set := map[string]bool{}
+		for _, item := range items {
+			var id string
+			if json.Unmarshal(item, &id) == nil && id != "" {
+				set[id] = true
+			}
 		}
+		return set
 	}
-	return lyricPluginSettings{Enabled: true, On: on}
+	settings := lyricPluginSettings{Enabled: true, On: ids(given.Plugins)}
+	if independent := ids(given.Independent); len(independent) > 0 {
+		settings.Independent = independent
+	}
+	return settings
 }
 
 // 上送匹配档位(features().LastfmMatchMode)。字符串值跟 Swift 侧 LastfmMatchMode 的

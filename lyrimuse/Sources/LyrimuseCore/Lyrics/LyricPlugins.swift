@@ -41,9 +41,9 @@ public enum JSONValue: Codable, Equatable, Sendable {
     }
 }
 
-/// features 文件里的 `lyric_plugins`:`{"enabled": 总开关, "plugins": [开着的插件 id…]}`。引擎的解法(features.go
-/// resolveLyricPlugins):键缺失、不是对象、enabled 不是 true 都算关;plugins 里不是字符串的项丢掉。
-/// 整段原样保留,只改 enabled / plugins 两个子键;别的子键和写法不动。
+/// features 文件里的 `lyric_plugins`:`{"enabled": 总开关, "plugins": [开着的插件 id…], "independent": [独立来源的插件 id…]}`。
+/// 引擎的解法(features.go resolveLyricPlugins):键缺失、不是对象、enabled 不是 true 都算关;plugins、independent 里不是
+/// 字符串的项丢掉。整段原样保留,只改 enabled / plugins / independent 三个子键;别的子键和写法不动。
 public struct LyricPluginsSetting: Codable, Equatable, Sendable {
     public var raw: JSONValue
 
@@ -63,14 +63,7 @@ public struct LyricPluginsSetting: Codable, Equatable, Sendable {
 
     /// 开着的插件 id(plugins 里的非空字符串,保持原顺序、去重)。
     public var pluginIDs: [String] {
-        get {
-            guard case .array(let items)? = raw.objectValue?["plugins"] else { return [] }
-            var seen = Set<String>()
-            return items.compactMap { item in
-                guard case .string(let id) = item, !id.isEmpty, seen.insert(id).inserted else { return nil }
-                return id
-            }
-        }
+        get { idList("plugins") }
         set { setKey("plugins", .array(newValue.map(JSONValue.string))) }
     }
 
@@ -80,6 +73,39 @@ public struct LyricPluginsSetting: Codable, Equatable, Sendable {
         var ids = pluginIDs.filter { $0 != id }
         if on { ids.append(id) }
         pluginIDs = ids
+    }
+
+    /// 用户声明成「独立来源」的插件 id(independent 里的非空字符串,保持原顺序、去重)。跟开没开是两回事:停用、更新脚本
+    /// 都不动它,移除来源时才去掉。引擎只在这里读这份声明,脚本和清单写不了它。
+    public var independentIDs: [String] {
+        get { idList("independent") }
+        set {
+            // 一个都没有时不留空数组:没碰过这个开关的文件写回去跟原来一样。
+            if newValue.isEmpty { removeKey("independent") } else { setKey("independent", .array(newValue.map(JSONValue.string))) }
+        }
+    }
+
+    public func isIndependent(_ id: String) -> Bool { independentIDs.contains(id) }
+
+    public mutating func setIndependent(_ id: String, _ on: Bool) {
+        var ids = independentIDs.filter { $0 != id }
+        if on { ids.append(id) }
+        independentIDs = ids
+    }
+
+    private func idList(_ key: String) -> [String] {
+        guard case .array(let items)? = raw.objectValue?[key] else { return [] }
+        var seen = Set<String>()
+        return items.compactMap { item in
+            guard case .string(let id) = item, !id.isEmpty, seen.insert(id).inserted else { return nil }
+            return id
+        }
+    }
+
+    private mutating func removeKey(_ key: String) {
+        guard var object = raw.objectValue, object[key] != nil else { return }
+        object[key] = nil
+        raw = .object(object)
     }
 
     /// 不是对象时换成对象再写:引擎本来就把它当关着,改写前没有可保留的子键。

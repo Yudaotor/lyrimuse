@@ -1036,6 +1036,8 @@ struct LyricPluginDetailSheet: View {
         .padding(14)
         .settingsCardBackground(cornerRadius: 12, inSheet: true)
 
+        independentRow(plugin)
+
         LyricPluginTestSection(id: plugin.id)
 
         HStack {
@@ -1052,6 +1054,28 @@ struct LyricPluginDetailSheet: View {
                 .keyboardShortcut(.defaultAction)
         }
         .settingsGlassButtons(inSheet: true)
+    }
+
+    /// 「独立来源」:用户声明这个来源的歌词是它自己的。存在设置里(`lyric_plugins.independent`),脚本和清单改不了;
+    /// 停用着也能改,更新脚本后照旧。见 14 章决策 263。
+    private func independentRow(_ plugin: InstalledLyricPlugin) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L10n.t("独立来源"))
+                    .font(.system(size: 12.5, weight: .medium))
+                Text(L10n.t("开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Toggle(L10n.t("独立来源"), isOn: Binding(get: { store.isIndependent(plugin.id) }, set: { store.setIndependent(plugin.id, $0) }))
+                .labelsHidden()
+                .toggleStyle(.switch)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .settingsCardBackground(cornerRadius: 12, inSheet: true)
     }
 
     private func facts(_ plugin: InstalledLyricPlugin) -> [LyricPluginFacts.Row] {

@@ -504,6 +504,10 @@ func runDeepLinkTests() {
                     .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: false)), "debug: 停用某个来源")
         expectEqual(link("lyrimuse://debug/lyric-plugin-switch?id=com.example.lyrics"), nil, "debug: 来源开关不带值不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-switch?id=Not%20An%20Id&on=1"), nil, "debug: 来源开关的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=com.example.lyrics&on=1"),
+                    .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: true)), "debug: 把某个来源声明成独立来源")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=com.example.lyrics"), nil, "debug: 独立来源开关不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=Not%20An%20Id&on=0"), nil, "debug: 独立来源开关的插件 id 不合规不认")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=converting&format=qrc&done=30&total=100"),
                     .debug(.wordFormatSwitch(state: "converting", format: "qrc", done: 30, total: 100)), "debug: 逐字格式切换摆到改存中")
         expectEqual(link("lyrimuse://debug/word-format-switch?state=backup&done=-3"),
@@ -1269,6 +1273,7 @@ func runDeepLinkTests() {
             .debug(.lyricPluginDelete(id: "com.example.lyrics", count: 0)), .debug(.lyricPluginDelete(id: "com.example.lyrics", count: nil)),
             .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: true)),
             .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: true)), .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: false)),
+            .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: true)), .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: false)),
             .debug(.wordFormatSwitch(state: "finished", format: "ttml", done: nil, total: 17564)),
             .debug(.wordFormatSwitch(state: "queued", format: nil, done: nil, total: nil)),
             .debug(.overlayLayout(width: 640, lineChange: true)),

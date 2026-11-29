@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"sync"
@@ -50,6 +51,8 @@ type pluginStatusEntry struct {
 	Detail string `json:"detail,omitempty"`
 	// Version:清单的 version,过了关才有。
 	Version string `json:"version,omitempty"`
+	// Independent:这一次登记时它带着用户的「独立来源」声明(算一整家),加载了才有。
+	Independent bool `json:"independent,omitempty"`
 	// Host:它的 plugin-host 进程,加载了才有。
 	Host *pluginStatusHost `json:"host,omitempty"`
 }
@@ -94,7 +97,7 @@ type lyricPluginManager struct {
 	settings func() lyricPluginSettings
 	hostPath func() (string, error)
 	launch   func(path string, stderrLine func(string)) (pluginHostHandle, error)
-	register func([]LyricProvider) error
+	register func([]LyricProvider, map[string]dynamicSourceGrant) error
 	logf     func(format string, args ...any)
 	// dirty:某个插件的进程状态变了,该重写状态文件。
 	dirty chan struct{}
@@ -112,6 +115,8 @@ type lyricPluginManager struct {
 	// loaded:登记着的插件,键是插件 id;registered:这一层往登记表里放过东西(撤的时候才需要动登记表)。
 	loaded     map[string]*loadedPlugin
 	registered bool
+	// grants:上一次登记时交的用户声明(键是源名),只含带声明的来源。声明变了要重新登记,插件本身不用换。
+	grants map[string]dynamicSourceGrant
 	// scanned / known:最近一遍扫目录的结果,按目录名排的和按目录名查的。
 	scanned []*installedPlugin
 	known   map[string]*installedPlugin
@@ -128,7 +133,7 @@ func newLyricPluginManager(dir, statusPath, healthPath string) *lyricPluginManag
 		settings: func() lyricPluginSettings { return features().LyricPlugins },
 		hostPath: func() (string, error) { return pluginHostExecutablePath() },
 		launch:   launchPluginHost,
-		register: setDynamicLyricProviders,
+		register: setDynamicLyricProvidersWith,
 		logf:     log.Printf,
 		dirty:    make(chan struct{}, 1),
 		observe:  true,
@@ -169,14 +174,14 @@ func (m *lyricPluginManager) reconcile() {
 			m.logf("lyrics: plugins are unavailable: %v", err)
 		}
 		m.scanned, m.known = nil, nil
-		m.applyLocked("")
+		m.applyLocked("", nil)
 		m.publishStatusLocked()
 		return
 	}
 	m.hostMissing = false
 	previous := m.known
 	m.scanned = scanInstalledPlugins(m.dir, settings.On, previous, m.health)
-	m.applyLocked(hostPath)
+	m.applyLocked(hostPath, settings.Independent)
 	m.known = make(map[string]*installedPlugin, len(m.scanned))
 	for _, p := range m.scanned {
 		m.known[p.Dir] = p
@@ -193,10 +198,13 @@ func (m *lyricPluginManager) reconcile() {
 
 // applyLocked 把登记的那一组换成 m.scanned 里许加载的:内容没变的沿用原来那一份(连同它的进程),变了的另建;登记表
 // 没收的那一个标成 rejected 再试。换完之后把用不上的收掉:不再登记的连同它名下的出站状态一起清,换了内容的只收进程。
-func (m *lyricPluginManager) applyLocked(hostPath string) {
+// independent 是用户声明成独立来源的插件 id(设置里的那一份):只有许加载的那几个带得上,声明变了、插件没变时只重新登记。
+func (m *lyricPluginManager) applyLocked(hostPath string, independent map[string]bool) {
 	var next map[string]*loadedPlugin
+	var grants map[string]dynamicSourceGrant
 	for {
 		next = map[string]*loadedPlugin{}
+		grants = map[string]dynamicSourceGrant{}
 		var providers []LyricProvider
 		for _, p := range m.scanned {
 			if !p.loadable() {
@@ -208,13 +216,22 @@ func (m *lyricPluginManager) applyLocked(hostPath string) {
 			}
 			next[p.Dir] = plugin
 			providers = append(providers, plugin.provider)
+			if independent[p.Dir] {
+				grants[plugin.source] = dynamicSourceGrant{Independent: true}
+			}
 		}
-		if samePlugins(next, m.loaded) {
+		if samePlugins(next, m.loaded) && maps.Equal(grants, m.grants) {
 			return
 		}
-		err := m.register(providers)
+		err := m.register(providers, grants)
 		if err == nil {
 			m.registered = len(providers) > 0
+			for _, plugin := range next {
+				if now, before := grants[plugin.source].Independent, m.grants[plugin.source].Independent; now != before {
+					m.logf("lyrics: %s declared independent by the user: %t", plugin.source, now)
+				}
+			}
+			m.grants = grants
 			break
 		}
 		var rejected *dynamicSourceError
@@ -315,7 +332,7 @@ func forgetPluginSourceState(source string) (budgetFileRewritten bool) {
 // 名下的出站状态一起清;引擎自己要退出时不清:额度文件是几个引擎进程共用的。
 func (m *lyricPluginManager) shutDownLocked(forget bool) {
 	if m.registered {
-		if err := m.register(nil); err != nil {
+		if err := m.register(nil, nil); err != nil {
 			m.logf("lyrics: plugins could not be unregistered: %v", err)
 		}
 		m.registered = false
@@ -331,6 +348,7 @@ func (m *lyricPluginManager) shutDownLocked(forget bool) {
 	}
 	wg.Wait()
 	m.loaded = map[string]*loadedPlugin{}
+	m.grants = nil
 	m.scanned, m.known = nil, nil
 	m.active, m.hostMissing = false, false
 	if m.published != nil {
@@ -358,6 +376,7 @@ func (m *lyricPluginManager) statusLocked() pluginStatusFile {
 		}
 		if plugin := m.loaded[p.Dir]; plugin != nil && p.loadable() {
 			entry.State = "loaded"
+			entry.Independent = m.grants[plugin.source].Independent
 			state := plugin.supervisor.state()
 			host := &pluginStatusHost{Running: state.Running, LoadError: state.LoadError}
 			if state.LastEnd.Reason != "" {

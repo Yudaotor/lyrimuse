@@ -443,6 +443,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lyricPluginRemove(id: String, purge: Bool)
         /// 某个装着的来源自己的开关,跟来源行右边那个开关走同一个设置:`debug/lyric-plugin-switch?id=<插件 id>&on=0|1`。
         case lyricPluginSwitch(id: String, on: Bool)
+        /// 某个装着的来源的「独立来源」开关,跟详情面板里那个开关走同一个设置:`debug/lyric-plugin-independent?id=<插件 id>&on=0|1`。
+        case lyricPluginIndependent(id: String, on: Bool)
         /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理和下一句排法,
         /// 跟设置页走同五个设置:`debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate`,
         /// 至少带一个。
@@ -980,6 +982,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let id = value("id"), LyricPluginSource.isValidID(id),
                   let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricPluginSwitch(id: id, on: on))
+        case ("debug", "/lyric-plugin-independent"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id),
+                  let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricPluginIndependent(id: id, on: on))
         case ("debug", "/notch-preview"):
             guard let state = value("state"), ["expanded", "collapsed", "auto"].contains(state) else { return nil }
             self = .debug(.notchPreview(state: state))
@@ -1669,6 +1675,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "purge", value: purge ? "1" : "0")]
             case let .lyricPluginSwitch(id, on):
                 components.path = "/lyric-plugin-switch"
+                components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .lyricPluginIndependent(id, on):
+                components.path = "/lyric-plugin-independent"
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .notchPreview(state):
                 components.path = "/notch-preview"

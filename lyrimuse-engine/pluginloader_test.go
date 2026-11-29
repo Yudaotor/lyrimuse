@@ -58,9 +58,9 @@ func newManagedPlugins(t *testing.T, script sourceScript) *managedPlugins {
 		}
 		return mp.hosts.launch(stderrLine)
 	}
-	m.register = func(providers []LyricProvider) error {
+	m.register = func(providers []LyricProvider, grants map[string]dynamicSourceGrant) error {
 		mp.registers.Add(1)
-		return setDynamicLyricProviders(providers)
+		return setDynamicLyricProvidersWith(providers, grants)
 	}
 	m.kernel = newFakeHostKernel().kernel()
 	m.logf = func(format string, args ...any) {
@@ -585,14 +585,14 @@ func TestLyricPluginsRejectedByTheRegistryAreMarked(t *testing.T) {
 		pluginFixture{id: "org.example.a"}.install(t, mp.root, "")
 		pluginFixture{id: "org.example.b"}.install(t, mp.root, "")
 		mp.switchOn("org.example.a", "org.example.b")
-		mp.manager.register = func(providers []LyricProvider) error {
+		mp.manager.register = func(providers []LyricProvider, grants map[string]dynamicSourceGrant) error {
 			mp.registers.Add(1)
 			for _, p := range providers {
 				if p.Descriptor().Name == "plugin:org.example.a" {
 					return &dynamicSourceError{Source: "plugin:org.example.a", Rule: dynamicSourceRuleNameReserved, Detail: "nope"}
 				}
 			}
-			return setDynamicLyricProviders(providers)
+			return setDynamicLyricProvidersWith(providers, grants)
 		}
 		mp.manager.reconcile()
 		if got := registeredPlugins(); !slices.Equal(got, []string{"plugin:org.example.b"}) || mp.registers.Load() != 2 {
@@ -606,7 +606,7 @@ func TestLyricPluginsRejectedByTheRegistryAreMarked(t *testing.T) {
 			t.Errorf("被拒的不反复去撞:换了 %d 次", mp.registers.Load())
 		}
 		// 登记表报的不是哪个来源的问题:这一遍不换,下一遍再试。
-		mp.manager.register = func([]LyricProvider) error { return errors.New("boom") }
+		mp.manager.register = func([]LyricProvider, map[string]dynamicSourceGrant) error { return errors.New("boom") }
 		mp.switchOn("org.example.b")
 		pluginFixture{id: "org.example.b", manifest: map[string]any{"version": "3.0.0"}}.install(t, mp.root, "")
 		mp.manager.reconcile()

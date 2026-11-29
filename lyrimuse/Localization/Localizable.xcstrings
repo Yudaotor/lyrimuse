@@ -340836,6 +340836,208 @@
           }
         }
       }
+    },
+    "独立来源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unabhängige Quelle"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Independent Source"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuente independiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source indépendante"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "स्वतंत्र स्रोत"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte indipendente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "独立したソース"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "독립 소스"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonte independente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Независимый источник"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แหล่งอิสระ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağımsız Kaynak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Незалежне джерело"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nguồn độc lập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "独立来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "獨立來源"
+          }
+        }
+      }
+    },
+    "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aktiviert, können sich diese Quelle und andere Liedtextquellen gegenseitig bestätigen. Gedacht für eine Quelle, die eigene Liedtexte liefert, statt die einer anderen weiterzugeben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When on, this source and other lyrics sources can confirm each other. Meant for a source that provides its own lyrics rather than relaying another source’s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al activarla, esta fuente y las demás fuentes de letras pueden confirmarse entre sí. Pensada para una fuente que ofrece sus propias letras en lugar de reenviar las de otra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois activée, cette source et les autres sources de paroles peuvent se confirmer mutuellement. Prévue pour une source qui fournit ses propres paroles au lieu de relayer celles d’une autre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चालू होने पर यह स्रोत और बोल के दूसरे स्रोत एक-दूसरे की पुष्टि कर सकते हैं। यह उन स्रोतों के लिए है जो किसी दूसरे स्रोत के बोल आगे भेजने के बजाय अपने बोल देते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se attiva, questa fonte e le altre fonti dei testi possono confermarsi a vicenda. Pensata per una fonte che fornisce testi propri invece di inoltrare quelli di un’altra"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると、ほかの歌詞ソースと互いに裏付け合えます。ほかのソースの歌詞を転送するのではなく、独自の歌詞を提供するソース向けです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜면 다른 가사 소스와 서로 교차 확인할 수 있습니다. 다른 소스의 가사를 전달하지 않고 자체 가사를 제공하는 소스에 적합합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ativada, esta fonte e as outras fontes de letras podem confirmar umas às outras. Indicada para uma fonte que fornece as próprias letras em vez de repassar as de outra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Когда включено, этот источник и другие источники текстов могут подтверждать друг друга. Подходит для источника, который предоставляет собственные тексты, а не пересылает чужие"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเปิด แหล่งนี้กับแหล่งเนื้อเพลงอื่นจะยืนยันกันและกันได้ เหมาะสำหรับแหล่งที่ให้เนื้อเพลงของตัวเอง ไม่ได้ส่งต่อเนื้อเพลงจากแหล่งอื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıkken bu kaynak ve diğer şarkı sözü kaynakları birbirini doğrulayabilir. Başka bir kaynağın sözlerini aktarmak yerine kendi sözlerini sağlayan kaynaklar içindir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Коли ввімкнено, це джерело й інші джерела текстів можуть підтверджувати одне одного. Підходить для джерела, яке надає власні тексти, а не пересилає чужі"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi bật, nguồn này và các nguồn lời bài hát khác có thể xác nhận lẫn nhau. Dành cho nguồn tự cung cấp lời thay vì chuyển tiếp lời từ nguồn khác"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟後可與其他歌詞來源互相印證，適用於歌詞由它自己提供、並非轉發其他歌詞來源的來源"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -7,6 +7,7 @@ import LyrimuseCore
 @MainActor
 func runLyricPluginTests() {
     lyricPluginFeaturesRoundTrip()
+    lyricPluginIndependentSetting()
     lyricPluginDisplayNames()
     lyricPluginFailureReasons()
     lyricPluginPrivacy()
@@ -110,6 +111,49 @@ private func lyricPluginFeaturesRoundTrip() {
     expectEqual(sourceHas(store, "lyricPlugins: lyricPlugins,"), true, "自定义来源: 写盘原样写、没有就不写")
     expectEqual(lyricPluginRepoText("lyrimuse-engine/features.go").contains(#"json:"lyric_plugins"#), true,
                 "自定义来源: 引擎读的也是 lyric_plugins")
+}
+
+private func lyricPluginIndependentSetting() {
+    // 「独立来源」的声明存在 lyric_plugins.independent:只动这一个子键,开关名单和别的子键原样;一个都没有时不留空数组。
+    let original = Data(#"""
+    {"lyric_plugins": {"enabled": true, "future_sub": 1, "plugins": ["com.example.one"], "independent": ["com.example.gone", 3, "com.example.gone"]}}
+    """#.utf8)
+    if let (merged, _) = lyricPluginMerged(original, mutate: { probe in
+        probe.lyricPlugins?.setIndependent("com.example.one", true)
+    }) {
+        let section = merged["lyric_plugins"] as? [String: Any]
+        expectEqual(section?["independent"] as? [String], ["com.example.gone", "com.example.one"], "独立来源: 名单写回(非字符串项丢掉、重复去掉)")
+        expectEqual(section?["plugins"] as? [String], ["com.example.one"], "独立来源: 不动开关名单")
+        expectEqual(section?["enabled"] as? Bool, true, "独立来源: 不动总开关")
+        expectEqual(section?["future_sub"] as? Int, 1, "独立来源: 不认识的子键原样保留")
+    } else {
+        expectEqual(true, false, "独立来源: features 往返样本解不开")
+    }
+    var setting = LyricPluginsSetting()
+    expectEqual(setting.isIndependent("com.example.one"), false, "独立来源: 默认关")
+    setting.setOn("com.example.one", true)
+    setting.setIndependent("com.example.one", true)
+    setting.setOn("com.example.one", false)
+    expectEqual(setting.isIndependent("com.example.one"), true, "独立来源: 停用来源不动它的声明")
+    setting.setIndependent("com.example.one", false)
+    expectEqual(setting.raw, .object(["plugins": .array([])]), "独立来源: 最后一个关掉后不留空数组")
+    // 没碰过这个开关的文件,关一个本来就不在名单里的不凭空加键。
+    var untouched = LyricPluginsSetting(raw: .object(["enabled": .bool(true)]))
+    untouched.setIndependent("com.example.one", false)
+    expectEqual(untouched.raw, .object(["enabled": .bool(true)]), "独立来源: 没碰过的文件不凭空加 independent")
+
+    // 引擎读同一个子键;移除来源时一并清掉,更新脚本(install)不碰它。
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse-engine/features.go"), "Independent []json.RawMessage `json:\"independent\"`"), true,
+                "独立来源: 引擎读的也是 independent")
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let remove = sourceBody("func remove(_ id: String, purge: Bool) async", in: store)
+    expectEqual(sourceHas(remove, "setting.setIndependent(id, false)"), true, "独立来源: 移除来源时清掉声明")
+    expectEqual(sourceHas(remove, "setting.isOn(id) || setting.isIndependent(id)"), true, "独立来源: 停用着、只带声明的来源移除时也清")
+    let install = sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws", in: store)
+    expectEqual(install.contains("ndependent"), false, "独立来源: 添加、更新脚本不动声明")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    expectEqual(sourceHas(page, "Binding(get: { store.isIndependent(plugin.id) }, set: { store.setIndependent(plugin.id, $0) })"), true,
+                "独立来源: 详情面板的开关读写设置里的声明")
 }
 
 private func lyricPluginDisplayNames() {

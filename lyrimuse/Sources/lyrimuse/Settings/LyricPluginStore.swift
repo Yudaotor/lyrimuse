@@ -270,6 +270,19 @@ final class LyricPluginStore: ObservableObject {
         Task { await features.save() }
     }
 
+    /// 用户有没有把这个来源声明成独立来源(详情面板里的开关)。
+    func isIndependent(_ id: String) -> Bool { FeatureSettingsStore.shared.lyricPlugins?.isIndependent(id) ?? false }
+
+    /// 改「独立来源」的声明。只动设置里的名单:开没开、脚本文件都不碰,更新脚本、重新确认权限之后照旧。
+    func setIndependent(_ id: String, _ on: Bool) {
+        let features = FeatureSettingsStore.shared
+        var setting = features.lyricPlugins ?? LyricPluginsSetting()
+        guard setting.isIndependent(id) != on else { return }
+        setting.setIndependent(id, on)
+        features.lyricPlugins = setting
+        Task { await features.save() }
+    }
+
     func rowState(_ plugin: InstalledLyricPlugin, now: Date = Date()) -> LyricPluginRowState {
         let on = isOn(plugin.id)
         let entry = resuming[plugin.id] == nil ? entry(plugin.id) : nil
@@ -305,8 +318,9 @@ final class LyricPluginStore: ObservableObject {
     /// 只去掉从它自报的歌手署名学到的东西。引擎合并歌手榜用的别名也是从这些署名推的,所以歌手榜跟着标成过期。
     func remove(_ id: String, purge: Bool) async {
         let features = FeatureSettingsStore.shared
-        if var setting = features.lyricPlugins, setting.isOn(id) {
+        if var setting = features.lyricPlugins, setting.isOn(id) || setting.isIndependent(id) {
             setting.setOn(id, false)
+            setting.setIndependent(id, false)
             features.lyricPlugins = setting
             await features.save()
         }

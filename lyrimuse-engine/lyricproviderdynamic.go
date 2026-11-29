@@ -18,15 +18,32 @@ import (
 //     补取那一轮只许按直取参加(isrcLookupDirect),不许带本地索引;
 //   - 不改内置来源:名字不能撞,名次一律由登记表重排到内置之后(同分决胜是排在内置垫底的那一个之前、别的内置之后,
 //     tieOrderNames),纯文本回退不能排到最前,不能并进内置的信源家族、同类组,主机归源表不收它的规则;正文共识里
-//     一律不算(ConsensusWeight 不管写了什么都改成 dynamicSourceConsensusWeight);
+//     算多少家不看描述符(ConsensusWeight 不管写了什么都改掉):默认不算(dynamicSourceConsensusWeight),只有登记的一方
+//     另给了「独立来源」的声明(dynamicSourceGrant.Independent,出自用户的设置)才算一整家;
 //   - 描述符是纯数据:函数字段一律不许带,登记表存的是校验过的副本,登记之后外面改不到;
 //   - 通用代码对它成立:只能是联网源,轮次只有「都问」和「只在播放那一侧问」,要有 Assembly。
 //
 // 动态来源没有设置里的开关:登记着就是开着(lyricProviderRegistry.sourceEnabled),停用 = 从这一组里拿掉。
 
-// dynamicSourceConsensusWeight:运行时登记的来源在跨源正文共识里算多少家。取值依据(三档在金标集和回放样本上的对照)
+// dynamicSourceConsensusWeight:运行时登记的来源在跨源正文共识里默认算多少家。取值依据(三档在金标集和回放样本上的对照)
 // 见 09 章决策 459;要换一档先重跑 TestConsensusWeightTiersReport。
 const dynamicSourceConsensusWeight = consensusWeightNone
+
+// dynamicSourceGrant:登记的一方替用户给一个运行时登记的来源的声明。不在描述符上:描述符是来源自己交的,这里的东西来源
+// 自己写不了。
+type dynamicSourceGrant struct {
+	// Independent:用户声明这个来源的歌词是它自己的、不是转发别处的。登记时它算一整家(consensusWeightFull):正文共识、
+	// 拿「别家也这么说」作证的批级步骤都认它。代价(它其实是转发时会换掉多少首冠军)见 09 章决策 490。
+	Independent bool
+}
+
+// consensusWeight:带这份声明的来源登记时算多少家。
+func (g dynamicSourceGrant) consensusWeight() ConsensusWeight {
+	if g.Independent {
+		return consensusWeightFull
+	}
+	return dynamicSourceConsensusWeight
+}
 
 // ProviderOrigin:这个来源是编在核心里的,还是运行时登记的。
 type ProviderOrigin int
@@ -120,8 +137,13 @@ func (s *dynamicLyricSource) ProbeOwnTrack(ctx context.Context) bool {
 var lyricRegistrySwapMu sync.Mutex
 
 // setDynamicLyricProviders 把运行时登记的来源整组换成 providers(空 = 一个都不留),先后照 providers。有一个没过校验就
-// 整组不换,返回 *dynamicSourceError,当前生效的登记表原样不动。可以并发调。
+// 整组不换,返回 *dynamicSourceError,当前生效的登记表原样不动。可以并发调。谁都不带用户的声明。
 func setDynamicLyricProviders(providers []LyricProvider) error {
+	return setDynamicLyricProvidersWith(providers, nil)
+}
+
+// setDynamicLyricProvidersWith:同 setDynamicLyricProviders,grants 是用户给各来源的声明,键是源名;没列的来源不带声明。
+func setDynamicLyricProvidersWith(providers []LyricProvider, grants map[string]dynamicSourceGrant) error {
 	lyricRegistrySwapMu.Lock()
 	defer lyricRegistrySwapMu.Unlock()
 	builtin := builtinLyricRegistry()
@@ -137,6 +159,7 @@ func setDynamicLyricProviders(providers []LyricProvider) error {
 		if err != nil {
 			return err
 		}
+		source.desc.ConsensusWeight = grants[source.desc.Name].consensusWeight()
 		if seen[source.desc.Name] {
 			return &dynamicSourceError{source.desc.Name, dynamicSourceRuleNameDuplicate, "registered twice in one set"}
 		}
@@ -167,7 +190,8 @@ func dynamicRanksAfter(builtin *lyricProviderRegistry) dynamicRanks {
 }
 
 // admitDynamicLyricSource 校验一个运行时登记的来源,过了就交登记表里存的那一份:描述符是副本(外面那份之后怎么改都
-// 影响不到),Origin 标成 originDynamic,ConsensusWeight 一律是 dynamicSourceConsensusWeight,名次从 next 里取、取完往后挪一个:
+// 影响不到),Origin 标成 originDynamic,ConsensusWeight 一律是 dynamicSourceConsensusWeight(带用户声明的由
+// setDynamicLyricProvidersWith 在这之后另写),名次从 next 里取、取完往后挪一个:
 // 源名单里的位置、同分决胜序、顺序优先的默认序一律重排;纯音乐标记、词曲作者名单这两类登记的名次不是 0 才参加,同样重排。
 // 排出来的名次都在内置来源之后;同分决胜实际排在哪见 lyricProviderRegistry.tieOrderNames。
 func admitDynamicLyricSource(builtin *lyricProviderRegistry, p LyricProvider, next *dynamicRanks) (*dynamicLyricSource, error) {
