@@ -15,7 +15,8 @@ enum NotchPresetGalleryMetrics {
 }
 
 /// 一张预设卡的示意缩略图:一小段屏幕顶边(菜单栏 + 刘海 + 壁纸),上面挂着按这套的值画的灵动岛平时那一态 ——
-/// 背景按风格上色、两耳按模块画小图标或短条、歌词画成一两根圆角条。只读预设值、不读正在放的歌。
+/// 背景按风格上色、两耳按模块画小图标或短条、歌词画成一两根圆角条,宽窄按 `NotchStylePreset.thumbnailCardWidth`。
+/// 只读预设值、不读正在放的歌。
 struct NotchPresetThumbnail: View {
     let preset: NotchStylePreset
 
@@ -27,7 +28,9 @@ struct NotchPresetThumbnail: View {
         GeometryReader { geo in
             let width = geo.size.width
             let location = preset.lyricsLocation(NotchStylePreset.earRules)
-            let cardWidth = min(width - 8, max(Self.notchWidth + 44, width * CGFloat(preset.minSteadyWidth ?? 300) / 480))
+            let cardWidth = CGFloat(preset.thumbnailCardWidth(
+                tileWidth: Double(width), minCard: Double(Self.notchWidth + 32),
+                factorySteady: AppSettings.defaultNotchContentWidth, factoryExpanded: AppSettings.defaultNotchExpandedContentWidth))
             ZStack(alignment: .top) {
                 backdrop
                 Rectangle().fill(Color.white.opacity(0.55)).frame(height: Self.menuBarHeight)

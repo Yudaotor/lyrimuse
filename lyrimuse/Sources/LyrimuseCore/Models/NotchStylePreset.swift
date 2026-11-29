@@ -3,8 +3,8 @@ import Foundation
 /// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置四套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
 ///
 /// 不存「当前选的是哪套」:当前设置也打包成一份(App 侧 `NotchStylePreset.current`),按此刻看得见的样子跟每套比
-/// (`matches`),对不上就是「自定义」。屏幕、宽度、字体、快捷操作排法、隐私和环境类开关不进预设;宽度只带建议最小值,
-/// 套用时比当前窄才抬上去(`raisedWidths`)。整套交互照悬浮歌词「主题」(04 章决策 33、34),见 05 章决策 178。
+/// (`matches`),对不上就是「自定义」。屏幕、宽度、字体、快捷操作排法、隐私和环境类开关不进预设;宽度只带建议最小 / 最大值,
+/// 套用时比最小值窄才抬、比最大值宽才压(`appliedWidths`)。整套交互照悬浮歌词「主题」(04 章决策 33、34),见 05 章决策 178。
 ///
 /// App 侧的枚举(背景、耳朵模块、音浪贴哪只耳、对齐方式、歌词行封面位置)在这里存原始值字符串,跟 `np:` 键里存的一样;
 /// 判等要知道哪些耳朵模块画歌词、哪个让位音浪,由调用方经 `EarRules` 传进来。
@@ -54,9 +54,11 @@ public struct NotchStylePreset: Hashable, Identifiable, Sendable {
     public var showsTrackDrop: Bool
     public var listenMilestones: Bool
 
-    /// 建议最小宽度(稳态 / 展开),只有内置预设带,不存盘、不参与判等。
+    /// 建议宽度(稳态 / 展开):比最小值窄的抬到它、比最大值宽的压到它。只有内置预设带,不存盘、不参与判等。
     public var minSteadyWidth: Double?
     public var minExpandedWidth: Double?
+    public var maxSteadyWidth: Double?
+    public var maxExpandedWidth: Double?
 
     /// 判等时要知道的两条耳朵模块规则,App 传 `NotchEarModule` 的那两个属性。
     public struct EarRules {
@@ -100,12 +102,13 @@ extension NotchStylePreset {
             expandedShowsArtwork: false, expandedShowsTrackTitle: true, expandedShowsArtist: true, expandedShowsAlbum: true,
             collapsesWhenPaused: false, collapseLyricsWhenNoLyrics: false, collapsesDuringAds: false,
             showsTrackDrop: true, listenMilestones: true,
-            minSteadyWidth: nil, minExpandedWidth: nil)
+            minSteadyWidth: nil, minExpandedWidth: nil, maxSteadyWidth: nil, maxExpandedWidth: nil)
     }
 
     /// 四套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
     /// 极简 = 纯黑胶囊、平时不显示歌词,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180、182、187)。
-    /// 建议最小宽度:贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词;完整 252 宽时两耳的歌名歌手放不下。
+    /// 建议宽度:默认、完整不带,宽度跟出厂一样由自己调;贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词,抬到 480 / 560;
+    /// 极简压到稳态 200(渲染时被耳朵下限顶到刚好放下封面和音浪)、展开 400(放得下 3 行歌词和出厂那排快捷操作),见 05 章决策 190。
     public static var builtIns: [NotchStylePreset] {
         var minimal = factoryDefault
         minimal.id = BuiltInID.minimal
@@ -119,6 +122,8 @@ extension NotchStylePreset {
         minimal.collapsesWhenPaused = true
         minimal.collapseLyricsWhenNoLyrics = true
         minimal.collapsesDuringAds = true
+        minimal.maxSteadyWidth = NotchWidthBounds.storageRange.lowerBound
+        minimal.maxExpandedWidth = 400
 
         var flush = factoryDefault
         flush.id = BuiltInID.flush
@@ -143,8 +148,6 @@ extension NotchStylePreset {
         full.lyricRowShowsArtwork = true
         full.expandedLyricListLines = 5
         full.expandedShowsArtwork = true
-        full.minSteadyWidth = 400
-        full.minExpandedWidth = 560
 
         return [factoryDefault, minimal, flush, full]
     }
@@ -259,18 +262,32 @@ extension NotchStylePreset {
     }
 }
 
-// MARK: - 宽度只抬不压
+// MARK: - 套用时的宽度
 
 extension NotchStylePreset {
-    /// 套用这套之后的宽度:比建议最小宽度窄的抬到它,宽的不动;展开不比稳态窄(同 `NotchWidthBounds.normalized`)。
-    /// 不用改时 nil。抬上去的值夹在存储区间里。
-    public func raisedWidths(steady: Double, expanded: Double) -> (steady: Double, expanded: Double)? {
+    /// 套用这套之后的宽度:比建议最小宽度窄的抬到它,比建议最大宽度宽的压到它,夹在中间的不动;展开不比稳态窄
+    /// (同 `NotchWidthBounds.normalized`)。不用改时 nil。结果夹在存储区间里。
+    public func appliedWidths(steady: Double, expanded: Double) -> (steady: Double, expanded: Double)? {
         let range = NotchWidthBounds.storageRange
-        let nextSteady = min(range.upperBound, max(steady, minSteadyWidth ?? steady))
-        let next = NotchWidthBounds.normalized(steady: nextSteady,
-                                               expanded: min(range.upperBound, max(expanded, minExpandedWidth ?? expanded)))
+        func fit(_ value: Double, low: Double?, high: Double?) -> Double {
+            let raised = max(value, low ?? value)
+            return min(range.upperBound, min(raised, high ?? raised))
+        }
+        let next = NotchWidthBounds.normalized(steady: fit(steady, low: minSteadyWidth, high: maxSteadyWidth),
+                                               expanded: fit(expanded, low: minExpandedWidth, high: maxExpandedWidth))
         guard next.steady != steady || next.expanded != expanded else { return nil }
         return next
+    }
+
+    /// 示意卡里出厂宽度那张灵动岛画多宽(pt)。
+    public static let thumbnailFactoryCardWidth: Double = 78
+
+    /// 示意卡(App `NotchPresetThumbnail`)里灵动岛画多宽:按「从出厂宽度套用这套之后的稳态宽」跟出厂稳态宽的比例缩放
+    /// `thumbnailFactoryCardWidth`,夹在 `minCard`(刘海加两耳最少那点图标)和格宽减 8 之间。
+    /// 默认、完整跟出厂一样宽,极简更窄,贴顶更宽;我的预设不带建议宽度,画成出厂那么宽。
+    public func thumbnailCardWidth(tileWidth: Double, minCard: Double, factorySteady: Double, factoryExpanded: Double) -> Double {
+        let steady = appliedWidths(steady: factorySteady, expanded: factoryExpanded)?.steady ?? factorySteady
+        return min(tileWidth - 8, max(minCard, Self.thumbnailFactoryCardWidth * steady / factorySteady))
     }
 }
 
@@ -344,6 +361,8 @@ extension NotchStylePreset: Codable {
         listenMilestones = bool(.listenMilestones, d.listenMilestones)
         minSteadyWidth = nil
         minExpandedWidth = nil
+        maxSteadyWidth = nil
+        maxExpandedWidth = nil
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -410,8 +429,8 @@ extension NotchStylePreset: Codable {
 
 // MARK: - 之前的自定义
 
-/// 「之前的自定义」本机草稿(`np:unsavedNotchPresetSnapshotJSON`):那套设置,外加记下它的那次套用把宽度从多少抬到了多少。
-/// 宽度不进预设本身,跟预设的字段写在同一个 JSON 对象里;没抬过宽度、或老草稿没有这两项时,恢复不碰宽度。
+/// 「之前的自定义」本机草稿(`np:unsavedNotchPresetSnapshotJSON`):那套设置,外加记下它的那次套用把宽度从多少改到了多少(抬或压)。
+/// 宽度不进预设本身,跟预设的字段写在同一个 JSON 对象里;没改过宽度、或老草稿没有这两项时,恢复不碰宽度。
 public struct NotchUnsavedPresetDraft: Equatable, Sendable {
     public struct Widths: Codable, Equatable, Sendable {
         public var steady: Double
@@ -424,9 +443,9 @@ public struct NotchUnsavedPresetDraft: Equatable, Sendable {
     }
 
     public var preset: NotchStylePreset
-    /// 套用前的宽度;那次套用没抬宽度时 nil。
+    /// 套用前的宽度;那次套用没改宽度时 nil。
     public var widthsBefore: Widths?
-    /// 那次套用抬上去的宽度;没抬时 nil。
+    /// 那次套用改成的宽度(抬上去或压下来,JSON 键名沿用 `widthsRaised`);没改时 nil。
     public var widthsRaised: Widths?
 
     public init(preset: NotchStylePreset, widthsBefore: Widths? = nil, widthsRaised: Widths? = nil) {
@@ -442,7 +461,7 @@ public struct NotchUnsavedPresetDraft: Equatable, Sendable {
             : NotchUnsavedPresetDraft(preset: preset, widthsBefore: widthsBefore, widthsRaised: widthsAfter)
     }
 
-    /// 恢复时写回的宽度:当前宽度仍是那次抬上去的值才写回套用前的;之后手调过宽度(或别的预设又抬过)就不动。
+    /// 恢复时写回的宽度:当前宽度仍是那次改成的值才写回套用前的;之后手调过宽度(或别的预设又改过)就不动。
     public func widthsToRestore(current: Widths) -> Widths? {
         guard let widthsBefore, let widthsRaised, widthsRaised == current else { return nil }
         return widthsBefore
