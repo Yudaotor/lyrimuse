@@ -136,6 +136,7 @@ func lyricsEntryFromScored(decisionPath, artist, title, album string, durationSe
 	e.LyricsDecisionApplied = e.LyricsDecision
 	e.Lyrics = bt(picked.Lyrics)
 	e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
+	e.LyricsRefetch = picked.Refetch
 	e.LyricsScore = picked.Score
 	e.stampLyricsScoring()
 	e.ResolvedDurationSecs = durationSecs

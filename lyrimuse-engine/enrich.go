@@ -296,6 +296,10 @@ type enrichEntry struct {
 	// LyricsSourceURL:这份歌词在源网站上的页面(megalobiz 条款要求显示时链回;amll 链回仓库里那份 TTML),App 在来源处做成链接。跟 LyricsSource
 	// 同进同出:写 LyricsSource 的地方都要同时写它(TestLyricsSourceURLWrittenWithSource 守着)。
 	LyricsSourceURL string `json:"lyrics_source_url,omitempty"`
+	// LyricsRefetch:这份歌词是哪个自定义来源的哪一条取回来的(来源的清单声明了 lyricsRevision 时才记),存量补背景人声、
+	// 词曲作者时按它重取(pluginrefetch.go)。跟 LyricsSource 同进同出:写 LyricsSource 的地方都要同时写它
+	// (TestLyricsRefetchWrittenWithSource 守着)。
+	LyricsRefetch lyricsRefetchRecord `json:"lyrics_refetch,omitzero"`
 	// LyricsOrigin:主歌词那份的正文从哪来:lyricsOriginLocal 读自本机(播放器落在本机的歌词缓存、本地文件、导入库),
 	// lyricsOriginNet 联网取的;空 = 不知道(加这个字段之前定的条目、来源换了又没交代的手改)。跟 LyricsSource 同进同出:
 	// 写 LyricsSource 的地方都要同时写它(TestLyricsOriginWrittenWithSource 守着)。只给遥测分本机 / 联网(App 的
@@ -1215,6 +1219,10 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			// 存量 amll / applemusic 条目补背景人声,只重取那一个源、不动正文(见 bgbackfill.go)。
 			enrichInflight[key] = true
 			go backfillBackgroundVocals(key, artist, title, album, durationSecs)
+		} else if needsLyricsRefetch(e) && !enrichInflight[key] && bgBackfillOnce(key) {
+			// 自定义来源的存量条目按记下的那一条重取,补背景人声和词曲作者,不动正文(见 pluginrefetch.go)。
+			enrichInflight[key] = true
+			go refetchLyricsFromRecord(key, artist, title, album, durationSecs)
 		} else if needsLyricsKanaBackfill(e) && !enrichInflight[key] && kanaBackfillOnce(key, e) {
 			// 日文歌补借假名标注、让生成的罗马音用上它,不动正文(见 kanabackfill.go)。
 			enrichInflight[key] = true
@@ -2440,6 +2448,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		}
 		e.Lyrics = bt(picked.Lyrics)
 		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
+		e.LyricsRefetch = picked.Refetch
 		e.LyricsScore = picked.Score
 		e.stampLyricsScoring()
 		e.ResolvedDurationSecs = durationSecs
@@ -2994,6 +3003,7 @@ func rescoreLyricsWith(ctx context.Context, key, artist, title, album string, du
 			e.ManualLyrics, e.LyricsSourceChoice = false, ""
 		}
 		e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
+		e.LyricsRefetch = picked.Refetch
 		e.LyricsScore = picked.Score
 		if complete {
 			e.stampLyricsScoring()
@@ -4641,6 +4651,9 @@ type scoredLyricCandidateResult struct {
 	// CanonicalArtist:对方曲库里这位歌手的规范写法(只有自定义歌词来源给)。不参与打分;别的办法都没给出统一歌手名时
 	// 才拿它当条目的 canonical_artist(candidateCanonicalArtist)。
 	CanonicalArtist string `json:"canonical_artist,omitempty"`
+	// Refetch:这条候选是自定义来源的哪一条取回来的(lyricsRefetchRecord),选中后写进条目的 lyrics_refetch;别的来源是零值。
+	// 只在引擎进程里透传,不进决策存档、不交给 App。
+	Refetch lyricsRefetchRecord `json:"-"`
 	// RetryMethod/RetriedTitle:这条候选是**标题反查改写标题之后**那一轮搜出来的。
 	// RetryMethod 是 "title-from-album" / "title-from-artist-search",RetriedTitle 是改写后
 	// 实际拿去搜的标题。两者都空 = 这条来自按本地标题的正常那一轮。
@@ -5560,6 +5573,8 @@ type lyricSourceResult struct {
 	sourceURL string
 	// canonicalArtist:对方曲库里这位歌手的规范写法,只有自定义歌词来源交,见 lyricCandidate.canonicalArtist。
 	canonicalArtist string
+	// refetch:这份歌词是这个来源的哪一条取回来的,以后按它重取;只有声明了 lyricsRevision 的自定义来源交(twoStageProvider)。
+	refetch lyricsRefetchRecord
 	// trackIDs:这一路匹配到的曲目在该平台上的 ID。只有 qq 走这里(songmid 与数字 ID,见 qqTrackIDs),amll 借封面时
 	// 跟 TTML 登记的 ID 比(amllCandidateCover);网易云的在 ne.SongID。
 	trackIDs []string
@@ -5729,6 +5744,7 @@ func rankLyricSourceResultsWith(reg *lyricProviderRegistry, artist, title, album
 			CoverURL:                   c.cover,
 			SourceURL:                  c.sourceURL,
 			CanonicalArtist:            c.canonicalArtist,
+			Refetch:                    c.refetch,
 			Language:                   c.language,
 			PlainTextOnly:              c.plainTextOnly,
 			IdentityFromLocalClient:    c.identityFromLocalClient,

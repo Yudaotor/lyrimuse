@@ -384,6 +384,8 @@ type lyricCandidate struct {
 	// canonicalArtist:对方曲库里这位歌手的规范写法,没有时为空。只透传,不参与打分;只有自定义歌词来源给,怎么用见
 	// candidateCanonicalArtist。
 	canonicalArtist string
+	// refetch:这份歌词是哪个自定义来源的哪一条取回来的,没有时是零值。只透传,不参与打分。
+	refetch lyricsRefetchRecord
 	// title/artist/album/cover 是这个源实际匹配到的歌名/歌手/专辑/封面,给"搜索候选歌词"
 	// 弹窗展示("这个候选到底对应哪首歌/哪个版本")。不同源可能匹配到同一首歌的不同版本
 	// (不同专辑/live/合集),各自如实展示,不做跨源统一。

@@ -50,6 +50,15 @@ func stopEnrichPendingTimer() {
 	enrichPendingTimerMu.Unlock()
 }
 
+// stopEnrichSaveTimers 停掉两个延后落盘的计时器(改过的条目的小文件、整份落盘)。在 synctest 气泡里排上过它们的测试,
+// 退出气泡之前调。
+func stopEnrichSaveTimers() {
+	stopEnrichPendingTimer()
+	enrichSaveThrottleMu.Lock()
+	cancelEnrichDeferredSaveLocked()
+	enrichSaveThrottleMu.Unlock()
+}
+
 // enrichSavesDeferred:这批改动没有当场整份写主缓存,写小文件、延后整份落盘都排上了。
 func enrichSavesDeferred(path string) error {
 	if _, err := os.Stat(path); !os.IsNotExist(err) {

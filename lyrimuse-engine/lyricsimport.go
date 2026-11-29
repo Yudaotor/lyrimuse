@@ -498,6 +498,9 @@ func importLyricsRun(dir string, persist, cleanTemps bool) (adopted, restored []
 				sourceURL, origin = "", ""
 			}
 			e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin, changed = parsed.source, sourceURL, origin, true
+			if e.LyricsRefetch.Source != e.LyricsSource {
+				e.LyricsRefetch = lyricsRefetchRecord{}
+			}
 		}
 		if e.ManualLyrics != parsed.manual {
 			e.ManualLyrics, changed = parsed.manual, true

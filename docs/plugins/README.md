@@ -143,6 +143,7 @@ Every field, in one place:
 | `rounds` | no | `"all"` (default): the source is asked whenever Lyrimuse looks for lyrics, including background work such as re-checking songs without lyrics. `"onDemand"`: only for the song that's playing, the songs queued after it, and searches you start yourself. Choose `"onDemand"` when the service shouldn't be queried in bulk |
 | `requery` | no | `"host"` (default): when nothing you returned passes the checks, Lyrimuse calls `search` again with another spelling. `"self"`: `search` is called once and the script decides whether to try again. See [Searching again](#searching-again) |
 | `isrcLookup` | no | `true`: the script can find a recording directly from `query.isrc`. When earlier lookups returned nothing usable and Lyrimuse learned the song's ISRC along the way, it asks this source once more with that ISRC. `false` by default. See [ISRC](#isrc) |
+| `lyricsRevision` | no | A whole number from 1 to 1000000. Raise it when the script starts returning more for a song it already served, such as background vocals or songwriters. For songs whose lyrics came from this source under a lower number, Lyrimuse then calls `getLyrics` once more with the item it kept. See [Fetching an item again](#fetching-an-item-again) |
 | `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
 | `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
 | `updateURL` | no | Where **Check for Updates** downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
@@ -355,9 +356,19 @@ async getLyrics(item, ctx) {
 }
 ```
 
-- `ctx.query` is the query of the `search` call the item came from.
+- `ctx.query` is the query of the `search` call the item came from. [Fetching an item again](#fetching-an-item-again) is the one exception.
 - Several `getLyrics` calls for one lookup run at the same time. If one fails and another returns lyrics, the lyrics are used.
 - When the script has no `getLyrics`, items without `lyrics` are dropped.
+
+### Fetching an item again
+
+When the manifest has `lyricsRevision` and the lyrics Lyrimuse chose for a song came from a `getLyrics` call of this script, Lyrimuse keeps that item with the song. The next time the song is played while the manifest's `lyricsRevision` is higher than the number kept, Lyrimuse calls `getLyrics` with that item once more. `search` isn't called.
+
+- **What is used from the answer**: background vocals and `songwriters`. The lyrics on screen stay as they are, and background vocals are added only when they line up with those lines. Nothing else in the answer is used.
+- **`item`** is the object the script returned at the time, your own fields included. Keep in it what `getLyrics` needs later; a short-lived token stored in the item will have expired.
+- **`ctx.query`** is rebuilt from the song: `round` is `"background"`, `attempt` is 1 of 1, and there are no `externalIds` or `peerIds`.
+- It happens one song at a time, when that song is played, never as a batch. The call counts toward the source's request limits like any other, and isn't made while the source is cooling down, switched off or removed. After a call that fails, Lyrimuse tries again when the song is played after its next launch.
+- No item is kept, so there is nothing to fetch again, when the item came with `lyrics` in the search result, when the item without `lyrics` is larger than 4 KB, or when the manifest had no `lyricsRevision` at the time.
 
 ### The lyrics result
 

@@ -588,6 +588,8 @@ func TestForgetPluginSourceOnlyOnRemovalNotOnSwitchingOff(t *testing.T) {
 	const id = "com.example.lyrics"
 	f := setUpCreditForget(t)
 	synctest.Test(t, func(t *testing.T) {
+		// 这里面排上的延后落盘计时器要在气泡里停掉:留到气泡外,后面的测试一停它整个测试进程就崩。
+		defer stopEnrichSaveTimers()
 		mp := newManagedPlugins(t, sourceScript{})
 		pluginFixture{id: id}.install(t, mp.root, "")
 		mp.switchOn(id)

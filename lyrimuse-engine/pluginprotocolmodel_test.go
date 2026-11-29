@@ -837,6 +837,20 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 	if failure, retry := failureOf(calls[0]); failure != "" {
 		return failure, retry, false
 	}
+	// 按记下的条目重取的任务:没有搜索,只有一次取词。取回来的有歌词是找到了,别的都是没找到。
+	if first := calls[0]; first.method == "lyrics/getLyrics" {
+		raw, has := first.result["lyrics"]
+		switch {
+		case first.errCode != 0:
+			return "NOT_FOUND", 0, false
+		case !has:
+			return "PLUGIN_ERROR", 0, false
+		}
+		if ppJudgeLyrics(raw).hasLyrics {
+			return "FOUND", 0, false
+		}
+		return "NOT_FOUND", 0, false
+	}
 	var fetched []ppFetched
 	rank := map[string]int{}
 	if calls[0].errCode == 0 {
@@ -1049,6 +1063,16 @@ func (k *ppChecker) checkDrive() {
 				k.problem("drive[%d] 的 resolve 要带 task 和 track", i)
 			}
 			resolved[task] = true
+		case "refetch":
+			task, _ := d["task"].(string)
+			_, hasTrack := d["track"].(map[string]any)
+			if _, ok := d["item"].(map[string]any); !ok || !hasTrack || task == "" {
+				k.problem("drive[%d] 的 refetch 要带 task、track 和 item", i)
+			}
+			if rec := k.tasks[task]; rec != nil && (len(rec.calls) != 1 || rec.calls[0].method != "lyrics/getLyrics") {
+				k.problem("drive[%d] 重取的任务 %s 只该有一次 lyrics/getLyrics", i, task)
+			}
+			resolved[task] = true
 		default:
 			k.problem("drive[%d] 的 do %q 不认识", i, do)
 		}
@@ -1059,6 +1083,11 @@ func (k *ppChecker) checkDrive() {
 	for task := range k.tasks {
 		if !resolved[task] {
 			k.problem("任务 %s 没有对应的 drive resolve", task)
+		}
+	}
+	for task, rec := range k.tasks {
+		if rec.calls[0].method != "lyrics/search" && !slices.ContainsFunc(c.Drive, func(d map[string]any) bool { return d["do"] == "refetch" && d["task"] == task }) {
+			k.problem("任务 %s 不是从 lyrics/search 开始的,只有 drive refetch 的任务可以这样", task)
 		}
 	}
 }

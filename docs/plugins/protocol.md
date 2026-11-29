@@ -371,14 +371,16 @@ At this layer the plugin-host is responsible for two things only. When the scrip
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `call` | `{id, task, timeoutMs}` | yes | As in `lyrics/search` |
-| `query` | object | yes | The `query` of the `lyrics/search` call that returned this item, unchanged |
-| `item` | object | yes | One item of that search result. The engine hands it back **as it was**, including fields the protocol doesn't know, with only `lyrics` removed |
+| `query` | object | yes | The `query` of the `lyrics/search` call that returned this item, unchanged. In a task that fetches a kept item again, the engine rebuilds it (see below) |
+| `item` | object | yes | One item of that search result. The engine hands it back **as it was**, including fields the protocol doesn't know, with only `lyrics` removed. In a task that fetches a kept item again, it is an item of an earlier search result (see below) |
 
 **Result**: `{lyrics: LyricsResult}` ([section 8.3](#83-lyricsresult)). An empty object `{}` means there are no lyrics for this item.
 
 **Errors**: as in `lyrics/search`. In addition, when the script doesn't export `getLyrics` (it isn't in `exports.lyrics` of the `plugin/load` result), the answer is `-32601` with `data.reason: "notExported"`; the engine shouldn't call it in the first place. When the script returns something that isn't an object, the answer is `-32000` with `data.code: "BAD_RESULT"`.
 
 The engine sends the `getLyrics` calls of one task at the same time, up to the manifest's `limits.fetchTop` (3 by default, 5 at most). They may be answered in any order.
+
+**Fetching a kept item again.** The engine may start a task that consists of one `lyrics/getLyrics` with no `lyrics/search` before it. `item` is an item this source returned earlier, for which the engine called `getLyrics` and which it kept (without `lyrics`, with the fields the protocol doesn't know); it may come from an earlier process or an earlier version of the script. `query` is rebuilt from the song: `round` is `"background"`, `attempt` is `{index: 1, count: 1, variant: "primary"}`, `search` equals `cleanTitle` and `primaryArtist`, and `externalIds` and `peerIds` are absent. A plugin-host doesn't need to tell the two apart; it calls the script's `getLyrics` as usual. Lyrimuse's engine does this only for a source whose manifest has `lyricsRevision`, and doesn't keep an item larger than 4096 bytes. For the outcome see [section 13.1](#131-task-outcomes).
 
 ```json
 {"jsonrpc":"2.0","id":4,"method":"lyrics/getLyrics","params":{
@@ -792,6 +794,8 @@ Order of evaluation. First `CANCELLED` and the task's deadline. Then the task's 
 5. An item delivered a word timeline of which no line is usable: `BAD_RESPONSE`. Otherwise, when a `getLyrics` call threw another code (`NOT_FOUND` doesn't count), the code of the top-ranked such item is recorded.
 6. What remains is "nothing" or "known without lyrics". It is "known without lyrics" only when the top-ranked item is marked so; the mark on a lower-ranked item isn't honoured.
 
+**A task with a single `getLyrics`** (fetching a kept item again, [section 7.3](#73-lyricsgetlyrics)). First `CANCELLED` and the task's deadline. When the call failed, the outcome is its failure, recorded as in rule 1; `NOT_FOUND` isn't a failure. When the result has usable lyrics the outcome is `FOUND`; everything else is `NOT_FOUND`. There is no correction.
+
 ### 13.2 Engine correction
 
 When the script's answer amounts to "nothing" (an empty array, `NOT_FOUND`, an empty `getLyrics` result, `noLyrics`), the engine checks it against the results of **all** `host/fetch` requests it recorded for the task:
@@ -998,6 +1002,7 @@ When an engine is under test, the wire script alone isn't enough: something has 
 |---|---|
 | `start` | Starts (connects to) the plugin-host, performs the handshake and loads the script of the `fixture`. Always the first entry |
 | `resolve` | Starts a task: `task` (the task's name, matching the variable in the steps), `track` (`title`, `artist`, `album`, `durationSecs`), `round`, and optionally `isrc` (the ISRC the engine knows at this point), `externalIds` (the identifiers the engine knows at this point), `peerIds` (the identifiers other sources have reported at this point), `rewritten` (`true` when the task looks the song up under a rewritten title or artist), `songLanguage` (the language the engine knows at this point, as the engine's internal value) and `deadlineMs` (the task's time limit) |
+| `refetch` | Starts a task that fetches a kept item again: `task`, `track` and `item` (the kept item). In the steps this task has a single `lyrics/getLyrics` |
 | `cancel` | Cancels `task` |
 | `releaseHttp` | Releases the fake upstream response held under `gate` |
 | `stop` | Stops using the source: `shutdown` and `exit` |
@@ -1057,11 +1062,11 @@ How many cases list each method in `covers`, by category. This table and the cas
 | `initialize` | 16 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 2 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
 | `lyrics/search` | 134 | lifecycle 6, lyrics 23, errors 14, badresult 7, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 2, runtime 8 |
-| `lyrics/getLyrics` | 21 | lifecycle 1, load 1, lyrics 13, badresult 3, concurrency 1, malformed 1, requery 1 |
+| `lyrics/getLyrics` | 24 | lifecycle 1, load 1, lyrics 16, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
 | `$/cancelRequest` | 12 | lifecycle 1, cancel 10, compat 1 |
-| `host/fetch` | 92 | lifecycle 3, lyrics 23, errors 8, badresult 1, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
+| `host/fetch` | 95 | lifecycle 3, lyrics 26, errors 8, badresult 1, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
 | `host/match` | 4 | hostapi 3, malformed 1 |
 | `host/storage.get` | 1 | hostapi 1 |
 | `host/storage.set` | 3 | hostapi 2, malformed 1 |
@@ -1211,6 +1216,9 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `lyrics-inline-no-lyrics` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-inline-plain` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-inline-words-timeline` | both | `lyrics/search`, `host/fetch` |
+| `lyrics-refetch-not-found` | both | `lyrics/getLyrics`, `host/fetch` |
+| `lyrics-refetch-rate-limited` | both | `lyrics/getLyrics`, `host/fetch` |
+| `lyrics-refetch-recorded-item` | both | `lyrics/getLyrics`, `host/fetch` |
 | `lyrics-search-404-empty` | both | `lyrics/search`, `host/fetch` |
 | `lyrics-search-only-inline` | both | `lyrics/search`, `host/fetch` |
 | `malformed-batch-engine` | engine | `lyrics/search` |

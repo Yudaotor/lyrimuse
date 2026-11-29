@@ -21,7 +21,7 @@ import (
 //   - 测 plugin-host:适配器在 conn 上跑 plugin-host 的主循环(conn.in 当 stdin、conn.out 当 stdout),
 //     用例里 engine 发的每一步由 ppScripted 照发,host 该回的每一行由它核对。
 //   - 测引擎端(pluginRPCClient 加两段式适配器):适配器按 c.Fixture 布置(清单、脚本、假上游 HTTP、要报的上限),
-//     按 c.Drive 在对应的步骤之前驱动引擎(start / resolve / cancel / stop / releaseHttp),Observe 那一步核对引擎的结论;
+//     按 c.Drive 在对应的步骤之前驱动引擎(start / resolve / refetch / cancel / stop / releaseHttp),Observe 那一步核对引擎的结论;
 //     用例里 host 发的每一步由 ppScripted 照发。
 // 只跑 c.subjectIncludes(那一头) 的用例:别的用例里那一头是故意不守协议的,真实现演不出来。
 

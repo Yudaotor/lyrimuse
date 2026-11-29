@@ -167,7 +167,7 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"id": "com.example.typed", "name": "Typed", "version": "1.0.0", "apiVersion": pluginAPIVersion, "minLyrimuse": "1.0.0",
 		"author": "Someone", "description": "Lyrics from a server I run myself", "homepage": "https://lyrics.example.com",
 		"hosts": []string{"lyrics.example.com"}, "provides": pluginDeclLiterals(t, decl, "Provides"), "rounds": "onDemand", "requery": "self",
-		"isrcLookup": true, "limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
+		"isrcLookup": true, "lyricsRevision": 2, "limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
 		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "peerIds": pluginDeclLiterals(t, decl, "PeerIdKey"),
 		"updateURL": "https://lyrics.example.com/source.js",
 	}

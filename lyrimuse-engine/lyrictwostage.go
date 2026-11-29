@@ -266,6 +266,13 @@ type TwoStageConfig struct {
 	// PeerIDs:别的来源这一轮递出来的平台曲目编号里 keys 列的那几种,没有的键不出现;nil = 这个进程里不给。只在解析
 	// 在播的歌时问,keys 是 PeerIDKeys;可能要等别的来源(有上限),所以在排任务名额之前问。常驻进程接的是 roundPeerTrackIDs。
 	PeerIDs func(ctx context.Context, env RoundEnv, keys []string) map[string]string
+	// RefetchRevision:这个来源声明的歌词内容修订号。大于 0 时,选中的那份歌词是经第二段取回来的,结果里记下那一条
+	// (lyricsRefetchRecord),以后可以按它重取(RefetchLyrics);0 = 不记、不重取。
+	RefetchRevision int
+	// RefetchToken / RefetchItem:取过词的一条怎么写成记在缓存条目上的那一份(写不出来交空串)、怎么读回来;
+	// RefetchRevision 大于 0 时要有。
+	RefetchToken func(item TrackItem) string
+	RefetchItem  func(token string) (TrackItem, bool)
 	// UILanguage / TranslationTarget:界面语言、用户要的译文语言。
 	UILanguage, TranslationTarget func() string
 	// Probe:这个来源自己的探测曲,描述符带 Probe 时要有。
@@ -528,6 +535,7 @@ func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env 
 			outcome = TaskOutcome{Status: taskRateLimited, RetryAfterSecs: held.RetryAfterSecs, Throttled: held.Throttled, Corrected: true}
 		} else {
 			result, outcome = concludeTwoStageRound(round, task.Upstream())
+			result.refetch = p.refetchRecord(round.fetched)
 		}
 		if outcome.Status != taskRateLimited {
 			return result, outcome
@@ -709,6 +717,94 @@ func (p *twoStageProvider) peerIDs(ctx context.Context, env RoundEnv) map[string
 		}
 	}
 	return ids
+}
+
+// refetchRecord:挑中的那一条记成以后能重取的样子。来源没声明修订号、挑中的那份歌词是搜索结果自带的(没走第二段)、
+// 条目写不出来时是零值。fetched 是下结论用的那一批,挑法同 concludeTwoStageRound(twoStagePick)。
+func (p *twoStageProvider) refetchRecord(fetched []twoStageFetched) lyricsRefetchRecord {
+	i := twoStagePick(fetched)
+	if i < 0 || p.cfg.RefetchRevision <= 0 || p.cfg.RefetchToken == nil || fetched[i].item.Lyrics != nil {
+		return lyricsRefetchRecord{}
+	}
+	token := p.cfg.RefetchToken(fetched[i].item)
+	if token == "" {
+		return lyricsRefetchRecord{}
+	}
+	return lyricsRefetchRecord{Source: p.desc.Name, Item: token, Revision: p.cfg.RefetchRevision}
+}
+
+// RefetchRevision:这个来源声明的歌词内容修订号;没声明、或者没给读回条目的办法时是 0(不重取)。
+func (p *twoStageProvider) RefetchRevision() int {
+	if p.cfg.RefetchItem == nil {
+		return 0
+	}
+	return p.cfg.RefetchRevision
+}
+
+// RefetchLyrics 拿缓存条目上记的那一条再取一次歌词,见 refetchTask。取到歌词时 ok 为 true。
+func (p *twoStageProvider) RefetchLyrics(parent context.Context, q ProviderQuery, token string) (*LyricsPayload, bool) {
+	payload, outcome := p.refetchTask(parent, q, token)
+	return payload, outcome.Status == taskFound
+}
+
+// refetchTask:一个只有取词、没有搜索的任务。排后台的任务名额、走任务的截止,结束时照常交给 OnTaskEnd;被限流时照常
+// 通知后端冷却。不过闸(这一条当时过了闸才被取词),不给平台曲目编号。结论只有找到了(取回来的有歌词)、没找到、
+// 和取词那次调用的各种失败;来源不接任务、条目读不回、排不上名额、任务开不了、后端没有第二段时是跳过,没有歌词可交。
+func (p *twoStageProvider) refetchTask(parent context.Context, q ProviderQuery, token string) (payload *LyricsPayload, outcome TaskOutcome) {
+	outcome = TaskOutcome{Status: taskSkipped}
+	if p.RefetchRevision() <= 0 || (p.cfg.Suspended != nil && p.cfg.Suspended()) {
+		return nil, outcome
+	}
+	item, ok := p.cfg.RefetchItem(token)
+	if !ok {
+		return nil, outcome
+	}
+	base, local := p.baseQuery(parent, q, RoundEnv{})
+	if local.Title == "" {
+		return nil, outcome
+	}
+	ctx, cancel := context.WithTimeout(parent, p.cfg.Deadline)
+	defer cancel()
+	release := p.slots.acquire(ctx, true)
+	if release == nil {
+		return nil, outcome
+	}
+	defer release()
+	if ctx.Err() != nil {
+		return nil, outcome
+	}
+	task, err := p.backend.BeginTask(ctx, local)
+	if err != nil {
+		return nil, outcome
+	}
+	defer task.End()
+	if p.cfg.OnTaskEnd != nil {
+		started := time.Now()
+		defer func() {
+			p.cfg.OnTaskEnd(twoStageTaskEnd{Outcome: outcome, Upstream: task.Upstream(), Started: started})
+		}()
+	}
+	if !task.CanFetch() {
+		return nil, outcome
+	}
+	base.SearchTitle, base.SearchArtist = base.CleanTitle, base.PrimaryArtist
+	base.Attempt = SearchAttempt{Index: 1, Count: 1, Variant: searchVariantPrimary}
+	fetched, err := task.Fetch(ctx, &base, item)
+	switch {
+	case ctx.Err() != nil:
+		outcome = TaskOutcome{Status: ctxTaskStatus(ctx)}
+	case err != nil:
+		se := stageErrorOf(err)
+		outcome = TaskOutcome{Status: se.Status, RetryAfterSecs: se.RetryAfterSecs, Throttled: se.Throttled, Fault: se.Fault}
+		if se.Status == taskRateLimited && !se.Throttled {
+			task.NoteRateLimited(time.Duration(se.RetryAfterSecs) * time.Second)
+		}
+	case fetched == nil || (!fetched.synced() && !fetched.hasPlain()):
+		outcome = TaskOutcome{Status: taskNotFound}
+	default:
+		return fetched, TaskOutcome{Status: taskFound}
+	}
+	return nil, outcome
 }
 
 // twoStageFetched:取了词的一条和取回来的东西。

@@ -234,6 +234,9 @@ func pluginTwoStageConfig(m *pluginManifest) TwoStageConfig {
 		UILanguage: pluginUILanguage, TranslationTarget: pluginTranslationTarget,
 		VerifyPageURL: func(raw string) string { return pluginDeclaredLink(hosts, raw) },
 	}
+	if m.LyricsRevision > 0 {
+		cfg.RefetchRevision, cfg.RefetchToken, cfg.RefetchItem = m.LyricsRevision, pluginRefetchToken, pluginRefetchItem
+	}
 	if m.Probe != nil {
 		cfg.Probe = &twoStageTrack{Title: m.Probe.Title, Artist: m.Probe.Artist, Album: m.Probe.Album, DurationSecs: m.Probe.DurationSecs}
 	}

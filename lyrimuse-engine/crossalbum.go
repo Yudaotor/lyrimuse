@@ -131,6 +131,7 @@ func adoptCrossAlbumSiblingLyrics(key string, e *enrichEntry) bool {
 	e.resetTranslationAttempts()
 	e.LyricsRoma = src.LyricsRoma
 	e.LyricsSource, e.LyricsSourceURL, e.LyricsOrigin = src.LyricsSource, src.LyricsSourceURL, src.LyricsOrigin
+	e.LyricsRefetch = src.LyricsRefetch
 	e.LyricsScore = src.LyricsScore
 	if len(e.LyricsSongwriters) == 0 {
 		e.LyricsSongwriters = src.LyricsSongwriters

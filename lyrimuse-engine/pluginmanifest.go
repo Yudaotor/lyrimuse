@@ -46,7 +46,9 @@ const (
 	// 跟内置来源用的是同一个数。
 	pluginDayQuotaReserve = megalobizDayQuotaReserve
 
-	pluginManifestMaxHosts    = 32
+	pluginManifestMaxHosts = 32
+	// pluginMaxLyricsRevision:清单 lyricsRevision 的上限。
+	pluginMaxLyricsRevision   = 1000000
 	pluginManifestMaxTextSize = 500
 )
 
@@ -69,6 +71,7 @@ const (
 	pluginManifestRuleRounds           = "rounds"             // rounds 不是 all / onDemand
 	pluginManifestRuleRequery          = "requery"            // requery 不是 host / self
 	pluginManifestRuleISRCLookup       = "isrc_lookup"        // isrcLookup 不是布尔值
+	pluginManifestRuleLyricsRevision   = "lyrics_revision"    // lyricsRevision 不是 1 到 1000000 的整数
 	pluginManifestRuleExternalIDs      = "external_ids"       // externalIds 不是字符串数组
 	pluginManifestRulePeerIDs          = "peer_ids"           // peerIds 不是字符串数组
 	pluginManifestRuleLimits           = "limits"             // limits 的某一项类型不对或超出许声明的范围
@@ -117,7 +120,7 @@ var pluginExternalIDKeys = []string{
 // pluginManifestFields:这一版认的清单字段。
 var pluginManifestFields = []string{
 	"id", "name", "version", "apiVersion", "minLyrimuse", "author", "homepage", "description", "hosts", "provides",
-	"rounds", "requery", "isrcLookup", "externalIds", "peerIds", "limits", "probe", "updateURL",
+	"rounds", "requery", "isrcLookup", "lyricsRevision", "externalIds", "peerIds", "limits", "probe", "updateURL",
 }
 
 var (
@@ -158,6 +161,8 @@ type pluginManifest struct {
 	SelfRequery bool
 	// ISRCLookup:isrcLookup 是 true(它会按 query.isrc 直接找这条录音,参加按 ISRC 补取那一轮)。
 	ISRCLookup bool
+	// LyricsRevision:lyricsRevision,它交的歌词内容的修订号;没写是 0(选中的条目不记、不重取)。
+	LyricsRevision int
 	// ExternalIDs:它声明要用的平台曲目编号的键,只留引擎认识的。
 	ExternalIDs []string
 	// PeerIDs:它声明要用的、别的来源这一轮找到的平台曲目编号的键,只留引擎认识的。
@@ -383,6 +388,14 @@ func (v *pluginManifestValidator) modes(m *pluginManifest) *pluginManifestError 
 	m.OnDemand, m.SelfRequery = rounds == "onDemand", requery == "self"
 	if v.has("isrcLookup") && json.Unmarshal(v.fields["isrcLookup"], &m.ISRCLookup) != nil {
 		return &pluginManifestError{pluginManifestRuleISRCLookup, "isrcLookup", "isrcLookup must be true or false"}
+	}
+	if v.has("lyricsRevision") {
+		var n float64
+		if json.Unmarshal(v.fields["lyricsRevision"], &n) != nil || n != math.Trunc(n) || n < 1 || n > pluginMaxLyricsRevision {
+			return &pluginManifestError{pluginManifestRuleLyricsRevision, "lyricsRevision",
+				fmt.Sprintf("lyricsRevision must be an integer from 1 to %d", pluginMaxLyricsRevision)}
+		}
+		m.LyricsRevision = int(n)
 	}
 	return nil
 }

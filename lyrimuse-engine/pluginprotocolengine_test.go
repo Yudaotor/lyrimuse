@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -312,6 +313,29 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 			background(func() {
 				defer cancel()
 				_, outcome := provider.resolveTask(ctx, q, env)
+				mu.Lock()
+				task.done, task.outcome = true, outcome
+				mu.Unlock()
+			})
+		case "refetch":
+			// 按记下的条目重取:一个只有 lyrics/getLyrics 的任务。item 是当时记在缓存条目上的那一条。
+			name, _ := d["task"].(string)
+			track, _ := d["track"].(map[string]any)
+			text := func(key string) string { s, _ := track[key].(string); return s }
+			secs, _ := track["durationSecs"].(float64)
+			q := ProviderQuery{Artist: text("artist"), Title: text("title"), Album: text("album"), SourceTitle: text("title"), DurationSecs: secs}
+			token, err := json.Marshal(d["item"])
+			if err != nil {
+				return err
+			}
+			ctx, cancel := context.WithCancel(withBackgroundOutbound(context.Background()))
+			task := &ppDrivenTask{cancel: cancel}
+			mu.Lock()
+			tasks[name] = task
+			mu.Unlock()
+			background(func() {
+				defer cancel()
+				_, outcome := provider.refetchTask(ctx, q, string(token))
 				mu.Lock()
 				task.done, task.outcome = true, outcome
 				mu.Unlock()

@@ -99,7 +99,7 @@ func (e *dynamicSourceError) Error() string {
 }
 
 // dynamicLyricSource 是登记表里的一个动态来源:描述符是登记时校验过、分好名次的副本,Resolve 转给登记进来的实现。
-// 可选接口只转 QueryIndependentFailer、FailureDiagnoser、OwnProbeProvider、SourcePageVerifier 这四个;登记进来的实现另外
+// 可选接口只转 QueryIndependentFailer、FailureDiagnoser、OwnProbeProvider、SourcePageVerifier、LyricsRefetcher 这五个;登记进来的实现另外
 // 实现了什么(OfflineResolver、PreSearchNoVocalsHinter、ISRCIndexProvider……),经这一层都问不到。
 type dynamicLyricSource struct {
 	desc  *ProviderDescriptor
@@ -140,6 +140,22 @@ func (s *dynamicLyricSource) VerifiedPageURL(raw string) string {
 func (s *dynamicLyricSource) ProbeOwnTrack(ctx context.Context) bool {
 	p, ok := s.inner.(OwnProbeProvider)
 	return ok && p.ProbeOwnTrack(ctx)
+}
+
+// RefetchRevision:登记进来的实现没实现 LyricsRefetcher 时是 0(不重取)。
+func (s *dynamicLyricSource) RefetchRevision() int {
+	if r, ok := s.inner.(LyricsRefetcher); ok {
+		return r.RefetchRevision()
+	}
+	return 0
+}
+
+// RefetchLyrics:转给登记进来的实现;它没实现 LyricsRefetcher 时是没取到。
+func (s *dynamicLyricSource) RefetchLyrics(ctx context.Context, q ProviderQuery, item string) (*LyricsPayload, bool) {
+	if r, ok := s.inner.(LyricsRefetcher); ok {
+		return r.RefetchLyrics(ctx, q, item)
+	}
+	return nil, false
 }
 
 // lyricRegistrySwapMu:换当前生效的登记表的几步(校验、构造、换上)串着做。

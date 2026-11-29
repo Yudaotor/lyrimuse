@@ -514,6 +514,10 @@ func applySaveEdit(e *enrichEntry, req enrichEditRequest) error {
 	case req.FromManualPick || req.Source != e.LyricsSource:
 		e.LyricsSourceURL = ""
 	}
+	// 采纳的候选、手改的正文都不是当时记下的那一条取回来的了。
+	if req.FromManualPick || req.Source != e.LyricsSource {
+		e.LyricsRefetch = lyricsRefetchRecord{}
+	}
 	switch {
 	case req.OnDevice != nil:
 		e.LyricsOrigin = lyricsOriginOf(*req.OnDevice)

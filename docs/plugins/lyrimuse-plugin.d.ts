@@ -122,6 +122,8 @@ export interface Manifest {
   requery?: "host" | "self";
   /** `true` when the script can find a recording directly from `query.isrc`. Lyrimuse then asks the source once more, with the ISRC, when earlier lookups found nothing usable and the song's ISRC became known along the way. Optional; `false` by default. */
   isrcLookup?: boolean;
+  /** A whole number from 1 to 1000000. Raise it when the script starts returning more for a song it already served, such as background vocals or songwriters. For songs whose lyrics came from this source under a lower number, Lyrimuse calls `getLyrics` once more with the item it kept. Optional. */
+  lyricsRevision?: number;
   /** Limits to adjust. Optional. */
   limits?: ManifestLimits;
   /** A song this source is known to have. Optional. */

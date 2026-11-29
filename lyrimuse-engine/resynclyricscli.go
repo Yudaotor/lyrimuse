@@ -267,6 +267,7 @@ func applyResync(cur enrichEntry, picked *scoredLyricCandidateResult, p resyncPl
 	cur.dropUnusableCantoneseRoma()
 	cur.applyPregeneratedRoma(preparedRoma)
 	cur.LyricsSource, cur.LyricsSourceURL, cur.LyricsOrigin = picked.Source, picked.SourceURL, lyricsOriginOf(picked.OnDevice)
+	cur.LyricsRefetch = picked.Refetch
 	cur.LyricsScore = picked.Score
 	cur.stampLyricsScoring()
 	return cur
