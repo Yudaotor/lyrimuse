@@ -420,18 +420,25 @@ public final class SeratoRemote: @unchecked Sendable {
         return gone >= 0 && gone <= holdSecs
     }
 
-    /// 屏上那一台合成快照:位置是推来的播放头按倍率外推,夹在文件时长以内(放过曲尾它还走约 5 秒,到了曲尾按停住报);
+    /// 屏上那一台合成快照:位置是推来的播放头按倍率外推,夹在曲目时长以内(放过曲尾它还走约 5 秒,到了曲尾按停住报);
     /// 在放时标精确档。歌名空时用文件名(`SeratoPlayerInfo.displayTitle`),身份过 `AudirvanaPlayerInfo.identity`。
-    /// 没有台在屏上为 nil。纯函数(除了两个读文件的闭包),selftest 覆盖。
-    public static func snapshot(_ s: State, now: Date, fileDuration: (String) -> Double?,
-                                fileAlbum: (String) -> String?) -> (snapshot: MediaControlSnapshot, path: String?)? {
+    /// 流媒体曲目(推来的路径是 `streaming://…`)没有文件:专辑、时长取库里那一条(`streamAsset`),交回的 `path` 为 nil、
+    /// `stream` 是推来的那个地址。没有台在屏上为 nil。纯函数(除了读文件、读库的闭包),selftest 覆盖。
+    public static func snapshot(_ s: State, now: Date, fileDuration: (String) -> Double?, fileAlbum: (String) -> String?,
+                                streamAsset: (String) -> SeratoStreaming.Asset? = { _ in nil })
+        -> (snapshot: MediaControlSnapshot, path: String?, stream: String?)? {
         guard let d = s.picked, let deck = s.decks[d] else { return nil }
-        let path = deck.path.isEmpty ? nil : deck.path
-        let title = SeratoPlayerInfo.displayTitle(name: deck.title, portableID: deck.path)
-        let id = AudirvanaPlayerInfo.identity(title: title, artist: deck.artist, album: path.flatMap(fileAlbum) ?? "",
-                                              filePath: path)
+        let pushed = deck.path.isEmpty ? nil : deck.path
+        let stream = pushed.flatMap { SeratoStreaming.isStreaming($0) ? $0 : nil }
+        let path = stream == nil ? pushed : nil
+        let asset = stream.flatMap(streamAsset)
+        let blank = deck.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let title = blank && asset != nil ? asset?.title ?? "" : SeratoPlayerInfo.displayTitle(name: deck.title, portableID: deck.path)
+        let artist = blank && deck.artist.isEmpty ? asset?.artist ?? "" : deck.artist
+        let id = AudirvanaPlayerInfo.identity(title: title, artist: artist,
+                                              album: path.flatMap(fileAlbum) ?? asset?.album ?? "", filePath: path)
         guard !id.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        let duration = path.flatMap(fileDuration).flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
+        let duration = (path.flatMap(fileDuration) ?? asset?.length).flatMap { $0 > 0 && $0.isFinite ? $0 : nil }
         var elapsed = max(0, deck.position(at: now))
         var playing = deck.rate > 0
         if let duration, elapsed >= duration {
@@ -443,7 +450,7 @@ public final class SeratoRemote: @unchecked Sendable {
             duration: duration, elapsedTime: elapsed, playing: playing, playbackRate: playing ? deck.rate : 0, isMusicApp: true,
             bundleIdentifier: SeratoPlayerInfo.bundleID, anchorElapsedTime: nil, isRadio: nil, capturedAt: now)
         if playing { snapshot.positionIsPrecise = true }
-        return (snapshot, path)
+        return (snapshot, path, stream)
     }
 
     /// 一条连接收到一段字节:按哨兵切帧、解包,回握手(`respond`),配对以后的 `/Status/` 推送并进 `state`。交回要回的消息、
@@ -549,7 +556,7 @@ public final class SeratoRemote: @unchecked Sendable {
     /// `unavailable` = 没连上,退回读历史库。
     public enum Reading: Sendable {
         case unavailable
-        case live(MediaControlSnapshot?, filePath: String?)
+        case live(MediaControlSnapshot?, filePath: String?, stream: String? = nil)
     }
 
     // MARK: - 线上
@@ -601,7 +608,7 @@ public final class SeratoRemote: @unchecked Sendable {
         queue.async { [self] in update(running: running, knockedOut: knockedOut, now: Date()) }
     }
 
-    /// 这一刻的读数。不阻塞(读文件时长、专辑只在换歌后第一次读盘),别在主线程调。
+    /// 这一刻的读数。不阻塞(读文件时长、专辑、流媒体曲目的库里那一条只在换歌后第一次读盘),别在主线程调。
     public func reading(now: Date = Date()) -> Reading {
         let states = box.withLock { $0.states }
         let state = Self.active(states, now: now).flatMap { states[$0] }
@@ -614,8 +621,9 @@ public final class SeratoRemote: @unchecked Sendable {
             logger.notice("serato remote: \(live ? "using the remote's decks and playhead" : "not connected, reading the history database", privacy: .public)")
         }
         guard let state else { return .unavailable }
-        let made = Self.snapshot(state, now: now, fileDuration: VoxPlayerInfo.cachedFileDuration, fileAlbum: cachedAlbum)
-        return .live(made?.snapshot, filePath: made?.path)
+        let made = Self.snapshot(state, now: now, fileDuration: VoxPlayerInfo.cachedFileDuration, fileAlbum: cachedAlbum,
+                                 streamAsset: { SeratoStreaming.cachedAsset(portableID: $0) })
+        return .live(made?.snapshot, filePath: made?.path, stream: made?.stream)
     }
 
     /// 写进 `debug/state` 的:监听端口、连接数、配对着没有、能不能当真、屏上哪一台、各台的样子。

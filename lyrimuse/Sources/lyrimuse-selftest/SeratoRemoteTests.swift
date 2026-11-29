@@ -593,6 +593,51 @@ func runSeratoRemoteTests() {
                     [.moved, .paused, .resumed, .paused], "Serato 变化: 待发的暂停 / 恢复不被 moved 盖掉,后到的暂停 / 恢复盖掉先到的")
     }
 
+    // ---- 流媒体曲目:真机 Serato DJ Pro 载入 Apple Music 曲目推来的报文原样 ----
+    do {
+        let stream = "streaming://apple_music/1178538974"
+        var s = R.State()
+        for message in [R.Message("/Status/Deck/Song/Title", [.int(0), .string("遇见")]),
+                        R.Message("/Status/Deck/Song/Artist", [.int(0), .string("蛋堡")]),
+                        R.Message("/Status/Deck/Song/Filepath", [.int(0), .string(stream)]),
+                        R.Message("/Status/Deck/Song/Valid", [.int(0), .float(1)]),
+                        R.Message("/Status/Deck/Playhead", [.int(0), .float(0.010159), .float(1), .float(0)])] {
+            s = R.applying(message, to: s, at: base)
+        }
+        let asset = SeratoStreaming.Asset(title: "遇见", artist: "蛋堡", album: "收敛水", length: 233,
+                                          coverURL: URL(string: "https://is1-ssl.mzstatic.com/a/600x600bb.jpg"))
+        var fileReads: [String] = []
+        let made = R.snapshot(s, now: base.addingTimeInterval(4), fileDuration: { fileReads.append($0); return nil },
+                              fileAlbum: { fileReads.append($0); return nil },
+                              streamAsset: { $0 == stream ? asset : nil })
+        expectEqual([made?.snapshot.duration, made?.snapshot.elapsedTime.map { ($0 * 1000).rounded() / 1000 }], [233, 4.01],
+                    "Serato 遥控流媒体: 时长取库里那一条,位置照推来的播放头外推")
+        expectEqual([made?.snapshot.album, made?.snapshot.title, made?.snapshot.artist], ["收敛水", "遇见", "蛋堡"],
+                    "Serato 遥控流媒体: 专辑取库里那一条")
+        expectEqual([made?.path == nil, made?.stream == stream, fileReads.isEmpty], [true, true, true],
+                    "Serato 遥控流媒体: 推来的 streaming:// 不当文件路径交出去、不去读文件")
+        let late = R.applying(R.Message("/Status/Deck/Playhead", [.int(0), .float(232), .float(1), .float(0)]), to: s,
+                              at: base.addingTimeInterval(232))
+        let ended = R.snapshot(late, now: base.addingTimeInterval(235), fileDuration: { _ in nil }, fileAlbum: { _ in nil },
+                               streamAsset: { _ in asset })
+        expectEqual([ended?.snapshot.elapsedTime, ended?.snapshot.playing == true ? 1 : 0], [233, 0],
+                    "Serato 遥控流媒体: 有了时长,放过曲尾夹住并报停")
+        let missing = R.snapshot(s, now: base.addingTimeInterval(20), fileDuration: { _ in nil }, fileAlbum: { _ in nil },
+                                 streamAsset: { _ in nil })
+        expectEqual([missing?.snapshot.duration == nil, missing?.snapshot.album == nil, missing?.path == nil], [true, true, true],
+                    "Serato 遥控流媒体: 库里查不到时没有时长、专辑,仍不交路径")
+        var untitled = s
+        untitled.decks[0]?.title = ""
+        untitled.decks[0]?.artist = ""
+        let named = R.snapshot(untitled, now: base, fileDuration: { _ in nil }, fileAlbum: { _ in nil }, streamAsset: { _ in asset })
+        expectEqual([named?.snapshot.title, named?.snapshot.artist], ["遇见", "蛋堡"], "Serato 遥控流媒体: 推来的歌名空时用库里的")
+        _ = SeratoPlayerInfo.read(databasePath: "/nonexistent/master.sqlite",
+                                  remote: { .live(made?.snapshot, filePath: made?.path, stream: made?.stream) })
+        expectEqual([SeratoPlayerInfo.currentFilePath(artist: "蛋堡", title: "遇见") == nil,
+                     SeratoPlayerInfo.currentAppleMusicCatalogID(artist: "蛋堡", title: "遇见") == 1_178_538_974],
+                    [true, true], "Serato 遥控流媒体: 不记文件路径,记下 Apple 目录曲目 id")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -625,5 +670,15 @@ func runSeratoRemoteTests() {
                                      "handlePlayerInfoChanged(freezeExtrapolation: onScreen && change == .paused"),
                     true, "Serato 遥控契约: 推来的变化补查一次,它在屏上时暂停先冻住外推")
         expectEqual(SourceKnockout.Leg(rawValue: "serato-remote") == .seratoRemote, true, "Serato 遥控契约: 拔腿开关 serato-remote")
+        expectEqual(sourceHas(sourceBody("public func reading(", in: remote),
+                              "streamAsset: { SeratoStreaming.cachedAsset(portableID: $0) }"),
+                    true, "Serato 流媒体契约: 遥控那份按推来的 streaming:// 查库里那一条")
+        expectEqual(sourceHas(sourceBody("private func publishPlaybackState(", in: source),
+                              "SeratoPlayerInfo.currentAppleMusicCatalogID(artist: snapshot.artist ?? \"\", title: snapshot.title ?? \"\")"),
+                    true, "Serato 流媒体契约: Apple Music 流媒体曲目的目录 id 写进 catalog_track_id")
+        let artwork = sourceBody("public static func seratoArtwork(", in: client)
+        expectEqual(sourceHas(artwork, "SeratoStreaming.cachedAsset(portableID: stream)?.coverURL")
+                        && sourceHas(artwork, "downloadCoverArtwork(url, operation: \"serato.artwork\")"),
+                    true, "Serato 流媒体契约: 流媒体曲目的封面下载库里记的官方封面")
     }
 }

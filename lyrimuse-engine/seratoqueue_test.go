@@ -342,9 +342,23 @@ func TestSeratoPathHelpers(t *testing.T) {
 		{"Music/a.mp3", "/Volumes/DJ/_Serato_/database.sqlite", "/Volumes/DJ/Music/a.mp3"},
 		{"Music/a.mp3", "/_Serato_/database.sqlite", "/Music/a.mp3"},
 		{"", "/Volumes/DJ/_Serato_/database.sqlite", ""},
+		// 流媒体曲目(真机 asset / history_entry 的 portable_id)没有文件,别拼成 /streaming://…
+		{"streaming://apple_music/1178538974", "/Users/x/Library/Application Support/Serato/Library/apple_music.sqlite", ""},
+		{"streaming://tidal/12345", "", ""},
 	} {
 		if got := seratoFilePath(c.portable, c.library); got != c.want {
 			t.Errorf("seratoFilePath(%q, %q) = %q, 期望 %q", c.portable, c.library, got, c.want)
+		}
+	}
+	for portable, want := range map[string]bool{
+		"streaming://apple_music/1178538974": true,
+		"streaming://beatport/987":           true,
+		"Users/x/Music/a://b.mp3":            false,
+		"Users/x/Music/a.mp3":                false,
+		"://x":                               false,
+	} {
+		if got := seratoIsStreaming(portable); got != want {
+			t.Errorf("seratoIsStreaming(%q) = %v, 期望 %v", portable, got, want)
 		}
 	}
 	for portable, want := range map[string]bool{

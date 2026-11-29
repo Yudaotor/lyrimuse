@@ -722,6 +722,8 @@ public enum MediaControlClient {
     private static var kasetLastVideoFrame: (trackKey: String, url: URL)?
     /// 最近下载的那张封面,同一个地址不重下(换歌后的取图会重试、复核好几次)。
     private static var kasetArtworkCache: (url: URL, data: Data)?
+    /// Serato 流媒体曲目最近一次下好的封面。只在 `kasetLock` 里读写。
+    private static var seratoStreamArtworkCache: (url: URL, data: Data)?
     /// 记下的内嵌网页那份会话(这一首的 videoId、记下的时刻)和它跟 Kaset 读数对账的进度(`KasetPlayerInfo.webClockStep`)。
     /// 锚点只在播放 / 暂停 / 拖动时重发,对得上就不用每拍起一次子进程去问;锚点不对了、换了一首、记下超过
     /// `kasetWebClockMaxAge` 才再问。
@@ -1211,16 +1213,29 @@ public enum MediaControlClient {
         return picked ?? found
     }
 
-    /// Serato DJ 台上那首的封面(当前文件自带的:嵌着的,再是同目录的图)。最近一次读到的不是这首(按快照的 `identityKey` 认)为 nil。
+    /// Serato DJ 台上那首的封面:本地文件取文件自带的(嵌着的,再是同目录的图);Apple Music 流媒体曲目下载库里记的官方封面
+    /// (`SeratoStreaming.Asset.coverURL`)。最近一次读到的不是这首(按快照的 `identityKey` 认)为 nil。
     /// 会阻塞,不要在主线程调用。
     public static func seratoArtwork(forTrackKey key: String) -> (data: Data, mimeType: String, trackKey: String)? {
-        guard let entry = SeratoPlayerInfo.currentEntry(), !entry.title.isEmpty, let path = entry.path else { return nil }
+        guard let entry = SeratoPlayerInfo.currentEntry(), !entry.title.isEmpty else { return nil }
         let entryKey = MediaControlSnapshot(
             title: entry.title, artist: entry.artist.isEmpty ? nil : entry.artist, album: nil, duration: nil, elapsedTime: nil,
             playing: nil, playbackRate: nil, isMusicApp: nil, bundleIdentifier: nil, anchorElapsedTime: nil, isRadio: nil).identityKey
-        guard entryKey.compare(key, options: [.caseInsensitive]) == .orderedSame,
-              let cover = PlayerTitleSplit.fileCover(forAudioFile: path) else { return nil }
-        return (cover.data, cover.mimeType, key)
+        guard entryKey.compare(key, options: [.caseInsensitive]) == .orderedSame else { return nil }
+        if let path = entry.path {
+            guard let cover = PlayerTitleSplit.fileCover(forAudioFile: path) else { return nil }
+            return (cover.data, cover.mimeType, key)
+        }
+        guard let stream = entry.stream, let url = SeratoStreaming.cachedAsset(portableID: stream)?.coverURL else { return nil }
+        kasetLock.lock()
+        let cached = seratoStreamArtworkCache
+        kasetLock.unlock()
+        if let cached, cached.url == url { return (cached.data, PlaybackStateFile.artworkMime(cached.data), key) }
+        guard let data = downloadCoverArtwork(url, operation: "serato.artwork") else { return nil }
+        kasetLock.lock()
+        seratoStreamArtworkCache = (url, data)
+        kasetLock.unlock()
+        return (data, PlaybackStateFile.artworkMime(data), key)
     }
 
     private static func forgetSeratoPreference() {

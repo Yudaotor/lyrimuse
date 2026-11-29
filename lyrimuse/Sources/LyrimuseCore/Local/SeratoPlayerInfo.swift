@@ -180,7 +180,7 @@ public enum SeratoPlayerInfo {
 
     /// 没写标签的文件 `name` 是空串:换成去掉扩展名的文件名(Serato 界面上显示的也是它),`identity` 再按「 - 」拆出歌手。
     public static func displayTitle(name: String, portableID: String) -> String {
-        guard name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return name }
+        guard name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !SeratoStreaming.isStreaming(portableID) else { return name }
         return PlayerTitleSplit.strippingAudioExtension((portableID as NSString).lastPathComponent)
     }
 
@@ -233,8 +233,9 @@ public enum SeratoPlayerInfo {
     public static let bundledSampleFolders: Set<String> = ["Samples", "ScratchBankSamples", "Scratch Beats"]
 
     /// `portable_id` → 文件路径:本机曲库是去掉开头斜杠的绝对路径;外接盘的曲库库文件在 `<盘>/_Serato_/…` 下,路径接在
-    /// `_Serato_` 的上一级后面。空串为 nil。纯函数,selftest 覆盖。
+    /// `_Serato_` 的上一级后面。空串、流媒体曲目(`SeratoStreaming.isStreaming`)为 nil。纯函数,selftest 覆盖。
     public static func filePath(portableID: String, libraryDatabase: String?) -> String? {
+        guard !SeratoStreaming.isStreaming(portableID) else { return nil }
         let relative = portableID.hasPrefix("/") ? String(portableID.dropFirst()) : portableID
         guard !relative.isEmpty else { return nil }
         if let libraryDatabase {
@@ -392,9 +393,9 @@ public enum SeratoPlayerInfo {
     public static func read(now: @autoclosure () -> Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
                             logPaths: () -> [String] = { SeratoTrackStart.liveLogPaths(pids: SeratoPlayerInfo.runningPIDs()) },
                             remote: () -> SeratoRemote.Reading = { SeratoRemote.shared.reading() }) -> MediaControlSnapshot? {
-        if case .live(let snapshot, let path) = remote() {
+        if case .live(let snapshot, let path, let stream) = remote() {
             pressAwaitedAt.withLock { $0 = nil }
-            current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path) } }
+            current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path, stream) } }
             return snapshot
         }
         guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else {
@@ -416,7 +417,8 @@ public enum SeratoPlayerInfo {
             current.withLock { $0 = nil }
             return nil
         }
-        current.withLock { $0 = (snapshot.title ?? "", snapshot.artist ?? "", picked.entry.filePath) }
+        let stream = SeratoStreaming.isStreaming(picked.entry.portableID) ? picked.entry.portableID : nil
+        current.withLock { $0 = (snapshot.title ?? "", snapshot.artist ?? "", picked.entry.filePath, stream) }
         return snapshot
     }
 
@@ -449,7 +451,8 @@ public enum SeratoPlayerInfo {
 
     // MARK: 最近一次读数
 
-    private static let current = OSAllocatedUnfairLock<(title: String, artist: String, path: String?)?>(initialState: nil)
+    /// `stream` 是流媒体曲目的 `portable_id`(`streaming://…`),本地文件为 nil。
+    private static let current = OSAllocatedUnfairLock<(title: String, artist: String, path: String?, stream: String?)?>(initialState: nil)
 
     /// 最近一次读到的那首(歌手、歌名)对上时,它的文件(不读盘)。
     public static func currentFilePath(artist: String, title: String) -> String? {
@@ -459,6 +462,14 @@ public enum SeratoPlayerInfo {
         }
     }
 
+    /// 最近一次读到的那首(歌手、歌名)对上、是 Apple Music 流媒体曲目时,它的 Apple 目录曲目 id。
+    public static func currentAppleMusicCatalogID(artist: String, title: String) -> Int64? {
+        current.withLock { entry in
+            guard let entry, entry.title == title, entry.artist == artist, let stream = entry.stream else { return nil }
+            return SeratoStreaming.appleMusicCatalogID(stream)
+        }
+    }
+
     /// 最近一次读到的那首。
-    static func currentEntry() -> (title: String, artist: String, path: String?)? { current.withLock { $0 } }
+    static func currentEntry() -> (title: String, artist: String, path: String?, stream: String?)? { current.withLock { $0 } }
 }

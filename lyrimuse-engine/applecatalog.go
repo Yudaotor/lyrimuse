@@ -461,13 +461,18 @@ func refetchAppleCatalogTrackLink(trackID int64) {
 	appleCatalogMu.Unlock()
 }
 
+// appleCatalogIDPlayers:catalog_track_id 可能是 Apple 目录曲目 ID 的播放器。Apple Music 报的是系统 uniqueIdentifier(资料库曲目
+// 不是目录 ID,见文件头 1);Serato DJ 报的是它 Apple Music 流媒体曲目 `streaming://apple_music/<id>` 里的 id,App 只在这种曲目上写。
+// 别的播放器的曲目编号不是 Apple 目录 ID,不进这张表。见 02 章决策 309。
+var appleCatalogIDPlayers = map[string]bool{appleMusicBundleID: true, seratoDJBundleID: true}
+
 // appleCatalogAnchor 给出"这次播放的到底是 Apple 目录里哪一条"的**已校验**锚点。
 // 缓存没命中时不阻塞:发一次后台补取、本轮返回 ok=false。
 //
 // 校验(见文件头 2)要求曲目名和专辑名都对上本地标签。本地没有专辑标签时只校曲目名
 // ——Apple Music 走这条路径时专辑标签为空极罕见,不值得为它整条作废。
 func appleCatalogAnchor(bundleID string, trackID int64, localTrackNumber int, localTitle, localAlbum string) (appleCatalogTrack, bool) {
-	if bundleID != appleMusicBundleID || localTitle == "" {
+	if !appleCatalogIDPlayers[bundleID] || localTitle == "" {
 		return appleCatalogTrack{}, false
 	}
 	if !appleCatalogPlausibleID(trackID) {

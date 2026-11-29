@@ -140,11 +140,26 @@ func seratoBundledSample(portableID string) bool {
 	return false
 }
 
+// seratoIsStreaming:带 scheme 的 portable_id(`streaming://apple_music/<id>` 这类流媒体曲目)不是文件。同 App 的
+// SeratoStreaming.isStreaming。纯函数。
+func seratoIsStreaming(portableID string) bool {
+	i := strings.Index(portableID, "://")
+	if i <= 0 {
+		return false
+	}
+	for _, r := range portableID[:i] {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '+' || r == '-' || r == '.') {
+			return false
+		}
+	}
+	return true
+}
+
 // seratoFilePath:portable_id 换成文件路径。本机曲库是去掉开头斜杠的绝对路径;外接盘的曲库库文件在 `<盘>/_Serato_/…` 下,
-// 路径接在 `_Serato_` 的上一级后面。同 App 的 SeratoPlayerInfo.filePath。空串为 ""。纯函数。
+// 路径接在 `_Serato_` 的上一级后面。同 App 的 SeratoPlayerInfo.filePath。空串、流媒体曲目(seratoIsStreaming)为 ""。纯函数。
 func seratoFilePath(portableID, library string) string {
 	rel := strings.TrimPrefix(portableID, "/")
-	if rel == "" {
+	if rel == "" || seratoIsStreaming(portableID) {
 		return ""
 	}
 	if library != "" {

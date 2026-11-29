@@ -730,6 +730,64 @@ func runSeratoTests() {
                      E.handles(iconKey: bundle + "x")], [true, false, false, false], "Serato 两版: 只管 Serato 本体的图标键,不再分版本")
     }
 
+    // ---- 流媒体曲目:真机 Serato DJ Pro 5.1 放 Apple Music 时 asset / history_entry 的原样 ----
+    do {
+        typealias M = SeratoStreaming
+        let stream = "streaming://apple_music/1178538974"
+        let cover = "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d9/25/1b/d9251b28-53dd-9518-79e4-98b941e51cf0/4712862000017.jpg/600x600bb.jpg"
+        let specific = "{\"cover_id\":\"\(cover)\",\"is_video\":false,\"status\":0,\"is_available\":true}"
+        expectEqual([M.isStreaming(stream), M.isStreaming("streaming://tidal/1"), M.isStreaming("Users/me/a://b.mp3"),
+                     M.isStreaming("Users/me/a.mp3"), M.isStreaming("://x")], [true, true, false, false, false],
+                    "Serato 流媒体: 带 scheme 的 portable_id 才算,路径中间的 :// 不算")
+        expectEqual(M.track(stream), M.Track(service: "apple_music", id: "1178538974"), "Serato 流媒体: 拆出服务和曲目 id")
+        expectEqual([M.appleMusicCatalogID(stream), M.appleMusicCatalogID("streaming://tidal/1178538974"),
+                     M.appleMusicCatalogID("streaming://apple_music/abc"), M.appleMusicCatalogID("streaming://apple_music/-5"),
+                     M.appleMusicCatalogID("streaming://apple_music/1/2")], [1_178_538_974, nil, nil, nil, nil],
+                    "Serato 流媒体: 只有 Apple Music 的正整数 id 算目录曲目 id")
+        expectEqual(M.coverURL(typeSpecificData: specific, portableID: stream)?.absoluteString, cover,
+                    "Serato 流媒体: type_specific_data 里的 mzstatic 封面地址")
+        expectEqual([M.coverURL(typeSpecificData: specific, portableID: "streaming://tidal/1"),
+                     M.coverURL(typeSpecificData: "{\"cover_id\":\"\"}", portableID: stream),
+                     M.coverURL(typeSpecificData: "{\"cover_id\":\"http://is1-ssl.mzstatic.com/a.jpg\"}", portableID: stream),
+                     M.coverURL(typeSpecificData: "{\"cover_id\":\"https://mzstatic.com.example.net/a.jpg\"}", portableID: stream),
+                     M.coverURL(typeSpecificData: "not json", portableID: stream)].map { $0 == nil },
+                    [true, true, true, true, true], "Serato 流媒体: 别家、空串、非 https、不是 mzstatic 的主机、解不开的都不当封面")
+        expectEqual(S.filePath(portableID: stream,
+                               libraryDatabase: "/Users/me/Library/Application Support/Serato/Library/apple_music.sqlite"), nil,
+                    "Serato 流媒体: 不拼成 /streaming://… 这种假文件路径")
+        expectEqual(S.displayTitle(name: "", portableID: stream), "", "Serato 流媒体: 没歌名时不拿曲目 id 当歌名")
+
+        let path = makeDatabase("stream.sqlite", ddl: seratoFixtureDDL + seratoAssetDDL, rows: [
+            "INSERT INTO location (id, path) VALUES (4, NULL)",
+            "INSERT INTO connection (location_id, database_uri) VALUES (4, '/Users/me/Library/Application Support/Serato/Library/apple_music.sqlite')",
+            "INSERT INTO history_session (id, start_time, end_time) VALUES (8, \(t0 - 600), -1)",
+            "INSERT INTO asset (id, external_id, location_id, portable_id, file_name, type, format, name, artist, album, length_ms, "
+                + "third_party_type, dj_play_count, time_modified, type_specific_data) VALUES (12716, 0, 4, '\(stream)', '\(stream)', "
+                + "'audio', 'streaming', '遇见', '蛋堡', '收敛水', 233000, 6, 0, \(t0 - 9000), '\(specific)')",
+            "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, "
+                + "location_id, portable_id, dj_play_count, asset_id) VALUES (25, 8, '1', '遇见', '蛋堡', '收敛水', 233000, "
+                + "\(t0 - 100), -1, 1, 4, '\(stream)', 0, 12716)",
+        ])
+        expectEqual(M.readAsset(portableID: stream, databasePath: path),
+                    M.Asset(title: "遇见", artist: "蛋堡", album: "收敛水", length: 233, coverURL: URL(string: cover)),
+                    "Serato 流媒体: 按 portable_id 读出库里那一条(歌名、歌手、专辑、时长、封面地址)")
+        expectEqual(M.readAsset(portableID: "streaming://apple_music/1", databasePath: path) == nil, true,
+                    "Serato 流媒体: 库里没有这首为 nil")
+        var handle: OpaquePointer?
+        if sqlite3_open(path, &handle) == SQLITE_OK {
+            sqlite3_exec(handle, "UPDATE asset SET dj_play_count = 1, format = '', time_modified = \(t0 - 87) WHERE id = 12716",
+                         nil, nil, nil)
+            sqlite3_close(handle)
+        }
+        let read = S.read(now: at, databasePath: path, logPaths: { [] }, remote: { .unavailable })
+        expectEqual([read?.title, read?.artist, read?.album], ["遇见", "蛋堡", "收敛水"], "Serato 流媒体: 历史库那份认得出这首")
+        expectEqual(read?.duration, 233, "Serato 流媒体: 时长用库里的 length_ms")
+        expectEqual(S.currentFilePath(artist: "蛋堡", title: "遇见"), nil, "Serato 流媒体: 历史库那份不交文件路径")
+        expectEqual(S.currentAppleMusicCatalogID(artist: "蛋堡", title: "遇见"), 1_178_538_974,
+                    "Serato 流媒体: 历史库那份记下 Apple 目录曲目 id")
+        expectEqual(S.currentAppleMusicCatalogID(artist: "蛋堡", title: "别的歌"), nil, "Serato 流媒体: 别的歌不给目录 id")
+    }
+
     // ---- 接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

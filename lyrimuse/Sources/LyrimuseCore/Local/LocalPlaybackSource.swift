@@ -4157,7 +4157,10 @@ public final class LocalPlaybackSource: ObservableObject {
             player: bundleID, title: tags.title, artist: tags.artist, album: tags.album,
             raw: provenance?.raw ?? tags, appliedFixRev: provenance?.appliedFixRev ?? 0,
             playing: isPlayingNow, durationSecs: snapshot.duration,
-            catalogTrackID: provenance?.identifiers?.catalogTrackID,
+            catalogTrackID: provenance?.identifiers?.catalogTrackID
+                ?? (bundleID == SeratoPlayerInfo.bundleID
+                    ? SeratoPlayerInfo.currentAppleMusicCatalogID(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
+                    : nil),
             trackNumber: provenance?.identifiers?.trackNumber,
             mediaType: provenance?.identifiers?.mediaType,
             musicVideo: isMusicVideo, radio: radio,

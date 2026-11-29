@@ -108,6 +108,33 @@ func TestAppleCatalogAnchorGuards(t *testing.T) {
 	}
 }
 
+// TestAppleCatalogAnchorSeratoAppleMusicStream:Serato DJ 放 Apple Music 流媒体曲目时 App 写的 catalog_track_id 是
+// `streaming://apple_music/<id>` 里的 id(夹具取自真机 asset 表那一条和同一个 id 的 iTunes lookup cn)。锚点照样逐字核
+// 曲名、专辑,通过后给权威时长。
+func TestAppleCatalogAnchorSeratoAppleMusicStream(t *testing.T) {
+	seedAnchorCache(t)
+	const streamID = int64(1178538974)
+	appleCatalogMu.Lock()
+	appleCatalogCache[fmt.Sprint(streamID)] = appleCatalogTrack{
+		TrackName: "遇见", ArtistName: "蛋堡", AlbumName: "收敛水", AlbumID: 1178538439, TrackNumber: 7,
+		DurationSecs: 233.053, TrackViewURL: "https://music.apple.com/cn/album/1178538439?i=1178538974",
+	}
+	appleCatalogMu.Unlock()
+	got, ok := appleCatalogAnchor(seratoDJBundleID, streamID, 0, "遇见", "收敛水")
+	if !ok || got.DurationSecs != 233.053 {
+		t.Fatalf("Serato 的 Apple Music 流媒体曲目应拿到锚点和权威时长, got %+v ok=%v", got, ok)
+	}
+	if d, ok := liveAppCatalog(seratoDJBundleID, streamID, 0, "蛋堡", "遇见", "收敛水"); !ok || d != 233.053 {
+		t.Errorf("liveAppCatalog(Serato) = %v, %v, 期望 233.053, true", d, ok)
+	}
+	if _, ok := appleCatalogAnchor(seratoDJBundleID, streamID, 0, "遇见 (Remix)", "收敛水"); ok {
+		t.Errorf("Serato 报的曲名跟目录对不上时不该拿到锚点")
+	}
+	if _, ok := appleCatalogAnchor(seratoDJBundleID, streamID, 0, "遇见", "月光"); ok {
+		t.Errorf("Serato 报的专辑跟目录对不上时不该拿到锚点")
+	}
+}
+
 // TestAppleCatalogAnchorCacheMissDoesNotBlock:缓存没命中时当轮必须返回 false
 // (poll 主循环不能等一次对外 HTTP)。把 miss 计数先顶满,避免这个测试真发请求。
 func TestAppleCatalogAnchorCacheMissDoesNotBlock(t *testing.T) {
