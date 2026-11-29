@@ -898,6 +898,20 @@ func runSeratoTests() {
         _ = S.read(now: at(knockAt), databasePath: "/nonexistent/master.sqlite", logPaths: { [] }, metadataDirectory: dir.path,
                    remote: { .unavailable }, noteFallback: { noted.append($0) })
         expectEqual(noted, [nil], "Serato 退路: 库读不到时清掉退路记录")
+        var onDeck = SeratoRemote.Deck()
+        (onDeck.title, onDeck.artist, onDeck.path, onDeck.valid) = ("曲", "Lyrimuse测试 Serato", "/m/曲.mp3", true)
+        (onDeck.position, onDeck.rate, onDeck.positionAt, onDeck.playedSinceLoad) = (10, 1, at(knockAt), true)
+        var pushedState = SeratoRemote.State()
+        (pushedState.decks, pushedState.picked) = ([0: onDeck], 0)
+        let pushed = SeratoRemote.snapshot(pushedState, now: at(knockAt), fileDuration: { _ in 200 }, fileAlbum: { _ in nil })?.snapshot
+        var emptied: [Bool] = []
+        for reading in [SeratoRemote.Reading.live(pushed, filePath: "/m/曲.mp3"), .unavailable, .live(nil, filePath: nil)] {
+            _ = S.read(now: at(knockAt), databasePath: "/nonexistent/master.sqlite", logPaths: { [] }, metadataDirectory: dir.path,
+                       remote: { reading }, noteFallback: { _ in })
+            emptied.append(S.remoteReportedEmpty())
+        }
+        expectEqual(pushed != nil, true, "Serato 遥控卸歌: 造出遥控交出的台面")
+        expectEqual(emptied, [false, false, true], "Serato 遥控卸歌: 遥控连着、报屏上没有台才记「遥控报没台」,交出台面、读退路时不记")
         // 一直读历史库(看到翻转):《踩.脚.踏.车》按播放档 2 秒一拍,按播放之前读到没开播;读到开播时分析那行也已落盘、
         // 曲目改写成分析那一秒。
         let second = plays[1]
@@ -1069,7 +1083,7 @@ func runSeratoTests() {
                         && 2 * 1.1 + 1 < S.assetRewriteInterval,
                     true, "Serato 契约: 有一台在等按播放时按播放档轮询,两次读(加 10% 余量和取整的 1 秒)夹不进一个周期改写")
         let body = sourceBody("private static func preferringSerato(", in: client)
-        expectEqual(sourceHas(body, "if !asked, SeratoPlayerInfo.isRunning(), let reading = SeratoPlayerInfo.read(),")
+        expectEqual(sourceHas(body, "if !asked, SeratoPlayerInfo.isRunning() {\nlet reading = SeratoPlayerInfo.read()")
                         && sourceHas(body, "if wanted, found?.playing != true, found?.bundleIdentifier != SeratoPlayerInfo.bundleID {"),
                     true, "Serato 契约: 系统那边没人在放、它开着时才读库")
         expectEqual(sourceHas(client, "preferringLXMusicOpenAPI(preferringSerato(\npreferringAudirvana(preferringPlayingKaset(withPlaying), wanted: true), wanted: true), wanted: true)")

@@ -599,6 +599,13 @@ public final class SeratoRemote: @unchecked Sendable {
         states.filter { $0.value.paired || isLive($0.value, now: now) }
     }
 
+    /// 遥控连着、报屏上没有台(`remoteEmpty`)时屏上那份要不要放手:别的来源这一拍也什么都没给(`othersEmpty`),且上一拍
+    /// 屏上是 Serato(`showing`)或上一拍已经放手(`letGo`)。放手的那几拍交「播放器没在放音乐」,按短宽限清掉,不按焦点被占
+    /// 撑 300 秒。见 02 章决策 313。纯函数,selftest 覆盖。
+    public static func letsGo(remoteEmpty: Bool, othersEmpty: Bool, showing: Bool, letGo: Bool) -> Bool {
+        remoteEmpty && othersEmpty && (showing || letGo)
+    }
+
     /// 读一次的结果:`live` = 遥控这条连着(或刚断不到 `holdSecs`),交回的就是答案(nil = 没有台在屏上,别再读历史库);
     /// `unavailable` = 没连上,退回读历史库。
     public enum Reading: Sendable {

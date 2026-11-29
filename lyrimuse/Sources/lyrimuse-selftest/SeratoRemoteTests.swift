@@ -448,6 +448,60 @@ func runSeratoRemoteTests() {
         expectEqual([both.states[6]?.picked == nil, both.states[7]?.picked == 0,
                      R.active(both.states, now: base.addingTimeInterval(31)) == 7, shown(both, at: 31)?.title == "Pro歌"],
                     [true, true, true, true], "Serato 遥控重连作保: 两个 Serato 一起连回来,屏上是台上真有那首的那边")
+
+        // 卸歌:真机 Pro 卸在放的 1 号台时推来的那一串,原样照抄(歌名、歌手、路径清空,播放头 0、倍率 0、BPM 0 连推三条,
+        // 最后 `Valid` 0;中间两条循环点没订阅、略去)。之前没有倍率 0 的那条暂停。
+        func eject(_ d: Int32) -> [R.Message] {
+            [R.Message("/Status/Deck/Song/Title", [.int(d), .string("")]),
+             R.Message("/Status/Deck/Song/Artist", [.int(d), .string("")]),
+             R.Message("/Status/Deck/Song/Filepath", [.int(d), .string("")])]
+                + Array(repeating: R.Message("/Status/Deck/Playhead", [.int(d), .float(0), .float(0), .float(0)]), count: 3)
+                + [R.Message("/Status/Deck/Song/Valid", [.int(d), .float(0)])]
+        }
+        var ej = Multi()
+        feed(&ej, pro, 0, [auth, pair] + load(0, "Pro歌") + [head(0, 10, 0), head(0, 10.02, 1)])
+        ej.changes = []
+        feed(&ej, pro, 8, eject(0))
+        expectEqual([ej.states[pro]?.picked == nil, R.isLive(ej.states[pro] ?? R.State(), now: base.addingTimeInterval(9)),
+                     shown(ej, at: 9) == nil, ej.changes.first == .moved], [true, true, true, true],
+                    "Serato 遥控卸歌: 在放的那台卸掉,遥控仍连着、屏上没有台,报变化")
+        // Lite、Pro 同开,只卸 Pro 的:Lite 那边放过、暂停着的台接着在屏上;Lite 只载入没放过时屏上没有台。
+        var oneEjected = Multi()
+        feed(&oneEjected, lite, 0, [auth, pair] + load(0, "Lite歌") + [head(0, 4, 0), head(0, 4.1, 1)])
+        feed(&oneEjected, lite, 3, [head(0, 7.1, 0)])
+        feed(&oneEjected, pro, 4, [auth, pair] + load(0, "Pro歌") + [head(0, 10, 0), head(0, 10.02, 1)])
+        expectEqual(shown(oneEjected, at: 6)?.title, "Pro歌", "Serato 遥控卸歌(两个同开): 卸之前屏上是在放的 Pro")
+        feed(&oneEjected, pro, 7, eject(0))
+        let liteShown = shown(oneEjected, at: 8)
+        expectEqual([R.active(oneEjected.states, now: base.addingTimeInterval(8)) == lite, liteShown?.title == "Lite歌",
+                     liteShown?.playing == false, near(liteShown?.elapsedTime, 7.1, 0.01)], [true, true, true, true],
+                    "Serato 遥控卸歌(两个同开): 只卸 Pro 的,屏上退到 Lite 暂停着的那首,不算台上没歌")
+        var loadedOnly = Multi()
+        feed(&loadedOnly, lite, 0, [auth, pair] + load(0, "Lite歌") + [head(0, 4, 0)])
+        feed(&loadedOnly, pro, 1, [auth, pair] + load(0, "Pro歌") + [head(0, 10, 0), head(0, 10.02, 1)])
+        feed(&loadedOnly, pro, 5, eject(0))
+        expectEqual(shown(loadedOnly, at: 6) == nil, true, "Serato 遥控卸歌(两个同开): Lite 那边只载入没放过,卸掉 Pro 的后屏上没有台")
+        // 同类:交叉推子推到另一侧、那一侧的台没歌,在放的这台仍在屏上(只是听不见),不是台上没歌。
+        var muted = Multi()
+        feed(&muted, pro, 0, [auth, pair] + load(0, "Pro歌") + [head(0, 10, 0), head(0, 10.02, 1)]
+             + [R.Message("/Status/Video/Mixer/Crossfader", [.float(1)])])
+        expectEqual([muted.states[pro]?.picked == 0, shown(muted, at: 1)?.playing == true], [true, true],
+                    "Serato 遥控卸歌(同类): 交叉推子推到没歌的另一侧,在放那台仍在屏上")
+    }
+
+    // ---- 遥控报台上没歌时屏上那份放手(SeratoRemote.letsGo)----
+    do {
+        let cases: [(name: String, remoteEmpty: Bool, othersEmpty: Bool, showing: Bool, letGo: Bool, want: Bool)] = [
+            ("屏上是 Serato、遥控报没台、别处也没读数", true, true, true, false, true),
+            ("上一拍已放手、遥控仍报没台", true, true, false, true, true),
+            ("屏上不是 Serato(别家在焦点宽限里撑着)", true, true, false, false, false),
+            ("别的来源这一拍有读数", true, false, true, true, false),
+            ("遥控交出了台面或没连上", false, true, true, true, false),
+        ]
+        for c in cases {
+            expectEqual(R.letsGo(remoteEmpty: c.remoteEmpty, othersEmpty: c.othersEmpty, showing: c.showing, letGo: c.letGo),
+                        c.want, "Serato 遥控卸歌放手: \(c.name)")
+        }
     }
 
     // ---- Serato DJ Pro 真机回放(Lite 同时开着,两边各推各的)----
@@ -721,9 +775,18 @@ func runSeratoRemoteTests() {
         expectEqual(sourceHas(sourceBody("private static func rawSnapshot(", in: client),
                               "SeratoRemote.shared.noteAppRunning(seratoWanted && SeratoPlayerInfo.isRunning())"),
                     true, "Serato 遥控契约: 每拍报一次 Serato 在不在跑、设置认不认它")
-        expectEqual(sourceHas(sourceBody("private static func preferringSerato(", in: client),
-                              "kasetWins(over: found, kaset: reading, alreadyPreferred: alreadyPreferred)"),
+        let preferring = sourceBody("private static func preferringSerato(", in: client)
+        expectEqual(sourceHas(preferring, "kasetWins(over: found, kaset: reading, alreadyPreferred: alreadyPreferred)"),
                     true, "Serato 遥控契约: 它暂停着时仍顶着别家更早暂停的会话")
+        expectEqual([sourceHas(preferring, "remoteEmpty = reading == nil && SeratoPlayerInfo.remoteReportedEmpty()"),
+                     sourceHas(preferring, "showing: seratoPreferredOver != nil, letGo: seratoLetGo)"),
+                     sourceHas(preferring, "if letGo {"),
+                     sourceHas(preferring, "setSnapshotFailure(.targetNotPlayingMusic)")], [true, true, true, true],
+                    "Serato 遥控契约: 遥控报台上没歌、屏上是它时交「播放器没在放音乐」,按短宽限清,不按焦点被占撑 300 秒")
+        let judged = preferring.range(of: "SeratoRemote.letsGo(")?.lowerBound
+        let updated = preferring.range(of: "seratoPreferredOver = other")?.lowerBound
+        expectEqual(judged.flatMap { j in updated.map { j < $0 } }, true,
+                    "Serato 遥控契约: 放手按上一拍屏上是不是它判,先判再记这一拍顶替的是谁")
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
         expectEqual(sourceHas(source, "SeratoRemote.shared.setChangeHandler { change in")
                         && sourceHas(sourceBody("public func seratoRemoteChanged(", in: source),

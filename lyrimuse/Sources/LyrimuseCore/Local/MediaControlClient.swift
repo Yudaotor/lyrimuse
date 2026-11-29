@@ -752,6 +752,8 @@ public enum MediaControlClient {
     /// 此刻正顶替系统那边、改用 Serato DJ 历史库合成的读数时,系统报的是谁("nothing" = 什么都没报);没在顶替为 nil。
     /// 播放控制据此不发给系统焦点那家(`focusControlContext`)。只在 `kasetLock` 里读写。
     private static var seratoPreferredOver: String?
+    /// 遥控报 Serato 台上没歌、屏上那份已放手(`SeratoRemote.letsGo`)。只在 `kasetLock` 里读写。
+    private static var seratoLetGo = false
 
     /// 问一次 Kaset。拿不到(没在跑、没有当前曲目、没授「自动化」权限、超时)返回 nil,不记失败原因:
     /// 两个调用方各自决定这算不算这一拍的失败。
@@ -1187,21 +1189,29 @@ public enum MediaControlClient {
     /// 照 `kasetWins` 的取舍。见 02 章决策 298;遥控协议见 02 章决策 302。
     private static func preferringSerato(_ found: MediaControlSnapshot?, wanted: Bool) -> MediaControlSnapshot? {
         var picked: MediaControlSnapshot?
+        var remoteEmpty = false
         if wanted, found?.playing != true, found?.bundleIdentifier != SeratoPlayerInfo.bundleID {
             kasetLock.lock()
             let asked = seratoAskedThisRound
             seratoAskedThisRound = true
             let alreadyPreferred = seratoPreferredOver != nil
             kasetLock.unlock()
-            if !asked, SeratoPlayerInfo.isRunning(), let reading = SeratoPlayerInfo.read(),
-               kasetWins(over: found, kaset: reading, alreadyPreferred: alreadyPreferred) {
-                picked = reading
+            if !asked, SeratoPlayerInfo.isRunning() {
+                let reading = SeratoPlayerInfo.read()
+                if let reading, kasetWins(over: found, kaset: reading, alreadyPreferred: alreadyPreferred) {
+                    picked = reading
+                }
+                remoteEmpty = reading == nil && SeratoPlayerInfo.remoteReportedEmpty()
             }
         }
         let other = picked == nil ? nil : (found?.bundleIdentifier ?? "nothing")
         kasetLock.lock()
         let changed = seratoPreferredOver != other
+        let letGo = SeratoRemote.letsGo(remoteEmpty: remoteEmpty, othersEmpty: found == nil,
+                                        showing: seratoPreferredOver != nil, letGo: seratoLetGo)
+        let startedLettingGo = letGo && !seratoLetGo
         seratoPreferredOver = other
+        seratoLetGo = letGo
         kasetLock.unlock()
         if changed {
             if let other {
@@ -1209,6 +1219,11 @@ public enum MediaControlClient {
             } else {
                 logger.notice("now playing: stopped reading Serato DJ")
             }
+        }
+        // 遥控报台上没歌时屏上那首按播放器停了清,不按系统焦点被占撑着(见 02 章决策 313)。
+        if letGo {
+            if startedLettingGo { logger.notice("now playing: Serato DJ's remote reports no track on screen; letting it go") }
+            setSnapshotFailure(.targetNotPlayingMusic)
         }
         return picked ?? found
     }
@@ -1241,6 +1256,7 @@ public enum MediaControlClient {
     private static func forgetSeratoPreference() {
         kasetLock.lock()
         seratoPreferredOver = nil
+        seratoLetGo = false
         kasetLock.unlock()
     }
 

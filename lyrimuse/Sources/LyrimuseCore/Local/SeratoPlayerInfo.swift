@@ -413,8 +413,13 @@ public enum SeratoPlayerInfo {
                             noteFallback: (SeratoRemote.Fallback?) -> Void = { SeratoRemote.shared.noteFallback($0) })
         -> MediaControlSnapshot? {
         var fallback: SeratoRemote.Fallback?
-        defer { noteFallback(fallback) }
+        var emptyOnRemote = false
+        defer {
+            noteFallback(fallback)
+            remoteEmpty.withLock { $0 = emptyOnRemote }
+        }
         if case .live(let snapshot, let path, let stream) = remote() {
+            emptyOnRemote = snapshot == nil
             pressAwaitedAt.withLock { $0 = nil }
             current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path, stream) } }
             remoteAnchors.withLock { noteRemoteAnchor(snapshot, stream: stream, into: &$0) }
@@ -551,4 +556,9 @@ public enum SeratoPlayerInfo {
 
     /// 最近一次读到的那首。
     static func currentEntry() -> (title: String, artist: String, path: String?, stream: String?)? { current.withLock { $0 } }
+
+    private static let remoteEmpty = OSAllocatedUnfairLock(initialState: false)
+
+    /// 最近一次 `read` 是遥控连着、报屏上没有台(卸了歌、换上了还没放过的歌)。读历史库、遥控交出了台面时为假。
+    public static func remoteReportedEmpty() -> Bool { remoteEmpty.withLock { $0 } }
 }
