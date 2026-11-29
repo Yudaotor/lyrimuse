@@ -135,7 +135,6 @@ extension NotchStylePreset {
 
         var full = factoryDefault
         full.id = BuiltInID.full
-        full.cardStyle = "darkGradient"
         full.expandedCardStyle = "coverArt"
         full.progressLineStyle = .bottom
         full.leftEar = "title"

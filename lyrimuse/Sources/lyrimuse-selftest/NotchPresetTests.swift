@@ -55,9 +55,11 @@ func runNotchPresetTests() {
         ], "预设: 「贴顶」")
         expectEqual(preset("builtin-flush").lyricsLocation(rules), .ears, "预设: 「贴顶」歌词在两耳")
         expectEqual(diff(preset("builtin-full")), [
-            "cardStyle": "darkGradient", "expandedCardStyle": "coverArt", "progressLineStyle": "bottom", "leftEar": "title",
-            "rightEar": "artist", "secondaryLine": "nextLine", "lyricRowShowsArtwork": "1", "expandedShowsArtwork": "1",
+            "expandedCardStyle": "coverArt", "progressLineStyle": "bottom", "leftEar": "title", "rightEar": "artist",
+            "secondaryLine": "nextLine", "lyricRowShowsArtwork": "1", "expandedShowsArtwork": "1",
         ], "预设: 「完整」")
+        expectEqual(builtIns.map(\.cardStyle), ["coverArt", "solidBlack", "coverArt", "coverArt"],
+                    "预设: 平时背景只有「极简」纯黑,另外三套跟随封面")
         expectEqual(builtIns.map { "\($0.minSteadyWidth.map { Int($0) } ?? 0)/\($0.minExpandedWidth.map { Int($0) } ?? 0)" },
                     ["0/0", "0/0", "480/560", "400/560"], "预设: 只有贴顶、完整带建议最小宽度")
         for p in builtIns {
