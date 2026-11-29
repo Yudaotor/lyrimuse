@@ -276,3 +276,35 @@ func TestNativeSourcesForStreamingClientsIncludeLocalFile(t *testing.T) {
 		t.Error("KKBOX 不放本机文件,不带本地文件")
 	}
 }
+
+// Serato DJ 放 Apple Music 流媒体曲目(目录锚点核对通过)时,同源按 Apple Music 算:放的就是 Apple Music 的音频。
+// 放本地文件、锚点没过时仍只有本地文件那一份;别的播放器不受这一拍的标记影响。见 02 章决策 310。
+func TestNativeSourcesForSeratoAppleStream(t *testing.T) {
+	saved := nativeLyricSources
+	t.Cleanup(func() {
+		nativeLyricSources = saved
+		noteSeratoAppleStream(false)
+	})
+	noteSeratoAppleStream(false)
+	setNativeLyricSourcesForPlayer(seratoDJBundleID)
+	if isNativeLyricSource("applemusic") || !isNativeLyricSource(localFileLyricsSource) || len(nativeLyricSources) != 1 {
+		t.Fatalf("Serato 放本地文件:只有本地文件那一份,got %v", nativeLyricSources)
+	}
+	noteSeratoAppleStream(true)
+	setNativeLyricSourcesForPlayer(seratoDJBundleID)
+	if !isNativeLyricSource("applemusic") || !isNativeLyricSource(localFileLyricsSource) || len(nativeLyricSources) != 2 {
+		t.Fatalf("Serato 放 Apple Music 流媒体:applemusic 算同源,got %v", nativeLyricSources)
+	}
+	const lrc = "[00:01.00]第一句\n[00:05.00]第二句\n[00:09.00]第三句\n"
+	score := func(local bool) int {
+		return scoreLyricCandidate("蛋堡", "遇见", "收敛水", 0,
+			lyricCandidate{source: "applemusic", lyrics: lrc, identityFromLocalClient: local}, false, 0)
+	}
+	if score(true)-score(false) != 250 {
+		t.Errorf("按目录 id 取到的 applemusic 那份加 250、搜出来的不加: %d vs %d", score(true), score(false))
+	}
+	setNativeLyricSourcesForPlayer(qqMusicBundleID)
+	if isNativeLyricSource("applemusic") {
+		t.Errorf("别的播放器不因 Serato 的标记把 applemusic 算同源,got %v", nativeLyricSources)
+	}
+}

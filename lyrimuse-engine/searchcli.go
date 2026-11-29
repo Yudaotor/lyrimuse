@@ -106,6 +106,20 @@ func runSearchLyricsCLI(args []string) {
 			loadEnrichCacheReadOnly(cachePath)
 			refreshAccentCacheWords()
 		}
+		// 跟常驻引擎同一份对外限流窗口(iTunes / Last.fm / MusicBrainz 被 429 / 503 后的停手时刻,见 sharedcooldown.go):
+		// 不设的话这条子进程既看不到常驻那边刚记下的窗口、照打,自己撞上的也不留给别人。
+		setSharedCooldownPath(filepath.Join(filepath.Dir(cfgPath), clientName+"-outbound-cooldowns.json"))
+		// 常驻引擎存着的反爬暂停(被拦后停 15 分钟～4 小时,见 sourcebreaker.go)只读读进来:暂停期里手动搜索照样不去碰它。
+		// 不写回 —— 存盘那份归常驻进程,两个进程各写各的会互相盖掉。
+		loadLyricSourceBlocksReadOnly(filepath.Join(filepath.Dir(cfgPath), lyricSourceBlocksFileName))
+		// 歌词源的小时 / 每日额度跟常驻引擎记在同一份文件里:这里发的请求一样算数,那边记下的用完了这里也不问(sourcedayquota.go)。
+		useSharedLyricSourceQuota()
+		// 开着的歌词源插件在发任何请求之前登记好;这个进程拉起的 plugin-host 结束前收掉(pluginloader.go)。
+		defer loadLyricPluginsOnce(true)()
+		// AMLL 索引只读磁盘上那份,核对交给常驻引擎(见 amllIndexRefreshEnabled)。
+		amllIndexRefreshEnabled.Store(false)
+		// 搜的是正在放的这首时,播放器给的身份照常驻进程那样记下,见 notePlaybackIDsFromAppState。
+		notePlaybackIDsFromAppState(filepath.Join(filepath.Dir(cfgPath), clientName+"-playback-state.json"), time.Now(), searchAppPlaybackJudge())
 		// 补:main 在 loadFeatureFlags 之后紧跟着有这一行,而这条 CLI 子命令
 		// 在那之前就 return 了 —— 于是 match.go 里那个包级 nativeLyricSources 一直是空集,
 		// "与当前播放器同源 +250"(match.go 的 sameSourceAsPlayer 档)在手动搜索里**恒为 0**。
@@ -121,21 +135,8 @@ func runSearchLyricsCLI(args []string) {
 		// 认不出、集合为空 —— 这一项不加分。宁可少加一项也不要加错:补
 		// nativeLyricSources 那次要修的是"手动搜索的名次跟自动决策对不上",而**加错**同样
 		// 会造成对不上,还多一层"错得理直气壮"。
+		// 设在 notePlaybackIDsFromAppState 之后:Serato 放 Apple Music 流媒体时同源要按 Apple Music 算,得先从播放状态认出来。
 		setNativeLyricSourcesForPlayer(*player)
-		// 跟常驻引擎同一份对外限流窗口(iTunes / Last.fm / MusicBrainz 被 429 / 503 后的停手时刻,见 sharedcooldown.go):
-		// 不设的话这条子进程既看不到常驻那边刚记下的窗口、照打,自己撞上的也不留给别人。
-		setSharedCooldownPath(filepath.Join(filepath.Dir(cfgPath), clientName+"-outbound-cooldowns.json"))
-		// 常驻引擎存着的反爬暂停(被拦后停 15 分钟～4 小时,见 sourcebreaker.go)只读读进来:暂停期里手动搜索照样不去碰它。
-		// 不写回 —— 存盘那份归常驻进程,两个进程各写各的会互相盖掉。
-		loadLyricSourceBlocksReadOnly(filepath.Join(filepath.Dir(cfgPath), lyricSourceBlocksFileName))
-		// 歌词源的小时 / 每日额度跟常驻引擎记在同一份文件里:这里发的请求一样算数,那边记下的用完了这里也不问(sourcedayquota.go)。
-		useSharedLyricSourceQuota()
-		// 开着的歌词源插件在发任何请求之前登记好;这个进程拉起的 plugin-host 结束前收掉(pluginloader.go)。
-		defer loadLyricPluginsOnce(true)()
-		// AMLL 索引只读磁盘上那份,核对交给常驻引擎(见 amllIndexRefreshEnabled)。
-		amllIndexRefreshEnabled.Store(false)
-		// 搜的是正在放的这首时,播放器给的身份照常驻进程那样记下,见 notePlaybackIDsFromAppState。
-		notePlaybackIDsFromAppState(filepath.Join(filepath.Dir(cfgPath), clientName+"-playback-state.json"), time.Now(), searchAppPlaybackJudge())
 	}
 
 	// 跟 enrich.go 的 resolveTrackEnrichment 同一个理由:NetEase/QQ/酷狗/LRCLIB 的

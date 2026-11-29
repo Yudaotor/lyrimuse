@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode"
 	"unicode/utf8"
 )
@@ -898,6 +899,11 @@ func setNativeLyricSourcesForPlayer(bundleID string) {
 			want[s] = true
 		}
 	}
+	if player == playerSeratoDJ && seratoAppleStream.Load() {
+		// Serato 放的是 Apple Music 的音频,Apple Music 的歌词对着同一份母版;加分仍要候选按这首的目录 id 取到
+		// (identityFromLocalClient),搜出来的不算。见 02 章决策 310。
+		want[playerNativeLyricSource(playerAppleMusic)] = true
+	}
 	if len(want) == 0 {
 		nativeLyricSources = nil
 		return
@@ -906,6 +912,15 @@ func setNativeLyricSourcesForPlayer(bundleID string) {
 		return // 没变,不重建 map
 	}
 	nativeLyricSources = want
+}
+
+// seratoAppleStream:Serato DJ 这一拍放的是 Apple Music 流媒体曲目、目录锚点核对通过(appPlaybackTick.seratoAppleStream)。
+// 每拍按 App 的播放状态改写,setNativeLyricSourcesForPlayer 读。
+var seratoAppleStream atomic.Bool
+
+// noteSeratoAppleStream 记下这一拍 Serato 放的是不是核对过目录锚点的 Apple Music 流媒体曲目。
+func noteSeratoAppleStream(on bool) {
+	seratoAppleStream.Store(on)
 }
 
 // isNativeLyricSource / hasNativeLyricSource 是读侧的唯一入口 —— 直接索引那个 map 会跟

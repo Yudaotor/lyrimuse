@@ -68,7 +68,7 @@ func searchAppPlaybackJudge() appPlaybackJudge {
 }
 
 // notePlaybackIDsFromAppState 读一次 App 写的播放状态,把正在放的那首的 Apple 目录 ID(j.catalog 核对目录锚点时记下)
-// 与 Spotify 曲目 ID 记成播放提示(platformtrackid.go)。search-lyrics 是独立进程,常驻进程记下的提示它看不到;
+// 与 Spotify 曲目 ID 记成播放提示(platformtrackid.go),Serato 放的是不是 Apple Music 流媒体也记下。search-lyrics 是独立进程,常驻进程记下的提示它看不到;
 // 搜的正是在放的这首时,按 ID 直取的几条路(amll、Music.app 本地歌词缓存、在播 ISRC)才跟自动解析走得一样。
 // 状态不可用(App 没在跑、过期、读不出)或没在放时什么都不记。
 func notePlaybackIDsFromAppState(path string, now time.Time, j appPlaybackJudge) {
@@ -78,6 +78,7 @@ func notePlaybackIDsFromAppState(path string, now time.Time, j appPlaybackJudge)
 	}
 	tick, _ := appPlaybackTickFor(rec, appPlaybackMarks{}, now, j)
 	notePlayingSpotifyTrackID(tick.snap.Artist, tick.snap.Title, tick.snap.Album, tick.snap.SpotifyTrackID)
+	noteSeratoAppleStream(tick.seratoAppleStream)
 }
 
 // liveAppFixedTrack:署名纠正,酷狗与信任播放器两套按 bundle 互斥。
@@ -148,9 +149,12 @@ type appPlaybackTick struct {
 	// youtubeMusicVideoID:Kaset 那首的 videoId(拼歌曲页用,见 kasetlink.go)。
 	youtubeMusicVideoID string
 	// localFile:reAMP 正在放的文件(读同名 .lrc 用,见 localfilelyrics.go)。
-	localFile   string
-	loopRestart bool
-	reanchor    bool
+	localFile string
+	// seratoAppleStream:Serato DJ 放的是 Apple Music 流媒体曲目、目录锚点核对通过(同源加权按 Apple Music 算,见
+	// setNativeLyricSourcesForPlayer)。
+	seratoAppleStream bool
+	loopRestart       bool
+	reanchor          bool
 }
 
 // appPlaybackTickFor 把一份可用的 App 状态换成这一拍的快照与事件,同时给出下一拍要比的 marks。
@@ -209,7 +213,8 @@ func appPlaybackTickFor(rec appStateRecord, prev appPlaybackMarks, now time.Time
 	}
 	samePID := rec.AppPID == prev.pid
 	tick := appPlaybackTick{snap: s, tracked: true, holding: rec.Holding, ad: t.Ad,
-		amazonTrackID: t.AmazonTrackID, youtubeMusicVideoID: t.YouTubeMusicVideoID, localFile: t.LocalFile}
+		amazonTrackID: t.AmazonTrackID, youtubeMusicVideoID: t.YouTubeMusicVideoID, localFile: t.LocalFile,
+		seratoAppleStream: rec.Player == seratoDJBundleID && anchored}
 	tick.loopRestart = samePID && key == prev.key && t.PlaySeq > prev.playSeq
 	tick.reanchor = !samePID || tick.loopRestart || anchorSeq != prev.anchorSeq
 	marks.playSeq, marks.anchorSeq, marks.key = t.PlaySeq, anchorSeq, key

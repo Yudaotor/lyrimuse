@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -465,5 +466,41 @@ func TestAppPlaybackTickNeteaseTrial(t *testing.T) {
 	tick, _ = appPlaybackTickFor(rec, appPlaybackMarks{}, now, j)
 	if tick.snap.Duration != 30 {
 		t.Fatalf("别的播放器不换: duration=%v", tick.snap.Duration)
+	}
+}
+
+// Serato DJ 报了目录 id、锚点核对通过才算放 Apple Music 流媒体;锚点没过、没报目录 id、别的播放器都不算。见 02 章决策 310。
+func TestAppPlaybackTickSeratoAppleStream(t *testing.T) {
+	now := time.Unix(1_790_000_000, 0)
+	id := int64(1178538974)
+	rec := appSourceRec(7, 1, 1, "遇见", now)
+	rec.Player = seratoDJBundleID
+	rec.Track.CatalogTrackID = &id
+	j := plainAppJudge()
+	j.catalog = func(bundle string, trackID int64, _ int, _, _, _ string) (float64, bool) {
+		return 233.053, trackID == id
+	}
+	if tick, _ := appPlaybackTickFor(rec, appPlaybackMarks{}, now, j); !tick.seratoAppleStream || tick.snap.Duration != 233.053 {
+		t.Fatalf("Serato、锚点过了:算 Apple Music 流媒体,时长取目录的,got %v %.3f", tick.seratoAppleStream, tick.snap.Duration)
+	}
+	other := int64(42)
+	rec.Track.CatalogTrackID = &other
+	if tick, _ := appPlaybackTickFor(rec, appPlaybackMarks{}, now, j); tick.seratoAppleStream {
+		t.Errorf("锚点没过:不算")
+	}
+	rec.Track.CatalogTrackID = nil
+	if tick, _ := appPlaybackTickFor(rec, appPlaybackMarks{}, now, j); tick.seratoAppleStream {
+		t.Errorf("没报目录 id(本地文件):不算")
+	}
+	rec.Track.CatalogTrackID, rec.Player = &id, appleMusicBundleID
+	if tick, _ := appPlaybackTickFor(rec, appPlaybackMarks{}, now, j); tick.seratoAppleStream {
+		t.Errorf("Apple Music 自己放:不走这一项")
+	}
+	poller, _ := os.ReadFile("poller.go")
+	cli, _ := os.ReadFile("searchcli.go")
+	note := strings.Index(string(cli), "notePlaybackIDsFromAppState(filepath.Join(")
+	if !containsCode(string(poller), "noteSeratoAppleStream(t.seratoAppleStream)") ||
+		note < 0 || strings.Index(string(cli), "setNativeLyricSourcesForPlayer(*player)") < note {
+		t.Errorf("常驻引擎每拍记下这一项;search-lyrics 认出它之后才设同源")
 	}
 }

@@ -7,8 +7,8 @@ import os
 ///   只读 MP3 开头的 ID3 标签和 WAV / AIFF 里的 ID3 块;FLAC、M4A 等不读,起播点按 0。
 /// - **按播放的时刻**:它的运行日志(glog)里按播放那一下记一行 `CSongWriterManager::WriteSongInfoMetadata()`,时刻到微秒;
 ///   库里曲目的 `time_modified` 只到整秒,有时紧接着下一秒再写一次,放着时还每约 5 秒改写一次。日志按 glog 的缓冲落盘,
-///   可能晚几十秒才读得到。
-/// 见 02 章决策 301。
+///   可能晚几十秒才读得到。流媒体曲目(`streaming://…`)的写法不同,见 `streamPressTime`。
+/// 见 02 章决策 301、310。
 public enum SeratoTrackStart {
     // MARK: 起播点
 
@@ -195,15 +195,25 @@ public enum SeratoTrackStart {
     /// 日志只读末尾这么多字节。
     static let logTailBytes = 256 << 10
 
-    static let metadataWriteMarker = "] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for file://"
+    static let metadataWriteMarker = "] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for "
 
-    /// 一行日志 → 写元数据的文件和时刻。行首是 glog 的 `IYYYYMMDD HH:MM:SS.UUUUUU`(本地时间)。不是这一类行为 nil。
-    /// 纯函数,selftest 覆盖。
+    /// 一行日志 → 写元数据的曲目和时刻:本地文件(`file://…`)交绝对路径,流媒体曲目(`streaming://<服务>/<id>`)原样交。
+    /// 行首是 glog 的 `IYYYYMMDD HH:MM:SS.UUUUUU`(本地时间)。不是这一类行为 nil。纯函数,selftest 覆盖。
     public static func metadataWrite(line: Substring, timeZone: TimeZone = .current) -> (path: String, at: Date)? {
         guard line.hasPrefix("I"), let marker = line.range(of: metadataWriteMarker) else { return nil }
-        let path = String(line[marker.upperBound...]).trimmingCharacters(in: .newlines)
+        let target = String(line[marker.upperBound...]).trimmingCharacters(in: .newlines)
+        let path: String
+        if target.hasPrefix("file://") {
+            let relative = target.dropFirst("file://".count).drop { $0 == "/" }
+            guard !relative.isEmpty else { return nil }
+            path = "/" + relative
+        } else if SeratoStreaming.track(target) != nil {
+            path = target
+        } else {
+            return nil
+        }
         let digits = Array(line.utf8.prefix(25))
-        guard digits.count == 25, !path.isEmpty else { return nil }
+        guard digits.count == 25 else { return nil }
         func number(_ range: Range<Int>) -> Int? {
             var value = 0
             for byte in digits[range] {
@@ -219,7 +229,7 @@ public enum SeratoTrackStart {
         calendar.timeZone = timeZone
         guard let base = calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute,
                                                             second: second)) else { return nil }
-        return ("/" + path.drop { $0 == "/" }, base.addingTimeInterval(TimeInterval(micros) / 1_000_000))
+        return (path, base.addingTimeInterval(TimeInterval(micros) / 1_000_000))
     }
 
     private static let logCache = OSAllocatedUnfairLock<[String: (stamp: [Int64], writes: [(path: String, at: Date)])]>(initialState: [:])
@@ -274,5 +284,35 @@ public enum SeratoTrackStart {
         return writes.filter { write in
             write.path == path && write.at >= load && write.at <= firstSeenPlayed && write.at >= earliest && write.at < latest
         }.map(\.at).max()
+    }
+
+    // MARK: 流媒体曲目按播放的时刻
+
+    /// 流媒体曲目同一首写元数据的行:音频下完连写两行(相隔不到 1 毫秒)、按播放一行、按播放后 1～6 秒再一行;库里曲目的
+    /// `time_modified` 和播放计数记的是按播放后那一行(或再晚一秒),不周期改写。两行隔得比这还近算下完那一对。
+    public static let streamPairGap: TimeInterval = 0.01
+
+    /// 按播放那一行最多比开播时读到的曲目改写时刻早这么多秒。
+    public static let streamPressLead: TimeInterval = 15
+
+    /// 流媒体曲目按播放那一行比 Serato 离开 cue 点晚几十毫秒,用上它时不往前挪。见 02 章决策 310。
+    public static let streamPressLogLag: TimeInterval = 0
+
+    /// 流媒体曲目这一条按播放的时刻:这首写元数据的行里去掉下完那一对,落在加载之后、第一次读到开播之前、
+    /// 曲目改写时刻往前 `streamPressLead` 到那一秒之内的,取最早的那行(之后那行是按播放后再写的那次)。不看前一次读:
+    /// 播放计数比按播放晚好几秒才写,按播放之后读到没开播是常事。没有对得上的为 nil。纯函数,selftest 覆盖。见 02 章决策 310。
+    public static func streamPressTime(writes: [(path: String, at: Date)], stream: String, loadTime: Int64,
+                                       firstSeenPlayed: Date, modifiedAtPlay: Int64?) -> Date? {
+        guard let modifiedAtPlay else { return nil }
+        let load = Date(timeIntervalSince1970: TimeInterval(loadTime))
+        let lines = writes.filter { $0.path == stream && $0.at >= load }.map(\.at).sorted()
+        let earliest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay) - streamPressLead)
+        let latest = Date(timeIntervalSince1970: TimeInterval(modifiedAtPlay + 1))
+        return lines.indices.first { i in
+            let at = lines[i]
+            let paired = (i > 0 && at.timeIntervalSince(lines[i - 1]) < streamPairGap)
+                || (i + 1 < lines.count && lines[i + 1].timeIntervalSince(at) < streamPairGap)
+            return !paired && at >= earliest && at < latest && at <= firstSeenPlayed
+        }.map { lines[$0] }
     }
 }

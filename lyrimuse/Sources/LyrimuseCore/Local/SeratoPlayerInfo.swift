@@ -331,7 +331,7 @@ public enum SeratoPlayerInfo {
 
     /// 每条记录最近一次读到它没开播、第一次读到它开播了的时刻,和定下的上台时刻、起播点(按 `id`)。只留最近几十条。
     /// 上台时刻定下就不再按库重算(曲目的 `time_modified` 开播之后还会被改写),只在 `SeratoTrackStart.pressLogWindow` 以内
-    /// 换成日志里按播放那一行的时刻减去 `SeratoTrackStart.pressLogLag`。
+    /// 换成日志里按播放那一行的时刻减去 `SeratoTrackStart.pressLogLag`(流媒体曲目按 `streamPressTime`、减 `streamPressLogLag`)。
     private static let sightings = OSAllocatedUnfairLock<Sightings>(initialState: Sightings())
 
     /// 记下这一次读到的每台状态,交回各台的上台时刻。`writes` 是运行日志里写元数据的行(`SeratoTrackStart.metadataWrites`)。
@@ -358,14 +358,20 @@ public enum SeratoPlayerInfo {
                 }
                 var since = mark.since ?? onAirSince(startTime: entry.startTime, lastSeenUnplayed: mark.unplayed,
                                                      firstSeenPlayed: mark.played, assetModified: entry.assetModified)
-                if entry.started, let played = mark.played, now.timeIntervalSince(played) <= SeratoTrackStart.pressLogWindow,
-                   let path = entry.filePath {
-                    let unplayed = mark.unplayed.flatMap { played.timeIntervalSince($0) <= flipObservationWindow ? $0 : nil }
-                    if let logged = SeratoTrackStart.pressTime(writes: writes, path: path, loadTime: entry.startTime,
-                                                               lastSeenUnplayed: unplayed, firstSeenPlayed: played,
-                                                               modifiedAtPlay: mark.modified) {
-                        since = max(Date(timeIntervalSince1970: TimeInterval(entry.startTime)),
-                                    logged.addingTimeInterval(-SeratoTrackStart.pressLogLag))
+                if entry.started, let played = mark.played, now.timeIntervalSince(played) <= SeratoTrackStart.pressLogWindow {
+                    let loaded = Date(timeIntervalSince1970: TimeInterval(entry.startTime))
+                    if let path = entry.filePath {
+                        let unplayed = mark.unplayed.flatMap { played.timeIntervalSince($0) <= flipObservationWindow ? $0 : nil }
+                        if let logged = SeratoTrackStart.pressTime(writes: writes, path: path, loadTime: entry.startTime,
+                                                                   lastSeenUnplayed: unplayed, firstSeenPlayed: played,
+                                                                   modifiedAtPlay: mark.modified) {
+                            since = max(loaded, logged.addingTimeInterval(-SeratoTrackStart.pressLogLag))
+                        }
+                    } else if SeratoStreaming.isStreaming(entry.portableID),
+                              let logged = SeratoTrackStart.streamPressTime(writes: writes, stream: entry.portableID,
+                                                                            loadTime: entry.startTime, firstSeenPlayed: played,
+                                                                            modifiedAtPlay: mark.modified) {
+                        since = max(loaded, logged.addingTimeInterval(-SeratoTrackStart.streamPressLogLag))
                     }
                 }
                 if entry.started { mark.since = since }
