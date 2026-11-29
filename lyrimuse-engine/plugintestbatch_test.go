@@ -81,7 +81,7 @@ func TestPluginTestBatchSummarizesTheWholeBatch(t *testing.T) {
 			batchLine("Plain Words"),
 			batchLine("No Words"),
 			"   ",
-			`{"title":"Word By Word","artist":"Lyrimuse Test Band","externalIds":{"spotify":"4uLU"}}`,
+			`{"title":"Word By Word","artist":"Lyrimuse Test Band","externalIds":{"spotify":"4uLU6hMCjMI75M1A2tKUQC"}}`,
 			"")
 		var progress []string
 		started := time.Now()
@@ -136,7 +136,7 @@ func TestPluginTestBatchSummarizesTheWholeBatch(t *testing.T) {
 		if !reflect.DeepEqual(rows, want) {
 			t.Errorf("各首\n%+v\n期望\n%+v", rows, want)
 		}
-		if first := report.Tracks[0].Track; first.Album != "Fixtures" || first.DurationSecs != 215 || report.Tracks[5].Track.ExternalIDs["spotify"] != "4uLU" {
+		if first := report.Tracks[0].Track; first.Album != "Fixtures" || first.DurationSecs != 215 || report.Tracks[5].Track.ExternalIDs["spotify"] != "4uLU6hMCjMI75M1A2tKUQC" {
 			t.Errorf("曲目照文件里写的:%+v", report.Tracks)
 		}
 		outcomes := map[string]int{taskFound: 3, taskInstrumental: 1}
@@ -172,7 +172,7 @@ func TestPluginTestBatchSummarizesTheWholeBatch(t *testing.T) {
 			query, _ := call["params"].(map[string]any)["query"].(map[string]any)
 			ids = append(ids, string(mustJSON(query["externalIds"])))
 		}
-		if !slices.Equal(ids, []string{"null", "null", "null", "null", "null", `{"spotify":"4uLU"}`, "null"}) {
+		if !slices.Equal(ids, []string{"null", "null", "null", "null", "null", `{"spotify":"4uLU6hMCjMI75M1A2tKUQC"}`, "null"}) {
 			t.Errorf("曲目编号只交给写了它的那一首:%v", ids)
 		}
 		for path, keys := range map[string]string{
@@ -389,24 +389,26 @@ func TestPluginTestBatchFileProblems(t *testing.T) {
 		want    string
 		detail  string
 	}{
-		"没有这个文件":     {nil, "2 batch:unreadable", ""},
-		"空文件":        {new(""), "2 batch:empty", ""},
-		"只有空行":       {new(" \n\r\n\n"), "2 batch:empty", ""},
-		"不是 JSON":    {new(`{"title":"a"}` + "\n\n" + `title: b`), "2 batch:bad_line", "line 3: "},
-		"认不得的字段":     {new(`{"title":"a","duration":215}`), "2 batch:bad_line", `line 1: json: unknown field "duration"`},
-		"歌名是空的":      {new(`{"title":"a"}` + "\n" + `{"title":"  ","artist":"b"}`), "2 batch:bad_line", "line 2: title is required"},
-		"null":       {new(`null`), "2 batch:bad_line", "line 1: title is required"},
-		"数组":         {new(`["a"]`), "2 batch:bad_line", "line 1: "},
-		"时长是负的":      {new(`{"title":"a","durationSecs":-1}`), "2 batch:bad_line", "line 1: durationSecs must not be negative"},
-		"ISRC 不合规":   {new(`{"title":"a","isrc":"ZZZZZ9999999"}`), "2 batch:bad_line", "line 1: isrc is not a valid ISRC"},
-		"认不得的曲目编号键":  {new(`{"title":"a","externalIds":{"tidal":"1"}}`), "2 batch:bad_line", `line 1: unknown externalIds key "tidal"`},
-		"曲目编号是空的":    {new(`{"title":"a","externalIds":{"spotify":""}}`), "2 batch:bad_line", "line 1: externalIds.spotify is empty"},
-		"一行两个值":      {new(`{"title":"a"} {"title":"b"}`), "2 batch:bad_line", "line 1: more than one JSON value"},
-		"多了一首":       {new(many + `{"title":"a"}`), "2 batch:too_many", ""},
-		"文件太大":       {new(strings.Repeat(" ", pluginTestBatchMaxBytes+1)), "2 batch:too_large", ""},
-		"正好到首数上限":    {new(many), "", ""},
-		"正好到字节数上限":   {new(`{"title":"a"}` + strings.Repeat(" ", pluginTestBatchMaxBytes-len(`{"title":"a"}`))), "", ""},
-		"曲目编号写了个空对象": {new(`{"title":"a","externalIds":{}}`), "", ""},
+		"没有这个文件":      {nil, "2 batch:unreadable", ""},
+		"空文件":         {new(""), "2 batch:empty", ""},
+		"只有空行":        {new(" \n\r\n\n"), "2 batch:empty", ""},
+		"不是 JSON":     {new(`{"title":"a"}` + "\n\n" + `title: b`), "2 batch:bad_line", "line 3: "},
+		"认不得的字段":      {new(`{"title":"a","duration":215}`), "2 batch:bad_line", `line 1: json: unknown field "duration"`},
+		"歌名是空的":       {new(`{"title":"a"}` + "\n" + `{"title":"  ","artist":"b"}`), "2 batch:bad_line", "line 2: title is required"},
+		"null":        {new(`null`), "2 batch:bad_line", "line 1: title is required"},
+		"数组":          {new(`["a"]`), "2 batch:bad_line", "line 1: "},
+		"时长是负的":       {new(`{"title":"a","durationSecs":-1}`), "2 batch:bad_line", "line 1: durationSecs must not be negative"},
+		"ISRC 不合规":    {new(`{"title":"a","isrc":"ZZZZZ9999999"}`), "2 batch:bad_line", "line 1: isrc is not a valid ISRC"},
+		"认不得的曲目编号键":   {new(`{"title":"a","externalIds":{"tidal":"1"}}`), "2 batch:bad_line", `line 1: unknown externalIds key "tidal"`},
+		"曲目编号是空的":     {new(`{"title":"a","externalIds":{"spotify":""}}`), "2 batch:bad_line", "line 1: externalIds.spotify is empty"},
+		"曲目编号形状不对":    {new(`{"title":"a","externalIds":{"spotify":"4uLU"}}`), "2 batch:bad_line", "line 1: externalIds.spotify does not have the shape of a spotify ID"},
+		"别的来源的编号形状不对": {new(`{"title":"a","peerIds":{"netease":"abc"}}`), "2 batch:bad_line", "line 1: peerIds.netease does not have the shape of a netease ID"},
+		"一行两个值":       {new(`{"title":"a"} {"title":"b"}`), "2 batch:bad_line", "line 1: more than one JSON value"},
+		"多了一首":        {new(many + `{"title":"a"}`), "2 batch:too_many", ""},
+		"文件太大":        {new(strings.Repeat(" ", pluginTestBatchMaxBytes+1)), "2 batch:too_large", ""},
+		"正好到首数上限":     {new(many), "", ""},
+		"正好到字节数上限":    {new(`{"title":"a"}` + strings.Repeat(" ", pluginTestBatchMaxBytes-len(`{"title":"a"}`))), "", ""},
+		"曲目编号写了个空对象":  {new(`{"title":"a","externalIds":{}}`), "", ""},
 	} {
 		path := filepath.Join(t.TempDir(), "tracks.jsonl")
 		if c.content != nil {
@@ -435,10 +437,10 @@ func TestPluginTestBatchFileProblems(t *testing.T) {
 	if f.hostAsked.Load() != 0 || f.registers.Load() != 0 || f.hosts.launched() != 0 {
 		t.Errorf("曲目文件有问题时不读插件、不找 plugin-host:%d %d %d", f.hostAsked.Load(), f.registers.Load(), f.hosts.launched())
 	}
-	entries, issue := readPluginTestBatch(writeBatch(t, f.root, "", batchLine("a")+"\r", "\t", `{"title":"b","durationSecs":1.5,"album":"c","externalIds":{"qqMusic":"9"}}`))
+	entries, issue := readPluginTestBatch(writeBatch(t, f.root, "", batchLine("a")+"\r", "\t", `{"title":"b","durationSecs":1.5,"album":"c","externalIds":{"qqMusic":"002bbbbCCCCddd"}}`))
 	want := []pluginBatchEntry{
 		{line: 2, track: pluginTestTrack{Title: "a", Artist: "Lyrimuse Test Band"}},
-		{line: 4, track: pluginTestTrack{Title: "b", Album: "c", DurationSecs: 1.5, ExternalIDs: map[string]string{"qqMusic": "9"}}},
+		{line: 4, track: pluginTestTrack{Title: "b", Album: "c", DurationSecs: 1.5, ExternalIDs: map[string]string{"qqMusic": "002bbbbCCCCddd"}}},
 	}
 	if issue != nil || !reflect.DeepEqual(entries, want) {
 		t.Errorf("读出来的 %+v %+v", entries, issue)

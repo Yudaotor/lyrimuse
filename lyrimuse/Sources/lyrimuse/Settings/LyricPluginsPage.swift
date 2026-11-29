@@ -649,6 +649,7 @@ struct LyricPluginAddSheet: View {
                 Toggle(L10n.t("我已了解以上内容，并自行承担添加和使用此脚本的责任"), isOn: $acknowledged)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 12, weight: .medium))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
@@ -926,6 +927,7 @@ private struct LyricPluginFacts: View {
                                 Text(verbatim: detail)
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

@@ -181,6 +181,9 @@ func pluginBatchTrackProblem(track pluginTestTrack) string {
 			if ids.given[key] == "" {
 				return fmt.Sprintf("%s.%s is empty", ids.field, key)
 			}
+			if !playerTrackIDShapeOK(key, ids.given[key]) {
+				return fmt.Sprintf("%s.%s does not have the shape of a %s ID", ids.field, key, key)
+			}
 		}
 	}
 	return ""

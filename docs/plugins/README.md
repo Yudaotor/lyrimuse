@@ -221,7 +221,7 @@ When the player reports an ID for the song, a script can receive it and fetch th
 - The IDs in this field come from the player only. IDs found by other lyrics sources travel in another field, see [IDs found by other sources](#ids-found-by-other-sources). Track IDs in what a script returns are ignored.
 - An ID that doesn't have the shape in the table isn't sent.
 - A track ID tells your server what the user listens to and on which service. Declare a key only if the server uses it.
-- `plugin-test` has no player. Give `--external-id <key>=<id>` (repeatable) to try a key; only keys the manifest declares reach the script.
+- `plugin-test` has no player. Give `--external-id <key>=<id>` (repeatable) to try a key; only keys the manifest declares reach the script. An ID that doesn't have the shape in the table is reported as a usage error.
 
 ### IDs found by other sources
 
@@ -238,7 +238,7 @@ Lyrimuse asks several lyrics sources at once when it looks up a song. Some of th
 - It is sent in the same lookups as `externalIds`: only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports. It is never sent for background work, for searches the user starts, for the **Test** button, or when Lyrimuse repeats a lookup under another artist name or title.
 - An ID that doesn't have the shape in the table isn't sent. Track IDs a script returns aren't passed on to other sources.
 - These IDs tell your server what the user listens to. Declare a key only if the server uses it.
-- In `plugin-test`, give `--peer-id <key>=<id>` (repeatable); only keys the manifest declares reach the script.
+- In `plugin-test`, give `--peer-id <key>=<id>` (repeatable); only keys the manifest declares reach the script. An ID that doesn't have the shape in the table is reported as a usage error.
 
 ### ISRC
 

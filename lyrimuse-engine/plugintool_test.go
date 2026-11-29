@@ -571,14 +571,24 @@ func TestPluginToolCommandLines(t *testing.T) {
 	}
 	for _, args := range [][]string{{}, {path}, {path, "--title", " "}, {"--title", "x"}, {path, path, "--title", "x"}, {path, "--title", "x", "--duration", "-1"},
 		{path, "--title", "x", "--duration", "long"}, {path, "--title", "x", "--external-id", "spotify"}, {path, "--title", "x", "--external-id", "tidal=1"},
-		{path, "--title", "x", "--external-id", "=1"}, {path, "--title", "x", "--isrc", "not-an-isrc"}} {
+		{path, "--title", "x", "--external-id", "=1"}, {path, "--title", "x", "--isrc", "not-an-isrc"},
+		{path, "--title", "x", "--external-id", "spotify=4uLU"}, {path, "--title", "x", "--external-id", "kuwo=MUSIC_6680"},
+		{path, "--title", "x", "--peer-id", "netease=abc"}, {path, "--title", "x", "--peer-id", "spotify=4uLU6hMCjMI75M1A2tKUQC"}} {
 		if code, report := run(test, args...); code != pluginToolExitToolError || !usage(report) {
 			t.Errorf("plugin-test %v 该是用法错误:%d %v", args, code, report)
 		}
 	}
 	ids := pluginExternalIDFlags{}
-	if err := errors.Join(ids.Set("spotify=4uLU"), ids.Set("appleMusic=14=4")); err != nil || !reflect.DeepEqual(map[string]string(ids), map[string]string{"spotify": "4uLU", "appleMusic": "14=4"}) {
+	if err := errors.Join(ids.Set("spotify=4uLU6hMCjMI75M1A2tKUQC"), ids.Set("kkbox=a-b_c")); err != nil ||
+		!reflect.DeepEqual(map[string]string(ids), map[string]string{"spotify": "4uLU6hMCjMI75M1A2tKUQC", "kkbox": "a-b_c"}) {
 		t.Errorf("--external-id:%v %v", ids, err)
+	}
+	if ids.Set("appleMusic=14=4") == nil || ids.Set("amazonMusic=b0abcdefgh") == nil || len(ids) != 2 {
+		t.Errorf("--external-id 形状不对的不收:%v", ids)
+	}
+	peers := pluginPeerIDFlags{}
+	if err := errors.Join(peers.Set("netease=1901371647"), peers.Set("qqMusic=002bbbbCCCCddd")); err != nil || len(peers) != 2 || peers.Set("netease=abc") == nil || peers.Set("kugou=7") == nil {
+		t.Errorf("--peer-id:%v %v", peers, err)
 	}
 	for arg, file := range map[string]bool{"plugin.js": true, "./org.example.a": true, "/tmp/x": true, "dir/org.example.a": true, "P.JS": true,
 		"org.example.a": false, "org.example.jsx": false} {
@@ -1015,8 +1025,8 @@ func TestPluginTestPassesDeclaredExternalIDs(t *testing.T) {
 			given map[string]string
 			want  string
 		}{
-			{map[string]string{"spotify": "4uLU", "appleMusic": "1440", "youtube": "dQw4"}, `{"appleMusic":"1440","spotify":"4uLU"}`},
-			{map[string]string{"youtube": "dQw4"}, `null`},
+			{map[string]string{"spotify": "4uLU6hMCjMI75M1A2tKUQC", "appleMusic": "1440", "youtube": "dQw4w9WgXcQ"}, `{"appleMusic":"1440","spotify":"4uLU6hMCjMI75M1A2tKUQC"}`},
+			{map[string]string{"youtube": "dQw4w9WgXcQ"}, `null`},
 			{nil, `null`},
 		} {
 			script := &toolSearchScript{items: func(map[string]any) []any { return []any{} }}

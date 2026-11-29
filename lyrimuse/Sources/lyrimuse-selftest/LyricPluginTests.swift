@@ -302,6 +302,10 @@ private func lyricPluginEnableLimit() {
                 "添加面板: 清单声明了其他来源的 ID 就单列一行")
     expectEqual(sourceHas(page, "if let row = LyricPluginFacts.peerIDRow(plugin.meta?.peerIds) { rows.append(row) }"), true,
                 "详情面板: 确认过的其他来源的 ID 单列一行")
+    expectEqual(sourceHas(page, "Text(verbatim: detail) .font(.system(size: 11)) .foregroundStyle(.secondary) .fixedSize(horizontal: false, vertical: true)"), true,
+                "信息表: 键的那一行放不下时折行,不截断(用户要确认的内容)")
+    expectEqual(sourceHas(page, ".toggleStyle(.checkbox) .font(.system(size: 12, weight: .medium)) .fixedSize(horizontal: false, vertical: true)"), true,
+                "添加面板: 勾选那一行放不下时折行,不截断")
     let peerIDRow = sourceBody("static func peerIDRow(_ keys: [String]?) -> Row? {", in: page)
     expectEqual(sourceHas(peerIDRow, "guard let keys, !keys.isEmpty else { return nil }"), true, "其他来源的 ID 一行: 一个键都没有时不出")
     expectEqual(sourceHas(peerIDRow, #"Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,

@@ -647,7 +647,8 @@ func (f pluginPeerIDFlags) Set(value string) error {
 	return pluginIDFlagSet(f, value, pluginPeerIDKeys)
 }
 
-// pluginIDFlagSet:把一个 `<键>=<值>` 收进 into;键要在 known 里。
+// pluginIDFlagSet:把一个 `<键>=<值>` 收进 into;键要在 known 里,值要是这种编号的形状(引擎平时不发形状不对的编号,
+// 模拟的也不发)。
 func pluginIDFlagSet(into map[string]string, value string, known []string) error {
 	key, id, ok := strings.Cut(value, "=")
 	if !ok || key == "" || id == "" {
@@ -655,6 +656,9 @@ func pluginIDFlagSet(into map[string]string, value string, known []string) error
 	}
 	if !slices.Contains(known, key) {
 		return fmt.Errorf("unknown key %q (known: %s)", key, strings.Join(known, ", "))
+	}
+	if !playerTrackIDShapeOK(key, id) {
+		return fmt.Errorf("%q does not have the shape of a %s ID", id, key)
 	}
 	into[key] = id
 	return nil
