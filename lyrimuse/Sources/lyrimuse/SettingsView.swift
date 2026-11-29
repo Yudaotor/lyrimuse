@@ -2811,6 +2811,7 @@ private struct LyricsSettingsTab: View {
 
     /// 顺序列表里一个自定义歌词来源的那一格:花括号图标(同卡底入口行)、名字、「自定义」小标;开着却没参加匹配的
     /// (被自动停用、没加载)后面跟一句原因。没有勾选框:它的开关在「自定义歌词来源」列表页。间距和内边距照来源格子写。
+    /// 名字和原因同一个布局优先级、各自截断:别给原因降优先级,名字一长它会被挤得只剩一点残字(14 章决策 264)。
     private func lyricPluginPriorityTile(_ id: String) -> some View {
         let name = lyricPluginStore.installed.first { $0.id == id }?.displayName ?? id
         let note = lyricPluginStore.priorityListNote(id)
@@ -2832,7 +2833,6 @@ private struct LyricsSettingsTab: View {
                     .foregroundStyle(.orange)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .layoutPriority(-1)
                     .help(note)
             }
         }

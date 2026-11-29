@@ -196,6 +196,7 @@ private func lyricPluginPriorityOrder() {
                 "顺序表: 自定义来源那一行带花括号图标和「自定义」小标")
     expectEqual(sourceHas(tile, "let note = lyricPluginStore.priorityListNote(id)") && sourceHas(tile, "Text(verbatim: note)"), true,
                 "顺序表: 开着却没参加匹配的来源在行里写明原因")
+    expectEqual(sourceHas(tile, ".layoutPriority("), false, "顺序表: 名字和原因同一个布局优先级,行窄时各自截断")
     // 引擎那头:表里留着合规的插件来源名,登记着的才占名次。
     let engine = lyricPluginRepoText("lyrimuse-engine/features.go")
     expectEqual(sourceHas(engine, "if (slices.Contains(defaults, s) || purgeablePluginSource(s)) && !slices.Contains(out, s) {"), true,
