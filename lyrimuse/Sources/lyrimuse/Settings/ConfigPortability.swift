@@ -79,6 +79,8 @@ enum ConfigPortability {
         "np:hasCompletedOnboarding",
         // 灵动岛「之前的自定义」:套用预设前没存过的那套,是这台机器上的草稿,跟「我的预设」不同,不带走。
         UnsavedNotchPresetSnapshot.key,
+        // 灵动岛套极简之前的宽度:跟着这台机器当前的宽度走,不带走。
+        NotchWidthsBeforeNarrowing.key,
         // 对哪一版说过「不移到应用程序文件夹」:说的是这台机器上那一份放在哪。
         AppLocationPrompt.declinedVersionKey,
         // 遥测的记账(机器专属,别放进下面的 obsoleteDefaultsKeys:那张表启动时就删):安装 ID 带去新机器会让两台机器算成一台;哪天发过心跳、发过哪些崩溃报告、记下的活动都是这台机器的。

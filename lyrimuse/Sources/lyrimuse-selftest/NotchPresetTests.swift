@@ -354,6 +354,47 @@ func runNotchPresetTests() {
                     "宽度: 套极简后手调过宽度,恢复时不动手调的值")
     }
 
+    // ---- 极简压窄前的宽度:换回不压窄的预设时先回到它 ----
+    do {
+        typealias W = NotchUnsavedPresetDraft.Widths
+        let full = preset("builtin-full")
+        let minimal = preset("builtin-minimal")
+        let mine = W(steady: 480, expanded: 582)
+        let toMinimal = minimal.widthPlan(current: mine, remembered: nil)
+        expectEqual(toMinimal.widths, W(steady: 200, expanded: 400), "压窄前: 完整 480/582 套极简压到 200/400")
+        expectEqual(toMinimal.remember, NotchNarrowedWidths(before: mine, narrowed: W(steady: 200, expanded: 400)),
+                    "压窄前: 套极简记下压之前的宽度")
+        let narrowed = toMinimal.widths ?? mine
+        let back = full.widthPlan(current: narrowed, remembered: toMinimal.remember)
+        expectEqual(back.widths, mine, "压窄前: 完整 → 极简 → 完整 回到 480/582")
+        expectEqual(back.remember == nil, true, "压窄前: 回到之后清掉记录")
+        expectEqual(preset("builtin-default").widthPlan(current: narrowed, remembered: toMinimal.remember).widths, mine,
+                    "压窄前: 换回默认同样回到套极简之前的宽度")
+        expectEqual(preset("builtin-flush").widthPlan(current: narrowed, remembered: toMinimal.remember).widths, mine,
+                    "压窄前: 换回贴顶先回到 480/582,比贴顶的最小宽度宽就不再抬")
+        let fromSmall = minimal.widthPlan(current: W(steady: 300, expanded: 500), remembered: nil)
+        expectEqual(preset("builtin-flush").widthPlan(current: fromSmall.widths ?? W(steady: 0, expanded: 0),
+                                                     remembered: fromSmall.remember).widths,
+                    W(steady: 480, expanded: 560), "压窄前: 回到 300/500 再按贴顶的最小宽度抬到 480/560")
+        let again = minimal.widthPlan(current: narrowed, remembered: toMinimal.remember)
+        expectEqual(again.widths == nil && again.remember == toMinimal.remember, true, "压窄前: 再套一次极简宽度不动、记录留着")
+        let tuned = W(steady: 260, expanded: 400)
+        let afterTune = full.widthPlan(current: tuned, remembered: toMinimal.remember)
+        expectEqual(afterTune.widths == nil && afterTune.remember == nil, true, "压窄前: 套极简后手调过宽度,记下的值不再生效、清掉")
+        let tunedMinimal = minimal.widthPlan(current: tuned, remembered: toMinimal.remember)
+        expectEqual(tunedMinimal.remember?.before, tuned, "压窄前: 手调后再套极简,从手调的值重新记")
+        let narrowAlready = minimal.widthPlan(current: W(steady: 200, expanded: 360), remembered: nil)
+        expectEqual(narrowAlready.widths == nil && narrowAlready.remember == nil, true, "压窄前: 没压窄就不记")
+        expectEqual(full.widthPlan(current: mine, remembered: nil).widths == nil
+                    && full.widthPlan(current: mine, remembered: nil).remember == nil, true, "压窄前: 没有记录时完整照旧不碰宽度")
+        var saved = full
+        saved.id = "mine"
+        expectEqual(saved.widthPlan(current: narrowed, remembered: toMinimal.remember).widths, mine,
+                    "压窄前: 换回我的预设同样回到套极简之前的宽度")
+        expectEqual(NotchNarrowedWidths.decode(toMinimal.remember?.encodedJSON()), toMinimal.remember, "压窄前: 记录往返")
+        expectEqual(NotchNarrowedWidths.decode("坏的") == nil && NotchNarrowedWidths.decode(nil) == nil, true, "压窄前: 坏记录当没有")
+    }
+
     // ---- 我的预设存取 ----
     do {
         var mine = preset("builtin-full")
@@ -525,14 +566,19 @@ func runNotchPresetTests() {
     expectEqual(sourceHas(settings, "customNotchPresets = NotchStylePreset.decodeList(defaults.string(forKey: Keys.customNotchPresetsJSON))"),
                 true, "迁移: 启动时只读我的预设")
     expectEqual(sourceCount(settings, "forKey: Keys.customNotchPresetsJSON)"), 2, "迁移: 我的预设只在 didSet 里写、init 里读")
-    expectEqual(sourceCount(presetApp, "UserDefaults.standard.set("), 1, "迁移: 之前的自定义只在套用时记一份时写")
+    expectEqual(sourceCount(presetApp, "UserDefaults.standard.set("), 2, "迁移: 之前的自定义、压窄前的宽度各只有一处写")
+    let narrowBody = sourceBody("enum NotchWidthsBeforeNarrowing {", in: presetApp)
+    expectEqual(sourceCount(narrowBody, "UserDefaults.standard.set(") == 1
+                && sourceHas(narrowBody, "if UserDefaults.standard.object(forKey: key) != nil { UserDefaults.standard.removeObject(forKey: key) }")
+                && sourceHas(narrowBody, "if UserDefaults.standard.string(forKey: key) != json { UserDefaults.standard.set(json, forKey: key) }"),
+                true, "迁移: 压窄前的宽度没变不写、没有不删")
     // 套用:已经对得上这一套就一个键都不写(「同上」不会被写成显式值);对不上才逐项判等再写、清两耳 / 不显示的记忆;
     // 宽度两种情况都按建议值抬或压、走编辑台唯一的落盘路径。
     let applyBody = sourceBody("func apply(to s: AppSettings) {", in: presetApp)
     let writeBody = sourceBody("private func writeKeys(to s: AppSettings) {", in: presetApp)
     expectEqual(sourceHas(applyBody, "if !matches(NotchStylePreset.current(s), rules: NotchStylePreset.earRules) { writeKeys(to: s) }")
                 && sourceHas(applyBody, "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
-                && sourceHas(applyBody, "if let widths = appliedWidths(steady: s.notchContentWidth, expanded: s.notchExpandedContentWidth) {")
+                && sourceHas(applyBody, "let plan = widthPlan(current: UnsavedNotchPresetSnapshot.widths(s), remembered: NotchWidthsBeforeNarrowing.load())\n NotchWidthsBeforeNarrowing.save(plan.remember)\n if let widths = plan.widths {")
                 && !applyBody.contains("set(\\.notch"), true, "套用: 对得上这一套时一个键都不写,宽度照样按建议值改")
     expectEqual(sourceHas(writeBody, "if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }")
                 && sourceHas(writeBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
@@ -547,9 +593,9 @@ func runNotchPresetTests() {
                 && sourceHas(keepBody, "let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)"), true,
                 "之前的自定义: 套用前记下宽度、套用后连同抬上去的宽度一起存")
     let restoreBody = sourceBody("static func restore(_ s: AppSettings) {", in: presetApp)
-    expectEqual(sourceHas(restoreBody, "let widthsNow = widths(s)\n draft.preset.apply(to: s)")
+    expectEqual(sourceHas(restoreBody, "NotchWidthsBeforeNarrowing.save(nil)\n let widthsNow = widths(s)\n draft.preset.apply(to: s)")
                 && sourceHas(restoreBody, "if let back = draft.widthsToRestore(current: widthsNow) {\n NotchEditorStage.commitWidths(steady: back.steady, expanded: back.expanded)"),
-                true, "之前的自定义: 恢复时宽度仍是抬上去的值才写回")
+                true, "之前的自定义: 先清掉压窄前的宽度,恢复时宽度仍是改成的值才写回")
     // 套用的入口都先留「之前的自定义」:浮层 / 抽屉、面板下拉、深链。
     let rows = app("UI/NotchPresetSettingsRows.swift")
     let panel = app("MenuBar/MenuBarPanelQuickSettings.swift")
@@ -588,6 +634,7 @@ func runNotchPresetTests() {
                  !quick.contains("if location != .ears {")],
                 Array(repeating: true, count: 10), "显隐: 设置页、摘要、面板按任一态看得见判,跟预设判等同一份")
     expectEqual(sourceHas(app("UI/NotchEditorStage.swift"), "summary: NotchStylePreset.currentLabel,"), true, "工具栏: 预设摘要报当前那套或自定义")
-    expectEqual(sourceHas(app("Settings/ConfigPortability.swift"), "UnsavedNotchPresetSnapshot.key,"), true,
-                "导出: 之前的自定义是本机草稿,不随配置导出")
+    expectEqual(sourceHas(app("Settings/ConfigPortability.swift"), "UnsavedNotchPresetSnapshot.key,")
+                && sourceHas(app("Settings/ConfigPortability.swift"), "NotchWidthsBeforeNarrowing.key,"), true,
+                "导出: 之前的自定义、压窄前的宽度是本机记账,不随配置导出")
 }

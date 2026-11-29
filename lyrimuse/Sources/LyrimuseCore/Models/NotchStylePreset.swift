@@ -279,6 +279,23 @@ extension NotchStylePreset {
         return next
     }
 
+    /// 带建议最大宽度、套用时可能压窄宽度的预设(内置里只有极简)。
+    public var narrowsWidths: Bool { maxSteadyWidth != nil || maxExpandedWidth != nil }
+
+    /// 套用这套时宽度改成多少、压窄前的宽度怎么记(App 侧落盘在 `NotchWidthsBeforeNarrowing`):
+    /// - 起点:记着的那份还对得上当前宽度(当前就是那次压出来的值)就从它压之前的宽度算,否则从当前宽度算;
+    /// - 宽度:起点按 `appliedWidths` 抬或压,跟当前一样时 nil(不写);
+    /// - 记录:这套把起点压窄了就记「起点 → 压后」,否则 nil(清掉)。
+    /// 于是 完整 → 极简 → 完整 回到套极简之前的宽度;中间手调过宽度,记着的那份对不上当前,就不再用。见 05 章决策 191。
+    public func widthPlan(current: NotchUnsavedPresetDraft.Widths, remembered: NotchNarrowedWidths?)
+        -> (widths: NotchUnsavedPresetDraft.Widths?, remember: NotchNarrowedWidths?) {
+        let base = remembered.flatMap { $0.narrowed == current ? $0.before : nil } ?? current
+        let next = appliedWidths(steady: base.steady, expanded: base.expanded)
+            .map { NotchUnsavedPresetDraft.Widths(steady: $0.steady, expanded: $0.expanded) } ?? base
+        let remember = narrowsWidths && next != base ? NotchNarrowedWidths(before: base, narrowed: next) : nil
+        return (next == current ? nil : next, remember)
+    }
+
     /// 示意卡里出厂宽度那张灵动岛画多宽(pt)。
     public static let thumbnailFactoryCardWidth: Double = 78
 
@@ -288,6 +305,28 @@ extension NotchStylePreset {
     public func thumbnailCardWidth(tileWidth: Double, minCard: Double, factorySteady: Double, factoryExpanded: Double) -> Double {
         let steady = appliedWidths(steady: factorySteady, expanded: factoryExpanded)?.steady ?? factorySteady
         return min(tileWidth - 8, max(minCard, Self.thumbnailFactoryCardWidth * steady / factorySteady))
+    }
+}
+
+// MARK: - 压窄前的宽度
+
+/// 套用会压窄宽度的预设之前的宽度和压成的宽度(`NotchStylePreset.widthPlan`),本机记一份。
+public struct NotchNarrowedWidths: Codable, Equatable, Sendable {
+    public var before: NotchUnsavedPresetDraft.Widths
+    public var narrowed: NotchUnsavedPresetDraft.Widths
+
+    public init(before: NotchUnsavedPresetDraft.Widths, narrowed: NotchUnsavedPresetDraft.Widths) {
+        self.before = before
+        self.narrowed = narrowed
+    }
+
+    public static func decode(_ json: String?) -> NotchNarrowedWidths? {
+        guard let data = json?.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(NotchNarrowedWidths.self, from: data)
+    }
+
+    public func encodedJSON() -> String? {
+        (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) }
     }
 }
 
