@@ -779,7 +779,7 @@ func runSeratoTests() {
                          nil, nil, nil)
             sqlite3_close(handle)
         }
-        let read = S.read(now: at, databasePath: path, logPaths: { [] }, remote: { .unavailable })
+        let read = S.read(now: at, databasePath: path, logPaths: { [] }, metadataDirectory: dir.path, remote: { .unavailable })
         expectEqual([read?.title, read?.artist, read?.album], ["遇见", "蛋堡", "收敛水"], "Serato 流媒体: 历史库那份认得出这首")
         expectEqual(read?.duration, 233, "Serato 流媒体: 时长用库里的 length_ms")
         expectEqual(S.currentFilePath(artist: "蛋堡", title: "遇见"), nil, "Serato 流媒体: 历史库那份不交文件路径")
@@ -887,7 +887,8 @@ func runSeratoTests() {
         FileManager.default.createFile(atPath: log, contents: Data(logLines(fourth, fourth.lines).utf8))
         let knocked = database("stream-knockout.sqlite", fourth, entry: 9028, asset: 26954, count: 1, modified: fourth.modified)
         let knockAt = 1_795_937_235.302
-        expectEqual(S.read(now: at(knockAt), databasePath: knocked, logPaths: { [log] }, remote: { .unavailable })
+        expectEqual(S.read(now: at(knockAt), databasePath: knocked, logPaths: { [log] }, metadataDirectory: dir.path,
+                           remote: { .unavailable })
                         .map { String(format: "%+.2f", knockAt - ($0.elapsedTime ?? 0) - 1_795_937_173.166) }, "+0.03",
                     "Serato 流媒体退路(拔遥控): 开播时刻取按播放那一行,对遥控推来的起播晚约 30 毫秒(先分析完那行早 11 秒,不能取)")
         // 一直读历史库(看到翻转):《踩.脚.踏.车》按播放档 2 秒一拍,按播放之前读到没开播;读到开播时分析那行也已落盘、
@@ -896,7 +897,8 @@ func runSeratoTests() {
         let flipLog = dir.appendingPathComponent("stream-flip-DJ.INFO").path
         FileManager.default.createFile(atPath: flipLog, contents: Data(logLines(second, Array(second.lines.prefix(2))).utf8))
         let flipped = database("stream-flip.sqlite", second, entry: 9026, asset: 22717, count: 0, modified: second.load)
-        _ = S.read(now: at(1_795_932_655.5), databasePath: flipped, logPaths: { [flipLog] }, remote: { .unavailable })
+        _ = S.read(now: at(1_795_932_655.5), databasePath: flipped, logPaths: { [flipLog] }, metadataDirectory: dir.path,
+                   remote: { .unavailable })
         var handle: OpaquePointer?
         if sqlite3_open(flipped, &handle) == SQLITE_OK {
             sqlite3_exec(handle, "UPDATE asset SET dj_play_count = 1, time_modified = \(second.modified) WHERE id = 22717", nil, nil, nil)
@@ -908,9 +910,140 @@ func runSeratoTests() {
             try? h.close()
         }
         let flipAt = 1_795_932_658.0
-        expectEqual(S.read(now: at(flipAt), databasePath: flipped, logPaths: { [flipLog] }, remote: { .unavailable })
+        expectEqual(S.read(now: at(flipAt), databasePath: flipped, logPaths: { [flipLog] }, metadataDirectory: dir.path,
+                           remote: { .unavailable })
                         .map { String(format: "%+.2f", flipAt - ($0.elapsedTime ?? 0) - second.press) }, "+0.00",
                     "Serato 流媒体退路(一直读库): 看到翻转,开播时刻取按播放那一行,不是之后分析完那行(晚 0.95 秒)")
+
+        // 流媒体曲目的网格:`_Serato_/Metadata/AppleMusic/<目录 id>.xml` 的 <TempoMap>,真机 11-29《落幕》换下台时写的那份原文。
+        let third = plays[2]
+        let fallXML = """
+            <SSLMetadata>
+                <AnalysisFlags>AAAAAAAAAKE=
+            </AnalysisFlags>
+                <AutoGain>4.321273</AutoGain>
+                <AutoGainAdj>0.000000</AutoGainAdj>
+                <TempoMap>AgAAAUAoyqzUTA53AAAAAQAAAAAAAAAAQF9+vezdedA/0AAAAAAAAAEAAAAAAAAAAA==
+            </TempoMap>
+                <BPM>125.980000</BPM>
+                <Key>Bm</Key>
+                <PlayCount>1</PlayCount>
+                <RecentlyPlayed>1</RecentlyPlayed>
+                <BitRate>256000</BitRate>
+                <SampleRate>44100.000000</SampleRate>
+                <GaindB>0.000000</GaindB>
+                <AlbumArt>
+                    <Art filename="1448339516.jpg"/>
+                </AlbumArt>
+            </SSLMetadata>
+            """
+        expectEqual([T.tempoMapStart(metadataXML: fallXML),
+                     T.tempoMapStart(metadataXML: "<SSLMetadata><BPM>98.000000</BPM></SSLMetadata>"),
+                     T.tempoMapStart(metadataXML: "<TempoMap>@@@</TempoMap>"),
+                     T.tempoMapStart(metadataXML: "<TempoMap>AQAAAAE=</TempoMap>")].map { $0.map { String(format: "%.3f", $0) } },
+                    ["12.396", nil, nil, nil],
+                    "Serato 流媒体网格: 分析结果里 TempoMap 解出第一拍 12.396 秒;没有这一项、解不开、格式不对为 nil")
+        let metadata = dir.appendingPathComponent("stream-metadata")
+        try? FileManager.default.createDirectory(at: metadata, withIntermediateDirectories: true)
+        FileManager.default.createFile(atPath: metadata.appendingPathComponent("1448339516.xml").path, contents: Data(fallXML.utf8))
+        expectEqual([T.streamGridStart(appleMusicID: 1_448_339_516, directory: metadata.path).start.map { String(format: "%.3f", $0) },
+                     T.streamGridStart(appleMusicID: 1_440_935_564, directory: metadata.path).start.map { String(format: "%.3f", $0) }],
+                    ["12.396", nil], "Serato 流媒体网格: 按目录 id 读那份 xml;还没换下台过(没有 xml)为 nil")
+        expectEqual(T.streamGridStart(appleMusicID: 1_440_935_564, directory: metadata.path).stable, true,
+                    "Serato 流媒体网格: 没有 xml 算读稳了(起播点按 0 记下)")
+        // 分析过、换下台过的《落幕》再载入:播放头停在第一拍,退路位置从 12.396 秒起算(修前从 0 起,整段慢这么多)。
+        let reloadLog = dir.appendingPathComponent("stream-reload-DJ.INFO").path
+        FileManager.default.createFile(atPath: reloadLog, contents: Data(logLines(third, [third.press]).utf8))
+        let reloaded = database("stream-reload.sqlite", third, entry: 9031, asset: 22718, count: 1, modified: 1_795_932_817)
+        let reloadAt = 1_795_932_850.0
+        expectEqual(S.read(now: at(reloadAt), databasePath: reloaded, logPaths: { [reloadLog] }, metadataDirectory: metadata.path,
+                           remote: { .unavailable })
+                        .map { String(format: "%.3f", ($0.elapsedTime ?? 0) - (reloadAt - third.press)) }, "12.396",
+                    "Serato 流媒体退路: 起播点取分析结果里的第一拍(02 章决策 311)")
+        func tempoMapXML(_ seconds: Double) -> String {
+            let bytes: [UInt8] = [2, 0, 0, 1] + withUnsafeBytes(of: seconds.bitPattern.bigEndian, Array.init) + [UInt8](repeating: 0, count: 37)
+            return "<SSLMetadata>\n    <TempoMap>" + Data(bytes).base64EncodedString() + "\n</TempoMap>\n</SSLMetadata>\n"
+        }
+        FileManager.default.createFile(atPath: metadata.appendingPathComponent("1178538974.xml").path, contents: Data(tempoMapXML(40).utf8))
+        let longLog = dir.appendingPathComponent("stream-long-DJ.INFO").path
+        FileManager.default.createFile(atPath: longLog, contents: Data(logLines(first, [first.press]).utf8))
+        let longDB = database("stream-long.sqlite", first, entry: 9034, asset: 12717, count: 1, modified: 1_795_931_317)
+        let longAt = 1_795_931_350.0
+        expectEqual(S.read(now: at(longAt), databasePath: longDB, logPaths: { [longLog] }, metadataDirectory: metadata.path,
+                           remote: { .unavailable })
+                        .map { String(format: "%.3f", ($0.elapsedTime ?? 0) - (longAt - first.press)) }, "0.000",
+                    "Serato 流媒体退路: 第一拍超过 30 秒(usableLoadPoint)不当起播点")
+
+        // 遥控留下的开播锚点(02 章决策 311)。
+        func remoteSnapshot(_ elapsed: Double, at epoch: Double, playing: Bool = true, rate: Double = 1) -> MediaControlSnapshot {
+            MediaControlSnapshot.forReplay(title: "曲", artist: "Lyrimuse测试 Serato", album: "专辑", duration: 233,
+                                           elapsedTime: elapsed, playing: playing, playbackRate: playing ? rate : 0,
+                                           bundleIdentifier: S.bundleID, anchorElapsedTime: nil, capturedAt: at(epoch))
+        }
+        var anchors: [String: S.RemoteAnchor] = [:]
+        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), stream: "streaming://apple_music/1", into: &anchors)
+        expectEqual(anchors["streaming://apple_music/1"], S.RemoteAnchor(zero: at(990), seenAt: at(1_000)),
+                    "Serato 遥控锚点: 1 倍速放着时按推来的位置倒推出位置 0 那一刻")
+        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), stream: nil, into: &anchors)
+        S.noteRemoteAnchor(nil, stream: "streaming://apple_music/1", into: &anchors)
+        expectEqual(anchors.count, 1, "Serato 遥控锚点: 本地文件、没有台在屏上不动表")
+        for (made, name) in [(remoteSnapshot(12, at: 1_002, playing: false), "停着"), (remoteSnapshot(12, at: 1_002, rate: 1.08), "变速")] {
+            var table = anchors
+            S.noteRemoteAnchor(made, stream: "streaming://apple_music/1", into: &table)
+            expectEqual(table.isEmpty, true, "Serato 遥控锚点: \(name)时去掉这首的(退路按 1 倍速外推,旧锚点也不再对)")
+        }
+        for n in 2...(S.remoteAnchorLimit + 1) {
+            S.noteRemoteAnchor(remoteSnapshot(1, at: 1_000 + Double(n)), stream: "streaming://apple_music/\(n)", into: &anchors)
+        }
+        expectEqual([anchors.count == S.remoteAnchorLimit, anchors["streaming://apple_music/1"] == nil], [true, true],
+                    "Serato 遥控锚点: 表满了去掉最早读到的")
+        func deck(_ stream: String, load: Int64, started: Bool = true) -> S.DeckEntry {
+            S.DeckEntry(id: 1, deck: "1", title: "曲", artist: "A", album: "", length: 233, startTime: load, endTime: nil, played: true,
+                        portableID: stream, loadPlayCount: 0, assetPlayCount: started ? 1 : 0)
+        }
+        let table = ["streaming://apple_music/7": S.RemoteAnchor(zero: at(990), seenAt: at(1_000))]
+        expectEqual([S.remoteAnchor(for: deck("streaming://apple_music/7", load: 980), in: table),
+                     S.remoteAnchor(for: deck("streaming://apple_music/7", load: 1_000), in: table),
+                     S.remoteAnchor(for: deck("streaming://apple_music/7", load: 1_001), in: table),
+                     S.remoteAnchor(for: deck("streaming://apple_music/7", load: 980, started: false), in: table),
+                     S.remoteAnchor(for: deck("streaming://apple_music/8", load: 980), in: table),
+                     S.remoteAnchor(for: deck("Users/me/Music/a.mp3", load: 980),
+                                    in: ["Users/me/Music/a.mp3": S.RemoteAnchor(zero: at(990), seenAt: at(1_000))])],
+                    [at(990), at(990), nil, nil, nil, nil],
+                    "Serato 遥控锚点: 同一首、载入不晚于遥控最后读到它时沿用;遥控断开后又载入的、没开播的、别的曲目、本地文件不沿用")
+
+        // 回放:《落幕》第一次载入(没分析过)、遥控连着按播放,6 秒后才分析完;放到 33 秒拔遥控。Lyrimuse 没读到过它没开播,
+        // 日志只能取最晚那行 = 分析那行(晚 6.05 秒);沿用遥控的锚点后对得上。
+        let fallLog = dir.appendingPathComponent("stream-anchor-DJ.INFO").path
+        FileManager.default.createFile(atPath: fallLog, contents: Data(logLines(third, third.lines).utf8))
+        let fallDB = database("stream-anchor.sqlite", third, entry: 9032, asset: 22719, count: 1, modified: third.modified)
+        let remoteStart = third.press - 0.03
+        for epoch in [remoteStart + 10, remoteStart + 20] {
+            _ = S.read(now: at(epoch), databasePath: fallDB, logPaths: { [fallLog] }, metadataDirectory: dir.path,
+                       remote: { .live(remoteSnapshot(epoch - remoteStart, at: epoch), filePath: nil, stream: third.stream) })
+        }
+        let anchorKnockAt = remoteStart + 33
+        expectEqual(S.read(now: at(anchorKnockAt), databasePath: fallDB, logPaths: { [fallLog] }, metadataDirectory: dir.path,
+                           remote: { .unavailable })
+                        .map { String(format: "%+.2f", anchorKnockAt - ($0.elapsedTime ?? 0) - remoteStart) }, "+0.00",
+                    "Serato 流媒体退路(拔遥控): 按播放后才分析完的那首沿用遥控的开播锚点,不取分析那行(晚 6.05 秒)")
+        // 《We Are Never Ever…》分析过再载入:播放头停在第一拍 5.83 秒,遥控推来的位置含它;拔遥控后整段对得上(修前慢 5.86 秒)。
+        let cueDB = database("stream-anchor-cue.sqlite", fourth, entry: 9033, asset: 26955, count: 1, modified: fourth.modified)
+        let cueStart = 1_795_937_173.166, cue = 5.83
+        FileManager.default.createFile(atPath: metadata.appendingPathComponent("1440935564.xml").path, contents: Data(tempoMapXML(cue).utf8))
+        _ = S.read(now: at(cueStart + 20), databasePath: cueDB, logPaths: { [log] }, metadataDirectory: metadata.path,
+                   remote: { .live(remoteSnapshot(cue + 20, at: cueStart + 20), filePath: nil, stream: fourth.stream) })
+        let cueKnockAt = cueStart + 62
+        expectEqual(S.read(now: at(cueKnockAt), databasePath: cueDB, logPaths: { [log] }, metadataDirectory: metadata.path,
+                           remote: { .unavailable }).map { String(format: "%.2f", $0.elapsedTime ?? 0) }, String(format: "%.2f", cue + 62),
+                    "Serato 流媒体退路(拔遥控): 沿用遥控锚点时位置含载入时的第一拍(不再另加起播点)")
+        // 遥控最后读到它停着:锚点去掉,退回日志那一行。
+        _ = S.read(now: at(cueStart + 63), databasePath: cueDB, logPaths: { [log] }, metadataDirectory: metadata.path,
+                   remote: { .live(remoteSnapshot(cue + 63, at: cueStart + 63, playing: false), filePath: nil, stream: fourth.stream) })
+        expectEqual(S.read(now: at(cueStart + 70), databasePath: cueDB, logPaths: { [log] }, metadataDirectory: metadata.path,
+                           remote: { .unavailable })
+                        .map { String(format: "%+.2f", cueStart + 70 - (($0.elapsedTime ?? 0) - cue) - cueStart) },
+                    "+0.03", "Serato 流媒体退路: 遥控最后读到停着时不沿用锚点,按日志那一行加 xml 里的第一拍")
     }
 
     // ---- 接线契约 ----

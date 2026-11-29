@@ -3,8 +3,9 @@ import os
 
 /// Serato DJ 开播那一刻的两个读数,`SeratoPlayerInfo` 拿它们定位置:
 /// - **起播点**:载上台时播放头停在节拍网格的第一个标记(分析出的第一拍),不在 0,开头的静音和第一拍之前的声音都跳过。
-///   网格只存在音频文件自己的标签里(ID3 的 GEOB 帧 `Serato Tempo Map`,旧版写 `Serato BeatGrid`),`master.sqlite` 里没有。
-///   只读 MP3 开头的 ID3 标签和 WAV / AIFF 里的 ID3 块;FLAC、M4A 等不读,起播点按 0。
+///   本地文件的网格只存在音频文件自己的标签里(ID3 的 GEOB 帧 `Serato Tempo Map`,旧版写 `Serato BeatGrid`),`master.sqlite` 里没有。
+///   只读 MP3 开头的 ID3 标签和 WAV / AIFF 里的 ID3 块;FLAC、M4A 等不读,起播点按 0。Apple Music 流媒体曲目的网格在
+///   `_Serato_/Metadata/AppleMusic/<目录 id>.xml` 的 `<TempoMap>`(同一格式,base64),曲目换下台时才写(`streamGridStart`)。
 /// - **按播放的时刻**:它的运行日志(glog)里按播放那一下记一行 `CSongWriterManager::WriteSongInfoMetadata()`,时刻到微秒;
 ///   库里曲目的 `time_modified` 只到整秒,有时紧接着下一秒再写一次,放着时还每约 5 秒改写一次。日志按 glog 的缓冲落盘,
 ///   可能晚几十秒才读得到。流媒体曲目(`streaming://…`)的写法不同,见 `streamPressTime`。
@@ -21,7 +22,7 @@ public enum SeratoTrackStart {
         playFromFirstCue != true && playFromStart != false
     }
 
-    /// 本机 Serato 的偏好。
+    /// 本机 Serato 的偏好。偏好文件里的键带 `playback_` 前缀(`playback_play_from_start_on_load`),遥控 ACI 里的名字不带,两种都认。
     public static func loadsToGridStartNow() -> Bool {
         func flag(_ key: String) -> Bool? {
             let value = CFPreferencesCopyAppValue(key as CFString, PlaybackPlayer.seratoDJ.bundleIdentifier as CFString)
@@ -29,8 +30,8 @@ public enum SeratoTrackStart {
             if let text = value as? String { return ["1", "true", "yes"].contains(text.lowercased()) }
             return nil
         }
-        return loadsToGridStart(playFromFirstCue: flag("play_from_first_cue_point_on_load"),
-                                playFromStart: flag("play_from_start_on_load"))
+        return loadsToGridStart(playFromFirstCue: flag("playback_play_from_first_cue_point_on_load") ?? flag("play_from_first_cue_point_on_load"),
+                                playFromStart: flag("playback_play_from_start_on_load") ?? flag("play_from_start_on_load"))
     }
 
     /// 起播点能不能用:有限、大于 0、不超过 `maxLoadPoint`、不超过时长的一半。纯函数,selftest 覆盖。
@@ -153,6 +154,34 @@ public enum SeratoTrackStart {
     /// 文件标签里的网格起点(秒);没有、读不出为 nil。读的前后文件变了(Serato 正在往里写标签)也为 nil,`stable` 置 false,下一拍再读。
     /// 同一个文件(大小、修改时刻不变)只解析一次。会读盘,别在主线程调。
     public static func gridStart(path: String) -> (start: Double?, stable: Bool) {
+        cachedGridStart(path: path) { id3Tag(path: $0).flatMap { gridStart(id3Tag: $0) } }
+    }
+
+    /// 它存流媒体曲目分析结果的目录(Apple Music 那一家)。
+    public static var appleMusicMetadataDirectory: String {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/_Serato_/Metadata/AppleMusic").path
+    }
+
+    /// 流媒体曲目分析结果(`<SSLMetadata>` 那份 xml)里的网格起点:`<TempoMap>` 的 base64 解开后按 `tempoMapStart` 读。
+    /// 没有这一项、解不开为 nil。纯函数,selftest 覆盖。
+    public static func tempoMapStart(metadataXML text: String) -> Double? {
+        guard let open = text.range(of: "<TempoMap>"),
+              let close = text.range(of: "</TempoMap>", range: open.upperBound..<text.endIndex),
+              let data = Data(base64Encoded: String(text[open.upperBound..<close.lowerBound]), options: .ignoreUnknownCharacters)
+        else { return nil }
+        return tempoMapStart([UInt8](data))
+    }
+
+    /// Apple Music 流媒体曲目的网格起点:读 `<目录 id>.xml`。这份只在曲目换下台时写,第一次载入、同一台上重新载入
+    /// (中间没换过别的)时还没有,为 nil;读的前后文件变了同 `gridStart(path:)`。会读盘,别在主线程调。见 02 章决策 311。
+    public static func streamGridStart(appleMusicID: Int64, directory: String = appleMusicMetadataDirectory)
+        -> (start: Double?, stable: Bool) {
+        cachedGridStart(path: (directory as NSString).appendingPathComponent("\(appleMusicID).xml")) { path in
+            (try? String(contentsOfFile: path, encoding: .utf8)).flatMap { tempoMapStart(metadataXML: $0) }
+        }
+    }
+
+    private static func cachedGridStart(path: String, parse: (String) -> Double?) -> (start: Double?, stable: Bool) {
         func stamp() -> [Int64]? {
             var info = stat()
             guard stat(path, &info) == 0 else { return nil }
@@ -160,7 +189,7 @@ public enum SeratoTrackStart {
         }
         guard let before = stamp() else { return (nil, true) }
         if let hit = gridCache.withLock({ $0[path] }), hit.stamp == before { return (hit.start, true) }
-        let start = id3Tag(path: path).flatMap { gridStart(id3Tag: $0) }
+        let start = parse(path)
         guard stamp() == before else { return (nil, false) }
         gridCache.withLock { cache in
             if cache.count >= 8 { cache.removeAll() }

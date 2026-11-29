@@ -381,12 +381,21 @@ public enum SeratoPlayerInfo {
         }
     }
 
-    /// 这一条的起播点:第一次算出来(读文件时文件没在被改写)就记下,之后不再读文件。偏好不是载到网格起点、没有网格、
-    /// 网格起点用不了(`usableLoadPoint`)为 0。会读盘,别在主线程调。
-    static func loadPoint(for entry: DeckEntry, duration: Double?) -> Double {
+    /// 这一条的起播点:第一次算出来(读文件时文件没在被改写)就记下,之后不再读文件。本地文件读文件标签里的网格,
+    /// Apple Music 流媒体曲目读 `metadataDirectory` 下它的分析结果(`SeratoTrackStart.streamGridStart`)。偏好不是载到网格起点、
+    /// 没有网格、网格起点用不了(`usableLoadPoint`)为 0。会读盘,别在主线程调。
+    static func loadPoint(for entry: DeckEntry, duration: Double?,
+                          metadataDirectory: String = SeratoTrackStart.appleMusicMetadataDirectory) -> Double {
         if let known = sightings.withLock({ $0.entries[entry.id]?.loadPoint }) { return known }
-        guard let path = entry.filePath, SeratoTrackStart.loadsToGridStartNow() else { return 0 }
-        let grid = SeratoTrackStart.gridStart(path: path)
+        let grid: (start: Double?, stable: Bool)
+        if let path = entry.filePath {
+            guard SeratoTrackStart.loadsToGridStartNow() else { return 0 }
+            grid = SeratoTrackStart.gridStart(path: path)
+        } else if let id = SeratoStreaming.appleMusicCatalogID(entry.portableID), SeratoTrackStart.loadsToGridStartNow() {
+            grid = SeratoTrackStart.streamGridStart(appleMusicID: id, directory: metadataDirectory)
+        } else {
+            return 0
+        }
         let value = SeratoTrackStart.usableLoadPoint(grid.start, duration: duration) ?? 0
         if grid.stable { sightings.withLock { $0.entries[entry.id]?.loadPoint = value } }
         return value
@@ -398,10 +407,12 @@ public enum SeratoPlayerInfo {
     /// 那一行就被 `SeratoTrackStart.pressTime` 排除。见 02 章决策 301。
     public static func read(now: @autoclosure () -> Date = Date(), databasePath: String = SeratoPlayerInfo.databasePath,
                             logPaths: () -> [String] = { SeratoTrackStart.liveLogPaths(pids: SeratoPlayerInfo.runningPIDs()) },
+                            metadataDirectory: String = SeratoTrackStart.appleMusicMetadataDirectory,
                             remote: () -> SeratoRemote.Reading = { SeratoRemote.shared.reading() }) -> MediaControlSnapshot? {
         if case .live(let snapshot, let path, let stream) = remote() {
             pressAwaitedAt.withLock { $0 = nil }
             current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path, stream) } }
+            remoteAnchors.withLock { noteRemoteAnchor(snapshot, stream: stream, into: &$0) }
             return snapshot
         }
         guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else {
@@ -411,15 +422,20 @@ public enum SeratoPlayerInfo {
         let readAt = now()
         pressAwaitedAt.withLock { $0 = awaitingPress(decks, now: readAt) ? readAt : nil }
         let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPaths: logPaths()) : []
-        guard let picked = pick(noteSightings(decks, now: readAt, writes: writes, database: databasePath), now: readAt) else {
+        let anchors = remoteAnchors.withLock { $0 }
+        let seen = noteSightings(decks, now: readAt, writes: writes, database: databasePath).map { seen in
+            (entry: seen.entry, since: remoteAnchor(for: seen.entry, in: anchors) ?? seen.since)
+        }
+        guard let picked = pick(seen, now: readAt) else {
             current.withLock { $0 = nil }
             return nil
         }
         let duration = VoxPlayerInfo.preciseDuration(reported: picked.entry.length,
                                                      file: picked.entry.filePath.flatMap(VoxPlayerInfo.cachedFileDuration))
             ?? picked.entry.length
-        guard let snapshot = snapshot(for: picked.entry, since: picked.since, now: readAt,
-                                      loadPoint: loadPoint(for: picked.entry, duration: duration)) else {
+        let loadPoint = remoteAnchor(for: picked.entry, in: anchors) != nil ? 0
+            : loadPoint(for: picked.entry, duration: duration, metadataDirectory: metadataDirectory)
+        guard let snapshot = snapshot(for: picked.entry, since: picked.since, now: readAt, loadPoint: loadPoint) else {
             current.withLock { $0 = nil }
             return nil
         }
@@ -427,6 +443,54 @@ public enum SeratoPlayerInfo {
         current.withLock { $0 = (snapshot.title ?? "", snapshot.artist ?? "", picked.entry.filePath, stream) }
         return snapshot
     }
+
+    // MARK: 遥控留下的开播锚点
+
+    /// 遥控连着、流媒体曲目按 1 倍速放着时,按推来的位置倒推出的位置 0 那一刻(`zero`,起播点已含在推来的位置里)
+    /// 和最后一次读到它的时刻(`seenAt`)。
+    public struct RemoteAnchor: Equatable, Sendable {
+        public var zero: Date
+        public var seenAt: Date
+
+        public init(zero: Date, seenAt: Date) {
+            self.zero = zero
+            self.seenAt = seenAt
+        }
+    }
+
+    /// 倍率离 1 超过这么多不记锚点:退路按 1 倍速外推,变着速的锚点外推出去照样不准。
+    public static let remoteAnchorRateTolerance = 0.001
+
+    /// 锚点表最多留这么多首。
+    public static let remoteAnchorLimit = 8
+
+    /// 遥控那份读数记进锚点表(按流媒体地址):在放、倍率离 1 不超过 `remoteAnchorRateTolerance` 时记下(同一首覆盖);
+    /// 停着、变速、放到曲尾时去掉这首的。本地文件、没有台在屏上不动表。超过 `remoteAnchorLimit` 首去掉最早读到的。
+    /// 纯函数,selftest 覆盖。见 02 章决策 311。
+    public static func noteRemoteAnchor(_ snapshot: MediaControlSnapshot?, stream: String?,
+                                        into anchors: inout [String: RemoteAnchor]) {
+        guard let snapshot, let stream else { return }
+        guard snapshot.playing == true, let rate = snapshot.playbackRate, abs(rate - 1) <= remoteAnchorRateTolerance,
+              let elapsed = snapshot.elapsedTime, elapsed.isFinite, let at = snapshot.capturedAt else {
+            anchors[stream] = nil
+            return
+        }
+        anchors[stream] = RemoteAnchor(zero: at.addingTimeInterval(-elapsed), seenAt: at)
+        while anchors.count > remoteAnchorLimit, let oldest = anchors.min(by: { $0.value.seenAt < $1.value.seenAt })?.key {
+            anchors[oldest] = nil
+        }
+    }
+
+    /// 退路读到的这一条该不该沿用遥控留下的锚点:流媒体曲目、开播了、表里有这首,且载入时刻不晚于遥控最后读到它
+    /// (晚于就是遥控断开后又载入了一次,锚点是上一次的)。交回位置 0 那一刻,不沿用为 nil。纯函数,selftest 覆盖。
+    /// 见 02 章决策 311。
+    public static func remoteAnchor(for entry: DeckEntry, in anchors: [String: RemoteAnchor]) -> Date? {
+        guard entry.started, SeratoStreaming.isStreaming(entry.portableID), let anchor = anchors[entry.portableID],
+              TimeInterval(entry.startTime) <= anchor.seenAt.timeIntervalSince1970 else { return nil }
+        return anchor.zero
+    }
+
+    private static let remoteAnchors = OSAllocatedUnfairLock<[String: RemoteAnchor]>(initialState: [:])
 
     // MARK: 等按播放
 
