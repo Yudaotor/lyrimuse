@@ -279,6 +279,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 歌词引擎常驻进程当作在 / 不在,不看真的进程(`debug/engine-alive?state=present|absent|auto`,`auto` = 交还给它)。
         /// 宽限照算,不停用户的引擎就能验展示面的「歌词引擎未运行」。nil = auto。
         case engineAlive(override: Bool?)
+        /// Discord「正在听」把桌面版当作没装 / 没开(`debug/discord-desktop?as=not-installed|not-running`):后台照常问 LaunchServices,
+        /// 问之前先等 `delay-ms` 毫秒(0…`maxDiscordDesktopDelayMs`),答案换成这一档;期间不连 Discord 的套接字,不往用户的 Discord 发状态。
+        /// `presence=1|0` 顺带开 / 关「在 Discord 上显示」(同设置页那个开关)。`off=1` 交还给真的(as 为 nil),带 `presence=0` 时先关开关再交还。
+        case discordDesktop(as: DiscordPresence.Waiting?, delayMs: Int = 0, presence: Bool? = nil)
         /// 播放控制当作被拦下 / 没拦下,不看真的焦点(`debug/controls-withheld?state=on|off|auto`,`auto` = 交还给它)。
         /// 只管各展示面画不画灰、悬停说不说原因,真发指令照旧按真的焦点走。nil = auto。
         case controlsWithheld(override: Bool?)
@@ -550,6 +554,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let maxStallMs = 2_000
     /// `debug/wallpaper-luma` 的 `delay-ms` 上限。
     public static let maxWallpaperLumaDelayMs = 60_000
+    /// `debug/discord-desktop` 的 `delay-ms` 上限。
+    public static let maxDiscordDesktopDelayMs = 10_000
 
     /// `action/` 下不对应快捷键的那几个名字(跟 `LyrimuseAction.linkName` 不能重名,selftest 核对)。
     public static let extraActionNames = ["copy-lyric", "surfaces", "lyrics-offset", "play-mode"]
@@ -1241,6 +1247,23 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.engineAlive(override: nil))
             default: return nil
             }
+        case ("debug", "/discord-desktop"):
+            let presenceText = value("presence")
+            let presence = presenceText.flatMap(Self.parseBool)
+            guard (presenceText == nil) == (presence == nil) else { return nil }
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.discordDesktop(as: nil, presence: presence))
+            } else {
+                let waiting: DiscordPresence.Waiting
+                switch value("as")?.lowercased() {
+                case "not-installed": waiting = .notInstalled
+                case "not-running": waiting = .notRunning
+                default: return nil
+                }
+                let delayMs = value("delay-ms").map { Int($0) } ?? 0
+                guard let delayMs, (0...Self.maxDiscordDesktopDelayMs).contains(delayMs) else { return nil }
+                self = .debug(.discordDesktop(as: waiting, delayMs: delayMs, presence: presence))
+            }
         case ("debug", "/controls-withheld"):
             switch value("state")?.lowercased() {
             case "on": self = .debug(.controlsWithheld(override: true))
@@ -1902,6 +1925,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .engineAlive(override):
                 components.path = "/engine-alive"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "present" : "absent" } ?? "auto")]
+            case let .discordDesktop(waiting, delayMs, presence):
+                components.path = "/discord-desktop"
+                switch waiting {
+                case .notInstalled?: components.queryItems = [URLQueryItem(name: "as", value: "not-installed")]
+                case .notRunning?: components.queryItems = [URLQueryItem(name: "as", value: "not-running")]
+                case .connecting?, nil: components.queryItems = [URLQueryItem(name: "off", value: "1")]
+                }
+                if waiting != nil, delayMs > 0 { components.queryItems?.append(URLQueryItem(name: "delay-ms", value: String(delayMs))) }
+                if let presence { components.queryItems?.append(URLQueryItem(name: "presence", value: presence ? "1" : "0")) }
             case let .controlsWithheld(override):
                 components.path = "/controls-withheld"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "on" : "off" } ?? "auto")]

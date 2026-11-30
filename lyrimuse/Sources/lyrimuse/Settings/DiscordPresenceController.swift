@@ -64,7 +64,8 @@ final class DiscordPresenceController: ObservableObject {
 
     private lazy var link = DiscordPresenceLink(
         socketPaths: {
-            DiscordIPC.socketPaths(in: [NSTemporaryDirectory(), ProcessInfo.processInfo.environment["TMPDIR"] ?? ""])
+            if DiscordPresenceController.debugSocketsBlocked.withLock({ $0 }) { return [] }
+            return DiscordIPC.socketPaths(in: [NSTemporaryDirectory(), ProcessInfo.processInfo.environment["TMPDIR"] ?? ""])
         },
         onStatus: { [weak self] linkStatus in
             Task { @MainActor in self?.linkStatusChanged(linkStatus) }
@@ -109,6 +110,10 @@ final class DiscordPresenceController: ObservableObject {
     private var desktopWaitingKnown: DiscordPresence.Waiting?
     /// 每派一次后台查询、每在主线程上直接定一次「卡在哪一步」都加一;查询回来时号变了就丢掉,不拿旧结论盖掉后来的。
     private var desktopWaitingRevision = 0
+    /// `debug/discord-desktop`:后台问完之后答案换成这一档、问之前先等这么久;nil = 照真的。
+    private var debugDesktop: (waiting: DiscordPresence.Waiting, delayMs: Int)?
+    /// `debug/discord-desktop` 开着时为真:连接只拿到空的套接字列表,不连用户的 Discord。在连接的队列上读。
+    nonisolated private static let debugSocketsBlocked = OSAllocatedUnfairLock(initialState: false)
 
     func start() {
         guard observers.isEmpty else { return }
@@ -512,10 +517,43 @@ final class DiscordPresenceController: ObservableObject {
     private func probeDesktopWaiting() {
         desktopWaitingRevision += 1
         let revision = desktopWaitingRevision
+        let debug = debugDesktop
         Task.detached(priority: .utility) { [weak self] in
+            if let debug, debug.delayMs > 0 { try? await Task.sleep(nanoseconds: UInt64(debug.delayMs) * 1_000_000) }
             let waiting = Self.desktopWaiting()
-            await MainActor.run { self?.desktopWaitingProbed(waiting, revision: revision) }
+            let answer = debug?.waiting ?? waiting
+            await MainActor.run { self?.desktopWaitingProbed(answer, revision: revision) }
         }
+    }
+
+    /// `debug/discord-desktop`:换上 / 撤掉桌面版的假答案。换上时先断开(连着的话清掉 Discord 上的状态),撤掉时按真的再问一次、再连。
+    func setDebugDesktop(_ waiting: DiscordPresence.Waiting?, delayMs: Int) {
+        debugDesktop = waiting.map { ($0, delayMs) }
+        Self.debugSocketsBlocked.withLock { $0 = waiting != nil }
+        discordLogger.notice("debug desktop as=\(waiting.map { String(describing: $0) } ?? "off", privacy: .public) delayMs=\(delayMs, privacy: .public)")
+        guard AppSettings.shared.discordPresenceEnabled else { return }
+        if waiting != nil, case .connected = status {
+            link.disconnect(clearing: true)
+            return
+        }
+        if case .waiting = status { probeDesktopWaiting() }
+        if waiting == nil { link.connectIfNeeded(clientID: applicationID) }
+    }
+
+    /// `debug/state` 的 `discord`:连接状态、最近一次问到的桌面版结论和代次、调试覆盖。
+    var debugState: [String: Any] {
+        let statusText: String
+        switch status {
+        case .off: statusText = "off"
+        case .waiting(let waiting): statusText = "waiting:\(waiting)"
+        case .connected: statusText = "connected"
+        case .refused: statusText = "refused"
+        }
+        return ["status": statusText,
+                "stalled": connectingStalled,
+                "known": desktopWaitingKnown.map { String(describing: $0) as Any } ?? NSNull(),
+                "revision": desktopWaitingRevision,
+                "debug": debugDesktop.map { ["as": String(describing: $0.waiting), "delayMs": $0.delayMs] as [String: Any] as Any } ?? NSNull()]
     }
 
     /// 后台问回来:期间没有更新的结论才记下;还在「没连上」时换上。

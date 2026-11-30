@@ -798,6 +798,14 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/engine-alive?state=auto")],
                     [.debug(.engineAlive(override: false)), .debug(.engineAlive(override: true)),
                      .debug(.engineAlive(override: nil))], "debug: 歌词引擎常驻进程当作不在 / 在 / 交还")
+        expectEqual([link("lyrimuse://debug/discord-desktop?as=not-installed&delay-ms=3000&presence=1"),
+                     link("lyrimuse://debug/discord-desktop?as=Not-Running"), link("lyrimuse://debug/discord-desktop?off=1&presence=0")],
+                    [.debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),
+                     .debug(.discordDesktop(as: nil, presence: false))], "debug: Discord 桌面版当作没装 / 没开,可带延迟和开关,off 交还")
+        expectEqual(link("lyrimuse://debug/discord-desktop?as=connecting") == nil
+                    && link("lyrimuse://debug/discord-desktop?as=not-running&delay-ms=10001") == nil
+                    && link("lyrimuse://debug/discord-desktop?as=not-running&presence=maybe") == nil
+                    && link("lyrimuse://debug/discord-desktop") == nil, true, "debug: Discord 桌面版认不出的档、延迟越界、开关认不出、什么都没带都不认")
         expectEqual(link("lyrimuse://debug/engine-alive?state=down") == nil
                     && link("lyrimuse://debug/engine-alive") == nil, true, "debug: 引擎在不在认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/controls-withheld?state=on"), link("lyrimuse://debug/controls-withheld?state=OFF"),
@@ -1388,6 +1396,8 @@ func runDeepLinkTests() {
             .debug(.settingsVisibility(override: true)), .debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: nil)),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
+            .debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),
+            .debug(.discordDesktop(as: nil, presence: false)), .debug(.discordDesktop(as: nil)),
             .debug(.controlsWithheld(override: true)), .debug(.controlsWithheld(override: false)),
             .debug(.controlsWithheld(override: nil)),
             .debug(.engineBackgroundItem(disabled: true)), .debug(.engineBackgroundItem(disabled: false)),

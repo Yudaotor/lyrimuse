@@ -682,6 +682,11 @@ enum DebugDeepLinks {
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
         case let .engineAlive(override):
             LocalPlaybackSource.shared.setEngineDaemonPresenceOverride(override)
+        case let .discordDesktop(waiting, delayMs, presence):
+            // 换上假答案先于开开关、关开关先于撤掉:开关开着的任何一刻都不连用户的 Discord。
+            if waiting == nil, let presence { AppSettings.shared.discordPresenceEnabled = presence }
+            DiscordPresenceController.shared.setDebugDesktop(waiting, delayMs: delayMs)
+            if waiting != nil, let presence { AppSettings.shared.discordPresenceEnabled = presence }
         case let .controlsWithheld(override):
             LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(override)
         case let .engineBackgroundItem(disabled):
@@ -825,6 +830,7 @@ enum DebugDeepLinks {
             "lyricsWindowChrome": LyricsWindowRemote.shared.chromeDebugState,
             // 歌词窗口半透明背景读到的壁纸亮度(后台读,见 `DesktopWallpaperLuma`)。
             "wallpaperLuma": DesktopWallpaperLuma.shared.debugState,
+            "discord": DiscordPresenceController.shared.debugState,
             // 悬浮歌词关着时不碰 `.shared`:读一下就会建出窗口。
             "overlay": AppSettings.shared.classicOverlayEnabled ? LyricsOverlayWindowController.shared.debugState as Any : NSNull(),
             "menuBarPanel": ["open": MenuBarStatusItem.shared.isPanelOpen,
