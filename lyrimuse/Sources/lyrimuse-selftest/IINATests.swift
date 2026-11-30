@@ -204,8 +204,8 @@ func runIINATests() {
         let iina = PlaybackPlayer.iina
         expectEqual([iina.bundleIdentifier == "com.colliderli.iina", iina.positionTierID == "precise", iina.republishesZeroAnchor,
                      iina.needsAccessibilityPermission, !iina.needsAutomationPermission, !iina.needsFullDiskAccess,
-                     iina.accessibilityUse == .calibratesStartPosition, iina.nativeLyricSource == "localfile"],
-                    [true, true, true, true, true, true, true, true], "IINA 登记: precise 档、0 秒锚点会重报、只要辅助功能(读滑块)、本地歌词")
+                     iina.accessibilityUse == .calibratesAndPressesRepeat, iina.nativeLyricSource == "localfile"],
+                    [true, true, true, true, true, true, true, true], "IINA 登记: precise 档、0 秒锚点会重报、只要辅助功能(读滑块、按音乐模式窗口的键)、本地歌词")
         expectEqual([LocalPlaybackSource.resumeReadingNeverLeads(bundleID: iina.bundleIdentifier),
                      LocalPlaybackSource.learnsAnchorLag(bundleID: iina.bundleIdentifier),
                      LocalPlaybackSource.snapsToReportedPosition(bundleID: iina.bundleIdentifier),
@@ -215,7 +215,9 @@ func runIINATests() {
                      CoverArtReplacementGate.systemNeverHasArtwork(bundleID: iina.bundleIdentifier)],
                     [true, false, true, true, true, true, false],
                     "IINA 登记: 恢复不封顶、不学锚点滞后、校准直接对齐、整帧不按撕裂、按开着的文件认、没封面用匹配到的")
-        expectEqual(MusicPlaybackController.supportsExtendedControls(.iina), false, "IINA 登记: 没有模式和音量的通路")
+        expectEqual([MusicPlaybackController.supportsExtendedControls(.iina), MusicPlaybackController.supportsRepeatOne(.iina),
+                     MusicPlaybackController.supportsFavorite(.iina)], [true, true, false],
+                    "IINA 登记: 有两种循环(含单曲),没有喜欢")
         expectEqual(KnownPlaceholderArtwork.entries.contains {
             $0.player == iina.bundleIdentifier && $0.byteCount == 18476
                 && $0.sha256Hex == "ac594375815506c9ec8de73e2fd1a8ab0e13995b6a334b5d6c03eb577af06a39"
@@ -242,5 +244,132 @@ func runIINATests() {
         expectEqual(sourceHas(sourceText("../native/nowplaying-clients/nowplaying-clients.m"),
                               "if ([mediaType isKindOfClass:NSString.class] && mediaType.length > 0) out[@\"mediaType\"] = mediaType;"), true,
                     "IINA 接线: 单问的 helper 交回媒体类型")
+    }
+
+    // ---- 音乐模式窗口上的键、循环档、待播列表、继续播放(02 章决策 316)----
+    do {
+        typealias C = IINAControls
+        typealias Command = PlaybackMenuControl.Command
+        typealias Route = MusicPlaybackController.ControlRoute
+        // 子元素次序是播放键、上一首、下一首,按横坐标排才是一行里的左中右
+        let row = [CGRect(x: 160, y: 300, width: 30, height: 30), CGRect(x: 100, y: 302, width: 30, height: 30),
+                   CGRect(x: 220, y: 299, width: 30, height: 30)]
+        expectEqual([C.transportIndex(.previousTrack, frames: row), C.transportIndex(.playPause, frames: row),
+                     C.transportIndex(.nextTrack, frames: row)], [1, 0, 2],
+                    "IINA 播放键: 同一行三颗从左到右是上一首、播放 / 暂停、下一首")
+        var tilted = row
+        tilted[2].origin.y = 340
+        var stacked = row
+        stacked[2].origin.x = 100
+        expectEqual([C.transportIndex(.playPause, frames: Array(row.prefix(2))),
+                     C.transportIndex(.playPause, frames: row + [CGRect(x: 280, y: 300, width: 30, height: 30)]),
+                     C.transportIndex(.nextTrack, frames: tilted), C.transportIndex(.nextTrack, frames: stacked)],
+                    [nil, nil, nil, nil], "IINA 播放键: 不是正好三颗、不在同一行、横坐标重了都认不出,不按")
+        for (raw, command) in [(Command.playPause.rawValue, Command.playPause), (Command.nextTrack.rawValue, .nextTrack),
+                               (Command.previousTrack.rawValue, .previousTrack)] {
+            expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
+                                                             directQueryFallback: .iina, mediaControlCommand: raw),
+                        Route.menuAccessibility(.iina, command), "IINA 失焦: \(raw) 按音乐模式窗口上的键")
+        }
+        expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
+                                                         directQueryFallback: .iina, mediaControlCommand: "seek"),
+                    Route.withheld, "IINA 失焦: 跳转没有通路")
+
+        expectEqual([C.mode(fileLoop: false, playlistLoop: false), C.mode(fileLoop: true, playlistLoop: false),
+                     C.mode(fileLoop: false, playlistLoop: true), C.mode(fileLoop: true, playlistLoop: true)],
+                    [.list, .repeatOne, .repeatAll, .repeatOne], "IINA 循环: 菜单两项的勾 → 档位,两项都勾按单文件")
+        expectEqual([C.presses(from: .list, to: .repeatOne), C.presses(from: .list, to: .repeatAll), C.presses(from: .repeatAll, to: .list),
+                     C.presses(from: .repeatOne, to: .list), C.presses(from: .repeatAll, to: .repeatAll), C.presses(from: .list, to: .shuffle)],
+                    [1, 2, 1, 2, 0, nil], "IINA 循环: 一下进一档(不循环 → 单文件 → 播放列表 → 不循环),随机写不了")
+        /// 桩:按一下真档位进一格,读回要晚 `lag` 次才变;`stuck` 时按了不动;`blind` 时一直读不出。
+        func drive(_ target: C.Mode, from start: C.Mode, lag: Int, stuck: Bool = false, blind: Bool = false) -> String {
+            var truth = start, shown = start, delay = 0, presses = 0
+            let end = C.pressUntil(target, from: start, polls: 15, pollInterval: 0, read: {
+                if delay > 0 { delay -= 1 } else { shown = truth }
+                return blind ? nil : shown
+            }, press: {
+                presses += 1
+                guard !stuck else { return }
+                truth = C.cycle[(C.cycle.firstIndex(of: truth)! + 1) % C.cycle.count]
+                delay = lag
+            })
+            return "\(end.rawValue)/\(presses)"
+        }
+        expectEqual([drive(.repeatOne, from: .list, lag: 0), drive(.repeatAll, from: .list, lag: 5), drive(.list, from: .repeatOne, lag: 5),
+                     drive(.list, from: .list, lag: 0)],
+                    ["\(C.Mode.repeatOne.rawValue)/1", "\(C.Mode.repeatAll.rawValue)/2", "\(C.Mode.list.rawValue)/2", "\(C.Mode.list.rawValue)/0"],
+                    "IINA 循环: 每按一下等勾变了再按下一下(勾晚到也不多进一档)")
+        expectEqual([drive(.repeatAll, from: .list, lag: 0, stuck: true), drive(.repeatAll, from: .list, lag: 30),
+                     drive(.repeatAll, from: .list, lag: 0, blind: true)],
+                    ["\(C.Mode.list.rawValue)/1", "\(C.Mode.list.rawValue)/1", "\(C.Mode.list.rawValue)/1"],
+                    "IINA 循环: 按了一直没变(或读不出)就停,不重按")
+
+        for path in ["/tmp/a&b=c.mp3", "/Users/x/Music/IINA 测试/a+b#c?.flac", "/tmp/100%.m4a"] {
+            let url = C.openURL(path: path)
+            let parts = url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
+            expectEqual([parts?.scheme, parts?.host, parts?.queryItems?.count.description, parts?.queryItems?.first?.name,
+                         parts?.queryItems?.first?.value.flatMap { URL(string: $0)?.path }],
+                        ["iina", "open", "1", "url", path], "IINA 继续播放: iina://open 带的文件地址原样解得回来(\(path))")
+        }
+
+        let disk: Set<String> = Set((0..<20).map { "/m/\($0).mp3" } + ["/m/sub/x.mp3"])
+        let menuEntries = ["0.mp3", "放过的写标题", "2.mp3", "", "sub/x.mp3", "不在了.mp3", "6.mp3"] + (7..<20).map { "\($0).mp3" }
+        func window(_ current: Int, wrap: Bool, entries: [String] = menuEntries) -> [String] {
+            IINAPlaylist.window(entries: entries, current: current, currentFile: "/m/当前.mp3", directory: "/m", wrap: wrap,
+                                exists: { disk.contains($0) })
+        }
+        let n = IINAPlaylist.ahead + 1
+        expectEqual([window(0, wrap: false), window(15, wrap: false), window(15, wrap: true), window(2, wrap: true, entries: Array(menuEntries.prefix(3))),
+                     window(20, wrap: true)],
+                    [["/m/当前.mp3", "/m/2.mp3"] + (6..<(6 + n - 2)).map { "/m/\($0).mp3" },
+                     ["/m/当前.mp3"] + (16..<20).map { "/m/\($0).mp3" },
+                     ["/m/当前.mp3"] + (16..<20).map { "/m/\($0).mp3" } + ["/m/0.mp3", "/m/2.mp3"] + (6..<(6 + n - 7)).map { "/m/\($0).mp3" },
+                     ["/m/当前.mp3", "/m/0.mp3"], []],
+                    "IINA 待播: 当前这首用开着的文件、之后的按文件夹拼(写成标题的、带斜杠的、空的、不在的跳过),最多 ahead+1 首,列表循环接回开头且不绕回自己,序号越界为空")
+        let tagged = IINAPlaylist.track(path: "/m/x.mp3",
+                                        tags: LocalAudioFileTags(title: "Happy Boy", artist: "Mezzamo", album: "Everything you", duration: 40))
+        let named = IINAPlaylist.track(path: "/m/Mezzamo - Happy Boy.mp3", tags: nil)
+        expectEqual(["\(tagged.title)|\(tagged.artist)|\(tagged.album)|\(tagged.duration)|\(tagged.file)",
+                     "\(named.title)|\(named.artist)|\(named.album)|\(named.duration)|\(named.file)"],
+                    ["Happy Boy|Mezzamo|Everything you|40.0|/m/x.mp3", "Happy Boy|Mezzamo||0.0|/m/Mezzamo - Happy Boy.mp3"],
+                    "IINA 待播: 有标签用标签,没标签按文件名拆(跟真放到时认的同一套)")
+        expectEqual([IINAPlaylist.repeating(.repeatAll), IINAPlaylist.repeating(.repeatOne), IINAPlaylist.repeating(.list),
+                     IINAPlaylist.repeating(.shuffle), IINAPlaylist.repeating(nil)],
+                    ["all", "one", "off", nil, nil], "IINA 待播: 循环档交给引擎的写法,读不出不写")
+
+        let resources = FileManager.default.temporaryDirectory
+            .appendingPathComponent("lyrimuse-iina-strings-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)")
+        let files: [(String, String)] = [("en.lproj", "\"mini_player.loop\" = \"Repeat\";\n\"other\" = \"x\";\n"),
+                                         ("zh-Hans.lproj", "/* 注释 */\n\"mini_player.loop\" = \"重复\";\n"),
+                                         ("fr.lproj", "\"other\" = \"y\";\n"),
+                                         ("ja.lproj", "\"mini_player.loop\" = \"\";\n"),
+                                         ("notes", "\"mini_player.loop\" = \"不是语言目录\";\n")]
+        for (dir, text) in files {
+            let folder = resources.appendingPathComponent(dir)
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? text.write(to: folder.appendingPathComponent("Localizable.strings"), atomically: true, encoding: .utf8)
+        }
+        expectEqual(IINALocalized.values(in: resources, table: "Localizable", key: "mini_player.loop"), ["Repeat", "重复"],
+                    "IINA 界面文字: 收齐各 .lproj 里同一个键的写法,空的、不是语言目录的不算")
+        try? FileManager.default.removeItem(at: resources)
+
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let controls = sourceText("LyrimuseCore/Local/IINAControls.swift")
+        let menu = sourceText("LyrimuseCore/Local/PlaybackMenuControl.swift")
+        let controller = sourceText("LyrimuseCore/Local/MusicPlaybackController.swift")
+        let idle = sourceText("lyrimuse/UI/IdlePlaybackActions.swift")
+        expectEqual([sourceHas(menu, "if player == .iina { return IINAControls.press(command) }"),
+                     sourceHas(menu, "guard players.contains(player), player != .soda, player != .iina else {"),
+                     controller.components(separatedBy: "IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) }").count - 1 == 2,
+                     sourceHas(controller, "case .iina:\n            return IINAControls.setMode(mode)"),
+                     sourceHas(controls, "guard let pid = PlayerProcess.pid(bundleID: bundleID), musicWindow(pid: pid) != nil else { return nil }"),
+                     sourceHas(controls, "configuration.activates = false"),
+                     sourceHas(idle, "case .iina: IINAControls.resumableFile() != nil"),
+                     sourceHas(idle, "ok = await IINAControls.resume()")],
+                    [true, true, true, true, true, true, true, true],
+                    "IINA 接线: 失焦按窗口上的键(不翻菜单)、循环键只在音乐模式窗口开着时给、继续播放在后台打开上次的文件")
     }
 }

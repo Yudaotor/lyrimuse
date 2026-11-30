@@ -284,8 +284,8 @@ func runPlayerIdentityTests() {
             expectEqual(shown(menuRoute, true, false, false), false, "播放键反馈: 菜单连按第二下按显示的翻回去")
             expectEqual(shown(menuRoute, true, false, true), true, "播放键反馈: 菜单回报前回读已到 → 跟真值,不再翻")
             expectEqual(shown(menuRoute, false, true, false), false, "播放键反馈: 回读先到的是暂停 → 跟真值")
-            expectEqual(PlaybackMenuControl.players, [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic, .cog],
-                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水按播放条")
+            expectEqual(PlaybackMenuControl.players, [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic, .cog, .iina],
+                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水按播放条,IINA 按音乐模式窗口上的键")
             for (t, command) in [("播放", Command.playPause), ("暂停", .playPause), ("播放/暂停", .playPause),
                                  ("下一首", .nextTrack), ("上一首", .previousTrack)] {
                 expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .kuwo), command, "酷我菜单: \(t)")
@@ -1585,7 +1585,7 @@ func runPlayerIdentityTests() {
             .audirvana: (nil, [.extendedControls, .repeatOne, .arrivesWhole]),
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
-            .iina: (nil, [.snapsToReportedPosition, .arrivesWhole]),
+            .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
         ]
@@ -1846,8 +1846,8 @@ func runPlayerIdentityTests() {
                     "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/reAMP、按播放条控制的汽水和 Audirvana(改 shared/players.json 的 needsAccessibilityPermission)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.accessibilityUse),
                     [.switchesPlayMode, .controlsPlayback, .controlsPlayback, .switchesModeAndTransport, .controlsPlayback, .calibratesProgress, .pressesPlayMode,
-                     .refinesProgress, .pressesPlayMode, .controlsTransport, .adjustsModeAndVolume, .calibratesAndPressesPlayMode, .calibratesStartPosition],
-                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 只读滑块校准开播位置,授权说明和体检提示按这个分开写")
+                     .refinesProgress, .pressesPlayMode, .controlsTransport, .adjustsModeAndVolume, .calibratesAndPressesPlayMode, .calibratesAndPressesRepeat],
+                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.automationUse),
                     [.refinesProgress, .refinesProgress, .readsTrack, .readsTrack, .refinesProgress, .readsTrack],
                     "自动化判据: Apple Music、Spotify、Swinsian 只让进度更准,Kaset、VOX、Audirvana 的曲目整份靠它,引导页和设置页的说明按这个分开写")

@@ -48,6 +48,7 @@ func runPlayerQueryTests() {
     expectEqual(S.decide(request("reamp_queue"), now: now), .run(.reampQueue), "查询: reAMP 播放列表")
     expectEqual(S.decide(request("foobar_queue"), now: now), .run(.foobarQueue), "查询: foobar2000 播放列表")
     expectEqual(S.decide(request("swinsian_queue"), now: now), .run(.swinsianQueue), "查询: Swinsian 播放队列")
+    expectEqual(S.decide(request("iina_queue"), now: now), .run(.iinaQueue), "查询: IINA 播放列表")
     for bad in [nil, "com.example.none", PlaybackPlayer.kugou.bundleIdentifier, PlaybackPlayer.auto.bundleIdentifier] {
         expectEqual(S.decide(request("playback_mode", bundle: bad), now: now), .fail("unsupported player"),
                     "查询: 播放模式只问认得、能读模式的播放器(\(bad ?? "nil"))")
@@ -113,10 +114,11 @@ func runPlayerQueryTests() {
                        "MusicPlaybackController.playbackMode(for: player).flatMap { Self.encodedReply(PlayerQueryMode(mode: $0.mode.rawValue)) }",
                        "ReampPlaylist.queueReply().flatMap { Self.encodedReply($0) }",
                        "FoobarPlaylist.queueReply().flatMap { Self.encodedReply($0) }",
+                       "IINAPlaylist.queueReply().flatMap { Self.encodedReply($0) }",
                        "output.map(site.parse)", "KasetPlayerInfo.queueReply(fromScriptOutput:"] {
             expectEqual(server.contains(needle), true, "查询(契约): 输出整理成结构再交(\(needle))")
         }
-        expectEqual(S.Kind.allCases.count, 13, "查询: 十三种,跟引擎的 appQuery 常量一一对应")
+        expectEqual(S.Kind.allCases.count, 14, "查询: 十四种,跟引擎的 appQuery 常量一一对应")
     }
 
     // ---- 盯配置目录:原子写(临时文件改名)触发回调;目录本身删掉报告失效(09 章决策 175)----

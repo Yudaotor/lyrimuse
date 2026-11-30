@@ -268,8 +268,9 @@ extension PlaybackPlayer {
         /// 读窗口里的 Position 滑块校准开播、恢复那一拍的位置并量变速(Cog `CogPlayhead`),按菜单「Playlist」切随机 / 循环
         /// (`CogMenuControl`),读音量滑块、按菜单 Volume Up / Down 逐下调音量(`CogVolume`),失焦时按「Control」菜单里的播放 / 暂停、上一首、下一首(`PlaybackMenuControl`)。
         case calibratesAndPressesPlayMode
-        /// 读窗口里的进度滑块校准开播、改速那一拍的位置(IINA `IINAPlayhead`);没有模式、音量、菜单控制。
-        case calibratesStartPosition
+        /// 读窗口里的进度滑块校准开播、改速那一拍的位置(IINA `IINAPlayhead`),读菜单里循环的勾、按音乐模式窗口里的循环键,
+        /// 失焦时按同一扇窗口里的播放 / 暂停、上一首、下一首(`IINAControls`);没有随机、音量。
+        case calibratesAndPressesRepeat
         /// 读、按主窗口播放条上的随机 / 循环键,读写音量滑块(Audirvana `AudirvanaControls`);播放控制走它的脚本,不要这项权限。
         case adjustsModeAndVolume
         /// 读、按窗口播放条上那颗模式键(酷我 `KuwoModeControl`),按「编辑」菜单里的收藏 / 取消收藏(`KuwoFavoriteControl`),
@@ -289,7 +290,7 @@ extension PlaybackPlayer {
         case .reamp, .foobar2000: return .pressesPlayMode
         case .pinePlayer: return .refinesProgress
         case .cog: return .calibratesAndPressesPlayMode
-        case .iina: return .calibratesStartPosition
+        case .iina: return .calibratesAndPressesRepeat
         case .audirvana: return .adjustsModeAndVolume
         default: return nil
         }

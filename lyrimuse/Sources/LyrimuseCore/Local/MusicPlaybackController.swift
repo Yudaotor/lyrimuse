@@ -411,21 +411,22 @@ public enum MusicPlaybackController {
     /// 两种循环和音量都是可写的脚本属性;Plexamp 的两种循环和音量走它的本机播放器接口(`PlexampPlayerAPI`,随机写不进);Audirvana 的
     /// 随机、两种循环和音量读写它主窗口播放条上的控件(`AudirvanaControls`);酷我只有模式,按它窗口播放条上那颗四档轮转的模式键
     /// (`KuwoModeControl`),音量读不出来、不接;Cog 的随机、两种循环按它菜单栏「Playlist」里的两个子菜单(`CogMenuControl`),
-    /// 音量读它窗口里的滑块、按它「Control」菜单里的 Volume Up / Down 逐下调(`CogVolume`)。网易云、酷狗等没有
+    /// 音量读它窗口里的滑块、按它「Control」菜单里的 Volume Up / Down 逐下调(`CogVolume`);IINA 只有两种循环,读菜单的勾、按它音乐模式
+    /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .spotify || player == .kaset || player == .qqMusic || player == .amazonMusic
             || player == .reamp || player == .lxMusic || player == .vox || player == .pinePlayer || player == .foobar2000
             || player == .pearDesktop || player == .swinsian || player == .plexamp || player == .audirvana || player == .kuwo
-            || player == .cog
+            || player == .cog || player == .iina
     }
 
     /// 这个播放器的循环档位里有没有「单曲循环」。见 MusicPlaybackMode.nextRepeat。
     public static func supportsRepeatOne(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .amazonMusic || player == .vox
             || player == .pinePlayer || player == .foobar2000 || player == .pearDesktop || player == .swinsian || player == .plexamp
-            || player == .audirvana || player == .kuwo || player == .cog
+            || player == .audirvana || player == .kuwo || player == .cog || player == .iina
     }
 
     /// 这个播放器有没有「喜欢」:Apple Music(收藏)、Kaset(YouTube Music 的赞)、QQ 音乐、网易云音乐和酷狗音乐(菜单栏「喜欢歌曲」)、
@@ -862,6 +863,10 @@ public enum MusicPlaybackController {
                                          mode: FoobarMenuControl.readMode()
                                              .map { PlaybackModeState(mode: $0, options: FoobarMenuControl.options) },
                                          volume: FoobarVolume.read())
+        case .iina:
+            return ExtendedControlsState(favorited: nil,
+                                         mode: IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) },
+                                         volume: nil)
         case .audirvana:
             return ExtendedControlsState(favorited: nil,
                                          mode: AudirvanaControls.readMode()
@@ -1010,6 +1015,8 @@ public enum MusicPlaybackController {
             return CogMenuControl.readMode().map { PlaybackModeState(mode: $0, options: CogMenuControl.options) }
         case .foobar2000:
             return FoobarMenuControl.readMode().map { PlaybackModeState(mode: $0, options: FoobarMenuControl.options) }
+        case .iina:
+            return IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) }
         case .audirvana:
             return AudirvanaControls.readMode().map { PlaybackModeState(mode: $0, options: AudirvanaControls.options) }
         case .kuwo:
@@ -1108,6 +1115,8 @@ public enum MusicPlaybackController {
             return CogMenuControl.setMode(mode)
         case .foobar2000:
             return FoobarMenuControl.setMode(mode)
+        case .iina:
+            return IINAControls.setMode(mode)
         case .audirvana:
             return AudirvanaControls.setMode(mode)
         case .kuwo:
@@ -1153,6 +1162,8 @@ public enum MusicPlaybackController {
             return nil
         case .kuwo: // 音量浮层是自绘的、辅助功能树里读不出值,偏好运行中不更新;只接模式。见 02 章决策 264。
             return nil
+        case .iina: // 菜单里的「音量」读得出,能改它的菜单项和滑块只在它前台时按得动;只接循环。见 02 章决策 316。
+            return nil
         case .reamp:
             return ReampVolume.read()
         case .pinePlayer:
@@ -1194,7 +1205,7 @@ public enum MusicPlaybackController {
                 spotifyRunningGuard + #"tell application "Spotify" to set sound volume to \#(v)"#) != nil
         case .kaset:
             return runKasetJXACapturing("        K.setVolume(\(v));\n        return \"ok\";") == "ok"
-        case .qqMusic, .amazonMusic, .kuwo: // 同 soundVolume(for:):这几家不接音量。
+        case .qqMusic, .amazonMusic, .kuwo, .iina: // 同 soundVolume(for:):这几家不接音量。
             return false
         case .reamp:
             return ReampVolume.set(v)
@@ -1310,7 +1321,8 @@ public enum MusicPlaybackController {
         case kasetScript
         case voxScript
         case mediaControl
-        /// QQ / 网易云 / 酷狗 / Pine Player / reAMP / foobar2000 / MyGo Music 失焦时只按目标进程的播放菜单,汽水按它播放条上的键;跳转不走这条。
+        /// QQ / 网易云 / 酷狗 / Pine Player / reAMP / foobar2000 / MyGo Music 失焦时只按目标进程的播放菜单,汽水按它播放条上的键,
+        /// IINA 按它音乐模式窗口上的键;跳转不走这条。
         case menuAccessibility(PlaybackPlayer, PlaybackMenuControl.Command)
         /// 跳转定向发给 Kaset 本体那份会话(`NowPlayingClientsProbe.sendSeek`),不发给系统当前会话。只有跳转走这条,见 `seekRoute`。
         case kasetDirect

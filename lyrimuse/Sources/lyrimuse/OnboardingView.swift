@@ -1013,9 +1013,9 @@ struct OnboardingView: View {
             lines.append(L10n.formatNames(L10n.t("辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首"),
                                 accessibility.playerNames(calibratedTargets)))
         }
-        let startTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesStartPosition }
+        let startTargets = pendingAccessibility.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
         if !startTargets.isEmpty {
-            lines.append(L10n.formatNames(L10n.t("辅助功能权限可让%@开播后的歌词更准"), accessibility.playerNames(startTargets)))
+            lines.append(L10n.formatNames(L10n.t("辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"), accessibility.playerNames(startTargets)))
         }
         let windowControlTargets = pendingAccessibility.filter { $0.accessibilityUse == .adjustsModeAndVolume }
         if !windowControlTargets.isEmpty {
@@ -1738,7 +1738,7 @@ struct OnboardingView: View {
             let windowControls = targets.filter { $0.accessibilityUse == .adjustsModeAndVolume }
             let modeKey = targets.filter { $0.accessibilityUse == .switchesModeAndTransport }
             let calibrated = targets.filter { $0.accessibilityUse == .calibratesAndPressesPlayMode }
-            let startOnly = targets.filter { $0.accessibilityUse == .calibratesStartPosition }
+            let startOnly = targets.filter { $0.accessibilityUse == .calibratesAndPressesRepeat }
             var lines: [String] = []
             if !progress.isEmpty && !playMode.isEmpty {
                 lines.append(L10n.formatNames(L10n.t("请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制"),
@@ -1779,7 +1779,7 @@ struct OnboardingView: View {
                                     accessibility.playerNames(calibrated)))
             }
             if !startOnly.isEmpty {
-                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置"), accessibility.playerNames(startOnly)))
+                lines.append(L10n.formatNames(L10n.t("请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"), accessibility.playerNames(startOnly)))
             }
             return lines.joined(separator: "\n")
         case .automation(let player) where player.automationUse == .readsTrack:

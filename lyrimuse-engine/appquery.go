@@ -35,6 +35,7 @@ const (
 	appQueryReampQueue            = "reamp_queue"
 	appQueryFoobarQueue           = "foobar_queue"
 	appQuerySwinsianQueue         = "swinsian_queue"
+	appQueryIINAQueue             = "iina_queue"
 
 	appQuerySchema = 2
 

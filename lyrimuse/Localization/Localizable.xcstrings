@@ -341544,305 +341544,305 @@
         }
       }
     },
-    "辅助功能权限可让%@开播后的歌词更准" : {
+    "辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Bedienungshilfen-Berechtigung hält die Liedtexte von %@ nach Wiedergabestart genau"
+            "value" : "Die Bedienungshilfen-Berechtigung hält die Liedtexte von %@ nach Wiedergabestart genau und zeigt bei offenem Musikmodus-Fenster die Wiederholen-Taste und steuert die Wiedergabe auch ohne Medienfokus des Systems"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accessibility permission keeps lyrics for %@ accurate after playback starts"
+            "value" : "Accessibility permission keeps lyrics for %@ accurate after playback starts, and while its music mode window is open, shows the repeat button and controls playback without system media focus"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El permiso de Accesibilidad mantiene sincronizada la letra de %@ al empezar la reproducción"
+            "value" : "El permiso de Accesibilidad mantiene precisa la letra de %@ al empezar la reproducción y, con su ventana de modo música abierta, muestra el botón de repetición y controla la reproducción sin el foco multimedia del sistema"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’autorisation Accessibilité garde les paroles de %@ synchronisées après le début de la lecture"
+            "value" : "L’autorisation Accessibilité garde les paroles de %@ précises après le début de la lecture et, quand sa fenêtre du mode musique est ouverte, affiche le bouton Répéter et contrôle la lecture sans le focus multimédia du système"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर में प्लेबैक शुरू होने के बाद बोल ज़्यादा सटीक रहते हैं"
+            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ में प्लेबैक शुरू होने के बाद बोल ज़्यादा सटीक रहते हैं, और उसकी म्यूज़िक मोड विंडो खुली होने पर दोहराएँ बटन दिखता है और सिस्टम मीडिया फ़ोकस के बिना भी प्लेबैक नियंत्रित होता है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione"
+            "value" : "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione e, con la finestra della modalità musica aperta, mostra il pulsante Ripeti e controlla la riproduzione senza il focus multimediale di sistema"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アクセシビリティ権限があると、%@の再生開始後の歌詞がより正確になります"
+            "value" : "アクセシビリティ権限があると、%@の再生開始後の歌詞がより正確になり、ミュージックモードのウインドウが開いているときはリピートボタンを表示し、システムのメディアフォーカスがなくても再生を操作できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "‘손쉬운 사용’ 권한이 있으면 %@에서 재생을 시작한 뒤의 가사가 더 정확해집니다"
+            "value" : "‘손쉬운 사용’ 권한이 있으면 %@에서 재생을 시작한 뒤의 가사가 더 정확해지고, 음악 모드 윈도우가 열려 있을 때 반복 버튼을 표시하며 시스템 미디어 포커스를 잃어도 재생을 제어할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A permissão de Acessibilidade mantém a letra de %@ sincronizada depois que a reprodução começa"
+            "value" : "A permissão de Acessibilidade mantém a letra de %@ precisa depois que a reprodução começa e, com a janela do modo música aberta, mostra o botão de repetição e controla a reprodução sem o foco de mídia do sistema"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешение «Универсальный доступ» уточняет текст в плеере %@ после начала воспроизведения"
+            "value" : "Разрешение «Универсальный доступ» уточняет текст в плеере %@ после начала воспроизведения, а при открытом окне музыкального режима показывает кнопку повтора и позволяет управлять воспроизведением без системного медиафокуса"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยให้เนื้อเพลงของ %@ แม่นยำขึ้นหลังเริ่มเล่น"
+            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ทำให้เนื้อเพลงของ %@ แม่นยำขึ้นหลังเริ่มเล่น และเมื่อหน้าต่างโหมดเพลงเปิดอยู่ จะแสดงปุ่มเล่นซ้ำและควบคุมการเล่นได้แม้เสียโฟกัสสื่อของระบบ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Erişilebilirlik izni, %@ uygulamasında çalma başladıktan sonra sözleri doğru tutar"
+            "value" : "Erişilebilirlik izni, %@ uygulamasında çalma başladıktan sonra sözleri daha doğru tutar; müzik modu penceresi açıkken yineleme düğmesini gösterir ve sistem medya odağı olmadan da çalmayı denetler"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозвіл «Доступність» уточнює текст у програмі %@ після початку відтворення"
+            "value" : "Дозвіл «Доступність» уточнює текст у програмі %@ після початку відтворення, а коли відкрито вікно музичного режиму, показує кнопку повтору й дає змогу керувати відтворенням без системного медіафокуса"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát"
+            "value" : "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát, và khi cửa sổ chế độ nhạc đang mở thì hiển thị nút lặp lại và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能权限可让%@开播后的歌词更准"
+            "value" : "辅助功能权限可让%@开播后的歌词更准，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輔助使用權限可讓%@開播後的歌詞更準"
+            "value" : "輔助使用權限可讓%@開播後的歌詞更準，並在其音樂模式視窗開著時顯示循環按鈕、失去系統媒體焦點時控制播放"
           }
         }
       }
     },
-    "请开启此权限，以校准%@开播后的播放位置" : {
+    "请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren"
+            "value" : "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren und bei offenem Musikmodus-Fenster die Wiederholen-Taste zu zeigen und die Wiedergabe ohne Medienfokus des Systems zu steuern"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enable this permission to correct the playback position of %@ after playback starts"
+            "value" : "Enable this permission to correct the playback position of %@ after playback starts, and while its music mode window is open, to show the repeat button and control playback without system media focus"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Actívalo para corregir la posición de reproducción de %@ al empezar a reproducir"
+            "value" : "Activa este permiso para corregir la posición de %@ al empezar la reproducción y, con su ventana de modo música abierta, mostrar el botón de repetición y controlar la reproducción sin el foco multimedia del sistema"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activez cette autorisation pour corriger la position de lecture de %@ après le début de la lecture"
+            "value" : "Activez cette autorisation pour corriger la position de lecture de %@ après le début de la lecture et, quand sa fenêtre du mode musique est ouverte, afficher le bouton Répéter et contrôler la lecture sans le focus multimédia du système"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ प्लेयर में प्लेबैक शुरू होने के बाद की जगह ठीक करने के लिए यह अनुमति चालू करें"
+            "value" : "%@ में प्लेबैक शुरू होने के बाद की जगह ठीक करने, और उसकी म्यूज़िक मोड विंडो खुली होने पर दोहराएँ बटन दिखाने और सिस्टम मीडिया फ़ोकस के बिना प्लेबैक नियंत्रित करने के लिए यह अनुमति चालू करें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva questo permesso per correggere la posizione di riproduzione di %@ all’avvio della riproduzione"
+            "value" : "Attiva questo permesso per correggere la posizione di %@ all’avvio della riproduzione e, con la finestra della modalità musica aperta, mostrare il pulsante Ripeti e controllare la riproduzione senza il focus multimediale di sistema"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この権限をオンにすると、%@の再生開始後の再生位置を補正します"
+            "value" : "この権限をオンにすると、%@の再生開始後の再生位置を補正し、ミュージックモードのウインドウが開いているときはリピートボタンを表示し、システムのメディアフォーカスがなくても再生を操作できます"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 권한을 켜면 %@에서 재생을 시작한 뒤의 재생 위치를 보정합니다"
+            "value" : "이 권한을 켜면 %@에서 재생을 시작한 뒤의 재생 위치를 보정하고, 음악 모드 윈도우가 열려 있을 때 반복 버튼을 표시하며 시스템 미디어 포커스를 잃어도 재생을 제어할 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative para corrigir a posição de reprodução do %@ depois que a reprodução começa"
+            "value" : "Ative esta permissão para corrigir a posição de reprodução do %@ depois que ela começa e, com a janela do modo música aberta, mostrar o botão de repetição e controlar a reprodução sem o foco de mídia do sistema"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Включите, чтобы уточнять позицию воспроизведения в плеере %@ после начала воспроизведения"
+            "value" : "Включите, чтобы уточнять позицию воспроизведения в плеере %@ после начала воспроизведения, а при открытом окне музыкального режима показывать кнопку повтора и управлять воспроизведением без системного медиафокуса"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โปรดเปิดสิทธิ์นี้เพื่อปรับตำแหน่งการเล่นของ %@ ให้แม่นยำหลังเริ่มเล่น"
+            "value" : "เปิดสิทธิ์นี้เพื่อปรับตำแหน่งการเล่นของ %@ หลังเริ่มเล่น และเมื่อหน้าต่างโหมดเพลงเปิดอยู่ ให้แสดงปุ่มเล่นซ้ำและควบคุมการเล่นได้แม้เสียโฟกัสสื่อของระบบ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ uygulamasında çalma başladıktan sonra konumu düzeltmek için bu izni açın"
+            "value" : "%@ uygulamasında çalma başladıktan sonraki konumu düzeltmek, müzik modu penceresi açıkken yineleme düğmesini göstermek ve sistem medya odağı olmadan çalmayı denetlemek için bu izni açın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Увімкніть цей дозвіл, щоб уточнювати позицію відтворення в програмі %@ після початку відтворення"
+            "value" : "Увімкніть, щоб уточнювати позицію відтворення в програмі %@ після початку відтворення, а коли відкрито вікно музичного режиму, показувати кнопку повтору й керувати відтворенням без системного медіафокуса"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát"
+            "value" : "Hãy bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát, và khi cửa sổ chế độ nhạc đang mở thì hiển thị nút lặp lại và điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请开启此权限，以校准%@开播后的播放位置"
+            "value" : "请开启此权限，以校准%@开播后的播放位置，并在其音乐模式窗口开着时显示循环按钮、失去系统媒体焦点时控制播放"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請開啟此權限，以校正%@開播後的播放位置"
+            "value" : "請開啟此權限，以校正%@開播後的播放位置，並在其音樂模式視窗開著時顯示循環按鈕、失去系統媒體焦點時控制播放"
           }
         }
       }
     },
-    "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒" : {
+    "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置；其音乐模式窗口开着时，还可切换循环，并在系统媒体焦点被其他 App 占用时暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒，不提供循环按钮，失去焦点时也无法控制播放" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mit der Berechtigung liest Lyrimuse den Fortschrittsbalken im Fenster von %@, um die Position nach Wiedergabestart zu korrigieren. Ohne sie werden Liedtexte weiter angezeigt, können nach dem Start aber Sekundenbruchteile hinterherhinken"
+            "value" : "Mit der Berechtigung liest Lyrimuse den Fortschrittsbalken im Fenster von %@, um die Position nach Wiedergabestart zu korrigieren; ist sein Musikmodus-Fenster offen, kann Lyrimuse auch das Wiederholen umschalten und pausieren, fortsetzen oder Titel wechseln, während eine andere App den Medienfokus des Systems hat. Ohne sie werden Liedtexte weiter angezeigt, können nach dem Start aber Sekundenbruchteile hinterherhinken, es gibt keine Wiederholen-Taste, und ohne Fokus lässt sich die Wiedergabe nicht steuern"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With permission, Lyrimuse reads the progress bar in the %@ window to correct the position after playback starts. Without it, lyrics still show, but may lag a fraction of a second after playback starts"
+            "value" : "With permission, Lyrimuse reads the progress bar in the %@ window to correct the position after playback starts; while its music mode window is open, it can also switch repeat and pause, resume or skip tracks when another app holds system media focus. Without it, lyrics still show, but may lag a fraction of a second after playback starts, there is no repeat button, and playback can’t be controlled without focus"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con el permiso, Lyrimuse lee la barra de progreso de la ventana de %@ para corregir la posición al empezar la reproducción. Sin él, la letra se sigue mostrando, pero puede ir unas décimas de segundo retrasada al empezar"
+            "value" : "Con el permiso, Lyrimuse lee la barra de progreso de la ventana de %@ para corregir la posición al empezar la reproducción; con su ventana de modo música abierta, también puede cambiar la repetición y pausar, reanudar o cambiar de canción cuando otra app tiene el foco multimedia del sistema. Sin él, la letra se sigue mostrando, pero puede ir unas décimas de segundo retrasada al empezar, no hay botón de repetición y no se puede controlar la reproducción sin el foco"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avec cette autorisation, Lyrimuse lit la barre de progression de la fenêtre de %@ pour corriger la position après le début de la lecture. Sans elle, les paroles s’affichent toujours, mais peuvent avoir quelques dixièmes de seconde de retard au début"
+            "value" : "Avec cette autorisation, Lyrimuse lit la barre de progression de la fenêtre de %@ pour corriger la position après le début de la lecture ; quand sa fenêtre du mode musique est ouverte, il peut aussi changer la répétition et mettre en pause, reprendre ou changer de morceau quand une autre app a le focus multimédia du système. Sans elle, les paroles s’affichent toujours, mais peuvent avoir quelques dixièmes de seconde de retard au début, le bouton Répéter est masqué et la lecture ne peut pas être contrôlée sans le focus"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "अनुमति मिलने पर Lyrimuse प्लेबैक शुरू होने के बाद की जगह ठीक करने के लिए %@ विंडो का प्रोग्रेस बार पढ़ता है। अनुमति के बिना भी बोल दिखते हैं, पर प्लेबैक शुरू होने के बाद एक सेकंड से कम पीछे रह सकते हैं"
+            "value" : "अनुमति मिलने पर Lyrimuse प्लेबैक शुरू होने के बाद की जगह ठीक करने के लिए %@ विंडो का प्रोग्रेस बार पढ़ता है; उसकी म्यूज़िक मोड विंडो खुली होने पर वह दोहराएँ भी बदल सकता है, और सिस्टम मीडिया फ़ोकस किसी दूसरे ऐप के पास होने पर प्लेबैक रोक, फिर से चला या पिछला / अगला गाना चला सकता है। अनुमति के बिना भी बोल दिखते हैं, पर प्लेबैक शुरू होने के बाद एक सेकंड से कम पीछे रह सकते हैं, दोहराएँ बटन नहीं दिखता, और फ़ोकस न होने पर प्लेबैक नियंत्रित नहीं हो सकता"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con il permesso, Lyrimuse legge la barra di avanzamento nella finestra di %@ per correggere la posizione all’avvio della riproduzione. Senza, i testi vengono comunque mostrati, ma all’avvio possono essere in ritardo di qualche decimo di secondo"
+            "value" : "Con il permesso, Lyrimuse legge la barra di avanzamento nella finestra di %@ per correggere la posizione all’avvio della riproduzione; con la finestra della modalità musica aperta, può anche cambiare la ripetizione e mettere in pausa, riprendere o cambiare brano quando un’altra app ha il focus multimediale di sistema. Senza, i testi vengono comunque mostrati, ma all’avvio possono essere in ritardo di qualche decimo di secondo, manca il pulsante Ripeti e senza focus non si può controllare la riproduzione"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "許可すると、Lyrimuseは%@のウインドウ内のプログレスバーを読み取り、再生開始後の再生位置を補正します。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満遅れることがあります"
+            "value" : "許可すると、Lyrimuseは%@のウインドウ内のプログレスバーを読み取り、再生開始後の再生位置を補正します。ミュージックモードのウインドウが開いているときは、リピートの切り替えや、システムのメディアフォーカスが他のAppにあるときの一時停止、再開、前後の曲への切り替えもできます。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満遅れることがあり、リピートボタンは表示されず、フォーカスがないときは再生を操作できません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "권한을 허용하면 Lyrimuse가 %@ 윈도우의 진행 막대를 읽어 재생을 시작한 뒤의 재생 위치를 보정합니다. 권한이 없어도 가사는 표시되지만, 재생을 시작한 뒤 가사가 1초 미만으로 늦을 수 있습니다"
+            "value" : "권한을 허용하면 Lyrimuse가 %@ 윈도우의 진행 막대를 읽어 재생을 시작한 뒤의 재생 위치를 보정합니다. 음악 모드 윈도우가 열려 있으면 반복을 전환하고, 다른 앱이 시스템 미디어 포커스를 가진 동안 일시 정지, 재개, 이전 또는 다음 노래로 이동할 수도 있습니다. 권한이 없어도 가사는 표시되지만, 재생을 시작한 뒤 가사가 1초 미만으로 늦을 수 있고, 반복 버튼이 없으며, 포커스를 잃으면 재생을 제어할 수 없습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a permissão, o Lyrimuse lê a barra de progresso na janela do %@ para corrigir a posição depois que a reprodução começa. Sem ela, a letra continua aparecendo, mas pode atrasar alguns décimos de segundo no início"
+            "value" : "Com a permissão, o Lyrimuse lê a barra de progresso na janela do %@ para corrigir a posição depois que a reprodução começa; com a janela do modo música aberta, também pode alternar a repetição e pausar, retomar ou trocar de música quando outro app tem o foco de mídia do sistema. Sem ela, a letra continua aparecendo, mas pode atrasar alguns décimos de segundo no início, não há botão de repetição e não é possível controlar a reprodução sem o foco"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С разрешением Lyrimuse считывает полосу прогресса в окне плеера %@ и уточняет позицию после начала воспроизведения. Без него текст по-прежнему отображается, но после начала воспроизведения может отставать на доли секунды"
+            "value" : "С разрешением Lyrimuse считывает полосу прогресса в окне плеера %@ и уточняет позицию после начала воспроизведения; когда открыто его окно музыкального режима, Lyrimuse также может переключать повтор и, пока системный медиафокус у другого приложения, приостанавливать, возобновлять и переключать треки. Без него текст по-прежнему отображается, но после начала воспроизведения может отставать на доли секунды, кнопки повтора нет, а без фокуса нельзя управлять воспроизведением"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อได้รับสิทธิ์ Lyrimuse จะอ่านแถบความคืบหน้าในหน้าต่างของ %@ เพื่อปรับตำแหน่งการเล่นหลังเริ่มเล่น หากไม่ได้รับสิทธิ์ เนื้อเพลงยังแสดงได้ แต่หลังเริ่มเล่นอาจช้าไปไม่ถึงหนึ่งวินาที"
+            "value" : "เมื่อได้รับสิทธิ์ Lyrimuse จะอ่านแถบความคืบหน้าในหน้าต่างของ %@ เพื่อปรับตำแหน่งการเล่นหลังเริ่มเล่น และเมื่อหน้าต่างโหมดเพลงเปิดอยู่ ยังสลับการเล่นซ้ำ รวมถึงหยุดพัก เล่นต่อ หรือข้ามไปเพลงก่อนหน้าหรือถัดไปได้ขณะที่แอปอื่นถือโฟกัสสื่อของระบบ หากไม่ได้รับสิทธิ์ เนื้อเพลงยังแสดงได้ แต่หลังเริ่มเล่นอาจช้าไปไม่ถึงหนึ่งวินาที ไม่มีปุ่มเล่นซ้ำ และควบคุมการเล่นไม่ได้เมื่อเสียโฟกัส"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "İzin verildiğinde Lyrimuse, çalma başladıktan sonraki konumu düzeltmek için %@ penceresindeki ilerleme çubuğunu okur. İzin olmadan da sözler görünür, ancak çalma başladıktan sonra saniyenin bir kısmı kadar geride kalabilir"
+            "value" : "İzin verildiğinde Lyrimuse, çalma başladıktan sonraki konumu düzeltmek için %@ penceresindeki ilerleme çubuğunu okur; müzik modu penceresi açıkken yinelemeyi değiştirebilir, sistem medya odağı başka bir uygulamadayken duraklatabilir, sürdürebilir ve önceki ya da sonraki parçaya geçebilir. İzin olmadan da sözler görünür, ancak çalma başladıktan sonra saniyenin bir kısmı kadar geride kalabilir, yineleme düğmesi olmaz ve odak yokken çalma denetlenemez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "З дозволом Lyrimuse зчитує смугу поступу у вікні програми %@ і уточнює позицію після початку відтворення. Без нього текст і далі показується, але після початку відтворення може відставати на частки секунди"
+            "value" : "З дозволом Lyrimuse зчитує смугу поступу у вікні програми %@ і уточнює позицію після початку відтворення; коли відкрито її вікно музичного режиму, Lyrimuse також може перемикати повтор і, поки системний медіафокус в іншої програми, призупиняти, поновлювати й перемикати треки. Без нього текст і далі показується, але після початку відтворення може відставати на частки секунди, кнопки повтору немає, а без фокуса неможливо керувати відтворенням"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi được cấp quyền, Lyrimuse đọc thanh tiến trình trong cửa sổ %@ để hiệu chỉnh vị trí sau khi bắt đầu phát. Nếu không cấp quyền, lời bài hát vẫn hiển thị nhưng có thể chậm một chút sau khi bắt đầu phát"
+            "value" : "Khi được cấp quyền, Lyrimuse đọc thanh tiến trình trong cửa sổ %@ để hiệu chỉnh vị trí sau khi bắt đầu phát; khi cửa sổ chế độ nhạc của nó đang mở, Lyrimuse còn có thể chuyển chế độ lặp lại và tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau khi ứng dụng khác giữ tiêu điểm phương tiện của hệ thống. Nếu không cấp quyền, lời bài hát vẫn hiển thị nhưng có thể chậm một chút sau khi bắt đầu phát, không có nút lặp lại và không thể điều khiển phát khi mất tiêu điểm"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒"
+            "value" : "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置；其音乐模式窗口开着时，还可切换循环，并在系统媒体焦点被其他 App 占用时暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒，不提供循环按钮，失去焦点时也无法控制播放"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "授權後，Lyrimuse 將讀取%@視窗裡的進度列，校正開播後的播放位置。未授權時仍可顯示歌詞，但開播後歌詞可能慢零點幾秒"
+            "value" : "授權後，Lyrimuse 將讀取%@視窗裡的進度列，校正開播後的播放位置；其音樂模式視窗開著時，還可切換循環，並在系統媒體焦點被其他 App 占用時暫停、恢復和切換上一首或下一首。未授權時仍可顯示歌詞，但開播後歌詞可能慢零點幾秒，不提供循環按鈕，失去焦點時也無法控制播放"
           }
         }
       }
@@ -344500,6 +344500,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存更多憑證：%@"
+          }
+        }
+      }
+    },
+    "未获得辅助功能权限，无法校准 %@ 的播放进度，不显示循环按钮，失去系统媒体焦点时也无法控制播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedienungshilfen-Berechtigung fehlt: Die Position von %@ lässt sich nicht korrigieren, es gibt keine Wiederholen-Taste, und ohne Medienfokus des Systems lässt sich die Wiedergabe nicht steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility permission is missing: the position of %@ can’t be corrected, there is no repeat button, and playback can’t be controlled without system media focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta el permiso de Accesibilidad: no se puede corregir la posición de %@, no hay botón de repetición y no se puede controlar la reproducción sin el foco multimedia del sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisation Accessibilité manquante : la position de %@ ne peut pas être corrigée, le bouton Répéter est masqué et la lecture ne peut pas être contrôlée sans le focus multimédia du système"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेसिबिलिटी अनुमति नहीं है : %@ की प्लेबैक जगह ठीक नहीं हो सकती, दोहराएँ बटन नहीं दिखता, और सिस्टम मीडिया फ़ोकस न होने पर प्लेबैक नियंत्रित नहीं हो सकता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manca il permesso Accessibilità: non si può correggere la posizione di %@, manca il pulsante Ripeti e senza il focus multimediale di sistema non si può controllare la riproduzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ権限がないため、%@の再生位置を補正できず、リピートボタンが表示されず、システムのメディアフォーカスがないときは再生を操作できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘손쉬운 사용’ 권한이 없어 %@의 재생 위치를 보정할 수 없고, 반복 버튼이 표시되지 않으며, 시스템 미디어 포커스를 잃으면 재생을 제어할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta a permissão de Acessibilidade: não é possível corrigir a posição do %@, não há botão de repetição e não é possível controlar a reprodução sem o foco de mídia do sistema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет разрешения «Универсальный доступ»: позицию в плеере %@ нельзя уточнить, кнопки повтора нет, а без системного медиафокуса нельзя управлять воспроизведением"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่มีสิทธิ์ “การช่วยการเข้าถึง” จึงปรับตำแหน่งการเล่นของ %@ ไม่ได้ ไม่มีปุ่มเล่นซ้ำ และควบคุมการเล่นไม่ได้เมื่อเสียโฟกัสสื่อของระบบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişilebilirlik izni yok; %@ uygulamasında konum düzeltilemez, yineleme düğmesi gösterilmez ve sistem medya odağı yokken çalma denetlenemez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає дозволу «Доступність»: позицію в програмі %@ неможливо уточнити, кнопки повтору немає, а без системного медіафокуса неможливо керувати відтворенням"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có quyền Trợ năng: không thể hiệu chỉnh vị trí phát của %@, không có nút lặp lại và không thể điều khiển phát khi mất tiêu điểm phương tiện của hệ thống"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未获得辅助功能权限，无法校准 %@ 的播放进度，不显示循环按钮，失去系统媒体焦点时也无法控制播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未取得輔助使用權限，無法校正 %@ 的播放進度，不顯示循環按鈕，失去系統媒體焦點時也無法控制播放"
           }
         }
       }

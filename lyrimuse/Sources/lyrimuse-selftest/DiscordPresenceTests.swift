@@ -341,6 +341,9 @@ private func checkDiscordActivity() {
     expectEqual([app(.seratoDJ).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.seratoDJ.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.seratoDJ.registeredName], ["seratoDJ", "1576294226818375840", "Serato DJ"],
                 "Discord 应用: Serato DJ(Lite、Pro 同一个 bundle id)归自己的应用,注册名不带版本")
+    expectEqual([app(.iina).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.iina.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.iina.registeredName], ["iina", "1576850152323424318", "IINA"],
+                "Discord 应用: IINA 归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
@@ -353,7 +356,7 @@ private func checkDiscordActivity() {
     }
     // 还没在 Discord 开发者后台建应用的播放器(建应用要作者过人机验证),暂时用 Lyrimuse 那个;建好之后把 ID 补进
     // DiscordPresence 再从这里拿掉。
-    let awaitingApplication: Set<PlaybackPlayer> = [.iina]
+    let awaitingApplication: Set<PlaybackPlayer> = []
     // 定了不单建、一直用 Lyrimuse 那个的播放器。
     let sharesLyrimuseApplication: Set<PlaybackPlayer> = []
     for player in awaitingApplication {

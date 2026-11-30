@@ -57,6 +57,7 @@ public final class PlayerQueryServer: @unchecked Sendable {
         case reampQueue = "reamp_queue"
         case foobarQueue = "foobar_queue"
         case swinsianQueue = "swinsian_queue"
+        case iinaQueue = "iina_queue"
     }
 
     public struct Request: Codable, Equatable, Sendable {
@@ -135,6 +136,8 @@ public final class PlayerQueryServer: @unchecked Sendable {
         case foobarQueue
         /// Swinsian 的播放队列(从当前这首起),整理成跟 Kaset 同一种回包(`SwinsianPlayerInfo.queueReply`)。
         case swinsianQueue
+        /// IINA 菜单里的播放列表按它开着的文件的文件夹拼回路径,连同循环档(`IINAPlaylist`)。
+        case iinaQueue
     }
 
     public enum Decision: Equatable, Sendable {
@@ -192,6 +195,8 @@ public final class PlayerQueryServer: @unchecked Sendable {
             return .run(.foobarQueue)
         case .swinsianQueue:
             return .run(.swinsianQueue)
+        case .iinaQueue:
+            return .run(.iinaQueue)
         }
     }
 
@@ -510,6 +515,8 @@ public final class PlayerQueryServer: @unchecked Sendable {
         case .swinsianQueue:
             return makeReply(id: id, output: SwinsianPlayerInfo.queueReply(timeout: Self.scriptTimeout).flatMap(Self.encodedQueueReply),
                              error: "queue unavailable")
+        case .iinaQueue:
+            return makeReply(id: id, output: IINAPlaylist.queueReply().flatMap { Self.encodedReply($0) }, error: "playlist unavailable")
         }
     }
 
