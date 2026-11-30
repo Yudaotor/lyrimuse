@@ -37,7 +37,7 @@ public enum PlayerOpenFile {
     /// 1.5 秒以内。`underscoresControls`:标签先照 `underscoringControls` 换过再比(foobar2000)。
     /// 按 GBK / Big5 存的老标签,AudioToolbox 按 Latin-1 解成乱码,播放器的解法不一定一样,三种都认(`sameTag`):乱码原样相同、
     /// 标签按 Windows-1252 显示后相同(foobar2000,0x80~0x9F 跟 Latin-1 不同)、两边各自还原乱码后相同(播放器自己解出了中文)。
-    /// 见 02 章决策 260。纯函数,selftest 覆盖。
+    /// 见 02 章决策 260。标签存了几份值、报的不是原样的另由 `repeatsMatch` 认。纯函数,selftest 覆盖。
     public static func fileMatches(reportedArtist: String, reportedTitle: String, reportedDuration: Double?,
                                    tags: LocalAudioFileTags?, fileName: String, underscoresControls: Bool = false) -> Bool {
         if let reportedDuration, let duration = tags?.duration, abs(duration - reportedDuration) > 1.5 { return false }
@@ -59,6 +59,21 @@ public enum PlayerOpenFile {
             if !left.isEmpty, left == artist, right == title { return true }
         }
         return false
+    }
+
+    /// 标签存了几份值(「;」连着一份乱码、一份正常文字)、播放器报的不是标签原样时认这个文件:两边按同一个判据收成一份后相同
+    /// (`RepeatedTagValues.sameTrack`),时长照 `fileMatches` 核。比 `fileMatches` 宽,`matchingOpenFile` 只在开着的文件里只有一个
+    /// 这样对得上时才用。见 02 章决策 319。纯函数,selftest 覆盖。
+    public static func repeatsMatch(reportedArtist: String, reportedTitle: String, reportedDuration: Double?,
+                                    tags: LocalAudioFileTags?) -> Bool {
+        guard let tags, !tags.title.isEmpty else { return false }
+        if let reportedDuration, let duration = tags.duration, abs(duration - reportedDuration) > 1.5 { return false }
+        let title = PlayerTitleSplit.collapsedWhitespace(reportedTitle)
+        guard !title.isEmpty else { return false }
+        let fixed = PlayerTitleSplit.repairingCJKMojibake([PlayerTitleSplit.collapsedWhitespace(tags.artist),
+                                                           PlayerTitleSplit.collapsedWhitespace(tags.title)])
+        return RepeatedTagValues.sameTrack(tagArtist: fixed[0], tagTitle: fixed[1],
+                                           reportedArtist: PlayerTitleSplit.collapsedWhitespace(reportedArtist), reportedTitle: title)
     }
 
     /// 文件标签的歌手、歌名跟播放器报的是同一串;`reportedArtist` 为空时只比歌名。见 `fileMatches`。
@@ -302,24 +317,40 @@ public enum PlayerOpenFile {
     }
 
     /// 播放器开着的音频文件里哪个是报的这一首。缓存目录里的不算本机文件;`skipsWhenCacheMatches` 时缓存目录里有对得上的,
-    /// 就是在放那一份(MyGo 放过的本机文件一直开着,同名同歌手的本机文件不算)。`tags` 读一个文件的标签。纯函数,selftest 覆盖。
+    /// 就是在放那一份(MyGo 放过的本机文件一直开着,同名同歌手的本机文件不算)。先按 `fileMatches` 认;都对不上时按多值标签收过再比
+    /// (`repeatsMatch`),只有一个对得上才算。`tags` 读一个文件的标签。纯函数,selftest 覆盖。
     public static func matchingOpenFile(paths: [String], artist: String, title: String, duration: Double?, foobar: Bool,
                                         baseName: Bool, skipsWhenCacheMatches: Bool,
                                         tags: (String) -> LocalAudioFileTags?) -> OpenFileMatch {
-        func matches(_ path: String, _ fileTags: LocalAudioFileTags?) -> Bool {
-            fileMatches(reportedArtist: artist, reportedTitle: title, reportedDuration: duration, tags: fileTags,
+        var read: [String: LocalAudioFileTags?] = [:]
+        func tagsOf(_ path: String) -> LocalAudioFileTags? {
+            if let hit = read[path] { return hit }
+            let found = tags(path)
+            read[path] = .some(found)
+            return found
+        }
+        func matches(_ path: String) -> Bool {
+            fileMatches(reportedArtist: artist, reportedTitle: title, reportedDuration: duration, tags: tagsOf(path),
                         fileName: URL(fileURLWithPath: path).lastPathComponent, underscoresControls: foobar)
         }
-        if skipsWhenCacheMatches, paths.contains(where: { isPlayerCache($0) && matches($0, tags($0)) }) { return .playerCache }
-        for path in paths where !isPlayerCache(path) {
-            let fileTags = tags(path)
-            guard matches(path, fileTags) else { continue }
-            let found = fileTags.flatMap(PlayerTitleSplit.identity(from:))
-                ?? fileNameIdentity(reportedArtist: artist, reportedTitle: title,
-                                    fileName: URL(fileURLWithPath: path).lastPathComponent, duration: fileTags?.duration,
-                                    acceptsBaseName: baseName)
-            return .file(identity: found, path: path)
+        func repeats(_ path: String) -> Bool {
+            repeatsMatch(reportedArtist: artist, reportedTitle: title, reportedDuration: duration, tags: tagsOf(path))
         }
-        return .none
+        if skipsWhenCacheMatches, paths.contains(where: { isPlayerCache($0) && (matches($0) || repeats($0)) }) { return .playerCache }
+        let local = paths.filter { !isPlayerCache($0) }
+        let path: String
+        if let exact = local.first(where: matches) {
+            path = exact
+        } else {
+            let loose = local.filter(repeats)
+            guard loose.count == 1 else { return .none }
+            path = loose[0]
+        }
+        let fileTags = tagsOf(path)
+        let found = fileTags.flatMap(PlayerTitleSplit.identity(from:))
+            ?? fileNameIdentity(reportedArtist: artist, reportedTitle: title,
+                                fileName: URL(fileURLWithPath: path).lastPathComponent, duration: fileTags?.duration,
+                                acceptsBaseName: baseName)
+        return .file(identity: found, path: path)
     }
 }

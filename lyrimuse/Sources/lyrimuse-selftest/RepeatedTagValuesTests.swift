@@ -102,6 +102,66 @@ func runRepeatedTagValuesTests() {
                 ["陈奕迅|阴天快乐", reampOut?.identityKey ?? ""],
                 "多值标签: reAMP 拆标题拆出来的那份拆完再收,封面载荷跟它对得上")
 
+    // ---- 按开着的文件认:报的不是标签原样(MyGo 用「, 」连歌手,网易云把歌手换成在线曲库那份)----
+    typealias F = PlayerOpenFile
+    let mygoArtist = "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8}, 陈奕迅"
+    func loose(_ artist: String, _ title: String, _ duration: Double? = 260, tags: LocalAudioFileTags = sample) -> Bool {
+        F.repeatsMatch(reportedArtist: artist, reportedTitle: title, reportedDuration: duration, tags: tags)
+    }
+    expectEqual([F.fileMatches(reportedArtist: mygoArtist, reportedTitle: cloudy, reportedDuration: 260, tags: sample, fileName: "a.mp3"),
+                 F.fileMatches(reportedArtist: "陈奕迅", reportedTitle: cloudy, reportedDuration: 260, tags: sample, fileName: "a.mp3")],
+                [false, false], "多值标签 认文件: 照原样比对不上 MyGo、网易云报的那份")
+    expectEqual([loose(mygoArtist, cloudy), loose("陈奕迅", cloudy), loose("", cloudy), loose(eason, cloudy), loose("陈奕迅", "阴天快乐"),
+                 loose(" \u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8} ,陈奕迅 ", cloudy, nil),
+                 loose("陈奕迅", cloudy, tags: LocalAudioFileTags(title: cloudy, artist: "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8}", album: "",
+                                                                 duration: 260))],
+                [true, true, true, true, true, true, true],
+                "多值标签 认文件: MyGo 的「, 」、网易云换成在线那份的歌手、没报歌手、标签原样、两栏都是一份、标签里另一栏整串是乱码,收过都对得上")
+    expectEqual([loose("周杰伦", cloudy), loose("\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8}, 周杰伦", cloudy), loose("陈奕迅", "阴天"),
+                 loose("陈奕迅", cloudy, 270), loose("陈奕迅", ""),
+                 loose("Lyrimuse测试甲, Lyrimuse测试乙", "多值;正常",
+                       tags: LocalAudioFileTags(title: "多值;正常", artist: "Lyrimuse测试甲;Lyrimuse测试乙", album: "", duration: 260)),
+                 loose("陈奕迅", "阴天快乐", tags: LocalAudioFileTags(title: "阴天快乐", artist: "陈奕迅", album: "", duration: 260)),
+                 loose("陈奕迅", "阴天快乐", tags: LocalAudioFileTags(title: "", artist: eason, album: "", duration: 260))],
+                [false, false, false, false, false, false, false, false],
+                "多值标签 认文件: 歌手歌名收完不同、时长差太多、标签里正常的多歌手和本来一份的、没写歌名的,都不归这条认")
+    let seen = "/Users/x/Music/a.mp3", other = "/Users/x/Music/b.mp3"
+    let plainTags = LocalAudioFileTags(title: "阴天快乐", artist: "陈奕迅", album: "", duration: 260)
+    let otherTags = LocalAudioFileTags(title: "稻香", artist: "周杰伦", album: "魔杰座", duration: 223)
+    func open(_ files: [String: LocalAudioFileTags], order: [String], artist: String, title: String = cloudy,
+              cache: Bool = false) -> String {
+        switch F.matchingOpenFile(paths: order, artist: artist, title: title, duration: 260, foobar: false, baseName: cache,
+                                  skipsWhenCacheMatches: cache, tags: { files[$0] }) {
+        case .file(let id, let path):
+            return "\(id.map { "\($0.artist)|\($0.title)|\($0.album)|\($0.duration ?? 0)" } ?? "-") @ \(path)"
+        case .playerCache: return "cache"
+        case .none: return "none"
+        }
+    }
+    let collapsed = "陈奕迅|阴天快乐|rice & shine|260.5"
+    expectEqual([open([other: otherTags, seen: sample], order: [other, seen], artist: mygoArtist, cache: true),
+                 open([other: otherTags, seen: sample], order: [other, seen], artist: "陈奕迅")],
+                ["\(collapsed) @ \(seen)", "\(collapsed) @ \(seen)"],
+                "多值标签 认文件: MyGo、网易云开着的文件里认出这一首,换成收过的标签身份")
+    let copy = "/Users/x/Downloads/a.mp3"
+    let mygoCache = "/Users/x/Library/Caches/MyGo Music/songs/1.mp3"
+    expectEqual([open([seen: sample, copy: sample], order: [seen, copy], artist: "陈奕迅"),
+                 open([seen: sample, copy: plainTags], order: [seen, copy], artist: "陈奕迅", title: "阴天快乐"),
+                 open([seen: sample, mygoCache: sample], order: [seen, mygoCache], artist: mygoArtist, cache: true),
+                 open([other: otherTags, seen: sample], order: [other, seen], artist: "周杰伦、方文山", title: "稻香;七里香"),
+                 open([seen: sample], order: [seen], artist: "周杰伦/方文山", title: "稻香"),
+                 open([seen: sample], order: [seen], artist: "周杰伦;方文山", title: cloudy)],
+                ["none", "陈奕迅|阴天快乐||260.0 @ \(copy)", "cache", "none", "none", "none"],
+                "多值标签 认文件: 两个都只靠收过才对得上的不认、照原样对得上的优先、MyGo 缓存里的算在线音源、在线歌的多歌手不认")
+    for player in [PlaybackPlayer.netease, .mygoMusic] {
+        for (artist, title) in [("陈奕迅、王菲", "因为爱情"), ("A/B", "C"), ("周杰伦;方文山", "稻香"), (mygoArtist, cloudy)] {
+            let raw = snapshot(player.bundleIdentifier, title: title, artist: artist)
+            let out = R.applied(to: raw)
+            expectEqual([out?.title, out?.artist], [title, artist], "多值标签: \(player.rawValue) 没对上本机文件时报的原样(\(artist))")
+        }
+    }
+    expectEqual(joined(mygoArtist, "x", ""), "\(mygoArtist)|x|", "多值标签: 快照出口和文件标签身份不按「,」拆")
+
     // ---- 接线契约 ----
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func text(_ path: String) -> String {

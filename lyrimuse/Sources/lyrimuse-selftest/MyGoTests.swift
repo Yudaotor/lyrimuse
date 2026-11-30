@@ -230,7 +230,7 @@ func runMyGoTests() {
                                     encoding: .utf8)) ?? ""
         expectEqual([sourceHas(openFile, "static let baseNameBundleIDs: Set<String> = [ PlaybackPlayer.foobar2000.bundleIdentifier, "
                                          + "PlaybackPlayer.swinsian.bundleIdentifier, PlaybackPlayer.mygoMusic.bundleIdentifier, ]"),
-                     sourceHas(openFile, "for path in paths where !isPlayerCache(path) {")
+                     sourceHas(openFile, "let local = paths.filter { !isPlayerCache($0) }")
                         && sourceHas(openFile, "mygo: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier, item: snapshot.nowPlayingItemID,")
                         && sourceHas(openFile, "baseName: baseName, skipsWhenCacheMatches: mygo)")], [true, true],
                     "MyGo 接线: 没标签时按不带扩展名的文件名拆;找开着的文件时跳过插件缓存,缓存里有对得上的就不认本机文件")
