@@ -132,7 +132,7 @@ extension PlaybackPlayer {
 public enum LyricsPriorityEntry: Hashable, Identifiable {
     case source(LyricsSource)
     case playerLocal
-    /// 一个自定义歌词来源,带的是插件 id。用户排过才在表里;停用、总开关关着时留在表里不显示,移除来源时去掉。
+    /// 一个自定义歌词来源,带的是插件 id。用户排过才在表里;停用时留在表里不显示,移除来源时去掉。
     case plugin(String)
 
     public static let playerLocalRawValue = "player_local"
@@ -363,8 +363,8 @@ struct FeatureFlagsFile: Codable, Equatable {
     var lyricsAutoWriteback: Bool?
     // 实验室「覆盖其他软件写入的歌词」:自动写入时连别的软件写的歌词也换掉(引擎先备份原歌词)。nil = 关。
     var lyricsAutoWritebackOverwrite: Bool?
-    // 实验室「自定义歌词来源」:`{"enabled": 总开关, "plugins": [开着的插件 id]}`,引擎 features.go resolveLyricPlugins 读。
-    // 整段原样保留(LyricPluginsSetting),App 只改这两个子键;nil = 文件里没有这个键,写回时也不写。
+    // 实验室「自定义歌词来源」:`{"plugins": [开着的插件 id], …}`,引擎 features.go resolveLyricPlugins 读。
+    // 整段原样保留(LyricPluginsSetting),App 只改它认识的子键;nil = 文件里没有这个键,写回时也不写。
     var lyricPlugins: LyricPluginsSetting?
     var lyricsDir: String?
     // 歌词文件夹里逐字歌词写成哪几种格式(LyricsWordFormat 的值),第一个是主格式。nil = 只写 YRC。
@@ -652,10 +652,10 @@ public final class FeatureSettingsStore: ObservableObject {
     @Published public var lyricsAutoWriteback = false
     /// 实验室「覆盖其他软件写入的歌词」,默认关,只在 `lyricsAutoWriteback` 开着时起作用。见 FeatureFlagsFile.lyricsAutoWritebackOverwrite。
     @Published public var lyricsAutoWritebackOverwrite = false
-    /// 实验室「自定义歌词来源」那一项,nil = 文件里没有(没开过)。见 FeatureFlagsFile.lyricPlugins。
+    /// 实验室「自定义歌词来源」那一项,nil = 文件里没有(没用过)。见 FeatureFlagsFile.lyricPlugins。
     @Published public var lyricPlugins: LyricPluginsSetting?
-    /// 「自定义歌词来源」总开关。
-    public var lyricPluginsEnabled: Bool { lyricPlugins?.enabled ?? false }
+    /// 设置里有没有开着的自定义歌词来源。只看名单,不读来源目录;引擎干不干活看的是同一件事。
+    public var anyLyricPluginOn: Bool { lyricPlugins?.anyOn ?? false }
     /// 没碰过开关时跟着匹配算法:顺序优先为开(同名 .lrc 一直排第一),智能算法为关。引擎 resolvePreferLocalFileLyrics
     /// 同一条规则,见 09 章决策 346。
     public var effectivePreferLocalFileLyrics: Bool { preferLocalFileLyrics ?? (lyricsSourceMode == .priority) }

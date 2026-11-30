@@ -839,7 +839,7 @@ func TestPluginStorageFileKeepsValueBytes(t *testing.T) {
 }
 
 // 经总管加载的插件,存储接在插件目录里它自己的 storage.json 上:脚本写的东西隔一会儿落盘;进程退出、插件停用、
-// 引擎退出时当场落盘;停用不删文件,再开读得回来;总开关关着时不读不写。
+// 引擎退出时当场落盘;停用不删文件,再开读得回来;一个插件都没开时不读不写。
 func TestLyricPluginsKeepTheirStorageOnDisk(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var seen []string
@@ -910,7 +910,7 @@ func TestLyricPluginsKeepTheirStorageOnDisk(t *testing.T) {
 			t.Errorf("脚本每次读到的:%v", seen)
 		}
 
-		// 总开关关着:插件自己的开关开着也不读不写它的存储。
+		// 一个插件都没开:装着的那个的存储不读不写。
 		before, err := os.Stat(path)
 		if err != nil {
 			t.Fatal(err)
@@ -918,13 +918,13 @@ func TestLyricPluginsKeepTheirStorageOnDisk(t *testing.T) {
 		if err := os.Remove(path + ".lock"); err != nil {
 			t.Fatal(err)
 		}
-		mp.settings.Store(&lyricPluginSettings{Enabled: false, On: pluginsOn(id)})
+		mp.settings.Store(&lyricPluginSettings{})
 		mp.manager.reconcile()
 		time.Sleep(time.Hour)
 		synctest.Wait()
 		after, err := os.Stat(path)
 		if err != nil || !os.SameFile(before, after) || !after.ModTime().Equal(before.ModTime()) || len(mp.manager.loaded) != 0 {
-			t.Errorf("总开关关着时不该动存储文件:%v", err)
+			t.Errorf("一个都没开时不该动存储文件:%v", err)
 		}
 		entries, _ := os.ReadDir(dir)
 		if len(entries) != 3 {

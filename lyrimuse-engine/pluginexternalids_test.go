@@ -475,7 +475,7 @@ func TestPlayerTrackIDsAreWiredOnlyIntoTheResidentManager(t *testing.T) {
 	})
 	pluginFixture{id: "com.example.ids", manifest: map[string]any{"externalIds": []any{"spotify"}}}.install(t, filepath.Join(dir, pluginsDirName), "")
 	setFeatureForTest(t, func(f *featureFlags) {
-		f.LyricPlugins = lyricPluginSettings{Enabled: true, On: pluginsOn("com.example.ids")}
+		f.LyricPlugins = lyricPluginSettings{On: pluginsOn("com.example.ids")}
 	})
 	wired := func() bool {
 		t.Helper()

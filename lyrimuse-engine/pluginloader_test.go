@@ -29,6 +29,8 @@ type managedPlugins struct {
 	reads     atomic.Int64
 	hostAsked atomic.Int64
 	registers atomic.Int64
+	// scans:插件目录被过了几遍。
+	scans atomic.Int64
 
 	mu     sync.Mutex
 	logged []string
@@ -62,6 +64,10 @@ func newManagedPlugins(t *testing.T, script sourceScript) *managedPlugins {
 		mp.registers.Add(1)
 		return setDynamicLyricProvidersWith(providers, grants)
 	}
+	m.scan = func(root string, on map[string]bool, known map[string]*installedPlugin, health *pluginHealthLedger) []*installedPlugin {
+		mp.scans.Add(1)
+		return scanInstalledPlugins(root, on, known, health)
+	}
 	m.kernel = newFakeHostKernel().kernel()
 	m.logf = func(format string, args ...any) {
 		mp.mu.Lock()
@@ -77,7 +83,7 @@ func newManagedPlugins(t *testing.T, script sourceScript) *managedPlugins {
 }
 
 func (mp *managedPlugins) switchOn(ids ...string) {
-	mp.settings.Store(&lyricPluginSettings{Enabled: true, On: pluginsOn(ids...)})
+	mp.settings.Store(&lyricPluginSettings{On: pluginsOn(ids...)})
 }
 
 func (mp *managedPlugins) logs() []string {
@@ -135,50 +141,100 @@ func askPlugin(source string) SourceResult {
 		ProviderQuery{Artist: "Lyrimuse Test Band", Title: "Paper Lanterns", DurationSecs: 215}, RoundEnv{})
 }
 
-// 设置里的 lyric_plugins:缺了、形状不对、enabled 不是 true 都算总开关关着;plugins 里不是字符串的项丢掉。
+// 设置里的 lyric_plugins:缺了、形状不对都算一个都没开;plugins 里不是字符串的项丢掉。没有整套功能的总开关:enabled
+// 键写什么都不读,plugins 里有项就是开着。
 func TestResolveLyricPlugins(t *testing.T) {
 	off := lyricPluginSettings{}
+	one := lyricPluginSettings{On: map[string]bool{"a.b": true}}
 	for raw, want := range map[string]lyricPluginSettings{
 		``:                                     off,
 		`null`:                                 off,
 		`true`:                                 off,
 		`[]`:                                   off,
 		`{}`:                                   off,
-		`{"plugins":["a.b"]}`:                  off,
-		`{"enabled":false,"plugins":["a.b"]}`:  off,
-		`{"enabled":"true","plugins":["a.b"]}`: off,
-		`{"enabled":1,"plugins":["a.b"]}`:      off,
-		`{"enabled":true}`:                     {Enabled: true, On: map[string]bool{}},
-		`{"enabled":true,"plugins":null}`:      {Enabled: true, On: map[string]bool{}},
+		`{"plugins":["a.b"]}`:                  one,
+		`{"enabled":false,"plugins":["a.b"]}`:  one,
+		`{"enabled":"true","plugins":["a.b"]}`: one,
+		`{"enabled":1,"plugins":["a.b"]}`:      one,
+		`{"enabled":true}`:                     off,
+		`{"enabled":true,"plugins":null}`:      off,
+		`{"enabled":true,"plugins":[]}`:        off,
 		`{"enabled":true,"plugins":"a.b"}`:     off,
-		`{"enabled":true,"plugins":["a.b","c.d"]}`:                             {Enabled: true, On: map[string]bool{"a.b": true, "c.d": true}},
-		`{"enabled":true,"plugins":["a.b",7,"",null,{"id":"x.y"}],"future":1}`: {Enabled: true, On: map[string]bool{"a.b": true}},
+		`{"enabled":true,"plugins":["a.b","c.d"]}`:                             {On: map[string]bool{"a.b": true, "c.d": true}},
+		`{"enabled":true,"plugins":["a.b",7,"",null,{"id":"x.y"}],"future":1}`: one,
 	} {
-		if got := resolveLyricPlugins(json.RawMessage(raw)); !reflect.DeepEqual(got, want) {
+		got := resolveLyricPlugins(json.RawMessage(raw))
+		if !reflect.DeepEqual(got, want) {
 			t.Errorf("%s 解成 %+v,期望 %+v", raw, got, want)
 		}
+		if got.anyOn() != (len(want.On) > 0) {
+			t.Errorf("%s:有没有开着的插件判成 %t", raw, got.anyOn())
+		}
 	}
-	// 写坏的 lyric_plugins 不连累整份设置:别的项照常读出来,这一项按关着算。
+	// 写坏的 lyric_plugins 不连累整份设置:别的项照常读出来,这一项按一个都没开算。
 	path := filepath.Join(t.TempDir(), "features.json")
 	if err := os.WriteFile(path, []byte(`{"lyrics_source_mode":"priority","lyric_plugins":"oops"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if f, err := readFeatureFlags(path); err != nil || f.LyricsSourceMode != lyricsModePriority || f.LyricPlugins.Enabled {
+	if f, err := readFeatureFlags(path); err != nil || f.LyricsSourceMode != lyricsModePriority || f.LyricPlugins.anyOn() {
 		t.Errorf("得到 %+v %v", f.LyricPlugins, err)
 	}
-	if err := os.WriteFile(path, []byte(`{"lyric_plugins":{"enabled":true,"plugins":["org.example.a"]}}`), 0o644); err != nil {
+	if err := os.WriteFile(path, []byte(`{"lyric_plugins":{"plugins":["org.example.a"]}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if f := loadFeatureFlags(path); !f.LyricPlugins.Enabled || !f.LyricPlugins.On["org.example.a"] {
+	if f := loadFeatureFlags(path); !f.LyricPlugins.anyOn() || !f.LyricPlugins.On["org.example.a"] {
 		t.Errorf("得到 %+v", f.LyricPlugins)
 	}
-	if buildFeatureFlags(featureFlagsFile{}).LyricPlugins.Enabled {
-		t.Error("没有这个键时总开关关着")
+	if buildFeatureFlags(featureFlagsFile{}).LyricPlugins.anyOn() {
+		t.Error("没有这个键时一个都没开")
 	}
-	a, b := lyricPluginSettings{Enabled: true, On: pluginsOn("x.y")}, lyricPluginSettings{Enabled: true, On: pluginsOn("x.y")}
-	if !a.equal(b) || a.equal(lyricPluginSettings{Enabled: true, On: pluginsOn("x.z")}) || a.equal(lyricPluginSettings{On: pluginsOn("x.y")}) || !off.equal(lyricPluginSettings{}) {
-		t.Error("两份设置比的是总开关和开着的那一组")
+	if (lyricPluginSettings{Independent: pluginsOn("a.b")}).anyOn() {
+		t.Error("只有独立来源的声明、没有开着的插件:不算有开着的")
 	}
+	a, b := lyricPluginSettings{On: pluginsOn("x.y")}, lyricPluginSettings{On: pluginsOn("x.y")}
+	if !a.equal(b) || a.equal(lyricPluginSettings{On: pluginsOn("x.z")}) || a.equal(off) || !off.equal(lyricPluginSettings{On: map[string]bool{}}) {
+		t.Error("两份设置比的是开着的那一组")
+	}
+}
+
+// 留着 enabled 键的设置文件(这个键以前是整套功能的总开关):写着 false 而名单里有插件的,那个插件照它自己的开关
+// 加载;写着 true 而名单是空的,这一层不干活。
+func TestLyricPluginsIgnoreTheRetiredMasterSwitch(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "features.json")
+	load := func(body string) lyricPluginSettings {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return loadFeatureFlags(path).LyricPlugins
+	}
+	synctest.Test(t, func(t *testing.T) {
+		mp := newManagedPlugins(t, sourceScript{})
+		pluginFixture{id: "org.example.a"}.install(t, mp.root, "")
+		pluginFixture{id: "org.example.b"}.install(t, mp.root, "")
+
+		kept := load(`{"lyric_plugins":{"enabled":false,"plugins":["org.example.a"]}}`)
+		mp.settings.Store(&kept)
+		mp.manager.reconcile()
+		if got := registeredPlugins(); !slices.Equal(got, []string{"plugin:org.example.a"}) || !mp.manager.isActive() {
+			t.Fatalf("enabled 写着 false:名单里开着的照样加载,得到 %v", got)
+		}
+		if a, b := mp.entry("org.example.a"), mp.entry("org.example.b"); a.State != "loaded" || b.Reason != pluginNotLoadedDisabled {
+			t.Errorf("各看各的开关:a %+v,b %+v", a, b)
+		}
+		askPlugin("plugin:org.example.a")
+		synctest.Wait()
+		if mp.hosts.launched() != 1 {
+			t.Errorf("加载了的那个问得到,问它时才拉进程:拉了 %d 次", mp.hosts.launched())
+		}
+
+		empty := load(`{"lyric_plugins":{"enabled":true,"plugins":[]}}`)
+		mp.settings.Store(&empty)
+		mp.manager.reconcile()
+		if len(registeredPlugins()) != 0 || mp.manager.isActive() || mp.status() != nil {
+			t.Errorf("enabled 写着 true、名单是空的:不干活,登记 %v", registeredPlugins())
+		}
+	})
 }
 
 // 设置热重读时,歌词源插件的开关变了才叫总管对一遍;别的设置变了不叫。
@@ -214,31 +270,35 @@ func TestFeaturesReloadKicksLyricPluginsOnlyWhenTheirSwitchesChange(t *testing.T
 	if features().LyricsAutoUpgrade || drain() {
 		t.Fatal("别的设置变了不该叫插件总管")
 	}
-	write(`{"lyrics_auto_upgrade":false,"lyric_plugins":{"enabled":true,"plugins":["org.example.a"]}}`)
-	if !features().LyricPlugins.Enabled || !drain() {
-		t.Fatal("总开关打开要叫插件总管")
+	write(`{"lyrics_auto_upgrade":false,"lyric_plugins":{"plugins":["org.example.a"]}}`)
+	if !features().LyricPlugins.anyOn() || !drain() {
+		t.Fatal("开了第一个插件要叫插件总管")
 	}
-	write(`{"lyrics_auto_upgrade":true,"lyric_plugins":{"enabled":true,"plugins":["org.example.a"]}}`)
+	write(`{"lyrics_auto_upgrade":true,"lyric_plugins":{"plugins":["org.example.a"]}}`)
 	if drain() {
 		t.Fatal("插件的开关没变不该叫")
 	}
-	write(`{"lyrics_auto_upgrade":true,"lyric_plugins":{"enabled":true,"plugins":["org.example.a","org.example.b"]}}`)
+	write(`{"lyrics_auto_upgrade":true,"lyric_plugins":{"enabled":false,"plugins":["org.example.a"]}}`)
+	if !features().LyricPlugins.anyOn() || drain() {
+		t.Fatal("只多了一个不读的 enabled 键:开关没变,不该叫")
+	}
+	write(`{"lyrics_auto_upgrade":true,"lyric_plugins":{"plugins":["org.example.a","org.example.b"]}}`)
 	if !drain() {
 		t.Fatal("某个插件的开关变了要叫")
 	}
 	write(`{"lyrics_auto_upgrade":true}`)
-	if features().LyricPlugins.Enabled || !drain() {
-		t.Fatal("总开关关掉要叫")
+	if features().LyricPlugins.anyOn() || !drain() {
+		t.Fatal("最后一个插件关掉要叫")
 	}
 }
 
-// 总开关关着:不读插件目录、不找 plugin-host、不碰登记表、不拉进程、不写状态文件,后台也不定时醒来。
-func TestLyricPluginsSwitchedOffDoNothing(t *testing.T) {
+// 一个插件都没开(装着的也算):不读插件目录、不找 plugin-host、不碰登记表、不拉进程、不写状态文件,后台也不定时醒来。
+func TestLyricPluginsWithNoneSwitchedOnDoNothing(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		mp := newManagedPlugins(t, sourceScript{})
 		pluginFixture{id: "org.example.a"}.install(t, mp.root, "")
-		// 每个插件自己的开关开着也没用:总开关关着。
-		mp.settings.Store(&lyricPluginSettings{Enabled: false, On: pluginsOn("org.example.a")})
+		// 装着、还带着独立来源的声明,但开关没开。
+		mp.settings.Store(&lyricPluginSettings{Independent: pluginsOn("org.example.a")})
 		before := lyricRegistryCurrent.Load()
 		mp.manager.reconcile()
 		ctx, cancel := context.WithCancel(context.Background())
@@ -251,7 +311,7 @@ func TestLyricPluginsSwitchedOffDoNothing(t *testing.T) {
 		time.Sleep(time.Hour)
 		synctest.Wait()
 		if got := mp.reads.Load(); got != 2 {
-			t.Errorf("关着的一个小时里读了 %d 次开关,期望只有开头的两次(没有定时醒来)", got)
+			t.Errorf("一个都没开的一个小时里读了 %d 次开关,期望只有开头的两次(没有定时醒来)", got)
 		}
 		kick <- struct{}{}
 		synctest.Wait()
@@ -261,11 +321,14 @@ func TestLyricPluginsSwitchedOffDoNothing(t *testing.T) {
 		cancel()
 		<-done
 		if lyricRegistryCurrent.Load() != before || len(registeredPlugins()) != 0 || mp.registers.Load() != 0 {
-			t.Error("关着时不该碰登记表")
+			t.Error("一个都没开时不该碰登记表")
 		}
 		if mp.hostAsked.Load() != 0 || mp.hosts.launched() != 0 || mp.status() != nil || len(mp.logs()) != 0 || mp.manager.isActive() {
-			t.Errorf("关着时不找 plugin-host、不拉进程、不写状态文件、不记日志:找了 %d 次,拉了 %d 次,日志 %v",
+			t.Errorf("一个都没开时不找 plugin-host、不拉进程、不写状态文件、不记日志:找了 %d 次,拉了 %d 次,日志 %v",
 				mp.hostAsked.Load(), mp.hosts.launched(), mp.logs())
+		}
+		if got := mp.scans.Load(); got != 0 {
+			t.Errorf("一个都没开时不读插件目录:读了 %d 次", got)
 		}
 		entries, err := os.ReadDir(filepath.Dir(mp.root))
 		if err != nil || len(entries) != 1 {
@@ -274,7 +337,7 @@ func TestLyricPluginsSwitchedOffDoNothing(t *testing.T) {
 	})
 }
 
-// 总开关开着:过了关、自己的开关也开着的插件按目录名的先后登记成 `plugin:<id>`,进程到第一次用到才拉;没加载的各有
+// 有开着的插件:过了关、自己的开关也开着的插件按目录名的先后登记成 `plugin:<id>`,进程到第一次用到才拉;没加载的各有
 // 原因,都写进状态文件;内容没变的下一遍不重新登记。
 func TestLyricPluginsLoadWhatIsInstalledAndSwitchedOn(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -424,7 +487,7 @@ func pluginOutboundTraces(t *testing.T, source string) func() []string {
 	}
 }
 
-// 插件被停用、总开关被关、目录没了、文件被改坏:登记撤掉、进程收掉、它名下的出站状态清掉(别的插件的不动)。
+// 插件被停用、开着的一个不剩、目录没了、文件被改坏:登记撤掉、进程收掉、它名下的出站状态清掉(别的插件的不动)。
 // 内容换新:登记换成新的一份、旧进程收掉,出站状态留着(冷却不因为更新就没了)。
 func TestLyricPluginsUnloadAndReplace(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -516,15 +579,15 @@ func TestLyricPluginsUnloadAndReplace(t *testing.T) {
 			t.Errorf("新的一份用到时另拉进程:拉了 %d 次", mp.hosts.launched())
 		}
 
-		// 总开关关掉:剩下的全撤,状态文件删掉,登记表回到只有内置来源的那一份。
+		// 剩下的也关掉(开着的一个不剩):全撤,状态文件删掉,登记表回到只有内置来源的那一份。
 		mp.settings.Store(&lyricPluginSettings{})
 		mp.manager.reconcile()
 		gone("org.example.e", 4)
 		if left := traces["org.example.d"](); len(left) != 0 {
-			t.Errorf("总开关关掉之后 d 的出站状态也清掉:%v", left)
+			t.Errorf("全关掉之后 d 的出站状态也清掉:%v", left)
 		}
 		if len(registeredPlugins()) != 0 || lyricRegistryCurrent.Load() != builtinLyricRegistry() || mp.status() != nil || mp.manager.isActive() || shutdowns.Load() != 6 {
-			t.Errorf("总开关关掉之后:登记 %v,状态文件 %v,收了 %d 个进程", registeredPlugins(), mp.status(), shutdowns.Load())
+			t.Errorf("全关掉之后:登记 %v,状态文件 %v,收了 %d 个进程", registeredPlugins(), mp.status(), shutdowns.Load())
 		}
 		registers := mp.registers.Load()
 		mp.manager.reconcile()
@@ -660,7 +723,7 @@ func TestLyricPluginsPublishHostStateAndShutDown(t *testing.T) {
 		if b.Host.Running || !reflect.DeepEqual(b.Host.LastEnd, wantEnd) || b.Host.RetryAt != crashed+int64(pluginHostBackoffBase/time.Second) {
 			t.Errorf("连着两次死掉的插件:%+v 死因 %+v", b.Host, b.Host.LastEnd)
 		}
-		// 总开关开着时每 2 秒对一遍:新放进来的插件不用谁叫就加载。
+		// 有开着的插件时每 2 秒对一遍:新放进来的插件不用谁叫就加载。
 		pluginFixture{id: "org.example.c"}.install(t, mp.root, "")
 		mp.switchOn("org.example.a", "org.example.b", "org.example.c")
 		time.Sleep(pluginRescanInterval)
@@ -705,15 +768,15 @@ func TestLyricPluginEntryPoints(t *testing.T) {
 	loadLyricPluginsOnce(true)()
 	stopDaemon := startLyricPlugins(context.Background())
 	if len(registeredPlugins()) != 0 {
-		t.Fatal("总开关关着时两个入口都不登记")
+		t.Fatal("一个都没开时两个入口都不登记")
 	}
 	stopDaemon()
 	if _, err := os.Stat(statusPath); !errors.Is(err, os.ErrNotExist) {
-		t.Fatal("总开关关着时不写状态文件")
+		t.Fatal("一个都没开时不写状态文件")
 	}
 
 	setFeatureForTest(t, func(f *featureFlags) {
-		f.LyricPlugins = lyricPluginSettings{Enabled: true, On: pluginsOn("org.example.a")}
+		f.LyricPlugins = lyricPluginSettings{On: pluginsOn("org.example.a")}
 	})
 	stop := loadLyricPluginsOnce(true)
 	if got := registeredPlugins(); !slices.Equal(got, []string{"plugin:org.example.a"}) {
@@ -770,4 +833,67 @@ func TestLyricPluginsAreWiredIntoTheThreeEntryPoints(t *testing.T) {
 			t.Errorf("%s 也接了歌词源插件:只有常驻进程、手动搜索、设置页测试接", name)
 		}
 	}
+}
+
+// 常驻的那个循环跟着「有没有开着的插件」走:开了第一个,被叫一次就加载、之后每 2 秒把目录过一遍;最后一个关掉,登记
+// 撤掉、状态文件删掉,之后不再定时醒来、不再读目录;再开又接着干。
+func TestLyricPluginsRescanOnlyWhileOneIsSwitchedOn(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		mp := newManagedPlugins(t, sourceScript{})
+		pluginFixture{id: "org.example.a"}.install(t, mp.root, "")
+		ctx, cancel := context.WithCancel(context.Background())
+		kick := make(chan struct{}, 1)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			mp.manager.run(ctx, kick)
+		}()
+		time.Sleep(time.Hour)
+		synctest.Wait()
+		if mp.scans.Load() != 0 || mp.hostAsked.Load() != 0 || mp.reads.Load() != 1 || mp.status() != nil {
+			t.Fatalf("装着、没开:不读目录、不找 plugin-host、不定时醒来:读目录 %d 次,读开关 %d 次", mp.scans.Load(), mp.reads.Load())
+		}
+
+		mp.switchOn("org.example.a")
+		kick <- struct{}{}
+		synctest.Wait()
+		if got := registeredPlugins(); !slices.Equal(got, []string{"plugin:org.example.a"}) || mp.scans.Load() != 1 || mp.entry("org.example.a").State != "loaded" {
+			t.Fatalf("开了第一个:被叫一次就加载,不用再开别的:%v,读目录 %d 次", got, mp.scans.Load())
+		}
+		askPlugin("plugin:org.example.a")
+		synctest.Wait()
+		if mp.hosts.launched() != 1 {
+			t.Errorf("加载了就问得到,问它时拉进程:拉了 %d 次", mp.hosts.launched())
+		}
+		time.Sleep(5 * pluginRescanInterval)
+		synctest.Wait()
+		if got := mp.scans.Load(); got != 6 {
+			t.Errorf("开着时每 %v 过一遍目录:5 个间隔后共 %d 遍,期望 6", pluginRescanInterval, got)
+		}
+
+		mp.switchOn()
+		kick <- struct{}{}
+		synctest.Wait()
+		scans, reads, asked := mp.scans.Load(), mp.reads.Load(), mp.hostAsked.Load()
+		if len(registeredPlugins()) != 0 || mp.status() != nil || mp.manager.isActive() || !mp.hosts.handle(0).exited() {
+			t.Fatalf("最后一个关掉:登记撤掉、状态文件删掉、进程收掉:%v", registeredPlugins())
+		}
+		time.Sleep(time.Hour)
+		synctest.Wait()
+		if mp.scans.Load() != scans || mp.reads.Load() != reads || mp.hostAsked.Load() != asked {
+			t.Errorf("全关着的一个小时里:读目录 %d → %d,读开关 %d → %d,找 plugin-host %d → %d(都不该变)",
+				scans, mp.scans.Load(), reads, mp.reads.Load(), asked, mp.hostAsked.Load())
+		}
+
+		mp.switchOn("org.example.a")
+		kick <- struct{}{}
+		synctest.Wait()
+		time.Sleep(pluginRescanInterval)
+		synctest.Wait()
+		if got := registeredPlugins(); !slices.Equal(got, []string{"plugin:org.example.a"}) || mp.scans.Load() != scans+2 {
+			t.Errorf("再开:接着干、接着定时过目录:%v,读目录 %d 次(之前 %d)", got, mp.scans.Load(), scans)
+		}
+		cancel()
+		<-done
+	})
 }

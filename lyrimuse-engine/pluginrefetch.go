@@ -53,7 +53,7 @@ func lyricsRefetcherFor(source string) LyricsRefetcher {
 
 // needsLyricsRefetch:这条的歌词出自一个声明了可重取的自定义来源,记下的条目还在,而且该补一次:清单的修订号比记下的
 // 大,或者条目还没按当前的 TTML 附属内容解析器取过。手改过的不动;标了纯音乐的不补;来源不在登记表里(停用、移除、
-// 总开关关着)、清单不再声明、记录对不上现在的来源时不补。调用方持 enrichMu。
+// 一个插件都没开)、清单不再声明、记录对不上现在的来源时不补。调用方持 enrichMu。
 func needsLyricsRefetch(e enrichEntry) bool {
 	rec := e.LyricsRefetch
 	if rec.Source == "" || rec.Item == "" || rec.Source != e.LyricsSource || e.Lyrics.IsZero() || e.Instrumental || e.lyricsHandEdited() {

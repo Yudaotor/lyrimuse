@@ -57,17 +57,16 @@ private func lyricPluginMerged(_ original: Data, mutate: (inout LyricPluginFeatu
 }
 
 private func lyricPluginFeaturesRoundTrip() {
-    // 开关、名单改完写回:别的顶层键、`lyric_plugins` 里不认识的子键原样留着。
+    // 名单改完写回:别的顶层键、`lyric_plugins` 里不认识的子键原样留着;两侧都不读的旧键 enabled 顺手去掉。
     let withPlugins = Data(#"""
     {"album_prefetch": false, "future_key": {"a": [1, 2.5, "x"]},
      "lyric_plugins": {"enabled": false, "future_sub": {"n": 3, "f": 0.25, "s": "y"}, "plugins": ["com.example.one", 7, "com.example.one"]}}
     """#.utf8)
     if let (merged, _) = lyricPluginMerged(withPlugins, mutate: { probe in
-        probe.lyricPlugins?.enabled = true
         probe.lyricPlugins?.setOn("com.example.two", true)
     }) {
         let section = merged["lyric_plugins"] as? [String: Any]
-        expectEqual(section?["enabled"] as? Bool, true, "自定义来源: 总开关写回")
+        expectEqual(section?["enabled"] == nil, true, "自定义来源: 改名单时去掉旧的 enabled 键")
         expectEqual(section?["plugins"] as? [String], ["com.example.one", "com.example.two"],
                     "自定义来源: 名单写回(非字符串项丢掉、重复去掉、新开的排在后面)")
         let futureSub = section?["future_sub"] as? [String: Any]
@@ -92,17 +91,27 @@ private func lyricPluginFeaturesRoundTrip() {
         expectEqual(true, false, "自定义来源: 旧文件样本解不开")
     }
 
-    // 引擎的解法(features.go resolveLyricPlugins):只有 enabled 恰好是 true 才算开;不是对象的写法改写时换成对象。
+    // 没有总开关:有没有来源开着只看名单,enabled 写什么都不读(引擎 features.go resolveLyricPlugins 同一条);不是对象的
+    // 写法改写时换成对象。
     func setting(_ json: String) -> LyricPluginsSetting? {
         try? JSONDecoder().decode(LyricPluginsSetting.self, from: Data(json.utf8))
     }
-    expectEqual(setting(#"{"enabled": "true", "plugins": ["com.example.one"]}"#)?.enabled, false, "自定义来源: enabled 是字符串不算开")
-    expectEqual(setting(#"{"enabled": 1}"#)?.enabled, false, "自定义来源: enabled 是数字不算开")
+    let legacyOff = setting(#"{"enabled": false, "plugins": ["com.example.one"]}"#)
+    expectEqual(legacyOff?.anyOn, true, "自定义来源: 旧数据 enabled 为 false 而名单里有来源,按来源自己的开关算开着")
+    expectEqual(legacyOff?.isOn("com.example.one"), true, "自定义来源: 旧数据里名单上的那个来源开着")
+    expectEqual(legacyOff?.raw.objectValue?["enabled"], .bool(false), "自定义来源: 只读不写时旧键原样留着")
+    expectEqual(setting(#"{"enabled": true}"#)?.anyOn, false, "自定义来源: 旧数据 enabled 为 true 而名单是空的,不算有来源开着")
+    expectEqual(setting(#"{"enabled": true, "plugins": []}"#)?.anyOn, false, "自定义来源: 名单是空数组不算有来源开着")
     expectEqual(setting(#"{"plugins": "com.example.one"}"#)?.pluginIDs, [], "自定义来源: plugins 不是数组当空")
+    expectEqual(LyricPluginsSetting().anyOn, false, "自定义来源: 什么都没有时没有来源开着")
     var notObject = setting(#"true"#) ?? LyricPluginsSetting()
-    expectEqual(notObject.enabled, false, "自定义来源: 整段不是对象算关")
-    notObject.enabled = true
-    expectEqual(notObject.raw, .object(["enabled": .bool(true)]), "自定义来源: 不是对象时改写成对象")
+    expectEqual(notObject.anyOn, false, "自定义来源: 整段不是对象算一个都没开")
+    notObject.setOn("com.example.one", true)
+    expectEqual(notObject.raw, .object(["plugins": .array([.string("com.example.one")])]), "自定义来源: 不是对象时改写成对象")
+    var retired = setting(#"{"enabled": false, "plugins": ["com.example.one"], "independent": ["com.example.one"]}"#) ?? LyricPluginsSetting()
+    retired.setIndependent("com.example.one", false)
+    expectEqual(retired.raw, .object(["plugins": .array([.string("com.example.one")])]), "自定义来源: 去掉一个子键时旧的 enabled 键一并去掉")
+    expectEqual(LyricPluginsSetting.retiredMasterKey, "enabled", "自定义来源: 旧键的名字")
     var toggled = LyricPluginsSetting()
     toggled.setOn("com.example.one", true)
     toggled.setOn("com.example.two", true)
@@ -115,14 +124,23 @@ private func lyricPluginFeaturesRoundTrip() {
     expectEqual(sourceHas(store, #"case lyricPlugins = "lyric_plugins""#), true, "自定义来源: features 键名是 lyric_plugins")
     expectEqual(sourceHas(store, "lyricPlugins = f.lyricPlugins"), true, "自定义来源: 读盘原样存、不补默认值")
     expectEqual(sourceHas(store, "lyricPlugins: lyricPlugins,"), true, "自定义来源: 写盘原样写、没有就不写")
-    expectEqual(lyricPluginRepoText("lyrimuse-engine/features.go").contains(#"json:"lyric_plugins"#), true,
-                "自定义来源: 引擎读的也是 lyric_plugins")
+    let engineFeatures = lyricPluginRepoText("lyrimuse-engine/features.go")
+    expectEqual(engineFeatures.contains(#"json:"lyric_plugins"#), true, "自定义来源: 引擎读的也是 lyric_plugins")
+    // 两侧都没有总开关:App 不留读它的属性,引擎解设置时不读 enabled,干不干活看名单。
+    expectEqual(sourceHas(store, "public var anyLyricPluginOn: Bool { lyricPlugins?.anyOn ?? false }"), true, "自定义来源: App 只问有没有来源开着")
+    expectEqual(store.contains("lyricPluginsEnabled"), false, "自定义来源: App 没有总开关这个属性")
+    let resolve = sourceBody("func resolveLyricPlugins(raw json.RawMessage) lyricPluginSettings {", in: engineFeatures)
+    expectEqual(resolve.contains(#"json:"enabled""#) || resolve.contains("Enabled"), false, "自定义来源: 引擎解 lyric_plugins 时不读 enabled")
+    expectEqual(sourceHas(engineFeatures, "func (s lyricPluginSettings) anyOn() bool { return len(s.On) > 0 }"), true,
+                "自定义来源: 引擎问的也是有没有开着的插件")
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse-engine/pluginloader.go"), "if !settings.anyOn() {"), true,
+                "自定义来源: 引擎的总管干不干活只看有没有开着的插件")
 }
 
 private func lyricPluginIndependentSetting() {
     // 「独立来源」的声明存在 lyric_plugins.independent:只动这一个子键,开关名单和别的子键原样;一个都没有时不留空数组。
     let original = Data(#"""
-    {"lyric_plugins": {"enabled": true, "future_sub": 1, "plugins": ["com.example.one"], "independent": ["com.example.gone", 3, "com.example.gone"]}}
+    {"lyric_plugins": {"future_sub": 1, "plugins": ["com.example.one"], "independent": ["com.example.gone", 3, "com.example.gone"]}}
     """#.utf8)
     if let (merged, _) = lyricPluginMerged(original, mutate: { probe in
         probe.lyricPlugins?.setIndependent("com.example.one", true)
@@ -130,7 +148,6 @@ private func lyricPluginIndependentSetting() {
         let section = merged["lyric_plugins"] as? [String: Any]
         expectEqual(section?["independent"] as? [String], ["com.example.gone", "com.example.one"], "独立来源: 名单写回(非字符串项丢掉、重复去掉)")
         expectEqual(section?["plugins"] as? [String], ["com.example.one"], "独立来源: 不动开关名单")
-        expectEqual(section?["enabled"] as? Bool, true, "独立来源: 不动总开关")
         expectEqual(section?["future_sub"] as? Int, 1, "独立来源: 不认识的子键原样保留")
     } else {
         expectEqual(true, false, "独立来源: features 往返样本解不开")
@@ -185,10 +202,9 @@ private func lyricPluginPriorityOrder() {
                 && sourceHas(move, "lyricsPriorityOrder = ReorderDrag.moved(completed,"), true, "顺序表: 挪动前先把显示着的自定义来源写进表")
     let plugins = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let ids = sourceBody("var priorityListIDs: [String]", in: plugins)
-    expectEqual(sourceHas(ids, "guard features.lyricPluginsEnabled else { return [] }")
-                && sourceHas(ids, "return installed.map(\\.id).filter { isOn($0) }"), true, "顺序表: 只列总开关开着、装着、自己开着的来源")
+    expectEqual(sourceHas(ids, "installed.map(\\.id).filter { isOn($0) }") && !ids.contains("guard"), true, "顺序表: 列装着、自己开着的来源,没有别的闸")
     expectEqual(ids.contains("isAutoDisabled") || ids.contains("rowState") || ids.contains("status"), false,
-                "顺序表: 该不该有一行只看设置,不等引擎的状态文件(总开关刚开那几秒不闪)")
+                "顺序表: 该不该有一行只看设置,不等引擎的状态文件(第一个来源刚开那几秒不闪)")
     expectEqual(sourceHas(sourceBody("func remove(_ id: String, purge: Bool) async", in: plugins), "features.lyricsPriorityOrder.removeAll { $0 == .plugin(id) }"), true,
                 "顺序表: 移除来源时去掉它那一项")
     let telemetry = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore+Telemetry.swift")
@@ -286,7 +302,8 @@ private func lyricPluginEnableLimit() {
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     expectEqual(sourceHas(store, "var canAdd: Bool { status?.hostAvailable != false }"), true, "启用上限: 添加不看装着几个")
     expectEqual(sourceHas(store, "var enabledCount: Int { installed.filter { isShownOn($0.id) }.count }"), true, "启用上限: 只数开着的,被自动停用的不占名额")
-    expectEqual(sourceHas(store, "if !wasInstalled { setting.setOn(plugin.id, !isAtEnableLimit) }"), true, "启用上限: 满了新装的默认停用")
+    expectEqual(sourceHas(store, "guard !installed.contains(where: { $0.id == plugin.id }) else { return }")
+                    && sourceHas(store, "setting.setOn(plugin.id, !isAtEnableLimit)"), true, "启用上限: 满了新装的默认停用")
     expectEqual(page.components(separatedBy: ".disabled(!store.canToggle(plugin.id))").count - 1, 2, "启用上限: 列表行和详情的开关满了都打不开")
     expectEqual(sourceHas(page, "case .enableBlocked:\nText(LyricPluginsPage.enableLimitText)"), true, "启用上限: 打不开的那一行写明原因")
     expectEqual(page.contains("installed.count) /"), false, "启用上限: 卡片头不再显示装着几个 / 上限")
@@ -549,12 +566,9 @@ private func lyricPluginEngineGate() {
         expectEqual(true, false, "自定义来源过引擎把关: App 装不上")
         return
     }
-    var features = LyricPluginsSetting()
-    features.enabled = true
-    features.setOn(id, true)
-    if let section = try? JSONEncoder().encode(LyricPluginFeaturesProbe(lyricPlugins: features)) {
-        try? section.write(to: data.appendingPathComponent("lyrimuse-features.json"))
-    }
+    // 跑的是装在 /Applications 里的引擎,不一定是这棵树编的:名单之外带上 enabled 键,读它的和不读它的引擎都加载这个来源。
+    let section = Data(#"{"lyric_plugins":{"enabled":true,"plugins":["\#(id)"]}}"#.utf8)
+    try? section.write(to: data.appendingPathComponent("lyrimuse-features.json"))
 
     let resident = Process()
     resident.executableURL = URL(fileURLWithPath: engine)
@@ -838,62 +852,91 @@ private func lyricPluginAutoDisable() {
     expectEqual(sourceHas(links, "if allowed { store.toggle(id, on) }"), true, "自动停用: 调试深链拨开关走同一条路")
 }
 
-/// 「歌词 › 来源」来源网格最后一格的加号(14 章决策 261、14 章决策 268):两种匹配算法下都在、总开关关着也在、点了进列表页并留得下后退;
-/// 实验室卡的摘要;列表页在总开关关着而装着来源时给出「启用」。
+/// 实验室那一行入口(14 章决策 274):没有开关,整行点了进列表页,行尾是摘要;「歌词 › 来源」来源网格最后一格的加号
+/// (14 章决策 261、14 章决策 268):两种匹配算法下都在、点了进列表页并留得下后退;列表页卡顶的提示。
 private func lyricPluginSourcesEntry() {
     typealias S = LyricPluginsSummary
-    // 一个都没装时不看总开关;装着而总开关关着是「未开启」,不拿读不到状态时的 0 去说「已启用 0 个」。
-    expectEqual(S.of(enabled: false, installed: 0, inUse: 0, problems: 0), .noneAdded, "入口摘要: 总开关关着、没有来源")
-    expectEqual(S.of(enabled: true, installed: 0, inUse: 0, problems: 0), .noneAdded, "入口摘要: 总开关开着、没有来源")
-    expectEqual(S.of(enabled: false, installed: 2, inUse: 0, problems: 0), .off, "入口摘要: 装着而总开关关着")
-    expectEqual(S.of(enabled: false, installed: 2, inUse: 2, problems: 1), .off, "入口摘要: 总开关关着时不报个数和异常")
-    expectEqual(S.of(enabled: true, installed: 3, inUse: 2, problems: 0), .inUse(2, problems: 0), "入口摘要: 已启用的个数")
-    expectEqual(S.of(enabled: true, installed: 3, inUse: 2, problems: 1), .inUse(2, problems: 1), "入口摘要: 带上异常的个数")
-    expectEqual(S.of(enabled: true, installed: 1, inUse: 0, problems: 1), .inUse(0, problems: 1), "入口摘要: 全是异常时照报 0 个")
+    // 两种:一个都没装;装着就报开着且已加载的个数,全都停用着是 0 个。
+    expectEqual(S.of(installed: 0, inUse: 0, problems: 0), .noneAdded, "入口摘要: 没有来源")
+    expectEqual(S.of(installed: 0, inUse: 3, problems: 2), .noneAdded, "入口摘要: 没有来源时不看别的数")
+    expectEqual(S.of(installed: 2, inUse: 0, problems: 0), .inUse(0, problems: 0), "入口摘要: 装着而全都停用着,照报 0 个")
+    expectEqual(S.of(installed: 3, inUse: 2, problems: 0), .inUse(2, problems: 0), "入口摘要: 已启用的个数")
+    expectEqual(S.of(installed: 3, inUse: 2, problems: 1), .inUse(2, problems: 1), "入口摘要: 带上异常的个数")
+    expectEqual(S.of(installed: 1, inUse: 0, problems: 1), .inUse(0, problems: 1), "入口摘要: 全是异常时照报 0 个")
 
     typealias B = LyricPluginBanner
-    expectEqual(B.of(hostAvailable: nil, enabled: false, installed: 0, engineRunning: true), nil, "列表页提示: 总开关关着、没有来源时不说")
-    expectEqual(B.of(hostAvailable: nil, enabled: false, installed: 1, engineRunning: true), .switchedOff, "列表页提示: 装着而总开关关着")
-    expectEqual(B.of(hostAvailable: nil, enabled: false, installed: 1, engineRunning: false), .switchedOff,
-                "列表页提示: 总开关关着时不说引擎没在跑")
-    expectEqual(B.of(hostAvailable: false, enabled: false, installed: 1, engineRunning: true), .hostUnavailable, "列表页提示: 缺运行组件优先")
-    expectEqual(B.of(hostAvailable: true, enabled: true, installed: 1, engineRunning: false), .engineNotRunning, "列表页提示: 开着而引擎没在跑")
-    expectEqual(B.of(hostAvailable: true, enabled: true, installed: 1, engineRunning: true), nil, "列表页提示: 一切正常时不说")
-    expectEqual(B.of(hostAvailable: nil, enabled: true, installed: 0, engineRunning: true), nil, "列表页提示: 开着、没有来源时不说")
+    expectEqual(B.of(hostAvailable: nil, anyOn: false, engineRunning: true), nil, "列表页提示: 没有开着的来源时不说")
+    expectEqual(B.of(hostAvailable: nil, anyOn: false, engineRunning: false), nil, "列表页提示: 没有开着的来源时不说引擎没在跑")
+    expectEqual(B.of(hostAvailable: false, anyOn: false, engineRunning: true), .hostUnavailable, "列表页提示: 缺运行组件优先")
+    expectEqual(B.of(hostAvailable: false, anyOn: true, engineRunning: false), .hostUnavailable, "列表页提示: 缺运行组件排在引擎没在跑前面")
+    expectEqual(B.of(hostAvailable: true, anyOn: true, engineRunning: false), .engineNotRunning, "列表页提示: 有来源开着而引擎没在跑")
+    expectEqual(B.of(hostAvailable: nil, anyOn: true, engineRunning: false), .engineNotRunning, "列表页提示: 还没有状态文件、引擎没在跑")
+    expectEqual(B.of(hostAvailable: true, anyOn: true, engineRunning: true), nil, "列表页提示: 一切正常时不说")
 
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     let settings = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
+    let labs = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LabsPage.swift")
 
-    // 两处读同一份数据、画同一个视图。
+    // 整套功能没有总开关:App 里没有翻它、读它的地方,添加来源时只写这个来源自己的开关。
+    for (name, text) in [("LyricPluginStore", store), ("LyricPluginsPage", page), ("LabsPage", labs), ("SettingsView", settings),
+                         ("LyricPluginUpdateChecker", lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginUpdateChecker.swift"))] {
+        expectEqual(text.contains("lyricPluginsEnabled") || text.contains("setEnabled(") || text.contains("masterEnabled") || text.contains(".switchedOff"),
+                    false, "没有总开关: \(name) 里不读、不翻、不提")
+    }
+    let install = sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {", in: store)
+    expectEqual(sourceHas(install, "guard !installed.contains(where: { $0.id == plugin.id }) else { return }")
+                    && sourceHas(install, "setting.setOn(plugin.id, !isAtEnableLimit) features.lyricPlugins = setting Task { await features.save() }"), true,
+                "没有总开关: 新装的来源写进名单就生效,已装的不动开关")
+    expectEqual(install.contains(".enabled"), false, "没有总开关: 添加来源不写别的开关")
+
+    // 实验室那一行:整行可点的入口行,行尾是摘要,没有开关。
+    let labsCard = sourceBody("struct LyricPluginsLabsCard: View {", in: page)
+    expectEqual(sourceHas(labsCard, #"SettingsCard { SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: L10n.t("通过自行添加的脚本获取歌词"), opensExternally: false, action: openList, accessoryWrapsBelow: true) { LyricPluginsSummaryLabel() } }"#),
+                true, "实验室入口: 卡里只有一行入口行,点了调 openList,行尾是摘要和「›」,摘要放不下时挪到副标题下面")
+    expectEqual(labsCard.contains("Toggle(") || labsCard.contains("Binding(") || labsCard.contains("CardDivider()"), false,
+                "实验室入口: 没有开关,也没有第二行")
+    expectEqual(sourceHas(labsCard, ".settingsPolling(every: 3, runsOnAppear: true) { store.refresh() }"), true, "实验室入口: 摘要定时重读")
+    expectEqual(sourceHas(labs, "LyricPluginsLabsCard(openList: openLyricPlugins) SettingsCard { let destinations = AccountDestination.allCases.filter(\\.livesInLabs)")
+                    && sourceCount(labs, "LyricPluginsLabsCard(") == 1, true, "实验室入口: 一直在实验室页上,跟下面那张卡之间不隔着条件")
+    expectEqual(sourceHas(settings, "case .labs: LabsPage(openLyricPlugins: { selection = .lyricPlugins })"), true,
+                "实验室入口: 去的是自定义歌词来源列表页")
+    let linkRow = sourceBody("struct SettingsLinkRow<Accessory: View>: View {",
+                             in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/SettingsDesignSystem.swift"))
+    expectEqual(sourceHas(linkRow, ".contentShape(Rectangle())") && sourceHas(linkRow, ".onTapGesture(perform: action)")
+                    && sourceHas(linkRow, ".accessibilityAddTraits(.isButton)"), true, "实验室入口: 入口行整行可点,旁白读成按钮")
+    expectEqual(sourceHas(linkRow, "if accessoryWrapsBelow { ViewThatFits(in: .horizontal) { row(footer: nil, trailing: accessory().fixedSize()) row(footer: AnyView(accessory().padding(.top, 2)), trailing: EmptyView()) } } else { row(footer: nil, trailing: accessory()) }"),
+                true, "实验室入口: 摘要放得下就在行尾、不截断,放不下挪到副标题下面,箭头留在行尾")
+    expectEqual(sourceHas(linkRow, "var accessoryWrapsBelow = false"), true, "实验室入口: 别的入口行不受影响(默认不挪)")
+
+    // 摘要:读 Store 的那一份,只有两种说法。
     expectEqual(sourceHas(sourceBody("var summary: LyricPluginsSummary {", in: store),
-                          ".of(enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count, inUse: inUseCount, problems: problemCount)"),
-                true, "入口摘要: 取总开关、装着的个数、已加载的个数、异常的个数")
+                          ".of(installed: installed.count, inUse: inUseCount, problems: problemCount)"),
+                true, "入口摘要: 取装着的个数、已加载的个数、异常的个数")
     let label = sourceBody("struct LyricPluginsSummaryLabel: View {", in: page)
     expectEqual(sourceHas(label, "switch store.summary {"), true, "入口摘要: 视图按 Store 的那一份画")
     expectEqual(sourceHas(label, "@ObservedObject private var features = FeatureSettingsStore.shared")
                     && sourceHas(label, "@ObservedObject private var store = LyricPluginStore.shared"), true,
-                "入口摘要: 总开关或来源变了跟着重画")
+                "入口摘要: 来源的开关或来源变了跟着重画")
     expectEqual(sourceHas(label, #"case .noneAdded: Text(L10n.t("尚未添加")).foregroundStyle(.secondary)"#)
-                    && sourceHas(label, #"case .off: Text(L10n.t("未开启")).foregroundStyle(.secondary)"#), true,
-                "入口摘要: 没有来源、总开关关着各一句")
+                    && !label.contains("未开启") && sourceCount(label, "case .") == 2, true,
+                "入口摘要: 没有来源一句,此外只有已启用那一种,没有「未开启」")
     expectEqual(sourceHas(label, #"Text(String(format: L10n.plural("已启用 %@ 个", count: inUse), inUse.formatted()))"#)
                     && sourceHas(label, #"if problems > 0 { Text(verbatim: " · ").foregroundStyle(.secondary) Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted())) .foregroundStyle(.orange) }"#),
                 true, "入口摘要: 已启用的个数,有异常时跟橙色的个数")
-    let labsCard = sourceBody("struct LyricPluginsLabsCard: View {", in: page)
-    expectEqual(sourceCount(labsCard, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 实验室卡「来源」行画这一个")
+    expectEqual(sourceCount(labsCard, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 实验室那一行画这一个")
     expectEqual(sourceCount(page, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 只有实验室卡画摘要")
     expectEqual(sourceCount(page, #"L10n.plural("已启用 %@ 个""#), 1, "入口摘要: 那一句只写一处")
     expectEqual(sourceCount(page, #"L10n.plural("%@ 个异常""#), 1, "入口摘要: 异常那一句只写一处")
 
-    // 加号:来源网格的最后一格,点了进列表页;悬停说明和旁白同一句;不看总开关、不是玻璃底。
+    // 加号:来源网格的最后一格,点了进列表页;悬停说明和旁白同一句;不套任何条件、不是玻璃底。
     let tile = sourceBody("struct LyricPluginsAddTile: View {", in: page)
     expectEqual(sourceHas(tile, #"Button { AppActions.shared.requestSettings(.lyricPlugins) } label: { Image(systemName: "plus")"#), true,
                 "加号: 图案是加号,点了进自定义歌词来源列表页")
     expectEqual(sourceHas(tile, #".hoverNote(L10n.t("添加自定义歌词来源")) .accessibilityLabel(L10n.t("添加自定义歌词来源"))"#), true,
                 "加号: 悬停说明和旁白都是「添加自定义歌词来源」")
-    expectEqual(tile.contains(".help(") || tile.contains("lyricPluginsEnabled") || tile.contains("settingsCardBackground"), false,
-                "加号: 不挂系统 tooltip、不看总开关、不画成开着的来源那种玻璃底")
+    expectEqual(tile.contains(".help(") || tile.contains("FeatureSettingsStore") || tile.contains("settingsCardBackground"), false,
+                "加号: 不挂系统 tooltip、不读设置、不画成开着的来源那种玻璃底")
     expectEqual(sourceHas(tile, "StrokeStyle(lineWidth: 1, dash: [4, 3])"), true, "加号: 虚线框")
 
     let card = sourceBody("private var sourcesCard: some View {", in: settings)
@@ -907,7 +950,7 @@ private func lyricPluginSourcesEntry() {
                 "歌词来源卡: 智能算法那一支是来源网格,卡里最后一行就是它")
     expectEqual(card.contains("LyricPluginsEntryRow") || card.contains("SettingsLinkRow") || card.contains("LyricPluginsSummaryLabel")
                     || page.contains("LyricPluginsEntryRow"), false, "歌词来源卡: 卡底不再有「自定义歌词来源」那一行")
-    expectEqual(card.contains("lyricPluginsEnabled") || grid.contains("lyricPluginsEnabled"), false, "歌词来源卡: 加号不跟着总开关藏")
+    expectEqual(sourceHas(grid, "} LyricPluginsAddTile() }") && !grid.contains("if "), true, "歌词来源卡: 加号不套条件,一直在")
 
     // 跳转走设置窗口那条公共入口,位置变化由根视图记进前进 / 后退。
     expectEqual(sourceHas(settings, ".onReceive(AppActions.shared.selectionRequests) { item in selection = item"), true,
@@ -921,15 +964,14 @@ private func lyricPluginSourcesEntry() {
     expectEqual(history.goBack(), Location(panel: "lyrics", section: "fetch"), "加号跳转: 后退回到「歌词 › 来源」")
     expectEqual(history.goForward(), Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil), "加号跳转: 前进再回列表页")
 
-    // 列表页:总开关关着而装着来源时卡顶一条「未开启」,「启用」打开的是同一个总开关。
+    // 列表页卡顶的提示:只有缺运行组件、引擎没在跑两种,没有「未开启」和「启用」。
     expectEqual(sourceHas(sourceBody("var banner: LyricPluginBanner? {", in: store),
-                          ".of(hostAvailable: status?.hostAvailable, enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count, engineRunning: engineRunning)"),
-                true, "列表页提示: 按状态文件、总开关、装着的个数、引擎在不在判")
-    expectEqual(sourceHas(store, #"case .switchedOff: return L10n.t("自定义歌词来源未开启")"#), true, "列表页提示: 未开启那一句")
-    expectEqual(sourceHas(page, "if banner == .switchedOff { switchedOffRow(banner) } else {"), true, "列表页提示: 未开启那一条单独画")
-    expectEqual(sourceHas(sourceBody("private func switchedOffRow(_ banner: LyricPluginBanner) -> some View {", in: page),
-                          #"Button(L10n.t("启用")) { withAnimation(.settingsCardReveal) { store.setEnabled(true) } }"#),
-                true, "列表页提示: 「启用」打开总开关")
+                          ".of(hostAvailable: status?.hostAvailable, anyOn: FeatureSettingsStore.shared.anyLyricPluginOn, engineRunning: engineRunning)"),
+                true, "列表页提示: 按状态文件、有没有来源开着、引擎在不在判")
+    expectEqual(store.contains("自定义歌词来源未开启") || page.contains("自定义歌词来源未开启") || page.contains("switchedOffRow")
+                    || page.contains(#"L10n.t("启用")"#), false, "列表页提示: 没有「未开启」那一条,也没有「启用」按钮")
+    let l10n = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
+    expectEqual(l10n.isEmpty || l10n.contains("自定义歌词来源未开启"), false, "列表页提示: 用不到的那条文案从目录里删掉")
     expectEqual(sourceHas(page, "if store.installed.isEmpty { emptyState } else {"), true, "列表页: 没有来源时照旧是带「添加…」的空状态")
 }
 

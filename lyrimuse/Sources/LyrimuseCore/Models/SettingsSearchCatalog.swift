@@ -754,8 +754,9 @@ public enum SettingsSearchCatalog {
              kw: ["写回", "内嵌歌词", "USLT", "标签", "歌词写入文件"]),
         labs("覆盖其他软件写入的歌词", sub: "替换前先备份原有歌词",
              kw: ["写回", "覆盖", "替换", "内嵌歌词", "备份", "歌词写入文件"]),
-        labs("自定义歌词来源", sub: "通过自行添加的脚本获取歌词",
-             kw: ["插件", "脚本", "歌词源", "自定义来源", "添加来源", "plugin", "JavaScript"]),
+        // 实验室页上是一行入口,搜到了直接落在它进去的那一页。
+        SettingsSearchEntry(destination: .lyricPlugins, titleKey: "自定义歌词来源", subtitleKey: "通过自行添加的脚本获取歌词",
+                            keywords: ["插件", "脚本", "歌词源", "自定义来源", "添加来源", "plugin", "JavaScript"], pathKeys: ["实验室"]),
         SettingsSearchEntry(destination: .lyricPlugins, titleKey: "自动检查更新", subtitleKey: "每天检查一次，发现新版本后由你决定是否更新",
                             keywords: ["插件", "脚本", "自定义来源", "更新", "新版本", "plugin", "update"], pathKeys: ["实验室", "自定义歌词来源"]),
         softwareUpdate("软件更新", kw: ["更新", "Sparkle", "版本", "检查更新", "升级"], group: nil),

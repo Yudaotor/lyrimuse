@@ -629,7 +629,7 @@ private func lyricPluginRemoteWiring() {
     expectEqual(sourceHas(sheet, "try store.install(script: payload.data, validation: validation, fromUpdateCheck: true)"), true,
                 "检查更新: 确认后才替换")
     expectEqual(sourceHas(sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {", in: store),
-                          "guard !fromUpdateCheck else { return }"), true, "检查更新: 更新不动总开关和这个来源的开关")
+                          "guard !fromUpdateCheck else { return }"), true, "检查更新: 更新不动这个来源的开关")
     expectEqual(sourceHas(store, #"if let sourceURL, !sourceURL.isEmpty { args += ["--source-url", sourceURL] }"#), true,
                 "核对: 来源地址交给 plugin-validate")
     expectEqual(sourceHas(store, "pendingSheet = .add(LyricPluginAddRequest(file: plugin.scriptURL, sourceURL: plugin.meta?.sourceURL))"), true,

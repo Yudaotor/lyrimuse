@@ -207,7 +207,7 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		const id = "org.example.launch"
 		pluginFixture{id: id, manifest: map[string]any{"hosts": []any{upstream.URL}, "requery": "self"},
 			body: launchFixtureBody(upstream.URL)}.install(t, configFilePath(pluginsDirName), "")
-		featuresRef().LyricPlugins = lyricPluginSettings{Enabled: true, On: pluginsOn(id)}
+		featuresRef().LyricPlugins = lyricPluginSettings{On: pluginsOn(id)}
 		guard := sharedHostGuard()
 		guard.sourceBudget = lyricSourceBudgetPerHour
 

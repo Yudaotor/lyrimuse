@@ -14,20 +14,20 @@ import (
 	"time"
 )
 
-// 歌词源插件在引擎里的总管:按设置里的开关把装着的插件登记成歌词来源、撤下来。实验总开关(设置的 lyric_plugins.enabled)
-// 关着时它什么都不做:不读插件目录、不找 plugin-host、不碰登记表、不写状态文件。开着时把插件目录过一遍(pluginstore.go),
-// 过了关、开关开着的插件各建一份「来源封装 + 网络出口 + 进程监管 + 落盘的存储」(pluginsource.go、pluginoutbound.go、
+// 歌词源插件在引擎里的总管:按设置里的开关把装着的插件登记成歌词来源、撤下来。没有整套功能的总开关:设置里一个插件
+// 都没开(lyric_plugins.plugins 是空的)时它什么都不做:不读插件目录、不找 plugin-host、不碰登记表、不写状态文件。有开着的
+// 时把插件目录过一遍(pluginstore.go),过了关、开关开着的插件各建一份「来源封装 + 网络出口 + 进程监管 + 落盘的存储」(pluginsource.go、pluginoutbound.go、
 // pluginhostsupervisor.go、pluginstoragefile.go),整组交给 setDynamicLyricProviders;进程到第一次用到时才拉起。之后每隔 pluginRescanInterval
 // 再对一遍:开关变了、插件文件换了、目录里多了少了,就把登记的那一组换成新的,用不上的进程收掉。
 //
 // 常驻进程跑着一个(startLyricPlugins),并把各插件加载没加载、进程怎么样写进给 App 读的状态文件;会问歌词源的一次性
 // 子命令(手动搜索、设置页测试)开头对一遍、结束前收掉自己拉的进程(loadLyricPluginsOnce),不写状态文件。几个引擎进程
-// 各登记各的、各拉各的 plugin-host。见 09 章决策 408。
+// 各登记各的、各拉各的 plugin-host。见 09 章决策 408、498。
 
-// pluginRescanInterval:总开关开着时多久对一遍插件目录。
+// pluginRescanInterval:有开着的插件时多久对一遍插件目录。
 const pluginRescanInterval = 2 * time.Second
 
-// pluginStatusFileName:给 App 读的状态文件,在数据目录下。只在总开关开着、常驻进程在跑时存在。
+// pluginStatusFileName:给 App 读的状态文件,在数据目录下。只在有开着的插件、常驻进程在跑时存在。
 const pluginStatusFileName = clientName + "-lyric-plugins-status.json"
 
 // pluginStatusFile 是状态文件的形状。
@@ -103,11 +103,13 @@ type lyricPluginManager struct {
 	dir, statusPath string
 	policy          pluginHostPolicy
 	kernel          pluginHostKernel
-	// settings / hostPath / launch / register:读开关、找可执行文件、拉起进程、换登记表。写成栏只为单测可换。
+	// settings / hostPath / launch / register / scan:读开关、找可执行文件、拉起进程、换登记表、把插件目录过一遍
+	// (scan 只在有开着的插件时调)。写成栏只为单测可换。
 	settings func() lyricPluginSettings
 	hostPath func() (string, error)
 	launch   func(path string, stderrLine func(string)) (pluginHostHandle, error)
 	register func([]LyricProvider, map[string]dynamicSourceGrant) error
+	scan     func(root string, on map[string]bool, known map[string]*installedPlugin, health *pluginHealthLedger) []*installedPlugin
 	logf     func(format string, args ...any)
 	// dirty:某个插件的进程状态变了,该重写状态文件。
 	dirty chan struct{}
@@ -123,7 +125,7 @@ type lyricPluginManager struct {
 	peerIDs func(ctx context.Context, env RoundEnv, keys []string) map[string]string
 
 	mu sync.Mutex
-	// active:总开关开着、这一层在干活。关着时下面几栏都是空的。
+	// active:有开着的插件、这一层在干活。一个都没开时下面几栏都是空的。
 	active bool
 	// loaded:登记着的插件,键是插件 id;registered:这一层往登记表里放过东西(撤的时候才需要动登记表)。
 	loaded     map[string]*loadedPlugin
@@ -147,6 +149,7 @@ func newLyricPluginManager(dir, statusPath, healthPath string) *lyricPluginManag
 		hostPath: func() (string, error) { return pluginHostExecutablePath() },
 		launch:   launchPluginHost,
 		register: setDynamicLyricProvidersWith,
+		scan:     scanInstalledPlugins,
 		logf:     log.Printf,
 		dirty:    make(chan struct{}, 1),
 		observe:  true,
@@ -164,16 +167,18 @@ func (m *lyricPluginManager) markDirty() {
 	}
 }
 
-// reconcile 把登记着的插件对成设置和插件目录此刻的样子。总开关关着、这一层也没在干活时直接返回。
+// reconcile 把登记着的插件对成设置和插件目录此刻的样子。一个插件都没开时把这一层收干净(本来就没在干活的直接返回),
+// 并把自动停用的记录全丢:各插件的开关都关着,跟扫目录时遇到关着的那一项同一个处理。
 func (m *lyricPluginManager) reconcile() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	settings := m.settings()
-	if !settings.Enabled {
+	if !settings.anyOn() {
 		if m.active {
-			m.logf("lyrics: plugins switched off, unloading %d", len(m.loaded))
+			m.logf("lyrics: no plugin is switched on, unloading %d", len(m.loaded))
 			m.shutDownLocked(true)
 		}
+		m.health.retain(nil)
 		return
 	}
 	if !m.active {
@@ -193,7 +198,7 @@ func (m *lyricPluginManager) reconcile() {
 	}
 	m.hostMissing = false
 	previous := m.known
-	m.scanned = scanInstalledPlugins(m.dir, settings.On, previous, m.health)
+	m.scanned = m.scan(m.dir, settings.On, previous, m.health)
 	m.applyLocked(hostPath, settings.Independent)
 	m.known = make(map[string]*installedPlugin, len(m.scanned))
 	for _, p := range m.scanned {
@@ -366,7 +371,7 @@ func forgetPluginSourceState(source string) (budgetFileRewritten bool) {
 	return budgetFileRewritten
 }
 
-// shutDownLocked 把这一层收干净:登记的插件全撤、进程全收、状态文件删掉。forget 为 true 时(总开关被关)连同各插件
+// shutDownLocked 把这一层收干净:登记的插件全撤、进程全收、状态文件删掉。forget 为 true 时(开着的插件一个不剩)连同各插件
 // 名下的出站状态一起清;引擎自己要退出时不清:额度文件是几个引擎进程共用的。
 func (m *lyricPluginManager) shutDownLocked(forget bool) {
 	if m.registered {
@@ -463,8 +468,8 @@ func (m *lyricPluginManager) isActive() bool {
 	return m.active
 }
 
-// run 是常驻进程里的那个循环:开头对一遍;之后总开关开着时每隔 pluginRescanInterval 对一遍,关着时只等 kick(设置里的
-// 开关变了)。ctx 结束时把这一层收干净再返回。
+// run 是常驻进程里的那个循环:开头对一遍;之后有开着的插件时每隔 pluginRescanInterval 对一遍,一个都没开时只等 kick
+// (设置里的开关变了),不定时醒来。ctx 结束时把这一层收干净再返回。
 func (m *lyricPluginManager) run(ctx context.Context, kick <-chan struct{}) {
 	var ticker *time.Ticker
 	var tick <-chan time.Time
@@ -513,7 +518,7 @@ func kickLyricPlugins() {
 var residentLyricPlugins atomic.Pointer[lyricPluginManager]
 
 // syncLyricPluginsNow:常驻进程里把设置文件和插件目录当场重读、对一遍,返回时刚停用、刚删掉目录的插件已经撤掉登记、
-// 进程已经收掉。按来源清歌词之前调(pluginsourcepurge.go)。没有常驻的总管、总开关关着时什么都不做。
+// 进程已经收掉。按来源清歌词之前调(pluginsourcepurge.go)。没有常驻的总管、一个插件都没开时什么都不做。
 func syncLyricPluginsNow() {
 	m := residentLyricPlugins.Load()
 	if m == nil {

@@ -2619,7 +2619,7 @@
       "title" : "覆盖其他软件写入的歌词"
     },
     {
-      "dest" : "labs",
+      "dest" : "lyricPlugins",
       "path" : [
         "实验室"
       ],

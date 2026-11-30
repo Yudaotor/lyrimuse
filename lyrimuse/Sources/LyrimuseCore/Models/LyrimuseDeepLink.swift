@@ -432,7 +432,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 实验室「自动写入歌曲文件」和它的子开关「覆盖其他软件写入的歌词」,跟实验室页走同两个设置:
         /// `debug/labs-writeback?auto=0|1&overwrite=0|1`,至少带一个。
         case labsWriteback(auto: Bool?, overwrite: Bool?)
-        /// 实验室「自定义歌词来源」总开关,跟实验室页那张卡走同一个设置:`debug/lyric-plugins?enabled=0|1`。
+        /// `debug/lyric-plugins?enabled=0|1`:不做事。自定义歌词来源没有总开关(来源各自的开关就是全部):这一条照样
+        /// 解析(带着它的脚本不会落到「无法识别的链接」),执行时不改任何设置,只记一行此刻有没有开着的来源。
         case lyricPlugins(enabled: Bool)
         /// 自定义歌词来源页读的状态文件换成给定的那份、引擎在不在换成给定值,造各行状态和整条提示:
         /// `debug/lyric-plugins-status?file=<状态文件路径>&engine=0|1`,至少带一个;`?off=1` 交还给真实状态。
@@ -458,7 +459,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lyricPluginIndependent(id: String, on: Bool)
         /// 自定义歌词来源页的「自动检查更新」开关,跟页面上那个开关走同一个设置:`debug/lyric-plugin-auto-update?on=0|1`。
         case lyricPluginAutoUpdate(on: Bool)
-        /// 让一个装着的来源现在走一遍自动检查:`debug/lyric-plugin-auto-check?id=<插件 id>`。两个开关、它自己的开关和
+        /// 让一个装着的来源现在走一遍自动检查:`debug/lyric-plugin-auto-check?id=<插件 id>`。「自动检查更新」、它自己的开关和
         /// 一天一次的闸照样要过,只是不等启动延迟、不管错开;带 `file=<.js 路径>` 时拿这个本机文件当取到的新内容、不联网。
         /// 不认地址参数;查到的结论只记下来,不开面板、不替换脚本。
         case lyricPluginAutoCheck(id: String, file: String?)

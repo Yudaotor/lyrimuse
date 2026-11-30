@@ -250,8 +250,8 @@ type featureFlagsFile struct {
 	NetworkProxy string `json:"network_proxy,omitempty"`
 	// NetworkProxyServer:manual 档的代理服务器,host:port,可带 http:// / socks5:// 前缀(parseProxyServer)。
 	NetworkProxyServer string `json:"network_proxy_server,omitempty"`
-	// LyricPlugins:歌词源插件的实验总开关和各插件的开关,`{"enabled": bool, "plugins": [开着的插件 id…]}`。缺失、
-	// 形状不对 = 关(resolveLyricPlugins)。原文留到那里才解:它写坏了不能连累整份设置解析失败。见 pluginloader.go。
+	// LyricPlugins:各歌词源插件的开关,`{"plugins": [开着的插件 id…], "independent": [独立来源的插件 id…]}`。缺失、
+	// 形状不对 = 一个都没开(resolveLyricPlugins)。原文留到那里才解:它写坏了不能连累整份设置解析失败。见 pluginloader.go。
 	LyricPlugins json.RawMessage `json:"lyric_plugins,omitempty"`
 }
 
@@ -498,29 +498,30 @@ func buildFeatureFlags(f featureFlagsFile) featureFlags {
 
 // lyricPluginSettings 是设置里跟歌词源插件有关的几样。
 type lyricPluginSettings struct {
-	// Enabled:实验总开关。关着时引擎不读插件目录、不登记任何插件来源、不拉 plugin-host。
-	Enabled bool
-	// On:开着的插件 id。装了却不在里面的插件不加载。
+	// On:开着的插件 id。装了却不在里面的插件不加载;一个都没有时引擎不读插件目录、不登记任何插件来源、不拉
+	// plugin-host(anyOn)。没有整套功能的总开关:设置里的 enabled 键不读。
 	On map[string]bool
 	// Independent:用户声明成「独立来源」的插件 id。在里面的登记时算一整家(dynamicSourceGrant),不在的照旧不算。
 	// 只有设置文件能写它:插件的清单、脚本、meta.json 里都没有对应的字段。见 09 章决策 490。
 	Independent map[string]bool
 }
 
+// anyOn:有没有开着的插件。插件这一层干不干活只看它(pluginloader.go reconcile)。
+func (s lyricPluginSettings) anyOn() bool { return len(s.On) > 0 }
+
 // equal:两份设置是不是同一个意思。
 func (s lyricPluginSettings) equal(other lyricPluginSettings) bool {
-	return s.Enabled == other.Enabled && maps.Equal(s.On, other.On) && maps.Equal(s.Independent, other.Independent)
+	return maps.Equal(s.On, other.On) && maps.Equal(s.Independent, other.Independent)
 }
 
-// resolveLyricPlugins 解 lyric_plugins 这一项。键缺失、不是对象、enabled 不是 true 都算总开关关着;plugins、independent
-// 里不是字符串的项丢掉。
+// resolveLyricPlugins 解 lyric_plugins 这一项。键缺失、不是对象都算一个都没开;plugins、independent 里不是字符串的项
+// 丢掉。enabled 键不读:写着 false 而 plugins 里有项的设置文件,那几项照样算开着。
 func resolveLyricPlugins(raw json.RawMessage) lyricPluginSettings {
 	var given struct {
-		Enabled     *bool             `json:"enabled"`
 		Plugins     []json.RawMessage `json:"plugins"`
 		Independent []json.RawMessage `json:"independent"`
 	}
-	if len(raw) == 0 || json.Unmarshal(raw, &given) != nil || given.Enabled == nil || !*given.Enabled {
+	if len(raw) == 0 || json.Unmarshal(raw, &given) != nil {
 		return lyricPluginSettings{}
 	}
 	ids := func(items []json.RawMessage) map[string]bool {
@@ -533,7 +534,10 @@ func resolveLyricPlugins(raw json.RawMessage) lyricPluginSettings {
 		}
 		return set
 	}
-	settings := lyricPluginSettings{Enabled: true, On: ids(given.Plugins)}
+	var settings lyricPluginSettings
+	if on := ids(given.Plugins); len(on) > 0 {
+		settings.On = on
+	}
 	if independent := ids(given.Independent); len(independent) > 0 {
 		settings.Independent = independent
 	}

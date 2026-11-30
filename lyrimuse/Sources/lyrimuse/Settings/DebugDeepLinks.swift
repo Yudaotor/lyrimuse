@@ -297,8 +297,8 @@ enum DebugDeepLinks {
             Task { await features.save() }
             logger.notice("debug labs writeback auto=\(features.lyricsAutoWriteback, privacy: .public) overwrite=\(features.lyricsAutoWritebackOverwrite, privacy: .public)")
         case let .lyricPlugins(enabled):
-            LyricPluginStore.shared.setEnabled(enabled)
-            logger.notice("debug lyric plugins enabled=\(enabled, privacy: .public)")
+            // 不改任何设置:没有总开关可翻,见 `DebugCommand.lyricPlugins`。
+            logger.notice("debug lyric plugins has no master switch, ignored enabled=\(enabled, privacy: .public) any_on=\(FeatureSettingsStore.shared.anyLyricPluginOn, privacy: .public)")
         case let .lyricPluginsStatus(file, engineRunning, off):
             let store = LyricPluginStore.shared
             if off {

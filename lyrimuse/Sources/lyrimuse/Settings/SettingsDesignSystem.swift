@@ -1510,23 +1510,28 @@ extension SettingsRow where Trailing == EmptyView {
 ///
 /// 整行用 `onTapGesture` 而不是包一个 Button:`accessory` 里还可能有自己的按钮(反馈问题那颗邮件图标),
 /// 按钮套按钮时里面那颗点不到;子视图的手势优先,点邮件图标不会连带触发整行。
+///
+/// `accessoryWrapsBelow`:`accessory` 是一句长短不定的文字(摘要)时传 true。标题、副标题各占一行还放得下它,就照常放行尾、
+/// 不截断;放不下就挪到副标题下面、跟文字左对齐,箭头留在行尾。不传时 `accessory` 跟文字对半分宽,长了会被截成省略号。
 struct SettingsLinkRow<Accessory: View>: View {
     let icon: String
     let title: String
     let subtitle: String
     let opensExternally: Bool
     let action: () -> Void
+    var accessoryWrapsBelow = false
     @ViewBuilder var accessory: () -> Accessory
     @State private var hovering = false
 
     var body: some View {
-        SettingsRow(icon: icon, title: title, subtitle: subtitle) {
-            HStack(spacing: 10) {
-                accessory()
-                Image(systemName: opensExternally ? "arrow.up.right" : "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
+        Group {
+            if accessoryWrapsBelow {
+                ViewThatFits(in: .horizontal) {
+                    row(footer: nil, trailing: accessory().fixedSize())
+                    row(footer: AnyView(accessory().padding(.top, 2)), trailing: EmptyView())
+                }
+            } else {
+                row(footer: nil, trailing: accessory())
             }
         }
         .background {
@@ -1541,6 +1546,18 @@ struct SettingsLinkRow<Accessory: View>: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
+    }
+
+    private func row(footer: AnyView?, trailing: some View) -> some View {
+        SettingsRow(icon: icon, title: title, subtitle: subtitle, footer: footer) {
+            HStack(spacing: 10) {
+                trailing
+                Image(systemName: opensExternally ? "arrow.up.right" : "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 

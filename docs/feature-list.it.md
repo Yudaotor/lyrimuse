@@ -31,7 +31,6 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Usa i testi già salvati dal player](#feature-player-local-lyrics) | Impostazioni › Player › Permessi e servizi › Accesso completo al disco |
 | [Preferisci il testo del file del brano](#feature-prefer-local-file-lyrics) | Impostazioni › Testo › Fonte › Preferisci il testo del file del brano |
 | [Scrivere il testo nei file dei brani](#feature-lyrics-writeback) | Impostazioni › Lab › Scrivi automaticamente nei file dei brani |
-| [Fonti dei testi personalizzate](#feature-custom-lyric-sources) | Impostazioni › Lab › Fonti dei testi personalizzate |
 | [Blocca testi scelti a mano](#feature-lock-hand-picked) | Impostazioni › Testo › Fonte › Blocca testi scelti a mano |
 | [Traduci se manca](#feature-machine-translation) | Impostazioni › Testo › Lingua › Traduci se manca |
 | [Dividi le righe lunghe, unisci quelle brevi](#feature-split-join-lines) | Impostazioni › Testo › Timing e a capo › Dividi righe lunghe |
@@ -158,9 +157,8 @@ Durante la riproduzione di un file locale MP3, M4A, FLAC, OGG, Opus, WAV o AIFF,
 
 ### Fonti dei testi personalizzate
 
-Una volta attivato in Lab, puoi aggiungere script JavaScript come fonti dei testi, da un file locale o incollando un URL https, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host e gli ID dei brani che chiede di ricevere vengono mostrati prima dell’aggiunta, e lo script viene usato solo dopo la tua conferma. Oltre ai testi, uno script può fornire un link alla pagina del brano, una copertina e la grafia abituale del nome dell’artista. Le fonti attive possono essere collocate in qualsiasi punto di “Ordine di priorità”, e una fonte che fornisce testi propri può essere contrassegnata come “Fonte indipendente” nel suo pannello dei dettagli (disattivata per impostazione predefinita), così che lei e le altre fonti possano confermarsi a vicenda. Per le fonti con un URL di aggiornamento puoi verificare gli aggiornamenti manualmente. Una fonte che dà errori ripetuti o usa troppa memoria viene disattivata automaticamente, con il motivo indicato. Puoi aggiungerne quanti vuoi e tenerne attivi al massimo 10 contemporaneamente; ognuno può essere disattivato o rimosso in qualsiasi momento.
+In “Fonti dei testi personalizzate”, in Lab, puoi aggiungere script JavaScript come fonti dei testi, da un file locale o incollando un URL https, consultate insieme a quelle integrate. Ogni script gira in un proprio processo limitato e può collegarsi solo agli host che dichiara; questi host e gli ID dei brani che chiede di ricevere vengono mostrati prima dell’aggiunta, e lo script viene usato solo dopo la tua conferma. Oltre ai testi, uno script può fornire un link alla pagina del brano, una copertina e la grafia abituale del nome dell’artista. Le fonti attive possono essere collocate in qualsiasi punto di “Ordine di priorità”, e una fonte che fornisce testi propri può essere contrassegnata come “Fonte indipendente” nel suo pannello dei dettagli (disattivata per impostazione predefinita), così che lei e le altre fonti possano confermarsi a vicenda. Per le fonti con un URL di aggiornamento puoi verificare gli aggiornamenti manualmente. Una fonte che dà errori ripetuti o usa troppa memoria viene disattivata automaticamente, con il motivo indicato. Puoi aggiungerne quanti vuoi e tenerne attivi al massimo 10 contemporaneamente; ognuno può essere disattivato o rimosso in qualsiasi momento.
 
-- Disattivata di default
 - Impostazioni: Lab › Fonti dei testi personalizzate
 - Impostazioni: Lab › Fonti dei testi personalizzate › Verifica aggiornamenti automaticamente
 

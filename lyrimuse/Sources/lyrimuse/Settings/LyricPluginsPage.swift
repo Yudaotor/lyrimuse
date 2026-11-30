@@ -3,7 +3,7 @@ import LyrimuseCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-// 「实验室 › 自定义歌词来源」:实验室页的开关卡、列表页、添加 / 更新面板、详情面板(就地测试)、删除确认。
+// 「实验室 › 自定义歌词来源」:实验室页的入口卡、列表页、添加 / 更新面板、详情面板(就地测试)、删除确认。
 // 数据在 LyricPluginStore;引擎接口见 09 章「歌词源插件」,界面规格见 14 章。
 
 /// 名字后面那枚「自定义」小标:样子同「Beta」小标。歌词管理、搜索面板这些写来源名的地方都跟在插件名字后面。
@@ -24,65 +24,29 @@ func lyricPluginIcon(size: CGFloat = 22) -> some View {
     iconBadge("curlybraces", tint: Color(white: 0.52), top: Color(white: 0.64), size: size, cornerRadius: size * 0.25)
 }
 
-// MARK: - 实验室页的开关卡
+// MARK: - 实验室页的入口卡
 
-/// 实验室总览页上的那张卡:总开关;开着时多一行「来源」,点了进列表页。
+/// 实验室总览页上的那张卡:一行入口,行尾是摘要和「›」(摘要长到一行放不下时挪到副标题下面),整行点了进列表页。
+/// 这里没有开关:整套功能没有总开关,来源各自的开关在列表页。见 14 章决策 274。
 struct LyricPluginsLabsCard: View {
     let openList: () -> Void
-    @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var store = LyricPluginStore.shared
-    @State private var hovering = false
 
     var body: some View {
         SettingsCard {
-            SettingsRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: L10n.t("通过自行添加的脚本获取歌词")) {
-                Toggle(L10n.t("自定义歌词来源"), isOn: Binding(
-                    get: { features.lyricPluginsEnabled },
-                    set: { on in withAnimation(.settingsCardReveal) { store.setEnabled(on) } }
-                ))
-                .labelsHidden()
-            }
-            if features.lyricPluginsEnabled {
-                CardDivider()
-                summaryRow
+            SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: L10n.t("通过自行添加的脚本获取歌词"),
+                            opensExternally: false, action: openList, accessoryWrapsBelow: true) {
+                LyricPluginsSummaryLabel()
             }
         }
         .settingsPolling(every: 3, runsOnAppear: true) { store.refresh() }
-    }
-
-    private var summaryRow: some View {
-        HStack(spacing: 6) {
-            Text(L10n.t("来源"))
-                .font(.system(size: 13))
-            Spacer(minLength: 12)
-            LyricPluginsSummaryLabel()
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
-        }
-        .padding(.leading, SettingsRowMetrics.horizontalPadding + SettingsRowMetrics.iconWidth + SettingsRowMetrics.iconTextSpacing)
-        .padding(.trailing, SettingsRowMetrics.horizontalPadding)
-        .padding(.vertical, 9)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(hovering ? 0.05 : 0))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-        }
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .onTapGesture(perform: openList)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { openList() }
     }
 }
 
 // MARK: - 摘要、「歌词 › 来源」页的加号
 
-/// 自定义歌词来源的一句摘要(`LyricPluginStore.summary`):「尚未添加」「未开启」或「已启用 N 个」,有异常时再跟橙色的「N 个异常」。
-/// 实验室卡「来源」行画的就是它,别另写一份。
+/// 自定义歌词来源的一句摘要(`LyricPluginStore.summary`):「尚未添加」或「已启用 N 个」,有异常时再跟橙色的「N 个异常」。
+/// 实验室那一行入口的行尾画的就是它,别另写一份。
 struct LyricPluginsSummaryLabel: View {
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var store = LyricPluginStore.shared
@@ -92,8 +56,6 @@ struct LyricPluginsSummaryLabel: View {
             switch store.summary {
             case .noneAdded:
                 Text(L10n.t("尚未添加")).foregroundStyle(.secondary)
-            case .off:
-                Text(L10n.t("未开启")).foregroundStyle(.secondary)
             case .inUse(let inUse, let problems):
                 HStack(spacing: 0) {
                     Text(String(format: L10n.plural("已启用 %@ 个", count: inUse), inUse.formatted()))
@@ -119,7 +81,7 @@ struct LyricPluginsSummaryLabel: View {
 }
 
 /// 「歌词 › 来源」来源网格的最后一格:一个加号,点了进自定义歌词来源列表页,来源的列表和添加都在那一页。
-/// 总开关关着也在、也进得去。底是虚线框:开着的来源格是玻璃、关着的是细实线,加号别画成其中任何一种,读着会像又一个来源。
+/// 底是虚线框:开着的来源格是玻璃、关着的是细实线,加号别画成其中任何一种,读着会像又一个来源。
 /// 悬停说明走 `hoverNote`,别再挂 `.help`(同来源格)。见 14 章决策 261、14 章决策 268。
 struct LyricPluginsAddTile: View {
     @State private var hovering = false
@@ -245,40 +207,19 @@ struct LyricPluginsPage: View {
         .disabled(!store.canAdd)
     }
 
-    @ViewBuilder private func bannerRow(_ banner: LyricPluginBanner) -> some View {
-        if banner == .switchedOff {
-            switchedOffRow(banner)
-        } else {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.orange)
-                Text(banner.text)
-                    .font(.system(size: 12))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-            .padding(.vertical, 9)
-            .background(Color.orange.opacity(0.08))
-        }
-    }
-
-    /// 总开关关着而装着来源时的那一条:不是故障,不用橙色;「启用」打开的就是实验室卡上那个总开关。
-    private func switchedOffRow(_ banner: LyricPluginBanner) -> some View {
-        HStack(spacing: 8) {
+    private func bannerRow(_ banner: LyricPluginBanner) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 11))
+                .foregroundStyle(.orange)
             Text(banner.text)
                 .font(.system(size: 12))
-                .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
-            Button(L10n.t("启用")) { withAnimation(.settingsCardReveal) { store.setEnabled(true) } }
-                .controlSize(.small)
-                .settingsGlassButtons()
-                .buttonBorderShape(.capsule)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, 9)
+        .background(Color.orange.opacity(0.08))
     }
 
     private var emptyState: some View {

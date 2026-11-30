@@ -58,7 +58,7 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
 **4. Make it yours.** Open `self-hosted.js` and change two things: the entry in `"hosts"`, and `"id"` / `"name"`. The server address and the access token aren't in the file. The template declares them as [settings](#settings), and you fill them in after adding the source.
 
-**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`), the Settings it declares, whether it wants a Folder, and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**. Then click the source in the list and fill in its settings.
+**5. Add it to Lyrimuse.** Open Settings › Labs and click **Custom Lyrics Sources**. On the page that opens, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`), the Settings it declares, whether it wants a Folder, and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**. Then click the source in the list and fill in its settings.
 
 A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation. The download is a single request with no cookies, the file can be up to 512 KB, and a redirect is followed only when it stays on the same host.
 
@@ -872,7 +872,7 @@ module.exports = {
 
 ## Experimental status
 
-- The feature is in Labs and off by default. The interface in this guide is version `0.1`.
+- The feature is in Labs, and nothing runs until you add a source. The interface in this guide is version `0.1`.
 - A script must declare `"apiVersion": "0.1"` exactly. When the interface changes, the version changes with it, and scripts written for an older version stop loading until they're updated. They aren't deleted, and the lyrics they found stay.
 - Changes are listed here.
 

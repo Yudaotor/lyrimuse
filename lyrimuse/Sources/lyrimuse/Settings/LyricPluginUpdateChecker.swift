@@ -48,11 +48,10 @@ final class LyricPluginUpdateChecker {
     /// 看一眼此刻该不该查、该查哪一个;该查就查这一个。
     func tick(now: Date = Date()) async {
         let store = LyricPluginStore.shared
-        let enabled = FeatureSettingsStore.shared.lyricPluginsEnabled
-        // 两个开关有一个关着就连来源目录都不读。
-        guard !running, store.autoUpdateCheck, enabled else { return }
+        // 「自动检查更新」关着、或者设置里一个来源都没开:连来源目录都不读。
+        guard !running, store.autoUpdateCheck, FeatureSettingsStore.shared.anyLyricPluginOn else { return }
         store.refresh()
-        guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck, masterEnabled: enabled,
+        guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck,
                                                       launchedAt: launchedAt, lastRunAt: lastRunAt,
                                                       launchDelay: debugSpacing == nil ? LyricPluginUpdateSchedule.launchDelay : 0,
                                                       spacing: LyricPluginUpdateSchedule.timerSpacing(period)) else { return }
@@ -60,15 +59,14 @@ final class LyricPluginUpdateChecker {
         await check(id, feed: nil)
     }
 
-    /// 调试深链(`debug/lyric-plugin-auto-check`):让一个来源现在走一遍自动检查。两个开关、它自己的开关和一天一次的闸
+    /// 调试深链(`debug/lyric-plugin-auto-check`):让一个来源现在走一遍自动检查。「自动检查更新」、它自己的开关和一天一次的闸
     /// 照样要过,只是不等启动延迟、不管跟上一个隔了多久。`feed` 是代替下载的本机文件。返回查没查。
     @discardableResult
     func checkNow(_ id: String, feed: URL?, now: Date = Date()) async -> Bool {
         let store = LyricPluginStore.shared
         store.refresh()
         guard !running, let source = store.updateSources.first(where: { $0.id == id }),
-              LyricPluginUpdateSchedule.isDue(source, now: now, autoCheck: store.autoUpdateCheck,
-                                              masterEnabled: FeatureSettingsStore.shared.lyricPluginsEnabled) else { return false }
+              LyricPluginUpdateSchedule.isDue(source, now: now, autoCheck: store.autoUpdateCheck) else { return false }
         await check(id, feed: feed)
         return true
     }

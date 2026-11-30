@@ -19,9 +19,9 @@ import (
 //   - 哪些任务算出错由两段式适配器交来的结论定(pluginTaskFault);内存超限另有进程这一头的死因(pluginEndIsMemory)。
 //   - 记录存进 pluginHealthFileName,常驻引擎和手动搜索的子进程读写同一份,重启也记得;每次改动都在文件锁里读盘上
 //     那份、改完写回,读之前看到文件变了就重读。path 为空时只记在内存里(单测、不计数的子命令)。
-//   - 恢复只有三条路,都是用户动的手:它的开关关掉(forget)、脚本或 meta.json 的内容换了(heldBack 看指纹)、目录删了
-//     (retain;App 移除来源时另由 forgetPluginHealthRecord 当场丢)。恢复时计数一并清零。App 升级、引擎重启、实验
-//     总开关关了再开都不恢复。
+//   - 恢复只有三条路,都是用户动的手:它的开关关掉(forget;开着的一个不剩时总管不扫目录,由 reconcile 把记录全丢)、
+//     脚本或 meta.json 的内容换了(heldBack 看指纹)、目录删了(retain;App 移除来源时另由 forgetPluginHealthRecord
+//     当场丢)。恢复时计数一并清零。App 升级、引擎重启都不恢复。
 //
 // 见 09 章决策 482。
 
@@ -363,7 +363,7 @@ func (l *pluginHealthLedger) retain(ids []string) {
 }
 
 // forgetPluginHealthRecord 丢掉 source(`plugin:<id>`)这个来源在记录文件里的那一份,返回原来有没有。App 移除来源时
-// 调:常驻的总管扫目录时也会丢(retain),但实验总开关关着、或者只有一次性子命令在跑时没有人扫。
+// 调:常驻的总管扫目录时也会丢(retain),但只有一次性子命令在跑时没有人扫。
 func forgetPluginHealthRecord(source string) bool {
 	id, ok := strings.CutPrefix(source, pluginSourcePrefix)
 	path := pluginHealthFilePath()

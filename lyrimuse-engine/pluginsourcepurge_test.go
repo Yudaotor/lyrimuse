@@ -436,23 +436,23 @@ func TestPurgePluginSourceWaitsForTheSourceToBeUnloaded(t *testing.T) {
 	})
 }
 
-// 总开关关着时这两个 op 不叫醒插件这一层:不读开关之外的东西、不找 plugin-host、不碰登记表。
+// 一个插件都没开时这两个 op 不叫醒插件这一层:不读开关之外的东西、不找 plugin-host、不碰登记表。
 func TestPurgePluginSourceLeavesSwitchedOffPluginsAlone(t *testing.T) {
 	const key = "A|Plugin Song|Album"
 	setUpPluginSourcePurge(t, map[string]enrichEntry{key: {Lyrics: bt(purgeLRC), LyricsSource: purgeSource, TS: 1}})
 	synctest.Test(t, func(t *testing.T) {
 		mp := newManagedPlugins(t, sourceScript{})
 		pluginFixture{id: "com.example.lyrics"}.install(t, mp.root, "")
-		mp.settings.Store(&lyricPluginSettings{Enabled: false, On: pluginsOn("com.example.lyrics")})
+		mp.settings.Store(&lyricPluginSettings{})
 		residentLyricPlugins.Store(mp.manager)
 		defer residentLyricPlugins.Store(nil)
 		before := lyricRegistryCurrent.Load()
 		if res := purgeEdit("purge_plugin_source", purgeSource); !res.OK || res.Changed != 1 {
-			t.Fatalf("总开关关着照样能清:%+v", res)
+			t.Fatalf("一个都没开照样能清:%+v", res)
 		}
 		if lyricRegistryCurrent.Load() != before || mp.registers.Load() != 0 || mp.hostAsked.Load() != 0 || mp.hosts.launched() != 0 ||
 			mp.status() != nil || len(mp.logs()) != 0 || mp.manager.isActive() {
-			t.Errorf("总开关关着时不该动插件这一层:找了 %d 次 plugin-host,日志 %v", mp.hostAsked.Load(), mp.logs())
+			t.Errorf("一个都没开时不该动插件这一层:找了 %d 次 plugin-host,日志 %v", mp.hostAsked.Load(), mp.logs())
 		}
 	})
 }
@@ -570,7 +570,7 @@ func TestReloadFeaturesNowSkipsTheThrottle(t *testing.T) {
 		t.Fatal("用例前提:节流窗口里读到的还是旧开关")
 	}
 	reloadFeaturesNow()
-	if features().LyricPlugins.On["com.example.lyrics"] || !features().LyricPlugins.Enabled {
+	if features().LyricPlugins.On["com.example.lyrics"] || features().LyricPlugins.anyOn() {
 		t.Errorf("当场重读之后该是新的开关:%+v", features().LyricPlugins)
 	}
 }

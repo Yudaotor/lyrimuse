@@ -31,7 +31,6 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Dùng lời mà trình phát đã lưu sẵn](#feature-player-local-lyrics) | Cài đặt › Trình phát › Quyền & dịch vụ › Quyền truy cập đầy đủ vào ổ đĩa |
 | [Ưu tiên lời trong tệp bài hát](#feature-prefer-local-file-lyrics) | Cài đặt › Lời bài hát › Nguồn › Ưu tiên lời trong tệp bài hát |
 | [Ghi lời vào tệp bài hát](#feature-lyrics-writeback) | Cài đặt › Thử nghiệm › Tự động ghi vào tệp bài hát |
-| [Nguồn lời bài hát tùy chỉnh](#feature-custom-lyric-sources) | Cài đặt › Thử nghiệm › Nguồn lời bài hát tùy chỉnh |
 | [Khóa lời đã chọn thủ công](#feature-lock-hand-picked) | Cài đặt › Lời bài hát › Nguồn › Khóa lời đã chọn thủ công |
 | [Tự dịch khi không có bản dịch](#feature-machine-translation) | Cài đặt › Lời bài hát › Ngôn ngữ › Tự dịch khi không có bản dịch |
 | [Tách dòng dài, gộp dòng ngắn](#feature-split-join-lines) | Cài đặt › Lời bài hát › Thời gian & ngắt câu › Tách dòng dài |
@@ -158,9 +157,8 @@ Khi đang phát tệp MP3, M4A, FLAC, OGG, Opus, WAV hoặc AIFF cục bộ, men
 
 ### Nguồn lời bài hát tùy chỉnh
 
-Sau khi bật trong Thử nghiệm, bạn có thể thêm tập lệnh JavaScript làm nguồn lời bài hát, từ tệp trên máy hoặc bằng cách dán URL https, được tìm cùng các nguồn tích hợp. Mỗi tập lệnh chạy trong một tiến trình riêng bị giới hạn và chỉ kết nối được tới các máy chủ nó khai báo; các máy chủ này và các ID bài hát mà nó muốn nhận được liệt kê trước khi thêm, và chỉ được dùng sau khi bạn xác nhận. Ngoài lời bài hát, tập lệnh còn có thể cung cấp liên kết đến trang của bài hát, ảnh bìa và cách viết thông dụng của tên nghệ sĩ. Bạn có thể đặt các nguồn đang bật ở bất kỳ vị trí nào trong “Theo thứ tự ưu tiên”, và với nguồn tự cung cấp lời, bạn có thể bật “Nguồn độc lập” trong bảng chi tiết (mặc định tắt) để nguồn này và các nguồn khác xác nhận lẫn nhau. Với nguồn có URL cập nhật, bạn có thể kiểm tra bản cập nhật thủ công. Nguồn bị lỗi liên tiếp hoặc dùng quá nhiều bộ nhớ sẽ tự động tắt, kèm lý do. Số lượng thêm vào không giới hạn, bật tối đa 10 nguồn cùng lúc; mỗi nguồn có thể tắt hoặc xóa bất cứ lúc nào.
+Trong “Nguồn lời bài hát tùy chỉnh” ở Thử nghiệm, bạn có thể thêm tập lệnh JavaScript làm nguồn lời bài hát, từ tệp trên máy hoặc bằng cách dán URL https, được tìm cùng các nguồn tích hợp. Mỗi tập lệnh chạy trong một tiến trình riêng bị giới hạn và chỉ kết nối được tới các máy chủ nó khai báo; các máy chủ này và các ID bài hát mà nó muốn nhận được liệt kê trước khi thêm, và chỉ được dùng sau khi bạn xác nhận. Ngoài lời bài hát, tập lệnh còn có thể cung cấp liên kết đến trang của bài hát, ảnh bìa và cách viết thông dụng của tên nghệ sĩ. Bạn có thể đặt các nguồn đang bật ở bất kỳ vị trí nào trong “Theo thứ tự ưu tiên”, và với nguồn tự cung cấp lời, bạn có thể bật “Nguồn độc lập” trong bảng chi tiết (mặc định tắt) để nguồn này và các nguồn khác xác nhận lẫn nhau. Với nguồn có URL cập nhật, bạn có thể kiểm tra bản cập nhật thủ công. Nguồn bị lỗi liên tiếp hoặc dùng quá nhiều bộ nhớ sẽ tự động tắt, kèm lý do. Số lượng thêm vào không giới hạn, bật tối đa 10 nguồn cùng lúc; mỗi nguồn có thể tắt hoặc xóa bất cứ lúc nào.
 
-- Tắt theo mặc định
 - Cài đặt: Thử nghiệm › Nguồn lời bài hát tùy chỉnh
 - Cài đặt: Thử nghiệm › Nguồn lời bài hát tùy chỉnh › Tự động kiểm tra bản cập nhật
 

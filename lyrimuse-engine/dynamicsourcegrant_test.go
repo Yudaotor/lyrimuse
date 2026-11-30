@@ -83,22 +83,22 @@ func TestArchivedPluginSourceVouchesOnlyWhileIndependent(t *testing.T) {
 	}
 }
 
-// 设置里的 independent:只认字符串的项;总开关关着时整份是零值。
+// 设置里的 independent:只认字符串的项;跟开没开是两个名单,enabled 键不读。
 func TestResolveLyricPluginsIndependent(t *testing.T) {
-	got := resolveLyricPlugins([]byte(`{"enabled":true,"plugins":["a.b","c.d"],"independent":["c.d",7,"",null,"x.y"]}`))
-	if !got.Enabled || !maps.Equal(got.On, pluginsOn("a.b", "c.d")) || !maps.Equal(got.Independent, pluginsOn("c.d", "x.y")) {
+	got := resolveLyricPlugins([]byte(`{"plugins":["a.b","c.d"],"independent":["c.d",7,"",null,"x.y"]}`))
+	if !maps.Equal(got.On, pluginsOn("a.b", "c.d")) || !maps.Equal(got.Independent, pluginsOn("c.d", "x.y")) {
 		t.Errorf("得到 %+v", got)
 	}
-	for _, raw := range []string{`{"enabled":true,"plugins":["a.b"]}`, `{"enabled":true,"independent":[]}`, `{"enabled":true,"independent":[7,""]}`} {
-		if got := resolveLyricPlugins([]byte(raw)); !got.Enabled || got.Independent != nil {
+	for _, raw := range []string{`{"plugins":["a.b"]}`, `{"independent":[]}`, `{"independent":[7,""]}`} {
+		if got := resolveLyricPlugins([]byte(raw)); got.Independent != nil {
 			t.Errorf("%s:independent 该是空的,得到 %+v", raw, got)
 		}
 	}
-	if got := resolveLyricPlugins([]byte(`{"enabled":false,"independent":["a.b"]}`)); got.Enabled || got.Independent != nil {
-		t.Errorf("总开关关着整份是零值,得到 %+v", got)
+	if got := resolveLyricPlugins([]byte(`{"enabled":false,"independent":["a.b"]}`)); got.anyOn() || !maps.Equal(got.Independent, pluginsOn("a.b")) {
+		t.Errorf("声明照读、开着的名单是空的,得到 %+v", got)
 	}
-	a := lyricPluginSettings{Enabled: true, On: pluginsOn("a.b"), Independent: pluginsOn("a.b")}
-	b := lyricPluginSettings{Enabled: true, On: pluginsOn("a.b")}
+	a := lyricPluginSettings{On: pluginsOn("a.b"), Independent: pluginsOn("a.b")}
+	b := lyricPluginSettings{On: pluginsOn("a.b")}
 	if a.equal(b) || !a.equal(a) {
 		t.Error("independent 不一样的两份设置不算同一个意思(变了要踢一下总管)")
 	}
@@ -127,7 +127,7 @@ func TestLyricPluginsRegisterIndependentFromSettings(t *testing.T) {
 		}
 		loaded, registers := mp.manager.loaded[own], mp.registers.Load()
 
-		mp.settings.Store(&lyricPluginSettings{Enabled: true, On: pluginsOn(own, claims), Independent: pluginsOn(own, "org.example.off", "org.example.gone")})
+		mp.settings.Store(&lyricPluginSettings{On: pluginsOn(own, claims), Independent: pluginsOn(own, "org.example.off", "org.example.gone")})
 		mp.manager.reconcile()
 		if weight(own) != consensusWeightFull || weight(claims) != consensusWeightNone {
 			t.Errorf("设置里声明了的算一整家,别的不动,得到 own=%v claims=%v", weight(own), weight(claims))

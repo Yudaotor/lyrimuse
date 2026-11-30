@@ -31,7 +31,6 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Use the lyrics your player already saved](#feature-player-local-lyrics) | Settings › Player › Permissions & Services › Full Disk Access |
 | [Prefer lyrics from the song file](#feature-prefer-local-file-lyrics) | Settings › Lyrics › Source › Prefer Lyrics from the Song File |
 | [Write lyrics into song files](#feature-lyrics-writeback) | Settings › Labs › Write to Song Files Automatically |
-| [Custom lyrics sources](#feature-custom-lyric-sources) | Settings › Labs › Custom Lyrics Sources |
 | [Lock hand-picked lyrics](#feature-lock-hand-picked) | Settings › Lyrics › Source › Lock Hand-Picked Lyrics |
 | [Translate when none is provided](#feature-machine-translation) | Settings › Lyrics › Language › Translate When None Is Provided |
 | [Split long lines, join short ones](#feature-split-join-lines) | Settings › Lyrics › Timing & Breaks › Split Long Lines |
@@ -158,9 +157,8 @@ While a local MP3, M4A, FLAC, OGG, Opus, WAV or AIFF file is playing, Lyrics Man
 
 ### Custom lyrics sources
 
-Once turned on in Labs, you can add JavaScript scripts as lyrics sources, from a local file or by pasting an https URL, and they are searched alongside the built-in ones. Each script runs in its own restricted process and can only connect to the hosts it declares; those hosts, and any track IDs it asks to receive, are listed before you add it, and it is only used after you confirm. Besides lyrics, a script can provide a link to the song's page, a cover and the usual spelling of the artist's name. Sources that are turned on can be placed anywhere in the Priority Order list, and a source that provides its own lyrics can be marked as an Independent Source in its detail panel (off by default) so that it and the other sources can confirm each other. A source that has an update URL can be checked for updates manually. A source that keeps failing or uses too much memory is turned off automatically, with the reason shown. Any number can be added and up to 10 turned on at once; each can be turned off or removed at any time.
+Under Custom Lyrics Sources in Labs, you can add JavaScript scripts as lyrics sources, from a local file or by pasting an https URL, and they are searched alongside the built-in ones. Each script runs in its own restricted process and can only connect to the hosts it declares; those hosts, and any track IDs it asks to receive, are listed before you add it, and it is only used after you confirm. Besides lyrics, a script can provide a link to the song's page, a cover and the usual spelling of the artist's name. Sources that are turned on can be placed anywhere in the Priority Order list, and a source that provides its own lyrics can be marked as an Independent Source in its detail panel (off by default) so that it and the other sources can confirm each other. A source that has an update URL can be checked for updates manually. A source that keeps failing or uses too much memory is turned off automatically, with the reason shown. Any number can be added and up to 10 turned on at once; each can be turned off or removed at any time.
 
-- Off by default
 - Settings: Labs › Custom Lyrics Sources
 - Settings: Labs › Custom Lyrics Sources › Check for Updates Automatically
 

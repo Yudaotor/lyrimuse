@@ -482,8 +482,16 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/labs-writeback?overwrite=on"),
                     .debug(.labsWriteback(auto: nil, overwrite: true)), "debug: 只设覆盖子开关")
         expectEqual(link("lyrimuse://debug/labs-writeback?auto=maybe"), nil, "debug: 实验室写回开关什么都没认出来不认")
-        expectEqual(link("lyrimuse://debug/lyric-plugins?enabled=1"), .debug(.lyricPlugins(enabled: true)), "debug: 自定义歌词来源总开关")
-        expectEqual(link("lyrimuse://debug/lyric-plugins"), nil, "debug: 自定义歌词来源总开关不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugins?enabled=1"), .debug(.lyricPlugins(enabled: true)), "debug: 以前翻总开关的那条照样解析")
+        expectEqual(link("lyrimuse://debug/lyric-plugins?enabled=0"), .debug(.lyricPlugins(enabled: false)), "debug: 以前翻总开关的那条带 0 也解析")
+        expectEqual(link("lyrimuse://debug/lyric-plugins"), nil, "debug: 以前翻总开关的那条不带值不认")
+        let pluginsNoOp = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
+        let pluginsHandler = pluginsNoOp.components(separatedBy: "case let .lyricPlugins(enabled):").dropFirst().first?
+            .components(separatedBy: "case let .lyricPluginsStatus").first ?? "lyricPlugins = "
+        expectEqual(pluginsHandler.contains("logger.notice(") && !pluginsHandler.contains("lyricPlugins = ") && !pluginsHandler.contains(".save()")
+                        && !pluginsHandler.contains("LyricPluginStore"), true,
+                    "debug: 以前翻总开关的那条执行时只记一行日志,不改设置")
         expectEqual(link("lyrimuse://debug/lyric-plugins-status?file=/tmp/s.json&engine=0"),
                     .debug(.lyricPluginsStatus(file: "/tmp/s.json", engineRunning: false, off: false)), "debug: 自定义来源状态换成给定文件、引擎不在")
         expectEqual(link("lyrimuse://debug/lyric-plugins-status?off=1&file=/tmp/s.json"),

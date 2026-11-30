@@ -937,7 +937,8 @@ func TestLyricPluginIsAutoDisabledAfterRepeatedErrors(t *testing.T) {
 	}
 }
 
-// 内容换了(检查更新装了新脚本、重新确认、App 写了恢复标记)就恢复;总开关关了再开不恢复。
+// 内容换了(检查更新装了新脚本、重新确认、App 写了恢复标记)就恢复;它的开关关了再开也恢复,只开着它一个、关掉之后
+// 总管不再扫目录时一样。
 func TestLyricPluginAutoDisableFollowsTheInstalledFiles(t *testing.T) {
 	const id, source = "com.example.flaky", "plugin:com.example.flaky"
 	clock := newHealthClock()
@@ -958,13 +959,17 @@ func TestLyricPluginAutoDisableFollowsTheInstalledFiles(t *testing.T) {
 	mp.manager.reconcile()
 	disable()
 
-	mp.settings.Store(&lyricPluginSettings{Enabled: false, On: pluginsOn(id)})
+	mp.settings.Store(&lyricPluginSettings{})
 	mp.manager.reconcile()
+	if mp.manager.isActive() || mp.manager.health.peek(id) != nil {
+		t.Fatalf("唯一开着的那个关掉:总管收摊,它的记录丢掉:%+v", mp.manager.health.peek(id))
+	}
 	mp.switchOn(id)
 	mp.manager.reconcile()
-	if mp.entry(id).Reason != pluginNotLoadedAutoDisabled {
-		t.Fatalf("实验总开关关了再开不恢复:%+v", mp.entry(id))
+	if mp.entry(id).State != "loaded" {
+		t.Fatalf("开关关了再开:恢复:%+v", mp.entry(id))
 	}
+	disable()
 
 	// meta.json 多了一项(App 在用户再打开开关时写的 resumedAt):指纹变了,恢复。
 	pluginFixture{id: id, meta: map[string]any{"resumedAt": "2026-11-27T12:00:00Z"}}.install(t, mp.root, "")
@@ -1167,7 +1172,9 @@ func TestPluginHealthWiring(t *testing.T) {
 		`newLyricPluginManager(configFilePath(pluginsDirName), "", pluginHealthFilePath())`,
 		"m.health.onDisabled = kickLyricPlugins",
 		"m.observe = observe",
-		"scanInstalledPlugins(m.dir, settings.On, previous, m.health)",
+		"m.scan(m.dir, settings.On, previous, m.health)",
+		"scan: scanInstalledPlugins,",
+		"m.health.retain(nil)",
 	} {
 		if countCode(loader, want) != 1 {
 			t.Errorf("pluginloader.go 该有且只有一处:%s", want)
@@ -1363,7 +1370,7 @@ func TestPluginDayQuotaIsPersistedAndShared(t *testing.T) {
 }
 
 // App 移除来源时(勾没勾「同时清除」都一样)它自动停用的记录当场丢掉;勾了的那一路另把每日额度文件里它那一份删掉。
-// 别的来源的记录不动。实验总开关关着、没有常驻的总管在扫目录时也是这样。
+// 别的来源的记录不动。一个插件都没开、没有常驻的总管在扫目录时也是这样。
 func TestRemovingAPluginSourceDropsItsHealthAndDayQuotaRecords(t *testing.T) {
 	for _, op := range []string{"purge_plugin_source", "forget_plugin_source"} {
 		t.Run(op, func(t *testing.T) {

@@ -221,22 +221,22 @@ public enum LyricPluginUpdateSchedule {
         }
     }
 
-    /// 这个来源此刻该不该自动查:「自动检查更新」和自定义歌词来源的总开关都开着,它自己开着、有更新地址,而且离上一次
-    /// 动手去查已满 `interval`。记着的时刻比现在还晚(系统时钟往回拨过)时当作没查过。
-    public static func isDue(_ source: Source, now: Date, autoCheck: Bool, masterEnabled: Bool) -> Bool {
-        guard autoCheck, masterEnabled, source.isOn, source.address != nil else { return false }
+    /// 这个来源此刻该不该自动查:「自动检查更新」开着,它自己开着、有更新地址,而且离上一次动手去查已满 `interval`。
+    /// 记着的时刻比现在还晚(系统时钟往回拨过)时当作没查过。
+    public static func isDue(_ source: Source, now: Date, autoCheck: Bool) -> Bool {
+        guard autoCheck, source.isOn, source.address != nil else { return false }
         guard let last = source.attemptedAt, last <= now else { return true }
         return now.timeIntervalSince(last) >= interval
     }
 
     /// 此刻该查的那一个:该查的里面最久没查的(没查过的最先,同样久按 id)。还在启动后的 `launchDelay` 里、离上一个
     /// 自动检查不到 `spacing`、没有该查的,都返回 nil。
-    public static func next(_ sources: [Source], now: Date, autoCheck: Bool, masterEnabled: Bool,
+    public static func next(_ sources: [Source], now: Date, autoCheck: Bool,
                             launchedAt: Date, lastRunAt: Date?, launchDelay: TimeInterval = Self.launchDelay,
                             spacing: TimeInterval = Self.spacing) -> String? {
         guard now.timeIntervalSince(launchedAt) >= launchDelay else { return nil }
         if let lastRunAt, lastRunAt <= now, now.timeIntervalSince(lastRunAt) < spacing { return nil }
-        let due = sources.filter { isDue($0, now: now, autoCheck: autoCheck, masterEnabled: masterEnabled) }
+        let due = sources.filter { isDue($0, now: now, autoCheck: autoCheck) }
         return due.min { a, b in
             let ta = a.attemptedAt.map { $0 <= now ? $0 : .distantPast } ?? .distantPast
             let tb = b.attemptedAt.map { $0 <= now ? $0 : .distantPast } ?? .distantPast

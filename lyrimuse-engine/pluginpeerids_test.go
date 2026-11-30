@@ -460,7 +460,7 @@ func TestPeerIDsAreWiredOnlyIntoTheResidentManager(t *testing.T) {
 	pluginFixture{id: "com.example.wider", manifest: map[string]any{"peerIds": []any{"netease", "qqMusic"}},
 		meta: map[string]any{"peerIds": []any{"netease"}}}.install(t, filepath.Join(dir, pluginsDirName), "")
 	setFeatureForTest(t, func(f *featureFlags) {
-		f.LyricPlugins = lyricPluginSettings{Enabled: true, On: pluginsOn("com.example.peers", "com.example.wider")}
+		f.LyricPlugins = lyricPluginSettings{On: pluginsOn("com.example.peers", "com.example.wider")}
 	})
 	wired := func() bool {
 		t.Helper()

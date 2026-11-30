@@ -42,12 +42,12 @@ private func lyricPluginAutoUpdateSetting() {
         expectEqual(autoUpdateSetting(#"{"auto_update_check":\#(odd)}"#).autoUpdateCheck, true, "自动检查开关: 不是布尔的写法(\(odd))按默认开")
     }
 
-    var setting = autoUpdateSetting(#"{"enabled":true,"future":{"x":1},"independent":["com.example.a"],"plugins":["com.example.a"]}"#)
+    var setting = autoUpdateSetting(#"{"future":{"x":1},"independent":["com.example.a"],"plugins":["com.example.a"]}"#)
     let before = autoUpdateJSON(setting)
     setting.autoUpdateCheck = false
-    expectEqual(autoUpdateJSON(setting), #"{"auto_update_check":false,"enabled":true,"future":{"x":1},"independent":["com.example.a"],"plugins":["com.example.a"]}"#,
+    expectEqual(autoUpdateJSON(setting), #"{"auto_update_check":false,"future":{"x":1},"independent":["com.example.a"],"plugins":["com.example.a"]}"#,
                 "自动检查开关: 关掉只多写这一个键,别的子键原样")
-    expectEqual(setting.enabled && setting.isOn("com.example.a") && setting.isIndependent("com.example.a"), true, "自动检查开关: 不动总开关、名单和独立来源")
+    expectEqual(setting.isOn("com.example.a") && setting.isIndependent("com.example.a"), true, "自动检查开关: 不动名单和独立来源")
     setting.autoUpdateCheck = true
     expectEqual(autoUpdateJSON(setting), before, "自动检查开关: 再打开就把这个键去掉,跟没碰过一样")
     setting.autoUpdateCheck = true
@@ -57,10 +57,13 @@ private func lyricPluginAutoUpdateSetting() {
     expectEqual(bare.isEmpty, true, "自动检查开关: 什么都没有的设置是空的")
     bare.autoUpdateCheck = false
     expectEqual(autoUpdateJSON(bare), #"{"auto_update_check":false}"#, "自动检查开关: 没用过自定义歌词来源时关掉也记得住")
-    expectEqual(bare.isEmpty || bare.enabled, false, "自动检查开关: 只有这一个键时总开关仍是关")
+    expectEqual(bare.isEmpty || bare.anyOn, false, "自动检查开关: 只有这一个键时没有来源开着")
     bare.autoUpdateCheck = true
     expectEqual(bare.isEmpty, true, "自动检查开关: 改回默认后一个子键都不剩")
-    expectEqual(autoUpdateSetting(#"{"enabled":false}"#).isEmpty, false, "自动检查开关: 还有别的子键时不算空")
+    expectEqual(autoUpdateSetting(#"{"plugins":[]}"#).isEmpty, false, "自动检查开关: 还有别的子键时不算空")
+    var leftover = autoUpdateSetting(#"{"enabled":true,"auto_update_check":false}"#)
+    leftover.autoUpdateCheck = true
+    expectEqual(leftover.isEmpty, true, "自动检查开关: 改回默认时旧的 enabled 键一并去掉,不剩子键")
     expectEqual(autoUpdateSetting(#""junk""#).isEmpty, false, "自动检查开关: 不是对象的写法不算空(原样留着)")
 
     // 引擎不读这个键:它是 App 自己的开关。
@@ -87,8 +90,8 @@ private func autoUpdateSource(_ id: String = "com.example.a", on: Bool = true, a
 
 private func lyricPluginAutoUpdateDue() {
     typealias Schedule = LyricPluginUpdateSchedule
-    func due(_ source: Source, auto: Bool = true, master: Bool = true) -> Bool {
-        Schedule.isDue(source, now: autoUpdateNow, autoCheck: auto, masterEnabled: master)
+    func due(_ source: Source, auto: Bool = true) -> Bool {
+        Schedule.isDue(source, now: autoUpdateNow, autoCheck: auto)
     }
     expectEqual(Schedule.interval, 24 * 60 * 60, "一天一次: 间隔是 24 小时")
     expectEqual(due(autoUpdateSource()), true, "一天一次: 没查过的该查")
@@ -101,10 +104,10 @@ private func lyricPluginAutoUpdateDue() {
 
     expectEqual(due(autoUpdateSource(), auto: false), false, "开关: 自动检查更新关着不查")
     expectEqual(due(autoUpdateSource(ago: Schedule.interval * 30), auto: false), false, "开关: 关着时多久没查都不查")
-    expectEqual(due(autoUpdateSource(), master: false), false, "开关: 自定义歌词来源的总开关关着不查")
     expectEqual(due(autoUpdateSource(on: false)), false, "开关: 来源自己停用着不查")
+    expectEqual(due(autoUpdateSource(on: false, ago: Schedule.interval * 30)), false, "开关: 停用着时多久没查都不查")
     expectEqual(due(autoUpdateSource(address: nil)), false, "开关: 没有更新地址的不查")
-    expectEqual(due(autoUpdateSource(on: false), auto: false, master: false), false, "开关: 都关着不查")
+    expectEqual(due(autoUpdateSource(on: false), auto: false), false, "开关: 都关着不查")
 
     // 失败不连着重试:动手去查的那一刻就记了账,查没查成都要等满一天。
     let attempted = LyricPluginUpdateRecord.attempting(previous: nil, now: autoUpdateNow.addingTimeInterval(-300))
@@ -112,9 +115,9 @@ private func lyricPluginAutoUpdateDue() {
     for (name, record) in [("刚动手、还没结果", attempted), ("没连上", failed)] {
         let source = Source(id: "com.example.a", isOn: true, address: "https://lyrics.example.com/source.js", attemptedAt: record.attemptedDate)
         expectEqual(due(source), false, "失败不重试: \(name)之后同一天不再查")
-        expectEqual(Schedule.isDue(source, now: autoUpdateNow.addingTimeInterval(Schedule.interval - 301), autoCheck: true, masterEnabled: true), false,
+        expectEqual(Schedule.isDue(source, now: autoUpdateNow.addingTimeInterval(Schedule.interval - 301), autoCheck: true), false,
                     "失败不重试: \(name)之后不满一天不查")
-        expectEqual(Schedule.isDue(source, now: autoUpdateNow.addingTimeInterval(Schedule.interval), autoCheck: true, masterEnabled: true), true,
+        expectEqual(Schedule.isDue(source, now: autoUpdateNow.addingTimeInterval(Schedule.interval), autoCheck: true), true,
                     "失败不重试: \(name)之后第二天再查")
     }
 }
@@ -122,8 +125,8 @@ private func lyricPluginAutoUpdateDue() {
 private func lyricPluginAutoUpdateNext() {
     typealias Schedule = LyricPluginUpdateSchedule
     let launched = autoUpdateNow.addingTimeInterval(-3600)
-    func next(_ sources: [Source], auto: Bool = true, master: Bool = true, launchedAt: Date = launched, lastRunAt: Date? = nil) -> String? {
-        Schedule.next(sources, now: autoUpdateNow, autoCheck: auto, masterEnabled: master, launchedAt: launchedAt, lastRunAt: lastRunAt)
+    func next(_ sources: [Source], auto: Bool = true, launchedAt: Date = launched, lastRunAt: Date? = nil) -> String? {
+        Schedule.next(sources, now: autoUpdateNow, autoCheck: auto, launchedAt: launchedAt, lastRunAt: lastRunAt)
     }
     let a = autoUpdateSource("com.example.a"), b = autoUpdateSource("com.example.b", ago: Schedule.interval * 3)
     let c = autoUpdateSource("com.example.c", ago: Schedule.interval * 2), fresh = autoUpdateSource("com.example.fresh", ago: 3600)
@@ -136,7 +139,8 @@ private func lyricPluginAutoUpdateNext() {
     expectEqual(next([autoUpdateSource("com.example.off", on: false), autoUpdateSource("com.example.local", address: nil), c]), "com.example.c",
                 "错开: 停用的、没有更新地址的不占这一次")
     expectEqual(next([a, b], auto: false), nil, "错开: 自动检查更新关着一个都不查")
-    expectEqual(next([a, b], master: false), nil, "错开: 总开关关着一个都不查")
+    expectEqual(next([autoUpdateSource("com.example.a", on: false), autoUpdateSource("com.example.b", on: false, ago: Schedule.interval * 3)]), nil,
+                "错开: 来源全都停用着一个都不查")
 
     // 启动后先等一会儿,不在启动那一刻发。
     expectEqual(Schedule.launchDelay >= 60, true, "错开: 启动后至少等一分钟")
@@ -162,7 +166,7 @@ private func lyricPluginAutoUpdateNext() {
 
     // 启动延迟和间隔可以另给(调试深链调短间隔时):给了就照给的卡,不给还是那两个常数。
     func paced(_ sources: [Source], launchedAt: Date = launched, lastRunAt: Date? = nil, delay: TimeInterval, spacing: TimeInterval) -> String? {
-        Schedule.next(sources, now: autoUpdateNow, autoCheck: true, masterEnabled: true, launchedAt: launchedAt, lastRunAt: lastRunAt,
+        Schedule.next(sources, now: autoUpdateNow, autoCheck: true, launchedAt: launchedAt, lastRunAt: lastRunAt,
                       launchDelay: delay, spacing: spacing)
     }
     expectEqual(paced([a], launchedAt: autoUpdateNow, delay: 0, spacing: 20), "com.example.a", "另给的节奏: 启动延迟给 0 时刚启动也查")
@@ -187,7 +191,7 @@ private func lyricPluginAutoUpdateNext() {
                 var picked: [String?] = []
                 for (k, late) in lateness.enumerated() {
                     let at = autoUpdateNow.addingTimeInterval(Double(k) * period + late)
-                    let id = Schedule.next(sources, now: at, autoCheck: true, masterEnabled: true, launchedAt: launched, lastRunAt: last,
+                    let id = Schedule.next(sources, now: at, autoCheck: true, launchedAt: launched, lastRunAt: last,
                                            launchDelay: 0, spacing: spacing)
                     picked.append(id)
                     guard let id else { continue }
@@ -199,7 +203,7 @@ private func lyricPluginAutoUpdateNext() {
             expectEqual(run(spacing: Schedule.timerSpacing(period)), ["com.example.s0", "com.example.s1", "com.example.s2", nil],
                         "表: 周期 \(Int(period)) 秒、各次晚 \(lateness) 秒,三个来源三次响完、每个一次")
         }
-        expectEqual(Schedule.next([a, b], now: autoUpdateNow, autoCheck: true, masterEnabled: true, launchedAt: launched,
+        expectEqual(Schedule.next([a, b], now: autoUpdateNow, autoCheck: true, launchedAt: launched,
                                   lastRunAt: autoUpdateNow.addingTimeInterval(-(period - tolerance)), launchDelay: 0, spacing: period), nil,
                     "表: 按周期原数卡,晚响之后准点的那一次过不了(所以要减容差)")
     }
@@ -361,8 +365,9 @@ private func lyricPluginAutoUpdateWiring() {
     expectEqual(sourceHas(schedule, "timer?.invalidate() let timer = Timer(timeInterval: period, repeats: true)"), true, "自动检查: 重起表之前收掉旧的,只留一只")
     expectEqual(sourceHas(schedule, "timer.tolerance = LyricPluginUpdateSchedule.timerTolerance(period)"), true, "自动检查: 表的容差跟日程用的是同一个数")
     let tick = sourceBody("func tick(now: Date = Date()) async {", in: checker)
-    expectEqual(sourceHas(tick, "guard !running, store.autoUpdateCheck, enabled else { return }"), true, "自动检查: 有一个开关关着就什么都不做,连目录都不读")
-    expectEqual(sourceHas(tick, "guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck, masterEnabled: enabled, launchedAt: launchedAt, lastRunAt: lastRunAt, launchDelay: debugSpacing == nil ? LyricPluginUpdateSchedule.launchDelay : 0, spacing: LyricPluginUpdateSchedule.timerSpacing(period)) else { return }"), true,
+    expectEqual(sourceHas(tick, "guard !running, store.autoUpdateCheck, FeatureSettingsStore.shared.anyLyricPluginOn else { return } store.refresh()"), true,
+                "自动检查: 开关关着、或设置里一个来源都没开时什么都不做,连来源目录都不读")
+    expectEqual(sourceHas(tick, "guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck, launchedAt: launchedAt, lastRunAt: lastRunAt, launchDelay: debugSpacing == nil ? LyricPluginUpdateSchedule.launchDelay : 0, spacing: LyricPluginUpdateSchedule.timerSpacing(period)) else { return }"), true,
                 "自动检查: 查哪个由日程定;间隔按表的周期减容差给,平时照等启动延迟")
     expectEqual(sourceHas(tick, "lastRunAt = now await check(id, feed: nil)"), true, "自动检查: 查之前记下这一次,下一个隔开")
     let sources = sourceBody("var updateSources: [LyricPluginUpdateSchedule.Source] {", in: store)
@@ -424,8 +429,8 @@ private func lyricPluginAutoUpdateWiring() {
     let pending = sourceBody("func pendingUpdate(_ plugin: InstalledLyricPlugin) -> LyricPluginUpdateRecord.Available? {", in: store)
     expectEqual(sourceHas(pending, "updateRecords[plugin.id]?.pendingUpdate(installedSHA256: plugin.meta?.sha256)"), true, "列表行: 有没有新版对着现在装着的这一份判")
     let count = sourceBody("var updatesAvailableCount: Int {", in: store)
-    expectEqual(sourceHas(count, "guard FeatureSettingsStore.shared.lyricPluginsEnabled else { return 0 } return installed.filter { isOn($0.id) && pendingUpdate($0) != nil }.count"), true,
-                "摘要: 只数开着的来源,总开关关着不数")
+    expectEqual(sourceHas(count, "installed.filter { isOn($0.id) && pendingUpdate($0) != nil }.count") && !count.contains("guard"), true,
+                "摘要: 只数开着的来源,没有别的闸")
     let summary = sourceBody("struct LyricPluginsSummaryLabel: View {", in: page)
     expectEqual(sourceHas(summary, #"if updates > 0 { Text(verbatim: " · ").foregroundStyle(.secondary) Text(String(format: L10n.plural("%@ 个可更新", count: updates), updates.formatted())) .foregroundStyle(.secondary) }"#), true,
                 "摘要: 有新版的个数接在后面,同一种灰")
@@ -454,8 +459,8 @@ private func lyricPluginAutoUpdateWiring() {
     expectEqual(sourceHas(auto, "await LyricPluginUpdateChecker.shared.checkNow(id, feed: file.map { URL(fileURLWithPath: $0) })"), true,
                 "调试深链: 自动检查走检查器自己的入口,喂的是本机文件")
     let now = sourceBody("func checkNow(_ id: String, feed: URL?, now: Date = Date()) async -> Bool {", in: checker)
-    expectEqual(sourceHas(now, "LyricPluginUpdateSchedule.isDue(source, now: now, autoCheck: store.autoUpdateCheck, masterEnabled: FeatureSettingsStore.shared.lyricPluginsEnabled) else { return false }"), true,
-                "调试深链: 两个开关、来源自己的开关和一天一次的闸照样要过")
+    expectEqual(sourceHas(now, "LyricPluginUpdateSchedule.isDue(source, now: now, autoCheck: store.autoUpdateCheck) else { return false }"), true,
+                "调试深链: 「自动检查更新」、来源自己的开关和一天一次的闸照样要过")
     expectEqual(sourceHas(handler("lyricPluginAutoUpdate(on):", until: "lyricPluginAutoCheck"), "LyricPluginStore.shared.setAutoUpdateCheck(on)"), true,
                 "调试深链: 开关走页面上那个入口")
     expectEqual(sourceHas(handler("lyricPluginUpdateAge(id, seconds):", until: "lyricPluginLoopback"), "store.debugBackdateUpdateAttempt(id, seconds: seconds)"), true,

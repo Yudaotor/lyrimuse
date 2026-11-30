@@ -41,9 +41,10 @@ public enum JSONValue: Codable, Equatable, Sendable {
     }
 }
 
-/// features 文件里的 `lyric_plugins`:`{"enabled": 总开关, "plugins": [开着的插件 id…], "independent": [独立来源的插件 id…],
-/// "auto_update_check": false}`。引擎的解法(features.go resolveLyricPlugins):键缺失、不是对象、enabled 不是 true 都算关;
-/// plugins、independent 里不是字符串的项丢掉;auto_update_check 引擎不读。整段原样保留,只改这四个子键;别的子键和写法不动。
+/// features 文件里的 `lyric_plugins`:`{"plugins": [开着的插件 id…], "independent": [独立来源的插件 id…],
+/// "auto_update_check": false}`。没有整套功能的总开关:`plugins` 里有项就是有来源开着。引擎的解法(features.go
+/// resolveLyricPlugins):键缺失、不是对象都算一个都没开;plugins、independent 里不是字符串的项丢掉;auto_update_check
+/// 引擎不读。整段原样保留,只改这三个子键;别的子键和写法不动,唯一例外是 `retiredMasterKey`。
 public struct LyricPluginsSetting: Codable, Equatable, Sendable {
     public var raw: JSONValue
 
@@ -52,14 +53,11 @@ public struct LyricPluginsSetting: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws { raw = try JSONValue(from: decoder) }
     public func encode(to encoder: Encoder) throws { try raw.encode(to: encoder) }
 
-    /// 总开关:只有 `enabled` 恰好是 true 才算开。
-    public var enabled: Bool {
-        get {
-            if case .bool(true)? = raw.objectValue?["enabled"] { return true }
-            return false
-        }
-        set { setKey("enabled", .bool(newValue)) }
-    }
+    /// 两侧都不读的旧键:App 改这一项的任何子键时顺手去掉,不改时原样留着。
+    public static let retiredMasterKey = "enabled"
+
+    /// 有没有开着的插件(名单非空)。
+    public var anyOn: Bool { !pluginIDs.isEmpty }
 
     /// 开着的插件 id(plugins 里的非空字符串,保持原顺序、去重)。
     public var pluginIDs: [String] {
@@ -118,13 +116,15 @@ public struct LyricPluginsSetting: Codable, Equatable, Sendable {
     private mutating func removeKey(_ key: String) {
         guard var object = raw.objectValue, object[key] != nil else { return }
         object[key] = nil
+        object[Self.retiredMasterKey] = nil
         raw = .object(object)
     }
 
-    /// 不是对象时换成对象再写:引擎本来就把它当关着,改写前没有可保留的子键。
+    /// 不是对象时换成对象再写:引擎本来就把它当一个都没开,改写前没有可保留的子键。
     private mutating func setKey(_ key: String, _ value: JSONValue) {
         var object = raw.objectValue ?? [:]
         object[key] = value
+        object[Self.retiredMasterKey] = nil
         raw = .object(object)
     }
 }
@@ -381,7 +381,7 @@ public struct LyricPluginDirectory: Sendable {
 
 // MARK: - 状态文件(引擎 pluginloader.go pluginStatusFile)
 
-/// `lyrimuse-lyric-plugins-status.json`:只有常驻引擎写,只在总开关开着时存在。
+/// `lyrimuse-lyric-plugins-status.json`:只有常驻引擎写,只在有开着的来源时存在。
 public struct LyricPluginStatusFile: Codable, Equatable, Sendable {
     public var updatedAt: Int64
     public var pid: Int32
@@ -505,19 +505,15 @@ public final class LyricPluginAutoDisabledTable: @unchecked Sendable {
 
 // MARK: - 设置页上的摘要、列表页卡顶的提示
 
-/// 自定义歌词来源的一句摘要说哪一种,实验室卡「来源」行用它,见 14 章决策 261。
+/// 自定义歌词来源的一句摘要说哪一种,实验室那一行入口的行尾用它,见 14 章决策 261、274。
 public enum LyricPluginsSummary: Equatable, Sendable {
-    /// 一个都没装;总开关开没开都是这一句。
+    /// 一个都没装。
     case noneAdded
-    /// 装着,总开关关着。
-    case off
-    /// 总开关开着:开着且已加载的个数、有问题的个数。
+    /// 装着:开着且已加载的个数(全都停用着就是 0)、有问题的个数。
     case inUse(Int, problems: Int)
 
-    public static func of(enabled: Bool, installed: Int, inUse: Int, problems: Int) -> LyricPluginsSummary {
-        if installed == 0 { return .noneAdded }
-        guard enabled else { return .off }
-        return .inUse(inUse, problems: problems)
+    public static func of(installed: Int, inUse: Int, problems: Int) -> LyricPluginsSummary {
+        installed == 0 ? .noneAdded : .inUse(inUse, problems: problems)
     }
 }
 
@@ -525,16 +521,13 @@ public enum LyricPluginsSummary: Equatable, Sendable {
 public enum LyricPluginBanner: Equatable, Sendable {
     /// 缺脚本运行组件(状态文件 `hostAvailable` 为 false)。
     case hostUnavailable
-    /// 总开关关着而装着来源:这一条带「启用」。
-    case switchedOff
-    /// 总开关开着,引擎没在跑。
+    /// 有来源开着,引擎没在跑。
     case engineNotRunning
 
-    /// 缺运行组件优先。总开关关着时没有状态文件,引擎在不在都不说;一个都没装时也不说(添加第一个会把总开关打开)。
-    public static func of(hostAvailable: Bool?, enabled: Bool, installed: Int, engineRunning: Bool) -> LyricPluginBanner? {
+    /// 缺运行组件优先。`anyOn` 是设置里有没有开着的来源:一个都没开时引擎不写状态文件,它在不在都不说。
+    public static func of(hostAvailable: Bool?, anyOn: Bool, engineRunning: Bool) -> LyricPluginBanner? {
         if hostAvailable == false { return .hostUnavailable }
-        guard enabled else { return installed > 0 ? .switchedOff : nil }
-        return engineRunning ? nil : .engineNotRunning
+        return anyOn && !engineRunning ? .engineNotRunning : nil
     }
 }
 

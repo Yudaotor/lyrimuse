@@ -1245,7 +1245,7 @@ private struct LyricsSettingsTab: View {
     /// 语言下从两行变三行)。固定列数下行数只取决于「来源数 ÷ 4」,跟语言、译文长短无关。
     /// 单格文字太长先缩一点、再被 sourceCheckbox 内部的 .lineLimit(1) 截断。
     ///
-    /// 最后一格固定是自定义歌词来源的加号(`LyricPluginsAddTile`),两种匹配算法下都在、不看总开关;
+    /// 最后一格固定是自定义歌词来源的加号(`LyricPluginsAddTile`),两种匹配算法下都在;
     /// 顺序优先而来源全开时网格里只剩它这一格。见 14 章决策 268。
     private func sourceGrid(_ sources: [LyricsSource]) -> some View {
         LazyVGrid(

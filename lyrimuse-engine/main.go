@@ -559,7 +559,7 @@ func main() {
 	log.Printf("%s %s starting (dry-run: %v)", clientName, clientVersion, *dryRun)
 	// 紧跟在版本行后面:排查任何行为差异之前,先把"配置不一样"这个变量排除掉。
 	logFeatureSnapshot()
-	// 歌词源插件(实验总开关默认关,关着时这一层什么都不做):开着的先登记成歌词来源,之后跟着设置和插件目录走,
+	// 歌词源插件(设置里一个都没开时这一层什么都不做):开着的先登记成歌词来源,之后跟着设置和插件目录走,
 	// 见 pluginloader.go。
 	stopLyricPlugins := startLyricPlugins(ctx)
 	// 存量设备封面补传。放后台:它只是把已有的图确认/补到中继上,不该挡住 run()。

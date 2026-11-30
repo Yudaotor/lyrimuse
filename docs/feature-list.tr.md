@@ -31,7 +31,6 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Çalarınızın kaydettiği şarkı sözlerini kullanma](#feature-player-local-lyrics) | Ayarlar › Çalar › İzinler ve Hizmetler › Tam Disk Erişimi |
 | [Parça dosyasındaki şarkı sözlerine öncelik verme](#feature-prefer-local-file-lyrics) | Ayarlar › Şarkı Sözleri › Kaynak › Parça Dosyasındaki Sözleri Tercih Et |
 | [Şarkı sözlerini parça dosyalarına yazma](#feature-lyrics-writeback) | Ayarlar › Deneysel › Parça Dosyalarına Otomatik Yaz |
-| [Özel şarkı sözü kaynakları](#feature-custom-lyric-sources) | Ayarlar › Deneysel › Özel Şarkı Sözü Kaynakları |
 | [Elle seçilen şarkı sözlerini kilitleme](#feature-lock-hand-picked) | Ayarlar › Şarkı Sözleri › Kaynak › Elle Seçilen Sözleri Kilitle |
 | [Çeviri yoksa makine çevirisi](#feature-machine-translation) | Ayarlar › Şarkı Sözleri › Dil › Çeviri Yoksa Otomatik Çevir |
 | [Uzun satırları bölme, kısa satırları birleştirme](#feature-split-join-lines) | Ayarlar › Şarkı Sözleri › Zamanlama ve Satır Bölme › Uzun Satırları Böl |
@@ -158,9 +157,8 @@ Yerel bir MP3, M4A, FLAC, OGG, Opus, WAV veya AIFF dosyası çalarken Şarkı S�
 
 ### Özel şarkı sözü kaynakları
 
-Deneysel bölümünde açıldığında, yerel bir dosyadan veya bir https URL’si yapıştırarak JavaScript betiklerini yerleşik kaynaklarla birlikte sorgulanan şarkı sözü kaynakları olarak ekleyebilirsiniz. Her betik kendi kısıtlı işleminde çalışır ve yalnızca bildirdiği sunuculara bağlanabilir; bu sunucular ve betiğin almak istediği parça kimlikleri eklemeden önce listelenir ve betik yalnızca siz onayladıktan sonra kullanılır. Bir betik şarkı sözlerinin yanında parçanın sayfasına bir bağlantı, bir kapak ve sanatçı adının yaygın yazılışını da sağlayabilir. Açık olan şarkı sözü kaynakları “Sıraya Göre” sırasının istediğiniz yerine konabilir; kendi sözlerini sağlayan bir kaynak ise ayrıntı panelinden “Bağımsız Kaynak” olarak işaretlenebilir (saptanmış olarak kapalı), böylece bu kaynak ve diğer kaynaklar birbirini doğrulayabilir. Güncelleme URL’si olan kaynaklarda güncellemeleri elle denetleyebilirsiniz. Yinelenen hatalar veren veya çok fazla bellek kullanan bir kaynak otomatik olarak kapatılır ve nedeni gösterilir. İstediğiniz kadar eklenebilir, aynı anda en fazla 10 tanesi açık tutulabilir; her biri istendiğinde kapatılabilir veya silinebilir.
+Deneysel bölümündeki Özel Şarkı Sözü Kaynakları’nda, yerel bir dosyadan veya bir https URL’si yapıştırarak JavaScript betiklerini yerleşik kaynaklarla birlikte sorgulanan şarkı sözü kaynakları olarak ekleyebilirsiniz. Her betik kendi kısıtlı işleminde çalışır ve yalnızca bildirdiği sunuculara bağlanabilir; bu sunucular ve betiğin almak istediği parça kimlikleri eklemeden önce listelenir ve betik yalnızca siz onayladıktan sonra kullanılır. Bir betik şarkı sözlerinin yanında parçanın sayfasına bir bağlantı, bir kapak ve sanatçı adının yaygın yazılışını da sağlayabilir. Açık olan şarkı sözü kaynakları “Sıraya Göre” sırasının istediğiniz yerine konabilir; kendi sözlerini sağlayan bir kaynak ise ayrıntı panelinden “Bağımsız Kaynak” olarak işaretlenebilir (saptanmış olarak kapalı), böylece bu kaynak ve diğer kaynaklar birbirini doğrulayabilir. Güncelleme URL’si olan kaynaklarda güncellemeleri elle denetleyebilirsiniz. Yinelenen hatalar veren veya çok fazla bellek kullanan bir kaynak otomatik olarak kapatılır ve nedeni gösterilir. İstediğiniz kadar eklenebilir, aynı anda en fazla 10 tanesi açık tutulabilir; her biri istendiğinde kapatılabilir veya silinebilir.
 
-- Saptanmış olarak kapalı
 - Ayarlar: Deneysel › Özel Şarkı Sözü Kaynakları
 - Ayarlar: Deneysel › Özel Şarkı Sözü Kaynakları › Güncellemeleri Otomatik Olarak Denetle
 

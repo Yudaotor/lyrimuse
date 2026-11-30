@@ -171,16 +171,6 @@ final class LyricPluginStore: ObservableObject {
         installed.filter { rowState($0).kind == .normal }.count
     }
 
-    /// 总开关。关掉只改 `enabled`,来源名单和插件目录原样留着。
-    func setEnabled(_ on: Bool) {
-        let features = FeatureSettingsStore.shared
-        var setting = features.lyricPlugins ?? LyricPluginsSetting()
-        guard setting.enabled != on else { return }
-        setting.enabled = on
-        features.lyricPlugins = setting
-        Task { await features.save() }
-    }
-
     /// 深链 `settings/labs/lyric-plugins[/add|/<id>]` 的子目标。
     func open(_ target: SettingsDeepLink.LyricPluginsTarget) {
         refresh()
@@ -226,10 +216,9 @@ final class LyricPluginStore: ObservableObject {
         updateRecords[plugin.id]?.pendingUpdate(installedSHA256: plugin.meta?.sha256)
     }
 
-    /// 开着的来源里有新版等着装的个数;总开关关着时不数。
+    /// 开着的来源里有新版等着装的个数。
     var updatesAvailableCount: Int {
-        guard FeatureSettingsStore.shared.lyricPluginsEnabled else { return 0 }
-        return installed.filter { isOn($0.id) && pendingUpdate($0) != nil }.count
+        installed.filter { isOn($0.id) && pendingUpdate($0) != nil }.count
     }
 
     /// 自动检查的日程要看的那几样:每个装着的来源开没开、从哪查、上一次什么时候动手查的。
@@ -355,14 +344,12 @@ final class LyricPluginStore: ObservableObject {
 
     /// 列表页卡顶的那一条提示(哪种情况说哪一条见 `LyricPluginBanner.of`)。
     var banner: LyricPluginBanner? {
-        .of(hostAvailable: status?.hostAvailable, enabled: FeatureSettingsStore.shared.lyricPluginsEnabled,
-            installed: installed.count, engineRunning: engineRunning)
+        .of(hostAvailable: status?.hostAvailable, anyOn: FeatureSettingsStore.shared.anyLyricPluginOn, engineRunning: engineRunning)
     }
 
-    /// 一句摘要:实验室卡「来源」行读它。
+    /// 一句摘要:实验室那一行入口的行尾读它。
     var summary: LyricPluginsSummary {
-        .of(enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count,
-            inUse: inUseCount, problems: problemCount)
+        .of(installed: installed.count, inUse: inUseCount, problems: problemCount)
     }
 
     func entry(_ id: String) -> LyricPluginStatusFile.Entry? { status?.entry(id) }
@@ -377,13 +364,11 @@ final class LyricPluginStore: ObservableObject {
         Task { await features.save() }
     }
 
-    /// 「顺序优先」列表里此刻该有一行的来源(插件 id,按 id 排):总开关开着、装着、自己的开关在名单里开着。只看设置,
-    /// 不等引擎的状态文件:总开关刚打开那几秒状态文件还没写出来,按状态判的话这些行会先出现、等状态到了又变。
+    /// 「顺序优先」列表里此刻该有一行的来源(插件 id,按 id 排):装着、自己的开关在名单里开着。只看设置,
+    /// 不等引擎的状态文件:第一个来源刚打开那几秒状态文件还没写出来,按状态判的话这些行会先出现、等状态到了又变。
     /// 开着却没在用的(被自动停用、没加载)照样占一行,行里写明原因(`priorityListNote`)。
     var priorityListIDs: [String] {
-        let features = FeatureSettingsStore.shared
-        guard features.lyricPluginsEnabled else { return [] }
-        return installed.map(\.id).filter { isOn($0) }.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        installed.map(\.id).filter { isOn($0) }.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
     }
 
     /// 顺序列表里这个来源那一行要不要补一句:开着却没参加匹配时是它的原因(被自动停用、没加载),参加着、状态还不知道时为 nil。
@@ -535,19 +520,18 @@ final class LyricPluginStore: ObservableObject {
 
     // MARK: - 安装、删除
 
-    /// 装上 `script`:新装的开着(开着的已到上限时停用),更新的保持原来的开关;总开关一并打开。`sourceURL` 是粘贴地址装的
-    /// 那个地址,nil 时已装的沿用原来记的。检查更新装的(`fromUpdateCheck`)两级开关都不动。
+    /// 装上 `script`:新装的开着(开着的已到上限时停用),名单一写进设置引擎就加载它,不用再开别的;更新的保持原来的
+    /// 开关。`sourceURL` 是粘贴地址装的那个地址,nil 时已装的沿用原来记的。检查更新装的(`fromUpdateCheck`)不动开关。
     func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {
         let plugin = try directory.install(script: script, validation: validation, sourceURL: sourceURL)
         LyricPluginNameTable.shared.invalidate()
         pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [], folder: validation.manifest?.folder != nil)
         defer { refresh() }
         guard !fromUpdateCheck else { return }
+        guard !installed.contains(where: { $0.id == plugin.id }) else { return }
         let features = FeatureSettingsStore.shared
         var setting = features.lyricPlugins ?? LyricPluginsSetting()
-        let wasInstalled = installed.contains { $0.id == plugin.id }
-        if !wasInstalled { setting.setOn(plugin.id, !isAtEnableLimit) }
-        setting.enabled = true
+        setting.setOn(plugin.id, !isAtEnableLimit)
         features.lyricPlugins = setting
         Task { await features.save() }
     }
@@ -588,12 +572,12 @@ final class LyricPluginStore: ObservableObject {
     }
 }
 
-/// 这会儿开着的自定义来源的来源名(plugin:<id>),按显示名排:总开关开着、名单里开着、目录里装着、没被引擎自动停用的。
+/// 这会儿开着的自定义来源的来源名(plugin:<id>),按显示名排:名单里开着、目录里装着、没被引擎自动停用的。
 /// 搜索候选的「歌词源可用情况」把它们接在内置源后面。
 @MainActor
 func activeLyricPluginSourceNames() -> [String] {
     let features = FeatureSettingsStore.shared
-    guard features.lyricPluginsEnabled, let setting = features.lyricPlugins else { return [] }
+    guard let setting = features.lyricPlugins else { return [] }
     let names = LyricPluginNameTable.shared.names
     let autoDisabled = LyricPluginAutoDisabledTable.shared.ids
     return setting.pluginIDs.filter { names[$0] != nil && !autoDisabled.contains($0) }
@@ -605,7 +589,6 @@ extension LyricPluginBanner {
     var text: String {
         switch self {
         case .hostUnavailable: return L10n.t("当前版本的 Lyrimuse 缺少脚本运行组件，自定义来源暂不可用")
-        case .switchedOff: return L10n.t("自定义歌词来源未开启")
         case .engineNotRunning: return L10n.t("歌词引擎未运行，无法读取来源状态")
         }
     }

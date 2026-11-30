@@ -4451,7 +4451,7 @@ func priorityPick(scored []scoredLyricCandidateResult, ok func(scoredLyricCandid
 // 顺序里的歌词源各占一个名次,关掉的跳过;「播放器自带歌词」(lyricsPriorityPlayerLocal)展开成 priorityWithPlayerLocal 的
 // 那几个来源,顺序表里没有那一项时(没经过 resolveLyricsSourceOrder 的数据)排在最后。运行时登记的来源各占一个名次:用户
 // 排进顺序表的(表里写着它的源名)就在用户排的位置,表里没有的排在上面这些之后(登记表的 dynamicPriorityNames)。表里写着、
-// 此刻却没登记着的来源名(停用了、被自动停用、总开关关着、还没加载)不占名次。返回的切片别改:里面有登记表自己的那几份名单。
+// 此刻却没登记着的来源名(停用了、被自动停用、还没加载)不占名次。返回的切片别改:里面有登记表自己的那几份名单。
 // 见 09 章决策 297、346、401、491。
 func priorityTiers() [][]string {
 	reg := lyricProviders()

@@ -31,7 +31,6 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Usar la letra que tu reproductor ya guardó](#feature-player-local-lyrics) | Ajustes › Reproductor › Permisos y servicios › Acceso total al disco |
 | [Preferir la letra del archivo de la canción](#feature-prefer-local-file-lyrics) | Ajustes › Letra › Fuente › Preferir la letra del archivo de la canción |
 | [Escribir la letra en los archivos de canciones](#feature-lyrics-writeback) | Ajustes › Laboratorio › Escribir automáticamente en los archivos de canciones |
-| [Fuentes de letras personalizadas](#feature-custom-lyric-sources) | Ajustes › Laboratorio › Fuentes de letras personalizadas |
 | [Bloquear letra elegida a mano](#feature-lock-hand-picked) | Ajustes › Letra › Fuente › Bloquear letra elegida a mano |
 | [Traducir si no hay traducción](#feature-machine-translation) | Ajustes › Letra › Idioma › Traducir si no hay traducción |
 | [Dividir líneas largas, unir líneas cortas](#feature-split-join-lines) | Ajustes › Letra › Tiempos y cortes › Dividir líneas largas |
@@ -158,9 +157,8 @@ Mientras suena un archivo local MP3, M4A, FLAC, OGG, Opus, WAV o AIFF, el menú 
 
 ### Fuentes de letras personalizadas
 
-Al activarlo en Laboratorio, puedes añadir scripts JavaScript como fuentes de letras, desde un archivo local o pegando una URL https, que se consultan junto a las integradas. Cada script se ejecuta en su propio proceso restringido y solo puede conectarse a los hosts que declara; esos hosts y los ID de canciones que pide recibir se muestran antes de añadirlo, y solo se usa cuando lo confirmas. Además de las letras, un script puede proporcionar un enlace a la página de la canción, una portada y la grafía habitual del nombre del artista. Las fuentes activadas se pueden colocar en cualquier posición de «Orden de prioridad», y una fuente que ofrece sus propias letras puede marcarse como «Fuente independiente» en su panel de detalles (desactivada por defecto) para que ella y las demás fuentes puedan confirmarse entre sí. En las fuentes con URL de actualización puedes buscar actualizaciones manualmente. Una fuente que falla repetidamente o usa demasiada memoria se desactiva automáticamente y se indica el motivo. Puedes añadir todos los que quieras y tener activados hasta 10 a la vez; cada uno se puede desactivar o eliminar en cualquier momento.
+En «Fuentes de letras personalizadas», dentro de Laboratorio, puedes añadir scripts JavaScript como fuentes de letras, desde un archivo local o pegando una URL https, que se consultan junto a las integradas. Cada script se ejecuta en su propio proceso restringido y solo puede conectarse a los hosts que declara; esos hosts y los ID de canciones que pide recibir se muestran antes de añadirlo, y solo se usa cuando lo confirmas. Además de las letras, un script puede proporcionar un enlace a la página de la canción, una portada y la grafía habitual del nombre del artista. Las fuentes activadas se pueden colocar en cualquier posición de «Orden de prioridad», y una fuente que ofrece sus propias letras puede marcarse como «Fuente independiente» en su panel de detalles (desactivada por defecto) para que ella y las demás fuentes puedan confirmarse entre sí. En las fuentes con URL de actualización puedes buscar actualizaciones manualmente. Una fuente que falla repetidamente o usa demasiada memoria se desactiva automáticamente y se indica el motivo. Puedes añadir todos los que quieras y tener activados hasta 10 a la vez; cada uno se puede desactivar o eliminar en cualquier momento.
 
-- Desactivada por omisión
 - Ajustes: Laboratorio › Fuentes de letras personalizadas
 - Ajustes: Laboratorio › Fuentes de letras personalizadas › Buscar actualizaciones automáticamente
 

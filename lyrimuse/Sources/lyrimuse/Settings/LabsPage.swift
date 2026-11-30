@@ -104,7 +104,7 @@ struct LabsPage: View {
                         }
                     }
                 }
-                // 「自定义歌词来源」:总开关在 features lyric_plugins.enabled,开着时点进列表页,见 14 章「自定义歌词来源」。
+                // 「自定义歌词来源」:一行入口,点了进列表页;没有开关,见 14 章「自定义歌词来源」。
                 LyricPluginsLabsCard(openList: openLyricPlugins)
                 SettingsCard {
                     let destinations = AccountDestination.allCases.filter(\.livesInLabs)
