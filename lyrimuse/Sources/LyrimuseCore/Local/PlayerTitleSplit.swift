@@ -308,11 +308,12 @@ public enum PlayerTitleSplit {
         text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// 文件标签换成快照用的身份:还原乱码(几个标签一起判);没写歌名的不用(交回拆标题,那边会去掉文件名的扩展名)。纯函数,selftest 覆盖。
+    /// 文件标签换成快照用的身份:还原乱码(几个标签一起判),一个标签存了几份值、连成「;」一串的收成一份(`RepeatedTagValues`);
+    /// 没写歌名的不用(交回拆标题,那边会去掉文件名的扩展名)。纯函数,selftest 覆盖。
     public static func identity(from tags: LocalAudioFileTags) -> FileIdentity? {
         guard !tags.title.isEmpty else { return nil }
         let fixed = repairingCJKMojibake([tags.artist, tags.title, tags.album])
-        return FileIdentity(artist: fixed[0], title: fixed[1], album: fixed[2], duration: tags.duration)
+        return RepeatedTagValues.collapsing(FileIdentity(artist: fixed[0], title: fixed[1], album: fixed[2], duration: tags.duration))
     }
 
     private struct CacheEntry: Sendable {

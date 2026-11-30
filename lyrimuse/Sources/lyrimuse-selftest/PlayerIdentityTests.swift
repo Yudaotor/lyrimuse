@@ -1433,7 +1433,7 @@ func runPlayerIdentityTests() {
             expectEqual(sourceBytes(text("PlayerOpenFile.swift"),
                                     contain: "pid: snapshot.processIdentifier ?? PlayerProcess.pid(bundleID: bundleID)"),
                         true, "开着的文件 接线: 快照没带进程号(Spotify 走脚本)时按 bundle id 找主进程")
-            expectEqual(sourceBytes(client, contain: "in: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw)))))")
+            expectEqual(sourceBytes(client, contain: "to: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw))))))")
                             && sourceBytes(client, contain: "PlayerArtistFix.applied(to: identified, state: fixState)")
                         && sourceBytes(client, contain: "?? PlayerOpenFile.playingFilePath(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle)"),
                         true, "开着的文件 接线: 快照公开出口换身份、封面按此刻开着的那个文件找")

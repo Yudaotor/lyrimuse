@@ -427,7 +427,7 @@ func runIINATests() {
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual([sourceHas(openFile, "collapsesDuplicateValues: bundleID == IINAPlayerInfo.bundleID,"),
                      sourceHas(openFile, "found?.identity = IINAPlayerInfo.collapsingDuplicateValues(identity)"),
-                     sourceHas(client, "let identified = IINAPlayerInfo.collapsingDuplicateValues(\n            in: PlayerOpenFile.applied("),
+                     sourceHas(client, "let identified = IINAPlayerInfo.collapsingDuplicateValues(in: RepeatedTagValues.applied(\n            to: PlayerOpenFile.applied("),
                      sourceHas(client, "IINAControls.refreshMusicWindow(pid: snapshot.processIdentifier.map { pid_t($0) }, now: now)"),
                      sourceHas(controller, "iinaMusicWindowOpen: IINAControls.musicWindowOpen()"),
                      sourceHas(controls, "noteMusicWindow(open: found != nil, at: Date())"),

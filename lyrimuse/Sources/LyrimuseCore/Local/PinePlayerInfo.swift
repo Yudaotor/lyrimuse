@@ -72,18 +72,21 @@ public enum PinePlayerInfo {
         return titled.count == 1 ? titled[0] : nil
     }
 
-    /// 文件标签换成快照用的歌名、歌手、专辑:还原乱码(三个一起判);没写歌名的按文件名去掉扩展名,有「 - 」按第一个拆。纯函数,selftest 覆盖。
+    /// 文件标签换成快照用的歌名、歌手、专辑:还原乱码(三个一起判),一个标签存了几份值的收成一份(`RepeatedTagValues`);没写歌名的按
+    /// 文件名去掉扩展名,有「 - 」按第一个拆。纯函数,selftest 覆盖。
     public static func identity(tags: LocalAudioFileTags, fileName: String) -> (title: String, artist: String, album: String) {
         guard !tags.title.isEmpty else {
             let named = namedByFile(fileName)
             return (named.title, named.artist, "")
         }
         let fixed = PlayerTitleSplit.repairingCJKMojibake([tags.artist, tags.title, tags.album])
-        return (fixed[1], fixed[0], fixed[2])
+        let id = RepeatedTagValues.collapsing(artist: fixed[0], title: fixed[1], album: fixed[2])
+        return (id.title, id.artist, id.album)
     }
 
     /// 找不到文件时只按系统那份拆:没写标签的(歌手一栏是空白、歌名带音频扩展名)按文件名拆;歌名以「歌手一栏 + 「 - 」」开头的是
-    /// 它解析过文件名的没写标签的文件,去掉这段;歌手一栏跟歌名一样的是没写歌手;有「∙」按最后一个拆成歌手和专辑。拆完再还原乱码。
+    /// 它解析过文件名的没写标签的文件,去掉这段;歌手一栏跟歌名一样的是没写歌手;有「∙」按最后一个拆成歌手和专辑。拆完再还原乱码、
+    /// 收多值标签(`RepeatedTagValues`,待播那几行跟真放到时一样)。
     /// 纯函数,selftest 覆盖。
     public static func identity(title: String, artist: String) -> (title: String, artist: String, album: String) {
         let trimmed = artist.trimmingCharacters(in: .whitespaces)
@@ -106,7 +109,8 @@ public enum PinePlayerInfo {
             if !left.isEmpty, !right.isEmpty { (outArtist, album) = (left, right) }
         }
         let fixed = PlayerTitleSplit.repairingCJKMojibake([outArtist, title, album])
-        return (fixed[1], fixed[0], fixed[2])
+        let id = RepeatedTagValues.collapsing(artist: fixed[0], title: fixed[1], album: fixed[2])
+        return (id.title, id.artist, id.album)
     }
 
     /// 没写标签的文件名:去掉扩展名,有「 - 」按第一个拆成歌手、歌名(Pine 自己界面上也这样拆)。

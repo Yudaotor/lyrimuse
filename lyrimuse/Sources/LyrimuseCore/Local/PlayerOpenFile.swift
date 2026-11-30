@@ -167,8 +167,8 @@ public enum PlayerOpenFile {
     /// `pid` 只在要读盘时才取(缓存命中时不找进程)。`foobar`:标签里的控制字符按 `_` 比;`baseName`:不带扩展名的文件名也拆。
     /// `mygo`:MyGo 放过的本机文件一直开着,插件音源放同名同歌手的歌时按(歌手、歌名)记的那份会认错:每换一首重找一次,
     /// 缓存目录里开着的文件对得上这一首就是插件音源、不算本机文件(`matchingOpenFile`)。见 02 章决策 251。
-    /// `item`:系统会话这一条的标识,MyGo 按 `mygoLookUpKey` 判换没换。`collapsesDuplicateValues`:标签里存了几份一样的值、
-    /// 被连成「;」一串的收成一份再记(IINA,`IINAPlayerInfo.collapsingDuplicateValues`)。
+    /// `item`:系统会话这一条的标识,MyGo 按 `mygoLookUpKey` 判换没换。标签身份已按严的判据收过多值(`PlayerTitleSplit.identity(from:)`);
+    /// `collapsesDuplicateValues`:再按 IINA 那套宽的收一遍(同一份写两遍也收,`IINAPlayerInfo.collapsingDuplicateValues`)。
     static func fileIdentity(artist: String?, title: String, duration: Double?, pid: @autoclosure () -> Int?,
                              foobar: Bool = false, baseName: Bool = false, mygo: Bool = false, item: String? = nil,
                              collapsesDuplicateValues: Bool = false, now: Date = Date()) -> PlayerTitleSplit.FileIdentity? {

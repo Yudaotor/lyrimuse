@@ -184,12 +184,20 @@ public enum PlayerArtistFix {
         if let file = PlayerOpenFile.identity(bundleID: bundle, rawArtist: rawArtist, rawTitle: title) {
             return MediaControlSnapshot.trackKey(artist: file.artist.isEmpty ? rawArtist : file.artist, title: file.title)
         }
-        // IINA 没对上文件时快照里收过的那份(`IINAPlayerInfo.collapsingDuplicateValues(in:)`),载荷这边同样收。
+        // 没对上文件时快照出口收过的那份(`RepeatedTagValues.applied`、IINA 的 `IINAPlayerInfo.collapsingDuplicateValues(in:)`),
+        // 载荷这边同样收;reAMP 拆标题拆出来的那份拆完再收。
         let iina = bundle == IINAPlayerInfo.bundleID
-        let rawArtist = iina ? rawArtist.map(IINAPlayerInfo.collapsingDuplicateValues) : rawArtist
-        let title = iina ? title.map(IINAPlayerInfo.collapsingDuplicateValues) : title
+        let repeats = bundle.map(RepeatedTagValues.bundleIDs.contains) ?? false
+        func collapsed(_ artist: String?, _ title: String?) -> (artist: String?, title: String?) {
+            if iina { return (artist.map(IINAPlayerInfo.collapsingDuplicateValues), title.map(IINAPlayerInfo.collapsingDuplicateValues)) }
+            guard repeats else { return (artist, title) }
+            let fixed = RepeatedTagValues.collapsing(artist: artist ?? "", title: title ?? "", album: "")
+            return (artist.map { _ in fixed.artist }, title.map { _ in fixed.title })
+        }
+        let (rawArtist, title) = collapsed(rawArtist, title)
         if let parts = PlayerTitleSplit.identityParts(bundleID: bundle, title: title, artist: rawArtist) {
-            return MediaControlSnapshot.trackKey(artist: parts.artist.isEmpty ? rawArtist : parts.artist, title: parts.title)
+            let key = collapsed(parts.artist.isEmpty ? rawArtist : parts.artist, parts.title)
+            return MediaControlSnapshot.trackKey(artist: key.artist, title: key.title)
         }
         // 署名不可信的播放器：整个把署名剔出身份。理由见 MediaControlSnapshot.identityKey。
         // 曲名一律折回播放器原样报的那个：换过曲名的快照(`applied` 之后)与没换过的(纠正还没

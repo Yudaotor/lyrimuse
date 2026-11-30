@@ -1124,7 +1124,7 @@ func runSourceContractTests() {
             }
             if let mcc2 = text("lyrimuse/Sources/LyrimuseCore/Local/MediaControlClient.swift") {
                 expectEqual(mcc2.contains("let raw = rawSnapshot(players: players)")
-                                && mcc2.contains("in: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw)))))")
+                                && mcc2.contains("to: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw))))))")
                                 && mcc2.contains("PlayerPreviewFix.applied(to: PlayerArtistFix.applied(to: identified, state: fixState))")
                                 && mcc2.contains("fetchSnapshotWithProvenance(players: players).snapshot"), true,
                             "署名纠正: 要套在取快照的唯一出口上(fetchSnapshot 也经它),漏了哪条路那条路就还是脏的")

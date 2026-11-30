@@ -115,14 +115,10 @@ public enum IINAPlayerInfo {
     /// 正确那份写进同一个 ID3 文本帧、同一份写两遍。按「;」拆开,每份去掉首尾空白、各自还原乱码(`PlayerTitleSplit.repairingCJKMojibake`),
     /// 至少两份、而且全都一样才收成那一份;有不同的(真的写了几位歌手)、没有「;」的原样返回。标签里的换行、回车、制表符它原样报,
     /// 先折成一个空格(`foldingLineBreaks`),不然屏上歌名歌手叠成几行。纯函数,selftest 覆盖。见 02 章决策 317。
+    /// 别家按更严的判据收(`RepeatedTagValues`),拆法是同一个(`RepeatedTagValues.split`)。
     public static func collapsingDuplicateValues(_ field: String) -> String {
         let field = foldingLineBreaks(field)
-        guard field.contains(";") else { return field }
-        let parts = field.split(separator: ";")
-            .map { PlayerTitleSplit.repairingCJKMojibake($0.trimmingCharacters(in: .whitespaces)) }
-            .filter { !$0.isEmpty }
-        guard parts.count >= 2, let first = parts.first, parts.allSatisfy({ $0 == first }) else { return field }
-        return first
+        return RepeatedTagValues.split(field)?.value ?? field
     }
 
     /// 带换行、回车、制表符的标签:连着的空白折成一个空格、去掉首尾空白;没有这几种字符的原样返回(别动标签里本来的双空格,
@@ -142,20 +138,8 @@ public enum IINAPlayerInfo {
     /// (`PlayerOpenFile`)已经收过,这里兜的是没对上文件(拔了 `player-file`、读不出)的那份。纯函数,selftest 覆盖。
     public static func collapsingDuplicateValues(in snapshot: MediaControlSnapshot?) -> MediaControlSnapshot? {
         guard let snapshot, snapshot.bundleIdentifier == bundleID else { return snapshot }
-        let title = snapshot.title.map(collapsingDuplicateValues), artist = snapshot.artist.map(collapsingDuplicateValues)
-        let album = snapshot.album.map(collapsingDuplicateValues)
-        guard title != snapshot.title || artist != snapshot.artist || album != snapshot.album else { return snapshot }
-        var out = snapshot
-        if let title { out = out.withTitle(title) }
-        if let artist { out = out.withArtist(artist) }
-        if let album { out = out.withAlbum(album) }
-        out.republishDueBy = snapshot.republishDueBy
-        out.positionIsPrecise = snapshot.positionIsPrecise
-        out.processIdentifier = snapshot.processIdentifier
-        out.nowPlayingItemID = snapshot.nowPlayingItemID
-        out.mediaType = snapshot.mediaType
-        out.isWaitingToPlay = snapshot.isWaitingToPlay
-        return out
+        return snapshot.withNames(title: snapshot.title.map(collapsingDuplicateValues), artist: snapshot.artist.map(collapsingDuplicateValues),
+                                  album: snapshot.album.map(collapsingDuplicateValues))
     }
 
     /// 回放测试用:清空记录。
