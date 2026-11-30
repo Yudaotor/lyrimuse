@@ -31,7 +31,7 @@ const API = "https://lrclib.net/api";
 
 // Error codes of a rejected ctx.fetch.
 const NO_RESPONSE = -32804; // network error, timeout, too many redirects
-const HELD_BACK = -32805; // this source's own cooldown, hourly budget or rate limit; nothing was sent
+const HELD_BACK = -32805; // this source's own cooldown, hourly budget, daily quota or rate limit; nothing was sent
 
 // LRCLIB asks every client to name itself: application, version and a link.
 /** @param {import("../../docs/plugins/lyrimuse-plugin").Context} ctx */

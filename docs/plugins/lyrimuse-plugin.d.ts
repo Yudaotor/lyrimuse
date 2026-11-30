@@ -370,7 +370,7 @@ export interface Item {
   isrc?: string;
   /** The language the song is sung in. Optional. Only used to tell Mandarin (`cmn`, `zh-cmn`, `zh-Hans`) and Cantonese (`yue`, `zh-yue`) versions apart; other values count as not given. */
   language?: string;
-  /** Whether the track has synced lyrics. Optional; set it only when the search response already says. Items with `false` are tried last. */
+  /** Whether the track has synced lyrics. Optional; set it only when the search response already says. Items with `false` are used only when no other item passes the checks. */
   hasSynced?: boolean;
   /** The lyrics, when the search response already carries them. Optional; Lyrimuse then doesn't call `getLyrics` for this item. */
   lyrics?: LyricsResult;

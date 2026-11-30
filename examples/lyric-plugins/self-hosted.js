@@ -57,7 +57,7 @@ const DEFAULT_SERVER = "http://127.0.0.1:8765";
 // Error codes of a rejected ctx.fetch.
 const NOT_ALLOWED = -32803; // the server address is not listed in "hosts", or resolves outside the declared network
 const NO_RESPONSE = -32804; // network error, timeout, too many redirects
-const HELD_BACK = -32805; // this source's own cooldown, hourly budget or rate limit; nothing was sent
+const HELD_BACK = -32805; // this source's own cooldown, hourly budget, daily quota or rate limit; nothing was sent
 
 // GET one path on the server. Resolves to the parsed JSON body, or to null on 404. Anything else is
 // thrown as an error code Lyrimuse understands.

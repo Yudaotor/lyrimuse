@@ -17,6 +17,16 @@
 - 写脚本、添加脚本之前，请确认你有权使用它连接的服务。
 - 欢迎报告脚本运行环境本身的问题，请用上面两个脚本，或者一个只连你自己服务器的最小脚本来复现。针对某个具体服务的脚本不在本项目的支持范围内。
 
+## 该声明什么
+
+脚本要什么，都写在文件开头的[清单](#清单)里。按你的情况找要读的那一节：
+
+- **每个脚本都要的**：`id`、`name`、`version`、`apiVersion`、`hosts`、`provides` 这 6 个字段，见[清单](#清单)。
+- **服务器地址、访问令牌每个人不一样**：声明 `settings`，由用户在 Lyrimuse 里填，见[设置项](#设置项)。
+- **歌词是这台 Mac 上一个文件夹里的文件**：声明 `folder`，见[读取文件夹](#读取文件夹)。
+- **服务器能按曲目 ID 或 ISRC 直接找到一首歌**：声明 `externalIds`、`peerIds`、`isrcLookup`，见[曲目 ID](#曲目-id)、[其他来源找到的 ID](#其他来源找到的-id)和 [ISRC](#isrc)。
+- **脚本要发布给别人用**：写 `updateURL` 和 `publicKey`，见[发布与更新](#发布与更新)和[给更新签名](#给更新签名)。
+
 ## 五分钟上手
 
 需要装好 Lyrimuse 和 Python 3（Xcode 命令行工具自带）。下面用的是模板和它旁边那个小服务器。
@@ -56,17 +66,11 @@ ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
 
 把服务器停掉再跑一遍，结论变成 `UNAVAILABLE`。
 
-**4. 改成你自己的。** 打开 `self-hosted.js`，改两处：清单 `"hosts"` 里的那一项、`"id"` 和 `"name"`。服务器地址和访问令牌不写在文件里：模板把它们声明成[设置项](#设置项)，添加之后在来源里填。
+**4. 改成你自己的。** 打开 `self-hosted.js`，改清单里的三项：`"hosts"` 里的那一项、`"id"` 和 `"name"`。服务器地址和访问令牌不写在文件里：模板把它们声明成[设置项](#设置项)，添加之后在来源里填。
 
-**5. 添加到 Lyrimuse。** 打开「设置 › 实验室」，点「自定义歌词来源」。在打开的页面里点「添加…」，再点「选择文件…」，选这个 `.js` 文件。Lyrimuse 会显示脚本声明的内容：「此脚本将访问以下主机」、「提供的歌词类型」、它要的「曲目 ID」（声明了 `externalIds` 时）、它声明的「设置项」、它要不要「文件夹」，以及「校验值」（文件的 SHA-256，跟 `plugin-validate` 报告里的 `sha256` 是同一个值）。勾选确认项，点「添加」。然后在列表里点这个来源，填它的设置项。
+**5. 添加到 Lyrimuse。** 打开「设置 › 实验室」，点「自定义歌词来源」。在打开的页面里点「添加…」，再点「选择文件…」，选这个 `.js` 文件。Lyrimuse 会显示这个脚本声明的内容：「此脚本将访问以下主机」、名称和版本、「提供的歌词类型」、它声明的「设置」和「校验值」。声明得更多的脚本列得更多，全部见[清单](#清单)。勾选确认项，点「添加」。然后在列表里点这个来源，填它的设置项，再填一个歌名点「测试」：跑的是跟第 3 步同样的一次查询。
 
-放在某个 `https://` 地址上的脚本不用先存到本机：点「添加…」，再点「粘贴地址…」，填上地址。Lyrimuse 把文件下载下来，显示同样的确认内容。下载只发一个请求、不带 Cookie，文件最大 512 KB，跳转只跟留在同一主机上的。
-
-更新脚本就再点一次「添加…」、选新文件：`id` 相同的文件会替换旧的。从地址添加的来源，或者清单里写了 `updateURL` 的来源，在详情里和列表里右键它时还有「检查更新」：Lyrimuse 重新下载一次脚本，内容变了就先显示新旧版本和校验值，由你决定换不换。只有新版本要的比你确认过的多时才要重新勾选确认：主机变多、歌词类型变多、限额调高、`rounds` 从 `"onDemand"` 改成 `"all"`、`externalIds` 变多、多了 `secret` 设置项、原来不要文件夹现在要了。脚本存的数据、它的开关和它取到的歌词都不受更新影响。
-
-Lyrimuse 也会自己检查更新：「自定义歌词来源」开着时，每个启用着、有更新地址的来源每天最多查一次，发的请求跟「检查更新」是同一个。那个地址上的脚本变了，Lyrimuse 只核对它的清单和签名、不运行它，然后在列表里给这个来源标上「有新版本」。在你打开更新面板、点「立即更新」之前，什么都不会被替换。没查成的那一次要到第二天才会再查；来源的详情里看得到上次检查的时间和结果。不想要自动检查，就在「自定义歌词来源」页关掉「自动检查更新」，「检查更新」照常能用。脚本还可以签名，让更新只在出自同一个作者时才被接受，见[给更新签名](#给更新签名)。
-
-最多同时启用 10 个来源。在列表里点一个来源可以看它的详情，并填一个歌名「测试」它。
+从地址添加脚本、更新和签名见[发布与更新](#发布与更新)。
 
 ## 脚本长什么样
 
@@ -111,7 +115,7 @@ module.exports = {
 
 文件必须以一段注释开头，注释以 `/* @lyrimuse-plugin` 起头，里面是一个 JSON 对象。它前面只能有空白。注释在第一个 `*/` 处结束，所以 JSON 里不能出现这两个字符。
 
-全部字段放在一起是这样：
+下面这个文件带齐了全部字段，存成 `.js` 能过 `plugin-validate`。真实的脚本用不到这么多，必填的只有表里标「是」的 6 个。它声明了 `publicKey`，所以结尾有一行签名，文件每改一个字节都要重新签，见[给更新签名](#给更新签名)。
 
 ```js
 /* @lyrimuse-plugin
@@ -120,7 +124,7 @@ module.exports = {
   "name": "My Lyrics Server",
   "version": "1.2.0",
   "apiVersion": "0.1",
-  "minLyrimuse": "1.15.0",
+  "minLyrimuse": "1.14.0",
   "author": "Your Name",
   "description": "Lyrics from a server I run myself",
   "homepage": "https://lyrics.example.com",
@@ -128,11 +132,24 @@ module.exports = {
   "provides": ["line", "plain", "instrumental"],
   "rounds": "onDemand",
   "requery": "host",
-  "limits": { "fetchTop": 2, "maxRequestsPerCall": 4, "ratePerSec": 0.5 },
-  "probe": { "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214 },
-  "settings": [{ "name": "token", "type": "secret", "label": "Access token" }]
+  "isrcLookup": true,
+  "lyricsRevision": 2,
+  "limits": { "fetchTop": 2, "maxRequestsPerCall": 4, "maxResponseBytes": 1048576, "ratePerSec": 0.5 },
+  "probe": { "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214 },
+  "updateURL": "https://lyrics.example.com/my-lyrics-server.js",
+  "publicKey": "pcnkUCdbMzOUpb8ezGx1AOqykHh3nX+5djG2eXVi/h4=",
+  "externalIds": ["appleMusic", "spotify"],
+  "peerIds": ["netease"],
+  "settings": [
+    { "name": "server", "type": "text", "label": "Server address", "placeholder": "https://lyrics.example.com", "required": true },
+    { "name": "token", "type": "secret", "label": "Access token", "description": "From your server's admin page" }
+  ],
+  "folder": { "description": "The folder with your .lrc files" }
 }
 */
+
+module.exports = { lyrics: { async search() { return []; } } };
+// @lyrimuse-signature ed25519:2WbK+2qRxBeqQv0ud9ZsIZ0Bv4dxfnBRP0RYdRp03k43Go4XbxxIgGK+7aUB81Or3eCmuAKl4T4yXMOBYWifCA==
 ```
 
 | 字段 | 必填 | 说明 |
@@ -162,6 +179,8 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 
 `plugin-validate` 还会把 `provides` 跟代码对一遍：清单声明了 `plain`，脚本里却从没出现过 `plain` 这个词，会得到一条 `provides_unbacked` 警告。
 
+**添加脚本时 Lyrimuse 列出什么。** 按这个先后：「此脚本将访问以下主机」（明文的标「未加密连接」，本机和局域网的标「本机或局域网」）、名称和版本、「作者」（写了 `author` 时）、「提供的歌词类型」、「使用时机」（`rounds` 是 `"onDemand"` 时）、「曲目 ID」（声明了 `externalIds` 时）、「其他来源的 ID」（声明了 `peerIds` 时）、「设置」（声明了 `settings` 时）、「文件夹」（声明了 `folder` 时）、「限额」（有声明得比默认高的时）、「签名」（声明了 `publicKey` 时），最后是「校验值」：文件 SHA-256 的头尾各四位，对得上 `plugin-validate` 报告里的 `sha256`。
+
 ### 主机
 
 脚本只能连 `hosts` 里列出的「协议、主机、端口」组合，别的请求在发出去之前就被拒绝。
@@ -181,86 +200,6 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 - `localhost` 和 `127.0.0.1` 是两个不同的主机。`hosts` 里和你请求的地址里要用同一种写法。
 - 声明成公网的主机不能解析到本机或内网地址，声明成本机的主机也不能解析到公网地址。这一条在建立连接时核对。
 - 只有每一跳都还在 `hosts` 里时才跟随重定向。
-
-### 设置项
-
-每个用户不一样的东西（服务器地址、访问令牌）不写在文件里。在 `settings` 里声明，由用户在 Lyrimuse 里填：添加脚本时会列出这些设置项，来源的详情里每项有一个输入框。
-
-```js
-"settings": [
-  { "name": "server", "type": "text", "label": "Server address", "placeholder": "https://lyrics.example.com", "required": true },
-  { "name": "token", "type": "secret", "label": "Access token", "description": "From your server's admin page" }
-]
-```
-
-| 键 | 必填 | 说明 |
-|---|---|---|
-| `name` | 是 | 脚本读这一项用的名字：字母开头，后面是字母、数字、`-`、`_`，最多 32 个字符 |
-| `type` | 是 | `"text"` 或 `"secret"`，见下 |
-| `label` | 是 | 输入框的标题，1 到 60 个字符 |
-| `description` | 否 | 标题下面的一行说明，最多 200 个字符 |
-| `placeholder` | 否 | 输入框空着时的占位文字，最多 100 个字符 |
-| `required` | 否 | 没有它来源就没法用时写 `true`。用户填之前，Lyrimuse 不调用脚本，来源上标「需要完成设置」 |
-
-**`text`** 是脚本要读的值。`await ctx.settings.get("server")` 得到用户填的内容（最多 1024 字节，去掉首尾空白），没填是 `undefined`。值跟来源一起存在这台 Mac 上，是明文。
-
-**`secret`** 是凭据。Lyrimuse 把值存进钥匙串，不交给脚本：对 `secret` 项，`ctx.settings.get` 永远是 `undefined`，`ctx.settings.has("token")` 告诉你它填没填。要把它发出去，就在请求头的值里写占位符 `{{secret:<名字>}}`，Lyrimuse 在请求发出去的那一步换成值：
-
-```js
-const headers = {};
-if (await ctx.settings.has("token")) headers.Authorization = "Bearer {{secret:token}}";
-const res = await ctx.fetch(server + "/api/search", { query, headers });
-```
-
-- 占位符只在请求头的值里有效。写在地址或正文里的请求会被拒绝（`-32803`，`secretPlacement`）。
-- 只有发往 `hosts` 里的主机、并且走 https 或者发往这台 Mac、局域网主机的请求才会换上值。明文发往公网主机的请求会被拒绝（`secretInsecure`）。
-- 名字要是清单里声明的 `secret` 项（`secretUnknown`），而且用户填过（`secretNotSet`）。`secretNotSet` 这个拒绝漏出 `search` 或 `getLyrics` 时，Lyrimuse 把这次查询记成 `NEEDS_SETUP`。
-- 跟随重定向离开原来的源（协议、主机、端口有一样不同）时，带占位符的请求头不会带过去。
-- 服务器的应答里原样带着这个值时，Lyrimuse 先把它换回占位符再交给脚本。不足 4 个字节的值不换。
-- 一个凭据最多 1024 字节。`hosts` 里的每台主机都收得到它，所以只声明你信得过的主机。
-
-改一个设置项会重启脚本的进程，模块级变量从头开始。更新脚本时设置项保留；新版本多声明了 `secret` 项时要重新确认。移除来源时，它的设置项和钥匙串里的条目一起删除。
-
-### 读取文件夹
-
-脚本打不开文件。歌词是用户这台 Mac 上的文件时，声明 `folder`：用户在 Lyrimuse 里选一个文件夹，Lyrimuse 替脚本列出、读取里面的歌词文件。
-
-```js
-"folder": { "description": "The folder with your .lrc files", "required": true }
-```
-
-| 键 | 必填 | 说明 |
-|---|---|---|
-| `description` | 否 | Lyrimuse 里文件夹那一项旁边的一行说明，最多 200 个字符 |
-| `required` | 否 | 没有文件夹来源就没法用时写 `true`。用户选之前，Lyrimuse 不调用脚本，来源上标「需要完成设置」 |
-
-写一个空对象 `"folder": {}` 就够。添加脚本时用户会看到它要一个文件夹，文件夹在来源的详情里选。
-
-```js
-async search(query, ctx) {
-  const { entries } = await ctx.folder.list();
-  // entries: [{ name: "Paper Lanterns.lrc", size: 1482, modifiedMs: 1764489600000 }, …]
-  const wanted = (query.cleanTitle + ".lrc").toLowerCase();
-  const hit = entries.find((e) => e.name.split("/").pop().toLowerCase() === wanted);
-  return hit ? [{ id: hit.name, title: query.title, artist: query.artist }] : [];
-},
-
-async getLyrics(item, ctx) {
-  const text = await ctx.folder.read(item.id);
-  if (text === null) throw ctx.error("NOT_FOUND");
-  return /^\[\d+:\d+/m.test(text) ? { lines: text } : { plain: text };
-},
-```
-
-- `ctx.folder.list()` 得到 `{ entries, truncated }`。只列扩展名是 `.lrc`、`.ttml`、`.txt` 的文件（不分大小写），范围是这个文件夹本身和往下两层子文件夹。`name` 是相对所选文件夹的路径，用 `/` 分段；脚本不知道这个文件夹在哪。隐藏的文件和文件夹（名字以 `.` 开头）、符号链接都跳过。最多交 2000 条，还有更多时 `truncated` 是 `true`。
-- `ctx.folder.read(name)` 得到文件的文本，没有这个文件是 `null`。`name` 用列出来的那个。Lyrimuse 替你解码：UTF-8、带字节序标记的 UTF-16、中日韩的老编码，到脚本手里都是普通字符串。
-- 超过 2 MB 的文件会被拒绝（`-32802`，`fileBytes`）。名字不是列得出来的那类文件（比如带 `..`）会被拒绝（`-32803`，`nameNotAllowed`）。
-- 一次调用里 `list` 和 `read` 合起来最多 32 个，之后的会被拒绝（`-32802`，`folderRequestsPerCall`）。列一次、挑出来，只读要交的那几个。两次调用之间的索引可以放在 `ctx.storage` 里，`modifiedMs` 和 `size` 看得出文件变没变。
-- 用户还没选文件夹时请求被拒绝，原因是 `folderNotSet`；文件夹被移走、删掉，或者 macOS 不让 Lyrimuse 读它，原因是 `folderUnavailable`（都是 `-32803`）。这两种拒绝漏出 `search` 或 `getLyrics` 时，Lyrimuse 把这次查询记成 `NEEDS_SETUP`，来源的详情里会提示文件夹要处理。
-
-换一个文件夹会重启脚本的进程。更新脚本时文件夹保留；原来不要文件夹的脚本更新后要了，需要重新确认。Lyrimuse 不接受家目录本身、它上面的文件夹、磁盘的根，以及 Lyrimuse 自己的数据文件夹：选一个放歌词文件的文件夹。
-
-脚本从文件夹里读到的内容，它也能发给 `hosts` 里的主机。所以添加脚本时会列出它要文件夹这件事。
 
 ## `lyrics.search(query, ctx)`
 
@@ -363,7 +302,7 @@ ISRC 是一条录音的国际标准编码，同一条录音在各个曲库里是
 | `durationSecs` | 否 | 大于 0 的数字 |
 | `isrc` | 否 | 字符串。跟 `query.isrc` 相同时，这个条目按同一条录音通过核对，见 [ISRC](#isrc) |
 | `language` | 否 | 这首歌用什么语言唱的。见下面的说明 |
-| `hasSynced` | 否 | 布尔值。只在搜索应答已经说明这首有没有同步歌词时才填。标成 `false` 的条目排到最后才试 |
+| `hasSynced` | 否 | 布尔值。只在搜索应答已经说明这首有没有同步歌词时才填。标成 `false` 的条目只在没有别的条目通过核对时才用 |
 | `lyrics` | 否 | 一份[歌词结果](#歌词结果)。搜索应答已经带着歌词时填上，Lyrimuse 就不再为这一条调 `getLyrics` |
 
 - `id`、`title`、`artist` 缺了或类型不对的条目会被丢掉。可选字段类型不对的，当作没给。
@@ -379,11 +318,11 @@ ISRC 是一条录音的国际标准编码，同一条录音在各个曲库里是
    - `title`：歌名要相同，大小写、标点、结尾的括号部分可以有出入。只是包含对方的歌名不算。
    - `artist`：歌手要对得上这首歌署名里的某一位。名字写法不同（另一种文字、译名）时，歌名和专辑对得上、时长又几乎相同也能通过。
    - `version`：歌名或专辑里的现场、混音、不插电、伴奏这类标记不能跟这首歌相反。
-   - `language`：两边都知道时才比（见上）。
+   - `language`：两边都知道语种时才比。这一版 Lyrimuse 核对时不带这首歌的语种，所以不会卡在这一项；条目的 `language` 用在后面，Lyrimuse 在各个来源交回的歌词之间区分国语版和粤语版的时候。
    - `duration`：两边时长都知道时，最多差 8 秒，并且最多差 25%。
 
    `query.isrc` 有值、条目的 `isrc` 跟它相同时，`title`、`artist`、`version` 三项不比，见 [ISRC](#isrc)。
-2. **取词。** 通过核对的条目里，Lyrimuse 取前 `fetchTop` 条（默认 3），`hasSynced: false` 的排在最后。其中没带 `lyrics` 的，同时调 `getLyrics`。
+2. **取词。** 通过核对的条目里，Lyrimuse 取前 `fetchTop` 条（默认 3）。标了 `hasSynced: false` 的先放一边，没有别的条目通过时才用它们。其中没带 `lyrics` 的，同时调 `getLyrics`。
 3. **挑选。** 第一条带同步歌词的胜出；都没有就取第一条有纯文本的；一份歌词都没有，而且**第一条**标了 `instrumental` 或 `noLyrics`，就以它为准。
 
 服务器知道 `album` 和 `durationSecs` 时都填上：它们能让更多对的条目通过，也能把同一首歌的其它版本挡在外面。
@@ -450,13 +389,13 @@ async getLyrics(item, ctx) {
 
 ### 再取一次
 
-清单写了 `lyricsRevision`、Lyrimuse 为一首歌选中的歌词又是这个脚本的 `getLyrics` 取回来的，Lyrimuse 会把当时的条目跟这首歌一起留着。之后播放到这首歌、清单的 `lyricsRevision` 比留着的数大时，Lyrimuse 拿这个条目再调一次 `getLyrics`，不调 `search`。
+清单写了 `lyricsRevision`、Lyrimuse 为一首歌选中的歌词又是这个脚本的 `getLyrics` 取回来的，Lyrimuse 会把当时的条目跟这首歌一起留着。之后播放到这首歌、清单的 `lyricsRevision` 比留着的数大时，Lyrimuse 拿这个条目再调一次 `getLyrics`，不调 `search`。Lyrimuse 自己解析背景人声的办法更新之后，也会这样再取一次。
 
-- **用应答里的什么**：背景人声和 `songwriters`。屏幕上的歌词不换，背景人声要跟现有的歌词行对得上才加进去。应答里别的内容不用。
+- **用应答里的什么**：背景人声和 `songwriters`。屏幕上的歌词不换，背景人声要跟现有的歌词行对得上才加进去。应答里别的内容不用，但应答里仍要有歌词，否则当作没取到。
 - **`item`** 是脚本当时返回的那个对象，你自己加的字段都在。`getLyrics` 以后要用的东西放在条目里；放进去的短期令牌到那时已经过期。
 - **`ctx.query`** 是照这首歌重新拼的：`round` 是 `"background"`，`attempt` 是第 1 次、共 1 次，没有 `externalIds` 和 `peerIds`。
 - 一次只取一首，在播放到这首歌的时候，不会成批地取。这次调用跟别的调用一样计入来源的请求限额；来源在冷却、被关掉或被移除时不调。调用失败的，下次启动 Lyrimuse 后再播放到这首歌时重试。
-- 以下情况不留条目，也就没有再取：搜索结果里的条目自带 `lyrics`；条目去掉 `lyrics` 后超过 4 KB；当时清单没有 `lyricsRevision`。
+- 以下情况不留条目，也就没有再取：搜索结果里的条目自带 `lyrics`；条目去掉 `lyrics` 后超过 4 KB；当时清单没有 `lyricsRevision`。用户手改过这首歌的歌词、或把它标成纯音乐之后也不再取。
 
 ### 歌词结果
 
@@ -464,7 +403,7 @@ async getLyrics(item, ctx) {
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `lines` | 字符串 | 逐行同步的歌词，LRC 文本：每行前面是 `[mm:ss.xx]`。**至少要有三行带时间**，否则不算同步歌词 |
+| `lines` | 字符串 | 逐行同步的歌词，LRC 文本：每行前面是 `[mm:ss.xx]`。**至少要有三行带时间**（三个不同的时间，并且带时间的行不少于一半），否则不算同步歌词 |
 | `plain` | 字符串 | 不带时间的歌词，一行一句 |
 | `words` | 对象 | 逐字同步的歌词，见下 |
 | `translation` | `{ lang, lrc }` | 译文，LRC 文本，时间戳跟原文各行相同。`lang` 是 BCP 47 标签 |
@@ -572,17 +511,10 @@ timeline 的一行有 `start` 和 `end`，外加 `words` 或 `text`。还可以�
 - 文本已经替你解码好，GBK、Big5 也认。压缩过的应答已经替你解压。
 - `responseType: "json"` 时，正文不是 JSON 会让这次调用以 `BAD_RESPONSE` 失败，不管状态码是什么。你的服务器的错误页不是 JSON 的话，按文本取，先看 `status`，再 `JSON.parse`。
 - 默认的 `User-Agent` 是 `Lyrimuse/<版本> (custom source)`。请求头可以自己设，`Host`、`Content-Length`、`Transfer-Encoding`、`Connection`、`Accept-Encoding`、`Proxy-*` 除外。
+- 重定向最多跟 5 跳。跳到另一个主机或端口时，`Authorization` 和 `Cookie` 头不带过去。
 - 没有 Cookie 罐。要用 cookie 就从 `headers.getSetCookie()` 读，下次自己放进 `Cookie` 头。
 
-没拿到应答，或者请求根本没发出去时，Promise 会**失败**。错误上有数字的 `code`，通常还有 `reason` 或 `limit`：
-
-| `code` | 含义 | `reason` / `limit` |
-|---|---|---|
-| `-32803` | 不允许 | `hostNotAllowed`、`addressNotAllowed`、`forbiddenHeader`、`redirectNotAllowed`，[凭据](#设置项)相关的 `secretPlacement`、`secretInsecure`、`secretUnknown`、`secretNotSet` |
-| `-32804` | 没拿到应答 | `network`、`timeout`、`tooManyRedirects` |
-| `-32805` | 被这个来源自己的冷却、小时额度、每日额度或限速挡下，什么都没发 | `cooldown`、`budget`、`rate`；`retryAfterMs` 是还要多久 |
-| `-32802` | 超出限额 | `requestsPerCall`、`responseBytes` |
-| `-32602` | 地址不是绝对的 http(s) 地址 | |
+没拿到应答，或者请求根本没发出去时，Promise 会**失败**。错误上有数字的 `code`，通常还有 `reason` 或 `limit`：`-32803` 不允许，`-32804` 没拿到应答，`-32805` 被这个来源自己的冷却、额度或限速挡下、什么都没发，`-32802` 超出限额，`-32602` 参数不对（比如地址不是绝对的 http(s) 地址）。每个原因什么时候出现见[拒绝原因总表](#拒绝原因总表)。
 
 调用被取消时，错误叫 `AbortError`；整个查询超时了，叫 `TimeoutError`。
 
@@ -639,6 +571,87 @@ async function sessionToken(ctx) {
 
 模块顶层的变量在两次调用之间也还在，但只在脚本的进程活着的时候：进程在第一次用到时启动，闲置十分钟、脚本更新、Lyrimuse 重启它时都会结束。调用可能交叠着跑，共用的东西要自己看好。
 
+### 设置项
+
+每个用户不一样的东西（服务器地址、访问令牌）不写在文件里。在 `settings` 里声明，由用户在 Lyrimuse 里填：添加脚本时会列出这些设置项，来源的详情里每项有一个输入框。
+
+```js
+"settings": [
+  { "name": "server", "type": "text", "label": "Server address", "placeholder": "https://lyrics.example.com", "required": true },
+  { "name": "token", "type": "secret", "label": "Access token", "description": "From your server's admin page" }
+]
+```
+
+| 键 | 必填 | 说明 |
+|---|---|---|
+| `name` | 是 | 脚本读这一项用的名字：字母开头，后面是字母、数字、`-`、`_`，最多 32 个字符 |
+| `type` | 是 | `"text"` 或 `"secret"`，见下 |
+| `label` | 是 | 输入框的标题，1 到 60 个字符 |
+| `description` | 否 | 标题下面的一行说明，最多 200 个字符 |
+| `placeholder` | 否 | 输入框空着时的占位文字，最多 100 个字符 |
+| `required` | 否 | 没有它来源就没法用时写 `true`。用户填之前，Lyrimuse 不调用脚本，来源上标「需要完成设置」 |
+
+**`text`** 是脚本要读的值。`await ctx.settings.get("server")` 得到用户填的内容（最多 1024 字节，去掉首尾空白），没填是 `undefined`。值跟来源一起存在这台 Mac 上，是明文。
+
+**`secret`** 是凭据。Lyrimuse 把值存进钥匙串，不交给脚本：对 `secret` 项，`ctx.settings.get` 永远是 `undefined`，`ctx.settings.has("token")` 告诉你它填没填。要把它发出去，就在请求头的值里写占位符 `{{secret:<名字>}}`，Lyrimuse 在请求发出去的那一步换成值：
+
+```js
+const headers = {};
+if (await ctx.settings.has("token")) headers.Authorization = "Bearer {{secret:token}}";
+const res = await ctx.fetch(server + "/api/search", { query, headers });
+```
+
+- 占位符只在请求头的值里有效。写在地址或正文里的请求会被拒绝（`-32803`，`secretPlacement`）。
+- 只有发往 `hosts` 里的主机、并且走 https 或者发往这台 Mac、局域网主机的请求才会换上值。明文发往公网主机的请求会被拒绝（`secretInsecure`）。
+- 名字要是清单里声明的 `secret` 项（`secretUnknown`），而且用户填过（`secretNotSet`）。`secretNotSet` 这个拒绝漏出 `search` 或 `getLyrics` 时，Lyrimuse 把这次查询记成 `NEEDS_SETUP`。
+- 跟随重定向离开原来的源（协议、主机、端口有一样不同）时，带占位符的请求头不会带过去。
+- 服务器的应答里原样带着这个值时，Lyrimuse 先把它换回占位符再交给脚本。不足 4 个字节的值不换。
+- 一个凭据最多 1024 字节。`hosts` 里的每台主机都收得到它，所以只声明你信得过的主机。
+- 上面几个原因什么时候出现、漏出去记成什么，汇总在[拒绝原因总表](#拒绝原因总表)。
+
+改一个设置项会重启脚本的进程，模块级变量从头开始。更新脚本时设置项保留；新版本多声明了 `secret` 项时要重新确认。移除来源时，它的设置项和钥匙串里的条目一起删除。
+
+### 读取文件夹
+
+脚本打不开文件。歌词是用户这台 Mac 上的文件时，声明 `folder`：用户在 Lyrimuse 里选一个文件夹，Lyrimuse 替脚本列出、读取里面的歌词文件。
+
+```js
+"folder": { "description": "The folder with your .lrc files", "required": true }
+```
+
+| 键 | 必填 | 说明 |
+|---|---|---|
+| `description` | 否 | Lyrimuse 里文件夹那一项旁边的一行说明，最多 200 个字符 |
+| `required` | 否 | 没有文件夹来源就没法用时写 `true`。用户选之前，Lyrimuse 不调用脚本，来源上标「需要完成设置」 |
+
+写一个空对象 `"folder": {}` 就够。添加脚本时用户会看到它要一个文件夹，可以当场选，也可以之后在来源的详情里选。
+
+```js
+async search(query, ctx) {
+  const { entries } = await ctx.folder.list();
+  // entries: [{ name: "Paper Lanterns.lrc", size: 1482, modifiedMs: 1764489600000 }, …]
+  const wanted = (query.cleanTitle + ".lrc").toLowerCase();
+  const hit = entries.find((e) => e.name.split("/").pop().toLowerCase() === wanted);
+  return hit ? [{ id: hit.name, title: query.title, artist: query.artist }] : [];
+},
+
+async getLyrics(item, ctx) {
+  const text = await ctx.folder.read(item.id);
+  if (text === null) throw ctx.error("NOT_FOUND");
+  return /^\[\d+:\d+/m.test(text) ? { lines: text } : { plain: text };
+},
+```
+
+- `ctx.folder.list()` 得到 `{ entries, truncated }`。只列扩展名是 `.lrc`、`.ttml`、`.txt` 的文件（不分大小写），范围是这个文件夹本身和往下两层子文件夹。`name` 是相对所选文件夹的路径，用 `/` 分段；脚本不知道这个文件夹在哪。隐藏的文件和文件夹（名字以 `.` 开头）、符号链接都跳过。最多交 2000 条，还有更多时 `truncated` 是 `true`。
+- `ctx.folder.read(name)` 得到文件的文本，没有这个文件是 `null`。`name` 用列出来的那个。Lyrimuse 替你解码：UTF-8、带字节序标记的 UTF-16、中日韩的老编码，到脚本手里都是普通字符串。
+- 超过 2 MB 的文件会被拒绝（`-32802`，`fileBytes`）。名字不是列得出来的那类文件（比如带 `..`）会被拒绝（`-32803`，`nameNotAllowed`）。
+- 一次调用里 `list` 和 `read` 合起来最多 32 个，之后的会被拒绝（`-32802`，`folderRequestsPerCall`）。列一次、挑出来，只读要交的那几个。两次调用之间的索引可以放在 `ctx.storage` 里，`modifiedMs` 和 `size` 看得出文件变没变。
+- 用户还没选文件夹时请求被拒绝，原因是 `folderNotSet`；文件夹被移走、删掉、macOS 不让 Lyrimuse 读它，或者选的是 Lyrimuse 不接受的位置，原因是 `folderUnavailable`（都是 `-32803`）。这两种拒绝漏出 `search` 或 `getLyrics` 时，Lyrimuse 把这次查询记成 `NEEDS_SETUP`，来源的详情里会提示文件夹要处理。原因码汇总在[拒绝原因总表](#拒绝原因总表)。
+
+换一个文件夹会重启脚本的进程。更新脚本时文件夹保留；原来不要文件夹的脚本更新后要了，需要重新确认。Lyrimuse 不接受家目录本身、它上面的文件夹、磁盘的根，以及 Lyrimuse 自己的数据文件夹：选一个放歌词文件的文件夹。
+
+脚本从文件夹里读到的内容，它也能发给 `hosts` 里的主机。所以添加脚本时会列出它要文件夹这件事。
+
 ## 全局对象
 
 有的：
@@ -656,7 +669,7 @@ async function sessionToken(ctx) {
 - 全局的 `fetch`、`XMLHttpRequest`：用 `ctx.fetch`
 - `setInterval`、`queueMicrotask`、`structuredClone`、`Intl`、`WeakRef`、DOM
 - ES 模块语法、异步生成器
-- `ctx.settings` 和 `ctx.secrets`：这一版没有每个脚本自己的设置项
+- `ctx.secrets`：凭据的值不交给脚本，只能在请求头里写占位符，见[设置项](#设置项)
 - 上面那份清单之外的加解密：不能生成、派生、导出密钥，没有非对称算法。脚本要用别的算法，得自己带实现
 
 定时器只在调用期间有效。写在文件顶层的定时器不会触发，调用返回时还没到点的定时器会被取消，所以脚本没法在后台干活。
@@ -682,22 +695,24 @@ async function sessionToken(ctx) {
 | 一个请求 | 默认 6 秒，最长 10 秒 |
 | 每次调用的 JavaScript 执行时间 | 1 秒。等请求、等定时器的时间不算 |
 | 内存 | 约 200 MB。超了这次调用结束，脚本的状态清空 |
-| 每个来源的后台请求 | 每小时 60 个。为正在播放的歌发的请求不受这一条限制 |
+| 每个来源的后台请求 | 每小时 60 个。为正在播放的歌和用户自己发起的搜索发的请求不受这一条限制 |
 | 服务器报的每日额度 | 剩到 100 个请求及以下时，只留给正在播放的歌和用户自己发起的搜索 |
-| 每个来源同时进行的查询 | 2 个，其中 1 个留给正在播放的歌 |
+| 每个来源同时进行的查询 | 2 个，其中 1 个留给正在播放的歌和用户自己发起的搜索 |
+| 每个来源同时没做完的请求（`ctx.fetch`、`ctx.match`、`ctx.storage`、`ctx.settings`、`ctx.folder` 合计） | 64 个 |
+| 一个请求跟随的重定向 | 5 跳 |
 | 一次调用能交回的内容 | 50 个条目；每个文本字段 2 MB；总共 8 MB |
 | 每次调用的定时器 | 256 个 |
-| 每次调用的日志 | 100 行，每行 4096 字节 |
+| 每次调用的日志 | 100 行，每行 4096 字节。一秒里超过 20 行的丢掉 |
 
-**冷却。** 服务器回 429，或者回 503 并带 `Retry-After` 头时，这个来源暂停它说的那么久（没说就是 30 秒）。`RateLimit-*`、`X-RateLimit-*` 头说额度用完了也一样，暂停到重置的时刻。`X-RateLimit-Remaining-Day` 说这一天只剩 100 个请求及以下时，后台请求（预取待播的歌、给曲库补歌词）会以 `-32805`（`budget`）失败，直到重置；为正在播放的歌、为用户自己发起的搜索发的请求照发。连接接连失败、接连回 5xx 也会短暂暂停。暂停期间 Lyrimuse 不调用这个来源，这时还发出的 `ctx.fetch` 会以 `-32805` 失败。一次搜索什么都没找到、它发的请求里又有吃到 429 或被挡下的，Lyrimuse 不再换下一种写法去问，这次查询记成 `RATE_LIMITED`。冷却只落在引起它的那个来源头上。
+**冷却。** 服务器回 429，或者回 503 并带 `Retry-After` 头时，这个来源暂停它说的那么久（没说就是 30 秒，最长 25 小时）。`RateLimit-*`、`X-RateLimit-*` 头说额度用完了也一样，暂停到重置的时刻。`X-RateLimit-Remaining-Day` 说这一天只剩 100 个请求及以下时，后台请求（预取待播的歌、给曲库补歌词）会以 `-32805`（`budget`）失败，直到重置；为正在播放的歌、为用户自己发起的搜索发的请求照发。连接接连失败、接连回 5xx 也会短暂暂停。暂停期间 Lyrimuse 不调用这个来源，这时还发出的 `ctx.fetch` 会以 `-32805` 失败。一次搜索什么都没找到、它发的请求里又有吃到 429 或被挡下的，Lyrimuse 不再换下一种写法去问，这次查询记成 `RATE_LIMITED`。冷却只落在引起它的那个来源头上。
 
-不用自己等、自己重试。抛 `RATE_LIMITED`（见下）就行，等待由 Lyrimuse 来做：为正在播放的歌查询、要等的时间不超过 2 秒时，它会重试一次。
+不用自己等、自己重试。抛 `RATE_LIMITED`（见[错误](#错误)）就行，等待由 Lyrimuse 来做：为正在播放的歌或用户自己发起的搜索查询、要等的时间不超过 2 秒时，它会重试一次。
 
 ## 沙箱
 
 每个来源跑在自己的进程里，外面套着一层什么都不许的 macOS 沙箱：不能读写文件，不能联网，不能起别的进程。脚本自己从不建立连接：`ctx.fetch` 把请求交给 Lyrimuse，Lyrimuse 对照 `hosts` 和各项限额核对之后再发出去。
 
-所以脚本只能连它声明的主机，读不到你的文件和钥匙串。`secret` 设置项的值留在 Lyrimuse 这一边，脚本经手的只有占位符。声明了 `folder` 的脚本同样打不开文件：由 Lyrimuse 读你选的那一个文件夹里的 `.lrc`、`.ttml`、`.txt` 文件，把文件名和文本交给脚本，脚本可以再把它们发给自己的主机。它能拿到的是被问到的那首歌的歌名、歌手、专辑和时长；它把什么发给自己的主机，由脚本决定。
+所以脚本只能连它声明的主机，读不到你的文件和钥匙串。`secret` 设置项的值留在 Lyrimuse 这一边，脚本经手的只有占位符。声明了 `folder` 的脚本同样打不开文件：由 Lyrimuse 读你选的那一个文件夹里的 `.lrc`、`.ttml`、`.txt` 文件，把文件名和文本交给脚本，脚本可以再把它们发给自己的主机。它能拿到的是 [`query`](#query) 里的那些：被问到的那首歌的歌名、歌手、专辑和时长，Lyrimuse 知道时的 ISRC 和语种，界面语言和译文语言，以及它声明过、用户确认过的两类曲目 ID（[播放器报的](#曲目-id)和[其他来源找到的](#其他来源找到的-id)）。它把什么发给自己的主机，由脚本决定。
 
 Lyrimuse 和这个进程之间的协议写在 [protocol.md](protocol.md)（英文）里。它写给想实现另一种脚本运行环境的人，写脚本用不到。
 
@@ -721,23 +736,23 @@ async getLyrics(item, ctx) {
 |---|---|---|
 | `NOT_FOUND` | 服务器答了，没有这首歌。`search` 返回 `[]` 是同一个意思 | 跟别的来源答「没有歌词」一样记下来；还有别的写法就再试 |
 | `SKIPPED` | 脚本这一次决定不问 | 什么都不记，下次照常问它 |
-| `RATE_LIMITED` | 服务器在限你的流。知道要等多久就带上 `{ retryAfter: 秒数 }` | 暂停这个来源，见「冷却」 |
+| `RATE_LIMITED` | 服务器在限你的流。知道要等多久就带上 `{ retryAfter: 秒数 }` | 暂停这个来源，见[冷却](#限额超时与冷却) |
 | `UNAVAILABLE` | 服务器连不上，或者回了 5xx | 不记。接连失败会让这个来源短暂暂停 |
 | `AUTH_FAILED` | 服务器拒绝了你的令牌或凭据 | 显示给用户（见下） |
 | `NEEDS_SETUP` | 脚本还没配置好，比如它要的设置项还空着 | 显示给用户（见下） |
 | `BAD_RESPONSE` | 服务器回的东西解析不了 | 算脚本出错 |
 
-抛了别的错误、用了表外的代码、交回来的结果形状不对、用完了 1 秒的执行时间、`ctx.fetch` 的失败没接住，都算**脚本出错**。没接住的 `-32805` 例外，记成 `RATE_LIMITED`。
+抛了别的错误、用了表外的代码、交回来的结果形状不对、用完了 1 秒的执行时间、`ctx.fetch` 这类请求的失败没接住，都算**脚本出错**（`plugin-test` 里是 `PLUGIN_ERROR`）。两种没接住的失败例外：`-32805` 记成 `RATE_LIMITED`；因为凭据没填、文件夹没选或打不开被拒的，记成 `NEEDS_SETUP`。每种失败漏出去记成什么见[拒绝原因总表](#拒绝原因总表)。
 
-**接连出错会让来源被停用。** 10 分钟里有超过 5 次查询脚本出了错，或者连着两次内存超限，这个来源就被停用。查一首歌时 Lyrimuse 可能调用脚本好几次，这几次里出的错只算一次。设置里会写明原因，要等用户把它再打开，或者装了脚本的更新才恢复。一次查询到 20 秒还没交出结果，也算一次出错。同一次查询里有请求没拿到应答、对方回了 5xx 或 429、或者被 `-32805` 挡下的，这次出错不计，所以服务器没开不会让来源被停用。「测试」按钮、`plugin-test`、`plugin-validate` 里出的错也不计。
+**接连出错会让来源被停用。** 10 分钟里有超过 5 次查询脚本出了错，或者连着两次内存超限，这个来源就被停用。查一首歌时 Lyrimuse 可能调用脚本好几次，这几次里出的错只算一次。设置里会写明原因，要等用户把它再打开，或者装了脚本的更新才恢复。一次查询到 20 秒还没交出结果，也算一次出错。同一次查询里有请求没拿到应答、对方回了 5xx 或 429、或者被 `-32805` 挡下的，这次出错不计，所以服务器没开不会让来源被停用；执行时间用完、内存超限的那种出错照计。「测试」按钮、`plugin-test`、`plugin-validate` 里出的错也不计。
 
-**用户看到什么。** 一个来源没给出结果时，「搜索歌词」窗口会在三种情况下显示原因：
+**用户看到什么。** 一个来源没给出结果时，「搜索歌词…」窗口会在三种情况下显示原因：
 
 | 结论 | 显示为 |
 |---|---|
-| `NEEDS_SETUP` | 「脚本尚未完成配置」 |
-| `AUTH_FAILED` | 「服务拒绝了脚本的凭据」 |
-| `BAD_RESPONSE` 或脚本出错 | 「脚本运行出错」 |
+| `NEEDS_SETUP` | 「脚本尚未完成配置（地址或令牌），请按脚本说明填写」 |
+| `AUTH_FAILED` | 「服务拒绝了脚本的凭据，请检查令牌或账号」 |
+| `BAD_RESPONSE` 或脚本出错 | 「脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试」 |
 
 **「没有」的结论 Lyrimuse 会再核一遍。** 一次查询以没有歌词结束时（`[]`、`NOT_FOUND`、空的结果、`noLyrics`），Lyrimuse 会看脚本实际发出去的请求：
 
@@ -748,9 +763,48 @@ async getLyrics(item, ctx) {
 
 这样网络问题不会被记成「这首歌没有歌词」。发生这种纠正时，`plugin-test` 里的 `outcome.corrected` 是 `true`。
 
+### 拒绝原因总表
+
+`ctx.fetch`、`ctx.folder`、`ctx.storage`、`ctx.match` 的 Promise 失败时，错误上有数字的 `code`。`-32803`、`-32804`、`-32805` 的原因在 `reason` 里，`-32802` 超出的那一项在 `limit` 里，`-32805` 另有 `retryAfterMs`（还要等多久）。最后一列是脚本没接住、让它漏出 `search` 或 `getLyrics` 时 Lyrimuse 把这次查询记成什么；脚本接住之后改抛 `ctx.error(…)` 的，照它抛的记。
+
+| `reason` / `limit` | `code` | 什么时候出现 | 漏出去时记成 |
+|---|---|---|---|
+| `hostNotAllowed` | `-32803` | 请求地址的协议、主机、端口不在 `hosts` 里 | 脚本出错 |
+| `addressNotAllowed` | `-32803` | 建立连接时，声明成公网的主机落到了本机或内网地址，或者反过来 | 脚本出错 |
+| `forbiddenHeader` | `-32803` | 设了不许设的请求头：`Host`、`Content-Length`、`Transfer-Encoding`、`Connection`、`Accept-Encoding`、`Proxy-*` | 脚本出错 |
+| `redirectNotAllowed` | `-32803` | 重定向的下一跳不在 `hosts` 里，或者不是合法的地址 | 脚本出错 |
+| `secretPlacement` | `-32803` | `{{secret:…}}` 占位符写在了地址或正文里 | 脚本出错 |
+| `secretInsecure` | `-32803` | 带占位符的请求要明文发往公网主机 | 脚本出错 |
+| `secretUnknown` | `-32803` | 占位符里的名字不是清单声明的 `secret` 项，或者占位符写得不对 | 脚本出错 |
+| `secretNotSet` | `-32803` | 占位符指的凭据用户还没填，或者从钥匙串里读不出来 | `NEEDS_SETUP` |
+| `folderNotSet` | `-32803` | `ctx.folder`：用户还没选文件夹。清单没声明 `folder` 时也是这个原因 | `NEEDS_SETUP`；清单没声明 `folder` 时是脚本出错 |
+| `folderUnavailable` | `-32803` | `ctx.folder`：选的文件夹打不开（被移走、删掉、macOS 不让读），或者是 Lyrimuse 不接受的位置 | `NEEDS_SETUP` |
+| `nameNotAllowed` | `-32803` | `ctx.folder.read`：名字不是这个文件夹里列得出来的那类文件 | 脚本出错 |
+| `network` | `-32804` | 连不上，或者连接中途断了 | 脚本出错 |
+| `timeout` | `-32804` | 这个请求自己的时限（`timeoutMs`）到了 | 脚本出错 |
+| `tooManyRedirects` | `-32804` | 跟随重定向超过 5 跳 | 脚本出错 |
+| `cooldown` | `-32805` | 这个来源正在冷却 | `RATE_LIMITED` |
+| `budget` | `-32805` | 后台请求的小时额度用完了，或者服务器报的每日额度只剩留给前台的那些 | `RATE_LIMITED` |
+| `rate` | `-32805` | 请求发得比 `ratePerSec` 快，轮到它要等到这次查询的时限之后 | `RATE_LIMITED` |
+| `requestsPerCall` | `-32802` | 这次调用里的 `ctx.fetch` 超过了 `maxRequestsPerCall` | 脚本出错 |
+| `responseBytes` | `-32802` | 应答解压之后超过了 `maxResponseBytes` | 脚本出错 |
+| `folderRequestsPerCall` | `-32802` | 这次调用里的 `ctx.folder.list` 和 `read` 合起来超过了 32 个 | 脚本出错 |
+| `fileBytes` | `-32802` | `ctx.folder.read`：文件超过 2 MB | 脚本出错 |
+| `storageQuota` | `-32802` | `ctx.storage.set`：存进去会超过 256 KB | 脚本出错 |
+| `inFlightHostRequests` | `-32802` | 这个来源同时没做完的请求超过了 64 个 | 脚本出错 |
+| `lineBytes` | `-32802` | 应答太大，放不进 Lyrimuse 交给脚本进程的一条消息 | 脚本出错 |
+| 无 | `-32602` | 参数不对：地址不是绝对的 http(s) 地址或带着用户名密码，请求头、`method`、存储的键、`ttlSecs` 不合规 | 脚本出错 |
+| 无 | `-32603` | Lyrimuse 自己这一头出了错，比如存储写不进去 | 脚本出错 |
+| 无 | `-32601` | 这一版 Lyrimuse 不提供被调用的能力 | 脚本出错 |
+| 无 | `-32800` | 这次调用被取消了。错误的 `name` 是 `AbortError` | 这次查询按取消结束，不算出错 |
+| 无 | `-32801` | 整个查询到了时限。错误的 `name` 是 `TimeoutError` | `TIMEOUT` |
+
+- 记成脚本出错或 `TIMEOUT` 的，计不计入上面说的停用，看同一次查询里有没有请求没问成。`-32804` 的三种本身就是没问成，所以不计。
+- 有几种超限不会以失败的 Promise 交给脚本，这次调用直接结束，算脚本出错：执行时间用完、内存超限、交回的内容超过 8 MB。
+
 ## 调试
 
-**`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。清单带 `publicKey` 的脚本还会核对签名，结果在报告的 `signature` 里。
+**`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。清单带 `publicKey` 的脚本还会核对签名，结果在报告的 `signature` 里。`updateURL` 的主机不在 `hosts` 里、而是脚本的下载地址所在的主机时，加 `--source-url <下载地址>`，否则这一项通不过。
 
 **`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>] [--isrc <编码>] [--external-id <键>=<ID>] [--peer-id <键>=<ID>] [--setting <名字>=<值>] [--secret <名字>=<环境变量名>] [--folder <路径>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
 
@@ -762,7 +816,7 @@ async getLyrics(item, ctx) {
 
 `--setting` 给一个 `text` 设置项。`--secret` 给的是放着凭据的环境变量的名字，值不出现在命令行上：`TOKEN=… "$ENGINE" plugin-test self-hosted.js --secret token=TOKEN --title …`。`--folder` 给声明了 `folder` 的脚本指定文件夹。给的不是文件、而是已添加的来源的 `id` 时，用的是在 Lyrimuse 里填的设置项和选的文件夹，这几个参数盖在上面。
 
-**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填，还可以写 `album`、`isrc`、`externalIds`、`peerIds`。来源进了冷却时，这一批会提前停下。
+**`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填，还可以写 `album`、`isrc`、`externalIds`、`peerIds`，一个文件最多 5000 首。有一行写错整批都不跑，报出是哪一行。来源进了冷却时，这一批会提前停下。
 
 **`plugin-sign --new-key <密钥文件>`** 生成一把签名密钥，**`plugin-sign --key <密钥文件> [--out <文件>] <文件>`** 用它给脚本签名。见[给更新签名](#给更新签名)。
 
@@ -772,7 +826,27 @@ async getLyrics(item, ctx) {
 
 报告里有脚本请求的完整地址和它写的全部日志。脚本要是把令牌拼在地址里，分享报告或截图之前先遮住。`secret` 设置项只会以占位符的样子出现。
 
-## 给更新签名
+## 发布与更新
+
+脚本写好之后怎么交到别人手里，之后怎么更新。只给自己用的脚本可以跳过这一节。一台 Mac 上最多同时启用 10 个来源。
+
+### 从地址添加
+
+放在某个 `https://` 地址上的脚本不用先存到本机：点「添加…」，再点「粘贴地址…」，填上地址。Lyrimuse 把文件下载下来，显示跟选文件时同样的确认内容。下载只发一个请求、不带 Cookie，文件最大 512 KB，应答必须是 200，跳转只跟留在同一主机、同一端口上的 https 地址。
+
+### 更新
+
+- **换文件。** 再点一次「添加…」，选新文件或粘贴地址：`id` 相同的文件会替换旧的。走这条路每次都要重新勾选确认项。
+- **检查更新。** 从地址添加的来源，或者清单里写了 `updateURL` 的来源，在详情里和列表里右键它时还有「检查更新」：Lyrimuse 重新下载一次脚本，内容变了就先显示新旧版本和校验值，由你决定换不换。走这条路，只有新版本要的比你确认过的多时才要重新勾选确认：主机变多、歌词类型变多、限额调高、`rounds` 从 `"onDemand"` 改成 `"all"`、`externalIds` 变多、`peerIds` 变多、多了 `secret` 设置项、原来不要文件夹现在要了。更新地址上的脚本 `id` 跟这个来源不一样时不更新。
+- 脚本存的数据、它的开关、填好的设置项、选好的文件夹和它取到的歌词都不受更新影响。
+
+### 自动检查更新
+
+Lyrimuse 也会自己检查更新：「自定义歌词来源」页的「自动检查更新」开着时（默认开着），每个启用着、有更新地址的来源每天最多查一次，手动点的「检查更新」也算一次。发的请求跟「检查更新」是同一个。那个地址上的脚本变了，Lyrimuse 只核对它的清单和签名、不运行它，然后在列表里给这个来源标上「有新版本」。在你打开更新面板、点「立即更新」之前，什么都不会被替换。没查成的那一次要到第二天才会再查；来源的详情里看得到上次检查的时间和结果。不想要自动检查，就关掉「自动检查更新」，「检查更新」照常能用。
+
+脚本还可以签名，让更新只在出自同一个作者时才被接受，见下一小节。
+
+### 给更新签名
 
 签名是可选的。它让用你脚本的人知道一次更新确实出自你：来源带着公钥添加之后，Lyrimuse 只会把它换成用同一把密钥签名的脚本，不管新版本是怎么来的（「检查更新」、自动检查，还是用「添加…」选的文件）。
 
@@ -780,7 +854,7 @@ async getLyrics(item, ctx) {
 
 - 清单的 `publicKey` 写你的公钥：Ed25519 公钥的 32 个原始字节，标准 base64（44 个字符）。
 - 文件的最后一行是签名：`// @lyrimuse-signature ed25519:<签名>`，`<签名>` 是 64 字节 Ed25519 签名的标准 base64（88 个字符）。被签名的是这一行之前的全部字节，包括它前面那个换行。这一行要顶格写，后面最多跟一个换行，不能再有别的内容。
-- 声明了 `publicKey` 的脚本必须带着对得上的签名才能添加。`plugin-validate` 的报告里是 `"signature": "valid"`；没有签名或签名不对是错误（`signature_missing`、`signature_invalid`）。
+- 声明了 `publicKey` 的脚本必须带着对得上的签名才能添加。`plugin-validate` 的报告里是 `"signature": "valid"`；没有签名或签名不对是错误（`signature_missing`、`signature_invalid`）。没有 `publicKey` 的脚本带着签名行时只给一条 `signature_unused` 警告，签名不验。
 - 第一次添加来源时 Lyrimuse 记下这把公钥。之后的每个版本：
 
 | 新版本 | Lyrimuse 怎么办 |
@@ -817,17 +891,17 @@ ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
 ```json
 {
   "ok": true,
-  "publicKey": "fECFaE9wLfHMIfA24+YS9Lk+fJ8EkMI3bUmUYvuzZFM=",
-  "fingerprint": "b8ce51c8e365b0da79300d0ef5888c9550cd708a372738231560669776cac7f1",
+  "publicKey": "pcnkUCdbMzOUpb8ezGx1AOqykHh3nX+5djG2eXVi/h4=",
+  "fingerprint": "21c8aecc93dc3e3fb2d5b7a5b8cc56ad8a9a0bfdeb1c3514a417f5e7986989f5",
   "file": "my-source.key",
   "errors": []
 }
 ```
 
-第 3 步把签名写回脚本文件（加 `--out <文件>` 就把签好的那份写到别处），文件里已有的签名行会被换掉。清单的 `publicKey` 不是这把密钥的公钥时它不签，报错里给出该贴进清单的那一行。第 4 步的报告里是 `"signature": "valid"`，文件的结尾是这样：
+第 1 步不会覆盖已有的同名文件。第 3 步把签名写回脚本文件（加 `--out <文件>` 就把签好的那份写到别处），文件里已有的签名行会被换掉。清单的 `publicKey` 不是这把密钥的公钥时它不签，报错里给出该贴进清单的那一行。第 4 步的报告里是 `"signature": "valid"`，文件的结尾是这样（[清单](#清单)一节那个全字段的例子就是用这把密钥签的）：
 
 ```js
-// @lyrimuse-signature ed25519:P67hZYjX54TSD36/G4lzIj79ZtxH0WgWYNeORzqxG9FTopdTjhMLDhWLR0ScI4fhMBWMFM5KR3uQep/sWXQLCA==
+// @lyrimuse-signature ed25519:2WbK+2qRxBeqQv0ud9ZsIZ0Bv4dxfnBRP0RYdRp03k43Go4XbxxIgGK+7aUB81Or3eCmuAKl4T4yXMOBYWifCA==
 ```
 
 **用 OpenSSL 签名。** 需要 OpenSSL 3.0 或更高版本；macOS 自带的 `openssl` 是 LibreSSL，生成不了 Ed25519 密钥。
@@ -845,6 +919,28 @@ printf '// @lyrimuse-signature ed25519:%s\n' "$SIG" >> my-source.js
 两种工具用的是同一种密钥文件（PEM 格式的 PKCS #8）；同一把密钥对同样的字节签出的 Ed25519 签名总是同一个，所以两种工具签出来的是同一行。
 
 **哪些情况会让签名失效**：签名之后又改了文件；文件到用户手里之前字节被改过，比如某个工具或 Git 设置转换了换行符。发布时让签好的文件逐字节原样提供。
+
+## 常见问题
+
+**请求被拒绝，原因是 `hostNotAllowed`，可服务器就在本机。** `localhost` 和 `127.0.0.1` 是两个主机。`hosts` 里和请求的地址里要用同一种写法，见[主机](#主机)。
+
+**清单没过，错误是 `hosts_private_port`。** 本机和局域网的主机必须写端口，比如 `"http://127.0.0.1:8765"`、`"https://nas.local:8443"`，见[主机](#主机)。
+
+**`search` 返回了条目，`plugin-test` 的 `searches` 里却少了几条。** 条目的 `id` 必须是字符串，写成数字的整条被丢掉。写成 `String(record.id)`，见[条目](#条目)。
+
+**交了 `lines`，结论却是没有歌词。** `lines` 至少要有三行带时间才算同步歌词，见[歌词结果](#歌词结果)。
+
+**`plugin-validate` 报 `SYNTAX_ERROR`。** 脚本要用 CommonJS 写法（`module.exports`），`export default` 这类 ES 模块语法是语法错误，见[脚本长什么样](#脚本长什么样)。
+
+**服务器没开，结论却是 `PLUGIN_ERROR`。** `ctx.fetch` 的失败没有接住。把它包起来，没拿到应答时抛 `ctx.error("UNAVAILABLE")`，见 [`ctx.fetch`](#ctxfetchurl-init) 末尾的 `request` 函数。
+
+**服务器回了错误页，结论是 `BAD_RESPONSE`。** `responseType: "json"` 遇到不是 JSON 的正文就失败，不管状态码是什么。按文本取，先看 `status`，再 `JSON.parse`，见 [`ctx.fetch`](#ctxfetchurl-init)。
+
+**`pageURL` 或 `coverURL` 没有生效。** 地址必须是 `https`，主机要列在 `hosts` 里，脚本从不请求它也要列，见[歌词结果](#歌词结果)。
+
+**写在文件顶层的定时器没有触发。** 定时器只在调用期间有效，调用返回时还没到点的会被取消，见[全局对象](#全局对象)。
+
+**签名之后 `plugin-validate` 报 `signature_invalid`。** 签名之后文件又变过：改了内容或版本号，或者换行符被某个工具转换了。每次改完重新签，发布时让文件逐字节原样提供，见[给更新签名](#给更新签名)。
 
 ## 类型声明
 
@@ -874,7 +970,7 @@ module.exports = {
 
 - 这个功能在「实验室」里，添加来源之前不会运行任何脚本。这份说明讲的接口是 `0.1` 版。
 - 脚本必须一字不差地声明 `"apiVersion": "0.1"`。接口变了，版本号跟着变，按旧版本写的脚本在更新之前不再加载。它们不会被删掉，取到的歌词也都留着。
-- 改动记在这里。
+- 下面的表按接口版本记改动：版本号变一次，加一行。`0.1` 是第一版，它定稿之前的调整不单列。
 
 | 版本 | 改动 |
 |---|---|
