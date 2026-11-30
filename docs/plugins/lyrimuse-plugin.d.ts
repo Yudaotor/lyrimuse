@@ -301,7 +301,8 @@ export interface LyricsResult {
    */
   pageURL?: string;
   /**
-   * The track's cover art. Used only when Lyrimuse has no cover of its own for the track. An `https` address
+   * The track's cover art. Used when Lyrimuse has no cover of its own for the track, or when the cover the
+   * player provides is small and this one is a sharper copy of the same picture. An `https` address
    * of at most 2048 bytes whose host is in the manifest's `hosts`; when Lyrimuse fetches the image itself, the
    * request goes through this source's allowlist and counts against its limits.
    */
