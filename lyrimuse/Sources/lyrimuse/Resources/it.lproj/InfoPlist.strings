@@ -3,3 +3,9 @@
 "NSAppleEventsUsageDescription" = "Lyrimuse deve inviare Apple Event ai player e ai browser per leggere il brano in riproduzione e mostrare il testo sincronizzato.";
 "NSAudioCaptureUsageDescription" = "Lyrimuse legge solo il volume del player perché l’onda audio del notch segua la musica. Nessun audio viene salvato";
 "NSLocalNetworkUsageDescription" = "Serve per collegarsi a Serato DJ su questo Mac e leggere il brano in riproduzione e la sua posizione";
+"NSDesktopFolderUsageDescription" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";
+"NSDocumentsFolderUsageDescription" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";
+"NSDownloadsFolderUsageDescription" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";
+"NSRemovableVolumesUsageDescription" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";
+"NSNetworkVolumesUsageDescription" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";
+"NSFileProviderDomainUsageDescription" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";

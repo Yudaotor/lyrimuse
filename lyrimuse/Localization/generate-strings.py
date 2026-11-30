@@ -67,10 +67,18 @@ OUT_DIR = os.path.join(ROOT, "..", "Sources", "lyrimuse", "Resources")
 # Info.plist 里按界面语言显示的键 → catalog 里那一条的键(简体原文)。每个语言包生成一份 InfoPlist.strings,
 # 系统弹权限框时按它取用途说明。英文原文同时写在 build.sh 的 Info.plist 里(没有对应语言包时系统用那份),
 # 两处必须一致,selftest 本地化守卫对着查。
+# 文件与文件夹授权框(桌面、文稿、下载、可移除宗卷、网络宗卷、云盘)共用的一句用途说明。
+FILES_USAGE = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹"
 INFO_PLIST_KEYS = {
     "NSAppleEventsUsageDescription": "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。",
     "NSAudioCaptureUsageDescription": "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音",
     "NSLocalNetworkUsageDescription": "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度",
+    "NSDesktopFolderUsageDescription": FILES_USAGE,
+    "NSDocumentsFolderUsageDescription": FILES_USAGE,
+    "NSDownloadsFolderUsageDescription": FILES_USAGE,
+    "NSRemovableVolumesUsageDescription": FILES_USAGE,
+    "NSNetworkVolumesUsageDescription": FILES_USAGE,
+    "NSFileProviderDomainUsageDescription": FILES_USAGE,
 }
 # 按数量分单复数:某语言写成 Xcode 的 plural 变体(variations.plural)时,other 写进这个键,其余各类写进
 # 「键 + PLURAL_SUFFIX + 类别」(键#one、键#few、键#many)。L10n.plural(_:count:) 按 UILanguage.pluralCategory

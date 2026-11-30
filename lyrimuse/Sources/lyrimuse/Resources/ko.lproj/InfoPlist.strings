@@ -3,3 +3,9 @@
 "NSAppleEventsUsageDescription" = "Lyrimuse가 동기화된 가사를 표시하려면 플레이어와 브라우저에서 재생 중인 노래를 읽어야 합니다";
 "NSAudioCaptureUsageDescription" = "Lyrimuse는 플레이어의 음량만 읽어 노치의 음파가 음악에 맞춰 움직이게 합니다. 소리는 저장하지 않습니다";
 "NSLocalNetworkUsageDescription" = "이 Mac의 Serato DJ에 연결해 재생 중인 노래와 재생 위치를 읽는 데 사용합니다";
+"NSDesktopFolderUsageDescription" = "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다";
+"NSDocumentsFolderUsageDescription" = "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다";
+"NSDownloadsFolderUsageDescription" = "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다";
+"NSRemovableVolumesUsageDescription" = "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다";
+"NSNetworkVolumesUsageDescription" = "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다";
+"NSFileProviderDomainUsageDescription" = "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다";

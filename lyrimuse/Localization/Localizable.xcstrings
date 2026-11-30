@@ -345210,6 +345210,107 @@
           }
         }
       }
+    },
+    "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dient dazu, lokale Titel, die du abspielst, samt den Liedtext- und Coverdateien daneben zu lesen, Liedtexte in Songdateien zu schreiben und den Ordner zu lesen, den du für eine eigene Liedtextquelle wählst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se usa para leer las canciones locales que reproduces y los archivos de letra e ilustración que las acompañan, escribir la letra en los archivos de las canciones y leer la carpeta que elijas para una fuente de letras personalizada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet de lire les morceaux locaux que vous écoutez et les fichiers de paroles et d’illustration qui les accompagnent, d’écrire les paroles dans les fichiers des morceaux et de lire le dossier que vous choisissez pour une source de paroles personnalisée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चलाए लोकल गीत और उनके साथ रखी बोल व कवर फ़ाइलें पढ़ने, गीत फ़ाइलों में बोल लिखने और बोल के कस्टम स्रोत के लिए चुना गया फ़ोल्डर पढ़ने के लिए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生するローカルの曲と、そのそばにある歌詞やアートワークのファイルの読み取り、曲ファイルへの歌詞の書き込み、カスタム歌詞ソース用に選択したフォルダの読み取りに使用します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재생하는 로컬 곡과 그 옆에 있는 가사·아트워크 파일을 읽고, 노래 파일에 가사를 쓰고, 사용자 지정 가사 소스용으로 선택한 폴더를 읽는 데 사용합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужно, чтобы читать локальные треки, которые вы слушаете, и лежащие рядом файлы текстов и обложек, записывать тексты в файлы треков и читать папку, выбранную для своего источника текстов"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้อ่านเพลงในเครื่องที่คุณเล่นและไฟล์เนื้อเพลงกับภาพหน้าปกที่อยู่คู่กัน เขียนเนื้อเพลงลงในไฟล์เพลง และอ่านโฟลเดอร์ที่คุณเลือกให้แหล่งเนื้อเพลงที่กำหนดเอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потрібно, щоб читати локальні треки, які ви слухаєте, і файли текстів та обкладинок поруч із ними, записувати тексти у файли треків і читати папку, вибрану для власного джерела текстів"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於讀取你播放的本機歌曲及其旁邊的歌詞、封面檔案，把歌詞寫入歌曲檔案，並讀取你為自訂歌詞來源選擇的資料夾"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

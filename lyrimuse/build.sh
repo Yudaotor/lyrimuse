@@ -1033,6 +1033,22 @@ cat > "$APP_DIR/Contents/Info.plist" <<PLIST
     <array>
         <string>_SeratoIOSRemote._tcp</string>
     </array>
+    <!-- 系统弹「文件与文件夹」授权框(桌面、文稿、下载、可移除宗卷、网络宗卷、云盘)时的用途说明,六个键共用一句。
+         读写这些位置的是 App 和包里的 lyrimuse-engine(授权记在 App 名下):正在播放的本机歌曲和它旁边的歌词、封面文件,
+         往歌曲文件里写歌词,自定义歌词来源声明的文件夹。缺了这些键系统照样弹框,只是框里没有这句说明。
+         英文原文,译文同上走 InfoPlist.strings。 -->
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source</string>
+    <key>NSDownloadsFolderUsageDescription</key>
+    <string>Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source</string>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source</string>
+    <key>NSFileProviderDomainUsageDescription</key>
+    <string>Used to read the local songs you play and the lyrics and artwork files beside them, to write lyrics into song files, and to read the folder you choose for a custom lyrics source</string>
     <!-- 给"连接 Last.fm 账号"这一步的浏览器授权做自动回跳用
          (见 LastfmAuthFlow.authorizeURL 的 cb= 参数 + AppDelegate 的 GetURL 事件
          处理)——注册这个 scheme 之后,授权页跳转到 lyrimuse://lastfm-auth-callback

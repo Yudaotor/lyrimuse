@@ -3,3 +3,9 @@
 "NSAppleEventsUsageDescription" = "Lyrimuse 需要读取播放器和浏览器中正在播放的歌曲，才能显示同步歌词。";
 "NSAudioCaptureUsageDescription" = "Lyrimuse 只读取播放器的音量，让灵动岛音浪跟随音乐跳动，不保存声音";
 "NSLocalNetworkUsageDescription" = "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度";
+"NSDesktopFolderUsageDescription" = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹";
+"NSDocumentsFolderUsageDescription" = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹";
+"NSDownloadsFolderUsageDescription" = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹";
+"NSRemovableVolumesUsageDescription" = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹";
+"NSNetworkVolumesUsageDescription" = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹";
+"NSFileProviderDomainUsageDescription" = "用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹";

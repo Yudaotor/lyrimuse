@@ -3,3 +3,9 @@
 "NSAppleEventsUsageDescription" = "Lyrimuse cần đọc bài hát đang phát trong trình phát và trình duyệt để hiển thị lời đồng bộ.";
 "NSAudioCaptureUsageDescription" = "Lyrimuse chỉ đọc âm lượng của trình phát để sóng âm ở notch nhảy theo nhạc. Không lưu âm thanh";
 "NSLocalNetworkUsageDescription" = "Dùng để kết nối với Serato DJ trên máy Mac này, đọc bài hát đang phát và vị trí phát";
+"NSDesktopFolderUsageDescription" = "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh";
+"NSDocumentsFolderUsageDescription" = "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh";
+"NSDownloadsFolderUsageDescription" = "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh";
+"NSRemovableVolumesUsageDescription" = "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh";
+"NSNetworkVolumesUsageDescription" = "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh";
+"NSFileProviderDomainUsageDescription" = "Dùng để đọc các bài hát cục bộ bạn phát cùng tệp lời và ảnh bìa đi kèm, ghi lời vào tệp bài hát và đọc thư mục bạn chọn cho nguồn lời bài hát tùy chỉnh";

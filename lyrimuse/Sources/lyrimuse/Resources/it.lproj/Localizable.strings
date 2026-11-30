@@ -2570,6 +2570,7 @@
 "玻璃浓淡" = "Densità vetro";
 "用「导入歌词文件夹…」导入，或在下方设置监视文件夹" = "Usa “Importa cartella testi…” o imposta una cartella monitorata qui sotto";
 "用于改进 Lyrimuse：版本、系统、用了哪些功能和崩溃报告，不含歌名和账号" = "Aiuta a migliorare Lyrimuse: versione, sistema, funzioni usate e resoconti dei blocchi. Mai titoli dei brani o account";
+"用于读取你播放的本机歌曲及其旁边的歌词、封面文件，把歌词写入歌曲文件，并读取你为自定义歌词来源选择的文件夹" = "Serve per leggere i brani locali che riproduci e i file di testo e illustrazione che li accompagnano, scrivere il testo nei file dei brani e leggere la cartella che scegli per una fonte dei testi personalizzata";
 "用于连接这台 Mac 上的 Serato DJ，读取正在播放的歌曲和进度" = "Serve per collegarsi a Serato DJ su questo Mac e leggere il brano in riproduzione e la sua posizione";
 "用当前设置覆盖" = "Sovrascrivi con impostazioni attuali";
 "用当前配色覆盖" = "Sovrascrivi con colori attuali";

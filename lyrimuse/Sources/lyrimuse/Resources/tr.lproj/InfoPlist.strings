@@ -3,3 +3,9 @@
 "NSAppleEventsUsageDescription" = "Lyrimuse’un eşzamanlı şarkı sözlerini gösterebilmesi için çalarlarda ve tarayıcılarda çalan parçayı okuması gerekir";
 "NSAudioCaptureUsageDescription" = "Lyrimuse, çentikteki ses dalgasının müzikle hareket etmesi için yalnızca çaların ses düzeyini okur. Ses kaydedilmez";
 "NSLocalNetworkUsageDescription" = "Bu Mac’teki Serato DJ’e bağlanıp çalan parçayı ve konumunu okumak için kullanılır";
+"NSDesktopFolderUsageDescription" = "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır";
+"NSDocumentsFolderUsageDescription" = "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır";
+"NSDownloadsFolderUsageDescription" = "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır";
+"NSRemovableVolumesUsageDescription" = "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır";
+"NSNetworkVolumesUsageDescription" = "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır";
+"NSFileProviderDomainUsageDescription" = "Çaldığınız yerel parçaları ve yanlarındaki şarkı sözü ile kapak dosyalarını okumak, şarkı sözlerini parça dosyalarına yazmak ve özel bir şarkı sözü kaynağı için seçtiğiniz klasörü okumak için kullanılır";

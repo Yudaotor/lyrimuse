@@ -3,3 +3,9 @@
 "NSAppleEventsUsageDescription" = "O Lyrimuse precisa enviar Apple Events a players e navegadores para ler a música em reprodução e mostrar a letra sincronizada.";
 "NSAudioCaptureUsageDescription" = "O Lyrimuse lê apenas o volume do player para que a onda sonora do notch acompanhe a música. Nenhum áudio é salvo";
 "NSLocalNetworkUsageDescription" = "Usado para se conectar ao Serato DJ neste Mac e ler a música em reprodução e sua posição";
+"NSDesktopFolderUsageDescription" = "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada";
+"NSDocumentsFolderUsageDescription" = "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada";
+"NSDownloadsFolderUsageDescription" = "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada";
+"NSRemovableVolumesUsageDescription" = "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada";
+"NSNetworkVolumesUsageDescription" = "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada";
+"NSFileProviderDomainUsageDescription" = "Usado para ler as músicas locais que você toca e os arquivos de letra e capa que as acompanham, gravar a letra nos arquivos das músicas e ler a pasta que você escolhe para uma fonte de letras personalizada";
