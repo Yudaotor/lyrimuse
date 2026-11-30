@@ -24,8 +24,12 @@ enum DirectFirstImageLoad {
 
     /// 原图档。直连拿到的图同样按原图档封顶解码(`ImageMemoryCache.Variant.decode`,Spotify 原图实测 2000²);
     /// 直连失败退回 ImageMemoryCache.shared.load(系统代理,不设总时长上限)。
+    /// 自定义歌词来源交的封面不直连,交给 ImageMemoryCache 请引擎代取(见 `PluginCoverOrigins`)。
     static func loadOriginal(_ url: URL) async -> NSImage? {
         if let hit = ImageMemoryCache.shared.image(for: url, variant: .original) { return hit }
+        if PluginCoverOrigins.shared.source(for: url) != nil {
+            return await ImageMemoryCache.shared.load(url, variant: .original)
+        }
         let host = url.host ?? ""
         let directAllowed = directFailedAt[host].map { Date().timeIntervalSince($0) >= directRetryAfter } ?? true
         if directAllowed {

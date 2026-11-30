@@ -74,6 +74,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "plexamp", summary: "Plexamp:本机播放器接口的时间线解析 / 循环档 / 失焦控制路径 / 接线契约", run: runPlexampTests),
     TestGroup(name: "foobar", summary: "foobar2000:开播锚点随封面重报那一份不采信 / 按开着的文件认当前文件 / 光盘占位图 / 播放顺序与音量 / 失焦时的菜单 / 播放列表 / 接线契约", run: runFoobarTests),
     TestGroup(name: "playback-state", summary: "播放状态文件(App 写、引擎读):契约样例(与引擎共用)/ 序号与位置 / 撕裂快照守卫 / 封面标识", run: runPlaybackStateTests),
+    TestGroup(name: "plugin-cover", summary: "自定义歌词来源的封面请引擎代取:来路 / 跟引擎的文件约定 / 只读引擎写下的文件 / 换尺寸档不碰它 / 接线契约", run: runPluginCoverFetchTests),
     TestGroup(name: "player-query", summary: "App 代引擎跑的播放器查询:请求判定 / 固定脚本的守卫 / 网页队列 JS / 契约键名", run: runPlayerQueryTests),
     TestGroup(name: "player-picker", summary: "选择播放器网格:摆哪几张卡 / 「更多播放器」", run: runPlayerPickerTests),
     TestGroup(name: "lastfm", summary: "Last.fm:第 N 次听 / 写法族 / 分页 / 计次规则 / 最近记录 feed", run: runLastfmTests),

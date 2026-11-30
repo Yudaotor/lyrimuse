@@ -1995,6 +1995,12 @@ struct LyricsResolutionDecision: Decodable {
         /// 别照着那边"统一"过来。
         let coverUrl: String?
         let sourceReportedDurationSecs: Double?
+
+        /// 显示用的封面地址。自定义歌词来源交的记进 `PluginCoverOrigins`,显示时请引擎代取。
+        var displayCoverURL: String? {
+            PluginCoverOrigins.shared.note(coverUrl, source: source)
+            return coverUrl
+        }
         let hasWordTiming: Bool?
         let instrumental: Bool?
         /// 曲库里有这首、平台上没有歌词文本的 -1 分伪候选(引擎 `track_found_no_lyrics`)。**老存档里没有这个字段**。

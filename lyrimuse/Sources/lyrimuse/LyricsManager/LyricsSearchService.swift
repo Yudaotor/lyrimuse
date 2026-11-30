@@ -788,6 +788,8 @@ private struct RawCandidate: Decodable {
     let coverURL: String?
     /// 自己没有封面时借同一条录音那条候选的(引擎 `applyBorrowedCovers`),只用来显示缩略图。
     let borrowedCoverURL: String?
+    /// 借的那条候选的来源名。
+    let borrowedCoverFrom: String?
     let plainTextOnly: Bool?
     let sourceReportedDurationSecs: Double?
     let borrowedDurationSecs: Double?
@@ -809,6 +811,7 @@ private struct RawCandidate: Decodable {
         case scoreTerms = "score_terms"
         case coverURL = "cover_url"
         case borrowedCoverURL = "borrowed_cover_url"
+        case borrowedCoverFrom = "borrowed_cover_from"
         case plainTextOnly = "plain_text_only"
         case sourceReportedDurationSecs = "source_reported_duration_secs"
         case borrowedDurationSecs = "borrowed_duration_secs"
@@ -820,6 +823,8 @@ private extension LyricsSearchService.Candidate {
     init(_ raw: RawCandidate) {
         let reported = raw.sourceReportedDurationSecs ?? 0
         let borrowed = reported > 0 ? 0 : raw.borrowedDurationSecs ?? 0
+        PluginCoverOrigins.shared.note(raw.coverURL, source: raw.source)
+        PluginCoverOrigins.shared.note(raw.borrowedCoverURL, source: raw.borrowedCoverFrom)
         self.init(
             source: raw.source,
             lyrics: raw.lyrics,

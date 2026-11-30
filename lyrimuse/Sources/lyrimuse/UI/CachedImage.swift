@@ -212,7 +212,14 @@ struct CachedImage<Placeholder: View>: View {
     /// 缩略档去下载的地址按图床换小(`CoverThumbnailFetch.url`,网易云要 512px 而不是 3000px),
     /// 服务端 5xx / 临时网络错隔 1 秒再试一次(`CoverThumbnailFetch.shouldRetry`):失败会被
     /// ImageMemoryCache 记 10 分钟、这期间不再请求,一次偶发 503 就是十分钟的占位图。
+    ///
+    /// 自定义歌词来源交的封面(`PluginCoverOrigins`)不连这个地址、也不换尺寸档,请引擎经那个来源的出口代取
+    /// (`PluginCoverFetch`),见 09 章决策 501。
     private nonisolated static func load(_ url: URL, maxPixel: CGFloat?) async -> NSImage? {
+        if let source = PluginCoverOrigins.shared.source(for: url) {
+            guard let data = await PluginCoverFetch.data(for: url, source: source) else { return nil }
+            return decode(data, maxPixel: maxPixel)
+        }
         let fetchURL = maxPixel.map { CoverThumbnailFetch.url(for: url, maxPixel: Int($0)) } ?? url
         for attempt in 0..<2 {
             let outcome = await fetchOnce(fetchURL, maxPixel: maxPixel)
@@ -228,6 +235,20 @@ struct CachedImage<Placeholder: View>: View {
             }
         }
         return nil
+    }
+
+    /// maxPixel 非 nil 时在解码期降采样,拿不到缩略图(罕见格式)退回整图解码。
+    private nonisolated static func decode(_ data: Data, maxPixel: CGFloat?) -> NSImage? {
+        if let maxPixel,
+           let src = CGImageSourceCreateWithData(data as CFData, nil),
+           let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
+               kCGImageSourceCreateThumbnailFromImageAlways: true,
+               kCGImageSourceCreateThumbnailWithTransform: true,
+               kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+           ] as CFDictionary) {
+            return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+        }
+        return NSImage(data: data)
     }
 
     private enum FetchOutcome {
@@ -248,16 +269,7 @@ struct CachedImage<Placeholder: View>: View {
             let status = (resp as? HTTPURLResponse)?.statusCode
             NetworkAuditLog.recordSummarized(service: "image", operation: "image", host: url.host ?? "unknown",
                                    statusCode: status, durationMs: Date().timeIntervalSince(start) * 1000, error: nil)
-            if let maxPixel,
-               let src = CGImageSourceCreateWithData(data as CFData, nil),
-               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
-                   kCGImageSourceCreateThumbnailFromImageAlways: true,
-                   kCGImageSourceCreateThumbnailWithTransform: true,
-                   kCGImageSourceThumbnailMaxPixelSize: maxPixel,
-               ] as CFDictionary) {
-                return .image(NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height)))
-            }
-            if let image = NSImage(data: data) { return .image(image) }
+            if let image = decode(data, maxPixel: maxPixel) { return .image(image) }
             return .failed(statusCode: status, urlErrorCode: nil)
         } catch {
             NetworkAuditLog.recordSummarized(service: "image", operation: "image", host: url.host ?? "unknown",

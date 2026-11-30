@@ -1108,7 +1108,7 @@ struct LyricsDecisionSheet: View {
             Image(systemName: isOpen ? "chevron.down" : "chevron.right")
                 .font(.caption2).foregroundStyle(.secondary)
                 .frame(width: 10)
-            if showsCover { candidateCover(c.coverUrl, size: 22) }
+            if showsCover { candidateCover(c.displayCoverURL, size: 22) }
             HStack(spacing: 4) {
                 Text(sourceDisplayName(c.source))
                 if sourceIsCustom(c.source) { LyricPluginCustomBadge() }

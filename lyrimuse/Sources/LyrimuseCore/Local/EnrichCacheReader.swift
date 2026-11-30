@@ -280,6 +280,7 @@ public final class EnrichCacheEntry: Decodable, Sendable {
         lyricsOrigin = try? c.decodeIfPresent(String.self, forKey: .lyricsOrigin)
         coverSource = try c.decodeIfPresent(String.self, forKey: .coverSource)
         coverURL = try c.decodeIfPresent(String.self, forKey: .coverURL)
+        PluginCoverOrigins.shared.note(coverURL, source: coverSource)
         motionCoverURL = try c.decodeIfPresent(String.self, forKey: .motionCoverURL)
         spotifyCanvasURL = try? c.decodeIfPresent(String.self, forKey: .spotifyCanvasURL)
         motionPreviewURL = try c.decodeIfPresent(String.self, forKey: .motionPreviewURL)
@@ -1559,8 +1560,11 @@ public enum EnrichCacheReader {
     /// 当时也只有 300(QQ 源)/600(Apple 源)—— 顶到 820px 的封面卡上分别是 2.73× 和
     /// 1.37× 放大。光把替代路径打通不够,替代图本身也得先真的变大。
     ///
-    /// nonisolated:纯 URL 换算,不碰任何静态缓存,selftest 要在非主线程上下文里断言它。
+    /// 自定义歌词来源交的封面(`PluginCoverOrigins`)原样交回:换了档的地址不是它交的那个,引擎不代取。
+    ///
+    /// nonisolated:纯 URL 换算,除了带锁的 `PluginCoverOrigins` 不碰任何静态缓存,selftest 要在非主线程上下文里断言它。
     public nonisolated static func nativeSizedCoverURL(_ url: URL) -> URL {
+        if PluginCoverOrigins.shared.source(for: url) != nil { return url }
         if let u = neteaseNativeCoverURL(url) { return u }
         if let u = qqUpscaledCoverURL(url) { return u }
         if let u = appleUpscaledCoverURL(url) { return u }

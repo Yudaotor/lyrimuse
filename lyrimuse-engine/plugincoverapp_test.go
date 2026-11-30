@@ -1,0 +1,230 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// App 和引擎给同一个地址起同一个文件名(App 侧 PluginCoverFetchTests 用同一组值)。
+func TestPluginCoverKeyMatchesTheApp(t *testing.T) {
+	if got := pluginCoverKey("https://lyrics.example/a.png"); got != "2765d72873e826b7958238d0e2a92732" {
+		t.Errorf("键 = %s", got)
+	}
+	if pluginCoverRequestDirName != "lyrimuse-plugin-cover-requests" || pluginCoverDirName != "lyrimuse-plugin-covers" {
+		t.Errorf("目录名跟 App 的 PluginCoverFetch 对不上:%s %s", pluginCoverRequestDirName, pluginCoverDirName)
+	}
+}
+
+// usePluginCoverDirs:单测用的请求目录和封面目录,测完还原。
+func usePluginCoverDirs(t *testing.T) (requests, covers string) {
+	t.Helper()
+	root := t.TempDir()
+	savedReq, savedDir := pluginCoverRequestDir, pluginCoverDir
+	pluginCoverRequestDir, pluginCoverDir = filepath.Join(root, "requests"), filepath.Join(root, "covers")
+	for _, dir := range []string{pluginCoverRequestDir, pluginCoverDir} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { pluginCoverRequestDir, pluginCoverDir = savedReq, savedDir })
+	return pluginCoverRequestDir, pluginCoverDir
+}
+
+func writePluginCoverRequest(t *testing.T, name, rawURL, source string) {
+	t.Helper()
+	body, _ := json.Marshal(pluginCoverRequest{URL: rawURL, Source: source})
+	if err := os.WriteFile(filepath.Join(pluginCoverRequestDir, name+".json"), body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// App 要显示的插件封面:经交它的来源的出口取(请求记在它名下、占它的令牌、不是后台);来路表没记过的地址只认请求里那个
+// 来源登记着、地址在它清单里的;名单外的主机、没登记着的来源、冷却着的来源一个请求都不发。
+func TestPluginCoverForAppGoesThroughTheSourceOutlet(t *testing.T) {
+	useFreshPluginCovers(t)
+	const cover = "https://lyrics.example/cover/9.png"
+	picture := tinyPNG(t, 16)
+	fetcher, doer, gate := fetchFixture(t, nil, func(_ context.Context, req *pluginHTTPRequest) (*pluginHTTPResponse, error) {
+		return &pluginHTTPResponse{Status: http.StatusOK, Header: http.Header{}, Body: picture}, nil
+	})
+	source := fetcher.source
+	sent := func() int { doer.mu.Lock(); defer doer.mu.Unlock(); return len(doer.seen) }
+	ctx := context.Background()
+
+	if data := pluginCoverForApp(ctx, cover, source); data != nil || sent() != 0 {
+		t.Fatalf("来源没登记着:不取,得到 %d 字节、发了 %d 个请求", len(data), sent())
+	}
+	if pluginCovers.fromPlugin(cover) {
+		t.Fatal("来源没登记着时不记进来路表")
+	}
+	pluginCovers.setFetchers(map[string]*pluginFetcher{source: fetcher})
+	for name, u := range map[string]string{
+		"清单外的主机":   "https://other.example/cover/9.png",
+		"不是 https": "http://localhost:8080/cover/9.png",
+		"带用户名":     "https://user@lyrics.example/cover/9.png",
+	} {
+		if data := pluginCoverForApp(ctx, u, source); data != nil || sent() != 0 || pluginCovers.fromPlugin(u) {
+			t.Errorf("%s:不取也不记,得到 %d 字节、发了 %d 个请求", name, len(data), sent())
+		}
+	}
+	if data := pluginCoverForApp(ctx, cover, "netease"); data != nil || sent() != 0 {
+		t.Errorf("请求说是内置来源的:不归这里取,发了 %d 个请求", sent())
+	}
+
+	before := gate.tokens
+	if data := pluginCoverForApp(ctx, cover, source); !bytes.Equal(data, picture) || sent() != 1 {
+		t.Fatalf("登记着、地址在清单里:经它的出口取到,得到 %d 字节、发了 %d 个请求", len(data), sent())
+	}
+	doer.mu.Lock()
+	req := doer.seen[0]
+	doer.mu.Unlock()
+	if req.Source != source || req.Background || req.AllowAddr == nil || req.MaxBodyBytes != fetcher.maxResponseBytes {
+		t.Errorf("这一跳该记在它名下、不是后台、带地址判定和它的响应上限:%+v", req)
+	}
+	if gate.tokens != before-1 {
+		t.Errorf("占它自己的令牌:原有 %v,现在 %v", before, gate.tokens)
+	}
+	if !pluginCovers.fromPlugin(cover) {
+		t.Error("取过之后记进来路表,引擎自己再取这张也走它的出口")
+	}
+
+	// 来路表里记的是先交它的那个来源:请求里报的别的来源不改它的去处。
+	const other = "plugin:org.example.other"
+	otherFetcher, otherDoer, _ := fetchFixture(t, nil, fetchOK("x"))
+	otherFetcher.source = other
+	pluginCovers.setFetchers(map[string]*pluginFetcher{source: fetcher, other: otherFetcher})
+	if data := pluginCoverForApp(ctx, cover, other); !bytes.Equal(data, picture) || len(otherDoer.seen) != 0 {
+		t.Errorf("记过来路的地址走先交它的来源的出口:得到 %d 字节,别的来源发了 %d 个", len(data), len(otherDoer.seen))
+	}
+
+	// 冷却着:不发。
+	gate.Cooldown(time.Now(), time.Minute)
+	n := sent()
+	if data := pluginCoverForApp(ctx, cover, source); data != nil || sent() != n {
+		t.Errorf("它在冷却:不取、不发请求,得到 %d 字节、多发了 %d 个", len(data), sent()-n)
+	}
+}
+
+// 请求目录里的请求:取到写 `<键>.img`、没取到写 `<键>.miss`;键对不上地址的、解不开的丢掉;封面目录里已有的不再取;
+// 同一个键在取的时候再来一份不重复取。
+func TestPluginCoverRequestsAreServedAsFiles(t *testing.T) {
+	requests, covers := usePluginCoverDirs(t)
+	const good, bad, cached = "https://lyrics.example/a.png", "https://lyrics.example/b.png", "https://lyrics.example/c.png"
+	picture := tinyPNG(t, 8)
+	var mu sync.Mutex
+	var asked []string
+	askedNow := func() []string { mu.Lock(); defer mu.Unlock(); return append([]string(nil), asked...) }
+	saved := pluginCoverAppFetch
+	pluginCoverAppFetch = func(_ context.Context, rawURL, source string) []byte {
+		mu.Lock()
+		asked = append(asked, rawURL+" "+source)
+		mu.Unlock()
+		if rawURL == good {
+			return picture
+		}
+		return nil
+	}
+	t.Cleanup(func() { pluginCoverAppFetch = saved })
+	if err := os.WriteFile(filepath.Join(covers, pluginCoverKey(cached)+".img"), picture, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(covers, pluginCoverKey(good)+".miss"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writePluginCoverRequest(t, pluginCoverKey(good), good, "plugin:org.example.lyrics")
+	writePluginCoverRequest(t, pluginCoverKey(bad), bad, "plugin:org.example.lyrics")
+	writePluginCoverRequest(t, pluginCoverKey(cached), cached, "plugin:org.example.lyrics")
+	writePluginCoverRequest(t, strings.Repeat("0", 32), good, "plugin:org.example.lyrics")
+	if err := os.WriteFile(filepath.Join(requests, "junk.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	processPluginCoverRequests(context.Background())
+	pluginCoverServe.running.Wait()
+
+	if got, err := os.ReadFile(filepath.Join(covers, pluginCoverKey(good)+".img")); err != nil || !bytes.Equal(got, picture) {
+		t.Errorf("取到的图写成 <键>.img:%v", err)
+	}
+	if _, err := os.Stat(filepath.Join(covers, pluginCoverKey(good)+".miss")); !os.IsNotExist(err) {
+		t.Error("取到之后,上一次没取到的记号删掉")
+	}
+	if _, err := os.Stat(filepath.Join(covers, pluginCoverKey(bad)+".miss")); err != nil {
+		t.Errorf("没取到写 <键>.miss:%v", err)
+	}
+	if got := askedNow(); len(got) != 2 {
+		t.Errorf("只取 good、bad 两张(已有的不取,键对不上、解不开的丢掉),实际取了:%v", got)
+	}
+	if left, _ := os.ReadDir(requests); len(left) != 0 {
+		t.Errorf("请求都认领掉了,还剩 %d 个文件", len(left))
+	}
+
+	// 在取的这一张又来一份请求:不重复取。
+	pluginCoverServe.mu.Lock()
+	pluginCoverServe.inFlight[pluginCoverKey(bad)] = true
+	pluginCoverServe.mu.Unlock()
+	writePluginCoverRequest(t, pluginCoverKey(bad), bad, "plugin:org.example.lyrics")
+	processPluginCoverRequests(context.Background())
+	pluginCoverServe.running.Wait()
+	pluginCoverServe.mu.Lock()
+	delete(pluginCoverServe.inFlight, pluginCoverKey(bad))
+	pluginCoverServe.mu.Unlock()
+	if got := askedNow(); len(got) != 2 {
+		t.Errorf("同一个键在取时不再取:%v", got)
+	}
+}
+
+// 封面目录按张数、总大小从最旧的删起;过期的记号、临时文件清掉,新的留着。移除来源时删它交的图。
+func TestPluginCoverFilesArePrunedAndForgotten(t *testing.T) {
+	useFreshPluginCovers(t)
+	_, covers := usePluginCoverDirs(t)
+	savedFiles, savedBytes := pluginCoverKeepFiles, pluginCoverKeepBytes
+	pluginCoverKeepFiles, pluginCoverKeepBytes = 2, 1<<20
+	t.Cleanup(func() { pluginCoverKeepFiles, pluginCoverKeepBytes = savedFiles, savedBytes })
+	now := time.Now()
+	put := func(name string, age time.Duration, size int) string {
+		path := filepath.Join(covers, name)
+		if err := os.WriteFile(path, make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, now.Add(-age), now.Add(-age)); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	oldest := put("a.img", 3*time.Hour, 10)
+	middle := put("b.img", 2*time.Hour, 10)
+	newest := put("c.img", time.Minute, 10)
+	staleMiss := put("d.miss", 2*time.Hour, 0)
+	freshMiss := put("e.miss", time.Minute, 0)
+	staleTemp := put("f.img.tmp.123", 2*time.Hour, 5)
+	prunePluginCovers(now)
+	exists := func(p string) bool { _, err := os.Stat(p); return err == nil }
+	if exists(oldest) || !exists(middle) || !exists(newest) {
+		t.Errorf("超过张数从最旧的删:a=%v b=%v c=%v", exists(oldest), exists(middle), exists(newest))
+	}
+	if exists(staleMiss) || !exists(freshMiss) || exists(staleTemp) {
+		t.Errorf("过期的记号和临时文件清掉、新的留着:d=%v e=%v f=%v", exists(staleMiss), exists(freshMiss), exists(staleTemp))
+	}
+	pluginCoverKeepBytes = 15
+	prunePluginCovers(now)
+	if exists(middle) || !exists(newest) {
+		t.Errorf("超过总大小从最旧的删:b=%v c=%v", exists(middle), exists(newest))
+	}
+
+	const source, cover = "plugin:org.example.lyrics", "https://lyrics.example/z.png"
+	pluginCovers.note(source, cover)
+	img := put(pluginCoverKey(cover)+".img", 0, 4)
+	keep := put(pluginCoverKey("https://lyrics.example/other.png")+".img", 0, 4)
+	pluginCovers.forget(source)
+	if exists(img) || !exists(keep) {
+		t.Errorf("移除来源时删它交的图、别的留着:它的=%v 别的=%v", exists(img), exists(keep))
+	}
+}
