@@ -72,18 +72,16 @@ func (r *pluginCoverRegistry) setFetchers(fetchers map[string]*pluginFetcher) {
 	r.fetchers = fetchers
 }
 
-// forget 丢掉 source 交过的地址(来源被移除、它名下的东西清掉之后),连同替 App 取下的这些图(plugincoverapp.go)。
+// forget 丢掉 source 交过的地址(来源被移除、它名下的东西清掉之后),连同替 App 取下的它的图(plugincoverapp.go)。
 func (r *pluginCoverRegistry) forget(source string) {
 	r.mu.Lock()
-	var gone []string
 	for coverURL, from := range r.origins {
 		if from == source {
 			delete(r.origins, coverURL)
-			gone = append(gone, coverURL)
 		}
 	}
 	r.mu.Unlock()
-	forgetPluginCoverFiles(gone)
+	forgetPluginCoverFiles(source)
 }
 
 // pluginCoverBytes:coverURL 是某个自定义歌词来源交的封面时 routed 为 true,data 是经那个来源的出口取到的图;没取到

@@ -33,8 +33,9 @@ public final class PluginCoverOrigins: @unchecked Sendable {
 }
 
 /// 请引擎经交这张封面的那个来源的出口取图(主机名单、重定向每一跳、冷却、额度跟引擎自己取它时一样),App 只读引擎写下的文件。
-/// 封面目录里已有 `<键>.img` 就直接读;没有就在请求目录里投 `<键>.json`(`{"url","source"}`),等引擎写出 `<键>.img`
-/// 或没取到的记号 `<键>.miss`。键是地址的 SHA-256 前 32 位十六进制。目录名、文件名、键与引擎 plugincoverapp.go 逐字一致。
+/// 封面目录下这个来源的子目录(`<插件 id>/`)里已有 `<键>.img` 就直接读;没有就在请求目录里投 `<键>.json`
+/// (`{"url","source"}`),等引擎在那个子目录里写出 `<键>.img` 或没取到的记号 `<键>.miss`。键是地址的 SHA-256 前 32 位
+/// 十六进制。目录名、文件名、键与引擎 plugincoverapp.go 逐字一致。
 public enum PluginCoverFetch {
     public static let requestDirectoryName = "lyrimuse-plugin-cover-requests"
     public static let coverDirectoryName = "lyrimuse-plugin-covers"
@@ -51,14 +52,23 @@ public enum PluginCoverFetch {
         SafeSerialization.jsonData(["url": url.absoluteString, "source": source], options: [.sortedKeys]) ?? Data()
     }
 
-    /// 这张封面的字节;引擎没取到、没在跑、等满 timeout 都是 nil。不发任何网络请求。
+    /// 来源 source 的图放在 covers 下哪个子目录;不是合规的插件来源名时为 nil。
+    public static func sourceDirectory(_ source: String, in covers: URL) -> URL? {
+        guard source.hasPrefix(PluginCoverOrigins.sourcePrefix) else { return nil }
+        let id = String(source.dropFirst(PluginCoverOrigins.sourcePrefix.count))
+        guard LyricPluginSource.isValidID(id) else { return nil }
+        return covers.appendingPathComponent(id, isDirectory: true)
+    }
+
+    /// 这张封面的字节;来源名不合规、引擎没取到、没在跑、等满 timeout 都是 nil。不发任何网络请求。
     public static func data(for url: URL, source: String,
                             requests: URL = LyrimusePaths.configFile(requestDirectoryName),
                             covers: URL = LyrimusePaths.configFile(coverDirectoryName),
                             timeout: TimeInterval = defaultTimeout, poll: TimeInterval = 0.1) async -> Data? {
+        guard let folder = sourceDirectory(source, in: covers) else { return nil }
         let key = key(for: url)
-        let image = covers.appendingPathComponent(key + ".img")
-        let miss = covers.appendingPathComponent(key + ".miss")
+        let image = folder.appendingPathComponent(key + ".img")
+        let miss = folder.appendingPathComponent(key + ".miss")
         if let data = FileIO.read(image) { return data }
         FileIO.remove(miss)
         guard post(requestBody(url: url, source: source), to: requests.appendingPathComponent(key + ".json")) else { return nil }

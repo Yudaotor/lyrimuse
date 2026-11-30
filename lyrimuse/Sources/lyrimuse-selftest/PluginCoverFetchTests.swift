@@ -40,13 +40,17 @@ func runPluginCoverFetchTests() {
     print("\n== 自定义歌词来源的封面:只读引擎写下的文件 ==")
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("plugin-cover-\(getpid())-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: root) }
-    let requests = root.appendingPathComponent("requests"), covers = root.appendingPathComponent("covers")
+    let requests = root.appendingPathComponent("requests"), coverRoot = root.appendingPathComponent("covers")
+    let covers = coverRoot.appendingPathComponent("org.example.lyrics")
     try? FileManager.default.createDirectory(at: covers, withIntermediateDirectories: true)
+    expectEqual(PluginCoverFetch.sourceDirectory("plugin:org.example.lyrics", in: coverRoot)?.path, covers.path, "图在来源名去掉前缀的子目录里")
+    expectEqual(PluginCoverFetch.sourceDirectory("plugin:../escape", in: coverRoot), nil, "来源名不合规:没有子目录")
+    expectEqual(PluginCoverFetch.sourceDirectory("netease", in: coverRoot), nil, "不是自定义来源:没有子目录")
     let picture = Data([0x89, 0x50, 0x4E, 0x47, 1, 2, 3])
     func url(_ name: String) -> URL { URL(string: "https://lyrics.example/\(name).png")! }
     func file(_ dir: URL, _ u: URL, _ ext: String) -> URL { dir.appendingPathComponent(PluginCoverFetch.key(for: u) + ext) }
     func fetch(_ u: URL, timeout: TimeInterval) -> Data? {
-        waitFor { await PluginCoverFetch.data(for: u, source: "plugin:org.example.lyrics", requests: requests, covers: covers, timeout: timeout, poll: 0.01) }
+        waitFor { await PluginCoverFetch.data(for: u, source: "plugin:org.example.lyrics", requests: requests, covers: coverRoot, timeout: timeout, poll: 0.01) }
     }
 
     let cached = url("cached")
@@ -77,6 +81,10 @@ func runPluginCoverFetchTests() {
     expectEqual(fetch(missed, timeout: 3), nil, "引擎写了没取到的记号:没有图")
     expectEqual(Date().timeIntervalSince(started) < 2, true, "看到记号当场返回,不等满")
     expectEqual(fetch(url("nobody"), timeout: 0.1), nil, "引擎没在跑:等满就当没有")
+    let escaping = url("escaping")
+    let refused = waitFor { await PluginCoverFetch.data(for: escaping, source: "plugin:../escape", requests: requests, covers: coverRoot, timeout: 3, poll: 0.01) }
+    expectEqual(refused == nil && !FileManager.default.fileExists(atPath: file(requests, escaping, ".json").path), true,
+                "来源名不合规:不投请求,当没有")
     let leftover = (try? FileManager.default.contentsOfDirectory(atPath: requests.path)) ?? []
     expectEqual(leftover.filter { $0.contains(".tmp-") }, [], "请求先写临时名再改名,不留临时文件")
 

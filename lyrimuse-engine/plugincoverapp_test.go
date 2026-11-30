@@ -113,10 +113,14 @@ func TestPluginCoverForAppGoesThroughTheSourceOutlet(t *testing.T) {
 	}
 }
 
-// 请求目录里的请求:取到写 `<键>.img`、没取到写 `<键>.miss`;键对不上地址的、解不开的丢掉;封面目录里已有的不再取;
-// 同一个键在取的时候再来一份不重复取。
+// 请求目录里的请求:取到写进来源子目录的 `<键>.img`、没取到写 `<键>.miss`;键对不上地址的、来源名不合规的、解不开的
+// 丢掉;已有的不再取;同一个键在取的时候再来一份不重复取。
 func TestPluginCoverRequestsAreServedAsFiles(t *testing.T) {
-	requests, covers := usePluginCoverDirs(t)
+	requests, root := usePluginCoverDirs(t)
+	covers := filepath.Join(root, "org.example.lyrics")
+	if err := os.MkdirAll(covers, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	const good, bad, cached = "https://lyrics.example/a.png", "https://lyrics.example/b.png", "https://lyrics.example/c.png"
 	picture := tinyPNG(t, 8)
 	var mu sync.Mutex
@@ -143,6 +147,8 @@ func TestPluginCoverRequestsAreServedAsFiles(t *testing.T) {
 	writePluginCoverRequest(t, pluginCoverKey(bad), bad, "plugin:org.example.lyrics")
 	writePluginCoverRequest(t, pluginCoverKey(cached), cached, "plugin:org.example.lyrics")
 	writePluginCoverRequest(t, strings.Repeat("0", 32), good, "plugin:org.example.lyrics")
+	writePluginCoverRequest(t, pluginCoverKey(good+"#x"), good+"#x", "plugin:../escape")
+	writePluginCoverRequest(t, pluginCoverKey(good+"#y"), good+"#y", "netease")
 	if err := os.WriteFile(filepath.Join(requests, "junk.json"), []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -160,10 +166,13 @@ func TestPluginCoverRequestsAreServedAsFiles(t *testing.T) {
 		t.Errorf("没取到写 <键>.miss:%v", err)
 	}
 	if got := askedNow(); len(got) != 2 {
-		t.Errorf("只取 good、bad 两张(已有的不取,键对不上、解不开的丢掉),实际取了:%v", got)
+		t.Errorf("只取 good、bad 两张(已有的不取,键对不上、来源名不合规、解不开的丢掉),实际取了:%v", got)
 	}
 	if left, _ := os.ReadDir(requests); len(left) != 0 {
 		t.Errorf("请求都认领掉了,还剩 %d 个文件", len(left))
+	}
+	if dirs, _ := os.ReadDir(root); len(dirs) != 1 {
+		t.Errorf("只有合规来源的子目录:%d 个", len(dirs))
 	}
 
 	// 在取的这一张又来一份请求:不重复取。
@@ -181,16 +190,23 @@ func TestPluginCoverRequestsAreServedAsFiles(t *testing.T) {
 	}
 }
 
-// 封面目录按张数、总大小从最旧的删起;过期的记号、临时文件清掉,新的留着。移除来源时删它交的图。
+// 封面目录各来源子目录里的图合起来按张数、总大小从最旧的删起;过期的记号、临时文件、顶层的散文件清掉,新的留着。
+// 移除来源时整个删掉它的子目录,来路表里没有记录(引擎重启过)也删。
 func TestPluginCoverFilesArePrunedAndForgotten(t *testing.T) {
 	useFreshPluginCovers(t)
-	_, covers := usePluginCoverDirs(t)
+	_, root := usePluginCoverDirs(t)
+	covers, other := filepath.Join(root, "org.example.lyrics"), filepath.Join(root, "org.example.other")
+	for _, dir := range []string{covers, other} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
 	savedFiles, savedBytes := pluginCoverKeepFiles, pluginCoverKeepBytes
 	pluginCoverKeepFiles, pluginCoverKeepBytes = 2, 1<<20
 	t.Cleanup(func() { pluginCoverKeepFiles, pluginCoverKeepBytes = savedFiles, savedBytes })
 	now := time.Now()
 	put := func(name string, age time.Duration, size int) string {
-		path := filepath.Join(covers, name)
+		path := filepath.Join(covers, name) // "../" 开头的落在别的子目录或顶层
 		if err := os.WriteFile(path, make([]byte, size), 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -200,18 +216,19 @@ func TestPluginCoverFilesArePrunedAndForgotten(t *testing.T) {
 		return path
 	}
 	oldest := put("a.img", 3*time.Hour, 10)
-	middle := put("b.img", 2*time.Hour, 10)
+	middle := put("../org.example.other/b.img", 2*time.Hour, 10)
 	newest := put("c.img", time.Minute, 10)
 	staleMiss := put("d.miss", 2*time.Hour, 0)
 	freshMiss := put("e.miss", time.Minute, 0)
 	staleTemp := put("f.img.tmp.123", 2*time.Hour, 5)
+	looseTop := put("../g.miss", 2*time.Hour, 0)
 	prunePluginCovers(now)
 	exists := func(p string) bool { _, err := os.Stat(p); return err == nil }
 	if exists(oldest) || !exists(middle) || !exists(newest) {
 		t.Errorf("超过张数从最旧的删:a=%v b=%v c=%v", exists(oldest), exists(middle), exists(newest))
 	}
-	if exists(staleMiss) || !exists(freshMiss) || exists(staleTemp) {
-		t.Errorf("过期的记号和临时文件清掉、新的留着:d=%v e=%v f=%v", exists(staleMiss), exists(freshMiss), exists(staleTemp))
+	if exists(staleMiss) || !exists(freshMiss) || exists(staleTemp) || exists(looseTop) {
+		t.Errorf("过期的记号、临时文件、顶层散文件清掉,新的留着:d=%v e=%v f=%v g=%v", exists(staleMiss), exists(freshMiss), exists(staleTemp), exists(looseTop))
 	}
 	pluginCoverKeepBytes = 15
 	prunePluginCovers(now)
@@ -219,12 +236,14 @@ func TestPluginCoverFilesArePrunedAndForgotten(t *testing.T) {
 		t.Errorf("超过总大小从最旧的删:b=%v c=%v", exists(middle), exists(newest))
 	}
 
-	const source, cover = "plugin:org.example.lyrics", "https://lyrics.example/z.png"
-	pluginCovers.note(source, cover)
-	img := put(pluginCoverKey(cover)+".img", 0, 4)
-	keep := put(pluginCoverKey("https://lyrics.example/other.png")+".img", 0, 4)
-	pluginCovers.forget(source)
-	if exists(img) || !exists(keep) {
-		t.Errorf("移除来源时删它交的图、别的留着:它的=%v 别的=%v", exists(img), exists(keep))
+	img := put(pluginCoverKey("https://lyrics.example/z.png")+".img", 0, 4)
+	keep := put("../org.example.other/"+pluginCoverKey("https://other.example/z.png")+".img", 0, 4)
+	pluginCovers.forget("plugin:org.example.lyrics")
+	if exists(img) || exists(covers) || !exists(keep) {
+		t.Errorf("移除来源时删它的子目录、别的来源的留着:它的=%v 目录=%v 别的=%v", exists(img), exists(covers), exists(keep))
+	}
+	pluginCovers.forget("plugin:..")
+	if !exists(keep) || !exists(root) {
+		t.Error("不合规的来源名不删任何东西")
 	}
 }

@@ -16,8 +16,9 @@ import (
 
 // App 显示自定义歌词来源交的封面时不自己连那个地址:它在请求目录里投一份 `<键>.json`(`{"url","source"}`,键是地址
 // 的 SHA-256 前 32 位十六进制),引擎经那个来源的出口取图(pluginCoverBytes:主机名单、重定向每一跳、冷却、额度、令牌桶,
-// 跟引擎自己取它交的封面同一条路),取到写成封面目录里的 `<键>.img`,取不到写 `<键>.miss`。App 先看封面目录里有没有
-// `<键>.img`,没有才投请求、等这两个文件之一。见 09 章决策 501。
+// 跟引擎自己取它交的封面同一条路),取到写成封面目录下按请求里的来源分的子目录(`<插件 id>/`)里的 `<键>.img`,取不到写
+// `<键>.miss`。App 先看那里有没有 `<键>.img`,没有才投请求、等这两个文件之一。按来源分目录,是为了移除来源时整个删掉,
+// 不靠只在进程里的来路表(引擎重启过就不全了)。见 09 章决策 501。
 //
 // 请求里的来源名只在来路表还没记过这个地址时用(App 从搜索子进程的结果里看到的封面,常驻进程没经手):那个来源此刻
 // 登记着、地址过得了它清单的 pluginDeclaredLink,才记进来路表再取;否则当没取到。
@@ -116,7 +117,8 @@ func processPluginCoverRequests(ctx context.Context) {
 		data, err := os.ReadFile(claimed)
 		_ = os.Remove(claimed)
 		var req pluginCoverRequest
-		if err != nil || json.Unmarshal(data, &req) != nil || req.URL == "" || pluginCoverKey(req.URL) != key {
+		if err != nil || json.Unmarshal(data, &req) != nil || req.URL == "" || pluginCoverKey(req.URL) != key ||
+			pluginCoverSourceDir(req.Source) == "" {
 			slog.Warn("plugin cover: ignoring malformed request", "name", name)
 			continue
 		}
@@ -142,8 +144,10 @@ func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 		delete(pluginCoverServe.inFlight, key)
 		pluginCoverServe.mu.Unlock()
 	}()
-	img := filepath.Join(pluginCoverDir, key+".img")
-	miss := filepath.Join(pluginCoverDir, key+".miss")
+	dir := pluginCoverSourceDir(req.Source)
+	noteFileErr("mkdir", dir, os.MkdirAll(dir, 0o700))
+	img := filepath.Join(dir, key+".img")
+	miss := filepath.Join(dir, key+".miss")
 	if _, err := os.Stat(img); err == nil {
 		_ = os.Remove(miss)
 		return
@@ -192,24 +196,28 @@ func (r *pluginCoverRegistry) declares(source, rawURL string) bool {
 	return fetcher != nil && pluginDeclaredLink(fetcher.hosts, rawURL) != ""
 }
 
-// forgetPluginCoverFiles 删掉 urls 在封面目录里的图和记号(来源被移除、它名下的东西清掉时)。
-func forgetPluginCoverFiles(urls []string) {
-	if pluginCoverDir == "" {
-		return
+// pluginCoverSourceDir:来源 source 的图放在哪个子目录;不是合规的插件来源名(或封面目录没设)时为空。
+func pluginCoverSourceDir(source string) string {
+	if pluginCoverDir == "" || !purgeablePluginSource(source) {
+		return ""
 	}
-	for _, u := range urls {
-		key := pluginCoverKey(u)
-		_ = os.Remove(filepath.Join(pluginCoverDir, key+".img"))
-		_ = os.Remove(filepath.Join(pluginCoverDir, key+".miss"))
+	return filepath.Join(pluginCoverDir, strings.TrimPrefix(source, pluginSourcePrefix))
+}
+
+// forgetPluginCoverFiles 删掉 source 那个子目录(来源被移除、它名下的东西清掉时)。
+func forgetPluginCoverFiles(source string) {
+	if dir := pluginCoverSourceDir(source); dir != "" {
+		noteFileErr("remove", dir, os.RemoveAll(dir))
 	}
 }
 
-// prunePluginCovers 清掉过期的记号和写到一半的临时文件,图超过 pluginCoverKeepFiles 张或 pluginCoverKeepBytes 时从最旧的删起。
+// prunePluginCovers 清掉过期的记号、写到一半的临时文件和封面目录顶层的散文件,各来源子目录里的图合起来超过
+// pluginCoverKeepFiles 张或 pluginCoverKeepBytes 时从最旧的删起。
 func prunePluginCovers(now time.Time) {
 	if pluginCoverDir == "" {
 		return
 	}
-	entries, err := os.ReadDir(pluginCoverDir)
+	sources, err := os.ReadDir(pluginCoverDir)
 	if err != nil {
 		return
 	}
@@ -220,21 +228,37 @@ func prunePluginCovers(now time.Time) {
 	}
 	var images []kept
 	var total int64
-	for _, ent := range entries {
-		name := ent.Name()
-		path := filepath.Join(pluginCoverDir, name)
-		info, err := ent.Info()
-		if err != nil || ent.IsDir() {
-			continue
+	stale := func(path string, info os.FileInfo) {
+		if now.Sub(info.ModTime()) > pluginCoverStaleAfter {
+			_ = os.Remove(path)
 		}
-		if !strings.HasSuffix(name, ".img") {
-			if now.Sub(info.ModTime()) > pluginCoverStaleAfter {
-				_ = os.Remove(path)
+	}
+	for _, src := range sources {
+		top := filepath.Join(pluginCoverDir, src.Name())
+		if !src.IsDir() {
+			if info, err := src.Info(); err == nil {
+				stale(top, info)
 			}
 			continue
 		}
-		images = append(images, kept{path, info.Size(), info.ModTime()})
-		total += info.Size()
+		entries, err := os.ReadDir(top)
+		if err != nil {
+			continue
+		}
+		for _, ent := range entries {
+			name := ent.Name()
+			path := filepath.Join(top, name)
+			info, err := ent.Info()
+			if err != nil || ent.IsDir() {
+				continue
+			}
+			if !strings.HasSuffix(name, ".img") {
+				stale(path, info)
+				continue
+			}
+			images = append(images, kept{path, info.Size(), info.ModTime()})
+			total += info.Size()
+		}
 	}
 	sort.Slice(images, func(i, j int) bool { return images[i].mod.Before(images[j].mod) })
 	for len(images) > 0 && (len(images) > pluginCoverKeepFiles || total > pluginCoverKeepBytes) {
