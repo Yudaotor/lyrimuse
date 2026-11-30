@@ -50,7 +50,9 @@ public enum IINAControls {
     public static func press(_ command: PlaybackMenuControl.Command) -> PlaybackMenuControl.Outcome {
         guard AXIsProcessTrusted() else { return .notTrusted }
         guard let pid = PlayerProcess.pid(bundleID: bundleID) else { return .playerNotRunning }
-        guard let window = musicWindow(pid: pid) else { return .menuUnavailable }
+        let found = musicWindow(pid: pid)
+        noteMusicWindow(open: found != nil, at: Date())
+        guard let window = found else { return .menuUnavailable }
         let buttons = MenuBarAX.children(window, timeout: axTimeout).filter {
             role($0) == kAXButtonRole && (attribute($0, kAXDescriptionAttribute) as? String ?? "").isEmpty
                 && (attribute($0, kAXTitleAttribute) as? String ?? "").isEmpty
@@ -59,6 +61,35 @@ public enum IINAControls {
         guard frames.count == buttons.count, let index = transportIndex(command, frames: frames) else { return .menuUnavailable }
         let result = AXUIElementPerformAction(buttons[index], kAXPressAction as CFString)
         return result == .success ? .pressed : .pressFailed(code: result.rawValue)
+    }
+
+    // MARK: 音乐模式窗口开没开着
+
+    /// 最近一次看到的音乐模式窗口开没开着、什么时候看的。焦点被占、单问 IINA 那份时在后台每隔 `musicWindowRecheck` 看一次
+    /// (`refreshMusicWindow`),按键时顺手记;播放控制判通路时只读这份(`musicWindowOpen`),主线程上不碰辅助功能。
+    private static let musicWindowSeen = OSAllocatedUnfairLock<(open: Bool, at: Date)?>(initialState: nil)
+    static let musicWindowRecheck: TimeInterval = 1
+
+    static func noteMusicWindow(open: Bool, at: Date) {
+        musicWindowSeen.withLock { $0 = (open, at) }
+    }
+
+    /// 离上次看过不到 `musicWindowRecheck` 就不再看。纯函数,selftest 覆盖。
+    public static func shouldRecheckMusicWindow(lastCheckedAt: Date?, now: Date) -> Bool {
+        guard let lastCheckedAt else { return true }
+        return now.timeIntervalSince(lastCheckedAt) >= musicWindowRecheck || now < lastCheckedAt
+    }
+
+    /// 后台调:到点就看一次音乐模式窗口开没开着。没授权辅助功能时不看、不记(看不出来,按键那一下会报要授权)。
+    public static func refreshMusicWindow(pid: pid_t?, now: Date = Date()) {
+        guard let pid, pid > 0, AXIsProcessTrusted(),
+              shouldRecheckMusicWindow(lastCheckedAt: musicWindowSeen.withLock({ $0?.at }), now: now) else { return }
+        noteMusicWindow(open: musicWindow(pid: pid) != nil, at: now)
+    }
+
+    /// 音乐模式窗口开着没有;没看过为 nil(当开着,不把还没看过的画灰)。
+    public static func musicWindowOpen() -> Bool? {
+        musicWindowSeen.withLock { $0?.open }
     }
 
     // MARK: 循环
@@ -292,11 +323,11 @@ public enum IINAPlaylist {
         return out
     }
 
-    /// 一个文件 → 曲目:标签里有歌名的用标签(乱码还原);没有的照 IINA 把带扩展名的文件名报成歌名的样子拆
+    /// 一个文件 → 曲目:标签里有歌名的用标签(乱码还原,存了几份一样的值收成一份);没有的照 IINA 把带扩展名的文件名报成歌名的样子拆
     /// (`PlayerOpenFile.fileNameIdentity`,跟真放到时写进播放状态的是同一份)。`tags` 为 nil = 读不出。纯函数,selftest 覆盖。
     public static func track(path: String, tags: LocalAudioFileTags?) -> PinePlaylist.Track {
         let fileName = URL(fileURLWithPath: path).lastPathComponent
-        if let tags, let id = PlayerTitleSplit.identity(from: tags) {
+        if let tags, let id = PlayerTitleSplit.identity(from: tags).map(IINAPlayerInfo.collapsingDuplicateValues) {
             return PinePlaylist.Track(title: id.title, artist: id.artist, album: id.album, duration: id.duration ?? 0, file: path)
         }
         let id = PlayerOpenFile.fileNameIdentity(reportedArtist: "", reportedTitle: fileName, fileName: fileName,

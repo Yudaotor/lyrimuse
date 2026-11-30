@@ -274,6 +274,28 @@ func runIINATests() {
         expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
                                                          directQueryFallback: .iina, mediaControlCommand: "seek"),
                     Route.withheld, "IINA 失焦: 跳转没有通路")
+        for (raw, command) in [(Command.playPause.rawValue, Command.playPause), (Command.nextTrack.rawValue, .nextTrack)] {
+            expectEqual([MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
+                                                              directQueryFallback: .iina, mediaControlCommand: raw, menuTargetMissing: true),
+                         MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
+                                                              directQueryFallback: .iina, mediaControlCommand: raw, menuTargetMissing: false)],
+                        [Route.withheld, Route.menuAccessibility(.iina, command)],
+                        "IINA 失焦: 音乐模式窗口不在时 \(raw) 不发、画灰(跟别家没有通路一样),在时照按窗口上的键")
+        }
+        expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: false,
+                                                         directQueryFallback: .iina, mediaControlCommand: Command.playPause.rawValue,
+                                                         menuTargetMissing: true),
+                    Route.mediaControl, "IINA 失焦: 焦点在它身上时不看音乐模式窗口,照走 media-control")
+        expectEqual([MusicPlaybackController.menuTargetMissing(directQueryTarget: .iina, iinaMusicWindowOpen: false),
+                     MusicPlaybackController.menuTargetMissing(directQueryTarget: .iina, iinaMusicWindowOpen: true),
+                     MusicPlaybackController.menuTargetMissing(directQueryTarget: .iina, iinaMusicWindowOpen: nil),
+                     MusicPlaybackController.menuTargetMissing(directQueryTarget: .qqMusic, iinaMusicWindowOpen: false),
+                     MusicPlaybackController.menuTargetMissing(directQueryTarget: nil, iinaMusicWindowOpen: false)],
+                    [true, false, false, false, false],
+                    "IINA 失焦: 只有回退目标是 IINA、最近一次看到音乐模式窗口关着才算键不在;没看过当在,别家不受影响")
+        expectEqual([C.shouldRecheckMusicWindow(lastCheckedAt: nil, now: at(5)), C.shouldRecheckMusicWindow(lastCheckedAt: at(5), now: at(5.5)),
+                     C.shouldRecheckMusicWindow(lastCheckedAt: at(5), now: at(6)), C.shouldRecheckMusicWindow(lastCheckedAt: at(5), now: at(4))],
+                    [true, false, true, true], "IINA 失焦: 音乐模式窗口隔 1 秒才再看一次,时钟往回拨了重看")
 
         expectEqual([C.mode(fileLoop: false, playlistLoop: false), C.mode(fileLoop: true, playlistLoop: false),
                      C.mode(fileLoop: false, playlistLoop: true), C.mode(fileLoop: true, playlistLoop: true)],
@@ -361,6 +383,16 @@ func runIINATests() {
         let menu = sourceText("LyrimuseCore/Local/PlaybackMenuControl.swift")
         let controller = sourceText("LyrimuseCore/Local/MusicPlaybackController.swift")
         let idle = sourceText("lyrimuse/UI/IdlePlaybackActions.swift")
+        let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
+        let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual([sourceHas(openFile, "collapsesDuplicateValues: bundleID == IINAPlayerInfo.bundleID,"),
+                     sourceHas(openFile, "found?.identity = IINAPlayerInfo.collapsingDuplicateValues(identity)"),
+                     sourceHas(client, "let identified = IINAPlayerInfo.collapsingDuplicateValues(\n            in: PlayerOpenFile.applied("),
+                     sourceHas(client, "IINAControls.refreshMusicWindow(pid: snapshot.processIdentifier.map { pid_t($0) }, now: now)"),
+                     sourceHas(controller, "iinaMusicWindowOpen: IINAControls.musicWindowOpen()"),
+                     sourceHas(controls, "noteMusicWindow(open: found != nil, at: Date())")],
+                    [true, true, true, true, true, true],
+                    "IINA 接线: 按开着的文件记下的身份收多值、快照链收多值、单问时看音乐模式窗口、判通路读它、按键时顺手记")
         expectEqual([sourceHas(menu, "if player == .iina { return IINAControls.press(command) }"),
                      sourceHas(menu, "guard players.contains(player), player != .soda, player != .iina else {"),
                      controller.components(separatedBy: "IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) }").count - 1 == 2,
@@ -371,5 +403,47 @@ func runIINATests() {
                      sourceHas(idle, "ok = await IINAControls.resume()")],
                     [true, true, true, true, true, true, true, true],
                     "IINA 接线: 失焦按窗口上的键(不翻菜单)、循环键只在音乐模式窗口开着时给、继续播放在后台打开上次的文件")
+    }
+
+    // ---- 一个标签存了几份值(「;」连着) ----
+    do {
+        typealias I = IINAPlayerInfo
+        let iina = I.bundleID
+        let eason = "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8};陈奕迅"
+        let cloudy = "\u{D2}\u{F5}\u{CC}\u{EC}\u{BF}\u{EC}\u{C0}\u{D6};阴天快乐"
+        let rice = "rice & shine;rice & shine"
+        expectEqual([I.collapsingDuplicateValues(eason), I.collapsingDuplicateValues(cloudy), I.collapsingDuplicateValues(rice),
+                     I.collapsingDuplicateValues(" 陈奕迅 ; 陈奕迅 ")],
+                    ["陈奕迅", "阴天快乐", "rice & shine", "陈奕迅"],
+                    "IINA 多值标签: GBK 乱码那份和正确那份、同一份写两遍,收成一份")
+        expectEqual([I.collapsingDuplicateValues("周杰伦;方文山"), I.collapsingDuplicateValues("M\u{F6}tley Cr\u{FC}e;Motley Crue"),
+                     I.collapsingDuplicateValues("Hello;"), I.collapsingDuplicateValues(";"), I.collapsingDuplicateValues("阴天快乐"),
+                     I.collapsingDuplicateValues("\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8};周杰伦")],
+                    ["周杰伦;方文山", "M\u{F6}tley Cr\u{FC}e;Motley Crue", "Hello;", ";", "阴天快乐",
+                     "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8};周杰伦"],
+                    "IINA 多值标签: 几份不一样(真的几位歌手、西文、乱码还原后对不上)、只有一份的原样留着")
+        var joined = MediaControlSnapshot.forReplay(title: cloudy, artist: eason, album: rice, duration: 260.5, elapsedTime: 3, playing: true,
+                                                    bundleIdentifier: iina, anchorElapsedTime: 3)
+        joined.processIdentifier = 4242
+        joined.mediaType = "kMRMediaRemoteNowPlayingInfoTypeAudio"
+        joined.positionIsPrecise = true
+        let collapsed = I.collapsingDuplicateValues(in: joined)
+        expectEqual([collapsed?.title, collapsed?.artist, collapsed?.album, collapsed?.processIdentifier.map { String($0) }, collapsed?.mediaType,
+                     collapsed?.positionIsPrecise.map { "\($0)" }, collapsed?.duration.map { "\($0)" }],
+                    ["阴天快乐", "陈奕迅", "rice & shine", "4242", "kMRMediaRemoteNowPlayingInfoTypeAudio", "true", "260.5"],
+                    "IINA 多值标签: 快照里歌名、歌手、专辑收成一份,进程号、媒体类型、精确标记照留")
+        var foreignJoined = joined
+        foreignJoined.bundleIdentifier = "com.example.player"
+        expectEqual([I.collapsingDuplicateValues(in: foreignJoined)?.artist, I.collapsingDuplicateValues(in: foreignJoined)?.title],
+                    [eason, cloudy], "IINA 多值标签: 别的播放器原样放过")
+        expectEqual([PlayerArtistFix.correctedTrackKey(bundle: iina, artist: eason, title: cloudy, state: nil),
+                     collapsed?.identityKey,
+                     PlayerArtistFix.correctedTrackKey(bundle: "com.example.player", artist: eason, title: cloudy, state: nil)],
+                    ["陈奕迅|阴天快乐", "陈奕迅|阴天快乐", "\(eason)|\(cloudy)"],
+                    "IINA 多值标签: 独立取回的封面载荷(原样那份)跟收过的快照算出同一个身份,别家不变")
+        let queued = IINAPlaylist.track(path: "/m/陈奕迅 - 阴天快乐.mp3",
+                                        tags: LocalAudioFileTags(title: cloudy, artist: eason, album: rice, duration: 260.5))
+        expectEqual("\(queued.artist)|\(queued.title)|\(queued.album)", "陈奕迅|阴天快乐|rice & shine",
+                    "IINA 多值标签: 待播那份跟真放到时认的是同一个身份")
     }
 }

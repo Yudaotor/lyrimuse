@@ -916,6 +916,8 @@ enum DebugDeepLinks {
                 "lineRomanization": p.currentLine?.romanization ?? "",
                 "trackLyricsOffsetMs": p.trackLyricsOffsetMs,
                 "playMode": p.playbackMode.map { $0.rawValue as Any } ?? NSNull(),
+                // 播放控制此刻被拦下时三键画灰、悬停说的那句;没拦下是 null。
+                "controlsWithheldReason": p.playbackControlsWithheldReason ?? NSNull(),
                 "favorited": p.isFavorited.map { $0 as Any } ?? NSNull(),
                 "volume": p.soundVolume.map { $0 as Any } ?? NSNull(),
                 "volumeHint": p.volumeHint ?? NSNull(),

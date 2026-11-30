@@ -1344,10 +1344,11 @@ public enum MusicPlaybackController {
 
     /// 按实际回退目标决定控制通路。QQ / 网易云 / 酷狗 / 汽水 / Pine Player / reAMP / foobar2000 / MyGo Music 直查回退只允许三个已验证的 AX 动作,
     /// Swinsian 同样三个动作改发它自己的脚本,Plexamp 发到它的本机播放器接口;
-    /// 其它无定向通路的命令仍不发。选择列表和前台窗口不能充当回退目标。
+    /// 其它无定向通路的命令仍不发。选择列表和前台窗口不能充当回退目标。`menuTargetMissing`:回退目标那几颗键此刻不在
+    /// (IINA 只开着视频窗口、没有音乐模式窗口),跟没有通路一样不发、画灰。
     public static func controlRoute(exclusivelyAppleMusic: Bool, focusFallback: PlaybackPlayer?,
                                     focusHeldElsewhere: Bool = false, directQueryFallback: PlaybackPlayer? = nil,
-                                    mediaControlCommand: String = "") -> ControlRoute {
+                                    mediaControlCommand: String = "", menuTargetMissing: Bool = false) -> ControlRoute {
         if exclusivelyAppleMusic { return .appleMusicScript }
         switch focusFallback {
         case .appleMusic: return .appleMusicScript
@@ -1362,7 +1363,7 @@ public enum MusicPlaybackController {
             guard focusHeldElsewhere else { return .mediaControl }
             if let player = directQueryFallback, PlaybackMenuControl.players.contains(player),
                let command = PlaybackMenuControl.Command(rawValue: mediaControlCommand) {
-                return .menuAccessibility(player, command)
+                return menuTargetMissing ? .withheld : .menuAccessibility(player, command)
             }
             if directQueryFallback == .lxMusic, LXMusicOpenAPI.directControlCommands.contains(mediaControlCommand) {
                 return .lxMusicDirect
@@ -1405,7 +1406,15 @@ public enum MusicPlaybackController {
                             focusFallback: focus.scriptTarget,
                             focusHeldElsewhere: focus.heldElsewhere,
                             directQueryFallback: focus.directQueryTarget,
-                            mediaControlCommand: mediaControlCommand)
+                            mediaControlCommand: mediaControlCommand,
+                            menuTargetMissing: menuTargetMissing(directQueryTarget: focus.directQueryTarget,
+                                                                 iinaMusicWindowOpen: IINAControls.musicWindowOpen()))
+    }
+
+    /// 回退目标那几颗键此刻在不在:只有 IINA 看得出(音乐模式窗口最近一次看到是关着的),别家都当在。纯函数,selftest 覆盖。
+    /// 见 02 章决策 317。
+    public static func menuTargetMissing(directQueryTarget: PlaybackPlayer?, iinaMusicWindowOpen: Bool?) -> Bool {
+        directQueryTarget == .iina && iinaMusicWindowOpen == false
     }
 
     /// `kasetScript` 为 nil = Kaset 的字典里没有这个动作:焦点回退到它时不发,理由同 `.withheld`。

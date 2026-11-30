@@ -95,6 +95,46 @@ public enum IINAPlayerInfo {
         return result
     }
 
+    // MARK: 一个标签存了几份值
+
+    /// 一个标签存了几份值时,IINA(mpv 经 FFmpeg 读)和 AudioToolbox 都把它们用「;」连成一串报,比如老转码工具把 GBK 乱码那份和
+    /// 正确那份写进同一个 ID3 文本帧、同一份写两遍。按「;」拆开,每份去掉首尾空白、各自还原乱码(`PlayerTitleSplit.repairingCJKMojibake`),
+    /// 至少两份、而且全都一样才收成那一份;有不同的(真的写了几位歌手)、没有「;」的原样返回。纯函数,selftest 覆盖。见 02 章决策 317。
+    public static func collapsingDuplicateValues(_ field: String) -> String {
+        guard field.contains(";") else { return field }
+        let parts = field.split(separator: ";")
+            .map { PlayerTitleSplit.repairingCJKMojibake($0.trimmingCharacters(in: .whitespaces)) }
+            .filter { !$0.isEmpty }
+        guard parts.count >= 2, let first = parts.first, parts.allSatisfy({ $0 == first }) else { return field }
+        return first
+    }
+
+    /// 文件标签换来的身份,三个标签各收一遍(`collapsingDuplicateValues`)。
+    static func collapsingDuplicateValues(_ identity: PlayerTitleSplit.FileIdentity) -> PlayerTitleSplit.FileIdentity {
+        PlayerTitleSplit.FileIdentity(artist: collapsingDuplicateValues(identity.artist), title: collapsingDuplicateValues(identity.title),
+                                      album: collapsingDuplicateValues(identity.album), duration: identity.duration)
+    }
+
+    /// IINA 的快照:歌名、歌手、专辑各收一遍,别的字段照旧;别的播放器、都不用收的原样返回。按开着的文件换成标签的那份
+    /// (`PlayerOpenFile`)已经收过,这里兜的是没对上文件(拔了 `player-file`、读不出)的那份。纯函数,selftest 覆盖。
+    public static func collapsingDuplicateValues(in snapshot: MediaControlSnapshot?) -> MediaControlSnapshot? {
+        guard let snapshot, snapshot.bundleIdentifier == bundleID else { return snapshot }
+        let title = snapshot.title.map(collapsingDuplicateValues), artist = snapshot.artist.map(collapsingDuplicateValues)
+        let album = snapshot.album.map(collapsingDuplicateValues)
+        guard title != snapshot.title || artist != snapshot.artist || album != snapshot.album else { return snapshot }
+        var out = snapshot
+        if let title { out = out.withTitle(title) }
+        if let artist { out = out.withArtist(artist) }
+        if let album { out = out.withAlbum(album) }
+        out.republishDueBy = snapshot.republishDueBy
+        out.positionIsPrecise = snapshot.positionIsPrecise
+        out.processIdentifier = snapshot.processIdentifier
+        out.nowPlayingItemID = snapshot.nowPlayingItemID
+        out.mediaType = snapshot.mediaType
+        out.isWaitingToPlay = snapshot.isWaitingToPlay
+        return out
+    }
+
     /// 回放测试用:清空记录。
     public static func reset() {
         sighting.withLock { $0 = nil }

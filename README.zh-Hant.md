@@ -210,7 +210,7 @@ cd lyrimuse/lyrimuse
 
 `build.sh` 最後會把包裡每個二進位檔的架構列出來，跟目標不符（缺一半、或多帶了一份）都會回報。發佈資產不要手工打，用 `./package.sh`，它自己會把兩種架構各建置一次、各出一套 zip + sha256 + dmg，架構不符直接拒絕打包。
 
-QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／汽水音樂／KKBOX／Amazon Music／洛雪音樂／Spotify／Kaset／Pear Desktop／reAMP／VOX／Pine Player／foobar2000／Cog／Swinsian／Plexamp／MyGo Music／微信讀書／自動偵測這幾個播放來源支援額外需要 [ungive/media-control](https://github.com/ungive/media-control)。本機沒裝的話 `build.sh` 會自動用 Homebrew 裝一次，這一步也不需要你自己動手。
+QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／汽水音樂／KKBOX／Amazon Music／洛雪音樂／Spotify／Kaset／Pear Desktop／reAMP／VOX／Pine Player／foobar2000／Cog／Swinsian／Plexamp／MyGo Music／IINA／微信讀書／自動偵測這幾個播放來源支援額外需要 [ungive/media-control](https://github.com/ungive/media-control)。本機沒裝的話 `build.sh` 會自動用 Homebrew 裝一次，這一步也不需要你自己動手。
 
 ### 不管選哪種方案
 
@@ -239,10 +239,10 @@ QQ 音樂／網易雲音樂／酷狗音樂／酷我音樂／汽水音樂／KKBOX
 免費。它是 GPL-3.0 開源的，沒有付費版，沒有 App 內購買，也不用註冊帳號。Last.fm 這些帳號連不連都隨你。如果它幫到了你、想支持一下，可以在 [GitHub Sponsors](https://github.com/sponsors/Yudaotor) 上贊助，或者用支付寶、微信[請作者喝杯咖啡](https://yudaotor.github.io/donate/)。
 
 ### QQ 音樂、網易雲音樂、汽水音樂失去系統媒體焦點時還能控制嗎？
-能。瀏覽器裡的影片這類 App 占著系統的「正在播放」時，系統的播放鍵會落到它身上；這時 Lyrimuse 改按 QQ 音樂、網易雲音樂、酷我音樂、MyGo Music、Cog 自己選單列裡，或汽水音樂播放列上的播放 / 暫停、上一首、下一首，播放器留在背景。這要「輔助使用」權限（設定 → 播放器），沒授權時按這幾顆鍵會打開那一頁；這時拖移進度列跳轉不了。macOS 27 上這項權限在 **系統設定 → 隱私權與安全性 → 裝置控制和資料取用**，更早的版本叫 **輔助使用**。
+能。瀏覽器裡的影片這類 App 占著系統的「正在播放」時，系統的播放鍵會落到它身上；這時 Lyrimuse 改按 QQ 音樂、網易雲音樂、酷我音樂、MyGo Music、Cog 自己選單列裡，汽水音樂播放列上，或 IINA 音樂模式視窗裡的播放 / 暫停、上一首、下一首，播放器留在背景。這要「輔助使用」權限（設定 → 播放器），沒授權時按這幾顆鍵會打開那一頁；這時拖移進度列跳轉不了。macOS 27 上這項權限在 **系統設定 → 隱私權與安全性 → 裝置控制和資料取用**，更早的版本叫 **輔助使用**。
 
 ### 只支援 Apple Music 嗎，Spotify、QQ 音樂、網易雲音樂能用嗎？
-都能用，另外還有酷狗音樂、酷我音樂、汽水音樂、KKBOX、Amazon Music、YouTube Music 播放器 Kaset、開源的 YouTube Music 桌面用戶端 Pear Desktop、仿 Winamp 的 reAMP、主打無損和高解析音質的本機播放器 VOX、免費且格式支援很全的本機播放器 Pine Player、從 Windows 移植來的老牌本機播放器 foobar2000、連遊戲音樂和 tracker 模組格式都能播的開源本機播放器 Cog、為大型曲庫設計的本機播放器 Swinsian、播放自建 Plex 伺服器曲庫的 Plexamp、播放本機檔案並靠外掛接入其他音源的開源播放器 MyGo Music、面向發燒友的高解析音訊播放器 Audirvana、專業 DJ 常用的 DJ 軟體 Serato DJ、基於 mpv 的開源影音播放器 IINA、開源的洛雪音樂和聽書用的微信讀書，一共二十四個播放器，還有瀏覽器裡的網頁版 YouTube Music / Spotify；也可以交給自動偵測，macOS 顯示哪個在「正在播放」就跟哪個。Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限（Spotify、Kaset、VOX 和 Swinsian 用它取得精確進度、控制播放；Audirvana 不向系統「正在播放」回報，曲目、進度和播放控制全靠它），其他十八個透過 macOS 的 MediaRemote 讀取基本曲目資訊，不需要權限；QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂和 Amazon Music 的隨機、循環、喜歡這類按鍵，以及 reAMP、foobar2000 和 Cog 的隨機、循環和音量，要「輔助使用」權限；Pine Player 回報的進度只到整秒，Lyrimuse 用這項權限讀它介面上的進度條校準。IINA 開播時回報的進度會慢零點幾秒，同樣用這項權限讀它視窗裡的進度條校準。用 KKBOX、Amazon Music 或洛雪音樂播放時，它們自己存下的這首歌詞也會拿來比較，Lyrimuse 不會向這幾家發出任何請求。
+都能用，另外還有酷狗音樂、酷我音樂、汽水音樂、KKBOX、Amazon Music、YouTube Music 播放器 Kaset、開源的 YouTube Music 桌面用戶端 Pear Desktop、仿 Winamp 的 reAMP、主打無損和高解析音質的本機播放器 VOX、免費且格式支援很全的本機播放器 Pine Player、從 Windows 移植來的老牌本機播放器 foobar2000、連遊戲音樂和 tracker 模組格式都能播的開源本機播放器 Cog、為大型曲庫設計的本機播放器 Swinsian、播放自建 Plex 伺服器曲庫的 Plexamp、播放本機檔案並靠外掛接入其他音源的開源播放器 MyGo Music、面向發燒友的高解析音訊播放器 Audirvana、專業 DJ 常用的 DJ 軟體 Serato DJ、基於 mpv 的開源影音播放器 IINA、開源的洛雪音樂和聽書用的微信讀書，一共二十四個播放器，還有瀏覽器裡的網頁版 YouTube Music / Spotify；也可以交給自動偵測，macOS 顯示哪個在「正在播放」就跟哪個。Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限（Spotify、Kaset、VOX 和 Swinsian 用它取得精確進度、控制播放；Audirvana 不向系統「正在播放」回報，曲目、進度和播放控制全靠它），其他十八個透過 macOS 的 MediaRemote 讀取基本曲目資訊，不需要權限；QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂和 Amazon Music 的隨機、循環、喜歡這類按鍵，以及 reAMP、foobar2000 和 Cog 的隨機、循環和音量，要「輔助使用」權限；Pine Player 回報的進度只到整秒，Lyrimuse 用這項權限讀它介面上的進度條校準。IINA 開播時回報的進度會慢零點幾秒，同樣用這項權限讀它視窗裡的進度條校準。它的音樂模式視窗開著時，循環按鈕和失去系統媒體焦點時的播放 / 暫停、上一首、下一首也靠這項權限按視窗裡的鍵。用 KKBOX、Amazon Music 或洛雪音樂播放時，它們自己存下的這首歌詞也會拿來比較，Lyrimuse 不會向這幾家發出任何請求。
 
 ### KKBOX、Amazon Music 在 Mac 上能顯示桌面歌詞嗎？
 可以。這兩家都透過 macOS 的 MediaRemote 讀取，不用給權限，歌詞和其他播放器一樣能顯示在桌面浮動視窗、選單列、動態島膠囊和歌詞視窗裡。如果 KKBOX 或 Amazon Music 自己已經存了這首歌的歌詞，也會拿來一起比較，並且額外加分。Lyrimuse 不登入這兩家的帳號，也不向它們發出請求。其他歌詞來源照樣會查，哪家的版本更好（例如帶逐字時間軸），就用哪家的。

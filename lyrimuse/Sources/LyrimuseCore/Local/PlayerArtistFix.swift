@@ -184,6 +184,10 @@ public enum PlayerArtistFix {
         if let file = PlayerOpenFile.identity(bundleID: bundle, rawArtist: rawArtist, rawTitle: title) {
             return MediaControlSnapshot.trackKey(artist: file.artist.isEmpty ? rawArtist : file.artist, title: file.title)
         }
+        // IINA 没对上文件时快照里收过的那份(`IINAPlayerInfo.collapsingDuplicateValues(in:)`),载荷这边同样收。
+        let iina = bundle == IINAPlayerInfo.bundleID
+        let rawArtist = iina ? rawArtist.map(IINAPlayerInfo.collapsingDuplicateValues) : rawArtist
+        let title = iina ? title.map(IINAPlayerInfo.collapsingDuplicateValues) : title
         if let parts = PlayerTitleSplit.identityParts(bundleID: bundle, title: title, artist: rawArtist) {
             return MediaControlSnapshot.trackKey(artist: parts.artist.isEmpty ? rawArtist : parts.artist, title: parts.title)
         }
