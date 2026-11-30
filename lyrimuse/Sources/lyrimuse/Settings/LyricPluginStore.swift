@@ -92,6 +92,9 @@ final class LyricPluginStore: ObservableObject {
     var debugAllowsLoopback = false
 
     private let directory = LyricPluginDirectory.standard
+    private let secrets = LyricPluginSecretStore.standard
+    /// 各来源用户填的设置项(`settings.json`),键是插件 id;一项都没填的来源不在里面。
+    @Published private(set) var userSettings: [String: LyricPluginUserSettings] = [:]
 
     private init() {}
 
@@ -101,6 +104,12 @@ final class LyricPluginStore: ObservableObject {
         let records = Dictionary(list.compactMap { plugin in directory.updateRecord(plugin.id).map { (plugin.id, $0) } },
                                  uniquingKeysWith: { first, _ in first })
         if records != updateRecords { updateRecords = records }
+        var filled: [String: LyricPluginUserSettings] = [:]
+        for plugin in list where !(plugin.meta?.settings ?? []).isEmpty {
+            let settings = directory.userSettings(plugin.id)
+            if !settings.isEmpty { filled[plugin.id] = settings }
+        }
+        if filled != userSettings { userSettings = filled }
         let file = debugStatus ?? FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
         if file != status { status = file }
         let running = debugEngineRunning ?? (EngineDaemonProbe.daemonPID() != nil)
@@ -392,9 +401,69 @@ final class LyricPluginStore: ObservableObject {
     func rowState(_ plugin: InstalledLyricPlugin, now: Date = Date()) -> LyricPluginRowState {
         let on = isOn(plugin.id)
         let entry = resuming[plugin.id] == nil ? entry(plugin.id) : nil
-        var state = LyricPluginRowState.of(on: on, entry: entry, now: now, enableBlocked: !on && isAtEnableLimit)
+        var state = LyricPluginRowState.of(on: on, entry: entry, now: now, enableBlocked: !on && isAtEnableLimit,
+                                           needsSetup: !missingSettings(plugin).isEmpty)
         if state.isAutoDisabled, isAtEnableLimit { state.kind = .enableBlocked }
         return state
+    }
+
+    // MARK: - 设置项
+
+    /// 这个来源用户填的设置项。
+    func settings(_ id: String) -> LyricPluginUserSettings { userSettings[id] ?? LyricPluginUserSettings() }
+
+    /// 标了必填、还没填的设置项的名字;有这样的项时引擎不调用脚本。
+    func missingSettings(_ plugin: InstalledLyricPlugin) -> [String] {
+        settings(plugin.id).missing(plugin.meta?.settings ?? [])
+    }
+
+    enum SettingSaveFailure: Equatable {
+        case tooLong
+        case keychain
+
+        var text: String {
+            switch self {
+            case .tooLong: return L10n.t("内容超出长度上限")
+            case .keychain: return L10n.t("无法保存到钥匙串")
+            }
+        }
+    }
+
+    /// 存一个设置项;`value` 为 nil 或空白是清掉。text 项写进 `settings.json`;凭据的值进钥匙串,`settings.json` 里只记一个
+    /// 每次保存都换的记号(引擎看到文件变了重读)。成了返回 nil。
+    func saveSetting(_ id: String, decl: LyricPluginSettingDecl, value: String?) async -> SettingSaveFailure? {
+        let directory = directory, secrets = secrets, name = decl.name
+        defer { refresh() }
+        let typed = String((value ?? "").unicodeScalars.filter { $0.properties.generalCategory != .control })
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !typed.isEmpty else {
+            if !decl.isSecret {
+                directory.updateUserSettings(id) { $0.values[name] = nil }
+                return nil
+            }
+            directory.updateUserSettings(id) { $0.secrets[name] = nil }
+            let cleared = await Task.detached { (try? secrets.clear(id, name: name)) != nil }.value
+            return cleared ? nil : .keychain
+        }
+        let limit = decl.isSecret ? LyricPluginSettingDecl.maxSecretBytes : LyricPluginSettingDecl.maxTextBytes
+        guard let cleaned = LyricPluginSettingDecl.cleaned(typed, maxBytes: limit) else { return .tooLong }
+        guard decl.isSecret else {
+            directory.updateUserSettings(id) { $0.values[name] = cleaned }
+            return nil
+        }
+        let stored = await Task.detached { (try? secrets.set(id, name: name, value: cleaned)) != nil }.value
+        guard stored else { return .keychain }
+        directory.updateUserSettings(id) { $0.secrets[name] = UUID().uuidString }
+        return nil
+    }
+
+    /// 更新脚本之后:新清单不再声明的设置项从 `settings.json` 和钥匙串里去掉,还声明着的原样留着。
+    private func pruneSettings(_ id: String, keeping decls: [LyricPluginSettingDecl]) {
+        var dropped: [String] = []
+        directory.updateUserSettings(id) { dropped = $0.prune(keeping: decls) }
+        guard !dropped.isEmpty else { return }
+        let secrets = secrets, kept = Set(decls.filter(\.isSecret).map(\.name))
+        Task.detached { try? secrets.prune(id, keeping: kept) }
     }
 
     /// 有问题的个数:开着却没加载、或进程出了问题在退避的。
@@ -409,6 +478,7 @@ final class LyricPluginStore: ObservableObject {
     func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {
         let plugin = try directory.install(script: script, validation: validation, sourceURL: sourceURL)
         LyricPluginNameTable.shared.invalidate()
+        pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [])
         defer { refresh() }
         guard !fromUpdateCheck else { return }
         let features = FeatureSettingsStore.shared
@@ -432,7 +502,12 @@ final class LyricPluginStore: ObservableObject {
             features.lyricsPriorityOrder.removeAll { $0 == .plugin(id) }
             await features.save()
         }
+        let hadSecrets = installed.first { $0.id == id }?.meta?.settings?.contains(where: \.isSecret) == true || !settings(id).secrets.isEmpty
         try? directory.remove(id)
+        if hadSecrets {
+            let secrets = secrets
+            await Task.detached { try? secrets.removeAll(id) }.value
+        }
         LyricPluginNameTable.shared.invalidate()
         refresh()
         let op = purge ? "purge_plugin_source" : "forget_plugin_source"
@@ -513,7 +588,16 @@ struct LyricPluginRowState: Equatable {
     var isAutoDisabled: Bool { if case .autoDisabled = kind { return true } else { return false } }
     var isOff: Bool { kind == .disabled || kind == .enableBlocked || isAutoDisabled }
 
-    static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false) -> LyricPluginRowState {
+    /// `needsSetup`:清单标了必填的设置项用户还没填。来源本身没毛病时才说这一句:没加载、进程出了问题的先说那个。
+    static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false, needsSetup: Bool = false) -> LyricPluginRowState {
+        var state = of(on: on, entry: entry, now: now, enableBlocked: enableBlocked)
+        if on, needsSetup || entry?.needsSetup?.isEmpty == false, state.kind == .normal || state.kind == .unknown {
+            state = LyricPluginRowState(kind: .problem(L10n.t("需要完成设置")))
+        }
+        return state
+    }
+
+    private static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool) -> LyricPluginRowState {
         if !on { return LyricPluginRowState(kind: enableBlocked ? .enableBlocked : .disabled) }
         guard let entry else { return LyricPluginRowState(kind: .unknown) }
         if !entry.isLoaded {
@@ -542,7 +626,7 @@ struct LyricPluginRowState: Equatable {
     static func notLoadedText(_ reason: String) -> String {
         switch reason {
         case "sha256_mismatch": return L10n.t("脚本文件已被修改，未加载")
-        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
+        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
         case "api_version": return L10n.t("脚本接口已更新，需等待脚本适配")
         case "manifest_invalid": return L10n.t("当前版本的 Lyrimuse 无法识别此脚本的清单，未加载")
         case "dir_name", "unreadable", "meta_missing", "meta_invalid", "id_mismatch": return L10n.t("安装文件不完整，请删除后重新添加")
@@ -716,6 +800,9 @@ enum LyricPluginText {
         }
         if !diff.addedPeerIds.isEmpty {
             lines.append(String(format: L10n.t("接收更多其他来源的 ID：%@"), diff.addedPeerIds.joined(separator: ", ")))
+        }
+        if !diff.addedSecrets.isEmpty {
+            lines.append(String(format: L10n.t("保存更多凭据：%@"), diff.addedSecrets.map(\.label).joined(separator: separator)))
         }
         return lines
     }

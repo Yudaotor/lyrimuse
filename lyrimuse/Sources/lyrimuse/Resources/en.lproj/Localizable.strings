@@ -583,6 +583,7 @@
 "保存图片…" = "Save Image…";
 "保存备份" = "Save Backup";
 "保存失败，请重试" = "Couldn’t save. Try again";
+"保存更多凭据：%@" = "Stores more credentials: %@";
 "保存的歌词不含任何时间戳，未保存（否则会丢失原有时间轴）" = "The saved lyrics have no timestamps at all; not saved (the existing timing would be lost)";
 "保持锁定" = "Keep Locked";
 "保留副本" = "Keep Copies";
@@ -694,6 +695,7 @@
 "内容与其他候选相同" = "Same as another candidate";
 "内容来自这一期的真实数据，跟实际推送一致" = "The content comes from this period’s real data and matches the real push";
 "内容获印证" = "Content corroborated";
+"内容超出长度上限" = "The value is too long";
 "内建屏幕" = "Built-in";
 "内置 API Key" = "Built-in API Key";
 "内置 API Key 未开通 Pro" = "Built-in API key requires Pro";
@@ -714,6 +716,8 @@
 "冷却中，剩余 %@ 秒" = "Cooling down, %@s left";
 "准备密钥" = "Get Your API Keys";
 "减少推荐" = "Suggest Less";
+"凭据" = "Credential";
+"凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取" = "Credentials are stored in Keychain and sent only to the hosts this script accesses; the script can’t read them";
 "出现「跳过」按钮时自动点按，无法跳过的广告照常播放。适用于网页版和 Pear Desktop，需要「辅助功能」权限。网页版位于后台标签页时将短暂切换至该标签页再切回，当前使用的浏览器窗口不受影响。Pear Desktop 的窗口需露在屏幕上，最小化或被其他窗口完全挡住时无法跳过" = "Presses Skip as soon as it appears; ads that can’t be skipped still play. Works with the web player and Pear Desktop, and needs Accessibility permission. If the web player is in a background tab, Lyrimuse briefly switches to it and back without touching the browser window you’re using. Pear Desktop’s window has to be visible on screen; it can’t skip while the window is minimized or fully covered";
 "出生日期" = "Born";
 "分享…" = "Share…";
@@ -1496,6 +1500,7 @@
 "循环最多：《%1$@》— %2$@（%3$@ 次）#one" = "Most played: %1$@ — %2$@ (%3$@ play)";
 "微信提醒" = "WeChat alert";
 "微信读书" = "WeRead";
+"必填" = "Required";
 "快捷操作" = "Quick Actions";
 "快捷操作按钮" = "Quick Action Buttons";
 "快捷键" = "Keyboard Shortcuts";
@@ -1809,6 +1814,7 @@
 "无歌词时显示歌名" = "Show Title When No Lyrics";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Couldn’t get an anonymous access token from Deezer (unrelated to whether the song has lyrics; retrying later usually works)";
 "无法使用该应用" = "This app won’t work";
+"无法保存到钥匙串" = "Couldn’t save to Keychain";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Couldn’t save to iCloud. Use Export… below to save a file instead";
 "无法写入歌词文件：%@" = "Couldn’t write the lyrics file: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Couldn’t run the script in the sandbox, so it won’t be loaded for safety";
@@ -3350,6 +3356,7 @@
 "需要先配置「%@」（%@）" = "Set up “%@” first — %@";
 "需要在系统设置中允许控制 Apple Music" = "Allow control of Apple Music in System Settings";
 "需要处理" = "Needs attention";
+"需要完成设置" = "Setup Required";
 "需重新登录" = "Sign-in required";
 "霓虹" = "Neon";
 "静音" = "Mute";

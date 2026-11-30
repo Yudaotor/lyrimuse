@@ -83,6 +83,10 @@ type pluginToolEnv struct {
 	pluginsDir string
 	// register:把这个进程登记表里运行时登记的来源整组换掉。
 	register func([]LyricProvider) error
+	// secrets:已装的插件的凭据从哪读(nil = 不读);settingValues / secretValues:plugin-test 命令行给的设置项和凭据,
+	// 盖在已装的插件填的上面,给的是文件时就是全部。
+	secrets                     func(pluginID string) pluginSecretReader
+	settingValues, secretValues map[string]string
 }
 
 func defaultPluginToolEnv() pluginToolEnv {
@@ -92,6 +96,7 @@ func defaultPluginToolEnv() pluginToolEnv {
 		kernel:     realPluginHostKernel(),
 		pluginsDir: configFilePath(pluginsDirName),
 		register:   setDynamicLyricProviders,
+		secrets:    pluginSecretReaderFor,
 	}
 }
 
@@ -128,6 +133,7 @@ func newPluginToolHost(env pluginToolEnv, hostPath string, manifest *pluginManif
 	}
 	wired := h.supervisor.services()
 	wired.HTTP, wired.Gate, wired.Storage, wired.Logf = services.HTTP, services.Gate, services.Storage, services.Logf
+	wired.Settings, wired.Secrets = services.Settings, services.Secrets
 	wired.OnFetch, wired.OnMatch = services.OnFetch, services.OnMatch
 	noteStart := wired.OnStart
 	wired.OnStart = func(err error) {

@@ -583,6 +583,7 @@
 "保存图片…" = "Salva immagine…";
 "保存备份" = "Salva backup";
 "保存失败，请重试" = "Impossibile salvare. Riprova";
+"保存更多凭据：%@" = "Salva altre credenziali: %@";
 "保存的歌词不含任何时间戳，未保存（否则会丢失原有时间轴）" = "Il testo salvato non ha alcun timestamp; non salvato (il timing esistente andrebbe perso)";
 "保持锁定" = "Mantieni bloccati";
 "保留副本" = "Tieni copie";
@@ -694,6 +695,7 @@
 "内容与其他候选相同" = "Uguale a un altro risultato";
 "内容来自这一期的真实数据，跟实际推送一致" = "Il contenuto viene dai dati reali di questo periodo e corrisponde al push effettivo";
 "内容获印证" = "Contenuto confermato";
+"内容超出长度上限" = "Il valore è troppo lungo";
 "内建屏幕" = "Integrato";
 "内置 API Key" = "API Key integrata";
 "内置 API Key 未开通 Pro" = "La API Key integrata richiede Pro";
@@ -714,6 +716,8 @@
 "冷却中，剩余 %@ 秒" = "In attesa, ancora %@ s";
 "准备密钥" = "Ottieni le chiavi API";
 "减少推荐" = "Meno suggerimenti";
+"凭据" = "Credenziale";
+"凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取" = "Le credenziali vengono salvate in Portachiavi e inviate solo agli host a cui accede questo script; lo script non può leggerle";
 "出现「跳过」按钮时自动点按，无法跳过的广告照常播放。适用于网页版和 Pear Desktop，需要「辅助功能」权限。网页版位于后台标签页时将短暂切换至该标签页再切回，当前使用的浏览器窗口不受影响。Pear Desktop 的窗口需露在屏幕上，最小化或被其他窗口完全挡住时无法跳过" = "Fa clic su “Salta” appena compare; le pubblicità non saltabili vengono riprodotte normalmente. Funziona con la versione web e con Pear Desktop e richiede il permesso Accessibilità. Se la versione web è in una scheda in background, Lyrimuse vi passa per un attimo e poi torna indietro, senza toccare la finestra del browser che stai usando. La finestra di Pear Desktop deve essere visibile sullo schermo; se è ridotta a icona o coperta del tutto, non si può saltare";
 "出生日期" = "Nascita";
 "分享…" = "Condividi…";
@@ -1496,6 +1500,7 @@
 "循环最多：《%1$@》— %2$@（%3$@ 次）#one" = "Più ascoltato: %1$@ — %2$@ (%3$@ ascolto)";
 "微信提醒" = "Avviso WeChat";
 "微信读书" = "WeRead";
+"必填" = "Obbligatorio";
 "快捷操作" = "Azioni rapide";
 "快捷操作按钮" = "Pulsanti delle azioni rapide";
 "快捷键" = "Scorciatoie da tastiera";
@@ -1809,6 +1814,7 @@
 "无歌词时显示歌名" = "Mostra titolo senza testo";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Impossibile ottenere un token di accesso anonimo da Deezer (non dipende dal fatto che il brano abbia un testo; di solito riprovare più tardi funziona)";
 "无法使用该应用" = "Impossibile usare questa app";
+"无法保存到钥匙串" = "Impossibile salvare in Portachiavi";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Impossibile salvare su iCloud. Usa “Esporta…” qui sotto per salvare un file";
 "无法写入歌词文件：%@" = "Impossibile scrivere il file del testo: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Impossibile eseguire lo script nella sandbox: per sicurezza non viene caricato";
@@ -3350,6 +3356,7 @@
 "需要先配置「%@」（%@）" = "Configura prima “%@” (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Consenti il controllo di Apple Music in Impostazioni di Sistema";
 "需要处理" = "Richiede attenzione";
+"需要完成设置" = "Configurazione richiesta";
 "需重新登录" = "Nuovo accesso richiesto";
 "霓虹" = "Neon";
 "静音" = "Disattiva audio";

@@ -322,12 +322,14 @@ public struct LyricPluginUpdateDiff: Equatable, Sendable {
     public var addedExternalIds: [String] = []
     /// 确认过的名单里没有的、别的歌词来源找到的曲目 ID 的键。
     public var addedPeerIds: [String] = []
+    /// 确认过的设置项里没有的凭据项(清单里的声明)。新增 text 项不算:它不是权限。
+    public var addedSecrets: [LyricPluginSettingDecl] = []
 
     public init() {}
 
     public var needsConsent: Bool {
         !addedHosts.isEmpty || !addedProvides.isEmpty || !raisedLimits.isEmpty || roundsWidened || !addedExternalIds.isEmpty
-            || !addedPeerIds.isEmpty
+            || !addedPeerIds.isEmpty || !addedSecrets.isEmpty
     }
 
     public static let limitNames = ["maxResponseBytes", "maxRequestsPerCall", "fetchTop", "ratePerSec"]
@@ -350,6 +352,8 @@ public struct LyricPluginUpdateDiff: Equatable, Sendable {
         diff.addedExternalIds = (manifest.externalIds ?? []).filter { !ids.contains($0) }
         let peers = Set(installed?.peerIds ?? [])
         diff.addedPeerIds = (manifest.peerIds ?? []).filter { !peers.contains($0) }
+        let secrets = Set((installed?.settings ?? []).filter(\.isSecret).map(\.name))
+        diff.addedSecrets = (manifest.settings ?? []).filter { $0.isSecret && !secrets.contains($0.name) }
         return diff
     }
 }

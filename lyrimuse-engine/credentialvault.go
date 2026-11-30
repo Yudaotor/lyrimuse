@@ -134,7 +134,13 @@ func readCredentialVaultFromKeychain() ([]byte, error) {
 
 // readCredentialVaultAccount 读一个账号上的条目,没有条目返回 nil, nil。
 func readCredentialVaultAccount(account string) ([]byte, error) {
-	args := []string{"find-generic-password", "-s", credentialVaultService(), "-a", account, "-w"}
+	return readKeychainItem(credentialVaultService(), account)
+}
+
+// readKeychainItem 经 security 读登录钥匙串里的一个通用密码条目(内容是 base64),交回解出来的字节;没有条目返回
+// nil, nil。限时 credentialVaultTimeout。
+func readKeychainItem(service, account string) ([]byte, error) {
+	args := []string{"find-generic-password", "-s", service, "-a", account, "-w"}
 	if credentialVaultKeychain != "" {
 		args = append(args, credentialVaultKeychain)
 	}

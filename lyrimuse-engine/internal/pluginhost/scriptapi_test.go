@@ -345,7 +345,7 @@ func TestCtxCarriesQueryDeadlineAndHostInfo(t *testing.T) {
 		t.Fatalf("ctx.deadline is %v ms away", remaining)
 	}
 	got[1] = nil
-	wantValue(t, got, []any{true, nil, "0.1", true, "9.9.9", []any{"timeline", "match", "storage"}, true, true, false})
+	wantValue(t, got, []any{true, nil, "0.1", true, "9.9.9", []any{"timeline", "match", "storage", "settings"}, true, true, false})
 
 	// getLyrics 拿到引擎原样带回的条目(含协议不认识的字段)和那次搜索的 query。
 	id := h.request("lyrics/getLyrics", message{"call": message{"id": "g1", "task": "t", "timeoutMs": 20000},
@@ -368,8 +368,35 @@ func TestCapabilitiesTheEngineDidNotOfferAreNotCalled(t *testing.T) {
 			try { await attempt(); out.push("sent"); } catch (e) { out.push(e.code); }
 		}
 		ctx.log("nobody listens");
+		out.push(String(await ctx.settings.get("server")), await ctx.settings.has("server"));
 		return out;`}))
-	wantValue(t, h.value(h.search("x")), any([]any{[]any{"timeline"}, -32601.0, -32601.0}))
+	wantValue(t, h.value(h.search("x")), any([]any{[]any{"timeline"}, -32601.0, -32601.0, "undefined", false}))
+}
+
+// ctx.settings 走 host/settings.get:get 只交 text 项的值,secret 项、没填的都是 undefined;has 两种都认。引擎没报
+// host.settings 时不发请求(上一条测试)。
+func TestSettingsOnTheWire(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.ready(valuePlugin(map[string]string{"x": `const server = await ctx.settings.get("server");
+		const token = await ctx.settings.get("token");
+		const missing = await ctx.settings.get("library");
+		const hasToken = await ctx.settings.has("token");
+		const hasMissing = await ctx.settings.has("library");
+		const odd = await ctx.settings.get("odd");
+		let badName;
+		try { await ctx.settings.get(42); } catch (e) { badName = e.name; }
+		return [server, token === undefined, missing === undefined, hasToken, hasMissing, odd === undefined, badName, Object.isFrozen(ctx.settings)];`}))
+	id := h.search("x")
+	req := h.hostRequest("host/settings.get")
+	wantValue(t, paramsOf(req), message{"call": fmt.Sprintf("c%d", id), "name": "server"})
+	h.reply(req, message{"found": true, "value": "http://127.0.0.1:8080"})
+	h.reply(h.hostRequest("host/settings.get"), message{"found": true, "secret": true})
+	h.reply(h.hostRequest("host/settings.get"), message{"found": false})
+	h.reply(h.hostRequest("host/settings.get"), message{"found": true, "secret": true})
+	h.reply(h.hostRequest("host/settings.get"), message{"found": false, "value": "stale"})
+	h.reply(h.hostRequest("host/settings.get"), message{"found": true, "value": 7})
+	wantValue(t, h.value(id), any([]any{"http://127.0.0.1:8080", true, true, true, false, true, "TypeError", true}))
 }
 
 func TestTimersFireInsideTheCallAndDieWithIt(t *testing.T) {
@@ -492,10 +519,11 @@ func TestGlobalsTheHostDoesNotProvide(t *testing.T) {
 			t.Fatalf("globalThis.%s is %v", names[i], kind)
 		}
 	}
-	// Web Crypto 只给方案定的那个子集;密钥生成、导出、派生、包裹和非对称算法都没有。ctx 上二期才有的两样也没有。
-	got = evaluate(t, `return [typeof ctx.secrets, typeof ctx.settings,
+	// Web Crypto 只给方案定的那个子集;密钥生成、导出、派生、包裹和非对称算法都没有。ctx 上没有读凭据的入口:ctx.settings 只有
+	// get 和 has,凭据的值脚本读不到。
+	got = evaluate(t, `return [typeof ctx.secrets, Object.keys(ctx.settings).sort().join(),
 		Object.keys(crypto).sort().join(), Object.keys(crypto.subtle).sort().join(), Object.keys(ctx.zlib).join(), Object.keys(ctx.xml).join()];`)
-	wantValue(t, got, any([]any{"undefined", "undefined",
+	wantValue(t, got, any([]any{"undefined", "get,has",
 		"getRandomValues,randomUUID,subtle", "decrypt,digest,encrypt,importKey,sign,verify", "inflate", "parse"}))
 }
 

@@ -40,6 +40,8 @@ func (c *pluginRPCClient) hostHandler(method string, params map[string]json.RawM
 			keys, err := c.services.Storage.Keys()
 			return pluginStorageReply(map[string]any{"keys": keys}, err)
 		}, nil
+	case "host/settings.get":
+		return c.hostSettingsGet(params)
 	}
 	key, ok := pluginJSONString(params["key"])
 	if !ok || key == "" || len(key) > pluginMaxStorageKeyBytes {
@@ -74,6 +76,25 @@ func (c *pluginRPCClient) hostHandler(method string, params map[string]json.RawM
 	}
 	return func(context.Context, *pluginHostRequest) pluginHostReply {
 		return pluginStorageReply(map[string]any{}, c.services.Storage.Set(key, value, ttl))
+	}, nil
+}
+
+// hostSettingsGet:读一个设置项。text 项填了交 {found: true, value};secret 项填了交 {found: true, secret: true},值不交;
+// 没填、清单没声明这个名字都是 {found: false}。
+func (c *pluginRPCClient) hostSettingsGet(params map[string]json.RawMessage) (pluginHostServe, *pluginWireError) {
+	name, ok := pluginJSONString(params["name"])
+	if !ok || !pluginSettingNameRe.MatchString(name) {
+		return nil, pluginInvalidParams("name must be a setting name")
+	}
+	return func(context.Context, *pluginHostRequest) pluginHostReply {
+		settings := c.services.Settings
+		if value, ok := settings.text(name); ok {
+			return pluginHostReply{result: map[string]any{"found": true, "value": value}}
+		}
+		if settings.secretFilled(name) {
+			return pluginHostReply{result: map[string]any{"found": true, "secret": true}}
+		}
+		return pluginHostReply{result: map[string]any{"found": false}}
 	}, nil
 }
 
@@ -215,6 +236,9 @@ func (c *pluginRPCClient) hostFetch(params map[string]json.RawMessage) (pluginHo
 			case rpcDenied, rpcResourceExhausted, rpcInvalidParams:
 				// 引擎没让发:跟网络和对方都无关。
 				hr.call.task.settleFetch(hr.fetchIndex, UpstreamAnswer{Refused: true})
+				if fault.Data["reason"] == pluginSecretNotSet {
+					c.noteUnconfigured(hr)
+				}
 			}
 			return pluginHostReply{fault: fault}
 		}
@@ -268,6 +292,13 @@ func (c *pluginRPCClient) noteThrottledFetch(hr *pluginHostRequest, fault *plugi
 	if hr.call.throttled == nil {
 		hr.call.throttled = &answer
 	}
+	c.mu.Unlock()
+}
+
+// noteUnconfigured:一个 host/* 请求因为用户还没配置好被拒了。记在它所属的调用上,记在应答发出去之前。
+func (c *pluginRPCClient) noteUnconfigured(hr *pluginHostRequest) {
+	c.mu.Lock()
+	hr.call.unconfigured = true
 	c.mu.Unlock()
 }
 

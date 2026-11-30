@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -141,6 +142,21 @@ func (u *ppFakeUpstream) Do(ctx context.Context, req *pluginHTTPRequest) (*plugi
 	if stub.ResolvesTo != "" && !req.AllowAddr(netip.MustParseAddr(stub.ResolvesTo)) {
 		return nil, errPluginAddressNotAllowed
 	}
+	// 真正发出去的那一步:凭据占位符在这里换成值。
+	sent := req.Header
+	if req.FillSecrets != nil {
+		sent = req.FillSecrets(req.Header)
+	}
+	for name, want := range stub.Request.Headers {
+		if sent.Get(name) != want {
+			return &pluginHTTPResponse{Status: http.StatusTeapot, Header: http.Header{}, Body: []byte("fixture: request header " + name + " is not what the stub expects")}, nil
+		}
+	}
+	for _, name := range stub.Request.AbsentHeaders {
+		if sent.Get(name) != "" {
+			return &pluginHTTPResponse{Status: http.StatusTeapot, Header: http.Header{}, Body: []byte("fixture: request header " + name + " must not be sent")}, nil
+		}
+	}
 	if gate != nil {
 		select {
 		case <-gate:
@@ -213,8 +229,19 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 			}
 		}
 	}
+	user := &pluginUserSettings{Values: map[string]string{}, Secrets: map[string]string{}}
+	stored := map[string]string{}
+	if given := c.Fixture.Settings; given != nil {
+		maps.Copy(user.Values, given.Values)
+		maps.Copy(stored, given.Secrets)
+		for name := range given.Secrets {
+			user.Secrets[name] = "set"
+		}
+	}
+	settings := newPluginSettings(manifest, user)
+	secrets := newPluginSecrets(manifest.sourceName(), manifest, settings, func() (map[string]string, error) { return stored, nil }, nil)
 	source := newPluginSource(manifest, c.values.source, &ppOneShotDialer{transport: transport}, pluginHostServices{
-		HTTP: upstream, Gate: gate,
+		HTTP: upstream, Gate: gate, Settings: settings, Secrets: secrets,
 		Logf: func(format string, args ...any) {
 			logMu.Lock()
 			logged = append(logged, fmt.Sprintf(format, args...))

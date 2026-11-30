@@ -123,6 +123,10 @@ type pluginHostServices struct {
 	Gate pluginFetchGate
 	// Storage:这个插件的键值存储。
 	Storage pluginStorage
+	// Settings:这个插件的设置项和用户填的值;nil = 一项都没填。清单声明了设置项,引擎握手时才报 host.settings。
+	Settings *pluginSettings
+	// Secrets:这个插件的凭据;nil = 没有,请求头里写了凭据占位符的 host/fetch 一律拒。
+	Secrets *pluginSecrets
 	// Logf:插件脚本写的日志落到哪;nil 时不记。
 	Logf func(format string, args ...any)
 	// OnHeartbeat:收到心跳时调,nil 时不管。在读循环里调,别在里面等东西。
@@ -265,6 +269,8 @@ type pluginCall struct {
 	fetches int
 	// throttled:这次调用里有 host/fetch 被这个来源自己的冷却、额度或令牌桶挡下了(-32805),记的是头一个。
 	throttled *UpstreamAnswer
+	// unconfigured:这次调用里有 host/* 请求因为用户还没配置好被拒了(要的凭据没填、钥匙串里读不到)。
+	unconfigured bool
 	// cancelled:引擎已经取消了这次调用(原因);nil = 没取消。取消之后它名下新来的 host/* 请求一律回错误。
 	cancelled error
 	// requests:它名下在途的 host/* 请求。
@@ -338,7 +344,7 @@ func newPluginRPCClient(transport pluginTransport, manifest *pluginManifest, ser
 		transport: transport, manifest: manifest, services: services, limits: limits,
 		fetcher: &pluginFetcher{
 			source: manifest.sourceName(), hosts: manifest.Hosts, maxResponseBytes: manifest.Limits.MaxResponseBytes,
-			doer: services.HTTP, gate: services.Gate,
+			doer: services.HTTP, gate: services.Gate, secrets: services.Secrets,
 		},
 		pending: map[int64]*pluginPending{}, calls: map[string]*pluginCall{}, requests: map[string]*pluginHostRequest{},
 		peerMaxLine: pluginPreHandshakeMaxLineBytes, peerMaxCalls: 1,
@@ -588,8 +594,29 @@ func (c *pluginRPCClient) handleNotification(method string, params map[string]js
 	}
 }
 
-// pluginHostMethods:引擎握手时报了能力、肯应的 host/* 请求。
+// pluginHostMethods:引擎握手时总报能力、肯应的 host/* 请求。
 var pluginHostMethods = []string{"host/fetch", "host/match", "host/storage.get", "host/storage.set", "host/storage.delete", "host/storage.keys"}
+
+// pluginDeclaredHostMethods:清单声明了对应的东西,引擎握手时才报能力、才肯应的 host/* 请求,各归 capabilities.host 下
+// 的哪个键。
+var pluginDeclaredHostMethods = map[string]string{"host/settings.get": "settings"}
+
+// offers:这条连接上引擎报没报 capabilities.host 下的这个能力(只问 pluginDeclaredHostMethods 里的那几个键)。
+func (c *pluginRPCClient) offers(capability string) bool {
+	switch capability {
+	case "settings":
+		return c.services.Settings.declares()
+	}
+	return false
+}
+
+// serves:这条连接上引擎肯不肯应这个 host/* 请求。
+func (c *pluginRPCClient) serves(method string) bool {
+	if capability, declared := pluginDeclaredHostMethods[method]; declared {
+		return c.offers(capability)
+	}
+	return slices.Contains(pluginHostMethods, method)
+}
 
 // handleRequest:对面发来的一个请求。在读循环里只做登记和核对,真正的处理另起 goroutine。
 func (c *pluginRPCClient) handleRequest(id json.RawMessage, method string, params map[string]json.RawMessage, paramsOK bool) {
@@ -600,7 +627,7 @@ func (c *pluginRPCClient) handleRequest(id json.RawMessage, method string, param
 	case duplicate:
 		c.replyError(id, newPluginWireError(rpcInvalidRequest, "id is already in flight", "reason", "duplicateId"))
 		return
-	case !slices.Contains(pluginHostMethods, method):
+	case !c.serves(method):
 		c.replyError(id, newPluginWireError(rpcMethodNotFound, "method not found"))
 		return
 	case !paramsOK:
@@ -770,11 +797,17 @@ func (e *pluginStartError) Error() string {
 // start 握手并加载插件。握手没成(版本谈不拢、对面的应答不合规、没套沙箱)时让对面退出、连接作废;加载没成时连接
 // 还在,调用方接着 stop 收尾。
 func (c *pluginRPCClient) start(source string) error {
+	hostCapabilities := map[string]any{"fetch": map[string]any{}, "match": map[string]any{}, "storage": map[string]any{}, "log": map[string]any{}}
+	for _, capability := range pluginDeclaredHostMethods {
+		if c.offers(capability) {
+			hostCapabilities[capability] = map[string]any{}
+		}
+	}
 	hello := c.request("initialize", map[string]any{
 		"protocolVersion": pluginProtocolVersion,
 		"engineInfo":      map[string]any{"name": "lyrimuse-engine", "version": clientVersion},
 		"capabilities": map[string]any{
-			"host":   map[string]any{"fetch": map[string]any{}, "match": map[string]any{}, "storage": map[string]any{}, "log": map[string]any{}},
+			"host":   hostCapabilities,
 			"lyrics": map[string]any{"wordFormats": pluginWordFormats},
 		},
 		"limits": map[string]any{
@@ -926,9 +959,9 @@ func (c *pluginRPCClient) invoke(ctx context.Context, task *pluginTask, method s
 		return nil, lost
 	case p.fault != nil:
 		c.mu.Lock()
-		held := call.throttled
+		held, unconfigured := call.throttled, call.unconfigured
 		c.mu.Unlock()
-		return nil, pluginCallFailure(p.fault, held)
+		return nil, pluginCallFailure(p.fault, held, unconfigured)
 	case len(p.result) > c.limits.MaxResultBytes:
 		return nil, &StageError{Status: taskPluginError, Detail: "result is larger than maxResultBytes", Fault: taskFaultScript}
 	}
@@ -943,13 +976,14 @@ var pluginCallStatuses = []string{taskNotFound, taskSkipped, taskRateLimited, ta
 const pluginCodeScriptError = "SCRIPT_ERROR"
 
 // pluginCallFailure:一次调用的错误应答换成任务结论。held 非 nil 是这次调用里有 host/fetch 被这个来源自己的闸挡下过:
-// 脚本以没接住的异常收场时按被限流记,不算脚本出错。脚本自己用 ctx.error 抛的代码照旧按它说的记。
+// 脚本以没接住的异常收场时按被限流记,不算脚本出错。unconfigured 是这次调用里有 host/* 请求因为用户还没配置好被拒过:
+// 脚本以没接住的异常收场时按要先配置记,同样不算脚本出错,先于 held。脚本自己用 ctx.error 抛的代码照旧按它说的记。
 //
 // Fault(算不算脚本自己的错,见 pluginTaskFault)在这里定:-32000 里它没接住的异常、交回来的东西不合规、它自己报的
 // BAD_RESPONSE 和不认识的代码,以及到了截止还没交结果,是 taskFaultScript;被 plugin-host 的看门狗打断是
 // taskFaultWatchdog(执行时间)或 taskFaultMemory(内存);它自己报的别的代码(没有、不问、被限流、连不上、鉴权被拒、
 // 要先配置)和 plugin-host 回的别的错误码不算。
-func pluginCallFailure(fault *pluginIncomingError, held *UpstreamAnswer) *StageError {
+func pluginCallFailure(fault *pluginIncomingError, held *UpstreamAnswer, unconfigured bool) *StageError {
 	switch {
 	case fault.code == rpcDeadlineExceeded:
 		return &StageError{Status: taskTimeout, Fault: taskFaultScript}
@@ -957,6 +991,8 @@ func pluginCallFailure(fault *pluginIncomingError, held *UpstreamAnswer) *StageE
 		return &StageError{Status: taskBadResponse, RetryAfterSecs: fault.retryAfterSecs, Fault: taskFaultScript}
 	case fault.code == rpcPluginError && slices.Contains(pluginCallStatuses, fault.pluginCode):
 		return &StageError{Status: fault.pluginCode, RetryAfterSecs: fault.retryAfterSecs}
+	case fault.code == rpcPluginError && fault.pluginCode == pluginCodeScriptError && unconfigured:
+		return &StageError{Status: taskNeedsSetup, Detail: "uncaught error after a host request that needs a setting the user has not filled in"}
 	case fault.code == rpcPluginError && fault.pluginCode == pluginCodeScriptError && held != nil:
 		return &StageError{Status: taskRateLimited, RetryAfterSecs: held.RetryAfterSecs, Throttled: true, Detail: "uncaught error after a throttled host/fetch"}
 	}

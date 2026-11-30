@@ -6,7 +6,22 @@
   "apiVersion": "0.1",
   "description": "Lyrics from a server I run myself",
   "hosts": ["http://127.0.0.1:8765"],
-  "provides": ["line", "plain", "instrumental"]
+  "provides": ["line", "plain", "instrumental"],
+  "settings": [
+    {
+      "name": "server",
+      "type": "text",
+      "label": "Server address",
+      "description": "Leave empty to use http://127.0.0.1:8765",
+      "placeholder": "http://127.0.0.1:8765"
+    },
+    {
+      "name": "token",
+      "type": "secret",
+      "label": "Access token",
+      "description": "Sent as Authorization: Bearer … when filled in"
+    }
+  ]
 }
 */
 
@@ -14,11 +29,15 @@
 // The guide is docs/plugins/README.md.
 //
 // Before you add it to Lyrimuse:
-//   1. Set SERVER below to your server's address.
-//   2. Put the same scheme, host and port in "hosts" above. An address on this Mac or your local
+//   1. Put your server's scheme, host and port in "hosts" above. An address on this Mac or your local
 //      network must name its port, for example "http://192.168.1.20:8765" or "https://nas.local:8443".
 //      A public https server is written as the bare host name: "lyrics.example.com".
-//   3. Change "id" (a reverse-domain name of your own) and "name".
+//   2. Change "id" (a reverse-domain name of your own) and "name".
+// After you add it, open the source in Lyrimuse and fill in its settings:
+//   - Server address: the same scheme, host and port as in "hosts". Empty means DEFAULT_SERVER below.
+//   - Access token: optional. Lyrimuse keeps it in the Keychain and the script never sees it: the
+//     script writes the placeholder {{secret:token}} in a request header, and Lyrimuse puts the value
+//     in as the request is sent. A token is only sent over https, or to this Mac or your local network.
 //
 // The server is expected to answer like LRCLIB (https://lrclib.net/docs):
 //   GET /api/search?track_name=…&artist_name=…   → a JSON array of records
@@ -32,13 +51,11 @@
 // the types in docs/plugins/lyrimuse-plugin.d.ts. If you move this file, copy that file along and
 // change the paths.
 
-const SERVER = "http://127.0.0.1:8765";
-
-// Sent as "Authorization: Bearer <TOKEN>" when not empty. Anyone who can read this file can read it.
-const TOKEN = "";
+// Used while the Server address setting is empty.
+const DEFAULT_SERVER = "http://127.0.0.1:8765";
 
 // Error codes of a rejected ctx.fetch.
-const NOT_ALLOWED = -32803; // SERVER is not listed in "hosts", or resolves outside the declared network
+const NOT_ALLOWED = -32803; // the server address is not listed in "hosts", or resolves outside the declared network
 const NO_RESPONSE = -32804; // network error, timeout, too many redirects
 const HELD_BACK = -32805; // this source's own cooldown, hourly budget or rate limit; nothing was sent
 
@@ -46,11 +63,12 @@ const HELD_BACK = -32805; // this source's own cooldown, hourly budget or rate l
 // thrown as an error code Lyrimuse understands.
 /** @param {import("../../docs/plugins/lyrimuse-plugin").Context} ctx */
 async function request(ctx, path, query) {
+  const server = ((await ctx.settings.get("server")) || DEFAULT_SERVER).replace(/\/+$/, "");
   const headers = { Accept: "application/json" };
-  if (TOKEN) headers.Authorization = "Bearer " + TOKEN;
+  if (await ctx.settings.has("token")) headers.Authorization = "Bearer {{secret:token}}";
   let res;
   try {
-    res = await ctx.fetch(SERVER + path, { query, headers });
+    res = await ctx.fetch(server + path, { query, headers });
   } catch (e) {
     if (e && e.code === NOT_ALLOWED) throw ctx.error("NEEDS_SETUP");
     if (e && e.code === NO_RESPONSE) throw ctx.error("UNAVAILABLE");

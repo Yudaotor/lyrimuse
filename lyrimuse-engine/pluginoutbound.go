@@ -117,6 +117,10 @@ func (o *pluginOutbound) Do(ctx context.Context, req *pluginHTTPRequest) (*plugi
 	if out.Header.Get("User-Agent") == "" {
 		out.Header.Set("User-Agent", pluginDefaultUserAgent())
 	}
+	// 凭据占位符到这一步才换成值:上面各层、任务的请求记录里看到的都只有占位符。
+	if req.FillSecrets != nil {
+		out.Header = req.FillSecrets(out.Header)
+	}
 	resp, err := doHTTPTracked(pluginHTTPClient, out)
 	if err != nil {
 		if ctx.Err() == nil && errors.Is(err, errHostGuarded) {

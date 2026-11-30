@@ -502,7 +502,14 @@ func TestPluginProtocolModelCatchesBrokenScripts(t *testing.T) {
 		{"不合规的歌词没标 invalid", "badresult-timeline-end-before-start-engine", clearInvalid, "结果不合规"},
 		{"重复的在途 id 没标 invalid", "concurrency-duplicate-in-flight-id", clearInvalid, "还在途就又用了一次"},
 		{"用已经结束的调用发请求没标 invalid", "fetch-after-call-finished", clearInvalid, "不是在途的调用"},
-		{"表外的方法没标 invalid", "hostapi-unknown-host-method", clearInvalid, "不在方法表里"},
+		{"没报能力的方法没标 invalid", "hostapi-unknown-host-method", clearInvalid, "才许发"},
+		{"表外的方法", "hostapi-storage-roundtrip", func(_ *testing.T, c *ppCase) {
+			for i := range c.Steps {
+				if m, ok := c.Steps[i].pattern.(map[string]any); ok && m["method"] == "host/storage.keys" {
+					m["method"] = "host/files.read"
+				}
+			}
+		}, "不在方法表里"},
 		{"假上游跟脚本对不上", "lyrics-search-404-empty", func(t *testing.T, c *ppCase) {
 			c.Fixture.HTTP[0].Response.Status = 200
 		}, "假上游"},

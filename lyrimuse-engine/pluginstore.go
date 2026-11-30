@@ -16,7 +16,7 @@ import (
 
 // 装在本机的歌词源插件怎么从目录里读出来、哪些许加载。插件目录是数据目录下的 plugins/,一个插件一个子目录,目录名就是
 // 插件 id,里面两个文件:plugin.js(插件文件全文)和 meta.json(App 安装时写的:文件的 sha256、用户确认过的主机名单和
-// 限额等)。引擎是最后一道关,不信写这两个文件的一方:每一项都自己再核一遍,有一项对不上就不加载,原因是
+// 限额等);清单声明了设置项的另有 settings.json(用户填的值,pluginsettings.go),没有它 = 一项都没填。引擎是最后一道关,不信写这两个文件的一方:每一项都自己再核一遍,有一项对不上就不加载,原因是
 // pluginNotLoaded* 里的一个代码。见 09 章决策 408。
 
 const (
@@ -47,6 +47,7 @@ const (
 	pluginNotLoadedWiderRounds      = "wider_rounds"       // 用户确认的是只在前台问,清单要的是所有轮次
 	pluginNotLoadedWiderExternalIDs = "wider_external_ids" // 清单要的平台曲目编号里有用户没确认过的
 	pluginNotLoadedWiderPeerIDs     = "wider_peer_ids"     // 清单要的别的来源找到的曲目编号里有用户没确认过的
+	pluginNotLoadedWiderSecrets     = "wider_secrets"      // 清单声明的凭据类设置项里有用户没确认过的
 	pluginNotLoadedAutoDisabled     = "auto_disabled"      // 连着出错被自动停用(Detail 是 pluginAutoDisabled*),等用户再打开
 	pluginNotLoadedOverLimit        = "over_limit"         // 排在它前面的已经有 pluginMaxLoaded 个
 	pluginNotLoadedRejected         = "rejected"           // 登记表没收(Detail 是登记校验的规则代码)
@@ -68,10 +69,13 @@ type pluginMeta struct {
 	ExternalIDs []string
 	// PeerIDs:用户确认过的、别的来源找到的平台曲目编号的键。
 	PeerIDs []string
+	// Secrets:用户确认过的凭据类设置项的名字(meta.json 的 settings 里 type 是 secret 的那几项)。
+	Secrets []string
 }
 
-// parsePluginMeta 解 meta.json。sha256 和 hosts 必须有;limits、rounds、externalIds、peerIds 没写的按清单的默认值算(用户
-// 确认的就是默认值)。主机名单、限额的写法跟清单里的一样,同一套解析。
+// parsePluginMeta 解 meta.json。sha256 和 hosts 必须有;limits、rounds、externalIds、peerIds、settings 没写的按清单的
+// 默认值算(用户确认的就是默认值)。主机名单、限额的写法跟清单里的一样,同一套解析。settings 是确认时清单声明的设置项
+// (每项一个对象),引擎只读各项的 name 和 type。
 func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 	var given struct {
 		SourceURL   string            `json:"sourceURL"`
@@ -81,6 +85,7 @@ func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 		Rounds      *string           `json:"rounds"`
 		ExternalIDs []json.RawMessage `json:"externalIds"`
 		PeerIDs     []json.RawMessage `json:"peerIds"`
+		Settings    []json.RawMessage `json:"settings"`
 	}
 	if err := json.Unmarshal(raw, &given); err != nil {
 		return nil, errors.New("meta.json is not a JSON object of the expected shape")
@@ -130,6 +135,18 @@ func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 			*list.into = append(*list.into, key)
 		}
 	}
+	for _, item := range given.Settings {
+		var decl struct {
+			Name *string `json:"name"`
+			Type *string `json:"type"`
+		}
+		if json.Unmarshal(item, &decl) != nil || decl.Name == nil || decl.Type == nil {
+			return nil, errors.New("settings must be an array of objects with a name and a type")
+		}
+		if *decl.Type == pluginSettingSecret {
+			meta.Secrets = append(meta.Secrets, *decl.Name)
+		}
+	}
 	if source, err := url.Parse(given.SourceURL); err == nil && source.Scheme == "https" {
 		meta.SourceHost = strings.ToLower(source.Hostname())
 	}
@@ -161,6 +178,11 @@ func pluginWiderThanConfirmed(m *pluginManifest, meta *pluginMeta) string {
 			return pluginNotLoadedWiderPeerIDs
 		}
 	}
+	for _, name := range m.secretNames() {
+		if !slices.Contains(meta.Secrets, name) {
+			return pluginNotLoadedWiderSecrets
+		}
+	}
 	return ""
 }
 
@@ -173,9 +195,11 @@ type installedPlugin struct {
 	Manifest       *pluginManifest
 	// Text:plugin.js 全文。
 	Text string
-	// Digest:plugin.js 和 meta.json 两份内容合起来的指纹,变了就是这个插件换了。
+	// Digest:plugin.js、meta.json(有 settings.json 时连它)几份内容合起来的指纹,变了就是这个插件换了。
 	Digest string
-	// stamp:两个文件的大小和修改时刻。没变就不重读。
+	// Settings:settings.json 里用户填的;没有这个文件、读不出来、形状不对时为 nil(一项都没填)。
+	Settings *pluginUserSettings
+	// stamp:这几个文件的大小和修改时刻。没变就不重读。
 	stamp string
 }
 
@@ -208,10 +232,10 @@ func readPluginFile(path string, limit int) ([]byte, error) {
 	return data, nil
 }
 
-// pluginFilesStamp:一个插件目录里两个文件此刻的大小和修改时刻;读不到的那一个记成 "-"。
+// pluginFilesStamp:一个插件目录里引擎读的几个文件此刻的大小和修改时刻;读不到的那一个记成 "-"。
 func pluginFilesStamp(dir string) string {
 	var parts []string
-	for _, name := range []string{pluginScriptFileName, pluginMetaFileName} {
+	for _, name := range []string{pluginScriptFileName, pluginMetaFileName, pluginSettingsFileName} {
 		info, err := os.Lstat(filepath.Join(dir, name))
 		if err != nil {
 			parts = append(parts, "-")
@@ -227,7 +251,9 @@ func pluginFilesStamp(dir string) string {
 //  2. plugin.js、meta.json 读得出来,meta.json 是要的形状;
 //  3. plugin.js 的 sha256 跟 meta.json 记的一样;
 //  4. 清单过校验(apiVersion 只认这一版引擎的那一个),清单的 id 就是目录名;
-//  5. 清单的主机名单、限额、轮次、两类平台曲目编号不比 meta.json 里用户确认过的宽。
+//  5. 清单的主机名单、限额、轮次、两类平台曲目编号、凭据类设置项不比 meta.json 里用户确认过的宽。
+//
+// settings.json 不在把关之列:它只是用户填的值,读不出来、形状不对按一项都没填算。
 func inspectInstalledPlugin(root, dir string) *installedPlugin {
 	p := &installedPlugin{Dir: dir, stamp: pluginFilesStamp(filepath.Join(root, dir))}
 	refuse := func(reason, detail string) *installedPlugin {
@@ -278,12 +304,33 @@ func inspectInstalledPlugin(root, dir string) *installedPlugin {
 	}
 	metaDigest := sha256.Sum256(rawMeta)
 	p.Manifest, p.Text, p.Digest = manifest, string(text), meta.SHA256+":"+hex.EncodeToString(metaDigest[:])
+	p.Settings, p.Digest = readPluginUserSettings(filepath.Join(root, dir, pluginSettingsFileName), p.Digest)
 	return p
 }
 
+// readPluginUserSettings 读一个插件目录里的 settings.json。文件在(读得出来)时把它的内容并进指纹 digest:用户改了设置,
+// 这个插件按内容换新处理。文件不在时指纹不变。读不出来、形状不对的交 nil。
+func readPluginUserSettings(path, digest string) (*pluginUserSettings, string) {
+	raw, err := readPluginFile(path, pluginSettingsMaxBytes)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			noteFileErr("read", path, err)
+		}
+		return nil, digest
+	}
+	sum := sha256.Sum256(raw)
+	digest += ":" + hex.EncodeToString(sum[:])
+	settings, err := parsePluginUserSettings(raw)
+	if err != nil {
+		noteFileErr("parse", path, err)
+		return nil, digest
+	}
+	return settings, digest
+}
+
 // scanInstalledPlugins 把插件目录过一遍:每个子目录一项,按目录名排。开关没开的不读它的文件;开着、过了关的按目录名
-// 排,第 pluginMaxLoaded 个之后的不加载。known 是上一遍的结果:两个文件的大小和修改时刻都没变的沿用,不重读。
-// 目录读不出来(还没装过插件)时返回空。
+// 排,第 pluginMaxLoaded 个之后的不加载。known 是上一遍的结果:这几个文件的大小和修改时刻都没变的沿用,不重读。
+// 目录读不出来(还没装过插件)时返回空。这几个文件指 pluginFilesStamp 看的那几个。
 //
 // health 是自动停用的账本(nil = 不管这件事):过了关却停用着的标 auto_disabled、不占名额;开关没开的、目录已经不在的
 // 丢掉它的出错记录,用户再打开时从头数。

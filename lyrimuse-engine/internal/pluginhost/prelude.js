@@ -638,6 +638,12 @@
       if (typeof key !== "string") throw new TypeError("ctx.storage: the key must be a string");
       return key;
     };
+    // 引擎没报 host.settings(清单没声明设置项)时不发请求,当作一项都没填。
+    const readSetting = async (name) => {
+      if (typeof name !== "string") throw new TypeError("ctx.settings: the name must be a string");
+      if (!settingsOffered) return { found: false };
+      return hostRequest(call, "host/settings.get", { call: call.id, name });
+    };
     return {
       query,
       signal: ownSignal,
@@ -685,12 +691,23 @@
           return isArray(res.keys) ? res.keys : [];
         },
       }),
+      settings: freeze({
+        async get(name) {
+          const res = await readSetting(name);
+          return res.found === true && typeof res.value === "string" ? res.value : undefined;
+        },
+        async has(name) {
+          const res = await readSetting(name);
+          return res.found === true;
+        },
+      }),
     };
   }
 
   // ---- 加载与调用 ----
 
   const hostInfo = freeze({ apiVersion: native.apiVersion, experimental: true, version: native.engineVersion, features: freeze(native.features.slice()) });
+  const settingsOffered = native.features.indexOf("settings") >= 0;
   const calls = new Map();
   let plugin = null;
 

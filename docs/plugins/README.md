@@ -56,13 +56,13 @@ The part of the report to look at first:
 
 Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
-**4. Make it yours.** Open `self-hosted.js` and change three things: the `SERVER` constant, the matching entry in `"hosts"`, and `"id"` / `"name"`. Scripts have no settings screen in this version, so the address lives in the file.
+**4. Make it yours.** Open `self-hosted.js` and change two things: the entry in `"hosts"`, and `"id"` / `"name"`. The server address and the access token aren't in the file. The template declares them as [settings](#settings), and you fill them in after adding the source.
 
-**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`) and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**.
+**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`) the Settings it declares, and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**. Then click the source in the list and fill in its settings.
 
 A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation. The download is a single request with no cookies, the file can be up to 512 KB, and a redirect is followed only when it stays on the same host.
 
-To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, or more `externalIds`. The script's stored data, its switch and the lyrics it found stay as they are.
+To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, more `externalIds`, or a new `secret` setting. The script's stored data, its switch and the lyrics it found stay as they are.
 
 Lyrimuse also looks for updates on its own: at most once a day for each source that is switched on and has an update address, while Custom Lyrics Sources is on. It sends the same single request as **Check for Updates**. When the script at that address has changed, Lyrimuse checks its manifest and its signature without running it and marks the source **Update Available** in the list. Nothing is replaced until you open the update and click **Update Now**. A check that fails isn't tried again until the next day, and the source's details show when it was last checked and what was found. To stop the automatic checks, turn off **Check for Updates Automatically** on the Custom Lyrics Sources page; **Check for Updates** keeps working. A script can also be signed, so that an update is accepted only when it comes from the same author: see [Signing updates](#signing-updates).
 
@@ -129,7 +129,8 @@ Every field, in one place:
   "rounds": "onDemand",
   "requery": "host",
   "limits": { "fetchTop": 2, "maxRequestsPerCall": 4, "ratePerSec": 0.5 },
-  "probe": { "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214 }
+  "probe": { "title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214 },
+  "settings": [{ "name": "token", "type": "secret", "label": "Access token" }]
 }
 */
 ```
@@ -154,6 +155,7 @@ Every field, in one place:
 | `publicKey` | no | An Ed25519 public key, as the 32 raw bytes in standard base64 (44 characters). A script that declares one must end with a signature line, and Lyrimuse then accepts an update of this source only when it is signed with the same key. See [Signing updates](#signing-updates) |
 | `externalIds` | no | The track IDs from the player that the script wants to receive, as a list of keys: `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, `amazonMusic`, `sodaMusic`, `kugou`, `kuwo`, `kkbox`. The list is shown as Track IDs when the script is added. See [Track IDs](#track-ids). A key Lyrimuse doesn't know produces a warning and is ignored |
 | `peerIds` | no | The track IDs found by other lyrics sources that the script wants to receive, as a list of keys: `netease`, `qqMusic`. The list is shown as IDs from Other Sources when the script is added. See [IDs found by other sources](#ids-found-by-other-sources). A key Lyrimuse doesn't know produces a warning and is ignored |
+| `settings` | no | Settings the user fills in for the source, at most 8: text values the script can read, and secrets it can only send. See [Settings](#settings) |
 
 Fields Lyrimuse doesn't know produce a warning and are ignored.
 
@@ -178,6 +180,45 @@ A script can only reach the scheme, host and port combinations listed in `hosts`
 - `localhost` and `127.0.0.1` are different hosts. Use the same spelling in `hosts` and in the URL you fetch.
 - A host declared as public must not resolve to a local or private address, and a host declared as local must not resolve to a public one. This is checked when the connection is made.
 - Redirects are followed only while every hop stays inside `hosts`.
+
+### Settings
+
+Things that differ from one user to the next, such as a server address or an access token, don't belong in the file. Declare them in `settings` and the user fills them in inside Lyrimuse: the settings are listed when the script is added, and the source's details have a field for each.
+
+```js
+"settings": [
+  { "name": "server", "type": "text", "label": "Server address", "placeholder": "https://lyrics.example.com", "required": true },
+  { "name": "token", "type": "secret", "label": "Access token", "description": "From your server's admin page" }
+]
+```
+
+| Key | Required | What it is |
+|---|---|---|
+| `name` | yes | The name the script reads the setting by: a letter followed by letters, digits, `-` or `_`, at most 32 characters |
+| `type` | yes | `"text"` or `"secret"`, see below |
+| `label` | yes | The field's title, 1 to 60 characters |
+| `description` | no | A line of help under the title, at most 200 characters |
+| `placeholder` | no | Placeholder text in the empty field, at most 100 characters |
+| `required` | no | `true` when the source can't work without it. Until it's filled in, Lyrimuse doesn't call the script and marks the source as Setup Required |
+
+**`text`** is for values the script needs to read. `await ctx.settings.get("server")` resolves to what the user entered (at most 1024 bytes, surrounding whitespace removed), or to `undefined` when the field is empty. The value is stored with the source on this Mac, in plain text.
+
+**`secret`** is for credentials. Lyrimuse stores the value in the Keychain, and the script can't read it: `ctx.settings.get` always resolves to `undefined` for a secret, and `ctx.settings.has("token")` tells whether it's filled in. To send it, write the placeholder `{{secret:<name>}}` in a request header value. Lyrimuse puts the value in as the request is sent:
+
+```js
+const headers = {};
+if (await ctx.settings.has("token")) headers.Authorization = "Bearer {{secret:token}}";
+const res = await ctx.fetch(server + "/api/search", { query, headers });
+```
+
+- A placeholder works only in a request header value. A request with one in its URL or body is refused (`-32803`, `secretPlacement`).
+- The value is filled in only for requests to the hosts in `hosts`, over https or to a host on this Mac or your local network. A request to a public host over plain http is refused (`secretInsecure`).
+- The name must be a `secret` setting of the manifest (`secretUnknown`), and the user must have filled it in (`secretNotSet`). When a `secretNotSet` rejection escapes `search` or `getLyrics`, Lyrimuse records the lookup as `NEEDS_SETUP`.
+- When a redirect leaves the origin the request was sent to (another scheme, host or port), headers with a placeholder aren't sent along.
+- If the server's response contains the value as is, Lyrimuse turns it back into the placeholder before the script sees it. Values shorter than 4 bytes are left alone.
+- A secret is at most 1024 bytes. Every host in `hosts` can receive it, so declare only hosts you'd trust with it.
+
+Changing a setting restarts the script's process, so module-level variables start over. Settings are kept when the script is updated; an update that declares a new `secret` setting asks for confirmation again. Removing the source deletes its settings and its Keychain item.
 
 ## `lyrics.search(query, ctx)`
 
@@ -452,6 +493,7 @@ When `words` yields usable lines, a separate `lines` field isn't needed.
 | `ctx.error(code, data)` | Creates an error to `throw`. See [Errors](#errors) |
 | `ctx.match(items)` | Which items would pass the checks. See [Searching again](#searching-again). At most 50 items |
 | `ctx.storage` | A small persistent key-value store. See below |
+| `ctx.settings` | The settings the user filled in: `get(name)` and `has(name)`. See [Settings](#settings) |
 | `ctx.log(...args)` | Writes a log line. `console.log`, `.info`, `.debug`, `.warn` and `.error` work too |
 | `ctx.query` | The query of this lookup. Also available in `getLyrics` |
 | `ctx.signal` | An `AbortSignal` that fires when the call is cancelled |
@@ -493,7 +535,7 @@ The promise **rejects** when no response arrived or the request wasn't sent. The
 
 | `code` | Meaning | `reason` / `limit` |
 |---|---|---|
-| `-32803` | Not allowed | `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed` |
+| `-32803` | Not allowed | `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed`, and for [secrets](#settings) `secretPlacement`, `secretInsecure`, `secretUnknown`, `secretNotSet` |
 | `-32804` | No response | `network`, `timeout`, `tooManyRedirects` |
 | `-32805` | Held back by this source's own cooldown, hourly budget, daily quota or rate limit. Nothing was sent | `cooldown`, `budget`, `rate`; `retryAfterMs` says how long |
 | `-32802` | Over a limit | `requestsPerCall`, `responseBytes` |
@@ -612,7 +654,7 @@ You don't have to wait and retry yourself. Throw `RATE_LIMITED` (see below) and 
 
 Each source runs in its own process, inside a macOS sandbox that denies everything: no files, no network, no other processes. The script never opens a connection itself. `ctx.fetch` hands the request to Lyrimuse, which checks it against `hosts` and the limits before sending it.
 
-So a script can only reach the hosts it declares, and can't read your files or your Keychain. What it does receive is the title, artist, album and duration of the songs it's asked about, and whatever it sends to its hosts is up to the script.
+So a script can only reach the hosts it declares, and can't read your files or your Keychain. A `secret` setting stays on Lyrimuse's side: the script only ever handles its placeholder. What it does receive is the title, artist, album and duration of the songs it's asked about, and whatever it sends to its hosts is up to the script.
 
 The protocol between Lyrimuse and that process is specified in [protocol.md](protocol.md). It is written for people who want to build another script runtime; you don't need it to write a script.
 
@@ -639,7 +681,7 @@ async getLyrics(item, ctx) {
 | `RATE_LIMITED` | The server is throttling you. Pass `{ retryAfter: seconds }` if you know | Pauses the source; see Cooldown |
 | `UNAVAILABLE` | The server can't be reached or answered 5xx | Not remembered. Repeated failures pause the source briefly |
 | `AUTH_FAILED` | The server rejected your token or credentials | Shown to the user (below) |
-| `NEEDS_SETUP` | The script isn't configured yet, for example the address in the file was never changed | Shown to the user (below) |
+| `NEEDS_SETUP` | The script isn't configured yet, for example a setting it needs is empty | Shown to the user (below) |
 | `BAD_RESPONSE` | The server answered with something you can't parse | Counts as a script error |
 
 Any other thrown error, a code not in this table, a result of the wrong shape, running out of the 1-second budget, and an uncaught `ctx.fetch` rejection all count as a **script error**. An uncaught `-32805` is the exception: it is recorded as `RATE_LIMITED`.
@@ -667,13 +709,15 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 
 **`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only. For a script with a `publicKey`, it also checks the signature and reports it as `signature`.
 
-**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>] [--external-id <key>=<id>] [--peer-id <key>=<id>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
+**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>] [--external-id <key>=<id>] [--peer-id <key>=<id>] [--setting <name>=<value>] [--secret <name>=<environment variable>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
 
 - `outcome.status`: `FOUND`, `INSTRUMENTAL`, `NO_LYRICS`, `NOT_FOUND`, one of the error codes above, `PLUGIN_ERROR` (a script error), `TIMEOUT` or `CANCELLED`.
 - `searches`: every `search` call with the words it was given, each item it returned, whether the item was `accepted`, and the `reason` if not.
 - `requests`: every `ctx.fetch` with its URL, status and error.
 - `logs`: what the script logged.
 - `picked` and `lyrics`: the chosen item, what kinds of lyrics it has, and the first lines.
+
+`--setting` gives a `text` setting. `--secret` names an environment variable that holds a secret, so the value isn't on the command line: `TOKEN=… "$ENGINE" plugin-test self-hosted.js --secret token=TOKEN --title …`. With the `id` of an installed source instead of a file, the settings filled in in Lyrimuse are used and these two options override them.
 
 **`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required, and `album`, `isrc`, `externalIds` and `peerIds` can be added. A batch stops early when the source goes into cooldown.
 
@@ -683,7 +727,7 @@ Exit codes for these commands: `0` the check passed, the lookup ran (read `outco
 
 **In the app**, the source's details have a **Test** button that runs the same lookup and shows the outcome, the items, the first lines, the script's log and the requests.
 
-The report includes the full URLs the script requested and everything it logged. If your script puts a token in a URL, cover it before sharing a report or a screenshot.
+The report includes the full URLs the script requested and everything it logged. If your script puts a token in a URL, cover it before sharing a report or a screenshot. A `secret` setting appears only as its placeholder.
 
 ## Signing updates
 

@@ -61,7 +61,7 @@ func (f pluginFixture) metaJSON() []byte {
 		"sourceURL": "", "sha256": hex.EncodeToString(digest[:]), "installedAt": "2026-11-24T00:00:00Z",
 		"hosts": manifest["hosts"],
 	}
-	for _, key := range []string{"limits", "rounds", "externalIds", "peerIds"} {
+	for _, key := range []string{"limits", "rounds", "externalIds", "peerIds", "settings"} {
 		if value, has := manifest[key]; has {
 			meta[key] = value
 		}

@@ -50,6 +50,21 @@ const (
 	// pluginMaxLyricsRevision:清单 lyricsRevision 的上限。
 	pluginMaxLyricsRevision   = 1000000
 	pluginManifestMaxTextSize = 500
+	// pluginManifestMaxSettings:清单 settings 最多声明几项。
+	pluginManifestMaxSettings = 8
+	// pluginSettingLabelMaxRunes / pluginSettingDescriptionMaxRunes / pluginSettingPlaceholderMaxRunes:一个设置项的
+	// label、description、placeholder 各最多几个字符。
+	pluginSettingLabelMaxRunes       = 60
+	pluginSettingDescriptionMaxRunes = 200
+	pluginSettingPlaceholderMaxRunes = 100
+)
+
+// 清单 settings 里一项的 type。
+const (
+	// pluginSettingText:用户填的一段文本,脚本读得到(ctx.settings.get)。
+	pluginSettingText = "text"
+	// pluginSettingSecret:凭据。值在钥匙串里,脚本读不到,只能在请求头里写占位符由引擎替换(pluginsecrets.go)。
+	pluginSettingSecret = "secret"
 )
 
 // 清单没过校验的规则代码(pluginManifestError.Rule)。
@@ -78,6 +93,7 @@ const (
 	pluginManifestRuleProbe            = "probe"              // probe 缺 title / artist,或者类型不对
 	pluginManifestRuleUpdateURL        = "update_url"         // updateURL 不是 http(s) 地址,或者主机不在 hosts 和安装来源里
 	pluginManifestRulePublicKey        = "public_key"         // publicKey 不是 32 字节 Ed25519 公钥的标准 base64
+	pluginManifestRuleSettings         = "settings"           // settings 不是合规的设置项数组(名字、type、label、条数)
 )
 
 // 清单的警告代码(pluginManifestWarning.Rule):不拒,对应的内容当没写。
@@ -122,12 +138,15 @@ var pluginExternalIDKeys = []string{
 var pluginManifestFields = []string{
 	"id", "name", "version", "apiVersion", "minLyrimuse", "author", "homepage", "description", "hosts", "provides",
 	"rounds", "requery", "isrcLookup", "lyricsRevision", "externalIds", "peerIds", "limits", "probe", "updateURL", "publicKey",
+	"settings",
 }
 
 var (
 	pluginIDRe      = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$`)
 	pluginSemverRe  = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$`)
 	pluginHostLabel = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+	// pluginSettingNameRe:设置项的名字。占位符 `{{secret:<名字>}}` 里写的就是它。
+	pluginSettingNameRe = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,31}$`)
 )
 
 // pluginLimits:清单能调的几项限额,没写的是默认值。
@@ -146,6 +165,18 @@ type pluginLimits struct {
 type pluginProbeTrack struct {
 	Title, Artist, Album string
 	DurationSecs         float64
+}
+
+// pluginSettingDecl 是清单 settings 里的一项:要用户填的一个设置。
+type pluginSettingDecl struct {
+	// Name:名字,一份清单里不重复。
+	Name string
+	// Type:pluginSettingText 或 pluginSettingSecret。
+	Type string
+	// Label:界面上这一项的标题;Description:标题下面的说明;Placeholder:输入框里的占位文字。后两样可以为空。
+	Label, Description, Placeholder string
+	// Required:没填时这个来源不接任务(结论 NEEDS_SETUP)。
+	Required bool
 }
 
 // pluginManifest 是校验过的清单。
@@ -174,6 +205,8 @@ type pluginManifest struct {
 	UpdateURL string
 	// PublicKey:清单的 publicKey(Ed25519 公钥的标准 base64),没写是空串。更新要用同一把钥签名是 App 判的,引擎加载时不看它。
 	PublicKey string
+	// Settings:它声明要用户填的设置项,按清单里写的先后。
+	Settings []pluginSettingDecl
 	// Raw:清单 JSON 的原文,plugin/load 发给 plugin-host 的是这一份。
 	Raw json.RawMessage
 }
@@ -190,6 +223,27 @@ type pluginManifestOptions struct {
 func (m *pluginManifest) sourceName() string { return pluginSourcePrefix + m.ID }
 
 func (m *pluginManifest) provides(what string) bool { return slices.Contains(m.Provides, what) }
+
+// setting:清单声明的名叫 name 的设置项。
+func (m *pluginManifest) setting(name string) (pluginSettingDecl, bool) {
+	for _, decl := range m.Settings {
+		if decl.Name == name {
+			return decl, true
+		}
+	}
+	return pluginSettingDecl{}, false
+}
+
+// secretNames:清单声明的凭据类设置项的名字,按清单里写的先后。
+func (m *pluginManifest) secretNames() []string {
+	var names []string
+	for _, decl := range m.Settings {
+		if decl.Type == pluginSettingSecret {
+			names = append(names, decl.Name)
+		}
+	}
+	return names
+}
 
 // parsePluginFile 从插件文件全文里取出清单并校验。清单注释必须是文件里的第一样东西:`/* @lyrimuse-plugin`、一个 JSON
 // 对象、`*/`。不执行文件里的任何代码。
@@ -221,7 +275,7 @@ func parsePluginManifest(raw []byte, opts pluginManifestOptions) (*pluginManifes
 	v := &pluginManifestValidator{fields: fields, opts: opts}
 	m := &pluginManifest{Raw: json.RawMessage(bytes.TrimSpace(raw))}
 	steps := []func(*pluginManifest) *pluginManifestError{
-		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL, v.publicKey,
+		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL, v.publicKey, v.settings,
 	}
 	for _, step := range steps {
 		if err := step(m); err != nil {
@@ -540,6 +594,65 @@ func (v *pluginManifestValidator) publicKey(m *pluginManifest) *pluginManifestEr
 		return &pluginManifestError{pluginManifestRulePublicKey, "publicKey", "publicKey must be an Ed25519 public key: 32 bytes in standard base64 (44 characters)"}
 	}
 	m.PublicKey = raw
+	return nil
+}
+
+// settings 校验清单的 settings:最多 pluginManifestMaxSettings 项的数组,每项是对象,name 合 pluginSettingNameRe 且不
+// 重复,type 是 text 或 secret,label 必填;description、placeholder 可省,required 是布尔值。项里不认识的键忽略。
+func (v *pluginManifestValidator) settings(m *pluginManifest) *pluginManifestError {
+	if !v.has("settings") {
+		return nil
+	}
+	var list []map[string]json.RawMessage
+	if json.Unmarshal(v.fields["settings"], &list) != nil || len(list) > pluginManifestMaxSettings {
+		return &pluginManifestError{pluginManifestRuleSettings, "settings",
+			fmt.Sprintf("settings must be an array of at most %d objects", pluginManifestMaxSettings)}
+	}
+	for i, item := range list {
+		field := fmt.Sprintf("settings[%d]", i)
+		bad := func(detail string) *pluginManifestError {
+			return &pluginManifestError{pluginManifestRuleSettings, field, detail}
+		}
+		if item == nil {
+			return bad("each setting must be an object")
+		}
+		text := func(key string, maxRunes int, required bool) (string, bool) {
+			raw, has := item[key]
+			if !has || string(bytes.TrimSpace(raw)) == "null" {
+				return "", !required
+			}
+			var s string
+			if json.Unmarshal(raw, &s) != nil {
+				return "", false
+			}
+			s = strings.TrimSpace(s)
+			return s, (s != "" || !required) && utf8.RuneCountInString(s) <= maxRunes && !pluginTextHasControl(s)
+		}
+		decl := pluginSettingDecl{}
+		var ok bool
+		if decl.Name, ok = text("name", 32, true); !ok || !pluginSettingNameRe.MatchString(decl.Name) {
+			return bad("name must start with a letter and use at most 32 letters, digits, - or _")
+		}
+		if _, dup := m.setting(decl.Name); dup {
+			return bad(fmt.Sprintf("the name %q is declared twice", decl.Name))
+		}
+		if decl.Type, ok = text("type", 16, true); !ok || (decl.Type != pluginSettingText && decl.Type != pluginSettingSecret) {
+			return bad(`type must be "text" or "secret"`)
+		}
+		if decl.Label, ok = text("label", pluginSettingLabelMaxRunes, true); !ok {
+			return bad(fmt.Sprintf("label must be 1 to %d characters without control characters", pluginSettingLabelMaxRunes))
+		}
+		if decl.Description, ok = text("description", pluginSettingDescriptionMaxRunes, false); !ok {
+			return bad(fmt.Sprintf("description must be a string of at most %d characters", pluginSettingDescriptionMaxRunes))
+		}
+		if decl.Placeholder, ok = text("placeholder", pluginSettingPlaceholderMaxRunes, false); !ok {
+			return bad(fmt.Sprintf("placeholder must be a string of at most %d characters", pluginSettingPlaceholderMaxRunes))
+		}
+		if raw, has := item["required"]; has && string(bytes.TrimSpace(raw)) != "null" && json.Unmarshal(raw, &decl.Required) != nil {
+			return bad("required must be true or false")
+		}
+		m.Settings = append(m.Settings, decl)
+	}
 	return nil
 }
 

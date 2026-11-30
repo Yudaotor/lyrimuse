@@ -546,6 +546,14 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?on=0"), .debug(.lyricPluginLoopback(on: false)), "debug: 收回本机地址的口子")
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback"), nil, "debug: 本机地址的口子不带值不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?url=http://127.0.0.1:8765/source.js"), nil, "debug: 本机地址的口子不带地址")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&name=server&value=http%3A%2F%2F127.0.0.1%3A8765"),
+                    .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "server", value: "http://127.0.0.1:8765")), "debug: 填某个来源的一个设置项")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&name=token&clear=1"),
+                    .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "token", value: nil)), "debug: 清掉某个来源的一个设置项")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&name=token"), nil, "debug: 设置项不带内容也不带 clear 不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&name=token&value=x&clear=1"), nil, "debug: 设置项的内容和 clear 一起给不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&value=x"), nil, "debug: 设置项不带名字不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=Not%20An%20Id&name=token&value=x"), nil, "debug: 设置项的插件 id 不合规不认")
         expectEqual(link("lyrimuse://debug/lyrics-source-order?mode=priority"),
                     .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)), "debug: 匹配算法切到顺序优先")
         expectEqual(link("lyrimuse://debug/lyrics-source-order?move=plugin:com.example.lyrics&to=1"),
@@ -1347,6 +1355,8 @@ func runDeepLinkTests() {
             .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: nil)), .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: "/tmp/新 内容.js")),
             .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 0)), .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 86400)),
             .debug(.lyricPluginLoopback(on: true)), .debug(.lyricPluginLoopback(on: false)),
+            .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "server", value: "http://127.0.0.1:8765/a b?c=d&e")),
+            .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "token", value: nil)),
             .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)),
             .debug(.lyricsSourceOrder(mode: nil, move: "plugin:com.example.lyrics", to: 2)),
             .debug(.lyricsSourceOrder(mode: "smart", move: "player_local", to: 1)),

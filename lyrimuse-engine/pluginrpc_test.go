@@ -25,7 +25,13 @@ type rpcPeer struct {
 	nextID    int
 	// lastLine:recv 最近取到的那一行的原文。
 	lastLine []byte
+	// lines:recv 取到过的每一行的原文;onHello:startClient 收到握手请求时看一眼。
+	lines   []string
+	onHello func(request map[string]any)
 }
+
+// received:引擎发来、已经被 recv 取走的每一行。
+func (p *rpcPeer) received() []string { return p.lines }
 
 func newRPCPeer(t *testing.T) *rpcPeer {
 	engine, host := ppPipe()
@@ -49,6 +55,7 @@ func (p *rpcPeer) recv() map[string]any {
 		p.t.Fatalf("引擎发来的不是 JSON 对象:%s", line)
 	}
 	p.lastLine = line
+	p.lines = append(p.lines, string(line))
 	return msg
 }
 
@@ -155,7 +162,11 @@ func (p *rpcPeer) startClient(m *pluginManifest, services pluginHostServices, li
 	if edit != nil {
 		edit(result)
 	}
-	p.reply(p.recvMethod("initialize"), result)
+	hello := p.recvMethod("initialize")
+	if p.onHello != nil {
+		p.onHello(hello)
+	}
+	p.reply(hello, result)
 	if len(exports) == 0 {
 		exports = []string{"search", "getLyrics"}
 	}
@@ -231,8 +242,12 @@ func TestPluginRPCConstantsMatchProtocolCatalog(t *testing.T) {
 			hostRequests = append(hostRequests, m.Name)
 		}
 	}
-	if !slices.Equal(hostRequests, pluginHostMethods) {
-		t.Errorf("引擎肯应的 host/* 请求 %v\nprotocol.json 里 plugin-host 能发的 %v", pluginHostMethods, hostRequests)
+	served := slices.Clone(pluginHostMethods)
+	for _, method := range slices.Sorted(maps.Keys(pluginDeclaredHostMethods)) {
+		served = append(served, method)
+	}
+	if !slices.Equal(hostRequests, served) {
+		t.Errorf("引擎肯应的 host/* 请求 %v\nprotocol.json 里 plugin-host 能发的 %v", served, hostRequests)
 	}
 	outcomes := []string{taskFound, taskInstrumental, taskNoLyrics, taskNotFound, taskSkipped, taskRateLimited, taskUnavailable, taskAuthFailed,
 		taskNeedsSetup, taskBadResponse, taskPluginError, taskTimeout, taskCancelled}

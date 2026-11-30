@@ -77,6 +77,25 @@ const probes = {
   "peer-ids": async (ctx, q) => JSON.stringify(q.peerIds === undefined ? null : q.peerIds),
   "language": async (ctx, q) => JSON.stringify(q.language === undefined ? null : q.language),
   "isrc": async (ctx, q) => JSON.stringify(q.isrc === undefined ? null : q.isrc),
+  "settings": async (ctx) => {
+    const server = await ctx.settings.get("server");
+    const library = await ctx.settings.get("library");
+    const token = await ctx.settings.get("token");
+    const hasToken = await ctx.settings.has("token");
+    const hasApiKey = await ctx.settings.has("apiKey");
+    return [server, String(library), String(token), hasToken, hasApiKey].join("\n");
+  },
+  "settings-absent": async (ctx) => [String(await ctx.settings.get("server")), await ctx.settings.has("server")].join("\n"),
+  "secret-header": async (ctx) => {
+    const res = await ctx.fetch(base + "/private", { headers: { Authorization: "Bearer {{secret:token}}" } });
+    return [res.status, res.headers.get("x-echo"), res.body].join("\n");
+  },
+  "secret-url": async (ctx) => describe(await ctx.fetch(base + "/private?key={{secret:token}}")),
+  "secret-body": async (ctx) => describe(await ctx.fetch(base + "/private", { method: "POST", body: "key={{secret:token}}" })),
+  "secret-plain-http": async (ctx) => describe(await ctx.fetch("http://plain.example/private", { headers: { Authorization: "Bearer {{secret:token}}" } })),
+  "secret-unknown": async (ctx) => describe(await ctx.fetch(base + "/private", { headers: { Authorization: "Bearer {{secret:nope}}" } })),
+  "secret-unset": async (ctx) => describe(await ctx.fetch(base + "/private", { headers: { "X-Api-Key": "{{secret:apiKey}}" } })),
+  "secret-redirect": async (ctx) => describe(await ctx.fetch(base + "/elsewhere", { headers: { Authorization: "Bearer {{secret:token}}" } })),
   "none": async () => "no requests",
 };
 
@@ -93,6 +112,10 @@ module.exports = {
       if (q.title === "unknown-code") throw ctx.error("not a code");
       if (q.title === "bad-result") return "not an array";
       if (q.title === "empty") return [];
+      if (q.title === "secret-unset-uncaught") {
+        await ctx.fetch(base + "/private", { headers: { "X-Api-Key": "{{secret:apiKey}}" } });
+        return [];
+      }
       let plain;
       try {
         plain = await probes[q.title](ctx, q);

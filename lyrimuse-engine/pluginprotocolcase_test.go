@@ -96,21 +96,32 @@ type ppCase struct {
 }
 
 // ppFixture:被测的一头要的布置。Manifest 加 ManifestPatch(浅合并)是清单,Plugin 是脚本正文,
-// HTTP 是被测引擎的假上游,Config 是握手时要报的非默认上限。
+// HTTP 是被测引擎的假上游,Config 是握手时要报的非默认上限,Settings 是被测引擎这边用户填的设置项。
 type ppFixture struct {
 	Manifest      string                    `json:"manifest"`
 	ManifestPatch map[string]any            `json:"manifestPatch"`
 	Plugin        string                    `json:"plugin"`
 	HTTP          []ppHTTPStub              `json:"http"`
 	Config        map[string]map[string]int `json:"config"`
+	Settings      *ppFixtureSettings        `json:"settings"`
+}
+
+// ppFixtureSettings:用户填的设置项。Values 是 text 项的值,Secrets 是 secret 项的值(被测引擎的钥匙串里读到的)。
+type ppFixtureSettings struct {
+	Values  map[string]string `json:"values"`
+	Secrets map[string]string `json:"secrets"`
 }
 
 // ppHTTPStub:假上游的一条应答。同一个方法加地址有几条时按先后各用一次,最后一条可以反复用。
 // Fail 是 "network"(连不上)或 "hang"(一直不答,直到被取消或超时);Gate 非空时这条应答扣着,等 drive 里的 releaseHttp 放行。
+// Request.Headers 是这个请求真正发出去时必须带着的请求头和值(凭据占位符已经换成值),AbsentHeaders 是不许带的;对不上时
+// 假上游答 418。
 type ppHTTPStub struct {
 	Request struct {
-		Method string `json:"method"`
-		URL    string `json:"url"`
+		Method        string            `json:"method"`
+		URL           string            `json:"url"`
+		Headers       map[string]string `json:"headers"`
+		AbsentHeaders []string          `json:"absentHeaders"`
 	} `json:"request"`
 	Response *struct {
 		Status     int        `json:"status"`

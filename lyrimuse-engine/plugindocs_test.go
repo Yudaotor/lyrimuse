@@ -149,6 +149,9 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 	wantSameNames(t, "ManifestLimits 的字段", pluginDeclFields(t, decl, "ManifestLimits"), pluginSourceKeys(limits, `(?:whole\(|given\[)"(\w+)"`))
 	probe := pluginGoFunc(t, src, "func (v *pluginManifestValidator) probe(")
 	wantSameNames(t, "ManifestProbe 的字段", pluginDeclFields(t, decl, "ManifestProbe"), pluginSourceKeys(probe, "`json:\"(\\w+)\"`"))
+	settings := pluginGoFunc(t, src, "func (v *pluginManifestValidator) settings(")
+	wantSameNames(t, "ManifestSetting 的字段", pluginDeclFields(t, decl, "ManifestSetting"), pluginSourceKeys(settings, `(?:text\(|item\[)"(\w+)"`))
+	wantSameNames(t, "ManifestSetting.type 的取值", tsdecl.StringLiterals(pluginDeclMember(t, decl, "ManifestSetting", "type").Type), []string{pluginSettingText, pluginSettingSecret})
 	modes := pluginGoFunc(t, src, "func (v *pluginManifestValidator) modes(")
 	for _, field := range []string{"rounds", "requery"} {
 		declared := tsdecl.StringLiterals(pluginDeclMember(t, decl, "Manifest", field).Type)
@@ -170,6 +173,7 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"isrcLookup": true, "lyricsRevision": 2, "limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
 		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "peerIds": pluginDeclLiterals(t, decl, "PeerIdKey"),
 		"updateURL": "https://lyrics.example.com/source.js", "publicKey": pluginTestPublicKey(pluginTestSigningKey("docs")),
+		"settings": []any{map[string]any{"name": "token", "type": "secret", "label": "Access token", "description": "From the admin page", "placeholder": "abc", "required": true}},
 	}
 	wantSameNames(t, "这条测试写全的清单", pluginDeclFields(t, decl, "Manifest"), slices.Collect(maps.Keys(full)))
 	if _, warnings, err := parsePluginManifest(mustJSON(full), pluginManifestOptions{}); err != nil || len(warnings) != 0 {

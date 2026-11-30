@@ -547,6 +547,7 @@
 "保存图片…" = "Lưu hình ảnh…";
 "保存备份" = "Lưu bản sao lưu";
 "保存失败，请重试" = "Không lưu được, hãy thử lại";
+"保存更多凭据：%@" = "Lưu thêm thông tin đăng nhập: %@";
 "保存的歌词不含任何时间戳，未保存（否则会丢失原有时间轴）" = "Lời đã lưu không có dấu thời gian nào, chưa lưu (nếu lưu sẽ mất mốc thời gian hiện có)";
 "保持锁定" = "Giữ khóa";
 "保留副本" = "Giữ bản sao";
@@ -645,6 +646,7 @@
 "内容与其他候选相同" = "Giống một kết quả khác";
 "内容来自这一期的真实数据，跟实际推送一致" = "Nội dung lấy từ dữ liệu thật của kỳ này, giống hệt lần gửi thật";
 "内容获印证" = "Nội dung được xác nhận";
+"内容超出长度上限" = "Giá trị quá dài";
 "内建屏幕" = "Tích hợp";
 "内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
@@ -665,6 +667,8 @@
 "冷却中，剩余 %@ 秒" = "Đang chờ, còn %@ giây";
 "准备密钥" = "Chuẩn bị khóa API";
 "减少推荐" = "Ẩn bớt gợi ý";
+"凭据" = "Thông tin đăng nhập";
+"凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取" = "Lyrimuse lưu thông tin đăng nhập trong Chuỗi khóa và chỉ gửi đến các máy chủ mà tập lệnh này truy cập; tập lệnh không đọc được chúng";
 "出现「跳过」按钮时自动点按，无法跳过的广告照常播放。适用于网页版和 Pear Desktop，需要「辅助功能」权限。网页版位于后台标签页时将短暂切换至该标签页再切回，当前使用的浏览器窗口不受影响。Pear Desktop 的窗口需露在屏幕上，最小化或被其他窗口完全挡住时无法跳过" = "Tự động bấm khi nút “Bỏ qua” xuất hiện; quảng cáo không bỏ qua được vẫn phát như thường. Dùng được với bản web và Pear Desktop, cần quyền Trợ năng. Nếu bản web ở tab nền, Lyrimuse sẽ chuyển nhanh sang tab đó rồi quay lại, không ảnh hưởng đến cửa sổ trình duyệt bạn đang dùng. Cửa sổ Pear Desktop phải hiển thị trên màn hình; khi thu nhỏ hoặc bị che hoàn toàn thì không bỏ qua được";
 "出生日期" = "Ngày sinh";
 "分享…" = "Chia sẻ…";
@@ -1415,6 +1419,7 @@
 "循环最多：《%1$@》— %2$@（%3$@ 次）" = "Nghe nhiều nhất: “%1$@” — %2$@ (%3$@ lượt phát)";
 "微信提醒" = "Thông báo WeChat";
 "微信读书" = "WeRead";
+"必填" = "Bắt buộc";
 "快捷操作" = "Tác vụ nhanh";
 "快捷操作按钮" = "Nút tác vụ nhanh";
 "快捷键" = "Phím tắt";
@@ -1725,6 +1730,7 @@
 "无歌词时显示歌名" = "Hiện tên bài khi không có lời";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Không lấy được token truy cập ẩn danh từ Deezer (không liên quan đến việc bài hát có lời hay không; thường thử lại sau là được)";
 "无法使用该应用" = "Không dùng được ứng dụng này";
+"无法保存到钥匙串" = "Không lưu được vào Chuỗi khóa";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Không ghi được vào iCloud, có thể dùng “Xuất…” bên dưới để lưu thành tệp";
 "无法写入歌词文件：%@" = "Không thể ghi tệp lời: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "Không chạy được tập lệnh trong sandbox nên không tải để đảm bảo an toàn";
@@ -3244,6 +3250,7 @@
 "需要先配置「%@」（%@）" = "Cần thiết lập “%@” trước (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Cần cho phép điều khiển Apple Music trong Cài đặt hệ thống";
 "需要处理" = "Cần xử lý";
+"需要完成设置" = "Cần hoàn tất thiết lập";
 "需重新登录" = "Cần đăng nhập lại";
 "霓虹" = "Neon";
 "静音" = "Tắt tiếng";

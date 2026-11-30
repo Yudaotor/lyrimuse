@@ -8,6 +8,8 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -18,7 +20,8 @@ import (
 )
 
 // `lyrimuse-engine plugin-test <文件或已装的插件 id> --title <歌名> [--artist …] [--album …] [--duration <秒>]
-// [--external-id <键>=<值>]…`:拿一首歌把一个歌词源插件完整问一遍,给插件作者调试和设置页的「测试」按钮用。
+// [--external-id <键>=<值>]… [--setting <名字>=<值>]… [--secret <名字>=<环境变量名>]…`:拿一首歌把一个歌词源插件完整问一遍,
+// 给插件作者调试和设置页的「测试」按钮用。
 //
 //   - 真的拉起 plugin-host、真的联网:请求走插件的网络出口,白名单、每次调用的请求数、应答大小、令牌桶、冷却照旧。
 //   - 走的就是两段式适配器:换写法重搜、过闸、取前几份、挑一份、宿主纠正,每一步都记进输出。
@@ -26,6 +29,8 @@ import (
 //   - 只在这个进程里:不经常驻引擎,不写歌词缓存、不记收听、不碰正在放的歌。插件来源在这个进程自己的登记表里登记一下
 //     (它的小时额度才记得上),结束前撤掉;结束前把自己拉的 plugin-host 收掉。
 //   - 给的是文件时存储只在内存里;给的是已装的插件 id 时用它自己的 storage.json。
+//   - 设置项:已装的插件用用户填的(settings.json,凭据从钥匙串读);`--setting`、`--secret` 给的盖在上面,给的是文件时
+//     只有它们。凭据的值从环境变量读,不写在命令行上;输出里不带任何设置项的值。
 //
 // 参数里带路径分隔符、或者以 .js 结尾的算文件,别的算已装的插件 id。stdout 是一份 JSON(pluginTestReport),日志在
 // stderr。退出码见 pluginToolExit*:这一遍问完了就是 0,问没问到歌词看 outcome。见 09 章决策 412。
@@ -399,6 +404,41 @@ type pluginTestTarget struct {
 	flush   func()
 	// installed:给的是已装的插件 id。
 	installed bool
+	// settings / secrets:它的设置项和凭据。
+	settings *pluginSettings
+	secrets  *pluginSecrets
+}
+
+// configure 给要测的插件接上设置项和凭据:user 是它装着时用户填的(给的是文件时为 nil),env 里命令行给的盖在上面。
+func (t *pluginTestTarget) configure(env pluginToolEnv, user *pluginUserSettings, logf func(string, ...any)) {
+	merged := &pluginUserSettings{Values: map[string]string{}, Secrets: map[string]string{}}
+	if user != nil {
+		maps.Copy(merged.Values, user.Values)
+		maps.Copy(merged.Secrets, user.Secrets)
+	}
+	maps.Copy(merged.Values, env.settingValues)
+	for name := range env.secretValues {
+		merged.Secrets[name] = "given"
+	}
+	var stored pluginSecretReader
+	if t.installed && env.secrets != nil {
+		stored = env.secrets(t.manifest.ID)
+	}
+	given := env.secretValues
+	read := func() (map[string]string, error) {
+		values := map[string]string{}
+		var err error
+		if stored != nil && len(given) < len(merged.Secrets) {
+			var kept map[string]string
+			if kept, err = stored(); err == nil {
+				maps.Copy(values, kept)
+			}
+		}
+		maps.Copy(values, given)
+		return values, err
+	}
+	t.settings = newPluginSettings(t.manifest, merged)
+	t.secrets = newPluginSecrets(t.manifest.sourceName(), t.manifest, t.settings, read, logf)
 }
 
 // pluginTestIsFile:plugin-test 的那个位置参数是文件还是已装的插件 id。带路径分隔符、或者以 .js 结尾的是文件。
@@ -415,7 +455,9 @@ func loadPluginTestTarget(env pluginToolEnv, arg string, logf func(string, ...an
 			return nil, nil, &pluginToolIssue{Stage: pluginToolStageInstall, Code: p.Reason, Detail: p.Detail}
 		}
 		storage := newPluginFileStorage(filepath.Join(env.pluginsDir, arg, pluginStorageFileName), p.Manifest.sourceName(), logf)
-		return &pluginTestTarget{manifest: p.Manifest, text: p.Text, storage: storage, flush: storage.Flush, installed: true}, nil, nil
+		target := &pluginTestTarget{manifest: p.Manifest, text: p.Text, storage: storage, flush: storage.Flush, installed: true}
+		target.configure(env, p.Settings, logf)
+		return target, nil, nil
 	}
 	text, err := readPluginFile(arg, pluginFileMaxBytes)
 	if errors.Is(err, errPluginFileTooLarge) {
@@ -429,7 +471,9 @@ func loadPluginTestTarget(env pluginToolEnv, arg string, logf func(string, ...an
 		issue := pluginManifestIssue(err)
 		return nil, nil, &issue
 	}
-	return &pluginTestTarget{manifest: manifest, text: string(text), storage: newPluginMemoryStorage(), flush: func() {}}, pluginManifestWarnings(warnings), nil
+	target := &pluginTestTarget{manifest: manifest, text: string(text), storage: newPluginMemoryStorage(), flush: func() {}}
+	target.configure(env, nil, logf)
+	return target, pluginManifestWarnings(warnings), nil
 }
 
 // pluginTestRun 是给一个插件搭起来问歌的那一套:网络出口、plugin-host、两段式适配器,来源在这个进程的登记表里登记着
@@ -475,10 +519,12 @@ func openPluginTestRun(env pluginToolEnv, arg string) (*pluginTestRun, *pluginTe
 	}
 	outbound := newPluginOutbound(source, manifest.Limits)
 	run.host = newPluginToolHost(counted, hostPath, manifest, target.text, pluginHostServices{
-		HTTP: outbound, Gate: outbound, Storage: target.storage, Logf: rec.logf, OnFetch: rec.fetch, OnMatch: rec.match,
+		HTTP: outbound, Gate: outbound, Storage: target.storage, Settings: target.settings, Secrets: target.secrets,
+		Logf: rec.logf, OnFetch: rec.fetch, OnMatch: rec.match,
 	})
 	cfg := pluginTwoStageConfig(manifest)
 	cfg.Trace = rec.attempt
+	cfg.NeedsSetup = func() bool { return len(target.settings.missing()) > 0 }
 	cfg.ExternalIDs = func(context.Context, ProviderQuery, RoundEnv, []string) map[string]string {
 		if track := run.track.Load(); track != nil {
 			return track.ExternalIDs
@@ -664,8 +710,41 @@ func pluginIDFlagSet(into map[string]string, value string, known []string) error
 	return nil
 }
 
+// pluginSettingFlags 收 `--setting <名字>=<值>`,可以给几次。
+type pluginSettingFlags map[string]string
+
+func (f pluginSettingFlags) String() string { return fmt.Sprint(len(f)) }
+
+func (f pluginSettingFlags) Set(value string) error {
+	name, text, ok := strings.Cut(value, "=")
+	if !ok || !pluginSettingNameRe.MatchString(name) || !pluginSettingTextOK(text) {
+		return errors.New("write it as <name>=<value>")
+	}
+	f[name] = text
+	return nil
+}
+
+// pluginSecretFlags 收 `--secret <名字>=<环境变量名>`,可以给几次:凭据的值从那个环境变量读。
+type pluginSecretFlags map[string]string
+
+func (f pluginSecretFlags) String() string { return fmt.Sprint(len(f)) }
+
+func (f pluginSecretFlags) Set(value string) error {
+	name, variable, ok := strings.Cut(value, "=")
+	if !ok || !pluginSettingNameRe.MatchString(name) || variable == "" {
+		return errors.New("write it as <name>=<environment variable>")
+	}
+	secret := os.Getenv(variable)
+	if !pluginSecretValueOK(secret) {
+		return fmt.Errorf("the environment variable %s holds no usable value", variable)
+	}
+	f[name] = secret
+	return nil
+}
+
 // pluginTestUsage:命令行写得不对时报的那一句。
-const pluginTestUsage = "usage: lyrimuse-engine plugin-test <file or installed plugin id> (--title <title> [--artist <artist>] [--album <album>] " +
+const pluginTestUsage = "usage: lyrimuse-engine plugin-test <file or installed plugin id> [--setting <name>=<value>]... " +
+	"[--secret <name>=<environment variable>]... (--title <title> [--artist <artist>] [--album <album>] " +
 	"[--duration <seconds>] [--isrc <code>] [--external-id <key>=<value>]... [--peer-id <key>=<value>]... | --batch <jsonl file>)"
 
 func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
@@ -681,16 +760,26 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	fs.Var(ids, "external-id", "模拟播放器报的平台曲目编号,写成 <键>=<值>,可以给几次")
 	fs.Var(peers, "peer-id", "模拟别的来源这一轮找到的平台曲目编号,写成 <键>=<值>,可以给几次")
 	batch := fs.String("batch", "", "一批歌的 JSONL 文件(每行一首):挨个问一遍、出统计;不跟上面几个一起给")
+	settingValues, secretValues := pluginSettingFlags{}, pluginSecretFlags{}
+	fs.Var(settingValues, "setting", "一个 text 设置项的值,写成 <名字>=<值>,可以给几次")
+	fs.Var(secretValues, "secret", "一个 secret 设置项的值从哪个环境变量读,写成 <名字>=<环境变量名>,可以给几次")
 	targets, err := pluginToolArgs(fs, args)
 	usage := pluginToolIssue{Stage: pluginToolStageUsage, Code: pluginToolStageUsage, tool: true, Detail: pluginTestUsage}
 	batchGiven, trackGiven := false, false
 	fs.Visit(func(f *flag.Flag) {
-		if f.Name == "batch" {
+		switch f.Name {
+		case "batch":
 			batchGiven = true
-		} else {
+		case "setting", "secret":
+		default:
 			trackGiven = true
 		}
 	})
+	toolEnv := func() pluginToolEnv {
+		env := defaultPluginToolEnv()
+		env.settingValues, env.secretValues = settingValues, secretValues
+		return env
+	}
 	// 设置(界面语言、译文语言)和共用的额度记账:子命令不走 main 的主流程,要自己读一遍。
 	settings := func() {
 		if configDir() != "" {
@@ -706,7 +795,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 			return pluginToolExitToolError
 		}
 		settings()
-		report, code := pluginTestBatch(defaultPluginToolEnv(), targets[0], *batch, func(asked, total int, row pluginBatchTrack) {
+		report, code := pluginTestBatch(toolEnv(), targets[0], *batch, func(asked, total int, row pluginBatchTrack) {
 			fmt.Fprintf(stderr, "plugin-test: %d/%d line %d: %s (%d ms)\n", asked, total, row.Line, row.Status, row.ElapsedMs)
 		})
 		writePluginToolReport(stdout, report)
@@ -727,7 +816,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 		track.PeerIDs = peers
 	}
 	settings()
-	report, code := pluginTest(defaultPluginToolEnv(), targets[0], track)
+	report, code := pluginTest(toolEnv(), targets[0], track)
 	writePluginToolReport(stdout, report)
 	return code
 }

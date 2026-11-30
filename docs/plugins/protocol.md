@@ -236,11 +236,12 @@ Besides answering as in the table, the engine counts a malformed message from th
 
 **No common version.** A plugin-host that doesn't accept the requested `protocolVersion` answers `-32602` with `data` set to `{reason: "unsupportedProtocolVersion", requested: "<the requested one>", supported: ["<one it accepts>", …]}` and stays in `uninitialized`. An engine that sees this error, or a `protocolVersion` in the result that it doesn't accept, doesn't load the script and sends `exit`.
 
-**Capabilities.** An end may only call methods the other end reported a capability for; calling another one is answered with `-32601`. Unknown capability keys are ignored. Later methods are added behind new capability keys, without a new major protocol version.
+**Capabilities.** An end may only call methods the other end reported a capability for; calling another one is answered with `-32601`. Unknown capability keys are ignored. Later methods are added behind new capability keys, without a new major protocol version. `host/settings.get` was added this way, and the protocol version is still `0.1`: a plugin-host that doesn't know the key completes the handshake as before and never sends the method, and an engine that didn't report the key answers it with `-32601`.
 
 | Reported by | Key | Meaning |
 |---|---|---|
 | Engine | `host.fetch`, `host.match`, `host.storage`, `host.log` | It answers `host/fetch`, `host/match`, `host/storage.*` and `host/log` |
+| Engine | `host.settings` | It answers `host/settings.get`. Reported only when the manifest declares settings ([section 7.11](#711-hostsettingsget)) |
 | Engine | `lyrics.wordFormats` | The word-synced formats it accepts, currently `["timeline", "ttml", "lrc-a2"]` |
 | plugin-host | `lyrics.search`, `lyrics.getLyrics` | It answers these two methods. Whether the script exports `getLyrics` is a separate matter, reported in the `plugin/load` result |
 | plugin-host | `heartbeat` | It sends `$/heartbeat` at `heartbeatIntervalMs` |
@@ -293,6 +294,7 @@ Examples in this document are wrapped for reading. On the wire every message is 
 | `host/storage.set` | plugin-host → engine | request | Writes it (`ctx.storage.set`) |
 | `host/storage.delete` | plugin-host → engine | request | Deletes a key (`ctx.storage.delete`) |
 | `host/storage.keys` | plugin-host → engine | request | Lists all keys (`ctx.storage.keys`) |
+| `host/settings.get` | plugin-host → engine | request | Reads one setting the user filled in (`ctx.settings.get`, `ctx.settings.has`) |
 | `host/log` | plugin-host → engine | notification | The script writes a log line (`ctx.log`, `console.log`) |
 | `$/heartbeat` | plugin-host → engine | notification | Reports the heap size and the script time each call has used |
 <!-- protocol-methods:end -->
@@ -435,6 +437,15 @@ Sends one HTTP request for the script. The allowlist, redirects, the local-netwo
 
 `responseType: "json"` in the script is `text` on the wire; the plugin-host parses the text it gets. The engine handles compression transparently, so `body` is always the decompressed content.
 
+**Secret placeholders.** The value of a manifest setting whose `type` is `secret` stays in the engine; the plugin-host never receives it. To send one, the script writes `{{secret:<name>}}` in a value of `request.headers`, and the engine puts the value in at the moment that hop is sent:
+
+- A placeholder is only allowed in request header values; one value can hold several. A request whose `url` (the query included, percent-encoded or not) or `body` contains `{{secret:` isn't sent.
+- Values are only filled in for requests to a host in the manifest's `hosts` that use https or go to a host on this machine or the local network. A request to a public host over plain http isn't sent.
+- The name must be a `secret` setting the manifest declares, and the user must have filled it in. A malformed placeholder counts as an unknown name.
+- When a redirect is followed and the next hop is not the same origin as this one (scheme, host or port differs), request headers that carry a placeholder are dropped and don't come back on later hops. Hops that stay in the same origin keep them, and each hop is checked against the three rules above before it is sent.
+- A secret value that appears verbatim in the response (a response header value, `body` or `url`) is turned back into its placeholder before the response is handed to the plugin-host; values shorter than 4 bytes are left alone. This is an extra layer, not a guarantee: the engine can't recognize a value the other side echoes in an encoded form.
+- A secret value never appears in any message sent to the plugin-host, or in the engine's log.
+
 **Errors**
 
 | Situation | Response |
@@ -443,6 +454,10 @@ Sends one HTTP request for the script. The allowlist, redirects, the local-netwo
 | The connection ended up at an address range that isn't allowed (a host declared as public resolves to this machine or the local network, or the other way round) | `-32803`, `data.reason: "addressNotAllowed"` |
 | A forbidden request header was set (`Host`, `Content-Length`, `Transfer-Encoding`, `Connection`, `Accept-Encoding`, `Proxy-*`) | `-32803`, `data.reason: "forbiddenHeader"`; `data.header` is the header name in lower case |
 | A hop of a followed redirect left the allowlist | `-32803`, `data.reason: "redirectNotAllowed"` |
+| The `url` or `body` contains a secret placeholder | `-32803`, `data.reason: "secretPlacement"`. The request wasn't sent |
+| The name in a placeholder isn't a `secret` setting the manifest declares, or the placeholder is malformed | `-32803`, `data.reason: "secretUnknown"`. The request wasn't sent |
+| A request with a secret placeholder would go to a public host over plain http | `-32803`, `data.reason: "secretInsecure"`. The request wasn't sent |
+| The user hasn't filled in the secret a placeholder names, or the engine can't read it | `-32803`, `data.reason: "secretNotSet"`. The request wasn't sent |
 | More than 5 redirects | `-32804`, `data.reason: "tooManyRedirects"` |
 | This request timed out | `-32804`, `data.reason: "timeout"` |
 | No connection, a broken connection, a TLS failure | `-32804`, `data.reason: "network"` |
@@ -518,6 +533,25 @@ Parameters `{heapBytes, calls}`. `heapBytes` is the heap size of the runtime. `c
 
 ```json
 {"jsonrpc":"2.0","method":"$/heartbeat","params":{"heapBytes":18350080,"calls":[{"id":"c1","jsTimeMs":12}]}}
+```
+
+### 7.11 `host/settings.get`
+
+Reads one setting the user filled in. Settings are declared in the manifest's `settings`, and the user fills them in inside Lyrimuse. They are bound to the connection: the parameters carry no source id, and a plugin-host can't read another source's settings. **The engine reports `host.settings` in the handshake only when the manifest declares settings.** When it didn't, the plugin-host must not send this request; if it does, the answer is `-32601`.
+
+- Parameters: `{call, name}`. `name` is the setting's name: a letter followed by letters, digits, `-` or `_`, at most 32 characters. Anything else is answered with `-32602`.
+- Result:
+  - A `text` setting the user filled in: `{found: true, value}`. `value` is a string with surrounding whitespace removed, at most 1024 bytes.
+  - A `secret` setting the user filled in: `{found: true, secret: true}`, **without a `value`**. The value can only be used through a placeholder in a `host/fetch` request header ([section 7.6](#76-hostfetch)).
+  - Not filled in, or the manifest declares no setting of that name: `{found: false}`.
+- It isn't a network request and doesn't count toward `maxRequestsPerCall`.
+- In a script this is `ctx.settings.get(name)`, which returns the value of `text` settings only, and `ctx.settings.has(name)`, which answers for both types. When the engine didn't report `host.settings`, Lyrimuse's plugin-host sends nothing and the script sees the setting as not filled in.
+
+```json
+{"jsonrpc":"2.0","id":7,"method":"host/settings.get","params":{"call":"c1","name":"server"}}
+{"jsonrpc":"2.0","id":7,"result":{"found":true,"value":"http://127.0.0.1:8080"}}
+{"jsonrpc":"2.0","id":8,"method":"host/settings.get","params":{"call":"c1","name":"token"}}
+{"jsonrpc":"2.0","id":8,"result":{"found":true,"secret":true}}
 ```
 
 ## 8. Data shapes
@@ -657,7 +691,7 @@ How the engine validates a lyrics result:
 | -32800 | Cancelled | The request was cancelled ([section 10](#10-cancellation-deadlines-and-timeouts)) | none |
 | -32801 | DeadlineExceeded | The answering end found that the task's deadline had passed | none |
 | -32802 | ResourceExhausted | A limit was exceeded | `limit` (always): `lineBytes`, `resultBytes`, `responseBytes`, `requestsPerCall`, `inFlightCalls`, `inFlightHostRequests`, `storageQuota`, `jsTime`, `memory` |
-| -32803 | Denied | The engine's rules don't allow it | `reason` (always): `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed` |
+| -32803 | Denied | The engine's rules don't allow it | `reason` (always): `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed`, `secretPlacement`, `secretInsecure`, `secretUnknown`, `secretNotSet` |
 | -32804 | TransportFailed | A network request got no response | `reason` (always): `timeout`, `network`, `tooManyRedirects` |
 | -32805 | Throttled | The engine held the request back for this source: it is cooling down, out of budget, or can't get a rate-limit token in time | `reason` (always): `cooldown`, `budget`, `rate`; `retryAfterMs` |
 | -32806 | InvalidState | The request isn't allowed in the current state ([section 5](#5-lifecycle)) | `state` (always): `uninitialized`, `ready`, `loaded`, `shuttingDown` |
@@ -778,7 +812,7 @@ When a task ends, the engine records one of the following. What it then does wit
 | `CANCELLED` | The engine cancelled the task itself, for a reason other than the deadline |
 | `TIMEOUT` | The task's deadline came; or a call answered `-32801` (for a `getLyrics` call, only when no lyrics were obtained at all) |
 | `PLUGIN_ERROR` | One of these happened in a call (for a `getLyrics` call, only when no lyrics were obtained at all): the plugin-host is gone; a response was invalid; the top-level shape of a result was wrong; a `-32000` carried `SCRIPT_ERROR` (unless a `host/fetch` of that call was held back with `-32805`, see the next row), `BAD_RESULT` or an unknown code; another protocol error (`-32802`, `-32603` and so on) |
-| `SKIPPED`, `RATE_LIMITED`, `UNAVAILABLE`, `AUTH_FAILED`, `NEEDS_SETUP`, `BAD_RESPONSE` | The script threw the code of the same name (for a `getLyrics` call, only when no lyrics were obtained at all); or the correction below arrived at it. `RATE_LIMITED` has two more origins. A call answered `-32000 SCRIPT_ERROR` and a `host/fetch` of that call had been held back with `-32805`: the script didn't catch the engine's error, which doesn't count as a script failure; `retryAfter` is the `retryAfterMs` of the first request that was held back, rounded up to seconds. Or a `lyrics/search` produced no item that passes the checks, spellings remained to be tried, and one of its `host/fetch` requests got a 429 or was held back with `-32805`: the engine doesn't go on to the next spelling (see the order below) |
+| `SKIPPED`, `RATE_LIMITED`, `UNAVAILABLE`, `AUTH_FAILED`, `NEEDS_SETUP`, `BAD_RESPONSE` | The script threw the code of the same name (for a `getLyrics` call, only when no lyrics were obtained at all); or the correction below arrived at it. `NEEDS_SETUP` has two more origins. When a setting the manifest marks as `required` isn't filled in, the engine doesn't call the script and records the task as `NEEDS_SETUP`. And when a call was answered `-32000 SCRIPT_ERROR` after a `host/fetch` of that call had been refused with `secretNotSet`, the script didn't catch the engine's error; that isn't counted as a script failure, and it takes precedence over the throttled case that follows. `RATE_LIMITED` has two more origins. A call answered `-32000 SCRIPT_ERROR` and a `host/fetch` of that call had been held back with `-32805`: the script didn't catch the engine's error, which doesn't count as a script failure; `retryAfter` is the `retryAfterMs` of the first request that was held back, rounded up to seconds. Or a `lyrics/search` produced no item that passes the checks, spellings remained to be tried, and one of its `host/fetch` requests got a 429 or was held back with `-32805`: the engine doesn't go on to the next spelling (see the order below) |
 | `FOUND` | At least one usable set of lyrics. Other `getLyrics` calls of the same round failing doesn't change it |
 | `INSTRUMENTAL` | No lyrics, and the top-ranked item is marked instrumental |
 | `NO_LYRICS` | No lyrics, the top-ranked item is marked as known without lyrics, and the correction agrees |
@@ -856,11 +890,12 @@ The engine side must guarantee the following, whatever a plugin-host sends. The 
 3. **A plugin-host can't widen its own permissions or limits.** The manifest travels in one direction only: from the engine to the plugin-host, in `plugin/load`. For the allowlist, the limits and when the source is asked, the engine uses the manifest the user confirmed when adding the script, which is stored on the engine's side. Limits a plugin-host declares in the handshake can only make the engine send less, never grant more.
 4. **A plugin-host can't pose as another source.** Whose outgoing request it is and whose storage is read or written follow from the connection. No message has a source field.
 5. **A plugin-host can't get anything the protocol doesn't define.** There are no methods to read files, read environment variables, start processes, read the Keychain or read another source's data. Such a request is answered with `-32601`.
-6. **Some things the engine never puts on the wire**: which player is in use, file paths, accounts, an installation id, and track identifiers the manifest didn't declare, whether the player reported them or another source found them. The player is never named, but the kind of identifier in `externalIds` and the presence of `isrc` can point to it ([section 8.1](#81-query)).
+6. **Some things the engine never puts on the wire**: which player is in use, file paths, accounts, an installation id, and track identifiers the manifest didn't declare, whether the player reported them or another source found them. The player is never named, but the kind of identifier in `externalIds` and the presence of `isrc` can point to it ([section 8.1](#81-query)). A secret the user filled in only ever appears as a placeholder in request headers the plugin-host sends; the engine fills in the value as the request goes out, and the value is in no message sent to the plugin-host (invariant 11).
 7. **What a script returns carries no privilege.** Items and lyrics results have no fields for an identity of the machine, track identifiers or a no-vocals signal. A lyrics result can carry `pageURL`, `coverURL` and `canonicalArtist`, each under the limits of [section 8.3](#83-lyricsresult), and none of them takes part in scoring. Extra fields are ignored like any unknown field.
 8. **`host/match` can't bypass the checks.** It is advice; the engine applies the checks to the final result regardless.
 9. **The engine executes nothing a plugin-host hands it.** Logs are text only. `pageURL` and `coverURL` are kept only as `https` addresses whose host is in the manifest's `hosts`; the engine fetches a `coverURL` only through that source's own allowlist, address checks and limits, and never while the source isn't loaded. `canonicalArtist` is stored as plain text. The `message` of an error isn't parsed and isn't shown as interface text.
 10. **A plugin-host without a sandbox loads no script.** When `hostInfo.sandbox` in the handshake result is `"none"` or missing, a release engine must refuse to send `plugin/load` and send `exit` instead; only development and test builds may proceed. The handshake happens before any script code runs, so the field can be trusted at that point.
+11. **A plugin-host can't obtain a secret's value, or make the engine send it elsewhere.** `host/settings.get` only says whether a `secret` setting is filled in. A placeholder is replaced only in request header values, and only for requests to a host in the manifest's `hosts` that use https or go to a host on this machine or the local network. A placeholder in the URL or the body isn't replaced and the request is refused. Headers that carry a placeholder don't follow a redirect out of the origin they were sent to. A value that comes back verbatim in a response is turned back into its placeholder. The value isn't written to the log, to the status file the app reads, or to the output of `plugin-test`. Every host in the list the user confirmed can receive it: the user confirms that list when adding the script, and a manifest that declares one more `secret` setting than was confirmed isn't loaded.
 
 The engine is the trusted end, and a plugin-host doesn't have to defend against it. It still has to handle malformed messages as in [section 4.4](#44-malformed-messages), so that a bug in the engine doesn't become a crash of the plugin-host.
 
@@ -870,8 +905,9 @@ The script interface, version `0.1`, is described in [Writing a Custom Lyrics So
 
 How Lyrimuse's plugin-host maps the script interface onto the protocol. Another runtime may differ in the details, and should then document them for script authors:
 
-- **Globals**: `console`, `setTimeout` / `clearTimeout`, `AbortController` / `AbortSignal`, `URL` / `URLSearchParams`, `TextEncoder` / `TextDecoder`, `atob` / `btoa`, and `crypto` with `CryptoKey`. `ctx` has `fetch`, `match`, `storage`, `zlib`, `xml`, `log`, `error`, `query`, `signal`, `deadline` and `host`.
+- **Globals**: `console`, `setTimeout` / `clearTimeout`, `AbortController` / `AbortSignal`, `URL` / `URLSearchParams`, `TextEncoder` / `TextDecoder`, `atob` / `btoa`, and `crypto` with `CryptoKey`. `ctx` has `fetch`, `match`, `storage`, `settings`, `zlib`, `xml`, `log`, `error`, `query`, `signal`, `deadline` and `host`.
 - **`ctx.fetch`** appends `init.query` to the URL, encodes a `URLSearchParams` body as text with a form content type, sends `responseType: "json"` as `text` and parses the body itself. A body that isn't JSON makes `ctx.fetch` throw an error that, uncaught, is answered as `BAD_RESPONSE`.
+- **`ctx.settings`** has `get(name)` and `has(name)`, both over `host/settings.get`. `get` resolves to the value of a `text` setting and to `undefined` for anything else; `has` resolves to whether a setting of either type is filled in. `"settings"` is in `ctx.host.features` when the engine offers the method; when it doesn't, both resolve without sending a request.
 - **Errors from the engine** reach the script as `Error` objects. `code` is the protocol error code, and `reason`, `limit` and `retryAfterMs` are taken from `data`. The name is `AbortError` for `-32800`, `TimeoutError` for `-32801` and `HostError` otherwise. An error the script doesn't catch is answered as `SCRIPT_ERROR`.
 - **Aborting a `fetch` of its own**: the promise is rejected at once with the signal's `reason`, and a `$/cancelRequest` is sent without waiting for the engine's `-32800`. A request whose signal is already aborted isn't sent.
 - **`ctx.error`** errors are recognized by the plugin-host's own bookkeeping, not by a `code` property on the error object. An object a script builds to look the same doesn't count.
@@ -986,11 +1022,12 @@ A `message` says both what to send and what counts as correct when received.
 | `manifestPatch` | A few keys laid over the manifest (a shallow merge) |
 | `plugin` | The script body (`plugins/…`) |
 | `http` | The fake upstream for an engine under test, see below |
+| `settings` | The settings the user filled in, for an engine under test: `values` (`text` settings, name → value) and `secrets` (`secret` settings, name → value). The manifest's `settings` are declared with `manifestPatch` |
 | `config` | Non-default values to report in the handshake: `config.engine` for an engine under test, `config.host` for a plugin-host under test. The keys are those of the handshake's `limits`, plus `hourlyBudgetLeft` and `rateTokensLeft` for the engine only (how much of the hourly budget and how many rate-limit tokens the source has left) |
 
 The whole script text is `/* @lyrimuse-plugin`, a line break, the manifest as JSON, a line break, `*/`, an empty line, and the script body: a script file as described in the script guide. How the manifest JSON is laid out doesn't matter.
 
-Each entry of `http` has a `request`, `{method, url}`, and either a `response`, `{status, headers, body}` (`body` is text; `bodyBase64` gives bytes; `bodyRepeat: {text, count}` gives a very large body), or `fail`: `"network"` (no connection) or `"hang"` (no answer until cancelled or timed out). When several entries have the same method and URL, they are used once each in order, and the last one repeatedly. A response with a non-empty `gate` is held until the matching `releaseHttp` in `drive` releases it. `resolvesTo` is the address the server actually resolves to when connecting. An adapter that tests an engine builds a fake HTTP exit from this. Testing a plugin-host doesn't need it, because the engine side is scripted then.
+Each entry of `http` has a `request`, `{method, url}`, optionally with `headers` (request headers and values the request must carry when it is really sent, placeholders already replaced) and `absentHeaders` (headers it must not carry), a mismatch being answered with 418, and either a `response`, `{status, headers, body}` (`body` is text; `bodyBase64` gives bytes; `bodyRepeat: {text, count}` gives a very large body), or `fail`: `"network"` (no connection) or `"hang"` (no answer until cancelled or timed out). When several entries have the same method and URL, they are used once each in order, and the last one repeatedly. A response with a non-empty `gate` is held until the matching `releaseHttp` in `drive` releases it. `resolvesTo` is the address the server actually resolves to when connecting. An adapter that tests an engine builds a fake HTTP exit from this. Testing a plugin-host doesn't need it, because the engine side is scripted then.
 
 The fixture scripts use only the most basic part of the script interface (`ctx.fetch(url, {method, headers, body, responseType, timeoutMs, redirect, signal})`, `ctx.error`, `ctx.match`, `ctx.storage`, `ctx.log`, `AbortController`). They build URLs and call `JSON.parse` themselves, so that the cases don't depend on how a plugin-host implements the conveniences. The exception is `basics.js`, which tests exactly those ([section 17](#17-what-the-runtime-provides-to-scripts)). A runtime for another language has to port the fixture scripts to its own kind of script; the JavaScript versions define the behaviour.
 
@@ -1059,19 +1096,20 @@ How many cases list each method in `covers`, by category. This table and the cas
 <!-- protocol-coverage:begin -->
 | Method | Cases | By category |
 |---|---|---|
-| `initialize` | 16 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 2 |
+| `initialize` | 17 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 3 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 134 | lifecycle 6, lyrics 23, errors 14, badresult 7, hostapi 2, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 2, runtime 8 |
+| `lyrics/search` | 137 | lifecycle 6, lyrics 23, errors 15, badresult 7, hostapi 3, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 3, runtime 8 |
 | `lyrics/getLyrics` | 24 | lifecycle 1, load 1, lyrics 16, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
 | `$/cancelRequest` | 12 | lifecycle 1, cancel 10, compat 1 |
-| `host/fetch` | 95 | lifecycle 3, lyrics 26, errors 8, badresult 1, fetch 23, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
+| `host/fetch` | 103 | lifecycle 3, lyrics 26, errors 9, badresult 1, fetch 30, hostapi 2, cancel 5, concurrency 7, malformed 2, requery 10, correction 7, compat 1 |
 | `host/match` | 4 | hostapi 3, malformed 1 |
 | `host/storage.get` | 1 | hostapi 1 |
 | `host/storage.set` | 3 | hostapi 2, malformed 1 |
 | `host/storage.delete` | 1 | hostapi 1 |
 | `host/storage.keys` | 2 | hostapi 1, concurrency 1 |
+| `host/settings.get` | 1 | hostapi 1 |
 | `host/log` | 2 | hostapi 1, compat 1 |
 | `$/heartbeat` | 1 | hostapi 1 |
 <!-- protocol-coverage:end -->
@@ -1106,6 +1144,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `cancel-late-result` | engine | `$/cancelRequest`, `lyrics/search` |
 | `cancel-unknown-id` | plugin-host | `$/cancelRequest` |
 | `cancel-unresponsive-killed` | engine | `$/cancelRequest`, `lyrics/search` |
+| `compat-settings-capability-unknown-to-host` | engine | `initialize`, `lyrics/search` |
 | `compat-unknown-fields-engine` | engine | `initialize`, `plugin/load`, `lyrics/search`, `host/fetch`, `host/log` |
 | `compat-unknown-fields-host` | plugin-host | `initialize`, `plugin/load`, `lyrics/search`, `$/cancelRequest` |
 | `concurrency-duplicate-in-flight-id` | plugin-host | `lyrics/search`, `host/fetch` |
@@ -1134,6 +1173,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `errors-rate-limited` | both | `lyrics/search`, `host/fetch` |
 | `errors-result-too-large` | plugin-host | `lyrics/search`, `initialize` |
 | `errors-script-exception` | both | `lyrics/search` |
+| `errors-secret-not-set-needs-setup` | both | `lyrics/search`, `host/fetch` |
 | `errors-skipped` | both | `lyrics/search`, `host/fetch` |
 | `errors-unavailable` | both | `lyrics/search`, `host/fetch` |
 | `errors-uncaught-after-throttled-engine` | engine | `lyrics/search`, `host/fetch` |
@@ -1160,6 +1200,13 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `fetch-response-exceeds-line` | engine | `host/fetch` |
 | `fetch-response-headers` | both | `host/fetch` |
 | `fetch-response-too-large` | both | `host/fetch` |
+| `fetch-secret-dropped-on-cross-origin-redirect` | both | `host/fetch` |
+| `fetch-secret-header` | both | `host/fetch` |
+| `fetch-secret-in-body-denied` | both | `host/fetch` |
+| `fetch-secret-in-url-denied` | both | `host/fetch` |
+| `fetch-secret-not-set-denied` | both | `host/fetch` |
+| `fetch-secret-plain-http-denied` | both | `host/fetch` |
+| `fetch-secret-unknown-denied` | both | `host/fetch` |
 | `fetch-timeout` | both | `host/fetch` |
 | `fetch-unknown-call` | engine | `host/fetch` |
 | `hostapi-heartbeat` | engine | `$/heartbeat` |
@@ -1167,6 +1214,8 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `hostapi-match-self-requery` | both | `host/match`, `host/fetch`, `lyrics/search` |
 | `hostapi-match-too-many` | engine | `host/match` |
 | `hostapi-match-verdicts` | engine | `host/match` |
+| `hostapi-settings-get` | both | `host/settings.get` |
+| `hostapi-settings-not-offered` | both | `lyrics/search` |
 | `hostapi-storage-quota` | both | `host/storage.set` |
 | `hostapi-storage-roundtrip` | both | `host/storage.set`, `host/storage.get`, `host/storage.keys`, `host/storage.delete` |
 | `hostapi-unknown-host-method` | engine | `lyrics/search` |

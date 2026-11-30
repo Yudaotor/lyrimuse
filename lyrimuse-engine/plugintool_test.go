@@ -260,6 +260,10 @@ func TestPluginValidateReportShape(t *testing.T) {
 			"limits":      map[string]any{"maxResponseBytes": 4194304, "maxRequestsPerCall": 8, "fetchTop": 5, "ratePerSec": 0.5, "burst": 9},
 			"probe":       map[string]any{"title": "Probe Song", "artist": "Probe Artist", "durationSecs": 180},
 			"updateURL":   "https://lyrics.example/plugin.js", "futureField": true,
+			"settings": []any{
+				map[string]any{"name": "server", "type": "text", "label": " Server address ", "placeholder": "http://127.0.0.1:8080", "required": true},
+				map[string]any{"name": "token", "type": "secret", "label": "Access token", "description": "From the admin page"},
+			},
 		}, body: `module.exports = { lyrics: { async search() { return [{ id: "1", title: "t", artist: "a", lyrics: { lines: "" } }]; } } };`}
 		path := f.write(fixture)
 		report, code := pluginValidate(f.env, path, pluginValidateOptions{})
@@ -283,6 +287,10 @@ func TestPluginValidateReportShape(t *testing.T) {
 			RaisedLimits: []string{"maxResponseBytes", "fetchTop"},
 			Probe:        &pluginProbeReport{Title: "Probe Song", Artist: "Probe Artist", DurationSecs: 180},
 			UpdateURL:    "https://lyrics.example/plugin.js",
+			Settings: []pluginSettingReport{
+				{Name: "server", Type: "text", Label: "Server address", Placeholder: "http://127.0.0.1:8080", Required: true},
+				{Name: "token", Type: "secret", Label: "Access token", Description: "From the admin page"},
+			},
 		}
 		if !reflect.DeepEqual(report.Manifest, want) {
 			t.Errorf("清单\n%+v\n期望\n%+v", report.Manifest, want)
@@ -312,10 +320,12 @@ func TestPluginValidateReportShape(t *testing.T) {
 		}
 		for path, keys := range map[string]string{
 			"":                     "bytes,errors,load,manifest,ok,sha256,warnings",
-			"manifest":             "apiVersion,author,description,externalIds,homepage,hostRules,hosts,id,limits,name,peerIds,probe,provides,raisedLimits,requery,rounds,updateURL,version",
+			"manifest":             "apiVersion,author,description,externalIds,homepage,hostRules,hosts,id,limits,name,peerIds,probe,provides,raisedLimits,requery,rounds,settings,updateURL,version",
 			"manifest/hostRules/0": "host,port,private,scheme,wildcard",
 			"manifest/limits":      "fetchTop,maxRequestsPerCall,maxResponseBytes,ratePerSec",
 			"manifest/probe":       "artist,durationSecs,title",
+			"manifest/settings/0":  "label,name,placeholder,required,type",
+			"manifest/settings/1":  "description,label,name,required,type",
 			"load":                 "exports,performed",
 			"warnings/0":           "code,detail,field,stage",
 		} {

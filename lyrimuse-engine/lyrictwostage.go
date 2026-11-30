@@ -283,6 +283,9 @@ type TwoStageConfig struct {
 	Trace func(twoStageAttemptTrace)
 	// Suspended:非 nil 且返回 true 时这个来源不接任务(结论 SKIPPED),后端不会被调到。
 	Suspended func() bool
+	// NeedsSetup:非 nil 且返回 true 时用户还没把这个来源配置好(必填的设置项没填),它不接任务(结论 NEEDS_SETUP),
+	// 后端不会被调到。
+	NeedsSetup func() bool
 	// OnTaskEnd:非 nil 时,后端接过的每个任务结束时交一份;不影响任务怎么走。排队时就结束、后端没接下的任务不交。
 	OnTaskEnd func(twoStageTaskEnd)
 	// VerifyPageURL:核一个来源页地址(手动采纳候选时 App 带回来的那一个),过了交原文、没过交空串;nil = 这个来源不链回。
@@ -478,6 +481,9 @@ func (p *twoStageProvider) runTask(parent context.Context, q ProviderQuery, env 
 	base, local := p.baseQuery(parent, q, env)
 	if local.Title == "" || (p.cfg.Suspended != nil && p.cfg.Suspended()) {
 		return SourceResult{}, TaskOutcome{Status: taskSkipped}
+	}
+	if p.cfg.NeedsSetup != nil && p.cfg.NeedsSetup() {
+		return SourceResult{}, TaskOutcome{Status: taskNeedsSetup}
 	}
 	ctx, cancel := context.WithTimeout(parent, p.cfg.Deadline)
 	defer cancel()
@@ -752,7 +758,7 @@ func (p *twoStageProvider) RefetchLyrics(parent context.Context, q ProviderQuery
 // 和取词那次调用的各种失败;来源不接任务、条目读不回、排不上名额、任务开不了、后端没有第二段时是跳过,没有歌词可交。
 func (p *twoStageProvider) refetchTask(parent context.Context, q ProviderQuery, token string) (payload *LyricsPayload, outcome TaskOutcome) {
 	outcome = TaskOutcome{Status: taskSkipped}
-	if p.RefetchRevision() <= 0 || (p.cfg.Suspended != nil && p.cfg.Suspended()) {
+	if p.RefetchRevision() <= 0 || (p.cfg.Suspended != nil && p.cfg.Suspended()) || (p.cfg.NeedsSetup != nil && p.cfg.NeedsSetup()) {
 		return nil, outcome
 	}
 	item, ok := p.cfg.RefetchItem(token)

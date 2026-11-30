@@ -18,7 +18,7 @@ import (
 
 // `lyrimuse-engine plugin-validate [--no-load] [--source-url <地址>] <文件>`:安装一个歌词源插件之前核对它。
 //
-//   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds、peerIds……)。
+//   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds、peerIds、settings……)。
 //   - provides 跟脚本对一遍:清单声明了、脚本里却找不到对应字段名的,给警告(判不准就不报)。
 //   - 签名:清单有 publicKey 时,文件末尾的签名行要对得上(pluginsignature.go);没有 publicKey 却带着签名行的给警告。
 //   - 在 plugin-host 里加载一次(--no-load 时不做):握手、复核沙箱、plugin/load,确认导出了 lyrics.search。加载时脚本
@@ -82,6 +82,18 @@ type pluginManifestReport struct {
 	// PublicKey:清单的 publicKey;PublicKeyFingerprint:它的 sha256(十六进制)。清单没写时都没有。
 	PublicKey            string `json:"publicKey,omitempty"`
 	PublicKeyFingerprint string `json:"publicKeyFingerprint,omitempty"`
+	// Settings:它声明要用户填的设置项,按清单里写的先后(meta.json 的 settings 照它写)。
+	Settings []pluginSettingReport `json:"settings"`
+}
+
+type pluginSettingReport struct {
+	Name string `json:"name"`
+	// Type:"text" 或 "secret"。
+	Type        string `json:"type"`
+	Label       string `json:"label"`
+	Description string `json:"description,omitempty"`
+	Placeholder string `json:"placeholder,omitempty"`
+	Required    bool   `json:"required"`
 }
 
 type pluginHostRuleReport struct {
@@ -118,10 +130,15 @@ func newPluginManifestReport(m *pluginManifest) *pluginManifestReport {
 			MaxResponseBytes: m.Limits.MaxResponseBytes, MaxRequestsPerCall: m.Limits.MaxRequestsPerCall,
 			FetchTop: m.Limits.FetchTop, RatePerSec: m.Limits.RatePerSec,
 		},
-		RaisedLimits: []string{}, UpdateURL: m.UpdateURL, PublicKey: m.PublicKey,
+		RaisedLimits: []string{}, UpdateURL: m.UpdateURL, PublicKey: m.PublicKey, Settings: []pluginSettingReport{},
 	}
 	if key, ok := parsePluginPublicKey(m.PublicKey); ok {
 		r.PublicKeyFingerprint = pluginKeyFingerprint(key)
+	}
+	for _, decl := range m.Settings {
+		r.Settings = append(r.Settings, pluginSettingReport{
+			Name: decl.Name, Type: decl.Type, Label: decl.Label, Description: decl.Description, Placeholder: decl.Placeholder, Required: decl.Required,
+		})
 	}
 	var raw struct {
 		Hosts []string `json:"hosts"`

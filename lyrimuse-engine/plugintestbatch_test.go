@@ -536,7 +536,7 @@ func TestPluginTestBatchCommandLine(t *testing.T) {
 		}
 	}
 	cli := goFuncSource(t, "plugintestcli.go", "runPluginTestCLI")
-	if !containsCode(cli, "report, code := pluginTestBatch(defaultPluginToolEnv(), targets[0], *batch, func(asked, total int, row pluginBatchTrack) {") ||
+	if !containsCode(cli, "report, code := pluginTestBatch(toolEnv(), targets[0], *batch, func(asked, total int, row pluginBatchTrack) {") ||
 		!containsCode(cli, `fmt.Fprintf(stderr, "plugin-test: %d/%d line %d: %s (%d ms)\n", asked, total, row.Line, row.Status, row.ElapsedMs)`) {
 		t.Error("--batch 该接到 pluginTestBatch 上,进度打在 stderr")
 	}

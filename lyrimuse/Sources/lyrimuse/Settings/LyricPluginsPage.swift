@@ -748,6 +748,7 @@ struct LyricPluginAddSheet: View {
         if manifest.rounds == "onDemand" { rows.append(.init(label: L10n.t("使用时机"), value: L10n.t("仅在播放和搜索歌词时使用"))) }
         if let row = LyricPluginFacts.trackIDRow(manifest.externalIds) { rows.append(row) }
         if let row = LyricPluginFacts.peerIDRow(manifest.peerIds) { rows.append(row) }
+        if let row = LyricPluginFacts.settingsRow(manifest.settings, confirmed: old?.meta?.settings) { rows.append(row) }
         let limits = LyricPluginText.raisedLimits(manifest.raisedLimits ?? [], limits: manifest.limits)
         if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
         if let signature = LyricPluginText.signatureValue(publicKey: manifest.publicKey) {
@@ -931,6 +932,10 @@ struct LyricPluginAddSheet: View {
                 try store.install(script: payload.data, validation: validation, fromUpdateCheck: true)
             }
             dismiss()
+            // 有必填的设置项还空着:接着开这个来源的详情面板,「设置」卡就在里面。
+            if let id = validation.manifest?.id, let plugin = store.installed.first(where: { $0.id == id }), !store.missingSettings(plugin).isEmpty {
+                store.pendingSheet = .detail(id)
+            }
         } catch {
             installError = true
         }
@@ -979,6 +984,33 @@ private struct LyricPluginFacts: View {
     static func peerIDRow(_ keys: [String]?) -> Row? {
         guard let keys, !keys.isEmpty else { return nil }
         return Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))
+    }
+
+    /// 「设置」一行:清单声明要用户填的设置项,一项一行写它的标题,凭据项、必填项各跟一个小标;有凭据项时下面一句说明
+    /// 凭据存在哪、发给谁。`confirmed` 是已装的那一份确认过的设置项(更新时给):没在里面的凭据项标「新」。一项都没声明时
+    /// 不出这一行。
+    static func settingsRow(_ decls: [LyricPluginSettingDecl]?, confirmed: [LyricPluginSettingDecl]?) -> Row? {
+        guard let decls, !decls.isEmpty else { return nil }
+        let known = confirmed.map { Set($0.filter(\.isSecret).map(\.name)) }
+        return Row(label: L10n.t("设置"), value: "", content: AnyView(
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(decls) { decl in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: decl.label).fixedSize(horizontal: false, vertical: true)
+                        if decl.isSecret { LyricPluginTag(text: L10n.t("凭据"), tint: .secondary) }
+                        if decl.isRequired { LyricPluginTag(text: L10n.t("必填"), tint: .secondary) }
+                        if decl.isSecret, let known, !known.contains(decl.name) { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
+                    }
+                }
+                if decls.contains(where: \.isSecret) {
+                    Text(L10n.t("凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        ))
     }
 
     let rows: [Row]
@@ -1133,6 +1165,8 @@ struct LyricPluginDetailSheet: View {
         .padding(14)
         .settingsCardBackground(cornerRadius: 12, inSheet: true)
 
+        settingsCard(plugin)
+
         independentRow(plugin)
 
         LyricPluginTestSection(id: plugin.id)
@@ -1151,6 +1185,30 @@ struct LyricPluginDetailSheet: View {
                 .keyboardShortcut(.defaultAction)
         }
         .settingsGlassButtons(inSheet: true)
+    }
+
+    /// 「设置」:清单声明的设置项各一行,在这里填、改、清。凭据填过之后只显示「已设置」,值不回显。见 14 章决策 271。
+    @ViewBuilder
+    private func settingsCard(_ plugin: InstalledLyricPlugin) -> some View {
+        let decls = plugin.meta?.settings ?? []
+        if !decls.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(L10n.t("设置"))
+                    .font(.system(size: 12.5, weight: .medium))
+                ForEach(decls) { decl in
+                    LyricPluginSettingRow(pluginID: plugin.id, decl: decl)
+                }
+                if decls.contains(where: \.isSecret) {
+                    Text(L10n.t("凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
     }
 
     /// 「独立来源」:用户声明这个来源的歌词是它自己的。存在设置里(`lyric_plugins.independent`),脚本和清单改不了;
@@ -1273,6 +1331,95 @@ struct LyricPluginDetailSheet: View {
 // MARK: - 测试
 
 /// 详情面板里的「测试」:歌名、歌手默认填正在播放的那首,结果就地展开。测试不看开关;输出不写日志。
+/// 详情面板「设置」卡里的一项:标题、说明、输入框和「保存」。text 项的输入框里是存着的值;凭据项填过之后只显示
+/// 「已设置」和「更改…」「清除」,要改就重新输入,存着的值不读回来。
+private struct LyricPluginSettingRow: View {
+    let pluginID: String
+    let decl: LyricPluginSettingDecl
+    @ObservedObject private var store = LyricPluginStore.shared
+    @State private var draft = ""
+    @State private var replacing = false
+    @State private var saving = false
+    @State private var failure: LyricPluginStore.SettingSaveFailure?
+
+    private var saved: String { decl.isSecret ? "" : store.settings(pluginID).values[decl.name] ?? "" }
+    private var filled: Bool { store.settings(pluginID).isFilled(decl) }
+    private var typed: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var canSave: Bool { !saving && (decl.isSecret ? !typed.isEmpty : typed != saved) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: decl.label)
+                    .font(.system(size: 12))
+                    .fixedSize(horizontal: false, vertical: true)
+                if decl.isSecret { LyricPluginTag(text: L10n.t("凭据"), tint: .secondary) }
+                if decl.isRequired, !filled { LyricPluginTag(text: L10n.t("必填"), tint: .orange) }
+            }
+            if let description = decl.description, !description.isEmpty {
+                Text(verbatim: description)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 8) {
+                if decl.isSecret, filled, !replacing {
+                    Text(L10n.t("已设置"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    Button(L10n.t("更改…")) {
+                        draft = ""
+                        replacing = true
+                    }
+                    Button(L10n.t("清除")) { save(nil) }
+                        .disabled(saving)
+                } else {
+                    Group {
+                        if decl.isSecret {
+                            SecureField(decl.placeholder ?? "", text: $draft)
+                        } else {
+                            TextField(decl.placeholder ?? "", text: $draft)
+                        }
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 12))
+                    .onSubmit { if canSave { save(draft) } }
+                    if replacing {
+                        Button(L10n.t("取消")) {
+                            draft = ""
+                            replacing = false
+                            failure = nil
+                        }
+                    }
+                    Button(L10n.t("保存")) { save(draft) }
+                        .disabled(!canSave)
+                }
+            }
+            .controlSize(.small)
+            .settingsGlassButtons(inSheet: true)
+            if let failure {
+                Text(failure.text)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.red)
+            }
+        }
+        .onAppear { draft = saved }
+        .onChange(of: saved) { _, value in if !decl.isSecret { draft = value } }
+    }
+
+    private func save(_ value: String?) {
+        saving = true
+        Task {
+            failure = await store.saveSetting(pluginID, decl: decl, value: value)
+            saving = false
+            guard failure == nil else { return }
+            replacing = false
+            if decl.isSecret { draft = "" }
+        }
+    }
+}
+
 private struct LyricPluginTestSection: View {
     let id: String
     @ObservedObject private var store = LyricPluginStore.shared

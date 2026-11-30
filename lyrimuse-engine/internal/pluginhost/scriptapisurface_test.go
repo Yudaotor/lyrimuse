@@ -48,7 +48,7 @@ func TestScriptAPISurfaceMatchesTheRecordedList(t *testing.T) {
 		try { await ctx.zlib.inflate(new Uint8Array(1), inflate); } catch (e) { /* 不是 gzip 数据 */ }
 		const doc = ctx.xml.parse('<a x="1"><b/></a>');
 		return {
-			Context: own(ctx), KeyValueStorage: own(ctx.storage), HostInfo: own(ctx.host), Zlib: own(ctx.zlib), Xml: own(ctx.xml),
+			Context: own(ctx), KeyValueStorage: own(ctx.storage), Settings: own(ctx.settings), HostInfo: own(ctx.host), Zlib: own(ctx.zlib), Xml: own(ctx.xml),
 			FetchInit: fetchInit.sort(), FetchResponse: own(res), ResponseHeaders: proto(res.headers),
 			HostError: Array.from(new Set(failures)).sort(), PluginError: own(ctx.error("NOT_FOUND")),
 			MatchVerdict: own(verdicts[0]), StorageSetOptions: setOptions.sort(), InflateOptions: inflateOptions.sort(),

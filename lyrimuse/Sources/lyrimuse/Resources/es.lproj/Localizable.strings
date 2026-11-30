@@ -583,6 +583,7 @@
 "保存图片…" = "Guardar imagen…";
 "保存备份" = "Guardar copia";
 "保存失败，请重试" = "No se pudo guardar. Inténtalo de nuevo";
+"保存更多凭据：%@" = "Guarda más credenciales: %@";
 "保存的歌词不含任何时间戳，未保存（否则会丢失原有时间轴）" = "La letra guardada no tiene ninguna marca de tiempo; no se guardó (se perderían los tiempos existentes)";
 "保持锁定" = "Mantener bloqueadas";
 "保留副本" = "Conservar copias";
@@ -694,6 +695,7 @@
 "内容与其他候选相同" = "Igual que otra candidata";
 "内容来自这一期的真实数据，跟实际推送一致" = "El contenido sale de los datos reales de este periodo y coincide con el envío real";
 "内容获印证" = "Contenido corroborado";
+"内容超出长度上限" = "El valor es demasiado largo";
 "内建屏幕" = "Integrada";
 "内置 API Key" = "API Key integrada";
 "内置 API Key 未开通 Pro" = "La API Key integrada requiere Pro";
@@ -714,6 +716,8 @@
 "冷却中，剩余 %@ 秒" = "En espera, quedan %@ s";
 "准备密钥" = "Obtener claves de API";
 "减少推荐" = "Sugerir menos";
+"凭据" = "Credencial";
+"凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取" = "Las credenciales se guardan en Llavero y solo se envían a los hosts a los que accede este script; el script no puede leerlas";
 "出现「跳过」按钮时自动点按，无法跳过的广告照常播放。适用于网页版和 Pear Desktop，需要「辅助功能」权限。网页版位于后台标签页时将短暂切换至该标签页再切回，当前使用的浏览器窗口不受影响。Pear Desktop 的窗口需露在屏幕上，最小化或被其他窗口完全挡住时无法跳过" = "Pulsa «Omitir» en cuanto aparece; los anuncios que no se pueden omitir se reproducen igual. Funciona con la versión web y con Pear Desktop, y requiere el permiso de Accesibilidad. Si la versión web está en una pestaña en segundo plano, Lyrimuse cambia a ella un momento y vuelve, sin tocar la ventana del navegador que estás usando. La ventana de Pear Desktop tiene que estar visible; si está minimizada o tapada por completo, no se puede omitir";
 "出生日期" = "Nacimiento";
 "分享…" = "Compartir…";
@@ -1496,6 +1500,7 @@
 "循环最多：《%1$@》— %2$@（%3$@ 次）#one" = "Más reproducida: %1$@ — %2$@ (%3$@ reproducción)";
 "微信提醒" = "Aviso de WeChat";
 "微信读书" = "WeRead";
+"必填" = "Obligatorio";
 "快捷操作" = "Acciones rápidas";
 "快捷操作按钮" = "Botones de acciones rápidas";
 "快捷键" = "Atajos de teclado";
@@ -1809,6 +1814,7 @@
 "无歌词时显示歌名" = "Mostrar título si no hay letra";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "No se pudo obtener un token de acceso anónimo de Deezer (no depende de si la canción tiene letra; suele funcionar más tarde)";
 "无法使用该应用" = "Esta app no funcionará";
+"无法保存到钥匙串" = "No se pudo guardar en Llavero";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "No se pudo guardar en iCloud. Usa «Exportar…» abajo para guardar un archivo";
 "无法写入歌词文件：%@" = "No se pudo escribir el archivo de letra: %@";
 "无法在沙箱中运行脚本，出于安全考虑不予加载" = "No se pudo ejecutar el script en el sandbox; por seguridad no se carga";
@@ -3350,6 +3356,7 @@
 "需要先配置「%@」（%@）" = "Configura «%@» primero: %@";
 "需要在系统设置中允许控制 Apple Music" = "Permite el control de Apple Music en Ajustes del Sistema";
 "需要处理" = "Requiere atención";
+"需要完成设置" = "Falta configurar";
 "需重新登录" = "Se requiere iniciar sesión";
 "霓虹" = "Neón";
 "静音" = "Silenciar";

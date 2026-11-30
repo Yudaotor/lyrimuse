@@ -369,6 +369,15 @@ enum DebugDeepLinks {
         case let .lyricPluginLoopback(on):
             LyricPluginStore.shared.debugAllowsLoopback = on
             logger.notice("debug lyric plugin loopback on=\(on, privacy: .public)")
+        case let .lyricPluginSetting(id, name, value):
+            Task { @MainActor in
+                let store = LyricPluginStore.shared
+                store.refresh()
+                let decl = store.installed.first { $0.id == id }?.meta?.settings?.first { $0.name == name }
+                var failed = true
+                if let decl { failed = await store.saveSetting(id, decl: decl, value: value) != nil }
+                logger.notice("debug lyric plugin setting known=\(decl != nil, privacy: .public) clear=\(value == nil, privacy: .public) failed=\(failed, privacy: .public)")
+            }
         case let .lyricsSourceOrder(mode, move, to):
             let features = FeatureSettingsStore.shared
             let store = LyricPluginStore.shared

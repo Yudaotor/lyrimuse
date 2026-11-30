@@ -92,6 +92,29 @@ export interface ManifestProbe {
 }
 
 /**
+ * A setting the user fills in for the source, declared in the manifest's `settings`. Lyrimuse lists the settings when
+ * the script is added and shows a field for each in the source's detail panel.
+ */
+export interface ManifestSetting {
+  /** The name the script reads the setting by: a letter followed by letters, digits, `-` or `_`, at most 32 characters. Unique within the manifest. */
+  name: string;
+  /**
+   * `"text"`: a value the script can read with `ctx.settings.get`, such as a server address.
+   * `"secret"`: a credential, such as an access token. Lyrimuse stores it in the Keychain and the script can't read it;
+   * write `{{secret:<name>}}` in a request header value and Lyrimuse fills in the value as the request is sent.
+   */
+  type: "text" | "secret";
+  /** The field's title in Lyrimuse. 1 to 60 characters. */
+  label: string;
+  /** A line of help under the title. Optional; at most 200 characters. */
+  description?: string;
+  /** Placeholder text in the empty field. Optional; at most 100 characters. */
+  placeholder?: string;
+  /** `true` when the source can't work without it: until the user fills it in, Lyrimuse doesn't call the script and shows that the source needs to be set up. Optional; `false` by default. */
+  required?: boolean;
+}
+
+/**
  * The JSON object in the `@lyrimuse-plugin` comment at the top of a script file.
  * Fields Lyrimuse doesn't know produce a warning and are ignored.
  */
@@ -136,6 +159,8 @@ export interface Manifest {
   updateURL?: string;
   /** An Ed25519 public key: the 32 raw bytes in standard base64 (44 characters). Optional. A script that declares it must end with a signature line made with the matching private key, `// @lyrimuse-signature ed25519:<signature>`, and Lyrimuse then accepts an update only when it is signed with the same key. */
   publicKey?: string;
+  /** Settings the user fills in for the source: at most 8. Optional. A `secret` setting is listed when the script is added, and an update that adds one asks for confirmation again. */
+  settings?: ManifestSetting[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -371,7 +396,19 @@ export interface PluginError extends Error {
 }
 
 /** Why a request was not allowed (`code` -32803). */
-export type DeniedReason = "hostNotAllowed" | "addressNotAllowed" | "forbiddenHeader" | "redirectNotAllowed";
+export type DeniedReason =
+  | "hostNotAllowed"
+  | "addressNotAllowed"
+  | "forbiddenHeader"
+  | "redirectNotAllowed"
+  /** A `{{secret:…}}` placeholder in the URL or the body. */
+  | "secretPlacement"
+  /** A request with a secret placeholder to a public host over plain http. */
+  | "secretInsecure"
+  /** The placeholder names no `secret` setting of the manifest, or is malformed. */
+  | "secretUnknown"
+  /** The user hasn't filled in the secret the placeholder names. */
+  | "secretNotSet";
 
 /** Why a request got no response (`code` -32804). */
 export type TransportReason = "timeout" | "network" | "tooManyRedirects";
@@ -491,6 +528,14 @@ export interface KeyValueStorage {
   keys(): Promise<string[]>;
 }
 
+/** `ctx.settings`: the settings the manifest declares, as the user filled them in. */
+export interface Settings {
+  /** Resolves to the value of a `text` setting, or to `undefined` when it isn't filled in. Always `undefined` for a `secret` setting: its value can only be used through a `{{secret:<name>}}` placeholder in a request header. */
+  get(name: string): Promise<string | undefined>;
+  /** Resolves to whether the setting is filled in. Works for `text` and `secret` settings. */
+  has(name: string): Promise<boolean>;
+}
+
 /** `ctx.host`: what the script is running in. */
 export interface HostInfo {
   /** The script interface version, `"0.1"`. */
@@ -499,7 +544,7 @@ export interface HostInfo {
   experimental: boolean;
   /** The Lyrimuse version. */
   version: string;
-  /** What this Lyrimuse offers: `"timeline"`, and `"match"` and `"storage"` when `ctx.match` and `ctx.storage` are available. */
+  /** What this Lyrimuse offers: `"timeline"`, `"match"` and `"storage"` when `ctx.match` and `ctx.storage` are available, and `"settings"` when the manifest declares settings. */
   features: string[];
 }
 
@@ -578,6 +623,8 @@ export interface Context {
   match(items: Item[]): Promise<MatchVerdict[]>;
   /** A small persistent key-value store. */
   storage: KeyValueStorage;
+  /** The settings the user filled in for this source. */
+  settings: Settings;
   /** Writes a log line. `console.log`, `.info`, `.debug`, `.warn` and `.error` work too. At most 100 lines per call, 4096 bytes each. */
   log(...args: unknown[]): void;
   /** The query of this lookup. In `getLyrics`, the query of the `search` call the item came from. */

@@ -53,6 +53,8 @@ type pluginStatusEntry struct {
 	Version string `json:"version,omitempty"`
 	// Independent:这一次登记时它带着用户的「独立来源」声明(算一整家),加载了才有。
 	Independent bool `json:"independent,omitempty"`
+	// NeedsSetup:清单标了必填、用户还没填的设置项的名字;有这一栏时它不接任务。加载了才有。
+	NeedsSetup []string `json:"needsSetup,omitempty"`
 	// Host:它的 plugin-host 进程,加载了才有。
 	Host *pluginStatusHost `json:"host,omitempty"`
 }
@@ -80,6 +82,8 @@ type loadedPlugin struct {
 	supervisor *pluginHostSupervisor
 	storage    *pluginFileStorage
 	provider   LyricProvider
+	// needsSetup:清单标了必填、用户还没填的设置项的名字。
+	needsSetup []string
 	// cover:引擎自己取这个来源交的封面时用的出口(pluginCoverRegistry),白名单和限额照它的清单。
 	cover *pluginFetcher
 }
@@ -311,6 +315,8 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	services.HTTP, services.Gate = outbound, outbound
 	storage := newPluginFileStorage(filepath.Join(m.dir, p.Dir, pluginStorageFileName), source, m.logf)
 	services.Storage = storage
+	services.Settings = newPluginSettings(p.Manifest, p.Settings)
+	services.Secrets = newPluginSecrets(source, p.Manifest, services.Settings, pluginSecretReaderFor(p.Dir), m.logf)
 	supervisor.onEnded = storage.Flush
 	plugin := newPluginSource(p.Manifest, p.Text, supervisor, services, supervisor.engineLimits())
 	supervisor.attach(plugin)
@@ -319,6 +325,8 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	provider.cfg.PeerIDs = m.peerIDs
 	id, digest, health := p.Dir, p.Digest, m.health
 	provider.cfg.Suspended = func() bool { return health.suspended(id, digest) }
+	needsSetup := services.Settings.missing()
+	provider.cfg.NeedsSetup = func() bool { return len(needsSetup) > 0 }
 	if m.observe {
 		provider.cfg.OnTaskEnd = func(end twoStageTaskEnd) { health.observeTask(id, digest, end) }
 		supervisor.onEndReason = func(reason string) {
@@ -328,7 +336,9 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 		}
 	}
 	cover := &pluginFetcher{source: source, hosts: p.Manifest.Hosts, maxResponseBytes: p.Manifest.Limits.MaxResponseBytes, doer: outbound, gate: outbound}
-	return &loadedPlugin{source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider, cover: cover}
+	return &loadedPlugin{
+		source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider, needsSetup: needsSetup, cover: cover,
+	}
 }
 
 // forgetPluginSourceState 清掉一个不再登记的插件按源名留在出站这一层的东西:熔断器里的冷却和失败计数、出站闸里带它
@@ -396,6 +406,7 @@ func (m *lyricPluginManager) statusLocked() pluginStatusFile {
 		if plugin := m.loaded[p.Dir]; plugin != nil && p.loadable() {
 			entry.State = "loaded"
 			entry.Independent = m.grants[plugin.source].Independent
+			entry.NeedsSetup = plugin.needsSetup
 			state := plugin.supervisor.state()
 			host := &pluginStatusHost{Running: state.Running, LoadError: state.LoadError}
 			if state.LastEnd.Reason != "" {

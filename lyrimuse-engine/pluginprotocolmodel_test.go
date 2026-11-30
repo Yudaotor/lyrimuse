@@ -24,6 +24,9 @@ type ppReport struct {
 	codes map[string]bool
 }
 
+// ppDeclaredCapability:引擎握手时报了对应的能力键,plugin-host 才许发的 host/* 请求。
+var ppDeclaredCapability = map[string]string{"host/settings.get": "settings"}
+
 type ppPending struct {
 	method    string
 	invalid   string
@@ -84,10 +87,12 @@ type ppTaskRec struct {
 }
 
 type ppChecker struct {
-	cat    *ppCatalog
-	c      *ppCase
-	report *ppReport
-	where  string
+	// offered:引擎握手时报的 capabilities.host。
+	offered map[string]any
+	cat     *ppCatalog
+	c       *ppCase
+	report  *ppReport
+	where   string
 
 	state       string
 	inflight    map[string]map[string]*ppPending // 发起的一头 → id → 在途请求
@@ -265,6 +270,13 @@ func (k *ppChecker) message(from string, msg map[string]any, invalid string) {
 	k.inflight[from][key] = p
 	if invalid != "" || spec == nil {
 		return
+	}
+	if from == ppEngine && method == "initialize" {
+		capabilities, _ := params["capabilities"].(map[string]any)
+		k.offered, _ = capabilities["host"].(map[string]any)
+	}
+	if capability := ppDeclaredCapability[method]; from == ppHost && capability != "" && k.offered[capability] == nil {
+		k.problem("%s 要引擎握手时报了 host.%s 才许发(故意的话标 invalid: unknownMethod)", method, capability)
 	}
 	if from == ppEngine {
 		p.wantState = k.rejectedInState(method)
@@ -821,6 +833,10 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 		switch {
 		case call.errCode == -32801:
 			return "TIMEOUT", 0
+		case call.errCode == -32000 && call.pluginCode == "SCRIPT_ERROR" &&
+			slices.ContainsFunc(fetchesOf(call), func(f *ppFetchRec) bool { return f.errReason == "secretNotSet" }):
+			// 脚本没接住的异常,而这次调用里有请求因为凭据没填被拒过:按要先配置记。
+			return "NEEDS_SETUP", 0
 		case call.errCode == -32000 && call.pluginCode == "SCRIPT_ERROR" && slices.ContainsFunc(fetchesOf(call), (*ppFetchRec).throttled):
 			// 脚本没接住的异常,而这次调用里有请求被这个来源自己的闸挡下过:按被限流记。
 			own := fetchesOf(call)

@@ -77,6 +77,9 @@ type pluginHTTPRequest struct {
 	Source string
 	// Background:后台轮次(预取、补空、扫库)发的请求。
 	Background bool
+	// FillSecrets:非 nil 时,Header 的值里有凭据占位符(pluginsecrets.go),真正发出去的那一步用它换成值;换之前的
+	// Header 里只有占位符。
+	FillSecrets func(http.Header) http.Header
 }
 
 // pluginHTTPResponse:一跳的应答。Body 是解压后的字节。
@@ -292,6 +295,8 @@ type pluginFetcher struct {
 	maxResponseBytes int
 	doer             pluginHTTPDoer
 	gate             pluginFetchGate
+	// secrets:这个插件的凭据;nil = 没有,请求头里写了占位符的请求一律拒。
+	secrets *pluginSecrets
 }
 
 // pluginForbiddenHeader:请求头里第一个不许设的名字(小写),没有时为空。
@@ -309,8 +314,8 @@ func pluginForbiddenHeader(header http.Header) string {
 	return ""
 }
 
-// fetch 发一个 host/fetch。先后:禁设的请求头 → 白名单 → 这个插件的冷却 / 额度 / 令牌 → 发请求,跟随重定向时每一跳
-// 都要过白名单。ctx 是这个 host/fetch 请求的:它所属的调用被取消、到了截止,或者 plugin-host 自己取消了它,ctx 就结束,
+// fetch 发一个 host/fetch。先后:禁设的请求头 → 白名单 → 凭据占位符 → 这个插件的冷却 / 额度 / 令牌 → 发请求,跟随
+// 重定向时每一跳都要过白名单、再核一遍凭据占位符。ctx 是这个 host/fetch 请求的:它所属的调用被取消、到了截止,或者 plugin-host 自己取消了它,ctx 就结束,
 // 结束的原因由 pluginContextError 换成错误码。
 func (f *pluginFetcher) fetch(ctx context.Context, req *pluginFetchRequest, background bool, taskDeadline time.Time) (*pluginFetchResult, *pluginWireError) {
 	if name := pluginForbiddenHeader(req.Header); name != "" {
@@ -320,10 +325,14 @@ func (f *pluginFetcher) fetch(ctx context.Context, req *pluginFetchRequest, back
 	if !listed {
 		return nil, newPluginWireError(rpcDenied, "host is not in manifest.hosts", "reason", "hostNotAllowed")
 	}
-	now := time.Now()
-	wait, denied := f.gate.Admit(now, background, taskDeadline.Sub(now))
+	secretNames, denied := f.secrets.vet(req.URL, req.Header, req.Body, rule)
 	if denied != nil {
-		return nil, pluginThrottledWireError(denied)
+		return nil, denied
+	}
+	now := time.Now()
+	wait, held := f.gate.Admit(now, background, taskDeadline.Sub(now))
+	if held != nil {
+		return nil, pluginThrottledWireError(held)
 	}
 	if wait > 0 {
 		timer := time.NewTimer(wait)
@@ -337,11 +346,17 @@ func (f *pluginFetcher) fetch(ctx context.Context, req *pluginFetchRequest, back
 	ctx, cancel := context.WithTimeoutCause(ctx, req.Timeout, errPluginFetchTimeout)
 	defer cancel()
 	target, method, body, header := req.URL, req.Method, req.Body, req.Header.Clone()
+	// filled:这个请求各跳里换过值的凭据的名字。
+	filled, hopSecrets := secretNames, secretNames
 	for hops := 0; ; hops++ {
-		resp, err := f.doer.Do(ctx, &pluginHTTPRequest{
+		hop := &pluginHTTPRequest{
 			Method: method, URL: target, Header: header.Clone(), Body: body, MaxBodyBytes: f.maxResponseBytes,
 			AllowAddr: rule.allowsAddr, Private: rule.Private, Source: f.source, Background: background,
-		})
+		}
+		if len(hopSecrets) > 0 {
+			hop.FillSecrets = f.secrets.fill
+		}
+		resp, err := f.doer.Do(ctx, hop)
 		if err != nil {
 			return nil, pluginFetchFailure(ctx, err)
 		}
@@ -351,7 +366,9 @@ func (f *pluginFetcher) fetch(ctx context.Context, req *pluginFetchRequest, back
 			if len(resp.Body) > f.maxResponseBytes {
 				return nil, newPluginWireError(rpcResourceExhausted, "response body is larger than limits.maxResponseBytes", "limit", "responseBytes")
 			}
-			return &pluginFetchResult{Status: resp.Status, Header: resp.Header, URL: target.String(), Redirected: hops > 0, Body: resp.Body}, nil
+			result := &pluginFetchResult{Status: resp.Status, Header: resp.Header, URL: target.String(), Redirected: hops > 0, Body: resp.Body}
+			f.secrets.scrub(filled, result)
+			return result, nil
 		}
 		if hops == pluginFetchMaxRedirects {
 			return nil, newPluginWireError(rpcTransportFailed, "too many redirects", "reason", "tooManyRedirects")
@@ -372,6 +389,22 @@ func (f *pluginFetcher) fetch(ctx context.Context, req *pluginFetchRequest, back
 		if next.Host != target.Host {
 			header.Del("Authorization")
 			header.Del("Cookie")
+		}
+		// 带凭据占位符的请求头只跟着留在同一个源里的跳转走:协议、主机、端口有一样变了就不带。
+		if next.Scheme != target.Scheme || next.Host != target.Host {
+			for name, values := range header {
+				if pluginHeaderCarriesSecret(values) {
+					delete(header, name)
+				}
+			}
+		}
+		if hopSecrets, denied = f.secrets.vet(next, header, body, rule); denied != nil {
+			return nil, denied
+		}
+		for _, name := range hopSecrets {
+			if !slices.Contains(filled, name) {
+				filled = append(filled, name)
+			}
 		}
 		target = next
 	}

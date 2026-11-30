@@ -23,6 +23,9 @@ func runLyricPluginTests() {
     lyricPluginRemovalCleanup()
     lyricPluginAutoDisable()
     lyricPluginSourcesEntry()
+    lyricPluginSettingsModel()
+    lyricPluginSecretStore()
+    lyricPluginSettingsWiring()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -329,7 +332,7 @@ private func lyricPluginEnableLimit() {
     expectEqual(sourceHas(peerIDRow, #"Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,
                 "其他来源的 ID 一行: 写明是其他歌词来源为这首歌曲找到的,键原样列在下面")
     expectEqual(sourceCount(page, #"L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID")"#), 1, "其他来源的 ID 一行: 添加面板和详情共用一处")
-    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids": return"#), true,
+    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets": return"#), true,
                 "把关表: 多要其他来源的 ID 跟别的超范围同一句")
 }
 
@@ -926,4 +929,180 @@ private func lyricPluginSourcesEntry() {
                           #"Button(L10n.t("启用")) { withAnimation(.settingsCardReveal) { store.setEnabled(true) } }"#),
                 true, "列表页提示: 「启用」打开总开关")
     expectEqual(sourceHas(page, "if store.installed.isEmpty { emptyState } else {"), true, "列表页: 没有来源时照旧是带「添加…」的空状态")
+}
+
+/// 设置项:清单声明、`settings.json` 的读写、必填没填、更新后只留还声明着的;引擎那头读的是同一份文件、同样的键。
+private func lyricPluginSettingsModel() {
+    let server = LyricPluginSettingDecl(name: "server", type: "text", label: "Server address", placeholder: "http://127.0.0.1:8765", required: true)
+    let library = LyricPluginSettingDecl(name: "library", type: "text", label: "Library")
+    let token = LyricPluginSettingDecl(name: "token", type: "secret", label: "Access token", description: "From the admin page")
+    let decls = [server, library, token]
+
+    // plugin-validate 报告里的样子(引擎 pluginSettingReport)解得出来,装的时候原样记进 meta.json。
+    let report = Data(#"""
+    {"ok":true,"sha256":"aa","manifest":{"id":"com.example.settings","name":"S","version":"1.0.0","hosts":["lyrics.example.com"],"provides":["line"],
+     "settings":[{"name":"server","type":"text","label":"Server address","placeholder":"http://127.0.0.1:8765","required":true},
+                 {"name":"library","type":"text","label":"Library","required":false},
+                 {"name":"token","type":"secret","label":"Access token","description":"From the admin page","required":false}]}}
+    """#.utf8)
+    let validation = LyricPluginValidation.decode(report)
+    expectEqual(validation?.manifest?.settings?.map(\.name), ["server", "library", "token"], "设置项: 核对报告里的声明解得出来")
+    expectEqual(validation?.manifest?.settings?.map(\.isSecret), [false, false, true], "设置项: 认得出凭据项")
+    expectEqual(validation?.manifest?.settings?.map(\.isRequired), [true, false, false], "设置项: 认得出必填项")
+    let meta = validation.map { LyricPluginMeta(validation: $0, installedAt: Date(timeIntervalSince1970: 0)) }
+    let metaText = (try? meta?.encoded()).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    expectEqual(sourceHas(metaText, #""name" : "token""#) && sourceHas(metaText, #""type" : "secret""#), true, "设置项: 确认过的声明记进 meta.json")
+    expectEqual(LyricPluginMeta.decode(Data(metaText.utf8))?.settings, validation?.manifest?.settings, "设置项: meta.json 读回来是同一份声明")
+    let engineMeta = lyricPluginRepoText("lyrimuse-engine/pluginstore.go")
+    expectEqual(sourceHas(engineMeta, #"Settings []json.RawMessage `json:"settings"`"#) && sourceHas(engineMeta, "if *decl.Type == pluginSettingSecret {"), true,
+                "设置项: 引擎从 meta.json 的 settings 读确认过的凭据项")
+
+    // settings.json:键和版本跟引擎读的一样。
+    var user = LyricPluginUserSettings(values: ["server": " http://127.0.0.1:8765 ", "library": "  "], secrets: ["token": "rev-1"])
+    let encoded = (try? user.encoded()).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    expectEqual(sourceHas(encoded, #""version" : 1"#) && sourceHas(encoded, #""values" : {"#) && sourceHas(encoded, #""secrets" : {"#), true,
+                "设置项: settings.json 的三个键")
+    let engineSettings = lyricPluginRepoText("lyrimuse-engine/pluginsettings.go")
+    for key in ["version", "values", "secrets"] {
+        expectEqual(sourceHas(engineSettings, "`json:\"\(key)\"`"), true, "设置项: 引擎读 settings.json 的 \(key)")
+    }
+    expectEqual(sourceHas(engineSettings, #"pluginSettingsFileName = "settings.json""#) && LyricPluginUserSettings.fileName == "settings.json", true,
+                "设置项: 文件名两边一样")
+    expectEqual(sourceHas(engineSettings, "pluginSettingsFileVersion = \(LyricPluginUserSettings.currentVersion)"), true, "设置项: 版本号两边一样")
+    expectEqual(sourceHas(engineSettings, "pluginSettingTextMaxBytes = \(LyricPluginSettingDecl.maxTextBytes)"), true, "设置项: 文本上限两边一样")
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse-engine/pluginsecrets.go"), "pluginSecretMaxBytes = \(LyricPluginSettingDecl.maxSecretBytes)"), true,
+                "设置项: 凭据上限两边一样")
+    expectEqual(LyricPluginUserSettings.decode(Data(encoded.utf8)), user, "设置项: settings.json 往返")
+    expectEqual(LyricPluginUserSettings.decode(Data(#"{"version":2,"values":{"server":"x"}}"#.utf8)), nil, "设置项: 不是这一版的 settings.json 不读")
+    expectEqual(LyricPluginUserSettings.decode(Data(#"{"version":1}"#.utf8)), LyricPluginUserSettings(), "设置项: 只有版本号的 settings.json 是一项都没填")
+
+    expectEqual(decls.map(user.isFilled), [true, false, true], "设置项: 只有空白的 text 项算没填")
+    expectEqual(user.missing(decls), [], "设置项: 必填的填了")
+    expectEqual(LyricPluginUserSettings().missing(decls), ["server"], "设置项: 必填的没填列出来,可不填的不列")
+    expectEqual(LyricPluginUserSettings(secrets: ["token": ""]).isFilled(token), false, "设置项: 记号是空串的凭据算没填")
+    let dropped = user.prune(keeping: [server, LyricPluginSettingDecl(name: "token", type: "text", label: "T")])
+    expectEqual(dropped, ["token"], "设置项: 更新后不再是凭据项的,从凭据记录里去掉并报出来")
+    expectEqual(user.values.keys.sorted(), ["server"], "设置项: 更新后不再声明的 text 项去掉")
+    expectEqual(user.secrets, [:], "设置项: 更新后不再是凭据项的,凭据记录里不留")
+
+    expectEqual(LyricPluginSettingDecl.cleaned("  abc \n", maxBytes: 8), "abc", "设置项: 存之前去掉首尾空白")
+    expectEqual(LyricPluginSettingDecl.cleaned("   ", maxBytes: 8), nil, "设置项: 只有空白不存")
+    expectEqual(LyricPluginSettingDecl.cleaned("a\nb", maxBytes: 8), nil, "设置项: 中间带换行不存")
+    expectEqual(LyricPluginSettingDecl.cleaned(String(repeating: "x", count: 9), maxBytes: 8), nil, "设置项: 超过上限不存")
+    expectEqual(LyricPluginSettingDecl.cleaned("字字字", maxBytes: 8), nil, "设置项: 上限按字节算")
+    expectEqual(LyricPluginSettingDecl.cleaned(String(repeating: "x", count: 8), maxBytes: 8) != nil, true, "设置项: 恰好到上限能存")
+
+    // 读改写:来源没装着不写;改完是空的删文件;内容没变不动文件。
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-settings-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: root) }
+    let directory = LyricPluginDirectory(root: root.appendingPathComponent("plugins"))
+    let id = "com.example.settings"
+    let file = directory.directory(id).appendingPathComponent(LyricPluginUserSettings.fileName)
+    expectEqual(directory.updateUserSettings(id) { $0.values["server"] = "x" }, false, "设置项: 来源没装着时不写 settings.json")
+    try? fm.createDirectory(at: directory.directory(id), withIntermediateDirectories: true)
+    try? Data("x".utf8).write(to: directory.directory(id).appendingPathComponent(LyricPluginDirectory.scriptName))
+    expectEqual(directory.userSettings(id), LyricPluginUserSettings(), "设置项: 没有 settings.json 是一项都没填")
+    expectEqual(directory.updateUserSettings(id) { $0.values["server"] = "http://127.0.0.1:8765" }, true, "设置项: 写 settings.json")
+    expectEqual(directory.userSettings(id).values, ["server": "http://127.0.0.1:8765"], "设置项: 写进去的读得回来")
+    let stamp = (try? fm.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+    expectEqual(directory.updateUserSettings(id) { $0.values["server"] = "http://127.0.0.1:8765" }, true, "设置项: 存同样的值算成功")
+    expectEqual((try? fm.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date, stamp, "设置项: 内容没变不重写 settings.json")
+    expectEqual(directory.updateUserSettings(id) { $0.values["server"] = nil }, true, "设置项: 清掉最后一项")
+    expectEqual(fm.fileExists(atPath: file.path), false, "设置项: 改完是空的就删掉 settings.json")
+
+    // 更新时多了凭据项要重新确认,多了 text 项不用。
+    var installed = meta
+    installed?.settings = [server, token]
+    var next = validation?.manifest
+    next?.settings = [server, library, token, LyricPluginSettingDecl(name: "apiKey", type: "secret", label: "API key")]
+    let diff = next.map { LyricPluginUpdateDiff.between(installed: installed, manifest: $0) }
+    expectEqual(diff?.addedSecrets.map(\.name), ["apiKey"], "更新差异: 多出来的凭据项")
+    expectEqual(diff?.needsConsent, true, "更新差异: 多了凭据项要重新确认")
+    next?.settings = [server, library, token]
+    expectEqual(next.map { LyricPluginUpdateDiff.between(installed: installed, manifest: $0).needsConsent }, false, "更新差异: 只多了 text 项不用重新确认")
+    installed?.settings = [server, LyricPluginSettingDecl(name: "token", type: "text", label: "T")]
+    expectEqual(next.map { LyricPluginUpdateDiff.between(installed: installed, manifest: $0).addedSecrets.map(\.name) }, ["token"],
+                "更新差异: 原来是 text、现在是凭据的那一项也算多出来的凭据")
+
+    // 状态文件里引擎报的 needsSetup 解得出来。
+    let status = LyricPluginStatusFile.decode(Data(#"""
+    {"updatedAt":1,"pid":2,"hostAvailable":true,"plugins":[{"id":"com.example.settings","state":"loaded","needsSetup":["server"]}]}
+    """#.utf8))
+    expectEqual(status?.entry(id)?.needsSetup, ["server"], "设置项: 状态文件里的 needsSetup")
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse-engine/pluginloader.go"), #"NeedsSetup []string `json:"needsSetup,omitempty"`"#), true,
+                "设置项: 引擎状态文件里的键")
+}
+
+/// 凭据在钥匙串里的条目:服务名带插件 id、账号是给的那个;存、读、清一个、只留几个、整条删。用临时钥匙串,不碰登录钥匙串。
+private func lyricPluginSecretStore() {
+    let id = "com.example.settings"
+    expectEqual(LyricPluginSecretStore.service(id: id), LyrimuseIdentity.bundleIdentifier + ".lyric-plugin." + id, "凭据: 钥匙串条目的服务名")
+    let engine = lyricPluginRepoText("lyrimuse-engine/pluginsecrets.go")
+    expectEqual(sourceHas(engine, #"return appBundleID() + ".lyric-plugin." + pluginID"#) && sourceHas(engine, "credentialVaultAccount(dir)"), true,
+                "凭据: 引擎读的是同一个服务名、同一条账号规则")
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-plugin-secrets-\(UUID().uuidString)")
+    _ = FileIO.createDirectory(dir)
+    defer { FileIO.remove(dir) }
+    let keychainPath = dir.appendingPathComponent("secrets.keychain-db").path
+    guard ProcessRunner.run("/usr/bin/security", ["create-keychain", "-p", "test", keychainPath], timeout: 10)?.succeeded == true else {
+        expectEqual(false, true, "凭据: 建不了临时钥匙串")
+        return
+    }
+    defer { _ = ProcessRunner.run("/usr/bin/security", ["delete-keychain", keychainPath], timeout: 10) }
+    let store = LyricPluginSecretStore(account: "/tmp/with space/lyrimuse", keychain: keychainPath)
+    let other = LyricPluginSecretStore(account: "/tmp/another/lyrimuse", keychain: keychainPath)
+    expectEqual(try? store.values(id), [:], "凭据: 没有条目是空的")
+    expectEqual((try? store.set(id, name: "token", value: "s3cr3t value/with+signs=")) != nil, true, "凭据: 存一个")
+    expectEqual((try? store.set(id, name: "apiKey", value: "键值")) != nil, true, "凭据: 再存一个")
+    expectEqual(try? store.values(id), ["token": "s3cr3t value/with+signs=", "apiKey": "键值"], "凭据: 存进去的读得回来")
+    expectEqual(try? other.values(id), [:], "凭据: 另一个数据目录的账号读不到")
+    expectEqual(try? store.values("com.example.another"), [:], "凭据: 另一个来源读不到")
+    let raw = KeychainCLI(service: LyricPluginSecretStore.service(id: id), account: "/tmp/with space/lyrimuse", keychain: keychainPath)
+    func itemExists() -> Bool? {
+        do { return try raw.read() != nil } catch { return nil }
+    }
+    let decoded = (try? raw.read()).flatMap { $0 }.flatMap { Data(base64Encoded: $0) }.flatMap { String(data: $0, encoding: .utf8) }
+    expectEqual(decoded, #"{"apiKey":"键值","token":"s3cr3t value\/with+signs="}"#, "凭据: 条目里是一份 JSON 的 base64")
+    expectEqual((try? store.set(id, name: "token", value: "replaced")) != nil, true, "凭据: 覆盖")
+    expectEqual((try? store.clear(id, name: "apiKey")) != nil, true, "凭据: 清一个")
+    expectEqual(try? store.values(id), ["token": "replaced"], "凭据: 清一个之后别的还在")
+    expectEqual((try? store.prune(id, keeping: ["apiKey"])) != nil, true, "凭据: 只留还声明着的")
+    expectEqual(itemExists(), false, "凭据: 一个都不剩时条目删掉")
+    expectEqual((try? store.set(id, name: "token", value: "again")) != nil, true, "凭据: 删掉之后再存")
+    expectEqual((try? store.removeAll(id)) != nil, true, "凭据: 整条删")
+    expectEqual(itemExists(), false, "凭据: 整条删之后没有条目")
+    expectEqual((try? store.removeAll(id)) != nil, true, "凭据: 本来就没有也算删成了")
+    let long = String(repeating: "x", count: 4000)
+    expectEqual((try? store.set(id, name: "token", value: long)) != nil, false, "凭据: 放不进一条写入命令的不存")
+    expectEqual(try? store.values(id), [:], "凭据: 没存成时不留半截")
+}
+
+/// App 接线:凭据只在存和删的地方碰钥匙串,界面不读回来;移除来源时条目一起删;更新脚本只去掉不再声明的。
+private func lyricPluginSettingsWiring() {
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    expectEqual(sourceCount(store + page, "secrets.values("), 0, "设置项: App 的界面和 store 不把凭据从钥匙串读回来")
+    let save = sourceBody("func saveSetting(_ id: String, decl: LyricPluginSettingDecl, value: String?) async -> SettingSaveFailure? {", in: store)
+    let stored = save.range(of: "secrets.set(id, name: name, value: cleaned)")?.lowerBound
+    let noted = save.range(of: "$0.secrets[name] = UUID().uuidString")?.lowerBound
+    expectEqual(stored != nil && noted != nil && stored! < noted!, true, "设置项: 凭据先进钥匙串,再在 settings.json 里记一笔")
+    expectEqual(sourceHas(save, "guard stored else { return .keychain }"), true, "设置项: 钥匙串没存成就不记")
+    expectEqual(sourceHas(save, "$0.values[name] = cleaned") && !sourceHas(save, "$0.secrets[name] = cleaned"), true,
+                "设置项: settings.json 里只有 text 项的值,凭据的值不进去")
+    let remove = sourceBody("func remove(_ id: String, purge: Bool) async {", in: store)
+    expectEqual(sourceHas(remove, "try? secrets.removeAll(id)"), true, "设置项: 移除来源时钥匙串里的条目一起删")
+    let install = sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {", in: store)
+    expectEqual(sourceHas(install, "pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [])"), true,
+                "设置项: 更新脚本后只去掉不再声明的设置项,还声明着的不动")
+    let row = sourceBody("private struct LyricPluginSettingRow: View {", in: page)
+    expectEqual(sourceHas(row, "SecureField(decl.placeholder ?? \"\", text: $draft)"), true, "设置项: 凭据用密码输入框")
+    expectEqual(sourceHas(row, "private var saved: String { decl.isSecret ? \"\" : store.settings(pluginID).values[decl.name] ?? \"\" }"), true,
+                "设置项: 凭据填过之后输入框里不回显")
+    let state = sourceBody("static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false, needsSetup: Bool = false) -> LyricPluginRowState {", in: store)
+    expectEqual(sourceHas(state, #"state = LyricPluginRowState(kind: .problem(L10n.t("需要完成设置")))"#), true, "设置项: 必填的没填时来源行写「需要完成设置」")
+    expectEqual(sourceHas(state, "if on, needsSetup || entry?.needsSetup?.isEmpty == false, state.kind == .normal || state.kind == .unknown {"), true,
+                "设置项: 停用着的、没加载的、进程出了问题的来源先说那个,不提设置;引擎在状态文件里报了 needsSetup 也算")
+    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets": return"#), true,
+                "设置项: 凭据项比确认过的多,说的是权限超出那一句")
 }

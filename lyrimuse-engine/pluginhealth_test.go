@@ -523,7 +523,7 @@ func TestPluginCallFailureAttribution(t *testing.T) {
 		"被自己的闸挡下之后没接住":     {plugin(pluginCodeScriptError), held, taskRateLimited, ""},
 	}
 	for name, c := range cases {
-		got := pluginCallFailure(c.fault, c.held)
+		got := pluginCallFailure(c.fault, c.held, false)
 		if got.Status != c.status || got.Fault != c.want {
 			t.Errorf("%s:结论 %s 归因 %q,期望 %s %q", name, got.Status, got.Fault, c.status, c.want)
 		}

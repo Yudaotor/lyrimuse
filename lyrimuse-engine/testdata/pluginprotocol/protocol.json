@@ -91,6 +91,13 @@
       "result": ["keys"]
     },
     {
+      "name": "host/settings.get",
+      "from": "host",
+      "kind": "request",
+      "params": ["call", "name"],
+      "result": ["found"]
+    },
+    {
       "name": "host/log",
       "from": "host",
       "kind": "notification",
@@ -113,7 +120,7 @@
     { "code": -32800, "name": "Cancelled" },
     { "code": -32801, "name": "DeadlineExceeded" },
     { "code": -32802, "name": "ResourceExhausted", "data": "limit", "values": ["lineBytes", "resultBytes", "responseBytes", "requestsPerCall", "inFlightCalls", "inFlightHostRequests", "storageQuota", "jsTime", "memory"] },
-    { "code": -32803, "name": "Denied", "data": "reason", "values": ["hostNotAllowed", "addressNotAllowed", "forbiddenHeader", "redirectNotAllowed"] },
+    { "code": -32803, "name": "Denied", "data": "reason", "values": ["hostNotAllowed", "addressNotAllowed", "forbiddenHeader", "redirectNotAllowed", "secretPlacement", "secretInsecure", "secretUnknown", "secretNotSet"] },
     { "code": -32804, "name": "TransportFailed", "data": "reason", "values": ["timeout", "network", "tooManyRedirects"] },
     { "code": -32805, "name": "Throttled", "data": "reason", "values": ["cooldown", "budget", "rate"] },
     { "code": -32806, "name": "InvalidState", "data": "state", "values": ["uninitialized", "ready", "loaded", "shuttingDown"] }
