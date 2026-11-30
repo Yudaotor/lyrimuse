@@ -509,8 +509,6 @@
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Vengono rilevati solo i player selezionati. Gli altri non mostrano il testo e non contano nella cronologia ascolti";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Solo riga principale; la seconda riga e l’anteprima della successiva restano a %@pt";
 "仅部分专辑提供；低电量或「减弱动态效果」时自动暂停" = "Solo su alcuni album; in pausa con Risparmio energetico o con “Riduci movimento” attivo";
-"仅限完整尺寸，不含读音、译文、网页歌词和窗口大小" = "Solo vista Completa. Pronuncia, Traduzione, Testo web e dimensioni della finestra restano invariati";
-"仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小" = "Solo vista Mini. Pronuncia, Traduzione, Testo web e dimensioni della finestra restano invariati";
 "今天" = "Oggi";
 "今天 %@" = "Oggi alle %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "%1$@ ascolti oggi · %2$@ questa settimana";
@@ -2745,6 +2743,8 @@
 "联网搜索候选歌词" = "Cerca testi online";
 "联网逐首搜索，可随时停止" = "Cerca online un brano alla volta; puoi interrompere in qualsiasi momento";
 "背景" = "Sfondo";
+"背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Reimposta Sfondo, Font, Colore, Layout, Profondità e Illustrazione animata. La vista Mini resta invariata";
+"背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响" = "Reimposta Sfondo, Font, Colore, Comportamento, Layout, Intestazione e Barra di avanzamento. La vista Completa resta invariata";
 "背景和声" = "Cori di sottofondo";
 "背景颜色" = "Colore di sfondo";
 "胜者" = "Vincitore";

@@ -477,8 +477,6 @@
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Chỉ nhận diện trình phát đã chọn; trình phát chưa chọn không hiện lời và không được tính vào lịch sử nghe";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Chỉ chỉnh dòng chính; dòng phụ và dòng kế tiếp cố định %@pt";
 "仅部分专辑提供；低电量或「减弱动态效果」时自动暂停" = "Chỉ một số album có; tự tạm dừng khi ở Chế độ nguồn điện thấp hoặc khi bật “Giảm chuyển động”";
-"仅限完整尺寸，不含读音、译文、网页歌词和窗口大小" = "Chỉ áp dụng cho cỡ đầy đủ, không gồm phát âm, bản dịch, lời trên web và kích thước cửa sổ";
-"仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小" = "Chỉ áp dụng cho cỡ Mini, không gồm phát âm, bản dịch, lời trên web và kích thước cửa sổ";
 "今天" = "Hôm nay";
 "今天 %@" = "Hôm nay lúc %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "%1$@ lượt phát hôm nay · tuần này %2$@";
@@ -2646,6 +2644,8 @@
 "联网搜索候选歌词" = "Tìm lời bài hát trực tuyến";
 "联网逐首搜索，可随时停止" = "Tìm trực tuyến từng bài, có thể dừng bất cứ lúc nào";
 "背景" = "Nền";
+"背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Khôi phục mặc định cho nền, phông chữ, màu, bố cục, độ sâu và ảnh bìa động. Cửa sổ mini không thay đổi";
+"背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响" = "Khôi phục mặc định cho nền, phông chữ, màu, hành vi, bố cục, phần đầu và thanh tiến trình. Cửa sổ cỡ đầy đủ không thay đổi";
 "背景和声" = "Bè phụ";
 "背景颜色" = "Màu nền";
 "胜者" = "Thắng cuộc";

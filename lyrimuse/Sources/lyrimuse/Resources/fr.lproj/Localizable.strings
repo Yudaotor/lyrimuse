@@ -509,8 +509,6 @@
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Seuls les lecteurs cochés sont détectés. Les autres n’affichent pas de paroles et ne comptent pas dans votre historique d’écoute";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Ligne principale uniquement ; la ligne secondaire et l’aperçu de la ligne suivante restent à %@ pt";
 "仅部分专辑提供；低电量或「减弱动态效果」时自动暂停" = "Sur certains albums seulement ; en pause en mode Économie d’énergie ou avec « Réduire les animations »";
-"仅限完整尺寸，不含读音、译文、网页歌词和窗口大小" = "Taille complète uniquement. Romanisation, Traduction, Paroles web et taille de fenêtre restent inchangées";
-"仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小" = "Taille Mini uniquement. Romanisation, Traduction, Paroles web et taille de fenêtre restent inchangées";
 "今天" = "Aujourd’hui";
 "今天 %@" = "Aujourd’hui à %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "%1$@ écoutes aujourd’hui · %2$@ cette semaine";
@@ -2745,6 +2743,8 @@
 "联网搜索候选歌词" = "Rechercher des paroles en ligne";
 "联网逐首搜索，可随时停止" = "Recherche en ligne morceau par morceau ; vous pouvez arrêter à tout moment";
 "背景" = "Fond";
+"背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Réinitialise Fond, Police, Couleur, Disposition, Profondeur et Illustration animée. La mini-fenêtre reste inchangée";
+"背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响" = "Réinitialise Fond, Police, Couleur, Comportement, Disposition, En-tête et Barre de progression. La fenêtre en taille complète reste inchangée";
 "背景和声" = "Chœurs";
 "背景颜色" = "Couleur de fond";
 "胜者" = "Gagnant";

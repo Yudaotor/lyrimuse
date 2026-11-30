@@ -3225,13 +3225,13 @@ private struct AppearanceSettingsTab: View {
 
     /// 「重置」的作用范围声明,工具栏那颗和抽屉那一行共用这一句,两个入口必须一字不差。
     ///
-    /// 直接点名「迷你尺寸 / 完整尺寸」(跟预览下面那个切换上的字一样),别写成「当前预览的尺寸」——
-    /// 那句读起来像"把窗口大小恢复默认"。只点名会让人以为被重置的东西:两种尺寸共用的读音 / 译文
-    /// (`showRomanization` / `showTranslation`,`LyricsWindowStyleDefaults` 不碰)、网页歌词、窗口大小。
+    /// 用抽屉里的组名列出 `LyricsWindowStyleDefaults.restoreDefaults(mini:)` 恢复的那几组,组里只恢复一部分的
+    /// 写设置名(完整的「动态封面」、迷你的「进度条」),再说另一种窗口不受影响;那个函数多管或少管一组时这两句跟着改。
+    /// 别写成「当前预览的尺寸」或「仅限完整尺寸」,前者读起来像把窗口大小恢复默认,后者没说恢复了什么。见 07 章决策 224。
     private var lyricsWindowResetScope: String {
         lyricsWindowPreviewShowsMini
-            ? L10n.t("仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小")
-            : L10n.t("仅限完整尺寸，不含读音、译文、网页歌词和窗口大小")
+            ? L10n.t("背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响")
+            : L10n.t("背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响")
     }
 
     /// 抽屉里的「恢复默认」:动作跟工具栏「重置 ▾」是同一个函数,标题 / 副标题也同一份。
@@ -5087,7 +5087,8 @@ enum LyricsWindowMiniLyricsLayoutLabel {
 }
 
 /// 「歌词窗口」工具栏「重置 ▾」的动作。按尺寸各恢复各的,默认值跟 `AppSettings` 读盘时的兜底值一致。
-/// 迷你那颗「悬停显示控制条」不在这里:它的开关在迷你窗右上角,不是设置页的样式项。
+/// 两种尺寸共用的读音 / 译文、网页歌词、动态封面的「来源」和窗口大小不在这里。恢复范围变了,
+/// `lyricsWindowResetScope` 那两句列的组跟着改。
 enum LyricsWindowStyleDefaults {
     @MainActor
     static func restoreDefaults(mini: Bool) {

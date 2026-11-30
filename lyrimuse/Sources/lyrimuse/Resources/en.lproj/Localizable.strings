@@ -509,8 +509,6 @@
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Only the players you check are detected. The rest don’t show lyrics or count toward your listening history";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Main line only; the second line and next-line preview stay at %@pt";
 "仅部分专辑提供；低电量或「减弱动态效果」时自动暂停" = "Available on some albums only; pauses in Low Power Mode or with Reduce Motion on";
-"仅限完整尺寸，不含读音、译文、网页歌词和窗口大小" = "Full Size only. Romanization, Translation, Web Lyrics and the window size stay as they are";
-"仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小" = "Mini Size only. Romanization, Translation, Web Lyrics and the window size stay as they are";
 "今天" = "Today";
 "今天 %@" = "Today at %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "%1$@ plays today · %2$@ this week";
@@ -2745,6 +2743,8 @@
 "联网搜索候选歌词" = "Search Online for Lyrics";
 "联网逐首搜索，可随时停止" = "Searches online one song at a time; you can stop at any time";
 "背景" = "Background";
+"背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Resets Background, Font, Color, Layout, Depth and Animated Artwork. The mini window stays as it is";
+"背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响" = "Resets Background, Font, Color, Behavior, Layout, Header and Progress Bar. The full-size window stays as it is";
 "背景和声" = "Background vocals";
 "背景颜色" = "Background Color";
 "胜者" = "Winner";

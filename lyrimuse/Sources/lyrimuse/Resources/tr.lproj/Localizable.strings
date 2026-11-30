@@ -477,8 +477,6 @@
 "仅识别勾选的播放器；未勾选的播放器不显示歌词，也不计入收听记录" = "Yalnızca işaretlediğiniz çalarlar algılanır; işaretlenmeyenlerde şarkı sözleri gösterilmez ve dinleme geçmişine eklenmez";
 "仅调整主行；副行和下一句预览固定为 %@pt" = "Yalnızca ana satır; ikinci satır ve sonraki satır önizlemesi %@ pt olarak sabit kalır";
 "仅部分专辑提供；低电量或「减弱动态效果」时自动暂停" = "Yalnızca bazı albümlerde var; Düşük Güç Modu’nda veya “Hareketi Azalt” açıkken duraklar";
-"仅限完整尺寸，不含读音、译文、网页歌词和窗口大小" = "Yalnızca tam boyut. Telaffuz, Çeviri, Tarayıcıda Şarkı Sözleri ve pencere boyutu değişmez";
-"仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小" = "Yalnızca mini boyut. Telaffuz, Çeviri, Tarayıcıda Şarkı Sözleri ve pencere boyutu değişmez";
 "今天" = "Bugün";
 "今天 %@" = "Bugün %@";
 "今天收听 %1$@ 次 · 本周 %2$@ 次" = "Bugün %1$@ dinleme · bu hafta %2$@";
@@ -2646,6 +2644,8 @@
 "联网搜索候选歌词" = "Çevrimiçi Şarkı Sözü Ara";
 "联网逐首搜索，可随时停止" = "Parçalar tek tek internette aranır; istediğiniz zaman durdurabilirsiniz";
 "背景" = "Arka Plan";
+"背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" = "Arka Plan, Font, Renk, Yerleşim, Derinlik ve Hareketli Kapak sıfırlanır. Mini pencere değişmez";
+"背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响" = "Arka Plan, Font, Renk, Davranış, Yerleşim, Üst Bilgi ve İlerleme Çubuğu sıfırlanır. Tam boyutlu pencere değişmez";
 "背景和声" = "Arka vokal";
 "背景颜色" = "Arka Plan Rengi";
 "胜者" = "Kazanan";

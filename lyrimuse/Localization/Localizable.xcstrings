@@ -4509,192 +4509,192 @@
         }
       }
     },
-    "仅限迷你尺寸，不含读音、译文、网页歌词和窗口大小" : {
+    "背景、字体、颜色、行为、布局、顶部信息和进度条恢复默认，完整窗口不受影响" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nur Mini-Größe. Umschrift, Übersetzung, Web-Liedtext und Fenstergröße bleiben unverändert"
+            "value" : "Setzt Hintergrund, Schrift, Farbe, Verhalten, Layout, Kopfzeile und Fortschrittsbalken zurück. Das Fenster in Vollgröße bleibt unverändert"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mini Size only. Romanization, Translation, Web Lyrics and the window size stay as they are"
+            "value" : "Resets Background, Font, Color, Behavior, Layout, Header and Progress Bar. The full-size window stays as it is"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo tamaño mini. La romanización, la traducción, la letra web y el tamaño de la ventana no cambian"
+            "value" : "Restablece Fondo, Fuente, Color, Comportamiento, Diseño, Encabezado y Barra de progreso. La ventana de tamaño completo no cambia"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taille Mini uniquement. Romanisation, Traduction, Paroles web et taille de fenêtre restent inchangées"
+            "value" : "Réinitialise Fond, Police, Couleur, Comportement, Disposition, En-tête et Barre de progression. La fenêtre en taille complète reste inchangée"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिर्फ़ मिनी आकार पर लागू। उच्चारण, अनुवाद, ब्राउज़र में बोल और विंडो का आकार नहीं बदलते"
+            "value" : "बैकग्राउंड, फ़ॉन्ट, रंग, व्यवहार, लेआउट, हेडर और प्रगति बार डिफ़ॉल्ट पर रीसेट होते हैं। पूरे आकार वाली विंडो नहीं बदलती"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo vista Mini. Pronuncia, Traduzione, Testo web e dimensioni della finestra restano invariati"
+            "value" : "Reimposta Sfondo, Font, Colore, Comportamento, Layout, Intestazione e Barra di avanzamento. La vista Completa resta invariata"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ミニサイズのみ。ローマ字、翻訳、Web歌詞、ウインドウサイズは変わりません"
+            "value" : "背景、フォント、カラー、動作、レイアウト、ヘッダ、進行状況バーをリセットします。フルサイズのウインドウは変わりません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "미니 크기에만 해당합니다. 로마자 표기, 번역, 웹 가사, 윈도우 크기는 그대로 유지됩니다"
+            "value" : "배경, 서체, 색상, 동작, 레이아웃, 상단 정보, 진행 막대를 기본값으로 복원합니다. 전체 크기 윈도우는 그대로 유지됩니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só no tamanho mini. Pronúncia, Tradução, Letra na web e o tamanho da janela não mudam"
+            "value" : "Restaura Fundo, Fonte, Cor, Comportamento, Layout, Cabeçalho e Barra de progresso. A janela em tamanho completo não muda"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Только мини-размер. Произношение, перевод, текст в браузере и размер окна не меняются"
+            "value" : "Сбрасывает фон, шрифт, цвет, поведение, макет, заголовок и шкалу прогресса. Окно полного размера не меняется"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เฉพาะขนาดมินิ ไม่รวมการออกเสียง คำแปล เนื้อเพลงในเบราว์เซอร์ และขนาดหน้าต่าง"
+            "value" : "คืนค่าเริ่มต้นให้พื้นหลัง แบบอักษร สี การทำงาน รูปแบบ ส่วนหัว และแถบความคืบหน้า หน้าต่างขนาดเต็มไม่เปลี่ยน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca mini boyut. Telaffuz, Çeviri, Tarayıcıda Şarkı Sözleri ve pencere boyutu değişmez"
+            "value" : "Arka Plan, Font, Renk, Davranış, Yerleşim, Üst Bilgi ve İlerleme Çubuğu sıfırlanır. Tam boyutlu pencere değişmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лише розмір «Міні»; вимова, переклад, текст у браузері й розмір вікна не змінюються"
+            "value" : "Скидає тло, шрифт, колір, поведінку, макет, заголовок і смугу відтворення. Вікно розміру «Повний» не змінюється"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chỉ áp dụng cho cỡ Mini, không gồm phát âm, bản dịch, lời trên web và kích thước cửa sổ"
+            "value" : "Khôi phục mặc định cho nền, phông chữ, màu, hành vi, bố cục, phần đầu và thanh tiến trình. Cửa sổ cỡ đầy đủ không thay đổi"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅限迷你尺寸，不含讀音、譯文、網頁歌詞和視窗大小"
+            "value" : "背景、字體、顏色、行為、佈局、頂部資訊和進度列回復預設，完整視窗不受影響"
           }
         }
       }
     },
-    "仅限完整尺寸，不含读音、译文、网页歌词和窗口大小" : {
+    "背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nur Vollgröße. Umschrift, Übersetzung, Web-Liedtext und Fenstergröße bleiben unverändert"
+            "value" : "Setzt Hintergrund, Schrift, Farbe, Layout, Tiefe und Animiertes Cover zurück. Das Mini-Fenster bleibt unverändert"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Full Size only. Romanization, Translation, Web Lyrics and the window size stay as they are"
+            "value" : "Resets Background, Font, Color, Layout, Depth and Animated Artwork. The mini window stays as it is"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo tamaño completo. La romanización, la traducción, la letra web y el tamaño de la ventana no cambian"
+            "value" : "Restablece Fondo, Fuente, Color, Diseño, Profundidad e Ilustración animada. La ventana mini no cambia"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taille complète uniquement. Romanisation, Traduction, Paroles web et taille de fenêtre restent inchangées"
+            "value" : "Réinitialise Fond, Police, Couleur, Disposition, Profondeur et Illustration animée. La mini-fenêtre reste inchangée"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिर्फ़ पूरे आकार पर लागू। उच्चारण, अनुवाद, ब्राउज़र में बोल और विंडो का आकार नहीं बदलते"
+            "value" : "बैकग्राउंड, फ़ॉन्ट, रंग, लेआउट, डेप्थ और ऐनिमेटेड कवर डिफ़ॉल्ट पर रीसेट होते हैं। मिनी विंडो नहीं बदलती"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo vista Completa. Pronuncia, Traduzione, Testo web e dimensioni della finestra restano invariati"
+            "value" : "Reimposta Sfondo, Font, Colore, Layout, Profondità e Illustrazione animata. La vista Mini resta invariata"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フルサイズのみ。ローマ字、翻訳、Web歌詞、ウインドウサイズは変わりません"
+            "value" : "背景、フォント、カラー、レイアウト、奥行き、アニメーションアートワークをリセットします。ミニウインドウは変わりません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 크기에만 해당합니다. 로마자 표기, 번역, 웹 가사, 윈도우 크기는 그대로 유지됩니다"
+            "value" : "배경, 서체, 색상, 레이아웃, 심도, 움직이는 아트워크를 기본값으로 복원합니다. 미니 윈도우는 그대로 유지됩니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só no tamanho completo. Pronúncia, Tradução, Letra na web e o tamanho da janela não mudam"
+            "value" : "Restaura Fundo, Fonte, Cor, Layout, Profundidade e Capa animada. A janela mini não muda"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Только полный размер. Произношение, перевод, текст в браузере и размер окна не меняются"
+            "value" : "Сбрасывает фон, шрифт, цвет, макет, глубину и анимированную обложку. Мини-окно не меняется"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เฉพาะขนาดเต็ม ไม่รวมการออกเสียง คำแปล เนื้อเพลงในเบราว์เซอร์ และขนาดหน้าต่าง"
+            "value" : "คืนค่าเริ่มต้นให้พื้นหลัง แบบอักษร สี รูปแบบ ระยะชัดลึก และภาพหน้าปกเคลื่อนไหว หน้าต่างมินิไม่เปลี่ยน"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yalnızca tam boyut. Telaffuz, Çeviri, Tarayıcıda Şarkı Sözleri ve pencere boyutu değişmez"
+            "value" : "Arka Plan, Font, Renk, Yerleşim, Derinlik ve Hareketli Kapak sıfırlanır. Mini pencere değişmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Лише розмір «Повний»; вимова, переклад, текст у браузері й розмір вікна не змінюються"
+            "value" : "Скидає тло, шрифт, колір, макет, глибину й анімовану обкладинку. Мінівікно не змінюється"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chỉ áp dụng cho cỡ đầy đủ, không gồm phát âm, bản dịch, lời trên web và kích thước cửa sổ"
+            "value" : "Khôi phục mặc định cho nền, phông chữ, màu, bố cục, độ sâu và ảnh bìa động. Cửa sổ mini không thay đổi"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅限完整尺寸，不含讀音、譯文、網頁歌詞和視窗大小"
+            "value" : "背景、字體、顏色、佈局、景深和動態封面回復預設，迷你視窗不受影響"
           }
         }
       }
