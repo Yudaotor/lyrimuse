@@ -17,6 +17,13 @@ public final class InMemoryUserDefaults: UserDefaults {
         InMemoryUserDefaults(suiteName: LyrimuseIdentity.bundleIdentifier + ".in-memory-\(UUID().uuidString)")
     }
 
+    /// 照 `source` 此刻读得到的全部值(`dictionaryRepresentation`)起一份,之后两边各写各的,写这一份碰不到 `source`。
+    public static func copying(_ source: UserDefaults) -> InMemoryUserDefaults? {
+        guard let copy = make() else { return nil }
+        copy.values = source.dictionaryRepresentation().mapValues { $0 as AnyObject }
+        return copy
+    }
+
     override public init?(suiteName suitename: String?) {
         super.init(suiteName: suitename)
     }

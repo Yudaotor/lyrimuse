@@ -458,6 +458,14 @@ func runDeepLinkTests() {
                     .debug(.notchPreset(apply: nil, save: nil, delete: nil, restore: true)), "debug: 套回之前的自定义")
         expectEqual(link("lyrimuse://debug/notch-preset?apply=a&save=b"), nil, "debug: 灵动岛预设一次只认一个动作")
         expectEqual(link("lyrimuse://debug/notch-preset"), nil, "debug: 灵动岛预设什么都没带不认")
+        expectEqual(link("lyrimuse://debug/notch-preset?hover=builtin-minimal"),
+                    .debug(.notchPresetHover(target: "builtin-minimal")), "debug: 编辑台预览悬停在某一套")
+        expectEqual(link("lyrimuse://debug/notch-preset?hover=restore"),
+                    .debug(.notchPresetHover(target: "restore")), "debug: 编辑台预览悬停在之前的自定义")
+        expectEqual(link("lyrimuse://debug/notch-preset?hover=off"), .debug(.notchPresetHover(target: nil)), "debug: 编辑台预览回到当前设置")
+        expectEqual(link("lyrimuse://debug/notch-preset?hover="), nil, "debug: 悬停没给是哪套不认")
+        expectEqual(link("lyrimuse://debug/notch-preset?hover=builtin-full&apply=builtin-full"), nil, "debug: 悬停不跟套用一起带")
+        expectEqual(link("lyrimuse://debug/notch-preset?hover=builtin-full&restore=1"), nil, "debug: 悬停不跟恢复一起带")
         expectEqual(link("lyrimuse://debug/notch-preview?state=expanded"),
                     .debug(.notchPreview(state: "expanded")), "debug: 设置页灵动岛预览钉在展开态")
         expectEqual(link("lyrimuse://debug/notch-preview?state=open"), nil, "debug: 预览状态只认 expanded / collapsed / auto")
@@ -1276,6 +1284,8 @@ func runDeepLinkTests() {
             .debug(.notchPreset(apply: nil, save: "夜 & 日", delete: nil, restore: false)),
             .debug(.notchPreset(apply: nil, save: nil, delete: "x-1", restore: false)),
             .debug(.notchPreset(apply: nil, save: nil, delete: nil, restore: true)),
+            .debug(.notchPresetHover(target: "builtin-flush")), .debug(.notchPresetHover(target: "我的 & 预设")),
+            .debug(.notchPresetHover(target: nil)),
             .debug(.notchPreview(state: "auto")), .debug(.notchPreview(state: "collapsed")),
             .debug(.notchLyricList(on: false, lines: 3, secondary: .romanization)),
             .debug(.notchLyricList(on: nil, lines: 5, secondary: nil)),

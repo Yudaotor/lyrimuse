@@ -726,9 +726,9 @@ func runNotchTests() {
                     && sourceHas(topRowView, "atMinimumWidth: controller.isEarAtMinimumWidth(side) && !controller.placesLyricsInTopRow)"), true,
                     "顶行歌词(契约): 顶行空当跟耳宽同一份,那一句只切透明度,音浪贴外缘")
         // 「中间」这首被收掉时(topRowLyricsWidth = 0)下限仍是为那一句抬过的,按配置判、不按此刻画没画(05 章决策 185)。
-        expectEqual([sourceHas(app("UI/NotchChromeSource.swift"), "var placesLyricsInTopRow: Bool {\n let settings = AppSettings.shared\n return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(\n left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow\n }"),
+        expectEqual([sourceHas(app("UI/NotchChromeSource.swift"), "var placesLyricsInTopRow: Bool {\n let settings = lookSettings\n return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(\n left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow\n }"),
                      sourceHas(controller, "if lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .topRow {\n earBasedFloor = max(earBasedFloor, NotchTopRowLyrics.minimumCardWidth("),
-                     sourceHas(controller, "lyricsPlacement: AppSettings.shared.notchLyricsPlacement)"),
+                     sourceHas(controller, "lyricsPlacement: settings.notchLyricsPlacement)"),
                      topRowView.contains("&& !controller.showsTopRowLyrics)")],
                     [true, true, true, false],
                     "中间档音浪(契约): 「中间」时音浪独占耳朵一律不按「顶在下限」居中,判据跟抬下限读同一份设置,这首被收掉、中间空着也贴外缘")
@@ -786,7 +786,7 @@ func runNotchTests() {
                      sourceHas(glyphSrc, "let width = NSHostingController(rootView: Self(side: side, hint: withSkipHint))"),
                      sourceHas(controller, "\"topRowAdIconWidth\": topRowAdIconWidth,"),
                      sourceHas(preview, "var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }")
-                        && sourceHas(notchStageSource { app("UI/" + $0) }, "return chrome.topRowFit(steadyWidth: width)?.cardWidth ?? width")],
+                        && sourceHas(notchStageSource { app("UI/" + $0) }, "return topRowFit(steadyWidth: width)?.cardWidth ?? width")],
                     [true, true, true, true, true, true, true, true],
                     "广告喇叭留位(契约): 广告期间左耳按喇叭(连「可跳过」提示)和原模块较宽的留位,量的是渲染同一个视图;广告态、提示一变就重算几何,编辑台同一份(卡片宽同真窗口取 fit.cardWidth,歌词段和卡片按同一份宽)")
         // 喇叭 19 / 带提示 34(刘海高 33 时实测)换掉各种左耳模块,两侧的空都不小于 10。
@@ -901,7 +901,8 @@ func runNotchTests() {
         expectEqual(sourceHas(recompute, "let newSteady = Self.contentWidth(\nbaseWidth: baseContentWidth,")
                     && sourceHas(recompute, "var steadyWidth = newSteady")
                     && !sourceHas(recompute, "lyricLine")
-                    && sourceHas(stage, "NotchLyricsWindowController.contentWidth(\nbaseWidth: CGFloat(baseWidth), notchWidth: chrome.notchWidth, contentTopInset: chrome.contentTopInset)")
+                    && sourceHas(stage, "chrome.steadyWidth(base: CGFloat(drawnBaseWidth))")
+                    && sourceHas(app("UI/NotchPreviewChrome.swift"), "NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,\n contentTopInset: contentTopInset, settings: settings)")
                     && sourceHas(stage, "return Double(NotchLyricsWindowController.contentWidth(baseWidth: CGFloat(baseWidth), notchWidth: geo?.notchWidth ?? 0,"), true,
                     "耳朵歌词(契约): 真窗口、编辑台、快捷面板读数的稳态宽都是设定宽过耳朵下限,耳朵里放没放歌词同一条路")
         expectEqual(sourceHas(settingsRows, "if location == .ears, let note = NotchEarModule.earLyricsNote(left: settings.notchLeftEar, right: settings.notchRightEar) {\n SettingsNote { Text(note) }")
@@ -1593,7 +1594,7 @@ func runNotchTests() {
         expectEqual(view.contains("var lyricRowHeight: CGFloat { get }")
                     && view.contains("lyricRowHeight: lyricRowHeight,"), true,
                     "高度接线: chrome 给实际行高,卡片高度公式读它")
-        expectEqual(stage.contains("var lyricRowHeight: CGFloat { AppSettings.shared.notchEffectiveLyricRowHeight }")
+        expectEqual(stage.contains("var lyricRowHeight: CGFloat { settings.notchEffectiveLyricRowHeight }")
                     && sourceHas(stage, "chrome.contentTopInset + max(NotchLyricRowMetrics.rowHeight, chrome.expandedLyricListHeight)\n + chrome.expandedExtraHeightMax"),
                     true, "高度接线: 编辑台替身现读实际行高,舞台按上限留高度(拖滑杆时整页不跳)")
         for (name, source) in [("NotchLyricsView", view), ("NotchEditorStage", stage), ("NotchLyricsWindowController", controller)] {
@@ -3341,14 +3342,14 @@ func runNotchTests() {
                         "换句停发: 收起期间一次都不写,摆出来只补一次,跟已发过的一样不再写")
         }
         let notchFeed = read("NotchPlayback.swift")
-        expectEqual([sourceHas(notchFeed, "init(gate: SurfaceFeedGate? = nil) {\n if let gate { subs.append(gate.$isLive.sink { [live] in live.send($0) }) }"),
+        expectEqual([sourceHas(notchFeed, "init(gate: SurfaceFeedGate? = nil, settings: AnyPublisher<AppSettings, Never>? = nil) {\n if let gate { gateSub = gate.$isLive.sink { [live] in live.send($0) } }"),
                      notchFeed.contains("gated(by: live, assign: \\.currentLine, on: self)"),
                      notchFeed.contains("gated(by: live, assign: \\.displayLine, on: self)"),
                      notchFeed.contains("gated(by: live, assign: \\.secondaryText, on: self)"),
                      notchFeed.contains("gated(by: live, assign: \\.nextLineText, on: self)"),
                      notchFeed.contains("gated(by: live, assign: \\.currentLineFillSettled, on: self)"),
                      notchFeed.contains("self?.displayLine = $0") || notchFeed.contains("self?.currentLine = $0"),
-                     sourceHas(viewStruct, "_playback = StateObject(wrappedValue: NotchPlayback(gate: controller.feedGate))"),
+                     sourceHas(viewStruct, "_playback = StateObject(wrappedValue: NotchPlayback(gate: controller.feedGate, settings: controller.lookSettingsChanges))"),
                      sourceHas(controller, "var feedGate: SurfaceFeedGate? { surfaceFeed }"),
                      sourceHas(controller, "surfaceFeed.set(true)\n window?.orderFrontRegardless()"),
                      sourceHas(controller, "defer {\n syncFeedGate()"),
@@ -4285,7 +4286,7 @@ func runNotchTests() {
                     && v.components(separatedBy: "tint: progressLineTint,").count == 3
                     && sourceHas(v, "private var progressLineTint: Color {\n playback.vividDeepAccent ?? accentOrWhite\n }"), true,
                     "进度线: 底边和耳朵两档都用封面大片那种色相的深色版,没有时退回前景色")
-        expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint)")
+        expectEqual(sourceHas(v, "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)")
                     && sourceHas(v, ".modifier(NotchCardLayerActive(active: expanded, staggered: staggered, waitsForResize: true))")
                     && sourceHas(v, "if waitsForResize { return curve.delay(Self.resizeSettleDelay) }")
                     && sourceHas(v, ".transformEnvironment(\\.notchCardLayerActive) { $0 = $0 && active }\n // 曲线只套在透明度上")
@@ -4474,7 +4475,7 @@ func runNotchTests() {
                     && sourceHas(list, "secondary.showsLyricListSecondary(in: MiniLyricsSelection.lines(all, karaoke: karaoke).lazy.map(\\.line))")
                     && !list.contains("feed.secondaryLine.showsLyricListSecondary"), true,
                     "多行歌词: 摆法按这首歌实际有没有小字算行距,不按设置里的副行")
-        expectEqual(sourceHas(v, "if showsList {\n NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {\n NotchExpandedLyricList(tint: lyricListTint)\n }"), true,
+        expectEqual(sourceHas(v, "if showsList {\n NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {\n NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)\n }"), true,
                     "多行歌词: 列表那一格也是横幅的宿主,展开且显示列表时横幅照样看得见")
         let layerActiveBody = sourceBody("struct NotchCardLayerActive: ViewModifier", in: src("NotchCardModifiers.swift"))
         expectEqual(sourceHas(layerActiveBody, ".allowsHitTesting(active)")
@@ -4601,7 +4602,7 @@ func runNotchTests() {
         expectEqual(sourceHas(view, "case .custom: return playback.lyricsCustomColor")
                         && sourceHas(view, "case .rainbow: return .white")
                         && sourceHas(view, "case .accent: return accentOrWhite")
-                        && sourceHas(view, "NotchExpandedLyricList(tint: lyricListTint)")
+                        && sourceHas(view, "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)")
                         && sourceHas(view, "playback.lyricsColor.tintsExpandedLyricList ? lyricInk : accentOrWhite"), true,
                     "歌词颜色: 歌词字按三档取色,多行列表只在自定义时跟歌词字")
         let row = sourceBody("private struct NotchLyricsColorRow: View", in: app("SettingsView.swift"))

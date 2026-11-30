@@ -222,6 +222,14 @@ protocol NotchChromeSource: ObservableObject {
     var chromeChanges: NotchChromeChanges { get }
     /// 真窗口摆没摆出来,`NotchPlayback` 按它停发换句才变的那几项(`SurfaceFeedGate`)。编辑台预览没有,一直发。
     var feedGate: SurfaceFeedGate? { get }
+    /// 卡片按哪份设置画。真窗口恒为 `AppSettings.shared`(用默认实现);编辑台预览在悬停预设卡时换成那套的不落盘副本
+    /// (`NotchPresetHoverPreview`,05 章决策 192)。
+    var lookSettings: AppSettings { get }
+    /// `lookSettings` 换了哪份就发哪份(订阅时先发当前那份),`NotchPlayback` / 多行歌词按它重建读设置的订阅。nil = 永远是
+    /// `AppSettings.shared`(真窗口)。
+    var lookSettingsChanges: AnyPublisher<AppSettings, Never>? { get }
+    /// 卡片外形的两个圆角改按这两个值画、不跟 `NotchCornerLive`(悬停预设时的预览);nil = 跟 `NotchCornerLive`。
+    var cornerOverride: NotchCornerOverride? { get }
 }
 
 /// 把承载方的 `objectWillChange` 原样转发出来:承载方发一次,这里同步发一次,视图失效的时机跟直接订阅承载方一样。
@@ -238,6 +246,9 @@ final class NotchChromeChanges: ObservableObject {
 
 extension NotchChromeSource {
     var feedGate: SurfaceFeedGate? { nil }
+    var lookSettings: AppSettings { AppSettings.shared }
+    var lookSettingsChanges: AnyPublisher<AppSettings, Never>? { nil }
+    var cornerOverride: NotchCornerOverride? { nil }
 
     /// 把承载方此刻的状态填进 Core 的 `NotchCardLayout`:卡片宽高和各块画不画的公式都在那里(selftest 按数值断言),
     /// 下面这些属性只是转发。真窗口和编辑台读的是同一份。
@@ -302,7 +313,7 @@ extension NotchChromeSource {
     /// 真窗口和编辑台按各自的刘海宽、顶行高现算;0.5 只是浮点余量。
     var isCardAtMinimumWidth: Bool {
         steadyCardWidth <= NotchLyricsWindowController.usableWidthRange(
-            notchWidth: notchWidth, contentTopInset: contentTopInset).lowerBound + 0.5
+            notchWidth: notchWidth, contentTopInset: contentTopInset, settings: lookSettings).lowerBound + 0.5
     }
 
     /// 某一只耳朵此刻是否顶在自己的宽度下限上:两只耳朵恒等宽,同 `isCardAtMinimumWidth`。音浪独占耳朵时按它决定居中还是贴外缘。
@@ -312,7 +323,7 @@ extension NotchChromeSource {
     /// (`NotchLyricsWindowController.contentWidth`),顶着它不说明耳朵窄,音浪独占耳朵时不按它居中(05 章决策 185)。
     /// 跟 `isCardAtMinimumWidth` 抬下限读同一份设置。
     var placesLyricsInTopRow: Bool {
-        let settings = AppSettings.shared
+        let settings = lookSettings
         return settings.notchLyricsPlacement.presentation(currentLineInEar: NotchEarModule.currentLineInEar(
             left: settings.notchLeftEar, right: settings.notchRightEar)) == .topRow
     }
@@ -321,7 +332,7 @@ extension NotchChromeSource {
     var cardOutline: NotchCardOutline {
         NotchCardOutline(notchHeight: contentTopInset, collapsedHeight: cardHeight(expanded: false),
                          expandedHeight: cardHeight(expanded: true), isExpanded: isExpanded,
-                         notchOffset: cardOffset)
+                         notchOffset: cardOffset, cornerOverride: cornerOverride)
     }
 }
 

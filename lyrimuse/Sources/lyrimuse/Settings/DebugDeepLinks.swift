@@ -283,6 +283,9 @@ enum DebugDeepLinks {
             logger.notice("debug notch popover open=\(open ?? "off", privacy: .public)")
         case let .notchPreset(apply, save, delete, restore):
             notchPreset(apply: apply, save: save, delete: delete, restore: restore)
+        case let .notchPresetHover(target):
+            NotchPresetHoverPreview.shared.show(target)
+            logger.notice("debug notch preset hover=\(target ?? "off", privacy: .public) shown=\(NotchPresetHoverPreview.shared.shownID ?? "-", privacy: .public)")
         case let .labsWriteback(auto, overwrite):
             let features = FeatureSettingsStore.shared
             if let auto { features.lyricsAutoWriteback = auto }
@@ -803,8 +806,9 @@ enum DebugDeepLinks {
             "statusItem": MenuBarStatusItem.shared.statusItemDebugState,
             // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器和订阅。
             "notch": AppSettings.shared.notchOverlayEnabled ? NotchLyricsWindowController.shared.debugState as Any : NSNull(),
-            // 灵动岛预设:当前对得上哪套(nil = 自定义)、我的预设、有没有「之前的自定义」可恢复。
+            // 灵动岛预设:当前对得上哪套(nil = 自定义)、我的预设、有没有「之前的自定义」可恢复、编辑台预览此刻悬停在哪一套。
             "notchPreset": ["current": NotchStylePreset.currentMatch(AppSettings.shared)?.id ?? NSNull(),
+                            "hover": NotchPresetHoverPreview.shared.shownID ?? NSNull(),
                             "label": NotchStylePreset.currentLabel,
                             "custom": AppSettings.shared.customNotchPresets.map { ["id": $0.id, "name": $0.name] },
                             "restorable": UnsavedNotchPresetSnapshot.restorable(AppSettings.shared) != nil] as [String: Any],

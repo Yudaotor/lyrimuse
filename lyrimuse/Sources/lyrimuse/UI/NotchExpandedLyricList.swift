@@ -15,7 +15,13 @@ import SwiftUI
 /// 订阅挂在自己的 `NotchLyricListFeed` 上:换句只失效这一块,不打醒整卡(同 `NotchPlayback` 那条纪律)。
 struct NotchExpandedLyricList: View {
     let tint: Color
-    @StateObject private var feed = NotchLyricListFeed()
+    @StateObject private var feed: NotchLyricListFeed
+
+    /// `settings` 同 `NotchPlayback`:不给读 `AppSettings.shared`,给了跟着它发的那份(编辑台预览)。
+    init(tint: Color, settings: AnyPublisher<AppSettings, Never>? = nil) {
+        self.tint = tint
+        _feed = StateObject(wrappedValue: NotchLyricListFeed(settings: settings))
+    }
     @State private var listHandle = LyricsLayerListHandle()
     @Environment(\.notchCardLayerActive) private var layerActive
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -135,14 +141,13 @@ private final class NotchLyricListFeed: ObservableObject {
     /// 这首歌每句下面真有那行小字(`LyricSecondaryLine.showsLyricListSecondary(in:)`),摆法按它算行距。
     @Published private(set) var showsSecondaryRow = false
     private var subs: [AnyCancellable] = []
+    /// 读设置的那几条,换一份设置整组重建(同 `NotchPlayback.settingsSubs`)。
+    private var settingsSubs: [AnyCancellable] = []
+    private var settingsSource: AnyCancellable?
 
-    init() {
+    init(settings: AnyPublisher<AppSettings, Never>?) {
         let p = PlaybackCoordinator.shared
-        let s = AppSettings.shared
         subs = [
-            Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$notchLyricsKaraoke.removeDuplicates())
-                .map { MiniLyricsSelection.lines($0, karaoke: $1) }
-                .sink { [weak self] in self?.lines = $0 },
             p.$lyricsGapMarkers.removeDuplicates().sink { [weak self] markers in
                 // index 按理不重复,重复了留第一个(同歌词窗口)。
                 self?.gapMarkers = Dictionary(markers.map { ($0.index, $0) }, uniquingKeysWith: { a, _ in a })
@@ -161,18 +166,31 @@ private final class NotchLyricListFeed: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] in self?.timingEpoch = $0 },
             p.$anchor.map { $0?.rate ?? 1 }.removeDuplicates().sink { [weak self] in self?.rate = $0 },
+        ]
+        if let settings {
+            settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }
+        } else {
+            bindSettings(AppSettings.shared)
+        }
+    }
+
+    private func bindSettings(_ s: AppSettings) {
+        let p = PlaybackCoordinator.shared
+        settingsSubs = [
+            Publishers.CombineLatest(p.$allLines.removeDuplicates(), s.$notchLyricsKaraoke.removeDuplicates())
+                .map { MiniLyricsSelection.lines($0, karaoke: $1) }
+                .sink { [weak self] in self?.lines = $0 },
             s.$notchFontFamilyName.removeDuplicates().sink { [weak self] in self?.fontFamily = $0 },
             s.$notchFontWeight.removeDuplicates().sink { [weak self] in self?.fontWeight = $0 },
             s.$notchSecondaryLine.removeDuplicates().sink { [weak self] in self?.secondaryLine = $0 },
             s.$notchLyricsAlignment.removeDuplicates().sink { [weak self] in self?.alignment = $0 },
-        ]
-        // 跟 `lines` 同一份来源(压成整行之后),小字在不在跟列表真正排出来的一致。
-        subs.append(
+            // 跟 `lines` 同一份来源(压成整行之后),小字在不在跟列表真正排出来的一致。
             Publishers.CombineLatest3(p.$allLines, s.$notchLyricsKaraoke, s.$notchSecondaryLine)
                 .map { all, karaoke, secondary in
                     secondary.showsLyricListSecondary(in: MiniLyricsSelection.lines(all, karaoke: karaoke).lazy.map(\.line))
                 }
                 .removeDuplicates()
-                .sink { [weak self] in self?.showsSecondaryRow = $0 })
+                .sink { [weak self] in self?.showsSecondaryRow = $0 },
+        ]
     }
 }

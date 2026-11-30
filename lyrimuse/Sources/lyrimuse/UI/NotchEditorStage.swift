@@ -84,6 +84,14 @@ struct NotchEditorStage: View {
     @State private var draggingSteady: Double?
     @State private var draggingExpanded: Double?
 
+    /// 悬停预设卡期间(`chrome.previewsPreset`)钉住的舞台卡片格高度和宽度读数,都是开始悬停那一刻按当前设置算的值:
+    /// 舞台高度跟着悬停的那套变,下面整页会随指针在卡片间移动上下跳;读数是调整条的,说的是设置值,不是悬停的那套。
+    @State private var heldCardAreaHeight: CGFloat?
+    @State private var heldWidthText: String?
+
+    /// 悬停预设时预览切过去 / 切回来的弹簧,同真窗口 hover 移开那一档(`NotchWindowRoot.cardAnimation`):不过冲。
+    private static let presetPreviewAnimation = Animation.spring(response: 0.38, dampingFraction: 0.9)
+
     // MARK: - 度量
 
     /// 舞台下半部留给宽度调整条的通道高度(胶囊约 30pt + 底距 12pt + 14pt 呼吸)。
@@ -124,9 +132,9 @@ struct NotchEditorStage: View {
     ///      一层 max 兜着,这里只是不制造一帧"展开 < 稳态"的落盘状态)。相等守卫一个都不能少:
     ///      `@Published` 等值赋值照样广播 objectWillChange,didSet 还会多写一次 UserDefaults。
     ///   ③ 只写设置:每个灵动岛实例自己订阅这一对宽度(`NotchLyricsWindowController` init),这里不碰它的 `.shared`。
-    /// 传 nil 的那个值原样保留(只归一,不改)。
-    static func commitWidths(steady: Double? = nil, expanded: Double? = nil) {
-        let settings = AppSettings.shared
+    /// 传 nil 的那个值原样保留(只归一,不改)。`target` 只有悬停预设造预览副本时传(`NotchStylePreset.previewLook`),不传写 `AppSettings.shared`。
+    static func commitWidths(steady: Double? = nil, expanded: Double? = nil, to target: AppSettings? = nil) {
+        let settings = target ?? AppSettings.shared
         let next = NotchWidthBounds.normalized(
             steady: steady ?? settings.notchContentWidth,
             expanded: expanded ?? settings.notchExpandedContentWidth)
@@ -152,7 +160,7 @@ struct NotchEditorStage: View {
     /// 的话,拖动时下面整页上下跳,「全部设置」抽屉里的那根滑杆还会从指针底下溜走。卡片在舞台里照样按实际行高画。
     /// 开着「多行歌词」时歌词那一格按列表和歌词行上限里高的那个留(行数是选出来的、不是滑杆,跟着变没关系),「下一句」预览不留。
     private var cardAreaHeight: CGFloat {
-        chrome.contentTopInset + max(NotchLyricRowMetrics.rowHeight, chrome.expandedLyricListHeight)
+        heldCardAreaHeight ?? chrome.contentTopInset + max(NotchLyricRowMetrics.rowHeight, chrome.expandedLyricListHeight)
             + chrome.expandedExtraHeightMax
     }
 
@@ -174,6 +182,9 @@ struct NotchEditorStage: View {
     private var baseWidth: Double { draggingSteady ?? settings.notchContentWidth }
     /// 用户设定的展开宽度(拖动中取临时值)。同上,真实值见 expandedCardWidth。
     private var expandedBaseWidth: Double { draggingExpanded ?? settings.notchExpandedContentWidth }
+    /// 卡片按哪对设定宽度画:平时同上两个;悬停预设卡时是那套套用之后的宽度(`chrome.settings`),调整条仍报设置值。
+    private var drawnBaseWidth: Double { draggingSteady ?? chrome.settings.notchContentWidth }
+    private var drawnExpandedBaseWidth: Double { draggingExpanded ?? chrome.settings.notchExpandedContentWidth }
 
     /// 设定值经"两只耳朵放得下按钮"的下限之后,卡片**真实**有多宽 —— 给**构造不出这个 View**
     /// 的调用点用(菜单栏快捷面板那根滑杆的读数)。
@@ -204,15 +215,13 @@ struct NotchEditorStage: View {
     /// 选了顶行时再过一遍顶行那套排法(`NotchPreviewChrome.topRowFit`):真实广告期间左耳给喇叭留位,卡片跟真窗口一样抬宽,
     /// 歌词段和卡片按同一份宽算(05 章决策 177)。
     private var steadyCardWidth: CGFloat {
-        let width = NotchLyricsWindowController.contentWidth(
-            baseWidth: CGFloat(baseWidth), notchWidth: chrome.notchWidth, contentTopInset: chrome.contentTopInset)
-        return chrome.topRowFit(steadyWidth: width)?.cardWidth ?? width
+        chrome.steadyWidth(base: CGFloat(drawnBaseWidth))
     }
 
     /// 展开态卡片此刻真实有多宽:`max(稳态真实宽, 展开设定)`,跟真窗口 `recomputeGeometry`
     /// 同一个公式(`NotchWidthBounds.expandedWidth`)。
     private var expandedCardWidth: CGFloat {
-        NotchWidthBounds.expandedWidth(steady: steadyCardWidth, expandedSetting: CGFloat(expandedBaseWidth))
+        NotchWidthBounds.expandedWidth(steady: steadyCardWidth, expandedSetting: CGFloat(drawnExpandedBaseWidth))
     }
 
     /// 两种形态的宽度推给替身 chrome。
@@ -272,6 +281,21 @@ struct NotchEditorStage: View {
             }
             openToolbarPopover(target)
         }
+        // 悬停预设卡:预览换读那套的不落盘副本,沿弹簧切过去;开始悬停前先按当前设置钉住舞台高度和宽度读数(见 heldCardAreaHeight)。
+        .onReceive(NotchPresetHoverPreview.shared.$look) { look in
+            if look == nil {
+                heldCardAreaHeight = nil
+                heldWidthText = nil
+            } else if heldCardAreaHeight == nil {
+                heldCardAreaHeight = cardAreaHeight
+                heldWidthText = widthValueText
+            }
+            withAnimation(reduceMotion ? nil : Self.presetPreviewAnimation) { chrome.setLook(look) }
+        }
+        .onChange(of: popover) { _, newValue in
+            if newValue != .preset { NotchPresetHoverPreview.shared.clear() }
+        }
+        .onDisappear { NotchPresetHoverPreview.shared.clear() }
     }
 
     // MARK: - 工具栏
@@ -1153,7 +1177,7 @@ struct NotchEditorStage: View {
                     }
                 })
             .frame(width: Self.widthBarSliderWidth)
-            StableReadout(text: widthValueText,
+            StableReadout(text: heldWidthText ?? widthValueText,
                           widest: String(format: L10n.t("%@–%@pt"), "\(Int(NotchWidthBounds.storageRange.upperBound))",
                                          "\(Int(NotchWidthBounds.storageRange.upperBound))"),
                           minWidth: 72)
@@ -1167,6 +1191,10 @@ struct NotchEditorStage: View {
         .background(Capsule().fill(Color.black.opacity(0.7)))
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.35), radius: 5, y: 1)
+        // 悬停预设卡时卡片画的是那套的宽度,调整条留在设置值上、淡下去:滑块跟着动会让人以为宽度已经改了(05 章决策 192)。
+        .opacity(chrome.previewsPreset ? 0.4 : 1)
+        .allowsHitTesting(!chrome.previewsPreset)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: chrome.previewsPreset)
     }
 
     /// "360pt" / "360–460pt" 这种带单位的读数:稳态宽 = 展开宽时只报一个数(展开不加宽),否则

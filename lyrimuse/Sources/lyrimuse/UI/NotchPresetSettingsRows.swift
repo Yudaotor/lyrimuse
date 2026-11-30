@@ -176,17 +176,24 @@ struct NotchPresetThumbnail: View {
 
 /// 一张预设卡:上面示意缩略图,下面名字。当前对得上的那张描强调色边框、名字加粗。`badge` 叠在缩略图右上角
 /// (「自定义」那张标「点一下能存」);`help` 不给就用名字。
+///
+/// `previewID` 给了的卡,指针停上去时编辑台的预览画成这一套(`NotchPresetHoverPreview`);「自定义」那张就是当前设置,不给。
+/// 点任何一张都先做它的事、再清掉悬停预览(05 章决策 192)。
 struct NotchPresetCard: View {
     let preset: NotchStylePreset
     let isCurrent: Bool
     var badge: String?
     var help: String?
+    var previewID: String?
     let action: () -> Void
 
     @State private var isHovering = false
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            action()
+            NotchPresetHoverPreview.shared.clear()
+        } label: {
             VStack(spacing: 5) {
                 NotchPresetThumbnail(preset: preset)
                     .frame(maxWidth: .infinity)
@@ -216,7 +223,14 @@ struct NotchPresetCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onHover { isHovering = $0 }
+        .onHover { inside in
+            isHovering = inside
+            if let previewID { NotchPresetHoverPreview.shared.hover(previewID, inside: inside) }
+        }
+        // 指针还停在卡上时卡片没了(删掉、浮层收起):照离开算,不让预览停在这一套上。
+        .onDisappear {
+            if isHovering, let previewID { NotchPresetHoverPreview.shared.hover(previewID, inside: false) }
+        }
         .help(help ?? preset.name)
         .accessibilityLabel(preset.name)
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
@@ -243,7 +257,7 @@ struct NotchPresetSettingsRows: View {
             LazyVGrid(columns: NotchPresetGalleryMetrics.columns, spacing: NotchPresetGalleryMetrics.rowSpacing) {
                 ForEach(NotchStylePreset.builtInPresets) { preset in
                     NotchPresetCard(preset: preset, isCurrent: preset.matches(current, rules: rules),
-                                    help: NotchStylePreset.builtInHelp(preset.id)) {
+                                    help: NotchStylePreset.builtInHelp(preset.id), previewID: preset.id) {
                         preset.applyKeepingUnsaved(to: settings)
                     }
                 }
@@ -271,10 +285,20 @@ struct NotchPresetSettingsRows: View {
                     apply: { preset in preset.applyKeepingUnsaved(to: settings) },
                     restore: { _ in UnsavedNotchPresetSnapshot.restore(settings) }
                 ) { preset, isCurrent, badge, help, action in
-                    NotchPresetCard(preset: preset, isCurrent: isCurrent, badge: badge, help: help, action: action)
+                    NotchPresetCard(preset: preset, isCurrent: isCurrent, badge: badge, help: help,
+                                    previewID: Self.previewID(preset, restorable: restorable, saved: settings.customNotchPresets),
+                                    action: action)
                 }
             }
         }
+        // 浮层收起、抽屉合上:悬停预览跟着清掉。
+        .onDisappear { NotchPresetHoverPreview.shared.clear() }
+    }
+
+    /// 「我的预设」那段里一张卡悬停时预览哪套:「之前的自定义」、自存的各用各的,「自定义」那张就是当前设置、不预览。
+    private static func previewID(_ preset: NotchStylePreset, restorable: NotchStylePreset?, saved: [NotchStylePreset]) -> String? {
+        if preset.id == restorable?.id { return NotchPresetHoverPreview.restoreID }
+        return saved.contains { $0.id == preset.id } ? preset.id : nil
     }
 }
 

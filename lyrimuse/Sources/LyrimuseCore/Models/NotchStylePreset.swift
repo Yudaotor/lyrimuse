@@ -296,6 +296,14 @@ extension NotchStylePreset {
         return (next == current ? nil : next, remember)
     }
 
+    /// 点这一套之后会怎样:预设管的键写不写(当前已经对得上这套时一个都不写)、宽度按 `widthPlan` 改成多少、压窄前的宽度记什么。
+    /// App 的套用(`apply(to:)`)和编辑台悬停预览按同一份结果做,预览画出来的就是点下去的样子(05 章决策 192)。
+    public func applyOutcome(current: NotchStylePreset, widths: NotchUnsavedPresetDraft.Widths,
+                             remembered: NotchNarrowedWidths?, rules: EarRules) -> NotchPresetOutcome {
+        let plan = widthPlan(current: widths, remembered: remembered)
+        return NotchPresetOutcome(writesKeys: !matches(current, rules: rules), widths: plan.widths, remember: plan.remember)
+    }
+
     /// 示意卡里出厂宽度那张灵动岛画多宽(pt)。
     public static let thumbnailFactoryCardWidth: Double = 78
 
@@ -305,6 +313,31 @@ extension NotchStylePreset {
     public func thumbnailCardWidth(tileWidth: Double, minCard: Double, factorySteady: Double, factoryExpanded: Double) -> Double {
         let steady = appliedWidths(steady: factorySteady, expanded: factoryExpanded)?.steady ?? factorySteady
         return min(tileWidth - 8, max(minCard, Self.thumbnailFactoryCardWidth * steady / factorySteady))
+    }
+}
+
+// MARK: - 点下去会怎样
+
+/// 套用一套预设(或套回「之前的自定义」)的结果,见 `NotchStylePreset.applyOutcome`。
+public struct NotchPresetOutcome: Equatable, Sendable {
+    /// 预设管的键要不要整套写。
+    public var writesKeys: Bool
+    /// 宽度改成多少;nil = 不动。
+    public var widths: NotchUnsavedPresetDraft.Widths?
+    /// 压窄前的宽度记什么(真套用落盘,悬停预览不记)。
+    public var remember: NotchNarrowedWidths?
+
+    public init(writesKeys: Bool, widths: NotchUnsavedPresetDraft.Widths?, remember: NotchNarrowedWidths?) {
+        self.writesKeys = writesKeys
+        self.widths = widths
+        self.remember = remember
+    }
+
+    /// 套完之后的宽度:改了取改成的值,没改取当前值,再按「展开 ≥ 稳态」归一(同 App 唯一的落盘路径 `commitWidths`)。
+    public func resultingWidths(current: NotchUnsavedPresetDraft.Widths) -> NotchUnsavedPresetDraft.Widths {
+        let next = widths ?? current
+        let normalized = NotchWidthBounds.normalized(steady: next.steady, expanded: next.expanded)
+        return NotchUnsavedPresetDraft.Widths(steady: normalized.steady, expanded: normalized.expanded)
     }
 }
 
@@ -504,6 +537,14 @@ public struct NotchUnsavedPresetDraft: Equatable, Sendable {
     public func widthsToRestore(current: Widths) -> Widths? {
         guard let widthsBefore, let widthsRaised, widthsRaised == current else { return nil }
         return widthsBefore
+    }
+
+    /// 套回这份草稿会怎样:先当没有压窄记录、按草稿那套套用,宽度再按 `widthsToRestore` 回到套用前(App
+    /// `UnsavedNotchPresetSnapshot.restore` 和悬停预览「之前的自定义」那张卡都按它做)。
+    public func restoreOutcome(current: NotchStylePreset, widths: Widths, rules: NotchStylePreset.EarRules) -> NotchPresetOutcome {
+        var outcome = preset.applyOutcome(current: current, widths: widths, remembered: nil, rules: rules)
+        if let back = widthsToRestore(current: widths) { outcome.widths = back }
+        return outcome
     }
 }
 

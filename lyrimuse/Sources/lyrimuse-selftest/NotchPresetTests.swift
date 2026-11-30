@@ -463,12 +463,108 @@ func runNotchPresetTests() {
                     "迁移: 带旧内置 id 的存档不会被当成内置")
     }
 
+    // ---- 悬停预览:画的是点下去之后的样子(05 章决策 192) ----
+    do {
+        typealias W = NotchUnsavedPresetDraft.Widths
+        // 作者这台:完整、480 / 582。悬停四套各看一项跟「完整」不一样的值和套用后的宽度。
+        let current = preset("builtin-full")
+        let now = W(steady: 480, expanded: 582)
+        func look(_ id: String, widths: W = now, remembered: NotchNarrowedWidths? = nil) -> (NotchStylePreset, W) {
+            let p = preset(id)
+            let outcome = p.applyOutcome(current: current, widths: widths, remembered: remembered, rules: rules)
+            return (outcome.writesKeys ? p : current, outcome.resultingWidths(current: widths))
+        }
+        expectEqual(look("builtin-default").0.leftEar, "artwork", "悬停预览: 默认左耳是封面(完整是歌名)")
+        expectEqual(look("builtin-default").1, now, "悬停预览: 默认不碰宽度,画当前宽度")
+        expectEqual(look("builtin-minimal").0.cardStyle, "solidBlack", "悬停预览: 极简纯黑")
+        expectEqual(look("builtin-minimal").1, W(steady: 200, expanded: 400), "悬停预览: 极简画压窄后的 200 / 400")
+        expectEqual(look("builtin-flush").0.lyricsLocation(rules), .ears, "悬停预览: 贴顶歌词在两耳")
+        expectEqual(look("builtin-flush").1, now, "悬停预览: 480 / 582 已够贴顶,宽度不动")
+        expectEqual(look("builtin-flush", widths: W(steady: 300, expanded: 500)).1, W(steady: 480, expanded: 560),
+                    "悬停预览: 窄的时候贴顶画抬宽后的 480 / 560")
+        let fullOutcome = current.applyOutcome(current: current, widths: now, remembered: nil, rules: rules)
+        expectEqual(fullOutcome.writesKeys, false, "悬停预览: 当前就是完整时一个键都不写,画的就是当前设置")
+        expectEqual(look("builtin-full").0.progressLineStyle, .bottom, "悬停预览: 完整底边进度线")
+        // 极简压过的宽度:悬停完整画回压之前的宽度,跟点下去一样。
+        let record = NotchNarrowedWidths(before: now, narrowed: W(steady: 200, expanded: 400))
+        expectEqual(look("builtin-full", widths: W(steady: 200, expanded: 400), remembered: record).1, now,
+                    "悬停预览: 极简压窄过、没手调,悬停完整画回压之前的 480 / 582")
+        expectEqual(fullOutcome.resultingWidths(current: W(steady: 500, expanded: 300)), W(steady: 500, expanded: 500),
+                    "悬停预览: 宽度按「展开 ≥ 稳态」归一,同落盘")
+        // 「之前的自定义」:先当没有压窄记录套用,宽度仍是那次改成的值才回到套用前。
+        var custom = NotchStylePreset.factoryDefault
+        custom.cardStyle = "darkGradient"
+        let draft = NotchUnsavedPresetDraft.remembering(custom, widthsBefore: W(steady: 300, expanded: 500),
+                                                        widthsAfter: W(steady: 480, expanded: 560))
+        let back = draft.restoreOutcome(current: preset("builtin-flush"), widths: W(steady: 480, expanded: 560), rules: rules)
+        expectEqual([back.writesKeys ? "keys" : "-", "\(back.widths.map { "\(Int($0.steady))/\(Int($0.expanded))" } ?? "nil")",
+                     back.remember == nil ? "clear" : "keep"], ["keys", "300/500", "clear"],
+                    "悬停预览: 之前的自定义写回那套、宽度回到套用前、清掉压窄记录")
+        expectEqual(draft.restoreOutcome(current: preset("builtin-flush"), widths: W(steady: 520, expanded: 560), rules: rules).widths == nil,
+                    true, "悬停预览: 手调过宽度后之前的自定义不碰宽度")
+    }
+
+    // ---- 悬停预览的时机:进卡等一下再切,离开立刻恢复,挨张看不再等 ----
+    do {
+        var t = NotchPresetHoverTiming()
+        expectEqual(t.enter("a", at: 10), .wait("a", after: NotchPresetHoverTiming.enterDelay), "时机: 进第一张先等")
+        expectEqual(t.shown == nil, true, "时机: 等的时候预览还是当前设置")
+        expectEqual(t.fire("a"), true, "时机: 等够了切过去")
+        expectEqual(t.shown, "a", "时机: 切到 a")
+        expectEqual(t.enter("a", at: 10.3), .none, "时机: 同一张再进不重切")
+        expectEqual(t.leave("a", at: 11), true, "时机: 离开立刻恢复")
+        expectEqual(t.shown == nil, true, "时机: 恢复成当前设置")
+        expectEqual(t.enter("b", at: 11.2), .show("b"), "时机: 刚离开一张、马上进下一张直接切")
+        _ = t.leave("b", at: 12)
+        expectEqual(t.enter("c", at: 12 + NotchPresetHoverTiming.warmWindow + 0.01),
+                    .wait("c", after: NotchPresetHoverTiming.enterDelay), "时机: 离开久了再进又要等")
+        expectEqual(t.leave("c", at: 12.6), false, "时机: 还在等就离开,预览本来没变")
+        expectEqual(t.fire("c"), false, "时机: 划过去的那张等够了也不切")
+        _ = t.enter("d", at: 20)
+        _ = t.enter("e", at: 20.05)
+        expectEqual([t.fire("d"), t.fire("e")], [false, true], "时机: 只认最后进的那张")
+        expectEqual(t.clear(), true, "时机: 点了 / 浮层关了清掉,预览恢复")
+        expectEqual(t.enter("f", at: 20.1), .wait("f", after: NotchPresetHoverTiming.enterDelay), "时机: 清掉之后重新等")
+        expectEqual(t.clear(), false, "时机: 还没切过去时清掉,预览本来没变")
+        t.show("g")
+        expectEqual(t.shown, "g", "时机: 深链直接切")
+        expectEqual(t.fire("f"), false, "时机: 清掉之前在等的那张不会再切")
+        _ = t.leave("g", at: 30)
+        _ = t.clear()
+        expectEqual(t.enter("h", at: 30.1), .wait("h", after: NotchPresetHoverTiming.enterDelay),
+                    "时机: 刚离开一张就清掉(浮层关了又开),下一张照样要等")
+    }
+
+    // ---- 悬停预览只写副本:偏好原样 ----
+    do {
+        if let standard = InMemoryUserDefaults.make() {
+            standard.set(480.0, forKey: "np:notchContentWidth")
+            standard.set(582.0, forKey: "np:notchExpandedContentWidth")
+            standard.set("coverArt", forKey: "np:notchCardStyle")
+            standard.set("title", forKey: "np:notchLeftEar")
+            let before = standard.dictionaryRepresentation() as NSDictionary
+            if let copy = InMemoryUserDefaults.copying(standard) {
+                expectEqual(copy.string(forKey: "np:notchLeftEar"), "title", "副本: 起步跟偏好一样")
+                for (key, value) in fields(preset("builtin-minimal")) { copy.set(value, forKey: "np:" + key) }
+                copy.set(200.0, forKey: "np:notchContentWidth")
+                copy.set(400.0, forKey: "np:notchExpandedContentWidth")
+                copy.removeObject(forKey: "np:notchCardStyle")
+                expectEqual(copy.double(forKey: "np:notchContentWidth"), 200, "副本: 写进副本的宽度读得回")
+            } else {
+                expectEqual(false, true, "副本: 造得出来")
+            }
+            expectEqual(standard.dictionaryRepresentation() as NSDictionary == before, true, "副本: 写副本、删副本里的键,偏好一个字没动")
+        }
+    }
+
     // ---- 跟 App 的接线(扫源码) ----
     let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func app(_ rel: String) -> String { (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/" + rel), encoding: .utf8)) ?? "" }
     let settings = app("Settings/AppSettings.swift")
     let presetApp = app("Settings/NotchStylePreset+App.swift")
-    expectEqual(settings.isEmpty || presetApp.isEmpty, false, "接线: 读到了 AppSettings 和预设的 App 侧")
+    let coreSource = (try? String(contentsOf: sources.appendingPathComponent("LyrimuseCore/Models/NotchStylePreset.swift"),
+                                  encoding: .utf8)) ?? ""
+    expectEqual(settings.isEmpty || presetApp.isEmpty || coreSource.isEmpty, false, "接线: 读到了 AppSettings 和预设的 App 侧、Core 侧")
 
     // 预设覆盖闸:每个 `defaultNotch*` 常量要么是预设里的一项(左边是预设字段),要么在下面写明不进的名单里。
     // 新加灵动岛设置时逼着想一下进不进预设。
@@ -575,10 +671,11 @@ func runNotchPresetTests() {
     // 套用:已经对得上这一套就一个键都不写(「同上」不会被写成显式值);对不上才逐项判等再写、清两耳 / 不显示的记忆;
     // 宽度两种情况都按建议值抬或压、走编辑台唯一的落盘路径。
     let applyBody = sourceBody("func apply(to s: AppSettings) {", in: presetApp)
+    let commitBody = sourceBody("fileprivate func commit(_ outcome: NotchPresetOutcome, to s: AppSettings) {", in: presetApp)
     let writeBody = sourceBody("private func writeKeys(to s: AppSettings) {", in: presetApp)
-    expectEqual(sourceHas(applyBody, "if !matches(NotchStylePreset.current(s), rules: NotchStylePreset.earRules) { writeKeys(to: s) }")
-                && sourceHas(applyBody, "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
-                && sourceHas(applyBody, "let plan = widthPlan(current: UnsavedNotchPresetSnapshot.widths(s), remembered: NotchWidthsBeforeNarrowing.load())\n NotchWidthsBeforeNarrowing.save(plan.remember)\n if let widths = plan.widths {")
+    expectEqual(sourceHas(applyBody, "commit(applyOutcome(current: NotchStylePreset.current(s), widths: UnsavedNotchPresetSnapshot.widths(s),\n remembered: NotchWidthsBeforeNarrowing.load(), rules: NotchStylePreset.earRules), to: s)")
+                && sourceHas(commitBody, "if outcome.writesKeys { writeKeys(to: s) }\n NotchWidthsBeforeNarrowing.save(outcome.remember)\n if let widths = outcome.widths {\n NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
+                && sourceHas(coreSource, "return NotchPresetOutcome(writesKeys: !matches(current, rules: rules), widths: plan.widths, remember: plan.remember)")
                 && !applyBody.contains("set(\\.notch"), true, "套用: 对得上这一套时一个键都不写,宽度照样按建议值改")
     expectEqual(sourceHas(writeBody, "if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }")
                 && sourceHas(writeBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
@@ -593,9 +690,9 @@ func runNotchPresetTests() {
                 && sourceHas(keepBody, "let widthsBefore = UnsavedNotchPresetSnapshot.widths(s)"), true,
                 "之前的自定义: 套用前记下宽度、套用后连同抬上去的宽度一起存")
     let restoreBody = sourceBody("static func restore(_ s: AppSettings) {", in: presetApp)
-    expectEqual(sourceHas(restoreBody, "NotchWidthsBeforeNarrowing.save(nil)\n let widthsNow = widths(s)\n draft.preset.apply(to: s)")
-                && sourceHas(restoreBody, "if let back = draft.widthsToRestore(current: widthsNow) {\n NotchEditorStage.commitWidths(steady: back.steady, expanded: back.expanded)"),
-                true, "之前的自定义: 先清掉压窄前的宽度,恢复时宽度仍是改成的值才写回")
+    expectEqual(sourceHas(restoreBody, "draft.preset.commit(draft.restoreOutcome(current: NotchStylePreset.current(s), widths: widths(s),")
+                && sourceHas(coreSource, "var outcome = preset.applyOutcome(current: current, widths: widths, remembered: nil, rules: rules)\n if let back = widthsToRestore(current: widths) { outcome.widths = back }"),
+                true, "之前的自定义: 当没有压窄记录那样套用(记录随之清掉),恢复时宽度仍是改成的值才写回")
     // 套用的入口都先留「之前的自定义」:浮层 / 抽屉、面板下拉、深链。
     let rows = app("UI/NotchPresetSettingsRows.swift")
     let panel = app("MenuBar/MenuBarPanelQuickSettings.swift")
@@ -608,6 +705,49 @@ func runNotchPresetTests() {
                 && sourceHas(debug, "} else if restore, UnsavedNotchPresetSnapshot.restorable(settings) != nil {\n UnsavedNotchPresetSnapshot.restore(settings)")
                 && !rows.contains("snapshot.apply(to: settings)") && !debug.contains("snapshot.apply(to: settings)"), true,
                 "之前的自定义: 卡片和深链都走带宽度的恢复")
+    // 悬停预览的接线:卡片报进出、点了清掉,浮层收起清掉;预览 chrome、NotchPlayback、多行歌词读换得掉的那份设置;
+    // 造副本不写偏好(05 章决策 192)。
+    let hoverSrc = app("UI/NotchPresetHoverPreview.swift")
+    let chromeSrc = app("UI/NotchPreviewChrome.swift")
+    let playbackSrc = app("UI/NotchPlayback.swift")
+    let listSrc = app("UI/NotchExpandedLyricList.swift")
+    let stageSrc = app("UI/NotchEditorStage.swift")
+    let previewBody = sourceBody("fileprivate func previewLook(_ s: AppSettings, outcome: NotchPresetOutcome) -> AppSettings? {", in: presetApp)
+    expectEqual([sourceHas(previewBody, "guard let copy = s.previewCopy() else { return nil }\n if outcome.writesKeys { writeKeys(to: copy) }"),
+                 sourceHas(previewBody, "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded, to: copy)"),
+                 !previewBody.contains("NotchWidthsBeforeNarrowing.save") && !previewBody.contains("writeKeys(to: s)"),
+                 sourceHas(settings, "InMemoryUserDefaults.copying(defaults).map { AppSettings(defaults: $0) }"),
+                 sourceHas(settings, "if defaults === UserDefaults.standard { ConfigPortability.pruneObsoleteDefaults() }"),
+                 !hoverSrc.contains("UserDefaults") && !hoverSrc.contains("commitWidths") && !hoverSrc.contains("applyKeepingUnsaved")],
+                Array(repeating: true, count: 6), "悬停预览: 只写不落盘的副本,不记压窄、不写偏好、不套用")
+    expectEqual([sourceHas(rows, "Button {\n action()\n NotchPresetHoverPreview.shared.clear()\n } label: {"),
+                 sourceHas(rows, "if let previewID { NotchPresetHoverPreview.shared.hover(previewID, inside: inside) }"),
+                 sourceHas(rows, "help: NotchStylePreset.builtInHelp(preset.id), previewID: preset.id) {"),
+                 sourceHas(rows, "if preset.id == restorable?.id { return NotchPresetHoverPreview.restoreID }"),
+                 sourceHas(rows, ".onDisappear { NotchPresetHoverPreview.shared.clear() }"),
+                 sourceHas(stageSrc, "if newValue != .preset { NotchPresetHoverPreview.shared.clear() }")],
+                Array(repeating: true, count: 6), "悬停预览: 四套内置、我的预设、之前的自定义都能预览;点卡片、浮层收起都清掉")
+    expectEqual([sourceCount(chromeSrc, "AppSettings.shared.notch"), sourceCount(chromeSrc, "AppSettings.shared.$")], [0, 2],
+                "悬停预览: 预览 chrome 读设置一律经 `settings`(只有跟屏幕的两条订阅读 AppSettings.shared)")
+    expectEqual([sourceHas(chromeSrc, "let next = look ?? AppSettings.shared\n guard next !== settings else { return }"),
+                 sourceHas(chromeSrc, "settings = next\n observe(next)\n settingsSubject.send(next)"),
+                 !sourceBody("private func bindPlayback() {", in: playbackSrc).contains("AppSettings"),
+                 sourceHas(playbackSrc, "settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }"),
+                 !playbackSrc.contains("AppSettings.shared.$"),
+                 sourceHas(listSrc, "settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }"),
+                 !listSrc.contains("AppSettings.shared.$"),
+                 sourceHas(app("UI/NotchLyricsView.swift"), "NotchPlayback(gate: controller.feedGate, settings: controller.lookSettingsChanges)"),
+                 sourceHas(app("UI/NotchLyricsView.swift"), "NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)"),
+                 sourceHas(app("UI/NotchCornerLive.swift"), "NotchOutline.cornerProfile(collapsedSetting: cornerOverride?.collapsed ?? live.collapsed,"),
+                 sourceHas(app("UI/NotchChromeSource.swift"), "notchOffset: cardOffset, cornerOverride: cornerOverride)")],
+                Array(repeating: true, count: 11), "悬停预览: 换一份设置时卡片各块(chrome、NotchPlayback、多行歌词、圆角)一起换,清掉回到当前设置")
+    expectEqual([sourceHas(stageSrc, "private var steadyCardWidth: CGFloat {\n chrome.steadyWidth(base: CGFloat(drawnBaseWidth))"),
+                 sourceHas(stageSrc, "expandedSetting: CGFloat(drawnExpandedBaseWidth))"),
+                 sourceHas(stageSrc, "lower: baseWidth, upper: expandedBaseWidth,"),
+                 sourceHas(stageSrc, "StableReadout(text: heldWidthText ?? widthValueText,"),
+                 sourceHas(stageSrc, ".opacity(chrome.previewsPreset ? 0.4 : 1)\n .allowsHitTesting(!chrome.previewsPreset)"),
+                 sourceHas(stageSrc, "withAnimation(reduceMotion ? nil : Self.presetPreviewAnimation) { chrome.setLook(look) }")],
+                Array(repeating: true, count: 6), "悬停预览: 卡片按套用后的宽度画,调整条留在设置值上淡下去,沿弹簧切换")
     // 「我的…」(悬浮歌词主题共用):命名框开着时套了别的预设就收起,存新的、用当前覆盖都只在对不上任何一套时做。
     let library = app("UI/PresetLibrarySection.swift")
     expectEqual([sourceHas(library, ".onChange(of: isUnsaved) { _, unsaved in\n if !unsaved, editing == .naming { editing = .none }"),

@@ -286,23 +286,30 @@ final class NotchPlayback: ObservableObject {
     @Published private(set) var playbackModeAllowsRepeatAll = false
     /// 头部快捷操作那颗「喜欢」读的状态(`PlaybackCoordinator.isFavorited`);nil = 这个播放器没有「喜欢」,那颗键不画。
     @Published private(set) var isFavorited: Bool?
-    private var subs: [AnyCancellable] = []
+    /// 只读播放状态的那几条,建一次。
+    private var playbackSubs: [AnyCancellable] = []
+    /// 读设置的那几条:按 `bindSettings` 给的那份设置建,换一份就整组重建(编辑台悬停预设时预览换读一份不落盘的副本,
+    /// 见 05 章决策 192)。真窗口只建一次,读 `AppSettings.shared`。
+    private var settingsSubs: [AnyCancellable] = []
+    private var gateSub: AnyCancellable?
+    private var settingsSource: AnyCancellable?
     /// 窗口摆没摆出来(`SurfaceFeedGate`):收起时换句才变的那几项(`gated`)不发,摆出来之前补发。编辑台预览没有闸,一直发。
     private let live = CurrentValueSubject<Bool, Never>(true)
 
-    init(gate: SurfaceFeedGate? = nil) {
-        if let gate { subs.append(gate.$isLive.sink { [live] in live.send($0) }) }
+    /// `settings` 不给 = 读 `AppSettings.shared`;给了就跟着它发的那份设置走(编辑台预览,`NotchChromeSource.lookSettingsChanges`)。
+    init(gate: SurfaceFeedGate? = nil, settings: AnyPublisher<AppSettings, Never>? = nil) {
+        if let gate { gateSub = gate.$isLive.sink { [live] in live.send($0) } }
+        bindPlayback()
+        if let settings {
+            settingsSource = settings.sink { [weak self] in self?.bindSettings($0) }
+        } else {
+            bindSettings(AppSettings.shared)
+        }
+    }
+
+    private func bindPlayback() {
         let p = PlaybackCoordinator.shared
-        let s = AppSettings.shared
-        // 主行 / 副行认的当前句:够格的间奏里当作没有(`LyricSecondaryLine.currentLine(_:inMarkedInterlude:)`)。
-        // 均衡器条子的 `currentLine` 不走这里。
-        let shownCurrentLine = p.$notchLyrics.map(\.line)
-            .combineLatest(p.$rawGapWindow.combineLatest(p.$lyricsGapMarkers)
-                .map { raw, markers in raw?.isMarked(in: markers) ?? false })
-            .map { LyricSecondaryLine.currentLine($0, inMarkedInterlude: $1) }
-        // 副行这首实际用的那一档:主行取句、副行文字、展开区「下一句」都认它。
-        let shown = p.shownSecondaryLinePublisher(setting: s.$notchSecondaryLine, fallback: s.$notchSecondaryFallback)
-        subs += [
+        playbackSubs = [
             p.$title.removeDuplicates().sink { [weak self] in self?.title = $0 },
             p.$displayTitle.removeDuplicates().sink { [weak self] in self?.displayTitle = $0 },
             p.$artist.removeDuplicates().sink { [weak self] in self?.artist = $0 },
@@ -315,6 +322,68 @@ final class NotchPlayback: ObservableObject {
             // 当前句、要显示的那一句、下一句都取灵动岛自己那一份(按这一面的宽度断句,见
             // LocalPlaybackSource.notchLyrics),别混用逐行的 currentLine / compactLine / nextLine*。
             p.$notchLyrics.map(\.line).gated(by: live, assign: \.currentLine, on: self),
+            Publishers.CombineLatest(p.$playbackMode, p.$playbackModeOptions)
+                .map { mode, options in options.contains(.shuffle) && options.canRepeat ? mode : nil }
+                .removeDuplicates()
+                .sink { [weak self] in self?.fullPlaybackMode = $0 },
+            p.$playbackModeOptions.map { $0.contains(.repeatOne) }.removeDuplicates()
+                .sink { [weak self] in self?.playbackModeAllowsRepeatOne = $0 },
+            p.$playbackModeOptions.map { $0.contains(.repeatAll) }.removeDuplicates()
+                .sink { [weak self] in self?.playbackModeAllowsRepeatAll = $0 },
+            p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 },
+            p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
+            p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
+            p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
+            p.$currentTrackPlainLyrics.map { !$0.isEmpty }.removeDuplicates()
+                .sink { [weak self] in self?.hasPlainLyrics = $0 },
+            p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
+            p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
+            p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
+            YouTubeMusicAdSkipCenter.shared.$adSkipAvailable.removeDuplicates().sink { [weak self] in self?.adSkipAvailable = $0 },
+            YouTubeMusicAdSkipCenter.shared.$skipInFlight.removeDuplicates().sink { [weak self] in self?.skipAdInFlight = $0 },
+            p.$isRadioTalkBreak.removeDuplicates().sink { [weak self] in self?.isRadioTalkBreak = $0 },
+            p.$radioStationName.removeDuplicates().sink { [weak self] in self?.radioStationName = $0 },
+            p.$radioStationImage.removeDuplicates(by: { $0 === $1 })
+                .sink { [weak self] in self?.radioStationImage = $0 },
+            p.$rawGapWindow.gated(by: live, assign: \.rawGapWindow, on: self),
+            p.$notchLyrics.map(\.compactPlaceholder).gated(by: live, assign: \.compactShowsPlaceholder, on: self),
+            p.$currentAdSlot.removeDuplicates().sink { [weak self] in self?.currentAdSlot = $0 },
+            p.$adCountdown.removeDuplicates().sink { [weak self] in self?.adCountdown = $0 },
+            p.$currentLineFillSettled.gated(by: live, assign: \.currentLineFillSettled, on: self),
+            p.$artworkImage.removeDuplicates(by: { $0 === $1 })
+                .sink { [weak self] in self?.artworkImage = $0 },
+            p.$highResArtworkImage.removeDuplicates(by: { $0 === $1 })
+                .sink { [weak self] in self?.highResArtworkImage = $0 },
+            p.$blurredArtworkImage.removeDuplicates(by: { $0 === $1 })
+                .sink { [weak self] in self?.blurredArtworkImage = $0 },
+            p.$notchBackdropTone.map { $0?.overlayOpacity ?? LocalPlaybackSource.notchCoverArtOverlayOpacity }
+                .removeDuplicates()
+                .sink { [weak self] in self?.backdropOverlayOpacity = $0 },
+            // 锚点本身低频(见类型注释),不去重(ProgressAnchor 非 Equatable,每次重锚
+            // 也确实都是新值)。
+            p.$anchor.sink { [weak self] in self?.anchor = $0 },
+            p.$pausedPositionMs.removeDuplicates().sink { [weak self] in self?.pausedPositionMs = $0 },
+            p.$currentDurationMs.removeDuplicates().sink { [weak self] in self?.currentDurationMs = $0 },
+            Publishers.CombineLatest(p.$highResArtworkImage, p.$artworkImage)
+                .map { highRes, system in highRes ?? system }
+                .removeDuplicates(by: { $0 === $1 })
+                .sink { [weak self] in self?.refreshVividAccent($0) },
+            p.$trackLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.trackLyricsOffsetMs = $0 },
+            p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 },
+        ]
+    }
+
+    private func bindSettings(_ s: AppSettings) {
+        let p = PlaybackCoordinator.shared
+        // 主行 / 副行认的当前句:够格的间奏里当作没有(`LyricSecondaryLine.currentLine(_:inMarkedInterlude:)`)。
+        // 均衡器条子的 `currentLine` 不走这里。
+        let shownCurrentLine = p.$notchLyrics.map(\.line)
+            .combineLatest(p.$rawGapWindow.combineLatest(p.$lyricsGapMarkers)
+                .map { raw, markers in raw?.isMarked(in: markers) ?? false })
+            .map { LyricSecondaryLine.currentLine($0, inMarkedInterlude: $1) }
+        // 副行这首实际用的那一档:主行取句、副行文字、展开区「下一句」都认它。
+        let shown = p.shownSecondaryLinePublisher(setting: s.$notchSecondaryLine, fallback: s.$notchSecondaryFallback)
+        settingsSubs = [
             // 主行画哪一句(见 displayLine 的注释):副行关着取 compactLine(唱完就切),副行开着取
             // currentLine(跟悬浮歌词同一套语义)。「卡拉OK效果」关着时再把**要画的那一行**压成整行
             // (`SyncedLyricLine.lineLevel`):歌词行的逐字填色按 `displayLine?.words` 走,
@@ -359,48 +428,6 @@ final class NotchPlayback: ObservableObject {
                     NotchEarLyricLines.currentOnLeft(lyrics, secondary: secondary, showsCurrentLine: current != nil)
                 }
                 .gated(by: live, assign: \.earLyricsCurrentOnLeft, on: self),
-            Publishers.CombineLatest(p.$playbackMode, p.$playbackModeOptions)
-                .map { mode, options in options.contains(.shuffle) && options.canRepeat ? mode : nil }
-                .removeDuplicates()
-                .sink { [weak self] in self?.fullPlaybackMode = $0 },
-            p.$playbackModeOptions.map { $0.contains(.repeatOne) }.removeDuplicates()
-                .sink { [weak self] in self?.playbackModeAllowsRepeatOne = $0 },
-            p.$playbackModeOptions.map { $0.contains(.repeatAll) }.removeDuplicates()
-                .sink { [weak self] in self?.playbackModeAllowsRepeatAll = $0 },
-            p.$isFavorited.removeDuplicates().sink { [weak self] in self?.isFavorited = $0 },
-            p.$hasLyricsContent.removeDuplicates().sink { [weak self] in self?.hasLyricsContent = $0 },
-            p.$isCurrentTrackInstrumental.removeDuplicates().sink { [weak self] in self?.isCurrentTrackInstrumental = $0 },
-            p.$currentTrackHasNoLyrics.removeDuplicates().sink { [weak self] in self?.currentTrackHasNoLyrics = $0 },
-            p.$currentTrackPlainLyrics.map { !$0.isEmpty }.removeDuplicates()
-                .sink { [weak self] in self?.hasPlainLyrics = $0 },
-            p.$engineNetworkDown.removeDuplicates().sink { [weak self] in self?.engineNetworkDown = $0 },
-            p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
-            p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
-            YouTubeMusicAdSkipCenter.shared.$adSkipAvailable.removeDuplicates().sink { [weak self] in self?.adSkipAvailable = $0 },
-            YouTubeMusicAdSkipCenter.shared.$skipInFlight.removeDuplicates().sink { [weak self] in self?.skipAdInFlight = $0 },
-            p.$isRadioTalkBreak.removeDuplicates().sink { [weak self] in self?.isRadioTalkBreak = $0 },
-            p.$radioStationName.removeDuplicates().sink { [weak self] in self?.radioStationName = $0 },
-            p.$radioStationImage.removeDuplicates(by: { $0 === $1 })
-                .sink { [weak self] in self?.radioStationImage = $0 },
-            p.$rawGapWindow.gated(by: live, assign: \.rawGapWindow, on: self),
-            p.$notchLyrics.map(\.compactPlaceholder).gated(by: live, assign: \.compactShowsPlaceholder, on: self),
-            p.$currentAdSlot.removeDuplicates().sink { [weak self] in self?.currentAdSlot = $0 },
-            p.$adCountdown.removeDuplicates().sink { [weak self] in self?.adCountdown = $0 },
-            p.$currentLineFillSettled.gated(by: live, assign: \.currentLineFillSettled, on: self),
-            p.$artworkImage.removeDuplicates(by: { $0 === $1 })
-                .sink { [weak self] in self?.artworkImage = $0 },
-            p.$highResArtworkImage.removeDuplicates(by: { $0 === $1 })
-                .sink { [weak self] in self?.highResArtworkImage = $0 },
-            p.$blurredArtworkImage.removeDuplicates(by: { $0 === $1 })
-                .sink { [weak self] in self?.blurredArtworkImage = $0 },
-            p.$notchBackdropTone.map { $0?.overlayOpacity ?? LocalPlaybackSource.notchCoverArtOverlayOpacity }
-                .removeDuplicates()
-                .sink { [weak self] in self?.backdropOverlayOpacity = $0 },
-            // 锚点本身低频(见类型注释),不去重(ProgressAnchor 非 Equatable,每次重锚
-            // 也确实都是新值)。
-            p.$anchor.sink { [weak self] in self?.anchor = $0 },
-            p.$pausedPositionMs.removeDuplicates().sink { [weak self] in self?.pausedPositionMs = $0 },
-            p.$currentDurationMs.removeDuplicates().sink { [weak self] in self?.currentDurationMs = $0 },
             // 第二个输入是灵动岛自己的 `notchCardStyle`,不是悬浮歌词那边的 `followsCoverArt`,理由见 accent 的注释。
             Publishers.CombineLatest(p.$notchAccentColor, s.$notchCardStyle)
                 .map { accent, style in style == .coverArt ? (accent ?? .white) : .white }
@@ -415,10 +442,6 @@ final class NotchPlayback: ObservableObject {
             s.$notchLeftEar.removeDuplicates().sink { [weak self] in self?.leftEar = $0 },
             s.$notchRightEar.removeDuplicates().sink { [weak self] in self?.rightEar = $0 },
             s.$notchEarLyricsAlignment.removeDuplicates().sink { [weak self] in self?.earLyricsAlignment = $0 },
-            Publishers.CombineLatest(p.$highResArtworkImage, p.$artworkImage)
-                .map { highRes, system in highRes ?? system }
-                .removeDuplicates(by: { $0 === $1 })
-                .sink { [weak self] in self?.refreshVividAccent($0) },
             s.$notchLyricRowShowsArtwork.removeDuplicates().sink { [weak self] in self?.lyricRowShowsArtwork = $0 },
             s.$notchLyricRowArtworkPosition.removeDuplicates().sink { [weak self] in self?.lyricRowArtworkPosition = $0 },
             s.$notchLyricsAlignment.removeDuplicates().sink { [weak self] in self?.lyricsAlignment = $0 },
@@ -445,8 +468,6 @@ final class NotchPlayback: ObservableObject {
                 .removeDuplicates()
                 .sink { [weak self] in self?.mainFontSize = $0 },
             s.$notchExpandedShowsLyricsOffset.removeDuplicates().sink { [weak self] in self?.showsLyricsOffsetControls = $0 },
-            p.$trackLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.trackLyricsOffsetMs = $0 },
-            p.$currentLyricsOffsetMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetMs = $0 },
             s.$lyricsOffsetStepMs.removeDuplicates().sink { [weak self] in self?.lyricsOffsetStepMs = $0 },
         ]
     }

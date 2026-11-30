@@ -1957,26 +1957,27 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     ///
     /// **`@Published` 的 willSet 窗口里不能用这个重载** —— 那时回读拿到的还是旧值
     /// (见 NotchMirrorManager.start() 里那段)。耳朵/音浪配置
-    /// 变化那条路径必须走上面那个显式传参的版本,把 sink 收到的新值传下去。
+    /// 变化那条路径必须走上面那个显式传参的版本,把 sink 收到的新值传下去。`settings` 只有编辑台预览传别的(悬停预设时那份副本)。
     static func contentWidth(baseWidth: CGFloat, notchWidth: CGFloat,
-                             contentTopInset: CGFloat) -> CGFloat {
+                             contentTopInset: CGFloat, settings: AppSettings = AppSettings.shared) -> CGFloat {
         contentWidth(baseWidth: baseWidth, notchWidth: notchWidth,
-                     leftEar: AppSettings.shared.notchLeftEar,
-                     rightEar: AppSettings.shared.notchRightEar,
-                     showsEqualizer: AppSettings.shared.notchShowsEqualizer,
-                     equalizerEar: AppSettings.shared.notchEqualizerEar,
+                     leftEar: settings.notchLeftEar,
+                     rightEar: settings.notchRightEar,
+                     showsEqualizer: settings.notchShowsEqualizer,
+                     equalizerEar: settings.notchEqualizerEar,
                      contentTopInset: contentTopInset,
-                     lyricsPlacement: AppSettings.shared.notchLyricsPlacement)
+                     lyricsPlacement: settings.notchLyricsPlacement)
     }
 
     /// 宽度滑杆真正能拖的区间:下界是这块屏、当前耳朵配置下的耳朵下限(设定值取存储层下界时的真实宽),规则在
     /// `NotchWidthBounds.usableRange(earFloor:)`。下界是屏幕和耳朵配置两者的函数(两只耳朵只配文字时约 252,配封面 256 / 296,
     /// 无刘海屏落到 200),每次现算;调用点要跟着耳朵配置重新求值(编辑台、菜单栏快捷面板观察 AppSettings,真窗口靠
     /// `$notchLeftEar` / `$notchRightEar` 那两条订阅)。耳朵配置现读设置,`@Published` 的 willSet 窗口里别用。
-    static func usableWidthRange(notchWidth: CGFloat, contentTopInset: CGFloat) -> ClosedRange<Double> {
+    static func usableWidthRange(notchWidth: CGFloat, contentTopInset: CGFloat,
+                                 settings: AppSettings = AppSettings.shared) -> ClosedRange<Double> {
         NotchWidthBounds.usableRange(earFloor: Double(contentWidth(
             baseWidth: CGFloat(NotchWidthBounds.storageRange.lowerBound), notchWidth: notchWidth,
-            contentTopInset: contentTopInset)))
+            contentTopInset: contentTopInset, settings: settings)))
     }
 
     // 灵动岛贴哪块屏。

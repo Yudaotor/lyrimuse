@@ -63,7 +63,7 @@ struct NotchLyricsView: View {
          drivesAdSkipGate: Bool = false, offersQuickActionsTip: Bool = false) {
         self.controller = controller
         chromeChanges = controller.chromeChanges
-        _playback = StateObject(wrappedValue: NotchPlayback(gate: controller.feedGate))
+        _playback = StateObject(wrappedValue: NotchPlayback(gate: controller.feedGate, settings: controller.lookSettingsChanges))
         self.prompt = prompt
         self.reportsLineLayout = reportsLineLayout
         self.drivesAdSkipGate = drivesAdSkipGate
@@ -413,7 +413,7 @@ struct NotchLyricsView: View {
             // 横幅,展开态里每一种歌词那一格都得接得住。
             if showsList {
                 NotchTransientHost(tint: accentOrWhite, inset: NotchMetrics.lyricRowInset(expanded: true)) {
-                    NotchExpandedLyricList(tint: lyricListTint)
+                    NotchExpandedLyricList(tint: lyricListTint, settings: controller.lookSettingsChanges)
                 }
                     .frame(width: controller.expandedCardWidth, height: controller.expandedLyricListHeight)
                     .padding(.top, top + headerHeight)

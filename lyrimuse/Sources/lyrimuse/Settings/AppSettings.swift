@@ -2882,7 +2882,8 @@ final class AppSettings: ObservableObject {
             familyName: family, size: NotchLyricRowMetrics.secondaryFontSize, weight: lighter)
     }
 
-    /// `defaults` 只有遥测造「全默认的那一份」时才传别的(`telemetryDefaultSettingValues`)。
+    /// `defaults` 只有两处传别的:遥测造「全默认的那一份」(`telemetryDefaultSettingValues`),编辑台悬停预设造预览副本
+    /// (`previewCopy`)。传别的时只读写它,不碰 `UserDefaults.standard`。
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         // 一次性迁移:全局「卡拉OK效果」拆成三个展示面各自的开关。老用户如果把全局那颗
@@ -3570,9 +3571,15 @@ final class AppSettings: ObservableObject {
         // 顺手把功能改名/删除之后遗留下来的死键清掉(名单和理由见
         // ConfigPortability.obsoleteDefaultsKeys)。放在最后:上面那些读取全部完成之后再动
         // UserDefaults,不会影响本次启动读到的任何值。
-        ConfigPortability.pruneObsoleteDefaults()
+        if defaults === UserDefaults.standard { ConfigPortability.pruneObsoleteDefaults() }
         // 老版本启动过必然存过未唱色(那时 init 末尾那次赋值会落盘),拿它区分"升级"和"全新安装"。
         migrateLegacyBuiltInTheme(hadPriorLaunch: storedKaraokeUnsungColorHex != nil)
+    }
+
+    /// 一份不落盘的副本:照这份设置此刻的偏好起步(`InMemoryUserDefaults.copying`),之后写它只改内存。编辑台悬停预设时
+    /// 预览读它(`NotchPresetHoverPreview`,05 章决策 192)。
+    func previewCopy() -> AppSettings? {
+        InMemoryUserDefaults.copying(defaults).map { AppSettings(defaults: $0) }
     }
 
     /// 内置主题换过一轮(04 章决策 34),旧的六套不再出现在列表里。升级后第一次启动时,如果当前配色

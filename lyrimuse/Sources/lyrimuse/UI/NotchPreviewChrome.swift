@@ -30,6 +30,35 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     @Published private(set) var steadyCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
     @Published private(set) var expandedCardWidth: CGFloat = AppSettings.defaultNotchContentWidth
 
+    /// 卡片按哪份设置画:平时是 `AppSettings.shared`,悬停预设卡时是那套的不落盘副本(`setLook`,05 章决策 192)。
+    /// 下面读设置的属性一律读它,别直接读 `AppSettings.shared`:漏一处,悬停时那一块就还是当前设置的样子。
+    private(set) var settings = AppSettings.shared
+    private let settingsSubject = CurrentValueSubject<AppSettings, Never>(AppSettings.shared)
+    var lookSettings: AppSettings { settings }
+    var lookSettingsChanges: AnyPublisher<AppSettings, Never>? { settingsSubject.eraseToAnyPublisher() }
+    /// 此刻在画悬停的那套(不是当前设置)。
+    var previewsPreset: Bool { settings !== AppSettings.shared }
+    var cornerOverride: NotchCornerOverride? {
+        previewsPreset ? NotchCornerOverride(collapsed: settings.notchCornerRadius, expanded: settings.notchExpandedCornerRadius) : nil
+    }
+
+    /// 换一份设置来画(nil = 回到当前设置)。`NotchPlayback` / 多行歌词跟着 `lookSettingsChanges` 重建订阅。
+    func setLook(_ look: AppSettings?) {
+        let next = look ?? AppSettings.shared
+        guard next !== settings else { return }
+        objectWillChange.send()
+        settings = next
+        observe(next)
+        settingsSubject.send(next)
+    }
+
+    /// 稳态卡片按这份设置的真实宽(耳朵下限、顶行那一句抬宽),同真窗口 `recomputeGeometry`。
+    func steadyWidth(base: CGFloat) -> CGFloat {
+        let width = NotchLyricsWindowController.contentWidth(baseWidth: base, notchWidth: notchWidth,
+                                                             contentTopInset: contentTopInset, settings: settings)
+        return topRowFit(steadyWidth: width)?.cardWidth ?? width
+    }
+
     func setCardWidths(steady: CGFloat, expanded: CGFloat) {
         if steadyCardWidth != steady { steadyCardWidth = steady }
         if expandedCardWidth != expanded { expandedCardWidth = expanded }
@@ -56,8 +85,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var milestone: ListenMilestone? { nil }
     var trackDrop: NotchTrackDrop? { nil }
     var transientBannerActive: Bool { false }
-    var showsProgressLine: Bool { AppSettings.shared.notchShowsProgressLine }
-    var progressLineStyle: NotchProgressLineStyle { AppSettings.shared.notchProgressLineStyle }
+    var showsProgressLine: Bool { settings.notchShowsProgressLine }
+    var progressLineStyle: NotchProgressLineStyle { settings.notchProgressLineStyle }
     /// 预览不掉歌名,耳朵里的封面也不等揭晓。
     func revealsTrack(_ key: String) -> Bool { true }
 
@@ -67,17 +96,17 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     var showsLyrics: Bool { placement == .belowRow }
     /// 三档实际怎么画,同真窗口:耳朵里放着当前句时一律不显示。
     private var placement: NotchLyricsPlacement {
-        let s = AppSettings.shared
+        let s = settings
         return s.notchLyricsPlacement.presentation(
             currentLineInEar: NotchEarModule.currentLineInEar(left: s.notchLeftEar, right: s.notchRightEar))
     }
-    var lyricsLocationHidden: Bool { AppSettings.shared.notchLyricsLocation == .hidden }
+    var lyricsLocationHidden: Bool { settings.notchLyricsLocation == .hidden }
     /// 顶行歌词那段,同真窗口一套公式(`NotchTopRowLyrics.fit`)。
     var topRowLyricsWidth: CGFloat { topRowFit(steadyWidth: steadyCardWidth)?.lyricWidth ?? 0 }
     /// 选了顶行时卡片和中间那段怎么排,同真窗口 `recomputeGeometry`:广告期间耳朵给喇叭留位,放不下时卡片抬宽。
     /// 编辑台的卡片宽取它的 `cardWidth`(`NotchEditorStage.steadyCardWidth`),歌词段和卡片按同一份宽。不是顶行时 nil。
     func topRowFit(steadyWidth: CGFloat) -> NotchTopRowLyrics.Fit? {
-        let s = AppSettings.shared
+        let s = settings
         guard placement == .topRow else { return nil }
         let adIconWidth = isAdBreakNow
             ? NotchEarAdIconGlyphs.width(contentTopInset: contentTopInset,
@@ -90,7 +119,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
                                      cardPadding: NotchMetrics.cardHorizontalPadding, notchWidth: notchWidth)
     }
     /// 歌词行实际高度,同上现读:拖「行高」滑杆时预览卡片跟着变矮(舞台本身按上限留高度,不跟着动,见 `cardAreaHeight`)。
-    var lyricRowHeight: CGFloat { AppSettings.shared.notchEffectiveLyricRowHeight }
+    var lyricRowHeight: CGFloat { settings.notchEffectiveLyricRowHeight }
     /// 音浪开关/贴哪只耳朵,同上现读设置——预览要如实反映用户正在配的效果。
     ///
     /// 这两项比「显示歌词」更不能钉成常量:它们**同时**决定顶行怎么排
@@ -98,8 +127,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     /// 要按"哪只耳朵挂音浪"留出 `EqualizerBars.width + equalizerSpacing`)。钉死的话编辑台那根
     /// 宽度调整条的下界会跟真窗口对不上 —— 而"设定值和真实宽度之间不许有歧义"正是这块画布
     /// 改造的出发点(见 widthValueText / `NotchLyricsWindowController.usableWidthRange`)。
-    var showsEqualizer: Bool { AppSettings.shared.notchShowsEqualizer }
-    var equalizerEar: NotchEqualizerEar { AppSettings.shared.notchEqualizerEar }
+    var showsEqualizer: Bool { settings.notchShowsEqualizer }
+    var equalizerEar: NotchEqualizerEar { settings.notchEqualizerEar }
     /// 展开态那一组同上,一律现读设置——它们决定的正是"展开态"浮层里那几个
     /// 开关此刻要不要生效,预览必须如实反映。不含歌词行末尾那枚封面的开关/位置——那两项
     /// 走 `NotchPlayback` 而不是这个协议;但**含**头部自己的封面开关
@@ -109,23 +138,23 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     // Core 那一份,跟真窗口 NotchLyricsWindowController 的订阅同源。
     var expandedShowsNextLine: Bool {
         LyricSecondaryLine.expandedNextLinePreviewVisible(
-            userToggle: AppSettings.shared.notchExpandedShowsNextLine, secondary: AppSettings.shared.notchSecondaryLine)
+            userToggle: settings.notchExpandedShowsNextLine, secondary: settings.notchSecondaryLine)
     }
-    var expandedShowsControls: Bool { AppSettings.shared.notchExpandedShowsControls }
-    var expandedTrackInfoShowsArtwork: Bool { AppSettings.shared.notchExpandedShowsArtwork }
-    var expandedTrackInfoShowsTitle: Bool { AppSettings.shared.notchExpandedShowsTrackTitle }
-    var expandedTrackInfoShowsArtist: Bool { AppSettings.shared.notchExpandedShowsArtist }
-    var expandedTrackInfoShowsAlbum: Bool { AppSettings.shared.notchExpandedShowsAlbum }
-    var expandedShowsQuickActions: Bool { AppSettings.shared.notchExpandedShowsQuickActions }
-    var quickSlots: NotchQuickSlots { AppSettings.shared.notchQuickSlots }
-    var classicOverlayOn: Bool { AppSettings.shared.classicOverlayEnabled }
-    var menuBarLyricsOn: Bool { AppSettings.shared.showLyricsInMenuBar }
-    var overlayLocked: Bool { AppSettings.shared.lockPosition }
+    var expandedShowsControls: Bool { settings.notchExpandedShowsControls }
+    var expandedTrackInfoShowsArtwork: Bool { settings.notchExpandedShowsArtwork }
+    var expandedTrackInfoShowsTitle: Bool { settings.notchExpandedShowsTrackTitle }
+    var expandedTrackInfoShowsArtist: Bool { settings.notchExpandedShowsArtist }
+    var expandedTrackInfoShowsAlbum: Bool { settings.notchExpandedShowsAlbum }
+    var expandedShowsQuickActions: Bool { settings.notchExpandedShowsQuickActions }
+    var quickSlots: NotchQuickSlots { settings.notchQuickSlots }
+    var classicOverlayOn: Bool { settings.classicOverlayEnabled }
+    var menuBarLyricsOn: Bool { settings.showLyricsInMenuBar }
+    var overlayLocked: Bool { settings.lockPosition }
     var soundVolume: Int? { PlaybackCoordinator.shared.soundVolume }
-    var karaokeOn: Bool { AppSettings.shared.notchLyricsKaraoke }
+    var karaokeOn: Bool { settings.notchLyricsKaraoke }
     var lastfmLoveAvailable: Bool { LastfmStatsService.shared.isConnected }
     var lastfmLoved: Bool? { nil }
-    var expandedLyricListHeight: CGFloat { AppSettings.shared.notchExpandedLyricListHeight }
+    var expandedLyricListHeight: CGFloat { settings.notchExpandedLyricListHeight }
 
     init() {
         refreshGeometry()
@@ -151,10 +180,19 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
                 if self.hasTrack != present { self.hasTrack = present }
                 if self.isAdBreakNow != isAd { self.isAdBreakNow = isAd }
             }
-        // 这些现读设置的属性本身不发布变化。编辑台重画时 NotchLyricsView 拿到的还是同一个 chrome,body 不一定重算,
-        // 不改卡片尺寸的开关(快捷操作、格子、卡拉OK等)就停在旧样子;这里设置一变就通知一次(05 章决策 137)。
-        // 新加读 AppSettings 的计算属性,把对应的发布者也加进这一串。
-        let s = AppSettings.shared
+        observe(settings)
+        let idleTrack = NotchIdleLastTrack.shared
+        idlePanelSubscription = idleTrack.$track.combineLatest(idleTrack.$quote)
+            .sink { [weak self] track, quote in
+                let height = NotchIdleLastTrack.panelHeight(track: track, quote: quote, promptShowing: false)
+                if self?.idlePanelHeight != height { self?.idlePanelHeight = height }
+            }
+    }
+
+    /// 这些现读设置的属性本身不发布变化。编辑台重画时 NotchLyricsView 拿到的还是同一个 chrome,body 不一定重算,
+    /// 不改卡片尺寸的开关(快捷操作、格子、卡拉OK等)就停在旧样子;这里设置一变就通知一次(05 章决策 137)。
+    /// 新加读设置的计算属性,把对应的发布者也加进这一串。
+    private func observe(_ s: AppSettings) {
         func changed<T>(_ publisher: Published<T>.Publisher) -> AnyPublisher<Void, Never> {
             publisher.dropFirst().map { _ in () }.eraseToAnyPublisher()
         }
@@ -168,12 +206,6 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
             changed(s.$showLyricsInMenuBar), changed(s.$lockPosition), changed(s.$notchLyricsKaraoke),
         ])
             .sink { [weak self] in self?.objectWillChange.send() }
-        let idleTrack = NotchIdleLastTrack.shared
-        idlePanelSubscription = idleTrack.$track.combineLatest(idleTrack.$quote)
-            .sink { [weak self] track, quote in
-                let height = NotchIdleLastTrack.panelHeight(track: track, quote: quote, promptShowing: false)
-                if self?.idlePanelHeight != height { self?.idlePanelHeight = height }
-            }
     }
 
     private var screenSubscription: AnyCancellable?

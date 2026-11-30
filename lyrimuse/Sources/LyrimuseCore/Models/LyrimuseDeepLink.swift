@@ -413,6 +413,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 灵动岛预设,跟「预设」浮层里点卡片同一条路:`debug/notch-preset?apply=<预设 id>`(内置 `builtin-…` 或我的预设的 id)、
         /// `save=<名字>` 把当前设置存为我的预设、`delete=<id>` 删一套我的预设、`restore=1` 套回「之前的自定义」,只认一个。落盘。
         case notchPreset(apply: String?, save: String?, delete: String?, restore: Bool)
+        /// 编辑台预览画成某一套,同指针停在「预设」浮层那张卡上(不等那一下延迟):`debug/notch-preset?hover=<预设 id>`,
+        /// `hover=restore` = 「之前的自定义」那张,`hover=off` 回到当前设置。不写任何设置,跟其它动作不能一起带。
+        case notchPresetHover(target: String?)
         /// 设置页灵动岛预览摆成哪一态,不用指针悬停:`debug/notch-preview?state=expanded|collapsed|auto`(`auto` = 交还给指针)。
         case notchPreview(state: String)
         /// 灵动岛「多行歌词」开关、行数和「副行」,跟设置页走同三个设置:
@@ -946,6 +949,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let open = value("open"), !open.isEmpty else { return nil }
                 self = .debug(.notchPopover(open: open))
             }
+        case ("debug", "/notch-preset") where value("hover") != nil:
+            guard let hover = value("hover"), !hover.isEmpty,
+                  value("apply") == nil, value("save") == nil, value("delete") == nil, value("restore") == nil else { return nil }
+            self = .debug(.notchPresetHover(target: hover == "off" ? nil : hover))
         case ("debug", "/notch-preset"):
             let apply = value("apply").flatMap { $0.isEmpty ? nil : $0 }
             let save = value("save").flatMap { $0.isEmpty ? nil : $0 }
@@ -1664,6 +1671,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let delete { items.append(URLQueryItem(name: "delete", value: delete)) }
                 if restore { items.append(URLQueryItem(name: "restore", value: "1")) }
                 components.queryItems = items
+            case let .notchPresetHover(target):
+                components.path = "/notch-preset"
+                components.queryItems = [URLQueryItem(name: "hover", value: target ?? "off")]
             case let .labsWriteback(auto, overwrite):
                 components.path = "/labs-writeback"
                 components.queryItems = (auto.map { [URLQueryItem(name: "auto", value: $0 ? "1" : "0")] } ?? [])

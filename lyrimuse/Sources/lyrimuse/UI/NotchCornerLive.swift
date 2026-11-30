@@ -104,8 +104,14 @@ final class NotchCornerLive: ObservableObject {
     }
 }
 
-/// 卡片外形要的几何:刘海高、两种形态的卡片高度、此刻是否展开(chrome 的 `cardOutline`)。两个圆角设置不在这里,
-/// 画的时候从 `NotchCornerLive` 取。
+/// 「圆角 / 展开圆角」两个存盘值(含义同 `AppSettings.notchCornerRadius`),悬停预设时预览按那套的值画。
+struct NotchCornerOverride: Equatable {
+    var collapsed: Double
+    var expanded: Double
+}
+
+/// 卡片外形要的几何:刘海高、两种形态的卡片高度、此刻是否展开(chrome 的 `cardOutline`)。两个圆角设置画的时候从
+/// `NotchCornerLive` 取,只有悬停预设时的预览带 `cornerOverride`。
 struct NotchCardOutline: Equatable {
     var notchHeight: CGFloat
     var collapsedHeight: CGFloat
@@ -113,10 +119,13 @@ struct NotchCardOutline: Equatable {
     var isExpanded: Bool
     /// 卡片中心比刘海中心往右偏多少(`NotchChromeSource.cardOffset`),出场裁剪从刘海中心撑开时用。两耳等宽时 0。
     var notchOffset: CGFloat = 0
+    /// 不跟 `NotchCornerLive` 的那两个圆角(`NotchChromeSource.cornerOverride`);nil = 跟。
+    var cornerOverride: NotchCornerOverride?
 
     @MainActor
     func corner(_ live: NotchCornerLive) -> NotchCornerProfile? {
-        NotchOutline.cornerProfile(collapsedSetting: live.collapsed, expandedSetting: live.expanded,
+        NotchOutline.cornerProfile(collapsedSetting: cornerOverride?.collapsed ?? live.collapsed,
+                                   expandedSetting: cornerOverride?.expanded ?? live.expanded,
                                    collapsedHeight: collapsedHeight, expandedHeight: expandedHeight,
                                    notchHeight: notchHeight, isExpanded: isExpanded)
     }

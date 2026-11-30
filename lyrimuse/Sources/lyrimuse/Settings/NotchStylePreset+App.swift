@@ -91,15 +91,39 @@ extension NotchStylePreset {
     /// 比建议最小宽度窄才抬、比建议最大宽度宽才压,上一次被极简压窄、之后没手调过的先回到压之前的宽度
     /// (`NotchWidthsBeforeNarrowing`),走编辑台唯一的落盘路径。预设范围外的键一律不碰。
     /// 「歌词放在」的写入顺序同 `AppSettings.notchLyricsLocation`:进两耳先换耳朵再写三档,否则先写三档再换耳朵,
-    /// 中间那一拍歌词行不会冒出来。
+    /// 中间那一拍歌词行不会冒出来。写什么由 Core `applyOutcome` 定,悬停预览(`previewLook`)按同一份结果写进副本。
     @MainActor
     func apply(to s: AppSettings) {
-        if !matches(NotchStylePreset.current(s), rules: NotchStylePreset.earRules) { writeKeys(to: s) }
-        let plan = widthPlan(current: UnsavedNotchPresetSnapshot.widths(s), remembered: NotchWidthsBeforeNarrowing.load())
-        NotchWidthsBeforeNarrowing.save(plan.remember)
-        if let widths = plan.widths {
+        commit(applyOutcome(current: NotchStylePreset.current(s), widths: UnsavedNotchPresetSnapshot.widths(s),
+                            remembered: NotchWidthsBeforeNarrowing.load(), rules: NotchStylePreset.earRules), to: s)
+    }
+
+    /// 按算好的结果落盘:套用和套回「之前的自定义」都走这里。
+    @MainActor
+    fileprivate func commit(_ outcome: NotchPresetOutcome, to s: AppSettings) {
+        if outcome.writesKeys { writeKeys(to: s) }
+        NotchWidthsBeforeNarrowing.save(outcome.remember)
+        if let widths = outcome.widths {
             NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)
         }
+    }
+
+    /// 编辑台悬停这张卡时预览读的那份设置:`s` 的不落盘副本(`AppSettings.previewCopy`),按 `apply(to:)` 同一份结果写上
+    /// 预设管的键和宽度,压窄记录不记。`s` 和偏好一个字都不碰(05 章决策 192)。
+    @MainActor
+    func previewLook(_ s: AppSettings) -> AppSettings? {
+        let outcome = applyOutcome(current: NotchStylePreset.current(s), widths: UnsavedNotchPresetSnapshot.widths(s),
+                                   remembered: NotchWidthsBeforeNarrowing.load(), rules: NotchStylePreset.earRules)
+        return previewLook(s, outcome: outcome)
+    }
+
+    @MainActor
+    fileprivate func previewLook(_ s: AppSettings, outcome: NotchPresetOutcome) -> AppSettings? {
+        guard let copy = s.previewCopy() else { return nil }
+        if outcome.writesKeys { writeKeys(to: copy) }
+        let widths = outcome.resultingWidths(current: UnsavedNotchPresetSnapshot.widths(s))
+        NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded, to: copy)
+        return copy
     }
 
     @MainActor
@@ -213,16 +237,21 @@ enum UnsavedNotchPresetSnapshot {
     }
 
     /// 套回「之前的自定义」:整套写回;记下它的那次套用改过宽度、而当前宽度还是改成的值时,宽度也写回套用前的。
-    /// 宽度只听草稿的:先清掉压窄前的宽度,套用那一步不另回到它。
+    /// 宽度只听草稿的:当没有压窄记录那样套用(记录随之清掉),不另回到压窄前的宽度。结果由 Core `restoreOutcome` 算,
+    /// 悬停预览按同一份结果写进副本。
     @MainActor
     static func restore(_ s: AppSettings) {
         guard let draft = loadDraft() else { return }
-        NotchWidthsBeforeNarrowing.save(nil)
-        let widthsNow = widths(s)
-        draft.preset.apply(to: s)
-        if let back = draft.widthsToRestore(current: widthsNow) {
-            NotchEditorStage.commitWidths(steady: back.steady, expanded: back.expanded)
-        }
+        draft.preset.commit(draft.restoreOutcome(current: NotchStylePreset.current(s), widths: widths(s),
+                                                 rules: NotchStylePreset.earRules), to: s)
+    }
+
+    /// 悬停「之前的自定义」那张卡时预览读的那份设置,同 `NotchStylePreset.previewLook`;没有可恢复的那套时 nil。
+    @MainActor
+    static func previewLook(_ s: AppSettings) -> AppSettings? {
+        guard restorable(s) != nil, let draft = loadDraft() else { return nil }
+        let outcome = draft.restoreOutcome(current: NotchStylePreset.current(s), widths: widths(s), rules: NotchStylePreset.earRules)
+        return draft.preset.previewLook(s, outcome: outcome)
     }
 
     /// 「之前的自定义」那张卡此刻要不要出、出哪一份(`NotchStylePreset.restorableSnapshot`)。
