@@ -416,6 +416,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 编辑台预览画成某一套,同指针停在「预设」浮层那张卡上(不等那一下延迟):`debug/notch-preset?hover=<预设 id>`,
         /// `hover=restore` = 「之前的自定义」那张,`hover=off` 回到当前设置。不写任何设置,跟其它动作不能一起带。
         case notchPresetHover(target: String?)
+        /// 当作指针进 / 出「预设」浮层的某张卡,跟卡片 `onHover` 同一个入口、同一套时机(进卡等 0.2 秒、离开立刻恢复、0.5 秒内挨张直接切):
+        /// `debug/notch-preset?pointer-enter=<预设 id>` / `pointer-exit=<预设 id>`(`restore` = 「之前的自定义」那张)。不写任何设置,只认一个、不跟其它动作一起带。
+        case notchPresetPointer(target: String, inside: Bool)
         /// 设置页灵动岛预览摆成哪一态,不用指针悬停:`debug/notch-preview?state=expanded|collapsed|auto`(`auto` = 交还给指针)。
         case notchPreview(state: String)
         /// 灵动岛「多行歌词」开关、行数和「副行」,跟设置页走同三个设置:
@@ -949,6 +952,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 guard let open = value("open"), !open.isEmpty else { return nil }
                 self = .debug(.notchPopover(open: open))
             }
+        case ("debug", "/notch-preset") where value("pointer-enter") != nil || value("pointer-exit") != nil:
+            let enter = value("pointer-enter"), exit = value("pointer-exit")
+            guard (enter == nil) != (exit == nil), let target = enter ?? exit, !target.isEmpty,
+                  value("hover") == nil, value("apply") == nil, value("save") == nil, value("delete") == nil, value("restore") == nil else { return nil }
+            self = .debug(.notchPresetPointer(target: target, inside: enter != nil))
         case ("debug", "/notch-preset") where value("hover") != nil:
             guard let hover = value("hover"), !hover.isEmpty,
                   value("apply") == nil, value("save") == nil, value("delete") == nil, value("restore") == nil else { return nil }
@@ -1674,6 +1682,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchPresetHover(target):
                 components.path = "/notch-preset"
                 components.queryItems = [URLQueryItem(name: "hover", value: target ?? "off")]
+            case let .notchPresetPointer(target, inside):
+                components.path = "/notch-preset"
+                components.queryItems = [URLQueryItem(name: inside ? "pointer-enter" : "pointer-exit", value: target)]
             case let .labsWriteback(auto, overwrite):
                 components.path = "/labs-writeback"
                 components.queryItems = (auto.map { [URLQueryItem(name: "auto", value: $0 ? "1" : "0")] } ?? [])

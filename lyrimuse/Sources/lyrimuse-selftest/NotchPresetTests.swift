@@ -727,6 +727,10 @@ func runNotchPresetTests() {
                  sourceHas(rows, ".onDisappear { NotchPresetHoverPreview.shared.clear() }"),
                  sourceHas(stageSrc, "if newValue != .preset { NotchPresetHoverPreview.shared.clear() }")],
                 Array(repeating: true, count: 6), "悬停预览: 四套内置、我的预设、之前的自定义都能预览;点卡片、浮层收起都清掉")
+    expectEqual([sourceHas(rows, "NotchPresetHoverPreview.shared.hover(previewID, inside: inside)"),
+                 sourceHas(debug, "case let .notchPresetPointer(target, inside):\n // 跟卡片 onHover 调同一个入口,别改成 show(_:):那条不走时机。\n NotchPresetHoverPreview.shared.hover(target, inside: inside)"),
+                 sourceCount(hoverSrc, "func hover(") == 1],
+                Array(repeating: true, count: 3), "悬停预览: 模拟进出的深链跟卡片 onHover 调同一个 hover(_:inside:)")
     expectEqual([sourceCount(chromeSrc, "AppSettings.shared.notch"), sourceCount(chromeSrc, "AppSettings.shared.$")], [0, 2],
                 "悬停预览: 预览 chrome 读设置一律经 `settings`(只有跟屏幕的两条订阅读 AppSettings.shared)")
     expectEqual([sourceHas(chromeSrc, "let next = look ?? AppSettings.shared\n guard next !== settings else { return }"),

@@ -286,6 +286,10 @@ enum DebugDeepLinks {
         case let .notchPresetHover(target):
             NotchPresetHoverPreview.shared.show(target)
             logger.notice("debug notch preset hover=\(target ?? "off", privacy: .public) shown=\(NotchPresetHoverPreview.shared.shownID ?? "-", privacy: .public)")
+        case let .notchPresetPointer(target, inside):
+            // 跟卡片 onHover 调同一个入口,别改成 show(_:):那条不走时机。
+            NotchPresetHoverPreview.shared.hover(target, inside: inside)
+            logger.notice("debug notch preset pointer \(inside ? "enter" : "exit", privacy: .public)=\(target, privacy: .public) shown=\(NotchPresetHoverPreview.shared.shownID ?? "-", privacy: .public)")
         case let .labsWriteback(auto, overwrite):
             let features = FeatureSettingsStore.shared
             if let auto { features.lyricsAutoWriteback = auto }
