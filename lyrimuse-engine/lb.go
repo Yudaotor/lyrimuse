@@ -160,6 +160,10 @@ func lbMetaWith(s snapshot, enr map[string]string) lbTrackMeta {
 			}
 			v = webSafeCoverURL(v)
 		}
+		if k == "cover_source" || k == "lyrics_source" {
+			// 插件来源只写 plugin,不带 id:ListenBrainz 的提交记录和网页中继(relayState 读的也是这份)都是公开的。见 09 章决策 503。
+			v = publicSourceName(v)
+		}
 		if v != "" {
 			info[k] = v
 		}
@@ -279,18 +283,9 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 			delete(meta.AdditionalInfo, k)
 		}
 	}
-	// 自定义歌词来源交的封面不发。lbMeta 已经不写;重发队列里更早排进去的那份在这里剥。见 09 章决策 502。
-	dropPluginCover(meta.AdditionalInfo)
-	item := map[string]any{"track_metadata": meta}
-	if listenType == "single" {
-		item["listened_at"] = listenedAt
-	}
-	body, err := json.Marshal(map[string]any{
-		"listen_type": listenType,
-		"payload":     []any{item},
-	})
+	body, err := lbSubmitBody(listenType, listenedAt, meta)
 	if err != nil {
-		return fmt.Errorf("marshal %s: %w", listenType, err)
+		return err
 	}
 	if c.dryRun {
 		log.Printf("[dry-run] would POST %s: %s", listenType, body)
@@ -359,6 +354,35 @@ func dropPluginCover(info map[string]any) {
 	if pluginCoverOrigin(cover, source) != "" {
 		delete(info, "cover_url")
 	}
+}
+
+// genericPluginSources 把 info 里的 cover_source / lyrics_source 换成 publicSourceName。在 dropPluginCover 之后跑:它靠
+// cover_source 里的插件 id 认封面。
+func genericPluginSources(info map[string]any) {
+	for _, k := range []string{"cover_source", "lyrics_source"} {
+		if v, ok := info[k].(string); ok {
+			info[k] = publicSourceName(v)
+		}
+	}
+}
+
+// lbSubmitBody:submit-listens 的请求体。自定义歌词来源交的封面不发、来源名不带插件 id:lbMeta 已经这样写,重发队列里
+// 更早排进去的那份在这里再处理一次。见 09 章决策 502、503。
+func lbSubmitBody(listenType string, listenedAt int64, meta lbTrackMeta) ([]byte, error) {
+	dropPluginCover(meta.AdditionalInfo)
+	genericPluginSources(meta.AdditionalInfo)
+	item := map[string]any{"track_metadata": meta}
+	if listenType == "single" {
+		item["listened_at"] = listenedAt
+	}
+	body, err := json.Marshal(map[string]any{
+		"listen_type": listenType,
+		"payload":     []any{item},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("marshal %s: %w", listenType, err)
+	}
+	return body, nil
 }
 
 func (c *lbClient) submitOnce(ctx context.Context, body []byte, timeout time.Duration) (int, error) {

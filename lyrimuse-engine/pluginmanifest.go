@@ -29,6 +29,8 @@ const (
 	pluginAPIVersion = "0.1"
 	// pluginSourcePrefix:插件的源名是它加清单的 id。
 	pluginSourcePrefix = "plugin:"
+	// pluginPublicSource:发出这台机器的来源字段里插件来源一律写这个,不带 id;跟 App 的 LyricPluginSource.anonymousName 同一个值。
+	pluginPublicSource = "plugin"
 
 	pluginDefaultMaxResponseBytes   = 2 << 20
 	pluginMaxMaxResponseBytes       = 16 << 20
@@ -232,6 +234,14 @@ type pluginManifestOptions struct {
 
 // sourceName:这个插件在缓存、留痕、统计里的源名。
 func (m *pluginManifest) sourceName() string { return pluginSourcePrefix + m.ID }
+
+// publicSourceName:要发出这台机器的来源名。插件来源换成 pluginPublicSource,别的原样。见 09 章决策 503。
+func publicSourceName(source string) string {
+	if strings.HasPrefix(source, pluginSourcePrefix) {
+		return pluginPublicSource
+	}
+	return source
+}
 
 func (m *pluginManifest) provides(what string) bool { return slices.Contains(m.Provides, what) }
 

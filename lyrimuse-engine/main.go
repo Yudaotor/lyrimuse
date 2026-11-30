@@ -187,6 +187,12 @@ func main() {
 		runKuwoFavoriteCLI(os.Args[2:])
 		return
 	}
+	// `lyrimuse-engine outbound-preview [-cover-source <源名>] [-lyrics-source <源名>]`:按给的来源名印出要发给 ListenBrainz
+	// 的请求体和推给网页中继的状态,不读缓存、不联网(见 outboundpreview.go)。
+	if len(os.Args) > 1 && os.Args[1] == "outbound-preview" {
+		runOutboundPreviewCLI(os.Args[2:])
+		return
+	}
 	// 开发者手动跑的存量修数据子命令只在带 devtools 构建标签时才有(见 devtools.go)。
 	if len(os.Args) > 1 {
 		if run, ok := devSubcommands[os.Args[1]]; ok {

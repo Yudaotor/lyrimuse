@@ -71,7 +71,11 @@ func relayState(s snapshot, playing bool, device string, listenedAt int64, curre
 	// 逐字 优先级加入,超预算的字段整个丢弃、逐字数据体积最大最先被丢),这个预算是
 	// LB API 自己的限制,状态中继/网页并不受它约束。这里直接用 enrichmentFor 那份未裁剪的完整字段,
 	// 同一份也交给 lbMetaWith:poller 每拍都会构建一次负载,只查一次缓存。
-	enr := enrichmentFor(s)
+	return relayStateWith(s, enrichmentFor(s), playing, device, listenedAt, current)
+}
+
+// relayStateWith 同 relayState,条目字段由调用方给。
+func relayStateWith(s snapshot, enr map[string]string, playing bool, device string, listenedAt int64, current bool) map[string]any {
 	meta := lbMetaWith(s, enr)
 	ai := meta.AdditionalInfo
 	if device == "" {
@@ -89,7 +93,7 @@ func relayState(s snapshot, playing bool, device string, listenedAt int64, curre
 		// 或者干脆是空串。**这里不该再看到 file://** —— 真看到了就是那道闸漏了。
 		"artwork": relayArtwork(ai["cover_url"], enr), "accent": ai["accent_color"], "device": device,
 		"lyrics": enr["lyrics"], "lyricsTr": enr["lyrics_tr"], "lyricsRoma": enr["lyrics_roma"], "lyricsYRC": enr["lyrics_yrc"],
-		// 封面/歌词实际来自哪个平台("netease"/"qq"/"lrclib"/"amll"…),供网页页脚如实展示。
+		// 封面/歌词实际来自哪个平台("netease"/"qq"/"lrclib"/"amll"…),供网页页脚如实展示;插件来源是 lbMetaWith 换好的 plugin。
 		"coverSource": ai["cover_source"], "lyricsSource": ai["lyrics_source"],
 		// 这条 listen 实际是哪个播放器放的("Apple Music (macOS)"/"QQ Music (macOS)"/
 		// "NetEase Cloud Music (macOS)"/"Spotify (macOS)"/"Apple Music (iOS)",见
