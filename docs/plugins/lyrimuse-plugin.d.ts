@@ -192,7 +192,7 @@ export interface Query {
   translationTarget?: string;
   /** The language the song is sung in, when Lyrimuse already knows it: `"cmn"` (Mandarin), `"yue"` (Cantonese) or `"nan"` (Hokkien); more values may be added. Optional: sent only when Lyrimuse looks up again a song it already has lyrics for. A song's first lookup never has it. Don't rely on it. */
   language?: string;
-  /** The recording's ISRC (12 letters and digits, no hyphens), when Lyrimuse knows it: the player reported it, or another lookup of this song turned it up. Optional. An item that reports the same `isrc` is accepted as this recording even when its title or artist is written differently. */
+  /** The recording's ISRC (12 letters and digits, no hyphens), when Lyrimuse knows it: the player reported it (only Spotify and Amazon Music do, so it can also tell the script which service the song is playing on), or another lookup of this song turned it up. Optional. An item that reports the same `isrc` is accepted as this recording even when its title or artist is written differently. */
   isrc?: string;
   /** The track IDs the player reported for this song, under the keys the manifest declares in `externalIds`. Optional: sent only when Lyrimuse looks up the playing song, or a song queued after it, under the tags the player reports, and only with the keys it knows at that moment. Never sent for background work, searches the user starts, or a lookup repeated under another artist name or title. */
   externalIds?: Partial<Record<ExternalIdKey, string>>;

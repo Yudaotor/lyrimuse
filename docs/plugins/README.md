@@ -197,7 +197,7 @@ Called to find candidates for one song. It returns (a promise for) an array of [
 | `peerIds` | object, optional | The track IDs other lyrics sources found for this song during this lookup, under the keys the manifest declares in `peerIds`. Sent in the same lookups as `externalIds`. See [IDs found by other sources](#ids-found-by-other-sources) |
 | `language` | string, optional | The language the song is sung in, when Lyrimuse already knows it: `cmn` (Mandarin), `yue` (Cantonese) or `nan` (Hokkien). It is sent only when Lyrimuse looks up again a song it already has lyrics for and has identified as one of these three. A song's first lookup never has it, and neither does `plugin-test`. Don't rely on it |
 
-Apart from the two kinds of track IDs a script declares, a script never receives which player is in use, file paths, accounts or any identifier of the Mac.
+Apart from the two kinds of track IDs a script declares, a script is never told which player is in use and never receives file paths, accounts or any identifier of the Mac. What it does receive can still point to the player: the kind of track ID the player reported, and an ISRC, because Lyrimuse gets one from the player only with Spotify and Amazon Music.
 
 ### Track IDs
 
@@ -244,7 +244,7 @@ Lyrimuse asks several lyrics sources at once when it looks up a song. Some of th
 
 An ISRC is the international standard code of a recording: the same recording has the same code in every catalog. When Lyrimuse knows the song's ISRC it puts it in `query.isrc`: 12 uppercase letters and digits without hyphens, such as `QZES12600001`. This field needs no declaration.
 
-- **When it is present**: when the player reports the song's ISRC; or when the manifest says `"isrcLookup": true` and Lyrimuse asks once more with an ISRC it learned during the lookup. Most queries come without it, so keep searching by name as the fallback.
+- **When it is present**: when the player reports the song's ISRC, which only Spotify and Amazon Music do, so an ISRC can also tell your server which service the song is playing on; or when the manifest says `"isrcLookup": true` and Lyrimuse asks once more with an ISRC it learned during the lookup. Most queries come without it, so keep searching by name as the fallback.
 - **How to use it**: if the server can look up by ISRC, try that first and return the track as an ordinary item, with the item's `isrc` set to the code the server has on record.
 - **Checks**: when an item's `isrc` equals `query.isrc`, Lyrimuse accepts it as this recording. Title, artist and version are no longer compared; the duration still is. This is how an item passes when the server lists the recording under a title in another script.
 - **`isrcLookup`**: declare it only if the server really looks up by ISRC. For a script that doesn't read `query.isrc`, the extra call just repeats the same search. That extra call comes without `query.externalIds`.
