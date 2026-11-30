@@ -1009,17 +1009,20 @@ private struct LyricPluginFacts: View {
         return Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))
     }
 
-    /// 「文件夹」一行:脚本要读用户选的一个文件夹。一句话说它读什么、读到的能发到哪;`isNew` 是更新时原来不要、现在要了;
+    /// 「文件夹」一行:脚本要读用户选的一个文件夹。一句话说它读什么、读到的能发到哪,小标另起一行(跟那句话并排会把它挤成窄窄一列);
+    /// `isNew` 是更新时原来不要、现在要了;
     /// `chosen` 是选好的路径;`choose` 非空时带「选择…」按钮(添加时可以先不选,之后在详情面板里选)。
     static func folderRow(_ decl: LyricPluginFolderDecl, isNew: Bool, chosen: String?, problem: LyricPluginFolderRule.Problem?,
                           choose: (() -> Void)?) -> Row {
         Row(label: L10n.t("文件夹"), value: "", content: AnyView(
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(L10n.t("脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机"))
-                        .fixedSize(horizontal: false, vertical: true)
-                    if decl.isRequired { LyricPluginTag(text: L10n.t("必填"), tint: .secondary) }
-                    if isNew { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
+                Text(L10n.t("脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机"))
+                    .fixedSize(horizontal: false, vertical: true)
+                if decl.isRequired || isNew {
+                    HStack(spacing: 6) {
+                        if decl.isRequired { LyricPluginTag(text: L10n.t("必填"), tint: .secondary) }
+                        if isNew { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
+                    }
                 }
                 if chosen != nil || choose != nil {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {

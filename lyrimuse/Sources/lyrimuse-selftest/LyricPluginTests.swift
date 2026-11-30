@@ -1182,6 +1182,10 @@ private func lyricPluginFolderWiring() {
     expectEqual(sourceHas(card, "folderProblem = store.setFolder(plugin.id, path: path)") && sourceHas(card, "store.setFolder(plugin.id, path: nil)"), true,
                 "文件夹: 详情面板里能选、能清")
     expectEqual(sourceHas(card, #"Text(L10n.t("文件夹无法访问"))"#), true, "文件夹: 详情面板看得出文件夹用不了")
+    let folderRow = sourceBody("static func folderRow(_ decl: LyricPluginFolderDecl, isNew: Bool, chosen: String?, problem: LyricPluginFolderRule.Problem?,", in: page)
+    let sentence = folderRow.range(of: #"Text(L10n.t("脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机"))"#)?.lowerBound
+    let tags = folderRow.range(of: "if decl.isRequired || isNew {")?.lowerBound
+    expectEqual(sentence != nil && tags != nil && sentence! < tags!, true, "文件夹: 添加面板里那句说明独占一行,小标在它下面另起一行")
     let path = sourceBody("private struct LyricPluginFolderPath: View {", in: page)
     expectEqual(sourceHas(path, ".lineLimit(1)") && sourceHas(path, ".truncationMode(.middle)") && sourceHas(path, ".help(path)"), true,
                 "文件夹: 路径长度由用户决定,一行、从中间省略、悬停看全")
