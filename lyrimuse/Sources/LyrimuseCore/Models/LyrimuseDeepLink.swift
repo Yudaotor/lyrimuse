@@ -438,8 +438,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `debug/lyric-plugins-status?file=<状态文件路径>&engine=0|1`,至少带一个;`?off=1` 交还给真实状态。
         case lyricPluginsStatus(file: String?, engineRunning: Bool?, off: Bool)
         /// 打开添加面板并直接用给定的脚本文件,不弹系统的文件选择框:`debug/lyric-plugin-add?file=<.js 路径>`;
-        /// 带 `result=<JSON 路径>` 时用那份 plugin-validate 输出,不调引擎。
-        case lyricPluginAdd(file: String, result: String?)
+        /// 带 `result=<JSON 路径>` 时用那份 plugin-validate 输出,不调引擎;带 `folder=<文件夹的绝对路径>` 时面板的「文件夹」
+        /// 一行已经选好这个文件夹,不弹系统的文件夹选择框。
+        case lyricPluginAdd(file: String, result: String?, folder: String? = nil)
         /// 对一个装着的来源开检查更新的面板,跟来源行菜单里「检查更新」走同一条路:`debug/lyric-plugin-check-update?id=<插件 id>`;
         /// 带 `file=<.js 路径>` 时拿这个本机文件当取到的新内容、不联网。不认地址参数,没有不经面板确认就替换的写法。
         case lyricPluginCheckUpdate(id: String, file: String?)
@@ -475,6 +476,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `debug/lyric-plugin-setting?id=<插件 id>&name=<设置项名字>&value=<内容>`;`clear=1` 代替 `value` 是清掉这一项。
         /// 凭据项的内容照样进钥匙串。
         case lyricPluginSetting(id: String, name: String, value: String?)
+        /// 给某个装着的来源选文件夹,跟详情面板「文件夹」卡里选完走同一条路,不弹系统的文件夹选择框:
+        /// `debug/lyric-plugin-folder?id=<插件 id>&path=<文件夹的绝对路径>`;`clear=1` 代替 `path` 是清掉。
+        case lyricPluginFolder(id: String, path: String?)
         /// 「歌词 › 来源」卡的匹配算法和「顺序优先」列表,跟卡上的分段和拖动走同两个设置:
         /// `debug/lyrics-source-order?mode=smart|priority&move=<顺序表里的名字>&to=<第几位,1 起>`。`mode` 和 `move` + `to`
         /// 至少带一样;`move` 是落盘的名字(歌词源名、`player_local`、`plugin:<插件 id>`),挪的是列表里显示着的那一行。
@@ -1013,7 +1017,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             self = .debug(.lyricPluginsStatus(file: file, engineRunning: engine, off: false))
         case ("debug", "/lyric-plugin-add"):
             guard let file = value("file"), !file.isEmpty else { return nil }
-            self = .debug(.lyricPluginAdd(file: file, result: value("result").flatMap { $0.isEmpty ? nil : $0 }))
+            self = .debug(.lyricPluginAdd(file: file, result: value("result").flatMap { $0.isEmpty ? nil : $0 },
+                                          folder: value("folder").flatMap { $0.hasPrefix("/") ? $0 : nil }))
         case ("debug", "/lyric-plugin-check-update"):
             guard let id = value("id"), LyricPluginSource.isValidID(id) else { return nil }
             self = .debug(.lyricPluginCheckUpdate(id: id, file: value("file").flatMap { $0.isEmpty ? nil : $0 }))
@@ -1063,6 +1068,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let text = value("value").flatMap { $0.isEmpty ? nil : $0 }
             guard clear != (text != nil) else { return nil }
             self = .debug(.lyricPluginSetting(id: id, name: name, value: text))
+        case ("debug", "/lyric-plugin-folder"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id) else { return nil }
+            let clear = value("clear").flatMap(Self.parseBool) == true
+            let path = value("path").flatMap { $0.hasPrefix("/") ? $0 : nil }
+            guard clear != (path != nil) else { return nil }
+            self = .debug(.lyricPluginFolder(id: id, path: path))
         case ("debug", "/lyrics-source-order"):
             let mode = value("mode").flatMap { $0.isEmpty ? nil : $0 }
             if let mode, mode != "smart", mode != "priority" { return nil }
@@ -1765,10 +1776,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = off ? [URLQueryItem(name: "off", value: "1")]
                     : (file.map { [URLQueryItem(name: "file", value: $0)] } ?? [])
                         + (engineRunning.map { [URLQueryItem(name: "engine", value: $0 ? "1" : "0")] } ?? [])
-            case let .lyricPluginAdd(file, result):
+            case let .lyricPluginAdd(file, result, folder):
                 components.path = "/lyric-plugin-add"
                 components.queryItems = [URLQueryItem(name: "file", value: file)]
                     + (result.map { [URLQueryItem(name: "result", value: $0)] } ?? [])
+                    + (folder.map { [URLQueryItem(name: "folder", value: $0)] } ?? [])
             case let .lyricPluginCheckUpdate(id, file):
                 components.path = "/lyric-plugin-check-update"
                 components.queryItems = [URLQueryItem(name: "id", value: id)]
@@ -1805,6 +1817,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricPluginUpdateSpacing(seconds):
                 components.path = "/lyric-plugin-update-spacing"
                 components.queryItems = [seconds.map { URLQueryItem(name: "seconds", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
+            case let .lyricPluginFolder(id, path):
+                components.path = "/lyric-plugin-folder"
+                components.queryItems = [URLQueryItem(name: "id", value: id),
+                                         path.map { URLQueryItem(name: "path", value: $0) } ?? URLQueryItem(name: "clear", value: "1")]
             case let .lyricPluginSetting(id, name, value):
                 components.path = "/lyric-plugin-setting"
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "name", value: name),

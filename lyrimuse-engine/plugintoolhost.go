@@ -87,6 +87,8 @@ type pluginToolEnv struct {
 	// 盖在已装的插件填的上面,给的是文件时就是全部。
 	secrets                     func(pluginID string) pluginSecretReader
 	settingValues, secretValues map[string]string
+	// folderPath:plugin-test 命令行给的文件夹(--folder),盖在已装的插件选的上面。
+	folderPath string
 }
 
 func defaultPluginToolEnv() pluginToolEnv {
@@ -133,7 +135,7 @@ func newPluginToolHost(env pluginToolEnv, hostPath string, manifest *pluginManif
 	}
 	wired := h.supervisor.services()
 	wired.HTTP, wired.Gate, wired.Storage, wired.Logf = services.HTTP, services.Gate, services.Storage, services.Logf
-	wired.Settings, wired.Secrets = services.Settings, services.Secrets
+	wired.Settings, wired.Secrets, wired.Folder = services.Settings, services.Secrets, services.Folder
 	wired.OnFetch, wired.OnMatch = services.OnFetch, services.OnMatch
 	noteStart := wired.OnStart
 	wired.OnStart = func(err error) {

@@ -91,6 +91,14 @@ export interface ManifestProbe {
   durationSecs?: number;
 }
 
+/** The manifest's `folder`: the source wants one folder of lyrics files, which the user chooses in Lyrimuse. `{}` is enough. */
+export interface ManifestFolder {
+  /** A line of help next to the folder in Lyrimuse. Optional; at most 200 characters. */
+  description?: string;
+  /** `true` when the source can't work without a folder: until the user chooses one, Lyrimuse doesn't call the script and shows that the source needs to be set up. Optional; `false` by default. */
+  required?: boolean;
+}
+
 /**
  * A setting the user fills in for the source, declared in the manifest's `settings`. Lyrimuse lists the settings when
  * the script is added and shows a field for each in the source's detail panel.
@@ -161,6 +169,8 @@ export interface Manifest {
   publicKey?: string;
   /** Settings the user fills in for the source: at most 8. Optional. A `secret` setting is listed when the script is added, and an update that adds one asks for confirmation again. */
   settings?: ManifestSetting[];
+  /** Declares that the source reads lyrics files from a folder the user chooses in Lyrimuse. Optional. Listed when the script is added, and an update that adds it asks for confirmation again. */
+  folder?: ManifestFolder;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -408,7 +418,13 @@ export type DeniedReason =
   /** The placeholder names no `secret` setting of the manifest, or is malformed. */
   | "secretUnknown"
   /** The user hasn't filled in the secret the placeholder names. */
-  | "secretNotSet";
+  | "secretNotSet"
+  /** `ctx.folder`: the user hasn't chosen a folder, or the manifest doesn't declare `folder`. */
+  | "folderNotSet"
+  /** `ctx.folder`: the chosen folder can't be opened (moved, deleted, or macOS doesn't allow access). */
+  | "folderUnavailable"
+  /** `ctx.folder.read`: the name isn't a `.lrc`, `.ttml` or `.txt` file inside the folder. */
+  | "nameNotAllowed";
 
 /** Why a request got no response (`code` -32804). */
 export type TransportReason = "timeout" | "network" | "tooManyRedirects";
@@ -417,7 +433,7 @@ export type TransportReason = "timeout" | "network" | "tooManyRedirects";
 export type ThrottledReason = "cooldown" | "budget" | "rate";
 
 /** Which limit a request went over (`code` -32802). */
-export type ExceededLimit = "requestsPerCall" | "responseBytes" | "storageQuota" | "inFlightHostRequests" | "lineBytes";
+export type ExceededLimit = "requestsPerCall" | "responseBytes" | "storageQuota" | "inFlightHostRequests" | "lineBytes" | "fileBytes" | "folderRequestsPerCall";
 
 /**
  * The error a `ctx.fetch`, `ctx.match` or `ctx.storage` promise is rejected with when Lyrimuse
@@ -528,6 +544,36 @@ export interface KeyValueStorage {
   keys(): Promise<string[]>;
 }
 
+/** One file in the folder the user chose, as listed by `ctx.folder.list`. */
+export interface FolderEntry {
+  /** The path relative to the chosen folder, with `/` between segments, at most 3 segments. Pass it to `ctx.folder.read`. */
+  name: string;
+  /** Size in bytes. */
+  size: number;
+  /** Modification time, in Unix milliseconds. */
+  modifiedMs: number;
+}
+
+/** What `ctx.folder.list` resolves to. */
+export interface FolderListing {
+  /** The `.lrc`, `.ttml` and `.txt` files in the folder and two levels of subfolders: at most 2000. */
+  entries: FolderEntry[];
+  /** `true` when the folder holds more than was listed. */
+  truncated: boolean;
+}
+
+/**
+ * `ctx.folder`: the lyrics files in the folder the user chose for this source. Lyrimuse reads them for the script; the
+ * script never learns where the folder is. Both methods reject with a `HostError` (`reason: "folderNotSet"` or
+ * `"folderUnavailable"`) when there is no usable folder. One call can make 32 folder requests.
+ */
+export interface Folder {
+  /** Lists the files the script may read. */
+  list(): Promise<FolderListing>;
+  /** Resolves to the file's text, decoded to a string, or to `null` when there is no such file. Files over 2 MB are refused (`limit: "fileBytes"`). */
+  read(name: string): Promise<string | null>;
+}
+
 /** `ctx.settings`: the settings the manifest declares, as the user filled them in. */
 export interface Settings {
   /** Resolves to the value of a `text` setting, or to `undefined` when it isn't filled in. Always `undefined` for a `secret` setting: its value can only be used through a `{{secret:<name>}}` placeholder in a request header. */
@@ -544,7 +590,7 @@ export interface HostInfo {
   experimental: boolean;
   /** The Lyrimuse version. */
   version: string;
-  /** What this Lyrimuse offers: `"timeline"`, `"match"` and `"storage"` when `ctx.match` and `ctx.storage` are available, and `"settings"` when the manifest declares settings. */
+  /** What this Lyrimuse offers: `"timeline"`, `"match"` and `"storage"` when `ctx.match` and `ctx.storage` are available, `"settings"` when the manifest declares settings, and `"folder"` when it declares a folder. */
   features: string[];
 }
 
@@ -625,6 +671,8 @@ export interface Context {
   storage: KeyValueStorage;
   /** The settings the user filled in for this source. */
   settings: Settings;
+  /** The lyrics files in the folder the user chose for this source. */
+  folder: Folder;
   /** Writes a log line. `console.log`, `.info`, `.debug`, `.warn` and `.error` work too. At most 100 lines per call, 4096 bytes each. */
   log(...args: unknown[]): void;
   /** The query of this lookup. In `getLyrics`, the query of the `search` call the item came from. */

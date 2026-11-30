@@ -196,6 +196,7 @@ func TestPluginManifestRules(t *testing.T) {
 		{"updateURL 带账号", map[string]any{"updateURL": "https://u:p@lrclib.example.org/plugin.js"}, pluginManifestOptions{}, pluginManifestRuleUpdateURL},
 		{"publicKey 不是公钥", map[string]any{"publicKey": "abc"}, pluginManifestOptions{}, pluginManifestRulePublicKey},
 		{"publicKey 不是字符串", map[string]any{"publicKey": []any{}}, pluginManifestOptions{}, pluginManifestRulePublicKey},
+		{"folder 不是对象", map[string]any{"folder": true}, pluginManifestOptions{}, pluginManifestRuleFolder},
 		{"settings 的 type 不认识", map[string]any{"settings": []any{map[string]any{"name": "token", "type": "password", "label": "Token"}}}, pluginManifestOptions{}, pluginManifestRuleSettings},
 	}
 	covered := map[string]bool{}

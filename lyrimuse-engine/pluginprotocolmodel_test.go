@@ -25,7 +25,7 @@ type ppReport struct {
 }
 
 // ppDeclaredCapability:引擎握手时报了对应的能力键,plugin-host 才许发的 host/* 请求。
-var ppDeclaredCapability = map[string]string{"host/settings.get": "settings"}
+var ppDeclaredCapability = map[string]string{"host/settings.get": "settings", "host/folder.list": "folder", "host/folder.read": "folder"}
 
 type ppPending struct {
 	method    string
@@ -34,6 +34,8 @@ type ppPending struct {
 	wantError bool   // 这次调用已经被取消,新发的 host/* 请求必须回错误
 	call      *ppCallRec
 	fetch     *ppFetchRec
+	// owner:这是一个 host/folder.* 请求时,它所属的那次调用。
+	owner *ppCallRec
 }
 
 // ppCallRec 是一次 lyrics/* 调用。
@@ -48,6 +50,8 @@ type ppCallRec struct {
 	pluginCode       string
 	retryAfter       int
 	result           map[string]any
+	// unconfigured:它名下有 host/folder.* 请求因为文件夹没选、打不开被拒过。
+	unconfigured bool
 	// item:这是一次 lyrics/getLyrics 时,它取的那一条的 id。
 	item string
 	// attempt / attempts:这是一次 lyrics/search 时,它是这一轮第几次搜、最多几次。
@@ -293,6 +297,9 @@ func (k *ppChecker) message(from string, msg map[string]any, invalid string) {
 	case call.cancelled:
 		p.wantError = true
 	}
+	if strings.HasPrefix(method, "host/folder.") && call != nil {
+		p.owner = call
+	}
 	if method == "host/fetch" && call != nil {
 		request, _ := params["request"].(map[string]any)
 		rec := &ppFetchRec{method: "GET", call: callID}
@@ -462,6 +469,9 @@ func (k *ppChecker) response(from string, msg map[string]any, id any, hasID bool
 			if f, ok := data["retryAfter"].(float64); ok {
 				p.call.retryAfter = int(f)
 			}
+		}
+		if reason, _ := data["reason"].(string); p.owner != nil && (reason == "folderNotSet" || reason == "folderUnavailable") {
+			p.owner.unconfigured = true
 		}
 		if p.fetch != nil {
 			p.fetch.errCode = code
@@ -834,8 +844,8 @@ func (k *ppChecker) outcome(task *ppTaskRec) (status string, retryAfter int, cor
 		case call.errCode == -32801:
 			return "TIMEOUT", 0
 		case call.errCode == -32000 && call.pluginCode == "SCRIPT_ERROR" &&
-			slices.ContainsFunc(fetchesOf(call), func(f *ppFetchRec) bool { return f.errReason == "secretNotSet" }):
-			// 脚本没接住的异常,而这次调用里有请求因为凭据没填被拒过:按要先配置记。
+			(call.unconfigured || slices.ContainsFunc(fetchesOf(call), func(f *ppFetchRec) bool { return f.errReason == "secretNotSet" })):
+			// 脚本没接住的异常,而这次调用里有请求因为凭据没填、文件夹没选或打不开被拒过:按要先配置记。
 			return "NEEDS_SETUP", 0
 		case call.errCode == -32000 && call.pluginCode == "SCRIPT_ERROR" && slices.ContainsFunc(fetchesOf(call), (*ppFetchRec).throttled):
 			// 脚本没接住的异常,而这次调用里有请求被这个来源自己的闸挡下过:按被限流记。

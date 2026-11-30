@@ -1,0 +1,165 @@
+{
+  "id": "errors-folder-not-set-needs-setup",
+  "category": "errors",
+  "title": "脚本没接住文件夹没选的错误:任务按 NEEDS_SETUP 记,不算脚本出错",
+  "subject": "both",
+  "covers": [
+    "lyrics/search",
+    "host/folder.list"
+  ],
+  "fixture": {
+    "manifest": "manifests/basic.json",
+    "manifestPatch": {
+      "folder": {}
+    },
+    "plugin": "plugins/probe.js"
+  },
+  "drive": [
+    {
+      "before": "initialize",
+      "do": "start"
+    },
+    {
+      "before": "search",
+      "do": "resolve",
+      "task": "t1",
+      "track": {
+        "title": "folder-uncaught",
+        "artist": "Lyrimuse Test Band",
+        "album": "Fixtures",
+        "durationSecs": 215
+      },
+      "round": "playing"
+    },
+    {
+      "before": "shutdown",
+      "do": "stop"
+    }
+  ],
+  "steps": [
+    {
+      "include": "fragments/handshake-folder.json"
+    },
+    {
+      "include": "fragments/load.json"
+    },
+    {
+      "label": "search",
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "s1",
+          "sample": 3
+        },
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {
+              "$var": "c1",
+              "sample": "c1"
+            },
+            "task": {
+              "$var": "t1",
+              "sample": "t1"
+            },
+            "timeoutMs": {
+              "$any": "integer",
+              "sample": 20000
+            }
+          },
+          "query": {
+            "title": "folder-uncaught",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "folder-uncaught",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": [
+              "Lyrimuse Test Band"
+            ],
+            "search": {
+              "title": "folder-uncaught",
+              "artist": "Lyrimuse Test Band"
+            },
+            "attempt": {
+              "index": 1,
+              "count": 1,
+              "variant": "primary"
+            },
+            "uiLanguage": {
+              "$any": "string",
+              "sample": "en"
+            },
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d1",
+          "sample": 1
+        },
+        "method": "host/folder.list",
+        "params": {
+          "call": {
+            "$var": "c1"
+          }
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d1"
+        },
+        "error": {
+          "code": -32803,
+          "message": {
+            "$any": "string",
+            "sample": "error"
+          },
+          "data": {
+            "reason": "folderNotSet"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "s1"
+        },
+        "error": {
+          "code": -32000,
+          "message": {
+            "$any": "string",
+            "sample": "error"
+          },
+          "data": {
+            "code": "SCRIPT_ERROR"
+          }
+        }
+      }
+    },
+    {
+      "observe": {
+        "task": "t1",
+        "outcome": {
+          "status": "NEEDS_SETUP"
+        }
+      }
+    },
+    {
+      "include": "fragments/bye.json"
+    }
+  ]
+}

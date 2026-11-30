@@ -1,0 +1,1136 @@
+{
+  "id": "hostapi-folder-requests-per-call-exhausted",
+  "category": "hostapi",
+  "title": "一次调用里的文件夹请求超过 32 个:第 33 个起 -32802 folderRequestsPerCall",
+  "subject": "both",
+  "covers": [
+    "host/folder.read"
+  ],
+  "fixture": {
+    "manifest": "manifests/basic.json",
+    "manifestPatch": {
+      "folder": {}
+    },
+    "folder": {
+      "files": {
+        "a.lrc": "[00:01.00]hello",
+        "sub/b.TXT": "plain words",
+        "cover.jpg": "not lyrics",
+        ".hidden.lrc": "hidden",
+        "sub/deep/deeper/z.lrc": "too deep"
+      }
+    },
+    "plugin": "plugins/probe.js"
+  },
+  "drive": [
+    {
+      "before": "initialize",
+      "do": "start"
+    },
+    {
+      "before": "search",
+      "do": "resolve",
+      "task": "t1",
+      "track": {
+        "title": "folder-many",
+        "artist": "Lyrimuse Test Band",
+        "album": "Fixtures",
+        "durationSecs": 215
+      },
+      "round": "playing"
+    },
+    {
+      "before": "shutdown",
+      "do": "stop"
+    }
+  ],
+  "steps": [
+    {
+      "include": "fragments/handshake-folder.json"
+    },
+    {
+      "include": "fragments/load.json"
+    },
+    {
+      "label": "search",
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "s1",
+          "sample": 3
+        },
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {
+              "$var": "c1",
+              "sample": "c1"
+            },
+            "task": {
+              "$var": "t1",
+              "sample": "t1"
+            },
+            "timeoutMs": {
+              "$any": "integer",
+              "sample": 20000
+            }
+          },
+          "query": {
+            "title": "folder-many",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "folder-many",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": [
+              "Lyrimuse Test Band"
+            ],
+            "search": {
+              "title": "folder-many",
+              "artist": "Lyrimuse Test Band"
+            },
+            "attempt": {
+              "index": 1,
+              "count": 1,
+              "variant": "primary"
+            },
+            "uiLanguage": {
+              "$any": "string",
+              "sample": "en"
+            },
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d1",
+          "sample": 1
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d1"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d2",
+          "sample": 2
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d2"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d3",
+          "sample": 3
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d3"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d4",
+          "sample": 4
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d4"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d5",
+          "sample": 5
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d5"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d6",
+          "sample": 6
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d6"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d7",
+          "sample": 7
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d7"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d8",
+          "sample": 8
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d8"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d9",
+          "sample": 9
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d9"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d10",
+          "sample": 10
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d10"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d11",
+          "sample": 11
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d11"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d12",
+          "sample": 12
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d12"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d13",
+          "sample": 13
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d13"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d14",
+          "sample": 14
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d14"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d15",
+          "sample": 15
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d15"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d16",
+          "sample": 16
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d16"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d17",
+          "sample": 17
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d17"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d18",
+          "sample": 18
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d18"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d19",
+          "sample": 19
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d19"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d20",
+          "sample": 20
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d20"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d21",
+          "sample": 21
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d21"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d22",
+          "sample": 22
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d22"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d23",
+          "sample": 23
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d23"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d24",
+          "sample": 24
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d24"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d25",
+          "sample": 25
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d25"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d26",
+          "sample": 26
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d26"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d27",
+          "sample": 27
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d27"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d28",
+          "sample": 28
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d28"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d29",
+          "sample": 29
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d29"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d30",
+          "sample": 30
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d30"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d31",
+          "sample": 31
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d31"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d32",
+          "sample": 32
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d32"
+        },
+        "result": {
+          "found": true,
+          "text": "[00:01.00]hello"
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d33",
+          "sample": 33
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "a.lrc"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d33"
+        },
+        "error": {
+          "code": -32802,
+          "message": {
+            "$any": "string",
+            "sample": "error"
+          },
+          "data": {
+            "limit": "folderRequestsPerCall"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "s1"
+        },
+        "result": {
+          "items": [
+            {
+              "id": "folder-many",
+              "title": "folder-many",
+              "artist": "Lyrimuse Test Band",
+              "lyrics": {
+                "plain": "HostError -32802 folderRequestsPerCall"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "observe": {
+        "task": "t1",
+        "outcome": {
+          "status": "FOUND"
+        }
+      }
+    },
+    {
+      "include": "fragments/bye.json"
+    }
+  ]
+}

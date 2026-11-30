@@ -47,7 +47,9 @@ func TestScriptAPISurfaceMatchesTheRecordedList(t *testing.T) {
 		const [inflateOptions, inflate] = spy({ format: "gzip" });
 		try { await ctx.zlib.inflate(new Uint8Array(1), inflate); } catch (e) { /* 不是 gzip 数据 */ }
 		const doc = ctx.xml.parse('<a x="1"><b/></a>');
+		const listing = await ctx.folder.list();
 		return {
+			Folder: own(ctx.folder), FolderListing: own(listing), FolderEntry: own(listing.entries[0]),
 			Context: own(ctx), KeyValueStorage: own(ctx.storage), Settings: own(ctx.settings), HostInfo: own(ctx.host), Zlib: own(ctx.zlib), Xml: own(ctx.xml),
 			FetchInit: fetchInit.sort(), FetchResponse: own(res), ResponseHeaders: proto(res.headers),
 			HostError: Array.from(new Set(failures)).sort(), PluginError: own(ctx.error("NOT_FOUND")),
@@ -60,6 +62,7 @@ func TestScriptAPISurfaceMatchesTheRecordedList(t *testing.T) {
 	h.replyError(h.hostRequest("host/fetch"), -32802, "too big", message{"limit": "responseBytes"})
 	h.reply(h.hostRequest("host/match"), message{"verdicts": []any{message{"accepted": false, "reason": "title"}}})
 	h.reply(h.hostRequest("host/storage.set"), message{})
+	h.reply(h.hostRequest("host/folder.list"), message{"entries": []any{message{"name": "a.lrc", "size": 1, "modifiedMs": 2}}, "truncated": false})
 	surface, _ := h.value(id).(message)
 
 	actual := map[string][]string{}

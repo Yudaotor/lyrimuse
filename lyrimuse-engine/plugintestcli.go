@@ -407,6 +407,8 @@ type pluginTestTarget struct {
 	// settings / secrets:它的设置项和凭据。
 	settings *pluginSettings
 	secrets  *pluginSecrets
+	// folder:它的文件夹。
+	folder *pluginFolder
 }
 
 // configure 给要测的插件接上设置项和凭据:user 是它装着时用户填的(给的是文件时为 nil),env 里命令行给的盖在上面。
@@ -415,6 +417,10 @@ func (t *pluginTestTarget) configure(env pluginToolEnv, user *pluginUserSettings
 	if user != nil {
 		maps.Copy(merged.Values, user.Values)
 		maps.Copy(merged.Secrets, user.Secrets)
+		merged.Folder = user.Folder
+	}
+	if env.folderPath != "" {
+		merged.Folder = env.folderPath
 	}
 	maps.Copy(merged.Values, env.settingValues)
 	for name := range env.secretValues {
@@ -439,6 +445,7 @@ func (t *pluginTestTarget) configure(env pluginToolEnv, user *pluginUserSettings
 	}
 	t.settings = newPluginSettings(t.manifest, merged)
 	t.secrets = newPluginSecrets(t.manifest.sourceName(), t.manifest, t.settings, read, logf)
+	t.folder = newPluginFolder(t.manifest, merged)
 }
 
 // pluginTestIsFile:plugin-test 的那个位置参数是文件还是已装的插件 id。带路径分隔符、或者以 .js 结尾的是文件。
@@ -519,12 +526,12 @@ func openPluginTestRun(env pluginToolEnv, arg string) (*pluginTestRun, *pluginTe
 	}
 	outbound := newPluginOutbound(source, manifest.Limits)
 	run.host = newPluginToolHost(counted, hostPath, manifest, target.text, pluginHostServices{
-		HTTP: outbound, Gate: outbound, Storage: target.storage, Settings: target.settings, Secrets: target.secrets,
+		HTTP: outbound, Gate: outbound, Storage: target.storage, Settings: target.settings, Secrets: target.secrets, Folder: target.folder,
 		Logf: rec.logf, OnFetch: rec.fetch, OnMatch: rec.match,
 	})
 	cfg := pluginTwoStageConfig(manifest)
 	cfg.Trace = rec.attempt
-	cfg.NeedsSetup = func() bool { return len(target.settings.missing()) > 0 }
+	cfg.NeedsSetup = func() bool { return len(target.settings.missing()) > 0 || target.folder.missing() }
 	cfg.ExternalIDs = func(context.Context, ProviderQuery, RoundEnv, []string) map[string]string {
 		if track := run.track.Load(); track != nil {
 			return track.ExternalIDs
@@ -744,7 +751,7 @@ func (f pluginSecretFlags) Set(value string) error {
 
 // pluginTestUsage:命令行写得不对时报的那一句。
 const pluginTestUsage = "usage: lyrimuse-engine plugin-test <file or installed plugin id> [--setting <name>=<value>]... " +
-	"[--secret <name>=<environment variable>]... (--title <title> [--artist <artist>] [--album <album>] " +
+	"[--secret <name>=<environment variable>]... [--folder <path>] (--title <title> [--artist <artist>] [--album <album>] " +
 	"[--duration <seconds>] [--isrc <code>] [--external-id <key>=<value>]... [--peer-id <key>=<value>]... | --batch <jsonl file>)"
 
 func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
@@ -763,6 +770,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	settingValues, secretValues := pluginSettingFlags{}, pluginSecretFlags{}
 	fs.Var(settingValues, "setting", "一个 text 设置项的值,写成 <名字>=<值>,可以给几次")
 	fs.Var(secretValues, "secret", "一个 secret 设置项的值从哪个环境变量读,写成 <名字>=<环境变量名>,可以给几次")
+	folderPath := fs.String("folder", "", "清单声明要一个文件夹时,拿哪个文件夹给它读")
 	targets, err := pluginToolArgs(fs, args)
 	usage := pluginToolIssue{Stage: pluginToolStageUsage, Code: pluginToolStageUsage, tool: true, Detail: pluginTestUsage}
 	batchGiven, trackGiven := false, false
@@ -770,7 +778,7 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 		switch f.Name {
 		case "batch":
 			batchGiven = true
-		case "setting", "secret":
+		case "setting", "secret", "folder":
 		default:
 			trackGiven = true
 		}
@@ -778,6 +786,14 @@ func runPluginTestCLI(args []string, stdout, stderr io.Writer) int {
 	toolEnv := func() pluginToolEnv {
 		env := defaultPluginToolEnv()
 		env.settingValues, env.secretValues = settingValues, secretValues
+		if *folderPath != "" {
+			// 相对路径按当前目录算;算不出来就原样留着,打开时会报文件夹不可用。
+			if abs, err := filepath.Abs(*folderPath); err == nil {
+				env.folderPath = abs
+			} else {
+				env.folderPath = *folderPath
+			}
+		}
 		return env
 	}
 	// 设置(界面语言、译文语言)和共用的额度记账:子命令不走 main 的主流程,要自己读一遍。

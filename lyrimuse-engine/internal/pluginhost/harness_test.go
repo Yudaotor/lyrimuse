@@ -329,7 +329,7 @@ func initializeParams() message {
 	return message{
 		"protocolVersion": "0.1",
 		"engineInfo":      message{"name": "test-engine", "version": "9.9.9"},
-		"capabilities":    message{"host": message{"fetch": message{}, "match": message{}, "storage": message{}, "log": message{}, "settings": message{}}, "lyrics": message{"wordFormats": []string{"timeline", "ttml", "lrc-a2"}}},
+		"capabilities":    message{"host": message{"fetch": message{}, "match": message{}, "storage": message{}, "log": message{}, "settings": message{}, "folder": message{}}, "lyrics": message{"wordFormats": []string{"timeline", "ttml", "lrc-a2"}}},
 		"limits":          message{"maxLineBytes": 33554432, "maxResultBytes": 8388608, "maxInFlightHostRequests": 64},
 	}
 }

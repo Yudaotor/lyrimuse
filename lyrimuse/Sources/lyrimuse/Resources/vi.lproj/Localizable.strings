@@ -1132,6 +1132,7 @@
 "尚未获得「辅助功能」权限，输入时收起无法生效" = "Chưa có quyền “Trợ năng” nên không thể thu gọn khi nhập";
 "尚未连接 Apple Music。可在「歌词来源」卡片底部点按「连接」登录（需要 Apple Music 订阅）" = "Chưa kết nối Apple Music. Bấm vào “Kết nối” ở cuối thẻ “Nguồn lời bài hát” để đăng nhập (cần gói đăng ký Apple Music)";
 "尚未连接 Last.fm 账号" = "Chưa kết nối tài khoản Last.fm";
+"尚未选择文件夹" = "Chưa chọn thư mục";
 "尺寸：%@" = "Kích thước: %@";
 "局域网" = "Mạng cục bộ";
 "居中" = "Căn giữa";
@@ -1681,10 +1682,13 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Tệp chứa thông tin xác thực tài khoản và khóa ở dạng văn bản thuần, hãy giữ an toàn và đừng chia sẻ. Thư viện lời được lưu thành tệp thứ hai cùng tên, khi chuyển máy hãy sao chép cả hai";
 "文件中尚无歌词，未保存" = "Tệp chưa có lời, chưa lưu";
 "文件中已有的歌词将被替换" = "Lời hiện có trong tệp sẽ bị thay thế";
+"文件大小" = "kích thước tệp";
 "文件大小超过 %@" = "Tệp vượt quá %@";
+"文件夹" = "Thư mục";
 "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Tệp lời mới hoặc đã sửa trong thư mục được tự động nhập: bài chưa có lời được bổ sung ngay, bài đã có lời giữ nguyên";
 "文件夹中没有可识别的歌词文件" = "Thư mục không có tệp lời nào nhận diện được";
 "文件夹导入方式" = "Cách nhập thư mục";
+"文件夹无法访问" = "Không truy cập được thư mục";
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "Đầu tệp không có chú thích manifest @lyrimuse-plugin";
 "文件所在的磁盘是只读的" = "Ổ đĩa chứa tệp ở chế độ chỉ đọc";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Quá nhiều tệp (tối đa %@ tệp, 200 MB), hãy nhập từng đợt";
@@ -1729,6 +1733,7 @@
 "无歌词收起" = "Thu gọn khi không có lời";
 "无歌词时显示歌名" = "Hiện tên bài khi không có lời";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Không lấy được token truy cập ẩn danh từ Deezer (không liên quan đến việc bài hát có lời hay không; thường thử lại sau là được)";
+"无法使用此位置，请选择其他文件夹" = "Không dùng được vị trí này. Hãy chọn thư mục khác";
 "无法使用该应用" = "Không dùng được ứng dụng này";
 "无法保存到钥匙串" = "Không lưu được vào Chuỗi khóa";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Không ghi được vào iCloud, có thể dùng “Xuất…” bên dưới để lưu thành tệp";
@@ -2677,6 +2682,7 @@
 "脚本内存占用过高，已停止" = "Tập lệnh dùng quá nhiều bộ nhớ nên đã dừng";
 "脚本初始化出错" = "Đã xảy ra lỗi khi tải tập lệnh";
 "脚本及其存储的数据将从这台 Mac 上删除" = "Tập lệnh và dữ liệu do nó lưu sẽ bị xóa khỏi máy Mac này";
+"脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机" = "Tập lệnh có thể đọc các tệp .lrc, .ttml và .txt trong thư mục bạn chọn và gửi nội dung của chúng đến các máy chủ mà nó truy cập";
 "脚本地址" = "URL tập lệnh";
 "脚本存在语法错误" = "Tập lệnh có lỗi cú pháp";
 "脚本尚未完成配置" = "Tập lệnh còn thiếu cấu hình";
@@ -2917,6 +2923,7 @@
 "读不到 QQ 音乐的播放信息" = "Không đọc được thông tin phát của QQ Music";
 "读不到网易云音乐的播放信息" = "Không đọc được thông tin phát của NetEase Cloud Music";
 "读取失败，请重试" = "Không đọc được thư mục, hãy thử lại";
+"读取所选文件夹中的歌词文件" = "Đọc tệp lời trong thư mục bạn chọn";
 "读取播放状态，获取歌词和封面" = "Đọc trạng thái phát, lấy lời bài hát và ảnh bìa";
 "读取本地记录文件失败" = "Không đọc được tệp bản ghi cục bộ";
 "读音" = "Phát âm";

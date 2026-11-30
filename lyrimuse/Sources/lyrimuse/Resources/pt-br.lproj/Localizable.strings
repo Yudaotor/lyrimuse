@@ -1197,6 +1197,7 @@
 "尚未获得「辅助功能」权限，输入时收起无法生效" = "Sem a permissão de “Acessibilidade”, não é possível recolher ao digitar";
 "尚未连接 Apple Music。可在「歌词来源」卡片底部点按「连接」登录（需要 Apple Music 订阅）" = "O Apple Music ainda não está conectado. Inicie sessão com “Conectar”, no fim do cartão “Fontes de letras” (requer assinatura do Apple Music)";
 "尚未连接 Last.fm 账号" = "A conta do Last.fm ainda não está conectada";
+"尚未选择文件夹" = "Nenhuma pasta escolhida";
 "尺寸：%@" = "Tamanho: %@";
 "局域网" = "Rede local";
 "居中" = "Centro";
@@ -1765,10 +1766,13 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "O arquivo contém as credenciais e chaves das suas contas em texto simples. Guarde-o com segurança e não o compartilhe. A biblioteca de letras é salva em um segundo arquivo com nome correspondente; copie os dois ao mudar para um Mac novo";
 "文件中尚无歌词，未保存" = "O arquivo ainda não tem letra; não foi salvo";
 "文件中已有的歌词将被替换" = "A letra que já está no arquivo será substituída";
+"文件大小" = "tamanho do arquivo";
 "文件大小超过 %@" = "O arquivo tem mais de %@";
+"文件夹" = "Pasta";
 "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Arquivos de letra novos ou alterados na pasta são importados automaticamente: músicas sem letra a recebem na hora e as que já têm não mudam";
 "文件夹中没有可识别的歌词文件" = "Nenhum arquivo de letra reconhecível nesta pasta";
 "文件夹导入方式" = "Importação de pasta";
+"文件夹无法访问" = "Não é possível acessar a pasta";
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "O arquivo não começa com o comentário de manifesto @lyrimuse-plugin";
 "文件所在的磁盘是只读的" = "O disco onde está o arquivo é somente leitura";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Arquivos demais (limite de %@ arquivos, 200 MB). Importe em partes";
@@ -1813,6 +1817,7 @@
 "无歌词收起" = "Recolher sem letra";
 "无歌词时显示歌名" = "Mostrar título se não houver letra";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Não foi possível obter um token de acesso anônimo do Deezer (sem relação com a música ter letra; tentar mais tarde costuma funcionar)";
+"无法使用此位置，请选择其他文件夹" = "Este local não pode ser usado. Escolha outra pasta";
 "无法使用该应用" = "Este app não vai funcionar";
 "无法保存到钥匙串" = "Não foi possível salvar em Chaves";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Não foi possível salvar no iCloud. Use “Exportar…” abaixo para salvar um arquivo";
@@ -2777,6 +2782,7 @@
 "脚本内存占用过高，已停止" = "O script usou memória demais e foi interrompido";
 "脚本初始化出错" = "Ocorreu um erro ao carregar o script";
 "脚本及其存储的数据将从这台 Mac 上删除" = "O script e os dados que ele salvou serão apagados deste Mac";
+"脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机" = "O script pode ler os arquivos .lrc, .ttml e .txt da pasta escolhida e enviar o conteúdo deles aos hosts que acessa";
 "脚本地址" = "URL do script";
 "脚本存在语法错误" = "O script tem um erro de sintaxe";
 "脚本尚未完成配置" = "Falta configurar o script";
@@ -3019,6 +3025,7 @@
 "读不到 QQ 音乐的播放信息" = "Não é possível ler o que o QQ Music está tocando";
 "读不到网易云音乐的播放信息" = "Não é possível ler o que o NetEase Cloud Music está tocando";
 "读取失败，请重试" = "Não foi possível ler a pasta. Tente de novo";
+"读取所选文件夹中的歌词文件" = "Lê os arquivos de letra da pasta escolhida";
 "读取播放状态，获取歌词和封面" = "Lê o status de reprodução e obtém a letra e a capa";
 "读取本地记录文件失败" = "Não foi possível ler o arquivo de registros locais";
 "读音" = "Pronúncia";

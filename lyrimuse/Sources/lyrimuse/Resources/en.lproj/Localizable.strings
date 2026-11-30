@@ -1197,6 +1197,7 @@
 "尚未获得「辅助功能」权限，输入时收起无法生效" = "Accessibility permission hasn’t been granted, so collapsing while typing is unavailable";
 "尚未连接 Apple Music。可在「歌词来源」卡片底部点按「连接」登录（需要 Apple Music 订阅）" = "Apple Music is not connected yet — sign in once via Connect at the bottom of the Lyrics Sources card (an Apple Music subscription is required)";
 "尚未连接 Last.fm 账号" = "Last.fm account isn’t connected yet";
+"尚未选择文件夹" = "No Folder Chosen";
 "尺寸：%@" = "Size: %@";
 "局域网" = "Local Network";
 "居中" = "Center";
@@ -1765,10 +1766,13 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "The file contains your account credentials and keys in plain text. Keep it safe and don’t share it. The lyrics library is saved as a second file with a matching name; copy both when moving to a new Mac";
 "文件中尚无歌词，未保存" = "The file has no lyrics yet; not saved";
 "文件中已有的歌词将被替换" = "The lyrics already in the file will be replaced";
+"文件大小" = "file size";
 "文件大小超过 %@" = "The file is larger than %@";
+"文件夹" = "Folder";
 "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "New or changed lyrics files in the folder are imported automatically: songs without lyrics get them right away, songs with lyrics stay unchanged";
 "文件夹中没有可识别的歌词文件" = "No recognizable lyrics files in this folder";
 "文件夹导入方式" = "Folder Import";
+"文件夹无法访问" = "Can’t Access Folder";
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "The file doesn’t start with an @lyrimuse-plugin manifest comment";
 "文件所在的磁盘是只读的" = "The disk the file is on is read-only";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Too many files (limit %@ files, 200 MB). Import them in batches";
@@ -1813,6 +1817,7 @@
 "无歌词收起" = "Collapse Without Lyrics";
 "无歌词时显示歌名" = "Show Title When No Lyrics";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Couldn’t get an anonymous access token from Deezer (unrelated to whether the song has lyrics; retrying later usually works)";
+"无法使用此位置，请选择其他文件夹" = "This location can’t be used. Choose another folder";
 "无法使用该应用" = "This app won’t work";
 "无法保存到钥匙串" = "Couldn’t save to Keychain";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Couldn’t save to iCloud. Use Export… below to save a file instead";
@@ -2777,6 +2782,7 @@
 "脚本内存占用过高，已停止" = "The script used too much memory and was stopped";
 "脚本初始化出错" = "An error occurred while loading the script";
 "脚本及其存储的数据将从这台 Mac 上删除" = "The script and the data it stored will be deleted from this Mac";
+"脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机" = "The script can read the .lrc, .ttml, and .txt files in the folder you choose and send their contents to the hosts it accesses";
 "脚本地址" = "Script URL";
 "脚本存在语法错误" = "The script has a syntax error";
 "脚本尚未完成配置" = "The script still needs setup";
@@ -3019,6 +3025,7 @@
 "读不到 QQ 音乐的播放信息" = "Can’t read what QQ Music is playing";
 "读不到网易云音乐的播放信息" = "Can’t read what NetEase Cloud Music is playing";
 "读取失败，请重试" = "Couldn’t read the folder. Try again";
+"读取所选文件夹中的歌词文件" = "Reads lyrics files in the folder you choose";
 "读取播放状态，获取歌词和封面" = "Reads playback state and fetches lyrics and artwork";
 "读取本地记录文件失败" = "Couldn’t read the local records file";
 "读音" = "Romanization";

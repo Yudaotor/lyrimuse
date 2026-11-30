@@ -91,6 +91,20 @@
       "result": ["keys"]
     },
     {
+      "name": "host/folder.list",
+      "from": "host",
+      "kind": "request",
+      "params": ["call"],
+      "result": ["entries", "truncated"]
+    },
+    {
+      "name": "host/folder.read",
+      "from": "host",
+      "kind": "request",
+      "params": ["call", "name"],
+      "result": ["found"]
+    },
+    {
       "name": "host/settings.get",
       "from": "host",
       "kind": "request",
@@ -119,8 +133,8 @@
     { "code": -32000, "name": "PluginError", "data": "code" },
     { "code": -32800, "name": "Cancelled" },
     { "code": -32801, "name": "DeadlineExceeded" },
-    { "code": -32802, "name": "ResourceExhausted", "data": "limit", "values": ["lineBytes", "resultBytes", "responseBytes", "requestsPerCall", "inFlightCalls", "inFlightHostRequests", "storageQuota", "jsTime", "memory"] },
-    { "code": -32803, "name": "Denied", "data": "reason", "values": ["hostNotAllowed", "addressNotAllowed", "forbiddenHeader", "redirectNotAllowed", "secretPlacement", "secretInsecure", "secretUnknown", "secretNotSet"] },
+    { "code": -32802, "name": "ResourceExhausted", "data": "limit", "values": ["lineBytes", "resultBytes", "responseBytes", "requestsPerCall", "inFlightCalls", "inFlightHostRequests", "storageQuota", "jsTime", "memory", "fileBytes", "folderRequestsPerCall"] },
+    { "code": -32803, "name": "Denied", "data": "reason", "values": ["hostNotAllowed", "addressNotAllowed", "forbiddenHeader", "redirectNotAllowed", "secretPlacement", "secretInsecure", "secretUnknown", "secretNotSet", "folderNotSet", "folderUnavailable", "nameNotAllowed"] },
     { "code": -32804, "name": "TransportFailed", "data": "reason", "values": ["timeout", "network", "tooManyRedirects"] },
     { "code": -32805, "name": "Throttled", "data": "reason", "values": ["cooldown", "budget", "rate"] },
     { "code": -32806, "name": "InvalidState", "data": "state", "values": ["uninitialized", "ready", "loaded", "shuttingDown"] }
@@ -144,6 +158,10 @@
     "maxLogMessageBytes": 4096,
     "maxStorageKeyBytes": 256,
     "storageQuotaBytes": 262144,
+    "folderMaxEntries": 2000,
+    "folderMaxDepth": 3,
+    "folderMaxFileBytes": 2097152,
+    "folderMaxRequestsPerCall": 32,
     "fetchDefaultTimeoutMs": 6000,
     "fetchMaxTimeoutMs": 10000,
     "fetchMaxRedirects": 5,

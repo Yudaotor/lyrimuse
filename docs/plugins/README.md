@@ -58,11 +58,11 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
 **4. Make it yours.** Open `self-hosted.js` and change two things: the entry in `"hosts"`, and `"id"` / `"name"`. The server address and the access token aren't in the file. The template declares them as [settings](#settings), and you fill them in after adding the source.
 
-**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`) the Settings it declares, and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**. Then click the source in the list and fill in its settings.
+**5. Add it to Lyrimuse.** Open Settings › Labs and turn on **Custom Lyrics Sources**. Open the list of sources that appears under the switch, click **Add…**, then **Choose File…**, and pick the `.js` file. Lyrimuse shows what the script declares: "This script will access the following hosts", its Lyrics Types, the Track IDs it asks for (when it declares `externalIds`), the Settings it declares, whether it wants a Folder, and a Checksum (the file's SHA-256, the same value as `sha256` in the `plugin-validate` report). Tick the acknowledgment and click **Add**. Then click the source in the list and fill in its settings.
 
 A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation. The download is a single request with no cookies, the file can be up to 512 KB, and a redirect is followed only when it stays on the same host.
 
-To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, more `externalIds`, or a new `secret` setting. The script's stored data, its switch and the lyrics it found stay as they are.
+To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, more `externalIds`, a new `secret` setting, or a `folder` it didn't have before. The script's stored data, its switch and the lyrics it found stay as they are.
 
 Lyrimuse also looks for updates on its own: at most once a day for each source that is switched on and has an update address, while Custom Lyrics Sources is on. It sends the same single request as **Check for Updates**. When the script at that address has changed, Lyrimuse checks its manifest and its signature without running it and marks the source **Update Available** in the list. Nothing is replaced until you open the update and click **Update Now**. A check that fails isn't tried again until the next day, and the source's details show when it was last checked and what was found. To stop the automatic checks, turn off **Check for Updates Automatically** on the Custom Lyrics Sources page; **Check for Updates** keeps working. A script can also be signed, so that an update is accepted only when it comes from the same author: see [Signing updates](#signing-updates).
 
@@ -156,6 +156,7 @@ Every field, in one place:
 | `externalIds` | no | The track IDs from the player that the script wants to receive, as a list of keys: `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, `amazonMusic`, `sodaMusic`, `kugou`, `kuwo`, `kkbox`. The list is shown as Track IDs when the script is added. See [Track IDs](#track-ids). A key Lyrimuse doesn't know produces a warning and is ignored |
 | `peerIds` | no | The track IDs found by other lyrics sources that the script wants to receive, as a list of keys: `netease`, `qqMusic`. The list is shown as IDs from Other Sources when the script is added. See [IDs found by other sources](#ids-found-by-other-sources). A key Lyrimuse doesn't know produces a warning and is ignored |
 | `settings` | no | Settings the user fills in for the source, at most 8: text values the script can read, and secrets it can only send. See [Settings](#settings) |
+| `folder` | no | Declares that the source reads lyrics files from a folder the user chooses. See [Reading a folder](#reading-a-folder) |
 
 Fields Lyrimuse doesn't know produce a warning and are ignored.
 
@@ -219,6 +220,47 @@ const res = await ctx.fetch(server + "/api/search", { query, headers });
 - A secret is at most 1024 bytes. Every host in `hosts` can receive it, so declare only hosts you'd trust with it.
 
 Changing a setting restarts the script's process, so module-level variables start over. Settings are kept when the script is updated; an update that declares a new `secret` setting asks for confirmation again. Removing the source deletes its settings and its Keychain item.
+
+### Reading a folder
+
+A script can't open files. When the lyrics you want to serve are files on the user's Mac, declare `folder`: the user chooses one folder in Lyrimuse, and Lyrimuse lists and reads the lyrics files in it for the script.
+
+```js
+"folder": { "description": "The folder with your .lrc files", "required": true }
+```
+
+| Key | Required | What it is |
+|---|---|---|
+| `description` | no | A line of help next to the folder in Lyrimuse, at most 200 characters |
+| `required` | no | `true` when the source can't work without a folder. Until one is chosen, Lyrimuse doesn't call the script and marks the source as Setup Required |
+
+An empty object, `"folder": {}`, is enough. The user sees that the script wants a folder when adding it, and chooses the folder in the source's details.
+
+```js
+async search(query, ctx) {
+  const { entries } = await ctx.folder.list();
+  // entries: [{ name: "Paper Lanterns.lrc", size: 1482, modifiedMs: 1764489600000 }, …]
+  const wanted = (query.cleanTitle + ".lrc").toLowerCase();
+  const hit = entries.find((e) => e.name.split("/").pop().toLowerCase() === wanted);
+  return hit ? [{ id: hit.name, title: query.title, artist: query.artist }] : [];
+},
+
+async getLyrics(item, ctx) {
+  const text = await ctx.folder.read(item.id);
+  if (text === null) throw ctx.error("NOT_FOUND");
+  return /^\[\d+:\d+/m.test(text) ? { lines: text } : { plain: text };
+},
+```
+
+- `ctx.folder.list()` resolves to `{ entries, truncated }`. Only files ending in `.lrc`, `.ttml` or `.txt` (any letter case) are listed, from the folder itself and two levels of subfolders. `name` is the path relative to the chosen folder, with `/` between segments; the script never learns where the folder is. Hidden files and folders (names starting with `.`) and symbolic links are skipped. At most 2000 entries come back; `truncated` is `true` when there were more.
+- `ctx.folder.read(name)` resolves to the file's text, or to `null` when there is no such file. Pass a `name` from the listing. Lyrimuse decodes the file for you: UTF-8, UTF-16 with a byte order mark, and the older Chinese, Japanese and Korean encodings all arrive as ordinary strings.
+- A file larger than 2 MB is refused (`-32802`, `fileBytes`). A name that isn't a listed kind of file, such as one with `..` in it, is refused (`-32803`, `nameNotAllowed`).
+- One call can make 32 folder requests, `list` and `read` together; after that they are refused (`-32802`, `folderRequestsPerCall`). List once, pick, and read only what you return. `ctx.storage` is a good place to keep an index between calls; `modifiedMs` and `size` tell you when a file changed.
+- When the user hasn't chosen a folder the requests are refused with `folderNotSet`, and when the folder was moved, deleted or macOS doesn't let Lyrimuse read it, with `folderUnavailable` (both `-32803`). When either rejection escapes `search` or `getLyrics`, Lyrimuse records the lookup as `NEEDS_SETUP`, and the source's details show that the folder needs attention.
+
+Choosing another folder restarts the script's process. The folder is kept when the script is updated; an update that adds `folder` to a script that didn't have it asks for confirmation again. Lyrimuse won't use the home folder itself, a folder above it, the root of the disk or its own data folder: choose a folder of lyrics files.
+
+Whatever the script reads from the folder it can also send to the hosts in `hosts`. That is why the folder is listed when the script is added.
 
 ## `lyrics.search(query, ctx)`
 
@@ -494,6 +536,7 @@ When `words` yields usable lines, a separate `lines` field isn't needed.
 | `ctx.match(items)` | Which items would pass the checks. See [Searching again](#searching-again). At most 50 items |
 | `ctx.storage` | A small persistent key-value store. See below |
 | `ctx.settings` | The settings the user filled in: `get(name)` and `has(name)`. See [Settings](#settings) |
+| `ctx.folder` | The lyrics files in the folder the user chose: `list()` and `read(name)`. See [Reading a folder](#reading-a-folder) |
 | `ctx.log(...args)` | Writes a log line. `console.log`, `.info`, `.debug`, `.warn` and `.error` work too |
 | `ctx.query` | The query of this lookup. Also available in `getLyrics` |
 | `ctx.signal` | An `AbortSignal` that fires when the call is cancelled |
@@ -654,7 +697,7 @@ You don't have to wait and retry yourself. Throw `RATE_LIMITED` (see below) and 
 
 Each source runs in its own process, inside a macOS sandbox that denies everything: no files, no network, no other processes. The script never opens a connection itself. `ctx.fetch` hands the request to Lyrimuse, which checks it against `hosts` and the limits before sending it.
 
-So a script can only reach the hosts it declares, and can't read your files or your Keychain. A `secret` setting stays on Lyrimuse's side: the script only ever handles its placeholder. What it does receive is the title, artist, album and duration of the songs it's asked about, and whatever it sends to its hosts is up to the script.
+So a script can only reach the hosts it declares, and can't read your files or your Keychain. A `secret` setting stays on Lyrimuse's side: the script only ever handles its placeholder. A script that declares `folder` still can't open files: Lyrimuse reads the `.lrc`, `.ttml` and `.txt` files in the one folder you chose and hands their names and text to the script, which can send them on to its hosts. What it does receive is the title, artist, album and duration of the songs it's asked about, and whatever it sends to its hosts is up to the script.
 
 The protocol between Lyrimuse and that process is specified in [protocol.md](protocol.md). It is written for people who want to build another script runtime; you don't need it to write a script.
 
@@ -709,7 +752,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 
 **`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only. For a script with a `publicKey`, it also checks the signature and reports it as `signature`.
 
-**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>] [--external-id <key>=<id>] [--peer-id <key>=<id>] [--setting <name>=<value>] [--secret <name>=<environment variable>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
+**`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>] [--external-id <key>=<id>] [--peer-id <key>=<id>] [--setting <name>=<value>] [--secret <name>=<environment variable>] [--folder <path>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
 
 - `outcome.status`: `FOUND`, `INSTRUMENTAL`, `NO_LYRICS`, `NOT_FOUND`, one of the error codes above, `PLUGIN_ERROR` (a script error), `TIMEOUT` or `CANCELLED`.
 - `searches`: every `search` call with the words it was given, each item it returned, whether the item was `accepted`, and the `reason` if not.
@@ -717,7 +760,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 - `logs`: what the script logged.
 - `picked` and `lyrics`: the chosen item, what kinds of lyrics it has, and the first lines.
 
-`--setting` gives a `text` setting. `--secret` names an environment variable that holds a secret, so the value isn't on the command line: `TOKEN=… "$ENGINE" plugin-test self-hosted.js --secret token=TOKEN --title …`. With the `id` of an installed source instead of a file, the settings filled in in Lyrimuse are used and these two options override them.
+`--setting` gives a `text` setting. `--secret` names an environment variable that holds a secret, so the value isn't on the command line: `TOKEN=… "$ENGINE" plugin-test self-hosted.js --secret token=TOKEN --title …`. `--folder` gives the folder for a script that declares `folder`. With the `id` of an installed source instead of a file, the settings and the folder set in Lyrimuse are used and these options override them.
 
 **`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required, and `album`, `isrc`, `externalIds` and `peerIds` can be added. A batch stops early when the source goes into cooldown.
 

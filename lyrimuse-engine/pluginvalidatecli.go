@@ -18,7 +18,7 @@ import (
 
 // `lyrimuse-engine plugin-validate [--no-load] [--source-url <地址>] <文件>`:安装一个歌词源插件之前核对它。
 //
-//   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds、peerIds、settings……)。
+//   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds、peerIds、settings、folder……)。
 //   - provides 跟脚本对一遍:清单声明了、脚本里却找不到对应字段名的,给警告(判不准就不报)。
 //   - 签名:清单有 publicKey 时,文件末尾的签名行要对得上(pluginsignature.go);没有 publicKey 却带着签名行的给警告。
 //   - 在 plugin-host 里加载一次(--no-load 时不做):握手、复核沙箱、plugin/load,确认导出了 lyrics.search。加载时脚本
@@ -84,6 +84,13 @@ type pluginManifestReport struct {
 	PublicKeyFingerprint string `json:"publicKeyFingerprint,omitempty"`
 	// Settings:它声明要用户填的设置项,按清单里写的先后(meta.json 的 settings 照它写)。
 	Settings []pluginSettingReport `json:"settings"`
+	// Folder:它声明要用户选一个文件夹时有这一栏(meta.json 的 folder 照它有没有写)。
+	Folder *pluginFolderReport `json:"folder,omitempty"`
+}
+
+type pluginFolderReport struct {
+	Description string `json:"description,omitempty"`
+	Required    bool   `json:"required"`
 }
 
 type pluginSettingReport struct {
@@ -134,6 +141,9 @@ func newPluginManifestReport(m *pluginManifest) *pluginManifestReport {
 	}
 	if key, ok := parsePluginPublicKey(m.PublicKey); ok {
 		r.PublicKeyFingerprint = pluginKeyFingerprint(key)
+	}
+	if m.Folder != nil {
+		r.Folder = &pluginFolderReport{Description: m.Folder.Description, Required: m.Folder.Required}
 	}
 	for _, decl := range m.Settings {
 		r.Settings = append(r.Settings, pluginSettingReport{

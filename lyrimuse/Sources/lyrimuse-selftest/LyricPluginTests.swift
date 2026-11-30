@@ -26,6 +26,8 @@ func runLyricPluginTests() {
     lyricPluginSettingsModel()
     lyricPluginSecretStore()
     lyricPluginSettingsWiring()
+    lyricPluginFolderModel()
+    lyricPluginFolderWiring()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -332,7 +334,7 @@ private func lyricPluginEnableLimit() {
     expectEqual(sourceHas(peerIDRow, #"Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,
                 "其他来源的 ID 一行: 写明是其他歌词来源为这首歌曲找到的,键原样列在下面")
     expectEqual(sourceCount(page, #"L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID")"#), 1, "其他来源的 ID 一行: 添加面板和详情共用一处")
-    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets": return"#), true,
+    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets", "wider_folder": return"#), true,
                 "把关表: 多要其他来源的 ID 跟别的超范围同一句")
 }
 
@@ -1079,6 +1081,113 @@ private func lyricPluginSecretStore() {
 }
 
 /// App 接线:凭据只在存和删的地方碰钥匙串,界面不读回来;移除来源时条目一起删;更新脚本只去掉不再声明的。
+private func lyricPluginFolderModel() {
+    // plugin-validate 报告里的 folder 解得出来,装的时候记进 meta.json;清单没声明时 meta.json 里没有这个键。
+    let report = { (folder: String) in Data(#"{"ok":true,"sha256":"aa","manifest":{"id":"com.example.files","name":"F","version":"1.0.0","hosts":["lyrics.example.com"],"provides":["line"],"settings":[]\#(folder)}}"#.utf8) }
+    let declared = LyricPluginValidation.decode(report(#","folder":{"description":"Where your .lrc files are","required":true}"#))
+    expectEqual(declared?.manifest?.folder, LyricPluginFolderDecl(description: "Where your .lrc files are", required: true), "文件夹: 核对报告里的声明解得出来")
+    expectEqual(declared?.manifest?.folder?.isRequired, true, "文件夹: 认得出必须有")
+    let bare = LyricPluginValidation.decode(report(""))
+    expectEqual(bare?.manifest?.folder, nil, "文件夹: 清单没声明就没有")
+    let meta = declared.map { LyricPluginMeta(validation: $0, installedAt: Date(timeIntervalSince1970: 0)) }
+    let metaText = (try? meta?.encoded()).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    expectEqual(sourceHas(metaText, #""folder" : {"#), true, "文件夹: 确认过的声明记进 meta.json,是一个对象")
+    expectEqual(LyricPluginMeta.decode(Data(metaText.utf8))?.folder, declared?.manifest?.folder, "文件夹: meta.json 读回来是同一份声明")
+    let bareMeta = bare.map { LyricPluginMeta(validation: $0, installedAt: Date(timeIntervalSince1970: 0)) }
+    let bareText = (try? bareMeta?.encoded()).flatMap { String(data: $0, encoding: .utf8) } ?? "x"
+    expectEqual(sourceHas(bareText, #""folder""#), false, "文件夹: 清单没声明时 meta.json 里没有 folder(引擎按没确认过算)")
+    let engineMeta = lyricPluginRepoText("lyrimuse-engine/pluginstore.go")
+    expectEqual(sourceHas(engineMeta, #"Folder json.RawMessage `json:"folder"`"#) && sourceHas(engineMeta, "if m.Folder != nil && !meta.Folder {"), true,
+                "文件夹: 引擎从 meta.json 的 folder 读确认过没有,清单要而没确认就不加载")
+
+    // 更新差异:原来不要、现在要了才要重新确认。
+    let old = bareMeta, kept = meta
+    expectEqual(declared.flatMap(\.manifest).map { LyricPluginUpdateDiff.between(installed: old, manifest: $0).addedFolder }, true, "文件夹: 原来不要、新版要了")
+    expectEqual(declared.flatMap(\.manifest).map { LyricPluginUpdateDiff.between(installed: old, manifest: $0).needsConsent }, true, "文件夹: 新要文件夹要重新确认")
+    expectEqual(declared.flatMap(\.manifest).map { LyricPluginUpdateDiff.between(installed: kept, manifest: $0).needsConsent }, false, "文件夹: 确认过的不用再确认")
+    expectEqual(bare.flatMap(\.manifest).map { LyricPluginUpdateDiff.between(installed: kept, manifest: $0).needsConsent }, false, "文件夹: 新版不要了不用确认")
+
+    // settings.json 的 folder:键跟引擎读的一样;没选时文件里没有这个键。
+    var user = LyricPluginUserSettings(values: ["server": "x"], folder: "/Users/someone/Lyrics")
+    let encoded = (try? user.encoded()).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+    expectEqual(sourceHas(encoded, #""folder" : "/Users/someone/Lyrics""#), true, "文件夹: 选的路径写进 settings.json 的 folder")
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse-engine/pluginsettings.go"), "`json:\"folder\"`"), true, "文件夹: 引擎读 settings.json 的 folder")
+    expectEqual(LyricPluginUserSettings.decode(Data(encoded.utf8)), user, "文件夹: settings.json 往返")
+    let none = (try? LyricPluginUserSettings(values: ["server": "x"]).encoded()).flatMap { String(data: $0, encoding: .utf8) } ?? "folder"
+    expectEqual(sourceHas(none, "folder"), false, "文件夹: 没选时 settings.json 里没有 folder")
+    expectEqual(LyricPluginUserSettings.decode(Data(#"{"version":1,"folder":""}"#.utf8))?.folder, nil, "文件夹: 空串当没选")
+    expectEqual(LyricPluginUserSettings.decode(Data(#"{"version":1,"folder":7}"#.utf8))?.folder, nil, "文件夹: 不是字符串当没选,别的项照读")
+    expectEqual(LyricPluginUserSettings(folder: "/a").isEmpty, false, "文件夹: 只选了文件夹的 settings.json 不算空(不删文件)")
+    _ = user.prune(keeping: [LyricPluginSettingDecl(name: "server", type: "text", label: "S")], keepFolder: true)
+    expectEqual(user.folder, "/Users/someone/Lyrics", "文件夹: 更新后清单还要文件夹,选的那个留着")
+    _ = user.prune(keeping: [LyricPluginSettingDecl(name: "server", type: "text", label: "S")], keepFolder: false)
+    expectEqual(user.folder, nil, "文件夹: 更新后清单不要文件夹了,选的那个去掉")
+
+    // 位置规则:跟引擎同一条。
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-folder-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: root) }
+    let home = root.appendingPathComponent("users/home"), data = root.appendingPathComponent("elsewhere/data")
+    let lyrics = home.appendingPathComponent("Music/Lyrics"), file = home.appendingPathComponent("Music/a.lrc")
+    for dir in [data.appendingPathComponent("plugins"), lyrics] { try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+    try? Data("x".utf8).write(to: file)
+    let link = root.appendingPathComponent("link-to-home")
+    try? fm.createSymbolicLink(at: link, withDestinationURL: home)
+    let problem = { (path: String) in LyricPluginFolderRule.problem(path: path, home: home.path, dataDir: data.path) }
+    expectEqual(problem(lyrics.path), nil, "文件夹: 家目录下面的文件夹能用")
+    expectEqual(problem(lyrics.path + "/"), nil, "文件夹: 末尾带斜杠照样能用")
+    expectEqual(problem(home.path), .refused, "文件夹: 家目录本身不能选")
+    expectEqual(problem(home.deletingLastPathComponent().path), .refused, "文件夹: 家目录的上级不能选")
+    expectEqual(problem("/"), .refused, "文件夹: 文件系统的根不能选")
+    expectEqual(problem(data.path), .refused, "文件夹: 数据目录不能选")
+    expectEqual(problem(data.appendingPathComponent("plugins").path), .refused, "文件夹: 数据目录里面不能选")
+    expectEqual(problem(data.deletingLastPathComponent().path), .refused, "文件夹: 数据目录的上级不能选")
+    expectEqual(problem(link.path), .refused, "文件夹: 指到家目录的符号链接按它指的位置判")
+    expectEqual(problem(file.path), .notAFolder, "文件夹: 文件不是文件夹")
+    expectEqual(problem(lyrics.appendingPathComponent("gone").path), .notAFolder, "文件夹: 不在了")
+    expectEqual(problem("Music/Lyrics"), .notAFolder, "文件夹: 相对路径不认")
+    expectEqual(problem("."), .notAFolder, "文件夹: 当前目录下真有的相对路径也不认")
+    let engineFolder = lyricPluginRepoText("lyrimuse-engine/pluginfolder.go")
+    expectEqual(sourceHas(engineFolder, "func pluginFolderPlaceRefused(resolved string) bool {")
+                    && sourceHas(engineFolder, "return within(data, resolved) || within(resolved, data)"), true, "文件夹: 引擎打开时照同一条规则再判一遍")
+
+    // 状态文件的 folder 栏。
+    let status = LyricPluginStatusFile.decode(Data(#"{"updatedAt":1,"pid":1,"hostAvailable":true,"plugins":[{"id":"com.example.files","state":"loaded","folder":"unavailable"}]}"#.utf8))
+    expectEqual(status?.plugins.first?.folder, LyricPluginStatusFile.Entry.folderUnavailable, "文件夹: 状态文件里引擎报的文件夹状态读得出来")
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse-engine/pluginfolder.go"), #"pluginFolderStateUnavailable = "unavailable""#), true, "文件夹: 状态的写法两边一样")
+}
+
+private func lyricPluginFolderWiring() {
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let set = sourceBody("func setFolder(_ id: String, path: String?) -> LyricPluginFolderRule.Problem? {", in: store)
+    let judged = set.range(of: "if let problem = LyricPluginFolderRule.problem(")?.lowerBound
+    let saved = set.range(of: "directory.updateUserSettings(id) { $0.folder = chosen }")?.lowerBound
+    expectEqual(judged != nil && saved != nil && judged! < saved!, true, "文件夹: 先判位置能不能用,能用才存")
+    expectEqual(sourceHas(set, "directory.updateUserSettings(id) { $0.folder = nil }"), true, "文件夹: 清掉就是把 settings.json 里的 folder 去掉")
+    let needs = sourceBody("func needsSetup(_ plugin: InstalledLyricPlugin) -> Bool {", in: store)
+    expectEqual(sourceHas(needs, "plugin.meta?.folder?.isRequired == true && settings(plugin.id).folder == nil"), true, "文件夹: 必须有的文件夹没选算还差配置")
+    let state = sourceBody("folderUnavailable: Bool = false) -> LyricPluginRowState {", in: store)
+    expectEqual(sourceHas(state, #"state = LyricPluginRowState(kind: .problem(L10n.t("文件夹无法访问")))"#)
+                    && sourceHas(state, "} else if folderUnavailable || entry?.folder == LyricPluginStatusFile.Entry.folderUnavailable {"), true,
+                "文件夹: 选的文件夹用不了时来源行写「文件夹无法访问」,引擎在状态文件里报的也算")
+    let folderState = sourceBody("func folderState(_ plugin: InstalledLyricPlugin) -> FolderState {", in: store)
+    expectEqual(sourceHas(folderState, "if foldersGone.contains(plugin.id) { return .unavailable }"), true, "文件夹: 位置不在了不用等引擎报")
+    expectEqual(sourceHas(page, "if let folder = manifest.folder {") && sourceHas(page, "isNew: old != nil && old?.meta?.folder == nil"), true,
+                "文件夹: 添加 / 更新面板列出它要文件夹,原来不要的标「新」")
+    let install = sourceBody("private func install(_ validation: LyricPluginValidation) {", in: page)
+    expectEqual(sourceHas(install, "store.setFolder(id, path: chosen)") && sourceHas(install, "store.needsSetup(plugin)"), true,
+                "文件夹: 添加时选好的按了主按钮才存;还差配置就接着开详情面板")
+    let card = sourceBody("private func folderCard(_ plugin: InstalledLyricPlugin) -> some View {", in: page)
+    expectEqual(sourceHas(card, "folderProblem = store.setFolder(plugin.id, path: path)") && sourceHas(card, "store.setFolder(plugin.id, path: nil)"), true,
+                "文件夹: 详情面板里能选、能清")
+    expectEqual(sourceHas(card, #"Text(L10n.t("文件夹无法访问"))"#), true, "文件夹: 详情面板看得出文件夹用不了")
+    let path = sourceBody("private struct LyricPluginFolderPath: View {", in: page)
+    expectEqual(sourceHas(path, ".lineLimit(1)") && sourceHas(path, ".truncationMode(.middle)") && sourceHas(path, ".help(path)"), true,
+                "文件夹: 路径长度由用户决定,一行、从中间省略、悬停看全")
+    expectEqual(sourceHas(store, #"if diff.addedFolder { lines.append(L10n.t("读取所选文件夹中的歌词文件")) }"#), true, "文件夹: 更新多要文件夹时列在要重新确认的内容里")
+}
+
 private func lyricPluginSettingsWiring() {
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
@@ -1093,16 +1202,17 @@ private func lyricPluginSettingsWiring() {
     let remove = sourceBody("func remove(_ id: String, purge: Bool) async {", in: store)
     expectEqual(sourceHas(remove, "try? secrets.removeAll(id)"), true, "设置项: 移除来源时钥匙串里的条目一起删")
     let install = sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {", in: store)
-    expectEqual(sourceHas(install, "pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [])"), true,
+    expectEqual(sourceHas(install, "pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [], folder: validation.manifest?.folder != nil)"), true,
                 "设置项: 更新脚本后只去掉不再声明的设置项,还声明着的不动")
     let row = sourceBody("private struct LyricPluginSettingRow: View {", in: page)
     expectEqual(sourceHas(row, "SecureField(decl.placeholder ?? \"\", text: $draft)"), true, "设置项: 凭据用密码输入框")
     expectEqual(sourceHas(row, "private var saved: String { decl.isSecret ? \"\" : store.settings(pluginID).values[decl.name] ?? \"\" }"), true,
                 "设置项: 凭据填过之后输入框里不回显")
-    let state = sourceBody("static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false, needsSetup: Bool = false) -> LyricPluginRowState {", in: store)
+    let state = sourceBody("folderUnavailable: Bool = false) -> LyricPluginRowState {", in: store)
     expectEqual(sourceHas(state, #"state = LyricPluginRowState(kind: .problem(L10n.t("需要完成设置")))"#), true, "设置项: 必填的没填时来源行写「需要完成设置」")
-    expectEqual(sourceHas(state, "if on, needsSetup || entry?.needsSetup?.isEmpty == false, state.kind == .normal || state.kind == .unknown {"), true,
+    expectEqual(sourceHas(state, "guard on, state.kind == .normal || state.kind == .unknown else { return state }")
+                    && sourceHas(state, "if needsSetup || entry?.needsSetup?.isEmpty == false {"), true,
                 "设置项: 停用着的、没加载的、进程出了问题的来源先说那个,不提设置;引擎在状态文件里报了 needsSetup 也算")
-    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets": return"#), true,
-                "设置项: 凭据项比确认过的多,说的是权限超出那一句")
+    expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets", "wider_folder": return"#), true,
+                "设置项: 凭据项、文件夹比确认过的多,说的是权限超出那一句")
 }

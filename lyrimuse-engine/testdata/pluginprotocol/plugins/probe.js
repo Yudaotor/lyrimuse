@@ -7,6 +7,16 @@ function describe(res) {
   return [res.status, res.url, res.redirected, body].join("\n");
 }
 
+// folderProblem:做一次文件夹请求,成了交 "ok",被拒了交错误的名字、代码和原因。
+async function folderProblem(request) {
+  try {
+    await request();
+    return "ok";
+  } catch (e) {
+    return [e.name, e.code, e.reason || e.limit].join(" ");
+  }
+}
+
 const probes = {
   "get": async (ctx) => describe(await ctx.fetch(base + "/echo")),
   "post": async (ctx) => describe(await ctx.fetch(base + "/submit", {
@@ -96,6 +106,19 @@ const probes = {
   "secret-unknown": async (ctx) => describe(await ctx.fetch(base + "/private", { headers: { Authorization: "Bearer {{secret:nope}}" } })),
   "secret-unset": async (ctx) => describe(await ctx.fetch(base + "/private", { headers: { "X-Api-Key": "{{secret:apiKey}}" } })),
   "secret-redirect": async (ctx) => describe(await ctx.fetch(base + "/elsewhere", { headers: { Authorization: "Bearer {{secret:token}}" } })),
+  "folder": async (ctx) => {
+    const listed = await ctx.folder.list();
+    const names = listed.entries.map((e) => e.name + ":" + e.size + ":" + (typeof e.modifiedMs)).join(",");
+    return [names, listed.truncated, await ctx.folder.read("a.lrc"), String(await ctx.folder.read("nothing.lrc"))].join("\n");
+  },
+  "folder-list": async (ctx) => folderProblem(() => ctx.folder.list()),
+  "folder-escape": async (ctx) => folderProblem(() => ctx.folder.read("../outside.lrc")),
+  "folder-big": async (ctx) => folderProblem(() => ctx.folder.read("big.txt")),
+  "folder-many": async (ctx) => {
+    let last = "";
+    for (let i = 0; i < 33; i++) last = await folderProblem(() => ctx.folder.read("a.lrc"));
+    return last;
+  },
   "none": async () => "no requests",
 };
 
@@ -112,6 +135,10 @@ module.exports = {
       if (q.title === "unknown-code") throw ctx.error("not a code");
       if (q.title === "bad-result") return "not an array";
       if (q.title === "empty") return [];
+      if (q.title === "folder-uncaught") {
+        await ctx.folder.list();
+        return [];
+      }
       if (q.title === "secret-unset-uncaught") {
         await ctx.fetch(base + "/private", { headers: { "X-Api-Key": "{{secret:apiKey}}" } });
         return [];

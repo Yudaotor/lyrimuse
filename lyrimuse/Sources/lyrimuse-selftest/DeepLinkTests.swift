@@ -563,6 +563,17 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&name=token&value=x&clear=1"), nil, "debug: 设置项的内容和 clear 一起给不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&value=x"), nil, "debug: 设置项不带名字不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=Not%20An%20Id&name=token&value=x"), nil, "debug: 设置项的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-folder?id=com.example.lyrics&path=/Users/someone/Lyrics"),
+                    .debug(.lyricPluginFolder(id: "com.example.lyrics", path: "/Users/someone/Lyrics")), "debug: 给某个来源选文件夹")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-folder?id=com.example.lyrics&clear=1"),
+                    .debug(.lyricPluginFolder(id: "com.example.lyrics", path: nil)), "debug: 清掉某个来源选的文件夹")
+        for bad in ["id=com.example.lyrics", "id=com.example.lyrics&path=relative/dir", "id=com.example.lyrics&path=/a&clear=1", "path=/a", "id=Not%20An%20Id&path=/a"] {
+            expectEqual(link("lyrimuse://debug/lyric-plugin-folder?" + bad), nil, "debug: 选文件夹的参数不对不认(\(bad))")
+        }
+        expectEqual(link("lyrimuse://debug/lyric-plugin-add?file=/tmp/a.js&folder=/Users/someone/Lyrics"),
+                    .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil, folder: "/Users/someone/Lyrics")), "debug: 添加面板带着选好的文件夹开")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-add?file=/tmp/a.js&folder=relative"),
+                    .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil, folder: nil)), "debug: 添加面板的文件夹不是绝对路径当没给")
         expectEqual(link("lyrimuse://debug/lyrics-source-order?mode=priority"),
                     .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)), "debug: 匹配算法切到顺序优先")
         expectEqual(link("lyrimuse://debug/lyrics-source-order?move=plugin:com.example.lyrics&to=1"),
@@ -1367,6 +1378,8 @@ func runDeepLinkTests() {
             .debug(.lyricPluginUpdateSpacing(seconds: 20)), .debug(.lyricPluginUpdateSpacing(seconds: nil)),
             .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "server", value: "http://127.0.0.1:8765/a b?c=d&e")),
             .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "token", value: nil)),
+            .debug(.lyricPluginFolder(id: "com.example.lyrics", path: "/Users/someone/歌词 文件夹")), .debug(.lyricPluginFolder(id: "com.example.lyrics", path: nil)),
+            .debug(.lyricPluginAdd(file: "/tmp/a.js", result: nil, folder: "/Users/someone/歌词 文件夹")),
             .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)),
             .debug(.lyricsSourceOrder(mode: nil, move: "plugin:com.example.lyrics", to: 2)),
             .debug(.lyricsSourceOrder(mode: "smart", move: "player_local", to: 1)),

@@ -1197,6 +1197,7 @@
 "尚未获得「辅助功能」权限，输入时收起无法生效" = "Sans l’autorisation « Accessibilité », la réduction pendant la saisie est indisponible";
 "尚未连接 Apple Music。可在「歌词来源」卡片底部点按「连接」登录（需要 Apple Music 订阅）" = "Apple Music n’est pas encore connecté. Connectez-vous via « Connecter » en bas de la carte « Sources de paroles » (abonnement Apple Music requis)";
 "尚未连接 Last.fm 账号" = "Compte Last.fm pas encore connecté";
+"尚未选择文件夹" = "Aucun dossier choisi";
 "尺寸：%@" = "Taille : %@";
 "局域网" = "Réseau local";
 "居中" = "Centre";
@@ -1765,10 +1766,13 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Le fichier contient les identifiants et clés de vos comptes en clair. Conservez-le en lieu sûr et ne le partagez pas. La bibliothèque de paroles est enregistrée dans un second fichier au nom correspondant ; copiez les deux pour passer à un nouveau Mac";
 "文件中尚无歌词，未保存" = "Le fichier ne contient pas encore de paroles ; non enregistré";
 "文件中已有的歌词将被替换" = "Les paroles déjà présentes dans le fichier seront remplacées";
+"文件大小" = "taille du fichier";
 "文件大小超过 %@" = "Le fichier dépasse %@";
+"文件夹" = "Dossier";
 "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Les fichiers de paroles ajoutés ou modifiés dans le dossier sont importés automatiquement : les morceaux sans paroles les reçoivent aussitôt, les autres restent inchangés";
 "文件夹中没有可识别的歌词文件" = "Aucun fichier de paroles reconnaissable dans ce dossier";
 "文件夹导入方式" = "Importation de dossiers";
+"文件夹无法访问" = "Dossier inaccessible";
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "Le fichier ne commence pas par le commentaire de manifeste @lyrimuse-plugin";
 "文件所在的磁盘是只读的" = "Le disque contenant le fichier est en lecture seule";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Trop de fichiers (limite de %@ fichiers, 200 Mo). Importez-les en plusieurs fois";
@@ -1813,6 +1817,7 @@
 "无歌词收起" = "Réduire sans paroles";
 "无歌词时显示歌名" = "Afficher le titre sans paroles";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Impossible d’obtenir un jeton d’accès anonyme de Deezer (sans lien avec la présence de paroles ; réessayer plus tard fonctionne généralement)";
+"无法使用此位置，请选择其他文件夹" = "Cet emplacement ne peut pas être utilisé. Choisissez un autre dossier";
 "无法使用该应用" = "Cette app ne fonctionnera pas";
 "无法保存到钥匙串" = "Impossible d’enregistrer dans Trousseau";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "Impossible d’enregistrer dans iCloud. Utilisez « Exporter… » ci-dessous pour enregistrer un fichier";
@@ -2777,6 +2782,7 @@
 "脚本内存占用过高，已停止" = "Le script utilisait trop de mémoire : il a été arrêté";
 "脚本初始化出错" = "Une erreur s’est produite au chargement du script";
 "脚本及其存储的数据将从这台 Mac 上删除" = "Le script et les données qu’il a enregistrées seront supprimés de ce Mac";
+"脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机" = "Le script peut lire les fichiers .lrc, .ttml et .txt du dossier que vous choisissez et envoyer leur contenu aux hôtes auxquels il accède";
 "脚本地址" = "URL du script";
 "脚本存在语法错误" = "Le script contient une erreur de syntaxe";
 "脚本尚未完成配置" = "La configuration du script est incomplète";
@@ -3019,6 +3025,7 @@
 "读不到 QQ 音乐的播放信息" = "Impossible de lire la lecture en cours de QQ Music";
 "读不到网易云音乐的播放信息" = "Impossible de lire la lecture en cours de NetEase Cloud Music";
 "读取失败，请重试" = "Impossible de lire le dossier. Réessayez";
+"读取所选文件夹中的歌词文件" = "Lecture des fichiers de paroles du dossier que vous choisissez";
 "读取播放状态，获取歌词和封面" = "Lit l’état de lecture et récupère paroles et illustrations";
 "读取本地记录文件失败" = "Impossible de lire le fichier des enregistrements locaux";
 "读音" = "Romanisation";

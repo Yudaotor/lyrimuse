@@ -644,6 +644,13 @@
       if (!settingsOffered) return { found: false };
       return hostRequest(call, "host/settings.get", { call: call.id, name });
     };
+    // 引擎没报 host.folder(清单没声明文件夹)时不发请求,跟用户还没选文件夹一样报。
+    const folderRequest = (method, params) => {
+      if (!folderOffered) {
+        return Promise.reject(hostError({ code: -32803, message: "the manifest does not declare a folder", data: { reason: "folderNotSet" } }));
+      }
+      return hostRequest(call, method, params);
+    };
     return {
       query,
       signal: ownSignal,
@@ -701,6 +708,17 @@
           return res.found === true;
         },
       }),
+      folder: freeze({
+        async list() {
+          const res = await folderRequest("host/folder.list", { call: call.id });
+          return { entries: isArray(res.entries) ? res.entries : [], truncated: res.truncated === true };
+        },
+        async read(name) {
+          if (typeof name !== "string") throw new TypeError("ctx.folder.read: the name must be a string");
+          const res = await folderRequest("host/folder.read", { call: call.id, name });
+          return res.found === true && typeof res.text === "string" ? res.text : null;
+        },
+      }),
     };
   }
 
@@ -708,6 +726,7 @@
 
   const hostInfo = freeze({ apiVersion: native.apiVersion, experimental: true, version: native.engineVersion, features: freeze(native.features.slice()) });
   const settingsOffered = native.features.indexOf("settings") >= 0;
+  const folderOffered = native.features.indexOf("folder") >= 0;
   const calls = new Map();
   let plugin = null;
 

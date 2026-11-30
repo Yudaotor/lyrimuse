@@ -345,7 +345,7 @@ func TestCtxCarriesQueryDeadlineAndHostInfo(t *testing.T) {
 		t.Fatalf("ctx.deadline is %v ms away", remaining)
 	}
 	got[1] = nil
-	wantValue(t, got, []any{true, nil, "0.1", true, "9.9.9", []any{"timeline", "match", "storage", "settings"}, true, true, false})
+	wantValue(t, got, []any{true, nil, "0.1", true, "9.9.9", []any{"timeline", "match", "storage", "settings", "folder"}, true, true, false})
 
 	// getLyrics 拿到引擎原样带回的条目(含协议不认识的字段)和那次搜索的 query。
 	id := h.request("lyrics/getLyrics", message{"call": message{"id": "g1", "task": "t", "timeoutMs": 20000},
@@ -369,8 +369,49 @@ func TestCapabilitiesTheEngineDidNotOfferAreNotCalled(t *testing.T) {
 		}
 		ctx.log("nobody listens");
 		out.push(String(await ctx.settings.get("server")), await ctx.settings.has("server"));
+		for (const attempt of [() => ctx.folder.list(), () => ctx.folder.read("a.lrc")]) {
+			try { await attempt(); out.push("sent"); } catch (e) { out.push([e.name, e.code, e.reason].join(" ")); }
+		}
 		return out;`}))
-	wantValue(t, h.value(h.search("x")), any([]any{[]any{"timeline"}, -32601.0, -32601.0, "undefined", false}))
+	wantValue(t, h.value(h.search("x")), any([]any{[]any{"timeline"}, -32601.0, -32601.0, "undefined", false,
+		"HostError -32803 folderNotSet", "HostError -32803 folderNotSet"}))
+}
+
+// ctx.folder 走 host/folder.list、host/folder.read:list 交 {entries, truncated},read 交文本、没有的文件是 null;引擎的
+// 拒绝原样到脚本手里。引擎没报 host.folder 时不发请求(上一条测试)。
+func TestFolderOnTheWire(t *testing.T) {
+	t.Parallel()
+	h := startInProcess(t, nil)
+	h.ready(valuePlugin(map[string]string{"x": `const listed = await ctx.folder.list();
+		const odd = await ctx.folder.list();
+		const text = await ctx.folder.read("sub/a.lrc");
+		const missing = await ctx.folder.read("nothing.lrc");
+		const wrong = await ctx.folder.read("odd.lrc");
+		const failures = [];
+		for (const attempt of [() => ctx.folder.read("../a.lrc"), () => ctx.folder.list(), () => ctx.folder.read("big.txt")]) {
+			try { await attempt(); failures.push("ok"); } catch (e) { failures.push([e.name, e.code, e.reason || e.limit].join(" ")); }
+		}
+		let badName;
+		try { await ctx.folder.read(42); } catch (e) { badName = e.name; }
+		return [listed.entries.map((e) => e.name + ":" + e.size + ":" + e.modifiedMs), listed.truncated, odd.entries, odd.truncated,
+			text, missing, wrong, failures, badName, Object.isFrozen(ctx.folder), Object.keys(ctx.folder).sort().join()];`}))
+	id := h.search("x")
+	call := fmt.Sprintf("c%d", id)
+	req := h.hostRequest("host/folder.list")
+	wantValue(t, paramsOf(req), message{"call": call})
+	h.reply(req, message{"entries": []any{message{"name": "a.lrc", "size": 15, "modifiedMs": 1764489600000}, message{"name": "sub/b.txt", "size": 3, "modifiedMs": 5}}, "truncated": true})
+	h.reply(h.hostRequest("host/folder.list"), message{"entries": "not an array"})
+	req = h.hostRequest("host/folder.read")
+	wantValue(t, paramsOf(req), message{"call": call, "name": "sub/a.lrc"})
+	h.reply(req, message{"found": true, "text": "[00:01.00]hello"})
+	h.reply(h.hostRequest("host/folder.read"), message{"found": false})
+	h.reply(h.hostRequest("host/folder.read"), message{"found": true, "text": 7})
+	h.replyError(h.hostRequest("host/folder.read"), -32803, "name is not allowed", message{"reason": "nameNotAllowed"})
+	h.replyError(h.hostRequest("host/folder.list"), -32803, "cannot be opened", message{"reason": "folderUnavailable"})
+	h.replyError(h.hostRequest("host/folder.read"), -32802, "too large", message{"limit": "fileBytes"})
+	wantValue(t, h.value(id), any([]any{[]any{"a.lrc:15:1764489600000", "sub/b.txt:3:5"}, true, []any{}, false,
+		"[00:01.00]hello", nil, nil, []any{"HostError -32803 nameNotAllowed", "HostError -32803 folderUnavailable", "HostError -32802 fileBytes"},
+		"TypeError", true, "list,read"}))
 }
 
 // ctx.settings 走 host/settings.get:get 只交 text 项的值,secret 项、没填的都是 undefined;has 两种都认。引擎没报

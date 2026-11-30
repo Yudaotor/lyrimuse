@@ -210,7 +210,9 @@ func TestPluginRPCConstantsMatchProtocolCatalog(t *testing.T) {
 		"defaultMaxLineBytes": pluginDefaultMaxLineBytes, "maxResultBytes": pluginMaxResultBytes, "maxItems": pluginMaxItems, "maxItemBytes": pluginMaxItemBytes,
 		"maxTextBytes": pluginMaxTextBytes, "maxTimelineLines": pluginMaxTimelineLines, "maxMatchItems": pluginMaxMatchItems,
 		"maxLogMessageBytes": pluginMaxLogMessageBytes, "maxStorageKeyBytes": pluginMaxStorageKeyBytes, "storageQuotaBytes": pluginStorageQuotaBytes,
-		"fetchDefaultTimeoutMs": int(pluginFetchDefaultTimeout.Milliseconds()), "fetchMaxTimeoutMs": int(pluginFetchMaxTimeout.Milliseconds()),
+		"folderMaxEntries": pluginFolderMaxEntries, "folderMaxDepth": pluginFolderMaxDepth, "folderMaxFileBytes": pluginFolderMaxFileBytes,
+		"folderMaxRequestsPerCall": pluginFolderMaxRequestsPerCall,
+		"fetchDefaultTimeoutMs":    int(pluginFetchDefaultTimeout.Milliseconds()), "fetchMaxTimeoutMs": int(pluginFetchMaxTimeout.Milliseconds()),
 		"fetchMaxRedirects": pluginFetchMaxRedirects, "cancelKillMs": int(pluginCancelKillWait.Milliseconds()),
 		"shutdownWaitMs": int(pluginShutdownWait.Milliseconds()), "exitWaitMs": int(pluginExitWait.Milliseconds()),
 	}

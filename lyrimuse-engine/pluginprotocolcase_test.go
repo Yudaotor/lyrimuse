@@ -96,7 +96,8 @@ type ppCase struct {
 }
 
 // ppFixture:被测的一头要的布置。Manifest 加 ManifestPatch(浅合并)是清单,Plugin 是脚本正文,
-// HTTP 是被测引擎的假上游,Config 是握手时要报的非默认上限,Settings 是被测引擎这边用户填的设置项。
+// HTTP 是被测引擎的假上游,Config 是握手时要报的非默认上限,Settings 是被测引擎这边用户填的设置项,Folder 是用户给它选的
+// 文件夹。
 type ppFixture struct {
 	Manifest      string                    `json:"manifest"`
 	ManifestPatch map[string]any            `json:"manifestPatch"`
@@ -104,6 +105,15 @@ type ppFixture struct {
 	HTTP          []ppHTTPStub              `json:"http"`
 	Config        map[string]map[string]int `json:"config"`
 	Settings      *ppFixtureSettings        `json:"settings"`
+	Folder        *ppFixtureFolder          `json:"folder"`
+}
+
+// ppFixtureFolder:被测引擎这边用户给插件选的文件夹。Files 是里面的文件(相对名字 → 内容),Large 是按字节数造的大文件
+// (相对名字 → 字节数);Missing 为 true 时用户选的那个文件夹已经不在了。没有这一栏 = 用户没选。
+type ppFixtureFolder struct {
+	Files   map[string]string `json:"files"`
+	Large   map[string]int    `json:"large"`
+	Missing bool              `json:"missing"`
 }
 
 // ppFixtureSettings:用户填的设置项。Values 是 text 项的值,Secrets 是 secret 项的值(被测引擎的钥匙串里读到的)。

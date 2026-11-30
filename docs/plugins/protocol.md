@@ -236,12 +236,13 @@ Besides answering as in the table, the engine counts a malformed message from th
 
 **No common version.** A plugin-host that doesn't accept the requested `protocolVersion` answers `-32602` with `data` set to `{reason: "unsupportedProtocolVersion", requested: "<the requested one>", supported: ["<one it accepts>", …]}` and stays in `uninitialized`. An engine that sees this error, or a `protocolVersion` in the result that it doesn't accept, doesn't load the script and sends `exit`.
 
-**Capabilities.** An end may only call methods the other end reported a capability for; calling another one is answered with `-32601`. Unknown capability keys are ignored. Later methods are added behind new capability keys, without a new major protocol version. `host/settings.get` was added this way, and the protocol version is still `0.1`: a plugin-host that doesn't know the key completes the handshake as before and never sends the method, and an engine that didn't report the key answers it with `-32601`.
+**Capabilities.** An end may only call methods the other end reported a capability for; calling another one is answered with `-32601`. Unknown capability keys are ignored. Later methods are added behind new capability keys, without a new major protocol version. `host/settings.get` and the two `host/folder.*` methods were added this way, and the protocol version is still `0.1`: a plugin-host that doesn't know a key completes the handshake as before and never sends its methods, and an engine that didn't report a key answers them with `-32601`.
 
 | Reported by | Key | Meaning |
 |---|---|---|
 | Engine | `host.fetch`, `host.match`, `host.storage`, `host.log` | It answers `host/fetch`, `host/match`, `host/storage.*` and `host/log` |
 | Engine | `host.settings` | It answers `host/settings.get`. Reported only when the manifest declares settings ([section 7.11](#711-hostsettingsget)) |
+| Engine | `host.folder` | It answers `host/folder.list` and `host/folder.read`. Reported only when the manifest declares a folder ([section 7.12](#712-hostfolderlist-and-hostfolderread)) |
 | Engine | `lyrics.wordFormats` | The word-synced formats it accepts, currently `["timeline", "ttml", "lrc-a2"]` |
 | plugin-host | `lyrics.search`, `lyrics.getLyrics` | It answers these two methods. Whether the script exports `getLyrics` is a separate matter, reported in the `plugin/load` result |
 | plugin-host | `heartbeat` | It sends `$/heartbeat` at `heartbeatIntervalMs` |
@@ -295,6 +296,8 @@ Examples in this document are wrapped for reading. On the wire every message is 
 | `host/storage.delete` | plugin-host → engine | request | Deletes a key (`ctx.storage.delete`) |
 | `host/storage.keys` | plugin-host → engine | request | Lists all keys (`ctx.storage.keys`) |
 | `host/settings.get` | plugin-host → engine | request | Reads one setting the user filled in (`ctx.settings.get`, `ctx.settings.has`) |
+| `host/folder.list` | plugin-host → engine | request | Lists the lyrics files in the folder the user chose (`ctx.folder.list`) |
+| `host/folder.read` | plugin-host → engine | request | Reads one lyrics file in that folder as text (`ctx.folder.read`) |
 | `host/log` | plugin-host → engine | notification | The script writes a log line (`ctx.log`, `console.log`) |
 | `$/heartbeat` | plugin-host → engine | notification | Reports the heap size and the script time each call has used |
 <!-- protocol-methods:end -->
@@ -554,6 +557,48 @@ Reads one setting the user filled in. Settings are declared in the manifest's `s
 {"jsonrpc":"2.0","id":8,"result":{"found":true,"secret":true}}
 ```
 
+### 7.12 `host/folder.list` and `host/folder.read`
+
+List and read the lyrics files in one folder on the user's Mac. The manifest declares that the source wants a folder (`folder`), and the user chooses it inside Lyrimuse. The files are read by the engine: the plugin-host process still has no file access, and no message carries the folder's location. The folder is bound to the connection, so a plugin-host can't reach another source's folder. **The engine reports `host.folder` in the handshake only when the manifest declares a folder.** When it didn't, the plugin-host must not send these requests; if it does, the answer is `-32601`.
+
+What the engine hands out, whatever the plugin-host asks for:
+
+- Only regular files whose extension is `.lrc`, `.ttml` or `.txt`, in any letter case.
+- A file is named by its path relative to the chosen folder, with `/` between segments and at most 3 segments: the folder itself and two levels of subfolders. A name is at most 512 bytes.
+- Files and folders whose name starts with `.` are left out.
+- Symbolic links inside the folder aren't followed: a file that is a link isn't listed or read, and a subfolder that is a link isn't entered. Nothing outside the folder can be reached, by `..`, by an absolute path or through a link.
+- The engine refuses a chosen folder that is the root of the file system, the user's home folder or a folder above it, or Lyrimuse's own data folder (or one above or inside it).
+
+`host/folder.list`
+
+- Parameters: `{call}`.
+- Result: `{entries, truncated}`. Each entry is `{name, size, modifiedMs}`: the relative name, the size in bytes and the modification time in Unix milliseconds. Within one folder the files come first, sorted by name, then its subfolders, sorted by name. At most 2000 entries are returned, and the engine looks at no more than 20000 directory entries in total; when either limit cut the listing short, `truncated` is `true`.
+
+`host/folder.read`
+
+- Parameters: `{call, name}`. `name` must be a string, otherwise `-32602`.
+- Result: `{found: true, text}`, or `{found: false}` when there is no such file, it isn't a regular file, or a symbolic link is on its path.
+- `text` is the file as Unicode text: UTF-8 is used as is, UTF-16 with a byte order mark is decoded, and lines in the older Chinese, Japanese and Korean encodings are converted. A leading byte order mark and control characters other than tab and line breaks are removed.
+- A file larger than 2097152 bytes is answered with `-32802`, `data.limit: "fileBytes"`.
+
+Both requests:
+
+| Situation | Answer |
+|---|---|
+| The user hasn't chosen a folder | `-32803`, `data.reason: "folderNotSet"` |
+| The chosen folder can't be opened: it is gone, was moved, macOS didn't grant access to it, or it is one of the refused locations above | `-32803`, `data.reason: "folderUnavailable"` |
+| `name` isn't a name the rules above allow | `-32803`, `data.reason: "nameNotAllowed"`. Nothing is read |
+| More than 32 `host/folder.*` requests in one call, refused ones included | `-32802`, `data.limit: "folderRequestsPerCall"` |
+
+Error messages never contain the folder's path. These aren't network requests and don't count toward `maxRequestsPerCall`. In a script they are `ctx.folder.list()` and `ctx.folder.read(name)`; when the engine didn't report `host.folder`, Lyrimuse's plugin-host sends nothing and both reject with `folderNotSet`.
+
+```json
+{"jsonrpc":"2.0","id":9,"method":"host/folder.list","params":{"call":"c1"}}
+{"jsonrpc":"2.0","id":9,"result":{"entries":[{"name":"Paper Lanterns.lrc","size":1482,"modifiedMs":1764489600000},{"name":"live/Paper Lanterns.ttml","size":9310,"modifiedMs":1764489600000}],"truncated":false}}
+{"jsonrpc":"2.0","id":10,"method":"host/folder.read","params":{"call":"c1","name":"Paper Lanterns.lrc"}}
+{"jsonrpc":"2.0","id":10,"result":{"found":true,"text":"[00:12.30]First line\n[00:15.80]Second line"}}
+```
+
 ## 8. Data shapes
 
 General rules: `null` equals a missing field. Unknown fields are ignored ([section 15](#15-forward-compatibility)). Numbers are JSON numbers; milliseconds and byte counts are integers.
@@ -690,8 +735,8 @@ How the engine validates a lyrics result:
 | -32000 | PluginError | The script's own failure: it didn't load, or it threw during a call | `code` (always, [section 9.2](#92-script-error-codes-datacode-of--32000)), `retryAfter?` (seconds) |
 | -32800 | Cancelled | The request was cancelled ([section 10](#10-cancellation-deadlines-and-timeouts)) | none |
 | -32801 | DeadlineExceeded | The answering end found that the task's deadline had passed | none |
-| -32802 | ResourceExhausted | A limit was exceeded | `limit` (always): `lineBytes`, `resultBytes`, `responseBytes`, `requestsPerCall`, `inFlightCalls`, `inFlightHostRequests`, `storageQuota`, `jsTime`, `memory` |
-| -32803 | Denied | The engine's rules don't allow it | `reason` (always): `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed`, `secretPlacement`, `secretInsecure`, `secretUnknown`, `secretNotSet` |
+| -32802 | ResourceExhausted | A limit was exceeded | `limit` (always): `lineBytes`, `resultBytes`, `responseBytes`, `requestsPerCall`, `inFlightCalls`, `inFlightHostRequests`, `storageQuota`, `jsTime`, `memory`, `fileBytes`, `folderRequestsPerCall` |
+| -32803 | Denied | The engine's rules don't allow it | `reason` (always): `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed`, `secretPlacement`, `secretInsecure`, `secretUnknown`, `secretNotSet`, `folderNotSet`, `folderUnavailable`, `nameNotAllowed` |
 | -32804 | TransportFailed | A network request got no response | `reason` (always): `timeout`, `network`, `tooManyRedirects` |
 | -32805 | Throttled | The engine held the request back for this source: it is cooling down, out of budget, or can't get a rate-limit token in time | `reason` (always): `cooldown`, `budget`, `rate`; `retryAfterMs` |
 | -32806 | InvalidState | The request isn't allowed in the current state ([section 5](#5-lifecycle)) | `state` (always): `uninitialized`, `ready`, `loaded`, `shuttingDown` |
@@ -786,6 +831,10 @@ How the engine validates a lyrics result:
 | `maxLogMessageBytes` | 4096 | How much of a `host/log` `message` is kept |
 | `maxStorageKeyBytes` | 256 | Length of a storage key |
 | `storageQuotaBytes` | 262144 | Total storage per source |
+| `folderMaxEntries` | 2000 | Entries in one `host/folder.list` result |
+| `folderMaxDepth` | 3 | Segments in a folder file name |
+| `folderMaxFileBytes` | 2097152 | Size of a file `host/folder.read` returns |
+| `folderMaxRequestsPerCall` | 32 | `host/folder.*` requests in one call |
 | `fetchDefaultTimeoutMs` | 6000 | Default time limit of a `host/fetch` |
 | `fetchMaxTimeoutMs` | 10000 | Longest time limit of a `host/fetch` |
 | `fetchMaxRedirects` | 5 | Redirect hops followed |
@@ -812,7 +861,7 @@ When a task ends, the engine records one of the following. What it then does wit
 | `CANCELLED` | The engine cancelled the task itself, for a reason other than the deadline |
 | `TIMEOUT` | The task's deadline came; or a call answered `-32801` (for a `getLyrics` call, only when no lyrics were obtained at all) |
 | `PLUGIN_ERROR` | One of these happened in a call (for a `getLyrics` call, only when no lyrics were obtained at all): the plugin-host is gone; a response was invalid; the top-level shape of a result was wrong; a `-32000` carried `SCRIPT_ERROR` (unless a `host/fetch` of that call was held back with `-32805`, see the next row), `BAD_RESULT` or an unknown code; another protocol error (`-32802`, `-32603` and so on) |
-| `SKIPPED`, `RATE_LIMITED`, `UNAVAILABLE`, `AUTH_FAILED`, `NEEDS_SETUP`, `BAD_RESPONSE` | The script threw the code of the same name (for a `getLyrics` call, only when no lyrics were obtained at all); or the correction below arrived at it. `NEEDS_SETUP` has two more origins. When a setting the manifest marks as `required` isn't filled in, the engine doesn't call the script and records the task as `NEEDS_SETUP`. And when a call was answered `-32000 SCRIPT_ERROR` after a `host/fetch` of that call had been refused with `secretNotSet`, the script didn't catch the engine's error; that isn't counted as a script failure, and it takes precedence over the throttled case that follows. `RATE_LIMITED` has two more origins. A call answered `-32000 SCRIPT_ERROR` and a `host/fetch` of that call had been held back with `-32805`: the script didn't catch the engine's error, which doesn't count as a script failure; `retryAfter` is the `retryAfterMs` of the first request that was held back, rounded up to seconds. Or a `lyrics/search` produced no item that passes the checks, spellings remained to be tried, and one of its `host/fetch` requests got a 429 or was held back with `-32805`: the engine doesn't go on to the next spelling (see the order below) |
+| `SKIPPED`, `RATE_LIMITED`, `UNAVAILABLE`, `AUTH_FAILED`, `NEEDS_SETUP`, `BAD_RESPONSE` | The script threw the code of the same name (for a `getLyrics` call, only when no lyrics were obtained at all); or the correction below arrived at it. `NEEDS_SETUP` has two more origins. When a setting the manifest marks as `required` isn't filled in, or the manifest's `folder` is `required` and the user hasn't chosen one, the engine doesn't call the script and records the task as `NEEDS_SETUP`. And when a call was answered `-32000 SCRIPT_ERROR` after a `host/fetch` of that call had been refused with `secretNotSet`, or a `host/folder.*` request of that call with `folderNotSet` or `folderUnavailable`, the script didn't catch the engine's error; that isn't counted as a script failure, and it takes precedence over the throttled case that follows. `RATE_LIMITED` has two more origins. A call answered `-32000 SCRIPT_ERROR` and a `host/fetch` of that call had been held back with `-32805`: the script didn't catch the engine's error, which doesn't count as a script failure; `retryAfter` is the `retryAfterMs` of the first request that was held back, rounded up to seconds. Or a `lyrics/search` produced no item that passes the checks, spellings remained to be tried, and one of its `host/fetch` requests got a 429 or was held back with `-32805`: the engine doesn't go on to the next spelling (see the order below) |
 | `FOUND` | At least one usable set of lyrics. Other `getLyrics` calls of the same round failing doesn't change it |
 | `INSTRUMENTAL` | No lyrics, and the top-ranked item is marked instrumental |
 | `NO_LYRICS` | No lyrics, the top-ranked item is marked as known without lyrics, and the correction agrees |
@@ -896,6 +945,7 @@ The engine side must guarantee the following, whatever a plugin-host sends. The 
 9. **The engine executes nothing a plugin-host hands it.** Logs are text only. `pageURL` and `coverURL` are kept only as `https` addresses whose host is in the manifest's `hosts`; the engine fetches a `coverURL` only through that source's own allowlist, address checks and limits, and never while the source isn't loaded. `canonicalArtist` is stored as plain text. The `message` of an error isn't parsed and isn't shown as interface text.
 10. **A plugin-host without a sandbox loads no script.** When `hostInfo.sandbox` in the handshake result is `"none"` or missing, a release engine must refuse to send `plugin/load` and send `exit` instead; only development and test builds may proceed. The handshake happens before any script code runs, so the field can be trusted at that point.
 11. **A plugin-host can't obtain a secret's value, or make the engine send it elsewhere.** `host/settings.get` only says whether a `secret` setting is filled in. A placeholder is replaced only in request header values, and only for requests to a host in the manifest's `hosts` that use https or go to a host on this machine or the local network. A placeholder in the URL or the body isn't replaced and the request is refused. Headers that carry a placeholder don't follow a redirect out of the origin they were sent to. A value that comes back verbatim in a response is turned back into its placeholder. The value isn't written to the log, to the status file the app reads, or to the output of `plugin-test`. Every host in the list the user confirmed can receive it: the user confirms that list when adding the script, and a manifest that declares one more `secret` setting than was confirmed isn't loaded.
+12. **A plugin-host can't read files outside the folder the user chose, or learn where that folder is.** The plugin-host process has no file access; the engine reads for it. Only regular `.lrc`, `.ttml` and `.txt` files inside the chosen folder, at most two subfolder levels down, are listed or read. `..`, absolute paths and symbolic links don't lead out of the folder, names starting with `.` are skipped, and file sizes, listing sizes and the number of requests per call are limited. Names on the wire are relative, error messages carry no path, and the path isn't written to the log or to the status file the app reads. What a script reads from the folder it can send to the hosts in its manifest: the user confirms that when adding the script, and a manifest that asks for a folder when the confirmed one didn't isn't loaded.
 
 The engine is the trusted end, and a plugin-host doesn't have to defend against it. It still has to handle malformed messages as in [section 4.4](#44-malformed-messages), so that a bug in the engine doesn't become a crash of the plugin-host.
 
@@ -905,9 +955,10 @@ The script interface, version `0.1`, is described in [Writing a Custom Lyrics So
 
 How Lyrimuse's plugin-host maps the script interface onto the protocol. Another runtime may differ in the details, and should then document them for script authors:
 
-- **Globals**: `console`, `setTimeout` / `clearTimeout`, `AbortController` / `AbortSignal`, `URL` / `URLSearchParams`, `TextEncoder` / `TextDecoder`, `atob` / `btoa`, and `crypto` with `CryptoKey`. `ctx` has `fetch`, `match`, `storage`, `settings`, `zlib`, `xml`, `log`, `error`, `query`, `signal`, `deadline` and `host`.
+- **Globals**: `console`, `setTimeout` / `clearTimeout`, `AbortController` / `AbortSignal`, `URL` / `URLSearchParams`, `TextEncoder` / `TextDecoder`, `atob` / `btoa`, and `crypto` with `CryptoKey`. `ctx` has `fetch`, `match`, `storage`, `settings`, `folder`, `zlib`, `xml`, `log`, `error`, `query`, `signal`, `deadline` and `host`.
 - **`ctx.fetch`** appends `init.query` to the URL, encodes a `URLSearchParams` body as text with a form content type, sends `responseType: "json"` as `text` and parses the body itself. A body that isn't JSON makes `ctx.fetch` throw an error that, uncaught, is answered as `BAD_RESPONSE`.
 - **`ctx.settings`** has `get(name)` and `has(name)`, both over `host/settings.get`. `get` resolves to the value of a `text` setting and to `undefined` for anything else; `has` resolves to whether a setting of either type is filled in. `"settings"` is in `ctx.host.features` when the engine offers the method; when it doesn't, both resolve without sending a request.
+- **`ctx.folder`** has `list()` and `read(name)`, over `host/folder.list` and `host/folder.read`. `list` resolves to `{entries, truncated}`; `read` resolves to the file's text, or to `null` when there is no such file. `"folder"` is in `ctx.host.features` when the engine offers the methods; when it doesn't, both reject with a `HostError` whose `reason` is `folderNotSet`, without sending a request.
 - **Errors from the engine** reach the script as `Error` objects. `code` is the protocol error code, and `reason`, `limit` and `retryAfterMs` are taken from `data`. The name is `AbortError` for `-32800`, `TimeoutError` for `-32801` and `HostError` otherwise. An error the script doesn't catch is answered as `SCRIPT_ERROR`.
 - **Aborting a `fetch` of its own**: the promise is rejected at once with the signal's `reason`, and a `$/cancelRequest` is sent without waiting for the engine's `-32800`. A request whose signal is already aborted isn't sent.
 - **`ctx.error`** errors are recognized by the plugin-host's own bookkeeping, not by a `code` property on the error object. An object a script builds to look the same doesn't count.
@@ -1023,6 +1074,7 @@ A `message` says both what to send and what counts as correct when received.
 | `plugin` | The script body (`plugins/…`) |
 | `http` | The fake upstream for an engine under test, see below |
 | `settings` | The settings the user filled in, for an engine under test: `values` (`text` settings, name → value) and `secrets` (`secret` settings, name → value). The manifest's `settings` are declared with `manifestPatch` |
+| `folder` | The folder the user chose, for an engine under test: `files` (relative name → content), `large` (relative name → size in bytes, for files made of filler), and `missing: true` for a chosen folder that no longer exists. Without this key the user hasn't chosen one. The manifest's `folder` is declared with `manifestPatch` |
 | `config` | Non-default values to report in the handshake: `config.engine` for an engine under test, `config.host` for a plugin-host under test. The keys are those of the handshake's `limits`, plus `hourlyBudgetLeft` and `rateTokensLeft` for the engine only (how much of the hourly budget and how many rate-limit tokens the source has left) |
 
 The whole script text is `/* @lyrimuse-plugin`, a line break, the manifest as JSON, a line break, `*/`, an empty line, and the script body: a script file as described in the script guide. How the manifest JSON is laid out doesn't matter.
@@ -1096,9 +1148,9 @@ How many cases list each method in `covers`, by category. This table and the cas
 <!-- protocol-coverage:begin -->
 | Method | Cases | By category |
 |---|---|---|
-| `initialize` | 17 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 3 |
+| `initialize` | 18 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 4 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 137 | lifecycle 6, lyrics 23, errors 15, badresult 7, hostapi 3, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 3, runtime 8 |
+| `lyrics/search` | 140 | lifecycle 6, lyrics 23, errors 16, badresult 7, hostapi 4, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 4, runtime 8 |
 | `lyrics/getLyrics` | 24 | lifecycle 1, load 1, lyrics 16, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
@@ -1109,6 +1161,8 @@ How many cases list each method in `covers`, by category. This table and the cas
 | `host/storage.set` | 3 | hostapi 2, malformed 1 |
 | `host/storage.delete` | 1 | hostapi 1 |
 | `host/storage.keys` | 2 | hostapi 1, concurrency 1 |
+| `host/folder.list` | 4 | errors 1, hostapi 3 |
+| `host/folder.read` | 4 | hostapi 4 |
 | `host/settings.get` | 1 | hostapi 1 |
 | `host/log` | 2 | hostapi 1, compat 1 |
 | `$/heartbeat` | 1 | hostapi 1 |
@@ -1144,6 +1198,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `cancel-late-result` | engine | `$/cancelRequest`, `lyrics/search` |
 | `cancel-unknown-id` | plugin-host | `$/cancelRequest` |
 | `cancel-unresponsive-killed` | engine | `$/cancelRequest`, `lyrics/search` |
+| `compat-folder-capability-unknown-to-host` | engine | `initialize`, `lyrics/search` |
 | `compat-settings-capability-unknown-to-host` | engine | `initialize`, `lyrics/search` |
 | `compat-unknown-fields-engine` | engine | `initialize`, `plugin/load`, `lyrics/search`, `host/fetch`, `host/log` |
 | `compat-unknown-fields-host` | plugin-host | `initialize`, `plugin/load`, `lyrics/search`, `$/cancelRequest` |
@@ -1166,6 +1221,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `correction-not-found-without-answer` | engine | `lyrics/search`, `host/fetch` |
 | `errors-auth-failed` | both | `lyrics/search`, `host/fetch` |
 | `errors-bad-response` | both | `lyrics/search`, `host/fetch` |
+| `errors-folder-not-set-needs-setup` | both | `lyrics/search`, `host/folder.list` |
 | `errors-js-time-limit` | plugin-host | `lyrics/search` |
 | `errors-memory-limit` | plugin-host | `lyrics/search` |
 | `errors-needs-setup` | both | `lyrics/search`, `host/fetch` |
@@ -1209,6 +1265,13 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `fetch-secret-unknown-denied` | both | `host/fetch` |
 | `fetch-timeout` | both | `host/fetch` |
 | `fetch-unknown-call` | engine | `host/fetch` |
+| `hostapi-folder-file-too-large` | both | `host/folder.read` |
+| `hostapi-folder-list-read` | both | `host/folder.list`, `host/folder.read` |
+| `hostapi-folder-name-not-allowed-denied` | both | `host/folder.read` |
+| `hostapi-folder-not-offered` | both | `lyrics/search` |
+| `hostapi-folder-not-set-denied` | both | `host/folder.list` |
+| `hostapi-folder-requests-per-call-exhausted` | both | `host/folder.read` |
+| `hostapi-folder-unavailable-denied` | both | `host/folder.list` |
 | `hostapi-heartbeat` | engine | `$/heartbeat` |
 | `hostapi-log-notification` | both | `host/log`, `host/fetch` |
 | `hostapi-match-self-requery` | both | `host/match`, `host/fetch`, `lyrics/search` |

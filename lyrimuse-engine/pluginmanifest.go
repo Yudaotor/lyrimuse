@@ -94,6 +94,7 @@ const (
 	pluginManifestRuleUpdateURL        = "update_url"         // updateURL 不是 http(s) 地址,或者主机不在 hosts 和安装来源里
 	pluginManifestRulePublicKey        = "public_key"         // publicKey 不是 32 字节 Ed25519 公钥的标准 base64
 	pluginManifestRuleSettings         = "settings"           // settings 不是合规的设置项数组(名字、type、label、条数)
+	pluginManifestRuleFolder           = "folder"             // folder 不是对象,或者它的 description / required 类型不对
 )
 
 // 清单的警告代码(pluginManifestWarning.Rule):不拒,对应的内容当没写。
@@ -138,7 +139,7 @@ var pluginExternalIDKeys = []string{
 var pluginManifestFields = []string{
 	"id", "name", "version", "apiVersion", "minLyrimuse", "author", "homepage", "description", "hosts", "provides",
 	"rounds", "requery", "isrcLookup", "lyricsRevision", "externalIds", "peerIds", "limits", "probe", "updateURL", "publicKey",
-	"settings",
+	"settings", "folder",
 }
 
 var (
@@ -179,6 +180,14 @@ type pluginSettingDecl struct {
 	Required bool
 }
 
+// pluginFolderDecl 是清单的 folder:它要用户选一个文件夹,读里面的歌词文件(pluginfolder.go)。
+type pluginFolderDecl struct {
+	// Description:界面上「文件夹」那一项下面的说明,可以为空。
+	Description string
+	// Required:没选时这个来源不接任务(结论 NEEDS_SETUP)。
+	Required bool
+}
+
 // pluginManifest 是校验过的清单。
 type pluginManifest struct {
 	ID, Name, Version, APIVersion              string
@@ -207,6 +216,8 @@ type pluginManifest struct {
 	PublicKey string
 	// Settings:它声明要用户填的设置项,按清单里写的先后。
 	Settings []pluginSettingDecl
+	// Folder:它声明要用户选一个文件夹;没声明是 nil。
+	Folder *pluginFolderDecl
 	// Raw:清单 JSON 的原文,plugin/load 发给 plugin-host 的是这一份。
 	Raw json.RawMessage
 }
@@ -275,7 +286,7 @@ func parsePluginManifest(raw []byte, opts pluginManifestOptions) (*pluginManifes
 	v := &pluginManifestValidator{fields: fields, opts: opts}
 	m := &pluginManifest{Raw: json.RawMessage(bytes.TrimSpace(raw))}
 	steps := []func(*pluginManifest) *pluginManifestError{
-		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL, v.publicKey, v.settings,
+		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL, v.publicKey, v.settings, v.folder,
 	}
 	for _, step := range steps {
 		if err := step(m); err != nil {
@@ -594,6 +605,36 @@ func (v *pluginManifestValidator) publicKey(m *pluginManifest) *pluginManifestEr
 		return &pluginManifestError{pluginManifestRulePublicKey, "publicKey", "publicKey must be an Ed25519 public key: 32 bytes in standard base64 (44 characters)"}
 	}
 	m.PublicKey = raw
+	return nil
+}
+
+// folder 校验清单的 folder:一个对象,description 可省(最多 pluginSettingDescriptionMaxRunes 个字符、不带控制字符),
+// required 是布尔值。对象里不认识的键忽略。
+func (v *pluginManifestValidator) folder(m *pluginManifest) *pluginManifestError {
+	if !v.has("folder") {
+		return nil
+	}
+	bad := func(field, detail string) *pluginManifestError {
+		return &pluginManifestError{pluginManifestRuleFolder, field, detail}
+	}
+	var given map[string]json.RawMessage
+	if json.Unmarshal(v.fields["folder"], &given) != nil || given == nil {
+		return bad("folder", "folder must be an object")
+	}
+	decl := &pluginFolderDecl{}
+	if raw, has := given["description"]; has && string(bytes.TrimSpace(raw)) != "null" {
+		if json.Unmarshal(raw, &decl.Description) != nil {
+			return bad("folder.description", "description must be a string")
+		}
+		decl.Description = strings.TrimSpace(decl.Description)
+		if utf8.RuneCountInString(decl.Description) > pluginSettingDescriptionMaxRunes || pluginTextHasControl(decl.Description) {
+			return bad("folder.description", fmt.Sprintf("description must be at most %d characters without control characters", pluginSettingDescriptionMaxRunes))
+		}
+	}
+	if raw, has := given["required"]; has && string(bytes.TrimSpace(raw)) != "null" && json.Unmarshal(raw, &decl.Required) != nil {
+		return bad("folder.required", "required must be true or false")
+	}
+	m.Folder = decl
 	return nil
 }
 

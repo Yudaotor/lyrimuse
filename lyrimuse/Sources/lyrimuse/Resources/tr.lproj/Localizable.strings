@@ -1132,6 +1132,7 @@
 "尚未获得「辅助功能」权限，输入时收起无法生效" = "Erişilebilirlik izni verilmedi, yazarken daraltma kullanılamaz";
 "尚未连接 Apple Music。可在「歌词来源」卡片底部点按「连接」登录（需要 Apple Music 订阅）" = "Apple Music henüz bağlı değil. “Şarkı Sözü Kaynakları” kartının altındaki “Bağlan” ile bir kez giriş yapın (Apple Music aboneliği gerekir)";
 "尚未连接 Last.fm 账号" = "Last.fm hesabı henüz bağlı değil";
+"尚未选择文件夹" = "Klasör seçilmedi";
 "尺寸：%@" = "Boyut: %@";
 "局域网" = "Yerel Ağ";
 "居中" = "Orta";
@@ -1681,10 +1682,13 @@
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Dosya, hesap kimlik bilgilerinizi ve anahtarlarınızı düz metin olarak içerir. Güvende tutun ve paylaşmayın. Şarkı sözü arşivi aynı adlı ikinci bir dosyaya kaydedilir; yeni bir Mac’e taşırken ikisini de kopyalayın";
 "文件中尚无歌词，未保存" = "Dosyada henüz şarkı sözü yok; kaydedilmedi";
 "文件中已有的歌词将被替换" = "Dosyadaki mevcut şarkı sözleri değiştirilecek";
+"文件大小" = "dosya boyutu";
 "文件大小超过 %@" = "Dosya %@ sınırını aşıyor";
+"文件夹" = "Klasör";
 "文件夹中新增或修改的歌词文件会自动导入：对应的歌曲没有歌词时直接补上，已有歌词的不变" = "Klasöre eklenen veya klasörde değişen şarkı sözü dosyaları otomatik olarak içe aktarılır: sözü olmayan parçalara hemen eklenir, sözü olanlar değişmez";
 "文件夹中没有可识别的歌词文件" = "Bu klasörde tanınabilen şarkı sözü dosyası yok";
 "文件夹导入方式" = "Klasörden İçe Aktarma";
+"文件夹无法访问" = "Klasöre erişilemiyor";
 "文件开头缺少 @lyrimuse-plugin 清单注释" = "Dosya @lyrimuse-plugin manifest yorumuyla başlamıyor";
 "文件所在的磁盘是只读的" = "Dosyanın bulunduğu disk salt okunur";
 "文件过多（上限 %@ 个、200 MB），请分批导入" = "Çok fazla dosya (sınır: %@ dosya, 200 MB). Gruplar hâlinde içe aktarın";
@@ -1729,6 +1733,7 @@
 "无歌词收起" = "Sözsüzse Daralt";
 "无歌词时显示歌名" = "Şarkı Sözü Yoksa Parça Adını Göster";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Deezer’dan anonim erişim jetonu alınamadı (parçanın şarkı sözü olup olmamasıyla ilgisi yok; genellikle daha sonra yeniden denemek işe yarar)";
+"无法使用此位置，请选择其他文件夹" = "Bu konum kullanılamaz. Başka bir klasör seçin";
 "无法使用该应用" = "Bu uygulama kullanılamaz";
 "无法保存到钥匙串" = "Anahtar Zinciri’ne kaydedilemedi";
 "无法写入 iCloud，可使用下方的「导出…」保存为文件" = "iCloud’a kaydedilemedi. Bunun yerine dosya olarak kaydetmek için aşağıdaki “Dışa Aktar…” düğmesini kullanın";
@@ -2677,6 +2682,7 @@
 "脚本内存占用过高，已停止" = "Betik çok fazla bellek kullandı; durduruldu";
 "脚本初始化出错" = "Betik yüklenirken hata oluştu";
 "脚本及其存储的数据将从这台 Mac 上删除" = "Betik ve sakladığı veriler bu Mac’ten silinecek";
+"脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机" = "Betik, seçtiğiniz klasördeki .lrc, .ttml ve .txt dosyalarını okuyabilir ve içeriklerini eriştiği sunuculara gönderebilir";
 "脚本地址" = "Betik URL’si";
 "脚本存在语法错误" = "Betikte sözdizimi hatası var";
 "脚本尚未完成配置" = "Betiğin kurulumu eksik";
@@ -2917,6 +2923,7 @@
 "读不到 QQ 音乐的播放信息" = "QQ Music’te neyin çaldığı okunamıyor";
 "读不到网易云音乐的播放信息" = "NetEase Cloud Music’te neyin çaldığı okunamıyor";
 "读取失败，请重试" = "Klasör okunamadı. Yeniden deneyin";
+"读取所选文件夹中的歌词文件" = "Seçtiğiniz klasördeki şarkı sözü dosyalarını okur";
 "读取播放状态，获取歌词和封面" = "Oynatma durumunu okur; şarkı sözlerini ve kapağı alır";
 "读取本地记录文件失败" = "Yerel kayıt dosyası okunamadı";
 "读音" = "Telaffuz";

@@ -2,7 +2,7 @@ import Foundation
 
 // 自定义歌词来源的设置项:清单声明要用户填什么(引擎 pluginmanifest.go 的 settings),用户填的值写进插件目录里的
 // `settings.json`(引擎 pluginsettings.go 读),其中凭据类的值存进钥匙串、文件里只记它填没填(引擎 pluginsecrets.go 读)。
-// 见 14 章决策 271。
+// 清单声明要一个文件夹的,用户选的路径也记在 `settings.json` 里(引擎 pluginfolder.go 读)。见 14 章决策 271、273。
 
 /// 清单 `settings` 里的一项。
 public struct LyricPluginSettingDecl: Codable, Equatable, Sendable, Identifiable {
@@ -42,20 +42,64 @@ public struct LyricPluginSettingDecl: Codable, Equatable, Sendable, Identifiable
     }
 }
 
+/// 清单的 `folder`:这个来源要读用户选的一个文件夹里的歌词文件。
+public struct LyricPluginFolderDecl: Codable, Equatable, Sendable {
+    public var description: String?
+    public var required: Bool?
+
+    public init(description: String? = nil, required: Bool? = nil) {
+        self.description = description
+        self.required = required
+    }
+
+    public var isRequired: Bool { required == true }
+}
+
+/// 一个位置能不能当脚本读的文件夹,跟引擎同一条规则(pluginfolder.go 的 openPluginFolderRoot):得是读得到的文件夹,
+/// 不能是文件系统的根、家目录或它上面的各级、Lyrimuse 的数据目录(连同它的上级和里面的位置)。引擎打开时照样再判一遍。
+public enum LyricPluginFolderRule {
+    public enum Problem: Equatable, Sendable {
+        /// 不在了,或者不是文件夹。
+        case notAFolder
+        /// 是不许选的位置。
+        case refused
+    }
+
+    /// `path` 是绝对路径;`home`、`dataDir` 是家目录和数据目录。能用返回 nil。
+    public static func problem(path: String, home: String, dataDir: String) -> Problem? {
+        guard path.hasPrefix("/") else { return .notAFolder }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else { return .notAFolder }
+        let resolved = components(path)
+        if resolved.count <= 1 { return .refused }
+        let homeParts = components(home), dataParts = components(dataDir)
+        if homeParts.starts(with: resolved) { return .refused }
+        if dataParts.starts(with: resolved) || resolved.starts(with: dataParts) { return .refused }
+        return nil
+    }
+
+    /// 解开符号链接之后的路径分段,第一段是 `/`。
+    private static func components(_ path: String) -> [String] {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.pathComponents
+    }
+}
+
 /// `plugins/<id>/settings.json`:App 写,引擎读。`values` 是 text 项的值;`secrets` 记填过的凭据项,值是每次保存换一个的
-/// 记号(引擎靠文件内容变了重读钥匙串),不是凭据本身。
+/// 记号(引擎靠文件内容变了重读钥匙串),不是凭据本身;`folder` 是用户给这个来源选的文件夹的绝对路径。
 public struct LyricPluginUserSettings: Codable, Equatable, Sendable {
     public var version: Int
     public var values: [String: String]
     public var secrets: [String: String]
+    public var folder: String?
 
     public static let fileName = "settings.json"
     public static let currentVersion = 1
 
-    public init(values: [String: String] = [:], secrets: [String: String] = [:]) {
+    public init(values: [String: String] = [:], secrets: [String: String] = [:], folder: String? = nil) {
         version = Self.currentVersion
         self.values = values
         self.secrets = secrets
+        self.folder = folder
     }
 
     public init(from decoder: Decoder) throws {
@@ -63,9 +107,10 @@ public struct LyricPluginUserSettings: Codable, Equatable, Sendable {
         version = try container.decode(Int.self, forKey: .version)
         values = try container.decodeIfPresent([String: String].self, forKey: .values) ?? [:]
         secrets = try container.decodeIfPresent([String: String].self, forKey: .secrets) ?? [:]
+        folder = (try? container.decodeIfPresent(String.self, forKey: .folder)).flatMap { $0 }.flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    public var isEmpty: Bool { values.isEmpty && secrets.isEmpty }
+    public var isEmpty: Bool { values.isEmpty && secrets.isEmpty && folder == nil }
 
     /// 这一项用户填没填。text 项按引擎的口径:去掉首尾空白后非空、不超长、没有控制字符。
     public func isFilled(_ decl: LyricPluginSettingDecl) -> Bool {
@@ -78,8 +123,9 @@ public struct LyricPluginUserSettings: Codable, Equatable, Sendable {
         decls.filter { $0.isRequired && !isFilled($0) }.map(\.name)
     }
 
-    /// 只留 `decls` 里声明着的项;返回去掉的凭据项的名字。
-    public mutating func prune(keeping decls: [LyricPluginSettingDecl]) -> [String] {
+    /// 只留 `decls` 里声明着的项;返回去掉的凭据项的名字。`keepFolder` 为假(清单不再要文件夹)时选的文件夹一起去掉。
+    public mutating func prune(keeping decls: [LyricPluginSettingDecl], keepFolder: Bool = true) -> [String] {
+        if !keepFolder { folder = nil }
         let texts = Set(decls.filter { !$0.isSecret }.map(\.name))
         let kept = Set(decls.filter(\.isSecret).map(\.name))
         values = values.filter { texts.contains($0.key) }

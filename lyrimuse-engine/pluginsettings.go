@@ -9,7 +9,7 @@ import (
 
 // 歌词源插件的设置项:清单声明要用户填什么(pluginManifest.Settings),用户填的值由 App 写进插件目录里的 settings.json,
 // 引擎只读。text 项的值就在这个文件里,脚本经 host/settings.get 读得到;secret 项的值在钥匙串里(pluginsecrets.go),
-// 文件里只记它填没填。见 09 章决策 496。
+// 文件里只记它填没填。清单声明要一个文件夹的,用户选的路径也记在这个文件里(pluginfolder.go)。见 09 章决策 496。
 
 const (
 	// pluginSettingsFileName:插件目录里记用户填了什么的那个文件。App 写,引擎读;没有这个文件 = 一项都没填。
@@ -18,6 +18,8 @@ const (
 	pluginSettingsMaxBytes = 64 << 10
 	// pluginSettingTextMaxBytes:一个 text 项的值最多多少字节。
 	pluginSettingTextMaxBytes = 1024
+	// pluginSettingsFolderMaxBytes:settings.json 里 folder 那个路径最多多少字节。
+	pluginSettingsFolderMaxBytes = 4096
 	// pluginSettingsFileVersion:这一版认的 settings.json 的 version。
 	pluginSettingsFileVersion = 1
 )
@@ -28,15 +30,18 @@ type pluginUserSettings struct {
 	Values map[string]string
 	// Secrets:填过的 secret 项,键是设置项的名字,值是 App 每次保存时换一个的记号(不是凭据本身,也不由凭据算出)。
 	Secrets map[string]string
+	// Folder:用户给这个插件选的文件夹的绝对路径;没选是空串。
+	Folder string
 }
 
-// parsePluginUserSettings 解 settings.json:`{"version": 1, "values": {<名字>: <文本>}, "secrets": {<名字>: <记号>}}`。
-// 不认识的键不看;值不是字符串的那一项丢掉。
+// parsePluginUserSettings 解 settings.json:`{"version": 1, "values": {<名字>: <文本>}, "secrets": {<名字>: <记号>},
+// "folder": <绝对路径>}`。不认识的键不看;值不是字符串的那一项丢掉。
 func parsePluginUserSettings(raw []byte) (*pluginUserSettings, error) {
 	var given struct {
 		Version *float64                   `json:"version"`
 		Values  map[string]json.RawMessage `json:"values"`
 		Secrets map[string]json.RawMessage `json:"secrets"`
+		Folder  json.RawMessage            `json:"folder"`
 	}
 	if err := json.Unmarshal(raw, &given); err != nil {
 		return nil, errors.New("settings.json is not a JSON object of the expected shape")
@@ -54,7 +59,11 @@ func parsePluginUserSettings(raw []byte) (*pluginUserSettings, error) {
 		}
 		return out
 	}
-	return &pluginUserSettings{Values: texts(given.Values), Secrets: texts(given.Secrets)}, nil
+	settings := &pluginUserSettings{Values: texts(given.Values), Secrets: texts(given.Secrets)}
+	if folder, ok := pluginJSONString(given.Folder); ok && len(folder) <= pluginSettingsFolderMaxBytes {
+		settings.Folder = folder
+	}
+	return settings, nil
 }
 
 // pluginSettingTextOK:一个 text 项的值能不能用:非空、不超过 pluginSettingTextMaxBytes、合法 UTF-8、没有控制字符。

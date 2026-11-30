@@ -435,6 +435,9 @@ struct LyricPluginAddSheet: View {
     /// 本机文件这条来路的脚本内容(验签名要用);别的来路用 `payload.data`。
     @State private var fileData: Data?
     @State private var download: Task<Void, Never>?
+    /// 「文件夹」一行里选好的文件夹,按了主按钮才存;`folderProblem` 是选的位置用不了时的那句话。
+    @State private var folderChoice: String?
+    @State private var folderProblem: LyricPluginFolderRule.Problem?
     @FocusState private var addressFocused: Bool
 
     enum Phase: Equatable {
@@ -749,6 +752,16 @@ struct LyricPluginAddSheet: View {
         if let row = LyricPluginFacts.trackIDRow(manifest.externalIds) { rows.append(row) }
         if let row = LyricPluginFacts.peerIDRow(manifest.peerIds) { rows.append(row) }
         if let row = LyricPluginFacts.settingsRow(manifest.settings, confirmed: old?.meta?.settings) { rows.append(row) }
+        if let folder = manifest.folder {
+            // 已经选过文件夹的(更新、重新确认)照旧用那个,这里不再让选。
+            let kept = old.flatMap { store.settings($0.id).folder }
+            rows.append(LyricPluginFacts.folderRow(
+                folder, isNew: old != nil && old?.meta?.folder == nil, chosen: kept ?? folderChoice ?? request.folder, problem: folderProblem,
+                choose: kept != nil ? nil : {
+                    guard let path = store.chooseFolder() else { return }
+                    pickFolder(path)
+                }))
+        }
         let limits = LyricPluginText.raisedLimits(manifest.raisedLimits ?? [], limits: manifest.limits)
         if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
         if let signature = LyricPluginText.signatureValue(publicKey: manifest.publicKey) {
@@ -919,6 +932,12 @@ struct LyricPluginAddSheet: View {
         }
     }
 
+    /// 添加面板里选了一个文件夹:位置能用就记下,等按主按钮时存;用不了就说明原因、不记。
+    private func pickFolder(_ path: String) {
+        folderProblem = LyricPluginFolderRule.problem(path: path, home: NSHomeDirectory(), dataDir: LyrimusePaths.configDir.path)
+        if folderProblem == nil { folderChoice = path }
+    }
+
     private func install(_ validation: LyricPluginValidation) {
         do {
             switch request.origin {
@@ -931,9 +950,13 @@ struct LyricPluginAddSheet: View {
                 guard let payload else { throw LyricPluginInstallError.notValidated }
                 try store.install(script: payload.data, validation: validation, fromUpdateCheck: true)
             }
+            if let id = validation.manifest?.id, validation.manifest?.folder != nil, store.settings(id).folder == nil,
+               let chosen = folderChoice ?? request.folder {
+                store.setFolder(id, path: chosen)
+            }
             dismiss()
-            // 有必填的设置项还空着:接着开这个来源的详情面板,「设置」卡就在里面。
-            if let id = validation.manifest?.id, let plugin = store.installed.first(where: { $0.id == id }), !store.missingSettings(plugin).isEmpty {
+            // 还差配置(必填的设置项空着、必须有的文件夹没选):接着开这个来源的详情面板,去填的地方就在里面。
+            if let id = validation.manifest?.id, let plugin = store.installed.first(where: { $0.id == id }), store.needsSetup(plugin) {
                 store.pendingSheet = .detail(id)
             }
         } catch {
@@ -984,6 +1007,40 @@ private struct LyricPluginFacts: View {
     static func peerIDRow(_ keys: [String]?) -> Row? {
         guard let keys, !keys.isEmpty else { return nil }
         return Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))
+    }
+
+    /// 「文件夹」一行:脚本要读用户选的一个文件夹。一句话说它读什么、读到的能发到哪;`isNew` 是更新时原来不要、现在要了;
+    /// `chosen` 是选好的路径;`choose` 非空时带「选择…」按钮(添加时可以先不选,之后在详情面板里选)。
+    static func folderRow(_ decl: LyricPluginFolderDecl, isNew: Bool, chosen: String?, problem: LyricPluginFolderRule.Problem?,
+                          choose: (() -> Void)?) -> Row {
+        Row(label: L10n.t("文件夹"), value: "", content: AnyView(
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(L10n.t("脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机"))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if decl.isRequired { LyricPluginTag(text: L10n.t("必填"), tint: .secondary) }
+                    if isNew { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
+                }
+                if chosen != nil || choose != nil {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        LyricPluginFolderPath(path: chosen)
+                        Spacer(minLength: 8)
+                        if let choose {
+                            Button(L10n.t("选择…"), action: choose)
+                                .controlSize(.small)
+                                .settingsGlassButtons(inSheet: true)
+                        }
+                    }
+                }
+                if let problem {
+                    Text(LyricPluginText.folderProblem(problem))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        ))
     }
 
     /// 「设置」一行:清单声明要用户填的设置项,一项一行写它的标题,凭据项、必填项各跟一个小标;有凭据项时下面一句说明
@@ -1105,6 +1162,8 @@ struct LyricPluginDetailSheet: View {
     let id: String
     @ObservedObject private var store = LyricPluginStore.shared
     @Environment(\.dismiss) private var dismiss
+    /// 「文件夹」卡里刚选的位置用不了时的原因。
+    @State private var folderProblem: LyricPluginFolderRule.Problem?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -1167,6 +1226,8 @@ struct LyricPluginDetailSheet: View {
 
         settingsCard(plugin)
 
+        folderCard(plugin)
+
         independentRow(plugin)
 
         LyricPluginTestSection(id: plugin.id)
@@ -1185,6 +1246,60 @@ struct LyricPluginDetailSheet: View {
                 .keyboardShortcut(.defaultAction)
         }
         .settingsGlassButtons(inSheet: true)
+    }
+
+    /// 「文件夹」:清单声明要一个文件夹时出这张卡。显示选的是哪个、此刻能不能用,在这里选、换、清。见 14 章决策 273。
+    @ViewBuilder
+    private func folderCard(_ plugin: InstalledLyricPlugin) -> some View {
+        if let decl = plugin.meta?.folder {
+            let state = store.folderState(plugin)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(L10n.t("文件夹"))
+                        .font(.system(size: 12.5, weight: .medium))
+                    if decl.isRequired, state == .notSet { LyricPluginTag(text: L10n.t("必填"), tint: .orange) }
+                }
+                if let description = decl.description, !description.isEmpty {
+                    Text(verbatim: description)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    LyricPluginFolderPath(path: store.settings(plugin.id).folder)
+                    Spacer(minLength: 8)
+                    Button(L10n.t("选择…")) {
+                        guard let path = store.chooseFolder() else { return }
+                        folderProblem = store.setFolder(plugin.id, path: path)
+                    }
+                    if state != .notSet {
+                        Button(L10n.t("清除")) {
+                            folderProblem = nil
+                            store.setFolder(plugin.id, path: nil)
+                        }
+                    }
+                }
+                .controlSize(.small)
+                .settingsGlassButtons(inSheet: true)
+                if let folderProblem {
+                    Text(LyricPluginText.folderProblem(folderProblem))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if state == .unavailable {
+                    Text(L10n.t("文件夹无法访问"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                }
+                Text(L10n.t("脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
     }
 
     /// 「设置」:清单声明的设置项各一行,在这里填、改、清。凭据填过之后只显示「已设置」,值不回显。见 14 章决策 271。
@@ -1331,6 +1446,26 @@ struct LyricPluginDetailSheet: View {
 // MARK: - 测试
 
 /// 详情面板里的「测试」:歌名、歌手默认填正在播放的那首,结果就地展开。测试不看开关;输出不写日志。
+/// 选好的文件夹的路径:家目录写成 `~`,太长从中间省略,悬停看全;没选时是「尚未选择文件夹」。
+private struct LyricPluginFolderPath: View {
+    let path: String?
+
+    var body: some View {
+        if let path {
+            Text(verbatim: (path as NSString).abbreviatingWithTildeInPath)
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(path)
+                .textSelection(.enabled)
+        } else {
+            Text(L10n.t("尚未选择文件夹"))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// 详情面板「设置」卡里的一项:标题、说明、输入框和「保存」。text 项的输入框里是存着的值;凭据项填过之后只显示
 /// 「已设置」和「更改…」「清除」,要改就重新输入,存着的值不读回来。
 private struct LyricPluginSettingRow: View {

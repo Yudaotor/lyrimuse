@@ -324,12 +324,14 @@ public struct LyricPluginUpdateDiff: Equatable, Sendable {
     public var addedPeerIds: [String] = []
     /// 确认过的设置项里没有的凭据项(清单里的声明)。新增 text 项不算:它不是权限。
     public var addedSecrets: [LyricPluginSettingDecl] = []
+    /// 清单要一个文件夹,确认过的那一份不要。
+    public var addedFolder = false
 
     public init() {}
 
     public var needsConsent: Bool {
         !addedHosts.isEmpty || !addedProvides.isEmpty || !raisedLimits.isEmpty || roundsWidened || !addedExternalIds.isEmpty
-            || !addedPeerIds.isEmpty || !addedSecrets.isEmpty
+            || !addedPeerIds.isEmpty || !addedSecrets.isEmpty || addedFolder
     }
 
     public static let limitNames = ["maxResponseBytes", "maxRequestsPerCall", "fetchTop", "ratePerSec"]
@@ -354,6 +356,7 @@ public struct LyricPluginUpdateDiff: Equatable, Sendable {
         diff.addedPeerIds = (manifest.peerIds ?? []).filter { !peers.contains($0) }
         let secrets = Set((installed?.settings ?? []).filter(\.isSecret).map(\.name))
         diff.addedSecrets = (manifest.settings ?? []).filter { $0.isSecret && !secrets.contains($0.name) }
+        diff.addedFolder = manifest.folder != nil && installed?.folder == nil
         return diff
     }
 }

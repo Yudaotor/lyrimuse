@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -10,6 +11,8 @@ import (
 	"maps"
 	"net/http"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -195,6 +198,15 @@ type ppDrivenTask struct {
 // ppRealEngine 是被测的真引擎端。
 type ppRealEngine struct{}
 
+// ppWriteFolderFile 在用例的文件夹 root 里写一个文件,name 是 `/` 分段的相对名字。
+func ppWriteFolderFile(root, name string, content []byte) error {
+	path := filepath.Join(root, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, content, 0o644)
+}
+
 func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _ *ppClock) error {
 	manifest, _, err := parsePluginFile([]byte(c.values.source), pluginManifestOptions{})
 	if err != nil {
@@ -238,10 +250,33 @@ func (ppRealEngine) Play(_ context.Context, c *ppCase, _ string, conn *ppConn, _
 			user.Secrets[name] = "set"
 		}
 	}
+	if given := c.Fixture.Folder; given != nil {
+		dir, err := os.MkdirTemp("", "pp-folder-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+		user.Folder = filepath.Join(dir, "picked")
+		for name, content := range given.Files {
+			if err := ppWriteFolderFile(user.Folder, name, []byte(content)); err != nil {
+				return err
+			}
+		}
+		for name, size := range given.Large {
+			if err := ppWriteFolderFile(user.Folder, name, bytes.Repeat([]byte("x"), size)); err != nil {
+				return err
+			}
+		}
+		if !given.Missing {
+			if err := os.MkdirAll(user.Folder, 0o755); err != nil {
+				return err
+			}
+		}
+	}
 	settings := newPluginSettings(manifest, user)
 	secrets := newPluginSecrets(manifest.sourceName(), manifest, settings, func() (map[string]string, error) { return stored, nil }, nil)
 	source := newPluginSource(manifest, c.values.source, &ppOneShotDialer{transport: transport}, pluginHostServices{
-		HTTP: upstream, Gate: gate, Settings: settings, Secrets: secrets,
+		HTTP: upstream, Gate: gate, Settings: settings, Secrets: secrets, Folder: newPluginFolder(manifest, user),
 		Logf: func(format string, args ...any) {
 			logMu.Lock()
 			logged = append(logged, fmt.Sprintf(format, args...))

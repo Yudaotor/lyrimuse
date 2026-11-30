@@ -482,7 +482,7 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 	engine := h.s.engineLimits()
 	native := vm.NewObject()
 	features := []any{"timeline"}
-	for _, name := range []string{"match", "storage", "settings"} {
+	for _, name := range []string{"match", "storage", "settings", "folder"} {
 		if engine.hostMethods[name] {
 			features = append(features, name)
 		}

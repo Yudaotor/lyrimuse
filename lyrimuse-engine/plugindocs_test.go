@@ -151,6 +151,8 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 	wantSameNames(t, "ManifestProbe 的字段", pluginDeclFields(t, decl, "ManifestProbe"), pluginSourceKeys(probe, "`json:\"(\\w+)\"`"))
 	settings := pluginGoFunc(t, src, "func (v *pluginManifestValidator) settings(")
 	wantSameNames(t, "ManifestSetting 的字段", pluginDeclFields(t, decl, "ManifestSetting"), pluginSourceKeys(settings, `(?:text\(|item\[)"(\w+)"`))
+	folder := pluginGoFunc(t, src, "func (v *pluginManifestValidator) folder(")
+	wantSameNames(t, "ManifestFolder 的字段", pluginDeclFields(t, decl, "ManifestFolder"), pluginSourceKeys(folder, `given\["(\w+)"\]`))
 	wantSameNames(t, "ManifestSetting.type 的取值", tsdecl.StringLiterals(pluginDeclMember(t, decl, "ManifestSetting", "type").Type), []string{pluginSettingText, pluginSettingSecret})
 	modes := pluginGoFunc(t, src, "func (v *pluginManifestValidator) modes(")
 	for _, field := range []string{"rounds", "requery"} {
@@ -174,6 +176,7 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "peerIds": pluginDeclLiterals(t, decl, "PeerIdKey"),
 		"updateURL": "https://lyrics.example.com/source.js", "publicKey": pluginTestPublicKey(pluginTestSigningKey("docs")),
 		"settings": []any{map[string]any{"name": "token", "type": "secret", "label": "Access token", "description": "From the admin page", "placeholder": "abc", "required": true}},
+		"folder":   map[string]any{"description": "The folder with your .lrc files", "required": true},
 	}
 	wantSameNames(t, "这条测试写全的清单", pluginDeclFields(t, decl, "Manifest"), slices.Collect(maps.Keys(full)))
 	if _, warnings, err := parsePluginManifest(mustJSON(full), pluginManifestOptions{}); err != nil || len(warnings) != 0 {

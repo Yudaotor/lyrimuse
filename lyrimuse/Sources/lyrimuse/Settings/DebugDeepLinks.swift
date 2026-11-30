@@ -309,10 +309,12 @@ enum DebugDeepLinks {
                 if let engineRunning { store.debugEngineRunning = engineRunning }
             }
             logger.notice("debug lyric plugins status off=\(off, privacy: .public) file=\(store.debugStatus != nil, privacy: .public) engine=\(store.engineRunning, privacy: .public)")
-        case let .lyricPluginAdd(file, result):
+        case let .lyricPluginAdd(file, result, folder):
             let validation = result.flatMap { FileIO.read(URL(fileURLWithPath: $0)) }.flatMap(LyricPluginValidation.decode)
             openLyricPluginsPage()
-            LyricPluginStore.shared.pendingSheet = .add(LyricPluginAddRequest(file: URL(fileURLWithPath: file), validation: validation))
+            var request = LyricPluginAddRequest(file: URL(fileURLWithPath: file), validation: validation)
+            request.folder = folder
+            LyricPluginStore.shared.pendingSheet = .add(request)
             logger.notice("debug lyric plugin add given=\(validation != nil, privacy: .public)")
         case let .lyricPluginCheckUpdate(id, file):
             openLyricPluginsPage()
@@ -372,6 +374,11 @@ enum DebugDeepLinks {
         case let .lyricPluginUpdateSpacing(seconds):
             LyricPluginUpdateChecker.shared.debugSetSpacing(seconds)
             logger.notice("debug lyric plugin update spacing seconds=\(seconds ?? 0, privacy: .public)")
+        case let .lyricPluginFolder(id, path):
+            let store = LyricPluginStore.shared
+            store.refresh()
+            let failure = store.setFolder(id, path: path)
+            logger.notice("debug lyric plugin folder clear=\(path == nil, privacy: .public) failed=\(failure != nil, privacy: .public)")
         case let .lyricPluginSetting(id, name, value):
             Task { @MainActor in
                 let store = LyricPluginStore.shared

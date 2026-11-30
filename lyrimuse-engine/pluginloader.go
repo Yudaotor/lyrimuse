@@ -55,6 +55,8 @@ type pluginStatusEntry struct {
 	Independent bool `json:"independent,omitempty"`
 	// NeedsSetup:清单标了必填、用户还没填的设置项的名字;有这一栏时它不接任务。加载了才有。
 	NeedsSetup []string `json:"needsSetup,omitempty"`
+	// Folder:清单声明要一个文件夹时,它此刻的状态:ok、not_set(用户还没选)、unavailable(最近一次打不开)。加载了才有。
+	Folder string `json:"folder,omitempty"`
 	// Host:它的 plugin-host 进程,加载了才有。
 	Host *pluginStatusHost `json:"host,omitempty"`
 }
@@ -84,6 +86,8 @@ type loadedPlugin struct {
 	provider   LyricProvider
 	// needsSetup:清单标了必填、用户还没填的设置项的名字。
 	needsSetup []string
+	// folder:它的文件夹。
+	folder *pluginFolder
 	// cover:引擎自己取这个来源交的封面时用的出口(pluginCoverRegistry),白名单和限额照它的清单。
 	cover *pluginFetcher
 }
@@ -317,6 +321,9 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	services.Storage = storage
 	services.Settings = newPluginSettings(p.Manifest, p.Settings)
 	services.Secrets = newPluginSecrets(source, p.Manifest, services.Settings, pluginSecretReaderFor(p.Dir), m.logf)
+	folder := newPluginFolder(p.Manifest, p.Settings)
+	folder.onChange = m.markDirty
+	services.Folder = folder
 	supervisor.onEnded = storage.Flush
 	plugin := newPluginSource(p.Manifest, p.Text, supervisor, services, supervisor.engineLimits())
 	supervisor.attach(plugin)
@@ -326,7 +333,9 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	id, digest, health := p.Dir, p.Digest, m.health
 	provider.cfg.Suspended = func() bool { return health.suspended(id, digest) }
 	needsSetup := services.Settings.missing()
-	provider.cfg.NeedsSetup = func() bool { return len(needsSetup) > 0 }
+	provider.cfg.NeedsSetup = func() bool { return len(needsSetup) > 0 || folder.missing() }
+	// 试开一次只为状态文件说得出文件夹打不打得开;系统要弹授权框时这一步会等着,所以不在这里等它。
+	go folder.probe()
 	if m.observe {
 		provider.cfg.OnTaskEnd = func(end twoStageTaskEnd) { health.observeTask(id, digest, end) }
 		supervisor.onEndReason = func(reason string) {
@@ -337,7 +346,8 @@ func (m *lyricPluginManager) newLoadedPlugin(p *installedPlugin, hostPath string
 	}
 	cover := &pluginFetcher{source: source, hosts: p.Manifest.Hosts, maxResponseBytes: p.Manifest.Limits.MaxResponseBytes, doer: outbound, gate: outbound}
 	return &loadedPlugin{
-		source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider, needsSetup: needsSetup, cover: cover,
+		source: source, digest: p.Digest, supervisor: supervisor, storage: storage, provider: provider, needsSetup: needsSetup,
+		folder: folder, cover: cover,
 	}
 }
 
@@ -407,6 +417,7 @@ func (m *lyricPluginManager) statusLocked() pluginStatusFile {
 			entry.State = "loaded"
 			entry.Independent = m.grants[plugin.source].Independent
 			entry.NeedsSetup = plugin.needsSetup
+			entry.Folder = plugin.folder.state()
 			state := plugin.supervisor.state()
 			host := &pluginStatusHost{Running: state.Running, LoadError: state.LoadError}
 			if state.LastEnd.Reason != "" {

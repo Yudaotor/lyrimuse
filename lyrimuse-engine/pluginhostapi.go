@@ -42,6 +42,8 @@ func (c *pluginRPCClient) hostHandler(method string, params map[string]json.RawM
 		}, nil
 	case "host/settings.get":
 		return c.hostSettingsGet(params)
+	case "host/folder.list", "host/folder.read":
+		return c.hostFolder(method, params)
 	}
 	key, ok := pluginJSONString(params["key"])
 	if !ok || key == "" || len(key) > pluginMaxStorageKeyBytes {
@@ -95,6 +97,45 @@ func (c *pluginRPCClient) hostSettingsGet(params map[string]json.RawMessage) (pl
 			return pluginHostReply{result: map[string]any{"found": true, "secret": true}}
 		}
 		return pluginHostReply{result: map[string]any{"found": false}}
+	}, nil
+}
+
+// hostFolder:列出、读取用户给这个插件选的文件夹(pluginfolder.go)。list 交 {entries, truncated};read 交
+// {found: true, text},没有这个文件是 {found: false}。文件夹没选、打不开的拒绝记成「用户还没配置好」。
+func (c *pluginRPCClient) hostFolder(method string, params map[string]json.RawMessage) (pluginHostServe, *pluginWireError) {
+	name, reading := "", method == "host/folder.read"
+	if reading {
+		var ok bool
+		if name, ok = pluginJSONString(params["name"]); !ok {
+			return nil, pluginInvalidParams("name must be a string")
+		}
+	}
+	return func(ctx context.Context, hr *pluginHostRequest) pluginHostReply {
+		refused := func(fault *pluginWireError) pluginHostReply {
+			if reason := fault.Data["reason"]; reason == pluginFolderDeniedNotSet || reason == pluginFolderDeniedUnavailable {
+				c.noteUnconfigured(hr)
+			}
+			return pluginHostReply{fault: fault}
+		}
+		if hr.overLimit {
+			return refused(newPluginWireError(rpcResourceExhausted, "too many folder requests in this call", "limit", "folderRequestsPerCall"))
+		}
+		folder := c.services.Folder
+		if !reading {
+			entries, truncated, fault := folder.list(ctx)
+			if fault != nil {
+				return refused(fault)
+			}
+			return pluginHostReply{result: map[string]any{"entries": entries, "truncated": truncated}}
+		}
+		text, found, fault := folder.read(name)
+		switch {
+		case fault != nil:
+			return refused(fault)
+		case !found:
+			return pluginHostReply{result: map[string]any{"found": false}}
+		}
+		return pluginHostReply{result: map[string]any{"found": true, "text": text}}
 	}, nil
 }
 

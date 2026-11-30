@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -125,6 +126,8 @@ type pluginHostServices struct {
 	Storage pluginStorage
 	// Settings:这个插件的设置项和用户填的值;nil = 一项都没填。清单声明了设置项,引擎握手时才报 host.settings。
 	Settings *pluginSettings
+	// Folder:这个插件的文件夹;nil = 清单没声明。清单声明了,引擎握手时才报 host.folder。
+	Folder *pluginFolder
 	// Secrets:这个插件的凭据;nil = 没有,请求头里写了凭据占位符的 host/fetch 一律拒。
 	Secrets *pluginSecrets
 	// Logf:插件脚本写的日志落到哪;nil 时不记。
@@ -269,7 +272,10 @@ type pluginCall struct {
 	fetches int
 	// throttled:这次调用里有 host/fetch 被这个来源自己的冷却、额度或令牌桶挡下了(-32805),记的是头一个。
 	throttled *UpstreamAnswer
-	// unconfigured:这次调用里有 host/* 请求因为用户还没配置好被拒了(要的凭据没填、钥匙串里读不到)。
+	// folderRequests:这次调用累计发了几个 host/folder.* 请求。
+	folderRequests int
+	// unconfigured:这次调用里有 host/* 请求因为用户还没配置好被拒了(要的凭据没填、钥匙串里读不到,要的文件夹没选、
+	// 打不开)。
 	unconfigured bool
 	// cancelled:引擎已经取消了这次调用(原因);nil = 没取消。取消之后它名下新来的 host/* 请求一律回错误。
 	cancelled error
@@ -283,7 +289,8 @@ type pluginHostRequest struct {
 	id     json.RawMessage
 	call   *pluginCall
 	cancel context.CancelCauseFunc
-	// fetchIndex:这是一个 host/fetch 时,它在任务的上游请求记录里的位置;overLimit:它超出了这次调用的请求数上限。
+	// fetchIndex:这是一个 host/fetch 时,它在任务的上游请求记录里的位置;overLimit:它超出了这次调用里这一类请求
+	// (host/fetch,或者 host/folder.*)的个数上限。
 	fetchIndex int
 	overLimit  bool
 }
@@ -599,13 +606,17 @@ var pluginHostMethods = []string{"host/fetch", "host/match", "host/storage.get",
 
 // pluginDeclaredHostMethods:清单声明了对应的东西,引擎握手时才报能力、才肯应的 host/* 请求,各归 capabilities.host 下
 // 的哪个键。
-var pluginDeclaredHostMethods = map[string]string{"host/settings.get": "settings"}
+var pluginDeclaredHostMethods = map[string]string{
+	"host/settings.get": "settings", "host/folder.list": "folder", "host/folder.read": "folder",
+}
 
 // offers:这条连接上引擎报没报 capabilities.host 下的这个能力(只问 pluginDeclaredHostMethods 里的那几个键)。
 func (c *pluginRPCClient) offers(capability string) bool {
 	switch capability {
 	case "settings":
 		return c.services.Settings.declares()
+	case "folder":
+		return c.services.Folder.declares()
 	}
 	return false
 }
@@ -660,6 +671,10 @@ func (c *pluginRPCClient) handleRequest(id json.RawMessage, method string, param
 			call.fetches++
 			hr.overLimit = call.fetches > c.manifest.Limits.MaxRequestsPerCall
 			hr.fetchIndex = call.task.noteFetch()
+		}
+		if strings.HasPrefix(method, "host/folder.") {
+			call.folderRequests++
+			hr.overLimit = call.folderRequests > pluginFolderMaxRequestsPerCall
 		}
 	}
 	c.mu.Unlock()

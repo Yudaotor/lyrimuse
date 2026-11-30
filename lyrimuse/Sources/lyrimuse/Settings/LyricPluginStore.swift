@@ -34,6 +34,8 @@ struct LyricPluginAddRequest: Equatable {
     let id = UUID()
     var origin: Origin
     var validation: LyricPluginValidation?
+    /// 面板「文件夹」一行一开始就选好的文件夹(调试深链给的)。
+    var folder: String?
 
     init(origin: Origin, validation: LyricPluginValidation? = nil) {
         self.origin = origin
@@ -95,6 +97,8 @@ final class LyricPluginStore: ObservableObject {
     private let secrets = LyricPluginSecretStore.standard
     /// 各来源用户填的设置项(`settings.json`),键是插件 id;一项都没填的来源不在里面。
     @Published private(set) var userSettings: [String: LyricPluginUserSettings] = [:]
+    /// 选了文件夹、但那个位置此刻用不了(不在了、不是文件夹、是不许选的位置)的来源。`refresh()` 时现看。
+    @Published private(set) var foldersGone: Set<String> = []
 
     private init() {}
 
@@ -105,11 +109,17 @@ final class LyricPluginStore: ObservableObject {
                                  uniquingKeysWith: { first, _ in first })
         if records != updateRecords { updateRecords = records }
         var filled: [String: LyricPluginUserSettings] = [:]
-        for plugin in list where !(plugin.meta?.settings ?? []).isEmpty {
+        var gone: Set<String> = []
+        for plugin in list where !(plugin.meta?.settings ?? []).isEmpty || plugin.meta?.folder != nil {
             let settings = directory.userSettings(plugin.id)
             if !settings.isEmpty { filled[plugin.id] = settings }
+            if let folder = settings.folder, plugin.meta?.folder != nil,
+               LyricPluginFolderRule.problem(path: folder, home: NSHomeDirectory(), dataDir: LyrimusePaths.configDir.path) != nil {
+                gone.insert(plugin.id)
+            }
         }
         if filled != userSettings { userSettings = filled }
+        if gone != foldersGone { foldersGone = gone }
         let file = debugStatus ?? FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
         if file != status { status = file }
         let running = debugEngineRunning ?? (EngineDaemonProbe.daemonPID() != nil)
@@ -402,7 +412,7 @@ final class LyricPluginStore: ObservableObject {
         let on = isOn(plugin.id)
         let entry = resuming[plugin.id] == nil ? entry(plugin.id) : nil
         var state = LyricPluginRowState.of(on: on, entry: entry, now: now, enableBlocked: !on && isAtEnableLimit,
-                                           needsSetup: !missingSettings(plugin).isEmpty)
+                                           needsSetup: needsSetup(plugin), folderUnavailable: folderState(plugin) == .unavailable)
         if state.isAutoDisabled, isAtEnableLimit { state.kind = .enableBlocked }
         return state
     }
@@ -415,6 +425,58 @@ final class LyricPluginStore: ObservableObject {
     /// 标了必填、还没填的设置项的名字;有这样的项时引擎不调用脚本。
     func missingSettings(_ plugin: InstalledLyricPlugin) -> [String] {
         settings(plugin.id).missing(plugin.meta?.settings ?? [])
+    }
+
+    /// 这个来源还差用户配置才能用:必填的设置项没填,或者清单说必须有文件夹而还没选。
+    func needsSetup(_ plugin: InstalledLyricPlugin) -> Bool {
+        !missingSettings(plugin).isEmpty || (plugin.meta?.folder?.isRequired == true && settings(plugin.id).folder == nil)
+    }
+
+    // MARK: - 文件夹
+
+    enum FolderState: Equatable {
+        /// 清单没声明文件夹。
+        case notDeclared
+        case notSet
+        case ok
+        /// 选了,但那个位置用不了,或者引擎最近一次打不开(被移走、系统没授权)。
+        case unavailable
+    }
+
+    func folderState(_ plugin: InstalledLyricPlugin) -> FolderState {
+        guard plugin.meta?.folder != nil else { return .notDeclared }
+        guard settings(plugin.id).folder != nil else { return .notSet }
+        if foldersGone.contains(plugin.id) { return .unavailable }
+        let reported = resuming[plugin.id] == nil ? entry(plugin.id)?.folder : nil
+        return reported == LyricPluginStatusFile.Entry.folderUnavailable ? .unavailable : .ok
+    }
+
+    /// 给一个来源选文件夹;`path` 为 nil 是清掉。位置用不了时不存,返回原因。
+    @discardableResult
+    func setFolder(_ id: String, path: String?) -> LyricPluginFolderRule.Problem? {
+        defer { refresh() }
+        guard let path else {
+            directory.updateUserSettings(id) { $0.folder = nil }
+            return nil
+        }
+        let chosen = URL(fileURLWithPath: path).standardizedFileURL.path
+        if let problem = LyricPluginFolderRule.problem(path: chosen, home: NSHomeDirectory(), dataDir: LyrimusePaths.configDir.path) {
+            return problem
+        }
+        directory.updateUserSettings(id) { $0.folder = chosen }
+        return nil
+    }
+
+    /// 弹系统的文件夹选择框,返回用户选的路径;取消返回 nil。
+    func chooseFolder() -> String? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = L10n.t("选择")
+        panel.message = L10n.t("选择存放歌词文件的文件夹")
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        return url.path
     }
 
     enum SettingSaveFailure: Equatable {
@@ -458,9 +520,9 @@ final class LyricPluginStore: ObservableObject {
     }
 
     /// 更新脚本之后:新清单不再声明的设置项从 `settings.json` 和钥匙串里去掉,还声明着的原样留着。
-    private func pruneSettings(_ id: String, keeping decls: [LyricPluginSettingDecl]) {
+    private func pruneSettings(_ id: String, keeping decls: [LyricPluginSettingDecl], folder: Bool) {
         var dropped: [String] = []
-        directory.updateUserSettings(id) { dropped = $0.prune(keeping: decls) }
+        directory.updateUserSettings(id) { dropped = $0.prune(keeping: decls, keepFolder: folder) }
         guard !dropped.isEmpty else { return }
         let secrets = secrets, kept = Set(decls.filter(\.isSecret).map(\.name))
         Task.detached { try? secrets.prune(id, keeping: kept) }
@@ -478,7 +540,7 @@ final class LyricPluginStore: ObservableObject {
     func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {
         let plugin = try directory.install(script: script, validation: validation, sourceURL: sourceURL)
         LyricPluginNameTable.shared.invalidate()
-        pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [])
+        pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [], folder: validation.manifest?.folder != nil)
         defer { refresh() }
         guard !fromUpdateCheck else { return }
         let features = FeatureSettingsStore.shared
@@ -588,11 +650,16 @@ struct LyricPluginRowState: Equatable {
     var isAutoDisabled: Bool { if case .autoDisabled = kind { return true } else { return false } }
     var isOff: Bool { kind == .disabled || kind == .enableBlocked || isAutoDisabled }
 
-    /// `needsSetup`:清单标了必填的设置项用户还没填。来源本身没毛病时才说这一句:没加载、进程出了问题的先说那个。
-    static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false, needsSetup: Bool = false) -> LyricPluginRowState {
+    /// `needsSetup`:清单标了必填的设置项用户还没填,或者必须有的文件夹还没选;`folderUnavailable`:选的文件夹用不了。
+    /// 来源本身没毛病时才说这两句:没加载、进程出了问题的先说那个。
+    static func of(on: Bool, entry: LyricPluginStatusFile.Entry?, now: Date, enableBlocked: Bool = false, needsSetup: Bool = false,
+                   folderUnavailable: Bool = false) -> LyricPluginRowState {
         var state = of(on: on, entry: entry, now: now, enableBlocked: enableBlocked)
-        if on, needsSetup || entry?.needsSetup?.isEmpty == false, state.kind == .normal || state.kind == .unknown {
+        guard on, state.kind == .normal || state.kind == .unknown else { return state }
+        if needsSetup || entry?.needsSetup?.isEmpty == false {
             state = LyricPluginRowState(kind: .problem(L10n.t("需要完成设置")))
+        } else if folderUnavailable || entry?.folder == LyricPluginStatusFile.Entry.folderUnavailable {
+            state = LyricPluginRowState(kind: .problem(L10n.t("文件夹无法访问")))
         }
         return state
     }
@@ -626,7 +693,7 @@ struct LyricPluginRowState: Equatable {
     static func notLoadedText(_ reason: String) -> String {
         switch reason {
         case "sha256_mismatch": return L10n.t("脚本文件已被修改，未加载")
-        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
+        case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets", "wider_folder": return L10n.t("脚本申请的权限超出已确认的范围，未加载")
         case "api_version": return L10n.t("脚本接口已更新，需等待脚本适配")
         case "manifest_invalid": return L10n.t("当前版本的 Lyrimuse 无法识别此脚本的清单，未加载")
         case "dir_name", "unreadable", "meta_missing", "meta_invalid", "id_mismatch": return L10n.t("安装文件不完整，请删除后重新添加")
@@ -673,6 +740,16 @@ struct LyricPluginRowState: Equatable {
 }
 
 // MARK: - 文案
+
+extension LyricPluginText {
+    /// 选的位置不能当脚本读的文件夹时的那句话。
+    static func folderProblem(_ problem: LyricPluginFolderRule.Problem) -> String {
+        switch problem {
+        case .notAFolder: return L10n.t("文件夹无法访问")
+        case .refused: return L10n.t("无法使用此位置，请选择其他文件夹")
+        }
+    }
+}
 
 enum LyricPluginText {
     /// 添加面板勾选框上面那三句(方案 3.3)。第二句列的是引擎交给脚本的查询内容(`pluginWireQuery`),那边加减字段这里跟着改。
@@ -804,12 +881,14 @@ enum LyricPluginText {
         if !diff.addedSecrets.isEmpty {
             lines.append(String(format: L10n.t("保存更多凭据：%@"), diff.addedSecrets.map(\.label).joined(separator: separator)))
         }
+        if diff.addedFolder { lines.append(L10n.t("读取所选文件夹中的歌词文件")) }
         return lines
     }
 
     static func limitHit(_ name: String) -> String {
         switch name {
-        case "requestsPerCall": return L10n.t("单次查询请求数")
+        case "requestsPerCall", "folderRequestsPerCall": return L10n.t("单次查询请求数")
+        case "fileBytes": return L10n.t("文件大小")
         case "inFlightHostRequests", "inFlightCalls": return L10n.t("并发请求数")
         case "responseBytes", "lineBytes": return L10n.t("响应大小")
         case "storageQuota": return L10n.t("存储空间")

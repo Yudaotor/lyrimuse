@@ -1,0 +1,172 @@
+{
+  "id": "hostapi-folder-file-too-large",
+  "category": "hostapi",
+  "title": "文件超过 2 MB:-32802 fileBytes,内容不交",
+  "subject": "both",
+  "covers": [
+    "host/folder.read"
+  ],
+  "fixture": {
+    "manifest": "manifests/basic.json",
+    "manifestPatch": {
+      "folder": {}
+    },
+    "folder": {
+      "large": {
+        "big.txt": 2097153
+      }
+    },
+    "plugin": "plugins/probe.js"
+  },
+  "drive": [
+    {
+      "before": "initialize",
+      "do": "start"
+    },
+    {
+      "before": "search",
+      "do": "resolve",
+      "task": "t1",
+      "track": {
+        "title": "folder-big",
+        "artist": "Lyrimuse Test Band",
+        "album": "Fixtures",
+        "durationSecs": 215
+      },
+      "round": "playing"
+    },
+    {
+      "before": "shutdown",
+      "do": "stop"
+    }
+  ],
+  "steps": [
+    {
+      "include": "fragments/handshake-folder.json"
+    },
+    {
+      "include": "fragments/load.json"
+    },
+    {
+      "label": "search",
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "s1",
+          "sample": 3
+        },
+        "method": "lyrics/search",
+        "params": {
+          "call": {
+            "id": {
+              "$var": "c1",
+              "sample": "c1"
+            },
+            "task": {
+              "$var": "t1",
+              "sample": "t1"
+            },
+            "timeoutMs": {
+              "$any": "integer",
+              "sample": 20000
+            }
+          },
+          "query": {
+            "title": "folder-big",
+            "artist": "Lyrimuse Test Band",
+            "album": "Fixtures",
+            "durationSecs": 215,
+            "cleanTitle": "folder-big",
+            "primaryArtist": "Lyrimuse Test Band",
+            "artists": [
+              "Lyrimuse Test Band"
+            ],
+            "search": {
+              "title": "folder-big",
+              "artist": "Lyrimuse Test Band"
+            },
+            "attempt": {
+              "index": 1,
+              "count": 1,
+              "variant": "primary"
+            },
+            "uiLanguage": {
+              "$any": "string",
+              "sample": "en"
+            },
+            "round": "playing"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d1",
+          "sample": 1
+        },
+        "method": "host/folder.read",
+        "params": {
+          "call": {
+            "$var": "c1"
+          },
+          "name": "big.txt"
+        }
+      }
+    },
+    {
+      "from": "engine",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "d1"
+        },
+        "error": {
+          "code": -32802,
+          "message": {
+            "$any": "string",
+            "sample": "error"
+          },
+          "data": {
+            "limit": "fileBytes"
+          }
+        }
+      }
+    },
+    {
+      "from": "host",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": {
+          "$var": "s1"
+        },
+        "result": {
+          "items": [
+            {
+              "id": "folder-big",
+              "title": "folder-big",
+              "artist": "Lyrimuse Test Band",
+              "lyrics": {
+                "plain": "HostError -32802 fileBytes"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "observe": {
+        "task": "t1",
+        "outcome": {
+          "status": "FOUND"
+        }
+      }
+    },
+    {
+      "include": "fragments/bye.json"
+    }
+  ]
+}

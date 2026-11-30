@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -48,6 +49,7 @@ const (
 	pluginNotLoadedWiderExternalIDs = "wider_external_ids" // 清单要的平台曲目编号里有用户没确认过的
 	pluginNotLoadedWiderPeerIDs     = "wider_peer_ids"     // 清单要的别的来源找到的曲目编号里有用户没确认过的
 	pluginNotLoadedWiderSecrets     = "wider_secrets"      // 清单声明的凭据类设置项里有用户没确认过的
+	pluginNotLoadedWiderFolder      = "wider_folder"       // 清单要读一个文件夹,用户确认时它还不要
 	pluginNotLoadedAutoDisabled     = "auto_disabled"      // 连着出错被自动停用(Detail 是 pluginAutoDisabled*),等用户再打开
 	pluginNotLoadedOverLimit        = "over_limit"         // 排在它前面的已经有 pluginMaxLoaded 个
 	pluginNotLoadedRejected         = "rejected"           // 登记表没收(Detail 是登记校验的规则代码)
@@ -71,9 +73,11 @@ type pluginMeta struct {
 	PeerIDs []string
 	// Secrets:用户确认过的凭据类设置项的名字(meta.json 的 settings 里 type 是 secret 的那几项)。
 	Secrets []string
+	// Folder:用户确认时清单声明了要一个文件夹(meta.json 的 folder 是一个对象,照清单的 folder 写)。
+	Folder bool
 }
 
-// parsePluginMeta 解 meta.json。sha256 和 hosts 必须有;limits、rounds、externalIds、peerIds、settings 没写的按清单的
+// parsePluginMeta 解 meta.json。sha256 和 hosts 必须有;limits、rounds、externalIds、peerIds、settings、folder 没写的按清单的
 // 默认值算(用户确认的就是默认值)。主机名单、限额的写法跟清单里的一样,同一套解析。settings 是确认时清单声明的设置项
 // (每项一个对象),引擎只读各项的 name 和 type。
 func parsePluginMeta(raw []byte) (*pluginMeta, error) {
@@ -86,6 +90,7 @@ func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 		ExternalIDs []json.RawMessage `json:"externalIds"`
 		PeerIDs     []json.RawMessage `json:"peerIds"`
 		Settings    []json.RawMessage `json:"settings"`
+		Folder      json.RawMessage   `json:"folder"`
 	}
 	if err := json.Unmarshal(raw, &given); err != nil {
 		return nil, errors.New("meta.json is not a JSON object of the expected shape")
@@ -147,6 +152,13 @@ func parsePluginMeta(raw []byte) (*pluginMeta, error) {
 			meta.Secrets = append(meta.Secrets, *decl.Name)
 		}
 	}
+	if folder := bytes.TrimSpace(given.Folder); len(folder) > 0 && string(folder) != "null" {
+		var decl map[string]json.RawMessage
+		if json.Unmarshal(folder, &decl) != nil || decl == nil {
+			return nil, errors.New("folder must be an object")
+		}
+		meta.Folder = true
+	}
 	if source, err := url.Parse(given.SourceURL); err == nil && source.Scheme == "https" {
 		meta.SourceHost = strings.ToLower(source.Hostname())
 	}
@@ -182,6 +194,9 @@ func pluginWiderThanConfirmed(m *pluginManifest, meta *pluginMeta) string {
 		if !slices.Contains(meta.Secrets, name) {
 			return pluginNotLoadedWiderSecrets
 		}
+	}
+	if m.Folder != nil && !meta.Folder {
+		return pluginNotLoadedWiderFolder
 	}
 	return ""
 }
@@ -251,7 +266,7 @@ func pluginFilesStamp(dir string) string {
 //  2. plugin.js、meta.json 读得出来,meta.json 是要的形状;
 //  3. plugin.js 的 sha256 跟 meta.json 记的一样;
 //  4. 清单过校验(apiVersion 只认这一版引擎的那一个),清单的 id 就是目录名;
-//  5. 清单的主机名单、限额、轮次、两类平台曲目编号、凭据类设置项不比 meta.json 里用户确认过的宽。
+//  5. 清单的主机名单、限额、轮次、两类平台曲目编号、凭据类设置项、要不要文件夹不比 meta.json 里用户确认过的宽。
 //
 // settings.json 不在把关之列:它只是用户填的值,读不出来、形状不对按一项都没填算。
 func inspectInstalledPlugin(root, dir string) *installedPlugin {
