@@ -464,6 +464,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 只把标题为 `title` 的那扇 App 窗口(连同它的面板和子窗口)换成深色 / 浅色,`system` 交还给 App 的外观设置:
         /// `debug/window-appearance?title=设置&mode=dark|light|system`。截深色、浅色界面用,不改外观设置、不碰别的窗口。
         case windowAppearance(title: String, mode: String)
+        /// 把标题为 `title` 的那扇 App 窗口里最大的那块竖向滚动区滚到 `to`(0 = 顶,1 = 底,中间按比例):
+        /// `debug/window-scroll?title=设置&to=1`。不激活、不发滚轮事件,压在墙纸后面的隐身窗口照样滚;截首屏之下的内容用。
+        case windowScroll(title: String, to: Double)
         /// 当作指针停在灵动岛卡片的这一点上(卡片局部坐标,原点左上角),走真指针那一条判区域:落在只显示的那一截就穿透、挖洞
         /// (`debug/notch-pass-through?x=200&y=50`)。不动真鼠标验穿透和洞的位置。
         case notchPassThrough(x: Double, y: Double)
@@ -903,6 +906,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let title = value("title"), !title.isEmpty,
                   let mode = value("mode"), ["dark", "light", "system"].contains(mode) else { return nil }
             self = .debug(.windowAppearance(title: title, mode: mode))
+        case ("debug", "/window-scroll"):
+            guard let title = value("title"), !title.isEmpty,
+                  let to = value("to").flatMap(Double.init), (0...1).contains(to) else { return nil }
+            self = .debug(.windowScroll(title: title, to: to))
         case ("debug", "/overlay-layout"):
             let width = value("width").flatMap(Double.init).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             let lineChange = value("line-change").flatMap(Self.parseBool)
@@ -1618,6 +1625,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .windowAppearance(title, mode):
                 components.path = "/window-appearance"
                 components.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "mode", value: mode)]
+            case let .windowScroll(title, to):
+                components.path = "/window-scroll"
+                components.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "to", value: String(to))]
             case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement):
                 components.path = "/overlay-layout"
                 var items: [URLQueryItem] = []

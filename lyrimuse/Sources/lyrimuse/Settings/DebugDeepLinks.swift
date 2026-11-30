@@ -219,6 +219,22 @@ enum DebugDeepLinks {
                 w.contentView?.appearance = appearance
             }
             logger.notice("debug window appearance \(title, privacy: .public) mode=\(mode, privacy: .public)")
+        case let .windowScroll(title, to):
+            guard let window = NSApp.windows.first(where: { $0.title == title && $0.isVisible && !$0.isSheet }),
+                  let scroll = largestVerticalScrollView(in: window), let document = scroll.documentView else {
+                logger.notice("debug window scroll: no scrollable area in a visible window titled \(title, privacy: .public)")
+                return
+            }
+            // 翻转的文档视图 y 朝下、顶在小的那头;没翻转的反过来。两头都算上滚动区的内容边距。
+            let clip = scroll.contentView
+            let insets = scroll.contentInsets
+            let flipped = document.isFlipped
+            let low = -(flipped ? insets.top : insets.bottom)
+            let high = max(low, document.frame.height - clip.bounds.height + (flipped ? insets.bottom : insets.top))
+            let y = low + (high - low) * (flipped ? to : 1 - to)
+            clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
+            scroll.reflectScrolledClipView(clip)
+            logger.notice("debug window scroll \(title, privacy: .public) to=\(to, privacy: .public) y=\(y, privacy: .public) range=\(high - low, privacy: .public)")
         case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement):
             if let width {
                 let snapped = OverlayEditorStage.snappedWidth(width)
@@ -1090,6 +1106,20 @@ enum DebugDeepLinks {
     /// 验证时会开、会关的那几种窗口(SwiftUI 场景)。悬浮歌词、灵动岛、菜单栏这些常驻窗口不在这里:恢复时不碰它们的窗口,
     /// 只按开关设回去。歌词窗口也不在这里:它有迷你、完整两种形态,按形态记、按形态恢复(`restoreLyricsWindow`)。
     /// 自定义歌词来源列表页:面板和删除确认都挂在它上面。
+    /// 窗口里面积最大、文档比可见区高的那块滚动区(设置窗口里就是右侧那一页)。
+    private static func largestVerticalScrollView(in window: NSWindow) -> NSScrollView? {
+        var found: [NSScrollView] = []
+        var pending: [NSView] = window.contentView.map { [$0] } ?? []
+        while let view = pending.popLast() {
+            if let scroll = view as? NSScrollView, let document = scroll.documentView,
+               document.frame.height > scroll.contentView.bounds.height + 1 {
+                found.append(scroll)
+            }
+            pending.append(contentsOf: view.subviews)
+        }
+        return found.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
+    }
+
     private static func openLyricPluginsPage() {
         LyricPluginStore.shared.refresh()
         AppActions.shared.requestSettings(.lyricPlugins)

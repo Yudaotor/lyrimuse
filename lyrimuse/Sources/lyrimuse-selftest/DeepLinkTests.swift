@@ -539,6 +539,13 @@ func runDeepLinkTests() {
                     .debug(.windowAppearance(title: "设置", mode: "dark")), "debug: 按标题换一扇窗口的外观")
         expectEqual(link("lyrimuse://debug/window-appearance?title=a&mode=sepia") == nil
                     && link("lyrimuse://debug/window-appearance?mode=dark") == nil, true, "debug: 换外观缺标题或模式不认")
+        expectEqual(link("lyrimuse://debug/window-scroll?title=%E8%AE%BE%E7%BD%AE&to=1"),
+                    .debug(.windowScroll(title: "设置", to: 1)), "debug: 按标题把一扇窗口滚到底")
+        expectEqual(link("lyrimuse://debug/window-scroll?title=a&to=0.25"),
+                    .debug(.windowScroll(title: "a", to: 0.25)), "debug: 滚到中间按比例")
+        expectEqual(link("lyrimuse://debug/window-scroll?title=a") == nil && link("lyrimuse://debug/window-scroll?to=1") == nil
+                    && link("lyrimuse://debug/window-scroll?title=a&to=1.5") == nil && link("lyrimuse://debug/window-scroll?title=a&to=-0.1") == nil
+                    && link("lyrimuse://debug/window-scroll?title=a&to=nan") == nil, true, "debug: 滚动缺标题、缺位置或位置不在 0…1 不认")
         expectEqual(link("lyrimuse://debug/overlay-layout?width=1270&line-change=0"),
                     .debug(.overlayLayout(width: 1270, lineChange: false)), "debug: 悬浮歌词宽度、换句动画一起设")
         expectEqual(link("lyrimuse://debug/overlay-layout?next-line=0.7"),
@@ -1295,6 +1302,8 @@ func runDeepLinkTests() {
             .debug(.moveWindow(title: "歌词窗口", x: 7, y: 33, width: 520, height: 480)),
             .debug(.moveWindow(title: "歌词窗口", x: 7, y: 33, height: 480)),
             .debug(.windowAppearance(title: "设置", mode: "system")),
+            .debug(.windowScroll(title: "设置", to: 1)),
+            .debug(.windowScroll(title: "歌词管理", to: 0.5)),
             .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, volume: 0)),
             .debug(.overlayLayout(width: nil, lineChange: false)),
             .debug(.overlayLayout(width: nil, lineChange: nil, nextLine: 0.75)),
