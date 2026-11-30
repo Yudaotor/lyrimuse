@@ -2826,6 +2826,7 @@ private struct LyricsSettingsTab: View {
                 .foregroundStyle(note == nil ? .primary : .secondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .help(name)
             LyricPluginCustomBadge()
             if let note {
                 Text(verbatim: note)

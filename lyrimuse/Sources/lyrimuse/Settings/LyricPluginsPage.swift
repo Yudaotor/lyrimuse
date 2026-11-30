@@ -304,6 +304,7 @@ private struct LyricPluginRow: View {
                         Text(verbatim: version)
                             .font(.system(size: 11).monospacedDigit())
                             .foregroundStyle(.tertiary)
+                            .lineLimit(1)
                     }
                 }
                 LyricPluginStateLine(plugin: plugin, state: state, listStyle: true)
@@ -477,12 +478,14 @@ struct LyricPluginAddSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(existing.map { String(format: L10n.t("更新「%@」"), $0.displayName) } ?? L10n.t("添加自定义歌词来源"))
                     .font(.system(size: 15, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                 if let sourceLine {
                     Text(verbatim: sourceLine)
                         .font(.system(size: 11.5))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .help(sourceLine)
                 }
             }
         }
@@ -592,6 +595,7 @@ struct LyricPluginAddSheet: View {
                 HStack(spacing: 6) {
                     Text(verbatim: LyricPluginText.host(host))
                         .font(.system(size: 14, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                     if rule?.scheme == "http" { LyricPluginTag(text: L10n.t("未加密连接"), tint: .orange) }
                     if rule?.private == true { LyricPluginTag(text: L10n.t("本机或局域网"), tint: .secondary) }
@@ -610,11 +614,11 @@ struct LyricPluginAddSheet: View {
         let warnings = validation.warnings.compactMap(LyricPluginValidationText.warning)
         if !warnings.isEmpty {
             VStack(alignment: .leading, spacing: 3) {
-                ForEach(warnings, id: \.self) { Text($0) }
+                ForEach(warnings, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
             }
             .font(.system(size: 11.5))
             .foregroundStyle(.orange)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
 
         if let diff, diff.needsConsent {
@@ -920,7 +924,9 @@ private struct LyricPluginFacts: View {
                                     .foregroundStyle(row.tint ?? .primary)
                                     .fixedSize(horizontal: row.monospaced, vertical: true)
                                 if let trailing = row.trailing, !trailing.isEmpty {
-                                    Text(verbatim: trailing).foregroundStyle(.secondary)
+                                    Text(verbatim: trailing)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             if let detail = row.detail {
@@ -973,7 +979,7 @@ private struct LyricPluginCodeBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            if let code { Text(verbatim: code).foregroundStyle(.secondary) }
+            if let code { Text(verbatim: code).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             if let detail, !detail.isEmpty { Text(verbatim: detail).fixedSize(horizontal: false, vertical: true) }
         }
         .font(.system(size: 11, design: .monospaced))
@@ -1014,17 +1020,20 @@ struct LyricPluginDetailSheet: View {
     @ViewBuilder
     private func content(_ plugin: InstalledLyricPlugin) -> some View {
         let state = store.rowState(plugin)
+        let byline = [plugin.meta?.version, plugin.meta?.author, plugin.id].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         HStack(spacing: 10) {
             lyricPluginIcon(size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(plugin.displayName)
                     .font(.system(size: 15, weight: .semibold))
-                Text(verbatim: [plugin.meta?.version, plugin.meta?.author, plugin.id].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: byline)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
+                    .help(byline)
             }
             Spacer(minLength: 8)
             Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
@@ -1235,7 +1244,10 @@ private struct LyricPluginTestResultView: View {
             if let picked = text.picked {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(L10n.t("匹配结果")).foregroundStyle(.secondary)
-                    Text(verbatim: picked).lineLimit(2)
+                    Text(verbatim: picked)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .help(picked)
                 }
                 .font(.system(size: 12))
             }
@@ -1251,6 +1263,7 @@ private struct LyricPluginTestResultView: View {
                 Text(String(format: L10n.t("已达限额：%@"), text.limits))
                     .font(.system(size: 12))
                     .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let logs = report.logs, !logs.isEmpty, report.outcome?.status == "PLUGIN_ERROR" {
                 VStack(alignment: .leading, spacing: 3) {
@@ -1272,7 +1285,7 @@ private struct LyricPluginTestResultView: View {
                         ForEach(Array(requests.enumerated()), id: \.offset) { _, request in
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(verbatim: request.method ?? "GET").foregroundStyle(.secondary)
-                                Text(verbatim: request.url ?? "").lineLimit(1).truncationMode(.middle)
+                                Text(verbatim: request.url ?? "").lineLimit(1).truncationMode(.middle).help(request.url ?? "")
                                 Spacer(minLength: 4)
                                 Text(verbatim: request.statusLabel)
                                     .foregroundStyle(request.error == nil ? Color.secondary : Color.orange)

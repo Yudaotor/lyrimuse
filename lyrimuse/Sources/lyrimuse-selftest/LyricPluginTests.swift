@@ -308,6 +308,22 @@ private func lyricPluginEnableLimit() {
                 "信息表: 第二列占满剩下的宽度,有折行的行不把整列挤窄")
     expectEqual(sourceHas(page, ".toggleStyle(.checkbox) .font(.system(size: 12, weight: .medium)) .fixedSize(horizontal: false, vertical: true)"), true,
                 "添加面板: 勾选那一行放不下时折行,不截断")
+    // 长度由脚本或清单决定的文字:要确认的(主机、警告、名字、版本)折行不截断;有意只留一行的(地址、署名那一行、请求地址、
+    // 顺序表里的名字)悬停能看到全文。
+    expectEqual(sourceHas(page, "Text(verbatim: LyricPluginText.host(host)) .font(.system(size: 14, weight: .semibold)) .fixedSize(horizontal: false, vertical: true)"), true,
+                "添加面板: 主机放不下时折行,不截断(用户要确认的内容)")
+    expectEqual(sourceHas(page, #"ForEach(warnings, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }"#), true,
+                "添加面板: 清单警告放不下时折行,不截断")
+    expectEqual(sourceHas(page, "Text(verbatim: trailing) .foregroundStyle(.secondary) .fixedSize(horizontal: false, vertical: true)"), true,
+                "信息表: 名称后面的版本号放不下时折行,不截断")
+    expectEqual(sourceHas(page, #"L10n.t("添加自定义歌词来源")) .font(.system(size: 15, weight: .semibold)) .fixedSize(horizontal: false, vertical: true)"#)
+                && sourceHas(page, "Text(plugin.displayName) .font(.system(size: 15, weight: .semibold)) .fixedSize(horizontal: false, vertical: true)"), true,
+                "添加 / 更新面板和详情面板: 抬头的名字放不下时折行,不截断")
+    expectEqual(sourceHas(page, ".truncationMode(.middle) .help(sourceLine)") && sourceHas(page, ".textSelection(.enabled) .help(byline)")
+                && sourceHas(page, #".truncationMode(.middle).help(request.url ?? "")"#) && sourceHas(page, ".help(picked)"), true,
+                "面板里有意只留一行的脚本内容: 悬停能看到全文")
+    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift"), ".truncationMode(.tail) .help(name) LyricPluginCustomBadge()"), true,
+                "顺序表: 截断的来源名悬停能看到全文")
     let peerIDRow = sourceBody("static func peerIDRow(_ keys: [String]?) -> Row? {", in: page)
     expectEqual(sourceHas(peerIDRow, "guard let keys, !keys.isEmpty else { return nil }"), true, "其他来源的 ID 一行: 一个键都没有时不出")
     expectEqual(sourceHas(peerIDRow, #"Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,
