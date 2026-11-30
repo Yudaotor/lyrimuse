@@ -141,6 +141,9 @@ static NSDictionary *normalize(NSDictionary *raw, NSString *bundleID, NSNumber *
     // 会话这一条的标识,键名同 MediaControlSnapshot.nowPlayingItemID(MyGo 靠它分同名的本机文件和插件音源,02 章决策 252)。
     NSString *item = raw[K("ContentItemIdentifier")];
     if ([item isKindOfClass:NSString.class] && item.length > 0) out[@"nowPlayingItemID"] = item;
+    // 媒体类型,键名同 MediaControlSnapshot.mediaType(IINA 按它分视频)。
+    NSString *mediaType = raw[K("MediaType")];
+    if ([mediaType isKindOfClass:NSString.class] && mediaType.length > 0) out[@"mediaType"] = mediaType;
     if (rate) out[@"playbackRate"] = rate;
     // 必须是 JSON 布尔值,Swift 的 JSONDecoder 不把数字 1/0 当 Bool。
     if (playing) out[@"playing"] = playing.boolValue ? @YES : @NO;

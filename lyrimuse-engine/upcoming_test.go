@@ -210,7 +210,7 @@ func TestUpcomingFromQueueCoversEveryPlayerWithAQueue(t *testing.T) {
 		*p = missing
 		defer func(dst *string, v string) { *dst = v }(p, old)
 	}
-	for _, bundle := range []string{sodaMusicBundleID, qqMusicBundleID, kugouMusicBundleID, neteaseMusicBundleID, kuwoMusicBundleID, cogBundleID, seratoDJBundleID} {
+	for _, bundle := range []string{sodaMusicBundleID, qqMusicBundleID, kugouMusicBundleID, neteaseMusicBundleID, kuwoMusicBundleID, cogBundleID, seratoDJBundleID, iinaBundleID} {
 		if _, ok := upcomingFromQueue("甲", "乙", "丙", bundle, 0, 5); ok {
 			t.Errorf("%s: 队列文件不存在时该返回 false", bundle)
 		}

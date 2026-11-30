@@ -78,6 +78,13 @@ static void normalizationTests(void) {
     withItem[K("ContentItemIdentifier")] = @42;
     CHECK(normalize(withItem, @"player", @YES, now)[@"nowPlayingItemID"] == nil);
     CHECK(normalize(raw, @"player", @YES, now)[@"nowPlayingItemID"] == nil);
+    // 媒体类型原样交回,键名同 Swift 的 MediaControlSnapshot.mediaType;没有、不是字符串的不带。
+    NSMutableDictionary *withType = [raw mutableCopy];
+    withType[K("MediaType")] = @"kMRMediaRemoteNowPlayingInfoTypeVideo";
+    CHECK([normalize(withType, @"player", @YES, now)[@"mediaType"] isEqual:@"kMRMediaRemoteNowPlayingInfoTypeVideo"]);
+    withType[K("MediaType")] = @3;
+    CHECK(normalize(withType, @"player", @YES, now)[@"mediaType"] == nil);
+    CHECK(normalize(raw, @"player", @YES, now)[@"mediaType"] == nil);
     NSString *json = [[NSString alloc] initWithData:[NSJSONSerialization dataWithJSONObject:
         normalize(raw, @"player", @NO, now) options:0 error:NULL] encoding:NSUTF8StringEncoding];
     CHECK([json containsString:@"\"playing\":false"]);

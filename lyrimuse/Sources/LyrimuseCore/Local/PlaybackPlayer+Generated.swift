@@ -54,6 +54,8 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case weread = "weread"
     /// Serato 的 DJ 软件(官网分发,要登录 Serato 账号;Lite 免费,不接控制器时是练习模式),Qt 自绘界面:不往系统 Now Playing 报(主程序没链 MediaPlayer,只有内嵌的 QtWebEngine 链着,那是网页媒体用的),没有脚本字典,辅助功能树里只有窗口和应用菜单,后台点击、按键都不收。主数据源是它的遥控协议(Serato Remote,SeratoRemote):Lyrimuse 在它开着时本机发布 _SeratoIOSRemote._tcp、只听回环,Serato 自己连上来,认证配对后按台推歌名、歌手、文件路径和播放头(位置、倍率),暂停、拖波形、按 cue、重新载入都跟得上;连不上、断开超过 5 秒退回读历史库 ~/Library/Application Support/Serato/Library/master.sqlite(WAL):当前场次是 history_session 里 end_time = -1 的那条,每台(history_entry.deck)取 start_time 最新的一条,played = 1(推子推上去才置)且 end_time 没写的算在台上,几台都在台上时认最后上台的那台(SeratoPlayerInfo)。历史库里没有位置、没有暂停,退路上位置从上台那一刻按 1 倍速自己计时:DJ 从 cue 点起播、变速都会让它跟真实位置差开,按同一首的歌词偏移纠。系统那边没人在放时才读它(MediaControlClient.preferringSerato);播放控制没有通路,一律不发(媒体键会落到别的播放器上),跳转同样不动。nativeLyricSource 填 localfile:history_entry.portable_id 是去掉开头斜杠的文件路径,同目录同名 .lrc 与内嵌歌词、封面都按它读。待播预取读同一个库里的 Prepare 面板(seratoqueue.go)。Pro 跟 Lite 是同一个 bundle id,processName 是 Lite 的,Pro 的进程名在 otherProcessNames,都是 13~14 字节。Lite、Pro 能同开:两个都连遥控、各推各的台,按连接各存一份台面、挑屏上那一份,配对时按连接端口认出是哪一个;运行日志按进程各读最新一份。Pro 没接 Serato 硬件时没有 MIDI 页,MIDI 学习也走不通。
     case seratoDJ = "serato_dj"
+    /// IINA(iina/iina,开源、不带沙盒的 mpv 播放器,官网与 GitHub 分发,Homebrew cask 同一份),主要放视频,也放本地音频。往系统 Now Playing 报歌名、歌手、专辑、时长、带小数的位置和速率(暂停报 0、倍速照报),另带媒体类型:音频报 Audio,视频报 Video,视频只报标题(有标题标签用标签,否则是带扩展名的文件名)、不报歌手专辑。没写标签的音频歌名是带扩展名的文件名、歌手和专辑是空串。锚点只在开播、暂停、恢复、跳转、改速和曲目信息变化时发,取的是它界面定时器缓存的位置:暂停、恢复、跳转准(差 0.02 秒内),开播那份比出声晚 0.13~0.8 秒、每次不同,之后常把同一个位置原样再报一次(republishesZeroAnchor),改速那一拍可能差约 0.3 秒。换文件时先发一帧过渡:类型 Video、标题是上一首的或去掉扩展名的路径、位置和时长还是上一首的,约 0.55 秒后才是新的一份,这一帧按在加载留住上一首(IINAPlayerInfo)。视频一律不当歌。位置按它窗口进度条(值是百分比,音乐模式下每 0.1 秒刷新)校准开播、改速那一拍(IINAPlayhead),要辅助功能权限;读不到时开播锚点补固定一截。脚本接口没有(没有 sdef;mpv 的 IPC 默认关),菜单项在它不在前台时都灰着。当前文件按它开着的那个认(PlayerOpenFile),nativeLyricSource 填 localfile;播放列表只在内存里,预解析只靠同专辑预取。processName 4 字节。
+    case iina = "iina"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
 
@@ -86,6 +88,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .cog: return "org.cogx.cog"
         case .weread: return "com.tencent.weread"
         case .seratoDJ: return "com.serato.seratodj"
+        case .iina: return "com.colliderli.iina"
         case .auto: return ""
         }
     }
@@ -113,6 +116,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .audirvana: return "localfile"
         case .cog: return "localfile"
         case .seratoDJ: return "localfile"
+        case .iina: return "localfile"
         default: return nil
         }
     }
@@ -145,6 +149,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .cog: return "precise"
         case .weread: return "cleanExtrapolated"
         case .seratoDJ: return "precise"
+        case .iina: return "precise"
         default: return nil
         }
     }
@@ -197,6 +202,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .mygoMusic: return true
         case .audirvana: return true
         case .cog: return true
+        case .iina: return true
         default: return false
         }
     }
@@ -212,6 +218,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .spotify: return true
         case .pearDesktop: return true
         case .foobar2000: return true
+        case .iina: return true
         default: return false
         }
     }

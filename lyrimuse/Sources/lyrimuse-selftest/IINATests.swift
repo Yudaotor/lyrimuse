@@ -1,0 +1,246 @@
+import Foundation
+import LyrimuseCore
+
+/// IINA:视频与换文件过渡帧的判定、位置那块表(开播补量、旧位置重报不采信、改速接续、暂停恢复跳转照锚点、按进度滑块校准)、
+/// 认滑块、媒体类型从两条路解出来、登记与接线契约。数照真机录到的锚点时序(16 章 IINA 一节)。
+@MainActor
+func runIINATests() {
+    let t0 = Date(timeIntervalSinceReferenceDate: 1000)
+    func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
+    func near(_ a: Double, _ b: Double, _ tol: Double = 1e-6) -> Bool { abs(a - b) < tol }
+
+    // ---- 视频与换文件那一帧过渡 ----
+    do {
+        typealias I = IINAPlayerInfo
+        let iina = I.bundleID
+        expectEqual([I.isVideo(bundleID: iina, mediaType: I.videoMediaType),
+                     I.isVideo(bundleID: iina, mediaType: "kMRMediaRemoteNowPlayingInfoTypeAudio"),
+                     I.isVideo(bundleID: iina, mediaType: nil),
+                     I.isVideo(bundleID: PlaybackPlayer.spotify.bundleIdentifier, mediaType: I.videoMediaType)],
+                    [true, false, false, false], "IINA 视频: 只认 IINA 报的 Video 那一档,别的播放器的 Video 不归这里管")
+        let mv = I.videoKey(title: "IINA测试MV", duration: 30)
+        let first = I.verdict(isVideo: true, key: mv, previous: nil, now: at(0))
+        let still = I.verdict(isVideo: true, key: mv, previous: first.sighting, now: at(1.4))
+        let settled = I.verdict(isVideo: true, key: mv, previous: still.sighting, now: at(1.5))
+        expectEqual([first.verdict, still.verdict, settled.verdict], [.loading, .loading, .video],
+                    "IINA 视频: 同一份 Video 头 1.5 秒按在加载(可能是换文件的过渡帧),之后才算视频")
+        expectEqual(still.sighting?.since, at(0), "IINA 视频: 同一份接着见到不重新计时")
+        // 换文件那一帧过渡:标题、时长还是上一首的,0.55 秒后换成新的一份 Audio
+        let torn = I.verdict(isVideo: true, key: I.videoKey(title: "/Users/x/Music/IINASync", duration: 114.477687),
+                             previous: nil, now: at(0))
+        let audio = I.verdict(isVideo: false, key: I.videoKey(title: "IINA咔哒短", duration: 20), previous: torn.sighting, now: at(0.55))
+        expectEqual([torn.verdict == .loading, audio.verdict == .notVideo, audio.sighting == nil], [true, true, true],
+                    "IINA 视频: 过渡帧按在加载,下一份 Audio 照常、记录清掉")
+        let other = I.verdict(isVideo: true, key: I.videoKey(title: "IINA测试视频.mp4", duration: 30), previous: settled.sighting,
+                              now: at(5))
+        expectEqual([other.verdict == .loading, other.sighting?.since == at(5)], [true, true],
+                    "IINA 视频: 换了一份 Video(标题或时长变了)重新计时")
+        expectEqual(I.verdict(isVideo: true, key: mv, previous: nil, now: at(0), freshStart: true).verdict, .video,
+                    "IINA 视频: 刚开播那一帧不用等")
+        expectEqual([I.isFreshStart(rate: 1, anchorElapsed: 0.08), I.isFreshStart(rate: 0, anchorElapsed: 0),
+                     I.isFreshStart(rate: 1, anchorElapsed: 107.39), I.isFreshStart(rate: nil, anchorElapsed: 0)],
+                    [true, false, false, false],
+                    "IINA 视频: 真视频开播那一帧(在走、位置不到 1 秒)当场算视频;过渡帧(速率 0 或带着上一首的位置)照旧按住")
+        expectEqual(I.videoKey(title: "A", duration: 30) == I.videoKey(title: "A", duration: 30.001), false,
+                    "IINA 视频: 时长按毫秒分开(过渡帧带的是上一首的时长)")
+
+        I.reset()
+        func snap(_ title: String, _ type: String?, duration: Double = 30) -> MediaControlSnapshot {
+            var s = MediaControlSnapshot.forReplay(title: title, artist: "", duration: duration, elapsedTime: 5, playing: true,
+                                                   bundleIdentifier: iina, anchorElapsedTime: 5)
+            s.mediaType = type
+            return s
+        }
+        let video = snap("IINA测试视频.mp4", I.videoMediaType)
+        expectEqual([I.classify(video, now: at(10)), I.classify(video, now: at(11)), I.classify(video, now: at(11.6)),
+                     I.classify(snap("IINA无封面", "kMRMediaRemoteNowPlayingInfoTypeAudio"), now: at(12)),
+                     I.classify(video, now: at(12.1))],
+                    [.loading, .loading, .video, .notVideo, .loading], "IINA 视频: 轮询线程上按同一份记录判,中间来一份音频就重新计时")
+        I.reset()
+        var fresh = MediaControlSnapshot.forReplay(title: "IINA测试MV", artist: "", duration: 30, elapsedTime: 0.1, playing: true,
+                                                   bundleIdentifier: iina, anchorElapsedTime: 0.08)
+        fresh.mediaType = I.videoMediaType
+        expectEqual(I.classify(fresh, now: at(30)), .video, "IINA 视频: 轮询线程上刚开播那一帧当场算视频")
+        var foreign = video
+        foreign.bundleIdentifier = PlaybackPlayer.pinePlayer.bundleIdentifier
+        expectEqual(I.classify(foreign, now: at(20)), .notVideo, "IINA 视频: 别的播放器原样放过")
+        I.reset()
+    }
+
+    // ---- 媒体类型:media-control 主路和按 bundle id 单问的 helper 都带回来 ----
+    do {
+        let json = #"{"title":"IINA测试视频.mp4","bundleIdentifier":"com.colliderli.iina","playing":true,"mediaType":"kMRMediaRemoteNowPlayingInfoTypeVideo"}"#
+        let decoded = try? JSONDecoder().decode(MediaControlSnapshot.self, from: Data(json.utf8))
+        expectEqual(decoded?.mediaType, IINAPlayerInfo.videoMediaType, "IINA 视频: helper 交回的 mediaType 解进快照")
+        let bare = try? JSONDecoder().decode(MediaControlSnapshot.self, from: Data(#"{"title":"x"}"#.utf8))
+        expectEqual(bare.map { $0.mediaType == nil }, true, "IINA 视频: 没有 mediaType 的照常解")
+    }
+
+    // ---- 位置那块表 ----
+    typealias H = IINAPlayhead
+    func anchor(_ el: Double, _ s: Double, playing: Bool = true, rate: Double? = nil, track: String = "a") -> H.Anchor {
+        H.Anchor(track: track, elapsed: el, at: at(s), playing: playing, rate: rate ?? (playing ? 1 : 0))
+    }
+    do {
+        let start = H.advance(nil, anchor: anchor(0, 0), now: at(0.01))
+        expectEqual([start.kind == .start, near(start.base, H.startLagSecs), start.baseAt == at(0), start.sampleAt == at(0.01),
+                     !start.precise], [true, true, true, true, true], "IINA 表: 刚到的开播锚点补固定一截,马上排一次读滑块")
+        expectEqual(H.advance(start, anchor: anchor(0, 0.03), now: at(1)), start, "IINA 表: 时刻差 50 毫秒以内的同一份锚点原样交回")
+        // 点播:0 秒锚点之后 0.68 秒又报 0.322(旧位置配新时刻)、上一首那次 0.345 隔 0.6 秒原样再报
+        let stale = H.advance(start, anchor: anchor(0.322, 0.683), now: at(0.7))
+        expectEqual([stale.kind == .start, stale.base == start.base, stale.baseAt == start.baseAt, stale.anchor.elapsed == 0.322],
+                    [true, true, true, true], "IINA 表: 同一首在放时报的位置比表推的小、差在 1 秒内,是旧位置重报,表照走")
+        expectEqual(H.advance(start, anchor: anchor(0, 0.58), now: at(0.6)).base, start.base, "IINA 表: 0 秒锚点原样再报一次不重开表")
+        expectEqual([stale.segmentAt == start.segmentAt, start.segmentAt == at(0)], [true, true],
+                    "IINA 表: 重报换掉记着的锚点但不换段(读滑块的结果按段认,不然重报之后读到的全被丢掉)")
+        let republish = H.advance(start, anchor: anchor(10.2, 10), now: at(10))
+        expectEqual([republish.kind == .start, republish.base == start.base], [true, true],
+                    "IINA 表: 跟表推的差 0.3 秒以内是重报(曲目信息变了它也发),接着用原来那块表")
+        let seek = H.advance(start, anchor: anchor(14, 6.17), now: at(6.2))
+        expectEqual([seek.kind == .seek, seek.base == 14, seek.baseAt == at(6.17), seek.sampleAt == at(6.2)], [true, true, true, true],
+                    "IINA 表: 对不上的锚点是跳转,跳转锚点准(+0.014~+0.020),照原样")
+        expectEqual(H.advance(seek, anchor: anchor(12, 8), now: at(8)).kind, .seek, "IINA 表: 往回差出 1.5 秒以上算跳转")
+        let backSeek = H.advance(seek, anchor: anchor(16, 9), now: at(9))
+        expectEqual([backSeek.base == 16, backSeek.baseAt == at(9)], [true, true],
+                    "IINA 表: 过了一段开头 2 秒,往回差 1.5 秒以内也照跳转算(旧位置重报只在开播后零点几秒)")
+        let newTrack = H.advance(seek, anchor: anchor(0.066, 45.714, track: "b"), now: at(45.72))
+        expectEqual([newTrack.kind == .start, near(newTrack.base, 0.066 + H.startLagSecs)], [true, true],
+                    "IINA 表: 换了歌是开播,不论锚点报的是 0 还是零点几秒都补那一截")
+        let old = H.advance(nil, anchor: anchor(80, 0), now: at(10))
+        expectEqual([old.kind == .observed, old.base == 80], [true, true], "IINA 表: 第一次见到时锚点已经旧了 3 秒以上,不是刚开播,不补")
+
+        let paused = H.advance(seek, anchor: anchor(15.95, 7.9, playing: false), now: at(8))
+        expectEqual([paused.kind == .paused, H.position(paused, now: at(30)) == 15.95, paused.sampleAt == nil, H.wantsSlider(paused, now: at(40))],
+                    [true, true, true, false], "IINA 表: 暂停锚点准(+0.015),停在它报的位置、不读滑块")
+        let resumed = H.advance(paused, anchor: anchor(15.98, 13.9), now: at(14))
+        expectEqual([resumed.kind == .resume, resumed.base == 15.98, resumed.baseAt == at(13.9)], [true, true, true],
+                    "IINA 表: 恢复锚点准(+0.021),照原样")
+        let pausedSeek = H.advance(paused, anchor: anchor(100, 10, playing: false), now: at(10))
+        expectEqual([pausedSeek.kind == .paused, H.position(pausedSeek, now: at(11)) == 100], [true, true], "IINA 表: 暂停中跳转停在跳到的位置")
+
+        // 改速:1 倍在 105.94 秒处改 1.5 倍,锚点报的位置旧了;接着表推到那一刻的位置,速率换成它报的
+        let oneX = H.Clock(anchor: anchor(100, 51.065), kind: .resume, base: 100, baseAt: at(51.065), precise: true)
+        let faster = H.advance(oneX, anchor: anchor(105.941, 57.082, rate: 1.5), now: at(57.09))
+        expectEqual([faster.kind == .rate, near(faster.base, 106.017), faster.baseAt == at(57.082), faster.rate == 1.5, !faster.precise,
+                     faster.sampleAt == at(57.09)], [true, true, true, true, true, true],
+                    "IINA 表: 改速那一份位置是旧的,接着表推到那一刻,速率换成它报的,再读一次滑块")
+        expectEqual(near(H.position(faster, now: at(59.082)), 109.017), true, "IINA 表: 改速后按新速率外推")
+        expectEqual([faster.segmentAt == at(57.082), faster.calibrations == 0], [true, true], "IINA 表: 改速换段,快速复查重新计数")
+        let back = H.advance(faster, anchor: anchor(120.674, 67.057, rate: 1), now: at(67.06))
+        expectEqual([back.kind == .rate, near(back.base, 106.017 + 9.975 * 1.5), back.rate == 1], [true, true, true],
+                    "IINA 表: 改回 1 倍同样接着表推的位置(锚点报的旧了约 0.29 秒)")
+    }
+
+    // ---- 滑块校准 ----
+    do {
+        let start = H.advance(nil, anchor: anchor(0, 0), now: at(0))
+        let tick = H.Tick(value: 0.38, at: at(0.6))
+        let cal = H.calibrated(start, tick: tick)
+        expectEqual([cal.precise, near(cal.base, 0.38 + H.sliderLagSecs), cal.baseAt == at(0.6), cal.sampleAt == at(0.6 + H.followUpSecs),
+                     cal.calibrations == 1],
+                    [true, true, true, true, true], "IINA 滑块: 跳格那一刻的位置 = 值 + 跳格比出声晚的那截,每段开头隔 0.5 秒再读")
+        // 开播后第一下滑块常晚零点几秒,之后那几下才对上;已校准过的只往前纠
+        let staleLow = H.calibrated(cal, tick: H.Tick(value: 0.70, at: at(1.1)))
+        expectEqual([near(staleLow.base, H.position(cal, now: at(1.1))), staleLow.calibrations == 2, staleLow.sampleAt == at(1.6)],
+                    [true, true, true], "IINA 滑块: 这一段校准过之后读到偏小的(界面晚刷新)不往回拉")
+        let fresher = H.calibrated(staleLow, tick: H.Tick(value: 1.4, at: at(1.6)))
+        expectEqual([near(fresher.base, 1.4 + H.sliderLagSecs), fresher.calibrations == 3, fresher.sampleAt == at(1.6 + H.recheckSecs)],
+                    [true, true, true], "IINA 滑块: 读到更靠前的就往前纠,连读三次后隔 5 秒")
+        expectEqual([H.quickRecheckDue(cal, now: at(0.7)) == at(1.1), H.quickRecheckDue(cal, now: at(1.2)) == nil,
+                     H.quickRecheckDue(fresher, now: at(2)) == nil, H.quickRecheckDue(start, now: at(0)) == nil],
+                    [true, true, true, true], "IINA 滑块: 快速复查那几次把时刻交给轮询,慢复查和还没校准的不催")
+        let far = H.calibrated(start, tick: H.Tick(value: 30, at: at(0.6)))
+        expectEqual([far.precise, far.base == start.base, far.sampleAt == at(0.6 + H.recheckSecs)], [false, true, true],
+                    "IINA 滑块: 离表推的差 2 秒以上不认(读到的不是这一段的滑块),只排下一次读")
+        let fast = H.Clock(anchor: anchor(0, 0, rate: 2), kind: .rate, base: 0, baseAt: at(0), rate: 2)
+        expectEqual(near(H.calibrated(fast, tick: H.Tick(value: 1, at: at(0.5))).base, 1 + H.sliderLagSecs * 2), true,
+                    "IINA 滑块: 跳格晚的那截按速率换算")
+        let paused = H.advance(nil, anchor: anchor(5, 0, playing: false), now: at(0))
+        expectEqual(H.calibrated(paused, tick: tick), paused, "IINA 滑块: 暂停着不校准")
+
+        expectEqual([H.missed(start, found: true, now: at(1)).sampleAt == at(1 + H.retrySecs),
+                     H.missed(start, found: false, now: at(1)).sampleAt == at(1 + H.recheckSecs),
+                     H.missed(start, found: true, now: at(4)).sampleAt == at(4 + H.recheckSecs),
+                     H.missed(cal, found: true, now: at(1)).sampleAt == at(1 + H.recheckSecs)],
+                    [true, true, true, true], "IINA 滑块: 刚开播、找到了却没跳(界面定时器还没走)隔 0.5 秒再试,3 秒后、找不到、已校准的隔 5 秒")
+        expectEqual([H.wantsSlider(start, now: at(0)), H.wantsSlider(cal, now: at(1)), H.wantsSlider(cal, now: at(5.6))],
+                    [true, false, true], "IINA 滑块: 到点才读")
+        expectEqual([H.pendingCheck(at(1), sampling: true, now: at(2)) == at(2.1), H.pendingCheck(at(1), sampling: false, now: at(2)) == nil,
+                     H.pendingCheck(at(3), sampling: true, now: at(2)) == at(3)], [true, true, true],
+                    "IINA 滑块: 补查到点时还在读就隔 0.1 秒再查,读完了就不排")
+        expectEqual(near(H.seconds(percent: 68.86366456306303, duration: 150), 103.29549684, 1e-6), true, "IINA 滑块: 值是百分比,换成秒")
+        expectEqual([H.isForwardTick(before: 0.5, after: 0.55, duration: 150), H.isForwardTick(before: 46.4, after: 0.0124, duration: 20),
+                     H.isForwardTick(before: 10, after: 11, duration: 150), H.isForwardTick(before: 3, after: 3, duration: 150)],
+                    [true, false, false, false], "IINA 滑块: 只认往前走、一格不到 1 秒的跳格(换文件那一下从上一首的值跳回 0 不算)")
+        expectEqual([H.isPercentSlider(min: 0, max: 100), H.isPercentSlider(min: 0, max: 194.12),
+                     H.isPercentSlider(min: nil, max: 100)], [true, false, false],
+                    "IINA 滑块: 只认 0~100 的滑块")
+    }
+
+    // ---- 回放:真机录到的开播锚点(咔哒文件,不读滑块)按表推的位置对真值 ----
+    do {
+        // (开播锚点的时刻、它报的位置、咔哒对出来的真起点时刻),动作分别是点播、自然连播两次、上一首、下一首
+        // 点播、自然连播两次、上一首、下一首;拔掉滑块那一轮的替换载入两次、自然连播、上一首
+        let starts: [(at: Double, el: Double, truth: Double)] = [(1.636, 0, 1.323), (12.557, 0, 12.189), (23.673, 0.15, 23.274),
+                                                                  (37.871, 0.345, 37.394), (45.714, 0.066, 45.149),
+                                                                  (0.605, 0, -0.199), (9.628, 0.008, 9.07), (17.429, 0, 16.869),
+                                                                  (26.652, 0, 26.083)]
+        var errors: [Double] = []
+        for (i, s) in starts.enumerated() {
+            let c = H.advance(nil, anchor: anchor(s.el, s.at, track: "t\(i)"), now: at(s.at + 0.01))
+            errors.append(H.position(c, now: at(s.at + 2)) - (s.at + 2 - s.truth))
+        }
+        expectEqual(errors.allSatisfy { abs($0) < 0.4 }, true, "IINA 回放: 滑块读不到时补固定一截,九次开播都落在 ±0.4 秒内(不补时晚 0.13~0.8)")
+        let raw = starts.map { s in s.el + 2 - (s.at + 2 - s.truth) }
+        expectEqual(raw.allSatisfy { $0 < -0.1 }, true, "IINA 回放: 原样用锚点每次都慢 0.1 秒以上")
+    }
+
+    // ---- 登记与接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let iina = PlaybackPlayer.iina
+        expectEqual([iina.bundleIdentifier == "com.colliderli.iina", iina.positionTierID == "precise", iina.republishesZeroAnchor,
+                     iina.needsAccessibilityPermission, !iina.needsAutomationPermission, !iina.needsFullDiskAccess,
+                     iina.accessibilityUse == .calibratesStartPosition, iina.nativeLyricSource == "localfile"],
+                    [true, true, true, true, true, true, true, true], "IINA 登记: precise 档、0 秒锚点会重报、只要辅助功能(读滑块)、本地歌词")
+        expectEqual([LocalPlaybackSource.resumeReadingNeverLeads(bundleID: iina.bundleIdentifier),
+                     LocalPlaybackSource.learnsAnchorLag(bundleID: iina.bundleIdentifier),
+                     LocalPlaybackSource.snapsToReportedPosition(bundleID: iina.bundleIdentifier),
+                     TornTrackHold.arrivesWhole(bundle: iina.bundleIdentifier),
+                     PlayerOpenFile.bundleIDs.contains(iina.bundleIdentifier),
+                     CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: iina.bundleIdentifier),
+                     CoverArtReplacementGate.systemNeverHasArtwork(bundleID: iina.bundleIdentifier)],
+                    [true, false, true, true, true, true, false],
+                    "IINA 登记: 恢复不封顶、不学锚点滞后、校准直接对齐、整帧不按撕裂、按开着的文件认、没封面用匹配到的")
+        expectEqual(MusicPlaybackController.supportsExtendedControls(.iina), false, "IINA 登记: 没有模式和音量的通路")
+        expectEqual(KnownPlaceholderArtwork.entries.contains {
+            $0.player == iina.bundleIdentifier && $0.byteCount == 18476
+                && $0.sha256Hex == "ac594375815506c9ec8de73e2fd1a8ab0e13995b6a334b5d6c03eb577af06a39"
+        }, true, "IINA 登记: 没嵌封面时它推的 QuickLook 音符图登记成占位图")
+
+        let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual([sourceHas(client, "let iina = bundleID == IINAPlayhead.bundleID && !isRadio\n            && !IINAPlayerInfo.isVideo(bundleID: bundleID, mediaType: raw.mediaType)"),
+                     sourceHas(client, "?? cog?.position ?? iina?.position ??"),
+                     sourceHas(client, "if iina?.precise == true { snapshot.positionIsPrecise = true }"),
+                     sourceHas(client, "?? iina?.dueBy ??"),
+                     sourceHas(client, "|| swinsian != nil || iina != nil"),
+                     sourceHas(client, "snapshot.mediaType = raw.mediaType"),
+                     sourceHas(client, "|| IINAPlayerInfo.classify(snapshot) == .video"),
+                     sourceHas(client, "|| IINAPlayerInfo.classify(snapshot) == .loading else { return false }"),
+                     sourceHas(client, "snapshot.mediaType = probed.mediaType")],
+                    [true, true, true, true, true, true, true, true, true],
+                    "IINA 接线: 解码换成 IINAPlayhead 的位置(视频不过)、带上媒体类型、视频不当歌、过渡帧按在加载、单问那份照带类型")
+        expectEqual(client.components(separatedBy: "snapshot = iinaProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1, 2,
+                    "IINA 接线: 焦点回退第二级和暂停焦点顶替两处都过同一块表")
+        expectEqual(sourceHas(sourceText("LyrimuseCore/Local/IINAPlayhead.swift"),
+                              "guard !SourceKnockout.isOut(.iinaSlider), AXIsProcessTrusted() else { return false }"), true,
+                    "IINA 接线: 拔腿 iina-slider 关掉滑块")
+        expectEqual(SourceKnockout.Leg(rawValue: "iina-slider"), .iinaSlider, "IINA 接线: 深链里的名字")
+        expectEqual(sourceHas(sourceText("../native/nowplaying-clients/nowplaying-clients.m"),
+                              "if ([mediaType isKindOfClass:NSString.class] && mediaType.length > 0) out[@\"mediaType\"] = mediaType;"), true,
+                    "IINA 接线: 单问的 helper 交回媒体类型")
+    }
+}

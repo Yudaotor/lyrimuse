@@ -1034,6 +1034,7 @@
 "均衡器" = "Equalizer";
 "域名解析失败（DNS），请求未能发出。常见于 VPN 或公司网络接管 DNS 的情况；浏览器能打开网页并不代表此处可以连接" = "DNS lookup failed, so no request was ever sent. Common when a VPN or corporate network takes over DNS; a browser loading pages doesn’t mean this can get through";
 "域名解析失败（DNS）：%@" = "DNS lookup failed: %@";
+"基于 mpv 的开源影音播放器" = "Open-source media player built on mpv";
 "塞尔维亚语" = "Serbian";
 "塞尔维亚语拉丁字母（联合国推荐），如 Љубав → Ljubav" = "Serbian Latin alphabet (UN-recommended), e.g. Љубав → Ljubav";
 "填写后，每次请求将附带 X-Lyrimuse-Signature: sha256=…（使用此密钥对请求体计算的 HMAC-SHA256），接收端可据此校验来源" = "When set, every request carries X-Lyrimuse-Signature: sha256=… (an HMAC-SHA256 of the body with this secret) so the receiver can verify where it came from";
@@ -1641,6 +1642,7 @@
 "授权后，Lyrimuse 将读取%@的随机和循环状态，并在你点按这两个按钮时代为操作其菜单中的对应项，也可读取和调节其音量；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供随机、循环按钮和音量调节，失去焦点时也无法控制播放" = "With permission, Lyrimuse reads whether shuffle and repeat are on in %@ and uses the matching menu item when you click one of those buttons, reads and sets its volume, and can pause, resume and skip tracks while another app holds the system media focus. Lyrics still work without permission, but the shuffle, repeat and volume controls are unavailable and playback can’t be controlled without the media focus";
 "授权后，Lyrimuse 将读取%@窗口上的播放模式，并在你点按随机或循环按钮时代为按下其模式按钮，点按喜欢时代为操作其收藏菜单；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "With permission, Lyrimuse reads the play mode shown in the %@ window and presses its mode button for you when you click shuffle or repeat, presses its favorite menu item when you click Favorite, and can pause, resume and skip tracks while another app holds the system media focus. Lyrics still work without permission, but the shuffle, repeat and Favorite buttons are unavailable and playback can’t be controlled without the media focus";
 "授权后，Lyrimuse 将读取%@窗口上的随机和循环状态，并在你点按这两个按钮时代为按下对应按钮，也可读取和调节其音量。未授权时仍可显示歌词和控制播放，但不提供随机、循环按钮和音量调节" = "With permission, Lyrimuse reads whether shuffle and repeat are on in the %@ window and presses the matching button there when you click one of those buttons, and reads and sets its volume. Lyrics and playback controls still work without permission, but the shuffle, repeat and volume controls are unavailable";
+"授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒" = "With permission, Lyrimuse reads the progress bar in the %@ window to correct the position after playback starts. Without it, lyrics still show, but may lag a fraction of a second after playback starts";
 "授权后，Lyrimuse 将读取并操作%@的界面，以显示和切换喜欢状态；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供喜欢按钮，失去焦点时也无法控制播放，且暂不支持跳转进度" = "With permission, Lyrimuse reads and uses the controls in %@ to show and toggle Favorite, and can pause, resume and skip tracks while another app holds the system media focus. Lyrics still work without permission, but the Favorite button is unavailable and playback can’t be controlled without the media focus; seeking without the media focus isn’t supported";
 "授权后，系统媒体焦点被其他 App 占用时，Lyrimuse 可通过%@的菜单暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但失去焦点时无法控制播放" = "Once allowed, Lyrimuse can use the menu in %@ to pause, resume and skip tracks while another app holds system media focus. Without it, lyrics still show, but playback can’t be controlled without focus";
 "授权已失效" = "Authorization expired";
@@ -2966,6 +2968,7 @@
 "请开启此权限，以显示%@的随机、循环与喜欢按钮，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Enable this permission to show the shuffle, repeat and Favorite buttons for %@ and to pause, resume and skip tracks when it loses system media focus";
 "请开启此权限，以显示%@的随机、循环按钮和音量调节" = "Enable this permission to show the shuffle, repeat and volume controls for %@";
 "请开启此权限，以显示%@的随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Enable this permission to show the shuffle, repeat and volume controls for %@ and to pause, resume and skip tracks when it loses system media focus";
+"请开启此权限，以校准%@开播后的播放位置" = "Enable this permission to correct the playback position of %@ after playback starts";
 "请开启此权限，以校准%@开播后的播放位置，显示随机、循环按钮和音量调节，并在失去系统媒体焦点时控制暂停、恢复和切换上一首或下一首" = "Enable this permission to correct the playback position of %@ after playback starts, show the shuffle, repeat and volume controls, and pause, resume and skip tracks when it loses system media focus";
 "请开启此权限，以校准%@拖动进度后的播放位置、显示循环按钮和音量调节，并在失去系统媒体焦点时控制播放" = "Turn this on to calibrate the position for %@ after seeking, show its repeat button and volume control, and control playback when it loses the system media focus";
 "请打开 Discord" = "Discord needs to be open";
@@ -3050,6 +3053,7 @@
 "辅助功能权限可显示%@的随机、循环与喜欢按钮，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" = "Accessibility permission enables the shuffle, repeat and Favorite buttons for %@, and lets Lyrimuse pause, resume and skip tracks through its menus while another app holds the system media focus";
 "辅助功能权限可显示%@的随机、循环按钮和音量调节" = "Accessibility permission enables shuffle, repeat and volume for %@";
 "辅助功能权限可显示%@的随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Accessibility permission enables shuffle, repeat and volume for %@, and lets Lyrimuse pause, resume and skip tracks when another app holds system media focus";
+"辅助功能权限可让%@开播后的歌词更准" = "Accessibility permission keeps lyrics for %@ accurate after playback starts";
 "辅助功能权限可让%@开播后的歌词更准，显示随机、循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时控制暂停、恢复和切换上一首或下一首" = "Accessibility permission keeps lyrics for %@ accurate after playback starts, enables shuffle, repeat and volume, and lets Lyrimuse pause, resume and skip tracks when another app holds system media focus";
 "辅助功能权限可让%@拖动进度后的歌词更准、显示循环按钮和音量调节，也可在系统媒体焦点被其他 App 占用时，通过菜单暂停、恢复和切换上一首或下一首" = "Accessibility permission keeps lyrics for %@ accurate after seeking, enables its repeat button and volume control, and lets Lyrimuse pause, resume and skip tracks through its menus while another app holds the system media focus";
 "输入收起" = "Collapse While Typing";

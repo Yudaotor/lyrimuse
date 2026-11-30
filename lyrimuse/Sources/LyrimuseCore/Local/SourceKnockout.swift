@@ -54,6 +54,9 @@ public enum SourceKnockout {
         case seratoHistory = "serato-history"
         /// Serato DJ 的遥控协议(`SeratoRemote`:按台推来的暂停、实际位置、歌名、文件):关掉后断开、撤掉发布,`holdSecs` 后退回历史库。
         case seratoRemote = "serato-remote"
+        /// IINA 窗口里的进度滑块(开播、改速之后校准位置,`IINAPlayhead`):关掉后当成没授「辅助功能」权限,开播锚点按固定量补,
+        /// 别的照锚点走。
+        case iinaSlider = "iina-slider"
     }
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "knockout")

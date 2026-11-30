@@ -163,7 +163,7 @@ public enum MediaControlClient {
     /// 这一拍是「播放器在放、但不是音乐」(KKBOX / Amazon 的播客单集,见 `TrustedPlayers.artistlessContent`;网易云的
     /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的播客单集与 DJ 口播,见 `spotifyNoticeSaysNotMusic`;reAMP 电台流连上、攒缓冲
     /// 那几拍,见 `PlayerTitleSplit.streamPlaceholder`;Pine 放网络电台、放视频,见 `PinePlayerInfo.isNetworkRadio` / `isVideo`;
-    /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;
+    /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA 放视频,见 `IINAPlayerInfo`;
     /// 网易云放 MV 时拿 App 名当歌名,见 `TrustedPlayers.appNameAsTitle`)就当没在放:
     /// 切歌间隙保持当场放手(不然会把上一首撑满整个窗口),调用方直接交回 nil、不退回去问别家的暂停会话。
     private static func playerContentNotMusic(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
@@ -178,6 +178,7 @@ public enum MediaControlClient {
                 || CogStream.isPlaceholder(bundleID: bundleID, title: snapshot.title, artist: snapshot.artist,
                                            duration: snapshot.duration)
                 || SwinsianPlayerInfo.isPodcastEpisode(snapshot)
+                || IINAPlayerInfo.classify(snapshot) == .video
         else { return false }
         setSnapshotFailure(.targetNotPlayingMusic)
         gapHoldLock.lock()
@@ -259,10 +260,11 @@ public enum MediaControlClient {
     /// `artistArrivesLate` 的播放器(KKBOX)开播先发一帧没有歌手的(约半秒后补齐):它在加载这一首,焦点没被别人占着。按
     /// 「在加载」交回空(留着上一首,见 `loadingGraceSeconds`),不去问别家暂停着的会话:焦点回退不问,Kaset 只在放或正要放时
     /// 才顶上来(`kasetWins`)。见 02 章决策 106。歌名还是播放器内部 id 的那一帧(`TrustedPlayers.titleIsPlaceholderID`,哪家都算)
-    /// 同样是在加载这一首,一并按这一档处理。
+    /// 同样是在加载这一首,一并按这一档处理。IINA 换文件时那一帧过渡(类型 Video、还是上一首的位置,见 `IINAPlayerInfo`)也是。
     private static func artistNotYetReported(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
         guard TrustedPlayers.artistNotYetReported(bundleID: bundleID, artist: snapshot.artist)
-                || TrustedPlayers.titleIsPlaceholderID(title: snapshot.title, album: snapshot.album) else { return false }
+                || TrustedPlayers.titleIsPlaceholderID(title: snapshot.title, album: snapshot.album)
+                || IINAPlayerInfo.classify(snapshot) == .loading else { return false }
         setSnapshotFailure(.targetLoading)
         kasetLock.lock()
         otherPlayerLoadingThisRound = true
@@ -1430,6 +1432,9 @@ public enum MediaControlClient {
             if target.bundleID == CogPlayhead.bundleID {
                 snapshot = cogProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == IINAPlayhead.bundleID {
+                snapshot = iinaProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if target.bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
                 snapshot = foobarProbedSnapshot(probed.snapshot, now: now)
             }
@@ -2536,6 +2541,9 @@ public enum MediaControlClient {
             if target.bundleID == CogPlayhead.bundleID {
                 snapshot = cogProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
             }
+            if target.bundleID == IINAPlayhead.bundleID {
+                snapshot = iinaProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)
+            }
             if target.bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
                 snapshot = snapshot.map { foobarProbedSnapshot($0, now: now) }
             }
@@ -3191,6 +3199,27 @@ public enum MediaControlClient {
             if reading.precise { snapshot.positionIsPrecise = true }
             snapshot.republishDueBy = reading.dueBy
         }
+        return snapshot
+    }
+
+    /// 按 bundle id 单问到的 IINA 那份(焦点被别的 App 占着时):位置过主路径同一块表(`IINAPlayhead`),视频那一档不过;
+    /// 媒体类型照带(`IINAPlayerInfo` 按它分视频)。单问那份没有原始锚点时原样交回。
+    private static func iinaProbedSnapshot(_ probed: MediaControlSnapshot, anchor: NowPlayingClientsProbe.SessionAnchor,
+                                           now: Date) -> MediaControlSnapshot {
+        var snapshot = probed
+        if snapshot.processIdentifier == nil { snapshot.processIdentifier = anchor.processIdentifier.map { Int($0) } }
+        guard !IINAPlayerInfo.isVideo(bundleID: IINAPlayhead.bundleID, mediaType: probed.mediaType),
+              let reading = IINAPlayhead.reading(
+                track: probed.trackKey, playing: probed.playing == true, rate: probed.playbackRate,
+                anchorElapsed: probed.anchorElapsedTime, anchorAt: anchor.timestamp.map { Date(timeIntervalSince1970: $0) },
+                duration: probed.duration, pid: snapshot.processIdentifier, now: now) else { return snapshot }
+        let pid = snapshot.processIdentifier
+        snapshot = snapshot.withPlayerClock(reading.position, capturedAt: now)
+        snapshot.processIdentifier = pid
+        snapshot.nowPlayingItemID = probed.nowPlayingItemID
+        snapshot.mediaType = probed.mediaType
+        if reading.precise { snapshot.positionIsPrecise = true }
+        snapshot.republishDueBy = reading.dueBy
         return snapshot
     }
 
@@ -4439,6 +4468,14 @@ public enum MediaControlClient {
                                   anchorAt: timestampDate, duration: raw.duration, pid: raw.processIdentifier, now: sampledAt)
             : nil
         let cogRate = cog.flatMap { $0.rate != 1 && playing == true ? $0.rate : nil }
+        // IINA 开播、改速那一份锚点不准:位置换成 IINAPlayhead 那块表(按进度滑块校准),理由同 Amazon。视频那一档
+        // (含换文件的过渡帧,见 IINAPlayerInfo)不过它。
+        let iina = bundleID == IINAPlayhead.bundleID && !isRadio
+            && !IINAPlayerInfo.isVideo(bundleID: bundleID, mediaType: raw.mediaType)
+            ? IINAPlayhead.reading(track: trackKey, playing: playing == true, rate: raw.playbackRate,
+                                   anchorElapsed: raw.elapsedTime, anchorAt: timestampDate, duration: raw.duration,
+                                   pid: raw.processIdentifier, now: sampledAt)
+            : nil
         // Swinsian 的位置换成 SwinsianPlayhead 那块表:按脚本整秒的跳变对时,理由同 Amazon。
         let swinsian = bundleID == SwinsianPlayerInfo.bundleID && !isRadio
             ? swinsianReading(track: trackKey, title: raw.title, artist: raw.artist, playing: playing == true,
@@ -4464,7 +4501,7 @@ public enum MediaControlClient {
             reportedElapsed = cogStream.position
             reportedAnchor = cogStream.anchorPosition
         } else {
-            reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? swinsian?.position ?? foobarLoop ?? stretched
+            reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? iina?.position ?? swinsian?.position ?? foobarLoop ?? stretched
             reportedAnchor = amazonPosition ?? radioPosition ?? foobarLoop ?? raw.elapsedTime
         }
         var snapshot = MediaControlSnapshot(
@@ -4489,18 +4526,20 @@ public enum MediaControlClient {
         // 读到之后主线程可能要等一两百毫秒才处理(换歌那一刻加载封面 / 歌词,实测 0.21s),位置得按读到的时刻
         // 补到处理那一刻(见 MediaControlSnapshot.capturedAt)。只对实测过的播放器开(02 章决策 41)。
         if Self.stampsCaptureTime(bundleID: bundleID) || amazonPosition != nil || pine != nil || cog != nil || cogStream != nil
-            || swinsian != nil
+            || swinsian != nil || iina != nil
             || bundleID == PlaybackPlayer.foobar2000.bundleIdentifier {
             snapshot.capturedAt = sampledAt
         }
         if held { snapshot.isWaitingToPlay = true }
         if pine?.precise == true || cog?.precise == true || swinsian?.precise == true { snapshot.positionIsPrecise = true }
-        snapshot.republishDueBy = republish.dueBy ?? pine?.dueBy ?? cog?.dueBy ?? swinsian?.dueBy
+        if iina?.precise == true { snapshot.positionIsPrecise = true }
+        snapshot.republishDueBy = republish.dueBy ?? pine?.dueBy ?? cog?.dueBy ?? iina?.dueBy ?? swinsian?.dueBy
             ?? Self.foobarLoopCheckAt(bundleID: bundleID, playing: playing, position: foobarLoop ?? stretched,
                                       duration: raw.duration, now: sampledAt)
         snapshot.processIdentifier = raw.processIdentifier
         snapshot.nowPlayingItemID = raw.contentItemIdentifier
         snapshot.isMusicVideo = Self.spotifyMusicVideoMark(bundleID: bundleID, mediaType: raw.mediaType)
+        snapshot.mediaType = raw.mediaType
         // 系统那份不报时长的播放器按它界面上的进度条补(见 progressBarFilled)。
         snapshot = Self.progressBarFilled(snapshot, bundleID: bundleID, trackKey: trackKey, position: snapshot.elapsedTime,
                                           now: sampledAt)

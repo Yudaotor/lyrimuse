@@ -90,6 +90,9 @@ public struct MediaControlSnapshot: Decodable {
     /// `with…` 系列副本里只有 `withFilledDuration` 带它。
     /// MyGo 按它判要不要重找开着的文件(`PlayerOpenFile.mygoLookUpKey`)。
     public var nowPlayingItemID: String? = nil
+    /// 系统会话报的媒体类型(media-control 的 `mediaType`,如 `kMRMediaRemoteNowPlayingInfoTypeVideo`)。media-control 主路在构造时填,
+    /// 按 bundle id 单问的那份由 helper 交回(键名就是这个);`with…` 系列副本不带它。IINA 按它分视频(`IINAPlayerInfo`)。
+    public var mediaType: String? = nil
 
     public var trackKey: String { Self.trackKey(artist: artist, title: title) }
 

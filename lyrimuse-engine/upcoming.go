@@ -137,6 +137,9 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 	case cogBundleID:
 		// 脚本接口只给当前那一条,读它沙盒容器里的库(cogqueue.go)。
 		return cogUpcoming(artist, title, n)
+	case iinaBundleID:
+		// 播放列表只在它内存里,没有脚本接口(mpv 的 IPC 默认关),退回同专辑预取。
+		return nil, false
 	case weReadBundleID:
 		// 听书整段按有声内容处理、开播就不预取(playerMarksSpoken);走到这里也没有可预取的歌,不退回同专辑预取。
 		return nil, true

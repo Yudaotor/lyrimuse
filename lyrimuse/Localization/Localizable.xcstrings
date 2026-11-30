@@ -341543,6 +341543,410 @@
           }
         }
       }
+    },
+    "辅助功能权限可让%@开播后的歌词更准" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bedienungshilfen-Berechtigung hält die Liedtexte von %@ nach Wiedergabestart genau"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility permission keeps lyrics for %@ accurate after playback starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El permiso de Accesibilidad mantiene sincronizada la letra de %@ al empezar la reproducción"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autorisation Accessibilité garde les paroles de %@ synchronisées après le début de la lecture"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐक्सेसिबिलिटी अनुमति से %@ प्लेयर में प्लेबैक शुरू होने के बाद बोल ज़्यादा सटीक रहते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il permesso Accessibilità mantiene precisi i testi di %@ all’avvio della riproduzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセシビリティ権限があると、%@の再生開始後の歌詞がより正確になります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘손쉬운 사용’ 권한이 있으면 %@에서 재생을 시작한 뒤의 가사가 더 정확해집니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A permissão de Acessibilidade mantém a letra de %@ sincronizada depois que a reprodução começa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешение «Универсальный доступ» уточняет текст в плеере %@ после начала воспроизведения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์ “การช่วยการเข้าถึง” ช่วยให้เนื้อเพลงของ %@ แม่นยำขึ้นหลังเริ่มเล่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişilebilirlik izni, %@ uygulamasında çalma başladıktan sonra sözleri doğru tutar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозвіл «Доступність» уточнює текст у програмі %@ після початку відтворення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền Trợ năng giúp lời bài hát của %@ chính xác hơn sau khi bắt đầu phát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辅助功能权限可让%@开播后的歌词更准"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輔助使用權限可讓%@開播後的歌詞更準"
+          }
+        }
+      }
+    },
+    "请开启此权限，以校准%@开播后的播放位置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere diese Berechtigung, um die Wiedergabeposition von %@ nach Wiedergabestart zu korrigieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable this permission to correct the playback position of %@ after playback starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo para corregir la posición de reproducción de %@ al empezar a reproducir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez cette autorisation pour corriger la position de lecture de %@ après le début de la lecture"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ प्लेयर में प्लेबैक शुरू होने के बाद की जगह ठीक करने के लिए यह अनुमति चालू करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva questo permesso per correggere la posizione di riproduzione di %@ all’avvio della riproduzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この権限をオンにすると、%@の再生開始後の再生位置を補正します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 권한을 켜면 %@에서 재생을 시작한 뒤의 재생 위치를 보정합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative para corrigir a posição de reprodução do %@ depois que a reprodução começa"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите, чтобы уточнять позицию воспроизведения в плеере %@ после начала воспроизведения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรดเปิดสิทธิ์นี้เพื่อปรับตำแหน่งการเล่นของ %@ ให้แม่นยำหลังเริ่มเล่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ uygulamasında çalma başladıktan sonra konumu düzeltmek için bu izni açın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкніть цей дозвіл, щоб уточнювати позицію відтворення в програмі %@ після початку відтворення"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật quyền này để hiệu chỉnh vị trí phát của %@ sau khi bắt đầu phát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请开启此权限，以校准%@开播后的播放位置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請開啟此權限，以校正%@開播後的播放位置"
+          }
+        }
+      }
+    },
+    "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit der Berechtigung liest Lyrimuse den Fortschrittsbalken im Fenster von %@, um die Position nach Wiedergabestart zu korrigieren. Ohne sie werden Liedtexte weiter angezeigt, können nach dem Start aber Sekundenbruchteile hinterherhinken"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With permission, Lyrimuse reads the progress bar in the %@ window to correct the position after playback starts. Without it, lyrics still show, but may lag a fraction of a second after playback starts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con el permiso, Lyrimuse lee la barra de progreso de la ventana de %@ para corregir la posición al empezar la reproducción. Sin él, la letra se sigue mostrando, pero puede ir unas décimas de segundo retrasada al empezar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec cette autorisation, Lyrimuse lit la barre de progression de la fenêtre de %@ pour corriger la position après le début de la lecture. Sans elle, les paroles s’affichent toujours, mais peuvent avoir quelques dixièmes de seconde de retard au début"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अनुमति मिलने पर Lyrimuse प्लेबैक शुरू होने के बाद की जगह ठीक करने के लिए %@ विंडो का प्रोग्रेस बार पढ़ता है। अनुमति के बिना भी बोल दिखते हैं, पर प्लेबैक शुरू होने के बाद एक सेकंड से कम पीछे रह सकते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con il permesso, Lyrimuse legge la barra di avanzamento nella finestra di %@ per correggere la posizione all’avvio della riproduzione. Senza, i testi vengono comunque mostrati, ma all’avvio possono essere in ritardo di qualche decimo di secondo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可すると、Lyrimuseは%@のウインドウ内のプログレスバーを読み取り、再生開始後の再生位置を補正します。許可しなくても歌詞は表示できますが、再生開始後に歌詞が1秒未満遅れることがあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "권한을 허용하면 Lyrimuse가 %@ 윈도우의 진행 막대를 읽어 재생을 시작한 뒤의 재생 위치를 보정합니다. 권한이 없어도 가사는 표시되지만, 재생을 시작한 뒤 가사가 1초 미만으로 늦을 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com a permissão, o Lyrimuse lê a barra de progresso na janela do %@ para corrigir a posição depois que a reprodução começa. Sem ela, a letra continua aparecendo, mas pode atrasar alguns décimos de segundo no início"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С разрешением Lyrimuse считывает полосу прогресса в окне плеера %@ и уточняет позицию после начала воспроизведения. Без него текст по-прежнему отображается, но после начала воспроизведения может отставать на доли секунды"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อได้รับสิทธิ์ Lyrimuse จะอ่านแถบความคืบหน้าในหน้าต่างของ %@ เพื่อปรับตำแหน่งการเล่นหลังเริ่มเล่น หากไม่ได้รับสิทธิ์ เนื้อเพลงยังแสดงได้ แต่หลังเริ่มเล่นอาจช้าไปไม่ถึงหนึ่งวินาที"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verildiğinde Lyrimuse, çalma başladıktan sonraki konumu düzeltmek için %@ penceresindeki ilerleme çubuğunu okur. İzin olmadan da sözler görünür, ancak çalma başladıktan sonra saniyenin bir kısmı kadar geride kalabilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З дозволом Lyrimuse зчитує смугу поступу у вікні програми %@ і уточнює позицію після початку відтворення. Без нього текст і далі показується, але після початку відтворення може відставати на частки секунди"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi được cấp quyền, Lyrimuse đọc thanh tiến trình trong cửa sổ %@ để hiệu chỉnh vị trí sau khi bắt đầu phát. Nếu không cấp quyền, lời bài hát vẫn hiển thị nhưng có thể chậm một chút sau khi bắt đầu phát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权后，Lyrimuse 将读取%@窗口里的进度条，校准开播后的播放位置。未授权时仍可显示歌词，但开播后歌词可能慢零点几秒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授權後，Lyrimuse 將讀取%@視窗裡的進度列，校正開播後的播放位置。未授權時仍可顯示歌詞，但開播後歌詞可能慢零點幾秒"
+          }
+        }
+      }
+    },
+    "基于 mpv 的开源影音播放器" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Source-Mediaplayer auf Basis von mpv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-source media player built on mpv"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproductor multimedia de código abierto basado en mpv"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecteur multimédia open source basé sur mpv"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mpv पर बना ओपन-सोर्स मीडिया प्लेयर"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettore multimediale open source basato su mpv"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mpvベースのオープンソースのメディアプレーヤー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mpv 기반 오픈 소스 미디어 플레이어"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player de mídia de código aberto baseado no mpv"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Медиаплеер с открытым кодом на основе mpv"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องเล่นมีเดียโอเพนซอร์สที่สร้างบน mpv"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mpv tabanlı açık kaynaklı medya oynatıcı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Медіапрогравач з відкритим кодом на основі mpv"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trình phát đa phương tiện mã nguồn mở dựa trên mpv"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 mpv 的开源影音播放器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基於 mpv 的開源影音播放器"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

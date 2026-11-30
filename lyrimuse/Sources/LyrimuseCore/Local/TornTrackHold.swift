@@ -54,13 +54,15 @@ public struct TornTrackHold: Sendable {
     /// 同专辑两首时长相同时按住只会让新歌晚 12 秒才换上(02 章决策 126)。VOX 的曲目也是 AppleScript 一次读齐的(VoxPlayerInfo)。
     /// Pine Player 换歌时歌名、歌手一栏、时长同一份一起换,歌手和专辑另按它开着的文件认(PinePlayerInfo)。foobar2000 换歌只发一帧,
     /// 歌名、歌手、专辑、时长都在里面。Swinsian、Plexamp、Cog 也是。Audirvana 的曲目是 AppleScript 一次读齐的(AudirvanaPlayerInfo),
-    /// Serato DJ 的是历史库里同一行读齐的(SeratoPlayerInfo)。
+    /// Serato DJ 的是历史库里同一行读齐的(SeratoPlayerInfo)。IINA 换文件时新的一份也是整帧;之前那一帧过渡另按在加载留住上一首
+    /// (IINAPlayerInfo)。
     public static func arrivesWhole(bundle: String) -> Bool {
         bundle == PlaybackPlayer.kaset.bundleIdentifier || bundle == PlaybackPlayer.reamp.bundleIdentifier
             || bundle == PlaybackPlayer.vox.bundleIdentifier || bundle == PlaybackPlayer.pinePlayer.bundleIdentifier
             || bundle == PlaybackPlayer.foobar2000.bundleIdentifier || bundle == PlaybackPlayer.swinsian.bundleIdentifier
             || bundle == PlaybackPlayer.plexamp.bundleIdentifier || bundle == PlaybackPlayer.audirvana.bundleIdentifier
             || bundle == PlaybackPlayer.cog.bundleIdentifier || bundle == PlaybackPlayer.seratoDJ.bundleIdentifier
+            || bundle == PlaybackPlayer.iina.bundleIdentifier
     }
 
     public static func isTorn(current: Fields, next: Fields) -> Bool {
