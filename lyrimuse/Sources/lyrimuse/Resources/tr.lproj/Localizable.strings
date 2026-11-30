@@ -114,8 +114,8 @@
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. LX Music’te “Settings” bölümünü açın ve “Open API” seçeneğini bulun";
 "2. 勾选「启用开放 API 服务」" = "2. “Enable Open API service” seçeneğini işaretleyin";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. Lyrimuse ilk kez bağlandığında Pear Desktop’un gösterdiği pencerede “Allow” düğmesini tıklayın";
-"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "1 Aralık 2026’dan itibaren Last.fm yalnızca Pro üyelerin API Key’lerini kabul ediyor";
-"2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "1 Aralık 2026’dan itibaren API Key almak ve kullanmak için Last.fm Pro aboneliği gerekiyor";
+"2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "1 Aralık 2026’dan itibaren skroplama her zamanki gibi çalışır, ancak istatistik özellikleri için Pro üyenin API Key’i gerekir";
+"2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "1 Aralık 2026’dan itibaren API Key almak ve istatistik özelliklerini kullanmak için Last.fm Pro aboneliği gerekiyor. Skroplama bundan etkilenmez";
 "3. 无需勾选「允许来自局域网的访问」" = "3. “Allow access from LAN” seçeneğini işaretlemeniz gerekmez";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL isteği reddetti (ağınız veya bölgeniz engellenmiş olabilir). Bu, parçanın şarkı sözü olmadığı anlamına gelmez";
 "Amazon Music 专辑页" = "Amazon Music albüm sayfası";
@@ -531,6 +531,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Şarkı sözleri, üst bilgi ve oynatma denetimleri için geçerli. “Otomatik”, arka planın parlaklığına göre açık ve koyu arasında geçiş yapar";
 "作者" = "Yazar";
 "你" = "Siz";
+"你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder; ListenBrainz’e de geçebilirsiniz";
 "你的常听" = "En çok dinledikleriniz";
 "使用时机" = "Kullanım Zamanı";
@@ -650,8 +651,9 @@
 "内建屏幕" = "Yerleşik Ekran";
 "内置 API Key" = "Yerleşik API Key";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
+"内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key henüz Pro değil, bu yüzden Last.fm skroplama almayı duraklattı. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
-"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "Yerleşik API Key’in geliştirici hesabının Pro üye olması gerekiyor. Olmazsa o tarihten itibaren skroplama ve istatistikler duraklatılacak. ";
+"内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Yerleşik API Key’in geliştirici hesabında Pro yoksa istatistikler, listeler ve benzeri özellikler duraklatılır. ";
 "内部数据不是有效的 JSON，已取消保存" = "Veri geçerli bir JSON değil, hiçbir şey kaydedilmedi";
 "写入" = "Yaz";
 "写入 config.json 失败：%@" = "config.json yazılamadı: %@";

@@ -104,8 +104,7 @@ struct LastfmReconnectSuggestionRow: View {
     }
 }
 
-/// Last.fm 拒绝了 API Key(要求 key 的持有人订阅 Last.fm Pro)时的那一条:出路是订阅 Pro 或改用 ListenBrainz,不给「重新连接」。
-/// 账号建议和 Last.fm 统计页顶部共用。
+/// 写入用的个人 key 被 Last.fm 拒了(状态文件说的)那一条:出路是订阅 Pro 或改用 ListenBrainz,不给「重新连接」。只在账号建议里。
 struct LastfmKeyRejectedSuggestionRow: View {
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("Last.fm 拒绝了 API Key"),
@@ -115,7 +114,34 @@ struct LastfmKeyRejectedSuggestionRow: View {
     }
 }
 
-/// 内置 key 被拒(作者还没开通 Pro)那一条:开通后自动恢复;用户自己是 Pro 会员的话换自己的 key。
+/// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro)时统计、榜单两段顶部那一条:统计类功能已暂停、Scrobble 照常。
+/// 内置 key 的出路是等它开通或换个人 key,个人 key 的是订阅 Pro。橙色,不是写入被拒那种红色。见 12 章决策 110。
+struct LastfmReadsNeedProRow: View {
+    let builtin: Bool
+
+    /// 说明句,最近记录空着时同一句。
+    static func detail(builtin: Bool) -> String {
+        builtin ? L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key")
+            : L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")
+    }
+
+    var body: some View {
+        LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .orange,
+                                  title: builtin ? L10n.t("内置 API Key 未开通 Pro") : L10n.t("需要 Last.fm Pro"),
+                                  detail: Self.detail(builtin: builtin)) {
+            if builtin {
+                Button(L10n.t("使用自己的 API Key")) {
+                    AppActions.shared.requestLastfmWizard(editingKeys: true)
+                    AppActions.shared.requestSettings(.account(.lastfm))
+                }
+            } else {
+                Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
+            }
+        }
+    }
+}
+
+/// 写入用的内置 key 被拒那一条:Last.fm 恢复接收后自动补发;用户自己是 Pro 会员的话换自己的 key。
 struct LastfmBuiltinKeyRejectedSuggestionRow: View {
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("内置 API Key 未开通 Pro"),

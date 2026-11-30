@@ -24,7 +24,7 @@ enum LastfmConnectState: Equatable {
 enum LastfmAuthError: Error, LocalizedError {
     case api(String)
     case parse
-    /// Last.fm 拒绝了这把 API Key(要求 key 的持有人订阅 Last.fm Pro,判据见 `LastfmErrorClassifier`)。
+    /// Last.fm 拒绝了这把 API Key(判据见 `LastfmErrorClassifier`)。登录用的 auth.getToken / getSession 免 Pro,撞上就是这把 key 不能用。
     case keyRejected
 
     var errorDescription: String? {
@@ -190,11 +190,15 @@ final class LastfmConnectController: ObservableObject {
         Task {
             do {
                 let token = try await LastfmAuthFlow.requestToken(apiKey: apiKey)
+                if builtin { LastfmMirrorStatusWatcher.shared.noteBuiltinLogin(rejected: false) }
                 guard myGen == self.gen else { return } // 已被取消/重开,别复活流程
                 logger.notice("start: got token, opening browser auth page")
                 NSWorkspace.shared.open(LastfmAuthFlow.authorizeURL(apiKey: apiKey, token: token))
                 state = .waitingForBrowserAuth(token: token)
             } catch {
+                if builtin, case .keyRejected? = error as? LastfmAuthError {
+                    LastfmMirrorStatusWatcher.shared.noteBuiltinLogin(rejected: true)
+                }
                 guard myGen == self.gen else { return }
                 let message = LastfmAuthError.message(for: error, builtin: builtin)
                 logger.error("start: requestToken failed — \(message, privacy: .public)")
@@ -246,6 +250,9 @@ final class LastfmConnectController: ObservableObject {
                 await ConfigStore.shared.save()
                 state = .success(username: result.username)
             } catch {
+                if builtin, case .keyRejected? = error as? LastfmAuthError {
+                    LastfmMirrorStatusWatcher.shared.noteBuiltinLogin(rejected: true)
+                }
                 guard myGen == self.gen else { return }
                 let message = LastfmAuthError.message(for: error, builtin: builtin)
                 logger.error("confirmBrowserAuth: exchangeSession failed — \(message, privacy: .public)")

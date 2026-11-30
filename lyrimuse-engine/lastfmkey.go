@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	neturl "net/url"
@@ -15,8 +16,10 @@ import (
 
 // ---- Last.fm 错误归类:「key 被拒」和「授权失效」分开 ----
 //
-// Last.fm 只接受订阅了 Last.fm Pro 的账号持有的 API key,没订的 key 所有方法都被拒,重新连接没用;
-// 授权失效(session key 被撤销)则是重新连接就好。两者给用户的出路不同,状态文件带上归类结果(reason),App 按它出文案。
+// key 被拒:Last.fm 不收这把 key,重新连接用的还是它,没用。scrobble 那组方法(track.scrobble / updateNowPlaying /
+// removeNowPlaying、auth.getToken / getSession)对所有已有的 key 免 Pro,其余方法要 key 的所有者订 Last.fm Pro,
+// 所以只读请求被拒和写入被拒分两条线记(见下面「状态文件归谁」)。授权失效(session key 被撤销)则是重新连接就好。
+// 两者给用户的出路不同,状态文件带上归类结果(reason),App 按它出文案。
 // 判据和 App 侧 LastfmErrorClassifier(LyrimuseCore)逐条一致,改一边必须同步改另一边(契约测试见 lastfmkey_test.go)。
 // 背景与取舍见 12 章决策 100。
 
@@ -84,37 +87,28 @@ func lastfmResponseError(method string, status, code int, message, contentType s
 
 // ---- 状态文件归谁 ----
 //
-// lyrimuse-lastfm-status.json 有两个写入方:写入器熔断(writeLastfmMirrorStatus,任何凭据错误),读取路径撞上 key 被拒
-// (noteLastfmKeyRejected),文件里的 by 记是谁写的。读取成功只撤读取路径写的那份,不撤写入器的(上次运行留下的也一样):
-// 读得通不等于写得进,写入器的熔断由它自己的探测(reviveIfKeyAccepted)和下一次写入成功解除。写入器没开(镜像关着)时
-// 没有谁会再写成功,那份由读取成功撤。
+// lyrimuse-lastfm-status.json 只报写入这条线:写入器熔断时写(writeLastfmMirrorStatus,任何凭据错误),写入成功撤,
+// 熔断由写入器自己的探测(reviveIfKeyAccepted)解除。只读请求被拒只记进这把 key 的结论(lyrimuse-lastfm-keys.json,
+// noteLastfmKeyRejected),不写这个文件:统计类接口要 Pro 而 scrobble 免 Pro,读被拒不等于打卡停了。
+// 旧版读取路径写的那份(by 是 read,或者没有 by)启动时撤掉(clearLegacyLastfmReadStatus)。写入器没开(镜像关着)时
+// 没有谁会再写成功,写入器留下的那份由读取成功撤。见 12 章决策 110。
 
 const (
 	lastfmStatusNone int32 = iota
-	lastfmStatusByRead
 	lastfmStatusByWriter
 )
 
 var lastfmStatusOwner atomic.Int32
 
-// lastfmStaleStatusChecked:本进程查过上次运行留下的状态文件没有(只查一次,之后读取成功不再读文件)。
+// lastfmStaleStatusChecked:镜像写入关着时,本进程查过上次运行留下的状态文件没有(只查一次)。
 var lastfmStaleStatusChecked atomic.Bool
 
-// lastfmKeyRejectedAt:本进程最近一次落盘的 key 被拒用的 at(Unix 秒,0 = 没有)。状态文件被另一条路径的成功撤掉后
-// 再撞上被拒,沿用它而不换新的 at:App 按 at 判要不要再弹通知,读写两路结论不一致时不能每首歌弹一次。
-// lastfmReadKeyRejected / lastfmWriteKeyRejected:两条路径最近一次的结论是不是 key 被拒,两路都不是了才忘掉这个 at。
-var (
-	lastfmKeyRejectedAt    atomic.Int64
-	lastfmReadKeyRejected  atomic.Bool
-	lastfmWriteKeyRejected atomic.Bool
-)
+// lastfmKeyRejectedAt:本进程最近一次落盘的 key 被拒用的 at(Unix 秒,0 = 没有)。写入器熔断、探测解除后又被拒时沿用它,
+// 不换新的 at:App 按 at 判要不要再弹通知。写入成功一次才忘掉,之后再被拒是新的一次。
+var lastfmKeyRejectedAt atomic.Int64
 
-// forgetLastfmKeyRejectedAtIfClear:读写两路都没有在被拒,下一次被拒就是新的一次,换新的 at。
-func forgetLastfmKeyRejectedAtIfClear() {
-	if !lastfmReadKeyRejected.Load() && !lastfmWriteKeyRejected.Load() {
-		lastfmKeyRejectedAt.Store(0)
-	}
-}
+// lastfmReadKeyRejected:只读请求最近一次的结论是 key 被拒、又没有另一把可换。只用来让同一段被拒只记一条日志。
+var lastfmReadKeyRejected atomic.Bool
 
 // lastfmStatusClock:状态文件 at 取的时刻,测试换成可控的钟。
 var lastfmStatusClock = time.Now
@@ -122,8 +116,8 @@ var lastfmStatusClock = time.Now
 // lastfmWriterOff:镜像写入关着,写入器留下的状态文件不会再等到写入成功。
 func lastfmWriterOff() bool { return !features().LastfmMirrorScrobble }
 
-// noteLastfmKeyRejected:读取路径用 key 撞上 key 被拒。先记进这把 key 的结论;只读请求还有另一把可用(自己的被拒、内置的能用)
-// 就到此为止,下一次请求换那把(lastfmReadKey),不写状态文件。否则状态文件还没人写过才写(写入器的熔断优先),同一次被拒只记一条日志。
+// noteLastfmKeyRejected:只读请求用 key 撞上 key 被拒,记进这把 key 的结论:lastfmReadKey 据此换 key,App 据此在统计类功能处
+// 说明要 Pro。不写状态文件,写入照常。只读请求没有另一把可换时,同一段被拒只记一条日志。
 func noteLastfmKeyRejected(key string, apiErr *lastfmAPIError) {
 	if apiErr == nil || apiErr.class() != lastfmErrKeyRejected {
 		return
@@ -132,49 +126,48 @@ func noteLastfmKeyRejected(key string, apiErr *lastfmAPIError) {
 	if lastfmKeyHasFallback(key) {
 		return
 	}
-	lastfmReadKeyRejected.Store(true)
-	if !lastfmStatusOwner.CompareAndSwap(lastfmStatusNone, lastfmStatusByRead) {
-		return
+	if lastfmReadKeyRejected.CompareAndSwap(false, true) {
+		warnf("lastfm: API key rejected on read requests (http %d, error %d): %s - stats need the key owner to subscribe to Last.fm Pro, scrobbling is not affected",
+			apiErr.Status, apiErr.Code, apiErr.Message)
 	}
-	warnf("lastfm: API key rejected on a read (http %d, error %d): %s - Last.fm requires the key owner to subscribe to Last.fm Pro",
-		apiErr.Status, apiErr.Code, apiErr.Message)
-	writeLastfmMirrorStatusFor(apiErr, lastfmStatusByReadTag, key)
 }
 
-// noteLastfmReadOK:读取用 key 成功。记进这把 key 的结论;状态文件是读取路径写的(或者是上次运行读取路径留下的 key 被拒)就撤掉;
-// 写入器写的只在镜像写入关着时撤。
+// noteLastfmReadOK:只读请求用 key 成功,记进这把 key 的结论。镜像写入关着时顺带撤写入器留下的状态文件:本进程写的随时撤,
+// 上次运行留下的只查一次。
 func noteLastfmReadOK(key string) {
 	noteLastfmKeyVerdict(key, false, nil)
 	lastfmReadKeyRejected.Store(false)
-	forgetLastfmKeyRejectedAtIfClear()
-	switch lastfmStatusOwner.Load() {
-	case lastfmStatusByWriter:
-		if lastfmWriterOff() && lastfmStatusOwner.CompareAndSwap(lastfmStatusByWriter, lastfmStatusNone) {
-			removeLastfmStatusFile()
-		}
+	if !lastfmWriterOff() {
 		return
-	case lastfmStatusByRead:
-		if lastfmStatusOwner.CompareAndSwap(lastfmStatusByRead, lastfmStatusNone) {
-			removeLastfmStatusFile()
-		}
+	}
+	if lastfmStatusOwner.CompareAndSwap(lastfmStatusByWriter, lastfmStatusNone) {
+		removeLastfmStatusFile()
 		return
 	}
 	if lastfmStatusPath == "" || !lastfmStaleStatusChecked.CompareAndSwap(false, true) {
 		return
 	}
-	st, ok := readLastfmStatusFile()
-	if !ok || st.Reason != lastfmReasonKeyRejected || (st.By == lastfmStatusByWriterTag && !lastfmWriterOff()) {
-		return
-	}
-	if lastfmStatusOwner.Load() == lastfmStatusNone {
+	if _, ok := readLastfmStatusFile(); ok && lastfmStatusOwner.Load() == lastfmStatusNone {
 		removeLastfmStatusFile()
 	}
 }
 
-// noteLastfmWriteOK:写入成功,key 和授权都没问题,谁写的状态文件都撤。
+// clearLegacyLastfmReadStatus:启动时撤掉旧版读取路径写的 key 被拒(by 是 read,或者没有 by)。这一版只有写入器写状态文件,
+// 留着它界面会一直说打卡停了。
+func clearLegacyLastfmReadStatus() {
+	if lastfmStatusPath == "" {
+		return
+	}
+	st, ok := readLastfmStatusFile()
+	if !ok || st.Reason != lastfmReasonKeyRejected || st.By == lastfmStatusByWriterTag {
+		return
+	}
+	removeLastfmStatusFile()
+}
+
+// noteLastfmWriteOK:写入成功,key 和授权都没问题:撤状态文件,忘掉上一次被拒的 at。
 func noteLastfmWriteOK() {
-	lastfmWriteKeyRejected.Store(false)
-	forgetLastfmKeyRejectedAtIfClear()
+	lastfmKeyRejectedAt.Store(0)
 	if lastfmStatusOwner.Swap(lastfmStatusNone) != lastfmStatusNone {
 		removeLastfmStatusFile()
 	}
@@ -194,7 +187,7 @@ const (
 	lastfmReasonSession     = "session"
 )
 
-// 状态文件 by 字段:谁写的。没有 by 的(这个字段之前写的)按读取路径处理。
+// 状态文件 by 字段:谁写的。这一版只写 writer;read 和没有 by 的是旧版读取路径写的(clearLegacyLastfmReadStatus 撤)。
 const (
 	lastfmStatusByReadTag   = "read"
 	lastfmStatusByWriterTag = "writer"
@@ -224,13 +217,13 @@ func readLastfmStatusFile() (lastfmStatusFile, bool) {
 
 // ---- 写入器熔断后的恢复(只限 key 被拒)----
 
-// lastfmKeyProbeInterval:写入器因 key 被拒熔断后,多久用只读请求探一次 key 有没有恢复(用户订了 Pro)。
+// lastfmKeyProbeInterval:写入器因 key 被拒熔断后,多久探一次 key 有没有恢复。
 var lastfmKeyProbeInterval = 15 * time.Minute
 
-// reviveIfKeyAccepted 在重发循环里调:写入器因 key 被拒熔断、距上次探测够久,就用这把 key 发一次 user.getInfo;
+// reviveIfKeyAccepted 在重发循环里调:写入器因 key 被拒熔断、距上次探测够久,就用这把 key 探一次(默认 probeLastfmWriteKey);
 // 被接受就解除熔断(dead 复位),返回 true,调用方接着重发队列。状态文件不在这里撤:等真正写进去一条再撤
-// (noteLastfmWriteOK),读得通写不进时不会撤了又写、反复弹通知。授权失效(4 / 9)的熔断不探,只能重新连接。
-func (s *lastfmScrobbler) reviveIfKeyAccepted(ctx context.Context, now time.Time, probe func(context.Context, string, string) error) bool {
+// (noteLastfmWriteOK),探得通写不进时不会撤了又写、反复弹通知。授权失效(4 / 9)的熔断不探,只能重新连接。
+func (s *lastfmScrobbler) reviveIfKeyAccepted(ctx context.Context, now time.Time, probe func(context.Context, string) error) bool {
 	if !s.dead.Load() || !s.deadKeyRejected.Load() {
 		return false
 	}
@@ -239,7 +232,7 @@ func (s *lastfmScrobbler) reviveIfKeyAccepted(ctx context.Context, now time.Time
 		return false
 	}
 	s.lastKeyProbe.Store(now.UnixNano())
-	err := probe(ctx, s.user, s.apiKey)
+	err := probe(ctx, s.apiKey)
 	if err != nil {
 		slog.Info("lastfm: API key still rejected, scrobbling stays paused", "err", err)
 		return false
@@ -250,8 +243,37 @@ func (s *lastfmScrobbler) reviveIfKeyAccepted(ctx context.Context, now time.Time
 	return true
 }
 
-// probeLastfmKey 是 reviveIfKeyAccepted 默认用的探测:不签名的 user.getInfo,只看 key 收不收。
-func probeLastfmKey(ctx context.Context, user, apiKey string) error {
-	var out json.RawMessage
-	return lastfmAPIGet(ctx, neturl.Values{"method": {"user.getInfo"}, "user": {user}, "api_key": {apiKey}}, &out)
+// probeLastfmWriteKey 是 reviveIfKeyAccepted 默认用的探测:不签名的 auth.getToken,拿到 token 就算这把 key 能写。
+// 它跟 track.scrobble 同在 Last.fm 免 Pro 的那组方法里;只读接口要 key 的所有者订 Pro,不能拿来探写入。不带 session,
+// 拿到的 token 没人授权就自己作废。结论不记进只读请求那条线(lyrimuse-lastfm-keys.json)。
+func probeLastfmWriteKey(ctx context.Context, apiKey string) error {
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	q := neturl.Values{"method": {"auth.getToken"}, "api_key": {apiKey}, "format": {"json"}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, lastfmAPIBase+"?"+q.Encode(), nil)
+	if err != nil {
+		return err
+	}
+	resp, err := doHTTPTracked(lastfmReadClient, req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	if err != nil {
+		return err
+	}
+	var out struct {
+		Token   string `json:"token"`
+		Error   int    `json:"error"`
+		Message string `json:"message"`
+	}
+	_ = json.Unmarshal(body, &out)
+	if err := lastfmResponseError("auth.getToken", resp.StatusCode, out.Error, out.Message, resp.Header.Get("Content-Type"), body); err != nil {
+		return err
+	}
+	if out.Token == "" {
+		return fmt.Errorf("lastfm auth.getToken: no token in response")
+	}
+	return nil
 }

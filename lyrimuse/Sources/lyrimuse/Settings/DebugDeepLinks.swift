@@ -732,6 +732,11 @@ enum DebugDeepLinks {
         case let .lastfmBuiltin(rejected):
             LastfmMirrorStatusWatcher.shared.setBuiltinDebugOverride(rejected: rejected)
             logger.notice("debug lastfm builtin override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public)")
+        case let .lastfmReads(rejected, key):
+            LastfmMirrorStatusWatcher.shared.setReadsDebugOverride(rejected.map {
+                $0 ? LastfmKeyPolicy.ReadBlock(blocked: true, builtin: key != "own") : .clear
+            })
+            logger.notice("debug lastfm reads override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public) key=\(key ?? "-", privacy: .public)")
         case let .lastfmBuiltinPro(pro):
             LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
             logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
@@ -810,6 +815,11 @@ enum DebugDeepLinks {
         out["sponsorNoteDismissed"] = UserDefaults.standard.bool(forKey: LastfmMirrorStatusWatcher.sponsorNoteDismissedDefaultsKey)
         let own = config.lastfmScrobbleAPIKey.isEmpty ? config.lastfmAPIKey : config.lastfmScrobbleAPIKey
         out["readKeyIsBuiltin"] = LastfmAppKeys.builtin.map { LastfmAppKeys.readKey(own: own) == $0.key } ?? false
+        let reads = watcher.readBlock(ownKey: own)
+        out["readsBlocked"] = reads.blocked
+        out["readsBlockedBuiltin"] = reads.builtin
+        out["readsDebugOverride"] = watcher.readsDebugOverride.map { ($0.blocked ? ($0.builtin ? "rejected-builtin" : "rejected-own") : "ok") as Any } ?? NSNull()
+        out["statsKeyRejected"] = LastfmStatsService.shared.keyRejected
         return out
     }
 

@@ -1627,17 +1627,11 @@ struct AccountLinkingTab: View {
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.top, 20)
         .padding(.bottom, 18)
-        // 页面开着时才探内置 key(结论旧过 10 分钟才真发请求),没登录的用户引擎不会替它探。
-        .task {
-            while !Task.isCancelled {
-                mirrorStatus.probeBuiltinKeyIfStale()
-                try? await Task.sleep(for: .seconds(60))
-            }
-        }
     }
 
-    /// 欢迎卡的按钮。构建里有内置 key:「登录 Last.fm」一键登录,旁边「使用自己的 key」走原来的向导;内置 key 被拒(没开通 Pro)时
-    /// 不给登录按钮(点了必败),说明换成「暂未开通 Pro」,「使用自己的 key」顶上来当主按钮。没有内置 key 的构建只有原来那一颗。
+    /// 欢迎卡的按钮。构建里有内置 key:「登录 Last.fm」一键登录,旁边「使用自己的 key」走原来的向导。内置 key 用来登录被拒
+    /// (`builtinKeyState == .rejected`:登录时 auth.getToken / getSession 被拒,或调试覆盖)时不给登录按钮,「使用自己的 key」
+    /// 顶上来当主按钮;只读接口被拒(没开通 Pro)不影响登录,照常给。没有内置 key 的构建只有原来那一颗。见 12 章决策 110。
     @ViewBuilder
     private var lastfmWelcomeActions: some View {
         switch mirrorStatus.builtinKeyState {
@@ -1682,7 +1676,7 @@ struct AccountLinkingTab: View {
     private func lastfmProNote(builtinRejected: Bool) -> some View {
         VStack(spacing: 6) {
             if !builtinRejected {
-                Text(L10n.t("2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
+                Text(L10n.t("2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key").keepingLastfmTermsTogether)
             }
             Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)
             Button(L10n.t("赞助")) { openSponsorPage() }
@@ -1695,14 +1689,15 @@ struct AccountLinkingTab: View {
         .frame(maxWidth: 400)
     }
 
-    /// 欢迎卡和已连接说明卡共用的正文:内置 key 还没被拒时状态句(「届时…会暂停」)接赞助句,连成一段;已经被拒时只留赞助句,
-    /// 状态由红字那行说。状态句的键带句号、译文带句末标点和空格,两句直接相接。见 12 章决策 104。
+    /// 欢迎卡和已连接说明卡共用的正文:内置 key 写入 / 登录没被拒时状态句(未开通 Pro 时统计类功能暂停)接赞助句,连成一段;
+    /// 已经被拒时只留赞助句,状态由红字那行说。状态句的键带句号、译文带句末标点和空格,两句直接相接。见 12 章决策 104、110。
     private func lastfmSponsorBody(builtinRejected: Bool) -> String {
         let sponsor = L10n.t("Lyrimuse 免费开源，没有收入来支付订阅。如果你愿意支持赞助，Last.fm 相关功能将恢复正常，谢谢")
-        return builtinRejected ? sponsor : L10n.t("内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。") + sponsor
+        return builtinRejected ? sponsor : L10n.t("内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。") + sponsor
     }
 
-    /// 内置 key 被拒:引擎状态文件标的是内置那把,或探到内置 key 被拒。账号卡的 key 标记和说明卡正文都按它。
+    /// 内置 key 写入 / 登录被拒:引擎状态文件标的是内置那把,或用内置 key 登录被拒。账号卡的 key 标记和说明卡正文都按它;
+    /// 只读请求被拒不算(那只说明没开通 Pro,账号卡标「未开通 Pro」)。
     private var lastfmBuiltinKeyRejected: Bool {
         mirrorStatus.info?.builtinKeyRejected == true || mirrorStatus.builtinKeyState == .rejected
     }
@@ -1724,7 +1719,7 @@ struct AccountLinkingTab: View {
                 SettingsRawRow(insetToText: true, icon: "heart") {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(L10n.t("2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key").keepingLastfmTermsTogether)
+                            Text(L10n.t("2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key").keepingLastfmTermsTogether)
                                 .fontWeight(.semibold)
                             Text(lastfmSponsorNoteText)
                         }
@@ -1780,7 +1775,9 @@ struct AccountLinkingTab: View {
             builtinRejected: lastfmBuiltinKeyRejected,
             builtinPro: mirrorStatus.builtinPro,
             ownRejected: info?.keyRejected == true && info?.builtinKeyRejected != true,
-            ownPro: mirrorStatus.ownPro(account: lastfmDisplayName, ownKey: lastfmOwnKey))
+            ownPro: mirrorStatus.ownPro(account: lastfmDisplayName, ownKey: lastfmOwnKey),
+            builtinReadsRejected: mirrorStatus.builtinReadsRejected,
+            ownReadsRejected: mirrorStatus.ownReadsRejected(ownKey: lastfmOwnKey))
     }
 
     /// 换了 key 种类、账号或个人 key 时副标题的 Pro 查询马上重来,不等下一个 60 秒。
@@ -2351,7 +2348,7 @@ struct AccountLinkingTab: View {
         lastfmKeyField("Secret", text: $config.lastfmScrobbleSecret, prompt: L10n.t("粘贴 Shared Secret"))
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(L10n.t("2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro").keepingLastfmTermsTogether)
+                Text(L10n.t("2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响").keepingLastfmTermsTogether)
                 Text(L10n.t("申请页只需填写「应用名称」，其余可留空。提交后页面将显示 API Key 和 Shared Secret；Secret 仅显示一次，之后无法找回，遗失时请重新创建应用").keepingLastfmTermsTogether)
             }
                 .font(.system(size: 11))

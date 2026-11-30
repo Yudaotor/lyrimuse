@@ -105,6 +105,38 @@ public enum LastfmKeyPolicy {
         }
         return own
     }
+
+    /// 引擎记的结论里这把 key 的只读请求被拒(不看歇了多久,只读请求成功一次才撤)。
+    public static func readRejected(_ key: String, role: String, health: [String: LastfmKeyHealth]) -> Bool {
+        guard !key.isEmpty, let h = health[role], h.fp == fingerprint(key) else { return false }
+        return h.rejected
+    }
+
+    /// 只读请求(统计、榜单、最近记录、喜欢列表、简介兜底)此刻是不是没有能用的 key。`builtin`:只读请求只走内置 key
+    /// (没填个人 key,或个人 key 就是内置那把),说明写内置 key 未开通 Pro;否则写个人 key。写入不看这里:scrobble 那组方法
+    /// 免 Pro,写入那条线看状态文件。见 12 章决策 110。
+    public struct ReadBlock: Equatable, Sendable {
+        public let blocked: Bool
+        public let builtin: Bool
+
+        public init(blocked: Bool, builtin: Bool) {
+            self.blocked = blocked
+            self.builtin = builtin
+        }
+
+        public static let clear = ReadBlock(blocked: false, builtin: false)
+    }
+
+    /// 能用的 key(个人的、内置的)在结论里都是被拒才算没有能用的:个人 key 被拒而内置的没被拒时,引擎下一次只读请求就换内置的。
+    public static func readBlock(own: String, builtin: String?, health: [String: LastfmKeyHealth]) -> ReadBlock {
+        let builtinKey = builtin.flatMap { $0.isEmpty ? nil : $0 }
+        if own.isEmpty || own == builtinKey {
+            guard let b = builtinKey else { return .clear }
+            return ReadBlock(blocked: readRejected(b, role: builtinRole, health: health), builtin: true)
+        }
+        let builtinRejected = builtinKey.map { readRejected($0, role: builtinRole, health: health) } ?? true
+        return ReadBlock(blocked: readRejected(own, role: ownRole, health: health) && builtinRejected, builtin: false)
+    }
 }
 
 /// 一个 Last.fm 账号有没有订阅 Pro:查 `user.getInfo`(只读、不签名),看应答里的 `subscriber`。账号卡查两份、分开缓存:
@@ -174,13 +206,17 @@ public enum LastfmKeyBadge: Equatable, Sendable {
         }
     }
 
-    /// session 是内置 key 换的(`builtin`),或自己填的 key 就是内置的那把,算内置。`ownRejected` 是写入用的个人 key 被拒。
+    /// session 是内置 key 换的(`builtin`),或自己填的 key 就是内置的那把,算内置。`builtinRejected` / `ownRejected` 是写入那条线
+    /// 被拒(页头已有状态)。`builtinReadsRejected` / `ownReadsRejected` 是这把 key 的只读请求被拒:统计类接口要 key 的所有者订 Pro,
+    /// 被拒就当未开通,压过缓存里问到的结论。
     public static func current(sessionSource: String, ownKey: String, builtinKey: String?,
                                builtinRejected: Bool, builtinPro: Bool?,
-                               ownRejected: Bool, ownPro: Bool?) -> LastfmKeyBadge {
+                               ownRejected: Bool, ownPro: Bool?,
+                               builtinReadsRejected: Bool = false, ownReadsRejected: Bool = false) -> LastfmKeyBadge {
         let isBuiltin = sessionSource == LastfmKeyPolicy.builtinRole
             || (!ownKey.isEmpty && builtinKey.map { $0 == ownKey } == true)
-        return isBuiltin ? .builtin(pro(rejected: builtinRejected, builtinPro)) : .own(pro(rejected: ownRejected, ownPro))
+        return isBuiltin ? .builtin(pro(rejected: builtinRejected, builtinReadsRejected ? false : builtinPro))
+            : .own(pro(rejected: ownRejected, ownReadsRejected ? false : ownPro))
     }
 
     /// 已连接时账号卡下面那段 Pro 与赞助说明显不显示:构建里有内置 key、用户没点过「隐藏」,且不是「个人 key 已开通 Pro」。

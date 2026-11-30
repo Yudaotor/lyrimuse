@@ -143,8 +143,8 @@
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. In LX Music, open Settings and find Open API";
 "2. 勾选「启用开放 API 服务」" = "2. Check Enable Open API service";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. The first time Lyrimuse connects, click Allow in the window Pear Desktop shows";
-"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "From December 1, 2026, Last.fm only accepts API keys from Pro members";
-"2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "Starting December 1, 2026, creating and using an API key requires a Last.fm Pro subscription";
+"2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "From December 1, 2026, scrobbling works as usual, but stats features need an API key from a Pro member";
+"2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "Starting December 1, 2026, creating an API key and using stats features require a Last.fm Pro subscription; scrobbling is not affected";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Leave Allow access from LAN unchecked";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "AMLL rejected the request (your network or region may be blocked). This doesn’t mean the song has no lyrics";
 "Amazon Music 专辑页" = "Amazon Music album page";
@@ -567,6 +567,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Applies to the lyrics, header, and playback controls. Auto switches between light and dark based on the background’s brightness";
 "作者" = "Author";
 "你" = "You";
+"你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Your API key doesn’t have Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once you subscribe to Pro";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "Your API key doesn’t have Pro, so Last.fm has stopped accepting it. It resumes automatically once you subscribe to Pro, or you can switch to ListenBrainz";
 "你的常听" = "Your top plays";
 "使用时机" = "When Used";
@@ -699,8 +700,9 @@
 "内建屏幕" = "Built-in";
 "内置 API Key" = "Built-in API Key";
 "内置 API Key 未开通 Pro" = "Built-in API key requires Pro";
+"内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "The built-in API key doesn’t have Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once it does. Pro members can switch to a personal API key";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "The built-in API key doesn’t have Pro yet, so Last.fm has paused accepting scrobbles. It resumes automatically once it does. Pro members can switch to a personal API key";
-"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "The developer account behind the built-in API key needs a Pro membership. If it doesn’t have one, scrobbling and stats will pause from that date. ";
+"内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "If the developer account behind the built-in API key doesn’t have Pro, stats, charts and similar features pause. ";
 "内部数据不是有效的 JSON，已取消保存" = "The data isn’t valid JSON, so nothing was saved";
 "写入" = "Write";
 "写入 config.json 失败：%@" = "Couldn’t write config.json: %@";

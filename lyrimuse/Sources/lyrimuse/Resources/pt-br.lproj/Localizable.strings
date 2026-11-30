@@ -143,8 +143,8 @@
 "1. 在洛雪音乐中打开「设置」，找到「开放 API」" = "1. No LX Music, abra “Settings” e procure “Open API”";
 "2. 勾选「启用开放 API 服务」" = "2. Marque “Enable Open API service”";
 "2. 首次连接时，在 Pear Desktop 弹出的窗口中点「允许」" = "2. Na primeira conexão, clique em “Permitir” na janela que o Pear Desktop mostrar";
-"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" = "A partir de 1º de dezembro de 2026, o Last.fm só aceita API Keys de membros Pro";
-"2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" = "A partir de 1º de dezembro de 2026, solicitar e usar uma API Key exige assinatura do Last.fm Pro";
+"2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" = "A partir de 1º de dezembro de 2026, o scrobble continua funcionando, mas os recursos de estatísticas exigem uma API Key de um membro Pro";
+"2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" = "A partir de 1º de dezembro de 2026, solicitar uma API Key e usar os recursos de estatísticas exige assinatura do Last.fm Pro. O scrobble não é afetado";
 "3. 无需勾选「允许来自局域网的访问」" = "3. Deixe “Allow access from LAN” desmarcado";
 "AMLL 拒绝了请求（可能是所在网络或地区被拦截），并非这首歌曲无歌词" = "O AMLL recusou a solicitação (talvez sua rede ou região esteja bloqueada). Isso não significa que a música não tenha letra";
 "Amazon Music 专辑页" = "Página do álbum no Amazon Music";
@@ -567,6 +567,7 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Vale para a letra, o cabeçalho e os controles de reprodução. “Auto” alterna entre claro e escuro conforme o brilho do fundo";
 "作者" = "Autor";
 "你" = "Você";
+"你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Sua API Key não tem Pro, então os recursos de estatísticas estão pausados. O scrobble continua funcionando. Tudo volta automaticamente depois de assinar o Pro";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "Sua API Key não tem Pro, então o Last.fm parou de aceitá-la. Tudo volta automaticamente depois de assinar o Pro, ou você pode mudar para o ListenBrainz";
 "你的常听" = "Suas mais ouvidas";
 "使用时机" = "Quando é usado";
@@ -699,8 +700,9 @@
 "内建屏幕" = "Integrada";
 "内置 API Key" = "API Key integrada";
 "内置 API Key 未开通 Pro" = "A API Key integrada requer Pro";
+"内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "A API Key integrada não tem Pro, então os recursos de estatísticas estão pausados. O scrobble continua funcionando. Tudo volta automaticamente quando ela tiver Pro. Membros Pro podem mudar para uma API Key pessoal";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "A API Key integrada ainda não tem Pro, então o Last.fm pausou o recebimento de scrobbles. Tudo volta automaticamente quando ela tiver Pro. Membros Pro podem mudar para uma API Key pessoal";
-"内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" = "A conta de desenvolvedor da API Key integrada precisa ser membro Pro. Se não for, a partir dessa data o scrobble e as estatísticas vão pausar. ";
+"内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Se a conta de desenvolvedor da API Key integrada não tiver Pro, as estatísticas, as paradas e recursos semelhantes ficam pausados. ";
 "内部数据不是有效的 JSON，已取消保存" = "Os dados não são um JSON válido, por isso nada foi salvo";
 "写入" = "Gravar";
 "写入 config.json 失败：%@" = "Não foi possível gravar config.json: %@";

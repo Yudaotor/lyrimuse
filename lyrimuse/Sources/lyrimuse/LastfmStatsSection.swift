@@ -1296,18 +1296,14 @@ struct LastfmStatsSection: View {
         .disabled(!enabled || stats.recentPaging)
     }
 
-    /// Last.fm 拒绝了 API Key 时压在统计、榜单两段最上面的说明:数据停在旧的或空着,原因和出路写在这里。
+    /// 只读请求被拒时压在统计、榜单两段最上面的说明:数据停在旧的或空着,写明统计类功能要 Pro、Scrobble 照常。
     /// 被拒的是内置 key 用内置那条(开通后自动恢复),个人 key 用个人那条(订阅 Pro),判据见 `LastfmStatsService.builtinKeyRejected`。
-    /// 跟「Last.fm 账号建议」页同一张卡:行距由 `LastfmSuggestionRowLayout` 自己留,这里别再套 padding。
+    /// 跟「Last.fm 账号建议」页同一种卡:行距由 `LastfmSuggestionRowLayout` 自己留,这里别再套 padding。
     @ViewBuilder
     private var keyRejectedNotice: some View {
         if stats.keyRejected {
             SettingsCard(cornerRadius: 18) {
-                if stats.builtinKeyRejected {
-                    LastfmBuiltinKeyRejectedSuggestionRow()
-                } else {
-                    LastfmKeyRejectedSuggestionRow()
-                }
+                LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected)
             }
         }
     }

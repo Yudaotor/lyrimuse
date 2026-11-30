@@ -15,8 +15,9 @@ import (
 // 用户自己填了 key 的,只读请求(不签名、不要 session)先用自己的;它被拒(classifyLastfmError 判成 key 被拒)之后
 // lastfmKeyRecheck 之内改用内置 key,不对同一个请求先撞一次再重试。到点再让一次真实请求用回自己的 key,还被拒就再歇一轮。
 // 写入签名用 session 换来时那把 key(config.lastfmWriterCreds),不在这里换。
-// 结论落盘到 lyrimuse-lastfm-keys.json:引擎重启不再撞一遍;App 读它挑自己统计请求用哪把、显示内置 key 的状态。
-// 见 12 章决策 104。
+// 这里只记只读请求的结论,写入的不记:scrobble 那组方法免 Pro、统计类接口要 Pro,一把 key 可以写得进、读不通
+// (写入那条线看状态文件,见 lastfmkey.go)。结论落盘到 lyrimuse-lastfm-keys.json:引擎重启不再撞一遍;App 读它挑自己
+// 统计请求用哪把、在统计类功能处说明要 Pro。见 12 章决策 104、110。
 
 const (
 	lastfmKeyRoleOwn     = "own"

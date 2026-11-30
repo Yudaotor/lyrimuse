@@ -344,7 +344,7 @@ func startLfmRetryLoop(ctx context.Context) {
 			if s == nil {
 				continue
 			}
-			if s.dead.Load() && !s.reviveIfKeyAccepted(ctx, time.Now(), probeLastfmKey) {
+			if s.dead.Load() && !s.reviveIfKeyAccepted(ctx, time.Now(), probeLastfmWriteKey) {
 				continue
 			}
 			reconcileQuarantined(ctx, s, time.Now())

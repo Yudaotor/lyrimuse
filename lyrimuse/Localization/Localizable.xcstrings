@@ -311035,103 +311035,103 @@
         }
       }
     },
-    "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro" : {
+    "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ab dem 1. Dezember 2026 brauchst du ein Last.fm-Pro-Abo, um einen API Key zu beantragen und zu nutzen"
+            "value" : "Ab dem 1. Dezember 2026 brauchst du ein Last.fm-Pro-Abo, um einen API Key zu beantragen und Statistikfunktionen zu nutzen. Das Scrobbeln ist nicht betroffen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Starting December 1, 2026, creating and using an API key requires a Last.fm Pro subscription"
+            "value" : "Starting December 1, 2026, creating an API key and using stats features require a Last.fm Pro subscription; scrobbling is not affected"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde el 1 de diciembre de 2026, solicitar y usar una API Key requiere una suscripción a Last.fm Pro"
+            "value" : "Desde el 1 de diciembre de 2026, solicitar una API Key y usar las funciones de estadísticas requiere una suscripción a Last.fm Pro. El scrobble no se ve afectado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À partir du 1er décembre 2026, demander et utiliser une API Key nécessite un abonnement Last.fm Pro"
+            "value" : "À partir du 1er décembre 2026, demander une API Key et utiliser les fonctions de statistiques nécessitent un abonnement Last.fm Pro. Le scrobble n’est pas concerné"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 दिसंबर 2026 से API Key बनाने और इस्तेमाल करने के लिए Last.fm Pro सदस्यता ज़रूरी है"
+            "value" : "1 दिसंबर 2026 से API Key बनाने और आँकड़ों वाली सुविधाएँ इस्तेमाल करने के लिए Last.fm Pro सदस्यता ज़रूरी है। स्क्रॉबलिंग पर इसका असर नहीं पड़ता"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dal 1° dicembre 2026, per richiedere e usare una API Key serve un abbonamento a Last.fm Pro"
+            "value" : "Dal 1° dicembre 2026, per richiedere una API Key e usare le funzioni di statistica serve un abbonamento a Last.fm Pro. Lo scrobbling non è interessato"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026年12月1日から、API Keyの申請と利用にはLast.fm Proの購読が必要です"
+            "value" : "2026年12月1日から、API Keyの申請と統計機能の利用にはLast.fm Proの購読が必要です。Scrobbleには影響しません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026년 12월 1일부터 API Key를 신청하거나 사용하려면 Last.fm Pro 구독이 필요합니다"
+            "value" : "2026년 12월 1일부터 API Key를 신청하거나 통계 기능을 사용하려면 Last.fm Pro 구독이 필요합니다. 스크로블에는 영향이 없습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A partir de 1º de dezembro de 2026, solicitar e usar uma API Key exige assinatura do Last.fm Pro"
+            "value" : "A partir de 1º de dezembro de 2026, solicitar uma API Key e usar os recursos de estatísticas exige assinatura do Last.fm Pro. O scrobble não é afetado"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С 1 декабря 2026 года для получения и использования API Key нужна подписка Last.fm Pro"
+            "value" : "С 1 декабря 2026 года для получения API Key и функций статистики нужна подписка Last.fm Pro. Скробблинг это не затрагивает"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 การขอและใช้ API Key ต้องสมัคร Last.fm Pro"
+            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 การขอ API Key และการใช้ฟีเจอร์สถิติต้องสมัคร Last.fm Pro ส่วน Scrobble ไม่ได้รับผลกระทบ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Aralık 2026’dan itibaren API Key almak ve kullanmak için Last.fm Pro aboneliği gerekiyor"
+            "value" : "1 Aralık 2026’dan itibaren API Key almak ve istatistik özelliklerini kullanmak için Last.fm Pro aboneliği gerekiyor. Skroplama bundan etkilenmez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "З 1 грудня 2026 року для отримання й використання API Key потрібна підписка Last.fm Pro"
+            "value" : "З 1 грудня 2026 року для отримання API Key і функцій статистики потрібна підписка Last.fm Pro. Скроблінгу це не стосується"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Từ ngày 1/12/2026, đăng ký và sử dụng API Key đều cần gói Last.fm Pro"
+            "value" : "Từ ngày 1/12/2026, đăng ký API Key và dùng các tính năng thống kê cần gói Last.fm Pro. Scrobble không bị ảnh hưởng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026 年 12 月 1 日起，申请和使用 API Key 都需要订阅 Last.fm Pro"
+            "value" : "2026 年 12 月 1 日起，申请 API Key 和使用统计类功能需要订阅 Last.fm Pro，Scrobble 不受影响"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026 年 12 月 1 日起，申請和使用 API Key 都需要訂閱 Last.fm Pro"
+            "value" : "2026 年 12 月 1 日起，申請 API Key 和使用統計類功能需要訂閱 Last.fm Pro，Scrobble 不受影響"
           }
         }
       }
@@ -315479,103 +315479,103 @@
         }
       }
     },
-    "2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key" : {
+    "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ab dem 1. Dezember 2026 akzeptiert Last.fm nur API Keys von Pro-Mitgliedern"
+            "value" : "Ab dem 1. Dezember 2026 funktioniert das Scrobbeln weiter, Statistikfunktionen brauchen aber einen API Key eines Pro-Mitglieds"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From December 1, 2026, Last.fm only accepts API keys from Pro members"
+            "value" : "From December 1, 2026, scrobbling works as usual, but stats features need an API key from a Pro member"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde el 1 de diciembre de 2026, Last.fm solo acepta API Keys de miembros Pro"
+            "value" : "Desde el 1 de diciembre de 2026, el scrobble sigue funcionando, pero las funciones de estadísticas necesitan una API Key de un miembro Pro"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À partir du 1er décembre 2026, Last.fm n’accepte que les API Keys des membres Pro"
+            "value" : "À partir du 1er décembre 2026, le scrobble fonctionne toujours, mais les fonctions de statistiques nécessitent une API Key d’un membre Pro"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 दिसंबर 2026 से Last.fm सिर्फ़ Pro सदस्यों की API Key स्वीकार करता है"
+            "value" : "1 दिसंबर 2026 से स्क्रॉबलिंग पहले की तरह चलेगी, लेकिन आँकड़ों वाली सुविधाओं के लिए Pro सदस्य की API Key ज़रूरी है"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dal 1° dicembre 2026 Last.fm accetta solo API Key di membri Pro"
+            "value" : "Dal 1° dicembre 2026 lo scrobbling continua a funzionare, ma le funzioni di statistica richiedono una API Key di un membro Pro"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026年12月1日以降、Last.fmはProメンバーのAPI Keyのみ受け付けます"
+            "value" : "2026年12月1日以降もScrobbleはこれまでどおり使えますが、統計機能にはProメンバーのAPI Keyが必要です"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026년 12월 1일부터 Last.fm은 Pro 회원의 API Key만 허용합니다"
+            "value" : "2026년 12월 1일부터 스크로블은 그대로 작동하지만, 통계 기능에는 Pro 회원의 API Key가 필요합니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A partir de 1º de dezembro de 2026, o Last.fm só aceita API Keys de membros Pro"
+            "value" : "A partir de 1º de dezembro de 2026, o scrobble continua funcionando, mas os recursos de estatísticas exigem uma API Key de um membro Pro"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "С 1 декабря 2026 года Last.fm принимает только API Key участников Pro"
+            "value" : "С 1 декабря 2026 года скробблинг работает как прежде, но для функций статистики нужен API Key участника Pro"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 Last.fm รับเฉพาะ API Key ของสมาชิก Pro"
+            "value" : "ตั้งแต่วันที่ 1 ธันวาคม 2026 Scrobble ยังใช้งานได้ตามปกติ แต่ฟีเจอร์สถิติต้องใช้ API Key ของสมาชิก Pro"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 Aralık 2026’dan itibaren Last.fm yalnızca Pro üyelerin API Key’lerini kabul ediyor"
+            "value" : "1 Aralık 2026’dan itibaren skroplama her zamanki gibi çalışır, ancak istatistik özellikleri için Pro üyenin API Key’i gerekir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "З 1 грудня 2026 року Last.fm приймає лише API Key учасників Pro"
+            "value" : "З 1 грудня 2026 року скроблінг працює як і раніше, але для функцій статистики потрібен API Key учасника Pro"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Từ ngày 1/12/2026, Last.fm chỉ chấp nhận API Key của thành viên Pro"
+            "value" : "Từ ngày 1/12/2026, Scrobble vẫn hoạt động bình thường, nhưng các tính năng thống kê cần API Key của thành viên Pro"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key"
+            "value" : "2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2026 年 12 月 1 日起，Last.fm 只接受 Pro 會員的 API Key"
+            "value" : "2026 年 12 月 1 日起，Scrobble 照常，統計類功能需要 Pro 會員的 API Key"
           }
         }
       }
@@ -318004,103 +318004,103 @@
         }
       }
     },
-    "内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。" : {
+    "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Entwicklerkonto hinter dem integrierten API Key braucht eine Pro-Mitgliedschaft. Fehlt sie, pausieren Scrobbeln und Statistik ab diesem Tag. "
+            "value" : "Hat das Entwicklerkonto hinter dem integrierten API Key kein Pro, pausieren Statistik, Charts und ähnliche Funktionen. "
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The developer account behind the built-in API key needs a Pro membership. If it doesn’t have one, scrobbling and stats will pause from that date. "
+            "value" : "If the developer account behind the built-in API key doesn’t have Pro, stats, charts and similar features pause. "
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La cuenta de desarrollador de la API Key integrada necesita ser miembro Pro. Si no lo es, a partir de esa fecha el scrobble y las estadísticas se pausarán. "
+            "value" : "Si la cuenta de desarrollador de la API Key integrada no tiene Pro, las estadísticas, las listas y funciones similares se pausan. "
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le compte développeur de l’API Key intégrée doit être membre Pro. Sinon, le scrobble et les statistiques seront suspendus à cette date. "
+            "value" : "Si le compte développeur de l’API Key intégrée n’a pas Pro, les statistiques, les classements et les fonctions similaires sont suspendus. "
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बिल्ट-इन API Key वाले डेवलपर खाते के लिए Pro सदस्यता ज़रूरी है। ऐसा न होने पर उस दिन से स्क्रॉबलिंग और आँकड़े रुक जाएँगे। "
+            "value" : "बिल्ट-इन API Key वाले डेवलपर खाते में Pro न होने पर आँकड़े, चार्ट और ऐसी सुविधाएँ रुक जाती हैं। "
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’account sviluppatore della API Key integrata deve essere un membro Pro. Altrimenti, da quella data scrobbling e statistiche saranno in pausa. "
+            "value" : "Se l’account sviluppatore della API Key integrata non ha Pro, statistiche, classifiche e funzioni simili vanno in pausa. "
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内蔵API Keyの開発者アカウントはProメンバーである必要があります。そうでない場合、その日からScrobbleと統計が一時停止します。"
+            "value" : "内蔵API Keyの開発者アカウントがProでない場合、統計やランキングなどの機能は一時停止します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내장 API Key의 개발자 계정이 Pro 회원이어야 합니다. 그렇지 않으면 그날부터 스크로블과 통계가 일시 정지됩니다. "
+            "value" : "내장 API Key의 개발자 계정이 Pro가 아니면 통계, 차트 등의 기능이 일시 정지됩니다. "
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A conta de desenvolvedor da API Key integrada precisa ser membro Pro. Se não for, a partir dessa data o scrobble e as estatísticas vão pausar. "
+            "value" : "Se a conta de desenvolvedor da API Key integrada não tiver Pro, as estatísticas, as paradas e recursos semelhantes ficam pausados. "
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Аккаунт разработчика со встроенным API Key должен быть участником Pro. Иначе с этой даты скробблинг и статистика будут приостановлены. "
+            "value" : "Если у аккаунта разработчика со встроенным API Key нет Pro, статистика, чарты и похожие функции приостанавливаются. "
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บัญชีนักพัฒนาของ API Key ในตัวต้องเป็นสมาชิก Pro หากไม่เป็น ตั้งแต่วันนั้น Scrobble และสถิติจะหยุดชั่วคราว "
+            "value" : "หากบัญชีนักพัฒนาของ API Key ในตัวยังไม่มี Pro สถิติ ชาร์ต และฟีเจอร์อื่นในลักษณะนี้จะหยุดชั่วคราว "
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yerleşik API Key’in geliştirici hesabının Pro üye olması gerekiyor. Olmazsa o tarihten itibaren skroplama ve istatistikler duraklatılacak. "
+            "value" : "Yerleşik API Key’in geliştirici hesabında Pro yoksa istatistikler, listeler ve benzeri özellikler duraklatılır. "
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обліковий запис розробника з вбудованим API Key має бути учасником Pro. Інакше з цієї дати скроблінг і статистику буде призупинено. "
+            "value" : "Якщо обліковий запис розробника з вбудованим API Key не має Pro, статистику, чарти й подібні функції буде призупинено. "
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tài khoản nhà phát triển của API Key tích hợp cần là thành viên Pro. Nếu không, từ ngày đó Scrobble và thống kê sẽ tạm dừng. "
+            "value" : "Nếu tài khoản nhà phát triển của API Key tích hợp chưa có Pro, thống kê, bảng xếp hạng và các tính năng tương tự sẽ tạm dừng. "
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。"
+            "value" : "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "內建開發者帳號需要 Pro 會員，如果不滿足，屆時 Scrobble 和統計會暫停。"
+            "value" : "內建開發者帳號未開通 Pro 時，統計、榜單等功能暫停。"
           }
         }
       }
@@ -345308,6 +345308,208 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用於讀取你播放的本機歌曲及其旁邊的歌詞、封面檔案，把歌詞寫入歌曲檔案，並讀取你為自訂歌詞來源選擇的資料夾"
+          }
+        }
+      }
+    },
+    "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der integrierte API Key hat kein Pro, daher pausieren die Statistikfunktionen. Das Scrobbeln läuft weiter. Sobald er Pro hat, geht es automatisch weiter. Pro-Mitglieder können zu einem persönlichen API Key wechseln"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The built-in API key doesn’t have Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once it does. Pro members can switch to a personal API key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrada no tiene Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente cuando lo tenga. Los miembros Pro pueden cambiar a una API Key personal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’API Key intégrée n’a pas Pro, les fonctions de statistiques sont donc suspendues. Le scrobble fonctionne toujours. Elles reprendront automatiquement dès qu’elle l’aura. Les membres Pro peuvent passer à une API Key personnelle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बिल्ट-इन API Key को Pro नहीं मिला है, इसलिए आँकड़ों वाली सुविधाएँ रुकी हुई हैं। स्क्रॉबलिंग पहले की तरह चल रही है। Pro मिलते ही ये अपने-आप फिर से चालू हो जाएँगी। Pro सदस्य व्यक्तिगत API Key पर जा सकते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La API Key integrata non ha Pro, quindi le funzioni di statistica sono in pausa. Lo scrobbling continua a funzionare. Riprendono automaticamente quando lo avrà. I membri Pro possono passare a una API Key personale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内蔵API KeyがProになっていないため、統計機能を一時停止しています。Scrobbleはこれまでどおり使えます。Proになると自動的に再開します。Proメンバーは個人API Keyに切り替えられます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내장 API Key가 Pro로 전환되지 않아 통계 기능이 일시 정지되었습니다. 스크로블은 그대로 작동합니다. 전환되면 자동으로 재개되며, Pro 회원은 개인 API Key로 바꿔 사용할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A API Key integrada não tem Pro, então os recursos de estatísticas estão pausados. O scrobble continua funcionando. Tudo volta automaticamente quando ela tiver Pro. Membros Pro podem mudar para uma API Key pessoal"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У встроенного API Key нет Pro, поэтому функции статистики приостановлены. Скробблинг работает как прежде. Работа возобновится автоматически, когда он получит Pro. Участники Pro могут перейти на личный API Key"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ในตัวยังไม่ได้ Pro ฟีเจอร์สถิติจึงหยุดชั่วคราว Scrobble ยังใช้งานได้ตามปกติ จะกลับมาทำงานเองเมื่อได้ Pro สมาชิก Pro เปลี่ยนไปใช้ API Key ส่วนตัวได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вбудований API Key не має Pro, тому функції статистики призупинено. Скроблінг працює як і раніше. Роботу буде відновлено автоматично, щойно він отримає Pro. Учасники Pro можуть перейти на особистий API Key"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key tích hợp chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建 API Key 未開通 Pro，統計類功能已暫停，Scrobble 照常。開通後自動恢復，Pro 會員可改用個人 API Key"
+          }
+        }
+      }
+    },
+    "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein API Key hat kein Pro, daher pausieren die Statistikfunktionen. Das Scrobbeln läuft weiter. Mit einem Pro-Abo geht es automatisch weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your API key doesn’t have Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once you subscribe to Pro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu API Key no tiene Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente al suscribirte a Pro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre API Key n’a pas Pro, les fonctions de statistiques sont donc suspendues. Le scrobble fonctionne toujours. Elles reprendront automatiquement après l’abonnement à Pro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी API Key को Pro नहीं मिला है, इसलिए आँकड़ों वाली सुविधाएँ रुकी हुई हैं। स्क्रॉबलिंग पहले की तरह चल रही है। Pro की सदस्यता लेने के बाद ये अपने-आप फिर से चालू हो जाएँगी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua API Key non ha Pro, quindi le funzioni di statistica sono in pausa. Lo scrobbling continua a funzionare. Riprendono automaticamente dopo l’abbonamento a Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのAPI KeyがProになっていないため、統計機能を一時停止しています。Scrobbleはこれまでどおり使えます。Proを購読すると自動的に再開します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 API Key가 Pro로 전환되지 않아 통계 기능이 일시 정지되었습니다. 스크로블은 그대로 작동합니다. Pro를 구독하면 자동으로 재개됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua API Key não tem Pro, então os recursos de estatísticas estão pausados. O scrobble continua funcionando. Tudo volta automaticamente depois de assinar o Pro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш API Key без Pro, поэтому функции статистики приостановлены. Скробблинг работает как прежде. После оформления подписки Pro всё возобновится автоматически"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ของคุณยังไม่ได้ Pro ฟีเจอร์สถิติจึงหยุดชั่วคราว Scrobble ยังใช้งานได้ตามปกติ เมื่อสมัคร Pro จะกลับมาทำงานเองโดยอัตโนมัติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key’iniz Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш API Key не має Pro, тому функції статистики призупинено. Скроблінг працює як і раніше. Після оформлення підписки Pro все відновиться автоматично"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key của bạn chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sau khi đăng ký Pro sẽ tự động hoạt động lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 未開通 Pro，統計類功能已暫停，Scrobble 照常。訂閱 Pro 後自動恢復"
           }
         }
       }

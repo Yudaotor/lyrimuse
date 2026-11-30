@@ -903,6 +903,14 @@ func runDeepLinkTests() {
                      .debug(.lastfmBuiltin(rejected: nil))], "debug: Last.fm 被拒的是哪把 key / 内置 key 状态")
         expectEqual(link("lyrimuse://debug/lastfm-status?state=key-rejected&key=other") == nil
                     && link("lyrimuse://debug/lastfm-builtin?state=pro") == nil, true, "debug: key / 内置状态认不出的不认")
+        expectEqual([link("lyrimuse://debug/lastfm-reads?state=Rejected"), link("lyrimuse://debug/lastfm-reads?state=rejected&key=own"),
+                     link("lyrimuse://debug/lastfm-reads?state=ok"), link("lyrimuse://debug/lastfm-reads?state=auto")],
+                    [.debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),
+                     .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil))],
+                    "debug: Last.fm 只读请求当作被拒(哪一把)/ 能用 / 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-reads?state=pro") == nil && link("lyrimuse://debug/lastfm-reads") == nil
+                    && link("lyrimuse://debug/lastfm-reads?state=rejected&key=other") == nil, true,
+                    "debug: 只读请求状态 / key 认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-builtin-pro?state=Pro"), link("lyrimuse://debug/lastfm-builtin-pro?state=free"),
                      link("lyrimuse://debug/lastfm-builtin-pro?state=auto")],
                     [.debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil))],
@@ -1472,6 +1480,8 @@ func runDeepLinkTests() {
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),
             .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
+            .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),
+            .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmSponsorNote(dismissed: true)), .debug(.lastfmSponsorNote(dismissed: false)),

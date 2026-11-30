@@ -714,36 +714,31 @@ func (s *lastfmScrobbler) disable(apiErr *lastfmAPIError) {
 	}
 	keyRejected := apiErr.class() == lastfmErrKeyRejected
 	s.deadKeyRejected.Store(keyRejected)
-	if keyRejected {
-		lastfmWriteKeyRejected.Store(true)
-		noteLastfmKeyVerdict(s.apiKey, true, apiErr)
-	}
 	lastfmStatusOwner.Store(lastfmStatusByWriter)
 	if keyRejected {
-		warnf("lastfm mirror DISABLED: %v (API key rejected, http %d; Last.fm requires the key owner to subscribe to Last.fm Pro; listens stay queued and resume once the key is accepted again)", apiErr, apiErr.Status)
+		warnf("lastfm mirror DISABLED: %v (API key rejected for scrobbling, http %d; listens stay queued and resume once the key is accepted again)", apiErr, apiErr.Status)
 	} else {
 		warnf("lastfm mirror DISABLED: %v (fatal credential error; reconnect the account in Lyrimuse settings to resume)", apiErr)
 	}
 	writeLastfmMirrorStatusFor(apiErr, lastfmStatusByWriterTag, s.apiKey)
 }
 
-// noteWriteOK:写进去了一条,这把 key 和授权都没问题。
+// noteWriteOK:写进去了一条,这把 key 和授权都没问题。不记进只读请求那条线的结论:写得进不等于读得通。
 func (s *lastfmScrobbler) noteWriteOK() {
-	noteLastfmKeyVerdict(s.apiKey, false, nil)
 	noteLastfmWriteOK()
 }
 
-// writeLastfmMirrorStatus 把致命的 Last.fm 错误落盘(lyrimuse-lastfm-status.json),by 记是谁写的(读取路径 / 写入器),
+// writeLastfmMirrorStatus 把写入器的致命 Last.fm 错误落盘(lyrimuse-lastfm-status.json),by 记是谁写的(这一版只有写入器),
 // App 的账号卡读它来显示红标,reason 决定文案(key 被拒 / 授权失效)—— 沿用引擎落盘/Swift 读的既有约定
 // (同 lfmMirroredPath 等)。key 被拒时沿用同一次被拒的 at:文件里已经是 key 被拒用它的,文件被撤了用本进程记着的
-// (lastfmKeyRejectedAt)。App 按 at 判是不是新的一次、要不要再弹通知,引擎重启、读写两路先后撞上或结论不一致都不该再弹。
+// (lastfmKeyRejectedAt)。App 按 at 判是不是新的一次、要不要再弹通知,引擎重启、探测解除后又被拒都不该再弹。
 // 写失败只记日志:状态文件是通知通道,不是正确性依赖。
 func writeLastfmMirrorStatus(apiErr *lastfmAPIError, by string) {
 	writeLastfmMirrorStatusFor(apiErr, by, "")
 }
 
 // writeLastfmMirrorStatusFor 同 writeLastfmMirrorStatus,另记撞上的是哪把 key(key 字段:own / builtin;空 key 不记)。
-// App 按它分出口:自己的 key 被拒而内置的能用,提示重新登录;内置的被拒,提示暂未开通 Pro、可改用自己的 key。
+// App 按它分出口:自己的 key 被拒,提示重新登录(改用内置 key);内置的被拒,提示可改用自己的 key。
 func writeLastfmMirrorStatusFor(apiErr *lastfmAPIError, by, key string) {
 	if lastfmStatusPath == "" {
 		return

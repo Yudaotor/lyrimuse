@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -16,7 +17,7 @@ import (
 	"time"
 )
 
-// key 被拒(要 Last.fm Pro)和授权失效分开:归类、写入熔断与状态文件、重发队列不丢、读取路径落同一个状态、熔断后探测恢复。
+// key 被拒和授权失效分开:归类、写入熔断与状态文件、重发队列不丢;只读请求被拒只记 key 的结论、不写状态文件;熔断后用免 Pro 的方法探测恢复。
 
 func resetLastfmKeyState(t *testing.T) {
 	t.Helper()
@@ -25,7 +26,6 @@ func resetLastfmKeyState(t *testing.T) {
 		lastfmStaleStatusChecked.Store(false)
 		lastfmKeyRejectedAt.Store(0)
 		lastfmReadKeyRejected.Store(false)
-		lastfmWriteKeyRejected.Store(false)
 	}
 	reset()
 	t.Cleanup(reset)
@@ -217,6 +217,9 @@ func TestMirrorKeyRejectedDisablesQueuesAndKeepsAt(t *testing.T) {
 	if items := loadLfmRetryLocked(); len(items) != 1 || items[0].Timestamp != ts {
 		t.Fatalf("retry queue = %+v, the rejected listen must stay queued", items)
 	}
+	if lastfmKeyBenched("key") {
+		t.Fatal("a write rejection must not bench the key for read requests (the two are judged separately)")
+	}
 
 	// 引擎重启后同一次被拒再写:at 不变。
 	old := st.At - 3600
@@ -271,11 +274,13 @@ func TestProcessLfmRetryKeepsKeyRejected(t *testing.T) {
 	}
 }
 
-// 读取路径:403 + error 10 落状态文件(读取路径写的);读取成功撤掉它;写入器熔断写的,读取成功不撤。
-func TestLastfmReadKeyRejectedSharesStatus(t *testing.T) {
+// 只读请求:403 + error 10 只记这把 key 的结论,不写状态文件(scrobble 免 Pro,读被拒不等于打卡停了);
+// 写入器熔断写的状态文件,读取成功不撤,写入成功撤。
+func TestLastfmReadKeyRejectedLeavesStatusToWriter(t *testing.T) {
 	useMirrorFiles(t)
 	useUnthrottledGuard(t)
 	resetLastfmKeyState(t)
+	useLastfmKeys(t, "")
 	saved := lastfmReadClient
 	t.Cleanup(func() { lastfmReadClient = saved })
 
@@ -286,25 +291,31 @@ func TestLastfmReadKeyRejectedSharesStatus(t *testing.T) {
 	if !errors.As(err, &apiErr) || apiErr.class() != lastfmErrKeyRejected || apiErr.Status != 403 {
 		t.Fatalf("read err = %v, want a key-rejected lastfmAPIError with status 403", err)
 	}
-	if st, ok := readStatusFile(t); !ok || st.Reason != lastfmReasonKeyRejected {
-		t.Fatalf("status file = %+v (exists=%v), want key_rejected written by the read path", st, ok)
-	}
 	if _, ok := lastfmRecent(context.Background(), "u", "k"); ok {
 		t.Fatal("lastfmRecent must fail on a rejected key")
+	}
+	if st, ok := readStatusFile(t); ok {
+		t.Fatalf("status file = %+v, a read rejection must not report scrobbling as paused", st)
+	}
+	if h := readKeysFile(t)[lastfmKeyRoleOwn]; h.State != lastfmKeyStateRejected || h.Error != 10 || h.Status != 403 {
+		t.Fatalf("keys file own = %+v, want the read rejection recorded", h)
 	}
 
 	lastfmReadClient = fakeLastfmClient(200, "application/json", `{"recenttracks":{"@attr":{"total":"0"},"track":[]}}`)
 	if _, ok := lastfmRecent(context.Background(), "u", "k"); !ok {
 		t.Fatal("lastfmRecent should succeed")
 	}
-	if _, ok := readStatusFile(t); ok {
-		t.Fatal("a successful read must clear the key rejection the read path wrote")
+	if h := readKeysFile(t)[lastfmKeyRoleOwn]; h.State != lastfmKeyStateOK {
+		t.Fatalf("keys file own = %+v, a successful read clears the read rejection", h)
 	}
 
-	// 写入器熔断写的状态文件:读取成功不撤。
+	// 写入器熔断写的状态文件:读取成功不撤,写入成功撤。
 	withFeatures(t, featureFlags{LastfmMirrorScrobble: true})
 	s := newLastfmScrobbler("key", "secret", "sk")
 	s.disable(&lastfmAPIError{Code: 10, Status: 403, Method: "track.scrobble"})
+	if st, ok := readStatusFile(t); !ok || st.By != lastfmStatusByWriterTag {
+		t.Fatalf("status file = %+v (exists=%v), want the writer's", st, ok)
+	}
 	if _, ok := lastfmRecent(context.Background(), "u", "k"); !ok {
 		t.Fatal("lastfmRecent should succeed")
 	}
@@ -317,22 +328,22 @@ func TestLastfmReadKeyRejectedSharesStatus(t *testing.T) {
 	}
 }
 
-// 读写两路结论不一致时,App 按 at 只弹一次通知:
-//   - 读被拒、写成功:每首歌写成功撤一次文件、下一轮读又写回来,at 沿用本进程记着的;
-//   - 读通、写被拒,反复重启引擎:读取成功不撤上次运行写入器留下的文件,写入器再熔断时沿用文件里的 at。
-//
-// 两路都恢复之后再被拒是新的一次,换新的 at;镜像写入关着时,写入器留下的文件由读取成功撤。
-func TestLastfmKeyRejectedSplitVerdictNotifiesOnce(t *testing.T) {
+// 读写两路结论不一致时,App(按状态文件的 at 弹通知)只为写入被拒弹:
+//   - 读被拒、写成功:不写状态文件,一次都不弹;
+//   - 读通、写被拒,反复重启引擎:写入器再熔断时沿用文件里的 at,只弹一次;
+//   - 镜像写入关着时,写入器留下的文件由读取成功撤;
+//   - 旧版读取路径写的(by 是 read,或者没有 by 的 key 被拒)启动时撤,写入器的和授权失效的不动。
+func TestLastfmReadRejectionNeverNotifies(t *testing.T) {
 	useMirrorFiles(t)
 	useUnthrottledGuard(t)
 	resetLastfmKeyState(t)
+	useLastfmKeys(t, "")
 	withFeatures(t, featureFlags{LastfmMirrorScrobble: true})
 	savedClient, savedClock := lastfmReadClient, lastfmStatusClock
 	t.Cleanup(func() { lastfmReadClient, lastfmStatusClock = savedClient, savedClock })
 	clock := time.Unix(1_800_000_000, 0)
 	lastfmStatusClock = func() time.Time { clock = clock.Add(time.Minute); return clock }
 
-	// App 侧 LastfmMirrorNotifier:状态文件的 at 跟上次弹过的不一样就弹。
 	notified, notifications := int64(0), 0
 	appSees := func() {
 		if st, ok := readStatusFile(t); ok && st.At != notified {
@@ -349,66 +360,35 @@ func TestLastfmKeyRejectedSplitVerdictNotifiesOnce(t *testing.T) {
 		lastfmStaleStatusChecked.Store(false)
 		lastfmKeyRejectedAt.Store(0)
 		lastfmReadKeyRejected.Store(false)
-		lastfmWriteKeyRejected.Store(false)
 	}
 
-	// 读被拒、写成功,放五首歌。
 	for song := 0; song < 5; song++ {
 		lastfmReadClient = rejected()
 		if _, ok := lastfmRecent(context.Background(), "u", "k"); ok {
 			t.Fatal("read should be rejected")
 		}
 		appSees()
-		if st, _ := readStatusFile(t); st.By != lastfmStatusByReadTag {
-			t.Fatalf("song %d: status file by = %q, want read", song, st.By)
-		}
 		noteLastfmWriteOK()
 		appSees()
 	}
-	if notifications != 1 {
-		t.Fatalf("read rejected / write ok over 5 songs: %d notifications, want 1", notifications)
+	if notifications != 0 {
+		t.Fatalf("read rejected / write ok over 5 songs: %d notifications, want 0", notifications)
 	}
 
-	// 两路都恢复:文件撤了,下一次被拒是新的一次。
-	lastfmReadClient = accepted
-	if _, ok := lastfmRecent(context.Background(), "u", "k"); !ok {
-		t.Fatal("read should succeed")
-	}
-	if _, ok := readStatusFile(t); ok {
-		t.Fatal("status file should be gone once both paths are fine")
-	}
-	lastfmReadClient = rejected()
-	if _, ok := lastfmRecent(context.Background(), "u", "k"); ok {
-		t.Fatal("read should be rejected")
-	}
-	appSees()
-	if notifications != 2 {
-		t.Fatalf("a rejection after both paths recovered: %d notifications, want 2 (a new one)", notifications)
-	}
-	restart()
-
-	// 读通、写被拒,引擎重启三次:每次先读成功,再写入器熔断。
 	for run := 0; run < 3; run++ {
+		restart()
 		lastfmReadClient = accepted
 		if _, ok := lastfmRecent(context.Background(), "u", "k"); !ok {
 			t.Fatal("read should succeed")
 		}
 		appSees()
-		s := newLastfmScrobbler("key", "secret", "sk")
-		s.disable(&lastfmAPIError{Code: 10, Status: 403, Method: "track.scrobble", Message: "Invalid API key"})
+		newLastfmScrobbler("key", "secret", "sk").disable(&lastfmAPIError{Code: 10, Status: 403, Method: "track.scrobble", Message: "Invalid API key"})
 		appSees()
-		if st, _ := readStatusFile(t); st.By != lastfmStatusByWriterTag {
-			t.Fatalf("run %d: status file by = %q, want writer", run, st.By)
-		}
-		if run < 2 {
-			restart()
-		}
 	}
-	if notifications != 3 {
-		t.Fatalf("read ok / write rejected over 3 restarts: %d notifications in total, want 3 (one per distinct rejection)", notifications)
+	if notifications != 1 {
+		t.Fatalf("read ok / write rejected over 3 restarts: %d notifications, want 1", notifications)
 	}
 
-	// 镜像写入关了再重启:写入器不会再写成功,它留下的文件由读取成功撤。
 	restart()
 	withFeatures(t, featureFlags{})
 	if _, ok := lastfmRecent(context.Background(), "u", "k"); !ok {
@@ -417,12 +397,21 @@ func TestLastfmKeyRejectedSplitVerdictNotifiesOnce(t *testing.T) {
 	if _, ok := readStatusFile(t); ok {
 		t.Fatal("with the mirror writer off, a read success clears the writer's leftover status file")
 	}
-	newLastfmScrobbler("key", "secret", "sk").disable(&lastfmAPIError{Code: 10, Status: 403, Method: "track.scrobble"})
-	if _, ok := lastfmRecent(context.Background(), "u", "k"); !ok {
-		t.Fatal("read should succeed")
+
+	legacy := map[string]bool{
+		`{"error":10,"message":"Invalid API key","method":"user.getrecenttracks","at":1,"reason":"key_rejected","status":403,"by":"read"}`: true,
+		`{"error":10,"message":"Invalid API key","method":"user.getrecenttracks","at":1,"reason":"key_rejected","status":403}`:             true,
+		`{"error":10,"message":"Invalid API key","method":"track.scrobble","at":1,"reason":"key_rejected","status":403,"by":"writer"}`:     false,
+		`{"error":9,"message":"Invalid session key","method":"track.scrobble","at":1,"reason":"session","status":200}`:                     false,
 	}
-	if _, ok := readStatusFile(t); ok {
-		t.Fatal("with the mirror writer off, a read success clears what the writer wrote in this run too")
+	for body, cleared := range legacy {
+		if err := os.WriteFile(lastfmStatusPath, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		clearLegacyLastfmReadStatus()
+		if _, ok := readStatusFile(t); ok == cleared {
+			t.Errorf("legacy status %s: still there = %v, want cleared = %v", body, ok, cleared)
+		}
 	}
 }
 
@@ -449,11 +438,11 @@ func TestLastfmReadOtherCodesStillDecoded(t *testing.T) {
 func TestReviveIfKeyAccepted(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	probes := 0
-	rejecting := func(context.Context, string, string) error {
+	rejecting := func(context.Context, string) error {
 		probes++
 		return &lastfmAPIError{Code: 10, Status: 403}
 	}
-	accepting := func(context.Context, string, string) error { probes++; return nil }
+	accepting := func(context.Context, string) error { probes++; return nil }
 
 	session := newLastfmScrobbler("key", "secret", "sk")
 	session.dead.Store(true)
@@ -472,6 +461,56 @@ func TestReviveIfKeyAccepted(t *testing.T) {
 	}
 	if !s.reviveIfKeyAccepted(context.Background(), now.Add(lastfmKeyProbeInterval), accepting) || s.dead.Load() || s.deadKeyRejected.Load() {
 		t.Fatal("an accepted key must lift the breaker")
+	}
+}
+
+// 恢复探测走免 Pro 的 auth.getToken,不签名、不带 session:只读接口全被拒(key 的所有者没订 Pro)时照样探得通、解除熔断;
+// 探测结论不记进只读请求那条线;getToken 也被拒、没给 token 都算没恢复。
+func TestProbeLastfmWriteKeyUsesScrobbleClassMethod(t *testing.T) {
+	useUnthrottledGuard(t)
+	useLastfmKeys(t, "")
+	saved := lastfmReadClient
+	t.Cleanup(func() { lastfmReadClient = saved })
+	var seen []neturl.Values
+	tokenReply := `{"token":"t0k"}`
+	lastfmReadClient = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		q := r.URL.Query()
+		seen = append(seen, q)
+		if strings.EqualFold(q.Get("method"), "auth.getToken") {
+			return fakeLastfmClient(200, "application/json", tokenReply).Transport.RoundTrip(r)
+		}
+		return fakeLastfmClient(403, "application/json", `{"message":"Invalid API key","error":10}`).Transport.RoundTrip(r)
+	})}
+
+	s := newLastfmScrobbler("key", "secret", "sk")
+	s.dead.Store(true)
+	s.deadKeyRejected.Store(true)
+	if !s.reviveIfKeyAccepted(context.Background(), time.Unix(1_800_000_000, 0), probeLastfmWriteKey) || s.dead.Load() {
+		t.Fatal("reads need Pro but auth.getToken does not: the breaker must lift")
+	}
+	if len(seen) != 1 || !strings.EqualFold(seen[0].Get("method"), "auth.getToken") || seen[0].Get("api_key") != "key" ||
+		seen[0].Has("sk") || seen[0].Has("api_sig") || seen[0].Has("user") {
+		t.Fatalf("probe requests = %v, want one unsigned auth.getToken with only the api key", seen)
+	}
+	if _, ok := lastfmKeyHealthOf("key"); ok {
+		t.Fatal("the write probe must not record a verdict on the read line")
+	}
+
+	for name, reply := range map[string]*http.Client{
+		"403+10":   fakeLastfmClient(403, "application/json", `{"message":"Invalid API key","error":10}`),
+		"200+26":   fakeLastfmClient(200, "application/json", `{"message":"Suspended API key","error":26}`),
+		"no token": fakeLastfmClient(200, "application/json", `{}`),
+		"500 page": fakeLastfmClient(500, "text/html", `<html>oops</html>`),
+	} {
+		lastfmReadClient = reply
+		if err := probeLastfmWriteKey(context.Background(), "key"); err == nil {
+			t.Errorf("%s: probe passed, want still rejected", name)
+		}
+	}
+	lastfmReadClient = fakeLastfmClient(403, "application/json", `{"message":"Invalid API key","error":10}`)
+	var apiErr *lastfmAPIError
+	if err := probeLastfmWriteKey(context.Background(), "key"); !errors.As(err, &apiErr) || apiErr.class() != lastfmErrKeyRejected {
+		t.Fatalf("probe err = %v, want a key-rejected lastfmAPIError", err)
 	}
 }
 

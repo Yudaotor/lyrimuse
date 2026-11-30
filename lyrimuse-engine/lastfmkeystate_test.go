@@ -159,6 +159,7 @@ func TestLastfmRejectedOwnKeyWithFallbackWritesNoStatus(t *testing.T) {
 	}
 }
 
+// 内置 key 被只读请求拒了:记进内置那把的结论,不写状态文件(打卡照常);写入器用内置 key 熔断时,状态文件标 key=builtin。
 func TestLastfmRejectedBuiltinKeyStatusNamesIt(t *testing.T) {
 	useMirrorFiles(t)
 	useUnthrottledGuard(t)
@@ -172,12 +173,17 @@ func TestLastfmRejectedBuiltinKeyStatusNamesIt(t *testing.T) {
 	if _, ok := lastfmRecent(context.Background(), "u", cfg.lastfmBridgeAPIKey()); ok {
 		t.Fatal("rejected built-in key must fail")
 	}
-	st, ok := readStatusFile(t)
-	if !ok || st.Reason != lastfmReasonKeyRejected || st.Key != lastfmKeyRoleBuiltin {
-		t.Fatalf("status = %+v (exists=%v), want key_rejected with key=builtin", st, ok)
+	if st, ok := readStatusFile(t); ok {
+		t.Fatalf("status = %+v, a read rejection of the built-in key must not report scrobbling as paused", st)
 	}
 	if h := readKeysFile(t)[lastfmKeyRoleBuiltin]; h.State != lastfmKeyStateRejected {
 		t.Fatalf("keys file builtin = %+v", h)
+	}
+
+	newLastfmScrobbler("bk", "builtin-secret", "sk").disable(&lastfmAPIError{Code: 26, Status: 403, Method: "track.scrobble"})
+	st, ok := readStatusFile(t)
+	if !ok || st.Reason != lastfmReasonKeyRejected || st.Key != lastfmKeyRoleBuiltin || st.By != lastfmStatusByWriterTag {
+		t.Fatalf("status = %+v (exists=%v), want the writer's key_rejected with key=builtin", st, ok)
 	}
 }
 

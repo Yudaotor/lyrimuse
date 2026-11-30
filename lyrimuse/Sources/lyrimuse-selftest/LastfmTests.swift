@@ -3113,9 +3113,11 @@ func runLastfmTests() {
                     "key 被拒: 统计请求非 200 也读应答体归类(记下用的是哪把 key),成功复位")
         expectEqual(sourceHas(sourceBody("private func noteKeyRejection(", in: stats), "key == LastfmAppKeys.builtin?.key")
                     && sourceHas(sourceBody("var builtinKeyRejected: Bool", in: stats),
-                                 "(mirrorKeyRejected && mirrorBuiltinKeyRejected) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)")
-                    && sourceHas(stats, "$0?.builtinKeyRejected == true"), true,
-                    "key 被拒: 统计服务分得出被拒的是内置 key(状态文件标内置,或被拒的请求用的是内置 key)")
+                                 "(engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)")
+                    && sourceHas(stats, "var keyRejected: Bool { keyRejectedByRequest || engineReadBlock.blocked }")
+                    && sourceHas(stats, "LastfmMirrorStatusWatcher.shared.$keyHealth")
+                    && !sourceHas(stats, "$info"), true,
+                    "只读被拒: 统计服务看只读请求那条线(key 结论文件 / 这边的请求),不看写入的状态文件;分得出被拒的是内置 key")
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
         expectEqual(sourceHas(tab, #"mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效")"#), true,
                     "key 被拒: 账号状态红标说要 Pro,不说授权失效")
@@ -3144,14 +3146,28 @@ func runLastfmTests() {
         let section = sourceText("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(section, "if stats.keyRejected {") && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"), "} else if stats.keyRejected {"),
                     true, "key 被拒: 统计页与最近播放给出说明")
-        expectEqual(sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), "LastfmKeyRejectedSuggestionRow()")
+        expectEqual(sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), "LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected)")
                     && !sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), ".padding("), true,
-                    "key 被拒: 统计页说明卡跟账号建议页同一张卡,不再叠一层行距")
-        expectEqual(sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section),
-                              "if stats.builtinKeyRejected { LastfmBuiltinKeyRejectedSuggestionRow() } else { LastfmKeyRejectedSuggestionRow() }")
+                    "只读被拒: 统计页说明卡跟账号建议页同一种卡,不再叠一层行距,按被拒的 key 选内置 / 个人那条")
+        let suggestionsSource = sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift")
+        let readsRow = sourceBody("static func detail(builtin: Bool) -> String", in: suggestionsSource)
+        expectEqual(sourceHas(readsRow, #"L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key")"#)
+                    && sourceHas(readsRow, #"L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#)
                     && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"),
-                                 #"stats.builtinKeyRejected ? L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")"#),
-                    true, "key 被拒: 统计页说明卡和最近记录空态按被拒的 key 选内置 / 个人那条,内置 key 被拒时不说「你的 API Key」")
+                                 "Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected).keepingLastfmTermsTogether)"),
+                    true, "只读被拒: 统计页说明卡和最近记录空态写「统计类功能已暂停,Scrobble 照常」,不说暂停接收 Scrobble")
+        let mirror = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
+        expectEqual(sourceHas(mirror, "cached = decoded?.by == Info.legacyReadTag ? nil : decoded")
+                    && !sourceHas(mirror, "blocksReads")
+                    && !sourceHas(sourceText("lyrimuse/Settings/LastfmAppKeys.swift"), "chart.gettopartists")
+                    && !sourceHas(tab, "probeBuiltinKeyIfStale"), true,
+                    "只读被拒(契约): 状态文件只报写入,旧版读取路径写的不认;欢迎卡不再拿统计类接口探内置 key")
+        let watcherSource = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
+        expectEqual(sourceHas(sourceBody("private func publishBuiltinKeyState()", in: watcherSource), "builtinLogin")
+                    && !sourceHas(sourceBody("private func publishBuiltinKeyState()", in: watcherSource), "keyHealth")
+                    && sourceCount(sourceText("lyrimuse/Settings/LastfmAuthFlow.swift"), "LastfmMirrorStatusWatcher.shared.noteBuiltinLogin(rejected: true)") == 2
+                    && sourceHas(sourceText("lyrimuse/Settings/LastfmAuthFlow.swift"), "if builtin { LastfmMirrorStatusWatcher.shared.noteBuiltinLogin(rejected: false) }"), true,
+                    "只读被拒(契约): 欢迎卡给不给「登录 Last.fm」只看用内置 key 登录(auth.getToken / getSession)的结论,不看只读请求")
         let auth = sourceText("lyrimuse/Settings/LastfmAuthFlow.swift")
         expectEqual(sourceHas(sourceBody("static func message(for error: Error, builtin: Bool) -> String", in: auth),
                               #"if builtin, case .keyRejected? = error as? LastfmAuthError { return L10n.t("内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key")"#)
@@ -3234,6 +3250,25 @@ func runLastfmTests() {
         both.merge(health("builtin", builtin, rejected: true, ago: 60)) { a, _ in a }
         expectEqual(read(own, builtin, both, now), own, "读 key: 内置的也在被拒就仍用自己的")
         expectEqual(LastfmKeyPolicy.benched(builtin, role: "builtin", health: both, now: now), true, "读 key: 内置被拒算歇着")
+        // 只读请求那条线(统计类接口要 key 的所有者订 Pro):能用的 key 都被拒才算统计停了,被拒的那一路只走内置 key 时说内置。
+        let block = { (o: String, b: String?, h: [String: LastfmKeyHealth]) in LastfmKeyPolicy.readBlock(own: o, builtin: b, health: h) }
+        let builtinOnly = health("builtin", builtin, rejected: true, ago: 60)
+        expectEqual(block("", builtin, builtinOnly), .init(blocked: true, builtin: true), "只读被拒: 只用内置 key、它被拒 → 统计停,说内置")
+        expectEqual(block(builtin, builtin, builtinOnly), .init(blocked: true, builtin: true), "只读被拒: 个人 key 就是内置那把,同上")
+        expectEqual(block("", builtin, [:]), .init(blocked: false, builtin: true), "只读被拒: 没有结论不算被拒")
+        expectEqual(block("", builtin, health("builtin", builtin, rejected: false, ago: 60)), .init(blocked: false, builtin: true), "只读被拒: 内置 key 读得通")
+        expectEqual(block(own, builtin, health("own", own, rejected: true, ago: 60)), .clear,
+                    "只读被拒: 个人 key 被拒、内置的没被拒 → 只读请求换内置的,统计照常")
+        expectEqual(block(own, builtin, health("own", own, rejected: true, ago: 3700)), .clear,
+                    "只读被拒: 个人 key 歇过一小时还记着被拒,内置的能用就不算停")
+        expectEqual(block(own, builtin, both), .init(blocked: true, builtin: false), "只读被拒: 两把都被拒 → 统计停,说个人 key")
+        expectEqual(block(own, nil, health("own", own, rejected: true, ago: 60)), .init(blocked: true, builtin: false),
+                    "只读被拒: 没有内置 key 的构建,个人 key 被拒就停")
+        expectEqual(block(own, builtin, health("own", "another", rejected: true, ago: 60)), .clear, "只读被拒: 记的是另一把个人 key 不认")
+        expectEqual(block("", nil, [:]), .clear, "只读被拒: 两把都没有不算被拒")
+        expectEqual(LastfmKeyPolicy.readRejected(builtin, role: "builtin", health: builtinOnly)
+                    && !LastfmKeyPolicy.readRejected(builtin, role: "builtin", health: health("builtin", "x", rejected: true, ago: 1)), true,
+                    "只读被拒: 单把 key 按指纹认")
         let decoded = try? JSONDecoder().decode([String: LastfmKeyHealth].self,
                                                 from: Data(#"{"own":{"state":"rejected","at":1,"checked":2,"error":26,"status":403,"fp":"ab"}}"#.utf8))
         expectEqual(decoded?["own"], LastfmKeyHealth(state: "rejected", at: 1, checked: 2, error: 26, status: 403, fp: "ab"),
@@ -3280,10 +3315,17 @@ func runLastfmTests() {
         expectEqual(LastfmAccountPro.ttl >= 3600 && LastfmAccountPro.ttl <= 12 * 3600, true, "Pro: 缓存几个小时,不是每次打开都问")
 
         func badge(_ source: String, own: String = "", builtin: String? = "bk", rejected: Bool = false, pro: Bool? = nil,
-                   ownRejected: Bool = false, ownPro: Bool? = nil) -> LastfmKeyBadge {
+                   ownRejected: Bool = false, ownPro: Bool? = nil,
+                   builtinReads: Bool = false, ownReads: Bool = false) -> LastfmKeyBadge {
             LastfmKeyBadge.current(sessionSource: source, ownKey: own, builtinKey: builtin, builtinRejected: rejected, builtinPro: pro,
-                                   ownRejected: ownRejected, ownPro: ownPro)
+                                   ownRejected: ownRejected, ownPro: ownPro,
+                                   builtinReadsRejected: builtinReads, ownReadsRejected: ownReads)
         }
+        expectEqual(badge("builtin", builtinReads: true), .builtin(.notPro), "账号卡: 内置 key 只读请求被拒 → 未开通 Pro,不是被拒(打卡照常)")
+        expectEqual(badge("builtin", pro: true, builtinReads: true), .builtin(.notPro), "账号卡: 只读被拒压过缓存里的已开通")
+        expectEqual(badge("builtin", rejected: true, builtinReads: true), .builtin(.rejected), "账号卡: 写入被拒仍压过只读被拒")
+        expectEqual(badge("", own: "mine", ownPro: nil, ownReads: true), .own(.notPro), "账号卡: 个人 key 只读请求被拒 → 未开通 Pro")
+        expectEqual(badge("", own: "mine", ownPro: true, builtinReads: true), .own(.pro), "账号卡: 用个人 key 时不看内置 key 的只读结论")
         expectEqual(badge("", own: "mine"), .own(.unknown), "账号卡: 个人 key 换的 session,Pro 还没问到")
         expectEqual(badge("", own: "mine", rejected: true, pro: true), .own(.unknown), "账号卡: 用个人 key 时不标内置 key 的状态")
         expectEqual(badge("", own: "mine", builtin: nil, ownPro: false), .own(.notPro), "账号卡: 个人 key 的账号未开通 Pro")
@@ -3337,8 +3379,8 @@ func runLastfmTests() {
         let watcher = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
         expectEqual(sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "LastfmAccountPro.due(")
                     && sourceHas(sourceBody("func refreshBuiltinProIfStale()", in: watcher), "UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)")
-                    && sourceHas(sourceBody("private func publishBuiltinKeyState()", in: watcher), "builtinProForce = true"), true,
-                    "账号卡(契约): Pro 结论按缓存时长问、落偏好跨启动,内置 key 从被拒恢复时重问")
+                    && sourceHas(watcher, "if wasRejected, !engineBuiltinReadRejected { builtinProForce = true }"), true,
+                    "账号卡(契约): Pro 结论按缓存时长问、落偏好跨启动,内置 key 的只读请求从被拒恢复时重问")
         let ownRefresh = sourceBody("func refreshOwnProIfStale(account: String, ownKey: String)", in: watcher)
         expectEqual(sourceHas(ownRefresh, "LastfmAccountPro.due(")
                     && sourceHas(ownRefresh, "UserDefaults.standard.set(data, forKey: Self.ownProDefaultsKey)")
@@ -3374,7 +3416,7 @@ func runLastfmTests() {
                     && sourceHas(restoreButton, #".help(L10n.t("显示 Pro 说明"))"#)
                     && sourceHas(restoreButton, #".accessibilityLabel(L10n.t("显示 Pro 说明"))"#), true,
                     "赞助说明(契约): 隐藏后账号卡副标题四档都有 ⓘ 恢复入口,清的是 × 写的同一个偏好键")
-        expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"2026 年 12 月 1 日起，Last.fm 只接受 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
+        expectEqual(sourceHas(sponsorNote, "Text(L10n.t(\"2026 年 12 月 1 日起，Scrobble 照常，统计类功能需要 Pro 会员的 API Key\").keepingLastfmTermsTogether)\n                                .fontWeight(.semibold)")
                     && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab), "AttributedString(Self.unbreakable(L10n.t(\"赞助 Pro 订阅\")))")
                     && sourceHas(sourceBody("private static func unbreakable(", in: tab),
                                  "replacingOccurrences(of: \" \", with: noBreakSpace).map(String.init).joined(separator: wordJoiner)"), true,
@@ -3387,7 +3429,7 @@ func runLastfmTests() {
         expectEqual(lastfmL10nLiterals.filter { $0.contains("持有人") }, [],
                     "赞助说明(契约): 欢迎卡、赞助说明和 key 被拒的说明(内置 key、个人 key)都不写「API Key 持有人」")
         expectEqual(sourceHas(sourceBody("private func lastfmSponsorBody(builtinRejected: Bool) -> String", in: tab),
-                              #"return builtinRejected ? sponsor : L10n.t("内置开发者账号需要 Pro 会员，如果不满足，届时 Scrobble 和统计会暂停。") + sponsor"#)
+                              #"return builtinRejected ? sponsor : L10n.t("内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。") + sponsor"#)
                     && sourceHas(sourceBody("private func lastfmProNote(builtinRejected: Bool) -> some View", in: tab),
                                  "Text(lastfmSponsorBody(builtinRejected: builtinRejected).keepingLastfmTermsTogether)")
                     && sourceHas(sourceBody("private var lastfmSponsorNoteText: AttributedString", in: tab),

@@ -6,6 +6,7 @@ import LyrimuseCore
 /// - 内置 key:发版构建包里的 `lastfm-app.dat`(Core `LastfmBuiltinCredentials`);源码自编、fork 的构建没有,只走用户自己的 key。
 ///   内置 key 和 secret 只在内存里,不写进 config.json、不进钥匙串。
 /// - 只读请求(统计、喜欢列表):`readKey`,规则同引擎(Core `LastfmKeyPolicy`),按引擎写的 lyrimuse-lastfm-keys.json 判谁在被拒。
+///   那份文件只记只读请求的结论:统计类接口要 key 的所有者订 Pro,scrobble 那组方法免 Pro,两条线分开看。
 /// - 写入(喜欢 / 取消喜欢):`writer`,用换 session 时那把(`lastfmScrobbleKeySource`)。
 /// 见 12 章决策 104。
 enum LastfmAppKeys {
@@ -61,30 +62,10 @@ enum LastfmAppKeys {
         return .init(key: ownKey, secret: ownSecret)
     }
 
-    /// 用户自己的 key 被拒时,只读请求有没有内置的可换:构建里有内置 key、它没在被拒。
+    /// 用户自己的 key 的只读请求被拒时,有没有内置的可换:构建里有内置 key、它的只读请求没在被拒。
     static var builtinUsable: Bool {
         guard let b = builtin else { return false }
         return !LastfmKeyPolicy.benched(b.key, role: LastfmKeyPolicy.builtinRole, health: health, now: Date())
-    }
-
-    /// 不签名、不带账号地问一次 Last.fm 收不收内置 key(`chart.getTopArtists`,只要一条)。true = 被拒,
-    /// false = 收,nil = 没问成(网络错误、构建里没有内置 key、应答认不出)。
-    static func probeBuiltin() async -> Bool? {
-        guard let b = builtin else { return nil }
-        var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!
-        comps.queryItems = [
-            URLQueryItem(name: "method", value: "chart.gettopartists"),
-            URLQueryItem(name: "limit", value: "1"),
-            URLQueryItem(name: "api_key", value: b.key),
-            URLQueryItem(name: "format", value: "json"),
-        ]
-        guard let url = comps.url, let (data, status) = try? await LastfmAuthFlow.auditedGet(url, operation: "chart.gettopartists") else {
-            return nil
-        }
-        let (cls, code, _) = LastfmErrorClassifier.classify(httpStatus: status, body: data)
-        if cls == .keyRejected { return true }
-        if (200..<300).contains(status), code == 0 { return false }
-        return nil
     }
 
     enum BuiltinProAnswer: Equatable {
@@ -92,8 +73,8 @@ enum LastfmAppKeys {
         case accepted(pro: Bool)
     }
 
-    /// 不签名问一次内置 key 所属账号的 `user.getInfo`:内置 key 被拒,或收下并带回账号有没有订阅 Pro(`subscriber`)。
-    /// nil = 没问成(网络错误、构建里没有内置 key、应答里没有 `subscriber`)。
+    /// 不签名问一次内置 key 所属账号的 `user.getInfo`:被拒(统计类接口要 key 的所有者订 Pro,被拒即未开通),或收下并带回
+    /// 账号有没有订阅 Pro(`subscriber`)。nil = 没问成(网络错误、构建里没有内置 key、应答里没有 `subscriber`)。
     static func checkBuiltinPro() async -> BuiltinProAnswer? {
         guard let b = builtin else { return nil }
         var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!

@@ -293,9 +293,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off` = 交还给它)。只改 App 内存里发布的那一份:不写状态文件、不熔断引擎、不弹系统通知。true = key 被拒,
         /// false = 授权失效,nil = off。`key=own|builtin` 说被拒的是哪把 key(没带 = 旧状态文件的样子,按用户自己的)。
         case lastfmStatus(keyRejected: Bool?, key: String? = nil)
-        /// 界面当作内置 Last.fm key 被拒(没开通 Pro)/ 能用,不看引擎记的结论、不去探(`debug/lastfm-builtin?state=rejected|ok|auto`,
+        /// 界面当作内置 Last.fm key 用来登录被拒 / 能用,不看登录时记的结论(`debug/lastfm-builtin?state=rejected|ok|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 被拒,false = 能用,nil = auto。
         case lastfmBuiltin(rejected: Bool?)
+        /// 界面当作 Last.fm 只读请求全被拒(统计类功能要 Pro)/ 都能用,不看引擎记的结论(`debug/lastfm-reads?state=rejected|ok|auto`,
+        /// `auto` = 交还)。`key=builtin|own` 说只读请求走的是哪一把,没带按内置。只改 App 内存里那一份:不写结论文件、不碰引擎,
+        /// 打卡照常。true = 被拒,false = 能用,nil = auto。
+        case lastfmReads(rejected: Bool?, key: String? = nil)
         /// 账号卡当作内置 Last.fm key 已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-builtin-pro?state=pro|free|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
         case lastfmBuiltinPro(pro: Bool?)
@@ -1351,6 +1355,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmBuiltin(rejected: nil))
             default: return nil
             }
+        case ("debug", "/lastfm-reads"):
+            let key = value("key")?.lowercased()
+            guard key == nil || key == "own" || key == "builtin" else { return nil }
+            switch value("state")?.lowercased() {
+            case "rejected": self = .debug(.lastfmReads(rejected: true, key: key))
+            case "ok": self = .debug(.lastfmReads(rejected: false))
+            case "auto": self = .debug(.lastfmReads(rejected: nil))
+            default: return nil
+            }
         case ("debug", "/lastfm-builtin-pro"):
             switch value("state")?.lowercased() {
             case "pro": self = .debug(.lastfmBuiltinPro(pro: true))
@@ -2029,6 +2042,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmBuiltin(rejected):
                 components.path = "/lastfm-builtin"
                 components.queryItems = [URLQueryItem(name: "state", value: rejected.map { $0 ? "rejected" : "ok" } ?? "auto")]
+            case let .lastfmReads(rejected, key):
+                components.path = "/lastfm-reads"
+                components.queryItems = [URLQueryItem(name: "state", value: rejected.map { $0 ? "rejected" : "ok" } ?? "auto")]
+                if rejected == true, let key { components.queryItems?.append(URLQueryItem(name: "key", value: key)) }
             case let .lastfmBuiltinPro(pro):
                 components.path = "/lastfm-builtin-pro"
                 components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]

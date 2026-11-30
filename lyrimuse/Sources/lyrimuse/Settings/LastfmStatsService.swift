@@ -30,33 +30,36 @@ final class LastfmStatsService: ObservableObject {
         // 读和解在后台,并进来之后再读第一份 feed(通常比快照新,要盖在快照上面)。
         loadPersistedState()
         startFeedWatcher()
-        mirrorKeyRejectedSub = LastfmMirrorStatusWatcher.shared.$info
-            .map { ($0?.blocksReads == true, $0?.builtinKeyRejected == true) }
-            .removeDuplicates(by: ==)
-            .sink { [weak self] rejected, builtin in
-                Task { @MainActor in
-                    self?.mirrorKeyRejected = rejected
-                    self?.mirrorBuiltinKeyRejected = builtin
-                }
+        engineReadBlockSub = LastfmMirrorStatusWatcher.shared.$keyHealth.map { _ in () }
+            .merge(with: LastfmMirrorStatusWatcher.shared.$readsDebugOverride.map { _ in () })
+            .sink { [weak self] in
+                Task { @MainActor in self?.refreshEngineReadBlock() }
             }
     }
 
-    /// Last.fm 拒绝了 API Key(要求 key 的持有人订阅 Last.fm Pro):这边自己的请求撞上了,或者引擎的状态文件这么说
-    /// (引擎的读取和写入走同一把 key,桥接每轮都在读,通常比这边先撞上)。统计页、最近记录按它给出说明,不只是空着。
-    /// 判据见 `LastfmErrorClassifier`。
-    var keyRejected: Bool { keyRejectedByRequest || mirrorKeyRejected }
+    /// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro,scrobble 不受影响):这边自己的请求撞上了,或者引擎记的
+    /// 结论里能用的 key 都被拒(桥接每轮都在读,通常比这边先撞上)。统计页、最近记录按它给出说明,不只是空着。
+    /// 判据见 `LastfmErrorClassifier`、`LastfmKeyPolicy.readBlock`。写入那条线(状态文件)不看这里。
+    var keyRejected: Bool { keyRejectedByRequest || engineReadBlock.blocked }
     /// 这边最近一次请求被归成 key 被拒;下一次请求成功就复位。
     @Published private(set) var keyRejectedByRequest = false
-    @Published private(set) var mirrorKeyRejected = false
-    @Published private(set) var mirrorBuiltinKeyRejected = false
+    /// 引擎记的只读请求结论(lyrimuse-lastfm-keys.json),`debug/lastfm-reads` 盖着时用它。
+    @Published private(set) var engineReadBlock = LastfmKeyPolicy.ReadBlock.clear
     /// 这边最近一次被拒的请求用的是内置 key。
     @Published private(set) var requestRejectedKeyIsBuiltin = false
-    private var mirrorKeyRejectedSub: AnyCancellable?
+    private var engineReadBlockSub: AnyCancellable?
 
-    /// 被拒的是内置 key:引擎状态文件标的是内置那把,或这边被拒的那次请求用的就是内置 key(只读请求的 key 由
+    /// 被拒的是内置 key:引擎结论里只读请求只走内置 key 且它被拒,或这边被拒的那次请求用的就是内置 key(只读请求的 key 由
     /// `LastfmAppKeys.readKey` 挑,没填个人 key 或个人 key 被拒时就是内置的)。统计页、最近记录按它选内置 / 个人 key 那条说明。
     var builtinKeyRejected: Bool {
-        (mirrorKeyRejected && mirrorBuiltinKeyRejected) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)
+        (engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)
+    }
+
+    /// 按只读请求先用的那把个人 key(同 `credentials`)重算引擎结论。
+    private func refreshEngineReadBlock() {
+        let c = ConfigStore.shared
+        let block = LastfmMirrorStatusWatcher.shared.readBlock(ownKey: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
+        if block != engineReadBlock { engineReadBlock = block }
     }
 
     /// 一次应答归成 key 被拒时记下(连同用的是不是内置 key);这边的请求成功就撤掉。
@@ -150,7 +153,7 @@ final class LastfmStatsService: ObservableObject {
          "feedTotal": lastFeed.map { $0.total as Any } ?? NSNull(),
          "feedNowPlaying": lastFeed?.nowPlaying.map { $0.title as Any } ?? NSNull(),
          "recentRows": recent.count,
-         "keyRejected": ["byRequest": keyRejectedByRequest, "byEngine": mirrorKeyRejected, "builtin": builtinKeyRejected],
+         "keyRejected": ["byRequest": keyRejectedByRequest, "byEngine": engineReadBlock.blocked, "builtin": builtinKeyRejected],
          "familyIndex": familyIndexDebugState]
     }
 

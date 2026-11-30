@@ -3,10 +3,11 @@ import LyrimuseCore
 
 /// 读引擎落盘的 Last.fm 镜像状态文件(lyrimuse-lastfm-status.json)。
 ///
-/// 只有一种内容:凭据级致命错误,分两类(`reason`):授权失效(session key 被撤销,error 4/9)和 key 被拒
-/// (Last.fm 要求 key 的持有人订阅 Last.fm Pro,error 10/26、认不出的 403 等,见 `LastfmErrorClassifier`)。
-/// 引擎写入熔断时写这个文件(见 lyrimuse-engine/lastfm.go 的 writeLastfmMirrorStatus),读取路径撞上 key 被拒也写;
-/// 之后提交成功会把它删掉。App 侧读到它就把账号卡渲染成红标,文案按 `keyRejected` 分 —— 没有这条通道的话,scrobble 全停时界面照样一片绿
+/// 只报写入(scrobble、正在播放)这条线的凭据级致命错误,分两类(`reason`):授权失效(session key 被撤销,error 4/9)和 key 被拒
+/// (error 10/26、认不出的 403 等,见 `LastfmErrorClassifier`)。引擎写入熔断时写这个文件(见 lyrimuse-engine/lastfm.go 的
+/// writeLastfmMirrorStatus),之后提交成功会把它删掉。只读请求被拒不在这里:统计类接口要 key 的所有者订 Pro、scrobble 免 Pro,
+/// 那条线看 lyrimuse-lastfm-keys.json(`LastfmMirrorStatusWatcher.keyHealth`)。旧版引擎读取路径写的那份(`by` 是 `read`)不认。
+/// App 侧读到它就把账号卡渲染成红标,文案按 `keyRejected` 分 —— 没有这条通道的话,scrobble 全停时界面照样一片绿
 /// ("已连接"只看本地 session key 非空,信息页走只读 API 照常出数据),用户从任何
 /// 地方都发现不了。
 enum LastfmMirrorStatus {
@@ -20,6 +21,8 @@ enum LastfmMirrorStatus {
         var status: Int?
         /// 撞上的是哪把 key:`builtin` = 内置的,其余(含旧文件没有这个字段)= 用户自己的。
         var key: String?
+        /// 谁写的:`writer`;旧版引擎的读取路径写 `read`(不认)。
+        var by: String?
 
         /// key 被拒(要订阅 Last.fm Pro),不是授权失效。没有 `reason` 的旧文件按 error 码判。
         var keyRejected: Bool {
@@ -29,11 +32,11 @@ enum LastfmMirrorStatus {
         /// 被拒的是内置 key。
         var builtinKeyRejected: Bool { keyRejected && key == LastfmAppKeys.builtinSource }
 
-        /// 用户自己的 key 被拒、内置的能用:重新登录(用内置 key 换 session)就能继续写,只读请求已经换到内置的。
-        var ownKeyNeedsRelogin: Bool { keyRejected && !builtinKeyRejected && LastfmAppKeys.builtinUsable }
+        /// 写入用的个人 key 被拒、构建里有内置 key:重新登录(用内置 key 换 session)就能继续写。
+        var ownKeyNeedsRelogin: Bool { keyRejected && !builtinKeyRejected && LastfmAppKeys.builtin != nil }
 
-        /// 只读请求(统计、喜欢列表)也会被拒。自己的 key 被拒而内置的能用时不会:只读请求已经换过去了。
-        var blocksReads: Bool { keyRejected && !ownKeyNeedsRelogin }
+        /// 旧版引擎读取路径写的那份,这一版不认(引擎启动时也会撤掉)。
+        static let legacyReadTag = "read"
     }
 
     private static let url = LyrimusePaths.configFile("lyrimuse-lastfm-status.json")
@@ -55,7 +58,8 @@ enum LastfmMirrorStatus {
         }
         if mtime == cachedMTime { return cached }
         cachedMTime = mtime
-        cached = FileIO.decodeJSON(Info.self, from: url)
+        let decoded = FileIO.decodeJSON(Info.self, from: url)
+        cached = decoded?.by == Info.legacyReadTag ? nil : decoded
         return cached
     }
 
@@ -98,18 +102,22 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     /// 第一次后台读已经落下。
     @Published private(set) var loaded = false
 
-    /// 内置 key 现在能不能用,账号页按它给「登录 Last.fm」还是「暂未开通 Pro」。
+    /// 内置 key 能不能用来登录(auth.getToken / getSession,跟 scrobble 同在免 Pro 的那组方法里),账号页按它给「登录 Last.fm」
+    /// 还是「使用自己的 API Key」。不另外探:登录第一步就是 auth.getToken,点「登录」被拒时当场报错、记成 `rejected`,
+    /// `builtinLoginRecheck` 之后回到 `unknown` 再给登录按钮。只读接口被拒不算(那条线是 `keyHealth`)。见 12 章决策 110。
     enum BuiltinKeyState: Equatable { case absent, unknown, ok, rejected }
     @Published private(set) var builtinKeyState: BuiltinKeyState = LastfmAppKeys.builtin == nil ? .absent : .unknown
-    /// 引擎写的 lyrimuse-lastfm-keys.json 里内置 key 那一条(跟现在这把对得上的)。
-    private var engineBuiltinHealth: LastfmKeyHealth?
-    /// App 自己探测内置 key 的结论(`probeBuiltinKeyIfStale`)。
-    private var probedBuiltin: (rejected: Bool, at: Date)?
-    private var builtinProbeInFlight = false
+    /// 最近一次用内置 key 登录的结论(`noteBuiltinLogin`)。
+    private var builtinLogin: (rejected: Bool, at: Date)?
     /// `debug/lastfm-builtin` 盖上去的:true = 当作被拒,false = 当作能用,nil = 没盖。
     private var builtinDebugOverride: Bool?
-    /// 结论多久之后才再探一次。
-    static let builtinProbeInterval: TimeInterval = 600
+    /// 登录被拒的结论多久之后不再算数。
+    static let builtinLoginRecheck: TimeInterval = 600
+
+    /// 引擎写的 lyrimuse-lastfm-keys.json:每把 key 只读请求的结论。统计类功能处的「需要 Pro」说明、账号卡的 Pro 状态读它。
+    @Published private(set) var keyHealth: [String: LastfmKeyHealth] = [:]
+    /// `debug/lastfm-reads` 盖上去的只读请求结论;nil = 没盖。
+    @Published private(set) var readsDebugOverride: LastfmKeyPolicy.ReadBlock?
 
     /// 内置 key 所属账号开没开通 Last.fm Pro;nil = 还没问到(或这次构建没有内置 key)。账号卡副标题读它。
     @Published private(set) var builtinPro: Bool?
@@ -180,26 +188,21 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         guard read > readsApplied else { return }
         readsApplied = read
         if latest != fileInfo { fileInfo = latest }
-        let builtinHealth = LastfmAppKeys.builtin.flatMap { b in
-            keys[LastfmKeyPolicy.builtinRole].flatMap { $0.fp == LastfmKeyPolicy.fingerprint(b.key) ? $0 : nil }
+        if keys != keyHealth {
+            let wasRejected = engineBuiltinReadRejected
+            keyHealth = keys
+            // 内置 key 的只读请求从被拒恢复(多半是刚开通 Pro):下一次不管缓存先问一次 Pro 状态。
+            if wasRejected, !engineBuiltinReadRejected { builtinProForce = true }
         }
-        if builtinHealth != engineBuiltinHealth {
-            engineBuiltinHealth = builtinHealth
-            publishBuiltinKeyState()
-        }
+        publishBuiltinKeyState()
         publishInfo()
         if !loaded { loaded = true }
     }
 
-    /// 内置 key 的结论取最近的那一次:引擎的(它在用内置 key 时每次请求都记)或 App 自己探的。
-    private var latestBuiltinVerdict: (rejected: Bool, at: Date)? {
-        let engine = engineBuiltinHealth.map { (rejected: $0.rejected, at: Date(timeIntervalSince1970: TimeInterval($0.checked))) }
-        switch (engine, probedBuiltin) {
-        case let (e?, p?): return e.at >= p.at ? e : p
-        case let (e?, nil): return e
-        case let (nil, p?): return p
-        default: return nil
-        }
+    /// 引擎记的内置 key 只读请求被拒。
+    private var engineBuiltinReadRejected: Bool {
+        guard let b = LastfmAppKeys.builtin else { return false }
+        return LastfmKeyPolicy.readRejected(b.key, role: LastfmKeyPolicy.builtinRole, health: keyHealth)
     }
 
     private func publishBuiltinKeyState() {
@@ -208,13 +211,40 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
             state = .absent
         } else if let forced = builtinDebugOverride {
             state = forced ? .rejected : .ok
-        } else if let v = latestBuiltinVerdict {
+        } else if let v = builtinLogin, !v.rejected || Date().timeIntervalSince(v.at) < Self.builtinLoginRecheck {
             state = v.rejected ? .rejected : .ok
         } else {
             state = .unknown
         }
-        if builtinKeyState == .rejected, state == .ok { builtinProForce = true }
         if state != builtinKeyState { builtinKeyState = state }
+    }
+
+    /// 用内置 key 登录的结论:`LastfmConnectController` 在 auth.getToken / getSession 回来时调,被拒的是 key 才记 `rejected`。
+    func noteBuiltinLogin(rejected: Bool) {
+        builtinLogin = (rejected, Date())
+        publishBuiltinKeyState()
+    }
+
+    /// 只读请求此刻有没有能用的 key(`LastfmKeyPolicy.readBlock`),`debug/lastfm-reads` 盖着时用它。`ownKey` 是只读请求先用的
+    /// 个人 key(同 `LastfmStatsService` 挑 key 那一处)。
+    func readBlock(ownKey: String) -> LastfmKeyPolicy.ReadBlock {
+        readsDebugOverride ?? LastfmKeyPolicy.readBlock(own: ownKey, builtin: LastfmAppKeys.builtin?.key, health: keyHealth)
+    }
+
+    /// 内置 key / 个人 key 的只读请求被拒(账号卡当作未开通 Pro)。`debug/lastfm-reads` 盖着时按它说的那一把。
+    var builtinReadsRejected: Bool {
+        if let forced = readsDebugOverride { return forced.blocked && forced.builtin }
+        return engineBuiltinReadRejected
+    }
+
+    func ownReadsRejected(ownKey: String) -> Bool {
+        if let forced = readsDebugOverride { return forced.blocked && !forced.builtin }
+        return LastfmKeyPolicy.readRejected(ownKey, role: LastfmKeyPolicy.ownRole, health: keyHealth)
+    }
+
+    /// 本机验证用(`debug/lastfm-reads`):当作只读请求全被拒(`builtin` 说是哪一把)/ 都能用;nil = 撤掉、交还引擎的结论。
+    func setReadsDebugOverride(_ block: LastfmKeyPolicy.ReadBlock?) {
+        readsDebugOverride = block
     }
 
     /// 内置 key 的指纹;没有内置 key 时 nil。
@@ -232,8 +262,8 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         if shown != builtinPro { builtinPro = shown }
     }
 
-    /// 账号卡标着「内置 API Key」时调:Pro 结论没有、旧过 `LastfmAccountPro.ttl`、或内置 key 刚从被拒恢复,就问 Last.fm 一次
-    /// (`LastfmAppKeys.checkBuiltinPro`)。应答顺带当一次内置 key 的探测结论。见 12 章决策 104。
+    /// 账号卡标着「内置 API Key」时调:Pro 结论没有、旧过 `LastfmAccountPro.ttl`、或内置 key 的只读请求刚从被拒恢复,
+    /// 就问 Last.fm 一次(`LastfmAppKeys.checkBuiltinPro`)。被拒记成未开通 Pro。见 12 章决策 104、110。
     func refreshBuiltinProIfStale() {
         guard let fp = builtinFingerprint, builtinProDebugOverride == nil, !builtinProInFlight else { return }
         let account = LastfmAppKeys.builtinAccount
@@ -254,10 +284,15 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
                 if let data = try? JSONEncoder().encode(verdict) {
                     UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)
                 }
-                self.probedBuiltin = (false, now)
             case .rejected:
-                self.builtinProFailedAt = now
-                self.probedBuiltin = (true, now)
+                // user.getInfo 是统计类接口,被拒说明内置 key 所属账号没开通 Pro;记成未开通,不当成 key 不能登录。
+                self.builtinProForce = false
+                self.builtinProFailedAt = nil
+                let verdict = LastfmAccountPro.Verdict(pro: false, at: now.timeIntervalSince1970, fp: fp, account: account)
+                self.builtinProVerdict = verdict
+                if let data = try? JSONEncoder().encode(verdict) {
+                    UserDefaults.standard.set(data, forKey: Self.builtinProDefaultsKey)
+                }
             case nil:
                 self.builtinProFailedAt = now
             }
@@ -318,21 +353,6 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
 
     /// 什么时候问的 Pro 结论(Unix 秒);没有就 nil。`debug/state` 用。
     var builtinProCheckedAt: Double? { builtinProVerdict?.at }
-
-    /// 账号页开着时调:内置 key 的结论没有、或旧过 `builtinProbeInterval`,就问 Last.fm 一次。没登录的用户引擎不用内置 key,
-    /// 只有这里会去探;探测只在页面开着时发,不在后台按时跑。
-    func probeBuiltinKeyIfStale() {
-        guard LastfmAppKeys.builtin != nil, builtinDebugOverride == nil, !builtinProbeInFlight else { return }
-        if let v = latestBuiltinVerdict, Date().timeIntervalSince(v.at) < Self.builtinProbeInterval { return }
-        builtinProbeInFlight = true
-        Task { [weak self] in
-            let rejected = await LastfmAppKeys.probeBuiltin()
-            guard let self else { return }
-            self.builtinProbeInFlight = false
-            if let rejected { self.probedBuiltin = (rejected, Date()) }
-            self.publishBuiltinKeyState()
-        }
-    }
 
     /// 本机验证用(`debug/lastfm-builtin`):true = 内置 key 当作被拒,false = 当作能用,nil = 撤掉。
     func setBuiltinDebugOverride(rejected: Bool?) {
