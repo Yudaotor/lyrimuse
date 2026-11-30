@@ -125,6 +125,12 @@ func runRepeatedTagValuesTests() {
                  loose("陈奕迅", "阴天快乐", tags: LocalAudioFileTags(title: "", artist: eason, album: "", duration: 260))],
                 [false, false, false, false, false, false, false, false],
                 "多值标签 认文件: 歌手歌名收完不同、时长差太多、标签里正常的多歌手和本来一份的、没写歌名的,都不归这条认")
+    let cloudyNFD = cloudy.decomposedStringWithCanonicalMapping
+    let motley = "M\u{F6}tley Cr\u{FC}e;Motley Crue".decomposedStringWithCanonicalMapping
+    expectEqual([cloudyNFD.unicodeScalars.contains { $0.value == 0x300 }, loose("陈奕迅", cloudyNFD)], [true, true],
+                "多值标签 认文件: 网易云按分解形式(O 加 U+0300)报的乱码歌名照样还原、认得上")
+    expectEqual([joined(eason, cloudyNFD, rice), joined(motley, "x", "")], ["陈奕迅|阴天快乐|rice & shine", "\(motley)|x|"],
+                "多值标签: 分解形式的乱码照样收,分解形式的带重音西文照旧不当乱码")
     let seen = "/Users/x/Music/a.mp3", other = "/Users/x/Music/b.mp3"
     let plainTags = LocalAudioFileTags(title: "阴天快乐", artist: "陈奕迅", album: "", duration: 260)
     let otherTags = LocalAudioFileTags(title: "稻香", artist: "周杰伦", album: "魔杰座", duration: 223)
@@ -143,6 +149,8 @@ func runRepeatedTagValuesTests() {
                  open([other: otherTags, seen: sample], order: [other, seen], artist: "陈奕迅")],
                 ["\(collapsed) @ \(seen)", "\(collapsed) @ \(seen)"],
                 "多值标签 认文件: MyGo、网易云开着的文件里认出这一首,换成收过的标签身份")
+    expectEqual(open([other: otherTags, seen: sample], order: [other, seen], artist: "陈奕迅", title: cloudyNFD),
+                "\(collapsed) @ \(seen)", "多值标签 认文件: 网易云分解形式的歌名也在开着的文件里认出")
     let copy = "/Users/x/Downloads/a.mp3"
     let mygoCache = "/Users/x/Library/Caches/MyGo Music/songs/1.mp3"
     expectEqual([open([seen: sample, copy: sample], order: [seen, copy], artist: "陈奕迅"),

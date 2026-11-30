@@ -453,16 +453,18 @@ public enum PlayerTitleSplit {
     // MARK: 字符串
 
     /// 按 Latin-1 读出来的 GBK / Big5 字节还原成中文或日文。同一个文件的几个标签(歌手、歌名、专辑)一起判,传一组字段;
-    /// 本来就有 U+00FF 以上字符的字段不是这种乱码,原样留着、不参与判断。先排除带重音的西文(`readsAsLatinText`,几个字段连起来看);
+    /// 本来就有 U+00FF 以上字符的字段不是这种乱码,原样留着、不参与判断;按合成形式(NFC)看,分解形式报的(`O` 加 U+0300,网易云)
+    /// 跟合成形式同样认,见 02 章决策 319。先排除带重音的西文(`readsAsLatinText`,几个字段连起来看);
     /// 再把字节分别按 GBK、Big5 两两成对解(`decodedFields`):每个高位字节都得跟下一个字节配成那种编码的一个双字节字,解出来只能是
     /// 汉字、常见符号和假名(假名只认 GBK);GBK 至少一个汉字或两个连着的假名,Big5 至少一个汉字。两种都解得开时比常用字区占的
     /// 比例(`commonWeight`),一样多算 GBK。都不成立原样返回。取舍按本机歌词缓存里的歌手名、歌名回放定的,见 02 章决策 126。
     /// 纯函数,selftest 覆盖。
     static func repairingCJKMojibake(_ fields: [String]) -> [String] {
         let fieldBytes = fields.map { field -> [UInt8]? in
+            let scalars = field.precomposedStringWithCanonicalMapping.unicodeScalars
             var bytes: [UInt8] = []
-            bytes.reserveCapacity(field.unicodeScalars.count)
-            for scalar in field.unicodeScalars {
+            bytes.reserveCapacity(scalars.count)
+            for scalar in scalars {
                 guard scalar.value <= 0xFF else { return nil }
                 bytes.append(UInt8(scalar.value))
             }
