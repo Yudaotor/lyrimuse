@@ -835,7 +835,7 @@ Envoyés sur les canaux que vous configurez, autant que vous voulez : Bark, ntf
 
 ### Configuration au premier lancement
 
-À la première ouverture, Lyrimuse vous guide pour choisir vos lecteurs, associer un navigateur et choisir où s’affichent les paroles, et vérifie chaque autorisation nécessaire pour que vous puissiez régler sur-le-champ ce qui manque.
+À la première ouverture, Lyrimuse vous guide pour choisir vos lecteurs, associer un navigateur, choisir où s’affichent les paroles et choisir un style d’encoche, et vérifie chaque autorisation nécessaire pour que vous puissiez régler sur-le-champ ce qui manque.
 
 <a id="feature-language"></a>
 

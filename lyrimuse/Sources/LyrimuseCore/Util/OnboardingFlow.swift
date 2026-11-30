@@ -2,7 +2,7 @@ import Foundation
 
 /// 首启引导的步骤。`OnboardingView` 按它排页面。
 public enum OnboardingStep: Equatable, Hashable, Sendable {
-    case welcome, playerChoice, browserPairing, background, displayMode, done
+    case welcome, playerChoice, browserPairing, background, displayMode, notchStyle, done
 }
 
 /// 首启引导的流程判断:走哪几步、翻页怎么夹下标、哪一步锁「下一步」、收尾页列什么。
@@ -18,24 +18,30 @@ public enum OnboardingFlow {
     public struct Conditions: Equatable, Sendable {
         /// 选播放器那一步勾了 YouTube Music。
         public var wantsBrowserPairing: Bool
+        /// 灵动岛歌词开着(选择歌词显示方式那一步的开关,设置窗口、菜单栏面板也改得到)。
+        public var wantsNotchStyle: Bool
 
-        public init(wantsBrowserPairing: Bool) {
+        public init(wantsBrowserPairing: Bool, wantsNotchStyle: Bool = false) {
             self.wantsBrowserPairing = wantsBrowserPairing
+            self.wantsNotchStyle = wantsNotchStyle
         }
     }
 
     /// 固定出现的步数,也是 `steps` 的长度下限。
     public static let minimumStepCount = 5
 
-    /// 这一轮的步骤序列。唯一的条件步 `.browserPairing` 紧跟选播放器、只出现在它后面 ——
-    /// 能让序列变长变短的控件都在选播放器那一步,条件步排在它前面会让用户脚下的下标跟着变。
+    /// 这一轮的步骤序列。两个条件步各自紧跟决定它的那一步:`.browserPairing` 跟在选播放器后面,
+    /// `.notchStyle`(选择灵动岛样式)跟在选择歌词显示方式后面。条件步只能排在决定它的那一步之后:
+    /// 排在前面,用户在那一步拨开关时脚下的下标会跟着变。
     /// 自动化权限、完全磁盘访问不是单独的步骤,是 `.background`(「让它跑起来」)页里按需出现的
     /// 小节:完全磁盘访问的状态由引擎发布,授权完还要重启它,所以放在装歌词引擎的同一页、
     /// 排在它下面。
     public static func steps(_ conditions: Conditions) -> [OnboardingStep] {
         var list: [OnboardingStep] = [.welcome, .playerChoice]
         if conditions.wantsBrowserPairing { list.append(.browserPairing) }
-        list.append(contentsOf: [.background, .displayMode, .done])
+        list.append(contentsOf: [.background, .displayMode])
+        if conditions.wantsNotchStyle { list.append(.notchStyle) }
+        list.append(.done)
         return list
     }
 

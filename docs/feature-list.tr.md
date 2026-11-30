@@ -835,7 +835,7 @@ Ayarladığınız kanallara gönderilir, istediğiniz kadar kanal olabilir: Bark
 
 ### İlk açılış kurulumu
 
-Lyrimuse’u ilk açtığınızda çalarları seçme, tarayıcı eşleme ve şarkı sözlerinin nerede görüneceğini seçme adımlarında size yol gösterir; gereken her izni denetler, böylece eksik olanı hemen düzeltebilirsiniz.
+Lyrimuse’u ilk açtığınızda çalarları seçme, tarayıcı eşleme, şarkı sözlerinin nerede görüneceğini ve çentik stilini seçme adımlarında size yol gösterir; gereken her izni denetler, böylece eksik olanı hemen düzeltebilirsiniz.
 
 <a id="feature-language"></a>
 

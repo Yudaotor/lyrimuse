@@ -319,7 +319,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 给这一条开一次「用外部编辑器改歌词」,跟歌词管理「⋯」那一项走同一条路,只是不启动编辑器(`debug/external-edit?key=<写法键>`):
         /// 工作副本照常写好、每秒盯着,验证脚本改那个文件当作编辑器存盘。
         case externalEdit(key: String)
-        /// 首启引导翻到这一步,跟翻页走同一条路(`debug/onboarding-step?step=welcome|players|browser|background|display|done`)。
+        /// 首启引导翻到这一步,跟翻页走同一条路(`debug/onboarding-step?step=welcome|players|browser|background|display|notch-style|done`)。
         /// 引导窗口要先开着(`onboarding?background=1`)。
         case onboardingStep(OnboardingStep)
         /// 悬浮歌词、灵动岛、菜单栏的彩虹开关,跟设置页走同一个设置(`debug/rainbow?overlay=0|1&notch=0|1&menubar=0|1`,
@@ -2014,7 +2014,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     /// `debug/onboarding-step` 的步骤名。
     static let onboardingStepNames: [String: OnboardingStep] = [
         "welcome": .welcome, "players": .playerChoice, "browser": .browserPairing,
-        "background": .background, "display": .displayMode, "done": .done,
+        "background": .background, "display": .displayMode, "notch-style": .notchStyle, "done": .done,
     ]
 
     static func parseBool(_ raw: String) -> Bool? {

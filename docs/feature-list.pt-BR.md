@@ -835,7 +835,7 @@ Enviados para os canais que você configurar, quantos quiser: Bark, ntfy, Server
 
 ### Configuração na primeira abertura
 
-Na primeira vez que você abre o Lyrimuse, ele guia você na escolha dos players, no pareamento de um navegador e na escolha de onde a letra aparece, e verifica cada permissão necessária para você resolver o que faltar na hora.
+Na primeira vez que você abre o Lyrimuse, ele guia você na escolha dos players, no pareamento de um navegador, na escolha de onde a letra aparece e de um estilo para o notch, e verifica cada permissão necessária para você resolver o que faltar na hora.
 
 <a id="feature-language"></a>
 

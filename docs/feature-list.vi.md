@@ -835,7 +835,7 @@ Gửi tới các kênh bạn thiết lập, bao nhiêu kênh cũng được: Bar
 
 ### Thiết lập khi mở lần đầu
 
-Lần đầu bạn mở Lyrimuse, ứng dụng hướng dẫn bạn chọn trình phát, ghép đôi trình duyệt và chọn nơi hiển thị lời, đồng thời kiểm tra từng quyền cần thiết để bạn bổ sung ngay những gì còn thiếu.
+Lần đầu bạn mở Lyrimuse, ứng dụng hướng dẫn bạn chọn trình phát, ghép đôi trình duyệt, chọn nơi hiển thị lời và kiểu Notch, đồng thời kiểm tra từng quyền cần thiết để bạn bổ sung ngay những gì còn thiếu.
 
 <a id="feature-language"></a>
 

@@ -314,6 +314,21 @@ func runNotchPresetTests() {
         expectEqual(NotchStylePreset.restorableSnapshot(custom, current: preset("builtin-full"), known: known + [saved], rules: rules) == nil,
                     true, "自定义: 存成我的预设之后不再出")
         expectEqual(NotchStylePreset.firstMatch(for: custom, in: known + [saved], rules: rules)?.name, "我的", "自定义: 存下之后认成我的预设")
+
+        // 首启引导「选择灵动岛样式」那一步的「之前的自定义」卡:当前对不上任何一套时就是当前设置,否则是可恢复的那份。
+        func card(_ snapshot: NotchStylePreset?, _ current: NotchStylePreset, _ list: [NotchStylePreset] = known)
+            -> NotchStylePreset.PreviousCustomCard? {
+            NotchStylePreset.previousCustomCard(snapshot: snapshot, current: current, known: list, rules: rules)
+        }
+        expectEqual(card(nil, preset("builtin-default")) == nil, true, "引导卡: 全新安装(出厂即默认、没有草稿)不出")
+        expectEqual(card(nil, preset("builtin-flush")) == nil, true, "引导卡: 当前是某一套、没有草稿时不出")
+        expectEqual(card(nil, custom).map { [$0.isCurrent, $0.preset.rightEar == "elapsed"] }, [true, true],
+                    "引导卡: 当前对不上任何一套时出,画当前设置、算选中")
+        expectEqual(card(custom, preset("builtin-full")).map { [$0.isCurrent, $0.preset.rightEar == "elapsed"] }, [false, true],
+                    "引导卡: 套了某一套之后出,画记下的那份、不算选中")
+        expectEqual(card(custom, custom)?.isCurrent, true, "引导卡: 当前就是那份没存过的时只出一张、算选中")
+        expectEqual(card(preset("builtin-flush"), preset("builtin-full")) == nil, true, "引导卡: 草稿跟某一套一样时不出")
+        expectEqual(card(custom, preset("builtin-full"), known + [saved]) == nil, true, "引导卡: 草稿存成我的预设之后不出")
     }
 
     // ---- 「之前的自定义」连宽度一起恢复 ----
@@ -701,6 +716,16 @@ func runNotchPresetTests() {
     expectEqual(sourceCount(rows, ".applyKeepingUnsaved(to: settings)") == 2
                 && sourceHas(panel, "presets.first(where: { $0.id == id })?.applyKeepingUnsaved(to: settings)")
                 && sourceHas(debug, "preset.applyKeepingUnsaved(to: settings)"), true, "套用: 内置、我的预设、面板、深链都先留存手调设置")
+    // 首启引导「选择灵动岛样式」:点卡同样走 applyKeepingUnsaved,「之前的自定义」走带宽度的恢复(14 章决策 267)。
+    let onboarding = app("OnboardingView.swift")
+    let notchStep = sourceBody("private var notchStyleStep: some View {", in: onboarding)
+    expectEqual([sourceHas(notchStep, "ForEach(NotchStylePreset.builtInPresets) { preset in"),
+                 sourceHas(notchStep, "preset.applyKeepingUnsaved(to: settings)"),
+                 sourceHas(notchStep, "let previous = UnsavedNotchPresetSnapshot.onboardingCard(settings)"),
+                 sourceHas(notchStep, "if !previous.isCurrent { UnsavedNotchPresetSnapshot.restore(settings) }"),
+                 !onboarding.contains(".apply(to: settings)") && !onboarding.contains("snapshot.apply("),
+                 sourceHas(presetApp, "NotchStylePreset.previousCustomCard(snapshot: load(), current: NotchStylePreset.current(s), known: NotchStylePreset.known(s),")],
+                Array(repeating: true, count: 6), "引导: 点卡走 applyKeepingUnsaved,之前的自定义按同一份草稿判出没、走带宽度的恢复")
     expectEqual(sourceHas(rows, "restore: { _ in UnsavedNotchPresetSnapshot.restore(settings) }")
                 && sourceHas(debug, "} else if restore, UnsavedNotchPresetSnapshot.restorable(settings) != nil {\n UnsavedNotchPresetSnapshot.restore(settings)")
                 && !rows.contains("snapshot.apply(to: settings)") && !debug.contains("snapshot.apply(to: settings)"), true,

@@ -461,6 +461,7 @@
 "之前手动选定的 %@ 首歌曲，歌词已被自动更新，不再是当初选定的版本，因此未锁定#one" = "The %@ song you picked earlier has since been updated automatically — it is no longer the version you chose, so it was not locked";
 "之前的自动决策" = "Earlier Automatic Decision";
 "之前的自定义" = "Previous Custom";
+"之后可随时在设置中更改" = "You can change this in Settings any time";
 "之后的自动搜索或评分变化仍可能替换这份歌词" = "Later automatic searches or score changes may still replace these lyrics";
 "乌克兰国家体系（联合国推荐），如 Привіт → Pryvit" = "Ukrainian national system (UN-recommended), e.g. Привіт → Pryvit";
 "乌克兰语" = "Ukrainian";
@@ -3187,6 +3188,7 @@
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Choose a lyrics file. You can also select its translation and romanization files with the same name";
 "选择歌词显示方式" = "Choose Where Lyrics Appear";
 "选择歌词来源脚本" = "Choose a lyrics source script";
+"选择灵动岛样式" = "Choose a Notch Style";
 "选择用于播放此网站的浏览器" = "Pick the browser you use for this site";
 "选择要分享的句子" = "Pick the lines to share";
 "选择要监视的歌词文件夹" = "Choose the lyrics folder to watch";

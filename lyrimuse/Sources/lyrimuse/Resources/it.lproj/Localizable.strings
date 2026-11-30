@@ -461,6 +461,7 @@
 "之前手动选定的 %@ 首歌曲，歌词已被自动更新，不再是当初选定的版本，因此未锁定#one" = "%@ brano scelto in precedenza è stato poi aggiornato automaticamente: non è più la versione scelta, quindi non è stato bloccato";
 "之前的自动决策" = "Decisione automatica precedente";
 "之前的自定义" = "Personalizzazione precedente";
+"之后可随时在设置中更改" = "Puoi cambiarlo quando vuoi in Impostazioni";
 "之后的自动搜索或评分变化仍可能替换这份歌词" = "Ricerche automatiche o variazioni di punteggio successive possono ancora sostituire questo testo";
 "乌克兰国家体系（联合国推荐），如 Привіт → Pryvit" = "Sistema nazionale ucraino (raccomandato dall’ONU), ad es. Привіт → Pryvit";
 "乌克兰语" = "Ucraino";
@@ -3187,6 +3188,7 @@
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Scegli un file del testo. Puoi selezionare anche i file di traduzione e pronuncia con lo stesso nome";
 "选择歌词显示方式" = "Scegli dove mostrare il testo";
 "选择歌词来源脚本" = "Scegli uno script per la fonte dei testi";
+"选择灵动岛样式" = "Scegli uno stile per il notch";
 "选择用于播放此网站的浏览器" = "Scegli il browser che usi per questo sito";
 "选择要分享的句子" = "Scegli le righe da condividere";
 "选择要监视的歌词文件夹" = "Scegli la cartella dei testi da monitorare";

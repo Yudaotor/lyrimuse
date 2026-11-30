@@ -129,6 +129,48 @@ private func checkOnboardingFlow() {
         expectEqual(F.steps(.init(wantsBrowserPairing: true)), allSteps,
                     "引导步骤: 勾了 YouTube Music 时配对浏览器紧跟选播放器,共六步")
         expectEqual(Set(allSteps).count, allSteps.count, "引导步骤: 没有重复的步骤")
+
+        expectEqual(F.steps(.init(wantsBrowserPairing: false, wantsNotchStyle: true)),
+                    [.welcome, .playerChoice, .background, .displayMode, .notchStyle, .done],
+                    "引导步骤: 开着灵动岛时选择灵动岛样式紧跟选择歌词显示方式,共六步")
+        let everything = F.steps(.init(wantsBrowserPairing: true, wantsNotchStyle: true))
+        expectEqual(everything, [.welcome, .playerChoice, .browserPairing, .background, .displayMode, .notchStyle, .done],
+                    "引导步骤: 两个条件步都在时共七步,各自跟在决定它的那一步后面")
+        expectEqual(Set(everything).count, everything.count, "引导步骤: 七步里没有重复的步骤")
+        expectEqual([false, true].map { F.steps(.init(wantsBrowserPairing: $0)).contains(.notchStyle) }, [false, false],
+                    "引导步骤: 没开灵动岛时(条件默认值)没有选择灵动岛样式那一步")
+        // 拨灵动岛开关的那一页是选择歌词显示方式:这一步出没只改它后面的序列,那一页自己的下标不动。
+        var movedUnderfoot: [String] = []
+        for browser in [false, true] {
+            let off = F.steps(.init(wantsBrowserPairing: browser, wantsNotchStyle: false))
+            let on = F.steps(.init(wantsBrowserPairing: browser, wantsNotchStyle: true))
+            let displayAt = off.firstIndex(of: .displayMode)
+            if displayAt == nil || on.firstIndex(of: .displayMode) != displayAt || on.count != off.count + 1
+                || on.firstIndex(of: .notchStyle) != displayAt.map({ $0 + 1 }) {
+                movedUnderfoot.append("browser=\(browser)")
+            }
+        }
+        expectEqual(movedUnderfoot, [], "引导步骤: 拨灵动岛开关时只多出 / 少掉紧跟在显示方式后面那一步,显示方式那一页下标不变")
+    }
+
+    // ---- 「选择灵动岛样式」那一步的新文案:每种界面语言都有译文(对照「选择歌词显示方式」那一句的语言集合) ----
+    do {
+        let catalog = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Localization/Localizable.xcstrings")
+        let root = (try? Data(contentsOf: catalog)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let strings = root?["strings"] as? [String: Any] ?? [:]
+        func languages(_ key: String) -> Set<String> {
+            let localizations = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+            return Set(localizations.compactMap { language, entry in
+                let value = ((entry as? [String: Any])?["stringUnit"] as? [String: Any])?["value"] as? String
+                return value?.isEmpty == false ? language : nil
+            })
+        }
+        let reference = languages("选择歌词显示方式").subtracting(["zh-Hans"])
+        expectEqual(reference.count >= 15, true, "引导新文案: 读到了对照那一句的各语言译文(\(reference.count) 种)")
+        for key in ["选择灵动岛样式", "之后可随时在设置中更改"] {
+            expectEqual(reference.subtracting(languages(key)).sorted(), [], "引导新文案: 「\(key)」每种界面语言都有译文")
+        }
     }
 
     // ---- 翻页与防越界 ----
@@ -170,6 +212,21 @@ private func checkOnboardingFlow() {
         expectEqual(F.canJump(toDot: 3, furthest: 3), true, "引导进度点: 最远那一点能点")
         expectEqual(F.canJump(toDot: 4, furthest: 3), false, "引导进度点: 没走到的点不能点(会绕过歌词引擎那道锁)")
         expectEqual(F.canJump(toDot: -1, furthest: 3), false, "引导进度点: 负下标不能点")
+
+        // 停在选择灵动岛样式那一步时关掉灵动岛(设置窗口、菜单栏面板能同时开着改):序列短一截。
+        let withNotch = F.steps(.init(wantsBrowserPairing: true, wantsNotchStyle: true))
+        let withoutNotch = F.steps(.init(wantsBrowserPairing: true, wantsNotchStyle: false))
+        let atNotch = withNotch.firstIndex(of: .notchStyle) ?? -1
+        expectEqual(F.step(at: atNotch, in: withNotch), .notchStyle, "引导翻页: 开着灵动岛时能停在选择灵动岛样式")
+        expectEqual(F.step(at: atNotch, in: withoutNotch), .done, "引导翻页: 停在选择灵动岛样式时关掉灵动岛,取到的是收尾页(不越界)")
+        let notchGone = F.clamped(.init(step: atNotch, furthest: withNotch.count - 1), stepCount: withoutNotch.count)
+        expectEqual(notchGone, F.Position(step: withoutNotch.count - 1, furthest: withoutNotch.count - 1),
+                    "引导翻页: 走到过收尾页后关掉灵动岛,两个存储值都拉回新的最后一步")
+        let pagedOn = F.navigate(to: notchGone.step + 1, from: notchGone, stepCount: withoutNotch.count)
+        expectEqual(pagedOn, F.Position(step: withoutNotch.count - 1, furthest: withoutNotch.count - 1),
+                    "引导翻页: 关掉灵动岛后再按下一步夹在最后一步,不越界")
+        expectEqual(F.step(at: pagedOn.step, in: withoutNotch), .done, "引导翻页: 关掉灵动岛后再翻页取到的仍是收尾页")
+        expectEqual(F.index(of: .notchStyle, in: withoutNotch), nil, "引导「去处理」: 没开灵动岛时跳不到选择灵动岛样式")
 
         expectEqual(F.index(of: .browserPairing, in: allSteps), 2, "引导「去处理」: 在序列里就跳到它")
         expectEqual(F.index(of: .browserPairing, in: F.steps(.init(wantsBrowserPairing: false))), nil,

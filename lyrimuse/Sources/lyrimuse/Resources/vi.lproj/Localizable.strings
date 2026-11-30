@@ -430,6 +430,7 @@
 "之前手动选定的 %@ 首歌曲，歌词已被自动更新，不再是当初选定的版本，因此未锁定" = "%@ bài chọn thủ công trước đó đã được tự động cập nhật lời, không còn là phiên bản đã chọn ban đầu nên không khóa";
 "之前的自动决策" = "Quyết định tự động trước đó";
 "之前的自定义" = "Tùy chỉnh trước đó";
+"之后可随时在设置中更改" = "Bạn có thể thay đổi trong Cài đặt bất kỳ lúc nào";
 "之后的自动搜索或评分变化仍可能替换这份歌词" = "Lần tìm tự động hoặc thay đổi điểm sau này vẫn có thể thay lời này";
 "乌克兰国家体系（联合国推荐），如 Привіт → Pryvit" = "Hệ thống quốc gia Ukraina (Liên Hợp Quốc khuyến nghị), ví dụ Привіт → Pryvit";
 "乌克兰语" = "Tiếng Ukraina";
@@ -3084,6 +3085,7 @@
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Chọn tệp lời, có thể chọn cùng lúc tệp bản dịch và phát âm cùng tên";
 "选择歌词显示方式" = "Chọn nơi hiện lời";
 "选择歌词来源脚本" = "Chọn tập lệnh nguồn lời bài hát";
+"选择灵动岛样式" = "Chọn kiểu Notch";
 "选择用于播放此网站的浏览器" = "Chọn trình duyệt bạn dùng để phát trang web này";
 "选择要分享的句子" = "Chọn dòng để chia sẻ";
 "选择要监视的歌词文件夹" = "Chọn thư mục lời để theo dõi";

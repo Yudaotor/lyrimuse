@@ -17,23 +17,31 @@ enum NotchPresetGalleryMetrics {
 /// 一张预设卡的示意缩略图:一小段屏幕顶边(菜单栏 + 刘海 + 壁纸),上面挂着按这套的值画的灵动岛平时那一态 ——
 /// 背景按风格上色、两耳按模块画小图标或短条、歌词画成一两根圆角条,宽窄按 `NotchStylePreset.thumbnailCardWidth`。
 /// 只读预设值、不读正在放的歌。
+///
+/// `scale` 是画大一号时的倍数:线宽、字号、圆角和各块尺寸都按它乘了再画,放大的卡里音浪符号不发虚(别在外面套
+/// `scaleEffect`)。`showsNotch` 关掉时不画刘海那块黑、两耳之间不留空当(没有真刘海的屏幕上灵动岛就是这样)。见 05 章决策 193。
 struct NotchPresetThumbnail: View {
     let preset: NotchStylePreset
+    var scale: CGFloat = 1
+    var showsNotch = true
 
     private static let accent = Color(red: 1.0, green: 0.62, blue: 0.48)
     private static let menuBarHeight: CGFloat = 11
     private static let notchWidth: CGFloat = 30
+
+    /// 按 1 倍时的尺寸乘上 `scale`。
+    private func u(_ value: CGFloat) -> CGFloat { value * scale }
 
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width
             let location = preset.lyricsLocation(NotchStylePreset.earRules)
             let cardWidth = CGFloat(preset.thumbnailCardWidth(
-                tileWidth: Double(width), minCard: Double(Self.notchWidth + 32),
-                factorySteady: AppSettings.defaultNotchContentWidth, factoryExpanded: AppSettings.defaultNotchExpandedContentWidth))
+                tileWidth: Double(width / scale), minCard: Double(Self.notchWidth + 32),
+                factorySteady: AppSettings.defaultNotchContentWidth, factoryExpanded: AppSettings.defaultNotchExpandedContentWidth)) * scale
             ZStack(alignment: .top) {
                 backdrop
-                Rectangle().fill(Color.white.opacity(0.55)).frame(height: Self.menuBarHeight)
+                Rectangle().fill(Color.white.opacity(0.55)).frame(height: u(Self.menuBarHeight))
                     .frame(maxHeight: .infinity, alignment: .top)
                 card(width: cardWidth, location: location)
             }
@@ -45,25 +53,28 @@ struct NotchPresetThumbnail: View {
                        startPoint: .top, endPoint: .bottom)
     }
 
-    private var rowHeight: CGFloat { preset.secondaryLine == .off ? 12 : 18 }
+    private var rowHeight: CGFloat { u(preset.secondaryLine == .off ? 12 : 18) }
 
     private func card(width: CGFloat, location: NotchLyricsLocation) -> some View {
         let below = location == .lyricRow
-        let height = Self.menuBarHeight + (below ? rowHeight : 0) + (preset.showsProgressLine && preset.progressLineStyle == .bottom && !below ? 3 : 0)
-        let radius: CGFloat = preset.cornerRadius == NotchOutline.notchRadiusSetting ? 3 : 6
+        let height = u(Self.menuBarHeight) + (below ? rowHeight : 0)
+            + (preset.showsProgressLine && preset.progressLineStyle == .bottom && !below ? u(3) : 0)
+        let radius = u(preset.cornerRadius == NotchOutline.notchRadiusSetting ? 3 : 6)
         let shape = UnevenRoundedRectangle(bottomLeadingRadius: radius, bottomTrailingRadius: radius, style: .continuous)
         return ZStack(alignment: .top) {
             shape.fill(cardFill)
             if preset.cardStyle == "frostedGlass" { shape.fill(.ultraThinMaterial).opacity(0.6) }
             VStack(spacing: 0) {
                 topRow(width: width, location: location)
-                    .frame(height: Self.menuBarHeight)
+                    .frame(height: u(Self.menuBarHeight))
                 if below { lyricRow.frame(height: rowHeight) }
             }
-            .padding(.horizontal, 5)
+            .padding(.horizontal, u(5))
             if preset.showsProgressLine { progressLine(width: width, height: height) }
-            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Color.black)
-                .frame(width: Self.notchWidth, height: Self.menuBarHeight)
+            if showsNotch {
+                RoundedRectangle(cornerRadius: u(2.5), style: .continuous).fill(Color.black)
+                    .frame(width: u(Self.notchWidth), height: u(Self.menuBarHeight))
+            }
         }
         .frame(width: width, height: height)
         .clipShape(shape)
@@ -83,10 +94,10 @@ struct NotchPresetThumbnail: View {
 
     /// 刘海两侧:左耳、右耳,歌词放「中间」时一根条从刘海左边接到右边。
     private func topRow(width: CGFloat, location: NotchLyricsLocation) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: u(3)) {
             ear(preset.leftEar, side: "left")
             if location == .topRow { lyricBar(fill: 0.5).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
-            Color.clear.frame(width: Self.notchWidth - 4)
+            Color.clear.frame(width: showsNotch ? u(Self.notchWidth - 4) : 0)
             if location == .topRow { lyricBar(fill: 0).frame(maxWidth: .infinity) } else { Spacer(minLength: 0) }
             ear(preset.rightEar, side: "right")
         }
@@ -95,10 +106,10 @@ struct NotchPresetThumbnail: View {
     @ViewBuilder
     private func ear(_ module: String, side: String) -> some View {
         let wave = preset.showsEqualizer && preset.equalizerEar == side && module != "controls"
-        HStack(spacing: 2) {
+        HStack(spacing: u(2)) {
             if wave, side == "right" { moduleGlyph(module) }
             if wave {
-                Image(systemName: "waveform").font(.system(size: 6, weight: .bold)).foregroundStyle(Self.accent)
+                Image(systemName: "waveform").font(.system(size: u(6), weight: .bold)).foregroundStyle(Self.accent)
             }
             if !wave || side == "left" { moduleGlyph(module) }
         }
@@ -110,17 +121,17 @@ struct NotchPresetThumbnail: View {
         case "none":
             EmptyView()
         case "artwork":
-            RoundedRectangle(cornerRadius: 1.5).fill(LinearGradient(
+            RoundedRectangle(cornerRadius: u(1.5)).fill(LinearGradient(
                 colors: ThemeSwatch.coverHintColors.map { Color(nsColor: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 7, height: 7)
+                .frame(width: u(7), height: u(7))
         case "controls":
-            Image(systemName: "playpause.fill").font(.system(size: 6)).foregroundStyle(.white.opacity(0.9))
+            Image(systemName: "playpause.fill").font(.system(size: u(6))).foregroundStyle(.white.opacity(0.9))
         case "lyrics", "currentLine", "nextLine":
-            Capsule().fill(Self.accent.opacity(0.9)).frame(width: 12, height: 2.5)
+            Capsule().fill(Self.accent.opacity(0.9)).frame(width: u(12), height: u(2.5))
         case "title":
-            Capsule().fill(Color.white.opacity(0.9)).frame(width: 11, height: 2.5)
+            Capsule().fill(Color.white.opacity(0.9)).frame(width: u(11), height: u(2.5))
         default:
-            Capsule().fill(Color.white.opacity(0.55)).frame(width: 8, height: 2.5)
+            Capsule().fill(Color.white.opacity(0.55)).frame(width: u(8), height: u(2.5))
         }
     }
 
@@ -128,12 +139,12 @@ struct NotchPresetThumbnail: View {
     private var lyricRow: some View {
         let alignment: HorizontalAlignment = preset.lyricsAlignment == "center" ? .center
             : preset.lyricsAlignment == "trailing" ? .trailing : .leading
-        return HStack(spacing: 3) {
+        return HStack(spacing: u(3)) {
             if preset.lyricRowShowsArtwork, preset.lyricRowArtworkPosition == "left" { rowArtwork }
-            VStack(alignment: alignment, spacing: 2.5) {
-                lyricBar(fill: preset.lyricsKaraoke ? 0.55 : 1).frame(width: 30)
+            VStack(alignment: alignment, spacing: u(2.5)) {
+                lyricBar(fill: preset.lyricsKaraoke ? 0.55 : 1).frame(width: u(30))
                 if preset.secondaryLine != .off {
-                    Capsule().fill(Color.white.opacity(0.35)).frame(width: 22, height: 2)
+                    Capsule().fill(Color.white.opacity(0.35)).frame(width: u(22), height: u(2))
                 }
             }
             .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
@@ -142,9 +153,9 @@ struct NotchPresetThumbnail: View {
     }
 
     private var rowArtwork: some View {
-        RoundedRectangle(cornerRadius: 1.5).fill(LinearGradient(
+        RoundedRectangle(cornerRadius: u(1.5)).fill(LinearGradient(
             colors: ThemeSwatch.coverHintColors.map { Color(nsColor: $0) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-            .frame(width: 9, height: 9)
+            .frame(width: u(9), height: u(9))
     }
 
     /// 一根歌词条:前 `fill` 染强调色(已唱),其余白色。
@@ -155,19 +166,19 @@ struct NotchPresetThumbnail: View {
                 Capsule().fill(Self.accent).frame(width: geo.size.width * fill)
             }
         }
-        .frame(height: 3)
+        .frame(height: u(3))
     }
 
     @ViewBuilder
     private func progressLine(width: CGFloat, height: CGFloat) -> some View {
         if preset.progressLineStyle == .bottom {
-            Rectangle().fill(Self.accent).frame(width: width * 0.4, height: 1.2)
+            Rectangle().fill(Self.accent).frame(width: width * 0.4, height: u(1.2))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         } else {
             HStack {
-                Rectangle().fill(Self.accent).frame(width: 1.2, height: height * 0.6)
+                Rectangle().fill(Self.accent).frame(width: u(1.2), height: height * 0.6)
                 Spacer()
-                Rectangle().fill(Self.accent).frame(width: 1.2, height: height * 0.6)
+                Rectangle().fill(Self.accent).frame(width: u(1.2), height: height * 0.6)
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }

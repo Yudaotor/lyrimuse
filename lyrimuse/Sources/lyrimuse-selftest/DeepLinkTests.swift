@@ -871,8 +871,9 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/settings-visibility?state=on") == nil
                     && link("lyrimuse://debug/settings-visibility") == nil, true, "debug: 设置窗口可见性认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/onboarding-step?step=done"), link("lyrimuse://debug/onboarding-step?step=Background"),
-                     link("lyrimuse://debug/onboarding-step?step=players")],
-                    [.debug(.onboardingStep(.done)), .debug(.onboardingStep(.background)), .debug(.onboardingStep(.playerChoice))],
+                     link("lyrimuse://debug/onboarding-step?step=players"), link("lyrimuse://debug/onboarding-step?step=notch-style")],
+                    [.debug(.onboardingStep(.done)), .debug(.onboardingStep(.background)), .debug(.onboardingStep(.playerChoice)),
+                     .debug(.onboardingStep(.notchStyle))],
                     "debug: 引导翻到某一步")
         expectEqual(link("lyrimuse://debug/onboarding-step?step=finish") == nil
                     && link("lyrimuse://debug/onboarding-step") == nil, true, "debug: 引导步骤认不出的、没带都不认")
@@ -1401,7 +1402,8 @@ func runDeepLinkTests() {
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),
             .debug(.lastfmWizard(editingKeys: false)), .debug(.lastfmWizard(editingKeys: true)), .debug(.lastfmWizardClose),
             .debug(.onboardingStep(.welcome)), .debug(.onboardingStep(.playerChoice)), .debug(.onboardingStep(.browserPairing)),
-            .debug(.onboardingStep(.background)), .debug(.onboardingStep(.displayMode)), .debug(.onboardingStep(.done)),
+            .debug(.onboardingStep(.background)), .debug(.onboardingStep(.displayMode)), .debug(.onboardingStep(.notchStyle)),
+            .debug(.onboardingStep(.done)),
             .debug(.managerInstrumental(key: "歌手|歌 & 名|专辑", on: true)), .debug(.managerInstrumental(key: "a|b|", on: false)),
             .debug(.externalEdit(key: "歌手|歌 & 名|专辑")),
             .debug(.managerList(op: "search:歌 & 名")), .debug(.managerList(op: "key:down")),

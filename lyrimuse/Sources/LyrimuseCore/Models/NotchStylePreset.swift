@@ -260,6 +260,24 @@ extension NotchStylePreset {
               firstMatch(for: snapshot, in: known, rules: rules) == nil else { return nil }
         return snapshot
     }
+
+    /// 首启引导「选择灵动岛样式」那一步的「之前的自定义」卡。
+    public struct PreviousCustomCard: Equatable, Sendable {
+        public let preset: NotchStylePreset
+        /// 这张卡就是当前设置(描选中框,点了不用做什么)。
+        public let isCurrent: Bool
+    }
+
+    /// 那张卡要不要出、画哪一套:当前设置跟哪一套都对不上时就是当前设置;否则是可恢复的那份(`restorableSnapshot`);
+    /// 都没有不出。全新安装(出厂即「默认」、没有草稿)不出。
+    public static func previousCustomCard(snapshot: NotchStylePreset?, current: NotchStylePreset,
+                                          known: [NotchStylePreset], rules: EarRules) -> PreviousCustomCard? {
+        if firstMatch(for: current, in: known, rules: rules) == nil {
+            return PreviousCustomCard(preset: current, isCurrent: true)
+        }
+        return restorableSnapshot(snapshot, current: current, known: known, rules: rules)
+            .map { PreviousCustomCard(preset: $0, isCurrent: false) }
+    }
 }
 
 // MARK: - 套用时的宽度

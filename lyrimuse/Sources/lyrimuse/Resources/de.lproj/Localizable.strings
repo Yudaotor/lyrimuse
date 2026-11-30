@@ -461,6 +461,7 @@
 "之前手动选定的 %@ 首歌曲，歌词已被自动更新，不再是当初选定的版本，因此未锁定#one" = "Der %@ früher gewählte Titel wurde inzwischen automatisch aktualisiert – es ist nicht mehr die gewählte Version, daher nicht gesperrt";
 "之前的自动决策" = "Frühere automatische Entscheidung";
 "之前的自定义" = "Vorherige Anpassung";
+"之后可随时在设置中更改" = "Du kannst das jederzeit in den Einstellungen ändern";
 "之后的自动搜索或评分变化仍可能替换这份歌词" = "Spätere automatische Suchen oder Bewertungsänderungen können diesen Liedtext noch ersetzen";
 "乌克兰国家体系（联合国推荐），如 Привіт → Pryvit" = "Ukrainisches nationales System (UN-empfohlen), z. B. Привіт → Pryvit";
 "乌克兰语" = "Ukrainisch";
@@ -3187,6 +3188,7 @@
 "选择歌词文件，可同时选择同名的译文、读音文件" = "Wähle eine Liedtextdatei. Gleichnamige Übersetzungs- und Umschriftdateien kannst du mit auswählen";
 "选择歌词显示方式" = "Liedtext-Anzeige wählen";
 "选择歌词来源脚本" = "Skript für Liedtextquelle auswählen";
+"选择灵动岛样式" = "Notch-Stil wählen";
 "选择用于播放此网站的浏览器" = "Wähle den Browser, den du für diese Website nutzt";
 "选择要分享的句子" = "Wähle die Zeilen zum Teilen";
 "选择要监视的歌词文件夹" = "Wähle den Liedtext-Ordner, der überwacht werden soll";

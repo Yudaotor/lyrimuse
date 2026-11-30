@@ -835,7 +835,7 @@ Pushed to the channels you set up, as many as you like: Bark, ntfy, ServerChan, 
 
 ### First-launch setup
 
-The first time you open Lyrimuse, it walks you through choosing players, pairing a browser and picking where lyrics appear, and checks each permission you need so you can fix anything missing on the spot.
+The first time you open Lyrimuse, it walks you through choosing players, pairing a browser, picking where lyrics appear and choosing a notch style, and checks each permission you need so you can fix anything missing on the spot.
 
 <a id="feature-language"></a>
 

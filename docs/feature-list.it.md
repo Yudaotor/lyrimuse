@@ -835,7 +835,7 @@ Inviati ai canali che configuri, quanti ne vuoi: Bark, ntfy, ServerChan, Feishu,
 
 ### Configurazione al primo avvio
 
-La prima volta che apri Lyrimuse, ti guida nella scelta dei player, nell’abbinamento di un browser e nella scelta di dove mostrare il testo, e controlla ogni permesso necessario così puoi sistemare subito ciò che manca.
+La prima volta che apri Lyrimuse, ti guida nella scelta dei player, nell’abbinamento di un browser, nella scelta di dove mostrare il testo e di uno stile per il notch, e controlla ogni permesso necessario così puoi sistemare subito ciò che manca.
 
 <a id="feature-language"></a>
 

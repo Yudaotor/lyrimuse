@@ -835,7 +835,7 @@ Se envían a los canales que configures, varios a la vez si quieres: Bark, ntfy,
 
 ### Asistente del primer inicio
 
-La primera vez que abres Lyrimuse, te guía paso a paso para elegir reproductores, vincular un navegador y decidir dónde aparece la letra, y revisa uno a uno los permisos necesarios para que concedas al momento los que falten.
+La primera vez que abres Lyrimuse, te guía paso a paso para elegir reproductores, vincular un navegador, decidir dónde aparece la letra y elegir un estilo para el notch, y revisa uno a uno los permisos necesarios para que concedas al momento los que falten.
 
 <a id="feature-language"></a>
 

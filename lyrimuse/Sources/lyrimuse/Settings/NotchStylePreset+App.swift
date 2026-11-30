@@ -254,6 +254,13 @@ enum UnsavedNotchPresetSnapshot {
         return draft.preset.previewLook(s, outcome: outcome)
     }
 
+    /// 引导「选择灵动岛样式」那一步的「之前的自定义」卡(`NotchStylePreset.previousCustomCard`)。
+    @MainActor
+    static func onboardingCard(_ s: AppSettings) -> NotchStylePreset.PreviousCustomCard? {
+        NotchStylePreset.previousCustomCard(snapshot: load(), current: NotchStylePreset.current(s), known: NotchStylePreset.known(s),
+                                            rules: NotchStylePreset.earRules)
+    }
+
     /// 「之前的自定义」那张卡此刻要不要出、出哪一份(`NotchStylePreset.restorableSnapshot`)。
     @MainActor
     static func restorable(_ s: AppSettings) -> NotchStylePreset? {

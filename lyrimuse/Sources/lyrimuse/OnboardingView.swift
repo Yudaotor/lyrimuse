@@ -170,18 +170,18 @@ struct OnboardingView: View {
         accessibility.visiblePlayers(for: features.players)
     }
 
-    // 这份列表本身不 @State,是纯粹从 features.players / wantsBrowserYouTubeMusic 派生出来
+    // 这份列表本身不 @State,是纯粹从 wantsBrowserYouTubeMusic / settings.notchOverlayEnabled 派生出来
     // 的,它们一变下一次读到的就是新列表,不需要额外同步。
     private var steps: [Step] {
         OnboardingFlow.steps(flowConditions)
     }
 
     private var flowConditions: OnboardingFlow.Conditions {
-        .init(wantsBrowserPairing: wantsBrowserYouTubeMusic)
+        .init(wantsBrowserPairing: wantsBrowserYouTubeMusic, wantsNotchStyle: settings.notchOverlayEnabled)
     }
 
     /// 当前这一步。**所有地方都必须走这个访问器,不准再写 `steps[step]`**:
-    /// `features.players` 是 `@Published`,设置窗口能同时开着改它、让 `steps` 变短,
+    /// `features.players`、`settings.notchOverlayEnabled` 都是 `@Published`,设置窗口、菜单栏面板能同时开着改它们、让 `steps` 变短,
     /// 渲染这一刻 `step` 可能已经越界(见 14 章首启引导「`steps[step]` 越界」)。
     ///
     /// 两道防线都要有:这个访问器保证**渲染这一刻**不会越界(SwiftUI 重算 body 可能早于
@@ -228,6 +228,7 @@ struct OnboardingView: View {
                         case .browserPairing: browserPairingStep
                         case .background: backgroundStep
                         case .displayMode: displayModeStep
+                        case .notchStyle: notchStyleStep
                         case .done: doneStep
                         }
                     }
@@ -642,8 +643,8 @@ struct OnboardingView: View {
     /// 只在用户能逐个确认的粒度上做。
     private func toggleYouTubeMusic() {
         wantsBrowserYouTubeMusic.toggle()
-        // 收起的是**后面**那一步,当前停留的下标(选播放器 = 1)不受影响 —— steps 变短
-        // 只会砍掉 index 1 之后的项,见 `OnboardingFlow.steps` 头注里条件步的位置约束。
+        // 收起的是**后面**那一步,当前停留的下标(选播放器 = 1)不受影响 —— 配对浏览器排在选播放器之后,
+        // 见 `OnboardingFlow.steps` 头注里条件步的位置约束。
     }
 
     /// 「配对浏览器」这一步。只在上一步勾了 YouTube Music 时出现。
@@ -1151,9 +1152,10 @@ struct OnboardingView: View {
     //    选择(而且绕过 setVisible,改完窗口还不动)。这一步只读不写,唯一的写入路径是
     //    实测拨动开关。
     //
-    // 还有一条口味上的约束:`steps` 的长度由 `features.players` 和 `wantsBrowserYouTubeMusic` 两个值决定,所以能改它们
-    // 的控件最好只留在 index 1(playerChoiceStep),否则用户会看到进度点在脚下变长变短。越界由 `currentStep` +
-    // `.onChange(of: steps.count)` 那一对守着(设置窗口能同时开着改 `features.players`),详见 `currentStep` 头注。
+    // 这一页的灵动岛开关决定后面有没有「选择灵动岛样式」那一步(`.notchStyle`)。能改步数的控件只放在它决定的条件步
+    // 紧挨着的前一页(选播放器 → 配对浏览器、这一页 → 选择灵动岛样式),拨开关时进度点只在当前这一步之后变长变短,
+    // 脚下的下标不动。越界由 `currentStep` + `.onChange(of: steps.count)` 那一对守着(设置窗口、菜单栏面板能同时开着
+    // 改灵动岛开关),详见 `currentStep` 头注。见 14 章决策 267。
     private var displayModeStep: some View {
         // 段间距比别的步骤紧(10 不是 16):这一步装着两张卡,有触控栏时还多一行显示方式。
         VStack(alignment: .leading, spacing: 10) {
@@ -1291,6 +1293,45 @@ struct OnboardingView: View {
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+    }
+
+    /// 「选择灵动岛样式」:四套内置预设排成 2×2 大卡,说明写在卡下面;点一下整套套用,走设置页同一个入口
+    /// `applyKeepingUnsaved`,屏幕顶上的灵动岛立刻跟着变。不选就保持当前设置。当前设置跟哪套都对不上、或存着
+    /// 「之前的自定义」时,网格下面多一行那张卡(`UnsavedNotchPresetSnapshot.onboardingCard`),点一下恢复。
+    /// 示意图按当前屏幕决定画不画刘海。见 14 章决策 267。
+    private var notchStyleStep: some View {
+        let rules = NotchStylePreset.earRules
+        let current = NotchStylePreset.current(settings)
+        let previous = UnsavedNotchPresetSnapshot.onboardingCard(settings)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(L10n.t("选择灵动岛样式"))
+                .font(.title2.bold())
+                .onboardingReveal(0)
+            Text(L10n.t("之后可随时在设置中更改"))
+                .foregroundStyle(.secondary)
+                .onboardingReveal(1)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: 2), spacing: 14) {
+                ForEach(NotchStylePreset.builtInPresets) { preset in
+                    OnboardingNotchPresetCard(preset: preset, title: preset.name,
+                                              detail: NotchStylePreset.builtInHelp(preset.id) ?? "",
+                                              isCurrent: preset.matches(current, rules: rules),
+                                              showsNotch: hasNotchedScreen) {
+                        preset.applyKeepingUnsaved(to: settings)
+                    }
+                }
+            }
+            .padding(.top, 4)
+            .onboardingReveal(2)
+            if let previous {
+                OnboardingNotchPresetCard(preset: previous.preset, title: L10n.t("之前的自定义"),
+                                          detail: L10n.t("应用预设前手动调整的设置，点按即可恢复"),
+                                          isCurrent: previous.isCurrent, showsNotch: hasNotchedScreen, compact: true) {
+                    if !previous.isCurrent { UnsavedNotchPresetSnapshot.restore(settings) }
+                }
+                .padding(.top, 4)
+                .onboardingReveal(3)
+            }
+        }
     }
 
     // 这台机器上有没有真刘海屏。判据直接复用 NotchLyricsWindowController 用的那一个
@@ -1890,6 +1931,72 @@ struct OnboardingView: View {
 // 灵动岛和菜单栏歌词默认都是关的,于是最需要被解释的那两张恰好被洗成
 // 两团灰斑,而这张图存在的唯一理由就是"让没见过的人看懂它会出现在屏幕哪儿"。开关状态由右
 // 边的 Toggle 表达,图只负责解释位置。
+/// 「选择灵动岛样式」里的一张预设卡:放大画的示意图(`NotchPresetThumbnail` 按倍数画,不套 `scaleEffect`),下面名字和
+/// 一句说明。`compact` 是「之前的自定义」那一行:示意图按 1 倍画在左边,名字和说明在右边。当前对得上的那张描强调色边框、名字加粗。
+private struct OnboardingNotchPresetCard: View {
+    static let thumbnailScale: CGFloat = 1.6
+    /// `NotchPresetThumbnail` 按 1 倍画时的宽高。
+    static let baseSize = CGSize(width: 124, height: 50)
+
+    let preset: NotchStylePreset
+    let title: String
+    let detail: String
+    let isCurrent: Bool
+    let showsNotch: Bool
+    var compact = false
+    let action: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if compact {
+                    HStack(alignment: .center, spacing: 12) {
+                        thumbnail(scale: 1, cornerRadius: 8)
+                            .frame(width: Self.baseSize.width, height: Self.baseSize.height)
+                        texts
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 6) {
+                        thumbnail(scale: Self.thumbnailScale, cornerRadius: 10)
+                            .frame(height: Self.baseSize.height * Self.thumbnailScale)
+                        texts
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint(detail)
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+    }
+
+    private func thumbnail(scale: CGFloat, cornerRadius: CGFloat) -> some View {
+        NotchPresetThumbnail(preset: preset, scale: scale, showsNotch: showsNotch)
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(isCurrent ? Color.accentColor : Color.primary.opacity(isHovering ? 0.35 : 0.12),
+                                  lineWidth: isCurrent ? 2 : 0.5)
+            )
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 13, weight: isCurrent ? .semibold : .regular))
+            Text(detail)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 private struct DisplayModeThumbnail: View {
     enum Kind { case classic, notch, menuBar, touchBar }
 

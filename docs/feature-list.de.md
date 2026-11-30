@@ -835,7 +835,7 @@ Gesendet an die Kanäle, die du einrichtest, so viele du willst: Bark, ntfy, Ser
 
 ### Einrichtung beim ersten Start
 
-Beim ersten Öffnen führt dich Lyrimuse durch die Wahl der Player, das Koppeln eines Browsers und die Wahl, wo Liedtexte erscheinen, und prüft jede nötige Berechtigung, damit du Fehlendes sofort beheben kannst.
+Beim ersten Öffnen führt dich Lyrimuse durch die Wahl der Player, das Koppeln eines Browsers, die Wahl, wo Liedtexte erscheinen, sowie eines Notch-Stils und prüft jede nötige Berechtigung, damit du Fehlendes sofort beheben kannst.
 
 <a id="feature-language"></a>
 
