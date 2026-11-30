@@ -28,6 +28,7 @@ public enum PlayerOpenFile {
     /// 把标签里的多位歌手用「, 」连起来报的播放器(`joinedArtistsMatch`)。
     public static let joinedArtistsBundleIDs: Set<String> = [
         PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier,
+        PlaybackPlayer.foobar2000.bundleIdentifier,
     ]
 
     /// 播放器放在线音源时开着的缓存文件:MyGo 插件音源下到 `~/Library/Caches/MyGo Music/songs/`,文件带完整标签、按标签对得上,
