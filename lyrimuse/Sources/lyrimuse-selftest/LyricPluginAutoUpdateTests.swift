@@ -260,7 +260,14 @@ private func lyricPluginUpdateRecordFile() {
     expectEqual(plugins.updateRecord(id), nil, "记录文件: 来源没装时没有记录")
     expectEqual(plugins.setUpdateRecord(record, for: id), false, "记录文件: 来源的目录不在时不写")
     expectEqual(fm.fileExists(atPath: plugins.directory(id).path), false, "记录文件: 不会为了记录把已移除的来源目录建回来")
+    // 不合规的 id 指到来源目录外面一个真有的文件夹:不往里写,里面放着记录文件也不读。
+    let outside = work.appendingPathComponent("escape")
+    try? fm.createDirectory(at: plugins.root, withIntermediateDirectories: true)
+    try? fm.createDirectory(at: outside, withIntermediateDirectories: true)
     expectEqual(plugins.setUpdateRecord(record, for: "../escape"), false, "记录文件: 不合规的 id 不写")
+    expectEqual(fm.fileExists(atPath: outside.appendingPathComponent(LyricPluginDirectory.updateCheckName).path), false,
+                "记录文件: 不合规的 id 写不到来源目录外面")
+    try? record.encoded().write(to: outside.appendingPathComponent(LyricPluginDirectory.updateCheckName))
     expectEqual(plugins.updateRecord("../escape"), nil, "记录文件: 不合规的 id 不读")
 
     _ = try? plugins.install(script: v1, validation: validation(v1, "1.0.0"))
