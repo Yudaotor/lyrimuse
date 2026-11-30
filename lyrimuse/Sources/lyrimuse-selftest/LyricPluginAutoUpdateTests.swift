@@ -159,6 +159,50 @@ private func lyricPluginAutoUpdateNext() {
         many = many.map { $0.id == id ? Source(id: $0.id, isOn: true, address: $0.address, attemptedAt: autoUpdateNow) : $0 }
     }
     expectEqual(order, (0..<10).map { "com.example.s\($0)" }, "错开: 十个来源一轮各查一次,不重复")
+
+    // 启动延迟和间隔可以另给(调试深链调短间隔时):给了就照给的卡,不给还是那两个常数。
+    func paced(_ sources: [Source], launchedAt: Date = launched, lastRunAt: Date? = nil, delay: TimeInterval, spacing: TimeInterval) -> String? {
+        Schedule.next(sources, now: autoUpdateNow, autoCheck: true, masterEnabled: true, launchedAt: launchedAt, lastRunAt: lastRunAt,
+                      launchDelay: delay, spacing: spacing)
+    }
+    expectEqual(paced([a], launchedAt: autoUpdateNow, delay: 0, spacing: 20), "com.example.a", "另给的节奏: 启动延迟给 0 时刚启动也查")
+    expectEqual(paced([a], launchedAt: autoUpdateNow.addingTimeInterval(-9), delay: 10, spacing: 20), nil, "另给的节奏: 启动延迟照给的卡")
+    expectEqual(paced([a, b], lastRunAt: autoUpdateNow.addingTimeInterval(-19), delay: 0, spacing: 20), nil, "另给的节奏: 间隔差一秒没到不查")
+    expectEqual(paced([a, b], lastRunAt: autoUpdateNow.addingTimeInterval(-20), delay: 0, spacing: 20), "com.example.a", "另给的节奏: 间隔到了查下一个")
+    expectEqual(next([a, b], lastRunAt: autoUpdateNow.addingTimeInterval(-20)), nil, "另给的节奏: 不给时还是平时的间隔")
+
+    // 表的容差和交给日程的间隔。
+    expectEqual(Schedule.timerTolerance(Schedule.spacing), 30, "表: 平时的容差 30 秒")
+    expectEqual(Schedule.timerTolerance(20), 4, "表: 短周期的容差是周期的五分之一")
+    expectEqual(Schedule.timerSpacing(Schedule.spacing), Schedule.spacing - 30, "表: 交给日程的间隔是周期减容差")
+    expectEqual(Schedule.timerSpacing(20), 16, "表: 短周期同样减容差")
+    expectEqual(Schedule.debugSpacingRange, 5...3600, "表: 调试间隔的范围")
+    // 表每个周期响一次,每次晚 0~容差 不等:三个来源三次响完,一次不空。按周期原数卡的话,晚响之后那一次会被挡掉。
+    for period in [Schedule.spacing, 20] {
+        let tolerance = Schedule.timerTolerance(period)
+        for lateness in [[tolerance, 0, tolerance, 0], [0, tolerance, 0, 0], [tolerance, tolerance / 2, 0, 0], [0, 0, 0, 0]] {
+            func run(spacing: TimeInterval) -> [String?] {
+                var sources = [autoUpdateSource("com.example.s0"), autoUpdateSource("com.example.s1"), autoUpdateSource("com.example.s2")]
+                var last: Date?
+                var picked: [String?] = []
+                for (k, late) in lateness.enumerated() {
+                    let at = autoUpdateNow.addingTimeInterval(Double(k) * period + late)
+                    let id = Schedule.next(sources, now: at, autoCheck: true, masterEnabled: true, launchedAt: launched, lastRunAt: last,
+                                           launchDelay: 0, spacing: spacing)
+                    picked.append(id)
+                    guard let id else { continue }
+                    last = at
+                    sources = sources.map { $0.id == id ? Source(id: $0.id, isOn: true, address: $0.address, attemptedAt: at) : $0 }
+                }
+                return picked
+            }
+            expectEqual(run(spacing: Schedule.timerSpacing(period)), ["com.example.s0", "com.example.s1", "com.example.s2", nil],
+                        "表: 周期 \(Int(period)) 秒、各次晚 \(lateness) 秒,三个来源三次响完、每个一次")
+        }
+        expectEqual(Schedule.next([a, b], now: autoUpdateNow, autoCheck: true, masterEnabled: true, launchedAt: launched,
+                                  lastRunAt: autoUpdateNow.addingTimeInterval(-(period - tolerance)), launchDelay: 0, spacing: period), nil,
+                    "表: 按周期原数卡,晚响之后准点的那一次过不了(所以要减容差)")
+    }
 }
 
 // MARK: - 记账
@@ -311,11 +355,15 @@ private func lyricPluginAutoUpdateWiring() {
 
     // 启动时开表;表一响只问日程,一次查一个。
     expectEqual(sourceHas(delegate, "LyricPluginUpdateChecker.shared.start()"), true, "自动检查: App 启动时开始")
-    expectEqual(sourceHas(checker, "Timer(timeInterval: LyricPluginUpdateSchedule.spacing, repeats: true)"), true, "自动检查: 表的周期就是两个来源之间的间隔")
+    expectEqual(sourceHas(checker, "private var period: TimeInterval { debugSpacing ?? LyricPluginUpdateSchedule.spacing }"), true,
+                "自动检查: 表的周期就是两个来源之间的间隔,调试时用调短的那个")
+    let schedule = sourceBody("private func schedule() {", in: checker)
+    expectEqual(sourceHas(schedule, "timer?.invalidate() let timer = Timer(timeInterval: period, repeats: true)"), true, "自动检查: 重起表之前收掉旧的,只留一只")
+    expectEqual(sourceHas(schedule, "timer.tolerance = LyricPluginUpdateSchedule.timerTolerance(period)"), true, "自动检查: 表的容差跟日程用的是同一个数")
     let tick = sourceBody("func tick(now: Date = Date()) async {", in: checker)
     expectEqual(sourceHas(tick, "guard !running, store.autoUpdateCheck, enabled else { return }"), true, "自动检查: 有一个开关关着就什么都不做,连目录都不读")
-    expectEqual(sourceHas(tick, "guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck, masterEnabled: enabled, launchedAt: launchedAt, lastRunAt: lastRunAt) else { return }"), true,
-                "自动检查: 查哪个由日程定")
+    expectEqual(sourceHas(tick, "guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck, masterEnabled: enabled, launchedAt: launchedAt, lastRunAt: lastRunAt, launchDelay: debugSpacing == nil ? LyricPluginUpdateSchedule.launchDelay : 0, spacing: LyricPluginUpdateSchedule.timerSpacing(period)) else { return }"), true,
+                "自动检查: 查哪个由日程定;间隔按表的周期减容差给,平时照等启动延迟")
     expectEqual(sourceHas(tick, "lastRunAt = now await check(id, feed: nil)"), true, "自动检查: 查之前记下这一次,下一个隔开")
     let sources = sourceBody("var updateSources: [LyricPluginUpdateSchedule.Source] {", in: store)
     expectEqual(sourceHas(sources, "LyricPluginUpdateSchedule.Source(id: $0.id, isOn: isOn($0.id), address: LyricPluginUpdate.address(meta: $0.meta), attemptedAt: updateRecords[$0.id]?.attemptedDate)"), true,
@@ -416,7 +464,12 @@ private func lyricPluginAutoUpdateWiring() {
     expectEqual(sourceHas(backdate, "guard installed.contains(where: { $0.id == id }) else { return false }"), true, "调试深链: 拨时刻只认装着的来源")
     expectEqual(sourceHas(handler("lyricPluginLoopback(on):", until: "lyricsSourceOrder"), "LyricPluginStore.shared.debugAllowsLoopback = on"), true,
                 "调试深链: 本机地址的口子只在进程里")
-    for name in ["lyricPluginAutoUpdate(on):", "lyricPluginAutoCheck(id, file):", "lyricPluginUpdateAge(id, seconds):", "lyricPluginLoopback(on):"] {
+    expectEqual(sourceHas(handler("lyricPluginUpdateSpacing(seconds):", until: "lyricPluginSetting"), "LyricPluginUpdateChecker.shared.debugSetSpacing(seconds)"), true,
+                "调试深链: 间隔交给检查器")
+    let pace = sourceBody("func debugSetSpacing(_ seconds: Int?) {", in: checker)
+    expectEqual(sourceHas(pace, "debugSpacing = seconds.map(TimeInterval.init) schedule()"), true, "调试深链: 间隔只记在进程里,表按新周期重起")
+    for name in ["lyricPluginAutoUpdate(on):", "lyricPluginAutoCheck(id, file):", "lyricPluginUpdateAge(id, seconds):", "lyricPluginLoopback(on):",
+                 "lyricPluginUpdateSpacing(seconds):"] {
         let body = debug.components(separatedBy: "case let .\(name)").dropFirst().first?.components(separatedBy: "\n        case ").first ?? ""
         expectEqual(body.isEmpty || body.contains("install(") || body.contains("UserDefaults"), false, "调试深链: \(name) 不安装、不落盘到偏好")
     }

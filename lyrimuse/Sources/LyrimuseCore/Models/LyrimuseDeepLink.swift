@@ -467,6 +467,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 下载脚本时另外许 127.0.0.1 上不加密的地址,真机验证连本机假服务器用:`debug/lyric-plugin-loopback?on=0|1`。
         /// 只在进程里生效,App 重启就没了;不带任何地址。
         case lyricPluginLoopback(on: Bool)
+        /// 自动检查更新时两个来源之间的间隔临时调成 N 秒(平时 5 分钟),真机上看几个来源轮流被查用:
+        /// `debug/lyric-plugin-update-spacing?seconds=<N>`,N 在 5~3600;`?off=1` 交还。带着它时不等启动延迟。
+        /// 只在进程里生效,App 重启就没了。
+        case lyricPluginUpdateSpacing(seconds: Int?)
         /// 填某个装着的来源的一个设置项,跟详情面板「设置」卡里的「保存」走同一条路:
         /// `debug/lyric-plugin-setting?id=<插件 id>&name=<设置项名字>&value=<内容>`;`clear=1` 代替 `value` 是清掉这一项。
         /// 凭据项的内容照样进钥匙串。
@@ -1046,6 +1050,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyric-plugin-loopback"):
             guard let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricPluginLoopback(on: on))
+        case ("debug", "/lyric-plugin-update-spacing"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.lyricPluginUpdateSpacing(seconds: nil))
+                return
+            }
+            guard let seconds = value("seconds").flatMap(Int.init), LyricPluginUpdateSchedule.debugSpacingRange.contains(seconds) else { return nil }
+            self = .debug(.lyricPluginUpdateSpacing(seconds: seconds))
         case ("debug", "/lyric-plugin-setting"):
             guard let id = value("id"), LyricPluginSource.isValidID(id), let name = value("name"), !name.isEmpty else { return nil }
             let clear = value("clear").flatMap(Self.parseBool) == true
@@ -1791,6 +1802,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricPluginLoopback(on):
                 components.path = "/lyric-plugin-loopback"
                 components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .lyricPluginUpdateSpacing(seconds):
+                components.path = "/lyric-plugin-update-spacing"
+                components.queryItems = [seconds.map { URLQueryItem(name: "seconds", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
             case let .lyricPluginSetting(id, name, value):
                 components.path = "/lyric-plugin-setting"
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "name", value: name),

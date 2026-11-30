@@ -192,8 +192,17 @@ public enum LyricPluginUpdateSchedule {
     public static let interval: TimeInterval = 24 * 60 * 60
     /// App 启动后过这么久才开始自动检查。
     public static let launchDelay: TimeInterval = 3 * 60
-    /// 两个来源的自动检查之间至少隔这么久。
+    /// 两个来源的自动检查之间隔这么久(检查器那只表的周期)。
     public static let spacing: TimeInterval = 5 * 60
+    /// 调试深链能把间隔临时调成的秒数范围(`debug/lyric-plugin-update-spacing`)。
+    public static let debugSpacingRange = 5...3600
+
+    /// 检查器那只表的容差:周期的五分之一,最多 30 秒。
+    public static func timerTolerance(_ period: TimeInterval) -> TimeInterval { min(30, period / 5) }
+
+    /// 表按 `period` 响时交给 `next` 的 `spacing`:周期减去容差。表两次响之间最少隔这么久;别按周期原数卡,
+    /// 晚响的一次后面跟一次准点的会差一点不满周期,那一轮就白过了。见 14 章决策 272。
+    public static func timerSpacing(_ period: TimeInterval) -> TimeInterval { period - timerTolerance(period) }
 
     public struct Source: Equatable, Sendable {
         public var id: String
@@ -223,7 +232,8 @@ public enum LyricPluginUpdateSchedule {
     /// 此刻该查的那一个:该查的里面最久没查的(没查过的最先,同样久按 id)。还在启动后的 `launchDelay` 里、离上一个
     /// 自动检查不到 `spacing`、没有该查的,都返回 nil。
     public static func next(_ sources: [Source], now: Date, autoCheck: Bool, masterEnabled: Bool,
-                            launchedAt: Date, lastRunAt: Date?) -> String? {
+                            launchedAt: Date, lastRunAt: Date?, launchDelay: TimeInterval = Self.launchDelay,
+                            spacing: TimeInterval = Self.spacing) -> String? {
         guard now.timeIntervalSince(launchedAt) >= launchDelay else { return nil }
         if let lastRunAt, lastRunAt <= now, now.timeIntervalSince(lastRunAt) < spacing { return nil }
         let due = sources.filter { isDue($0, now: now, autoCheck: autoCheck, masterEnabled: masterEnabled) }

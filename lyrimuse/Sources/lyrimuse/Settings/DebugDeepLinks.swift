@@ -369,6 +369,9 @@ enum DebugDeepLinks {
         case let .lyricPluginLoopback(on):
             LyricPluginStore.shared.debugAllowsLoopback = on
             logger.notice("debug lyric plugin loopback on=\(on, privacy: .public)")
+        case let .lyricPluginUpdateSpacing(seconds):
+            LyricPluginUpdateChecker.shared.debugSetSpacing(seconds)
+            logger.notice("debug lyric plugin update spacing seconds=\(seconds ?? 0, privacy: .public)")
         case let .lyricPluginSetting(id, name, value):
             Task { @MainActor in
                 let store = LyricPluginStore.shared

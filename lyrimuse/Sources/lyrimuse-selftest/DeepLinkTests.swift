@@ -545,6 +545,15 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?on=1"), .debug(.lyricPluginLoopback(on: true)), "debug: 许下载本机假服务器上的脚本")
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?on=0"), .debug(.lyricPluginLoopback(on: false)), "debug: 收回本机地址的口子")
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback"), nil, "debug: 本机地址的口子不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-update-spacing?seconds=20"), .debug(.lyricPluginUpdateSpacing(seconds: 20)),
+                    "debug: 自动检查的间隔临时调短")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-update-spacing?seconds=5"), .debug(.lyricPluginUpdateSpacing(seconds: 5)), "debug: 间隔最短 5 秒")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-update-spacing?seconds=3600"), .debug(.lyricPluginUpdateSpacing(seconds: 3600)), "debug: 间隔最长一小时")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-update-spacing?off=1&seconds=20"), .debug(.lyricPluginUpdateSpacing(seconds: nil)),
+                    "debug: off=1 交还间隔,别的参数不看")
+        for bad in ["", "?seconds=4", "?seconds=3601", "?seconds=0", "?seconds=-20", "?seconds=soon", "?off=0", "?url=https://lyrics.example.com/a.js"] {
+            expectEqual(link("lyrimuse://debug/lyric-plugin-update-spacing" + bad), nil, "debug: 间隔的参数不对不认(\(bad))")
+        }
         expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?url=http://127.0.0.1:8765/source.js"), nil, "debug: 本机地址的口子不带地址")
         expectEqual(link("lyrimuse://debug/lyric-plugin-setting?id=com.example.lyrics&name=server&value=http%3A%2F%2F127.0.0.1%3A8765"),
                     .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "server", value: "http://127.0.0.1:8765")), "debug: 填某个来源的一个设置项")
@@ -1355,6 +1364,7 @@ func runDeepLinkTests() {
             .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: nil)), .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: "/tmp/新 内容.js")),
             .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 0)), .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 86400)),
             .debug(.lyricPluginLoopback(on: true)), .debug(.lyricPluginLoopback(on: false)),
+            .debug(.lyricPluginUpdateSpacing(seconds: 20)), .debug(.lyricPluginUpdateSpacing(seconds: nil)),
             .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "server", value: "http://127.0.0.1:8765/a b?c=d&e")),
             .debug(.lyricPluginSetting(id: "com.example.lyrics", name: "token", value: nil)),
             .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)),

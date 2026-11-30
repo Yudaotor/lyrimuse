@@ -15,18 +15,34 @@ final class LyricPluginUpdateChecker {
     private var lastRunAt: Date?
     private var running = false
     private var timer: Timer?
+    /// 调试深链临时调短的间隔(`debug/lyric-plugin-update-spacing`),只在进程里。
+    private var debugSpacing: TimeInterval?
+
+    /// 表的周期,也就是两个来源之间的间隔。
+    private var period: TimeInterval { debugSpacing ?? LyricPluginUpdateSchedule.spacing }
 
     private init() {}
 
-    /// App 启动时调一次。两个来源之间的间隔就是这只表的周期。
+    /// App 启动时调一次。
     func start() {
         guard timer == nil else { return }
-        let timer = Timer(timeInterval: LyricPluginUpdateSchedule.spacing, repeats: true) { _ in
+        schedule()
+    }
+
+    private func schedule() {
+        timer?.invalidate()
+        let timer = Timer(timeInterval: period, repeats: true) { _ in
             Task { @MainActor in await LyricPluginUpdateChecker.shared.tick() }
         }
-        timer.tolerance = 60
+        timer.tolerance = LyricPluginUpdateSchedule.timerTolerance(period)
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    /// 调试深链:把间隔临时调成 `seconds` 秒,表按新周期重起;nil 是交还。带着调试间隔时不等启动延迟。
+    func debugSetSpacing(_ seconds: Int?) {
+        debugSpacing = seconds.map(TimeInterval.init)
+        schedule()
     }
 
     /// 看一眼此刻该不该查、该查哪一个;该查就查这一个。
@@ -37,7 +53,9 @@ final class LyricPluginUpdateChecker {
         guard !running, store.autoUpdateCheck, enabled else { return }
         store.refresh()
         guard let id = LyricPluginUpdateSchedule.next(store.updateSources, now: now, autoCheck: store.autoUpdateCheck, masterEnabled: enabled,
-                                                      launchedAt: launchedAt, lastRunAt: lastRunAt) else { return }
+                                                      launchedAt: launchedAt, lastRunAt: lastRunAt,
+                                                      launchDelay: debugSpacing == nil ? LyricPluginUpdateSchedule.launchDelay : 0,
+                                                      spacing: LyricPluginUpdateSchedule.timerSpacing(period)) else { return }
         lastRunAt = now
         await check(id, feed: nil)
     }
