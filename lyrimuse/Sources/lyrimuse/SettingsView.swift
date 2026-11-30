@@ -1200,8 +1200,13 @@ private struct LyricsSettingsTab: View {
                     priorityRow(index: index, source: source, visible: visible)
                 }
                 let disabled = LyricsSource.settingsDisplayOrder.filter { !features.lyricsSources.contains($0) }
-                if !disabled.isEmpty {
-                    CardDivider()
+                CardDivider()
+                if disabled.isEmpty {
+                    SettingsRawRow {
+                        sourceGrid([])
+                            .padding(.bottom, 4)
+                    }
+                } else {
                     SettingsRawRow {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(L10n.t("未启用的来源"))
@@ -1218,9 +1223,6 @@ private struct LyricsSettingsTab: View {
                         .padding(.bottom, 4)
                 }
             }
-            // 卡底的入口行:两种匹配算法下都在,不跟着自定义歌词来源的总开关藏。
-            CardDivider()
-            LyricPluginsEntryRow()
         }
         // 顺序列表拖拽排序的几何基础(见 priorityRow / priorityDragGesture):行中线与指针位移都在这个命名坐标
         // 空间里量;行数或匹配模式一变就丢掉进行中的拖拽,避免 offset 残留在一份已经不同的列表上。
@@ -1240,6 +1242,9 @@ private struct LyricsSettingsTab: View {
     /// 决定("网易云音乐"5 个字、英文界面下 "NetEase Cloud Music" 20 个字符,同一张卡在两种
     /// 语言下从两行变三行)。固定列数下行数只取决于「来源数 ÷ 4」,跟语言、译文长短无关。
     /// 单格文字太长先缩一点、再被 sourceCheckbox 内部的 .lineLimit(1) 截断。
+    ///
+    /// 最后一格固定是自定义歌词来源的加号(`LyricPluginsAddTile`),两种匹配算法下都在、不看总开关;
+    /// 顺序优先而来源全开时网格里只剩它这一格。见 14 章决策 268。
     private func sourceGrid(_ sources: [LyricsSource]) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4),
@@ -1248,6 +1253,7 @@ private struct LyricsSettingsTab: View {
             ForEach(sources) { source in
                 sourceTile(source)
             }
+            LyricPluginsAddTile()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -2809,7 +2815,7 @@ private struct LyricsSettingsTab: View {
         })
     }
 
-    /// 顺序列表里一个自定义歌词来源的那一格:花括号图标(同卡底入口行)、名字、「自定义」小标;开着却没参加匹配的
+    /// 顺序列表里一个自定义歌词来源的那一格:花括号图标(同实验室那张卡)、名字、「自定义」小标;开着却没参加匹配的
     /// (被自动停用、没加载)后面跟一句原因。没有勾选框:它的开关在「自定义歌词来源」列表页。间距和内边距照来源格子写。
     /// 名字和原因同一个布局优先级、各自截断:别给原因降优先级,名字一长它会被挤得只剩一点残字(14 章决策 264)。
     private func lyricPluginPriorityTile(_ id: String) -> some View {

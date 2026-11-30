@@ -79,10 +79,10 @@ struct LyricPluginsLabsCard: View {
     }
 }
 
-// MARK: - 摘要、「歌词 › 来源」页的入口行
+// MARK: - 摘要、「歌词 › 来源」页的加号
 
 /// 自定义歌词来源的一句摘要(`LyricPluginStore.summary`):「尚未添加」「未开启」或「已启用 N 个」,有异常时再跟橙色的「N 个异常」。
-/// 实验室卡「来源」行和「歌词 › 来源」卡底的入口行画的是同一个,别在两处各写一份。
+/// 实验室卡「来源」行画的就是它,别另写一份。
 struct LyricPluginsSummaryLabel: View {
     @ObservedObject private var features = FeatureSettingsStore.shared
     @ObservedObject private var store = LyricPluginStore.shared
@@ -111,16 +111,34 @@ struct LyricPluginsSummaryLabel: View {
     }
 }
 
-/// 「歌词 › 来源」那张「歌词来源」卡底下的入口行:图标和名字同实验室那张卡,行尾是同一句摘要,点了进列表页。
-/// 总开关关着也在、也进得去;来源的列表和添加都在列表页,这一行只管跳转。见 14 章决策 261。
-struct LyricPluginsEntryRow: View {
+/// 「歌词 › 来源」来源网格的最后一格:一个加号,点了进自定义歌词来源列表页,来源的列表和添加都在那一页。
+/// 总开关关着也在、也进得去。底是虚线框:开着的来源格是玻璃、关着的是细实线,加号别画成其中任何一种,读着会像又一个来源。
+/// 悬停说明走 `hoverNote`,别再挂 `.help`(同来源格)。见 14 章决策 261、14 章决策 268。
+struct LyricPluginsAddTile: View {
+    @State private var hovering = false
+
     var body: some View {
-        SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: "", opensExternally: false) {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        Button {
             AppActions.shared.requestSettings(.lyricPlugins)
-        } accessory: {
-            LyricPluginsSummaryLabel()
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .contentShape(shape)
         }
-        .settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }
+        .buttonStyle(.plain)
+        .background {
+            ZStack {
+                shape.strokeBorder(Color.primary.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                shape.fill(Color.primary.opacity(hovering ? 0.05 : 0))
+            }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+        }
+        .onHover { hovering = $0 }
+        .hoverNote(L10n.t("添加自定义歌词来源"))
+        .accessibilityLabel(L10n.t("添加自定义歌词来源"))
     }
 }
 

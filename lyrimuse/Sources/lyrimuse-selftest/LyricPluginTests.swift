@@ -833,8 +833,8 @@ private func lyricPluginAutoDisable() {
     expectEqual(sourceHas(links, "if allowed { store.toggle(id, on) }"), true, "自动停用: 调试深链拨开关走同一条路")
 }
 
-/// 「歌词 › 来源」那张卡底下的入口行(14 章决策 261):摘要跟实验室卡同一份、总开关关着也在、点了进列表页并留得下后退;
-/// 列表页在总开关关着而装着来源时给出「启用」。
+/// 「歌词 › 来源」来源网格最后一格的加号(14 章决策 261、14 章决策 268):两种匹配算法下都在、总开关关着也在、点了进列表页并留得下后退;
+/// 实验室卡的摘要;列表页在总开关关着而装着来源时给出「启用」。
 private func lyricPluginSourcesEntry() {
     typealias S = LyricPluginsSummary
     // 一个都没装时不看总开关;装着而总开关关着是「未开启」,不拿读不到状态时的 0 去说「已启用 0 个」。
@@ -876,41 +876,45 @@ private func lyricPluginSourcesEntry() {
                     && sourceHas(label, #"if problems > 0 { Text(verbatim: " · ").foregroundStyle(.secondary) Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted())) .foregroundStyle(.orange) }"#),
                 true, "入口摘要: 已启用的个数,有异常时跟橙色的个数")
     let labsCard = sourceBody("struct LyricPluginsLabsCard: View {", in: page)
-    let entry = sourceBody("struct LyricPluginsEntryRow: View {", in: page)
-    expectEqual(sourceCount(labsCard, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 实验室卡「来源」行画共用的那一个")
-    expectEqual(sourceCount(entry, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 入口行画共用的那一个")
+    expectEqual(sourceCount(labsCard, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 实验室卡「来源」行画这一个")
+    expectEqual(sourceCount(page, "LyricPluginsSummaryLabel()"), 1, "入口摘要: 只有实验室卡画摘要")
     expectEqual(sourceCount(page, #"L10n.plural("已启用 %@ 个""#), 1, "入口摘要: 那一句只写一处")
     expectEqual(sourceCount(page, #"L10n.plural("%@ 个异常""#), 1, "入口摘要: 异常那一句只写一处")
 
-    // 入口行:图标、名字同实验室卡,点了进列表页;自己定时重读(这一页没有别的地方读来源目录和状态文件)。
-    expectEqual(sourceHas(entry, #"SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: "", opensExternally: false) { AppActions.shared.requestSettings(.lyricPlugins) } accessory: {"#),
-                true, "入口行: 整行可点的入口行,点了进自定义歌词来源列表页")
-    expectEqual(sourceHas(labsCard, #"SettingsRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"),"#), true, "入口行: 图标和名字跟实验室卡同一份")
-    expectEqual(sourceHas(entry, ".settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }"), true,
-                "入口行: 出现时读一次、之后定时重读")
-    expectEqual(entry.contains("lyricPluginsEnabled") || entry.contains("添加"), false, "入口行: 不看总开关、不放添加按钮")
+    // 加号:来源网格的最后一格,点了进列表页;悬停说明和旁白同一句;不看总开关、不是玻璃底。
+    let tile = sourceBody("struct LyricPluginsAddTile: View {", in: page)
+    expectEqual(sourceHas(tile, #"Button { AppActions.shared.requestSettings(.lyricPlugins) } label: { Image(systemName: "plus")"#), true,
+                "加号: 图案是加号,点了进自定义歌词来源列表页")
+    expectEqual(sourceHas(tile, #".hoverNote(L10n.t("添加自定义歌词来源")) .accessibilityLabel(L10n.t("添加自定义歌词来源"))"#), true,
+                "加号: 悬停说明和旁白都是「添加自定义歌词来源」")
+    expectEqual(tile.contains(".help(") || tile.contains("lyricPluginsEnabled") || tile.contains("settingsCardBackground"), false,
+                "加号: 不挂系统 tooltip、不看总开关、不画成开着的来源那种玻璃底")
+    expectEqual(sourceHas(tile, "StrokeStyle(lineWidth: 1, dash: [4, 3])"), true, "加号: 虚线框")
 
-    // 「歌词来源」卡:入口行在卡的最后,排在两种匹配算法的分支之外,也不套总开关的判断。
     let card = sourceBody("private var sourcesCard: some View {", in: settings)
-    expectEqual(sourceCount(card, "LyricPluginsEntryRow()"), 1, "歌词来源卡: 有入口行")
-    expectEqual(sourceHas(card, "CardDivider() LyricPluginsEntryRow() }"), true, "歌词来源卡: 入口行前面一条分隔线,是卡里最后一行")
-    expectEqual(sourceBody("if features.lyricsSourceMode == .priority {", in: card).contains("LyricPluginsEntryRow"), false,
-                "歌词来源卡: 入口行不在顺序优先那一支里面")
-    expectEqual(sourceHas(card, "} else { SettingsRawRow { sourceGrid(LyricsSource.settingsDisplayOrder) .padding(.bottom, 4) } }"), true,
-                "歌词来源卡: 智能算法那一支只有来源网格,入口行在两支之外")
-    expectEqual(card.contains("lyricPluginsEnabled"), false, "歌词来源卡: 入口行不跟着总开关藏")
+    let grid = sourceBody("private func sourceGrid(_ sources: [LyricsSource]) -> some View {", in: settings)
+    expectEqual(sourceHas(grid, "ForEach(sources) { source in sourceTile(source) } LyricPluginsAddTile() }"), true,
+                "歌词来源卡: 加号排在来源网格的最后一格")
+    expectEqual(sourceCount(settings, "LyricPluginsAddTile()"), 1, "歌词来源卡: 加号只在网格里那一处")
+    expectEqual(sourceHas(card, "CardDivider() if disabled.isEmpty { SettingsRawRow { sourceGrid([]) .padding(.bottom, 4) } } else {"), true,
+                "歌词来源卡: 顺序优先而来源全开时网格里只剩加号,照样画出来")
+    expectEqual(sourceHas(card, "} else { SettingsRawRow { sourceGrid(LyricsSource.settingsDisplayOrder) .padding(.bottom, 4) } } }"), true,
+                "歌词来源卡: 智能算法那一支是来源网格,卡里最后一行就是它")
+    expectEqual(card.contains("LyricPluginsEntryRow") || card.contains("SettingsLinkRow") || card.contains("LyricPluginsSummaryLabel")
+                    || page.contains("LyricPluginsEntryRow"), false, "歌词来源卡: 卡底不再有「自定义歌词来源」那一行")
+    expectEqual(card.contains("lyricPluginsEnabled") || grid.contains("lyricPluginsEnabled"), false, "歌词来源卡: 加号不跟着总开关藏")
 
     // 跳转走设置窗口那条公共入口,位置变化由根视图记进前进 / 后退。
     expectEqual(sourceHas(settings, ".onReceive(AppActions.shared.selectionRequests) { item in selection = item"), true,
-                "入口行跳转: 设置窗口接到请求就换页")
-    expectEqual(sourceHas(settings, ".onChange(of: currentLocation) { _, location in"), true, "入口行跳转: 位置变化记进前进 / 后退")
+                "加号跳转: 设置窗口接到请求就换页")
+    expectEqual(sourceHas(settings, ".onChange(of: currentLocation) { _, location in"), true, "加号跳转: 位置变化记进前进 / 后退")
     struct Location: Hashable { let panel: String; let section: String? }
     var history = NavigationHistory<Location>()
     history.seed(Location(panel: "lyrics", section: "fetch"))
     history.record(Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil))
-    expectEqual(history.canGoBack, true, "入口行跳转: 进了列表页能后退")
-    expectEqual(history.goBack(), Location(panel: "lyrics", section: "fetch"), "入口行跳转: 后退回到「歌词 › 来源」")
-    expectEqual(history.goForward(), Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil), "入口行跳转: 前进再回列表页")
+    expectEqual(history.canGoBack, true, "加号跳转: 进了列表页能后退")
+    expectEqual(history.goBack(), Location(panel: "lyrics", section: "fetch"), "加号跳转: 后退回到「歌词 › 来源」")
+    expectEqual(history.goForward(), Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil), "加号跳转: 前进再回列表页")
 
     // 列表页:总开关关着而装着来源时卡顶一条「未开启」,「启用」打开的是同一个总开关。
     expectEqual(sourceHas(sourceBody("var banner: LyricPluginBanner? {", in: store),

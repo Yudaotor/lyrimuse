@@ -252,7 +252,7 @@ final class LyricPluginStore: ObservableObject {
             installed: installed.count, engineRunning: engineRunning)
     }
 
-    /// 一句摘要:实验室卡「来源」行和「歌词 › 来源」卡底的入口行都读它。
+    /// 一句摘要:实验室卡「来源」行读它。
     var summary: LyricPluginsSummary {
         .of(enabled: FeatureSettingsStore.shared.lyricPluginsEnabled, installed: installed.count,
             inUse: inUseCount, problems: problemCount)

@@ -477,7 +477,7 @@ public final class LyricPluginAutoDisabledTable: @unchecked Sendable {
 
 // MARK: - 设置页上的摘要、列表页卡顶的提示
 
-/// 自定义歌词来源的一句摘要说哪一种。实验室卡「来源」行和「歌词 › 来源」那张卡底下的入口行共用,见 14 章决策 261。
+/// 自定义歌词来源的一句摘要说哪一种,实验室卡「来源」行用它,见 14 章决策 261。
 public enum LyricPluginsSummary: Equatable, Sendable {
     /// 一个都没装;总开关开没开都是这一句。
     case noneAdded
