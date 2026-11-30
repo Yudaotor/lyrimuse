@@ -346,6 +346,23 @@ private func lyricPluginEnableLimit() {
                 "面板里有意只留一行的脚本内容: 悬停能看到全文")
     expectEqual(sourceHas(lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift"), ".truncationMode(.tail) .help(name) LyricPluginCustomBadge()"), true,
                 "顺序表: 截断的来源名悬停能看到全文")
+    // 文字后面跟小标的三处(主机、添加面板「设置」行、详情面板设置项):一行放不下时小标另起一行,文字不被小标挤窄。
+    let tagged = sourceBody("private struct LyricPluginTaggedText<Label: View>: View {", in: page)
+    let sideBySide = tagged.range(of: "HStack(alignment: alignment, spacing: 6) {")?.lowerBound
+    let stacked = tagged.range(of: "VStack(alignment: .leading, spacing: 3) {")?.lowerBound
+    expectEqual(sourceHas(tagged, "ViewThatFits(in: .horizontal) {") && sideBySide != nil && stacked != nil && sideBySide! < stacked!, true,
+                "小标: 一行放得下就跟文字并排,放不下时文字占满整行、小标在它下面另起一行")
+    let ready = sourceBody("private func readyBody(_ validation: LyricPluginValidation, manifest: LyricPluginManifest, diff: LyricPluginUpdateDiff?) -> some View {", in: page)
+    expectEqual(sourceHas(ready, #"LyricPluginTaggedText(alignment: .center, tags: LyricPluginTag.shown( (rule?.scheme == "http", L10n.t("未加密连接"), .orange), (rule?.private == true, L10n.t("本机或局域网"), .secondary), (old != nil && !oldHosts.contains(host), L10n.t("新"), .accentColor))) { Text(verbatim: LyricPluginText.host(host))"#), true,
+                "添加 / 更新面板: 主机后面的小标放不下时另起一行,主机不被挤成几行(用户要确认的内容)")
+    let settingsFacts = sourceBody("static func settingsRow(_ decls: [LyricPluginSettingDecl]?, confirmed: [LyricPluginSettingDecl]?) -> Row? {", in: page)
+    expectEqual(sourceHas(settingsFacts, "LyricPluginTaggedText(tags: LyricPluginTag.shown(") && sourceHas(settingsFacts, "Text(verbatim: decl.label).fixedSize(horizontal: false, vertical: true)"), true,
+                "添加 / 更新面板「设置」行: 设置项标题后面的小标放不下时另起一行,标题不被挤窄")
+    let settingField = sourceBody("private struct LyricPluginSettingRow: View {", in: page)
+    expectEqual(sourceHas(settingField, "LyricPluginTaggedText(tags: LyricPluginTag.shown(") && sourceHas(settingField, "Text(verbatim: decl.label) .font(.system(size: 12)) .fixedSize(horizontal: false, vertical: true)"), true,
+                "详情面板设置项: 标题后面的小标放不下时另起一行,标题不被挤窄")
+    expectEqual(sourceCount(page, "LyricPluginTag(text: L10n.t("), 4,
+                "小标: 直接摆的只有来源列表行的「有新版本」、「文件夹」行那两枚和文件夹卡标题的「必填」(旁边是定长文案或本来就独占一行);跟在脚本给的文字后面的经 LyricPluginTaggedText")
     let peerIDRow = sourceBody("static func peerIDRow(_ keys: [String]?) -> Row? {", in: page)
     expectEqual(sourceHas(peerIDRow, "guard let keys, !keys.isEmpty else { return nil }"), true, "其他来源的 ID 一行: 一个键都没有时不出")
     expectEqual(sourceHas(peerIDRow, #"Row(label: L10n.t("其他来源的 ID"), value: L10n.t("将接收其他歌词来源为这首歌曲找到的曲目 ID"), detail: keys.joined(separator: ", "))"#), true,

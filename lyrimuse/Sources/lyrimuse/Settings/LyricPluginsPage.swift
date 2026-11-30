@@ -601,14 +601,14 @@ struct LyricPluginAddSheet: View {
                 .foregroundStyle(.secondary)
             ForEach(Array(manifest.hosts.enumerated()), id: \.offset) { index, host in
                 let rule = manifest.hostRules?.indices.contains(index) == true ? manifest.hostRules?[index] : nil
-                HStack(spacing: 6) {
+                LyricPluginTaggedText(alignment: .center, tags: LyricPluginTag.shown(
+                    (rule?.scheme == "http", L10n.t("未加密连接"), .orange),
+                    (rule?.private == true, L10n.t("本机或局域网"), .secondary),
+                    (old != nil && !oldHosts.contains(host), L10n.t("新"), .accentColor))) {
                     Text(verbatim: LyricPluginText.host(host))
                         .font(.system(size: 14, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
-                    if rule?.scheme == "http" { LyricPluginTag(text: L10n.t("未加密连接"), tint: .orange) }
-                    if rule?.private == true { LyricPluginTag(text: L10n.t("本机或局域网"), tint: .secondary) }
-                    if old != nil, !oldHosts.contains(host) { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
                 }
             }
         }
@@ -906,7 +906,7 @@ struct LyricPluginAddSheet: View {
     }
 }
 
-/// 主机后面那枚小标(明文连接、本机或局域网、新)。
+/// 文字后面那枚小标(主机的明文连接、本机或局域网、新,设置项的凭据、必填)。
 private struct LyricPluginTag: View {
     let text: String
     let tint: Color
@@ -919,6 +919,49 @@ private struct LyricPluginTag: View {
             .padding(.vertical, 1)
             .background(Capsule().fill(tint.opacity(0.13)))
             .fixedSize()
+    }
+
+    /// 按条件留下要显示的那几枚,顺序照写的。
+    static func shown(_ candidates: (Bool, String, Color)...) -> [LyricPluginTag] {
+        candidates.filter(\.0).map { LyricPluginTag(text: $0.1, tint: $0.2) }
+    }
+}
+
+/// 一段文字后面跟几枚小标:一行放得下就并排;放不下时文字占满整行、小标在它下面另起一行,文字比整行还宽才折行。
+/// `text` 自己带折行保护(`fixedSize(horizontal: false, vertical: true)`)。别写回 `HStack`:小标不让宽,
+/// 放不下时被挤窄的是文字。见 14 章决策 276。
+private struct LyricPluginTaggedText<Label: View>: View {
+    let alignment: VerticalAlignment
+    let tags: [LyricPluginTag]
+    let text: Label
+
+    init(alignment: VerticalAlignment = .firstTextBaseline, tags: [LyricPluginTag], @ViewBuilder text: () -> Label) {
+        self.alignment = alignment
+        self.tags = tags
+        self.text = text()
+    }
+
+    var body: some View {
+        if tags.isEmpty {
+            text
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: alignment, spacing: 6) {
+                    text
+                    tagRow
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    text
+                    tagRow
+                }
+            }
+        }
+    }
+
+    private var tagRow: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(tags.enumerated()), id: \.offset) { $0.element }
+        }
     }
 }
 
@@ -987,7 +1030,7 @@ private struct LyricPluginFacts: View {
         ))
     }
 
-    /// 「设置」一行:清单声明要用户填的设置项,一项一行写它的标题,凭据项、必填项各跟一个小标;有凭据项时下面一句说明
+    /// 「设置」一行:清单声明要用户填的设置项,一项一行写它的标题,凭据项、必填项各跟一个小标(放不下时小标另起一行);有凭据项时下面一句说明
     /// 凭据存在哪、发给谁。`confirmed` 是已装的那一份确认过的设置项(更新时给):没在里面的凭据项标「新」。一项都没声明时
     /// 不出这一行。
     static func settingsRow(_ decls: [LyricPluginSettingDecl]?, confirmed: [LyricPluginSettingDecl]?) -> Row? {
@@ -996,11 +1039,11 @@ private struct LyricPluginFacts: View {
         return Row(label: L10n.t("设置"), value: "", content: AnyView(
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(decls) { decl in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    LyricPluginTaggedText(tags: LyricPluginTag.shown(
+                        (decl.isSecret, L10n.t("凭据"), .secondary),
+                        (decl.isRequired, L10n.t("必填"), .secondary),
+                        (decl.isSecret && known?.contains(decl.name) == false, L10n.t("新"), .accentColor))) {
                         Text(verbatim: decl.label).fixedSize(horizontal: false, vertical: true)
-                        if decl.isSecret { LyricPluginTag(text: L10n.t("凭据"), tint: .secondary) }
-                        if decl.isRequired { LyricPluginTag(text: L10n.t("必填"), tint: .secondary) }
-                        if decl.isSecret, let known, !known.contains(decl.name) { LyricPluginTag(text: L10n.t("新"), tint: .accentColor) }
                     }
                 }
                 if decls.contains(where: \.isSecret) {
@@ -1466,12 +1509,12 @@ private struct LyricPluginSettingRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            LyricPluginTaggedText(tags: LyricPluginTag.shown(
+                (decl.isSecret, L10n.t("凭据"), .secondary),
+                (decl.isRequired && !filled, L10n.t("必填"), .orange))) {
                 Text(verbatim: decl.label)
                     .font(.system(size: 12))
                     .fixedSize(horizontal: false, vertical: true)
-                if decl.isSecret { LyricPluginTag(text: L10n.t("凭据"), tint: .secondary) }
-                if decl.isRequired, !filled { LyricPluginTag(text: L10n.t("必填"), tint: .orange) }
             }
             if let description = decl.description, !description.isEmpty {
                 Text(verbatim: description)
