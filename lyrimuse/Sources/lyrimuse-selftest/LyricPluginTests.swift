@@ -1255,6 +1255,11 @@ private func lyricPluginFolderWiring() {
                     && sourceHas(check, "LyricPluginFolderRule.problem(path: $0.value, home: home, dataDir: dataDir)")
                     && sourceHas(check, "guard !checkingFolders else { pendingFolderCheck = folders return }"), true,
                 "文件夹: 轮询时判文件夹在不在放到后台、同一时刻只判一轮(没挂上的网络盘能卡住主线程好几秒)")
+    let finish = sourceBody("private func finishFolderCheck(_ checked: [String: String], gone: Set<String>) {", in: store)
+    expectEqual(sourceHas(check, "await self?.finishFolderCheck(folders, gone: gone)")
+                    && sourceHas(finish, "if let next, next != checked { checkFolders(next) return }")
+                    && sourceHas(finish, "if gone != foldersGone { foldersGone = gone }"), true,
+                "文件夹: 排着的跟刚判完的是同一份时照发结论(判得比轮询慢时不会一直不出「文件夹无法访问」),不同的才接着判")
     expectEqual(sourceHas(page, "if let folder = manifest.folder {") && sourceHas(page, "isNew: old != nil && old?.meta?.folder == nil"), true,
                 "文件夹: 添加 / 更新面板列出它要文件夹,原来不要的标「新」")
     let install = sourceBody("private func install(_ validation: LyricPluginValidation) {", in: page)

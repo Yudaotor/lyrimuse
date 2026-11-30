@@ -145,14 +145,17 @@ final class LyricPluginStore: ObservableObject {
         let home = NSHomeDirectory(), dataDir = LyrimusePaths.configDir.path
         Task.detached(priority: .utility) { [weak self] in
             let gone = Set(folders.filter { LyricPluginFolderRule.problem(path: $0.value, home: home, dataDir: dataDir) != nil }.keys)
-            await self?.finishFolderCheck(gone)
+            await self?.finishFolderCheck(folders, gone: gone)
         }
     }
 
-    private func finishFolderCheck(_ gone: Set<String>) {
+    /// 排着的跟刚判完的是同一份时照发结论、不接着判:判一轮比轮询间隔慢(没挂上的网络盘)时每轮都排着同样一份,
+    /// 不发就一直出不来。不同的才接着判、不发旧结论。见 14 章决策 278。
+    private func finishFolderCheck(_ checked: [String: String], gone: Set<String>) {
         checkingFolders = false
-        if let next = pendingFolderCheck {
-            pendingFolderCheck = nil
+        let next = pendingFolderCheck
+        pendingFolderCheck = nil
+        if let next, next != checked {
             checkFolders(next)
             return
         }
