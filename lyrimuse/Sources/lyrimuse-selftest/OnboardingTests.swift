@@ -228,6 +228,23 @@ private func checkOnboardingFlow() {
         expectEqual(F.step(at: pagedOn.step, in: withoutNotch), .done, "引导翻页: 关掉灵动岛后再翻页取到的仍是收尾页")
         expectEqual(F.index(of: .notchStyle, in: withoutNotch), nil, "引导「去处理」: 没开灵动岛时跳不到选择灵动岛样式")
 
+        // 按步骤身份挪:停在收尾页时(设置窗口、菜单栏面板同时开着)打开灵动岛,前面多出选择灵动岛样式,仍停在收尾页。
+        let doneBefore = withoutNotch.count - 1
+        expectEqual(F.remapped(.init(step: doneBefore, furthest: doneBefore), from: withoutNotch, to: withNotch),
+                    F.Position(step: withNotch.count - 1, furthest: withNotch.count - 1),
+                    "引导翻页: 停在收尾页时前面多出一步,仍停在收尾页,最远处跟着挪")
+        let atDisplay = withoutNotch.firstIndex(of: .displayMode) ?? -1
+        expectEqual(F.remapped(.init(step: atDisplay, furthest: atDisplay), from: withoutNotch, to: withNotch),
+                    F.Position(step: atDisplay, furthest: atDisplay),
+                    "引导翻页: 多出的那一步在当前这一步之后,下标不动")
+        expectEqual(F.remapped(.init(step: atNotch, furthest: withNotch.count - 1), from: withNotch, to: withoutNotch), notchGone,
+                    "引导翻页: 停着的那一步被删掉时跟按下标夹取一样")
+        expectEqual(F.remapped(.init(step: 1, furthest: atNotch), from: withNotch, to: withoutNotch),
+                    F.Position(step: 1, furthest: atNotch - 1),
+                    "引导翻页: 走到过的最远那一步被删掉时,最远处退到它之前那一步")
+        expectEqual(F.remapped(.init(step: 0, furthest: 0), from: [], to: withNotch), F.Position(step: 0, furthest: 0),
+                    "引导翻页: 旧序列为空时不崩")
+
         expectEqual(F.index(of: .browserPairing, in: allSteps), 2, "引导「去处理」: 在序列里就跳到它")
         expectEqual(F.index(of: .browserPairing, in: F.steps(.init(wantsBrowserPairing: false))), nil,
                     "引导「去处理」: 本轮没这一步就不跳")

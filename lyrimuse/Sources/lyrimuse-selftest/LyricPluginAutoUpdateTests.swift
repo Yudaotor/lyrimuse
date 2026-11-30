@@ -379,7 +379,7 @@ private func lyricPluginAutoUpdateWiring() {
     expectEqual(sourceHas(check, "store.noteUpdateAttempt(id) let fetched: Result<Data, LyricPluginFetchFailure>"), true, "自动检查: 发请求之前先记一笔")
     expectEqual(sourceHas(check, "fetched = await store.fetcher.fetch(address, purpose: .autoUpdate)"), true, "自动检查: 用手动检查的同一份下载设置")
     expectEqual(sourceCount(checker, ".fetch("), 1, "自动检查: 一次检查只发这一个请求")
-    expectEqual(sourceHas(check, "let finding = await store.automaticFinding(for: plugin, fetched: fetched) store.noteUpdateCheck(id, finding)"), true,
+    expectEqual(sourceHas(check, "let finding = await store.automaticFinding(for: plugin, fetched: fetched) store.noteUpdateCheck(id, finding, checked: plugin)"), true,
                 "自动检查: 查完把结论记下")
     expectEqual(sourceHas(check, "guard let plugin = store.installed.first(where: { $0.id == id }), let address = LyricPluginUpdate.address(meta: plugin.meta) else { return }"), true,
                 "自动检查: 地址就是手动检查用的那个")
@@ -405,15 +405,17 @@ private func lyricPluginAutoUpdateWiring() {
     let manual = sourceBody("private func checkForUpdate(id: String, feed: URL?) async {", in: sheet)
     expectEqual(sourceHas(manual, "phase = .fetching // 手动查的也记一笔:自动检查同一天不再查这个来源,详情面板的「上次检查」跟着更新。 store.noteUpdateAttempt(id)"), true,
                 "手动检查: 发请求之前同样记一笔")
-    expectEqual(sourceHas(manual, "phase = .fetchFailed(failure) store.noteUpdateCheck(id, .failed(failure))"), true, "手动检查: 没取到记下")
-    expectEqual(sourceHas(manual, "phase = .upToDate store.noteUpdateCheck(id, .upToDate)"), true, "手动检查: 已是最新记下")
-    expectEqual(sourceHas(manual, "store.noteUpdateCheck(id, .of(outcome, validation: validation))"), true, "手动检查: 核对之后的结论记下")
+    expectEqual(sourceHas(manual, "phase = .fetchFailed(failure) store.noteUpdateCheck(id, .failed(failure), checked: plugin)"), true, "手动检查: 没取到记下")
+    expectEqual(sourceHas(manual, "phase = .upToDate store.noteUpdateCheck(id, .upToDate, checked: plugin)"), true, "手动检查: 已是最新记下")
+    expectEqual(sourceHas(manual, "store.noteUpdateCheck(id, .of(outcome, validation: validation), checked: plugin)"), true, "手动检查: 核对之后的结论记下")
     expectEqual(sourceHas(manual, "fetched = await store.fetcher.fetch(address, purpose: .update)"), true, "手动检查: 用同一份下载设置")
     let fetcher = sourceBody("var fetcher: LyricPluginFetcher {", in: store)
     expectEqual(sourceHas(fetcher, "fetcher.allowsLoopbackHTTP = debugAllowsLoopback"), true, "下载设置: 本机地址只跟着调试开关")
     expectEqual(sourceCount(store, "debugAllowsLoopback = "), 1, "下载设置: 调试开关默认关,这个文件里没有别处打开它")
     expectEqual(sourceHas(store, "var debugAllowsLoopback = false"), true, "下载设置: 调试开关默认关")
-    let note = sourceBody("func noteUpdateCheck(_ id: String, _ finding: LyricPluginUpdateFinding, now: Date = Date()) {", in: store)
+    let note = sourceBody("func noteUpdateCheck(_ id: String, _ finding: LyricPluginUpdateFinding, checked: InstalledLyricPlugin, now: Date = Date()) {", in: store)
+    expectEqual(sourceHas(note, "let installedSHA = checked.meta?.sha256") && !note.contains("directory.plugin(id)"), true,
+                "记账: 校验值记拿去比的那份,不在查完时重读文件夹(查的过程中可能换装了别的版本)")
     expectEqual(sourceHas(note, "directory.setUpdateRecord(.finished(finding, previous: directory.updateRecord(id), installedSHA256: installedSHA, now: now), for: id)"), true,
                 "记账: 结论连同装着的那份的校验值一起记")
 

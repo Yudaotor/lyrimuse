@@ -4635,6 +4635,11 @@ func runNotchTests() {
                     "进度位置: 没越过就是外推值")
         expectEqual(catalog.shownPositionMs(now: fetched.addingTimeInterval(9), playingDurationMs: nil), 435_364,
                     "进度位置: 没有在放那一版的时长时照旧夹在锚点时长")
+        let shortCatalog = ProgressAnchor(durationMs: 420_000, progressMs: 419_000, rate: 1, progressTs: nil, baseAgeMs: 0, fetchedAt: fetched)
+        expectEqual([shortCatalog.shownPositionMs(now: fetched.addingTimeInterval(5), playingDurationMs: 430_853),
+                     shortCatalog.shownPositionMs(now: fetched.addingTimeInterval(20), playingDurationMs: 430_853)],
+                    [424_000, 430_853],
+                    "进度位置: 在放那一版比锚点时长长时照外推走过锚点时长,只夹在在放那一版的结尾")
 
         let uiDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/UI")

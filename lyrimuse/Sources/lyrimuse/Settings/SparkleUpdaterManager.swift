@@ -131,6 +131,8 @@ final class SparkleUpdaterManager: ObservableObject {
     private let autoInstall = UpdateAutoInstallMonitor()
     /// 用过一次把手、App 没退:这一版不再自己装(免得每分钟重试),只留按钮和提醒。
     private var autoInstallFailed = false
+    /// 第几次用把手装。两分钟后的兜底按它认是不是同一次:`.reply` 把手一用就清掉,不能拿把手认。
+    private var installAttempt = 0
     /// 已经答了 install、Sparkle 还要下载或解包:到「下完待装」那一步按这个原因直接装,不再停下等第二次点。
     private var installTriggerWhenReady: UpdateAutoInstall.Trigger?
     /// 下好放满一天还没装:菜单栏图标的圆点(经 `SoftwareUpdateBadge`)。
@@ -313,16 +315,23 @@ final class SparkleUpdaterManager: ObservableObject {
         case .immediate:
             flow = .installing(applicationTerminated: false)
         }
+        installAttempt += 1
+        let attempt = installAttempt
         handle.run()
-        // 正常情况下 Sparkle 这就让 App 退出、装好再开;两分钟后还活着说明没装成,收回「正在安装」,这一版不再自己装。
+        // 正常情况下 Sparkle 这就让 App 退出、装好再开;两分钟后还活着说明没装成。
         DispatchQueue.main.asyncAfter(deadline: .now() + 120) { [weak self] in
-            guard let self, self.isInstallingUpdate, self.installHandle?.version == handle.version else { return }
+            guard let self, self.isInstallingUpdate, self.installAttempt == attempt else { return }
             logger.error("install of \(handle.version, privacy: .public) did not relaunch the app")
-            self.isInstallingUpdate = false
-            self.autoInstallFailed = true
-            if case .installing = self.flow { self.flow = .idle }
-            self.autoInstall.start()
+            self.installDidNotHappen()
         }
+    }
+
+    /// 用把手装了没装成(两分钟没重启,或 Sparkle 报了失败):收回「正在安装」,这一版不再自己装。
+    private func installDidNotHappen() {
+        isInstallingUpdate = false
+        autoInstallFailed = true
+        if case .installing = flow { flow = .idle }
+        autoInstall.start()
     }
 
     /// 设置窗口开着时重启后怎么翻回来:隐身压着的(`invisible=1` 开的)照样隐身。没开着为 nil。
@@ -560,6 +569,7 @@ final class SparkleUpdaterManager: ObservableObject {
             clearSessionClosures()
             installTriggerWhenReady = nil
             pageIntent = .none
+            if isInstallingUpdate { installDidNotHappen() }
             flow = .failed(message: error.localizedDescription)
             acknowledge()
         case .downloadStarted(let cancel):

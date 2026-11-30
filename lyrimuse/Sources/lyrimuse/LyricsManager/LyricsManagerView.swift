@@ -1099,7 +1099,8 @@ struct LyricsManagerView: View {
     private func statusFacts(_ s: EnrichCacheStore.Summary, kind: LyricsKind) -> LyricsManagerStatus.Facts {
         LyricsManagerStatus.Facts(kind: kind, isManual: s.isManualOriginal, isPinned: pins.isPinned(s.key),
                                   isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,
-                                                                                       isManual: s.isManual))
+                                                                                       isManual: s.isManual,
+                                                                                       hasManualPick: !s.manualPickSHA.isEmpty))
     }
 
     /// 每个状态胶囊上的数,全库口径(跟设置页「歌词库」一样,不随搜索和别的筛选变)。

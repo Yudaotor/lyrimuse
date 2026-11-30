@@ -376,7 +376,12 @@ func TestPluginFolderUnavailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(unreadable, 0o755) })
+	realHome, err := filepath.EvalSymlinks(home)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for name, path := range map[string]string{
+		"数据卷前缀下的家目录": pluginFolderDataVolume + realHome, "数据卷本身": pluginFolderDataVolume,
 		"不在了": filepath.Join(t.TempDir(), "gone"), "是个文件": file, "相对路径": "Music/Lyrics", "相对路径(当前目录下真有)": "testdata", "没权限": unreadable,
 		"文件系统的根": "/", "家目录": home, "家目录的上一级": filepath.Dir(home), "数据目录": data, "数据目录里面": filepath.Join(data, "plugins"),
 		"数据目录的上一级": filepath.Dir(data),
@@ -399,6 +404,9 @@ func TestPluginFolderUnavailable(t *testing.T) {
 	// 家目录下面的文件夹照常能用。
 	if _, _, fault := folderOf(t, filepath.Join(home, "Music", "Lyrics")).list(context.Background()); fault != nil {
 		t.Errorf("家目录下面的文件夹该能用:%s", folderReason(fault))
+	}
+	if _, _, fault := folderOf(t, pluginFolderDataVolume+filepath.Join(realHome, "Music", "Lyrics")).list(context.Background()); fault != nil {
+		t.Errorf("数据卷前缀下、家目录下面的文件夹该能用:%s", folderReason(fault))
 	}
 	// 移走再放回来:状态跟着变,每变一次通知一次。
 	root := folderTree(t, map[string]string{"a.lrc": "x"})

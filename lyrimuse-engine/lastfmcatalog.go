@@ -228,6 +228,8 @@ type lastfmCatalogMatcher struct {
 
 	mu    sync.Mutex
 	cache map[string]lastfmCatalogDecision
+	// forgetSeen:cache 从盘上读出来时的跨进程作废代数(readLastfmCatalogForgetFileGen),c.mu 保护。
+	forgetSeen int64
 	// 歌手 → 编目曲目表,进程内复用,不落盘(见 topTracks)。
 	tops map[string][]lastfmTopTrack
 }
@@ -282,6 +284,7 @@ func (c *lastfmCatalogMatcher) resolve(ctx context.Context, artist, track string
 
 	key := trimmedArtist + "\n" + trimmedTrack
 	forgetGen := lastfmCatalogForgetGen.Load()
+	c.reloadIfForgottenElsewhere()
 	// 没时长时判出的 defer 挡不住这次带时长的判定(先放了 MV、再放录音室版,不能让前者的 90 天 defer 管住后者)。
 	if d, ok := c.lookup(key, time.Now(), scope); ok && !(d.Verdict == verdictDefer && d.NoDuration && durationSecs > 0) {
 		return d.Artist, orDefault(d.Track, trimmedTrack), d.Verdict == verdictMatch || d.Verdict == verdictKeep
@@ -609,9 +612,10 @@ func (c *lastfmCatalogMatcher) lookup(key string, now time.Time, scope matchScop
 	}
 }
 
-// storeSince 把一条结论记进缓存并整份落盘。forgetGen 是这次判定开始时读到的 lastfmCatalogForgetGen,判定期间有结论
-// 被作废过(forgetLastfmCatalogMatches)就不存:这次判定读名字时可能还带着已经被去掉的歌词署名。取快照到写完文件
-// 整段持 lastfmCatalogStoreMu,跟作废那一步不交错。
+// storeSince 把一条结论记进缓存并落盘。forgetGen 是这次判定开始时读到的 lastfmCatalogForgetGen,判定期间有结论
+// 被作废过(forgetLastfmCatalogMatches)就不存:这次判定读名字时可能还带着已经被去掉的歌词署名。作废发生在别的进程
+// (盘上的作废代数跟这份 cache 读盘时不一样)同样不存,并且先从盘上重读。整段持 lastfmCatalogStoreMu 和缓存文件的
+// 跨进程锁,跟作废那一步不交错。
 func (c *lastfmCatalogMatcher) storeSince(key string, d lastfmCatalogDecision, forgetGen int64) {
 	d.TS = time.Now().Unix()
 	d.V = lastfmCatalogDecisionVersion
@@ -622,6 +626,16 @@ func (c *lastfmCatalogMatcher) storeSince(key string, d lastfmCatalogDecision, f
 	if lastfmCatalogForgetGen.Load() != forgetGen {
 		return
 	}
+	if lastfmCatalogPath != "" {
+		defer exclusiveFileLock(lastfmCatalogPath)()
+	}
+	c.mu.Lock()
+	seen := c.forgetSeen
+	c.mu.Unlock()
+	if readLastfmCatalogForgetFileGen() != seen {
+		c.load()
+		return
+	}
 	c.mu.Lock()
 	c.cache[key] = d
 	snapshot := make(map[string]lastfmCatalogDecision, len(c.cache))
@@ -629,13 +643,30 @@ func (c *lastfmCatalogMatcher) storeSince(key string, d lastfmCatalogDecision, f
 		snapshot[k] = v
 	}
 	c.mu.Unlock()
-	c.save(snapshot)
+	c.save(key, d, snapshot)
+}
+
+// lastfmCatalogUsable:读盘时认不认这条结论。旧口径的结论不认、丢掉重判 —— 它们是按「只看歌手、只查播放器报的
+// 那个曲名」判出来的,keep/match 又永不重查,沿用就等于新口径对这些歌永远不生效。
+func lastfmCatalogUsable(d lastfmCatalogDecision) bool {
+	if d.V != lastfmCatalogDecisionVersion {
+		return false
+	}
+	switch d.Verdict {
+	case verdictKeep, verdictMatch, verdictDefer:
+		return true
+	}
+	return false
 }
 
 func (c *lastfmCatalogMatcher) load() {
 	if lastfmCatalogPath == "" {
 		return
 	}
+	forgetSeen := readLastfmCatalogForgetFileGen()
+	c.mu.Lock()
+	c.forgetSeen = forgetSeen
+	c.mu.Unlock()
 	data, err := os.ReadFile(lastfmCatalogPath)
 	if err != nil {
 		noteFileErr("read", lastfmCatalogPath, err)
@@ -646,16 +677,8 @@ func (c *lastfmCatalogMatcher) load() {
 		log.Printf("lastfm catalog: cache unreadable, starting empty: %v", err)
 		return
 	}
-	// 旧口径的结论不认、丢掉重判 —— 它们是按「只看歌手、只查播放器报的那个曲名」判出来的,
-	// keep/match 又永不重查,沿用就等于新口径对这些歌永远不生效。
 	for k, d := range m {
-		if d.V != lastfmCatalogDecisionVersion {
-			delete(m, k)
-			continue
-		}
-		switch d.Verdict {
-		case verdictKeep, verdictMatch, verdictDefer:
-		default:
+		if !lastfmCatalogUsable(d) {
 			delete(m, k)
 		}
 	}
@@ -664,12 +687,37 @@ func (c *lastfmCatalogMatcher) load() {
 	c.mu.Unlock()
 }
 
-func (c *lastfmCatalogMatcher) save(snapshot map[string]lastfmCatalogDecision) {
+// save 把 key 这一条并进盘上那份写回:盘上别的条目照盘上的写(另一个进程新存的、作废删掉的都以盘上为准),
+// 读盘时不认的条目(lastfmCatalogUsable)顺手去掉。盘上没有或解不开时写 snapshot。调用方持缓存文件的跨进程锁。
+// 常驻引擎和 backfill-lastfm 子命令都写这份,别改回整份写内存快照:子命令启动时读的那份会把常驻进程之后存的、
+// 作废掉的结论一起盖回去。见 12 章决策 111。
+func (c *lastfmCatalogMatcher) save(key string, d lastfmCatalogDecision, snapshot map[string]lastfmCatalogDecision) {
 	if lastfmCatalogPath == "" {
 		return
 	}
+	var out any = snapshot
+	if disk, err := os.ReadFile(lastfmCatalogPath); err == nil {
+		var decisions map[string]lastfmCatalogDecision
+		var raw map[string]json.RawMessage
+		if json.Unmarshal(disk, &decisions) == nil && json.Unmarshal(disk, &raw) == nil && raw != nil {
+			for k, v := range decisions {
+				if !lastfmCatalogUsable(v) {
+					delete(raw, k)
+				}
+			}
+			entry, err := json.Marshal(d)
+			if err != nil {
+				log.Printf("lastfm catalog: marshal decision: %v", err)
+				return
+			}
+			raw[key] = entry
+			out = raw
+		}
+	} else if !os.IsNotExist(err) {
+		noteFileErr("read", lastfmCatalogPath, err)
+	}
 	// 不缩进:每判出一条结论就整份重写一次(两千多条、约 1 MB),缩进要多写近三成。见 12 章决策 85。
-	data, err := json.Marshal(snapshot)
+	data, err := json.Marshal(out)
 	if err != nil {
 		log.Printf("lastfm catalog: marshal cache: %v", err)
 		return

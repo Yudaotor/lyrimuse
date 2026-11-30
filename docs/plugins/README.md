@@ -464,7 +464,7 @@ A result with nothing usable in it, such as `{}` or `lines` with fewer than thre
 **The page, the cover and the artist name** are optional extras that come along with the lyrics:
 
 - `pageURL` and `coverURL` must be `https` addresses of at most 2048 bytes, without a user name or password, on a host listed in `hosts`. List the host that serves your pages or images there even if the script never requests it. An address that doesn't qualify is dropped; the lyrics are still used.
-- `coverURL` and `canonicalArtist` are fallbacks. Lyrimuse looks for a cover and a standard artist name by its own means first, and uses yours when it found none. There is one more case for the cover: when the cover the player provides is small, Lyrimuse downloads yours to check whether it is a sharper copy of the same picture, and uses it if it is. When Lyrimuse downloads the cover itself, the request goes through your source's allowlist and counts against its limits.
+- `coverURL` and `canonicalArtist` are fallbacks. Lyrimuse looks for a cover and a standard artist name by its own means first, and uses yours when it found none. There is one more case for the cover: when the cover the player provides is small, Lyrimuse downloads yours to check whether it is a sharper copy of the same picture, and uses it if it is. When the engine downloads the cover for that check or to pick colours from it, the request goes through your source's allowlist and counts against its limits. When the app shows the cover, including next to your source's results in the Lyrics Manager, it downloads the image straight from the address.
 - `canonicalArtist` is plain text of at most 100 characters, without line breaks. Fill it only for a track by a single artist, and make sure the item's `artist` is the name the track is credited to: Lyrimuse takes the name only from an item whose artist it matched to the track's.
 
 **Word-synced lyrics** go in `words`, in one of three formats:
@@ -940,7 +940,7 @@ A script that's hosted at an `https://` address can be added without saving it f
 
 ### Automatic update checks
 
-Lyrimuse also looks for updates on its own: while **Check for Updates Automatically** on the Custom Lyrics Sources page is on (it is by default), at most once a day for each source that is switched on and has an update address. A **Check for Updates** you click counts as that day's check.
+Lyrimuse also looks for updates on its own: while **Check for Updates Automatically** on the Custom Lyrics Sources page is on (it is by default), at most once a day for each source that has an update address and is switched on, or was switched off automatically (an update may be what fixes it). A **Check for Updates** you click counts as that day's check.
 
 - The automatic check sends the same single request.
 - When the script at that address has changed, Lyrimuse checks its manifest and its signature without running it and marks the source **Update Available** in the list. Nothing is replaced until you open the update and click **Update Now**.

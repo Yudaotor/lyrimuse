@@ -55,43 +55,43 @@ public struct MediaControlSnapshot: Decodable {
     /// 两份时长填(`KasetPlayerInfo.isMusicVideo`);Apple Music 的 MV 在 media-control 的 `mediaType` 里也报 Music,认不出来
     /// (见 02 章决策 33)。Spotify 的按系统会话类型填,false = 明说是音频(`MediaControlClient.spotifyMusicVideoMark`,见 02 章决策 216);
     /// Pear Desktop 的按它本机接口报的类型填,false 同样是明说歌曲版(`MediaControlClient.pearDesktopReading`)。
-    /// 用法见 `LocalPlaybackSource.isMusicVideo`。`with…` 系列副本里只有 `withDuration` 带它(Apple Music 的快照补时长时经过它);
-    /// Spotify 那份被整份顶替后由 `MediaControlClient.carryingSpotifyMusicVideoMark` 补回;其余几条路(署名 / 专辑 / 试听段 / 电台 /
+    /// 用法见 `LocalPlaybackSource.isMusicVideo`。只换名字 / 时长的 `with…` 副本带它(`carryingExtras`);
+    /// Spotify 那份被整份顶替后由 `MediaControlClient.carryingSpotifyMusicVideoMark` 补回;换位置的那几个(电台 /
     /// 空档保持)不带,丢了按 `LocalPlaybackSource.musicVideoTrackKey` 按曲目记住的那份算。
     public var isMusicVideo: Bool? = nil
     /// 播放器说在放(或正要放),声音却还没走起来:加载、广告、缓冲卡住。这时 `playing` 是 false、位置停着,
     /// `LocalPlaybackSource` 据此把轮询留在播放中的节拍,声音一走起来就接上(这几种时候播放器不一定发系统通知,
     /// 按暂停档等 6 秒才看得到)。Kaset 的快照(`KasetPlayerInfo.snapshot`)、KKBOX 重发断档时(`MediaControlClient.republishHold`)、
     /// 洛雪开放 API 报在放而进度没走时(`withLXMusicClock`)
-    /// 填。`with…` 系列副本不带它:那几条路(署名 / 专辑 / 试听段 / 电台 / 空档保持)不经过 Kaset;KKBOX 停住的那份经空档保持时
+    /// 填。只换名字 / 时长的 `with…` 副本带它(`carryingExtras`),换位置的那几个不带;KKBOX 停住的那份经空档保持时
     /// 只少这个标记,位置照旧停着。
     public var isWaitingToPlay: Bool? = nil
     /// 跟随重发锚点的播放器(KKBOX)在放时,下一份锚点最晚该到的时刻(`MediaControlClient.republishHold`);`LocalPlaybackSource`
-    /// 到点补查一次。`with…` 系列副本不带它,理由同 `isWaitingToPlay`。
+    /// 到点补查一次。哪些 `with…` 副本带它,同 `isWaitingToPlay`。
     public var republishDueBy: Date? = nil
     /// 播放器自己给的广告结论:true = 在放广告,false = 在放正片,nil = 说不上来(或者这个播放器不给)。
-    /// 只有 Kaset 的快照填(`KasetPlayerInfo.snapshot`),喂给 `LocalPlaybackSource` 的「广告中」状态机。`with…` 系列副本不带它,
-    /// 理由同 `isWaitingToPlay`。
+    /// 只有 Kaset 的快照填(`KasetPlayerInfo.snapshot`),喂给 `LocalPlaybackSource` 的「广告中」状态机。哪些 `with…` 副本带它,
+    /// 同 `isWaitingToPlay`。
     public var isAd: Bool? = nil
     /// 在放的广告自己的时长与这一拍的进度(秒)。只有 Kaset 的快照在看内嵌网页判成广告时填(`KasetPlayerInfo.snapshot`):
-    /// 它的广告跟接下来那首歌共用身份,`duration` 是那首歌的,倒计时要用这一份(`AdCountdown`)。`with…` 系列副本不带它,
-    /// 理由同 `isWaitingToPlay`。
+    /// 它的广告跟接下来那首歌共用身份,`duration` 是那首歌的,倒计时要用这一份(`AdCountdown`)。哪些 `with…` 副本带它,
+    /// 同 `isWaitingToPlay`。
     public var adDuration: Double? = nil
     public var adElapsed: Double? = nil
     /// 这一拍的位置来自精确的播放时钟:`LocalPlaybackSource` 把它跟网页探针的精确读数一样当真值,差过门槛就重锚。
-    /// Kaset 的快照在用内嵌网页那份会话的时钟时填(`KasetPlayerInfo.snapshot`),洛雪开放 API 推的进度在走时填(`withLXMusicClock`)。`with…` 系列副本不带它,理由同 `isWaitingToPlay`。
+    /// Kaset 的快照在用内嵌网页那份会话的时钟时填(`KasetPlayerInfo.snapshot`),洛雪开放 API 推的进度在走时填(`withLXMusicClock`)。哪些 `with…` 副本带它,同 `isWaitingToPlay`。
     public var positionIsPrecise: Bool? = nil
-    /// 发布这份会话的进程号(media-control 的 `processIdentifier`)。只有 media-control 那条路在构造时填;`with…` 系列副本
-    /// 不带它。reAMP 按它找正在放的文件读标签(`PlayerTitleSplit`),放本机文件的流媒体客户端按它找开着的文件
+    /// 发布这份会话的进程号(media-control 的 `processIdentifier`)。只有 media-control 那条路在构造时填;哪些 `with…` 副本
+    /// 带它,同 `isWaitingToPlay`。reAMP 按它找正在放的文件读标签(`PlayerTitleSplit`),放本机文件的流媒体客户端按它找开着的文件
     /// (`PlayerOpenFile`,没带时按 bundle id 找主进程)。
     public var processIdentifier: Int? = nil
     /// 系统会话这一条的标识(media-control 的 `contentItemIdentifier`):播放器每发布一次就换一个(MyGo 换歌、暂停、继续、
     /// 跳转都会换),同一次发布期间不变。media-control 主路在构造时填,按 bundle id 单问的那份由 helper 交回(键名就是这个);
-    /// `with…` 系列副本里只有 `withFilledDuration` 带它。
+    /// 哪些 `with…` 副本带它,同 `isWaitingToPlay`。
     /// MyGo 按它判要不要重找开着的文件(`PlayerOpenFile.mygoLookUpKey`)。
     public var nowPlayingItemID: String? = nil
     /// 系统会话报的媒体类型(media-control 的 `mediaType`,如 `kMRMediaRemoteNowPlayingInfoTypeVideo`)。media-control 主路在构造时填,
-    /// 按 bundle id 单问的那份由 helper 交回(键名就是这个);`with…` 系列副本不带它。IINA 按它分视频(`IINAPlayerInfo`)。
+    /// 按 bundle id 单问的那份由 helper 交回(键名就是这个);哪些 `with…` 副本带它,同 `isWaitingToPlay`。IINA 按它分视频(`IINAPlayerInfo`)。
     public var mediaType: String? = nil
 
     public var trackKey: String { Self.trackKey(artist: artist, title: title) }
@@ -226,6 +226,7 @@ public struct MediaControlSnapshot: Decodable {
             elapsedTime: elapsedTime, playing: playing, playbackRate: playbackRate,
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: anchorElapsedTime, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
     }
 
     /// 换掉署名的副本。唯一的用处是酷狗 3.3.2 把**当前这一句歌词**发布成 artist —— 真署名
@@ -238,6 +239,7 @@ public struct MediaControlSnapshot: Decodable {
             elapsedTime: elapsedTime, playing: playing, playbackRate: playbackRate,
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: anchorElapsedTime, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
     }
 
     /// 换掉曲名的副本。唯一的用处是信任进来的其他播放器把歌词写进 artist、把「歌名 - 歌手」
@@ -249,6 +251,7 @@ public struct MediaControlSnapshot: Decodable {
             elapsedTime: elapsedTime, playing: playing, playbackRate: playbackRate,
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: anchorElapsedTime, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
     }
 
     /// 换掉时长的副本。两处用:
@@ -256,16 +259,15 @@ public struct MediaControlSnapshot: Decodable {
     ///   显示成「2:29 / 56:30」。真曲长由引擎从 Apple 目录查到、写进歌词缓存,App 在 `LocalPlaybackSource.apply`
     ///   里读出来替换。
     /// - Apple Music 的 AppleScript 快照没有时长时,补上 media-control 报的同一首的时长(`MediaControlClient.fillingMissingAppleDuration`)。
-    ///   那份快照带着 `isMusicVideo`,所以这里要带上它,丢了 MV 会被当成音轨。
+    ///   那份快照带着 `isMusicVideo`,丢了 MV 会被当成音轨。
     /// 写成显式方法而不是就地用合成的 memberwise init,理由同 `withAlbum`。
     public func withDuration(_ newDuration: Double) -> MediaControlSnapshot {
-        var copy = MediaControlSnapshot(
+        MediaControlSnapshot(
             title: title, artist: artist, album: album, duration: newDuration,
             elapsedTime: elapsedTime, playing: playing, playbackRate: playbackRate,
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: anchorElapsedTime, isRadio: isRadio, capturedAt: capturedAt)
-        copy.isMusicVideo = isMusicVideo
-        return copy
+            .carryingExtras(from: self)
     }
 
     /// 汽水非会员试听换回原曲口径的副本:时长换成整首,位置与原始锚点都加上试听段起点。
@@ -276,6 +278,7 @@ public struct MediaControlSnapshot: Decodable {
             elapsedTime: elapsedTime.map { $0 + start }, playing: playing, playbackRate: playbackRate,
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: anchorElapsedTime.map { $0 + start }, isRadio: isRadio, capturedAt: capturedAt)
+            .carryingExtras(from: self)
     }
 
     /// 换成电台口径的副本。位置**和锚点**都换成 `RadioTrackClock` 那块按曲目边界
@@ -305,5 +308,23 @@ public struct MediaControlSnapshot: Decodable {
             elapsedTime: position, playing: playing, playbackRate: playbackRate,
             isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
             anchorElapsedTime: position, isRadio: true, capturedAt: capturedAt)
+    }
+
+    /// 把 `capturedAt` 之后那些附加字段从 `source` 原样带过来。只换歌名 / 歌手 / 专辑 / 时长 / 试听段的副本都经过它:
+    /// 构造器不收这些字段,漏带一个就在下游静默丢掉(进程号、媒体类型、等出声、广告状态)。加附加字段时这里同步加,
+    /// selftest 按字段总数守着(`PlayerIdentityTests` 的「名字副本带全附加字段」)。见 02 章决策 321。
+    private func carryingExtras(from source: MediaControlSnapshot) -> MediaControlSnapshot {
+        var out = self
+        out.isMusicVideo = source.isMusicVideo
+        out.isWaitingToPlay = source.isWaitingToPlay
+        out.republishDueBy = source.republishDueBy
+        out.isAd = source.isAd
+        out.adDuration = source.adDuration
+        out.adElapsed = source.adElapsed
+        out.positionIsPrecise = source.positionIsPrecise
+        out.processIdentifier = source.processIdentifier
+        out.nowPlayingItemID = source.nowPlayingItemID
+        out.mediaType = source.mediaType
+        return out
     }
 }

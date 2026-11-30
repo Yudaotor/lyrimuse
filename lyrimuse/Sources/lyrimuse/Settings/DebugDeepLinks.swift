@@ -1164,9 +1164,6 @@ enum DebugDeepLinks {
 
     private static var checkpointSaved: Checkpoint?
 
-    /// 验证时会开、会关的那几种窗口(SwiftUI 场景)。悬浮歌词、灵动岛、菜单栏这些常驻窗口不在这里:恢复时不碰它们的窗口,
-    /// 只按开关设回去。歌词窗口也不在这里:它有迷你、完整两种形态,按形态记、按形态恢复(`restoreLyricsWindow`)。
-    /// 自定义歌词来源列表页:面板和删除确认都挂在它上面。
     /// 窗口里面积最大、文档比可见区高的那块滚动区(设置窗口里就是右侧那一页)。
     private static func largestVerticalScrollView(in window: NSWindow) -> NSScrollView? {
         var found: [NSScrollView] = []
@@ -1181,12 +1178,15 @@ enum DebugDeepLinks {
         return found.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
     }
 
+    /// 自定义歌词来源列表页:面板和删除确认都挂在它上面。
     private static func openLyricPluginsPage() {
         LyricPluginStore.shared.refresh()
         AppActions.shared.requestSettings(.lyricPlugins)
         AppActions.shared.openSettings?()
     }
 
+    /// 验证时会开、会关的那几种窗口(SwiftUI 场景)。悬浮歌词、灵动岛、菜单栏这些常驻窗口不在这里:恢复时不碰它们的窗口,
+    /// 只按开关设回去。歌词窗口也不在这里:它有迷你、完整两种形态,按形态记、按形态恢复(`restoreLyricsWindow`)。
     private static let sceneIDs = ["settings", "lyrics-manager", "lyrics-quick-search", "lyrics-share", "whats-new", "onboarding"]
 
     private static func openSceneWindows() -> [String: NSWindow] {

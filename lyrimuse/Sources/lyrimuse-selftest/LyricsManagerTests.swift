@@ -252,15 +252,16 @@ func runLyricsManagerTests() {
                     [5, 2, 1, 2, 1], "状态胶囊: 计数一遍扫完,各档互不干扰")
         expectEqual(S.lowConfidence.matches(facts(.lineByLine, low: true)) && !S.lowConfidence.matches(facts(.lineByLine)), true,
                     "状态胶囊: 低可信按 isLowConfidence 认")
-        expectEqual([S.isLowConfidence(score: 1, kind: .lineByLine, isManual: false),
-                     S.isLowConfidence(score: 1, kind: .wordByWord, isManual: false),
-                     S.isLowConfidence(score: 2, kind: .lineByLine, isManual: false),
-                     S.isLowConfidence(score: 0, kind: .lineByLine, isManual: false),
-                     S.isLowConfidence(score: 1, kind: .plainText, isManual: false),
-                     S.isLowConfidence(score: 1, kind: .instrumental, isManual: false),
-                     S.isLowConfidence(score: 1, kind: .lineByLine, isManual: true)],
-                    [true, true, false, false, false, false, false],
-                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分")
+        expectEqual([S.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: false),
+                     S.isLowConfidence(score: 1, kind: .wordByWord, isManual: false, hasManualPick: false),
+                     S.isLowConfidence(score: 2, kind: .lineByLine, isManual: false, hasManualPick: false),
+                     S.isLowConfidence(score: 0, kind: .lineByLine, isManual: false, hasManualPick: false),
+                     S.isLowConfidence(score: 1, kind: .plainText, isManual: false, hasManualPick: false),
+                     S.isLowConfidence(score: 1, kind: .instrumental, isManual: false, hasManualPick: false),
+                     S.isLowConfidence(score: 1, kind: .lineByLine, isManual: true, hasManualPick: false),
+                     S.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: true)],
+                    [true, true, false, false, false, false, false, false],
+                    "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)不算")
 
         typealias C = LyricsManagerCleanup
         expectEqual(C.isInvalid(artist: "", kind: .none, isManual: false, isPinned: false, durationSecs: 30), true,

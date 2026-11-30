@@ -108,6 +108,8 @@ struct LyricPluginsAddTile: View {
         .onHover { hovering = $0 }
         .hoverNote(L10n.t("添加自定义歌词来源"))
         .accessibilityLabel(L10n.t("添加自定义歌词来源"))
+        // 开着「歌词 › 来源」页时跟上插件仓库的变化。见 14 章决策 279。
+        .settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }
     }
 }
 
@@ -853,19 +855,19 @@ struct LyricPluginAddSheet: View {
         switch fetched {
         case .failure(let failure):
             phase = .fetchFailed(failure)
-            store.noteUpdateCheck(id, .failed(failure))
+            store.noteUpdateCheck(id, .failed(failure), checked: plugin)
         case .success(let data):
             if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) {
                 phase = .upToDate
-                store.noteUpdateCheck(id, .upToDate)
+                store.noteUpdateCheck(id, .upToDate, checked: plugin)
             } else {
                 await validateFetched(data, recorded: nil, known: plugin.meta?.sourceURL)
                 switch phase {
                 case .validated(let validation):
                     let outcome = LyricPluginUpdate.outcome(installedID: id, meta: plugin.meta, validation: validation, script: data)
-                    store.noteUpdateCheck(id, .of(outcome, validation: validation))
+                    store.noteUpdateCheck(id, .of(outcome, validation: validation), checked: plugin)
                 case .couldNotRun:
-                    store.noteUpdateCheck(id, .couldNotCheck)
+                    store.noteUpdateCheck(id, .couldNotCheck, checked: plugin)
                 default:
                     break
                 }
@@ -1444,9 +1446,6 @@ struct LyricPluginDetailSheet: View {
     }
 }
 
-// MARK: - 测试
-
-/// 详情面板里的「测试」:歌名、歌手默认填正在播放的那首,结果就地展开。测试不看开关;输出不写日志。
 /// 高度跟着内容走、到 `maxHeight` 为止,再多就滚动。附着式面板按内容定高,里面直接放 ScrollView 会塌成最小高度,
 /// 所以量出内容的高度再定框。
 private struct LyricPluginFittedScroll<Content: View>: View {
@@ -1580,6 +1579,9 @@ private struct LyricPluginSettingRow: View {
     }
 }
 
+// MARK: - 测试
+
+/// 详情面板里的「测试」:歌名、歌手默认填正在播放的那首,结果就地展开。测试不看开关;输出不写日志。
 private struct LyricPluginTestSection: View {
     let id: String
     @ObservedObject private var store = LyricPluginStore.shared

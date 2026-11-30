@@ -955,6 +955,8 @@ private func lyricPluginSourcesEntry() {
     expectEqual(tile.contains(".help(") || tile.contains("FeatureSettingsStore") || tile.contains("settingsCardBackground"), false,
                 "加号: 不挂系统 tooltip、不读设置、不画成开着的来源那种玻璃底")
     expectEqual(sourceHas(tile, "StrokeStyle(lineWidth: 1, dash: [4, 3])"), true, "加号: 虚线框")
+    expectEqual(sourceHas(tile, ".settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }"), true,
+                "加号: 开着「歌词 › 来源」页时照样刷新插件仓库")
 
     let card = sourceBody("private var sourcesCard: some View {", in: settings)
     let grid = sourceBody("private func sourceGrid(_ sources: [LyricsSource]) -> some View {", in: settings)
@@ -1134,6 +1136,10 @@ private func lyricPluginSecretStore() {
     expectEqual((try? store.removeAll(id)) != nil, true, "凭据: 整条删")
     expectEqual(itemExists(), false, "凭据: 整条删之后没有条目")
     expectEqual((try? store.removeAll(id)) != nil, true, "凭据: 本来就没有也算删成了")
+    let names = (0..<6).map { "name\($0)" }
+    DispatchQueue.concurrentPerform(iterations: names.count) { i in _ = try? store.set(id, name: names[i], value: "v\(i)") }
+    expectEqual((try? store.values(id)).map { Set($0.keys) }, Set(names), "凭据: 同时存几个不互相盖掉")
+    expectEqual((try? store.removeAll(id)) != nil, true, "凭据: 同时存过之后整条删")
     let long = String(repeating: "x", count: 4000)
     expectEqual((try? store.set(id, name: "token", value: long)) != nil, false, "凭据: 放不进一条写入命令的不存")
     expectEqual(try? store.values(id), [:], "凭据: 没存成时不留半截")
@@ -1207,6 +1213,17 @@ private func lyricPluginFolderModel() {
     expectEqual(problem("Music/Lyrics"), .notAFolder, "文件夹: 相对路径不认")
     expectEqual(problem("."), .notAFolder, "文件夹: 当前目录下真有的相对路径也不认")
     let engineFolder = lyricPluginRepoText("lyrimuse-engine/pluginfolder.go")
+    // 数据卷前缀(firmlink):同一个家目录换成 /System/Volumes/Data 下面那个路径照样不许,卷本身跟根一样不许。
+    let realHome = realpath(home.path, nil).map { pointer in
+        defer { free(pointer) }
+        return String(cString: pointer)
+    } ?? home.path
+    let viaDataVolume = LyricPluginFolderRule.dataVolume + realHome
+    expectEqual([problem(viaDataVolume), problem(viaDataVolume + "/Music/Lyrics"), problem(LyricPluginFolderRule.dataVolume)],
+                [.refused, nil, .refused], "文件夹: 数据卷前缀下的家目录不能选、它下面的能用;数据卷本身不能选")
+    expectEqual(sourceHas(engineFolder, "resolved = pluginFolderFirmlinked(resolved)")
+                    && sourceHas(engineFolder, "if resolved == string(filepath.Separator) || resolved == pluginFolderDataVolume {"), true,
+                "文件夹: 引擎比位置前同样换掉数据卷前缀、拒数据卷本身")
     expectEqual(sourceHas(engineFolder, "func pluginFolderPlaceRefused(resolved string) bool {")
                     && sourceHas(engineFolder, "return within(data, resolved) || within(resolved, data)"), true, "文件夹: 引擎打开时照同一条规则再判一遍")
 
@@ -1232,6 +1249,12 @@ private func lyricPluginFolderWiring() {
                 "文件夹: 选的文件夹用不了时来源行写「文件夹无法访问」,引擎在状态文件里报的也算")
     let folderState = sourceBody("func folderState(_ plugin: InstalledLyricPlugin) -> FolderState {", in: store)
     expectEqual(sourceHas(folderState, "if foldersGone.contains(plugin.id) { return .unavailable }"), true, "文件夹: 位置不在了不用等引擎报")
+    let refresh = sourceBody("func refresh() {", in: store), check = sourceBody("private func checkFolders(_ folders: [String: String]) {", in: store)
+    expectEqual(!refresh.contains("LyricPluginFolderRule.problem(") && sourceHas(refresh, "checkFolders(folders)")
+                    && sourceHas(check, "Task.detached(priority: .utility) { [weak self] in")
+                    && sourceHas(check, "LyricPluginFolderRule.problem(path: $0.value, home: home, dataDir: dataDir)")
+                    && sourceHas(check, "guard !checkingFolders else { pendingFolderCheck = folders return }"), true,
+                "文件夹: 轮询时判文件夹在不在放到后台、同一时刻只判一轮(没挂上的网络盘能卡住主线程好几秒)")
     expectEqual(sourceHas(page, "if let folder = manifest.folder {") && sourceHas(page, "isNew: old != nil && old?.meta?.folder == nil"), true,
                 "文件夹: 添加 / 更新面板列出它要文件夹,原来不要的标「新」")
     let install = sourceBody("private func install(_ validation: LyricPluginValidation) {", in: page)

@@ -85,6 +85,20 @@ public enum OnboardingFlow {
                         furthest: min(max(position.furthest, 0), last))
     }
 
+    /// 序列增删一步之后,按步骤身份把两个存储值挪进新序列:停在哪一步还停在哪一步,下标跟着前面增删的步数变
+    /// (停在收尾页时打开灵动岛,前面多出选择灵动岛样式那一步,仍停在收尾页)。那一步本身被删掉时退回 `clamped`;
+    /// 走到过的最远那一步被删掉时,取它之前还在新序列里的那一步。见 14 章决策 280。
+    public static func remapped(_ position: Position, from old: [OnboardingStep], to new: [OnboardingStep]) -> Position {
+        func moved(_ index: Int) -> Int? {
+            guard old.indices.contains(index) else { return nil }
+            return new.firstIndex(of: old[index])
+        }
+        let fallback = clamped(position, stepCount: new.count)
+        let step = moved(position.step) ?? fallback.step
+        let reached = (0...max(min(position.furthest, old.count - 1), 0)).reversed().lazy.compactMap(moved).first
+        return Position(step: step, furthest: max(step, reached ?? fallback.furthest))
+    }
+
     /// 第 `index` 个进度点能不能点。只允许回到走到过的范围:往前跳会绕过 `.background` 那道锁,
     /// 而 `furthest` 只由「下一步」/「暂时跳过」推进。
     public static func canJump(toDot index: Int, furthest: Int) -> Bool {

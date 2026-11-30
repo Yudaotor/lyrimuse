@@ -29,6 +29,11 @@ public struct ProgressAnchor {
     // 本地模式的锚点由 LocalPlaybackSource 直接用 memberwise init 构造。
 
     public func extrapolatedPositionMs(now: Date = Date()) -> Int {
+        Int(min(Double(durationMs), unclampedPositionMs(now: now)))
+    }
+
+    /// 外推出的位置,只夹住 0、不按锚点时长截;按哪个总时长截由调用方定(`shownPositionMs`)。
+    fileprivate func unclampedPositionMs(now: Date) -> Double {
         let ageMs: Double
         if let base = baseAgeMs {
             // 服务器锚点年龄 + 本设备收到后走过的相对时间——只用本机时钟的相对差,
@@ -44,8 +49,7 @@ public struct ProgressAnchor {
         if rate > 0, ageMs > 0 {
             pos += ageMs * rate
         }
-        pos = max(0, min(Double(durationMs), pos))
-        return Int(pos)
+        return max(0, pos)
     }
 }
 
@@ -62,10 +66,12 @@ extension ProgressAnchor {
         return playing
     }
 
-    /// 界面上的播放位置:从锚点外推,再夹进 `shownDurationMs` 那个分母里(在放那一版比目录短时,外推值会越过它)。
+    /// 界面上的播放位置:从锚点外推,只按 `shownDurationMs` 那个分母截一次。在放那一版比锚点时长长时不能先按锚点时长截,
+    /// 否则进度在锚点时长处停住、走不到头。见 05 章决策 194。
     public func shownPositionMs(now: Date = Date(), playingDurationMs: Int?) -> Int {
-        let position = extrapolatedPositionMs(now: now)
-        guard let total = Self.shownDurationMs(anchor: self, playingDurationMs: playingDurationMs) else { return position }
-        return min(position, total)
+        guard let total = Self.shownDurationMs(anchor: self, playingDurationMs: playingDurationMs) else {
+            return extrapolatedPositionMs(now: now)
+        }
+        return Int(min(Double(total), unclampedPositionMs(now: now)))
     }
 }

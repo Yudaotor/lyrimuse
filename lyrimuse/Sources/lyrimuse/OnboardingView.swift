@@ -185,8 +185,8 @@ struct OnboardingView: View {
     /// 渲染这一刻 `step` 可能已经越界(见 14 章首启引导「`steps[step]` 越界」)。
     ///
     /// 两道防线都要有:这个访问器保证**渲染这一刻**不会越界(SwiftUI 重算 body 可能早于
-    /// 任何 onChange),下面 `.onChange(of: steps.count)` 负责把 `step` 这个存储值本身拉回
-    /// 合法区间(否则"上一步/下一步"的加减法会从一个非法下标继续往下算)。
+    /// 任何 onChange),下面 `.onChange(of: steps)` 负责把 `step` 这个存储值本身按步骤身份挪进新序列
+    /// (否则"上一步/下一步"的加减法会从一个非法下标继续往下算,前面多出一步时会停到别的页上)。
     private var currentStep: Step {
         OnboardingFlow.step(at: step, in: steps)
     }
@@ -321,10 +321,10 @@ struct OnboardingView: View {
         // 的那个标题在 scene 构造时**只求值一次**,用户在第一步把语言切成英文之后它还是
         // 中文;`.navigationTitle` 每次重算 body 都会重新应用,正好补上这一处。
         .navigationTitle(L10n.t("欢迎使用 Lyrimuse"))
-        // 见 `currentStep` 头注:这一条负责把 `step` 这个**存储值**拉回合法区间(设置窗口
-        // 同时开着、改了播放器集合时 steps 会变短)。渲染那一刻的安全由 currentStep 兜。
-        .onChange(of: steps.count) { _, newCount in
-            let fixed = OnboardingFlow.clamped(.init(step: step, furthest: furthestStep), stepCount: newCount)
+        // 见 `currentStep` 头注:这一条负责把 `step` 这个**存储值**按步骤身份挪进新序列(设置窗口、菜单栏面板
+        // 同时开着、改了播放器集合或灵动岛开关时 steps 会变长变短)。渲染那一刻的安全由 currentStep 兜。
+        .onChange(of: steps) { old, new in
+            let fixed = OnboardingFlow.remapped(.init(step: step, furthest: furthestStep), from: old, to: new)
             if step != fixed.step { step = fixed.step }
             if furthestStep != fixed.furthest { furthestStep = fixed.furthest }
         }
@@ -1158,7 +1158,7 @@ struct OnboardingView: View {
     //
     // 这一页的灵动岛开关决定后面有没有「选择灵动岛样式」那一步(`.notchStyle`)。能改步数的控件只放在它决定的条件步
     // 紧挨着的前一页(选播放器 → 配对浏览器、这一页 → 选择灵动岛样式),拨开关时进度点只在当前这一步之后变长变短,
-    // 脚下的下标不动。越界由 `currentStep` + `.onChange(of: steps.count)` 那一对守着(设置窗口、菜单栏面板能同时开着
+    // 脚下的下标不动。越界由 `currentStep` + `.onChange(of: steps)` 那一对守着(设置窗口、菜单栏面板能同时开着
     // 改灵动岛开关),详见 `currentStep` 头注。见 14 章决策 267。
     private var displayModeStep: some View {
         // 段间距比别的步骤紧(10 不是 16):这一步装着两张卡,有触控栏时还多一行显示方式。
@@ -1925,20 +1925,6 @@ struct OnboardingView: View {
     }
 }
 
-// MARK: - 显示形态小示意图
-//
-// 仓库里没有任何现成的形态缩略图资产(设置页"外观"整页零预览,只有 SF Symbol),所以这几张
-// 图用 SwiftUI 基本形状现画。悬浮歌词、灵动岛、菜单栏三张共用同一个"屏幕外框 + 顶部菜单栏条"的底,
-// 差别只在歌词画在哪儿 —— 三行摆在一起才对照得出"灵动岛"到底跟另外两种差在哪。触控栏那张画的是
-// 键盘(上沿一条深色触控栏),不画菜单栏条:它不在屏幕上。
-//
-// 尺寸全部写成固定常量、**不用 GeometryReader**:示意图必须是可预测的固定高度,不能跟着
-// 容器变(窗口固定尺寸,这一步的高度预算按固定行高算)。
-//
-// 示意图**不跟着开关变灰**。做成"关掉就 saturation(0)+opacity(0.45)"是反效果:
-// 灵动岛和菜单栏歌词默认都是关的,于是最需要被解释的那两张恰好被洗成
-// 两团灰斑,而这张图存在的唯一理由就是"让没见过的人看懂它会出现在屏幕哪儿"。开关状态由右
-// 边的 Toggle 表达,图只负责解释位置。
 /// 「选择灵动岛样式」里的一张预设卡:放大画的示意图(`NotchPresetThumbnail` 按倍数画,不套 `scaleEffect`),下面名字和
 /// 一句说明。`compact` 是「之前的自定义」那一行:示意图按 1 倍画在左边,名字和说明在右边。当前对得上的那张描强调色边框、名字加粗。
 private struct OnboardingNotchPresetCard: View {
@@ -2005,6 +1991,20 @@ private struct OnboardingNotchPresetCard: View {
     }
 }
 
+// MARK: - 显示形态小示意图
+//
+// 仓库里没有任何现成的形态缩略图资产(设置页"外观"整页零预览,只有 SF Symbol),所以这几张
+// 图用 SwiftUI 基本形状现画。悬浮歌词、灵动岛、菜单栏三张共用同一个"屏幕外框 + 顶部菜单栏条"的底,
+// 差别只在歌词画在哪儿 —— 三行摆在一起才对照得出"灵动岛"到底跟另外两种差在哪。触控栏那张画的是
+// 键盘(上沿一条深色触控栏),不画菜单栏条:它不在屏幕上。
+//
+// 尺寸全部写成固定常量、**不用 GeometryReader**:示意图必须是可预测的固定高度,不能跟着
+// 容器变(窗口固定尺寸,这一步的高度预算按固定行高算)。
+//
+// 示意图**不跟着开关变灰**。做成"关掉就 saturation(0)+opacity(0.45)"是反效果:
+// 灵动岛和菜单栏歌词默认都是关的,于是最需要被解释的那两张恰好被洗成
+// 两团灰斑,而这张图存在的唯一理由就是"让没见过的人看懂它会出现在屏幕哪儿"。开关状态由右
+// 边的 Toggle 表达,图只负责解释位置。
 private struct DisplayModeThumbnail: View {
     enum Kind { case classic, notch, menuBar, touchBar }
 

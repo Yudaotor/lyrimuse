@@ -154,17 +154,18 @@ func pluginFolderDenied(reason string) *pluginWireError {
 // pluginFolderPlaceRefused:这个位置不许当脚本读的文件夹:文件系统的根、家目录和它上面的各级、Lyrimuse 自己的数据目录
 // 和它里面的位置。resolved 是解开符号链接之后的绝对路径。
 func pluginFolderPlaceRefused(resolved string) bool {
+	resolved = pluginFolderFirmlinked(resolved)
 	within := func(inner, outer string) bool {
 		rel, err := filepath.Rel(outer, inner)
 		return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 	}
 	real := func(path string) string {
 		if resolved, err := filepath.EvalSymlinks(path); err == nil {
-			return resolved
+			return pluginFolderFirmlinked(resolved)
 		}
 		return path
 	}
-	if resolved == string(filepath.Separator) {
+	if resolved == string(filepath.Separator) || resolved == pluginFolderDataVolume {
 		return true
 	}
 	if home := pluginFolderHomeDir(); home != "" && within(real(home), resolved) {
@@ -175,6 +176,25 @@ func pluginFolderPlaceRefused(resolved string) bool {
 		return within(data, resolved) || within(resolved, data)
 	}
 	return false
+}
+
+// pluginFolderDataVolume:系统数据卷挂的位置。家目录这些在它下面还有一个路径(firmlink),EvalSymlinks 解不开,
+// 比位置前要换回短的那个;它本身就是整个数据卷,跟根一样拒。App 那头 LyricPluginFolderRule 是同一条。见 14 章决策 277。
+const pluginFolderDataVolume = "/System/Volumes/Data"
+
+// pluginFolderFirmlinked:path 在数据卷下面、去掉卷前缀的那个路径是同一个文件夹时,换成后者;别的原样。
+func pluginFolderFirmlinked(path string) string {
+	rest, ok := strings.CutPrefix(path, pluginFolderDataVolume+"/")
+	if !ok {
+		return path
+	}
+	short := "/" + rest
+	long, errLong := os.Stat(path)
+	same, errShort := os.Stat(short)
+	if errLong != nil || errShort != nil || !os.SameFile(long, same) {
+		return path
+	}
+	return short
 }
 
 // pluginFolderHomeDir:家目录;测试换掉。

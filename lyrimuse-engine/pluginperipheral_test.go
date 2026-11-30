@@ -248,6 +248,7 @@ func TestPluginCoverIsFetchedThroughItsOwnOutlet(t *testing.T) {
 		"https://lyrics.example/escapes": fetchRedirect(302, elsewhere),
 		"https://lyrics.example/missing": {Status: 404, Header: http.Header{}, Body: picture},
 		"https://lyrics.example/huge":    {Status: 200, Header: http.Header{}, Body: bytes.Repeat([]byte{1}, 4096)},
+		"https://lyrics.example/padded":  {Status: 200, Header: http.Header{}, Body: append(append([]byte{}, picture...), make([]byte, coverHeaderMaxBytes+1)...)},
 	}
 	fetcher, doer, gate := fetchFixture(t, nil, func(_ context.Context, req *pluginHTTPRequest) (*pluginHTTPResponse, error) {
 		if resp := answers[req.URL.String()]; resp != nil {
@@ -325,6 +326,11 @@ func TestPluginCoverIsFetchedThroughItsOwnOutlet(t *testing.T) {
 	}
 	if edge := measureCoverEdge(context.Background(), cover); edge != 24 {
 		t.Errorf("measureCoverEdge 该经它的出口量出 24,得到 %d", edge)
+	}
+	// 整张图比量尺寸要读的那段长:照样取到、只解开头。
+	pluginCovers.note(source, "https://lyrics.example/padded")
+	if edge := measureCoverEdge(context.Background(), "https://lyrics.example/padded"); edge != 24 {
+		t.Errorf("比 coverHeaderMaxBytes 大的封面也该量出 24,得到 %d", edge)
 	}
 	pluginCovers.setFetchers(nil)
 	doer2.mu.Lock()

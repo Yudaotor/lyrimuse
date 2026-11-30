@@ -1121,6 +1121,8 @@ func applemusicFetchTTML(ctx context.Context, storefront, songID, kind, devToken
 			// 带着 user token 正常答了:账号连着、两张票都能用,撤掉早先记下的失败原因(没连账号、拿不到票、令牌被拒),
 			// 不然它留到进程重启,别名补查一直跳过这个源。见 09 章决策 272。
 			applemusicClearLastFailure(lyricFailureReasonAppleMusicNotConnected, lyricFailureReasonAppleMusicNoDevToken, lyricFailureReasonAppleMusicTokenRejected)
+			// 跟下面 451 的 applemusicReportRejected 配对:正常答了就清这个地址的拒绝计数,零散的 451 不会攒到熔断。见 09 章决策 499。
+			applemusicReportAccepted(u)
 		}
 		switch status {
 		case http.StatusOK:

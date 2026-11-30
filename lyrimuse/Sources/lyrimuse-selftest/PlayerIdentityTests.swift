@@ -3354,6 +3354,31 @@ func runPlayerIdentityTests() {
                     "署名纠正: 曲名对不上的快照原样放行")
         expectEqual(F.applied(to: nil, state: fix) == nil, true, "署名纠正: 没有快照就没有纠正")
 
+        // 名字副本带全附加字段:署名纠正、试听段换算、拆歌名这些出口换掉名字 / 时长后,进程号、媒体类型、等出声、
+        // 广告状态都得原样留着(下游按进程号找开着的文件、按媒体类型分视频)。
+        if var rich = snapshot(artist: "被窝里面心酸") {
+            rich.isMusicVideo = true; rich.isWaitingToPlay = true; rich.republishDueBy = Date(timeIntervalSince1970: 7)
+            rich.isAd = false; rich.adDuration = 15; rich.adElapsed = 3; rich.positionIsPrecise = true
+            rich.processIdentifier = 4242; rich.nowPlayingItemID = "item-9"; rich.mediaType = "kMRMediaRemoteNowPlayingInfoTypeVideo"
+            func extras(_ s: MediaControlSnapshot?) -> String {
+                guard let s else { return "nil" }
+                return "\(String(describing: s.isMusicVideo))|\(String(describing: s.isWaitingToPlay))|"
+                    + "\(String(describing: s.republishDueBy))|\(String(describing: s.isAd))|\(String(describing: s.adDuration))|"
+                    + "\(String(describing: s.adElapsed))|\(String(describing: s.positionIsPrecise))|"
+                    + "\(String(describing: s.processIdentifier))|\(String(describing: s.nowPlayingItemID))|\(String(describing: s.mediaType))"
+            }
+            let want = extras(rich)
+            expectEqual(extras(F.applied(to: rich, state: fix)), want, "名字副本带全附加字段: 署名纠正")
+            expectEqual(extras(rich.withTitle("x")), want, "名字副本带全附加字段: withTitle")
+            expectEqual(extras(rich.withAlbum("x")), want, "名字副本带全附加字段: withAlbum")
+            expectEqual(extras(rich.withDuration(200)), want, "名字副本带全附加字段: withDuration")
+            expectEqual(extras(rich.withPreviewOffset(start: 30, fullDuration: 240)), want, "名字副本带全附加字段: withPreviewOffset")
+            // 加附加字段时 MediaControlSnapshot.carryingExtras 要同步带上,再改这里的总数。
+            expectEqual(Mirror(reflecting: rich).children.count, 22, "名字副本带全附加字段: 字段总数变了,先核 carryingExtras")
+        } else {
+            expectEqual(false, true, "名字副本带全附加字段: 造不出快照")
+        }
+
         // 这条才是全部收益所在:同一首歌里歌词换了几句,曲目身份必须一动不动 —— 否则
         // 每唱一句就是一次「换歌」,歌词重查、进度重锚、收听记录里多一条。
         let keys = ["真的并不是我太过见外", "被窝里面心酸", "像个士兵原地待命", "怕你跟不上我的节奏"]

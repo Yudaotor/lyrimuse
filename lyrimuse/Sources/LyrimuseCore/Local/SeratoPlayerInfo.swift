@@ -433,19 +433,19 @@ public enum SeratoPlayerInfo {
         pressAwaitedAt.withLock { $0 = awaitingPress(decks, now: readAt) ? readAt : nil }
         let writes = decks.contains(where: \.started) ? SeratoTrackStart.metadataWrites(logPaths: logPaths()) : []
         let anchors = remoteAnchors.withLock { $0 }
-        let seen = noteSightings(decks, now: readAt, writes: writes, database: databasePath).map { seen in
-            (entry: seen.entry, since: remoteAnchor(for: seen.entry, in: anchors) ?? seen.since)
-        }
+        // 选哪一台按库里记的开播时刻比,遥控锚点只换选中那首的起点:锚点是更早的位置 0,拿去比会把正在放的那台让给另一台。见 02 章决策 322。
+        let seen = noteSightings(decks, now: readAt, writes: writes, database: databasePath)
         guard let picked = pick(seen, now: readAt) else {
             current.withLock { $0 = nil }
             return nil
         }
+        let anchored = remoteAnchor(for: picked.entry, in: anchors)
         let duration = VoxPlayerInfo.preciseDuration(reported: picked.entry.length,
                                                      file: picked.entry.filePath.flatMap(VoxPlayerInfo.cachedFileDuration))
             ?? picked.entry.length
-        let loadPoint = remoteAnchor(for: picked.entry, in: anchors) != nil ? 0
+        let loadPoint = anchored != nil ? 0
             : loadPoint(for: picked.entry, duration: duration, metadataDirectory: metadataDirectory)
-        guard let snapshot = snapshot(for: picked.entry, since: picked.since, now: readAt, loadPoint: loadPoint) else {
+        guard let snapshot = snapshot(for: picked.entry, since: anchored ?? picked.since, now: readAt, loadPoint: loadPoint) else {
             current.withLock { $0 = nil }
             return nil
         }

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -959,6 +960,69 @@ func TestForgetLastfmCatalogMatchesDropsFromFileAndResidentMatcher(t *testing.T)
 	}
 	if raw, _ := os.ReadFile(path); string(raw) != `{"Gone\nA":` {
 		t.Errorf("解不开的文件原样留着:%s", raw)
+	}
+}
+
+// 两个进程各有一份内存里的编目结论(常驻引擎和 backfill-lastfm 子命令):存一条只并进盘上那份,另一边新存的、作废
+// 删掉的都以盘上为准,读盘不认的旧口径条目顺手去掉;别的进程作废过结论,这边在飞的判定不存、从盘上重读。
+func TestCatalogStoreMergesIntoDiskAcrossProcesses(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "catalog.json")
+	savedPath, savedResident := lastfmCatalogPath, residentLastfmCatalog.Swap(nil)
+	lastfmCatalogPath = path
+	t.Cleanup(func() {
+		lastfmCatalogPath = savedPath
+		residentLastfmCatalog.Store(savedResident)
+	})
+	v := strconv.Itoa(lastfmCatalogDecisionVersion)
+	body := `{"Gone\nA":{"verdict":"match","artist":"X","ts":1,"v":` + v + `},` +
+		`"Kept\nB":{"verdict":"keep","artist":"Kept","ts":1,"v":` + v + `,"extra":true},"Old\nC":{"verdict":"keep","ts":1,"v":0}}`
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	resident, backfill := newLastfmCatalogMatcher("k"), newLastfmCatalogMatcher("k")
+	residentLastfmCatalog.Store(resident)
+
+	gen := lastfmCatalogForgetGen.Load()
+	resident.storeSince("New\nR", lastfmCatalogDecision{Verdict: verdictKeep}, gen)
+	backfill.storeSince("New\nS", lastfmCatalogDecision{Verdict: verdictKeep}, gen)
+	left := catalogFileKeys(t, path)
+	if _, ok := left["New\nR"]; !ok || len(left) != 4 {
+		t.Errorf("一边存的不被另一边启动时读的那份盖掉:%v", left)
+	}
+	if _, ok := left["Old\nC"]; ok {
+		t.Error("读盘不认的旧口径条目存的时候去掉")
+	}
+	if string(left["Kept\nB"]) != `{"verdict":"keep","artist":"Kept","ts":1,"v":`+v+`,"extra":true}` {
+		t.Errorf("别的条目按盘上的原始 JSON 写回:%s", left["Kept\nB"])
+	}
+
+	reader := newLastfmCatalogMatcher("k")
+	forgetLastfmCatalogMatches(func(key string, _ lastfmCatalogDecision) bool { return strings.HasPrefix(key, "Gone") })
+	// 别的进程的作废:本进程的代数没动,只有盘上的那份变了。
+	backfill.storeSince("Late\nT", lastfmCatalogDecision{Verdict: verdictKeep}, lastfmCatalogForgetGen.Load())
+	left = catalogFileKeys(t, path)
+	if _, ok := left["Gone\nA"]; ok {
+		t.Error("作废掉的结论不被别的进程写回文件")
+	}
+	if _, ok := left["Late\nT"]; ok {
+		t.Error("别的进程作废过结论:在飞的判定不存")
+	}
+	if _, ok := backfill.cache["Gone\nA"]; ok {
+		t.Error("从盘上重读,作废掉的不再查到")
+	}
+	backfill.storeSince("Late\nT", lastfmCatalogDecision{Verdict: verdictKeep}, lastfmCatalogForgetGen.Load())
+	if _, ok := catalogFileKeys(t, path)["Late\nT"]; !ok {
+		t.Error("重读之后的判定照常存")
+	}
+	if _, ok := reader.cache["Gone\nA"]; !ok {
+		t.Fatal("用例前提:作废前读盘的匹配器内存里还有那条")
+	}
+	reader.reloadIfForgottenElsewhere()
+	if _, ok := reader.cache["Gone\nA"]; ok {
+		t.Error("判定开始时发现别的进程作废过,先从盘上重读")
+	}
+	if _, ok := resident.cache["Gone\nA"]; ok || resident.forgetSeen != readLastfmCatalogForgetFileGen() {
+		t.Error("作废的进程自己的匹配器当场删掉、记下新代数,不必重读")
 	}
 }
 

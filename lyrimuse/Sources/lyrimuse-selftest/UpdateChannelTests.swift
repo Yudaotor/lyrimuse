@@ -291,6 +291,14 @@ func runUpdateChannelTests() {
                     true, "自己装(契约): 重启后翻回设置页一直试到设置窗口真开出来(启动头几秒开窗会落空)")
         expectEqual(sourceHas(sparkle, "return self.installHandle != nil && !self.autoInstallFailed && !self.isInstallingUpdate"), true,
                     "自己装(契约): 没把手、装过没成、正在装时不再自己装")
+        let installBody = sourceBody("private func install(trigger:", in: sparkle)
+        let failedCase = driverBody.components(separatedBy: "case .failed(let error, let acknowledge):").dropFirst().first?
+            .components(separatedBy: "case .downloadStarted(").first ?? ""
+        expectEqual(sourceHas(installBody, "guard let self, self.isInstallingUpdate, self.installAttempt == attempt else { return }")
+                    && !installBody.contains("self.installHandle?.version")
+                    && sourceHas(installBody, "self.installDidNotHappen()")
+                    && sourceHas(failedCase, "if isInstallingUpdate { installDidNotHappen() }"),
+                    true, "自己装(契约): 装了没重启的兜底按这次安装的代次认(.reply 把手一用就清掉);Sparkle 报失败时同样收回「正在安装」")
         let monitor = read("Settings/UpdateAutoInstallMonitor.swift")
         expectEqual(sourceHas(monitor, "let conditions = currentConditions(now: now).simulating(simulation, now: now) let verdict = UpdateAutoInstall.verdict(conditions, now: now)")
                     && sourceHas(monitor, "guard case let .install(trigger) = verdict, canInstall() else { return } onInstall?(trigger)"),

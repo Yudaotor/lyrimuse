@@ -1109,6 +1109,14 @@ func runSeratoTests() {
         }
         let client = code("LyrimuseCore/Local/MediaControlClient.swift")
         let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
+        let seratoCode = code("LyrimuseCore/Local/SeratoPlayerInfo.swift")
+        let readBody = seratoCode.range(of: "public static func read(")
+            .map { sourceBody("-> MediaControlSnapshot? {", in: seratoCode[$0.lowerBound...]) } ?? ""
+        expectEqual(sourceHas(readBody, "let seen = noteSightings(decks, now: readAt, writes: writes, database: databasePath)")
+                        && sourceHas(readBody, "guard let picked = pick(seen, now: readAt)")
+                        && sourceHas(readBody, "since: anchored ?? picked.since")
+                        && !sourceHas(readBody, "remoteAnchor(for: seen.entry"),
+                    true, "Serato 契约: 按库里的开播时刻选台,遥控锚点只换选中那首的起点,不拿去比哪台在放")
         expectEqual(sourceHas(source, "static let idle: TimeInterval = 10") && S.flipObservationWindow >= 10 * 1.1, true,
                     "Serato 上台: 翻转观察窗口盖住空闲档轮询(10 秒加余量),空闲时第一首也取得到中点")
         let cadence = sourceBody("private var desiredPollInterval: TimeInterval {", in: source)

@@ -59,7 +59,8 @@ func measureCoverEdge(ctx context.Context, coverURL string) int {
 		defer f.Close()
 		r = f
 	case pluginCovers.fromPlugin(coverURL):
-		data, _ := pluginCoverBytes(ctx, coverURL, coverHeaderMaxBytes)
+		// 插件出口交的是整份应答体,上限按整张图给,只解开头那段在下面的 LimitReader 里管。
+		data, _ := pluginCoverBytes(ctx, coverURL, coverImageMaxBytes)
 		r = bytes.NewReader(data)
 	case strings.HasPrefix(coverURL, "https://"), strings.HasPrefix(coverURL, "http://"):
 		cli := &http.Client{Timeout: 4 * time.Second}

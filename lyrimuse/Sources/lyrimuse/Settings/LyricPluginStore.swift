@@ -109,17 +109,14 @@ final class LyricPluginStore: ObservableObject {
                                  uniquingKeysWith: { first, _ in first })
         if records != updateRecords { updateRecords = records }
         var filled: [String: LyricPluginUserSettings] = [:]
-        var gone: Set<String> = []
+        var folders: [String: String] = [:]
         for plugin in list where !(plugin.meta?.settings ?? []).isEmpty || plugin.meta?.folder != nil {
             let settings = directory.userSettings(plugin.id)
             if !settings.isEmpty { filled[plugin.id] = settings }
-            if let folder = settings.folder, plugin.meta?.folder != nil,
-               LyricPluginFolderRule.problem(path: folder, home: NSHomeDirectory(), dataDir: LyrimusePaths.configDir.path) != nil {
-                gone.insert(plugin.id)
-            }
+            if let folder = settings.folder, plugin.meta?.folder != nil { folders[plugin.id] = folder }
         }
         if filled != userSettings { userSettings = filled }
-        if gone != foldersGone { foldersGone = gone }
+        checkFolders(folders)
         let file = debugStatus ?? FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
         if file != status { status = file }
         let running = debugEngineRunning ?? (EngineDaemonProbe.daemonPID() != nil)
@@ -127,6 +124,39 @@ final class LyricPluginStore: ObservableObject {
         let now = Date()
         let waiting = resuming.filter { now.timeIntervalSince($0.value) < Self.resumeGrace && file?.entry($0.key)?.autoDisabledReason != nil }
         if waiting != resuming { resuming = waiting }
+    }
+
+    /// 判着的那一轮之后还要再判的(id → 选的文件夹);判着的时候又来的 refresh 只留最新这一份。
+    private var pendingFolderCheck: [String: String]?
+    private var checkingFolders = false
+
+    /// 判选的文件夹还在不在放到后台:位置可能在没挂上的网络盘、拔掉的移动硬盘上,探一次能卡住好几秒。同一时刻只判一轮,
+    /// 判完回主线程发布 `foldersGone`。见 14 章决策 278。
+    private func checkFolders(_ folders: [String: String]) {
+        guard !checkingFolders else {
+            pendingFolderCheck = folders
+            return
+        }
+        guard !folders.isEmpty else {
+            if !foldersGone.isEmpty { foldersGone = [] }
+            return
+        }
+        checkingFolders = true
+        let home = NSHomeDirectory(), dataDir = LyrimusePaths.configDir.path
+        Task.detached(priority: .utility) { [weak self] in
+            let gone = Set(folders.filter { LyricPluginFolderRule.problem(path: $0.value, home: home, dataDir: dataDir) != nil }.keys)
+            await self?.finishFolderCheck(gone)
+        }
+    }
+
+    private func finishFolderCheck(_ gone: Set<String>) {
+        checkingFolders = false
+        if let next = pendingFolderCheck {
+            pendingFolderCheck = nil
+            checkFolders(next)
+            return
+        }
+        if gone != foldersGone { foldersGone = gone }
     }
 
     /// 装着且开着的个数。被自动停用的不算:引擎那头它不占名额。
@@ -236,8 +266,10 @@ final class LyricPluginStore: ObservableObject {
     }
 
     /// 一次检查更新查完了(手动的、自动的都记):记下结论和这时装着的那份的校验值。
-    func noteUpdateCheck(_ id: String, _ finding: LyricPluginUpdateFinding, now: Date = Date()) {
-        let installedSHA = directory.plugin(id)?.meta?.sha256
+    /// `checked` 是这次拿去比的那份:结论只对它成立,校验值也记它的。查的过程中用户可能已经换装了别的版本,
+    /// 查完再读文件夹会把旧结论记到新版本头上。见 14 章决策 281。
+    func noteUpdateCheck(_ id: String, _ finding: LyricPluginUpdateFinding, checked: InstalledLyricPlugin, now: Date = Date()) {
+        let installedSHA = checked.meta?.sha256
         directory.setUpdateRecord(.finished(finding, previous: directory.updateRecord(id), installedSHA256: installedSHA, now: now), for: id)
         refresh()
     }

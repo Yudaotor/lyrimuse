@@ -622,7 +622,7 @@ private func lyricPluginRemoteWiring() {
     expectEqual(sourceHas(sheet, "let needsConsent = diff?.needsConsent ?? true"), true, "面板: 添加、本机文件更新、重新确认一律要勾选")
     expectEqual(sourceHas(sheet, "enabled: !needsConsent || acknowledged) { install(validation) }"), true, "面板: 要勾选时没勾主按钮点不了")
     expectEqual(sourceHas(sheet, "acknowledged = false"), true, "面板: 每开一次勾选都清掉")
-    expectEqual(sourceHas(sheet, "if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) { phase = .upToDate store.noteUpdateCheck(id, .upToDate) }"), true,
+    expectEqual(sourceHas(sheet, "if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) { phase = .upToDate store.noteUpdateCheck(id, .upToDate, checked: plugin) }"), true,
                 "检查更新: 内容没变直接报已是最新,不调引擎")
     expectEqual(sourceHas(sheet, "await validateFetched(data, recorded: nil, known: plugin.meta?.sourceURL)"), true,
                 "检查更新: 新内容带着原来的安装来源地址去核对,来源地址不改")

@@ -3394,7 +3394,7 @@ func runSourceContractSurfaceTests() {
         // 唯一宿主":`features.players` 是 @Published,设置窗口能同时开着改它,引导页自己的
         // `.lastfm` 那一步还有个按钮专门去打开设置窗。走到最后一步再去设置里取消勾选
         // Apple Music,`steps` 少一项 → `steps[count]` 数组越界。守卫是 `currentStep`
-        // (夹住下标)+ `.onChange(of: steps.count)`(把存储值本身拉回来)那一对。
+        // (夹住下标)+ `.onChange(of: steps)`(把存储值本身按步骤身份挪进新序列)那一对。
         if let onboarding = read("OnboardingView.swift") {
             let rawIndexing = onboarding.split(separator: "\n", omittingEmptySubsequences: false)
                 .enumerated()
@@ -3408,8 +3408,9 @@ func runSourceContractSurfaceTests() {
                         "引导页不越界: 不准直接写 steps[step](设置窗口能同时改 features.players 让 steps 变短),用 currentStep")
             expectEqual(onboarding.contains("private var currentStep: Step"), true,
                         "引导页不越界: currentStep 这个夹住下标的访问器不见了")
-            expectEqual(onboarding.contains(".onChange(of: steps.count)"), true,
-                        "引导页不越界: 少了把 step 存储值拉回合法区间的 onChange(of: steps.count)")
+            expectEqual(onboarding.contains(".onChange(of: steps) { old, new in")
+                            && onboarding.contains("OnboardingFlow.remapped(.init(step: step, furthest: furthestStep), from: old, to: new)"), true,
+                        "引导页不越界: 少了把 step 存储值按步骤身份挪进新序列的 onChange(of: steps)")
 
             // ⑧ 自动化权限那一步/那张卡:判据、状态、请求三样都必须走**同一个**共享实现。
             //    判据是 `Set<PlaybackPlayer>.playersNeedingAutomation`(行为断言在 players 组),
@@ -3490,9 +3491,9 @@ func runSourceContractSurfaceTests() {
             // ⑪b 流程判断都在 `OnboardingFlow`(行为断言在 onboarding 组)。引导页自己再写一份
             //     步骤序列 / 夹取 / 锁 / 清单 / 收尾页顺序,那些断言就钉不到真正在跑的代码了。
             for call in ["OnboardingFlow.steps(", "OnboardingFlow.step(at:", "OnboardingFlow.nextIsLocked(",
-                         "OnboardingFlow.clamped(", "OnboardingFlow.navigate(", "OnboardingFlow.canJump(",
+                         "OnboardingFlow.navigate(", "OnboardingFlow.canJump(",
                          "OnboardingFlow.index(of:", "OnboardingFlow.readinessItems(", "OnboardingFlow.chosenEntries(",
-                         "OnboardingFlow.anyDisplayModeEnabled("] {
+                         "OnboardingFlow.anyDisplayModeEnabled(", "OnboardingFlow.remapped("] {
                 expectEqual(onboardingCode.contains { $0.contains(call) }, true,
                             "引导页走共享流程: 少了 \(call) —— 判断被抄回视图里了?")
             }
@@ -5359,8 +5360,9 @@ func runSourceContractSettingsTests() {
                     && Set(LyricsManagerStatus.allCases) == [.all, .missing, .instrumental, .adjusted, .lowConfidence], true,
                     "歌词管理: 状态胶囊全都在侧栏那一行,每一档都在")
         expectEqual(sourceBytes(storeSource, contain: "lyricsScore: entry[\"lyrics_score\"] as? Int ?? 0")
-                    && sourceBytes(manager, contain: "isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,"),
-                    true, "歌词管理: 「低可信」胶囊读条目的 lyrics_score,按 isLowConfidence 认")
+                    && sourceBytes(manager, contain: "isLowConfidence: LyricsManagerStatus.isLowConfidence(score: s.lyricsScore, kind: kind,")
+                    && sourceBytes(manager, contain: "hasManualPick: !s.manualPickSHA.isEmpty"),
+                    true, "歌词管理: 「低可信」胶囊读条目的 lyrics_score,按 isLowConfidence 认,手动采纳的不算")
         // 逐句编辑也标出正在唱的那一句,找法同预览(11 章决策 81)。
         expectEqual(lineEditorSource.contains("LyricsPreviewText.currentRow(times: entries.map(\\.ms),")
                     && lineEditorSource.contains("row(index, isCurrent: index == current, changed: changed, sIndex: pairs[index])")

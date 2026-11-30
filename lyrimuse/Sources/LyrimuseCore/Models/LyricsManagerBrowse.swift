@@ -18,9 +18,11 @@ public enum LyricsManagerStatus: String, CaseIterable, Sendable {
     /// 引擎打分夹到的底分(`scoreLyricCandidateDetailed` 末尾「负分夹到 1」)。
     public static let lowConfidenceScore = 1
 
-    /// 算不算低可信:分数是底分、带时间轴(逐字或逐行;另一段录音的 1 分冠军引擎只给纯文本,不在这里),没改过歌词。
-    public static func isLowConfidence(score: Int, kind: LyricsKind, isManual: Bool) -> Bool {
-        score == lowConfidenceScore && (kind == .wordByWord || kind == .lineByLine) && !isManual
+    /// 算不算低可信:分数是底分、带时间轴(逐字或逐行;另一段录音的 1 分冠军引擎只给纯文本,不在这里),没改过歌词,
+    /// 也不是在搜索候选里手动采纳的(`hasManualPick` = 条目带 `manual_pick_sha`)。采纳不改 `lyrics_score`,分数还是
+    /// 采纳前那份冠军的,不能拿来判采纳的这一份。见 11 章决策 192。
+    public static func isLowConfidence(score: Int, kind: LyricsKind, isManual: Bool, hasManualPick: Bool) -> Bool {
+        score == lowConfidenceScore && (kind == .wordByWord || kind == .lineByLine) && !isManual && !hasManualPick
     }
 
     /// 一条记录在胶囊判定里用到的几样事实。

@@ -92,23 +92,13 @@ public enum RepeatedTagValues {
 }
 
 extension MediaControlSnapshot {
-    /// 换掉歌名、歌手、专辑(nil 的不换),别的字段(含 `with…` 系列不带的进程号、媒体类型、补查时刻这些)原样带过来;都没变时原样返回。
+    /// 换掉歌名、歌手、专辑(nil 的不换),别的字段原样带过来;都没变时原样返回。
     func withNames(title: String?, artist: String?, album: String?) -> MediaControlSnapshot {
         guard title != self.title || artist != self.artist || album != self.album else { return self }
         var out = self
         if let title, title != self.title { out = out.withTitle(title) }
         if let artist, artist != self.artist { out = out.withArtist(artist) }
         if let album, album != self.album { out = out.withAlbum(album) }
-        out.isMusicVideo = isMusicVideo
-        out.isWaitingToPlay = isWaitingToPlay
-        out.republishDueBy = republishDueBy
-        out.isAd = isAd
-        out.adDuration = adDuration
-        out.adElapsed = adElapsed
-        out.positionIsPrecise = positionIsPrecise
-        out.processIdentifier = processIdentifier
-        out.nowPlayingItemID = nowPlayingItemID
-        out.mediaType = mediaType
         return out
     }
 }

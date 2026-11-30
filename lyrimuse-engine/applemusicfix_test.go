@@ -557,6 +557,43 @@ func TestApplemusicRejectedReportsFailure(t *testing.T) {
 			t.Errorf("ISRC 那组取词被拒后名字检索那组不再取词,取了 %d 次", n)
 		}
 	})
+	t.Run("取词正常答了清掉拒绝计数", func(t *testing.T) {
+		withApplemusicCreds(t, "cn")
+		status := 451
+		withAMFixFake(t, func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "lyrics") {
+				amFixWrite(w, status, "")
+				return
+			}
+			amFixWrite(w, 404, "")
+		})
+		lyricRejects := func() int {
+			g := sharedHostGuard()
+			g.mu.Lock()
+			defer g.mu.Unlock()
+			n := 0
+			for key, h := range g.health {
+				if strings.Contains(key, "syllable-lyrics") {
+					n += h.rejects
+				}
+			}
+			return n
+		}
+		fetch := func() error {
+			_, err := applemusicFetchTTML(qqRoundCtx(), "cn", "1", "syllable-lyrics", "test-dev-token", "test-user-token")
+			return err
+		}
+		if err := fetch(); err == nil || lyricRejects() != 1 {
+			t.Fatalf("451 记一次拒绝:err=%v 计数 %d", err, lyricRejects())
+		}
+		status = 404
+		if err := fetch(); err != nil {
+			t.Fatal(err)
+		}
+		if n := lyricRejects(); n != 0 || applemusicLastFailureReasonNow() != "" {
+			t.Errorf("取词正常答了该清掉拒绝计数和失败原因:计数 %d 原因 %q", n, applemusicLastFailureReasonNow())
+		}
+	})
 	t.Run("取词 451", func(t *testing.T) {
 		withApplemusicCreds(t, "cn")
 		f := withAMFixFake(t, func(w http.ResponseWriter, r *http.Request) {

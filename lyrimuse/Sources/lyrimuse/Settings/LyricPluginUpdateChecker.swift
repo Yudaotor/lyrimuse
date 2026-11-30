@@ -84,7 +84,7 @@ final class LyricPluginUpdateChecker {
             fetched = await store.fetcher.fetch(address, purpose: .autoUpdate)
         }
         let finding = await store.automaticFinding(for: plugin, fetched: fetched)
-        store.noteUpdateCheck(id, finding)
+        store.noteUpdateCheck(id, finding, checked: plugin)
         Self.logger.info("automatic update check finished result=\(Self.label(finding), privacy: .public)")
     }
 

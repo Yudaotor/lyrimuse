@@ -313,7 +313,7 @@ struct NotchPresetSettingsRows: View {
     }
 }
 
-/// 工具栏第一行「预设」入口的浮层。四张卡一行,卡宽跟六张一行时相近。
+/// 工具栏第一行「预设」入口的浮层。四张卡一行,浮层宽 520。
 struct NotchPresetPopover: View {
     var body: some View {
         SettingsPopoverShell(title: L10n.t("预设"), width: 520) {

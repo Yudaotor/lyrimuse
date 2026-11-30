@@ -2748,7 +2748,7 @@ final class AppSettings: ObservableObject {
             defaults.set(json, forKey: Keys.customColorThemesJSON)
         }
     }
-    /// 灵动岛「我的预设」(`NotchStylePreset`,内置六套不存盘)。读盘时缺字段按出厂值补(`NotchStylePreset.decodeList`)。
+    /// 灵动岛「我的预设」(`NotchStylePreset`,内置那几套不存盘)。读盘时缺字段按出厂值补(`NotchStylePreset.decodeList`)。
     @Published var customNotchPresets: [NotchStylePreset] {
         didSet { defaults.set(NotchStylePreset.encodeList(customNotchPresets), forKey: Keys.customNotchPresetsJSON) }
     }

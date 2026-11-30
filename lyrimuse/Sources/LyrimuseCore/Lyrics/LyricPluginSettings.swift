@@ -71,16 +71,30 @@ public enum LyricPluginFolderRule {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else { return .notAFolder }
         let resolved = components(path)
-        if resolved.count <= 1 { return .refused }
+        if resolved.count <= 1 || resolved == components(dataVolume) { return .refused }
         let homeParts = components(home), dataParts = components(dataDir)
         if homeParts.starts(with: resolved) { return .refused }
         if dataParts.starts(with: resolved) || resolved.starts(with: dataParts) { return .refused }
         return nil
     }
 
-    /// 解开符号链接之后的路径分段,第一段是 `/`。
+    /// 系统数据卷挂的位置。家目录这些在它下面还有一个路径(firmlink),解符号链接解不开,比位置前要换回短的那个;
+    /// 它本身就是整个数据卷,跟根一样拒。引擎 pluginfolder.go 的 pluginFolderFirmlinked 是同一条。见 14 章决策 277。
+    public static let dataVolume = "/System/Volumes/Data"
+
+    /// 解开符号链接、换掉数据卷前缀之后的路径分段,第一段是 `/`。
     private static func components(_ path: String) -> [String] {
-        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.pathComponents
+        func resolved(_ path: String) -> String { URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path }
+        return URL(fileURLWithPath: resolved(firmlinked(resolved(path)))).pathComponents
+    }
+
+    /// `path` 在数据卷下面、去掉卷前缀的那个路径是同一个文件夹时,换成后者;别的原样。
+    static func firmlinked(_ path: String) -> String {
+        guard path.hasPrefix(dataVolume + "/") else { return path }
+        let short = String(path.dropFirst(dataVolume.count))
+        var long = stat(), same = stat()
+        guard stat(path, &long) == 0, stat(short, &same) == 0, long.st_dev == same.st_dev, long.st_ino == same.st_ino else { return path }
+        return short
     }
 }
 
@@ -198,6 +212,10 @@ public struct LyricPluginSecretStore: Sendable {
 
     public static func service(id: String) -> String { LyrimuseIdentity.bundleIdentifier + ".lyric-plugin." + id }
 
+    /// 一个来源的凭据整份存在一个钥匙串条目里,改一个凭据是「读整份、改、写回整份」。两处同时改(面板里存、移除时清理)
+    /// 不串行就会互相盖掉对方那一笔。全进程一把锁,只包住改动,读不用。见 14 章决策 282。
+    private static let editLock = NSLock()
+
     private func cli(_ id: String) -> KeychainCLI {
         var cli = KeychainCLI(service: Self.service(id: id), account: account, keychain: keychain)
         cli.lockCheck = lockCheck
@@ -216,29 +234,35 @@ public struct LyricPluginSecretStore: Sendable {
     /// 存一个凭据(有就覆盖)。`value` 要是 `LyricPluginSettingDecl.cleaned` 过的。原条目读不出时抛错、不覆盖;内容坏了的
     /// 条目整条换掉。
     public func set(_ id: String, name: String, value: String) throws {
-        var all = (try? values(id)) ?? [:]
-        if all.isEmpty { _ = try cli(id).read() }
-        all[name] = value
-        try write(id, all)
+        try Self.editLock.withLock {
+            var all = (try? values(id)) ?? [:]
+            if all.isEmpty { _ = try cli(id).read() }
+            all[name] = value
+            try write(id, all)
+        }
     }
 
     /// 删掉一个凭据;最后一个删掉时条目一起删。
     public func clear(_ id: String, name: String) throws {
-        var all = try values(id)
-        guard all.removeValue(forKey: name) != nil else { return }
-        try write(id, all)
+        try Self.editLock.withLock {
+            var all = try values(id)
+            guard all.removeValue(forKey: name) != nil else { return }
+            try write(id, all)
+        }
     }
 
     /// 只留 `names` 里的凭据。
     public func prune(_ id: String, keeping names: Set<String>) throws {
-        let all = try values(id)
-        let kept = all.filter { names.contains($0.key) }
-        if kept.count != all.count { try write(id, kept) }
+        try Self.editLock.withLock {
+            let all = try values(id)
+            let kept = all.filter { names.contains($0.key) }
+            if kept.count != all.count { try write(id, kept) }
+        }
     }
 
     /// 整个条目删掉(移除来源时);本来就没有也算成功。
     public func removeAll(_ id: String) throws {
-        try cli(id).delete()
+        try Self.editLock.withLock { try cli(id).delete() }
     }
 
     private func write(_ id: String, _ values: [String: String]) throws {
