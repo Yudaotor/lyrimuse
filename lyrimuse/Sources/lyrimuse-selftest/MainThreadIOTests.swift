@@ -658,6 +658,19 @@ func runMainThreadIOTests() {
                     [false, false, false], "起停通知(契约): 跟随退出、菜单栏居中歌词、Discord 不读通知里 NSRunningApplication 的属性")
         expectEqual(sourceHas(quitWatcher, "WorkspaceAppNote.bundleID(note)") && sourceHas(centerLyrics, "WorkspaceAppNote.pid(note)")
                         && sourceHas(discord, "WorkspaceAppNote.bundleID(notification)"), true, "起停通知(契约): 三处都走 WorkspaceAppNote")
+        let discordController = app("Settings/DiscordPresenceController.swift")
+        let discordProbe = sourceBody("private func probeDesktopWaiting()", in: discordController)
+        expectEqual(sourceHas(discordController, "nonisolated private static func desktopWaiting() -> DiscordPresence.Waiting")
+                        && sourceHas(discordProbe, "Task.detached(priority: .utility)") && sourceHas(discordProbe, "let waiting = Self.desktopWaiting()")
+                        && sourceHas(discordController, "desktopWaiting())") == false, true,
+                    "Discord 装没装 / 开没开(契约): 在后台问 LaunchServices,主线程上不直接问")
+        let discordProbed = sourceBody("private func desktopWaitingProbed(", in: discordController)
+        expectEqual(sourceHas(discordProbed, "guard revision == desktopWaitingRevision else { return }")
+                        && sourceHas(sourceBody("private func discordLaunched()", in: discordController), "desktopWaitingRevision += 1"), true,
+                    "Discord 装没装 / 开没开(契约): 期间收到 Discord 启动通知时,晚到的旧结论丢掉")
+        expectEqual(["private func retryTick()", "private func discordTerminated()"].map {
+                        sourceHas(sourceBody($0, in: discordController), "if case .waiting = status { probeDesktopWaiting() }") },
+                    [true, true], "Discord 装没装 / 开没开(契约): 每拍重对、Discord 退出后都派后台查询")
 
         let aliases = core("Local/PlayerBundleAliases.swift")
         let installed = sourceBody("public static func isInstalled(", in: aliases)

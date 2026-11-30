@@ -10,8 +10,8 @@ private let discordLogger = Logger(subsystem: "me.yudaotor.lyrimuse", category: 
 /// 规则在 `LyrimuseCore.DiscordPresence`(组 activity、暂停宽限)与 `DiscordPresenceGate`(节流、去重),连接在
 /// `DiscordPresenceLink`(后台队列);这里是管道:盯播放协调器和设置,算出此刻该显示什么,经节流交给连接。
 /// 只在连上之后发:开关打开时、连接断了时各连一次,之后每 `retryInterval` 试连一次;Discord 刚启动的那一阵每
-/// `fastConnectInterval` 连一次。装没装、开没开只按 bundle id 问 LaunchServices(`DiscordPresence.desktopBundleIDs`),
-/// 不枚举进程。App 退出时连接随之断开,Discord 自己清掉状态。
+/// `fastConnectInterval` 连一次。装没装、开没开按 bundle id(`DiscordPresence.desktopBundleIDs`)在后台问,主线程只换上结论
+/// (`probeDesktopWaiting`,12 章决策 109)。App 退出时连接随之断开,Discord 自己清掉状态。
 @MainActor
 final class DiscordPresenceController: ObservableObject {
     static let shared = DiscordPresenceController()
@@ -105,6 +105,10 @@ final class DiscordPresenceController: ObservableObject {
     private var holdLeases: [ScrobbleHold.Lease] = []
     private var holdLeasesKnown = false
     private var testHold = ScrobbleHold.TrackGate()
+    /// Discord 桌面版装没装、开没开,最近一次在后台问到的结论;还没问回来为 nil。
+    private var desktopWaitingKnown: DiscordPresence.Waiting?
+    /// 每派一次后台查询、每在主线程上直接定一次「卡在哪一步」都加一;查询回来时号变了就丢掉,不拿旧结论盖掉后来的。
+    private var desktopWaitingRevision = 0
 
     func start() {
         guard observers.isEmpty else { return }
@@ -215,7 +219,7 @@ final class DiscordPresenceController: ObservableObject {
         // 隐藏着时不组曲目,也就不去查封面。
         let track = hiddenUntil == nil ? currentTrack(now: now) : nil
         if status == .off {
-            status = .waiting(desktopWaiting())
+            enterWaiting()
             link.connectIfNeeded(clientID: applicationID)
         }
         startRetryLoop()
@@ -333,7 +337,7 @@ final class DiscordPresenceController: ObservableObject {
         case .disconnected:
             gate.forget()
             delivered = nil
-            status = .waiting(desktopWaiting())
+            enterWaiting()
             // 连着的时候断了(Discord 退出或重启):马上重连一次,重启的话不用等下一拍。
             if wasConnected { link.connectIfNeeded(clientID: applicationID) }
         case .rejected:
@@ -384,7 +388,7 @@ final class DiscordPresenceController: ObservableObject {
         link.check()
         link.connectIfNeeded(clientID: applicationID)
         // 装上、打开、退出 Discord 不一定都有通知(从别处直接运行的副本就没有),每一拍顺手对一下。
-        if case .waiting = status { status = .waiting(desktopWaiting()) }
+        if case .waiting = status { probeDesktopWaiting() }
         markStalledIfDue()
         refresh()
     }
@@ -458,6 +462,8 @@ final class DiscordPresenceController: ObservableObject {
 
     private func discordLaunched() {
         guard AppSettings.shared.discordPresenceEnabled else { return }
+        desktopWaitingRevision += 1
+        desktopWaitingKnown = .connecting
         if case .waiting = status { status = .waiting(.connecting) }
         startFastConnect()
     }
@@ -468,7 +474,7 @@ final class DiscordPresenceController: ObservableObject {
         fastConnectTask?.cancel()
         fastConnectTask = nil
         link.check()
-        if case .waiting = status { status = .waiting(desktopWaiting()) }
+        if case .waiting = status { probeDesktopWaiting() }
     }
 
     private func startFastConnect() {
@@ -495,9 +501,36 @@ final class DiscordPresenceController: ObservableObject {
         DiscordPresence.desktopBundleIDs.lazy.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.first
     }
 
-    private func desktopWaiting() -> DiscordPresence.Waiting {
+    /// 变成「没连上」:先按上一次问到的结论显示(还没问过当作没打开),再去后台问一次。
+    private func enterWaiting() {
+        status = .waiting(desktopWaitingKnown ?? .notRunning)
+        probeDesktopWaiting()
+    }
+
+    /// 在后台问 Discord 桌面版装没装、开没开。别在主线程上问:LaunchServices 按 bundle id 找 App 会在主线程上等
+    /// 30 秒以上,这一问每 `retryInterval` 一次、Discord 没开期间一直在问。
+    private func probeDesktopWaiting() {
+        desktopWaitingRevision += 1
+        let revision = desktopWaitingRevision
+        Task.detached(priority: .utility) { [weak self] in
+            let waiting = Self.desktopWaiting()
+            await MainActor.run { self?.desktopWaitingProbed(waiting, revision: revision) }
+        }
+    }
+
+    /// 后台问回来:期间没有更新的结论才记下;还在「没连上」时换上。
+    private func desktopWaitingProbed(_ waiting: DiscordPresence.Waiting, revision: Int) {
+        guard revision == desktopWaitingRevision else { return }
+        desktopWaitingKnown = waiting
+        guard case .waiting(let shown) = status, shown != waiting else { return }
+        status = .waiting(waiting)
+    }
+
+    nonisolated private static func desktopWaiting() -> DiscordPresence.Waiting {
         let running = DiscordPresence.desktopBundleIDs.contains { PlayerProcess.isRunning(bundleID: $0) }
-        return DiscordPresence.waiting(installed: desktopAppURL() != nil, running: running)
+        let installed = running
+            || DiscordPresence.desktopBundleIDs.contains { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        return DiscordPresence.waiting(installed: installed, running: running)
     }
 
     /// 每个 App 起停都过一遍:bundle id 从通知自带的字段读(`WorkspaceAppNote`),不读 `NSRunningApplication` 的属性。
