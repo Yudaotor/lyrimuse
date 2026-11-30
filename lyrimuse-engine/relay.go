@@ -87,7 +87,7 @@ func relayState(s snapshot, playing bool, device string, listenedAt int64, curre
 		// artwork 已经在 lbMeta 里过了 webSafeCoverURL 那道闸(见 lb.go 那处注释):
 		// 设备直送封面在缓存里是 file:// 本地路径,这里拿到的是中继上的 https 地址,
 		// 或者干脆是空串。**这里不该再看到 file://** —— 真看到了就是那道闸漏了。
-		"artwork": ai["cover_url"], "accent": ai["accent_color"], "device": device,
+		"artwork": relayArtwork(ai["cover_url"], enr), "accent": ai["accent_color"], "device": device,
 		"lyrics": enr["lyrics"], "lyricsTr": enr["lyrics_tr"], "lyricsRoma": enr["lyrics_roma"], "lyricsYRC": enr["lyrics_yrc"],
 		// 封面/歌词实际来自哪个平台("netease"/"qq"/"lrclib"/"amll"…),供网页页脚如实展示。
 		"coverSource": ai["cover_source"], "lyricsSource": ai["lyrics_source"],
@@ -104,6 +104,20 @@ func relayState(s snapshot, playing bool, device string, listenedAt int64, curre
 		st["listenedAt"] = listenedAt
 	}
 	return st
+}
+
+// relayArtwork:推给网页的封面。自定义歌词来源交的那张 lbMeta 不带(fromMeta 为空),换成中继上托管的同一张图,还没传上去时
+// 不带(网页走它自己的兜底);别的照 lbMeta 那份。见 09 章决策 502。
+func relayArtwork(fromMeta any, enr map[string]string) any {
+	cover := enr["cover_url"]
+	source := pluginCoverOrigin(cover, enr["cover_source"])
+	if source == "" {
+		return fromMeta
+	}
+	if hosted := relayPluginCoverURL(cover, source); hosted != "" {
+		return hosted
+	}
+	return nil
 }
 
 // postRelay POSTs a JSON body to the state relay (path "/push"), authenticated

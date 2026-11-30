@@ -74,6 +74,13 @@ public enum PresenceCover {
         }
     }
 
+    /// 缓存里认专辑的那张封面能不能放进第 4 档:要是 https,且不是自定义歌词来源交的(`PluginCoverOrigins` 记着的不给:
+    /// Discord 会按地址去连那个来源的主机),不给时这一档换别的或没有。见 09 章决策 502。
+    public static func cachedCover(_ url: URL?, origins: PluginCoverOrigins = .shared) -> URL? {
+        guard let url, url.scheme?.lowercased() == "https", origins.source(for: url) == nil else { return nil }
+        return url
+    }
+
     /// `videoFrame`:放的是视频时这支视频的截图,只在别的都没有时用 —— 有方形专辑图就用专辑图。
     public static func pick(own: URL?, hit: Hit?, local: URL?, videoFrame: URL? = nil) -> URL? {
         if let own { return own }

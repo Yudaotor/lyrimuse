@@ -152,6 +152,12 @@ func lbMetaWith(s snapshot, enr map[string]string) lbTrackMeta {
 			// webSafeCoverURL 把它换成中继上的 https 地址(或者干脆留空,让网页走它
 			// 自己的兜底)。缓存里存的仍然是 file://——本机 App 要的就是那一份。
 			// 改在这里是因为 relayState 和 LB 提交共用这一份 info,一处改到底。
+			//
+			// 自定义歌词来源交的封面不写:那是它的主机,ListenBrainz 和看提交记录的人不该去连。推给网页的那份由
+			// relayState 另换成中继上托管的图(pluginrelaycover.go)。见 09 章决策 502。
+			if pluginCoverOrigin(v, enr["cover_source"]) != "" {
+				continue
+			}
 			v = webSafeCoverURL(v)
 		}
 		if v != "" {
@@ -273,6 +279,8 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 			delete(meta.AdditionalInfo, k)
 		}
 	}
+	// 自定义歌词来源交的封面不发。lbMeta 已经不写;重发队列里更早排进去的那份在这里剥。见 09 章决策 502。
+	dropPluginCover(meta.AdditionalInfo)
 	item := map[string]any{"track_metadata": meta}
 	if listenType == "single" {
 		item["listened_at"] = listenedAt
@@ -344,6 +352,15 @@ func lbHTTPClient() *http.Client { return proxyFallbackClient() }
 
 // submitOnce does one submit-listens POST with its own timeout. It returns the
 // HTTP status (0 on transport error) and a non-nil error on any non-200 outcome.
+// dropPluginCover 删掉 info 里自定义歌词来源交的 cover_url(pluginCoverOrigin)。
+func dropPluginCover(info map[string]any) {
+	cover, _ := info["cover_url"].(string)
+	source, _ := info["cover_source"].(string)
+	if pluginCoverOrigin(cover, source) != "" {
+		delete(info, "cover_url")
+	}
+}
+
 func (c *lbClient) submitOnce(ctx context.Context, body []byte, timeout time.Duration) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()

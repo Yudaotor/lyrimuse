@@ -95,6 +95,18 @@ func runPluginCoverFetchTests() {
     PluginCoverOrigins.shared.note(neteaseShaped, source: "plugin:org.example.lyrics")
     expectEqual(EnrichCacheReader.nativeSizedCoverURL(URL(string: neteaseShaped)!).absoluteString, neteaseShaped, "自定义来源交的地址原样交回")
 
+    print("\n== 自定义歌词来源的封面:Discord 状态不用它 ==")
+    let presenceOrigins = PluginCoverOrigins()
+    let pluginShown = URL(string: "https://lyrics.example/presence.png")!
+    let builtinShown = URL(string: "https://p1.music.126.net/presence.jpg")!
+    presenceOrigins.note(pluginShown.absoluteString, source: "plugin:org.example.lyrics")
+    expectEqual(PresenceCover.cachedCover(pluginShown, origins: presenceOrigins), nil, "缓存里认专辑的封面是自定义来源交的:不给 Discord")
+    expectEqual(PresenceCover.cachedCover(builtinShown, origins: presenceOrigins), builtinShown, "内置来源交的照旧")
+    expectEqual(PresenceCover.cachedCover(URL(fileURLWithPath: "/tmp/artwork/0ee35579d4f15def.jpg"), origins: presenceOrigins), nil,
+                "本机文件不给(只拿来换中继上的地址)")
+    expectEqual(PresenceCover.pick(own: nil, hit: nil, local: PresenceCover.cachedCover(pluginShown, origins: presenceOrigins)), nil,
+                "播放器没给、别处也没有时 Discord 不显示这张,不退回它")
+
     print("\n== 自定义歌词来源的封面:接线(源码) ==")
     let src = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func source(_ rel: String) -> String { (try? String(contentsOf: src.appendingPathComponent(rel), encoding: .utf8)) ?? "" }
@@ -113,6 +125,9 @@ func runPluginCoverFetchTests() {
                 "先直连那条路:自定义来源的封面不直连")
     expectEqual(sourceHas(source("lyrimuse/LyricsManager/LyricsDecisionSheet.swift"), "candidateCover(c.displayCoverURL, size: 22)"), true,
                 "判决面板的候选封面经 displayCoverURL 记来路")
+    let extras = sourceBody("private func trackExtras(reportedBundleID: String?) -> TrackExtras", in: source("lyrimuse/Settings/DiscordPresenceController.swift"))
+    expectEqual(sourceHas(extras, "let local = publicCopy ?? otherPlayer ?? PresenceCover.cachedCover(cached)"), true,
+                "Discord 第 4 档里缓存那张经 PresenceCover.cachedCover,自定义来源交的不用")
 
     // 读到封面地址的地方都要按来源名记来路,不然那张图会被当成普通地址直接下载。
     let exempt: Set<String> = ["LyrimuseCore/Local/NotificationPreview.swift"] // 周报里 Last.fm / ListenBrainz 的专辑图

@@ -342,6 +342,7 @@ export interface LyricsResult {
    * player provides is small and this one is a sharper copy of the same picture. An `https` address
    * of at most 2048 bytes whose host is in the manifest's `hosts`. Lyrimuse fetches the image only through this
    * source, including when the app shows it: the request goes through its allowlist and counts against its limits.
+   * The address itself isn't sent to ListenBrainz or Discord; the web relay shows a copy the engine uploaded there.
    */
   coverURL?: string;
   /**

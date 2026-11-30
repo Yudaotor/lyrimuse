@@ -738,12 +738,12 @@ final class DiscordPresenceController: ObservableObject {
         let playerCovers = EnrichCacheReader.playerCoverURLs(artist: source.artist, title: source.title, album: source.album)
         let own = source.spotifyArtworkURL ?? kasetCover ?? source.webPageArtworkURL ?? lxCover
             ?? reportedBundleID.flatMap { playerCovers[$0] }
-        // 缓存里的 cover_url 常是设备直送、存在本机的文件:不是 https 的不直接用,只拿来换中继上的地址。
+        // 缓存里的 cover_url 常是设备直送、存在本机的文件:不是 https 的不直接用,只拿来换中继上的地址;自定义歌词来源交的不用。
         let cached = EnrichCacheReader.albumMatchedCoverURL(artist: source.artist, title: source.title, album: source.album)
         let otherPlayer = playerCovers.filter { $0.key != reportedBundleID }.sorted { $0.key < $1.key }.first?.value
         // 设备封面在网上的同一张图排最前:引擎核对过它跟缓存里这张设备封面是同一张图,没配中继也用得上。
         let publicCopy = EnrichCacheReader.publicCoverURL(artist: source.artist, title: source.title, album: source.album)
-        let local = publicCopy ?? otherPlayer ?? (cached?.scheme?.lowercased() == "https" ? cached : nil)
+        let local = publicCopy ?? otherPlayer ?? PresenceCover.cachedCover(cached)
         var request: PresenceCover.Request?
         if own == nil {
             let region = Locale.current.region?.identifier

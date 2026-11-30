@@ -289,6 +289,11 @@ const artworkTooLargeRetryAfter = 24 * time.Hour
 // 这一问的话每次引擎重启都会把整个 artwork/ 目录重传一遍 —— 而 KV 免费版只有
 // 1000 写/天,读却有 100k/天。
 func ensureArtworkUploadedTo(ctx context.Context, base, token, sha, path string) error {
+	return ensureArtworkUploadedWith(ctx, base, token, sha, path, func() ([]byte, error) { return os.ReadFile(path) })
+}
+
+// ensureArtworkUploadedWith 同 ensureArtworkUploadedTo,图的字节由 load 给(HEAD 没命中才调);path 只用来定地址后缀和类型。
+func ensureArtworkUploadedWith(ctx context.Context, base, token, sha, path string, load func() ([]byte, error)) error {
 	if base == "" {
 		return fmt.Errorf("artwork relay: 未配置中继地址")
 	}
@@ -307,7 +312,7 @@ func ensureArtworkUploadedTo(ctx context.Context, base, token, sha, path string)
 		// 真不行会在那边报出来。
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := load()
 	if err != nil {
 		return err
 	}

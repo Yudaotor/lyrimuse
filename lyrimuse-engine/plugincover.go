@@ -54,6 +54,25 @@ func (r *pluginCoverRegistry) fromPlugin(coverURL string) bool {
 	return r.origins[coverURL] != ""
 }
 
+// pluginCoverOrigin:coverURL 是哪个自定义歌词来源交的,不是为空。来路表记着的为准;没记着时看条目自己记的封面来源
+// coverSource 是不是 plugin: 开头。要离开这台机器的封面地址(lb.go 交给 ListenBrainz 的、relay.go 推给网页的)按它分流,
+// 见 09 章决策 502。
+func pluginCoverOrigin(coverURL, coverSource string) string {
+	if coverURL == "" {
+		return ""
+	}
+	pluginCovers.mu.Lock()
+	source := pluginCovers.origins[coverURL]
+	pluginCovers.mu.Unlock()
+	if source != "" {
+		return source
+	}
+	if strings.HasPrefix(coverSource, pluginSourcePrefix) {
+		return coverSource
+	}
+	return ""
+}
+
 // route:coverURL 是某个来源交的时 fromPlugin 为 true,fetcher 是那个来源此刻的取图出口(它没登记着时为 nil)。
 func (r *pluginCoverRegistry) route(coverURL string) (fetcher *pluginFetcher, fromPlugin bool) {
 	r.mu.Lock()
