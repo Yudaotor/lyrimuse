@@ -1213,6 +1213,9 @@ struct LyricPluginDetailSheet: View {
                 .disabled(!store.canToggle(plugin.id))
         }
 
+        // 中间这几张卡放进限高的滚动区:设置项、文件夹两张卡一多,整张面板会比屏幕高,面板的抬头和底下那排按钮就出了屏幕。
+        LyricPluginFittedScroll(maxHeight: LyricPluginDetailSheet.cardsMaxHeight(visibleHeight: NSScreen.main?.visibleFrame.height)) {
+        VStack(alignment: .leading, spacing: 14) {
         VStack(alignment: .leading, spacing: 10) {
             // 状态并进信息表,跟其余各行共用一列标签、同样靠右对齐
             LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态"), value: "", content: AnyView(
@@ -1234,6 +1237,8 @@ struct LyricPluginDetailSheet: View {
         independentRow(plugin)
 
         LyricPluginTestSection(id: plugin.id)
+        }
+        }
 
         HStack {
             if state.fixable {
@@ -1250,6 +1255,15 @@ struct LyricPluginDetailSheet: View {
         }
         .settingsGlassButtons(inSheet: true)
     }
+
+    /// 中间那几张卡最多占多高:屏幕可用高度减去面板抬头、底下那排按钮、面板自己的留白和它上方的窗口标题栏。
+    /// 再矮的屏幕也留 `cardsMinHeight`。
+    static func cardsMaxHeight(visibleHeight: CGFloat?) -> CGFloat {
+        max(cardsMinHeight, (visibleHeight ?? 800) - cardsChrome)
+    }
+
+    static let cardsChrome: CGFloat = 250
+    static let cardsMinHeight: CGFloat = 280
 
     /// 「文件夹」:清单声明要一个文件夹时出这张卡。显示选的是哪个、此刻能不能用,在这里选、换、清。见 14 章决策 273。
     @ViewBuilder
@@ -1449,6 +1463,30 @@ struct LyricPluginDetailSheet: View {
 // MARK: - 测试
 
 /// 详情面板里的「测试」:歌名、歌手默认填正在播放的那首,结果就地展开。测试不看开关;输出不写日志。
+/// 高度跟着内容走、到 `maxHeight` 为止,再多就滚动。附着式面板按内容定高,里面直接放 ScrollView 会塌成最小高度,
+/// 所以量出内容的高度再定框。
+private struct LyricPluginFittedScroll<Content: View>: View {
+    let maxHeight: CGFloat
+    @ViewBuilder var content: Content
+    @State private var contentHeight: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            content
+                .background(GeometryReader { proxy in
+                    Color.clear.preference(key: LyricPluginContentHeightKey.self, value: proxy.size.height)
+                })
+        }
+        .frame(height: min(max(contentHeight, 1), maxHeight))
+        .onPreferenceChange(LyricPluginContentHeightKey.self) { contentHeight = $0 }
+    }
+}
+
+private struct LyricPluginContentHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// 选好的文件夹的路径:家目录写成 `~`,太长从中间省略,悬停看全;没选时是「尚未选择文件夹」。
 private struct LyricPluginFolderPath: View {
     let path: String?

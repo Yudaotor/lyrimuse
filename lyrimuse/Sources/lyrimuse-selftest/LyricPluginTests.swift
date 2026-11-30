@@ -1186,6 +1186,14 @@ private func lyricPluginFolderWiring() {
     let sentence = folderRow.range(of: #"Text(L10n.t("脚本可读取所选文件夹中的 .lrc、.ttml、.txt 文件，并可将内容发送至它访问的主机"))"#)?.lowerBound
     let tags = folderRow.range(of: "if decl.isRequired || isNew {")?.lowerBound
     expectEqual(sentence != nil && tags != nil && sentence! < tags!, true, "文件夹: 添加面板里那句说明独占一行,小标在它下面另起一行")
+    let detail = sourceBody("private func content(_ plugin: InstalledLyricPlugin) -> some View {", in: page)
+    let scroll = detail.range(of: "LyricPluginFittedScroll(maxHeight: LyricPluginDetailSheet.cardsMaxHeight(visibleHeight: NSScreen.main?.visibleFrame.height)) {")?.lowerBound
+    let cards = detail.range(of: "settingsCard(plugin)")?.lowerBound
+    let buttons = detail.range(of: #"Button(L10n.t("在访达中显示"))"#)?.lowerBound
+    expectEqual(scroll != nil && cards != nil && buttons != nil && scroll! < cards! && cards! < buttons!, true,
+                "详情面板: 中间几张卡在限高的滚动区里,抬头和底下那排按钮在外面")
+    expectEqual(sourceHas(page, "max(cardsMinHeight, (visibleHeight ?? 800) - cardsChrome)"), true, "详情面板: 卡片区最高到屏幕可用高度减去面板其余部分")
+    expectEqual(sourceHas(page, ".frame(height: min(max(contentHeight, 1), maxHeight))"), true, "详情面板: 内容不到上限时面板跟着内容高,不留空")
     let path = sourceBody("private struct LyricPluginFolderPath: View {", in: page)
     expectEqual(sourceHas(path, ".lineLimit(1)") && sourceHas(path, ".truncationMode(.middle)") && sourceHas(path, ".help(path)"), true,
                 "文件夹: 路径长度由用户决定,一行、从中间省略、悬停看全")
