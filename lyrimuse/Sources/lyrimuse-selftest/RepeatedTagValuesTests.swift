@@ -170,6 +170,65 @@ func runRepeatedTagValuesTests() {
     }
     expectEqual(joined(mygoArtist, "x", ""), "\(mygoArtist)|x|", "多值标签: 快照出口和文件标签身份不按「,」拆")
 
+    // ---- 按开着的文件认:播放器把标签里的多位歌手用「, 」连起来报(MyGo 拆开再连、Cog 把一栏里的几个值连起来)----
+    let ma = "Lyrimuse测试甲", mb = "Lyrimuse测试乙"
+    expectEqual([F.joinedArtists("\(ma);\(mb)"), F.joinedArtists("A / B feat. C"), F.joinedArtists("A FT. B Feat. C"),
+                 F.joinedArtists("甲、乙;甲"), F.joinedArtists(" A ; ;a; B "), F.joinedArtists("Earth, Wind & Fire"),
+                 F.joinedArtists("AC/DC")],
+                ["\(ma), \(mb)", "A, B, C", "A, B, C", "甲, 乙", "A, B", "Earth, Wind & Fire", "AC/DC"],
+                "多歌手 认文件: 标签照 MyGo 的分隔符拆开、去重后用「, 」连;不按「,」和不带空格的「/」拆")
+    func byArtists(_ artist: String, _ title: String = "分号多歌手", _ duration: Double? = 90, tag: String = "\(ma);\(mb)",
+                   tagTitle: String = "分号多歌手") -> Bool {
+        F.joinedArtistsMatch(reportedArtist: artist, reportedTitle: title, reportedDuration: duration,
+                             tags: LocalAudioFileTags(title: tagTitle, artist: tag, album: "Lyrimuse测试专辑", duration: 90))
+    }
+    expectEqual([byArtists("\(ma), \(mb)"), byArtists("\(ma), \(mb)", tag: "\(ma) / \(mb)"),
+                 byArtists("\(ma), \(mb)", tag: "\(ma) feat. \(mb)"), byArtists("lyrimuse测试甲, LYRIMUSE测试乙"),
+                 byArtists("\(ma), \(mb)", "分号多歌手", nil), byArtists("\(ma), \(mb)", "分号多歌手", 91.4),
+                 byArtists("\(ma), \(mb)", tag: ma), byArtists("\(ma), \(mb), Lyrimuse测试丙", tag: ma),
+                 byArtists("Earth, Wind & Fire, Someone", tag: "Earth, Wind & Fire;Someone")],
+                [true, true, true, true, true, true, true, true, true],
+                "多歌手 认文件: MyGo 拆开再连的(「;」「 / 」「 feat. 」)、不分大小写、没报时长、时长差 1.5 秒内、"
+                + "Cog 连起来报而标签只读出第一个值的、名字里本来带「,」的,都认")
+    expectEqual([byArtists("\(ma), \(mb)", "别的歌"), byArtists("\(ma), \(mb)", "分号多歌手", 92),
+                 byArtists("\(ma), Lyrimuse测试丙"), byArtists(ma), byArtists(""), byArtists("\(ma)\(mb)"),
+                 byArtists("\(ma), \(mb)", tagTitle: ""), byArtists("\(mb), \(ma)"),
+                 byArtists("\(ma), \(mb)", tag: "\(ma),\(mb)"), byArtists("\(ma), \(mb)", tag: mb),
+                 byArtists("Earth, Wind & Fire", tag: "Earth, Wind & Fire"), byArtists("\(ma)2, \(mb)", tag: ma)],
+                [false, false, false, false, false, false, false, false, false, false, false, false],
+                "多歌手 认文件: 歌名不同、时长差太多、歌手对不上、只报一位、没报歌手、没用「, 」连、标签没写歌名、顺序不同、"
+                + "标签里用「,」连的、标签那份不在开头、照原样相同的(归 fileMatches)、标签那份只是报的第一位的前半截,都不归这条认")
+    let semiFile = "/Users/x/Music/MyGo/ma-semi.mp3", otherSemi = "/Users/x/Music/MyGo/ma-semi-copy.mp3"
+    let earthFile = "/Users/x/Music/ewf.mp3", earthFirst = "/Users/x/Music/ewf-first.mp3"
+    let semiTags = LocalAudioFileTags(title: "分号多歌手", artist: "\(ma);\(mb)", album: "Lyrimuse测试专辑", duration: 90)
+    let firstOnly = LocalAudioFileTags(title: "分号多歌手", artist: ma, album: "", duration: 90.5)
+    func multi(_ files: [String: LocalAudioFileTags], order: [String], artist: String = "\(ma), \(mb)",
+               title: String = "分号多歌手", joins: Bool = true, cache: Bool = false) -> String {
+        switch F.matchingOpenFile(paths: order, artist: artist, title: title, duration: 90, foobar: false, baseName: false,
+                                  skipsWhenCacheMatches: cache, joinsArtists: joins, tags: { files[$0] }) {
+        case .file(let id, let path):
+            return "\(id.map { "\($0.artist)|\($0.title)|\($0.album)|\($0.duration ?? 0)" } ?? "-") @ \(path)"
+        case .playerCache: return "cache"
+        case .none: return "none"
+        }
+    }
+    let earthTags = LocalAudioFileTags(title: "September", artist: "Earth, Wind & Fire", album: "", duration: 90)
+    let earthPrefix = LocalAudioFileTags(title: "September", artist: "Earth", album: "", duration: 90)
+    expectEqual([multi([seen: otherTags, semiFile: semiTags], order: [seen, semiFile]),
+                 multi([semiFile: firstOnly], order: [semiFile])],
+                ["\(ma), \(mb)|分号多歌手|Lyrimuse测试专辑|90.0 @ \(semiFile)", "\(ma), \(mb)|分号多歌手||90.5 @ \(semiFile)"],
+                "多歌手 认文件: MyGo、Cog 开着的文件里认出这一首,歌手留播放器报的那份,专辑和时长换成标签的")
+    expectEqual([multi([semiFile: semiTags, otherSemi: firstOnly], order: [semiFile, otherSemi]),
+                 multi([seen: otherTags, semiFile: semiTags], order: [seen, semiFile], joins: false),
+                 multi([semiFile: semiTags, mygoCache: semiTags], order: [semiFile, mygoCache], cache: true),
+                 multi([earthFirst: earthPrefix, earthFile: earthTags], order: [earthFirst, earthFile],
+                       artist: "Earth, Wind & Fire", title: "September")],
+                ["none", "none", "cache", "Earth, Wind & Fire|September||90.0 @ \(earthFile)"],
+                "多歌手 认文件: 两个都只靠拆开才对得上的不认、别的播放器不放宽、MyGo 缓存里对得上的算在线音源、"
+                + "一位歌手名本来带「,」时照原样对上的优先")
+    expectEqual(F.joinedArtistsBundleIDs, [PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier],
+                "多歌手 认文件: 只对 MyGo、Cog 放宽")
+
     // ---- 接线契约 ----
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func text(_ path: String) -> String {
@@ -181,4 +240,11 @@ func runRepeatedTagValuesTests() {
                                       in: text("LyrimuseCore/Local/PlayerTitleSplit.swift")),
                            "return RepeatedTagValues.collapsing(FileIdentity(")],
                 [true, true], "多值标签 接线: 快照链在对上开着的文件之后收、文件标签身份收")
+    let openFile = text("LyrimuseCore/Local/PlayerOpenFile.swift")
+    expectEqual([sourceHas(openFile, "joinsArtists: joinedArtistsBundleIDs.contains(bundleID), now: now) else { return snapshot }"),
+                 sourceHas(openFile, "baseName: baseName, skipsWhenCacheMatches: mygo, joinsArtists: joinsArtists)"),
+                 sourceHas(openFile, "skipsWhenCacheMatches: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier, "
+                                     + "joinsArtists: joinedArtistsBundleIDs.contains(bundleID))?.path"),
+                 sourceHas(openFile, "skipsWhenCacheMatches: true, joinsArtists: joinedArtistsBundleIDs.contains(bundleID),")],
+                [true, true, true, true], "多歌手 接线: 换快照、取封面那份文件、改播放器数据前核对,三处都按 bundle id 放宽")
 }

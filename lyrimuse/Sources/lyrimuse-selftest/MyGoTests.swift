@@ -232,7 +232,7 @@ func runMyGoTests() {
                                          + "PlaybackPlayer.swinsian.bundleIdentifier, PlaybackPlayer.mygoMusic.bundleIdentifier, ]"),
                      sourceHas(openFile, "let local = paths.filter { !isPlayerCache($0) }")
                         && sourceHas(openFile, "mygo: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier, item: snapshot.nowPlayingItemID,")
-                        && sourceHas(openFile, "baseName: baseName, skipsWhenCacheMatches: mygo)")], [true, true],
+                        && sourceHas(openFile, "baseName: baseName, skipsWhenCacheMatches: mygo, joinsArtists: joinsArtists)")], [true, true],
                     "MyGo 接线: 没标签时按不带扩展名的文件名拆;找开着的文件时跳过插件缓存,缓存里有对得上的就不认本机文件")
         let coordinator = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/PlaybackCoordinator.swift").path,
                                        encoding: .utf8)) ?? ""
