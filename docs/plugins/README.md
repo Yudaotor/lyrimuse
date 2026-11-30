@@ -62,7 +62,11 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
 A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation. The download is a single request with no cookies, the file can be up to 512 KB, and a redirect is followed only when it stays on the same host.
 
-To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, or more `externalIds`. Lyrimuse checks only when you ask it to. The script's stored data, its switch and the lyrics it found stay as they are. Up to 10 sources can be enabled at the same time. Click a source in the list to see its details and to **Test** it with a song title.
+To update a script, click **Add…** again and choose the new file: a file with the same `id` replaces the old one. A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it. You confirm the three statements again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, or more `externalIds`. The script's stored data, its switch and the lyrics it found stay as they are.
+
+Lyrimuse also looks for updates on its own: at most once a day for each source that is switched on and has an update address, while Custom Lyrics Sources is on. It sends the same single request as **Check for Updates**. When the script at that address has changed, Lyrimuse checks its manifest and its signature without running it and marks the source **Update Available** in the list. Nothing is replaced until you open the update and click **Update Now**. A check that fails isn't tried again until the next day, and the source's details show when it was last checked and what was found. To stop the automatic checks, turn off **Check for Updates Automatically** on the Custom Lyrics Sources page; **Check for Updates** keeps working. A script can also be signed, so that an update is accepted only when it comes from the same author: see [Signing updates](#signing-updates).
+
+Up to 10 sources can be enabled at the same time. Click a source in the list to see its details and to **Test** it with a song title.
 
 ## The shape of a script
 
@@ -146,7 +150,8 @@ Every field, in one place:
 | `lyricsRevision` | no | A whole number from 1 to 1000000. Raise it when the script starts returning more for a song it already served, such as background vocals or songwriters. For songs whose lyrics came from this source under a lower number, Lyrimuse then calls `getLyrics` once more with the item it kept. See [Fetching an item again](#fetching-an-item-again) |
 | `limits` | no | See [Limits](#limits-timeouts-and-cooldown) |
 | `probe` | no | A song this source is known to have: `title` and `artist`, optionally `album` and `durationSecs`. Lyrimuse uses it when it checks whether its sources are reachable. Give one when your server only covers part of the world's music |
-| `updateURL` | no | Where **Check for Updates** downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
+| `updateURL` | no | Where Lyrimuse looks for a newer version of the script, both when you click **Check for Updates** and in its daily automatic check: an `https://` URL on one of `hosts`, or on the host the script was added from. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check |
+| `publicKey` | no | An Ed25519 public key, as the 32 raw bytes in standard base64 (44 characters). A script that declares one must end with a signature line, and Lyrimuse then accepts an update of this source only when it is signed with the same key. See [Signing updates](#signing-updates) |
 | `externalIds` | no | The track IDs from the player that the script wants to receive, as a list of keys: `appleMusic`, `spotify`, `youtube`, `netease`, `qqMusic`, `amazonMusic`, `sodaMusic`, `kugou`, `kuwo`, `kkbox`. The list is shown as Track IDs when the script is added. See [Track IDs](#track-ids). A key Lyrimuse doesn't know produces a warning and is ignored |
 | `peerIds` | no | The track IDs found by other lyrics sources that the script wants to receive, as a list of keys: `netease`, `qqMusic`. The list is shown as IDs from Other Sources when the script is added. See [IDs found by other sources](#ids-found-by-other-sources). A key Lyrimuse doesn't know produces a warning and is ignored |
 
@@ -660,7 +665,7 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 
 ## Debugging
 
-**`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only.
+**`plugin-validate <file>`** checks the manifest and loads the script once, in the sandbox, without network access. Add `--no-load` to check the manifest only. For a script with a `publicKey`, it also checks the signature and reports it as `signature`.
 
 **`plugin-test <file> --title … [--artist …] [--album …] [--duration <seconds>] [--isrc <code>] [--external-id <key>=<id>] [--peer-id <key>=<id>]`** runs one real lookup, with real requests, exactly as Lyrimuse would. Nothing is written to your lyrics. In the report:
 
@@ -672,11 +677,87 @@ This keeps a network problem from being remembered as "this song has no lyrics".
 
 **`plugin-test <file> --batch <tracks.jsonl>`** asks about many songs and prints totals: how many were found, why the others weren't, and how many requests it took. The file has one JSON object per line, for example `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`; only `title` is required, and `album`, `isrc`, `externalIds` and `peerIds` can be added. A batch stops early when the source goes into cooldown.
 
-Exit codes for both commands: `0` the check passed or the lookup ran (read `outcome.status` for the result); `1` a problem with the script, such as an invalid manifest or a syntax error; `2` a problem with the tool, such as a wrong argument or an unreadable file.
+**`plugin-sign --new-key <key file>`** creates a signing key, and **`plugin-sign --key <key file> [--out <file>] <file>`** signs a script with it. See [Signing updates](#signing-updates).
+
+Exit codes for these commands: `0` the check passed, the lookup ran (read `outcome.status` for the result) or the file was signed; `1` a problem with the script, such as an invalid manifest, a syntax error or a signature that doesn't match; `2` a problem with the tool, such as a wrong argument or an unreadable file.
 
 **In the app**, the source's details have a **Test** button that runs the same lookup and shows the outcome, the items, the first lines, the script's log and the requests.
 
 The report includes the full URLs the script requested and everything it logged. If your script puts a token in a URL, cover it before sharing a report or a screenshot.
+
+## Signing updates
+
+Signing is optional. It lets the people who use your script know that an update comes from you: once a source has been added with a public key, Lyrimuse replaces it only with a script signed with the same key, whichever way the new version arrives (**Check for Updates**, the automatic check, or a file chosen with **Add…**).
+
+**How it works**
+
+- The manifest carries your public key in `publicKey`: an Ed25519 public key, as the 32 raw bytes in standard base64 (44 characters).
+- The last line of the file is the signature: `// @lyrimuse-signature ed25519:<signature>`, where `<signature>` is the 64-byte Ed25519 signature in standard base64 (88 characters). It signs every byte of the file before that line, including the line break in front of it. The line starts in the first column, and nothing follows it except one optional line break.
+- A script that declares a `publicKey` must carry a valid signature to be added at all. `plugin-validate` reports `"signature": "valid"`; a missing or wrong signature is an error (`signature_missing`, `signature_invalid`).
+- Lyrimuse remembers the key when the source is first added. For every later version:
+
+| The new version | What Lyrimuse does |
+|---|---|
+| has the same `publicKey` and a valid signature | Offers the update |
+| has a missing or invalid signature | Refuses it |
+| has a different `publicKey` | Refuses it, even when the signature matches the new key |
+| has no `publicKey` any more | Refuses it |
+| adds a `publicKey` to a source that had none | Offers the update when the signature is valid, and remembers the key from then on |
+
+- A source without a `publicKey` works as before: an update shows the old and new checksum, and the user decides.
+- The key of an installed source can't be changed. If you lose your private key or have to replace it, the people who use your script have to delete the source and add it again, so say so wherever you publish it. Keep the private key out of the repository that hosts the script.
+- A source's details show **Signature**: **Signed** with the first 16 digits of the key's fingerprint, or **Not Signed**. The fingerprint is the SHA-256 of the 32 key bytes; `plugin-sign` and `plugin-validate` print it in full, so you can publish it for users to compare.
+
+**Sign with `plugin-sign`.** It comes with Lyrimuse.
+
+```sh
+ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
+
+# 1. Once: create a key. The file is your private key; the report shows the public key.
+"$ENGINE" plugin-sign --new-key my-source.key
+
+# 2. Add the public key from the report to the manifest:   "publicKey": "…"
+
+# 3. Sign. Do this last, after every change to the file, including a new version number.
+"$ENGINE" plugin-sign --key my-source.key my-source.js
+
+# 4. Check.
+"$ENGINE" plugin-validate my-source.js
+```
+
+Step 1 prints the key to put in the manifest:
+
+```json
+{
+  "ok": true,
+  "publicKey": "fECFaE9wLfHMIfA24+YS9Lk+fJ8EkMI3bUmUYvuzZFM=",
+  "fingerprint": "b8ce51c8e365b0da79300d0ef5888c9550cd708a372738231560669776cac7f1",
+  "file": "my-source.key",
+  "errors": []
+}
+```
+
+Step 3 rewrites the script in place (`--out <file>` writes the signed copy somewhere else) and replaces a signature line that's already there. It refuses to sign when the manifest's `publicKey` isn't this key's public key; the error shows the line to paste. After step 4 the report has `"signature": "valid"`, and the file ends like this:
+
+```js
+// @lyrimuse-signature ed25519:P67hZYjX54TSD36/G4lzIj79ZtxH0WgWYNeORzqxG9FTopdTjhMLDhWLR0ScI4fhMBWMFM5KR3uQep/sWXQLCA==
+```
+
+**Sign with OpenSSL.** You need OpenSSL 3.0 or later; the `openssl` that ships with macOS is LibreSSL and can't create Ed25519 keys.
+
+```sh
+# Once: the key, and the value for "publicKey".
+openssl genpkey -algorithm ed25519 -out my-source.key
+openssl pkey -in my-source.key -pubout -outform DER | tail -c 32 | base64
+
+# After adding "publicKey" to the manifest. The file must end with a line break and have no signature line yet.
+SIG=$(openssl pkeyutl -sign -inkey my-source.key -rawin -in my-source.js | base64 | tr -d '\n')
+printf '// @lyrimuse-signature ed25519:%s\n' "$SIG" >> my-source.js
+```
+
+Both tools use the same key file (PKCS #8 in PEM), and an Ed25519 signature of the same bytes with the same key is always the same, so either tool produces the same line.
+
+**What breaks a signature**: editing the file after signing it, and anything that changes its bytes on the way to the user, such as a tool or a Git setting that converts line endings. Publish the signed file byte for byte.
 
 ## Type declarations
 

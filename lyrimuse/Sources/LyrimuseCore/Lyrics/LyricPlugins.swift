@@ -41,9 +41,9 @@ public enum JSONValue: Codable, Equatable, Sendable {
     }
 }
 
-/// features 文件里的 `lyric_plugins`:`{"enabled": 总开关, "plugins": [开着的插件 id…], "independent": [独立来源的插件 id…]}`。
-/// 引擎的解法(features.go resolveLyricPlugins):键缺失、不是对象、enabled 不是 true 都算关;plugins、independent 里不是
-/// 字符串的项丢掉。整段原样保留,只改 enabled / plugins / independent 三个子键;别的子键和写法不动。
+/// features 文件里的 `lyric_plugins`:`{"enabled": 总开关, "plugins": [开着的插件 id…], "independent": [独立来源的插件 id…],
+/// "auto_update_check": false}`。引擎的解法(features.go resolveLyricPlugins):键缺失、不是对象、enabled 不是 true 都算关;
+/// plugins、independent 里不是字符串的项丢掉;auto_update_check 引擎不读。整段原样保留,只改这四个子键;别的子键和写法不动。
 public struct LyricPluginsSetting: Codable, Equatable, Sendable {
     public var raw: JSONValue
 
@@ -86,6 +86,19 @@ public struct LyricPluginsSetting: Codable, Equatable, Sendable {
     }
 
     public func isIndependent(_ id: String) -> Bool { independentIDs.contains(id) }
+
+    /// 「自动检查更新」:默认开,只有 `auto_update_check` 恰好是 false 才算关。App 自己用的开关,引擎不读。
+    public var autoUpdateCheck: Bool {
+        get {
+            if case .bool(false)? = raw.objectValue?["auto_update_check"] { return false }
+            return true
+        }
+        // 开着时不留这个键:没碰过这个开关的文件写回去跟原来一样。
+        set { if newValue { removeKey("auto_update_check") } else { setKey("auto_update_check", .bool(false)) } }
+    }
+
+    /// 一个子键都没有(整段是空对象):写回时可以把 `lyric_plugins` 整个去掉。
+    public var isEmpty: Bool { raw.objectValue?.isEmpty == true }
 
     public mutating func setIndependent(_ id: String, _ on: Bool) {
         var ids = independentIDs.filter { $0 != id }
@@ -240,6 +253,8 @@ public enum LyricPluginInstallError: Error, Equatable {
     case notValidated
     /// 文件内容跟校验时的不一样(校验之后被改过)。
     case checksumMismatch
+    /// 签名过不去:签名不对,或者公钥不是这个来源第一次安装时记下的那一把。
+    case signatureRejected(LyricPluginSigning.Reason)
 }
 
 /// `plugins/` 目录的读写。安装先写进同一卷上的 `plugins-staging/`,核对校验值后整个目录换进去,
@@ -283,7 +298,8 @@ public struct LyricPluginDirectory: Sendable {
 
     /// 装上(或换成)`script`。`validation` 是这份文件的 plugin-validate 结果。`sourceURL` 是这份内容的安装来源地址,
     /// nil 时同 id 已装的沿用原来记的(本机文件新装的是空串)。同 id 已装时保留原来的添加时间,目录里引擎自己写的
-    /// 文件(`storage.json` 这些)一并带到新目录。
+    /// 文件(`storage.json` 这些)一并带到新目录。清单带 `publicKey` 的要验签名;同 id 已装、记着公钥的,新内容必须是
+    /// 同一把钥签的(`LyricPluginSigning.check`),过不去就不装。验过的公钥记进 meta.json。
     @discardableResult
     public func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil,
                         now: Date = Date()) throws -> InstalledLyricPlugin {
@@ -295,6 +311,9 @@ public struct LyricPluginDirectory: Sendable {
         let fm = FileManager.default
         let dest = directory(manifest.id)
         let previous = FileIO.read(dest.appendingPathComponent(Self.metaName)).flatMap(LyricPluginMeta.decode)
+        if case .rejected(let reason) = LyricPluginSigning.check(script: script, manifestKey: manifest.publicKey, pinnedKey: previous?.publicKey) {
+            throw LyricPluginInstallError.signatureRejected(reason)
+        }
         var meta = LyricPluginMeta(validation: validation, installedAt: now)
         if let kept = previous?.installedAt { meta.installedAt = kept }
         meta.sourceURL = sourceURL ?? previous?.sourceURL ?? ""
@@ -548,6 +567,8 @@ public struct LyricPluginManifest: Codable, Equatable, Sendable {
     public var raisedLimits: [String]?
     /// 清单里写的检查更新地址,没写时没有这一项。
     public var updateURL: String?
+    /// 清单里写的 Ed25519 公钥(32 字节的标准 base64),没写时没有这一项。
+    public var publicKey: String?
 
     public struct HostRule: Codable, Equatable, Sendable {
         public var scheme: String
@@ -628,6 +649,9 @@ public struct LyricPluginMeta: Codable, Equatable, Sendable {
     public var sourceURL: String?
     /// 清单的 `updateURL`,检查更新先用它(`LyricPluginUpdate.address`);清单没写是空串。
     public var updateURL: String?
+    /// 安装时验过签名的清单 `publicKey`(记下的公钥),清单没写是空串。之后的更新必须是同一把钥签的
+    /// (`LyricPluginSigning.check`);引擎不读它。
+    public var publicKey: String?
     public var name: String?
     public var version: String?
     public var author: String?
@@ -650,6 +674,7 @@ public struct LyricPluginMeta: Codable, Equatable, Sendable {
         peerIds = m?.peerIds ?? []
         sourceURL = ""
         updateURL = m?.updateURL ?? ""
+        publicKey = m?.publicKey ?? ""
         name = m?.name
         version = m?.version
         author = m?.author

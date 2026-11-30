@@ -162,6 +162,7 @@ Sau khi bật trong Thử nghiệm, bạn có thể thêm tập lệnh JavaScrip
 
 - Tắt theo mặc định
 - Cài đặt: Thử nghiệm › Nguồn lời bài hát tùy chỉnh
+- Cài đặt: Thử nghiệm › Nguồn lời bài hát tùy chỉnh › Tự động kiểm tra bản cập nhật
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 352 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 353 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1442,6 +1443,10 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 352
 - **Tự động ghi vào tệp bài hát**: Khi phát bài hát cục bộ, ghi lời đã chọn vào tệp
 - **Ghi đè lời do ứng dụng khác ghi**: Sao lưu lời hiện có trước khi thay
 - **Nguồn lời bài hát tùy chỉnh**: Tìm lời bài hát bằng tập lệnh do bạn tự thêm
+
+### Thử nghiệm › Nguồn lời bài hát tùy chỉnh
+
+- **Tự động kiểm tra bản cập nhật**: Kiểm tra mỗi ngày một lần; khi có phiên bản mới, bạn quyết định có cập nhật hay không
 
 ### Cập nhật phần mềm
 

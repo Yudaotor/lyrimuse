@@ -162,6 +162,7 @@ Una volta attivato in Lab, puoi aggiungere script JavaScript come fonti dei test
 
 - Disattivata di default
 - Impostazioni: Lab › Fonti dei testi personalizzate
+- Impostazioni: Lab › Fonti dei testi personalizzate › Verifica aggiornamenti automaticamente
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 353 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1442,6 +1443,10 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 352 in tutto. 
 - **Scrivi automaticamente nei file dei brani**: Durante la riproduzione di un brano locale, scrive nel file il testo scelto
 - **Sovrascrivi il testo scritto da altre app**: Il testo esistente viene salvato prima di essere sostituito
 - **Fonti dei testi personalizzate**: Cerca i testi con script aggiunti da te
+
+### Lab › Fonti dei testi personalizzate
+
+- **Verifica aggiornamenti automaticamente**: Cerca una volta al giorno; se c’è una nuova versione, decidi tu se aggiornare
 
 ### Aggiornamento software
 

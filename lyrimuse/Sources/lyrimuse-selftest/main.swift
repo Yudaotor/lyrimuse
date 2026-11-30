@@ -99,6 +99,8 @@ let groups: [TestGroup] = [
     TestGroup(name: "lyrics-writeback", summary: "歌词写回:能不能写的判定、Apple Music 只写文字、错误码文案与引擎对拍", run: runLyricsWritebackTests),
     TestGroup(name: "lyric-plugins", summary: "自定义歌词来源:features 往返 / App 写的 meta.json 过引擎把关 / 来源名显示 / 失败原因跟引擎对拍 / 遥测和诊断包不带插件信息", run: runLyricPluginTests),
     TestGroup(name: "lyric-plugin-remote", summary: "自定义歌词来源从网上取脚本:地址只认 https / 下载规矩(桩传输层)/ 检查更新从哪取、差在哪要重新确认 / 换目录保住旧的一份 / App 接线", run: runLyricPluginRemoteTests),
+    TestGroup(name: "lyric-plugin-signing", summary: "自定义歌词来源的更新签名:签名行与公钥怎么认 / 验签 / 换钥、去钥、后来加钥 / 安装闸 / 跟引擎同一份样本对拍 / App 接线", run: runLyricPluginSigningTests),
+    TestGroup(name: "lyric-plugin-auto-update", summary: "自定义歌词来源的自动检查更新:开关 / 一天一次与错开(给定时刻算)/ 失败不重试 / 结论记账与作废 / 记录文件跟着来源目录 / App 接线", run: runLyricPluginAutoUpdateTests),
     TestGroup(name: "deep-links", summary: "lyrimuse:// 路由表:老链接兼容 / 认不出不落进授权回调 / 往返 / 设置二级分段对得上 App 枚举", run: runDeepLinkTests),
     TestGroup(name: "settings-search", summary: "设置搜索:目录 ↔ 源码调用点 ↔ catalog 三方对账 / 匹配排序", run: runSettingsSearchTests),
     TestGroup(name: "onboarding", summary: "首启引导:步骤序列 / 翻页防越界 / 锁与收尾 / 体检清单 / 收尾页顺序 / 开场时间轴与月桂冠 / 撒花几何", run: runOnboardingTests),

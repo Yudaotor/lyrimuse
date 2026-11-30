@@ -162,6 +162,7 @@ Once turned on in Labs, you can add JavaScript scripts as lyrics sources, from a
 
 - Off by default
 - Settings: Labs › Custom Lyrics Sources
+- Settings: Labs › Custom Lyrics Sources › Check for Updates Automatically
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 352 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 353 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1442,6 +1443,10 @@ Every setting in the Settings window, by where it lives: 352 in all. Type a name
 - **Write to Song Files Automatically**: When a local song plays, writes the settled lyrics into its file
 - **Overwrite Lyrics Written by Other Apps**: The existing lyrics are backed up before being replaced
 - **Custom Lyrics Sources**: Look up lyrics with scripts you add yourself
+
+### Labs › Custom Lyrics Sources
+
+- **Check for Updates Automatically**: Checks once a day; when a new version is found, you decide whether to update
 
 ### Software Update
 

@@ -2627,6 +2627,15 @@
       "title" : "自定义歌词来源"
     },
     {
+      "dest" : "lyricPlugins",
+      "path" : [
+        "实验室",
+        "自定义歌词来源"
+      ],
+      "subtitle" : "每天检查一次，发现新版本后由你决定是否更新",
+      "title" : "自动检查更新"
+    },
+    {
       "dest" : "softwareUpdate",
       "path" : [
         "软件更新"

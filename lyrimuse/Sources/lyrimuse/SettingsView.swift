@@ -498,6 +498,8 @@ struct SettingsView: View {
             selection = .softwareUpdate
         case .labs:
             selection = .labs
+        case .lyricPlugins:
+            selection = .lyricPlugins
         case .account(let name):
             if let destination = AccountDestination.allCases.first(where: { String(describing: $0) == name }) {
                 selection = .account(destination)

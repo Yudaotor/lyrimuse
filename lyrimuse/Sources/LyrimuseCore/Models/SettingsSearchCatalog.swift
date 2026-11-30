@@ -37,6 +37,8 @@ public struct SettingsSearchEntry: Hashable, Sendable, Identifiable {
         case softwareUpdate
         /// 「实验室」总览页本身(上面的开关行),App 侧是 `SettingsSidebarItem.labs`。
         case labs
+        /// 「实验室 › 自定义歌词来源」列表页,App 侧是 `SettingsSidebarItem.lyricPlugins`。
+        case lyricPlugins
     }
 
     public let destination: Destination
@@ -75,6 +77,7 @@ public struct SettingsSearchEntry: Hashable, Sendable, Identifiable {
         case .account(let name): dest = "account:\(name)"
         case .softwareUpdate: dest = "softwareUpdate"
         case .labs: dest = "labs"
+        case .lyricPlugins: dest = "lyricPlugins"
         }
         return "\(dest)|\(sectionValue ?? "")|\(pathKeys.joined(separator: "/"))|\(titleKey)"
     }
@@ -753,6 +756,8 @@ public enum SettingsSearchCatalog {
              kw: ["写回", "覆盖", "替换", "内嵌歌词", "备份", "歌词写入文件"]),
         labs("自定义歌词来源", sub: "通过自行添加的脚本获取歌词",
              kw: ["插件", "脚本", "歌词源", "自定义来源", "添加来源", "plugin", "JavaScript"]),
+        SettingsSearchEntry(destination: .lyricPlugins, titleKey: "自动检查更新", subtitleKey: "每天检查一次，发现新版本后由你决定是否更新",
+                            keywords: ["插件", "脚本", "自定义来源", "更新", "新版本", "plugin", "update"], pathKeys: ["实验室", "自定义歌词来源"]),
         softwareUpdate("软件更新", kw: ["更新", "Sparkle", "版本", "检查更新", "升级"], group: nil),
         softwareUpdate("自动检查", sub: "每天检查一次新版本", kw: ["更新", "自动"], group: "更新设置"),
         softwareUpdate("自动下载并安装", sub: "在后台下载，空闲时自动安装", kw: ["更新", "自动"], group: "更新设置"),

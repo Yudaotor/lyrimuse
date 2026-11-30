@@ -77,6 +77,7 @@ const (
 	pluginManifestRuleLimits           = "limits"             // limits 的某一项类型不对或超出许声明的范围
 	pluginManifestRuleProbe            = "probe"              // probe 缺 title / artist,或者类型不对
 	pluginManifestRuleUpdateURL        = "update_url"         // updateURL 不是 http(s) 地址,或者主机不在 hosts 和安装来源里
+	pluginManifestRulePublicKey        = "public_key"         // publicKey 不是 32 字节 Ed25519 公钥的标准 base64
 )
 
 // 清单的警告代码(pluginManifestWarning.Rule):不拒,对应的内容当没写。
@@ -120,7 +121,7 @@ var pluginExternalIDKeys = []string{
 // pluginManifestFields:这一版认的清单字段。
 var pluginManifestFields = []string{
 	"id", "name", "version", "apiVersion", "minLyrimuse", "author", "homepage", "description", "hosts", "provides",
-	"rounds", "requery", "isrcLookup", "lyricsRevision", "externalIds", "peerIds", "limits", "probe", "updateURL",
+	"rounds", "requery", "isrcLookup", "lyricsRevision", "externalIds", "peerIds", "limits", "probe", "updateURL", "publicKey",
 }
 
 var (
@@ -171,6 +172,8 @@ type pluginManifest struct {
 	// Probe:探测曲,没写是 nil。
 	Probe     *pluginProbeTrack
 	UpdateURL string
+	// PublicKey:清单的 publicKey(Ed25519 公钥的标准 base64),没写是空串。更新要用同一把钥签名是 App 判的,引擎加载时不看它。
+	PublicKey string
 	// Raw:清单 JSON 的原文,plugin/load 发给 plugin-host 的是这一份。
 	Raw json.RawMessage
 }
@@ -218,7 +221,7 @@ func parsePluginManifest(raw []byte, opts pluginManifestOptions) (*pluginManifes
 	v := &pluginManifestValidator{fields: fields, opts: opts}
 	m := &pluginManifest{Raw: json.RawMessage(bytes.TrimSpace(raw))}
 	steps := []func(*pluginManifest) *pluginManifestError{
-		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL,
+		v.identity, v.versions, v.texts, v.hosts, v.provides, v.modes, v.externalIDs, v.peerIDs, v.limits, v.probe, v.updateURL, v.publicKey,
 	}
 	for _, step := range steps {
 		if err := step(m); err != nil {
@@ -528,6 +531,15 @@ func (v *pluginManifestValidator) updateURL(m *pluginManifest) *pluginManifestEr
 		return &pluginManifestError{pluginManifestRuleUpdateURL, "updateURL", "updateURL must point at a host in hosts or at the host the plugin was installed from"}
 	}
 	m.UpdateURL = raw
+	return nil
+}
+
+func (v *pluginManifestValidator) publicKey(m *pluginManifest) *pluginManifestError {
+	raw, ok := v.text("publicKey")
+	if _, valid := parsePluginPublicKey(raw); !ok || (raw != "" && !valid) {
+		return &pluginManifestError{pluginManifestRulePublicKey, "publicKey", "publicKey must be an Ed25519 public key: 32 bytes in standard base64 (44 characters)"}
+	}
+	m.PublicKey = raw
 	return nil
 }
 

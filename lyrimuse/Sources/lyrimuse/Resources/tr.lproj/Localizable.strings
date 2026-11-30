@@ -29,6 +29,7 @@
 "%@ · 已连接 %lld 台设备" = "%@ · Bağlı aygıt: %lld";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · Oturumun süresi %@ tarihinde doluyor; yeniden bağlanmanız önerilir";
 "%@ 不向系统报告播放进度。授权后，Lyrimuse 将读取其界面上的播放时间进行校准，并在你点按随机或循环按钮时代为操作对应按钮。未授权时仍可使用，但自动连播时进度可能偏差 1～2 秒，且不提供随机和循环按钮" = "%@ uygulaması çalma konumunu sisteme bildirmez. İzin verirseniz Lyrimuse kalibrasyon için onun penceresinde gösterilen süreyi okur ve siz karıştırma ya da yineleme düğmesini tıkladığınızda onun düğmesine basar. İzin vermezseniz yine kullanılabilir, ancak otomatik geçişte konum 1–2 saniye kayabilir ve karıştırma ile yineleme düğmeleri sunulmaz";
+"%@ 个可更新" = "%@ güncellenebilir";
 "%@ 个异常" = "%@ sorunlu";
 "%@ 个文件导入失败，其余已导入" = "%@ dosya içe aktarılamadı, diğerleri içe aktarıldı";
 "%@ 个歌词源无法连接" = "%@ şarkı sözü kaynağına ulaşılamadı";
@@ -325,6 +326,7 @@
 "上次已保存但未应用的内容已另存为「%@」" = "Önceden kaydedilmiş ama uygulanmamış kopya “%@” olarak saklandı";
 "上次播放 · %@" = "Son çalma · %@";
 "上次收听" = "Son dinleme";
+"上次检查" = "Son Denetim";
 "上次检查：%@" = "Son denetleme: %@";
 "上次检测通过（%@）" = "Çalıştığı doğrulandı (%@)";
 "上次自动匹配 %1$@ 首，找到 %2$@ 首" = "Son çalıştırma: %1$@ parça arandı, %2$@ parça bulundu";
@@ -1007,6 +1009,7 @@
 "大" = "Büyük";
 "大小写/空格" = "Büyük-küçük harf/boşluk";
 "好" = "Tamam";
+"如需使用新版本，请删除此来源后重新添加" = "Yeni sürümü kullanmak için bu kaynağı silip yeniden ekleyin";
 "始终停留在所放置的屏幕" = "Her zaman yerleştirildiği ekranda kalır";
 "始终直连" = "Her zaman doğrudan bağlan";
 "字体" = "Font";
@@ -1270,6 +1273,7 @@
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "Söylenen kısmın rengi; şarkı sözlerinin yanındaki ilerleme simgesinin dolu kısmı da bu renktir. Saptanmış olarak sistem vurgu rengini izler (koyu menü çubuğunda parlatılır); özel renk parlatılmadan olduğu gibi kullanılır";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Parçalara uygulanmış şarkı sözleri olduğu gibi kalır; yalnızca parçalar yeniden eşleştirilirken artık karşılaştırılmaz";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "“Otomatik Algıla” devrede. Yalnızca seçili çalarların tanınması için onu kapatın";
+"已签名" = "İmzalı";
 "已缓存读音" = "Önbellekteki Telaffuzlar";
 "已自动停用：内存占用过高" = "Otomatik olarak kapatıldı: çok fazla bellek kullanımı";
 "已自动停用：连续出错" = "Otomatik olarak kapatıldı: yinelenen hatalar";
@@ -1699,6 +1703,10 @@
 "新歌手数" = "Yeni sanatçı sayısı";
 "新添加的渠道会自动勾上" = "Yeni eklenen kanallar otomatik olarak işaretlenir";
 "新版本 %@ 已下载好" = "Lyrimuse %@ yüklenmeye hazır";
+"新版本使用了不同的签名密钥，无法确认其来自同一作者" = "Yeni sürüm farklı bir anahtarla imzalanmış; aynı yazardan geldiği doğrulanamıyor";
+"新版本未带签名，无法确认其来自同一作者" = "Yeni sürüm imzalanmamış; aynı yazardan geldiği doğrulanamıyor";
+"新版本的签名验证未通过" = "Yeni sürümün imzası doğrulanamadı";
+"新版本的脚本不符合规范" = "Betiğin yeni sürümü geçersiz";
 "方向" = "Yön";
 "方糖 · 服务通知" = "Fangtang · Hizmet Bildirimi";
 "方糖 · 消息详情" = "Fangtang · İleti ayrıntıları";
@@ -1871,6 +1879,7 @@
 "更改后需重新打开本机地址" = "Değiştirdikten sonra yerel adresi yeniden açın";
 "更改后需重新扫码连接" = "Değiştirdikten sonra yeniden bağlanmak için QR kodunu tekrar tarayın";
 "更新" = "Güncellemeler";
+"更新…" = "Güncelle…";
 "更新「%@」" = "“%@” Kaynağını Güncelle";
 "更新与帮助" = "Güncellemeler ve Yardım";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Güncellemeden sonra önceki izin artık geçerli değil. Sistem Ayarları’nda Lyrimuse’u “−” ile kaldırın, “+” ile yeniden ekleyin, sonra “Şarkı Sözü Motorunu Yeniden Başlat” düğmesini tıklayın";
@@ -1906,6 +1915,7 @@
 "有 %@ 首歌曲因此开关而锁定。解锁后将恢复自动搜索和评分更新；手动编辑过歌词的歌曲不受影响，将保持锁定" = "Bu ayar nedeniyle %@ parça kilitli. Kilidi açarsanız otomatik yeniden arama ve puanlama iyileştirmeleri bu parçaları yeniden ayarlayabilir; şarkı sözlerini elle düzenlediğiniz parçalar etkilenmez ve kilitli kalır";
 "有一种写法只在其中一边被合并时会这样" = "Bir yazım yalnızca bir tarafta birleştirildiğinde bu olur";
 "有对齐的逐字版，撤销同源加分" = "Zamanlaması uyan kelime zamanlamalı bir sürüm var, aynı platform bonusu geri alındı";
+"有新版本" = "Güncelleme Var";
 "有新版本 %@" = "Yeni sürüm var: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "Bir şarkı sözü kaynağı bu parçayı enstrümantal olarak işaretliyor; kullanılabilir aday yok";
 "有软件更新可用" = "Yazılım Güncellemesi Var";
@@ -1963,6 +1973,7 @@
 "未知专辑" = "Bilinmeyen Albüm";
 "未知歌手" = "Bilinmeyen Sanatçı";
 "未知错误" = "bilinmeyen hata";
+"未签名" = "İmzasız";
 "未能获取最近记录" = "Son skroplamalar yüklenemedi";
 "未能识别歌词内容" = "Dosyada şarkı sözü tanınmadı";
 "未能跳过此广告" = "Bu reklam atlanamadı";
@@ -2302,6 +2313,7 @@
 "每天 %@ 推送前一天的报告" = "Önceki günün raporu her gün saat %@ gönderilir";
 "每天 %@ 推送当天的报告" = "O günün raporu her gün saat %@ gönderilir";
 "每天检查一次新版本" = "Günde bir kez yeni sürümü denetler";
+"每天检查一次，发现新版本后由你决定是否更新" = "Günde bir kez denetler; yeni sürüm bulunduğunda güncelleyip güncellememeye siz karar verirsiniz";
 "每小时额度" = "saatlik kota";
 "每年 1 月 1 日 %@ 推送上一年的小结" = "Geçen yılın özeti her yıl 1 Ocak’ta saat %@ gönderilir";
 "每按一次调整的幅度" = "Her basışta ayarlanan miktar";
@@ -2379,6 +2391,7 @@
 "添加的 App 与内置播放器相同：显示其正在播放的内容，并计入收听记录。可随时移除" = "Buraya eklediğiniz uygulama yerleşik bir çalar gibi sayılır: çaldığı her şey gösterilir ve dinleme geçmişinize eklenir. İstediğiniz zaman kaldırabilirsiniz";
 "添加自定义歌词来源" = "Özel Şarkı Sözü Kaynağı Ekle";
 "清单包含无法识别的字段，已忽略：%@" = "Manifestteki bilinmeyen alanlar yok sayıldı: %@";
+"清单声明了公钥，但文件末尾缺少签名行" = "Manifestte açık anahtar var, ancak dosya bir imza satırıyla bitmiyor";
 "清单声明提供%@，但脚本中未找到对应输出" = "Manifestte “%@” belirtilmiş, ancak betikte karşılık gelen çıktı bulunamadı";
 "清单注释不是有效的 JSON" = "Manifest yorumu geçerli bir JSON değil";
 "清理" = "Temizle";
@@ -2526,6 +2539,8 @@
 "等待 Last.fm 确认（通常几秒内）" = "Last.fm onayı bekleniyor (genellikle birkaç saniye)";
 "等待下一首…" = "Sonraki parça bekleniyor…";
 "筛选" = "Filtrele";
+"签名" = "İmza";
+"签名与脚本内容或清单中的公钥不符" = "İmza, betiğin içeriğiyle veya manifestteki açık anahtarla eşleşmiyor";
 "签名密钥（可选）" = "İmza Anahtarı (İsteğe Bağlı)";
 "签名有误" = "İmza hatalı";
 "简体" = "Basitleştirilmiş";
@@ -2672,6 +2687,7 @@
 "脚本清单有一项不符合规范" = "Betiğin manifestindeki bir öğe geçersiz";
 "脚本由你自行选择和添加，Lyrimuse 不对其进行审核" = "Betikleri siz seçip eklersiniz, Lyrimuse bunları incelemez";
 "脚本申请的权限超出已确认的范围，未加载" = "Betik onaylanandan fazla izin istiyor; yüklenmedi";
+"脚本签名验证未通过" = "Betiğin imzası doğrulanamadı";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Betik %1$@ sürümünü istiyor; bu Lyrimuse sürümünde %2$@ var";
 "脚本运行出错" = "Betik çalışırken hata oluştu";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "Betik çalışırken hata oluştu, bu turda aranamadı. “Deneysel › Özel Şarkı Sözü Kaynakları” bölümünde test edebilirsiniz";
@@ -2706,6 +2722,7 @@
 "自动导入失败，文件夹有变动时会重试" = "Otomatik içe aktarma başarısız oldu; klasör değiştiğinde yeniden denenecek";
 "自动展开" = "Otomatik Genişlet";
 "自动检查" = "Otomatik Olarak Denetle";
+"自动检查更新" = "Güncellemeleri Otomatik Olarak Denetle";
 "自动识别" = "Otomatik Algıla";
 "自动识别中" = "Otomatik algılanıyor";
 "自动识别正在播放的 App" = "Hangi uygulama çalıyorsa otomatik olarak algılanır";

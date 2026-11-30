@@ -20,6 +20,7 @@ import (
 //
 //   - 清单:parsePluginFile 的全部校验(apiVersion、minLyrimuse、hosts 的写法、limits 的范围、rounds、requery、externalIds、peerIds……)。
 //   - provides 跟脚本对一遍:清单声明了、脚本里却找不到对应字段名的,给警告(判不准就不报)。
+//   - 签名:清单有 publicKey 时,文件末尾的签名行要对得上(pluginsignature.go);没有 publicKey 却带着签名行的给警告。
 //   - 在 plugin-host 里加载一次(--no-load 时不做):握手、复核沙箱、plugin/load,确认导出了 lyrics.search。加载时脚本
 //     拿不到 ctx,发不了请求;引擎这头仍然接的是一律拒绝的网络出口和用完就丢的存储,不读不写插件目录。
 //
@@ -37,9 +38,11 @@ type pluginValidateReport struct {
 	Bytes  int    `json:"bytes"`
 	// Manifest:校验过的清单;清单没过时没有。
 	Manifest *pluginManifestReport `json:"manifest,omitempty"`
-	Load     pluginLoadReport      `json:"load"`
-	Errors   []pluginToolIssue     `json:"errors"`
-	Warnings []pluginToolIssue     `json:"warnings"`
+	// Signature:签名状态(pluginSignature*);清单没有 publicKey、文件也没有签名行时没有这一项。
+	Signature string            `json:"signature,omitempty"`
+	Load      pluginLoadReport  `json:"load"`
+	Errors    []pluginToolIssue `json:"errors"`
+	Warnings  []pluginToolIssue `json:"warnings"`
 }
 
 // pluginLoadReport:在 plugin-host 里加载的结果。
@@ -76,6 +79,9 @@ type pluginManifestReport struct {
 	RaisedLimits []string           `json:"raisedLimits"`
 	Probe        *pluginProbeReport `json:"probe,omitempty"`
 	UpdateURL    string             `json:"updateURL,omitempty"`
+	// PublicKey:清单的 publicKey;PublicKeyFingerprint:它的 sha256(十六进制)。清单没写时都没有。
+	PublicKey            string `json:"publicKey,omitempty"`
+	PublicKeyFingerprint string `json:"publicKeyFingerprint,omitempty"`
 }
 
 type pluginHostRuleReport struct {
@@ -112,7 +118,10 @@ func newPluginManifestReport(m *pluginManifest) *pluginManifestReport {
 			MaxResponseBytes: m.Limits.MaxResponseBytes, MaxRequestsPerCall: m.Limits.MaxRequestsPerCall,
 			FetchTop: m.Limits.FetchTop, RatePerSec: m.Limits.RatePerSec,
 		},
-		RaisedLimits: []string{}, UpdateURL: m.UpdateURL,
+		RaisedLimits: []string{}, UpdateURL: m.UpdateURL, PublicKey: m.PublicKey,
+	}
+	if key, ok := parsePluginPublicKey(m.PublicKey); ok {
+		r.PublicKeyFingerprint = pluginKeyFingerprint(key)
 	}
 	var raw struct {
 		Hosts []string `json:"hosts"`
@@ -263,6 +272,16 @@ func pluginValidate(env pluginToolEnv, path string, opts pluginValidateOptions) 
 			Stage: pluginToolStageManifest, Code: pluginValidateWarnProvides, Field: "provides",
 			Detail: fmt.Sprintf("%q is declared, but the script never mentions %s", what, strings.Join(pluginProvidesFields[what], " or ")),
 		})
+	}
+	state, detail := pluginSignatureState(text, manifest.PublicKey)
+	report.Signature = state
+	switch state {
+	case pluginSignatureMissing:
+		return fail(pluginToolIssue{Stage: pluginToolStageSignature, Code: pluginSignatureCodeMissing, Detail: detail})
+	case pluginSignatureInvalid:
+		return fail(pluginToolIssue{Stage: pluginToolStageSignature, Code: pluginSignatureCodeInvalid, Detail: detail})
+	case pluginSignatureUnused:
+		report.Warnings = append(report.Warnings, pluginToolIssue{Stage: pluginToolStageSignature, Code: pluginSignatureCodeUnused, Detail: detail})
 	}
 	if opts.NoLoad {
 		report.OK = true

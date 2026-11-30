@@ -162,6 +162,7 @@ Depois de ativado em Labs, você pode adicionar scripts JavaScript como fontes d
 
 - Desativado por padrão
 - Ajustes: Labs › Fontes de letras personalizadas
+- Ajustes: Labs › Fontes de letras personalizadas › Buscar atualizações automaticamente
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 353 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1442,6 +1443,10 @@ Todos os ajustes da janela Ajustes, por local: 352 no total. Digite um nome no c
 - **Gravar automaticamente nos arquivos das músicas**: Ao tocar uma música local, grava a letra escolhida no arquivo
 - **Sobrescrever a letra gravada por outros apps**: A letra existente é copiada antes de ser substituída
 - **Fontes de letras personalizadas**: Busca letras com scripts que você adiciona
+
+### Labs › Fontes de letras personalizadas
+
+- **Buscar atualizações automaticamente**: Busca uma vez por dia; se houver uma nova versão, você decide se atualiza
 
 ### Atualização de software
 

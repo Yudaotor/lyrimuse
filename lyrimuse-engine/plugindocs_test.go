@@ -169,7 +169,7 @@ func TestPluginTypeDeclarationMatchesTheManifestRules(t *testing.T) {
 		"hosts": []string{"lyrics.example.com"}, "provides": pluginDeclLiterals(t, decl, "Provides"), "rounds": "onDemand", "requery": "self",
 		"isrcLookup": true, "lyricsRevision": 2, "limits": limitValues, "probe": map[string]any{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "album": "Fixtures", "durationSecs": 214},
 		"externalIds": pluginDeclLiterals(t, decl, "ExternalIdKey"), "peerIds": pluginDeclLiterals(t, decl, "PeerIdKey"),
-		"updateURL": "https://lyrics.example.com/source.js",
+		"updateURL": "https://lyrics.example.com/source.js", "publicKey": pluginTestPublicKey(pluginTestSigningKey("docs")),
 	}
 	wantSameNames(t, "这条测试写全的清单", pluginDeclFields(t, decl, "Manifest"), slices.Collect(maps.Keys(full)))
 	if _, warnings, err := parsePluginManifest(mustJSON(full), pluginManifestOptions{}); err != nil || len(warnings) != 0 {

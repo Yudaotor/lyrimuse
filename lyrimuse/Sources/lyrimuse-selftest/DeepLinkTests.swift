@@ -524,6 +524,28 @@ func runDeepLinkTests() {
                     .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: true)), "debug: 把某个来源声明成独立来源")
         expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=com.example.lyrics"), nil, "debug: 独立来源开关不带值不认")
         expectEqual(link("lyrimuse://debug/lyric-plugin-independent?id=Not%20An%20Id&on=0"), nil, "debug: 独立来源开关的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-update?on=0"), .debug(.lyricPluginAutoUpdate(on: false)), "debug: 关掉自动检查更新")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-update?on=1"), .debug(.lyricPluginAutoUpdate(on: true)), "debug: 打开自动检查更新")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-update"), nil, "debug: 自动检查更新的开关不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-check?id=com.example.lyrics"),
+                    .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: nil)), "debug: 让一个来源现在走一遍自动检查")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-check?id=com.example.lyrics&file=/tmp/new.js"),
+                    .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: "/tmp/new.js")), "debug: 自动检查拿本机文件当新内容")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-check?id=com.example.lyrics&url=https://example.com/source.js"),
+                    .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: nil)), "debug: 自动检查不认地址参数")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-check?file=/tmp/new.js"), nil, "debug: 自动检查不说是哪个来源不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-auto-check?id=Not%20An%20Id"), nil, "debug: 自动检查的插件 id 不合规不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-update-age?id=com.example.lyrics&seconds=90000"),
+                    .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 90000)), "debug: 把上次检查的时刻往回拨")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-update-age?id=com.example.lyrics&seconds=0"),
+                    .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 0)), "debug: 拨到此刻")
+        for bad in ["id=com.example.lyrics", "id=com.example.lyrics&seconds=-5", "id=com.example.lyrics&seconds=soon", "seconds=60", "id=Not%20An%20Id&seconds=60"] {
+            expectEqual(link("lyrimuse://debug/lyric-plugin-update-age?" + bad), nil, "debug: 拨时刻的参数不对不认(\(bad))")
+        }
+        expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?on=1"), .debug(.lyricPluginLoopback(on: true)), "debug: 许下载本机假服务器上的脚本")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?on=0"), .debug(.lyricPluginLoopback(on: false)), "debug: 收回本机地址的口子")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-loopback"), nil, "debug: 本机地址的口子不带值不认")
+        expectEqual(link("lyrimuse://debug/lyric-plugin-loopback?url=http://127.0.0.1:8765/source.js"), nil, "debug: 本机地址的口子不带地址")
         expectEqual(link("lyrimuse://debug/lyrics-source-order?mode=priority"),
                     .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)), "debug: 匹配算法切到顺序优先")
         expectEqual(link("lyrimuse://debug/lyrics-source-order?move=plugin:com.example.lyrics&to=1"),
@@ -1321,6 +1343,10 @@ func runDeepLinkTests() {
             .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: false)), .debug(.lyricPluginRemove(id: "com.example.lyrics", purge: true)),
             .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: true)), .debug(.lyricPluginSwitch(id: "com.example.lyrics", on: false)),
             .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: true)), .debug(.lyricPluginIndependent(id: "com.example.lyrics", on: false)),
+            .debug(.lyricPluginAutoUpdate(on: true)), .debug(.lyricPluginAutoUpdate(on: false)),
+            .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: nil)), .debug(.lyricPluginAutoCheck(id: "com.example.lyrics", file: "/tmp/新 内容.js")),
+            .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 0)), .debug(.lyricPluginUpdateAge(id: "com.example.lyrics", seconds: 86400)),
+            .debug(.lyricPluginLoopback(on: true)), .debug(.lyricPluginLoopback(on: false)),
             .debug(.lyricsSourceOrder(mode: "priority", move: nil, to: nil)),
             .debug(.lyricsSourceOrder(mode: nil, move: "plugin:com.example.lyrics", to: 2)),
             .debug(.lyricsSourceOrder(mode: "smart", move: "player_local", to: 1)),

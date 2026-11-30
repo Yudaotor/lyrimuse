@@ -219,6 +219,48 @@ private func lyricPluginFetchRules() {
     let slow = fetch("https://example.com/slow.js", with: hurried)
     expectEqual(slow, .failure(.unreachable), "下载: 一直不应答按超时算下不到")
     expectEqual(Date().timeIntervalSince(start) < 5, true, "下载: 超时到点就返回")
+
+    // 自动检查更新发的请求跟手动检查的是同一个:方法、地址、请求头逐项相同,只有审计日志里的用途不同。
+    stub.reset(["https://example.com/source.js": .body(200, script, [:])])
+    _ = remoteBlocking { await fetcher.fetch("https://example.com/source.js", purpose: .update) }
+    _ = remoteBlocking { await fetcher.fetch("https://example.com/source.js", purpose: .autoUpdate) }
+    let pair = stub.requests
+    expectEqual(pair.count, 2, "自动检查: 一次检查只发一个请求")
+    expectEqual(pair.first?.allHTTPHeaderFields, pair.last?.allHTTPHeaderFields, "自动检查: 请求头跟手动检查逐项相同")
+    expectEqual(pair.last?.httpMethod, "GET", "自动检查: 用 GET")
+    expectEqual(pair.last?.httpShouldHandleCookies, false, "自动检查: 不读写 Cookie")
+    expectEqual(Set(pair.last?.allHTTPHeaderFields?.keys.map { $0.lowercased() } ?? []), ["user-agent", "accept", "accept-language"],
+                "自动检查: 请求头只有这三项")
+    expectEqual(LyricPluginFetcher.Purpose.autoUpdate.rawValue, "update-check-auto", "自动检查: 审计日志里单记一种用途")
+
+    // 调试用的本机地址:平时不认;打开之后只认 127.0.0.1 带端口的 http,别的照旧只认 https,跳转一律不跟。
+    func loopback(_ text: String) -> String? { LyricPluginAddress.loopback(text)?.absoluteString }
+    expectEqual(loopback("http://127.0.0.1:8765/source.js"), "http://127.0.0.1:8765/source.js", "本机地址: 127.0.0.1 带端口的 http")
+    for text in ["http://127.0.0.1/source.js", "http://localhost:8765/source.js", "http://127.0.0.2:8765/source.js", "http://192.168.1.20:8765/source.js",
+                 "http://example.com:8765/source.js", "https://127.0.0.1:8765/source.js", "http://user@127.0.0.1:8765/source.js",
+                 "http://user:pw@127.0.0.1:8765/source.js", "http://127.0.0.1.example.com:8765/source.js", "http://[::1]:8765/source.js",
+                 "http://127.0.0.1:8765/a b.js", "127.0.0.1:8765/source.js", ""] {
+        expectEqual(loopback(text), nil, "本机地址: 别的写法不认(\(text))")
+    }
+    stub.reset(["http://127.0.0.1:8765/source.js": .body(200, script, [:]),
+                "http://127.0.0.1:8765/moved.js": .redirect("http://127.0.0.1:8765/source.js"),
+                "http://example.com/source.js": .body(200, script, [:])])
+    expectEqual(fetcher.allowsLoopbackHTTP, false, "本机地址: 默认不许")
+    expectEqual(failure("http://127.0.0.1:8765/source.js"), .notHTTPS, "本机地址: 没打开时不取")
+    expectEqual(remoteBlocking { await fetcher.fetch(URL(string: "http://127.0.0.1:8765/source.js")!) }, .failure(.notHTTPS),
+                "本机地址: 没打开时直接给 URL 也不取")
+    expectEqual(stub.requests.count, 0, "本机地址: 没打开时没有发请求")
+    var local = fetcher
+    local.allowsLoopbackHTTP = true
+    let opened = local
+    expectEqual(try? fetch("http://127.0.0.1:8765/source.js", with: opened).get(), script, "本机地址: 打开后取得到")
+    expectEqual(stub.requests.first?.allHTTPHeaderFields, pair.first?.allHTTPHeaderFields, "本机地址: 发的请求头跟平时一样")
+    expectEqual(fetch("http://example.com/source.js", with: opened), .failure(.notHTTPS), "本机地址: 打开后别的 http 地址照旧不取")
+    expectEqual(remoteBlocking { await opened.fetch(URL(string: "http://example.com/source.js")!) }, .failure(.notHTTPS),
+                "本机地址: 打开后直接给别的 http URL 也不取")
+    expectEqual(fetch("http://localhost:8765/source.js", with: opened), .failure(.notHTTPS), "本机地址: 打开后 localhost 也不取")
+    expectEqual(stub.requests.compactMap { $0.url?.host }.allSatisfy { $0 == "127.0.0.1" }, true, "本机地址: 没有向别的主机发请求")
+    expectEqual(fetch("http://127.0.0.1:8765/moved.js", with: opened), .failure(.redirectedElsewhere), "本机地址: 跳转不跟")
 }
 
 // MARK: - 检查更新:从哪取、取到之后怎么办
@@ -267,7 +309,7 @@ private func lyricPluginUpdateSourceAndOutcome() {
 
     typealias Outcome = LyricPluginUpdate.Outcome
     func outcome(_ validation: LyricPluginValidation) -> Outcome {
-        LyricPluginUpdate.outcome(installedID: "com.example.remote", meta: installed, validation: validation)
+        LyricPluginUpdate.outcome(installedID: "com.example.remote", meta: installed, validation: validation, script: new)
     }
     expectEqual(outcome(remoteValidation(remoteManifest(version: "1.3.0"), script: new)), .ready(LyricPluginUpdateDiff()),
                 "检查更新: 新内容没多要东西,可以直接更新")
@@ -512,7 +554,7 @@ private func lyricPluginDownloadedScriptPassesEngine() {
     let next = Data(String(decoding: script, as: UTF8.self).replacingOccurrences(of: "\"version\":\"1.0.0\"", with: "\"version\":\"1.1.0\"").utf8)
     try? next.write(to: file)
     if let updated = validate(["--source-url", address]) {
-        expectEqual(LyricPluginUpdate.outcome(installedID: id, meta: plugins.plugin(id)?.meta, validation: updated), .ready(LyricPluginUpdateDiff()),
+        expectEqual(LyricPluginUpdate.outcome(installedID: id, meta: plugins.plugin(id)?.meta, validation: updated, script: next), .ready(LyricPluginUpdateDiff()),
                     "检查更新: 只改了版本号的新内容不用重新确认")
     } else {
         expectEqual(true, false, "检查更新: 新内容核对得出结果")
@@ -580,7 +622,7 @@ private func lyricPluginRemoteWiring() {
     expectEqual(sourceHas(sheet, "let needsConsent = diff?.needsConsent ?? true"), true, "面板: 添加、本机文件更新、重新确认一律要勾选")
     expectEqual(sourceHas(sheet, "enabled: !needsConsent || acknowledged) { install(validation) }"), true, "面板: 要勾选时没勾主按钮点不了")
     expectEqual(sourceHas(sheet, "acknowledged = false"), true, "面板: 每开一次勾选都清掉")
-    expectEqual(sourceHas(sheet, "if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) { phase = .upToDate }"), true,
+    expectEqual(sourceHas(sheet, "if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) { phase = .upToDate store.noteUpdateCheck(id, .upToDate) }"), true,
                 "检查更新: 内容没变直接报已是最新,不调引擎")
     expectEqual(sourceHas(sheet, "await validateFetched(data, recorded: nil, known: plugin.meta?.sourceURL)"), true,
                 "检查更新: 新内容带着原来的安装来源地址去核对,来源地址不改")

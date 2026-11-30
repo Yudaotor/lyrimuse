@@ -162,6 +162,7 @@ Deneysel bölümünde açıldığında, yerel bir dosyadan veya bir https URL’
 
 - Saptanmış olarak kapalı
 - Ayarlar: Deneysel › Özel Şarkı Sözü Kaynakları
+- Ayarlar: Deneysel › Özel Şarkı Sözü Kaynakları › Güncellemeleri Otomatik Olarak Denetle
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 352. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 353. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1442,6 +1443,10 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 352. Bir ayara 
 - **Parça Dosyalarına Otomatik Yaz**: Yerel bir şarkı çalınırken kesinleşen şarkı sözlerini dosyaya yazar
 - **Diğer Uygulamaların Yazdığı Sözlerin Üzerine Yaz**: Mevcut şarkı sözleri değiştirilmeden önce yedeklenir
 - **Özel Şarkı Sözü Kaynakları**: Kendi eklediğiniz betiklerle şarkı sözü arar
+
+### Deneysel › Özel Şarkı Sözü Kaynakları
+
+- **Güncellemeleri Otomatik Olarak Denetle**: Günde bir kez denetler; yeni sürüm bulunduğunda güncelleyip güncellememeye siz karar verirsiniz
 
 ### Yazılım Güncelleme
 

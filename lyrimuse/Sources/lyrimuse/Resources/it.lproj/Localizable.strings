@@ -38,6 +38,8 @@
 "%@ · 已连接 %lld 台设备" = "%@ · Dispositivi connessi: %lld";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · L’accesso scade il %@; ti consigliamo di riconnetterti";
 "%@ 不向系统报告播放进度。授权后，Lyrimuse 将读取其界面上的播放时间进行校准，并在你点按随机或循环按钮时代为操作对应按钮。未授权时仍可使用，但自动连播时进度可能偏差 1～2 秒，且不提供随机和循环按钮" = "%@ non comunica al sistema la posizione di riproduzione. Con l’accesso, Lyrimuse legge il tempo mostrato nella sua finestra per calibrarsi e preme il suo pulsante Casuale o Ripeti quando fai clic su uno dei due. Senza accesso, durante la riproduzione automatica la posizione può essere sfasata di 1–2 secondi e i pulsanti Casuale e Ripeti non sono disponibili";
+"%@ 个可更新" = "%@ con aggiornamento";
+"%@ 个可更新#one" = "%@ con aggiornamento";
 "%@ 个异常" = "%@ con problemi";
 "%@ 个异常#one" = "%@ con problemi";
 "%@ 个文件导入失败，其余已导入" = "%@ file non importati; gli altri sono stati importati";
@@ -353,6 +355,7 @@
 "上次已保存但未应用的内容已另存为「%@」" = "La copia salvata ma non applicata è stata conservata come “%@”";
 "上次播放 · %@" = "Ultima riproduzione · %@";
 "上次收听" = "Ultimo ascolto";
+"上次检查" = "Ultima verifica";
 "上次检查：%@" = "Ultima verifica: %@";
 "上次检测通过（%@）" = "Verificato, funziona (%@)";
 "上次自动匹配 %1$@ 首，找到 %2$@ 首" = "Ultima volta: cercati %1$@, trovati %2$@";
@@ -1065,6 +1068,7 @@
 "大" = "Grande";
 "大小写/空格" = "Maiuscole/spazi";
 "好" = "OK";
+"如需使用新版本，请删除此来源后重新添加" = "Per usare la nuova versione, elimina questa fonte e aggiungila di nuovo";
 "始终停留在所放置的屏幕" = "Resta sullo schermo in cui l’hai posizionato";
 "始终直连" = "Connessione sempre diretta";
 "字体" = "Font";
@@ -1344,6 +1348,7 @@
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "Il colore della parte cantata e della parte piena dell’icona di avanzamento accanto al testo. Per default segue il colore dettagli del sistema (schiarito su una barra dei menu scura); un colore personalizzato viene usato così com’è, senza schiarirlo";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "I testi già applicati ai brani restano come sono; semplicemente non verranno più confrontati quando i brani vengono riassociati";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "Gestito da “Rilevamento auto”. Disattivalo per riconoscere solo i player selezionati";
+"已签名" = "Firmato";
 "已缓存读音" = "Pronuncia in cache";
 "已自动停用：内存占用过高" = "Disattivato automaticamente: uso eccessivo di memoria";
 "已自动停用：连续出错" = "Disattivato automaticamente: errori ripetuti";
@@ -1782,6 +1787,10 @@
 "新歌手数" = "Nuovi artisti";
 "新添加的渠道会自动勾上" = "I nuovi canali vengono selezionati automaticamente";
 "新版本 %@ 已下载好" = "Lyrimuse %@ è pronto da installare";
+"新版本使用了不同的签名密钥，无法确认其来自同一作者" = "La nuova versione è firmata con un’altra chiave: impossibile confermare che provenga dallo stesso autore";
+"新版本未带签名，无法确认其来自同一作者" = "La nuova versione non è firmata: impossibile confermare che provenga dallo stesso autore";
+"新版本的签名验证未通过" = "Impossibile verificare la firma della nuova versione";
+"新版本的脚本不符合规范" = "La nuova versione dello script non è valida";
 "方向" = "Direzione";
 "方糖 · 服务通知" = "Fangtang · Notifica di servizio";
 "方糖 · 消息详情" = "ServerChan · Dettagli messaggio";
@@ -1956,6 +1965,7 @@
 "更改后需重新打开本机地址" = "Dopo la modifica, riapri l’indirizzo locale";
 "更改后需重新扫码连接" = "Dopo la modifica, scansiona di nuovo il codice QR per riconnetterti";
 "更新" = "Aggiornamenti";
+"更新…" = "Aggiorna…";
 "更新「%@」" = "Aggiorna “%@”";
 "更新与帮助" = "Aggiornamenti e aiuto";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Dopo l’aggiornamento il permesso precedente non è più valido. In Impostazioni di Sistema rimuovi Lyrimuse con “−”, aggiungilo di nuovo con “+”, poi fai clic su “Riavvia motore dei testi”";
@@ -1994,6 +2004,7 @@
 "有 %@ 首歌曲因此开关而锁定。解锁后将恢复自动搜索和评分更新；手动编辑过歌词的歌曲不受影响，将保持锁定#one" = "%@ brano è bloccato da questa opzione. Sbloccandolo, la ricerca automatica e i miglioramenti del punteggio potranno modificarlo di nuovo; i brani di cui hai modificato il testo a mano non sono interessati e restano bloccati";
 "有一种写法只在其中一边被合并时会这样" = "Succede quando una grafia viene unita solo da un lato";
 "有对齐的逐字版，撤销同源加分" = "Esiste una versione parola per parola allineata: il bonus stessa piattaforma viene ritirato";
+"有新版本" = "Aggiornamento disponibile";
 "有新版本 %@" = "Aggiornamento disponibile: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "Una fonte indica questo brano come strumentale; nessun risultato utilizzabile";
 "有软件更新可用" = "Aggiornamento disponibile";
@@ -2051,6 +2062,7 @@
 "未知专辑" = "Album sconosciuto";
 "未知歌手" = "Artista sconosciuto";
 "未知错误" = "nessun motivo indicato";
+"未签名" = "Non firmato";
 "未能获取最近记录" = "Impossibile caricare gli scrobble recenti";
 "未能识别歌词内容" = "Nessun testo riconosciuto nel file";
 "未能跳过此广告" = "Impossibile saltare questa pubblicità";
@@ -2393,6 +2405,7 @@
 "每天 %@ 推送前一天的报告" = "Inviato ogni giorno alle %@ con gli ascolti del giorno prima";
 "每天 %@ 推送当天的报告" = "Inviato ogni giorno alle %@ con gli ascolti della giornata";
 "每天检查一次新版本" = "Cerca una nuova versione una volta al giorno";
+"每天检查一次，发现新版本后由你决定是否更新" = "Cerca una volta al giorno; se c’è una nuova versione, decidi tu se aggiornare";
 "每小时额度" = "quota oraria";
 "每年 1 月 1 日 %@ 推送上一年的小结" = "Inviato il 1° gennaio alle %@ con il riepilogo dell’anno precedente";
 "每按一次调整的幅度" = "Valore per ogni pressione";
@@ -2472,6 +2485,7 @@
 "添加的 App 与内置播放器相同：显示其正在播放的内容，并计入收听记录。可随时移除" = "Un’app aggiunta qui conta come un player integrato: ciò che riproduce viene mostrato ed entra nella cronologia ascolti. Puoi rimuoverla in qualsiasi momento";
 "添加自定义歌词来源" = "Aggiungi fonte dei testi personalizzata";
 "清单包含无法识别的字段，已忽略：%@" = "Campi sconosciuti nel manifest ignorati: %@";
+"清单声明了公钥，但文件末尾缺少签名行" = "Il manifest contiene una chiave pubblica, ma il file non termina con una riga di firma";
 "清单声明提供%@，但脚本中未找到对应输出" = "Il manifest dichiara “%@”, ma lo script non ha un output corrispondente";
 "清单注释不是有效的 JSON" = "Il commento manifest non è JSON valido";
 "清理" = "Pulisci";
@@ -2622,6 +2636,8 @@
 "等待 Last.fm 确认（通常几秒内）" = "In attesa della conferma di Last.fm (di solito pochi secondi)";
 "等待下一首…" = "In attesa del brano successivo…";
 "筛选" = "Filtra";
+"签名" = "Firma";
+"签名与脚本内容或清单中的公钥不符" = "La firma non corrisponde al contenuto dello script o alla chiave pubblica nel manifest";
 "签名密钥（可选）" = "Chiave di firma (facoltativa)";
 "签名有误" = "Firma errata";
 "简体" = "Semplificato";
@@ -2771,6 +2787,7 @@
 "脚本清单有一项不符合规范" = "Una voce del manifest dello script non è valida";
 "脚本由你自行选择和添加，Lyrimuse 不对其进行审核" = "Gli script li scegli e li aggiungi tu, e Lyrimuse non li verifica";
 "脚本申请的权限超出已确认的范围，未加载" = "Lo script chiede più permessi di quelli confermati: non caricato";
+"脚本签名验证未通过" = "Impossibile verificare la firma dello script";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Lo script richiede la %1$@; questa versione di Lyrimuse usa la %2$@";
 "脚本运行出错" = "Lo script ha riscontrato un errore";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "Lo script ha riscontrato un errore, quindi non è stato possibile cercare in questo giro. Puoi provarlo in Lab › Fonti dei testi personalizzate";
@@ -2806,6 +2823,7 @@
 "自动导入失败，文件夹有变动时会重试" = "Importazione automatica non riuscita; riproverà quando la cartella cambia";
 "自动展开" = "Espansione auto";
 "自动检查" = "Verifica automaticamente";
+"自动检查更新" = "Verifica aggiornamenti automaticamente";
 "自动识别" = "Rilevamento auto";
 "自动识别中" = "Rilevamento auto";
 "自动识别正在播放的 App" = "L’app in riproduzione, rilevata automaticamente";

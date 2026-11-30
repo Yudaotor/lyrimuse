@@ -62,7 +62,11 @@ ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
 
 放在某个 `https://` 地址上的脚本不用先存到本机：点「添加…」，再点「粘贴地址…」，填上地址。Lyrimuse 把文件下载下来，显示同样的确认内容。下载只发一个请求、不带 Cookie，文件最大 512 KB，跳转只跟留在同一主机上的。
 
-更新脚本就再点一次「添加…」、选新文件：`id` 相同的文件会替换旧的。从地址添加的来源，或者清单里写了 `updateURL` 的来源，在详情里和列表里右键它时还有「检查更新」：Lyrimuse 重新下载一次脚本，内容变了就先显示新旧版本和校验值，由你决定换不换。只有新版本要的比你确认过的多时才要重新勾选确认：主机变多、歌词类型变多、限额调高、`rounds` 从 `"onDemand"` 改成 `"all"`、`externalIds` 变多。Lyrimuse 只在你点的时候检查。脚本存的数据、它的开关和它取到的歌词都不受更新影响。最多同时启用 10 个来源。在列表里点一个来源可以看它的详情，并填一个歌名「测试」它。
+更新脚本就再点一次「添加…」、选新文件：`id` 相同的文件会替换旧的。从地址添加的来源，或者清单里写了 `updateURL` 的来源，在详情里和列表里右键它时还有「检查更新」：Lyrimuse 重新下载一次脚本，内容变了就先显示新旧版本和校验值，由你决定换不换。只有新版本要的比你确认过的多时才要重新勾选确认：主机变多、歌词类型变多、限额调高、`rounds` 从 `"onDemand"` 改成 `"all"`、`externalIds` 变多。脚本存的数据、它的开关和它取到的歌词都不受更新影响。
+
+Lyrimuse 也会自己检查更新：「自定义歌词来源」开着时，每个启用着、有更新地址的来源每天最多查一次，发的请求跟「检查更新」是同一个。那个地址上的脚本变了，Lyrimuse 只核对它的清单和签名、不运行它，然后在列表里给这个来源标上「有新版本」。在你打开更新面板、点「立即更新」之前，什么都不会被替换。没查成的那一次要到第二天才会再查；来源的详情里看得到上次检查的时间和结果。不想要自动检查，就在「自定义歌词来源」页关掉「自动检查更新」，「检查更新」照常能用。脚本还可以签名，让更新只在出自同一个作者时才被接受，见[给更新签名](#给更新签名)。
+
+最多同时启用 10 个来源。在列表里点一个来源可以看它的详情，并填一个歌名「测试」它。
 
 ## 脚本长什么样
 
@@ -146,7 +150,8 @@ module.exports = {
 | `lyricsRevision` | 否 | 1 到 1000000 的整数。脚本对已经交过歌词的歌能给的内容变多了（比如开始给背景人声、词曲作者），就把它调大。歌词出自这个来源、当时记下的数更小的歌，Lyrimuse 会拿留着的条目再调一次 `getLyrics`。见[再取一次](#再取一次) |
 | `limits` | 否 | 见[限额、超时与冷却](#限额超时与冷却) |
 | `probe` | 否 | 一首这个来源肯定有的歌：`title` 和 `artist`，可选 `album`、`durationSecs`。Lyrimuse 检查各个来源连不连得上时用它。你的服务器只覆盖一部分音乐时，写上一首 |
-| `updateURL` | 否 | 「检查更新」从哪里下载脚本：一个 `https://` 地址，主机要在 `hosts` 里，或者就是添加这个脚本时用的那个主机。不写的话，从地址添加的来源按那个地址检查，从文件添加的来源没有「检查更新」 |
+| `updateURL` | 否 | Lyrimuse 从哪里找这个脚本的新版本（你点「检查更新」时和每天的自动检查都用它）：一个 `https://` 地址，主机要在 `hosts` 里，或者就是添加这个脚本时用的那个主机。不写的话，从地址添加的来源按那个地址检查，从文件添加的来源没有「检查更新」 |
+| `publicKey` | 否 | Ed25519 公钥：32 个原始字节的标准 base64（44 个字符）。声明了它的脚本必须以一行签名结尾，之后 Lyrimuse 只接受用同一把密钥签名的更新。见[给更新签名](#给更新签名) |
 | `externalIds` | 否 | 脚本想接收的、播放器提供的曲目 ID，写成键的列表：`appleMusic`、`spotify`、`youtube`、`netease`、`qqMusic`、`amazonMusic`、`sodaMusic`、`kugou`、`kuwo`、`kkbox`。添加脚本时这份列表显示在「曲目 ID」一行。见[曲目 ID](#曲目-id)。Lyrimuse 不认识的键会给一条警告并忽略 |
 | `peerIds` | 否 | 脚本想接收的、其他歌词来源为这首歌找到的曲目 ID，写成键的列表：`netease`、`qqMusic`。添加脚本时这份列表显示在「其他来源的 ID」一行。见[其他来源找到的 ID](#其他来源找到的-id)。Lyrimuse 不认识的键会给一条警告并忽略 |
 
@@ -660,7 +665,7 @@ async getLyrics(item, ctx) {
 
 ## 调试
 
-**`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。
+**`plugin-validate <文件>`** 核对清单，并在沙箱里、不给网络地把脚本加载一次。加 `--no-load` 只核对清单。清单带 `publicKey` 的脚本还会核对签名，结果在报告的 `signature` 里。
 
 **`plugin-test <文件> --title … [--artist …] [--album …] [--duration <秒>] [--isrc <编码>] [--external-id <键>=<ID>] [--peer-id <键>=<ID>]`** 真的查一次，真的发请求，跟 Lyrimuse 平时做的完全一样，但不会写进你的歌词。报告里：
 
@@ -672,11 +677,87 @@ async getLyrics(item, ctx) {
 
 **`plugin-test <文件> --batch <曲目.jsonl>`** 拿很多首歌挨个问一遍，打出合计：找到几首，其余是为什么没找到，一共发了多少请求。文件每行一个 JSON 对象，比如 `{"title": "Paper Lanterns", "artist": "Lyrimuse Test Band", "durationSecs": 214}`，只有 `title` 必填，还可以写 `album`、`isrc`、`externalIds`、`peerIds`。来源进了冷却时，这一批会提前停下。
 
-两个命令的退出码：`0` 核对通过，或者查询跑完了（结果看 `outcome.status`）；`1` 脚本的问题，比如清单不合规、语法错误；`2` 工具这一头的问题，比如参数写错、文件读不了。
+**`plugin-sign --new-key <密钥文件>`** 生成一把签名密钥，**`plugin-sign --key <密钥文件> [--out <文件>] <文件>`** 用它给脚本签名。见[给更新签名](#给更新签名)。
+
+这几个命令的退出码：`0` 核对通过、查询跑完了（结果看 `outcome.status`）或者签好了；`1` 脚本的问题，比如清单不合规、语法错误、签名对不上；`2` 工具这一头的问题，比如参数写错、文件读不了。
 
 **在 App 里**，来源的详情里有「测试」按钮，跑的是同一次查询，显示结论、各个条目、开头几行歌词、脚本的日志和请求。
 
 报告里有脚本请求的完整地址和它写的全部日志。脚本要是把令牌拼在地址里，分享报告或截图之前先遮住。
+
+## 给更新签名
+
+签名是可选的。它让用你脚本的人知道一次更新确实出自你：来源带着公钥添加之后，Lyrimuse 只会把它换成用同一把密钥签名的脚本，不管新版本是怎么来的（「检查更新」、自动检查，还是用「添加…」选的文件）。
+
+**规则**
+
+- 清单的 `publicKey` 写你的公钥：Ed25519 公钥的 32 个原始字节，标准 base64（44 个字符）。
+- 文件的最后一行是签名：`// @lyrimuse-signature ed25519:<签名>`，`<签名>` 是 64 字节 Ed25519 签名的标准 base64（88 个字符）。被签名的是这一行之前的全部字节，包括它前面那个换行。这一行要顶格写，后面最多跟一个换行，不能再有别的内容。
+- 声明了 `publicKey` 的脚本必须带着对得上的签名才能添加。`plugin-validate` 的报告里是 `"signature": "valid"`；没有签名或签名不对是错误（`signature_missing`、`signature_invalid`）。
+- 第一次添加来源时 Lyrimuse 记下这把公钥。之后的每个版本：
+
+| 新版本 | Lyrimuse 怎么办 |
+|---|---|
+| `publicKey` 没变，签名对得上 | 可以更新 |
+| 没有签名，或签名对不上 | 拒绝 |
+| 换了 `publicKey` | 拒绝，哪怕签名跟新公钥对得上 |
+| 去掉了 `publicKey` | 拒绝 |
+| 原来没有 `publicKey`，这一版加上了 | 签名对得上就可以更新，从这一版起记下公钥 |
+
+- 没有 `publicKey` 的来源跟以前一样：更新时显示新旧校验值，由用户决定换不换。
+- 已经装上的来源换不了公钥。私钥丢了或者必须更换时，用你脚本的人只能删除这个来源再重新添加，请在发布脚本的地方写明。私钥不要放进托管脚本的仓库。
+- 来源的详情里有「签名」一行：「已签名」和公钥指纹的前 16 位，或者「未签名」。指纹是 32 个公钥字节的 SHA-256；`plugin-sign` 和 `plugin-validate` 会打出完整的指纹，你可以把它公布出来供用户比对。
+
+**用 `plugin-sign` 签名。** 它随 Lyrimuse 一起安装。
+
+```sh
+ENGINE=/Applications/Lyrimuse.app/Contents/Resources/lyrimuse-engine
+
+# 1. 只做一次：生成密钥。这个文件是你的私钥，报告里有公钥。
+"$ENGINE" plugin-sign --new-key my-source.key
+
+# 2. 把报告里的公钥写进清单：   "publicKey": "…"
+
+# 3. 签名。放在最后做：文件每改一次（包括改版本号）都要重新签。
+"$ENGINE" plugin-sign --key my-source.key my-source.js
+
+# 4. 核对。
+"$ENGINE" plugin-validate my-source.js
+```
+
+第 1 步打出要写进清单的公钥：
+
+```json
+{
+  "ok": true,
+  "publicKey": "fECFaE9wLfHMIfA24+YS9Lk+fJ8EkMI3bUmUYvuzZFM=",
+  "fingerprint": "b8ce51c8e365b0da79300d0ef5888c9550cd708a372738231560669776cac7f1",
+  "file": "my-source.key",
+  "errors": []
+}
+```
+
+第 3 步把签名写回脚本文件（加 `--out <文件>` 就把签好的那份写到别处），文件里已有的签名行会被换掉。清单的 `publicKey` 不是这把密钥的公钥时它不签，报错里给出该贴进清单的那一行。第 4 步的报告里是 `"signature": "valid"`，文件的结尾是这样：
+
+```js
+// @lyrimuse-signature ed25519:P67hZYjX54TSD36/G4lzIj79ZtxH0WgWYNeORzqxG9FTopdTjhMLDhWLR0ScI4fhMBWMFM5KR3uQep/sWXQLCA==
+```
+
+**用 OpenSSL 签名。** 需要 OpenSSL 3.0 或更高版本；macOS 自带的 `openssl` 是 LibreSSL，生成不了 Ed25519 密钥。
+
+```sh
+# 只做一次：生成密钥，算出 "publicKey" 的值。
+openssl genpkey -algorithm ed25519 -out my-source.key
+openssl pkey -in my-source.key -pubout -outform DER | tail -c 32 | base64
+
+# 把 "publicKey" 写进清单之后。文件要以换行结尾，而且还没有签名行。
+SIG=$(openssl pkeyutl -sign -inkey my-source.key -rawin -in my-source.js | base64 | tr -d '\n')
+printf '// @lyrimuse-signature ed25519:%s\n' "$SIG" >> my-source.js
+```
+
+两种工具用的是同一种密钥文件（PEM 格式的 PKCS #8）；同一把密钥对同样的字节签出的 Ed25519 签名总是同一个，所以两种工具签出来的是同一行。
+
+**哪些情况会让签名失效**：签名之后又改了文件；文件到用户手里之前字节被改过，比如某个工具或 Git 设置转换了换行符。发布时让签好的文件逐字节原样提供。
 
 ## 类型声明
 

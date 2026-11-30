@@ -114,6 +114,11 @@ func main() {
 		pluginToolMain(runPluginTestCLI, os.Args[2:])
 		return
 	}
+	// `lyrimuse-engine plugin-sign`:歌词源插件的作者生成签名密钥、给脚本签名(见 pluginsigncli.go)。
+	if len(os.Args) > 1 && os.Args[1] == "plugin-sign" {
+		pluginToolMain(runPluginSignCLI, os.Args[2:])
+		return
+	}
 	// `lyrimuse-engine plan-lyrics-import`:歌词管理「导入歌词文件夹…」的预览清单(见 importbatch.go)。
 	if len(os.Args) > 1 && os.Args[1] == "plan-lyrics-import" {
 		runPlanLyricsImportCLI(os.Args[2:])

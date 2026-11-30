@@ -252,6 +252,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WhatsNewCenter.shared.start()
         // 清掉上次留下的导入暂存请求;设了监视文件夹就开始监视(LyricsImportLibrary.swift)。
         LyricsImportWatcher.shared.start()
+        // 自定义歌词来源的自动检查更新:每个来源每天最多查一次,只提示不安装(见 LyricPluginUpdateChecker)。
+        LyricPluginUpdateChecker.shared.start()
 
         // 这一句决定 App 是普通应用(占 Dock + 进 Cmd-Tab)还是菜单栏专属应用。build.sh 打包时写了
         // LSUIElement=true(plist 让它默认不占 Dock),这一行按用户的设置再决定要不要占:showInDock 的

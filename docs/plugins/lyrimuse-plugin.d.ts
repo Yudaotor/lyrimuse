@@ -132,8 +132,10 @@ export interface Manifest {
   externalIds?: ExternalIdKey[];
   /** The track IDs found by other lyrics sources that the script wants to receive. Optional. The list is shown when the script is added; a key Lyrimuse doesn't know produces a warning and is ignored. */
   peerIds?: PeerIdKey[];
-  /** Where Check for Updates downloads the script from: an `https://` URL on one of `hosts`, or on the host the script was added from. Optional. */
+  /** Where Lyrimuse looks for a newer version of the script: an `https://` URL on one of `hosts`, or on the host the script was added from. Optional. */
   updateURL?: string;
+  /** An Ed25519 public key: the 32 raw bytes in standard base64 (44 characters). Optional. A script that declares it must end with a signature line made with the matching private key, `// @lyrimuse-signature ed25519:<signature>`, and Lyrimuse then accepts an update only when it is signed with the same key. */
+  publicKey?: string;
 }
 
 // ---------------------------------------------------------------------------------------------

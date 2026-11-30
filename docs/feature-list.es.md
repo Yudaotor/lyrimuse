@@ -162,6 +162,7 @@ Al activarlo en Laboratorio, puedes añadir scripts JavaScript como fuentes de l
 
 - Desactivada por omisión
 - Ajustes: Laboratorio › Fuentes de letras personalizadas
+- Ajustes: Laboratorio › Fuentes de letras personalizadas › Buscar actualizaciones automáticamente
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 352 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 353 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1442,6 +1443,10 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 352 en total. Esc
 - **Escribir automáticamente en los archivos de canciones**: Al reproducir una canción local, escribe la letra elegida en el archivo
 - **Sobrescribir la letra escrita por otras apps**: Antes de reemplazarla, se guarda una copia de la letra existente
 - **Fuentes de letras personalizadas**: Busca letras con scripts que añades tú
+
+### Laboratorio › Fuentes de letras personalizadas
+
+- **Buscar actualizaciones automáticamente**: Busca una vez al día; si hay una versión nueva, tú decides si actualizar
 
 ### Actualización de software
 

@@ -103,6 +103,13 @@ struct LyricPluginsSummaryLabel: View {
                         Text(String(format: L10n.plural("%@ 个异常", count: problems), problems.formatted()))
                             .foregroundStyle(.orange)
                     }
+                    // 有新版等着装的来源个数:跟前半句同一种灰,不抢眼。
+                    let updates = store.updatesAvailableCount
+                    if updates > 0 {
+                        Text(verbatim: " · ").foregroundStyle(.secondary)
+                        Text(String(format: L10n.plural("%@ 个可更新", count: updates), updates.formatted()))
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
         }
@@ -187,6 +194,7 @@ struct LyricPluginsPage: View {
                 LyricPluginsFooter()
                     .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
             }
+            autoUpdateCard
         }
         .settingsPolling(every: 2, runsOnAppear: true) { store.refresh() }
         .sheet(item: $store.pendingSheet) { sheet in
@@ -214,6 +222,18 @@ struct LyricPluginsPage: View {
     static var enableLimitText: String {
         String(format: L10n.plural("最多同时启用 %@ 个来源，请先停用一个", count: LyricPluginSource.maxEnabled),
                LyricPluginSource.maxEnabled.formatted())
+    }
+
+    /// 「自动检查更新」:默认开。每个开着、有更新地址的来源每天最多查一次,查到新版只在列表和详情里提示,
+    /// 更新仍要用户在更新面板里确认(`LyricPluginUpdateChecker`)。
+    private var autoUpdateCard: some View {
+        SettingsCard {
+            SettingsRow(icon: "arrow.triangle.2.circlepath", title: L10n.t("自动检查更新"),
+                        subtitle: L10n.t("每天检查一次，发现新版本后由你决定是否更新")) {
+                Toggle(L10n.t("自动检查更新"), isOn: Binding(get: { store.autoUpdateCheck }, set: { store.setAutoUpdateCheck($0) }))
+                    .labelsHidden()
+            }
+        }
     }
 
     /// 「添加…」点开两条路:选本机文件,或粘贴一个地址。
@@ -324,6 +344,7 @@ private struct LyricPluginRow: View {
                             .foregroundStyle(.tertiary)
                             .lineLimit(1)
                     }
+                    if store.pendingUpdate(plugin) != nil { LyricPluginTag(text: L10n.t("有新版本"), tint: .accentColor) }
                 }
                 LyricPluginStateLine(plugin: plugin, state: state, listStyle: true)
                     .font(.system(size: 11))
@@ -411,6 +432,8 @@ struct LyricPluginAddSheet: View {
     @State private var address = ""
     @State private var addressProblem: LyricPluginFetchFailure?
     @State private var payload: LyricPluginPayload?
+    /// 本机文件这条来路的脚本内容(验签名要用);别的来路用 `payload.data`。
+    @State private var fileData: Data?
     @State private var download: Task<Void, Never>?
     @FocusState private var addressFocused: Bool
 
@@ -480,6 +503,9 @@ struct LyricPluginAddSheet: View {
         guard case .validated(let v) = phase, let id = v.manifest?.id else { return nil }
         return store.installed.first { $0.id == id }
     }
+
+    /// 面板里这份脚本的全文。
+    private var scriptData: Data { payload?.data ?? fileData ?? Data() }
 
     /// 标题下那一行:文件名,或者内容取自的地址。
     private var sourceLine: String? {
@@ -572,23 +598,44 @@ struct LyricPluginAddSheet: View {
     @ViewBuilder
     private func validatedBody(_ validation: LyricPluginValidation) -> some View {
         if case .update(let id, _) = request.origin {
-            switch LyricPluginUpdate.outcome(installedID: id, meta: existing?.meta, validation: validation) {
+            switch LyricPluginUpdate.outcome(installedID: id, meta: existing?.meta, validation: validation, script: scriptData) {
             case .upToDate:
                 upToDateBox
                 buttons(primary: nil)
             case .differentSource:
                 LyricPluginProblemBox(title: L10n.t("无法更新此来源"), subtitle: L10n.t("更新地址上的脚本属于其他来源"), code: nil, detail: nil)
                 buttons(primary: nil)
+            case .rejected(let reason):
+                rejectedBody(reason)
             case .invalid:
                 failedBody(validation)
             case .ready(let diff):
                 if let manifest = validation.manifest { readyBody(validation, manifest: manifest, diff: diff) }
             }
         } else if validation.ok, let manifest = validation.manifest {
-            readyBody(validation, manifest: manifest, diff: nil)
+            // 本机文件、粘贴地址、重新确认:同一个 id 装着、记着公钥的,同样要是那把钥签的。
+            if case .rejected(let reason) = LyricPluginSigning.check(script: scriptData, manifestKey: manifest.publicKey, pinnedKey: existing?.meta?.publicKey) {
+                rejectedBody(reason)
+            } else {
+                readyBody(validation, manifest: manifest, diff: nil)
+            }
         } else {
             failedBody(validation)
         }
+    }
+
+    /// 签名过不去:不出主按钮。换了公钥、去掉了公钥的再补一句怎么才能用上新版。
+    @ViewBuilder
+    private func rejectedBody(_ reason: LyricPluginSigning.Reason) -> some View {
+        if existing == nil {
+            LyricPluginProblemBox(title: L10n.t("脚本签名验证未通过"), subtitle: nil, code: nil, detail: nil)
+        } else {
+            let reinstall = reason == .keyChanged || reason == .keyRemoved
+            LyricPluginProblemBox(title: L10n.t("无法更新此来源"),
+                                  subtitle: LyricPluginText.signingRejection(reason) + (reinstall ? "\n" + LyricPluginText.reinstallHint : ""),
+                                  code: nil, detail: nil)
+        }
+        buttons(primary: nil, reselect: !request.isUpdateCheck)
     }
 
     @ViewBuilder
@@ -703,6 +750,9 @@ struct LyricPluginAddSheet: View {
         if let row = LyricPluginFacts.peerIDRow(manifest.peerIds) { rows.append(row) }
         let limits = LyricPluginText.raisedLimits(manifest.raisedLimits ?? [], limits: manifest.limits)
         if !limits.isEmpty { rows.append(.init(label: L10n.t("限额"), value: limits.joined(separator: " · "))) }
+        if let signature = LyricPluginText.signatureValue(publicKey: manifest.publicKey) {
+            rows.append(.init(label: L10n.t("签名"), value: signature.value, detail: signature.detail))
+        }
         if let sha = validation.sha256 {
             let oldSha = old?.meta?.sha256 ?? ""
             let value = oldSha.isEmpty || oldSha == sha ? LyricPluginText.shortHash(sha)
@@ -745,8 +795,10 @@ struct LyricPluginAddSheet: View {
         acknowledged = false
         installError = false
         setPayload(nil)
+        fileData = nil
         switch request.origin {
         case .file(let url, let sourceURL):
+            fileData = FileIO.read(url)
             if let given = request.validation {
                 phase = .validated(given)
                 return
@@ -833,9 +885,11 @@ struct LyricPluginAddSheet: View {
             return
         }
         phase = .fetching
+        // 手动查的也记一笔:自动检查同一天不再查这个来源,详情面板的「上次检查」跟着更新。
+        store.noteUpdateAttempt(id)
         let fetched: Result<Data, LyricPluginFetchFailure>
         if let feed {
-            fetched = Self.readFeed(feed)
+            fetched = LyricPluginStore.readFeed(feed)
         } else if let address = LyricPluginUpdate.address(meta: plugin.meta) {
             fetched = await store.fetcher.fetch(address, purpose: .update)
         } else {
@@ -844,19 +898,24 @@ struct LyricPluginAddSheet: View {
         switch fetched {
         case .failure(let failure):
             phase = .fetchFailed(failure)
+            store.noteUpdateCheck(id, .failed(failure))
         case .success(let data):
             if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) {
                 phase = .upToDate
+                store.noteUpdateCheck(id, .upToDate)
             } else {
                 await validateFetched(data, recorded: nil, known: plugin.meta?.sourceURL)
+                switch phase {
+                case .validated(let validation):
+                    let outcome = LyricPluginUpdate.outcome(installedID: id, meta: plugin.meta, validation: validation, script: data)
+                    store.noteUpdateCheck(id, .of(outcome, validation: validation))
+                case .couldNotRun:
+                    store.noteUpdateCheck(id, .couldNotCheck)
+                default:
+                    break
+                }
             }
         }
-    }
-
-    /// 调试深链喂的本机文件,当成取到的新内容;大小上限同下载。
-    private static func readFeed(_ file: URL) -> Result<Data, LyricPluginFetchFailure> {
-        guard let data = FileIO.read(file) else { return .failure(.unreachable) }
-        return data.count > LyricPluginFetcher.maxBytes ? .failure(.tooLarge) : .success(data)
     }
 
     private func install(_ validation: LyricPluginValidation) {
@@ -1129,11 +1188,46 @@ struct LyricPluginDetailSheet: View {
         if let sha = plugin.meta?.sha256, !sha.isEmpty {
             rows.append(.init(label: L10n.t("校验值"), value: LyricPluginText.shortHash(sha), monospaced: true))
         }
+        if let signature = LyricPluginText.signatureValue(publicKey: plugin.meta?.publicKey) {
+            rows.append(.init(label: L10n.t("签名"), value: "", content: AnyView(signatureCell(signature.value, detail: signature.detail, full: signature.full))))
+        } else {
+            rows.append(.init(label: L10n.t("签名"), value: L10n.t("未签名")))
+        }
         if let date = plugin.meta?.installedDate {
             rows.append(.init(label: L10n.t("添加时间"), value: date.formatted(date: .numeric, time: .omitted)))
         }
         rows += sourceRows(plugin)
+        if let row = lastCheckRow(plugin) { rows.append(row) }
         return rows
+    }
+
+    /// 「签名」一行的值:「已签名」,下面是公钥指纹的缩写,悬停看全文。
+    private func signatureCell(_ value: String, detail: String, full: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value).font(.system(size: 12))
+            Text(verbatim: detail)
+                .font(.system(size: 11, design: .monospaced))
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .help(full)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 「上次检查」:上一次检查更新(手动的、自动的)查完的时刻和结论。有更新地址、查完过一次才有这一行;结论说的不是
+    /// 现在装着的这一份(之后更新过)时只写时刻。
+    private func lastCheckRow(_ plugin: InstalledLyricPlugin) -> LyricPluginFacts.Row? {
+        guard store.canCheckForUpdate(plugin), let record = store.updateRecords[plugin.id], let date = record.checkedDate else { return nil }
+        let when = date.formatted(date: .numeric, time: .shortened)
+        guard let finding = record.finding(installedSHA256: plugin.meta?.sha256) else {
+            return .init(label: L10n.t("上次检查"), value: when)
+        }
+        var tint: Color?
+        switch finding {
+        case .rejected, .invalid, .differentSource: tint = .orange
+        default: tint = nil
+        }
+        return .init(label: L10n.t("上次检查"), value: LyricPluginText.updateFinding(finding), detail: when, tint: tint)
     }
 
     /// 「来源地址」:粘贴地址装的写那个地址,本机文件装的写「本机文件」;清单另给了更新地址时多一行「更新地址」。
@@ -1164,7 +1258,8 @@ struct LyricPluginDetailSheet: View {
                 .help(address)
             Spacer(minLength: 0)
             if let plugin {
-                Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }
+                // 已经查到新版时这颗按钮写「更新…」,点了同样是重新取一次、开更新面板。
+                Button(store.pendingUpdate(plugin) != nil ? L10n.t("更新…") : L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }
                     .controlSize(.small)
                     .settingsGlassButtons(inSheet: true)
                     .buttonBorderShape(.capsule)
@@ -1504,6 +1599,10 @@ enum LyricPluginValidationText {
             out.subtitle = L10n.t("本机或局域网主机须指定端口")
         case ("install", "sha256_mismatch"):
             out.title = L10n.t("脚本文件已被修改，未加载")
+        case (LyricPluginSigning.validateStage, let c):
+            out.title = L10n.t("脚本签名验证未通过")
+            out.subtitle = c == LyricPluginSigning.validateMissingCode ? L10n.t("清单声明了公钥，但文件末尾缺少签名行")
+                : L10n.t("签名与脚本内容或清单中的公钥不符")
         default:
             break
         }

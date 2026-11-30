@@ -455,6 +455,18 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lyricPluginSwitch(id: String, on: Bool)
         /// 某个装着的来源的「独立来源」开关,跟详情面板里那个开关走同一个设置:`debug/lyric-plugin-independent?id=<插件 id>&on=0|1`。
         case lyricPluginIndependent(id: String, on: Bool)
+        /// 自定义歌词来源页的「自动检查更新」开关,跟页面上那个开关走同一个设置:`debug/lyric-plugin-auto-update?on=0|1`。
+        case lyricPluginAutoUpdate(on: Bool)
+        /// 让一个装着的来源现在走一遍自动检查:`debug/lyric-plugin-auto-check?id=<插件 id>`。两个开关、它自己的开关和
+        /// 一天一次的闸照样要过,只是不等启动延迟、不管错开;带 `file=<.js 路径>` 时拿这个本机文件当取到的新内容、不联网。
+        /// 不认地址参数;查到的结论只记下来,不开面板、不替换脚本。
+        case lyricPluginAutoCheck(id: String, file: String?)
+        /// 把一个装着的来源上一次动手查更新的时刻拨到 N 秒之前(造「已过一天」的状态):
+        /// `debug/lyric-plugin-update-age?id=<插件 id>&seconds=<N>`,N 不小于 0。
+        case lyricPluginUpdateAge(id: String, seconds: Int)
+        /// 下载脚本时另外许 127.0.0.1 上不加密的地址,真机验证连本机假服务器用:`debug/lyric-plugin-loopback?on=0|1`。
+        /// 只在进程里生效,App 重启就没了;不带任何地址。
+        case lyricPluginLoopback(on: Bool)
         /// 「歌词 › 来源」卡的匹配算法和「顺序优先」列表,跟卡上的分段和拖动走同两个设置:
         /// `debug/lyrics-source-order?mode=smart|priority&move=<顺序表里的名字>&to=<第几位,1 起>`。`mode` 和 `move` + `to`
         /// 至少带一样;`move` 是落盘的名字(歌词源名、`player_local`、`plugin:<插件 id>`),挪的是列表里显示着的那一行。
@@ -1018,6 +1030,18 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             guard let id = value("id"), LyricPluginSource.isValidID(id),
                   let on = value("on").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricPluginIndependent(id: id, on: on))
+        case ("debug", "/lyric-plugin-auto-update"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricPluginAutoUpdate(on: on))
+        case ("debug", "/lyric-plugin-auto-check"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id) else { return nil }
+            self = .debug(.lyricPluginAutoCheck(id: id, file: value("file").flatMap { $0.isEmpty ? nil : $0 }))
+        case ("debug", "/lyric-plugin-update-age"):
+            guard let id = value("id"), LyricPluginSource.isValidID(id), let seconds = value("seconds").flatMap(Int.init), seconds >= 0 else { return nil }
+            self = .debug(.lyricPluginUpdateAge(id: id, seconds: seconds))
+        case ("debug", "/lyric-plugin-loopback"):
+            guard let on = value("on").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricPluginLoopback(on: on))
         case ("debug", "/lyrics-source-order"):
             let mode = value("mode").flatMap { $0.isEmpty ? nil : $0 }
             if let mode, mode != "smart", mode != "priority" { return nil }
@@ -1744,6 +1768,19 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricPluginIndependent(id, on):
                 components.path = "/lyric-plugin-independent"
                 components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .lyricPluginAutoUpdate(on):
+                components.path = "/lyric-plugin-auto-update"
+                components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
+            case let .lyricPluginAutoCheck(id, file):
+                components.path = "/lyric-plugin-auto-check"
+                components.queryItems = [URLQueryItem(name: "id", value: id)]
+                    + (file.map { [URLQueryItem(name: "file", value: $0)] } ?? [])
+            case let .lyricPluginUpdateAge(id, seconds):
+                components.path = "/lyric-plugin-update-age"
+                components.queryItems = [URLQueryItem(name: "id", value: id), URLQueryItem(name: "seconds", value: String(seconds))]
+            case let .lyricPluginLoopback(on):
+                components.path = "/lyric-plugin-loopback"
+                components.queryItems = [URLQueryItem(name: "on", value: on ? "1" : "0")]
             case let .lyricsSourceOrder(mode, move, to):
                 components.path = "/lyrics-source-order"
                 var items: [URLQueryItem] = []

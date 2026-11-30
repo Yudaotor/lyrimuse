@@ -29,6 +29,17 @@ public enum LyricPluginAddress {
         return .success(url)
     }
 
+    /// `http://127.0.0.1:<端口>/…` 这一种不加密的本机地址(主机只认这个字面量,必须带端口,不带账号密码)。只有调试时
+    /// 才许(`LyricPluginFetcher.allowsLoopbackHTTP`),真机验证拿它连本机起的假服务器;别的写法返回 nil。
+    public static func loopback(_ text: String) -> URL? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace), var components = URLComponents(string: trimmed),
+              components.scheme?.lowercased() == "http", components.host == "127.0.0.1", components.port != nil,
+              components.user == nil, components.password == nil else { return nil }
+        components.fragment = nil
+        return components.url
+    }
+
     /// 跳转之后还算不算同一个地方:仍是 https,主机(不分大小写)和端口都没变。
     public static func sameOrigin(_ a: URL, _ b: URL) -> Bool {
         guard a.scheme?.lowercased() == "https", b.scheme?.lowercased() == "https",
@@ -73,6 +84,8 @@ public struct LyricPluginFetcher: @unchecked Sendable {
     public enum Purpose: String, Sendable {
         case add = "script-download"
         case update = "update-check"
+        /// 自动检查更新发的那一个;请求本身跟 `update` 一样。
+        case autoUpdate = "update-check-auto"
     }
 
     public var userAgent: String
@@ -82,6 +95,8 @@ public struct LyricPluginFetcher: @unchecked Sendable {
     public var totalTimeout: TimeInterval = 30
     /// 传输层;nil 用系统的。单测换成桩。
     public var protocolClasses: [AnyClass]?
+    /// 调试用:另外许 `LyricPluginAddress.loopback` 认的那一种本机地址,跳转一律不跟。平时为 false,只认 https。
+    public var allowsLoopbackHTTP = false
 
     public init(userAgent: String) { self.userAgent = userAgent }
 
@@ -114,14 +129,17 @@ public struct LyricPluginFetcher: @unchecked Sendable {
 
     public func fetch(_ address: String, purpose: Purpose = .add) async -> Result<Data, LyricPluginFetchFailure> {
         switch LyricPluginAddress.parse(address) {
-        case .failure(.notHTTPS): return .failure(.notHTTPS)
+        case .failure(.notHTTPS):
+            guard allowsLoopbackHTTP, let url = LyricPluginAddress.loopback(address) else { return .failure(.notHTTPS) }
+            return await fetch(url, purpose: purpose)
         case .failure(.malformed): return .failure(.malformed)
         case .success(let url): return await fetch(url, purpose: purpose)
         }
     }
 
     public func fetch(_ url: URL, purpose: Purpose = .add) async -> Result<Data, LyricPluginFetchFailure> {
-        guard LyricPluginAddress.sameOrigin(url, url) else { return .failure(.notHTTPS) }
+        let loopback = allowsLoopbackHTTP && LyricPluginAddress.loopback(url.absoluteString) != nil
+        guard loopback || LyricPluginAddress.sameOrigin(url, url) else { return .failure(.notHTTPS) }
         let delegate = LyricPluginFetchDelegate(origin: url, limit: Self.maxBytes)
         let session = URLSession(configuration: configuration(), delegate: delegate, delegateQueue: nil)
         let task = session.dataTask(with: request(for: url))
@@ -272,15 +290,22 @@ public enum LyricPluginUpdate {
         case invalid
         /// 新内容的清单 id 不是这个来源的。
         case differentSource
+        /// 新内容的签名过不去:签名不对、换了公钥、去掉了公钥(`LyricPluginSigning`)。不能更新。
+        case rejected(LyricPluginSigning.Reason)
         /// 可以更新;`diff` 不空时要重新勾选确认。
         case ready(LyricPluginUpdateDiff)
     }
 
-    /// 新内容的校验结果对着装着的那份怎么办。
-    public static func outcome(installedID: String, meta: LyricPluginMeta?, validation: LyricPluginValidation) -> Outcome {
-        guard validation.ok, let manifest = validation.manifest else { return .invalid }
-        guard manifest.id == installedID else { return .differentSource }
+    /// 新内容(`script`)的校验结果对着装着的那份怎么办。装着的那份记着公钥时,新内容必须是同一把钥签的。
+    public static func outcome(installedID: String, meta: LyricPluginMeta?, validation: LyricPluginValidation, script: Data) -> Outcome {
+        guard let manifest = validation.manifest else { return .invalid }
+        guard manifest.id == installedID else { return validation.ok ? .differentSource : .invalid }
+        if let reason = LyricPluginSigning.rejection(of: validation) { return .rejected(reason) }
+        guard validation.ok else { return .invalid }
         if let installed = meta?.sha256.lowercased(), !installed.isEmpty, installed == validation.sha256?.lowercased() { return .upToDate }
+        if case .rejected(let reason) = LyricPluginSigning.check(script: script, manifestKey: manifest.publicKey, pinnedKey: meta?.publicKey) {
+            return .rejected(reason)
+        }
         return .ready(LyricPluginUpdateDiff.between(installed: meta, manifest: manifest))
     }
 }

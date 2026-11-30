@@ -29,6 +29,7 @@
 "%@ · 已连接 %lld 台设备" = "%@ · %lld thiết bị đã kết nối";
 "%@ · 登录将在 %@ 过期，建议重新连接" = "%@ · đăng nhập sẽ hết hạn vào %@, nên kết nối lại";
 "%@ 不向系统报告播放进度。授权后，Lyrimuse 将读取其界面上的播放时间进行校准，并在你点按随机或循环按钮时代为操作对应按钮。未授权时仍可使用，但自动连播时进度可能偏差 1～2 秒，且不提供随机和循环按钮" = "%@ không báo vị trí phát cho hệ thống. Khi có quyền, Lyrimuse đọc thời gian phát hiển thị trên giao diện của nó để hiệu chỉnh, và bấm thay nút xáo trộn hoặc lặp lại tương ứng khi bạn bấm các nút đó. Khi chưa có quyền, ứng dụng vẫn dùng được, nhưng lúc tự động phát liên tiếp vị trí phát có thể lệch 1–2 giây và không có nút xáo trộn, lặp lại";
+"%@ 个可更新" = "%@ nguồn có bản cập nhật";
 "%@ 个异常" = "%@ nguồn gặp sự cố";
 "%@ 个文件导入失败，其余已导入" = "%@ tệp nhập không thành công, các tệp còn lại đã được nhập";
 "%@ 个歌词源无法连接" = "%@ nguồn lời không kết nối được";
@@ -325,6 +326,7 @@
 "上次已保存但未应用的内容已另存为「%@」" = "Nội dung đã lưu lần trước nhưng chưa áp dụng đã được lưu riêng thành “%@”";
 "上次播放 · %@" = "Phát lần cuối · %@";
 "上次收听" = "Nghe lần cuối";
+"上次检查" = "Lần kiểm tra gần nhất";
 "上次检查：%@" = "Kiểm tra lần cuối: %@";
 "上次检测通过（%@）" = "Đã xác minh hoạt động (%@)";
 "上次自动匹配 %1$@ 首，找到 %2$@ 首" = "Lần trước: đã tìm %1$@ bài, tìm thấy %2$@ bài";
@@ -1007,6 +1009,7 @@
 "大" = "Lớn";
 "大小写/空格" = "Chữ hoa/khoảng trắng";
 "好" = "OK";
+"如需使用新版本，请删除此来源后重新添加" = "Để dùng phiên bản mới, hãy xóa nguồn này rồi thêm lại";
 "始终停留在所放置的屏幕" = "Luôn ở màn hình bạn đã đặt";
 "始终直连" = "Luôn kết nối trực tiếp";
 "字体" = "Phông chữ";
@@ -1270,6 +1273,7 @@
 "已演唱部分的颜色，也用于歌词旁进度图标的已播放部分。默认跟随系统强调色（深色菜单栏下自动提亮）；自定义后按原色显示，不再自动提亮" = "Màu của phần đã hát, cũng dùng cho phần đã phát của biểu tượng tiến trình cạnh lời. Mặc định theo màu nhấn của hệ thống (tự sáng hơn khi thanh menu tối); khi tùy chỉnh thì hiển thị đúng màu đã chọn, không tự làm sáng";
 "已用在歌曲上的歌词保持不变，只是以后重新匹配时不再参与比较" = "Lời đã dùng cho bài hát giữ nguyên, chỉ là sau này không còn được so sánh khi tìm lại";
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "Đã do “Tự động nhận diện” đảm nhận; tắt “Tự động nhận diện” thì chỉ nhận diện các trình phát đã chọn";
+"已签名" = "Đã ký";
 "已缓存读音" = "Phát âm đã lưu";
 "已自动停用：内存占用过高" = "Đã tự động tắt: dùng quá nhiều bộ nhớ";
 "已自动停用：连续出错" = "Đã tự động tắt: lỗi liên tiếp";
@@ -1699,6 +1703,10 @@
 "新歌手数" = "Số nghệ sĩ mới";
 "新添加的渠道会自动勾上" = "Kênh mới thêm được tự động chọn";
 "新版本 %@ 已下载好" = "Đã tải về Lyrimuse %@";
+"新版本使用了不同的签名密钥，无法确认其来自同一作者" = "Phiên bản mới được ký bằng khóa khác nên không thể xác nhận là của cùng tác giả";
+"新版本未带签名，无法确认其来自同一作者" = "Phiên bản mới không có chữ ký nên không thể xác nhận là của cùng tác giả";
+"新版本的签名验证未通过" = "Không xác minh được chữ ký của phiên bản mới";
+"新版本的脚本不符合规范" = "Phiên bản mới của tập lệnh không hợp lệ";
 "方向" = "Hướng";
 "方糖 · 服务通知" = "Fangtang · Thông báo dịch vụ";
 "方糖 · 消息详情" = "ServerChan · Chi tiết tin nhắn";
@@ -1871,6 +1879,7 @@
 "更改后需重新打开本机地址" = "Sau khi đổi, hãy mở lại địa chỉ cục bộ";
 "更改后需重新扫码连接" = "Sau khi đổi, cần quét lại mã để kết nối";
 "更新" = "Cập nhật";
+"更新…" = "Cập nhật…";
 "更新「%@」" = "Cập nhật “%@”";
 "更新与帮助" = "Cập nhật & trợ giúp";
 "更新后原有授权已失效。请在系统设置中通过「−」移除 Lyrimuse，再通过「+」重新添加，然后点按「重启歌词引擎」" = "Sau khi cập nhật, quyền cũ không còn hiệu lực. Trong Cài đặt hệ thống, xóa Lyrimuse bằng “−”, thêm lại bằng “+”, rồi bấm vào “Khởi động lại công cụ lời bài hát”";
@@ -1906,6 +1915,7 @@
 "有 %@ 首歌曲因此开关而锁定。解锁后将恢复自动搜索和评分更新；手动编辑过歌词的歌曲不受影响，将保持锁定" = "%@ bài hát đang được khóa do tùy chọn này. Sau khi mở khóa, tìm kiếm tự động và cập nhật chấm điểm sẽ áp dụng lại; bài hát bạn đã sửa lời thủ công không bị ảnh hưởng và vẫn được khóa";
 "有一种写法只在其中一边被合并时会这样" = "Xảy ra khi một cách viết chỉ được gộp ở một bên";
 "有对齐的逐字版，撤销同源加分" = "Có bản theo từng chữ khớp thời gian, nên rút lại điểm cộng cùng nền tảng";
+"有新版本" = "Có bản cập nhật";
 "有新版本 %@" = "Có phiên bản mới: %@";
 "有歌词源将这首歌曲标记为纯音乐，无可用的候选歌词" = "Một nguồn lời đánh dấu bài hát này là nhạc không lời, không có kết quả nào dùng được";
 "有软件更新可用" = "Có bản cập nhật phần mềm";
@@ -1963,6 +1973,7 @@
 "未知专辑" = "Album không xác định";
 "未知歌手" = "Nghệ sĩ không xác định";
 "未知错误" = "Lỗi không xác định";
+"未签名" = "Chưa ký";
 "未能获取最近记录" = "Không thể tải Scrobble gần đây";
 "未能识别歌词内容" = "Không nhận diện được lời trong tệp";
 "未能跳过此广告" = "Không bỏ qua được quảng cáo này";
@@ -2302,6 +2313,7 @@
 "每天 %@ 推送前一天的报告" = "Gửi báo cáo ngày hôm trước lúc %@ hằng ngày";
 "每天 %@ 推送当天的报告" = "Gửi báo cáo trong ngày lúc %@ hằng ngày";
 "每天检查一次新版本" = "Kiểm tra phiên bản mới mỗi ngày một lần";
+"每天检查一次，发现新版本后由你决定是否更新" = "Kiểm tra mỗi ngày một lần; khi có phiên bản mới, bạn quyết định có cập nhật hay không";
 "每小时额度" = "hạn mức theo giờ";
 "每年 1 月 1 日 %@ 推送上一年的小结" = "Gửi tổng kết năm trước lúc %@ ngày 1 tháng 1";
 "每按一次调整的幅度" = "Mức điều chỉnh mỗi lần nhấn";
@@ -2379,6 +2391,7 @@
 "添加的 App 与内置播放器相同：显示其正在播放的内容，并计入收听记录。可随时移除" = "Ứng dụng được thêm ở đây tương đương trình phát tích hợp: hiển thị nội dung đang phát và được tính vào lịch sử nghe. Có thể xóa bất cứ lúc nào";
 "添加自定义歌词来源" = "Thêm nguồn lời bài hát tùy chỉnh";
 "清单包含无法识别的字段，已忽略：%@" = "Manifest có trường không nhận ra, đã bỏ qua: %@";
+"清单声明了公钥，但文件末尾缺少签名行" = "Manifest có khóa công khai nhưng cuối tệp không có dòng chữ ký";
 "清单声明提供%@，但脚本中未找到对应输出" = "Manifest ghi có cung cấp “%@” nhưng không tìm thấy đầu ra tương ứng trong tập lệnh";
 "清单注释不是有效的 JSON" = "Chú thích manifest không phải JSON hợp lệ";
 "清理" = "Dọn dẹp";
@@ -2526,6 +2539,8 @@
 "等待 Last.fm 确认（通常几秒内）" = "Đang chờ Last.fm xác nhận (thường vài giây)";
 "等待下一首…" = "Đang chờ bài tiếp theo…";
 "筛选" = "Lọc";
+"签名" = "Chữ ký";
+"签名与脚本内容或清单中的公钥不符" = "Chữ ký không khớp với nội dung tập lệnh hoặc khóa công khai trong manifest";
 "签名密钥（可选）" = "Khóa chữ ký (tùy chọn)";
 "签名有误" = "Chữ ký không đúng";
 "简体" = "Giản thể";
@@ -2672,6 +2687,7 @@
 "脚本清单有一项不符合规范" = "Manifest của tập lệnh có một mục không hợp lệ";
 "脚本由你自行选择和添加，Lyrimuse 不对其进行审核" = "Tập lệnh do bạn tự chọn và thêm vào, Lyrimuse không kiểm duyệt chúng";
 "脚本申请的权限超出已确认的范围，未加载" = "Tập lệnh yêu cầu nhiều quyền hơn mức đã xác nhận nên không được tải";
+"脚本签名验证未通过" = "Không xác minh được chữ ký của tập lệnh";
 "脚本要求接口版本 %1$@，当前版本的 Lyrimuse 为 %2$@" = "Tập lệnh cần %1$@, phiên bản Lyrimuse này là %2$@";
 "脚本运行出错" = "Tập lệnh gặp lỗi khi chạy";
 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试" = "Tập lệnh gặp lỗi khi chạy, vòng này không truy vấn được. Có thể kiểm tra tập lệnh trong Thử nghiệm › Nguồn lời bài hát tùy chỉnh";
@@ -2706,6 +2722,7 @@
 "自动导入失败，文件夹有变动时会重试" = "Tự động nhập thất bại, sẽ thử lại khi thư mục thay đổi";
 "自动展开" = "Tự mở rộng";
 "自动检查" = "Tự động kiểm tra";
+"自动检查更新" = "Tự động kiểm tra bản cập nhật";
 "自动识别" = "Tự động nhận diện";
 "自动识别中" = "Đang tự nhận diện";
 "自动识别正在播放的 App" = "Tự động nhận diện ứng dụng đang phát";

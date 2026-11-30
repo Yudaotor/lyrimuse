@@ -85,6 +85,11 @@ final class LyricPluginStore: ObservableObject {
     /// 被自动停用、用户刚再打开的来源和打开的时刻:引擎下一遍对账(2 秒内)之前状态文件还写着停用,这期间按开着显示。
     @Published private(set) var resuming: [String: Date] = [:]
     static let resumeGrace: TimeInterval = 10
+    /// 各来源上一次检查更新的记录(来源目录里的 update-check.json),跟着 `refresh` 重读。
+    @Published private(set) var updateRecords: [String: LyricPluginUpdateRecord] = [:]
+    /// 调试深链开的口子(`debug/lyric-plugin-loopback`):下载脚本时另外许 127.0.0.1 上不加密的地址,真机验证拿它连本机起的
+    /// 假服务器。只在进程里,App 重启就没了。
+    var debugAllowsLoopback = false
 
     private let directory = LyricPluginDirectory.standard
 
@@ -93,6 +98,9 @@ final class LyricPluginStore: ObservableObject {
     func refresh() {
         let list = directory.installed()
         if list != installed { installed = list }
+        let records = Dictionary(list.compactMap { plugin in directory.updateRecord(plugin.id).map { (plugin.id, $0) } },
+                                 uniquingKeysWith: { first, _ in first })
+        if records != updateRecords { updateRecords = records }
         let file = debugStatus ?? FileIO.read(LyricPluginStatusFile.standardURL).flatMap(LyricPluginStatusFile.decode)
         if file != status { status = file }
         let running = debugEngineRunning ?? (EngineDaemonProbe.daemonPID() != nil)
@@ -171,10 +179,90 @@ final class LyricPluginStore: ObservableObject {
         pendingSheet = .add(LyricPluginAddRequest(origin: .address))
     }
 
-    /// 下载脚本用的那一份设置。
+    /// 下载脚本用的那一份设置。手动检查更新、自动检查更新、粘贴地址添加都用它,发出去的请求是同一种。
     var fetcher: LyricPluginFetcher {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
-        return LyricPluginFetcher(userAgent: LyricPluginFetcher.userAgent(version: version))
+        var fetcher = LyricPluginFetcher(userAgent: LyricPluginFetcher.userAgent(version: version))
+        fetcher.allowsLoopbackHTTP = debugAllowsLoopback
+        return fetcher
+    }
+
+    // MARK: - 检查更新的记录、自动检查
+
+    /// 「自动检查更新」:默认开,关着才在 features 的 `lyric_plugins.auto_update_check` 里写 false。
+    var autoUpdateCheck: Bool { FeatureSettingsStore.shared.lyricPlugins?.autoUpdateCheck ?? true }
+
+    func setAutoUpdateCheck(_ on: Bool) {
+        let features = FeatureSettingsStore.shared
+        var setting = features.lyricPlugins ?? LyricPluginsSetting()
+        guard setting.autoUpdateCheck != on else { return }
+        setting.autoUpdateCheck = on
+        // 改回默认之后一个子键都不剩,就把整项去掉:没用过自定义歌词来源的设置文件跟原来一样。
+        features.lyricPlugins = setting.isEmpty ? nil : setting
+        Task { await features.save() }
+    }
+
+    /// 这个来源等着装的新版(上一次检查查到的,而且是对着现在装着的这一份查的);没有时为 nil。
+    func pendingUpdate(_ plugin: InstalledLyricPlugin) -> LyricPluginUpdateRecord.Available? {
+        updateRecords[plugin.id]?.pendingUpdate(installedSHA256: plugin.meta?.sha256)
+    }
+
+    /// 开着的来源里有新版等着装的个数;总开关关着时不数。
+    var updatesAvailableCount: Int {
+        guard FeatureSettingsStore.shared.lyricPluginsEnabled else { return 0 }
+        return installed.filter { isOn($0.id) && pendingUpdate($0) != nil }.count
+    }
+
+    /// 自动检查的日程要看的那几样:每个装着的来源开没开、从哪查、上一次什么时候动手查的。
+    var updateSources: [LyricPluginUpdateSchedule.Source] {
+        installed.map {
+            LyricPluginUpdateSchedule.Source(id: $0.id, isOn: isOn($0.id), address: LyricPluginUpdate.address(meta: $0.meta),
+                                             attemptedAt: updateRecords[$0.id]?.attemptedDate)
+        }
+    }
+
+    /// 动手去查之前先记一笔:一天一次的闸按它算,查没查成都算查过。
+    func noteUpdateAttempt(_ id: String, now: Date = Date()) {
+        directory.setUpdateRecord(.attempting(previous: directory.updateRecord(id), now: now), for: id)
+        refresh()
+    }
+
+    /// 一次检查更新查完了(手动的、自动的都记):记下结论和这时装着的那份的校验值。
+    func noteUpdateCheck(_ id: String, _ finding: LyricPluginUpdateFinding, now: Date = Date()) {
+        let installedSHA = directory.plugin(id)?.meta?.sha256
+        directory.setUpdateRecord(.finished(finding, previous: directory.updateRecord(id), installedSHA256: installedSHA, now: now), for: id)
+        refresh()
+    }
+
+    /// 自动检查取到内容之后怎么判:内容没变就是最新;变了只做静态核对(清单、签名,`plugin-validate --no-load`),不在
+    /// 后台执行新脚本。用户点了「检查更新」才走面板里那一套(含加载一次)。
+    func automaticFinding(for plugin: InstalledLyricPlugin, fetched: Result<Data, LyricPluginFetchFailure>) async -> LyricPluginUpdateFinding {
+        switch fetched {
+        case .failure(let failure): return .failed(failure)
+        case .success(let data):
+            if LyricPluginUpdate.isCurrent(data, meta: plugin.meta) { return .upToDate }
+            guard let payload = scratch(data, sourceURL: nil) else { return .couldNotCheck }
+            defer { discard(payload) }
+            guard case .success(let validation) = await LyricPluginEngine.validate(payload.file, sourceURL: plugin.meta?.sourceURL, load: false) else {
+                return .couldNotCheck
+            }
+            return .of(LyricPluginUpdate.outcome(installedID: plugin.id, meta: plugin.meta, validation: validation, script: data), validation: validation)
+        }
+    }
+
+    /// 调试深链喂的本机文件,当成取到的新内容;大小上限同下载。
+    static func readFeed(_ file: URL) -> Result<Data, LyricPluginFetchFailure> {
+        guard let data = FileIO.read(file) else { return .failure(.unreachable) }
+        return data.count > LyricPluginFetcher.maxBytes ? .failure(.tooLarge) : .success(data)
+    }
+
+    /// 调试深链(`debug/lyric-plugin-update-age`):把一个装着的来源上一次动手查更新的时刻拨到 `seconds` 秒之前,别的不动。
+    @discardableResult
+    func debugBackdateUpdateAttempt(_ id: String, seconds: Int, now: Date = Date()) -> Bool {
+        guard installed.contains(where: { $0.id == id }) else { return false }
+        let done = directory.setUpdateRecord(.attempting(previous: directory.updateRecord(id), now: now.addingTimeInterval(-TimeInterval(seconds))), for: id)
+        refresh()
+        return done
     }
 
     /// 这个来源有没有地方可以检查更新(清单的 updateURL 或安装来源地址)。
@@ -563,6 +651,37 @@ enum LyricPluginText {
         return "sha256 " + sha.prefix(4) + "…" + sha.suffix(4)
     }
 
+    /// 签名过不去的那一句(安装面板、更新面板、详情面板「上次检查」)。
+    static func signingRejection(_ reason: LyricPluginSigning.Reason) -> String {
+        switch reason {
+        case .malformedKey, .missingSignature, .badSignature: return L10n.t("新版本的签名验证未通过")
+        case .keyChanged: return L10n.t("新版本使用了不同的签名密钥，无法确认其来自同一作者")
+        case .keyRemoved: return L10n.t("新版本未带签名，无法确认其来自同一作者")
+        }
+    }
+
+    /// 换了公钥、去掉了公钥的更新被拒时补的一句:想用新版怎么办。
+    static var reinstallHint: String { L10n.t("如需使用新版本，请删除此来源后重新添加") }
+
+    /// 「签名」一行:记下(或清单声明)的公钥的指纹缩写;没有公钥时为 nil(详情面板写「未签名」,添加面板不出这一行)。
+    static func signatureValue(publicKey: String?) -> (value: String, detail: String, full: String)? {
+        guard let key = LyricPluginSignature.fingerprintPair(publicKey) else { return nil }
+        return (L10n.t("已签名"), "Ed25519 · " + key.short, key.full)
+    }
+
+    /// 详情面板「上次检查」那一行的结论;`finding` 是记着的、说的还是现在装着的这一份的那条。
+    static func updateFinding(_ finding: LyricPluginUpdateFinding) -> String {
+        switch finding {
+        case .upToDate: return L10n.t("已是最新版本")
+        case .available(let version, _): return version.isEmpty ? L10n.t("有新版本") : String(format: L10n.t("有新版本 %@"), version)
+        case .rejected(let reason): return signingRejection(reason)
+        case .invalid: return L10n.t("新版本的脚本不符合规范")
+        case .differentSource: return L10n.t("更新地址上的脚本属于其他来源")
+        case .failed(let failure): return String(format: L10n.t("%1$@：%2$@"), L10n.t("无法检查更新"), fetchFailure(failure))
+        case .couldNotCheck: return L10n.t("无法检查更新")
+        }
+    }
+
     /// 下载没成的那一句。
     static func fetchFailure(_ failure: LyricPluginFetchFailure) -> String {
         switch failure {
@@ -633,9 +752,11 @@ enum LyricPluginEngine {
     }
 
     /// `sourceURL` 是这份内容的安装来源地址(下载来的、或装着的那份记的):清单的 updateURL 可以指向它的主机。
-    static func validate(_ file: URL, sourceURL: String? = nil) async -> Result<LyricPluginValidation, Failure> {
-        await Task.detached(priority: .userInitiated) {
+    /// `load` 为 false 时只做静态核对(清单、签名),不拉起脚本运行组件、不执行脚本。
+    static func validate(_ file: URL, sourceURL: String? = nil, load: Bool = true) async -> Result<LyricPluginValidation, Failure> {
+        await Task.detached(priority: load ? .userInitiated : .utility) {
             var args = ["plugin-validate"]
+            if !load { args.append("--no-load") }
             if let sourceURL, !sourceURL.isEmpty { args += ["--source-url", sourceURL] }
             args.append(file.path)
             guard let result = ProcessRunner.run(LyrimusePaths.bundledEnginePath, args,

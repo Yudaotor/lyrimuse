@@ -306,7 +306,7 @@ Names that start with `$/` belong to the protocol itself and have no counterpart
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `manifest` | object | yes | The manifest as the engine parsed and validated it. The plugin-host reads `apiVersion`, reads other fields as it needs them, and ignores the ones it doesn't know |
-| `source` | `{mediaType, text}` | yes | The script. `mediaType` is currently always `"text/javascript"`, and `text` is the whole script file including the manifest comment. Other runtimes may define their own `mediaType` later |
+| `source` | `{mediaType, text}` | yes | The script. `mediaType` is currently always `"text/javascript"`, and `text` is the whole script file including the manifest comment and, in a signed script, the signature line at its end (a comment; the plugin-host doesn't check signatures). Other runtimes may define their own `mediaType` later |
 
 **Result**
 

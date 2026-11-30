@@ -162,6 +162,7 @@ Nach dem Einschalten im Labor lassen sich JavaScript-Skripte als Liedtextquellen
 
 - Standardmäßig aus
 - Einstellungen: Labor › Eigene Liedtextquellen
+- Einstellungen: Labor › Eigene Liedtextquellen › Automatisch nach Updates suchen
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 353. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1442,6 +1443,10 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 352. Gib einen N
 - **Automatisch in Songdateien schreiben**: Schreibt beim Abspielen eines lokalen Titels den festgelegten Liedtext in die Datei
 - **Von anderen Apps geschriebene Liedtexte überschreiben**: Der vorhandene Liedtext wird vor dem Ersetzen gesichert
 - **Eigene Liedtextquellen**: Liedtexte mit selbst hinzugefügten Skripten suchen
+
+### Labor › Eigene Liedtextquellen
+
+- **Automatisch nach Updates suchen**: Sucht einmal täglich; ob eine neue Version installiert wird, entscheidest du
 
 ### Softwareupdate
 

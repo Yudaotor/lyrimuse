@@ -162,6 +162,7 @@ Une fois activé dans le Labo, vous pouvez ajouter des scripts JavaScript comme 
 
 - Désactivée par défaut
 - Réglages : Labo › Sources de paroles personnalisées
+- Réglages : Labo › Sources de paroles personnalisées › Rechercher automatiquement les mises à jour
 
 <a id="feature-lock-hand-picked"></a>
 
@@ -978,7 +979,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 353 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1442,6 +1443,10 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 352 au 
 - **Écrire automatiquement dans les fichiers des morceaux** : Pendant la lecture d’un morceau local, écrit les paroles retenues dans le fichier
 - **Écraser les paroles écrites par d’autres apps** : Les paroles existantes sont sauvegardées avant d’être remplacées
 - **Sources de paroles personnalisées** : Recherche des paroles avec les scripts que vous ajoutez
+
+### Labo › Sources de paroles personnalisées
+
+- **Rechercher automatiquement les mises à jour** : Vérifie une fois par jour ; si une nouvelle version existe, vous décidez de l’installer ou non
 
 ### Mise à jour du logiciel
 

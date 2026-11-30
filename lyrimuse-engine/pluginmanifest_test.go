@@ -194,6 +194,8 @@ func TestPluginManifestRules(t *testing.T) {
 		{"updateURL 在 hosts 里但端口不对", map[string]any{"updateURL": "https://lrclib.example.org:8443/plugin.js"}, pluginManifestOptions{}, pluginManifestRuleUpdateURL},
 		{"updateURL 是安装来源主机的明文地址", map[string]any{"updateURL": "http://dl.example/plugin.js"}, pluginManifestOptions{InstallHost: "dl.example"}, pluginManifestRuleUpdateURL},
 		{"updateURL 带账号", map[string]any{"updateURL": "https://u:p@lrclib.example.org/plugin.js"}, pluginManifestOptions{}, pluginManifestRuleUpdateURL},
+		{"publicKey 不是公钥", map[string]any{"publicKey": "abc"}, pluginManifestOptions{}, pluginManifestRulePublicKey},
+		{"publicKey 不是字符串", map[string]any{"publicKey": []any{}}, pluginManifestOptions{}, pluginManifestRulePublicKey},
 	}
 	covered := map[string]bool{}
 	for _, tc := range cases {
@@ -269,7 +271,7 @@ func TestPluginManifestAcceptsBoundaryValues(t *testing.T) {
 // 不认识的字段、编号键、限额键不拒,当没写,各给一条警告。
 func TestPluginManifestWarnsAboutIgnoredContent(t *testing.T) {
 	m, warnings, err := parsePluginManifest(patchedManifest(t, map[string]any{
-		"settings": []any{}, "publicKey": "abc", "x-vendor": 1,
+		"settings": []any{}, "x-vendor": 1,
 		"externalIds": []string{"spotify", "tidal", "spotify"},
 		"limits":      map[string]any{"fetchTop": 2, "maxHeapBytes": 1},
 	}), pluginManifestOptions{})
@@ -282,7 +284,7 @@ func TestPluginManifestWarnsAboutIgnoredContent(t *testing.T) {
 	}
 	want := []string{
 		"unknown_external_id externalIds", "unknown_limit limits.maxHeapBytes",
-		"unknown_field publicKey", "unknown_field settings", "unknown_field x-vendor",
+		"unknown_field settings", "unknown_field x-vendor",
 	}
 	if !slices.Equal(got, want) || !slices.Equal(m.ExternalIDs, []string{"spotify"}) || m.Limits.FetchTop != 2 {
 		t.Errorf("警告 %v\n期望 %v;externalIds %v、fetchTop %d", got, want, m.ExternalIDs, m.Limits.FetchTop)

@@ -353,6 +353,22 @@ enum DebugDeepLinks {
             let allowed = store.installed.contains { $0.id == id } && store.isIndependent(id) != on
             if allowed { store.setIndependent(id, on) }
             logger.notice("debug lyric plugin independent on=\(on, privacy: .public) changed=\(allowed, privacy: .public)")
+        case let .lyricPluginAutoUpdate(on):
+            LyricPluginStore.shared.setAutoUpdateCheck(on)
+            logger.notice("debug lyric plugin auto update on=\(on, privacy: .public)")
+        case let .lyricPluginAutoCheck(id, file):
+            Task { @MainActor in
+                let ran = await LyricPluginUpdateChecker.shared.checkNow(id, feed: file.map { URL(fileURLWithPath: $0) })
+                logger.notice("debug lyric plugin auto check fed=\(file != nil, privacy: .public) ran=\(ran, privacy: .public)")
+            }
+        case let .lyricPluginUpdateAge(id, seconds):
+            let store = LyricPluginStore.shared
+            store.refresh()
+            let done = store.debugBackdateUpdateAttempt(id, seconds: seconds)
+            logger.notice("debug lyric plugin update age seconds=\(seconds, privacy: .public) done=\(done, privacy: .public)")
+        case let .lyricPluginLoopback(on):
+            LyricPluginStore.shared.debugAllowsLoopback = on
+            logger.notice("debug lyric plugin loopback on=\(on, privacy: .public)")
         case let .lyricsSourceOrder(mode, move, to):
             let features = FeatureSettingsStore.shared
             let store = LyricPluginStore.shared
