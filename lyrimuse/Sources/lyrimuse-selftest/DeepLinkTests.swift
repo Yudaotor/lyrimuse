@@ -287,6 +287,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/update-autoinstall?pending-hours=25"), .debug(.updateAutoInstall(.pendingHours(25))),
                     "debug: 待装时刻往前拨 25 小时")
         expectEqual(link("lyrimuse://debug/update-autoinstall?install=1"), .debug(.updateAutoInstall(.install)), "debug: 立即更新")
+        expectEqual([link("lyrimuse://debug/update-autoinstall?fake-install=reply"), link("lyrimuse://debug/update-autoinstall?fake-install=Fail"),
+                     link("lyrimuse://debug/update-autoinstall?fake-install=off"), link("lyrimuse://debug/update-autoinstall?fake-install=now")],
+                    [.debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.fail))),
+                     .debug(.updateAutoInstall(.fakeInstall(.off))), nil],
+                    "debug: 假把手装一次的几种,大小写不敏感,认不出的不认")
         expectEqual([link("lyrimuse://debug/update-autoinstall"), link("lyrimuse://debug/update-autoinstall?simulate=sleep"),
                      link("lyrimuse://debug/update-autoinstall?pending-hours=-1"), link("lyrimuse://debug/update-autoinstall?pending-hours=x"),
                      link("lyrimuse://debug/update-autoinstall?check=0")], [nil, nil, nil, nil, nil],
@@ -993,6 +998,11 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/simulate?title=x&volume=40"),
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true, volume: 40)),
                     "模拟播放: 带音量当成能调音量的播放器")
+        expectEqual([link("lyrimuse://debug/simulate?title=x&duration=420&playing-duration=430.853"),
+                     link("lyrimuse://debug/simulate?title=x&playing-duration=0")],
+                    [.debug(.simulate(title: "x", artist: "", album: "", duration: 420, position: 0, playing: true, playingDuration: 430.853)),
+                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true))],
+                    "模拟播放: 带在放那一版的时长,0 当没带")
         expectEqual(link("lyrimuse://debug/simulate?title=x&volume=101"),
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "模拟播放: 音量出了 0…100 当没带")
@@ -1260,6 +1270,13 @@ func runDeepLinkTests() {
         expectEqual(sim.elapsed(at: t0.addingTimeInterval(5)), 10, "模拟播放: 放到头停在时长上")
         expectEqual(sim.isPlaying(at: t0.addingTimeInterval(5)), false, "模拟播放: 放到头算停了")
         expectEqual(sim.snapshot(at: t0)?.bundleIdentifier, PlaybackSimulation.bundleIdentifier, "模拟播放: 快照带模拟的 bundle id")
+        let longer = PlaybackSimulation(title: "a", artist: "b", album: "", duration: 10, position: 8, playing: true,
+                                        playingDuration: 12.5, anchoredAt: t0)
+        expectEqual([longer.elapsed(at: t0.addingTimeInterval(3)), longer.elapsed(at: t0.addingTimeInterval(9)),
+                     longer.snapshot(at: t0.addingTimeInterval(3))?.duration, longer.isPlaying(at: t0.addingTimeInterval(3)) ? 1 : 0,
+                     longer.isPlaying(at: t0.addingTimeInterval(5)) ? 1 : 0],
+                    [11, 12.5, 10, 1, 0],
+                    "模拟播放: 带在放那一版的时长时位置走过快照时长、停在在放那一版的头上,快照照报 duration")
         expectEqual(sim.snapshot(at: t0)?.isAd == nil
                         && PlaybackSimulation(title: "a", artist: "", album: "", duration: 30, position: 0, playing: true, ad: true)
                             .snapshot(at: t0)?.isAd == true, true,
@@ -1537,6 +1554,10 @@ func runDeepLinkTests() {
             .debug(.updateAutoInstall(.simulate(.locked))), .debug(.updateAutoInstall(.simulate(.idle))),
             .debug(.updateAutoInstall(.simulate(nil))), .debug(.updateAutoInstall(.pendingHours(25))),
             .debug(.updateAutoInstall(.pendingHours(0.5))), .debug(.updateAutoInstall(.check)), .debug(.updateAutoInstall(.install)),
+            .debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.immediate))),
+            .debug(.updateAutoInstall(.fakeInstall(.fail))), .debug(.updateAutoInstall(.fakeInstall(.off))),
+            .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
+                             playingDuration: 430.853)),
             .debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),

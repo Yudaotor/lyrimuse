@@ -467,6 +467,9 @@ final class SparkleUpdaterManager: ObservableObject {
                 "lastInstall": last.map { ["version": $0.version, "trigger": $0.trigger,
                                            "at": ISO8601DateFormatter().string(from: $0.at)] } ?? NSNull(),
                 "lastCheckResult": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckResult) ?? NSNull(),
+                "isInstallingUpdate": isInstallingUpdate,
+                "installAttempt": installAttempt,
+                "fakeInstall": debugFakeInstallSaved != nil,
                 "autoInstall": autoInstall.debugState]
     }
 
@@ -484,10 +487,62 @@ final class SparkleUpdaterManager: ObservableObject {
             updater.checkForUpdatesInBackground()
         case .install:
             installPendingUpdate()
+        case let .fakeInstall(fake):
+            debugFakeInstall(fake)
         }
         Task {
             deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
         }
+    }
+
+    /// `debug/update-autoinstall?fake-install=` 攥假把手之前的样子:装的时候会写的几项偏好、自动安装监视器开没开着。
+    private struct DebugFakeInstallSaved {
+        var defaults: [String: Any]
+        var monitorRunning: Bool
+    }
+    private var debugFakeInstallSaved: DebugFakeInstallSaved?
+    private static let debugFakeInstallVersion = "0.0.0-debug"
+    private static let debugFakeInstallKeys = [UpdateKeys.lastInstallVersion, UpdateKeys.lastInstallTrigger, UpdateKeys.lastInstallAt,
+                                               UpdateKeys.recheckOnLaunch, UpdateKeys.reopenSettings]
+
+    /// 假把手走一遍用把手装(`install(trigger:)`):把手不重启 App,`fail` 时装到一半交一次 Sparkle 失败。手里有真的把手、
+    /// 正在装、有一轮 Sparkle 会话时不动。`off` 收掉假把手,交还装之前的偏好和监视器;兜底那次按代次认,收掉后不再触发。
+    private func debugFakeInstall(_ fake: LyrimuseDeepLink.FakeInstall) {
+        let defaults = UserDefaults.standard
+        guard fake != .off else {
+            guard let saved = debugFakeInstallSaved else { return }
+            debugFakeInstallSaved = nil
+            if installHandle?.version == Self.debugFakeInstallVersion { installHandle = nil }
+            installAttempt += 1
+            isInstallingUpdate = false
+            autoInstallFailed = false
+            installTriggerWhenReady = nil
+            switch flow {
+            case .installing, .readyToInstall, .failed: flow = .idle
+            default: break
+            }
+            for key in Self.debugFakeInstallKeys {
+                if let value = saved.defaults[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+            if saved.monitorRunning { autoInstall.start() } else { autoInstall.stop() }
+            return
+        }
+        guard debugFakeInstallSaved == nil, installHandle == nil, !isInstallingUpdate, flow == .idle, pendingItem == nil else {
+            logger.notice("debug fake install refused: an update session or handle is live")
+            return
+        }
+        debugFakeInstallSaved = DebugFakeInstallSaved(
+            defaults: Dictionary(uniqueKeysWithValues: Self.debugFakeInstallKeys.compactMap { key in defaults.object(forKey: key).map { (key, $0) } }),
+            monitorRunning: autoInstall.isRunning)
+        let run: () -> Void = fake == .fail ? { [weak self] in
+            DispatchQueue.main.async {
+                let error = NSError(domain: "SUSparkleErrorDomain", code: 4005,
+                                    userInfo: [NSLocalizedDescriptionKey: "debug fake install failure"])
+                self?.handleDriver(.failed(error, acknowledge: {}))
+            }
+        } : {}
+        installHandle = InstallHandle(version: Self.debugFakeInstallVersion, kind: fake == .reply ? .reply : .immediate, run: run)
+        install(trigger: .manual)
     }
 
     /// 把设置窗口翻到「软件更新」页并叫出来(信箱 + subject 两条路,见 AppActions.requestSettings)。

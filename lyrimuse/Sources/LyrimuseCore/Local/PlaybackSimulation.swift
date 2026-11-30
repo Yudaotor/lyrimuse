@@ -18,8 +18,10 @@ public struct PlaybackSimulation: Equatable, Sendable {
     public var title: String
     public var artist: String
     public var album: String
-    /// 秒;nil = 不知道时长,位置一直往前走。
+    /// 秒,快照报的时长(目录登记的那一份);nil = 不知道时长,位置一直往前走。
     public var duration: Double?
+    /// 秒,在放那一版的时长;nil = 跟 `duration` 一样。位置走到它为止,快照里的时长仍报 `duration`(真实播放器放空间音频版那样)。
+    public var playingDuration: Double?
     /// `anchoredAt` 那一刻的位置(秒)。
     public var position: Double
     public var playing: Bool
@@ -34,11 +36,13 @@ public struct PlaybackSimulation: Equatable, Sendable {
     public var volume: Int?
 
     public init(title: String, artist: String, album: String, duration: Double?, position: Double, playing: Bool,
-                ad: Bool = false, idle: Bool = false, artwork: Data? = nil, volume: Int? = nil, anchoredAt: Date = Date()) {
+                ad: Bool = false, idle: Bool = false, artwork: Data? = nil, volume: Int? = nil, playingDuration: Double? = nil,
+                anchoredAt: Date = Date()) {
         self.title = title
         self.artist = artist
         self.album = album
         self.duration = duration
+        self.playingDuration = playingDuration
         self.position = max(0, position)
         self.playing = playing
         self.ad = ad
@@ -54,17 +58,20 @@ public struct PlaybackSimulation: Equatable, Sendable {
                            anchoredAt: anchoredAt)
     }
 
-    /// 此刻的位置(秒),放到头停在时长上。
+    /// 位置能走到的头:在放那一版的时长,没有就是 `duration`。
+    public var end: Double? { playingDuration ?? duration }
+
+    /// 此刻的位置(秒),放到头停在 `end` 上。
     public func elapsed(at now: Date) -> Double {
         let raw = playing ? position + now.timeIntervalSince(anchoredAt) : position
-        return min(max(0, raw), duration ?? .infinity)
+        return min(max(0, raw), end ?? .infinity)
     }
 
     /// 放到头就算停了,跟播放器放完一首停住一样。
     public func isPlaying(at now: Date) -> Bool {
         guard playing else { return false }
-        guard let duration else { return true }
-        return position + now.timeIntervalSince(anchoredAt) < duration
+        guard let end else { return true }
+        return position + now.timeIntervalSince(anchoredAt) < end
     }
 
     /// `idle` 时是 nil(同播放器撤掉了正在播放)。
@@ -122,7 +129,7 @@ public struct PlaybackSimulation: Equatable, Sendable {
             guard let current = s.current else { return false }
             var next = current.reanchored(at: now)
             next.playing = !current.isPlaying(at: now)
-            if next.playing, let duration = next.duration, next.position >= duration { next.position = 0 }
+            if next.playing, let end = next.end, next.position >= end { next.position = 0 }
             s.current = next
             return true
         }
@@ -134,7 +141,7 @@ public struct PlaybackSimulation: Equatable, Sendable {
         state.withLock { s in
             guard let current = s.current else { return false }
             var next = current.reanchored(at: now)
-            next.position = min(max(0, seconds), current.duration ?? .infinity)
+            next.position = min(max(0, seconds), current.end ?? .infinity)
             s.current = next
             return true
         }

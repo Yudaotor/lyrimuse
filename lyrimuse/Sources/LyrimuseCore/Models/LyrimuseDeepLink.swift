@@ -26,7 +26,7 @@ import Foundation
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
-///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新(见 `UpdateAutoInstallDebug`)
+///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次(见 `UpdateAutoInstallDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -86,6 +86,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case check
         /// `install=1`:跟「软件更新」页的「立即更新 / 立即重启」同一个入口。
         case install
+        /// `fake-install=reply|immediate|fail|off`:手里没有待装的更新时,攥一个不会重启的假把手(`reply` / `immediate` 两种)
+        /// 走一遍用把手装;`fail` 是装到一半 Sparkle 报失败。`off` 收掉假把手、交还装之前的状态和记下的安装信息。见 15 章决策 138。
+        case fakeInstall(FakeInstall)
+    }
+
+    public enum FakeInstall: String, Equatable, Sendable {
+        case reply, immediate, fail, off
     }
 
     public enum DebugCommand: Equatable, Sendable {
@@ -120,10 +127,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `ad=1` 这一首按广告报;`artwork=<本机图片的绝对路径>` 给这一首一张封面(验跟随封面的背景、配色);
         /// `file=<本机音频文件的绝对路径>` 当成这一首正在放的本地文件(歌词管理「写入歌曲文件」认它,`NowPlayingLocalFile`),
         /// `file_player=<bundle id>` 是放它的播放器,缺省是模拟播放器自己;`volume=<0…100>` 当成能调音量的播放器,
-        /// 歌词窗口的音量胶囊和输出键跟着出现。都不写给引擎。
+        /// 歌词窗口的音量胶囊和输出键跟着出现;`playing-duration=<秒>` 是在放那一版的时长,`duration` 当成目录登记的
+        /// (放空间音频版这类在放那一版跟目录时长不一样的,位置走到前者为止,05 章决策 194)。都不写给引擎。
         case simulate(title: String, artist: String, album: String, duration: Double?, position: Double, playing: Bool,
                       ad: Bool = false, artworkPath: String? = nil, localFile: String? = nil, localFilePlayer: String? = nil,
-                      volume: Int? = nil)
+                      volume: Int? = nil, playingDuration: Double? = nil)
         /// 模拟什么都没在放(停播页,`debug/simulate?idle=1`)。
         case simulateIdle
         /// 结束模拟,交还真实播放器(`debug/simulate?off=1`)。
@@ -701,7 +709,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     artworkPath: value("artwork").flatMap { $0.hasPrefix("/") ? $0 : nil },
                     localFile: value("file").flatMap { $0.hasPrefix("/") ? $0 : nil },
                     localFilePlayer: value("file_player").flatMap { $0.isEmpty ? nil : $0 },
-                    volume: value("volume").flatMap(Int.init).flatMap { (0...100).contains($0) ? $0 : nil }))
+                    volume: value("volume").flatMap(Int.init).flatMap { (0...100).contains($0) ? $0 : nil },
+                    playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil }))
             }
         case ("debug", "/favorite"):
             self = .debug(.toggleFavorite)
@@ -1264,6 +1273,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.updateAutoInstall(.check))
             } else if value("install").flatMap(Self.parseBool) == true {
                 self = .debug(.updateAutoInstall(.install))
+            } else if let raw = value("fake-install") {
+                guard let fake = FakeInstall(rawValue: raw.lowercased()) else { return nil }
+                self = .debug(.updateAutoInstall(.fakeInstall(fake)))
             } else {
                 return nil
             }
@@ -1522,7 +1534,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .diagnostics: components.path = "/diagnostics"
             case .checkpoint: components.path = "/checkpoint"
             case .restore: components.path = "/restore"
-            case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume):
+            case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
+                               playingDuration):
                 components.path = "/simulate"
                 var items = [
                     URLQueryItem(name: "title", value: title), URLQueryItem(name: "artist", value: artist),
@@ -1536,6 +1549,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let localFile { items.append(URLQueryItem(name: "file", value: localFile)) }
                 if let localFilePlayer { items.append(URLQueryItem(name: "file_player", value: localFilePlayer)) }
                 if let volume { items.append(URLQueryItem(name: "volume", value: String(volume))) }
+                if let playingDuration { items.append(URLQueryItem(name: "playing-duration", value: String(playingDuration))) }
                 components.queryItems = items
             case .simulateIdle:
                 components.path = "/simulate"
@@ -1984,6 +1998,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     components.queryItems = [URLQueryItem(name: "pending-hours", value: String(hours))]
                 case .check: components.queryItems = [URLQueryItem(name: "check", value: "1")]
                 case .install: components.queryItems = [URLQueryItem(name: "install", value: "1")]
+                case let .fakeInstall(fake): components.queryItems = [URLQueryItem(name: "fake-install", value: fake.rawValue)]
                 }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"

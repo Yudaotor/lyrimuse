@@ -2380,9 +2380,13 @@ public final class LocalPlaybackSource: ObservableObject {
             isMusicVideo: musicVideoKey != nil && musicVideoKey == snapshot?.trackKey)
     }
 
-    /// 快照这一首实际在放的那一版的时长(见 applePlayingDuration)。
+    /// 快照这一首实际在放的那一版的时长(见 applePlayingDuration)。模拟播放带了在放那一版的时长(`debug/simulate?playing-duration=`)
+    /// 就用它,验在放那一版跟目录时长不一样时的进度(05 章决策 194)。
     private func playingDuration(_ snapshot: MediaControlSnapshot?) -> Double? {
         guard let snapshot else { return nil }
+        if snapshot.bundleIdentifier == PlaybackSimulation.bundleIdentifier, let playing = PlaybackSimulation.current?.playingDuration {
+            return playing
+        }
         let system = snapshot.bundleIdentifier == PlaybackPlayer.appleMusic.bundleIdentifier
             ? MediaControlClient.appleMusicSystemDuration(forTrack: snapshot.trackKey) : nil
         return Self.applePlayingDuration(bundleID: snapshot.bundleIdentifier, scriptDuration: snapshot.duration,

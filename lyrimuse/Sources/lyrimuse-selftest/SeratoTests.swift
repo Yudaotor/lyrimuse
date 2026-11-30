@@ -310,6 +310,24 @@ func runSeratoTests() {
         expectEqual(FileManager.default.fileExists(atPath: dir.appendingPathComponent("missing.sqlite").path), false,
                     "Serato 读库: 库不在时不留下空文件")
     }
+    do {
+        // 两台先后开播:库里记的开播时刻 1 号台 t0-20、2 号台 t0-10;遥控断开前读到 2 号台在放、位置 21 秒,倒推的位置 0 是 t0-22,
+        // 比 1 号台在库里的开播时刻还早。退路仍认 2 号台,起点用锚点。见 02 章决策 322。
+        let path = makeDatabase("anchor-pick.sqlite", ddl: seratoFixtureDDL, rows: Array(sessionRows.prefix(3)) + [
+            historyRow(session: 2, deck: "1", name: "A2", start: t0 - 20, played: 1, portable: "Users/me/Music/a2.mp3"),
+            historyRow(session: 2, deck: "2", name: "B2", start: t0 - 10, played: 1, portable: "Users/me/Music/b2.mp3"),
+        ])
+        let live = MediaControlSnapshot.forReplay(title: "B2", artist: "Lyrimuse测试 Serato", duration: 240, elapsedTime: 21, playing: true,
+                                                  bundleIdentifier: "com.serato.seratodj", anchorElapsedTime: nil,
+                                                  capturedAt: at.addingTimeInterval(-1))
+        let noMetadata = dir.appendingPathComponent("no-metadata").path
+        _ = S.read(now: at.addingTimeInterval(-1), databasePath: path, logPaths: { [] }, metadataDirectory: noMetadata,
+                   remote: { .live(live, filePath: "/Users/me/Music/b2.mp3") }, noteFallback: { _ in })
+        let fallback = S.read(now: at, databasePath: path, logPaths: { [] }, metadataDirectory: noMetadata,
+                              remote: { .unavailable }, noteFallback: { _ in })
+        expectEqual([fallback?.title, fallback?.elapsedTime.map { String($0) }], ["B2", "22.0"],
+                    "Serato 退路选台: 按库里的开播时刻认后开播的那台,锚点只换它的起点(锚点比另一台的开播时刻早也不让台)")
+    }
 
     // ---- 起播点(节拍网格起点)与按播放的时刻(运行日志) ----
     do {

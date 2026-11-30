@@ -102,7 +102,8 @@ enum DebugDeepLinks {
         case .diagnostics: writeDiagnostics()
         case .checkpoint: checkpoint()
         case .restore: restore()
-        case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume):
+        case let .simulate(title, artist, album, duration, position, playing, ad, artworkPath, localFile, localFilePlayer, volume,
+                           playingDuration):
             // 封面只读本机文件,限 20MB;读不到就当没有封面。
             let artwork = artworkPath.flatMap { path -> Data? in
                 let url = URL(fileURLWithPath: path)
@@ -111,7 +112,7 @@ enum DebugDeepLinks {
             }
             PlaybackSimulation.begin(PlaybackSimulation(
                 title: title, artist: artist, album: album, duration: duration, position: position, playing: playing, ad: ad,
-                artwork: artwork, volume: volume))
+                artwork: artwork, volume: volume, playingDuration: playingDuration))
             NowPlayingLocalFileModel.shared.update(localFile.map {
                 NowPlayingLocalFile(player: localFilePlayer ?? PlaybackSimulation.bundleIdentifier, path: $0)
             })
@@ -378,7 +379,7 @@ enum DebugDeepLinks {
             let store = LyricPluginStore.shared
             store.refresh()
             let failure = store.setFolder(id, path: path)
-            logger.notice("debug lyric plugin folder clear=\(path == nil, privacy: .public) failed=\(failure != nil, privacy: .public)")
+            logger.notice("debug lyric plugin folder clear=\(path == nil, privacy: .public) failed=\(failure.map { String(describing: $0) } ?? "no", privacy: .public)")
         case let .lyricPluginSetting(id, name, value):
             Task { @MainActor in
                 let store = LyricPluginStore.shared
@@ -849,6 +850,9 @@ enum DebugDeepLinks {
             ]
         }
         let position = p.anchor?.extrapolatedPositionMs() ?? p.pausedPositionMs
+        // 界面上的位置和总时长(进度条、剩余时间用的那一对),跟 `positionMs` 的差别是在放那一版比锚点时长长时不在锚点时长处停住。
+        let shownPosition = p.anchor.map { $0.shownPositionMs(playingDurationMs: p.currentDurationMs) } ?? p.pausedPositionMs
+        let shownDuration = ProgressAnchor.shownDurationMs(anchor: p.anchor, playingDurationMs: p.currentDurationMs)
         return [
             // isActive 在菜单栏面板当 key 时也是真(面板不激活 App);前台是不是本 App 看 isFrontmost。
             "app": ["pid": ProcessInfo.processInfo.processIdentifier, "isActive": NSApp.isActive,
@@ -889,6 +893,9 @@ enum DebugDeepLinks {
             // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
             "seratoRemote": SeratoRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
+            // 装着的自定义歌词来源和选的文件夹判成「无法访问」的那几个(后台判完才发布,14 章决策 278)。
+            "lyricPlugins": ["installed": LyricPluginStore.shared.installed.map(\.id),
+                             "foldersGone": LyricPluginStore.shared.foldersGone.sorted()],
             "menuBarUpdateDot": MenuBarStatusItem.shared.updateDotShown,
             // 导入字体(字体选单「已导入」区)、此刻能用的字体族(后台重读好之前是 null)、五处字体设置(空串 = 系统字体),
             // 歌词窗口读音 / 译文两处(空串 = 跟随正文)。
@@ -921,6 +928,9 @@ enum DebugDeepLinks {
                 "title": p.title, "artist": p.artist, "album": p.album, "playing": p.isPlayingNow,
                 "player": p.resolvedPlayerDisplayName ?? "",
                 "positionMs": position.map { $0 as Any } ?? NSNull(),
+                "shownPositionMs": shownPosition.map { $0 as Any } ?? NSNull(),
+                "shownDurationMs": shownDuration.map { $0 as Any } ?? NSNull(),
+                "anchorDurationMs": p.anchor.map { $0.durationMs as Any } ?? NSNull(),
                 "lineIndex": p.currentLineIndex.map { $0 as Any } ?? NSNull(),
                 "line": p.currentLine?.plainText ?? "",
                 "lineRomanization": p.currentLine?.romanization ?? "",
@@ -966,6 +976,7 @@ enum DebugDeepLinks {
             ],
             "simulation": PlaybackSimulation.current.map { sim -> Any in
                 ["title": sim.title, "artist": sim.artist, "positionSecs": sim.elapsed(at: Date()),
+                 "playingDurationSecs": sim.playingDuration.map { $0 as Any } ?? NSNull(),
                  "playing": sim.isPlaying(at: Date()), "ad": sim.ad, "idle": sim.idle]
             } ?? NSNull(),
         ]
