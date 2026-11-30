@@ -68,11 +68,25 @@ public enum IINAPlayerInfo {
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "iina")
     private static let sighting = OSAllocatedUnfairLock<VideoSighting?>(initialState: nil)
+    /// 最近一次见到 IINA 报 Video 那一档的时刻(换文件的过渡帧也是这一档)。
+    private static let lastVideoFrame = OSAllocatedUnfairLock<Date?>(initialState: nil)
+
+    /// 见到了 IINA 报的 Video 那一档。主路径(`classify`)和焦点被占时的单问那份都记。
+    public static func noteVideoFrame(_ snapshot: MediaControlSnapshot, now: Date = Date()) {
+        guard isVideo(bundleID: snapshot.bundleIdentifier, mediaType: snapshot.mediaType) else { return }
+        lastVideoFrame.withLock { $0 = now }
+    }
+
+    /// `since` 到 `now` 之间见没见过 Video 那一档:同一首从头来的锚点之前刚见过,就是重新载入了这个文件(`IINAPlayhead`)。
+    public static func sawVideoFrame(since: Date, now: Date = Date()) -> Bool {
+        lastVideoFrame.withLock { seen in seen.map { $0 >= since && $0 <= now } ?? false }
+    }
     private static let loggedKey = OSAllocatedUnfairLock<String?>(initialState: nil)
 
     /// 轮询线程上用:这一份快照的结论。不是 IINA 的原样交回 `.notVideo`、不动记录。
     public static func classify(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> Verdict {
         guard snapshot.bundleIdentifier == bundleID else { return .notVideo }
+        noteVideoFrame(snapshot, now: now)
         let video = isVideo(bundleID: snapshot.bundleIdentifier, mediaType: snapshot.mediaType)
         let key = videoKey(title: snapshot.title, duration: snapshot.duration)
         let result = sighting.withLock { s -> Verdict in
@@ -99,14 +113,23 @@ public enum IINAPlayerInfo {
 
     /// 一个标签存了几份值时,IINA(mpv 经 FFmpeg 读)和 AudioToolbox 都把它们用「;」连成一串报,比如老转码工具把 GBK 乱码那份和
     /// 正确那份写进同一个 ID3 文本帧、同一份写两遍。按「;」拆开,每份去掉首尾空白、各自还原乱码(`PlayerTitleSplit.repairingCJKMojibake`),
-    /// 至少两份、而且全都一样才收成那一份;有不同的(真的写了几位歌手)、没有「;」的原样返回。纯函数,selftest 覆盖。见 02 章决策 317。
+    /// 至少两份、而且全都一样才收成那一份;有不同的(真的写了几位歌手)、没有「;」的原样返回。标签里的换行、回车、制表符它原样报,
+    /// 先折成一个空格(`foldingLineBreaks`),不然屏上歌名歌手叠成几行。纯函数,selftest 覆盖。见 02 章决策 317。
     public static func collapsingDuplicateValues(_ field: String) -> String {
+        let field = foldingLineBreaks(field)
         guard field.contains(";") else { return field }
         let parts = field.split(separator: ";")
             .map { PlayerTitleSplit.repairingCJKMojibake($0.trimmingCharacters(in: .whitespaces)) }
             .filter { !$0.isEmpty }
         guard parts.count >= 2, let first = parts.first, parts.allSatisfy({ $0 == first }) else { return field }
         return first
+    }
+
+    /// 带换行、回车、制表符的标签:连着的空白折成一个空格、去掉首尾空白;没有这几种字符的原样返回(别动标签里本来的双空格,
+    /// 缓存键跟着变)。纯函数,selftest 覆盖。
+    static func foldingLineBreaks(_ field: String) -> String {
+        guard field.contains(where: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" || $0 == "\t" }) else { return field }
+        return PlayerTitleSplit.collapsedWhitespace(field)
     }
 
     /// 文件标签换来的身份,三个标签各收一遍(`collapsingDuplicateValues`)。
@@ -138,6 +161,7 @@ public enum IINAPlayerInfo {
     /// 回放测试用:清空记录。
     public static func reset() {
         sighting.withLock { $0 = nil }
+        lastVideoFrame.withLock { $0 = nil }
         loggedKey.withLock { $0 = nil }
     }
 }

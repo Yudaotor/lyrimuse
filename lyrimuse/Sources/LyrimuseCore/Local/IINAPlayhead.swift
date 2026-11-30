@@ -95,8 +95,10 @@ public enum IINAPlayhead {
     /// 开播、改速之后还没校准上(滑块没跳)时隔多久再试;过了 `retryWindowSecs` 按 `recheckSecs` 慢下来。
     public static let retrySecs: TimeInterval = 0.5
     static let retryWindowSecs: TimeInterval = 3
-    /// 校准出的位置离按这块表推的差出这么多就不采信(读到的不是这一段的滑块)。
-    static let calibrationSlackSecs: Double = 2
+    /// 校准出的位置离按这块表推的差出这么多就不采信(读到的不是这一段的滑块,比如另一扇也在放的播放器窗口)。真校准的差
+    /// 不到 0.6 秒(开播晚 0.13~0.8 秒、补了 `startLagSecs`;跳转、循环回到开头晚 0.35 秒以内),别放宽到会吃进别的窗口的读数。
+    /// 见 02 章决策 317。
+    static let calibrationSlackSecs: Double = 1
     /// 同一份锚点:时刻差在这以内(按 bundle id 单问到的那份跟主路径读到的差几毫秒)。
     static let anchorJitterSecs: TimeInterval = 0.05
     /// 同一首在放时来的新锚点离这块表推的位置差在这以内,是重报(曲目信息、封面变了它也发),不是跳转。
@@ -106,6 +108,10 @@ public enum IINAPlayhead {
     static let staleWindowSecs: TimeInterval = 2
     /// 锚点第一次见到时已经旧过这么久,就不是刚开播的那份,不补开播的量。
     static let freshSecs: TimeInterval = 3
+    /// 重新载入同一个文件(列表循环回到开头、单曲循环)那份锚点:位置在这以内才按开播算。
+    static let reloadStartSecs: Double = 1
+    /// 过渡帧比重新载入后那份锚点早到 0.53~0.65 秒,往前看这么久。
+    static let reloadLookbackSecs: TimeInterval = 2
 
     // MARK: 纯函数
 
@@ -115,8 +121,9 @@ public enum IINAPlayhead {
             && abs(a.at.timeIntervalSince(b.at)) <= anchorJitterSecs
     }
 
-    /// 来了一份锚点之后的表。同一份锚点原样交回。纯函数,selftest 覆盖。
-    public static func advance(_ clock: Clock?, anchor: Anchor, now: Date) -> Clock {
+    /// 来了一份锚点之后的表。同一份锚点原样交回。`afterReload`:这份锚点之前刚见过换文件的过渡帧(`IINAPlayerInfo.sawVideoFrame`),
+    /// 同一首从开头起的那份是重新载入(列表循环回到开头),跟开播一样晚,按开播补量、读滑块,别当跳转原样用。纯函数,selftest 覆盖。
+    public static func advance(_ clock: Clock?, anchor: Anchor, now: Date, afterReload: Bool = false) -> Clock {
         if let clock, sameAnchor(clock.anchor, anchor) { return clock }
         let same = clock?.anchor.track == anchor.track ? clock : nil
         guard anchor.playing else {
@@ -142,6 +149,10 @@ public enum IINAPlayhead {
                     out.segmentAt = anchor.at
                 }
                 return out
+            }
+            if afterReload, anchor.elapsed < reloadStartSecs {
+                return Clock(anchor: anchor, kind: .start, base: anchor.elapsed + startLagSecs * rate, baseAt: anchor.at, rate: rate,
+                             sampleAt: now)
             }
             return Clock(anchor: anchor, kind: .seek, base: anchor.elapsed, baseAt: anchor.at, rate: rate, sampleAt: now)
         }
@@ -252,8 +263,9 @@ public enum IINAPlayhead {
                                duration: Double?, pid: Int?, now: Date = Date()) -> Reading? {
         guard let anchorElapsed, let anchorAt else { return nil }
         let anchor = Anchor(track: track, elapsed: anchorElapsed, at: anchorAt, playing: playing, rate: rate ?? (playing ? 1 : 0))
+        let reload = IINAPlayerInfo.sawVideoFrame(since: anchorAt.addingTimeInterval(-reloadLookbackSecs), now: now)
         let (clock, changed) = state.withLock { s -> (Clock, Bool) in
-            let next = advance(s, anchor: anchor, now: now)
+            let next = advance(s, anchor: anchor, now: now, afterReload: reload)
             defer { s = next }
             return (next, next.kind != s?.kind || next.base != s?.base || next.baseAt != s?.baseAt
                         || next.anchor.playing != s?.anchor.playing || next.rate != s?.rate)

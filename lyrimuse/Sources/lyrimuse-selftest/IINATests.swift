@@ -131,6 +131,38 @@ func runIINATests() {
                     "IINA 表: 改回 1 倍同样接着表推的位置(锚点报的旧了约 0.29 秒)")
     }
 
+    // ---- 重新载入同一个文件(列表循环回到开头) ----
+    do {
+        // 真机 runs/loop1:20 秒的文件放到头,过渡帧(Video、上一圈 19.66 秒)之后 0.54 秒来一份 0 秒锚点,比出声晚约 0.34 秒
+        let playing = H.Clock(anchor: anchor(0, 0), kind: .start, base: 0.45, baseAt: at(0))
+        let reload = H.advance(playing, anchor: anchor(0, 20.4), now: at(20.41), afterReload: true)
+        let seek = H.advance(playing, anchor: anchor(0, 20.4), now: at(20.41))
+        let seekMid = H.advance(playing, anchor: anchor(8, 20.4), now: at(20.41), afterReload: true)
+        expectEqual([reload.kind == .start, near(reload.base, H.startLagSecs), reload.sampleAt == at(20.41),
+                     seek.kind == .seek, near(seek.base, 0), seekMid.kind == .seek, near(seekMid.base, 8)],
+                    [true, true, true, true, true, true, true],
+                    "IINA 表: 过渡帧之后同一首从开头来的锚点是重新载入,按开播补量、读滑块;没见过渡帧的(跳回开头)、位置不在开头的照跳转")
+        typealias I = IINAPlayerInfo
+        I.reset()
+        func snap(_ type: String, bundle: String = I.bundleID) -> MediaControlSnapshot {
+            var s = MediaControlSnapshot.forReplay(title: "IINA咔哒短", artist: "", duration: 20, elapsedTime: 19.66, playing: true,
+                                                   bundleIdentifier: bundle, anchorElapsedTime: 19.66)
+            s.mediaType = type
+            return s
+        }
+        I.noteVideoFrame(snap("kMRMediaRemoteNowPlayingInfoTypeAudio"), now: at(9))
+        I.noteVideoFrame(snap(I.videoMediaType, bundle: "com.example.player"), now: at(9.5))
+        let none = I.sawVideoFrame(since: at(8), now: at(11))
+        I.noteVideoFrame(snap(I.videoMediaType), now: at(10))
+        expectEqual([none, I.sawVideoFrame(since: at(9), now: at(11)), I.sawVideoFrame(since: at(10.5), now: at(11)),
+                     I.sawVideoFrame(since: at(9), now: at(9.9))],
+                    [false, true, false, false], "IINA 表: 只记 IINA 报的 Video 那一档,按时间窗问")
+        I.reset()
+        _ = I.classify(snap(I.videoMediaType), now: at(30))
+        expectEqual(I.sawVideoFrame(since: at(29), now: at(31)), true, "IINA 表: 主路径判视频那一下顺手记下")
+        I.reset()
+    }
+
     // ---- 滑块校准 ----
     do {
         let start = H.advance(nil, anchor: anchor(0, 0), now: at(0))
@@ -151,7 +183,15 @@ func runIINATests() {
                     [true, true, true, true], "IINA 滑块: 快速复查那几次把时刻交给轮询,慢复查和还没校准的不催")
         let far = H.calibrated(start, tick: H.Tick(value: 30, at: at(0.6)))
         expectEqual([far.precise, far.base == start.base, far.sampleAt == at(0.6 + H.recheckSecs)], [false, true, true],
-                    "IINA 滑块: 离表推的差 2 秒以上不认(读到的不是这一段的滑块),只排下一次读")
+                    "IINA 滑块: 离表推的差太远不认(读到的不是这一段的滑块),只排下一次读")
+        // 两扇窗口各放一个时,另一扇的滑块跳到 1.716、表推 0.082(真机 runs/loop2):差 1.6 秒,不认;真校准的差在 0.6 秒以内
+        let loopSeg = H.Clock(anchor: anchor(0, 0), kind: .seek, base: 0, baseAt: at(0))
+        let otherWindow = H.calibrated(loopSeg, tick: H.Tick(value: 1.716 - H.sliderLagSecs, at: at(0.082)))
+        let lateLoop = H.calibrated(loopSeg, tick: H.Tick(value: 0.662, at: at(0.362)))
+        let lateStart = H.calibrated(start, tick: H.Tick(value: 0.75 + H.startLagSecs - 0.55 - H.sliderLagSecs, at: at(0.75)))
+        expectEqual([otherWindow.precise, lateLoop.precise, near(lateLoop.base, 0.662 + H.sliderLagSecs), lateStart.precise],
+                    [false, true, true, true],
+                    "IINA 滑块: 差 1.6 秒的(另一扇窗口的滑块)不认;循环回到开头晚 0.3 秒、开播补过头 0.55 秒照认")
         let fast = H.Clock(anchor: anchor(0, 0, rate: 2), kind: .rate, base: 0, baseAt: at(0), rate: 2)
         expectEqual(near(H.calibrated(fast, tick: H.Tick(value: 1, at: at(0.5))).base, 1 + H.sliderLagSecs * 2), true,
                     "IINA 滑块: 跳格晚的那截按速率换算")
@@ -390,8 +430,11 @@ func runIINATests() {
                      sourceHas(client, "let identified = IINAPlayerInfo.collapsingDuplicateValues(\n            in: PlayerOpenFile.applied("),
                      sourceHas(client, "IINAControls.refreshMusicWindow(pid: snapshot.processIdentifier.map { pid_t($0) }, now: now)"),
                      sourceHas(controller, "iinaMusicWindowOpen: IINAControls.musicWindowOpen()"),
-                     sourceHas(controls, "noteMusicWindow(open: found != nil, at: Date())")],
-                    [true, true, true, true, true, true],
+                     sourceHas(controls, "noteMusicWindow(open: found != nil, at: Date())"),
+                     sourceHas(client, "IINAPlayerInfo.noteVideoFrame(probed, now: now)"),
+                     sourceHas(sourceText("LyrimuseCore/Local/IINAPlayhead.swift"),
+                               "let next = advance(s, anchor: anchor, now: now, afterReload: reload)")],
+                    [true, true, true, true, true, true, true, true],
                     "IINA 接线: 按开着的文件记下的身份收多值、快照链收多值、单问时看音乐模式窗口、判通路读它、按键时顺手记")
         expectEqual([sourceHas(menu, "if player == .iina { return IINAControls.press(command) }"),
                      sourceHas(menu, "guard players.contains(player), player != .soda, player != .iina else {"),
@@ -422,6 +465,11 @@ func runIINATests() {
                     ["周杰伦;方文山", "M\u{F6}tley Cr\u{FC}e;Motley Crue", "Hello;", ";", "阴天快乐",
                      "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8};周杰伦"],
                     "IINA 多值标签: 几份不一样(真的几位歌手、西文、乱码还原后对不上)、只有一份的原样留着")
+        expectEqual([I.collapsingDuplicateValues("IINA换行\t标签\r\n第二行"), I.collapsingDuplicateValues("Lyrimuse测试\n嘉宾"),
+                     I.collapsingDuplicateValues("A  B"), I.collapsingDuplicateValues("陈奕迅;\n陈奕迅"),
+                     I.collapsingDuplicateValues("主持\t嘉宾"), I.collapsingDuplicateValues("上半\r下半")],
+                    ["IINA换行 标签 第二行", "Lyrimuse测试 嘉宾", "A  B", "陈奕迅", "主持 嘉宾", "上半 下半"],
+                    "IINA 标签: 换行、回车、制表符折成一个空格(屏上不叠成几行),没有这几种字符的双空格不动")
         var joined = MediaControlSnapshot.forReplay(title: cloudy, artist: eason, album: rice, duration: 260.5, elapsedTime: 3, playing: true,
                                                     bundleIdentifier: iina, anchorElapsedTime: 3)
         joined.processIdentifier = 4242

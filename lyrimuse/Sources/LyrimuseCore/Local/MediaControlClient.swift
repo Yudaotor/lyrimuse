@@ -3212,6 +3212,7 @@ public enum MediaControlClient {
         if snapshot.processIdentifier == nil { snapshot.processIdentifier = anchor.processIdentifier.map { Int($0) } }
         // 焦点被占时播放控制按音乐模式窗口的键,画不画灰看它开没开着(`MusicPlaybackController.menuTargetMissing`)。
         IINAControls.refreshMusicWindow(pid: snapshot.processIdentifier.map { pid_t($0) }, now: now)
+        IINAPlayerInfo.noteVideoFrame(probed, now: now)
         guard !IINAPlayerInfo.isVideo(bundleID: IINAPlayhead.bundleID, mediaType: probed.mediaType),
               let reading = IINAPlayhead.reading(
                 track: probed.trackKey, playing: probed.playing == true, rate: probed.playbackRate,
