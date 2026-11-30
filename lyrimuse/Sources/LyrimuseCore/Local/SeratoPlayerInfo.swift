@@ -422,7 +422,7 @@ public enum SeratoPlayerInfo {
             emptyOnRemote = snapshot == nil
             pressAwaitedAt.withLock { $0 = nil }
             current.withLock { $0 = snapshot.map { ($0.title ?? "", $0.artist ?? "", path, stream) } }
-            remoteAnchors.withLock { noteRemoteAnchor(snapshot, stream: stream, into: &$0) }
+            remoteAnchors.withLock { noteRemoteAnchor(snapshot, track: stream ?? path, into: &$0) }
             return snapshot
         }
         guard !SourceKnockout.isOut(.seratoHistory), let decks = readDecks(databasePath: databasePath) else {
@@ -460,7 +460,7 @@ public enum SeratoPlayerInfo {
 
     // MARK: 遥控留下的开播锚点
 
-    /// 遥控连着、流媒体曲目按 1 倍速放着时,按推来的位置倒推出的位置 0 那一刻(`zero`,起播点已含在推来的位置里)
+    /// 遥控连着、台上那首按 1 倍速放着时,按推来的位置倒推出的位置 0 那一刻(`zero`,起播点已含在推来的位置里)
     /// 和最后一次读到它的时刻(`seenAt`)。
     public struct RemoteAnchor: Equatable, Sendable {
         public var zero: Date
@@ -478,30 +478,36 @@ public enum SeratoPlayerInfo {
     /// 锚点表最多留这么多首。
     public static let remoteAnchorLimit = 8
 
-    /// 遥控那份读数记进锚点表(按流媒体地址):在放、倍率离 1 不超过 `remoteAnchorRateTolerance` 时记下(同一首覆盖);
-    /// 停着、变速、放到曲尾时去掉这首的。本地文件、没有台在屏上不动表。超过 `remoteAnchorLimit` 首去掉最早读到的。
-    /// 纯函数,selftest 覆盖。见 02 章决策 311。
-    public static func noteRemoteAnchor(_ snapshot: MediaControlSnapshot?, stream: String?,
+    /// 遥控那份读数记进锚点表,`track` 是流媒体地址或本地文件的绝对路径(`remoteAnchorKey` 跟它对得上):在放、
+    /// 倍率离 1 不超过 `remoteAnchorRateTolerance` 时记下(同一首覆盖);停着、变速、放到曲尾时去掉这首的。没有台在屏上
+    /// 不动表。超过 `remoteAnchorLimit` 首去掉最早读到的。纯函数,selftest 覆盖。见 02 章决策 311、314。
+    public static func noteRemoteAnchor(_ snapshot: MediaControlSnapshot?, track: String?,
                                         into anchors: inout [String: RemoteAnchor]) {
-        guard let snapshot, let stream else { return }
+        guard let snapshot, let track else { return }
         guard snapshot.playing == true, let rate = snapshot.playbackRate, abs(rate - 1) <= remoteAnchorRateTolerance,
               let elapsed = snapshot.elapsedTime, elapsed.isFinite, let at = snapshot.capturedAt else {
-            anchors[stream] = nil
+            anchors[track] = nil
             return
         }
-        anchors[stream] = RemoteAnchor(zero: at.addingTimeInterval(-elapsed), seenAt: at)
+        anchors[track] = RemoteAnchor(zero: at.addingTimeInterval(-elapsed), seenAt: at)
         while anchors.count > remoteAnchorLimit, let oldest = anchors.min(by: { $0.value.seenAt < $1.value.seenAt })?.key {
             anchors[oldest] = nil
         }
     }
 
-    /// 退路读到的这一条该不该沿用遥控留下的锚点:流媒体曲目、开播了、表里有这首,且载入时刻不晚于遥控最后读到它
-    /// (晚于就是遥控断开后又载入了一次,锚点是上一次的)。交回位置 0 那一刻,不沿用为 nil。纯函数,selftest 覆盖。
-    /// 见 02 章决策 311。
+    /// 退路读到的这一条该不该沿用遥控留下的锚点:开播了、表里有这首(按 `remoteAnchorKey`),且载入时刻不晚于遥控最后
+    /// 读到它(晚于就是遥控断开后又载入了一次,锚点是上一次的)。交回位置 0 那一刻,不沿用为 nil。纯函数,selftest 覆盖。
+    /// 见 02 章决策 311、314。
     public static func remoteAnchor(for entry: DeckEntry, in anchors: [String: RemoteAnchor]) -> Date? {
-        guard entry.started, SeratoStreaming.isStreaming(entry.portableID), let anchor = anchors[entry.portableID],
+        guard entry.started, let key = remoteAnchorKey(entry), let anchor = anchors[key],
               TimeInterval(entry.startTime) <= anchor.seenAt.timeIntervalSince1970 else { return nil }
         return anchor.zero
+    }
+
+    /// 库里这一条在锚点表里的键:流媒体曲目是 `portable_id`,本地文件是它的绝对路径(`filePath`,遥控推来的就是这个)。
+    /// 两边路径的组合形式不同也查得到:Swift 字符串按规范等价比较和求哈希。
+    static func remoteAnchorKey(_ entry: DeckEntry) -> String? {
+        SeratoStreaming.isStreaming(entry.portableID) ? entry.portableID : entry.filePath
     }
 
     private static let remoteAnchors = OSAllocatedUnfairLock<[String: RemoteAnchor]>(initialState: [:])

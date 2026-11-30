@@ -1002,19 +1002,23 @@ func runSeratoTests() {
                                            bundleIdentifier: S.bundleID, anchorElapsedTime: nil, capturedAt: at(epoch))
         }
         var anchors: [String: S.RemoteAnchor] = [:]
-        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), stream: "streaming://apple_music/1", into: &anchors)
+        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), track: "streaming://apple_music/1", into: &anchors)
         expectEqual(anchors["streaming://apple_music/1"], S.RemoteAnchor(zero: at(990), seenAt: at(1_000)),
                     "Serato 遥控锚点: 1 倍速放着时按推来的位置倒推出位置 0 那一刻")
-        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), stream: nil, into: &anchors)
-        S.noteRemoteAnchor(nil, stream: "streaming://apple_music/1", into: &anchors)
-        expectEqual(anchors.count, 1, "Serato 遥控锚点: 本地文件、没有台在屏上不动表")
+        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), track: nil, into: &anchors)
+        S.noteRemoteAnchor(nil, track: "streaming://apple_music/1", into: &anchors)
+        expectEqual(anchors.count, 1, "Serato 遥控锚点: 没有台在屏上不动表")
+        var local: [String: S.RemoteAnchor] = [:]
+        S.noteRemoteAnchor(remoteSnapshot(10, at: 1_000), track: "/Users/me/Music/a.mp3", into: &local)
+        expectEqual(local, ["/Users/me/Music/a.mp3": S.RemoteAnchor(zero: at(990), seenAt: at(1_000))],
+                    "Serato 遥控锚点: 本地文件按推来的绝对路径记(02 章决策 314)")
         for (made, name) in [(remoteSnapshot(12, at: 1_002, playing: false), "停着"), (remoteSnapshot(12, at: 1_002, rate: 1.08), "变速")] {
             var table = anchors
-            S.noteRemoteAnchor(made, stream: "streaming://apple_music/1", into: &table)
+            S.noteRemoteAnchor(made, track: "streaming://apple_music/1", into: &table)
             expectEqual(table.isEmpty, true, "Serato 遥控锚点: \(name)时去掉这首的(退路按 1 倍速外推,旧锚点也不再对)")
         }
         for n in 2...(S.remoteAnchorLimit + 1) {
-            S.noteRemoteAnchor(remoteSnapshot(1, at: 1_000 + Double(n)), stream: "streaming://apple_music/\(n)", into: &anchors)
+            S.noteRemoteAnchor(remoteSnapshot(1, at: 1_000 + Double(n)), track: "streaming://apple_music/\(n)", into: &anchors)
         }
         expectEqual([anchors.count == S.remoteAnchorLimit, anchors["streaming://apple_music/1"] == nil], [true, true],
                     "Serato 遥控锚点: 表满了去掉最早读到的")
@@ -1027,11 +1031,16 @@ func runSeratoTests() {
                      S.remoteAnchor(for: deck("streaming://apple_music/7", load: 1_000), in: table),
                      S.remoteAnchor(for: deck("streaming://apple_music/7", load: 1_001), in: table),
                      S.remoteAnchor(for: deck("streaming://apple_music/7", load: 980, started: false), in: table),
-                     S.remoteAnchor(for: deck("streaming://apple_music/8", load: 980), in: table),
-                     S.remoteAnchor(for: deck("Users/me/Music/a.mp3", load: 980),
-                                    in: ["Users/me/Music/a.mp3": S.RemoteAnchor(zero: at(990), seenAt: at(1_000))])],
-                    [at(990), at(990), nil, nil, nil, nil],
-                    "Serato 遥控锚点: 同一首、载入不晚于遥控最后读到它时沿用;遥控断开后又载入的、没开播的、别的曲目、本地文件不沿用")
+                     S.remoteAnchor(for: deck("streaming://apple_music/8", load: 980), in: table)],
+                    [at(990), at(990), nil, nil, nil],
+                    "Serato 遥控锚点: 同一首、载入不晚于遥控最后读到它时沿用;遥控断开后又载入的、没开播的、别的曲目不沿用")
+        let localTable = ["/Users/me/Music/Café.mp3": S.RemoteAnchor(zero: at(990), seenAt: at(1_000))]
+        expectEqual([S.remoteAnchor(for: deck("Users/me/Music/Café.mp3", load: 980), in: localTable),
+                     S.remoteAnchor(for: deck("Users/me/Music/Cafe\u{301}.mp3", load: 980), in: localTable),
+                     S.remoteAnchor(for: deck("Users/me/Music/Café.mp3", load: 1_001), in: localTable),
+                     S.remoteAnchor(for: deck("Users/me/Music/b.mp3", load: 980), in: localTable)],
+                    [at(990), at(990), nil, nil],
+                    "Serato 遥控锚点: 本地文件按库里那条的绝对路径查(组合形式不同也认);断开后又载入的、别的文件不沿用(02 章决策 314)")
 
         // 回放:《落幕》第一次载入(没分析过)、遥控连着按播放,6 秒后才分析完;放到 33 秒拔遥控。Lyrimuse 没读到过它没开播,
         // 日志只能取最晚那行 = 分析那行(晚 6.05 秒);沿用遥控的锚点后对得上。
@@ -1048,6 +1057,31 @@ func runSeratoTests() {
                            remote: { .unavailable })
                         .map { String(format: "%+.2f", anchorKnockAt - ($0.elapsedTime ?? 0) - remoteStart) }, "+0.00",
                     "Serato 流媒体退路(拔遥控): 按播放后才分析完的那首沿用遥控的开播锚点,不取分析那行(晚 6.05 秒)")
+        // 回放(11-30 真机,本地文件探针 A):载入 10:51:10,遥控连着按播放(日志那行 25.627),放到 14 秒拔遥控,
+        // 39.999 退回历史库时曲目 time_modified 已被周期改写成 39。没看到翻转,日志那行跟库里那一秒对不上不认,
+        // 修前按 39 + 0.5 起算、慢 13.8 秒;沿用遥控的锚点后对得上。
+        let probe = "Users/me/Music/Lyrimuse测试/Serato/serato-probe-A.mp3"
+        let probeLoad: Int64 = 1_796_007_070, probePress = 1_796_007_085.627480, probeStart = 1_796_007_085.68
+        let probeLog = dir.appendingPathComponent("local-anchor-DJ.INFO").path
+        FileManager.default.createFile(atPath: probeLog, contents: Data(logLines(Play(stream: "file:///" + probe, load: probeLoad,
+            lines: [probePress], press: probePress, analysed: probePress, modified: 1_796_007_085), [probePress]).utf8))
+        let probeDB = makeDatabase("local-anchor.sqlite", ddl: seratoFixtureDDL + seratoAssetDDL, rows: [
+            "INSERT INTO location (id, path) VALUES (2, NULL)",
+            "INSERT INTO history_session (id, start_time, end_time) VALUES (8, \(probeLoad - 600), -1)",
+            "INSERT INTO asset (id, external_id, location_id, dj_play_count, time_modified) VALUES (9041, 0, 2, 3, 1796007099)",
+            "INSERT INTO history_entry (id, session_id, deck, name, artist, album, length_ms, start_time, end_time, played, location_id, "
+                + "portable_id, dj_play_count, asset_id) VALUES (9040, 8, '1', 'Serato探针 A', 'Lyrimuse测试 Serato', '', 240039, "
+                + "\(probeLoad), -1, 1, 2, '\(probe)', 2, 9041)",
+        ])
+        for epoch in [probeStart + 5, probeStart + 14] {
+            _ = S.read(now: at(epoch), databasePath: probeDB, logPaths: { [probeLog] }, metadataDirectory: dir.path,
+                       remote: { .live(remoteSnapshot(epoch - probeStart, at: epoch), filePath: "/" + probe, stream: nil) })
+        }
+        let probeKnockAt = 1_796_007_099.999
+        expectEqual(S.read(now: at(probeKnockAt), databasePath: probeDB, logPaths: { [probeLog] }, metadataDirectory: dir.path,
+                           remote: { .unavailable })
+                        .map { String(format: "%+.2f", probeKnockAt - ($0.elapsedTime ?? 0) - probeStart) }, "+0.00",
+                    "Serato 本地文件退路(拔遥控): 库里那一秒已被周期改写时沿用遥控的开播锚点,不按改写那一秒起算(修前慢 13.8 秒,02 章决策 314)")
         // 《We Are Never Ever…》分析过再载入:播放头停在第一拍 5.83 秒,遥控推来的位置含它;拔遥控后整段对得上(修前慢 5.86 秒)。
         let cueDB = database("stream-anchor-cue.sqlite", fourth, entry: 9033, asset: 26955, count: 1, modified: fourth.modified)
         let cueStart = 1_795_937_173.166, cue = 5.83
