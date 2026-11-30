@@ -1055,7 +1055,7 @@ func TestPluginTestPassesDeclaredExternalIDs(t *testing.T) {
 	})
 }
 
-// plugin-test 只在这个进程里:问的时候来源登记在这个进程的登记表里,问完撤掉;不看实验总开关;不写任何文件(给的是
+// plugin-test 只在这个进程里:问的时候来源登记在这个进程的登记表里,问完撤掉;不看设置里的开关;不写任何文件(给的是
 // 文件时连存储都只在内存里);返回时 plugin-host 已经收掉。
 func TestPluginTestLeavesNothingBehind(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
@@ -1077,7 +1077,7 @@ func TestPluginTestLeavesNothingBehind(t *testing.T) {
 		report, code := pluginTest(f.env, path, toolTrack)
 		synctest.Wait()
 		if code != pluginToolExitOK || report.Outcome == nil {
-			t.Fatalf("实验总开关关着照样测:%d %s", code, toolIssueCodes(report.Errors))
+			t.Fatalf("设置里一个插件都没开照样测:%d %s", code, toolIssueCodes(report.Errors))
 		}
 		if !slices.Equal(during, []string{"plugin:org.example.clean"}) || len(registeredPlugins()) != 0 || f.registers.Load() != 2 {
 			t.Errorf("问的时候登记着 %v,问完撤掉(现在 %v),换了 %d 次登记表", during, registeredPlugins(), f.registers.Load())
@@ -1103,7 +1103,7 @@ func TestPluginTestLeavesNothingBehind(t *testing.T) {
 	})
 }
 
-// 给已装的插件 id:过加载时的把关(它自己的开关和实验总开关除外),存储是它目录里的 storage.json、问完落盘。
+// 给已装的插件 id:过加载时的把关(它自己的开关除外),存储是它目录里的 storage.json、问完落盘。
 func TestPluginTestOfAnInstalledPlugin(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		script := &toolSearchScript{items: func(map[string]any) []any { return []any{} }}

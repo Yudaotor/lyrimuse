@@ -98,7 +98,7 @@ func TestPriorityTiersPlaceRuntimeSourcesByUserOrder(t *testing.T) {
 	}
 	featuresRef().LyricsSourceMode = lyricsModePriority
 
-	// 撤掉登记(停用、总开关关掉):名次没了,顺序表里的位置还在,再登记回来还在原位。
+	// 撤掉登记(停用):名次没了,顺序表里的位置还在,再登记回来还在原位。
 	if err := setDynamicLyricProviders(nil); err != nil {
 		t.Fatal(err)
 	}

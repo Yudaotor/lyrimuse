@@ -197,8 +197,8 @@ func TestResolveLyricPlugins(t *testing.T) {
 	}
 }
 
-// 留着 enabled 键的设置文件(这个键以前是整套功能的总开关):写着 false 而名单里有插件的,那个插件照它自己的开关
-// 加载;写着 true 而名单是空的,这一层不干活。
+// 带着 enabled 键的设置文件(引擎不读这个键):写着 false 而名单里有插件的,那个插件照它自己的开关加载;写着 true 而
+// 名单是空的,这一层不干活。
 func TestLyricPluginsIgnoreTheRetiredMasterSwitch(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "features.json")
 	load := func(body string) lyricPluginSettings {

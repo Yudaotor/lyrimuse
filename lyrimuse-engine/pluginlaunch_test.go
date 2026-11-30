@@ -197,7 +197,7 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		}
 	})
 
-	// 目录里放一个插件、打开总开关:一轮搜索经登记表问到它,拿到歌词候选。进程套着沙箱、拿到的环境是空的;请求经插件的
+	// 目录里放一个插件、打开它的开关:一轮搜索经登记表问到它,拿到歌词候选。进程套着沙箱、拿到的环境是空的;请求经插件的
 	// 网络出口发出去(记在它的源名下);收掉之后进程没了。
 	t.Run("目录里的插件经登记表被问到", func(t *testing.T) {
 		builtinSourcesOff(t)
