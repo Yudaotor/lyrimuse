@@ -204,7 +204,7 @@ Things that differ from one user to the next, such as a server address or an acc
 
 **`text`** is for values the script needs to read. `await ctx.settings.get("server")` resolves to what the user entered (at most 1024 bytes, surrounding whitespace removed), or to `undefined` when the field is empty. The value is stored with the source on this Mac, in plain text.
 
-**`secret`** is for credentials. Lyrimuse stores the value in the Keychain, and the script can't read it: `ctx.settings.get` always resolves to `undefined` for a secret, and `ctx.settings.has("token")` tells whether it's filled in. To send it, write the placeholder `{{secret:<name>}}` in a request header value. Lyrimuse puts the value in as the request is sent:
+**`secret`** is for credentials. Lyrimuse stores the value in the Keychain and doesn't hand it to the script: `ctx.settings.get` always resolves to `undefined` for a secret, and `ctx.settings.has("token")` tells whether it's filled in. To send it, write the placeholder `{{secret:<name>}}` in a request header value. Lyrimuse puts the value in as the request is sent:
 
 ```js
 const headers = {};

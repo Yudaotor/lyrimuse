@@ -204,7 +204,7 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
 
 **`text`** 是脚本要读的值。`await ctx.settings.get("server")` 得到用户填的内容（最多 1024 字节，去掉首尾空白），没填是 `undefined`。值跟来源一起存在这台 Mac 上，是明文。
 
-**`secret`** 是凭据。Lyrimuse 把值存进钥匙串，脚本读不到：对 `secret` 项，`ctx.settings.get` 永远是 `undefined`，`ctx.settings.has("token")` 告诉你它填没填。要把它发出去，就在请求头的值里写占位符 `{{secret:<名字>}}`，Lyrimuse 在请求发出去的那一步换成值：
+**`secret`** 是凭据。Lyrimuse 把值存进钥匙串，不交给脚本：对 `secret` 项，`ctx.settings.get` 永远是 `undefined`，`ctx.settings.has("token")` 告诉你它填没填。要把它发出去，就在请求头的值里写占位符 `{{secret:<名字>}}`，Lyrimuse 在请求发出去的那一步换成值：
 
 ```js
 const headers = {};

@@ -108,7 +108,7 @@ export interface ManifestSetting {
   name: string;
   /**
    * `"text"`: a value the script can read with `ctx.settings.get`, such as a server address.
-   * `"secret"`: a credential, such as an access token. Lyrimuse stores it in the Keychain and the script can't read it;
+   * `"secret"`: a credential, such as an access token. Lyrimuse stores it in the Keychain and doesn't hand it to the script;
    * write `{{secret:<name>}}` in a request header value and Lyrimuse fills in the value as the request is sent.
    */
   type: "text" | "secret";

@@ -343797,103 +343797,103 @@
         }
       }
     },
-    "凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取" : {
+    "凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anmeldedaten werden im Schlüsselbund gesichert und nur an die Hosts gesendet, auf die dieses Skript zugreift; das Skript kann sie nicht lesen"
+            "value" : "Anmeldedaten werden im Schlüsselbund gesichert und nur an die Hosts gesendet, auf die dieses Skript zugreift; Lyrimuse übergibt sie nicht an das Skript"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Credentials are stored in Keychain and sent only to the hosts this script accesses; the script can’t read them"
+            "value" : "Credentials are stored in Keychain and sent only to the hosts this script accesses; Lyrimuse doesn’t pass them to the script"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las credenciales se guardan en Llavero y solo se envían a los hosts a los que accede este script; el script no puede leerlas"
+            "value" : "Las credenciales se guardan en Llavero y solo se envían a los hosts a los que accede este script; Lyrimuse no se las entrega al script"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les identifiants sont enregistrés dans Trousseau et envoyés uniquement aux hôtes auxquels ce script accède ; le script ne peut pas les lire"
+            "value" : "Les identifiants sont enregistrés dans Trousseau et envoyés uniquement aux hôtes auxquels ce script accède ; Lyrimuse ne les transmet pas au script"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "क्रेडेंशियल कीचेन में सहेजे जाते हैं और सिर्फ़ उन्हीं होस्ट को भेजे जाते हैं जिन्हें यह स्क्रिप्ट ऐक्सेस करती है; स्क्रिप्ट इन्हें पढ़ नहीं सकती"
+            "value" : "क्रेडेंशियल कीचेन में सहेजे जाते हैं और सिर्फ़ उन्हीं होस्ट को भेजे जाते हैं जिन्हें यह स्क्रिप्ट ऐक्सेस करती है; Lyrimuse इन्हें स्क्रिप्ट को नहीं देता"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le credenziali vengono salvate in Portachiavi e inviate solo agli host a cui accede questo script; lo script non può leggerle"
+            "value" : "Le credenziali vengono salvate in Portachiavi e inviate solo agli host a cui accede questo script; Lyrimuse non le consegna allo script"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "認証情報はキーチェーンに保存され、このスクリプトがアクセスするホストにのみ送信されます。スクリプトからは読み取れません"
+            "value" : "認証情報はキーチェーンに保存され、このスクリプトがアクセスするホストにのみ送信されます。スクリプトには渡されません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "인증 정보는 키체인에 저장되고 이 스크립트가 액세스하는 호스트로만 전송되며, 스크립트는 그 값을 읽을 수 없습니다"
+            "value" : "인증 정보는 키체인에 저장되고 이 스크립트가 액세스하는 호스트로만 전송되며, 스크립트에는 전달되지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As credenciais ficam salvas em Chaves e são enviadas apenas aos hosts que este script acessa; o script não consegue lê-las"
+            "value" : "As credenciais ficam salvas em Chaves e são enviadas apenas aos hosts que este script acessa; o Lyrimuse não as entrega ao script"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Учетные данные хранятся в Связке ключей и отправляются только на хосты, к которым обращается скрипт; сам скрипт прочитать их не может"
+            "value" : "Учетные данные хранятся в Связке ключей и отправляются только на хосты, к которым обращается скрипт; самому скрипту Lyrimuse их не передает"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ข้อมูลประจำตัวจะเก็บไว้ในพวงกุญแจและส่งไปยังโฮสต์ที่สคริปต์นี้เข้าถึงเท่านั้น สคริปต์อ่านค่าไม่ได้"
+            "value" : "ข้อมูลประจำตัวจะเก็บไว้ในพวงกุญแจและส่งไปยังโฮสต์ที่สคริปต์นี้เข้าถึงเท่านั้น Lyrimuse ไม่ส่งค่าให้สคริปต์"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kimlik bilgileri Anahtar Zinciri’nde saklanır ve yalnızca bu betiğin eriştiği sunuculara gönderilir; betik bunları okuyamaz"
+            "value" : "Kimlik bilgileri Anahtar Zinciri’nde saklanır ve yalnızca bu betiğin eriştiği sunuculara gönderilir; Lyrimuse bunları betiğe vermez"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Облікові дані зберігаються у Вʼязці ключів і надсилаються лише на вузли, до яких звертається скрипт; сам скрипт прочитати їх не може"
+            "value" : "Облікові дані зберігаються у Вʼязці ключів і надсилаються лише на вузли, до яких звертається скрипт; самому скрипту Lyrimuse їх не передає"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lyrimuse lưu thông tin đăng nhập trong Chuỗi khóa và chỉ gửi đến các máy chủ mà tập lệnh này truy cập; tập lệnh không đọc được chúng"
+            "value" : "Lyrimuse lưu thông tin đăng nhập trong Chuỗi khóa và chỉ gửi đến các máy chủ mà tập lệnh này truy cập, không giao cho tập lệnh"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取"
+            "value" : "凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "憑證儲存在鑰匙圈中，僅傳送至此指令碼存取的主機，指令碼無法讀取"
+            "value" : "憑證儲存在鑰匙圈中，僅傳送至此指令碼存取的主機，不交給指令碼"
           }
         }
       }

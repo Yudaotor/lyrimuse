@@ -1004,7 +1004,7 @@ private struct LyricPluginFacts: View {
                     }
                 }
                 if decls.contains(where: \.isSecret) {
-                    Text(L10n.t("凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取"))
+                    Text(L10n.t("凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1272,7 +1272,7 @@ struct LyricPluginDetailSheet: View {
                     LyricPluginSettingRow(pluginID: plugin.id, decl: decl)
                 }
                 if decls.contains(where: \.isSecret) {
-                    Text(L10n.t("凭据保存在钥匙串中，仅发送至此脚本访问的主机，脚本无法读取"))
+                    Text(L10n.t("凭据保存在钥匙串中，仅发送至此脚本访问的主机，不交给脚本"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
