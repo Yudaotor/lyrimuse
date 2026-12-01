@@ -19,9 +19,43 @@ struct LyricPluginCustomBadge: View {
     }
 }
 
-/// 来源的图标:灰底花括号,不给每个来源配色。
-func lyricPluginIcon(size: CGFloat = 22) -> some View {
-    iconBadge("curlybraces", tint: Color(white: 0.52), top: Color(white: 0.64), size: size, cornerRadius: size * 0.25)
+/// 「自定义歌词来源」这个功能的图标:紫色实色花括号块。实验室页的入口行、空状态、添加面板抬头用它;
+/// 指某个已装来源的地方用 `LyricPluginSourceIcon`。见 14 章决策 290。
+func lyricPluginFeatureIcon(size: CGFloat) -> some View {
+    iconBadge("curlybraces", tint: settingsHex(0xAF52DE), top: settingsHex(0xBD68E8), size: size, cornerRadius: size * 0.25)
+}
+
+/// 一个已装来源的图标:名字的首字(`LyricPluginMonogram.letter`)写在按 id 取色的淡彩底上,取不到字时是同色底的花括号。
+/// 浅色:该色 15% 的底、28% 的描边、字用该色;深色:34% 的底、上端色 55% 的描边、字用白 92%。不加渐变和阴影。
+struct LyricPluginSourceIcon: View {
+    let id: String
+    let name: String
+    let size: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+        let pair = LyricPluginMonogram.palette[LyricPluginMonogram.colorIndex(id)]
+        let tint = settingsHex(pair.tint), top = settingsHex(pair.top)
+        let dark = scheme == .dark
+        Group {
+            if let letter = LyricPluginMonogram.letter(name) {
+                Text(verbatim: letter)
+                    .font(.system(size: size * 0.52, weight: .semibold, design: .rounded))
+            } else {
+                Image(systemName: "curlybraces")
+                    .font(.system(size: size * 0.5, weight: .semibold))
+                    .environment(\.locale, Locale(identifier: "en"))
+            }
+        }
+        .foregroundStyle(dark ? Color.white.opacity(0.92) : tint)
+        .frame(width: size, height: size)
+        .background {
+            shape.fill(tint.opacity(dark ? 0.34 : 0.15))
+                .overlay(shape.strokeBorder(top.opacity(dark ? 0.55 : 0.28), lineWidth: max(0.5, size / 40)))
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 // MARK: - 实验室页的入口卡
@@ -37,7 +71,7 @@ struct LyricPluginsLabsCard: View {
         SettingsCard {
             LabsEntryRow(title: L10n.t("自定义歌词来源"), intro: L10n.t("通过自行添加的脚本获取歌词"),
                          statusWrapsBelow: true, action: openList) {
-                lyricPluginIcon(size: 28)
+                lyricPluginFeatureIcon(size: 28)
             } status: {
                 LyricPluginsSummaryLabel()
             }
@@ -167,19 +201,21 @@ private struct LyricPluginsPageDivider: View {
     }
 }
 
-/// 列表页里非来源行的图标块:跟来源的花括号同一种灰底,整页不出现别的颜色。
-private func lyricPluginsPageIcon(_ systemName: String) -> some View {
-    iconBadge(systemName, tint: Color(white: 0.52), top: Color(white: 0.64),
+/// 列表页里非来源行的实色图标块(「自动检查更新」绿、「编写说明」橙),`tint` / `top` 是色块的下端和上端。
+private func lyricPluginsPageIcon(_ systemName: String, tint: UInt32, top: UInt32) -> some View {
+    iconBadge(systemName, tint: settingsHex(tint), top: settingsHex(top),
               size: LyricPluginsPageMetrics.iconSize, cornerRadius: LyricPluginsPageMetrics.iconSize * 0.25)
 }
 
 /// 整行是一个链接的行(「编写说明」):行尾 ↗ 表示在浏览器里打开,悬停淡灰。
 private struct LyricPluginsLinkRowStyle: ButtonStyle {
     let systemImage: String
+    let tint: UInt32
+    let top: UInt32
 
     func makeBody(configuration: Configuration) -> some View {
         LyricPluginsPageRow {
-            lyricPluginsPageIcon(systemImage)
+            lyricPluginsPageIcon(systemImage, tint: tint, top: top)
         } label: {
             configuration.label
                 .font(.system(size: 13))
@@ -254,7 +290,7 @@ struct LyricPluginsPage: View {
     private var optionsCard: some View {
         SettingsCard {
             LyricPluginsPageRow {
-                lyricPluginsPageIcon("arrow.triangle.2.circlepath")
+                lyricPluginsPageIcon("arrow.triangle.2.circlepath", tint: 0x2DB84D, top: 0x40C860)
             } label: {
                 Text(L10n.t("自动检查更新"))
                     .font(.system(size: 13))
@@ -271,7 +307,7 @@ struct LyricPluginsPage: View {
             .settingsSearchHighlight(title: L10n.t("自动检查更新"))
             LyricPluginsPageDivider()
             Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }
-                .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book"))
+                .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126))
         }
     }
 
@@ -302,7 +338,7 @@ struct LyricPluginsPage: View {
     /// 一个来源都没有时:这一页是做什么的,和两条添加的路,各是一颗按钮、不收进菜单。
     private var emptyState: some View {
         VStack(spacing: 0) {
-            lyricPluginIcon(size: 40)
+            lyricPluginFeatureIcon(size: 40)
             Text(L10n.t("尚无自定义来源"))
                 .font(.system(size: 13, weight: .semibold))
                 .padding(.top, 10)
@@ -377,7 +413,7 @@ private struct LyricPluginRow: View {
     var body: some View {
         let state = store.rowState(plugin)
         LyricPluginsPageRow(labelAction: { store.pendingSheet = .detail(plugin.id) }) {
-            lyricPluginIcon(size: LyricPluginsPageMetrics.iconSize)
+            LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: LyricPluginsPageMetrics.iconSize)
                 .opacity(state.isOff ? 0.45 : 1)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -636,7 +672,11 @@ struct LyricPluginAddSheet: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            lyricPluginIcon(size: 30)
+            if let existing {
+                LyricPluginSourceIcon(id: existing.id, name: existing.displayName, size: 30)
+            } else {
+                lyricPluginFeatureIcon(size: 30)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(existing.map { String(format: L10n.t("更新「%@」"), $0.displayName) } ?? L10n.t("添加自定义歌词来源"))
                     .font(.system(size: 15, weight: .semibold))
@@ -1345,7 +1385,7 @@ struct LyricPluginDetailSheet: View {
         let state = store.rowState(plugin)
         let byline = [plugin.meta?.version, plugin.meta?.author, plugin.id].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
         HStack(spacing: 10) {
-            lyricPluginIcon(size: 30)
+            LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: 30)
             VStack(alignment: .leading, spacing: 2) {
                 Text(plugin.displayName)
                     .font(.system(size: 15, weight: .semibold))

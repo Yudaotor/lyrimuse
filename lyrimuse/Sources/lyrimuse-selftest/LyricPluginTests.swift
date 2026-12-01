@@ -30,6 +30,7 @@ func runLyricPluginTests() {
     lyricPluginFolderModel()
     lyricPluginFolderWiring()
     lyricPluginPanelsMatchListPage()
+    lyricPluginIcons()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -911,8 +912,8 @@ private func lyricPluginSourcesEntry() {
 
     // 实验室那一行:跟同页外部服务那组同一种入口行(LabsEntryRow),行尾是摘要,没有开关。
     let labsCard = sourceBody("struct LyricPluginsLabsCard: View {", in: page)
-    expectEqual(sourceHas(labsCard, #"SettingsCard { LabsEntryRow(title: L10n.t("自定义歌词来源"), intro: L10n.t("通过自行添加的脚本获取歌词"), statusWrapsBelow: true, action: openList) { lyricPluginIcon(size: 28) } status: { LyricPluginsSummaryLabel() } }"#),
-                true, "实验室入口: 卡里只有一行入口行,用的是同页入口行那一个件,图标是来源的灰底花括号块,点了调 openList,行尾是摘要,放不下时挪到说明下面")
+    expectEqual(sourceHas(labsCard, #"SettingsCard { LabsEntryRow(title: L10n.t("自定义歌词来源"), intro: L10n.t("通过自行添加的脚本获取歌词"), statusWrapsBelow: true, action: openList) { lyricPluginFeatureIcon(size: 28) } status: { LyricPluginsSummaryLabel() } }"#),
+                true, "实验室入口: 卡里只有一行入口行,用的是同页入口行那一个件,图标是功能的紫色花括号块,点了调 openList,行尾是摘要,放不下时挪到说明下面")
     expectEqual(labsCard.contains("Toggle(") || labsCard.contains("Binding(") || labsCard.contains("CardDivider()") || labsCard.contains("SettingsLinkRow"), false,
                 "实验室入口: 没有开关,也没有第二行,不另用别的行组件")
     expectEqual(sourceHas(labsCard, ".settingsPolling(every: 3, runsOnAppear: true) { store.refresh() }"), true, "实验室入口: 摘要定时重读")
@@ -1029,7 +1030,8 @@ private func lyricPluginListPage() {
                     && sourceHas(empty, ".disabled(!store.canAdd)") && !empty.contains("addButton"), true,
                 "空状态: 两条添加的路各是一颗按钮,不收进菜单")
     let row = sourceBody("private struct LyricPluginRow: View {", in: page)
-    expectEqual(sourceHas(row, "lyricPluginIcon(size: LyricPluginsPageMetrics.iconSize)"), true, "来源行: 28pt 图标块")
+    expectEqual(sourceHas(row, "LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: LyricPluginsPageMetrics.iconSize) .opacity(state.isOff ? 0.45 : 1)"), true,
+                "来源行: 28pt 首字母图标块,停用时变淡")
     expectEqual(sourceHas(row, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
                     && sourceHas(row, ".disabled(!store.canToggle(plugin.id))"), true, "来源行: 开关")
     expectEqual(sourceHas(row, ".onTapGesture { store.pendingSheet = .detail(plugin.id) }"), true, "来源行: 点一行开详情面板")
@@ -1058,10 +1060,10 @@ private func lyricPluginListPage() {
                              in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LabsPage.swift"))
     expectEqual(sourceHas(metrics, "static let iconSize: CGFloat = 28") && sourceHas(metrics, "static let verticalPadding: CGFloat = 10")
                     && sourceHas(labsRow, ".padding(.vertical, 10)") && sourceHas(labsRow, ".font(.system(size: 11.5))")
-                    && sourceHas(sourceBody("struct LyricPluginsLabsCard: View {", in: page), "lyricPluginIcon(size: 28)"), true,
+                    && sourceHas(sourceBody("struct LyricPluginsLabsCard: View {", in: page), "lyricPluginFeatureIcon(size: 28)"), true,
                 "行的尺寸: 跟实验室页的入口行同一套")
     let options = sourceBody("private var optionsCard: some View {", in: page)
-    expectEqual(sourceHas(options, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) } .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book"))"#), true,
+    expectEqual(sourceHas(options, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) } .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126))"#), true,
                 "编写说明: 跟自动检查更新同一张卡里的一行")
 }
 
@@ -1480,4 +1482,68 @@ private func lyricPluginPanelsMatchListPage() {
                 "测试卡: 标签在输入框正上方,字号和间距同设置项标题,只排一行,两个框平分宽度")
     expectEqual(sourceHas(settingRow, "VStack(alignment: .leading, spacing: 5) {") && sourceHas(settingRow, "Text(verbatim: decl.label) .font(.system(size: 12))"), true,
                 "测试卡: 设置项标题仍是 12pt、跟输入框间距 5,两处要一起改")
+}
+
+/// 图标:指某个已装来源的地方(列表行、详情面板抬头、更新面板抬头)是首字母淡彩块,功能位置(实验室入口、空状态、添加面板抬头)
+/// 是紫色实色花括号;取字、取色是 Core 的纯函数。见 14 章决策 290。
+private func lyricPluginIcons() {
+    for (name, expected) in [("LRCLIB (example)", "L"), ("lrclib", "L"), ("élan", "É"), ("我的歌词服务器", "我"), ("歌詞サーバー", "歌"),
+                             ("🎵 Music Box", "M"), ("🎵🎶 网易歌词", "网"), ("★ Star", "S"), ("[beta] Lyrics", "B"), ("  ~~ 2nd source", "2"),
+                             ("ßeta", "ß")] {
+        expectEqual(LyricPluginMonogram.letter(name), expected, "来源图标取字: \(name)")
+    }
+    for name in ["", "   ", "🎵🎶", "★☆!?", "{ }", "🇯🇵"] {
+        expectEqual(LyricPluginMonogram.letter(name), nil, "来源图标取字: 「\(name)」取不到字,退回花括号")
+    }
+
+    expectEqual(LyricPluginMonogram.palette.map { [$0.tint, $0.top] },
+                [[0x0A7CF5, 0x1A8CFF], [0x5856E0, 0x6D6BEE], [0xF52A52, 0xFF4268], [0xFF9100, 0xFFA21F],
+                 [0x2DB84D, 0x40C860], [0x2AAEC2, 0x3FBFD0], [0xA2845E, 0xB09470]], "来源图标取色: 七种颜色")
+    expectEqual(LyricPluginMonogram.colorIndex("com.example.lrclib"), 0, "来源图标取色: FNV-1a 对 7 取余,换版本不变")
+    expectEqual(LyricPluginMonogram.colorIndex("com.example.b-server"), 2, "来源图标取色: FNV-1a 对 7 取余,换版本不变")
+    expectEqual((0..<5).map { _ in LyricPluginMonogram.colorIndex("com.example.a-lrclib") }, Array(repeating: 1, count: 5),
+                "来源图标取色: 同一个 id 每次一样")
+    let indices = Set((0..<200).map { LyricPluginMonogram.colorIndex("com.example.source-\($0)") })
+    expectEqual(indices, Set(0..<7), "来源图标取色: 七种颜色都取得到,不越界")
+
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let feature = sourceBody("func lyricPluginFeatureIcon(size: CGFloat) -> some View {", in: page)
+    expectEqual(sourceHas(feature, #"iconBadge("curlybraces", tint: settingsHex(0xAF52DE), top: settingsHex(0xBD68E8), size: size, cornerRadius: size * 0.25)"#), true,
+                "功能图标: 紫色实色花括号块")
+    let icon = sourceBody("struct LyricPluginSourceIcon: View {", in: page)
+    expectEqual(sourceHas(icon, "LyricPluginMonogram.palette[LyricPluginMonogram.colorIndex(id)]")
+                    && sourceHas(icon, "if let letter = LyricPluginMonogram.letter(name) {")
+                    && sourceHas(icon, #"Image(systemName: "curlybraces")"#), true,
+                "来源图标: 按 id 取色、按名字取字,取不到字时同色底的花括号")
+    expectEqual(sourceHas(icon, ".font(.system(size: size * 0.52, weight: .semibold, design: .rounded))")
+                    && sourceHas(icon, ".foregroundStyle(dark ? Color.white.opacity(0.92) : tint)")
+                    && sourceHas(icon, "shape.fill(tint.opacity(dark ? 0.34 : 0.15))")
+                    && sourceHas(icon, "shape.strokeBorder(top.opacity(dark ? 0.55 : 0.28), lineWidth: max(0.5, size / 40))"), true,
+                "来源图标: 淡彩画法(浅色 15% 底、28% 描边、同色字;深色 34% 底、上端色 55% 描边、白字)")
+    expectEqual(icon.contains("LinearGradient") || icon.contains(".shadow(") || icon.contains("iconBadge("), false,
+                "来源图标: 不加渐变和阴影,不画成实色块")
+    expectEqual(sourceHas(sourceBody("private struct LyricPluginRow: View {", in: page),
+                          "LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: LyricPluginsPageMetrics.iconSize)"), true,
+                "来源位置: 列表行")
+    expectEqual(sourceHas(sourceBody("struct LyricPluginDetailSheet: View {", in: page),
+                          "LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: 30)"), true,
+                "来源位置: 详情面板抬头")
+    expectEqual(sourceHas(sourceBody("private var header: some View {", in: page),
+                          "if let existing { LyricPluginSourceIcon(id: existing.id, name: existing.displayName, size: 30) } else { lyricPluginFeatureIcon(size: 30) }"), true,
+                "来源位置: 更新面板抬头是那个来源的图标,添加新来源是功能图标")
+    expectEqual(sourceHas(sourceBody("private var emptyState: some View {", in: page), "lyricPluginFeatureIcon(size: 40)")
+                    && sourceHas(sourceBody("struct LyricPluginsLabsCard: View {", in: page), "lyricPluginFeatureIcon(size: 28)"), true,
+                "功能位置: 空状态、实验室入口")
+    expectEqual(sourceCount(page, "LyricPluginSourceIcon(id:"), 3, "来源图标: 只在列表行、详情抬头、更新抬头三处")
+    expectEqual(sourceCount(page, "lyricPluginFeatureIcon(size:") - sourceCount(page, "func lyricPluginFeatureIcon(size:"), 3,
+                "功能图标: 只在实验室入口、空状态、添加抬头三处")
+    expectEqual(page.contains("lyricPluginIcon(") || page.contains("Color(white: 0.52)"), false, "图标: 不再有灰底花括号")
+    let options = sourceBody("private var optionsCard: some View {", in: page)
+    expectEqual(sourceHas(options, #"lyricPluginsPageIcon("arrow.triangle.2.circlepath", tint: 0x2DB84D, top: 0x40C860)"#), true,
+                "自动检查更新: 绿色循环箭头")
+    expectEqual(sourceHas(options, #"LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126)"#), true,
+                "编写说明: 橙色书本")
+    expectEqual(sourceHas(sourceBody("private func lyricPluginsPageIcon(", in: page), "iconBadge(systemName, tint: settingsHex(tint), top: settingsHex(top),")
+                    && sourceHas(sourceBody("private struct LyricPluginsLinkRowStyle: ButtonStyle {", in: page), "lyricPluginsPageIcon(systemImage, tint: tint, top: top)"), true,
+                "功能行: 颜色传进图标块")
 }

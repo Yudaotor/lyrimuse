@@ -438,7 +438,7 @@ private func lyricPluginAutoUpdateWiring() {
 
     // 界面:开关、列表行的小标、摘要里的个数、详情的上次检查和按钮。
     let card = sourceBody("private var optionsCard: some View {", in: page)
-    expectEqual(sourceHas(card, #"lyricPluginsPageIcon("arrow.triangle.2.circlepath") } label: { Text(L10n.t("自动检查更新"))"#)
+    expectEqual(sourceHas(card, #"lyricPluginsPageIcon("arrow.triangle.2.circlepath", tint: 0x2DB84D, top: 0x40C860) } label: { Text(L10n.t("自动检查更新"))"#)
                     && sourceHas(card, #"Text(L10n.t("每天检查一次，发现新版本后由你决定是否更新"))"#), true,
                 "开关: 列表页上一行,一句说明")
     expectEqual(sourceHas(card, "isOn: Binding(get: { store.autoUpdateCheck }, set: { store.setAutoUpdateCheck($0) })"), true, "开关: 读写的是这一个设置")

@@ -225,6 +225,35 @@ public enum LyricPluginGuideLink {
     }
 }
 
+// MARK: - 来源图标的首字和颜色
+
+/// 来源图标(列表行、详情面板抬头、更新面板抬头)写哪个字、用哪种颜色,见 14 章决策 290。
+public enum LyricPluginMonogram {
+    /// 七种颜色(下端, 上端):蓝、靛、粉红、橙、绿、青、棕。不含紫(功能位置的花括号用它)和灰(读着像停用)。
+    public static let palette: [(tint: UInt32, top: UInt32)] = [
+        (0x0A7CF5, 0x1A8CFF), (0x5856E0, 0x6D6BEE), (0xF52A52, 0xFF4268), (0xFF9100, 0xFFA21F),
+        (0x2DB84D, 0x40C860), (0x2AAEC2, 0x3FBFD0), (0xA2845E, 0xB09470),
+    ]
+
+    /// 名字里第一个字母或数字,开头的 emoji、符号、空白跳过;拉丁字母转大写,中日韩取第一个字。
+    /// 一个都没有时是 nil,图标退回花括号。转大写会变成两个字的(ß → SS)保留原字。
+    public static func letter(_ name: String) -> String? {
+        guard let ch = name.first(where: { $0.isLetter || $0.isNumber }) else { return nil }
+        let upper = String(ch).uppercased()
+        return upper.count == 1 ? upper : String(ch)
+    }
+
+    /// 按来源 id 取色:FNV-1a 32 位哈希对色数取余,跨进程、跨版本稳定。别换成 `hashValue`,它每次启动都不一样。
+    public static func colorIndex(_ id: String) -> Int {
+        var hash: UInt32 = 0x811C_9DC5
+        for byte in id.utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 0x0100_0193
+        }
+        return Int(hash % UInt32(palette.count))
+    }
+}
+
 // MARK: - 插件目录(引擎 pluginstore.go:<数据目录>/plugins/<id>/plugin.js + meta.json)
 
 /// 装着的一个插件。meta.json 读不出来时 `meta` 是 nil(引擎那边会报 meta_missing / meta_invalid)。
