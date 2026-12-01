@@ -918,6 +918,7 @@
 "图标样式" = "Kiểu biểu tượng";
 "图标自下而上填充以表示播放进度，颜色取自「颜色」组" = "Biểu tượng được tô đầy từ dưới lên để thể hiện tiến độ phát, màu lấy từ nhóm “Màu”";
 "圆角" = "Bo góc";
+"圣诞快乐，愿你的冬天有好歌相伴" = "Giáng sinh vui vẻ, chúc bạn một mùa đông có nhạc hay bên cạnh";
 "在 %@ 上收听" = "Nghe trên %@";
 "在 %@ 上查看这首歌的歌词" = "Xem lời bài hát này trên %@";
 "在 %@ 中打开" = "Mở trong %@";
@@ -1452,6 +1453,7 @@
 "悬浮歌词宽度" = "Độ rộng Lời nổi";
 "悬浮歌词开着时才显示" = "Chỉ hiện khi lời nổi đang bật";
 "悬浮歌词未开启" = "Lời nổi đang tắt";
+"愿每一首歌都有歌词相伴" = "Chúc mỗi bài hát đều có lời đi cùng";
 "成立时间" = "Thành lập";
 "我已了解以上内容，并自行承担添加和使用此脚本的责任" = "Tôi đã hiểu nội dung trên và tự chịu trách nhiệm về việc thêm và sử dụng tập lệnh này";
 "我已完成授权，继续" = "Tôi đã cấp quyền";

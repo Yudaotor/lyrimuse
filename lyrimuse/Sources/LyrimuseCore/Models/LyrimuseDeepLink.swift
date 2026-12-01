@@ -281,6 +281,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 设置窗口当作被挡住 / 露出来,不看遮挡状态和桌面空间(`debug/settings-visibility?state=hidden|visible|auto`,
         /// `auto` = 交还给它)。不提前台就能验设置页里看得见才跑的轮询(歌词库、账号页)。nil = auto。
         case settingsVisibility(override: Bool?)
+        /// 设置窗口的圣诞彩蛋当作在 / 不在季节里,不看日期(`debug/seasonal?christmas=on|off|auto`,`auto` = 交还给日期)。
+        /// 只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 291。
+        case seasonalChristmas(override: Bool?)
+        /// 关于页当作连点图标凑够了,来一阵雪和彩带(`debug/seasonal?burst=1`)。季节外不做事。
+        case seasonalBurst
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
         case screenLock(locked: Bool)
@@ -1446,6 +1451,17 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.settingsVisibility(override: nil))
             default: return nil
             }
+        case ("debug", "/seasonal"):
+            if value("burst").flatMap(Self.parseBool) == true {
+                self = .debug(.seasonalBurst)
+                return
+            }
+            switch value("christmas")?.lowercased() {
+            case "on", "1": self = .debug(.seasonalChristmas(override: true))
+            case "off", "0": self = .debug(.seasonalChristmas(override: false))
+            case "auto": self = .debug(.seasonalChristmas(override: nil))
+            default: return nil
+            }
         case ("debug", "/touchbar-display"):
             guard let color = value("color").flatMap({ TouchBarLyricsColorMode(rawValue: $0.lowercased()) }) else { return nil }
             self = .debug(.touchBarDisplay(color: color))
@@ -2062,6 +2078,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .settingsVisibility(override):
                 components.path = "/settings-visibility"
                 components.queryItems = [URLQueryItem(name: "state", value: override.map { $0 ? "visible" : "hidden" } ?? "auto")]
+            case let .seasonalChristmas(override):
+                components.path = "/seasonal"
+                components.queryItems = [URLQueryItem(name: "christmas", value: override.map { $0 ? "on" : "off" } ?? "auto")]
+            case .seasonalBurst:
+                components.path = "/seasonal"
+                components.queryItems = [URLQueryItem(name: "burst", value: "1")]
             case let .screenLock(locked):
                 components.path = "/screen-lock"
                 components.queryItems = [URLQueryItem(name: "state", value: locked ? "locked" : "unlocked")]

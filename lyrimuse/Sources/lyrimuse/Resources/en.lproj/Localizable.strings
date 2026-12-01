@@ -976,6 +976,7 @@
 "图标样式" = "Icon Style";
 "图标自下而上填充以表示播放进度，颜色取自「颜色」组" = "The icon fills from the bottom up to show playback progress, using the colors set under Color";
 "圆角" = "Corners";
+"圣诞快乐，愿你的冬天有好歌相伴" = "Merry Christmas, may good songs keep you company this winter";
 "在 %@ 上收听" = "Listen on %@";
 "在 %@ 上查看这首歌的歌词" = "View this song’s lyrics on %@";
 "在 %@ 中打开" = "Open in %@";
@@ -1533,6 +1534,7 @@
 "悬浮歌词宽度" = "Floating Lyrics Width";
 "悬浮歌词开着时才显示" = "Shown only while floating lyrics are on";
 "悬浮歌词未开启" = "Floating Lyrics is off";
+"愿每一首歌都有歌词相伴" = "May every song come with its lyrics";
 "成立时间" = "Formed";
 "我已了解以上内容，并自行承担添加和使用此脚本的责任" = "I understand the above and accept responsibility for adding and using this script";
 "我已完成授权，继续" = "I’ve Authorized";

@@ -734,6 +734,12 @@ enum DebugDeepLinks {
         case let .settingsVisibility(override):
             NotificationCenter.default.post(name: settingsVisibilityNotification, object: override.map { NSNumber(value: $0) })
             logger.notice("debug settings visibility override=\(override.map { String($0) } ?? "auto", privacy: .public)")
+        case let .seasonalChristmas(override):
+            SeasonalEasterEggState.shared.christmasOverride = override
+            logger.notice("debug seasonal christmas override=\(override.map { String($0) } ?? "auto", privacy: .public)")
+        case .seasonalBurst:
+            SeasonalEasterEggState.shared.burstRequests.send()
+            logger.notice("debug seasonal burst")
         case let .screenLock(locked):
             WindowSurfaceState.setDebugScreenLocked(locked)
             logger.notice("debug screen-lock locked=\(locked, privacy: .public)")
@@ -930,6 +936,8 @@ enum DebugDeepLinks {
             // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
             "seratoRemote": SeratoRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
+            // 设置窗口圣诞彩蛋:调试深链强制的开关(null = 跟日期走)、按日期是不是季节、此刻开不开。
+            "seasonal": SeasonalEasterEggState.shared.debugState,
             // 装着的自定义歌词来源和选的文件夹判成「无法访问」的那几个(后台判完才发布,14 章决策 278)。
             "lyricPlugins": ["installed": LyricPluginStore.shared.installed.map(\.id),
                              "foldersGone": LyricPluginStore.shared.foldersGone.sorted()],

@@ -884,6 +884,16 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/settings-visibility?state=auto")],
                     [.debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: true)),
                      .debug(.settingsVisibility(override: nil))], "debug: 设置窗口当作挡住 / 露出来 / 交还")
+        expectEqual([link("lyrimuse://debug/seasonal?christmas=on"), link("lyrimuse://debug/seasonal?christmas=Off"),
+                     link("lyrimuse://debug/seasonal?christmas=1"), link("lyrimuse://debug/seasonal?christmas=0"),
+                     link("lyrimuse://debug/seasonal?christmas=auto"), link("lyrimuse://debug/seasonal?burst=1")],
+                    [.debug(.seasonalChristmas(override: true)), .debug(.seasonalChristmas(override: false)),
+                     .debug(.seasonalChristmas(override: true)), .debug(.seasonalChristmas(override: false)),
+                     .debug(.seasonalChristmas(override: nil)), .debug(.seasonalBurst)],
+                    "debug: 圣诞彩蛋强制开 / 关 / 交还日期,来一阵")
+        expectEqual([link("lyrimuse://debug/seasonal"), link("lyrimuse://debug/seasonal?christmas=maybe"),
+                     link("lyrimuse://debug/seasonal?burst=0")],
+                    [nil, nil, nil], "debug: 圣诞彩蛋没带、认不出的不认")
         expectEqual([link("lyrimuse://debug/engine-alive?state=absent"), link("lyrimuse://debug/engine-alive?state=Present"),
                      link("lyrimuse://debug/engine-alive?state=auto")],
                     [.debug(.engineAlive(override: false)), .debug(.engineAlive(override: true)),
@@ -1526,6 +1536,8 @@ func runDeepLinkTests() {
             .debug(.touchBarTyping(override: true)), .debug(.touchBarTyping(override: false)), .debug(.touchBarTyping(override: nil)),
             .debug(.managerVisibility(override: true)), .debug(.managerVisibility(override: false)), .debug(.managerVisibility(override: nil)),
             .debug(.settingsVisibility(override: true)), .debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: nil)),
+            .debug(.seasonalChristmas(override: true)), .debug(.seasonalChristmas(override: false)),
+            .debug(.seasonalChristmas(override: nil)), .debug(.seasonalBurst),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
             .debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),

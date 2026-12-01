@@ -918,6 +918,7 @@
 "图标样式" = "Simge Stili";
 "图标自下而上填充以表示播放进度，颜色取自「颜色」组" = "Simge, çalma ilerlemesini göstermek için alttan yukarı dolar; renkler “Renk” grubundan alınır";
 "圆角" = "Köşeler";
+"圣诞快乐，愿你的冬天有好歌相伴" = "Mutlu Noeller, bu kış iyi şarkılar hep yanınızda olsun";
 "在 %@ 上收听" = "%@ ile Dinle";
 "在 %@ 上查看这首歌的歌词" = "Bu şarkının sözlerini %@ üzerinde görüntüle";
 "在 %@ 中打开" = "%@ ile Aç";
@@ -1452,6 +1453,7 @@
 "悬浮歌词宽度" = "Yüzen Sözler Genişliği";
 "悬浮歌词开着时才显示" = "Yalnızca yüzen şarkı sözleri açıkken gösterilir";
 "悬浮歌词未开启" = "Yüzen Sözler kapalı";
+"愿每一首歌都有歌词相伴" = "Her şarkının sözleri hep yanında olsun";
 "成立时间" = "Kuruluş";
 "我已了解以上内容，并自行承担添加和使用此脚本的责任" = "Yukarıdakileri anladım; bu betiği ekleme ve kullanma sorumluluğu bana ait";
 "我已完成授权，继续" = "Yetki Verdim";
