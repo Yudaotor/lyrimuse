@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · Español · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse es una app de código abierto (GPL-3.0) para Mac con letra sincronizada palabra por palabra, para macOS 14 o posterior en Apple Silicon e Intel. Muestra la letra de Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, y de YouTube Music o Spotify Web en el navegador: como letra flotante en el escritorio, en el notch, en la barra de menús, en la Touch Bar o en la ventana de letra, con traducción y romanización (pinyin, jyutping cantonés, romaji japonés, romanización coreana). Hace scrobble en Last.fm y ListenBrainz, y puede mostrar en Discord lo que escuchas. La interfaz está en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés y turco.
+Lyrimuse es una app de código abierto (GPL-3.0) para Mac con letra sincronizada palabra por palabra, para macOS 14 o posterior en Apple Silicon e Intel. Muestra la letra de Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, y de YouTube Music o Spotify Web en el navegador: como letra flotante en el escritorio, en el notch, en la barra de menús, en la Touch Bar o en la ventana de letra, con traducción y romanización (pinyin, jyutping cantonés, romaji japonés, romanización coreana). Hace scrobble en Last.fm y ListenBrainz, y puede mostrar en Discord lo que escuchas. La interfaz está en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés, turco e hindi.
 
 Esta lista recoge cada función de Lyrimuse: qué hace, dónde está en Ajustes y si viene activada o desactivada al instalarla; al final aparecen todos los ajustes de la ventana Ajustes. Se mantiene junto con el código y se actualiza cada vez que cambian las funciones.
 
@@ -65,7 +65,7 @@ Estas funciones siguen desactivadas después de instalar. Actívalas primero en 
 | [Resúmenes de escucha diarios, semanales, mensuales y anuales](#feature-digests) | Ajustes › Avisos push › Canales |
 | [Inicio silencioso](#feature-silent-launch) | Ajustes › General › Inicio y notificaciones › Inicio silencioso |
 | [Notificar al cambiar de canción](#feature-song-notifications) | Ajustes › General › Inicio y notificaciones › Notificar al cambiar de canción |
-| [Actualizaciones automáticas y versiones beta](#feature-updates) | Ajustes › Actualización de software › Ajustes de actualización › Comprobar automáticamente |
+| [Actualizaciones beta](#feature-beta-updates) | Ajustes › Actualización de software › Ajustes de actualización › Actualizaciones beta |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ Si está activado, la letra que eliges a mano en los resultados de búsqueda que
 
 ### Gestor de letras
 
-Explora, edita, elimina o vuelve a buscar la letra de cualquier canción, elimina varias a la vez y borra de una vez las entradas vacías que dejan los anuncios y pódcasts. Ajusta el desfase de una sola canción si sus tiempos no cuadran. Reintenta de una vez todas las canciones sin letra o vuelve a buscar coincidencias para toda la biblioteca de letras con las reglas actuales (con pausa ajustable entre canciones); la letra editada a mano no se toca.
+Explora, edita, elimina o vuelve a buscar la letra de cualquier canción, elimina varias a la vez y borra de una vez las entradas vacías que dejan los anuncios y pódcasts. Ajusta el desfase de una sola canción si sus tiempos no cuadran. Reintenta de una vez todas las canciones sin letra o vuelve a buscar coincidencias para toda la biblioteca de letras con las reglas actuales (con pausa ajustable entre canciones); la letra editada a mano no se toca. Consulta la decisión de selección de cada canción, con los candidatos y la puntuación de cada fuente. Guardar cambios, volver a buscar automáticamente, adoptar un resultado de búsqueda y cambios similares se pueden deshacer. «Poco fiable» en la barra lateral reúne las coincidencias automáticas con la puntuación más baja para revisarlas una a una.
 
 - Ajustes: Letra › Biblioteca de letras › Biblioteca de letras
 - Ajustes: Letra › Biblioteca de letras › Buscar letras que faltan
@@ -306,7 +306,7 @@ Letra sobre todas las ventanas, siempre visible, iluminada palabra por palabra. 
 
 ### Letra del notch
 
-Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y botones rápidos como favorito o buscar letra. Durante los anuncios muestra el tiempo restante. El ancho de cada lado también se puede ajustar por separado. Cuatro preajustes incluidos (Predeterminado, Mínimo, Al ras y Completo) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.
+Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y acciones rápidas que eliges entre más de 30 botones. Durante los anuncios muestra el tiempo restante. Cuatro preajustes incluidos (Predeterminado, Mínimo, Al ras y Completo) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.
 
 - Desactivada por omisión
 - Ajustes: Mostrar letra › Notch › Letra en el notch
@@ -359,7 +359,7 @@ Mientras el cursor está en un campo de texto, la letra de la Touch Bar puede co
 
 ### Ventana de letra
 
-Letra a página completa inspirada en la vista de letras de Apple Music: la ilustración difuminada de fondo y toda la canción desplazándose hasta la línea actual; los duetos se separan por cantante, los coros van en su propia línea y las notas sostenidas se agrandan y brillan. El fondo puede seguir la ilustración o ser un color sólido, un degradado o vidrio esmerilado, y se pueden ajustar el grosor y el tamaño del texto, el color de lo cantado, la alineación, el interlineado y la atenuación y el desenfoque de las demás líneas. La romanización y la traducción pueden tener cada una su propia fuente, grosor y color. Ábrela desde el icono de la barra de menús o con un atajo.
+Letra a página completa inspirada en la vista de letras de Apple Music: la ilustración difuminada de fondo y toda la canción desplazándose hasta la línea actual; los duetos se separan por cantante, los coros van en su propia línea y las notas sostenidas se agrandan y brillan. El fondo puede seguir la ilustración o ser un color sólido, un degradado o vidrio esmerilado, y se pueden ajustar el grosor y el tamaño del texto, el color de lo cantado, la alineación, el interlineado y la atenuación y el desenfoque de las demás líneas. La romanización y la traducción pueden tener cada una su propia fuente, grosor y color. Ábrela desde el icono de la barra de menús o con un atajo. La columna derecha puede pasar a Historial de reproducción: tus reproducciones recientes de Last.fm si está conectado, o los scrobbles pendientes si no. La ventana puede quedarse siempre delante o ir a pantalla completa, y los reproductores compatibles tienen un control de volumen arriba a la derecha. Con Apple Music, el menú ⋯ también ofrece Añadir a la biblioteca y Sugerir menos.
 
 - Ajustes: Mostrar letra › Ventana de letra › Ventana de letra
 - Ajustes: Mostrar letra › Ventana de letra › Fondo › Fondo
@@ -371,6 +371,12 @@ Letra a página completa inspirada en la vista de letras de Apple Music: la ilus
 - Ajustes: Mostrar letra › Ventana de letra › Profundidad › Atenuar sin cantar
 - Ajustes: Mostrar letra › Ventana de letra › Profundidad › Atenuar cantado
 - Ajustes: Mostrar letra › Ventana de letra › Profundidad › Desenfoque
+
+<a id="feature-lyric-share"></a>
+
+### Tarjetas para compartir letra
+
+Ábrela desde ⋯ › Compartir letra… en la ventana de letra o desde una acción rápida del notch, marca las líneas que quieras y obtén una imagen de 1080 píxeles de ancho, con la traducción, la romanización y el logotipo de Lyrimuse si quieres. Cópiala, guárdala como PNG o envíala con el menú Compartir del sistema.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ Cuando una canción llega a su reproducción número 100, 1000 o 10 000, o tu t
 
 ### Gestos del trackpad en el notch
 
-Con el puntero sobre el notch, desliza dos dedos a izquierda o derecha para cambiar de canción, o arriba y abajo para ajustar el volumen del sistema.
+Con el puntero sobre el notch, desliza dos dedos a izquierda o derecha para cambiar de canción, o arriba y abajo para ajustar el volumen del sistema. Al pulsar las teclas de volumen, el notch también muestra un aviso de volumen, que se puede desactivar por separado.
 
 - Activada por omisión
 - Ajustes: Mostrar letra › Notch › Comportamiento › Gestos del trackpad
@@ -703,11 +709,12 @@ Los reproductores que no están en la lista se pueden elegir en «Aplicaciones»
 
 ### Permisos solo cuando hacen falta
 
-Apple Music, Spotify, Kaset, VOX, Swinsian y Audirvana necesitan el permiso de «Automatización» para leer el estado de reproducción; QQ Music, Kuwo, NetEase Cloud Music y Kugou necesitan «Acceso total al disco» para usar su letra local y su cola, y Soda Music, VOX y Cog lo necesitan para leer su cola; Kuwo también lo usa para sus favoritos y sus ilustraciones locales. La calibración del progreso de Amazon Music, Pine Player, Cog y IINA, la lista de Pine Player, los botones de aleatorio, repetición y favorito de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog y IINA, el volumen de foobar2000 y de Cog y, cuando otra app ocupa «Reproduciendo», los botones de reproducción de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music y IINA requieren el permiso de «Accesibilidad». Los reproductores web necesitan el permiso de «Automatización» para el navegador y activar en él «Permitir JavaScript de Apple Events». Los demás reproductores no necesitan permisos. Ajustes indica el estado actual de cada uno.
+Apple Music, Spotify, Kaset, VOX, Swinsian y Audirvana necesitan el permiso de «Automatización» para leer el estado de reproducción; QQ Music, Kuwo, NetEase Cloud Music y Kugou necesitan «Acceso total al disco» para usar su letra local y su cola, y Soda Music, VOX y Cog lo necesitan para leer su cola; Kuwo también lo usa para sus favoritos y sus ilustraciones locales. La calibración del progreso de Amazon Music, Pine Player, Cog y IINA, la lista de Pine Player, los botones de aleatorio, repetición y favorito de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog y IINA, el volumen de foobar2000 y de Cog y, cuando otra app ocupa «Reproduciendo», los botones de reproducción de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music y IINA requieren el permiso de «Accesibilidad». Los reproductores web necesitan el permiso de «Automatización» para el navegador y activar en él «Permitir JavaScript de Apple Events». Serato DJ necesita acceso a la «Red local» la primera vez. Si activas el servidor API de Pear Desktop y haces clic en «Permitir» en Pear Desktop, Lyrimuse distingue videoclips y pódcasts y prepara la letra de las siguientes canciones. Los demás reproductores no necesitan permisos. Ajustes indica el estado actual de cada uno.
 
 - Ajustes: Reproductor › Permisos y servicios › Permiso de automatización
 - Ajustes: Reproductor › Permisos y servicios › Acceso total al disco
 - Ajustes: Reproductor › Permisos y servicios › Accesibilidad
+- Ajustes: Reproductor › Permisos y servicios › API de Pear Desktop
 
 <a id="feature-controls"></a>
 
@@ -838,7 +845,7 @@ La primera vez que abres Lyrimuse, te guía paso a paso para elegir reproductore
 
 <a id="feature-language"></a>
 
-### Interfaz en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés y turco
+### Interfaz en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés, turco e hindi
 
 Por defecto sigue al sistema, y usa el inglés si el idioma del sistema no está entre ellos; el cambio se aplica al instante, sin reiniciar.
 
@@ -867,7 +874,7 @@ Puedes asignar atajos para mostrar u ocultar cada tipo de letra (o toda a la vez
 
 ### Enlaces profundos (lyrimuse://)
 
-Los enlaces lyrimuse:// abren cualquier página de Ajustes, la ventana de letra y el Gestor de letras, y ejecutan todas las acciones que admiten atajos (controles de reproducción, favorito, ocultar toda la letra, etc.) desde Atajos, Raycast, Alfred y herramientas similares. Si se abren con x-callback-url desde Atajos, también pueden devolver como parámetros el título, el artista, el álbum y la línea actual. La tarjeta «Enlaces profundos» de la página «Atajos de teclado» lista todos los enlaces, listos para copiar.
+Los enlaces lyrimuse:// abren cualquier página de Ajustes, la ventana de letra y el Gestor de letras, y ejecutan todas las acciones que admiten atajos (controles de reproducción, favorito, ocultar toda la letra, etc.) desde Atajos, Raycast, Alfred y herramientas similares. También abren la tarjeta para compartir letra o las novedades de esta versión, o copian la línea actual, con su traducción si quieres. Si se abren con x-callback-url desde Atajos, también pueden devolver como parámetros el título, el artista, el álbum y la línea actual. La tarjeta «Enlaces profundos» de la página «Atajos de teclado» lista todos los enlaces, listos para copiar.
 
 - Ajustes: Atajos de teclado › Enlaces profundos
 
@@ -947,13 +954,21 @@ Exporta todos los ajustes a un solo archivo, guardado por defecto en iCloud Driv
 
 <a id="feature-updates"></a>
 
-### Actualizaciones automáticas y versiones beta
+### Actualizaciones automáticas
 
-Busca nuevas versiones automáticamente; en la página «Actualización de software» puedes leer las notas e instalarlas. Para probar antes las novedades, activa «Actualizaciones beta».
+Busca versiones nuevas a diario, las descarga en segundo plano y las instala y reinicia cuando la reproducción lleva un rato detenida y la pantalla está bloqueada, el salvapantallas está activo, el Mac acaba de reactivarse o no lo estás usando. En la página «Actualización de software» puedes leer las notas e instalar al momento. Tras una actualización mayor o menor, el panel de la barra de menús muestra un aviso la primera vez que lo abres; haz clic para ver las novedades.
 
-- Desactivada por omisión
+- Activada por omisión
 - Ajustes: Actualización de software › Ajustes de actualización › Comprobar automáticamente
 - Ajustes: Actualización de software › Ajustes de actualización › Descargar e instalar automáticamente
+
+<a id="feature-beta-updates"></a>
+
+### Actualizaciones beta
+
+Recibe antes las versiones preliminares para probar las novedades primero.
+
+- Desactivada por omisión
 - Ajustes: Actualización de software › Ajustes de actualización › Actualizaciones beta
 
 <a id="feature-diagnostics"></a>

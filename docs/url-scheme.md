@@ -22,6 +22,7 @@ The common ones can be copied from **Deep Links** at the bottom of Settings › 
 | `lyrimuse://lyrics-window/search` | Opens the lyrics window and the Search Lyrics window (the same one as `lyrics-search`) |
 | `lyrimuse://lyrics-manager` | Opens the Lyrics Manager |
 | `lyrimuse://lyrics-search` | Opens the Search Lyrics window for the current song |
+| `lyrimuse://lyrics-share` | Opens the Share Lyrics window for the current song |
 | `lyrimuse://menubar-panel` | Opens or closes the menu bar panel |
 | `lyrimuse://menubar-panel?quick=overlay` | Opens the menu bar panel on one tile's quick settings (only opens, never closes). `quick` is one of `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | Pops up the menu bar icon's menu |

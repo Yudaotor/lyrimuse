@@ -22,6 +22,7 @@ Sık kullanılanları Ayarlar › Klavye Kestirmeleri sayfasının altındaki **
 | `lyrimuse://lyrics-window/search` | Şarkı sözü penceresini ve “Şarkı Sözü Ara” penceresini açar (`lyrics-search` ile açılanla aynı pencere) |
 | `lyrimuse://lyrics-manager` | Şarkı Sözü Yöneticisi’ni açar |
 | `lyrimuse://lyrics-search` | Çalan parça için “Şarkı Sözü Ara” penceresini açar |
+| `lyrimuse://lyrics-share` | Çalan parça için “Şarkı Sözlerini Paylaş” penceresini açar |
 | `lyrimuse://menubar-panel` | Menü çubuğu panelini açar veya kapatır |
 | `lyrimuse://menubar-panel?quick=overlay` | Menü çubuğu panelini bir kutucuğun hızlı ayarlarıyla açar (yalnızca açar, hiçbir zaman kapatmaz). `quick` şunlardan biridir: `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | Menü çubuğu simgesinin menüsünü açar |

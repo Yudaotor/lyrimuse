@@ -22,6 +22,7 @@
 | `lyrimuse://lyrics-window/search` | बोल विंडो और “गीत के बोल खोजें” विंडो खोलता है (वही विंडो जो `lyrics-search` से खुलती है) |
 | `lyrimuse://lyrics-manager` | बोल मैनेजर खोलता है |
 | `lyrimuse://lyrics-search` | मौजूदा गीत के लिए “गीत के बोल खोजें” विंडो खोलता है |
+| `lyrimuse://lyrics-share` | मौजूदा गीत के लिए “बोल शेयर करें” विंडो खोलता है |
 | `lyrimuse://menubar-panel` | मेन्यू बार पैनल खोलता या बंद करता है |
 | `lyrimuse://menubar-panel?quick=overlay` | मेन्यू बार पैनल को किसी एक टाइल की क्विक सेटिंग पर खोलता है (सिर्फ़ खोलता है, कभी बंद नहीं करता)। `quick` इनमें से एक होता है : `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | मेन्यू बार आइकन का मेन्यू खोलता है |

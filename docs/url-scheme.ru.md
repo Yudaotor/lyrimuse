@@ -22,6 +22,7 @@
 | `lyrimuse://lyrics-window/search` | Открывает окно текста и окно «Найти текст» (то же, что и `lyrics-search`) |
 | `lyrimuse://lyrics-manager` | Открывает менеджер текстов |
 | `lyrimuse://lyrics-search` | Открывает окно «Найти текст» для текущей песни |
+| `lyrimuse://lyrics-share` | Открывает окно «Поделиться текстом» для текущей песни |
 | `lyrimuse://menubar-panel` | Открывает или закрывает панель в строке меню |
 | `lyrimuse://menubar-panel?quick=overlay` | Открывает панель в строке меню на быстрых настройках одной из плиток (только открывает, никогда не закрывает). `quick` — одно из значений `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | Открывает меню значка в строке меню |

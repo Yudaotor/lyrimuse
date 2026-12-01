@@ -22,6 +22,7 @@ Quelli più comuni si possono copiare da **Deep link**, in fondo a Impostazioni 
 | `lyrimuse://lyrics-window/search` | Apre la Finestra testo e la finestra “Cerca testi” (la stessa di `lyrics-search`) |
 | `lyrimuse://lyrics-manager` | Apre Gestione testi |
 | `lyrimuse://lyrics-search` | Apre la finestra “Cerca testi” per il brano attuale |
+| `lyrimuse://lyrics-share` | Apre la finestra “Condividi testo” per il brano attuale |
 | `lyrimuse://menubar-panel` | Apre o chiude il pannello della barra dei menu |
 | `lyrimuse://menubar-panel?quick=overlay` | Apre il pannello della barra dei menu sulle impostazioni rapide di un riquadro (lo apre soltanto, non lo chiude mai). `quick` è uno tra `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | Apre il menu dell’icona nella barra dei menu |

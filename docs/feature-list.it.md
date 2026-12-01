@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · Italiano · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse è un’app per Mac open source (GPL-3.0) per testi sincronizzati parola per parola, per macOS 14 o versioni successive su Apple Silicon e Intel. Mostra il testo di Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA e di YouTube Music o Spotify Web in riproduzione in un browser: fluttuante sulla scrivania, accanto al notch, nella barra dei menu, sulla Touch Bar o in una finestra testo completa, con traduzioni e pronuncia (pinyin, jyutping cantonese, romaji giapponese, romanizzazione del coreano). Fa lo scrobble su Last.fm e ListenBrainz e può mostrare su Discord cosa stai ascoltando. L’interfaccia è disponibile in inglese, cinese semplificato, cinese tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese e turco.
+Lyrimuse è un’app per Mac open source (GPL-3.0) per testi sincronizzati parola per parola, per macOS 14 o versioni successive su Apple Silicon e Intel. Mostra il testo di Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA e di YouTube Music o Spotify Web in riproduzione in un browser: fluttuante sulla scrivania, accanto al notch, nella barra dei menu, sulla Touch Bar o in una finestra testo completa, con traduzioni e pronuncia (pinyin, jyutping cantonese, romaji giapponese, romanizzazione del coreano). Fa lo scrobble su Last.fm e ListenBrainz e può mostrare su Discord cosa stai ascoltando. L’interfaccia è disponibile in inglese, cinese semplificato, cinese tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese, turco e hindi.
 
 Questo elenco riporta ogni funzione di Lyrimuse: cosa fa, dove si trova nelle impostazioni e se è attiva o no dopo l’installazione; in fondo ci sono tutte le impostazioni della finestra Impostazioni. Viene mantenuto insieme al codice e aggiornato a ogni modifica.
 
@@ -65,7 +65,7 @@ Queste funzioni restano disattivate dopo l’installazione. Attivale prima nelle
 | [Riepiloghi di ascolto giornalieri, settimanali, mensili e annuali](#feature-digests) | Impostazioni › Avvisi push › Canali |
 | [Avvio silenzioso](#feature-silent-launch) | Impostazioni › Generali › Avvio e notifiche › Avvio silenzioso |
 | [Notifica al cambio brano](#feature-song-notifications) | Impostazioni › Generali › Avvio e notifiche › Notifica al cambio brano |
-| [Aggiornamenti automatici e beta](#feature-updates) | Impostazioni › Aggiornamento software › Impostazioni aggiornamenti › Verifica automaticamente |
+| [Aggiornamenti beta](#feature-beta-updates) | Impostazioni › Aggiornamento software › Impostazioni aggiornamenti › Aggiornamenti beta |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ Se attiva, i testi che scegli a mano dai risultati di ricerca vengono bloccati, 
 
 ### Gestione testi
 
-Sfoglia, modifica, elimina o cerca di nuovo il testo di qualsiasi brano, elimina in blocco e ripulisci le voci vuote lasciate da pubblicità e podcast. Assegna a un singolo brano un offset tutto suo. Riprova in un colpo solo tutti i brani ancora senza testo, o riassocia l’intera libreria con le regole attuali, con una pausa regolabile tra un brano e l’altro; tutto ciò che hai modificato a mano resta com’è.
+Sfoglia, modifica, elimina o cerca di nuovo il testo di qualsiasi brano, elimina in blocco e ripulisci le voci vuote lasciate da pubblicità e podcast. Assegna a un singolo brano un offset tutto suo. Riprova in un colpo solo tutti i brani ancora senza testo, o riassocia l’intera libreria con le regole attuali, con una pausa regolabile tra un brano e l’altro; tutto ciò che hai modificato a mano resta com’è. Consulta la decisione di selezione di ogni brano, con i candidati e i punteggi di ciascuna fonte. Salvare le modifiche, riassociare automaticamente, adottare un risultato di ricerca e modifiche simili si possono annullare. “Poco affidabili” nella barra laterale raccoglie gli abbinamenti automatici con il punteggio più basso, da controllare uno a uno.
 
 - Impostazioni: Testo › Libreria testi › Libreria testi
 - Impostazioni: Testo › Libreria testi › Associa testi mancanti
@@ -306,7 +306,7 @@ Testo che fluttua sopra tutte le finestre, sempre in primo piano, e si illumina 
 
 ### Testo nel notch
 
-Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce l’hanno anche i Mac senza notch e gli schermi esterni. Ogni lato può mostrare titolo, artista, album, illustrazione, controlli di riproduzione, o tempo trascorso o rimanente, accanto a un’onda audio animata. La riga corrente può stare anche tra i due lati, con la capsula alta quanto la barra dei menu; sugli schermi con notch la riga prosegue da sinistra a destra del notch. Ogni lato può anche mostrare la riga corrente o la successiva, anche sugli schermi con notch. Con il testo su entrambi i lati, le righe si alternano tra sinistra e destra e quella cantata si illumina. Passaci sopra con il puntatore per espanderla e avere i controlli, una barra di avanzamento su cui spostarti, il timing del testo e pulsanti rapidi come Preferito e Cerca testo. Durante la pubblicità mostra il conto alla rovescia del tempo rimanente. Anche la larghezza di ciascun lato si può impostare separatamente. Quattro preset inclusi (Default, Minimale, A filo e Completo) cambiano tutto l’aspetto con un clic, e puoi salvare le tue impostazioni come preset.
+Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce l’hanno anche i Mac senza notch e gli schermi esterni. Ogni lato può mostrare titolo, artista, album, illustrazione, controlli di riproduzione, o tempo trascorso o rimanente, accanto a un’onda audio animata. La riga corrente può stare anche tra i due lati, con la capsula alta quanto la barra dei menu; sugli schermi con notch la riga prosegue da sinistra a destra del notch. Ogni lato può anche mostrare la riga corrente o la successiva, anche sugli schermi con notch. Con il testo su entrambi i lati, le righe si alternano tra sinistra e destra e quella cantata si illumina. Passaci sopra con il puntatore per espanderla e avere i controlli, una barra di avanzamento su cui spostarti, il timing del testo e azioni rapide da scegliere tra più di 30 pulsanti. Durante la pubblicità mostra il conto alla rovescia del tempo rimanente. Quattro preset inclusi (Default, Minimale, A filo e Completo) cambiano tutto l’aspetto con un clic, e puoi salvare le tue impostazioni come preset.
 
 - Disattivata di default
 - Impostazioni: Visualizzazione testo › Notch › Testo nel notch
@@ -359,7 +359,7 @@ Mentre il cursore è in un campo di testo, il testo sulla Touch Bar può comprim
 
 ### Finestra testo
 
-Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione sfocata sullo sfondo, l’intero brano che scorre fino alla riga attuale, duetti divisi per cantante, cori su una riga a parte, note tenute che si gonfiano e brillano. Lo sfondo può seguire l’illustrazione o essere uniforme, a gradiente o smerigliato, e puoi cambiare spessore e dimensione del testo, colore cantato, allineamento, interlinea e l’attenuazione e la sfocatura delle altre righe. Pronuncia e traduzione possono avere ciascuna font, spessore e colore propri. Aprila dall’icona nella barra dei menu o con una scorciatoia.
+Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione sfocata sullo sfondo, l’intero brano che scorre fino alla riga attuale, duetti divisi per cantante, cori su una riga a parte, note tenute che si gonfiano e brillano. Lo sfondo può seguire l’illustrazione o essere uniforme, a gradiente o smerigliato, e puoi cambiare spessore e dimensione del testo, colore cantato, allineamento, interlinea e l’attenuazione e la sfocatura delle altre righe. Pronuncia e traduzione possono avere ciascuna font, spessore e colore propri. Aprila dall’icona nella barra dei menu o con una scorciatoia. La colonna destra può passare a Cronologia ascolti: gli ascolti recenti su Last.fm se è collegato, altrimenti gli scrobble in sospeso. La finestra può restare in primo piano o andare a tutto schermo, e i player supportati hanno il controllo del volume in alto a destra. Con Apple Music il menu ⋯ offre anche Aggiungi alla libreria e Meno suggerimenti.
 
 - Impostazioni: Visualizzazione testo › Finestra testo › Finestra testo
 - Impostazioni: Visualizzazione testo › Finestra testo › Sfondo › Sfondo
@@ -371,6 +371,12 @@ Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione
 - Impostazioni: Visualizzazione testo › Finestra testo › Profondità › Attenua non cantato
 - Impostazioni: Visualizzazione testo › Finestra testo › Profondità › Attenua cantato
 - Impostazioni: Visualizzazione testo › Finestra testo › Profondità › Sfocatura
+
+<a id="feature-lyric-share"></a>
+
+### Schede per condividere il testo
+
+Aprila da ⋯ › Condividi testo… nella finestra testo o da un’azione rapida del notch, seleziona le righe che vuoi e ottieni un’immagine larga 1080 pixel, con traduzione, pronuncia e logo Lyrimuse se vuoi. Copia l’immagine, salvala come PNG o inviala con il menu Condividi del sistema.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ Quando un brano raggiunge il 100°, il 1.000° o il 10.000° ascolto, o il tuo t
 
 ### Gesti trackpad sul notch
 
-Con il puntatore sul notch, scorri a sinistra o a destra con due dita per cambiare brano, o in alto e in basso per regolare il volume di sistema.
+Con il puntatore sul notch, scorri a sinistra o a destra con due dita per cambiare brano, o in alto e in basso per regolare il volume di sistema. Anche i tasti del volume mostrano un avviso del volume sul notch, disattivabile a parte.
 
 - Attiva di default
 - Impostazioni: Visualizzazione testo › Notch › Comportamento › Gesti trackpad
@@ -703,11 +709,12 @@ I player che non sono in elenco si possono aggiungere ai tuoi player affidabili 
 
 ### Permessi, solo dove servono
 
-Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana richiedono il permesso “Automazione” per leggere cosa è in riproduzione. QQ Music, Kuwo, NetEase Cloud Music e Kugou richiedono “Accesso completo al disco” per i testi salvati e le code, Soda Music, VOX e Cog per le code; Kuwo lo usa anche per i preferiti e le illustrazioni locali. La calibrazione dell’avanzamento per Amazon Music, Pine Player, Cog e IINA, la playlist di Pine Player, i pulsanti Casuale, Ripeti e Preferito di QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog e IINA, il volume di foobar2000 e di Cog e i pulsanti di riproduzione di QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music e IINA quando un’altra app occupa “In riproduzione” richiedono “Accessibilità”. I player web richiedono “Automazione” per il browser e la sua opzione “Consenti JavaScript da Apple Events”. Gli altri player non richiedono nulla. In Impostazioni vedi lo stato attuale di ciascuno.
+Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana richiedono il permesso “Automazione” per leggere cosa è in riproduzione. QQ Music, Kuwo, NetEase Cloud Music e Kugou richiedono “Accesso completo al disco” per i testi salvati e le code, Soda Music, VOX e Cog per le code; Kuwo lo usa anche per i preferiti e le illustrazioni locali. La calibrazione dell’avanzamento per Amazon Music, Pine Player, Cog e IINA, la playlist di Pine Player, i pulsanti Casuale, Ripeti e Preferito di QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog e IINA, il volume di foobar2000 e di Cog e i pulsanti di riproduzione di QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music e IINA quando un’altra app occupa “In riproduzione” richiedono “Accessibilità”. I player web richiedono “Automazione” per il browser e la sua opzione “Consenti JavaScript da Apple Events”. Serato DJ richiede l’accesso alla “Rete locale” la prima volta. Dopo aver attivato il server API di Pear Desktop e fatto clic su “Consenti” in Pear Desktop, Lyrimuse riconosce video musicali e podcast e prepara i testi dei brani successivi. Gli altri player non richiedono nulla. In Impostazioni vedi lo stato attuale di ciascuno.
 
 - Impostazioni: Player › Permessi e servizi › Permesso Automazione
 - Impostazioni: Player › Permessi e servizi › Accesso completo al disco
 - Impostazioni: Player › Permessi e servizi › Accessibilità
+- Impostazioni: Player › Permessi e servizi › API di Pear Desktop
 
 <a id="feature-controls"></a>
 
@@ -838,7 +845,7 @@ La prima volta che apri Lyrimuse, ti guida nella scelta dei player, nell’abbin
 
 <a id="feature-language"></a>
 
-### Inglese, cinese semplificato e tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese e turco
+### Inglese, cinese semplificato e tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese, turco e hindi
 
 Per impostazione predefinita segue la lingua di sistema, e usa l’inglese quando la lingua di sistema non è tra queste; il cambio ha effetto subito, senza riavviare.
 
@@ -867,7 +874,7 @@ Mostrare o nascondere ogni tipo di testo (o tutti insieme, per riunioni e condiv
 
 ### Deep link (lyrimuse://)
 
-I link lyrimuse:// aprono qualsiasi pagina delle impostazioni, la finestra testo o Gestione testi, ed eseguono ogni azione che può avere una scorciatoia, come riproduzione, Preferito o nascondere tutti i testi, da Comandi Rapidi, Raycast, Alfred e strumenti simili. Aperto con x-callback-url da Comandi Rapidi, un link può anche restituire titolo, artista, album e riga attuale. La scheda “Deep link” nella pagina “Scorciatoie da tastiera” elenca tutti i link, pronti da copiare.
+I link lyrimuse:// aprono qualsiasi pagina delle impostazioni, la finestra testo o Gestione testi, ed eseguono ogni azione che può avere una scorciatoia, come riproduzione, Preferito o nascondere tutti i testi, da Comandi Rapidi, Raycast, Alfred e strumenti simili. Aprono anche la scheda per condividere il testo o le novità di questa versione, oppure copiano la riga attuale, anche con la traduzione. Aperto con x-callback-url da Comandi Rapidi, un link può anche restituire titolo, artista, album e riga attuale. La scheda “Deep link” nella pagina “Scorciatoie da tastiera” elenca tutti i link, pronti da copiare.
 
 - Impostazioni: Scorciatoie da tastiera › Deep link
 
@@ -947,13 +954,21 @@ Esporta tutte le impostazioni in un unico file, salvato su iCloud Drive per impo
 
 <a id="feature-updates"></a>
 
-### Aggiornamenti automatici e beta
+### Aggiornamenti automatici
 
-Cerca da solo le nuove versioni; leggi le note e installa dalla pagina “Aggiornamento software”. Attiva “Aggiornamenti beta” per provare le novità in anticipo.
+Cerca nuove versioni ogni giorno, le scarica in background e le installa riavviando l’app quando la riproduzione è ferma da un po’ e lo schermo è bloccato, il salvaschermo è attivo, il Mac si è appena riattivato o non lo stai usando. Dalla pagina “Aggiornamento software” puoi leggere le note e installare subito. Dopo un aggiornamento principale o secondario, il pannello della barra dei menu mostra un avviso alla prima apertura; fai clic per vedere le novità.
 
-- Disattivata di default
+- Attiva di default
 - Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Verifica automaticamente
 - Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Scarica e installa automaticamente
+
+<a id="feature-beta-updates"></a>
+
+### Aggiornamenti beta
+
+Ricevi in anticipo le versioni preliminari per provare le novità prima degli altri.
+
+- Disattivata di default
 - Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Aggiornamenti beta
 
 <a id="feature-diagnostics"></a>

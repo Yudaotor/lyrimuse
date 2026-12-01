@@ -1,20 +1,20 @@
 {
   "about": {
     "en": "Lyrimuse is an open-source (GPL-3.0) Mac app for word-by-word synced lyrics, for macOS 14 or later on Apple Silicon and Intel. It shows lyrics for Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, and YouTube Music or Spotify Web playing in a browser: floating on the desktop, beside the notch, in the menu bar, on the Touch Bar or in a full lyrics window, with translations and romanization (pinyin, Cantonese Jyutping, Japanese romaji, Korean romanization). It scrobbles to Last.fm and ListenBrainz and can show what you play on Discord. The interface is in English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Italian, Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Thai, Turkish and Hindi.",
-    "zh-Hans": "Lyrimuse 是一款开源（GPL-3.0）的 macOS 逐字歌词 App，支持 macOS 14 及以上版本，兼容 Apple Silicon 和 Intel 芯片。它为 Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、汽水音乐、KKBOX、Amazon Music、洛雪音乐、Kaset、Pear Desktop、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA，以及浏览器中的 YouTube Music 和 Spotify 网页版显示逐字同步的歌词：可显示在桌面悬浮歌词、灵动岛、菜单栏、触控栏和歌词窗口中，并提供译文和读音标注（拼音、粤拼、日语罗马音、韩语罗马字），还可将收听记录打卡到 Last.fm 和 ListenBrainz，并在 Discord 上显示正在收听的歌曲。界面支持简体中文、繁体中文、英文、日文、韩文、西班牙文、法文、德文、意大利文、巴西葡萄牙文、越南文、俄文、乌克兰文、泰文和土耳其文。",
-    "zh-Hant": "Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 14 及以上版本，相容 Apple Silicon 和 Intel 晶片。它為 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂、KKBOX、Amazon Music、洛雪音樂、Kaset、Pear Desktop、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA，以及瀏覽器中的 YouTube Music 和 Spotify 網頁版顯示逐字同步的歌詞：可顯示在桌面浮動歌詞、動態島、選單列、觸控列和歌詞視窗中，並提供譯文和讀音標註（拼音、粵拼、日文羅馬拼音、韓文羅馬字），還可將聆聽記錄打卡到 Last.fm 和 ListenBrainz，並在 Discord 上顯示正在聆聽的歌曲。介面支援簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文和土耳其文。",
-    "ja": "Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、LX Music、Kaset、Pear Desktop、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語に対応しています。",
-    "ko": "Lyrimuse는 macOS 14 이상을 지원하고 Apple Silicon과 Intel 칩 모두와 호환되는 오픈 소스(GPL-3.0) macOS 단어별 가사 앱입니다. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, 그리고 브라우저에서 재생하는 YouTube Music과 Spotify 웹 플레이어의 가사를 단어 단위로 동기화해 표시합니다. 데스크탑 플로팅 가사, 노치, 메뉴 막대, Touch Bar, 가사 윈도우에 표시할 수 있고, 번역과 로마자 표기(병음, 광둥어 Jyutping, 일본어 로마자, 한국어 로마자)를 제공하며, 재생 기록을 Last.fm과 ListenBrainz에 스크로블하고 Discord에 지금 듣고 있는 노래를 표시할 수도 있습니다. 인터페이스는 중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어를 지원합니다.",
-    "es": "Lyrimuse es una app de código abierto (GPL-3.0) para Mac con letra sincronizada palabra por palabra, para macOS 14 o posterior en Apple Silicon e Intel. Muestra la letra de Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, y de YouTube Music o Spotify Web en el navegador: como letra flotante en el escritorio, en el notch, en la barra de menús, en la Touch Bar o en la ventana de letra, con traducción y romanización (pinyin, jyutping cantonés, romaji japonés, romanización coreana). Hace scrobble en Last.fm y ListenBrainz, y puede mostrar en Discord lo que escuchas. La interfaz está en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés y turco.",
-    "fr": "Lyrimuse est une app Mac open source (GPL-3.0) de paroles synchronisées mot à mot, pour macOS 14 ou ultérieur sur Apple Silicon et Intel. Elle affiche les paroles d’Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, ainsi que de YouTube Music ou Spotify Web dans un navigateur : en flottant sur le bureau, près de l’encoche, dans la barre des menus, sur la Touch Bar ou dans une fenêtre des paroles complète, avec traductions et romanisation (pinyin, jyutping cantonais, romaji japonais, romanisation du coréen). Elle scrobble vers Last.fm et ListenBrainz et peut afficher sur Discord ce que vous écoutez. L’interface est disponible en anglais, chinois simplifié, chinois traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï et turc.",
-    "de": "Lyrimuse ist eine Open-Source-App (GPL-3.0) für wortgenau synchronisierte Liedtexte auf dem Mac, für macOS 14 oder neuer auf Apple Silicon und Intel. Sie zeigt Liedtexte für Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA sowie YouTube Music oder Spotify Web im Browser: schwebend auf dem Schreibtisch, neben der Notch, in der Menüleiste, auf der Touch Bar oder in einem eigenen Liedtextfenster, mit Übersetzungen und Umschrift (Pinyin, kantonesisches Jyutping, japanisches Romaji, koreanische Umschrift). Sie scrobbelt zu Last.fm und ListenBrainz und kann auf Discord zeigen, was du hörst. Die Oberfläche gibt es auf Englisch, vereinfachtem Chinesisch, traditionellem Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch und Türkisch.",
-    "it": "Lyrimuse è un’app per Mac open source (GPL-3.0) per testi sincronizzati parola per parola, per macOS 14 o versioni successive su Apple Silicon e Intel. Mostra il testo di Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA e di YouTube Music o Spotify Web in riproduzione in un browser: fluttuante sulla scrivania, accanto al notch, nella barra dei menu, sulla Touch Bar o in una finestra testo completa, con traduzioni e pronuncia (pinyin, jyutping cantonese, romaji giapponese, romanizzazione del coreano). Fa lo scrobble su Last.fm e ListenBrainz e può mostrare su Discord cosa stai ascoltando. L’interfaccia è disponibile in inglese, cinese semplificato, cinese tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese e turco.",
-    "pt-BR": "O Lyrimuse é um app para Mac de código aberto (GPL-3.0) de letras sincronizadas palavra por palavra, para macOS 14 ou posterior em Apple Silicon e Intel. Ele mostra a letra do Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA e do YouTube Music ou Spotify Web tocando em um navegador: flutuando sobre a mesa, ao lado do notch, na barra de menus, na Touch Bar ou em uma janela da letra completa, com tradução e pronúncia (pinyin, jyutping do cantonês, romaji do japonês, romanização do coreano). Faz scrobble no Last.fm e no ListenBrainz e pode mostrar no Discord o que você está ouvindo. A interface está disponível em inglês, chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, italiano, português do Brasil, vietnamita, russo, ucraniano, tailandês e turco.",
-    "vi": "Lyrimuse là ứng dụng mã nguồn mở (GPL-3.0) cho máy Mac, hiển thị lời bài hát đồng bộ theo từng chữ, dành cho macOS 14 trở lên trên Apple Silicon và Intel. Ứng dụng hiển thị lời cho Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, cùng YouTube Music hoặc Spotify Web phát trong trình duyệt: nổi trên màn hình nền, cạnh notch, trên thanh menu, trên Touch Bar hoặc trong cửa sổ lời đầy đủ, kèm bản dịch và phát âm (bính âm, Jyutping tiếng Quảng Đông, romaji tiếng Nhật, Latinh hóa tiếng Hàn). Lyrimuse scrobble lên Last.fm và ListenBrainz, và có thể hiển thị bài bạn đang phát trên Discord. Giao diện có tiếng Anh, tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái và tiếng Thổ Nhĩ Kỳ.",
-    "ru": "Lyrimuse — приложение для Mac с открытым исходным кодом (GPL-3.0), которое показывает синхронизированный текст песен по словам; работает в macOS 14 и новее на Apple Silicon и Intel. Оно показывает текст для Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, а также для YouTube Music и Spotify Web в браузере: поверх рабочего стола, рядом с вырезом, в строке меню, в Touch Bar или в окне текста, с переводом и произношением (пиньинь, кантонский Jyutping, японский ромадзи, корейская романизация). Lyrimuse скробблит в Last.fm и ListenBrainz и может показывать в Discord, что вы слушаете. Интерфейс доступен на английском, китайском (упрощенном и традиционном), японском, корейском, испанском, французском, немецком, итальянском, португальском (Бразилия), вьетнамском, русском, украинском, тайском и турецком.",
-    "uk": "Lyrimuse — програма з відкритим кодом (GPL-3.0) для Mac, що показує пословно синхронізований текст пісень; для macOS 14 або новішої на Apple Silicon та Intel. Вона показує текст для Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, а також для YouTube Music чи Spotify Web у браузері: над робочим столом, біля вирізу, на смузі меню, на Touch Bar або в окремому вікні тексту, з перекладом і вимовою (піньїнь, кантонський Jyutping, японська ромадзі, корейська латинізація). Lyrimuse скроблить у Last.fm і ListenBrainz та може показувати в Discord, що ви слухаєте. Інтерфейс доступний англійською, спрощеною й традиційною китайською, японською, корейською, іспанською, французькою, німецькою, італійською, бразильською португальською, вʼєтнамською, російською, українською, тайською та турецькою.",
-    "th": "Lyrimuse เป็นแอปโอเพนซอร์ส (GPL-3.0) สำหรับ Mac ที่แสดงเนื้อเพลงแบบคำต่อคำตรงตามจังหวะ ใช้ได้กับ macOS 14 ขึ้นไปบน Apple Silicon และ Intel แสดงเนื้อเพลงให้ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA รวมถึง YouTube Music หรือ Spotify Web ที่เล่นในเบราว์เซอร์ ได้ทั้งแบบลอยบนเดสก์ท็อป ข้างรอยบาก ในแถบเมนู บน Touch Bar หรือในหน้าต่างเนื้อเพลงแบบเต็มหน้า พร้อมคำแปลและการออกเสียง (พินอิน Jyutping ภาษากวางตุ้ง โรมะจิภาษาญี่ปุ่น และอักษรโรมันภาษาเกาหลี) Lyrimuse Scrobble ไปยัง Last.fm และ ListenBrainz และแสดงเพลงที่คุณกำลังฟังบน Discord ได้ แอปมีให้เลือกเป็นภาษาอังกฤษ จีนตัวย่อ จีนตัวเต็ม ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส (บราซิล) เวียดนาม รัสเซีย ยูเครน ไทย และตุรกี",
-    "tr": "Lyrimuse, kelime kelime eşzamanlı şarkı sözleri için açık kaynaklı (GPL-3.0) bir Mac uygulamasıdır; Apple Silicon ve Intel işlemcili Mac’lerde macOS 14 veya sonraki sürümlerde çalışır. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA ile tarayıcıda çalan YouTube Music veya Spotify Web için şarkı sözlerini gösterir: masaüstünde yüzen, çentiğin yanında, menü çubuğunda, Touch Bar’da veya tam sayfa bir şarkı sözü penceresinde; çeviri ve telaffuzla birlikte (pinyin, Kantonca Jyutping, Japonca romaji, Korece Latin harfleriyle yazım). Last.fm ve ListenBrainz’e skroplar, çaldığınız parçayı Discord’da gösterebilir. Arayüz dilleri: İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca ve Türkçe.",
+    "zh-Hans": "Lyrimuse 是一款开源（GPL-3.0）的 macOS 逐字歌词 App，支持 macOS 14 及以上版本，兼容 Apple Silicon 和 Intel 芯片。它为 Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、汽水音乐、KKBOX、Amazon Music、洛雪音乐、Kaset、Pear Desktop、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA，以及浏览器中的 YouTube Music 和 Spotify 网页版显示逐字同步的歌词：可显示在桌面悬浮歌词、灵动岛、菜单栏、触控栏和歌词窗口中，并提供译文和读音标注（拼音、粤拼、日语罗马音、韩语罗马字），还可将收听记录打卡到 Last.fm 和 ListenBrainz，并在 Discord 上显示正在收听的歌曲。界面支持简体中文、繁体中文、英文、日文、韩文、西班牙文、法文、德文、意大利文、巴西葡萄牙文、越南文、俄文、乌克兰文、泰文、土耳其文和印地文。",
+    "zh-Hant": "Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 14 及以上版本，相容 Apple Silicon 和 Intel 晶片。它為 Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音樂、汽水音樂、KKBOX、Amazon Music、洛雪音樂、Kaset、Pear Desktop、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA，以及瀏覽器中的 YouTube Music 和 Spotify 網頁版顯示逐字同步的歌詞：可顯示在桌面浮動歌詞、動態島、選單列、觸控列和歌詞視窗中，並提供譯文和讀音標註（拼音、粵拼、日文羅馬拼音、韓文羅馬字），還可將聆聽記錄打卡到 Last.fm 和 ListenBrainz，並在 Discord 上顯示正在聆聽的歌曲。介面支援簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文和印地文。",
+    "ja": "Lyrimuseは、オープンソース（GPL-3.0）のmacOS用の単語ごとの歌詞Appです。macOS 14以降に対応し、Apple SiliconとIntelのどちらでも動作します。Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Music、KKBOX、Amazon Music、LX Music、Kaset、Pear Desktop、reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、Plexamp、MyGo Music、Audirvana、Serato DJ、IINA、そしてブラウザで再生するYouTube MusicとSpotify Web版の歌詞を単語ごとに同期して、デスクトップのフローティング歌詞、ノッチ、メニューバー、Touch Bar、歌詞ウインドウに表示します。翻訳とローマ字表記（ピンイン、粤拼、日本語のローマ字、韓国語のローマ字）にも対応し、再生履歴をLast.fmとListenBrainzにScrobbleしたり、再生中の曲をDiscordに表示したりできます。インターフェイスは簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語に対応しています。",
+    "ko": "Lyrimuse는 macOS 14 이상을 지원하고 Apple Silicon과 Intel 칩 모두와 호환되는 오픈 소스(GPL-3.0) macOS 단어별 가사 앱입니다. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, 그리고 브라우저에서 재생하는 YouTube Music과 Spotify 웹 플레이어의 가사를 단어 단위로 동기화해 표시합니다. 데스크탑 플로팅 가사, 노치, 메뉴 막대, Touch Bar, 가사 윈도우에 표시할 수 있고, 번역과 로마자 표기(병음, 광둥어 Jyutping, 일본어 로마자, 한국어 로마자)를 제공하며, 재생 기록을 Last.fm과 ListenBrainz에 스크로블하고 Discord에 지금 듣고 있는 노래를 표시할 수도 있습니다. 인터페이스는 중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어, 힌디어를 지원합니다.",
+    "es": "Lyrimuse es una app de código abierto (GPL-3.0) para Mac con letra sincronizada palabra por palabra, para macOS 14 o posterior en Apple Silicon e Intel. Muestra la letra de Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, y de YouTube Music o Spotify Web en el navegador: como letra flotante en el escritorio, en el notch, en la barra de menús, en la Touch Bar o en la ventana de letra, con traducción y romanización (pinyin, jyutping cantonés, romaji japonés, romanización coreana). Hace scrobble en Last.fm y ListenBrainz, y puede mostrar en Discord lo que escuchas. La interfaz está en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés, turco e hindi.",
+    "fr": "Lyrimuse est une app Mac open source (GPL-3.0) de paroles synchronisées mot à mot, pour macOS 14 ou ultérieur sur Apple Silicon et Intel. Elle affiche les paroles d’Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, ainsi que de YouTube Music ou Spotify Web dans un navigateur : en flottant sur le bureau, près de l’encoche, dans la barre des menus, sur la Touch Bar ou dans une fenêtre des paroles complète, avec traductions et romanisation (pinyin, jyutping cantonais, romaji japonais, romanisation du coréen). Elle scrobble vers Last.fm et ListenBrainz et peut afficher sur Discord ce que vous écoutez. L’interface est disponible en anglais, chinois simplifié, chinois traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï, turc et hindi.",
+    "de": "Lyrimuse ist eine Open-Source-App (GPL-3.0) für wortgenau synchronisierte Liedtexte auf dem Mac, für macOS 14 oder neuer auf Apple Silicon und Intel. Sie zeigt Liedtexte für Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA sowie YouTube Music oder Spotify Web im Browser: schwebend auf dem Schreibtisch, neben der Notch, in der Menüleiste, auf der Touch Bar oder in einem eigenen Liedtextfenster, mit Übersetzungen und Umschrift (Pinyin, kantonesisches Jyutping, japanisches Romaji, koreanische Umschrift). Sie scrobbelt zu Last.fm und ListenBrainz und kann auf Discord zeigen, was du hörst. Die Oberfläche gibt es auf Englisch, vereinfachtem Chinesisch, traditionellem Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch, Türkisch und Hindi.",
+    "it": "Lyrimuse è un’app per Mac open source (GPL-3.0) per testi sincronizzati parola per parola, per macOS 14 o versioni successive su Apple Silicon e Intel. Mostra il testo di Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA e di YouTube Music o Spotify Web in riproduzione in un browser: fluttuante sulla scrivania, accanto al notch, nella barra dei menu, sulla Touch Bar o in una finestra testo completa, con traduzioni e pronuncia (pinyin, jyutping cantonese, romaji giapponese, romanizzazione del coreano). Fa lo scrobble su Last.fm e ListenBrainz e può mostrare su Discord cosa stai ascoltando. L’interfaccia è disponibile in inglese, cinese semplificato, cinese tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese, turco e hindi.",
+    "pt-BR": "O Lyrimuse é um app para Mac de código aberto (GPL-3.0) de letras sincronizadas palavra por palavra, para macOS 14 ou posterior em Apple Silicon e Intel. Ele mostra a letra do Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA e do YouTube Music ou Spotify Web tocando em um navegador: flutuando sobre a mesa, ao lado do notch, na barra de menus, na Touch Bar ou em uma janela da letra completa, com tradução e pronúncia (pinyin, jyutping do cantonês, romaji do japonês, romanização do coreano). Faz scrobble no Last.fm e no ListenBrainz e pode mostrar no Discord o que você está ouvindo. A interface está disponível em inglês, chinês simplificado, chinês tradicional, japonês, coreano, espanhol, francês, alemão, italiano, português do Brasil, vietnamita, russo, ucraniano, tailandês, turco e híndi.",
+    "vi": "Lyrimuse là ứng dụng mã nguồn mở (GPL-3.0) cho máy Mac, hiển thị lời bài hát đồng bộ theo từng chữ, dành cho macOS 14 trở lên trên Apple Silicon và Intel. Ứng dụng hiển thị lời cho Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, cùng YouTube Music hoặc Spotify Web phát trong trình duyệt: nổi trên màn hình nền, cạnh notch, trên thanh menu, trên Touch Bar hoặc trong cửa sổ lời đầy đủ, kèm bản dịch và phát âm (bính âm, Jyutping tiếng Quảng Đông, romaji tiếng Nhật, Latinh hóa tiếng Hàn). Lyrimuse scrobble lên Last.fm và ListenBrainz, và có thể hiển thị bài bạn đang phát trên Discord. Giao diện có tiếng Anh, tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái, tiếng Thổ Nhĩ Kỳ và tiếng Hindi.",
+    "ru": "Lyrimuse — приложение для Mac с открытым исходным кодом (GPL-3.0), которое показывает синхронизированный текст песен по словам; работает в macOS 14 и новее на Apple Silicon и Intel. Оно показывает текст для Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, а также для YouTube Music и Spotify Web в браузере: поверх рабочего стола, рядом с вырезом, в строке меню, в Touch Bar или в окне текста, с переводом и произношением (пиньинь, кантонский Jyutping, японский ромадзи, корейская романизация). Lyrimuse скробблит в Last.fm и ListenBrainz и может показывать в Discord, что вы слушаете. Интерфейс доступен на английском, китайском (упрощенном и традиционном), японском, корейском, испанском, французском, немецком, итальянском, португальском (Бразилия), вьетнамском, русском, украинском, тайском, турецком и хинди.",
+    "uk": "Lyrimuse — програма з відкритим кодом (GPL-3.0) для Mac, що показує пословно синхронізований текст пісень; для macOS 14 або новішої на Apple Silicon та Intel. Вона показує текст для Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, а також для YouTube Music чи Spotify Web у браузері: над робочим столом, біля вирізу, на смузі меню, на Touch Bar або в окремому вікні тексту, з перекладом і вимовою (піньїнь, кантонський Jyutping, японська ромадзі, корейська латинізація). Lyrimuse скроблить у Last.fm і ListenBrainz та може показувати в Discord, що ви слухаєте. Інтерфейс доступний англійською, спрощеною й традиційною китайською, японською, корейською, іспанською, французькою, німецькою, італійською, бразильською португальською, вʼєтнамською, російською, українською, тайською, турецькою та гінді.",
+    "th": "Lyrimuse เป็นแอปโอเพนซอร์ส (GPL-3.0) สำหรับ Mac ที่แสดงเนื้อเพลงแบบคำต่อคำตรงตามจังหวะ ใช้ได้กับ macOS 14 ขึ้นไปบน Apple Silicon และ Intel แสดงเนื้อเพลงให้ Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA รวมถึง YouTube Music หรือ Spotify Web ที่เล่นในเบราว์เซอร์ ได้ทั้งแบบลอยบนเดสก์ท็อป ข้างรอยบาก ในแถบเมนู บน Touch Bar หรือในหน้าต่างเนื้อเพลงแบบเต็มหน้า พร้อมคำแปลและการออกเสียง (พินอิน Jyutping ภาษากวางตุ้ง โรมะจิภาษาญี่ปุ่น และอักษรโรมันภาษาเกาหลี) Lyrimuse Scrobble ไปยัง Last.fm และ ListenBrainz และแสดงเพลงที่คุณกำลังฟังบน Discord ได้ แอปมีให้เลือกเป็นภาษาอังกฤษ จีนตัวย่อ จีนตัวเต็ม ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส (บราซิล) เวียดนาม รัสเซีย ยูเครน ไทย ตุรกี และฮินดี",
+    "tr": "Lyrimuse, kelime kelime eşzamanlı şarkı sözleri için açık kaynaklı (GPL-3.0) bir Mac uygulamasıdır; Apple Silicon ve Intel işlemcili Mac’lerde macOS 14 veya sonraki sürümlerde çalışır. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA ile tarayıcıda çalan YouTube Music veya Spotify Web için şarkı sözlerini gösterir: masaüstünde yüzen, çentiğin yanında, menü çubuğunda, Touch Bar’da veya tam sayfa bir şarkı sözü penceresinde; çeviri ve telaffuzla birlikte (pinyin, Kantonca Jyutping, Japonca romaji, Korece Latin harfleriyle yazım). Last.fm ve ListenBrainz’e skroplar, çaldığınız parçayı Discord’da gösterebilir. Arayüz dilleri: İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca, Türkçe ve Hintçe.",
     "hi": "Lyrimuse एक ओपन-सोर्स (GPL-3.0) Mac ऐप है, जो शब्द-दर-शब्द सिंक किए गए गीत के बोल दिखाता है। यह Apple Silicon और Intel पर macOS 14 या बाद के संस्करण पर चलता है। यह Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA और ब्राउज़र में चल रहे YouTube Music या Spotify Web के बोल दिखाता है : डेस्कटॉप पर फ़्लोटिंग, नॉच के पास, मेन्यू बार में, Touch Bar पर या पूरी बोल विंडो में, अनुवाद और उच्चारण (पिनयिन, कैंटोनीज़ Jyutping, जापानी रोमाजी, कोरियाई रोमन लिपि) के साथ। यह Last.fm और ListenBrainz पर स्क्रॉबल करता है और Discord पर दिखा सकता है कि अभी क्या चल रहा है। इंटरफ़ेस अंग्रेज़ी, सरलीकृत चीनी, पारंपरिक चीनी, जापानी, कोरियाई, स्पेनी, फ़्रेंच, जर्मन, इतालवी, ब्राज़ीलियाई पुर्तगाली, वियतनामी, रूसी, यूक्रेनियाई, थाई, तुर्की और हिन्दी में उपलब्ध है।"
   },
   "sections": [
@@ -599,22 +599,22 @@
             "hi": "बोल मैनेजर"
           },
           "desc": {
-            "en": "Browse, edit, delete or search again for any song's lyrics, delete in bulk, and clear out the empty entries ads and podcasts leave behind. Give a single song its own timing offset. Retry every song that has no lyrics yet in one go, or re-match the whole library under the current rules, with an adjustable pause between songs; anything you edited by hand is left alone.",
-            "zh-Hans": "浏览、编辑、删除或重新搜索任意歌曲的歌词，支持多选批量删除，并可一次清理广告和播客留下的空记录。时间轴不准的歌曲可单独调整偏移。尚无歌词的歌曲可一键全部重试，整个歌词库也可按当前规则重新匹配（每首之间的间隔可调），手动修改过的歌词不受影响。",
-            "zh-Hant": "瀏覽、編輯、刪除或重新搜尋任意歌曲的歌詞，支援多選批次刪除，並可一次清理廣告和 Podcast 留下的空記錄。時間軸不準的歌曲可單獨調整偏移。尚無歌詞的歌曲可一鍵全部重試，整個歌詞庫也可依目前規則重新比對（每首之間的間隔可調），手動修改過的歌詞不受影響。",
-            "ja": "任意の曲の歌詞を閲覧、編集、削除、再検索できます。複数選択して一括削除したり、広告やポッドキャストが残した空の項目をまとめてクリーンアップしたりもできます。タイミングがずれている曲は個別にオフセットを調整できます。歌詞がまだない曲はワンクリックですべて再試行でき、歌詞ライブラリ全体を現在のルールで再照合することもできます（曲ごとの間隔は調整可能）。手動で編集した歌詞は影響を受けません。",
-            "ko": "모든 노래의 가사를 둘러보고, 편집하고, 삭제하거나 다시 검색할 수 있으며, 여러 개를 선택해 한꺼번에 삭제하고 광고와 팟캐스트가 남긴 빈 항목도 한 번에 정리할 수 있습니다. 타이밍이 맞지 않는 노래는 오프셋을 따로 조정할 수 있습니다. 아직 가사가 없는 노래는 한 번에 모두 다시 시도할 수 있고, 전체 가사 보관함을 현재 규칙으로 다시 매칭할 수도 있으며(노래 사이 간격 조절 가능), 직접 수정한 가사는 영향을 받지 않습니다.",
-            "es": "Explora, edita, elimina o vuelve a buscar la letra de cualquier canción, elimina varias a la vez y borra de una vez las entradas vacías que dejan los anuncios y pódcasts. Ajusta el desfase de una sola canción si sus tiempos no cuadran. Reintenta de una vez todas las canciones sin letra o vuelve a buscar coincidencias para toda la biblioteca de letras con las reglas actuales (con pausa ajustable entre canciones); la letra editada a mano no se toca.",
-            "fr": "Parcourez, modifiez, supprimez ou recherchez à nouveau les paroles de n’importe quel morceau, supprimez par lots et faites le ménage dans les entrées vides laissées par les pubs et les podcasts. Donnez à un morceau son propre décalage. Relancez d’un coup tous les morceaux encore sans paroles, ou réassociez toute la bibliothèque selon les règles actuelles, avec une pause réglable entre les morceaux ; tout ce que vous avez modifié à la main est laissé tel quel.",
-            "de": "Sieh dir den Liedtext jedes Titels an, bearbeite oder lösche ihn oder suche erneut danach, lösche mehrere auf einmal und räume die leeren Einträge auf, die Werbung und Podcasts hinterlassen. Gib einem einzelnen Titel einen eigenen Timing-Versatz. Versuche es bei allen Titeln ohne Liedtext in einem Durchgang erneut oder ordne die ganze Bibliothek nach den aktuellen Regeln neu zu, mit einstellbarer Pause zwischen den Titeln; alles, was du von Hand bearbeitet hast, bleibt unberührt.",
-            "it": "Sfoglia, modifica, elimina o cerca di nuovo il testo di qualsiasi brano, elimina in blocco e ripulisci le voci vuote lasciate da pubblicità e podcast. Assegna a un singolo brano un offset tutto suo. Riprova in un colpo solo tutti i brani ancora senza testo, o riassocia l’intera libreria con le regole attuali, con una pausa regolabile tra un brano e l’altro; tutto ciò che hai modificato a mano resta com’è.",
-            "pt-BR": "Navegue, edite, apague ou busque de novo a letra de qualquer música, apague em lote e limpe as entradas vazias que anúncios e podcasts deixam para trás. Dê a uma música o próprio deslocamento de tempo. Tente de novo, de uma vez, todas as músicas que ainda não têm letra, ou busque de novo a biblioteca inteira pelas regras atuais, com uma pausa ajustável entre as músicas; tudo o que você editou à mão fica intacto.",
-            "vi": "Duyệt, sửa, xóa hoặc tìm lại lời của bất kỳ bài hát nào, xóa hàng loạt, và dọn các mục trống do quảng cáo và podcast để lại. Đặt độ lệch thời gian riêng cho từng bài. Thử lại cùng lúc mọi bài chưa có lời, hoặc tìm lại lời cho cả thư viện theo quy tắc hiện tại, với khoảng nghỉ giữa các bài có thể điều chỉnh; mọi thứ bạn đã sửa thủ công đều được giữ nguyên.",
-            "ru": "Просматривайте, редактируйте, удаляйте или заново ищите текст любой песни, удаляйте записи сразу пачкой и очищайте пустые записи, которые остаются от рекламы и подкастов. Задайте отдельной песне собственный сдвиг тайминга. Повторите поиск для всех песен без текста разом или заново подберите тексты для всей библиотеки по текущим правилам, с настраиваемой паузой между песнями; все, что вы правили вручную, остается без изменений.",
-            "uk": "Переглядайте, редагуйте, видаляйте або шукайте знову текст будь-якої пісні, видаляйте пакетно й прибирайте порожні записи, що лишаються після реклами та подкастів. Задавайте окремій пісні власний зсув таймінгу. Одним махом повторіть пошук для всіх пісень без тексту або заново підберіть тексти для всієї бібліотеки за поточними правилами, з регульованою паузою між піснями; усе, що ви редагували вручну, лишається без змін.",
-            "th": "เรียกดู แก้ไข ลบ หรือค้นหาเนื้อเพลงของเพลงใดก็ได้อีกครั้ง ลบทีละหลายรายการ และล้างรายการว่างที่โฆษณาและพอดแคสต์ทิ้งไว้ ตั้งชดเชยเวลาเฉพาะให้เพลงเดียวได้ ลองหาเนื้อเพลงอีกครั้งให้ทุกเพลงที่ยังไม่มีเนื้อเพลงในครั้งเดียว หรือจับคู่ใหม่ทั้งคลังตามกฎปัจจุบัน โดยปรับเวลาพักระหว่างเพลงได้ รายการที่คุณแก้ไขเองจะไม่ถูกเปลี่ยน",
-            "tr": "Herhangi bir parçanın şarkı sözlerine göz atın, düzenleyin, silin veya yeniden arayın; toplu silin ve reklamlarla podcast’lerin geride bıraktığı boş kayıtları temizleyin. Tek bir parçaya kendi zaman kaydırmasını verin. Henüz şarkı sözü olmayan tüm parçaları tek seferde yeniden deneyin ya da tüm arşivi geçerli kurallara göre yeniden eşleştirin; parçalar arasındaki bekleme süresi ayarlanabilir. Elle düzenlediğiniz hiçbir şeye dokunulmaz.",
-            "hi": "किसी भी गीत के बोल ब्राउज़ करें, एडिट करें, डिलीट करें या फिर से खोजें, एक साथ कई डिलीट करें, और विज्ञापनों व पॉडकास्ट से बनी ख़ाली एंट्री साफ़ करें। किसी एक गीत को उसका अपना टाइमिंग ऑफ़सेट दें। जिन गीतों के बोल अभी तक नहीं मिले, उन सबके लिए एक बार में फिर कोशिश करें, या मौजूदा नियमों से पूरी लाइब्रेरी को फिर से मैच करें, गीतों के बीच के अंतराल को बदला जा सकता है। हाथ से एडिट की गई कोई भी चीज़ जस की तस रहती है।"
+            "en": "Browse, edit, delete or search again for any song's lyrics, delete in bulk, and clear out the empty entries ads and podcasts leave behind. Give a single song its own timing offset. Retry every song that has no lyrics yet in one go, or re-match the whole library under the current rules, with an adjustable pause between songs; anything you edited by hand is left alone. See each song's resolution decision, with every source's candidates and scores. Saving edits, auto re-matching, adopting a search result and similar changes can be undone. Low Confidence in the sidebar lists the automatic matches with the lowest score, so you can check them one by one.",
+            "zh-Hans": "浏览、编辑、删除或重新搜索任意歌曲的歌词，支持多选批量删除，并可一次清理广告和播客留下的空记录。时间轴不准的歌曲可单独调整偏移。尚无歌词的歌曲可一键全部重试，整个歌词库也可按当前规则重新匹配（每首之间的间隔可调），手动修改过的歌词不受影响。可查看每首歌曲的解析决策，包括各歌词源的候选与得分。保存修改、重新自动匹配、采用搜索结果等操作之后可撤销。侧栏的「低可信」列出得分最低的自动匹配结果，便于逐首核对。",
+            "zh-Hant": "瀏覽、編輯、刪除或重新搜尋任意歌曲的歌詞，支援多選批次刪除，並可一次清理廣告和 Podcast 留下的空記錄。時間軸不準的歌曲可單獨調整偏移。尚無歌詞的歌曲可一鍵全部重試，整個歌詞庫也可依目前規則重新比對（每首之間的間隔可調），手動修改過的歌詞不受影響。可檢視每首歌曲的解析決策，包括各歌詞來源的候選與分數。儲存修改、重新自動比對、採用搜尋結果等操作之後可復原。側邊欄的「低可信」列出分數最低的自動比對結果，方便逐首核對。",
+            "ja": "任意の曲の歌詞を閲覧、編集、削除、再検索できます。複数選択して一括削除したり、広告やポッドキャストが残した空の項目をまとめてクリーンアップしたりもできます。タイミングがずれている曲は個別にオフセットを調整できます。歌詞がまだない曲はワンクリックですべて再試行でき、歌詞ライブラリ全体を現在のルールで再照合することもできます（曲ごとの間隔は調整可能）。手動で編集した歌詞は影響を受けません。曲ごとに解決の判断を確認でき、各歌詞ソースの候補とスコアがわかります。変更の保存、自動で再照合、検索結果の採用などの操作は取り消せます。サイドバーの「低信頼度」には、スコアが最も低い自動照合の結果が並び、1曲ずつ確認できます。",
+            "ko": "모든 노래의 가사를 둘러보고, 편집하고, 삭제하거나 다시 검색할 수 있으며, 여러 개를 선택해 한꺼번에 삭제하고 광고와 팟캐스트가 남긴 빈 항목도 한 번에 정리할 수 있습니다. 타이밍이 맞지 않는 노래는 오프셋을 따로 조정할 수 있습니다. 아직 가사가 없는 노래는 한 번에 모두 다시 시도할 수 있고, 전체 가사 보관함을 현재 규칙으로 다시 매칭할 수도 있으며(노래 사이 간격 조절 가능), 직접 수정한 가사는 영향을 받지 않습니다. 노래마다 결정 내역을 열어 각 가사 소스의 후보와 점수를 볼 수 있습니다. 변경 사항 저장, 자동으로 다시 매칭, 검색 결과 적용 같은 작업은 실행 취소할 수 있습니다. 사이드바의 ‘낮은 신뢰도’에는 점수가 가장 낮은 자동 매칭 결과가 모여 있어 하나씩 확인할 수 있습니다.",
+            "es": "Explora, edita, elimina o vuelve a buscar la letra de cualquier canción, elimina varias a la vez y borra de una vez las entradas vacías que dejan los anuncios y pódcasts. Ajusta el desfase de una sola canción si sus tiempos no cuadran. Reintenta de una vez todas las canciones sin letra o vuelve a buscar coincidencias para toda la biblioteca de letras con las reglas actuales (con pausa ajustable entre canciones); la letra editada a mano no se toca. Consulta la decisión de selección de cada canción, con los candidatos y la puntuación de cada fuente. Guardar cambios, volver a buscar automáticamente, adoptar un resultado de búsqueda y cambios similares se pueden deshacer. «Poco fiable» en la barra lateral reúne las coincidencias automáticas con la puntuación más baja para revisarlas una a una.",
+            "fr": "Parcourez, modifiez, supprimez ou recherchez à nouveau les paroles de n’importe quel morceau, supprimez par lots et faites le ménage dans les entrées vides laissées par les pubs et les podcasts. Donnez à un morceau son propre décalage. Relancez d’un coup tous les morceaux encore sans paroles, ou réassociez toute la bibliothèque selon les règles actuelles, avec une pause réglable entre les morceaux ; tout ce que vous avez modifié à la main est laissé tel quel. Consultez la décision de sélection de chaque morceau, avec les candidats et le score de chaque source. Enregistrer les modifications, réassocier automatiquement, adopter un résultat de recherche et les changements similaires peuvent être annulés. « Peu fiables » dans la barre latérale regroupe les associations automatiques au score le plus bas, pour les vérifier une à une.",
+            "de": "Sieh dir den Liedtext jedes Titels an, bearbeite oder lösche ihn oder suche erneut danach, lösche mehrere auf einmal und räume die leeren Einträge auf, die Werbung und Podcasts hinterlassen. Gib einem einzelnen Titel einen eigenen Timing-Versatz. Versuche es bei allen Titeln ohne Liedtext in einem Durchgang erneut oder ordne die ganze Bibliothek nach den aktuellen Regeln neu zu, mit einstellbarer Pause zwischen den Titeln; alles, was du von Hand bearbeitet hast, bleibt unberührt. Sieh dir für jeden Song die Auswahlentscheidung mit den Kandidaten und Punktzahlen jeder Quelle an. Änderungen sichern, automatisch neu zuordnen, ein Suchergebnis übernehmen und Ähnliches lassen sich widerrufen. „Unsicher“ in der Seitenleiste sammelt die automatischen Zuordnungen mit der niedrigsten Punktzahl, damit du sie einzeln prüfen kannst.",
+            "it": "Sfoglia, modifica, elimina o cerca di nuovo il testo di qualsiasi brano, elimina in blocco e ripulisci le voci vuote lasciate da pubblicità e podcast. Assegna a un singolo brano un offset tutto suo. Riprova in un colpo solo tutti i brani ancora senza testo, o riassocia l’intera libreria con le regole attuali, con una pausa regolabile tra un brano e l’altro; tutto ciò che hai modificato a mano resta com’è. Consulta la decisione di selezione di ogni brano, con i candidati e i punteggi di ciascuna fonte. Salvare le modifiche, riassociare automaticamente, adottare un risultato di ricerca e modifiche simili si possono annullare. “Poco affidabili” nella barra laterale raccoglie gli abbinamenti automatici con il punteggio più basso, da controllare uno a uno.",
+            "pt-BR": "Navegue, edite, apague ou busque de novo a letra de qualquer música, apague em lote e limpe as entradas vazias que anúncios e podcasts deixam para trás. Dê a uma música o próprio deslocamento de tempo. Tente de novo, de uma vez, todas as músicas que ainda não têm letra, ou busque de novo a biblioteca inteira pelas regras atuais, com uma pausa ajustável entre as músicas; tudo o que você editou à mão fica intacto. Veja a decisão de seleção de cada música, com os candidatos e a pontuação de cada fonte. Salvar alterações, buscar de novo automaticamente, adotar um resultado de busca e mudanças parecidas podem ser desfeitos. “Pouco confiável” na barra lateral reúne as correspondências automáticas com a menor pontuação, para conferir uma a uma.",
+            "vi": "Duyệt, sửa, xóa hoặc tìm lại lời của bất kỳ bài hát nào, xóa hàng loạt, và dọn các mục trống do quảng cáo và podcast để lại. Đặt độ lệch thời gian riêng cho từng bài. Thử lại cùng lúc mọi bài chưa có lời, hoặc tìm lại lời cho cả thư viện theo quy tắc hiện tại, với khoảng nghỉ giữa các bài có thể điều chỉnh; mọi thứ bạn đã sửa thủ công đều được giữ nguyên. Xem quyết định chọn lời của từng bài, gồm các ứng viên và điểm của từng nguồn. Các thao tác như lưu thay đổi, tự động tìm lại hay dùng một kết quả tìm kiếm đều có thể hoàn tác. Mục “Độ tin cậy thấp” ở thanh bên gom các kết quả tự động khớp có điểm thấp nhất để bạn kiểm tra từng bài.",
+            "ru": "Просматривайте, редактируйте, удаляйте или заново ищите текст любой песни, удаляйте записи сразу пачкой и очищайте пустые записи, которые остаются от рекламы и подкастов. Задайте отдельной песне собственный сдвиг тайминга. Повторите поиск для всех песен без текста разом или заново подберите тексты для всей библиотеки по текущим правилам, с настраиваемой паузой между песнями; все, что вы правили вручную, остается без изменений. Для каждой песни можно открыть решение подбора с кандидатами и баллами каждого источника. Сохранение изменений, автоподбор заново, выбор результата поиска и подобные действия можно отменить. Раздел «Низкая достоверность» на боковой панели собирает автоматически подобранные тексты с самым низким баллом, чтобы проверить их по одному.",
+            "uk": "Переглядайте, редагуйте, видаляйте або шукайте знову текст будь-якої пісні, видаляйте пакетно й прибирайте порожні записи, що лишаються після реклами та подкастів. Задавайте окремій пісні власний зсув таймінгу. Одним махом повторіть пошук для всіх пісень без тексту або заново підберіть тексти для всієї бібліотеки за поточними правилами, з регульованою паузою між піснями; усе, що ви редагували вручну, лишається без змін. Для кожної пісні можна відкрити рішення підбору з кандидатами й балами кожного джерела. Збереження змін, повторний автоматичний підбір, вибір результату пошуку та подібні дії можна скасувати. Розділ «Низька достовірність» на бічній панелі збирає автоматично підібрані тексти з найнижчим балом, щоб перевірити їх по одному.",
+            "th": "เรียกดู แก้ไข ลบ หรือค้นหาเนื้อเพลงของเพลงใดก็ได้อีกครั้ง ลบทีละหลายรายการ และล้างรายการว่างที่โฆษณาและพอดแคสต์ทิ้งไว้ ตั้งชดเชยเวลาเฉพาะให้เพลงเดียวได้ ลองหาเนื้อเพลงอีกครั้งให้ทุกเพลงที่ยังไม่มีเนื้อเพลงในครั้งเดียว หรือจับคู่ใหม่ทั้งคลังตามกฎปัจจุบัน โดยปรับเวลาพักระหว่างเพลงได้ รายการที่คุณแก้ไขเองจะไม่ถูกเปลี่ยน ดูการตัดสินเลือกเนื้อเพลงของแต่ละเพลงได้ พร้อมตัวเลือกและคะแนนจากแต่ละแหล่ง การบันทึกการเปลี่ยนแปลง การจับคู่ใหม่อัตโนมัติ การใช้ผลการค้นหา และการทำงานลักษณะเดียวกันสามารถเลิกทำได้ “ความน่าเชื่อถือต่ำ” ในแถบข้างรวมผลการจับคู่อัตโนมัติที่ได้คะแนนต่ำสุดไว้ให้ตรวจทีละเพลง",
+            "tr": "Herhangi bir parçanın şarkı sözlerine göz atın, düzenleyin, silin veya yeniden arayın; toplu silin ve reklamlarla podcast’lerin geride bıraktığı boş kayıtları temizleyin. Tek bir parçaya kendi zaman kaydırmasını verin. Henüz şarkı sözü olmayan tüm parçaları tek seferde yeniden deneyin ya da tüm arşivi geçerli kurallara göre yeniden eşleştirin; parçalar arasındaki bekleme süresi ayarlanabilir. Elle düzenlediğiniz hiçbir şeye dokunulmaz. Her şarkının eşleştirme kararını, her kaynağın adayları ve puanlarıyla birlikte görebilirsiniz. Değişiklikleri kaydetme, otomatik yeniden eşleştirme, bir arama sonucunu benimseme gibi işlemler geri alınabilir. Kenar çubuğundaki Düşük Güvenilirlik, en düşük puanlı otomatik eşleşmeleri tek tek denetleyebilmeniz için bir araya getirir.",
+            "hi": "किसी भी गीत के बोल ब्राउज़ करें, एडिट करें, डिलीट करें या फिर से खोजें, एक साथ कई डिलीट करें, और विज्ञापनों व पॉडकास्ट से बनी ख़ाली एंट्री साफ़ करें। किसी एक गीत को उसका अपना टाइमिंग ऑफ़सेट दें। जिन गीतों के बोल अभी तक नहीं मिले, उन सबके लिए एक बार में फिर कोशिश करें, या मौजूदा नियमों से पूरी लाइब्रेरी को फिर से मैच करें, गीतों के बीच के अंतराल को बदला जा सकता है। हाथ से एडिट की गई कोई भी चीज़ जस की तस रहती है। हर गाने के लिए बोल चुनने का निर्णय देखें, जिसमें हर स्रोत के उम्मीदवार और स्कोर होते हैं। परिवर्तन सहेजना, अपने-आप फिर से मैच करना, खोज का नतीजा अपनाना जैसे बदलाव पहले जैसे किए जा सकते हैं। साइडबार में कम भरोसेमंद सबसे कम स्कोर वाले अपने-आप मिले बोल एक जगह दिखाता है, ताकि आप एक-एक करके जाँच सकें।"
           },
           "settings": [
             [
@@ -641,6 +641,10 @@
               "歌词库",
               "扫描间隔"
             ]
+          ],
+          "quickActions": [
+            "notch:lyrics-manager",
+            "panel:lyrics-manager"
           ]
         },
         {
@@ -736,6 +740,10 @@
               "快捷键",
               "搜索歌词"
             ]
+          ],
+          "quickActions": [
+            "notch:search-lyrics",
+            "panel:search-lyrics"
           ]
         },
         {
@@ -927,6 +935,9 @@
               "快捷键",
               "显示/隐藏译文"
             ]
+          ],
+          "quickActions": [
+            "panel:translation"
           ]
         },
         {
@@ -1047,6 +1058,9 @@
               "快捷键",
               "显示/隐藏读音"
             ]
+          ],
+          "quickActions": [
+            "panel:romanization"
           ]
         },
         {
@@ -1206,6 +1220,14 @@
               "快捷键",
               "歌词偏移归零"
             ]
+          ],
+          "quickActions": [
+            "notch:lyrics-advance",
+            "notch:lyrics-delay",
+            "notch:lyrics-offset-reset",
+            "panel:lyrics-advance",
+            "panel:lyrics-delay",
+            "panel:lyrics-offset-reset"
           ]
         }
       ]
@@ -1300,6 +1322,10 @@
               "位置",
               "显示在"
             ]
+          ],
+          "quickActions": [
+            "notch:toggle-overlay",
+            "panel:overlay"
           ]
         },
         {
@@ -1323,22 +1349,22 @@
             "hi": "नॉच में बोल"
           },
           "desc": {
-            "en": "A Dynamic Island-style capsule beside the notch at the top of the screen; Macs without a notch and external displays get one too. Each side can show the title, artist, album, artwork, playback controls, or elapsed or remaining time, next to a moving audio wave. The current lyric can also sit between the two sides, keeping the capsule as tall as the menu bar; on notched screens the line runs from the left of the notch on to its right. Either side can also show the current or next lyric line, which works on notched screens too. With lyrics on both sides, lines take turns left and right, and the line being sung lights up. Hover to expand it for controls, a seekable progress bar, lyrics timing and quick buttons such as like and search lyrics. During ads it counts down the time left. Each side's width can also be set separately. Four built-in presets (Default, Minimal, Flush, Full) change the whole look in one click, and you can save your own setup as a preset.",
-            "zh-Hans": "紧贴屏幕顶部刘海的胶囊，没有刘海的 Mac 和外接显示器上同样可用。左右两侧可分别显示歌名、歌手、专辑、封面、播放控制、已播放或剩余时长，旁边是随音乐跳动的音浪。当前歌词还可以显示在两侧之间，灵动岛保持菜单栏高度；有刘海时，一句歌词从刘海左边接到右边。左右两侧也可以分别显示当前句或下一句，有刘海的屏幕同样适用。两侧都选歌词时，歌词逐句左右轮流，唱到的那句染色。指针悬停时展开，提供播放控制、进度条、歌词校准，以及喜欢、搜索歌词等快捷按钮。播放广告时显示剩余时长。左右两侧的宽度也可以分别设置。内置默认、极简、贴顶、完整四套预设，一键换样子，也可以把自己调好的样子存为预设。",
-            "zh-Hant": "緊貼螢幕頂部瀏海的膠囊，沒有瀏海的 Mac 和外接顯示器上同樣可用。左右兩側可分別顯示歌名、歌手、專輯、封面、播放控制、已播放或剩餘時長，旁邊是隨音樂跳動的音浪。目前歌詞還可以顯示在兩側之間，動態島維持選單列高度；有瀏海時，一句歌詞從瀏海左邊接到右邊。左右兩側也可以分別顯示目前這句或下一句，有瀏海的螢幕同樣適用。兩側都選歌詞時，歌詞逐句左右輪流，唱到的那句染色。指標指向時展開，提供播放控制、進度列、歌詞校正，以及喜歡、搜尋歌詞等快捷按鈕。播放廣告時顯示剩餘時長。左右兩側的寬度也可以分別設定。內建預設、極簡、貼頂、完整四套預設集，一鍵換樣子，也可以把自己調好的樣子儲存為預設集。",
-            "ja": "画面上部のノッチに沿って表示されるカプセルで、ノッチのないMacや外部ディスプレイでも使えます。左右それぞれに曲名、アーティスト、アルバム、アートワーク、再生コントロール、経過時間または残り時間を表示でき、その隣には音楽に合わせて動く音波が表示されます。現在の歌詞を左右の間に表示して、カプセルをメニューバーと同じ高さに保つこともできます。ノッチのある画面では、1行がノッチの左から右へ続きます。左右それぞれに現在の行や次の行を表示することもでき、ノッチのある画面でも使えます。左右とも歌詞にすると行ごとに左右交互に表示され、歌っている行に色が付きます。ポインタを重ねると展開し、再生コントロール、進行状況バー、歌詞のタイミング補正のほか、お気に入りや歌詞を検索などのクイックボタンが使えます。広告の再生中は残り時間を表示します。左右それぞれの幅も個別に設定できます。デフォルト、ミニマル、上端、フルの4つのプリセットでワンクリックで見た目を切り替えられ、自分で整えた設定をプリセットとして保存することもできます。",
-            "ko": "화면 상단 노치에 붙어 있는 캡슐로, 노치가 없는 Mac과 외장 디스플레이에서도 사용할 수 있습니다. 왼쪽과 오른쪽에 각각 제목, 아티스트, 앨범, 아트워크, 재생 제어, 경과 시간 또는 남은 시간을 표시할 수 있고, 옆에는 음악에 맞춰 움직이는 음파가 있습니다. 현재 가사를 양쪽 사이에 표시해 캡슐을 메뉴 막대 높이로 유지할 수도 있습니다. 노치가 있는 화면에서는 한 줄이 노치 왼쪽에서 오른쪽으로 이어집니다. 왼쪽과 오른쪽에 각각 현재 줄이나 다음 줄을 표시할 수도 있으며, 노치가 있는 화면에서도 사용할 수 있습니다. 양쪽 모두 가사로 설정하면 줄마다 좌우로 번갈아 표시되고, 부르는 줄에 색이 입혀집니다. 포인터를 올리면 펼쳐져 재생 제어, 진행 막대, 가사 타이밍 보정, 그리고 즐겨찾기, 가사 검색 같은 빠른 버튼을 제공합니다. 광고가 재생될 때는 남은 시간을 표시합니다. 양쪽 너비도 따로 설정할 수 있습니다.기본, 미니멀, 상단 밀착, 전체의 4가지 프리셋으로 한 번에 모양을 바꿀 수 있고, 직접 맞춘 설정을 프리셋으로 저장할 수도 있습니다.",
-            "es": "Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y botones rápidos como favorito o buscar letra. Durante los anuncios muestra el tiempo restante. El ancho de cada lado también se puede ajustar por separado. Cuatro preajustes incluidos (Predeterminado, Mínimo, Al ras y Completo) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.",
-            "fr": "Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ; les Mac sans encoche et les écrans externes y ont droit aussi. Chaque côté peut afficher le titre, l’artiste, l’album, l’illustration, les commandes de lecture, ou le temps écoulé ou restant, à côté d’une onde audio animée. La ligne en cours peut aussi s’afficher entre les deux côtés, la capsule gardant la hauteur de la barre des menus ; sur les écrans avec encoche, la ligne passe de la gauche de l’encoche à sa droite. Chaque côté peut aussi afficher la ligne en cours ou la suivante, y compris sur les écrans à encoche. Avec les paroles des deux côtés, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire. Survolez-la pour la développer et accéder aux commandes, à une barre de progression cliquable, au minutage des paroles et à des boutons rapides comme Favori ou Rechercher les paroles. Pendant les pubs, elle affiche un compte à rebours du temps restant. La largeur de chaque côté se règle aussi séparément. Quatre préréglages intégrés (Par défaut, Épuré, Au ras et Complet) changent tout l’aspect en un clic, et vous pouvez enregistrer vos propres réglages comme préréglage.",
-            "de": "Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; Macs ohne Notch und externe Displays bekommen ebenfalls eine. Jede Seite kann Titel, Künstler, Album, Cover, Wiedergabesteuerung oder verstrichene bzw. verbleibende Zeit zeigen, neben einer bewegten Audiowelle. Die aktuelle Zeile kann auch zwischen den beiden Seiten stehen, und die Kapsel bleibt so hoch wie die Menüleiste; bei einer Notch läuft die Zeile von links der Notch rechts davon weiter. Jede Seite kann auch die aktuelle oder die nächste Zeile zeigen, auch auf Bildschirmen mit Notch. Mit Liedtext auf beiden Seiten wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf. Zeige darauf, um sie auszuklappen: mit Steuerung, verschiebbarem Fortschrittsbalken, Liedtext-Timing und Schnelltasten wie Favorit und Liedtext suchen. Während Werbung zählt sie die verbleibende Zeit herunter. Die Breite jeder Seite lässt sich auch einzeln einstellen. Vier mitgelieferte Presets (Standard, Minimal, Bündig, Vollständig) ändern das ganze Aussehen mit einem Klick, und eigene Einstellungen lassen sich als Preset sichern.",
-            "it": "Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce l’hanno anche i Mac senza notch e gli schermi esterni. Ogni lato può mostrare titolo, artista, album, illustrazione, controlli di riproduzione, o tempo trascorso o rimanente, accanto a un’onda audio animata. La riga corrente può stare anche tra i due lati, con la capsula alta quanto la barra dei menu; sugli schermi con notch la riga prosegue da sinistra a destra del notch. Ogni lato può anche mostrare la riga corrente o la successiva, anche sugli schermi con notch. Con il testo su entrambi i lati, le righe si alternano tra sinistra e destra e quella cantata si illumina. Passaci sopra con il puntatore per espanderla e avere i controlli, una barra di avanzamento su cui spostarti, il timing del testo e pulsanti rapidi come Preferito e Cerca testo. Durante la pubblicità mostra il conto alla rovescia del tempo rimanente. Anche la larghezza di ciascun lato si può impostare separatamente. Quattro preset inclusi (Default, Minimale, A filo e Completo) cambiano tutto l’aspetto con un clic, e puoi salvare le tue impostazioni come preset.",
-            "pt-BR": "Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs sem notch e telas externas também ganham uma. Cada lado pode mostrar o título, o artista, o álbum, a capa, os controles de reprodução ou o tempo decorrido ou restante, junto de uma onda de áudio animada. A linha atual também pode ficar entre os dois lados, com a cápsula da altura da barra de menus; em telas com notch, a linha continua da esquerda para a direita do notch. Cada lado também pode mostrar a linha atual ou a próxima, inclusive em telas com notch. Com a letra nos dois lados, as linhas se alternam entre esquerda e direita e a que está sendo cantada se acende. Passe o ponteiro sobre ela para expandi-la e ver controles, uma barra de progresso em que dá para mudar a posição, o ajuste de tempo da letra e botões rápidos como favoritar e buscar letra. Durante anúncios, mostra a contagem regressiva do tempo restante. A largura de cada lado também pode ser ajustada separadamente. Quatro presets incluídos (Padrão, Mínimo, Rente e Completo) mudam todo o visual com um clique, e você pode salvar seus próprios ajustes como preset.",
-            "vi": "Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac không có notch và màn hình ngoài cũng có. Mỗi bên có thể hiển thị tên bài hát, nghệ sĩ, album, ảnh bìa, nút điều khiển phát, hoặc thời gian đã phát hay còn lại, bên cạnh sóng âm chuyển động. Lời hiện tại cũng có thể nằm giữa hai bên, giữ khung cao bằng thanh menu; trên màn hình có notch, dòng lời nối tiếp từ bên trái notch sang bên phải. Mỗi bên cũng có thể hiển thị dòng hiện tại hoặc dòng tiếp theo, kể cả trên màn hình có notch. Khi cả hai bên đều hiện lời bài hát, các dòng lần lượt hiện bên trái và bên phải, dòng đang hát sẽ sáng lên. Di chuột lên để mở rộng, với nút điều khiển, thanh tiến trình tua được, căn thời gian lời và các nút nhanh như thích hay tìm lời. Khi có quảng cáo, Notch đếm ngược thời gian còn lại. Độ rộng mỗi bên cũng có thể đặt riêng. Bốn mẫu có sẵn (Mặc định, Tối giản, Sát mép, Đầy đủ) đổi toàn bộ giao diện chỉ với một cú bấm, và bạn có thể lưu cài đặt của mình thành mẫu.",
-            "ru": "Капсула в стиле Dynamic Island рядом с вырезом вверху экрана; она есть и на Mac без выреза, и на внешних дисплеях. С каждой стороны можно показывать название, артиста, альбом, обложку, кнопки управления, прошедшее или оставшееся время рядом с живой звуковой волной. Текущую строку можно показывать и между сторонами, тогда капсула остается высотой со строку меню; на экранах с вырезом строка продолжается слева от выреза направо. С каждой стороны можно также показывать текущую или следующую строку, в том числе на экранах с вырезом. Если с обеих сторон текст песни, строки чередуются слева и справа, а исполняемая подсвечивается. Наведите указатель, чтобы развернуть капсулу: появятся кнопки управления, шкала воспроизведения с перемоткой, тайминг текста и быстрые кнопки, например Избранное и поиск текста. Во время рекламы идет обратный отсчет до ее конца. Ширину каждой стороны тоже можно задать отдельно. Четыре встроенных пресета («По умолчанию», «Минимум», «Вплотную», «Полный») меняют весь вид одним нажатием, а свои настройки можно сохранить как пресет.",
-            "uk": "Капсула в стилі Dynamic Island біля вирізу вгорі екрана; Mac без вирізу й зовнішні дисплеї теж її отримують. Кожен бік може показувати назву, виконавця, альбом, обкладинку, керування відтворенням або час, що минув чи лишився, поруч з анімованою звуковою хвилею. Поточний рядок можна показувати й між боками, і капсула лишається заввишки з рядок меню; на екранах із вирізом рядок тягнеться зліва від вирізу праворуч. Кожен бік може також показувати поточний або наступний рядок, зокрема на екранах із вирізом. Якщо з обох боків текст пісні, рядки чергуються зліва й справа, а виконуваний підсвічується. Наведіть курсор, щоб розгорнути капсулу: зʼявляться кнопки керування, смуга прогресу з перемотуванням, таймінг тексту й швидкі кнопки, як-от «До Улюблених» і «Шукати текст». Під час реклами вона показує зворотний відлік часу, що лишився. Ширину кожного боку теж можна задати окремо. Чотири вбудовані пресети («Типово», «Мінімум», «Впритул», «Повний») змінюють увесь вигляд одним натисканням, а власні параметри можна зберегти як пресет.",
-            "th": "แคปซูลสไตล์ Dynamic Island ข้างรอยบากที่ด้านบนของหน้าจอ Mac ที่ไม่มีรอยบากและจอภาพภายนอกก็ใช้ได้ แต่ละข้างแสดงชื่อเพลง ศิลปิน อัลบั้ม ภาพหน้าปก ปุ่มควบคุมการเล่น หรือเวลาที่เล่นไปแล้วหรือเวลาที่เหลือได้ คู่กับคลื่นเสียงที่เคลื่อนไหว ยังแสดงเนื้อเพลงปัจจุบันไว้ระหว่างสองข้างได้ โดยแคปซูลสูงเท่าแถบเมนู ถ้ามีรอยบาก บรรทัดจะต่อจากซ้ายของรอยบากไปทางขวา แต่ละข้างยังแสดงบรรทัดปัจจุบันหรือบรรทัดถัดไปได้ ใช้ได้กับหน้าจอที่มีรอยบากด้วย เมื่อทั้งสองข้างแสดงเนื้อเพลง บรรทัดจะสลับซ้ายขวาทีละบรรทัด และบรรทัดที่กำลังร้องจะเปลี่ยนสี วางตัวชี้ไว้เพื่อขยายดูปุ่มควบคุม แถบความคืบหน้าที่ลากได้ การปรับเวลาเนื้อเพลง และปุ่มด่วน เช่น รายการโปรดและค้นหาเนื้อเพลง ระหว่างโฆษณาจะนับถอยหลังเวลาที่เหลือ ตั้งความกว้างของแต่ละฝั่งแยกกันได้ด้วย มีพรีเซ็ตในตัว 4 แบบ (ค่าเริ่มต้น มินิมอล ชิดขอบ เต็ม) เปลี่ยนรูปลักษณ์ทั้งหมดได้ในคลิกเดียว และบันทึกการตั้งค่าของคุณเป็นพรีเซ็ตได้",
-            "tr": "Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; çentiği olmayan Mac’lerde ve harici ekranlarda da çıkar. Her iki yanda parça adı, sanatçı, albüm, kapak, oynatma denetimleri veya geçen ya da kalan süre, hareketli bir ses dalgasının yanında gösterilebilir. Geçerli satır iki yanın arasında da gösterilebilir; kapsül menü çubuğu yüksekliğinde kalır, çentikli ekranlarda satır çentiğin solundan sağına devam eder. Her iki yan geçerli ya da sonraki satırı da gösterebilir; bu, çentikli ekranlarda da çalışır. İki yanda da şarkı sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir. Denetimler, sürüklenebilir ilerleme çubuğu, şarkı sözü zamanlaması ve beğenme, şarkı sözü arama gibi hızlı düğmeler için üzerine gelerek genişletin. Reklamlar sırasında kalan süreyi geri sayar. Her iki tarafın genişliği de ayrı ayrı ayarlanabilir. Dört hazır ayar (Saptanmış, Sade, Kenara Yaslı, Tam) tüm görünümü tek tıkla değiştirir; kendi ayarlarınızı da hazır ayar olarak kaydedebilirsiniz.",
-            "hi": "स्क्रीन के ऊपर नॉच के पास Dynamic Island जैसा कैप्सूल। बिना नॉच वाले Mac और बाहरी डिस्प्ले पर भी यह मिलता है। हर तरफ़ चलती ऑडियो वेव के साथ शीर्षक, कलाकार, ऐल्बम, कवर, प्लेबैक कंट्रोल, या बीता हुआ या बचा हुआ समय दिखाया जा सकता है। मौजूदा पंक्ति दोनों तरफ़ के बीच भी दिख सकती है, जिससे कैप्सूल मेन्यू बार जितना ही ऊँचा रहता है; नॉच वाली स्क्रीन पर पंक्ति नॉच के बाएँ से दाएँ तक जारी रहती है। हर तरफ़ मौजूदा या अगली पंक्ति भी दिखाई जा सकती है, नॉच वाली स्क्रीन पर भी। दोनों तरफ़ बोल चुनने पर पंक्तियाँ बारी-बारी से बाएँ और दाएँ दिखती हैं, और गाई जा रही पंक्ति रंगीन होती है। पॉइंटर ले जाने पर यह फैल जाता है और कंट्रोल, आगे-पीछे खिसकाई जा सकने वाली प्रोग्रेस बार, बोल की टाइमिंग और पसंद करें या गीत के बोल खोजें जैसे क्विक बटन दिखाता है। विज्ञापनों के दौरान यह बचे हुए समय की उलटी गिनती दिखाता है। हर तरफ़ की चौड़ाई भी अलग से सेट की जा सकती है। चार बिल्ट-इन प्रीसेट (डिफ़ॉल्ट, न्यूनतम, किनारे से सटा, पूरा) एक क्लिक में पूरा रूप बदल देते हैं, और आप अपनी सेटिंग को प्रीसेट के रूप में सहेज सकते हैं।"
+            "en": "A Dynamic Island-style capsule beside the notch at the top of the screen; Macs without a notch and external displays get one too. Each side can show the title, artist, album, artwork, playback controls, or elapsed or remaining time, next to a moving audio wave. The current lyric can also sit between the two sides, keeping the capsule as tall as the menu bar; on notched screens the line runs from the left of the notch on to its right. Either side can also show the current or next lyric line, which works on notched screens too. With lyrics on both sides, lines take turns left and right, and the line being sung lights up. Hover to expand it for controls, a seekable progress bar, lyrics timing and quick actions you pick from more than 30 buttons. During ads it counts down the time left. Four built-in presets (Default, Minimal, Flush, Full) change the whole look in one click, and you can save your own setup as a preset.",
+            "zh-Hans": "紧贴屏幕顶部刘海的胶囊，没有刘海的 Mac 和外接显示器上同样可用。左右两侧可分别显示歌名、歌手、专辑、封面、播放控制、已播放或剩余时长，旁边是随音乐跳动的音浪。当前歌词还可以显示在两侧之间，灵动岛保持菜单栏高度；有刘海时，一句歌词从刘海左边接到右边。左右两侧也可以分别显示当前句或下一句，有刘海的屏幕同样适用。两侧都选歌词时，歌词逐句左右轮流，唱到的那句染色。指针悬停时展开，提供播放控制、进度条、歌词校准，以及可从 30 多个按钮中自选的快捷操作。播放广告时显示剩余时长。内置默认、极简、贴顶、完整四套预设，一键换样子，也可以把自己调好的样子存为预设。",
+            "zh-Hant": "緊貼螢幕頂部瀏海的膠囊，沒有瀏海的 Mac 和外接顯示器上同樣可用。左右兩側可分別顯示歌名、歌手、專輯、封面、播放控制、已播放或剩餘時長，旁邊是隨音樂跳動的音浪。目前歌詞還可以顯示在兩側之間，動態島維持選單列高度；有瀏海時，一句歌詞從瀏海左邊接到右邊。左右兩側也可以分別顯示目前這句或下一句，有瀏海的螢幕同樣適用。兩側都選歌詞時，歌詞逐句左右輪流，唱到的那句染色。指標指向時展開，提供播放控制、進度列、歌詞校正，以及可從 30 多個按鈕中自選的快速操作。播放廣告時顯示剩餘時長。內建預設、極簡、貼頂、完整四套預設集，一鍵換樣子，也可以把自己調好的樣子儲存為預設集。",
+            "ja": "画面上部のノッチに沿って表示されるカプセルで、ノッチのないMacや外部ディスプレイでも使えます。左右それぞれに曲名、アーティスト、アルバム、アートワーク、再生コントロール、経過時間または残り時間を表示でき、その隣には音楽に合わせて動く音波が表示されます。現在の歌詞を左右の間に表示して、カプセルをメニューバーと同じ高さに保つこともできます。ノッチのある画面では、1行がノッチの左から右へ続きます。左右それぞれに現在の行や次の行を表示することもでき、ノッチのある画面でも使えます。左右とも歌詞にすると行ごとに左右交互に表示され、歌っている行に色が付きます。ポインタを重ねると展開し、再生コントロール、進行状況バー、歌詞のタイミング補正のほか、30種類以上のボタンから選んで並べられるクイックアクションが使えます。広告の再生中は残り時間を表示します。デフォルト、ミニマル、上端、フルの4つのプリセットでワンクリックで見た目を切り替えられ、自分で整えた設定をプリセットとして保存することもできます。",
+            "ko": "화면 상단 노치에 붙어 있는 캡슐로, 노치가 없는 Mac과 외장 디스플레이에서도 사용할 수 있습니다. 왼쪽과 오른쪽에 각각 제목, 아티스트, 앨범, 아트워크, 재생 제어, 경과 시간 또는 남은 시간을 표시할 수 있고, 옆에는 음악에 맞춰 움직이는 음파가 있습니다. 현재 가사를 양쪽 사이에 표시해 캡슐을 메뉴 막대 높이로 유지할 수도 있습니다. 노치가 있는 화면에서는 한 줄이 노치 왼쪽에서 오른쪽으로 이어집니다. 왼쪽과 오른쪽에 각각 현재 줄이나 다음 줄을 표시할 수도 있으며, 노치가 있는 화면에서도 사용할 수 있습니다. 양쪽 모두 가사로 설정하면 줄마다 좌우로 번갈아 표시되고, 부르는 줄에 색이 입혀집니다. 포인터를 올리면 펼쳐져 재생 제어, 진행 막대, 가사 타이밍 보정, 그리고 30개가 넘는 버튼 중에서 골라 배치하는 빠른 동작을 제공합니다. 광고가 재생될 때는 남은 시간을 표시합니다. 기본, 미니멀, 상단 밀착, 전체의 4가지 프리셋으로 한 번에 모양을 바꿀 수 있고, 직접 맞춘 설정을 프리셋으로 저장할 수도 있습니다.",
+            "es": "Una cápsula pegada al notch, arriba en la pantalla; también funciona en Mac sin notch y en pantallas externas. Cada lado puede mostrar título, artista, álbum, ilustración, controles de reproducción, o tiempo transcurrido o restante, junto a una onda de audio que se mueve con la música. La línea actual también puede ir entre los dos lados, con la cápsula a la altura de la barra de menús; en pantallas con notch, la línea sigue de la izquierda del notch a su derecha. Cada lado también puede mostrar la línea actual o la siguiente, también en pantallas con notch. Con la letra en ambos lados, las líneas se alternan entre izquierda y derecha y la que se canta se ilumina. Al pasar el puntero se expande con controles, barra de progreso, calibración de la letra y acciones rápidas que eliges entre más de 30 botones. Durante los anuncios muestra el tiempo restante. Cuatro preajustes incluidos (Predeterminado, Mínimo, Al ras y Completo) cambian todo el aspecto con un clic, y puedes guardar tu propia configuración como preajuste.",
+            "fr": "Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ; les Mac sans encoche et les écrans externes y ont droit aussi. Chaque côté peut afficher le titre, l’artiste, l’album, l’illustration, les commandes de lecture, ou le temps écoulé ou restant, à côté d’une onde audio animée. La ligne en cours peut aussi s’afficher entre les deux côtés, la capsule gardant la hauteur de la barre des menus ; sur les écrans avec encoche, la ligne passe de la gauche de l’encoche à sa droite. Chaque côté peut aussi afficher la ligne en cours ou la suivante, y compris sur les écrans à encoche. Avec les paroles des deux côtés, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire. Survolez-la pour la développer et accéder aux commandes, à une barre de progression cliquable, au minutage des paroles et à des actions rapides choisies parmi plus de 30 boutons. Pendant les pubs, elle affiche un compte à rebours du temps restant. Quatre préréglages intégrés (Par défaut, Épuré, Au ras et Complet) changent tout l’aspect en un clic, et vous pouvez enregistrer vos propres réglages comme préréglage.",
+            "de": "Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; Macs ohne Notch und externe Displays bekommen ebenfalls eine. Jede Seite kann Titel, Künstler, Album, Cover, Wiedergabesteuerung oder verstrichene bzw. verbleibende Zeit zeigen, neben einer bewegten Audiowelle. Die aktuelle Zeile kann auch zwischen den beiden Seiten stehen, und die Kapsel bleibt so hoch wie die Menüleiste; bei einer Notch läuft die Zeile von links der Notch rechts davon weiter. Jede Seite kann auch die aktuelle oder die nächste Zeile zeigen, auch auf Bildschirmen mit Notch. Mit Liedtext auf beiden Seiten wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf. Zeige darauf, um sie auszuklappen: mit Steuerung, verschiebbarem Fortschrittsbalken, Liedtext-Timing und Schnellaktionen, die du aus über 30 Tasten auswählst. Während Werbung zählt sie die verbleibende Zeit herunter. Vier mitgelieferte Presets (Standard, Minimal, Bündig, Vollständig) ändern das ganze Aussehen mit einem Klick, und eigene Einstellungen lassen sich als Preset sichern.",
+            "it": "Una capsula in stile Dynamic Island accanto al notch, in alto sullo schermo; ce l’hanno anche i Mac senza notch e gli schermi esterni. Ogni lato può mostrare titolo, artista, album, illustrazione, controlli di riproduzione, o tempo trascorso o rimanente, accanto a un’onda audio animata. La riga corrente può stare anche tra i due lati, con la capsula alta quanto la barra dei menu; sugli schermi con notch la riga prosegue da sinistra a destra del notch. Ogni lato può anche mostrare la riga corrente o la successiva, anche sugli schermi con notch. Con il testo su entrambi i lati, le righe si alternano tra sinistra e destra e quella cantata si illumina. Passaci sopra con il puntatore per espanderla e avere i controlli, una barra di avanzamento su cui spostarti, il timing del testo e azioni rapide da scegliere tra più di 30 pulsanti. Durante la pubblicità mostra il conto alla rovescia del tempo rimanente. Quattro preset inclusi (Default, Minimale, A filo e Completo) cambiano tutto l’aspetto con un clic, e puoi salvare le tue impostazioni come preset.",
+            "pt-BR": "Uma cápsula no estilo Dynamic Island ao lado do notch, no topo da tela; Macs sem notch e telas externas também ganham uma. Cada lado pode mostrar o título, o artista, o álbum, a capa, os controles de reprodução ou o tempo decorrido ou restante, junto de uma onda de áudio animada. A linha atual também pode ficar entre os dois lados, com a cápsula da altura da barra de menus; em telas com notch, a linha continua da esquerda para a direita do notch. Cada lado também pode mostrar a linha atual ou a próxima, inclusive em telas com notch. Com a letra nos dois lados, as linhas se alternam entre esquerda e direita e a que está sendo cantada se acende. Passe o ponteiro sobre ela para expandi-la e ver controles, uma barra de progresso em que dá para mudar a posição, o ajuste de tempo da letra e ações rápidas escolhidas entre mais de 30 botões. Durante anúncios, mostra a contagem regressiva do tempo restante. Quatro presets incluídos (Padrão, Mínimo, Rente e Completo) mudam todo o visual com um clique, e você pode salvar seus próprios ajustes como preset.",
+            "vi": "Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac không có notch và màn hình ngoài cũng có. Mỗi bên có thể hiển thị tên bài hát, nghệ sĩ, album, ảnh bìa, nút điều khiển phát, hoặc thời gian đã phát hay còn lại, bên cạnh sóng âm chuyển động. Lời hiện tại cũng có thể nằm giữa hai bên, giữ khung cao bằng thanh menu; trên màn hình có notch, dòng lời nối tiếp từ bên trái notch sang bên phải. Mỗi bên cũng có thể hiển thị dòng hiện tại hoặc dòng tiếp theo, kể cả trên màn hình có notch. Khi cả hai bên đều hiện lời bài hát, các dòng lần lượt hiện bên trái và bên phải, dòng đang hát sẽ sáng lên. Di chuột lên để mở rộng, với nút điều khiển, thanh tiến trình tua được, căn thời gian lời và các tác vụ nhanh tự chọn từ hơn 30 nút. Khi có quảng cáo, Notch đếm ngược thời gian còn lại. Bốn mẫu có sẵn (Mặc định, Tối giản, Sát mép, Đầy đủ) đổi toàn bộ giao diện chỉ với một cú bấm, và bạn có thể lưu cài đặt của mình thành mẫu.",
+            "ru": "Капсула в стиле Dynamic Island рядом с вырезом вверху экрана; она есть и на Mac без выреза, и на внешних дисплеях. С каждой стороны можно показывать название, артиста, альбом, обложку, кнопки управления, прошедшее или оставшееся время рядом с живой звуковой волной. Текущую строку можно показывать и между сторонами, тогда капсула остается высотой со строку меню; на экранах с вырезом строка продолжается слева от выреза направо. С каждой стороны можно также показывать текущую или следующую строку, в том числе на экранах с вырезом. Если с обеих сторон текст песни, строки чередуются слева и справа, а исполняемая подсвечивается. Наведите указатель, чтобы развернуть капсулу: появятся кнопки управления, шкала воспроизведения с перемоткой, тайминг текста и быстрые действия, которые можно выбрать из более чем 30 кнопок. Во время рекламы идет обратный отсчет до ее конца. Четыре встроенных пресета («По умолчанию», «Минимум», «Вплотную», «Полный») меняют весь вид одним нажатием, а свои настройки можно сохранить как пресет.",
+            "uk": "Капсула в стилі Dynamic Island біля вирізу вгорі екрана; Mac без вирізу й зовнішні дисплеї теж її отримують. Кожен бік може показувати назву, виконавця, альбом, обкладинку, керування відтворенням або час, що минув чи лишився, поруч з анімованою звуковою хвилею. Поточний рядок можна показувати й між боками, і капсула лишається заввишки з рядок меню; на екранах із вирізом рядок тягнеться зліва від вирізу праворуч. Кожен бік може також показувати поточний або наступний рядок, зокрема на екранах із вирізом. Якщо з обох боків текст пісні, рядки чергуються зліва й справа, а виконуваний підсвічується. Наведіть курсор, щоб розгорнути капсулу: зʼявляться кнопки керування, смуга прогресу з перемотуванням, таймінг тексту й швидкі дії, які можна вибрати з понад 30 кнопок. Під час реклами вона показує зворотний відлік часу, що лишився. Чотири вбудовані пресети («Типово», «Мінімум», «Впритул», «Повний») змінюють увесь вигляд одним натисканням, а власні параметри можна зберегти як пресет.",
+            "th": "แคปซูลสไตล์ Dynamic Island ข้างรอยบากที่ด้านบนของหน้าจอ Mac ที่ไม่มีรอยบากและจอภาพภายนอกก็ใช้ได้ แต่ละข้างแสดงชื่อเพลง ศิลปิน อัลบั้ม ภาพหน้าปก ปุ่มควบคุมการเล่น หรือเวลาที่เล่นไปแล้วหรือเวลาที่เหลือได้ คู่กับคลื่นเสียงที่เคลื่อนไหว ยังแสดงเนื้อเพลงปัจจุบันไว้ระหว่างสองข้างได้ โดยแคปซูลสูงเท่าแถบเมนู ถ้ามีรอยบาก บรรทัดจะต่อจากซ้ายของรอยบากไปทางขวา แต่ละข้างยังแสดงบรรทัดปัจจุบันหรือบรรทัดถัดไปได้ ใช้ได้กับหน้าจอที่มีรอยบากด้วย เมื่อทั้งสองข้างแสดงเนื้อเพลง บรรทัดจะสลับซ้ายขวาทีละบรรทัด และบรรทัดที่กำลังร้องจะเปลี่ยนสี วางตัวชี้ไว้เพื่อขยายดูปุ่มควบคุม แถบความคืบหน้าที่ลากได้ การปรับเวลาเนื้อเพลง และการทำงานด่วนที่เลือกเองได้จากกว่า 30 ปุ่ม ระหว่างโฆษณาจะนับถอยหลังเวลาที่เหลือ มีพรีเซ็ตในตัว 4 แบบ (ค่าเริ่มต้น มินิมอล ชิดขอบ เต็ม) เปลี่ยนรูปลักษณ์ทั้งหมดได้ในคลิกเดียว และบันทึกการตั้งค่าของคุณเป็นพรีเซ็ตได้",
+            "tr": "Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; çentiği olmayan Mac’lerde ve harici ekranlarda da çıkar. Her iki yanda parça adı, sanatçı, albüm, kapak, oynatma denetimleri veya geçen ya da kalan süre, hareketli bir ses dalgasının yanında gösterilebilir. Geçerli satır iki yanın arasında da gösterilebilir; kapsül menü çubuğu yüksekliğinde kalır, çentikli ekranlarda satır çentiğin solundan sağına devam eder. Her iki yan geçerli ya da sonraki satırı da gösterebilir; bu, çentikli ekranlarda da çalışır. İki yanda da şarkı sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir. Denetimler, sürüklenebilir ilerleme çubuğu, şarkı sözü zamanlaması ve 30’dan fazla düğme arasından seçtiğiniz hızlı eylemler için üzerine gelerek genişletin. Reklamlar sırasında kalan süreyi geri sayar. Dört hazır ayar (Saptanmış, Sade, Kenara Yaslı, Tam) tüm görünümü tek tıkla değiştirir; kendi ayarlarınızı da hazır ayar olarak kaydedebilirsiniz.",
+            "hi": "स्क्रीन के ऊपर नॉच के पास Dynamic Island जैसा कैप्सूल। बिना नॉच वाले Mac और बाहरी डिस्प्ले पर भी यह मिलता है। हर तरफ़ चलती ऑडियो वेव के साथ शीर्षक, कलाकार, ऐल्बम, कवर, प्लेबैक कंट्रोल, या बीता हुआ या बचा हुआ समय दिखाया जा सकता है। मौजूदा पंक्ति दोनों तरफ़ के बीच भी दिख सकती है, जिससे कैप्सूल मेन्यू बार जितना ही ऊँचा रहता है; नॉच वाली स्क्रीन पर पंक्ति नॉच के बाएँ से दाएँ तक जारी रहती है। हर तरफ़ मौजूदा या अगली पंक्ति भी दिखाई जा सकती है, नॉच वाली स्क्रीन पर भी। दोनों तरफ़ बोल चुनने पर पंक्तियाँ बारी-बारी से बाएँ और दाएँ दिखती हैं, और गाई जा रही पंक्ति रंगीन होती है। पॉइंटर ले जाने पर यह फैल जाता है और कंट्रोल, आगे-पीछे खिसकाई जा सकने वाली प्रोग्रेस बार, बोल की टाइमिंग और 30 से ज़्यादा बटनों में से चुनी गई त्वरित क्रियाएँ दिखाता है। विज्ञापनों के दौरान यह बचे हुए समय की उलटी गिनती दिखाता है। चार बिल्ट-इन प्रीसेट (डिफ़ॉल्ट, न्यूनतम, किनारे से सटा, पूरा) एक क्लिक में पूरा रूप बदल देते हैं, और आप अपनी सेटिंग को प्रीसेट के रूप में सहेज सकते हैं।"
           },
           "default": "off",
           "check": {
@@ -1397,6 +1423,13 @@
               "展开时",
               "快捷操作"
             ]
+          ],
+          "quickActions": [
+            "notch:toggle-lyrics",
+            "notch:close",
+            "notch:secondary-line",
+            "panel:notch",
+            "panel:notch-secondary-line"
           ]
         },
         {
@@ -1469,6 +1502,10 @@
               "快捷键",
               "显示/隐藏菜单栏歌词"
             ]
+          ],
+          "quickActions": [
+            "notch:menubar-lyrics",
+            "panel:menubar"
           ]
         },
         {
@@ -1541,6 +1578,9 @@
               "布局",
               "显示「更多」按钮"
             ]
+          ],
+          "quickActions": [
+            "panel:touchbar"
           ]
         },
         {
@@ -1615,22 +1655,22 @@
             "hi": "बोल विंडो"
           },
           "desc": {
-            "en": "Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, the whole song scrolling to the current line, duets split by singer, background vocals on their own line, held notes that swell and glow. The background can follow the artwork or be solid, a gradient or frosted glass, and the text weight and size, sung color, alignment, line spacing and the dimming and blur of other lines can be changed. Romanization and translation can each have their own font, weight and color. Open it from the menu bar icon or a shortcut.",
-            "zh-Hans": "参照 Apple Music 歌词页设计的整页歌词：以模糊的封面为背景，整首歌词随播放滚动到当前句；对唱按歌手分开，和声单独成行，拖长音的字会放大并发光。背景可选跟随封面、纯色、渐变或毛玻璃，文字粗细与大小、已唱颜色、对齐方式、行间距以及其他行的变暗和模糊均可调整。读音和译文也能各自设置字体、粗细和颜色。可从菜单栏图标或快捷键打开。",
-            "zh-Hant": "參照 Apple Music 歌詞頁設計的整頁歌詞：以模糊的封面為背景，整首歌詞隨播放捲動到目前句；對唱依歌手分開，和聲單獨成行，拖長音的字會放大並發光。背景可選跟隨封面、純色、漸層或毛玻璃，文字粗細與大小、已唱顏色、對齊方式、行間距以及其他行的變暗和模糊均可調整。讀音和譯文也能各自設定字體、粗細和顏色。可從選單列圖像或快速鍵打開。",
-            "ja": "Apple Musicの歌詞画面を参考にデザインした、ページ全体の歌詞表示です。ぼかしたアートワークを背景に、曲全体の歌詞が再生に合わせて現在の行までスクロールします。デュエットは歌手ごとに分かれ、コーラスは別の行に表示され、長く伸ばす音の文字は大きくなって光ります。背景はアートワーク連動、単色、グラデーション、すりガラスから選べ、文字の太さと大きさ、歌い終えた部分の色、配置、行間、ほかの行の暗さとぼかしも調整できます。ローマ字と翻訳は、それぞれフォント、太さ、色を個別に設定できます。メニューバーのアイコンやキーボードショートカットから開けます。",
-            "ko": "Apple Music 가사 화면을 참고해 디자인한 전체 페이지 가사입니다. 흐린 아트워크를 배경으로 노래 전체 가사가 재생에 따라 현재 줄로 스크롤되고, 듀엣은 가수별로 나뉘며, 코러스는 별도 줄에 표시되고, 길게 끄는 글자는 커지면서 빛납니다. 배경은 아트워크에 맞춤, 단색, 그라데이션, 반투명 유리 중에서 고를 수 있고, 텍스트 굵기와 크기, 부른 부분 색상, 정렬 방식, 줄 간격, 다른 줄의 어둡기와 흐림을 모두 조정할 수 있습니다. 로마자 표기와 번역은 각각 서체, 굵기, 색상을 따로 설정할 수 있습니다. 메뉴 막대 아이콘이나 키보드 단축키로 열 수 있습니다.",
-            "es": "Letra a página completa inspirada en la vista de letras de Apple Music: la ilustración difuminada de fondo y toda la canción desplazándose hasta la línea actual; los duetos se separan por cantante, los coros van en su propia línea y las notas sostenidas se agrandan y brillan. El fondo puede seguir la ilustración o ser un color sólido, un degradado o vidrio esmerilado, y se pueden ajustar el grosor y el tamaño del texto, el color de lo cantado, la alineación, el interlineado y la atenuación y el desenfoque de las demás líneas. La romanización y la traducción pueden tener cada una su propia fuente, grosor y color. Ábrela desde el icono de la barra de menús o con un atajo.",
-            "fr": "Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illustration floutée en fond, toute la chanson qui défile jusqu’à la ligne en cours, duos séparés par chanteur, chœurs sur leur propre ligne, notes tenues qui gonflent et brillent. Le fond peut suivre l’illustration ou être uni, en dégradé ou en verre dépoli, et la graisse et la taille du texte, la couleur chantée, l’alignement, l’interligne ainsi que l’atténuation et le flou des autres lignes sont réglables. La romanisation et la traduction peuvent avoir chacune leur propre police, graisse et couleur. Ouvrez-la depuis l’icône de la barre des menus ou avec un raccourci.",
-            "de": "Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unscharfes Cover im Hintergrund, der ganze Titel scrollt zur aktuellen Zeile, Duette nach Stimme getrennt, Hintergrundgesang in eigener Zeile, gehaltene Töne, die anschwellen und leuchten. Der Hintergrund kann dem Cover folgen oder einfarbig, ein Verlauf oder Milchglas sein, und Schriftstärke und -größe, Farbe für Gesungenes, Ausrichtung, Zeilenabstand sowie Abdunkeln und Unschärfe der übrigen Zeilen lassen sich ändern. Umschrift und Übersetzung können jeweils eine eigene Schrift, Stärke und Farbe haben. Öffne es über das Menüleistensymbol oder einen Tastaturkurzbefehl.",
-            "it": "Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione sfocata sullo sfondo, l’intero brano che scorre fino alla riga attuale, duetti divisi per cantante, cori su una riga a parte, note tenute che si gonfiano e brillano. Lo sfondo può seguire l’illustrazione o essere uniforme, a gradiente o smerigliato, e puoi cambiare spessore e dimensione del testo, colore cantato, allineamento, interlinea e l’attenuazione e la sfocatura delle altre righe. Pronuncia e traduzione possono avere ciascuna font, spessore e colore propri. Aprila dall’icona nella barra dei menu o con una scorciatoia.",
-            "pt-BR": "Letra em página inteira inspirada na visualização de letras do Apple Music: capa desfocada ao fundo, a música inteira rolando até a linha atual, duetos separados por cantor, vocais de fundo em linha própria, notas longas que crescem e brilham. O fundo pode seguir a capa ou ser sólido, degradê ou vidro fosco, e o peso e o tamanho do texto, a cor da parte cantada, o alinhamento, as entrelinhas e o escurecimento e o desfoque das outras linhas podem ser alterados. A pronúncia e a tradução podem ter cada uma sua própria fonte, peso e cor. Abra-a pelo ícone da barra de menus ou por um atalho.",
-            "vi": "Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt.",
-            "ru": "Текст во всю страницу по образцу экрана текста в Apple Music: размытая обложка на фоне, вся песня прокручивается к текущей строке, дуэты разделены по исполнителям, бэк-вокал — на отдельной строке, протяжные ноты увеличиваются и светятся. Фон может повторять обложку или быть сплошным, градиентом или матовым стеклом; насыщенность и размер шрифта, цвет пропетого, выравнивание, межстрочный интервал, а также затемнение и размытие остальных строк настраиваются. Для произношения и перевода можно задать свои шрифт, насыщенность и цвет. Окно открывается из значка в строке меню или сочетанием клавиш.",
-            "uk": "Текст на всю сторінку за зразком перегляду тексту в Apple Music: позаду розмита обкладинка, уся пісня прокручується до поточного рядка, дуети розділено за виконавцями, бек-вокал — окремим рядком, протяжні ноти збільшуються й світяться. Тло може відповідати обкладинці або бути суцільним, градієнтним чи з матового скла, а товщину й розмір шрифту, колір проспіваного, вирівнювання, міжрядковий інтервал, а також затемнення й розмиття інших рядків можна змінити. Для вимови й перекладу можна задати власні шрифт, товщину й колір. Відкривайте вікно значком на смузі меню або клавіатурним скороченням.",
-            "th": "เนื้อเพลงเต็มหน้าตามแบบมุมมองเนื้อเพลงของ Apple Music: ภาพหน้าปกเบลออยู่ด้านหลัง ทั้งเพลงเลื่อนไปยังบรรทัดปัจจุบัน เพลงร้องคู่แยกตามผู้ร้อง เสียงร้องประกอบอยู่ในบรรทัดของตัวเอง โน้ตลากยาวขยายและเรืองแสง พื้นหลังจะตามภาพหน้าปก หรือเป็นสีพื้น ไล่ระดับสี หรือกระจกฝ้าก็ได้ และเปลี่ยนน้ำหนักและขนาดตัวอักษร สีส่วนที่ร้องแล้ว การจัดแนว ระยะห่างบรรทัด รวมถึงความหรี่และความเบลอของบรรทัดอื่นได้ การออกเสียงและคำแปลตั้งแบบอักษร ความหนา และสีแยกกันได้ เปิดจากไอคอนในแถบเมนูหรือปุ่มลัด",
-            "tr": "Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sözleri: arkada bulanık kapak, geçerli satıra kayan parçanın tamamı, şarkıcılara göre ayrılan düetler, kendi satırında arka vokaller, uzatılan notalarda büyüyüp parlayan sözler. Arka plan kapağa göre olabilir ya da düz renk, gradyan veya buzlu cam; metin kalınlığı ve boyutu, söylenmiş kısmın rengi, hizalama, satır aralığı ile diğer satırların kararması ve bulanıklığı değiştirilebilir. Telaffuz ve çeviri için ayrı font, kalınlık ve renk seçilebilir. Menü çubuğu simgesinden veya bir kestirmeyle açın.",
-            "hi": "Apple Music के बोल व्यू जैसे पूरे पेज के बोल : पीछे धुँधला कवर, मौजूदा पंक्ति तक स्क्रॉल होता पूरा गीत, गायकों के हिसाब से बँटे डुएट, अपनी अलग पंक्ति में बैकग्राउंड वोकल, और देर तक खिंचे सुर जो फूलते और चमकते हैं। बैकग्राउंड कवर से हो सकता है या सादा रंग, ग्रेडिएंट या फ़्रॉस्टेड ग्लास, और टेक्स्ट की मोटाई और आकार, गाए गए टेक्स्ट का रंग, अलाइनमेंट, लाइन स्पेसिंग और बाकी लाइनों का मंद होना और ब्लर बदले जा सकते हैं। उच्चारण और अनुवाद के लिए अलग-अलग फ़ॉन्ट, मोटाई और रंग चुने जा सकते हैं। इसे मेन्यू बार आइकन या किसी शॉर्टकट से खोलें।"
+            "en": "Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, the whole song scrolling to the current line, duets split by singer, background vocals on their own line, held notes that swell and glow. The background can follow the artwork or be solid, a gradient or frosted glass, and the text weight and size, sung color, alignment, line spacing and the dimming and blur of other lines can be changed. Romanization and translation can each have their own font, weight and color. Open it from the menu bar icon or a shortcut. The right column can switch to Play History: your recent Last.fm plays when connected, pending scrobbles when not. The window can stay on top or go full screen, and supported players get a volume control at the top right. While Apple Music plays, the ⋯ menu also offers Add to Library and Suggest Less.",
+            "zh-Hans": "参照 Apple Music 歌词页设计的整页歌词：以模糊的封面为背景，整首歌词随播放滚动到当前句；对唱按歌手分开，和声单独成行，拖长音的字会放大并发光。背景可选跟随封面、纯色、渐变或毛玻璃，文字粗细与大小、已唱颜色、对齐方式、行间距以及其他行的变暗和模糊均可调整。读音和译文也能各自设置字体、粗细和颜色。可从菜单栏图标或快捷键打开。右栏可切换为播放记录：连接 Last.fm 时显示最近播放，未连接时显示待补交的收听。窗口可置顶或全屏，支持的播放器可在右上角调节音量。播放 Apple Music 时，「⋯」菜单中还可添加到资料库或减少推荐。",
+            "zh-Hant": "參照 Apple Music 歌詞頁設計的整頁歌詞：以模糊的封面為背景，整首歌詞隨播放捲動到目前句；對唱依歌手分開，和聲單獨成行，拖長音的字會放大並發光。背景可選跟隨封面、純色、漸層或毛玻璃，文字粗細與大小、已唱顏色、對齊方式、行間距以及其他行的變暗和模糊均可調整。讀音和譯文也能各自設定字體、粗細和顏色。可從選單列圖像或快速鍵打開。右欄可切換為播放記錄：連接 Last.fm 時顯示最近播放，未連接時顯示待補交的聆聽記錄。視窗可置頂或全螢幕，支援的播放器可在右上角調整音量。播放 Apple Music 時，「⋯」選單中還可加入資料庫或減少建議。",
+            "ja": "Apple Musicの歌詞画面を参考にデザインした、ページ全体の歌詞表示です。ぼかしたアートワークを背景に、曲全体の歌詞が再生に合わせて現在の行までスクロールします。デュエットは歌手ごとに分かれ、コーラスは別の行に表示され、長く伸ばす音の文字は大きくなって光ります。背景はアートワーク連動、単色、グラデーション、すりガラスから選べ、文字の太さと大きさ、歌い終えた部分の色、配置、行間、ほかの行の暗さとぼかしも調整できます。ローマ字と翻訳は、それぞれフォント、太さ、色を個別に設定できます。メニューバーのアイコンやキーボードショートカットから開けます。右側の欄は再生履歴に切り替えられ、Last.fmに接続しているときは最近の再生、接続していないときは未送信のScrobbleが表示されます。ウインドウは最前面に固定したりフルスクリーンにしたりでき、対応するプレーヤーでは右上で音量を調整できます。Apple Musicの再生中は、「⋯」メニューから「ライブラリに追加」や「おすすめを減らす」も使えます。",
+            "ko": "Apple Music 가사 화면을 참고해 디자인한 전체 페이지 가사입니다. 흐린 아트워크를 배경으로 노래 전체 가사가 재생에 따라 현재 줄로 스크롤되고, 듀엣은 가수별로 나뉘며, 코러스는 별도 줄에 표시되고, 길게 끄는 글자는 커지면서 빛납니다. 배경은 아트워크에 맞춤, 단색, 그라데이션, 반투명 유리 중에서 고를 수 있고, 텍스트 굵기와 크기, 부른 부분 색상, 정렬 방식, 줄 간격, 다른 줄의 어둡기와 흐림을 모두 조정할 수 있습니다. 로마자 표기와 번역은 각각 서체, 굵기, 색상을 따로 설정할 수 있습니다. 메뉴 막대 아이콘이나 키보드 단축키로 열 수 있습니다. 오른쪽 열은 재생 기록으로 전환할 수 있으며, Last.fm에 연결되어 있으면 최근 재생을, 연결되어 있지 않으면 보류 중인 스크로블을 표시합니다. 윈도우를 맨 위에 고정하거나 전체 화면으로 볼 수 있고, 지원하는 플레이어는 오른쪽 위에서 음량을 조절할 수 있습니다. Apple Music 재생 중에는 ‘⋯’ 메뉴에서 ‘보관함에 추가’와 ‘추천 줄이기’도 쓸 수 있습니다.",
+            "es": "Letra a página completa inspirada en la vista de letras de Apple Music: la ilustración difuminada de fondo y toda la canción desplazándose hasta la línea actual; los duetos se separan por cantante, los coros van en su propia línea y las notas sostenidas se agrandan y brillan. El fondo puede seguir la ilustración o ser un color sólido, un degradado o vidrio esmerilado, y se pueden ajustar el grosor y el tamaño del texto, el color de lo cantado, la alineación, el interlineado y la atenuación y el desenfoque de las demás líneas. La romanización y la traducción pueden tener cada una su propia fuente, grosor y color. Ábrela desde el icono de la barra de menús o con un atajo. La columna derecha puede pasar a Historial de reproducción: tus reproducciones recientes de Last.fm si está conectado, o los scrobbles pendientes si no. La ventana puede quedarse siempre delante o ir a pantalla completa, y los reproductores compatibles tienen un control de volumen arriba a la derecha. Con Apple Music, el menú ⋯ también ofrece Añadir a la biblioteca y Sugerir menos.",
+            "fr": "Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illustration floutée en fond, toute la chanson qui défile jusqu’à la ligne en cours, duos séparés par chanteur, chœurs sur leur propre ligne, notes tenues qui gonflent et brillent. Le fond peut suivre l’illustration ou être uni, en dégradé ou en verre dépoli, et la graisse et la taille du texte, la couleur chantée, l’alignement, l’interligne ainsi que l’atténuation et le flou des autres lignes sont réglables. La romanisation et la traduction peuvent avoir chacune leur propre police, graisse et couleur. Ouvrez-la depuis l’icône de la barre des menus ou avec un raccourci. La colonne de droite peut passer à l’Historique de lecture : vos écoutes récentes sur Last.fm une fois connecté, sinon les scrobbles en attente. La fenêtre peut rester au premier plan ou passer en plein écran, et les lecteurs compatibles ont un réglage du volume en haut à droite. Avec Apple Music, le menu ⋯ propose aussi Ajouter à la bibliothèque et Suggérer moins souvent.",
+            "de": "Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unscharfes Cover im Hintergrund, der ganze Titel scrollt zur aktuellen Zeile, Duette nach Stimme getrennt, Hintergrundgesang in eigener Zeile, gehaltene Töne, die anschwellen und leuchten. Der Hintergrund kann dem Cover folgen oder einfarbig, ein Verlauf oder Milchglas sein, und Schriftstärke und -größe, Farbe für Gesungenes, Ausrichtung, Zeilenabstand sowie Abdunkeln und Unschärfe der übrigen Zeilen lassen sich ändern. Umschrift und Übersetzung können jeweils eine eigene Schrift, Stärke und Farbe haben. Öffne es über das Menüleistensymbol oder einen Tastaturkurzbefehl. Die rechte Spalte lässt sich auf den Wiedergabeverlauf umschalten: mit Last.fm-Verbindung die letzten Wiedergaben, ohne sie die ausstehenden Scrobbles. Das Fenster kann im Vordergrund bleiben oder in den Vollbildmodus wechseln, und unterstützte Player haben oben rechts einen Lautstärkeregler. Bei Apple Music bietet das Menü ⋯ außerdem „Zur Mediathek hinzufügen“ und „Weniger vorschlagen“.",
+            "it": "Testo a tutta pagina ispirato alla vista del testo di Apple Music: illustrazione sfocata sullo sfondo, l’intero brano che scorre fino alla riga attuale, duetti divisi per cantante, cori su una riga a parte, note tenute che si gonfiano e brillano. Lo sfondo può seguire l’illustrazione o essere uniforme, a gradiente o smerigliato, e puoi cambiare spessore e dimensione del testo, colore cantato, allineamento, interlinea e l’attenuazione e la sfocatura delle altre righe. Pronuncia e traduzione possono avere ciascuna font, spessore e colore propri. Aprila dall’icona nella barra dei menu o con una scorciatoia. La colonna destra può passare a Cronologia ascolti: gli ascolti recenti su Last.fm se è collegato, altrimenti gli scrobble in sospeso. La finestra può restare in primo piano o andare a tutto schermo, e i player supportati hanno il controllo del volume in alto a destra. Con Apple Music il menu ⋯ offre anche Aggiungi alla libreria e Meno suggerimenti.",
+            "pt-BR": "Letra em página inteira inspirada na visualização de letras do Apple Music: capa desfocada ao fundo, a música inteira rolando até a linha atual, duetos separados por cantor, vocais de fundo em linha própria, notas longas que crescem e brilham. O fundo pode seguir a capa ou ser sólido, degradê ou vidro fosco, e o peso e o tamanho do texto, a cor da parte cantada, o alinhamento, as entrelinhas e o escurecimento e o desfoque das outras linhas podem ser alterados. A pronúncia e a tradução podem ter cada uma sua própria fonte, peso e cor. Abra-a pelo ícone da barra de menus ou por um atalho. A coluna da direita pode mudar para Histórico de reprodução: suas reproduções recentes no Last.fm quando conectado, ou os scrobbles pendentes quando não. A janela pode ficar sempre na frente ou em tela cheia, e os players compatíveis têm controle de volume no canto superior direito. Com o Apple Music, o menu ⋯ também oferece Adicionar à biblioteca e Sugerir menos.",
+            "vi": "Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt. Cột bên phải có thể chuyển sang Lịch sử phát: các lượt nghe gần đây trên Last.fm khi đã kết nối, hoặc các lượt phát chờ gửi bù khi chưa. Cửa sổ có thể luôn nằm trên cùng hoặc toàn màn hình, và các trình phát được hỗ trợ có nút chỉnh âm lượng ở góc trên bên phải. Khi phát Apple Music, menu ⋯ còn có Thêm vào thư viện và Ẩn bớt gợi ý.",
+            "ru": "Текст во всю страницу по образцу экрана текста в Apple Music: размытая обложка на фоне, вся песня прокручивается к текущей строке, дуэты разделены по исполнителям, бэк-вокал — на отдельной строке, протяжные ноты увеличиваются и светятся. Фон может повторять обложку или быть сплошным, градиентом или матовым стеклом; насыщенность и размер шрифта, цвет пропетого, выравнивание, межстрочный интервал, а также затемнение и размытие остальных строк настраиваются. Для произношения и перевода можно задать свои шрифт, насыщенность и цвет. Окно открывается из значка в строке меню или сочетанием клавиш. Правую колонку можно переключить на историю прослушиваний: при подключенном Last.fm там недавние прослушивания, без него — скробблы, ожидающие отправки. Окно можно закрепить поверх других или развернуть на весь экран, а для поддерживаемых плееров справа вверху есть регулятор громкости. При воспроизведении Apple Music в меню «⋯» также есть «Добавить в медиатеку» и «Предлагать меньше».",
+            "uk": "Текст на всю сторінку за зразком перегляду тексту в Apple Music: позаду розмита обкладинка, уся пісня прокручується до поточного рядка, дуети розділено за виконавцями, бек-вокал — окремим рядком, протяжні ноти збільшуються й світяться. Тло може відповідати обкладинці або бути суцільним, градієнтним чи з матового скла, а товщину й розмір шрифту, колір проспіваного, вирівнювання, міжрядковий інтервал, а також затемнення й розмиття інших рядків можна змінити. Для вимови й перекладу можна задати власні шрифт, товщину й колір. Відкривайте вікно значком на смузі меню або клавіатурним скороченням. Праву колонку можна перемкнути на історію прослуховувань: із підключеним Last.fm там нещодавні прослуховування, без нього — прослуховування в черзі на надсилання. Вікно можна закріпити поверх інших або розгорнути на весь екран, а для підтримуваних програвачів угорі праворуч є регулятор гучності. Під час відтворення Apple Music меню «⋯» також має «Додати до медіатеки» і «Пропонувати менше».",
+            "th": "เนื้อเพลงเต็มหน้าตามแบบมุมมองเนื้อเพลงของ Apple Music: ภาพหน้าปกเบลออยู่ด้านหลัง ทั้งเพลงเลื่อนไปยังบรรทัดปัจจุบัน เพลงร้องคู่แยกตามผู้ร้อง เสียงร้องประกอบอยู่ในบรรทัดของตัวเอง โน้ตลากยาวขยายและเรืองแสง พื้นหลังจะตามภาพหน้าปก หรือเป็นสีพื้น ไล่ระดับสี หรือกระจกฝ้าก็ได้ และเปลี่ยนน้ำหนักและขนาดตัวอักษร สีส่วนที่ร้องแล้ว การจัดแนว ระยะห่างบรรทัด รวมถึงความหรี่และความเบลอของบรรทัดอื่นได้ การออกเสียงและคำแปลตั้งแบบอักษร ความหนา และสีแยกกันได้ เปิดจากไอคอนในแถบเมนูหรือปุ่มลัด คอลัมน์ขวาสลับเป็นประวัติการเล่นได้ เมื่อเชื่อมต่อ Last.fm จะแสดงการเล่นล่าสุด ถ้ายังไม่เชื่อมต่อจะแสดงการฟังที่รอส่งย้อนหลัง หน้าต่างตั้งให้อยู่บนสุดหรือเต็มหน้าจอได้ และเครื่องเล่นที่รองรับปรับระดับเสียงได้ที่มุมขวาบน ขณะเล่น Apple Music เมนู ⋯ ยังมี “เพิ่มไปยังคลัง” และ “แนะนำน้อยลง” ด้วย",
+            "tr": "Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sözleri: arkada bulanık kapak, geçerli satıra kayan parçanın tamamı, şarkıcılara göre ayrılan düetler, kendi satırında arka vokaller, uzatılan notalarda büyüyüp parlayan sözler. Arka plan kapağa göre olabilir ya da düz renk, gradyan veya buzlu cam; metin kalınlığı ve boyutu, söylenmiş kısmın rengi, hizalama, satır aralığı ile diğer satırların kararması ve bulanıklığı değiştirilebilir. Telaffuz ve çeviri için ayrı font, kalınlık ve renk seçilebilir. Menü çubuğu simgesinden veya bir kestirmeyle açın. Sağ sütun Dinleme Geçmişi’ne geçebilir: Last.fm bağlıyken son dinlemeleriniz, bağlı değilken bekleyen skroplamalar. Pencere hep üstte kalabilir veya tam ekrana geçebilir; desteklenen çalarlarda sağ üstte ses denetimi vardır. Apple Music çalarken ⋯ menüsünde Arşiv’e Ekle ve Daha Az Öner de bulunur.",
+            "hi": "Apple Music के बोल व्यू जैसे पूरे पेज के बोल : पीछे धुँधला कवर, मौजूदा पंक्ति तक स्क्रॉल होता पूरा गीत, गायकों के हिसाब से बँटे डुएट, अपनी अलग पंक्ति में बैकग्राउंड वोकल, और देर तक खिंचे सुर जो फूलते और चमकते हैं। बैकग्राउंड कवर से हो सकता है या सादा रंग, ग्रेडिएंट या फ़्रॉस्टेड ग्लास, और टेक्स्ट की मोटाई और आकार, गाए गए टेक्स्ट का रंग, अलाइनमेंट, लाइन स्पेसिंग और बाकी लाइनों का मंद होना और ब्लर बदले जा सकते हैं। उच्चारण और अनुवाद के लिए अलग-अलग फ़ॉन्ट, मोटाई और रंग चुने जा सकते हैं। इसे मेन्यू बार आइकन या किसी शॉर्टकट से खोलें। दायाँ कॉलम प्ले हिस्ट्री पर जा सकता है: Last.fm जुड़ा हो तो हाल में सुने गाने, न जुड़ा हो तो लंबित स्क्रॉबल। विंडो सबसे ऊपर टिकी रह सकती है या फ़ुल स्क्रीन हो सकती है, और समर्थित प्लेयर के लिए ऊपर दाईं ओर वॉल्यूम कंट्रोल है। Apple Music चलते समय ⋯ मेनू में लाइब्रेरी में जोड़ें और कम सुझाव दें भी मिलते हैं।"
           },
           "settings": [
             [
@@ -1690,6 +1730,54 @@
               "景深",
               "模糊"
             ]
+          ],
+          "quickActions": [
+            "notch:lyrics-window",
+            "panel:lyrics-window",
+            "panel:lyrics-window-pin",
+            "panel:lyrics-window-fullscreen"
+          ]
+        },
+        {
+          "id": "lyric-share",
+          "title": {
+            "en": "Lyrics share cards",
+            "zh-Hans": "歌词分享卡片",
+            "zh-Hant": "歌詞分享卡片",
+            "ja": "歌詞の共有カード",
+            "ko": "가사 공유 카드",
+            "es": "Tarjetas para compartir letra",
+            "fr": "Cartes de partage des paroles",
+            "de": "Liedtext-Karten zum Teilen",
+            "it": "Schede per condividere il testo",
+            "pt-BR": "Cartões para compartilhar letra",
+            "vi": "Thẻ chia sẻ lời bài hát",
+            "ru": "Карточки с текстом песни",
+            "uk": "Картки з текстом пісні",
+            "th": "การ์ดแชร์เนื้อเพลง",
+            "tr": "Şarkı sözü paylaşma kartları",
+            "hi": "बोल शेयर करने वाले कार्ड"
+          },
+          "desc": {
+            "en": "Open it from ⋯ › Share Lyrics… in the lyrics window or from a notch quick action, tick the lines you want, and get an image 1080 pixels wide, with the translation, romanization and Lyrimuse logo if you like. Copy the image, save it as a PNG or send it with the system share menu.",
+            "zh-Hans": "在歌词窗口的「⋯ › 分享歌词…」或灵动岛快捷操作中打开，勾选要分享的句子即可生成 1080 像素宽的图片，可附带译文、读音和 Lyrimuse 标识。图片可拷贝、存为 PNG，或通过系统分享发送。",
+            "zh-Hant": "在歌詞視窗的「⋯ › 分享歌詞…」或動態島快速操作中打開，勾選要分享的句子即可產生 1080 像素寬的圖片，可附上譯文、讀音和 Lyrimuse 標誌。圖片可拷貝、儲存為 PNG，或透過系統分享傳送。",
+            "ja": "歌詞ウインドウの「⋯ › 歌詞を共有…」またはノッチのクイックアクションから開き、共有したい行を選ぶと幅1080ピクセルの画像を作成できます。翻訳、ローマ字、Lyrimuseのロゴも入れられます。画像はコピー、PNGとして保存、またはシステムの共有メニューで送信できます。",
+            "ko": "가사 윈도우의 ‘⋯ › 가사 공유…’ 또는 노치의 빠른 동작에서 열고, 공유할 줄을 선택하면 너비 1080픽셀 이미지가 만들어집니다. 번역, 로마자 표기, Lyrimuse 로고를 넣을 수 있습니다. 이미지는 복사하거나 PNG로 저장하거나 시스템 공유 메뉴로 보낼 수 있습니다.",
+            "es": "Ábrela desde ⋯ › Compartir letra… en la ventana de letra o desde una acción rápida del notch, marca las líneas que quieras y obtén una imagen de 1080 píxeles de ancho, con la traducción, la romanización y el logotipo de Lyrimuse si quieres. Cópiala, guárdala como PNG o envíala con el menú Compartir del sistema.",
+            "fr": "Ouvrez-la depuis ⋯ › Partager les paroles… dans la fenêtre des paroles ou depuis une action rapide de l’encoche, cochez les lignes voulues et obtenez une image de 1080 pixels de large, avec la traduction, la romanisation et le logo Lyrimuse si vous le souhaitez. Copiez l’image, enregistrez-la en PNG ou envoyez-la avec le menu de partage du système.",
+            "de": "Öffne sie über ⋯ › Liedtext teilen … im Liedtextfenster oder über eine Schnellaktion der Notch, wähle die gewünschten Zeilen aus und erhalte ein Bild mit 1080 Pixel Breite, auf Wunsch mit Übersetzung, Umschrift und Lyrimuse-Logo. Kopiere das Bild, sichere es als PNG oder sende es über das Teilen-Menü des Systems.",
+            "it": "Aprila da ⋯ › Condividi testo… nella finestra testo o da un’azione rapida del notch, seleziona le righe che vuoi e ottieni un’immagine larga 1080 pixel, con traduzione, pronuncia e logo Lyrimuse se vuoi. Copia l’immagine, salvala come PNG o inviala con il menu Condividi del sistema.",
+            "pt-BR": "Abra pelo ⋯ › Compartilhar letra… na janela da letra ou por uma ação rápida do notch, marque as linhas que quiser e gere uma imagem de 1080 pixels de largura, com tradução, pronúncia e logotipo do Lyrimuse se quiser. Copie a imagem, salve como PNG ou envie pelo menu Compartilhar do sistema.",
+            "vi": "Mở từ ⋯ › Chia sẻ lời… trong cửa sổ lời hoặc từ tác vụ nhanh của Notch, chọn những dòng muốn chia sẻ để tạo ảnh rộng 1080 pixel, có thể kèm bản dịch, phát âm và logo Lyrimuse. Ảnh có thể sao chép, lưu thành PNG hoặc gửi qua menu chia sẻ của hệ thống.",
+            "ru": "Откройте через «⋯ › Поделиться текстом…» в окне текста или быстрым действием на вырезе, отметьте нужные строки — получится изображение шириной 1080 пикселей, при желании с переводом, произношением и логотипом Lyrimuse. Изображение можно скопировать, сохранить в PNG или отправить через системное меню «Поделиться».",
+            "uk": "Відкрийте через «⋯ › Поширити текст…» у вікні тексту або швидкою дією на вирізі, позначте потрібні рядки — вийде зображення завширшки 1080 пікселів, за бажання з перекладом, вимовою й логотипом Lyrimuse. Зображення можна скопіювати, зберегти як PNG або надіслати через системне меню «Поширити».",
+            "th": "เปิดจาก ⋯ › แชร์เนื้อเพลง… ในหน้าต่างเนื้อเพลง หรือจากการทำงานด่วนบนรอยบาก แล้วเลือกบรรทัดที่ต้องการเพื่อสร้างภาพกว้าง 1080 พิกเซล ใส่คำแปล การออกเสียง และโลโก้ Lyrimuse ได้ ภาพนี้คัดลอก บันทึกเป็น PNG หรือส่งผ่านเมนูแชร์ของระบบได้",
+            "tr": "Şarkı sözü penceresindeki ⋯ › Şarkı Sözlerini Paylaş… seçeneğinden veya çentiğin hızlı eylemlerinden açın, istediğiniz satırları işaretleyin; 1080 piksel genişliğinde bir görüntü oluşur, isterseniz çeviri, telaffuz ve Lyrimuse logosuyla. Görüntüyü kopyalayabilir, PNG olarak kaydedebilir veya sistemin paylaşma menüsüyle gönderebilirsiniz.",
+            "hi": "बोल विंडो में ⋯ › बोल शेयर करें… से या नॉच की त्वरित क्रिया से खोलें, शेयर करने वाली पंक्तियाँ चुनें और 1080 पिक्सेल चौड़ी इमेज पाएँ, चाहें तो अनुवाद, उच्चारण और Lyrimuse लोगो के साथ। इमेज कॉपी करें, PNG के रूप में सहेजें या सिस्टम के शेयर मेनू से भेजें।"
+          },
+          "quickActions": [
+            "notch:share-lyrics"
           ]
         },
         {
@@ -1792,6 +1880,10 @@
               "快捷键",
               "切换迷你/完整尺寸"
             ]
+          ],
+          "quickActions": [
+            "notch:lyrics-window-mini",
+            "panel:mini-window"
           ]
         },
         {
@@ -2099,6 +2191,10 @@
               "快捷键",
               "缩小悬浮歌词字号"
             ]
+          ],
+          "quickActions": [
+            "panel:font-larger",
+            "panel:font-smaller"
           ]
         },
         {
@@ -2171,6 +2267,9 @@
               "颜色",
               "卡拉OK效果"
             ]
+          ],
+          "quickActions": [
+            "notch:karaoke"
           ]
         },
         {
@@ -2394,6 +2493,10 @@
               "快捷键",
               "锁定/解锁位置"
             ]
+          ],
+          "quickActions": [
+            "notch:lock-overlay",
+            "panel:lock-position"
           ]
         },
         {
@@ -3050,22 +3153,22 @@
             "hi": "नॉच पर ट्रैकपैड जेस्चर"
           },
           "desc": {
-            "en": "With the pointer over the notch, swipe left or right with two fingers to change tracks, or up and down to adjust the system volume.",
-            "zh-Hans": "指针停在灵动岛上时，双指左右滑动切歌，上下滑动调节系统音量。",
-            "zh-Hant": "指標停在動態島上時，以兩指左右滑動切換歌曲，上下滑動調整系統音量。",
-            "ja": "ノッチにポインタを置いた状態で、2本指で左右にスワイプすると曲を切り替え、上下にスワイプするとシステムの音量を調整します。",
-            "ko": "포인터가 노치 위에 있을 때 두 손가락으로 좌우로 쓸면 노래를 바꾸고, 위아래로 쓸면 시스템 음량을 조절합니다.",
-            "es": "Con el puntero sobre el notch, desliza dos dedos a izquierda o derecha para cambiar de canción, o arriba y abajo para ajustar el volumen del sistema.",
-            "fr": "Le pointeur sur l’encoche, balayez à deux doigts vers la gauche ou la droite pour changer de morceau, ou vers le haut et le bas pour régler le volume du système.",
-            "de": "Ist der Zeiger über der Notch, streiche mit zwei Fingern nach links oder rechts, um den Titel zu wechseln, oder nach oben und unten, um die Systemlautstärke zu ändern.",
-            "it": "Con il puntatore sul notch, scorri a sinistra o a destra con due dita per cambiare brano, o in alto e in basso per regolare il volume di sistema.",
-            "pt-BR": "Com o ponteiro sobre o notch, deslize dois dedos para a esquerda ou para a direita para trocar de música, ou para cima e para baixo para ajustar o volume do sistema.",
-            "vi": "Khi con trỏ ở trên Notch, vuốt sang trái hoặc phải bằng hai ngón để chuyển bài, hoặc lên xuống để chỉnh âm lượng hệ thống.",
-            "ru": "Наведите указатель на вырез и смахните двумя пальцами влево или вправо, чтобы переключить трек, или вверх и вниз, чтобы изменить системную громкость.",
-            "uk": "Коли курсор над вирізом, проведіть двома пальцями вліво чи вправо, щоб перемкнути трек, або вгору чи вниз, щоб змінити системну гучність.",
-            "th": "เมื่อวางตัวชี้ไว้ที่รอยบาก ปัดซ้ายหรือขวาด้วยสองนิ้วเพื่อเปลี่ยนเพลง หรือปัดขึ้นลงเพื่อปรับระดับเสียงของระบบ",
-            "tr": "İşaretçi çentiğin üzerindeyken parça değiştirmek için iki parmakla sola veya sağa, sistem ses yüksekliğini ayarlamak için yukarı veya aşağı kaydırın.",
-            "hi": "पॉइंटर नॉच पर हो, तो गीत बदलने के लिए दो उँगलियों से बाएँ या दाएँ स्वाइप करें, या सिस्टम वॉल्यूम बदलने के लिए ऊपर या नीचे।"
+            "en": "With the pointer over the notch, swipe left or right with two fingers to change tracks, or up and down to adjust the system volume. Pressing the volume keys also shows a volume banner on the notch, which you can turn off separately.",
+            "zh-Hans": "指针停在灵动岛上时，双指左右滑动切歌，上下滑动调节系统音量。按音量键时，灵动岛也会显示音量提示，可单独关闭。",
+            "zh-Hant": "指標停在動態島上時，以兩指左右滑動切換歌曲，上下滑動調整系統音量。按音量鍵時，動態島也會顯示音量提示，可單獨關閉。",
+            "ja": "ノッチにポインタを置いた状態で、2本指で左右にスワイプすると曲を切り替え、上下にスワイプするとシステムの音量を調整します。音量キーを押したときもノッチに音量が表示されます。この表示は個別にオフにできます。",
+            "ko": "포인터가 노치 위에 있을 때 두 손가락으로 좌우로 쓸면 노래를 바꾸고, 위아래로 쓸면 시스템 음량을 조절합니다. 음량 키를 누를 때도 노치에 음량 알림이 표시되며, 따로 끌 수 있습니다.",
+            "es": "Con el puntero sobre el notch, desliza dos dedos a izquierda o derecha para cambiar de canción, o arriba y abajo para ajustar el volumen del sistema. Al pulsar las teclas de volumen, el notch también muestra un aviso de volumen, que se puede desactivar por separado.",
+            "fr": "Le pointeur sur l’encoche, balayez à deux doigts vers la gauche ou la droite pour changer de morceau, ou vers le haut et le bas pour régler le volume du système. Les touches de volume affichent aussi un bandeau de volume sur l’encoche, désactivable séparément.",
+            "de": "Ist der Zeiger über der Notch, streiche mit zwei Fingern nach links oder rechts, um den Titel zu wechseln, oder nach oben und unten, um die Systemlautstärke zu ändern. Beim Drücken der Lautstärketasten zeigt die Notch ebenfalls die Lautstärke an; das lässt sich separat ausschalten.",
+            "it": "Con il puntatore sul notch, scorri a sinistra o a destra con due dita per cambiare brano, o in alto e in basso per regolare il volume di sistema. Anche i tasti del volume mostrano un avviso del volume sul notch, disattivabile a parte.",
+            "pt-BR": "Com o ponteiro sobre o notch, deslize dois dedos para a esquerda ou para a direita para trocar de música, ou para cima e para baixo para ajustar o volume do sistema. As teclas de volume também mostram um aviso de volume no notch, que dá para desativar separadamente.",
+            "vi": "Khi con trỏ ở trên Notch, vuốt sang trái hoặc phải bằng hai ngón để chuyển bài, hoặc lên xuống để chỉnh âm lượng hệ thống. Khi bấm phím âm lượng, Notch cũng hiện thông báo âm lượng; có thể tắt riêng.",
+            "ru": "Наведите указатель на вырез и смахните двумя пальцами влево или вправо, чтобы переключить трек, или вверх и вниз, чтобы изменить системную громкость. При нажатии клавиш громкости в вырезе тоже появляется индикатор громкости; его можно отключить отдельно.",
+            "uk": "Коли курсор над вирізом, проведіть двома пальцями вліво чи вправо, щоб перемкнути трек, або вгору чи вниз, щоб змінити системну гучність. Під час натискання клавіш гучності у вирізі теж зʼявляється індикатор гучності; його можна вимкнути окремо.",
+            "th": "เมื่อวางตัวชี้ไว้ที่รอยบาก ปัดซ้ายหรือขวาด้วยสองนิ้วเพื่อเปลี่ยนเพลง หรือปัดขึ้นลงเพื่อปรับระดับเสียงของระบบ เมื่อกดปุ่มระดับเสียง รอยบากก็จะแสดงระดับเสียงด้วย และปิดแยกต่างหากได้",
+            "tr": "İşaretçi çentiğin üzerindeyken parça değiştirmek için iki parmakla sola veya sağa, sistem ses yüksekliğini ayarlamak için yukarı veya aşağı kaydırın. Ses tuşlarına basıldığında çentikte de ses düzeyi gösterilir; bu ayrıca kapatılabilir.",
+            "hi": "पॉइंटर नॉच पर हो, तो गीत बदलने के लिए दो उँगलियों से बाएँ या दाएँ स्वाइप करें, या सिस्टम वॉल्यूम बदलने के लिए ऊपर या नीचे। वॉल्यूम कीज़ दबाने पर नॉच पर भी वॉल्यूम दिखता है, जिसे अलग से बंद किया जा सकता है।"
           },
           "default": "on",
           "check": {
@@ -3562,22 +3665,22 @@
             "hi": "अनुमतियाँ, सिर्फ़ जहाँ ज़रूरी हों"
           },
           "desc": {
-            "en": "Apple Music, Spotify, Kaset, VOX, Swinsian and Audirvana need Automation permission to read what is playing. QQ Music, Kuwo, NetEase Cloud Music and Kugou need Full Disk Access for their saved lyrics and queues, and Soda Music, VOX and Cog for their queues; Kuwo also needs it for its favorites and local artwork. Progress calibration for Amazon Music, Pine Player, Cog and IINA, Pine Player's playlist, the shuffle, repeat and like buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog and IINA, the volume of foobar2000 and Cog, and the playback buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music and IINA while another app holds Now Playing need Accessibility. Web players need Automation for the browser and its Allow JavaScript from Apple Events option. The other players need nothing. Settings shows the current state of each.",
-            "zh-Hans": "Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。其他播放器无需权限。设置中会标明每项的当前授权状态。",
-            "zh-Hant": "Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限才能讀取播放狀態；QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要「完整磁碟取用權限」才能使用本機歌詞和播放佇列，汽水音樂、VOX 和 Cog 需要該權限讀取播放佇列，酷我音樂的喜歡狀態和本機封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的進度校正，Pine Player 的播放列表，QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂、汽水音樂、Amazon Music、reAMP、Pine Player、foobar2000、Cog 和 IINA 的隨機、循環、喜歡按鈕，foobar2000 和 Cog 的音量，以及其他 App 佔用「正在播放」時 QQ 音樂、酷我音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music 和 IINA 的播放按鈕，需要「輔助使用」權限；瀏覽器中的網頁播放器需要為瀏覽器開啟「自動化」權限，並在瀏覽器中開啟「允許 Apple 事件中的 JavaScript」。其他播放器無需權限。設定中會標明每項的目前授權狀態。",
-            "ja": "Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINAのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINAの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。",
-            "ko": "Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으려면 ‘자동화’ 권한이 필요합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 이 Mac의 가사와 재생 대기열을 사용하려면 ‘전체 디스크 접근 권한’이 필요하고, Soda Music, VOX, Cog는 재생 대기열을 읽는 데 이 권한이 필요합니다. Kuwo의 즐겨찾기와 로컬 아트워크에도 이 권한이 쓰입니다. Amazon Music, Pine Player, Cog, IINA의 진행 보정, Pine Player의 재생 목록, QQ Music, Kuwo Music, NetEase Cloud Music, Kugou, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, IINA의 임의 재생·반복·즐겨찾기 버튼, foobar2000과 Cog의 음량, 그리고 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때 QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA의 재생 버튼에는 ‘손쉬운 사용’ 권한이 필요합니다. 브라우저의 웹 플레이어는 브라우저에 ‘자동화’ 권한을 허용하고, 브라우저에서 ‘Apple 이벤트의 JavaScript 허용’을 켜야 합니다. 다른 플레이어는 권한이 필요 없습니다. 설정에 항목별 현재 권한 상태가 표시됩니다.",
-            "es": "Apple Music, Spotify, Kaset, VOX, Swinsian y Audirvana necesitan el permiso de «Automatización» para leer el estado de reproducción; QQ Music, Kuwo, NetEase Cloud Music y Kugou necesitan «Acceso total al disco» para usar su letra local y su cola, y Soda Music, VOX y Cog lo necesitan para leer su cola; Kuwo también lo usa para sus favoritos y sus ilustraciones locales. La calibración del progreso de Amazon Music, Pine Player, Cog y IINA, la lista de Pine Player, los botones de aleatorio, repetición y favorito de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog y IINA, el volumen de foobar2000 y de Cog y, cuando otra app ocupa «Reproduciendo», los botones de reproducción de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music y IINA requieren el permiso de «Accesibilidad». Los reproductores web necesitan el permiso de «Automatización» para el navegador y activar en él «Permitir JavaScript de Apple Events». Los demás reproductores no necesitan permisos. Ajustes indica el estado actual de cada uno.",
-            "fr": "Apple Music, Spotify, Kaset, VOX, Swinsian et Audirvana ont besoin de l’autorisation d’automatisation pour lire ce qui est en cours. QQ Music, Kuwo, NetEase Cloud Music et Kugou ont besoin de l’accès complet au disque pour leurs paroles enregistrées et leurs files d’attente, et Soda Music, VOX et Cog pour leurs files d’attente ; Kuwo s’en sert aussi pour ses favoris et ses illustrations locales. Le calibrage de la progression pour Amazon Music, Pine Player, Cog et IINA, la liste de lecture de Pine Player, les boutons Aléatoire, Répéter et Favori de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog et IINA, le volume de foobar2000 et de Cog, et les boutons de lecture de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music et IINA quand une autre app détient « À l’écoute » demandent l’autorisation Accessibilité. Les lecteurs web ont besoin de l’automatisation pour le navigateur et de son option « Autoriser JavaScript venant des événements Apple ». Les autres lecteurs n’ont besoin de rien. Les Réglages indiquent l’état actuel de chacune.",
-            "de": "Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand.",
-            "it": "Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana richiedono il permesso “Automazione” per leggere cosa è in riproduzione. QQ Music, Kuwo, NetEase Cloud Music e Kugou richiedono “Accesso completo al disco” per i testi salvati e le code, Soda Music, VOX e Cog per le code; Kuwo lo usa anche per i preferiti e le illustrazioni locali. La calibrazione dell’avanzamento per Amazon Music, Pine Player, Cog e IINA, la playlist di Pine Player, i pulsanti Casuale, Ripeti e Preferito di QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog e IINA, il volume di foobar2000 e di Cog e i pulsanti di riproduzione di QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music e IINA quando un’altra app occupa “In riproduzione” richiedono “Accessibilità”. I player web richiedono “Automazione” per il browser e la sua opzione “Consenti JavaScript da Apple Events”. Gli altri player non richiedono nulla. In Impostazioni vedi lo stato attuale di ciascuno.",
-            "pt-BR": "Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana precisam da permissão de “Automação” para ler o que está tocando. QQ Music, Kuwo, NetEase Cloud Music e Kugou precisam de “Acesso Total ao Disco” para as letras salvas e as filas, e Soda Music, VOX e Cog, para as filas; o Kuwo também o usa para os favoritos e as capas locais. A calibração do progresso no Amazon Music, no Pine Player, no Cog e no IINA, a playlist do Pine Player, os botões de aleatório, repetir e favoritar do QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog e IINA, o volume do foobar2000 e do Cog e os botões de reprodução do QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music e IINA enquanto outro app ocupa o Reproduzindo precisam de “Acessibilidade”. Os players na web precisam de “Automação” para o navegador e da opção “Permitir JavaScript de Eventos Apple” dele. Os outros players não precisam de nada. Os Ajustes mostram o estado atual de cada um.",
-            "vi": "Apple Music, Spotify, Kaset, VOX, Swinsian và Audirvana cần quyền Tự động hóa để đọc bài đang phát. QQ Music, Kuwo, NetEase Cloud Music và Kugou cần Quyền truy cập đầy đủ vào ổ đĩa cho lời đã lưu và hàng đợi, còn Soda Music, VOX và Cog cần quyền này cho hàng đợi; Kuwo còn dùng quyền này cho danh sách ưa thích và ảnh bìa trên máy. Những thứ sau cần quyền Trợ năng: hiệu chỉnh tiến độ của Amazon Music, Pine Player, Cog và IINA, danh sách phát của Pine Player, các nút xáo trộn, lặp lại và thích của QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog và IINA, âm lượng của foobar2000 và Cog, và các nút phát của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music và IINA khi một ứng dụng khác đang giữ Đang phát. Trình phát web cần quyền Tự động hóa cho trình duyệt và tùy chọn “Cho phép JavaScript từ Sự kiện Apple” của trình duyệt. Các trình phát khác không cần gì. Cài đặt hiển thị trạng thái hiện tại của từng quyền.",
-            "ru": "Для Apple Music, Spotify, Kaset, VOX, Swinsian и Audirvana нужно разрешение «Автоматизация», чтобы узнавать, что играет. Для QQ Music, Kuwo, NetEase Cloud Music и Kugou нужен «Доступ к диску» — ради сохраненных текстов и очередей, а для Soda Music, VOX и Cog — ради очередей; Kuwo он нужен еще и для избранного и локальных обложек. Калибровка позиции для Amazon Music, Pine Player, Cog и IINA, плейлист Pine Player, кнопки перемешивания, повтора и Избранного в QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog и IINA, громкость foobar2000 и Cog, а также кнопки воспроизведения QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music и IINA, пока «Исполняется» занято другим приложением, требуют разрешения «Универсальный доступ». Веб-плеерам нужны «Автоматизация» для браузера и его параметр «Разрешить JavaScript из событий Apple». Остальным плеерам ничего не нужно. В Настройках видно текущее состояние каждого разрешения.",
-            "uk": "Apple Music, Spotify, Kaset, VOX, Swinsian і Audirvana потребують дозволу «Автоматизація», щоб читати, що грає. QQ Music, Kuwo, NetEase Cloud Music і Kugou потребують повного доступу до диска для збережених текстів і черг, а Soda Music, VOX і Cog — для черг; Kuwo він потрібен ще й для улюбленого та локальних обкладинок. Дозвіл «Доступність» потрібен для калібрування прогресу в Amazon Music, Pine Player, Cog і IINA, списку відтворення Pine Player, кнопок тасування, повтору й уподобання в QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog і IINA, гучності foobar2000 і Cog, а також кнопок відтворення QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music і IINA, коли «Зараз грає» займає інша програма. Вебпрогравачам потрібен дозвіл «Автоматизація» для браузера та його параметр «Дозволити JavaScript від подій Apple». Іншим програвачам нічого не потрібно. Поточний стан кожного дозволу видно в Параметрах.",
-            "th": "Apple Music, Spotify, Kaset, VOX, Swinsian และ Audirvana ต้องใช้สิทธิ์ “การทำงานอัตโนมัติ” เพื่ออ่านเพลงที่กำลังเล่น QQ Music, Kuwo, NetEase Cloud Music และ Kugou ต้องใช้ “การเข้าถึงดิสก์ทั้งหมด” เพื่ออ่านเนื้อเพลงที่บันทึกไว้และคิว ส่วน Soda Music, VOX และ Cog ใช้เพื่ออ่านคิว และ Kuwo ยังใช้เพื่ออ่านรายการโปรดและภาพหน้าปกในเครื่อง สิ่งต่อไปนี้ต้องใช้ “การช่วยการเข้าถึง”: การปรับเทียบความคืบหน้าของ Amazon Music, Pine Player, Cog และ IINA, เพลย์ลิสต์ของ Pine Player, ปุ่มสุ่ม เล่นซ้ำ และรายการโปรดของ QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog และ IINA, ระดับเสียงของ foobar2000 กับ Cog และปุ่มควบคุมการเล่นของ QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music และ IINA ขณะที่แอปอื่นครอง “กำลังเล่นอยู่” เครื่องเล่นบนเว็บต้องใช้สิทธิ์ “การทำงานอัตโนมัติ” สำหรับเบราว์เซอร์และตัวเลือก “อนุญาต JavaScript จากเหตุการณ์ Apple” ของเบราว์เซอร์นั้น เครื่องเล่นอื่นๆ ไม่ต้องใช้สิทธิ์ใดๆ การตั้งค่าจะแสดงสถานะปัจจุบันของแต่ละรายการ",
-            "tr": "Apple Music, Spotify, Kaset, VOX, Swinsian ve Audirvana’da çalanı okumak için Otomasyon izni gerekir. QQ Music, Kuwo, NetEase Cloud Music ve Kugou’da kaydedilmiş şarkı sözleri ve çalma sıraları için, Soda Music, VOX ve Cog’da ise çalma sıraları için Tam Disk Erişimi gerekir; Kuwo bu izni favorileri ve yerel kapakları için de kullanır. Amazon Music, Pine Player, Cog ve IINA’da ilerleme kalibrasyonu, Pine Player’ın çalma listesi; QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog ve IINA’da karıştırma, yineleme ve beğenme düğmeleri; foobar2000 ve Cog’da ses yüksekliği ve başka bir uygulama Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music ve IINA’da çalma düğmeleri için Erişilebilirlik gerekir. Web çalarlar için tarayıcıda Otomasyon izni ve tarayıcının “Apple Olayları’ndan JavaScript’e izin ver” seçeneği gerekir. Diğer çalarlar hiçbir şey gerektirmez. Ayarlar her birinin güncel durumunu gösterir.",
-            "hi": "Apple Music, Spotify, Kaset, VOX, Swinsian और Audirvana में क्या चल रहा है, यह पढ़ने के लिए ऑटोमेशन की अनुमति चाहिए। QQ Music, Kuwo, NetEase Cloud Music और Kugou को सहेजे गए बोल और क़तार के लिए पूर्ण डिस्क ऐक्सेस चाहिए, और Soda Music, VOX और Cog को अपनी क़तार के लिए। Kuwo को अपने पसंदीदा और लोकल कवर के लिए भी इसकी ज़रूरत है। Amazon Music, Pine Player, Cog और IINA का प्रोग्रेस कैलिब्रेशन, Pine Player की प्लेलिस्ट, QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog और IINA के शफ़ल, दोहराएँ और पसंद वाले बटन, foobar2000 और Cog का वॉल्यूम, और जब “अभी चल रहा है” पर कोई दूसरा ऐप हो, तब QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music और IINA के प्लेबैक बटन, इन सबके लिए ऐक्सेसिबिलिटी चाहिए। वेब प्लेयर के लिए ब्राउज़र की ऑटोमेशन अनुमति और ब्राउज़र में Apple इवेंट से JavaScript की अनुमति वाला विकल्प चाहिए। बाक़ी प्लेयर को कुछ नहीं चाहिए। सेटिंग में हर एक की मौजूदा स्थिति दिखती है।"
+            "en": "Apple Music, Spotify, Kaset, VOX, Swinsian and Audirvana need Automation permission to read what is playing. QQ Music, Kuwo, NetEase Cloud Music and Kugou need Full Disk Access for their saved lyrics and queues, and Soda Music, VOX and Cog for their queues; Kuwo also needs it for its favorites and local artwork. Progress calibration for Amazon Music, Pine Player, Cog and IINA, Pine Player's playlist, the shuffle, repeat and like buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog and IINA, the volume of foobar2000 and Cog, and the playback buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music and IINA while another app holds Now Playing need Accessibility. Web players need Automation for the browser and its Allow JavaScript from Apple Events option. Serato DJ needs Local Network access the first time. Once you turn on Pear Desktop's API server and click Allow in Pear Desktop, Lyrimuse can tell music videos and podcasts apart and prepare lyrics for the next few songs. The other players need nothing. Settings shows the current state of each.",
+            "zh-Hans": "Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。其他播放器无需权限。设置中会标明每项的当前授权状态。",
+            "zh-Hant": "Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限才能讀取播放狀態；QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要「完整磁碟取用權限」才能使用本機歌詞和播放佇列，汽水音樂、VOX 和 Cog 需要該權限讀取播放佇列，酷我音樂的喜歡狀態和本機封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的進度校正，Pine Player 的播放列表，QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂、汽水音樂、Amazon Music、reAMP、Pine Player、foobar2000、Cog 和 IINA 的隨機、循環、喜歡按鈕，foobar2000 和 Cog 的音量，以及其他 App 佔用「正在播放」時 QQ 音樂、酷我音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music 和 IINA 的播放按鈕，需要「輔助使用」權限；瀏覽器中的網頁播放器需要為瀏覽器開啟「自動化」權限，並在瀏覽器中開啟「允許 Apple 事件中的 JavaScript」。Serato DJ 首次使用時需要允許「本機網路」存取。在 Pear Desktop 中打開 API 伺服器並點「允許」後，Lyrimuse 可辨識 MV 和 Podcast，並提前準備接下來幾首的歌詞。其他播放器無需權限。設定中會標明每項的目前授權狀態。",
+            "ja": "Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINAのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINAの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。",
+            "ko": "Apple Music, Spotify, Kaset, VOX, Swinsian, Audirvana는 재생 상태를 읽으려면 ‘자동화’ 권한이 필요합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 이 Mac의 가사와 재생 대기열을 사용하려면 ‘전체 디스크 접근 권한’이 필요하고, Soda Music, VOX, Cog는 재생 대기열을 읽는 데 이 권한이 필요합니다. Kuwo의 즐겨찾기와 로컬 아트워크에도 이 권한이 쓰입니다. Amazon Music, Pine Player, Cog, IINA의 진행 보정, Pine Player의 재생 목록, QQ Music, Kuwo Music, NetEase Cloud Music, Kugou, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog, IINA의 임의 재생·반복·즐겨찾기 버튼, foobar2000과 Cog의 음량, 그리고 다른 앱이 ‘지금 재생 중’을 차지하고 있을 때 QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music, IINA의 재생 버튼에는 ‘손쉬운 사용’ 권한이 필요합니다. 브라우저의 웹 플레이어는 브라우저에 ‘자동화’ 권한을 허용하고, 브라우저에서 ‘Apple 이벤트의 JavaScript 허용’을 켜야 합니다. Serato DJ는 처음 사용할 때 ‘로컬 네트워크’ 접근을 허용해야 합니다. Pear Desktop에서 API 서버를 켜고 ‘허용’을 클릭하면 뮤직비디오와 팟캐스트를 구별하고 다음 몇 곡의 가사를 미리 준비할 수 있습니다. 다른 플레이어는 권한이 필요 없습니다. 설정에 항목별 현재 권한 상태가 표시됩니다.",
+            "es": "Apple Music, Spotify, Kaset, VOX, Swinsian y Audirvana necesitan el permiso de «Automatización» para leer el estado de reproducción; QQ Music, Kuwo, NetEase Cloud Music y Kugou necesitan «Acceso total al disco» para usar su letra local y su cola, y Soda Music, VOX y Cog lo necesitan para leer su cola; Kuwo también lo usa para sus favoritos y sus ilustraciones locales. La calibración del progreso de Amazon Music, Pine Player, Cog y IINA, la lista de Pine Player, los botones de aleatorio, repetición y favorito de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog y IINA, el volumen de foobar2000 y de Cog y, cuando otra app ocupa «Reproduciendo», los botones de reproducción de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music y IINA requieren el permiso de «Accesibilidad». Los reproductores web necesitan el permiso de «Automatización» para el navegador y activar en él «Permitir JavaScript de Apple Events». Serato DJ necesita acceso a la «Red local» la primera vez. Si activas el servidor API de Pear Desktop y haces clic en «Permitir» en Pear Desktop, Lyrimuse distingue videoclips y pódcasts y prepara la letra de las siguientes canciones. Los demás reproductores no necesitan permisos. Ajustes indica el estado actual de cada uno.",
+            "fr": "Apple Music, Spotify, Kaset, VOX, Swinsian et Audirvana ont besoin de l’autorisation d’automatisation pour lire ce qui est en cours. QQ Music, Kuwo, NetEase Cloud Music et Kugou ont besoin de l’accès complet au disque pour leurs paroles enregistrées et leurs files d’attente, et Soda Music, VOX et Cog pour leurs files d’attente ; Kuwo s’en sert aussi pour ses favoris et ses illustrations locales. Le calibrage de la progression pour Amazon Music, Pine Player, Cog et IINA, la liste de lecture de Pine Player, les boutons Aléatoire, Répéter et Favori de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog et IINA, le volume de foobar2000 et de Cog, et les boutons de lecture de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music et IINA quand une autre app détient « À l’écoute » demandent l’autorisation Accessibilité. Les lecteurs web ont besoin de l’automatisation pour le navigateur et de son option « Autoriser JavaScript venant des événements Apple ». Serato DJ a besoin de l’accès au « Réseau local » la première fois. Une fois le serveur API de Pear Desktop activé et « Autoriser » cliqué dans Pear Desktop, Lyrimuse reconnaît les clips et les podcasts et prépare les paroles des prochains morceaux. Les autres lecteurs n’ont besoin de rien. Les Réglages indiquent l’état actuel de chacune.",
+            "de": "Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Serato DJ braucht beim ersten Mal Zugriff auf das „Lokale Netzwerk“. Wenn du in Pear Desktop den API-Server aktivierst und dort auf „Erlauben“ klickst, erkennt Lyrimuse Musikvideos und Podcasts und bereitet den Liedtext der nächsten Songs vor. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand.",
+            "it": "Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana richiedono il permesso “Automazione” per leggere cosa è in riproduzione. QQ Music, Kuwo, NetEase Cloud Music e Kugou richiedono “Accesso completo al disco” per i testi salvati e le code, Soda Music, VOX e Cog per le code; Kuwo lo usa anche per i preferiti e le illustrazioni locali. La calibrazione dell’avanzamento per Amazon Music, Pine Player, Cog e IINA, la playlist di Pine Player, i pulsanti Casuale, Ripeti e Preferito di QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog e IINA, il volume di foobar2000 e di Cog e i pulsanti di riproduzione di QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music e IINA quando un’altra app occupa “In riproduzione” richiedono “Accessibilità”. I player web richiedono “Automazione” per il browser e la sua opzione “Consenti JavaScript da Apple Events”. Serato DJ richiede l’accesso alla “Rete locale” la prima volta. Dopo aver attivato il server API di Pear Desktop e fatto clic su “Consenti” in Pear Desktop, Lyrimuse riconosce video musicali e podcast e prepara i testi dei brani successivi. Gli altri player non richiedono nulla. In Impostazioni vedi lo stato attuale di ciascuno.",
+            "pt-BR": "Apple Music, Spotify, Kaset, VOX, Swinsian e Audirvana precisam da permissão de “Automação” para ler o que está tocando. QQ Music, Kuwo, NetEase Cloud Music e Kugou precisam de “Acesso Total ao Disco” para as letras salvas e as filas, e Soda Music, VOX e Cog, para as filas; o Kuwo também o usa para os favoritos e as capas locais. A calibração do progresso no Amazon Music, no Pine Player, no Cog e no IINA, a playlist do Pine Player, os botões de aleatório, repetir e favoritar do QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog e IINA, o volume do foobar2000 e do Cog e os botões de reprodução do QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music e IINA enquanto outro app ocupa o Reproduzindo precisam de “Acessibilidade”. Os players na web precisam de “Automação” para o navegador e da opção “Permitir JavaScript de Eventos Apple” dele. O Serato DJ precisa de acesso à “Rede local” na primeira vez. Depois de ativar o servidor de API do Pear Desktop e clicar em “Permitir” nele, o Lyrimuse reconhece videoclipes e podcasts e prepara a letra das próximas músicas. Os outros players não precisam de nada. Os Ajustes mostram o estado atual de cada um.",
+            "vi": "Apple Music, Spotify, Kaset, VOX, Swinsian và Audirvana cần quyền Tự động hóa để đọc bài đang phát. QQ Music, Kuwo, NetEase Cloud Music và Kugou cần Quyền truy cập đầy đủ vào ổ đĩa cho lời đã lưu và hàng đợi, còn Soda Music, VOX và Cog cần quyền này cho hàng đợi; Kuwo còn dùng quyền này cho danh sách ưa thích và ảnh bìa trên máy. Những thứ sau cần quyền Trợ năng: hiệu chỉnh tiến độ của Amazon Music, Pine Player, Cog và IINA, danh sách phát của Pine Player, các nút xáo trộn, lặp lại và thích của QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog và IINA, âm lượng của foobar2000 và Cog, và các nút phát của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music và IINA khi một ứng dụng khác đang giữ Đang phát. Trình phát web cần quyền Tự động hóa cho trình duyệt và tùy chọn “Cho phép JavaScript từ Sự kiện Apple” của trình duyệt. Serato DJ cần quyền truy cập “Mạng cục bộ” trong lần dùng đầu. Sau khi bật máy chủ API của Pear Desktop và bấm “Cho phép” trong Pear Desktop, Lyrimuse nhận ra MV và podcast, và chuẩn bị sẵn lời cho vài bài tiếp theo. Các trình phát khác không cần gì. Cài đặt hiển thị trạng thái hiện tại của từng quyền.",
+            "ru": "Для Apple Music, Spotify, Kaset, VOX, Swinsian и Audirvana нужно разрешение «Автоматизация», чтобы узнавать, что играет. Для QQ Music, Kuwo, NetEase Cloud Music и Kugou нужен «Доступ к диску» — ради сохраненных текстов и очередей, а для Soda Music, VOX и Cog — ради очередей; Kuwo он нужен еще и для избранного и локальных обложек. Калибровка позиции для Amazon Music, Pine Player, Cog и IINA, плейлист Pine Player, кнопки перемешивания, повтора и Избранного в QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog и IINA, громкость foobar2000 и Cog, а также кнопки воспроизведения QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music и IINA, пока «Исполняется» занято другим приложением, требуют разрешения «Универсальный доступ». Веб-плеерам нужны «Автоматизация» для браузера и его параметр «Разрешить JavaScript из событий Apple». Serato DJ при первом запуске нужен доступ к «Локальной сети». Если включить API-сервер Pear Desktop и нажать «Разрешить» в Pear Desktop, Lyrimuse отличает клипы и подкасты и заранее готовит текст следующих песен. Остальным плеерам ничего не нужно. В Настройках видно текущее состояние каждого разрешения.",
+            "uk": "Apple Music, Spotify, Kaset, VOX, Swinsian і Audirvana потребують дозволу «Автоматизація», щоб читати, що грає. QQ Music, Kuwo, NetEase Cloud Music і Kugou потребують повного доступу до диска для збережених текстів і черг, а Soda Music, VOX і Cog — для черг; Kuwo він потрібен ще й для улюбленого та локальних обкладинок. Дозвіл «Доступність» потрібен для калібрування прогресу в Amazon Music, Pine Player, Cog і IINA, списку відтворення Pine Player, кнопок тасування, повтору й уподобання в QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog і IINA, гучності foobar2000 і Cog, а також кнопок відтворення QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music і IINA, коли «Зараз грає» займає інша програма. Вебпрогравачам потрібен дозвіл «Автоматизація» для браузера та його параметр «Дозволити JavaScript від подій Apple». Serato DJ під час першого використання потрібен доступ до «Локальної мережі». Якщо ввімкнути API-сервер Pear Desktop і натиснути «Дозволити» в Pear Desktop, Lyrimuse розпізнає кліпи й подкасти та заздалегідь готує текст наступних пісень. Іншим програвачам нічого не потрібно. Поточний стан кожного дозволу видно в Параметрах.",
+            "th": "Apple Music, Spotify, Kaset, VOX, Swinsian และ Audirvana ต้องใช้สิทธิ์ “การทำงานอัตโนมัติ” เพื่ออ่านเพลงที่กำลังเล่น QQ Music, Kuwo, NetEase Cloud Music และ Kugou ต้องใช้ “การเข้าถึงดิสก์ทั้งหมด” เพื่ออ่านเนื้อเพลงที่บันทึกไว้และคิว ส่วน Soda Music, VOX และ Cog ใช้เพื่ออ่านคิว และ Kuwo ยังใช้เพื่ออ่านรายการโปรดและภาพหน้าปกในเครื่อง สิ่งต่อไปนี้ต้องใช้ “การช่วยการเข้าถึง”: การปรับเทียบความคืบหน้าของ Amazon Music, Pine Player, Cog และ IINA, เพลย์ลิสต์ของ Pine Player, ปุ่มสุ่ม เล่นซ้ำ และรายการโปรดของ QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog และ IINA, ระดับเสียงของ foobar2000 กับ Cog และปุ่มควบคุมการเล่นของ QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music และ IINA ขณะที่แอปอื่นครอง “กำลังเล่นอยู่” เครื่องเล่นบนเว็บต้องใช้สิทธิ์ “การทำงานอัตโนมัติ” สำหรับเบราว์เซอร์และตัวเลือก “อนุญาต JavaScript จากเหตุการณ์ Apple” ของเบราว์เซอร์นั้น Serato DJ ต้องได้รับอนุญาตให้เข้าถึง “เครือข่ายเฉพาะที่” ในครั้งแรก เมื่อเปิดเซิร์ฟเวอร์ API ของ Pear Desktop และคลิก “อนุญาต” ใน Pear Desktop แล้ว Lyrimuse จะแยกมิวสิกวิดีโอและพอดแคสต์ได้ และเตรียมเนื้อเพลงของเพลงถัดไปอีกหลายเพลงไว้ล่วงหน้า เครื่องเล่นอื่นๆ ไม่ต้องใช้สิทธิ์ใดๆ การตั้งค่าจะแสดงสถานะปัจจุบันของแต่ละรายการ",
+            "tr": "Apple Music, Spotify, Kaset, VOX, Swinsian ve Audirvana’da çalanı okumak için Otomasyon izni gerekir. QQ Music, Kuwo, NetEase Cloud Music ve Kugou’da kaydedilmiş şarkı sözleri ve çalma sıraları için, Soda Music, VOX ve Cog’da ise çalma sıraları için Tam Disk Erişimi gerekir; Kuwo bu izni favorileri ve yerel kapakları için de kullanır. Amazon Music, Pine Player, Cog ve IINA’da ilerleme kalibrasyonu, Pine Player’ın çalma listesi; QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog ve IINA’da karıştırma, yineleme ve beğenme düğmeleri; foobar2000 ve Cog’da ses yüksekliği ve başka bir uygulama Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music ve IINA’da çalma düğmeleri için Erişilebilirlik gerekir. Web çalarlar için tarayıcıda Otomasyon izni ve tarayıcının “Apple Olayları’ndan JavaScript’e izin ver” seçeneği gerekir. Serato DJ ilk kullanımda Yerel Ağ erişimi ister. Pear Desktop’ta API sunucusunu açıp İzin Ver’e tıkladığınızda Lyrimuse müzik videolarını ve podcast’leri ayırt eder, sıradaki birkaç şarkının sözlerini önceden hazırlar. Diğer çalarlar hiçbir şey gerektirmez. Ayarlar her birinin güncel durumunu gösterir.",
+            "hi": "Apple Music, Spotify, Kaset, VOX, Swinsian और Audirvana में क्या चल रहा है, यह पढ़ने के लिए ऑटोमेशन की अनुमति चाहिए। QQ Music, Kuwo, NetEase Cloud Music और Kugou को सहेजे गए बोल और क़तार के लिए पूर्ण डिस्क ऐक्सेस चाहिए, और Soda Music, VOX और Cog को अपनी क़तार के लिए। Kuwo को अपने पसंदीदा और लोकल कवर के लिए भी इसकी ज़रूरत है। Amazon Music, Pine Player, Cog और IINA का प्रोग्रेस कैलिब्रेशन, Pine Player की प्लेलिस्ट, QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog और IINA के शफ़ल, दोहराएँ और पसंद वाले बटन, foobar2000 और Cog का वॉल्यूम, और जब “अभी चल रहा है” पर कोई दूसरा ऐप हो, तब QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music और IINA के प्लेबैक बटन, इन सबके लिए ऐक्सेसिबिलिटी चाहिए। वेब प्लेयर के लिए ब्राउज़र की ऑटोमेशन अनुमति और ब्राउज़र में Apple इवेंट से JavaScript की अनुमति वाला विकल्प चाहिए। Serato DJ को पहली बार लोकल नेटवर्क की अनुमति चाहिए। Pear Desktop में API सर्वर चालू करके उसमें अनुमति दें पर क्लिक करने के बाद Lyrimuse म्यूज़िक वीडियो और पॉडकास्ट पहचान सकता है और अगले कुछ गानों के बोल पहले से तैयार कर सकता है। बाक़ी प्लेयर को कुछ नहीं चाहिए। सेटिंग में हर एक की मौजूदा स्थिति दिखती है।"
           },
           "settings": [
             [
@@ -3594,6 +3697,11 @@
               "播放器",
               "权限与服务",
               "辅助功能权限"
+            ],
+            [
+              "播放器",
+              "权限与服务",
+              "Pear Desktop 接口"
             ]
           ]
         },
@@ -3663,6 +3771,21 @@
               "权限与服务",
               "洛雪音乐开放 API"
             ]
+          ],
+          "quickActions": [
+            "notch:favorite",
+            "notch:previous",
+            "notch:play-pause",
+            "notch:next",
+            "notch:shuffle",
+            "notch:repeat",
+            "notch:seek-backward",
+            "notch:seek-forward",
+            "notch:volume-down",
+            "notch:volume-up",
+            "notch:mute",
+            "panel:like",
+            "panel:volume"
           ]
         },
         {
@@ -3870,6 +3993,11 @@
               "规则",
               "Scrobble 规则"
             ]
+          ],
+          "quickActions": [
+            "notch:lastfm",
+            "notch:lastfm-love",
+            "panel:today-listening"
           ]
         },
         {
@@ -4290,20 +4418,20 @@
           "id": "language",
           "title": {
             "en": "English, Simplified and Traditional Chinese, Japanese, Korean, Spanish, French, German, Italian, Brazilian Portuguese, Vietnamese, Russian, Ukrainian, Thai, Turkish and Hindi",
-            "zh-Hans": "简体中文、繁体中文、英文、日文、韩文、西班牙文、法文、德文、意大利文、巴西葡萄牙文、越南文、俄文、乌克兰文、泰文、土耳其文界面",
-            "zh-Hant": "簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文介面",
-            "ja": "簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語のインターフェイス",
-            "ko": "중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어 인터페이스",
-            "es": "Interfaz en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés y turco",
-            "fr": "Anglais, chinois simplifié et traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï et turc",
-            "de": "Englisch, vereinfachtes und traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch und Türkisch",
-            "it": "Inglese, cinese semplificato e tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese e turco",
-            "pt-BR": "Inglês, chinês simplificado e tradicional, japonês, coreano, espanhol, francês, alemão, italiano, português do Brasil, vietnamita, russo, ucraniano, tailandês e turco",
-            "vi": "Tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái và tiếng Thổ Nhĩ Kỳ",
-            "ru": "Английский, китайский (упрощенный и традиционный), японский, корейский, испанский, французский, немецкий, итальянский, португальский (Бразилия), вьетнамский, русский, украинский, тайский и турецкий",
-            "uk": "Англійська, спрощена й традиційна китайська, японська, корейська, іспанська, французька, німецька, італійська, бразильська португальська, вʼєтнамська, російська, українська, тайська та турецька",
-            "th": "ภาษาอังกฤษ จีนตัวย่อและตัวเต็ม ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส (บราซิล) เวียดนาม รัสเซีย ยูเครน ไทย และตุรกี",
-            "tr": "İngilizce, Basitleştirilmiş ve Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca ve Türkçe",
+            "zh-Hans": "简体中文、繁体中文、英文、日文、韩文、西班牙文、法文、德文、意大利文、巴西葡萄牙文、越南文、俄文、乌克兰文、泰文、土耳其文、印地文界面",
+            "zh-Hant": "簡體中文、繁體中文、英文、日文、韓文、西班牙文、法文、德文、義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文、泰文、土耳其文、印地文介面",
+            "ja": "簡体字中国語、繁体字中国語、英語、日本語、韓国語、スペイン語、フランス語、ドイツ語、イタリア語、ポルトガル語（ブラジル）、ベトナム語、ロシア語、ウクライナ語、タイ語、トルコ語、ヒンディー語のインターフェイス",
+            "ko": "중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 스페인어, 프랑스어, 독일어, 이탈리아어, 브라질 포르투갈어, 베트남어, 러시아어, 우크라이나어, 태국어, 튀르키예어, 힌디어 인터페이스",
+            "es": "Interfaz en chino simplificado, chino tradicional, inglés, japonés, coreano, español, francés, alemán, italiano, portugués de Brasil, vietnamita, ruso, ucraniano, tailandés, turco e hindi",
+            "fr": "Anglais, chinois simplifié et traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï, turc et hindi",
+            "de": "Englisch, vereinfachtes und traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch, Türkisch und Hindi",
+            "it": "Inglese, cinese semplificato e tradizionale, giapponese, coreano, spagnolo, francese, tedesco, italiano, portoghese brasiliano, vietnamita, russo, ucraino, thailandese, turco e hindi",
+            "pt-BR": "Inglês, chinês simplificado e tradicional, japonês, coreano, espanhol, francês, alemão, italiano, português do Brasil, vietnamita, russo, ucraniano, tailandês, turco e híndi",
+            "vi": "Tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái, tiếng Thổ Nhĩ Kỳ và tiếng Hindi",
+            "ru": "Английский, китайский (упрощенный и традиционный), японский, корейский, испанский, французский, немецкий, итальянский, португальский (Бразилия), вьетнамский, русский, украинский, тайский, турецкий и хинди",
+            "uk": "Англійська, спрощена й традиційна китайська, японська, корейська, іспанська, французька, німецька, італійська, бразильська португальська, вʼєтнамська, російська, українська, тайська, турецька та гінді",
+            "th": "ภาษาอังกฤษ จีนตัวย่อและตัวเต็ม ญี่ปุ่น เกาหลี สเปน ฝรั่งเศส เยอรมัน อิตาลี โปรตุเกส (บราซิล) เวียดนาม รัสเซีย ยูเครน ไทย ตุรกี และฮินดี",
+            "tr": "İngilizce, Basitleştirilmiş ve Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca, Türkçe ve Hintçe",
             "hi": "अंग्रेज़ी, सरलीकृत और पारंपरिक चीनी, जापानी, कोरियाई, स्पेनी, फ़्रेंच, जर्मन, इतालवी, ब्राज़ीलियाई पुर्तगाली, वियतनामी, रूसी, यूक्रेनियाई, थाई, तुर्की और हिन्दी"
           },
           "desc": {
@@ -4330,7 +4458,297 @@
               "外观与语言",
               "语言"
             ]
-          ]
+          ],
+          "uiLanguageNames": {
+            "en": [
+              "Simplified",
+              "Traditional",
+              "English",
+              "Japanese",
+              "Korean",
+              "Spanish",
+              "French",
+              "German",
+              "Italian",
+              "Brazilian Portuguese",
+              "Vietnamese",
+              "Russian",
+              "Ukrainian",
+              "Thai",
+              "Turkish",
+              "Hindi"
+            ],
+            "zh-Hans": [
+              "简体中文",
+              "繁体中文",
+              "英文",
+              "日文",
+              "韩文",
+              "西班牙文",
+              "法文",
+              "德文",
+              "意大利文",
+              "巴西葡萄牙文",
+              "越南文",
+              "俄文",
+              "乌克兰文",
+              "泰文",
+              "土耳其文",
+              "印地文"
+            ],
+            "zh-Hant": [
+              "簡體中文",
+              "繁體中文",
+              "英文",
+              "日文",
+              "韓文",
+              "西班牙文",
+              "法文",
+              "德文",
+              "義大利文",
+              "巴西葡萄牙文",
+              "越南文",
+              "俄文",
+              "烏克蘭文",
+              "泰文",
+              "土耳其文",
+              "印地文"
+            ],
+            "ja": [
+              "簡体字中国語",
+              "繁体字中国語",
+              "英語",
+              "日本語",
+              "韓国語",
+              "スペイン語",
+              "フランス語",
+              "ドイツ語",
+              "イタリア語",
+              "ポルトガル語（ブラジル）",
+              "ベトナム語",
+              "ロシア語",
+              "ウクライナ語",
+              "タイ語",
+              "トルコ語",
+              "ヒンディー語"
+            ],
+            "ko": [
+              "중국어 간체",
+              "중국어 번체",
+              "영어",
+              "일본어",
+              "한국어",
+              "스페인어",
+              "프랑스어",
+              "독일어",
+              "이탈리아어",
+              "브라질 포르투갈어",
+              "베트남어",
+              "러시아어",
+              "우크라이나어",
+              "태국어",
+              "튀르키예어",
+              "힌디어"
+            ],
+            "es": [
+              "chino simplificado",
+              "chino tradicional",
+              "inglés",
+              "japonés",
+              "coreano",
+              "español",
+              "francés",
+              "alemán",
+              "italiano",
+              "portugués de Brasil",
+              "vietnamita",
+              "ruso",
+              "ucraniano",
+              "tailandés",
+              "turco",
+              "hindi"
+            ],
+            "fr": [
+              "simplifié",
+              "traditionnel",
+              "nglais",
+              "japonais",
+              "coréen",
+              "espagnol",
+              "français",
+              "allemand",
+              "italien",
+              "portugais du Brésil",
+              "vietnamien",
+              "russe",
+              "ukrainien",
+              "thaï",
+              "turc",
+              "hindi"
+            ],
+            "de": [
+              "vereinfacht",
+              "traditionell",
+              "Englisch",
+              "Japanisch",
+              "Koreanisch",
+              "Spanisch",
+              "Französisch",
+              "Deutsch",
+              "Italienisch",
+              "brasilianisches Portugiesisch",
+              "Vietnamesisch",
+              "Russisch",
+              "Ukrainisch",
+              "Thailändisch",
+              "Türkisch",
+              "Hindi"
+            ],
+            "it": [
+              "semplificato",
+              "tradizionale",
+              "nglese",
+              "giapponese",
+              "coreano",
+              "spagnolo",
+              "francese",
+              "tedesco",
+              "italiano",
+              "portoghese brasiliano",
+              "vietnamita",
+              "russo",
+              "ucraino",
+              "thailandese",
+              "turco",
+              "hindi"
+            ],
+            "pt-BR": [
+              "simplificado",
+              "tradicional",
+              "nglês",
+              "japonês",
+              "coreano",
+              "espanhol",
+              "francês",
+              "alemão",
+              "italiano",
+              "português do Brasil",
+              "vietnamita",
+              "russo",
+              "ucraniano",
+              "tailandês",
+              "turco",
+              "híndi"
+            ],
+            "vi": [
+              "giản thể",
+              "phồn thể",
+              "iếng Anh",
+              "tiếng Nhật",
+              "tiếng Hàn",
+              "tiếng Tây Ban Nha",
+              "tiếng Pháp",
+              "tiếng Đức",
+              "tiếng Ý",
+              "tiếng Bồ Đào Nha (Brazil)",
+              "tiếng Việt",
+              "tiếng Nga",
+              "tiếng Ukraina",
+              "tiếng Thái",
+              "tiếng Thổ Nhĩ Kỳ",
+              "tiếng Hindi"
+            ],
+            "ru": [
+              "упрощенн",
+              "традиционн",
+              "нглийск",
+              "японск",
+              "корейск",
+              "испанск",
+              "французск",
+              "немецк",
+              "итальянск",
+              "португальск",
+              "вьетнамск",
+              "русск",
+              "украинск",
+              "тайск",
+              "турецк",
+              "хинди"
+            ],
+            "uk": [
+              "спрощен",
+              "традиційн",
+              "нглійськ",
+              "японськ",
+              "корейськ",
+              "іспанськ",
+              "французьк",
+              "німецьк",
+              "італійськ",
+              "бразильськ",
+              "вʼєтнамськ",
+              "російськ",
+              "українськ",
+              "тайськ",
+              "турецьк",
+              "гінді"
+            ],
+            "th": [
+              "ตัวย่อ",
+              "ตัวเต็ม",
+              "อังกฤษ",
+              "ญี่ปุ่น",
+              "เกาหลี",
+              "สเปน",
+              "ฝรั่งเศส",
+              "เยอรมัน",
+              "อิตาลี",
+              "โปรตุเกส (บราซิล)",
+              "เวียดนาม",
+              "รัสเซีย",
+              "ยูเครน",
+              "ไทย",
+              "ตุรกี",
+              "ฮินดี"
+            ],
+            "tr": [
+              "Basitleştirilmiş",
+              "Geleneksel",
+              "İngilizce",
+              "Japonca",
+              "Korece",
+              "İspanyolca",
+              "Fransızca",
+              "Almanca",
+              "İtalyanca",
+              "Brezilya Portekizcesi",
+              "Vietnamca",
+              "Rusça",
+              "Ukraynaca",
+              "Tayca",
+              "Türkçe",
+              "Hintçe"
+            ],
+            "hi": [
+              "सरलीकृत",
+              "पारंपरिक",
+              "अंग्रेज़ी",
+              "जापानी",
+              "कोरियाई",
+              "स्पेनी",
+              "फ़्रेंच",
+              "जर्मन",
+              "इतालवी",
+              "ब्राज़ीलियाई पुर्तगाली",
+              "वियतनामी",
+              "रूसी",
+              "यूक्रेनियाई",
+              "थाई",
+              "तुर्की",
+              "हिन्दी"
+            ]
+          }
         },
         {
           "id": "appearance",
@@ -4433,6 +4851,12 @@
               "快捷键",
               "打开/收起菜单栏面板"
             ]
+          ],
+          "quickActions": [
+            "notch:open-player",
+            "notch:hide-all-lyrics",
+            "panel:open-player",
+            "panel:hide-all-lyrics"
           ]
         },
         {
@@ -4456,28 +4880,31 @@
             "hi": "डीप लिंक (lyrimuse://)"
           },
           "desc": {
-            "en": "lyrimuse:// links open any Settings page, the lyrics window or Lyrics Manager, and run every action that can have a shortcut, such as playback, like or hiding all lyrics, from Shortcuts, Raycast, Alfred and similar tools. Opened with x-callback-url from Shortcuts, a link can also send back the title, artist, album and current line. The Deep Links card on the Shortcuts page lists every link, ready to copy.",
-            "zh-Hans": "lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理，也可执行快捷键支持的所有操作（播放控制、喜欢、隐藏全部歌词等），适用于快捷指令、Raycast、Alfred 等工具。在快捷指令中通过 x-callback-url 打开时，还可将歌名、歌手、专辑和当前歌词作为参数返回。「快捷键」页面的「深度链接」卡片列出了全部链接，可直接拷贝。",
-            "zh-Hant": "lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理，也可執行快速鍵支援的所有操作（播放控制、喜歡、隱藏全部歌詞等），適用於「捷徑」、Raycast、Alfred 等工具。在「捷徑」中透過 x-callback-url 打開時，還可將歌名、歌手、專輯和目前歌詞作為參數傳回。「快速鍵」頁面的「深度連結」卡片列出了全部連結，可直接拷貝。",
-            "ja": "lyrimuse://リンクで、設定の任意のページ、歌詞ウインドウ、歌詞マネージャを開いたり、キーボードショートカットで使えるすべての操作（再生コントロール、お気に入り、すべての歌詞を非表示など）を実行したりでき、ショートカット、Raycast、Alfredなどのツールで使えます。ショートカットからx-callback-urlで開くと、曲名、アーティスト、アルバム、現在の歌詞をパラメータとして返すこともできます。「キーボードショートカット」ページの「ディープリンク」カードにすべてのリンクが一覧表示され、そのままコピーできます。",
-            "ko": "lyrimuse:// 링크로 설정의 모든 페이지, 가사 윈도우, 가사 관리자를 열 수 있고, 키보드 단축키로 할 수 있는 모든 작업(재생 제어, 즐겨찾기, 모든 가사 가리기 등)을 실행할 수 있어 단축어, Raycast, Alfred 같은 도구에서 사용할 수 있습니다. 단축어에서 x-callback-url로 열면 노래 제목, 아티스트, 앨범, 현재 가사를 매개변수로 돌려받을 수도 있습니다. ‘키보드 단축키’ 페이지의 ‘딥 링크’ 카드에 모든 링크가 나열되어 있어 바로 복사할 수 있습니다.",
-            "es": "Los enlaces lyrimuse:// abren cualquier página de Ajustes, la ventana de letra y el Gestor de letras, y ejecutan todas las acciones que admiten atajos (controles de reproducción, favorito, ocultar toda la letra, etc.) desde Atajos, Raycast, Alfred y herramientas similares. Si se abren con x-callback-url desde Atajos, también pueden devolver como parámetros el título, el artista, el álbum y la línea actual. La tarjeta «Enlaces profundos» de la página «Atajos de teclado» lista todos los enlaces, listos para copiar.",
-            "fr": "Les liens lyrimuse:// ouvrent n’importe quelle page des Réglages, la fenêtre des paroles ou le Gestionnaire de paroles, et lancent toutes les actions qui peuvent avoir un raccourci, comme la lecture, Favori ou masquer toutes les paroles, depuis Raccourcis, Raycast, Alfred et des outils similaires. Ouvert avec x-callback-url depuis Raccourcis, un lien peut aussi renvoyer le titre, l’artiste, l’album et la ligne en cours. La carte « Liens profonds » de la page Raccourcis clavier liste tous les liens, prêts à copier.",
-            "de": "lyrimuse://-Links öffnen jede Seite der Einstellungen, das Liedtextfenster oder die Liedtext-Verwaltung und führen jede Aktion aus, die einen Kurzbefehl haben kann, etwa Wiedergabe, Favorit oder alle Liedtexte ausblenden – aus der App „Kurzbefehle“, Raycast, Alfred und ähnlichen Tools. Aus „Kurzbefehle“ mit x-callback-url geöffnet, kann ein Link auch Titel, Künstler, Album und aktuelle Zeile zurückgeben. Die Karte „Deep Links“ auf der Seite „Tastaturkurzbefehle“ listet jeden Link zum Kopieren auf.",
-            "it": "I link lyrimuse:// aprono qualsiasi pagina delle impostazioni, la finestra testo o Gestione testi, ed eseguono ogni azione che può avere una scorciatoia, come riproduzione, Preferito o nascondere tutti i testi, da Comandi Rapidi, Raycast, Alfred e strumenti simili. Aperto con x-callback-url da Comandi Rapidi, un link può anche restituire titolo, artista, album e riga attuale. La scheda “Deep link” nella pagina “Scorciatoie da tastiera” elenca tutti i link, pronti da copiare.",
-            "pt-BR": "Os links lyrimuse:// abrem qualquer página dos Ajustes, a janela da letra ou o Gerenciador de letras e executam toda ação que pode ter atalho, como reprodução, favoritar ou ocultar todas as letras, a partir do app Atalhos, do Raycast, do Alfred e de ferramentas parecidas. Aberto com x-callback-url pelo app Atalhos, um link também pode devolver o título, o artista, o álbum e a linha atual. O cartão “Deep links” na página “Atalhos de teclado” lista todos os links, prontos para copiar.",
-            "vi": "Liên kết lyrimuse:// mở bất kỳ trang nào trong Cài đặt, cửa sổ lời hoặc Quản lý lời, và chạy mọi thao tác có thể gán phím tắt, như điều khiển phát, thích hay ẩn toàn bộ lời, từ ứng dụng Phím tắt, Raycast, Alfred và các công cụ tương tự. Khi mở bằng x-callback-url từ ứng dụng Phím tắt, liên kết còn có thể trả về tên bài hát, nghệ sĩ, album và dòng hiện tại. Thẻ “Deep link” trên trang “Phím tắt” liệt kê mọi liên kết, sẵn sàng để sao chép.",
-            "ru": "Ссылки lyrimuse:// открывают любую страницу Настроек, окно текста или Менеджер текстов и выполняют любое действие, для которого можно назначить сочетание клавиш, — например, воспроизведение, Избранное или скрытие всего текста — из приложения «Быстрые команды», Raycast, Alfred и похожих инструментов. Если открыть ссылку через x-callback-url из приложения «Быстрые команды», она может также вернуть название, артиста, альбом и текущую строку. Карточка «Deep links» на странице «Сочетания клавиш» перечисляет все ссылки, готовые к копированию.",
-            "uk": "Посилання lyrimuse:// відкривають будь-яку сторінку Параметрів, вікно тексту чи Менеджер текстів і виконують кожну дію, якій можна призначити скорочення, як-от відтворення, уподобання чи приховування всього тексту, — із програми «Швидкі команди», Raycast, Alfred та подібних інструментів. Якщо відкрити посилання зі «Швидких команд» через x-callback-url, воно може також повернути назву, виконавця, альбом і поточний рядок. Картка «Deep links» на сторінці «Клавіатурні скорочення» містить усі посилання, готові до копіювання.",
-            "th": "ลิงก์ lyrimuse:// เปิดหน้าใดก็ได้ใน “การตั้งค่า” หน้าต่างเนื้อเพลง หรือตัวจัดการเนื้อเพลง และสั่งทุกการทำงานที่ตั้งปุ่มลัดได้ เช่น ควบคุมการเล่น รายการโปรด หรือซ่อนเนื้อเพลงทั้งหมด จากแอปคำสั่งลัด รวมถึง Raycast, Alfred และเครื่องมืออื่นๆ ที่คล้ายกัน เมื่อเปิดด้วย x-callback-url จากคำสั่งลัด ลิงก์ยังส่งชื่อเพลง ศิลปิน อัลบั้ม และบรรทัดปัจจุบันกลับมาได้ การ์ด “Deep link” ในหน้า “ปุ่มลัดแป้นพิมพ์” แสดงลิงก์ทั้งหมดพร้อมให้คัดลอก",
-            "tr": "lyrimuse:// bağlantıları Kestirmeler uygulamasından, Raycast, Alfred ve benzeri araçlardan herhangi bir Ayarlar sayfasını, şarkı sözü penceresini veya Şarkı Sözü Yöneticisi’ni açar ve çalma, beğenme ya da tüm şarkı sözlerini gizleme gibi kestirme atanabilen her işlemi çalıştırır. Kestirmeler uygulamasından x-callback-url ile açılan bir bağlantı parça adını, sanatçıyı, albümü ve geçerli satırı da geri gönderebilir. “Klavye Kestirmeleri” sayfasındaki “Derin Bağlantılar” kartı tüm bağlantıları kopyalanmaya hazır olarak listeler.",
-            "hi": "lyrimuse:// लिंक सेटिंग का कोई भी पेज, बोल विंडो या बोल मैनेजर खोलते हैं, और शॉर्टकट ऐप, Raycast, Alfred जैसे टूल से हर वह क्रिया चलाते हैं जिसका शॉर्टकट रखा जा सकता है, जैसे प्लेबैक, पसंद या सारे बोल छिपाना। शॉर्टकट ऐप से x-callback-url के साथ खोलने पर लिंक शीर्षक, कलाकार, ऐल्बम और मौजूदा पंक्ति वापस भी भेज सकता है। “कीबोर्ड शॉर्टकट” पेज का “डीप लिंक” कार्ड हर लिंक की सूची दिखाता है, कॉपी करने के लिए तैयार।"
+            "en": "lyrimuse:// links open any Settings page, the lyrics window or Lyrics Manager, and run every action that can have a shortcut, such as playback, like or hiding all lyrics, from Shortcuts, Raycast, Alfred and similar tools. They can also open the lyrics share card or what's new in this version, or copy the current line, with its translation if you like. Opened with x-callback-url from Shortcuts, a link can also send back the title, artist, album and current line. The Deep Links card on the Shortcuts page lists every link, ready to copy.",
+            "zh-Hans": "lyrimuse:// 链接可打开设置的任意页面、歌词窗口和歌词管理，也可执行快捷键支持的所有操作（播放控制、喜欢、隐藏全部歌词等），适用于快捷指令、Raycast、Alfred 等工具。还可打开歌词分享卡片、查看本次更新的内容，或复制当前这句歌词（可连同译文）。在快捷指令中通过 x-callback-url 打开时，还可将歌名、歌手、专辑和当前歌词作为参数返回。「快捷键」页面的「深度链接」卡片列出了全部链接，可直接拷贝。",
+            "zh-Hant": "lyrimuse:// 連結可打開設定的任意頁面、歌詞視窗和歌詞管理，也可執行快速鍵支援的所有操作（播放控制、喜歡、隱藏全部歌詞等），適用於「捷徑」、Raycast、Alfred 等工具。還可打開歌詞分享卡片、檢視本次更新的內容，或拷貝目前這句歌詞（可連同譯文）。在「捷徑」中透過 x-callback-url 打開時，還可將歌名、歌手、專輯和目前歌詞作為參數傳回。「快速鍵」頁面的「深度連結」卡片列出了全部連結，可直接拷貝。",
+            "ja": "lyrimuse://リンクで、設定の任意のページ、歌詞ウインドウ、歌詞マネージャを開いたり、キーボードショートカットで使えるすべての操作（再生コントロール、お気に入り、すべての歌詞を非表示など）を実行したりでき、ショートカット、Raycast、Alfredなどのツールで使えます。歌詞の共有カードやこのバージョンのアップデート内容を開いたり、現在の歌詞を（翻訳付きでも）コピーしたりすることもできます。ショートカットからx-callback-urlで開くと、曲名、アーティスト、アルバム、現在の歌詞をパラメータとして返すこともできます。「キーボードショートカット」ページの「ディープリンク」カードにすべてのリンクが一覧表示され、そのままコピーできます。",
+            "ko": "lyrimuse:// 링크로 설정의 모든 페이지, 가사 윈도우, 가사 관리자를 열 수 있고, 키보드 단축키로 할 수 있는 모든 작업(재생 제어, 즐겨찾기, 모든 가사 가리기 등)을 실행할 수 있어 단축어, Raycast, Alfred 같은 도구에서 사용할 수 있습니다. 가사 공유 카드와 이번 업데이트 내용을 열거나, 현재 가사를 (번역과 함께) 복사할 수도 있습니다. 단축어에서 x-callback-url로 열면 노래 제목, 아티스트, 앨범, 현재 가사를 매개변수로 돌려받을 수도 있습니다. ‘키보드 단축키’ 페이지의 ‘딥 링크’ 카드에 모든 링크가 나열되어 있어 바로 복사할 수 있습니다.",
+            "es": "Los enlaces lyrimuse:// abren cualquier página de Ajustes, la ventana de letra y el Gestor de letras, y ejecutan todas las acciones que admiten atajos (controles de reproducción, favorito, ocultar toda la letra, etc.) desde Atajos, Raycast, Alfred y herramientas similares. También abren la tarjeta para compartir letra o las novedades de esta versión, o copian la línea actual, con su traducción si quieres. Si se abren con x-callback-url desde Atajos, también pueden devolver como parámetros el título, el artista, el álbum y la línea actual. La tarjeta «Enlaces profundos» de la página «Atajos de teclado» lista todos los enlaces, listos para copiar.",
+            "fr": "Les liens lyrimuse:// ouvrent n’importe quelle page des Réglages, la fenêtre des paroles ou le Gestionnaire de paroles, et lancent toutes les actions qui peuvent avoir un raccourci, comme la lecture, Favori ou masquer toutes les paroles, depuis Raccourcis, Raycast, Alfred et des outils similaires. Ils ouvrent aussi la carte de partage des paroles ou les nouveautés de cette version, ou copient la ligne en cours, avec sa traduction si vous le souhaitez. Ouvert avec x-callback-url depuis Raccourcis, un lien peut aussi renvoyer le titre, l’artiste, l’album et la ligne en cours. La carte « Liens profonds » de la page Raccourcis clavier liste tous les liens, prêts à copier.",
+            "de": "lyrimuse://-Links öffnen jede Seite der Einstellungen, das Liedtextfenster oder die Liedtext-Verwaltung und führen jede Aktion aus, die einen Kurzbefehl haben kann, etwa Wiedergabe, Favorit oder alle Liedtexte ausblenden – aus der App „Kurzbefehle“, Raycast, Alfred und ähnlichen Tools. Außerdem öffnen sie die Karte zum Teilen von Liedtext oder die Neuerungen dieser Version oder kopieren die aktuelle Zeile, auf Wunsch mit Übersetzung. Aus „Kurzbefehle“ mit x-callback-url geöffnet, kann ein Link auch Titel, Künstler, Album und aktuelle Zeile zurückgeben. Die Karte „Deep Links“ auf der Seite „Tastaturkurzbefehle“ listet jeden Link zum Kopieren auf.",
+            "it": "I link lyrimuse:// aprono qualsiasi pagina delle impostazioni, la finestra testo o Gestione testi, ed eseguono ogni azione che può avere una scorciatoia, come riproduzione, Preferito o nascondere tutti i testi, da Comandi Rapidi, Raycast, Alfred e strumenti simili. Aprono anche la scheda per condividere il testo o le novità di questa versione, oppure copiano la riga attuale, anche con la traduzione. Aperto con x-callback-url da Comandi Rapidi, un link può anche restituire titolo, artista, album e riga attuale. La scheda “Deep link” nella pagina “Scorciatoie da tastiera” elenca tutti i link, pronti da copiare.",
+            "pt-BR": "Os links lyrimuse:// abrem qualquer página dos Ajustes, a janela da letra ou o Gerenciador de letras e executam toda ação que pode ter atalho, como reprodução, favoritar ou ocultar todas as letras, a partir do app Atalhos, do Raycast, do Alfred e de ferramentas parecidas. Também abrem o cartão para compartilhar letra ou as novidades desta versão, ou copiam a linha atual, com a tradução se quiser. Aberto com x-callback-url pelo app Atalhos, um link também pode devolver o título, o artista, o álbum e a linha atual. O cartão “Deep links” na página “Atalhos de teclado” lista todos os links, prontos para copiar.",
+            "vi": "Liên kết lyrimuse:// mở bất kỳ trang nào trong Cài đặt, cửa sổ lời hoặc Quản lý lời, và chạy mọi thao tác có thể gán phím tắt, như điều khiển phát, thích hay ẩn toàn bộ lời, từ ứng dụng Phím tắt, Raycast, Alfred và các công cụ tương tự. Liên kết còn mở được thẻ chia sẻ lời, nội dung cập nhật của phiên bản này, hoặc sao chép dòng hiện tại (kèm bản dịch nếu muốn). Khi mở bằng x-callback-url từ ứng dụng Phím tắt, liên kết còn có thể trả về tên bài hát, nghệ sĩ, album và dòng hiện tại. Thẻ “Deep link” trên trang “Phím tắt” liệt kê mọi liên kết, sẵn sàng để sao chép.",
+            "ru": "Ссылки lyrimuse:// открывают любую страницу Настроек, окно текста или Менеджер текстов и выполняют любое действие, для которого можно назначить сочетание клавиш, — например, воспроизведение, Избранное или скрытие всего текста — из приложения «Быстрые команды», Raycast, Alfred и похожих инструментов. Также они открывают карточку, чтобы поделиться текстом, и список изменений этой версии или копируют текущую строку, при желании вместе с переводом. Если открыть ссылку через x-callback-url из приложения «Быстрые команды», она может также вернуть название, артиста, альбом и текущую строку. Карточка «Deep links» на странице «Сочетания клавиш» перечисляет все ссылки, готовые к копированию.",
+            "uk": "Посилання lyrimuse:// відкривають будь-яку сторінку Параметрів, вікно тексту чи Менеджер текстів і виконують кожну дію, якій можна призначити скорочення, як-от відтворення, уподобання чи приховування всього тексту, — із програми «Швидкі команди», Raycast, Alfred та подібних інструментів. Також вони відкривають картку, щоб поширити текст, і список змін цієї версії або копіюють поточний рядок, за бажання разом із перекладом. Якщо відкрити посилання зі «Швидких команд» через x-callback-url, воно може також повернути назву, виконавця, альбом і поточний рядок. Картка «Deep links» на сторінці «Клавіатурні скорочення» містить усі посилання, готові до копіювання.",
+            "th": "ลิงก์ lyrimuse:// เปิดหน้าใดก็ได้ใน “การตั้งค่า” หน้าต่างเนื้อเพลง หรือตัวจัดการเนื้อเพลง และสั่งทุกการทำงานที่ตั้งปุ่มลัดได้ เช่น ควบคุมการเล่น รายการโปรด หรือซ่อนเนื้อเพลงทั้งหมด จากแอปคำสั่งลัด รวมถึง Raycast, Alfred และเครื่องมืออื่นๆ ที่คล้ายกัน ยังเปิดการ์ดแชร์เนื้อเพลงหรือรายละเอียดการอัปเดตของเวอร์ชันนี้ หรือคัดลอกบรรทัดปัจจุบัน (พร้อมคำแปลได้) ได้ด้วย เมื่อเปิดด้วย x-callback-url จากคำสั่งลัด ลิงก์ยังส่งชื่อเพลง ศิลปิน อัลบั้ม และบรรทัดปัจจุบันกลับมาได้ การ์ด “Deep link” ในหน้า “ปุ่มลัดแป้นพิมพ์” แสดงลิงก์ทั้งหมดพร้อมให้คัดลอก",
+            "tr": "lyrimuse:// bağlantıları Kestirmeler uygulamasından, Raycast, Alfred ve benzeri araçlardan herhangi bir Ayarlar sayfasını, şarkı sözü penceresini veya Şarkı Sözü Yöneticisi’ni açar ve çalma, beğenme ya da tüm şarkı sözlerini gizleme gibi kestirme atanabilen her işlemi çalıştırır. Bağlantılar şarkı sözü paylaşma kartını veya bu sürümdeki yenilikleri de açar ve geçerli satırı (isterseniz çevirisiyle) kopyalayabilir. Kestirmeler uygulamasından x-callback-url ile açılan bir bağlantı parça adını, sanatçıyı, albümü ve geçerli satırı da geri gönderebilir. “Klavye Kestirmeleri” sayfasındaki “Derin Bağlantılar” kartı tüm bağlantıları kopyalanmaya hazır olarak listeler.",
+            "hi": "lyrimuse:// लिंक सेटिंग का कोई भी पेज, बोल विंडो या बोल मैनेजर खोलते हैं, और शॉर्टकट ऐप, Raycast, Alfred जैसे टूल से हर वह क्रिया चलाते हैं जिसका शॉर्टकट रखा जा सकता है, जैसे प्लेबैक, पसंद या सारे बोल छिपाना। ये बोल शेयर करने वाला कार्ड या इस संस्करण में क्या नया है, यह भी खोल सकते हैं, या मौजूदा पंक्ति (चाहें तो अनुवाद के साथ) कॉपी कर सकते हैं। शॉर्टकट ऐप से x-callback-url के साथ खोलने पर लिंक शीर्षक, कलाकार, ऐल्बम और मौजूदा पंक्ति वापस भी भेज सकता है। “कीबोर्ड शॉर्टकट” पेज का “डीप लिंक” कार्ड हर लिंक की सूची दिखाता है, कॉपी करने के लिए तैयार।"
           },
           "settings": [
             [
               "快捷键",
               "深度链接"
             ]
+          ],
+          "quickActions": [
+            "notch:copy-line"
           ]
         },
         {
@@ -4575,6 +5002,10 @@
               "面板",
               "底栏"
             ]
+          ],
+          "quickActions": [
+            "notch:menubar-panel",
+            "panel:now-playing"
           ]
         },
         {
@@ -4896,45 +5327,50 @@
         {
           "id": "updates",
           "title": {
-            "en": "Automatic updates and betas",
-            "zh-Hans": "自动更新与测试版",
-            "zh-Hant": "自動更新與測試版",
-            "ja": "自動アップデートとベータ版",
-            "ko": "자동 업데이트와 베타 버전",
-            "es": "Actualizaciones automáticas y versiones beta",
-            "fr": "Mises à jour automatiques et bêtas",
-            "de": "Automatische Updates und Betas",
-            "it": "Aggiornamenti automatici e beta",
-            "pt-BR": "Atualizações automáticas e versões beta",
-            "vi": "Tự động cập nhật và bản beta",
-            "ru": "Автообновления и бета-версии",
-            "uk": "Автоматичні оновлення й бета-версії",
-            "th": "อัปเดตอัตโนมัติและรุ่นเบต้า",
-            "tr": "Otomatik güncellemeler ve beta sürümler",
-            "hi": "ऑटोमैटिक अपडेट और बीटा"
+            "en": "Automatic updates",
+            "zh-Hans": "自动更新",
+            "zh-Hant": "自動更新",
+            "ja": "自動アップデート",
+            "ko": "자동 업데이트",
+            "es": "Actualizaciones automáticas",
+            "fr": "Mises à jour automatiques",
+            "de": "Automatische Updates",
+            "it": "Aggiornamenti automatici",
+            "pt-BR": "Atualizações automáticas",
+            "vi": "Tự động cập nhật",
+            "ru": "Автоматические обновления",
+            "uk": "Автоматичні оновлення",
+            "th": "อัปเดตอัตโนมัติ",
+            "tr": "Otomatik güncellemeler",
+            "hi": "ऑटोमैटिक अपडेट"
           },
           "desc": {
-            "en": "Checks for new versions by itself; read the notes and install from the Software Update page. Turn on Beta Updates to try new things early.",
-            "zh-Hans": "自动检查新版本，可在「软件更新」页面查看更新说明并安装。如需提前体验新功能，可开启「测试版更新」。",
-            "zh-Hant": "自動檢查新版本，可在「軟體更新」頁面查看更新說明並安裝。如需提前體驗新功能，可開啟「測試版更新」。",
-            "ja": "新しいバージョンを自動的に確認し、「ソフトウェアアップデート」ページでリリースノートを確認してインストールできます。新機能をいち早く試したい場合は、「ベータ版のアップデート」をオンにしてください。",
-            "ko": "새 버전을 자동으로 확인하며, ‘소프트웨어 업데이트’ 페이지에서 업데이트 내용을 보고 설치할 수 있습니다. 새 기능을 먼저 써 보려면 ‘베타 업데이트’를 켜면 됩니다.",
-            "es": "Busca nuevas versiones automáticamente; en la página «Actualización de software» puedes leer las notas e instalarlas. Para probar antes las novedades, activa «Actualizaciones beta».",
-            "fr": "Recherche les nouvelles versions de lui-même ; lisez les notes et installez depuis la page Mise à jour de logiciels. Activez « Mises à jour bêta » pour essayer les nouveautés en avance.",
-            "de": "Sucht selbst nach neuen Versionen; lies die Hinweise und installiere über die Seite „Softwareupdate“. Aktiviere „Beta-Updates“, um Neues früh auszuprobieren.",
-            "it": "Cerca da solo le nuove versioni; leggi le note e installa dalla pagina “Aggiornamento software”. Attiva “Aggiornamenti beta” per provare le novità in anticipo.",
-            "pt-BR": "Procura novas versões sozinho; leia as notas e instale pela página “Atualização de software”. Ative “Atualizações beta” para experimentar as novidades antes.",
-            "vi": "Tự kiểm tra phiên bản mới; đọc ghi chú phát hành và cài đặt từ trang “Cập nhật phần mềm”. Bật “Bản cập nhật beta” để dùng thử tính năng mới sớm hơn.",
-            "ru": "Приложение само проверяет наличие новых версий; читайте описание изменений и устанавливайте их на странице «Обновление ПО». Включите «Бета-обновления», чтобы пробовать новое раньше других.",
-            "uk": "Програма сама перевіряє наявність нових версій; читайте примітки й інсталюйте на сторінці «Оновлення ПЗ». Увімкніть «Бета-версії оновлень», щоб першими пробувати нове.",
-            "th": "ตรวจหาเวอร์ชั่นใหม่เอง อ่านบันทึกประจำรุ่นและติดตั้งได้จากหน้า “รายการอัปเดตซอฟต์แวร์” เปิด “อัปเดตเบต้า” เพื่อลองสิ่งใหม่ก่อนใคร",
-            "tr": "Yeni sürümleri kendiliğinden denetler; notları okuyup Yazılım Güncelleme sayfasından yükleyin. Yenilikleri erkenden denemek için “Beta Güncellemeleri” seçeneğini açın.",
-            "hi": "नए संस्करण ख़ुद जाँचता है। “सॉफ़्टवेयर अपडेट” पेज पर नोट्स पढ़ें और इंस्टॉल करें। नई चीज़ें पहले आज़माने के लिए “बीटा अपडेट” चालू करें।"
+            "en": "Checks for new versions daily, downloads them in the background, and installs and relaunches once playback has been stopped for a while and the screen is locked, the screen saver is running, the Mac has just woken or you're away. Read the notes and install right away from the Software Update page. After a major or minor update, the menu bar panel shows a notice the first time you open it; click it to see what's new.",
+            "zh-Hans": "每天自动检查新版本并在后台下载，停止播放一段时间后，在锁屏、屏幕保护程序运行、Mac 刚唤醒或闲置时自动安装并重新打开。也可在「软件更新」页面查看更新说明并立即安装。主版本或次版本更新后，首次打开菜单栏面板时顶部会出现提示，点按即可查看本次更新的内容。",
+            "zh-Hant": "每天自動檢查新版本並在背景下載，停止播放一段時間後，在鎖定螢幕、螢幕保護程式執行、Mac 剛喚醒或閒置時自動安裝並重新打開。也可在「軟體更新」頁面檢視更新說明並立即安裝。主要版本或次要版本更新後，首次打開選單列面板時頂部會出現提示，點按即可檢視本次更新的內容。",
+            "ja": "毎日新しいバージョンを確認してバックグラウンドでダウンロードし、再生を止めてしばらく経ったあと、画面のロック中、スクリーンセーバーの実行中、Macのスリープ解除直後、または操作していないときに自動でインストールして再起動します。「ソフトウェアアップデート」ページでアップデート内容を確認して、すぐにインストールすることもできます。メジャーまたはマイナーアップデートのあとは、最初にメニューバーのパネルを開いたときに上部にお知らせが表示され、クリックすると今回のアップデート内容を確認できます。",
+            "ko": "매일 새 버전을 확인해 백그라운드에서 다운로드하고, 재생을 멈춘 지 얼마간 지난 뒤 화면이 잠겨 있거나 화면 보호기가 실행 중이거나 Mac이 막 깨어났거나 사용하지 않을 때 자동으로 설치하고 다시 실행합니다. ‘소프트웨어 업데이트’ 페이지에서 업데이트 내용을 보고 바로 설치할 수도 있습니다. 주 버전이나 부 버전 업데이트 후 메뉴 막대 패널을 처음 열면 상단에 알림이 표시되며, 클릭하면 이번 업데이트 내용을 볼 수 있습니다.",
+            "es": "Busca versiones nuevas a diario, las descarga en segundo plano y las instala y reinicia cuando la reproducción lleva un rato detenida y la pantalla está bloqueada, el salvapantallas está activo, el Mac acaba de reactivarse o no lo estás usando. En la página «Actualización de software» puedes leer las notas e instalar al momento. Tras una actualización mayor o menor, el panel de la barra de menús muestra un aviso la primera vez que lo abres; haz clic para ver las novedades.",
+            "fr": "Recherche les nouvelles versions chaque jour, les télécharge en arrière-plan, puis les installe et redémarre une fois la lecture arrêtée depuis un moment et l’écran verrouillé, l’économiseur d’écran actif, le Mac tout juste sorti de veille ou inutilisé. Depuis la page Mise à jour du logiciel, lisez les notes et installez tout de suite. Après une mise à jour majeure ou mineure, le panneau de la barre des menus affiche un avis à sa première ouverture ; cliquez dessus pour voir les nouveautés.",
+            "de": "Sucht täglich nach neuen Versionen, lädt sie im Hintergrund und installiert sie samt Neustart, sobald die Wiedergabe eine Weile gestoppt ist und der Bildschirm gesperrt ist, der Bildschirmschoner läuft, der Mac gerade aufgewacht ist oder du ihn nicht benutzt. Auf der Seite „Softwareupdate“ kannst du die Hinweise lesen und sofort installieren. Nach einem Haupt- oder Nebenversions-Update zeigt das Menüleisten-Panel beim ersten Öffnen oben einen Hinweis; klicke darauf, um die Neuerungen zu sehen.",
+            "it": "Cerca nuove versioni ogni giorno, le scarica in background e le installa riavviando l’app quando la riproduzione è ferma da un po’ e lo schermo è bloccato, il salvaschermo è attivo, il Mac si è appena riattivato o non lo stai usando. Dalla pagina “Aggiornamento software” puoi leggere le note e installare subito. Dopo un aggiornamento principale o secondario, il pannello della barra dei menu mostra un avviso alla prima apertura; fai clic per vedere le novità.",
+            "pt-BR": "Procura versões novas todo dia, baixa em segundo plano e instala e reabre o app quando a reprodução está parada há um tempo e a tela está bloqueada, o protetor de tela está ativo, o Mac acabou de despertar ou você não está usando. Na página “Atualização de software” dá para ler as notas e instalar na hora. Depois de uma atualização principal ou secundária, o painel da barra de menus mostra um aviso na primeira vez que você o abre; clique para ver as novidades.",
+            "vi": "Kiểm tra phiên bản mới mỗi ngày, tải về trong nền rồi tự cài đặt và mở lại khi đã dừng phát một lúc và màn hình đang khóa, trình bảo vệ màn hình đang chạy, Mac vừa thức dậy hoặc bạn không dùng máy. Trên trang “Cập nhật phần mềm”, bạn có thể đọc ghi chú và cài ngay. Sau bản cập nhật chính hoặc phụ, lần đầu mở bảng trên thanh menu sẽ thấy thông báo ở trên cùng; bấm vào để xem có gì mới.",
+            "ru": "Каждый день проверяет новые версии, загружает их в фоне и устанавливает с перезапуском, когда воспроизведение какое-то время остановлено и экран заблокирован, работает заставка, Mac только что вышел из сна или вы им не пользуетесь. На странице «Обновление ПО» можно прочитать описание изменений и установить сразу. После мажорного или минорного обновления панель в строке меню при первом открытии показывает уведомление; нажмите на него, чтобы узнать, что нового.",
+            "uk": "Щодня перевіряє нові версії, викачує їх у фоні та інсталює з перезапуском, коли відтворення вже якийсь час зупинено й екран заблоковано, працює заставка, Mac щойно вийшов зі сну або ви ним не користуєтеся. На сторінці «Оновлення ПЗ» можна прочитати примітки й інсталювати одразу. Після мажорного чи мінорного оновлення панель на смузі меню під час першого відкриття показує сповіщення; натисніть його, щоб побачити, що нового.",
+            "th": "ตรวจหาเวอร์ชันใหม่ทุกวัน ดาวน์โหลดในเบื้องหลัง แล้วติดตั้งและเปิดแอปใหม่เองเมื่อหยุดเล่นไประยะหนึ่งและหน้าจอล็อกอยู่ โปรแกรมรักษาหน้าจอทำงาน Mac เพิ่งตื่น หรือคุณไม่ได้ใช้เครื่อง อ่านรายละเอียดและติดตั้งทันทีได้ในหน้า “รายการอัปเดตซอฟต์แวร์” หลังอัปเดตเวอร์ชันหลักหรือเวอร์ชันรอง เมื่อเปิดแผงในแถบเมนูครั้งแรกจะมีการแจ้งที่ด้านบน คลิกเพื่อดูว่ามีอะไรใหม่",
+            "tr": "Yeni sürümleri her gün denetler, arka planda indirir ve çalma bir süredir durmuşken ekran kilitliyse, ekran koruyucu çalışıyorsa, Mac uykudan yeni uyandıysa ya da onu kullanmıyorsanız kendiliğinden yükleyip yeniden başlatır. Yazılım Güncelleme sayfasında notları okuyup hemen yükleyebilirsiniz. Ana veya ara sürüm güncellemesinden sonra menü çubuğu paneli ilk açılışta üstte bir bildirim gösterir; yenilikleri görmek için tıklayın.",
+            "hi": "हर दिन नए संस्करण जाँचता है, बैकग्राउंड में डाउनलोड करता है, और प्लेबैक कुछ देर रुका रहने के बाद स्क्रीन लॉक होने, स्क्रीन सेवर चलने, Mac के अभी-अभी जागने या आपके इस्तेमाल न करने पर अपने-आप इंस्टॉल करके फिर से खुलता है। “सॉफ़्टवेयर अपडेट” पेज पर नोट्स पढ़कर तुरंत इंस्टॉल भी कर सकते हैं। मुख्य या छोटे संस्करण के अपडेट के बाद मेन्यू बार पैनल पहली बार खोलने पर ऊपर एक सूचना दिखती है; क्लिक करके देखें कि क्या नया है।"
           },
-          "default": "off",
-          "check": {
-            "appSetting": "receiveBetaUpdates"
-          },
+          "default": "on",
+          "check": [
+            {
+              "infoPlist": "SUEnableAutomaticChecks"
+            },
+            {
+              "infoPlist": "SUAutomaticallyUpdate"
+            }
+          ],
           "settings": [
             [
               "软件更新",
@@ -4945,7 +5381,52 @@
               "软件更新",
               "更新设置",
               "自动下载并安装"
-            ],
+            ]
+          ]
+        },
+        {
+          "id": "beta-updates",
+          "title": {
+            "en": "Beta updates",
+            "zh-Hans": "测试版更新",
+            "zh-Hant": "測試版更新",
+            "ja": "ベータ版のアップデート",
+            "ko": "베타 업데이트",
+            "es": "Actualizaciones beta",
+            "fr": "Mises à jour bêta",
+            "de": "Beta-Updates",
+            "it": "Aggiornamenti beta",
+            "pt-BR": "Atualizações beta",
+            "vi": "Bản cập nhật beta",
+            "ru": "Бета-обновления",
+            "uk": "Бета-версії оновлень",
+            "th": "อัปเดตเบต้า",
+            "tr": "Beta güncellemeleri",
+            "hi": "बीटा अपडेट"
+          },
+          "desc": {
+            "en": "Get prerelease versions early to try new features first.",
+            "zh-Hans": "提前收到预发布版本，抢先体验新功能。",
+            "zh-Hant": "提前收到預先發布版本，搶先體驗新功能。",
+            "ja": "プレリリース版をいち早く受け取り、新機能を先に試せます。",
+            "ko": "출시 전 버전을 먼저 받아 새 기능을 미리 써 볼 수 있습니다.",
+            "es": "Recibe antes las versiones preliminares para probar las novedades primero.",
+            "fr": "Recevez les préversions en avance pour essayer les nouveautés avant tout le monde.",
+            "de": "Erhalte Vorabversionen früher, um neue Funktionen vorab auszuprobieren.",
+            "it": "Ricevi in anticipo le versioni preliminari per provare le novità prima degli altri.",
+            "pt-BR": "Receba as versões de pré-lançamento antes para experimentar as novidades primeiro.",
+            "vi": "Nhận sớm các bản phát hành trước để dùng thử tính năng mới.",
+            "ru": "Получайте предварительные версии раньше, чтобы первыми пробовать новые функции.",
+            "uk": "Отримуйте попередні версії раніше, щоб першими пробувати нові функції.",
+            "th": "รับเวอร์ชันก่อนเปิดตัวได้เร็วขึ้นเพื่อลองฟีเจอร์ใหม่ก่อนใคร",
+            "tr": "Yeni özellikleri önce denemek için yayın öncesi sürümleri erkenden alın.",
+            "hi": "नई सुविधाएँ पहले आज़माने के लिए प्री-रिलीज़ संस्करण जल्दी पाएँ।"
+          },
+          "default": "off",
+          "check": {
+            "appSetting": "receiveBetaUpdates"
+          },
+          "settings": [
             [
               "软件更新",
               "更新设置",

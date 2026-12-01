@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · Français · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse est une app Mac open source (GPL-3.0) de paroles synchronisées mot à mot, pour macOS 14 ou ultérieur sur Apple Silicon et Intel. Elle affiche les paroles d’Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, ainsi que de YouTube Music ou Spotify Web dans un navigateur : en flottant sur le bureau, près de l’encoche, dans la barre des menus, sur la Touch Bar ou dans une fenêtre des paroles complète, avec traductions et romanisation (pinyin, jyutping cantonais, romaji japonais, romanisation du coréen). Elle scrobble vers Last.fm et ListenBrainz et peut afficher sur Discord ce que vous écoutez. L’interface est disponible en anglais, chinois simplifié, chinois traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï et turc.
+Lyrimuse est une app Mac open source (GPL-3.0) de paroles synchronisées mot à mot, pour macOS 14 ou ultérieur sur Apple Silicon et Intel. Elle affiche les paroles d’Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, ainsi que de YouTube Music ou Spotify Web dans un navigateur : en flottant sur le bureau, près de l’encoche, dans la barre des menus, sur la Touch Bar ou dans une fenêtre des paroles complète, avec traductions et romanisation (pinyin, jyutping cantonais, romaji japonais, romanisation du coréen). Elle scrobble vers Last.fm et ListenBrainz et peut afficher sur Discord ce que vous écoutez. L’interface est disponible en anglais, chinois simplifié, chinois traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï, turc et hindi.
 
 Cette liste recense chaque fonctionnalité de Lyrimuse : ce qu’elle fait, où la trouver dans les Réglages et si elle est activée ou non après l’installation ; tous les réglages de la fenêtre Réglages figurent à la fin. Elle est tenue à jour avec le code à chaque changement de fonctionnalité.
 
@@ -65,7 +65,7 @@ Ces fonctionnalités restent désactivées après l’installation. Activez-les 
 | [Bilans d’écoute quotidiens, hebdomadaires, mensuels et annuels](#feature-digests) | Réglages › Alertes push › Canaux |
 | [Lancement silencieux](#feature-silent-launch) | Réglages › Général › Démarrage et notifications › Lancement silencieux |
 | [Notifier au changement de morceau](#feature-song-notifications) | Réglages › Général › Démarrage et notifications › Notifier au changement de morceau |
-| [Mises à jour automatiques et bêtas](#feature-updates) | Réglages › Mise à jour du logiciel › Réglages de mise à jour › Vérifier automatiquement |
+| [Mises à jour bêta](#feature-beta-updates) | Réglages › Mise à jour du logiciel › Réglages de mise à jour › Mises à jour bêta |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ Si l’option est activée, les paroles que vous choisissez à la main dans les 
 
 ### Gestionnaire de paroles
 
-Parcourez, modifiez, supprimez ou recherchez à nouveau les paroles de n’importe quel morceau, supprimez par lots et faites le ménage dans les entrées vides laissées par les pubs et les podcasts. Donnez à un morceau son propre décalage. Relancez d’un coup tous les morceaux encore sans paroles, ou réassociez toute la bibliothèque selon les règles actuelles, avec une pause réglable entre les morceaux ; tout ce que vous avez modifié à la main est laissé tel quel.
+Parcourez, modifiez, supprimez ou recherchez à nouveau les paroles de n’importe quel morceau, supprimez par lots et faites le ménage dans les entrées vides laissées par les pubs et les podcasts. Donnez à un morceau son propre décalage. Relancez d’un coup tous les morceaux encore sans paroles, ou réassociez toute la bibliothèque selon les règles actuelles, avec une pause réglable entre les morceaux ; tout ce que vous avez modifié à la main est laissé tel quel. Consultez la décision de sélection de chaque morceau, avec les candidats et le score de chaque source. Enregistrer les modifications, réassocier automatiquement, adopter un résultat de recherche et les changements similaires peuvent être annulés. « Peu fiables » dans la barre latérale regroupe les associations automatiques au score le plus bas, pour les vérifier une à une.
 
 - Réglages : Paroles › Bibliothèque de paroles › Bibliothèque de paroles
 - Réglages : Paroles › Bibliothèque de paroles › Associer les paroles manquantes
@@ -306,7 +306,7 @@ Des paroles qui flottent au-dessus de toutes les fenêtres, toujours au premier 
 
 ### Paroles de l’encoche
 
-Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ; les Mac sans encoche et les écrans externes y ont droit aussi. Chaque côté peut afficher le titre, l’artiste, l’album, l’illustration, les commandes de lecture, ou le temps écoulé ou restant, à côté d’une onde audio animée. La ligne en cours peut aussi s’afficher entre les deux côtés, la capsule gardant la hauteur de la barre des menus ; sur les écrans avec encoche, la ligne passe de la gauche de l’encoche à sa droite. Chaque côté peut aussi afficher la ligne en cours ou la suivante, y compris sur les écrans à encoche. Avec les paroles des deux côtés, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire. Survolez-la pour la développer et accéder aux commandes, à une barre de progression cliquable, au minutage des paroles et à des boutons rapides comme Favori ou Rechercher les paroles. Pendant les pubs, elle affiche un compte à rebours du temps restant. La largeur de chaque côté se règle aussi séparément. Quatre préréglages intégrés (Par défaut, Épuré, Au ras et Complet) changent tout l’aspect en un clic, et vous pouvez enregistrer vos propres réglages comme préréglage.
+Une capsule façon Dynamic Island près de l’encoche, en haut de l’écran ; les Mac sans encoche et les écrans externes y ont droit aussi. Chaque côté peut afficher le titre, l’artiste, l’album, l’illustration, les commandes de lecture, ou le temps écoulé ou restant, à côté d’une onde audio animée. La ligne en cours peut aussi s’afficher entre les deux côtés, la capsule gardant la hauteur de la barre des menus ; sur les écrans avec encoche, la ligne passe de la gauche de l’encoche à sa droite. Chaque côté peut aussi afficher la ligne en cours ou la suivante, y compris sur les écrans à encoche. Avec les paroles des deux côtés, les lignes alternent entre gauche et droite et celle qui est chantée s’éclaire. Survolez-la pour la développer et accéder aux commandes, à une barre de progression cliquable, au minutage des paroles et à des actions rapides choisies parmi plus de 30 boutons. Pendant les pubs, elle affiche un compte à rebours du temps restant. Quatre préréglages intégrés (Par défaut, Épuré, Au ras et Complet) changent tout l’aspect en un clic, et vous pouvez enregistrer vos propres réglages comme préréglage.
 
 - Désactivée par défaut
 - Réglages : Affichage des paroles › Encoche › Paroles de l’encoche
@@ -359,7 +359,7 @@ Tant que le curseur est dans un champ de texte, les paroles de la Touch Bar peuv
 
 ### Fenêtre des paroles
 
-Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illustration floutée en fond, toute la chanson qui défile jusqu’à la ligne en cours, duos séparés par chanteur, chœurs sur leur propre ligne, notes tenues qui gonflent et brillent. Le fond peut suivre l’illustration ou être uni, en dégradé ou en verre dépoli, et la graisse et la taille du texte, la couleur chantée, l’alignement, l’interligne ainsi que l’atténuation et le flou des autres lignes sont réglables. La romanisation et la traduction peuvent avoir chacune leur propre police, graisse et couleur. Ouvrez-la depuis l’icône de la barre des menus ou avec un raccourci.
+Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illustration floutée en fond, toute la chanson qui défile jusqu’à la ligne en cours, duos séparés par chanteur, chœurs sur leur propre ligne, notes tenues qui gonflent et brillent. Le fond peut suivre l’illustration ou être uni, en dégradé ou en verre dépoli, et la graisse et la taille du texte, la couleur chantée, l’alignement, l’interligne ainsi que l’atténuation et le flou des autres lignes sont réglables. La romanisation et la traduction peuvent avoir chacune leur propre police, graisse et couleur. Ouvrez-la depuis l’icône de la barre des menus ou avec un raccourci. La colonne de droite peut passer à l’Historique de lecture : vos écoutes récentes sur Last.fm une fois connecté, sinon les scrobbles en attente. La fenêtre peut rester au premier plan ou passer en plein écran, et les lecteurs compatibles ont un réglage du volume en haut à droite. Avec Apple Music, le menu ⋯ propose aussi Ajouter à la bibliothèque et Suggérer moins souvent.
 
 - Réglages : Affichage des paroles › Fenêtre des paroles › Fenêtre des paroles
 - Réglages : Affichage des paroles › Fenêtre des paroles › Fond › Fond
@@ -371,6 +371,12 @@ Des paroles en pleine page inspirées de la vue paroles d’Apple Music : illus
 - Réglages : Affichage des paroles › Fenêtre des paroles › Profondeur › Atténuer non chanté
 - Réglages : Affichage des paroles › Fenêtre des paroles › Profondeur › Atténuer chanté
 - Réglages : Affichage des paroles › Fenêtre des paroles › Profondeur › Flou
+
+<a id="feature-lyric-share"></a>
+
+### Cartes de partage des paroles
+
+Ouvrez-la depuis ⋯ › Partager les paroles… dans la fenêtre des paroles ou depuis une action rapide de l’encoche, cochez les lignes voulues et obtenez une image de 1080 pixels de large, avec la traduction, la romanisation et le logo Lyrimuse si vous le souhaitez. Copiez l’image, enregistrez-la en PNG ou envoyez-la avec le menu de partage du système.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ Quand un morceau atteint sa 100ᵉ, 1 000ᵉ ou 10 000ᵉ écoute, ou que votr
 
 ### Gestes du trackpad sur l’encoche
 
-Le pointeur sur l’encoche, balayez à deux doigts vers la gauche ou la droite pour changer de morceau, ou vers le haut et le bas pour régler le volume du système.
+Le pointeur sur l’encoche, balayez à deux doigts vers la gauche ou la droite pour changer de morceau, ou vers le haut et le bas pour régler le volume du système. Les touches de volume affichent aussi un bandeau de volume sur l’encoche, désactivable séparément.
 
 - Activée par défaut
 - Réglages : Affichage des paroles › Encoche › Comportement › Gestes du trackpad
@@ -703,11 +709,12 @@ Les lecteurs absents de la liste peuvent être ajoutés à vos lecteurs de confi
 
 ### Des autorisations, seulement si nécessaire
 
-Apple Music, Spotify, Kaset, VOX, Swinsian et Audirvana ont besoin de l’autorisation d’automatisation pour lire ce qui est en cours. QQ Music, Kuwo, NetEase Cloud Music et Kugou ont besoin de l’accès complet au disque pour leurs paroles enregistrées et leurs files d’attente, et Soda Music, VOX et Cog pour leurs files d’attente ; Kuwo s’en sert aussi pour ses favoris et ses illustrations locales. Le calibrage de la progression pour Amazon Music, Pine Player, Cog et IINA, la liste de lecture de Pine Player, les boutons Aléatoire, Répéter et Favori de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog et IINA, le volume de foobar2000 et de Cog, et les boutons de lecture de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music et IINA quand une autre app détient « À l’écoute » demandent l’autorisation Accessibilité. Les lecteurs web ont besoin de l’automatisation pour le navigateur et de son option « Autoriser JavaScript venant des événements Apple ». Les autres lecteurs n’ont besoin de rien. Les Réglages indiquent l’état actuel de chacune.
+Apple Music, Spotify, Kaset, VOX, Swinsian et Audirvana ont besoin de l’autorisation d’automatisation pour lire ce qui est en cours. QQ Music, Kuwo, NetEase Cloud Music et Kugou ont besoin de l’accès complet au disque pour leurs paroles enregistrées et leurs files d’attente, et Soda Music, VOX et Cog pour leurs files d’attente ; Kuwo s’en sert aussi pour ses favoris et ses illustrations locales. Le calibrage de la progression pour Amazon Music, Pine Player, Cog et IINA, la liste de lecture de Pine Player, les boutons Aléatoire, Répéter et Favori de QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog et IINA, le volume de foobar2000 et de Cog, et les boutons de lecture de QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music et IINA quand une autre app détient « À l’écoute » demandent l’autorisation Accessibilité. Les lecteurs web ont besoin de l’automatisation pour le navigateur et de son option « Autoriser JavaScript venant des événements Apple ». Serato DJ a besoin de l’accès au « Réseau local » la première fois. Une fois le serveur API de Pear Desktop activé et « Autoriser » cliqué dans Pear Desktop, Lyrimuse reconnaît les clips et les podcasts et prépare les paroles des prochains morceaux. Les autres lecteurs n’ont besoin de rien. Les Réglages indiquent l’état actuel de chacune.
 
 - Réglages : Lecteur › Autorisations et services › Autorisation d’automatisation
 - Réglages : Lecteur › Autorisations et services › Accès complet au disque
 - Réglages : Lecteur › Autorisations et services › Accessibilité
+- Réglages : Lecteur › Autorisations et services › API de Pear Desktop
 
 <a id="feature-controls"></a>
 
@@ -838,7 +845,7 @@ Envoyés sur les canaux que vous configurez, autant que vous voulez : Bark, ntf
 
 <a id="feature-language"></a>
 
-### Anglais, chinois simplifié et traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï et turc
+### Anglais, chinois simplifié et traditionnel, japonais, coréen, espagnol, français, allemand, italien, portugais du Brésil, vietnamien, russe, ukrainien, thaï, turc et hindi
 
 Suit votre système par défaut, et passe en anglais quand la langue du système n’en fait pas partie ; le changement s’applique aussitôt, sans redémarrage.
 
@@ -867,7 +874,7 @@ Afficher ou masquer chaque type de paroles (ou toutes à la fois, pour les réun
 
 ### Liens profonds (lyrimuse://)
 
-Les liens lyrimuse:// ouvrent n’importe quelle page des Réglages, la fenêtre des paroles ou le Gestionnaire de paroles, et lancent toutes les actions qui peuvent avoir un raccourci, comme la lecture, Favori ou masquer toutes les paroles, depuis Raccourcis, Raycast, Alfred et des outils similaires. Ouvert avec x-callback-url depuis Raccourcis, un lien peut aussi renvoyer le titre, l’artiste, l’album et la ligne en cours. La carte « Liens profonds » de la page Raccourcis clavier liste tous les liens, prêts à copier.
+Les liens lyrimuse:// ouvrent n’importe quelle page des Réglages, la fenêtre des paroles ou le Gestionnaire de paroles, et lancent toutes les actions qui peuvent avoir un raccourci, comme la lecture, Favori ou masquer toutes les paroles, depuis Raccourcis, Raycast, Alfred et des outils similaires. Ils ouvrent aussi la carte de partage des paroles ou les nouveautés de cette version, ou copient la ligne en cours, avec sa traduction si vous le souhaitez. Ouvert avec x-callback-url depuis Raccourcis, un lien peut aussi renvoyer le titre, l’artiste, l’album et la ligne en cours. La carte « Liens profonds » de la page Raccourcis clavier liste tous les liens, prêts à copier.
 
 - Réglages : Raccourcis clavier › Liens profonds
 
@@ -947,13 +954,21 @@ Exportez tous vos réglages dans un seul fichier, enregistré par défaut sur iC
 
 <a id="feature-updates"></a>
 
-### Mises à jour automatiques et bêtas
+### Mises à jour automatiques
 
-Recherche les nouvelles versions de lui-même ; lisez les notes et installez depuis la page Mise à jour de logiciels. Activez « Mises à jour bêta » pour essayer les nouveautés en avance.
+Recherche les nouvelles versions chaque jour, les télécharge en arrière-plan, puis les installe et redémarre une fois la lecture arrêtée depuis un moment et l’écran verrouillé, l’économiseur d’écran actif, le Mac tout juste sorti de veille ou inutilisé. Depuis la page Mise à jour du logiciel, lisez les notes et installez tout de suite. Après une mise à jour majeure ou mineure, le panneau de la barre des menus affiche un avis à sa première ouverture ; cliquez dessus pour voir les nouveautés.
 
-- Désactivée par défaut
+- Activée par défaut
 - Réglages : Mise à jour du logiciel › Réglages de mise à jour › Vérifier automatiquement
 - Réglages : Mise à jour du logiciel › Réglages de mise à jour › Télécharger et installer automatiquement
+
+<a id="feature-beta-updates"></a>
+
+### Mises à jour bêta
+
+Recevez les préversions en avance pour essayer les nouveautés avant tout le monde.
+
+- Désactivée par défaut
 - Réglages : Mise à jour du logiciel › Réglages de mise à jour › Mises à jour bêta
 
 <a id="feature-diagnostics"></a>

@@ -65,7 +65,7 @@ These features stay off after you install. Turn them on in Settings first (some 
 | [Daily, weekly, monthly and yearly listening digests](#feature-digests) | Settings › Push Alerts › Push Channels |
 | [Launch silently](#feature-silent-launch) | Settings › General › Startup & Notifications › Launch Silently |
 | [Notify when the song changes](#feature-song-notifications) | Settings › General › Startup & Notifications › Notify When the Song Changes |
-| [Automatic updates and betas](#feature-updates) | Settings › Software Update › Update Settings › Check Automatically |
+| [Beta updates](#feature-beta-updates) | Settings › Software Update › Update Settings › Beta Updates |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ When on, lyrics you pick by hand from search results are locked, so later automa
 
 ### Lyrics Manager
 
-Browse, edit, delete or search again for any song's lyrics, delete in bulk, and clear out the empty entries ads and podcasts leave behind. Give a single song its own timing offset. Retry every song that has no lyrics yet in one go, or re-match the whole library under the current rules, with an adjustable pause between songs; anything you edited by hand is left alone.
+Browse, edit, delete or search again for any song's lyrics, delete in bulk, and clear out the empty entries ads and podcasts leave behind. Give a single song its own timing offset. Retry every song that has no lyrics yet in one go, or re-match the whole library under the current rules, with an adjustable pause between songs; anything you edited by hand is left alone. See each song's resolution decision, with every source's candidates and scores. Saving edits, auto re-matching, adopting a search result and similar changes can be undone. Low Confidence in the sidebar lists the automatic matches with the lowest score, so you can check them one by one.
 
 - Settings: Lyrics › Lyrics Library › Lyrics Library
 - Settings: Lyrics › Lyrics Library › Auto-Match Missing Lyrics
@@ -306,7 +306,7 @@ Lyrics floating above every window, always on top, lit up word by word. Leave th
 
 ### Notch lyrics
 
-A Dynamic Island-style capsule beside the notch at the top of the screen; Macs without a notch and external displays get one too. Each side can show the title, artist, album, artwork, playback controls, or elapsed or remaining time, next to a moving audio wave. The current lyric can also sit between the two sides, keeping the capsule as tall as the menu bar; on notched screens the line runs from the left of the notch on to its right. Either side can also show the current or next lyric line, which works on notched screens too. With lyrics on both sides, lines take turns left and right, and the line being sung lights up. Hover to expand it for controls, a seekable progress bar, lyrics timing and quick buttons such as like and search lyrics. During ads it counts down the time left. Each side's width can also be set separately. Four built-in presets (Default, Minimal, Flush, Full) change the whole look in one click, and you can save your own setup as a preset.
+A Dynamic Island-style capsule beside the notch at the top of the screen; Macs without a notch and external displays get one too. Each side can show the title, artist, album, artwork, playback controls, or elapsed or remaining time, next to a moving audio wave. The current lyric can also sit between the two sides, keeping the capsule as tall as the menu bar; on notched screens the line runs from the left of the notch on to its right. Either side can also show the current or next lyric line, which works on notched screens too. With lyrics on both sides, lines take turns left and right, and the line being sung lights up. Hover to expand it for controls, a seekable progress bar, lyrics timing and quick actions you pick from more than 30 buttons. During ads it counts down the time left. Four built-in presets (Default, Minimal, Flush, Full) change the whole look in one click, and you can save your own setup as a preset.
 
 - Off by default
 - Settings: Lyrics Display › Notch › Notch Lyrics
@@ -359,7 +359,7 @@ While the cursor is in a text field, the Touch Bar lyrics can collapse so input 
 
 ### Lyrics window
 
-Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, the whole song scrolling to the current line, duets split by singer, background vocals on their own line, held notes that swell and glow. The background can follow the artwork or be solid, a gradient or frosted glass, and the text weight and size, sung color, alignment, line spacing and the dimming and blur of other lines can be changed. Romanization and translation can each have their own font, weight and color. Open it from the menu bar icon or a shortcut.
+Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, the whole song scrolling to the current line, duets split by singer, background vocals on their own line, held notes that swell and glow. The background can follow the artwork or be solid, a gradient or frosted glass, and the text weight and size, sung color, alignment, line spacing and the dimming and blur of other lines can be changed. Romanization and translation can each have their own font, weight and color. Open it from the menu bar icon or a shortcut. The right column can switch to Play History: your recent Last.fm plays when connected, pending scrobbles when not. The window can stay on top or go full screen, and supported players get a volume control at the top right. While Apple Music plays, the ⋯ menu also offers Add to Library and Suggest Less.
 
 - Settings: Lyrics Display › Lyrics Window › Lyrics Window
 - Settings: Lyrics Display › Lyrics Window › Background › Background
@@ -371,6 +371,12 @@ Full-page lyrics modelled on Apple Music's lyrics view: blurred artwork behind, 
 - Settings: Lyrics Display › Lyrics Window › Depth › Unsung Dimming
 - Settings: Lyrics Display › Lyrics Window › Depth › Sung Dimming
 - Settings: Lyrics Display › Lyrics Window › Depth › Blur
+
+<a id="feature-lyric-share"></a>
+
+### Lyrics share cards
+
+Open it from ⋯ › Share Lyrics… in the lyrics window or from a notch quick action, tick the lines you want, and get an image 1080 pixels wide, with the translation, romanization and Lyrimuse logo if you like. Copy the image, save it as a PNG or send it with the system share menu.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ When a song reaches its 100th, 1,000th or 10,000th play, or your Last.fm total p
 
 ### Trackpad gestures on the notch
 
-With the pointer over the notch, swipe left or right with two fingers to change tracks, or up and down to adjust the system volume.
+With the pointer over the notch, swipe left or right with two fingers to change tracks, or up and down to adjust the system volume. Pressing the volume keys also shows a volume banner on the notch, which you can turn off separately.
 
 - On by default
 - Settings: Lyrics Display › Notch › Behavior › Trackpad Gestures
@@ -703,11 +709,12 @@ Players not on the list can be added to your trusted players from Applications, 
 
 ### Permissions, only where needed
 
-Apple Music, Spotify, Kaset, VOX, Swinsian and Audirvana need Automation permission to read what is playing. QQ Music, Kuwo, NetEase Cloud Music and Kugou need Full Disk Access for their saved lyrics and queues, and Soda Music, VOX and Cog for their queues; Kuwo also needs it for its favorites and local artwork. Progress calibration for Amazon Music, Pine Player, Cog and IINA, Pine Player's playlist, the shuffle, repeat and like buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog and IINA, the volume of foobar2000 and Cog, and the playback buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music and IINA while another app holds Now Playing need Accessibility. Web players need Automation for the browser and its Allow JavaScript from Apple Events option. The other players need nothing. Settings shows the current state of each.
+Apple Music, Spotify, Kaset, VOX, Swinsian and Audirvana need Automation permission to read what is playing. QQ Music, Kuwo, NetEase Cloud Music and Kugou need Full Disk Access for their saved lyrics and queues, and Soda Music, VOX and Cog for their queues; Kuwo also needs it for its favorites and local artwork. Progress calibration for Amazon Music, Pine Player, Cog and IINA, Pine Player's playlist, the shuffle, repeat and like buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog and IINA, the volume of foobar2000 and Cog, and the playback buttons of QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music and IINA while another app holds Now Playing need Accessibility. Web players need Automation for the browser and its Allow JavaScript from Apple Events option. Serato DJ needs Local Network access the first time. Once you turn on Pear Desktop's API server and click Allow in Pear Desktop, Lyrimuse can tell music videos and podcasts apart and prepare lyrics for the next few songs. The other players need nothing. Settings shows the current state of each.
 
 - Settings: Player › Permissions & Services › Automation Permission
 - Settings: Player › Permissions & Services › Full Disk Access
 - Settings: Player › Permissions & Services › Accessibility
+- Settings: Player › Permissions & Services › Pear Desktop API
 
 <a id="feature-controls"></a>
 
@@ -867,7 +874,7 @@ Showing or hiding each kind of lyrics (or all of them at once, for meetings and 
 
 ### Deep links (lyrimuse://)
 
-lyrimuse:// links open any Settings page, the lyrics window or Lyrics Manager, and run every action that can have a shortcut, such as playback, like or hiding all lyrics, from Shortcuts, Raycast, Alfred and similar tools. Opened with x-callback-url from Shortcuts, a link can also send back the title, artist, album and current line. The Deep Links card on the Shortcuts page lists every link, ready to copy.
+lyrimuse:// links open any Settings page, the lyrics window or Lyrics Manager, and run every action that can have a shortcut, such as playback, like or hiding all lyrics, from Shortcuts, Raycast, Alfred and similar tools. They can also open the lyrics share card or what's new in this version, or copy the current line, with its translation if you like. Opened with x-callback-url from Shortcuts, a link can also send back the title, artist, album and current line. The Deep Links card on the Shortcuts page lists every link, ready to copy.
 
 - Settings: Keyboard Shortcuts › Deep Links
 
@@ -947,13 +954,21 @@ Export all your settings to one file, saved to iCloud Drive by default or to a f
 
 <a id="feature-updates"></a>
 
-### Automatic updates and betas
+### Automatic updates
 
-Checks for new versions by itself; read the notes and install from the Software Update page. Turn on Beta Updates to try new things early.
+Checks for new versions daily, downloads them in the background, and installs and relaunches once playback has been stopped for a while and the screen is locked, the screen saver is running, the Mac has just woken or you're away. Read the notes and install right away from the Software Update page. After a major or minor update, the menu bar panel shows a notice the first time you open it; click it to see what's new.
 
-- Off by default
+- On by default
 - Settings: Software Update › Update Settings › Check Automatically
 - Settings: Software Update › Update Settings › Download and Install Automatically
+
+<a id="feature-beta-updates"></a>
+
+### Beta updates
+
+Get prerelease versions early to try new features first.
+
+- Off by default
 - Settings: Software Update › Update Settings › Beta Updates
 
 <a id="feature-diagnostics"></a>

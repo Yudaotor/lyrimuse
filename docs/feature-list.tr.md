@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · Türkçe · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse, kelime kelime eşzamanlı şarkı sözleri için açık kaynaklı (GPL-3.0) bir Mac uygulamasıdır; Apple Silicon ve Intel işlemcili Mac’lerde macOS 14 veya sonraki sürümlerde çalışır. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA ile tarayıcıda çalan YouTube Music veya Spotify Web için şarkı sözlerini gösterir: masaüstünde yüzen, çentiğin yanında, menü çubuğunda, Touch Bar’da veya tam sayfa bir şarkı sözü penceresinde; çeviri ve telaffuzla birlikte (pinyin, Kantonca Jyutping, Japonca romaji, Korece Latin harfleriyle yazım). Last.fm ve ListenBrainz’e skroplar, çaldığınız parçayı Discord’da gösterebilir. Arayüz dilleri: İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca ve Türkçe.
+Lyrimuse, kelime kelime eşzamanlı şarkı sözleri için açık kaynaklı (GPL-3.0) bir Mac uygulamasıdır; Apple Silicon ve Intel işlemcili Mac’lerde macOS 14 veya sonraki sürümlerde çalışır. Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA ile tarayıcıda çalan YouTube Music veya Spotify Web için şarkı sözlerini gösterir: masaüstünde yüzen, çentiğin yanında, menü çubuğunda, Touch Bar’da veya tam sayfa bir şarkı sözü penceresinde; çeviri ve telaffuzla birlikte (pinyin, Kantonca Jyutping, Japonca romaji, Korece Latin harfleriyle yazım). Last.fm ve ListenBrainz’e skroplar, çaldığınız parçayı Discord’da gösterebilir. Arayüz dilleri: İngilizce, Basitleştirilmiş Çince, Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca, Türkçe ve Hintçe.
 
 Lyrimuse’un tüm özellikleri burada: her birinin ne yaptığı, ayarlarda nerede olduğu ve yüklendikten sonra açık olup olmadığı; sonda Ayarlar penceresindeki tüm ayarlar listelenir. Liste kaynak kodla birlikte tutulur ve her değişiklikte güncellenir.
 
@@ -65,7 +65,7 @@ Bu özellikler yüklendikten sonra kapalıdır. Önce ayarlardan açın (bazıla
 | [Günlük, haftalık, aylık ve yıllık dinleme raporları](#feature-digests) | Ayarlar › Anlık Bildirimler › Kanallar |
 | [Sessizce başlat](#feature-silent-launch) | Ayarlar › Genel › Başlangıç ve Bildirimler › Sessizce Başlat |
 | [Parça değişince bildir](#feature-song-notifications) | Ayarlar › Genel › Başlangıç ve Bildirimler › Parça Değişince Bildir |
-| [Otomatik güncellemeler ve beta sürümler](#feature-updates) | Ayarlar › Yazılım Güncelleme › Güncelleme Ayarları › Otomatik Olarak Denetle |
+| [Beta güncellemeleri](#feature-beta-updates) | Ayarlar › Yazılım Güncelleme › Güncelleme Ayarları › Beta Güncellemeleri |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ Açıkken arama sonuçlarından elle seçtiğiniz şarkı sözleri kilitlenir; s
 
 ### Şarkı Sözü Yöneticisi
 
-Herhangi bir parçanın şarkı sözlerine göz atın, düzenleyin, silin veya yeniden arayın; toplu silin ve reklamlarla podcast’lerin geride bıraktığı boş kayıtları temizleyin. Tek bir parçaya kendi zaman kaydırmasını verin. Henüz şarkı sözü olmayan tüm parçaları tek seferde yeniden deneyin ya da tüm arşivi geçerli kurallara göre yeniden eşleştirin; parçalar arasındaki bekleme süresi ayarlanabilir. Elle düzenlediğiniz hiçbir şeye dokunulmaz.
+Herhangi bir parçanın şarkı sözlerine göz atın, düzenleyin, silin veya yeniden arayın; toplu silin ve reklamlarla podcast’lerin geride bıraktığı boş kayıtları temizleyin. Tek bir parçaya kendi zaman kaydırmasını verin. Henüz şarkı sözü olmayan tüm parçaları tek seferde yeniden deneyin ya da tüm arşivi geçerli kurallara göre yeniden eşleştirin; parçalar arasındaki bekleme süresi ayarlanabilir. Elle düzenlediğiniz hiçbir şeye dokunulmaz. Her şarkının eşleştirme kararını, her kaynağın adayları ve puanlarıyla birlikte görebilirsiniz. Değişiklikleri kaydetme, otomatik yeniden eşleştirme, bir arama sonucunu benimseme gibi işlemler geri alınabilir. Kenar çubuğundaki Düşük Güvenilirlik, en düşük puanlı otomatik eşleşmeleri tek tek denetleyebilmeniz için bir araya getirir.
 
 - Ayarlar: Şarkı Sözleri › Şarkı Sözü Arşivi › Şarkı Sözü Arşivi
 - Ayarlar: Şarkı Sözleri › Şarkı Sözü Arşivi › Eksik Sözleri Otomatik Eşleştir
@@ -306,7 +306,7 @@ Tüm pencerelerin üstünde, her zaman en önde duran ve kelime kelime vurgulana
 
 ### Çentik sözleri
 
-Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; çentiği olmayan Mac’lerde ve harici ekranlarda da çıkar. Her iki yanda parça adı, sanatçı, albüm, kapak, oynatma denetimleri veya geçen ya da kalan süre, hareketli bir ses dalgasının yanında gösterilebilir. Geçerli satır iki yanın arasında da gösterilebilir; kapsül menü çubuğu yüksekliğinde kalır, çentikli ekranlarda satır çentiğin solundan sağına devam eder. Her iki yan geçerli ya da sonraki satırı da gösterebilir; bu, çentikli ekranlarda da çalışır. İki yanda da şarkı sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir. Denetimler, sürüklenebilir ilerleme çubuğu, şarkı sözü zamanlaması ve beğenme, şarkı sözü arama gibi hızlı düğmeler için üzerine gelerek genişletin. Reklamlar sırasında kalan süreyi geri sayar. Her iki tarafın genişliği de ayrı ayrı ayarlanabilir. Dört hazır ayar (Saptanmış, Sade, Kenara Yaslı, Tam) tüm görünümü tek tıkla değiştirir; kendi ayarlarınızı da hazır ayar olarak kaydedebilirsiniz.
+Ekranın üstünde, çentiğin yanında Dynamic Island tarzında bir kapsül; çentiği olmayan Mac’lerde ve harici ekranlarda da çıkar. Her iki yanda parça adı, sanatçı, albüm, kapak, oynatma denetimleri veya geçen ya da kalan süre, hareketli bir ses dalgasının yanında gösterilebilir. Geçerli satır iki yanın arasında da gösterilebilir; kapsül menü çubuğu yüksekliğinde kalır, çentikli ekranlarda satır çentiğin solundan sağına devam eder. Her iki yan geçerli ya da sonraki satırı da gösterebilir; bu, çentikli ekranlarda da çalışır. İki yanda da şarkı sözleri seçiliyse satırlar sırayla solda ve sağda görünür, söylenen satır renklenir. Denetimler, sürüklenebilir ilerleme çubuğu, şarkı sözü zamanlaması ve 30’dan fazla düğme arasından seçtiğiniz hızlı eylemler için üzerine gelerek genişletin. Reklamlar sırasında kalan süreyi geri sayar. Dört hazır ayar (Saptanmış, Sade, Kenara Yaslı, Tam) tüm görünümü tek tıkla değiştirir; kendi ayarlarınızı da hazır ayar olarak kaydedebilirsiniz.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Çentik Sözleri
@@ -359,7 +359,7 @@ Touch Bar’lı bir MacBook Pro’da geçerli satır söylendikçe kayar; isters
 
 ### Şarkı sözü penceresi
 
-Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sözleri: arkada bulanık kapak, geçerli satıra kayan parçanın tamamı, şarkıcılara göre ayrılan düetler, kendi satırında arka vokaller, uzatılan notalarda büyüyüp parlayan sözler. Arka plan kapağa göre olabilir ya da düz renk, gradyan veya buzlu cam; metin kalınlığı ve boyutu, söylenmiş kısmın rengi, hizalama, satır aralığı ile diğer satırların kararması ve bulanıklığı değiştirilebilir. Telaffuz ve çeviri için ayrı font, kalınlık ve renk seçilebilir. Menü çubuğu simgesinden veya bir kestirmeyle açın.
+Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sözleri: arkada bulanık kapak, geçerli satıra kayan parçanın tamamı, şarkıcılara göre ayrılan düetler, kendi satırında arka vokaller, uzatılan notalarda büyüyüp parlayan sözler. Arka plan kapağa göre olabilir ya da düz renk, gradyan veya buzlu cam; metin kalınlığı ve boyutu, söylenmiş kısmın rengi, hizalama, satır aralığı ile diğer satırların kararması ve bulanıklığı değiştirilebilir. Telaffuz ve çeviri için ayrı font, kalınlık ve renk seçilebilir. Menü çubuğu simgesinden veya bir kestirmeyle açın. Sağ sütun Dinleme Geçmişi’ne geçebilir: Last.fm bağlıyken son dinlemeleriniz, bağlı değilken bekleyen skroplamalar. Pencere hep üstte kalabilir veya tam ekrana geçebilir; desteklenen çalarlarda sağ üstte ses denetimi vardır. Apple Music çalarken ⋯ menüsünde Arşiv’e Ekle ve Daha Az Öner de bulunur.
 
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Şarkı Sözü Penceresi
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Arka Plan › Arka Plan
@@ -371,6 +371,12 @@ Apple Music’in şarkı sözü görünümünden esinlenen tam sayfa şarkı sö
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Derinlik › Söylenmemişi Karart
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Derinlik › Söyleneni Karart
 - Ayarlar: Şarkı Sözü Görünümü › Şarkı Sözü Penceresi › Derinlik › Bulanıklık
+
+<a id="feature-lyric-share"></a>
+
+### Şarkı sözü paylaşma kartları
+
+Şarkı sözü penceresindeki ⋯ › Şarkı Sözlerini Paylaş… seçeneğinden veya çentiğin hızlı eylemlerinden açın, istediğiniz satırları işaretleyin; 1080 piksel genişliğinde bir görüntü oluşur, isterseniz çeviri, telaffuz ve Lyrimuse logosuyla. Görüntüyü kopyalayabilir, PNG olarak kaydedebilir veya sistemin paylaşma menüsüyle gönderebilirsiniz.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ Bir parça 100., 1.000. veya 10.000. dinlemesine ulaştığında ya da Last.fm t
 
 ### Çentikte izleme dörtgeni hareketleri
 
-İşaretçi çentiğin üzerindeyken parça değiştirmek için iki parmakla sola veya sağa, sistem ses yüksekliğini ayarlamak için yukarı veya aşağı kaydırın.
+İşaretçi çentiğin üzerindeyken parça değiştirmek için iki parmakla sola veya sağa, sistem ses yüksekliğini ayarlamak için yukarı veya aşağı kaydırın. Ses tuşlarına basıldığında çentikte de ses düzeyi gösterilir; bu ayrıca kapatılabilir.
 
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözü Görünümü › Çentik › Davranış › İzleme Dörtgeni Hareketleri
@@ -703,11 +709,12 @@ Listede olmayan çalarlar Uygulamalar klasöründen güvenilen çalarlarınıza 
 
 ### İzinler, yalnızca gerektiği yerde
 
-Apple Music, Spotify, Kaset, VOX, Swinsian ve Audirvana’da çalanı okumak için Otomasyon izni gerekir. QQ Music, Kuwo, NetEase Cloud Music ve Kugou’da kaydedilmiş şarkı sözleri ve çalma sıraları için, Soda Music, VOX ve Cog’da ise çalma sıraları için Tam Disk Erişimi gerekir; Kuwo bu izni favorileri ve yerel kapakları için de kullanır. Amazon Music, Pine Player, Cog ve IINA’da ilerleme kalibrasyonu, Pine Player’ın çalma listesi; QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog ve IINA’da karıştırma, yineleme ve beğenme düğmeleri; foobar2000 ve Cog’da ses yüksekliği ve başka bir uygulama Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music ve IINA’da çalma düğmeleri için Erişilebilirlik gerekir. Web çalarlar için tarayıcıda Otomasyon izni ve tarayıcının “Apple Olayları’ndan JavaScript’e izin ver” seçeneği gerekir. Diğer çalarlar hiçbir şey gerektirmez. Ayarlar her birinin güncel durumunu gösterir.
+Apple Music, Spotify, Kaset, VOX, Swinsian ve Audirvana’da çalanı okumak için Otomasyon izni gerekir. QQ Music, Kuwo, NetEase Cloud Music ve Kugou’da kaydedilmiş şarkı sözleri ve çalma sıraları için, Soda Music, VOX ve Cog’da ise çalma sıraları için Tam Disk Erişimi gerekir; Kuwo bu izni favorileri ve yerel kapakları için de kullanır. Amazon Music, Pine Player, Cog ve IINA’da ilerleme kalibrasyonu, Pine Player’ın çalma listesi; QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog ve IINA’da karıştırma, yineleme ve beğenme düğmeleri; foobar2000 ve Cog’da ses yüksekliği ve başka bir uygulama Şu An Çalınan’ı tutarken QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music ve IINA’da çalma düğmeleri için Erişilebilirlik gerekir. Web çalarlar için tarayıcıda Otomasyon izni ve tarayıcının “Apple Olayları’ndan JavaScript’e izin ver” seçeneği gerekir. Serato DJ ilk kullanımda Yerel Ağ erişimi ister. Pear Desktop’ta API sunucusunu açıp İzin Ver’e tıkladığınızda Lyrimuse müzik videolarını ve podcast’leri ayırt eder, sıradaki birkaç şarkının sözlerini önceden hazırlar. Diğer çalarlar hiçbir şey gerektirmez. Ayarlar her birinin güncel durumunu gösterir.
 
 - Ayarlar: Çalar › İzinler ve Hizmetler › Otomasyon İzni
 - Ayarlar: Çalar › İzinler ve Hizmetler › Tam Disk Erişimi
 - Ayarlar: Çalar › İzinler ve Hizmetler › Erişilebilirlik
+- Ayarlar: Çalar › İzinler ve Hizmetler › Pear Desktop API
 
 <a id="feature-controls"></a>
 
@@ -838,7 +845,7 @@ Lyrimuse’u ilk açtığınızda çalarları seçme, tarayıcı eşleme, şark�
 
 <a id="feature-language"></a>
 
-### İngilizce, Basitleştirilmiş ve Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca ve Türkçe
+### İngilizce, Basitleştirilmiş ve Geleneksel Çince, Japonca, Korece, İspanyolca, Fransızca, Almanca, İtalyanca, Brezilya Portekizcesi, Vietnamca, Rusça, Ukraynaca, Tayca, Türkçe ve Hintçe
 
 Saptanmış olarak sistem dilinizi izler; sistem diliniz bunlardan biri değilse İngilizce kullanılır. Dil değişikliği yeniden başlatmadan hemen geçerli olur.
 
@@ -867,7 +874,7 @@ Her tür şarkı sözünü (ya da toplantılar ve ekran paylaşımı için hepsi
 
 ### Derin bağlantılar (lyrimuse://)
 
-lyrimuse:// bağlantıları Kestirmeler uygulamasından, Raycast, Alfred ve benzeri araçlardan herhangi bir Ayarlar sayfasını, şarkı sözü penceresini veya Şarkı Sözü Yöneticisi’ni açar ve çalma, beğenme ya da tüm şarkı sözlerini gizleme gibi kestirme atanabilen her işlemi çalıştırır. Kestirmeler uygulamasından x-callback-url ile açılan bir bağlantı parça adını, sanatçıyı, albümü ve geçerli satırı da geri gönderebilir. “Klavye Kestirmeleri” sayfasındaki “Derin Bağlantılar” kartı tüm bağlantıları kopyalanmaya hazır olarak listeler.
+lyrimuse:// bağlantıları Kestirmeler uygulamasından, Raycast, Alfred ve benzeri araçlardan herhangi bir Ayarlar sayfasını, şarkı sözü penceresini veya Şarkı Sözü Yöneticisi’ni açar ve çalma, beğenme ya da tüm şarkı sözlerini gizleme gibi kestirme atanabilen her işlemi çalıştırır. Bağlantılar şarkı sözü paylaşma kartını veya bu sürümdeki yenilikleri de açar ve geçerli satırı (isterseniz çevirisiyle) kopyalayabilir. Kestirmeler uygulamasından x-callback-url ile açılan bir bağlantı parça adını, sanatçıyı, albümü ve geçerli satırı da geri gönderebilir. “Klavye Kestirmeleri” sayfasındaki “Derin Bağlantılar” kartı tüm bağlantıları kopyalanmaya hazır olarak listeler.
 
 - Ayarlar: Klavye Kestirmeleri › Derin Bağlantılar
 
@@ -947,13 +954,21 @@ Tüm ayarlarınızı tek bir dosyaya dışa aktarın; dosya saptanmış olarak i
 
 <a id="feature-updates"></a>
 
-### Otomatik güncellemeler ve beta sürümler
+### Otomatik güncellemeler
 
-Yeni sürümleri kendiliğinden denetler; notları okuyup Yazılım Güncelleme sayfasından yükleyin. Yenilikleri erkenden denemek için “Beta Güncellemeleri” seçeneğini açın.
+Yeni sürümleri her gün denetler, arka planda indirir ve çalma bir süredir durmuşken ekran kilitliyse, ekran koruyucu çalışıyorsa, Mac uykudan yeni uyandıysa ya da onu kullanmıyorsanız kendiliğinden yükleyip yeniden başlatır. Yazılım Güncelleme sayfasında notları okuyup hemen yükleyebilirsiniz. Ana veya ara sürüm güncellemesinden sonra menü çubuğu paneli ilk açılışta üstte bir bildirim gösterir; yenilikleri görmek için tıklayın.
 
-- Saptanmış olarak kapalı
+- Saptanmış olarak açık
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Otomatik Olarak Denetle
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Otomatik Olarak İndir ve Yükle
+
+<a id="feature-beta-updates"></a>
+
+### Beta güncellemeleri
+
+Yeni özellikleri önce denemek için yayın öncesi sürümleri erkenden alın.
+
+- Saptanmış olarak kapalı
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Beta Güncellemeleri
 
 <a id="feature-diagnostics"></a>

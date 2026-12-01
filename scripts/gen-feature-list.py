@@ -4,13 +4,17 @@
 # 两份数据
 
 - shared/feature-list.json:手写的功能清单。每项写清楚做什么、在设置里哪个位置(`settings`,按设置搜索目录里的
-  面包屑 + 标题引用)、装好后默认开还是关(`default`)。`check` 指向 AppSettings / FeatureSettingsStore 里的
-  布尔设置时,这里扫源码核对默认值,写错了就报错。
+  面包屑 + 标题引用)、装好后默认开还是关(`default`)。`check`(一个或一组)指向 AppSettings / FeatureSettingsStore
+  里的布尔设置或 build.sh 写进 Info.plist 的布尔键时,这里扫源码核对默认值,写错了就报错。`quickActions` 认领
+  灵动岛快捷操作(`notch:<NotchQuickAction 原始值>`)和菜单栏面板格子(`panel:<MenuBarPanelLayout.Tile 原始值>`)。
+  「界面语言」那一项的 `uiLanguageNames` 按 UILanguage.packs 的顺序列出每种文档语言里各界面语言的写法,
+  标题和 `about` 都要写到每一种。
 - shared/settings-catalog.json:设置搜索目录(LyrimuseCore 的 SettingsSearchCatalog)的导出,selftest
   「settings-search」组核它跟代码逐字节一致。清单末尾的「全部设置项」由它生成,每一行设置都在,不会漏。
 - shared/feature-list-unclaimed.json:目录里不单独写进功能清单的设置(字体、颜色、宽度这类细项,关于页的链接)。
   目录里每一项要么被 feature-list.json 某项的 `settings` 引用,要么列在这里;新加的设置两边都没有就报错,
-  逼着加设置的人决定它要不要写进清单。只给生成和 --check 用,落地页不读。
+  逼着加设置的人决定它要不要写进清单。`quickActions` 同理,登记不归哪项功能的快捷操作和格子。
+  只给生成和 --check 用,落地页不读。
 
 界面上的字(设置位置的每一级、全部设置项的标题和说明)取自 Localizable.xcstrings,跟 App 一字不差。
 设置项的说明取设置页那一行的 `help:`(这个标题在源码和目录里都只出现一次时),没有就取目录里的副标题。
@@ -18,7 +22,8 @@
 落地页的 /features/ 页(Lyrimuse资料/19-落地页源文件/features.py)导入本文件,用同一个 `load_model`。
 
 CI 跑 `--check`:生成物没被手改、也没忘记重新生成;引用的设置位置都存在;默认值跟代码一致;
-目录里每一项都有着落(被功能项引用,或列在 feature-list-unclaimed.json)。
+目录里每一项都有着落(被功能项引用,或列在 feature-list-unclaimed.json);灵动岛快捷操作和面板格子同样;
+文档语言跟 UILanguage.packs 一致,「界面语言」的标题和 about 列全了每种界面语言。
 """
 
 from __future__ import annotations
@@ -431,13 +436,18 @@ def _default_from_source(root: Path, check: dict) -> bool:
             else:
                 values.add(m.group(1))
         where = f"AppSettings.{name}"
+    elif "infoPlist" in check:
+        name = check["infoPlist"]
+        text = (root / "lyrimuse/build.sh").read_text(encoding="utf-8")
+        values = set(re.findall(r"<key>" + re.escape(name) + r"</key>\s*<(true|false)/>", text))
+        where = f"build.sh 的 Info.plist {name}"
     elif "featureFlag" in check:
         name = check["featureFlag"]
         text = (root / "lyrimuse/Sources/lyrimuse/Settings/FeatureSettingsStore.swift").read_text(encoding="utf-8")
         values = set(re.findall(r"\b" + re.escape(name) + r" = f\." + re.escape(name) + r" \?\? (true|false)\b", text))
         where = f"FeatureSettingsStore.{name}"
     else:
-        raise FeatureListError(f"check 只认 appSetting / featureFlag:{check}")
+        raise FeatureListError(f"check 只认 appSetting / featureFlag / infoPlist:{check}")
     if len(values) != 1:
         raise FeatureListError(f"{where} 的默认值认不出来(找到 {sorted(values) or '0 处'})")
     return values.pop() == "true"
@@ -520,9 +530,10 @@ def load_model(root: Path = ROOT) -> dict:
             if "check" in f:
                 if default is None:
                     raise FeatureListError(f"{fid} 写了 check 却没写 default")
-                actual = _default_from_source(root, f["check"])
-                if actual != (default == "on"):
-                    raise FeatureListError(f"{fid} 写的是默认 {default},代码里是 {'on' if actual else 'off'}({f['check']})")
+                for check in f["check"] if isinstance(f["check"], list) else [f["check"]]:
+                    actual = _default_from_source(root, check)
+                    if actual != (default == "on"):
+                        raise FeatureListError(f"{fid} 写的是默认 {default},代码里是 {'on' if actual else 'off'}({check})")
             refs = []
             for ref in f.get("settings", []):
                 entry = by_ref.get(tuple(ref))
@@ -577,6 +588,74 @@ def coverage_problems(root: Path = ROOT) -> list[str]:
         if r not in refs and r not in seen:
             problems.append(f"新设置没写进功能清单:{' › '.join(r)}。值得介绍的写进 shared/feature-list.json 对应功能的 settings"
                             f"(没有对应的就新加一项),只是细项的加进 {UNCLAIMED_FILE}")
+    return problems
+
+
+QUICK_ACTION_ENUMS = {
+    "notch": ("lyrimuse/Sources/LyrimuseCore/Models/NotchQuickAction.swift", "NotchQuickAction"),
+    "panel": ("lyrimuse/Sources/LyrimuseCore/Util/MenuBarPanelLayout.swift", "Tile"),
+}
+
+
+def _enum_raw_values(text: str, name: str) -> list[str]:
+    """`enum <名>: String` 里各 case 的原始值(写了 = "x" 取 x,没写取 case 名)。只认比 enum 多缩进一级的 case。"""
+    m = re.search(r"^( *)(?:public )?enum " + re.escape(name) + r"\b[^{]*\{", text, re.M)
+    if not m:
+        raise FeatureListError(f"认不出 enum {name}(改名或挪了就改 QUICK_ACTION_ENUMS)")
+    depth, i = 1, m.end()
+    while depth and i < len(text):
+        depth += {"{": 1, "}": -1}.get(text[i], 0)
+        i += 1
+    values = []
+    for c in re.finditer(r"^" + m.group(1) + r"    case ([^\n/]+)", text[m.end():i], re.M):
+        for part in c.group(1).split(","):
+            mm = re.match(r"\s*(\w+)(?:\s*=\s*\"([^\"]+)\")?", part)
+            if mm:
+                values.append(mm.group(2) or mm.group(1))
+    return values
+
+
+def quick_action_problems(root: Path = ROOT) -> list[str]:
+    """灵动岛快捷操作、菜单栏面板格子没着落的,和认领 / 登记里写错的。空列表 = 没问题。"""
+    features = json.loads((root / "shared/feature-list.json").read_text(encoding="utf-8"))
+    exempt = json.loads((root / UNCLAIMED_FILE).read_text(encoding="utf-8")).get("quickActions", [])
+    actual = {f"{prefix}:{v}" for prefix, (path, enum) in QUICK_ACTION_ENUMS.items()
+              for v in _enum_raw_values((root / path).read_text(encoding="utf-8"), enum)}
+    claimed = {q for sec in features["sections"] for f in sec["features"] for q in f.get("quickActions", [])}
+    problems = [f"功能项认领的快捷操作 / 格子不存在:{q}" for q in sorted(claimed - actual)]
+    problems += [f"{UNCLAIMED_FILE} 的 quickActions 里写了不存在的:{q}" for q in sorted(set(exempt) - actual)]
+    problems += [f"{UNCLAIMED_FILE} 的 quickActions 里的已被功能项认领,删掉:{q}" for q in sorted(set(exempt) & claimed)]
+    problems += [f"新快捷操作 / 格子没写进功能清单:{q}。写进 shared/feature-list.json 对应功能的 quickActions"
+                 f"(说明里没提到的顺手补一句),不归哪项功能的加进 {UNCLAIMED_FILE} 的 quickActions"
+                 for q in sorted(actual - claimed - set(exempt))]
+    return problems
+
+
+def ui_language_problems(root: Path = ROOT) -> list[str]:
+    """文档语言、「界面语言」标题和 about 跟 UILanguage.packs 对不上的地方。空列表 = 没问题。"""
+    source = (root / "lyrimuse/Sources/LyrimuseCore/Util/UILanguage.swift").read_text(encoding="utf-8")
+    m = re.search(r"static let packs = \[([^\]]*)\]", source)
+    if not m:
+        raise FeatureListError("UILanguage.swift 里认不出 packs(改名了就改这里)")
+    packs = re.findall(r'"([^"]+)"', m.group(1))
+    problems = []
+    if sorted(packs) != sorted(l.lower() for l in LANGS):
+        problems.append(f"功能清单的文档语言 LANGS 跟 UILanguage.packs 不一致:{sorted(packs)}。加界面语言时这里、"
+                        "CHROME、DOC_FILES 和 feature-list.json 的每段文字一起加")
+    features = json.loads((root / "shared/feature-list.json").read_text(encoding="utf-8"))
+    entry = next((f for sec in features["sections"] for f in sec["features"] if "uiLanguageNames" in f), None)
+    if entry is None:
+        return problems + ["shared/feature-list.json 里没有带 uiLanguageNames 的「界面语言」功能项"]
+    for lang in LANGS:
+        names = entry["uiLanguageNames"].get(lang, [])
+        if len(names) != len(packs):
+            problems.append(f"{entry['id']} 的 uiLanguageNames.{lang} 有 {len(names)} 个,UILanguage.packs 有 {len(packs)} 种"
+                            "(按 packs 的顺序补上新语言的写法,再改标题和 about)")
+            continue
+        for pack, name in zip(packs, names):
+            for where, text in (("标题", entry["title"][lang]), ("about", features["about"][lang])):
+                if name not in text:
+                    problems.append(f"{lang} 的「界面语言」{where}没写到 {pack}({name})")
     return problems
 
 
@@ -653,7 +732,11 @@ def main(argv: list[str]) -> int:
         else:
             path.write_text(text, encoding="utf-8")
             print(f"写入 {path.relative_to(ROOT)}")
-    problems = coverage_problems(ROOT)
+    try:
+        problems = coverage_problems(ROOT) + quick_action_problems(ROOT) + ui_language_problems(ROOT)
+    except FeatureListError as e:
+        print(f"!! {e}", file=sys.stderr)
+        return 1
     for p in problems:
         print(f"!! {p}", file=sys.stderr)
     if stale:

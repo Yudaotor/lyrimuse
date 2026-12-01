@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · [Deutsch](feature-list.de.md) · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · Tiếng Việt · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse là ứng dụng mã nguồn mở (GPL-3.0) cho máy Mac, hiển thị lời bài hát đồng bộ theo từng chữ, dành cho macOS 14 trở lên trên Apple Silicon và Intel. Ứng dụng hiển thị lời cho Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, cùng YouTube Music hoặc Spotify Web phát trong trình duyệt: nổi trên màn hình nền, cạnh notch, trên thanh menu, trên Touch Bar hoặc trong cửa sổ lời đầy đủ, kèm bản dịch và phát âm (bính âm, Jyutping tiếng Quảng Đông, romaji tiếng Nhật, Latinh hóa tiếng Hàn). Lyrimuse scrobble lên Last.fm và ListenBrainz, và có thể hiển thị bài bạn đang phát trên Discord. Giao diện có tiếng Anh, tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái và tiếng Thổ Nhĩ Kỳ.
+Lyrimuse là ứng dụng mã nguồn mở (GPL-3.0) cho máy Mac, hiển thị lời bài hát đồng bộ theo từng chữ, dành cho macOS 14 trở lên trên Apple Silicon và Intel. Ứng dụng hiển thị lời cho Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA, cùng YouTube Music hoặc Spotify Web phát trong trình duyệt: nổi trên màn hình nền, cạnh notch, trên thanh menu, trên Touch Bar hoặc trong cửa sổ lời đầy đủ, kèm bản dịch và phát âm (bính âm, Jyutping tiếng Quảng Đông, romaji tiếng Nhật, Latinh hóa tiếng Hàn). Lyrimuse scrobble lên Last.fm và ListenBrainz, và có thể hiển thị bài bạn đang phát trên Discord. Giao diện có tiếng Anh, tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái, tiếng Thổ Nhĩ Kỳ và tiếng Hindi.
 
 Danh sách này tập hợp mọi tính năng của Lyrimuse: mỗi tính năng làm gì, nằm ở đâu trong cài đặt và có bật sẵn sau khi cài hay không; cuối trang là toàn bộ mục trong cửa sổ Cài đặt. Danh sách được duy trì cùng mã nguồn và cập nhật theo mỗi thay đổi.
 
@@ -65,7 +65,7 @@ Các tính năng này tắt sau khi cài. Hãy bật chúng trong cài đặt tr
 | [Tổng kết nghe nhạc hằng ngày, hằng tuần, hằng tháng và hằng năm](#feature-digests) | Cài đặt › Thông báo đẩy › Kênh |
 | [Khởi động ẩn](#feature-silent-launch) | Cài đặt › Cài đặt chung › Khởi động & thông báo › Khởi động ẩn |
 | [Thông báo khi đổi bài](#feature-song-notifications) | Cài đặt › Cài đặt chung › Khởi động & thông báo › Thông báo khi đổi bài |
-| [Tự động cập nhật và bản beta](#feature-updates) | Cài đặt › Cập nhật phần mềm › Cài đặt cập nhật › Tự động kiểm tra |
+| [Bản cập nhật beta](#feature-beta-updates) | Cài đặt › Cập nhật phần mềm › Cài đặt cập nhật › Bản cập nhật beta |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ Khi bật, lời bạn tự chọn từ kết quả tìm kiếm sẽ bị khóa,
 
 ### Quản lý lời
 
-Duyệt, sửa, xóa hoặc tìm lại lời của bất kỳ bài hát nào, xóa hàng loạt, và dọn các mục trống do quảng cáo và podcast để lại. Đặt độ lệch thời gian riêng cho từng bài. Thử lại cùng lúc mọi bài chưa có lời, hoặc tìm lại lời cho cả thư viện theo quy tắc hiện tại, với khoảng nghỉ giữa các bài có thể điều chỉnh; mọi thứ bạn đã sửa thủ công đều được giữ nguyên.
+Duyệt, sửa, xóa hoặc tìm lại lời của bất kỳ bài hát nào, xóa hàng loạt, và dọn các mục trống do quảng cáo và podcast để lại. Đặt độ lệch thời gian riêng cho từng bài. Thử lại cùng lúc mọi bài chưa có lời, hoặc tìm lại lời cho cả thư viện theo quy tắc hiện tại, với khoảng nghỉ giữa các bài có thể điều chỉnh; mọi thứ bạn đã sửa thủ công đều được giữ nguyên. Xem quyết định chọn lời của từng bài, gồm các ứng viên và điểm của từng nguồn. Các thao tác như lưu thay đổi, tự động tìm lại hay dùng một kết quả tìm kiếm đều có thể hoàn tác. Mục “Độ tin cậy thấp” ở thanh bên gom các kết quả tự động khớp có điểm thấp nhất để bạn kiểm tra từng bài.
 
 - Cài đặt: Lời bài hát › Thư viện lời › Thư viện lời
 - Cài đặt: Lời bài hát › Thư viện lời › Tự động tìm lời còn thiếu
@@ -306,7 +306,7 @@ Lời bài hát nổi trên mọi cửa sổ, luôn ở trên cùng, sáng lên 
 
 ### Lời trên Notch
 
-Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac không có notch và màn hình ngoài cũng có. Mỗi bên có thể hiển thị tên bài hát, nghệ sĩ, album, ảnh bìa, nút điều khiển phát, hoặc thời gian đã phát hay còn lại, bên cạnh sóng âm chuyển động. Lời hiện tại cũng có thể nằm giữa hai bên, giữ khung cao bằng thanh menu; trên màn hình có notch, dòng lời nối tiếp từ bên trái notch sang bên phải. Mỗi bên cũng có thể hiển thị dòng hiện tại hoặc dòng tiếp theo, kể cả trên màn hình có notch. Khi cả hai bên đều hiện lời bài hát, các dòng lần lượt hiện bên trái và bên phải, dòng đang hát sẽ sáng lên. Di chuột lên để mở rộng, với nút điều khiển, thanh tiến trình tua được, căn thời gian lời và các nút nhanh như thích hay tìm lời. Khi có quảng cáo, Notch đếm ngược thời gian còn lại. Độ rộng mỗi bên cũng có thể đặt riêng. Bốn mẫu có sẵn (Mặc định, Tối giản, Sát mép, Đầy đủ) đổi toàn bộ giao diện chỉ với một cú bấm, và bạn có thể lưu cài đặt của mình thành mẫu.
+Một khung kiểu Dynamic Island cạnh notch ở đầu màn hình; máy Mac không có notch và màn hình ngoài cũng có. Mỗi bên có thể hiển thị tên bài hát, nghệ sĩ, album, ảnh bìa, nút điều khiển phát, hoặc thời gian đã phát hay còn lại, bên cạnh sóng âm chuyển động. Lời hiện tại cũng có thể nằm giữa hai bên, giữ khung cao bằng thanh menu; trên màn hình có notch, dòng lời nối tiếp từ bên trái notch sang bên phải. Mỗi bên cũng có thể hiển thị dòng hiện tại hoặc dòng tiếp theo, kể cả trên màn hình có notch. Khi cả hai bên đều hiện lời bài hát, các dòng lần lượt hiện bên trái và bên phải, dòng đang hát sẽ sáng lên. Di chuột lên để mở rộng, với nút điều khiển, thanh tiến trình tua được, căn thời gian lời và các tác vụ nhanh tự chọn từ hơn 30 nút. Khi có quảng cáo, Notch đếm ngược thời gian còn lại. Bốn mẫu có sẵn (Mặc định, Tối giản, Sát mép, Đầy đủ) đổi toàn bộ giao diện chỉ với một cú bấm, và bạn có thể lưu cài đặt của mình thành mẫu.
 
 - Tắt theo mặc định
 - Cài đặt: Hiển thị lời › Notch › Lời trên Notch
@@ -359,7 +359,7 @@ Khi con trỏ ở trong ô nhập, lời trên Touch Bar có thể tự thu gọ
 
 ### Cửa sổ lời
 
-Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt.
+Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music: nền là ảnh bìa làm mờ, cả bài cuộn tới dòng hiện tại, song ca tách theo người hát, bè phụ trên dòng riêng, nốt ngân dài phóng to và phát sáng. Nền có thể theo ảnh bìa hoặc dùng màu đơn, dải màu hay kính mờ; độ đậm và cỡ chữ, màu phần đã hát, căn lề, giãn dòng cùng độ tối và độ mờ của các dòng khác đều đổi được. Phát âm và bản dịch có thể đặt phông, độ đậm và màu riêng. Mở cửa sổ từ biểu tượng trên thanh menu hoặc bằng phím tắt. Cột bên phải có thể chuyển sang Lịch sử phát: các lượt nghe gần đây trên Last.fm khi đã kết nối, hoặc các lượt phát chờ gửi bù khi chưa. Cửa sổ có thể luôn nằm trên cùng hoặc toàn màn hình, và các trình phát được hỗ trợ có nút chỉnh âm lượng ở góc trên bên phải. Khi phát Apple Music, menu ⋯ còn có Thêm vào thư viện và Ẩn bớt gợi ý.
 
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Cửa sổ lời
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Nền › Nền
@@ -371,6 +371,12 @@ Lời toàn trang theo phong cách màn hình lời bài hát của Apple Music:
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Độ sâu › Làm tối dòng chưa hát
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Độ sâu › Làm tối dòng đã hát
 - Cài đặt: Hiển thị lời › Cửa sổ lời › Độ sâu › Làm mờ
+
+<a id="feature-lyric-share"></a>
+
+### Thẻ chia sẻ lời bài hát
+
+Mở từ ⋯ › Chia sẻ lời… trong cửa sổ lời hoặc từ tác vụ nhanh của Notch, chọn những dòng muốn chia sẻ để tạo ảnh rộng 1080 pixel, có thể kèm bản dịch, phát âm và logo Lyrimuse. Ảnh có thể sao chép, lưu thành PNG hoặc gửi qua menu chia sẻ của hệ thống.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ Khi một bài hát đạt lượt phát thứ 100, 1.000 hoặc 10.000, hoặc 
 
 ### Cử chỉ bàn di chuột trên Notch
 
-Khi con trỏ ở trên Notch, vuốt sang trái hoặc phải bằng hai ngón để chuyển bài, hoặc lên xuống để chỉnh âm lượng hệ thống.
+Khi con trỏ ở trên Notch, vuốt sang trái hoặc phải bằng hai ngón để chuyển bài, hoặc lên xuống để chỉnh âm lượng hệ thống. Khi bấm phím âm lượng, Notch cũng hiện thông báo âm lượng; có thể tắt riêng.
 
 - Bật theo mặc định
 - Cài đặt: Hiển thị lời › Notch › Hành vi › Cử chỉ bàn di chuột
@@ -703,11 +709,12 @@ Trình phát không có trong danh sách có thể được thêm vào trình ph
 
 ### Chỉ xin quyền khi cần
 
-Apple Music, Spotify, Kaset, VOX, Swinsian và Audirvana cần quyền Tự động hóa để đọc bài đang phát. QQ Music, Kuwo, NetEase Cloud Music và Kugou cần Quyền truy cập đầy đủ vào ổ đĩa cho lời đã lưu và hàng đợi, còn Soda Music, VOX và Cog cần quyền này cho hàng đợi; Kuwo còn dùng quyền này cho danh sách ưa thích và ảnh bìa trên máy. Những thứ sau cần quyền Trợ năng: hiệu chỉnh tiến độ của Amazon Music, Pine Player, Cog và IINA, danh sách phát của Pine Player, các nút xáo trộn, lặp lại và thích của QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog và IINA, âm lượng của foobar2000 và Cog, và các nút phát của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music và IINA khi một ứng dụng khác đang giữ Đang phát. Trình phát web cần quyền Tự động hóa cho trình duyệt và tùy chọn “Cho phép JavaScript từ Sự kiện Apple” của trình duyệt. Các trình phát khác không cần gì. Cài đặt hiển thị trạng thái hiện tại của từng quyền.
+Apple Music, Spotify, Kaset, VOX, Swinsian và Audirvana cần quyền Tự động hóa để đọc bài đang phát. QQ Music, Kuwo, NetEase Cloud Music và Kugou cần Quyền truy cập đầy đủ vào ổ đĩa cho lời đã lưu và hàng đợi, còn Soda Music, VOX và Cog cần quyền này cho hàng đợi; Kuwo còn dùng quyền này cho danh sách ưa thích và ảnh bìa trên máy. Những thứ sau cần quyền Trợ năng: hiệu chỉnh tiến độ của Amazon Music, Pine Player, Cog và IINA, danh sách phát của Pine Player, các nút xáo trộn, lặp lại và thích của QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog và IINA, âm lượng của foobar2000 và Cog, và các nút phát của QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music và IINA khi một ứng dụng khác đang giữ Đang phát. Trình phát web cần quyền Tự động hóa cho trình duyệt và tùy chọn “Cho phép JavaScript từ Sự kiện Apple” của trình duyệt. Serato DJ cần quyền truy cập “Mạng cục bộ” trong lần dùng đầu. Sau khi bật máy chủ API của Pear Desktop và bấm “Cho phép” trong Pear Desktop, Lyrimuse nhận ra MV và podcast, và chuẩn bị sẵn lời cho vài bài tiếp theo. Các trình phát khác không cần gì. Cài đặt hiển thị trạng thái hiện tại của từng quyền.
 
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền Tự động hóa
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền truy cập đầy đủ vào ổ đĩa
 - Cài đặt: Trình phát › Quyền & dịch vụ › Quyền Trợ năng
+- Cài đặt: Trình phát › Quyền & dịch vụ › API của Pear Desktop
 
 <a id="feature-controls"></a>
 
@@ -838,7 +845,7 @@ Lần đầu bạn mở Lyrimuse, ứng dụng hướng dẫn bạn chọn trìn
 
 <a id="feature-language"></a>
 
-### Tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái và tiếng Thổ Nhĩ Kỳ
+### Tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Ý, tiếng Bồ Đào Nha (Brazil), tiếng Việt, tiếng Nga, tiếng Ukraina, tiếng Thái, tiếng Thổ Nhĩ Kỳ và tiếng Hindi
 
 Mặc định theo ngôn ngữ hệ thống, và dùng tiếng Anh khi ngôn ngữ hệ thống không nằm trong số này; đổi ngôn ngữ có hiệu lực ngay, không cần khởi động lại.
 
@@ -867,7 +874,7 @@ Hiện hoặc ẩn từng loại lời (hoặc tất cả cùng lúc, khi họp 
 
 ### Deep link (lyrimuse://)
 
-Liên kết lyrimuse:// mở bất kỳ trang nào trong Cài đặt, cửa sổ lời hoặc Quản lý lời, và chạy mọi thao tác có thể gán phím tắt, như điều khiển phát, thích hay ẩn toàn bộ lời, từ ứng dụng Phím tắt, Raycast, Alfred và các công cụ tương tự. Khi mở bằng x-callback-url từ ứng dụng Phím tắt, liên kết còn có thể trả về tên bài hát, nghệ sĩ, album và dòng hiện tại. Thẻ “Deep link” trên trang “Phím tắt” liệt kê mọi liên kết, sẵn sàng để sao chép.
+Liên kết lyrimuse:// mở bất kỳ trang nào trong Cài đặt, cửa sổ lời hoặc Quản lý lời, và chạy mọi thao tác có thể gán phím tắt, như điều khiển phát, thích hay ẩn toàn bộ lời, từ ứng dụng Phím tắt, Raycast, Alfred và các công cụ tương tự. Liên kết còn mở được thẻ chia sẻ lời, nội dung cập nhật của phiên bản này, hoặc sao chép dòng hiện tại (kèm bản dịch nếu muốn). Khi mở bằng x-callback-url từ ứng dụng Phím tắt, liên kết còn có thể trả về tên bài hát, nghệ sĩ, album và dòng hiện tại. Thẻ “Deep link” trên trang “Phím tắt” liệt kê mọi liên kết, sẵn sàng để sao chép.
 
 - Cài đặt: Phím tắt › Deep link
 
@@ -947,13 +954,21 @@ Xuất toàn bộ cài đặt ra một tệp, mặc định lưu vào iCloud Dri
 
 <a id="feature-updates"></a>
 
-### Tự động cập nhật và bản beta
+### Tự động cập nhật
 
-Tự kiểm tra phiên bản mới; đọc ghi chú phát hành và cài đặt từ trang “Cập nhật phần mềm”. Bật “Bản cập nhật beta” để dùng thử tính năng mới sớm hơn.
+Kiểm tra phiên bản mới mỗi ngày, tải về trong nền rồi tự cài đặt và mở lại khi đã dừng phát một lúc và màn hình đang khóa, trình bảo vệ màn hình đang chạy, Mac vừa thức dậy hoặc bạn không dùng máy. Trên trang “Cập nhật phần mềm”, bạn có thể đọc ghi chú và cài ngay. Sau bản cập nhật chính hoặc phụ, lần đầu mở bảng trên thanh menu sẽ thấy thông báo ở trên cùng; bấm vào để xem có gì mới.
 
-- Tắt theo mặc định
+- Bật theo mặc định
 - Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Tự động kiểm tra
 - Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Tự động tải về và cài đặt
+
+<a id="feature-beta-updates"></a>
+
+### Bản cập nhật beta
+
+Nhận sớm các bản phát hành trước để dùng thử tính năng mới.
+
+- Tắt theo mặc định
 - Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Bản cập nhật beta
 
 <a id="feature-diagnostics"></a>

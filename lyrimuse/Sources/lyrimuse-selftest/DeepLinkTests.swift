@@ -1623,12 +1623,21 @@ func runDeepLinkTests() {
         // 分段别名(web-lyrics、obs 跳到同页的另一个分段)不写进对外文档。
         let sections = SettingsDeepLink.sectionTable.values.flatMap { $0.values.keys }
             .filter { !["web-lyrics", "obs"].contains($0) }.map { "/" + $0 }
+        // 不带路径就能开的链接(lyrics-share、whats-new 这类),从解析的 switch 里 `case ("<host>", "")` 那几行取。
+        let parser = (try? String(contentsOf: repo.appendingPathComponent("lyrimuse/Sources/LyrimuseCore/Models/LyrimuseDeepLink.swift"),
+                                  encoding: .utf8)) ?? ""
+        let hostPattern = try! NSRegularExpression(pattern: #"case \("([a-z-]+)", ""\)"#)
+        let hosts = hostPattern.matches(in: parser, range: NSRange(parser.startIndex..., in: parser)).compactMap {
+            Range($0.range(at: 1), in: parser).map { "lyrimuse://" + parser[$0] }
+        }
+        expectEqual(hosts.count >= 8, true, "对外文档: 从 LyrimuseDeepLink 的解析里认出不带路径的链接(写法改了就改这里的正则)")
         for file in ["docs/url-scheme.md", "docs/url-scheme.zh-CN.md"] + LyrimuseDeepLink.docsLanguages.map({ "docs/url-scheme.\(UILanguage.localeIdentifier(for: $0)).md" }) {
             let doc = (try? String(contentsOf: repo.appendingPathComponent(file), encoding: .utf8)) ?? ""
             expectEqual(doc.isEmpty, false, "对外文档: \(file) 在")
             let missing = names.filter { !doc.contains("`\($0)`") && !doc.contains("action/\($0)") }
                 + (modes + pages + Set(sections).sorted()).filter { !doc.contains("`\($0)`") }
-            expectEqual(missing, [], "对外文档: \(file) 写到了每个动作、播放模式、设置页和分段")
+                + hosts.filter { !doc.contains("`\($0)`") && !doc.contains("`\($0)?") }
+            expectEqual(missing, [], "对外文档: \(file) 写到了每个动作、播放模式、设置页、分段和开窗链接")
         }
         expectEqual(LyrimuseDeepLink.referenceURL(language: "zh-hant").lastPathComponent, "url-scheme.zh-CN.md",
                     "对外文档: 中文界面开中文那份")

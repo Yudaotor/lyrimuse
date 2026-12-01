@@ -22,6 +22,7 @@
 | `lyrimuse://lyrics-window/search` | 打开歌词窗口，并打开「搜索歌词…」窗口（跟 `lyrics-search` 是同一扇） |
 | `lyrimuse://lyrics-manager` | 打开歌词管理 |
 | `lyrimuse://lyrics-search` | 打开「搜索歌词」小窗（搜的是正在放的这首） |
+| `lyrimuse://lyrics-share` | 打开「分享歌词」小窗（分享的是正在放的这首） |
 | `lyrimuse://menubar-panel` | 打开或关闭菜单栏面板 |
 | `lyrimuse://menubar-panel?quick=overlay` | 打开菜单栏面板，并翻到某一格的快捷设置（只打开、不关闭）。`quick` 可选 `overlay`、`notch`、`menubar`、`touchbar`、`lyrics-window`、`lyrics-manager`、`translation`、`romanization`、`overlay-font`、`lyrics-offset`、`lock-position`、`mini-window`、`volume` |
 | `lyrimuse://menubar-menu` | 弹出菜单栏图标的菜单 |

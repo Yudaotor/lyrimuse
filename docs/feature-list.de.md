@@ -4,7 +4,7 @@
 
 [English](feature-list.md) · [简体中文](feature-list.zh-CN.md) · [繁體中文](feature-list.zh-Hant.md) · [日本語](feature-list.ja.md) · [한국어](feature-list.ko.md) · [Español](feature-list.es.md) · [Français](feature-list.fr.md) · Deutsch · [Italiano](feature-list.it.md) · [Português (Brasil)](feature-list.pt-BR.md) · [Tiếng Việt](feature-list.vi.md) · [Русский](feature-list.ru.md) · [Українська](feature-list.uk.md) · [ไทย](feature-list.th.md) · [Türkçe](feature-list.tr.md) · [हिन्दी](feature-list.hi.md)
 
-Lyrimuse ist eine Open-Source-App (GPL-3.0) für wortgenau synchronisierte Liedtexte auf dem Mac, für macOS 14 oder neuer auf Apple Silicon und Intel. Sie zeigt Liedtexte für Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA sowie YouTube Music oder Spotify Web im Browser: schwebend auf dem Schreibtisch, neben der Notch, in der Menüleiste, auf der Touch Bar oder in einem eigenen Liedtextfenster, mit Übersetzungen und Umschrift (Pinyin, kantonesisches Jyutping, japanisches Romaji, koreanische Umschrift). Sie scrobbelt zu Last.fm und ListenBrainz und kann auf Discord zeigen, was du hörst. Die Oberfläche gibt es auf Englisch, vereinfachtem Chinesisch, traditionellem Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch und Türkisch.
+Lyrimuse ist eine Open-Source-App (GPL-3.0) für wortgenau synchronisierte Liedtexte auf dem Mac, für macOS 14 oder neuer auf Apple Silicon und Intel. Sie zeigt Liedtexte für Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, LX Music, Kaset, Pear Desktop, reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, Plexamp, MyGo Music, Audirvana, Serato DJ, IINA sowie YouTube Music oder Spotify Web im Browser: schwebend auf dem Schreibtisch, neben der Notch, in der Menüleiste, auf der Touch Bar oder in einem eigenen Liedtextfenster, mit Übersetzungen und Umschrift (Pinyin, kantonesisches Jyutping, japanisches Romaji, koreanische Umschrift). Sie scrobbelt zu Last.fm und ListenBrainz und kann auf Discord zeigen, was du hörst. Die Oberfläche gibt es auf Englisch, vereinfachtem Chinesisch, traditionellem Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch, Türkisch und Hindi.
 
 Diese Liste führt jede Funktion von Lyrimuse auf: was sie macht, wo sie in den Einstellungen liegt und ob sie nach der Installation ein- oder ausgeschaltet ist; am Ende stehen alle Einstellungen des Einstellungsfensters. Sie wird mit dem Code gepflegt und bei jeder Änderung aktualisiert.
 
@@ -65,7 +65,7 @@ Diese Funktionen bleiben nach der Installation aus. Schalte sie zuerst in den Ei
 | [Tägliche, wöchentliche, monatliche und jährliche Hörrückblicke](#feature-digests) | Einstellungen › Push-Mitteilungen › Kanäle |
 | [Still starten](#feature-silent-launch) | Einstellungen › Allgemein › Start & Mitteilungen › Still starten |
 | [Bei Titelwechsel mitteilen](#feature-song-notifications) | Einstellungen › Allgemein › Start & Mitteilungen › Bei Titelwechsel mitteilen |
-| [Automatische Updates und Betas](#feature-updates) | Einstellungen › Softwareupdate › Update-Einstellungen › Automatisch prüfen |
+| [Beta-Updates](#feature-beta-updates) | Einstellungen › Softwareupdate › Update-Einstellungen › Beta-Updates |
 
 <a id="section-lyrics"></a>
 
@@ -175,7 +175,7 @@ Wenn aktiviert, werden Liedtexte, die du von Hand aus den Suchergebnissen wähls
 
 ### Liedtext-Verwaltung
 
-Sieh dir den Liedtext jedes Titels an, bearbeite oder lösche ihn oder suche erneut danach, lösche mehrere auf einmal und räume die leeren Einträge auf, die Werbung und Podcasts hinterlassen. Gib einem einzelnen Titel einen eigenen Timing-Versatz. Versuche es bei allen Titeln ohne Liedtext in einem Durchgang erneut oder ordne die ganze Bibliothek nach den aktuellen Regeln neu zu, mit einstellbarer Pause zwischen den Titeln; alles, was du von Hand bearbeitet hast, bleibt unberührt.
+Sieh dir den Liedtext jedes Titels an, bearbeite oder lösche ihn oder suche erneut danach, lösche mehrere auf einmal und räume die leeren Einträge auf, die Werbung und Podcasts hinterlassen. Gib einem einzelnen Titel einen eigenen Timing-Versatz. Versuche es bei allen Titeln ohne Liedtext in einem Durchgang erneut oder ordne die ganze Bibliothek nach den aktuellen Regeln neu zu, mit einstellbarer Pause zwischen den Titeln; alles, was du von Hand bearbeitet hast, bleibt unberührt. Sieh dir für jeden Song die Auswahlentscheidung mit den Kandidaten und Punktzahlen jeder Quelle an. Änderungen sichern, automatisch neu zuordnen, ein Suchergebnis übernehmen und Ähnliches lassen sich widerrufen. „Unsicher“ in der Seitenleiste sammelt die automatischen Zuordnungen mit der niedrigsten Punktzahl, damit du sie einzeln prüfen kannst.
 
 - Einstellungen: Liedtext › Liedtext-Bibliothek › Liedtext-Bibliothek
 - Einstellungen: Liedtext › Liedtext-Bibliothek › Fehlende Liedtexte zuordnen
@@ -306,7 +306,7 @@ Liedtext, der über allen Fenstern schwebt, immer im Vordergrund, Wort für Wort
 
 ### Liedtext an der Notch
 
-Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; Macs ohne Notch und externe Displays bekommen ebenfalls eine. Jede Seite kann Titel, Künstler, Album, Cover, Wiedergabesteuerung oder verstrichene bzw. verbleibende Zeit zeigen, neben einer bewegten Audiowelle. Die aktuelle Zeile kann auch zwischen den beiden Seiten stehen, und die Kapsel bleibt so hoch wie die Menüleiste; bei einer Notch läuft die Zeile von links der Notch rechts davon weiter. Jede Seite kann auch die aktuelle oder die nächste Zeile zeigen, auch auf Bildschirmen mit Notch. Mit Liedtext auf beiden Seiten wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf. Zeige darauf, um sie auszuklappen: mit Steuerung, verschiebbarem Fortschrittsbalken, Liedtext-Timing und Schnelltasten wie Favorit und Liedtext suchen. Während Werbung zählt sie die verbleibende Zeit herunter. Die Breite jeder Seite lässt sich auch einzeln einstellen. Vier mitgelieferte Presets (Standard, Minimal, Bündig, Vollständig) ändern das ganze Aussehen mit einem Klick, und eigene Einstellungen lassen sich als Preset sichern.
+Eine Kapsel im Stil der Dynamic Island neben der Notch oben auf dem Bildschirm; Macs ohne Notch und externe Displays bekommen ebenfalls eine. Jede Seite kann Titel, Künstler, Album, Cover, Wiedergabesteuerung oder verstrichene bzw. verbleibende Zeit zeigen, neben einer bewegten Audiowelle. Die aktuelle Zeile kann auch zwischen den beiden Seiten stehen, und die Kapsel bleibt so hoch wie die Menüleiste; bei einer Notch läuft die Zeile von links der Notch rechts davon weiter. Jede Seite kann auch die aktuelle oder die nächste Zeile zeigen, auch auf Bildschirmen mit Notch. Mit Liedtext auf beiden Seiten wechseln die Zeilen zwischen links und rechts, die gesungene Zeile leuchtet auf. Zeige darauf, um sie auszuklappen: mit Steuerung, verschiebbarem Fortschrittsbalken, Liedtext-Timing und Schnellaktionen, die du aus über 30 Tasten auswählst. Während Werbung zählt sie die verbleibende Zeit herunter. Vier mitgelieferte Presets (Standard, Minimal, Bündig, Vollständig) ändern das ganze Aussehen mit einem Klick, und eigene Einstellungen lassen sich als Preset sichern.
 
 - Standardmäßig aus
 - Einstellungen: Liedtext-Anzeige › Notch › Notch-Text
@@ -359,7 +359,7 @@ Solange der Cursor in einem Textfeld steht, kann der Liedtext auf der Touch Bar 
 
 ### Liedtextfenster
 
-Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unscharfes Cover im Hintergrund, der ganze Titel scrollt zur aktuellen Zeile, Duette nach Stimme getrennt, Hintergrundgesang in eigener Zeile, gehaltene Töne, die anschwellen und leuchten. Der Hintergrund kann dem Cover folgen oder einfarbig, ein Verlauf oder Milchglas sein, und Schriftstärke und -größe, Farbe für Gesungenes, Ausrichtung, Zeilenabstand sowie Abdunkeln und Unschärfe der übrigen Zeilen lassen sich ändern. Umschrift und Übersetzung können jeweils eine eigene Schrift, Stärke und Farbe haben. Öffne es über das Menüleistensymbol oder einen Tastaturkurzbefehl.
+Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unscharfes Cover im Hintergrund, der ganze Titel scrollt zur aktuellen Zeile, Duette nach Stimme getrennt, Hintergrundgesang in eigener Zeile, gehaltene Töne, die anschwellen und leuchten. Der Hintergrund kann dem Cover folgen oder einfarbig, ein Verlauf oder Milchglas sein, und Schriftstärke und -größe, Farbe für Gesungenes, Ausrichtung, Zeilenabstand sowie Abdunkeln und Unschärfe der übrigen Zeilen lassen sich ändern. Umschrift und Übersetzung können jeweils eine eigene Schrift, Stärke und Farbe haben. Öffne es über das Menüleistensymbol oder einen Tastaturkurzbefehl. Die rechte Spalte lässt sich auf den Wiedergabeverlauf umschalten: mit Last.fm-Verbindung die letzten Wiedergaben, ohne sie die ausstehenden Scrobbles. Das Fenster kann im Vordergrund bleiben oder in den Vollbildmodus wechseln, und unterstützte Player haben oben rechts einen Lautstärkeregler. Bei Apple Music bietet das Menü ⋯ außerdem „Zur Mediathek hinzufügen“ und „Weniger vorschlagen“.
 
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Liedtextfenster
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Hintergrund › Hintergrund
@@ -371,6 +371,12 @@ Ganzseitiger Liedtext nach dem Vorbild der Liedtextansicht von Apple Music: unsc
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Tiefe › Abdunkeln ungesungen
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Tiefe › Abdunkeln gesungen
 - Einstellungen: Liedtext-Anzeige › Liedtextfenster › Tiefe › Unschärfe
+
+<a id="feature-lyric-share"></a>
+
+### Liedtext-Karten zum Teilen
+
+Öffne sie über ⋯ › Liedtext teilen … im Liedtextfenster oder über eine Schnellaktion der Notch, wähle die gewünschten Zeilen aus und erhalte ein Bild mit 1080 Pixel Breite, auf Wunsch mit Übersetzung, Umschrift und Lyrimuse-Logo. Kopiere das Bild, sichere es als PNG oder sende es über das Teilen-Menü des Systems.
 
 <a id="feature-lyrics-window-hdr"></a>
 
@@ -611,7 +617,7 @@ Erreicht ein Titel seine 100., 1.000. oder 10.000. Wiedergabe oder überschreite
 
 ### Trackpad-Gesten an der Notch
 
-Ist der Zeiger über der Notch, streiche mit zwei Fingern nach links oder rechts, um den Titel zu wechseln, oder nach oben und unten, um die Systemlautstärke zu ändern.
+Ist der Zeiger über der Notch, streiche mit zwei Fingern nach links oder rechts, um den Titel zu wechseln, oder nach oben und unten, um die Systemlautstärke zu ändern. Beim Drücken der Lautstärketasten zeigt die Notch ebenfalls die Lautstärke an; das lässt sich separat ausschalten.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext-Anzeige › Notch › Verhalten › Trackpad-Gesten
@@ -703,11 +709,12 @@ Player, die nicht in der Liste stehen, lassen sich aus dem Ordner „Programme�
 
 ### Berechtigungen nur, wo nötig
 
-Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand.
+Apple Music, Spotify, Kaset, VOX, Swinsian und Audirvana brauchen die Berechtigung „Automation“, um zu lesen, was läuft. QQ Music, Kuwo, NetEase Cloud Music und Kugou brauchen Festplattenvollzugriff für ihre gespeicherten Liedtexte und Warteschlangen, Soda Music, VOX und Cog für ihre Warteschlangen; Kuwo braucht ihn auch für Favoriten und lokale Cover. Die Fortschrittskalibrierung für Amazon Music, Pine Player, Cog und IINA, die Playlist von Pine Player, die Tasten für Zufallswiedergabe, Wiederholen und Favorit von QQ Music, Kuwo Music, NetEase Cloud Music, Kugou Music, Soda Music, Amazon Music, reAMP, Pine Player, foobar2000, Cog und IINA, die Lautstärke von foobar2000 und Cog sowie die Wiedergabetasten von QQ Music, Kuwo Music, NetEase Cloud Music, Soda Music, Pine Player, foobar2000, Cog, MyGo Music und IINA, während eine andere App „Jetzt läuft“ belegt, brauchen „Bedienungshilfen“. Web-Player brauchen „Automation“ für den Browser und dessen Option „JavaScript von Apple Events erlauben“. Serato DJ braucht beim ersten Mal Zugriff auf das „Lokale Netzwerk“. Wenn du in Pear Desktop den API-Server aktivierst und dort auf „Erlauben“ klickst, erkennt Lyrimuse Musikvideos und Podcasts und bereitet den Liedtext der nächsten Songs vor. Die übrigen Player brauchen nichts. Die Einstellungen zeigen jeweils den aktuellen Stand.
 
 - Einstellungen: Player › Berechtigungen & Dienste › Automation-Berechtigung
 - Einstellungen: Player › Berechtigungen & Dienste › Festplattenvollzugriff
 - Einstellungen: Player › Berechtigungen & Dienste › Bedienungshilfen
+- Einstellungen: Player › Berechtigungen & Dienste › Pear Desktop-API
 
 <a id="feature-controls"></a>
 
@@ -838,7 +845,7 @@ Beim ersten Öffnen führt dich Lyrimuse durch die Wahl der Player, das Koppeln 
 
 <a id="feature-language"></a>
 
-### Englisch, vereinfachtes und traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch und Türkisch
+### Englisch, vereinfachtes und traditionelles Chinesisch, Japanisch, Koreanisch, Spanisch, Französisch, Deutsch, Italienisch, brasilianisches Portugiesisch, Vietnamesisch, Russisch, Ukrainisch, Thailändisch, Türkisch und Hindi
 
 Folgt standardmäßig deinem System und nutzt Englisch, wenn deine Systemsprache keine davon ist; ein Wechsel wirkt sofort, ohne Neustart.
 
@@ -867,7 +874,7 @@ Ein- und Ausblenden jeder Liedtextanzeige (oder aller zugleich, für Meetings un
 
 ### Deep Links (lyrimuse://)
 
-lyrimuse://-Links öffnen jede Seite der Einstellungen, das Liedtextfenster oder die Liedtext-Verwaltung und führen jede Aktion aus, die einen Kurzbefehl haben kann, etwa Wiedergabe, Favorit oder alle Liedtexte ausblenden – aus der App „Kurzbefehle“, Raycast, Alfred und ähnlichen Tools. Aus „Kurzbefehle“ mit x-callback-url geöffnet, kann ein Link auch Titel, Künstler, Album und aktuelle Zeile zurückgeben. Die Karte „Deep Links“ auf der Seite „Tastaturkurzbefehle“ listet jeden Link zum Kopieren auf.
+lyrimuse://-Links öffnen jede Seite der Einstellungen, das Liedtextfenster oder die Liedtext-Verwaltung und führen jede Aktion aus, die einen Kurzbefehl haben kann, etwa Wiedergabe, Favorit oder alle Liedtexte ausblenden – aus der App „Kurzbefehle“, Raycast, Alfred und ähnlichen Tools. Außerdem öffnen sie die Karte zum Teilen von Liedtext oder die Neuerungen dieser Version oder kopieren die aktuelle Zeile, auf Wunsch mit Übersetzung. Aus „Kurzbefehle“ mit x-callback-url geöffnet, kann ein Link auch Titel, Künstler, Album und aktuelle Zeile zurückgeben. Die Karte „Deep Links“ auf der Seite „Tastaturkurzbefehle“ listet jeden Link zum Kopieren auf.
 
 - Einstellungen: Tastaturkurzbefehle › Deep Links
 
@@ -947,13 +954,21 @@ Exportiere alle Einstellungen in eine Datei, standardmäßig in iCloud Drive ode
 
 <a id="feature-updates"></a>
 
-### Automatische Updates und Betas
+### Automatische Updates
 
-Sucht selbst nach neuen Versionen; lies die Hinweise und installiere über die Seite „Softwareupdate“. Aktiviere „Beta-Updates“, um Neues früh auszuprobieren.
+Sucht täglich nach neuen Versionen, lädt sie im Hintergrund und installiert sie samt Neustart, sobald die Wiedergabe eine Weile gestoppt ist und der Bildschirm gesperrt ist, der Bildschirmschoner läuft, der Mac gerade aufgewacht ist oder du ihn nicht benutzt. Auf der Seite „Softwareupdate“ kannst du die Hinweise lesen und sofort installieren. Nach einem Haupt- oder Nebenversions-Update zeigt das Menüleisten-Panel beim ersten Öffnen oben einen Hinweis; klicke darauf, um die Neuerungen zu sehen.
 
-- Standardmäßig aus
+- Standardmäßig ein
 - Einstellungen: Softwareupdate › Update-Einstellungen › Automatisch prüfen
 - Einstellungen: Softwareupdate › Update-Einstellungen › Automatisch laden und installieren
+
+<a id="feature-beta-updates"></a>
+
+### Beta-Updates
+
+Erhalte Vorabversionen früher, um neue Funktionen vorab auszuprobieren.
+
+- Standardmäßig aus
 - Einstellungen: Softwareupdate › Update-Einstellungen › Beta-Updates
 
 <a id="feature-diagnostics"></a>

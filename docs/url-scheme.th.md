@@ -22,6 +22,7 @@
 | `lyrimuse://lyrics-window/search` | เปิดหน้าต่างเนื้อเพลงและหน้าต่าง “ค้นหาเนื้อเพลง” (หน้าต่างเดียวกับที่ `lyrics-search` เปิด) |
 | `lyrimuse://lyrics-manager` | เปิดตัวจัดการเนื้อเพลง |
 | `lyrimuse://lyrics-search` | เปิดหน้าต่าง “ค้นหาเนื้อเพลง” สำหรับเพลงปัจจุบัน |
+| `lyrimuse://lyrics-share` | เปิดหน้าต่าง “แชร์เนื้อเพลง” สำหรับเพลงปัจจุบัน |
 | `lyrimuse://menubar-panel` | เปิดหรือปิดแผงในแถบเมนู |
 | `lyrimuse://menubar-panel?quick=overlay` | เปิดแผงในแถบเมนูที่การตั้งค่าด่วนของการ์ดหนึ่ง (เปิดอย่างเดียว ไม่ปิด) `quick` เป็นค่าใดค่าหนึ่งใน `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | แสดงเมนูของไอคอนในแถบเมนู |

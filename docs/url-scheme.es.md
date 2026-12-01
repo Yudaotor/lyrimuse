@@ -22,6 +22,7 @@ Los más habituales se pueden copiar desde **Enlaces profundos**, al final de Aj
 | `lyrimuse://lyrics-window/search` | Abre la ventana de letra y la ventana «Buscar letra» (la misma que `lyrics-search`) |
 | `lyrimuse://lyrics-manager` | Abre el gestor de letras |
 | `lyrimuse://lyrics-search` | Abre la ventana «Buscar letra» para la canción actual |
+| `lyrimuse://lyrics-share` | Abre la ventana «Compartir letra» para la canción actual |
 | `lyrimuse://menubar-panel` | Abre o cierra el panel de la barra de menús |
 | `lyrimuse://menubar-panel?quick=overlay` | Abre el panel de la barra de menús en los ajustes rápidos de un mosaico (solo abre, nunca cierra). `quick` es uno de `overlay`, `notch`, `menubar`, `touchbar`, `lyrics-window`, `lyrics-manager`, `translation`, `romanization`, `overlay-font`, `lyrics-offset`, `lock-position`, `mini-window`, `volume` |
 | `lyrimuse://menubar-menu` | Despliega el menú del icono de la barra de menús |
