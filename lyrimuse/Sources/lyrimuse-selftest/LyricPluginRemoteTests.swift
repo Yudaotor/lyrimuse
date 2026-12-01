@@ -639,7 +639,7 @@ private func lyricPluginRemoteWiring() {
                 "重新确认: 带着原来的安装来源地址核对")
 
     // 来源行菜单和详情:有更新地址才出「检查更新」;详情里看得到来源地址。
-    expectEqual(sourceHas(page, #"if store.canCheckForUpdate(plugin) { Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) } }"#), true,
+    expectEqual(sourceHas(page, #"if store.canCheckForUpdate(plugin) { items.append(.action(L10n.t("检查更新"), destructive: false) { store.checkForUpdate(plugin.id) }) }"#), true,
                 "来源行菜单: 有更新地址才出检查更新")
     expectEqual(sourceHas(store, "func canCheckForUpdate(_ plugin: InstalledLyricPlugin) -> Bool { LyricPluginUpdate.address(meta: plugin.meta) != nil }"), true,
                 "检查更新: 能不能查看有没有更新地址")

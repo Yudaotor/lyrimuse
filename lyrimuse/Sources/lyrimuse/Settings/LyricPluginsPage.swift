@@ -404,7 +404,7 @@ private struct LyricPluginRow: View {
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
             }
-            SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: menuEntries)
+            SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store).glassEntries)
                 .accessibilityLabel(L10n.t("更多"))
             Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
                 .labelsHidden()
@@ -415,25 +415,82 @@ private struct LyricPluginRow: View {
         .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
         .onTapGesture { store.pendingSheet = .detail(plugin.id) }
-        .contextMenu {
-            if store.canCheckForUpdate(plugin) {
-                Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }
+        .contextMenu { LyricPluginActionMenu(plugin, store: store).contextMenuItems }
+    }
+}
+
+/// 一个来源的动作菜单:列表行的「⋯」、列表行的右键菜单、详情面板底部的「⋯」都从这里取,三处的项和顺序一样。
+/// 「检查更新」只在有更新地址时有。`beforeDelete` 在「删除…」请求删除之前跑:详情面板用它先收起自己,删除确认挂在设置窗口上。
+@MainActor
+struct LyricPluginActionMenu {
+    enum Item {
+        case action(String, destructive: Bool, () -> Void)
+        case divider
+    }
+
+    let items: [Item]
+
+    init(_ plugin: InstalledLyricPlugin, store: LyricPluginStore, beforeDelete: @escaping () -> Void = {}) {
+        var items: [Item] = []
+        if store.canCheckForUpdate(plugin) {
+            items.append(.action(L10n.t("检查更新"), destructive: false) { store.checkForUpdate(plugin.id) })
+        }
+        items.append(.action(L10n.t("在访达中显示"), destructive: false) { store.revealInFinder(plugin) })
+        items.append(.divider)
+        items.append(.action(L10n.t("删除…"), destructive: true) {
+            beforeDelete()
+            store.requestDelete(plugin.id)
+        })
+        self.items = items
+    }
+
+    /// 玻璃「⋯」浮层里的几项。
+    var glassEntries: [SettingsGlassMenuEntry] {
+        items.map { item in
+            switch item {
+            case let .action(title, _, perform): .action(title, perform)
+            case .divider: .divider
             }
-            Button(L10n.t("在访达中显示")) { store.revealInFinder(plugin) }
-            Button(L10n.t("删除…"), role: .destructive) { store.requestDelete(plugin.id) }
         }
     }
 
-    /// 行尾「⋯」的几项,跟右键菜单一一对应,改一边要同步改另一边。
-    private var menuEntries: [SettingsGlassMenuEntry] {
-        var entries: [SettingsGlassMenuEntry] = []
-        if store.canCheckForUpdate(plugin) {
-            entries.append(.action(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) })
+    /// 右键菜单里的几项。
+    @ViewBuilder var contextMenuItems: some View {
+        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+            switch item {
+            case let .action(title, destructive, perform):
+                Button(title, role: destructive ? .destructive : nil, action: perform)
+            case .divider:
+                Divider()
+            }
         }
-        entries.append(.action(L10n.t("在访达中显示")) { store.revealInFinder(plugin) })
-        entries.append(.divider)
-        entries.append(.action(L10n.t("删除…")) { store.requestDelete(plugin.id) })
-        return entries
+    }
+}
+
+/// 面板(详情、添加、更新)里的一张卡:设计系统的 `SettingsCard`(默认圆角,画 sheet 里的替身);给了 `title` 时卡头是
+/// `SettingsCardHeader`,跟列表页「来源」卡同一种写法,`trailing` 放在卡头右边;内容按 `SettingsRawRow` 的内边距排。
+/// 面板里的卡都经它画,别再自己写圆角、内边距和卡头。见 14 章决策 289。
+private struct LyricPluginPanelCard<Trailing: View, Content: View>: View {
+    var title: String?
+    @ViewBuilder var trailing: () -> Trailing
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        SettingsCard(inSheet: true) {
+            if let title {
+                SettingsCardHeader(title: title) { trailing() }
+            }
+            SettingsRawRow { content() }
+                .padding(.top, title == nil ? 0 : -4)
+        }
+        // 卡头的搜索高亮只给设置窗口里的行用,面板里的卡头不参与。
+        .environment(\.settingsSearchHighlightedTitles, [])
+    }
+}
+
+extension LyricPluginPanelCard where Trailing == EmptyView {
+    init(title: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, trailing: { EmptyView() }, content: content)
     }
 }
 
@@ -619,15 +676,13 @@ struct LyricPluginAddSheet: View {
     /// 粘贴地址那一步。占位文字是中性的示例写法,面板里不出现任何真实地址。
     @ViewBuilder
     private func addressBody(busy: Bool) -> some View {
+        LyricPluginPanelCard(title: L10n.t("脚本地址")) {
         VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.t("脚本地址"))
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
             TextField(text: $address, prompt: Text(verbatim: "https://example.com/source.js")) { Text(L10n.t("脚本地址")) }
-                .textFieldStyle(.roundedBorder)
                 .labelsHidden()
                 .disabled(busy)
                 .focused($addressFocused)
+                .settingsGlassTextField(inSheet: true, focused: addressFocused)
                 // 地址一改,上一次的报错就不再说的是它:当场清掉,不等再按「继续」。
                 .onChange(of: address) { addressProblem = nil }
                 .onSubmit { startDownload() }
@@ -639,9 +694,7 @@ struct LyricPluginAddSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
 
         HStack(spacing: 8) {
             if busy {
@@ -714,10 +767,8 @@ struct LyricPluginAddSheet: View {
         let old = existing
         let oldHosts = Set(old?.meta?.hosts ?? [])
         let needsConsent = diff?.needsConsent ?? true
+        LyricPluginPanelCard(title: L10n.t("此脚本将访问以下主机")) {
         VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.t("此脚本将访问以下主机"))
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
             ForEach(Array(manifest.hosts.enumerated()), id: \.offset) { index, host in
                 let rule = manifest.hostRules?.indices.contains(index) == true ? manifest.hostRules?[index] : nil
                 LyricPluginTaggedText(alignment: .center, tags: LyricPluginTag.shown(
@@ -731,13 +782,11 @@ struct LyricPluginAddSheet: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
 
-        LyricPluginFacts(rows: facts(validation, manifest: manifest, old: old))
-            .padding(14)
-            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        LyricPluginPanelCard {
+            LyricPluginFacts(rows: facts(validation, manifest: manifest, old: old))
+        }
 
         let warnings = validation.warnings.compactMap(LyricPluginValidationText.warning)
         if !warnings.isEmpty {
@@ -750,6 +799,7 @@ struct LyricPluginAddSheet: View {
         }
 
         if let diff, diff.needsConsent {
+            LyricPluginPanelCard {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L10n.t("此次更新申请了更多权限"))
                     .font(.system(size: 12, weight: .semibold))
@@ -763,11 +813,11 @@ struct LyricPluginAddSheet: View {
             }
             .font(.system(size: 12))
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+            }
         }
 
         if needsConsent {
+            LyricPluginPanelCard {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(LyricPluginText.consentLines, id: \.self) { line in
@@ -784,8 +834,7 @@ struct LyricPluginAddSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+            }
         }
 
         if installError {
@@ -1226,6 +1275,7 @@ private struct LyricPluginProblemBox: View {
     let detail: String?
 
     var body: some View {
+        LyricPluginPanelCard {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.system(size: 13, weight: .semibold))
@@ -1239,8 +1289,7 @@ private struct LyricPluginProblemBox: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
     }
 }
 
@@ -1319,6 +1368,7 @@ struct LyricPluginDetailSheet: View {
         // 中间这几张卡放进限高的滚动区:设置项、文件夹两张卡一多,整张面板会比屏幕高,面板的抬头和底下那排按钮就出了屏幕。
         LyricPluginFittedScroll(maxHeight: LyricPluginDetailSheet.cardsMaxHeight(visibleHeight: NSScreen.main?.visibleFrame.height)) {
         VStack(alignment: .leading, spacing: 14) {
+        LyricPluginPanelCard {
         VStack(alignment: .leading, spacing: 10) {
             // 状态并进信息表,跟其余各行共用一列标签、同样靠右对齐
             LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态"), value: "", content: AnyView(
@@ -1330,8 +1380,7 @@ struct LyricPluginDetailSheet: View {
                 LyricPluginCodeBox(code: state.code, detail: state.detail)
             }
         }
-        .padding(14)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
 
         settingsCard(plugin)
 
@@ -1343,14 +1392,13 @@ struct LyricPluginDetailSheet: View {
         }
         }
 
-        HStack {
+        // 底部左边一颗「⋯」,项跟列表行的「⋯」、右键菜单同一份(`LyricPluginActionMenu`);删除前先收起面板。
+        HStack(spacing: 8) {
+            SettingsGlassActionMenu(systemImage: "ellipsis", height: 24, help: L10n.t("更多"), inSheet: true,
+                                    entries: LyricPluginActionMenu(plugin, store: store, beforeDelete: { dismiss() }).glassEntries)
+                .accessibilityLabel(L10n.t("更多"))
             if state.fixable {
                 Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }
-            }
-            Button(L10n.t("在访达中显示")) { store.revealInFinder(plugin) }
-            Button(L10n.t("删除…")) {
-                dismiss()
-                store.requestDelete(plugin.id)
             }
             Spacer()
             Button(L10n.t("完成")) { dismiss() }
@@ -1373,12 +1421,10 @@ struct LyricPluginDetailSheet: View {
     private func folderCard(_ plugin: InstalledLyricPlugin) -> some View {
         if let decl = plugin.meta?.folder {
             let state = store.folderState(plugin)
+            LyricPluginPanelCard(title: L10n.t("文件夹")) {
+                if decl.isRequired, state == .notSet { LyricPluginTag(text: L10n.t("必填"), tint: .orange) }
+            } content: {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(L10n.t("文件夹"))
-                        .font(.system(size: 12.5, weight: .medium))
-                    if decl.isRequired, state == .notSet { LyricPluginTag(text: L10n.t("必填"), tint: .orange) }
-                }
                 if let description = decl.description, !description.isEmpty {
                     Text(verbatim: description)
                         .font(.system(size: 11))
@@ -1416,9 +1462,7 @@ struct LyricPluginDetailSheet: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+            }
         }
     }
 
@@ -1427,9 +1471,8 @@ struct LyricPluginDetailSheet: View {
     private func settingsCard(_ plugin: InstalledLyricPlugin) -> some View {
         let decls = plugin.meta?.settings ?? []
         if !decls.isEmpty {
+            LyricPluginPanelCard(title: L10n.t("设置")) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(L10n.t("设置"))
-                    .font(.system(size: 12.5, weight: .medium))
                 ForEach(decls) { decl in
                     LyricPluginSettingRow(pluginID: plugin.id, decl: decl)
                 }
@@ -1440,32 +1483,26 @@ struct LyricPluginDetailSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .settingsCardBackground(cornerRadius: 12, inSheet: true)
+            }
         }
     }
 
     /// 「独立来源」:用户声明这个来源的歌词是它自己的。存在设置里(`lyric_plugins.independent`),脚本和清单改不了;
     /// 停用着也能改,更新脚本后照旧。见 14 章决策 263。
     private func independentRow(_ plugin: InstalledLyricPlugin) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(L10n.t("独立来源"))
-                    .font(.system(size: 12.5, weight: .medium))
+        LyricPluginPanelCard(title: L10n.t("独立来源")) {
+            HStack(alignment: .center, spacing: 12) {
                 Text(L10n.t("开启后可与其他歌词源互相印证，适用于歌词由它自己提供、并非转发其他歌词源的来源"))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Toggle(L10n.t("独立来源"), isOn: Binding(get: { store.isIndependent(plugin.id) }, set: { store.setIndependent(plugin.id, $0) }))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
             }
-            Spacer(minLength: 8)
-            Toggle(L10n.t("独立来源"), isOn: Binding(get: { store.isIndependent(plugin.id) }, set: { store.setIndependent(plugin.id, $0) }))
-                .labelsHidden()
-                .toggleStyle(.switch)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
     }
 
     private func facts(_ plugin: InstalledLyricPlugin) -> [LyricPluginFacts.Row] {
@@ -1648,6 +1685,7 @@ private struct LyricPluginSettingRow: View {
     @State private var replacing = false
     @State private var saving = false
     @State private var failure: LyricPluginStore.SettingSaveFailure?
+    @FocusState private var fieldFocused: Bool
 
     private var saved: String { decl.isSecret ? "" : store.settings(pluginID).values[decl.name] ?? "" }
     private var filled: Bool { store.settings(pluginID).isFilled(decl) }
@@ -1689,7 +1727,8 @@ private struct LyricPluginSettingRow: View {
                             TextField(decl.placeholder ?? "", text: $draft)
                         }
                     }
-                    .textFieldStyle(.roundedBorder)
+                    .focused($fieldFocused)
+                    .settingsGlassTextField(inSheet: true, focused: fieldFocused)
                     .font(.system(size: 12))
                     .onSubmit { if canSave { save(draft) } }
                     // 改了输入,上一次保存的报错(太长等)当场清掉。
@@ -1740,20 +1779,25 @@ private struct LyricPluginTestSection: View {
     @State private var running = false
     @State private var result: Result<LyricPluginTestReport, LyricPluginEngine.Failure>?
     @State private var showRequests = false
+    @FocusState private var focus: Field?
+
+    private enum Field { case title, artist }
 
     var body: some View {
+        LyricPluginPanelCard(title: L10n.t("测试")) {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.t("测试"))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
             HStack(spacing: 8) {
                 TextField(L10n.t("歌名"), text: $title)
+                    .focused($focus, equals: .title)
+                    .settingsGlassTextField(inSheet: true, focused: focus == .title)
                 TextField(L10n.t("歌手（可选）"), text: $artist)
+                    .focused($focus, equals: .artist)
+                    .settingsGlassTextField(inSheet: true, focused: focus == .artist)
                 Button(L10n.t("测试")) { run() }
                     .disabled(running || title.trimmingCharacters(in: .whitespaces).isEmpty)
                     .settingsGlassButtons(inSheet: true)
             }
-            .textFieldStyle(.roundedBorder)
+            .font(.system(size: 12))
             .controlSize(.small)
             if running {
                 HStack(spacing: 6) {
@@ -1768,9 +1812,7 @@ private struct LyricPluginTestSection: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .settingsCardBackground(cornerRadius: 12, inSheet: true)
+        }
         .onAppear {
             let now = PlaybackCoordinator.shared
             if title.isEmpty { title = now.title }

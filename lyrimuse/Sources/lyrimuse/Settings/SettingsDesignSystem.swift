@@ -68,6 +68,15 @@ extension View {
         }
     }
 
+    /// 卡片里的单行输入框(`TextField` / `SecureField`):胶囊形的底加发丝描边,跟同一行的玻璃胶囊按钮同一种形状,
+    /// 比按钮的底深一档、看得出是填字的地方。挂在输入框本身上,换掉原生的描边样式(`.roundedBorder`)。
+    /// `focused` 传调用方自己的 `@FocusState`:获得焦点时描边换成强调色。放在 sheet 里传 `inSheet: true`,
+    /// 画 sheet 里的替身(sheet 里的玻璃一直是失焦那一档)。小号(`.controlSize(.small)`)跟小号玻璃按钮一样高。
+    /// macOS 26 之前退回 quaternary 底加描边,同 `settingsSearchFieldBackground`。见 14 章决策 289。
+    func settingsGlassTextField(inSheet: Bool = false, focused: Bool = false) -> some View {
+        modifier(SettingsGlassTextField(inSheet: inSheet, focused: focused))
+    }
+
     /// 歌词窗口播放时弹出的那组浮层的底(「⋯」菜单、你的常听、翻译与发音、输出设备、简介、操作提示)。
     /// macOS 26 起是液态玻璃 + 淡白发丝边,更早的系统退回 ultraThinMaterial + 淡白描边;两档同一层投影。
     /// 深浅跟调用点的 colorScheme 走(有封面背景时调用点强制深色)。`compact` 是操作提示那种小条:投影收一档。
@@ -267,6 +276,11 @@ private enum SheetGlassStandIn {
         return active ? Color(white: 0.98) : Color(white: 0.88).opacity(0.62)
     }
 
+    /// 输入框底色:比卡片底深一档(凹下去),前台后台一样。
+    static func fieldFill(dark: Bool) -> Color {
+        dark ? Color.black.opacity(0.18) : Color.black.opacity(0.045)
+    }
+
     static func cardEdge(dark: Bool, active: Bool) -> SheetGlassEdge {
         switch (dark, active) {
         case (false, true): SheetGlassEdge(rimEnds: .black.opacity(0.06), rimSides: .black.opacity(0.28), highlight: nil)
@@ -352,6 +366,38 @@ private struct SettingsCardBackground: ViewModifier {
         } else {
             content.background(shape.fill(Color.primary.opacity(0.05)))
                 .overlay(shape.strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.5))
+        }
+    }
+}
+
+/// `settingsGlassTextField` 的本体:要读控件尺寸、外观和 `settingsGlassDisabled`。
+private struct SettingsGlassTextField: ViewModifier {
+    let inSheet: Bool
+    let focused: Bool
+    @Environment(\.controlSize) private var controlSize
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.settingsGlassDisabled) private var glassDisabled
+
+    func body(content: Content) -> some View {
+        let small = controlSize == .small || controlSize == .mini
+        let shape = Capsule()
+        let field = content
+            .textFieldStyle(.plain)
+            .padding(.horizontal, small ? 9 : 11)
+            .padding(.vertical, small ? 3 : 5)
+            .opacity(isEnabled ? 1 : 0.55)
+        let edge = shape.strokeBorder(focused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
+                                      lineWidth: focused ? 1.5 : 0.5)
+            .allowsHitTesting(false)
+        if #available(macOS 26.0, *), !glassDisabled {
+            if inSheet {
+                field.background(shape.fill(SheetGlassStandIn.fieldFill(dark: colorScheme == .dark))).overlay(edge)
+            } else {
+                field.glassEffect(.regular, in: shape).overlay(edge)
+            }
+        } else {
+            field.background(shape.fill(.quaternary.opacity(0.7))).overlay(edge)
         }
     }
 }
@@ -681,6 +727,8 @@ struct SettingsPageCustomHeader<Header: View, Content: View>: View {
 struct SettingsCard<Content: View>: View {
     /// 绝大多数卡用默认的 10;单独成段、背后垫了色光的卡(Last.fm「设置」段)跟足迹页的方块一样用 18。
     var cornerRadius: CGFloat = 10
+    /// 放在 sheet 里的卡传 true,画 sheet 里的玻璃替身(同 `settingsCardBackground(inSheet:)`)。
+    var inSheet = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -689,7 +737,7 @@ struct SettingsCard<Content: View>: View {
         }
         // macOS 26+ 是液态玻璃,更早的系统退回原来那层 primary 低透明度叠加(深浅外观下
         // 自动跟着前景色反转,不需要各写一套),见 settingsCardBackground。
-        .settingsCardBackground(cornerRadius: cornerRadius)
+        .settingsCardBackground(cornerRadius: cornerRadius, inSheet: inSheet)
     }
 }
 
@@ -2487,6 +2535,8 @@ struct SettingsGlassActionMenu: View {
     var systemImage: String?
     var height: CGFloat = 28
     var help: String?
+    /// 放在 sheet 里传 true,胶囊底画 sheet 里的玻璃替身(同 `settingsCardBackground(inSheet:)`)。
+    var inSheet = false
     let entries: [SettingsGlassMenuEntry]
     @State private var shown = false
 
@@ -2512,7 +2562,7 @@ struct SettingsGlassActionMenu: View {
             .contentShape(Capsule())
         }
         .buttonStyle(SettingsGlassHoverButtonStyle(isOpen: shown))
-        .settingsCardBackground(cornerRadius: height / 2)
+        .settingsCardBackground(cornerRadius: height / 2, inSheet: inSheet)
         .fixedSize()
         .modifier(OptionalHelp(text: help))
         .popover(isPresented: $shown, arrowEdge: .bottom) {

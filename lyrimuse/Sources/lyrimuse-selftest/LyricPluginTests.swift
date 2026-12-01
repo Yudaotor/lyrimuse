@@ -29,6 +29,7 @@ func runLyricPluginTests() {
     lyricPluginSettingsWiring()
     lyricPluginFolderModel()
     lyricPluginFolderWiring()
+    lyricPluginPanelsMatchListPage()
 }
 
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1038,14 +1039,20 @@ private func lyricPluginListPage() {
                     && !row.contains(".accessibilityElement(children: .contain)"), true,
                 "来源行: 名字和说明是一个可按的辅助功能元素,按了同样开详情;开关和「⋯」各自还在")
     expectEqual(sourceHas(row, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#), true, "来源行: 再确认一次就能用的有「重新确认…」")
-    expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: menuEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
-                "来源行: 行尾「⋯」")
-    let entries = sourceBody("private var menuEntries: [SettingsGlassMenuEntry] {", in: row)
+    expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store).glassEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
+                "来源行: 行尾「⋯」的项取自共用的菜单定义")
+    expectEqual(sourceHas(row, ".contextMenu { LyricPluginActionMenu(plugin, store: store).contextMenuItems }"), true,
+                "来源行: 右键菜单取自同一份菜单定义")
+    let menu = sourceBody("struct LyricPluginActionMenu {", in: page)
     for (title, call) in [("检查更新", "store.checkForUpdate(plugin.id)"), ("在访达中显示", "store.revealInFinder(plugin)"), ("删除…", "store.requestDelete(plugin.id)")] {
-        expectEqual(sourceHas(row, #"Button(L10n.t("\#(title)")"#) && sourceHas(row, call), true, "来源行: 右键菜单有「\(title)」")
-        expectEqual(sourceHas(entries, #".action(L10n.t("\#(title)")) { \#(call) }"#), true, "来源行: 「⋯」里有「\(title)」")
+        expectEqual(sourceHas(menu, #".action(L10n.t("\#(title)")"#) && sourceHas(menu, call), true, "动作菜单: 有「\(title)」")
+        expectEqual(sourceCount(page, #"L10n.t("\#(title)")"#), title == "检查更新" ? 2 : 1,
+                    "动作菜单: 「\(title)」只在共用的菜单定义里写一处(检查更新另有详情信息表地址后面那颗按钮)")
     }
-    expectEqual(sourceHas(entries, "if store.canCheckForUpdate(plugin) { entries.append("), true, "来源行: 「⋯」里的检查更新跟右键菜单同一道条件")
+    expectEqual(sourceHas(menu, "if store.canCheckForUpdate(plugin) { items.append("), true, "动作菜单: 检查更新只在有更新地址时有")
+    expectEqual(sourceHas(menu, "case let .action(title, _, perform): .action(title, perform)")
+                    && sourceHas(menu, "Button(title, role: destructive ? .destructive : nil, action: perform)"), true,
+                "动作菜单: 「⋯」和右键菜单都按同一张表逐项画")
     let metrics = sourceBody("private enum LyricPluginsPageMetrics {", in: page)
     let labsRow = sourceBody("struct LabsEntryRow<Icon: View, Status: View>: View {",
                              in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LabsPage.swift"))
@@ -1340,9 +1347,9 @@ private func lyricPluginFolderWiring() {
     let detail = sourceBody("private func content(_ plugin: InstalledLyricPlugin) -> some View {", in: page)
     let scroll = detail.range(of: "LyricPluginFittedScroll(maxHeight: LyricPluginDetailSheet.cardsMaxHeight(visibleHeight: NSScreen.main?.visibleFrame.height)) {")?.lowerBound
     let cards = detail.range(of: "settingsCard(plugin)")?.lowerBound
-    let buttons = detail.range(of: #"Button(L10n.t("在访达中显示"))"#)?.lowerBound
+    let buttons = detail.range(of: "LyricPluginActionMenu(plugin, store: store, beforeDelete: { dismiss() })")?.lowerBound
     expectEqual(scroll != nil && cards != nil && buttons != nil && scroll! < cards! && cards! < buttons!, true,
-                "详情面板: 中间几张卡在限高的滚动区里,抬头和底下那排按钮在外面")
+                "详情面板: 中间几张卡在限高的滚动区里,抬头和底下的「⋯」「完成」在外面")
     expectEqual(sourceHas(page, "max(cardsMinHeight, (visibleHeight ?? 800) - cardsChrome)"), true, "详情面板: 卡片区最高到屏幕可用高度减去面板其余部分")
     let fitted = sourceBody("private struct LyricPluginFittedScroll<Content: View>: View {", in: page)
     expectEqual(sourceHas(fitted, ".frame(height: min(max(contentHeight, 1), limit))") && sourceHas(fitted, "let limit = maxHeight + inset.top + inset.bottom"), true,
@@ -1401,4 +1408,63 @@ private func lyricPluginSettingsWiring() {
                 "设置项: 停用着的、没加载的、进程出了问题的来源先说那个,不提设置;引擎在状态文件里报了 needsSetup 也算")
     expectEqual(sourceHas(store, #"case "wider_hosts", "wider_limits", "wider_rounds", "wider_external_ids", "wider_peer_ids", "wider_secrets", "wider_folder": return"#), true,
                 "设置项: 凭据项、文件夹比确认过的多,说的是权限超出那一句")
+}
+
+/// 详情、添加、更新面板跟列表页同一套写法:卡是 `SettingsCard` 默认圆角、卡头是 `SettingsCardHeader`、输入框是设计系统的玻璃输入框,
+/// 详情底部的「⋯」跟列表行共用一份菜单。见 14 章决策 289。
+private func lyricPluginPanelsMatchListPage() {
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let design = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/SettingsDesignSystem.swift")
+    let card = sourceBody("private struct LyricPluginPanelCard<Trailing: View, Content: View>: View {", in: page)
+    expectEqual(sourceHas(card, "SettingsCard(inSheet: true) {") && sourceHas(card, "SettingsCardHeader(title: title) { trailing() }")
+                    && sourceHas(card, "SettingsRawRow { content() }"), true,
+                "面板卡: 设计系统的卡(默认圆角、sheet 替身)、列表页同一种卡头、行的内边距")
+    expectEqual(sourceHas(sourceBody("struct SettingsCard<Content: View>: View {", in: design), "var cornerRadius: CGFloat = 10")
+                    && sourceHas(design, ".settingsCardBackground(cornerRadius: cornerRadius, inSheet: inSheet)"), true,
+                "面板卡: SettingsCard 默认圆角 10,sheet 里画替身")
+    let panels = ["struct LyricPluginAddSheet: View {", "private struct LyricPluginProblemBox: View {", "struct LyricPluginDetailSheet: View {",
+                  "private struct LyricPluginSettingRow: View {", "private struct LyricPluginTestSection: View {"]
+        .map { sourceBody($0, in: page) }
+    expectEqual(panels.allSatisfy { !$0.isEmpty }, true, "面板卡: 几个面板的源码都找得到")
+    expectEqual(panels.contains { $0.contains(".settingsCardBackground(") || $0.contains("cornerRadius: 12") }, false,
+                "面板卡: 面板里不再自己画卡片底和圆角,一律经 LyricPluginPanelCard")
+    expectEqual(sourceCount(page, ".settingsCardBackground("), 1, "面板卡: 这个文件里自己画玻璃底的只剩空状态的添加按钮")
+    for title in ["设置", "文件夹", "独立来源", "测试", "此脚本将访问以下主机", "脚本地址"] {
+        expectEqual(sourceHas(page, #"LyricPluginPanelCard(title: L10n.t("\#(title)"))"#), true, "卡头: 「\(title)」卡头跟列表页同一种写法")
+    }
+    expectEqual(panels.contains { $0.contains("size: 12.5, weight: .medium") || $0.contains("Text(L10n.t(\"测试\")) .font(") }, false,
+                "卡头: 不再有自己写字号的卡头")
+    expectEqual(sourceHas(page, #"LyricPluginPanelCard(title: L10n.t("文件夹")) { if decl.isRequired, state == .notSet { LyricPluginTag(text: L10n.t("必填"), tint: .orange) } } content: {"#), true,
+                "卡头: 文件夹必须有而没选时「必填」在卡头右边")
+
+    // 输入框:设计系统的玻璃输入框,每个都换了,不留原生描边。
+    let field = sourceBody("private struct SettingsGlassTextField: ViewModifier {", in: design)
+    expectEqual(sourceHas(field, "if #available(macOS 26.0, *), !glassDisabled {") && sourceHas(field, "SheetGlassStandIn.fieldFill(")
+                    && sourceHas(field, ".textFieldStyle(.plain)") && sourceHas(field, "let shape = Capsule()"), true,
+                "输入框: 设计系统里的玻璃输入框,门控、sheet 替身、旧系统回退")
+    expectEqual(page.contains(".roundedBorder"), false, "输入框: 面板里没有原生描边输入框")
+    let fields = sourceCount(page, "TextField(") - sourceCount(page, "GlassTextField(") + sourceCount(page, "SecureField(")
+    expectEqual(fields, 5, "输入框: 地址、设置项的文本和凭据、测试的歌名和歌手")
+    expectEqual(sourceCount(page, ".settingsGlassTextField(inSheet: true, focused:"), 5 - 1, "输入框: 每处都套玻璃输入框(设置项的两种共用一处)")
+    let settingRow = sourceBody("private struct LyricPluginSettingRow: View {", in: page)
+    expectEqual(sourceHas(settingRow, "SecureField(decl.placeholder ?? \"\", text: $draft)") && sourceHas(settingRow, #"Button(L10n.t("保存")) { save(draft) }"#)
+                    && sourceHas(settingRow, #"Button(L10n.t("清除")) { save(nil) }"#) && sourceHas(settingRow, ".onChange(of: draft) { failure = nil }"), true,
+                "设置项: 凭据不回显、保存、清除、改了输入就清红字都还在")
+
+    // 详情面板底部:「⋯」跟列表行同一份菜单,「完成」在右边;功能入口都在。
+    let detail = sourceBody("private func content(_ plugin: InstalledLyricPlugin) -> some View {", in: page)
+    expectEqual(sourceHas(detail, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 24, help: L10n.t("更多"), inSheet: true, entries: LyricPluginActionMenu(plugin, store: store, beforeDelete: { dismiss() }).glassEntries)"#), true,
+                "详情面板: 底部「⋯」取自跟列表行同一份菜单,删除前先收起面板")
+    expectEqual(sourceHas(detail, #"Spacer() Button(L10n.t("完成")) { dismiss() }"#), true, "详情面板: 「完成」在底部右边")
+    expectEqual(sourceHas(detail, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
+                    && sourceHas(detail, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#)
+                    && sourceHas(detail, "LyricPluginTestSection(id: plugin.id)") && sourceHas(detail, "independentRow(plugin)")
+                    && sourceHas(detail, "settingsCard(plugin)") && sourceHas(detail, "folderCard(plugin)"), true,
+                "详情面板: 开关、重新确认、测试、独立来源、设置、文件夹都还在")
+    let sheet = sourceBody("struct LyricPluginDetailSheet: View {", in: page)
+    expectEqual(sourceHas(sheet, #"Button(store.pendingUpdate(plugin) != nil ? L10n.t("更新…") : L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }"#)
+                    && sourceHas(sheet, "store.setIndependent(plugin.id, $0)"), true,
+                "详情面板: 来源地址后面的检查更新 / 更新…、独立来源开关还在")
+    let test = sourceBody("private struct LyricPluginTestSection: View {", in: page)
+    expectEqual(sourceHas(test, #"Button(L10n.t("测试")) { run() }"#), true, "详情面板: 测试按钮还在")
 }
