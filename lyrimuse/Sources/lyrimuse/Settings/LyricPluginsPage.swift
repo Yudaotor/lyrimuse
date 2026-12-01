@@ -400,6 +400,9 @@ private struct LyricPluginRow: View {
         .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
         .onTapGesture { store.pendingSheet = .detail(plugin.id) }
+        // 点一行开详情只靠手势,辅助功能看不见;整行做成一个可按的分组,开关和「⋯」仍是各自的元素。
+        .accessibilityElement(children: .contain)
+        .accessibilityAction { store.pendingSheet = .detail(plugin.id) }
         .contextMenu {
             if store.canCheckForUpdate(plugin) {
                 Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }

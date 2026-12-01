@@ -1032,6 +1032,8 @@ private func lyricPluginListPage() {
     expectEqual(sourceHas(row, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
                     && sourceHas(row, ".disabled(!store.canToggle(plugin.id))"), true, "来源行: 开关")
     expectEqual(sourceHas(row, ".onTapGesture { store.pendingSheet = .detail(plugin.id) }"), true, "来源行: 点一行开详情面板")
+    expectEqual(sourceHas(row, ".accessibilityElement(children: .contain) .accessibilityAction { store.pendingSheet = .detail(plugin.id) }"), true,
+                "来源行: 辅助功能按这一行同样开详情,开关和「⋯」各自还在")
     expectEqual(sourceHas(row, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#), true, "来源行: 再确认一次就能用的有「重新确认…」")
     expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: menuEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
                 "来源行: 行尾「⋯」")
