@@ -956,7 +956,7 @@ Exporte todos os seus ajustes para um único arquivo, salvo no iCloud Drive por 
 
 ### Atualizações automáticas
 
-Procura versões novas todo dia, baixa em segundo plano e instala e reabre o app quando a reprodução está parada há um tempo e a tela está bloqueada, o protetor de tela está ativo, o Mac acabou de despertar ou você não está usando. Na página “Atualização de software” dá para ler as notas e instalar na hora. Depois de uma atualização principal ou secundária, o painel da barra de menus mostra um aviso na primeira vez que você o abre; clique para ver as novidades.
+Procura versões novas todo dia, baixa em segundo plano e instala e reabre o app quando a reprodução está parada há um tempo e a tela está bloqueada, o protetor de tela está ativo, o Mac acabou de despertar ou você não está usando. Na página “Atualização de software” dá para ler as notas e instalar na hora. Com o download automático desativado, um ponto no ícone da barra de menus e uma notificação avisam quando sai uma versão nova. Depois de uma atualização principal ou secundária, o painel da barra de menus mostra um aviso na primeira vez que você o abre; clique para ver as novidades.
 
 - Ativado por padrão
 - Ajustes: Atualização de software › Ajustes de atualização › Verificar automaticamente

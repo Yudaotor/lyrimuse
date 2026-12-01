@@ -1,6 +1,7 @@
 import AppKit
 
-/// 状态栏按钮右上角的小圆点:下好的更新放满一天还没装(`SoftwareUpdateBadge.reminderDue`,15 章决策 137)。
+/// 状态栏按钮右上角的小圆点:下好的更新放满一天还没装,或者没开自动下载时查到了新版本(`SoftwareUpdateBadge.reminderDue`,
+/// 15 章决策 137、139)。
 /// 独立一层贴在按钮上,图标、歌词、封面几种画法都不用管它;不接鼠标事件,点击照样落到按钮。
 final class MenuBarUpdateDot: NSView {
     static let diameter: CGFloat = 6

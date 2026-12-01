@@ -248,6 +248,16 @@ func runUpdateChannelTests() {
         expectEqual(U.shouldNotify(version: "1.15.1", pendingSince: day, notifiedVersion: "1.15.0", now: now), true,
                     "提醒通知: 换了版本再发")
         expectEqual(U.shouldNotify(version: "1.15.0", pendingSince: now, notifiedVersion: nil, now: now), false, "提醒通知: 没到点不发")
+        expectEqual(U.availableNotice(version: "1.15.0", downloaded: false, autoDownload: false, notifiedVersion: nil), .dotAndNotify,
+                    "有新版提醒: 没开自动下载、没下、没告诉过 → 圆点加通知")
+        expectEqual(U.availableNotice(version: "1.15.0", downloaded: false, autoDownload: false, notifiedVersion: "1.15.0"), .dot,
+                    "有新版提醒: 同一版告诉过了只留圆点、不再发通知")
+        expectEqual(U.availableNotice(version: "1.15.1", downloaded: false, autoDownload: false, notifiedVersion: "1.15.0"), .dotAndNotify,
+                    "有新版提醒: 换了版本再发")
+        expectEqual(U.availableNotice(version: "1.15.0", downloaded: false, autoDownload: true, notifiedVersion: nil), .none,
+                    "有新版提醒: 开着自动下载不提醒(下好后走放满一天那套)")
+        expectEqual(U.availableNotice(version: "1.15.0", downloaded: true, autoDownload: false, notifiedVersion: nil), .none,
+                    "有新版提醒: 已经下好在等装的不提醒")
 
         let settingsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse")
@@ -256,8 +266,26 @@ func runUpdateChannelTests() {
         }
         let sparkle = read("Settings/SparkleUpdaterManager.swift")
         let driverBody = sourceBody("private func handleDriver(", in: sparkle)
-        expectEqual(sourceHas(driverBody, "if downloaded { hold(InstallHandle(version: next.version, kind: .reply) { reply(.install) }) } else { reply(.dismiss) }"),
-                    true, "自己装(契约): 周期检查交来已下好的更新不 dismiss,答复攥着当把手;只有还没下的才 dismiss")
+        expectEqual(sourceHas(driverBody, "if downloaded { hold(InstallHandle(version: next.version, kind: .reply) { reply(.install) }) } else { noticeAvailable(version: next.version) reply(.dismiss) }"),
+                    true, "自己装(契约): 周期检查交来已下好的更新不 dismiss,答复攥着当把手;只有还没下的才 dismiss,dismiss 前先看要不要提醒")
+        let checkCase = driverBody.components(separatedBy: "case .check:").dropFirst().first?
+            .components(separatedBy: "case .none:").first ?? ""
+        let installCase = driverBody.components(separatedBy: "case .install:").dropFirst().first?
+            .components(separatedBy: "case .check:").first ?? ""
+        expectEqual(sourceHas(checkCase, "markAvailableSeen(next.version)") && sourceHas(installCase, "markAvailableSeen(next.version)")
+                    && !sourceHas(checkCase, "noticeAvailable(") && !sourceHas(installCase, "noticeAvailable(")
+                    && sourceHas(sourceBody("private func markAvailableSeen(", in: sparkle),
+                                 "UserDefaults.standard.set(version, forKey: UpdateKeys.availableNotifiedVersion)"),
+                    true, "有新版提醒(契约): 用户在「软件更新」页上自己查到的不提醒,记成告诉过了")
+        let notice = sourceBody("private func noticeAvailable(", in: sparkle)
+        expectEqual(sourceHas(notice, "autoDownload: automaticallyDownloadsUpdates, notifiedVersion: availableNotifiedVersion)")
+                    && sourceHas(notice, "guard notice == .dotAndNotify else { return }")
+                    && sourceHas(notice, "UserDefaults.standard.set(version, forKey: UpdateKeys.availableNotifiedVersion) Task { await SoftwareUpdateReminder.deliver(version: version, kind: .available)"),
+                    true, "有新版提醒(契约): 按「自动下载并安装」的现值判,先记下发过的版本再发通知(跨重启同一版不再发)")
+        expectEqual(sourceHas(sourceBody("private func refreshDot()", in: sparkle), "let dot = reminderDue || availableNoticeDue")
+                    && sourceHas(sourceBody("private func refreshBadge()", in: sparkle), "refreshDot()")
+                    && sourceHas(sourceBody("private func refreshReminder()", in: sparkle), "refreshDot()"),
+                    true, "有新版提醒(契约): 菜单栏圆点 = 下好放满一天 或 没开自动下载时查到新版;待装版本一变就重算")
         expectEqual(sourceHas(sparkle, "func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool { MainActor.assumeIsolated { installOnQuitHandler?(item, immediateInstallHandler) ?? false } }"),
                     true, "自己装(契约): 桥实现 willInstallUpdateOnQuit,答管理器的决定")
         expectEqual(sourceHas(sourceBody("private func takeOverInstall(", in: sparkle),

@@ -956,7 +956,7 @@ Xuất toàn bộ cài đặt ra một tệp, mặc định lưu vào iCloud Dri
 
 ### Tự động cập nhật
 
-Kiểm tra phiên bản mới mỗi ngày, tải về trong nền rồi tự cài đặt và mở lại khi đã dừng phát một lúc và màn hình đang khóa, trình bảo vệ màn hình đang chạy, Mac vừa thức dậy hoặc bạn không dùng máy. Trên trang “Cập nhật phần mềm”, bạn có thể đọc ghi chú và cài ngay. Sau bản cập nhật chính hoặc phụ, lần đầu mở bảng trên thanh menu sẽ thấy thông báo ở trên cùng; bấm vào để xem có gì mới.
+Kiểm tra phiên bản mới mỗi ngày, tải về trong nền rồi tự cài đặt và mở lại khi đã dừng phát một lúc và màn hình đang khóa, trình bảo vệ màn hình đang chạy, Mac vừa thức dậy hoặc bạn không dùng máy. Trên trang “Cập nhật phần mềm”, bạn có thể đọc ghi chú và cài ngay. Khi tắt tự động tải về, biểu tượng thanh menu sẽ hiện một chấm và bạn nhận được thông báo khi có phiên bản mới. Sau bản cập nhật chính hoặc phụ, lần đầu mở bảng trên thanh menu sẽ thấy thông báo ở trên cùng; bấm vào để xem có gì mới.
 
 - Bật theo mặc định
 - Cài đặt: Cập nhật phần mềm › Cài đặt cập nhật › Tự động kiểm tra

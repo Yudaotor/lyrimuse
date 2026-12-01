@@ -956,7 +956,7 @@ Esporta tutte le impostazioni in un unico file, salvato su iCloud Drive per impo
 
 ### Aggiornamenti automatici
 
-Cerca nuove versioni ogni giorno, le scarica in background e le installa riavviando l’app quando la riproduzione è ferma da un po’ e lo schermo è bloccato, il salvaschermo è attivo, il Mac si è appena riattivato o non lo stai usando. Dalla pagina “Aggiornamento software” puoi leggere le note e installare subito. Dopo un aggiornamento principale o secondario, il pannello della barra dei menu mostra un avviso alla prima apertura; fai clic per vedere le novità.
+Cerca nuove versioni ogni giorno, le scarica in background e le installa riavviando l’app quando la riproduzione è ferma da un po’ e lo schermo è bloccato, il salvaschermo è attivo, il Mac si è appena riattivato o non lo stai usando. Dalla pagina “Aggiornamento software” puoi leggere le note e installare subito. Con il download automatico disattivato, un punto sull’icona nella barra dei menu e una notifica ti avvisano quando esce una nuova versione. Dopo un aggiornamento principale o secondario, il pannello della barra dei menu mostra un avviso alla prima apertura; fai clic per vedere le novità.
 
 - Attiva di default
 - Impostazioni: Aggiornamento software › Impostazioni aggiornamenti › Verifica automaticamente

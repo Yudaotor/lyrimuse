@@ -154,26 +154,31 @@ final class UpdateAutoInstallMonitor {
     }
 }
 
-/// 下好放了 `UpdateAutoInstall.reminderDelay` 还没装时的那条系统通知,每一版最多一条。点正文打开「软件更新」页
+/// 更新提醒的系统通知,两种共用一个标识(后一条顶掉前一条,装好、已是最新时一起撤):下好放了
+/// `UpdateAutoInstall.reminderDelay` 还没装;没开自动下载时周期检查查到了新版本。每一版每种最多一条。点正文打开「软件更新」页
 /// (`UnknownPlayerNotifier` 的 delegate 按 categoryID 分流)。
 @MainActor
 enum SoftwareUpdateReminder {
     static let categoryID = "software-update-ready"
     private static let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "notify")
 
-    static func deliver(version: String) async {
+    enum Kind: String {
+        case ready, available
+    }
+
+    static func deliver(version: String, kind: Kind) async {
         guard await UnknownPlayerNotifier.shared.ensureAuthorized() else { return }
         let content = UNMutableNotificationContent()
-        content.title = String(format: L10n.t("新版本 %@ 已下载好"), version)
+        content.title = String(format: kind == .ready ? L10n.t("新版本 %@ 已下载好") : L10n.t("有新版本 %@"), version)
         content.body = L10n.t("点按此处更新")
         content.categoryIdentifier = categoryID
         content.threadIdentifier = categoryID
         let request = UNNotificationRequest(identifier: categoryID, content: content, trigger: nil)
         do {
             try await UNUserNotificationCenter.current().add(request)
-            logger.notice("announced update ready version=\(version, privacy: .public)")
+            logger.notice("announced update \(kind.rawValue, privacy: .public) version=\(version, privacy: .public)")
         } catch {
-            logger.error("update ready announce failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("update \(kind.rawValue, privacy: .public) announce failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

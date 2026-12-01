@@ -956,7 +956,7 @@ Exportez tous vos réglages dans un seul fichier, enregistré par défaut sur iC
 
 ### Mises à jour automatiques
 
-Recherche les nouvelles versions chaque jour, les télécharge en arrière-plan, puis les installe et redémarre une fois la lecture arrêtée depuis un moment et l’écran verrouillé, l’économiseur d’écran actif, le Mac tout juste sorti de veille ou inutilisé. Depuis la page Mise à jour du logiciel, lisez les notes et installez tout de suite. Après une mise à jour majeure ou mineure, le panneau de la barre des menus affiche un avis à sa première ouverture ; cliquez dessus pour voir les nouveautés.
+Recherche les nouvelles versions chaque jour, les télécharge en arrière-plan, puis les installe et redémarre une fois la lecture arrêtée depuis un moment et l’écran verrouillé, l’économiseur d’écran actif, le Mac tout juste sorti de veille ou inutilisé. Depuis la page Mise à jour du logiciel, lisez les notes et installez tout de suite. Si le téléchargement automatique est désactivé, une pastille sur l’icône de la barre des menus et une notification vous signalent chaque nouvelle version. Après une mise à jour majeure ou mineure, le panneau de la barre des menus affiche un avis à sa première ouverture ; cliquez dessus pour voir les nouveautés.
 
 - Activée par défaut
 - Réglages : Mise à jour du logiciel › Réglages de mise à jour › Vérifier automatiquement

@@ -341,7 +341,7 @@ extension UnknownPlayerNotifier: UNUserNotificationCenterDelegate {
             }
             return
         }
-        // 更新下好放满一天还没装:点正文打开设置的「软件更新」页(「立即重启」在那张状态卡上)。
+        // 更新下好放满一天还没装、没开自动下载时查到新版本:点正文打开设置的「软件更新」页(「立即更新 / 立即重启」在那张状态卡上)。
         if response.notification.request.content.categoryIdentifier == SoftwareUpdateReminder.categoryID {
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
                 await MainActor.run {

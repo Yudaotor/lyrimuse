@@ -956,7 +956,7 @@ Tüm ayarlarınızı tek bir dosyaya dışa aktarın; dosya saptanmış olarak i
 
 ### Otomatik güncellemeler
 
-Yeni sürümleri her gün denetler, arka planda indirir ve çalma bir süredir durmuşken ekran kilitliyse, ekran koruyucu çalışıyorsa, Mac uykudan yeni uyandıysa ya da onu kullanmıyorsanız kendiliğinden yükleyip yeniden başlatır. Yazılım Güncelleme sayfasında notları okuyup hemen yükleyebilirsiniz. Ana veya ara sürüm güncellemesinden sonra menü çubuğu paneli ilk açılışta üstte bir bildirim gösterir; yenilikleri görmek için tıklayın.
+Yeni sürümleri her gün denetler, arka planda indirir ve çalma bir süredir durmuşken ekran kilitliyse, ekran koruyucu çalışıyorsa, Mac uykudan yeni uyandıysa ya da onu kullanmıyorsanız kendiliğinden yükleyip yeniden başlatır. Yazılım Güncelleme sayfasında notları okuyup hemen yükleyebilirsiniz. Otomatik indirme kapalıyken yeni bir sürüm çıktığında menü çubuğu simgesinde bir nokta belirir ve bir bildirim gönderilir. Ana veya ara sürüm güncellemesinden sonra menü çubuğu paneli ilk açılışta üstte bir bildirim gösterir; yenilikleri görmek için tıklayın.
 
 - Saptanmış olarak açık
 - Ayarlar: Yazılım Güncelleme › Güncelleme Ayarları › Otomatik Olarak Denetle

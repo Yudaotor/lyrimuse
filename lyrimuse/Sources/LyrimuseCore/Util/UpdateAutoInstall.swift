@@ -1,7 +1,7 @@
 import Foundation
 
-/// 已下好的更新什么时候自己装好重启、什么时候提醒。App 侧(`SparkleUpdaterManager` / `UpdateAutoInstallMonitor`)
-/// 只收集现状、照这里的判决办。阈值与出处见 15 章决策 137。
+/// 已下好的更新什么时候自己装好重启、什么时候提醒;周期检查查到还没下的新版本怎么提醒。App 侧(`SparkleUpdaterManager` /
+/// `UpdateAutoInstallMonitor`)只收集现状、照这里的判决办。阈值与出处见 15 章决策 137,没下的那种见 15 章决策 139。
 ///
 /// 自己装的条件:「自动下载并安装」开着;没在放歌、而且停了满 `quietAfterPlayback`;没有挡着重启的窗口、没有没存的修改;
 /// 再加锁屏、屏保、刚唤醒(`wakeWindow` 以内)、闲置满 `userIdleThreshold` 四种时机之一。
@@ -135,5 +135,23 @@ public enum UpdateAutoInstall {
     /// 该不该发那条通知:到了提醒的时候,而且这一版还没发过。
     public static func shouldNotify(version: String, pendingSince: Date?, notifiedVersion: String?, now: Date) -> Bool {
         reminderDue(pendingSince: pendingSince, now: now) && notifiedVersion != version
+    }
+
+    /// 周期检查查到一版新版本时怎么提醒。
+    public enum AvailableNotice: String, Sendable, CaseIterable {
+        /// 不提醒:已经下好的走上面那套;「自动下载并安装」开着的由 Sparkle 自己下,下好后同样走上面那套。
+        case none
+        /// 菜单栏图标加圆点;这一版告诉过用户了,不再发通知。
+        case dot
+        /// 圆点加一条通知。
+        case dotAndNotify
+    }
+
+    /// 周期检查(没人在「软件更新」页上等)查到的一版:「自动下载并安装」关着、还没下好时提醒,同一版只发一条通知。
+    /// `notifiedVersion` 是已经告诉过用户的那版:发过通知,或者用户自己在「软件更新」页上查到过。
+    public static func availableNotice(version: String, downloaded: Bool, autoDownload: Bool,
+                                       notifiedVersion: String?) -> AvailableNotice {
+        guard !downloaded, !autoDownload else { return .none }
+        return notifiedVersion == version ? .dot : .dotAndNotify
     }
 }

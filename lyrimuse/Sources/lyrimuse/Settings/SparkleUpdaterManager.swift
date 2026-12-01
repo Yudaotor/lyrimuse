@@ -19,7 +19,8 @@ private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "update
 // SUFeedURL 仍决定要不要做周期性后台检查、读哪份 appcast。
 //
 // 页面那半边的状态机(`flow` / `pendingItem` / 攥着的 reply 闭包)见下面「软件更新页」一节;要点是**谁在等**:
-//   - 周期检查(没人在页面上等)发现还没下的更新 → 记下来给侧栏 / 页面显示,立刻 dismiss 让 Sparkle 收工;
+//   - 周期检查(没人在页面上等)发现还没下的更新 → 记下来给侧栏 / 页面显示,立刻 dismiss 让 Sparkle 收工;「自动下载并安装」
+//     关着时另在菜单栏图标加圆点、每一版发一条通知(见 15 章决策 139);
 //     发现已经下好的 → 不 dismiss,答复攥着当「现在就装」的把手(见下面「自己挑时机装」);
 //   - 页面上点「检查更新」→ 找到后攥着 reply,「立即更新」才答 install,窗口关掉答 dismiss;
 //   - 页面上点「立即更新 / 立即重启」而手里没有 reply(周期检查早就 dismiss 过)→ 再发一次检查,找到时自动答 install。
@@ -139,6 +140,13 @@ final class SparkleUpdaterManager: ObservableObject {
     @Published private(set) var reminderDue = false
     /// 通知中心里还留着的那条提醒(`debug/state` 回读用)。
     private var deliveredReminders: [String] = []
+    /// 周期检查查到、「自动下载并安装」关着、还没下的那一版:菜单栏圆点跟着它。
+    private var availableNoticeVersion: String?
+    /// 菜单栏圆点因为「有新版本、没开自动下载」亮着:`pendingItem` 换了版本、下好或清掉就不算。
+    var availableNoticeDue: Bool {
+        guard let item = pendingItem, !item.downloaded else { return false }
+        return item.version == availableNoticeVersion
+    }
 
     /// 机器状态,`settings:` 前缀不随配置导出。遥测读 `telemetryStatus`。
     enum UpdateKeys {
@@ -156,6 +164,8 @@ final class SparkleUpdaterManager: ObservableObject {
         static let lastCheckResult = "settings:updateLastCheckResult"
         /// 结果是 `available` 时查到的那版;装上之后、再查之前,遥测据此不再报「有新版」。
         static let lastCheckAvailableVersion = "settings:updateLastCheckAvailableVersion"
+        /// 「自动下载并安装」关着时已经告诉过用户的新版本(发过通知,或在「软件更新」页上自己查到过)。
+        static let availableNotifiedVersion = "settings:updateAvailableNotifiedVersion"
     }
 
     /// 已下好、还没装的那一版从什么时候起待装;没有待装的为 nil。
@@ -165,6 +175,8 @@ final class SparkleUpdaterManager: ObservableObject {
     }
     /// 已经发过提醒通知的那一版。
     var reminderNotifiedVersion: String? { UserDefaults.standard.string(forKey: UpdateKeys.reminderNotifiedVersion) }
+    /// 没开自动下载时已经告诉过用户的那一版新版本。
+    var availableNotifiedVersion: String? { UserDefaults.standard.string(forKey: UpdateKeys.availableNotifiedVersion) }
     /// 最近一次用把手装的版本、原因(`UpdateAutoInstall.Trigger` 的原始值)、时刻;重启后照样读得到。
     var lastInstall: (version: String, trigger: String, at: Date)? {
         let d = UserDefaults.standard
@@ -231,6 +243,35 @@ final class SparkleUpdaterManager: ObservableObject {
     private func refreshBadge() {
         let visible = shownItem != nil
         if SoftwareUpdateBadge.shared.isVisible != visible { SoftwareUpdateBadge.shared.isVisible = visible }
+        refreshDot()
+    }
+
+    /// 菜单栏图标的圆点:下好放满一天还没装,或者周期检查查到了新版本、「自动下载并安装」关着。
+    private func refreshDot() {
+        let dot = reminderDue || availableNoticeDue
+        if SoftwareUpdateBadge.shared.reminderDue != dot { SoftwareUpdateBadge.shared.reminderDue = dot }
+    }
+
+    /// 周期检查查到还没下的新版本:判决在 Core `UpdateAutoInstall.availableNotice`,通知跟「下好放满一天」那条共用一个标识。
+    private func noticeAvailable(version: String) {
+        let notice = UpdateAutoInstall.availableNotice(version: version, downloaded: false,
+                                                       autoDownload: automaticallyDownloadsUpdates,
+                                                       notifiedVersion: availableNotifiedVersion)
+        guard notice != .none else { return }
+        availableNoticeVersion = version
+        refreshDot()
+        guard notice == .dotAndNotify else { return }
+        logger.notice("update \(version, privacy: .public) available, auto download off: notifying")
+        UserDefaults.standard.set(version, forKey: UpdateKeys.availableNotifiedVersion)
+        Task {
+            await SoftwareUpdateReminder.deliver(version: version, kind: .available)
+            deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
+        }
+    }
+
+    /// 用户自己在「软件更新」页上查到的版本算告诉过了:之后周期检查再查到同一版只加圆点、不发通知。
+    private func markAvailableSeen(_ version: String) {
+        UserDefaults.standard.set(version, forKey: UpdateKeys.availableNotifiedVersion)
     }
 
     /// 页面上最近一次动作的意图,决定 Sparkle 回「找到了」时怎么答(见文件头注)。
@@ -393,13 +434,13 @@ final class SparkleUpdaterManager: ObservableObject {
         let since = pendingSince
         let due = UpdateAutoInstall.reminderDue(pendingSince: since, now: now)
         if reminderDue != due { reminderDue = due }
-        if SoftwareUpdateBadge.shared.reminderDue != due { SoftwareUpdateBadge.shared.reminderDue = due }
+        refreshDot()
         guard let version = pendingItem?.version,
               UpdateAutoInstall.shouldNotify(version: version, pendingSince: since,
                                              notifiedVersion: reminderNotifiedVersion, now: now) else { return }
         UserDefaults.standard.set(version, forKey: UpdateKeys.reminderNotifiedVersion)
         Task {
-            await SoftwareUpdateReminder.deliver(version: version)
+            await SoftwareUpdateReminder.deliver(version: version, kind: .ready)
             deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
         }
     }
@@ -474,6 +515,8 @@ final class SparkleUpdaterManager: ObservableObject {
                 "pendingSince": pendingSince.map { ISO8601DateFormatter().string(from: $0) } ?? NSNull(),
                 "reminderDue": reminderDue,
                 "reminderNotifiedVersion": reminderNotifiedVersion ?? NSNull(),
+                "availableNoticeDue": availableNoticeDue,
+                "availableNotifiedVersion": availableNotifiedVersion ?? NSNull(),
                 "deliveredReminders": deliveredReminders,
                 "lastInstall": last.map { ["version": $0.version, "trigger": $0.trigger,
                                            "at": ISO8601DateFormatter().string(from: $0.at)] } ?? NSNull(),
@@ -598,21 +641,25 @@ final class SparkleUpdaterManager: ObservableObject {
             switch pageIntent {
             case .install:
                 pageIntent = .none
+                markAvailableSeen(next.version)
                 flow = downloaded ? .readyToInstall : .downloading(received: 0, expected: nil)
                 installFromPage(reply, installsNow: state.stage == .installing)
             case .check:
                 pageIntent = .none
+                markAvailableSeen(next.version)
                 flow = .idle
                 // 攥着不答:页面上「立即更新」才答 install,窗口关掉答 dismiss。
                 foundReply = reply
                 foundInstallsNow = state.stage == .installing
             case .none:
                 // 周期检查,没人在页面上等:记下来给侧栏 / 页面显示。已经下好的不 dismiss,答复攥着当「现在就装」的
-                // 把手,时机到了或点「立即重启」时答 install(见 15 章决策 137);还没下的立刻 dismiss 让 Sparkle 结束这一轮。
+                // 把手,时机到了或点「立即重启」时答 install(见 15 章决策 137);还没下的提醒一下(没开自动下载时),
+                // 再立刻 dismiss 让 Sparkle 结束这一轮。
                 flow = .idle
                 if downloaded {
                     hold(InstallHandle(version: next.version, kind: .reply) { reply(.install) })
                 } else {
+                    noticeAvailable(version: next.version)
                     reply(.dismiss)
                 }
             }
@@ -1117,6 +1164,6 @@ extension SparkleUpdaterManager {
 final class SoftwareUpdateBadge: ObservableObject {
     static let shared = SoftwareUpdateBadge()
     @Published fileprivate(set) var isVisible = false
-    /// 下好放满一天还没装:菜单栏图标带圆点。同样只在变了时由管理器写。
+    /// 菜单栏图标带圆点:下好放满一天还没装,或者没开自动下载时周期检查查到了新版本。同样只在变了时由管理器写。
     @Published fileprivate(set) var reminderDue = false
 }

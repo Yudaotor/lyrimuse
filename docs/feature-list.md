@@ -956,7 +956,7 @@ Export all your settings to one file, saved to iCloud Drive by default or to a f
 
 ### Automatic updates
 
-Checks for new versions daily, downloads them in the background, and installs and relaunches once playback has been stopped for a while and the screen is locked, the screen saver is running, the Mac has just woken or you're away. Read the notes and install right away from the Software Update page. After a major or minor update, the menu bar panel shows a notice the first time you open it; click it to see what's new.
+Checks for new versions daily, downloads them in the background, and installs and relaunches once playback has been stopped for a while and the screen is locked, the screen saver is running, the Mac has just woken or you're away. Read the notes and install right away from the Software Update page. With automatic download turned off, a dot on the menu bar icon and a notification let you know when a new version is out. After a major or minor update, the menu bar panel shows a notice the first time you open it; click it to see what's new.
 
 - On by default
 - Settings: Software Update › Update Settings › Check Automatically

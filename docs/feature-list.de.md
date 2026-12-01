@@ -956,7 +956,7 @@ Exportiere alle Einstellungen in eine Datei, standardmäßig in iCloud Drive ode
 
 ### Automatische Updates
 
-Sucht täglich nach neuen Versionen, lädt sie im Hintergrund und installiert sie samt Neustart, sobald die Wiedergabe eine Weile gestoppt ist und der Bildschirm gesperrt ist, der Bildschirmschoner läuft, der Mac gerade aufgewacht ist oder du ihn nicht benutzt. Auf der Seite „Softwareupdate“ kannst du die Hinweise lesen und sofort installieren. Nach einem Haupt- oder Nebenversions-Update zeigt das Menüleisten-Panel beim ersten Öffnen oben einen Hinweis; klicke darauf, um die Neuerungen zu sehen.
+Sucht täglich nach neuen Versionen, lädt sie im Hintergrund und installiert sie samt Neustart, sobald die Wiedergabe eine Weile gestoppt ist und der Bildschirm gesperrt ist, der Bildschirmschoner läuft, der Mac gerade aufgewacht ist oder du ihn nicht benutzt. Auf der Seite „Softwareupdate“ kannst du die Hinweise lesen und sofort installieren. Ist das automatische Laden aus, weisen ein Punkt am Menüleistensymbol und eine Mitteilung auf eine neue Version hin. Nach einem Haupt- oder Nebenversions-Update zeigt das Menüleisten-Panel beim ersten Öffnen oben einen Hinweis; klicke darauf, um die Neuerungen zu sehen.
 
 - Standardmäßig ein
 - Einstellungen: Softwareupdate › Update-Einstellungen › Automatisch prüfen

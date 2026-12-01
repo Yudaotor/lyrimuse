@@ -956,7 +956,7 @@ Exporta todos los ajustes a un solo archivo, guardado por defecto en iCloud Driv
 
 ### Actualizaciones automáticas
 
-Busca versiones nuevas a diario, las descarga en segundo plano y las instala y reinicia cuando la reproducción lleva un rato detenida y la pantalla está bloqueada, el salvapantallas está activo, el Mac acaba de reactivarse o no lo estás usando. En la página «Actualización de software» puedes leer las notas e instalar al momento. Tras una actualización mayor o menor, el panel de la barra de menús muestra un aviso la primera vez que lo abres; haz clic para ver las novedades.
+Busca versiones nuevas a diario, las descarga en segundo plano y las instala y reinicia cuando la reproducción lleva un rato detenida y la pantalla está bloqueada, el salvapantallas está activo, el Mac acaba de reactivarse o no lo estás usando. En la página «Actualización de software» puedes leer las notas e instalar al momento. Con la descarga automática desactivada, un punto en el icono de la barra de menús y una notificación te avisan cuando hay una versión nueva. Tras una actualización mayor o menor, el panel de la barra de menús muestra un aviso la primera vez que lo abres; haz clic para ver las novedades.
 
 - Activada por omisión
 - Ajustes: Actualización de software › Ajustes de actualización › Comprobar automáticamente
