@@ -223,6 +223,13 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     /// 同上。
     func toggleMenuBarPanel(from button: NSView?) {}
 
+    var quickEditing: Bool { false }
+    var quickAddPanelOpen: Bool { false }
+    func quickEditRemove(_ cell: NotchQuickEdit.Cell) {}
+    func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell) {}
+    func toggleQuickAddPanel() {}
+    func setQuickEditDragging(_ dragging: Bool) {}
+
     /// 编辑台自己算出来的命中结果,这才是预览里真正生效的那条路。
     func setExpandedFromPreview(_ expanded: Bool) {
         guard expanded != pointerExpanded else { return }

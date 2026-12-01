@@ -192,6 +192,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var expandedShowsQuickActions: Bool = AppSettings.shared.notchExpandedShowsQuickActions
     /// 快捷操作的格子(`AppSettings.notchQuickSlots`)。用了几行(`usedRowCount`)参与头部高度,行数变了要重算几何。
     @Published private(set) var quickSlots: NotchQuickSlots = AppSettings.shared.notchQuickSlots
+    /// 快捷操作那排正在就地编辑(长按 / 右键进入)。编辑时卡片撑着展开、头部画两行格子,见 `enterQuickEdit`。
+    @Published private(set) var quickEditing = false
+    /// 编辑时「+」点开的列表开着没有(「+」点亮)。
+    @Published private(set) var quickAddPanelOpen = false
     /// 桌面悬浮歌词开着没有:快捷操作里那颗「悬浮歌词」键的点亮状态。
     @Published private(set) var classicOverlayOn: Bool = AppSettings.shared.classicOverlayEnabled
     /// 菜单栏歌词开着没有、悬浮歌词锁着没有:快捷操作那两颗键的点亮状态。
@@ -435,6 +439,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             locate: { [weak self] point in self?.passThroughHit(at: point) },
             onExit: { [weak self] region in if region == .card { self?.setExpandedFromWindow(true) } })
         panel.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
+        panel.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
 
         // 窗口还没 orderFront 时 occlusionState 也是「不可见」,所以初值保持 true;上屏后系统会补一次通知。
         // 主实例和镜像副本都要挂:每扇窗各管各的树。
@@ -855,6 +860,15 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .removeDuplicates()
             .sink { [weak self] wants in self?.setLastfmLoveDemand(wants) }
         .store(in: &subscriptions)
+        // 头部那排没了(灵动岛关了 / 看不见了、没有曲目、关了「快捷操作」)就退出就地编辑。
+        $isVisible
+            .combineLatest($isSurfaceVisible, $hasTrack, $expandedShowsQuickActions)
+            .map { NotchQuickEdit.allowed(visible: $0, surfaceVisible: $1, hasTrack: $2, showsQuickActions: $3) }
+            .removeDuplicates()
+            .sink { [weak self] allowed in
+                if !allowed { self?.exitQuickEdit(.unavailable) }
+            }
+        .store(in: &subscriptions)
 
         // 两个自动隐藏开关、一对宽度:每个实例(主实例与镜像副本)自己订阅,设置的写入口只写 AppSettings、不碰控制器。
         // 值取 sink 参数(willSet 时机回读 AppSettings 是旧值);开窗那一刻的同步在 setVisible / syncStateFromSettings。
@@ -995,6 +1009,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         replacement.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite
         if oldPanel.ignoresMouseEvents { replacement.ignoresMouseEvents = true }
         replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
+        replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
 
         NotchEditorialPanel.shared.close(ifOwner: oldPanel)
         oldPanel.contentView = nil
@@ -1120,6 +1135,184 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         MenuBarStatusItem.shared.repositionPanel()
     }
 
+    // MARK: 快捷操作就地编辑(05 章决策 197)
+
+    /// 按着快捷操作那排、等长按到点的那一下:按下的位置(窗口坐标)和到点要做的事。
+    private var quickHoldOrigin: NSPoint?
+    private var quickHoldWork: DispatchWorkItem?
+    /// 退出编辑吞掉的那一下按下,它的松手也吞掉。
+    private var swallowsQuickMouseUp = false
+    /// 指针在「+」列表上;正拖着一格。两样都算没离开卡片。
+    private var quickAddHovered = false
+    private var quickEditDragging = false
+    /// 指针离开卡片后的退出倒数。
+    private var quickEditLeaveWork: DispatchWorkItem?
+
+    /// 灵动岛窗口收到的鼠标键事件(`NotchLyricsWindow.onPointerButton`)。返回 true 的那一下吞掉。没在编辑时只认那排上的
+    /// 右键(或 ⌃ 左键)和长按;在编辑时右键哪里都退出、左键按在那排以外退出。那排上的左键照常往下发,× / 「+」 / 拖动由视图接。
+    private func handlePointerButton(_ event: NSEvent) -> Bool {
+        guard let panel = event.window as? NotchLyricsWindow else { return false }
+        let point = event.locationInWindow
+        switch event.type {
+        case .leftMouseDown, .rightMouseDown:
+            cancelQuickHold()
+            let secondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
+            let canEnter = isExpanded && quickEditAllowed
+            switch NotchQuickEdit.pointerDown(secondary ? .secondary : .primary, inRow: panel.quickRowContains(point),
+                                              editing: quickEditing, canEnter: canEnter) {
+            case .pass:
+                return false
+            case .armHold:
+                armQuickHold(at: point)
+                return false
+            case .enter:
+                enterQuickEdit(.rightClick)
+                if event.type == .leftMouseDown { swallowsQuickMouseUp = true }
+                return true
+            case .exit:
+                exitQuickEdit(secondary ? .rightClick : .blankClick)
+                if event.type == .leftMouseDown { swallowsQuickMouseUp = true }
+                return true
+            }
+        case .leftMouseDragged:
+            if let origin = quickHoldOrigin, !NotchQuickEdit.holdStillCounts(from: origin, to: point) { cancelQuickHold() }
+            return false
+        case .leftMouseUp:
+            cancelQuickHold()
+            guard swallowsQuickMouseUp else { return false }
+            swallowsQuickMouseUp = false
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func armQuickHold(at point: NSPoint) {
+        quickHoldOrigin = point
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.quickHoldOrigin != nil else { return }
+            self.quickHoldOrigin = nil
+            self.quickHoldWork = nil
+            self.enterQuickEdit(.longPress)
+        }
+        quickHoldWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NotchQuickEdit.holdSeconds, execute: work)
+    }
+
+    private func cancelQuickHold() {
+        quickHoldWork?.cancel()
+        quickHoldWork = nil
+        quickHoldOrigin = nil
+    }
+
+    private var quickEditAllowed: Bool {
+        NotchQuickEdit.allowed(visible: isVisible, surfaceVisible: isSurfaceVisible, hasTrack: hasTrack,
+                               showsQuickActions: expandedShowsQuickActions)
+    }
+
+    /// 进入就地编辑:长按、右键(窗口那层)和 `debug/notch-quick-edit?enter=1` 都走这里。卡片撑着展开、头部画两行格子。
+    func enterQuickEdit(_ source: NotchQuickEdit.Source) {
+        guard !quickEditing, quickEditAllowed else { return }
+        quickEditing = true
+        Self.hoverLog.notice("quick edit enter source=\(source.rawValue, privacy: .public)")
+        recomputeGeometry(animate: false)
+        refreshExpanded()
+        syncQuickEditLeave()
+    }
+
+    /// 退出就地编辑:点卡片别处、再右键、指针离开一会儿、头部那排没了、`debug/notch-quick-edit?exit=1`。
+    func exitQuickEdit(_ reason: NotchQuickEdit.ExitReason) {
+        guard quickEditing else { return }
+        quickEditing = false
+        quickEditDragging = false
+        quickEditLeaveWork?.cancel()
+        quickEditLeaveWork = nil
+        NotchQuickAddPanel.shared.close(ifOwner: window)
+        Self.hoverLog.notice("quick edit exit reason=\(reason.rawValue, privacy: .public)")
+        recomputeGeometry(animate: false)
+        refreshExpanded()
+    }
+
+    /// 点 × / `remove=`:这一格变空格。只认看得见的格子。
+    func quickEditRemove(_ cell: NotchQuickEdit.Cell) {
+        guard quickEditing else { return }
+        AppSettings.shared.notchQuickSlots = AppSettings.shared.notchQuickSlots.editClearing(
+            row: cell.row, slot: cell.slot, visibleSlots: expandedQuickVisibleSlots)
+    }
+
+    /// 拖动松手 / `move=&to=`:两格对调。两头都得是看得见的格子。
+    func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell) {
+        guard quickEditing else { return }
+        AppSettings.shared.notchQuickSlots = AppSettings.shared.notchQuickSlots.editMoving(
+            fromRow: from.row, fromSlot: from.slot, toRow: to.row, toSlot: to.slot, visibleSlots: expandedQuickVisibleSlots)
+    }
+
+    /// 「+」列表里点一颗 / `add=`:放进那一格,没给格子放进第一个空格;放完关列表。
+    func quickEditAdd(_ action: NotchQuickAction, at cell: NotchQuickEdit.Cell?) {
+        guard quickEditing else { return }
+        AppSettings.shared.notchQuickSlots = AppSettings.shared.notchQuickSlots.editAdding(
+            action, row: cell?.row, slot: cell?.slot, visibleSlots: expandedQuickVisibleSlots)
+        NotchQuickAddPanel.shared.close(ifOwner: window)
+    }
+
+    /// 点「+」:开着就关,关着就开。
+    func toggleQuickAddPanel() {
+        setQuickAddPanel(open: !quickAddPanelOpen)
+    }
+
+    /// 开 / 关「+」列表(`toggleQuickAddPanel`、`debug/notch-quick-edit?add-panel=`)。看得见的格子都满时不开。
+    func setQuickAddPanel(open: Bool) {
+        guard open else {
+            NotchQuickAddPanel.shared.close(ifOwner: window)
+            return
+        }
+        let visibleSlots = expandedQuickVisibleSlots
+        guard quickEditing, let window, let card = cardScreenFrame,
+              AppSettings.shared.notchQuickSlots.firstEmpty(visibleSlots: visibleSlots) != nil else { return }
+        let anchorMidX = (window as? NotchLyricsWindow)?.quickAddScreenRect?.midX ?? card.minX + 40
+        NotchQuickAddPanel.shared.show(
+            owner: window, anchorMidX: anchorMidX, cardBottom: card.minY, visibleSlots: visibleSlots,
+            onPick: { [weak self] action in self?.quickEditAdd(action, at: nil) },
+            onHover: { [weak self] hovered in self?.setQuickAddHovered(hovered) },
+            onClose: { [weak self] in
+                self?.quickAddPanelOpen = false
+                self?.setQuickAddHovered(false)
+            })
+        quickAddPanelOpen = true
+    }
+
+    private func setQuickAddHovered(_ hovered: Bool) {
+        guard hovered != quickAddHovered else { return }
+        quickAddHovered = hovered
+        syncCardCursor()
+        syncQuickEditLeave()
+    }
+
+    /// 视图那边拖动开始 / 结束。
+    func setQuickEditDragging(_ dragging: Bool) {
+        guard dragging != quickEditDragging else { return }
+        quickEditDragging = dragging
+        syncQuickEditLeave()
+    }
+
+    /// 编辑中指针离开卡片(和「+」列表)、没在拖:`leaveExitSeconds` 后退出;回来了就撤掉。
+    private func syncQuickEditLeave() {
+        guard NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardHovered,
+                                                  addPanelHovered: quickAddHovered, dragging: quickEditDragging) else {
+            quickEditLeaveWork?.cancel()
+            quickEditLeaveWork = nil
+            return
+        }
+        guard quickEditLeaveWork == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.quickEditLeaveWork = nil
+            self.exitQuickEdit(.pointerLeft)
+        }
+        quickEditLeaveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NotchQuickEdit.leaveExitSeconds, execute: work)
+    }
+
     /// 卡片此刻在屏幕上的矩形:卡片从窗口顶边垂下来,窗口以刘海为中心,卡片再偏 `cardOffset`(两耳等宽时 0)。
     private var cardScreenFrame: NSRect? {
         guard let window else { return nil }
@@ -1213,7 +1406,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
 
     /// 卡片自己、简介浮框,任一被指针停着就算悬停。两路都走同一套进入 / 收起延迟。
     private var cardHovered = false {
-        didSet { if !cardHovered { hoverSuppressedUntilLeave = false } }
+        didSet {
+            if !cardHovered { hoverSuppressedUntilLeave = false }
+            syncQuickEditLeave()
+        }
     }
     /// 过刘海展开后判成横扫路过(`collapseAfterSweep`):指针离开卡片之前,停在卡片上也不展开。
     private var hoverSuppressedUntilLeave = false
@@ -1363,6 +1559,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "leftEarWidth": cardLayout.steadySpan.left, "rightEarWidth": cardLayout.steadySpan.right,
                 "leftEarSlotWidth": steadyEarSlotWidth(.left), "rightEarSlotWidth": steadyEarSlotWidth(.right),
                 "expandedCardWidth": expandedCardWidth, "menuBarPanelHold": menuBarPanelHold,
+                "quickEditing": quickEditing, "quickAddPanelOpen": quickAddPanelOpen,
+                "quickAddPanelFrame": NotchQuickAddPanel.shared.frame(ifOwner: window).map {
+                    [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
+                "quickSlots": AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") },
+                "quickVisibleSlots": expandedQuickVisibleSlots,
                 "cardFrame": cardScreenFrame.map { [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull()]
     }
 
@@ -1372,7 +1573,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var cardCursorTimer: Timer?
 
     private func syncCardCursor() {
-        let wants = (cardHovered || editorialHovered) && (window?.isVisible ?? false)
+        let wants = (cardHovered || editorialHovered || quickAddHovered) && (window?.isVisible ?? false)
         guard wants != (cardCursorTimer != nil) else { return }
         guard wants else { releaseCardCursor(); return }
         BackgroundCursor.setEnabled(true, for: ObjectIdentifier(self))
@@ -1389,7 +1590,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private func reassertCardCursor() {
         let mouse = simulatedHoverPointer ?? NSEvent.mouseLocation
         let hit = (window?.isVisible ?? false) ? passThroughHit(at: mouse) : nil
-        let onPanel = NotchEditorialPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false
+        let onPanel = (NotchEditorialPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false)
+            || (NotchQuickAddPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false)
         if hit?.region == .card || onPanel {
             NSCursor.arrow.set()
             return
@@ -1451,7 +1653,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             milestoneClearPending = false
             milestone = nil
         }
-        let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold
+        // 就地编辑期间撑着:指针挪到「+」列表上、拖着键出了卡片,卡片都不收。
+        let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold || quickEditing
         let opening = next && !isExpanded
         // 回读播放模式、「喜欢」只在指针悬停展开时做:提醒、报喜撑开卡片时那几颗键被盖着,而且每块屏的副本会同时撑开。
         let hoverOpening = opening && hoverExpanded && !alertHold && !milestoneHold

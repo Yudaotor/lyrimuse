@@ -1596,6 +1596,7 @@
 "拆分「%@」？" = "Split “%@”?";
 "拆分后，该条目将作为独立歌曲：播放次数单独统计，不再同步歌词；此前同步过去的歌词将恢复为原有版本。之后可在此恢复合并" = "The entry will become a separate song: its plays are counted separately and its lyrics no longer sync. Lyrics previously synced to it are restored to its own. You can merge it back here later";
 "拆开默认正文" = "Split Default Body";
+"拖动可调换位置，点按别处完成" = "Drag to swap; click elsewhere when done";
 "拖动换位，拖右下角换尺寸" = "Drag to move, drag the bottom-right corner to resize";
 "拖动调整顺序" = "Drag to reorder";
 "拷贝" = "Copy";
@@ -2193,6 +2194,7 @@
 "标题吻合" = "Title match";
 "校验值" = "Checksum";
 "样式" = "Style";
+"格子已满" = "No empty slots";
 "格式应为 主机:端口，可带 http:// 或 socks5:// 前缀" = "Use host:port, optionally prefixed with http:// or socks5://";
 "桌面悬浮歌词" = "Desktop Floating Lyrics";
 "桌面歌词，为 Mac 全新构想" = "Desktop lyrics, reimagined for the Mac";
@@ -2492,6 +2494,7 @@
 "添加到资料库" = "Add to Library";
 "添加后与内置播放器相同：显示歌词，并计入收听记录" = "Once added, it works like a built-in player: lyrics show up and plays count toward your listening history";
 "添加失败" = "Couldn’t Add";
+"添加按钮" = "Add Button";
 "添加推送渠道" = "Add Push Channel";
 "添加播放器…" = "Add a Player…";
 "添加时间" = "Date Added";

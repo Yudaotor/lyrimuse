@@ -1,0 +1,231 @@
+import Foundation
+import CoreGraphics
+import LyrimuseCore
+
+// 灵动岛展开卡快捷操作的就地编辑(05 章决策 197):格子模型上的移除 / 添加 / 移动和边界、手势判定、指针离开后的退出、
+// 深链和真手势走同一个入口、编辑期间卡片不收起、新文案各语言齐全。
+
+func runNotchQuickEditTests() {
+    typealias S = NotchQuickSlots
+    typealias E = NotchQuickEdit
+    let all: (NotchQuickAction) -> Bool = { _ in true }
+
+    // ---- 编辑时画什么 ----
+    do {
+        let slots = S(rows: [[.close, nil, .settings, .favorite]])
+        expectEqual(slots.editCells(0, visibleSlots: 5).map(\.slot), [4, 3, 2, 1, 0], "编辑格子: 看得见的格子全画,从左往右")
+        expectEqual(slots.editCells(0, visibleSlots: 5).map(\.action), [nil, .favorite, .settings, nil, .close],
+                    "编辑格子: 左边起头的空格、中间的空格都画")
+        expectEqual(slots.editCells(1, visibleSlots: 3).map(\.action), [nil, nil, nil], "编辑格子: 第二行空着也画出空格")
+        expectEqual(slots.editCells(0, visibleSlots: 2).map(\.slot), [1, 0], "编辑格子: 看不见的灰格不画")
+        expectEqual(slots.editCells(0, visibleSlots: 99).count, S.slotsPerRow, "编辑格子: 最多画一行存的格数")
+        expectEqual(slots.editCells(2, visibleSlots: 5).count, 0, "编辑格子: 越界的行是空的")
+        expectEqual([E.shownRowCount(slots, visibleSlots: 5, editing: true), E.shownRowCount(slots, visibleSlots: 5, editing: false)],
+                    [2, 1], "编辑格子: 编辑时头部按两行留高,平时按用了几行")
+    }
+
+    // ---- 移除 ----
+    do {
+        let slots = S(rows: [[.close, .settings, .divider, .favorite]])
+        let removed = slots.editClearing(row: 0, slot: 1, visibleSlots: 6)
+        expectEqual(removed.stored[0].prefix(4).map { $0 }, ["close", "", "divider", "favorite"], "移除: 这一格变空格,后面的不往里补")
+        expectEqual(slots.editClearing(row: 0, slot: 2, visibleSlots: 6).rows[0][2], nil, "移除: 分隔线也能移除")
+        expectEqual(slots.editClearing(row: 0, slot: 4, visibleSlots: 6), slots, "移除: 空格移除不变")
+        expectEqual(slots.editClearing(row: 0, slot: 3, visibleSlots: 3), slots, "移除: 灰格(看不见)不认")
+        let last = S(rows: [[nil, nil, .close]]).editClearing(row: 0, slot: 2, visibleSlots: 6)
+        expectEqual(last.placed, [], "移除: 移掉最后一颗,格子全空")
+        expectEqual(last.usedRowCount(visibleSlots: 6), 1, "移除: 全空时平时仍按一行留高")
+        expectEqual(last.visibleRow(0, visibleSlots: 6, available: all), [], "移除: 全空时平时一格都不画")
+        expectEqual(last.editCells(0, visibleSlots: 6).count, 6, "移除: 全空时编辑里照样画出空格好往里加")
+        expectEqual(last.firstEmpty(visibleSlots: 6)?.slot, 0, "移除: 全空时「+」加进最右一格")
+    }
+
+    // ---- 添加 ----
+    do {
+        let slots = S(rows: [[.close, nil, .settings]])
+        expectEqual(slots.firstEmpty(visibleSlots: 4).map { [$0.row, $0.slot] }, [0, 1], "添加: 第一个空格先找第一行从右往左")
+        expectEqual(slots.editAdding(.lyricsWindow, row: nil, slot: nil, visibleSlots: 4).rows[0][1], .lyricsWindow,
+                    "添加: 没给格子放进第一个空格(同设置编辑区点一下)")
+        expectEqual(slots.editAdding(.lyricsWindow, row: 1, slot: 2, visibleSlots: 4).rows[1][2], .lyricsWindow, "添加: 给了格子放进那一格")
+        expectEqual(slots.editAdding(.lyricsWindow, row: 0, slot: 5, visibleSlots: 4), slots, "添加: 指到灰格不放")
+        expectEqual(slots.editAdding(.close, row: 1, slot: 0, visibleSlots: 4).rows.map { $0.prefix(1).map { $0 } }, [[nil], [.close]],
+                    "添加: 已在别处的键挪过来,原处空出")
+        let twoDividers = slots.editAdding(.divider, row: nil, slot: nil, visibleSlots: 4).editAdding(.divider, row: nil, slot: nil, visibleSlots: 4)
+        expectEqual(twoDividers.rows[0].filter { $0 == .divider }.count, 2, "添加: 分隔线可以放不止一条")
+        let full = S(rows: [[.close, .settings], [.favorite, .lastfm]])
+        expectEqual(full.firstEmpty(visibleSlots: 2).map { [$0.row, $0.slot] } ?? [], [], "加到满: 两行看得见的都满时没有空格")
+        expectEqual(full.editAdding(.lyricsWindow, row: nil, slot: nil, visibleSlots: 2), full, "加到满: 再加不变")
+        expectEqual(S(rows: [[.close, .settings]]).firstEmpty(visibleSlots: 2).map { [$0.row, $0.slot] }, [1, 0],
+                    "加到满: 第一行满了加进第二行最右一格")
+        // 「+」列表:看得见的格子里的键不列,灰格里的照样列,分隔线总在。
+        let hidden = S(rows: [[.close, nil, nil, .lyricsManager]])
+        let addable = hidden.addable(visibleSlots: 2)
+        expectEqual([addable.contains(.close), addable.contains(.lyricsManager), addable.contains(.divider), addable.contains(.settings)],
+                    [false, true, true, true], "「+」列表: 灰格里的键也列出来,看得见的不列")
+        expectEqual(addable.filter { $0 != .divider }, NotchQuickAction.paletteOrder.filter { $0 != .divider && $0 != .close },
+                    "「+」列表: 按候选栏顺序")
+        expectEqual(hidden.editAdding(.lyricsManager, row: nil, slot: nil, visibleSlots: 2).rows[0].prefix(4).map { $0 },
+                    [.close, .lyricsManager, nil, nil], "「+」列表: 选了灰格里的键,挪进看得见的空格、灰格空出")
+    }
+
+    // ---- 移动(对调) ----
+    do {
+        let slots = S(rows: [[.close, .settings, .divider, nil]])
+        expectEqual(slots.editMoving(fromRow: 0, fromSlot: 0, toRow: 0, toSlot: 1, visibleSlots: 4).rows[0].prefix(2).map { $0 },
+                    [.settings, .close], "移动: 拖到有键的格子是对调")
+        expectEqual(slots.editMoving(fromRow: 0, fromSlot: 0, toRow: 0, toSlot: 3, visibleSlots: 4).rows[0].prefix(4).map { $0 },
+                    [nil, .settings, .divider, .close], "移动: 拖到空格是挪过去、原处空出")
+        expectEqual(slots.editMoving(fromRow: 0, fromSlot: 2, toRow: 1, toSlot: 0, visibleSlots: 4).rows[1][0], .divider,
+                    "移动: 分隔线能拖,能拖到第二行")
+        expectEqual(slots.editMoving(fromRow: 0, fromSlot: 3, toRow: 0, toSlot: 0, visibleSlots: 4), slots, "移动: 空格不能拖")
+        expectEqual(slots.editMoving(fromRow: 0, fromSlot: 0, toRow: 0, toSlot: 4, visibleSlots: 4), slots, "移动: 拖到灰格不动")
+        expectEqual(S(rows: [[.close, nil, nil, nil, .settings]]).editMoving(fromRow: 0, fromSlot: 4, toRow: 0, toSlot: 1, visibleSlots: 3),
+                    S(rows: [[.close, nil, nil, nil, .settings]]), "移动: 从灰格拖出来也不认")
+        expectEqual(slots.editMoving(fromRow: 0, fromSlot: 0, toRow: 2, toSlot: 0, visibleSlots: 4), slots, "移动: 越界的行不动")
+    }
+
+    // ---- 指针落在哪一格 ----
+    do {
+        let gap = 2.0
+        func at(_ x: Double, _ y: Double, _ n: Int = 4) -> [Int]? {
+            E.slot(at: CGPoint(x: x, y: y), visibleSlots: n, rowSpacing: gap).map { [$0.row, $0.slot] }
+        }
+        // 4 格宽 94:最右一格 x 72…94、最左一格 0…22;两行 22 + 2 + 22 = 46 高。
+        expectEqual(at(93, 5), [0, 0], "落格: 最右一格是第 0 格")
+        expectEqual(at(1, 5), [0, 3], "落格: 最左一格")
+        expectEqual(at(71, 5), [0, 0], "落格: 格与格之间的缝归右边那一格")
+        expectEqual(at(50, 30), [1, 1], "落格: 第二行")
+        expectEqual(at(50, 22.9), [0, 1], "落格: 两行之间的缝按中线分")
+        expectEqual(at(-1, 5), nil, "落格: 左边灰格那一侧不认")
+        expectEqual(at(95, 5), nil, "落格: 右边出界不认")
+        expectEqual(at(50, 47), nil, "落格: 下面出界不认")
+        expectEqual(at(50, -1), nil, "落格: 上面出界不认")
+        expectEqual(at(5, 5, 0), nil, "落格: 一格都看不见时不认")
+    }
+
+    // ---- 手势判定与退出条件 ----
+    do {
+        expectEqual([E.pointerDown(.secondary, inRow: true, editing: false, canEnter: true),
+                     E.pointerDown(.primary, inRow: true, editing: false, canEnter: true),
+                     E.pointerDown(.secondary, inRow: false, editing: false, canEnter: true),
+                     E.pointerDown(.primary, inRow: false, editing: false, canEnter: true),
+                     E.pointerDown(.secondary, inRow: true, editing: false, canEnter: false)],
+                    [.enter, .armHold, .pass, .pass, .pass],
+                    "手势: 那排上右键进编辑、左键开始等长按;别处和不能进时照常")
+        expectEqual([E.pointerDown(.secondary, inRow: true, editing: true, canEnter: true),
+                     E.pointerDown(.secondary, inRow: false, editing: true, canEnter: true),
+                     E.pointerDown(.primary, inRow: false, editing: true, canEnter: true),
+                     E.pointerDown(.primary, inRow: true, editing: true, canEnter: true),
+                     E.pointerDown(.primary, inRow: false, editing: true, canEnter: false)],
+                    [.exit, .exit, .exit, .pass, .exit],
+                    "退出: 编辑中再右键、点那排以外退出;点那排上(×、「+」、拖动)照常")
+        expectEqual([E.holdStillCounts(from: .zero, to: CGPoint(x: 3, y: 2)), E.holdStillCounts(from: .zero, to: CGPoint(x: 4, y: 3))],
+                    [true, false], "长按: 按住期间挪出 4pt 就不算")
+        expectEqual(E.holdSeconds, 0.35, "长按: 跟菜单栏面板格子同一档")
+        expectEqual([E.shouldCountDownLeave(editing: true, cardHovered: false, addPanelHovered: false, dragging: false),
+                     E.shouldCountDownLeave(editing: true, cardHovered: true, addPanelHovered: false, dragging: false),
+                     E.shouldCountDownLeave(editing: true, cardHovered: false, addPanelHovered: true, dragging: false),
+                     E.shouldCountDownLeave(editing: true, cardHovered: false, addPanelHovered: false, dragging: true),
+                     E.shouldCountDownLeave(editing: false, cardHovered: false, addPanelHovered: false, dragging: false)],
+                    [true, false, false, false, false],
+                    "退出: 指针离开卡片和「+」列表、没在拖时才倒数")
+        expectEqual([E.allowed(visible: true, surfaceVisible: true, hasTrack: true, showsQuickActions: true),
+                     E.allowed(visible: false, surfaceVisible: true, hasTrack: true, showsQuickActions: true),
+                     E.allowed(visible: true, surfaceVisible: false, hasTrack: true, showsQuickActions: true),
+                     E.allowed(visible: true, surfaceVisible: true, hasTrack: false, showsQuickActions: true),
+                     E.allowed(visible: true, surfaceVisible: true, hasTrack: true, showsQuickActions: false)],
+                    [true, false, false, false, false], "退出: 灵动岛关了 / 看不见、没有曲目、关了快捷操作都不许编辑")
+    }
+
+    // ---- 源码契约 ----
+    let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func read(_ path: String) -> String { (try? String(contentsOf: base.appendingPathComponent(path), encoding: .utf8)) ?? "" }
+    let controller = read("lyrimuse/UI/NotchLyricsWindowController.swift")
+    let grid = read("lyrimuse/UI/NotchQuickEdit.swift")
+    let expanded = read("lyrimuse/UI/NotchLyricsView+Expanded.swift")
+    let window = read("lyrimuse/UI/NotchLyricsWindow.swift")
+    let debug = read("lyrimuse/Settings/DebugDeepLinks.swift")
+    do {
+        // 真手势和深链走同一个入口。
+        let handler = sourceBody("private func handlePointerButton(", in: controller)
+        expectEqual(sourceHas(handler, "enterQuickEdit(.rightClick)") && sourceHas(handler, "exitQuickEdit(secondary ? .rightClick : .blankClick)")
+                    && sourceHas(sourceBody("private func armQuickHold(", in: controller), "self.enterQuickEdit(.longPress)"), true,
+                    "同一入口: 右键、长按、点别处走 enterQuickEdit / exitQuickEdit")
+        expectEqual(sourceHas(grid, "controller.quickEditRemove(cell)") && sourceHas(grid, "controller.quickEditMove(cell, to: to)")
+                    && sourceHas(grid, "controller.toggleQuickAddPanel()")
+                    && sourceHas(controller, "onPick: { [weak self] action in self?.quickEditAdd(action, at: nil) }"), true,
+                    "同一入口: ×、拖动松手、「+」、列表里点一颗各调控制器那一个函数")
+        let route = sourceBody("case let .notchQuickEdit(command):", in: debug)
+        expectEqual(["notch.enterQuickEdit(.debug)", "notch.exitQuickEdit(.debug)", "notch.quickEditRemove(cell)",
+                     "notch.quickEditAdd(action, at: cell)", "notch.quickEditMove(from, to: to)", "notch.setQuickAddPanel(open: open)"]
+                        .allSatisfy { sourceHas(route, $0) }, true,
+                    "同一入口: 深链调的是同几个函数")
+        expectEqual(sourceHas(sourceBody("func toggleQuickAddPanel()", in: controller), "setQuickAddPanel(open: !quickAddPanelOpen)"), true,
+                    "同一入口: 点「+」和 add-panel= 走 setQuickAddPanel")
+        expectEqual(["func quickEditRemove(", "func quickEditMove(", "func quickEditAdd(", "func setQuickAddPanel("].allSatisfy {
+                        sourceHas(sourceBody($0, in: controller), "guard quickEditing") }, true,
+                    "同一入口: 没在编辑时改格子、开列表都不做")
+        // 窗口那层把鼠标键交给控制器,吞不吞看返回值。
+        expectEqual(sourceHas(window, "case .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown:\nif onPointerButton?(event) == true { return }")
+                    && sourceHas(controller, "panel.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }")
+                    && sourceHas(controller, "replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }"), true,
+                    "手势: 主窗口和换桌面换出来的窗口都接上")
+        expectEqual(sourceHas(expanded, ".background(NotchQuickEditMarker(kind: .row).padding(-6))")
+                    && sourceHas(grid, ".background(NotchQuickEditMarker(kind: .add))"), true,
+                    "手势: 那排和「+」垫标记,窗口按它认按在哪")
+        // 长按到点后松手不补放那颗键的动作。
+        expectEqual(sourceHas(sourceBody("private func quickActionButton(", in: expanded), "guard !controller.quickEditing else { return }\naction()"), true,
+                    "长按: 进了编辑后松手不补放键的动作")
+        // 编辑期间卡片撑着展开、头部两行。
+        expectEqual(sourceHas(sourceBody("private func refreshExpanded()", in: controller), "|| menuBarPanelHold || quickEditing"), true,
+                    "不收起: 编辑期间是展开的一个输入")
+        expectEqual(sourceHas(read("lyrimuse/UI/NotchChromeSource.swift"),
+                              "expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing)"),
+                    true, "不收起: 编辑时头部按两行留高")
+        let enter = sourceBody("func enterQuickEdit(", in: controller), exit = sourceBody("func exitQuickEdit(", in: controller)
+        expectEqual(sourceHas(enter, "recomputeGeometry(animate: false)") && sourceHas(exit, "recomputeGeometry(animate: false)")
+                    && sourceHas(enter, "guard !quickEditing, quickEditAllowed else { return }"), true,
+                    "进出: 行数变了重算窗口高度;不许编辑时不进")
+        // 退出条件接线。
+        expectEqual(sourceHas(sourceBody("private func syncQuickEditLeave()", in: controller),
+                              "NotchQuickEdit.shouldCountDownLeave(editing: quickEditing, cardHovered: cardHovered,\naddPanelHovered: quickAddHovered, dragging: quickEditDragging)")
+                    && sourceHas(controller, "if !cardHovered { hoverSuppressedUntilLeave = false }\nsyncQuickEditLeave()")
+                    && sourceHas(controller, "self.exitQuickEdit(.pointerLeft)"), true,
+                    "退出: 指针离开卡片后倒数退出,卡片悬停一变就重判")
+        expectEqual(sourceHas(controller, ".map { NotchQuickEdit.allowed(visible: $0, surfaceVisible: $1, hasTrack: $2, showsQuickActions: $3) }")
+                    && sourceHas(controller, "if !allowed { self?.exitQuickEdit(.unavailable) }"), true,
+                    "退出: 头部那排没了就退出")
+        expectEqual(sourceHas(exit, "NotchQuickAddPanel.shared.close(ifOwner: window)"), true, "退出: 一并关掉「+」列表")
+        expectEqual(sourceHas(sourceBody("private func reassertCardCursor()", in: controller),
+                              "(NotchQuickAddPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false)"), true,
+                    "不收起: 指针在「+」列表上不算离开卡片")
+        expectEqual(sourceHas(sourceBody("private static func restore()", in: debug), "NotchLyricsWindowController.shared.exitQuickEdit(.debug)"), true,
+                    "退出: debug/restore 收掉编辑")
+        // 预览里不进编辑。
+        let preview = read("lyrimuse/UI/NotchPreviewChrome.swift")
+        expectEqual(sourceHas(preview, "var quickEditing: Bool { false }") && sourceHas(preview, "func toggleQuickAddPanel() {}"), true,
+                    "预览: 编辑台预览恒不在编辑、动作空实现")
+        // 改格子不带动画(05 章决策 134)。
+        expectEqual(grid.contains("withAnimation"), false, "动画: 改格子不包 withAnimation")
+    }
+
+    // ---- 新文案各语言齐全 ----
+    do {
+        let catalogText = (try? String(contentsOf: base.deletingLastPathComponent()
+            .appendingPathComponent("Localization/Localizable.xcstrings"), encoding: .utf8)) ?? ""
+        let strings = ((try? JSONSerialization.jsonObject(with: Data(catalogText.utf8))) as? [String: Any])?["strings"] as? [String: Any] ?? [:]
+        func languages(_ key: String) -> Set<String> {
+            let locs = (strings[key] as? [String: Any])?["localizations"] as? [String: Any] ?? [:]
+            return Set(locs.compactMap { lang, value in
+                let unit = (value as? [String: Any])?["stringUnit"] as? [String: Any]
+                return ((unit?["value"] as? String) ?? "").isEmpty ? nil : lang
+            })
+        }
+        let reference = languages("空格子").subtracting(["zh-Hans"])
+        expectEqual(reference.count >= 15, true, "文案: 参照键至少 15 种语言")
+        for key in ["添加按钮", "格子已满", "拖动可调换位置，点按别处完成"] {
+            expectEqual(reference.subtracting(languages(key)).sorted(), [], "文案: 「\(key)」各语言齐全")
+            expectEqual(sourceHas(grid + expanded, "L10n.t(\"\(key)\")"), true, "文案: 「\(key)」界面在用")
+        }
+    }
+}

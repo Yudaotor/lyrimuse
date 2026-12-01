@@ -239,3 +239,218 @@ public struct NotchQuickSlots: Equatable, Sendable {
         return Array(cells.reversed().drop { $0.action == nil })
     }
 }
+
+// MARK: - 灵动岛上就地编辑格子
+
+extension NotchQuickSlots {
+    /// 编辑模式下这一行画什么,**从左往右**:看得见的那几格全画(左边起头的空格也画,好往里拖、往里放),画不出的键照样画
+    /// (调淡),好让人移掉它。看不见的灰格不画:灵动岛上没有地方放。
+    public func editCells(_ row: Int, visibleSlots: Int) -> [VisibleCell] {
+        guard rows.indices.contains(row) else { return [] }
+        let count = min(max(visibleSlots, 0), Self.slotsPerRow)
+        return (0..<count).reversed().map { VisibleCell(slot: $0, action: rows[row][$0]) }
+    }
+
+    /// 看得见的格子里第一个空格(第一行从右往左,再第二行);都满是 nil。点「+」里的键放进这一格,同 `addingToFirstEmpty`。
+    public func firstEmpty(visibleSlots: Int) -> (row: Int, slot: Int)? {
+        let limit = min(max(visibleSlots, 0), Self.slotsPerRow)
+        for r in rows.indices {
+            if let i = (0..<limit).first(where: { rows[r][$0] == nil }) { return (r, i) }
+        }
+        return nil
+    }
+
+    /// 灵动岛上「+」里列哪些键:候选栏顺序,去掉已经摆在看得见的格子里的键;分隔线总在。放在灰格里的键灵动岛上看不见,照样列出来,
+    /// 选了就从灰格挪过来(`placing` 原处清空)。
+    public func addable(visibleSlots: Int) -> [NotchQuickAction] {
+        let limit = min(max(visibleSlots, 0), Self.slotsPerRow)
+        let shown = Set(rows.flatMap { $0.prefix(limit).compactMap { $0 } })
+        return NotchQuickAction.paletteOrder.filter { $0.isDivider || !shown.contains($0) }
+    }
+
+    /// 编辑模式里点 ×:这一格变空格(同 `clearing`,后面的键不挪),只认看得见的格子。
+    public func editClearing(row: Int, slot: Int, visibleSlots: Int) -> NotchQuickSlots {
+        guard (0..<min(max(visibleSlots, 0), Self.slotsPerRow)).contains(slot) else { return self }
+        return clearing(row: row, slot: slot)
+    }
+
+    /// 编辑模式里拖一格到另一格:同 `moving`(对调),但两头都得是看得见的格子,拖的那一格不能是空格;不满足时原样返回。
+    public func editMoving(fromRow: Int, fromSlot: Int, toRow: Int, toSlot: Int, visibleSlots: Int) -> NotchQuickSlots {
+        let limit = min(max(visibleSlots, 0), Self.slotsPerRow)
+        guard rows.indices.contains(fromRow), rows.indices.contains(toRow),
+              (0..<limit).contains(fromSlot), (0..<limit).contains(toSlot),
+              rows[fromRow][fromSlot] != nil else { return self }
+        return moving(fromRow: fromRow, fromSlot: fromSlot, toRow: toRow, toSlot: toSlot)
+    }
+
+    /// 编辑模式里放一颗键:给了格子就放进那一格(必须是看得见的格子),没给就放进第一个空格;放不进原样返回。
+    public func editAdding(_ action: NotchQuickAction, row: Int?, slot: Int?, visibleSlots: Int) -> NotchQuickSlots {
+        guard let row, let slot else { return addingToFirstEmpty(action, visibleSlots: visibleSlots) }
+        guard (0..<min(max(visibleSlots, 0), Self.slotsPerRow)).contains(slot) else { return self }
+        return placing(action, row: row, slot: slot)
+    }
+}
+
+/// 灵动岛展开卡头部那排快捷操作的就地编辑:长按或右键那排进入,每颗键左上角一个 ×,最左外侧一个「+」,格子之间拖动对调,
+/// 点卡片上别处、再右键一次、指针离开卡片一会儿退出。格子规则同设置编辑区(`NotchQuickSlots`)。见 05 章决策 197。
+public enum NotchQuickEdit {
+    /// 按住多久算长按,同菜单栏面板格子(`TileMouseRouter.holdSeconds`)。
+    public static let holdSeconds: Double = 0.35
+    /// 按住期间指针挪出这么远就不算长按(当成拖动或手抖之外的移动)。
+    public static let holdSlop: Double = 4
+    /// 指针离开卡片(和「+」弹出的列表)多久后退出编辑。
+    public static let leaveExitSeconds: Double = 1.5
+    /// 进入编辑时那句说明停多久。
+    public static let hintSeconds: Double = 3
+    /// 编辑模式里两行都画:第二行空着也画出空格,好往里拖、往里放。
+    public static let rowCount = NotchQuickSlots.rowCount
+
+    /// 头部按几行留高度:编辑时两行,平时同 `usedRowCount`。
+    public static func shownRowCount(_ slots: NotchQuickSlots, visibleSlots: Int, editing: Bool) -> Int {
+        editing ? rowCount : slots.usedRowCount(visibleSlots: visibleSlots)
+    }
+
+    /// 按住之后指针挪到这里,还算不算长按。
+    public static func holdStillCounts(from origin: CGPoint, to point: CGPoint) -> Bool {
+        hypot(point.x - origin.x, point.y - origin.y) <= holdSlop
+    }
+
+    /// 能不能进编辑 / 还能不能待在编辑里:窗口开着且看得见、有曲目(头部在)、开着快捷操作。
+    public static func allowed(visible: Bool, surfaceVisible: Bool, hasTrack: Bool, showsQuickActions: Bool) -> Bool {
+        visible && surfaceVisible && hasTrack && showsQuickActions
+    }
+
+    /// 编辑中指针不在卡片上、也不在「+」列表上,且没在拖:该开始倒数退出。
+    public static func shouldCountDownLeave(editing: Bool, cardHovered: Bool, addPanelHovered: Bool, dragging: Bool) -> Bool {
+        editing && !cardHovered && !addPanelHovered && !dragging
+    }
+
+    /// 编辑模式里一次鼠标键事件该怎么处理(窗口那层 `NotchLyricsWindow.sendEvent` 交给控制器的)。
+    public enum PointerOutcome: Equatable, Sendable {
+        /// 照常往下发。
+        case pass
+        /// 开始等长按(照常往下发,按钮该亮照亮)。
+        case armHold
+        /// 进编辑,这一下吞掉。
+        case enter
+        /// 退出编辑,这一下吞掉(连同它的松手)。
+        case exit
+    }
+
+    public enum PointerButton: Sendable { case primary, secondary }
+
+    /// 按下鼠标键时:没在编辑时,按在那排上右键(或 ⌃ 左键)进编辑、左键开始等长按;在编辑时,右键哪里都是退出,
+    /// 左键按在那排(含「+」和 ×)以外是退出。`canEnter` 为假时(没有曲目、没开快捷操作)那排上的按键照常处理。
+    public static func pointerDown(_ button: PointerButton, inRow: Bool, editing: Bool, canEnter: Bool) -> PointerOutcome {
+        if editing {
+            switch button {
+            case .secondary: return .exit
+            case .primary: return inRow ? .pass : .exit
+            }
+        }
+        guard inRow, canEnter else { return .pass }
+        return button == .secondary ? .enter : .armHold
+    }
+
+    /// 两行格子那一块里的一点落在哪一格:原点在这块左上角,这块宽是 `visibleSlots` 格(靠右、最右是第 0 格),上下两行。
+    /// 落在这块左边(灰格那一侧)、上下出界都是 nil。格与格之间的缝归右边那一格。
+    public static func slot(at point: CGPoint, visibleSlots: Int, rowSpacing: Double) -> (row: Int, slot: Int)? {
+        let count = min(max(visibleSlots, 0), NotchQuickSlots.slotsPerRow)
+        guard count > 0 else { return nil }
+        let cell = NotchQuickAction.cellWidth, gap = NotchQuickAction.cellSpacing
+        let width = Double(count) * cell + Double(count - 1) * gap
+        let height = Double(rowCount) * cell + Double(rowCount - 1) * rowSpacing
+        let x = Double(point.x), y = Double(point.y)
+        guard x >= 0, x <= width, y >= 0, y <= height else { return nil }
+        let row = y < cell + rowSpacing / 2 ? 0 : 1
+        let fromRight = width - x
+        let slot = min(count - 1, Int(fromRight / (cell + gap)))
+        return (row, slot)
+    }
+
+    /// 进入编辑的入口,只进日志。
+    public enum Source: String, Sendable { case longPress = "long-press", rightClick = "right-click", debug }
+    /// 退出编辑的原因,只进日志。
+    public enum ExitReason: String, Sendable {
+        case blankClick = "blank-click", rightClick = "right-click", pointerLeft = "pointer-left"
+        case unavailable, debug
+    }
+}
+
+extension NotchQuickEdit {
+    /// 一格的地址:第几行、从最右数第几格。
+    public struct Cell: Equatable, Sendable {
+        public let row: Int
+        public let slot: Int
+        public init(row: Int, slot: Int) { self.row = row; self.slot = slot }
+
+        /// `<格号>`(第一行)或 `<行>:<格号>`;行只有 0、1,格号在 `slotsPerRow` 以内。
+        public init?(text: String) {
+            let parts = text.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+            let row: Int?, slot: Int?
+            switch parts.count {
+            case 1: (row, slot) = (0, Int(parts[0]))
+            case 2: (row, slot) = (Int(parts[0]), Int(parts[1]))
+            default: return nil
+            }
+            guard let row, let slot, (0..<NotchQuickSlots.rowCount).contains(row),
+                  (0..<NotchQuickSlots.slotsPerRow).contains(slot) else { return nil }
+            self.init(row: row, slot: slot)
+        }
+
+        public var text: String { "\(row):\(slot)" }
+    }
+
+    /// `debug/notch-quick-edit` 的一条命令。
+    public enum Command: Equatable, Sendable {
+        case enter
+        case exit
+        case remove(Cell)
+        case add(NotchQuickAction, Cell?)
+        case move(Cell, to: Cell)
+        case addPanel(open: Bool)
+
+        /// 从查询参数读,一次只认一个动作;`slot` 只跟 `add`、`to` 只跟 `move` 一起带。
+        public init?(query value: (String) -> String?) {
+            let names = ["enter", "exit", "remove", "add", "move", "add-panel"].filter { value($0) != nil }
+            guard names.count == 1 else { return nil }
+            if value("slot") != nil, names[0] != "add" { return nil }
+            if value("to") != nil, names[0] != "move" { return nil }
+            switch names[0] {
+            case "enter", "exit":
+                guard value(names[0]).flatMap(LyrimuseDeepLink.parseBool) == true else { return nil }
+                self = names[0] == "enter" ? .enter : .exit
+            case "remove":
+                guard let cell = value("remove").flatMap(Cell.init(text:)) else { return nil }
+                self = .remove(cell)
+            case "add":
+                guard let action = value("add").flatMap(NotchQuickAction.init(rawValue:)) else { return nil }
+                if let raw = value("slot") {
+                    guard let cell = Cell(text: raw) else { return nil }
+                    self = .add(action, cell)
+                } else {
+                    self = .add(action, nil)
+                }
+            case "move":
+                guard let from = value("move").flatMap(Cell.init(text:)),
+                      let to = value("to").flatMap(Cell.init(text:)) else { return nil }
+                self = .move(from, to: to)
+            default:
+                guard let open = value("add-panel").flatMap(LyrimuseDeepLink.parseBool) else { return nil }
+                self = .addPanel(open: open)
+            }
+        }
+
+        public var queryItems: [URLQueryItem] {
+            switch self {
+            case .enter: return [URLQueryItem(name: "enter", value: "1")]
+            case .exit: return [URLQueryItem(name: "exit", value: "1")]
+            case let .remove(cell): return [URLQueryItem(name: "remove", value: cell.text)]
+            case let .add(action, cell):
+                return [URLQueryItem(name: "add", value: action.rawValue)] + (cell.map { [URLQueryItem(name: "slot", value: $0.text)] } ?? [])
+            case let .move(from, to): return [URLQueryItem(name: "move", value: from.text), URLQueryItem(name: "to", value: to.text)]
+            case let .addPanel(open): return [URLQueryItem(name: "add-panel", value: open ? "1" : "0")]
+            }
+        }
+    }
+}

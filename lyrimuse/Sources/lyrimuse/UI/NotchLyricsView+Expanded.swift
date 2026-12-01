@@ -276,25 +276,54 @@ extension NotchLyricsView {
                 default: return true
                 }
             }
-            VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
-                ForEach(0..<slots.usedRowCount(visibleSlots: visibleSlots), id: \.self) { row in
-                    HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
-                        // 身份是格号(从右数),不是从左数第几格,见 `NotchQuickSlots.visibleCells`。
-                        ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \.slot) { visible in
-                            if let cell = visible.action {
-                                quickActionCell(cell, favorited: favorited ?? false)
-                            } else {
-                                Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),
-                                                  height: NotchExpandedMetrics.trackInfoActionsHeight)
-                            }
-                        }
-                    }
-                    .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+            Group {
+                if controller.quickEditing {
+                    NotchQuickEditGrid(controller: controller, slots: slots, visibleSlots: visibleSlots, tint: accentOrWhite,
+                                       available: available, hovered: $hoveredQuickAction)
+                } else {
+                    quickActionRows(slots: slots, visibleSlots: visibleSlots, favorited: favorited, available: available)
                 }
             }
+            // 整排的位置:窗口那层按它认长按 / 右键 / 编辑时点别处(× 伸出格子外 5pt,标记往外放 6pt)。
+            .background(NotchQuickEditMarker(kind: .row).padding(-6))
             // 整排的位置,给一次性提示对准(`NotchQuickActionsTip`)。只能往里添:`.anchorPreference` 会整份替换各键报上来的锚点,
             // 悬停说明就一条都对不上了。
             .transformAnchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { $0[NotchQuickActionsTip.anchorKey] = $1 }
+            .task(id: controller.quickEditing) { await runQuickEditHint() }
+        }
+    }
+
+    /// 进入就地编辑时对着整排弹一句怎么用,停 `NotchQuickEdit.hintSeconds` 秒;指针移到某一格上时被那一格的名字换掉。
+    private func runQuickEditHint() async {
+        let key = NotchQuickActionsTip.anchorKey
+        let text = L10n.t("拖动可调换位置，点按别处完成")
+        guard controller.quickEditing else {
+            if hoveredQuickAction == QuickActionHint(key: key, text: text) { hoveredQuickAction = nil }
+            return
+        }
+        hoveredQuickAction = QuickActionHint(key: key, text: text)
+        try? await Task.sleep(for: .seconds(NotchQuickEdit.hintSeconds))
+        if hoveredQuickAction == QuickActionHint(key: key, text: text) { hoveredQuickAction = nil }
+    }
+
+    /// 平时那一两行格子(不在编辑):画不出的键当空格,左边起头的空格不画。
+    private func quickActionRows(slots: NotchQuickSlots, visibleSlots: Int, favorited: Bool?,
+                                 available: @escaping (NotchQuickAction) -> Bool) -> some View {
+        VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
+            ForEach(0..<slots.usedRowCount(visibleSlots: visibleSlots), id: \.self) { row in
+                HStack(spacing: CGFloat(NotchQuickAction.cellSpacing)) {
+                    // 身份是格号(从右数),不是从左数第几格,见 `NotchQuickSlots.visibleCells`。
+                    ForEach(slots.visibleCells(row, visibleSlots: visibleSlots, available: available), id: \.slot) { visible in
+                        if let cell = visible.action {
+                            quickActionCell(cell, favorited: favorited ?? false)
+                        } else {
+                            Color.clear.frame(width: CGFloat(NotchQuickAction.cellWidth),
+                                              height: NotchExpandedMetrics.trackInfoActionsHeight)
+                        }
+                    }
+                }
+                .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
+            }
         }
     }
 
@@ -550,9 +579,13 @@ extension NotchLyricsView {
         let hintKey = key ?? systemName
         let hint = withheldReason ?? label
         let opacity = withheldReason != nil ? PlaybackCoordinator.withheldControlOpacity : (lit ? 1 : (dimmed ? 0.4 : 0.75))
+        // 长按到点进了就地编辑后松手,不再补放这颗键的动作。
         return NotchIconButton(systemName: systemName, glyphSize: 11, hitSize: NotchExpandedMetrics.trackInfoActionsHeight,
                                tint: accentOrWhite, glyphOpacity: opacity,
-                               restingLevel: lit ? 0.16 : 0, action: action)
+                               restingLevel: lit ? 0.16 : 0) {
+            guard !controller.quickEditing else { return }
+            action()
+        }
             // 指针进出这颗键。离开时**只在"记着的还是自己"时**才清 —— 相邻两颗键的 enter/exit
             // 到达顺序没有保证,少了这道守卫会出现 B 刚记上就被 A 那条迟到的 exit 抹掉。
             .onHover { inside in

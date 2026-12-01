@@ -450,6 +450,27 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/notch-quick-actions?layout=close,,settings%7Cfavorite"),
                     .debug(.notchQuickActions(layout: "close,,settings|favorite")), "debug: 灵动岛快捷操作格子")
         expectEqual(link("lyrimuse://debug/notch-quick-actions"), nil, "debug: 快捷操作排法没带 layout 不认")
+        do {
+            typealias C = NotchQuickEdit.Cell
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?enter=1"), .debug(.notchQuickEdit(.enter)), "debug: 快捷操作进编辑")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?exit=1"), .debug(.notchQuickEdit(.exit)), "debug: 快捷操作退出编辑")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?remove=3"), .debug(.notchQuickEdit(.remove(C(row: 0, slot: 3)))),
+                        "debug: 移除第一行一格,只写格号")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?remove=1:2"), .debug(.notchQuickEdit(.remove(C(row: 1, slot: 2)))),
+                        "debug: 移除第二行一格")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?add=lyrics-window"), .debug(.notchQuickEdit(.add(.lyricsWindow, nil))),
+                        "debug: 添加到第一个空格")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?add=divider&slot=1:0"), .debug(.notchQuickEdit(.add(.divider, C(row: 1, slot: 0)))),
+                        "debug: 添加到指定格")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?move=0&to=1:4"), .debug(.notchQuickEdit(.move(C(row: 0, slot: 0), to: C(row: 1, slot: 4)))),
+                        "debug: 拖一格到另一格")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?add-panel=1"), .debug(.notchQuickEdit(.addPanel(open: true))), "debug: 开「+」列表")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?add-panel=0"), .debug(.notchQuickEdit(.addPanel(open: false))), "debug: 关「+」列表")
+            for bad in ["", "?enter=0", "?enter=1&exit=1", "?remove=2:0", "?remove=16", "?remove=a", "?remove=0:1:2", "?add=nope",
+                        "?add=close&slot=x", "?move=0", "?move=0&to=99", "?remove=1&slot=2", "?enter=1&to=1", "?add-panel=maybe"] {
+                expectEqual(link("lyrimuse://debug/notch-quick-edit\(bad)"), nil, "debug: 快捷操作编辑不认 \(bad.isEmpty ? "空" : bad)")
+            }
+        }
         expectEqual(link("lyrimuse://debug/notch-toggle-lyrics"), .debug(.notchToggleLyrics), "debug: 按一下灵动岛「显示 / 隐藏歌词」")
         expectEqual(link("lyrimuse://debug/notch-popover?open=preset"), .debug(.notchPopover(open: "preset")),
                     "debug: 从工具栏打开灵动岛「预设」浮层")
@@ -1378,6 +1399,11 @@ func runDeepLinkTests() {
             .debug(.notchStyle(style: nil, expanded: "same")),
             .debug(.notchQuickActions(layout: "close,,settings|favorite")),
             .debug(.notchQuickActions(layout: "")),
+            .debug(.notchQuickEdit(.enter)), .debug(.notchQuickEdit(.exit)),
+            .debug(.notchQuickEdit(.remove(NotchQuickEdit.Cell(row: 1, slot: 15)))),
+            .debug(.notchQuickEdit(.add(.lyricsWindow, nil))), .debug(.notchQuickEdit(.add(.divider, NotchQuickEdit.Cell(row: 0, slot: 2)))),
+            .debug(.notchQuickEdit(.move(NotchQuickEdit.Cell(row: 0, slot: 0), to: NotchQuickEdit.Cell(row: 1, slot: 3)))),
+            .debug(.notchQuickEdit(.addPanel(open: true))), .debug(.notchQuickEdit(.addPanel(open: false))),
             .debug(.notchToggleLyrics),
             .debug(.notchPopover(open: "behavior")), .debug(.notchPopover(open: nil)),
             .debug(.notchPreset(apply: "builtin-minimal", save: nil, delete: nil, restore: false)),

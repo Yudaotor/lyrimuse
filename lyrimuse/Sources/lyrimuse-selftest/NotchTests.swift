@@ -1695,7 +1695,7 @@ func runNotchTests() {
             .appendingPathComponent("lyrimuse/UI/NotchLyricsWindowController.swift"), encoding: .utf8)) ?? ""
         expectEqual(sourceHas(root, "steadyWidth: controller.steadyCardWidth,\noffset: controller.cardOffset) {\nnotchCrossing = nil\ncontroller.collapseAfterSweep()")
                     && sourceHas(controllerSrc, "let expanded = (cardHovered && !hoverSuppressedUntilLeave) || editorialHovered")
-                    && sourceHas(controllerSrc, "didSet { if !cardHovered { hoverSuppressedUntilLeave = false } }"), true,
+                    && sourceHas(sourceBody("private var cardHovered = false", in: controllerSrc), "if !cardHovered { hoverSuppressedUntilLeave = false }"), true,
                     "灵动岛命中接线: 过刘海展开后横扫走出去就收回,指针离开卡片前不再因悬停展开")
         expectEqual(sourceHas(root, ".overlay(alignment: .top) { notchCatchStrip }")
                     && sourceHas(root, "if let notch = controller.hoverNotch, !controller.isExpanded, controller.isSurfaceVisible, !controller.isVanished,\ncardHeight <= notch.bottom + 0.5 {")
@@ -3268,7 +3268,7 @@ func runNotchTests() {
             else { return "" }
             return String(controller[a.lowerBound..<b.lowerBound])
         }()
-        expectEqual(cursorBody.contains("let wants = (cardHovered || editorialHovered) && (window?.isVisible ?? false)")
+        expectEqual(cursorBody.contains("let wants = (cardHovered || editorialHovered || quickAddHovered) && (window?.isVisible ?? false)")
                         && cursorBody.contains("BackgroundCursor.setEnabled(true, for: ObjectIdentifier(self))")
                         && cursorBody.contains("NSCursor.arrow.set()"), true,
                     "光标契约: 指针在卡片或简介浮框上时打开后台光标、设成箭头")
@@ -3556,7 +3556,7 @@ func runNotchTests() {
                     "快捷操作契约: 格子变化在关掉动画的事务里应用(带着动画改灵动岛窗口尺寸会布局循环崩溃)")
         expectEqual(read("NotchQuickActionsEditor.swift").contains("withAnimation("), false,
                     "快捷操作契约: 编辑区改格子不包 withAnimation")
-        expectEqual(sourceHas(read("NotchChromeSource.swift"), "expandedQuickActionRows: quickSlots.usedRowCount(visibleSlots: expandedQuickVisibleSlots)"), true,
+        expectEqual(sourceHas(read("NotchChromeSource.swift"), "expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing)"), true,
                     "快捷操作契约: 卡片布局按用了几行留头部高度")
         expectEqual(sourceHas(read("../SettingsView.swift"), "NotchBehaviorToggleTile(item: .expandedShowsQuickActions)\n            }\n            NotchQuickActionsEditor()"), true,
                     "快捷操作契约: 「展开时」浮层里快捷操作开关下面是格子编辑区")
@@ -4173,7 +4173,8 @@ func runNotchTests() {
         let stage = notchStageSource(src), window = src("NotchLyricsWindow.swift")
         let audio = app("AudioOutputDevices.swift"), delegate = app("AppDelegate.swift")
         let runner = app("Settings/LyrimuseActionRunner.swift")
-        expectEqual(window.contains("if event.type == .scrollWheel { onScrollWheel?(event) }\n        super.sendEvent(event)")
+        expectEqual(sourceHas(sourceBody("override func sendEvent(", in: window), "if event.type == .scrollWheel { onScrollWheel?(event) }\nswitch event.type {")
+                    && sourceHas(sourceBody("override func sendEvent(", in: window), "default:\nbreak\n}\nsuper.sendEvent(event)")
                     && ctrl.contains("panel.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }"), true,
                     "灵动岛五项: 窗口把滚动事件交给控制器,照常往下发")
         expectEqual(sourceHas(ctrl, "let point = event.window.map { $0.convertPoint(toScreen: event.locationInWindow) } ?? NSEvent.mouseLocation")

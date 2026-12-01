@@ -87,8 +87,34 @@ final class NotchLyricsWindow: NSPanel {
     /// 都穿到下层窗口),落到这里的都在卡片上;照常往下发,卡片里没有会滚的东西。
     var onScrollWheel: ((NSEvent) -> Void)?
 
+    /// 左键按下 / 拖动 / 松手、右键按下先交给控制器认快捷操作的就地编辑(长按、右键进,点别处、再右键退,
+    /// `NotchLyricsWindowController.handlePointerButton`);返回 true 的那一下不往下发。
+    var onPointerButton: ((NSEvent) -> Bool)?
+
+    /// 快捷操作那一排、编辑时那颗「+」底下垫的标记视图(`NotchQuickEditMarker`),自己登记进来。
+    weak var quickRowMarker: NSView?
+    weak var quickAddMarker: NSView?
+
+    /// 窗口坐标里这一点在不在快捷操作那一排上(含编辑时的 × 和「+」)。
+    func quickRowContains(_ point: NSPoint) -> Bool {
+        guard let view = quickRowMarker, view.window === self else { return false }
+        return view.convert(view.bounds, to: nil).contains(point)
+    }
+
+    /// 编辑时那颗「+」在屏幕上的矩形;不在这扇窗里为 nil。
+    var quickAddScreenRect: NSRect? {
+        guard let view = quickAddMarker, view.window === self else { return nil }
+        return convertToScreen(view.convert(view.bounds, to: nil))
+    }
+
     override func sendEvent(_ event: NSEvent) {
         if event.type == .scrollWheel { onScrollWheel?(event) }
+        switch event.type {
+        case .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown:
+            if onPointerButton?(event) == true { return }
+        default:
+            break
+        }
         super.sendEvent(event)
     }
 }

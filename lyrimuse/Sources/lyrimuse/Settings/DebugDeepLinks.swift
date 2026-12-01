@@ -276,6 +276,18 @@ enum DebugDeepLinks {
                     .map { $0.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: .whitespaces) } },
                                              legacy: nil)
             logger.notice("debug notch quick slots=\(AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") }.joined(separator: "|"), privacy: .public)")
+        case let .notchQuickEdit(command):
+            // 跟长按 / 右键、×、「+」列表、拖动松手调同一个入口;没在编辑时 remove / add / move / add-panel 什么都不做,同真手势。
+            let notch = NotchLyricsWindowController.shared
+            switch command {
+            case .enter: notch.enterQuickEdit(.debug)
+            case .exit: notch.exitQuickEdit(.debug)
+            case let .remove(cell): notch.quickEditRemove(cell)
+            case let .add(action, cell): notch.quickEditAdd(action, at: cell)
+            case let .move(from, to): notch.quickEditMove(from, to: to)
+            case let .addPanel(open): notch.setQuickAddPanel(open: open)
+            }
+            logger.notice("debug notch quick edit \(command.queryItems.map { "\($0.name)=\($0.value ?? "")" }.joined(separator: "&"), privacy: .public) editing=\(notch.quickEditing, privacy: .public) slots=\(AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") }.joined(separator: "|"), privacy: .public)")
         case .notchToggleLyrics:
             AppSettings.shared.toggleNotchLyricsHidden()
             logger.notice("debug notch toggle lyrics location=\(AppSettings.shared.notchLyricsLocation.rawValue, privacy: .public)")
@@ -1271,6 +1283,8 @@ enum DebugDeepLinks {
         endSimulation()
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
+        // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。
+        if AppSettings.shared.notchOverlayEnabled { NotchLyricsWindowController.shared.exitQuickEdit(.debug) }
         if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
         lyricsSearchGeneration += 1
         if NotchLyricsWindowController.ignoresNotchForDebug {

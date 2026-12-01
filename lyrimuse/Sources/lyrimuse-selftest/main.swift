@@ -88,6 +88,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "overlay", summary: "桌面悬浮歌词 / 歌词窗口的几何与命中测试", run: runOverlayTests),
     TestGroup(name: "lyrics-window", summary: "歌词窗口:空状态优先级 / 字号 / 景深 / 迷你两行 / 窗口位置 / 文字色调 / vibrancy / Last.fm 喜欢 / 进度外推", run: runLyricsWindowTests),
     TestGroup(name: "notch", summary: "灵动岛:展开区 / 音浪包络 / 换桌面后的恢复判定", run: runNotchTests),
+    TestGroup(name: "notch-quick-edit", summary: "灵动岛快捷操作就地编辑:移除 / 添加 / 对调与边界 / 落格 / 手势与退出 / 同一入口 / 不收起 / 文案", run: runNotchQuickEditTests),
     TestGroup(name: "popover-columns", summary: "编辑台浮层一列放不下时分列:切法(顺序 / 最少列数 / 最矮的最高列 / 不出屏)/ 拆框 / 接线", run: runPopoverColumnsTests),
     TestGroup(name: "notch-presets", summary: "灵动岛预设:四套取值 / 只比看得见的项 / 套用时的宽度与示意卡宽窄 / 之前的自定义 / 我的预设存取 / 升级零写入 / 覆盖闸与接线", run: runNotchPresetTests),
     TestGroup(name: "notch-ear-width", summary: "灵动岛左右耳恒等宽:跟原公式一致 / Core 偏心几何 / 命中与进度线 / 开关与入口已删 / 深链 / 浮层排版", run: runNotchEarWidthTests),

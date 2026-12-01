@@ -420,6 +420,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 灵动岛展开卡快捷操作的格子,跟「展开时」浮层的编辑区走同一个设置:`debug/notch-quick-actions?layout=close,,settings|favorite`
         /// (`|` 分两行,每行逗号分隔、从**最右一格**数起,空着写空串;值是 `NotchQuickAction` 的 rawValue;`default` = 恢复默认)。
         case notchQuickActions(layout: String)
+        /// 灵动岛展开卡快捷操作就地编辑,跟长按 / 右键、点 ×、「+」里点一颗、拖动走同一个入口:`debug/notch-quick-edit?enter=1`、`exit=1`、
+        /// `remove=<格>`、`add=<键>[&slot=<格>]`(没给格子放进第一个空格)、`move=<格>&to=<格>`、`add-panel=1|0`(开 / 关「+」列表),
+        /// 一次只认一个。格写 `<格号>`(第一行)或 `<行>:<格号>`,格号从最右一格 0 数起;键是 `NotchQuickAction` 的 rawValue。
+        case notchQuickEdit(NotchQuickEdit.Command)
         /// 按一下灵动岛快捷操作「显示 / 隐藏歌词」,跟那颗键同一条路(`debug/notch-toggle-lyrics`):不是「不显示」就记住此刻那一档
         /// 切到「不显示」,再按回到记住的那一档。落盘。
         case notchToggleLyrics
@@ -987,6 +991,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/notch-quick-actions"):
             guard let layout = value("layout") else { return nil }
             self = .debug(.notchQuickActions(layout: layout))
+        case ("debug", "/notch-quick-edit"):
+            guard let command = NotchQuickEdit.Command(query: value) else { return nil }
+            self = .debug(.notchQuickEdit(command))
         case ("debug", "/notch-toggle-lyrics"):
             self = .debug(.notchToggleLyrics)
         case ("debug", "/notch-popover"):
@@ -1774,6 +1781,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .notchQuickActions(layout):
                 components.path = "/notch-quick-actions"
                 components.queryItems = [URLQueryItem(name: "layout", value: layout)]
+            case let .notchQuickEdit(command):
+                components.path = "/notch-quick-edit"
+                components.queryItems = command.queryItems
             case .notchToggleLyrics: components.path = "/notch-toggle-lyrics"
             case let .notchPopover(open):
                 components.path = "/notch-popover"

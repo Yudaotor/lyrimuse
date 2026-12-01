@@ -1515,6 +1515,7 @@
 "拆分「%@」？" = "“%@” ayrılsın mı?";
 "拆分后，该条目将作为独立歌曲：播放次数单独统计，不再同步歌词；此前同步过去的歌词将恢复为原有版本。之后可在此恢复合并" = "Ayrılan kayıt bağımsız bir parça olur: dinlemeleri ayrı sayılır ve şarkı sözleri artık eşzamanlanmaz; daha önce ona eşzamanlanan sözler kendi sürümüne döner. Daha sonra burada yeniden birleştirebilirsiniz";
 "拆开默认正文" = "Saptanmış Gövdeyi Böl";
+"拖动可调换位置，点按别处完成" = "Yer değiştirmek için sürükleyin; bitirmek için başka bir yere tıklayın";
 "拖动换位，拖右下角换尺寸" = "Taşımak için sürükleyin, boyutlandırmak için sağ alt köşeyi sürükleyin";
 "拖动调整顺序" = "Sıralamak için sürükleyin";
 "拷贝" = "Kopyala";
@@ -2101,6 +2102,7 @@
 "标题吻合" = "Başlık uyuşuyor";
 "校验值" = "Sağlama Toplamı";
 "样式" = "Stil";
+"格子已满" = "Boş yuva yok";
 "格式应为 主机:端口，可带 http:// 或 socks5:// 前缀" = "Biçim sunucu:kapı olmalıdır; başına http:// veya socks5:// eklenebilir";
 "桌面悬浮歌词" = "Yüzen Sözler";
 "桌面歌词，为 Mac 全新构想" = "Masaüstü şarkı sözleri, Mac için yeniden tasarlandı";
@@ -2398,6 +2400,7 @@
 "添加到资料库" = "Arşiv’e Ekle";
 "添加后与内置播放器相同：显示歌词，并计入收听记录" = "Eklendikten sonra yerleşik bir çalar gibi çalışır: şarkı sözleri gösterilir ve dinlemeler dinleme geçmişine eklenir";
 "添加失败" = "Eklenemedi";
+"添加按钮" = "Düğme ekle";
 "添加推送渠道" = "Kanal Ekle";
 "添加播放器…" = "Çalar Ekle…";
 "添加时间" = "Eklenme Tarihi";

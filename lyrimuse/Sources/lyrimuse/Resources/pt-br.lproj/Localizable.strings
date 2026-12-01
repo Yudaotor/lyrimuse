@@ -1596,6 +1596,7 @@
 "拆分「%@」？" = "Separar “%@”?";
 "拆分后，该条目将作为独立歌曲：播放次数单独统计，不再同步歌词；此前同步过去的歌词将恢复为原有版本。之后可在此恢复合并" = "A entrada vai virar uma música à parte: as reproduções dela são contadas separadamente e a letra deixa de ser sincronizada. A letra sincronizada com ela antes volta a ser a dela. Você pode mesclá-la de novo aqui depois";
 "拆开默认正文" = "Dividir corpo padrão";
+"拖动可调换位置，点按别处完成" = "Arraste para trocar; clique em outro lugar para concluir";
 "拖动换位，拖右下角换尺寸" = "Arraste para mover e pelo canto inferior direito para redimensionar";
 "拖动调整顺序" = "Arraste para reordenar";
 "拷贝" = "Copiar";
@@ -2193,6 +2194,7 @@
 "标题吻合" = "Título confere";
 "校验值" = "Soma de verificação";
 "样式" = "Estilo";
+"格子已满" = "Nenhum espaço vazio";
 "格式应为 主机:端口，可带 http:// 或 socks5:// 前缀" = "Use host:porta, com o prefixo http:// ou socks5:// opcional";
 "桌面悬浮歌词" = "Letra flutuante";
 "桌面歌词，为 Mac 全新构想" = "Letras na área de trabalho, reinventadas para o Mac";
@@ -2492,6 +2494,7 @@
 "添加到资料库" = "Adicionar à biblioteca";
 "添加后与内置播放器相同：显示歌词，并计入收听记录" = "Depois de adicionado, funciona como um player integrado: a letra aparece e as reproduções entram no seu histórico de reprodução";
 "添加失败" = "Não foi possível adicionar";
+"添加按钮" = "Adicionar botão";
 "添加推送渠道" = "Adicionar canal";
 "添加播放器…" = "Adicionar player…";
 "添加时间" = "Data de adição";

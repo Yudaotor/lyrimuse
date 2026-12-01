@@ -218,6 +218,14 @@ protocol NotchChromeSource: ObservableObject {
     func toggleEditorial(_ kind: EditorialCard.Kind)
     /// 「打开菜单栏面板」(空闲面板那颗、展开卡快捷操作那颗):开 / 关菜单栏面板,开在 `button` 正下方。预览里是空实现,理由同上。
     func toggleMenuBarPanel(from button: NSView?)
+    /// 快捷操作那排正在就地编辑、「+」列表开着没有。预览里恒为 false:编辑只在真窗口里进(见 `NotchQuickEditMarker`)。
+    var quickEditing: Bool { get }
+    var quickAddPanelOpen: Bool { get }
+    /// 就地编辑里点 ×、拖动松手、点「+」、拖动开始 / 结束。真窗口跟 `debug/notch-quick-edit` 同一个入口,预览里是空实现。
+    func quickEditRemove(_ cell: NotchQuickEdit.Cell)
+    func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell)
+    func toggleQuickAddPanel()
+    func setQuickEditDragging(_ dragging: Bool)
     /// 本对象 `objectWillChange` 的转发,`NotchLyricsView` 订阅它(视图存的是存在类型,订阅不了协议本身)。
     var chromeChanges: NotchChromeChanges { get }
     /// 真窗口摆没摆出来,`NotchPlayback` 按它停发换句才变的那几项(`SurfaceFeedGate`)。编辑台预览没有,一直发。
@@ -265,7 +273,8 @@ extension NotchChromeSource {
             trackInfoShowsArtwork: expandedTrackInfoShowsArtwork, trackInfoShowsTitle: expandedTrackInfoShowsTitle,
             trackInfoShowsArtist: expandedTrackInfoShowsArtist, trackInfoShowsAlbum: expandedTrackInfoShowsAlbum,
             expandedShowsQuickActions: expandedShowsQuickActions,
-            expandedQuickActionRows: quickSlots.usedRowCount(visibleSlots: expandedQuickVisibleSlots), idlePanelHeight: idlePanelHeight,
+            expandedQuickActionRows: NotchQuickEdit.shownRowCount(quickSlots, visibleSlots: expandedQuickVisibleSlots, editing: quickEditing),
+            idlePanelHeight: idlePanelHeight,
             topRowLyricsWidth: topRowLyricsWidth)
     }
 
