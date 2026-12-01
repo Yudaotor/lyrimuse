@@ -286,6 +286,11 @@ func runUpdateChannelTests() {
                     && sourceHas(sourceBody("private func refreshBadge()", in: sparkle), "refreshDot()")
                     && sourceHas(sourceBody("private func refreshReminder()", in: sparkle), "refreshDot()"),
                     true, "有新版提醒(契约): 菜单栏圆点 = 下好放满一天 或 没开自动下载时查到新版;待装版本一变就重算")
+        let bridgeNotFound = sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: sparkle)
+            .components(separatedBy: "case .notFound, .skipped:").dropFirst().first?
+            .components(separatedBy: "case .cycleFinished(").first ?? ""
+        expectEqual(sourceHas(bridgeNotFound, "if case .notFound = event, pendingItem?.downloaded == false, !holdingReply, flow == .idle { pendingItem = nil SoftwareUpdateReminder.withdraw() }"),
+                    true, "有新版提醒(契约): 后台检查没查到时收掉先前查到、还没下的那版(侧栏、圆点、通知)")
         expectEqual(sourceHas(sparkle, "func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool { MainActor.assumeIsolated { installOnQuitHandler?(item, immediateInstallHandler) ?? false } }"),
                     true, "自己装(契约): 桥实现 willInstallUpdateOnQuit,答管理器的决定")
         expectEqual(sourceHas(sourceBody("private func takeOverInstall(", in: sparkle),

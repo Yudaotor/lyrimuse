@@ -909,6 +909,11 @@ final class SparkleUpdaterManager: ObservableObject {
             // 已是最新 / 用户点了「跳过此版本」(Sparkle 之后也不会再提它)/ 已开始安装
             // (马上重启,上面那个分支)——三种情况底栏都不该再喊「有新版本」。
             if availableUpdate != nil { availableUpdate = nil }
+            // 后台检查没查到时 Sparkle 不经界面驱动报「已是最新」:先前查到、还没下的那版作废,侧栏、圆点、通知一起收(15 章决策 139)。
+            if case .notFound = event, pendingItem?.downloaded == false, !holdingReply, flow == .idle {
+                pendingItem = nil
+                SoftwareUpdateReminder.withdraw()
+            }
         case .cycleFinished(let error):
             recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,
                                                                 noUpdateReasonKey: SPUNoUpdateFoundReasonKey))
