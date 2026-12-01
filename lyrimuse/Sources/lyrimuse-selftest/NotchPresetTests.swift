@@ -692,6 +692,63 @@ func runNotchPresetTests() {
                 && sourceHas(commitBody, "if outcome.writesKeys { writeKeys(to: s) }\n NotchWidthsBeforeNarrowing.save(outcome.remember)\n if let widths = outcome.widths {\n NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
                 && sourceHas(coreSource, "return NotchPresetOutcome(writesKeys: !matches(current, rules: rules), widths: plan.widths, remember: plan.remember)")
                 && !applyBody.contains("set(\\.notch"), true, "套用: 对得上这一套时一个键都不写,宽度照样按建议值改")
+    // 套用时灵动岛几何:先撑宽窗口、整批写完只算一次(05 章决策 195)。
+    final class Box { let id: Int; init(_ id: Int) { self.id = id } }
+    let batch = DeferredRecomputeBatch<Box>()
+    let a = Box(1), b = Box(2)
+    var log: [String] = []
+    expectEqual(batch.deferIfBatching(a), false, "批量几何: 不在批量里照常算")
+    batch.run(prepare: { log.append("prepare") }, {
+        log.append("body")
+        expectEqual(batch.deferIfBatching(a) && batch.deferIfBatching(b) && batch.deferIfBatching(a), true, "批量几何: 批量期间只登记")
+        batch.run(prepare: { log.append("prepare-inner") }, {
+            log.append("inner")
+            _ = batch.deferIfBatching(b)
+        }, flush: { log.append("flush-inner-\($0.id)") })
+        log.append("after-inner")
+    }, flush: { log.append("flush-\($0.id)") })
+    expectEqual(Array(log.prefix(4)), ["prepare", "body", "inner", "after-inner"], "批量几何: 先撑宽再写,嵌套的不再撑、不提前算")
+    expectEqual(log.dropFirst(4).sorted(), ["flush-1", "flush-2"], "批量几何: 最外层结束时每个只算一次")
+    expectEqual(batch.depth == 0 && batch.deferIfBatching(a) == false, true, "批量几何: 结束后照常算")
+    var flushedAfterRelease: [Int] = []
+    do {
+        var gone: Box? = Box(3)
+        batch.run(prepare: {}, { _ = batch.deferIfBatching(gone!); gone = nil }, flush: { flushedAfterRelease.append($0.id) })
+    }
+    expectEqual(flushedAfterRelease, [], "批量几何: 中途释放的实例不再算")
+    let current = CGRect(x: 511, y: 674, width: 448, height: 249)
+    expectEqual(NotchWindowWidenAhead.frame(current: current, centerX: 735, expandedWidth: 582, margin: 24),
+                CGRect(x: 420, y: 674, width: 630, height: 249), "先撑宽: 宽 = 展开宽 + 两侧余量,水平中心、高度、底边不动")
+    expectEqual(NotchWindowWidenAhead.frame(current: current, centerX: 735.25, expandedWidth: 581.5, margin: 24),
+                CGRect(x: 420, y: 674, width: 630, height: 249), "先撑宽: 取整同几何重算(原点向下、宽向上)")
+    expectEqual([NotchWindowWidenAhead.frame(current: current, centerX: 735, expandedWidth: 400, margin: 24),
+                 NotchWindowWidenAhead.frame(current: current, centerX: 735, expandedWidth: 200, margin: 24),
+                 NotchWindowWidenAhead.frame(current: current, centerX: 900, expandedWidth: 582, margin: 24)],
+                [nil, nil, nil], "先撑宽: 一样宽、变窄、不在原地都不动")
+    let ctrl = app("UI/NotchLyricsWindowController.swift")
+    let recompute = sourceBody("private func recomputeGeometry(animate: Bool) {", in: ctrl)
+    let batching = sourceBody("static func batchingGeometry(expandedWidth: CGFloat, _ body: () -> Void) {", in: ctrl)
+    let widen = sourceBody("private func widenWindowAhead(expandedWidth: CGFloat) {", in: ctrl)
+    let deferAt = recompute.range(of: "if Self.geometryBatch.deferIfBatching(self) { return }")
+    let computeAt = recompute.range(of: "guard let window, let screen = resolvedScreen() else { return }")
+    expectEqual([deferAt != nil && computeAt != nil && deferAt!.upperBound <= computeAt!.lowerBound,
+                 sourceHas(batching, "for controller in liveControllers.allObjects { controller.widenWindowAhead(expandedWidth: expandedWidth) }"),
+                 sourceHas(batching, "}, body, flush: { $0.recomputeGeometry(animate: false) })"),
+                 sourceHas(ctrl, "self.init(window: panel)\n Self.liveControllers.add(self)"),
+                 sourceHas(widen, "expandedWidth: max(expandedWidth, expandedCardWidth),"),
+                 sourceHas(widen, "window.setFrame(frame, display: true)\n hostingView?.frame = NSRect(origin: .zero, size: frame.size)\n hostingView?.layoutSubtreeIfNeeded()"),
+                 !widen.contains("animate: true")],
+                Array(repeating: true, count: 7), "批量几何: 重算先看批量、开头逐个实例先撑宽、结束各算一次、撑宽当场排版不带动画")
+    let batchAt = commitBody.range(of: "NotchLyricsWindowController.batchingGeometry(expandedWidth: CGFloat(max(after.steady, after.expanded))) {")
+    let writeAt = commitBody.range(of: "if outcome.writesKeys { writeKeys(to: s) }")
+    let widthAt = commitBody.range(of: "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
+    expectEqual(batchAt != nil && writeAt != nil && widthAt != nil
+                && batchAt!.upperBound <= writeAt!.lowerBound && writeAt!.lowerBound < widthAt!.lowerBound
+                && sourceHas(commitBody, "let after = outcome.resultingWidths(current: UnsavedNotchPresetSnapshot.widths(s))")
+                && sourceHas(sourceBody("NotchLyricsWindowController.batchingGeometry(expandedWidth: CGFloat(max(after.steady, after.expanded))) {", in: commitBody),
+                             "NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)")
+                && sourceCount(presetApp, "NotchLyricsWindowController.batchingGeometry(") == 1, true,
+                "批量几何: 套用和恢复之前的自定义(都走 commit)整组键和宽度包在批量里,按写完的展开宽先撑宽")
     expectEqual(sourceHas(writeBody, "if s[keyPath: keyPath] != value { s[keyPath: keyPath] = value }")
                 && sourceHas(writeBody, "if s.notchEarsBeforeEarLyrics != nil { s.notchEarsBeforeEarLyrics = nil }")
                 && sourceHas(writeBody, "if s.notchLyricsBeforeHidden != nil { s.notchLyricsBeforeHidden = nil }"), true,

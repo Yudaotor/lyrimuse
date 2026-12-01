@@ -432,7 +432,7 @@
 "两者同分" = "Même note pour les deux";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Les deux sont des versions live, mais l’album de ce résultat correspond à un autre concert (une autre tournée par exemple), son minutage ne s’alignera donc pas sur cet enregistrement";
 "两耳" = "Oreilles";
-"两耳显示歌名和歌手，歌词带下一句，展开全开" = "Titre et artiste de chaque côté, paroles avec la ligne suivante, tout activé une fois déplié";
+"两耳显示歌名和歌手，歌词带下一句" = "Titre et artiste de chaque côté, paroles avec la ligne suivante";
 "两耳都显示下一句" = "Les deux côtés affichent la ligne suivante";
 "两耳都显示当前句" = "Les deux côtés affichent la ligne actuelle";
 "两首探测曲均无响应，该源目前可能不可用" = "Aucun des deux morceaux test n’a répondu ; cette source est peut-être indisponible pour le moment";
@@ -2701,7 +2701,7 @@
 "纯音乐/无歌词时收起歌词行" = "Réduire si instrumental ou sans paroles";
 "纯音乐/无歌词时隐藏" = "Masquer sans paroles";
 "纯黑" = "Noir uni";
-"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Capsule noire qui masque les paroles jusqu’au développement, réduite en pause ou pendant les pubs";
+"纯黑胶囊平时不显示歌词" = "Capsule noire qui masque les paroles jusqu’au développement";
 "纸白卡片" = "Carte papier";
 "细" = "Léger";
 "经典" = "Classique";

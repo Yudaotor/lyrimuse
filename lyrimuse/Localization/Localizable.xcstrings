@@ -335282,103 +335282,103 @@
         }
       }
     },
-    "纯黑胶囊平时不显示歌词，暂停和广告时收起" : {
+    "纯黑胶囊平时不显示歌词" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schwarze Kapsel, die den Liedtext erst beim Ausklappen zeigt, eingeklappt bei Pause oder Werbung"
+            "value" : "Schwarze Kapsel, die den Liedtext erst beim Ausklappen zeigt"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A black capsule that hides lyrics until expanded and collapses when paused or during ads"
+            "value" : "A black capsule that hides lyrics until expanded"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cápsula negra que oculta la letra hasta expandirse y se contrae en pausa o durante anuncios"
+            "value" : "Cápsula negra que oculta la letra hasta expandirse"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capsule noire qui masque les paroles jusqu’au développement, réduite en pause ou pendant les pubs"
+            "value" : "Capsule noire qui masque les paroles jusqu’au développement"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "काला कैप्सूल, बोल विस्तारित करने पर ही दिखते हैं, पॉज़ और विज्ञापन के दौरान छोटा हो जाता है"
+            "value" : "काला कैप्सूल, बोल विस्तारित करने पर ही दिखते हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capsula nera che nasconde il testo finché non si espande, compressa in pausa o durante la pubblicità"
+            "value" : "Capsula nera che nasconde il testo finché non si espande"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "普段は歌詞を表示しない黒いカプセル。一時停止中と広告中は折りたたみます"
+            "value" : "普段は歌詞を表示しない黒いカプセル"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "평소에는 가사를 표시하지 않는 검은 캡슐, 일시 정지·광고 중에는 접힘"
+            "value" : "평소에는 가사를 표시하지 않는 검은 캡슐"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cápsula preta que oculta a letra até expandir, recolhida na pausa ou durante anúncios"
+            "value" : "Cápsula preta que oculta a letra até expandir"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Черная капсула без текста до раскрытия, сворачивается на паузе и во время рекламы"
+            "value" : "Черная капсула без текста до раскрытия"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แคปซูลสีดำ ปกติไม่แสดงเนื้อเพลง ยุบเมื่อหยุดพักหรือมีโฆษณา"
+            "value" : "แคปซูลสีดำ ปกติไม่แสดงเนื้อเพลง"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genişletilene kadar söz göstermeyen siyah kapsül; duraklatınca ve reklamlarda daralır"
+            "value" : "Genişletilene kadar söz göstermeyen siyah kapsül"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чорна капсула без тексту до розгортання, згортається на паузі й під час реклами"
+            "value" : "Чорна капсула без тексту до розгортання"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Viên nang đen, bình thường không hiện lời, thu gọn khi tạm dừng hoặc có quảng cáo"
+            "value" : "Viên nang đen, bình thường không hiện lời"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "纯黑胶囊平时不显示歌词，暂停和广告时收起"
+            "value" : "纯黑胶囊平时不显示歌词"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "純黑膠囊平時不顯示歌詞，暫停和廣告時收起"
+            "value" : "純黑膠囊平時不顯示歌詞"
           }
         }
       }
@@ -335484,103 +335484,103 @@
         }
       }
     },
-    "两耳显示歌名和歌手，歌词带下一句，展开全开" : {
+    "两耳显示歌名和歌手，歌词带下一句" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titel und Interpret an den Seiten, Liedtext mit nächster Zeile, ausgeklappt alles an"
+            "value" : "Titel und Interpret an den Seiten, Liedtext mit nächster Zeile"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Title and artist beside the notch, lyrics with the next line, everything on when expanded"
+            "value" : "Title and artist beside the notch, lyrics with the next line"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título y artista a los lados, letra con la línea siguiente y todo activado al expandir"
+            "value" : "Título y artista a los lados, letra con la línea siguiente"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titre et artiste de chaque côté, paroles avec la ligne suivante, tout activé une fois déplié"
+            "value" : "Titre et artiste de chaque côté, paroles avec la ligne suivante"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दोनों ओर शीर्षक और कलाकार, बोल अगली पंक्ति के साथ, फैलाने पर सब कुछ चालू"
+            "value" : "दोनों ओर शीर्षक और कलाकार, बोल अगली पंक्ति के साथ"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titolo e artista ai lati, testo con la riga successiva, tutto attivo quando espanso"
+            "value" : "Titolo e artista ai lati, testo con la riga successiva"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "両耳に曲名とアーティスト、歌詞は次の行付き、展開時はすべて表示"
+            "value" : "両耳に曲名とアーティスト、歌詞は次の行付き"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "양쪽에 제목과 아티스트, 가사는 다음 줄과 함께, 펼치면 모두 표시"
+            "value" : "양쪽에 제목과 아티스트, 가사는 다음 줄과 함께"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título e artista nas laterais, letra com a próxima linha e tudo ativado ao expandir"
+            "value" : "Título e artista nas laterais, letra com a próxima linha"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Название и исполнитель по бокам, текст со следующей строкой, в развернутом виде всё включено"
+            "value" : "Название и исполнитель по бокам, текст со следующей строкой"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สองข้างแสดงชื่อเพลงและศิลปิน เนื้อเพลงมีบรรทัดถัดไป ขยายแล้วแสดงทั้งหมด"
+            "value" : "สองข้างแสดงชื่อเพลงและศิลปิน เนื้อเพลงมีบรรทัดถัดไป"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yanlarda parça adı ve sanatçı, sözler sonraki satırla, genişletince her şey açık"
+            "value" : "Yanlarda parça adı ve sanatçı, sözler sonraki satırla"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Назва й виконавець з боків, текст із наступним рядком, у розгорнутому вигляді все ввімкнено"
+            "value" : "Назва й виконавець з боків, текст із наступним рядком"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hai bên hiện tên bài và nghệ sĩ, lời kèm dòng tiếp theo, mở rộng hiện tất cả"
+            "value" : "Hai bên hiện tên bài và nghệ sĩ, lời kèm dòng tiếp theo"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "两耳显示歌名和歌手，歌词带下一句，展开全开"
+            "value" : "两耳显示歌名和歌手，歌词带下一句"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兩耳顯示歌名和歌手，歌詞帶下一句，展開全開"
+            "value" : "兩耳顯示歌名和歌手，歌詞帶下一句"
           }
         }
       }

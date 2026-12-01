@@ -432,7 +432,7 @@
 "两者同分" = "Both scored the same";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Both are live versions, but this candidate’s album points to a different performance (such as another tour), so its timing won’t line up with this recording";
 "两耳" = "Ears";
-"两耳显示歌名和歌手，歌词带下一句，展开全开" = "Title and artist beside the notch, lyrics with the next line, everything on when expanded";
+"两耳显示歌名和歌手，歌词带下一句" = "Title and artist beside the notch, lyrics with the next line";
 "两耳都显示下一句" = "Both ears show the next line";
 "两耳都显示当前句" = "Both ears show the current line";
 "两首探测曲均无响应，该源目前可能不可用" = "Neither probe track got a response — this source may currently be unavailable";
@@ -2701,7 +2701,7 @@
 "纯音乐/无歌词时收起歌词行" = "Collapse Lyric Row for Instrumentals & No Lyrics";
 "纯音乐/无歌词时隐藏" = "Hide When No Lyrics";
 "纯黑" = "Solid Black";
-"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "A black capsule that hides lyrics until expanded and collapses when paused or during ads";
+"纯黑胶囊平时不显示歌词" = "A black capsule that hides lyrics until expanded";
 "纸白卡片" = "Paper Card";
 "细" = "Light";
 "经典" = "Classic";

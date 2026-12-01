@@ -402,7 +402,7 @@
 "两者同分" = "İkisi aynı puanı aldı";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "İkisi de canlı sürüm, ancak bu adayın albümü başka bir performansa (örneğin başka bir turneye) ait, bu yüzden zamanlaması bu kayıtla örtüşmez";
 "两耳" = "Yanlar";
-"两耳显示歌名和歌手，歌词带下一句，展开全开" = "Yanlarda parça adı ve sanatçı, sözler sonraki satırla, genişletince her şey açık";
+"两耳显示歌名和歌手，歌词带下一句" = "Yanlarda parça adı ve sanatçı, sözler sonraki satırla";
 "两耳都显示下一句" = "İki kulakta da sonraki satır";
 "两耳都显示当前句" = "İki kulakta da geçerli satır";
 "两首探测曲均无响应，该源目前可能不可用" = "İki deneme parçasının hiçbiri yanıt almadı, bu kaynak şu an kullanılamıyor olabilir";
@@ -2602,7 +2602,7 @@
 "纯音乐/无歌词时收起歌词行" = "Söz Yoksa Satırı Daralt";
 "纯音乐/无歌词时隐藏" = "Söz Yoksa Gizle";
 "纯黑" = "Düz Siyah";
-"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Genişletilene kadar söz göstermeyen siyah kapsül; duraklatınca ve reklamlarda daralır";
+"纯黑胶囊平时不显示歌词" = "Genişletilene kadar söz göstermeyen siyah kapsül";
 "纸白卡片" = "Kâğıt Kart";
 "细" = "Hafif";
 "经典" = "Klasik";

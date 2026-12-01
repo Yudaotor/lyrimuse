@@ -34,9 +34,9 @@ extension NotchStylePreset {
     static func builtInHelp(_ id: String) -> String? {
         switch id {
         case BuiltInID.standard: return L10n.t("封面色卡片，左耳封面，歌词在下方")
-        case BuiltInID.minimal: return L10n.t("纯黑胶囊平时不显示歌词，暂停和广告时收起")
+        case BuiltInID.minimal: return L10n.t("纯黑胶囊平时不显示歌词")
         case BuiltInID.flush: return L10n.t("不往下伸，歌词在刘海两侧轮流显示")
-        case BuiltInID.full: return L10n.t("两耳显示歌名和歌手，歌词带下一句，展开全开")
+        case BuiltInID.full: return L10n.t("两耳显示歌名和歌手，歌词带下一句")
         default: return nil
         }
     }
@@ -101,10 +101,14 @@ extension NotchStylePreset {
     /// 按算好的结果落盘:套用和套回「之前的自定义」都走这里。
     @MainActor
     fileprivate func commit(_ outcome: NotchPresetOutcome, to s: AppSettings) {
-        if outcome.writesKeys { writeKeys(to: s) }
-        NotchWidthsBeforeNarrowing.save(outcome.remember)
-        if let widths = outcome.widths {
-            NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)
+        // 窗口先撑宽,整组键和宽度写完再算一次灵动岛几何,别逐键重算(见 `NotchLyricsWindowController.batchingGeometry`)。
+        let after = outcome.resultingWidths(current: UnsavedNotchPresetSnapshot.widths(s))
+        NotchLyricsWindowController.batchingGeometry(expandedWidth: CGFloat(max(after.steady, after.expanded))) {
+            if outcome.writesKeys { writeKeys(to: s) }
+            NotchWidthsBeforeNarrowing.save(outcome.remember)
+            if let widths = outcome.widths {
+                NotchEditorStage.commitWidths(steady: widths.steady, expanded: widths.expanded)
+            }
         }
     }
 

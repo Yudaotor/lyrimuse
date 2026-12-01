@@ -409,6 +409,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         // 「截屏 / 录屏时隐藏」同理从一开始就按设置来,不然设置应用上之前那一小段录屏拍得到它。
         panel.sharingType = AppSettings.shared.notchHideDuringScreenCapture ? .none : .readWrite
         self.init(window: panel)
+        Self.liveControllers.add(self)
         self.pinnedScreenID = pinnedScreenID
         self.presentsOnLockScreen = presentsOnLockScreen
         if presentsOnLockScreen {
@@ -2155,6 +2156,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     }
 
     private func recomputeGeometry(animate: Bool) {
+        if Self.geometryBatch.deferIfBatching(self) { return }
         guard let window, let screen = resolvedScreen() else { return }
         let geo = Self.geometry(for: screen)
         // 四个 @Published 全部判等再写:这个函数挂在设置同步/屏幕插拔/镜像
@@ -2260,6 +2262,34 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var pendingShrinkWork: DispatchWorkItem?
     /// 比卡片那条最慢的弹簧(收起态 response 0.45)稍长。
     private static let windowShrinkDelay: TimeInterval = 0.5
+
+    /// 套用预设那一批写入期间攒着的几何重算(`batchingGeometry`)。
+    private static let geometryBatch = DeferredRecomputeBatch<NotchLyricsWindowController>()
+    /// 活着的实例(主实例、镜像副本、锁屏那份),`batchingGeometry` 开头逐个先撑宽窗口。
+    private static let liveControllers = NSHashTable<NotchLyricsWindowController>.weakObjects()
+
+    /// 一次写一整组灵动岛设置(套用预设、恢复「之前的自定义」)时包在外面,`expandedWidth` 是写完以后的展开宽设定。
+    /// 开头先把要变宽的窗口撑到那么宽、当场排一次版(卡片的值还没变,不带动画地重新居中);期间各条订阅照常更新镜像、
+    /// 几何不重算;写完每个实例只按最终设置算一次。窗口变宽要是跟卡片的变化落在同一次界面更新里,卡片那条弹簧会把
+    /// 「在窗口里居中」的位置一起带着动,整座灵动岛先偏到刘海左边、再滑回来。见 05 章决策 195。
+    static func batchingGeometry(expandedWidth: CGFloat, _ body: () -> Void) {
+        geometryBatch.run(prepare: {
+            for controller in liveControllers.allObjects { controller.widenWindowAhead(expandedWidth: expandedWidth) }
+        }, body, flush: { $0.recomputeGeometry(animate: false) })
+    }
+
+    /// 只变宽、原地、高度不改;变窄和改高度留给写完那一次 `recomputeGeometry`。
+    private func widenWindowAhead(expandedWidth: CGFloat) {
+        guard let window, window.isVisible, let screen = resolvedScreen(),
+              let frame = NotchWindowWidenAhead.frame(current: window.frame, centerX: Self.geometry(for: screen).centerX,
+                                                      expandedWidth: max(expandedWidth, expandedCardWidth),
+                                                      margin: NotchCardEdge.windowMargin) else { return }
+        pendingShrinkWork?.cancel()
+        pendingShrinkWork = nil
+        window.setFrame(frame, display: true)
+        hostingView?.frame = NSRect(origin: .zero, size: frame.size)
+        hostingView?.layoutSubtreeIfNeeded()
+    }
 }
 
 /// 灵动岛「显示在:跟随当前窗口」此刻跟到的那块屏(屏幕身份串)。主实例写,`targetScreen()`、菜单栏正中、编辑台预览读;

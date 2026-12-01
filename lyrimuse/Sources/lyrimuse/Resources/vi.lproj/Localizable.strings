@@ -402,7 +402,7 @@
 "两者同分" = "Hai kết quả bằng điểm";
 "两者均为现场版，但该候选的专辑名对应另一场演出（如另一次巡演），其时间轴与当前录音无法对齐" = "Cả hai đều là bản live, nhưng album của kết quả này thuộc một buổi diễn khác (chẳng hạn một tour khác), nên thời gian không khớp với bản thu này";
 "两耳" = "Hai bên";
-"两耳显示歌名和歌手，歌词带下一句，展开全开" = "Hai bên hiện tên bài và nghệ sĩ, lời kèm dòng tiếp theo, mở rộng hiện tất cả";
+"两耳显示歌名和歌手，歌词带下一句" = "Hai bên hiện tên bài và nghệ sĩ, lời kèm dòng tiếp theo";
 "两耳都显示下一句" = "Cả hai tai hiện dòng tiếp theo";
 "两耳都显示当前句" = "Cả hai tai hiện dòng hiện tại";
 "两首探测曲均无响应，该源目前可能不可用" = "Cả hai bài thử đều không có phản hồi, nguồn này có thể đang không khả dụng";
@@ -2602,7 +2602,7 @@
 "纯音乐/无歌词时收起歌词行" = "Thu gọn dòng lời khi nhạc không lời/không có lời";
 "纯音乐/无歌词时隐藏" = "Ẩn khi nhạc không lời/không có lời";
 "纯黑" = "Đen tuyền";
-"纯黑胶囊平时不显示歌词，暂停和广告时收起" = "Viên nang đen, bình thường không hiện lời, thu gọn khi tạm dừng hoặc có quảng cáo";
+"纯黑胶囊平时不显示歌词" = "Viên nang đen, bình thường không hiện lời";
 "纸白卡片" = "Thẻ giấy trắng";
 "细" = "Mảnh";
 "经典" = "Cổ điển";
