@@ -129,7 +129,10 @@ private enum LyricPluginsPageMetrics {
 }
 
 /// 列表页的一行:图标块、名字和说明、行尾控件,三者垂直居中。来源行、「自动检查更新」「编写说明」都用它。
+/// `labelAction` 给了时,名字和说明合成一个可按的辅助功能元素(点一行开详情只靠手势,旁白按不到);行尾控件仍各自独立。
+/// 别改成整行 `.accessibilityElement(children: .contain)` 加动作:macOS 上那样不出分组,动作挂不上。
 private struct LyricPluginsPageRow<Icon: View, Label: View, Trailing: View>: View {
+    var labelAction: (() -> Void)?
     @ViewBuilder let icon: () -> Icon
     @ViewBuilder let label: () -> Label
     @ViewBuilder let trailing: () -> Trailing
@@ -137,12 +140,24 @@ private struct LyricPluginsPageRow<Icon: View, Label: View, Trailing: View>: Vie
     var body: some View {
         HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
             icon()
-            VStack(alignment: .leading, spacing: 2) { label() }
+            labelColumn
             Spacer(minLength: 8)
             HStack(spacing: 10) { trailing() }
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, LyricPluginsPageMetrics.verticalPadding)
+    }
+
+    @ViewBuilder private var labelColumn: some View {
+        let column = VStack(alignment: .leading, spacing: 2) { label() }
+        if let labelAction {
+            column
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { labelAction() }
+        } else {
+            column
+        }
     }
 }
 
@@ -361,7 +376,7 @@ private struct LyricPluginRow: View {
 
     var body: some View {
         let state = store.rowState(plugin)
-        LyricPluginsPageRow {
+        LyricPluginsPageRow(labelAction: { store.pendingSheet = .detail(plugin.id) }) {
             lyricPluginIcon(size: LyricPluginsPageMetrics.iconSize)
                 .opacity(state.isOff ? 0.45 : 1)
         } label: {
@@ -400,9 +415,6 @@ private struct LyricPluginRow: View {
         .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
         .onTapGesture { store.pendingSheet = .detail(plugin.id) }
-        // 点一行开详情只靠手势,辅助功能看不见;整行做成一个可按的分组,开关和「⋯」仍是各自的元素。
-        .accessibilityElement(children: .contain)
-        .accessibilityAction { store.pendingSheet = .detail(plugin.id) }
         .contextMenu {
             if store.canCheckForUpdate(plugin) {
                 Button(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }
