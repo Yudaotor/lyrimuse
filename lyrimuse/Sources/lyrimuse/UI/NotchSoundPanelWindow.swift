@@ -166,21 +166,23 @@ private struct NotchSoundPanelContent: View {
                 Image(systemName: current?.symbolName ?? "speaker.wave.2")
                     .font(.system(size: 13, weight: .medium))
                     .frame(width: 18)
-                Text(current?.name ?? L10n.t("输出设备"))
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(minWidth: 40, alignment: .leading)
-                if current != nil,
-                   let rate = NotchSoundQuality.deviceRateText(quality.deviceRate, decimalSeparator: L10n.locale.decimalSeparator ?? ".") {
-                    Text(verbatim: "· " + rate)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.5))
+                // 名字和采样率占掉音质标以外的整段:别在中间垫 Spacer,它两边各吃一份间距,名字会早几个字被截。
+                HStack(spacing: 4) {
+                    Text(current?.name ?? L10n.t("输出设备"))
+                        .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1)
-                        .fixedSize()
-                        .padding(.leading, -4)
+                        .truncationMode(.middle)
+                        .frame(minWidth: 40, alignment: .leading)
+                    if current != nil,
+                       let rate = NotchSoundQuality.deviceRateText(quality.deviceRate, decimalSeparator: L10n.locale.decimalSeparator ?? ".") {
+                        Text(verbatim: "· " + rate)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.5))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let label = quality.badge.map({ L10n.t($0.titleKey) }) ?? quality.fileText {
                     NotchSoundQualityTag(text: label)
                 }
