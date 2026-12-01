@@ -603,6 +603,9 @@ private func lyricPluginRemoteWiring() {
     expectEqual(sourceHas(sheet, ".disabled(busy) .focused($addressFocused)"), true, "添加: 地址输入框接着焦点状态")
     expectEqual(sourceHas(sheet, ".onChange(of: phase) { _, now in guard now == .addressInput else { return } DispatchQueue.main.async { addressFocused = true } }"), true,
                 "添加: 回到地址输入这一步时光标放回输入框")
+    let addressStep = sourceBody("private func addressBody(busy: Bool) -> some View {", in: sheet)
+    expectEqual(sourceHas(addressStep, ".onChange(of: address) { addressProblem = nil } .onSubmit { startDownload() }"), true,
+                "添加: 地址一改上一次的红字当场清掉,不等再按继续")
     for (name, text) in [("LyricPluginsPage.swift", page), ("LyricPluginStore.swift", store)] {
         let links = text.components(separatedBy: "https://").dropFirst().map { String($0.prefix(24)) }
         // 允许的三种:占位文字、「地址须以 https:// 开头」这句文案、只有协议头的字面量。
@@ -629,7 +632,7 @@ private func lyricPluginRemoteWiring() {
     expectEqual(sourceHas(sheet, "try store.install(script: payload.data, validation: validation, fromUpdateCheck: true)"), true,
                 "检查更新: 确认后才替换")
     expectEqual(sourceHas(sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {", in: store),
-                          "guard !fromUpdateCheck else { return }"), true, "检查更新: 更新不动这个来源的开关")
+                          "guard !fromUpdateCheck else { noteInstalledFromUpdateCheck(plugin) return }"), true, "检查更新: 更新不动这个来源的开关")
     expectEqual(sourceHas(store, #"if let sourceURL, !sourceURL.isEmpty { args += ["--source-url", sourceURL] }"#), true,
                 "核对: 来源地址交给 plugin-validate")
     expectEqual(sourceHas(store, "pendingSheet = .add(LyricPluginAddRequest(file: plugin.scriptURL, sourceURL: plugin.meta?.sourceURL))"), true,

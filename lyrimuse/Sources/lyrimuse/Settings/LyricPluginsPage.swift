@@ -513,6 +513,8 @@ struct LyricPluginAddSheet: View {
                 .labelsHidden()
                 .disabled(busy)
                 .focused($addressFocused)
+                // 地址一改,上一次的报错就不再说的是它:当场清掉,不等再按「继续」。
+                .onChange(of: address) { addressProblem = nil }
                 .onSubmit { startDownload() }
                 .accessibilityIdentifier("lyric-plugin-address")
             if let addressProblem {
@@ -1544,6 +1546,8 @@ private struct LyricPluginSettingRow: View {
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 12))
                     .onSubmit { if canSave { save(draft) } }
+                    // 改了输入,上一次保存的报错(太长等)当场清掉。
+                    .onChange(of: draft) { failure = nil }
                     if replacing {
                         Button(L10n.t("取消")) {
                             draft = ""

@@ -277,6 +277,17 @@ private func lyricPluginUpdateRecordBookkeeping() {
     expectEqual(finish(.available(version: "1.3.0", sha256: newer), installed: nil).pendingUpdate(installedSHA256: ""), nil,
                 "作废: 查的时候就读不出装着的校验值,不提示")
 
+    // 检查更新装上的:跟商店 noteInstalledFromUpdateCheck 同一种写法改记录,新装的这份读得出「已是最新」,两个时刻都不动。
+    let checking = Record.attempting(previous: found, now: t1)
+    let checkedNewer = finish(.available(version: "1.3.0", sha256: newer), after: checking, at: t1.addingTimeInterval(4))
+    var afterUpdate = Record.finished(.upToDate, previous: checkedNewer, installedSHA256: newer, now: checkedNewer.checkedDate ?? t2)
+    afterUpdate.attemptedAt = checkedNewer.attemptedAt
+    expectEqual(checkedNewer.finding(installedSHA256: newer), nil, "装上更新: 不改写记录时新装的这份读不出结论(详情只剩时刻)")
+    expectEqual(afterUpdate.finding(installedSHA256: newer), .upToDate, "装上更新: 新装的这份读得出已是最新")
+    expectEqual(afterUpdate.pendingUpdate(installedSHA256: newer), nil, "装上更新: 不再提示有新版")
+    expectEqual(afterUpdate.checkedDate, checkedNewer.checkedDate, "装上更新: 时刻沿用取到它的那次检查")
+    expectEqual(afterUpdate.attemptedDate, checkedNewer.attemptedDate, "装上更新: 一天一次的闸不清零")
+
     // 落盘的样子:读回来一样;老版本、坏文件读不出来就当没有。
     let data = (try? offline.encoded()) ?? Data()
     expectEqual(Record.decode(data), offline, "落盘: 写出去读回来一样")
@@ -418,6 +429,12 @@ private func lyricPluginAutoUpdateWiring() {
                 "记账: 校验值记拿去比的那份,不在查完时重读文件夹(查的过程中可能换装了别的版本)")
     expectEqual(sourceHas(note, "directory.setUpdateRecord(.finished(finding, previous: directory.updateRecord(id), installedSHA256: installedSHA, now: now), for: id)"), true,
                 "记账: 结论连同装着的那份的校验值一起记")
+    let install = sourceBody("func install(script: Data, validation: LyricPluginValidation, sourceURL: String? = nil, fromUpdateCheck: Bool = false) throws {", in: store)
+    expectEqual(sourceHas(install, "guard !fromUpdateCheck else { noteInstalledFromUpdateCheck(plugin) return }"), true,
+                "记账: 检查更新装上之后改写记录,详情「上次检查」不只剩时刻")
+    let installedNote = sourceBody("private func noteInstalledFromUpdateCheck(_ plugin: InstalledLyricPlugin, now: Date = Date()) {", in: store)
+    expectEqual(sourceHas(installedNote, "let previous = directory.updateRecord(plugin.id) var record = LyricPluginUpdateRecord.finished(.upToDate, previous: previous, installedSHA256: plugin.meta?.sha256, now: previous?.checkedDate ?? now) if let previous { record.attemptedAt = previous.attemptedAt } directory.setUpdateRecord(record, for: plugin.id)"), true,
+                "记账: 装上的记成已是最新,校验值是新装的这份,两个时刻沿用那次检查")
 
     // 界面:开关、列表行的小标、摘要里的个数、详情的上次检查和按钮。
     let card = sourceBody("private var autoUpdateCard: some View {", in: page)

@@ -1307,6 +1307,8 @@ private func lyricPluginSettingsWiring() {
     expectEqual(sourceHas(row, "SecureField(decl.placeholder ?? \"\", text: $draft)"), true, "设置项: 凭据用密码输入框")
     expectEqual(sourceHas(row, "private var saved: String { decl.isSecret ? \"\" : store.settings(pluginID).values[decl.name] ?? \"\" }"), true,
                 "设置项: 凭据填过之后输入框里不回显")
+    expectEqual(sourceHas(row, ".onSubmit { if canSave { save(draft) } } // 改了输入,上一次保存的报错(太长等)当场清掉。 .onChange(of: draft) { failure = nil }"), true,
+                "设置项: 改了输入,上一次保存的红字当场清掉")
     let state = sourceBody("folderUnavailable: Bool = false) -> LyricPluginRowState {", in: store)
     expectEqual(sourceHas(state, #"state = LyricPluginRowState(kind: .problem(L10n.t("需要完成设置")))"#), true, "设置项: 必填的没填时来源行写「需要完成设置」")
     expectEqual(sourceHas(state, "guard on, state.kind == .normal || state.kind == .unknown else { return state }")

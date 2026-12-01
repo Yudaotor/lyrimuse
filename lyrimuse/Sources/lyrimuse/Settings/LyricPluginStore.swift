@@ -277,6 +277,15 @@ final class LyricPluginStore: ObservableObject {
         refresh()
     }
 
+    /// 检查更新装上的就是那次检查取到的内容:跟着目录带过来的记录改成对着新装的这份「已是最新」,时刻沿用那次检查
+    /// 查完的时刻,动手的时刻不动(一天一次的闸不清零)。见 14 章决策 284。
+    private func noteInstalledFromUpdateCheck(_ plugin: InstalledLyricPlugin, now: Date = Date()) {
+        let previous = directory.updateRecord(plugin.id)
+        var record = LyricPluginUpdateRecord.finished(.upToDate, previous: previous, installedSHA256: plugin.meta?.sha256, now: previous?.checkedDate ?? now)
+        if let previous { record.attemptedAt = previous.attemptedAt }
+        directory.setUpdateRecord(record, for: plugin.id)
+    }
+
     /// 自动检查取到内容之后怎么判:内容没变就是最新;变了只做静态核对(清单、签名,`plugin-validate --no-load`),不在
     /// 后台执行新脚本。用户点了「检查更新」才走面板里那一套(含加载一次)。
     func automaticFinding(for plugin: InstalledLyricPlugin, fetched: Result<Data, LyricPluginFetchFailure>) async -> LyricPluginUpdateFinding {
@@ -562,7 +571,10 @@ final class LyricPluginStore: ObservableObject {
         LyricPluginNameTable.shared.invalidate()
         pruneSettings(plugin.id, keeping: validation.manifest?.settings ?? [], folder: validation.manifest?.folder != nil)
         defer { refresh() }
-        guard !fromUpdateCheck else { return }
+        guard !fromUpdateCheck else {
+            noteInstalledFromUpdateCheck(plugin)
+            return
+        }
         guard !installed.contains(where: { $0.id == plugin.id }) else { return }
         let features = FeatureSettingsStore.shared
         var setting = features.lyricPlugins ?? LyricPluginsSetting()
