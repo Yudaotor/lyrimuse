@@ -1814,6 +1814,7 @@
 "无可保存的更改" = "No changes to save";
 "无可恢复的歌词" = "No hidden lyrics to restore";
 "无待重新匹配的歌曲" = "Nothing left to re-match";
+"无损" = "Lossless";
 "无时间戳" = "No timing";
 "无来源" = "No Source";
 "无歌词" = "No Lyrics";
@@ -2141,6 +2142,8 @@
 "机器生成的歌词，无其他源印证" = "Machine-generated lyrics, not confirmed by other sources";
 "机器翻译" = "Machine translation";
 "权限与服务" = "Permissions & Services";
+"杜比全景声" = "Dolby Atmos";
+"杜比音效" = "Dolby Audio";
 "条目" = "Entry";
 "来源" = "Source";
 "来源 A→Z" = "Source A→Z";
@@ -3432,6 +3435,7 @@
 "高可信" = "High confidence";
 "高度" = "Height";
 "高级" = "Advanced";
+"高解析度无损" = "Hi-Res Lossless";
 "麦克风" = "Microphone";
 "黑字描边" = "Black Text with Outline";
 "黑胶唱片" = "Vinyl";

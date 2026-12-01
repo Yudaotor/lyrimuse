@@ -1814,6 +1814,7 @@
 "无可保存的更改" = "Keine Änderungen zum Sichern";
 "无可恢复的歌词" = "Kein ausgeblendeter Liedtext";
 "无待重新匹配的歌曲" = "Nichts mehr neu zuzuordnen";
+"无损" = "Lossless";
 "无时间戳" = "Kein Timing";
 "无来源" = "Keine Quelle";
 "无歌词" = "Kein Liedtext";
@@ -2141,6 +2142,8 @@
 "机器生成的歌词，无其他源印证" = "Maschinell erzeugter Text, von keiner anderen Quelle bestätigt";
 "机器翻译" = "Maschinelle Übersetzung";
 "权限与服务" = "Berechtigungen & Dienste";
+"杜比全景声" = "Dolby Atmos";
+"杜比音效" = "Dolby Audio";
 "条目" = "Eintrag";
 "来源" = "Quelle";
 "来源 A→Z" = "Quelle A→Z";
@@ -3432,6 +3435,7 @@
 "高可信" = "Hohe Zuverlässigkeit";
 "高度" = "Höhe";
 "高级" = "Erweitert";
+"高解析度无损" = "Hi-Res Lossless";
 "麦克风" = "Mikrofon";
 "黑字描边" = "Schwarz mit Kontur";
 "黑胶唱片" = "Vinyl";

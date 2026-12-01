@@ -85,6 +85,18 @@ enum AudioOutputDeviceManager {
         kind(forTransport: transportType(id)) != .builtIn
     }
 
+    /// 设备标称采样率的属性地址(声音面板顶行设备名旁的采样率读它、也监听它)。
+    static let sampleRateAddress = address(kAudioDevicePropertyNominalSampleRate)
+
+    /// 设备此刻跑在多少赫兹(标称采样率,不是在放的曲目的采样率);读不到为 nil。
+    static func nominalSampleRate(_ id: AudioDeviceID) -> Double? {
+        var addr = sampleRateAddress
+        var value = Float64(0)
+        var size = UInt32(MemoryLayout<Float64>.size)
+        guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &value) == noErr, value > 0 else { return nil }
+        return value
+    }
+
     private static func hasOutputStreams(_ id: AudioDeviceID) -> Bool {
         var addr = address(kAudioDevicePropertyStreams, scope: kAudioObjectPropertyScopeOutput)
         var size: UInt32 = 0

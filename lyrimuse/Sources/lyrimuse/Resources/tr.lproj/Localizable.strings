@@ -1730,6 +1730,7 @@
 "无可保存的更改" = "Kaydedilecek değişiklik yok";
 "无可恢复的歌词" = "Geri getirilecek gizli söz yok";
 "无待重新匹配的歌曲" = "Yeniden eşleştirilecek parça yok";
+"无损" = "Kayıpsız";
 "无时间戳" = "Zamanlama yok";
 "无来源" = "Kaynak Yok";
 "无歌词" = "Şarkı Sözü Yok";
@@ -2050,6 +2051,8 @@
 "机器生成的歌词，无其他源印证" = "Makine tarafından oluşturulmuş sözler, başka kaynaklarca doğrulanmadı";
 "机器翻译" = "Makine çevirisi";
 "权限与服务" = "İzinler ve Hizmetler";
+"杜比全景声" = "Dolby Atmos";
+"杜比音效" = "Dolby Audio";
 "条目" = "Kayıt";
 "来源" = "Kaynak";
 "来源 A→Z" = "Kaynak A→Z";
@@ -3326,6 +3329,7 @@
 "高可信" = "Yüksek güven";
 "高度" = "Yükseklik";
 "高级" = "İleri Düzey";
+"高解析度无损" = "Yüksek Çöz. Kayıpsız";
 "麦克风" = "Mikrofon";
 "黑字描边" = "Konturlu Siyah Metin";
 "黑胶唱片" = "Plak";

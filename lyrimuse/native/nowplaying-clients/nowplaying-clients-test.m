@@ -163,10 +163,30 @@ static void queryTests(void) {
     CHECK(stateCalls == before && out[@"playing"] == nil);
 }
 
+/// 当前这首的音频格式(format 模式):按 KVC 取音质那几项,codec 写成 FourCC,spatialized 写成布尔值,别的键不带。
+static void audioFormatTests(void) {
+    NSDictionary *lossless = @{@"tier": @2, @"codec": @1902928227, @"sampleRate": @44100, @"bitDepth": @24,
+                               @"bitrate": @0, @"spatialized": @1, @"multiChannel": @1};
+    NSDictionary *out = audioFormatFields(lossless);
+    CHECK([out[@"tier"] isEqual:@2] && [out[@"codec"] isEqual:@"qlac"] && [out[@"sampleRate"] isEqual:@44100]);
+    CHECK([out[@"bitDepth"] isEqual:@24] && [out[@"bitrate"] isEqual:@0] && out[@"multiChannel"] == nil);
+    NSData *json = [NSJSONSerialization dataWithJSONObject:out options:NSJSONWritingSortedKeys error:NULL];
+    NSString *text = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+    CHECK([text containsString:@"\"spatialized\":true"]);
+    NSDictionary *lossy = audioFormatFields(@{@"tier": @1, @"codec": @1902207331, @"bitrate": @64, @"spatialized": @0});
+    CHECK([lossy[@"codec"] isEqual:@"qaac"] && [lossy[@"spatialized"] isEqual:@NO] && [lossy[@"bitrate"] isEqual:@64]);
+    // 不是数值的项、不可打印的 FourCC 不写;一项都没有为 nil;没有这些键的对象(KVC 抛异常)也是 nil。
+    CHECK(audioFormatFields(@{@"tier": @"2", @"codec": @0x01020304}) == nil);
+    CHECK(audioFormatFields([NSObject new]) == nil && audioFormatFields(nil) == nil);
+    CHECK(activeFormatOf([NSObject new]) == nil);
+    CHECK([fourCC(0x71616163) isEqual:@"qaac"] && fourCC(0x00616163) == nil);
+}
+
 int main(void) {
     @autoreleasepool {
         normalizationTests();
         queryTests();
+        audioFormatTests();
         printf("nowplaying-clients: %d checks ALL PASS\n", checks);
     }
     return 0;

@@ -109,6 +109,18 @@ public enum NowPlayingClientsProbe {
         return r.stdoutText
     }
 
+    /// 问某个 bundle id 当前这首在放的音频格式(helper 的 format 模式,队列里当前这条的 `metadata.activeFormat`),原样返回加载器的
+    /// 输出,解析见 `NotchSoundQuality.decodeActiveFormat`。没装 helper、跑失败、超时返回 nil。会阻塞到 helper 退出,别在主线程上调。
+    /// 只有 Apple 自己的播放器给这个字段,见 05 章决策 199。
+    public static func activeFormat(forBundleID bundleID: String) -> Data? {
+        guard !bundleID.isEmpty, let paths = helperPaths() else { return nil }
+        guard let r = ProcessRunner.run(
+            "/usr/bin/perl", [paths.script, paths.library, bundleID, "format"], timeout: timeout),
+            r.succeeded
+        else { return nil }
+        return r.stdout
+    }
+
     /// 定向给某个 App 发一次「跳到第几秒」(helper 的 seek 模式,`MRMediaRemoteSendCommandToApp`)。对方答了、没报错返回 true;
     /// 没装 helper、跑失败、超时、对方没答话或报错返回 false。目标不接这个命令时 MediaRemote 会落到系统焦点上,只在焦点就是
     /// 这个 App(或它内嵌网页那份会话)时调。会阻塞到 helper 退出,别在主线程上调。
@@ -326,7 +338,7 @@ public enum NowPlayingClientsProbe {
     while (my $line = <STDIN>) {
         my ($bundle, $mode) = split ' ', $line;
         delete @ENV{qw(LYRIMUSE_NOWPLAYING_BUNDLE LYRIMUSE_NOWPLAYING_ARTWORK LYRIMUSE_NOWPLAYING_QUEUE LYRIMUSE_NOWPLAYING_WATCH
-                       LYRIMUSE_NOWPLAYING_SEEK LYRIMUSE_NOWPLAYING_RATE_PLAYING)};
+                       LYRIMUSE_NOWPLAYING_SEEK LYRIMUSE_NOWPLAYING_RATE_PLAYING LYRIMUSE_NOWPLAYING_FORMAT)};
         $ENV{LYRIMUSE_NOWPLAYING_BUNDLE} = $bundle if defined $bundle && length $bundle;
         $ENV{LYRIMUSE_NOWPLAYING_RATE_PLAYING} = 1 if defined $mode && $mode eq 'rate-playing';
         main::nowplaying_clients();

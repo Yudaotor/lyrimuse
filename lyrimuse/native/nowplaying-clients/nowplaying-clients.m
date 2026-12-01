@@ -45,6 +45,13 @@
 // 输出 `{"items":[{title, artist, album, duration, identifier}…]}`,第一项是当前这首,供调用方核对。
 // 实测只有 Apple Music 真的给队列(打乱之后的真实顺序,一次最多 40 首左右);Spotify / 酷狗只给当前这一首。
 //
+// ## 当前这首在放的音频格式(`LYRIMUSE_NOWPLAYING_FORMAT=1`,必须同时给 bundle id)
+//
+// 同一个队列请求只要当前这首,取 content item 的 `metadata.activeFormat`(私有类 `MRContentItemMetadataAudioFormat`):
+// `tier`(0 低带宽、1 高品质有损、2 无损、3 高解析度无损、4 空间音频)、`codec`(FourCC)、`sampleRate`、`bitDepth`、`bitrate`、
+// `spatialized`。只有 Apple 自己的播放器写这个字段;它跟的是这一刻实际在放的那一版,流媒体开播先报有损、二三十秒后才升档。
+// 输出 `{"title":…,"format":{…}}`,当前这首没有格式时没有 `format`,那个 App 没在系统里注册时是 `null`。见 05 章决策 199。
+//
 // ## 常驻盯一个 App 内嵌网页的会话(`LYRIMUSE_NOWPLAYING_WATCH=<bundle id>`)
 //
 // 不退出,每一轮先在客户端列表里按 bundle id 找到那个 App 自己那份、取它的进程号,再问负责进程是它的那份 WebKit 媒体
@@ -246,16 +253,14 @@ static void emit(id obj) {
     fflush(stdout);
 }
 
-/// 这个 client 的待播队列:当前这首 + 之后 `count` 首。拿不到返回 nil。
-static NSDictionary *playbackQueue(void *h, id client, long count) {
+/// 这个 client 的队列里从当前这首起的 `count` 条 content item(带 metadata)。拿不到返回 nil。
+static NSArray *queueContentItems(void *h, id client, long count) {
     QueueRequestCreateFn create = (QueueRequestCreateFn)dlsym(h, "MRPlaybackQueueRequestCreate");
     QueueRequestSetBoolFn setMeta = (QueueRequestSetBoolFn)dlsym(h, "MRPlaybackQueueRequestSetIncludeMetadata");
     RequestQueueFn request = (RequestQueueFn)dlsym(h, "MRMediaRemoteRequestNowPlayingPlaybackQueue");
     QueueCopyItemsFn copyItems = (QueueCopyItemsFn)dlsym(h, "MRPlaybackQueueCopyContentItems");
-    ItemCopyInfoFn copyInfo = (ItemCopyInfoFn)dlsym(h, "MRContentItemCopyNowPlayingInfo");
-    ItemGetIdentifierFn getID = (ItemGetIdentifierFn)dlsym(h, "MRContentItemGetIdentifier");
-    if (!create || !setMeta || !request || !copyItems || !copyInfo) return nil;
-    void *req = create(0, count + 1);
+    if (!create || !setMeta || !request || !copyItems) return nil;
+    void *req = create(0, count);
     if (!req) return nil;
     setMeta(req, 1);
     dispatch_semaphore_t s = dispatch_semaphore_create(0);
@@ -269,6 +274,78 @@ static NSDictionary *playbackQueue(void *h, id client, long count) {
     if (!pq) return nil;
     NSArray *contentItems = (__bridge_transfer NSArray *)copyItems(pq);
     CFRelease(pq);
+    return contentItems;
+}
+
+/// FourCC 数值 → 四个字符(`1902928227` → `qlac`);有不可打印字节时为 nil。
+static NSString *fourCC(uint32_t value) {
+    char text[5] = {(char)(value >> 24), (char)(value >> 16), (char)(value >> 8), (char)value, 0};
+    for (int i = 0; i < 4; i++) {
+        if (text[i] < 0x20 || text[i] > 0x7e) return nil;
+    }
+    return [NSString stringWithUTF8String:text];
+}
+
+/// `activeFormat` 里音质要的几项(见头注)。按 KVC 读,读不到或不是数值的项不写,`codec` 写成 FourCC 字符串,`spatialized`
+/// 写成 JSON 布尔值;一项都没有为 nil。
+static NSDictionary *audioFormatFields(id format) {
+    if (!format) return nil;
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    for (NSString *key in @[@"tier", @"sampleRate", @"bitDepth", @"bitrate", @"codec", @"spatialized"]) {
+        id value = nil;
+        @try {
+            value = [format valueForKey:key];
+        } @catch (NSException *e) {
+            value = nil;
+        }
+        if (![value isKindOfClass:NSNumber.class]) continue;
+        if ([key isEqualToString:@"codec"]) {
+            NSString *code = fourCC((uint32_t)[value unsignedLongLongValue]);
+            if (code) out[key] = code;
+        } else if ([key isEqualToString:@"spatialized"]) {
+            out[key] = [value boolValue] ? @YES : @NO;
+        } else {
+            out[key] = value;
+        }
+    }
+    return out.count > 0 ? out : nil;
+}
+
+/// content item 的 `metadata.activeFormat`;没有这个属性时为 nil。
+static id activeFormatOf(id item) {
+    SEL metadataSel = sel_getUid("metadata");
+    if (![item respondsToSelector:metadataSel]) return nil;
+    id metadata = ((id (*)(id, SEL))objc_msgSend)(item, metadataSel);
+    if (!metadata) return nil;
+    @try {
+        return [metadata valueForKey:@"activeFormat"];
+    } @catch (NSException *e) {
+        return nil;
+    }
+}
+
+/// 这个 client 当前这首的音频格式(见头注)。队列拿不到返回 nil。
+static NSDictionary *currentAudioFormat(void *h, id client) {
+    NSArray *contentItems = queueContentItems(h, client, 1);
+    if (!contentItems) return nil;
+    id item = contentItems.firstObject;
+    if (!item) return @{};
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    ItemCopyInfoFn copyInfo = (ItemCopyInfoFn)dlsym(h, "MRContentItemCopyNowPlayingInfo");
+    NSDictionary *info = copyInfo ? (__bridge_transfer NSDictionary *)copyInfo((__bridge void *)item) : nil;
+    if ([info[K("Title")] isKindOfClass:NSString.class]) out[@"title"] = info[K("Title")];
+    NSDictionary *format = audioFormatFields(activeFormatOf(item));
+    if (format) out[@"format"] = format;
+    return out;
+}
+
+/// 这个 client 的待播队列:当前这首 + 之后 `count` 首。拿不到返回 nil。
+static NSDictionary *playbackQueue(void *h, id client, long count) {
+    ItemCopyInfoFn copyInfo = (ItemCopyInfoFn)dlsym(h, "MRContentItemCopyNowPlayingInfo");
+    ItemGetIdentifierFn getID = (ItemGetIdentifierFn)dlsym(h, "MRContentItemGetIdentifier");
+    if (!copyInfo) return nil;
+    NSArray *contentItems = queueContentItems(h, client, count + 1);
+    if (!contentItems) return nil;
     NSMutableArray *items = [NSMutableArray array];
     for (id item in contentItems) {
         NSDictionary *info = (__bridge_transfer NSDictionary *)copyInfo((__bridge void *)item);
@@ -388,6 +465,8 @@ void nowplaying_clients(void *my_perl, void *cv) {
         const long queueCount = queueEnv ? atol(queueEnv) : 0;
         const char *watchEnv = getenv("LYRIMUSE_NOWPLAYING_WATCH");
         const char *seekEnv = getenv("LYRIMUSE_NOWPLAYING_SEEK");
+        const char *formatEnv = getenv("LYRIMUSE_NOWPLAYING_FORMAT");
+        const BOOL formatMode = formatEnv && formatEnv[0] == '1';
         void *h = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_NOW);
         if (!h) { emit(nil); return; }
         if (seekEnv && seekEnv[0]) {
@@ -419,6 +498,10 @@ void nowplaying_clients(void *my_perl, void *cv) {
             id bidObj = ((id (*)(id, SEL))objc_msgSend)(c, sel_getUid("bundleIdentifier"));
             NSString *bid = [bidObj isKindOfClass:NSString.class] ? bidObj : nil;
             if (want && (!bid || strcmp(bid.UTF8String, want) != 0)) continue;
+            if (want && formatMode) {
+                emit(currentAudioFormat(h, c));
+                return;
+            }
             if (want && queueCount > 0) {
                 emit(playbackQueue(h, c, queueCount));
                 return;

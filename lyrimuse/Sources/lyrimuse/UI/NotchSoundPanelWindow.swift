@@ -150,10 +150,11 @@ private final class NotchSoundPanelPlayerVolume: ObservableObject {
     }
 }
 
-/// 面板内容,从上到下:当前输出设备(右侧空着,留给音质标)、系统音量、播放器音量(调得了时)、输出设备列表。
+/// 面板内容,从上到下:当前输出设备(名字旁小字采样率,右侧音质标)、系统音量、播放器音量(调得了时)、输出设备列表。
 private struct NotchSoundPanelContent: View {
     @ObservedObject private var output = AudioOutputMonitor.shared
     @StateObject private var player = NotchSoundPanelPlayerVolume()
+    @StateObject private var quality = NotchSoundQualityModel()
     /// 播放器图标在后台读好时跟着重画(`AppIconCache`)。
     @ObservedObject private var appIcons = AppIconCache.shared
     let onSelect: (AudioDeviceID) -> Void
@@ -169,7 +170,20 @@ private struct NotchSoundPanelContent: View {
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .frame(minWidth: 40, alignment: .leading)
+                if current != nil,
+                   let rate = NotchSoundQuality.deviceRateText(quality.deviceRate, decimalSeparator: L10n.locale.decimalSeparator ?? ".") {
+                    Text(verbatim: "· " + rate)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.leading, -4)
+                }
                 Spacer(minLength: 0)
+                if let label = quality.badge.map({ L10n.t($0.titleKey) }) ?? quality.fileText {
+                    NotchSoundQualityTag(text: label)
+                }
             }
             .foregroundStyle(.white.opacity(0.9))
             PanelVolumeReader { volume in
@@ -243,6 +257,23 @@ private struct NotchSoundPanelContent: View {
                 }
             }
         }
+    }
+}
+
+/// 顶行右侧的音质标:细描边圆角小字(Apple Music 的徽标或文件格式),放不下时截尾。
+private struct NotchSoundQualityTag: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(size: 9.5, weight: .semibold))
+            .foregroundStyle(.white.opacity(0.75))
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+            .layoutPriority(1)
     }
 }
 

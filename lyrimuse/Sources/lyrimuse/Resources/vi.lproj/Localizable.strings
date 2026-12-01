@@ -1730,6 +1730,7 @@
 "无可保存的更改" = "Không có thay đổi để lưu";
 "无可恢复的歌词" = "Không có lời để khôi phục";
 "无待重新匹配的歌曲" = "Không còn bài nào cần tìm lại";
+"无损" = "Lossless";
 "无时间戳" = "Không có dấu thời gian";
 "无来源" = "Không có nguồn";
 "无歌词" = "Không có lời";
@@ -2050,6 +2051,8 @@
 "机器生成的歌词，无其他源印证" = "Lời do máy tạo, không có nguồn khác xác nhận";
 "机器翻译" = "Dịch máy";
 "权限与服务" = "Quyền & dịch vụ";
+"杜比全景声" = "Dolby Atmos";
+"杜比音效" = "Dolby Audio";
 "条目" = "Mục";
 "来源" = "Nguồn";
 "来源 A→Z" = "Nguồn A→Z";
@@ -3326,6 +3329,7 @@
 "高可信" = "Độ tin cậy cao";
 "高度" = "Chiều cao";
 "高级" = "Nâng cao";
+"高解析度无损" = "Hi-Res Lossless";
 "麦克风" = "Micrô";
 "黑字描边" = "Chữ đen viền";
 "黑胶唱片" = "Đĩa than";

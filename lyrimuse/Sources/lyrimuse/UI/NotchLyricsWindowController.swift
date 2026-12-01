@@ -1685,6 +1685,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "expandedCardWidth": expandedCardWidth, "menuBarPanelHold": menuBarPanelHold,
                 "quickEditing": quickEditing, "quickAddPanelOpen": quickAddPanelOpen,
                 "soundPanelOpen": soundPanelOpen,
+                "soundQuality": NotchSoundQualityModel.debugState ?? NSNull(),
                 "soundPanelFrame": NotchSoundPanelWindow.shared.frame(ifOwner: window).map {
                     [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "waveRect": (window as? NotchLyricsWindow)?.waveScreenRect.map {
