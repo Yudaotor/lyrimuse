@@ -907,24 +907,35 @@ private func lyricPluginSourcesEntry() {
                 "没有总开关: 新装的来源写进名单就生效,已装的不动开关")
     expectEqual(install.contains(".enabled"), false, "没有总开关: 添加来源不写别的开关")
 
-    // 实验室那一行:整行可点的入口行,行尾是摘要,没有开关。
+    // 实验室那一行:跟同页外部服务那组同一种入口行(LabsEntryRow),行尾是摘要,没有开关。
     let labsCard = sourceBody("struct LyricPluginsLabsCard: View {", in: page)
-    expectEqual(sourceHas(labsCard, #"SettingsCard { SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: L10n.t("通过自行添加的脚本获取歌词"), opensExternally: false, action: openList, accessoryWrapsBelow: true) { LyricPluginsSummaryLabel() } }"#),
-                true, "实验室入口: 卡里只有一行入口行,点了调 openList,行尾是摘要和「›」,摘要放不下时挪到副标题下面")
-    expectEqual(labsCard.contains("Toggle(") || labsCard.contains("Binding(") || labsCard.contains("CardDivider()"), false,
-                "实验室入口: 没有开关,也没有第二行")
+    expectEqual(sourceHas(labsCard, #"SettingsCard { LabsEntryRow(title: L10n.t("自定义歌词来源"), intro: L10n.t("通过自行添加的脚本获取歌词"), statusWrapsBelow: true, action: openList) { lyricPluginIcon(size: 28) } status: { LyricPluginsSummaryLabel() } }"#),
+                true, "实验室入口: 卡里只有一行入口行,用的是同页入口行那一个件,图标是来源的灰底花括号块,点了调 openList,行尾是摘要,放不下时挪到说明下面")
+    expectEqual(labsCard.contains("Toggle(") || labsCard.contains("Binding(") || labsCard.contains("CardDivider()") || labsCard.contains("SettingsLinkRow"), false,
+                "实验室入口: 没有开关,也没有第二行,不另用别的行组件")
     expectEqual(sourceHas(labsCard, ".settingsPolling(every: 3, runsOnAppear: true) { store.refresh() }"), true, "实验室入口: 摘要定时重读")
     expectEqual(sourceHas(labs, "LyricPluginsLabsCard(openList: openLyricPlugins) SettingsCard { let destinations = AccountDestination.allCases.filter(\\.livesInLabs)")
                     && sourceCount(labs, "LyricPluginsLabsCard(") == 1, true, "实验室入口: 一直在实验室页上,跟下面那张卡之间不隔着条件")
+    expectEqual(sourceHas(labs, "LabsEntryRow(title: destination.title, intro: destination.intro, action: { open(destination) }) { accountIconBadge(destination, size: 28, cornerRadius: 7) } status: {")
+                    && sourceCount(labs, "LabsEntryRow(") == 1 && !labs.contains("LabsFeatureRow"), true,
+                "实验室入口: 外部服务那组也画 LabsEntryRow,两种入口行不再各写一份")
     expectEqual(sourceHas(settings, "case .labs: LabsPage(openLyricPlugins: { selection = .lyricPlugins })"), true,
                 "实验室入口: 去的是自定义歌词来源列表页")
-    let linkRow = sourceBody("struct SettingsLinkRow<Accessory: View>: View {",
-                             in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/SettingsDesignSystem.swift"))
-    expectEqual(sourceHas(linkRow, ".contentShape(Rectangle())") && sourceHas(linkRow, ".onTapGesture(perform: action)")
-                    && sourceHas(linkRow, ".accessibilityAddTraits(.isButton)"), true, "实验室入口: 入口行整行可点,旁白读成按钮")
-    expectEqual(sourceHas(linkRow, "if accessoryWrapsBelow { ViewThatFits(in: .horizontal) { row(footer: nil, trailing: accessory().fixedSize()) row(footer: AnyView(accessory().padding(.top, 2)), trailing: EmptyView()) } } else { row(footer: nil, trailing: accessory()) }"),
-                true, "实验室入口: 摘要放得下就在行尾、不截断,放不下挪到副标题下面,箭头留在行尾")
-    expectEqual(sourceHas(linkRow, "var accessoryWrapsBelow = false"), true, "实验室入口: 别的入口行不受影响(默认不挪)")
+    let entryRow = sourceBody("struct LabsEntryRow<Icon: View, Status: View>: View {", in: labs)
+    expectEqual(sourceHas(entryRow, ".contentShape(Rectangle())") && sourceHas(entryRow, ".onTapGesture(perform: action)")
+                    && sourceHas(entryRow, ".accessibilityAddTraits(.isButton)") && sourceHas(entryRow, ".fill(Color.primary.opacity(hovering ? 0.05 : 0))"),
+                true, "实验室入口: 入口行整行可点、悬停淡灰,旁白读成按钮")
+    expectEqual(sourceHas(entryRow, "Text(title) .font(.system(size: 13)) Text(intro) .font(.system(size: 11.5)) .foregroundStyle(.secondary)")
+                    && sourceHas(entryRow, ".padding(.horizontal, SettingsRowMetrics.horizontalPadding) .padding(.vertical, 10)")
+                    && sourceHas(entryRow, "status() .font(.system(size: 12)) .lineLimit(1)")
+                    && sourceHas(entryRow, "static var statusMaxWidth: CGFloat { 200 }"),
+                true, "实验室入口: 名字 13pt、说明 11.5pt、状态 12pt 单行、最宽 200,左右 14、上下 10")
+    expectEqual(sourceHas(entryRow, "if statusWrapsBelow { ViewThatFits(in: .horizontal) { row { LabsStatusWidthGate(maxWidth: Self.statusMaxWidth) { styledStatus.fixedSize() } } below: { EmptyView() } row { EmptyView() } below: { styledStatus.padding(.top, 2) } } } else { row { styledStatus.frame(maxWidth: Self.statusMaxWidth, alignment: .trailing) } below: { EmptyView() } }"),
+                true, "实验室入口: 摘要放得下就在行尾、不截断,超宽或整行放不下挪到说明下面,箭头留在行尾;不挪的行照旧截断")
+    expectEqual(sourceHas(sourceBody("private struct LabsStatusWidthGate: Layout {", in: labs), "width: ideal.width > maxWidth ? 100_000 : ideal.width"),
+                true, "实验室入口: 摘要比最宽还宽时,行尾那一档量出来放不下")
+    expectEqual(lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/SettingsDesignSystem.swift").contains("accessoryWrapsBelow"), false,
+                "实验室入口: 设计系统的入口行不再留只给这一行用的挪行开关")
 
     // 摘要:读 Store 的那一份,只有两种说法。
     expectEqual(sourceHas(sourceBody("var summary: LyricPluginsSummary {", in: store),

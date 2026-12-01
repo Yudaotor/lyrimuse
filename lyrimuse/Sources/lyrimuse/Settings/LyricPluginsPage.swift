@@ -26,7 +26,8 @@ func lyricPluginIcon(size: CGFloat = 22) -> some View {
 
 // MARK: - 实验室页的入口卡
 
-/// 实验室总览页上的那张卡:一行入口,行尾是摘要和「›」(摘要长到一行放不下时挪到副标题下面),整行点了进列表页。
+/// 实验室总览页上的那张卡:一行入口,跟同页外部服务那组是同一种入口行(`LabsEntryRow`),行尾是摘要和「›」
+/// (摘要放不下时挪到说明下面),整行点了进列表页。
 /// 这里没有开关:整套功能没有总开关,来源各自的开关在列表页。见 14 章决策 274。
 struct LyricPluginsLabsCard: View {
     let openList: () -> Void
@@ -34,8 +35,10 @@ struct LyricPluginsLabsCard: View {
 
     var body: some View {
         SettingsCard {
-            SettingsLinkRow(icon: "curlybraces", title: L10n.t("自定义歌词来源"), subtitle: L10n.t("通过自行添加的脚本获取歌词"),
-                            opensExternally: false, action: openList, accessoryWrapsBelow: true) {
+            LabsEntryRow(title: L10n.t("自定义歌词来源"), intro: L10n.t("通过自行添加的脚本获取歌词"),
+                         statusWrapsBelow: true, action: openList) {
+                lyricPluginIcon(size: 28)
+            } status: {
                 LyricPluginsSummaryLabel()
             }
         }

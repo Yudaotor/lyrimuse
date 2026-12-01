@@ -110,12 +110,13 @@ struct LabsPage: View {
                     let destinations = AccountDestination.allCases.filter(\.livesInLabs)
                     ForEach(Array(destinations.enumerated()), id: \.element) { index, destination in
                         if index > 0 { CardDivider() }
-                        LabsFeatureRow(
-                            destination: destination,
-                            status: destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
-                                                      mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
-                                                      notifyLatest: notifyLog.latestByChannel)
-                        ) { open(destination) }
+                        LabsEntryRow(title: destination.title, intro: destination.intro, action: { open(destination) }) {
+                            accountIconBadge(destination, size: 28, cornerRadius: 7)
+                        } status: {
+                            destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
+                                              mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
+                                              notifyLatest: notifyLog.latestByChannel).label
+                        }
                     }
                 }
             }
@@ -126,33 +127,44 @@ struct LabsPage: View {
     }
 }
 
-/// 总览页里的一行:功能图标、名字和页头那句说明、状态,整行可点。悬停反馈同 `SettingsLinkRow`。
-private struct LabsFeatureRow: View {
-    let destination: AccountDestination
-    let status: DestinationStatus
+/// 总览页里的一行入口:28pt 图标块、名字和一句说明,行尾是状态和「›」,整行可点、悬停淡灰。
+/// 实验室页上的入口行(外部服务那组、「自定义歌词来源」那张卡)都画这一个,别再各写一份。见 14 章决策 285。
+///
+/// `statusWrapsBelow`:状态是一句长短不定的摘要时传 true。摘要不比 `statusMaxWidth` 宽、整行也放得下,就照常放行尾、不截断;
+/// 否则挪到说明下面、跟文字左对齐,箭头留在行尾。不传时状态在行尾,超宽截成省略号。
+struct LabsEntryRow<Icon: View, Status: View>: View {
+    let title: String
+    let intro: String
+    var statusWrapsBelow = false
     let action: () -> Void
+    @ViewBuilder var icon: () -> Icon
+    @ViewBuilder var status: () -> Status
     @State private var hovering = false
 
+    static var statusMaxWidth: CGFloat { 200 }
+
     var body: some View {
-        HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
-            accountIconBadge(destination, size: 28, cornerRadius: 7)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(destination.title)
-                    .font(.system(size: 13))
-                Text(destination.intro)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        Group {
+            if statusWrapsBelow {
+                ViewThatFits(in: .horizontal) {
+                    row {
+                        LabsStatusWidthGate(maxWidth: Self.statusMaxWidth) { styledStatus.fixedSize() }
+                    } below: {
+                        EmptyView()
+                    }
+                    row {
+                        EmptyView()
+                    } below: {
+                        styledStatus.padding(.top, 2)
+                    }
+                }
+            } else {
+                row {
+                    styledStatus.frame(maxWidth: Self.statusMaxWidth, alignment: .trailing)
+                } below: {
+                    EmptyView()
+                }
             }
-            Spacer(minLength: 12)
-            status.label
-                .font(.system(size: 12))
-                .lineLimit(1)
-                .frame(maxWidth: 200, alignment: .trailing)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
         }
         .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
         .padding(.vertical, 10)
@@ -169,5 +181,48 @@ private struct LabsFeatureRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { action() }
+    }
+
+    private var styledStatus: some View {
+        status()
+            .font(.system(size: 12))
+            .lineLimit(1)
+    }
+
+    private func row(@ViewBuilder trailing: () -> some View, @ViewBuilder below: () -> some View) -> some View {
+        HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
+            icon()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 13))
+                Text(intro)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                below()
+            }
+            Spacer(minLength: 12)
+            trailing()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+/// 行尾摘要的宽度闸:摘要的理想宽度超过 `maxWidth` 时,量出来的宽度报成放不下,外面的 `ViewThatFits` 就换到摘要挪到说明下面那一档;
+/// 没超过时按摘要自己的宽度排。
+private struct LabsStatusWidthGate: Layout {
+    let maxWidth: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let status = subviews.first else { return .zero }
+        let ideal = status.sizeThatFits(.unspecified)
+        return CGSize(width: ideal.width > maxWidth ? 100_000 : ideal.width, height: ideal.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
     }
 }
