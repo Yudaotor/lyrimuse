@@ -122,6 +122,10 @@ func runNotchQuickEditTests() {
         expectEqual([E.holdStillCounts(from: .zero, to: CGPoint(x: 3, y: 2)), E.holdStillCounts(from: .zero, to: CGPoint(x: 4, y: 3))],
                     [true, false], "长按: 按住期间挪出 4pt 就不算")
         expectEqual(E.holdSeconds, 0.35, "长按: 跟菜单栏面板格子同一档")
+        expectEqual([E.isRepeatedPress(previous: nil, now: 10), E.isRepeatedPress(previous: 10, now: 10),
+                     E.isRepeatedPress(previous: 10, now: 10.05), E.isRepeatedPress(previous: 10, now: 10.2),
+                     E.isRepeatedPress(previous: 10.2, now: 10)],
+                    [false, true, true, false, false], "右键: 同一下派发两次当一下,隔开的两下照常")
         expectEqual([E.shouldCountDownLeave(editing: true, cardHovered: false, addPanelHovered: false, dragging: false),
                      E.shouldCountDownLeave(editing: true, cardHovered: true, addPanelHovered: false, dragging: false),
                      E.shouldCountDownLeave(editing: true, cardHovered: false, addPanelHovered: true, dragging: false),
@@ -170,6 +174,13 @@ func runNotchQuickEditTests() {
                     && sourceHas(controller, "panel.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }")
                     && sourceHas(controller, "replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }"), true,
                     "手势: 主窗口和换桌面换出来的窗口都接上")
+        expectEqual(sourceHas(handler, "if event.type == .rightMouseDown {\nif NotchQuickEdit.isRepeatedPress(previous: lastQuickPressTime, now: event.timestamp) { return true }"),
+                    true, "右键: 重复派发的那一下丢掉,只认右键")
+        let finder = sourceBody("func quickMarkerRects(", in: window)
+        expectEqual(sourceHas(finder, "var stack = contentView.map { [$0] } ?? []")
+                    && sourceHas(finder, "marker.kind == kind, !marker.isHiddenOrHasHiddenAncestor")
+                    && !window.contains("weak var quickRowMarker"), true,
+                    "手势: 按下时在视图树里现找标记,不记引用(进出编辑时新旧两份先后不定)")
         expectEqual(sourceHas(expanded, ".background(NotchQuickEditMarker(kind: .row).padding(-6))")
                     && sourceHas(grid, ".background(NotchQuickEditMarker(kind: .add))"), true,
                     "手势: 那排和「+」垫标记,窗口按它认按在哪")

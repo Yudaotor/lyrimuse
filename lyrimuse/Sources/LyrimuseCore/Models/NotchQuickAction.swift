@@ -315,6 +315,15 @@ public enum NotchQuickEdit {
         hypot(point.x - origin.x, point.y - origin.y) <= holdSlop
     }
 
+    /// 同一下右键被派发两次(合成事件会这样)时,第二次离第一次不超过这么久,当成同一下。
+    public static let repeatWindowSeconds: Double = 0.08
+
+    /// 这一下按键是不是上一下的重复派发:右键一下进、再来一下就退,重复的那一下得认出来丢掉。
+    public static func isRepeatedPress(previous: Double?, now: Double) -> Bool {
+        guard let previous else { return false }
+        return now >= previous && now - previous <= repeatWindowSeconds
+    }
+
     /// 能不能进编辑 / 还能不能待在编辑里:窗口开着且看得见、有曲目(头部在)、开着快捷操作。
     public static func allowed(visible: Bool, surfaceVisible: Bool, hasTrack: Bool, showsQuickActions: Bool) -> Bool {
         visible && surfaceVisible && hasTrack && showsQuickActions

@@ -9,15 +9,15 @@ import SwiftUI
 // 同一份 `AppSettings.notchQuickSlots`。编辑台预览里不进编辑(预览卡不在 `NotchLyricsWindow` 里,标记视图不登记)。
 // 见 05 章决策 197。
 
-/// 垫在快捷操作那一排(`.row`)、编辑时那颗「+」(`.add`)底下的标记视图:登记进所在的灵动岛窗口,窗口按它认「按在那排上没有」、
-/// 「+」列表开在哪。不接事件,点击、悬停照旧落到上面的键。
+/// 垫在快捷操作那一排(`.row`)、编辑时那颗「+」(`.add`)底下的标记视图:灵动岛窗口按下鼠标键时在自己的视图树里找它,
+/// 认「按在那排上没有」、「+」列表开在哪(`NotchLyricsWindow.quickMarkerRects`)。不接事件,点击、悬停照旧落到上面的键。
 struct NotchQuickEditMarker: NSViewRepresentable {
     enum Kind { case row, add }
     let kind: Kind
 
     func makeNSView(context: Context) -> MarkerView { MarkerView(kind: kind) }
 
-    func updateNSView(_ view: MarkerView, context: Context) { view.register() }
+    func updateNSView(_ view: MarkerView, context: Context) {}
 
     final class MarkerView: NSView {
         let kind: Kind
@@ -31,20 +31,6 @@ struct NotchQuickEditMarker: NSViewRepresentable {
         required init?(coder: NSCoder) { nil }
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            register()
-        }
-
-        /// 新出来的那一个顶替旧的;读的时候核对 `view.window`,拆掉的不用自己注销。
-        func register() {
-            guard let window = window as? NotchLyricsWindow else { return }
-            switch kind {
-            case .row: window.quickRowMarker = self
-            case .add: window.quickAddMarker = self
-            }
-        }
     }
 }
 

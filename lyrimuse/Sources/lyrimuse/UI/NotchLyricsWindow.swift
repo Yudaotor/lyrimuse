@@ -91,20 +91,29 @@ final class NotchLyricsWindow: NSPanel {
     /// `NotchLyricsWindowController.handlePointerButton`);返回 true 的那一下不往下发。
     var onPointerButton: ((NSEvent) -> Bool)?
 
-    /// 快捷操作那一排、编辑时那颗「+」底下垫的标记视图(`NotchQuickEditMarker`),自己登记进来。
-    weak var quickRowMarker: NSView?
-    weak var quickAddMarker: NSView?
+    /// 快捷操作那一排、编辑时那颗「+」底下垫的标记视图(`NotchQuickEditMarker`)在窗口坐标里的矩形。按下鼠标键时现找:
+    /// 编辑进出时 SwiftUI 换掉一份、留下一份的先后不定,记引用会记成已经拆掉的那份。
+    func quickMarkerRects(_ kind: NotchQuickEditMarker.Kind) -> [NSRect] {
+        var rects: [NSRect] = []
+        var stack = contentView.map { [$0] } ?? []
+        while let view = stack.popLast() {
+            if let marker = view as? NotchQuickEditMarker.MarkerView, marker.kind == kind, !marker.isHiddenOrHasHiddenAncestor {
+                let rect = marker.convert(marker.bounds, to: nil)
+                if !rect.isEmpty { rects.append(rect) }
+            }
+            stack.append(contentsOf: view.subviews)
+        }
+        return rects
+    }
 
     /// 窗口坐标里这一点在不在快捷操作那一排上(含编辑时的 × 和「+」)。
     func quickRowContains(_ point: NSPoint) -> Bool {
-        guard let view = quickRowMarker, view.window === self else { return false }
-        return view.convert(view.bounds, to: nil).contains(point)
+        quickMarkerRects(.row).contains { $0.contains(point) }
     }
 
-    /// 编辑时那颗「+」在屏幕上的矩形;不在这扇窗里为 nil。
+    /// 编辑时那颗「+」在屏幕上的矩形;没有为 nil。
     var quickAddScreenRect: NSRect? {
-        guard let view = quickAddMarker, view.window === self else { return nil }
-        return convertToScreen(view.convert(view.bounds, to: nil))
+        quickMarkerRects(.add).first.map { convertToScreen($0) }
     }
 
     override func sendEvent(_ event: NSEvent) {

@@ -1142,6 +1142,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var quickHoldWork: DispatchWorkItem?
     /// 退出编辑吞掉的那一下按下,它的松手也吞掉。
     private var swallowsQuickMouseUp = false
+    /// 上一下右键按下的事件时间,认重复派发。
+    private var lastQuickPressTime: TimeInterval?
     /// 指针在「+」列表上;正拖着一格。两样都算没离开卡片。
     private var quickAddHovered = false
     private var quickEditDragging = false
@@ -1155,9 +1157,17 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let point = event.locationInWindow
         switch event.type {
         case .leftMouseDown, .rightMouseDown:
+            // 只认右键的重复派发:左键快速双击的第二下离第一下也可能很近,不能吞。
+            if event.type == .rightMouseDown {
+                if NotchQuickEdit.isRepeatedPress(previous: lastQuickPressTime, now: event.timestamp) { return true }
+                lastQuickPressTime = event.timestamp
+            }
             cancelQuickHold()
             let secondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
             let canEnter = isExpanded && quickEditAllowed
+            if secondary {
+                Self.hoverLog.debug("quick edit secondary click point=\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public) rows=\(panel.quickMarkerRects(.row).map { "\(Int($0.minX)),\(Int($0.minY)),\(Int($0.width))x\(Int($0.height))" }.joined(separator: ";"), privacy: .public) editing=\(self.quickEditing, privacy: .public) canEnter=\(canEnter, privacy: .public)")
+            }
             switch NotchQuickEdit.pointerDown(secondary ? .secondary : .primary, inRow: panel.quickRowContains(point),
                                               editing: quickEditing, canEnter: canEnter) {
             case .pass:
@@ -1564,6 +1574,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                     [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "quickSlots": AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") },
                 "quickVisibleSlots": expandedQuickVisibleSlots,
+                "quickRowRects": ((window as? NotchLyricsWindow)?.quickMarkerRects(.row) ?? []).map {
+                    [$0.minX, $0.minY, $0.width, $0.height] },
                 "cardFrame": cardScreenFrame.map { [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull()]
     }
 
