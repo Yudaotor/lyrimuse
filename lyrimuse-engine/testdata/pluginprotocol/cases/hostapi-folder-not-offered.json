@@ -1,7 +1,7 @@
 {
   "id": "hostapi-folder-not-offered",
   "category": "hostapi",
-  "title": "引擎握手时没报 host.folder:plugin-host 不发 host/folder.*,脚本拿到的是 folderNotSet",
+  "title": "引擎握手时没报 host.folder:plugin-host 不发 host/folder.*,脚本拿到的是 folderNotDeclared",
   "subject": "both",
   "covers": [
     "lyrics/search"
@@ -106,7 +106,7 @@
               "title": "folder-list",
               "artist": "Lyrimuse Test Band",
               "lyrics": {
-                "plain": "HostError -32803 folderNotSet"
+                "plain": "HostError -32803 folderNotDeclared"
               }
             }
           ]

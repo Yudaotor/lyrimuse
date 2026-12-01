@@ -134,7 +134,7 @@
     { "code": -32800, "name": "Cancelled" },
     { "code": -32801, "name": "DeadlineExceeded" },
     { "code": -32802, "name": "ResourceExhausted", "data": "limit", "values": ["lineBytes", "resultBytes", "responseBytes", "requestsPerCall", "inFlightCalls", "inFlightHostRequests", "storageQuota", "jsTime", "memory", "fileBytes", "folderRequestsPerCall"] },
-    { "code": -32803, "name": "Denied", "data": "reason", "values": ["hostNotAllowed", "addressNotAllowed", "forbiddenHeader", "redirectNotAllowed", "secretPlacement", "secretInsecure", "secretUnknown", "secretNotSet", "folderNotSet", "folderUnavailable", "nameNotAllowed"] },
+    { "code": -32803, "name": "Denied", "data": "reason", "values": ["hostNotAllowed", "addressNotAllowed", "forbiddenHeader", "redirectNotAllowed", "secretPlacement", "secretInsecure", "secretUnknown", "secretNotSet", "folderNotDeclared", "folderNotSet", "folderUnavailable", "nameNotAllowed"] },
     { "code": -32804, "name": "TransportFailed", "data": "reason", "values": ["timeout", "network", "tooManyRedirects"] },
     { "code": -32805, "name": "Throttled", "data": "reason", "values": ["cooldown", "budget", "rate"] },
     { "code": -32806, "name": "InvalidState", "data": "state", "values": ["uninitialized", "ready", "loaded", "shuttingDown"] }

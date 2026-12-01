@@ -699,6 +699,7 @@ async getLyrics(item, ctx) {
 - 一次调用里 `list` 和 `read` 合起来最多 32 个，之后的会被拒绝（`-32802`，`folderRequestsPerCall`）。列一次、挑出来，只读要交的那几个。两次调用之间的索引可以放在 `ctx.storage` 里，`modifiedMs` 和 `size` 看得出文件变没变。
 - 用户还没选文件夹时请求被拒绝，原因是 `folderNotSet`；文件夹被移走、删掉、macOS 不让 Lyrimuse 读它，或者选的是 Lyrimuse 不接受的位置，原因是 `folderUnavailable`（都是 `-32803`）。
 - 这两种拒绝漏出 `search` 或 `getLyrics` 时，Lyrimuse 把这次查询记成 `NEEDS_SETUP`，来源的详情里会提示文件夹要处理。原因码汇总在[拒绝原因总表](#拒绝原因总表)。
+- 清单没声明 `folder` 时，两个方法都被拒绝，原因是 `folderNotDeclared`（`-32803`）。漏出去算脚本出错。
 
 换一个文件夹会重启脚本的进程。更新脚本时文件夹保留；原来不要文件夹的脚本更新后要了，需要重新确认。Lyrimuse 不接受家目录本身、它上面的文件夹、磁盘的根，以及 Lyrimuse 自己的数据文件夹：选一个放歌词文件的文件夹。
 
@@ -862,7 +863,8 @@ async getLyrics(item, ctx) {
 | `secretInsecure` | `-32803` | 带占位符的请求要明文发往公网主机 | 脚本出错 |
 | `secretUnknown` | `-32803` | 占位符里的名字不是清单声明的 `secret` 项，或者占位符写得不对 | 脚本出错 |
 | `secretNotSet` | `-32803` | 占位符指的凭据用户还没填，或者从钥匙串里读不出来 | `NEEDS_SETUP` |
-| `folderNotSet` | `-32803` | `ctx.folder`：用户还没选文件夹。清单没声明 `folder` 时也是这个原因 | `NEEDS_SETUP`；清单没声明 `folder` 时是脚本出错 |
+| `folderNotDeclared` | `-32803` | `ctx.folder`：清单没声明 `folder` | 脚本出错 |
+| `folderNotSet` | `-32803` | `ctx.folder`：清单声明了 `folder`，用户还没选文件夹 | `NEEDS_SETUP` |
 | `folderUnavailable` | `-32803` | `ctx.folder`：选的文件夹打不开（被移走、删掉、macOS 不让读），或者是 Lyrimuse 不接受的位置 | `NEEDS_SETUP` |
 | `nameNotAllowed` | `-32803` | `ctx.folder.read`：名字不是这个文件夹里列得出来的那类文件 | 脚本出错 |
 | `network` | `-32804` | 连不上，或者连接中途断了 | 脚本出错 |

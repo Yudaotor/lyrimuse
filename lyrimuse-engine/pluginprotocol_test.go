@@ -45,7 +45,8 @@ func TestPluginProtocolCasesFollowTheProtocol(t *testing.T) {
 
 // ppUncoveredOnPurpose:没有用例的错误码和理由。
 var ppUncoveredOnPurpose = map[string]string{
-	"-32603": "内部错误没有能稳定触发的办法",
+	"-32603":                   "内部错误没有能稳定触发的办法",
+	"-32803/folderNotDeclared": "不上线:引擎没报 host.folder 时 plugin-host 不发请求、自己造这个拒绝,脚本拿到的样子由用例 hostapi-folder-not-offered 核",
 }
 
 // 方法表里的每个方法都有用例在测收它的那一头;错误码表、插件错误码表里的每一项都有用例用到;用例里没有表外的东西。

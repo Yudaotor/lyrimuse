@@ -101,7 +101,8 @@ func (c *pluginRPCClient) hostSettingsGet(params map[string]json.RawMessage) (pl
 }
 
 // hostFolder:列出、读取用户给这个插件选的文件夹(pluginfolder.go)。list 交 {entries, truncated};read 交
-// {found: true, text},没有这个文件是 {found: false}。文件夹没选、打不开的拒绝记成「用户还没配置好」。
+// {found: true, text},没有这个文件是 {found: false}。文件夹没选、打不开的拒绝记成「用户还没配置好」;清单没声明文件夹
+// 的拒绝不记(那是脚本的错)。
 func (c *pluginRPCClient) hostFolder(method string, params map[string]json.RawMessage) (pluginHostServe, *pluginWireError) {
 	name, reading := "", method == "host/folder.read"
 	if reading {

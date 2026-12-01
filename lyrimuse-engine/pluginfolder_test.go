@@ -74,6 +74,52 @@ func folderReason(fault *pluginWireError) string {
 	return fmt.Sprintf("%d %s", fault.Code, reason)
 }
 
+// host/folder.* 的三种拒绝各是哪个原因,哪几种算「用户还没配置好」:清单没声明是 folderNotDeclared,不算,脚本没接住时
+// 按脚本出错记;声明了没选是 folderNotSet、选的打不开是 folderUnavailable,都算,脚本没接住时按要先配置记。
+func TestPluginHostFolderRefusalReasonsAndSetup(t *testing.T) {
+	uncaught := &pluginIncomingError{code: rpcPluginError, pluginCode: pluginCodeScriptError}
+	for _, c := range []struct {
+		name, reason, status, fault string
+		folder                      *pluginFolder
+		unconfigured                bool
+	}{
+		{name: "清单没声明", folder: newPluginFolder(rpcTestManifest(t, nil), &pluginUserSettings{Folder: t.TempDir()}),
+			reason: pluginFolderDeniedNotDeclared, status: taskPluginError, fault: taskFaultScript},
+		{name: "清单没声明(没有文件夹这一份)", reason: pluginFolderDeniedNotDeclared, status: taskPluginError, fault: taskFaultScript},
+		{name: "声明了没选", folder: folderOf(t, ""), reason: pluginFolderDeniedNotSet, unconfigured: true, status: taskNeedsSetup},
+		{name: "选的不在了", folder: folderOf(t, filepath.Join(t.TempDir(), "gone")), reason: pluginFolderDeniedUnavailable, unconfigured: true,
+			status: taskNeedsSetup},
+	} {
+		for _, method := range []string{"host/folder.list", "host/folder.read"} {
+			client := &pluginRPCClient{services: pluginHostServices{Folder: c.folder}}
+			serve, fault := client.hostFolder(method, map[string]json.RawMessage{"name": json.RawMessage(`"a.lrc"`)})
+			if fault != nil {
+				t.Fatalf("%s %s:%s", c.name, method, folderReason(fault))
+			}
+			hr := &pluginHostRequest{call: &pluginCall{}}
+			reply := serve(context.Background(), hr)
+			if got := folderReason(reply.fault); got != fmt.Sprintf("%d %s", rpcDenied, c.reason) {
+				t.Errorf("%s %s:原因该是 %s,得到 %s", c.name, method, c.reason, got)
+			}
+			if hr.call.unconfigured != c.unconfigured {
+				t.Errorf("%s %s:算不算用户还没配置好 = %t,该是 %t", c.name, method, hr.call.unconfigured, c.unconfigured)
+			}
+			if got := pluginCallFailure(uncaught, nil, hr.call.unconfigured); got.Status != c.status || got.Fault != c.fault {
+				t.Errorf("%s %s:脚本没接住时该记 %s(fault %q),得到 %+v", c.name, method, c.status, c.fault, got)
+			}
+		}
+	}
+	// 没声明的那一种到不了引擎:plugin-host 自己拒,用的得是同一个词。
+	if !containsCode(readSource(t, "internal/pluginhost/prelude.js"), `data: { reason: "`+pluginFolderDeniedNotDeclared+`" }`) {
+		t.Errorf("prelude.js 的 folderRequest 没用 %s 拒", pluginFolderDeniedNotDeclared)
+	}
+	for _, reason := range []string{pluginFolderDeniedNotDeclared, pluginFolderDeniedNotSet, pluginFolderDeniedUnavailable, pluginFolderDeniedName} {
+		if fault := pluginFolderDenied(reason); fault.Code != rpcDenied || fault.Message == "" {
+			t.Errorf("%s:拒绝要带说明:%+v", reason, fault)
+		}
+	}
+}
+
 // 清单 folder 的校验:一个对象,description 可省,required 是布尔值;别的写法拒。
 func TestPluginManifestFolder(t *testing.T) {
 	if m := rpcTestManifest(t, nil); m.Folder != nil {
@@ -167,8 +213,11 @@ func TestPluginUserSettingsFolder(t *testing.T) {
 	if undeclared.declares() || undeclared.path != "" || undeclared.state() != "" || undeclared.missing() {
 		t.Errorf("清单没声明文件夹:%+v", undeclared)
 	}
-	if _, _, fault := undeclared.list(context.Background()); folderReason(fault) != "-32803 folderNotSet" {
+	if _, _, fault := undeclared.list(context.Background()); folderReason(fault) != "-32803 folderNotDeclared" {
 		t.Errorf("清单没声明却来列:%s", folderReason(fault))
+	}
+	if _, _, fault := undeclared.read("a.lrc"); folderReason(fault) != "-32803 folderNotDeclared" {
+		t.Errorf("清单没声明却来读:%s", folderReason(fault))
 	}
 	optional := folderOf(t, "")
 	if !optional.declares() || optional.missing() || optional.state() != pluginFolderStateNotSet {

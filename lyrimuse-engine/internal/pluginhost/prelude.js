@@ -644,10 +644,10 @@
       if (!settingsOffered) return { found: false };
       return hostRequest(call, "host/settings.get", { call: call.id, name });
     };
-    // 引擎没报 host.folder(清单没声明文件夹)时不发请求,跟用户还没选文件夹一样报。
+    // 引擎没报 host.folder(清单没声明文件夹)时不发请求,原因是 folderNotDeclared:跟用户还没选文件夹(folderNotSet)分开。
     const folderRequest = (method, params) => {
       if (!folderOffered) {
-        return Promise.reject(hostError({ code: -32803, message: "the manifest does not declare a folder", data: { reason: "folderNotSet" } }));
+        return Promise.reject(hostError({ code: -32803, message: "the manifest does not declare a folder", data: { reason: "folderNotDeclared" } }));
       }
       return hostRequest(call, method, params);
     };

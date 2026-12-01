@@ -420,7 +420,9 @@ export type DeniedReason =
   | "secretUnknown"
   /** The user hasn't filled in the secret the placeholder names. */
   | "secretNotSet"
-  /** `ctx.folder`: the user hasn't chosen a folder, or the manifest doesn't declare `folder`. */
+  /** `ctx.folder`: the manifest doesn't declare `folder`. */
+  | "folderNotDeclared"
+  /** `ctx.folder`: the manifest declares `folder` and the user hasn't chosen one. */
   | "folderNotSet"
   /** `ctx.folder`: the chosen folder can't be opened (moved, deleted, or macOS doesn't allow access). */
   | "folderUnavailable"
@@ -566,7 +568,8 @@ export interface FolderListing {
 /**
  * `ctx.folder`: the lyrics files in the folder the user chose for this source. Lyrimuse reads them for the script; the
  * script never learns where the folder is. Both methods reject with a `HostError` (`reason: "folderNotSet"` or
- * `"folderUnavailable"`) when there is no usable folder. One call can make 32 folder requests.
+ * `"folderUnavailable"`) when there is no usable folder, and with `reason: "folderNotDeclared"` when the manifest
+ * doesn't declare `folder`. One call can make 32 folder requests.
  */
 export interface Folder {
   /** Lists the files the script may read. */

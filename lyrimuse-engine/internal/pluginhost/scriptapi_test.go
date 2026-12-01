@@ -374,7 +374,7 @@ func TestCapabilitiesTheEngineDidNotOfferAreNotCalled(t *testing.T) {
 		}
 		return out;`}))
 	wantValue(t, h.value(h.search("x")), any([]any{[]any{"timeline"}, -32601.0, -32601.0, "undefined", false,
-		"HostError -32803 folderNotSet", "HostError -32803 folderNotSet"}))
+		"HostError -32803 folderNotDeclared", "HostError -32803 folderNotDeclared"}))
 }
 
 // ctx.folder 走 host/folder.list、host/folder.read:list 交 {entries, truncated},read 交文本、没有的文件是 null;引擎的

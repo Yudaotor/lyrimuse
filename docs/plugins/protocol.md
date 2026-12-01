@@ -590,7 +590,7 @@ Both requests:
 | `name` isn't a name the rules above allow | `-32803`, `data.reason: "nameNotAllowed"`. Nothing is read |
 | More than 32 `host/folder.*` requests in one call, refused ones included | `-32802`, `data.limit: "folderRequestsPerCall"` |
 
-Error messages never contain the folder's path. These aren't network requests and don't count toward `maxRequestsPerCall`. In a script they are `ctx.folder.list()` and `ctx.folder.read(name)`; when the engine didn't report `host.folder`, Lyrimuse's plugin-host sends nothing and both reject with `folderNotSet`.
+Error messages never contain the folder's path. These aren't network requests and don't count toward `maxRequestsPerCall`. In a script they are `ctx.folder.list()` and `ctx.folder.read(name)`; when the engine didn't report `host.folder`, Lyrimuse's plugin-host sends nothing and both reject with `-32803` and `reason: "folderNotDeclared"`. The plugin-host makes that error itself; the engine never sends this reason, and `folderNotSet` only ever means that the manifest declares a folder and the user hasn't chosen one.
 
 ```json
 {"jsonrpc":"2.0","id":9,"method":"host/folder.list","params":{"call":"c1"}}
@@ -658,7 +658,7 @@ How searching again with another spelling looks on the wire:
 
 - With `requery` set to `"host"` in the manifest (the default): when none of the items of a `lyrics/search` passes the checks, the engine sends another `lyrics/search` with the next spelling. `query.search` and `query.attempt` change, every other field stays the same, `call.id` is new and `call.task` is unchanged. A task has at most 4 searches. A spelling whose words equal those of an earlier search is skipped, and `attempt.count` is the number after removing such duplicates. A failed call (any error response) is not followed by another spelling. Neither is a call during which a `host/fetch` was answered with status 429 by the server or was held back by the engine with `-32805`: the task is then recorded as `RATE_LIMITED` ([section 13.1](#131-task-outcomes)).
 - With `requery` set to `"self"`: one search per task, and `attempt` is always `{index: 1, count: 1, variant: "primary"}`.
-- **The same `attempt` can arrive twice.** When a task for the playing song is rate limited (`RATE_LIMITED`) and the `retryAfter` can be waited out, the engine sends the same call again when the time has come, with a new `call.id`. A script shouldn't assume that an `index` appears only once.
+- **The same `attempt` can arrive twice.** When a foreground task is rate limited (`RATE_LIMITED`) and the `retryAfter` can be waited out, the engine sends the same call again when the time has come, with a new `call.id`. A foreground task is any task that isn't background work: a lookup for the playing song, a search the user starts, the Test button. Looking up the songs queued after the playing one ahead of time is background work. A script shouldn't assume that an `index` appears only once.
 - Never part of `query` or of any other message: which player is in use, file paths, accounts, an installation id. What is sent can still point to the player: the kind of identifier in `externalIds`, and `isrc`, because the engine gets an ISRC from the player only with Spotify and Amazon Music.
 
 ### 8.2 `Item`
@@ -736,7 +736,7 @@ How the engine validates a lyrics result:
 | -32800 | Cancelled | The request was cancelled ([section 10](#10-cancellation-deadlines-and-timeouts)) | none |
 | -32801 | DeadlineExceeded | The answering end found that the task's deadline had passed | none |
 | -32802 | ResourceExhausted | A limit was exceeded | `limit` (always): `lineBytes`, `resultBytes`, `responseBytes`, `requestsPerCall`, `inFlightCalls`, `inFlightHostRequests`, `storageQuota`, `jsTime`, `memory`, `fileBytes`, `folderRequestsPerCall` |
-| -32803 | Denied | The engine's rules don't allow it | `reason` (always): `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed`, `secretPlacement`, `secretInsecure`, `secretUnknown`, `secretNotSet`, `folderNotSet`, `folderUnavailable`, `nameNotAllowed` |
+| -32803 | Denied | The engine's rules don't allow it | `reason` (always): `hostNotAllowed`, `addressNotAllowed`, `forbiddenHeader`, `redirectNotAllowed`, `secretPlacement`, `secretInsecure`, `secretUnknown`, `secretNotSet`, `folderNotDeclared` (made by the plugin-host, never sent by the engine: [section 7.12](#712-hostfolderlist-and-hostfolderread)), `folderNotSet`, `folderUnavailable`, `nameNotAllowed` |
 | -32804 | TransportFailed | A network request got no response | `reason` (always): `timeout`, `network`, `tooManyRedirects` |
 | -32805 | Throttled | The engine held the request back for this source: it is cooling down, out of budget, or can't get a rate-limit token in time | `reason` (always): `cooldown`, `budget`, `rate`; `retryAfterMs` |
 | -32806 | InvalidState | The request isn't allowed in the current state ([section 5](#5-lifecycle)) | `state` (always): `uninitialized`, `ready`, `loaded`, `shuttingDown` |
@@ -805,7 +805,7 @@ How the engine validates a lyrics result:
 ## 11. Concurrency and backpressure
 
 - **Responses may come in any order.** An end can have several requests in flight, and the other end may answer them in any order. Messages in one direction arrive in the order they were written, and that is all that is guaranteed.
-- **Engine → plugin-host**: the number of `lyrics/*` calls in flight must not exceed the `maxInFlightCalls` the plugin-host declared. Calls beyond it are answered with `-32802` (`data.limit: "inFlightCalls"`). Lyrimuse's engine has a tighter limit of its own: at most 2 tasks at once per source (one reserved for the playing song), and within a task at most one `search` or `fetchTop` `getLyrics` calls at once, which makes 10 at most.
+- **Engine → plugin-host**: the number of `lyrics/*` calls in flight must not exceed the `maxInFlightCalls` the plugin-host declared. Calls beyond it are answered with `-32802` (`data.limit: "inFlightCalls"`). Lyrimuse's engine has a tighter limit of its own: at most 2 tasks at once per source (one reserved for foreground tasks, [section 8.1](#81-query)), and within a task at most one `search` or `fetchTop` `getLyrics` calls at once, which makes 10 at most.
 - **plugin-host → engine**:
   - The number of `host/*` requests the whole plugin-host has in flight must not exceed the `maxInFlightHostRequests` the engine declared. Requests beyond it are answered with `-32802` (`data.limit: "inFlightHostRequests"`).
   - The **total** number of `host/fetch` requests of one call must not exceed the manifest's `limits.maxRequestsPerCall`. The engine counts them and answers `-32802` (`data.limit: "requestsPerCall"`) beyond it. `host/match` and `host/storage.*` aren't counted.
@@ -869,7 +869,7 @@ When a task ends, the engine records one of the following. What it then does wit
 
 Order of evaluation. First `CANCELLED` and the task's deadline. Then the task's **last** `lyrics/search` and the `getLyrics` calls it led to (results of earlier searches aren't kept), in the order below; the first rule that applies decides. Finally the correction. Rank is the order of the items of that search after the checks.
 
-0. The search wasn't the last spelling (`attempt.index` is less than `attempt.count`), it produced no item that passes the checks (an empty array, `NOT_FOUND`, or no item passed), and one of its `host/fetch` requests got a 429 from the server or was held back with `-32805`: `RATE_LIMITED`, and the engine tries no further spelling. `retryAfter` is the `Retry-After` of that 429; without a 429 it is the `retryAfterMs` of the request that was held back, rounded up to seconds. This counts as an engine correction. The rules for rate limiting then apply (the last points of [section 13.3](#133-who-rate-limiting-and-cooldown-count-against)): for the playing song, the same call is sent again when the wait is short enough.
+0. The search wasn't the last spelling (`attempt.index` is less than `attempt.count`), it produced no item that passes the checks (an empty array, `NOT_FOUND`, or no item passed), and one of its `host/fetch` requests got a 429 from the server or was held back with `-32805`: `RATE_LIMITED`, and the engine tries no further spelling. `retryAfter` is the `Retry-After` of that 429; without a 429 it is the `retryAfterMs` of the request that was held back, rounded up to seconds. This counts as an engine correction. The rules for rate limiting then apply (the last points of [section 13.3](#133-who-rate-limiting-and-cooldown-count-against)): in a foreground task, the same call is sent again when the wait is short enough.
 1. The search call failed: the outcome is its failure. `-32801` is `TIMEOUT`, the cases listed for `PLUGIN_ERROR` are `PLUGIN_ERROR`, and a code the script threw is recorded under the same name. `SCRIPT_ERROR` with a `host/fetch` of that call held back with `-32805` is `RATE_LIMITED`.
 2. There are usable lyrics: `FOUND`. The engine takes the first item by rank that has synced lyrics, or the first with plain lyrics when none has synced ones. **What was obtained is used**: an error or a timeout in another `getLyrics` of the same round doesn't change the outcome; the engine only writes it to the local log.
 3. No lyrics, and the top-ranked item is marked instrumental: `INSTRUMENTAL`. The mark on a lower-ranked item isn't honoured.
@@ -901,8 +901,8 @@ What the protocol provides for this: every `host/fetch` carries `call` and every
 - A `host/fetch` during the source's cooldown isn't sent; the engine answers `-32805` with `reason: "cooldown"`, and `retryAfterMs` is the time left. An exhausted hourly budget gives `reason: "budget"`, and so does a daily quota that is nearly used up (below). An empty rate-limit bucket of this source gives `reason: "rate"` when waiting for a token would run past the call's deadline; otherwise the request simply waits in line.
 - Whether cooldown is kept per source or per source and server is the engine's choice, but it never crosses sources. Lyrimuse's engine keeps it per source.
 - The one thing shared across sources is a rate-limit bucket per server, which protects the server. It can only delay a request, never pass someone else's cooldown on to this source.
-- A `RATE_LIMITED` thrown by the script (with `retryAfter`) is handled like a 429 the engine saw: the cooldown is recorded for the source, and for the playing song the same call is sent again if the wait fits before the deadline ([section 8.1](#81-query)). Otherwise the round is recorded as `RATE_LIMITED`.
-- When the outcome became `RATE_LIMITED` only because a request was held back with `-32805`, the engine doesn't record another cooldown for it. The cooldown is already in place, and recording one more when the cause was the background budget or the token bucket would turn it into a cooldown for the playing song as well. The same call is still sent again when the wait is short enough.
+- A `RATE_LIMITED` thrown by the script (with `retryAfter`) is handled like a 429 the engine saw: the cooldown is recorded for the source, and in a foreground task the same call is sent again if the wait is 2 seconds or less and fits before the deadline ([section 8.1](#81-query)). Otherwise the round is recorded as `RATE_LIMITED`.
+- When the outcome became `RATE_LIMITED` only because a request was held back with `-32805`, the engine doesn't record another cooldown for it. The cooldown is already in place, and recording one more when the cause was the background budget or the token bucket would turn it into a cooldown for foreground tasks as well. In a foreground task the same call is still sent again when the wait is short enough.
 
 The quota headers Lyrimuse's engine recognizes are `RateLimit-Remaining` / `RateLimit-Reset`, the combined `RateLimit` header (`r=` or `remaining=`, `t=` or `reset=`), `X-RateLimit-Remaining` / `X-RateLimit-Reset`, and the per-day `X-RateLimit-Remaining-Day` / `X-RateLimit-Reset-Day`. A cooldown lasts as long as the server says, 30 seconds when it says nothing.
 
@@ -958,7 +958,7 @@ How Lyrimuse's plugin-host maps the script interface onto the protocol. Another 
 - **Globals**: `console`, `setTimeout` / `clearTimeout`, `AbortController` / `AbortSignal`, `URL` / `URLSearchParams`, `TextEncoder` / `TextDecoder`, `atob` / `btoa`, and `crypto` with `CryptoKey`. `ctx` has `fetch`, `match`, `storage`, `settings`, `folder`, `zlib`, `xml`, `log`, `error`, `query`, `signal`, `deadline` and `host`.
 - **`ctx.fetch`** appends `init.query` to the URL, encodes a `URLSearchParams` body as text with a form content type, sends `responseType: "json"` as `text` and parses the body itself. A body that isn't JSON makes `ctx.fetch` throw an error that, uncaught, is answered as `BAD_RESPONSE`.
 - **`ctx.settings`** has `get(name)` and `has(name)`, both over `host/settings.get`. `get` resolves to the value of a `text` setting and to `undefined` for anything else; `has` resolves to whether a setting of either type is filled in. `"settings"` is in `ctx.host.features` when the engine offers the method; when it doesn't, both resolve without sending a request.
-- **`ctx.folder`** has `list()` and `read(name)`, over `host/folder.list` and `host/folder.read`. `list` resolves to `{entries, truncated}`; `read` resolves to the file's text, or to `null` when there is no such file. `"folder"` is in `ctx.host.features` when the engine offers the methods; when it doesn't, both reject with a `HostError` whose `reason` is `folderNotSet`, without sending a request.
+- **`ctx.folder`** has `list()` and `read(name)`, over `host/folder.list` and `host/folder.read`. `list` resolves to `{entries, truncated}`; `read` resolves to the file's text, or to `null` when there is no such file. `"folder"` is in `ctx.host.features` when the engine offers the methods; when it doesn't, both reject with a `HostError` whose `reason` is `folderNotDeclared`, without sending a request; uncaught, that is a script failure like any other `SCRIPT_ERROR`.
 - **Errors from the engine** reach the script as `Error` objects. `code` is the protocol error code, and `reason`, `limit` and `retryAfterMs` are taken from `data`. The name is `AbortError` for `-32800`, `TimeoutError` for `-32801` and `HostError` otherwise. An error the script doesn't catch is answered as `SCRIPT_ERROR`.
 - **Aborting a `fetch` of its own**: the promise is rejected at once with the signal's `reason`, and a `$/cancelRequest` is sent without waiting for the engine's `-32800`. A request whose signal is already aborted isn't sent.
 - **`ctx.error`** errors are recognized by the plugin-host's own bookkeeping, not by a `code` property on the error object. An object a script builds to look the same doesn't count.
@@ -1150,7 +1150,7 @@ How many cases list each method in `covers`, by category. This table and the cas
 |---|---|---|
 | `initialize` | 18 | lifecycle 8, errors 1, concurrency 1, malformed 4, compat 4 |
 | `plugin/load` | 16 | lifecycle 2, load 11, concurrency 1, compat 2 |
-| `lyrics/search` | 140 | lifecycle 6, lyrics 23, errors 16, badresult 7, hostapi 4, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 4, runtime 8 |
+| `lyrics/search` | 141 | lifecycle 6, lyrics 23, errors 17, badresult 7, hostapi 4, cancel 7, concurrency 7, malformed 20, requery 30, correction 8, compat 4, runtime 8 |
 | `lyrics/getLyrics` | 24 | lifecycle 1, load 1, lyrics 16, badresult 3, concurrency 1, malformed 1, requery 1 |
 | `shutdown` | 21 | lifecycle 4, load 1, malformed 16 |
 | `exit` | 8 | lifecycle 7, load 1 |
@@ -1221,6 +1221,7 @@ Categories: `lifecycle` the lifecycle; `load` loading a script; `lyrics` the res
 | `correction-not-found-without-answer` | engine | `lyrics/search`, `host/fetch` |
 | `errors-auth-failed` | both | `lyrics/search`, `host/fetch` |
 | `errors-bad-response` | both | `lyrics/search`, `host/fetch` |
+| `errors-folder-not-declared-script-error` | both | `lyrics/search` |
 | `errors-folder-not-set-needs-setup` | both | `lyrics/search`, `host/folder.list` |
 | `errors-js-time-limit` | plugin-host | `lyrics/search` |
 | `errors-memory-limit` | plugin-host | `lyrics/search` |

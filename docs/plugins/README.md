@@ -699,6 +699,7 @@ async getLyrics(item, ctx) {
 - One call can make 32 folder requests, `list` and `read` together; after that they are refused (`-32802`, `folderRequestsPerCall`). List once, pick, and read only what you return. `ctx.storage` is a good place to keep an index between calls; `modifiedMs` and `size` tell you when a file changed.
 - When the user hasn't chosen a folder the requests are refused with `folderNotSet`, and when the folder was moved or deleted, macOS doesn't let Lyrimuse read it, or it is a location Lyrimuse won't use, with `folderUnavailable` (both `-32803`).
 - When either rejection escapes `search` or `getLyrics`, Lyrimuse records the lookup as `NEEDS_SETUP`, and the source's details show that the folder needs attention. [Rejection reasons](#rejection-reasons) has all the codes.
+- When the manifest doesn't declare `folder`, both methods are refused with `folderNotDeclared` (`-32803`). Uncaught, that is a script error.
 
 Choosing another folder restarts the script's process. The folder is kept when the script is updated; an update that adds `folder` to a script that didn't have it asks for confirmation again. Lyrimuse won't use the home folder itself, a folder above it, the root of the disk or its own data folder: choose a folder of lyrics files.
 
@@ -862,7 +863,8 @@ The last column says what Lyrimuse records the lookup as when the script doesn't
 | `secretInsecure` | `-32803` | A request with a placeholder would go to a public host over plain http | script error |
 | `secretUnknown` | `-32803` | The placeholder names no `secret` setting of the manifest, or is malformed | script error |
 | `secretNotSet` | `-32803` | The user hasn't filled in the credential the placeholder names, or it can't be read from the Keychain | `NEEDS_SETUP` |
-| `folderNotSet` | `-32803` | `ctx.folder`: the user hasn't chosen a folder. Also the reason when the manifest doesn't declare `folder` | `NEEDS_SETUP`; a script error when the manifest doesn't declare `folder` |
+| `folderNotDeclared` | `-32803` | `ctx.folder`: the manifest doesn't declare `folder` | script error |
+| `folderNotSet` | `-32803` | `ctx.folder`: the manifest declares `folder` and the user hasn't chosen one | `NEEDS_SETUP` |
 | `folderUnavailable` | `-32803` | `ctx.folder`: the chosen folder can't be opened (moved, deleted, or macOS doesn't allow access), or it is a location Lyrimuse won't use | `NEEDS_SETUP` |
 | `nameNotAllowed` | `-32803` | `ctx.folder.read`: the name isn't a file of a listed kind inside the folder | script error |
 | `network` | `-32804` | The connection couldn't be made, or it broke | script error |

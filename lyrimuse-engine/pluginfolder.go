@@ -50,7 +50,8 @@ var pluginFolderExtensions = []string{".lrc", ".ttml", ".txt"}
 
 // host/folder.* 被拒时的 data.reason(-32803)。
 const (
-	pluginFolderDeniedNotSet      = "folderNotSet"      // 用户还没选文件夹
+	pluginFolderDeniedNotDeclared = "folderNotDeclared" // 清单没声明文件夹
+	pluginFolderDeniedNotSet      = "folderNotSet"      // 清单声明了,用户还没选文件夹
 	pluginFolderDeniedUnavailable = "folderUnavailable" // 选的文件夹打不开(不在了、被移走、没权限),或者是不许选的位置
 	pluginFolderDeniedName        = "nameNotAllowed"    // 名字不是这个文件夹里许读的文件的写法
 )
@@ -98,7 +99,8 @@ func newPluginFolder(m *pluginManifest, user *pluginUserSettings) *pluginFolder 
 	return f
 }
 
-// declares:清单声明了要一个文件夹。没声明的插件引擎握手时不报 host.folder,它的 plugin-host 调不到 host/folder.*。
+// declares:清单声明了要一个文件夹。没声明的插件引擎握手时不报 host.folder,它的 plugin-host 调不到 host/folder.*:
+// 脚本调 ctx.folder 由 plugin-host 自己拒(prelude.js 的 folderRequest),原因跟 pluginFolderDeniedNotDeclared 是同一个词。
 func (f *pluginFolder) declares() bool { return f != nil && f.decl != nil }
 
 // missing:清单标了必须有文件夹、用户还没选。这时这个来源不接任务。
@@ -144,6 +146,7 @@ func (f *pluginFolder) probe() {
 // pluginFolderDenied:host/folder.* 的拒绝。说明里不带路径,也不带系统给的错误文字(里面有路径)。
 func pluginFolderDenied(reason string) *pluginWireError {
 	detail := map[string]string{
+		pluginFolderDeniedNotDeclared: "the manifest does not declare a folder",
 		pluginFolderDeniedNotSet:      "the user has not chosen a folder",
 		pluginFolderDeniedUnavailable: "the chosen folder cannot be opened",
 		pluginFolderDeniedName:        "name is not a readable file name in the folder",
@@ -205,7 +208,10 @@ var pluginFolderHomeDir = func() string {
 
 // open 打开用户选的文件夹。调用方用完要 Close。
 func (f *pluginFolder) open() (*os.Root, *pluginWireError) {
-	if !f.declares() || f.path == "" {
+	if !f.declares() {
+		return nil, pluginFolderDenied(pluginFolderDeniedNotDeclared)
+	}
+	if f.path == "" {
 		return nil, pluginFolderDenied(pluginFolderDeniedNotSet)
 	}
 	root, err := openPluginFolderRoot(f.path)
