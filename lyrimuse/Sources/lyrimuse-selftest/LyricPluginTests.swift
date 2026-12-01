@@ -23,6 +23,7 @@ func runLyricPluginTests() {
     lyricPluginRemovalCleanup()
     lyricPluginAutoDisable()
     lyricPluginSourcesEntry()
+    lyricPluginListPage()
     lyricPluginSettingsModel()
     lyricPluginSecretStore()
     lyricPluginSettingsWiring()
@@ -1003,6 +1004,53 @@ private func lyricPluginSourcesEntry() {
     let l10n = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
     expectEqual(l10n.isEmpty || l10n.contains("自定义歌词来源未开启"), false, "列表页提示: 用不到的那条文案从目录里删掉")
     expectEqual(sourceHas(page, "if store.installed.isEmpty { emptyState } else {"), true, "列表页: 没有来源时照旧是带「添加…」的空状态")
+}
+
+/// 列表页(14 章第 11 节):重新排过之后每个入口都还在,两张卡、行的尺寸跟实验室页的入口行一致。
+private func lyricPluginListPage() {
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let body = sourceBody("struct LyricPluginsPage: View {", in: page)
+    expectEqual(sourceHas(body, #"SettingsPage(title: L10n.t("自定义歌词来源"), subtitle: L10n.t("实验性功能，脚本接口可能在后续版本中变更"))"#), true,
+                "列表页: 页头的实验性说明")
+    expectEqual(sourceHas(body, #"SettingsCardHeader(title: L10n.t("来源"), subtitle: L10n.t("脚本由你自行选择和添加，Lyrimuse 不对其进行审核")) { if !store.installed.isEmpty { addButton } }"#), true,
+                "列表页: 划界那一句是来源卡的卡头说明,有没有来源都在;有来源时卡头是「添加…」")
+    expectEqual(sourceCount(page, #"L10n.t("脚本由你自行选择和添加，Lyrimuse 不对其进行审核")"#), 1, "列表页: 划界那一句只写一处")
+    expectEqual(page.contains("LyricPluginsFooter") || page.contains("SettingsCard(cornerRadius: 18)"), false,
+                "列表页: 卡下那一行去掉了,两张卡同一个圆角")
+    let add = sourceBody("private var addButton: some View {", in: page)
+    expectEqual(sourceHas(add, #"SettingsGlassActionMenu(title: L10n.t("添加…"), systemImage: "plus", entries: ["#)
+                    && sourceHas(add, ".disabled(!store.canAdd)"), true, "列表页: 卡头「添加…」是玻璃动作菜单,缺运行组件时不能点")
+    let empty = sourceBody("private var emptyState: some View {", in: page)
+    expectEqual(sourceHas(empty, #"Text(L10n.t("尚无自定义来源"))"#) && sourceHas(empty, #"Text(L10n.t("通过自行添加的脚本获取歌词"))"#), true,
+                "空状态: 说清这一页做什么")
+    expectEqual(sourceHas(empty, #"addPathButton(L10n.t("选择文件…"), systemImage: "doc") { store.chooseFile() }"#)
+                    && sourceHas(empty, #"addPathButton(L10n.t("粘贴地址…"), systemImage: "link") { store.pasteAddress() }"#)
+                    && sourceHas(empty, ".disabled(!store.canAdd)") && !empty.contains("addButton"), true,
+                "空状态: 两条添加的路各是一颗按钮,不收进菜单")
+    let row = sourceBody("private struct LyricPluginRow: View {", in: page)
+    expectEqual(sourceHas(row, "lyricPluginIcon(size: LyricPluginsPageMetrics.iconSize)"), true, "来源行: 28pt 图标块")
+    expectEqual(sourceHas(row, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
+                    && sourceHas(row, ".disabled(!store.canToggle(plugin.id))"), true, "来源行: 开关")
+    expectEqual(sourceHas(row, ".onTapGesture { store.pendingSheet = .detail(plugin.id) }"), true, "来源行: 点一行开详情面板")
+    expectEqual(sourceHas(row, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#), true, "来源行: 再确认一次就能用的有「重新确认…」")
+    expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: menuEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
+                "来源行: 行尾「⋯」")
+    let entries = sourceBody("private var menuEntries: [SettingsGlassMenuEntry] {", in: row)
+    for (title, call) in [("检查更新", "store.checkForUpdate(plugin.id)"), ("在访达中显示", "store.revealInFinder(plugin)"), ("删除…", "store.requestDelete(plugin.id)")] {
+        expectEqual(sourceHas(row, #"Button(L10n.t("\#(title)")"#) && sourceHas(row, call), true, "来源行: 右键菜单有「\(title)」")
+        expectEqual(sourceHas(entries, #".action(L10n.t("\#(title)")) { \#(call) }"#), true, "来源行: 「⋯」里有「\(title)」")
+    }
+    expectEqual(sourceHas(entries, "if store.canCheckForUpdate(plugin) { entries.append("), true, "来源行: 「⋯」里的检查更新跟右键菜单同一道条件")
+    let metrics = sourceBody("private enum LyricPluginsPageMetrics {", in: page)
+    let labsRow = sourceBody("struct LabsEntryRow<Icon: View, Status: View>: View {",
+                             in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LabsPage.swift"))
+    expectEqual(sourceHas(metrics, "static let iconSize: CGFloat = 28") && sourceHas(metrics, "static let verticalPadding: CGFloat = 10")
+                    && sourceHas(labsRow, ".padding(.vertical, 10)") && sourceHas(labsRow, ".font(.system(size: 11.5))")
+                    && sourceHas(sourceBody("struct LyricPluginsLabsCard: View {", in: page), "lyricPluginIcon(size: 28)"), true,
+                "行的尺寸: 跟实验室页的入口行同一套")
+    let options = sourceBody("private var optionsCard: some View {", in: page)
+    expectEqual(sourceHas(options, #"Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) } .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book"))"#), true,
+                "编写说明: 跟自动检查更新同一张卡里的一行")
 }
 
 /// 设置项:清单声明、`settings.json` 的读写、必填没填、更新后只留还声明着的;引擎那头读的是同一份文件、同样的键。

@@ -437,12 +437,14 @@ private func lyricPluginAutoUpdateWiring() {
                 "记账: 装上的记成已是最新,校验值是新装的这份,两个时刻沿用那次检查")
 
     // 界面:开关、列表行的小标、摘要里的个数、详情的上次检查和按钮。
-    let card = sourceBody("private var autoUpdateCard: some View {", in: page)
-    expectEqual(sourceHas(card, #"SettingsRow(icon: "arrow.triangle.2.circlepath", title: L10n.t("自动检查更新"), subtitle: L10n.t("每天检查一次，发现新版本后由你决定是否更新"))"#), true,
+    let card = sourceBody("private var optionsCard: some View {", in: page)
+    expectEqual(sourceHas(card, #"lyricPluginsPageIcon("arrow.triangle.2.circlepath") } label: { Text(L10n.t("自动检查更新"))"#)
+                    && sourceHas(card, #"Text(L10n.t("每天检查一次，发现新版本后由你决定是否更新"))"#), true,
                 "开关: 列表页上一行,一句说明")
     expectEqual(sourceHas(card, "isOn: Binding(get: { store.autoUpdateCheck }, set: { store.setAutoUpdateCheck($0) })"), true, "开关: 读写的是这一个设置")
-    expectEqual(sourceHas(page, "LyricPluginsFooter() .padding(.horizontal, SettingsRowMetrics.horizontalPadding) } autoUpdateCard"), true,
-                "开关: 排在来源卡和它那句说明下面,没装来源时也在")
+    expectEqual(sourceHas(card, #".settingsSearchHighlight(title: L10n.t("自动检查更新"))"#), true, "开关: 设置搜索命中时亮这一行")
+    expectEqual(sourceHas(page, "LyricPluginRow(plugin: plugin) } } } optionsCard }"), true,
+                "开关: 排在来源卡下面,不套条件,没装来源时也在")
     expectEqual(sourceHas(page, #"if store.pendingUpdate(plugin) != nil { LyricPluginTag(text: L10n.t("有新版本"), tint: .accentColor) }"#), true,
                 "列表行: 有新版等着装时名字后面多一枚小标")
     let pending = sourceBody("func pendingUpdate(_ plugin: InstalledLyricPlugin) -> LyricPluginUpdateRecord.Available? {", in: store)

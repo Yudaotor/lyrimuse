@@ -118,19 +118,66 @@ struct LyricPluginsAddTile: View {
 
 // MARK: - 列表页
 
-/// 「来源」卡下面那一行:左边一句说明,右端「编写说明」链接,用浏览器开 GitHub 上给脚本作者的说明。
-struct LyricPluginsFooter: View {
+/// 列表页各行的尺寸,同实验室页的入口行 `LabsEntryRow`:28pt 图标块、图标与文字间距 12、左右 14 上下 10。见 14 章决策 286。
+private enum LyricPluginsPageMetrics {
+    static let iconSize: CGFloat = 28
+    static let verticalPadding: CGFloat = 10
+    /// 分隔线从文字的左边起,不切到图标块那一列。
+    static var textLeadingInset: CGFloat {
+        SettingsRowMetrics.horizontalPadding + iconSize + SettingsRowMetrics.iconTextSpacing
+    }
+}
+
+/// 列表页的一行:图标块、名字和说明、行尾控件,三者垂直居中。来源行、「自动检查更新」「编写说明」都用它。
+private struct LyricPluginsPageRow<Icon: View, Label: View, Trailing: View>: View {
+    @ViewBuilder let icon: () -> Icon
+    @ViewBuilder let label: () -> Label
+    @ViewBuilder let trailing: () -> Trailing
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(L10n.t("脚本由你自行选择和添加，Lyrimuse 不对其进行审核"))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }
-                .buttonStyle(.link)
-                .fixedSize()
+        HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
+            icon()
+            VStack(alignment: .leading, spacing: 2) { label() }
+            Spacer(minLength: 8)
+            HStack(spacing: 10) { trailing() }
         }
-        .font(.system(size: 11))
+        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
+        .padding(.vertical, LyricPluginsPageMetrics.verticalPadding)
+    }
+}
+
+private struct LyricPluginsPageDivider: View {
+    var body: some View {
+        Divider().padding(.leading, LyricPluginsPageMetrics.textLeadingInset)
+    }
+}
+
+/// 列表页里非来源行的图标块:跟来源的花括号同一种灰底,整页不出现别的颜色。
+private func lyricPluginsPageIcon(_ systemName: String) -> some View {
+    iconBadge(systemName, tint: Color(white: 0.52), top: Color(white: 0.64),
+              size: LyricPluginsPageMetrics.iconSize, cornerRadius: LyricPluginsPageMetrics.iconSize * 0.25)
+}
+
+/// 整行是一个链接的行(「编写说明」):行尾 ↗ 表示在浏览器里打开,悬停淡灰。
+private struct LyricPluginsLinkRowStyle: ButtonStyle {
+    let systemImage: String
+
+    func makeBody(configuration: Configuration) -> some View {
+        LyricPluginsPageRow {
+            lyricPluginsPageIcon(systemImage)
+        } label: {
+            configuration.label
+                .font(.system(size: 13))
+                .foregroundStyle(.primary)
+        } trailing: {
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .settingsHoverRow(cornerRadius: 10)
+        .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
@@ -141,27 +188,22 @@ struct LyricPluginsPage: View {
 
     var body: some View {
         SettingsPage(title: L10n.t("自定义歌词来源"), subtitle: L10n.t("实验性功能，脚本接口可能在后续版本中变更")) {
-            VStack(alignment: .leading, spacing: 8) {
-                SettingsCard(cornerRadius: 18) {
-                    SettingsCardHeader(title: L10n.t("来源")) {
-                        if !store.installed.isEmpty { addButton }
-                    }
-                    if let banner = store.banner {
-                        bannerRow(banner)
-                    }
-                    if store.installed.isEmpty {
-                        emptyState
-                    } else {
-                        ForEach(Array(store.installed.enumerated()), id: \.element.id) { index, plugin in
-                            if index > 0 || store.banner != nil { CardDivider() }
-                            LyricPluginRow(plugin: plugin)
-                        }
+            SettingsCard {
+                // 划界那一句是「来源」的卡头说明:有没有来源都在,紧挨着添加的入口。
+                SettingsCardHeader(title: L10n.t("来源"), subtitle: L10n.t("脚本由你自行选择和添加，Lyrimuse 不对其进行审核")) {
+                    if !store.installed.isEmpty { addButton }
+                }
+                if let banner = store.banner {
+                    bannerRow(banner)
+                }
+                if store.installed.isEmpty { emptyState } else {
+                    ForEach(Array(store.installed.enumerated()), id: \.element.id) { index, plugin in
+                        if index > 0 || store.banner != nil { LyricPluginsPageDivider() }
+                        LyricPluginRow(plugin: plugin)
                     }
                 }
-                LyricPluginsFooter()
-                    .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
             }
-            autoUpdateCard
+            optionsCard
         }
         .settingsPolling(every: 2, runsOnAppear: true) { store.refresh() }
         .sheet(item: $store.pendingSheet) { sheet in
@@ -191,21 +233,36 @@ struct LyricPluginsPage: View {
                LyricPluginSource.maxEnabled.formatted())
     }
 
-    /// 「自动检查更新」:默认开。每个开着、有更新地址的来源每天最多查一次,查到新版只在列表和详情里提示,
-    /// 更新仍要用户在更新面板里确认(`LyricPluginUpdateChecker`)。
-    private var autoUpdateCard: some View {
+    /// 来源卡下面那张卡:「自动检查更新」开关和「编写说明」链接,没装来源时也在。
+    /// 「自动检查更新」默认开。每个开着、有更新地址的来源每天最多查一次,查到新版只在列表和详情里提示,
+    /// 更新仍要用户在更新面板里确认(`LyricPluginUpdateChecker`)。「编写说明」用浏览器开 GitHub 上给脚本作者的说明。
+    private var optionsCard: some View {
         SettingsCard {
-            SettingsRow(icon: "arrow.triangle.2.circlepath", title: L10n.t("自动检查更新"),
-                        subtitle: L10n.t("每天检查一次，发现新版本后由你决定是否更新")) {
+            LyricPluginsPageRow {
+                lyricPluginsPageIcon("arrow.triangle.2.circlepath")
+            } label: {
+                Text(L10n.t("自动检查更新"))
+                    .font(.system(size: 13))
+                Text(L10n.t("每天检查一次，发现新版本后由你决定是否更新"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } trailing: {
                 Toggle(L10n.t("自动检查更新"), isOn: Binding(get: { store.autoUpdateCheck }, set: { store.setAutoUpdateCheck($0) }))
                     .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
             }
+            .settingsSearchHighlight(title: L10n.t("自动检查更新"))
+            LyricPluginsPageDivider()
+            Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }
+                .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book"))
         }
     }
 
-    /// 「添加…」点开两条路:选本机文件,或粘贴一个地址。
+    /// 「添加…」点开两条路:选本机文件,或粘贴一个地址。没有来源时空状态里两条路各是一颗按钮。
     private var addButton: some View {
-        SettingsGlassActionMenu(title: L10n.t("添加…"), entries: [
+        SettingsGlassActionMenu(title: L10n.t("添加…"), systemImage: "plus", entries: [
             .action(L10n.t("选择文件…")) { store.chooseFile() },
             .action(L10n.t("粘贴地址…")) { store.pasteAddress() },
         ])
@@ -227,16 +284,45 @@ struct LyricPluginsPage: View {
         .background(Color.orange.opacity(0.08))
     }
 
+    /// 一个来源都没有时:这一页是做什么的,和两条添加的路,各是一颗按钮、不收进菜单。
     private var emptyState: some View {
-        VStack(spacing: 10) {
-            lyricPluginIcon(size: 28)
+        VStack(spacing: 0) {
+            lyricPluginIcon(size: 40)
             Text(L10n.t("尚无自定义来源"))
-                .font(.system(size: 13, weight: .medium))
-            addButton
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.top, 10)
+            Text(L10n.t("通过自行添加的脚本获取歌词"))
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 3)
+            HStack(spacing: 8) {
+                addPathButton(L10n.t("选择文件…"), systemImage: "doc") { store.chooseFile() }
+                addPathButton(L10n.t("粘贴地址…"), systemImage: "link") { store.pasteAddress() }
+            }
+            .disabled(!store.canAdd)
+            .opacity(store.canAdd ? 1 : 0.45)
+            .padding(.top, 14)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 22)
         .padding(.horizontal, 16)
+    }
+
+    /// 空状态里的一颗添加按钮,外观同卡头的「添加…」(`SettingsGlassActionMenu`):悬停淡底在标签后面,玻璃底挂在按钮外面。
+    private func addPathButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.system(size: 12))
+                .padding(.horizontal, 12)
+                .frame(height: 28)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(SettingsGlassHoverButtonStyle())
+        .settingsCardBackground(cornerRadius: 14)
+        .fixedSize()
     }
 
     private func presentDeleteAlert(_ request: LyricPluginDeleteRequest) {
@@ -266,7 +352,8 @@ struct LyricPluginsPage: View {
     }
 }
 
-/// 列表里的一行:图标、名字和版本、副标题(主机和能提供;停用 / 出问题时换成原因,退避中带倒数),行尾开关。点一行开详情面板。
+/// 列表里的一行:图标块、名字和版本、副标题(主机和能提供;停用 / 出问题时换成原因,退避中带倒数),行尾「⋯」和开关。
+/// 点一行开详情面板。「⋯」里的几项跟右键菜单同一份,看得见的入口不只靠右键。
 /// 被引擎自动停用的来源开关显示成关着,再打开就是恢复(`LyricPluginStore.toggle`)。
 private struct LyricPluginRow: View {
     let plugin: InstalledLyricPlugin
@@ -274,45 +361,43 @@ private struct LyricPluginRow: View {
 
     var body: some View {
         let state = store.rowState(plugin)
-        HStack(spacing: SettingsRowMetrics.iconTextSpacing) {
-            lyricPluginIcon()
+        LyricPluginsPageRow {
+            lyricPluginIcon(size: LyricPluginsPageMetrics.iconSize)
                 .opacity(state.isOff ? 0.45 : 1)
-                .frame(width: SettingsRowMetrics.iconWidth)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(plugin.displayName)
-                        .font(.system(size: 13))
-                        .foregroundStyle(state.isOff ? .secondary : .primary)
-                        .lineLimit(1)
-                    if let version = plugin.meta?.version, !version.isEmpty {
-                        Text(verbatim: version)
-                            .font(.system(size: 11).monospacedDigit())
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-                    if store.pendingUpdate(plugin) != nil { LyricPluginTag(text: L10n.t("有新版本"), tint: .accentColor) }
-                }
-                LyricPluginStateLine(plugin: plugin, state: state, listStyle: true)
-                    .font(.system(size: 11))
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(plugin.displayName)
+                    .font(.system(size: 13))
+                    .foregroundStyle(state.isOff ? .secondary : .primary)
                     .lineLimit(1)
-                    .truncationMode(.tail)
+                if let version = plugin.meta?.version, !version.isEmpty {
+                    Text(verbatim: version)
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+                if store.pendingUpdate(plugin) != nil { LyricPluginTag(text: L10n.t("有新版本"), tint: .accentColor) }
             }
-            Spacer(minLength: 8)
+            LyricPluginStateLine(plugin: plugin, state: state, listStyle: true)
+                .font(.system(size: 11.5))
+                .lineLimit(1)
+                .truncationMode(.tail)
+        } trailing: {
             if state.fixable {
                 Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }
                     .controlSize(.small)
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
             }
+            SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: menuEntries)
+                .accessibilityLabel(L10n.t("更多"))
             Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .controlSize(.small)
                 .disabled(!store.canToggle(plugin.id))
         }
-        .padding(.horizontal, SettingsRowMetrics.horizontalPadding)
-        .padding(.vertical, 8)
-        .settingsHoverRow()
+        .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
         .onTapGesture { store.pendingSheet = .detail(plugin.id) }
         .contextMenu {
@@ -322,6 +407,18 @@ private struct LyricPluginRow: View {
             Button(L10n.t("在访达中显示")) { store.revealInFinder(plugin) }
             Button(L10n.t("删除…"), role: .destructive) { store.requestDelete(plugin.id) }
         }
+    }
+
+    /// 行尾「⋯」的几项,跟右键菜单一一对应,改一边要同步改另一边。
+    private var menuEntries: [SettingsGlassMenuEntry] {
+        var entries: [SettingsGlassMenuEntry] = []
+        if store.canCheckForUpdate(plugin) {
+            entries.append(.action(L10n.t("检查更新")) { store.checkForUpdate(plugin.id) })
+        }
+        entries.append(.action(L10n.t("在访达中显示")) { store.revealInFinder(plugin) })
+        entries.append(.divider)
+        entries.append(.action(L10n.t("删除…")) { store.requestDelete(plugin.id) })
+        return entries
     }
 }
 

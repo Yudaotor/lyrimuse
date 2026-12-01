@@ -70,7 +70,7 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 
 **5. Add it to Lyrimuse.**
 
-- Open Settings › Labs and click **Custom Lyrics Sources**. On the page that opens, click **Add…**, then **Choose File…**, and pick the `.js` file.
+- Open Settings › Labs and click **Custom Lyrics Sources**. On the page that opens, click **Choose File…** (once you have sources, it's under **Add…**) and pick the `.js` file.
 - Lyrimuse shows what this script declares: "This script will access the following hosts", its name and version, its Lyrics Types, the Settings it declares, and a Checksum. A script that declares more is shown with more; [The manifest](#the-manifest) has the full list. Tick the acknowledgment and click **Add**.
 - Then click the source in the list, fill in its settings, and **Test** it with a song title: that runs the same lookup as step 3.
 
@@ -929,7 +929,7 @@ How a finished script gets to other people, and how it is updated later. Skip th
 
 ### Adding from a URL
 
-A script that's hosted at an `https://` address can be added without saving it first: click **Add…**, then **Paste URL…**, and enter the address. Lyrimuse downloads the file and shows the same confirmation as for a file. The download is a single request with no cookies, the file can be up to 512 KB, the response has to be a 200, and a redirect is followed only to an https address on the same host and port.
+A script that's hosted at an `https://` address can be added without saving it first: click **Paste URL…** (under **Add…** once you have sources) and enter the address. Lyrimuse downloads the file and shows the same confirmation as for a file. The download is a single request with no cookies, the file can be up to 512 KB, the response has to be a 200, and a redirect is followed only to an https address on the same host and port.
 
 For a script on GitHub, enter the raw file address, `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>.js`. The page that shows the file on `github.com` (with `/blob/` in the address) is a web page and can't be added, and both `github.com/<owner>/<repo>/raw/…` and release asset downloads redirect to another host, which Lyrimuse doesn't follow. With a branch name in the address, both **Check for Updates** and the daily automatic check find a new version once the author pushes it, but GitHub caches the file at that address for about 5 minutes, so the first few minutes after a push may still return the old version; with a commit hash, the content stays at that commit and there are no updates.
 
