@@ -1344,7 +1344,28 @@ private func lyricPluginFolderWiring() {
     expectEqual(scroll != nil && cards != nil && buttons != nil && scroll! < cards! && cards! < buttons!, true,
                 "详情面板: 中间几张卡在限高的滚动区里,抬头和底下那排按钮在外面")
     expectEqual(sourceHas(page, "max(cardsMinHeight, (visibleHeight ?? 800) - cardsChrome)"), true, "详情面板: 卡片区最高到屏幕可用高度减去面板其余部分")
-    expectEqual(sourceHas(page, ".frame(height: min(max(contentHeight, 1), maxHeight))"), true, "详情面板: 内容不到上限时面板跟着内容高,不留空")
+    let fitted = sourceBody("private struct LyricPluginFittedScroll<Content: View>: View {", in: page)
+    expectEqual(sourceHas(fitted, ".frame(height: min(max(contentHeight, 1), limit))") && sourceHas(fitted, "let limit = maxHeight + inset.top + inset.bottom"), true,
+                "详情面板: 内容不到上限时面板跟着内容高,不留空")
+    let padded = fitted.range(of: ".padding(EdgeInsets(top: inset.top, leading: inset.leading, bottom: inset.bottom, trailing: max(0, inset.trailing - scroller)))")?.lowerBound
+    let measured = fitted.range(of: "LyricPluginContentHeightKey.self, value: proxy.size.height")?.lowerBound
+    expectEqual(padded != nil && measured != nil && padded! < measured!, true, "详情面板: 卡片四周在滚动区里留出投影的余量,量高度时算上这圈留白")
+    expectEqual(sourceHas(fitted, ".padding(EdgeInsets(top: -inset.top, leading: -inset.leading, bottom: -inset.bottom, trailing: -inset.trailing))"), true,
+                "详情面板: 滚动区用负边距扩回去,卡片位置跟没有滚动区时一样")
+    let sheetBody = sourceBody("var body: some View {", in: sourceBody("struct LyricPluginDetailSheet: View {", in: page))
+    expectEqual(sourceHas(fitted, "EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20)")
+                    && sourceHas(sheetBody, "VStack(alignment: .leading, spacing: 14) {") && sourceHas(sheetBody, ".padding(20)"), true,
+                "详情面板: 滚动区横向扩到面板边上、竖向扩到抬头和按钮跟前,不多不少(跟面板留白 20、间距 14 同步改)")
+    expectEqual(sourceHas(fitted, "let overflows = contentHeight > limit") && sourceHas(fitted, ".scrollClipDisabled(!overflows)")
+                    && sourceHas(fitted, "Rectangle().padding(-40).opacity(overflows ? 0 : 1)"), true,
+                "详情面板: 放得下时滚动区不裁、遮罩比滚动区大一圈,卡片投影完整")
+    expectEqual(sourceHas(fitted, "ScrollerSafeMask {") && sourceHas(fitted, "LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: inset.top)")
+                    && sourceHas(fitted, "LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: inset.bottom)"), true,
+                "详情面板: 要滚时上下留白渐隐,内容不顶着抬头和按钮,滚动条两端不淡")
+    expectEqual(sourceHas(fitted, "let scroller = overflows && scrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0")
+                    && sourceHas(fitted, "NSScroller.preferredScrollerStyleDidChangeNotification"), true,
+                "详情面板: 常显滚动条从右边留白里让宽度,要不要滚卡片都一样宽(宽度不变,折行和高度就不会来回跳)")
+    expectEqual(sourceCount(fitted, ".background("), 1, "详情面板: 滚动区自己不铺底色,只有量高度那一层透明背景")
     let path = sourceBody("private struct LyricPluginFolderPath: View {", in: page)
     expectEqual(sourceHas(path, ".lineLimit(1)") && sourceHas(path, ".truncationMode(.middle)") && sourceHas(path, ".help(path)"), true,
                 "文件夹: 路径长度由用户决定,一行、从中间省略、悬停看全")

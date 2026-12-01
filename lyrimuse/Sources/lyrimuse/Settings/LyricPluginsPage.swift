@@ -1565,20 +1565,51 @@ struct LyricPluginDetailSheet: View {
 
 /// 高度跟着内容走、到 `maxHeight` 为止,再多就滚动。附着式面板按内容定高,里面直接放 ScrollView 会塌成最小高度,
 /// 所以量出内容的高度再定框。
+/// 卡片的投影(`settingsCardBackground(inSheet:)`,半径 16)要落在滚动区里面,不然被滚动区的边界齐刷刷切掉、卡间留下横带:
+/// 内容四周先留出 `inset`,滚动区再用同样多的负边距扩回去,卡片位置和面板排版不变。横向扩到面板边上(面板留白 20),
+/// 竖向扩到抬头和底下那排按钮跟前(面板各段间距 14),不压到它们上面。放得下时不裁,跟没有滚动区一样;要滚时上下这圈留白渐隐,
+/// 常显的滚动条从右边留白里让出宽度,卡片宽度不变。见 14 章决策 288。
 private struct LyricPluginFittedScroll<Content: View>: View {
     let maxHeight: CGFloat
     @ViewBuilder var content: Content
     @State private var contentHeight: CGFloat = 0
+    @State private var scrollerStyle = NSScroller.preferredScrollerStyle
+
+    static var inset: EdgeInsets { EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 20) }
 
     var body: some View {
+        let inset = Self.inset
+        let limit = maxHeight + inset.top + inset.bottom
+        let overflows = contentHeight > limit
+        let scroller = overflows && scrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
         ScrollView {
             content
+                .padding(EdgeInsets(top: inset.top, leading: inset.leading, bottom: inset.bottom, trailing: max(0, inset.trailing - scroller)))
                 .background(GeometryReader { proxy in
                     Color.clear.preference(key: LyricPluginContentHeightKey.self, value: proxy.size.height)
                 })
         }
-        .frame(height: min(max(contentHeight, 1), maxHeight))
+        .scrollClipDisabled(!overflows)
+        // 放得下时遮罩比滚动区四周各大出一圈,投影照常画在外面;要滚时上下各 `inset` 渐隐,滚动条那一列不遮。
+        .mask {
+            ZStack {
+                Rectangle().padding(-40).opacity(overflows ? 0 : 1)
+                ScrollerSafeMask {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: inset.top)
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: inset.bottom)
+                    }
+                }
+                .opacity(overflows ? 1 : 0)
+            }
+        }
+        .frame(height: min(max(contentHeight, 1), limit))
+        .padding(EdgeInsets(top: -inset.top, leading: -inset.leading, bottom: -inset.bottom, trailing: -inset.trailing))
         .onPreferenceChange(LyricPluginContentHeightKey.self) { contentHeight = $0 }
+        .onReceive(NotificationCenter.default.publisher(for: NSScroller.preferredScrollerStyleDidChangeNotification)) { _ in
+            scrollerStyle = NSScroller.preferredScrollerStyle
+        }
     }
 }
 
