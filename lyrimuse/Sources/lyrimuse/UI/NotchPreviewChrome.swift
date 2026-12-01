@@ -228,6 +228,8 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
     func quickEditRemove(_ cell: NotchQuickEdit.Cell) {}
     func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell) {}
     func toggleQuickAddPanel() {}
+    var soundPanelOpen: Bool { false }
+    func toggleSoundPanel() {}
     func setQuickEditDragging(_ dragging: Bool) {}
 
     /// 编辑台自己算出来的命中结果,这才是预览里真正生效的那条路。

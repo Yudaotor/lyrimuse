@@ -96,6 +96,34 @@ struct NotchIconButtonStyle: ButtonStyle {
     }
 }
 
+/// 顶行音浪背后那颗键:点了开 / 关声音面板。命中区比音浪四边各大 `NotchSoundPanel.hitOutset`,悬停 / 按下的淡底画在命中区里,
+/// 跟 `NotchIconButton` 同一份 `NotchIconButtonStyle`;面板开着时常亮一档(同「+」列表开着时的「+」)。
+/// `enabled` 为假时(收起态、稳态、就地编辑中)整颗不接事件、不亮,视图照样在:身份不随形态变。
+/// 垫着 `.wave` 标记,窗口按它认「按在音浪上没有」、面板对着哪里开。
+struct NotchWaveButton: View {
+    let tint: Color
+    let enabled: Bool
+    let open: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        let side = EqualizerBars.width + 2 * CGFloat(NotchSoundPanel.hitOutset)
+        Button(action: action) {
+            Color.clear
+                .frame(width: side, height: side)
+                .contentShape(Rectangle())
+                .background(NotchQuickEditMarker(kind: .wave))
+        }
+        .buttonStyle(NotchIconButtonStyle(tint: tint, cornerRadius: (side * 0.27).rounded(),
+                                          hovering: enabled && hovering, restingLevel: enabled && open ? 0.24 : 0))
+        .onHover { hovering = $0 }
+        .allowsHitTesting(enabled)
+        .accessibilityHidden(!enabled)
+        .accessibilityLabel(L10n.t("声音"))
+    }
+}
+
 /// 「自己持有 hover 状态」的一层壳。
 ///
 /// 为什么需要它:`artworkThumbnail` / `lyricsOffsetButton` 都是**函数**,同一个函数有多个调用点

@@ -146,6 +146,17 @@ extension NotchLyricsView {
                       resyncKey: equalizerResyncKey,
                       amplitude: Self.vocalAmplitude(at:),
                       followsAudio: playback.equalizerFollowsAudio)
+            .allowsHitTesting(false)
+            // 点它开 / 关声音面板。键垫在背后、四边各放宽 `hitOutset`,不改音浪的布局;收起态 / 稳态那份不接点击,
+            // 视图身份不随形态变(收放时音浪只跟着耳朵边沿平移)。见 05 章决策 198。
+            .background {
+                NotchWaveButton(tint: accentOrWhite,
+                                enabled: NotchSoundPanel.waveClickable(expanded: controller.isExpanded,
+                                                                      quickEditing: controller.quickEditing),
+                                open: controller.soundPanelOpen) {
+                    controller.toggleSoundPanel()
+                }
+            }
     }
 
     /// 音浪的关键帧是按「当前行的逐字 + 锚点外推」预先排好一段的(见 EqualizerBars 头注),这几样

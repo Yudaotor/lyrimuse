@@ -9,10 +9,11 @@ import SwiftUI
 // 同一份 `AppSettings.notchQuickSlots`。编辑台预览里不进编辑(预览卡不在 `NotchLyricsWindow` 里,标记视图不登记)。
 // 见 05 章决策 197。
 
-/// 垫在快捷操作那一排(`.row`)、编辑时那颗「+」(`.add`)底下的标记视图:灵动岛窗口按下鼠标键时在自己的视图树里找它,
-/// 认「按在那排上没有」、「+」列表开在哪(`NotchLyricsWindow.quickMarkerRects`)。不接事件,点击、悬停照旧落到上面的键。
+/// 垫在快捷操作那一排(`.row`)、编辑时那颗「+」(`.add`)、顶行音浪命中区(`.wave`)底下的标记视图:灵动岛窗口按下鼠标键时
+/// 在自己的视图树里找它,认「按在那排 / 音浪上没有」、「+」列表和声音面板开在哪(`NotchLyricsWindow.quickMarkerRects`)。
+/// 不接事件,点击、悬停照旧落到上面的键。
 struct NotchQuickEditMarker: NSViewRepresentable {
-    enum Kind { case row, add }
+    enum Kind { case row, add, wave }
     let kind: Kind
 
     func makeNSView(context: Context) -> MarkerView { MarkerView(kind: kind) }

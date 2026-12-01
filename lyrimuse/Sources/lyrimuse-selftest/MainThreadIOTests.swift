@@ -1022,6 +1022,7 @@ func runMainThreadIOTests() {
             ("MenuBar/MenuBarPanelIdleCard.swift", "struct PanelIdleNowPlaying<Transport: View, Action: View>: View {"),
             ("UI/MiniIdleStandby.swift", "struct MiniIdleStandby: View {"),
             ("UI/NotchEarExtras.swift", "struct NotchEarPlayerIcon: View {"),
+            ("UI/NotchSoundPanelWindow.swift", "private struct NotchSoundPanelContent: View {"),
             ("UI/NotchLyricsView.swift", "struct NotchIdleEarIconHost<Fallback: View>: View {"),
             ("UI/LyricShareWindow.swift", "struct LyricShareWindow: View {"),
         ]

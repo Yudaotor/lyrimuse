@@ -471,6 +471,12 @@ func runDeepLinkTests() {
                 expectEqual(link("lyrimuse://debug/notch-quick-edit\(bad)"), nil, "debug: 快捷操作编辑不认 \(bad.isEmpty ? "空" : bad)")
             }
         }
+        expectEqual(link("lyrimuse://debug/notch-sound-panel?open=1"), .debug(.notchSoundPanel(.open)), "debug: 开声音面板")
+        expectEqual(link("lyrimuse://debug/notch-sound-panel?close=1"), .debug(.notchSoundPanel(.close)), "debug: 关声音面板")
+        expectEqual(link("lyrimuse://debug/notch-sound-panel?select=1"), .debug(.notchSoundPanel(.select(1))), "debug: 声音面板点第 2 台设备")
+        for bad in ["", "?open=0", "?open=1&close=1", "?select=-1", "?select=x", "?open=1&select=0"] {
+            expectEqual(link("lyrimuse://debug/notch-sound-panel\(bad)"), nil, "debug: 声音面板不认 \(bad.isEmpty ? "空" : bad)")
+        }
         expectEqual(link("lyrimuse://debug/notch-toggle-lyrics"), .debug(.notchToggleLyrics), "debug: 按一下灵动岛「显示 / 隐藏歌词」")
         expectEqual(link("lyrimuse://debug/notch-popover?open=preset"), .debug(.notchPopover(open: "preset")),
                     "debug: 从工具栏打开灵动岛「预设」浮层")
@@ -1587,6 +1593,7 @@ func runDeepLinkTests() {
             .debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)),
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
+            .debug(.notchSoundPanel(.open)), .debug(.notchSoundPanel(.close)), .debug(.notchSoundPanel(.select(3))),
         ] + LyrimuseAction.allCases.map { .action($0, on: nil, stepSeconds: nil) }
         for value in all {
             let url = value.url(scheme: scheme)

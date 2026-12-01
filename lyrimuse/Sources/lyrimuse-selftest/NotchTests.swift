@@ -3268,10 +3268,10 @@ func runNotchTests() {
             else { return "" }
             return String(controller[a.lowerBound..<b.lowerBound])
         }()
-        expectEqual(cursorBody.contains("let wants = (cardHovered || editorialHovered || quickAddHovered) && (window?.isVisible ?? false)")
+        expectEqual(cursorBody.contains("let wants = (cardHovered || editorialHovered || quickAddHovered || soundPanelHovered) && (window?.isVisible ?? false)")
                         && cursorBody.contains("BackgroundCursor.setEnabled(true, for: ObjectIdentifier(self))")
                         && cursorBody.contains("NSCursor.arrow.set()"), true,
-                    "光标契约: 指针在卡片或简介浮框上时打开后台光标、设成箭头")
+                    "光标契约: 指针在卡片、简介浮框、「+」列表或声音面板上时打开后台光标、设成箭头")
         expectEqual(cursorBody.contains("cardCursorTimer?.invalidate()")
                         && cursorBody.contains("BackgroundCursor.setEnabled(false, for: ObjectIdentifier(self))"), true,
                     "光标契约: 放手时停定时器、放掉后台光标")

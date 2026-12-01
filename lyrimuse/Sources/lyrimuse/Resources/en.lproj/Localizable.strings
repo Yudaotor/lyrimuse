@@ -1722,6 +1722,7 @@
 "播放器能拖动进度时才显示" = "Shown only when the player can seek";
 "播放器能调音量时才显示" = "Shown only when the player’s volume can be changed";
 "播放器自带歌词" = "Player’s Own Lyrics";
+"播放器音量" = "Player Volume";
 "播放控制" = "Controls";
 "播放控制位置" = "Controls Position";
 "播放时显示动画，暂停时静止" = "Animates while music plays and stays still when paused";

@@ -424,6 +424,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `remove=<格>`、`add=<键>[&slot=<格>]`(没给格子放进第一个空格)、`move=<格>&to=<格>`、`add-panel=1|0`(开 / 关「+」列表),
         /// 一次只认一个。格写 `<格号>`(第一行)或 `<行>:<格号>`,格号从最右一格 0 数起;键是 `NotchQuickAction` 的 rawValue。
         case notchQuickEdit(NotchQuickEdit.Command)
+        /// 灵动岛展开卡顶行音浪点开的声音面板,跟点音浪、点面板里一台设备走同一个入口:`debug/notch-sound-panel?open=1`、`close=1`、
+        /// `select=<序号>`(按面板列表顺序从 0 数,点那一台切默认输出),一次只认一个。面板没开着时 `select` 不做,同真点击。
+        case notchSoundPanel(NotchSoundPanel.Command)
         /// 按一下灵动岛快捷操作「显示 / 隐藏歌词」,跟那颗键同一条路(`debug/notch-toggle-lyrics`):不是「不显示」就记住此刻那一档
         /// 切到「不显示」,再按回到记住的那一档。落盘。
         case notchToggleLyrics
@@ -994,6 +997,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/notch-quick-edit"):
             guard let command = NotchQuickEdit.Command(query: value) else { return nil }
             self = .debug(.notchQuickEdit(command))
+        case ("debug", "/notch-sound-panel"):
+            guard let command = NotchSoundPanel.Command(query: value) else { return nil }
+            self = .debug(.notchSoundPanel(command))
         case ("debug", "/notch-toggle-lyrics"):
             self = .debug(.notchToggleLyrics)
         case ("debug", "/notch-popover"):
@@ -1783,6 +1789,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "layout", value: layout)]
             case let .notchQuickEdit(command):
                 components.path = "/notch-quick-edit"
+                components.queryItems = command.queryItems
+            case let .notchSoundPanel(command):
+                components.path = "/notch-sound-panel"
                 components.queryItems = command.queryItems
             case .notchToggleLyrics: components.path = "/notch-toggle-lyrics"
             case let .notchPopover(open):

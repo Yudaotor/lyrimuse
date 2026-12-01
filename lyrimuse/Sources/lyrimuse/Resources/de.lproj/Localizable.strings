@@ -1722,6 +1722,7 @@
 "播放器能拖动进度时才显示" = "Nur sichtbar, wenn der Player springen kann";
 "播放器能调音量时才显示" = "Nur sichtbar, wenn sich die Lautstärke des Players ändern lässt";
 "播放器自带歌词" = "Liedtexte des Players";
+"播放器音量" = "Player-Lautstärke";
 "播放控制" = "Steuerung";
 "播放控制位置" = "Position der Steuerung";
 "播放时显示动画，暂停时静止" = "Animiert bei Wiedergabe, ruht bei Pause";

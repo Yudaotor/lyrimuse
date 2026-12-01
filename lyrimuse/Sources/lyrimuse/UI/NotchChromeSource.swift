@@ -226,6 +226,10 @@ protocol NotchChromeSource: ObservableObject {
     func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell)
     func toggleQuickAddPanel()
     func setQuickEditDragging(_ dragging: Bool)
+    /// 顶行音浪点开的声音面板开着没有(音浪点亮)、点音浪开 / 关它。真窗口跟 `debug/notch-sound-panel` 同一个入口;
+    /// 预览里恒为 false、空实现(预览卡整块不接点击)。
+    var soundPanelOpen: Bool { get }
+    func toggleSoundPanel()
     /// 本对象 `objectWillChange` 的转发,`NotchLyricsView` 订阅它(视图存的是存在类型,订阅不了协议本身)。
     var chromeChanges: NotchChromeChanges { get }
     /// 真窗口摆没摆出来,`NotchPlayback` 按它停发换句才变的那几项(`SurfaceFeedGate`)。编辑台预览没有,一直发。

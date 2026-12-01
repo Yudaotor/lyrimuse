@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Combine
+import CoreAudio
 import LyrimuseCore
 import os
 
@@ -196,6 +197,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var quickEditing = false
     /// 编辑时「+」点开的列表开着没有(「+」点亮)。
     @Published private(set) var quickAddPanelOpen = false
+    /// 顶行音浪点开的声音面板开着没有(音浪点亮;开着时卡片撑着展开),见 `setSoundPanel`。
+    @Published private(set) var soundPanelOpen = false
     /// 桌面悬浮歌词开着没有:快捷操作里那颗「悬浮歌词」键的点亮状态。
     @Published private(set) var classicOverlayOn: Bool = AppSettings.shared.classicOverlayEnabled
     /// 菜单栏歌词开着没有、悬浮歌词锁着没有:快捷操作那两颗键的点亮状态。
@@ -869,6 +872,18 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 if !allowed { self?.exitQuickEdit(.unavailable) }
             }
         .store(in: &subscriptions)
+        // 音浪没了(灵动岛关了 / 看不见了、没有曲目、关了音浪)、进了就地编辑就收回声音面板;音浪换了耳朵,面板对不上了也收回。
+        Publishers.CombineLatest4($isVisible, $isSurfaceVisible, $hasTrack, $showsEqualizer)
+            .combineLatest($quickEditing)
+            .map { NotchSoundPanel.allowed(visible: $0.0, surfaceVisible: $0.1, hasTrack: $0.2, showsEqualizer: $0.3, quickEditing: $1) }
+            .removeDuplicates()
+            .sink { [weak self] allowed in
+                if !allowed { self?.setSoundPanel(open: false, reason: .unavailable) }
+            }
+        .store(in: &subscriptions)
+        $equalizerEar.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in self?.setSoundPanel(open: false, reason: .unavailable) }
+        .store(in: &subscriptions)
 
         // 两个自动隐藏开关、一对宽度:每个实例(主实例与镜像副本)自己订阅,设置的写入口只写 AppSettings、不碰控制器。
         // 值取 sink 参数(willSet 时机回读 AppSettings 是旧值);开窗那一刻的同步在 setVisible / syncStateFromSettings。
@@ -1150,8 +1165,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 指针离开卡片后的退出倒数。
     private var quickEditLeaveWork: DispatchWorkItem?
 
-    /// 灵动岛窗口收到的鼠标键事件(`NotchLyricsWindow.onPointerButton`)。返回 true 的那一下吞掉。没在编辑时只认那排上的
-    /// 右键(或 ⌃ 左键)和长按;在编辑时右键哪里都退出、左键按在那排以外退出。那排上的左键照常往下发,× / 「+」 / 拖动由视图接。
+    /// 灵动岛窗口收到的鼠标键事件(`NotchLyricsWindow.onPointerButton`)。返回 true 的那一下吞掉。声音面板开着时按在音浪以外
+    /// 收回面板、吞掉。没在编辑时只认那排上的右键(或 ⌃ 左键)和长按;在编辑时右键哪里都退出、左键按在那排以外退出。
+    /// 那排上的左键照常往下发,× / 「+」 / 拖动由视图接。
     private func handlePointerButton(_ event: NSEvent) -> Bool {
         guard let panel = event.window as? NotchLyricsWindow else { return false }
         let point = event.locationInWindow
@@ -1163,6 +1179,16 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 lastQuickPressTime = event.timestamp
             }
             cancelQuickHold()
+            // 声音面板开着:按在音浪上照常往下发(音浪自己收回),按在卡片别处收回、这一下吞掉。
+            if soundPanelOpen {
+                Self.hoverLog.debug("sound panel press point=\(Int(point.x), privacy: .public),\(Int(point.y), privacy: .public) waves=\(panel.quickMarkerRects(.wave).map { "\(Int($0.minX)),\(Int($0.minY)),\(Int($0.width))x\(Int($0.height))" }.joined(separator: ";"), privacy: .public)")
+            }
+            if NotchSoundPanel.pointerDown(open: soundPanelOpen, onWave: panel.waveContains(point),
+                                           inWindow: NSRect(origin: .zero, size: panel.frame.size).contains(point)) == .close {
+                setSoundPanel(open: false, reason: .blankClick)
+                if event.type == .leftMouseDown { swallowsQuickMouseUp = true }
+                return true
+            }
             let secondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
             let canEnter = isExpanded && quickEditAllowed
             if secondary {
@@ -1323,6 +1349,93 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         DispatchQueue.main.asyncAfter(deadline: .now() + NotchQuickEdit.leaveExitSeconds, execute: work)
     }
 
+    // MARK: 顶行音浪点开的声音面板(05 章决策 198)
+
+    /// 指针在声音面板上:算没离开卡片。
+    private var soundPanelHovered = false
+    /// 指针离开卡片和面板后的收回倒数。
+    private var soundPanelLeaveWork: DispatchWorkItem?
+
+    /// 点音浪:开着就关,关着就开。
+    func toggleSoundPanel() {
+        setSoundPanel(open: !soundPanelOpen, reason: .toggle)
+    }
+
+    /// 开 / 关声音面板:点音浪(`toggleSoundPanel`)和 `debug/notch-sound-panel?open=1|close=1` 都走这里。只在卡片展开、
+    /// 画着音浪、没在就地编辑时开;面板贴卡片下沿、横向对着音浪。开着时卡片撑着展开(`refreshExpanded` 的一个输入)。
+    func setSoundPanel(open: Bool, reason: NotchSoundPanel.CloseReason) {
+        guard open else {
+            NotchSoundPanelWindow.shared.close(ifOwner: window, reason: reason)
+            return
+        }
+        guard !soundPanelOpen, NotchSoundPanel.waveClickable(expanded: isExpanded, quickEditing: quickEditing),
+              NotchSoundPanel.allowed(visible: isVisible, surfaceVisible: isSurfaceVisible, hasTrack: hasTrack,
+                                      showsEqualizer: showsEqualizer, quickEditing: quickEditing),
+              let window, let card = cardScreenFrame, let wave = (window as? NotchLyricsWindow)?.waveScreenRect else { return }
+        NotchSoundPanelWindow.shared.show(
+            owner: window, wave: wave, card: card,
+            onSelect: { [weak self] id in self?.soundPanelSelect(id) },
+            onHover: { [weak self] hovered in self?.setSoundPanelHovered(hovered) },
+            onClose: { [weak self] reason in self?.soundPanelClosed(reason) })
+        soundPanelOpen = true
+        Self.hoverLog.notice("sound panel open")
+        // 播放器那一行按此刻的音量画:用户可能在播放器里拖过音量。调不了音量的播放器不起子进程。
+        PlaybackCoordinator.shared.refreshVolume()
+        refreshExpanded()
+        syncSoundPanelLeave()
+    }
+
+    /// 面板那扇窗关掉之后(不管谁关的)回到这里收尾。
+    private func soundPanelClosed(_ reason: NotchSoundPanel.CloseReason) {
+        soundPanelOpen = false
+        soundPanelHovered = false
+        soundPanelLeaveWork?.cancel()
+        soundPanelLeaveWork = nil
+        Self.hoverLog.notice("sound panel close reason=\(reason.rawValue, privacy: .public)")
+        syncCardCursor()
+        refreshExpanded()
+    }
+
+    /// 面板里点一台设备 / `select=<序号>`:切系统默认输出。面板没开着、点的就是当前那台时不切;切完面板留着,勾挪到新那台。
+    func soundPanelSelect(_ id: AudioDeviceID) {
+        guard soundPanelOpen else { return }
+        let output = AudioOutputMonitor.shared
+        guard NotchSoundPanel.shouldSelect(id, current: output.defaultID) else { return }
+        output.select(id) { ok in
+            Self.hoverLog.notice("sound panel select device=\(id, privacy: .public) ok=\(ok, privacy: .public)")
+        }
+    }
+
+    /// `debug/notch-sound-panel?select=<序号>`:按面板列表顺序找到那一台,走 `soundPanelSelect`。
+    func soundPanelSelect(index: Int) {
+        guard let id = NotchSoundPanel.device(at: index, in: AudioOutputMonitor.shared.devices.map(\.id)) else { return }
+        soundPanelSelect(id)
+    }
+
+    private func setSoundPanelHovered(_ hovered: Bool) {
+        guard hovered != soundPanelHovered else { return }
+        soundPanelHovered = hovered
+        syncCardCursor()
+        syncSoundPanelLeave()
+    }
+
+    /// 面板开着、指针离开卡片和面板:`leaveCloseSeconds` 后收回;回来了就撤掉。
+    private func syncSoundPanelLeave() {
+        guard NotchSoundPanel.shouldCountDownLeave(open: soundPanelOpen, cardHovered: cardHovered, panelHovered: soundPanelHovered) else {
+            soundPanelLeaveWork?.cancel()
+            soundPanelLeaveWork = nil
+            return
+        }
+        guard soundPanelLeaveWork == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.soundPanelLeaveWork = nil
+            self.setSoundPanel(open: false, reason: .pointerLeft)
+        }
+        soundPanelLeaveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + NotchSoundPanel.leaveCloseSeconds, execute: work)
+    }
+
     /// 卡片此刻在屏幕上的矩形:卡片从窗口顶边垂下来,窗口以刘海为中心,卡片再偏 `cardOffset`(两耳等宽时 0)。
     private var cardScreenFrame: NSRect? {
         guard let window else { return nil }
@@ -1419,6 +1532,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         didSet {
             if !cardHovered { hoverSuppressedUntilLeave = false }
             syncQuickEditLeave()
+            syncSoundPanelLeave()
         }
     }
     /// 过刘海展开后判成横扫路过(`collapseAfterSweep`):指针离开卡片之前,停在卡片上也不展开。
@@ -1570,6 +1684,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "leftEarSlotWidth": steadyEarSlotWidth(.left), "rightEarSlotWidth": steadyEarSlotWidth(.right),
                 "expandedCardWidth": expandedCardWidth, "menuBarPanelHold": menuBarPanelHold,
                 "quickEditing": quickEditing, "quickAddPanelOpen": quickAddPanelOpen,
+                "soundPanelOpen": soundPanelOpen,
+                "soundPanelFrame": NotchSoundPanelWindow.shared.frame(ifOwner: window).map {
+                    [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
+                "waveRect": (window as? NotchLyricsWindow)?.waveScreenRect.map {
+                    [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "quickAddPanelFrame": NotchQuickAddPanel.shared.frame(ifOwner: window).map {
                     [$0.minX, $0.minY, $0.width, $0.height] as Any } ?? NSNull(),
                 "quickSlots": AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") },
@@ -1585,7 +1704,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var cardCursorTimer: Timer?
 
     private func syncCardCursor() {
-        let wants = (cardHovered || editorialHovered || quickAddHovered) && (window?.isVisible ?? false)
+        let wants = (cardHovered || editorialHovered || quickAddHovered || soundPanelHovered) && (window?.isVisible ?? false)
         guard wants != (cardCursorTimer != nil) else { return }
         guard wants else { releaseCardCursor(); return }
         BackgroundCursor.setEnabled(true, for: ObjectIdentifier(self))
@@ -1604,6 +1723,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         let hit = (window?.isVisible ?? false) ? passThroughHit(at: mouse) : nil
         let onPanel = (NotchEditorialPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false)
             || (NotchQuickAddPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false)
+            || (NotchSoundPanelWindow.shared.frame(ifOwner: window)?.contains(mouse) ?? false)
         if hit?.region == .card || onPanel {
             NSCursor.arrow.set()
             return
@@ -1665,8 +1785,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             milestoneClearPending = false
             milestone = nil
         }
-        // 就地编辑期间撑着:指针挪到「+」列表上、拖着键出了卡片,卡片都不收。
-        let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold || quickEditing
+        // 就地编辑、声音面板开着期间撑着:指针挪到「+」列表 / 声音面板上、拖着键出了卡片,卡片都不收。
+        let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold || quickEditing || soundPanelOpen
         let opening = next && !isExpanded
         // 回读播放模式、「喜欢」只在指针悬停展开时做:提醒、报喜撑开卡片时那几颗键被盖着,而且每块屏的副本会同时撑开。
         let hoverOpening = opening && hoverExpanded && !alertHold && !milestoneHold

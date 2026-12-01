@@ -87,8 +87,8 @@ final class NotchLyricsWindow: NSPanel {
     /// 都穿到下层窗口),落到这里的都在卡片上;照常往下发,卡片里没有会滚的东西。
     var onScrollWheel: ((NSEvent) -> Void)?
 
-    /// 左键按下 / 拖动 / 松手、右键按下先交给控制器认快捷操作的就地编辑(长按、右键进,点别处、再右键退,
-    /// `NotchLyricsWindowController.handlePointerButton`);返回 true 的那一下不往下发。
+    /// 左键按下 / 拖动 / 松手、右键按下先交给控制器认快捷操作的就地编辑(长按、右键进,点别处、再右键退)和声音面板的
+    /// 点别处收回(`NotchLyricsWindowController.handlePointerButton`);返回 true 的那一下不往下发。
     var onPointerButton: ((NSEvent) -> Bool)?
 
     /// 快捷操作那一排、编辑时那颗「+」底下垫的标记视图(`NotchQuickEditMarker`)在窗口坐标里的矩形。按下鼠标键时现找:
@@ -114,6 +114,16 @@ final class NotchLyricsWindow: NSPanel {
     /// 编辑时那颗「+」在屏幕上的矩形;没有为 nil。
     var quickAddScreenRect: NSRect? {
         quickMarkerRects(.add).first.map { convertToScreen($0) }
+    }
+
+    /// 窗口坐标里这一点在不在顶行音浪的命中区上(声音面板开着时按在这里由音浪自己收回)。
+    func waveContains(_ point: NSPoint) -> Bool {
+        quickMarkerRects(.wave).contains { $0.contains(point) }
+    }
+
+    /// 顶行音浪命中区在屏幕上的矩形;此刻没画音浪为 nil。
+    var waveScreenRect: NSRect? {
+        quickMarkerRects(.wave).first.map { convertToScreen($0) }
     }
 
     override func sendEvent(_ event: NSEvent) {

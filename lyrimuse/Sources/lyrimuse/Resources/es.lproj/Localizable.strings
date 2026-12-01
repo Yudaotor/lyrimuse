@@ -1722,6 +1722,7 @@
 "播放器能拖动进度时才显示" = "Solo se muestra si el reproductor permite saltar";
 "播放器能调音量时才显示" = "Solo se muestra si se puede cambiar el volumen del reproductor";
 "播放器自带歌词" = "Letra del propio reproductor";
+"播放器音量" = "Volumen del reproductor";
 "播放控制" = "Controles";
 "播放控制位置" = "Posición de los controles";
 "播放时显示动画，暂停时静止" = "Se anima mientras suena la música y se detiene en pausa";

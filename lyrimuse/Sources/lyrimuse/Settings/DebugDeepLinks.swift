@@ -288,6 +288,15 @@ enum DebugDeepLinks {
             case let .addPanel(open): notch.setQuickAddPanel(open: open)
             }
             logger.notice("debug notch quick edit \(command.queryItems.map { "\($0.name)=\($0.value ?? "")" }.joined(separator: "&"), privacy: .public) editing=\(notch.quickEditing, privacy: .public) slots=\(AppSettings.shared.notchQuickSlots.stored.map { $0.joined(separator: ",") }.joined(separator: "|"), privacy: .public)")
+        case let .notchSoundPanel(command):
+            // 跟点音浪、点面板里一台设备调同一个入口;面板没开着时 select 不做,同真点击。
+            let notch = NotchLyricsWindowController.shared
+            switch command {
+            case .open: notch.setSoundPanel(open: true, reason: .debug)
+            case .close: notch.setSoundPanel(open: false, reason: .debug)
+            case let .select(index): notch.soundPanelSelect(index: index)
+            }
+            logger.notice("debug notch sound panel \(command.queryItems.map { "\($0.name)=\($0.value ?? "")" }.joined(separator: "&"), privacy: .public) open=\(notch.soundPanelOpen, privacy: .public)")
         case .notchToggleLyrics:
             AppSettings.shared.toggleNotchLyricsHidden()
             logger.notice("debug notch toggle lyrics location=\(AppSettings.shared.notchLyricsLocation.rawValue, privacy: .public)")
@@ -1284,7 +1293,10 @@ enum DebugDeepLinks {
         WindowSurfaceState.setDebugScreenLocked(false)
         if NotchLyricsWindowController.debugSurfaceVisible != nil { NotchLyricsWindowController.setDebugSurfaceVisible(nil) }
         // 灵动岛关着时不碰 `.shared`:一读就会建出整套窗口控制器。
-        if AppSettings.shared.notchOverlayEnabled { NotchLyricsWindowController.shared.exitQuickEdit(.debug) }
+        if AppSettings.shared.notchOverlayEnabled {
+            NotchLyricsWindowController.shared.exitQuickEdit(.debug)
+            NotchLyricsWindowController.shared.setSoundPanel(open: false, reason: .debug)
+        }
         if LocalPlaybackSource.shared.hasPlaybackControlsWithheldOverride { LocalPlaybackSource.shared.setPlaybackControlsWithheldOverride(nil) }
         lyricsSearchGeneration += 1
         if NotchLyricsWindowController.ignoresNotchForDebug {
