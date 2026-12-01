@@ -3055,6 +3055,11 @@ func runLastfmTests() {
         expectEqual(parsed.0 == .keyRejected && parsed.code == 10 && parsed.message == "Invalid API key", true, "Last.fm 归类: 从 403 应答体读出码和 message")
         expectEqual(LastfmErrorClassifier.classify(httpStatus: 403, body: Data("<html>Forbidden</html>".utf8)).0, .keyRejected,
                     "Last.fm 归类: 403 网页应答体按没有码处理")
+        // key 的所有者没订 Pro 时只读接口的拒绝应答(403 + 33);33 不靠 message 也认。
+        let proRequired = Data(#"{"message":"Pro Required - The owner of this API key must have an active Pro subscription to call this method","error":33}"#.utf8)
+        let proParsed = LastfmErrorClassifier.classify(httpStatus: 403, body: proRequired)
+        expectEqual(proParsed.0 == .keyRejected && proParsed.code == 33, true, "Last.fm 归类: 403 + 33 真实应答是 key 被拒")
+        expectEqual(classify(200, 33, "Forbidden"), .keyRejected, "Last.fm 归类: 33 不靠 message")
         // 官方错误表逐条配 403:只有 10 / 26 和说明里提到订阅的 12 / 18 算 key 被拒,4 / 9 是授权失效,其余是别的错误。
         // 表跟引擎 lastfmkey_test.go 的 lastfmOfficialErrorMessages 是同一张,改了两边一起改。
         let official: [Int: String] = [

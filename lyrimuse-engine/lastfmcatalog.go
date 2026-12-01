@@ -499,11 +499,15 @@ func sortCandidatesByListeners(cands []catalogCandidate) {
 
 // probe 查一次「歌手 + 曲名」在 Last.fm 编目里的收录情况。返回 error 表示**没查成**(网络、
 // 限流、5xx、坏 JSON、非 not-found 的 API 错误),调用方必须当"不知道"处理;"Track not found"
-// 是确定的答案(Found=false),不是错误。
+// 是确定的答案(Found=false),不是错误。只读请求没有能用的 key 时不发,当没查成。
 func (c *lastfmCatalogMatcher) probe(ctx context.Context, artist, track string) (lastfmCatalogProbe, error) {
+	key := lastfmReadKey(c.apiKey)
+	if err := lastfmReadsPausedError("track.getInfo", key); err != nil {
+		return lastfmCatalogProbe{}, err
+	}
 	q := neturl.Values{}
 	q.Set("method", "track.getInfo")
-	q.Set("api_key", lastfmReadKey(c.apiKey))
+	q.Set("api_key", key)
 	q.Set("format", "json")
 	q.Set("artist", artist)
 	q.Set("track", track)

@@ -345,6 +345,8 @@ type poller struct {
 	lastfmCheckedAt time.Time
 	bridgeFetching  bool // 见 bridge()/applyBridgeResult 顶部注释,防止同时起两个 lastfmRecent 请求
 	bridgeFailures  int  // 周期拉取连续失败的次数,见 lastfmRecentFailureBackoff
+	// bridgePausedUntil:只读请求没有能用的 key、拉取歇到的时刻(lastfmReadsPausedUntil),只用来每段歇着只记一条日志。
+	bridgePausedUntil time.Time
 	// feed 里最近一次"有人在听"的时刻(now-playing / 新 scrobble),决定拉取节奏,见
 	// lastfmFeedInterval。跟 remoteAt 不是一回事:remoteAt 只在 LB 桥接那段里维护、
 	// 且 Mac 一活跃就被清零,这里要的是"Last.fm 那边最近有没有动静"本身。
@@ -1619,6 +1621,15 @@ func (p *poller) bridge(now time.Time) {
 		return
 	}
 	if p.bridgeFetching || lastfmRecentRateLimited(now) {
+		return
+	}
+	// 能用的 key 只读请求全被拒(没订 Pro):到再试的时刻之前周期拉取、提前拉取都不发,也不算失败;到点那一拍照常拉,
+	// 被拒就再歇一轮,拉通就回到 lastfmFeedInterval 的节奏。
+	if until, paused := lastfmReadsPausedUntil(p.cfg.lastfmBridgeAPIKey()); paused {
+		if !until.Equal(p.bridgePausedUntil) {
+			p.bridgePausedUntil = until
+			slog.Info("lastfm: read requests rejected on every API key, recent tracks pull paused", "until", until.Format(time.RFC3339))
+		}
 		return
 	}
 	localPlaying := p.cur.Playing && p.isTracked()

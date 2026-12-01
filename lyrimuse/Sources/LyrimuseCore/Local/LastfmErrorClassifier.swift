@@ -14,14 +14,17 @@ public enum LastfmErrorClassifier {
     /// Last.fm 官方错误表(https://www.last.fm/api/errorcodes)列出的码,1 和 19 写着不存在、表里没有 28。
     /// 403 带着这之外的码(或者干脆没有码)算「认不出的 403」。14(token 还没授权)实测就配 403,漏了会被报成要 Pro(12 章决策 100)。
     public static let knownCodes: Set<Int> = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 29]
+    /// 不看 message、不看 HTTP 状态就算 key 被拒的码。10 无效 key、26 被停用;33 是 Pro 规则生效后只读接口的拒绝形态
+    /// (403 + 33,「Pro Required - The owner of this API key must have an active Pro subscription …」),不在官方错误表里(12 章决策 112)。
+    public static let keyRejectedCodes: Set<Int> = [10, 26, 33]
     /// message 里提到 Pro 或订阅就算 key 被拒,不管带的是哪个码。
     public static let proMessagePattern = #"(?i)\bpro\b|subscri"#
 
-    /// 顺序:message 提到 Pro → 10 / 26 → 4 / 9 → 认不出的 403。`code` 为 0 表示应答里没有 error 码。
+    /// 顺序:message 提到 Pro → `keyRejectedCodes` → 4 / 9 → 认不出的 403。`code` 为 0 表示应答里没有 error 码。
     public static func classify(httpStatus: Int, code: Int, message: String) -> LastfmErrorClass {
         if message.range(of: proMessagePattern, options: .regularExpression) != nil { return .keyRejected }
+        if keyRejectedCodes.contains(code) { return .keyRejected }
         switch code {
-        case 10, 26: return .keyRejected
         case 4, 9: return .sessionInvalid
         default: break
         }

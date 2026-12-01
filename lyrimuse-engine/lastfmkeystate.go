@@ -109,11 +109,40 @@ func lastfmKeyHealthOf(key string) (lastfmKeyHealth, bool) {
 
 // lastfmKeyBenched:这把 key 最近被拒过、还没到再试它的时候。
 func lastfmKeyBenched(key string) bool {
+	_, _, benched := lastfmKeyBenchedUntil(key)
+	return benched
+}
+
+// lastfmKeyBenchedUntil:这把 key 的结论,以及它在歇着时再试它的时刻(最近一次被拒 + lastfmKeyRecheck)。
+func lastfmKeyBenchedUntil(key string) (lastfmKeyHealth, time.Time, bool) {
 	h, ok := lastfmKeyHealthOf(key)
 	if !ok || h.State != lastfmKeyStateRejected {
-		return false
+		return h, time.Time{}, false
 	}
-	return lastfmKeysClock().Sub(time.Unix(h.Checked, 0)) < lastfmKeyRecheck
+	until := time.Unix(h.Checked, 0).Add(lastfmKeyRecheck)
+	return h, until, lastfmKeysClock().Before(until)
+}
+
+// lastfmReadsPausedUntil:只读请求已经没有能用的 key(这把在歇着,也没有另一把可换)时返回再试的时刻。
+// 定时拉取(桥接)、lastfmAPIGetTimeout、编目查询在这段时间里不发请求;到点由下一次真实请求探一次,还被拒再歇一轮,
+// 探通就回到原来的节奏。只看结论、不记结论:跳过的请求要是刷新了 checked,就永远到不了点。见 12 章决策 112。
+func lastfmReadsPausedUntil(key string) (time.Time, bool) {
+	_, until, benched := lastfmKeyBenchedUntil(key)
+	if !benched || lastfmKeyHasFallback(key) {
+		return time.Time{}, false
+	}
+	return until, true
+}
+
+// lastfmReadsPausedError:只读请求歇着时代替真实应答的错误,码和 HTTP 状态取自最近一次被拒,调用方照真的被拒处理。
+// 没在歇着返回 nil。
+func lastfmReadsPausedError(method, key string) error {
+	h, until, benched := lastfmKeyBenchedUntil(key)
+	if !benched || lastfmKeyHasFallback(key) {
+		return nil
+	}
+	return &lastfmAPIError{Code: h.Error, Status: h.Status, Method: method,
+		Message: "API key rejected (Last.fm Pro required), read requests paused until " + until.UTC().Format(time.RFC3339)}
 }
 
 // noteLastfmKeyVerdict 记一次结论:rejected 为真时 apiErr 带着码和 HTTP 状态。结论变了立刻落盘,没变的隔 lastfmKeysPersistEvery 刷一次 checked。

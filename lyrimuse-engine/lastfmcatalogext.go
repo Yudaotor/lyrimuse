@@ -468,9 +468,13 @@ const lastfmCatalogExtConcurrency = 2
 // searchTracks 调 track.search。返回 error = 没查成。结果只是候选线索,调用方必须按歌手和
 // 曲名折叠键严格过滤(见 extCandidates)。
 func (c *lastfmCatalogMatcher) searchTracks(ctx context.Context, track string) ([]lastfmTopTrack, error) {
+	key := lastfmReadKey(c.apiKey)
+	if err := lastfmReadsPausedError("track.search", key); err != nil {
+		return nil, err
+	}
 	q := neturl.Values{}
 	q.Set("method", "track.search")
-	q.Set("api_key", lastfmReadKey(c.apiKey))
+	q.Set("api_key", key)
 	q.Set("format", "json")
 	q.Set("track", track)
 	q.Set("limit", lastfmCatalogSearchLimit)

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -64,6 +65,8 @@ func TestClassifyLastfmError(t *testing.T) {
 	}{
 		{"403 + 10:实测假 key 的形态", 403, 10, "Invalid API key - You must be granted a valid key by last.fm", lastfmErrKeyRejected},
 		{"403 + 26:key 被停用", 403, 26, "Suspended API key", lastfmErrKeyRejected},
+		{"403 + 33:Pro 规则生效后只读接口的真实应答", 403, 33, lastfmProRequiredMessage, lastfmErrKeyRejected},
+		{"33 不靠 message 也认", 200, 33, "Forbidden", lastfmErrKeyRejected},
 		{"200 + 10 也是 key 被拒", 200, 10, "Invalid API key", lastfmErrKeyRejected},
 		{"403 没有码", 403, 0, "Forbidden", lastfmErrKeyRejected},
 		{"403 + 认不出的码", 403, 31, "Something new", lastfmErrKeyRejected},
@@ -83,6 +86,9 @@ func TestClassifyLastfmError(t *testing.T) {
 		}
 	}
 }
+
+// lastfmProRequiredMessage:key 的所有者没订 Pro 时只读接口应答里的 message 原文(HTTP 403 + error 33)。
+const lastfmProRequiredMessage = "Pro Required - The owner of this API key must have an active Pro subscription to call this method"
 
 // lastfmOfficialErrorMessages:Last.fm 官方错误表(https://www.last.fm/api/errorcodes)逐条的说明。App 侧 selftest
 // 用同一张表(LastfmTests.swift),表里改了两边一起改。
@@ -148,6 +154,39 @@ func TestClassifyLastfmErrorOfficialCodesWith403(t *testing.T) {
 	noteLastfmKeyRejected("", &lastfmAPIError{Code: 17, Status: 403, Message: lastfmOfficialErrorMessages[17]})
 	if _, ok := readStatusFile(t); ok {
 		t.Fatal("a read hitting 403 + 17 must not write the key-rejected status file")
+	}
+}
+
+// 只读接口没订 Pro 时的拒绝应答(403 + 33)经两条只读路径都归成 key 被拒,结论里记 33 和 403。
+func TestLastfmReadProRequiredIsKeyRejected(t *testing.T) {
+	useMirrorFiles(t)
+	useUnthrottledGuard(t)
+	resetLastfmKeyState(t)
+	useLastfmKeys(t, "")
+	saved := lastfmReadClient
+	t.Cleanup(func() { lastfmReadClient = saved })
+	body := `{"message":"` + lastfmProRequiredMessage + `","error":33}`
+	lastfmReadClient = fakeLastfmClient(403, "application/json", body)
+
+	var out json.RawMessage
+	err := lastfmAPIGet(context.Background(), map[string][]string{"method": {"user.getWeeklyChartList"}, "user": {"u"}, "api_key": {"k"}}, &out)
+	var apiErr *lastfmAPIError
+	if !errors.As(err, &apiErr) || apiErr.Code != 33 || apiErr.Status != 403 || apiErr.class() != lastfmErrKeyRejected {
+		t.Fatalf("read err = %v, want a key-rejected lastfmAPIError 33 / 403", err)
+	}
+	if h := readKeysFile(t)[lastfmKeyRoleOwn]; h.State != lastfmKeyStateRejected || h.Error != 33 || h.Status != 403 {
+		t.Fatalf("keys file own = %+v, want rejected with error 33 / http 403", h)
+	}
+	resetLastfmKeysForTest()
+	lastfmKeysPath = filepath.Join(t.TempDir(), "lastfm-keys.json")
+	if _, ok := lastfmRecent(context.Background(), "u", "k"); ok {
+		t.Fatal("lastfmRecent must fail on 403 + 33")
+	}
+	if h := readKeysFile(t)[lastfmKeyRoleOwn]; h.State != lastfmKeyStateRejected || h.Error != 33 || h.Status != 403 {
+		t.Fatalf("keys file own after lastfmRecent = %+v, want rejected with error 33 / http 403", h)
+	}
+	if _, ok := readStatusFile(t); ok {
+		t.Fatal("a read rejection must not write the scrobbling status file")
 	}
 }
 
@@ -542,6 +581,24 @@ func TestLastfmErrorClassMatchesSwift(t *testing.T) {
 		if goCodes[i] != swiftCodes[i] {
 			t.Fatalf("known codes differ: swift %v, go %v", swiftCodes, goCodes)
 		}
+	}
+	m = regexp.MustCompile(`keyRejectedCodes: Set<Int> = \[([0-9, ]+)\]`).FindSubmatch(src)
+	if m == nil {
+		t.Fatal("keyRejectedCodes literal not found in LastfmErrorClassifier.swift")
+	}
+	var swiftRejected []int
+	for _, f := range strings.Split(string(m[1]), ",") {
+		n, err := strconv.Atoi(strings.TrimSpace(f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		swiftRejected = append(swiftRejected, n)
+	}
+	goRejected := append([]int(nil), lastfmKeyRejectedCodes...)
+	sort.Ints(swiftRejected)
+	sort.Ints(goRejected)
+	if !slices.Equal(swiftRejected, goRejected) {
+		t.Fatalf("key-rejected codes differ: swift %v, go %v", swiftRejected, goRejected)
 	}
 	p := regexp.MustCompile(`proMessagePattern = #"([^"]*)"#`).FindSubmatch(src)
 	if p == nil || string(p[1]) != lastfmProMessagePattern {

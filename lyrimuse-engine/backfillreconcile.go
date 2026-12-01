@@ -121,6 +121,9 @@ func (s *lastfmScrobbler) lastfmHasScrobbleAt(ctx context.Context, uts int64) (b
 	if s.catalog != nil && s.catalog.apiKey != "" {
 		key = s.catalog.apiKey
 	}
+	if err := lastfmReadsPausedError("user.getrecenttracks", key); err != nil {
+		return false, err
+	}
 	u := fmt.Sprintf(
 		"https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=%s&api_key=%s&format=json&limit=50&from=%d&to=%d",
 		neturl.QueryEscape(s.user), neturl.QueryEscape(key), uts-1, uts+1)

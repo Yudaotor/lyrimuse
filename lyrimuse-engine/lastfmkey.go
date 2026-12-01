@@ -10,6 +10,7 @@ import (
 	neturl "net/url"
 	"os"
 	"regexp"
+	"slices"
 	"sync/atomic"
 	"time"
 )
@@ -29,7 +30,7 @@ const (
 	lastfmErrOther lastfmErrClass = iota
 	// lastfmErrSessionInvalid:4 / 9,重新连接能恢复。4 要两击坐实(shouldDisable)。
 	lastfmErrSessionInvalid
-	// lastfmErrKeyRejected:10 / 26、message 提到 Pro / 订阅、或认不出的 403。重新连接用的还是同一把 key,没用。
+	// lastfmErrKeyRejected:10 / 26 / 33、message 提到 Pro / 订阅、或认不出的 403。重新连接用的还是同一把 key,没用。
 	lastfmErrKeyRejected
 )
 
@@ -37,19 +38,25 @@ const (
 // 403 带着这之外的码(或者干脆没有码)算「认不出的 403」。14(token 还没授权)实测就配 403,漏了会被报成要 Pro(12 章决策 100)。
 var lastfmKnownErrorCodes = []int{2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 29}
 
+// lastfmKeyRejectedCodes:不看 message、不看 HTTP 状态就算 key 被拒的码。10 无效 key、26 被停用;33 是 Pro 规则生效后
+// 只读接口的拒绝形态(403 + 33,「Pro Required - The owner of this API key must have an active Pro subscription …」),
+// 不在官方错误表里(12 章决策 112)。
+var lastfmKeyRejectedCodes = []int{10, 26, 33}
+
 // lastfmProMessagePattern:message 里提到 Pro 或订阅就算 key 被拒,不管带的是哪个码。
 const lastfmProMessagePattern = `(?i)\bpro\b|subscri`
 
 var lastfmProMessageRe = regexp.MustCompile(lastfmProMessagePattern)
 
-// classifyLastfmError 按 HTTP 状态、error 码、message 归类。顺序:message 提到 Pro → 10 / 26 → 4 / 9 → 认不出的 403。
+// classifyLastfmError 按 HTTP 状态、error 码、message 归类。顺序:message 提到 Pro → lastfmKeyRejectedCodes → 4 / 9 → 认不出的 403。
 func classifyLastfmError(status, code int, message string) lastfmErrClass {
 	if lastfmProMessageRe.MatchString(message) {
 		return lastfmErrKeyRejected
 	}
-	switch code {
-	case 10, 26:
+	if slices.Contains(lastfmKeyRejectedCodes, code) {
 		return lastfmErrKeyRejected
+	}
+	switch code {
 	case 4, 9:
 		return lastfmErrSessionInvalid
 	}

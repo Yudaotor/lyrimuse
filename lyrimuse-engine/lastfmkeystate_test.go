@@ -11,6 +11,7 @@ import (
 )
 
 // useLastfmKeys 给这个用例一份空的 key 状态文件、一把内置 key(builtin 为空 = 构建里没有)和可拨的钟。
+// 造出只读被拒结论的用例都要用它:结论在进程内存里,留到后面的用例会让同一把 key 的只读请求歇着(lastfmReadsPausedUntil)。
 func useLastfmKeys(t *testing.T, builtin string) *time.Time {
 	t.Helper()
 	savedPath, savedClock := lastfmKeysPath, lastfmKeysClock
