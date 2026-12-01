@@ -88,8 +88,8 @@ extension NotchStylePreset {
 
     /// 整套写进设置:当前设置已经对得上这一套(`matches`)时预设管的键一个都不写,「同上」这类看起来一样的写法原样留着;
     /// 对不上时只写跟现在不一样的项,清掉「两耳 / 不显示」的记忆(同「恢复默认」)。两种情况宽度都按 `widthPlan` 改:
-    /// 比建议最小宽度窄才抬、比建议最大宽度宽才压,上一次被极简压窄、之后没手调过的先回到压之前的宽度
-    /// (`NotchWidthsBeforeNarrowing`),走编辑台唯一的落盘路径。预设范围外的键一律不碰。
+    /// 平时宽度比建议最小宽度窄才抬、比建议最大宽度宽才压,上一次被极简压窄、之后没手调过的先回到压之前的平时宽度
+    /// (`NotchWidthsBeforeNarrowing`);展开宽度内置四套都改成定值。走编辑台唯一的落盘路径。预设范围外的键一律不碰。
     /// 「歌词放在」的写入顺序同 `AppSettings.notchLyricsLocation`:进两耳先换耳朵再写三档,否则先写三档再换耳朵,
     /// 中间那一拍歌词行不会冒出来。写什么由 Core `applyOutcome` 定,悬停预览(`previewLook`)按同一份结果写进副本。
     @MainActor
@@ -273,7 +273,8 @@ enum UnsavedNotchPresetSnapshot {
     }
 }
 
-/// 套用极简这类会压窄宽度的预设之前的宽度(`NotchNarrowedWidths`):之后套不压窄的预设时先回到它(`NotchStylePreset.widthPlan`)。
+/// 套用极简这类会压窄平时宽度的预设之前的宽度(`NotchNarrowedWidths`):之后套不压窄的预设时平时宽度先回到它
+/// (`NotchStylePreset.widthPlan`)。
 /// 只留一份,本机记账、不随配置导出(`ConfigPortability`);只在套用时写,用不上了就删。
 enum NotchWidthsBeforeNarrowing {
     static let key = "np:notchWidthsBeforeNarrowingJSON"

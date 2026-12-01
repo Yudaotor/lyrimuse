@@ -3,8 +3,9 @@ import Foundation
 /// 灵动岛「预设」:一套外观、内容和「怎么收起」的设置值。内置四套(`builtIns`)+ 用户存的「我的预设」,点一下整套套用。
 ///
 /// 不存「当前选的是哪套」:当前设置也打包成一份(App 侧 `NotchStylePreset.current`),按此刻看得见的样子跟每套比
-/// (`matches`),对不上就是「自定义」。屏幕、宽度、字体、快捷操作排法、隐私和环境类开关不进预设;宽度只带建议最小 / 最大值,
-/// 套用时比最小值窄才抬、比最大值宽才压(`appliedWidths`)。整套交互照悬浮歌词「主题」(04 章决策 33、34),见 05 章决策 178。
+/// (`matches`),对不上就是「自定义」。屏幕、宽度、字体、快捷操作排法、隐私和环境类开关不进预设;宽度只带建议:平时宽度的
+/// 最小 / 最大值(比最小值窄才抬、比最大值宽才压)和展开宽度定值(`appliedWidths`)。整套交互照悬浮歌词「主题」(04 章决策 33、34),
+/// 见 05 章决策 178。
 ///
 /// App 侧的枚举(背景、耳朵模块、音浪贴哪只耳、对齐方式、歌词行封面位置)在这里存原始值字符串,跟 `np:` 键里存的一样;
 /// 判等要知道哪些耳朵模块画歌词、哪个让位音浪,由调用方经 `EarRules` 传进来。
@@ -54,11 +55,11 @@ public struct NotchStylePreset: Hashable, Identifiable, Sendable {
     public var showsTrackDrop: Bool
     public var listenMilestones: Bool
 
-    /// 建议宽度(稳态 / 展开):比最小值窄的抬到它、比最大值宽的压到它。只有内置预设带,不存盘、不参与判等。
+    /// 建议宽度:平时宽度比最小值窄的抬到它、比最大值宽的压到它;展开宽度有定值时不管原来多宽都改成它。
+    /// 只有内置预设带,不存盘、不参与判等。
     public var minSteadyWidth: Double?
-    public var minExpandedWidth: Double?
     public var maxSteadyWidth: Double?
-    public var maxExpandedWidth: Double?
+    public var fixedExpandedWidth: Double?
 
     /// 判等时要知道的两条耳朵模块规则,App 传 `NotchEarModule` 的那两个属性。
     public struct EarRules {
@@ -102,17 +103,24 @@ extension NotchStylePreset {
             expandedShowsArtwork: false, expandedShowsTrackTitle: true, expandedShowsArtist: true, expandedShowsAlbum: true,
             collapsesWhenPaused: false, collapseLyricsWhenNoLyrics: false, collapsesDuringAds: false,
             showsTrackDrop: true, listenMilestones: true,
-            minSteadyWidth: nil, minExpandedWidth: nil, maxSteadyWidth: nil, maxExpandedWidth: nil)
+            minSteadyWidth: nil, maxSteadyWidth: nil, fixedExpandedWidth: nil)
     }
 
+    /// 内置四套的展开宽度定值:套哪一套展开宽度都改成它,往宽往窄都调(05 章决策 196)。
+    public static let builtInExpandedWidth: Double = 582
+
     /// 四套内置预设,顺序即界面顺序。名字由 App 按 id 填(`L10n.t`,切语言不冻结),这里留空。
-    /// 极简 = 纯黑胶囊、平时不显示歌词,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180、182、187)。
-    /// 建议宽度:默认、完整不带,宽度跟出厂一样由自己调;贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词,抬到 480 / 560;
-    /// 极简压到稳态 200(渲染时被耳朵下限顶到刚好放下封面和音浪)、展开 400(放得下 3 行歌词和出厂那排快捷操作),见 05 章决策 190。
+    /// 极简 = 平时纯黑胶囊、不显示歌词,展开跟随封面,贴顶 = 不往下伸(歌词在两耳),完整 = 内容最多(05 章决策 180、182、187、196)。
+    /// 平时宽度的建议:默认、完整不带,跟出厂一样由自己调;贴顶 252 宽时刘海两侧每只耳朵只剩约 36pt,放不下一句歌词,抬到 480;
+    /// 极简压到 200(渲染时被耳朵下限顶到刚好放下封面和音浪),见 05 章决策 190。展开宽度四套都定在 `builtInExpandedWidth`。
     public static var builtIns: [NotchStylePreset] {
-        var minimal = factoryDefault
+        var standard = factoryDefault
+        standard.fixedExpandedWidth = builtInExpandedWidth
+
+        var minimal = standard
         minimal.id = BuiltInID.minimal
         minimal.cardStyle = "solidBlack"
+        minimal.expandedCardStyle = "coverArt"
         minimal.cornerRadius = NotchOutline.notchRadiusSetting
         minimal.showsProgressLine = false
         minimal.showLyrics = false
@@ -123,9 +131,8 @@ extension NotchStylePreset {
         minimal.collapseLyricsWhenNoLyrics = true
         minimal.collapsesDuringAds = true
         minimal.maxSteadyWidth = NotchWidthBounds.storageRange.lowerBound
-        minimal.maxExpandedWidth = 400
 
-        var flush = factoryDefault
+        var flush = standard
         flush.id = BuiltInID.flush
         flush.expandedCardStyle = "coverArt"
         flush.leftEar = "lyrics"
@@ -136,9 +143,8 @@ extension NotchStylePreset {
         flush.expandedLyricListLines = 3
         flush.expandedShowsArtwork = true
         flush.minSteadyWidth = 480
-        flush.minExpandedWidth = 560
 
-        var full = factoryDefault
+        var full = standard
         full.id = BuiltInID.full
         full.expandedCardStyle = "coverArt"
         full.progressLineStyle = .bottom
@@ -149,7 +155,7 @@ extension NotchStylePreset {
         full.expandedLyricListLines = 5
         full.expandedShowsArtwork = true
 
-        return [factoryDefault, minimal, flush, full]
+        return [standard, minimal, flush, full]
     }
 
     public var isBuiltIn: Bool { BuiltInID.all.contains(id) }
@@ -283,8 +289,9 @@ extension NotchStylePreset {
 // MARK: - 套用时的宽度
 
 extension NotchStylePreset {
-    /// 套用这套之后的宽度:比建议最小宽度窄的抬到它,比建议最大宽度宽的压到它,夹在中间的不动;展开不比稳态窄
-    /// (同 `NotchWidthBounds.normalized`)。不用改时 nil。结果夹在存储区间里。
+    /// 套用这套之后的宽度:平时宽度比建议最小宽度窄的抬到它、比建议最大宽度宽的压到它,夹在中间的不动;展开宽度有定值
+    /// (`fixedExpandedWidth`)时改成它,没有时不动;展开不比稳态窄(同 `NotchWidthBounds.normalized`,平时比定值宽时展开跟平时一样宽)。
+    /// 不用改时 nil。结果夹在存储区间上界以内。
     public func appliedWidths(steady: Double, expanded: Double) -> (steady: Double, expanded: Double)? {
         let range = NotchWidthBounds.storageRange
         func fit(_ value: Double, low: Double?, high: Double?) -> Double {
@@ -292,25 +299,28 @@ extension NotchStylePreset {
             return min(range.upperBound, min(raised, high ?? raised))
         }
         let next = NotchWidthBounds.normalized(steady: fit(steady, low: minSteadyWidth, high: maxSteadyWidth),
-                                               expanded: fit(expanded, low: minExpandedWidth, high: maxExpandedWidth))
+                                               expanded: fit(fixedExpandedWidth ?? expanded, low: nil, high: nil))
         guard next.steady != steady || next.expanded != expanded else { return nil }
         return next
     }
 
-    /// 带建议最大宽度、套用时可能压窄宽度的预设(内置里只有极简)。
-    public var narrowsWidths: Bool { maxSteadyWidth != nil || maxExpandedWidth != nil }
+    /// 带建议最大平时宽度、套用时可能压窄平时宽度的预设(内置里只有极简)。
+    public var narrowsWidths: Bool { maxSteadyWidth != nil }
 
-    /// 套用这套时宽度改成多少、压窄前的宽度怎么记(App 侧落盘在 `NotchWidthsBeforeNarrowing`):
-    /// - 起点:记着的那份还对得上当前宽度(当前就是那次压出来的值)就从它压之前的宽度算,否则从当前宽度算;
-    /// - 宽度:起点按 `appliedWidths` 抬或压,跟当前一样时 nil(不写);
-    /// - 记录:这套把起点压窄了就记「起点 → 压后」,否则 nil(清掉)。
-    /// 于是 完整 → 极简 → 完整 回到套极简之前的宽度;中间手调过宽度,记着的那份对不上当前,就不再用。见 05 章决策 191。
+    /// 套用这套时宽度改成多少、压窄前的平时宽度怎么记(App 侧落盘在 `NotchWidthsBeforeNarrowing`)。记录只管平时宽度:
+    /// - 起点:记着的那份压成的平时宽度还等于当前平时宽度(当前就是那次压出来的值)就取它压之前的那份,否则取当前宽度;
+    ///   展开宽度一律从当前值算,记录里展开那半边不读;
+    /// - 宽度:起点按 `appliedWidths` 抬、压或改成定值,跟当前一样时 nil(不写);
+    /// - 记录:这套把起点的平时宽度压窄了就记「起点 → 压后」,否则 nil(清掉)。
+    /// 于是 完整 → 极简 → 完整 平时宽度回到套极简之前的值;中间手调过平时宽度,记着的那份对不上当前,就不再用。
+    /// 见 05 章决策 191、196。
     public func widthPlan(current: NotchUnsavedPresetDraft.Widths, remembered: NotchNarrowedWidths?)
         -> (widths: NotchUnsavedPresetDraft.Widths?, remember: NotchNarrowedWidths?) {
-        let base = remembered.flatMap { $0.narrowed == current ? $0.before : nil } ?? current
+        let origin = remembered.flatMap { $0.narrowed.steady == current.steady ? $0.before : nil } ?? current
+        let base = NotchUnsavedPresetDraft.Widths(steady: origin.steady, expanded: current.expanded)
         let next = appliedWidths(steady: base.steady, expanded: base.expanded)
             .map { NotchUnsavedPresetDraft.Widths(steady: $0.steady, expanded: $0.expanded) } ?? base
-        let remember = narrowsWidths && next != base ? NotchNarrowedWidths(before: base, narrowed: next) : nil
+        let remember = narrowsWidths && next.steady != base.steady ? NotchNarrowedWidths(before: origin, narrowed: next) : nil
         return (next == current ? nil : next, remember)
     }
 
@@ -361,7 +371,8 @@ public struct NotchPresetOutcome: Equatable, Sendable {
 
 // MARK: - 压窄前的宽度
 
-/// 套用会压窄宽度的预设之前的宽度和压成的宽度(`NotchStylePreset.widthPlan`),本机记一份。
+/// 套用会压窄平时宽度的预设之前的宽度和压成的宽度(`NotchStylePreset.widthPlan`),本机记一份。只读平时宽度那半边,
+/// 展开那半边照旧存着,老记录照样解得出。
 public struct NotchNarrowedWidths: Codable, Equatable, Sendable {
     public var before: NotchUnsavedPresetDraft.Widths
     public var narrowed: NotchUnsavedPresetDraft.Widths
@@ -450,9 +461,8 @@ extension NotchStylePreset: Codable {
         showsTrackDrop = bool(.showsTrackDrop, d.showsTrackDrop)
         listenMilestones = bool(.listenMilestones, d.listenMilestones)
         minSteadyWidth = nil
-        minExpandedWidth = nil
         maxSteadyWidth = nil
-        maxExpandedWidth = nil
+        fixedExpandedWidth = nil
     }
 
     public func encode(to encoder: Encoder) throws {

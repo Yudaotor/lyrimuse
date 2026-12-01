@@ -44,8 +44,8 @@ func runNotchPresetTests() {
                     "预设: 「默认」「极简」歌词行单行(副行关),「贴顶」副行译文,「完整」副行下一句")
         expectEqual(builtIns.map(\.expandedLyricListLines), [5, 3, 3, 5], "预设: 展开多行歌词依次 5 / 3 / 3 / 5 行")
         expectEqual(diff(preset("builtin-minimal")), [
-            "cardStyle": "solidBlack", "cornerRadius": "-2", "showsProgressLine": "0", "showLyrics": "0", "lyricsKaraoke": "0",
-            "expandedLyricListLines": "3", "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1",
+            "cardStyle": "solidBlack", "expandedCardStyle": "coverArt", "cornerRadius": "-2", "showsProgressLine": "0",
+            "showLyrics": "0", "lyricsKaraoke": "0", "expandedLyricListLines": "3", "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1",
             "collapsesDuringAds": "1",
         ], "预设: 「极简」")
         expectEqual(preset("builtin-minimal").lyricsLocation(rules), .hidden, "预设: 「极简」平时不显示歌词")
@@ -60,12 +60,18 @@ func runNotchPresetTests() {
         ], "预设: 「完整」")
         expectEqual(builtIns.map(\.cardStyle), ["coverArt", "solidBlack", "coverArt", "coverArt"],
                     "预设: 平时背景只有「极简」纯黑,另外三套跟随封面")
+        expectEqual(builtIns.map { $0.expandedCardStyle ?? $0.cardStyle }, ["coverArt", "coverArt", "coverArt", "coverArt"],
+                    "预设: 展开背景四套都跟随封面(极简平时纯黑、展开跟随封面)")
+        var minimalSameAbove = preset("builtin-minimal")
+        minimalSameAbove.expandedCardStyle = nil
+        expectEqual(NotchStylePreset.firstMatch(for: minimalSameAbove, in: builtIns, rules: rules) == nil, true,
+                    "预设: 极简展开背景「同上」(展开也纯黑)是自定义")
         func bounds(_ p: NotchStylePreset) -> String {
-            [p.minSteadyWidth, p.minExpandedWidth, p.maxSteadyWidth, p.maxExpandedWidth]
+            [p.minSteadyWidth, p.maxSteadyWidth, p.fixedExpandedWidth]
                 .map { $0.map { String(Int($0)) } ?? "-" }.joined(separator: "/")
         }
-        expectEqual(builtIns.map(bounds), ["-/-/-/-", "-/-/200/400", "480/560/-/-", "-/-/-/-"],
-                    "预设: 默认、完整不带建议宽度,极简只带最大值,贴顶只带最小值")
+        expectEqual(builtIns.map(bounds), ["-/-/582", "-/200/582", "480/-/582", "-/-/582"],
+                    "预设: 平时宽度默认、完整不带建议,极简只带最大值,贴顶只带最小值;展开宽度四套都定在 582")
         for p in builtIns {
             expectEqual(builtIns.filter { $0.matches(p, rules: rules) }.map(\.id), [p.id], "预设: \(p.id) 只认得自己")
         }
@@ -225,7 +231,7 @@ func runNotchPresetTests() {
         expectEqual(d.matches(NotchStylePreset.factoryDefault, rules: rules), false, "判等: 五项行为都比")
         var wide = flush
         wide.minSteadyWidth = nil
-        wide.minExpandedWidth = nil
+        wide.fixedExpandedWidth = nil
         wide.maxSteadyWidth = 200
         wide.id = "x"
         wide.name = "y"
@@ -258,40 +264,46 @@ func runNotchPresetTests() {
                     R(location: .ears, hasEarLyrics: true, expandedLyricList: true), "显隐: 预设按自己的值算")
     }
 
-    // ---- 套用时的宽度:贴顶只抬、极简只压,默认、完整不碰 ----
+    // ---- 套用时的宽度:平时那一态贴顶只抬、极简只压,默认、完整不碰;展开宽度四套都改成 582 ----
     do {
         let flush = preset("builtin-flush")
         let minimal = preset("builtin-minimal")
         func pair(_ p: (steady: Double, expanded: Double)?) -> String { p.map { "\(Int($0.steady))/\(Int($0.expanded))" } ?? "nil" }
-        expectEqual(pair(flush.appliedWidths(steady: 252, expanded: 482)), "480/560", "宽度: 比建议窄的两个都抬")
-        expectEqual(pair(flush.appliedWidths(steady: 496, expanded: 582)), "nil", "宽度: 都比建议宽就不动")
-        expectEqual(pair(flush.appliedWidths(steady: 500, expanded: 520)), "500/560", "宽度: 只抬窄的那个")
-        expectEqual(pair(flush.appliedWidths(steady: 700, expanded: 800)), "nil", "宽度: 贴顶不往窄里压")
-        expectEqual(pair(minimal.appliedWidths(steady: 480, expanded: 582)), "200/400", "宽度: 套极简两个都压窄")
-        expectEqual(pair(minimal.appliedWidths(steady: 252, expanded: 482)), "200/400", "宽度: 出厂宽度套极简也压窄")
-        expectEqual(pair(minimal.appliedWidths(steady: 200, expanded: 360)), "nil", "宽度: 已经比极简窄就不动")
-        expectEqual(pair(minimal.appliedWidths(steady: 300, expanded: 300)), "200/300", "宽度: 极简只压宽的那个")
-        var tight = flush
-        tight.maxExpandedWidth = 300
-        expectEqual(pair(tight.appliedWidths(steady: 480, expanded: 600)), "480/480", "宽度: 压过之后展开仍不比稳态窄")
-        for id in ["builtin-default", "builtin-full"] {
-            for (s, e) in [(252.0, 482.0), (480, 582), (200, 200), (800, 800)] {
-                expectEqual(pair(preset(id).appliedWidths(steady: s, expanded: e)), "nil", "宽度: \(id) 不碰宽度(\(Int(s))/\(Int(e)))")
+        expectEqual(pair(flush.appliedWidths(steady: 252, expanded: 482)), "480/582", "宽度: 贴顶抬平时宽度,展开改成 582")
+        expectEqual(pair(flush.appliedWidths(steady: 496, expanded: 582)), "nil", "宽度: 平时比贴顶建议宽、展开已是 582 就不动")
+        expectEqual(pair(minimal.appliedWidths(steady: 480, expanded: 582)), "200/582", "宽度: 套极简压平时宽度,展开 582")
+        expectEqual(pair(minimal.appliedWidths(steady: 200, expanded: 582)), "nil", "宽度: 已经是极简的宽度就不动")
+        // 展开宽度:从 400 / 482 / 582 / 650 出发套四套,展开都是 582,往宽往窄都调。
+        for p in builtIns {
+            for s in [200.0, 252, 480] {
+                for e in [400.0, 482, 582, 650] where e >= s {
+                    let after = p.appliedWidths(steady: s, expanded: e) ?? (s, e)
+                    expectEqual(after.expanded, NotchStylePreset.builtInExpandedWidth,
+                                "宽度: \(p.id) 从 \(Int(s))/\(Int(e)) 套用后展开是 582")
+                }
             }
         }
-        for id in ["builtin-default", "builtin-flush", "builtin-full"] {
-            for (s, e) in [(252.0, 482.0), (480, 582), (800, 800)] {
-                let after = preset(id).appliedWidths(steady: s, expanded: e) ?? (s, e)
-                expectEqual(after.steady >= s && after.expanded >= e, true, "宽度: \(id) 不压窄(\(Int(s))/\(Int(e)))")
-            }
+        expectEqual(NotchStylePreset.builtInExpandedWidth, 582, "宽度: 展开定值 582")
+        // 平时宽度规则不变:默认、完整不碰,极简压到 200,贴顶抬到 480。
+        for s in [200.0, 252, 300, 480, 560, 700] {
+            let expected = [s, min(s, 200), max(s, 480), s]
+            expectEqual(builtIns.map { ($0.appliedWidths(steady: s, expanded: max(s, 482)) ?? (s, max(s, 482))).steady }, expected,
+                        "宽度: 平时宽度 \(Int(s)) 套四套照旧(默认、完整不动,极简压、贴顶抬)")
         }
-        // 从出厂宽度、从一份手调宽度分别套四套:极简 < 默认 = 完整 < 贴顶(稳态、展开都是)。
+        // 边界照现有规则:展开不比平时窄,平时比 582 宽时展开跟平时一样宽;定值超出存储区间上界时夹到上界。
+        expectEqual(pair(preset("builtin-default").appliedWidths(steady: 650, expanded: 700)), "650/650",
+                    "宽度: 平时 650 套默认,展开不比平时窄")
+        expectEqual(pair(flush.appliedWidths(steady: 700, expanded: 800)), "700/700", "宽度: 贴顶不压平时宽度,展开不比平时窄")
+        var tooWide = preset("builtin-default")
+        tooWide.fixedExpandedWidth = 900
+        expectEqual(pair(tooWide.appliedWidths(steady: 252, expanded: 482)), "252/800", "宽度: 展开定值超出存储区间上界时夹到上界")
+        expectEqual(NotchWidthBounds.storageRange.contains(NotchStylePreset.builtInExpandedWidth), true, "宽度: 582 在存储区间里")
+        // 从出厂宽度、从一份手调宽度分别套四套:平时 极简 < 默认 = 完整 < 贴顶,展开四套一样。
         for (s, e) in [(252.0, 482.0), (300, 500)] {
             let after = builtIns.map { $0.appliedWidths(steady: s, expanded: e) ?? (s, e) }
             expectEqual(after[1].steady < after[0].steady && after[0].steady == after[3].steady && after[3].steady < after[2].steady
-                        && after[1].expanded < after[0].expanded && after[0].expanded == after[3].expanded
-                        && after[3].expanded < after[2].expanded, true,
-                        "宽度: 从 \(Int(s))/\(Int(e)) 套用后 极简 < 默认 = 完整 < 贴顶")
+                        && Set(after.map(\.expanded)) == [582], true,
+                        "宽度: 从 \(Int(s))/\(Int(e)) 套用后平时 极简 < 默认 = 完整 < 贴顶,展开都是 582")
         }
     }
 
@@ -357,7 +369,7 @@ func runNotchPresetTests() {
         expectEqual(NotchUnsavedPresetDraft.decode(half)?.widthsBefore == nil, true, "宽度: 只有一半宽度的草稿当没记宽度")
 
         // 套极简压窄了宽度:草稿记的是压之前的,从极简恢复时回到原值;草稿往返后照样。
-        let wideBefore = W(steady: 480, expanded: 582)
+        let wideBefore = W(steady: 480, expanded: 650)
         let narrowed = preset("builtin-minimal").appliedWidths(steady: wideBefore.steady, expanded: wideBefore.expanded)
         let narrowAfter = W(steady: narrowed?.steady ?? wideBefore.steady, expanded: narrowed?.expanded ?? wideBefore.expanded)
         expectEqual(narrowAfter.steady < wideBefore.steady && narrowAfter.expanded < wideBefore.expanded, true, "宽度: 套极简确实压窄了")
@@ -365,47 +377,69 @@ func runNotchPresetTests() {
         expectEqual(narrowDraft.widthsToRestore(current: narrowAfter), wideBefore, "宽度: 从极简恢复之前的自定义,宽度回到套用前")
         expectEqual(NotchUnsavedPresetDraft.decode(narrowDraft.encodedJSON())?.widthsToRestore(current: narrowAfter), wideBefore,
                     "宽度: 压窄的草稿往返后照样恢复")
-        expectEqual(narrowDraft.widthsToRestore(current: W(steady: 260, expanded: 400)) == nil, true,
+        expectEqual(narrowDraft.widthsToRestore(current: W(steady: 260, expanded: 582)) == nil, true,
                     "宽度: 套极简后手调过宽度,恢复时不动手调的值")
+
+        // 自定义 300/650 套默认:平时不动、展开改成 582;恢复之前的自定义连展开宽度回到 650(草稿往返后照样)。
+        let start = W(steady: 300, expanded: 650)
+        let afterDefault = preset("builtin-default").applyOutcome(current: custom, widths: start, remembered: nil, rules: rules)
+            .resultingWidths(current: start)
+        expectEqual(afterDefault, W(steady: 300, expanded: 582), "宽度: 自定义 300/650 套默认,平时不动、展开 582")
+        let defaultDraft = NotchUnsavedPresetDraft.remembering(custom, widthsBefore: start, widthsAfter: afterDefault)
+        for d in [defaultDraft, NotchUnsavedPresetDraft.decode(defaultDraft.encodedJSON())] {
+            expectEqual(d?.restoreOutcome(current: preset("builtin-default"), widths: afterDefault, rules: rules)
+                            .resultingWidths(current: afterDefault), start,
+                        "宽度: 恢复之前的自定义,展开宽度连平时宽度回到 300/650")
+        }
     }
 
-    // ---- 极简压窄前的宽度:换回不压窄的预设时先回到它 ----
+    // ---- 极简压窄前的平时宽度:换回不压窄的预设时先回到它,展开宽度照套的那套 ----
     do {
         typealias W = NotchUnsavedPresetDraft.Widths
         let full = preset("builtin-full")
         let minimal = preset("builtin-minimal")
-        let mine = W(steady: 480, expanded: 582)
+        let mine = W(steady: 480, expanded: 650)
         let toMinimal = minimal.widthPlan(current: mine, remembered: nil)
-        expectEqual(toMinimal.widths, W(steady: 200, expanded: 400), "压窄前: 完整 480/582 套极简压到 200/400")
-        expectEqual(toMinimal.remember, NotchNarrowedWidths(before: mine, narrowed: W(steady: 200, expanded: 400)),
+        expectEqual(toMinimal.widths, W(steady: 200, expanded: 582), "压窄前: 480/650 套极简,平时压到 200、展开 582")
+        expectEqual(toMinimal.remember, NotchNarrowedWidths(before: mine, narrowed: W(steady: 200, expanded: 582)),
                     "压窄前: 套极简记下压之前的宽度")
         let narrowed = toMinimal.widths ?? mine
         let back = full.widthPlan(current: narrowed, remembered: toMinimal.remember)
-        expectEqual(back.widths, mine, "压窄前: 完整 → 极简 → 完整 回到 480/582")
+        expectEqual(back.widths, W(steady: 480, expanded: 582), "压窄前: 极简 → 完整,平时回到 480、展开 582")
         expectEqual(back.remember == nil, true, "压窄前: 回到之后清掉记录")
-        expectEqual(preset("builtin-default").widthPlan(current: narrowed, remembered: toMinimal.remember).widths, mine,
-                    "压窄前: 换回默认同样回到套极简之前的宽度")
-        expectEqual(preset("builtin-flush").widthPlan(current: narrowed, remembered: toMinimal.remember).widths, mine,
-                    "压窄前: 换回贴顶先回到 480/582,比贴顶的最小宽度宽就不再抬")
+        expectEqual(preset("builtin-default").widthPlan(current: narrowed, remembered: toMinimal.remember).widths,
+                    W(steady: 480, expanded: 582), "压窄前: 极简 → 默认,平时回到原值、展开 582")
+        expectEqual(preset("builtin-flush").widthPlan(current: narrowed, remembered: toMinimal.remember).widths,
+                    W(steady: 480, expanded: 582), "压窄前: 换回贴顶先回到 480,够贴顶的最小宽度就不再抬")
         let fromSmall = minimal.widthPlan(current: W(steady: 300, expanded: 500), remembered: nil)
         expectEqual(preset("builtin-flush").widthPlan(current: fromSmall.widths ?? W(steady: 0, expanded: 0),
                                                      remembered: fromSmall.remember).widths,
-                    W(steady: 480, expanded: 560), "压窄前: 回到 300/500 再按贴顶的最小宽度抬到 480/560")
+                    W(steady: 480, expanded: 582), "压窄前: 平时回到 300 再按贴顶的最小宽度抬到 480")
         let again = minimal.widthPlan(current: narrowed, remembered: toMinimal.remember)
-        expectEqual(again.widths == nil && again.remember == toMinimal.remember, true, "压窄前: 再套一次极简宽度不动、记录留着")
-        let tuned = W(steady: 260, expanded: 400)
+        expectEqual(again.widths == nil && again.remember == toMinimal.remember, true, "压窄前: 再套一次极简宽度不动、记录原样留着")
+        let tuned = W(steady: 260, expanded: 582)
         let afterTune = full.widthPlan(current: tuned, remembered: toMinimal.remember)
-        expectEqual(afterTune.widths == nil && afterTune.remember == nil, true, "压窄前: 套极简后手调过宽度,记下的值不再生效、清掉")
+        expectEqual(afterTune.widths == nil && afterTune.remember == nil, true, "压窄前: 套极简后手调过平时宽度,记下的值不再生效、清掉")
         let tunedMinimal = minimal.widthPlan(current: tuned, remembered: toMinimal.remember)
         expectEqual(tunedMinimal.remember?.before, tuned, "压窄前: 手调后再套极简,从手调的值重新记")
-        let narrowAlready = minimal.widthPlan(current: W(steady: 200, expanded: 360), remembered: nil)
+        expectEqual(full.widthPlan(current: W(steady: 200, expanded: 700), remembered: toMinimal.remember).widths,
+                    W(steady: 480, expanded: 582), "压窄前: 记录只管平时宽度,只调过展开宽度照样回去")
+        let oldRecord = NotchNarrowedWidths(before: W(steady: 480, expanded: 560), narrowed: W(steady: 200, expanded: 400))
+        expectEqual(preset("builtin-default").widthPlan(current: W(steady: 200, expanded: 582), remembered: oldRecord).widths,
+                    W(steady: 480, expanded: 582), "压窄前: 老记录展开那半边对不上,平时宽度照样回去")
+        let narrowAlready = minimal.widthPlan(current: W(steady: 200, expanded: 582), remembered: nil)
         expectEqual(narrowAlready.widths == nil && narrowAlready.remember == nil, true, "压窄前: 没压窄就不记")
-        expectEqual(full.widthPlan(current: mine, remembered: nil).widths == nil
-                    && full.widthPlan(current: mine, remembered: nil).remember == nil, true, "压窄前: 没有记录时完整照旧不碰宽度")
+        let expandedOnly = minimal.widthPlan(current: W(steady: 200, expanded: 400), remembered: nil)
+        expectEqual(expandedOnly.widths == W(steady: 200, expanded: 582) && expandedOnly.remember == nil, true,
+                    "压窄前: 只改了展开宽度不算压窄、不记")
+        expectEqual(full.widthPlan(current: W(steady: 480, expanded: 582), remembered: nil).widths == nil
+                    && full.widthPlan(current: W(steady: 480, expanded: 582), remembered: nil).remember == nil, true,
+                    "压窄前: 没有记录、展开已是 582 时完整不碰宽度")
         var saved = full
         saved.id = "mine"
-        expectEqual(saved.widthPlan(current: narrowed, remembered: toMinimal.remember).widths, mine,
-                    "压窄前: 换回我的预设同样回到套极简之前的宽度")
+        saved.fixedExpandedWidth = nil
+        expectEqual(saved.widthPlan(current: W(steady: 200, expanded: 700), remembered: toMinimal.remember).widths,
+                    W(steady: 480, expanded: 700), "压窄前: 换回我的预设,平时宽度回去、展开宽度不动")
         expectEqual(NotchNarrowedWidths.decode(toMinimal.remember?.encodedJSON()), toMinimal.remember, "压窄前: 记录往返")
         expectEqual(NotchNarrowedWidths.decode("坏的") == nil && NotchNarrowedWidths.decode(nil) == nil, true, "压窄前: 坏记录当没有")
     }
@@ -416,16 +450,16 @@ func runNotchPresetTests() {
         mine.id = "mine-1"
         mine.name = "夜里"
         mine.minSteadyWidth = nil
-        mine.minExpandedWidth = nil
         mine.maxSteadyWidth = nil
-        mine.maxExpandedWidth = nil
+        mine.fixedExpandedWidth = nil
         mine.lyricsColor = .custom
         let json = NotchStylePreset.encodeList([mine])
         expectEqual(NotchStylePreset.decodeList(json), [mine], "存取: 编码再解码原样回来")
         expectEqual(json.contains("SteadyWidth") || json.contains("ExpandedWidth"), false, "存取: 建议宽度不存盘")
         var minimalCopy = preset("builtin-minimal")
         minimalCopy.id = "mine-2"
-        expectEqual(NotchStylePreset.decodeOne(minimalCopy.encodedJSON())?.maxSteadyWidth == nil, true,
+        expectEqual(NotchStylePreset.decodeOne(minimalCopy.encodedJSON()).map { $0.maxSteadyWidth == nil && $0.fixedExpandedWidth == nil },
+                    true,
                     "存取: 照极简存的我的预设不带建议宽度")
         let old = #"[{"id":"o","name":"旧","cardStyle":"solidBlack","secondaryLine":"bogus","expandedLyricListLines":6}]"#
         let decoded = NotchStylePreset.decodeList(old)
@@ -456,8 +490,8 @@ func runNotchPresetTests() {
                     "迁移: 那份真实配置认成「贴顶」")
         expectEqual(author.map { diff($0) == diff(preset("builtin-flush")) }, true, "迁移: 那份真实配置跟「贴顶」逐字段相同,套回时预设管的键一个都不写")
         expectEqual(preset("builtin-flush").appliedWidths(steady: 496, expanded: 582) == nil, true, "迁移: 套回贴顶宽度不动")
-        // 另一份真实在用的配置:纯黑、圆角跟随刘海、无进度线、歌词不显示、展开 3 行,暂停 / 无歌词 / 广告时收起,其余出厂。
-        let blackCapsule = NotchStylePreset.decodeOne(#"{"id":"b","name":"","cardStyle":"solidBlack","expandedCardStyle":null,"cornerRadius":-2,"expandedCornerRadius":-1,"showsProgressLine":false,"progressLineStyle":"ears","showLyrics":false,"lyricsInTopRow":false,"leftEar":"artwork","rightEar":"none","showsEqualizer":true,"equalizerEar":"right","earLyricsAlignment":"inner","lyricsAlignment":"automatic","lyricsColor":"accent","lyricsKaraoke":false,"secondaryLine":"off","secondaryFallback":"nextLine","lyricRowShowsArtwork":false,"lyricRowArtworkPosition":"right","fadeLyricRowOnHover":false,"expandedShowsNextLine":true,"expandedLyricList":true,"expandedLyricListLines":3,"expandedShowsControls":true,"expandedShowsLyricsOffset":true,"expandedShowsQuickActions":true,"expandedShowsArtwork":false,"expandedShowsTrackTitle":true,"expandedShowsArtist":true,"expandedShowsAlbum":true,"collapsesWhenPaused":true,"collapseLyricsWhenNoLyrics":true,"collapsesDuringAds":true,"showsTrackDrop":true,"listenMilestones":true}"#)
+        // 另一份真实在用的配置:纯黑、圆角跟随刘海、无进度线、歌词不显示、展开 3 行,暂停 / 无歌词 / 广告时收起,展开背景跟随封面,其余出厂。
+        let blackCapsule = NotchStylePreset.decodeOne(#"{"id":"b","name":"","cardStyle":"solidBlack","expandedCardStyle":"coverArt","cornerRadius":-2,"expandedCornerRadius":-1,"showsProgressLine":false,"progressLineStyle":"ears","showLyrics":false,"lyricsInTopRow":false,"leftEar":"artwork","rightEar":"none","showsEqualizer":true,"equalizerEar":"right","earLyricsAlignment":"inner","lyricsAlignment":"automatic","lyricsColor":"accent","lyricsKaraoke":false,"secondaryLine":"off","secondaryFallback":"nextLine","lyricRowShowsArtwork":false,"lyricRowArtworkPosition":"right","fadeLyricRowOnHover":false,"expandedShowsNextLine":true,"expandedLyricList":true,"expandedLyricListLines":3,"expandedShowsControls":true,"expandedShowsLyricsOffset":true,"expandedShowsQuickActions":true,"expandedShowsArtwork":false,"expandedShowsTrackTitle":true,"expandedShowsArtist":true,"expandedShowsAlbum":true,"collapsesWhenPaused":true,"collapseLyricsWhenNoLyrics":true,"collapsesDuringAds":true,"showsTrackDrop":true,"listenMilestones":true}"#)
         expectEqual(blackCapsule.flatMap { NotchStylePreset.firstMatch(for: $0, in: builtIns, rules: rules)?.id }, "builtin-minimal",
                     "迁移: 纯黑不显示歌词那份认成「极简」")
         expectEqual(blackCapsule.map { diff($0) == diff(preset("builtin-minimal")) }, true,
@@ -490,19 +524,25 @@ func runNotchPresetTests() {
             return (outcome.writesKeys ? p : current, outcome.resultingWidths(current: widths))
         }
         expectEqual(look("builtin-default").0.leftEar, "artwork", "悬停预览: 默认左耳是封面(完整是歌名)")
-        expectEqual(look("builtin-default").1, now, "悬停预览: 默认不碰宽度,画当前宽度")
+        expectEqual(look("builtin-default").1, now, "悬停预览: 展开已是 582、默认不碰平时宽度,画当前宽度")
         expectEqual(look("builtin-minimal").0.cardStyle, "solidBlack", "悬停预览: 极简纯黑")
-        expectEqual(look("builtin-minimal").1, W(steady: 200, expanded: 400), "悬停预览: 极简画压窄后的 200 / 400")
+        expectEqual(look("builtin-minimal").0.expandedCardStyle, "coverArt", "悬停预览: 极简展开跟随封面")
+        expectEqual(look("builtin-minimal").1, W(steady: 200, expanded: 582), "悬停预览: 极简画压窄后的 200 / 582")
+        for id in NotchStylePreset.BuiltInID.all {
+            for e in [400.0, 482, 650] {
+                expectEqual(look(id, widths: W(steady: 252, expanded: e)).1.expanded, 582, "悬停预览: \(id) 从展开 \(Int(e)) 画成 582")
+            }
+        }
         expectEqual(look("builtin-flush").0.lyricsLocation(rules), .ears, "悬停预览: 贴顶歌词在两耳")
         expectEqual(look("builtin-flush").1, now, "悬停预览: 480 / 582 已够贴顶,宽度不动")
-        expectEqual(look("builtin-flush", widths: W(steady: 300, expanded: 500)).1, W(steady: 480, expanded: 560),
-                    "悬停预览: 窄的时候贴顶画抬宽后的 480 / 560")
+        expectEqual(look("builtin-flush", widths: W(steady: 300, expanded: 500)).1, W(steady: 480, expanded: 582),
+                    "悬停预览: 窄的时候贴顶画抬宽后的 480 / 582")
         let fullOutcome = current.applyOutcome(current: current, widths: now, remembered: nil, rules: rules)
         expectEqual(fullOutcome.writesKeys, false, "悬停预览: 当前就是完整时一个键都不写,画的就是当前设置")
         expectEqual(look("builtin-full").0.progressLineStyle, .bottom, "悬停预览: 完整底边进度线")
         // 极简压过的宽度:悬停完整画回压之前的宽度,跟点下去一样。
-        let record = NotchNarrowedWidths(before: now, narrowed: W(steady: 200, expanded: 400))
-        expectEqual(look("builtin-full", widths: W(steady: 200, expanded: 400), remembered: record).1, now,
+        let record = NotchNarrowedWidths(before: now, narrowed: W(steady: 200, expanded: 582))
+        expectEqual(look("builtin-full", widths: W(steady: 200, expanded: 582), remembered: record).1, now,
                     "悬停预览: 极简压窄过、没手调,悬停完整画回压之前的 480 / 582")
         expectEqual(fullOutcome.resultingWidths(current: W(steady: 500, expanded: 300)), W(steady: 500, expanded: 500),
                     "悬停预览: 宽度按「展开 ≥ 稳态」归一,同落盘")
