@@ -1786,13 +1786,17 @@ private struct LyricPluginTestSection: View {
     var body: some View {
         LyricPluginPanelCard(title: L10n.t("测试")) {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                TextField(L10n.t("歌名"), text: $title)
-                    .focused($focus, equals: .title)
-                    .settingsGlassTextField(inSheet: true, focused: focus == .title)
-                TextField(L10n.t("歌手（可选）"), text: $artist)
-                    .focused($focus, equals: .artist)
-                    .settingsGlassTextField(inSheet: true, focused: focus == .artist)
+            HStack(alignment: .bottom, spacing: 8) {
+                labeled(L10n.t("歌名")) {
+                    TextField(L10n.t("歌名"), text: $title)
+                        .focused($focus, equals: .title)
+                        .settingsGlassTextField(inSheet: true, focused: focus == .title)
+                }
+                labeled(L10n.t("歌手（可选）")) {
+                    TextField(L10n.t("歌手（可选）"), text: $artist)
+                        .focused($focus, equals: .artist)
+                        .settingsGlassTextField(inSheet: true, focused: focus == .artist)
+                }
                 Button(L10n.t("测试")) { run() }
                     .disabled(running || title.trimmingCharacters(in: .whitespaces).isEmpty)
                     .settingsGlassButtons(inSheet: true)
@@ -1822,6 +1826,21 @@ private struct LyricPluginTestSection: View {
         .onChange(of: store.debugTestReports[id]) { _, report in
             if let report { result = .success(report) }
         }
+    }
+
+    /// 输入框正上方的标签:框里预填了正在播放的那首时占位文字看不见,靠它分清哪个框填什么。字号、颜色、跟输入框的间距
+    /// 同「设置」卡里设置项的标题;两个框各占一半宽度并排,标签只排一行,放不下先缩一点再尾部省略。
+    private func labeled(_ label: String, @ViewBuilder field: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(label)
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .truncationMode(.tail)
+                .help(label)
+            field()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func run() {

@@ -1467,4 +1467,17 @@ private func lyricPluginPanelsMatchListPage() {
                 "详情面板: 来源地址后面的检查更新 / 更新…、独立来源开关还在")
     let test = sourceBody("private struct LyricPluginTestSection: View {", in: page)
     expectEqual(sourceHas(test, #"Button(L10n.t("测试")) { run() }"#), true, "详情面板: 测试按钮还在")
+
+    // 测试卡的两个输入框各有看得见的标签(预填了正在播放的那首时占位文字看不见),占位文字留着;按钮跟输入框底边对齐。
+    for key in ["歌名", "歌手（可选）"] {
+        expectEqual(sourceHas(test, #"labeled(L10n.t("\#(key)")) { TextField(L10n.t("\#(key)"), text:"#), true,
+                    "测试卡: 「\(key)」输入框上面有同名标签,占位文字照旧")
+    }
+    expectEqual(sourceHas(test, "HStack(alignment: .bottom, spacing: 8) {"), true, "测试卡: 「测试」按钮跟输入框底边对齐")
+    let labeled = sourceBody("private func labeled(_ label: String, @ViewBuilder field: () -> some View) -> some View {", in: test)
+    expectEqual(sourceHas(labeled, "VStack(alignment: .leading, spacing: 5) { Text(label) .font(.system(size: 12)) .lineLimit(1)")
+                    && sourceHas(labeled, ".minimumScaleFactor(") && sourceHas(labeled, ".frame(maxWidth: .infinity, alignment: .leading)"), true,
+                "测试卡: 标签在输入框正上方,字号和间距同设置项标题,只排一行,两个框平分宽度")
+    expectEqual(sourceHas(settingRow, "VStack(alignment: .leading, spacing: 5) {") && sourceHas(settingRow, "Text(verbatim: decl.label) .font(.system(size: 12))"), true,
+                "测试卡: 设置项标题仍是 12pt、跟输入框间距 5,两处要一起改")
 }
