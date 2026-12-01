@@ -2017,6 +2017,17 @@ func runTelemetryTests() {
         expectEqual([U.lastCheck(recorded: nil, everChecked: false), U.lastCheck(recorded: nil, everChecked: true),
                      U.lastCheck(recorded: "error_network", everChecked: true), U.lastCheck(recorded: "garbage", everChecked: true)],
                     ["never", "unknown", "error_network", "unknown"], "检查结果: 没查过 never,查过没记下 unknown,记下的不认识也算 unknown")
+        func lastAvailable(_ found: String?, current: String) -> String {
+            U.lastCheck(recorded: "available", everChecked: true, availableVersion: found, currentVersion: current)
+        }
+        expectEqual([lastAvailable("1.16.0", current: "1.15.0"), lastAvailable("1.15.0", current: "1.15.0"),
+                     lastAvailable("1.15.0", current: "1.16.0"), lastAvailable("1.16.0-beta.1", current: "1.15.0"),
+                     lastAvailable("1.15.0-beta.2", current: "1.15.0"), lastAvailable("custom", current: "1.15.0"),
+                     lastAvailable(nil, current: "1.15.0")],
+                    ["available", "unknown", "unknown", "available", "unknown", "available", "available"],
+                    "检查结果: 记下的新版已经装上(不比现在新)算 unknown;认不出的版本号只认字面相同;没记版本照旧")
+        expectEqual(U.lastCheck(recorded: "up_to_date", everChecked: true, availableVersion: "1.15.0", currentVersion: "1.15.0"),
+                    "up_to_date", "检查结果: 只有 available 看记下的版本")
 
         let home = "/Users/someone"
         expectEqual([U.location(bundlePath: "/Applications/Lyrimuse.app", homeDirectory: home),
@@ -2053,7 +2064,13 @@ func runTelemetryTests() {
                         && sourceHas(updater, "recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,")
                         && sourceHas(updater, "emit(.cycleFinished(error: error.map { $0 as NSError }))")
                         && sourceHas(sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: updater),
-                                  "case .found(let version): // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。 recordCheckResult(TelemetryUpdateStatus.available)"),
+                                  "case .found(let version): // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。 recordCheckResult(TelemetryUpdateStatus.available, version: version)"),
                     true, "接线: 心跳带软件更新现状;一轮检查结束按 Sparkle 的错误记结果,查到新版(已下好被攥着、这一轮不结束)时先记有新版")
+        let record = sourceBody("private func recordCheckResult(_ result: String?, version: String? = nil)", in: updater)
+        expectEqual(sourceHas(sourceBody("func telemetryStatus(now: Date = Date()) -> TelemetryUpdateStatus", in: updater),
+                              "availableVersion: defaults.string(forKey: UpdateKeys.lastCheckAvailableVersion), currentVersion: Self.appVersionString")
+                        && sourceHas(record, "if result != TelemetryUpdateStatus.available { defaults.removeObject(forKey: UpdateKeys.lastCheckAvailableVersion)")
+                        && sourceHas(record, "} else if let version { defaults.set(version, forKey: UpdateKeys.lastCheckAvailableVersion)"),
+                    true, "接线: 记「有新版」时带上查到的版本、别的结果清掉;心跳拿它跟现在的版本比,装上之后不再报有新版")
     }
 }

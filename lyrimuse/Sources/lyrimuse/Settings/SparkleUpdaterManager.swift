@@ -154,6 +154,8 @@ final class SparkleUpdaterManager: ObservableObject {
         static let reopenSettings = "settings:updateReopenSettings"
         /// 上次检查的结果(`TelemetryUpdateStatus.lastCheckResults` 之一),给遥测。
         static let lastCheckResult = "settings:updateLastCheckResult"
+        /// 结果是 `available` 时查到的那版;装上之后、再查之前,遥测据此不再报「有新版」。
+        static let lastCheckAvailableVersion = "settings:updateLastCheckAvailableVersion"
     }
 
     /// 已下好、还没装的那一版从什么时候起待装;没有待装的为 nil。
@@ -182,15 +184,24 @@ final class SparkleUpdaterManager: ObservableObject {
                                                          currentVersion: Self.appVersionString,
                                                          pendingSince: defaults.object(forKey: UpdateKeys.pendingSince) as? Date, now: now),
             lastCheck: TelemetryUpdateStatus.lastCheck(recorded: defaults.string(forKey: UpdateKeys.lastCheckResult),
-                                                       everChecked: lastUpdateCheckDate != nil),
+                                                       everChecked: lastUpdateCheckDate != nil,
+                                                       availableVersion: defaults.string(forKey: UpdateKeys.lastCheckAvailableVersion),
+                                                       currentVersion: Self.appVersionString),
             location: TelemetryUpdateStatus.location(bundlePath: Bundle.main.bundlePath, homeDirectory: NSHomeDirectory()),
             uptime: TelemetryUpdateStatus.uptimeBucket(seconds: started.map { now.timeIntervalSince($0) } ?? 0))
     }
 
-    /// 记下这一轮检查的结果(`TelemetryUpdateStatus.checkResult`);用户取消的不记。
-    private func recordCheckResult(_ result: String?) {
+    /// 记下这一轮检查的结果(`TelemetryUpdateStatus.checkResult`);用户取消的不记。`available` 带上查到的版本
+    /// (一轮结束时不带,沿用这一轮 found 记下的),别的结果清掉记下的版本。
+    private func recordCheckResult(_ result: String?, version: String? = nil) {
         guard let result else { return }
-        UserDefaults.standard.set(result, forKey: UpdateKeys.lastCheckResult)
+        let defaults = UserDefaults.standard
+        defaults.set(result, forKey: UpdateKeys.lastCheckResult)
+        if result != TelemetryUpdateStatus.available {
+            defaults.removeObject(forKey: UpdateKeys.lastCheckAvailableVersion)
+        } else if let version {
+            defaults.set(version, forKey: UpdateKeys.lastCheckAvailableVersion)
+        }
     }
 
     /// 手里有把手、「自动下载并安装」开着:页面说「将在不放歌时自动安装」。
@@ -467,6 +478,8 @@ final class SparkleUpdaterManager: ObservableObject {
                 "lastInstall": last.map { ["version": $0.version, "trigger": $0.trigger,
                                            "at": ISO8601DateFormatter().string(from: $0.at)] } ?? NSNull(),
                 "lastCheckResult": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckResult) ?? NSNull(),
+                "lastCheckAvailableVersion": UserDefaults.standard.string(forKey: UpdateKeys.lastCheckAvailableVersion) ?? NSNull(),
+                "telemetryLastCheck": telemetryStatus().lastCheck,
                 "isInstallingUpdate": isInstallingUpdate,
                 "installAttempt": installAttempt,
                 "fakeInstall": debugFakeInstallSaved != nil,
@@ -836,7 +849,7 @@ final class SparkleUpdaterManager: ObservableObject {
         switch event {
         case .found(let version):
             // 已下好的那版被攥着时这一轮不结束(等答复),在这里先记「有新版」。
-            recordCheckResult(TelemetryUpdateStatus.available)
+            recordCheckResult(TelemetryUpdateStatus.available, version: version)
             if availableUpdate?.version != version {
                 availableUpdate = AvailableUpdate(version: version, downloaded: false)
             }

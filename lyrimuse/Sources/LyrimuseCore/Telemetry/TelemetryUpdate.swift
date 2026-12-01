@@ -97,10 +97,24 @@ public struct TelemetryUpdateStatus: Codable, Equatable, Sendable {
         return false
     }
 
-    /// 发出去的那一项:记过就用记下的;没记过看 Sparkle 有没有查过。
-    public static func lastCheck(recorded: String?, everChecked: Bool) -> String {
-        if let recorded, lastCheckResults.contains(recorded) { return recorded }
+    /// 发出去的那一项:记过就用记下的;没记过看 Sparkle 有没有查过。记下的 `available` 指的那版不比现在新(已经装上了、
+    /// 装好后还没再查过)算 `unknown`;`availableVersion` 为 nil(没记版本)时照旧用记下的。见 14 章决策 287。
+    public static func lastCheck(recorded: String?, everChecked: Bool, availableVersion: String? = nil,
+                                 currentVersion: String? = nil) -> String {
+        if let recorded, lastCheckResults.contains(recorded) {
+            if recorded == available, let availableVersion, let currentVersion, availableIsStale(availableVersion, current: currentVersion) {
+                return unknown
+            }
+            return recorded
+        }
         return everChecked ? unknown : never
+    }
+
+    /// 查到的那版已经不比现在跑的这版新;版本号认不出时只认字面相同。
+    static func availableIsStale(_ availableVersion: String, current currentVersion: String) -> Bool {
+        if availableVersion == currentVersion { return true }
+        guard let found = ReleaseVersion(tag: availableVersion), let current = ReleaseVersion(tag: currentVersion) else { return false }
+        return !(current < found)
     }
 
     // MARK: - App 放在哪
