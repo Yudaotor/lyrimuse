@@ -14,9 +14,8 @@ enum DestinationStatus {
     // "你没配这个可选功能"根本不是问题,拿警告图标去说它,等于让用户在一列感叹号里自己分辨哪个才是真
     // 出事了 —— 而真出事(.error)恰恰长得差不多。没什么要说的时候就什么都不说。
     //
-    // 跟 .missingCreds 的分界是"碰没碰过":填了一半(网页推送有地址没令牌、
-    // ListenBrainz 有 token 没用户名)仍然是 .missingCreds —— 那种"我明明配过却不工作"
-    // 才是真需要被指出来的。
+    // 跟 .missingCreds 的分界是"碰没碰过":填了一半(网页推送有地址没令牌)仍然是 .missingCreds ——
+    // 那种"我明明配过却不工作"才是真需要被指出来的。
     case notConfigured(String)     // 无徽标:可选功能,从没配过
     case missingCreds(String)      // 橙:凭据不全(hint 点名具体缺哪个字段)
     case warning(String)           // 橙:配全了,但最近一直没生效(网页推送一直连不上同步服务这类)
@@ -344,10 +343,10 @@ func destinationStatus(for destination: AccountDestination, config: ConfigStore,
         if config.isListenBrainzReadable {
             return .active(String(format: L10n.t("已连接 · @%@"), config.listenbrainzUser))
         }
-        // 只填了 token、没填用户名:提交收听其实已经在跑了,但听歌报告读不回数据。这跟
-        // "压根没配"是两种不同的状态,混成一句"未配置"会让填了 token 的人以为自己没填。
+        // 有 Token、还没取到用户名(导入的配置、旧版本存的):提交照常在跑,页面上也没有用户名这一栏,不报缺东西;
+        // 打开 ListenBrainz 页时校验会把用户名取回来。见 12 章决策 113。
         if config.isListenBrainzConfigured {
-            return .missingCreds(L10n.t("缺少用户名，无法生成听歌报告"))
+            return .active(L10n.t("已连接"))
         }
         return .notConfigured(L10n.t("未配置（可选）"))
     case .stateRelay:
@@ -557,6 +556,11 @@ struct AccountLinkingTab: View {
     }
     @State private var missingPrereqAlert: MissingPrereqAlert?
     @StateObject private var tokenCheck = ListenBrainzTokenCheck()
+    /// ListenBrainz「账号 Token」那一行的草稿和它自己的校验:输入框只改草稿,校验通过才写进配置(`applyListenBrainzCommit`)。
+    @State private var lbTokenEdit = ListenBrainzTokenEdit()
+    @StateObject private var lbDraftCheck = ListenBrainzTokenCheck()
+    @State private var showListenBrainzDisconnectConfirm = false
+    @ObservedObject private var lbPreview = ListenBrainzLinkPreviewStore.shared
     // "连接 Last.fm"向导 sheet 开没开——见 lastfmFields 顶部注释,未连接时打开
     // scrobble 开关就是打开它。
     @State private var showLastfmWizard = false
@@ -858,14 +862,64 @@ struct AccountLinkingTab: View {
     }
 
 
+    /// 页面当作的已存 Token:`debug/listenbrainz-link` 要当作没连接时是空的。
+    private var listenBrainzSavedToken: String {
+        lbPreview.state?.hidesConnection == true ? "" : config.listenbrainzToken
+    }
+
+    private var listenBrainzFieldOpen: Bool {
+        lbTokenEdit.fieldOpen(savedToken: listenBrainzSavedToken)
+    }
+
+    /// 草稿那一格的校验结论,`debug/listenbrainz-link` 可以盖掉。
+    private var listenBrainzDraftState: ListenBrainzTokenState {
+        lbPreview.state?.draftState ?? lbDraftCheck.state
+    }
+
+    /// 草稿变了:交给草稿自己的校验。调试预览时不发请求。
+    private func listenBrainzDraftChanged() {
+        guard lbPreview.state == nil else { return }
+        lbDraftCheck.tokenChanged(lbTokenEdit.draft) { _ in }
+    }
+
+    /// 草稿的校验结论到了:有效才写进配置,无效、连不上的不存,原来那个 Token 照用(`ListenBrainzTokenEdit.resolve`)。
+    private func listenBrainzDraftResolved(_ state: ListenBrainzTokenState) {
+        guard let commit = lbTokenEdit.resolve(state, savedToken: listenBrainzSavedToken) else { return }
+        applyListenBrainzCommit(commit)
+    }
+
+    /// ListenBrainz 页往配置里写 Token 的唯一入口(校验通过的新 Token、断开)。换了 Token 当场撤掉上一把被拒的红标和通知,
+    /// 不等引擎删状态文件;调试预览只走收尾、不写配置。
+    private func applyListenBrainzCommit(_ commit: ListenBrainzTokenEdit.Commit) {
+        if lbPreview.state == nil {
+            if !commit.token.isEmpty { tokenCheck.adopt(token: commit.token, user: commit.user) }
+            config.listenbrainzToken = commit.token
+            config.listenbrainzUser = commit.user
+            Task { await performAutoSave() }
+        }
+        if commit.clearsRejection { lbStatus.dismissRejection() }
+    }
+
+    /// `debug/listenbrainz-link` 来了:把草稿摆成那个状态;`validated` 当场走一遍校验通过的收尾(不写配置)。
+    private func applyListenBrainzPreview() {
+        let preview = lbPreview.state
+        var edit = ListenBrainzTokenEdit()
+        if let preview, !preview.hidesConnection, preview.draftPlaceholder != nil { edit.beginChange() }
+        edit.paste(preview?.draftPlaceholder)
+        lbTokenEdit = edit
+        if preview == .validated {
+            listenBrainzDraftResolved(.valid(user: config.listenbrainzUser.isEmpty ? "preview" : config.listenbrainzUser))
+        }
+    }
+
     // Token 校验的状态显示。
     //
     // 这里**没有**"用户名"输入框:用户名是服务端凭 Token 就能告诉我们的东西,让用户手抄一遍,抄错了
     // 只会在几天后的听歌报告里才暴露。填完 Token 当场校验,顺带把用户名取回来写进配置,这一行同时兼作
     // "连接成功了没"的反馈,见 ListenBrainzTokenCheck。
     @ViewBuilder
-    private var listenBrainzTokenStatus: some View {
-        switch tokenCheck.state {
+    private func listenBrainzTokenStatus(_ state: ListenBrainzTokenState) -> some View {
+        switch state {
         case .empty:
             EmptyView()
         case .checking:
@@ -886,11 +940,61 @@ struct AccountLinkingTab: View {
         }
     }
 
-    /// 「获取 Token →」只在还没填、或这次校验判了无效时出现;连上之后用不着。
+    /// 「获取 Token →」:输入框展开着、或已存的 Token 这次校验判了无效时出现;连上之后用不着。
     private var listenBrainzTokenNeeded: Bool {
-        if config.listenbrainzToken.isEmpty { return true }
+        if listenBrainzFieldOpen { return true }
         if case .invalid = tokenCheck.state { return true }
         return false
+    }
+
+    /// 「账号 Token」那一行:有 Token 时收成「已设置 · 更改」;展开时输入框只改草稿,旁边「粘贴」(点了才读剪贴板:App 自己去读
+    /// 会弹系统的粘贴板隐私确认),已有 Token 时还有「取消」。
+    @ViewBuilder
+    private var listenBrainzTokenRow: some View {
+        if listenBrainzFieldOpen {
+            HStack {
+                Text(L10n.t("账号 Token")).fixedSize()
+                SecureField(L10n.t("账号 Token"), text: $lbTokenEdit.draft)
+                    .labelsHidden()
+                Group {
+                    Button(L10n.t("粘贴")) { lbTokenEdit.paste(NSPasteboard.general.string(forType: .string)) }
+                    if !listenBrainzSavedToken.isEmpty {
+                        Button(L10n.t("取消")) { lbTokenEdit.cancel() }
+                    }
+                }
+                .buttonBorderShape(.capsule)
+                .settingsGlassButtons()
+            }
+        } else {
+            HStack {
+                Text(L10n.t("账号 Token"))
+                Spacer()
+                Label(L10n.t("已设置"), systemImage: "checkmark.circle.fill")
+                    .font(.caption).foregroundStyle(.green)
+                Button(L10n.t("更改")) { lbTokenEdit.beginChange() }
+                    .buttonBorderShape(.capsule)
+                    .settingsGlassButtons()
+            }
+        }
+    }
+
+    /// 连上之后的一行:账号名、ListenBrainz 上的主页、「断开…」(走确认框)。
+    private var listenBrainzAccountRow: some View {
+        let user = config.listenbrainzUser
+        return HStack {
+            Text(verbatim: user.isEmpty ? L10n.t("已连接") : "@" + user)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 8)
+            Group {
+                if let profile = ListenBrainzLinks.profileURL(user: user) {
+                    Button(L10n.t("在 ListenBrainz 上查看")) { NSWorkspace.shared.open(profile) }
+                }
+                Button(L10n.t("断开…")) { showListenBrainzDisconnectConfirm = true }
+            }
+            .buttonBorderShape(.capsule)
+            .settingsGlassButtons()
+        }
     }
 
     private var listenBrainzFields: some View {
@@ -898,23 +1002,39 @@ struct AccountLinkingTab: View {
             SettingsCardHeader(title: L10n.t("账号信息"))
             SettingsRawRow(insetToText: true, icon: "key.fill") {
                 VStack(alignment: .leading, spacing: 8) {
-                    SecretFieldRow(L10n.t("账号 Token"), value: $config.listenbrainzToken)
+                    listenBrainzTokenRow
                     HStack(spacing: 8) {
-                        listenBrainzTokenStatus
+                        listenBrainzTokenStatus(listenBrainzFieldOpen ? listenBrainzDraftState : tokenCheck.state)
                         Spacer(minLength: 0)
                         if listenBrainzTokenNeeded {
-                            Link(
-                                L10n.t("获取 Token →"),
-                                destination: URL(string: "https://listenbrainz.org/settings/")!)
+                            Link(L10n.t("获取 Token →"), destination: ListenBrainzLinks.tokenPage)
                         }
                     }
                     .font(.caption)
                 }
             }
-            .onAppear { checkListenBrainzToken() }
+            .onAppear {
+                checkListenBrainzToken()
+                if lbPreview.state != nil { applyListenBrainzPreview() }
+            }
             .onChange(of: config.listenbrainzToken) { _, _ in checkListenBrainzToken() }
+            .onChange(of: lbTokenEdit.draft) { _, _ in listenBrainzDraftChanged() }
+            .onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0) }
+            .onChange(of: lbPreview.revision) { _, _ in applyListenBrainzPreview() }
+            if !listenBrainzFieldOpen {
+                CardDivider()
+                SettingsRawRow(insetToText: true, icon: "person.crop.circle") {
+                    listenBrainzAccountRow
+                }
+            }
         }
         .background { LastfmGlassGlow() }
+        .alert(L10n.t("断开 ListenBrainz？"), isPresented: $showListenBrainzDisconnectConfirm) {
+            Button(L10n.t("取消"), role: .cancel) {}
+            Button(L10n.t("断开"), role: .destructive) { applyListenBrainzCommit(lbTokenEdit.disconnect()) }
+        } message: {
+            Text(L10n.t("不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交"))
+        }
     }
 
     // MARK: - 状态中继
@@ -984,11 +1104,14 @@ struct AccountLinkingTab: View {
 
     private var labsChipContent: (tint: Color, primary: String, secondary: String?) {
         if destination == .listenBrainz {
-            switch tokenCheck.state {
+            // 还没连接时报草稿的校验;已连接时报已存那个的,改着的草稿判无效不影响「已连接」(没存,原来那个照用)。
+            let unlinked = listenBrainzSavedToken.isEmpty
+            switch unlinked ? listenBrainzDraftState : tokenCheck.state {
             case .checking: return (.secondary, L10n.t("正在验证…"), nil)
             case .invalid: return (.orange, L10n.t("Token 无效，请重新拷贝"), nil)
             default: break
             }
+            if unlinked { return (.secondary, L10n.t("未配置（可选）"), nil) }
         }
         let status = destinationStatus(for: destination, config: config, lastfmConnect: lastfmConnect,
                                        mirrorInfo: mirrorStatus.info, relayVerdict: relayStatus.verdict, lbInfo: lbStatus.info,
@@ -1005,6 +1128,7 @@ struct AccountLinkingTab: View {
         case .active:
             switch destination {
             case .listenBrainz:
+                if config.listenbrainzUser.isEmpty { return (.green, L10n.t("已连接"), nil) }
                 return (.green, "@" + config.listenbrainzUser, L10n.t("已连接"))
             case .stateRelay:
                 // 只说「已设置」不说推得出去:没出问题(`.ok`)也包括引擎刚启动还没推过、刚改了地址或令牌、连不上还不到 10 分钟。
@@ -1960,7 +2084,7 @@ struct AccountLinkingTab: View {
 
     /// 页头右边一行(只在已连接时画):连接状态 + 对应动作。
     ///  - key 被拒(状态文件 reason 是 key_rejected):红点「需要 Last.fm Pro」+「了解 Last.fm Pro」+「断开…」,悬停看原因和出路;
-    ///    重新连接、更改 API Key 都不给:用的还是同一个账号申请的 key,一样被拒。「断开…」是改用 ListenBrainz 那条出路(12 章决策 100);
+    ///    重新连接、更改 API Key 都不给:用的还是同一个账号申请的 key,一样被拒。「改用 ListenBrainz」在下面 Scrobble 开关的副标题下(12 章决策 100、113);
     ///  - 授权失效(引擎落了 lyrimuse-lastfm-status.json):红点「授权已失效」+「重新连接…」,悬停看原因;
     ///  - 其余:绿点「已连接」+「断开…」(断开走确认框,理由见 showLastfmDisconnectConfirm)。
     @ViewBuilder
@@ -2074,6 +2198,12 @@ struct AccountLinkingTab: View {
                         .keepingLastfmTermsTogether)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                    // 「改用 ListenBrainz」放在暂停原因下面,别挪进页头:页头再加第三颗按钮放不下(英文会截断)。
+                    if info.keyRejected, !info.ownKeyNeedsRelogin, !info.builtinKeyRejected {
+                        SwitchToListenBrainzButton()
+                            .buttonStyle(.link)
+                            .font(.system(size: 11))
+                    }
                 }
             }
             Spacer(minLength: 8)
@@ -2413,8 +2543,16 @@ struct AccountLinkingTab: View {
             Label(message, systemImage: "exclamationmark.triangle.fill")
                 .font(.caption).foregroundStyle(.red)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(L10n.t("重试")) { lastfmConnect.reset() }
-                .buttonStyle(.link)
+            HStack(spacing: 12) {
+                Button(L10n.t("重试")) { lastfmConnect.reset() }
+                if LastfmAuthError.suggestsListenBrainz(message) {
+                    SwitchToListenBrainzButton {
+                        lastfmConnect.reset()
+                        showLastfmWizard = false
+                    }
+                }
+            }
+            .buttonStyle(.link)
         default:
             Text(L10n.t("将打开 Last.fm 授权页，点按「Yes, allow access」后自动返回此处"))
                 .font(.caption).foregroundStyle(.secondary)

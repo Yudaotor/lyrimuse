@@ -86,7 +86,20 @@ struct LastfmSuggestionRowLayout<Actions: View>: View {
     }
 }
 
-/// 授权失效 / 连接失败那一条:要重新连接。
+/// 说明里写着「也可改用 ListenBrainz」的那几处,旁边放这颗:翻到 ListenBrainz 页。
+struct SwitchToListenBrainzButton: View {
+    /// 点了先做的事(关掉连接向导这类),再翻页。
+    var before: () -> Void = {}
+
+    var body: some View {
+        Button(L10n.t("改用 ListenBrainz")) {
+            before()
+            AppActions.shared.requestSettings(.account(.listenBrainz))
+        }
+    }
+}
+
+/// 授权失效 / 连接失败那一条:要重新连接。连接失败的原因是个人 key 被拒时另有「改用 ListenBrainz」。
 struct LastfmReconnectSuggestionRow: View {
     let title: String
     let detail: String
@@ -94,6 +107,7 @@ struct LastfmReconnectSuggestionRow: View {
 
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: title, detail: detail) {
+            if LastfmAuthError.suggestsListenBrainz(detail) { SwitchToListenBrainzButton() }
             // 切到 Last.fm 页并直接打开连接向导(向导是那一页的 sheet,见 AppActions.requestLastfmWizard);
             // 用内置 key 还是自己的 key 由那一页按 lastfmPrefersBuiltin 定。
             Button(button) {
@@ -110,6 +124,7 @@ struct LastfmKeyRejectedSuggestionRow: View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .red, title: L10n.t("Last.fm 拒绝了 API Key"),
                                   detail: L10n.t("你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz")) {
             Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
+            SwitchToListenBrainzButton()
         }
     }
 }

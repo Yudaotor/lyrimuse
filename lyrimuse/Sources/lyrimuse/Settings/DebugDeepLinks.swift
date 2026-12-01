@@ -751,6 +751,9 @@ enum DebugDeepLinks {
         case let .lastfmStatus(keyRejected, key):
             LastfmMirrorStatusWatcher.shared.setDebugOverride(keyRejected: keyRejected, key: key)
             logger.notice("debug lastfm status override=\(keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off", privacy: .public) key=\(key ?? "-", privacy: .public)")
+        case let .listenBrainzLink(preview):
+            ListenBrainzLinkPreviewStore.shared.set(preview)
+            logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
         case let .lastfmBuiltin(rejected):
             LastfmMirrorStatusWatcher.shared.setBuiltinDebugOverride(rejected: rejected)
             logger.notice("debug lastfm builtin override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public)")
@@ -809,6 +812,19 @@ enum DebugDeepLinks {
     // MARK: 状态快照
 
     /// 验证脚本读这一份断言,不靠截图:开着哪些窗口、各自在哪、面板翻在哪一格、当前播放到哪一句、各开关。
+    /// debug/state 的 stateFiles.listenBrainz:令牌被拒(界面报的、状态文件那份、调试覆盖、换 Token 时撤掉的那一次)、
+    /// 连没连(已存的配置里有没有 Token、有没有用户名,不带值)、`debug/listenbrainz-link` 此刻的状态。
+    private static func listenBrainzState() -> [String: Any] {
+        let watcher = ListenBrainzSubmitStatusWatcher.shared
+        let config = ConfigStore.shared
+        func since(_ info: ListenBrainzSubmitStatus.Info?) -> Any { info.map { $0.since as Any } ?? NSNull() }
+        return ["loaded": watcher.loaded, "since": since(watcher.info), "fileSince": since(watcher.fileInfo),
+                "debugOverrideSince": since(watcher.debugOverride),
+                "dismissedSince": watcher.dismissedSince.map { $0 as Any } ?? NSNull(),
+                "configured": config.isListenBrainzConfigured, "readable": config.isListenBrainzReadable,
+                "preview": ListenBrainzLinkPreviewStore.shared.state?.rawValue ?? NSNull()]
+    }
+
     /// debug/state 的 stateFiles.lastfmMirror:状态文件、调试覆盖,以及内置 key 那几项(被拒的是哪把 key、内置 key 的状态、
     /// 写入用哪把、只读请求此刻是不是在用内置的)。
     private static func lastfmMirrorState() -> [String: Any] {
@@ -988,8 +1004,7 @@ enum DebugDeepLinks {
                 "lastfmMirror": lastfmMirrorState(),
                 "engineNetworkDown": LocalPlaybackSource.shared.engineNetworkDown,
                 "engineNotRunning": LocalPlaybackSource.shared.engineNotRunning,
-                "listenBrainz": ["loaded": ListenBrainzSubmitStatusWatcher.shared.loaded,
-                                 "since": ListenBrainzSubmitStatusWatcher.shared.info.map { $0.since as Any } ?? NSNull()],
+                "listenBrainz": listenBrainzState(),
                 "relayPush": String(describing: RelayPushStatusWatcher.shared.verdict),
                 "lastfmStats": LastfmStatsService.shared.debugState,
                 "wordFormatSwitch": String(describing: LyricsWordFormatSwitchMonitor.shared.display),

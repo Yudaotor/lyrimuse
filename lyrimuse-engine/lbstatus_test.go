@@ -75,6 +75,39 @@ func TestLBStatusFileOnAuthRejected(t *testing.T) {
 	}
 }
 
+// 设置里换了令牌(热重读):状态文件说的是上一把被拒,当场删;别的字段变了、令牌没变不删。
+func TestLBStatusClearedWhenTokenChanges(t *testing.T) {
+	path := startLiveConfigForTest(t, `{"listenbrainz_token":"old"}`)
+	status, _ := withLBStatusFiles(t)
+	exists := func() bool {
+		_, err := os.Stat(status)
+		return err == nil
+	}
+	noteLBAuthRejected(401)
+	if !exists() {
+		t.Fatal("令牌被拒要写状态文件")
+	}
+	writeConfigForTest(t, path, `{"listenbrainz_token":"old","bark_url":"https://api.day.app/a"}`)
+	liveConfig()
+	if !exists() {
+		t.Error("令牌没变、别的字段变了,不该删状态文件")
+	}
+	writeConfigForTest(t, path, `{"listenbrainz_token":"new"}`)
+	liveConfig()
+	if exists() {
+		t.Error("令牌换了要删状态文件")
+	}
+	noteLBAuthRejected(403)
+	if !exists() {
+		t.Error("删过之后新令牌再被拒要重新写")
+	}
+	writeConfigForTest(t, path, `{}`)
+	liveConfig()
+	if exists() {
+		t.Error("令牌清空(断开)也要删状态文件")
+	}
+}
+
 // 状态文件的形状跟 App 共用样例一致(Swift 侧 ListenBrainzSubmitStatus 读同一份)。
 func TestLBStatusMatchesSharedSample(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "shared", "testdata", "lb-status", "auth.json"))

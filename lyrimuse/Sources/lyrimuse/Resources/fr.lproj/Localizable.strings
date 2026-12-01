@@ -384,6 +384,7 @@
 "不使用" = "Aucun";
 "不保存" = "Ne pas enregistrer";
 "不再仅限播放和搜索歌词时使用" = "Plus limité à la lecture et à la recherche de paroles";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "Les écoutes ne seront plus envoyées à ListenBrainz. Celles qui n’ont pas encore été envoyées restent sur ce Mac et partent automatiquement à la reconnexion";
 "不再悬停显示播放控制" = "Ne plus afficher les commandes au survol";
 "不分组" = "Sans groupe";
 "不可用" = "Inutilisable";
@@ -998,6 +999,7 @@
 "在 Last.fm 上打开" = "Ouvrir sur Last.fm";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Lien vers le classement complet sur Last.fm ou ListenBrainz";
 "在 Last.fm 网站查看主页" = "Voir mon profil sur Last.fm";
+"在 ListenBrainz 上查看" = "Voir sur ListenBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Dans Telegram, envoyez /newbot à @BotFather pour créer un bot et collez le jeton obtenu dans « Jeton du bot ». Envoyez ensuite un message au bot et ouvrez https://api.telegram.org/bot<votre jeton>/getUpdates dans un navigateur. L’id sous chat est votre Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Créez une app sur api.slack.com/apps (From scratch) et choisissez votre espace de travail. Activez Incoming Webhooks, cliquez sur « Add New Webhook », choisissez le canal de destination, puis copiez l’URL du webhook";
 "在 iCloud 中发现 Lyrimuse 备份" = "Sauvegarde Lyrimuse trouvée dans iCloud";
@@ -1751,6 +1753,7 @@
 "收起与隐藏" = "Réduire et masquer";
 "收起面板后生效" = "Prend effet à la fermeture du panneau";
 "改回跟随「全部播放器」" = "Suivre à nouveau « Tous les lecteurs »";
+"改用 ListenBrainz" = "Passer à ListenBrainz";
 "改过歌词或调过时间轴偏移的歌曲" = "Morceaux dont vous avez modifié les paroles ou ajusté le décalage";
 "放大字号" = "Agrandir la police";
 "放大悬浮歌词字号" = "Agrandir les paroles flottantes";
@@ -1791,6 +1794,7 @@
 "断句" = "Sauts de ligne";
 "断开" = "Déconnecter";
 "断开 Last.fm？" = "Déconnecter Last.fm ?";
+"断开 ListenBrainz？" = "Déconnecter ListenBrainz ?";
 "断开…" = "Déconnecter…";
 "斯里兰卡国家体系，如 ලංකා → laṅkā" = "Système national du Sri Lanka, ex. ලංකා → laṅkā";
 "新" = "Nouv.";
@@ -2668,6 +2672,7 @@
 "管理…" = "Gérer…";
 "类型" = "Genre";
 "粗细" = "Graisse";
+"粘贴" = "Coller";
 "粘贴 API Key" = "Coller l’API Key";
 "粘贴 Shared Secret" = "Coller le Shared Secret";
 "粘贴地址…" = "Coller une URL…";

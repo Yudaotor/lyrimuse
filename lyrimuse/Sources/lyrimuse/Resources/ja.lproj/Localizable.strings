@@ -354,6 +354,7 @@
 "不使用" = "使用しない";
 "不保存" = "保存しない";
 "不再仅限播放和搜索歌词时使用" = "再生中と歌詞の検索時以外にも使用";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "ListenBrainzへの再生の送信を停止します。未送信の再生はこのMacに残り、再接続すると自動で送信されます";
 "不再悬停显示播放控制" = "ポインタを置いたときに再生コントロールを表示しない";
 "不分组" = "グループ化しない";
 "不可用" = "使用不可";
@@ -940,6 +941,7 @@
 "在 Last.fm 上打开" = "Last.fmで開く";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Last.fmまたはListenBrainzでチャート全体を見るためのURL";
 "在 Last.fm 网站查看主页" = "Last.fmでプロフィールを表示";
+"在 ListenBrainz 上查看" = "ListenBrainzで表示";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Telegramで@BotFatherに/newbotを送信してボットを作成し、受け取ったトークンを「ボットトークン」に入力します。次にボットに任意のメッセージを送信し、ブラウザでhttps://api.telegram.org/bot<あなたのトークン>/getUpdatesを開くと、chatの下のidがChat IDです";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "api.slack.com/appsでアプリを新規作成（From scratch）してワークスペースを選択し、Incoming Webhooksをオンにします。「Add New Webhook」をクリックして送信先のチャンネルを選び、許可したらWebhook URLをコピーします";
 "在 iCloud 中发现 Lyrimuse 备份" = "iCloudにLyrimuseのバックアップが見つかりました";
@@ -1667,6 +1669,7 @@
 "收起与隐藏" = "折りたたみと非表示";
 "收起面板后生效" = "このパネルを閉じると反映されます";
 "改回跟随「全部播放器」" = "「すべてのプレーヤー」に従うように戻す";
+"改用 ListenBrainz" = "ListenBrainzに切り替える";
 "改过歌词或调过时间轴偏移的歌曲" = "歌詞を編集した曲、またはタイミングのオフセットを調整した曲";
 "放大字号" = "フォントサイズを大きく";
 "放大悬浮歌词字号" = "フローティング歌詞の文字を大きく";
@@ -1707,6 +1710,7 @@
 "断句" = "改行";
 "断开" = "接続解除";
 "断开 Last.fm？" = "Last.fmとの接続を解除しますか？";
+"断开 ListenBrainz？" = "ListenBrainzとの接続を解除しますか？";
 "断开…" = "接続解除…";
 "斯里兰卡国家体系，如 ලංකා → laṅkā" = "スリランカの国家方式。例：ලංකා → laṅkā";
 "新" = "NEW";
@@ -2571,6 +2575,7 @@
 "管理…" = "管理…";
 "类型" = "ジャンル";
 "粗细" = "太さ";
+"粘贴" = "ペースト";
 "粘贴 API Key" = "API Keyを貼り付け";
 "粘贴 Shared Secret" = "Shared Secretを貼り付け";
 "粘贴地址…" = "URLをペースト…";

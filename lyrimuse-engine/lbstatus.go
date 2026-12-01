@@ -13,7 +13,8 @@ import (
 
 // ListenBrainz 令牌被拒:引擎 → App 的状态文件(lyrimuse-lb-status.json),设置页「ListenBrainz」据此报红、App 弹一次
 // 系统通知。原来 401 / 403 只记一行日志、停 10 分钟再试,令牌失效多久用户都不知道,待重发队列攒满就开始丢。
-// 形制同 lyrimuse-relay-status.json:只在令牌被拒时存在,提交成功一次就删,引擎启动时也删(旧结论说的是上一个进程)。
+// 形制同 lyrimuse-relay-status.json:只在令牌被拒时存在,提交成功一次就删,热重读到令牌换了也删(applyConfigChange),
+// 引擎启动时也删(旧结论说的是上一个进程)。
 // App 侧读取在 Core ListenBrainzSubmitStatus,形状两边一起改,样例在 shared/testdata/lb-status/。
 
 // lbStatusSchema:状态文件的版本。App 只认这个版本(ListenBrainzSubmitStatus.currentSchema),别的版本当作没有。

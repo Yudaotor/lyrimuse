@@ -929,6 +929,14 @@ func runDeepLinkTests() {
                      .debug(.lastfmStatus(keyRejected: nil))], "debug: Last.fm 当作 key 被拒 / 授权失效 / 交还")
         expectEqual(link("lyrimuse://debug/lastfm-status?state=pro") == nil
                     && link("lyrimuse://debug/lastfm-status") == nil, true, "debug: Last.fm 状态认不出的、没带都不认")
+        expectEqual([link("lyrimuse://debug/listenbrainz-link?state=disconnected"), link("lyrimuse://debug/listenbrainz-link?state=Invalid"),
+                     link("lyrimuse://debug/listenbrainz-link?state=rejected"), link("lyrimuse://debug/listenbrainz-link?state=validated"),
+                     link("lyrimuse://debug/listenbrainz-link?state=off")],
+                    [.debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.rejected)),
+                     .debug(.listenBrainzLink(.validated)), .debug(.listenBrainzLink(nil))],
+                    "debug: ListenBrainz 页当作没连接 / Token 无效 / 被拒 / 校验通过 / 交还")
+        expectEqual(link("lyrimuse://debug/listenbrainz-link?state=connected") == nil
+                    && link("lyrimuse://debug/listenbrainz-link") == nil, true, "debug: ListenBrainz 页状态认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-status?state=key-rejected&key=Builtin"),
                      link("lyrimuse://debug/lastfm-builtin?state=rejected"), link("lyrimuse://debug/lastfm-builtin?state=auto")],
                     [.debug(.lastfmStatus(keyRejected: true, key: "builtin")), .debug(.lastfmBuiltin(rejected: true)),
@@ -1528,6 +1536,9 @@ func runDeepLinkTests() {
             .debug(.engineBackgroundItem(disabled: nil)),
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),
             .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
+            .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
+            .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
+            .debug(.listenBrainzLink(.validated)),
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),
             .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),

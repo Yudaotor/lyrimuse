@@ -301,6 +301,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off` = 交还给它)。只改 App 内存里发布的那一份:不写状态文件、不熔断引擎、不弹系统通知。true = key 被拒,
         /// false = 授权失效,nil = off。`key=own|builtin` 说被拒的是哪把 key(没带 = 旧状态文件的样子,按用户自己的)。
         case lastfmStatus(keyRejected: Bool?, key: String? = nil)
+        /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过(`debug/listenbrainz-link?state=
+        /// disconnected|checking|invalid|unreachable|rejected|validated`,`off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
+        /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
+        /// 除 `rejected` 外要 ListenBrainz 页开着(`settings/account/listenbrainz?invisible=1`)。见 `ListenBrainzLinkPreview`。
+        case listenBrainzLink(ListenBrainzLinkPreview?)
         /// 界面当作内置 Last.fm key 用来登录被拒 / 能用,不看登录时记的结论(`debug/lastfm-builtin?state=rejected|ok|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 被拒,false = 能用,nil = auto。
         case lastfmBuiltin(rejected: Bool?)
@@ -1373,6 +1378,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "off": self = .debug(.lastfmStatus(keyRejected: nil))
             default: return nil
             }
+        case ("debug", "/listenbrainz-link"):
+            guard let state = value("state")?.lowercased() else { return nil }
+            if state == "off" {
+                self = .debug(.listenBrainzLink(nil))
+            } else if let preview = ListenBrainzLinkPreview(rawValue: state) {
+                self = .debug(.listenBrainzLink(preview))
+            } else {
+                return nil
+            }
         case ("debug", "/lastfm-builtin"):
             switch value("state")?.lowercased() {
             case "rejected": self = .debug(.lastfmBuiltin(rejected: true))
@@ -2073,6 +2087,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/lastfm-status"
                 components.queryItems = [URLQueryItem(name: "state", value: keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off")]
                 if keyRejected == true, let key { components.queryItems?.append(URLQueryItem(name: "key", value: key)) }
+            case let .listenBrainzLink(preview):
+                components.path = "/listenbrainz-link"
+                components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]
             case let .lastfmBuiltin(rejected):
                 components.path = "/lastfm-builtin"
                 components.queryItems = [URLQueryItem(name: "state", value: rejected.map { $0 ? "rejected" : "ok" } ?? "auto")]

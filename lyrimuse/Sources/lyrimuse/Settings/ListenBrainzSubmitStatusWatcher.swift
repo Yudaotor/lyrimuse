@@ -6,11 +6,15 @@ import LyrimuseCore
 ///
 /// 读文件在后台,回到主线程才发布(14 章决策 194)。第一次读完之前 `info` 是 nil、`loaded` 是 false;
 /// 要区分「没读到」和「读过、没被拒」的(系统通知)看 `loaded`。
+///
+/// 两份结论:`fileInfo` 是状态文件本身(扣掉已撤的那一次),系统通知只看它;`info` 给界面,`debug/listenbrainz-link?state=rejected`
+/// 的覆盖只盖这一份,不弹通知。
 @MainActor
 final class ListenBrainzSubmitStatusWatcher: ObservableObject {
     static let shared = ListenBrainzSubmitStatusWatcher()
 
     @Published private(set) var info: ListenBrainzSubmitStatus.Info?
+    @Published private(set) var fileInfo: ListenBrainzSubmitStatus.Info?
     /// 第一次后台读已经落下。
     @Published private(set) var loaded = false
 
@@ -18,6 +22,10 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
                                        parse: ListenBrainzSubmitStatus.parse)
     private let reads = SingleFlightBackgroundRead<ListenBrainzSubmitStatus.Info?>()
     private var timer: Timer?
+    private var rawFileInfo: ListenBrainzSubmitStatus.Info?
+    private(set) var debugOverride: ListenBrainzSubmitStatus.Info?
+    /// 换了 Token 时撤掉的那一次被拒(`since`)。只在内存里:引擎热重读到新 Token 就删文件,启动时也删。
+    private(set) var dismissedSince: Int64?
 
     private init() {
         refresh()
@@ -34,8 +42,29 @@ final class ListenBrainzSubmitStatusWatcher: ObservableObject {
         let file = self.file
         reads.start(read: { file.read() }) { [weak self] next in
             guard let self else { return }
-            if next != self.info { self.info = next }
+            self.rawFileInfo = next
+            self.publish()
             if !self.loaded { self.loaded = true }
         }
+    }
+
+    /// 换上了一把校验通过的新 Token(或断开):眼下报的那一次被拒当场撤掉,不等引擎删文件。通知跟着 `fileInfo` 撤。
+    func dismissRejection() {
+        guard let since = info?.since else { return }
+        dismissedSince = since
+        publish()
+    }
+
+    /// `debug/listenbrainz-link?state=rejected` 造一次被拒,nil 撤掉、交还状态文件。不写文件、不弹通知。
+    func setDebugOverride(_ info: ListenBrainzSubmitStatus.Info?) {
+        debugOverride = info
+        publish()
+    }
+
+    private func publish() {
+        let fromFile = ListenBrainzSubmitStatus.shown(rawFileInfo, dismissedSince: dismissedSince)
+        let shown = ListenBrainzSubmitStatus.shown(debugOverride, dismissedSince: dismissedSince) ?? fromFile
+        if fromFile != fileInfo { fileInfo = fromFile }
+        if shown != info { info = shown }
     }
 }

@@ -35,6 +35,11 @@ enum LastfmAuthError: Error, LocalizedError {
         }
     }
 
+    /// 这句失败原因说了「也可改用 ListenBrainz」(个人 key 被拒),旁边要放「改用 ListenBrainz」。
+    static func suggestsListenBrainz(_ message: String) -> Bool {
+        message == LastfmAuthError.keyRejected.errorDescription
+    }
+
     /// 向导里显示的失败原因。key 被拒时按这次用的是哪把说:内置 key 是还没开通 Pro、开通后自动恢复,个人 key 是要订阅 Pro。
     static func message(for error: Error, builtin: Bool) -> String {
         if builtin, case .keyRejected? = error as? LastfmAuthError {

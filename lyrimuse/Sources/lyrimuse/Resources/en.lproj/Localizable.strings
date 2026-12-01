@@ -384,6 +384,7 @@
 "不使用" = "Off";
 "不保存" = "Don’t Save";
 "不再仅限播放和搜索歌词时使用" = "No longer limited to playback and lyrics searches";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "Listens will no longer be submitted to ListenBrainz. Any not yet submitted stay on this Mac and are sent automatically when you reconnect";
 "不再悬停显示播放控制" = "Stop Showing Playback Controls on Hover";
 "不分组" = "No Grouping";
 "不可用" = "Unusable";
@@ -998,6 +999,7 @@
 "在 Last.fm 上打开" = "Open on Last.fm";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Link to the full chart on Last.fm or ListenBrainz";
 "在 Last.fm 网站查看主页" = "View My Profile on Last.fm";
+"在 ListenBrainz 上查看" = "View on ListenBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "In Telegram, message @BotFather with /newbot to create a bot and paste the token it gives you into “Bot Token”. Then send your bot a message and open https://api.telegram.org/bot<your token>/getUpdates in a browser. The id under chat is your Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Create an app at api.slack.com/apps (From scratch) and pick your workspace. Turn on Incoming Webhooks, click “Add New Webhook”, choose the channel to post to, then copy the Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Found a Lyrimuse backup in iCloud";
@@ -1751,6 +1753,7 @@
 "收起与隐藏" = "Collapse & Hide";
 "收起面板后生效" = "Takes effect after this panel closes";
 "改回跟随「全部播放器」" = "Follow “All Players” Again";
+"改用 ListenBrainz" = "Switch to ListenBrainz";
 "改过歌词或调过时间轴偏移的歌曲" = "Songs whose lyrics you edited or whose timing offset you adjusted";
 "放大字号" = "Increase Font Size";
 "放大悬浮歌词字号" = "Increase Floating Lyrics Font Size";
@@ -1791,6 +1794,7 @@
 "断句" = "Line Breaks";
 "断开" = "Disconnect";
 "断开 Last.fm？" = "Disconnect Last.fm?";
+"断开 ListenBrainz？" = "Disconnect ListenBrainz?";
 "断开…" = "Disconnect…";
 "斯里兰卡国家体系，如 ලංකා → laṅkā" = "Sri Lanka’s national system, e.g. ලංකා → laṅkā";
 "新" = "New";
@@ -2668,6 +2672,7 @@
 "管理…" = "Manage…";
 "类型" = "Genre";
 "粗细" = "Weight";
+"粘贴" = "Paste";
 "粘贴 API Key" = "Paste API Key";
 "粘贴 Shared Secret" = "Paste Shared Secret";
 "粘贴地址…" = "Paste URL…";

@@ -11,15 +11,8 @@ import LyrimuseCore
 // 不用等到下一次真正提交播放记录时才知道。
 @MainActor
 final class ListenBrainzTokenCheck: ObservableObject {
-    enum State: Equatable {
-        case empty
-        case checking
-        case valid(user: String)
-        case invalid
-        /// 网络层面就没问过去(断网/超时)。跟"Token 无效"必须分开:前者不代表 Token 有问题,
-        /// 显示成无效会让人白白去重新生成一个。
-        case unreachable
-    }
+    /// `unreachable` 跟「无效」必须分开:连不上不代表 Token 有问题,显示成无效会让人白白去重新生成一个。
+    typealias State = ListenBrainzTokenState
 
     @Published private(set) var state: State = .empty
 
@@ -94,6 +87,14 @@ final class ListenBrainzTokenCheck: ObservableObject {
         }
     }
 
+    /// 这个 Token 刚由另一个实例校验通过、要写进配置:当它已经查过,配置一变跟着调 `tokenChanged` 时不再转圈、不再发请求。
+    func adopt(token: String, user: String) {
+        task?.cancel()
+        hasSeenToken = true
+        lastChecked = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        state = .valid(user: user)
+    }
+
     private static func validate(token: String) async -> State {
         guard let url = URL(string: "https://api.listenbrainz.org/1/validate-token") else {
             return .unreachable
@@ -127,5 +128,31 @@ final class ListenBrainzTokenCheck: ObservableObject {
                                    statusCode: nil, durationMs: Date().timeIntervalSince(start) * 1000, error: error)
             return .unreachable
         }
+    }
+}
+
+/// `debug/listenbrainz-link?state=…` 要 ListenBrainz 页当作的状态;nil = 照真的画。只在内存里,App 重启即撤。
+@MainActor
+final class ListenBrainzLinkPreviewStore: ObservableObject {
+    static let shared = ListenBrainzLinkPreviewStore()
+
+    @Published private(set) var state: ListenBrainzLinkPreview?
+    /// 每来一次链接加一,同一个状态再发一次页面也重放。
+    @Published private(set) var revision = 0
+
+    /// `rejected` 造一次被拒(盖观察器的 `info`),nil 连它一起撤;别的状态不动它,`validated` 撤的就是先前造的那一次。
+    func set(_ state: ListenBrainzLinkPreview?) {
+        let watcher = ListenBrainzSubmitStatusWatcher.shared
+        switch state {
+        case .rejected:
+            watcher.setDebugOverride(ListenBrainzSubmitStatus.Info(schema: ListenBrainzSubmitStatus.currentSchema, kind: "auth",
+                                                                   status: 401, since: Int64(Date().timeIntervalSince1970)))
+        case nil:
+            watcher.setDebugOverride(nil)
+        default:
+            break
+        }
+        self.state = state
+        revision += 1
     }
 }

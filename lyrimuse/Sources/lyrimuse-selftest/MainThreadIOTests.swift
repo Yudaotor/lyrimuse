@@ -228,7 +228,7 @@ func runMainThreadIOTests() {
                     && sourceHas(lb, "MTimeCachedFile(url: LyrimusePaths.configFile(ListenBrainzSubmitStatus.fileName)")
                     && sourceHas(sourceBody("func refresh()", in: lb), "reads.start(read: { file.read() })"), true,
                     "ListenBrainz 状态(契约): 只在观察器的后台读里读文件")
-        expectEqual(sourceHas(app("Settings/ListenBrainzAuthNotifier.swift"), "watcher.$info.combineLatest(watcher.$loaded) .filter { $0.1 }"), true,
+        expectEqual(sourceHas(app("Settings/ListenBrainzAuthNotifier.swift"), "watcher.$fileInfo.combineLatest(watcher.$loaded) .filter { $0.1 }"), true,
                     "ListenBrainz 状态(契约): 通知等第一次读落下再看,读到之前的 nil 不撤通知")
         expectEqual(appCodeOccurrences(of: "RelayPushStatus.parse") == ["lyrimuse/Settings/RelayPushStatusWatcher.swift"]
                     && sourceHas(sourceBody("func refresh()", in: relay), "reads.start(read: { file.read() })"), true,

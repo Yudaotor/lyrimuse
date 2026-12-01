@@ -138,6 +138,10 @@ func applyConfigChange(prev, next *config) {
 	if prev == nil || prev.StateRelayURL != next.StateRelayURL || prev.StateRelayToken != next.StateRelayToken {
 		switchStateRelay(next.StateRelayURL, next.StateRelayToken)
 	}
+	// ListenBrainz 令牌换了(含清空):状态文件说的是上一把被拒,删掉,App 的红标和通知跟着撤。见 12 章决策 113。
+	if prev != nil && prev.Token != next.Token {
+		clearLBStatus()
+	}
 	log.Printf("config: reloaded without a restart changed=%s", strings.Join(changedConfigKeys(prev, next), ","))
 }
 

@@ -384,6 +384,7 @@
 "不使用" = "Aus";
 "不保存" = "Nicht sichern";
 "不再仅限播放和搜索歌词时使用" = "Nicht mehr auf Wiedergabe und Liedtextsuche beschränkt";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "Es werden keine Wiedergaben mehr an ListenBrainz übermittelt. Noch nicht übermittelte bleiben auf diesem Mac und werden nach dem erneuten Verbinden automatisch nachgereicht";
 "不再悬停显示播放控制" = "Wiedergabesteuerung nicht mehr beim Überfahren zeigen";
 "不分组" = "Keine Gruppierung";
 "不可用" = "Ungeeignet";
@@ -998,6 +999,7 @@
 "在 Last.fm 上打开" = "Auf Last.fm öffnen";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Link zur vollständigen Rangliste auf Last.fm oder ListenBrainz";
 "在 Last.fm 网站查看主页" = "Mein Profil auf Last.fm";
+"在 ListenBrainz 上查看" = "Auf ListenBrainz ansehen";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Sende in Telegram /newbot an @BotFather, um einen Bot zu erstellen, und füge das erhaltene Token in „Bot-Token“ ein. Sende dem Bot dann eine Nachricht und öffne https://api.telegram.org/bot<dein Token>/getUpdates im Browser. Die id unter chat ist deine Chat-ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Erstelle unter api.slack.com/apps eine App (From scratch) und wähle deinen Workspace. Aktiviere Incoming Webhooks, klicke auf „Add New Webhook“, wähle den Zielkanal und kopiere dann die Webhook-URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Lyrimuse-Backup in iCloud gefunden";
@@ -1751,6 +1753,7 @@
 "收起与隐藏" = "Einklappen und Ausblenden";
 "收起面板后生效" = "Gilt, sobald das Panel geschlossen ist";
 "改回跟随「全部播放器」" = "Wieder „Alle Player“ folgen";
+"改用 ListenBrainz" = "Zu ListenBrainz wechseln";
 "改过歌词或调过时间轴偏移的歌曲" = "Titel, deren Liedtext du bearbeitet oder deren Versatz du angepasst hast";
 "放大字号" = "Schrift vergrößern";
 "放大悬浮歌词字号" = "Schwebenden Text vergrößern";
@@ -1791,6 +1794,7 @@
 "断句" = "Zeilenumbrüche";
 "断开" = "Trennen";
 "断开 Last.fm？" = "Last.fm trennen?";
+"断开 ListenBrainz？" = "ListenBrainz trennen?";
 "断开…" = "Trennen …";
 "斯里兰卡国家体系，如 ලංකා → laṅkā" = "Nationales System Sri Lankas, z. B. ලංකා → laṅkā";
 "新" = "Neu";
@@ -2668,6 +2672,7 @@
 "管理…" = "Verwalten …";
 "类型" = "Genre";
 "粗细" = "Stärke";
+"粘贴" = "Einsetzen";
 "粘贴 API Key" = "API Key einfügen";
 "粘贴 Shared Secret" = "Shared Secret einfügen";
 "粘贴地址…" = "URL einsetzen…";

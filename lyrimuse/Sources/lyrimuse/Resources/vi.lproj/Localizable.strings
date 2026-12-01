@@ -354,6 +354,7 @@
 "不使用" = "Tắt";
 "不保存" = "Không lưu";
 "不再仅限播放和搜索歌词时使用" = "Không còn chỉ dùng khi phát và khi tìm lời bài hát";
+"不再向 ListenBrainz 提交收听；未提交的收听留在本机，重新连接后自动补交" = "Sẽ không gửi lượt phát lên ListenBrainz nữa. Các lượt phát chưa gửi được giữ lại trên máy Mac này và tự động gửi bù khi kết nối lại";
 "不再悬停显示播放控制" = "Không hiện điều khiển phát khi di chuột";
 "不分组" = "Không nhóm";
 "不可用" = "Không dùng được";
@@ -940,6 +941,7 @@
 "在 Last.fm 上打开" = "Mở trên Last.fm";
 "在 Last.fm 或 ListenBrainz 上看完整榜单的地址" = "Liên kết xem bảng xếp hạng đầy đủ trên Last.fm hoặc ListenBrainz";
 "在 Last.fm 网站查看主页" = "Xem hồ sơ trên Last.fm";
+"在 ListenBrainz 上查看" = "Xem trên ListenBrainz";
 "在 Telegram 中向 @BotFather 发送 /newbot 创建机器人，并将获得的 Token 填入「机器人 Token」。然后向机器人发送任意消息，在浏览器中打开 https://api.telegram.org/bot你的Token/getUpdates，chat 下的 id 即为 Chat ID" = "Trong Telegram, gửi /newbot cho @BotFather để tạo bot rồi dán token nhận được vào “Token bot”. Sau đó gửi một tin nhắn bất kỳ cho bot và mở https://api.telegram.org/bot<token của bạn>/getUpdates trong trình duyệt; id bên dưới chat chính là Chat ID";
 "在 api.slack.com/apps 新建应用（From scratch）并选择工作区，开启 Incoming Webhooks，点按「Add New Webhook」并选择目标频道，授权后拷贝 Webhook URL" = "Tạo ứng dụng tại api.slack.com/apps (From scratch) và chọn workspace, bật Incoming Webhooks, bấm vào “Add New Webhook” và chọn kênh đích, sau khi cấp quyền thì sao chép Webhook URL";
 "在 iCloud 中发现 Lyrimuse 备份" = "Tìm thấy bản sao lưu Lyrimuse trong iCloud";
@@ -1667,6 +1669,7 @@
 "收起与隐藏" = "Thu gọn & ẩn";
 "收起面板后生效" = "Có hiệu lực sau khi đóng bảng này";
 "改回跟随「全部播放器」" = "Quay lại theo “Tất cả trình phát”";
+"改用 ListenBrainz" = "Chuyển sang ListenBrainz";
 "改过歌词或调过时间轴偏移的歌曲" = "Bài hát bạn đã sửa lời hoặc chỉnh độ lệch thời gian";
 "放大字号" = "Tăng cỡ chữ";
 "放大悬浮歌词字号" = "Tăng cỡ Lời nổi";
@@ -1707,6 +1710,7 @@
 "断句" = "Ngắt câu";
 "断开" = "Ngắt kết nối";
 "断开 Last.fm？" = "Ngắt kết nối Last.fm?";
+"断开 ListenBrainz？" = "Ngắt kết nối ListenBrainz?";
 "断开…" = "Ngắt kết nối…";
 "斯里兰卡国家体系，如 ලංකා → laṅkā" = "Hệ thống quốc gia Sri Lanka, ví dụ ලංකා → laṅkā";
 "新" = "Mới";
@@ -2571,6 +2575,7 @@
 "管理…" = "Quản lý…";
 "类型" = "Thể loại";
 "粗细" = "Độ đậm";
+"粘贴" = "Dán";
 "粘贴 API Key" = "Dán API Key";
 "粘贴 Shared Secret" = "Dán Shared Secret";
 "粘贴地址…" = "Dán URL…";

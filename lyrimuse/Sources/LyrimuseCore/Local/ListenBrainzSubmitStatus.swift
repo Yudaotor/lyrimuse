@@ -29,4 +29,11 @@ public enum ListenBrainzSubmitStatus {
               info.schema == currentSchema, info.kind == "auth" else { return nil }
         return info
     }
+
+    /// 界面和通知该不该报这一次被拒:换了 Token 时 App 记下当时那一次的 `since`(`dismissedSince`),引擎删文件之前读到的
+    /// 还是同一次,不再报;引擎之后再被拒会写新的 `since`,照报。
+    public static func shown(_ info: Info?, dismissedSince: Int64?) -> Info? {
+        guard let info, info.since != dismissedSince else { return nil }
+        return info
+    }
 }

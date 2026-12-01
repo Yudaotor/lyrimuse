@@ -7,7 +7,7 @@ import UserNotifications
 /// ListenBrainz 令牌被拒(引擎停发、收听进待重发队列)时的系统通知,做法同 `LastfmMirrorNotifier`。
 ///
 /// 红标只在设置里,不打开就不知道从哪天起没在提交了;待重发队列攒满之后最老的会被挪进留档、不再自动重发。
-/// 同一次被拒(按状态文件里的 `since`)只弹一次,重启也不重弹;恢复后撤掉通知中心里那条。
+/// 同一次被拒(按状态文件里的 `since`)只弹一次,重启也不重弹;恢复后、换了 Token 后撤掉通知中心里那条。
 @MainActor
 final class ListenBrainzAuthNotifier {
     static let shared = ListenBrainzAuthNotifier()
@@ -24,7 +24,8 @@ final class ListenBrainzAuthNotifier {
         guard cancellable == nil else { return }
         // 等第一次后台读落下再看:读到之前的 nil 不是「恢复了」,当真会撤掉通知中心里那条。
         let watcher = ListenBrainzSubmitStatusWatcher.shared
-        cancellable = watcher.$info.combineLatest(watcher.$loaded)
+        // 看状态文件那一份(扣掉换 Token 时撤的那一次):调试覆盖不弹通知,换了 Token 当场撤掉通知中心里那条。
+        cancellable = watcher.$fileInfo.combineLatest(watcher.$loaded)
             .filter { $0.1 }
             .map(\.0)
             .removeDuplicates()
