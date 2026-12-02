@@ -1,6 +1,6 @@
 import Foundation
 
-/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、连点 App 图标怎么算(14 章决策 291、294、295)。
+/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、侧栏换什么图标、连点 App 图标怎么算(14 章决策 291、294、295)。
 ///
 /// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。五段日期互不重叠,同一刻最多一个节日。
 public enum SeasonalEasterEgg {
@@ -110,6 +110,35 @@ public enum SeasonalEasterEgg {
     /// 设置窗口背景的飘落层播不播:节日里、系统没开「减弱动态效果」、窗口看得见。减弱动态效果时整层不画,不留静止的粒子。
     public static func backdropAnimating(active: Bool, reduceMotion: Bool, windowVisible: Bool) -> Bool {
         active && !reduceMotion && windowVisible
+    }
+
+    /// 设置侧栏「关于」那一行的节日图标。
+    public enum SidebarAboutGlyph: Equatable, Sendable {
+        /// SF Symbol 的名字。
+        case symbol(String)
+        /// 现画的灯笼剪影(SF Symbols 里没有灯笼)。
+        case lantern
+        /// 现画的蝙蝠剪影(SF Symbols 里没有蝙蝠)。
+        case bat
+    }
+
+    /// 侧栏「关于」那一行在节日里换成什么图标,不在节日里是 nil(用原来的 `info`)。只换侧栏这一处,
+    /// 设置搜索和功能清单里的「关于」不跟着换(见 14 章决策 296)。
+    public static func sidebarAboutGlyph(for festival: Festival?) -> SidebarAboutGlyph? {
+        switch festival {
+        case .christmas?: return .symbol("snowflake")
+        case .newYear?: return .symbol("sparkles")
+        case .springFestival?: return .lantern
+        case .valentine?: return .symbol("heart.fill")
+        case .halloween?: return .bat
+        case nil: return nil
+        }
+    }
+
+    /// 侧栏底部的节日装饰放得下才画:最后一行的下沿到装饰的上沿至少隔 `gap`。两个位置取同一个坐标系(往下为正);
+    /// 最后一行还没量到时传 `.infinity`,不画。侧栏矮到放不下时让位,不压导航项。
+    public static func sidebarDecorationFits(lastRowBottom: Double, decorationTop: Double, gap: Double) -> Bool {
+        lastRowBottom + gap <= decorationTop
     }
 
     /// 连点图标凑够之后给什么反馈。

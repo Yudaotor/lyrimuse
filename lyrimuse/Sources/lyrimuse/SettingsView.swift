@@ -164,25 +164,38 @@ private struct IconBadge: View {
     var body: some View {
         // 按字号排,SF Symbol 自己按光学大小对齐、线重统一。别改回 resizable + scaledToFit 按外接框塞进同一个
         // 内框:三角形会被撑满整格,细长的「i」被拉得又高又细,宽符号被压扁,同一排大小、粗细各不相同。
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         Image(systemName: systemName)
             .font(.system(size: size * Self.glyphRatio * (Self.opticalScale[systemName] ?? 1), weight: .medium))
             // 侧栏 List 会给行首图标放大一档 imageScale,按字号排的符号会被它再放大、顶满方块,钉回 medium。
             .imageScale(.medium)
-            .foregroundStyle(LinearGradient(colors: [.white, Color(white: 0.90)], startPoint: .top, endPoint: .bottom))
+            .foregroundStyle(IconBadgeTile.glyphFill)
             .shadow(color: .black.opacity(0.22), radius: size * 0.02, y: size * 0.02)
             .offset(x: size * (Self.opticalOffset[systemName]?.width ?? 0),
                     y: size * (Self.opticalOffset[systemName]?.height ?? 0))
             .frame(width: size, height: size)
-            .background {
-                shape.fill(LinearGradient(colors: [top ?? SettingsIconTint.lightened(tint), tint],
-                                          startPoint: .top, endPoint: .bottom))
-                    .overlay(shape.fill(LinearGradient(
-                        colors: [.white.opacity(0.06), .clear, .black.opacity(0.04)],
-                        startPoint: .top, endPoint: .bottom)))
-                    // 半透明白描边 = 系统图标那圈细高光。
-                    .overlay(shape.strokeBorder(.white.opacity(0.10), lineWidth: max(0.5, size / 40)))
-            }
+            .background { IconBadgeTile(tint: tint, top: top, size: size, cornerRadius: cornerRadius) }
+    }
+}
+
+/// 徽标的圆角色块底和白色符号的渐变。`IconBadge` 和侧栏「关于」的节日图标(`FestivalAboutBadge`,现画的符号)共用。
+struct IconBadgeTile: View {
+    /// 白色符号的填充:白到浅灰。
+    static let glyphFill = LinearGradient(colors: [.white, Color(white: 0.90)], startPoint: .top, endPoint: .bottom)
+
+    let tint: Color
+    let top: Color?
+    let size: CGFloat
+    let cornerRadius: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        shape.fill(LinearGradient(colors: [top ?? SettingsIconTint.lightened(tint), tint],
+                                  startPoint: .top, endPoint: .bottom))
+            .overlay(shape.fill(LinearGradient(
+                colors: [.white.opacity(0.06), .clear, .black.opacity(0.04)],
+                startPoint: .top, endPoint: .bottom)))
+            // 半透明白描边 = 系统图标那圈细高光。
+            .overlay(shape.strokeBorder(.white.opacity(0.10), lineWidth: max(0.5, size / 40)))
     }
 }
 
@@ -568,6 +581,10 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // 最后一行的下沿:侧栏底部的节日装饰拿它判放不放得下(FestivalSidebarFooter)。只写进那份布局对象,根视图不重算。
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
+                seasonal.sidebarLayout.update(lastRowBottom: $0)
+            }
             .tag(SettingsSidebarItem.labs)
         }
     }
@@ -605,6 +622,12 @@ struct SettingsView: View {
                 }
             }
             .listStyle(.sidebar)
+            // 节日里侧栏底部一小幅装饰:盖在列表上、贴底,不随列表滚,不吃点击;放不下(侧栏太矮)或在搜索时不画。
+            .overlay(alignment: .bottom) {
+                if !isSearchingSettings, let festival = seasonal.festival {
+                    FestivalSidebarFooter(festival: festival, layout: seasonal.sidebarLayout)
+                }
+            }
             // 搜索框钉在侧栏顶部、不随列表滚。
             .safeAreaInset(edge: .top, spacing: 0) {
                 SettingsSearchField(text: $settingsSearchText, focused: $settingsSearchFocused,
@@ -787,7 +810,12 @@ struct SettingsView: View {
                 }
             }
         } icon: {
-            iconBadge(tab.icon, tint: tab.tint, top: tab.tintTop)
+            // 节日里只换侧栏这一处「关于」的图标;`SettingsTab.icon` 不动,设置搜索和功能清单里的「关于」照旧。
+            if tab == .about, let festival = seasonal.festival {
+                FestivalAboutBadge(festival: festival)
+            } else {
+                iconBadge(tab.icon, tint: tab.tint, top: tab.tintTop)
+            }
         }
         .tag(SettingsSidebarItem.tab(tab))
     }

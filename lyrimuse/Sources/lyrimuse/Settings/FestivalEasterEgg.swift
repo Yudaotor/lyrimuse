@@ -23,6 +23,8 @@ final class SeasonalEasterEggState: ObservableObject {
     @Published var override: SeasonalEasterEgg.Forced?
     /// `debug/seasonal?burst=1`:关于页收到后照连点凑够那样来一阵。
     let burstRequests = PassthroughSubject<Void, Never>()
+    /// 侧栏底部装饰放不放得下(`FestivalSidebarFooter`)。放在这里不放进根视图的状态:位置一变只重画装饰。
+    let sidebarLayout = FestivalSidebarLayout()
 
     /// 这一刻是哪个节日。设置窗口根视图每次重算时读一次:节日边界在窗口开着时跨过去,下次打开或页面重算时生效。
     var festival: SeasonalEasterEgg.Festival? {
@@ -50,7 +52,18 @@ final class SeasonalEasterEggState: ObservableObject {
                 "christmasActive": active == .christmas,
                 "festival": active?.rawValue ?? "none",
                 "festivalOverride": festivalOverride,
-                "festivalByDate": SeasonalEasterEgg.festival(on: now)?.rawValue ?? "none"]
+                "festivalByDate": SeasonalEasterEgg.festival(on: now)?.rawValue ?? "none",
+                "sidebarAboutIcon": sidebarAboutIconName(active),
+                "sidebarDecoration": sidebarLayout.debugState]
+    }
+
+    private func sidebarAboutIconName(_ festival: SeasonalEasterEgg.Festival?) -> String {
+        switch SeasonalEasterEgg.sidebarAboutGlyph(for: festival) {
+        case let .symbol(name)?: return name
+        case .lantern?: return "lantern"
+        case .bat?: return "bat"
+        case nil: return SettingsTab.about.icon
+        }
     }
 }
 
