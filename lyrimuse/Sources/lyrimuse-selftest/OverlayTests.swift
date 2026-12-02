@@ -994,6 +994,15 @@ func runOverlayTests() {
         expectEqual(S.Values.standard.perWordReadingGap, 0, "行间距: 默认一组的逐词读音偏移为 0")
         expectEqual(S.Item.romanization.range, S.romanizationRange, "行间距: 读音那一项用读音的范围")
         expectEqual(S.Item.nextLine.range, S.range, "行间距: 下一句那一项用通用范围")
+        // 前奏 / 间奏紧接在「•••」下面的那一行:负值夹到 0,不小于 0 的原样(没调成负的人排版不变)。见 04 章决策 122。
+        let dotsValues = Array(stride(from: S.range.lowerBound, through: S.range.upperBound, by: 0.5))
+        expectEqual(dotsValues.filter { S.spacing(belowIntroDots: $0) < 0 }, [],
+                    "行间距: 紧接在「•••」下面的那一行间距调到最小也不往圆点上挤")
+        expectEqual(dotsValues.filter { $0 >= 0 && S.spacing(belowIntroDots: $0) != $0 }, [],
+                    "行间距: 紧接在「•••」下面的那一行不小于 0 的间距原样")
+        expectEqual([S.spacing(belowIntroDots: -8), S.spacing(belowIntroDots: -4), S.spacing(belowIntroDots: -0.5),
+                     S.spacing(belowIntroDots: 0), S.spacing(belowIntroDots: 4), S.spacing(belowIntroDots: 20)],
+                    [0, 0, 0, 0, 4, 20], "行间距: 紧接在「•••」下面时只把负值夹到 0")
         // 图层行一行字的高度:位图、换行模式行距、滚动模式行框三处共用。
         typealias L = OverlayRowLayout
         expectEqual(L.blockHeight(main: 43, roma: nil, romaGap: 6), 43, "行间距: 没有逐词读音时行高只有主行,读音间距不起作用")

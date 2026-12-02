@@ -1595,9 +1595,9 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     nextLinePreviewRow.reportsContentRow(.nextLine, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.nextLine))
                     upcomingLineAnnotation(romanizationRow).reportsContentRow(.romanization, in: contentRowRectsSpace)
-                        .padding(.top, CGFloat(rowSpacing.romanization))
+                        .padding(.top, upcomingRomanizationSpacing)
                     upcomingLineAnnotation(translationRow).reportsContentRow(.translation, in: contentRowRectsSpace)
-                        .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
+                        .padding(.top, upcomingTranslationSpacing)
                 } else {
                     romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.romanization))
@@ -1672,9 +1672,9 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                                 if line == nil {
                                     upcomingLineAnnotation(romanizationRow)
                                         .reportsContentRow(.romanization, in: contentRowRectsSpace)
-                                        .padding(.top, CGFloat(rowSpacing.romanization))
+                                        .padding(.top, upcomingRomanizationSpacing)
                                     upcomingLineAnnotation(translationRow).reportsContentRow(.translation, in: contentRowRectsSpace)
-                                        .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
+                                        .padding(.top, upcomingTranslationSpacing)
                                 }
                             }
                         }),
@@ -2477,6 +2477,24 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     private var translationFollowsNextReadings: Bool {
         playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil
             && romanizationRowText == nil && !alternateReservesRomanization
+    }
+
+    /// 前奏 / 间奏、「下一句」那一行没画出来(关着,或没有下一句)时,接下来那句的读音、译文直接接在「•••」下面(见 04 章决策 122)。
+    private var upcomingAnnotationFollowsDots: Bool {
+        line == nil && !(playback.showNextLinePreview && nextLineText != nil)
+    }
+
+    /// 前奏 / 间奏「•••」下方那句的整行读音顶上的间距:直接接在圆点下面时负值夹到 0(`OverlayRowSpacing.spacing(belowIntroDots:)`)。
+    private var upcomingRomanizationSpacing: CGFloat {
+        upcomingAnnotationFollowsDots ? CGFloat(OverlayRowSpacing.spacing(belowIntroDots: rowSpacing.romanization))
+            : CGFloat(rowSpacing.romanization)
+    }
+
+    /// 前奏 / 间奏「•••」下方那句的译文顶上的间距:中间没有整行读音那一行、直接接在圆点下面时负值夹到 0,否则同 `translationSpacing`。
+    private var upcomingTranslationSpacing: CGFloat {
+        upcomingAnnotationFollowsDots && romanizationRowText == nil
+            ? CGFloat(OverlayRowSpacing.spacing(belowIntroDots: rowSpacing.translation))
+            : translationSpacing(afterReadings: translationFollowsNextReadings)
     }
 
     /// 逐字主行的内容身份:当作 `wrapContentSink` 的 owner(见 WrapContentRectSink —— 读热区的一方

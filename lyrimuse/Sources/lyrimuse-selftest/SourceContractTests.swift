@@ -2689,6 +2689,23 @@ func runSourceContractSurfaceTests() {
                         },
                         Array(repeating: true, count: 8),
                         "悬浮歌词前奏: 「•••」下方那句的读音、译文按那一句的声部和对唱留白摆,换句动画关着、开着都是")
+            // 「下一句」那一行没画时,那句的整行读音或译文直接接在「•••」下面,负间距夹到 0(04 章决策 122):换句动画关着、开着
+            // 两条路都走同一对间距。漏了的话负间距压到圆点上,别的测试不会红。
+            let followsDots = sourceBody("private var upcomingAnnotationFollowsDots: Bool", in: view)
+            let romaGap = sourceBody("private var upcomingRomanizationSpacing: CGFloat", in: view)
+            let trGap = sourceBody("private var upcomingTranslationSpacing: CGFloat", in: view)
+            expectEqual([sourceHas(followsDots, "line == nil && !(playback.showNextLinePreview && nextLineText != nil)"),
+                         sourceHas(romaGap, "upcomingAnnotationFollowsDots ? CGFloat(OverlayRowSpacing.spacing(belowIntroDots: rowSpacing.romanization))"),
+                         sourceHas(trGap, "upcomingAnnotationFollowsDots && romanizationRowText == nil"),
+                         sourceHas(trGap, "? CGFloat(OverlayRowSpacing.spacing(belowIntroDots: rowSpacing.translation))"),
+                         sourceHas(trGap, ": translationSpacing(afterReadings: translationFollowsNextReadings)")]
+                        + [plainRows, stageRows].flatMap { rows in
+                            ["upcomingRomanizationSpacing", "upcomingTranslationSpacing"].map {
+                                sourceCount(rows, ".padding(.top, " + $0 + ")") == 1
+                            }
+                        },
+                        Array(repeating: true, count: 9),
+                        "悬浮歌词前奏: 「下一句」没画时紧跟「•••」的整行读音 / 译文负间距夹到 0,换句动画关着、开着都是")
             if let stage = read("UI/OverlayLineChangeStage.swift") {
                 // 新主句跟上一拍下一句同号才从它那一格、按它的字号起步,否则原地淡入。
                 expectEqual(stage.contains("if lastNextRow.id == m.id, let oldNext = next, oldNext.id == m.id {")

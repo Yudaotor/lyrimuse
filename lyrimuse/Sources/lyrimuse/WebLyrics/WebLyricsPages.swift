@@ -1121,17 +1121,20 @@ enum WebLyricsPages {
             if (perWord(line)) return row(columns(line, true, 1), { ...opts, cols: true });
             return row(style.karaoke && line.w ? wordSpans(line.w, true, opts.rtl) : esc(line.text), opts);
           }
-          function secondaryRows(line, side, cls) {
+          // afterDots:前奏 / 间奏「下一句」没画时,这几行直接接在「•••」下面:圆点那一行底下没有字那样的空白,
+          // 紧跟圆点的那一行负间距夹到 0(同 `OverlayRowSpacing.spacing(belowIntroDots:)`)。
+          function secondaryRows(line, side, cls, afterDots) {
             let html = '';
             if (style.roma && line.roma && !perWord(line)) {
-              html += row(esc(line.roma), { em: rowEm(0), weight: style.weights[1], color: color(60), pct: 60, top: style.spacing[0], side, cls,
+              const romaTop = afterDots ? Math.max(0, style.spacing[0]) : style.spacing[0];
+              html += row(esc(line.roma), { em: rowEm(0), weight: style.weights[1], color: color(60), pct: 60, top: romaTop, side, cls,
                                             rtl: rtlText(line.roma) });
             }
             // 紧跟读音(整行或逐词)的译文不往上挤:网页的行框比原生卡片里的窄,负的行距会让读音的下伸部(g、p)压到译文上。
             // 逐词读音标在字上方(rubyUp)时那一块的底边是字,译文跟没有读音的行一样(同 `OverlayRowSpacing.spacing`)。
             // 逐词那种行同样带着整行读音 `line.roma`(只是不画那一行),第一项要排除它,不然上方档照样夹。
             const afterReading = (style.roma && line.roma && !perWord(line)) || (perWord(line) && !style.rubyUp);
-            const trTop = afterReading ? Math.max(0, style.spacing[1]) : style.spacing[1];
+            const trTop = afterReading || afterDots ? Math.max(0, style.spacing[1]) : style.spacing[1];
             if (style.tr && line.tr) html += row(esc(line.tr), { em: rowEm(1), weight: style.weights[2], color: color(75), pct: 75, top: trTop, side, cls,
                                                                  rtl: rtlText(line.tr) });
             return html;
@@ -1151,7 +1154,7 @@ enum WebLyricsPages {
               const up = lines[v.next];
               if (up) {
                 if (style.next) html += nextRow(up, 1, style.weights[0]);
-                html += secondaryRows(up, up.s, 'sub');
+                html += secondaryRows(up, up.s, 'sub', !style.next);
               }
             } else {
               const line = lines[v.line];

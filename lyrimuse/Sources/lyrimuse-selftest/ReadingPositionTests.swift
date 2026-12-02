@@ -104,8 +104,9 @@ func runReadingPositionTests() {
                 [3, 1, 1], "注音位置: 悬浮歌词当前句(滚动 / 换行)、上下交替的下一句、下一句逐词列都跟设置")
     expectEqual([sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))"),
                  sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))"),
-                 sourceCount(overlay, "rowSpacing.translation)")],
-                [4, 4, 0], "注音位置: 悬浮歌词译文那一行(当前句 / 下一句,上下交替、换句动画、前奏各一处)都按读音位置算间距")
+                 sourceCount(overlay, ".padding(.top, upcomingTranslationSpacing)"),
+                 sourceCount(overlay, "CGFloat(rowSpacing.translation)")],
+                [4, 2, 2, 0], "注音位置: 悬浮歌词译文那一行(当前句 / 下一句,上下交替、换句动画、前奏各一处)都按读音位置算间距,前奏两处经 upcomingTranslationSpacing")
     expectEqual([sourceHas(sourceBody("private func translationSpacing(", in: overlay),
                            "OverlayRowSpacing.spacing(rowSpacing.translation,"),
                  sourceHas(sourceBody("private func translationSpacing(", in: overlay),
@@ -151,6 +152,24 @@ func runReadingPositionTests() {
                      translationTop(rubyUp: true, perWord: false)],
                     ["0", "-8", "-8", "-8", "0"],
                     "注音位置: OBS 页逐词读音在字下方时紧跟的译文负间距夹到 0,在上方时跟没有读音的行一样原样(行里带着整行读音也一样),整行读音那一行下面照旧夹")
+        // 前奏 / 间奏「下一句」没画时这几行直接接在「•••」下面(04 章决策 122):紧跟圆点的那一行负间距夹到 0。
+        // 返回每一行的 margin-top。
+        func dotsTops(afterDots: Bool, roma: Bool) -> [String] {
+            let ctx = JSContext()
+            ctx?.evaluateScript("var style = { karaoke: true, roma: true, tr: true, rubyUp: false, rainbow: null, "
+                                + "weights: [700, 500, 400, 300], scale: [.6, .65, .7], spacing: [-4, -8, 6] }; function unit() { return 1; }")
+            for part in [helper, rows] { if let part { ctx?.evaluateScript(part) } }
+            let html = ctx?.evaluateScript("secondaryRows({ text: 'Billie Jean', tr: 'x'\(roma ? ", roma: 'b'" : "") }, null, '', \(afterDots))")?
+                .toString() ?? ""
+            guard ctx?.exception == nil else { return ["exception"] }
+            return html.components(separatedBy: "margin-top:").dropFirst().map { String($0.prefix { $0 != "p" && $0 != "\"" }) }
+        }
+        expectEqual([dotsTops(afterDots: true, roma: false), dotsTops(afterDots: false, roma: false),
+                     dotsTops(afterDots: true, roma: true), dotsTops(afterDots: false, roma: true)],
+                    [["0"], ["-8"], ["0", "0"], ["-4", "0"]],
+                    "悬浮歌词前奏: OBS 页「下一句」没画时紧跟「•••」的译文 / 整行读音负间距夹到 0,画了时原样")
+        expectEqual(sourceHas(page, "html += secondaryRows(up, up.s, 'sub', !style.next);"), true,
+                    "悬浮歌词前奏: OBS 页前奏只在「下一句」关着时按接在「•••」下面算")
     }
     let debug = read("lyrimuse/Settings/DebugDeepLinks.swift")
     expectEqual([sourceHas(debug, "AppSettings.shared.perWordReadingPosition = position"),

@@ -35,6 +35,13 @@ public enum OverlayRowSpacing {
         readings == .below ? max(value, 0) : value
     }
 
+    /// 紧接在前奏 / 间奏「•••」下面的一行(「下一句」那一行没画出来时,接下来那句的整行读音或译文)顶上的间距。
+    /// 圆点那一行的行框只比圆点高一点,底下没有字那样的空白,负的间距会把这一行的字压到圆点上,所以夹到不小于 0。
+    /// 见 04 章决策 122。
+    public static func spacing(belowIntroDots value: Double) -> Double {
+        max(value, 0)
+    }
+
     /// 三项里的哪一项。
     public enum Item: Hashable, Sendable {
         case romanization, translation, nextLine
