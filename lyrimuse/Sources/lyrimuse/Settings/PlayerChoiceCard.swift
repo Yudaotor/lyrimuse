@@ -96,6 +96,7 @@ struct PlayerChoiceCard: View {
         case .mygoMusic: return L10n.t("开源的多音源音乐播放器")
         case .lxMusic: return L10n.t("开源的音乐播放器，曲库来自国内各大平台")
         case .weread: return L10n.t("腾讯旗下的读书和听书 App")
+        case .anyListen: return L10n.t("开源的跨平台私人音乐播放服务")
         case .auto: return nil
         }
     }

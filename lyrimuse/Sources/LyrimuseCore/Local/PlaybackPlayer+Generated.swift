@@ -52,6 +52,8 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case cog = "cog"
     /// 微信读书的 iPad 版(Apple 芯片的 Mac 上从 App Store 装,Wrapper 包),没有 AppleScript 字典,走 media-control。听书时系统会话的歌名是这一集(AI 朗读是章节名,真人有声书是「16 雪国 第16集」这类集名),专辑是书名,歌手一栏装的是正在念的那一小段原文(AI 朗读按标点切、每段十几个字;真人有声书是自动生成的字幕,带错字),每换一段就带着新锚点重发一次,锚点就是这段的起点(真人有声书按 0.25 秒取整),按 subtitlesInArtist 收成字幕、不进身份。没有作者一栏。时长是这一集的,锚点在每段开头刷新,属 cleanExtrapolated。整段是有声内容,不记收听、不搜歌词。media-control 的播放、暂停它都响应,跳转不理;上一首 / 下一首是后退 / 快进约 15 秒、不换集。窗口最小化、被挡住时照样往系统会话里推字幕。processName 6 字节。
     case weread = "weread"
+    /// 开源的跨平台私人音乐播放服务(Electron + Svelte,桌面版与网页版同源),走 media-control,没有 AppleScript 字典、没有沙盒。系统会话由渲染进程的 navigator.mediaSession 报,而且报的是自己真实的 bundle id(cn.toside.anylisten.desktop),不是 ad-hoc 签名留下的通用标识 Electron —— 这跟 lx-music 按客户端单问时报 Electron 是两回事,内置化之后 builtin(forBundleID:) 直接认得出。歌名、歌手、专辑、时长、封面(jpeg)齐全,elapsedTime 是微秒级浮点(实测 219.733192、1.960742),不是整秒下取整,所以归 cleanExtrapolated 而不是 noisyFloored。锚点只在开播、暂停、恢复、跳转、换歌时发,播放中不重发:实测 seek 到 90 之后连查 6 秒,elapsedTime 恒为 90 不动,位置全靠墙钟外推。跳转是响应的 —— media-control 的 seek 90 之后读数变 90、seek 30 之后变 30,所以 ignoresSeekCommand 为 false,进度条能拖、点歌词能跳(微信读书那条 true 的反例)。换歌不撤会话:next-track 之后按 0.35 秒密集轮询,bundle id 一路是 cn.toside.anylisten.desktop,没有空窗,新歌头一帧歌名与歌手同帧到达,不晚到。playing 与 playbackRate 始终一致(播放 1/true、暂停 0/false),不靠 rate 兜底。封面是异步补的:开播先发一份只有歌名歌手、artwork 为空的,等 checkPicUrl 校验过再发带 artwork 的那份,别把第一帧当「它没有封面」。processName 10 字节,在内核 p_comm 16 字节上限内,pgrep -x 命中。有一个坑要记住:它的设置里「标题栏歌词」(player.isShowMediaSessionLyric,默认关)一旦打开,会把 Now Playing 的 title 换成歌词行、artist 换成歌名,Lyrimuse 这边就认不出这首歌了 —— 用它放歌时别开那一项。
+    case anyListen = "any_listen"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
 
@@ -83,6 +85,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .audirvana: return "com.audirvana.Audirvana-Studio"
         case .cog: return "org.cogx.cog"
         case .weread: return "com.tencent.weread"
+        case .anyListen: return "cn.toside.anylisten.desktop"
         case .auto: return ""
         }
     }
@@ -140,6 +143,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .audirvana: return "precise"
         case .cog: return "precise"
         case .weread: return "cleanExtrapolated"
+        case .anyListen: return "cleanExtrapolated"
         default: return nil
         }
     }

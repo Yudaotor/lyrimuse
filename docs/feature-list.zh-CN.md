@@ -646,7 +646,7 @@ Apple Music、QQ 音乐或网易云音乐上带动态封面的专辑，在完整
 
 <a id="feature-players"></a>
 
-### 二十二款播放器，可多选或自动识别
+### 二十三款播放器，可多选或自动识别
 
 Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、汽水音乐、洛雪音乐、KKBOX、Amazon Music、仿 Winamp 的 reAMP、主打无损和高解析音质的本地播放器 VOX、免费且格式支持很全的本地播放器 Pine Player、从 Windows 移植来的老牌本地播放器 foobar2000、连游戏音乐和 tracker 模块格式都能放的开源本地播放器 Cog、为大曲库设计的本地播放器 Swinsian、播放自建 Plex 服务器曲库的 Plexamp、放本地文件并靠插件接入其它音源的开源播放器 MyGo Music、面向发烧友的高解析音频播放器 Audirvana、YouTube Music 客户端 Kaset，开源的 YouTube Music 桌面客户端 Pear Desktop，以及听书用的微信读书。可同时选择多个，也可保持自动识别，跟随 macOS「正在播放」中的播放器。支持 Apple Music 电台，主持人讲话时显示电台名称和台标。
 

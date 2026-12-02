@@ -646,7 +646,7 @@ Lyrics in a web browser. Web Lyrics shows exactly what the lyrics window shows; 
 
 <a id="feature-players"></a>
 
-### Twenty-two players, pick several or detect automatically
+### Twenty-three players, pick several or detect automatically
 
 Apple Music, Spotify, QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, LX Music, KKBOX, Amazon Music, the Winamp-style reAMP, the lossless and hi-res local player VOX, the free local player Pine Player, which plays nearly every format, the classic local player foobar2000, ported from Windows, the open-source local player Cog, which handles chiptune and tracker formats too, the local player Swinsian, built for large libraries, Plexamp, Plex's music player for your own server, the open-source MyGo Music, which plays local files and adds other sources through plugins, the audiophile hi-res player Audirvana, the YouTube Music app Kaset, the open-source YouTube Music desktop app Pear Desktop, and WeRead for audiobooks. Choose several at once, or leave it on automatic to follow whatever macOS shows as Now Playing. Apple Music radio works too, showing the station name and logo while the host talks.
 

@@ -54,6 +54,7 @@ func TestPlayersNeedFullDiskAccessMatchesClientPaths(t *testing.T) {
 		playerMyGoMusic:   "",
 		playerKuwo:        "kuwo",
 		playerCog:         "cog",
+		playerAnyListen:   "",
 	}
 	paths := localCacheClientPaths()
 	for _, player := range allPlayerIDs {

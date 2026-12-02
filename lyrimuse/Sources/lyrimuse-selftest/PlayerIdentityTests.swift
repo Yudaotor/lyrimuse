@@ -791,6 +791,7 @@ func runPlayerIdentityTests() {
             .mygoMusic: ("mygo_music", "dev.egoist.music"),
             .audirvana: ("audirvana", "com.audirvana.Audirvana-Studio"),
             .cog: ("cog", "org.cogx.cog"),
+            .anyListen: ("any_listen", "cn.toside.anylisten.desktop"),
         ]
         for (player, want) in expected {
             expectEqual(player.rawValue, want.raw, "播放器契约: \(player) 的 rawValue")
@@ -1488,6 +1489,7 @@ func runPlayerIdentityTests() {
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
+            .anyListen: (nil, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag]),
         ]
         expectEqual(PlaybackPlayer.allCases.count, table.count + 1,
                     "决定表: 新增播放器要在这里补一行,逐项决定它走哪条路(+1 是 .auto)")

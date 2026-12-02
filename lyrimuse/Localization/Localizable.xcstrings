@@ -311135,6 +311135,107 @@
           }
         }
       }
+    },
+    "开源的跨平台私人音乐播放服务" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Open-Source-, plattformübergreifender privater Musik-Playbackdienst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An open-source cross-platform private music playback service"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un servicio de reproducción musical privado multiplataforma de código abierto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un service de lecture musicale privé multiplateforme open source"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ओपन-सोर्स क्रॉस-प्लेटफ़ॉर्म निजी संगीत प्लेबैक सेवा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un servizio di riproduzione musicale privato multipiattaforma open source"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オープンソースのクロスプラットフォームなプライベート音楽再生サービス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오픈 소스 크로스 플랫폼 개인 음악 재생 서비스"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um serviço de reprodução musical privado multiplataforma de código aberto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кроссплатформенный приватный музыкальный сервис с открытым кодом"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บริการเล่นเพลงส่วนตัวข้ามแพลตฟอร์มแบบโอเพ่นซอร์ส"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık kaynaklı, çapraz platformlu özel bir müzik çalma hizmeti"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кросплатформений приватний музичний сервіс з відкритим кодом"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một dịch vụ phát nhạc riêng tư đa nền tảng mã nguồn mở"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开源的跨平台私人音乐播放服务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開源的跨平台私人音樂播放服務"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
