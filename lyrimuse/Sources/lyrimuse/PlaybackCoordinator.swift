@@ -1306,22 +1306,26 @@ final class PlaybackCoordinator: ObservableObject {
             // 属性可能读到上一首的值。等 300ms 之后所有
             // willSet 都已落定,refreshHighResCover() 再去读一份自洽的快照。
             // 这 300ms 用户看不见 —— 系统那张小图在第一帧就已经显示了。
+            // 这几条防抖后的补查都经 `EnrichCacheReader.withBackgroundDiskState`:缓存文件的 stat / 读在后台取好,
+            // 按触发顺序回主线程查(Spotify 原图那条要排在换歌这条之后,同走一条队列才保得住),见 14 章决策 292。
             Publishers.CombineLatest4(s.$title, s.$artist, s.$album, s.$artworkData)
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
                 .sink { [weak self] _, _, _, _ in
-                    self?.refreshInferredIdentity()
-                    self?.refreshHighResCover()
-                    // 动态封面挂同一个时机、同一个理由(避开 willSet、300ms 用户无感),
-                    // 不另起一条 debounce。
-                    self?.refreshMotionCover()
-                    self?.refreshSpotifyCanvas()
+                    EnrichCacheReader.withBackgroundDiskState { [weak self] in
+                        self?.refreshInferredIdentity()
+                        self?.refreshHighResCover()
+                        // 动态封面挂同一个时机、同一个理由(避开 willSet、300ms 用户无感),
+                        // 不另起一条 debounce。
+                        self?.refreshMotionCover()
+                        self?.refreshSpotifyCanvas()
+                    }
                 },
             // 认出占位图那一刻封面字节不一定变(上一首本来就没有封面),上面那条不会触发:这里补查一次(见 03 章决策 32)。
             s.$artworkIsPlaceholder
                 .removeDuplicates()
                 .filter { $0 }
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
-                .sink { [weak self] _ in self?.refreshHighResCover(onlyIfMissing: true) },
+                .sink { [weak self] _ in EnrichCacheReader.withBackgroundDiskState { [weak self] in self?.refreshHighResCover(onlyIfMissing: true) } },
             // 缓存里多了东西也要补查一次:换歌那条(CombineLatest4)只在曲目/封面字节变化时跑,而引擎解析一首
             // 没听过的歌要好几秒(开播后七八秒才写进 cover_url),换歌后 300ms 那一次必然查空;不补查的话
             // 整首歌都停在系统那张小图上(网易云只给 100×100)。
@@ -1332,12 +1336,14 @@ final class PlaybackCoordinator: ObservableObject {
                 .dropFirst() // 启动时那一次不是"新解析出来的",换歌那条路已经覆盖
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
                 .sink { [weak self] _ in
-                    self?.refreshInferredIdentity()
-                    self?.refreshHighResCover(onlyIfMissing: true)
-                    // 动态封面同样需要这条补查路 —— 它读的是引擎写的同一份 enrich 缓存,
-                    // 第一次听的歌在换歌后 300ms 那一次必然查空(解析要好几秒)。
-                    self?.refreshMotionCover(onlyIfMissing: true)
-                    self?.refreshSpotifyCanvas(onlyIfMissing: true)
+                    EnrichCacheReader.withBackgroundDiskState { [weak self] in
+                        self?.refreshInferredIdentity()
+                        self?.refreshHighResCover(onlyIfMissing: true)
+                        // 动态封面同样需要这条补查路 —— 它读的是引擎写的同一份 enrich 缓存,
+                        // 第一次听的歌在换歌后 300ms 那一次必然查空(解析要好几秒)。
+                        self?.refreshMotionCover(onlyIfMissing: true)
+                        self?.refreshSpotifyCanvas(onlyIfMissing: true)
+                    }
                 },
             // Spotify Canvas 的开关、窗口背景档位变了立刻重算。@Published 在 willSet 时发布:开关用发布出来的值,背景档位推到下一拍再读。
             settings.$spotifyCanvasEnabled
@@ -1365,7 +1371,7 @@ final class PlaybackCoordinator: ObservableObject {
                 .dropFirst()
                 .removeDuplicates { $0 === $1 }
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
-                .sink { [weak self] _ in self?.refreshMotionCover() },
+                .sink { [weak self] _ in EnrichCacheReader.withBackgroundDiskState { [weak self] in self?.refreshMotionCover() } },
             NotificationCenter.default.publisher(for: NSNotification.Name.NSProcessInfoPowerStateDidChange)
                 .receive(on: RunLoop.main)
                 .sink { [weak self] _ in
@@ -1391,7 +1397,7 @@ final class PlaybackCoordinator: ObservableObject {
             // refreshHighResCover 的 clearHighRes() **之后**,不然刚换上的原图会被它撤掉。
             Publishers.CombineLatest(s.$spotifyArtworkURL, s.$artworkData)
                 .debounce(for: .milliseconds(350), scheduler: DispatchQueue.main)
-                .sink { [weak self] url, _ in self?.refreshSpotifyOriginalCover(url) },
+                .sink { [weak self] url, _ in EnrichCacheReader.withBackgroundDiskState { [weak self] in self?.refreshSpotifyOriginalCover(url) } },
             // 两个消费面各自从**同一份原始均值**派生自己那一版,处理都是纯数学,放在这一层
             // 跟 hex→Color 的转换一起做,每首歌只算一次,不在两边的 body 里反复算。
             // (十六进制字符串必须在这一层才转得成 Color——LocalPlaybackSource 所在的

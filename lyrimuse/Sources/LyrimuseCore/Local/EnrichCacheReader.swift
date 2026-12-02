@@ -2212,7 +2212,8 @@ public enum EnrichCacheReader {
     // 播放轮询每一拍、Last.fm 统计 5 秒那一拍都要问主缓存、精简索引、单条快照、待落盘条目这四份文件的 mtime,
     // 后两份变了还要读。这些在轮询自己的后台队列上取好(`readDiskState`),回主线程用 `enterDiskState` /
     // `withDiskState` 交进来:期间这几份文件的 mtime、inode 都用取好的那份,单条快照、待落盘条目用取好时解出来的,
-    // 主线程不 stat、不 open。不在这段里的调用(用户点出来的歌词管理、外部编辑这类)照旧当场读盘,拿到的是此刻的值。
+    // 主线程不 stat、不 open。换歌、缓存换代后由事件触发的自动查询(封面、认出的歌手)走 `withBackgroundDiskState`,
+    // 当场在后台取一份再进段。不在这些段里的调用(用户点出来的歌词管理、外部编辑这类)照旧当场读盘,拿到的是此刻的值。
 
     /// 主线程手上那两份单条文件解到了哪一版,后台据此只在文件换了时才读。
     public struct DiskHint: Sendable {
@@ -2282,10 +2283,28 @@ public enum EnrichCacheReader {
         scopedDisk = scope.previous
     }
 
+    /// 此刻在 `withDiskState` / `enterDiskState` 段里。
+    public static var isInDiskState: Bool { scopedDisk != nil }
+
     public static func withDiskState<T>(_ state: DiskState, _ body: () throws -> T) rethrows -> T {
         let scope = enterDiskState(state)
         defer { leaveDiskState(scope) }
         return try body()
+    }
+
+    private nonisolated static let backgroundDiskQueue = DispatchQueue(label: "me.yudaotor.lyrimuse.enrich-disk-state",
+                                                                       qos: .userInitiated)
+
+    /// 在串行后台队列上取一份此刻的盘上状态,回主线程在 `withDiskState` 段里跑 `body`;按调用顺序跑,取状态卡住时
+    /// 后面的排着等,主线程不等。给轮询那一拍之外、事件触发的自动查询用(见 14 章决策 292)。
+    public static func withBackgroundDiskState(_ body: @escaping @MainActor @Sendable () -> Void) {
+        let hint = diskHint
+        backgroundDiskQueue.async {
+            let state = readDiskState(hint: hint)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { withDiskState(state, body) }
+            }
+        }
     }
 
     /// 这几份文件的 mtime:`withDiskState` 段里用后台取好的,段外当场 stat。

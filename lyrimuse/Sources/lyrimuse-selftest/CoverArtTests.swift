@@ -2353,7 +2353,7 @@ func runCoverArtTests() {
         expectEqual(coordinator.contains("let file = await MotionCoverStore.shared.prepare(master: found.master, reference: compareFrame ? reference : nil)")
                         && !coordinator.contains("if let hit = MotionCoverStore.shared.cachedFile(master: found.master) {")
                         && sourceHas(coordinator, "$highResArtworkImage\n                .dropFirst()")
-                        && coordinator.contains(".sink { [weak self] _ in self?.refreshMotionCover() },"), true,
+                        && coordinator.contains(".sink { [weak self] _ in EnrichCacheReader.withBackgroundDiskState { [weak self] in self?.refreshMotionCover() } },"), true,
                     "动态封面(契约): 盘上已有的也要跟显示的封面比;高清替代换了重新比")
         let store = src("lyrimuse/MotionCoverStore.swift")
         expectEqual(sourceHas(store, "if let hit = cachedFile(master: master) {\n            guard let reference else { return hit }\n            return await checkCached(hit, master: master, key: key, reference: reference)"), true,

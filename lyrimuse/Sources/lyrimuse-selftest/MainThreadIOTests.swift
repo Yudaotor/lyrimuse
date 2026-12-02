@@ -221,6 +221,41 @@ func runMainThreadIOTests() {
     }
 
     do {
+        print("\n== 主线程 I/O:换歌后的封面补查先在后台取缓存状态(14 章决策 292) ==")
+        MainActor.assumeIsolated {
+            final class Runs: @unchecked Sendable { var order: [Int] = []; var inScope: [Bool] = []; var onMain: [Bool] = [] }
+            let runs = Runs()
+            @MainActor func mainReads() -> Int { ((EnrichCacheReader.debugState["diskReads"] as? [String: Int]) ?? [:])["main"] ?? -1 }
+            let before = mainReads()
+            for i in 1...5 {
+                EnrichCacheReader.withBackgroundDiskState {
+                    runs.order.append(i)
+                    runs.inScope.append(EnrichCacheReader.isInDiskState)
+                    runs.onMain.append(Thread.isMainThread)
+                    _ = EnrichCacheReader.decodedContentVersion
+                }
+            }
+            expectEqual(runs.order.isEmpty, true, "后台取状态: 调用当场不跑,主线程不等取状态")
+            spin(until: { runs.order.count == 5 })
+            expectEqual(runs.order, [1, 2, 3, 4, 5], "后台取状态: 按调用顺序回主线程跑")
+            expectEqual(runs.inScope.allSatisfy { $0 } && runs.onMain.allSatisfy { $0 }, true, "后台取状态: 在主线程、在取好的状态段里跑")
+            expectEqual(EnrichCacheReader.isInDiskState, false, "后台取状态: 跑完退出段")
+            expectEqual(mainReads(), before, "后台取状态: 段里不在主线程读单条快照 / 待落盘条目")
+        }
+        let reader = core("Local/EnrichCacheReader.swift")
+        let entry = sourceBody("public static func withBackgroundDiskState(", in: reader)
+        expectEqual(sourceHas(entry, "backgroundDiskQueue.async { let state = readDiskState(hint: hint) DispatchQueue.main.async {")
+                    && sourceHas(entry, "withDiskState(state, body)"), true,
+                    "后台取状态(契约): 在串行后台队列上取状态,回主线程进段")
+        let coordinator = app("PlaybackCoordinator.swift")
+        expectEqual(sourceCount(coordinator, "EnrichCacheReader.withBackgroundDiskState {"), 5,
+                    "封面补查(契约): 换歌、占位图、缓存换代、高清图换了、Spotify 原图这五条防抖后的补查都先在后台取状态")
+        expectEqual(sourceHas(coordinator, ".sink { [weak self] _, _, _, _ in EnrichCacheReader.withBackgroundDiskState { [weak self] in self?.refreshInferredIdentity() self?.refreshHighResCover()")
+                    && sourceHas(coordinator, ".sink { [weak self] _ in EnrichCacheReader.withBackgroundDiskState { [weak self] in self?.refreshInferredIdentity() self?.refreshHighResCover(onlyIfMissing: true)"),
+                    true, "封面补查(契约): 换歌、缓存换代那两条在后台取好的状态段里查")
+    }
+
+    do {
         print("\n== 主线程 I/O:状态观察器只在后台读 ==")
         let lb = app("Settings/ListenBrainzSubmitStatusWatcher.swift")
         let relay = app("Settings/RelayPushStatusWatcher.swift")
