@@ -23,12 +23,13 @@ func TestLyricCandidateTieOrderMatchesConstruction(t *testing.T) {
 	end := strings.Index(s[start+1:], "\nfunc ")
 	body := s[start : start+1+end]
 	consts := map[string]string{
-		"kkboxLocalLyricsSource":   kkboxLocalLyricsSource,
-		"amazonLocalLyricsSource":  amazonLocalLyricsSource,
-		"lxMusicLocalLyricsSource": lxMusicLocalLyricsSource,
-		"localFileLyricsSource":    localFileLyricsSource,
-		"spotifyLocalLyricsSource": spotifyLocalLyricsSource,
-		"importLyricsSource":       importLyricsSource,
+		"kkboxLocalLyricsSource":     kkboxLocalLyricsSource,
+		"amazonLocalLyricsSource":    amazonLocalLyricsSource,
+		"lxMusicLocalLyricsSource":   lxMusicLocalLyricsSource,
+		"anyListenLocalLyricsSource": anyListenLocalLyricsSource,
+		"localFileLyricsSource":      localFileLyricsSource,
+		"spotifyLocalLyricsSource":   spotifyLocalLyricsSource,
+		"importLyricsSource":         importLyricsSource,
 	}
 	var built []string
 	for _, m := range regexp.MustCompile(`source:\s*("(\w+)"|(\w+LyricsSource)\b)`).FindAllStringSubmatch(body, -1) {

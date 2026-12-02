@@ -234,6 +234,7 @@ var playerNativeLyricSources = map[string]string{
 	playerMyGoMusic:   "localfile",
 	playerAudirvana:   "localfile",
 	playerCog:         "localfile",
+	playerAnyListen:   "anylisten",
 }
 
 // playerNeedsFullDiskAccess 是「播放器标识 → 引擎读它的客户端文件要不要

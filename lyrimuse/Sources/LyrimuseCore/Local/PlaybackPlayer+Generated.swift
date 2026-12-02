@@ -112,6 +112,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .mygoMusic: return "localfile"
         case .audirvana: return "localfile"
         case .cog: return "localfile"
+        case .anyListen: return "anylisten"
         default: return nil
         }
     }

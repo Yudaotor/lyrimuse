@@ -655,7 +655,7 @@
         "literal": "any-listen"
       },
       "scrobbleLabel": "any-listen (macOS)",
-      "nativeLyricSource": null,
+      "nativeLyricSource": "anylisten",
       "positionTier": "cleanExtrapolated",
       "republishesZeroAnchor": false,
       "playingFromRate": false,

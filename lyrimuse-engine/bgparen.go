@@ -20,7 +20,7 @@ import (
 var parenBGSources = map[string]bool{
 	"netease": true, "qq": true, "kugou": true, "lrclib": true, "lyricfind": true, "kuwo": true,
 	"migu": true, "deezer": true, "soda": true, "vibe": true, "genie": true, "petitlyrics": true, "zing": true, "megalobiz": true,
-	lxMusicLocalLyricsSource: true,
+	lxMusicLocalLyricsSource: true, anyListenLocalLyricsSource: true,
 }
 
 // parenBGPairToleranceMs:逐行歌词的一行跟逐字的一行按文字配对时,两边行首时间最多差这么多。拆分在时间轴重挂之前做,

@@ -160,7 +160,8 @@ public enum TelemetryLyricSource {
     /// Worker 的 `LYRIC_SOURCES` 跟它逐字一致,selftest telemetry 组核对。
     public static let tags = [
         "netease", "qq", "kugou", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie",
-        "petitlyrics", "zing", "megalobiz", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "import", "subtitles", "unknown", "other",
+        "petitlyrics", "zing", "megalobiz", "kkbox", "spotify", "amazon", "localfile", "lxmusic", "anylisten", "import",
+        "subtitles", "unknown", "other",
     ]
     public static let subtitles = "subtitles"
     /// 计得到来源的几档,`lyric_sources` 键的后半段。

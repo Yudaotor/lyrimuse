@@ -2080,6 +2080,7 @@ func needsLyricsRetry(e enrichEntry, wrongDuration, pinned, autoUpgrade bool) bo
 		slices.ContainsFunc(e.LyricsSourcesSeen, func(s string) bool {
 			return isNativeLyricSource(s) && s != kkboxLocalLyricsSource && s != amazonLocalLyricsSource &&
 				s != localFileLyricsSource && s != lxMusicLocalLyricsSource &&
+				s != anyListenLocalLyricsSource &&
 				(s != lyricSourceLyricFind || e.LyricsNativeVideoID == "")
 		})
 	// 版本时长对不上(预取用了另一个版本的时长做校验)跟"同源落选"一样,本身就是重来
@@ -4326,7 +4327,7 @@ func priorityPlayerLocalTier(preferLocalFile bool) []string {
 
 // priorityPlayerCacheSources:「播放器自带歌词」那一项包括的播放器本地歌词,同一个名次里按分数挑。
 var priorityPlayerCacheSources = []string{kkboxLocalLyricsSource, spotifyLocalLyricsSource, amazonLocalLyricsSource,
-	lxMusicLocalLyricsSource}
+	lxMusicLocalLyricsSource, anyListenLocalLyricsSource}
 
 // priorityCandidateClean:这一条没带说明它可能是别的版本、别的录音或时间轴不对的扣分项(earlyLyricsPenaltyTerms;逐字加分
 // 撤销那一项不算,它只是把逐字那份加分退回去)。智能算法里这些扣分让它比分落后;「顺序优先」不比分,得在挑源时直接跳过它。
@@ -5354,7 +5355,8 @@ var lyricSourceNames = []string{"netease", "qq", "kugou", "lrclib", "amll", "lyr
 // 跟着改(lyrictieorder_test.go 用源码扫描钉着两边一致)。
 var lyricCandidateTieOrder = []string{
 	"netease", "qq", "kugou", "lrclib", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz",
-	kkboxLocalLyricsSource, amazonLocalLyricsSource, lxMusicLocalLyricsSource, localFileLyricsSource, importLyricsSource,
+	kkboxLocalLyricsSource, amazonLocalLyricsSource, lxMusicLocalLyricsSource, anyListenLocalLyricsSource,
+	localFileLyricsSource, importLyricsSource,
 	spotifyLocalLyricsSource,
 	"amll",
 }
@@ -5488,6 +5490,7 @@ func rankLyricSourceResults(artist, title, album string, durationSecs float64, r
 	amz := raw[amazonLocalLyricsSource]
 	localLRC := raw[localFileLyricsSource]
 	lxm := raw[lxMusicLocalLyricsSource]
+	anylm := raw[anyListenLocalLyricsSource]
 	imp := raw[importLyricsSource]
 	sodaLyr, sodaYRC, sodaTr, sodaTitle, sodaArtist, sodaAlbum, sodaCover, sodaDur := soda.lyr, soda.yrc, soda.tr, soda.matchTitle, soda.matchArtist, soda.matchAlbum, soda.matchCover, soda.srcDur
 	amll := raw["amll"].amll
@@ -5673,6 +5676,19 @@ func rankLyricSourceResults(artist, title, album string, durationSecs float64, r
 			sourceReportedDurationSecs: lxm.srcDur,
 			title:                      lxm.matchTitle, artist: lxm.matchArtist, album: lxm.matchAlbum,
 			identityFromLocalClient: lxm.identityFromLocalClient,
+		})
+	}
+	if anylm.lyr != "" {
+		// any-listen 存下的那份(用它放歌时读,按 name/singer 认身份 —— 平台曲目 id 系统会话不报,
+		// 带逐字和译文,见 anylistenlyrics.go)。
+		anyUsableTr, _ := usableValueAdd(anylm.lyr, anylm.tr, "zh", "", features().LyricsTranslationLanguage)
+		candidates = append(candidates, lyricCandidate{
+			source: anyListenLocalLyricsSource, lyrics: anylm.lyr,
+			wordTimingYRC: usableYRC(anylm.lyr, anylm.yrc), hasWordTiming: usableWordTiming(anylm.lyr, anylm.yrc),
+			hasUsableTranslation:       anyUsableTr,
+			sourceReportedDurationSecs: anylm.srcDur,
+			title:                      anylm.matchTitle, artist: anylm.matchArtist, album: anylm.matchAlbum,
+			identityFromLocalClient: anylm.identityFromLocalClient,
 		})
 	}
 	if localLRC.lyr != "" {
@@ -5926,6 +5942,13 @@ func rankLyricSourceResults(artist, title, album string, durationSecs float64, r
 			}
 			if usableRomaForResult(c.lyrics, lxm.roma) {
 				r.LyricsRoma = lxm.roma
+			}
+		case anyListenLocalLyricsSource:
+			// any-listen 的译文轨来自国内平台(id 前缀 kg_/wy_),固定中文,口径同 qq / 洛雪;
+			// 它没有音译轨。
+			if c.hasUsableTranslation {
+				r.LyricsTr = anylm.tr
+				r.LyricsTrLang = "zh"
 			}
 		case "deezer":
 			// Deezer 的译文按请求时的译文语言设置取(deezer.go deezerAcceptLanguage),标同一个语言;
@@ -6454,6 +6477,10 @@ func fetchScoredLyricCandidatesStreaming(ctx context.Context, artist, title, alb
 		// 洛雪存下的原版歌词同 KKBOX:正用洛雪放这首时读(见 lxmusic.go)。
 		if r, ok := lxMusicLocalLyricsFor(ctx, idArtist, idTitle, durationSecs); ok {
 			raw[lxMusicLocalLyricsSource] = r
+		}
+		// any-listen 存下的那份同 KKBOX:正用它放这首时读(见 anylistenlyrics.go)。
+		if r, ok := anyListenLocalLyricsFor(ctx, idArtist, idTitle, durationSecs); ok {
+			raw[anyListenLocalLyricsSource] = r
 		}
 		// 导入库里这首的那份(importstore.go),不看播放器。
 		if r, ok := importedLyricsFor(idArtist, idTitle, idAlbum, durationSecs); ok {
