@@ -6963,8 +6963,8 @@ private struct WindowVolumeCapsule: View {
                 // (没有封面)下白边会显得脏,退回中性描边。
                 rim: hasArtworkBackground ? Color.white.opacity(0.28) : Color.primary.opacity(0.10))
         } else if let hint = model.volumeHint {
-            // 调不了音量、但说得清怎么才能调(洛雪没开开放 API):同样的胶囊灰着、拖不动,悬停给那句话;
-            // 档位照洛雪配置文件里那份显示,读不到时是 0。
+            // 调不了音量、但说得清怎么才能调(洛雪没开开放 API、any-listen 只读):同样的胶囊灰着、拖不动,悬停给那句话;
+            // 档位照它们配置文件里那份显示,读不到时是 0。
             HStack(spacing: compact ? 8 : 10) {
                 volumeSlider(volume: model.volumeHintLevel ?? 0)
                     .frame(width: compact ? 58 : 114, height: compact ? 18 : 22)

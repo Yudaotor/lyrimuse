@@ -65,6 +65,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "weread", summary: "微信读书听书:歌手栏的字幕收成歌词 / 身份换成书名 / 并句规则 / LRC / 接线契约", run: runWeReadTests),
     TestGroup(name: "cog", summary: "Cog:位置那块表(开播 / 跳转 / 恢复补偿 / 暂停接上 / 重发续接 / 滑块校准与速率)/ 认滑块 / 随机循环菜单的读写计划 / 音量滑块 / 失焦菜单标题 / 接线契约", run: runCogTests),
     TestGroup(name: "iina", summary: "IINA:视频与换文件过渡帧 / 位置那块表(开播补量、旧位置重报、改速接续、暂停恢复跳转)/ 进度滑块校准 / 媒体类型 / 回放 / 登记与接线契约", run: runIINATests),
+    TestGroup(name: "anylisten", summary: "any-listen:config.json 的播放顺序、音量、速度 / 队列里认出当前这首(队列行没解析时按列表行)/ 本机文件与我喜欢(临时库)/ 网页播放条认键 / 能力与失焦通路 / 接线契约", run: runAnyListenTests),
     TestGroup(name: "tag-repeats", summary: "本机文件多值标签:「;」连着的乱码和正常文字收成一份 / 正常含「;」的歌名、多歌手不误伤 / 只接在本机文件那几条路(流媒体、在线音源原样)/ MyGo、网易云报的不是标签原样时收过再认开着的文件 / MyGo、Cog 用「, 」连多位歌手时拆开再认 / 封面载荷同一个身份 / 接线契约", run: runRepeatedTagValuesTests),
     TestGroup(name: "swinsian", summary: "Swinsian:通知与脚本读数 / 两份锚点取最新、整秒核对出跳转、盯跳变对时(真机录到的一段回放)/ 按开着的文件认曲目 / 接线契约", run: runSwinsianTests),
     TestGroup(name: "audirvana", summary: "Audirvana:脚本读数(斜杠也编码的地址、没写标签的文件、精确位置、文件时长)/ 封面归属 / 播放控制脚本与通路 / 接线契约", run: runAudirvanaTests),

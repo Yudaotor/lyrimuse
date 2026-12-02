@@ -3012,6 +3012,7 @@
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Activa el motor de letras y los permisos siguientes; un permiso desactivado solo afecta a su propia función";
 "请在 @BotFather 中核对 Token" = "Comprueba el token con @BotFather";
 "请在 Pear Desktop 中点「允许」" = "Haz clic en «Permitir» en Pear Desktop";
+"请在 any-listen 中调节音量" = "Ajusta el volumen en any-listen";
 "请在「访问令牌」中填写以 tk_ 开头的令牌，或「用户名:密码」" = "Introduce un token que empiece por tk_ o «usuario:contraseña» en «Token de acceso»";
 "请在平台上重新拷贝地址" = "Vuelve a copiar la URL desde la plataforma";
 "请在机器人安全设置中关闭 IP 白名单，或改用签名校验" = "Desactiva la lista de IP permitidas en los ajustes de seguridad del bot o usa la verificación por firma";

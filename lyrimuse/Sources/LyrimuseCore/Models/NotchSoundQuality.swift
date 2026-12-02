@@ -115,14 +115,14 @@ public enum NotchSoundQuality {
 
     // MARK: - 本地文件
 
-    /// 显示文件格式的播放器:只放本机文件(或放本机文件时这条路给的就是那个文件)的几家。QQ 音乐、网易云、酷狗、Spotify 这类
-    /// 流媒体播放器放本机文件时也不显示。
+    /// 显示文件格式的播放器:只放本机文件(或放本机文件时这条路给的就是那个文件)的几家;any-listen 放在线歌曲时没有文件、不显示。
+    /// QQ 音乐、网易云、酷狗、Spotify 这类流媒体播放器放本机文件时也不显示。
     public static let localFilePlayers: Set<String> = [
         PlaybackPlayer.vox.bundleIdentifier, PlaybackPlayer.audirvana.bundleIdentifier,
         PlaybackPlayer.swinsian.bundleIdentifier, PlaybackPlayer.foobar2000.bundleIdentifier,
         PlaybackPlayer.cog.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier,
         PlaybackPlayer.reamp.bundleIdentifier, PlaybackPlayer.pinePlayer.bundleIdentifier,
-        PlaybackPlayer.mygoMusic.bundleIdentifier,
+        PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.anyListen.bundleIdentifier,
     ]
 
     /// 顶行右侧显示什么。

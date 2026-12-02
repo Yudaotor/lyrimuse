@@ -542,9 +542,11 @@ final class PlaybackCoordinator: ObservableObject {
     /// Music.app 自己的输出音量(0~100)。nil = 当前播放器没有这个概念/没拿到权限,
     /// 跟"喜欢""播放模式"同一个约定,界面据此整个不显示这个控件。
     @Published private(set) var soundVolume: Int?
-    /// 读不到音量、但能说清怎么才有时的那句话(音量胶囊灰着显示、悬停给它):在放洛雪、它的开放 API 没开。别的时候 nil。
+    /// 读不到音量、但能说清怎么才有时的那句话(音量胶囊灰着显示、悬停给它):在放洛雪、它的开放 API 没开;在放 any-listen(音量只读)。
+    /// 别的时候 nil。
     @Published private(set) var volumeHint: String?
-    /// 有 `volumeHint` 时灰着的胶囊显示的档位:洛雪配置文件里的音量(`LXMusicOpenAPI.configVolumePercent`,只读);读不到为 nil。
+    /// 有 `volumeHint` 时灰着的胶囊显示的档位:洛雪、any-listen 配置文件里的音量(`LXMusicOpenAPI.configVolumePercent`、
+    /// `AnyListenPlayerInfo.Settings.effectiveVolume`,只读,静音为 0);读不到为 nil。
     @Published private(set) var volumeHintLevel: Int?
 
     /// 音量写入的合流状态:同一时刻只允许一次 osascript 在飞,拖动期间新来的值只更新
@@ -671,8 +673,15 @@ final class PlaybackCoordinator: ObservableObject {
         applyVolumeHint(player: nil, volume: nil)
     }
 
-    /// 见 volumeHint。读洛雪的配置文件(按修改时间缓存,很便宜)。
+    /// 见 volumeHint。读洛雪、any-listen 的配置文件(按修改时间缓存,很便宜)。
     private func applyVolumeHint(player: PlaybackPlayer?, volume: Int?) {
+        if player == .anyListen, volume == nil {
+            let hint = L10n.t("请在 any-listen 中调节音量")
+            let level = AnyListenPlayerInfo.currentSettings()?.effectiveVolume
+            if volumeHint != hint { volumeHint = hint }
+            if volumeHintLevel != level { volumeHintLevel = level }
+            return
+        }
         let config = player == .lxMusic && volume == nil ? LXMusicOpenAPI.shared.currentConfig() : nil
         let hint = player == .lxMusic && volume == nil && config?.enabled != true
             ? L10n.t("在洛雪音乐的设置中开启开放 API 后可调节音量") : nil

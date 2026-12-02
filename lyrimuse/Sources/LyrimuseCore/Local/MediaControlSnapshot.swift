@@ -174,7 +174,7 @@ public struct MediaControlSnapshot: Decodable {
             anchorElapsedTime: nil, isRadio: isRadio, capturedAt: newCapturedAt)
     }
 
-    /// 换掉速度和位置的副本(读数时刻不变)。唯一的用处是洛雪播放中途改速度(`LocalPlaybackSource.lxMusicRateCorrected`)。
+    /// 换掉速度和位置的副本(读数时刻不变)。唯一的用处是洛雪、any-listen 播放中途改速度(`LocalPlaybackSource.configRateCorrected`)。
     /// 写成显式方法,理由同 `withAlbum`。
     public func withPlaybackRate(_ newRate: Double, elapsed newElapsed: Double) -> MediaControlSnapshot {
         MediaControlSnapshot(

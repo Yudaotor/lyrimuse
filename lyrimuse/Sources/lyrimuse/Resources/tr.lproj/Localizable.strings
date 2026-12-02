@@ -2909,6 +2909,7 @@
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Şarkı sözü motorunu ve aşağıdaki izinleri açın; kapalı bırakılan bir izin yalnızca ilgili özelliği etkiler";
 "请在 @BotFather 中核对 Token" = "Jetonu @BotFather üzerinden denetleyin";
 "请在 Pear Desktop 中点「允许」" = "Pear Desktop’ta “Allow” düğmesini tıklayın";
+"请在 any-listen 中调节音量" = "Ses yüksekliğini any-listen uygulamasında ayarlayın";
 "请在「访问令牌」中填写以 tk_ 开头的令牌，或「用户名:密码」" = "“Erişim Jetonu” alanına tk_ ile başlayan bir jeton veya “kullanıcıadı:parola” girin";
 "请在平台上重新拷贝地址" = "URL’yi platformdan yeniden kopyalayın";
 "请在机器人安全设置中关闭 IP 白名单，或改用签名校验" = "Bot güvenlik ayarlarında IP izin listesini kapatın veya bunun yerine imza doğrulamasını kullanın";

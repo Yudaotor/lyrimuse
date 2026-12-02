@@ -412,39 +412,41 @@ public enum MusicPlaybackController {
     /// 随机、两种循环和音量读写它主窗口播放条上的控件(`AudirvanaControls`);酷我只有模式,按它窗口播放条上那颗四档轮转的模式键
     /// (`KuwoModeControl`),音量读不出来、不接;Cog 的随机、两种循环按它菜单栏「Playlist」里的两个子菜单(`CogMenuControl`),
     /// 音量读它窗口里的滑块、按它「Control」菜单里的 Volume Up / Down 逐下调(`CogVolume`);IINA 只有两种循环,读菜单的勾、按它音乐模式
-    /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接。网易云、酷狗等没有
+    /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接;any-listen 的播放顺序读它的 config.json、按它网页播放条上的
+    /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊)。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .spotify || player == .kaset || player == .qqMusic || player == .amazonMusic
             || player == .reamp || player == .lxMusic || player == .vox || player == .pinePlayer || player == .foobar2000
             || player == .pearDesktop || player == .swinsian || player == .plexamp || player == .audirvana || player == .kuwo
-            || player == .cog || player == .iina
+            || player == .cog || player == .iina || player == .anyListen
     }
 
     /// 这个播放器的循环档位里有没有「单曲循环」。见 MusicPlaybackMode.nextRepeat。
     public static func supportsRepeatOne(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .amazonMusic || player == .vox
             || player == .pinePlayer || player == .foobar2000 || player == .pearDesktop || player == .swinsian || player == .plexamp
-            || player == .audirvana || player == .kuwo || player == .cog || player == .iina
+            || player == .audirvana || player == .kuwo || player == .cog || player == .iina || player == .anyListen
     }
 
     /// 这个播放器有没有「喜欢」:Apple Music(收藏)、Kaset(YouTube Music 的赞)、QQ 音乐、网易云音乐和酷狗音乐(菜单栏「喜欢歌曲」)、
     /// Amazon Music(加进资料库)、汽水音乐(底部播放条那颗心)、洛雪音乐(「我的收藏」)、Pear Desktop(本机接口的赞)、
-    /// MyGo Music(本机曲目的喜欢,插件音源读不到、不显示)、酷我音乐(「我喜欢听」)。
+    /// MyGo Music(本机曲目的喜欢,插件音源读不到、不显示)、酷我音乐(「我喜欢听」)、any-listen(「我喜欢」列表,按它播放条上的收藏键写)。
     public static func supportsFavorite(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .netease || player == .kugou
             || player == .amazonMusic || player == .soda || player == .lxMusic || player == .pearDesktop || player == .mygoMusic
-            || player == .kuwo
+            || player == .kuwo || player == .anyListen
     }
 
     /// 「喜欢」不走脚本接口、读的是别处的播放器:菜单栏那一项(`MenuTitleFavorite`,酷狗是播放条那颗心)、Amazon 的日志加资料库、
-    /// 汽水的界面、MyGo 的本地库(换歌后要等这一首对上开着的文件才认得出是哪个文件)、酷我的 `cloud.db`(菜单按的是它此刻那首)。
+    /// 汽水的界面、MyGo 的本地库(换歌后要等这一首对上开着的文件才认得出是哪个文件)、酷我的 `cloud.db`(菜单按的是它此刻那首)、
+    /// any-listen 的库(按的是它播放条上此刻那首的收藏键)。
     /// 换歌后那份状态要过一会儿才换成新那首的(网易云实测 0.16~0.27 秒),这段时间里读、写都按 `favoriteSettleSeconds` 往后推。
     /// 见 07 章决策 147。
     public static func favoriteSettlesAfterTrackChange(_ player: PlaybackPlayer) -> Bool {
         player == .qqMusic || player == .netease || player == .kugou || player == .amazonMusic || player == .soda
-            || player == .mygoMusic || player == .kuwo
+            || player == .mygoMusic || player == .kuwo || player == .anyListen
     }
 
     /// 按了「喜欢」没生效(没登录等)这一首藏起心、不再按:上面那几家,加上 Pear Desktop(登出后本机接口照报没赞、赞的请求不理)。
@@ -505,6 +507,7 @@ public enum MusicPlaybackController {
         case .pearDesktop: return PearDesktopAPI.shared.liked()
         case .mygoMusic: return MyGoFavoriteControl.readFavorited()
         case .kuwo: return KuwoFavoriteControl.readFavorited()
+        case .anyListen: return AnyListenPlayerInfo.readFavorited()
         default: return nil
         }
     }
@@ -541,6 +544,8 @@ public enum MusicPlaybackController {
             return MyGoFavoriteControl.setFavorited(value)
         case .kuwo:
             return KuwoFavoriteControl.setFavorited(value)
+        case .anyListen:
+            return AnyListenControls.setFavorited(value)
         default:
             return false
         }
@@ -919,6 +924,12 @@ public enum MusicPlaybackController {
             // 音量只有用户在洛雪里打开了开放 API 才有(`LXMusicOpenAPI`);播放顺序它的接口不给改,不接。
             return ExtendedControlsState(favorited: includeFavorited ? LXMusicFavoriteControl.readFavorited() : nil,
                                          mode: nil, volume: LXMusicOpenAPI.shared.currentState().flatMap(LXMusicOpenAPI.volumePercent))
+        case .anyListen:
+            // 播放顺序读它的 config.json,音量只读(不经这里,见 `PlaybackCoordinator` 的音量提示),收藏读它的库。
+            return ExtendedControlsState(favorited: includeFavorited ? AnyListenPlayerInfo.readFavorited() : nil,
+                                         mode: AnyListenPlayerInfo.currentSettings()?.mode
+                                             .map { PlaybackModeState(mode: $0, options: AnyListenPlayerInfo.modeOptions) },
+                                         volume: nil)
         case .pearDesktop:
             // 随机、循环、音量和赞只有用户打开了它的本机接口才有(`PearDesktopAPI`)。
             return ExtendedControlsState(favorited: includeFavorited ? PearDesktopAPI.shared.liked() : nil,
@@ -1056,6 +1067,8 @@ public enum MusicPlaybackController {
             return nil
         case .pearDesktop:
             return PearDesktopAPI.shared.playbackMode()
+        case .anyListen:
+            return AnyListenPlayerInfo.currentSettings()?.mode.map { PlaybackModeState(mode: $0, options: AnyListenPlayerInfo.modeOptions) }
         default: // 同上:没有可写 AppleScript 属性的播放器一律落这里。
             return nil
         }
@@ -1156,6 +1169,8 @@ public enum MusicPlaybackController {
             return false
         case .pearDesktop:
             return PearDesktopAPI.shared.setPlaybackMode(mode)
+        case .anyListen:
+            return AnyListenControls.setMode(mode)
         default: // 同上:没有可写 AppleScript 属性的播放器一律落这里。
             return false
         }
@@ -1187,6 +1202,8 @@ public enum MusicPlaybackController {
         case .kuwo: // 音量浮层是自绘的、辅助功能树里读不出值,偏好运行中不更新;只接模式。见 02 章决策 264。
             return nil
         case .iina: // 菜单里的「音量」读得出,能改它的菜单项和滑块只在它前台时按得动;只接循环。见 02 章决策 316。
+            return nil
+        case .anyListen: // 只读:读数在 `PlaybackCoordinator` 的音量提示里(灰着的胶囊),它的音量滑块按完弹层收不起来。见 02 章决策 327。
             return nil
         case .reamp:
             return ReampVolume.read()
@@ -1229,7 +1246,7 @@ public enum MusicPlaybackController {
                 spotifyRunningGuard + #"tell application "Spotify" to set sound volume to \#(v)"#) != nil
         case .kaset:
             return runKasetJXACapturing("        K.setVolume(\(v));\n        return \"ok\";") == "ok"
-        case .qqMusic, .amazonMusic, .kuwo, .iina: // 同 soundVolume(for:):这几家不接音量。
+        case .qqMusic, .amazonMusic, .kuwo, .iina, .anyListen: // 同 soundVolume(for:):这几家不接音量。
             return false
         case .reamp:
             return ReampVolume.set(v)
@@ -1346,7 +1363,7 @@ public enum MusicPlaybackController {
         case voxScript
         case mediaControl
         /// QQ / 网易云 / 酷狗 / Pine Player / reAMP / foobar2000 / MyGo Music 失焦时只按目标进程的播放菜单,汽水按它播放条上的键,
-        /// IINA 按它音乐模式窗口上的键;跳转不走这条。
+        /// IINA 按它音乐模式窗口上的键,any-listen 按它网页播放条上的键;跳转不走这条。
         case menuAccessibility(PlaybackPlayer, PlaybackMenuControl.Command)
         /// 跳转定向发给 Kaset 本体那份会话(`NowPlayingClientsProbe.sendSeek`),不发给系统当前会话。只有跳转走这条,见 `seekRoute`。
         case kasetDirect

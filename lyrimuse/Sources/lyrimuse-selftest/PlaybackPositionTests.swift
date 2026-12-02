@@ -2180,17 +2180,21 @@ func runPlaybackPositionTests() {
                        playbackRate: playing ? rate : 0, bundleIdentifier: bundle, anchorElapsedTime: 20, capturedAt: t0)
         }
         let faster = LXMusicPlaybackRate.Setting(rate: 1.25, changedAt: t0.addingTimeInterval(-4))
-        let fixed = LocalPlaybackSource.lxMusicRateCorrected(lxReading(30), setting: faster, now: t0)
+        let fixed = LocalPlaybackSource.configRateCorrected(lxReading(30), setting: faster, now: t0)
         expectEqual(near4(fixed.elapsedTime ?? 0, 31) && fixed.playbackRate == 1.25, true,
                     "洛雪中途改速度: 4 秒前改成 1.25 倍,读数多走 1 秒、速度换成 1.25")
-        expectEqual(LocalPlaybackSource.lxMusicRateCorrected(lxReading(30, rate: 1.25), setting: faster, now: t0).elapsedTime, 30,
+        expectEqual(LocalPlaybackSource.configRateCorrected(lxReading(30, rate: 1.25), setting: faster, now: t0).elapsedTime, 30,
                     "洛雪中途改速度: 系统那份已经是新速度(暂停、跳转后重报过)不动")
-        expectEqual(LocalPlaybackSource.lxMusicRateCorrected(lxReading(30, playing: false), setting: faster, now: t0).elapsedTime, 30,
+        expectEqual(LocalPlaybackSource.configRateCorrected(lxReading(30, playing: false), setting: faster, now: t0).elapsedTime, 30,
                     "洛雪中途改速度: 暂停着不动")
-        expectEqual(LocalPlaybackSource.lxMusicRateCorrected(lxReading(30, bundle: PlaybackPlayer.kugou.bundleIdentifier), setting: faster,
+        expectEqual(LocalPlaybackSource.configRateCorrected(lxReading(30, bundle: PlaybackPlayer.kugou.bundleIdentifier), setting: faster,
                                                              now: t0).playbackRate, 1, "洛雪中途改速度: 别的播放器不动")
+        let anyListenFixed = LocalPlaybackSource.configRateCorrected(lxReading(30, bundle: PlaybackPlayer.anyListen.bundleIdentifier),
+                                                                     setting: faster, now: t0)
+        expectEqual(near4(anyListenFixed.elapsedTime ?? 0, 31) && anyListenFixed.playbackRate == 1.25, true,
+                    "any-listen 中途改速度: 同洛雪,读数从改的那一刻起换成配置里的速度")
         let later = LXMusicPlaybackRate.Setting(rate: 1.25, changedAt: t0.addingTimeInterval(1))
-        let notYet = LocalPlaybackSource.lxMusicRateCorrected(lxReading(30), setting: later, now: t0)
+        let notYet = LocalPlaybackSource.configRateCorrected(lxReading(30), setting: later, now: t0)
         expectEqual(notYet.elapsedTime == 30 && notYet.playbackRate == 1.25, true, "洛雪中途改速度: 改的时刻晚于读数时刻,位置不补、速度照换")
         // 洛雪开放 API 推来的是这一首时,位置换成它的、标精确、去掉锚点;恢复后还没出声按等着出声;出错按没在放;不是这一首不用。
         var api = LXMusicOpenAPI.State()

@@ -437,7 +437,7 @@ func runIINATests() {
                     [true, true, true, true, true, true, true, true],
                     "IINA 接线: 按开着的文件记下的身份收多值、快照链收多值、单问时看音乐模式窗口、判通路读它、按键时顺手记")
         expectEqual([sourceHas(menu, "if player == .iina { return IINAControls.press(command) }"),
-                     sourceHas(menu, "guard players.contains(player), player != .soda, player != .iina else {"),
+                     sourceHas(menu, "guard players.contains(player), player != .soda, player != .iina, player != .anyListen else {"),
                      controller.components(separatedBy: "IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) }").count - 1 == 2,
                      sourceHas(controller, "case .iina:\n            return IINAControls.setMode(mode)"),
                      sourceHas(controls, "guard let pid = PlayerProcess.pid(bundleID: bundleID), musicWindow(pid: pid) != nil else { return nil }"),

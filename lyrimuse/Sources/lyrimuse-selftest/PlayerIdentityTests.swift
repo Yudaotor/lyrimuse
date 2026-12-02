@@ -284,8 +284,9 @@ func runPlayerIdentityTests() {
             expectEqual(shown(menuRoute, true, false, false), false, "播放键反馈: 菜单连按第二下按显示的翻回去")
             expectEqual(shown(menuRoute, true, false, true), true, "播放键反馈: 菜单回报前回读已到 → 跟真值,不再翻")
             expectEqual(shown(menuRoute, false, true, false), false, "播放键反馈: 回读先到的是暂停 → 跟真值")
-            expectEqual(PlaybackMenuControl.players, [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic, .cog, .iina],
-                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水按播放条,IINA 按音乐模式窗口上的键")
+            expectEqual(PlaybackMenuControl.players, [.qqMusic, .netease, .kugou, .kuwo, .soda, .pinePlayer, .reamp, .foobar2000, .mygoMusic, .cog, .iina,
+                                                      .anyListen],
+                        "失焦按界面控制: QQ 音乐、网易云、酷狗、酷我、Pine Player、reAMP、Cog 按菜单,汽水按播放条,IINA 按音乐模式窗口上的键,any-listen 按网页播放条")
             for (t, command) in [("播放", Command.playPause), ("暂停", .playPause), ("播放/暂停", .playPause),
                                  ("下一首", .nextTrack), ("上一首", .previousTrack)] {
                 expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .kuwo), command, "酷我菜单: \(t)")
@@ -1597,7 +1598,7 @@ func runPlayerIdentityTests() {
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
-            .anyListen: (nil, [.resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed]),
+            .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
         ]
@@ -1937,10 +1938,10 @@ func runPlayerIdentityTests() {
         // 换歌后菜单标题要过一会儿才换成新那首(网易云实测 0.16~0.27 秒):靠菜单标题的播放器写「喜欢」往后推(07 章决策 147)。
         typealias C = MusicPlaybackController
         expectEqual(PlaybackPlayer.allCases.filter(C.favoriteSettlesAfterTrackChange),
-                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .mygoMusic].filter { PlaybackPlayer.allCases.contains($0) },
-                    "读别处状态的喜欢: QQ 音乐、网易云、酷狗、酷我(cloud.db)、汽水、Amazon 和 MyGo(本地库)")
+                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .mygoMusic, .anyListen].filter { PlaybackPlayer.allCases.contains($0) },
+                    "读别处状态的喜欢: QQ 音乐、网易云、酷狗、酷我(cloud.db)、汽水、Amazon、MyGo 和 any-listen(本地库)")
         expectEqual(PlaybackPlayer.allCases.filter(C.hidesFavoriteWhenWriteIgnored),
-                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .pearDesktop, .mygoMusic].filter { PlaybackPlayer.allCases.contains($0) },
+                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .pearDesktop, .mygoMusic, .anyListen].filter { PlaybackPlayer.allCases.contains($0) },
                     "喜欢按了没生效藏心: 读别处状态的那几家加 Pear Desktop(登出后接口照报没赞、赞不理)")
         expectEqual(PlaybackPlayer.allCases.filter(C.shortcutAwaitsFavoriteWrite), [.pearDesktop],
                     "快捷键喜欢等写入结果再提示: 只有本机接口几毫秒就有结果的 Pear Desktop")

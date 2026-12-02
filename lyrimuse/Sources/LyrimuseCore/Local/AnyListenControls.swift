@@ -1,0 +1,250 @@
+import AppKit
+import ApplicationServices
+import Foundation
+import os
+
+/// any-listen 网页界面上的键:焦点被别的 App 占着时的上一首 / 播放暂停 / 下一首、「收藏」、播放顺序。它没有脚本接口,菜单栏只有窗口、
+/// 编辑;托盘菜单默认关着。它是 Electron 应用,网页树要对 App 元素设 `AXManualAccessibility` 才建,设上之后约 2.1 秒建好,关掉就拆。
+/// 它窗口被整个挡住时页面不更新,这时才设树建不出来:每个进程第一次看到它在报就设上(`prepareTree`),之后不再关回去
+/// (开着时它的 CPU 占用量不出差别);按键时树不在再设一次、等它建好。不激活它、不发按键。
+///
+/// 认键只按 aria-label(它界面简体、繁体、英文三套写法都认,`Labels`):
+/// - 播放控制:同一层里挨着的三颗键依次是「上一曲」「播放 / 暂停」「下一曲」(`transportStart`)。设置页的快捷键列表里也有这几个名字,
+///   但排法不同、在列表里(类名 `list-item`),不会认成播放条;歌曲详情页开着时它的页脚另有一组,按哪组都一样。
+/// - 收藏:播放条那一层里描述是「收藏歌曲」/「取消收藏」的那颗。描述会落后于它的真实状态,状态只看库;按完等库里「我喜欢」真的变了才算到。
+/// - 播放顺序:描述是档名的那颗;按下弹出五档,按要的那一档,它自己收起弹层。按完等 config.json 真的变了才算到。
+/// 描述、弹层在它窗口在后台时都会落后几秒(页面按后台节流跑),状态一律看它的库和 config.json,不看描述。
+/// 音量键弹出的滑块按得动,但那个弹层只在鼠标移开时收起,按完会一直挂在它窗口里,音量只读不写。见 02 章决策 327。
+public enum AnyListenControls {
+    private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "anylisten")
+    public static let bundleID = PlaybackPlayer.anyListen.bundleIdentifier
+
+    /// 设上 `AXManualAccessibility` 之后等网页树建好最多多久(实测约 2.1 秒)。
+    static let treeWait: TimeInterval = 3.5
+    /// 按完等状态变过来:最多等这么久、隔这么久看一次。
+    static let confirmWait: TimeInterval = 2.5
+    static let confirmPollInterval: TimeInterval = 0.1
+    /// 按下播放顺序键之后最多等多久(弹层进网页树、按下那一档、设置写盘);按下那一档之后等设置变过来多久。
+    static let modeWait: TimeInterval = 6
+    static let optionSettle: TimeInterval = 1
+
+    /// 它界面三种语言里这几颗键的 aria-label(取自它 0.10.1 的语言包,繁体旧版与新版的收藏写法都收)。
+    public enum Labels {
+        public static let previous: Set<String> = ["上一曲", "Previous song"]
+        public static let next: Set<String> = ["下一曲", "Next song"]
+        public static let playPause: Set<String> = ["播放", "暂停", "暫停", "Play", "Pause"]
+        public static let collect: Set<String> = ["收藏歌曲", "加入最愛", "Favorite songs"]
+        public static let uncollect: Set<String> = ["取消收藏", "從最愛移出", "Cancel favorites"]
+        /// 播放顺序五档:`player.togglePlayMethod` 的值 → 三种语言的档名。
+        public static let playMethods: [String: Set<String>] = [
+            "listLoop": ["列表循环", "清單循環", "List loop"],
+            "random": ["列表随机", "清單隨機", "List random"],
+            "list": ["顺序播放", "順序播放", "Play sequentially"],
+            "singleLoop": ["单曲循环", "單曲循環", "Single loop"],
+            "none": ["禁用歌曲切换", "停用歌曲切換", "Disable song switching"],
+        ]
+    }
+
+    /// 一组兄弟元素(按出现顺序,`labels` 是各自的描述,`inList` 是不是快捷键列表里那种列表项)里播放控制那三颗键从第几颗起;
+    /// 没有「上一曲、播放 / 暂停、下一曲」挨着的三颗为 nil。纯函数,selftest 覆盖。
+    public static func transportStart(labels: [String], inList: [Bool]) -> Int? {
+        guard labels.count >= 3, inList.count == labels.count else { return nil }
+        return (0...(labels.count - 3)).first { i in
+            !inList[i] && !inList[i + 1] && !inList[i + 2]
+                && Labels.previous.contains(labels[i]) && Labels.playPause.contains(labels[i + 1]) && Labels.next.contains(labels[i + 2])
+        }
+    }
+
+    /// 播放控制 → 三颗键里第几颗。
+    public static func offset(of command: PlaybackMenuControl.Command) -> Int {
+        switch command {
+        case .previousTrack: return 0
+        case .playPause: return 1
+        case .nextTrack: return 2
+        }
+    }
+
+    /// 收藏键的描述 → 收藏了没有;认不出为 nil。纯函数,selftest 覆盖。
+    public static func favorited(heartLabel: String) -> Bool? {
+        if Labels.uncollect.contains(heartLabel) { return true }
+        if Labels.collect.contains(heartLabel) { return false }
+        return nil
+    }
+
+    /// 播放顺序键(或弹层里那一档)的描述 → `player.togglePlayMethod` 的值;认不出为 nil。纯函数,selftest 覆盖。
+    public static func playMethod(label: String) -> String? {
+        Labels.playMethods.first { $0.value.contains(label) }?.key
+    }
+
+    // MARK: 按键
+
+    /// 读写一次只走一个:按收藏、换播放顺序都要先读再按,叠在一起会按错。
+    private static let lock = NSLock()
+    /// 给哪个进程设过 `AXManualAccessibility`(只用来每个进程记一行日志;它读不回这个属性,树在不在看 `ready`)。
+    nonisolated(unsafe) private static var enabledPID: pid_t?
+
+    /// 按播放条上的一项播放控制。只回报 AXPress 送没送出,不等播放状态变(由下一拍轮询读回)。会阻塞(第一次最多 `treeWait`),
+    /// 别在主线程调;由 `PlaybackMenuControl.press` 转来,排在播放控制的命令队列里。
+    public static func press(_ command: PlaybackMenuControl.Command) -> PlaybackMenuControl.Outcome {
+        guard AXIsProcessTrusted() else { return .notTrusted }
+        lock.lock()
+        defer { lock.unlock() }
+        guard let ax = tree(ready: { playBar($0) != nil }) else {
+            return MenuBarAX.application(bundleID: bundleID) == nil ? .playerNotRunning : .menuUnavailable
+        }
+        guard let bar = playBar(ax) else { return .menuUnavailable }
+        let result = AXUIElementPerformAction(bar.transport[offset(of: command)], kAXPressAction as CFString)
+        return result == .success ? .pressed : .pressFailed(code: result.rawValue)
+    }
+
+    /// 设成收藏 / 不收藏,返回到没到。先按库里的状态判要不要按;按完 `confirmWait` 内库里「我喜欢」变过来才算到。
+    /// 收藏键的描述只用来认出这颗键,不拿来判状态:它窗口在后台时网页树里的描述跟不上,按完一下还是旧的,库是准的。
+    /// 会阻塞,别在主线程调。
+    public static func setFavorited(_ value: Bool) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        lock.lock()
+        defer { lock.unlock() }
+        return MenuTitleFavorite.write(value, read: { AnyListenPlayerInfo.readFavorited() }, press: {
+            guard let ax = tree(ready: { playBar($0)?.heart != nil }), let heart = playBar(ax)?.heart else { return false }
+            return AXUIElementPerformAction(heart, kAXPressAction as CFString) == .success
+        }, polls: Int(confirmWait / confirmPollInterval), interval: confirmPollInterval)
+    }
+
+    /// 切到某个播放模式,返回到没到:按播放顺序键弹出五档、按要的那一档,config.json 里的播放顺序变过来才算到。已经是这一档不按。
+    /// 它窗口在后台时页面按后台节流跑,弹层要 1~3 秒才进网页树,收起之后旧弹层还留在树里(按了不生效):在 `modeWait` 内
+    /// 每找到一次要的那一档就按一下、等 `optionSettle` 看设置变没变,变了才算到。会阻塞,别在主线程调。
+    public static func setMode(_ mode: MusicPlaybackController.MusicPlaybackMode) -> Bool {
+        guard AXIsProcessTrusted() else { return false }
+        let target = AnyListenPlayerInfo.playMethod(for: mode)
+        func reached() -> Bool { AnyListenPlayerInfo.currentSettings()?.mode == mode }
+        lock.lock()
+        defer { lock.unlock() }
+        if reached() { return true }
+        guard let ax = tree(ready: { playBar($0)?.mode != nil }), let button = playBar(ax)?.mode,
+              AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else { return false }
+        let deadline = Date().addingTimeInterval(modeWait)
+        var presses = 0
+        while Date() < deadline {
+            if let option = popupOption(ax, playMethod: target),
+               AXUIElementPerformAction(option, kAXPressAction as CFString) == .success {
+                presses += 1
+                if MenuBarAX.waitFor(true, polls: Int(optionSettle / confirmPollInterval), interval: confirmPollInterval, read: { reached() }) {
+                    return true
+                }
+            } else {
+                Thread.sleep(forTimeInterval: 0.2)
+            }
+        }
+        logger.notice("any-listen: play mode \(target, privacy: .public) not reached (option pressed \(presses) times)")
+        return reached()
+    }
+
+    /// 设过 `AXManualAccessibility` 的进程(`prepareTree` 用,跟 `lock` 分开:按键那边可能正等着树,别让每拍读快照跟着等)。
+    private static let preparedPID = OSAllocatedUnfairLock<pid_t?>(initialState: nil)
+
+    /// 每个进程第一次看到它在报时就设上 `AXManualAccessibility`、不等树建好。它窗口被别的窗口整个挡住时页面不更新,这时才设
+    /// 网页树一直建不出来;趁它刚打开、窗口还在屏上时设上,树建好之后窗口再被挡住也还在,按键照样管用。在读快照的后台线程上调。
+    public static func prepareTree() {
+        // 进程号按内核核过的(`PlayerProcess`):后台线程上 `NSRunningApplication` 会留着刚退出那一份,重开后认不出新进程。
+        guard AXIsProcessTrusted(), let pid = PlayerProcess.pid(bundleID: bundleID) else { return }
+        guard preparedPID.withLock({ previous in
+            defer { previous = pid }
+            return previous != pid
+        }) else { return }
+        let result = AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        logger.notice("any-listen: AXManualAccessibility set early for pid \(pid), result \(result.rawValue)")
+    }
+
+    /// 网页树在的时候交出 App 元素:树已经在(`ready` 成立)直接用;不在就设上 `AXManualAccessibility`、等到 `ready` 或超时。
+    /// 树在的时候别再设:再设一次它会把树拆了重建,又要等 2 秒多。没在跑为 nil。调用方持 `lock`。
+    private static func tree(ready: (AXUIElement) -> Bool) -> AXUIElement? {
+        guard let pid = PlayerProcess.pid(bundleID: bundleID), let ax = MenuBarAX.application(bundleID: bundleID) else { return nil }
+        if ready(ax) { return ax }
+        AXUIElementSetAttributeValue(ax, "AXManualAccessibility" as CFString, kCFBooleanTrue)
+        let started = Date()
+        var isReady = false
+        while !isReady, Date().timeIntervalSince(started) < treeWait {
+            Thread.sleep(forTimeInterval: 0.05)
+            isReady = ready(ax)
+        }
+        let waited = Date().timeIntervalSince(started)
+        if enabledPID != pid || !isReady {
+            enabledPID = pid
+            logger.notice("any-listen: AXManualAccessibility on, web tree \(isReady ? "ready" : "not ready", privacy: .public) after \(waited, format: .fixed(precision: 2))s")
+        }
+        return ax
+    }
+
+    /// 播放条:三颗播放控制键,和同一层(三颗键的父层,及它底下几层)里的收藏键、播放顺序键。
+    private struct PlayBar {
+        var transport: [AXUIElement]
+        var heart: AXUIElement?
+        var mode: AXUIElement?
+    }
+
+    private static func playBar(_ ax: AXUIElement) -> PlayBar? {
+        for window in MenuBarAX.children(ax, attribute: kAXWindowsAttribute) {
+            if let bar = findPlayBar(window, depth: 0) { return bar }
+        }
+        return nil
+    }
+
+    private static func findPlayBar(_ e: AXUIElement, depth: Int) -> PlayBar? {
+        guard depth < 40 else { return nil }
+        let children = MenuBarAX.children(e)
+        let labels = children.map(label)
+        if let start = transportStart(labels: labels, inList: children.map(isListItem)) {
+            var bar = PlayBar(transport: Array(children[start..<(start + 3)]))
+            scan(e, depth: 0) { el in
+                let l = label(el)
+                if bar.heart == nil, favorited(heartLabel: l) != nil { bar.heart = el }
+                if bar.mode == nil, playMethod(label: l) != nil, MenuBarAX.string(el, kAXRoleAttribute) == kAXButtonRole { bar.mode = el }
+            }
+            return bar
+        }
+        for child in children {
+            if let bar = findPlayBar(child, depth: depth + 1) { return bar }
+        }
+        return nil
+    }
+
+    /// 播放条那一层往下几层里逐个看(收藏、播放顺序键在右侧那一组里)。
+    private static func scan(_ e: AXUIElement, depth: Int, _ visit: (AXUIElement) -> Void) {
+        guard depth < 4 else { return }
+        for child in MenuBarAX.children(e) {
+            visit(child)
+            scan(child, depth: depth + 1, visit)
+        }
+    }
+
+    /// 弹出的五档里 `playMethod` 那一档的键(弹层挂在网页根上,类名 `popup-content`)。
+    private static func popupOption(_ ax: AXUIElement, playMethod target: String) -> AXUIElement? {
+        func find(_ e: AXUIElement, depth: Int) -> AXUIElement? {
+            guard depth < 40 else { return nil }
+            // 弹层可能不止一个(音量、速度的弹层鼠标没移开过就一直挂着),每个都看。
+            if classes(e).contains("popup-content") {
+                return MenuBarAX.children(e).first { playMethod(label: label($0)) == target }
+            }
+            for child in MenuBarAX.children(e) {
+                if let hit = find(child, depth: depth + 1) { return hit }
+            }
+            return nil
+        }
+        for window in MenuBarAX.children(ax, attribute: kAXWindowsAttribute) {
+            if let hit = find(window, depth: 0) { return hit }
+        }
+        return nil
+    }
+
+    private static func label(_ e: AXUIElement) -> String {
+        MenuBarAX.string(e, kAXDescriptionAttribute) ?? MenuBarAX.string(e, kAXTitleAttribute) ?? ""
+    }
+
+    private static func isListItem(_ e: AXUIElement) -> Bool { classes(e).contains("list-item") }
+
+    private static func classes(_ e: AXUIElement) -> [String] {
+        var value: AnyObject?
+        AXUIElementCopyAttributeValue(e, "AXDOMClassList" as CFString, &value)
+        return (value as? [String]) ?? []
+    }
+}

@@ -80,7 +80,7 @@ func runNotchSoundQualityTests() {
                         "来源: \(player.rawValue) 放本机文件也不显示")
         }
         expectEqual(Q.source(playerBundleID: "com.example.player", simulating: false, localFile: nil), .none, "来源: 别的播放器不显示")
-        for player in [PlaybackPlayer.vox, .audirvana, .swinsian, .foobar2000, .cog, .iina, .reamp, .pinePlayer, .mygoMusic] {
+        for player in [PlaybackPlayer.vox, .audirvana, .swinsian, .foobar2000, .cog, .iina, .reamp, .pinePlayer, .mygoMusic, .anyListen] {
             expectEqual(Q.localFilePlayers.contains(player.bundleIdentifier), true, "来源: \(player.rawValue) 在本地文件名单里")
         }
         expectEqual(Q.localFilePlayers.contains(music), false, "来源: Apple Music 只读徽标,不读文件")

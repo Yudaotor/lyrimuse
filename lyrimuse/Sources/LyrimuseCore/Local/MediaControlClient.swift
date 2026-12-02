@@ -106,6 +106,8 @@ public enum MediaControlClient {
         let identified = IINAPlayerInfo.collapsingDuplicateValues(in: RepeatedTagValues.applied(
             to: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw))))))
         let snapshot = PlayerPreviewFix.applied(to: PlayerArtistFix.applied(to: identified, state: fixState))
+        // any-listen 不让系统开着在放的文件:按它库里的队列认出这一首的 id 和本机文件(换歌时查一次,见 AnyListenPlayerInfo)。
+        AnyListenPlayerInfo.note(snapshot)
         guard let raw else { return (snapshot, nil) }
         let bundleID = raw.bundleIdentifier ?? ""
         let rawTitle = raw.title ?? "", rawArtist = raw.artist ?? ""
@@ -3031,6 +3033,9 @@ public enum MediaControlClient {
         func filePath() -> String? {
             adapterPath ?? localFilePath(bundleID: bundleID, rawTitle: raw.title, rawArtist: raw.artist)
         }
+        if bundleID == AnyListenPlayerInfo.bundleID, let path = filePath() {
+            return anyListenFileArtwork(path: path, keyArtist: keyArtist, keyTitle: keyTitle, prefix: prefix)
+        }
         guard !SourceKnockout.isOut(.systemArtwork), let imageData = artworkImageData(base64: raw.artworkData) else {
             if let art = localFileArtwork(path: filePath(), bundleID: bundleID, keyArtist: keyArtist, keyTitle: keyTitle) {
                 return (art, nil)
@@ -3058,9 +3063,23 @@ public enum MediaControlClient {
         return (cover.data, cover.mimeType, PlayerArtistFix.correctedTrackKey(bundle: bundleID, artist: keyArtist, title: keyTitle))
     }
 
-    /// 按开着的文件认出路径的播放器(reAMP 按标题、QQ 音乐 / 网易云 / 酷狗 / Spotify 等按歌手歌名)此刻在放的那个文件。
+    /// any-listen 放本机文件时的封面:只认文件自己的(嵌着的、同目录的图),没有就不给,不用系统那份。它交给系统的只是重编码过的嵌入封面,
+    /// 文件旁的图不交;连着换歌时没有嵌入封面的那首,系统那份还可能留着上一首的图。见 02 章决策 327。会读盘,别在主线程调。
+    private static func anyListenFileArtwork(path: String, keyArtist: String?, keyTitle: String?, prefix: String)
+        -> (artwork: (data: Data, mimeType: String, trackKey: String)?, miss: String?) {
+        if let art = localFileArtwork(path: path, bundleID: AnyListenPlayerInfo.bundleID, keyArtist: keyArtist, keyTitle: keyTitle) {
+            return (art, nil)
+        }
+        return (nil, prefix + "any-listen plays \(URL(fileURLWithPath: path).lastPathComponent), which has no cover of its own")
+    }
+
+    /// 按开着的文件认出路径的播放器(reAMP 按标题、QQ 音乐 / 网易云 / 酷狗 / Spotify 等按歌手歌名)此刻在放的那个文件;
+    /// any-listen 按它库里队列认出的那个(它报的歌名歌手就是快照那份,见 AnyListenPlayerInfo)。
     private static func localFilePath(bundleID: String, rawTitle: String?, rawArtist: String?) -> String? {
-        PlayerTitleSplit.currentFilePath(bundleID: bundleID, title: rawTitle)
+        if bundleID == AnyListenPlayerInfo.bundleID, let rawTitle {
+            return AnyListenPlayerInfo.currentFilePath(artist: rawArtist ?? "", title: rawTitle)
+        }
+        return PlayerTitleSplit.currentFilePath(bundleID: bundleID, title: rawTitle)
             ?? PlayerOpenFile.playingFilePath(bundleID: bundleID, rawArtist: rawArtist, rawTitle: rawTitle)
     }
 
@@ -3068,6 +3087,10 @@ public enum MediaControlClient {
     /// 自带的封面(同主路径)。
     private static func focusTargetArtwork(_ target: FocusFallbackTarget) -> (data: Data, mimeType: String, trackKey: String)? {
         let report = SourceKnockout.isOut(.systemArtwork) ? nil : NowPlayingClientsProbe.artworkReport(forBundleID: target.bundleID)
+        if target.bundleID == AnyListenPlayerInfo.bundleID, let title = report?.rawTitle,
+           let path = AnyListenPlayerInfo.currentFilePath(artist: report?.rawArtist ?? "", title: title) {
+            return anyListenFileArtwork(path: path, keyArtist: report?.rawArtist, keyTitle: title, prefix: "").artwork
+        }
         if let art = report?.artwork { return art }
         if target.bundleID == VoxPlayerInfo.bundleID { return voxArtwork(tryingFolder: true) }
         guard let report, let title = report.rawTitle else { return nil }

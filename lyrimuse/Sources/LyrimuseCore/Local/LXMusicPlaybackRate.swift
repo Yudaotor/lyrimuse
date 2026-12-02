@@ -3,6 +3,7 @@ import Foundation
 /// 洛雪配置里的播放速度(`config_v2.json` 的 `setting["player.playbackRate"]`)和改它的时刻。洛雪播放中途改速度只改音频元素、
 /// 不重报系统会话,只有这里读得到新速度。改完 `saveDelaySecs` 秒才整份写盘(先写临时文件再改名),改的时刻按文件修改时间往前推;
 /// 别的设置(音量等)也会整份重写这个文件,速度没变时沿用上次记的时刻。文件修改时间没变不重读。见 02 章决策 130。
+/// any-listen 同样(`anyListen`:`config.json` 的同一个键,中途改速度不重报系统会话,改完 0.5 秒存盘,见 02 章决策 327)。
 public final class LXMusicPlaybackRate: @unchecked Sendable {
     public struct Setting: Equatable, Sendable {
         public let rate: Double
@@ -16,16 +17,25 @@ public final class LXMusicPlaybackRate: @unchecked Sendable {
     /// 洛雪渲染进程存速度那一步的防抖(`usePlaybackRate.ts` 的 `debounce(savePlaybackRate, 300)`)。
     public static let saveDelaySecs: TimeInterval = 0.3
 
+    /// any-listen 存速度那一步的防抖(`playbackRate.ts` 的 `debounce(..., 500)`)。
+    public static let anyListenSaveDelaySecs: TimeInterval = 0.5
+
     public static let shared = LXMusicPlaybackRate(
         configURL: FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Application Support/lx-music-desktop/LxDatas/config_v2.json"))
 
+    public static let anyListen = LXMusicPlaybackRate(configURL: AnyListenPlayerInfo.configURL, saveDelay: anyListenSaveDelaySecs)
+
     private let configURL: URL
+    private let saveDelay: TimeInterval
     private let lock = NSLock()
     private var readModified: Date?
     private var setting: Setting?
 
-    public init(configURL: URL) { self.configURL = configURL }
+    public init(configURL: URL, saveDelay: TimeInterval = LXMusicPlaybackRate.saveDelaySecs) {
+        self.configURL = configURL
+        self.saveDelay = saveDelay
+    }
 
     public func current() -> Setting? {
         guard let modified = (try? FileManager.default.attributesOfItem(atPath: configURL.path))?[.modificationDate] as? Date else {
@@ -40,7 +50,7 @@ public final class LXMusicPlaybackRate: @unchecked Sendable {
             return nil
         }
         if setting?.rate != rate {
-            setting = Setting(rate: rate, changedAt: modified.addingTimeInterval(-Self.saveDelaySecs))
+            setting = Setting(rate: rate, changedAt: modified.addingTimeInterval(-saveDelay))
         }
         return setting
     }

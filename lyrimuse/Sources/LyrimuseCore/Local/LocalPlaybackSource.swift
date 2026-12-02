@@ -534,7 +534,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 暂停那一拍那次送声探测(见 learnOutputFlagReliability)的代次:暂停、续播信号各加一。探测排到时、结果回来时不是最新的
     /// 就丢,晚到的旧结果不盖掉之后的状态。后台排到时也要读,所以带锁。
     private let pauseOutputProbeGeneration = OSAllocatedUnfairLock(initialState: UInt64(0))
-    /// 洛雪中途改速度(见 lxMusicRateCorrected):这一拍按哪次改速度修正过读数,`lxRateAnchoredChange` 是已经按它重锚过的那次。
+    /// 洛雪、any-listen 中途改速度(见 configRateCorrected):这一拍按哪次改速度修正过读数,`lxRateAnchoredChange` 是已经按它重锚过的那次。
     private var lxRateChange: Date?
     private var lxRateAnchoredChange: Date?
     /// 这一拍的位置用的是洛雪开放 API 推的(见 lxMusicOpenAPISnapshot);`lxOpenAPILogged` 记上一次日志里说的是哪种,变了才记。
@@ -928,17 +928,21 @@ public final class LocalPlaybackSource: ObservableObject {
 
     public nonisolated static let coldStartFlagGraceSecs: TimeInterval = 2
 
-    /// 洛雪播放中途改速度:它只改音频元素、不重报会话,系统那份速度和锚点都还是旧的。`setting` 是它配置里的速度和改的时刻
-    /// (见 `LXMusicPlaybackRate`)。在放、两份速度不一样时,读数从改的那一刻起换成新速度。它暂停、恢复、跳转、换歌时按新速度
-    /// 重报,那之后两份一样,不动。连着改了几次只看得到最后一次。见 02 章决策 130。纯函数,selftest 直接覆盖。
-    public nonisolated static func lxMusicRateCorrected(_ snapshot: MediaControlSnapshot, setting: LXMusicPlaybackRate.Setting?,
-                                                        now: Date) -> MediaControlSnapshot {
-        guard snapshot.bundleIdentifier == PlaybackPlayer.lxMusic.bundleIdentifier, snapshot.playing == true, let setting,
+    /// 洛雪、any-listen 播放中途改速度:它们只改音频元素、不重报会话,系统那份速度和锚点都还是旧的。`setting` 是它配置里的速度和改的
+    /// 时刻(见 `LXMusicPlaybackRate`)。在放、两份速度不一样时,读数从改的那一刻起换成新速度。它们暂停、恢复、跳转、换歌时按新速度
+    /// 重报,那之后两份一样,不动。连着改了几次只看得到最后一次。见 02 章决策 130、327。纯函数,selftest 直接覆盖。
+    public nonisolated static func configRateCorrected(_ snapshot: MediaControlSnapshot, setting: LXMusicPlaybackRate.Setting?,
+                                                       now: Date) -> MediaControlSnapshot {
+        guard configRateBundleIDs.contains(snapshot.bundleIdentifier ?? ""), snapshot.playing == true, let setting,
               let reported = snapshot.playbackRate, reported > 0, abs(setting.rate - reported) > 0.001,
               let elapsed = snapshot.elapsedTime else { return snapshot }
         let since = max(0, (snapshot.capturedAt ?? now).timeIntervalSince(setting.changedAt))
         return snapshot.withPlaybackRate(setting.rate, elapsed: elapsed + (setting.rate - reported) * since)
     }
+
+    /// 速度要按它配置文件修正的播放器(见 configRateCorrected)。
+    public nonisolated static let configRateBundleIDs: Set<String> = [PlaybackPlayer.lxMusic.bundleIdentifier,
+                                                                      PlaybackPlayer.anyListen.bundleIdentifier]
 
     /// 洛雪开放 API 开着、推来的又是系统会话报的这一首时,位置、速度换成它推的(外推到读数那一刻),在放时标精确、去掉锚点:
     /// 这一路不靠系统锚点,晚到锚点的补偿、冷启动等设备、中途改速度的修正都用不上。报在放而进度还没走(恢复后输出设备还没转起来)
@@ -4195,6 +4199,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 ? PinePlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
                 : bundleID == PlaybackPlayer.appleMusic.bundleIdentifier
                 ? appleLibraryTrack?.path
+                : bundleID == AnyListenPlayerInfo.bundleID
+                ? AnyListenPlayerInfo.currentFilePath(artist: snapshot.artist ?? "", title: snapshot.title ?? "")
                 : PlayerTitleSplit.currentFilePath(bundleID: bundleID, artist: snapshot.artist ?? "",
                                                    title: snapshot.title ?? "")
                     ?? PlayerOpenFile.currentFilePath(bundleID: bundleID, artist: snapshot.artist ?? "",
@@ -5052,8 +5058,10 @@ public final class LocalPlaybackSource: ObservableObject {
         noteLXMusicOpenAPI(using: viaAPI != nil, isLXMusic: isLXMusic, state: apiState, title: reading.title)
         // 开放 API 这一路不靠系统锚点,冷启动等设备用不上(见 lxMusicOpenAPISnapshot);留着会被之后系统那份的锚点按旧时刻用掉。
         if viaAPI != nil { clearLXMusicColdStart() } else { dropStaleLXMusicColdStart(now: now) }
-        let rateSetting = viaAPI == nil && isLXMusic && reading.playing == true ? env.lxMusicPlaybackRate() : nil
-        let snapshot = viaAPI ?? Self.lxMusicRateCorrected(reading, setting: rateSetting, now: now)
+        let isAnyListen = reading.bundleIdentifier == PlaybackPlayer.anyListen.bundleIdentifier
+        let rateSetting = viaAPI == nil && reading.playing == true
+            ? (isLXMusic ? env.lxMusicPlaybackRate() : isAnyListen ? env.anyListenPlaybackRate() : nil) : nil
+        let snapshot = viaAPI ?? Self.configRateCorrected(reading, setting: rateSetting, now: now)
         lxRateChange = viaAPI == nil && snapshot.playbackRate != reading.playbackRate ? rateSetting?.changedAt : nil
         let playing = snapshot.playing == true
         if playing || trackChanged { posHeldPause = nil }
@@ -5291,7 +5299,7 @@ public final class LocalPlaybackSource: ObservableObject {
                 // 换上新速度的头一拍:上一拍到现在按旧速度外推过,按修正过的读数重锚(偏置照留)。
                 lxRateAnchoredChange = change
                 let corrected = rawReportedForResolve - posReportedBiasSecs
-                logger.notice("lx rate change: \(snapshot.playbackRate ?? -1, format: .fixed(precision: 2))x since \(now.timeIntervalSince(change), format: .fixed(precision: 2))s ago, \(positionSeconds, format: .fixed(precision: 3)) → \(corrected, format: .fixed(precision: 3))")
+                logger.notice("config rate change: \(snapshot.playbackRate ?? -1, format: .fixed(precision: 2))x since \(now.timeIntervalSince(change), format: .fixed(precision: 2))s ago, \(positionSeconds, format: .fixed(precision: 3)) → \(corrected, format: .fixed(precision: 3))")
                 trackPosSeconds = corrected
                 posErrEMA = 0
                 positionSeconds = corrected

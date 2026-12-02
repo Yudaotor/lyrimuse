@@ -1,0 +1,293 @@
+import Foundation
+import os
+
+/// any-listen 自己存下的状态,只读:设置在 `AnyListenDatas/config.json`(`setting` 里的播放顺序、音量、静音、速度),播放队列、列表和
+/// 「我喜欢」在 `anylisten.data.db`(SQLite,WAL)。它没有脚本接口、不让系统开着在放的本机文件,模式、音量、喜欢、正在放的本机文件都从
+/// 这两处读;写入按它网页界面上的键(`AnyListenControls`)。引擎读同一份库(`lyrimuse-engine/anylistenqueue.go`)。见 02 章决策 327。
+///
+/// - 队列 `play_list_music_info` 按 `position` 排;`metadata` 表 `play_info` 的 `index` 是正在放的那一条的下标,换歌后约 0.5 秒写盘,只当提示。
+/// - 队列行存的是加进队列那一刻的歌名歌手:本机文件没解析过时是文件名、歌手空,它开播时解析标签写回列表(`my_list_music_info`),
+///   不写回队列。所以认当前这首时队列行和它所在列表那一行(同 `id`、`list_id`)的歌名歌手都比。
+/// - 「喜欢」= 那一首的 `id` 在 `list_id = 'love'` 的列表里。
+public enum AnyListenPlayerInfo {
+    private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "anylisten")
+    public static let bundleID = PlaybackPlayer.anyListen.bundleIdentifier
+
+    public static var dataDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/any-listen/AnyListenDatas")
+    }
+    public static var configURL: URL { dataDirectory.appendingPathComponent("config.json") }
+    public static var databasePath: String { dataDirectory.appendingPathComponent("anylisten.data.db").path }
+
+    // MARK: 设置
+
+    /// config.json 里用得上的几项。读不到的项为 nil(静音读不到按没静音)。
+    public struct Settings: Equatable, Sendable {
+        public var mode: MusicPlaybackController.MusicPlaybackMode?
+        /// 0~100。
+        public var volume: Int?
+        public var muted: Bool
+        public var rate: Double?
+
+        public init(mode: MusicPlaybackController.MusicPlaybackMode?, volume: Int?, muted: Bool, rate: Double?) {
+            self.mode = mode
+            self.volume = volume
+            self.muted = muted
+            self.rate = rate
+        }
+
+        /// 界面上显示的音量:静音时 0。
+        public var effectiveVolume: Int? { muted ? 0 : volume }
+    }
+
+    /// 播放顺序那颗键能切的档:五档里除了「禁用歌曲切换」都对得上。
+    public static let modeOptions: MusicPlaybackController.PlaybackModeOptions = .all
+
+    /// `player.togglePlayMethod` → 播放模式。「禁用歌曲切换」(none,放完这首就停)没有对口的档,按不随机、不循环的列表算。纯函数,selftest 覆盖。
+    public static func mode(playMethod: String) -> MusicPlaybackController.MusicPlaybackMode? {
+        switch playMethod {
+        case "listLoop": return .repeatAll
+        case "random": return .shuffle
+        case "list", "none": return .list
+        case "singleLoop": return .repeatOne
+        default: return nil
+        }
+    }
+
+    /// 播放模式 → 它的 `player.togglePlayMethod`。纯函数,selftest 覆盖。
+    public static func playMethod(for mode: MusicPlaybackController.MusicPlaybackMode) -> String {
+        switch mode {
+        case .list: return "list"
+        case .shuffle: return "random"
+        case .repeatAll: return "listLoop"
+        case .repeatOne: return "singleLoop"
+        }
+    }
+
+    /// config.json 内容 → 设置;不是 JSON、没有 `setting` 为 nil。纯函数,selftest 覆盖。
+    public static func settings(in data: Data?) -> Settings? {
+        guard let data, let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let setting = object["setting"] as? [String: Any] else { return nil }
+        let volume = (setting["player.volume"] as? NSNumber)?.doubleValue
+        let rate = (setting["player.playbackRate"] as? NSNumber)?.doubleValue
+        return Settings(mode: (setting["player.togglePlayMethod"] as? String).flatMap(mode(playMethod:)),
+                        volume: volume.flatMap { $0.isFinite ? Int((min(1, max(0, $0)) * 100).rounded()) : nil },
+                        muted: (setting["player.isMute"] as? Bool) ?? false,
+                        rate: rate.flatMap { $0.isFinite && $0 > 0 ? $0 : nil })
+    }
+
+    private static let settingsCache = OSAllocatedUnfairLock<(modified: Date, settings: Settings?)?>(initialState: nil)
+
+    /// 此刻的设置;文件修改时间没变不重读。读不到为 nil。会读盘,别在主线程调。
+    public static func currentSettings(configURL: URL = configURL) -> Settings? {
+        guard let modified = FileIO.modificationDate(configURL) else { return nil }
+        if let hit = settingsCache.withLock({ $0?.modified == modified ? $0 : nil }) { return hit.settings }
+        let parsed = settings(in: FileIO.read(configURL))
+        settingsCache.withLock { $0 = (modified, parsed) }
+        return parsed
+    }
+
+    // MARK: 队列里正在放的这一首
+
+    /// 队列里的一行,连同它所在列表那一行的歌名歌手(列表里没有为空)。
+    public struct QueueRow: Equatable, Sendable {
+        public var itemID: String
+        public var name: String
+        public var singer: String
+        public var listName: String
+        public var listSinger: String
+
+        public init(itemID: String, name: String, singer: String, listName: String = "", listSinger: String = "") {
+            self.itemID = itemID
+            self.name = name
+            self.singer = singer
+            self.listName = listName
+            self.listSinger = listSinger
+        }
+    }
+
+    /// 在队列里认出正在放的这首,认不出为 nil。规则同引擎 `queueCurrentIndex`:「歌手|歌名」整串对上的优先,其次歌名对上、歌手至少
+    /// 一位对上;同一档里 `hint`(play_info 的 index)优先,其次最靠前的。队列行和列表行两套歌名歌手哪套对上都算。纯函数,selftest 覆盖。
+    public static func currentIndex(rows: [QueueRow], hint: Int?, title: String, artist: String) -> Int? {
+        let wantTitle = EnrichCacheKeys.looseKey(title)
+        guard !wantTitle.isEmpty else { return nil }
+        let want = EnrichCacheKeys.looseKey(artist + "|" + title)
+        let wantArtists = Set(EnrichCacheKeys.looseKey(artist).split(separator: "&").map(String.init))
+        func level(_ singer: String, _ name: String) -> Int {
+            if EnrichCacheKeys.looseKey(singer + "|" + name) == want { return 2 }
+            guard EnrichCacheKeys.looseKey(name) == wantTitle else { return 0 }
+            return EnrichCacheKeys.looseKey(singer).split(separator: "&").contains { wantArtists.contains(String($0)) } ? 1 : 0
+        }
+        func level(_ i: Int) -> Int {
+            max(level(rows[i].singer, rows[i].name), rows[i].listName.isEmpty ? 0 : level(rows[i].listSinger, rows[i].listName))
+        }
+        var best: Int?
+        var bestLevel = 0
+        if let hint, rows.indices.contains(hint) {
+            let l = level(hint)
+            if l == 2 { return hint }
+            if l > 0 { (best, bestLevel) = (hint, l) }
+        }
+        for i in rows.indices where i != hint {
+            let l = level(i)
+            if l == 2 { return i }
+            if l > bestLevel { (best, bestLevel) = (i, l) }
+        }
+        return best
+    }
+
+    /// 队列一行(`is_local`、`meta`)对应的本机文件:本机文件、绝对路径、不是 `.strm`(里面写的是网络地址)、这台机器上真有的;
+    /// 不是为 nil。同引擎 `anyListenQueueRow.localFilePath`。会查文件在不在。
+    public static func localFilePath(isLocal: Bool, meta: String) -> String? {
+        guard isLocal, let data = meta.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let raw = object["filePath"] as? String, raw.hasPrefix("/") else { return nil }
+        let path = (raw as NSString).standardizingPath
+        guard (path as NSString).pathExtension.lowercased() != "strm" else { return nil }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), !isDirectory.boolValue else { return nil }
+        return path
+    }
+
+    /// 认出的这一首:曲目 id(本机文件是它的路径,在线歌曲是来源平台的 id)、本机文件路径、在不在「我喜欢」。
+    public struct Entry: Equatable, Sendable {
+        public var id: String
+        public var path: String?
+        public var loved: Bool
+
+        public init(id: String, path: String?, loved: Bool) {
+            self.id = id
+            self.path = path
+            self.loved = loved
+        }
+    }
+
+    /// 读一次库,认出正在放的这一首。库不在、读不动、队列里没有它为 nil。会起 sqlite3 子进程,别在主线程调。
+    public static func lookup(title: String, artist: String, databasePath: String = databasePath) -> Entry? {
+        let rowsQuery = "SELECT * FROM (SELECT -1 AS pos, '' AS item_id, ifnull(field_value, '') AS name, '' AS singer, "
+            + "'' AS lname, '' AS lsinger FROM metadata WHERE field_name = 'play_info' UNION ALL "
+            + "SELECT q.position, q.item_id, q.name, q.singer, ifnull(l.name, ''), ifnull(l.singer, '') FROM play_list_music_info q "
+            + "LEFT JOIN my_list_music_info l ON l.id = q.id AND l.list_id = q.list_id) ORDER BY pos"
+        guard let raw = query(rowsQuery, databasePath: databasePath) else { return nil }
+        var hint: Int?
+        var rows: [QueueRow] = []
+        for object in raw {
+            let name = (object["name"] as? String) ?? ""
+            if ((object["pos"] as? NSNumber)?.intValue ?? 0) < 0 {
+                hint = name.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+                    .flatMap { ($0["index"] as? NSNumber)?.intValue }
+                continue
+            }
+            rows.append(QueueRow(itemID: (object["item_id"] as? String) ?? "", name: name,
+                                 singer: (object["singer"] as? String) ?? "", listName: (object["lname"] as? String) ?? "",
+                                 listSinger: (object["lsinger"] as? String) ?? ""))
+        }
+        guard let index = currentIndex(rows: rows, hint: hint, title: title, artist: artist) else { return nil }
+        let entryQuery = "SELECT q.id, q.is_local, q.meta, EXISTS(SELECT 1 FROM my_list_music_info v WHERE v.list_id = 'love' "
+            + "AND v.id = q.id) AS loved FROM play_list_music_info q WHERE q.item_id = \(sqlString(rows[index].itemID))"
+        guard let row = query(entryQuery, databasePath: databasePath)?.first, let id = row["id"] as? String else { return nil }
+        return Entry(id: id,
+                     path: localFilePath(isLocal: (row["is_local"] as? NSNumber)?.intValue == 1, meta: (row["meta"] as? String) ?? ""),
+                     loved: (row["loved"] as? NSNumber)?.intValue == 1)
+    }
+
+    /// 这一首(按 `id`)在不在「我喜欢」;读不动为 nil。会起 sqlite3 子进程。
+    public static func isLoved(id: String, databasePath: String = databasePath) -> Bool? {
+        let q = "SELECT count(*) AS n FROM my_list_music_info WHERE list_id = 'love' AND id = \(sqlString(id))"
+        guard let row = query(q, databasePath: databasePath)?.first, let n = (row["n"] as? NSNumber)?.intValue else { return nil }
+        return n > 0
+    }
+
+    /// 读一次库最多等这么久(库被锁、磁盘卡住时不能一直挂着)。
+    static let queryTimeout: TimeInterval = 2
+
+    /// 只读跑一条查询,`-json` 的每一行。先按 `mode=ro` 开(读得到还没并回主库的改动);它退出时删了 -wal 的话只读连接打不开,
+    /// 改用 `mode=ro&immutable=1`(同引擎 anyListenSQL)。空结果是空数组;库不在、读不动为 nil。
+    static func query(_ sql: String, databasePath: String) -> [[String: Any]]? {
+        guard FileManager.default.fileExists(atPath: databasePath) else { return nil }
+        func run(_ mode: String) -> [[String: Any]]? {
+            // 路径里的空格、#、? 要转义,不然 sqlite 按 URI 拆开,打开的是别的文件。
+            var c = URLComponents()
+            c.scheme = "file"
+            c.host = ""
+            c.path = databasePath
+            c.percentEncodedQuery = mode
+            // 不读 ~/.sqliterc:用户在里面开了 .headers 或换了输出格式就解析不出来。
+            guard let uri = c.string,
+                  let r = ProcessRunner.run("/usr/bin/sqlite3", ["-init", "/dev/null", "-batch", "-json", uri, sql], timeout: queryTimeout),
+                  r.succeeded else { return nil }
+            let text = r.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { return [] }
+            return (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [[String: Any]]
+        }
+        if let rows = run("mode=ro") { return rows }
+        guard !FileManager.default.fileExists(atPath: databasePath + "-wal") else {
+            logger.notice("any-listen library: read-only query failed")
+            return nil
+        }
+        return run("mode=ro&immutable=1")
+    }
+
+    static func sqlString(_ value: String) -> String { "'" + value.replacingOccurrences(of: "'", with: "''") + "'" }
+
+    // MARK: 这一拍在放的那首(按快照记)
+
+    private struct Memo {
+        var title: String
+        var artist: String
+        var duration: Int
+        var entry: Entry?
+        var checkedAt: Date
+    }
+
+    private static let memo = OSAllocatedUnfairLock<Memo?>(initialState: nil)
+    /// 没认出的那一首隔多久再查一次库(刚加进队列、play_info 还没写盘)。
+    static let lookupRetry: TimeInterval = 3
+
+    /// 每拍读到的快照经过这里:在报的是 any-listen 时先让它的网页树建起来(`AnyListenControls.prepareTree`,每个进程一次),
+    /// 换了一首(歌名歌手整秒时长)时查一次库,记下这首的 id 和本机文件。
+    /// 同一首认出来了就不再查,没认出的隔 `lookupRetry` 再查。`SourceKnockout` 关掉 `playerFile` 时不查、清掉。
+    /// 在读快照的后台线程上调。
+    /// `preparesTree` 只给自测关掉(别去动真的 any-listen)。
+    public static func note(_ snapshot: MediaControlSnapshot?, now: Date = Date(), databasePath: String = databasePath,
+                            preparesTree: Bool = true) {
+        guard let snapshot, snapshot.bundleIdentifier == bundleID else { return }
+        if preparesTree { AnyListenControls.prepareTree() }
+        guard let title = snapshot.title, !title.isEmpty else { return }
+        guard !SourceKnockout.isOut(.playerFile) else {
+            memo.withLock { $0 = nil }
+            return
+        }
+        let artist = snapshot.artist ?? ""
+        let duration = Int((snapshot.duration ?? 0).rounded())
+        let previous = memo.withLock { $0 }
+        if let previous, previous.title == title, previous.artist == artist, previous.duration == duration,
+           previous.entry != nil || now.timeIntervalSince(previous.checkedAt) < lookupRetry { return }
+        let entry = lookup(title: title, artist: artist, databasePath: databasePath)
+        memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: entry, checkedAt: now) }
+        if previous?.title != title || previous?.artist != artist || entry?.path != previous?.entry?.path {
+            let file = entry?.path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "none"
+            logger.notice("any-listen: \(entry == nil ? "not in its queue" : "queue entry found", privacy: .public), local file \(file, privacy: .public)")
+        }
+    }
+
+    /// 换过之后的这首(歌手、歌名)对上最近记下的那首时,它的本机文件(不读盘)。写播放状态(`local_file`)、取文件封面用。
+    public static func currentFilePath(artist: String, title: String) -> String? {
+        memo.withLock { m in
+            guard let m, !title.isEmpty, m.title == title, m.artist == artist else { return nil }
+            return m.entry?.path
+        }
+    }
+
+    /// 最近记下的那首(歌名、歌手),没有为 nil。
+    static func currentTrack() -> (title: String, artist: String)? { memo.withLock { $0.map { ($0.title, $0.artist) } } }
+
+    /// 正在放的这首在不在「我喜欢」:按最近记下的那首当场查库(用户可能刚在它里面点了收藏);认不出、读不动为 nil。
+    /// 会起 sqlite3 子进程,别在主线程调。
+    public static func readFavorited(databasePath: String = databasePath) -> Bool? {
+        guard let now = currentTrack() else { return nil }
+        if let id = memo.withLock({ $0?.entry?.id }) { return isLoved(id: id, databasePath: databasePath) }
+        return lookup(title: now.title, artist: now.artist, databasePath: databasePath)?.loved
+    }
+}
