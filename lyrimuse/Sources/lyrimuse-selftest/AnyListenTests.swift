@@ -157,6 +157,15 @@ func runAnyListenTests() {
             expectEqual(K.playMethod(label: label), method, "any-listen 播放顺序键: \(label)")
         }
         expectEqual(K.playMethod(label: "当前音量：20%"), nil, "any-listen 播放顺序键: 别的键不认")
+        typealias W = K.ScreenWindow
+        let mine = W(pid: 7, bounds: CGRect(x: 178, y: 114, width: 1114, height: 728))
+        let full = W(pid: 3, bounds: CGRect(x: 0, y: 0, width: 1470, height: 956))
+        let half = W(pid: 3, bounds: CGRect(x: 0, y: 0, width: 700, height: 956))
+        let menuStrip = W(pid: 7, bounds: CGRect(x: 0, y: 0, width: 1470, height: 33))
+        expectEqual(K.mainWindowCovered(pid: 7, windows: [full, menuStrip, mine]), true, "any-listen 窗口: 前面一扇别家窗口整个盖住")
+        expectEqual(K.mainWindowCovered(pid: 7, windows: [half, mine]), false, "any-listen 窗口: 只盖住一半不算")
+        expectEqual(K.mainWindowCovered(pid: 7, windows: [mine, full]), false, "any-listen 窗口: 盖住它的那扇在它后面不算")
+        expectEqual(K.mainWindowCovered(pid: 7, windows: [full, menuStrip]), true, "any-listen 窗口: 找不到它的主窗口按盖住算")
     }
 
     // ---- 能力与失焦控制通路 ----

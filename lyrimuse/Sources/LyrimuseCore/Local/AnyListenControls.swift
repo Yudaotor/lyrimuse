@@ -13,7 +13,8 @@ import os
 ///   但排法不同、在列表里(类名 `list-item`),不会认成播放条;歌曲详情页开着时它的页脚另有一组,按哪组都一样。
 /// - 收藏:播放条那一层里描述是「收藏歌曲」/「取消收藏」的那颗。描述会落后于它的真实状态,状态只看库;按完等库里「我喜欢」真的变了才算到。
 /// - 播放顺序:描述是档名的那颗;按下弹出五档,按要的那一档,它自己收起弹层。按完等 config.json 真的变了才算到。
-/// 描述、弹层在它窗口在后台时都会落后几秒(页面按后台节流跑),状态一律看它的库和 config.json,不看描述。
+/// 描述、弹层在它窗口被盖住时会落后几秒到几分钟(页面按后台节流跑),状态一律看它的库和 config.json,不看描述;
+/// 窗口整个被盖住时弹层弹不出来,播放顺序不写。
 /// 音量键弹出的滑块按得动,但那个弹层只在鼠标移开时收起,按完会一直挂在它窗口里,音量只读不写。见 02 章决策 327。
 public enum AnyListenControls {
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "anylisten")
@@ -80,6 +81,8 @@ public enum AnyListenControls {
 
     /// 读写一次只走一个:按收藏、换播放顺序都要先读再按,叠在一起会按错。
     private static let lock = NSLock()
+    /// 换播放顺序一次只走一个(等弹层的这几秒只持它,不持 `lock`)。
+    private static let modeLock = NSLock()
     /// 给哪个进程设过 `AXManualAccessibility`(只用来每个进程记一行日志;它读不回这个属性,树在不在看 `ready`)。
     nonisolated(unsafe) private static var enabledPID: pid_t?
 
@@ -111,22 +114,34 @@ public enum AnyListenControls {
     }
 
     /// 切到某个播放模式,返回到没到:按播放顺序键弹出五档、按要的那一档,config.json 里的播放顺序变过来才算到。已经是这一档不按。
-    /// 它窗口在后台时页面按后台节流跑,弹层要 1~3 秒才进网页树,收起之后旧弹层还留在树里(按了不生效):在 `modeWait` 内
-    /// 每找到一次要的那一档就按一下、等 `optionSettle` 看设置变没变,变了才算到。会阻塞,别在主线程调。
+    /// 弹层靠它页面里一个 0.1 秒的定时器弹出;它窗口被别的窗口整个盖住时页面按后台节流,那个定时器一分多钟都不走,
+    /// 按下去的弹层要等它窗口露出来才弹。所以窗口整个被盖住时不按、直接回没写成(`mainWindowCovered`),免得它窗口露出来时
+    /// 莫名弹着一个弹层。没盖住时在 `modeWait` 内每找到一次要的那一档就按一下、等 `optionSettle` 看设置变没变(收起之后
+    /// 旧弹层还会留在树里一会儿,按了不生效)。等弹层时只持 `modeLock`,不挡播放控制和收藏。会阻塞,别在主线程调。
     public static func setMode(_ mode: MusicPlaybackController.MusicPlaybackMode) -> Bool {
         guard AXIsProcessTrusted() else { return false }
         let target = AnyListenPlayerInfo.playMethod(for: mode)
         func reached() -> Bool { AnyListenPlayerInfo.currentSettings()?.mode == mode }
-        lock.lock()
-        defer { lock.unlock() }
+        modeLock.lock()
+        defer { modeLock.unlock() }
         if reached() { return true }
-        guard let ax = tree(ready: { playBar($0)?.mode != nil }), let button = playBar(ax)?.mode,
-              AXUIElementPerformAction(button, kAXPressAction as CFString) == .success else { return false }
+        if let pid = PlayerProcess.pid(bundleID: bundleID), mainWindowCovered(pid: pid) {
+            logger.notice("any-listen: its window is covered by another window, play mode \(target, privacy: .public) not written")
+            return false
+        }
+        lock.lock()
+        let opened = tree(ready: { playBar($0)?.mode != nil }).flatMap { ax in
+            playBar(ax)?.mode.flatMap { AXUIElementPerformAction($0, kAXPressAction as CFString) == .success ? ax : nil }
+        }
+        lock.unlock()
+        guard let ax = opened else { return false }
         let deadline = Date().addingTimeInterval(modeWait)
         var presses = 0
         while Date() < deadline {
-            if let option = popupOption(ax, playMethod: target),
-               AXUIElementPerformAction(option, kAXPressAction as CFString) == .success {
+            lock.lock()
+            let pressed = popupOption(ax, playMethod: target).map { AXUIElementPerformAction($0, kAXPressAction as CFString) == .success } ?? false
+            lock.unlock()
+            if pressed {
                 presses += 1
                 if MenuBarAX.waitFor(true, polls: Int(optionSettle / confirmPollInterval), interval: confirmPollInterval, read: { reached() }) {
                     return true
@@ -153,6 +168,37 @@ public enum AnyListenControls {
         }) else { return }
         let result = AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXManualAccessibility" as CFString, kCFBooleanTrue)
         logger.notice("any-listen: AXManualAccessibility set early for pid \(pid), result \(result.rawValue)")
+    }
+
+    /// 窗口在屏上的矩形(左上角原点)和它属于哪个进程,按从前到后排(`CGWindowListCopyWindowInfo` 的顺序)。
+    public struct ScreenWindow: Equatable, Sendable {
+        public var pid: pid_t
+        public var bounds: CGRect
+        public init(pid: pid_t, bounds: CGRect) {
+            self.pid = pid
+            self.bounds = bounds
+        }
+    }
+
+    /// `pid` 的主窗口(它最前面那扇高过 100 点的)有没有被排在它前面的某一扇别家窗口整个盖住;找不到它的窗口按盖住算。
+    /// 几扇窗口拼起来才盖满的不算盖住。纯函数,selftest 覆盖。
+    public static func mainWindowCovered(pid: pid_t, windows: [ScreenWindow]) -> Bool {
+        guard let index = windows.firstIndex(where: { $0.pid == pid && $0.bounds.height > 100 }) else { return true }
+        let target = windows[index].bounds
+        return windows[..<index].contains { $0.pid != pid && $0.bounds.contains(target) }
+    }
+
+    /// 按此刻屏上的普通窗口(第 0 层、不透明)判 `mainWindowCovered`。读窗口位置不要权限。
+    static func mainWindowCovered(pid: pid_t) -> Bool {
+        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let windows = info.compactMap { w -> ScreenWindow? in
+            guard (w[kCGWindowLayer as String] as? Int) == 0, ((w[kCGWindowAlpha as String] as? Double) ?? 1) > 0,
+                  let owner = (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
+                  let dict = w[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: dict) else { return nil }
+            return ScreenWindow(pid: owner, bounds: rect)
+        }
+        return mainWindowCovered(pid: pid, windows: windows)
     }
 
     /// 网页树在的时候交出 App 元素:树已经在(`ready` 成立)直接用;不在就设上 `AXManualAccessibility`、等到 `ready` 或超时。
