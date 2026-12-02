@@ -440,7 +440,7 @@ struct NotchEditorStage: View {
         if settings.notchLyricsColor != AppSettings.defaultNotchLyricsColor {
             parts.append(settings.notchLyricsColor == .custom ? L10n.t("自定义颜色") : settings.notchLyricsColor.displayName)
         }
-        // 「副行」同一条规则:四选一,只在非默认时报档名本身(「下一句」「译文」),非默认的关掉报「无副行」;
+        // 「副行」同一条规则:四选一,只在非默认时报档名本身(「译文」),关掉报「无副行」;
         // 不带「副行 ·」前缀,同菜单栏「内容」那颗。
         if settings.notchSecondaryLine != AppSettings.defaultNotchSecondaryLine {
             parts.append(settings.notchSecondaryLine == .off ? L10n.t("无副行") : settings.notchSecondaryLine.displayName)

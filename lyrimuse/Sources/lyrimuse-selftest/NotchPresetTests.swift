@@ -40,13 +40,13 @@ func runNotchPresetTests() {
         expectEqual(NotchStylePreset.BuiltInID.all, builtIns.map(\.id), "预设: 内置 id 表跟四套一致")
         expectEqual(fields(NotchStylePreset.factoryDefault).count, 36, "预设: 管 36 个设置")
         expectEqual(diff(preset("builtin-default")), [:], "预设: 「默认」就是出厂那套")
-        expectEqual(builtIns.map(\.secondaryLine), [.off, .off, .translation, .nextLine],
-                    "预设: 「默认」「极简」歌词行单行(副行关),「贴顶」副行译文,「完整」副行下一句")
+        expectEqual(builtIns.map(\.secondaryLine), [.nextLine, .off, .translation, .nextLine],
+                    "预设: 「默认」「完整」副行下一句,「极简」歌词行单行(副行关),「贴顶」副行译文")
         expectEqual(builtIns.map(\.expandedLyricListLines), [5, 3, 3, 5], "预设: 展开多行歌词依次 5 / 3 / 3 / 5 行")
         expectEqual(diff(preset("builtin-minimal")), [
             "cardStyle": "solidBlack", "expandedCardStyle": "coverArt", "cornerRadius": "-2", "showsProgressLine": "0",
-            "showLyrics": "0", "lyricsKaraoke": "0", "expandedLyricListLines": "3", "collapsesWhenPaused": "1", "collapseLyricsWhenNoLyrics": "1",
-            "collapsesDuringAds": "1",
+            "showLyrics": "0", "lyricsKaraoke": "0", "secondaryLine": "off", "expandedLyricListLines": "3", "collapsesWhenPaused": "1",
+            "collapseLyricsWhenNoLyrics": "1", "collapsesDuringAds": "1",
         ], "预设: 「极简」")
         expectEqual(preset("builtin-minimal").lyricsLocation(rules), .hidden, "预设: 「极简」平时不显示歌词")
         expectEqual(diff(preset("builtin-flush")), [
@@ -56,7 +56,7 @@ func runNotchPresetTests() {
         expectEqual(preset("builtin-flush").lyricsLocation(rules), .ears, "预设: 「贴顶」歌词在两耳")
         expectEqual(diff(preset("builtin-full")), [
             "expandedCardStyle": "coverArt", "progressLineStyle": "bottom", "leftEar": "title", "rightEar": "artist",
-            "secondaryLine": "nextLine", "lyricRowShowsArtwork": "1", "expandedShowsArtwork": "1",
+            "lyricRowShowsArtwork": "1", "expandedShowsArtwork": "1",
         ], "预设: 「完整」")
         expectEqual(builtIns.map(\.cardStyle), ["coverArt", "solidBlack", "coverArt", "coverArt"],
                     "预设: 平时背景只有「极简」纯黑,另外三套跟随封面")
@@ -108,7 +108,7 @@ func runNotchPresetTests() {
         expectEqual(y.matches(top, rules: rules), false, "判等: 歌词在中间时比对齐方式")
         y = top
         y.earLyricsAlignment = .outer
-        y.secondaryLine = .nextLine
+        y.secondaryLine = .off
         expectEqual(y.matches(top, rules: rules), true,
                     "判等: 歌词在中间、开着多行歌词时不比耳朵里对齐,副行「下一句」跟关着一样(列表里本来就有下一句)")
         y.secondaryLine = .romanization
@@ -165,7 +165,7 @@ func runNotchPresetTests() {
         f.showLyrics = false
         d = f
         d.lyricsColor = .rainbow
-        d.secondaryLine = .nextLine
+        d.secondaryLine = .off
         d.secondaryFallback = .mainOnly
         d.lyricRowShowsArtwork = true
         expectEqual(d.matches(f, rules: rules), true,
@@ -185,7 +185,7 @@ func runNotchPresetTests() {
             d = f
             switch change {
             case "color": d.lyricsColor = .rainbow
-            case "secondary": d.secondaryLine = .nextLine
+            case "secondary": d.secondaryLine = .off
             case "artwork": d.lyricRowShowsArtwork = true
             default:
                 d.secondaryLine = .translation
@@ -478,11 +478,11 @@ func runNotchPresetTests() {
     do {
         expectEqual(NotchStylePreset.firstMatch(for: NotchStylePreset.factoryDefault, in: builtIns, rules: rules)?.id, "builtin-default",
                     "迁移: 从没动过灵动岛设置的认成「默认」")
-        // 副行默认从下一句改成不显示(05 章决策 183):自己选过「下一句」的存着键、照旧双行,现在报「自定义」。
-        var twoLines = NotchStylePreset.factoryDefault
-        twoLines.secondaryLine = .nextLine
-        expectEqual(NotchStylePreset.firstMatch(for: twoLines, in: builtIns, rules: rules) == nil, true,
-                    "迁移: 出厂基础上副行选了下一句的是自定义")
+        // 副行出厂是「下一句」(05 章决策 201):没存过这个键的是两行、认成「默认」;存着「不显示」的报「自定义」。
+        var oneLine = NotchStylePreset.factoryDefault
+        oneLine.secondaryLine = .off
+        expectEqual(NotchStylePreset.firstMatch(for: oneLine, in: builtIns, rules: rules) == nil, true,
+                    "迁移: 出厂基础上关掉副行的是自定义")
         // 一份真实在用的灵动岛配置(老 JSON 的样子,字段齐全):封面色、两耳歌词靠外、副行译文、歌词行封面、展开 3 行带封面,
         // 其余出厂,宽 496 / 582。
         let author = NotchStylePreset.decodeOne(#"{"id":"u","name":"","cardStyle":"coverArt","expandedCardStyle":"coverArt","cornerRadius":-1,"expandedCornerRadius":-1,"showsProgressLine":true,"progressLineStyle":"ears","showLyrics":true,"lyricsInTopRow":false,"leftEar":"lyrics","rightEar":"lyrics","showsEqualizer":true,"equalizerEar":"right","earLyricsAlignment":"outer","lyricsAlignment":"automatic","lyricsColor":"accent","lyricsKaraoke":true,"secondaryLine":"translation","secondaryFallback":"nextLine","lyricRowShowsArtwork":true,"lyricRowArtworkPosition":"right","fadeLyricRowOnHover":false,"expandedShowsNextLine":true,"expandedLyricList":true,"expandedLyricListLines":3,"expandedShowsControls":true,"expandedShowsLyricsOffset":true,"expandedShowsQuickActions":true,"expandedShowsArtwork":true,"expandedShowsTrackTitle":true,"expandedShowsArtist":true,"expandedShowsAlbum":true,"collapsesWhenPaused":false,"collapseLyricsWhenNoLyrics":false,"collapsesDuringAds":false,"showsTrackDrop":true,"listenMilestones":true}"#)
@@ -709,9 +709,10 @@ func runNotchPresetTests() {
     expectEqual(sourceHas(thumbnail, "let cardWidth = CGFloat(preset.thumbnailCardWidth(")
                 && sourceHas(thumbnail, "factorySteady: AppSettings.defaultNotchContentWidth, factoryExpanded: AppSettings.defaultNotchExpandedContentWidth))")
                 && !thumbnail.contains("minSteadyWidth"), true, "示意卡: 宽窄按出厂宽度套用后的稳态宽画")
-    expectEqual(sourceHas(settings, "static let defaultMenuBarSecondaryLine = LyricSecondaryLine.nextLine")
+    expectEqual(sourceHas(settings, "static let defaultNotchSecondaryLine = LyricSecondaryLine.nextLine")
+                && sourceHas(settings, "static let defaultMenuBarSecondaryLine = LyricSecondaryLine.nextLine")
                 && sourceHas(settings, "static let defaultTouchBarSecondaryLine = LyricSecondaryLine.nextLine"), true,
-                "预设: 灵动岛副行默认不显示只管灵动岛,菜单栏、触控栏仍默认下一句")
+                "预设: 灵动岛、菜单栏、触控栏的副行都默认下一句")
 
     // 零写入:两个新键只在用户动手时写(我的预设的 didSet、套用前记「之前的自定义」),启动时只读。
     expectEqual(sourceHas(settings, "customNotchPresets = NotchStylePreset.decodeList(defaults.string(forKey: Keys.customNotchPresetsJSON))"),

@@ -95,7 +95,7 @@ extension NotchStylePreset {
             showLyrics: true, lyricsInTopRow: false, leftEar: "artwork", rightEar: "none",
             showsEqualizer: true, equalizerEar: "right", earLyricsAlignment: .default,
             lyricsAlignment: "automatic", lyricsColor: .accent, lyricsKaraoke: true,
-            secondaryLine: .off, secondaryFallback: .nextLine,
+            secondaryLine: .nextLine, secondaryFallback: .nextLine,
             lyricRowShowsArtwork: false, lyricRowArtworkPosition: "right", fadeLyricRowOnHover: false,
             expandedShowsNextLine: true, expandedLyricList: true,
             expandedLyricListLines: NotchExpandedMetrics.defaultLyricListLineCount,

@@ -4648,7 +4648,7 @@ extension NotchLyricsColor {
 }
 
 /// 「副行」那一行:主歌词下方那 11pt 显示什么,四选一(不显示 / 下一句 / 译文 / 罗马音),
-/// 默认不显示。开着副行时歌词行的高度下限是放得下两行(`NotchLyricRowMetrics.effectiveRowHeight`),
+/// 默认「下一句」。开着副行时歌词行的高度下限是放得下两行(`NotchLyricRowMetrics.effectiveRowHeight`),
 /// 默认高度就停在这个下限上;关掉又矮回一行的高度。跟「对齐方式」一样是歌词行自己的**顶层**
 /// 设置项(`SettingsRow`,不是从属的 `SettingsSubRow`),顺序紧跟「对齐方式」。
 ///

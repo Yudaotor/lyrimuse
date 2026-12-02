@@ -754,9 +754,9 @@ final class AppSettings: ObservableObject {
     static let defaultNotchLyricsColor = NotchLyricsColor.accent
     /// 空串 = 没选过,「自定义」那一档画白色(`NotchLyricsColor.customRGB(hex:)`)。
     static let defaultNotchLyricsColorHex = ""
-    /// 灵动岛歌词行「副行」默认不显示:歌词行只有一行,下一句 / 译文 / 罗马音由用户自己打开(05 章决策 183)。
+    /// 灵动岛歌词行「副行」默认「下一句」:歌词行两行,提前看到下一句(05 章决策 201)。
     /// 只管灵动岛,菜单栏、触控栏的副行默认值各自定。
-    static let defaultNotchSecondaryLine = LyricSecondaryLine.off
+    static let defaultNotchSecondaryLine = LyricSecondaryLine.nextLine
     static let defaultNotchSecondaryFallback = LyricSecondaryFallback.nextLine
     /// 灵动岛歌词的字体三件,默认系统字体 / semibold / 13pt。字号的默认值与合法区间真源在 Core
     /// `NotchLyricRowMetrics`(行高不变量在那边有 selftest 钉着),这里只转发。
