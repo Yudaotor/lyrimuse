@@ -527,12 +527,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `debug/lyrics-source-order?mode=smart|priority&move=<顺序表里的名字>&to=<第几位,1 起>`。`mode` 和 `move` + `to`
         /// 至少带一样;`move` 是落盘的名字(歌词源名、`player_local`、`plugin:<插件 id>`),挪的是列表里显示着的那一行。
         case lyricsSourceOrder(mode: String?, move: String?, to: Int?)
-        /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理、下一句排法
-        /// 和「下一句」显不显示,跟设置页走同六个设置:
-        /// `debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate&show-next=0|1`,
-        /// 至少带一个。`show-next` 由 `debug/restore` 还原。
+        /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理、下一句排法、
+        /// 「下一句」显不显示,以及「排版」里读音 / 译文 / 下一句三项间距(pt,可以是负的,按各自的范围夹取),跟设置页走同九个设置:
+        /// `debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate&show-next=0|1`
+        /// `&romanization-gap=-4&translation-gap=-8&next-gap=-8`,至少带一个。`show-next` 和三项间距由 `debug/restore` 还原。
         case overlayLayout(width: Double?, lineChange: Bool?, nextLine: Double? = nil, overflow: OverlayLineOverflow? = nil,
-                           nextArrangement: OverlayNextLineArrangement? = nil, showNext: Bool? = nil)
+                           nextArrangement: OverlayNextLineArrangement? = nil, showNext: Bool? = nil,
+                           romanizationGap: Double? = nil, translationGap: Double? = nil, nextGap: Double? = nil)
         /// 悬浮歌词「文字不透明度」(按设置的区间夹取)、「文字颜色」从哪来、「文字描边」开关和「描边粗细」,跟设置页「颜色」走同几个设置:
         /// `debug/overlay-text?opacity=0.4&color=cover|custom|rainbow&stroke=0|1&stroke-width=thin|standard|thick`,至少带一个。
         case overlayText(opacity: Double?, color: String?, stroke: Bool? = nil, strokeWidth: OverlayTextStrokeWidth? = nil)
@@ -999,10 +1000,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let overflow = value("overflow").flatMap(OverlayLineOverflow.init(rawValue:))
             let arrangement = value("next-arrangement").flatMap(OverlayNextLineArrangement.init(rawValue:))
             let showNext = value("show-next").flatMap(Self.parseBool)
+            func gap(_ name: String) -> Double? { value(name).flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil } }
+            let romanizationGap = gap("romanization-gap"), translationGap = gap("translation-gap"), nextGap = gap("next-gap")
             guard width != nil || lineChange != nil || nextLine != nil || overflow != nil || arrangement != nil || showNext != nil
+                    || romanizationGap != nil || translationGap != nil || nextGap != nil
             else { return nil }
             self = .debug(.overlayLayout(width: width, lineChange: lineChange, nextLine: nextLine, overflow: overflow,
-                                         nextArrangement: arrangement, showNext: showNext))
+                                         nextArrangement: arrangement, showNext: showNext, romanizationGap: romanizationGap,
+                                         translationGap: translationGap, nextGap: nextGap))
         case ("debug", "/overlay-text"):
             let opacity = value("opacity").flatMap(Double.init).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             let color = value("color")?.lowercased()
@@ -1831,7 +1836,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .windowScroll(title, to):
                 components.path = "/window-scroll"
                 components.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "to", value: String(to))]
-            case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement, showNext):
+            case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement, showNext, romanizationGap, translationGap, nextGap):
                 components.path = "/overlay-layout"
                 var items: [URLQueryItem] = []
                 if let width { items.append(URLQueryItem(name: "width", value: String(width))) }
@@ -1840,6 +1845,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let overflow { items.append(URLQueryItem(name: "overflow", value: overflow.rawValue)) }
                 if let arrangement { items.append(URLQueryItem(name: "next-arrangement", value: arrangement.rawValue)) }
                 if let showNext { items.append(URLQueryItem(name: "show-next", value: showNext ? "1" : "0")) }
+                if let romanizationGap { items.append(URLQueryItem(name: "romanization-gap", value: String(romanizationGap))) }
+                if let translationGap { items.append(URLQueryItem(name: "translation-gap", value: String(translationGap))) }
+                if let nextGap { items.append(URLQueryItem(name: "next-gap", value: String(nextGap))) }
                 components.queryItems = items
             case let .overlayText(opacity, color, stroke, strokeWidth):
                 components.path = "/overlay-text"

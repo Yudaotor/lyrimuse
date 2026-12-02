@@ -28,11 +28,27 @@ public enum OverlayRowSpacing {
         CGFloat(clamped(romanizationSpacing, to: romanizationRange) - defaultValue)
     }
 
-    /// 紧挨在带逐词读音的那一块下面的一行(译文)顶上的间距。`readings`:那一块的读音标在哪儿,上面不是这种块时传 nil。
+    /// 紧挨在带逐词读音的那一块下面的一行(译文)顶上的间距。`readings`:那一块的读音标在哪儿,上面不是这种块时传 nil;
+    /// 上面是整行读音那一行时传 `.below`(整行读音恒在字下方,那一行本身就是读音带)。
     /// 读音标在字下方时,那一块的底边就是读音带:读音字小,底下的空白远比主行字底下少,负的间距会把这一行压到读音上,
-    /// 所以夹到不小于 0。读音在字上方、上面不是逐词读音时原样。见 04 章决策 120。
+    /// 所以夹到不小于 0。读音在字上方、上面不是读音时原样。见 04 章决策 120、123。
     public static func spacing(_ value: Double, belowReadings readings: PerWordReadingPosition?) -> Double {
         readings == .below ? max(value, 0) : value
+    }
+
+    /// 「下一句」那一行顶上的间距(换句动画时是两格之间,上下交替时是下面那一格顶上)。紧挨着的两边有一边是读音带或「•••」时
+    /// 负值夹到 0,其余原样:`belowIntroDots` 上面是前奏 / 间奏的圆点;`belowReadings` 上面是读音带(标在字下方的逐词读音那一块,
+    /// 或整行读音那一行);`readingsOnTop` 这一行自己顶上是逐词读音(标在字上方)。这几种边上都没有字那样的空白,负的间距直接压上去。
+    /// 见 04 章决策 123。
+    public static func spacing(nextLine value: Double, belowIntroDots: Bool, belowReadings: Bool, readingsOnTop: Bool) -> Double {
+        belowIntroDots || belowReadings || readingsOnTop ? max(value, 0) : value
+    }
+
+    /// 换句动画两格之间的间距(舞台的 `spacing`)。下一格里「下一句」那一行没画(关着、最后一句)时这一项没有自己那一行:
+    /// 前奏 / 间奏时下一格顶上是接下来那句的读音或译文、直接接在「•••」下面,平时下一格是空的、负值把卡片底边提进上一格的字里,
+    /// 都夹到 0;画着时同 `spacing(nextLine:…)` 已算好的值。见 04 章决策 123。
+    public static func spacing(lineChangeStage value: Double, nextLineDrawn: Bool) -> Double {
+        nextLineDrawn ? value : max(value, 0)
     }
 
     /// 紧接在前奏 / 间奏「•••」下面的一行(「下一句」那一行没画出来时,接下来那句的整行读音或译文)顶上的间距。

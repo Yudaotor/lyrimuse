@@ -1139,10 +1139,17 @@ enum WebLyricsPages {
                                                                  rtl: rtlText(line.tr) });
             return html;
           }
+          // 这一句下面最后一行是读音带:没有译文那一行,最后是整行读音那一行,或标在字下方的逐词读音。
+          function endsWithReading(line) {
+            return !(style.tr && line.tr) && ((style.roma && line.roma && !perWord(line)) || (perWord(line) && !style.rubyUp));
+          }
           // 下一句同样逐词标读音,读音按这一行的字号缩(columns 的 mainEm 传 1):开唱那一刻各列不挪位,整块放大。
           // 下一句那一块最宽只到行宽 × 字号比例:按小字号折行的断点跟开唱后主句按整宽折的一致(04 章决策 84)。
-          function nextRow(next, em, weight) {
-            const opts = { em, weight, color: color(40), pct: 40, top: style.spacing[2], side: next.s, rtl: rtlText(next.text), cls: 'next', fit: em };
+          // tight:上面紧挨着「•••」或读音带(endsWithReading)。它或这一行顶上是逐词读音(rubyUp)时负间距夹到 0
+          // (同 `OverlayRowSpacing.spacing(nextLine:…)`)。
+          function nextRow(next, em, weight, tight) {
+            const top = tight || (perWord(next) && style.rubyUp) ? Math.max(0, style.spacing[2]) : style.spacing[2];
+            const opts = { em, weight, color: color(40), pct: 40, top, side: next.s, rtl: rtlText(next.text), cls: 'next', fit: em };
             if (perWord(next)) return row(columns(next, false, 1), { ...opts, cols: true });
             return row(esc(next.text), opts);
           }
@@ -1153,7 +1160,7 @@ enum WebLyricsPages {
               html += '<div class="row dots"><i></i><i></i><i></i></div>';
               const up = lines[v.next];
               if (up) {
-                if (style.next) html += nextRow(up, 1, style.weights[0]);
+                if (style.next) html += nextRow(up, 1, style.weights[0], true);
                 html += secondaryRows(up, up.s, 'sub', !style.next);
               }
             } else {
@@ -1163,7 +1170,7 @@ enum WebLyricsPages {
               if (style.next && next) {
                 // 下一句换了个人唱时用主行的字号,换过去那一刻不跳。
                 const big = style.align === 'automatic' && !!next.s && next.s !== line.s;
-                html += nextRow(next, big ? 1 : rowEm(2), style.weights[big ? 0 : 3]);
+                html += nextRow(next, big ? 1 : rowEm(2), style.weights[big ? 0 : 3], endsWithReading(line));
               }
             }
             card.innerHTML = html;

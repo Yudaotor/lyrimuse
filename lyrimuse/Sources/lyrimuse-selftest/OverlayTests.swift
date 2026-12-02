@@ -1003,6 +1003,27 @@ func runOverlayTests() {
         expectEqual([S.spacing(belowIntroDots: -8), S.spacing(belowIntroDots: -4), S.spacing(belowIntroDots: -0.5),
                      S.spacing(belowIntroDots: 0), S.spacing(belowIntroDots: 4), S.spacing(belowIntroDots: 20)],
                     [0, 0, 0, 0, 4, 20], "行间距: 紧接在「•••」下面时只把负值夹到 0")
+        // 「下一句」那一行:紧挨着圆点、读音带,或它自己顶上是读音时负值夹到 0;都不是时原样(两行字之间的负间距照用)。
+        // 不小于 0 的值任何组合都原样:没调成负的人排版不变。见 04 章决策 123。
+        let flags = [false, true]
+        var nextLineBad: [String] = []
+        for dots in flags { for band in flags { for top in flags { for v in dotsValues {
+            let got = S.spacing(nextLine: v, belowIntroDots: dots, belowReadings: band, readingsOnTop: top)
+            let want = (dots || band || top) ? max(v, 0) : v
+            if got != want { nextLineBad.append("\(dots)/\(band)/\(top) \(v) → \(got)") }
+        } } } }
+        expectEqual(nextLineBad, [], "行间距: 下一句紧挨圆点 / 读音带、或顶上是读音时负值夹到 0,其余原样")
+        expectEqual([S.spacing(nextLine: -8, belowIntroDots: false, belowReadings: false, readingsOnTop: false),
+                     S.spacing(nextLine: -8, belowIntroDots: true, belowReadings: false, readingsOnTop: false),
+                     S.spacing(nextLine: -8, belowIntroDots: false, belowReadings: true, readingsOnTop: false),
+                     S.spacing(nextLine: -8, belowIntroDots: false, belowReadings: false, readingsOnTop: true),
+                     S.spacing(nextLine: 4, belowIntroDots: true, belowReadings: true, readingsOnTop: true)],
+                    [-8, 0, 0, 0, 4], "行间距: 下一句的四种边各自生效,正值原样")
+        // 换句动画两格之间:下一格里没画「下一句」时负值夹到 0(前奏时下一格顶上是紧跟圆点的读音 / 译文,平时下一格是空的)。
+        expectEqual([S.spacing(lineChangeStage: -8, nextLineDrawn: false), S.spacing(lineChangeStage: -0.5, nextLineDrawn: false),
+                     S.spacing(lineChangeStage: 4, nextLineDrawn: false), S.spacing(lineChangeStage: 20, nextLineDrawn: false),
+                     S.spacing(lineChangeStage: -8, nextLineDrawn: true), S.spacing(lineChangeStage: 4, nextLineDrawn: true)],
+                    [0, 0, 4, 20, -8, 4], "行间距: 换句动画下一格没画「下一句」时两格间距负值夹到 0,画着时照传进来的值")
         // 图层行一行字的高度:位图、换行模式行距、滚动模式行框三处共用。
         typealias L = OverlayRowLayout
         expectEqual(L.blockHeight(main: 43, roma: nil, romaGap: 6), 43, "行间距: 没有逐词读音时行高只有主行,读音间距不起作用")
@@ -1463,7 +1484,7 @@ func runOverlayTests() {
         let rows: [(String, String)] = [
             (".reportsContentRow(.romanization, in: contentRowRectsSpace)", ".padding(.top, CGFloat(rowSpacing.romanization))"),
             (".reportsContentRow(.translation, in: contentRowRectsSpace)", ".padding(.top, translationSpacing(afterReadings:"),
-            (".reportsContentRow(.nextLine, in: contentRowRectsSpace)", ".padding(.top, CGFloat(rowSpacing.nextLine))"),
+            (".reportsContentRow(.nextLine, in: contentRowRectsSpace)", ".padding(.top, nextLineSpacing)"),
         ]
         // 按去掉缩进之后的文本数:关着换句动画时两种行序各一处,开着时那两格里读音、译文又各一处(下一句的间距挂在格子外面)。
         let flatView = view.split(separator: "\n", omittingEmptySubsequences: false)

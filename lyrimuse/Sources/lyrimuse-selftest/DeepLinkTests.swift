@@ -675,6 +675,13 @@ func runDeepLinkTests() {
                     [.debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
                      .debug(.overlayLayout(width: nil, lineChange: nil, showNext: true))], "debug: 只开 / 关「下一句」")
         expectEqual(link("lyrimuse://debug/overlay-layout?show-next=maybe"), nil, "debug: 「下一句」开关认不出的值不认")
+        expectEqual([link("lyrimuse://debug/overlay-layout?next-gap=-8"),
+                     link("lyrimuse://debug/overlay-layout?romanization-gap=-4&translation-gap=-8&next-gap=20")],
+                    [.debug(.overlayLayout(width: nil, lineChange: nil, nextGap: -8)),
+                     .debug(.overlayLayout(width: nil, lineChange: nil, romanizationGap: -4, translationGap: -8, nextGap: 20))],
+                    "debug: 「排版」三项间距可以单设、可以是负的")
+        expectEqual(link("lyrimuse://debug/overlay-layout?next-gap=abc") == nil && link("lyrimuse://debug/overlay-layout?translation-gap=nan") == nil,
+                    true, "debug: 间距不是有限数不认")
         expectEqual(link("lyrimuse://debug/overlay-layout?width=abc") == nil
                     && link("lyrimuse://debug/overlay-layout?width=-5") == nil
                     && link("lyrimuse://debug/overlay-layout") == nil, true, "debug: 宽度不是正数、什么都没带不认")
@@ -1515,6 +1522,7 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, overflow: .wrap)),
             .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .below)),
             .debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
+            .debug(.overlayLayout(width: nil, lineChange: nil, romanizationGap: -4, translationGap: -8, nextGap: 6.5)),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
             .debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),

@@ -103,21 +103,27 @@ func runReadingPositionTests() {
                  sourceHas(sourceBody("private func upcomingGroupColumns(", in: overlay), "if above { upcomingGroupReading(g, color: color) }") ? 1 : 0],
                 [3, 1, 1], "注音位置: 悬浮歌词当前句(滚动 / 换行)、上下交替的下一句、下一句逐词列都跟设置")
     expectEqual([sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))"),
+                 sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings, "
+                                      + "afterRomanizationRow: romanizationRowText != nil))"),
                  sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))"),
+                 sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings, "
+                                      + "afterRomanizationRow: alternateNextRomanization != nil))"),
                  sourceCount(overlay, ".padding(.top, upcomingTranslationSpacing)"),
                  sourceCount(overlay, "CGFloat(rowSpacing.translation)")],
-                [4, 2, 2, 0], "注音位置: 悬浮歌词译文那一行(当前句 / 下一句,上下交替、换句动画、前奏各一处)都按读音位置算间距,前奏两处经 upcomingTranslationSpacing")
+                [1, 3, 1, 1, 2, 0], "注音位置: 悬浮歌词译文那一行(当前句 / 下一句,上下交替、换句动画、前奏各一处)都按读音位置算间距,紧跟整行读音那一行的几处带上它,上下交替的占位行不带,前奏两处经 upcomingTranslationSpacing")
     expectEqual([sourceHas(sourceBody("private func translationSpacing(", in: overlay),
                            "OverlayRowSpacing.spacing(rowSpacing.translation,"),
                  sourceHas(sourceBody("private func translationSpacing(", in: overlay),
-                           "belowReadings: afterReadings ? playback.readingPosition : nil))"),
+                           "belowReadings: afterRomanizationRow ? .below : afterReadings ? playback.readingPosition : nil))"),
+                 sourceHas(sourceBody("private var upcomingTranslationSpacing: CGFloat", in: overlay),
+                           ": translationSpacing(afterReadings: translationFollowsNextReadings, afterRomanizationRow: romanizationRowText != nil)"),
                  sourceHas(sourceBody("private var translationFollowsLineReadings: Bool", in: overlay),
                            "line != nil && usesPerWordRomanization && romanizationRowText == nil && !alternateReservesRomanization"),
                  sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
                            "playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil"),
                  sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
                            "&& romanizationRowText == nil && !alternateReservesRomanization")],
-                [true, true, true, true, true],
+                [true, true, true, true, true, true],
                 "注音位置: 译文间距只在紧跟逐词读音时按读音位置夹,中间隔着读音行、「下一句」关着没画那一块时原样")
     expectEqual(sourceHas(sourceBody("private func rowSpec(", in: read("lyrimuse/UI/WrappedKaraokeRows.swift")),
                           "readingPosition: spec.readingPosition,"), true, "注音位置: 换行模式每一行原样带上")
@@ -170,6 +176,37 @@ func runReadingPositionTests() {
                     "悬浮歌词前奏: OBS 页「下一句」没画时紧跟「•••」的译文 / 整行读音负间距夹到 0,画了时原样")
         expectEqual(sourceHas(page, "html += secondaryRows(up, up.s, 'sub', !style.next);"), true,
                     "悬浮歌词前奏: OBS 页前奏只在「下一句」关着时按接在「•••」下面算")
+        // 下一句那一行(04 章决策 123):紧跟「•••」、紧跟读音带(没有译文时的整行读音 / 标在字下方的逐词读音),或它自己顶上是逐词读音时
+        // 负间距夹到 0。返回唱着时当前句之后那一行下一句的 margin-top。
+        let nextRows = slice("          function nextRow(", "          function render(")
+        func nextTop(line: String, next: String, rubyUp: Bool, tr: Bool, tight: String? = nil) -> String {
+            let ctx = JSContext()
+            ctx?.evaluateScript("var style = { karaoke: true, roma: true, tr: \(tr), rubyUp: \(rubyUp), rainbow: null, "
+                                + "weights: [700, 500, 400, 300], scale: [.6, .65, .7], spacing: [-4, -8, -8] }; function unit() { return 1; }")
+            for part in [helper, rows, nextRows] { if let part { ctx?.evaluateScript(part) } }
+            let html = ctx?.evaluateScript("var L = \(line); nextRow(\(next), .7, 300, \(tight ?? "endsWithReading(L)"))")?.toString() ?? ""
+            guard ctx?.exception == nil, let r = html.range(of: "margin-top:") else { return "nil" }
+            return String(html[r.upperBound...].prefix { $0 != "p" && $0 != "\"" })
+        }
+        let perWordLine = "{ text: '君', w: [[0, 100, '君']], g: [[1, 'kimi']], roma: 'kimi', tr: 'you' }"
+        let wholeLine = "{ text: '君', roma: 'kimi', tr: 'you' }"
+        let plainLine = "{ text: '君', tr: 'you' }"
+        let plainNext = "{ text: '名' }"
+        let perWordNext = "{ text: '名', w: [[0, 100, '名']], g: [[1, 'na']] }"
+        expectEqual([nextTop(line: perWordLine, next: plainNext, rubyUp: false, tr: false),
+                     nextTop(line: wholeLine, next: plainNext, rubyUp: false, tr: false),
+                     nextTop(line: plainLine, next: plainNext, rubyUp: false, tr: false),
+                     nextTop(line: perWordLine, next: plainNext, rubyUp: false, tr: true),
+                     nextTop(line: wholeLine, next: plainNext, rubyUp: false, tr: true),
+                     nextTop(line: perWordLine, next: plainNext, rubyUp: true, tr: false),
+                     nextTop(line: plainLine, next: perWordNext, rubyUp: true, tr: true),
+                     nextTop(line: plainLine, next: perWordNext, rubyUp: false, tr: true),
+                     nextTop(line: plainLine, next: plainNext, rubyUp: false, tr: true, tight: "true")],
+                    ["0", "0", "-8", "-8", "-8", "-8", "0", "-8", "0"],
+                    "行间距: OBS 页下一句紧跟读音带(逐词在下 / 整行读音)、顶上是逐词读音、紧跟「•••」时负间距夹到 0,两行字之间原样")
+        expectEqual([sourceHas(page, "if (style.next) html += nextRow(up, 1, style.weights[0], true);"),
+                     sourceHas(page, "html += nextRow(next, big ? 1 : rowEm(2), style.weights[big ? 0 : 3], endsWithReading(line));")],
+                    [true, true], "行间距: OBS 页前奏的下一句按紧跟「•••」算,唱着时按当前句最后是不是读音带算")
     }
     let debug = read("lyrimuse/Settings/DebugDeepLinks.swift")
     expectEqual([sourceHas(debug, "AppSettings.shared.perWordReadingPosition = position"),
@@ -178,4 +215,10 @@ func runReadingPositionTests() {
     expectEqual([sourceHas(debug, "if let showNext { AppSettings.shared.showNextLinePreview = showNext }"),
                  sourceHas(debug, "if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }")],
                 [true, true], "注音位置: debug/overlay-layout?show-next 切「下一句」,debug/restore 还原(验前奏里译文间距用)")
+    expectEqual([sourceHas(debug, "AppSettings.shared.overlayNextLineSpacing = OverlayRowSpacing.clamped(nextGap, to: OverlayRowSpacing.range)"),
+                 sourceHas(debug, "overlayRowSpacing: (s.overlayRomanizationSpacing, s.overlayTranslationSpacing, s.overlayNextLineSpacing),"),
+                 sourceHas(debug, "if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }"),
+                 sourceHas(debug, "if s.overlayTranslationSpacing != gaps.translation { s.overlayTranslationSpacing = gaps.translation }"),
+                 sourceHas(debug, "if s.overlayNextLineSpacing != gaps.nextLine { s.overlayNextLineSpacing = gaps.nextLine }")],
+                [true, true, true, true, true], "行间距: debug/overlay-layout 设「排版」三项间距(按范围夹),debug/restore 还原")
 }

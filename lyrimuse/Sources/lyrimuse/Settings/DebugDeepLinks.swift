@@ -236,7 +236,7 @@ enum DebugDeepLinks {
             clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
             scroll.reflectScrolledClipView(clip)
             logger.notice("debug window scroll \(title, privacy: .public) to=\(to, privacy: .public) y=\(y, privacy: .public) range=\(high - low, privacy: .public)")
-        case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement, showNext):
+        case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement, showNext, romanizationGap, translationGap, nextGap):
             if let width {
                 let snapped = OverlayEditorStage.snappedWidth(width)
                 AppSettings.shared.overlayWidth = snapped
@@ -250,7 +250,14 @@ enum DebugDeepLinks {
             if let overflow { AppSettings.shared.overlayLineOverflow = overflow }
             if let arrangement { AppSettings.shared.overlayNextLineArrangement = arrangement }
             if let showNext { AppSettings.shared.showNextLinePreview = showNext }
-            logger.notice("debug overlay layout showNext=\(showNext.map { String($0) } ?? "nil", privacy: .public) width=\(width.map { String($0) } ?? "nil", privacy: .public) lineChange=\(String(describing: lineChange), privacy: .public) nextLine=\(nextLine.map { String($0) } ?? "nil", privacy: .public) overflow=\(overflow?.rawValue ?? "nil", privacy: .public) nextArrangement=\(arrangement?.rawValue ?? "nil", privacy: .public)")
+            if let romanizationGap {
+                AppSettings.shared.overlayRomanizationSpacing = OverlayRowSpacing.clamped(romanizationGap, to: OverlayRowSpacing.romanizationRange)
+            }
+            if let translationGap {
+                AppSettings.shared.overlayTranslationSpacing = OverlayRowSpacing.clamped(translationGap, to: OverlayRowSpacing.range)
+            }
+            if let nextGap { AppSettings.shared.overlayNextLineSpacing = OverlayRowSpacing.clamped(nextGap, to: OverlayRowSpacing.range) }
+            logger.notice("debug overlay layout gaps=\(String(describing: romanizationGap), privacy: .public)/\(String(describing: translationGap), privacy: .public)/\(String(describing: nextGap), privacy: .public) showNext=\(showNext.map { String($0) } ?? "nil", privacy: .public) width=\(width.map { String($0) } ?? "nil", privacy: .public) lineChange=\(String(describing: lineChange), privacy: .public) nextLine=\(nextLine.map { String($0) } ?? "nil", privacy: .public) overflow=\(overflow?.rawValue ?? "nil", privacy: .public) nextArrangement=\(arrangement?.rawValue ?? "nil", privacy: .public)")
         case let .overlayText(opacity, color, stroke, strokeWidth):
             if let opacity { AppSettings.shared.overlayTextOpacity = OverlayTextOpacity.clamped(opacity) }
             // 同设置页「文字颜色」那颗下拉(`OverlayColorSettingsRows.textColorSource`)。
@@ -1237,6 +1244,7 @@ enum DebugDeepLinks {
         let japaneseReading: JapaneseReadingStyle
         let readingPosition: PerWordReadingPosition
         let nextLinePreview: Bool
+        let overlayRowSpacing: (romanization: Double, translation: Double, nextLine: Double)
         let lyricsWindow: DebugLyricsWindowForm?
         let lyricsWindowMini: Bool
     }
@@ -1288,6 +1296,7 @@ enum DebugDeepLinks {
             japaneseReading: s.japaneseReadingStyle,
             readingPosition: s.perWordReadingPosition,
             nextLinePreview: s.showNextLinePreview,
+            overlayRowSpacing: (s.overlayRomanizationSpacing, s.overlayTranslationSpacing, s.overlayNextLineSpacing),
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -1388,6 +1397,10 @@ enum DebugDeepLinks {
         }
         if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }
         if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }
+        let gaps = saved.overlayRowSpacing
+        if s.overlayRomanizationSpacing != gaps.romanization { s.overlayRomanizationSpacing = gaps.romanization }
+        if s.overlayTranslationSpacing != gaps.translation { s.overlayTranslationSpacing = gaps.translation }
+        if s.overlayNextLineSpacing != gaps.nextLine { s.overlayNextLineSpacing = gaps.nextLine }
         checkpointSaved = nil
         logger.notice("debug restore done")
     }
