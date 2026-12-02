@@ -1985,6 +1985,9 @@ func (p *poller) applyAppPlaybackTick(now time.Time, t appPlaybackTick) (reancho
 	if localFile == "" && p.cur.Bundle == lxMusicBundleID {
 		localFile = lxMusicLocalFilePath(p.cur.Artist, p.cur.Title, p.cur.Duration)
 	}
+	if localFile == "" && p.cur.Bundle == anyListenBundleID {
+		localFile = anyListenLocalFilePath(p.cur.Artist, p.cur.Title, p.cur.Duration)
+	}
 	noteLocalFileCurrentTrack(p.cur.Bundle, p.cur.Artist, p.cur.Title, localFile)
 	noteSeratoAppleStream(t.seratoAppleStream)
 	maybeAutoWritebackLyrics()

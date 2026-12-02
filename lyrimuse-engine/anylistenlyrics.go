@@ -257,7 +257,7 @@ func anyListenNormalizeTitle(s string) string {
 	return strings.ToLower(s)
 }
 
-// anyListenLocalLyricsFor 给歌词检索用:正在用 any-listen 放歌时才读,换成一份跟各歌词源同形
+// anyListenLocalLyricsFor 给歌词检索用:正在用 any-listen 放在线歌曲时才读,换成一份跟各歌词源同形
 // 的原始应答。身份是表里这一条的 name/singer(平台 id 系统会话不报),歌词是它自己存下的那份,
 // 置 identityFromLocalClient。
 //
@@ -269,6 +269,10 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 	}
 	artist, title = strings.TrimSpace(artist), strings.TrimSpace(title)
 	if artist == "" || title == "" {
+		return lyricSourceResult{}, false
+	}
+	// 放的是本机文件:它自己用的是文件旁的 .lrc、文件里的歌词(localfile 那份),这张表只存在线歌曲,同名同歌手的在线歌那条不是这首的。
+	if localFilePathFor(ctx, artist, title) != "" {
 		return lyricSourceResult{}, false
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)

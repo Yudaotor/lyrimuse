@@ -36,6 +36,7 @@ import (
 //   Pine Player  —— App 经辅助功能读它界面上的播放列表(见 pinequeue.go);随机开没开读不出,从换歌行为推断。
 //   reAMP        —— App 读它退出时存的 playlist.m3u(见 reampqueue.go),当前这首不在里面就退回。
 //   Serato DJ    —— 没有队列,读历史库里 DJ 挑出来待放的 Prepare 面板(见 seratoqueue.go),面板空就退回。
+//   any-listen   —— 读它库里的播放队列和播放顺序设置(见 anylistenqueue.go),当前这首不在队列里就退回。
 //
 // 所以队列路径拿不到时**退回同专辑预取**,而不是什么都不做:这些情况恰恰会从"有预取"
 // 退成"没有"。系统层面也没有兜底 —— MediaRemote 的导出符号里,队列相关的全是
@@ -144,9 +145,8 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 		// 听书整段按有声内容处理、开播就不预取(playerMarksSpoken);走到这里也没有可预取的歌,不退回同专辑预取。
 		return nil, true
 	case anyListenBundleID:
-		// 队列在它自己的 SQLite 库里,引擎没有读它的路径;退回同专辑预取。
-		// 别落到下面的 browserUpcoming:它是桌面 App 不是浏览器,走那条只会白问一轮。
-		return nil, false
+		// 读它库里的播放队列(anylistenqueue.go);当前这首不在队列里就退回同专辑预取。
+		return anyListenUpcoming(artist, title, n)
 	}
 	return browserUpcoming(artist, title, bundleID, durationSecs, n)
 }
@@ -273,7 +273,7 @@ func prefetchUpcoming(currentArtist, currentTitle, album, bundleID string, durat
 // 只给「放到一半队列会被改写」的播放器:网易云「下一首播放」把歌插进 playingList 并当场重写这份文件,
 // 不重读的话插进来的歌要等它开播才有人去解析。见 09 章决策 224。洛雪是快放完时预加载下一首写了本地库(lxMusicPreloadedNext)。
 // foobar2000 换了列表要开播后 4~5 秒才把它写进 .fplite,开播那一刻读到的是上一份(foobarQueueStamp)。
-// Serato DJ 的 Prepare 面板多半在这一首放着时才被拖进下一首(seratoPrepareStamp)。
+// Serato DJ 的 Prepare 面板多半在这一首放着时才被拖进下一首(seratoPrepareStamp)。any-listen 放到一半往「稍后播放」加歌、改列表(anyListenQueueStamp)。
 func upcomingQueueStamp(bundleID string) string {
 	switch bundleID {
 	case neteaseMusicBundleID:
@@ -288,6 +288,8 @@ func upcomingQueueStamp(bundleID string) string {
 		return cogQueueStamp()
 	case seratoDJBundleID:
 		return seratoPrepareStamp()
+	case anyListenBundleID:
+		return anyListenQueueStamp()
 	}
 	return ""
 }

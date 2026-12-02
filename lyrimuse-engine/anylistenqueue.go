@@ -1,0 +1,348 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// any-listen 的播放队列和正在放的本机文件,都从它自己的库(anylisten.data.db,只读,见 anyListenSQL)读:
+//
+//   - `play_list_music_info`:播放队列,按 `position` 排就是它界面里的顺序。`play_later` = 1 的是「稍后播放」,插在队首、
+//     先于列表放,放完就从队列里删掉;`is_local` = 1 的是本机文件,`meta.filePath` 是它的绝对路径(它放本机文件就按这个
+//     路径开,文件不在就不放);`meta.albumName` 是专辑。
+//   - `metadata` 表 `play_info` 那一行(JSON):`index` 是正在放的那一条在队列里的下标(含稍后播放),`lastTrackId` 是最近
+//     放的那首列表曲目的 id(稍后播放的不记)。换歌后约 0.5 秒内写盘。
+//   - 播放顺序在 `config.json` 的 `setting["player.togglePlayMethod"]`:listLoop(默认)、list、singleLoop、random、none。
+//   - 「不喜欢」规则在 `dislike_list` 表,写法同洛雪(歌名@歌手、歌名、@歌手),命中的列表曲目它不放(正在放的那首除外)。
+//
+// 下一首怎么挑照它的 `getNextPlayMusicInfo`(view-main 的 playerActions.ts):先稍后播放(正在放的就是稍后播放时排它后面的),
+// 再按播放顺序从 lastTrackId 那一首往后走列表;单曲循环、none 时列表部分没有下一首;随机时先挑还没放过的。
+
+// anyListenQueueRow 是 play_list_music_info 的一行。
+type anyListenQueueRow struct {
+	ItemID    string `json:"item_id"`
+	Played    int    `json:"played"`
+	PlayLater int    `json:"play_later"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Singer    string `json:"singer"`
+	Interval  string `json:"interval"`
+	IsLocal   int    `json:"is_local"`
+	Meta      string `json:"meta"`
+	// PlayInfo:metadata 里 play_info 那一格,每行都带同一份(一条查询读完)。
+	PlayInfo string `json:"play_info"`
+}
+
+// anyListenPlayInfo 是 play_info 里用得上的两项。读不到时 Index 为 -1。
+type anyListenPlayInfo struct {
+	Index       int     `json:"index"`
+	LastTrackID *string `json:"lastTrackId"`
+}
+
+func (r anyListenQueueRow) meta() (filePath, album string) {
+	var m struct {
+		FilePath  string `json:"filePath"`
+		AlbumName string `json:"albumName"`
+	}
+	if json.Unmarshal([]byte(r.Meta), &m) != nil {
+		return "", ""
+	}
+	return m.FilePath, m.AlbumName
+}
+
+// localFilePath:本机文件(is_local = 1)的绝对路径;在线歌曲、相对路径、.strm(里面写的是网络地址,放的不是这个文件)、
+// 这台机器上没有的文件(列表从别的设备同步来的,它自己也不放)为 ""。
+func (r anyListenQueueRow) localFilePath() string {
+	if r.IsLocal != 1 {
+		return ""
+	}
+	p, _ := r.meta()
+	if !filepath.IsAbs(p) || strings.EqualFold(filepath.Ext(p), ".strm") {
+		return ""
+	}
+	p = filepath.Clean(p)
+	if st, err := os.Stat(p); err != nil || st.IsDir() {
+		return ""
+	}
+	return p
+}
+
+func (r anyListenQueueRow) upcoming() upcomingTrack {
+	_, album := r.meta()
+	return upcomingTrack{
+		artist: strings.TrimSpace(r.Singer), title: strings.TrimSpace(r.Name), album: strings.TrimSpace(album),
+		duration: anyListenIntervalSeconds(r.Interval), path: r.localFilePath(),
+	}
+}
+
+// anyListenQueueSQL:队列整份按 position 排,每行带上 play_info。队列空时没有行(也就没有可推的下一首)。
+const anyListenQueueSQL = `SELECT item_id, played, play_later, id, name, singer, interval, is_local, meta, ` +
+	`(SELECT field_value FROM metadata WHERE field_name = 'play_info') AS play_info ` +
+	`FROM play_list_music_info ORDER BY position`
+
+// anyListenReadQueue 读队列和 play_info。读不动、队列空为 ok=false。
+func anyListenReadQueue(ctx context.Context) ([]anyListenQueueRow, anyListenPlayInfo, bool) {
+	info := anyListenPlayInfo{Index: -1}
+	var rows []anyListenQueueRow
+	if err := anyListenSQL(ctx, anyListenQueueSQL, &rows); err != nil || len(rows) == 0 {
+		return nil, info, false
+	}
+	if rows[0].PlayInfo != "" && json.Unmarshal([]byte(rows[0].PlayInfo), &info) != nil {
+		info = anyListenPlayInfo{Index: -1}
+	}
+	return rows, info, true
+}
+
+// anyListenCurrentIndex 在队列里认出此刻在放的这首:play_info 的 index 当提示,按歌名、歌手比(queueCurrentIndex)。认不出为 -1。
+func anyListenCurrentIndex(rows []anyListenQueueRow, info anyListenPlayInfo, artist, title string) int {
+	m := newQueueCurrentMatcher(artist, title)
+	return queueCurrentIndex(len(rows), info.Index, func(i int) queueMatch { return m.match(rows[i].Singer, rows[i].Name) })
+}
+
+// anyListenUpcomingFrom 是 pos 那一首之后它会放的几首,规则见文件头注。纯函数。
+func anyListenUpcomingFrom(rows []anyListenQueueRow, pos int, lastTrackID string, method string, dislike lxMusicDislike, n int) []upcomingTrack {
+	if pos < 0 || pos >= len(rows) || n <= 0 {
+		return nil
+	}
+	ok := func(r anyListenQueueRow) bool { return strings.TrimSpace(r.Name) != "" }
+	var res []upcomingTrack
+	add := func(r anyListenQueueRow) bool {
+		if ok(r) && len(res) < n {
+			res = append(res, r.upcoming())
+		}
+		return len(res) < n
+	}
+	cur := rows[pos]
+	var later, list []anyListenQueueRow
+	curInList := -1
+	for i, r := range rows {
+		switch {
+		case r.PlayLater == 1:
+			if i != pos {
+				later = append(later, r)
+			}
+		case i == pos || !dislike.matches(lxMusicTrack{Name: r.Name, Singer: r.Singer}):
+			if i == pos {
+				curInList = len(list)
+			}
+			list = append(list, r)
+		}
+	}
+	if cur.PlayLater == 1 {
+		// 稍后播放的排它后面的先放,再接回它前面的(它放完就删,前面的还在说明是被跳过去的)。
+		var after, before []anyListenQueueRow
+		for _, r := range later {
+			if rowIndex(rows, r.ItemID) > pos {
+				after = append(after, r)
+			} else {
+				before = append(before, r)
+			}
+		}
+		later = append(after, before...)
+	}
+	for _, r := range later {
+		if !add(r) {
+			return res
+		}
+	}
+	if len(list) == 0 {
+		return res
+	}
+	// 列表从哪一首往后:正在放的是列表曲目就从它(它记的 lastTrackId 也是它,只是换歌后约 0.5 秒才写盘);在放稍后播放时
+	// 从 lastTrackId 那一首。
+	from := curInList
+	if from < 0 && lastTrackID != "" {
+		for i, r := range list {
+			if r.ID == lastTrackID {
+				from = i
+				break
+			}
+		}
+	}
+	switch method {
+	case "singleLoop", "none":
+		return res
+	case "random":
+		// 它从还没放过的里随机挑,都放过了才从整个列表挑;挑哪首猜不到,按 shuffleCandidates 交一批。
+		var pool, unplayed []anyListenQueueRow
+		for i, r := range list {
+			if i == curInList || !ok(r) {
+				continue
+			}
+			pool = append(pool, r)
+			if r.Played == 0 {
+				unplayed = append(unplayed, r)
+			}
+		}
+		if len(unplayed) > 0 {
+			pool = unplayed
+		}
+		// 下标 0 占着「正在放的这首」的位置,shuffleCandidates 从它后面数起、不交它。
+		at := func(i int) (upcomingTrack, bool) {
+			if i == 0 {
+				return upcomingTrack{}, false
+			}
+			return pool[i-1].upcoming(), true
+		}
+		return append(res, shuffleCandidates(len(pool)+1, 0, at)...)
+	}
+	for k := 1; k <= len(list); k++ {
+		i := from + k
+		if i >= len(list) {
+			if method == "list" {
+				break
+			}
+			i %= len(list)
+		}
+		if i == curInList && cur.PlayLater != 1 {
+			break
+		}
+		if !add(list[i]) {
+			break
+		}
+	}
+	return res
+}
+
+func rowIndex(rows []anyListenQueueRow, itemID string) int {
+	for i, r := range rows {
+		if r.ItemID == itemID {
+			return i
+		}
+	}
+	return -1
+}
+
+// anyListenConfigPathOverride 让单测把 config.json 指到临时文件。空 = 数据目录里那份。
+var anyListenConfigPathOverride string
+
+func anyListenConfigPath() string {
+	if anyListenConfigPathOverride != "" {
+		return anyListenConfigPathOverride
+	}
+	dir := anyListenDataDir()
+	if dir == "" {
+		return ""
+	}
+	return filepath.Join(dir, "config.json")
+}
+
+// anyListenPlayMethod:播放顺序设置,读不到当列表循环(它的默认值)。
+func anyListenPlayMethod() string {
+	path := anyListenConfigPath()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		noteFileErr("read", path, err)
+		return "listLoop"
+	}
+	var c struct {
+		Setting map[string]any `json:"setting"`
+	}
+	if json.Unmarshal(raw, &c) == nil {
+		if m, ok := c.Setting["player.togglePlayMethod"].(string); ok && m != "" {
+			return m
+		}
+	}
+	return "listLoop"
+}
+
+// anyListenReadDislike 读「不喜欢」规则;没有这张表、读不动当没有。
+func anyListenReadDislike(ctx context.Context) lxMusicDislike {
+	var rows []struct {
+		Content string `json:"content"`
+	}
+	if err := anyListenSQL(ctx, `SELECT content FROM dislike_list`, &rows); err != nil {
+		return lxMusicParseDislike(nil)
+	}
+	contents := make([]string, 0, len(rows))
+	for _, r := range rows {
+		contents = append(contents, r.Content)
+	}
+	return lxMusicParseDislike(contents)
+}
+
+// anyListenUpcoming 是 any-listen 接下来会放的几首。队列读不到、当前这首不在队列里为 ok=false(退回同专辑预取);
+// 认出来了、后面没有可放的(单曲循环、none、列表放到底)为 ok=true、零首。
+func anyListenUpcoming(artist, title string, n int) ([]upcomingTrack, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	rows, info, ok := anyListenReadQueue(ctx)
+	if !ok {
+		return nil, false
+	}
+	pos := anyListenCurrentIndex(rows, info, artist, title)
+	if pos < 0 {
+		log.Printf("any-listen upcoming: %s - %s is not in its queue (%d entries), falling back to album prefetch", artist, title, len(rows))
+		return nil, false
+	}
+	last := ""
+	if info.LastTrackID != nil {
+		last = *info.LastTrackID
+	}
+	return anyListenUpcomingFrom(rows, pos, last, anyListenPlayMethod(), anyListenReadDislike(ctx), n), true
+}
+
+// anyListenQueueStamp:库的改写标记(WAL 和主文件的修改时间、大小)。用户放到一半往「稍后播放」里加歌、改列表时它变,
+// upcoming.go 据此重读一次接下来那几首。
+func anyListenQueueStamp() string {
+	db := anyListenDBPath()
+	if db == "" {
+		return ""
+	}
+	var b strings.Builder
+	for _, p := range []string{db, db + "-wal"} {
+		if st, err := os.Stat(p); err == nil {
+			fmt.Fprintf(&b, "%d/%d;", st.ModTime().UnixNano(), st.Size())
+		}
+	}
+	return b.String()
+}
+
+// anyListenLocalFileMemo:上一次查过的那首(歌手 + 歌名 + 整秒时长)和它的文件,同一首每拍都问,不每拍查库。查到空的过
+// anyListenLocalFileRetry 再查一次:换歌后 play_info 约 0.5 秒才写盘,开播那一拍可能还指着上一首。
+var (
+	anyListenLocalFileMu   sync.Mutex
+	anyListenLocalFileMemo struct {
+		key, path string
+		at        time.Time
+	}
+)
+
+const anyListenLocalFileRetry = 5 * time.Second
+
+// anyListenLocalFilePath:any-listen 正在放的这首是本机文件时它的路径(anyListenQueueRow.localFilePath),否则 ""。
+// 它不让系统开着文件(音频经内嵌网页按 file:// 分段读,读完就关),按开着的文件认不出,所以读它队列里这一条。
+func anyListenLocalFilePath(artist, title string, durationSecs float64) string {
+	key := artist + "\x00" + title + "\x00" + strconv.Itoa(int(math.Round(durationSecs)))
+	now := time.Now()
+	anyListenLocalFileMu.Lock()
+	m := anyListenLocalFileMemo
+	anyListenLocalFileMu.Unlock()
+	if m.key == key && (m.path != "" || now.Sub(m.at) < anyListenLocalFileRetry) {
+		return m.path
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	path := ""
+	if rows, info, ok := anyListenReadQueue(ctx); ok {
+		if pos := anyListenCurrentIndex(rows, info, artist, title); pos >= 0 {
+			path = rows[pos].localFilePath()
+		}
+	}
+	if path != "" && path != m.path {
+		log.Printf("any-listen: %s - %s plays the local file %s", artist, title, filepath.Base(path))
+	}
+	anyListenLocalFileMu.Lock()
+	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.at = key, path, now
+	anyListenLocalFileMu.Unlock()
+	return path
+}
