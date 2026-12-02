@@ -1158,14 +1158,13 @@ private struct LyricsSettingsTab: View {
         switch section {
         case .fetch:
             // 三张卡:「歌词来源」先说怎么用(匹配算法)再列来源,顺序优先时来源本身排成有序列表;
-            // 「选定之后」是歌词定下来以后后台还换不换的三项;预解析是无感优化,排最后一张,
-            // 同卡底下「高级」组放不建议改的「优先用歌曲文件自带的歌词」。
+            // 「选定之后」是歌词定下来以后后台还换不换的三项;最后一张「高级」放一般不用动的两项(14 章决策 293)。
             //
             // 间距跟 SettingsPage 的卡间距(14)一致:包一层只为挂同一片背景光。
             VStack(spacing: 14) {
                 sourcesCard
                 afterPickCard
-                prefetchCard
+                advancedCard
             }
             // 玻璃要背后有东西才看得出来,跟 Last.fm 各段同一份淡色光(12 章决策 63)。
             .background { LastfmGlassGlow() }
@@ -1483,7 +1482,7 @@ private struct LyricsSettingsTab: View {
     }
 
     /// 「优先用歌曲文件自带的歌词」:放本机文件时先用同名 .lrc 和文件里内嵌的歌词,两种匹配算法通用。按「这首是不是本机文件」
-    /// 判,不分播放器。闸门在引擎 features.go PreferLocalFileLyrics,见 09 章决策 346。不建议用户打开,只放在页尾「高级」组里,
+    /// 判,不分播放器。闸门在引擎 features.go PreferLocalFileLyrics,见 09 章决策 346。不建议用户打开,只放在页尾「高级」卡里,
     /// 别挪回「歌词来源」卡。
     private var preferLocalFileRow: some View {
         SettingsRow(
@@ -1596,11 +1595,13 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 「预解析待播曲目」:无感优化,单独一行排在最后。"解析"而非"预取 / 预载":这个开关从不碰音频。
+    /// 「高级」卡:一般不用动的两项,跟同页其它卡一样卡头 + 行间 `CardDivider`,别在卡里套带组名的 `SettingsRowGroup`(14 章决策 293)。
+    /// 「预解析待播曲目」是无感优化。"解析"而非"预取 / 预载":这个开关从不碰音频。
     /// 标题只说"待播"、不说从哪来:读得到播放器队列时是队列里的下几首,读不到退回同一张专辑里的其它曲目
     /// (见 lyrimuse-engine/upcoming.go),走哪条取决于播放器和此刻在播什么,摆进标题会让人以为能选。
-    private var prefetchCard: some View {
+    private var advancedCard: some View {
         SettingsCard(cornerRadius: 18) {
+            SettingsCardHeader(title: L10n.t("高级"))
             SettingsRow(
                 icon: "square.stack",
                 title: L10n.t("预解析待播曲目"),
@@ -1611,9 +1612,8 @@ private struct LyricsSettingsTab: View {
                     set: { features.albumPrefetch = $0; Task { await features.save() } }
                 ))
             }
-            SettingsRowGroup(title: L10n.t("高级")) {
-                preferLocalFileRow
-            }
+            CardDivider()
+            preferLocalFileRow
         }
     }
 
