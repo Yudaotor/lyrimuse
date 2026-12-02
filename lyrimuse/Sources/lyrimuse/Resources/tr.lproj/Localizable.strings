@@ -52,6 +52,7 @@
 "%@ 更新内容" = "%@ Sürümündeki Yenilikler";
 "%@ 月" = "%@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ betik arabirimi sunmuyor. İzin verildiğinde Lyrimuse, karıştırma, yineleme ve favori denetimi için uygulamanın menülerini okuyup kullanır; sistem medya odağı başka bir uygulamadayken de duraklatabilir, sürdürebilir, önceki veya sonraki parçaya geçebilir. İzin verilmezse de kullanılabilir, ancak bu düğmeler sunulmaz ve odak başka yerdeyken çalma denetlenemez. Odak başka yerdeyken konuma atlama henüz desteklenmiyor";
+"%@ 条收听状态未知" = "Durumu bilinmeyen %@ skroplama";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "Durumu bilinmeyen %@ skroplama daha sonra Last.fm ile otomatik olarak karşılaştırılacak";
 "%@ 条被 Last.fm 拒绝" = "%@ skroplama Last.fm tarafından reddedildi";
 "%@ 次" = "×%@";
@@ -1748,6 +1749,7 @@
 "无歌词 %@ 首" = "Sözü olmayan: %@";
 "无歌词收起" = "Sözsüzse Daralt";
 "无歌词时显示歌名" = "Şarkı Sözü Yoksa Parça Adını Göster";
+"无法与 Last.fm 核对，补交可能重复一条" = "Last.fm ile karşılaştırılamıyor; göndermek bir kopya oluşturabilir";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Deezer’dan anonim erişim jetonu alınamadı (parçanın şarkı sözü olup olmamasıyla ilgisi yok; genellikle daha sonra yeniden denemek işe yarar)";
 "无法使用此位置，请选择其他文件夹" = "Bu konum kullanılamaz. Başka bir klasör seçin";
 "无法使用该应用" = "Bu uygulama kullanılamaz";

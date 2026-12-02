@@ -882,9 +882,10 @@ struct AccountLinkingTab: View {
         lbDraftCheck.tokenChanged(lbTokenEdit.draft) { _ in }
     }
 
-    /// 草稿的校验结论到了:有效才写进配置,无效、连不上的不存,原来那个 Token 照用(`ListenBrainzTokenEdit.resolve`)。
-    private func listenBrainzDraftResolved(_ state: ListenBrainzTokenState) {
-        guard let commit = lbTokenEdit.resolve(state, savedToken: listenBrainzSavedToken) else { return }
+    /// 草稿的校验结论到了:有效、且校验的就是眼下的草稿才写进配置,无效、连不上的不存,原来那个 Token 照用
+    /// (`ListenBrainzTokenEdit.resolve`)。`checkedToken` 是这个结论校验的那个 Token。
+    private func listenBrainzDraftResolved(_ state: ListenBrainzTokenState, checkedToken: String) {
+        guard let commit = lbTokenEdit.resolve(state, checkedToken: checkedToken, savedToken: listenBrainzSavedToken) else { return }
         applyListenBrainzCommit(commit)
     }
 
@@ -908,7 +909,8 @@ struct AccountLinkingTab: View {
         edit.paste(preview?.draftPlaceholder)
         lbTokenEdit = edit
         if preview == .validated {
-            listenBrainzDraftResolved(.valid(user: config.listenbrainzUser.isEmpty ? "preview" : config.listenbrainzUser))
+            listenBrainzDraftResolved(.valid(user: config.listenbrainzUser.isEmpty ? "preview" : config.listenbrainzUser),
+                                      checkedToken: lbTokenEdit.draft)
         }
     }
 
@@ -1019,7 +1021,7 @@ struct AccountLinkingTab: View {
             }
             .onChange(of: config.listenbrainzToken) { _, _ in checkListenBrainzToken() }
             .onChange(of: lbTokenEdit.draft) { _, _ in listenBrainzDraftChanged() }
-            .onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0) }
+            .onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0, checkedToken: lbDraftCheck.checkedToken) }
             .onChange(of: lbPreview.revision) { _, _ in applyListenBrainzPreview() }
             if !listenBrainzFieldOpen {
                 CardDivider()
@@ -1363,8 +1365,9 @@ struct AccountLinkingTab: View {
         // 无条件先报「已补 N 条」,0 也报。用户要的是"我点的那一下到底发生了什么",而"一条都没补上"同样是
         // 一个答案;别加"三项之和 > 0 才出声"的门槛,那样"什么都没发生"这种最需要解释的情况反而最安静。
         var parts = [String(format: L10n.t("已补 %@ 条"), "\(last.accepted)")]
-        if last.quarantined > 0 {
-            // 隔离的条目常驻引擎会自己去 Last.fm 核对、确认没有就重交,不用再点。
+        // 隔离的条目常驻引擎会自己去 Last.fm 核对、确认没有就重交,不用再点;核对不了时(只读请求全被拒)它们在
+        // unverifiableListensRow 那一行,这里不说「稍后核对」。
+        if last.quarantined > 0, (backfill.pending?.unverifiable ?? 0) == 0 {
             parts.append(String(format: L10n.t("%@ 条状态未知，稍后将自动与 Last.fm 核对"), "\(last.quarantined)"))
         }
         if last.ignored > 0 {
@@ -1374,6 +1377,30 @@ struct AccountLinkingTab: View {
             parts.append(String(format: L10n.t("已中断：%@"), reason))
         }
         return parts.joined(separator: "，")
+    }
+
+    /// 核对不了的隔离收听:补交时结果不明(超时、中断)的收听隔离着,本该由引擎去 Last.fm 按时间戳核对,可只读请求
+    /// 每把 key 都被拒(没订 Pro),核对发不出去。引擎不替用户定,一直隔离着;这一行报条数,用户点「补交」才交
+    /// (`runBackfill(unverifiable: true)`),当初那次其实已经落库的话会多一条重复的。见 12 章决策 114。
+    private var unverifiableListensRow: some View {
+        let count = backfill.pending?.unverifiable ?? 0
+        return SettingsRawRow(insetToText: true, icon: "questionmark.circle") {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: L10n.plural("%@ 条收听状态未知", count: count), "\(count)"))
+                        .font(.callout)
+                    Text(L10n.t("无法与 Last.fm 核对，补交可能重复一条"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if backfill.busy { ProgressView().controlSize(.small) }
+                Button(L10n.t("补交")) { backfill.runBackfill(unverifiable: true) }
+                    .disabled(backfill.busy)
+            }
+            .settingsGlassButtons()
+        }
     }
 
     /// 补提交跑完、而待补清单已经空掉时的那一行。
@@ -1656,6 +1683,10 @@ struct AccountLinkingTab: View {
                 // 清单空了 = 这一次把能补的都补上去了。这恰恰是最该说一句话的时刻(见 backfillRunResultText)。
                 lastfmProfileDivider
                 backfillResultRow(result)
+            }
+            if lastfmConnected, (backfill.pending?.unverifiable ?? 0) > 0 {
+                lastfmProfileDivider
+                unverifiableListensRow
             }
         }
         // 玻璃要背后有东西才看得出来,跟下面各段同一份淡色光(12 章决策 63)。

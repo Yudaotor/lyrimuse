@@ -159,8 +159,8 @@ func noteLastfmReadOK(key string) {
 	}
 }
 
-// clearLegacyLastfmReadStatus:启动时撤掉旧版读取路径写的 key 被拒(by 是 read,或者没有 by)。这一版只有写入器写状态文件,
-// 留着它界面会一直说打卡停了。
+// clearLegacyLastfmReadStatus:启动时撤掉老版本引擎读取路径写的 key 被拒(by 是 read,或者没有 by)。状态文件只由写入器写,
+// 留着那份界面会一直说打卡停了。
 func clearLegacyLastfmReadStatus() {
 	if lastfmStatusPath == "" {
 		return
@@ -194,7 +194,7 @@ const (
 	lastfmReasonSession     = "session"
 )
 
-// 状态文件 by 字段:谁写的。这一版只写 writer;read 和没有 by 的是旧版读取路径写的(clearLegacyLastfmReadStatus 撤)。
+// 状态文件 by 字段:谁写的。引擎只写 writer;read 和没有 by 的是老版本引擎读取路径留下的(clearLegacyLastfmReadStatus 撤)。
 const (
 	lastfmStatusByReadTag   = "read"
 	lastfmStatusByWriterTag = "writer"

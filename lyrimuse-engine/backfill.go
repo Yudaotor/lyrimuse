@@ -10,6 +10,7 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -136,6 +137,9 @@ type backfillOutcome struct {
 	Quarantined int `json:"quarantined"`
 	// 中止原因(限流/服务不可用/凭据失效)。空 = 跑完了。
 	AbortedReason string `json:"abortedReason,omitempty"`
+	// 当前账号名下核对不了的隔离收听条数(只读请求每把 key 都被拒,unverifiableQuarantined),只在空跑时填。
+	// App 据此在 Last.fm 页给一行「补交」(backfill-lastfm -unverifiable)。
+	Unverifiable int `json:"unverifiable"`
 }
 
 // pendingBackfillListens 折叠日志,返回"还没提交过、且在回溯窗口内"的收听,按 uts 升序。排在常驻进程 Last.fm
@@ -491,18 +495,28 @@ func stillPendingForBackfill(batch []listenLogLine, now time.Time, user string) 
 // 官方允许重试的错误码白名单只有 11/16(以及 9 在重新授权之后),但即便如此我们也不重试 ——
 // 这个功能一次跑完不成功,用户手动再点一次就是了,不值得为它承担重复提交的风险。进了隔离的由常驻进程核对后重交。
 func runBackfill(ctx context.Context, s *lastfmScrobbler, dryRun bool) backfillOutcome {
+	return runBackfillSelected(ctx, s, dryRun, nil)
+}
+
+// runBackfillSelected 同 runBackfill;only 不为 nil 时只交其中的时间戳(runBackfillUnverifiable 用),太旧的计数也只算其中的。
+func runBackfillSelected(ctx context.Context, s *lastfmScrobbler, dryRun bool, only map[int64]bool) backfillOutcome {
 	now := time.Now()
 	user := ""
 	if s != nil {
 		user = s.user
 	}
 	pending, tooOld := pendingBackfillListens(now, user)
+	if only != nil {
+		pending = slices.DeleteFunc(pending, func(l listenLogLine) bool { return !only[l.UTS] })
+		tooOld = 0
+	}
 	out := backfillOutcome{Eligible: len(pending), SkippedTooOld: tooOld}
 	// dry-run 的判断必须排在 `s == nil` **之前**。空跑一个请求都不发,压根不需要
 	// scrobbler —— 而"还没连账号"恰恰是这个功能最主要的场景:界面要在那个状态下把本地
 	// 已记录的清单列出来。顺序反了的话未连接时永远拿不到清单,新功能在主场景下直接失效
 	// (被 TestDryRunReturnsListNewestFirst 抓到)。
 	if dryRun {
+		out.Unverifiable = len(unverifiableQuarantined(now, s))
 		// 清单给界面用,最近的排前面(pending 本身是升序,那是提交顺序的要求)。
 		out.Items = make([]backfillItem, 0, len(pending))
 		for i := len(pending) - 1; i >= 0; i-- {

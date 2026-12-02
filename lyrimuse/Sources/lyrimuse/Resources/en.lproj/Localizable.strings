@@ -71,6 +71,8 @@
 "%@ 更新内容" = "What’s New in %@";
 "%@ 月" = "%@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ has no scripting interface. With permission, Lyrimuse reads and uses its menus to control shuffle, repeat and Favorite, and can pause, resume and skip tracks while another app holds the system media focus. Without permission, these buttons are unavailable and playback can’t be controlled while focus is elsewhere. Seeking while focus is elsewhere isn’t supported yet";
+"%@ 条收听状态未知" = "%@ scrobbles with unknown status";
+"%@ 条收听状态未知#one" = "%@ scrobble with unknown status";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ with unknown status; they’ll be checked against Last.fm automatically";
 "%@ 条被 Last.fm 拒绝" = "%@ rejected by Last.fm";
 "%@ 次" = "×%@";
@@ -1832,6 +1834,7 @@
 "无歌词 %@ 首" = "%@ without lyrics";
 "无歌词收起" = "Collapse Without Lyrics";
 "无歌词时显示歌名" = "Show Title When No Lyrics";
+"无法与 Last.fm 核对，补交可能重复一条" = "Can’t be checked against Last.fm; submitting may add a duplicate";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Couldn’t get an anonymous access token from Deezer (unrelated to whether the song has lyrics; retrying later usually works)";
 "无法使用此位置，请选择其他文件夹" = "This location can’t be used. Choose another folder";
 "无法使用该应用" = "This app won’t work";

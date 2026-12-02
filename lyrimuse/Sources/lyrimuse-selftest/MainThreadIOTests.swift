@@ -277,7 +277,7 @@ func runMainThreadIOTests() {
                               "if state == \"poll\" {\nLyricsWordFormatSwitchMonitor.shared.requested("), true,
                     "逐字格式切换(契约): debug/word-format-switch?state=poll 走真实轮询")
         let backfill = app("Settings/ScrobbleBackfillService.swift")
-        expectEqual(sourceHas(sourceBody("func runBackfill()", in: backfill),
+        expectEqual(sourceHas(sourceBody("func runBackfill(", in: backfill),
                               "await Task.detached(priority: .utility) { FileIO.decodeJSON(Progress.self, from: progressURL) }.value"), true,
                     "补提交进度(契约): 进度文件在后台读解")
         for (name, text) in [("ListenBrainzSubmitStatusWatcher", lb), ("RelayPushStatusWatcher", relay),

@@ -57,11 +57,12 @@ public struct ListenBrainzTokenEdit: Equatable, Sendable {
         draft = value
     }
 
-    /// 草稿的校验结论到了:有效才交出要写的那一份并收起输入框;无效、连不上、还在查都不交,草稿留着。
-    public mutating func resolve(_ state: ListenBrainzTokenState, savedToken: String) -> Commit? {
+    /// 草稿的校验结论到了:有效、且校验的正是此刻的草稿(`checkedToken`)才交出要写的那一份并收起输入框;无效、连不上、
+    /// 还在查、结论属于改掉之前的草稿都不交,草稿留着。
+    public mutating func resolve(_ state: ListenBrainzTokenState, checkedToken: String, savedToken: String) -> Commit? {
         guard case .valid(let user) = state, !user.isEmpty else { return nil }
         let token = Self.trimmed(draft)
-        guard !token.isEmpty else { return nil }
+        guard !token.isEmpty, Self.trimmed(checkedToken) == token else { return nil }
         changing = false
         draft = ""
         return Commit(token: token, user: user, clearsRejection: token != Self.trimmed(savedToken))

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// `lyrimuse-engine backfill-lastfm [-dry-run]` —— 给 Swift 侧("账号连接"里那张回填卡)调用的
+// `lyrimuse-engine backfill-lastfm [-dry-run] [-unverifiable]` —— 给 Swift 侧("账号连接"里那张回填卡)调用的
 // 一次性子命令,形态跟 search-lyrics / top-artists 一致(见 main.go 里那串提前分支)。
 //
 // stdout 只输出**一行** JSON(backfillOutcome),stderr 留给日志。Swift 侧据此显示
@@ -25,6 +25,7 @@ import (
 func runBackfillLastfmCLI(args []string) {
 	fs := flag.NewFlagSet("backfill-lastfm", flag.ExitOnError)
 	dryRun := fs.Bool("dry-run", false, "count what would be submitted without sending anything")
+	unverifiable := fs.Bool("unverifiable", false, "submit only the quarantined listens that cannot be checked against Last.fm (read requests rejected on every API key); may duplicate one")
 	timeoutSecs := fs.Int("timeout", 600, "overall timeout in seconds")
 	_ = fs.Parse(args)
 
@@ -82,6 +83,10 @@ func runBackfillLastfmCLI(args []string) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*timeoutSecs)*time.Second)
 	defer cancel()
+	if *unverifiable {
+		emitBackfillOutcome(runBackfillUnverifiable(ctx, scrobbler, *dryRun))
+		return
+	}
 	emitBackfillOutcome(runBackfill(ctx, scrobbler, *dryRun))
 }
 

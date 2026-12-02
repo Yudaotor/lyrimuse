@@ -332,6 +332,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// 账号卡当作已连接账号(用个人 key 时)已开通 / 未开通 Pro,不看查到的结论、不去查(`debug/lastfm-own-pro?state=pro|free|auto`,
         /// `auto` = 交还)。只改 App 内存里那一份。true = 已开通,false = 未开通,nil = auto。
         case lastfmOwnPro(pro: Bool?)
+        /// Last.fm 页「N 条收听状态未知」那一行(核对不了的隔离收听):`debug/lastfm-unverifiable?action=submit` 跟按「补交」
+        /// 一样真交(会往 Last.fm 写);`dry-run` 只问引擎会交哪几条(不写收听日志、不发请求,结果在 `debug/state` 的
+        /// `stateFiles.lastfmMirror.unverifiableDryRun`);`refresh` 重读一次待补数。
+        case lastfmUnverifiable(action: String)
         /// 已连接页账号卡下面那段 Pro 与赞助说明当作点过 / 没点过「隐藏」(`debug/lastfm-sponsor-note?state=dismissed|shown`):
         /// 写本机偏好 `np:lastfmSponsorNoteDismissed`,`shown` 删掉它。
         case lastfmSponsorNote(dismissed: Bool)
@@ -1428,6 +1432,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "auto": self = .debug(.lastfmBuiltinPro(pro: nil))
             default: return nil
             }
+        case ("debug", "/lastfm-unverifiable"):
+            guard let action = value("action")?.lowercased(), ["submit", "dry-run", "refresh"].contains(action) else { return nil }
+            self = .debug(.lastfmUnverifiable(action: action))
         case ("debug", "/lastfm-own-pro"):
             switch value("state")?.lowercased() {
             case "pro": self = .debug(.lastfmOwnPro(pro: true))
@@ -2152,6 +2159,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lastfmOwnPro(pro):
                 components.path = "/lastfm-own-pro"
                 components.queryItems = [URLQueryItem(name: "state", value: pro.map { $0 ? "pro" : "free" } ?? "auto")]
+            case let .lastfmUnverifiable(action):
+                components.path = "/lastfm-unverifiable"
+                components.queryItems = [URLQueryItem(name: "action", value: action)]
             case let .lastfmSponsorNote(dismissed):
                 components.path = "/lastfm-sponsor-note"
                 components.queryItems = [URLQueryItem(name: "state", value: dismissed ? "dismissed" : "shown")]

@@ -774,6 +774,14 @@ enum DebugDeepLinks {
         case let .lastfmBuiltinPro(pro):
             LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
             logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
+        case let .lastfmUnverifiable(action):
+            let backfill = ScrobbleBackfillService.shared
+            switch action {
+            case "submit": backfill.runBackfill(unverifiable: true)
+            case "dry-run": backfill.dryRunUnverifiable()
+            default: backfill.refreshPending()
+            }
+            logger.notice("debug lastfm unverifiable action=\(action, privacy: .public)")
         case let .lastfmOwnPro(pro):
             LastfmMirrorStatusWatcher.shared.setOwnProDebugOverride(pro: pro)
             logger.notice("debug lastfm own pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
@@ -867,6 +875,12 @@ enum DebugDeepLinks {
         out["readsBlockedBuiltin"] = reads.builtin
         out["readsDebugOverride"] = watcher.readsDebugOverride.map { ($0.blocked ? ($0.builtin ? "rejected-builtin" : "rejected-own") : "ok") as Any } ?? NSNull()
         out["statsKeyRejected"] = LastfmStatsService.shared.keyRejected
+        let backfill = ScrobbleBackfillService.shared
+        out["backfillBusy"] = backfill.busy
+        out["pendingEligible"] = backfill.pending.map { $0.eligible as Any } ?? NSNull()
+        out["unverifiable"] = backfill.pending.map { $0.unverifiable as Any } ?? NSNull()
+        out["unverifiableDryRun"] = backfill.unverifiableDryRun.map { ["eligible": $0.eligible, "uts": $0.items.map(\.uts)] as Any } ?? NSNull()
+        out["lastRun"] = backfill.lastRun.map { ["accepted": $0.accepted, "quarantined": $0.quarantined, "ignored": $0.ignored] as Any } ?? NSNull()
         return out
     }
 

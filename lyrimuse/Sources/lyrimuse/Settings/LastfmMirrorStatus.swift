@@ -35,7 +35,7 @@ enum LastfmMirrorStatus {
         /// 写入用的个人 key 被拒、构建里有内置 key:重新登录(用内置 key 换 session)就能继续写。
         var ownKeyNeedsRelogin: Bool { keyRejected && !builtinKeyRejected && LastfmAppKeys.builtin != nil }
 
-        /// 旧版引擎读取路径写的那份,这一版不认(引擎启动时也会撤掉)。
+        /// by 是它的状态文件不认:老版本引擎读取路径留下的(引擎启动时也会撤掉)。
         static let legacyReadTag = "read"
     }
 

@@ -54,7 +54,7 @@ func TestLBSubmitErrorOmitsHTMLPage(t *testing.T) {
 	}))
 	defer srv.Close()
 	c := &lbClient{root: srv.URL, token: "t", hc: srv.Client()}
-	status, err := c.submitOnce(context.Background(), []byte(`{}`), playingNowTimeout)
+	status, err := c.submitOnce(context.Background(), []byte(`{}`), playingNowTimeout, c.apiToken())
 	if status != http.StatusBadGateway || err == nil || err.Error() != "status 502: 502 Bad Gateway" {
 		t.Fatalf("status=%d err=%v", status, err)
 	}

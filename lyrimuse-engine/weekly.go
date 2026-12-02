@@ -81,8 +81,8 @@ func lastfmAPIGet(ctx context.Context, params neturl.Values, out any) error {
 }
 
 // lastfmAPIGetTimeout 同 lastfmAPIGet,超时自定。超时从进本地出站闸排队那一刻算起(排队也占这段时间)。
-// 应答体先认错误(200 + {"error":N} 和 4xx 都有),错误按 lastfmResponseError 归类:key 被拒报给 noteLastfmKeyRejected,
-// App 那边跟写入熔断看同一个状态文件;成功报 noteLastfmReadOK。200 + 凭据以外的码(6 查无此项、29 限流等)照旧解进 out、
+// 应答体先认错误(200 + {"error":N} 和 4xx 都有),错误按 lastfmResponseError 归类:key 被拒报给 noteLastfmKeyRejected
+// (只记进这把 key 的只读结论,不写状态文件,见 12 章决策 110);成功报 noteLastfmReadOK。200 + 凭据以外的码(6 查无此项、29 限流等)照旧解进 out、
 // 不报错,由调用方自己看 error 字段(lastfmArtistMbid 把 6 当「没有」)。只读请求没有能用的 key 时不发,直接回 lastfmReadsPausedError。
 func lastfmAPIGetTimeout(ctx context.Context, params neturl.Values, out any, timeout time.Duration) error {
 	if err := lastfmReadsPausedError(params.Get("method"), params.Get("api_key")); err != nil {

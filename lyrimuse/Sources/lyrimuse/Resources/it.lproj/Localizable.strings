@@ -71,6 +71,8 @@
 "%@ 更新内容" = "Novità di %@";
 "%@ 月" = "%@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ non ha un’interfaccia di scripting. Con il permesso, Lyrimuse legge e usa i suoi menu per controllare Casuale, Ripeti e Preferito, e può mettere in pausa, riprendere e saltare brani mentre un’altra app ha il focus multimediale del sistema. Senza permesso questi pulsanti non sono disponibili e la riproduzione non si può controllare senza il focus. Lo spostamento della posizione senza il focus non è ancora supportato";
+"%@ 条收听状态未知" = "%@ scrobble con stato sconosciuto";
+"%@ 条收听状态未知#one" = "%@ scrobble con stato sconosciuto";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ con stato sconosciuto; verranno verificati automaticamente con Last.fm";
 "%@ 条被 Last.fm 拒绝" = "Rifiutati da Last.fm: %@";
 "%@ 次" = "×%@";
@@ -1832,6 +1834,7 @@
 "无歌词 %@ 首" = "%@ senza testo";
 "无歌词收起" = "Comprimi senza testo";
 "无歌词时显示歌名" = "Mostra titolo senza testo";
+"无法与 Last.fm 核对，补交可能重复一条" = "Impossibile verificarli con Last.fm; inviandoli potrebbe crearsi un duplicato";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Impossibile ottenere un token di accesso anonimo da Deezer (non dipende dal fatto che il brano abbia un testo; di solito riprovare più tardi funziona)";
 "无法使用此位置，请选择其他文件夹" = "Questa posizione non può essere utilizzata. Scegli un’altra cartella";
 "无法使用该应用" = "Impossibile usare questa app";

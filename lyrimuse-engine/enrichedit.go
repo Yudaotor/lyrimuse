@@ -821,6 +821,7 @@ func runApplyEnrichEditCLI(args []string) {
 	defaultLyricsDir = filepath.Join(cfgDir, "lyrics")
 	setLyricsDir(resolveLyricsDir(features().LyricsDir))
 	enrichRestorePath = filepath.Join(cfgDir, clientName+"-enrich-restore.json")
+	setOneShotPluginCoverDir(cfgDir)
 	loadMigrationState(filepath.Join(cfgDir, clientName+"-migrations.json"))
 	loadEnrichCache(filepath.Join(cfgDir, clientName+"-enrich-cache.json"))
 	res := applyEnrichEdit(req)

@@ -47,6 +47,8 @@ final class ScrobbleBackfillService: ObservableObject {
         var skippedTooOld = 0
         var quarantined = 0
         var abortedReason: String?
+        /// 当前账号名下核对不了的隔离收听(Last.fm 只读请求每把 key 都被拒),只有空跑带。
+        var unverifiable = 0
 
         // 手写 init(from) —— **不能**靠上面那些属性默认值:Swift 自动合成的解码器对**非可选**属性一律走
         // decode(_:forKey:),缺 key 直接 throw,**属性默认值不参与解码**。而 Go 那边
@@ -58,7 +60,7 @@ final class ScrobbleBackfillService: ObservableObject {
         // 「重新自动匹配」的结论是同一条 Go→Swift 边界上的同一类错配。selftest 里「omitempty 边界」那道守卫
         // 从 Go 的 struct tag 反推这条要求。
         private enum CodingKeys: String, CodingKey {
-            case items, eligible, accepted, ignored, skippedTooOld, quarantined, abortedReason
+            case items, eligible, accepted, ignored, skippedTooOld, quarantined, abortedReason, unverifiable
         }
 
         init(from decoder: Decoder) throws {
@@ -70,6 +72,7 @@ final class ScrobbleBackfillService: ObservableObject {
             skippedTooOld = try c.decodeIfPresent(Int.self, forKey: .skippedTooOld) ?? 0
             quarantined = try c.decodeIfPresent(Int.self, forKey: .quarantined) ?? 0
             abortedReason = try c.decodeIfPresent(String.self, forKey: .abortedReason)
+            unverifiable = try c.decodeIfPresent(Int.self, forKey: .unverifiable) ?? 0
         }
     }
 
@@ -87,6 +90,8 @@ final class ScrobbleBackfillService: ObservableObject {
     @Published private(set) var busy = false
     /// 真补交跑着时处理到第几首(子命令写的进度文件,见 `progressURL`);没在补交、或子命令还没写出第一份时是 nil。
     @Published private(set) var progress: Progress?
+    /// `debug/lastfm-unverifiable?action=submit&dry=1` 问到的「补交会交哪几条」(引擎空跑,不写不发);nil = 没问过。
+    @Published private(set) var unverifiableDryRun: Outcome?
 
     struct Progress: Decodable, Equatable {
         var total: Int
@@ -126,7 +131,8 @@ final class ScrobbleBackfillService: ObservableObject {
     }
 
     /// 真正提交。完成后顺手刷新一次待补数 —— 成功的那些已经写了回执,数字应该掉下来。
-    func runBackfill() {
+    /// `unverifiable`:只交核对不了的隔离收听(`backfill-lastfm -unverifiable`,先解除隔离再交,可能重复一条),别的待补不交。
+    func runBackfill(unverifiable: Bool = false) {
         guard !busy else { return }
         busy = true
         // 上一次的结果先清掉:跑的过程中还挂着"已补 3 条"会让人以为那是这一次的结果。
@@ -146,7 +152,7 @@ final class ScrobbleBackfillService: ObservableObject {
             }
         }
         Task { @MainActor in
-            let out = await Self.run(dryRun: false)
+            let out = await Self.run(dryRun: false, unverifiable: unverifiable)
             poll.cancel()
             progress = nil
             lastRun = out
@@ -181,6 +187,18 @@ final class ScrobbleBackfillService: ObservableObject {
                     }
                 }
             }
+        }
+    }
+
+    /// 只问引擎「补交核对不了的那几条」会交哪些:空跑,不写收听日志、不发请求。调试深链用,验按钮接到了哪条命令。
+    func dryRunUnverifiable() {
+        guard !busy else { return }
+        busy = true
+        Task { @MainActor in
+            let out = await Self.run(dryRun: true, unverifiable: true)
+            unverifiableDryRun = out
+            busy = false
+            logger.notice("unverifiable dry run: eligible=\(out?.eligible ?? -1, privacy: .public)")
         }
     }
 
@@ -225,7 +243,7 @@ final class ScrobbleBackfillService: ObservableObject {
         }.value
     }
 
-    private static func run(dryRun: Bool) async -> Outcome? {
+    private static func run(dryRun: Bool, unverifiable: Bool = false) async -> Outcome? {
         let path = enginePath
         return await Task.detached(priority: .userInitiated) { () -> Outcome? in
             // 走 ProcessRunner 并接 stderr:它把两根管子并发读空。原来先读空 stdout、等退出之后才读 stderr,
@@ -236,8 +254,9 @@ final class ScrobbleBackfillService: ObservableObject {
             // -timeout 兜着);空跑纯本地读文件,20 秒够了。超时**只杀进程、不重试**:那一刻可能有一批已经发出去,
             // 重跑就是重复提交;子命令那边会把没拿到回执的批次写进隔离,不会自动重来。
             let timeout: TimeInterval = dryRun ? 20 : 15 * 60
+            let args = ["backfill-lastfm"] + (dryRun ? ["-dry-run"] : []) + (unverifiable ? ["-unverifiable"] : [])
             guard let result = ProcessRunner.run(
-                path, dryRun ? ["backfill-lastfm", "-dry-run"] : ["backfill-lastfm"], timeout: timeout,
+                path, args, timeout: timeout,
                 // 子命令必须跟本 App 同一份配置目录 / 日志文件,见 LyrimusePaths.engineEnvironment。
                 environment: LyrimusePaths.engineProcessEnvironment(), captureStderr: true)
             else {

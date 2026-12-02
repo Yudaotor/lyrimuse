@@ -17,20 +17,23 @@ func runListenBrainzLinkChecks() {
         expectEqual(edit.fieldOpen(savedToken: token), false, "Token 草稿: 有 Token 时收起")
         edit.draft = "  \(other)\n"
         for state in [ListenBrainzTokenState.empty, .checking, .invalid, .unreachable, .valid(user: "")] {
-            expectEqual(edit.resolve(state, savedToken: token), nil, "Token 草稿: \(state) 不存")
+            expectEqual(edit.resolve(state, checkedToken: other, savedToken: token), nil, "Token 草稿: \(state) 不存")
         }
         expectEqual(edit.draft, "  \(other)\n", "Token 草稿: 没存时草稿留着(连不上会自动重试)")
-        expectEqual(edit.resolve(.valid(user: "alice"), savedToken: token),
+        expectEqual(edit.resolve(.valid(user: "alice"), checkedToken: token, savedToken: token), nil,
+                    "Token 草稿: 结论校验的是改掉之前的草稿,不交")
+        expectEqual(edit.draft, "  \(other)\n", "Token 草稿: 结论对不上草稿时草稿留着")
+        expectEqual(edit.resolve(.valid(user: "alice"), checkedToken: other, savedToken: token),
                     ListenBrainzTokenEdit.Commit(token: other, user: "alice", clearsRejection: true),
                     "Token 草稿: 校验通过才交出,去掉首尾空白,换了 Token 要撤红标")
         expectEqual(edit.draft.isEmpty && !edit.changing, true, "Token 草稿: 存了就清空草稿、收起")
 
         edit.beginChange()
         edit.draft = token
-        expectEqual(edit.resolve(.valid(user: "alice"), savedToken: " \(token) ")?.clearsRejection, false,
+        expectEqual(edit.resolve(.valid(user: "alice"), checkedToken: token, savedToken: " \(token) ")?.clearsRejection, false,
                     "Token 草稿: 粘回同一个 Token 不撤红标(引擎拒的就是它)")
         var empty = ListenBrainzTokenEdit()
-        expectEqual(empty.resolve(.valid(user: "alice"), savedToken: ""), nil, "Token 草稿: 草稿是空的不交")
+        expectEqual(empty.resolve(.valid(user: "alice"), checkedToken: "", savedToken: ""), nil, "Token 草稿: 草稿是空的不交")
     }
 
     // ---- 「更改」从空的开始,「粘贴」整个换掉,「取消」不动 Token ----
@@ -106,10 +109,17 @@ func runListenBrainzLinkChecks() {
                     && sourceCount(tab, "config.listenbrainzToken = ") == 1, true,
                     "校验不过不存盘(契约): 输入框绑草稿,写配置只在提交入口")
         expectEqual(sourceHas(sourceBody("private func listenBrainzDraftResolved(", in: tab),
-                              "guard let commit = lbTokenEdit.resolve(state, savedToken: listenBrainzSavedToken) else { return }")
-                    && sourceHas(tab, ".onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0) }")
+                              "guard let commit = lbTokenEdit.resolve(state, checkedToken: checkedToken, savedToken: listenBrainzSavedToken) else { return }")
+                    && sourceHas(tab, ".onReceive(lbDraftCheck.$state) { listenBrainzDraftResolved($0, checkedToken: lbDraftCheck.checkedToken) }")
                     && sourceCount(tab, "applyListenBrainzCommit(") == 3, true,
                     "校验不过不存盘(契约): 草稿的每个校验结论都过 resolve,只有它和断开调提交入口")
+        // 结论带着它校验的那个 Token:每处先写 lastChecked 再写 state,订阅 $state 的一拍里 checkedToken 已是这一次的。
+        let check = app("ListenBrainzTokenCheck.swift")
+        expectEqual(sourceHas(check, "var checkedToken: String { lastChecked }")
+                    && sourceHas(check, "self?.lastChecked = trimmed\n self?.state = outcome")
+                    && sourceHas(check, "lastChecked = trimmed\n state = .valid(user: knownUser)")
+                    && sourceHas(check, "lastChecked = token.trimmingCharacters(in: .whitespacesAndNewlines)\n state = .valid(user: user)"), true,
+                    "草稿结论(契约): checkedToken 先于 state 写,结论和它校验的 Token 绑在一起")
         // 校验通过清红标:提交入口按 clearsRejection 撤;观察器撤掉眼下那一次,通知看状态文件那份、跟着撤。
         let watcher = app("Settings/ListenBrainzSubmitStatusWatcher.swift")
         expectEqual(sourceHas(apply, "if commit.clearsRejection { lbStatus.dismissRejection() }")
@@ -132,7 +142,7 @@ func runListenBrainzLinkChecks() {
                     && sourceHas(sourceBody("private var listenBrainzAccountRow: some View", in: tab), "showListenBrainzDisconnectConfirm = true")
                     && sourceHas(sourceBody("private var listenBrainzAccountRow: some View", in: tab), "ListenBrainzLinks.profileURL(user: user)"), true,
                     "断开(契约): 走确认框;已连接那一行有主页链接")
-        // 有 Token 没用户名不再报「缺少用户名」(页面上没有这一栏)。
+        // 有 Token 没用户名时报已连接(页面上没有用户名这一栏)。
         expectEqual(!sourceHas(tab, "缺少用户名，无法生成听歌报告")
                     && sourceHas(sourceBody("func destinationStatus(for destination: AccountDestination", in: tab),
                                  "if config.isListenBrainzConfigured {\n            return .active(L10n.t(\"已连接\"))"), true,

@@ -7,15 +7,13 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
-	"path/filepath"
 	"sync"
 	"time"
 )
 
 // 自定义歌词来源交的封面推给网页时不发那个地址:引擎经交它的来源的出口取下(pluginCoverBytes,跟 App 显示它时同一条路,
 // 取到的字节写进同一份 `lyrimuse-plugin-covers/<插件 id>/<键>.img`,那里已有就不再取),传到中继的 `/artwork/<sha>`
-// (跟设备封面同一套内容寻址的托管,artworkrelay.go),网页拿中继上的地址。传上去之前推空串,网页走它自己的兜底。
+// (跟设备封面同一套内容寻址的托管,artworkrelay.go),网页拿中继上的地址。传上去之前不带 artwork(推 null),网页走它自己的兜底。
 // 交给 ListenBrainz 的那份不带这张封面(lb.go)。见 09 章决策 502。
 
 // pluginRelayRef:一张插件封面在中继上的身份(内容 sha256 前 8 字节)和地址后缀。
@@ -130,20 +128,15 @@ func uploadPluginRelayCover(ctx context.Context, base, token, coverURL, source s
 	return ref, ensureArtworkUploadedWith(ctx, base, token, ref.sha, ref.ext, func() ([]byte, error) { return data, nil })
 }
 
-// pluginCoverForRelay:这张封面的字节。封面目录里已有就读它;没有就照 App 显示它时的规矩经来源的出口取(pluginCoverForApp,
-// 标成后台:没人在看),取到写进封面目录,App 显示它时直接读这份。来源没登记着、地址不在它清单里、被冷却或额度挡下、
-// 对方没答 200 时报错。
+// pluginCoverForRelay:这张封面的字节。封面目录里已有就读它;没有就照 App 显示它时的规矩经来源的出口取(pluginCoverAppFetch,
+// 标成后台:没人在看),取到写进封面目录,App 显示它时直接读这份。跟 App 的请求共用 storedPluginCover:同一张图正在取时
+// 等那一次,不再经出口取第二次。来源没登记着、地址不在它清单里、被冷却或额度挡下、对方没答 200 时报错。
 func pluginCoverForRelay(ctx context.Context, coverURL, source string) ([]byte, error) {
-	dir := pluginCoverSourceDir(source)
-	img := filepath.Join(dir, pluginCoverKey(coverURL)+".img")
-	if data, err := os.ReadFile(img); err == nil && len(data) > 0 {
-		return data, nil
-	}
-	data := pluginCoverForApp(withBackgroundOutbound(ctx), coverURL, source)
+	data := storedPluginCover(ctx, coverURL, source, func(ctx context.Context) []byte {
+		return pluginCoverAppFetch(withBackgroundOutbound(ctx), coverURL, source)
+	})
 	if data == nil {
 		return nil, errors.New("plugin cover not fetched")
 	}
-	noteFileErr("mkdir", dir, os.MkdirAll(dir, 0o700))
-	noteFileErr("write", img, writeFileAtomicUnlogged(img, data))
 	return data, nil
 }

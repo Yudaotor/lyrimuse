@@ -3123,6 +3123,11 @@ func runLastfmTests() {
                     && sourceHas(stats, "LastfmMirrorStatusWatcher.shared.$keyHealth")
                     && !sourceHas(stats, "$info"), true,
                     "只读被拒: 统计服务看只读请求那条线(key 结论文件 / 这边的请求),不看写入的状态文件;分得出被拒的是内置 key")
+        let readBlockSub = sourceBody("private init()", in: stats)
+        expectEqual(sourceHas(readBlockSub, "ConfigStore.shared.$lastfmScrobbleAPIKey.map { _ in () }")
+                    && sourceHas(readBlockSub, "ConfigStore.shared.$lastfmAPIKey.map { _ in () }")
+                    && sourceHas(readBlockSub, "self?.refreshEngineReadBlock()"), true,
+                    "只读被拒: 换 / 清个人 key 当场按新 key 重算引擎结论,不等结论文件变")
         let tab = sourceText("lyrimuse/AccountLinkingTab.swift")
         expectEqual(sourceHas(tab, #"mirrorInfo.keyRejected ? L10n.t("需要 Last.fm Pro") : L10n.t("授权已失效")"#), true,
                     "key 被拒: 账号状态红标说要 Pro,不说授权失效")

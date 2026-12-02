@@ -30,8 +30,11 @@ final class LastfmStatsService: ObservableObject {
         // 读和解在后台,并进来之后再读第一份 feed(通常比快照新,要盖在快照上面)。
         loadPersistedState()
         startFeedWatcher()
+        // 结论按配置里的个人 key 算:换 key、清 key 也要重算,引擎歇着时结论文件不变,不能只等它。
         engineReadBlockSub = LastfmMirrorStatusWatcher.shared.$keyHealth.map { _ in () }
-            .merge(with: LastfmMirrorStatusWatcher.shared.$readsDebugOverride.map { _ in () })
+            .merge(with: LastfmMirrorStatusWatcher.shared.$readsDebugOverride.map { _ in () },
+                   ConfigStore.shared.$lastfmScrobbleAPIKey.map { _ in () },
+                   ConfigStore.shared.$lastfmAPIKey.map { _ in () })
             .sink { [weak self] in
                 Task { @MainActor in self?.refreshEngineReadBlock() }
             }

@@ -10,12 +10,17 @@ import (
 	neturl "net/url"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
 // 隔离条目的核对:常驻进程的重发循环每轮先跑一次(startLfmRetryLoop),按时间戳逐条去 Last.fm 查隔离够久的收听
 // (「发出去了但不知道结果」)。那边已经有 → 补记回执 "s";确认没有 → 排进重发队列、写 "r" 解除隔离,紧接着的那一轮
 // 重发把它交上去。补交命令不碰隔离条目,只补没连 Last.fm 时记下的收听。见 12 章决策 69。
+//
+// 只读请求每把 key 都被拒(没订 Last.fm Pro)时核对发不出去:常驻进程这段时间整轮跳过、每段歇着只记一条日志;
+// 这些收听照旧隔离,App 在 Last.fm 页列出条数,用户点「补交」才解除隔离交上去(backfill-lastfm -unverifiable,
+// runBackfillUnverifiable),可能重复一条。见 12 章决策 114。
 //
 // 只核对隔离行记的账号(listenLogLine.U)就是当前账号的:查的是当前账号的 user.getRecentTracks,重交也交到当前账号,
 // 换过账号的旧收听在新账号上当然「查不到」,放出来就成了往新账号里写一条删不掉的别人的收听。所以换过账号的、
@@ -24,6 +29,13 @@ import (
 // backfillReleaseAfter:隔离不到这么久的不查。刚落库的 scrobble 要过几分钟才出现在 user.getRecentTracks 里,
 // 查早了会把已经落库的当成没有、再交一遍。
 const backfillReleaseAfter = 15 * time.Minute
+
+// quarantineCheckPausedUntil:核对因只读请求歇着而跳过时,已经记过日志的那段歇着到哪一刻(UnixNano),同一段只记一条。
+// quarantineOtherAccountLogged:上次记过日志的「别的账号名下的隔离条数」,条数没变不再记。只在重发循环一个 goroutine 里用。
+var (
+	quarantineCheckPausedUntil   atomic.Int64
+	quarantineOtherAccountLogged atomic.Int64
+)
 
 // backfillLookupPause:逐条查之间的间隔(Last.fm 条款不许持续每秒多次调用)。变量只为单测能调成 0。
 var backfillLookupPause = time.Second
@@ -51,7 +63,8 @@ func quarantinedBackfillListens(now time.Time) []quarantinedListen {
 	return out
 }
 
-// markReleasedChecked 追加一条解除隔离("r"):核对过 Last.fm 上确实没有这一条。写不进去就还是隔离着,下次再核对。
+// markReleasedChecked 追加一条解除隔离("r"):核对过 Last.fm 上确实没有这一条,或者核对不了、用户点了补交。
+// 写不进去就还是隔离着。
 func markReleasedChecked(uts int64) error {
 	return appendListenLogLine(listenLogLine{
 		T: "r", V: listenLogSchemaVersion, UTS: uts, AT: time.Now().Unix(),
@@ -77,10 +90,15 @@ func reconcileQuarantined(ctx context.Context, s *lastfmScrobbler, now time.Time
 		}
 		due = append(due, q)
 	}
-	if otherAccount > 0 {
+	if prev := quarantineOtherAccountLogged.Swap(int64(otherAccount)); otherAccount > 0 && int64(otherAccount) != prev {
 		log.Printf("lastfm retry: %d quarantined listen(s) left unchecked: not quarantined under the current Last.fm account", otherAccount)
 	}
 	if len(due) == 0 {
+		return 0, 0
+	}
+	key := lastfmReadKey(s.quarantineCheckPrimaryKey())
+	if until, paused := lastfmReadsPausedUntil(key); paused {
+		noteQuarantineCheckPaused(len(due), until)
 		return 0, 0
 	}
 	log.Printf("lastfm retry: checking %d quarantined listen(s) against Last.fm", len(due))
@@ -88,9 +106,15 @@ func reconcileQuarantined(ctx context.Context, s *lastfmScrobbler, now time.Time
 		if i > 0 && !sleepCtx(ctx, backfillLookupPause) {
 			return recovered, released
 		}
-		found, err := s.lastfmHasScrobbleAt(ctx, q.line.UTS)
+		found, err := s.lastfmHasScrobbleAt(ctx, key, q.line.UTS)
 		if err != nil {
-			warnf("lastfm retry: quarantine check stopped, %d left as they are: %v", len(due)-i, err)
+			// key 被拒不算核对失败:结论已记进这把 key,下一轮换另一把或歇着;每把都被拒时同一段只记一条。
+			var apiErr *lastfmAPIError
+			if !errors.As(err, &apiErr) || apiErr.class() != lastfmErrKeyRejected {
+				warnf("lastfm retry: quarantine check stopped, %d left as they are: %v", len(due)-i, err)
+			} else if until, paused := lastfmReadsPausedUntil(key); paused {
+				noteQuarantineCheckPaused(len(due)-i, until)
+			}
 			return recovered, released
 		}
 		if found {
@@ -114,13 +138,28 @@ func reconcileQuarantined(ctx context.Context, s *lastfmScrobbler, now time.Time
 	return recovered, released
 }
 
-// lastfmHasScrobbleAt:这个账号在 Last.fm 上有没有时间戳正好是 uts 的 scrobble。只认时间戳:提交时发的就是 uts,
-// 而歌手、歌名可能被 Last.fm 改写过。user.getRecentTracks 不需要签名,用只读那把 key(没有就用写的那把)。
-func (s *lastfmScrobbler) lastfmHasScrobbleAt(ctx context.Context, uts int64) (bool, error) {
-	key := s.apiKey
-	if s.catalog != nil && s.catalog.apiKey != "" {
-		key = s.catalog.apiKey
+// noteQuarantineCheckPaused:只读请求每把 key 都被拒、核对歇到 until;同一段歇着只记一条日志。
+func noteQuarantineCheckPaused(left int, until time.Time) {
+	if quarantineCheckPausedUntil.Swap(until.UnixNano()) == until.UnixNano() {
+		return
 	}
+	log.Printf("lastfm retry: %d quarantined listen(s) left unchecked: read requests rejected on every API key, paused until %s",
+		left, until.Format(time.RFC3339))
+}
+
+// quarantineCheckPrimaryKey:隔离核对先用的那把只读 key(编目那把,即 config.lastfmReadPrimaryKey;没有就用写的那把),
+// 发请求前还要经 lastfmReadKey 挑。
+func (s *lastfmScrobbler) quarantineCheckPrimaryKey() string {
+	if s.catalog != nil && s.catalog.apiKey != "" {
+		return s.catalog.apiKey
+	}
+	return s.apiKey
+}
+
+// lastfmHasScrobbleAt:这个账号在 Last.fm 上有没有时间戳正好是 uts 的 scrobble。只认时间戳:提交时发的就是 uts,
+// 而歌手、歌名可能被 Last.fm 改写过。user.getRecentTracks 不需要签名;key 是调用方经 lastfmReadKey 挑好的只读 key,
+// 结论跟别的只读请求一样记进这把 key(noteLastfmKeyRejected / noteLastfmReadOK)。
+func (s *lastfmScrobbler) lastfmHasScrobbleAt(ctx context.Context, key string, uts int64) (bool, error) {
 	if err := lastfmReadsPausedError("user.getrecenttracks", key); err != nil {
 		return false, err
 	}
@@ -146,18 +185,89 @@ func (s *lastfmScrobbler) lastfmHasScrobbleAt(ctx context.Context, uts int64) (b
 	page, err := parseLastfmRecent(body)
 	var apiErr *lastfmAPIError
 	if errors.As(err, &apiErr) {
+		apiErr.Status = resp.StatusCode
+		noteLastfmKeyRejected(key, apiErr)
 		return false, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return false, fmt.Errorf("user.getrecenttracks: status %d", resp.StatusCode)
+		statusErr := lastfmResponseError("user.getrecenttracks", resp.StatusCode, 0, "", resp.Header.Get("Content-Type"), body)
+		if errors.As(statusErr, &apiErr) {
+			noteLastfmKeyRejected(key, apiErr)
+		}
+		return false, statusErr
 	}
 	if err != nil {
 		return false, err
 	}
+	noteLastfmReadOK(key)
 	for _, t := range page.Done {
 		if t.UTS == uts {
 			return true, nil
 		}
 	}
 	return false, nil
+}
+
+// lastfmReadsRejectedOnEveryKey:只读请求能用的每把 key(primary 和内置的)最近一次结论都是被拒。只看结论、不看歇没歇到点:
+// 到点那一次探测之前,结论仍是被拒。没有任何 key 时为 false。
+func lastfmReadsRejectedOnEveryKey(primary string) bool {
+	keys := make([]string, 0, 2)
+	if primary != "" {
+		keys = append(keys, primary)
+	}
+	if b, ok := lastfmBuiltin(); ok && b.key != primary {
+		keys = append(keys, b.key)
+	}
+	for _, k := range keys {
+		if h, ok := lastfmKeyHealthOf(k); !ok || h.State != lastfmKeyStateRejected {
+			return false
+		}
+	}
+	return len(keys) > 0
+}
+
+// unverifiableQuarantined:当前账号名下还隔离着、而只读请求每把 key 都被拒(核对发不出去)的收听,按 uts 升序。
+// 读得通时返回 nil:那些由常驻进程核对(reconcileQuarantined)。别的账号、不记账号的隔离行不算(理由同文件头)。
+func unverifiableQuarantined(now time.Time, s *lastfmScrobbler) []quarantinedListen {
+	if s == nil || s.user == "" || !lastfmReadsRejectedOnEveryKey(s.quarantineCheckPrimaryKey()) {
+		return nil
+	}
+	var out []quarantinedListen
+	for _, q := range quarantinedBackfillListens(now) {
+		if strings.EqualFold(q.account, s.user) {
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// runBackfillUnverifiable:核对不了的隔离收听(unverifiableQuarantined),用户点了「补交」:先逐条解除隔离("r"),
+// 再照补交交这几条,别的待补收听不在这一趟里交。当初那次提交其实已经落库的话,Last.fm 上会多一条重复的。
+// dryRun 只列出会交哪些(Eligible / Items),不写收听日志、不发请求。
+func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun bool) backfillOutcome {
+	if s == nil {
+		return backfillOutcome{AbortedReason: "last.fm not configured"}
+	}
+	qs := unverifiableQuarantined(time.Now(), s)
+	if dryRun {
+		out := backfillOutcome{Eligible: len(qs), Unverifiable: len(qs), Items: make([]backfillItem, 0, len(qs))}
+		for i := len(qs) - 1; i >= 0; i-- {
+			l := qs[i].line
+			out.Items = append(out.Items, backfillItem{UTS: l.UTS, Artist: l.AR, Title: l.TI, Album: l.AL, Dur: l.DUR})
+		}
+		return out
+	}
+	only := make(map[int64]bool, len(qs))
+	for _, q := range qs {
+		if err := markReleasedChecked(q.line.UTS); err != nil {
+			warnf("backfill: release of unverifiable quarantined listens stopped: %v", err)
+			break
+		}
+		only[q.line.UTS] = true
+	}
+	if len(only) == 0 {
+		return backfillOutcome{}
+	}
+	log.Printf("backfill: submitting %d quarantined listen(s) that cannot be checked against Last.fm", len(only))
+	return runBackfillSelected(ctx, s, false, only)
 }

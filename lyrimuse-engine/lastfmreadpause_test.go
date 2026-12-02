@@ -165,7 +165,7 @@ func TestLastfmReadsPausedSkipsReadsNotWrites(t *testing.T) {
 	s := newLastfmScrobbler("k", "secret", "sk")
 	s.user = "u"
 	s.hc = fake.client()
-	if _, err := s.lastfmHasScrobbleAt(ctx, 1_700_000_000); err == nil {
+	if _, err := s.lastfmHasScrobbleAt(ctx, "k", 1_700_000_000); err == nil {
 		t.Fatal("quarantine check should stop while reads are paused")
 	}
 	if fake.count() != 1 {

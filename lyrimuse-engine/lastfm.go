@@ -728,7 +728,7 @@ func (s *lastfmScrobbler) noteWriteOK() {
 	noteLastfmWriteOK()
 }
 
-// writeLastfmMirrorStatus 把写入器的致命 Last.fm 错误落盘(lyrimuse-lastfm-status.json),by 记是谁写的(这一版只有写入器),
+// writeLastfmMirrorStatus 把写入器的致命 Last.fm 错误落盘(lyrimuse-lastfm-status.json),by 记是谁写的(只有写入器写,记 writer),
 // App 的账号卡读它来显示红标,reason 决定文案(key 被拒 / 授权失效)—— 沿用引擎落盘/Swift 读的既有约定
 // (同 lfmMirroredPath 等)。key 被拒时沿用同一次被拒的 at:文件里已经是 key 被拒用它的,文件被撤了用本进程记着的
 // (lastfmKeyRejectedAt)。App 按 at 判是不是新的一次、要不要再弹通知,引擎重启、探测解除后又被拒都不该再弹。

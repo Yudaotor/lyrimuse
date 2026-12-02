@@ -6321,6 +6321,14 @@ func runSourceContractIdentityTests() {
                         "补提交反馈: lastRunFailed 还在 —— 没它「跑了但失败」跟「还没跑过」是同一个状态")
             expectEqual(codeHits(tab, "abortedReason") >= 1, true,
                         "补提交反馈: abortedReason 要有界面消费点(限流/凭据失效/整批被拒只经由它出声)")
+            // 核对不了的隔离收听:引擎空跑报 unverifiable;连着账号且有这种收听时一行加「补交」,按下走 -unverifiable。
+            let cli = read("lyrimuse-engine/backfillcli.go")
+            expectEqual(sourceHas(svc, "(unverifiable ? [\"-unverifiable\"] : [])")
+                        && sourceHas(cli, "fs.Bool(\"unverifiable\"")
+                        && sourceHas(tab, "if lastfmConnected, (backfill.pending?.unverifiable ?? 0) > 0 {")
+                        && sourceHas(sourceBody("private var unverifiableListensRow: some View", in: tab),
+                                     "Button(L10n.t(\"补交\")) { backfill.runBackfill(unverifiable: true) }"), true,
+                        "补提交反馈: 核对不了的隔离收听有一行和「补交」,按下只交它们(backfill-lastfm -unverifiable)")
         }
     }
 

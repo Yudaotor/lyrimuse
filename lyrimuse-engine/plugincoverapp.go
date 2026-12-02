@@ -77,6 +77,12 @@ func setPluginCoverDirs() {
 	prunePluginCovers(time.Now())
 }
 
+// setOneShotPluginCoverDir:一次性子命令(apply-enrich-edit)里只记封面目录的路径,不建目录、不淘汰:移除来源并清歌词时
+// 照样删得到它的子目录(pluginCovers.forget)。cfgDir 是这个子命令解析出的配置目录。
+func setOneShotPluginCoverDir(cfgDir string) {
+	pluginCoverDir = filepath.Join(cfgDir, pluginCoverDirName)
+}
+
 // startPluginCoverWatcher 请求目录一变就扫一次,由 run() 单开 goroutine,ctx 取消时退出。
 func startPluginCoverWatcher(ctx context.Context) {
 	if pluginCoverRequestDir == "" {
@@ -137,7 +143,9 @@ func processPluginCoverRequests(ctx context.Context) {
 	}
 }
 
-// servePluginCover 取一张、把结果写成文件。封面目录里已经有这张就不再取(两档缩略图各投了一份请求的那种)。
+// servePluginCover 取一张、把结果写成文件。封面目录里已经有这张就不再取(两档缩略图各投了一份请求的那种),中继那边
+// 正在取同一张就等它(storedPluginCover)。没取到时 `<键>.miss` 只写进已有的子目录:来源已经移除、子目录删了的,
+// 不为它重新建出来,App 等满时限当没有。
 func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 	defer func() {
 		pluginCoverServe.mu.Lock()
@@ -145,27 +153,88 @@ func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 		pluginCoverServe.mu.Unlock()
 	}()
 	dir := pluginCoverSourceDir(req.Source)
-	noteFileErr("mkdir", dir, os.MkdirAll(dir, 0o700))
-	img := filepath.Join(dir, key+".img")
 	miss := filepath.Join(dir, key+".miss")
-	if _, err := os.Stat(img); err == nil {
+	data := storedPluginCover(ctx, req.URL, req.Source, func(ctx context.Context) []byte {
+		select {
+		case pluginCoverServe.slots <- struct{}{}:
+		case <-ctx.Done():
+			return nil
+		}
+		defer func() { <-pluginCoverServe.slots }()
+		return pluginCoverAppFetch(ctx, req.URL, req.Source)
+	})
+	if data != nil {
 		_ = os.Remove(miss)
 		return
 	}
-	select {
-	case pluginCoverServe.slots <- struct{}{}:
-	case <-ctx.Done():
+	if ctx.Err() != nil {
 		return
 	}
-	data := pluginCoverAppFetch(ctx, req.URL, req.Source)
-	<-pluginCoverServe.slots
-	if data == nil {
+	if info, err := os.Stat(dir); err == nil && info.IsDir() {
 		noteFileErr("write", miss, writeFileAtomicUnlogged(miss, nil))
-		slog.Info("plugin cover: not fetched for the app", "source", req.Source, "key", key)
-		return
 	}
+	slog.Info("plugin cover: not fetched for the app", "source", req.Source, "key", key)
+}
+
+// pluginCoverFlight:同一张图(按 `<键>.img` 的路径)正在取的那一次,别的调用方等它的结果。
+type pluginCoverFlight struct {
+	done chan struct{}
+	data []byte
+}
+
+var pluginCoverFlights = struct {
+	mu sync.Mutex
+	m  map[string]*pluginCoverFlight
+}{m: map[string]*pluginCoverFlight{}}
+
+// pluginCoverFlightJoined:单测钩子,有调用方等上了别人正在取的那一次时调;正式运行为 nil。
+var pluginCoverFlightJoined func()
+
+// storedPluginCover:source 交的封面 rawURL 的字节。封面目录里已有就读它;没有就调 fetch 取,同一张图同一时刻只取一次
+// (App 请求和中继共用这一处),取到写进来源子目录(这时才建目录)、计数,每写 20 张淘汰一次。没取到为 nil。
+func storedPluginCover(ctx context.Context, rawURL, source string, fetch func(context.Context) []byte) []byte {
+	dir := pluginCoverSourceDir(source)
+	if dir == "" {
+		return nil
+	}
+	img := filepath.Join(dir, pluginCoverKey(rawURL)+".img")
+	if data, err := os.ReadFile(img); err == nil && len(data) > 0 {
+		return data
+	}
+	pluginCoverFlights.mu.Lock()
+	if f, ok := pluginCoverFlights.m[img]; ok {
+		pluginCoverFlights.mu.Unlock()
+		if hook := pluginCoverFlightJoined; hook != nil {
+			hook()
+		}
+		select {
+		case <-f.done:
+			return f.data
+		case <-ctx.Done():
+			return nil
+		}
+	}
+	f := &pluginCoverFlight{done: make(chan struct{})}
+	pluginCoverFlights.m[img] = f
+	pluginCoverFlights.mu.Unlock()
+	defer func() {
+		pluginCoverFlights.mu.Lock()
+		delete(pluginCoverFlights.m, img)
+		pluginCoverFlights.mu.Unlock()
+		close(f.done)
+	}()
+	// 登记之前别人刚取完、写好了:读它,不再取。
+	if data, err := os.ReadFile(img); err == nil && len(data) > 0 {
+		f.data = data
+		return data
+	}
+	data := fetch(ctx)
+	if data == nil {
+		return nil
+	}
+	f.data = data
+	noteFileErr("mkdir", dir, os.MkdirAll(dir, 0o700))
 	noteFileErr("write", img, writeFileAtomicUnlogged(img, data))
-	_ = os.Remove(miss)
 	pluginCoverServe.mu.Lock()
 	pluginCoverServe.writes++
 	prune := pluginCoverServe.writes%20 == 0
@@ -173,6 +242,7 @@ func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 	if prune {
 		prunePluginCovers(time.Now())
 	}
+	return data
 }
 
 // pluginCoverForApp:App 要显示的这张封面经交它的来源的出口取到的字节;没取到为 nil。来路表还没记过这个地址时,
@@ -212,7 +282,8 @@ func forgetPluginCoverFiles(source string) {
 }
 
 // prunePluginCovers 清掉过期的记号、写到一半的临时文件和封面目录顶层的散文件,各来源子目录里的图合起来超过
-// pluginCoverKeepFiles 张或 pluginCoverKeepBytes 时从最旧的删起。
+// pluginCoverKeepFiles 张或 pluginCoverKeepBytes 时从最旧的删起;清完空着、又过了 pluginCoverStaleAfter 没动过的来源子目录删掉
+// (刚建出来、正要写图的那种不删)。
 func prunePluginCovers(now time.Time) {
 	if pluginCoverDir == "" {
 		return
@@ -265,6 +336,19 @@ func prunePluginCovers(now time.Time) {
 		_ = os.Remove(images[0].path)
 		total -= images[0].size
 		images = images[1:]
+	}
+	for _, src := range sources {
+		if !src.IsDir() {
+			continue
+		}
+		top := filepath.Join(pluginCoverDir, src.Name())
+		info, err := os.Stat(top)
+		if err != nil || now.Sub(info.ModTime()) <= pluginCoverStaleAfter {
+			continue
+		}
+		if left, err := os.ReadDir(top); err == nil && len(left) == 0 {
+			_ = os.Remove(top)
+		}
 	}
 }
 

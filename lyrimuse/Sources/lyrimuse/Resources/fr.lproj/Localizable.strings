@@ -71,6 +71,8 @@
 "%@ 更新内容" = "Nouveautés de %@";
 "%@ 月" = "%@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ n’a pas d’interface de script. Avec l’autorisation, Lyrimuse lit et utilise ses menus pour contrôler Aléatoire, Répéter et Favori, et peut mettre en pause, reprendre et changer de morceau quand une autre app détient le focus multimédia du système. Sans autorisation, ces boutons sont indisponibles et la lecture ne peut pas être contrôlée sans le focus. Se déplacer dans le morceau sans le focus n’est pas encore pris en charge";
+"%@ 条收听状态未知" = "%@ écoutes à l’état inconnu";
+"%@ 条收听状态未知#one" = "%@ écoute à l’état inconnu";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ à l’état inconnu, à vérifier automatiquement auprès de Last.fm";
 "%@ 条被 Last.fm 拒绝" = "Rejetés par Last.fm : %@";
 "%@ 次" = "×%@";
@@ -1832,6 +1834,7 @@
 "无歌词 %@ 首" = "%@ sans paroles";
 "无歌词收起" = "Réduire sans paroles";
 "无歌词时显示歌名" = "Afficher le titre sans paroles";
+"无法与 Last.fm 核对，补交可能重复一条" = "Vérification impossible auprès de Last.fm ; l’envoi peut créer un doublon";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Impossible d’obtenir un jeton d’accès anonyme de Deezer (sans lien avec la présence de paroles ; réessayer plus tard fonctionne généralement)";
 "无法使用此位置，请选择其他文件夹" = "Cet emplacement ne peut pas être utilisé. Choisissez un autre dossier";
 "无法使用该应用" = "Cette app ne fonctionnera pas";

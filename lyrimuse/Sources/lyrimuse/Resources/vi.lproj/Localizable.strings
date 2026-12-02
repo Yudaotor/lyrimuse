@@ -52,6 +52,7 @@
 "%@ 更新内容" = "Tính năng mới trong %@";
 "%@ 月" = "Thg %@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ không có giao diện tập lệnh. Khi được cấp quyền, Lyrimuse đọc và dùng menu của ứng dụng này để điều khiển Xáo trộn, Lặp lại và Ưa thích; khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống, Lyrimuse vẫn có thể tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo. Không cấp quyền vẫn dùng được, nhưng không có các nút này và không thể điều khiển phát khi mất tiêu điểm. Hiện chưa hỗ trợ tua khi mất tiêu điểm";
+"%@ 条收听状态未知" = "%@ lượt chưa rõ trạng thái";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ lượt chưa rõ trạng thái, sẽ tự đối chiếu với Last.fm sau";
 "%@ 条被 Last.fm 拒绝" = "%@ lượt bị Last.fm từ chối";
 "%@ 次" = "%@ lượt";
@@ -1748,6 +1749,7 @@
 "无歌词 %@ 首" = "%@ bài không có lời";
 "无歌词收起" = "Thu gọn khi không có lời";
 "无歌词时显示歌名" = "Hiện tên bài khi không có lời";
+"无法与 Last.fm 核对，补交可能重复一条" = "Không thể đối chiếu với Last.fm, gửi bù có thể bị trùng một lượt";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Không lấy được token truy cập ẩn danh từ Deezer (không liên quan đến việc bài hát có lời hay không; thường thử lại sau là được)";
 "无法使用此位置，请选择其他文件夹" = "Không dùng được vị trí này. Hãy chọn thư mục khác";
 "无法使用该应用" = "Không dùng được ứng dụng này";

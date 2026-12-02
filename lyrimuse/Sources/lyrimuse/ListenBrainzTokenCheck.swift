@@ -18,6 +18,8 @@ final class ListenBrainzTokenCheck: ObservableObject {
 
     private var task: Task<Void, Never>?
     private var lastChecked = ""
+    /// `state` 是哪个 Token 的结论(去掉首尾空白)。每处都先写它、再写 `state`:订阅 `$state` 的一拍里读到的已经是这一次的。
+    var checkedToken: String { lastChecked }
     /// 这个实例看到过非空 Token 没有(清空了也算看到过)。快速路径只给「页面刚打开、Token 还是存着的那个」用。
     private var hasSeenToken = false
 

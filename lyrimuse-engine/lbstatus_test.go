@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -201,5 +202,63 @@ func TestRefillLBRetryFromUnsent(t *testing.T) {
 	}
 	if s := string(b); strings.Count(s, "\n") != 2 || !strings.Contains(s, `"rejected"`) || !strings.Contains(s, `"listened_at":400`) {
 		t.Errorf("留档剩拒收那条和没挪的那条: %q", s)
+	}
+}
+
+// 旧令牌发出的请求在换令牌(热重读)之后才回 401:不写状态文件、不停发新令牌;旧令牌晚到的成功也不撤新令牌的被拒。
+func TestLBLateRejectionForReplacedTokenIsDropped(t *testing.T) {
+	var swap func()
+	reply := http.StatusUnauthorized
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if swap != nil && r.Header.Get("Authorization") == "Token old" {
+			swap()
+		}
+		w.WriteHeader(reply)
+		if reply == http.StatusOK {
+			w.Write([]byte(`{"status":"ok"}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	cfg := func(tok string) string { return `{"listenbrainz_token":"` + tok + `","api_root":"` + srv.URL + `"}` }
+	path := startLiveConfigForTest(t, cfg("old"))
+	status, _ := withLBStatusFiles(t)
+	useToken := func(tok string) {
+		writeConfigForTest(t, path, cfg(tok))
+		liveConfig()
+	}
+	c := &lbClient{hc: srv.Client()}
+	meta := lbTrackMeta{ArtistName: "A", TrackName: "T", AdditionalInfo: map[string]any{}}
+	swap = func() { useToken("new") }
+
+	err := c.submit(context.Background(), "single", 1790000000, meta)
+	if !errors.Is(err, errListenAuth) {
+		t.Fatalf("the old token's rejection still fails this listen (retried later): %v", err)
+	}
+	if _, err := os.Stat(status); !os.IsNotExist(err) {
+		t.Fatalf("a late 401 for the replaced token must not write the status file: %v", err)
+	}
+	if c.authRejected() {
+		t.Fatal("a late 401 for the replaced token must not hold the new token")
+	}
+
+	swap = nil
+	if err := c.submit(context.Background(), "single", 1790000001, meta); !errors.Is(err, errListenAuth) {
+		t.Fatalf("the new token rejected on its own: %v", err)
+	}
+	if _, err := os.Stat(status); err != nil {
+		t.Fatalf("the new token's own rejection writes the status file: %v", err)
+	}
+
+	useToken("old")
+	reply = http.StatusOK
+	swap = func() {
+		useToken("newer")
+		noteLBAuthRejected(401)
+	}
+	if err := c.submit(context.Background(), "single", 1790000002, meta); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(status); err != nil {
+		t.Fatalf("a late success for the replaced token must not clear the new token's rejection: %v", err)
 	}
 }

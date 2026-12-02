@@ -989,6 +989,12 @@ func runDeepLinkTests() {
                      link("lyrimuse://debug/lastfm-own-pro?state=auto")],
                     [.debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil))],
                     "debug: 个人 key 的账号当作已开通 / 未开通 Pro / 交还")
+        expectEqual([link("lyrimuse://debug/lastfm-unverifiable?action=Submit"), link("lyrimuse://debug/lastfm-unverifiable?action=dry-run"),
+                     link("lyrimuse://debug/lastfm-unverifiable?action=refresh")],
+                    [.debug(.lastfmUnverifiable(action: "submit")), .debug(.lastfmUnverifiable(action: "dry-run")),
+                     .debug(.lastfmUnverifiable(action: "refresh"))], "debug: 核对不了的隔离收听补交 / 空跑 / 重读")
+        expectEqual(link("lyrimuse://debug/lastfm-unverifiable?action=all") == nil && link("lyrimuse://debug/lastfm-unverifiable") == nil, true,
+                    "debug: 核对不了的隔离收听认不出的动作、没带都不认")
         expectEqual(link("lyrimuse://debug/lastfm-own-pro?state=rejected") == nil && link("lyrimuse://debug/lastfm-own-pro") == nil, true,
                     "debug: 个人 key 的 Pro 状态认不出的、没带都不认")
         expectEqual([link("lyrimuse://debug/lastfm-sponsor-note?state=dismissed"), link("lyrimuse://debug/lastfm-sponsor-note?state=SHOWN")],
@@ -1580,6 +1586,8 @@ func runDeepLinkTests() {
             .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
+            .debug(.lastfmUnverifiable(action: "submit")), .debug(.lastfmUnverifiable(action: "dry-run")),
+            .debug(.lastfmUnverifiable(action: "refresh")),
             .debug(.lastfmSponsorNote(dismissed: true)), .debug(.lastfmSponsorNote(dismissed: false)),
             .debug(.lastfmRecentPage(page: 1)), .debug(.lastfmRecentPage(page: 37)),
             .debug(.lastfmKeySource(builtin: true)), .debug(.lastfmKeySource(builtin: false)), .debug(.lastfmKeySource(builtin: nil)),

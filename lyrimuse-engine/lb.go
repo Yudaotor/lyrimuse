@@ -51,11 +51,10 @@ func (c *lbClient) authRejected() bool {
 	return c.authRejectedToken != "" && c.authRejectedToken == c.apiToken() && time.Now().Before(c.authRejectedUntil)
 }
 
-// noteAuthRejected 记下这把令牌被拒;返回是不是这一段冷却里的第一次(据此只打一行日志)。
-func (c *lbClient) noteAuthRejected() bool {
+// noteAuthRejected 记下 tok(被拒的那次请求发送时用的令牌)被拒;返回是不是这一段冷却里的第一次(据此只打一行日志)。
+func (c *lbClient) noteAuthRejected(tok string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	tok := c.apiToken()
 	first := c.authRejectedToken != tok || !time.Now().Before(c.authRejectedUntil)
 	c.authRejectedToken, c.authRejectedUntil = tok, time.Now().Add(lbAuthRejectedHold)
 	return first
@@ -316,16 +315,25 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 			case <-time.After(time.Duration(500<<(attempt-1)) * time.Millisecond):
 			}
 		}
-		status, err := c.submitOnce(ctx, body, perTry)
+		// 结论只算发送时那把令牌的:请求在路上时令牌换了(热重读),晚到的 401 不能记到新令牌头上(写状态文件、停发),
+		// 晚到的成功也不能撤新令牌的被拒。
+		tok := c.apiToken()
+		status, err := c.submitOnce(ctx, body, perTry, tok)
 		if err == nil {
 			c.noteOutcome(true, status)
-			noteLBSubmitOK()
+			if tok == c.apiToken() {
+				noteLBSubmitOK()
+			}
 			return nil
 		}
 		lastStatus = status
 		if status == http.StatusUnauthorized || status == http.StatusForbidden {
+			if tok != c.apiToken() {
+				slog.Debug("listenbrainz: rejection for a token replaced while the request was out, not recorded", "status", status)
+				return fmt.Errorf("post %s: %v (token replaced since): %w", listenType, err, errListenAuth)
+			}
 			noteLBAuthRejected(status)
-			if c.noteAuthRejected() {
+			if c.noteAuthRejected(tok) {
 				slog.Warn("listenbrainz: token rejected, holding submissions until the token changes",
 					"status", status, "hold", lbAuthRejectedHold)
 			}
@@ -345,8 +353,6 @@ func (c *lbClient) submit(ctx context.Context, listenType string, listenedAt int
 // (proxyFallbackTransport.attemptDirect):LB 慢的时候三五秒才回,那不算直连不通,等满 submitOnce 自己的时限。
 func lbHTTPClient() *http.Client { return proxyFallbackClient() }
 
-// submitOnce does one submit-listens POST with its own timeout. It returns the
-// HTTP status (0 on transport error) and a non-nil error on any non-200 outcome.
 // dropPluginCover 删掉 info 里自定义歌词来源交的 cover_url(pluginCoverOrigin)。
 func dropPluginCover(info map[string]any) {
 	cover, _ := info["cover_url"].(string)
@@ -385,14 +391,16 @@ func lbSubmitBody(listenType string, listenedAt int64, meta lbTrackMeta) ([]byte
 	return body, nil
 }
 
-func (c *lbClient) submitOnce(ctx context.Context, body []byte, timeout time.Duration) (int, error) {
+// submitOnce does one submit-listens POST with its own timeout, authorized with tok. It returns the
+// HTTP status (0 on transport error) and a non-nil error on any non-200 outcome.
+func (c *lbClient) submitOnce(ctx context.Context, body []byte, timeout time.Duration, tok string) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.apiRoot()+"/1/submit-listens", bytes.NewReader(body))
 	if err != nil {
 		return 0, fmt.Errorf("build request: %w", err)
 	}
-	req.Header.Set("Authorization", "Token "+c.apiToken())
+	req.Header.Set("Authorization", "Token "+tok)
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := doHTTPTracked(c.hc, req)
 	if err != nil {

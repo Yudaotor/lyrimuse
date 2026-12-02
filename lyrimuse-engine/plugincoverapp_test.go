@@ -247,3 +247,128 @@ func TestPluginCoverFilesArePrunedAndForgotten(t *testing.T) {
 		t.Error("不合规的来源名不删任何东西")
 	}
 }
+
+// 一次性子命令 apply-enrich-edit(后台服务没在跑时 App 改走它)也认得封面目录:移除来源并清歌词时删得到它的子目录。
+func TestOneShotEnrichEditForgetsPluginCovers(t *testing.T) {
+	useFreshPluginCovers(t)
+	saved := pluginCoverDir
+	pluginCoverDir = ""
+	t.Cleanup(func() { pluginCoverDir = saved })
+	cfgDir := t.TempDir()
+	covers := filepath.Join(cfgDir, pluginCoverDirName, "org.example.lyrics")
+	if err := os.MkdirAll(covers, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(covers, "a.img"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	setOneShotPluginCoverDir(cfgDir)
+	pluginCovers.forget("plugin:org.example.lyrics")
+	if _, err := os.Stat(covers); !os.IsNotExist(err) {
+		t.Fatalf("移除来源时删它的子目录:%v", err)
+	}
+	src, err := os.ReadFile("enrichedit.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := bytes.Index(src, []byte("func runApplyEnrichEditCLI("))
+	j := bytes.Index(src[i:], []byte("applyEnrichEdit(req)"))
+	if i < 0 || j < 0 || !containsCode(string(src[i:i+j]), "setOneShotPluginCoverDir(cfgDir)") {
+		t.Fatal("runApplyEnrichEditCLI 在执行请求之前要设封面目录(setOneShotPluginCoverDir)")
+	}
+}
+
+// 来源移除之后才到的请求:没取到时不为它把子目录重新建出来、也不写记号;淘汰时空着又久没动过的来源子目录删掉。
+func TestPluginCoverRequestForRemovedSourceLeavesNoDirectory(t *testing.T) {
+	useFreshPluginCovers(t)
+	_, root := usePluginCoverDirs(t)
+	saved := pluginCoverAppFetch
+	pluginCoverAppFetch = func(context.Context, string, string) []byte { return nil }
+	t.Cleanup(func() { pluginCoverAppFetch = saved })
+	const cover = "https://lyrics.example/gone.png"
+	dir := filepath.Join(root, "org.example.gone")
+	servePluginCover(context.Background(), pluginCoverKey(cover), pluginCoverRequest{URL: cover, Source: "plugin:org.example.gone"})
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("没取到时不建子目录:%v", err)
+	}
+
+	empty, fresh := filepath.Join(root, "org.example.empty"), filepath.Join(root, "org.example.fresh")
+	for _, d := range []string{empty, fresh} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := time.Now().Add(-2 * pluginCoverStaleAfter)
+	if err := os.Chtimes(empty, old, old); err != nil {
+		t.Fatal(err)
+	}
+	prunePluginCovers(time.Now())
+	if _, err := os.Stat(empty); !os.IsNotExist(err) {
+		t.Errorf("空着又久没动过的来源子目录删掉:%v", err)
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Errorf("刚建出来的空子目录留着:%v", err)
+	}
+}
+
+// App 的请求和中继取同一张插件封面:同一时刻只经出口取一次,后到的等先到的那次;写进封面目录只计一次。
+func TestPluginCoverAppAndRelayShareOneFetch(t *testing.T) {
+	useFreshPluginCovers(t)
+	usePluginCoverDirs(t)
+	const cover, source = "https://lyrics.example/shared.png", "plugin:org.example.lyrics"
+	picture := tinyPNG(t, 8)
+	started, release, joined := make(chan struct{}), make(chan struct{}), make(chan struct{}, 4)
+	var mu sync.Mutex
+	fetches := 0
+	saved, savedHook := pluginCoverAppFetch, pluginCoverFlightJoined
+	pluginCoverAppFetch = func(context.Context, string, string) []byte {
+		mu.Lock()
+		fetches++
+		first := fetches == 1
+		mu.Unlock()
+		if first {
+			close(started)
+			<-release
+		}
+		return picture
+	}
+	pluginCoverFlightJoined = func() { joined <- struct{}{} }
+	t.Cleanup(func() { pluginCoverAppFetch, pluginCoverFlightJoined = saved, savedHook })
+	pluginCoverServe.mu.Lock()
+	writesBefore := pluginCoverServe.writes
+	pluginCoverServe.mu.Unlock()
+
+	relayDone := make(chan []byte, 1)
+	go func() {
+		data, _ := pluginCoverForRelay(context.Background(), cover, source)
+		relayDone <- data
+	}()
+	<-started
+	appDone := make(chan struct{})
+	go func() {
+		servePluginCover(context.Background(), pluginCoverKey(cover), pluginCoverRequest{URL: cover, Source: source})
+		close(appDone)
+	}()
+	select {
+	case <-joined:
+	case <-time.After(5 * time.Second):
+		t.Fatal("App 的请求应等上中继正在取的那一次")
+	}
+	close(release)
+	<-appDone
+	if data := <-relayDone; !bytes.Equal(data, picture) {
+		t.Fatalf("中继拿到 %d 字节", len(data))
+	}
+	mu.Lock()
+	n := fetches
+	mu.Unlock()
+	pluginCoverServe.mu.Lock()
+	writes := pluginCoverServe.writes - writesBefore
+	pluginCoverServe.mu.Unlock()
+	if n != 1 || writes != 1 {
+		t.Fatalf("经出口取 %d 次、计 %d 张,都该是 1", n, writes)
+	}
+	if got, err := os.ReadFile(filepath.Join(pluginCoverSourceDir(source), pluginCoverKey(cover)+".img")); err != nil || !bytes.Equal(got, picture) {
+		t.Fatalf("写进封面目录:%v", err)
+	}
+}
