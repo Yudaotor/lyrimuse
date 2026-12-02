@@ -1797,6 +1797,42 @@ public final class LocalPlaybackSource: ObservableObject {
         bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
 
+    /// 学到的锚点滞后是墙钟上的一段的播放器:它放起来之后才写开播那份 0 秒锚点,晚的是墙钟时间,倍速放时文件位置晚的是
+    /// 滞后乘倍速。补的时候乘上当时的倍速,学的时候按当时的倍速除回去(anchorLagSeedSecs / anchorLagResidualSecs)。
+    /// 只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 326。
+    public nonisolated static func anchorLagScalesWithRate(bundleID: String?) -> Bool {
+        bundleID == PlaybackPlayer.anyListen.bundleIdentifier
+    }
+
+    /// 学到的滞后 lag 这一拍按多少文件位置补。纯函数,selftest 覆盖。
+    public nonisolated static func anchorLagSeedSecs(lag: Double, rate: Double, bundleID: String?) -> Double {
+        anchorLagScalesWithRate(bundleID: bundleID) && rate > 0 ? lag * rate : lag
+    }
+
+    /// 量到的残差(文件位置)换成学进表里的那种单位;rate 是量它之前一直在走的倍速。纯函数,selftest 覆盖。
+    public nonisolated static func anchorLagResidualSecs(residual: Double, rate: Double, bundleID: String?) -> Double {
+        anchorLagScalesWithRate(bundleID: bundleID) && rate > 0 ? residual / rate : residual
+    }
+
+    /// 单曲循环回到开头时按开播补学到的锚点滞后:同一首放到曲尾、先撤会话再从 0 报起,写的这份 0 秒锚点跟换歌开播那份一样晚,
+    /// 换歌分支走不到(key 没变),不补的话整圈恒定慢一个滞后。只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 326。
+    public nonisolated static func seedsAnchorLagOnLoopRestart(bundleID: String?) -> Bool {
+        bundleID == PlaybackPlayer.anyListen.bundleIdentifier
+    }
+
+    /// 回到开头那份锚点离 0 秒最多多少:1 倍速时报 0.000,1.5 倍速时报 0.007~0.013。
+    public nonisolated static let loopRestartAnchorMaxSecs: Double = 0.1
+
+    /// 同一首这一拍是不是回到开头重放:锚点在 0 秒上(`loopRestartAnchorMaxSecs` 以内;别的拖动报的是拖到的位置),上一拍外推已到曲尾附近
+    /// (`naturalAdvanceWindowSecs` 以内,回绕前撤会话那 0.5 秒照外推走过了曲长),读数比外推往回跳了半首以上。
+    /// 别只看前两条:开播那份 0 秒锚点它一整首都不重发,放到曲尾那几秒前两条每拍都成立。纯函数,selftest 覆盖。
+    public nonisolated static func isLoopRestartAnchor(anchorElapsed: Double?, reported: Double, predicted: Double,
+                                                       duration: Double) -> Bool {
+        guard let anchorElapsed, duration > 0 else { return false }
+        return abs(anchorElapsed) <= loopRestartAnchorMaxSecs && abs(predicted - duration) <= naturalAdvanceWindowSecs
+            && predicted - reported >= duration / 2
+    }
+
     /// 这个播放器学过之后往新样本靠的系数。纯函数,selftest 直接覆盖。
     public nonisolated static func anchorLagAlpha(bundleID: String?) -> Double {
         bundleID == PlaybackPlayer.soda.bundleIdentifier ? sodaAnchorLagLearnAlpha : anchorLagLearnAlpha
@@ -2146,6 +2182,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 上一轮快照的曲目时长(秒)——自然切歌判定要用"旧曲"的时长,而 resolve 被调用时
     /// snapshot 已经是新曲的了。apply() 每轮末尾更新(与 posTrackingKey 同批)。
     private var posPrevDurationSecs: Double = 0
+    /// 最近一拍在放时按的倍速(没报、报 0 的按 1)。暂停那一拍学锚点滞后时按它把残差换回墙钟(anchorLagResidualSecs)。
+    private var posLastPlayingRate: Double = 1
     /// 上一轮快照的播放器(仅当它 `carriesGaplessLead`,否则 nil)——自然切歌校正的"旧曲真值"
     /// 必须来自**同一个**播放器自己的连续外推;auto 模式跨播放器切歌时,拿 QQ/网易云的整秒
     /// 地板外推或 Apple Music 的播放头当旧曲真值去估 Spotify 偏置是错的。
@@ -2875,6 +2913,20 @@ public final class LocalPlaybackSource: ObservableObject {
             setReportedBias(corr.bias, anchorElapsed: anchorElapsedTime)
             trackPosSeconds = corr.seed
             posErrEMA = 0
+            return (trackPosSeconds, true)
+        }
+        // 单曲循环回到开头、开播锚点照样晚的播放器:按开播那样补学到的滞后、跟这份锚点保持(见 seedsAnchorLagOnLoopRestart)。
+        // 排在 seek 分支之前,不然这一跳被当成拖动、原样采信晚锚点。
+        if anchorLagSeed > 0, Self.seedsAnchorLagOnLoopRestart(bundleID: lastSnapshot?.bundleIdentifier),
+           Self.isLoopRestartAnchor(anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted,
+                                    duration: posPrevDurationSecs) {
+            logger.notice("repeat-one wrap: anchor lag seeded \(anchorLagSeed, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)), predicted \(predicted, format: .fixed(precision: 3)))")
+            setReportedBias(-anchorLagSeed, anchorElapsed: anchorElapsedTime,
+                            heldToAnchor: Self.holdsAnchorLagSeed(bundleID: lastSnapshot?.bundleIdentifier))
+            trackPosSeconds = rawReported + anchorLagSeed
+            posErrEMA = 0
+            posAnchorLagSampleValid = true
+            noteTickAnchorSettle(anchorElapsed: anchorElapsedTime, now: now)
             return (trackPosSeconds, true)
         }
         // Spotify 自己的钟在歌尾会停住或往回退:这一段照外推走,见 inPlayerClockTail。排在 seek 分支之前 ——
@@ -5147,7 +5199,9 @@ public final class LocalPlaybackSource: ObservableObject {
                 ? Self.reportedSeconds(snapshot, rate: (snapshot.playbackRate ?? 0) > 0 ? snapshot.playbackRate ?? 1 : 1, now: now)
                 : republished
             if let oursMs {
-                learnAnchorLag(bundleID: snapshot.bundleIdentifier, residual: theirs - Double(oursMs) / 1000)
+                learnAnchorLag(bundleID: snapshot.bundleIdentifier,
+                               residual: Self.anchorLagResidualSecs(residual: theirs - Double(oursMs) / 1000, rate: posLastPlayingRate,
+                                                                    bundleID: snapshot.bundleIdentifier))
             }
             if posReportedBiasSecs != 0 { setReportedBias(0, anchorElapsed: nil) }
             // 重发之后这一首的位置已经换了基准,后面再量的都不是开播锚点的滞后。
@@ -5164,6 +5218,7 @@ public final class LocalPlaybackSource: ObservableObject {
             // 对抗审查抓出)。真暂停走的是下面的 else 分支,不经过这里。
             var rate = snapshot.playbackRate ?? 1
             if rate <= 0 { rate = 1 }
+            posLastPlayingRate = rate
             // 数据源三档画像(见 PositionSourceTier):Apple Music / Spotify=AppleScript
             // 播放头(precise);酷狗 / 汽水音乐=干净的 media-control 外推
             // (cleanExtrapolated);QQ 音乐 / 网易云=整秒下取整带抖动(noisyFloored)。
@@ -5283,7 +5338,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 isGroundTruthSeed: usedBrowserProbe,
                 groundTruthFromBrowser: browserProbePrecise,
                 anchorElapsedTime: snapshot.anchorElapsedTime, streamRaw: snapshot.elapsedTime,
-                anchorLagSeed: usedBrowserProbe ? 0 : anchorLag(forBundleID: snapshot.bundleIdentifier))
+                anchorLagSeed: usedBrowserProbe ? 0 : Self.anchorLagSeedSecs(lag: anchorLag(forBundleID: snapshot.bundleIdentifier),
+                                                                             rate: rate, bundleID: snapshot.bundleIdentifier))
             if let cold = lxColdStart, coldStartWaitsForOutputDevice(bundleID: snapshot.bundleIdentifier),
                let started = Self.lxMusicColdStartPosition(anchorElapsed: snapshot.anchorElapsedTime, signalAnchor: cold.signalAnchor,
                                                            audioAt: cold.audioAt, rate: rate, now: now) {

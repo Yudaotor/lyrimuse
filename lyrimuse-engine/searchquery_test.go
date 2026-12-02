@@ -116,7 +116,7 @@ func TestLyricIdentityFieldsIsWired(t *testing.T) {
 		},
 		"spotifylyrics.go":   {"artist, title, album := env.IdentityFields()\n\tr, _ := spotifyLocalLyricsFor(artist, title, album)"},
 		"amazonlibrary.go":   {"artist, title, album := env.IdentityFields()\n\tr, _ := amazonLocalLyricsFor(artist, title, album)"},
-		"localfilelyrics.go": {"artist, title, _ := env.IdentityFields()\n\tr, _ := localFileLyricsFor(artist, title, q.DurationSecs)"},
+		"localfilelyrics.go": {"artist, title, _ := env.IdentityFields()\n\tr, _ := localFileLyricsFor(artist, title, q.DurationSecs, upcomingLocalFilePath(ctx, env.PlayingPlayer()))"},
 		"lxmusic.go":         {"artist, title, _ := env.IdentityFields()\n\tr, _ := lxMusicLocalLyricsFor(ctx, artist, title, q.DurationSecs)"},
 		"importstore.go":     {"artist, title, album := env.IdentityFields()\n\tr, _ := importedLyricsFor(artist, title, album, q.DurationSecs)"},
 		"isrcretry.go":       {"a, t, al := lyricIdentityFields(ctx, artist, title, album)\n\tif code := playbackISRCForRound(ctx, a, t, al); code != \"\" {"},

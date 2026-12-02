@@ -98,6 +98,8 @@ func runPositionReplayTests() {
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
     replayAnyListenSeedDroppedAtPause()
+    replayAnyListenLoopRestartSeeded()
+    replayAnyListenLagScalesWithRate()
     replaySpotifyStaleFirstReadingAfterLaunch()
     replayTrackChangeWithoutPositionDropsPreviousTrack()
     replaySpotifyAfterAd()
@@ -1279,6 +1281,67 @@ private func replayAnyListenSeedDroppedAtPause() {
     let resumed = rig.shown(at: at(26))
     expectEqual(near(resumed, 27, 0.05), true,
                 "回放·any-listen 锚点滞后: 暂停中跳到 20 秒再恢复,跟新锚点走、不带补的那截(\(resumed.map { String(format: "%.3f", $0) } ?? "nil"))")
+}
+
+/// any-listen 单曲循环:放到曲尾撤会话约 0.5 秒,再从 0 秒报起,这份锚点跟换歌开播那份一样晚。回到开头这一拍按开播补学到的
+/// 滞后并保持;曲中拖回 0 秒的不补,Pear(补的那截也保持、但没测过回绕)不补(真机修前整圈慢 0.49 秒,见 02 章决策 326)。
+@MainActor
+private func replayAnyListenLoopRestartSeeded() {
+    let al = PlaybackPlayer.anyListen.bundleIdentifier
+    func run(_ name: String, bundle: String, wrapAt: Double) -> (wrapped: Double?, later: Double?) {
+        let rig = ReplayRig(name)
+        defer { rig.tearDown() }
+        rig.defaults.set("{\"\(bundle)\":0.43}", forKey: "np:anchorLagByPlayer")
+        for t in stride(from: 0.0, through: wrapAt - 1, by: 1) {
+            rig.tick(mediaControl(bundle, "AL Click A", anchor: 0, elapsed: t, duration: 60), at: at(t))
+        }
+        let restart = wrapAt + 0.5
+        for t in stride(from: restart, through: restart + 12, by: 1) {
+            rig.tick(mediaControl(bundle, "AL Click A", anchor: 0, elapsed: t - restart, duration: 60), at: at(t))
+        }
+        return (rig.shown(at: at(restart)), rig.shown(at: at(restart + 12)))
+    }
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    let loop = run("anylisten-loop-restart", bundle: al, wrapAt: 60)
+    expectEqual(near(loop.wrapped, 0.43, 0.02), true, "回放·any-listen 单曲循环: 回到开头那一拍补上 0.43(\(fmt(loop.wrapped)))")
+    expectEqual(near(loop.later, 12.43, 0.02), true, "回放·any-listen 单曲循环: 补的那截一整圈都在(\(fmt(loop.later)))")
+    let drag = run("anylisten-drag-to-start", bundle: al, wrapAt: 30)
+    expectEqual(near(drag.later, 12, 0.02), true, "回放·any-listen 曲中拖回 0 秒: 拖动的锚点是准的,不补(\(fmt(drag.later)))")
+    let pear = run("pear-loop-restart", bundle: PlaybackPlayer.pearDesktop.bundleIdentifier, wrapAt: 60)
+    expectEqual(near(pear.later, 12, 0.02), true, "回放·Pear 回到开头: 只对实测过的 any-listen 补(\(fmt(pear.later)))")
+}
+
+/// any-listen 倍速放:开播锚点晚的是墙钟上那一截,文件位置晚的是它乘倍速(真机 1.5 倍速回绕后文件位置慢 0.737 = 0.49 × 1.5)。
+/// 开播、回到开头都按学到的滞后乘倍速补;暂停那份真实位置量到的残差按倍速除回墙钟再学(见 02 章决策 326)。
+@MainActor
+private func replayAnyListenLagScalesWithRate() {
+    let rig = ReplayRig("anylisten-lag-rate")
+    defer { rig.tearDown() }
+    let al = PlaybackPlayer.anyListen.bundleIdentifier
+    let rate = 1.5, trueLag = 0.49
+    func snap(_ elapsed: Double, anchor: Double = 0, playing: Bool = true) -> MediaControlSnapshot {
+        .forReplay(title: "AL Click A", artist: "Fujii Kaze", album: "Prema", duration: 60, elapsedTime: elapsed,
+                   playing: playing, playbackRate: playing ? rate : 0, bundleIdentifier: al, anchorElapsedTime: anchor)
+    }
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    rig.defaults.set("{\"\(al)\":0.43}", forKey: "np:anchorLagByPlayer")
+    var fresh: Double?
+    for t in stride(from: 0.0, through: 39, by: 1) {
+        rig.tick(snap(t * rate), at: at(t))
+        if t == 10 { fresh = rig.shown(at: at(t)) }
+    }
+    expectEqual(near(fresh, 15 + 0.43 * rate, 0.02), true, "回放·any-listen 1.5 倍速开播: 补滞后乘倍速 0.645(\(fmt(fresh)))")
+    let restart = 40.5
+    for t in stride(from: restart, through: restart + 10, by: 1) {
+        rig.tick(snap((t - restart) * rate, anchor: 0.013), at: at(t))
+    }
+    let wrapped = rig.shown(at: at(restart + 10))
+    expectEqual(near(wrapped, 15 + 0.43 * rate, 0.02), true, "回放·any-listen 1.5 倍速回到开头(锚点报 0.013): 同样乘倍速补(\(fmt(wrapped)))")
+    let truePos = (restart + 11 - restart + trueLag) * rate
+    rig.tick(snap(truePos, anchor: truePos, playing: false), at: at(restart + 11))
+    let learned = sodaLagTable(rig)[al]
+    expectEqual(near(learned, 0.43 + LocalPlaybackSource.anchorLagLearnAlpha * (trueLag - 0.43), 0.005), true,
+                "回放·any-listen 1.5 倍速暂停: 残差按倍速除回墙钟再学(\(fmt(learned)),不除会学成 0.466)")
 }
 
 private func sodaLagTable(_ rig: ReplayRig) -> [String: Double] {

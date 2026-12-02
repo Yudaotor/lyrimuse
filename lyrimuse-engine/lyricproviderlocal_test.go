@@ -36,7 +36,7 @@ func handwrittenLocalSources(ctx context.Context, artist, title, album string, d
 		if r, ok := amazonLocalLyricsFor(idArtist, idTitle, idAlbum); ok {
 			raw[amazonLocalLyricsSource] = r
 		}
-		if r, ok := localFileLyricsFor(idArtist, idTitle, durationSecs); ok {
+		if r, ok := localFileLyricsFor(idArtist, idTitle, durationSecs, upcomingLocalFilePath(ctx, playingPlayer())); ok {
 			raw[localFileLyricsSource] = r
 		}
 		if r, ok := lxMusicLocalLyricsFor(ctx, idArtist, idTitle, durationSecs); ok {

@@ -132,7 +132,27 @@ func decodeLocalLyricsFile(data []byte) (string, bool) {
 // localFileLyrics:正在放的这首同目录同名的 .lrc 的正文,没有(或读不出)时退到文件自己标签里的歌词
 // (localFileEmbeddedLyrics);都没有为 false。
 func localFileLyrics(artist, title string) (string, bool) {
-	audio := localFileCurrentPath(artist, title)
+	return localFileLyricsAt(localFileCurrentPath(artist, title))
+}
+
+// upcomingLocalFilePath:待播预取那一轮挂在 ctx 上的本地文件(withLocalFilePath),只对 readsUpcomingLocalFileLyrics 的播放器交出来,
+// 别的为 ""。
+func upcomingLocalFilePath(ctx context.Context, player string) string {
+	if !readsUpcomingLocalFileLyrics(player) {
+		return ""
+	}
+	p, _ := ctx.Value(localFilePathKey{}).(string)
+	return p
+}
+
+// readsUpcomingLocalFileLyrics:待播预取那一轮就读本地文件旁的 .lrc、文件里的歌词的播放器。不读的话这首开播后要再来一轮升级
+// 才换上:那一轮要等这首的预取跑完才起,自动升级关着时不起。只列实测过的。见 02 章决策 326。
+func readsUpcomingLocalFileLyrics(player string) bool {
+	return player == playerAnyListen
+}
+
+// localFileLyricsAt:audio 这个文件同目录同名的 .lrc 的正文,没有时退到文件标签里的歌词;audio 为空、都没有为 false。
+func localFileLyricsAt(audio string) (string, bool) {
 	if audio == "" {
 		return "", false
 	}
@@ -215,12 +235,17 @@ func readLocalLyricsFile(path string) (string, bool) {
 }
 
 // localFileLyricsFor 给歌词检索用:reAMP 是当前播放器的同源(见 setNativeLyricSourcesForPlayer)、这首有同名 .lrc 时,
-// 换成一份跟各歌词源同形的原始应答。身份就是正在放的这首,时长用它的。
-func localFileLyricsFor(artist, title string, durationSecs float64) (lyricSourceResult, bool) {
+// 换成一份跟各歌词源同形的原始应答。身份就是正在放的这首,时长用它的;不是正在放的这首时读 upcoming(待播那一首的文件,
+// upcomingLocalFilePath),为空就没有。
+func localFileLyricsFor(artist, title string, durationSecs float64, upcoming string) (lyricSourceResult, bool) {
 	if !isNativeLyricSource(localFileLyricsSource) {
 		return lyricSourceResult{}, false
 	}
-	lrc, ok := localFileLyrics(artist, title)
+	audio := localFileCurrentPath(artist, title)
+	if audio == "" {
+		audio = upcoming
+	}
+	lrc, ok := localFileLyricsAt(audio)
 	if !ok {
 		return lyricSourceResult{}, false
 	}
@@ -240,7 +265,7 @@ func (p localFileProvider) Descriptor() *ProviderDescriptor { return p.desc }
 
 func (p localFileProvider) Resolve(ctx context.Context, q ProviderQuery, env RoundEnv) SourceResult {
 	artist, title, _ := env.IdentityFields()
-	r, _ := localFileLyricsFor(artist, title, q.DurationSecs)
+	r, _ := localFileLyricsFor(artist, title, q.DurationSecs, upcomingLocalFilePath(ctx, env.PlayingPlayer()))
 	return r
 }
 

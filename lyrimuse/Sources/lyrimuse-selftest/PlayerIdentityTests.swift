@@ -1555,6 +1555,8 @@ func runPlayerIdentityTests() {
             case lateAnchorProbe = "晚锚点探针(LocalPlaybackSource.shouldProbeLateAnchor)"
             case learnsAnchorLag = "锚点滞后学习(LocalPlaybackSource.learnsAnchorLag)"
             case holdsAnchorLagSeed = "开播按学到的锚点滞后补的那截跟着锚点保持(LocalPlaybackSource.holdsAnchorLagSeed)"
+            case seedsLagOnLoopRestart = "单曲循环回到开头按开播补学到的锚点滞后(LocalPlaybackSource.seedsAnchorLagOnLoopRestart)"
+            case lagScalesWithRate = "锚点滞后按墙钟记、倍速放时乘倍速补(LocalPlaybackSource.anchorLagScalesWithRate)"
             case followsRepublishedAnchors = "跟随重发锚点(LocalPlaybackSource.followsRepublishedAnchors)"
             case snapsToReportedPosition = "偏差过线直接对齐读数(LocalPlaybackSource.snapsToReportedPosition)"
             case resetAnchorCorrection = "按先到的归零锚点补晚打的开播锚点(MediaControlClient.correctsFromResetAnchor)"
@@ -1598,7 +1600,8 @@ func runPlayerIdentityTests() {
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
-            .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed]),
+            .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed,
+                                .seedsLagOnLoopRestart, .lagScalesWithRate]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
         ]
@@ -1635,6 +1638,8 @@ func runPlayerIdentityTests() {
                 .lateAnchorProbe: L.shouldProbeLateAnchor(reported: 10, predicted: 11, tier: tier, bundleID: b),
                 .learnsAnchorLag: L.learnsAnchorLag(bundleID: b),
                 .holdsAnchorLagSeed: L.holdsAnchorLagSeed(bundleID: b),
+                .seedsLagOnLoopRestart: L.seedsAnchorLagOnLoopRestart(bundleID: b),
+                .lagScalesWithRate: L.anchorLagScalesWithRate(bundleID: b),
                 .followsRepublishedAnchors: L.followsRepublishedAnchors(bundleID: b),
                 .snapsToReportedPosition: L.snapsToReportedPosition(bundleID: b),
                 .resetAnchorCorrection: MediaControlClient.correctsFromResetAnchor(bundleID: b),

@@ -503,6 +503,34 @@ func runPlaybackPositionTests() {
             expectEqual(LocalPlaybackSource.probeLeadPrior(for: .airPlay), 0, "探针领先量先验: 没量过的传输类型不假设")
             expectEqual(LocalPlaybackSource.probeLeadPrior(for: .other), 0, "探针领先量先验: 未知设备不假设")
         }
+        // ---- 单曲循环回到开头(any-listen 撤会话后从 0 报起,02 章决策 326) ----
+        do {
+            typealias L = LocalPlaybackSource
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.26, predicted: 60.52, duration: 60), true,
+                        "回到开头: 0 秒锚点、读数回到 0.26、外推过了曲尾 0.52 秒(撤会话那段)")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0.013, reported: 0.4, predicted: 60.8, duration: 60), true,
+                        "回到开头: 1.5 倍速时锚点报 0.013,也算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 57.2, duration: 60), true,
+                        "回到开头: 外推离曲尾还差 2.8 秒(开播滞后、伺服误差)也算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 57.45, predicted: 57.89, duration: 60), false,
+                        "曲尾前几秒还是开播那份 0 秒锚点、读数跟外推一起走: 不算(这几秒前两条每拍都成立)")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.2, predicted: 30, duration: 60), false,
+                        "曲中拖回 0 秒: 外推不在曲尾,不算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0.4, reported: 0.5, predicted: 60.5, duration: 60), false,
+                        "曲尾往回拖到 0.4 秒: 锚点不是 0,不算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: nil, reported: 0.3, predicted: 60.5, duration: 60), false,
+                        "没有锚点(播放器自己的钟): 不算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 0.5, duration: 0), false,
+                        "没有曲长: 不算")
+            let al = PlaybackPlayer.anyListen.bundleIdentifier, pear = PlaybackPlayer.pearDesktop.bundleIdentifier
+            expectEqual(abs(L.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: al) - 0.645) < 1e-9, true,
+                        "any-listen 滞后是墙钟上的: 1.5 倍速补 0.645")
+            expectEqual(L.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: pear), 0.43, "别的播放器照学到的补")
+            expectEqual(L.anchorLagSeedSecs(lag: 0.43, rate: 0, bundleID: al), 0.43, "没报倍速: 照学到的补")
+            expectEqual(abs(L.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: al) - 0.06) < 1e-9, true,
+                        "any-listen 1.5 倍速量到 0.09 的残差: 学进去的是墙钟 0.06")
+            expectEqual(L.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: pear), 0.09, "别的播放器照原样学")
+        }
         // ---- 锚点滞后的学习(现象是「汽水音乐歌词滞后」) ----
         // 真机(09-19 汽水音乐,com.soda.music):三次假暂停量到 0.443 / 0.443 / 0.444,
         // 四首歌用「开播锚点 → 歌尾真实上报」独立反推 0.435 / 0.430 / 0.405 / 0.399。

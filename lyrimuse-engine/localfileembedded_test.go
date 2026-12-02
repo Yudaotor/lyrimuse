@@ -160,7 +160,7 @@ func TestLocalFileLyricsPlainTextOnly(t *testing.T) {
 	noteLocalFileCurrentTrack(reampBundleID, "A", "Plain", audio)
 	setNativeLyricSourcesForPlayer(reampBundleID)
 	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
-	r, ok := localFileLyricsFor("A", "Plain", 200)
+	r, ok := localFileLyricsFor("A", "Plain", 200, "")
 	if !ok || !r.plainOnly || r.lyr != "first line\nsecond line" {
 		t.Fatalf("文件里只有不带时间的歌词:交成纯文本,得到 %+v ok=%v", r, ok)
 	}

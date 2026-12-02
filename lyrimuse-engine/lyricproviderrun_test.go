@@ -298,7 +298,7 @@ var localLyricSources = []struct{ name, file, entry, call string }{
 	{amazonLocalLyricsSource, "amazonlibrary.go", "amazonLocalLyricsFor",
 		"artist, title, album := env.IdentityFields()\n\tr, _ := amazonLocalLyricsFor(artist, title, album)\n\treturn r"},
 	{localFileLyricsSource, "localfilelyrics.go", "localFileLyricsFor",
-		"artist, title, _ := env.IdentityFields()\n\tr, _ := localFileLyricsFor(artist, title, q.DurationSecs)\n\treturn r"},
+		"artist, title, _ := env.IdentityFields()\n\tr, _ := localFileLyricsFor(artist, title, q.DurationSecs, upcomingLocalFilePath(ctx, env.PlayingPlayer()))\n\treturn r"},
 	{lxMusicLocalLyricsSource, "lxmusic.go", "lxMusicLocalLyricsFor",
 		"artist, title, _ := env.IdentityFields()\n\tr, _ := lxMusicLocalLyricsFor(ctx, artist, title, q.DurationSecs)\n\treturn r"},
 	{anyListenLocalLyricsSource, "anylistenlyrics.go", "anyListenLocalLyricsFor",

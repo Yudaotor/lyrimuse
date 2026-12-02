@@ -16,9 +16,18 @@ type anyListenTestRow struct {
 	local, playLater    bool
 	played              bool
 	path                string
+	// unparsed:队列这条按「加本机文件不解析」写(meta.unparsed = true)。list 非空时列表 my_list_music_info 里插同 id 的一条,
+	// list.unparsed 为 false 就是它开播时解析后写回的那份。
+	unparsed bool
+	list     *anyListenTestListRow
 }
 
-// withAnyListenQueue 建一份有 play_list_music_info、metadata、dislike_list、lyric 四张表的临时库(表结构照它的 tables.ts),
+type anyListenTestListRow struct {
+	name, singer, album string
+	unparsed            bool
+}
+
+// withAnyListenQueue 建一份有 play_list_music_info、my_list_music_info、metadata、dislike_list、lyric 五张表的临时库(表结构照它的 tables.ts),
 // 按顺序插 rows,play_info 指到 index / lastTrackID(lastTrackID 为 "-" 时写 null),method 写进 config.json。
 // 每条的 id 是 "id-<下标>";本机文件的 id 跟它一样是路径。
 func withAnyListenQueue(t *testing.T, rows []anyListenTestRow, index int, lastTrackID, method string, dislike ...string) {
@@ -35,6 +44,9 @@ func withAnyListenQueue(t *testing.T, rows []anyListenTestRow, index int, lastTr
 		`"played" INTEGER NOT NULL, "play_later" INTEGER NOT NULL, "source" INTEGER NOT NULL, "id" TEXT NOT NULL, ` +
 		`"list_id" TEXT NOT NULL, "name" TEXT NOT NULL, "singer" TEXT NOT NULL, "interval" TEXT, "is_local" INTEGER NOT NULL, ` +
 		`"meta" TEXT NOT NULL, UNIQUE("item_id"));` +
+		`CREATE TABLE "my_list_music_info" ("id" TEXT NOT NULL, "list_id" TEXT NOT NULL, "name" TEXT NOT NULL, ` +
+		`"singer" TEXT NOT NULL, "interval" TEXT, "is_local" INTEGER NOT NULL, "meta" TEXT NOT NULL, ` +
+		`UNIQUE("id","list_id") ON CONFLICT REPLACE);` +
 		`CREATE TABLE "metadata" ("field_name" TEXT NOT NULL UNIQUE ON CONFLICT REPLACE, "field_value" TEXT NOT NULL);` +
 		`CREATE TABLE "dislike_list" ("type" TEXT NOT NULL, "content" TEXT NOT NULL, "meta" TEXT);` +
 		`CREATE TABLE "lyric" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, "singer" TEXT, "interval" TEXT, "lyric" TEXT NOT NULL, ` +
@@ -54,7 +66,15 @@ func withAnyListenQueue(t *testing.T, rows []anyListenTestRow, index int, lastTr
 		if r.local {
 			id = r.path
 		}
+		if r.unparsed {
+			meta["unparsed"] = true
+		}
 		m, _ := json.Marshal(meta)
+		if l := r.list; l != nil {
+			lm, _ := json.Marshal(map[string]any{"albumName": l.album, "filePath": r.path, "unparsed": l.unparsed})
+			sql.WriteString(`INSERT INTO my_list_music_info VALUES (` + anyListenSQLString(id) + `, 'love', ` + anyListenSQLString(l.name) +
+				`, ` + anyListenSQLString(l.singer) + `, '00:30', ` + b(r.local) + `, ` + anyListenSQLString(string(lm)) + `);`)
+		}
 		sql.WriteString(`INSERT INTO play_list_music_info VALUES (` + anyListenSQLString("item-"+string(rune('a'+i))) + `, ` +
 			string(rune('0'+i)) + `, ` + b(r.played) + `, ` + b(r.playLater) + `, 0, ` + anyListenSQLString(id) + `, 'love', ` +
 			anyListenSQLString(r.name) + `, ` + anyListenSQLString(r.singer) + `, '03:20', ` + b(r.local) + `, ` +
@@ -211,6 +231,105 @@ func TestAnyListenUpcomingQueue(t *testing.T) {
 			t.Errorf("got %q", anyListenTitles(got))
 		}
 	})
+}
+
+// 加本机文件时它不解析,开播才解析、只写回列表:队列那条还是文件名、歌手空,系统会话报的是解析后的。按列表里那条认。
+func TestAnyListenQueueUsesParsedListInfo(t *testing.T) {
+	a, b, c := anyListenTestFile(t, "AL rename1.flac"), anyListenTestFile(t, "B 文件名.flac"), anyListenTestFile(t, "C.flac")
+	rows := []anyListenTestRow{
+		{name: "AL rename1", local: true, path: a, unparsed: true,
+			list: &anyListenTestListRow{name: "改名后", singer: "甲、乙", album: "解析出的专辑"}},
+		{name: "B 文件名", local: true, path: b, unparsed: true, list: &anyListenTestListRow{name: "B 列表里没解析的", unparsed: true}},
+		{name: "C", singer: "某人", local: true, path: c, list: &anyListenTestListRow{name: "列表里另一个名", singer: "别人"}},
+		{name: "D 空名", local: true, path: anyListenTestFile(t, "D 空名.flac"), unparsed: true, list: &anyListenTestListRow{}},
+	}
+	withAnyListenQueue(t, rows, 0, a, "")
+	if got := anyListenLocalFilePath("甲、乙", "改名后", 30); got != a {
+		t.Errorf("按列表里解析后的歌名歌手认出队列那条: %q", got)
+	}
+	got, ok := anyListenUpcoming("甲、乙", "改名后", 5)
+	if !ok || anyListenTitles(got) != "B 文件名,C,D 空名" {
+		t.Errorf("列表那条没解析过的照队列、队列那条解析过的不换、列表那条没歌名的不换: %q ok=%v", anyListenTitles(got), ok)
+	}
+	withAnyListenQueue(t, rows, 0, a, "")
+	if got := anyListenLocalFilePath("", "AL rename1", 30); got != "" {
+		t.Errorf("解析后报的不是文件名了,按文件名不认: %q", got)
+	}
+	withAnyListenQueue(t, rows, 2, c, "")
+	if got := anyListenLocalFilePath("别人", "列表里另一个名", 30); got != "" {
+		t.Errorf("队列那条本来就解析过的不拿列表的: %q", got)
+	}
+	withAnyListenQueue(t, rows, 1, b, "")
+	if got, _ := anyListenUpcoming("", "B 文件名", 4); len(got) != 3 || got[2].title != "改名后" || got[2].artist != "甲、乙" ||
+		got[2].album != "解析出的专辑" || got[2].duration != 30 || got[2].path != a {
+		t.Errorf("待播里那条换成列表解析后的歌名、歌手、专辑、时长,路径照旧: %+v", got)
+	}
+}
+
+// 待播预取那一轮就读待播那首本机文件旁的 .lrc(单个歌手的文件它报空歌手,开播前就有词);只对 any-listen,别的播放器照旧只读正在放的。
+func TestAnyListenUpcomingLocalFileLyrics(t *testing.T) {
+	dir := t.TempDir()
+	next := filepath.Join(dir, "待播.flac")
+	for name, body := range map[string]string{"待播.flac": "x", "待播.lrc": "[00:02.00]待播那首的词\n", "正在放.flac": "x"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() {
+		setNativeLyricSourcesForPlayer("")
+		noteLocalFileCurrentTrack("", "", "", "")
+	})
+	noteLocalFileCurrentTrack(anyListenBundleID, "", "正在放", filepath.Join(dir, "正在放.flac"))
+	ctx := withLocalFilePath(context.Background(), next)
+	if got := upcomingLocalFilePath(ctx, playerAnyListen); got != next {
+		t.Errorf("any-listen 待播那首的文件交出来: %q", got)
+	}
+	r, ok := localFileLyricsFor("", "待播", 30, upcomingLocalFilePath(ctx, playerAnyListen))
+	if !ok || !strings.Contains(r.lyr, "待播那首的词") || r.source != localFileLyricsSource {
+		t.Errorf("歌手空的待播本机文件读到同名 .lrc: %+v ok=%v", r, ok)
+	}
+	for _, player := range []string{playerVox, playerLXMusic, ""} {
+		if got := upcomingLocalFilePath(ctx, player); got != "" {
+			t.Errorf("%q 待播时不读文件歌词(没测过): %q", player, got)
+		}
+	}
+	if got := upcomingLocalFilePath(context.Background(), playerAnyListen); got != "" {
+		t.Errorf("没挂文件的一轮(正在放那首、在线歌)没有: %q", got)
+	}
+	if _, ok := localFileLyricsFor("", "待播", 30, ""); ok {
+		t.Error("不是正在放的、也没给待播文件的,不读")
+	}
+}
+
+// 整轮预取:歌手空的待播本机文件,预取那一轮的结果里就是文件旁 .lrc 那份(开播时它的预取可能还在跑、或自动升级关着,
+// 不能指望开播后那一轮升级)。
+func TestAnyListenPrefetchRoundReadsUpcomingLocalFile(t *testing.T) {
+	env := setupYieldTest(t)
+	env.noLyrics.Store(true)
+	dir := t.TempDir()
+	audio, other := filepath.Join(dir, "待播 测试.flac"), filepath.Join(dir, "正在放.flac")
+	var lrc strings.Builder
+	for k := 1; k <= 14; k++ {
+		lrc.WriteString("[00:" + string(rune('0'+(2*k)/10)) + string(rune('0'+(2*k)%10)) + ".00]待播 第" + string(rune('0'+k%10)) + "句\n")
+	}
+	for p, body := range map[string]string{audio: "x", other: "x", filepath.Join(dir, "待播 测试.lrc"): lrc.String()} {
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { noteLocalFileCurrentTrack("", "", "", ""); setNativeLyricSourcesForPlayer("") })
+	enrichMu.Lock()
+	enrichCache, enrichInflight = map[string]enrichEntry{}, map[string]bool{}
+	enrichMu.Unlock()
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	noteLocalFileCurrentTrack(anyListenBundleID, "", "正在放", other)
+	key := enrichKey("", "待播 测试", "")
+	ctx := withBackgroundOutbound(withPlayerQueueTrack(withLocalFilePath(context.Background(), audio)))
+	resolveEnrichAsync(ctx, key, "", "待播 测试", "", "", 30, false)
+	if e, ok := cacheEntry(t, key); !ok || e.LyricsSource != localFileLyricsSource || !strings.Contains(e.Lyrics.String(), "待播 第1句") {
+		t.Errorf("预取那一轮就用上文件旁的 .lrc: ok=%v source=%q", ok, e.LyricsSource)
+	}
 }
 
 func TestAnyListenUpcomingDispatch(t *testing.T) {

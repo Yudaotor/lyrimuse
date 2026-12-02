@@ -23,6 +23,8 @@ import (
 //     放的那首列表曲目的 id(稍后播放的不记)。换歌后约 0.5 秒内写盘。
 //   - 播放顺序在 `config.json` 的 `setting["player.togglePlayMethod"]`:listLoop(默认)、list、singleLoop、random、none。
 //   - 「不喜欢」规则在 `dislike_list` 表,写法同洛雪(歌名@歌手、歌名、@歌手),命中的列表曲目它不放(正在放的那首除外)。
+//   - 加本机文件时它不解析标签(`meta.unparsed` = true,歌名是文件名、歌手空),开播那一刻才解析,结果只写回列表
+//     `my_list_music_info`(按 `id` + `list_id` 对上队列那一条),不写回队列;系统会话报的是解析后的歌名歌手。
 //
 // 下一首怎么挑照它的 `getNextPlayMusicInfo`(view-main 的 playerActions.ts):先稍后播放(正在放的就是稍后播放时排它后面的),
 // 再按播放顺序从 lastTrackId 那一首往后走列表;单曲循环、none 时列表部分没有下一首;随机时先挑还没放过的。
@@ -38,8 +40,31 @@ type anyListenQueueRow struct {
 	Interval  string `json:"interval"`
 	IsLocal   int    `json:"is_local"`
 	Meta      string `json:"meta"`
+	// List*:列表 `my_list_music_info` 里同一条(id、list_id 对上),没有时为空。队列那条没解析过时按它(withParsedListInfo)。
+	ListName     string `json:"list_name"`
+	ListSinger   string `json:"list_singer"`
+	ListInterval string `json:"list_interval"`
+	ListMeta     string `json:"list_meta"`
 	// PlayInfo:metadata 里 play_info 那一格,每行都带同一份(一条查询读完)。
 	PlayInfo string `json:"play_info"`
+}
+
+// anyListenMetaUnparsed:meta 里 `unparsed` 为 true(加进来还没解析过标签)。
+func anyListenMetaUnparsed(meta string) bool {
+	var m struct {
+		Unparsed bool `json:"unparsed"`
+	}
+	return json.Unmarshal([]byte(meta), &m) == nil && m.Unparsed
+}
+
+// withParsedListInfo:队列这一条没解析过、列表里那一条已经解析过时,歌名、歌手、时长、meta 换成列表那一份。列表那条没有、
+// 也没解析过时原样返回。
+func (r anyListenQueueRow) withParsedListInfo() anyListenQueueRow {
+	if !anyListenMetaUnparsed(r.Meta) || r.ListMeta == "" || anyListenMetaUnparsed(r.ListMeta) || strings.TrimSpace(r.ListName) == "" {
+		return r
+	}
+	r.Name, r.Singer, r.Interval, r.Meta = r.ListName, r.ListSinger, r.ListInterval, r.ListMeta
+	return r
 }
 
 // anyListenPlayInfo 是 play_info 里用得上的两项。读不到时 Index 为 -1。
@@ -84,10 +109,11 @@ func (r anyListenQueueRow) upcoming() upcomingTrack {
 	}
 }
 
-// anyListenQueueSQL:队列整份按 position 排,每行带上 play_info。队列空时没有行(也就没有可推的下一首)。
-const anyListenQueueSQL = `SELECT item_id, played, play_later, id, name, singer, interval, is_local, meta, ` +
+// anyListenQueueSQL:队列整份按 position 排,每行带上列表里同一条(解析后的歌名歌手)和 play_info。队列空时没有行(也就没有可推的下一首)。
+const anyListenQueueSQL = `SELECT q.item_id, q.played, q.play_later, q.id, q.name, q.singer, q.interval, q.is_local, q.meta, ` +
+	`l.name AS list_name, l.singer AS list_singer, l.interval AS list_interval, l.meta AS list_meta, ` +
 	`(SELECT field_value FROM metadata WHERE field_name = 'play_info') AS play_info ` +
-	`FROM play_list_music_info ORDER BY position`
+	`FROM play_list_music_info q LEFT JOIN my_list_music_info l ON l.id = q.id AND l.list_id = q.list_id ORDER BY q.position`
 
 // anyListenReadQueue 读队列和 play_info。读不动、队列空为 ok=false。
 func anyListenReadQueue(ctx context.Context) ([]anyListenQueueRow, anyListenPlayInfo, bool) {
@@ -98,6 +124,9 @@ func anyListenReadQueue(ctx context.Context) ([]anyListenQueueRow, anyListenPlay
 	}
 	if rows[0].PlayInfo != "" && json.Unmarshal([]byte(rows[0].PlayInfo), &info) != nil {
 		info = anyListenPlayInfo{Index: -1}
+	}
+	for i := range rows {
+		rows[i] = rows[i].withParsedListInfo()
 	}
 	return rows, info, true
 }
