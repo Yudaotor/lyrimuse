@@ -631,7 +631,7 @@ struct SettingsPage<Content: View>: View {
         // 页面底色用 .windowBackgroundColor,不用纯白的 .textBackgroundColor ——
         // 液态玻璃是"折射背后内容"的材质,铺在纯白上它几乎什么都折射不到(实测卡片与底色
         // 只差 1~5/255,见 settingsCardBackground 的注释)。换成窗口底色(浅色约 #ECECEC、
-        // 深色约 #323232)之后,玻璃卡片相对底色是"抬起来、更亮"的一层,层次才立得住。圣诞季底色上再飘一层雪,
+        // 深色约 #323232)之后,玻璃卡片相对底色是"抬起来、更亮"的一层,层次才立得住。节日里底色上再飘一层粒子,
         // 见 SettingsPageBackdrop。
         .background(SettingsPageBackdrop())
     }

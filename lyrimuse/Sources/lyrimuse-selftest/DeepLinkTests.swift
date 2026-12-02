@@ -894,6 +894,16 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/seasonal"), link("lyrimuse://debug/seasonal?christmas=maybe"),
                      link("lyrimuse://debug/seasonal?burst=0")],
                     [nil, nil, nil], "debug: 圣诞彩蛋没带、认不出的不认")
+        expectEqual([link("lyrimuse://debug/seasonal?festival=christmas"), link("lyrimuse://debug/seasonal?festival=NewYear"),
+                     link("lyrimuse://debug/seasonal?festival=springfestival"), link("lyrimuse://debug/seasonal?festival=none"),
+                     link("lyrimuse://debug/seasonal?festival=auto")],
+                    [.debug(.seasonalFestival(override: .festival(.christmas))), .debug(.seasonalFestival(override: .festival(.newYear))),
+                     .debug(.seasonalFestival(override: .festival(.springFestival))), .debug(.seasonalFestival(override: .off)),
+                     .debug(.seasonalFestival(override: nil))],
+                    "debug: 节日彩蛋强制圣诞 / 元旦 / 春节 / 哪个都不是 / 交还日期")
+        expectEqual([link("lyrimuse://debug/seasonal?festival=easter"), link("lyrimuse://debug/seasonal?festival="),
+                     link("lyrimuse://debug/seasonal?festival=maybe&christmas=on")],
+                    [nil, nil, nil], "debug: 节日彩蛋认不出的节日不认,带了 festival 就不再看 christmas")
         expectEqual([link("lyrimuse://debug/engine-alive?state=absent"), link("lyrimuse://debug/engine-alive?state=Present"),
                      link("lyrimuse://debug/engine-alive?state=auto")],
                     [.debug(.engineAlive(override: false)), .debug(.engineAlive(override: true)),
@@ -1538,6 +1548,9 @@ func runDeepLinkTests() {
             .debug(.settingsVisibility(override: true)), .debug(.settingsVisibility(override: false)), .debug(.settingsVisibility(override: nil)),
             .debug(.seasonalChristmas(override: true)), .debug(.seasonalChristmas(override: false)),
             .debug(.seasonalChristmas(override: nil)), .debug(.seasonalBurst),
+            .debug(.seasonalFestival(override: .festival(.christmas))), .debug(.seasonalFestival(override: .festival(.newYear))),
+            .debug(.seasonalFestival(override: .festival(.springFestival))), .debug(.seasonalFestival(override: .off)),
+            .debug(.seasonalFestival(override: nil)),
             .debug(.screenLock(locked: true)), .debug(.screenLock(locked: false)),
             .debug(.engineAlive(override: true)), .debug(.engineAlive(override: false)), .debug(.engineAlive(override: nil)),
             .debug(.discordDesktop(as: .notInstalled, delayMs: 3000, presence: true)), .debug(.discordDesktop(as: .notRunning)),

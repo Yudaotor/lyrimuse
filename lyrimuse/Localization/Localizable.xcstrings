@@ -347028,6 +347028,309 @@
           }
         }
       }
+    },
+    "新春快乐，愿新的一年好歌不断" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frohes Mondneujahr, möge dir im neuen Jahr die gute Musik nie ausgehen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy Lunar New Year, may good songs never run out in the year ahead"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Año Nuevo Lunar, que la buena música no te falte en el año nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joyeux Nouvel An lunaire, que les belles chansons ne vous manquent pas cette année"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चंद्र नववर्ष की शुभकामनाएँ, नए साल में अच्छे गाने कभी कम न हों"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felice Capodanno lunare, che la buona musica non ti manchi mai nel nuovo anno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧正月おめでとう、新しい一年もいい音楽が途切れませんように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐거운 설날 보내세요, 새해에도 좋은 노래가 끊이지 않길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Ano Novo Lunar, que não faltem boas músicas para você no novo ano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С Лунным Новым годом! Пусть в новом году не смолкает хорошая музыка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขสันต์วันตรุษจีน ขอให้ปีใหม่นี้มีเพลงดีๆ ไม่ขาดสาย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay Yeni Yılınız kutlu olsun, yeni yılda iyi şarkılar hiç eksik olmasın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З Місячним Новим роком! Нехай у новому році не змовкає гарна музика"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúc mừng xuân mới, chúc bạn một năm mới không ngớt nhạc hay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新春快乐，愿新的一年好歌不断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新春快樂，願新的一年好歌不斷"
+          }
+        }
+      }
+    },
+    "愿你在好歌里迎来新的一年" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möge gute Musik dich ins neue Jahr begleiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "May good songs carry you into the new year"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que la buena música te acompañe hasta el año nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que de belles chansons vous accompagnent jusqu’à la nouvelle année"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अच्छे गानों के साथ नए साल में कदम रखें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Che la buona musica ti accompagni nel nuovo anno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いい音楽とともに新しい年を迎えられますように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "좋은 노래와 함께 새해를 맞이하길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que boas músicas acompanhem você na chegada do ano novo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пусть хорошая музыка проводит вас в новый год"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอให้ก้าวสู่ปีใหม่ไปพร้อมกับเพลงดีๆ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni yıla iyi şarkılarla girmeniz dileğiyle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нехай гарна музика проведе вас у новий рік"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúc bạn đón năm mới cùng những bài hát hay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愿你在好歌里迎来新的一年"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "願你在好歌裡迎來新的一年"
+          }
+        }
+      }
+    },
+    "新年快乐，愿这一年有好歌相伴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frohes neues Jahr, möge gute Musik dich das ganze Jahr begleiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy New Year, may good songs keep you company all year"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Año Nuevo, que la buena música te acompañe todo el año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonne année, que de belles chansons vous accompagnent toute l’année"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नववर्ष की शुभकामनाएँ, पूरे साल अच्छे गाने आपके साथ रहें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felice anno nuovo, che la buona musica ti accompagni tutto l’anno"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あけましておめでとう、今年もいい音楽がそばにありますように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새해 복 많이 받으세요, 올해도 좋은 노래와 함께하길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Ano Novo, que boas músicas acompanhem você o ano todo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С Новым годом! Пусть весь год рядом с вами будет хорошая музыка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สวัสดีปีใหม่ ขอให้ปีนี้มีเพลงดีๆ อยู่เคียงข้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutlu yıllar, bu yıl iyi şarkılar hep yanınızda olsun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З Новим роком! Нехай увесь рік з вами буде гарна музика"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúc mừng năm mới, chúc bạn cả năm có nhạc hay bên cạnh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新年快乐，愿这一年有好歌相伴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新年快樂，願這一年有好歌相伴"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

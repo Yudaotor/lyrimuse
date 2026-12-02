@@ -285,7 +285,7 @@ struct SettingsView: View {
     @StateObject private var windowSurface = SettingsWindowSurface()
     /// 窗口关着时详情页换成占位,放下那一页的整棵视图树(见 ClosedWindowContent)。停在哪一页、前进后退记录在根视图上,留着。
     @StateObject private var closedContent = ClosedWindowContent()
-    /// 圣诞彩蛋开不开(日期或调试深链),见 ChristmasEasterEgg.swift。
+    /// 此刻是哪个节日的彩蛋(日期或调试深链),见 Settings/FestivalEasterEgg.swift。
     @ObservedObject private var seasonal = SeasonalEasterEggState.shared
     /// 「有软件更新可用」那一行出不出现。只订阅这一位,不订阅整个 SparkleUpdaterManager(见 SoftwareUpdateBadge)。
     @ObservedObject private var updateBadge = SoftwareUpdateBadge.shared
@@ -692,7 +692,7 @@ struct SettingsView: View {
             openSettingsSearchHit(hit)
         }
         .environment(\.previewHostVisible, windowSurface.isVisible)
-        .environment(\.settingsChristmasSeason, seasonal.christmasActive)
+        .environment(\.settingsFestival, seasonal.festival)
         // 播放器页那张引擎状态卡直接用它发布的状态,不再自己每 2 秒起一次 launchctl。
         .environmentObject(playerHealth)
         .background(SettingsWindowConfigurator(surface: windowSurface, sidebarDefaultWidth: sidebarWidth))
@@ -8704,11 +8704,11 @@ private struct AboutSettingsTab: View {
     @State private var versionCopied = false
     /// 上面那个反馈态的失效令牌(同 iCloudJustSavedToken):1.6 秒内连点两下时,第一次的计时到点不把第二次的提前收掉。
     @State private var versionCopiedToken = 0
-    /// 圣诞彩蛋:图标戴帽、祝福一句,连点图标 5 次来一阵(ChristmasEasterEgg.swift)。
-    @Environment(\.settingsChristmasSeason) private var christmas
+    /// 节日彩蛋:图标上戴 / 挂一样配件、祝福一句,连点图标 5 次来一阵(Settings/FestivalEasterEgg.swift)。
+    @Environment(\.settingsFestival) private var festival
     @State private var iconTaps = SeasonalEasterEgg.TapStreak()
-    /// 每凑够一次加一,`ChristmasBurstOverlay` 看它变了就来一阵。
-    @State private var christmasBursts = 0
+    /// 每凑够一次加一,`FestivalBurstOverlay` 看它变了就来一阵。
+    @State private var festivalBursts = 0
 
     private var versionString: String { SparkleUpdaterManager.appVersionString }
 
@@ -8738,10 +8738,10 @@ private struct AboutSettingsTab: View {
         // task 连同它的请求一起取消再重来,白发一次(这一页每个 .task 都要守这条)。
         .task { await githubStars.refreshIfStale() }
         .overlay {
-            if christmas { ChristmasBurstOverlay(trigger: christmasBursts) }
+            if let festival { FestivalBurstOverlay(festival: festival, trigger: festivalBursts).id(festival) }
         }
         .onReceive(SeasonalEasterEggState.shared.burstRequests) {
-            if christmas { christmasBursts &+= 1 }
+            if festival != nil { festivalBursts &+= 1 }
         }
     }
 
@@ -8754,14 +8754,14 @@ private struct AboutSettingsTab: View {
                 // 图标本身带圆角和描边,这里只给一层软阴影让它从底色上"抬起来";不加发光 / 渐变底 ——
                 // 图标的粉色已经够跳,再铺一层就腻了。
                 .shadow(color: .black.opacity(0.14), radius: 12, y: 6)
-                // 圣诞季戴帽:扣在图标里音符的顶上,浮在图标上、不占布局。
+                // 节日配件戴 / 挂在图标里的音符上,浮在图标上、不占布局。
                 .overlay {
-                    if christmas { ChristmasHatOnIcon() }
+                    if let festival { FestivalIconAccessory(festival: festival) }
                 }
-                // 连点 5 次的彩蛋,界面上不提示。季节外点了什么都不做。
+                // 连点 5 次的彩蛋,界面上不提示。不在节日里点了什么都不做。
                 .onTapGesture {
-                    guard christmas, iconTaps.register(at: ProcessInfo.processInfo.systemUptime) else { return }
-                    christmasBursts &+= 1
+                    guard festival != nil, iconTaps.register(at: ProcessInfo.processInfo.systemUptime) else { return }
+                    festivalBursts &+= 1
                 }
                 .padding(.bottom, 6)
             // 显示名取自 LyrimuseIdentity,不写死。
@@ -8775,15 +8775,10 @@ private struct AboutSettingsTab: View {
                 .frame(maxWidth: 380)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
-            if christmas {
-                HStack(spacing: 5) {
-                    Image(systemName: "snowflake")
-                        .foregroundStyle(Color(red: 0.45, green: 0.64, blue: 0.90))
-                    Text(L10n.t("圣诞快乐，愿你的冬天有好歌相伴"))
-                        .foregroundStyle(.secondary)
-                }
-                .font(.system(size: 12, weight: .medium))
-                .multilineTextAlignment(.center)
+            if let festival {
+                FestivalGreeting(festival: festival)
+                    .font(.system(size: 12, weight: .medium))
+                    .multilineTextAlignment(.center)
             }
             HStack(spacing: 10) {
                 // 捐赠页是独立的通用小仓库 Yudaotor/donate(GitHub Pages),按界面语言打开对应那一版。

@@ -282,9 +282,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `auto` = 交还给它)。不提前台就能验设置页里看得见才跑的轮询(歌词库、账号页)。nil = auto。
         case settingsVisibility(override: Bool?)
         /// 设置窗口的圣诞彩蛋当作在 / 不在季节里,不看日期(`debug/seasonal?christmas=on|off|auto`,`auto` = 交还给日期)。
-        /// 只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 291。
+        /// `off` 等于哪个节日都不是。只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 291。
         case seasonalChristmas(override: Bool?)
-        /// 关于页当作连点图标凑够了,来一阵雪和彩带(`debug/seasonal?burst=1`)。季节外不做事。
+        /// 设置窗口的节日彩蛋当作某个节日 / 哪个都不是,不看日期
+        /// (`debug/seasonal?festival=christmas|newyear|springfestival|none|auto`,`auto` = 交还给日期)。
+        /// 只在进程里,重启回到跟日期走。nil = auto。见 14 章决策 294。
+        case seasonalFestival(override: SeasonalEasterEgg.Forced?)
+        /// 关于页当作连点图标凑够了,来一阵这个节日的粒子(`debug/seasonal?burst=1`)。不在节日里不做事。
         case seasonalBurst
         /// 隐身开的验证窗口当作屏幕锁上 / 解锁了(`debug/screen-lock?state=locked|unlocked`),用户看得见的窗口和歌词那一拍不受影响。
         /// 不锁用户的屏幕就能验「锁屏时停表、解锁后接着走」。
@@ -1456,6 +1460,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 self = .debug(.seasonalBurst)
                 return
             }
+            if let festival = value("festival")?.lowercased() {
+                switch festival {
+                case "none": self = .debug(.seasonalFestival(override: .off))
+                case "auto": self = .debug(.seasonalFestival(override: nil))
+                default:
+                    guard let known = SeasonalEasterEgg.Festival(rawValue: festival) else { return nil }
+                    self = .debug(.seasonalFestival(override: .festival(known)))
+                }
+                return
+            }
             switch value("christmas")?.lowercased() {
             case "on", "1": self = .debug(.seasonalChristmas(override: true))
             case "off", "0": self = .debug(.seasonalChristmas(override: false))
@@ -2081,6 +2095,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .seasonalChristmas(override):
                 components.path = "/seasonal"
                 components.queryItems = [URLQueryItem(name: "christmas", value: override.map { $0 ? "on" : "off" } ?? "auto")]
+            case let .seasonalFestival(override):
+                components.path = "/seasonal"
+                let value: String
+                switch override {
+                case let .festival(festival): value = festival.rawValue
+                case .off: value = "none"
+                case nil: value = "auto"
+                }
+                components.queryItems = [URLQueryItem(name: "festival", value: value)]
             case .seasonalBurst:
                 components.path = "/seasonal"
                 components.queryItems = [URLQueryItem(name: "burst", value: "1")]

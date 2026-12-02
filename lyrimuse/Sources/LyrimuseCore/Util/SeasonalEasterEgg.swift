@@ -1,37 +1,96 @@
 import Foundation
 
-/// 设置窗口节日彩蛋的判据:什么时候算圣诞季、飘雪什么时候播、连点 App 图标怎么算(14 章决策 291)。
+/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、连点 App 图标怎么算(14 章决策 291、294)。
 ///
-/// 界面在 App 一侧(`Settings/ChristmasEasterEgg.swift`),这里只放能单测的纯判断。
+/// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。三段日期互不重叠,同一刻最多一个节日。
 public enum SeasonalEasterEgg {
+    /// 有彩蛋的节日。原始值是调试深链 `debug/seasonal?festival=` 的写法。
+    public enum Festival: String, CaseIterable, Equatable, Sendable {
+        /// 圣诞:公历 12 月 20 日到 26 日。
+        case christmas
+        /// 元旦:公历 12 月 31 日和 1 月 1 日。
+        case newYear = "newyear"
+        /// 春节:农历除夕到正月初七。
+        case springFestival = "springfestival"
+    }
+
+    /// 调试深链强制的结果:强制某个节日,或强制哪个都不是。不强制(跟日期走)用 nil 表示。
+    public enum Forced: Equatable, Sendable {
+        case festival(Festival)
+        /// 哪个节日都不是。
+        case off
+    }
+
     /// 圣诞季的第一天和最后一天(12 月里的日,含两端)。
     public static let christmasDays: ClosedRange<Int> = 20...26
+    /// 春节的最后一天是正月初几(从除夕起算,含两端)。
+    public static let springFestivalLastDay = 7
 
     /// 圣诞季:本机时区下 12 月 20 日 0 点起、到 12 月 26 日 23:59:59 止。
     ///
     /// 日期按公历算、时区取 `calendar` 的:圣诞是公历日子,用户把系统日历换成佛历、伊斯兰历、农历时,直接拿那套日历的
     /// 「12 月」会落到别的日子上。
     public static func isChristmasSeason(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
-        var gregorian = Calendar(identifier: .gregorian)
-        gregorian.timeZone = calendar.timeZone
-        let parts = gregorian.dateComponents([.month, .day], from: date)
+        let parts = gregorian(in: calendar).dateComponents([.month, .day], from: date)
         guard parts.month == 12, let day = parts.day else { return false }
         return christmasDays.contains(day)
     }
 
-    /// 彩蛋此刻开不开:调试深链强制的开 / 关优先,nil 跟日期走。
-    public static func christmasActive(override: Bool?, date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
-        override ?? isChristmasSeason(date: date, calendar: calendar)
+    /// 元旦:本机时区下 12 月 31 日 0 点起、到 1 月 1 日 23:59:59 止。按公历算、时区取 `calendar` 的(理由同圣诞)。
+    public static func isNewYearSeason(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        let parts = gregorian(in: calendar).dateComponents([.month, .day], from: date)
+        return (parts.month == 12 && parts.day == 31) || (parts.month == 1 && parts.day == 1)
     }
 
-    /// 设置窗口的飘雪播不播:季节里、系统没开「减弱动态效果」、窗口看得见。减弱动态效果时整层不画,不留静止的雪点。
-    public static func snowfallAnimating(active: Bool, reduceMotion: Bool, windowVisible: Bool) -> Bool {
+    /// 元旦里的哪一天:12 月 31 日是迎新年的那一天,1 月 1 日(以及调试深链在别的日子强制元旦时)是新年当天。
+    public static func isNewYearsEve(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        let parts = gregorian(in: calendar).dateComponents([.month, .day], from: date)
+        return parts.month == 12 && parts.day == 31
+    }
+
+    /// 春节:本机时区下农历除夕 0 点起、到正月初七 23:59:59 止。除夕是正月初一的前一天,腊月可能只有二十九天,
+    /// 所以按「哪一天之后紧接着正月初一」推,不写死腊月三十。
+    ///
+    /// 农历换算用 `Calendar(identifier: .chinese)`,不用 `calendar` 本身(系统日历可能是公历、佛历……),时区取 `calendar` 的:
+    /// 本机这一天对应农历哪天。闰月里的「正月」不算。
+    public static func isSpringFestivalSeason(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        var chinese = Calendar(identifier: .chinese)
+        chinese.timeZone = calendar.timeZone
+        func isFirstMonth(_ day: Date, through last: Int) -> Bool {
+            let parts = chinese.dateComponents([.month, .day, .isLeapMonth], from: day)
+            guard parts.month == 1, parts.isLeapMonth != true, let d = parts.day else { return false }
+            return d <= last
+        }
+        if isFirstMonth(date, through: springFestivalLastDay) { return true }
+        guard let tomorrow = chinese.date(byAdding: .day, value: 1, to: date) else { return false }
+        return isFirstMonth(tomorrow, through: 1)
+    }
+
+    /// 按日期此刻是哪个节日,不在任何一段里是 nil。
+    public static func festival(on date: Date, calendar: Calendar = .autoupdatingCurrent) -> Festival? {
+        if isChristmasSeason(date: date, calendar: calendar) { return .christmas }
+        if isNewYearSeason(date: date, calendar: calendar) { return .newYear }
+        if isSpringFestivalSeason(date: date, calendar: calendar) { return .springFestival }
+        return nil
+    }
+
+    /// 彩蛋此刻是哪个节日:调试深链强制的优先,nil 跟日期走。
+    public static func activeFestival(override: Forced?, date: Date, calendar: Calendar = .autoupdatingCurrent) -> Festival? {
+        switch override {
+        case let .festival(festival): return festival
+        case .off: return nil
+        case nil: return festival(on: date, calendar: calendar)
+        }
+    }
+
+    /// 设置窗口背景的飘落层播不播:节日里、系统没开「减弱动态效果」、窗口看得见。减弱动态效果时整层不画,不留静止的粒子。
+    public static func backdropAnimating(active: Bool, reduceMotion: Bool, windowVisible: Bool) -> Bool {
         active && !reduceMotion && windowVisible
     }
 
     /// 连点图标凑够之后给什么反馈。
     public enum BurstStyle: Equatable, Sendable {
-        /// 掉一阵雪花和彩带,同时飘一句祝福。
+        /// 来一阵节日的粒子(雪和彩带、金红碎屑、烟花),同时飘一句祝福。
         case particles
         /// 只出祝福,不带动画。
         case greetingOnly
@@ -58,5 +117,11 @@ public enum SeasonalEasterEgg {
             taps.removeAll()
             return true
         }
+    }
+
+    private static func gregorian(in calendar: Calendar) -> Calendar {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian
     }
 }

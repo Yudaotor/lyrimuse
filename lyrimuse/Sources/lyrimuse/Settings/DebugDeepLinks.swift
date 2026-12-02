@@ -735,8 +735,11 @@ enum DebugDeepLinks {
             NotificationCenter.default.post(name: settingsVisibilityNotification, object: override.map { NSNumber(value: $0) })
             logger.notice("debug settings visibility override=\(override.map { String($0) } ?? "auto", privacy: .public)")
         case let .seasonalChristmas(override):
-            SeasonalEasterEggState.shared.christmasOverride = override
+            SeasonalEasterEggState.shared.override = override.map { $0 ? .festival(.christmas) : .off }
             logger.notice("debug seasonal christmas override=\(override.map { String($0) } ?? "auto", privacy: .public)")
+        case let .seasonalFestival(override):
+            SeasonalEasterEggState.shared.override = override
+            logger.notice("debug seasonal festival override=\(String(describing: override), privacy: .public)")
         case .seasonalBurst:
             SeasonalEasterEggState.shared.burstRequests.send()
             logger.notice("debug seasonal burst")
@@ -936,7 +939,8 @@ enum DebugDeepLinks {
             // Serato DJ 遥控协议:监听端口、连接、配对着没有、能不能当真、屏上哪一台、各台推来的样子。
             "seratoRemote": SeratoRemote.shared.debugState,
             "softwareUpdate": SparkleUpdaterManager.shared.debugState,
-            // 设置窗口圣诞彩蛋:调试深链强制的开关(null = 跟日期走)、按日期是不是季节、此刻开不开。
+            // 设置窗口节日彩蛋:此刻是哪个节日(festival,none = 没有)、调试深链强制的(festivalOverride,auto = 跟日期走)、
+            // 按日期是哪个(festivalByDate);christmas* 三项是圣诞那一份:强制的开关(null = 跟日期走)、按日期在不在季节里、此刻开不开。
             "seasonal": SeasonalEasterEggState.shared.debugState,
             // 装着的自定义歌词来源和选的文件夹判成「无法访问」的那几个(后台判完才发布,14 章决策 278)。
             "lyricPlugins": ["installed": LyricPluginStore.shared.installed.map(\.id),
