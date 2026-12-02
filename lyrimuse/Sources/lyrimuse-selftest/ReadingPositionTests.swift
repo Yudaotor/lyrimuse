@@ -153,4 +153,7 @@ func runReadingPositionTests() {
     expectEqual([sourceHas(debug, "AppSettings.shared.perWordReadingPosition = position"),
                  sourceHas(debug, "if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }")],
                 [true, true], "注音位置: 调试深链改的设置,debug/restore 还原")
+    expectEqual([sourceHas(debug, "if let showNext { AppSettings.shared.showNextLinePreview = showNext }"),
+                 sourceHas(debug, "if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }")],
+                [true, true], "注音位置: debug/overlay-layout?show-next 切「下一句」,debug/restore 还原(验前奏里译文间距用)")
 }

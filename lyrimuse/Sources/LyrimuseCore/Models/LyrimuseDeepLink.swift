@@ -527,11 +527,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `debug/lyrics-source-order?mode=smart|priority&move=<顺序表里的名字>&to=<第几位,1 起>`。`mode` 和 `move` + `to`
         /// 至少带一样;`move` 是落盘的名字(歌词源名、`player_local`、`plugin:<插件 id>`),挪的是列表里显示着的那一行。
         case lyricsSourceOrder(mode: String?, move: String?, to: Int?)
-        /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理和下一句排法,
-        /// 跟设置页走同五个设置:`debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate`,
-        /// 至少带一个。
+        /// 悬浮歌词的宽度(pt,按设置的区间夹取、量化)、「换句动画」、下一句字号占主句的比例(按设置的区间夹取)、长句处理、下一句排法
+        /// 和「下一句」显不显示,跟设置页走同六个设置:
+        /// `debug/overlay-layout?width=1270&line-change=0|1&next-line=0.7&overflow=wrap|scroll&next-arrangement=below|alternate&show-next=0|1`,
+        /// 至少带一个。`show-next` 由 `debug/restore` 还原。
         case overlayLayout(width: Double?, lineChange: Bool?, nextLine: Double? = nil, overflow: OverlayLineOverflow? = nil,
-                           nextArrangement: OverlayNextLineArrangement? = nil)
+                           nextArrangement: OverlayNextLineArrangement? = nil, showNext: Bool? = nil)
         /// 悬浮歌词「文字不透明度」(按设置的区间夹取)、「文字颜色」从哪来、「文字描边」开关和「描边粗细」,跟设置页「颜色」走同几个设置:
         /// `debug/overlay-text?opacity=0.4&color=cover|custom|rainbow&stroke=0|1&stroke-width=thin|standard|thick`,至少带一个。
         case overlayText(opacity: Double?, color: String?, stroke: Bool? = nil, strokeWidth: OverlayTextStrokeWidth? = nil)
@@ -997,9 +998,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             let nextLine = value("next-line").flatMap(Double.init).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             let overflow = value("overflow").flatMap(OverlayLineOverflow.init(rawValue:))
             let arrangement = value("next-arrangement").flatMap(OverlayNextLineArrangement.init(rawValue:))
-            guard width != nil || lineChange != nil || nextLine != nil || overflow != nil || arrangement != nil else { return nil }
+            let showNext = value("show-next").flatMap(Self.parseBool)
+            guard width != nil || lineChange != nil || nextLine != nil || overflow != nil || arrangement != nil || showNext != nil
+            else { return nil }
             self = .debug(.overlayLayout(width: width, lineChange: lineChange, nextLine: nextLine, overflow: overflow,
-                                         nextArrangement: arrangement))
+                                         nextArrangement: arrangement, showNext: showNext))
         case ("debug", "/overlay-text"):
             let opacity = value("opacity").flatMap(Double.init).flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
             let color = value("color")?.lowercased()
@@ -1828,7 +1831,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .windowScroll(title, to):
                 components.path = "/window-scroll"
                 components.queryItems = [URLQueryItem(name: "title", value: title), URLQueryItem(name: "to", value: String(to))]
-            case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement):
+            case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement, showNext):
                 components.path = "/overlay-layout"
                 var items: [URLQueryItem] = []
                 if let width { items.append(URLQueryItem(name: "width", value: String(width))) }
@@ -1836,6 +1839,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 if let nextLine { items.append(URLQueryItem(name: "next-line", value: String(nextLine))) }
                 if let overflow { items.append(URLQueryItem(name: "overflow", value: overflow.rawValue)) }
                 if let arrangement { items.append(URLQueryItem(name: "next-arrangement", value: arrangement.rawValue)) }
+                if let showNext { items.append(URLQueryItem(name: "show-next", value: showNext ? "1" : "0")) }
                 components.queryItems = items
             case let .overlayText(opacity, color, stroke, strokeWidth):
                 components.path = "/overlay-text"

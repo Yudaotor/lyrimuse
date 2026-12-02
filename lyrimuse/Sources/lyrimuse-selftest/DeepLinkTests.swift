@@ -671,6 +671,10 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/overlay-layout?next-arrangement=alternate"),
                     .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .alternate)), "debug: 只设下一句排法")
         expectEqual(link("lyrimuse://debug/overlay-layout?next-arrangement=zigzag"), nil, "debug: 下一句排法不认的值不认")
+        expectEqual([link("lyrimuse://debug/overlay-layout?show-next=0"), link("lyrimuse://debug/overlay-layout?show-next=1")],
+                    [.debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
+                     .debug(.overlayLayout(width: nil, lineChange: nil, showNext: true))], "debug: 只开 / 关「下一句」")
+        expectEqual(link("lyrimuse://debug/overlay-layout?show-next=maybe"), nil, "debug: 「下一句」开关认不出的值不认")
         expectEqual(link("lyrimuse://debug/overlay-layout?width=abc") == nil
                     && link("lyrimuse://debug/overlay-layout?width=-5") == nil
                     && link("lyrimuse://debug/overlay-layout") == nil, true, "debug: 宽度不是正数、什么都没带不认")
@@ -1510,6 +1514,7 @@ func runDeepLinkTests() {
             .debug(.overlayLayout(width: nil, lineChange: nil, nextLine: 0.75)),
             .debug(.overlayLayout(width: nil, lineChange: nil, overflow: .wrap)),
             .debug(.overlayLayout(width: nil, lineChange: nil, nextArrangement: .below)),
+            .debug(.overlayLayout(width: nil, lineChange: nil, showNext: false)),
             .debug(.notchPassThrough(x: 120.5, y: 48)), .debug(.notchPassThroughOff), .debug(.notchPointer(x: 30, y: 12.5)),
             .debug(.notchOcclusion(visible: false)), .debug(.notchOcclusion(visible: true)), .debug(.notchOcclusion(visible: nil)),
             .debug(.spaceRecover(force: false)), .debug(.spaceRecover(force: true)),

@@ -236,7 +236,7 @@ enum DebugDeepLinks {
             clip.scroll(to: NSPoint(x: clip.bounds.origin.x, y: y))
             scroll.reflectScrolledClipView(clip)
             logger.notice("debug window scroll \(title, privacy: .public) to=\(to, privacy: .public) y=\(y, privacy: .public) range=\(high - low, privacy: .public)")
-        case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement):
+        case let .overlayLayout(width, lineChange, nextLine, overflow, arrangement, showNext):
             if let width {
                 let snapped = OverlayEditorStage.snappedWidth(width)
                 AppSettings.shared.overlayWidth = snapped
@@ -249,7 +249,8 @@ enum DebugDeepLinks {
             }
             if let overflow { AppSettings.shared.overlayLineOverflow = overflow }
             if let arrangement { AppSettings.shared.overlayNextLineArrangement = arrangement }
-            logger.notice("debug overlay layout width=\(width.map { String($0) } ?? "nil", privacy: .public) lineChange=\(String(describing: lineChange), privacy: .public) nextLine=\(nextLine.map { String($0) } ?? "nil", privacy: .public) overflow=\(overflow?.rawValue ?? "nil", privacy: .public) nextArrangement=\(arrangement?.rawValue ?? "nil", privacy: .public)")
+            if let showNext { AppSettings.shared.showNextLinePreview = showNext }
+            logger.notice("debug overlay layout showNext=\(showNext.map { String($0) } ?? "nil", privacy: .public) width=\(width.map { String($0) } ?? "nil", privacy: .public) lineChange=\(String(describing: lineChange), privacy: .public) nextLine=\(nextLine.map { String($0) } ?? "nil", privacy: .public) overflow=\(overflow?.rawValue ?? "nil", privacy: .public) nextArrangement=\(arrangement?.rawValue ?? "nil", privacy: .public)")
         case let .overlayText(opacity, color, stroke, strokeWidth):
             if let opacity { AppSettings.shared.overlayTextOpacity = OverlayTextOpacity.clamped(opacity) }
             // 同设置页「文字颜色」那颗下拉(`OverlayColorSettingsRows.textColorSource`)。
@@ -1235,6 +1236,7 @@ enum DebugDeepLinks {
         let windowRomanization: Bool
         let japaneseReading: JapaneseReadingStyle
         let readingPosition: PerWordReadingPosition
+        let nextLinePreview: Bool
         let lyricsWindow: DebugLyricsWindowForm?
         let lyricsWindowMini: Bool
     }
@@ -1285,6 +1287,7 @@ enum DebugDeepLinks {
             overlayRomanization: s.overlayShowRomanization, windowRomanization: s.showRomanization,
             japaneseReading: s.japaneseReadingStyle,
             readingPosition: s.perWordReadingPosition,
+            nextLinePreview: s.showNextLinePreview,
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -1384,6 +1387,7 @@ enum DebugDeepLinks {
             LocalPlaybackSource.shared.japaneseReading = saved.japaneseReading
         }
         if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }
+        if s.showNextLinePreview != saved.nextLinePreview { s.showNextLinePreview = saved.nextLinePreview }
         checkpointSaved = nil
         logger.notice("debug restore done")
     }
