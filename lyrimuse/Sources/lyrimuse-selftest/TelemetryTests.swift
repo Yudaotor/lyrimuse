@@ -1137,7 +1137,10 @@ func runTelemetryTests() {
             compareBox.value = await TelemetrySettingSnapshot.compare(current: [appNow, storeNow], defaults: [appDefault, storeDefault])
             compareDone.signal()
         }
-        compareDone.wait()
+        // 主线程在这里堵着等:compare 要是排进主线程,就等不到结果。
+        let comparedWhileMainBusy = compareDone.wait(timeout: .now() + 5) == .success
+        expectEqual([Thread.isMainThread, comparedWhileMainBusy], [true, true],
+                    "设置快照: 主线程堵着时照样比得完,写指纹、认取值不排进主线程(14 章决策 298)")
         expectEqual(compareBox.value?.changed, ["lyricsChineseVariant", "networkProxy"],
                     "设置快照: 几份并成一份再比,同名的取排前面那份(App 的)")
         expectEqual(compareBox.value?.choices, ["lyricsChineseVariant": "simplified", "networkProxy": "manual"],
