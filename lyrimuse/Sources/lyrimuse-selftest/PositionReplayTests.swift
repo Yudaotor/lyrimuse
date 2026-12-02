@@ -97,6 +97,7 @@ private func mediaControl(_ bundle: String, _ title: String, anchor: Double, ela
 func runPositionReplayTests() {
     replaySpotifyManualStart()
     replayPearHeldAnchorLag()
+    replayAnyListenSeedDroppedAtPause()
     replaySpotifyStaleFirstReadingAfterLaunch()
     replayTrackChangeWithoutPositionDropsPreviousTrack()
     replaySpotifyAfterAd()
@@ -1250,6 +1251,34 @@ private func replayPearHeldAnchorLag() {
     let capped = run("pear-lag-capped", learned: 1.5)
     expectEqual((capped.table ?? 1.5) < 1.2, true,
                 "回放·Pear 锚点滞后: 学偏到 1.5 的,曲中重发的准锚点把它往下拉(\(capped.table.map { String(format: "%.3f", $0) } ?? "nil"))")
+}
+
+/// any-listen:开播锚点比真声晚约 0.45 秒,开播按学到的滞后补上;暂停那一份报的是真实停住的位置,补的那一截不能带进停住的位置,
+/// 暂停中跳到别处、再恢复时也不能带进新锚点(真机:不保持时停住处多 0.41、跳到 20 秒恢复后整段超前 0.32,见 02 章决策 323)。
+@MainActor
+private func replayAnyListenSeedDroppedAtPause() {
+    let rig = ReplayRig("anylisten-seed-pause")
+    defer { rig.tearDown() }
+    let al = PlaybackPlayer.anyListen.bundleIdentifier
+    rig.defaults.set("{\"\(al)\":0.43}", forKey: "np:anchorLagByPlayer")
+    for t in stride(from: 0.0, through: 14, by: 1) {
+        rig.tick(mediaControl(al, "AL Click D", anchor: 0, elapsed: t, duration: 30), at: at(t))
+    }
+    let seeded = rig.shown(at: at(10))
+    expectEqual(near(seeded, 10.43, 0.02), true,
+                "回放·any-listen 锚点滞后: 开播补的 0.43 秒在 10 秒时仍在(\(seeded.map { String(format: "%.3f", $0) } ?? "nil"))")
+    for t in stride(from: 15.0, through: 18, by: 1) {
+        rig.tick(mediaControl(al, "AL Click D", anchor: 14.45, elapsed: 14.45, duration: 30, playing: false), at: at(t))
+    }
+    let paused = rig.shown(at: at(18))
+    expectEqual(near(paused, 14.45, 0.02), true,
+                "回放·any-listen 锚点滞后: 暂停停在它报的真实位置,不带补的那截(\(paused.map { String(format: "%.3f", $0) } ?? "nil"))")
+    for t in stride(from: 19.0, through: 26, by: 1) {
+        rig.tick(mediaControl(al, "AL Click D", anchor: 20, elapsed: 20 + (t - 19), duration: 30), at: at(t))
+    }
+    let resumed = rig.shown(at: at(26))
+    expectEqual(near(resumed, 27, 0.05), true,
+                "回放·any-listen 锚点滞后: 暂停中跳到 20 秒再恢复,跟新锚点走、不带补的那截(\(resumed.map { String(format: "%.3f", $0) } ?? "nil"))")
 }
 
 private func sodaLagTable(_ rig: ReplayRig) -> [String: Double] {

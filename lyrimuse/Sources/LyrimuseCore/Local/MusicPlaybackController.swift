@@ -617,17 +617,23 @@ public enum MusicPlaybackController {
     ///
     /// 发完隔一会儿读回 `get` 才算数 —— 同 `resumeSwinsianPlayback` 的「读回确认」约定:它没放起来时
     /// 调用方要兜底把 App 带到前台,猜错了就是「点了没反应」。读回时一并核对 bundle id:焦点可能已经
-    /// 被别家抢走,那时 `playing` 为真是别人的在放。阻塞约 1 秒,**不要在主线程调用**。
+    /// 被别家抢走,那时 `playing` 为真是别人的在放。发之前也先读一次:裸 `play` 发给系统焦点,焦点不在它身上时会把
+    /// 别家暂停着的播放器放起来,这时不发、交回 false。阻塞约 1 秒,**不要在主线程调用**。
     public static func resumeAnyListenPlayback() -> Bool {
         guard let binaryPath = MediaControlClient.binaryPath() else { return false }
+        func focusIsAnyListen() -> (playing: Bool, ours: Bool)? {
+            guard let got = ProcessRunner.run(binaryPath, ["get"], timeout: appleScriptTimeout), got.succeeded,
+                  let object = (try? JSONSerialization.jsonObject(with: got.stdout)) as? [String: Any] else { return nil }
+            return ((object["playing"] as? Bool) == true,
+                    (object["bundleIdentifier"] as? String) == PlaybackPlayer.anyListen.bundleIdentifier)
+        }
+        guard focusIsAnyListen()?.ours == true else { return false }
         guard let played = ProcessRunner.run(binaryPath, ["play"], timeout: appleScriptTimeout), played.succeeded else {
             return false
         }
         Thread.sleep(forTimeInterval: 0.8)
-        guard let got = ProcessRunner.run(binaryPath, ["get"], timeout: appleScriptTimeout), got.succeeded else { return false }
-        guard let object = (try? JSONSerialization.jsonObject(with: got.stdout)) as? [String: Any] else { return false }
-        return (object["playing"] as? Bool) == true
-            && (object["bundleIdentifier"] as? String) == PlaybackPlayer.anyListen.bundleIdentifier
+        guard let after = focusIsAnyListen() else { return false }
+        return after.playing && after.ours
     }
 
     /// 失焦时发给 Swinsian 的那一条。纯函数,selftest 覆盖。

@@ -697,6 +697,9 @@ func runPlaybackPositionTests() {
         expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.pearDesktop.bundleIdentifier) == .cleanExtrapolated
                     && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.pearDesktop.bundleIdentifier), true,
                     "gapless 领先: Pear Desktop 在 cleanExtrapolated 档但换歌不无缝,不估")
+        expectEqual(LocalPlaybackSource.positionSourceTier(forBundleID: PlaybackPlayer.anyListen.bundleIdentifier) == .cleanExtrapolated
+                    && !LocalPlaybackSource.carriesGaplessLead(tier: .cleanExtrapolated, bundleID: PlaybackPlayer.anyListen.bundleIdentifier), true,
+                    "gapless 领先: any-listen 在 cleanExtrapolated 档但换歌先撤会话,不估")
         expectEqual(LocalPlaybackSource.carriesGaplessLead(tier: .noisyFloored, bundleID: PlaybackPlayer.qqMusic.bundleIdentifier), false,
                     "gapless 领先: 整秒地板源不校正")
         // 锚点滞后:酷狗晚打时有时无,不学平均值;汽水照旧。

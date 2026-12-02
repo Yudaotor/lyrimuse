@@ -61,17 +61,22 @@ func TestAnyListenSplitLyric(t *testing.T) {
 	plain := "[ar:张杰]\n[00:29.635]握不紧那段过往\n[00:33.104]冥灭了结魄光芒"
 	trans := "[00:29.635]握不紧那段过往(译)"
 	word := "[ar:张杰]\n[00:29.635]<0,308>握<308,216>不<524,246>紧"
-	gotP, gotT, gotW := anyListenSplitLyric(anyListenLyricCell(t, plain, trans, word))
+	gotP, gotT, _, gotW := anyListenSplitLyric(anyListenLyricCell(t, plain, trans, word))
 	if gotP != plain || gotT != trans || gotW != word {
 		t.Fatalf("三轨拆错:\nplain=%q\ntrans=%q\nword=%q", gotP, gotT, gotW)
 	}
+	// 音译那一段(rlyric|)单独成轨。
+	roma := "[00:29.635]nigiru"
+	if _, _, gotR, _ := anyListenSplitLyric(anyListenLyricCell(t, plain, "", "") + "\nrlyric|\"" + roma + "\""); gotR != roma {
+		t.Fatalf("音译轨没拆出来: %q", gotR)
+	}
 	// 只有纯文本的行(本机 10 行是这种)照常读出 plain,另两轨空。
-	gotP, gotT, gotW = anyListenSplitLyric(anyListenLyricCell(t, plain, "", ""))
+	gotP, gotT, _, gotW = anyListenSplitLyric(anyListenLyricCell(t, plain, "", ""))
 	if gotP != plain || gotT != "" || gotW != "" {
 		t.Fatalf("只有纯文本时: plain=%q trans=%q word=%q", gotP, gotT, gotW)
 	}
 	// 段认不出(没有 JSON 引号、也没有前缀)就跳过,不整格报废。
-	gotP, _, _ = anyListenSplitLyric("garbage\n" + anyListenLyricCell(t, plain, "", ""))
+	gotP, _, _, _ = anyListenSplitLyric("garbage\n" + anyListenLyricCell(t, plain, "", ""))
 	if gotP != plain {
 		t.Fatalf("坏段不该带垮好的: %q", gotP)
 	}
@@ -176,5 +181,29 @@ func TestAnyListenLocalLyricsMissingDB(t *testing.T) {
 	defer setNativeLyricSourcesForPlayer("")
 	if _, ok := anyListenLocalLyricsFor(context.Background(), "Adele", "Easy On Me", 224); ok {
 		t.Fatal("没有库时该当没有")
+	}
+}
+
+// 同一首有几条:曲长对得上的那条优先,哪怕另一条带逐字(那条多半是别的版本,逐字时间轴对不上这一首)。
+func TestAnyListenLocalLyricsPrefersMatchingDuration(t *testing.T) {
+	ctx := context.Background()
+	plain := "[00:01.000]第一句\n[00:05.000]第二句"
+	word := "[00:01.000]<0,300>第<300,300>一<600,300>句"
+	withAnyListenData(t,
+		[4]string{"kg_1", "同名", "歌手", anyListenLyricCell(t, plain, "", "")},
+		[4]string{"wy_2", "同名", "歌手", anyListenLyricCell(t, plain, "", word)},
+	)
+	q := `UPDATE lyric SET interval = '05:30' WHERE id = 'wy_2';`
+	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), q).CombinedOutput(); err != nil {
+		t.Fatalf("改曲长: %v %s", err, out)
+	}
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
+	r, ok := anyListenLocalLyricsFor(ctx, "歌手", "同名", 224)
+	if !ok {
+		t.Fatal("该读到")
+	}
+	if r.srcDur != 224 || r.yrc != "" {
+		t.Errorf("该挑曲长 224 秒、没有逐字的那条,挑到的是曲长 %v、逐字 %q", r.srcDur, r.yrc)
 	}
 }

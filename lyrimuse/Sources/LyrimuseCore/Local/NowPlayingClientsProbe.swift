@@ -189,12 +189,13 @@ public enum NowPlayingClientsProbe {
         return r.stdout
     }
 
-    /// 不按自己的 bundle id 报会话的 App 报的那个通用名:Electron 打包的(Pear Desktop)报成 `Electron`,按 bundle id 单问
-    /// 问不到它。见 02 章决策 234。
+    /// 不按自己的 bundle id 报会话的 App 报的那个通用名:Electron 打包的(Pear Desktop、any-listen)报成 `Electron`,按 bundle id
+    /// 单问问不到它。见 02 章决策 234。
     public static let genericClientIDs: Set<String> = ["Electron"]
 
     /// 按 bundle id 问不到、要到全部会话里按进程认的 App(`snapshotWithAnchor`)。只列实测报通用名的,别家问不到时不多问一趟。
-    public static let genericClientApps: Set<String> = [PlaybackPlayer.pearDesktop.bundleIdentifier]
+    public static let genericClientApps: Set<String> = [PlaybackPlayer.pearDesktop.bundleIdentifier,
+                                                         PlaybackPlayer.anyListen.bundleIdentifier]
 
     /// 报通用名的会话换成发布它的进程(负责进程优先)所属 App 的 bundle id;认不出的原样交回。纯函数,selftest 覆盖。
     public static func resolvingGenericClients(_ sessions: [ClientSession],

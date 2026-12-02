@@ -394,7 +394,7 @@ var lyricSourceCandidateShapes = map[string]lyricSourceCandidateShape{
 	kkboxLocalLyricsSource:     {reads: "自报曲长 专辑 封面 本机身份"},
 	amazonLocalLyricsSource:    {reads: "自报曲长 专辑 封面 本机身份"},
 	lxMusicLocalLyricsSource:   {reads: "逐字 读音 自报曲长 专辑 本机身份", translation: "zh"},
-	anyListenLocalLyricsSource: {reads: "逐字 自报曲长 本机身份", translation: "zh"},
+	anyListenLocalLyricsSource: {reads: "逐字 读音 自报曲长 本机身份", translation: "zh"},
 	localFileLyricsSource:      {reads: "逐字 自报曲长 本机身份 纯文本", translation: "zh", baked: "adopt"},
 	importLyricsSource:         {reads: "逐字 读音 专辑 背景人声轨", translation: "declared"},
 	spotifyLocalLyricsSource:   {reads: "自报曲长 专辑 封面"},

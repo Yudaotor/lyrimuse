@@ -24,6 +24,7 @@ import (
 //     段前缀标这一轨是什么:
 //       段 0 无前缀  → 纯 LRC 原文
 //       `tlyric|`    → 译文(国内平台的译文固定中文)
+//       `rlyric|`    → 音译(有的平台给日文、韩文歌的罗马音)
 //       `awlyric|`   → 逐字版:行时间戳 + `<相对行首毫秒,时长>` 字标记
 //     本机 69 行:纯文本 69、译文 48、逐字 59。分段见 anyListenSplitLyric。
 //
@@ -63,6 +64,9 @@ func anyListenDBPath() string {
 func anyListenSQLString(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
 // anyListenSQL 只读跑一条查询,结果解进 out。空结果算成功(解不出东西由调用方判)。
+//
+// 库是 WAL 模式:先按 mode=ro 打开,读得到还没并回主库的改动;它退出时并完、删了 -wal / -shm 的话只读连接建不了它们、
+// 打不开,这时改用 mode=ro&immutable=1。别退回读写连接,immutable 一定跟 mode=ro 一起带(见 02 章决策 300)。
 func anyListenSQL(ctx context.Context, query string, out any) error {
 	db := anyListenDBPath()
 	if db == "" {
@@ -71,10 +75,17 @@ func anyListenSQL(ctx context.Context, query string, out any) error {
 	if _, err := os.Stat(db); err != nil {
 		return err
 	}
-	// net/url 组 URI:路径里的 #、?、%、空格要转义,不然 sqlite 按 URI 拆开,打开的是别的文件
-	// (同 lxMusicSQL)。mode=ro 保证不写。
-	uri := (&neturl.URL{Scheme: "file", Path: db, RawQuery: "mode=ro"}).String()
-	raw, err := exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	// net/url 组 URI:路径里的 #、?、%、空格要转义,不然 sqlite 按 URI 拆开,打开的是别的文件(同 lxMusicSQL)。
+	run := func(mode string) ([]byte, error) {
+		uri := (&neturl.URL{Scheme: "file", Path: db, RawQuery: mode}).String()
+		return exec.CommandContext(ctx, "/usr/bin/sqlite3", "-json", uri, query).Output()
+	}
+	raw, err := run("mode=ro")
+	if err != nil {
+		if _, walErr := os.Stat(db + "-wal"); walErr != nil {
+			raw, err = run("mode=ro&immutable=1")
+		}
+	}
 	if err != nil {
 		if sqliteSchemaMismatch(err) {
 			noteParserUnrecognized("any-listen-library", sqliteErrorDetail(err))
@@ -87,9 +98,9 @@ func anyListenSQL(ctx context.Context, query string, out any) error {
 	return json.Unmarshal(raw, out)
 }
 
-// anyListenSplitLyric 把 lyric 一格拆成三轨:纯 LRC、译文、逐字版。分段规则见文件头注。
-// 段认不出前缀或 JSON 解不开就跳过 —— 三轨里至少有一轨可用就够,不必整格报废。
-func anyListenSplitLyric(raw string) (plain, trans, word string) {
+// anyListenSplitLyric 把 lyric 一格拆成四轨:纯 LRC、译文、音译(`rlyric|`)、逐字版。分段规则见文件头注。
+// 段认不出前缀或 JSON 解不开就跳过 —— 几轨里至少有一轨可用就够,不必整格报废。
+func anyListenSplitLyric(raw string) (plain, trans, roma, word string) {
 	for _, seg := range strings.Split(raw, "\n") {
 		if strings.TrimSpace(seg) == "" {
 			continue
@@ -113,11 +124,13 @@ func anyListenSplitLyric(raw string) (plain, trans, word string) {
 			plain = text
 		case "tlyric":
 			trans = text
+		case "rlyric":
+			roma = text
 		case "awlyric":
 			word = text
 		}
 	}
-	return plain, trans, word
+	return plain, trans, roma, word
 }
 
 var (
@@ -260,29 +273,27 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	var rows []struct {
+	type lyricRow struct {
 		Name     string `json:"name"`
 		Singer   string `json:"singer"`
 		Interval string `json:"interval"`
 		Lyric    string `json:"lyric"`
 	}
-	query := `SELECT name, singer, interval, lyric FROM lyric WHERE singer = ` + anyListenSQLString(artist)
+	var rows []lyricRow
+	// 用户在它里面改过的那份(type 'edited')排在它取来的原版('raw')前面,同分时用改过的,同它自己显示的一样。
+	query := `SELECT name, singer, interval, lyric FROM lyric WHERE singer = ` + anyListenSQLString(artist) +
+		` ORDER BY type = 'edited' DESC`
 	if err := anyListenSQL(ctx, query, &rows); err != nil {
 		return lyricSourceResult{}, false
 	}
 	want := anyListenNormalizeTitle(title)
-	var best *struct {
-		Name     string `json:"name"`
-		Singer   string `json:"singer"`
-		Interval string `json:"interval"`
-		Lyric    string `json:"lyric"`
-	}
+	var best *lyricRow
 	bestScore := 0
 	for i := range rows {
 		if anyListenNormalizeTitle(rows[i].Name) != want {
 			continue
 		}
-		plain, _, word := anyListenSplitLyric(rows[i].Lyric)
+		plain, _, _, word := anyListenSplitLyric(rows[i].Lyric)
 		if strings.TrimSpace(plain) == "" {
 			continue
 		}
@@ -290,7 +301,7 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 		if dur := anyListenIntervalSeconds(rows[i].Interval); dur > 0 && durationSecs > 0 {
 			// 时长差在 durationMismatch 那道 12% 以内算对上;对不上的排后面,不直接丢 ——
 			// 库里存的常是另一个版本的曲长(单曲版 vs 专辑版),丢了就连只剩纯 LRC 的那条也找不着。
-			if durationMismatch(dur, durationSecs) {
+			if !durationMismatch(dur, durationSecs) {
 				score += 2
 			}
 		}
@@ -304,7 +315,7 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 	if best == nil {
 		return lyricSourceResult{}, false
 	}
-	plain, trans, word := anyListenSplitLyric(best.Lyric)
+	plain, trans, roma, word := anyListenSplitLyric(best.Lyric)
 	if strings.TrimSpace(plain) == "" {
 		return lyricSourceResult{}, false
 	}
@@ -313,6 +324,7 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 		lyr:                     plain,
 		yrc:                     anyListenWordsToYRC(word),
 		tr:                      trans,
+		roma:                    roma,
 		matchTitle:              best.Name,
 		matchArtist:             best.Singer,
 		srcDur:                  anyListenIntervalSeconds(best.Interval),

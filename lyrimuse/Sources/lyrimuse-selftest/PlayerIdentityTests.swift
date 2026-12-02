@@ -1588,7 +1588,7 @@ func runPlayerIdentityTests() {
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
-            .anyListen: (nil, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .resume]),
+            .anyListen: (nil, [.resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
         ]
@@ -1596,6 +1596,10 @@ func runPlayerIdentityTests() {
                     "决定表: 新增播放器要在这里补一行,逐项决定它走哪条路(+1 是 .auto)")
         expectEqual(LocalPlaybackSource.resumeReadingNeverLeads(bundleID: PlaybackPlayer.plexamp.bundleIdentifier), true,
                     "Plexamp: 恢复那一拍原样采信(暂停锚点偏小,按它封顶会把准的恢复锚点削掉)")
+        expectEqual(LocalPlaybackSource.resumeReadingNeverLeads(bundleID: PlaybackPlayer.anyListen.bundleIdentifier), true,
+                    "any-listen: 恢复那一拍原样采信(暂停中跳转不发锚点,按暂停位置封顶会慢掉跳过去的那一截)")
+        expectEqual(LocalPlaybackSource.pollsFastWhilePaused(bundleID: PlaybackPlayer.anyListen.bundleIdentifier, pausedFor: 5), true,
+                    "any-listen: 刚暂停按播放档轮询(恢复只有事件流一条即时信号,拔掉事件流时恢复晚 4~7 秒才认出)")
         /// 表里某一列开着的那几家,按名字排好。
         func players(_ column: On) -> [String] {
             table.filter { $0.value.on.contains(column) }.keys.map { "\($0)" }.sorted()

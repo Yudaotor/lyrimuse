@@ -1183,6 +1183,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// iPad 版 QQ 音乐开播后那一帧改写帧带着准的进度,常正好落在速率翻 1 那一拍,同样原样采信。见 02 章决策 204。
     /// iPad 版酷狗暂停帧报的就是停住的位置,按「播放」恢复时补成的在放锚点从恢复那一刻起算(`KugouIPadNowPlaying`),同样原样采信。
     /// 见 02 章决策 292。
+    /// any-listen 恢复那一拍的锚点不超前(对出声 −0.02~−0.08 秒);暂停中跳转不发锚点,恢复那份才带着跳到的位置,
+    /// 按暂停位置封顶会整段慢掉跳过去的那一截,同样原样采信。见 02 章决策 323。
     /// 别的播放器照旧削。纯函数,selftest 覆盖。
     public nonisolated static func resumeReadingNeverLeads(bundleID: String?, client: String? = nil) -> Bool {
         bundleID == PlaybackPlayer.kaset.bundleIdentifier || bundleID == PlaybackPlayer.vox.bundleIdentifier
@@ -1190,6 +1192,7 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.plexamp.bundleIdentifier || bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier
             || bundleID == PlaybackPlayer.audirvana.bundleIdentifier || bundleID == PlaybackPlayer.cog.bundleIdentifier
             || bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
+            || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
             || client == KugouIPadNowPlaying.bundleID
     }
@@ -1285,6 +1288,9 @@ public final class LocalPlaybackSource: ObservableObject {
     /// Pear Desktop 不开:同洛雪,换歌先撤会话、新歌先发一份速率 0 的占位再发开播锚点,锚点落后真声;
     /// 晚的那一截由锚点滞后学习补(暂停那一拍报的是真实位置)。见 02 章决策 224。
     ///
+    /// any-listen 不开:同 Pear,换歌先撤会话约 0.5 秒,新歌锚点比出声晚约 0.5 秒,按连续性估出来的是负数;
+    /// 晚的那一截同样交锚点滞后学习。见 02 章决策 323。
+    ///
     /// 歌手栏装字幕的听书播放器(`PlayerSubtitles`)不开:字幕的起点就是它发的锚点,按锚点走才跟字幕对得上。
     ///
     /// Plexamp 开:精确档,但自然连播、单曲循环回绕时新曲的「进度 0」锚点比声音早约 0.5 秒,之后不再重发。见 02 章决策 242。
@@ -1295,6 +1301,7 @@ public final class LocalPlaybackSource: ObservableObject {
         if bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.lxMusic.bundleIdentifier { return false }
         if bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier { return false }
+        if bundleID == PlaybackPlayer.anyListen.bundleIdentifier { return false }
         return tier == .cleanExtrapolated || bundleID == PlaybackPlayer.spotify.bundleIdentifier
     }
 
@@ -1780,9 +1787,10 @@ public final class LocalPlaybackSource: ObservableObject {
 
     /// 开播按学到的锚点滞后补的那一截要不要跟着开播锚点保持(`heldToAnchor`,锚点一换就作废)。不估自然切歌超前量的源,
     /// 偏置不保持的话下一拍就被清零,伺服再把补上的那截分几步拉回原始锚点;曲中重发锚点时量到的就成了整份滞后,
-    /// 被当残差往上加,学到的值只升不降。只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 235。
+    /// 被当残差往上加,学到的值只升不降;暂停、跳转时补上的那截也带进停住的位置,屏上整段超前。只列实测过的播放器。
+    /// 纯函数,selftest 覆盖。见 02 章决策 235(Pear Desktop)、02 章决策 323(any-listen)。
     public nonisolated static func holdsAnchorLagSeed(bundleID: String?) -> Bool {
-        bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier
+        bundleID == PlaybackPlayer.pearDesktop.bundleIdentifier || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
 
     /// 这个播放器学过之后往新样本靠的系数。纯函数,selftest 直接覆盖。
@@ -3778,10 +3786,10 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 暂停时也按播放档轮询的那一段有多长。
     public nonisolated static let fastPausedPollWindow: TimeInterval = 600
 
-    /// 恢复播放只有 media-control 事件流一条即时信号的播放器:VOX 的通知只在换歌时发,reAMP、Pine、汽水、KKBOX、foobar2000、酷我不发
-    /// 分布式通知(16 章第 21 节各自的 A4)。见 02 章决策 179。
+    /// 恢复播放只有 media-control 事件流一条即时信号的播放器:VOX 的通知只在换歌时发,reAMP、Pine、汽水、KKBOX、foobar2000、酷我、
+    /// any-listen 不发分布式通知(16 章第 21 节各自的 A4)。见 02 章决策 179、323。
     nonisolated static let singleResumeSignalBundleIDs: Set<String> = [
-        PlaybackPlayer.vox, .reamp, .pinePlayer, .soda, .kkbox, .foobar2000, .kuwo,
+        PlaybackPlayer.vox, .reamp, .pinePlayer, .soda, .kkbox, .foobar2000, .kuwo, .anyListen,
     ].reduce(into: []) { $0.insert($1.bundleIdentifier) }
 
     /// 刚暂停的这一段要不要按播放档(2 秒)轮询:只对 `singleResumeSignalBundleIDs`,事件流漏了也在 2 秒内认出恢复,

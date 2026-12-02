@@ -724,7 +724,7 @@
       "artistArrivesLate": false,
       "artistlessNotMusic": false,
       "subtitlesInArtist": false,
-      "dropsSessionBetweenTracks": false,
+      "dropsSessionBetweenTracks": true,
       "dropsSessionWhilePlaying": false,
       "ignoresSeekCommand": false,
       "durationFromProgressBar": false,
@@ -740,7 +740,7 @@
       },
       "fallbackSymbol": "music.note",
       "bundledIcon": "AnyListenIcon",
-      "note": "开源的跨平台私人音乐播放服务(Electron + Svelte,桌面版与网页版同源),走 media-control,没有 AppleScript 字典、没有沙盒。系统会话由渲染进程的 navigator.mediaSession 报,而且报的是自己真实的 bundle id(cn.toside.anylisten.desktop),不是 ad-hoc 签名留下的通用标识 Electron —— 这跟 lx-music 按客户端单问时报 Electron 是两回事,内置化之后 builtin(forBundleID:) 直接认得出。歌名、歌手、专辑、时长、封面(jpeg)齐全,elapsedTime 是微秒级浮点(实测 219.733192、1.960742),不是整秒下取整,所以归 cleanExtrapolated 而不是 noisyFloored。锚点只在开播、暂停、恢复、跳转、换歌时发,播放中不重发:实测 seek 到 90 之后连查 6 秒,elapsedTime 恒为 90 不动,位置全靠墙钟外推。跳转是响应的 —— media-control 的 seek 90 之后读数变 90、seek 30 之后变 30,所以 ignoresSeekCommand 为 false,进度条能拖、点歌词能跳(微信读书那条 true 的反例)。换歌不撤会话:next-track 之后按 0.35 秒密集轮询,bundle id 一路是 cn.toside.anylisten.desktop,没有空窗,新歌头一帧歌名与歌手同帧到达,不晚到。playing 与 playbackRate 始终一致(播放 1/true、暂停 0/false),不靠 rate 兜底。封面是异步补的:开播先发一份只有歌名歌手、artwork 为空的,等 checkPicUrl 校验过再发带 artwork 的那份,别把第一帧当「它没有封面」。processName 10 字节,在内核 p_comm 16 字节上限内,pgrep -x 命中。有一个坑要记住:它的设置里「标题栏歌词」(player.isShowMediaSessionLyric,默认关)一旦打开,会把 Now Playing 的 title 换成歌词行、artist 换成歌名,Lyrimuse 这边就认不出这首歌了 —— 用它放歌时别开那一项。"
+      "note": "开源的私人音乐播放器(Electron,桌面版与网页版同源),走 media-control,没有 AppleScript 字典、没有沙盒;URL scheme anylisten:// 只把地址转给界面,没有播放指令。系统当选的那份会话报它真实的 bundle id(cn.toside.anylisten.desktop),全部会话列表里那份报成 Electron,按 bundle id 单问回 null,登记进 NowPlayingClientsProbe.genericClientApps 按进程认回。歌名、歌手、专辑、时长齐全,elapsedTime 是音频元素的小数秒,归 cleanExtrapolated。锚点在开播、暂停、恢复、跳转时发;更新曲目信息时(封面补到、标题栏歌词换句)也带着当前位置重发,跳转后约 3 秒还会补一份位置不变、只换时间戳的,按陈旧重发丢掉。换歌(手动、自然连播、启动时自动续播)先撤会话约 0.5 秒,再一拍报齐新歌,开播锚点比出声晚约 0.45~0.52 秒;暂停那一份报的是真实停住的位置(差 0.05 秒内),晚的那一截由锚点滞后学习补、补上的跟着开播锚点保持。恢复、跳转的锚点准(差 0.03~0.08 秒)。暂停中跳转不发新锚点、也不自己开播,恢复那一拍才报新位置;暂停中按下一首换歌但不开播。media-control 的播放、暂停、跳转、上下首都接。放过的歌它把取到的歌词(原文、译文、逐字)存进 AnyListenDatas/anylisten.data.db 的 lyric 表,用它放歌时引擎只读那一份(anylistenlyrics.go)。processName 10 字节,pgrep -x 命中。它设置里的「标题栏歌词」(player.isShowMediaSessionLyric,默认关)打开后会把 Now Playing 的 title 换成歌词行、artist 换成歌名,这边认不出这首歌。"
     },
     {
       "id": "auto",

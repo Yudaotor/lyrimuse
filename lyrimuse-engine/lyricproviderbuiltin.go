@@ -266,9 +266,9 @@ func builtinLyricProviderList() []LyricProvider {
 	r.implement(anyListenLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
 		Name: anyListenLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 19, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
 		ParenBackground: true,
-		// 存下的是国内平台原版的译文轨,译文固定中文;没有音译轨。
+		// 存下的是国内平台原版的译文 / 音译轨,译文固定中文。
 		Assembly: &CandidateAssembly{
-			Reads:       fieldWordTiming | fieldSourceDuration | fieldLocalIdentity,
+			Reads:       fieldWordTiming | fieldRomanization | fieldSourceDuration | fieldLocalIdentity,
 			Translation: translationFixed, TranslationLang: "zh",
 		},
 	}, privLocalClientIdentity)})

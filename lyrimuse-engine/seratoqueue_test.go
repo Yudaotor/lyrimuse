@@ -422,10 +422,11 @@ func TestSeratoQueryIsReadOnly(t *testing.T) {
 // 读别家 App 的库,immutable 的退路一律跟 mode=ro 一起带:单带 immutable=1 时 sqlite3 仍以读写方式打开,会给对方的库文件打上 com.apple.provenance。
 func TestReadOnlyFallbackCarriesModeRO(t *testing.T) {
 	for file, snippets := range map[string][]string{
-		"seratoqueue.go": {`run("mode=ro&immutable=1")`},
-		"cogqueue.go":    {`run("mode=ro&immutable=1")`},
-		"qqrrcache.go":   {`qqRRCacheQuery(path, "mode=ro&immutable=1", sql)`},
-		"neteaseipad.go": {`neteaseIPadQuery(path, "mode=ro&immutable=1")`},
+		"seratoqueue.go":     {`run("mode=ro&immutable=1")`},
+		"cogqueue.go":        {`run("mode=ro&immutable=1")`},
+		"qqrrcache.go":       {`qqRRCacheQuery(path, "mode=ro&immutable=1", sql)`},
+		"neteaseipad.go":     {`neteaseIPadQuery(path, "mode=ro&immutable=1")`},
+		"anylistenlyrics.go": {`run("mode=ro&immutable=1")`},
 	} {
 		src, err := os.ReadFile(file)
 		if err != nil {

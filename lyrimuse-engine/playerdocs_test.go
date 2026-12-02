@@ -205,12 +205,113 @@ func TestDocsListEveryPlayer(t *testing.T) {
 		}
 	}
 
-	// llms.txt 的简介行、对比页「支持的播放器」那一行。这两处把「酷狗音乐」写成「酷狗」,名字尾巴上的
-	// 「音乐 / Music」可以省。
+	// 列名字的几处(功能清单说明、常见问题、llms.txt、对比页)把「酷狗音乐」写成「酷狗」,名字尾巴上的「音乐 / Music」可以省。
 	mentions := func(text, name string) bool {
 		short := strings.TrimSpace(strings.TrimSuffix(strings.TrimSuffix(name, " Music"), "音乐"))
 		return strings.Contains(text, name) || strings.Contains(text, short)
 	}
+
+	// 功能清单「播放器」那一条:16 种语言的标题各写对数量,说明各列全每个播放器(中文两种用各自的名字,别的语言用英文名)。
+	// 上面按正则扫数量只认得出中英文写法,别的语言标题写旧数、说明少列一个都不报。
+	itWords := []string{"zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci",
+		"undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove", "venti",
+		"ventuno", "ventidue", "ventitré", "ventiquattro", "venticinque", "ventisei", "ventisette", "ventotto", "ventinove", "trenta"}
+	ptWords := []string{"zero", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez",
+		"onze", "doze", "treze", "catorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove", "vinte",
+		"vinte e um", "vinte e dois", "vinte e três", "vinte e quatro", "vinte e cinco", "vinte e seis", "vinte e sete",
+		"vinte e oito", "vinte e nove", "trinta"}
+	if n >= len(itWords) || n >= len(ptWords) {
+		t.Fatalf("播放器数量是 %d,意大利语 / 葡语数字表不够——请补上再跑这个测试", n)
+	}
+	var features struct {
+		Sections []struct {
+			Features []struct {
+				ID    string            `json:"id"`
+				Title map[string]string `json:"title"`
+				Desc  map[string]string `json:"desc"`
+			} `json:"features"`
+		} `json:"sections"`
+	}
+	readJSON(t, "../shared/feature-list.json", &features)
+	checkedPlayers := false
+	for _, section := range features.Sections {
+		for _, f := range section.Features {
+			if f.ID != "players" || len(f.Desc) == 0 {
+				continue
+			}
+			checkedPlayers = true
+			for lang, title := range f.Title {
+				want := []string{strconv.Itoa(n)}
+				switch lang {
+				case "en":
+					want = append(want, enWords[n])
+				case "zh-Hans", "zh-Hant":
+					want = append(want, zhDigits[n])
+				case "es":
+					want = append(want, esWords[n])
+				case "it":
+					want = append(want, itWords[n])
+				case "pt-BR":
+					want = append(want, ptWords[n])
+				}
+				hit := false
+				for _, w := range want {
+					hit = hit || strings.Contains(strings.ToLower(title), w)
+				}
+				if !hit {
+					t.Errorf("shared/feature-list.json「播放器」那一条的 %s 标题 %q 没写 %d 个播放器(认 %v)", lang, title, n, want)
+				}
+			}
+			for lang, desc := range f.Desc {
+				names := en
+				switch lang {
+				case "zh-Hans":
+					names = zhHans
+				case "zh-Hant":
+					names = zhHant
+				}
+				for _, name := range names {
+					if !mentions(desc, name) {
+						t.Errorf("shared/feature-list.json「播放器」那一条的 %s 说明没列 %s", lang, name)
+					}
+				}
+			}
+		}
+	}
+	if !checkedPlayers {
+		t.Error("shared/feature-list.json 里没找到 id 为 players、带说明的那一条——结构改了就跟着改这里")
+	}
+
+	// 三份 README 常见问题「只支持 Apple Music 吗」那一问:问句加答句要把每个播放器都点到名。
+	faqs := []struct {
+		path, answer string
+		names        []string
+	}{
+		{"../README.md", "All of those, plus ", en},
+		{"../README.zh-CN.md", "都能用，另外还有", zhHans},
+		{"../README.zh-Hant.md", "都能用，另外還有", zhHant},
+	}
+	for _, f := range faqs {
+		faqLines := strings.Split(readText(t, f.path), "\n")
+		found := false
+		for i, line := range faqLines {
+			if i == 0 || !strings.HasPrefix(line, f.answer) {
+				continue
+			}
+			found = true
+			text := faqLines[i-1] + "\n" + line
+			for _, name := range f.names {
+				if !mentions(text, name) {
+					t.Errorf("%s 常见问题里列支持哪些播放器的那一问没有 %s", f.path, name)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("%s 里没找到以 %q 开头的常见问题答句——措辞改了就跟着改这里", f.path, f.answer)
+		}
+	}
+
+	// llms.txt 的简介行、对比页「支持的播放器」那一行。
 	lines := []struct {
 		path, prefix string
 		names        []string
