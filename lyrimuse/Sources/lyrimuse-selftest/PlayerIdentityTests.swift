@@ -955,6 +955,15 @@ func runPlayerIdentityTests() {
         expectEqual(hold(new: kk, newKey: "y|Song A", at: 4), false, "切歌间隙: 同一个播放器报同一首暂停 → 真暂停,不保持")
         expectEqual(hold(new: kk, newKey: "z|Old", at: 4), true, "切歌间隙: 同一个播放器报别的歌暂停 → 撤会话那一瞬的撕裂快照,保持")
         expectEqual(hold(new: apple, at: H.startWindow + 0.5), false, "切歌间隙: 离最后一次看到它太久才撤 → 不算切歌空档")
+        // any-listen 换歌一拍报齐:同一个播放器报别的歌没在放是暂停中换了歌,照常采纳;撤会话那一段(谁都没报 / 落到别家)照旧按住。
+        let al = PlaybackPlayer.anyListen.bundleIdentifier
+        expectEqual(hold(last: al, new: al, newKey: "z|Next", at: 4), false, "切歌间隙: any-listen 暂停中换歌报下一首没在放 → 照常采纳")
+        expectEqual(hold(last: al, since: t0.addingTimeInterval(3), new: al, newKey: "z|Next", at: 4), false,
+                    "切歌间隙: any-listen 撤会话保持中报下一首没在放 → 放手")
+        expectEqual(hold(last: al, new: nil, newKey: nil, at: 4), true, "切歌间隙: any-listen 撤会话、谁都没报 → 照旧保持")
+        expectEqual(hold(last: al, new: apple, at: 4), true, "切歌间隙: any-listen 撤会话、落到暂停的 Apple Music → 照旧保持")
+        expectEqual(hold(last: al, new: al, newKey: nil, at: 4), true, "切歌间隙: any-listen 报了没有歌名的一拍 → 照旧保持")
+        expectEqual(H.pausedTrackChangeIsRealBundleIDs, [al], "切歌间隙: 暂停中换歌照常采纳只对 any-listen")
         expectEqual(hold(since: t0.addingTimeInterval(5), new: apple, at: 5 + 19), true, "切歌间隙: 已在保持,按保持起点算(19 秒的空档)")
         expectEqual(hold(since: t0.addingTimeInterval(5), new: apple, at: 5 + H.window + 0.5), false, "切歌间隙: 超过窗口就当它真的不放了")
         expectEqual(hold(new: apple, running: { false }, at: 4), false, "切歌间隙: 播放器已经退出 → 不等")

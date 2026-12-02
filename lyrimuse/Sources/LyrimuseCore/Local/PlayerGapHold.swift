@@ -5,7 +5,8 @@ import Foundation
 /// 照直采纳的话,界面和网页会先跳到那个暂停的播放器(或者清空),几秒后再跳回来。
 ///
 /// 判据:上一份被采纳的快照(在放或暂停都算:暂停着点开一张新专辑,加载那几秒同样会撤)来自会这样撤会话的播放器;这一拍却是别的播放器**没在放**、什么都没有,或者同一个
-/// 播放器报「没在放」却换了一首(撤会话那一瞬读到的撕裂快照)→ 还当是上一首。接手的播放器**在放**就照常切:那是用户
+/// 播放器报「没在放」却换了一首(撤会话那一瞬读到的撕裂快照;新歌一拍报齐的 `pausedTrackChangeIsRealBundleIDs` 除外)→ 还当是
+/// 上一首。接手的播放器**在放**就照常切:那是用户
 /// 真的换了播放器。同一个播放器报同一首暂停也照常:那是真暂停。那个播放器已经退出了也不等。
 ///
 /// 只对标了 `dropsSessionBetweenTracks` 的播放器和网页播放器的宿主(`isWebPlayerHost`)生效:位置链路上的判据按播放器收窄
@@ -26,6 +27,10 @@ public enum PlayerGapHold {
         return BrowserAutomationPermission.family(forBundleID: host) != nil
     }
 
+    /// 换歌撤会话、但新歌一拍报齐(没有撕裂快照)的播放器:同一个播放器报别的歌没在放,就是暂停着换了歌(暂停中按上 / 下一首、
+    /// 加载失败跳过、网络流还在缓冲),照常采纳,不当撕裂快照按住上一首。只有 any-listen(见 02 章决策 325)。
+    public static let pausedTrackChangeIsRealBundleIDs: Set<String> = [PlaybackPlayer.anyListen.bundleIdentifier]
+
     /// 这个播放器换歌时会不会先撤会话:内置播放器看 `dropsSessionBetweenTracks`,另加网页播放器的宿主。
     public static func dropsSessionBetweenTracks(_ bundleID: String?) -> Bool {
         PlaybackPlayer.builtin(forBundleID: bundleID)?.dropsSessionBetweenTracks == true || isWebPlayerHost(bundleID)
@@ -37,7 +42,10 @@ public enum PlayerGapHold {
                                   newBundleID: String?, newTrackKey: String?, newPlaying: Bool,
                                   lastPlayerRunning: () -> Bool, now: Date) -> Bool {
         guard let lastBundleID, let lastSeenAt, !newPlaying, dropsSessionBetweenTracks(lastBundleID) else { return false }
-        if newBundleID == lastBundleID && newTrackKey == lastTrackKey { return false }
+        if newBundleID == lastBundleID {
+            if newTrackKey == lastTrackKey { return false }
+            if newTrackKey != nil, pausedTrackChangeIsRealBundleIDs.contains(lastBundleID) { return false }
+        }
         let inWindow: Bool
         if let holdingSince {
             let held = now.timeIntervalSince(holdingSince)
