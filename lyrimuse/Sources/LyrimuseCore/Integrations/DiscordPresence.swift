@@ -87,7 +87,7 @@ public enum DiscordPresence {
     /// 发什么内容都改不了,所以按播放器分开建,名字和图标用那个播放器的。
     public enum Application: String, CaseIterable, Sendable {
         case lyrimuse, appleMusic, youtubeMusic, spotify, qqMusic, netease, kugou, soda, kkbox, amazonMusic, reamp, lxMusic, vox,
-            pinePlayer, foobar2000, pearDesktop, swinsian, plexamp, mygoMusic, audirvana, kuwo, cog, seratoDJ, iina
+            pinePlayer, foobar2000, pearDesktop, swinsian, plexamp, mygoMusic, audirvana, kuwo, cog, seratoDJ, iina, anyListen
 
         /// 在开发者后台注册的名字:activity 没覆盖应用名时 Discord 显示它。
         public var registeredName: String {
@@ -116,6 +116,7 @@ public enum DiscordPresence {
             case .cog: return "Cog"
             case .seratoDJ: return "Serato DJ"
             case .iina: return "IINA"
+            case .anyListen: return "any-listen"
             }
         }
     }
@@ -146,6 +147,7 @@ public enum DiscordPresence {
         .cog: "1572445910128918528",
         .seratoDJ: "1576294226818375840",
         .iina: "1576850152323424318",
+        .anyListen: "1577627372096847922",
     ]
 
     /// 这个播放器归哪个应用。网页平台优先(浏览器的 bundle id 不对应任何平台);Kaset 归 YouTube Music。
@@ -179,6 +181,7 @@ public enum DiscordPresence {
         case .cog?: return .cog
         case .seratoDJ?: return .seratoDJ
         case .iina?: return .iina
+        case .anyListen?: return .anyListen
         default: return .lyrimuse
         }
     }
@@ -276,6 +279,7 @@ public enum DiscordPresence {
         .cog: "e563054b5a82d56118fd3ecaf0eff95d",
         .seratoDJ: "da111d8c41096d1f732eba252f3a7c4b",
         .iina: "3d7c52c29891eb752548d69dbbc1ea53",
+        .anyListen: "5430e8fd7d0850586a321e0917a06078",
     ]
 
     /// 这个应用的 APP 图标在 Discord 图床上的地址。
