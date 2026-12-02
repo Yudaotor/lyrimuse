@@ -1594,9 +1594,9 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 if line == nil {
                     nextLinePreviewRow.reportsContentRow(.nextLine, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.nextLine))
-                    romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
+                    upcomingLineAnnotation(romanizationRow).reportsContentRow(.romanization, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.romanization))
-                    translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
+                    upcomingLineAnnotation(translationRow).reportsContentRow(.translation, in: contentRowRectsSpace)
                         .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
                 } else {
                     romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
@@ -1670,9 +1670,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                             VStack(alignment: duetAlignment, spacing: 0) {
                                 nextLinePreviewRow.reportsContentRow(.nextLine, in: contentRowRectsSpace)
                                 if line == nil {
-                                    romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
+                                    upcomingLineAnnotation(romanizationRow)
+                                        .reportsContentRow(.romanization, in: contentRowRectsSpace)
                                         .padding(.top, CGFloat(rowSpacing.romanization))
-                                    translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
+                                    upcomingLineAnnotation(translationRow).reportsContentRow(.translation, in: contentRowRectsSpace)
                                         .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
                                 }
                             }
@@ -1776,6 +1777,16 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     .overlayScroll(playback.lineOverflow == .scroll, id: tr, alignment: marqueeRestingAlignment,
                                    height: playback.scrollRowHeight(playback.overlayNSFonts.translation)))
         }
+    }
+
+    /// 前奏 / 间奏「•••」下方那句的整行读音、译文:按那一句自己的声部对齐、带它自己的对唱留白(同 `nextLinePreviewRow`),
+    /// 跟它开唱后落在同一处;「下一句」关着、那一句没画出来时也一样。别按当前句(「•••」)的声部摆:对唱歌里会落到
+    /// 正中或卡片边上,开唱那一刻横跳(见 04 章决策 121)。
+    private func upcomingLineAnnotation<Row: View>(_ row: Row) -> some View {
+        row.frame(maxWidth: .infinity, alignment: frameAlignment(for: nextLineDuetSide))
+            .multilineTextAlignment(textAlignment(for: nextLineDuetSide))
+            .padding(.leading, nextLineInsetsDelta.leading)
+            .padding(.trailing, nextLineInsetsDelta.trailing)
     }
 
     /// 下一句预览那一行,同上——抽出来只为了换序,内容/样式一个字没变。

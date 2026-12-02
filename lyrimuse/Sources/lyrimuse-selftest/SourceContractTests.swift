@@ -2675,6 +2675,20 @@ func runSourceContractSurfaceTests() {
                         && sourceHas(sourceBody("private var animatesLineChange: Bool", in: view), "&& !reduceMotion")
                         && sourceHas(view, "@Environment(\\.accessibilityReduceMotion) private var reduceMotion"), true,
                         "悬浮换句动画: 减弱动态效果开着时设置那一格说明不会播放,开关不置灰,跟视图的判断读同一个环境值")
+            // 前奏 / 间奏「•••」下方那句的整行读音、译文按那一句的声部和对唱留白摆(04 章决策 121):换句动画关着、开着两条路
+            // 都套 `upcomingLineAnnotation`。按当前句摆时对唱歌里落到正中或卡片边上,界面照常能用,别的测试不会红。
+            let annotation = sourceBody("private func upcomingLineAnnotation<", in: view)
+            let plainRows = sourceBody("private var lyricsRows: some View", in: view)
+            let stageRows = sourceBody("private var lineChangeRows: some View", in: view)
+            expectEqual([sourceHas(annotation, "row.frame(maxWidth: .infinity, alignment: frameAlignment(for: nextLineDuetSide))"),
+                         sourceHas(annotation, ".multilineTextAlignment(textAlignment(for: nextLineDuetSide))"),
+                         sourceHas(annotation, ".padding(.leading, nextLineInsetsDelta.leading)"),
+                         sourceHas(annotation, ".padding(.trailing, nextLineInsetsDelta.trailing)")]
+                        + [plainRows, stageRows].flatMap { rows in
+                            ["romanizationRow", "translationRow"].map { sourceCount(rows, "upcomingLineAnnotation(" + $0 + ")") == 1 }
+                        },
+                        Array(repeating: true, count: 8),
+                        "悬浮歌词前奏: 「•••」下方那句的读音、译文按那一句的声部和对唱留白摆,换句动画关着、开着都是")
             if let stage = read("UI/OverlayLineChangeStage.swift") {
                 // 新主句跟上一拍下一句同号才从它那一格、按它的字号起步,否则原地淡入。
                 expectEqual(stage.contains("if lastNextRow.id == m.id, let oldNext = next, oldNext.id == m.id {")
