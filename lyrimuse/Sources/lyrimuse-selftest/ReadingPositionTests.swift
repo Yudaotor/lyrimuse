@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import LyrimuseCore
 
 /// 「注音位置」:逐词读音标在字的上方还是下方(`PerWordReadingPosition`)。设置的默认值与存值、列里字和读音的竖直落点,
@@ -112,14 +113,42 @@ func runReadingPositionTests() {
                  sourceHas(sourceBody("private var translationFollowsLineReadings: Bool", in: overlay),
                            "line != nil && usesPerWordRomanization && romanizationRowText == nil && !alternateReservesRomanization"),
                  sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
-                           "nextLineText != nil && upcomingWordGroups != nil && romanizationRowText == nil && !alternateReservesRomanization")],
-                [true, true, true, true], "注音位置: 译文间距只在紧跟逐词读音时按读音位置夹,中间隔着读音行时原样")
+                           "playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil"),
+                 sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
+                           "&& romanizationRowText == nil && !alternateReservesRomanization")],
+                [true, true, true, true, true],
+                "注音位置: 译文间距只在紧跟逐词读音时按读音位置夹,中间隔着读音行、「下一句」关着没画那一块时原样")
     expectEqual(sourceHas(sourceBody("private func rowSpec(", in: read("lyrimuse/UI/WrappedKaraokeRows.swift")),
                           "readingPosition: spec.readingPosition,"), true, "注音位置: 换行模式每一行原样带上")
     let page = read("lyrimuse/WebLyrics/WebLyricsPages.swift")
     expectEqual([sourceHas(page, "#card.rubyup .col { flex-direction: column-reverse; }"),
                  sourceHas(page, "card.classList.toggle('rubyup', !!style.rubyUp);")], [true, true],
                 "注音位置: OBS 页上方时把逐词列倒过来")
+    // OBS 页译文行顶的间距:逐词读音标在字下方时负值夹到 0,标在上方时跟没有读音的行一样原样(同原生的
+    // `OverlayRowSpacing.spacing`)。把拼行的几个函数切出来在 JavaScriptCore 里拼一句看 margin-top。
+    do {
+        func slice(_ from: String, _ to: String) -> String? {
+            guard let a = page.range(of: from), let b = page.range(of: to, range: a.upperBound..<page.endIndex) else { return nil }
+            return String(page[a.lowerBound..<b.lowerBound]).replacingOccurrences(of: "\\\\", with: "\\")
+        }
+        let helper = slice("          const esc = (s) =>", "          function now() {")
+        let rows = slice("          function color(pct) {", "          function nextRow(")
+        func translationTop(rubyUp: Bool, perWord: Bool) -> String {
+            let ctx = JSContext()
+            ctx?.evaluateScript("var style = { karaoke: true, roma: true, tr: true, rubyUp: \(rubyUp), rainbow: null, "
+                                + "weights: [700, 500, 400, 300], scale: [.6, .65, .7], spacing: [4, -8, 6] }; function unit() { return 1; }")
+            for part in [helper, rows] { if let part { ctx?.evaluateScript(part) } }
+            let groups = perWord ? ", g: [[1, 'kimi']]" : ""
+            let html = ctx?.evaluateScript("secondaryRows({ text: '君', w: [[0, 100, '君']]\(groups), tr: 'you' }, null, '')")?
+                .toString() ?? ""
+            guard ctx?.exception == nil, let r = html.range(of: "margin-top:") else { return "nil" }
+            return String(html[r.upperBound...].prefix { $0 != "p" && $0 != "\"" })
+        }
+        expectEqual([translationTop(rubyUp: false, perWord: true), translationTop(rubyUp: true, perWord: true),
+                     translationTop(rubyUp: false, perWord: false), translationTop(rubyUp: true, perWord: false)],
+                    ["0", "-8", "-8", "-8"],
+                    "注音位置: OBS 页逐词读音在字下方时紧跟的译文负间距夹到 0,在上方时跟没有读音的行一样原样")
+    }
     let debug = read("lyrimuse/Settings/DebugDeepLinks.swift")
     expectEqual([sourceHas(debug, "AppSettings.shared.perWordReadingPosition = position"),
                  sourceHas(debug, "if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }")],

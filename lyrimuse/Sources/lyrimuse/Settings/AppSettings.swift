@@ -934,7 +934,7 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(japaneseReadingStyle.rawValue, forKey: Keys.japaneseReadingStyle) }
     }
     /// 逐词读音标在字的上方还是下方(所有按组标读音的展示面共用;整行显示的读音不受影响)。
-    /// 歌词管理预览、分享卡片按同一个键直读(`LyricsRubyLine`),改键名两处一起改。
+    /// 歌词管理预览和设置读音卡的示例按同一个键直读(`LyricsRubyLine` 的 `@AppStorage`),改键名两处一起改。
     @Published var perWordReadingPosition: PerWordReadingPosition {
         didSet { defaults.set(perWordReadingPosition.rawValue, forKey: Keys.perWordReadingPosition) }
     }

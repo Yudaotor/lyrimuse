@@ -832,7 +832,7 @@ enum WebLyricsPages {
 
     /// OBS 浏览器源:透明背景,照悬浮歌词的版式画一张卡,贴在底部正中。歌词按悬浮歌词断好的段(长句拆分 / 短句合并之后);
     /// 主行逐字填色,下面依次是读音、译文、下一句(字号、字重、颜色深浅、行距、对齐、对唱两侧留白、换行或滚动都照
-    /// `LyricsOverlayView`,日文逐词读音按「字在上、读音在下」一列一列排,读音按整组填色);前奏和够格的间奏里画「•••」
+    /// `LyricsOverlayView`,逐词读音一组一列、按「注音位置」标在字的上方或下方,读音按整组填色);前奏和够格的间奏里画「•••」
     /// (`GapDotsCurve` 同一条曲线)和接下来那句。换句动画照 `OverlayLineRise`:新的一句从下一句的位置、字号、亮度起步走到
     /// 当前行,旧的一句原地淡完,新的下一句后半程淡入。描边照 `LyricsTextStrokeMetrics`:模糊剪影再把透明度拉成实心,σ 取 `style.strokeWidth`(悬浮歌词那一档)。
     /// 停播、广告 / 口白、断线时淡出,暂停时按悬浮歌词的「暂停时隐藏」。带 `preview=1` 时铺棋盘格底(设置里的「预览」)。
@@ -1128,7 +1128,8 @@ enum WebLyricsPages {
                                             rtl: rtlText(line.roma) });
             }
             // 紧跟读音(整行或逐词)的译文不往上挤:网页的行框比原生卡片里的窄,负的行距会让读音的下伸部(g、p)压到译文上。
-            const afterReading = (style.roma && line.roma) || perWord(line);
+            // 逐词读音标在字上方(rubyUp)时那一块的底边是字,译文跟没有读音的行一样(同 `OverlayRowSpacing.spacing`)。
+            const afterReading = (style.roma && line.roma) || (perWord(line) && !style.rubyUp);
             const trTop = afterReading ? Math.max(0, style.spacing[1]) : style.spacing[1];
             if (style.tr && line.tr) html += row(esc(line.tr), { em: rowEm(1), weight: style.weights[2], color: color(75), pct: 75, top: trTop, side, cls,
                                                                  rtl: rtlText(line.tr) });

@@ -76,7 +76,7 @@ public enum OverlayRowPlan {
     public struct Plan: Equatable, Sendable {
         /// 当前行的主歌词怎么动;nil = 没有当前行。
         public var main: Motion?
-        /// 当前行的读音逐词标在每个词底下(整行罗马音那一行随之不出现)。
+        /// 当前行的读音逐词标在每个词旁边(上方或下方按 `PerWordReadingPosition`;整行罗马音那一行随之不出现)。
         public var perWordRomanization: Bool
         /// 整行罗马音那一行。没有当前行时是接下来那句的。
         public var romanization: Row?
@@ -84,7 +84,7 @@ public enum OverlayRowPlan {
         public var translation: Row?
         /// 下一句预览。
         public var next: Row?
-        /// 接下来那句的读音逐词标在它底下(有没有当前行都一样,开唱那一刻各列不挪位)。
+        /// 接下来那句的读音逐词标在它的字旁边(有没有当前行都一样,开唱那一刻各列不挪位)。
         public var nextPerWordRomanization: Bool
     }
 

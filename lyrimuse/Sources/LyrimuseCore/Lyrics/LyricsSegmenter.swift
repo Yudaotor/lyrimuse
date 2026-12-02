@@ -16,7 +16,7 @@ public struct LineLayoutBudget {
         }
     }
 
-    /// 逐词读音(读音标在每个词底下):一组的宽见 `columnWidth`。
+    /// 逐词读音(读音标在每个词旁边,上方或下方):一组的宽见 `columnWidth`。
     public struct WordRomanization {
         public let measure: (String) -> CGFloat
         public let sidePadding: CGFloat

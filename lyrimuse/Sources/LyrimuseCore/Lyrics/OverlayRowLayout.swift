@@ -4,7 +4,7 @@ import Foundation
 /// 悬浮歌词图层行(`OverlayScrollingLyricRow`)的横向排版:每个字的起止位置、逐词读音的落点、
 /// 整张长图多宽。文字宽度由调用方传进来(Core 里没有字体)。
 ///
-/// 开了逐词罗马音时一组一列:上面是这一组的字,下面是它的读音,两行都左对齐;列宽见 `columnWidth`。读音左右各留 `romaSidePadding(strokeInset:)`,没有读音的组按一个空格占位 —— 滚动
+/// 开了逐词罗马音时一组一列:这一组的字和它的读音(读音在上在下按 `PerWordReadingPosition`,列高两档一样),两行都左对齐;列宽见 `columnWidth`。读音左右各留 `romaSidePadding(strokeInset:)`,没有读音的组按一个空格占位 —— 滚动
 /// 模式、换行模式(`WrappedKaraokeRows` 每行一条图层行,同样走这里)和前奏首句的逐词列(SwiftUI)
 /// 都读这一个函数,列宽一致,开唱或切换模式那一刻读音不挪位,相邻两组读音也不会首尾相接。
 public enum OverlayRowLayout {

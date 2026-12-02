@@ -1570,7 +1570,7 @@ private struct LyricsManagerPreviewRow: View {
         }
     }
 
-    /// 「原文 + 读音」且这一句分得出读音组时,读音标在对应的字下面(`LyricsRubyLine`);否则正文一行、读音 / 译文排在下面。
+    /// 「原文 + 读音」且这一句分得出读音组时,读音标在对应的字旁边(`LyricsRubyLine`,上方或下方按「注音位置」);否则正文一行、读音 / 译文排在下面。
     /// 对字排的那一种当前句整句强调色,不逐字染色:逐字层是按整句一段文字画的,拆成一组一组之后对不上。
     @ViewBuilder
     private var mainColumn: some View {

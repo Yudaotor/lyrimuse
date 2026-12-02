@@ -2144,7 +2144,7 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 「读音」卡:示例 → 标注读音的语言(常用四种 + 其他文字)→ 日语读音 → 注音位置。示例按此刻的设置现算(繁简也算进去),
+    /// 「读音」卡:示例 → 标注读音的语言(常用四种)→ 日语读音 → 注音位置 → 其他文字(展开后是其余语言)。示例按此刻的设置现算(繁简也算进去),
     /// 改一项立刻看到结果。
     private var readingCard: some View {
         SettingsCard(cornerRadius: 18) {

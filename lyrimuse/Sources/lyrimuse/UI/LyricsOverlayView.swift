@@ -40,7 +40,7 @@ private final class OverlayPlayback: ObservableObject {
     @Published private(set) var nextLineRomanization: String?
     @Published private(set) var nextLineTranslation: String?
     /// 下一行的逐词分组,只在 `currentLine` 为 nil(前奏/间奏「•••」下方)时用来把罗马音逐词标在
-    /// 那句底下。跟 `currentLine` 同一道「卡拉OK效果」闸:关着时当前行压成整行、不带分组,这里一起清。
+    /// 那句的字旁边(上方或下方按「注音位置」)。跟 `currentLine` 同一道「卡拉OK效果」闸:关着时当前行压成整行、不带分组,这里一起清。
     @Published private(set) var nextLineWordGroups: [SyncedLyricWordGroup]?
     /// 下一行的逐字,换句动画开着时在后台预先出主句那一份图用(`nextMainPrewarm`)。同一道「卡拉OK效果」闸。
     @Published private(set) var nextLineWords: [SyncedLyricWord]?
@@ -1373,7 +1373,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// 抽成计算属性而不是写在 body 的 `if let` 里:`overlayCardLayoutKey` 要拿同一份判据
     /// 当内容身份,两处各写一遍迟早会漂 —— 漂了的表现是换了行还用上一行的留白试探结果。
     ///
-    /// 有逐词标注(`usesPerWordRomanization`)时读音已经标在每个词正下方,这一整行不再重复。
+    /// 有逐词标注(`usesPerWordRomanization`)时读音已经标在每个词旁边(上方或下方按「注音位置」),这一整行不再重复。
     /// `line` 为 nil(前奏/间奏「•••」下方没有当前行陪衬)时退到 `nextLineRomanization`——
     /// 那句其实就是接下来的第一句本身,该按正常行的规格展示。
     /// 上下交替时只是当前句自己的:「•••」那一格不带,下一句的在它自己那一格(`alternateNextRomanization`)。
@@ -1577,8 +1577,8 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 // ② 中文拼音**作为注音**惯例确实在上方,但这里是音译,不是注音;③ K-pop 中日韩英
                 // 混唱很常见,位置随语言变会让同一屏内上下不一致。
                 //
-                // 有逐词标注(perWordRomanization)时,读音已经标在每个词的正下方了,这一整行
-                // 就不再重复一遍。
+                // 有逐词标注(perWordRomanization)时,读音已经标在每个词旁边了(上方或下方按「注音位置」,
+                // 那是按组标的注音,不是这一行音译),这一整行就不再重复一遍。
                 // line 为 nil 时(前奏/间奏「•••」下方没有当前行陪衬)退到 nextLineRomanization——
                 // 那句其实是接下来的第一句本身,该按正常行的规格展示。
                 //
@@ -1839,7 +1839,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             strokeInset: playback.textStrokeInset)
     }
 
-    /// 下一句能不能把罗马音逐词标在底下(前奏 / 间奏「•••」下方那句和唱着时的下一句预览都一样)—— 判据同
+    /// 下一句能不能把罗马音逐词标在字旁边(前奏 / 间奏「•••」下方那句和唱着时的下一句预览都一样)—— 判据同
     /// `usesPerWordRomanization`,数据取自下一行。设置页示例行在场时恒为 nil。
     private var upcomingWordGroups: [SyncedLyricWordGroup]? {
         guard rowPlan.nextPerWordRomanization, let groups = playback.nextLineWordGroups, !groups.isEmpty
@@ -1885,7 +1885,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                                                      romaGap: perWordReadingGap) + playback.scrollStrokePadding)
     }
 
-    /// 下一句预览的内容。有逐词分组时按「一组一列:字在上、读音在下」排,跟这句变成当前行之后的
+    /// 下一句预览的内容。有逐词分组时按「一组一列,读音在字的上方或下方(「注音位置」)」排,跟这句变成当前行之后的
     /// 图层行(`OverlayRowLayout.layOut`)同一种版式,开唱那一刻只换颜色、不挪位置;整行罗马音那一行随之让位。
     @ViewBuilder
     private func nextLinePreviewContent(_ next: String) -> some View {
@@ -2462,8 +2462,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     }
 
     /// 下一句那一块(前奏 / 间奏时接下来那句、上下交替时的下一句)带逐词读音,它的译文直接接在下面,中间同样没有读音行。
+    /// 「下一句」关着时那一块不画(`nextLinePreviewRow`),译文上面是「•••」,不算。
     private var translationFollowsNextReadings: Bool {
-        nextLineText != nil && upcomingWordGroups != nil && romanizationRowText == nil && !alternateReservesRomanization
+        playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil
+            && romanizationRowText == nil && !alternateReservesRomanization
     }
 
     /// 逐字主行的内容身份:当作 `wrapContentSink` 的 owner(见 WrapContentRectSink —— 读热区的一方

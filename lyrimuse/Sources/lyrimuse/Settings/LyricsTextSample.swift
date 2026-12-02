@@ -2,8 +2,8 @@ import LyrimuseCore
 import SwiftUI
 
 /// 「歌词 › 语言 › 文字」卡顶上的示例:三句样句和它们此刻的读音,改一项立刻看到结果。算法在 Core
-/// `LyricsReadingSample`(播放时同一套读音和繁简函数),这里只管排版:读音对得上字时逐词标在字下面
-/// (`LyricsRubyLine`,同歌词窗口的逐词标注),对不上时整句写在原文下面。
+/// `LyricsReadingSample`(播放时同一套读音和繁简函数),这里只管排版:读音对得上字时逐词标在字的上方或下方
+/// (`LyricsRubyLine`,按「注音位置」,同歌词窗口的逐词标注),对不上时整句写在原文下面。
 struct LyricsTextSample: View {
     let scripts: RomanizationScripts
     let japaneseReading: JapaneseReadingStyle
