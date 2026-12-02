@@ -122,5 +122,9 @@ func runSeasonalEasterEggTests() {
                     "圣诞彩蛋: 只由设置窗口根视图打开季节")
         expectEqual(sourceHas(settings, "guard christmas, iconTaps.register(at: ProcessInfo.processInfo.systemUptime) else { return }"),
                     true, "圣诞彩蛋: 关于页连点图标走 TapStreak,季节外不算")
+        expectEqual(sourceHas(settings, "if christmas { ChristmasHatOnIcon() }"), true,
+                    "圣诞彩蛋: 关于页图标的帽子按图标边长取比例戴在音符顶上")
+        expectEqual(sourceHas(sourceBody("struct ChristmasHatOnIcon", in: egg), ".allowsHitTesting(false)"), true,
+                    "圣诞彩蛋: 盖在图标上的帽子层不吃点击,连点图标才点得到")
     }
 }

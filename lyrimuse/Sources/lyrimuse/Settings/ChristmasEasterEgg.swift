@@ -229,6 +229,9 @@ private final class SnowfallNSView: NSView {
 
 /// 关于页 App 图标上的圣诞帽:红色帽身、尖儿往右耷拉,白色帽檐和绒球。全部现画,没有贴图资源。
 struct ChristmasHat: View {
+    /// 帽檐的中心(相对帽子自身的框),跟 `body` 里画帽檐的那个矩形(纵向 0.70～0.92)同步改。
+    static let brimAnchor = UnitPoint(x: 0.5, y: 0.81)
+
     var body: some View {
         Canvas { ctx, size in
             let w = size.width
@@ -255,6 +258,36 @@ struct ChristmasHat: View {
             raised.fill(ball, with: .radialGradient(Gradient(colors: [.white, Color(white: 0.86)]),
                                                     center: p(0.86, 0.50), startRadius: 0, endRadius: radius * 1.2))
         }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 把圣诞帽戴在 App 图标里白色音符的顶上:帽檐盖住杆顶,顺着符尾上沿的斜边往右下歪,符尾尖从帽檐下面露出来。
+/// 叠在图标上(overlay),位置和大小都按图标边长取比例,图标显示多大都对得上。
+///
+/// 比例按 `AppIcon.icns` 里音符的位置量:杆在边长的 0.35～0.39、杆顶在 0.17,符尾上沿从杆顶斜到 (0.55, 0.33)。换了图标要重量。
+struct ChristmasHatOnIcon: View {
+    /// 帽檐中心落在图标里的位置(相对边长)。
+    static let brimCenter = UnitPoint(x: 0.42, y: 0.215)
+    /// 帽宽(相对图标边长)与高宽比。
+    static let widthRatio: CGFloat = 0.33
+    static let aspect: CGFloat = 0.93
+    /// 绕帽檐中心顺时针转的角度,接近符尾上沿的斜度。
+    static let tilt: Double = 16
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let width = side * Self.widthRatio
+            let height = width * Self.aspect
+            ChristmasHat()
+                .frame(width: width, height: height)
+                .rotationEffect(.degrees(Self.tilt), anchor: ChristmasHat.brimAnchor)
+                .position(x: side * Self.brimCenter.x,
+                          y: side * Self.brimCenter.y + height * (0.5 - ChristmasHat.brimAnchor.y))
+        }
+        // 这一层整片盖在图标上,不吃点击,连点图标才点得到。
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

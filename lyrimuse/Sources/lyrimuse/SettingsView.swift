@@ -8754,14 +8754,9 @@ private struct AboutSettingsTab: View {
                 // 图标本身带圆角和描边,这里只给一层软阴影让它从底色上"抬起来";不加发光 / 渐变底 ——
                 // 图标的粉色已经够跳,再铺一层就腻了。
                 .shadow(color: .black.opacity(0.14), radius: 12, y: 6)
-                // 圣诞季戴帽:斜扣在左上角,浮在图标上、不占布局。
-                .overlay(alignment: .topLeading) {
-                    if christmas {
-                        ChristmasHat()
-                            .frame(width: 56, height: 52)
-                            .rotationEffect(.degrees(-22))
-                            .offset(x: -6, y: -14)
-                    }
+                // 圣诞季戴帽:扣在图标里音符的顶上,浮在图标上、不占布局。
+                .overlay {
+                    if christmas { ChristmasHatOnIcon() }
                 }
                 // 连点 5 次的彩蛋,界面上不提示。季节外点了什么都不做。
                 .onTapGesture {
