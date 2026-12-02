@@ -43,7 +43,8 @@ final class LastfmStatsService: ObservableObject {
     /// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro,scrobble 不受影响):这边自己的请求撞上了,或者引擎记的
     /// 结论里能用的 key 都被拒(桥接每轮都在读,通常比这边先撞上)。统计页、最近记录按它给出说明,不只是空着。
     /// 判据见 `LastfmErrorClassifier`、`LastfmKeyPolicy.readBlock`。写入那条线(状态文件)不看这里。
-    var keyRejected: Bool { keyRejectedByRequest || engineReadBlock.blocked }
+    /// `debug/lastfm-reads` 盖着时只看盖上去的那份,这边请求的真实结果不算。
+    var keyRejected: Bool { (keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked }
     /// 这边最近一次请求被归成 key 被拒;下一次请求成功就复位。
     @Published private(set) var keyRejectedByRequest = false
     /// 引擎记的只读请求结论(lyrimuse-lastfm-keys.json),`debug/lastfm-reads` 盖着时用它。
@@ -55,8 +56,16 @@ final class LastfmStatsService: ObservableObject {
     /// 被拒的是内置 key:引擎结论里只读请求只走内置 key 且它被拒,或这边被拒的那次请求用的就是内置 key(只读请求的 key 由
     /// `LastfmAppKeys.readKey` 挑,没填个人 key 或个人 key 被拒时就是内置的)。统计页、最近记录按它选内置 / 个人 key 那条说明。
     var builtinKeyRejected: Bool {
-        (engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)
+        (engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin && !readsOverridden)
     }
+
+    /// 个人 key 那条说明要写明内置 key 也被拒(换回内置 key 同样读不通)。
+    var builtinAlsoRejected: Bool { keyRejected && !builtinKeyRejected && engineReadBlock.builtinAlsoRejected }
+
+    /// 个人 key 被拒、只读请求已改用内置 key,统计照常:统计、榜单两段顶部说一句。
+    var readsUseBuiltinKey: Bool { !keyRejected && engineReadBlock.fallback }
+
+    private var readsOverridden: Bool { LastfmMirrorStatusWatcher.shared.readsDebugOverride != nil }
 
     /// 按只读请求先用的那把个人 key(同 `credentials`)重算引擎结论。
     private func refreshEngineReadBlock() {

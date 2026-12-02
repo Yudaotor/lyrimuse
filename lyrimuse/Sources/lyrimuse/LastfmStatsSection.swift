@@ -1298,12 +1298,17 @@ struct LastfmStatsSection: View {
 
     /// 只读请求被拒时压在统计、榜单两段最上面的说明:数据停在旧的或空着,写明统计类功能要 Pro、Scrobble 照常。
     /// 被拒的是内置 key 用内置那条(开通后自动恢复),个人 key 用个人那条(订阅 Pro),判据见 `LastfmStatsService.builtinKeyRejected`。
+    /// 个人 key 被拒、统计已改用内置 key 时同一处换成告知那条(`readsUseBuiltinKey`)。
     /// 跟「Last.fm 账号建议」页同一种卡:行距由 `LastfmSuggestionRowLayout` 自己留,这里别再套 padding。
     @ViewBuilder
     private var keyRejectedNotice: some View {
         if stats.keyRejected {
             SettingsCard(cornerRadius: 18) {
-                LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected)
+                LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)
+            }
+        } else if stats.readsUseBuiltinKey {
+            SettingsCard(cornerRadius: 18) {
+                LastfmReadsUseBuiltinRow()
             }
         }
     }

@@ -204,7 +204,8 @@ struct RecentListensPanel: View {
             HStack { Spacer(); ProgressView().controlSize(.small); Spacer() }
                 .padding(.vertical, 24)
         } else if stats.keyRejected {
-            Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected).keepingLastfmTermsTogether)
+            Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)
+                .keepingLastfmTermsTogether)
                 .font(.system(size: 12))
                 .foregroundStyle(secondaryTextColor)
                 .fixedSize(horizontal: false, vertical: true)

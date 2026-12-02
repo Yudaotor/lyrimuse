@@ -989,10 +989,12 @@ func runDeepLinkTests() {
         expectEqual(link("lyrimuse://debug/lastfm-status?state=key-rejected&key=other") == nil
                     && link("lyrimuse://debug/lastfm-builtin?state=pro") == nil, true, "debug: key / 内置状态认不出的不认")
         expectEqual([link("lyrimuse://debug/lastfm-reads?state=Rejected"), link("lyrimuse://debug/lastfm-reads?state=rejected&key=own"),
+                     link("lyrimuse://debug/lastfm-reads?state=Fallback"),
                      link("lyrimuse://debug/lastfm-reads?state=ok"), link("lyrimuse://debug/lastfm-reads?state=auto")],
                     [.debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),
+                     .debug(.lastfmReads(rejected: false, fallback: true)),
                      .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil))],
-                    "debug: Last.fm 只读请求当作被拒(哪一把)/ 能用 / 交还")
+                    "debug: Last.fm 只读请求当作被拒(哪一把)/ 个人 key 被拒改用内置的 / 能用 / 交还")
         expectEqual(link("lyrimuse://debug/lastfm-reads?state=pro") == nil && link("lyrimuse://debug/lastfm-reads") == nil
                     && link("lyrimuse://debug/lastfm-reads?state=rejected&key=other") == nil, true,
                     "debug: 只读请求状态 / key 认不出的、没带都不认")
@@ -1602,6 +1604,7 @@ func runDeepLinkTests() {
             .debug(.lastfmBuiltin(rejected: true)), .debug(.lastfmBuiltin(rejected: false)), .debug(.lastfmBuiltin(rejected: nil)),
             .debug(.lastfmReads(rejected: true)), .debug(.lastfmReads(rejected: true, key: "own")),
             .debug(.lastfmReads(rejected: true, key: "builtin")), .debug(.lastfmReads(rejected: false)), .debug(.lastfmReads(rejected: nil)),
+            .debug(.lastfmReads(rejected: false, fallback: true)),
             .debug(.lastfmBuiltinPro(pro: true)), .debug(.lastfmBuiltinPro(pro: false)), .debug(.lastfmBuiltinPro(pro: nil)),
             .debug(.lastfmOwnPro(pro: true)), .debug(.lastfmOwnPro(pro: false)), .debug(.lastfmOwnPro(pro: nil)),
             .debug(.lastfmUnverifiable(action: "submit")), .debug(.lastfmUnverifiable(action: "dry-run")),

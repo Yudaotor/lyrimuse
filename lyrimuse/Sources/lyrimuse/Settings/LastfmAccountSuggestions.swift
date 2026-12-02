@@ -130,20 +130,23 @@ struct LastfmKeyRejectedSuggestionRow: View {
 }
 
 /// 只读请求被拒(统计类接口要 key 的所有者订阅 Last.fm Pro)时统计、榜单两段顶部那一条:统计类功能已暂停、Scrobble 照常。
-/// 内置 key 的出路是等它开通或换个人 key,个人 key 的是订阅 Pro。橙色,不是写入被拒那种红色。见 12 章决策 110。
+/// 内置 key 的出路是等它开通或换个人 key,个人 key 的是订阅 Pro;个人 key 被拒时内置 key 也被拒就写明两把都没开通,
+/// 免得用户以为换回内置 key 就能恢复。橙色,不是写入被拒那种红色。见 12 章决策 110、115。
 struct LastfmReadsNeedProRow: View {
     let builtin: Bool
+    var builtinAlsoRejected = false
 
     /// 说明句,最近记录空着时同一句。
-    static func detail(builtin: Bool) -> String {
-        builtin ? L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key")
+    static func detail(builtin: Bool, builtinAlsoRejected: Bool) -> String {
+        if builtin { return L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key") }
+        return builtinAlsoRejected ? L10n.t("你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")
             : L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")
     }
 
     var body: some View {
         LastfmSuggestionRowLayout(icon: "exclamationmark", tint: .orange,
                                   title: builtin ? L10n.t("内置 API Key 未开通 Pro") : L10n.t("需要 Last.fm Pro"),
-                                  detail: Self.detail(builtin: builtin)) {
+                                  detail: Self.detail(builtin: builtin, builtinAlsoRejected: builtinAlsoRejected)) {
             if builtin {
                 Button(L10n.t("使用自己的 API Key")) {
                     AppActions.shared.requestLastfmWizard(editingKeys: true)
@@ -152,6 +155,16 @@ struct LastfmReadsNeedProRow: View {
             } else {
                 Button(L10n.t("了解 Last.fm Pro")) { openLastfmPro() }
             }
+        }
+    }
+}
+
+/// 个人 key 的只读请求被拒、内置 key 能用、统计已改用内置 key 时统计、榜单两段顶部那一条。只是告知,没有要用户做的事。
+struct LastfmReadsUseBuiltinRow: View {
+    var body: some View {
+        LastfmSuggestionRowLayout(icon: "arrow.triangle.2.circlepath", tint: .blue, title: L10n.t("统计已改用内置 API Key"),
+                                  detail: L10n.t("你的 API Key 未开通 Pro，订阅后自动换回")) {
+            EmptyView()
         }
     }
 }

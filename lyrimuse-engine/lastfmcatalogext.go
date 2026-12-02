@@ -513,6 +513,7 @@ func (c *lastfmCatalogMatcher) searchTracks(ctx context.Context, track string) (
 	if body.Error == lastfmErrRateLimited {
 		reportEndpointRateLimited(req.URL, "")
 	}
+	noteCatalogReadVerdict("track.search", key, resp.StatusCode, body.Error, body.Message, decodeErr)
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("track.search status %d", resp.StatusCode)
 	}

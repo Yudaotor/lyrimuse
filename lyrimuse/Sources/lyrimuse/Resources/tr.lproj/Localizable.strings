@@ -535,7 +535,9 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Şarkı sözleri, üst bilgi ve oynatma denetimleri için geçerli. “Otomatik”, arka planın parlaklığına göre açık ve koyu arasında geçiş yapar";
 "作者" = "Yazar";
 "你" = "Siz";
+"你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Ne API Key’iniz ne de yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "API Key’iniz Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder";
+"你的 API Key 未开通 Pro，订阅后自动换回" = "API Key’iniz Pro değil. Abone olduktan sonra otomatik olarak ona geri dönülür";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "API Key’iniz Pro değil, bu yüzden Last.fm artık kabul etmiyor. Pro’ya abone olduktan sonra otomatik olarak devam eder; ListenBrainz’e de geçebilirsiniz";
 "你的常听" = "En çok dinledikleriniz";
 "使用时机" = "Kullanım Zamanı";
@@ -2642,6 +2644,7 @@
 "统一使用这份修正后的歌词？" = "Düzeltilmiş bu sözler tüm kayıtlarda kullanılsın mı?";
 "统计" = "İstatistikler";
 "统计与榜单" = "İstatistikler ve Listeler";
+"统计已改用内置 API Key" = "İstatistikler artık yerleşik API Key’i kullanıyor";
 "继续" = "Sürdür";
 "继续即表示你已了解" = "Devam ederseniz şunu okumuş sayılırsınız:";
 "继续导出" = "Dışa Aktar";

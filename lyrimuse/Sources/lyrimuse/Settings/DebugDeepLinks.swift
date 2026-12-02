@@ -777,11 +777,15 @@ enum DebugDeepLinks {
         case let .lastfmBuiltin(rejected):
             LastfmMirrorStatusWatcher.shared.setBuiltinDebugOverride(rejected: rejected)
             logger.notice("debug lastfm builtin override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public)")
-        case let .lastfmReads(rejected, key):
+        case let .lastfmReads(rejected, key, fallback):
+            // 个人 key 那一路全被拒 = 内置 key 也被拒(没有内置 key 的构建除外)。
+            let ownBlocked = LastfmKeyPolicy.ReadBlock(blocked: true, builtin: false, builtinAlsoRejected: LastfmAppKeys.builtin != nil)
             LastfmMirrorStatusWatcher.shared.setReadsDebugOverride(rejected.map {
-                $0 ? LastfmKeyPolicy.ReadBlock(blocked: true, builtin: key != "own") : .clear
+                $0 ? (key == "own" ? ownBlocked : LastfmKeyPolicy.ReadBlock(blocked: true, builtin: true))
+                    : LastfmKeyPolicy.ReadBlock(blocked: false, builtin: false, fallback: fallback)
             })
-            logger.notice("debug lastfm reads override=\(rejected.map { $0 ? "rejected" : "ok" } ?? "auto", privacy: .public) key=\(key ?? "-", privacy: .public)")
+            let state = fallback ? "fallback" : rejected.map { $0 ? "rejected" : "ok" } ?? "auto"
+            logger.notice("debug lastfm reads override=\(state, privacy: .public) key=\(key ?? "-", privacy: .public)")
         case let .lastfmBuiltinPro(pro):
             LastfmMirrorStatusWatcher.shared.setBuiltinProDebugOverride(pro: pro)
             logger.notice("debug lastfm builtin pro override=\(pro.map { $0 ? "pro" : "free" } ?? "auto", privacy: .public)")
@@ -884,8 +888,14 @@ enum DebugDeepLinks {
         let reads = watcher.readBlock(ownKey: own)
         out["readsBlocked"] = reads.blocked
         out["readsBlockedBuiltin"] = reads.builtin
-        out["readsDebugOverride"] = watcher.readsDebugOverride.map { ($0.blocked ? ($0.builtin ? "rejected-builtin" : "rejected-own") : "ok") as Any } ?? NSNull()
+        out["readsFallbackToBuiltin"] = reads.fallback
+        out["readsBuiltinAlsoRejected"] = reads.builtinAlsoRejected
+        out["readsDebugOverride"] = watcher.readsDebugOverride.map {
+            ($0.blocked ? ($0.builtin ? "rejected-builtin" : "rejected-own") : $0.fallback ? "fallback" : "ok") as Any
+        } ?? NSNull()
         out["statsKeyRejected"] = LastfmStatsService.shared.keyRejected
+        out["statsBuiltinAlsoRejected"] = LastfmStatsService.shared.builtinAlsoRejected
+        out["statsReadsUseBuiltinKey"] = LastfmStatsService.shared.readsUseBuiltinKey
         let backfill = ScrobbleBackfillService.shared
         out["backfillBusy"] = backfill.busy
         out["pendingEligible"] = backfill.pending.map { $0.eligible as Any } ?? NSNull()

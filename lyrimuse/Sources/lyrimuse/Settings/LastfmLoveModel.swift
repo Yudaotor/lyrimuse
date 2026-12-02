@@ -139,7 +139,9 @@ final class LastfmLoveModel: ObservableObject {
         guard let pair = LastfmAppKeys.writer(source: c.lastfmScrobbleKeySource, ownKey: c.lastfmScrobbleAPIKey,
                                               ownSecret: c.lastfmScrobbleSecret),
               !c.lastfmScrobbleSessionKey.isEmpty, !user.isEmpty else { return nil }
-        return .init(apiKey: pair.key, secret: pair.secret, sessionKey: c.lastfmScrobbleSessionKey, user: user)
+        let readKey = LastfmAppKeys.readKey(own: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
+        return .init(apiKey: pair.key, secret: pair.secret, sessionKey: c.lastfmScrobbleSessionKey, user: user,
+                     readKey: readKey.isEmpty ? pair.key : readKey)
     }
 }
 
@@ -151,6 +153,8 @@ enum LastfmLoveAPI {
         let secret: String
         let sessionKey: String
         let user: String
+        /// 读喜欢状态(`track.getInfo`,不签名)用的 key:跟统计同一把(`LastfmAppKeys.readKey`),个人 key 被拒时换内置的。
+        let readKey: String
     }
 
     private static let apiRoot = URL(string: "https://ws.audioscrobbler.com/2.0/")!
@@ -163,7 +167,7 @@ enum LastfmLoveAPI {
             ("artist", target.artist),
             ("track", target.title),
             ("username", creds.user),
-            ("api_key", creds.apiKey),
+            ("api_key", creds.readKey),
             ("format", "json"),
         ]
         var comps = URLComponents(url: apiRoot, resolvingAgainstBaseURL: false)!

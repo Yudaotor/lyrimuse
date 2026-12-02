@@ -3118,8 +3118,8 @@ func runLastfmTests() {
                     "key 被拒: 统计请求非 200 也读应答体归类(记下用的是哪把 key),成功复位")
         expectEqual(sourceHas(sourceBody("private func noteKeyRejection(", in: stats), "key == LastfmAppKeys.builtin?.key")
                     && sourceHas(sourceBody("var builtinKeyRejected: Bool", in: stats),
-                                 "(engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin)")
-                    && sourceHas(stats, "var keyRejected: Bool { keyRejectedByRequest || engineReadBlock.blocked }")
+                                 "(engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin && !readsOverridden)")
+                    && sourceHas(stats, "var keyRejected: Bool { (keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked }")
                     && sourceHas(stats, "LastfmMirrorStatusWatcher.shared.$keyHealth")
                     && !sourceHas(stats, "$info"), true,
                     "只读被拒: 统计服务看只读请求那条线(key 结论文件 / 这边的请求),不看写入的状态文件;分得出被拒的是内置 key")
@@ -3156,16 +3156,30 @@ func runLastfmTests() {
         let section = sourceText("lyrimuse/LastfmStatsSection.swift")
         expectEqual(sourceHas(section, "if stats.keyRejected {") && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"), "} else if stats.keyRejected {"),
                     true, "key 被拒: 统计页与最近播放给出说明")
-        expectEqual(sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), "LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected)")
-                    && !sourceHas(sourceBody("private var keyRejectedNotice: some View", in: section), ".padding("), true,
-                    "只读被拒: 统计页说明卡跟账号建议页同一种卡,不再叠一层行距,按被拒的 key 选内置 / 个人那条")
+        let notice = sourceBody("private var keyRejectedNotice: some View", in: section)
+        expectEqual(sourceHas(notice, "LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)")
+                    && sourceHas(notice, "} else if stats.readsUseBuiltinKey {") && sourceHas(notice, "LastfmReadsUseBuiltinRow()")
+                    && !sourceHas(notice, ".padding("), true,
+                    "只读被拒: 统计页说明卡跟账号建议页同一种卡,不再叠一层行距,按被拒的 key 选内置 / 个人那条;改用内置 key 时换告知那条")
         let suggestionsSource = sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift")
-        let readsRow = sourceBody("static func detail(builtin: Bool) -> String", in: suggestionsSource)
+        let readsRow = sourceBody("static func detail(builtin: Bool, builtinAlsoRejected: Bool) -> String", in: suggestionsSource)
         expectEqual(sourceHas(readsRow, #"L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key")"#)
                     && sourceHas(readsRow, #"L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#)
+                    && sourceHas(readsRow, #"L10n.t("你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#)
                     && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"),
-                                 "Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected).keepingLastfmTermsTogether)"),
-                    true, "只读被拒: 统计页说明卡和最近记录空态写「统计类功能已暂停,Scrobble 照常」,不说暂停接收 Scrobble")
+                                 "Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)"),
+                    true, "只读被拒: 统计页说明卡和最近记录空态写「统计类功能已暂停,Scrobble 照常」,不说暂停接收 Scrobble;两把都被拒时写明内置的也没开通")
+        let useBuiltinRow = sourceBody("struct LastfmReadsUseBuiltinRow: View", in: suggestionsSource)
+        expectEqual(sourceHas(useBuiltinRow, #"L10n.t("统计已改用内置 API Key")"#)
+                    && sourceHas(useBuiltinRow, #"L10n.t("你的 API Key 未开通 Pro，订阅后自动换回")"#), true,
+                    "只读被拒: 个人 key 被拒、内置的能用时只告知统计已改用内置 key")
+        let statsService = sourceText("lyrimuse/Settings/LastfmStatsService.swift")
+        expectEqual(sourceHas(statsService, "var readsUseBuiltinKey: Bool { !keyRejected && engineReadBlock.fallback }")
+                    && sourceHas(statsService, "var builtinAlsoRejected: Bool { keyRejected && !builtinKeyRejected && engineReadBlock.builtinAlsoRejected }")
+                    && sourceHas(statsService, "(keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked"), true,
+                    "只读被拒(契约): 改用内置 / 两把都被拒按引擎结论判,调试覆盖盖着时不看这边请求的真实结果")
+        expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmLoveModel.swift"), #"("api_key", creds.readKey)"#), true,
+                    "只读被拒(契约): 读喜欢状态跟统计同一把只读 key,个人 key 被拒时换内置的")
         let mirror = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
         expectEqual(sourceHas(mirror, "cached = decoded?.by == Info.legacyReadTag ? nil : decoded")
                     && !sourceHas(mirror, "blocksReads")
@@ -3267,11 +3281,18 @@ func runLastfmTests() {
         expectEqual(block(builtin, builtin, builtinOnly), .init(blocked: true, builtin: true), "只读被拒: 个人 key 就是内置那把,同上")
         expectEqual(block("", builtin, [:]), .init(blocked: false, builtin: true), "只读被拒: 没有结论不算被拒")
         expectEqual(block("", builtin, health("builtin", builtin, rejected: false, ago: 60)), .init(blocked: false, builtin: true), "只读被拒: 内置 key 读得通")
-        expectEqual(block(own, builtin, health("own", own, rejected: true, ago: 60)), .clear,
-                    "只读被拒: 个人 key 被拒、内置的没被拒 → 只读请求换内置的,统计照常")
-        expectEqual(block(own, builtin, health("own", own, rejected: true, ago: 3700)), .clear,
+        expectEqual(block(own, builtin, health("own", own, rejected: true, ago: 60)), .init(blocked: false, builtin: false, fallback: true),
+                    "只读被拒: 个人 key 被拒、内置的没被拒 → 只读请求换内置的,统计照常,说已改用内置 key")
+        expectEqual(block(own, builtin, health("own", own, rejected: true, ago: 3700)), .init(blocked: false, builtin: false, fallback: true),
                     "只读被拒: 个人 key 歇过一小时还记着被拒,内置的能用就不算停")
-        expectEqual(block(own, builtin, both), .init(blocked: true, builtin: false), "只读被拒: 两把都被拒 → 统计停,说个人 key")
+        var ownAndBuiltinOK = health("own", own, rejected: true, ago: 60)
+        ownAndBuiltinOK.merge(health("builtin", builtin, rejected: false, ago: 60)) { a, _ in a }
+        expectEqual(block(own, builtin, ownAndBuiltinOK), .init(blocked: false, builtin: false, fallback: true),
+                    "只读被拒: 个人 key 被拒、内置的读得通 → 改用内置 key")
+        expectEqual(block(own, builtin, health("builtin", builtin, rejected: true, ago: 60)), .clear,
+                    "只读被拒: 个人 key 读得通、只有内置的被拒 → 不停、不说改用")
+        expectEqual(block(own, builtin, both), .init(blocked: true, builtin: false, builtinAlsoRejected: true),
+                    "只读被拒: 两把都被拒 → 统计停,说个人 key,并写明内置 key 也被拒")
         expectEqual(block(own, nil, health("own", own, rejected: true, ago: 60)), .init(blocked: true, builtin: false),
                     "只读被拒: 没有内置 key 的构建,个人 key 被拒就停")
         expectEqual(block(own, builtin, health("own", "another", rejected: true, ago: 60)), .clear, "只读被拒: 记的是另一把个人 key 不认")

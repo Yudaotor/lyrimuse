@@ -572,7 +572,9 @@
 "作用于歌词、顶部信息和播放控制；「自动」根据背景亮度在浅色与深色之间切换" = "Se aplica a la letra, el encabezado y los controles de reproducción. «Auto» alterna entre claro y oscuro según el brillo del fondo";
 "作者" = "Autor";
 "你" = "Tú";
+"你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Ni tu API Key ni la API Key integrada tienen Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente al suscribirte a Pro";
 "你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" = "Tu API Key no tiene Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente al suscribirte a Pro";
+"你的 API Key 未开通 Pro，订阅后自动换回" = "Tu API Key no tiene Pro. Se volverá a usar automáticamente al suscribirte";
 "你的 API Key 没有开通 Pro，Last.fm 已停止接收。订阅 Pro 后自动恢复，也可改用 ListenBrainz" = "Tu API Key no tiene Pro, así que Last.fm ha dejado de aceptarla. Se reanuda automáticamente al suscribirte a Pro, o puedes pasarte a ListenBrainz";
 "你的常听" = "Lo que más escuchas";
 "使用时机" = "Cuándo se usa";
@@ -2742,6 +2744,7 @@
 "统一使用这份修正后的歌词？" = "¿Usar esta letra corregida en todas las entradas?";
 "统计" = "Estadísticas";
 "统计与榜单" = "Estadísticas y listas";
+"统计已改用内置 API Key" = "Las estadísticas usan ahora la API Key integrada";
 "继续" = "Continuar";
 "继续即表示你已了解" = "Al continuar, confirmas que conoces el";
 "继续导出" = "Exportar";

@@ -233,16 +233,17 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
 
     /// 内置 key / 个人 key 的只读请求被拒(账号卡当作未开通 Pro)。`debug/lastfm-reads` 盖着时按它说的那一把。
     var builtinReadsRejected: Bool {
-        if let forced = readsDebugOverride { return forced.blocked && forced.builtin }
+        if let forced = readsDebugOverride { return forced.blocked && (forced.builtin || forced.builtinAlsoRejected) }
         return engineBuiltinReadRejected
     }
 
     func ownReadsRejected(ownKey: String) -> Bool {
-        if let forced = readsDebugOverride { return forced.blocked && !forced.builtin }
+        if let forced = readsDebugOverride { return (forced.blocked && !forced.builtin) || forced.fallback }
         return LastfmKeyPolicy.readRejected(ownKey, role: LastfmKeyPolicy.ownRole, health: keyHealth)
     }
 
-    /// 本机验证用(`debug/lastfm-reads`):当作只读请求全被拒(`builtin` 说是哪一把)/ 都能用;nil = 撤掉、交还引擎的结论。
+    /// 本机验证用(`debug/lastfm-reads`):当作只读请求全被拒(`builtin` 说是哪一把)/ 个人 key 被拒改用内置的 / 都能用;
+    /// nil = 撤掉、交还引擎的结论。
     func setReadsDebugOverride(_ block: LastfmKeyPolicy.ReadBlock?) {
         readsDebugOverride = block
     }

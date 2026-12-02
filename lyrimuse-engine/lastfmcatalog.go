@@ -497,6 +497,22 @@ func sortCandidatesByListeners(cands []catalogCandidate) {
 	}
 }
 
+// noteCatalogReadVerdict:编目的只读请求(track.getInfo / artist.getTopTracks / track.search)的结论记进发请求用的那把 key,
+// 跟 lastfmAPIGetTimeout 同一口径:归成 key 被拒的交给 noteLastfmKeyRejected,200、没有错误码、解得开记成功,别的(6 查无此项、
+// 29 限流、5xx、解不开)不记。不记的话只有编目在发只读请求时(没开桥接、没看统计),被拒的个人 key 永远不会换成内置的。
+// 见 12 章决策 115。
+func noteCatalogReadVerdict(method, key string, status, code int, message string, decodeErr error) {
+	if status == http.StatusOK && code == 0 {
+		if decodeErr == nil {
+			noteLastfmReadOK(key)
+		}
+		return
+	}
+	if classifyLastfmError(status, code, message) == lastfmErrKeyRejected {
+		noteLastfmKeyRejected(key, &lastfmAPIError{Code: code, Message: message, Method: method, Status: status})
+	}
+}
+
 // probe 查一次「歌手 + 曲名」在 Last.fm 编目里的收录情况。返回 error 表示**没查成**(网络、
 // 限流、5xx、坏 JSON、非 not-found 的 API 错误),调用方必须当"不知道"处理;"Track not found"
 // 是确定的答案(Found=false),不是错误。只读请求没有能用的 key 时不发,当没查成。
@@ -553,6 +569,7 @@ func (c *lastfmCatalogMatcher) probe(ctx context.Context, artist, track string) 
 	if body.Error == lastfmErrRateLimited {
 		reportEndpointRateLimited(req.URL, "")
 	}
+	noteCatalogReadVerdict("track.getInfo", key, resp.StatusCode, body.Error, body.Message, decodeErr)
 	if body.Error == 6 && strings.Contains(strings.ToLower(body.Message), "not found") {
 		return lastfmCatalogProbe{Found: false}, nil
 	}

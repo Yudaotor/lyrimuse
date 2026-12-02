@@ -51,7 +51,7 @@ type lastfmTopTrack struct {
 // 进程内缓存、**不落盘**:判定结论本身是永久落盘的(见 lastfmcatalog.go),所以这张表
 // 只在「这首歌还没判过」时才被用到,同一个歌手连播几首时命中一次内存就够;落盘反而要
 // 多管一份格式迁移和过期。失败不缓存 —— 一次网络抖动不该让这个歌手在本次进程内
-// 永远匹配不到编目。
+// 永远匹配不到编目。key 跟 probe 一样经 lastfmReadKey 挑,只读请求没有能用的 key 时不发、当没查成。
 func (c *lastfmCatalogMatcher) topTracks(ctx context.Context, artist string) ([]lastfmTopTrack, error) {
 	key := lastfmCatalogArtistKey(artist)
 	if key == "" {
@@ -64,9 +64,13 @@ func (c *lastfmCatalogMatcher) topTracks(ctx context.Context, artist string) ([]
 		return cached, nil
 	}
 
+	apiKey := lastfmReadKey(c.apiKey)
+	if err := lastfmReadsPausedError("artist.getTopTracks", apiKey); err != nil {
+		return nil, err
+	}
 	q := neturl.Values{}
 	q.Set("method", "artist.getTopTracks")
-	q.Set("api_key", c.apiKey)
+	q.Set("api_key", apiKey)
 	q.Set("format", "json")
 	q.Set("artist", artist)
 	q.Set("limit", lastfmTopTracksLimit)
@@ -106,6 +110,7 @@ func (c *lastfmCatalogMatcher) topTracks(ctx context.Context, artist string) ([]
 	if body.Error == lastfmErrRateLimited {
 		reportEndpointRateLimited(req.URL, "")
 	}
+	noteCatalogReadVerdict("artist.getTopTracks", apiKey, resp.StatusCode, body.Error, body.Message, decodeErr)
 	// error 6 在这里是「这个歌手编目里没有」——确定的答案(空表),不是失败。实测措辞是
 	// "The artist you supplied could not be found",不含连着的 "not found":只认后者会把
 	// 每个 Last.fm 不认识的歌手都当成「没查成」,这首歌永远判不出结论、每次播放都重查。

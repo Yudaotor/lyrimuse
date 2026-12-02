@@ -348372,6 +348372,309 @@
           }
         }
       }
+    },
+    "你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weder dein API Key noch der integrierte API Key hat Pro, daher pausieren die Statistikfunktionen. Das Scrobbeln läuft weiter. Mit einem Pro-Abo geht es automatisch weiter"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neither your API key nor the built-in API key has Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once you subscribe to Pro"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ni tu API Key ni la API Key integrada tienen Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente al suscribirte a Pro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ni votre API Key ni l’API Key intégrée n’ont Pro, les fonctions de statistiques sont donc suspendues. Le scrobble fonctionne toujours. Elles reprendront automatiquement après l’abonnement à Pro"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी API Key और बिल्ट-इन API Key, दोनों को Pro नहीं मिला है, इसलिए आँकड़ों वाली सुविधाएँ रुकी हुई हैं। स्क्रॉबलिंग पहले की तरह चल रही है। Pro की सदस्यता लेने के बाद ये अपने-आप फिर से चालू हो जाएँगी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Né la tua API Key né la API Key integrata hanno Pro, quindi le funzioni di statistica sono in pausa. Lo scrobbling continua a funzionare. Riprendono automaticamente dopo l’abbonamento a Pro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのAPI Keyも内蔵API KeyもProになっていないため、統計機能を一時停止しています。Scrobbleはこれまでどおり使えます。Proを購読すると自動的に再開します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 API Key와 내장 API Key 모두 Pro로 전환되지 않아 통계 기능이 일시 정지되었습니다. 스크로블은 그대로 작동합니다. Pro를 구독하면 자동으로 재개됩니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sua API Key nem a API Key integrada têm Pro, então os recursos de estatísticas estão pausados. O scrobble continua funcionando. Tudo volta automaticamente depois de assinar o Pro"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ни ваш API Key, ни встроенный API Key не имеют Pro, поэтому функции статистики приостановлены. Скробблинг работает как прежде. После оформления подписки Pro всё возобновится автоматически"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทั้ง API Key ของคุณและ API Key ในตัวยังไม่ได้ Pro ฟีเจอร์สถิติจึงหยุดชั่วคราว Scrobble ยังใช้งานได้ตามปกติ เมื่อสมัคร Pro จะกลับมาทำงานเองโดยอัตโนมัติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne API Key’iniz ne de yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya abone olduktan sonra otomatik olarak devam eder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ні ваш API Key, ні вбудований API Key не мають Pro, тому функції статистики призупинено. Скроблінг працює як і раніше. Після оформлення підписки Pro все відновиться автоматично"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cả API Key của bạn lẫn API Key tích hợp đều chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sau khi đăng ký Pro sẽ tự động hoạt động lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 和內建 API Key 都未開通 Pro，統計類功能已暫停，Scrobble 照常。訂閱 Pro 後自動恢復"
+          }
+        }
+      }
+    },
+    "统计已改用内置 API Key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiken nutzen jetzt den integrierten API Key"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stats now use the built-in API key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las estadísticas usan ahora la API Key integrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les statistiques utilisent désormais l’API Key intégrée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आँकड़े अब बिल्ट-इन API Key से चल रहे हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le statistiche ora usano la API Key integrata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統計は内蔵API Keyに切り替えました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통계에 내장 API Key 사용 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As estatísticas agora usam a API Key integrada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статистика теперь использует встроенный API Key"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถิติเปลี่ยนไปใช้ API Key ในตัวแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İstatistikler artık yerleşik API Key’i kullanıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Статистика тепер використовує вбудований API Key"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thống kê đã chuyển sang API Key tích hợp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统计已改用内置 API Key"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統計已改用內建 API Key"
+          }
+        }
+      }
+    },
+    "你的 API Key 未开通 Pro，订阅后自动换回" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein API Key hat kein Pro. Mit einem Pro-Abo wird automatisch zurückgewechselt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your API key doesn’t have Pro. Stats switch back automatically once you subscribe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu API Key no tiene Pro. Se volverá a usar automáticamente al suscribirte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre API Key n’a pas Pro. Elle sera réutilisée automatiquement après l’abonnement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी API Key को Pro नहीं मिला है। सदस्यता लेने के बाद अपने-आप उसी पर वापस आ जाएगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua API Key non ha Pro. Dopo l’abbonamento si torna a usarla automaticamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お使いのAPI KeyがProになっていません。購読すると自動的に戻ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 API Key가 Pro로 전환되지 않았습니다. 구독하면 자동으로 되돌아갑니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua API Key não tem Pro. Ela volta a ser usada automaticamente depois de assinar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш API Key без Pro. После оформления подписки он снова будет использоваться автоматически"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key ของคุณยังไม่ได้ Pro เมื่อสมัครแล้วจะกลับมาใช้คีย์ของคุณโดยอัตโนมัติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key’iniz Pro değil. Abone olduktan sonra otomatik olarak ona geri dönülür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ваш API Key не має Pro. Після оформлення підписки він знову використовуватиметься автоматично"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API Key của bạn chưa có Pro. Sau khi đăng ký sẽ tự động dùng lại"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 未开通 Pro，订阅后自动换回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 API Key 未開通 Pro，訂閱後自動換回"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

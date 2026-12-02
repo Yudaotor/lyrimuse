@@ -114,28 +114,37 @@ public enum LastfmKeyPolicy {
 
     /// 只读请求(统计、榜单、最近记录、喜欢列表、简介兜底)此刻是不是没有能用的 key。`builtin`:只读请求只走内置 key
     /// (没填个人 key,或个人 key 就是内置那把),说明写内置 key 未开通 Pro;否则写个人 key。写入不看这里:scrobble 那组方法
-    /// 免 Pro,写入那条线看状态文件。见 12 章决策 110。
+    /// 免 Pro,写入那条线看状态文件。见 12 章决策 110、115。
     public struct ReadBlock: Equatable, Sendable {
         public let blocked: Bool
         public let builtin: Bool
+        /// 个人 key 被拒、内置的没被拒:没停,只读请求改用内置 key。
+        public let fallback: Bool
+        /// 个人 key 被拒、构建里的内置 key 也被拒(`blocked` 且不是只走内置 key 时):换回内置 key 同样读不通。
+        public let builtinAlsoRejected: Bool
 
-        public init(blocked: Bool, builtin: Bool) {
+        public init(blocked: Bool, builtin: Bool, fallback: Bool = false, builtinAlsoRejected: Bool = false) {
             self.blocked = blocked
             self.builtin = builtin
+            self.fallback = fallback
+            self.builtinAlsoRejected = builtinAlsoRejected
         }
 
         public static let clear = ReadBlock(blocked: false, builtin: false)
     }
 
-    /// 能用的 key(个人的、内置的)在结论里都是被拒才算没有能用的:个人 key 被拒而内置的没被拒时,引擎下一次只读请求就换内置的。
+    /// 能用的 key(个人的、内置的)在结论里都是被拒才算没有能用的:个人 key 被拒而内置的没被拒时,引擎下一次只读请求就换内置的(`fallback`)。
     public static func readBlock(own: String, builtin: String?, health: [String: LastfmKeyHealth]) -> ReadBlock {
         let builtinKey = builtin.flatMap { $0.isEmpty ? nil : $0 }
         if own.isEmpty || own == builtinKey {
             guard let b = builtinKey else { return .clear }
             return ReadBlock(blocked: readRejected(b, role: builtinRole, health: health), builtin: true)
         }
-        let builtinRejected = builtinKey.map { readRejected($0, role: builtinRole, health: health) } ?? true
-        return ReadBlock(blocked: readRejected(own, role: ownRole, health: health) && builtinRejected, builtin: false)
+        let ownRejected = readRejected(own, role: ownRole, health: health)
+        guard let b = builtinKey else { return ReadBlock(blocked: ownRejected, builtin: false) }
+        let builtinRejected = readRejected(b, role: builtinRole, health: health)
+        return ReadBlock(blocked: ownRejected && builtinRejected, builtin: false,
+                         fallback: ownRejected && !builtinRejected, builtinAlsoRejected: ownRejected && builtinRejected)
     }
 }
 
