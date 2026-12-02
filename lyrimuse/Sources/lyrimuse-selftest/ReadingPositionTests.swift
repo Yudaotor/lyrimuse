@@ -133,21 +133,24 @@ func runReadingPositionTests() {
         }
         let helper = slice("          const esc = (s) =>", "          function now() {")
         let rows = slice("          function color(pct) {", "          function nextRow(")
-        func translationTop(rubyUp: Bool, perWord: Bool) -> String {
+        func translationTop(rubyUp: Bool, perWord: Bool, roma: Bool = true) -> String {
             let ctx = JSContext()
             ctx?.evaluateScript("var style = { karaoke: true, roma: true, tr: true, rubyUp: \(rubyUp), rainbow: null, "
                                 + "weights: [700, 500, 400, 300], scale: [.6, .65, .7], spacing: [4, -8, 6] }; function unit() { return 1; }")
             for part in [helper, rows] { if let part { ctx?.evaluateScript(part) } }
-            let groups = perWord ? ", g: [[1, 'kimi']]" : ""
+            // 逐词那种行真实数据里也带整行读音 `roma`(网页只是不画那一行)。
+            let groups = (perWord ? ", g: [[1, 'kimi']]" : "") + (roma ? ", roma: 'kimi'" : "")
             let html = ctx?.evaluateScript("secondaryRows({ text: '君', w: [[0, 100, '君']]\(groups), tr: 'you' }, null, '')")?
                 .toString() ?? ""
-            guard ctx?.exception == nil, let r = html.range(of: "margin-top:") else { return "nil" }
+            // 译文是最后一行,取最后一处 margin-top(前面可能还有整行读音那一行)。
+            guard ctx?.exception == nil, let r = html.range(of: "margin-top:", options: .backwards) else { return "nil" }
             return String(html[r.upperBound...].prefix { $0 != "p" && $0 != "\"" })
         }
         expectEqual([translationTop(rubyUp: false, perWord: true), translationTop(rubyUp: true, perWord: true),
-                     translationTop(rubyUp: false, perWord: false), translationTop(rubyUp: true, perWord: false)],
-                    ["0", "-8", "-8", "-8"],
-                    "注音位置: OBS 页逐词读音在字下方时紧跟的译文负间距夹到 0,在上方时跟没有读音的行一样原样")
+                     translationTop(rubyUp: false, perWord: false, roma: false), translationTop(rubyUp: true, perWord: false, roma: false),
+                     translationTop(rubyUp: true, perWord: false)],
+                    ["0", "-8", "-8", "-8", "0"],
+                    "注音位置: OBS 页逐词读音在字下方时紧跟的译文负间距夹到 0,在上方时跟没有读音的行一样原样(行里带着整行读音也一样),整行读音那一行下面照旧夹")
     }
     let debug = read("lyrimuse/Settings/DebugDeepLinks.swift")
     expectEqual([sourceHas(debug, "AppSettings.shared.perWordReadingPosition = position"),

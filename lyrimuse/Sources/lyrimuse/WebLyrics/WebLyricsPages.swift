@@ -1129,7 +1129,8 @@ enum WebLyricsPages {
             }
             // 紧跟读音(整行或逐词)的译文不往上挤:网页的行框比原生卡片里的窄,负的行距会让读音的下伸部(g、p)压到译文上。
             // 逐词读音标在字上方(rubyUp)时那一块的底边是字,译文跟没有读音的行一样(同 `OverlayRowSpacing.spacing`)。
-            const afterReading = (style.roma && line.roma) || (perWord(line) && !style.rubyUp);
+            // 逐词那种行同样带着整行读音 `line.roma`(只是不画那一行),第一项要排除它,不然上方档照样夹。
+            const afterReading = (style.roma && line.roma && !perWord(line)) || (perWord(line) && !style.rubyUp);
             const trTop = afterReading ? Math.max(0, style.spacing[1]) : style.spacing[1];
             if (style.tr && line.tr) html += row(esc(line.tr), { em: rowEm(1), weight: style.weights[2], color: color(75), pct: 75, top: trTop, side, cls,
                                                                  rtl: rtlText(line.tr) });
