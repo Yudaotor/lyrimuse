@@ -2,8 +2,8 @@ import Foundation
 import LyrimuseCore
 
 /// 遥测里的「改过默认值的设置项」:当前设置跟一份全默认的设置逐项比,只发不一样的那些属性名,不发值;
-/// 多选一设置另发此刻的取值(`telemetrySettingChoices`,见 14 章决策 245)。
-/// 每个 `@Published` 属性要么在 `telemetrySettingValues()` 里,要么在 `telemetryExcludedSettings` 里(selftest telemetry 组扫源码核对);
+/// 多选一设置另发此刻的取值(见 14 章决策 245)。两样都由 Core `TelemetrySettingSnapshot` 在后台线程上算,这里只取值。
+/// 每个 `@Published` 属性要么在 `telemetrySettingEntries()` 里,要么在 `telemetryExcludedSettings` 里(selftest telemetry 组扫源码核对);
 /// 新加设置时两处选一处加。见 14 章决策 169。
 extension AppSettings {
     /// 不比的属性:状态记号、发心跳时一定开着的遥测开关、每台随机生成的访问令牌、由颜色和字体名算出来的派生值。
@@ -13,18 +13,9 @@ extension AppSettings {
     /// selftest telemetry 组扫源码核对;新加枚举设置时两处选一处加。
     static let telemetryUnreportedChoiceSettings: Set<String> = []
 
-    /// 属性名 → 可比较的值(`Telemetry.settingFingerprint`)。
-    func telemetrySettingValues() -> [String: String] {
-        Dictionary(telemetrySettingEntries().map { ($0.0, Telemetry.settingFingerprint($0.1)) }, uniquingKeysWith: { a, _ in a })
-    }
-
-    /// 多选一设置此刻的取值(属性名 → 取值),只留 Core `TelemetrySettingChoices.values` 登记的设置和取值。
-    func telemetrySettingChoices() -> [String: String] {
-        var current: [String: String] = [:]
-        for (name, value) in telemetrySettingEntries() where current[name] == nil {
-            current[name] = TelemetrySettingChoices.choice(value)
-        }
-        return TelemetrySettingChoices.reported(current)
+    /// 此刻各项设置的值,拿去后台比、取多选一的取值。
+    func telemetrySettingSnapshot() -> TelemetrySettingSnapshot {
+        TelemetrySettingSnapshot(telemetrySettingEntries())
     }
 
     private func telemetrySettingEntries() -> [(String, Any)] {
@@ -287,8 +278,8 @@ extension AppSettings {
 
     /// 全默认的那一份:拿一个只活在内存里的 `InMemoryUserDefaults` 造一份设置,构造时的迁移只写进它。别换回临时的
     /// `UserDefaults(suiteName:)`:建域、读写、清域都要跟 cfprefsd 同步往返,cfprefsd 忙时主线程一卡几十秒(14 章决策 194)。
-    @MainActor static func telemetryDefaultSettingValues() -> [String: String] {
-        guard let scratch = InMemoryUserDefaults.make() else { return [:] }
-        return AppSettings(defaults: scratch).telemetrySettingValues()
+    @MainActor static func telemetryDefaultSettingSnapshot() -> TelemetrySettingSnapshot {
+        guard let scratch = InMemoryUserDefaults.make() else { return TelemetrySettingSnapshot([]) }
+        return AppSettings(defaults: scratch).telemetrySettingSnapshot()
     }
 }

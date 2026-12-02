@@ -199,7 +199,7 @@ public enum TelemetryLyricSource {
 /// FeatureSettingsStore 的属性名 → 取值。
 /// 只发这份名单里的设置、名单里的取值;自由文本(字体名、颜色值、路径、模板)、连续数值、开关不在名单里,开关改没改由
 /// `settings_changed` 推得出。例外是 `menuBarIconShowsArtwork`:设置里「专辑封面」跟 12 种图标样式是同一格里选的。
-/// 名单先按 `AppSettings.telemetrySettingValues()`、再按 `FeatureSettingsStore.telemetrySettingValues()` 的顺序,取值按各枚举
+/// 名单先按 `AppSettings`、再按 `FeatureSettingsStore` 的 `telemetrySettingEntries()` 的顺序,取值按各枚举
 /// `allCases` 的顺序;Worker 的 `SETTING_CHOICES` 跟它逐字一致,selftest telemetry 组核对名单跟各枚举的 rawValue、跟 Worker、
 /// 跟两份设置里的全部枚举类设置。见 14 章决策 245、247。
 public enum TelemetrySettingChoices {
@@ -308,6 +308,45 @@ public enum TelemetrySettingChoices {
             if let value = current[setting], allowed.contains(value) { out[setting] = value }
         }
         return out
+    }
+}
+
+/// 一份设置的(属性名, 当前值)清单,心跳拿它算「改过默认值的设置项」和多选一设置的取值。主线程上只取值,写指纹、认取值
+/// 在后台线程上做(`compare`):`Mirror`、`String(describing:)`、`as? any RawRepresentable` 每碰到一种没查过的类型,Swift 运行时
+/// 都要把各镜像的协议遵从记录整个扫一遍,两份设置几十种类型,别放在主线程上。值都是设置属性的值拷贝,建好后不再改。
+/// 见 14 章决策 298。
+public struct TelemetrySettingSnapshot: @unchecked Sendable {
+    public let entries: [(String, Any)]
+
+    public init(_ entries: [(String, Any)]) { self.entries = entries }
+
+    /// 属性名 → 可比较的值(`Telemetry.settingFingerprint`),同名的取排前面的。
+    public func fingerprints() -> [String: String] {
+        Dictionary(entries.map { ($0.0, Telemetry.settingFingerprint($0.1)) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// 多选一设置此刻的取值,只留 `TelemetrySettingChoices` 名单里的设置和取值,同名的取排前面的。
+    public func choices() -> [String: String] {
+        var current: [String: String] = [:]
+        for (name, value) in entries where current[name] == nil {
+            current[name] = TelemetrySettingChoices.choice(value)
+        }
+        return TelemetrySettingChoices.reported(current)
+    }
+
+    /// 几份当前设置跟各自全默认的那份比出改过的设置名,另取当前的多选一取值;几份并成一份时同名的取排前面那份的。
+    /// 在后台线程上算,调用方只等结果。
+    public static func compare(current: [TelemetrySettingSnapshot], defaults: [TelemetrySettingSnapshot]) async
+        -> (changed: [String], choices: [String: String])
+    {
+        await Task.detached(priority: .utility) { () -> (changed: [String], choices: [String: String]) in
+            func merged(_ parts: [[String: String]]) -> [String: String] {
+                parts.reduce(into: [:]) { out, part in out.merge(part) { first, _ in first } }
+            }
+            let changed = Telemetry.changedSettings(current: merged(current.map { $0.fingerprints() }),
+                                                    defaults: merged(defaults.map { $0.fingerprints() }))
+            return (changed: changed, choices: merged(current.map { $0.choices() }))
+        }.value
     }
 }
 

@@ -194,6 +194,9 @@ final class TelemetryService {
             (AppleMusicConnection.shared.isConnected, "apple-music"), (config.stateRelayMissingHint() == nil, "relay"),
             (config.pushMissingHint() == nil, "push"),
         ]
+        let settingsCompared = await TelemetrySettingSnapshot.compare(
+            current: [settings.telemetrySettingSnapshot(), store.telemetrySettingSnapshot()],
+            defaults: [AppSettings.telemetryDefaultSettingSnapshot(), FeatureSettingsStore.telemetryDefaultSettingSnapshot()])
         return TelemetryFeatures(
             surfaces: surfaces.filter(\.0).map(\.1),
             playersSelected: store.players.map(\.rawValue),
@@ -211,13 +214,10 @@ final class TelemetryService {
             installMethod: Telemetry.installMethod(caskroomExists: Telemetry.caskroomPaths.contains {
                 FileManager.default.fileExists(atPath: $0)
             }),
-            settingsChanged: Telemetry.changedSettings(
-                current: settings.telemetrySettingValues().merging(store.telemetrySettingValues()) { app, _ in app },
-                defaults: AppSettings.telemetryDefaultSettingValues()
-                    .merging(FeatureSettingsStore.telemetryDefaultSettingValues()) { app, _ in app }),
+            settingsChanged: settingsCompared.changed,
             permissionsMissing: await PlayerHealthMonitor.telemetryPermissionGaps(),
             lyricsWordFormats: store.lyricsWordFormats.map(\.rawValue),
-            settingValues: settings.telemetrySettingChoices().merging(store.telemetrySettingChoices()) { app, _ in app },
+            settingValues: settingsCompared.choices,
             update: SparkleUpdaterManager.shared.telemetryStatus())
     }
 

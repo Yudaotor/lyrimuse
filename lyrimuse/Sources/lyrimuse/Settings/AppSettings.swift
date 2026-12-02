@@ -2888,7 +2888,7 @@ final class AppSettings: ObservableObject {
             familyName: family, size: NotchLyricRowMetrics.secondaryFontSize, weight: lighter)
     }
 
-    /// `defaults` 只有两处传别的:遥测造「全默认的那一份」(`telemetryDefaultSettingValues`),编辑台悬停预设造预览副本
+    /// `defaults` 只有两处传别的:遥测造「全默认的那一份」(`telemetryDefaultSettingSnapshot`),编辑台悬停预设造预览副本
     /// (`previewCopy`)。传别的时只读写它,不碰 `UserDefaults.standard`。
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

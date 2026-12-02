@@ -14,18 +14,9 @@ extension FeatureSettingsStore {
     /// `TelemetrySettingChoices.values`,selftest telemetry 组扫源码核对。
     static let telemetryUnreportedChoiceSettings: Set<String> = ["lyricsSourceMode"]
 
-    /// 属性名 → 可比较的值(`Telemetry.settingFingerprint`)。
-    func telemetrySettingValues() -> [String: String] {
-        Dictionary(telemetrySettingEntries().map { ($0.0, Telemetry.settingFingerprint($0.1)) }, uniquingKeysWith: { a, _ in a })
-    }
-
-    /// 多选一设置此刻的取值(属性名 → 取值),只留 Core `TelemetrySettingChoices.values` 登记的设置和取值。
-    func telemetrySettingChoices() -> [String: String] {
-        var current: [String: String] = [:]
-        for (name, value) in telemetrySettingEntries() where current[name] == nil {
-            current[name] = TelemetrySettingChoices.choice(value)
-        }
-        return TelemetrySettingChoices.reported(current)
+    /// 此刻各项设置的值,拿去后台比、取多选一的取值(Core `TelemetrySettingSnapshot`)。
+    func telemetrySettingSnapshot() -> TelemetrySettingSnapshot {
+        TelemetrySettingSnapshot(telemetrySettingEntries())
     }
 
     /// Last.fm 「自定义」档的三个维度取按档位算出的有效值(`effectiveMatch…`):界面上那三个布尔在别的档位里只是残留,
@@ -77,10 +68,10 @@ extension FeatureSettingsStore {
     var effectiveBuiltinLyricsPriorityOrder: [LyricsPriorityEntry] { lyricsPriorityOrder.filter { $0.pluginID == nil } }
 
     /// 全默认的那一份:不读盘的一份,再按全新装机的两处默认抬档,跟 `load()` 文件不存在那段一致(两处要一起改,selftest 核对)。
-    static func telemetryDefaultSettingValues() -> [String: String] {
+    static func telemetryDefaultSettingSnapshot() -> TelemetrySettingSnapshot {
         let pristine = FeatureSettingsStore(unloaded: ())
         pristine.lastfmMatchMode = .smart
         pristine.lyricsWordFormats = [.ttml]
-        return pristine.telemetrySettingValues()
+        return pristine.telemetrySettingSnapshot()
     }
 }

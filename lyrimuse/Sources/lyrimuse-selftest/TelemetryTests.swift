@@ -1122,6 +1122,26 @@ func runTelemetryTests() {
         expectEqual(Telemetry.settingFingerprint(1.5), "1.5", "设置比较: 普通值原样")
         expectEqual(Telemetry.changedSettings(current: ["a": "1", "b": "2", "c": "3"], defaults: ["a": "1", "b": "9", "d": "4"]),
                     ["b"], "改过的设置: 只发跟默认不一样的,两边都有的才比")
+        let appNow = TelemetrySettingSnapshot([("lyricsChineseVariant", "simplified"), ("count", 2), ("shared", "app"),
+                                               ("lyricsChineseVariant", "traditional")])
+        let storeNow = TelemetrySettingSnapshot([("networkProxy", "manual"), ("shared", "store"), ("lyricsChineseVariant", "off"),
+                                                 ("digestTemplate", "free text")])
+        let appDefault = TelemetrySettingSnapshot([("lyricsChineseVariant", "off"), ("count", 2), ("shared", "app")])
+        let storeDefault = TelemetrySettingSnapshot([("networkProxy", "auto"), ("shared", "other"), ("digestTemplate", "free text")])
+        expectEqual(appNow.fingerprints(), ["lyricsChineseVariant": "simplified", "count": "2", "shared": "app"],
+                    "设置快照: 同名的取排前面的")
+        expectEqual(storeNow.choices(), ["networkProxy": "manual", "lyricsChineseVariant": "off"], "设置快照: 取值只留名单里的")
+        final class CompareBox: @unchecked Sendable { var value: (changed: [String], choices: [String: String])? }
+        let compareBox = CompareBox(), compareDone = DispatchSemaphore(value: 0)
+        Task.detached {
+            compareBox.value = await TelemetrySettingSnapshot.compare(current: [appNow, storeNow], defaults: [appDefault, storeDefault])
+            compareDone.signal()
+        }
+        compareDone.wait()
+        expectEqual(compareBox.value?.changed, ["lyricsChineseVariant", "networkProxy"],
+                    "设置快照: 几份并成一份再比,同名的取排前面那份(App 的)")
+        expectEqual(compareBox.value?.choices, ["lyricsChineseVariant": "simplified", "networkProxy": "manual"],
+                    "设置快照: 当前取值同样排前面那份算数")
         let many = Dictionary(uniqueKeysWithValues: (0..<300).map { (String(format: "k%03d", $0), "1") })
         let manyDefaults = many.mapValues { _ in "0" }
         expectEqual(Telemetry.changedSettings(current: many, defaults: manyDefaults),
@@ -1737,13 +1757,21 @@ func runTelemetryTests() {
                     "接线: 启动时提前定开关读的是设置「发送匿名使用数据」同一个偏好键")
 
         let features = sourceBody("private func features() async -> TelemetryFeatures", in: service)
-        expectEqual(["Telemetry.caskroomPaths",
-                     "AppSettings.telemetryDefaultSettingValues()", "PlayerHealthMonitor.telemetryPermissionGaps()",
-                     "current: settings.telemetrySettingValues().merging(store.telemetrySettingValues()) { app, _ in app },",
-                     ".merging(FeatureSettingsStore.telemetryDefaultSettingValues()) { app, _ in app }),",
+        expectEqual(["Telemetry.caskroomPaths", "PlayerHealthMonitor.telemetryPermissionGaps()",
+                     "let settingsCompared = await TelemetrySettingSnapshot.compare(",
+                     "current: [settings.telemetrySettingSnapshot(), store.telemetrySettingSnapshot()],",
+                     "defaults: [AppSettings.telemetryDefaultSettingSnapshot(), FeatureSettingsStore.telemetryDefaultSettingSnapshot()])",
+                     "settingsChanged: settingsCompared.changed,",
                      "LyricsWindowSession.shouldReopenAtLaunch, \"lyrics-window\""].filter { !sourceHas(features, $0) }, [],
-                    "接线: 功能快照取安装渠道、改过的设置(两份设置并在一起比)、缺的权限、歌词窗口开着没有")
-        let defaultsBody = sourceBody("static func telemetryDefaultSettingValues()", in: sourceText("lyrimuse/Settings/AppSettings+Telemetry.swift"))
+                    "接线: 功能快照取安装渠道、改过的设置(两份设置并在一起比,App 的在前)、缺的权限、歌词窗口开着没有")
+        let settingsCompare = sourceBody("public static func compare(current: [TelemetrySettingSnapshot]",
+                                         in: sourceText("LyrimuseCore/Telemetry/Telemetry.swift"))
+        expectEqual(sourceHas(settingsCompare, "await Task.detached(priority: .utility) {")
+                        && sourceHas(settingsCompare, "$0.fingerprints()") && sourceHas(settingsCompare, "$0.choices()")
+                        && ["settingFingerprint", "fingerprints()", "choices()", "TelemetrySettingChoices.choice"]
+                            .allSatisfy { !sourceHas(features, $0) }, true,
+                    "接线: 设置写指纹、认取值在后台线程上做,主线程只取值(运行时查协议遵从按类型扫全表,14 章决策 298)")
+        let defaultsBody = sourceBody("static func telemetryDefaultSettingSnapshot()", in: sourceText("lyrimuse/Settings/AppSettings+Telemetry.swift"))
         expectEqual(sourceHas(defaultsBody, "InMemoryUserDefaults.make()") && !sourceHas(defaultsBody, "UserDefaults(suiteName:"), true,
                     "接线: 全默认设置用内存偏好造,不在主线程上跟 cfprefsd 建域 / 清域")
         let offsets = sourceText("LyrimuseCore/Lyrics/LyricsOffsetStore.swift")
@@ -1819,7 +1847,7 @@ func runTelemetryTests() {
         expectEqual(featureEntryCount, featureCompared.count, "功能设置快照: 比较清单每一项都是「属性名, 同名属性或按档位算出的有效值」")
         expectEqual(featureCompared.intersection(published).sorted(), [], "功能设置快照: 跟 AppSettings 的属性不重名(并进同一份名单)")
         let featureFreshBranch = sourceBody("if Self.isFreshInstall {", in: featureStore)
-        let featureDefaults = sourceBody("static func telemetryDefaultSettingValues()", in: featureSnapshot)
+        let featureDefaults = sourceBody("static func telemetryDefaultSettingSnapshot()", in: featureSnapshot)
         expectEqual(sourceHas(featureFreshBranch, "lastfmMatchMode = .smart") && sourceHas(featureFreshBranch, "lyricsWordFormats = [.ttml]")
                         && sourceHas(featureDefaults, "let pristine = FeatureSettingsStore(unloaded: ())")
                         && sourceHas(featureDefaults, "pristine.lastfmMatchMode = .smart")
@@ -1972,11 +2000,13 @@ func runTelemetryTests() {
                     true, "名单: 扫描间隔的可选档、听歌报告数据来源的两种取值跟写明的一致")
         let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
         expectEqual(sourceHas(sourceBody("private func features() async -> TelemetryFeatures", in: service),
-                              "settingValues: settings.telemetrySettingChoices().merging(store.telemetrySettingChoices()) { app, _ in app },")
-                        && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: featureSnapshot),
-                                     "TelemetrySettingChoices.reported(current)")
+                              "settingValues: settingsCompared.choices,")
+                        && sourceHas(sourceBody("func telemetrySettingSnapshot() -> TelemetrySettingSnapshot", in: featureSnapshot),
+                                     "TelemetrySettingSnapshot(telemetrySettingEntries())")
                         && sourceHas(sourceBody("func previewHeartbeat() async throws -> Data", in: service), "features: await features(),")
-                        && sourceHas(sourceBody("func telemetrySettingChoices() -> [String: String]", in: snapshot),
+                        && sourceHas(sourceBody("func telemetrySettingSnapshot() -> TelemetrySettingSnapshot", in: snapshot),
+                                     "TelemetrySettingSnapshot(telemetrySettingEntries())")
+                        && sourceHas(sourceBody("public func choices() -> [String: String]", in: sourceText("LyrimuseCore/Telemetry/Telemetry.swift")),
                                      "TelemetrySettingChoices.reported(current)"),
                     true, "接线: 心跳和本机预览(debug/telemetry-preview)都带当前取值,发出前按名单筛")
     }
