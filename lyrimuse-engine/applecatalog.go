@@ -933,7 +933,7 @@ func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album
 			continue
 		}
 		for _, r := range rs {
-			if sc := albumScore(r.CollectionName, album); sc > bestScore {
+			if sc := appleStorefrontAlbumScore(r.CollectionName, album); sc > bestScore {
 				bestScore, bestID = sc, r.CollectionID
 			}
 		}
@@ -1069,6 +1069,23 @@ func appleStorefrontScanStorefronts(samples ...string) (stores []string, chinese
 		chineseFallback[u] = true
 	}
 	return stores, chineseFallback
+}
+
+// appleStorefrontAlbumScore:区服遍历在一个商店的搜索结果里定位专辑用的分。albumScore 不数「 - Single」「 - EP」后缀,
+// 同一张单曲在原产地商店换了文字写法(「KUSUSHIKI - Single」对「クスシキ - Single」)时一个词元都不共享;两边带同一个
+// 后缀时记 1 分,让它仍能被定位,是不是这首歌由后面按曲名、时长挑曲目和各道反证来判。只用在这里,打分层不用。见 09 章决策 507。
+func appleStorefrontAlbumScore(candidate, local string) int {
+	if sc := albumScore(candidate, local); sc > 0 {
+		return sc
+	}
+	bc, bl := trimSingleOrEPSuffix(candidate), trimSingleOrEPSuffix(local)
+	if bc == candidate || bl == local {
+		return 0
+	}
+	if strings.EqualFold(strings.TrimSpace(strings.TrimSpace(candidate)[len(bc):]), strings.TrimSpace(strings.TrimSpace(local)[len(bl):])) {
+		return 1
+	}
+	return 0
 }
 
 func appleChineseStorefront(country string) bool {
