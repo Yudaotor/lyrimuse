@@ -102,14 +102,14 @@ func renderRoundDecisions(r *lyricProviderRegistry) string {
 	return b.String()
 }
 
-const builtinRegistryFrozen = `descriptors: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz kkbox spotify amazon localfile lxmusic import
-providers: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz kkbox spotify amazon localfile lxmusic import
+const builtinRegistryFrozen = `descriptors: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz kkbox spotify amazon localfile lxmusic anylisten import
+providers: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz kkbox spotify amazon localfile lxmusic anylisten import
 network: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz
-tie: netease qq kugou lrclib lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz kkbox amazon lxmusic localfile import spotify amll
+tie: netease qq kugou lrclib lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz kkbox amazon lxmusic anylisten localfile import spotify amll
 defaultPriority: kugou netease qq lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz
 instrumental: lrclib qq netease migu kugou
 songwriters: applemusic amll deezer
-priorityPlayerLocal: kkbox spotify amazon lxmusic
+priorityPlayerLocal: kkbox spotify amazon lxmusic anylisten
 priorityFile: localfile
 playerNoVocals: netease qq applemusic spotify
 peerGroup chinese: netease qq kugou kuwo migu soda
@@ -150,22 +150,22 @@ domainOwner kuwo.cn: kuwo
 domainOwner lrclib.net: lrclib
 domainOwner migu.cn: migu
 domainOwner qq.com: qq
-primary=true onDemand=true only=false cooling=false: 0000000000000000000000
-primary=true onDemand=true only=false cooling=true: 2222222222222222000000
-primary=true onDemand=true only=true cooling=false: 0011111111111111000000
-primary=true onDemand=true only=true cooling=true: 2211111111111111000000
-primary=true onDemand=false only=false cooling=false: 0000000000000001000000
-primary=true onDemand=false only=false cooling=true: 2222222222222221000000
-primary=true onDemand=false only=true cooling=false: 0011111111111111000000
-primary=true onDemand=false only=true cooling=true: 2211111111111111000000
-primary=false onDemand=true only=false cooling=false: 0000000000000000111111
-primary=false onDemand=true only=false cooling=true: 2222222222222222111111
-primary=false onDemand=true only=true cooling=false: 0011111111111111111111
-primary=false onDemand=true only=true cooling=true: 2211111111111111111111
-primary=false onDemand=false only=false cooling=false: 0000000000000001111111
-primary=false onDemand=false only=false cooling=true: 2222222222222221111111
-primary=false onDemand=false only=true cooling=false: 0011111111111111111111
-primary=false onDemand=false only=true cooling=true: 2211111111111111111111
+primary=true onDemand=true only=false cooling=false: 00000000000000000000000
+primary=true onDemand=true only=false cooling=true: 22222222222222220000000
+primary=true onDemand=true only=true cooling=false: 00111111111111110000000
+primary=true onDemand=true only=true cooling=true: 22111111111111110000000
+primary=true onDemand=false only=false cooling=false: 00000000000000010000000
+primary=true onDemand=false only=false cooling=true: 22222222222222210000000
+primary=true onDemand=false only=true cooling=false: 00111111111111110000000
+primary=true onDemand=false only=true cooling=true: 22111111111111110000000
+primary=false onDemand=true only=false cooling=false: 00000000000000001111111
+primary=false onDemand=true only=false cooling=true: 22222222222222221111111
+primary=false onDemand=true only=true cooling=false: 00111111111111111111111
+primary=false onDemand=true only=true cooling=true: 22111111111111111111111
+primary=false onDemand=false only=false cooling=false: 00000000000000011111111
+primary=false onDemand=false only=false cooling=true: 22222222222222211111111
+primary=false onDemand=false only=true cooling=false: 00111111111111111111111
+primary=false onDemand=false only=true cooling=true: 22111111111111111111111
 enabledLyricSourceCount: 16
 enabledNetworkLyricSources: netease qq kugou lrclib amll lyricfind kuwo migu deezer applemusic soda vibe genie petitlyrics zing megalobiz
 `

@@ -1386,6 +1386,7 @@
 "开源推送服务：在手机或电脑上安装 ntfy 并订阅主题即可接收，无需注册，也可自建服务器" = "Açık kaynaklı anlık bildirim hizmeti: telefonunuza veya bilgisayarınıza ntfy’yi yükleyip bir konuya abone olmanız yeterli; kayıt gerekmez, kendi sunucunuzda da çalıştırabilirsiniz";
 "开源的 YouTube Music 桌面客户端" = "YouTube Music için açık kaynaklı masaüstü istemcisi";
 "开源的多音源音乐播放器" = "Birden çok müzik kaynağını destekleyen açık kaynaklı müzik çalar";
+"开源的跨平台私人音乐播放服务" = "Açık kaynaklı, çapraz platformlu özel bir müzik çalma hizmeti";
 "开源的音乐播放器，曲库来自国内各大平台" = "Çin müzik platformlarındaki müzikler için açık kaynaklı bir çalar";
 "开源组件与词典" = "Açık kaynak bileşenler ve sözlükler";
 "开源许可证" = "Açık Kaynak Lisansı";

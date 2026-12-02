@@ -301,6 +301,8 @@ var localLyricSources = []struct{ name, file, entry, call string }{
 		"artist, title, _ := env.IdentityFields()\n\tr, _ := localFileLyricsFor(artist, title, q.DurationSecs)\n\treturn r"},
 	{lxMusicLocalLyricsSource, "lxmusic.go", "lxMusicLocalLyricsFor",
 		"artist, title, _ := env.IdentityFields()\n\tr, _ := lxMusicLocalLyricsFor(ctx, artist, title, q.DurationSecs)\n\treturn r"},
+	{anyListenLocalLyricsSource, "anylistenlyrics.go", "anyListenLocalLyricsFor",
+		"artist, title, _ := env.IdentityFields()\n\tr, _ := anyListenLocalLyricsFor(ctx, artist, title, q.DurationSecs)\n\treturn r"},
 	{importLyricsSource, "importstore.go", "importedLyricsFor",
 		"artist, title, album := env.IdentityFields()\n\tr, _ := importedLyricsFor(artist, title, album, q.DurationSecs)\n\treturn r"},
 }

@@ -21,7 +21,7 @@ var lyricSourceNames = []string{"netease", "qq", "kugou", "lrclib", "amll", "lyr
 // lyricCandidateTieOrder:全部来源的同分决胜序(ProviderDescriptor.TieRank)。
 var lyricCandidateTieOrder = []string{
 	"netease", "qq", "kugou", "lrclib", "lyricfind", "kuwo", "migu", "deezer", "applemusic", "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz",
-	kkboxLocalLyricsSource, amazonLocalLyricsSource, lxMusicLocalLyricsSource, localFileLyricsSource, importLyricsSource,
+	kkboxLocalLyricsSource, amazonLocalLyricsSource, lxMusicLocalLyricsSource, anyListenLocalLyricsSource, localFileLyricsSource, importLyricsSource,
 	spotifyLocalLyricsSource,
 	"amll",
 }
@@ -40,7 +40,7 @@ var lyricSourceOnDemandOnly = map[string]bool{lyricSourceMegalobiz: true}
 // isPlayerLocalLyricSource:读播放器本机数据的那几路(ProviderDescriptor.Kind 是 providerKindPlayerLocal),导入库不算。
 func isPlayerLocalLyricSource(source string) bool {
 	return source == kkboxLocalLyricsSource || source == spotifyLocalLyricsSource || source == amazonLocalLyricsSource ||
-		source == lxMusicLocalLyricsSource ||
+		source == lxMusicLocalLyricsSource || source == anyListenLocalLyricsSource ||
 		source == localFileLyricsSource
 }
 
@@ -213,11 +213,11 @@ func lyricSourceForHost(host string) string {
 }
 
 // parenBGSources:正文里的括号段拆成背景人声轨的源(ProviderDescriptor.ParenBackground)。amll / applemusic 自带结构化的
-// 背景人声,本机文件、各客户端缓存里的用户歌词不动(洛雪存下的是平台原版,拆)。
+// 背景人声,本机文件、各客户端缓存里的用户歌词不动(洛雪、any-listen 存下的是平台原版,拆)。
 var parenBGSources = map[string]bool{
 	"netease": true, "qq": true, "kugou": true, "lrclib": true, "lyricfind": true, "kuwo": true,
 	"migu": true, "deezer": true, "soda": true, "vibe": true, "genie": true, "petitlyrics": true, "zing": true, "megalobiz": true,
-	lxMusicLocalLyricsSource: true,
+	lxMusicLocalLyricsSource: true, anyListenLocalLyricsSource: true,
 }
 
 // kanaDonorSources:会在正文里带 `[kana:]` 假名标注的源(ProviderDescriptor.CarriesKana)。
@@ -291,7 +291,7 @@ var lyricSourcePreSearchNoVocalsHinters = []string{lyricSourceNetease}
 // 是「播放器自带歌词」那一个名次里的播放器本地歌词,priorityPlayerLocalTier 是那一个名次包括哪些来源(文件自带的歌词不优先时
 // 也在里面),expectedPriorityTiers 是实际的取用先后,expectedPriorityPick 是按它挑(用户导入的歌词排在各名次之前)。
 var priorityPlayerCacheSources = []string{kkboxLocalLyricsSource, spotifyLocalLyricsSource, amazonLocalLyricsSource,
-	lxMusicLocalLyricsSource}
+	lxMusicLocalLyricsSource, anyListenLocalLyricsSource}
 
 func priorityPlayerLocalTier(preferLocalFile bool) []string {
 	if preferLocalFile {
@@ -375,28 +375,29 @@ type lyricSourceCandidateShape struct {
 // lyricrankshape_test.go 拿每一栏都交了的输入喂排序,看到的跟这里逐项相等。网易云、AMLL 的内容交上来时在专用子结构里
 // (ne、amll),这里写的是摊到公共栏之后的读法。
 var lyricSourceCandidateShapes = map[string]lyricSourceCandidateShape{
-	lyricSourceAMLL:          {reads: "逐字 读音 专辑 来源链接 背景人声轨 作者", translation: "declared", baked: "strip", unnamed: "query", borrows: true},
-	lyricSourceNetease:       {reads: "逐字 读音 自报曲长 专辑 封面 本机身份 另一栏纯文本", translation: "zh", baked: "adopt", instrumental: "明说 没正文加无人声"},
-	lyricSourceQQ:            {reads: "逐字 读音 自报曲长 专辑 封面 语种 本机身份 纯文本", translation: "zh", baked: "adopt", instrumental: "明说 署名行加无人声"},
-	lyricSourceKugou:         {reads: "逐字 读音 自报曲长 专辑 封面 语种 本机身份", translation: "zh", baked: "adopt", instrumental: "署名行加无人声"},
-	lyricSourceLRCLIB:        {reads: "逐字 读音 自报曲长 专辑 纯文本", baked: "strip", instrumental: "明说"},
-	lyricSourceLyricFind:     {reads: "自报曲长 专辑 封面 本机身份 纯文本", baked: "strip"},
-	lyricSourceKuwo:          {reads: "逐字 自报曲长 专辑 封面 本机身份", baked: "adopt"},
-	lyricSourceMigu:          {reads: "逐字 自报曲长 专辑 封面 纯文本", translation: "zh", instrumental: "明说 占位句"},
-	lyricSourceDeezer:        {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC 作者", translation: "target"},
-	lyricSourceAppleMusic:    {reads: "逐字 读音 自报曲长 专辑 封面 本机身份 纯文本 ISRC 背景人声轨 作者", translation: "declared"},
-	lyricSourceSoda:          {reads: "逐字 自报曲长 专辑 封面 本机身份", translation: "zh", instrumental: "有曲无词兜底"},
-	lyricSourceVibe:          {reads: "自报曲长 专辑 封面 纯文本", translation: "ko"},
-	lyricSourceGenie:         {reads: "自报曲长 专辑 封面 纯文本"},
-	lyricSourcePetitLyrics:   {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC"},
-	lyricSourceZing:          {reads: "逐字 自报曲长 专辑 封面"},
-	lyricSourceMegalobiz:     {reads: "自报曲长 来源链接"},
-	kkboxLocalLyricsSource:   {reads: "自报曲长 专辑 封面 本机身份"},
-	amazonLocalLyricsSource:  {reads: "自报曲长 专辑 封面 本机身份"},
-	lxMusicLocalLyricsSource: {reads: "逐字 读音 自报曲长 专辑 本机身份", translation: "zh"},
-	localFileLyricsSource:    {reads: "逐字 自报曲长 本机身份 纯文本", translation: "zh", baked: "adopt"},
-	importLyricsSource:       {reads: "逐字 读音 专辑 背景人声轨", translation: "declared"},
-	spotifyLocalLyricsSource: {reads: "自报曲长 专辑 封面"},
+	lyricSourceAMLL:            {reads: "逐字 读音 专辑 来源链接 背景人声轨 作者", translation: "declared", baked: "strip", unnamed: "query", borrows: true},
+	lyricSourceNetease:         {reads: "逐字 读音 自报曲长 专辑 封面 本机身份 另一栏纯文本", translation: "zh", baked: "adopt", instrumental: "明说 没正文加无人声"},
+	lyricSourceQQ:              {reads: "逐字 读音 自报曲长 专辑 封面 语种 本机身份 纯文本", translation: "zh", baked: "adopt", instrumental: "明说 署名行加无人声"},
+	lyricSourceKugou:           {reads: "逐字 读音 自报曲长 专辑 封面 语种 本机身份", translation: "zh", baked: "adopt", instrumental: "署名行加无人声"},
+	lyricSourceLRCLIB:          {reads: "逐字 读音 自报曲长 专辑 纯文本", baked: "strip", instrumental: "明说"},
+	lyricSourceLyricFind:       {reads: "自报曲长 专辑 封面 本机身份 纯文本", baked: "strip"},
+	lyricSourceKuwo:            {reads: "逐字 自报曲长 专辑 封面 本机身份", baked: "adopt"},
+	lyricSourceMigu:            {reads: "逐字 自报曲长 专辑 封面 纯文本", translation: "zh", instrumental: "明说 占位句"},
+	lyricSourceDeezer:          {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC 作者", translation: "target"},
+	lyricSourceAppleMusic:      {reads: "逐字 读音 自报曲长 专辑 封面 本机身份 纯文本 ISRC 背景人声轨 作者", translation: "declared"},
+	lyricSourceSoda:            {reads: "逐字 自报曲长 专辑 封面 本机身份", translation: "zh", instrumental: "有曲无词兜底"},
+	lyricSourceVibe:            {reads: "自报曲长 专辑 封面 纯文本", translation: "ko"},
+	lyricSourceGenie:           {reads: "自报曲长 专辑 封面 纯文本"},
+	lyricSourcePetitLyrics:     {reads: "逐字 自报曲长 专辑 封面 纯文本 ISRC"},
+	lyricSourceZing:            {reads: "逐字 自报曲长 专辑 封面"},
+	lyricSourceMegalobiz:       {reads: "自报曲长 来源链接"},
+	kkboxLocalLyricsSource:     {reads: "自报曲长 专辑 封面 本机身份"},
+	amazonLocalLyricsSource:    {reads: "自报曲长 专辑 封面 本机身份"},
+	lxMusicLocalLyricsSource:   {reads: "逐字 读音 自报曲长 专辑 本机身份", translation: "zh"},
+	anyListenLocalLyricsSource: {reads: "逐字 自报曲长 本机身份", translation: "zh"},
+	localFileLyricsSource:      {reads: "逐字 自报曲长 本机身份 纯文本", translation: "zh", baked: "adopt"},
+	importLyricsSource:         {reads: "逐字 读音 专辑 背景人声轨", translation: "declared"},
+	spotifyLocalLyricsSource:   {reads: "自报曲长 专辑 封面"},
 }
 
 // lyricSourceTranslationAccepters:打分那道「译文可用」没过时,另有一条判据把译文写进结果的源和各自的判据

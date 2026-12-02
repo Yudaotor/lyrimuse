@@ -69,7 +69,7 @@ func builtinLyricProviderList() []LyricProvider {
 	}, 0)})
 
 	r.implement(amllProvider{desc: r.registerBuiltin(&ProviderDescriptor{
-		Name: lyricSourceAMLL, Order: 5, TieRank: 22, DefaultPriorityRank: 5,
+		Name: lyricSourceAMLL, Order: 5, TieRank: 23, DefaultPriorityRank: 5,
 		// raw.githubusercontent.com 和 jsDelivr 两个是 amll-ttml-db 的镜像(sourcefallback.go 的 amllBases),api.amll.dev 是 AMLL
 		// 官方接口(amllttml.go 的 amllAPIBase),全仓只有 amll 请求它们。
 		Hosts: []HostRule{
@@ -237,7 +237,7 @@ func builtinLyricProviderList() []LyricProvider {
 		Assembly: &CandidateAssembly{Reads: fieldSourceDuration | fieldAlbum | fieldCover | fieldLocalIdentity},
 	}, privLocalClientIdentity)})
 	r.implement(spotifyLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
-		Name: spotifyLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 21, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
+		Name: spotifyLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 22, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
 		// 候选不读本机身份:Spotify 没有配同源歌词,跟各源公平打分;它交的本机身份只给播放器无人声信号用。
 		Assembly: &CandidateAssembly{Reads: fieldSourceDuration | fieldAlbum | fieldCover},
 	}, privLocalClientIdentity|privPlayerNoVocals)})
@@ -246,7 +246,7 @@ func builtinLyricProviderList() []LyricProvider {
 		Assembly: &CandidateAssembly{Reads: fieldSourceDuration | fieldAlbum | fieldCover | fieldLocalIdentity},
 	}, privLocalClientIdentity)})
 	r.implement(localFileProvider{desc: r.registerBuiltin(&ProviderDescriptor{
-		Name: localFileLyricsSource, Kind: providerKindPlayerLocal, TieRank: 19, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityFileLyrics,
+		Name: localFileLyricsSource, Kind: providerKindPlayerLocal, TieRank: 20, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityFileLyrics,
 		Baked: bakedAdopt, PlainText: plainTextFirst,
 		// 下载工具导出的双语 .lrc 每句原文下面跟一行同一时间戳的中文译文,摘出来接到译文轨(Baked),固定中文。
 		Assembly: &CandidateAssembly{
@@ -263,8 +263,17 @@ func builtinLyricProviderList() []LyricProvider {
 			Translation: translationFixed, TranslationLang: "zh",
 		},
 	}, privLocalClientIdentity)})
+	r.implement(anyListenLocalProvider{desc: r.registerBuiltin(&ProviderDescriptor{
+		Name: anyListenLocalLyricsSource, Kind: providerKindPlayerLocal, TieRank: 19, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityWithPlayerLocal,
+		ParenBackground: true,
+		// 存下的是国内平台原版的译文轨,译文固定中文;没有音译轨。
+		Assembly: &CandidateAssembly{
+			Reads:       fieldWordTiming | fieldSourceDuration | fieldLocalIdentity,
+			Translation: translationFixed, TranslationLang: "zh",
+		},
+	}, privLocalClientIdentity)})
 	r.implement(importLibraryProvider{desc: r.registerBuiltin(&ProviderDescriptor{
-		Name: importLyricsSource, Kind: providerKindUserLibrary, TieRank: 20, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityAboveAll,
+		Name: importLyricsSource, Kind: providerKindUserLibrary, TieRank: 21, Rounds: roundsPrimaryOnly, PriorityPlacement: priorityAboveAll,
 		// 身份就是本地这首,不读自报曲长和本机身份;译文标了语言用它的,没标按设置里的译文语言。
 		Assembly: &CandidateAssembly{
 			Reads:       fieldWordTiming | fieldRomanization | fieldAlbum | fieldBackground,

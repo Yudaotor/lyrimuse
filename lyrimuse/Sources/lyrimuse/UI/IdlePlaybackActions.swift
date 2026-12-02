@@ -36,6 +36,8 @@ enum IdlePlaybackActions {
     /// Cog 同理:开着时按它菜单里的播放 / 暂停(停住时放列表里选中的那一行),没开着只给「打开」(02 章决策 275)。
     /// IINA 同理:开着时让它在后台重新打开上次关窗口时放的那个文件(`IINAControls.resume`,有续播记录的接着放),冷启动会自己跳到前台,
     /// 没开着只给「打开」;不按它的菜单(菜单项不在前台时灰着,按不了,02 章决策 316)。
+    /// any-listen 同理:它没有脚本字典、没有本机接口,开着时经 media-control 发裸 `play`(`resumeAnyListenPlayback`),
+    /// 没开着只给「打开」。它的 mediaSession 注册了 play 处理器,实测能从暂停起放。
     /// Plexamp 不给:停播页只在它整个列表放完、撤掉会话时出现,这时它已清掉播放队列,接口发 play 也放不起来(02 章决策 242)。
     static func canResume(_ player: PlaybackPlayer) -> Bool {
         guard !PlayerProcess.sessionIsOtherClient(bundleID: player.bundleIdentifier) else { return false }
@@ -44,6 +46,7 @@ enum IdlePlaybackActions {
         case .pearDesktop: PearDesktopAPI.shared.canControl()
         case .swinsian, .kuwo, .cog: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil
         case .iina: IINAControls.resumableFile() != nil
+        case .anyListen: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil
         default: false
         }
     }
@@ -79,6 +82,8 @@ enum IdlePlaybackActions {
                 ok = MusicPlaybackController.resumeSwinsianPlayback()
             case .iina:
                 ok = await IINAControls.resume()
+            case .anyListen:
+                ok = MusicPlaybackController.resumeAnyListenPlayback()
             default:
                 ok = false
             }

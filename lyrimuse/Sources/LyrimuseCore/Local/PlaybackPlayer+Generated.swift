@@ -56,6 +56,8 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case seratoDJ = "serato_dj"
     /// IINA(iina/iina,开源、不带沙盒的 mpv 播放器,官网与 GitHub 分发,Homebrew cask 同一份),主要放视频,也放本地音频。往系统 Now Playing 报歌名、歌手、专辑、时长、带小数的位置和速率(暂停报 0、倍速照报),另带媒体类型:音频报 Audio,视频报 Video,视频只报标题(有标题标签用标签,否则是带扩展名的文件名)、不报歌手专辑。没写标签的音频歌名是带扩展名的文件名、歌手和专辑是空串。锚点只在开播、暂停、恢复、跳转、改速和曲目信息变化时发,取的是它界面定时器缓存的位置:暂停、恢复、跳转准(差 0.02 秒内),开播那份比出声晚 0.13~0.8 秒、每次不同,之后常把同一个位置原样再报一次(republishesZeroAnchor),改速那一拍可能差约 0.3 秒。换文件时先发一帧过渡:类型 Video、标题是上一首的或去掉扩展名的路径、位置和时长还是上一首的,约 0.55 秒后才是新的一份,这一帧按在加载留住上一首(IINAPlayerInfo)。视频一律不当歌。位置按它窗口进度条(值是百分比,音乐模式下每 0.1 秒刷新)校准开播、改速那一拍(IINAPlayhead),要辅助功能权限;读不到时开播锚点补固定一截。脚本接口没有(没有 sdef;mpv 的 IPC 默认关),菜单项在它不在前台时都灰着、按不动,但勾和标题读得到。焦点被别的 App 占着时播放 / 暂停、上一首、下一首按音乐模式窗口里的键,只开着视频窗口时按不到、三键画灰;循环读「回放」菜单两项的勾、写按音乐模式窗口的循环键(IINAControls)。当前文件按它开着的那个认(PlayerOpenFile),标签里存了几份值时它用「;」连成一串报,几份一样的收成一份(IINAPlayerInfo);nativeLyricSource 填 localfile。播放列表只在内存里,待播预解析读菜单栏「播放列表」子菜单(IINAPlaylist),问不到退回同专辑预取。processName 4 字节。
     case iina = "iina"
+    /// 开源的跨平台私人音乐播放服务(Electron + Svelte,桌面版与网页版同源),走 media-control,没有 AppleScript 字典、没有沙盒。系统会话由渲染进程的 navigator.mediaSession 报,而且报的是自己真实的 bundle id(cn.toside.anylisten.desktop),不是 ad-hoc 签名留下的通用标识 Electron —— 这跟 lx-music 按客户端单问时报 Electron 是两回事,内置化之后 builtin(forBundleID:) 直接认得出。歌名、歌手、专辑、时长、封面(jpeg)齐全,elapsedTime 是微秒级浮点(实测 219.733192、1.960742),不是整秒下取整,所以归 cleanExtrapolated 而不是 noisyFloored。锚点只在开播、暂停、恢复、跳转、换歌时发,播放中不重发:实测 seek 到 90 之后连查 6 秒,elapsedTime 恒为 90 不动,位置全靠墙钟外推。跳转是响应的 —— media-control 的 seek 90 之后读数变 90、seek 30 之后变 30,所以 ignoresSeekCommand 为 false,进度条能拖、点歌词能跳(微信读书那条 true 的反例)。换歌不撤会话:next-track 之后按 0.35 秒密集轮询,bundle id 一路是 cn.toside.anylisten.desktop,没有空窗,新歌头一帧歌名与歌手同帧到达,不晚到。playing 与 playbackRate 始终一致(播放 1/true、暂停 0/false),不靠 rate 兜底。封面是异步补的:开播先发一份只有歌名歌手、artwork 为空的,等 checkPicUrl 校验过再发带 artwork 的那份,别把第一帧当「它没有封面」。processName 10 字节,在内核 p_comm 16 字节上限内,pgrep -x 命中。有一个坑要记住:它的设置里「标题栏歌词」(player.isShowMediaSessionLyric,默认关)一旦打开,会把 Now Playing 的 title 换成歌词行、artist 换成歌名,Lyrimuse 这边就认不出这首歌了 —— 用它放歌时别开那一项。
+    case anyListen = "any_listen"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
 
@@ -89,6 +91,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .weread: return "com.tencent.weread"
         case .seratoDJ: return "com.serato.seratodj"
         case .iina: return "com.colliderli.iina"
+        case .anyListen: return "cn.toside.anylisten.desktop"
         case .auto: return ""
         }
     }
@@ -117,6 +120,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .cog: return "localfile"
         case .seratoDJ: return "localfile"
         case .iina: return "localfile"
+        case .anyListen: return "anylisten"
         default: return nil
         }
     }
@@ -150,6 +154,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .weread: return "cleanExtrapolated"
         case .seratoDJ: return "precise"
         case .iina: return "precise"
+        case .anyListen: return "cleanExtrapolated"
         default: return nil
         }
     }

@@ -604,8 +604,8 @@ func TestEmptyLocalResultRanksSameAsAbsent(t *testing.T) {
 		}
 	}
 	sort.Strings(localNames)
-	if len(localNames) != 6 {
-		t.Fatalf("本机类源应是六路:%v", localNames)
+	if len(localNames) != 7 {
+		t.Fatalf("本机类源应是七路:%v", localNames)
 	}
 	fixtures := loadGoldenFixtures(t)
 	if len(fixtures) == 0 {

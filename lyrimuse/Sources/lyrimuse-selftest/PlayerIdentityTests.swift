@@ -793,6 +793,7 @@ func runPlayerIdentityTests() {
             .cog: ("cog", "org.cogx.cog"),
             .seratoDJ: ("serato_dj", "com.serato.seratodj"),
             .iina: ("iina", "com.colliderli.iina"),
+            .anyListen: ("any_listen", "cn.toside.anylisten.desktop"),
         ]
         for (player, want) in expected {
             expectEqual(player.rawValue, want.raw, "播放器契约: \(player) 的 rawValue")
@@ -1587,6 +1588,7 @@ func runPlayerIdentityTests() {
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
+            .anyListen: (nil, [.gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .resume]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
                                            .holdsAnchorLagSeed, .catalogMenuRows]),
         ]

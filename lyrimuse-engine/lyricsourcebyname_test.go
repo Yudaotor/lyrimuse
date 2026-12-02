@@ -50,11 +50,12 @@ func TestFileLyricsKindIsOnlyLocalFile(t *testing.T) {
 	}
 }
 
-// 「同源候选当初落选」不重来的那几个来源:原来写的是 kkbox、amazon、localfile、lxmusic 四个名字,现在读 Kind 是不是播放器
+// 「同源候选当初落选」不重来的那几个来源:原来写的是 kkbox、amazon、localfile、lxmusic、anylisten 五个名字,现在读 Kind 是不是播放器
 // 本机的。Kind 是播放器本机的还有 Spotify 本地歌词,它不是任何播放器的自家歌词源,排在 isNativeLyricSource 后面判不到它。
 func TestNativeMissedOutSkipsPlayerLocalKinds(t *testing.T) {
 	handwritten := func(s string) bool {
-		return s != kkboxLocalLyricsSource && s != amazonLocalLyricsSource && s != localFileLyricsSource && s != lxMusicLocalLyricsSource
+		return s != kkboxLocalLyricsSource && s != amazonLocalLyricsSource && s != localFileLyricsSource && s != lxMusicLocalLyricsSource &&
+			s != anyListenLocalLyricsSource
 	}
 	native := map[string]bool{localFileLyricsSource: true}
 	for player, s := range playerNativeLyricSources {
@@ -79,7 +80,7 @@ func TestNativeMissedOutSkipsPlayerLocalKinds(t *testing.T) {
 			local++
 		}
 	}
-	if local != 4 {
-		t.Errorf("能当自家歌词源的播放器本机来源应是四个,得到 %d 个", local)
+	if local != 5 {
+		t.Errorf("能当自家歌词源的播放器本机来源应是五个,得到 %d 个", local)
 	}
 }

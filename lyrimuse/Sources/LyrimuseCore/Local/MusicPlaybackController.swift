@@ -612,6 +612,24 @@ public enum MusicPlaybackController {
         return state?.trimmingCharacters(in: .whitespacesAndNewlines) == "playing"
     }
 
+    /// 停播页「继续播放」:经 media-control 发裸 `play`。any-listen 没有脚本字典、没有本机接口,
+    /// 系统这条是唯一通路;它的 mediaSession 注册了 play 处理器,实测能从暂停起放。
+    ///
+    /// 发完隔一会儿读回 `get` 才算数 —— 同 `resumeSwinsianPlayback` 的「读回确认」约定:它没放起来时
+    /// 调用方要兜底把 App 带到前台,猜错了就是「点了没反应」。读回时一并核对 bundle id:焦点可能已经
+    /// 被别家抢走,那时 `playing` 为真是别人的在放。阻塞约 1 秒,**不要在主线程调用**。
+    public static func resumeAnyListenPlayback() -> Bool {
+        guard let binaryPath = MediaControlClient.binaryPath() else { return false }
+        guard let played = ProcessRunner.run(binaryPath, ["play"], timeout: appleScriptTimeout), played.succeeded else {
+            return false
+        }
+        Thread.sleep(forTimeInterval: 0.8)
+        guard let got = ProcessRunner.run(binaryPath, ["get"], timeout: appleScriptTimeout), got.succeeded else { return false }
+        guard let object = (try? JSONSerialization.jsonObject(with: got.stdout)) as? [String: Any] else { return false }
+        return (object["playing"] as? Bool) == true
+            && (object["bundleIdentifier"] as? String) == PlaybackPlayer.anyListen.bundleIdentifier
+    }
+
     /// 失焦时发给 Swinsian 的那一条。纯函数,selftest 覆盖。
     public static func swinsianControlScript(_ command: PlaybackMenuControl.Command) -> String {
         let verb = switch command {
