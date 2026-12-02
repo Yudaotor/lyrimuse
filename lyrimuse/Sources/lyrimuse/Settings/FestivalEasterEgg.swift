@@ -4,17 +4,17 @@ import LyrimuseCore
 import QuartzCore
 import SwiftUI
 
-/// 设置窗口的节日彩蛋:圣诞(12 月 20 日到 26 日)、元旦(12 月 31 日和 1 月 1 日)、春节(农历除夕到正月初七),判据在 Core
-/// `SeasonalEasterEgg`,没有用户开关。三个节日共用同一套骨架,只换素材:
-/// - 设置各页的底色上飘一层稀疏的粒子(`SettingsPageBackdrop`):圣诞是雪,春节是小红灯笼和金色碎屑,元旦是往上飘的金色光点;
-///   在卡片和控件下面,不吃点击;
+/// 设置窗口的节日彩蛋:圣诞(12 月 20 日到 26 日)、元旦(12 月 31 日和 1 月 1 日)、春节(农历除夕到正月初七)、
+/// 情人节(2 月 14 日)、万圣节(10 月 31 日),判据在 Core `SeasonalEasterEgg`,没有用户开关。五个节日共用同一套骨架,只换素材:
+/// - 设置各页的底色上飘一层稀疏的粒子(`SettingsPageBackdrop`):圣诞是雪,春节是小红灯笼和金色碎屑,元旦是往上飘的金色光点,
+///   情人节是往上飘的粉红小爱心,万圣节是往上飞的小蝙蝠和橙色光点;在卡片和控件下面,不吃点击;
 /// - 关于页的 App 图标上戴 / 挂一样配件(`FestivalIconAccessory`,矢量现画),图标下多一句祝福(`FestivalGreeting`);
-/// - 关于页连点图标 5 次(2 秒内)来一阵(`FestivalBurstOverlay`):圣诞掉雪和彩带,春节撒金红碎屑,元旦放几朵烟花;
-///   同时飘一句祝福,界面上不提示有这回事。
+/// - 关于页连点图标 5 次(2 秒内)来一阵(`FestivalBurstOverlay`):圣诞掉雪和彩带,春节撒金红碎屑,元旦放几朵烟花,
+///   情人节从下沿飘上来一阵爱心,万圣节一群蝙蝠横穿页面;同时飘一句祝福,界面上不提示有这回事。
 ///
 /// 动效全交给 Core Animation 的粒子发射器(`CAEmitterLayer`),由渲染服务播,主线程不参与;别换成 `TimelineView` 逐帧算
 /// 粒子位置,那样页面开着就每帧重排整个设置窗口(同 14 章决策 43)。系统「减弱动态效果」开着时背景不飘,连点只出祝福、不带动画;
-/// 设置窗口看不见时整层摘掉。见 14 章决策 291、294。
+/// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295。
 @MainActor
 final class SeasonalEasterEggState: ObservableObject {
     static let shared = SeasonalEasterEggState()
@@ -110,6 +110,13 @@ struct FestivalGreeting: View {
         case .newYear:
             Image(systemName: "sparkles")
                 .foregroundStyle(Color(red: 0.92, green: 0.66, blue: 0.18))
+        case .valentine:
+            Image(systemName: "heart.fill")
+                .foregroundStyle(Color(red: 0.93, green: 0.36, blue: 0.52))
+        case .halloween:
+            FestivalBatShape()
+                .fill(Color(red: 0.55, green: 0.42, blue: 0.72))
+                .frame(width: 18, height: 18 * FestivalBatShape.aspect)
         }
     }
 
@@ -123,6 +130,10 @@ struct FestivalGreeting: View {
             return SeasonalEasterEgg.isNewYearsEve(date: Date())
                 ? L10n.t("愿你在好歌里迎来新的一年")
                 : L10n.t("新年快乐，愿这一年有好歌相伴")
+        case .valentine:
+            return L10n.t("情人节快乐，愿你和喜欢的歌相遇")
+        case .halloween:
+            return L10n.t("万圣节快乐，愿今夜有好歌相伴")
         }
     }
 }
@@ -159,6 +170,16 @@ private enum ParticleArt {
         return renderer.cgImage
     }()
 
+    /// 一颗心(16pt 宽)/ 一只蝙蝠(22pt 宽):白色剪影,跟关于页、祝福前那颗心和那只蝙蝠同一份轮廓。颜色由发射单元的 `color` 乘上去。
+    static let heart: CGImage? = silhouette(FestivalHeartShape(), width: 16, aspect: FestivalHeartShape.aspect)
+    static let bat: CGImage? = silhouette(FestivalBatShape(), width: 22, aspect: FestivalBatShape.aspect)
+
+    private static func silhouette(_ shape: some Shape, width: CGFloat, aspect: CGFloat) -> CGImage? {
+        let renderer = ImageRenderer(content: shape.fill(Color.white).frame(width: width, height: width * aspect))
+        renderer.scale = scale
+        return renderer.cgImage
+    }
+
     private static func draw(width: Int, height: Int, _ body: (CGContext) -> Void) -> CGImage? {
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
@@ -189,6 +210,27 @@ private enum ParticleColor {
     static func white(alpha: CGFloat) -> CGColor {
         CGColor(srgbRed: 1, green: 1, blue: 1, alpha: alpha)
     }
+
+    /// 情人节的粉、红:两种外观一样,浅色底上也够深。
+    static func pink(alpha: CGFloat) -> CGColor {
+        CGColor(srgbRed: 0.96, green: 0.48, blue: 0.62, alpha: alpha)
+    }
+
+    static func rose(alpha: CGFloat) -> CGColor {
+        CGColor(srgbRed: 0.88, green: 0.22, blue: 0.36, alpha: alpha)
+    }
+
+    /// 蝙蝠:深色外观淡紫灰,浅色外观深紫。
+    static func bat(dark: Bool) -> CGColor {
+        dark ? CGColor(srgbRed: 0.72, green: 0.64, blue: 0.86, alpha: 1)
+            : CGColor(srgbRed: 0.30, green: 0.22, blue: 0.40, alpha: 1)
+    }
+
+    /// 南瓜橙:深色外观亮橙;浅色外观压暗一档。
+    static func pumpkin(dark: Bool) -> CGColor {
+        dark ? CGColor(srgbRed: 1.0, green: 0.62, blue: 0.24, alpha: 1)
+            : CGColor(srgbRed: 0.92, green: 0.48, blue: 0.10, alpha: 1)
+    }
 }
 
 // MARK: - 背景飘落
@@ -215,6 +257,8 @@ private struct DriftStyle {
     /// 圣诞:两档雪片,每秒共约 1.5 片,直径 2～8pt。
     /// 春节:每七八秒一盏小红灯笼,加每秒约 1 粒慢慢转的金色碎屑。
     /// 元旦:两档金色光点往上飘,每秒共约 1.2 颗。
+    /// 情人节:粉、红两档小爱心往上飘,每秒共约 0.5 颗,不转。
+    /// 万圣节:每四五秒一只小蝙蝠往上飞,加每秒约 0.5 颗橙色光点往上飘。
     @MainActor
     static func of(_ festival: SeasonalEasterEgg.Festival) -> DriftStyle {
         switch festival {
@@ -238,6 +282,20 @@ private struct DriftStyle {
                           color: { ParticleColor.gold(dark: $0).copy(alpha: 0.75)! }),
                 DriftKind(art: ParticleArt.glow, birthRate: 0.3, scale: 0.36, scaleRange: 0.08, velocity: 22,
                           color: { ParticleColor.gold(dark: $0).copy(alpha: 0.85)! }),
+            ], rises: true)
+        case .valentine:
+            return DriftStyle(kinds: [
+                DriftKind(art: ParticleArt.heart, birthRate: 0.36, scale: 0.55, scaleRange: 0.12, velocity: 16,
+                          color: { _ in ParticleColor.pink(alpha: 0.7) }),
+                DriftKind(art: ParticleArt.heart, birthRate: 0.14, scale: 0.8, scaleRange: 0.12, velocity: 22,
+                          color: { _ in ParticleColor.rose(alpha: 0.65) }),
+            ], rises: true)
+        case .halloween:
+            return DriftStyle(kinds: [
+                DriftKind(art: ParticleArt.bat, birthRate: 0.22, scale: 0.6, scaleRange: 0.12, velocity: 20,
+                          color: { ParticleColor.bat(dark: $0).copy(alpha: 0.6)! }),
+                DriftKind(art: ParticleArt.glow, birthRate: 0.5, scale: 0.2, scaleRange: 0.06, velocity: 14,
+                          color: { ParticleColor.pumpkin(dark: $0).copy(alpha: 0.75)! }),
             ], rises: true)
         }
     }
@@ -416,7 +474,8 @@ private struct FestivalBurstLayer: NSViewRepresentable {
 }
 
 /// 一阵:圣诞和春节从上沿之外撒 1 秒(圣诞是雪片加红绿金粉四色彩带,春节是红、金两色碎屑加金色圆点),边掉边转,
-/// 最慢的一颗落出下沿后整层摘掉;元旦在页面上半截先后炸开四朵烟花,每朵向四周散开、往下坠、渐隐,三四秒后摘掉。
+/// 最慢的一颗落出下沿后整层摘掉;情人节反过来,从下沿之外往上飘 1 秒粉红爱心;元旦在页面上半截先后炸开四朵烟花,
+/// 每朵向四周散开、往下坠、渐隐,三四秒后摘掉;万圣节一群蝙蝠从左沿之外飞进来,略往上斜着横穿页面,从右沿飞出去后摘掉。
 @MainActor
 private final class FestivalBurstNSView: NSView {
     private static let emitSeconds: Double = 1
@@ -432,6 +491,15 @@ private final class FestivalBurstNSView: NSView {
         CGColor(srgbRed: 0.96, green: 0.76, blue: 0.30, alpha: 1),
         CGColor(srgbRed: 0.90, green: 0.58, blue: 0.14, alpha: 1),
     ]
+    private static let valentineHearts: [CGColor] = [
+        ParticleColor.pink(alpha: 0.95),
+        ParticleColor.rose(alpha: 0.95),
+        CGColor(srgbRed: 1.0, green: 0.72, blue: 0.80, alpha: 0.95),
+    ]
+    /// 万圣节那一群蝙蝠:喷多久、每秒几只、飞多快(pt/秒)。
+    private static let flockSeconds: Double = 0.9
+    private static let flockBirthRate: Float = 14
+    private static let flockVelocity: CGFloat = 230
 
     /// 元旦的一朵烟花:在页面里的位置(相对宽高,y 从下往上)、比第一朵晚几秒、颜色。
     private struct Shell {
@@ -470,23 +538,27 @@ private final class FestivalBurstNSView: NSView {
         guard trigger != firedTrigger, let layer else { return }
         firedTrigger = trigger
         switch festival {
-        case .christmas, .springFestival: rain(in: layer)
+        case .christmas, .springFestival: rain(in: layer, rises: false)
+        case .valentine: rain(in: layer, rises: true)
         case .newYear: fireworks(in: layer)
+        case .halloween: batFlock(in: layer)
         }
     }
 
     private func rainCells(dark: Bool) -> [CAEmitterCell] {
-        func pieces(_ colors: [CGColor], birthRate: Float, scale: CGFloat) -> [CAEmitterCell] {
+        let ribbon = ParticleArt.ribbon
+        func pieces(_ colors: [CGColor], birthRate: Float, scale: CGFloat, art: CGImage?,
+                    spin: CGFloat = 3, spinRange: CGFloat = 6) -> [CAEmitterCell] {
             colors.map { color in
                 let cell = CAEmitterCell()
-                cell.contents = ParticleArt.ribbon
+                cell.contents = art
                 cell.contentsScale = ParticleArt.scale
                 cell.birthRate = birthRate
                 cell.scale = scale
                 cell.scaleRange = scale / 3
                 cell.color = color
-                cell.spin = 3
-                cell.spinRange = 6
+                cell.spin = spin
+                cell.spinRange = spinRange
                 return cell
             }
         }
@@ -499,31 +571,38 @@ private final class FestivalBurstNSView: NSView {
             dots.scale = 0.22
             dots.scaleRange = 0.1
             dots.color = ParticleColor.gold(dark: dark).copy(alpha: 0.95)
-            return [dots] + pieces(Self.springFlecks, birthRate: 10, scale: 0.6)
+            return [dots] + pieces(Self.springFlecks, birthRate: 10, scale: 0.6, art: ribbon)
+        case .valentine:
+            dots.birthRate = 12
+            dots.scale = 0.2
+            dots.scaleRange = 0.08
+            dots.color = ParticleColor.pink(alpha: 0.8)
+            return [dots] + pieces(Self.valentineHearts, birthRate: 8, scale: 0.8, art: ParticleArt.heart, spin: 0, spinRange: 0.6)
         default:
             dots.birthRate = 45
             dots.scale = 0.34
             dots.scaleRange = 0.14
             dots.color = ParticleColor.snow(dark: dark).copy(alpha: 0.9)
             dots.alphaRange = 0.15
-            return [dots] + pieces(Self.christmasRibbons, birthRate: 7, scale: 0.9)
+            return [dots] + pieces(Self.christmasRibbons, birthRate: 7, scale: 0.9, art: ribbon)
         }
     }
 
-    private func rain(in layer: CALayer) {
+    /// `rises` = 从下沿之外往上飘(情人节),否则从上沿之外往下撒。
+    private func rain(in layer: CALayer, rises: Bool) {
         let emitter = CAEmitterLayer()
         emitter.frame = bounds
         emitter.emitterShape = .line
         emitter.emitterMode = .outline
-        emitter.emitterPosition = CGPoint(x: bounds.midX, y: bounds.height + 12)
+        emitter.emitterPosition = CGPoint(x: bounds.midX, y: rises ? -12 : bounds.height + 12)
         emitter.emitterSize = CGSize(width: bounds.width, height: 1)
         let cells = rainCells(dark: ParticleArt.isDark(effectiveAppearance))
         for cell in cells {
             cell.lifetime = Self.lifetime
-            cell.velocity = 150
-            cell.velocityRange = 60
-            cell.yAcceleration = -70
-            cell.emissionLongitude = 0
+            cell.velocity = rises ? 120 : 150
+            cell.velocityRange = rises ? 40 : 60
+            cell.yAcceleration = rises ? 20 : -70
+            cell.emissionLongitude = rises ? .pi : 0
             cell.emissionRange = 0.45
         }
         emitter.emitterCells = cells
@@ -533,6 +612,40 @@ private final class FestivalBurstNSView: NSView {
             try? await Task.sleep(nanoseconds: UInt64(Self.emitSeconds * 1_000_000_000))
             emitter?.birthRate = 0
             try? await Task.sleep(nanoseconds: UInt64(Double(Self.lifetime) * 1_000_000_000))
+            emitter?.removeFromSuperlayer()
+        }
+    }
+
+    /// 蝙蝠从页面左沿之外、纵向中间偏上的一段里飞出,经度 0 朝右(矩形发射器的经度按 xy 平面算,跟线形发射器不同),
+    /// 带一点往上的加速度,飞出右沿后整层摘掉。
+    private func batFlock(in layer: CALayer) {
+        let emitter = CAEmitterLayer()
+        emitter.frame = bounds
+        emitter.emitterShape = .rectangle
+        emitter.emitterMode = .surface
+        emitter.emitterPosition = CGPoint(x: -24, y: bounds.height * 0.6)
+        emitter.emitterSize = CGSize(width: 1, height: bounds.height * 0.35)
+        let bat = CAEmitterCell()
+        bat.contents = ParticleArt.bat
+        bat.contentsScale = ParticleArt.scale
+        bat.birthRate = Self.flockBirthRate
+        bat.velocity = Self.flockVelocity
+        bat.velocityRange = 50
+        bat.emissionLongitude = 0
+        bat.emissionRange = 0.2
+        bat.yAcceleration = 18
+        bat.scale = 0.9
+        bat.scaleRange = 0.3
+        bat.color = ParticleColor.bat(dark: ParticleArt.isDark(effectiveAppearance)).copy(alpha: 0.9)
+        let lifetime = Float((bounds.width + 60) / (Self.flockVelocity - 50)) + 0.5
+        bat.lifetime = lifetime
+        emitter.emitterCells = [bat]
+        emitter.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil)
+        layer.addSublayer(emitter)
+        Task { @MainActor [weak emitter] in
+            try? await Task.sleep(nanoseconds: UInt64(Self.flockSeconds * 1_000_000_000))
+            emitter?.birthRate = 0
+            try? await Task.sleep(nanoseconds: UInt64(Double(lifetime) * 1_000_000_000))
             emitter?.removeFromSuperlayer()
         }
     }

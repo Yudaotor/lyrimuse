@@ -347331,6 +347331,208 @@
           }
         }
       }
+    },
+    "情人节快乐，愿你和喜欢的歌相遇" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles Liebe zum Valentinstag, mögest du Lieder finden, die du liebst"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy Valentine’s Day, may you find songs to fall in love with"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz San Valentín, que encuentres canciones de las que enamorarte"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joyeuse Saint-Valentin, que vous trouviez des chansons qui vous fassent craquer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वैलेंटाइन डे की शुभकामनाएँ, आपको ऐसे गाने मिलें जिनसे आपको प्यार हो जाए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buon San Valentino, che tu possa incontrare canzoni di cui innamorarti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハッピーバレンタイン、好きになれる歌に出会えますように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해피 밸런타인데이, 마음에 꼭 드는 노래를 만나길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Dia de São Valentim, que você encontre músicas para se apaixonar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С Днём святого Валентина! Пусть вам встретятся песни, которые вы полюбите"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขสันต์วันวาเลนไทน์ ขอให้ได้พบเพลงที่ถูกใจ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sevgililer Gününüz kutlu olsun, seveceğiniz şarkılarla karşılaşmanız dileğiyle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З Днем святого Валентина! Нехай вам трапляться пісні, які ви полюбите"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúc mừng Valentine, chúc bạn gặp được những bài hát mình yêu thích"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情人节快乐，愿你和喜欢的歌相遇"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "情人節快樂，願你和喜歡的歌相遇"
+          }
+        }
+      }
+    },
+    "万圣节快乐，愿今夜有好歌相伴" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fröhliches Halloween, möge gute Musik dich heute Nacht begleiten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy Halloween, may good songs keep you company tonight"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Halloween, que la buena música te acompañe esta noche"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joyeux Halloween, que de belles chansons vous accompagnent ce soir"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हैलोवीन की शुभकामनाएँ, आज रात अच्छे गाने आपके साथ रहें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buon Halloween, che la buona musica ti accompagni stanotte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハッピーハロウィン、今夜もいい音楽がそばにありますように"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해피 핼러윈, 오늘 밤도 좋은 노래와 함께하길"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Halloween, que boas músicas acompanhem você esta noite"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С Хеллоуином! Пусть этой ночью рядом с вами будет хорошая музыка"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขสันต์วันฮาโลวีน ขอให้คืนนี้มีเพลงดีๆ อยู่เคียงข้าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutlu Cadılar Bayramı, bu gece iyi şarkılar hep yanınızda olsun"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З Гелловіном! Нехай цієї ночі з вами буде гарна музика"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halloween vui vẻ, chúc bạn đêm nay có nhạc hay bên cạnh"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "万圣节快乐，愿今夜有好歌相伴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "萬聖節快樂，願今夜有好歌相伴"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

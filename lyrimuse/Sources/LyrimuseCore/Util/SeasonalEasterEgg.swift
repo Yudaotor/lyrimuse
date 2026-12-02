@@ -1,8 +1,8 @@
 import Foundation
 
-/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、连点 App 图标怎么算(14 章决策 291、294)。
+/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、连点 App 图标怎么算(14 章决策 291、294、295)。
 ///
-/// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。三段日期互不重叠,同一刻最多一个节日。
+/// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。五段日期互不重叠,同一刻最多一个节日。
 public enum SeasonalEasterEgg {
     /// 有彩蛋的节日。原始值是调试深链 `debug/seasonal?festival=` 的写法。
     public enum Festival: String, CaseIterable, Equatable, Sendable {
@@ -12,6 +12,10 @@ public enum SeasonalEasterEgg {
         case newYear = "newyear"
         /// 春节:农历除夕到正月初七。
         case springFestival = "springfestival"
+        /// 情人节:公历 2 月 14 日,落在春节里的那几年让给春节。
+        case valentine
+        /// 万圣节:公历 10 月 31 日。
+        case halloween
     }
 
     /// 调试深链强制的结果:强制某个节日,或强制哪个都不是。不强制(跟日期走)用 nil 表示。
@@ -25,6 +29,9 @@ public enum SeasonalEasterEgg {
     public static let christmasDays: ClosedRange<Int> = 20...26
     /// 春节的最后一天是正月初几(从除夕起算,含两端)。
     public static let springFestivalLastDay = 7
+    /// 情人节、万圣节是公历哪一天(各只有这一天)。
+    public static let valentinesDay = (month: 2, day: 14)
+    public static let halloweenDay = (month: 10, day: 31)
 
     /// 圣诞季:本机时区下 12 月 20 日 0 点起、到 12 月 26 日 23:59:59 止。
     ///
@@ -46,6 +53,17 @@ public enum SeasonalEasterEgg {
     public static func isNewYearsEve(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
         let parts = gregorian(in: calendar).dateComponents([.month, .day], from: date)
         return parts.month == 12 && parts.day == 31
+    }
+
+    /// 情人节:本机时区下 2 月 14 日 0 点起、到 23:59:59 止。按公历算、时区取 `calendar` 的(理由同圣诞)。
+    /// 2 月 14 日落在春节里时(2029、2032、2035、2037、2040、2043、2048 年)不算,让给春节,两段不重叠(见 14 章决策 295)。
+    public static func isValentinesDay(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        isGregorianDay(valentinesDay, date: date, calendar: calendar) && !isSpringFestivalSeason(date: date, calendar: calendar)
+    }
+
+    /// 万圣节:本机时区下 10 月 31 日 0 点起、到 23:59:59 止,只这一天(见 14 章决策 295)。按公历算、时区取 `calendar` 的。
+    public static func isHalloween(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        isGregorianDay(halloweenDay, date: date, calendar: calendar)
     }
 
     /// 春节:本机时区下农历除夕 0 点起、到正月初七 23:59:59 止。除夕是正月初一的前一天,腊月可能只有二十九天,
@@ -71,6 +89,8 @@ public enum SeasonalEasterEgg {
         if isChristmasSeason(date: date, calendar: calendar) { return .christmas }
         if isNewYearSeason(date: date, calendar: calendar) { return .newYear }
         if isSpringFestivalSeason(date: date, calendar: calendar) { return .springFestival }
+        if isValentinesDay(date: date, calendar: calendar) { return .valentine }
+        if isHalloween(date: date, calendar: calendar) { return .halloween }
         return nil
     }
 
@@ -90,7 +110,7 @@ public enum SeasonalEasterEgg {
 
     /// 连点图标凑够之后给什么反馈。
     public enum BurstStyle: Equatable, Sendable {
-        /// 来一阵节日的粒子(雪和彩带、金红碎屑、烟花),同时飘一句祝福。
+        /// 来一阵节日的粒子(雪和彩带、金红碎屑、烟花、爱心、一群蝙蝠),同时飘一句祝福。
         case particles
         /// 只出祝福,不带动画。
         case greetingOnly
@@ -117,6 +137,11 @@ public enum SeasonalEasterEgg {
             taps.removeAll()
             return true
         }
+    }
+
+    private static func isGregorianDay(_ day: (month: Int, day: Int), date: Date, calendar: Calendar) -> Bool {
+        let parts = gregorian(in: calendar).dateComponents([.month, .day], from: date)
+        return parts.month == day.month && parts.day == day.day
     }
 
     private static func gregorian(in calendar: Calendar) -> Calendar {

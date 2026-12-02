@@ -1,12 +1,12 @@
 import LyrimuseCore
 import SwiftUI
 
-/// 关于页 App 图标上的节日配件:圣诞帽、春节小红灯笼、元旦派对帽,都戴 / 挂在图标里那个白色音符上。
+/// 关于页 App 图标上的节日配件:圣诞帽、春节小红灯笼、元旦派对帽、情人节小爱心、万圣节巫师帽,都戴 / 挂在图标里那个白色音符上。
 /// 全部 Canvas 现画,没有贴图资源;叠在图标上(overlay),位置和大小都按图标边长取比例,图标显示多大都对得上;
 /// 整片盖在图标上,所以每一种都不吃点击,连点图标才点得到。
 ///
 /// 比例按 `AppIcon.icns` 里音符的位置量:杆在边长的 0.35～0.39、杆顶在 0.17,符尾上沿从杆顶斜到 (0.55, 0.33)。换了图标要重量。
-/// 见 14 章决策 291、294。
+/// 见 14 章决策 291、294、295。
 struct FestivalIconAccessory: View {
     let festival: SeasonalEasterEgg.Festival
 
@@ -16,6 +16,8 @@ struct FestivalIconAccessory: View {
             case .christmas: ChristmasHatOnIcon()
             case .springFestival: LanternOnIcon()
             case .newYear: PartyHatOnIcon()
+            case .valentine: HeartOnIcon()
+            case .halloween: WitchHatOnIcon()
             }
         }
         .allowsHitTesting(false)
@@ -230,6 +232,164 @@ struct PartyHatOnIcon: View {
                 .rotationEffect(.degrees(Self.tilt), anchor: PartyHat.baseAnchor)
                 .position(x: side * Self.baseCenter.x,
                           y: side * Self.baseCenter.y + height * (0.5 - PartyHat.baseAnchor.y))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - 情人节爱心与万圣节巫师帽
+
+/// 一颗心的轮廓:两瓣圆顶、尖朝下,填满给的框。关于页那颗心、情人节背景和那一阵的贴图共用。
+struct FestivalHeartShape: Shape {
+    /// 高宽比。
+    static let aspect: CGFloat = 0.92
+
+    func path(in rect: CGRect) -> Path {
+        // 控制点写在 20 × 18.35 的网格里(x 从 2 起、y 从 3 起),按框缩放。
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(x: rect.minX + (x - 2) / 20 * rect.width, y: rect.minY + (y - 3) / 18.35 * rect.height)
+        }
+        var path = Path()
+        path.move(to: p(12, 21.35))
+        path.addLine(to: p(10.55, 20.03))
+        path.addCurve(to: p(2, 8.5), control1: p(5.4, 15.36), control2: p(2, 12.28))
+        path.addCurve(to: p(7.5, 3), control1: p(2, 5.42), control2: p(4.42, 3))
+        path.addCurve(to: p(12, 5.09), control1: p(9.24, 3), control2: p(10.91, 3.81))
+        path.addCurve(to: p(16.5, 3), control1: p(13.09, 3.81), control2: p(14.76, 3))
+        path.addCurve(to: p(22, 8.5), control1: p(19.58, 3), control2: p(22, 5.42))
+        path.addCurve(to: p(13.45, 20.04), control1: p(22, 12.28), control2: p(18.6, 15.36))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// 一只展翅蝙蝠的剪影:两只尖耳、翅膀下沿三道弧,左右对称,填满给的框。万圣节背景、那一阵的贴图和祝福前的小图标共用。
+struct FestivalBatShape: Shape {
+    /// 高宽比。
+    static let aspect: CGFloat = 0.5
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        for mirrored in [false, true] {
+            func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+                CGPoint(x: rect.minX + (mirrored ? 1 - x : x) * rect.width, y: rect.minY + y * rect.height)
+            }
+            path.move(to: q(0.5, 0.30))
+            path.addLine(to: q(0.545, 0.08))
+            path.addLine(to: q(0.565, 0.30))
+            path.addQuadCurve(to: q(0.78, 0.20), control: q(0.66, 0.34))
+            path.addQuadCurve(to: q(1.0, 0.22), control: q(0.90, 0.06))
+            path.addQuadCurve(to: q(0.86, 0.56), control: q(0.88, 0.32))
+            path.addQuadCurve(to: q(0.70, 0.60), control: q(0.78, 0.44))
+            path.addQuadCurve(to: q(0.58, 0.70), control: q(0.62, 0.56))
+            path.addQuadCurve(to: q(0.5, 0.92), control: q(0.54, 0.78))
+            path.closeSubpath()
+        }
+        return path
+    }
+}
+
+/// 情人节图标上那颗心:粉到红的渐变,左上一点高光,底下一层软阴影。全部现画。
+struct FestivalHeart: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let heart = FestivalHeartShape().path(in: CGRect(origin: .zero, size: size))
+            var raised = ctx
+            raised.addFilter(.shadow(color: .black.opacity(0.18), radius: 1.2, y: 0.8))
+            raised.fill(heart, with: .linearGradient(
+                Gradient(colors: [Color(red: 1.0, green: 0.50, blue: 0.60), Color(red: 0.86, green: 0.14, blue: 0.30)]),
+                startPoint: CGPoint(x: 0.25 * w, y: 0.1 * h), endPoint: CGPoint(x: 0.7 * w, y: 0.95 * h)))
+            let glint = Path(ellipseIn: CGRect(x: 0.17 * w, y: 0.14 * h, width: 0.20 * w, height: 0.14 * h))
+            ctx.fill(glint, with: .color(.white.opacity(0.55)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 一顶小巫师帽:深紫色尖帽身、帽尖往右后弯,宽帽檐,帽身底部一道橙色帽带和金色小扣。全部现画。
+struct WitchHat: View {
+    /// 帽檐的中心(相对帽子自身的框),跟 `body` 里帽檐那个椭圆(纵向 0.74～0.96)同步改。
+    static let brimAnchor = UnitPoint(x: 0.5, y: 0.85)
+    /// 高宽比。
+    static let aspect: CGFloat = 0.95
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            let purple = Gradient(colors: [Color(red: 0.46, green: 0.30, blue: 0.64), Color(red: 0.20, green: 0.11, blue: 0.32)])
+            var cone = Path()
+            cone.move(to: p(0.22, 0.84))
+            cone.addCurve(to: p(0.50, 0.24), control1: p(0.28, 0.58), control2: p(0.40, 0.36))
+            cone.addCurve(to: p(0.88, 0.10), control1: p(0.60, 0.12), control2: p(0.76, 0.04))
+            cone.addCurve(to: p(0.64, 0.30), control1: p(0.76, 0.14), control2: p(0.68, 0.20))
+            cone.addCurve(to: p(0.78, 0.84), control1: p(0.62, 0.48), control2: p(0.70, 0.66))
+            cone.closeSubpath()
+            ctx.fill(cone, with: .linearGradient(purple, startPoint: p(0.3, 0.2), endPoint: p(0.7, 0.85)))
+            var banded = ctx
+            banded.clip(to: cone)
+            banded.fill(Path(CGRect(x: 0, y: 0.66 * h, width: w, height: 0.11 * h)),
+                        with: .color(Color(red: 0.98, green: 0.56, blue: 0.16)))
+            let buckle = CGRect(x: 0.44 * w, y: 0.655 * h, width: 0.13 * w, height: 0.13 * h)
+            banded.stroke(Path(roundedRect: buckle, cornerRadius: 0.02 * h),
+                          with: .color(Color(red: 1.0, green: 0.86, blue: 0.42)), lineWidth: max(0.035 * w, 0.5))
+            var raised = ctx
+            raised.addFilter(.shadow(color: .black.opacity(0.2), radius: 1.5, y: 1))
+            let brim = Path(ellipseIn: CGRect(x: 0, y: 0.74 * h, width: w, height: 0.22 * h))
+            raised.fill(brim, with: .linearGradient(purple, startPoint: p(0.5, 0.74), endPoint: p(0.5, 0.96)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 情人节:一颗小爱心贴在音符杆顶,心尖压住杆顶、往左歪一点,不碰符尾和歌词横条。
+struct HeartOnIcon: View {
+    /// 爱心中心落在图标里的位置(相对边长)。
+    static let center = UnitPoint(x: 0.372, y: 0.125)
+    /// 爱心宽(相对图标边长)。
+    static let widthRatio: CGFloat = 0.14
+    /// 绕中心转的角度,负数往左歪。
+    static let tilt: Double = -10
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let width = side * Self.widthRatio
+            FestivalHeart()
+                .frame(width: width, height: width * FestivalHeartShape.aspect)
+                .rotationEffect(.degrees(Self.tilt))
+                .position(x: side * Self.center.x, y: side * Self.center.y)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 万圣节:一顶巫师帽戴在音符杆顶,帽檐盖住杆顶、顺着符尾上沿往右下歪,同圣诞帽的戴法。
+struct WitchHatOnIcon: View {
+    /// 帽檐中心落在图标里的位置(相对边长)。
+    static let brimCenter = UnitPoint(x: 0.425, y: 0.225)
+    /// 帽宽(相对图标边长)。
+    static let widthRatio: CGFloat = 0.34
+    /// 绕帽檐中心顺时针转的角度,接近符尾上沿的斜度。
+    static let tilt: Double = 16
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let width = side * Self.widthRatio
+            let height = width * WitchHat.aspect
+            WitchHat()
+                .frame(width: width, height: height)
+                .rotationEffect(.degrees(Self.tilt), anchor: WitchHat.brimAnchor)
+                .position(x: side * Self.brimCenter.x,
+                          y: side * Self.brimCenter.y + height * (0.5 - WitchHat.brimAnchor.y))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
