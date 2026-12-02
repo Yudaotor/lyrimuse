@@ -23,6 +23,15 @@ public enum SeasonalEasterEgg {
         case festival(Festival)
         /// 哪个节日都不是。
         case off
+
+        /// `debug/seasonal?festival=` 的写法:节日原始值 / `none`,nil(跟日期走)是 `auto`。深链往返和日志共用。
+        public static func queryValue(_ forced: Forced?) -> String {
+            switch forced {
+            case let .festival(festival): return festival.rawValue
+            case .off: return "none"
+            case nil: return "auto"
+            }
+        }
     }
 
     /// 圣诞季的第一天和最后一天(12 月里的日,含两端)。
@@ -106,6 +115,19 @@ public enum SeasonalEasterEgg {
         case nil: return festival(on: date, calendar: calendar)
         }
     }
+
+    /// 背景飘落层建好之后页面又变了高度:只在变得比建的时候高(粒子寿命飞不到新的那条边)时才要重建,变矮不用(寿命够飞,只是多飞一段
+    /// 到看不见的地方)。差不到 1 点不算。
+    public static func backdropNeedsRebuild(builtHeight: Double, height: Double) -> Bool {
+        height > builtHeight + 1
+    }
+
+    /// 背景飘落层要重建时等页面高度停下来多久再建:拖着窗口改大小时每一帧都在变,每帧重建会把整层粒子每帧重新铺一遍、闪。
+    public static let backdropSettleSeconds: Double = 0.3
+
+    /// 情人节连点那一阵的爱心每秒最多转多少(弧度,往两边随机)。发射单元没有初始角度,心从下沿飞出上沿要四五秒,
+    /// 转得快了会侧躺、倒过来;0.1 最多偏三十度上下,看着只是微微歪。
+    public static let burstHeartSpinRange: Double = 0.1
 
     /// 设置窗口背景的飘落层播不播:节日里、系统没开「减弱动态效果」、窗口看得见。减弱动态效果时整层不画,不留静止的粒子。
     public static func backdropAnimating(active: Bool, reduceMotion: Bool, windowVisible: Bool) -> Bool {

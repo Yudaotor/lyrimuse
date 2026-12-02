@@ -65,6 +65,14 @@ public enum NotchSoundQuality {
         try? JSONDecoder().decode(ActiveFormatReport.self, from: data)
     }
 
+    /// helper 这一下算不算答上了:报了歌名或格式。两样都没有(`{}`,队列里没有当前这一条)说不出是哪一首、什么音质,
+    /// 同没答上(nil):不动已显示的徽标,也不当成「这首是有损」清掉记下的徽标。
+    public static func reportAnswers(_ report: ActiveFormatReport?) -> Bool {
+        guard let report else { return false }
+        let title = (report.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return !title.isEmpty || report.format != nil
+    }
+
     /// 读到的格式算不算此刻这首:helper 报的歌名和此刻的歌名有一个为空时算;都不空时不分大小写、一个含另一个才算
     /// (此刻的歌名可能是清洗过的)。读的那一下刚好换歌时,别把下一首的徽标挂到上一首上。
     public static func reportMatches(reportTitle: String?, currentTitle: String) -> Bool {

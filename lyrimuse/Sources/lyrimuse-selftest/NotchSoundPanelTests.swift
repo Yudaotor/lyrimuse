@@ -87,6 +87,16 @@ func runNotchSoundPanelTests() {
         }
     }
 
+    // ---- 卡片下沿变了:挂在下面的面板跟着挪 ----
+    do {
+        typealias F = NotchCardPanelFollow
+        expectEqual([F.topEdge(cardBottom: 700, gap: 4, current: 760), F.topEdge(cardBottom: 760, gap: 4, current: 700),
+                     F.topEdge(cardBottom: 704, gap: 4, current: 700), F.topEdge(cardBottom: 704.3, gap: 4, current: 700),
+                     F.topEdge(cardBottom: 704.6, gap: 4, current: 700)],
+                    [696, 756, nil, nil, 700.6],
+                    "跟随: 卡片变高(下沿往下)面板跟着往下、变矮跟着往上,上沿贴下沿下面 gap;差不到半点不重摆")
+    }
+
     // ---- 源码契约 ----
     let base = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func read(_ path: String) -> String { (try? String(contentsOf: base.appendingPathComponent(path), encoding: .utf8)) ?? "" }
@@ -154,6 +164,31 @@ func runNotchSoundPanelTests() {
         expectEqual(sourceHas(sourceBody("private static func restore()", in: debug),
                               "NotchLyricsWindowController.shared.setSoundPanel(open: false, reason: .debug)"), true,
                     "收回: debug/restore 收掉面板")
+        // 卡片下沿变了,三块挂在卡片下面的面板都跟着挪;换桌面换窗口时挂在旧窗口下面的都收掉。
+        let follow = sourceBody("private func followCardBottom()", in: controller)
+        expectEqual(["NotchSoundPanelWindow.shared.follow(cardBottom: card.minY, owner: window)",
+                     "NotchQuickAddPanel.shared.follow(cardBottom: card.minY, owner: window)",
+                     "NotchEditorialPanel.shared.follow(cardBottom: card.minY, owner: window)"].filter { !sourceHas(follow, $0) }, [],
+                    "跟随: 控制器在卡片下沿变了时叫声音面板、「+」列表、简介浮框跟上")
+        expectEqual(sourceHas(controller, ".sink { [weak self] _ in MainActor.assumeIsolated { self?.followCardBottom() } }"), true,
+                    "跟随: 挂在控制器的 objectWillChange 上(卡片高度的各个输入都在它上面发)")
+        let quickEdit = read("lyrimuse/UI/NotchQuickEdit.swift")
+        let editorial = read("lyrimuse/UI/NotchEditorialPanel.swift")
+        expectEqual([sourceHas(sourceBody("func follow(cardBottom: CGFloat, owner: NSWindow?)", in: panel),
+                               "let next = NotchCardPanelFollow.topEdge(cardBottom: Double(cardBottom), gap: NotchSoundPanel.gap,\ncurrent: Double(topEdge)) else { return }\ntopEdge = CGFloat(next)\nplace()"),
+                     sourceHas(sourceBody("func follow(cardBottom: CGFloat, owner: NSWindow?)", in: quickEdit),
+                               "let next = NotchCardPanelFollow.topEdge(cardBottom: Double(cardBottom), gap: Double(Self.gap),\ncurrent: Double(topEdge)) else { return }\ntopEdge = CGFloat(next)\nplace(anchorMidX: nil)"),
+                     sourceHas(sourceBody("func follow(cardBottom: CGFloat, owner: NSWindow?)", in: editorial),
+                               "topEdge = CGFloat(next)\npanel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: topEdge - panel.frame.height))")],
+                    [true, true, true], "跟随: 三块面板按新下沿改上沿再重摆,横向不动")
+        let replace = sourceBody("private func replacePanelForActiveSpace(from oldPanel: NotchLyricsWindow)", in: controller)
+        expectEqual(["NotchEditorialPanel.shared.close(ifOwner: oldPanel)",
+                     "NotchSoundPanelWindow.shared.close(ifOwner: oldPanel, reason: .spaceChanged)",
+                     "NotchQuickAddPanel.shared.close(ifOwner: oldPanel)"].filter { !sourceHas(replace, $0) }, [],
+                    "收回: 换桌面换窗口前收掉挂在旧窗口下面的面板(换完按新窗口收不掉,卡片会一直撑着)")
+        expectEqual([sourceHas(panel, "AppSettings.shared.$notchHideDuringScreenCapture.dropFirst().removeDuplicates()"),
+                     sourceHas(quickEdit, "AppSettings.shared.$notchHideDuringScreenCapture.dropFirst().removeDuplicates()")],
+                    [true, true], "面板: 开着时改「截屏时隐藏」跟着改,同简介浮框")
         // 弹出方式:卡片下方自绘面板,不用 popover / 菜单(决策 197 踩过)。
         expectEqual(panel.contains("NSPopover") || panel.contains(".popover(") || panel.contains("NSMenu"), false,
                     "面板: 不用 popover / 菜单")

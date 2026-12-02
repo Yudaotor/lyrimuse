@@ -739,7 +739,7 @@ enum DebugDeepLinks {
             logger.notice("debug seasonal christmas override=\(override.map { String($0) } ?? "auto", privacy: .public)")
         case let .seasonalFestival(override):
             SeasonalEasterEggState.shared.override = override
-            logger.notice("debug seasonal festival override=\(String(describing: override), privacy: .public)")
+            logger.notice("debug seasonal festival override=\(SeasonalEasterEgg.Forced.queryValue(override), privacy: .public)")
         case .seasonalBurst:
             SeasonalEasterEggState.shared.burstRequests.send()
             logger.notice("debug seasonal burst")

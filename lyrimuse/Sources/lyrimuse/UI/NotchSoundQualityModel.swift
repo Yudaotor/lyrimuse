@@ -94,8 +94,9 @@ final class NotchSoundQualityModel: ObservableObject {
     private func applyAppleMusic(_ report: NotchSoundQuality.ActiveFormatReport?, generation: Int, key: String) {
         guard generation == self.generation else { return }
         appleMusicReads += 1
-        // helper 没答上(nil)时不动已显示的;报的歌名对不上(读的那一下刚好换歌)时同样不动,等下一次读。
-        if let report, NotchSoundQuality.reportMatches(reportTitle: report.title, currentTitle: PlaybackCoordinator.shared.title) {
+        // helper 没答上(nil 或 `{}`)时不动已显示的;报的歌名对不上(读的那一下刚好换歌)时同样不动,等下一次读。
+        if let report, NotchSoundQuality.reportAnswers(report),
+           NotchSoundQuality.reportMatches(reportTitle: report.title, currentTitle: PlaybackCoordinator.shared.title) {
             let next = report.format?.badge
             if badge != next { badge = next }
             Self.memory.record(next, trackKey: key)

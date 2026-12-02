@@ -216,11 +216,11 @@ func runNotchTests() {
                     "菜单栏面板落点(契约): 锚点是那颗键 + 卡片此刻的下沿,可用区取灵动岛那块屏")
         expectEqual(sourceHas(controller, "let next = hoverExpanded || alertHold || milestoneHold || peekHold || menuBarPanelHold\n"), true,
                     "菜单栏面板落点(契约): 面板开着时卡片撑着展开,不跟面板叠、再点同一颗收得起来")
-        expectEqual(sourceHas(sourceBody("private func followMenuBarPanelCard()", in: controller),
-                              "guard menuBarPanelHold, let card = cardScreenFrame, lastMenuBarPanelAnchor?.minY != card.minY else { return }\n"
+        expectEqual(sourceHas(sourceBody("private func followCardBottom()", in: controller),
+                              "guard menuBarPanelHold, lastMenuBarPanelAnchor?.minY != card.minY else { return }\n"
                               + "MenuBarStatusItem.shared.repositionPanel()")
                     && sourceHas(controller, "objectWillChange.receive(on: DispatchQueue.main)\n"
-                                 + ".sink { [weak self] _ in MainActor.assumeIsolated { self?.followMenuBarPanelCard() } }\n"
+                                 + ".sink { [weak self] _ in MainActor.assumeIsolated { self?.followCardBottom() } }\n"
                                  + ".store(in: &subscriptions)"), true,
                     "菜单栏面板落点(契约): 卡片下沿变了面板跟着重摆")
         let buttons = ui("NotchButtons.swift")

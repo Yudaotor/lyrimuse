@@ -1,6 +1,20 @@
 import CoreGraphics
 import Foundation
 
+/// 挂在灵动岛卡片下沿下面的几块面板(声音面板、「+」列表、简介浮框):上沿贴卡片下沿下面 `gap`。卡片开着面板时也会变高变矮
+/// (歌词晚到、换歌后这首有没有词 / 时长、进出广告),窗口按最大形态留高、不会挪,所以由控制器在卡片下沿变了时叫面板跟上。
+/// 见 05 章决策 200。
+public enum NotchCardPanelFollow {
+    /// 卡片下沿变了多少以内不重摆。
+    public static let tolerance: Double = 0.5
+
+    /// 卡片下沿此刻在 `cardBottom`(屏幕坐标,y 朝上)时面板上沿该在哪;跟面板现在的上沿 `current` 差不到 `tolerance` 时为 nil,不用重摆。
+    public static func topEdge(cardBottom: Double, gap: Double, current: Double) -> Double? {
+        let next = cardBottom - gap
+        return abs(next - current) < tolerance ? nil : next
+    }
+}
+
 /// 灵动岛展开卡顶行音浪点开的声音面板:能不能开、什么时候收回、点设备切不切、面板横向摆在哪、滑杆按在哪算多少、
 /// `debug/notch-sound-panel` 的命令。面板窗口与内容在 App 侧 `NotchSoundPanelWindow`,开关状态在灵动岛控制器。见 05 章决策 198。
 public enum NotchSoundPanel {
@@ -77,7 +91,7 @@ public enum NotchSoundPanel {
     /// 收回面板的原因,只进日志。
     public enum CloseReason: String, Sendable {
         case toggle, blankClick = "blank-click", outsideClick = "outside-click", pointerLeft = "pointer-left"
-        case unavailable, windowMoved = "window-moved", debug
+        case unavailable, windowMoved = "window-moved", spaceChanged = "space-changed", debug
     }
 
     /// `debug/notch-sound-panel` 的一条命令,跟点音浪、点设备那一行走同一个入口。

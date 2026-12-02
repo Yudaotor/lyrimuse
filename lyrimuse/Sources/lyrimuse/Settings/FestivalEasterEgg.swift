@@ -25,6 +25,8 @@ final class SeasonalEasterEggState: ObservableObject {
     let burstRequests = PassthroughSubject<Void, Never>()
     /// 侧栏底部装饰放不放得下(`FestivalSidebarFooter`)。放在这里不放进根视图的状态:位置一变只重画装饰。
     let sidebarLayout = FestivalSidebarLayout()
+    /// 背景飘落层整层重建过几次(本进程里,`debug/state` 读)。只记数,不发布:界面不跟它重画。
+    var backdropRebuilds = 0
 
     /// 这一刻是哪个节日。设置窗口根视图每次重算时读一次:节日边界在窗口开着时跨过去,下次打开或页面重算时生效。
     var festival: SeasonalEasterEgg.Festival? {
@@ -35,26 +37,20 @@ final class SeasonalEasterEggState: ObservableObject {
         let now = Date()
         let active = festival
         let christmasOverride: Any
-        let festivalOverride: String
         switch override {
-        case let .festival(forced):
-            christmasOverride = forced == .christmas
-            festivalOverride = forced.rawValue
-        case .off:
-            christmasOverride = false
-            festivalOverride = "none"
-        case nil:
-            christmasOverride = NSNull()
-            festivalOverride = "auto"
+        case let .festival(forced): christmasOverride = forced == .christmas
+        case .off: christmasOverride = false
+        case nil: christmasOverride = NSNull()
         }
         return ["christmasOverride": christmasOverride,
                 "christmasSeason": SeasonalEasterEgg.isChristmasSeason(date: now),
                 "christmasActive": active == .christmas,
                 "festival": active?.rawValue ?? "none",
-                "festivalOverride": festivalOverride,
+                "festivalOverride": SeasonalEasterEgg.Forced.queryValue(override),
                 "festivalByDate": SeasonalEasterEgg.festival(on: now)?.rawValue ?? "none",
                 "sidebarAboutIcon": sidebarAboutIconName(active),
-                "sidebarDecoration": sidebarLayout.debugState]
+                "sidebarDecoration": sidebarLayout.debugState,
+                "backdropRebuilds": backdropRebuilds]
     }
 
     private func sidebarAboutIconName(_ festival: SeasonalEasterEgg.Festival?) -> String {
@@ -105,7 +101,9 @@ struct FestivalGreeting: View {
 
     var body: some View {
         HStack(spacing: 5) {
+            // 纯装饰,祝福本身已说清是哪个节日;SF Symbols 自带按符号名的读屏标签,不藏的话旁白会先单独念一遍「雪花 / 爱心」。
             mark
+                .accessibilityHidden(true)
             Text(text)
                 .foregroundStyle(.secondary)
         }
@@ -326,7 +324,8 @@ private struct FestivalDriftLayer: NSViewRepresentable {
 /// 别按 xy 平面的角度写成 -π/2,那样粒子是横着飘的。
 ///
 /// 发射器等排出真实尺寸、挂进窗口之后才建:每颗活多久按页面高度算,起始时间往前拨一整轮再挂上去,打开页面时已经铺满。
-/// 这两样只在挂上之前设才算数,所以页面高度或外观变了就整个重建,宽度变了只挪发射线。
+/// 这两样只在挂上之前设才算数,所以外观变了、页面变得比建的时候高就整个重建,别的尺寸变化只挪发射线。变高的那次重建等高度
+/// 停下来再做(`SeasonalEasterEgg.backdropSettleSeconds`),拖着窗口改大小时别每帧重建。
 @MainActor
 private final class FestivalDriftNSView: NSView {
     private static let velocityRange: CGFloat = 6
@@ -334,6 +333,7 @@ private final class FestivalDriftNSView: NSView {
     private let style: DriftStyle
     private var emitter: CAEmitterLayer?
     private var builtHeight: CGFloat = 0
+    private var pendingRebuild: DispatchWorkItem?
 
     init(style: DriftStyle) {
         self.style = style
@@ -354,7 +354,7 @@ private final class FestivalDriftNSView: NSView {
     override func layout() {
         super.layout()
         guard window != nil, bounds.width > 0, bounds.height > 0, let host = layer else { return }
-        guard let emitter, abs(bounds.height - builtHeight) < 1 else {
+        guard let emitter else {
             rebuild(in: host)
             return
         }
@@ -362,10 +362,30 @@ private final class FestivalDriftNSView: NSView {
         CATransaction.setDisableActions(true)
         place(emitter)
         CATransaction.commit()
+        if SeasonalEasterEgg.backdropNeedsRebuild(builtHeight: Double(builtHeight), height: Double(bounds.height)) {
+            scheduleRebuild()
+        }
+    }
+
+    /// 页面比建的时候高了:等高度停下来再重建一次,期间每次变化都往后推。
+    private func scheduleRebuild() {
+        pendingRebuild?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingRebuild = nil
+            guard self.window != nil, let host = self.layer,
+                  SeasonalEasterEgg.backdropNeedsRebuild(builtHeight: Double(self.builtHeight), height: Double(self.bounds.height))
+            else { return }
+            self.rebuild(in: host)
+        }
+        pendingRebuild = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + SeasonalEasterEgg.backdropSettleSeconds, execute: work)
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        pendingRebuild?.cancel()
+        pendingRebuild = nil
         emitter?.removeFromSuperlayer()
         emitter = nil
         needsLayout = true
@@ -377,6 +397,8 @@ private final class FestivalDriftNSView: NSView {
             needsLayout = true
             return
         }
+        pendingRebuild?.cancel()
+        pendingRebuild = nil
         emitter?.removeFromSuperlayer()
         emitter = nil
     }
@@ -388,6 +410,9 @@ private final class FestivalDriftNSView: NSView {
     }
 
     private func rebuild(in host: CALayer) {
+        pendingRebuild?.cancel()
+        pendingRebuild = nil
+        SeasonalEasterEggState.shared.backdropRebuilds += 1
         emitter?.removeFromSuperlayer()
         let dark = ParticleArt.isDark(effectiveAppearance)
         let fresh = CAEmitterLayer()
@@ -590,7 +615,8 @@ private final class FestivalBurstNSView: NSView {
             dots.scale = 0.2
             dots.scaleRange = 0.08
             dots.color = ParticleColor.pink(alpha: 0.8)
-            return [dots] + pieces(Self.valentineHearts, birthRate: 8, scale: 0.8, art: ParticleArt.heart, spin: 0, spinRange: 0.6)
+            return [dots] + pieces(Self.valentineHearts, birthRate: 8, scale: 0.8, art: ParticleArt.heart, spin: 0,
+                                   spinRange: CGFloat(SeasonalEasterEgg.burstHeartSpinRange))
         default:
             dots.birthRate = 45
             dots.scale = 0.34

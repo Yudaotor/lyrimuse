@@ -33,6 +33,16 @@ public enum SoftwareUpdateCheckRules {
         }
     }
 
+    /// 用把手装了没装成(两分钟没重启,或 Sparkle 报了失败)之后页面回到哪:「正在安装」回空闲;`.reply` 把手答过 install 后停在
+    /// 「下完待装」、手里已经没有 Sparkle 在等的答复时同样回空闲,不然「立即重启」过不了 `startsCheck`、点了没反应。别的不动。
+    public static func flowAfterFailedInstall(current: SoftwareUpdateFlow, holdingReply: Bool) -> SoftwareUpdateFlow {
+        switch current {
+        case .installing: return .idle
+        case .readyToInstall where !holdingReply: return .idle
+        default: return current
+        }
+    }
+
     /// 收到 `showUpdateInFocus` 时页面该回到的进行态。flowBeforeCheck = 页面发起、Sparkle 还没开始的那次检查
     /// 之前的进行态(nil = 没有这样一次检查)。
     public static func flowAfterFocusRequest(current: SoftwareUpdateFlow,

@@ -98,6 +98,10 @@ final class NotchSoundPanelWindow {
         NotificationCenter.default.publisher(for: NSWindow.didMoveNotification, object: owner)
             .sink { [weak self] _ in self?.close(reason: .windowMoved) }
             .store(in: &cancellables)
+        // 面板开着时改了「截屏时隐藏」:跟着改,同简介浮框。
+        AppSettings.shared.$notchHideDuringScreenCapture.dropFirst().removeDuplicates()
+            .sink { [weak panel] hide in panel?.sharingType = hide ? .none : .readWrite }
+            .store(in: &cancellables)
         NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification, object: owner)
             .sink { [weak self] note in
                 guard let win = note.object as? NSWindow, !win.occlusionState.contains(.visible) else { return }
@@ -118,6 +122,15 @@ final class NotchSoundPanelWindow {
         }) {
             monitors.append(local)
         }
+    }
+
+    /// 卡片换了高度(歌词晚到、换歌后这首有没有词 / 时长、进出广告):上沿跟着卡片下沿走,横向不动。不是这扇窗(`owner`)开的不动。
+    func follow(cardBottom: CGFloat, owner: NSWindow?) {
+        guard panel != nil, ownerWindow === owner,
+              let next = NotchCardPanelFollow.topEdge(cardBottom: Double(cardBottom), gap: NotchSoundPanel.gap,
+                                                      current: Double(topEdge)) else { return }
+        topEdge = CGFloat(next)
+        place()
     }
 
     /// 按内容高度摆:上沿贴卡片下沿下面 `gap`,横向按 `NotchSoundPanel.originX` 对着音浪、夹进那块屏的可用区。

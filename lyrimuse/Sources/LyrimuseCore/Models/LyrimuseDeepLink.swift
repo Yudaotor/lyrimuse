@@ -26,7 +26,8 @@ import Foundation
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
-///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次(见 `UpdateAutoInstallDebug`)
+///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次 /
+///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///
 /// 开窗类的链接(settings、lyrics-manager、lyrics-window、lyrics-search、lyrics-share、whats-new、onboarding、action/open-*)可以再带
 /// `background=1`:窗口摆出来,但不激活 App、不抢键盘焦点(`wantsBackground(_:)`)。窗口仍在用户屏幕上。
@@ -89,6 +90,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `fake-install=reply|immediate|fail|off`:手里没有待装的更新时,攥一个不会重启的假把手(`reply` / `immediate` 两种)
         /// 走一遍用把手装;`fail` 是装到一半 Sparkle 报失败。`off` 收掉假把手、交还装之前的状态和记下的安装信息。见 15 章决策 138。
         case fakeInstall(FakeInstall)
+        /// `notify-available=<版本>`:当作周期检查查到了这一版、「自动下载并安装」关着,发那条「有新版本」通知并记成告诉过了
+        /// (不看开关、不碰 Sparkle)。验通知什么时候撤用。版本只认字母、数字、点和连字符,最长 40 个字符。
+        case notifyAvailable(version: String)
     }
 
     public enum FakeInstall: String, Equatable, Sendable {
@@ -1303,6 +1307,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             } else if let raw = value("fake-install") {
                 guard let fake = FakeInstall(rawValue: raw.lowercased()) else { return nil }
                 self = .debug(.updateAutoInstall(.fakeInstall(fake)))
+            } else if let raw = value("notify-available") {
+                guard (1...40).contains(raw.count),
+                      raw.unicodeScalars.allSatisfy({ $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "." || $0 == "-") })
+                else { return nil }
+                self = .debug(.updateAutoInstall(.notifyAvailable(version: raw)))
             } else {
                 return nil
             }
@@ -2062,6 +2071,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 case .check: components.queryItems = [URLQueryItem(name: "check", value: "1")]
                 case .install: components.queryItems = [URLQueryItem(name: "install", value: "1")]
                 case let .fakeInstall(fake): components.queryItems = [URLQueryItem(name: "fake-install", value: fake.rawValue)]
+                case let .notifyAvailable(version): components.queryItems = [URLQueryItem(name: "notify-available", value: version)]
                 }
             case let .noLyricsTitle(overlay, menuBar):
                 components.path = "/no-lyrics-title"
@@ -2097,13 +2107,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = [URLQueryItem(name: "christmas", value: override.map { $0 ? "on" : "off" } ?? "auto")]
             case let .seasonalFestival(override):
                 components.path = "/seasonal"
-                let value: String
-                switch override {
-                case let .festival(festival): value = festival.rawValue
-                case .off: value = "none"
-                case nil: value = "auto"
-                }
-                components.queryItems = [URLQueryItem(name: "festival", value: value)]
+                components.queryItems = [URLQueryItem(name: "festival", value: SeasonalEasterEgg.Forced.queryValue(override))]
             case .seasonalBurst:
                 components.path = "/seasonal"
                 components.queryItems = [URLQueryItem(name: "burst", value: "1")]

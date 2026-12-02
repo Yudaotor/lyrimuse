@@ -207,6 +207,16 @@ func runNotchQuickEditTests() {
                     && sourceHas(controller, "if !allowed { self?.exitQuickEdit(.unavailable) }"), true,
                     "退出: 头部那排没了就退出")
         expectEqual(sourceHas(exit, "NotchQuickAddPanel.shared.close(ifOwner: window)"), true, "退出: 一并关掉「+」列表")
+        // 拖动被系统取消(不走 onEnded)时也要复位:状态放在 @GestureState 里,开始 / 结束都按它的有无告诉控制器。
+        let gridBody = sourceBody("struct NotchQuickEditGrid: View", in: grid)
+        expectEqual([sourceHas(gridBody, "@GestureState private var drag: Drag?"),
+                     sourceHas(gridBody, ".onChange(of: drag != nil) { _, dragging in controller.setQuickEditDragging(dragging) }"),
+                     sourceHas(gridBody, ".onDisappear { controller.setQuickEditDragging(false) }"),
+                     sourceHas(sourceBody("private func dragGesture(", in: gridBody), ".updating($drag) { value, state, _ in"),
+                     gridBody.contains("@State private var drag"), gridBody.contains("drag = nil"),
+                     gridBody.contains("setQuickEditDragging(true)")],
+                    [true, true, true, true, false, false, false],
+                    "拖动: 拖动状态只经 @GestureState 写,手势取消时自动复位、控制器同步放开离开倒数")
         expectEqual(sourceHas(sourceBody("private func reassertCardCursor()", in: controller),
                               "(NotchQuickAddPanel.shared.frame(ifOwner: window)?.contains(mouse) ?? false)"), true,
                     "不收起: 指针在「+」列表上不算离开卡片")

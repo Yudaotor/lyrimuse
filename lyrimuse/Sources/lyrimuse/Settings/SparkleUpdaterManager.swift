@@ -382,7 +382,8 @@ final class SparkleUpdaterManager: ObservableObject {
     private func installDidNotHappen() {
         isInstallingUpdate = false
         autoInstallFailed = true
-        if case .installing = flow { flow = .idle }
+        installTriggerWhenReady = nil
+        flow = SoftwareUpdateCheckRules.flowAfterFailedInstall(current: flow, holdingReply: holdingReply)
         autoInstall.start()
     }
 
@@ -545,6 +546,12 @@ final class SparkleUpdaterManager: ObservableObject {
             installPendingUpdate()
         case let .fakeInstall(fake):
             debugFakeInstall(fake)
+        case let .notifyAvailable(version):
+            UserDefaults.standard.set(version, forKey: UpdateKeys.availableNotifiedVersion)
+            Task {
+                await SoftwareUpdateReminder.deliver(version: version, kind: .available)
+                deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
+            }
         }
         Task {
             deliveredReminders = await SoftwareUpdateReminder.deliveredTitles()
@@ -851,6 +858,13 @@ final class SparkleUpdaterManager: ObservableObject {
         if let pending = defaults.string(forKey: UpdateKeys.pendingVersion), pending == current {
             clearPending()
         }
+        // 在 App 外(DMG、Homebrew)装上了通知里那一版:Sparkle 不经手,上面那条认不出,「有新版本 X」会一直挂在通知中心。
+        if UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: availableNotifiedVersion,
+                                                            pendingVersion: defaults.string(forKey: UpdateKeys.pendingVersion),
+                                                            currentVersion: current) {
+            logger.notice("notified version \(self.availableNotifiedVersion ?? "-", privacy: .public) is not newer than \(current, privacy: .public): withdrawing the notice")
+            SoftwareUpdateReminder.withdraw()
+        }
         let installedNow = defaults.string(forKey: UpdateKeys.lastInstallVersion) == current
         if defaults.bool(forKey: UpdateKeys.recheckOnLaunch) {
             defaults.removeObject(forKey: UpdateKeys.recheckOnLaunch)
@@ -910,9 +924,14 @@ final class SparkleUpdaterManager: ObservableObject {
             // (马上重启,上面那个分支)——三种情况底栏都不该再喊「有新版本」。
             if availableUpdate != nil { availableUpdate = nil }
             // 后台检查没查到时 Sparkle 不经界面驱动报「已是最新」:先前查到、还没下的那版作废,侧栏、圆点、通知一起收(15 章决策 139)。
-            if case .notFound = event, pendingItem?.downloaded == false, !holdingReply, flow == .idle {
-                pendingItem = nil
-                SoftwareUpdateReminder.withdraw()
+            // 重启后内存里没有待装项(查到时发的通知还挂着),也照样撤。
+            if case .notFound = event, !holdingReply, flow == .idle {
+                if pendingItem?.downloaded == false { pendingItem = nil }
+                if UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: pendingItem?.downloaded,
+                                                             pendingVersion: UserDefaults.standard.string(forKey: UpdateKeys.pendingVersion),
+                                                             currentVersion: Self.appVersionString) {
+                    SoftwareUpdateReminder.withdraw()
+                }
             }
         case .cycleFinished(let error):
             recordCheckResult(TelemetryUpdateStatus.checkResult(error: error, sparkleDomain: SUSparkleErrorDomain,

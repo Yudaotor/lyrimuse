@@ -491,7 +491,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
             .store(in: &subscriptions)
         // objectWillChange 在改值之前发,推到下一拍再读卡片下沿。
         objectWillChange.receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in MainActor.assumeIsolated { self?.followMenuBarPanelCard() } }
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.followCardBottom() } }
             .store(in: &subscriptions)
 
         // 跟 LyricsOverlayWindowController 同一个坑同一个修法:sink 闭包里必须用参数
@@ -1026,7 +1026,10 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         replacement.onScrollWheel = { [weak self] event in self?.handleScrollWheel(event) }
         replacement.onPointerButton = { [weak self] event in self?.handlePointerButton(event) ?? false }
 
+        // 挂在旧窗口下面的面板都收掉:它们认的是旧窗口,换完之后控制器按新窗口收不掉,声音面板会一直撑着卡片展开。
         NotchEditorialPanel.shared.close(ifOwner: oldPanel)
+        NotchSoundPanelWindow.shared.close(ifOwner: oldPanel, reason: .spaceChanged)
+        NotchQuickAddPanel.shared.close(ifOwner: oldPanel)
         oldPanel.contentView = nil
         replacement.contentView = hostingView
         if let occlusionObserver {
@@ -1115,7 +1118,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     /// 菜单栏面板开着、而且是从这扇灵动岛上的键打开的:卡片撑着展开,面板挂在卡片下面,不跟它叠,再点同一颗键收得起来。
     /// 面板收起(Esc、点外面、切 Space、再点一次)时放开。只是 isExpanded 的一个输入,不进 updateActualVisibility。
     private var menuBarPanelHold = false
-    /// 面板上次摆位时用的锚点,`followMenuBarPanelCard` 拿它跟卡片此刻的下沿比。
+    /// 面板上次摆位时用的锚点,`followCardBottom` 拿它跟卡片此刻的下沿比。
     private var lastMenuBarPanelAnchor: NSRect?
 
     /// 灵动岛上的「打开菜单栏面板」:开 / 关菜单栏面板,开在被点那颗键正下方、卡片下沿下面,开在这扇灵动岛那块屏上;
@@ -1143,10 +1146,15 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         refreshExpanded()
     }
 
-    /// 面板开着期间卡片换了高度(空闲面板换成正在播放、换歌后头部变了)就按新下沿重摆面板。init 里挂在 objectWillChange 上,
-    /// 那条很勤:没撑着、下沿没变都直接返回,别每次都量面板。
-    private func followMenuBarPanelCard() {
-        guard menuBarPanelHold, let card = cardScreenFrame, lastMenuBarPanelAnchor?.minY != card.minY else { return }
+    /// 挂在卡片下面的面板开着期间卡片换了高度(空闲面板换成正在播放、换歌后这首有没有词 / 时长、歌词晚到、进出广告)就按新下沿
+    /// 重摆:菜单栏面板、声音面板、「+」列表、简介浮框。窗口按最大形态留高,卡片变高变矮窗口不挪,面板自己的「窗口挪了就收」兜不住。
+    /// init 里挂在 objectWillChange 上,那条很勤:没开着、下沿没变都直接返回,别每次都量面板。见 05 章决策 200。
+    private func followCardBottom() {
+        guard let window, let card = cardScreenFrame else { return }
+        NotchSoundPanelWindow.shared.follow(cardBottom: card.minY, owner: window)
+        NotchQuickAddPanel.shared.follow(cardBottom: card.minY, owner: window)
+        NotchEditorialPanel.shared.follow(cardBottom: card.minY, owner: window)
+        guard menuBarPanelHold, lastMenuBarPanelAnchor?.minY != card.minY else { return }
         MenuBarStatusItem.shared.repositionPanel()
     }
 

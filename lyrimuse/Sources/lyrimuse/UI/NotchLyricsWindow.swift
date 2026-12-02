@@ -91,8 +91,8 @@ final class NotchLyricsWindow: NSPanel {
     /// 点别处收回(`NotchLyricsWindowController.handlePointerButton`);返回 true 的那一下不往下发。
     var onPointerButton: ((NSEvent) -> Bool)?
 
-    /// 快捷操作那一排、编辑时那颗「+」底下垫的标记视图(`NotchQuickEditMarker`)在窗口坐标里的矩形。按下鼠标键时现找:
-    /// 编辑进出时 SwiftUI 换掉一份、留下一份的先后不定,记引用会记成已经拆掉的那份。
+    /// 快捷操作那一排、编辑时那颗「+」、顶行音浪命中区底下垫的标记视图(`NotchQuickEditMarker`)在窗口坐标里的矩形:认按在那排 /
+    /// 音浪上没有,「+」列表和声音面板按它摆。用到时现找:编辑进出时 SwiftUI 换掉一份、留下一份的先后不定,记引用会记成已经拆掉的那份。
     func quickMarkerRects(_ kind: NotchQuickEditMarker.Kind) -> [NSRect] {
         var rects: [NSRect] = []
         var stack = contentView.map { [$0] } ?? []

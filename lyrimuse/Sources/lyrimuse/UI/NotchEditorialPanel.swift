@@ -20,6 +20,8 @@ final class NotchEditorialPanel {
     private static let gap: CGFloat = 4
 
     private var panel: NSPanel?
+    /// 浮框上沿(屏幕坐标):卡片下沿下面 `gap`。
+    private var topEdge: CGFloat = 0
     private var shownKind: EditorialCard.Kind?
     private var ownerWindow: NSWindow?
     private var onHover: ((Bool) -> Void)?
@@ -73,6 +75,15 @@ final class NotchEditorialPanel {
         close()
     }
 
+    /// 卡片换了高度(歌词晚到、进出广告):上沿跟着卡片下沿走,横向和高度不动。不是这扇窗(`owner`)开的不动。
+    func follow(cardBottom: CGFloat, owner: NSWindow?) {
+        guard let panel, ownerWindow === owner,
+              let next = NotchCardPanelFollow.topEdge(cardBottom: Double(cardBottom), gap: Double(Self.gap),
+                                                      current: Double(topEdge)) else { return }
+        topEdge = CGFloat(next)
+        panel.setFrameOrigin(NSPoint(x: panel.frame.minX, y: topEdge - panel.frame.height))
+    }
+
     /// 这扇窗(`owner`)开着的浮框在屏幕上的矩形;没开着或不是它开的为 nil。
     func frame(ifOwner owner: NSWindow?) -> NSRect? {
         guard let panel, ownerWindow === owner else { return nil }
@@ -109,7 +120,8 @@ final class NotchEditorialPanel {
         if let visible = owner.screen?.visibleFrame {
             x = min(max(x, visible.minX + 8), visible.maxX - Self.width - 8)
         }
-        let frame = NSRect(x: x, y: cardFrame.minY - Self.gap - height, width: Self.width, height: height)
+        topEdge = cardFrame.minY - Self.gap
+        let frame = NSRect(x: x, y: topEdge - height, width: Self.width, height: height)
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.level = owner.level

@@ -152,6 +152,16 @@ func runUpdateChannelTests() {
             expectEqual(R.startsCheck(flow: busy, holdingReply: false, canCheck: true), false,
                         "发起检查: \(busy) 时不发、进度不被「正在检查」盖掉")
         }
+        expectEqual([R.flowAfterFailedInstall(current: .installing(applicationTerminated: false), holdingReply: false),
+                     R.flowAfterFailedInstall(current: .readyToInstall, holdingReply: false),
+                     R.flowAfterFailedInstall(current: .readyToInstall, holdingReply: true),
+                     R.flowAfterFailedInstall(current: .failed(message: "x"), holdingReply: false),
+                     R.flowAfterFailedInstall(current: .downloading(received: 1, expected: 2), holdingReply: false)],
+                    [.idle, .idle, .readyToInstall, .failed(message: "x"), .downloading(received: 1, expected: 2)],
+                    "装了没成: 正在安装、答过 install 后停在「下完待装」而手里没有答复的回空闲;还攥着答复、失败、下载中的不动")
+        let stuck = R.flowAfterFailedInstall(current: .readyToInstall, holdingReply: false)
+        expectEqual(R.startsCheck(flow: stuck, holdingReply: false, canCheck: true), true,
+                    "装了没成: 回空闲之后「立即重启」能重新发起检查(停在「下完待装」时点了没反应)")
         expectEqual(R.flowAfterFocusRequest(current: .checking, flowBeforeCheck: .idle), .idle,
                     "拉到前面: 页面刚进的「正在检查」退回发起前")
         expectEqual(R.flowAfterFocusRequest(current: .checking, flowBeforeCheck: .downloading(received: 5, expected: 9)),
@@ -258,6 +268,23 @@ func runUpdateChannelTests() {
                     "有新版提醒: 开着自动下载不提醒(下好后走放满一天那套)")
         expectEqual(U.availableNotice(version: "1.15.0", downloaded: true, autoDownload: false, notifiedVersion: nil), .none,
                     "有新版提醒: 已经下好在等装的不提醒")
+        expectEqual([U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: nil, currentVersion: "1.15.0"),
+                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: nil, currentVersion: "1.15.2"),
+                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.16.0", pendingVersion: nil, currentVersion: "1.15.2"),
+                     U.launchWithdrawsAvailableNotice(notifiedVersion: nil, pendingVersion: nil, currentVersion: "1.15.2"),
+                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: "1.16.0", currentVersion: "1.15.0"),
+                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: "1.15.0", currentVersion: "1.15.0"),
+                     U.launchWithdrawsAvailableNotice(notifiedVersion: "nightly", pendingVersion: nil, currentVersion: "1.15.0")],
+                    [true, true, false, false, false, true, false],
+                    "有新版提醒: 启动时告诉过的那版已不比现在新(App 外装上了)就撤通知;那版更新、有更新的已下好待装、版本认不出时不撤")
+        expectEqual([U.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: nil, currentVersion: "1.15.0"),
+                     U.notFoundWithdrawsNotice(pendingDownloaded: false, pendingVersion: nil, currentVersion: "1.15.0"),
+                     U.notFoundWithdrawsNotice(pendingDownloaded: true, pendingVersion: "1.16.0", currentVersion: "1.15.0"),
+                     U.notFoundWithdrawsNotice(pendingDownloaded: true, pendingVersion: nil, currentVersion: "1.15.0"),
+                     U.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: "1.16.0", currentVersion: "1.15.0"),
+                     U.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: "1.15.0", currentVersion: "1.15.0")],
+                    [true, true, false, false, false, true],
+                    "有新版提醒: 后台查到「已是最新」时没有已下好待装的就撤(重启后内存里没有待装项也撤);内存里已下好的不撤")
 
         let settingsDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse")
@@ -289,8 +316,11 @@ func runUpdateChannelTests() {
         let bridgeNotFound = sourceBody("private func handle(_ event: UpdaterDelegateBridge.Event)", in: sparkle)
             .components(separatedBy: "case .notFound, .skipped:").dropFirst().first?
             .components(separatedBy: "case .cycleFinished(").first ?? ""
-        expectEqual(sourceHas(bridgeNotFound, "if case .notFound = event, pendingItem?.downloaded == false, !holdingReply, flow == .idle { pendingItem = nil SoftwareUpdateReminder.withdraw() }"),
-                    true, "有新版提醒(契约): 后台检查没查到时收掉先前查到、还没下的那版(侧栏、圆点、通知)")
+        expectEqual(sourceHas(bridgeNotFound, "if case .notFound = event, !holdingReply, flow == .idle { if pendingItem?.downloaded == false { pendingItem = nil } if UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: pendingItem?.downloaded,"),
+                    true, "有新版提醒(契约): 后台检查没查到时收掉先前查到、还没下的那版(侧栏、圆点),没有已下好待装的就撤通知")
+        expectEqual(sourceHas(sourceBody("private func afterLaunch()", in: sparkle),
+                              "if UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: availableNotifiedVersion,"),
+                    true, "有新版提醒(契约): 启动时按告诉过的版本和现在的版本判要不要撤通知(App 外装上的)")
         expectEqual(sourceHas(sparkle, "func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem, immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool { MainActor.assumeIsolated { installOnQuitHandler?(item, immediateInstallHandler) ?? false } }"),
                     true, "自己装(契约): 桥实现 willInstallUpdateOnQuit,答管理器的决定")
         expectEqual(sourceHas(sourceBody("private func takeOverInstall(", in: sparkle),
@@ -330,7 +360,9 @@ func runUpdateChannelTests() {
         expectEqual(sourceHas(installBody, "guard let self, self.isInstallingUpdate, self.installAttempt == attempt else { return }")
                     && !installBody.contains("self.installHandle?.version")
                     && sourceHas(installBody, "self.installDidNotHappen()")
-                    && sourceHas(failedCase, "if isInstallingUpdate { installDidNotHappen() }"),
+                    && sourceHas(failedCase, "if isInstallingUpdate { installDidNotHappen() }")
+                    && sourceHas(sourceBody("private func installDidNotHappen()", in: sparkle),
+                                 "flow = SoftwareUpdateCheckRules.flowAfterFailedInstall(current: flow, holdingReply: holdingReply)"),
                     true, "自己装(契约): 装了没重启的兜底按这次安装的代次认(.reply 把手一用就清掉);Sparkle 报失败时同样收回「正在安装」")
         let monitor = read("Settings/UpdateAutoInstallMonitor.swift")
         expectEqual(sourceHas(monitor, "let conditions = currentConditions(now: now).simulating(simulation, now: now) let verdict = UpdateAutoInstall.verdict(conditions, now: now)")

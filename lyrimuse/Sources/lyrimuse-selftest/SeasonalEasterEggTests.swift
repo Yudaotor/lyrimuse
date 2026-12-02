@@ -267,19 +267,34 @@ func runSeasonalEasterEggTests() {
                     "节日彩蛋: 侧栏底部装饰只在最后一行下面留得出间距时画,侧栏太矮、还没量到时不画")
     }
 
+    // ---- 背景层重建、连点那一阵的爱心 ----
+    do {
+        typealias E = SeasonalEasterEgg
+        expectEqual([E.backdropNeedsRebuild(builtHeight: 600, height: 600), E.backdropNeedsRebuild(builtHeight: 600, height: 601),
+                     E.backdropNeedsRebuild(builtHeight: 600, height: 601.5), E.backdropNeedsRebuild(builtHeight: 600, height: 400)],
+                    [false, false, true, false], "节日彩蛋: 背景层只在页面比建的时候高出 1 点以上时重建,变矮不重建")
+        expectEqual(E.backdropSettleSeconds > 0 && E.backdropSettleSeconds <= 0.5, true,
+                    "节日彩蛋: 重建等高度停下来再做,不超过半秒")
+        // 最慢的心:速度 80、往上加速度 20,飞过 600 点高的页面约 5 秒(rain 里的参数),最多偏转不到 45 度。
+        let slowest = (-80.0 + (80.0 * 80.0 + 2 * 20.0 * 612).squareRoot()) / 20
+        expectEqual(E.burstHeartSpinRange * slowest < .pi / 4, true, "节日彩蛋: 情人节那一阵的爱心飞完一程最多偏转不到 45 度,不会侧躺、倒过来")
+        expectEqual([E.Forced.queryValue(.festival(.valentine)), E.Forced.queryValue(.off), E.Forced.queryValue(nil)],
+                    ["valentine", "none", "auto"], "节日彩蛋: 调试覆盖的写法(深链往返和日志共用)")
+    }
+
     // ---- 连点计数:2 秒内 5 下 ----
     do {
         var quick = SeasonalEasterEgg.TapStreak()
         expectEqual([0, 0.4, 0.8, 1.2, 1.6].map { quick.register(at: $0) }, [false, false, false, false, true],
-                    "圣诞彩蛋: 2 秒内第 5 下凑够")
+                    "节日彩蛋: 2 秒内第 5 下凑够")
         expectEqual([1.7, 1.8, 1.9, 2.0].map { quick.register(at: $0) }, [false, false, false, false],
-                    "圣诞彩蛋: 凑够之后从头数,紧接着的 4 下不算")
+                    "节日彩蛋: 凑够之后从头数,紧接着的 4 下不算")
         var slow = SeasonalEasterEgg.TapStreak()
         expectEqual([0, 0.6, 1.2, 1.8, 2.4].map { slow.register(at: $0) }, [false, false, false, false, false],
-                    "圣诞彩蛋: 5 下拖过 2 秒不算")
-        expectEqual(slow.register(at: 2.5), true, "圣诞彩蛋: 最近 2 秒里凑满 5 下就算,早的那下滑出窗口")
+                    "节日彩蛋: 5 下拖过 2 秒不算")
+        expectEqual(slow.register(at: 2.5), true, "节日彩蛋: 最近 2 秒里凑满 5 下就算,早的那下滑出窗口")
         var edge = SeasonalEasterEgg.TapStreak()
-        expectEqual([10, 10.5, 11, 11.5, 12].map { edge.register(at: $0) }.last, true, "圣诞彩蛋: 首尾正好 2 秒也算")
+        expectEqual([10, 10.5, 11, 11.5, 12].map { edge.register(at: $0) }.last, true, "节日彩蛋: 首尾正好 2 秒也算")
     }
 
     // ---- 接线契约 ----
@@ -321,6 +336,19 @@ func runSeasonalEasterEggTests() {
                     "节日彩蛋: 往上飘的从下沿之外生出,往下落的从上沿之外")
         expectEqual(sourceCount(egg, "override func hitTest(_ point: NSPoint) -> NSView? { nil }"), 2,
                     "节日彩蛋: 两层粒子视图都不吃点击")
+        expectEqual(sourceHas(sourceBody("private func rainCells(", in: egg),
+                              "pieces(Self.valentineHearts, birthRate: 8, scale: 0.8, art: ParticleArt.heart, spin: 0,\nspinRange: CGFloat(SeasonalEasterEgg.burstHeartSpinRange))"),
+                    true, "节日彩蛋: 情人节那一阵的爱心不带匀速转动,只按 burstHeartSpinRange 微微歪")
+        expectEqual(sourceHas(sourceBody("struct FestivalGreeting: View", in: egg), "mark\n.accessibilityHidden(true)"), true,
+                    "节日彩蛋: 祝福前的小图标对旁白隐藏,五个节日一致")
+        let driftLayout = sourceBody("override func layout()", in: sourceBody("private final class FestivalDriftNSView", in: egg))
+        expectEqual([sourceHas(driftLayout, "guard let emitter else {\nrebuild(in: host)\nreturn\n}"),
+                     sourceHas(driftLayout, "if SeasonalEasterEgg.backdropNeedsRebuild(builtHeight: Double(builtHeight), height: Double(bounds.height)) {\nscheduleRebuild()"),
+                     driftLayout.contains("abs(bounds.height - builtHeight)")],
+                    [true, true, false], "节日彩蛋: 背景层只在页面变高时重建,而且等高度停下来再建(拖着改大小时不每帧重建)")
+        expectEqual(sourceHas(sourceBody("private func scheduleRebuild()", in: egg),
+                              "DispatchQueue.main.asyncAfter(deadline: .now() + SeasonalEasterEgg.backdropSettleSeconds, execute: work)"),
+                    true, "节日彩蛋: 重建推迟 backdropSettleSeconds,期间再变就往后推")
         let design = code("Settings/SettingsDesignSystem.swift")
         expectEqual(sourceCount(design, ".background(SettingsPageBackdrop())"), 2,
                     "节日彩蛋: 两种页面容器的底色都走 SettingsPageBackdrop,粒子在卡片下面")

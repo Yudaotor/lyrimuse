@@ -6,7 +6,7 @@ import SwiftUI
 // 灵动岛展开卡头部快捷操作的就地编辑:长按或右键那排进入,每颗键左上角一个 ×、最左外侧一个「+」,格子之间拖动对调;
 // 点卡片上别处、再右键一次、指针离开卡片一会儿退出。手势判定在窗口那一层(`NotchLyricsWindow.sendEvent` →
 // `NotchLyricsWindowController.handlePointerButton`),规则在 Core `NotchQuickEdit` / `NotchQuickSlots`,改的是设置编辑区
-// 同一份 `AppSettings.notchQuickSlots`。编辑台预览里不进编辑(预览卡不在 `NotchLyricsWindow` 里,标记视图不登记)。
+// 同一份 `AppSettings.notchQuickSlots`。编辑台预览里不进编辑(预览卡不在 `NotchLyricsWindow` 里,窗口找不到它的标记视图)。
 // 见 05 章决策 197。
 
 /// 垫在快捷操作那一排(`.row`)、编辑时那颗「+」(`.add`)、顶行音浪命中区(`.wave`)底下的标记视图:灵动岛窗口按下鼠标键时
@@ -45,7 +45,8 @@ struct NotchQuickEditGrid: View {
     let available: (NotchQuickAction) -> Bool
     @Binding var hovered: QuickActionHint?
 
-    @State private var drag: Drag?
+    /// 正拖着的那一格。用 `@GestureState`:手势被系统取消(不走 `onEnded`)时也自动复位,控制器那边跟着放开离开倒数。
+    @GestureState private var drag: Drag?
 
     private struct Drag: Equatable {
         let from: NotchQuickEdit.Cell
@@ -75,9 +76,8 @@ struct NotchQuickEditGrid: View {
             }
             .coordinateSpace(.named(Self.space))
         }
-        .onDisappear {
-            if drag != nil { controller.setQuickEditDragging(false) }
-        }
+        .onChange(of: drag != nil) { _, dragging in controller.setQuickEditDragging(dragging) }
+        .onDisappear { controller.setQuickEditDragging(false) }
     }
 
     /// 最左外侧的「+」:点了开 / 关「+」列表;看得见的格子都满时调淡、点了不开。
@@ -169,18 +169,15 @@ struct NotchQuickEditGrid: View {
         .accessibilityLabel("\(L10n.t("移除")) \(action.displayName)")
     }
 
-    /// 拖一格到另一格:松手时落在看得见的格子上就对调,落在别处(含左边灰格那一侧)不动。
+    /// 拖一格到另一格:松手时落在看得见的格子上就对调,落在别处(含左边灰格那一侧)不动。拖动状态只经 `updating` 写,
+    /// 别改回 `@State` + `onEnded` 复位:手势被取消时 `onEnded` 不来,格子停在拖着的样子、离开倒数一直不开始。
     private func dragGesture(_ cell: NotchQuickEdit.Cell) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .named(Self.space))
-            .onChanged { value in
-                if drag == nil { controller.setQuickEditDragging(true) }
-                drag = Drag(from: cell, translation: value.translation, target: target(at: value.location))
+            .updating($drag) { value, state, _ in
+                state = Drag(from: cell, translation: value.translation, target: target(at: value.location))
             }
             .onEnded { value in
-                let to = target(at: value.location)
-                drag = nil
-                controller.setQuickEditDragging(false)
-                if let to, to != cell { controller.quickEditMove(cell, to: to) }
+                if let to = target(at: value.location), to != cell { controller.quickEditMove(cell, to: to) }
             }
     }
 
@@ -295,6 +292,10 @@ final class NotchQuickAddPanel {
                 self?.close()
             }
             .store(in: &cancellables)
+        // 列表开着时改了「截屏时隐藏」:跟着改,同简介浮框。
+        AppSettings.shared.$notchHideDuringScreenCapture.dropFirst().removeDuplicates()
+            .sink { [weak panel] hide in panel?.sharingType = hide ? .none : .readWrite }
+            .store(in: &cancellables)
         if let global = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
             MainActor.assumeIsolated { self?.close() }
         }) {
@@ -309,6 +310,15 @@ final class NotchQuickAddPanel {
         }) {
             monitors.append(local)
         }
+    }
+
+    /// 卡片换了高度(歌词晚到、进出广告):上沿跟着卡片下沿走,横向不动。不是这扇窗(`owner`)开的不动。
+    func follow(cardBottom: CGFloat, owner: NSWindow?) {
+        guard panel != nil, ownerWindow === owner,
+              let next = NotchCardPanelFollow.topEdge(cardBottom: Double(cardBottom), gap: Double(Self.gap),
+                                                      current: Double(topEdge)) else { return }
+        topEdge = CGFloat(next)
+        place(anchorMidX: nil)
     }
 
     /// 按内容高度摆:上沿贴卡片下沿下面 `gap`,横向对着「+」、夹进那块屏的可用区。`anchorMidX` 为 nil 时横向不动。

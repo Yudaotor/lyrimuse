@@ -39,6 +39,13 @@ func runNotchSoundQualityTests() {
                      Q.reportMatches(reportTitle: "Song", currentTitle: ""),
                      Q.reportMatches(reportTitle: "下一首", currentTitle: "公转自转")],
                     [true, true, true, true, false], "helper: 报的歌名对不上此刻这首时不算(读的那一下刚好换歌)")
+        let empty = Q.decodeActiveFormat(Data("{}".utf8))
+        expectEqual(empty != nil, true, "helper: 队列里没有当前这一条时回 {},解得开")
+        expectEqual([Q.reportAnswers(empty), Q.reportAnswers(nil), Q.reportAnswers(Q.decodeActiveFormat(Data(#"{"title":" "}"#.utf8))),
+                     Q.reportAnswers(Q.decodeActiveFormat(Data(#"{"title":"Song"}"#.utf8))),
+                     Q.reportAnswers(Q.decodeActiveFormat(Data(#"{"format":{"tier":2}}"#.utf8)))],
+                    [false, false, false, true, true],
+                    "helper: 歌名、格式都没有(含 {})算没答上,不当成这首是有损;报了歌名(没格式 = 有损)或格式才算")
     }
 
     // ---- 补读与徽标记忆 ----
@@ -158,6 +165,8 @@ func runNotchSoundQualityTests() {
                     && sourceHas(probe, "LYRIMUSE_NOWPLAYING_SEEK LYRIMUSE_NOWPLAYING_RATE_PLAYING LYRIMUSE_NOWPLAYING_FORMAT)};"), true,
                     "helper: App 按 bundle id 问 format,常驻 helper 每次请求清掉这个开关")
         let apply = sourceBody("private func applyAppleMusic(", in: model)
+        expectEqual(sourceHas(apply, "if let report, NotchSoundQuality.reportAnswers(report),\nNotchSoundQuality.reportMatches(reportTitle: report.title, currentTitle: PlaybackCoordinator.shared.title) {"),
+                    true, "接线: 没答上({})、歌名对不上都不动已显示的徽标和记忆")
         expectEqual(sourceHas(apply, "let next = report.format?.badge") && sourceHas(apply, "Self.memory.record(next, trackKey: key)")
                     && sourceHas(apply, "NotchSoundQuality.rereadDelay(afterRead: readIndex)")
                     && sourceHas(apply, "guard generation == self.generation else { return }"), true,

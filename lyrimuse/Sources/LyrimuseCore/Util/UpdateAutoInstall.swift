@@ -147,6 +147,22 @@ public enum UpdateAutoInstall {
         case dotAndNotify
     }
 
+    /// 启动时撤不撤「有新版本 X」那条通知:告诉过用户的那版(`notifiedVersion`)已经不比现在跑的这版新(在 App 外装上了),
+    /// 而且没有比现在新、已下好待装的版本(`pendingVersion`:「已下载好」那条跟它共用一个标识,不能连带撤掉)。见 15 章决策 140。
+    public static func launchWithdrawsAvailableNotice(notifiedVersion: String?, pendingVersion: String?, currentVersion: String) -> Bool {
+        guard let notifiedVersion, TelemetryUpdateStatus.availableIsStale(notifiedVersion, current: currentVersion) else { return false }
+        guard let pendingVersion else { return true }
+        return TelemetryUpdateStatus.availableIsStale(pendingVersion, current: currentVersion)
+    }
+
+    /// 后台检查报「已是最新」时撤不撤通知:手里没有已下好、等着装的那一版就撤。内存里的待装项(`pendingDownloaded`)重启后
+    /// 是 nil,这时看记下的待装版本(`pendingVersion`)是不是已经不比现在新。
+    public static func notFoundWithdrawsNotice(pendingDownloaded: Bool?, pendingVersion: String?, currentVersion: String) -> Bool {
+        if pendingDownloaded == true { return false }
+        guard let pendingVersion else { return true }
+        return TelemetryUpdateStatus.availableIsStale(pendingVersion, current: currentVersion)
+    }
+
     /// 周期检查(没人在「软件更新」页上等)查到的一版:「自动下载并安装」关着、还没下好时提醒,同一版只发一条通知。
     /// `notifiedVersion` 是已经告诉过用户的那版:发过通知,或者用户自己在「软件更新」页上查到过。
     public static func availableNotice(version: String, downloaded: Bool, autoDownload: Bool,

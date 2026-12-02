@@ -292,6 +292,14 @@ func runDeepLinkTests() {
                     [.debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.fail))),
                      .debug(.updateAutoInstall(.fakeInstall(.off))), nil],
                     "debug: 假把手装一次的几种,大小写不敏感,认不出的不认")
+        expectEqual([link("lyrimuse://debug/update-autoinstall?notify-available=1.0.0"),
+                     link("lyrimuse://debug/update-autoinstall?notify-available=1.2.0-beta.1"),
+                     link("lyrimuse://debug/update-autoinstall?notify-available="),
+                     link("lyrimuse://debug/update-autoinstall?notify-available=1.0%20x"),
+                     link("lyrimuse://debug/update-autoinstall?notify-available=" + String(repeating: "1", count: 41))],
+                    [.debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
+                     .debug(.updateAutoInstall(.notifyAvailable(version: "1.2.0-beta.1"))), nil, nil, nil],
+                    "debug: 发一条「有新版本」通知,版本只认字母数字点和连字符、不空、不超 40 个字符")
         expectEqual([link("lyrimuse://debug/update-autoinstall"), link("lyrimuse://debug/update-autoinstall?simulate=sleep"),
                      link("lyrimuse://debug/update-autoinstall?pending-hours=-1"), link("lyrimuse://debug/update-autoinstall?pending-hours=x"),
                      link("lyrimuse://debug/update-autoinstall?check=0")], [nil, nil, nil, nil, nil],
@@ -1627,6 +1635,7 @@ func runDeepLinkTests() {
             .debug(.updateAutoInstall(.pendingHours(0.5))), .debug(.updateAutoInstall(.check)), .debug(.updateAutoInstall(.install)),
             .debug(.updateAutoInstall(.fakeInstall(.reply))), .debug(.updateAutoInstall(.fakeInstall(.immediate))),
             .debug(.updateAutoInstall(.fakeInstall(.fail))), .debug(.updateAutoInstall(.fakeInstall(.off))),
+            .debug(.updateAutoInstall(.notifyAvailable(version: "1.0.0"))),
             .debug(.simulate(title: "长 版", artist: "Lyrimuse测试", album: "", duration: 420, position: 410, playing: true,
                              playingDuration: 430.853)),
             .debug(.fullScreenGame(layer: 26)), .debug(.fullScreenGame(layer: nil)),
