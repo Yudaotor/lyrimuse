@@ -32,6 +32,24 @@ func runReadingPositionTests() {
     expectEqual(Position.above.offsets(mainHeight: 50, readingHeight: 0, gap: 0).main, 0,
                 "注音位置: 这一行没有读音时字照样在列顶")
 
+    // ---- 悬浮歌词:读音标在字下方时,紧跟着的译文不压到读音上(04 章决策 120) ----
+    var overlaps: [String] = []
+    for gap in [OverlayRowSpacing.perWordReadingGap(-4), 0, OverlayRowSpacing.perWordReadingGap(20)] {
+        for value in stride(from: OverlayRowSpacing.range.lowerBound, through: OverlayRowSpacing.range.upperBound, by: 1) {
+            let block = OverlayRowLayout.blockHeight(main: 30, roma: 13, romaGap: gap)
+            let reading = Position.below.offsets(mainHeight: 30, readingHeight: 13, gap: gap).reading
+            let top = block + CGFloat(OverlayRowSpacing.spacing(value, belowReadings: .below))
+            if top < reading + 13 { overlaps.append("gap \(gap) 译文 \(value)") }
+        }
+    }
+    expectEqual(overlaps, [], "注音位置: 下方时读音带底边不低于译文行顶边,译文间距调到最小也一样")
+    expectEqual([OverlayRowSpacing.spacing(-8, belowReadings: .below), OverlayRowSpacing.spacing(-0.5, belowReadings: .below),
+                 OverlayRowSpacing.spacing(4, belowReadings: .below), OverlayRowSpacing.spacing(20, belowReadings: .below)],
+                [0, 0, 4, 20], "注音位置: 下方时只把负的译文间距夹到 0,正的原样")
+    expectEqual(stride(from: -8.0, through: 20, by: 0.5).allSatisfy {
+                    OverlayRowSpacing.spacing($0, belowReadings: .above) == $0 && OverlayRowSpacing.spacing($0, belowReadings: nil) == $0
+                }, true, "注音位置: 上方、或上面不是逐词读音时译文间距原样(排版不变)")
+
     // ---- OBS 页 ----
     func obsStyle(_ position: Position) -> [String: Any] {
         let json = WebLyricsObsPayload.style(.init(
@@ -83,6 +101,19 @@ func runReadingPositionTests() {
                  sourceHas(overlay, "s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 }") ? 1 : 0,
                  sourceHas(sourceBody("private func upcomingGroupColumns(", in: overlay), "if above { upcomingGroupReading(g, color: color) }") ? 1 : 0],
                 [3, 1, 1], "注音位置: 悬浮歌词当前句(滚动 / 换行)、上下交替的下一句、下一句逐词列都跟设置")
+    expectEqual([sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))"),
+                 sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))"),
+                 sourceCount(overlay, "rowSpacing.translation)")],
+                [4, 4, 0], "注音位置: 悬浮歌词译文那一行(当前句 / 下一句,上下交替、换句动画、前奏各一处)都按读音位置算间距")
+    expectEqual([sourceHas(sourceBody("private func translationSpacing(", in: overlay),
+                           "OverlayRowSpacing.spacing(rowSpacing.translation,"),
+                 sourceHas(sourceBody("private func translationSpacing(", in: overlay),
+                           "belowReadings: afterReadings ? playback.readingPosition : nil))"),
+                 sourceHas(sourceBody("private var translationFollowsLineReadings: Bool", in: overlay),
+                           "line != nil && usesPerWordRomanization && romanizationRowText == nil && !alternateReservesRomanization"),
+                 sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
+                           "nextLineText != nil && upcomingWordGroups != nil && romanizationRowText == nil && !alternateReservesRomanization")],
+                [true, true, true, true], "注音位置: 译文间距只在紧跟逐词读音时按读音位置夹,中间隔着读音行时原样")
     expectEqual(sourceHas(sourceBody("private func rowSpec(", in: read("lyrimuse/UI/WrappedKaraokeRows.swift")),
                           "readingPosition: spec.readingPosition,"), true, "注音位置: 换行模式每一行原样带上")
     let page = read("lyrimuse/WebLyrics/WebLyricsPages.swift")

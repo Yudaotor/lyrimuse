@@ -1425,9 +1425,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             }
             if translationRowText != nil {
                 translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
-                    .padding(.top, CGFloat(rowSpacing.translation))
+                    .padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))
             } else if alternateReservesTranslation {
-                alternateSecondaryPlaceholder(translation: true).padding(.top, CGFloat(rowSpacing.translation))
+                alternateSecondaryPlaceholder(translation: true)
+                    .padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))
             }
         }
     }
@@ -1446,9 +1447,11 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 alternateSecondaryPlaceholder(translation: false).padding(.top, CGFloat(rowSpacing.romanization))
             }
             if let tr = alternateNextTranslation {
-                alternateNextSecondaryRow(tr, translation: true).padding(.top, CGFloat(rowSpacing.translation))
+                alternateNextSecondaryRow(tr, translation: true)
+                    .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
             } else if alternateReservesTranslation {
-                alternateSecondaryPlaceholder(translation: true).padding(.top, CGFloat(rowSpacing.translation))
+                alternateSecondaryPlaceholder(translation: true)
+                    .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
             }
         }
     }
@@ -1594,12 +1597,12 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                     romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.romanization))
                     translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
-                        .padding(.top, CGFloat(rowSpacing.translation))
+                        .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
                 } else {
                     romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.romanization))
                     translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
-                        .padding(.top, CGFloat(rowSpacing.translation))
+                        .padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))
                     nextLinePreviewRow.reportsContentRow(.nextLine, in: contentRowRectsSpace)
                         .padding(.top, CGFloat(rowSpacing.nextLine))
                 }
@@ -1657,7 +1660,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                                 romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
                                     .padding(.top, CGFloat(rowSpacing.romanization))
                                 translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
-                                    .padding(.top, CGFloat(rowSpacing.translation))
+                                    .padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))
                             }
                         })),
             next: .init(id: nextSlotID, alignment: frameAlignment(for: nextLineDuetSide).horizontal,
@@ -1670,7 +1673,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                                     romanizationRow.reportsContentRow(.romanization, in: contentRowRectsSpace)
                                         .padding(.top, CGFloat(rowSpacing.romanization))
                                     translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
-                                        .padding(.top, CGFloat(rowSpacing.translation))
+                                        .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
                                 }
                             }
                         }),
@@ -2445,6 +2448,23 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
 
     /// 逐词读音跟主行之间多出来的距离;这一行没有逐词读音时为 0,改读音间距不白白重画图层行。
     private var perWordReadingGap: CGFloat { usesPerWordRomanization ? rowSpacing.perWordReadingGap : 0 }
+
+    /// 译文那一行顶上的间距。`afterReadings`:紧挨在它上面的是带逐词读音的那一块;读音标在字下方时负值夹到 0
+    /// (`OverlayRowSpacing.spacing(_:belowReadings:)`)。
+    private func translationSpacing(afterReadings: Bool) -> CGFloat {
+        CGFloat(OverlayRowSpacing.spacing(rowSpacing.translation,
+                                          belowReadings: afterReadings ? playback.readingPosition : nil))
+    }
+
+    /// 当前句那一块带逐词读音,它的译文直接接在下面:中间没有整行读音那一行,上下交替时也没有替另一格占位的读音行。
+    private var translationFollowsLineReadings: Bool {
+        line != nil && usesPerWordRomanization && romanizationRowText == nil && !alternateReservesRomanization
+    }
+
+    /// 下一句那一块(前奏 / 间奏时接下来那句、上下交替时的下一句)带逐词读音,它的译文直接接在下面,中间同样没有读音行。
+    private var translationFollowsNextReadings: Bool {
+        nextLineText != nil && upcomingWordGroups != nil && romanizationRowText == nil && !alternateReservesRomanization
+    }
 
     /// 逐字主行的内容身份:当作 `wrapContentSink` 的 owner(见 WrapContentRectSink —— 读热区的一方
     /// 认它判断「这块矩形是不是这一行的」)。必须含**完整**字体身份(family/size/weight 都在 mainFont/

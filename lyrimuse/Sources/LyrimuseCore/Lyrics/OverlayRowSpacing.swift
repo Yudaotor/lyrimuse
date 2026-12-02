@@ -28,6 +28,13 @@ public enum OverlayRowSpacing {
         CGFloat(clamped(romanizationSpacing, to: romanizationRange) - defaultValue)
     }
 
+    /// 紧挨在带逐词读音的那一块下面的一行(译文)顶上的间距。`readings`:那一块的读音标在哪儿,上面不是这种块时传 nil。
+    /// 读音标在字下方时,那一块的底边就是读音带:读音字小,底下的空白远比主行字底下少,负的间距会把这一行压到读音上,
+    /// 所以夹到不小于 0。读音在字上方、上面不是逐词读音时原样。见 04 章决策 120。
+    public static func spacing(_ value: Double, belowReadings readings: PerWordReadingPosition?) -> Double {
+        readings == .below ? max(value, 0) : value
+    }
+
     /// 三项里的哪一项。
     public enum Item: Hashable, Sendable {
         case romanization, translation, nextLine

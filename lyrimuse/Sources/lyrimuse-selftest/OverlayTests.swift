@@ -1453,7 +1453,7 @@ func runOverlayTests() {
                     "行间距接线: 卡片的 VStack 不加间距,不然跟各行自己的间距叠在一起")
         let rows: [(String, String)] = [
             (".reportsContentRow(.romanization, in: contentRowRectsSpace)", ".padding(.top, CGFloat(rowSpacing.romanization))"),
-            (".reportsContentRow(.translation, in: contentRowRectsSpace)", ".padding(.top, CGFloat(rowSpacing.translation))"),
+            (".reportsContentRow(.translation, in: contentRowRectsSpace)", ".padding(.top, translationSpacing(afterReadings:"),
             (".reportsContentRow(.nextLine, in: contentRowRectsSpace)", ".padding(.top, CGFloat(rowSpacing.nextLine))"),
         ]
         // 按去掉缩进之后的文本数:关着换句动画时两种行序各一处,开着时那两格里读音、译文又各一处(下一句的间距挂在格子外面)。
