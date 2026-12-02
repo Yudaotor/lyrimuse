@@ -248,11 +248,12 @@ When no source has a translation, the lyrics are translated by machine. On macOS
 
 ### Romanization
 
-Japanese romaji, Korean romanization, Mandarin pinyin and Cantonese Jyutping, word by word above the lyrics, plus eighteen more languages such as Russian, Thai, Greek and Hindi under each language's official system or an ISO standard. Language is judged line by line, so a Japanese line inside a Chinese song is the only one marked. Choose which languages to mark here; with a Chinese interface, pinyin starts off. Each display decides whether to show them.
+Japanese romaji, Korean romanization, Mandarin pinyin and Cantonese Jyutping, word by word below or above the lyrics, plus eighteen more languages such as Russian, Thai, Greek and Hindi under each language's official system or an ISO standard. Language is judged line by line, so a Japanese line inside a Chinese song is the only one marked. Choose which languages to mark here; with a Chinese interface, pinyin starts off. Each display decides whether to show them.
 
 - On by default
 - Settings: Lyrics › Language › Romanization Languages
 - Settings: Lyrics › Language › Japanese Romanization Style
+- Settings: Lyrics › Language › Reading Position
 - Settings: Lyrics Display › Floating Lyrics › Content › Romanization
 - Settings: Keyboard Shortcuts › Show/Hide Romanization
 
@@ -992,7 +993,7 @@ At most once a day, sends the version, macOS, which features are on and crash su
 
 ## Every setting
 
-Every setting in the Settings window, by where it lives: 353 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
+Every setting in the Settings window, by where it lives: 354 in all. Type a name into the search field at the top of the Settings sidebar to jump straight to it.
 
 ### Lyrics › Source
 
@@ -1012,6 +1013,7 @@ Every setting in the Settings window, by where it lives: 353 in all. Type a name
 - **Chinese Script**
 - **Romanization Languages**
 - **Japanese Romanization Style**: Romaji, or hiragana for kanji only
+- **Reading Position**: Show readings above or below the text
 
 ### Lyrics › Timing & Breaks
 

@@ -228,6 +228,8 @@ struct LyricsLayerRowStyle: Equatable, @unchecked Sendable {
     var forcedSide: LyricDuet.Side? = nil
     /// 「HDR 高亮」:当前行已唱那一端提亮到普通白以上(`LyricsWindowHDR`)。只有完整尺寸开,迷你和网页歌词恒为 false。
     var hdrHighlight = false
+    /// 逐词读音标在字的上方还是下方(「注音位置」)。整行读音不受影响。
+    var readingPosition: PerWordReadingPosition = .standard
     /// 完整尺寸的读音 / 译文间距(`LyricsWindowListTuning`)。只放排版那几项(`layoutOnly`):这份进重建键,景深滑杆不该触发重建。
     var layout: LyricsWindowListTuning = .standard
     /// 完整尺寸读音行、译文行各自的字体、粗细、颜色(`LyricsWindowSubLineStyle`);跟随的颜色是 `secondaryColor`,
@@ -616,7 +618,8 @@ extension LyricsLayerRowPlan {
     }
 
     /// 逐字的那一块(正文或背景人声):按宽度折行(`WrapLayoutMath`,同 SwiftUI 版 `WrapLayout`)、每个 token 一个元素。
-    /// 开了逐词罗马音时折行单位是一组(字 + 读音一列),列宽取字和读音里更宽的那个。
+    /// 开了逐词罗马音时折行单位是一组(字 + 读音一列),列宽取字和读音里更宽的那个;读音在字的上方还是下方按
+    /// `style.readingPosition`,列高两档一样。读音标在上方时跟着这一组一起上浮,跟字的间距不变(10 章决策 78)。
     private static func wordBlock(words: [SyncedLyricWord], groups: [SyncedLyricWordGroup]?, font: NSFont, romaFont: NSFont,
                                   romaColor fixedRomaColor: CGColor?, color: CGColor, activeColor: CGColor, rises: Bool, origin: CGPoint, width: CGFloat,
                                   side: LyricDuet.Side, style: LyricsLayerRowStyle,
@@ -638,6 +641,7 @@ extension LyricsLayerRowPlan {
         let groupAscent = wordMetrics.map(\.ascent).max() ?? 0
         struct Unit { var tokens: [Int]; var roma: (text: String, metrics: LyricsLayerListText.Metrics, startMs: Int, durationMs: Int, visible: Bool)?; var size: CGSize; var mainHeight: CGFloat }
         var units: [Unit] = []
+        var readingBand: CGFloat = 0
         if let groups, !groups.isEmpty {
             var cursor = 0
             for g in groups {
@@ -661,6 +665,7 @@ extension LyricsLayerRowPlan {
             let groupBelow = wordMetrics.map { $0.height - $0.ascent }.max() ?? 0
             let mainTallest = max(units.map(\.mainHeight).max() ?? 0, groupAscent + groupBelow)
             let romaTallest = units.map { $0.size.height - $0.mainHeight }.max() ?? 0
+            readingBand = romaTallest - romaOffset
             for k in units.indices {
                 units[k].mainHeight = mainTallest
                 units[k].size.height = mainTallest + romaTallest
@@ -701,6 +706,11 @@ extension LyricsLayerRowPlan {
             let row = mirror?.rowOf[p.index] ?? 0
             // 这一单位里字的基线离单位顶多远:逐字时是这个词自己的上沿(折行已按基线摆好),带读音时是整句最高的上沿。
             let unitAscent = groups?.isEmpty == false ? groupAscent : wordMetrics[unit.tokens[0]].ascent
+            // 字那一格、读音各自离单位顶多远;没有读音的单位字格就在顶上。
+            let column = unit.roma.map {
+                style.readingPosition.offsets(mainHeight: unit.mainHeight, readingHeight: $0.metrics.height, gap: romaOffset,
+                                              readingBand: readingBand)
+            } ?? (main: 0, reading: 0)
             var x = p.origin.x
             for i in unit.tokens {
                 let m = wordMetrics[i]
@@ -714,7 +724,7 @@ extension LyricsLayerRowPlan {
                         inkMetrics = LyricsLayerListText.metrics(body, font: font, lineRightToLeft: rightToLeft)
                     }
                 }
-                let frame = mirrored(CGRect(x: x, y: p.origin.y + unitAscent - inkMetrics.ascent,
+                let frame = mirrored(CGRect(x: x, y: p.origin.y + column.main + unitAscent - inkMetrics.ascent,
                                             width: inkMetrics.width, height: inkMetrics.height),
                                      row: row)
                 elements += tokenElements(word, metrics: inkMetrics, frame: frame, font: font, sung: color, unsung: unsung,
@@ -730,14 +740,16 @@ extension LyricsLayerRowPlan {
             if let roma = unit.roma {
                 let unitFrame = mirrored(CGRect(x: p.origin.x, y: p.origin.y, width: unit.size.width, height: unit.size.height),
                                          row: row)
-                let frame = CGRect(x: unitFrame.minX + 2, y: p.origin.y + unit.mainHeight + romaOffset,
+                let frame = CGRect(x: unitFrame.minX + 2, y: p.origin.y + column.reading,
                                    width: roma.metrics.width, height: roma.metrics.height)
+                let rideAlong = rises && style.readingPosition == .above
                 elements.append(Element(
                     frame: frame,
                     silhouette: LyricsLayerListText.silhouette(roma.text, font: romaFont, translation: false,
                                                                metrics: roma.metrics, scale: style.scale, in: silhouettes),
                     glow: nil, sung: romaColor, unsung: romaUnsung, activeSung: romaColor,
-                    fillStartMs: roma.startMs, fillDurationMs: roma.durationMs, motion: nil,
+                    fillStartMs: roma.startMs, fillDurationMs: roma.durationMs,
+                    motion: rideAlong ? LyricsLayerTiming.Motion(riseStartMs: Double(roma.startMs), amplitude: style.riseAmplitude) : nil,
                     anchor: CGPoint(x: 0.5, y: 0.5), hidden: !roma.visible, pad: roma.metrics.pad))
             }
         }

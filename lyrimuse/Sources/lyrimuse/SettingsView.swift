@@ -2144,7 +2144,7 @@ private struct LyricsSettingsTab: View {
         }
     }
 
-    /// 「读音」卡:示例 → 标注读音的语言(常用四种 + 其他文字)→ 日语读音。示例按此刻的设置现算(繁简也算进去),
+    /// 「读音」卡:示例 → 标注读音的语言(常用四种 + 其他文字)→ 日语读音 → 注音位置。示例按此刻的设置现算(繁简也算进去),
     /// 改一项立刻看到结果。
     private var readingCard: some View {
         SettingsCard(cornerRadius: 18) {
@@ -2202,6 +2202,22 @@ private struct LyricsSettingsTab: View {
                         compact: true
                     )
                 }
+            }
+            CardDivider()
+            // 只管按组标在字旁边的读音;整行显示的读音一直在正文下面。见 10 章决策 78。
+            SettingsRow(icon: "arrow.up.arrow.down", title: L10n.t("注音位置"),
+                        subtitle: L10n.t("整行显示的读音始终在下方")) {
+                SettingsGlassTabPicker(
+                    selection: $settings.perWordReadingPosition,
+                    options: PerWordReadingPosition.allCases,
+                    label: { position in
+                        switch position {
+                        case .above: return L10n.t("上方")
+                        case .below: return L10n.t("下方")
+                        }
+                    },
+                    compact: true
+                )
             }
             CardDivider()
             otherScriptsRow

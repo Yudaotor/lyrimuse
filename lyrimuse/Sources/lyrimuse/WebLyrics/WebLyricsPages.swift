@@ -857,6 +857,7 @@ enum WebLyricsPages {
         .row > .in.cols { display: inline-flex; flex-wrap: wrap; align-items: stretch; }
         .row.next > .in { max-width: calc(100% * var(--fit, 1)); }
         .col { display: inline-flex; flex-direction: column; justify-content: space-between; align-items: center; white-space: pre; }
+        #card.rubyup .col { flex-direction: column-reverse; }
         .gap { white-space: pre; }
         #card.scroll .row { white-space: pre; overflow: hidden; }
         #card.scroll .row > .in { max-width: none; will-change: transform; }
@@ -1042,6 +1043,7 @@ enum WebLyricsPages {
               card.style.setProperty('--rbu', String(style.rainbow.unsung));
             }
             card.classList.toggle('scroll', style.overflow === 'scroll');
+            card.classList.toggle('rubyup', !!style.rubyUp);
             card.classList.toggle('stroked', !!style.stroke);
             // 描边外沿取模糊剪影透明度 1% 的等值线(离字边 2.326σ),透明度在跨一个设备像素的区间里拉到 0…1。
             const sigma = (style.strokeWidth || \(OverlayTextStrokeWidth.default.points)) * u;
@@ -1083,8 +1085,9 @@ enum WebLyricsPages {
           function wordSpans(ws, fill, lineRtl) {
             return ws.map((w) => wordHTML(w, fill, lineRtl)).join('');
           }
-          // 逐词读音:一组一列,字在上、读音在下;读音按整组起止填色,已唱是前景色 75%,未唱同主行。
-          // 一行里各列拉成同高、读音贴列底(.in.cols 的 stretch、.col 的 space-between):汉字、假名落在苹方 / 冬青黑体上,
+          // 逐词读音:一组一列,读音在字的下方(style.rubyUp 时在上方,#card.rubyup 把列倒过来);读音按整组起止填色,
+          // 已唱是前景色 75%,未唱同主行。
+          // 一行里各列拉成同高、读音贴列底(上方时贴列顶,.in.cols 的 stretch、.col 的 space-between):汉字、假名落在苹方 / 冬青黑体上,
           // line-height: normal 下行框比拉丁字母高,按列顶排的话夹英文的句子里读音一高一低。
           // 组末尾的空白(词间的空格)挪到列外单独占位、读音两侧留一点白:留在列里的话读音比字宽时空格被读音盖住,
           // 相邻两组读音首尾相接(同原生排版的 `OverlayRowLayout.columnWidth`)。
@@ -1092,7 +1095,8 @@ enum WebLyricsPages {
           function rowEm(i) { return (style.scale || [.65, .7, .7])[i]; }
           function columns(line, fill, mainEm) {
             const u = unit();
-            const readStyle = `font-size:${rowEm(0) / mainEm}em;font-weight:${style.weights[1]};margin-top:${(style.spacing[0] - 4) * u}px;padding:0 .12em;` +
+            const readStyle = `font-size:${rowEm(0) / mainEm}em;font-weight:${style.weights[1]};` +
+              `${style.rubyUp ? 'margin-bottom' : 'margin-top'}:${(style.spacing[0] - 4) * u}px;padding:0 .12em;` +
               (fill ? '--sung:var(--sung-reading)' : '');
             const lineRtl = rtlText(line.text);
             let i = 0, html = '';

@@ -44,6 +44,7 @@ const MAX_LYRIC_SOURCE_KEYS = 120;
 const SETTING_CHOICES = {
   lyricsChineseVariant: ["off", "simplified", "traditional"],
   japaneseReadingStyle: ["romaji", "kana"],
+  perWordReadingPosition: ["above", "below"],
   obsSongCard: ["off", "always", "songChange"],
   discordStatusDisplay: ["title", "artist", "player"],
   discordListeningName: ["title", "artist", "player"],

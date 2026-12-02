@@ -248,11 +248,12 @@ Si la fuente no ofrece traducción, se usa traducción automática. En macOS 15 
 
 ### Romanización
 
-Romaji japonés, romanización coreana, pinyin del mandarín y jyutping cantonés, palabra por palabra sobre la letra; otros dieciocho idiomas, como ruso, tailandés, griego o hindi, según el sistema oficial de cada idioma o una norma ISO. El idioma se detecta línea por línea: si una canción china tiene una línea en japonés, solo esa se marca. Elige aquí qué idiomas marcar; con la interfaz en chino, el pinyin está desactivado por defecto. Cada ubicación decide por separado si mostrarla.
+Romaji japonés, romanización coreana, pinyin del mandarín y jyutping cantonés, palabra por palabra debajo o encima de la letra; otros dieciocho idiomas, como ruso, tailandés, griego o hindi, según el sistema oficial de cada idioma o una norma ISO. El idioma se detecta línea por línea: si una canción china tiene una línea en japonés, solo esa se marca. Elige aquí qué idiomas marcar; con la interfaz en chino, el pinyin está desactivado por defecto. Cada ubicación decide por separado si mostrarla.
 
 - Activada por omisión
 - Ajustes: Letra › Idioma › Idiomas de romanización
 - Ajustes: Letra › Idioma › Romanización del japonés
+- Ajustes: Letra › Idioma › Posición de la pronunciación
 - Ajustes: Mostrar letra › Letra flotante › Contenido › Romanización
 - Ajustes: Atajos de teclado › Mostrar/ocultar romanización
 
@@ -992,7 +993,7 @@ Como máximo una vez al día, envía al servidor del propio autor la versión, e
 
 ## Todos los ajustes
 
-Todos los ajustes de la ventana Ajustes, según dónde están: 353 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
+Todos los ajustes de la ventana Ajustes, según dónde están: 354 en total. Escribe un nombre en el campo de búsqueda de la parte superior de la barra lateral de Ajustes para ir directamente a él.
 
 ### Letra › Fuente
 
@@ -1012,6 +1013,7 @@ Todos los ajustes de la ventana Ajustes, según dónde están: 353 en total. Esc
 - **Escritura china**
 - **Idiomas de romanización**
 - **Romanización del japonés**: Romaji, o hiragana solo en los kanji
+- **Posición de la pronunciación**: Muestra la pronunciación encima o debajo del texto
 
 ### Letra › Tiempos y cortes
 

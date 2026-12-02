@@ -319,6 +319,7 @@
 "上一首、播放/暂停、下一首和设置按钮" = "Önceki, Çal/Duraklat ve Sonraki, ayrıca ayarlar düğmesi";
 "上屏" = "Gösterilen";
 "上屏延迟" = "Gösterim gecikmesi";
+"上方" = "Üstte";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "Yukarıdaki “Last.fm’e Skropla” kapalı olduğundan bu ayarlar şu an geçerli değil";
 "上期名称" = "Önceki dönem adı";
 "上期次数" = "Önceki dinleme sayısı";
@@ -1691,6 +1692,7 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Yapıştırmak, satır eklemek veya silmek için metnin tamamını düzenleyin; her satır kendi zaman damgasıyla başlar";
 "整行" = "Satır satır";
 "整行时间轴" = "Satır zamanlaması";
+"整行显示的读音始终在下方" = "Satır hâlindeki telaffuz her zaman altta";
 "文件不是 UTF-8 编码的文本" = "Dosya UTF-8 metni değil";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Dosya, hesap kimlik bilgilerinizi ve anahtarlarınızı düz metin olarak içerir. Güvende tutun ve paylaşmayın. Şarkı sözü arşivi aynı adlı ikinci bir dosyaya kaydedilir; yeni bir Mac’e taşırken ikisini de kopyalayın";
 "文件中尚无歌词，未保存" = "Dosyada henüz şarkı sözü yok; kaydedilmedi";
@@ -2383,6 +2385,7 @@
 "沿用同曲条目的人工修正" = "Aynı parçanın başka bir kaydındaki elle düzeltmeyi kullanır";
 "沿用同曲条目的修正" = "Başka Kayıttan Düzeltme";
 "法国的流媒体音乐平台，歌词由 LyricFind 提供" = "Sözleri LyricFind’dan gelen Fransız müzik akış hizmeti";
+"注音位置" = "Telaffuz konumu";
 "泰卢固语" = "Telugu Dili";
 "泰米尔语" = "Tamilce";
 "泰语" = "Tayca";
@@ -2952,6 +2955,7 @@
 "读音" = "Telaffuz";
 "读音大小" = "Telaffuz Puntosu";
 "读音字体" = "Telaffuz Fontu";
+"读音标在文字上方或下方" = "Telaffuzu metnin üstünde veya altında gösterir";
 "读音粗细" = "Telaffuz Kalınlığı";
 "读音间距" = "Telaffuz Aralığı";
 "读音颜色" = "Telaffuz Rengi";

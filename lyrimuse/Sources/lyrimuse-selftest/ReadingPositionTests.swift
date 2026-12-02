@@ -1,0 +1,96 @@
+import Foundation
+import LyrimuseCore
+
+/// 「注音位置」:逐词读音标在字的上方还是下方(`PerWordReadingPosition`)。设置的默认值与存值、列里字和读音的竖直落点,
+/// 以及各展示面(歌词窗口图层行、悬浮歌词位图行与下一句逐词列、歌词管理预览、分享卡片、OBS 页)都按它排。
+func runReadingPositionTests() {
+    print("\n[注音位置]")
+    typealias Position = PerWordReadingPosition
+
+    // ---- 设置:默认值与存值 ----
+    expectEqual(Position.standard, .below, "注音位置: 默认标在下方(老用户看不出变化)")
+    expectEqual([Position.stored(nil), Position.stored(""), Position.stored("over"), Position.stored("Above")],
+                [.below, .below, .below, .below], "注音位置: 没存过、存了认不出的值都按下方")
+    expectEqual([Position.stored("above"), Position.stored("below")], [.above, .below], "注音位置: 存的原始值原样读回")
+    expectEqual(Position.allCases.map { Position.stored($0.rawValue) }, Position.allCases, "注音位置: 每一档写进去再读出来不变")
+    expectEqual(Position.allCases.map(\.rawValue), ["above", "below"], "注音位置: 原始值(设置存盘、遥测、深链共用)")
+
+    // ---- 竖直落点(y 向下) ----
+    let below = Position.below.offsets(mainHeight: 50, readingHeight: 24, gap: 3)
+    expectEqual([below.main, below.reading], [0, 53], "注音位置: 下方时字在列顶,读音在字下面隔一个间距")
+    let above = Position.above.offsets(mainHeight: 50, readingHeight: 24, gap: 3)
+    expectEqual([above.main, above.reading], [27, 0], "注音位置: 上方时读音在列顶,字在读音下面隔一个间距")
+    expectEqual(above.reading + 24 + 3 <= above.main && above.reading < above.main, true,
+                "注音位置: 上方时读音整格落在字的上面")
+    expectEqual(max(above.main + 50, above.reading + 24), max(below.main + 50, below.reading + 24),
+                "注音位置: 两档整列一样高,换档不改行高")
+    let short = Position.above.offsets(mainHeight: 50, readingHeight: 20, gap: 3, readingBand: 24)
+    expectEqual([short.main, short.reading + 20], [27, 24],
+                "注音位置: 上方时各列读音贴着读音带的底边,高矮不一的读音跟字的距离一样")
+    let tight = Position.above.offsets(mainHeight: 50, readingHeight: 24, gap: -4)
+    expectEqual([tight.main, tight.reading], [20, 0], "注音位置: 间距是负的时读音往字那边压,仍在列顶")
+    expectEqual(Position.above.offsets(mainHeight: 50, readingHeight: 0, gap: 0).main, 0,
+                "注音位置: 这一行没有读音时字照样在列顶")
+
+    // ---- OBS 页 ----
+    func obsStyle(_ position: Position) -> [String: Any] {
+        let json = WebLyricsObsPayload.style(.init(
+            fontFamily: "", fontSize: 30, weights: [700, 500, 500, 500], sung: "#fff", unsung: "#888", stroke: nil, card: nil,
+            showRomanization: true, showTranslation: true, showNextLine: true, karaoke: true, alignment: .automatic,
+            overflow: .wrap, spacing: .standard, width: 800, hideWhenPaused: false, lineChangeAnimation: false,
+            duetStageInset: 0, duetCenterInset: 0, readingPosition: position))
+        return (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:]
+    }
+    expectEqual([obsStyle(.above)["rubyUp"] as? Bool, obsStyle(.below)["rubyUp"] as? Bool], [true, nil],
+                "注音位置: OBS 样式上方时带 rubyUp,下方不带(老网页照旧)")
+
+    // ---- 各展示面的接线(源码契约) ----
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    func read(_ path: String) -> String {
+        (try? String(contentsOf: sources.appendingPathComponent(path), encoding: .utf8)) ?? ""
+    }
+    let settings = read("lyrimuse/Settings/AppSettings.swift")
+    expectEqual([sourceHas(settings, "static let perWordReadingPosition = \"np:perWordReadingPosition\""),
+                 sourceHas(settings, "defaults.set(perWordReadingPosition.rawValue, forKey: Keys.perWordReadingPosition)"),
+                 sourceHas(settings, "perWordReadingPosition = PerWordReadingPosition.stored(defaults.string(forKey: Keys.perWordReadingPosition))")],
+                [true, true, true], "注音位置: 设置按 np:perWordReadingPosition 存原始值,读回走 stored(没存过 = 下方)")
+    let ruby = sourceBody("struct LyricsRubyLine: View", in: read("lyrimuse/LyricsManager/LyricsManagerParts.swift"))
+    expectEqual([sourceHas(ruby, "@AppStorage(\"np:perWordReadingPosition\")"),
+                 sourceHas(ruby, "if above { reading(cell.group) }"), sourceHas(ruby, "if !above { reading(cell.group) }")],
+                [true, true, true], "注音位置: 歌词管理预览 / 设置示例直读同一个键,读音按它排在字前或字后")
+    let share = sourceBody("private func rubyLine(", in: read("lyrimuse/UI/LyricShareWindow.swift"))
+    expectEqual(sourceHas(share, "AppSettings.shared.perWordReadingPosition == .above"), true, "注音位置: 分享卡片的读音列跟设置")
+    let layerRow = read("lyrimuse/UI/LyricsLayerListRow.swift")
+    let block = sourceBody("private static func wordBlock(", in: layerRow)
+    expectEqual([sourceHas(block, "style.readingPosition.offsets(mainHeight: unit.mainHeight"),
+                 sourceHas(block, "y: p.origin.y + column.main + unitAscent - inkMetrics.ascent"),
+                 sourceHas(block, "y: p.origin.y + column.reading,"),
+                 sourceHas(block, "let rideAlong = rises && style.readingPosition == .above")],
+                [true, true, true, true], "注音位置: 歌词窗口逐词列的字和读音都按 offsets 落点,上方时读音随组上浮")
+    let window = read("lyrimuse/UI/LyricsWindowView.swift")
+    expectEqual([sourceHas(window, "s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 }"),
+                 sourceHas(window, "readingPosition: playback.readingPosition,"),
+                 sourceHas(read("lyrimuse/WebLyrics/WebLyricsScreen.swift"), "readingPosition: playback.readingPosition,")],
+                [true, true, true], "注音位置: 歌词窗口和副屏网页的行样式带上设置")
+    let raster = read("lyrimuse/UI/OverlayScrollingLyricRow.swift")
+    let origins = sourceBody("static func origins(", in: raster)
+    expectEqual([sourceHas(origins, "spec.readingPosition.offsets(mainHeight: g.mainHeight, readingHeight: g.romaHeight, gap: g.romaGap)"),
+                 sourceHas(sourceBody("private static func drawText(", in: raster), "origins(g, spec: spec, base: g.inset + g.inkPadBottom)"),
+                 sourceHas(sourceBody("static func inkOverflow(", in: raster), "origins(g, spec: spec, base: g.inset)")],
+                [true, true, true], "注音位置: 悬浮歌词位图行出图和量墨迹按同一个落点函数画字和读音")
+    let overlay = read("lyrimuse/UI/LyricsOverlayView.swift")
+    expectEqual([sourceCount(overlay, "readingPosition: playback.readingPosition,"),
+                 sourceHas(overlay, "s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 }") ? 1 : 0,
+                 sourceHas(sourceBody("private func upcomingGroupColumns(", in: overlay), "if above { upcomingGroupReading(g, color: color) }") ? 1 : 0],
+                [3, 1, 1], "注音位置: 悬浮歌词当前句(滚动 / 换行)、上下交替的下一句、下一句逐词列都跟设置")
+    expectEqual(sourceHas(sourceBody("private func rowSpec(", in: read("lyrimuse/UI/WrappedKaraokeRows.swift")),
+                          "readingPosition: spec.readingPosition,"), true, "注音位置: 换行模式每一行原样带上")
+    let page = read("lyrimuse/WebLyrics/WebLyricsPages.swift")
+    expectEqual([sourceHas(page, "#card.rubyup .col { flex-direction: column-reverse; }"),
+                 sourceHas(page, "card.classList.toggle('rubyup', !!style.rubyUp);")], [true, true],
+                "注音位置: OBS 页上方时把逐词列倒过来")
+    let debug = read("lyrimuse/Settings/DebugDeepLinks.swift")
+    expectEqual([sourceHas(debug, "AppSettings.shared.perWordReadingPosition = position"),
+                 sourceHas(debug, "if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }")],
+                [true, true], "注音位置: 调试深链改的设置,debug/restore 还原")
+}

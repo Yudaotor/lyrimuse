@@ -101,6 +101,8 @@ final class WindowPlayback: ObservableObject {
     // ---- 来自 AppSettings(只挑本窗口实读的几项) ----
     @Published private(set) var showRomanization = true
     @Published private(set) var showTranslation = false
+    /// 逐词读音标在字的上方还是下方(「注音位置」)。
+    @Published private(set) var readingPosition = PerWordReadingPosition.standard
     /// 背景档位 + 两个自定义色。hex 和 Color 两份都留着:hex 给亮度判断
     /// (`LyricsWindowBackgroundLuma`,它要自己解析通道),Color 给渲染 —— body 会被逐字填色的
     /// 时钟带着高频求值,不该每帧重解析一遍字符串。
@@ -233,6 +235,7 @@ final class WindowPlayback: ObservableObject {
             p.$engineNotRunning.removeDuplicates().sink { [weak self] in self?.engineNotRunning = $0 },
             p.$isCurrentTrackAdBreak.removeDuplicates().sink { [weak self] in self?.isCurrentTrackAdBreak = $0 },
             s.$showRomanization.removeDuplicates().sink { [weak self] in self?.showRomanization = $0 },
+            s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 },
             s.$showTranslation.removeDuplicates().sink { [weak self] in self?.showTranslation = $0 },
             s.$lyricsWindowBackgroundMode.removeDuplicates().sink { [weak self] in self?.backgroundMode = $0 },
             s.$lyricsWindowGradientDirection.removeDuplicates().sink { [weak self] in self?.gradientDirection = $0 },
@@ -3711,6 +3714,7 @@ struct LyricsWindowView: View {
                              weight: lyricFontWeight,
                              fillColor: karaokeFillColor.map { NSColor($0) }, forcedSide: lyricForcedSide,
                              hdrHighlight: !showsMiniLayout && playback.fullHDRHighlight,
+                             readingPosition: playback.readingPosition,
                              layout: listTuning.layoutOnly, subLines: subLines),
                 lineSpacing: lyricLineSpacing, extraLineSpacingEm: listTuning.extraLineSpacingEm,
                 depth: listTuning.depth, showsScrollIndicator: !centered,

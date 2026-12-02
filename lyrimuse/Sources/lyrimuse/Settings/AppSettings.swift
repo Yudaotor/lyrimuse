@@ -294,6 +294,7 @@ final class AppSettings: ObservableObject {
         static let notchLyricsKaraoke = "np:notchLyricsKaraoke"
         static let lyricsChineseVariant = "np:lyricsChineseVariant"
         static let japaneseReadingStyle = "np:japaneseReadingStyle"
+        static let perWordReadingPosition = "np:perWordReadingPosition"
         static let hasSeenChineseLyrics = "np:hasSeenChineseLyrics"
         static let hasShownMenuBarPositionHint = "np:hasShownMenuBarPositionHint"
         static let showRomanization = "np:showRomanization"
@@ -931,6 +932,11 @@ final class AppSettings: ObservableObject {
     /// 日语读音标成罗马字还是只给汉字标平假名(`romanizationScripts` 里日语开着时才起作用)。
     @Published var japaneseReadingStyle: JapaneseReadingStyle {
         didSet { defaults.set(japaneseReadingStyle.rawValue, forKey: Keys.japaneseReadingStyle) }
+    }
+    /// 逐词读音标在字的上方还是下方(所有按组标读音的展示面共用;整行显示的读音不受影响)。
+    /// 歌词管理预览、分享卡片按同一个键直读(`LyricsRubyLine`),改键名两处一起改。
+    @Published var perWordReadingPosition: PerWordReadingPosition {
+        didSet { defaults.set(perWordReadingPosition.rawValue, forKey: Keys.perWordReadingPosition) }
     }
     /// 歌词窗口(完整 / 迷你共用)显不显示读音:罗马音行与逐词注音。悬浮歌词那份是 `overlayShowRomanization`,
     /// 灵动岛 / 菜单栏 / 触控栏在各自的「副行」里选。键名 `np:showRomanization` 不带歌词窗口前缀,改名等于丢掉
@@ -2903,6 +2909,7 @@ final class AppSettings: ObservableObject {
         }
         japaneseReadingStyle = defaults.string(forKey: Keys.japaneseReadingStyle)
             .flatMap(JapaneseReadingStyle.init(rawValue:)) ?? .romaji
+        perWordReadingPosition = PerWordReadingPosition.stored(defaults.string(forKey: Keys.perWordReadingPosition))
         lyricsChineseVariant = defaults.string(forKey: Keys.lyricsChineseVariant)
             .flatMap(ChineseVariant.init(rawValue:)) ?? .off
         hasSeenChineseLyrics = defaults.bool(forKey: Keys.hasSeenChineseLyrics)

@@ -80,6 +80,7 @@ final class WebLyricsObsFeed {
             s.$hideWhenNotPlaying.map { _ in () }.eraseToAnyPublisher(),
             s.$overlayLineChangeAnimation.map { _ in () }.eraseToAnyPublisher(),
             s.$obsSongCard.map { _ in () }.eraseToAnyPublisher(),
+            s.$perWordReadingPosition.map { _ in () }.eraseToAnyPublisher(),
         ]
         let trackInputs: [AnyPublisher<Void, Never>] = [
             p.$allLines.map { _ in () }.eraseToAnyPublisher(),
@@ -180,6 +181,7 @@ final class WebLyricsObsFeed {
             alignment: s.overlayDuetAlignmentOverride, overflow: s.overlayLineOverflow,
             spacing: s.overlayRowSpacing, scale: s.overlayRowFontScale, width: s.overlayWidth, hideWhenPaused: s.hideWhenNotPlaying,
             lineChangeAnimation: s.overlayLineChangeAnimation, duetStageInset: duet.stage, duetCenterInset: duet.center,
+            readingPosition: s.perWordReadingPosition,
             songCard: s.obsSongCard, rainbow: s.overlayRainbow))
     }
 

@@ -32,6 +32,8 @@ struct WrappedKaraokeRows: NSViewRepresentable {
         var groups: [SyncedLyricWordGroup]?
         /// 同 `OverlayScrollingLyricRow.Spec.romaGap`,原样交给每一行,行距也按它算。
         var romaGap: CGFloat = 0
+        /// 同 `OverlayScrollingLyricRow.Spec.readingPosition`,原样交给每一行。
+        var readingPosition: PerWordReadingPosition = .standard
         var font: NSFont
         var romaFont: NSFont
         var baseColor: NSColor
@@ -409,6 +411,7 @@ final class WrappedKaraokeRowsView: NSView {
             words: words,
             groups: groups,
             romaGap: spec.romaGap,
+            readingPosition: spec.readingPosition,
             font: spec.font,
             romaFont: spec.romaFont,
             baseColor: spec.baseColor,
@@ -488,6 +491,7 @@ enum WrappedRowImageCache {
         if a.words.map(\.text) != b.words.map(\.text) { out.append("words") }
         if a.groups?.map(\.romanization) != b.groups?.map(\.romanization) || (a.groups == nil) != (b.groups == nil) { out.append("groups") }
         if a.romaGap != b.romaGap { out.append("romaGap") }
+        if a.readingPosition != b.readingPosition { out.append("readingPosition") }
         if a.font != b.font { out.append("font(\(a.font.fontName) \(a.font.pointSize)|\(b.font.fontName) \(b.font.pointSize))") }
         if a.romaFont != b.romaFont { out.append("romaFont") }
         if a.baseColor != b.baseColor { out.append("baseColor(\(a.baseColor)|\(b.baseColor))") }

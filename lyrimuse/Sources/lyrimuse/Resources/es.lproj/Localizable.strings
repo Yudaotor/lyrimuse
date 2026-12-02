@@ -349,6 +349,7 @@
 "上一首、播放/暂停、下一首和设置按钮" = "Anterior, Reproducir/Pausa y Siguiente, más un botón de ajustes";
 "上屏" = "Mostrado";
 "上屏延迟" = "Retardo en pantalla";
+"上方" = "Encima";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "«Hacer scrobble en Last.fm» está desactivado arriba, así que estos ajustes no tienen efecto ahora";
 "上期名称" = "Periodo anterior";
 "上期次数" = "Reproducciones anteriores";
@@ -1776,6 +1777,7 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Edita todo el texto para pegar, añadir o quitar líneas; cada línea empieza con su marca de tiempo";
 "整行" = "Por línea";
 "整行时间轴" = "Sincronización por línea";
+"整行显示的读音始终在下方" = "La pronunciación de línea completa siempre va debajo";
 "文件不是 UTF-8 编码的文本" = "El archivo no es texto UTF-8";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "El archivo contiene las credenciales y claves de tus cuentas en texto sin cifrar. Guárdalo en un lugar seguro y no lo compartas. La biblioteca de letras se guarda como un segundo archivo con el mismo nombre; copia ambos al pasar a un Mac nuevo";
 "文件中尚无歌词，未保存" = "El archivo aún no tiene letra; no se guardó";
@@ -2478,6 +2480,7 @@
 "沿用同曲条目的人工修正" = "Usa la corrección manual de otra entrada de esta canción";
 "沿用同曲条目的修正" = "De otra entrada";
 "法国的流媒体音乐平台，歌词由 LyricFind 提供" = "Servicio de streaming de música francés con letras de LyricFind";
+"注音位置" = "Posición de la pronunciación";
 "泰卢固语" = "Telugu";
 "泰米尔语" = "Tamil";
 "泰语" = "Tailandés";
@@ -3055,6 +3058,7 @@
 "读音" = "Romanización";
 "读音大小" = "Tamaño romanización";
 "读音字体" = "Fuente romanización";
+"读音标在文字上方或下方" = "Muestra la pronunciación encima o debajo del texto";
 "读音粗细" = "Grosor romanización";
 "读音间距" = "Espaciado de romanización";
 "读音颜色" = "Color romanización";

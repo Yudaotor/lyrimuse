@@ -678,6 +678,10 @@ func runDeepLinkTests() {
                     "debug: 日语读音切到假名,大小写不敏感")
         expectEqual(link("lyrimuse://debug/japanese-reading?style=furigana") == nil
                     && link("lyrimuse://debug/japanese-reading") == nil, true, "debug: 认不出的样式、没带都不认")
+        expectEqual(link("lyrimuse://debug/reading-position?position=Above"), .debug(.readingPosition(.above)),
+                    "debug: 注音位置切到上方,大小写不敏感")
+        expectEqual(link("lyrimuse://debug/reading-position?position=over") == nil
+                    && link("lyrimuse://debug/reading-position") == nil, true, "debug: 注音位置认不出的值、没带都不认")
         expectEqual(link("lyrimuse://debug/lyrics-window-controls?percent=135"), .debug(.lyricsWindowControls(percent: 135)),
                     "debug: 歌词窗口控件大小设成 135%")
         expectEqual(link("lyrimuse://debug/lyrics-window-controls?percent=150&draft=1"),
@@ -1533,6 +1537,7 @@ func runDeepLinkTests() {
             .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true)),
             .debug(.menuBarPopover(open: "behavior")), .debug(.menuBarPopover(open: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
+            .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
             .debug(.lyricsWindowControls(percent: 100)), .debug(.lyricsWindowControls(percent: 162.5)),
             .debug(.lyricsWindowControls(percent: 140, draft: true)),
             .debug(.lyricsWindowTypesetting(values: [.fontScale: 100])),

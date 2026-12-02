@@ -1422,8 +1422,8 @@ private struct LyricsCompareOtherLine: View {
     }
 }
 
-/// 读音标在对应的字下面:一组字一列,字在上、读音在下,放不下时整组折行(同歌词窗口的逐词标注)。`marks` 是整句里
-/// 对不上的字(按 `Character` 下标),按组拆开标色。设置页「语言 › 文字」的示例也用它,字号缩小。
+/// 读音标在对应的字旁边:一组字一列,读音在字的上方或下方(「注音位置」),放不下时整组折行(同歌词窗口的逐词标注)。
+/// `marks` 是整句里对不上的字(按 `Character` 下标),按组拆开标色。设置页「语言 › 文字」的示例也用它,字号缩小。
 struct LyricsRubyLine: View {
     let groups: [LyricsRubyGroup]
     let marks: Set<Int>
@@ -1431,21 +1431,29 @@ struct LyricsRubyLine: View {
     let color: Color
     var textSize: CGFloat = 16
     var readingSize: CGFloat = 12
+    /// 同 `AppSettings.perWordReadingPosition` 的键,只订这一个键:预览一屏几十行,不跟着别的设置重算。
+    @AppStorage("np:perWordReadingPosition") private var readingPositionRaw = PerWordReadingPosition.standard.rawValue
 
     var body: some View {
+        let above = PerWordReadingPosition.stored(readingPositionRaw) == .above
         WrapLayout(horizontalSpacing: 3, verticalSpacing: 4, rowAlignment: .leading) {
             ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
                 VStack(alignment: .center, spacing: 1) {
+                    if above { reading(cell.group) }
                     Text(LyricsCompareLayout.marked(cell.group.text, marks: cell.marks))
                         .font(.system(size: textSize, weight: weight))
                         .foregroundStyle(color)
-                    Text(cell.group.romanization ?? " ")
-                        .font(.system(size: readingSize))
-                        .foregroundStyle(.secondary)
+                    if !above { reading(cell.group) }
                 }
                 .fixedSize()
             }
         }
+    }
+
+    private func reading(_ group: LyricsRubyGroup) -> some View {
+        Text(group.romanization ?? " ")
+            .font(.system(size: readingSize))
+            .foregroundStyle(.secondary)
     }
 
     /// 每组带上落在它里面的那几个对不上的字(下标换成组内的)。

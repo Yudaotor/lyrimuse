@@ -660,10 +660,8 @@ enum OverlayRowRaster {
         guard let ctx = makeContext(g) else { return nil }
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-        // flipped: false → 原点在左下、y 向上。主行在上、罗马音在下(同 SwiftUI 那边 VStack 的顺序),中间隔
-        // `romaGap`;各自在自己那一格里底部留 1pt;整块再往里让出一圈 inset,底下再垫出框加高的那一截。
-        let mainY = g.inset + g.inkPadBottom + g.romaHeight + g.romaGap + 1
-        let romaY = g.inset + g.inkPadBottom + 1
+        // 整块往里让出一圈 inset,底下再垫出框加高的那一截。
+        let (mainY, romaY) = origins(g, spec: spec, base: g.inset + g.inkPadBottom)
         var mainAttrs: [NSAttributedString.Key: Any] = [.font: spec.font, .foregroundColor: main]
         var romaAttrs: [NSAttributedString.Key: Any] = [.font: spec.romaFont, .foregroundColor: roma]
         if withShadow, let s = spec.shadow {
@@ -679,6 +677,16 @@ enum OverlayRowRaster {
         drawWords(g, spec: spec, mainAttrs: mainAttrs, romaAttrs: romaAttrs, mainY: mainY, romaY: romaY, in: ctx)
         NSGraphicsContext.restoreGraphicsState()
         return ctx.makeImage()
+    }
+
+    /// 主行、读音各自的绘制原点 y(flipped: false,原点在左下、y 向上;`base` 是这一块的底边)。读音在主行上方还是下方
+    /// 按 `spec.readingPosition`(同 SwiftUI 那边 VStack 的顺序),中间隔 `romaGap`,块高两档一样;各自在自己那一格里底部留 1pt。
+    /// 出图和量墨迹都按它算。
+    static func origins(_ g: OverlayRowGeometry, spec: OverlayScrollingLyricRow.Spec,
+                        base: CGFloat) -> (main: CGFloat, roma: CGFloat) {
+        let block = g.mainHeight + g.romaGap + g.romaHeight
+        let top = spec.readingPosition.offsets(mainHeight: g.mainHeight, readingHeight: g.romaHeight, gap: g.romaGap)
+        return (base + block - top.main - g.mainHeight + 1, base + block - top.reading - g.romaHeight + 1)
     }
 
     /// 逐词画主行、逐段画读音。出图(`drawText`)和量墨迹(`inkOverflow`)共用,两边画法必须一致。
@@ -713,10 +721,11 @@ enum OverlayRowRaster {
         ctx.translateBy(x: margin, y: margin)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+        let (mainY, romaY) = origins(g, spec: spec, base: g.inset)
         drawWords(g, spec: spec,
                   mainAttrs: [.font: spec.font, .foregroundColor: NSColor.black],
                   romaAttrs: [.font: spec.romaFont, .foregroundColor: NSColor.black],
-                  mainY: g.inset + g.romaHeight + g.romaGap + 1, romaY: g.inset + 1, in: ctx)
+                  mainY: mainY, romaY: romaY, in: ctx)
         NSGraphicsContext.restoreGraphicsState()
         // 内存里第 0 行是位图最上面一行。透明度过 48/255 才算墨迹:更淡的抗锯齿毛边裁掉了也看不出来,
         // 算进去的话大半行都要为一个像素的毛边改排版。

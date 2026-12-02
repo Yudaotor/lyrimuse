@@ -1412,7 +1412,7 @@ func runOverlayTests() {
         expectEqual(sourceHas(row, "let ink = knownInk ?? OverlayRowRaster.inkOverflow(first, spec: spec)")
                         && sourceHas(row, "var g = ink.side > 0 ? layout(spec: spec, scale: scale, extraBleed: ink.side) : first"), true,
                     "字形出框(契约): 排版后量墨迹,左右出框的加宽出血重排")
-        expectEqual(sourceHas(row, "let mainY = g.inset + g.inkPadBottom + g.romaHeight + g.romaGap + 1"), true,
+        expectEqual(sourceHas(row, "let (mainY, romaY) = origins(g, spec: spec, base: g.inset + g.inkPadBottom)"), true,
                     "字形出框(契约): 出图时字往上挪底下加高的那一截")
         expectEqual(sourceHas(row, "clipLayer.masksToBounds = true") && !sourceHas(row, "layer?.masksToBounds = true"), true,
                     "字形出框(契约): 可视窗交给 clipLayer,视图自己的图层不裁")
@@ -1446,7 +1446,8 @@ func runOverlayTests() {
         let wrapped = src("WrappedKaraokeRows.swift")
         expectEqual([view, scroll, wrapped].allSatisfy { $0.contains("OverlayRowLayout.blockHeight(") }, true,
                     "行间距接线: 位图高、换行模式行距、滚动模式行框都按 blockHeight 算")
-        expectEqual(scroll.contains("let mainY = g.inset + g.inkPadBottom + g.romaHeight + g.romaGap + 1"), true,
+        expectEqual(sourceHas(scroll, "let block = g.mainHeight + g.romaGap + g.romaHeight")
+                        && sourceHas(scroll, "offsets(mainHeight: g.mainHeight, readingHeight: g.romaHeight, gap: g.romaGap)"), true,
                     "行间距接线: 图层行的主行跟读音之间隔出读音间距")
         expectEqual(view.contains("VStack(alignment: duetAlignment, spacing: 0)"), true,
                     "行间距接线: 卡片的 VStack 不加间距,不然跟各行自己的间距叠在一起")
@@ -1702,6 +1703,7 @@ func runOverlayTests() {
         let overlay = (try? String(contentsOf: sources.appendingPathComponent("lyrimuse/UI/LyricsOverlayView.swift"),
                                    encoding: .utf8)) ?? ""
         let columns = sourceBody("private func upcomingGroupColumns(", in: overlay)
+            + sourceBody("private func upcomingGroupReading(", in: overlay)
         let columnsKey = sourceBody("private func upcomingGroupColumnsKey", in: overlay)
         expectEqual([sourceHas(columns, ".font(nextLineReadingFont)"), sourceHas(columns, "contentKey: upcomingGroupColumnsKey(key)"),
                      sourceHas(columnsKey, "romaFont: nextLineReadingFont"),

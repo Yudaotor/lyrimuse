@@ -248,11 +248,12 @@ Hat keine Quelle eine Übersetzung, wird der Liedtext maschinell übersetzt. Unt
 
 ### Umschrift
 
-Japanisches Romaji, koreanische Umschrift, Mandarin-Pinyin und kantonesisches Jyutping, Wort für Wort über dem Liedtext, dazu 18 weitere Sprachen wie Russisch, Thai, Griechisch und Hindi nach dem offiziellen System der jeweiligen Sprache oder einer ISO-Norm. Die Sprache wird Zeile für Zeile erkannt, sodass in einem chinesischen Titel nur die japanische Zeile markiert wird. Hier wählst du, welche Sprachen markiert werden; bei chinesischer Oberfläche ist Pinyin anfangs aus. Jede Anzeige entscheidet selbst, ob sie die Umschrift zeigt.
+Japanisches Romaji, koreanische Umschrift, Mandarin-Pinyin und kantonesisches Jyutping, Wort für Wort unter oder über dem Liedtext, dazu 18 weitere Sprachen wie Russisch, Thai, Griechisch und Hindi nach dem offiziellen System der jeweiligen Sprache oder einer ISO-Norm. Die Sprache wird Zeile für Zeile erkannt, sodass in einem chinesischen Titel nur die japanische Zeile markiert wird. Hier wählst du, welche Sprachen markiert werden; bei chinesischer Oberfläche ist Pinyin anfangs aus. Jede Anzeige entscheidet selbst, ob sie die Umschrift zeigt.
 
 - Standardmäßig ein
 - Einstellungen: Liedtext › Sprache › Sprachen für Umschrift
 - Einstellungen: Liedtext › Sprache › Japanische Umschrift
+- Einstellungen: Liedtext › Sprache › Position der Umschrift
 - Einstellungen: Liedtext-Anzeige › Schwebender Text › Inhalt › Umschrift
 - Einstellungen: Tastaturkurzbefehle › Umschrift ein-/ausblenden
 
@@ -992,7 +993,7 @@ Sendet höchstens einmal täglich Version, macOS, aktivierte Funktionen und Abst
 
 ## Alle Einstellungen
 
-Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 353. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
+Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 354. Gib einen Namen in das Suchfeld oben in der Seitenleiste der Einstellungen ein, um direkt dorthin zu springen.
 
 ### Liedtext › Quelle
 
@@ -1012,6 +1013,7 @@ Alle Einstellungen des Einstellungsfensters nach Ort: insgesamt 353. Gib einen N
 - **Chinesische Schrift**
 - **Sprachen für Umschrift**
 - **Japanische Umschrift**: Romaji oder Hiragana nur für Kanji
+- **Position der Umschrift**: Umschrift über oder unter dem Text anzeigen
 
 ### Liedtext › Timing und Umbrüche
 

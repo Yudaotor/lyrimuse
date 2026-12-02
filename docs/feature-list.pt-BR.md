@@ -248,11 +248,12 @@ Quando nenhuma fonte tem tradução, a letra é traduzida automaticamente. No ma
 
 ### Pronúncia
 
-Romaji do japonês, romanização do coreano, pinyin do mandarim e jyutping do cantonês, palavra por palavra acima da letra, além de mais dezoito idiomas, como russo, tailandês, grego e hindi, pelo sistema oficial de cada idioma ou por uma norma ISO. O idioma é avaliado linha por linha, então numa música em chinês só a linha em japonês é marcada. Escolha aqui quais idiomas marcar; com a interface em chinês, o pinyin começa desativado. Cada exibição decide se mostra a pronúncia.
+Romaji do japonês, romanização do coreano, pinyin do mandarim e jyutping do cantonês, palavra por palavra abaixo ou acima da letra, além de mais dezoito idiomas, como russo, tailandês, grego e hindi, pelo sistema oficial de cada idioma ou por uma norma ISO. O idioma é avaliado linha por linha, então numa música em chinês só a linha em japonês é marcada. Escolha aqui quais idiomas marcar; com a interface em chinês, o pinyin começa desativado. Cada exibição decide se mostra a pronúncia.
 
 - Ativado por padrão
 - Ajustes: Letra › Idioma › Idiomas de pronúncia
 - Ajustes: Letra › Idioma › Pronúncia do japonês
+- Ajustes: Letra › Idioma › Posição da pronúncia
 - Ajustes: Exibição da letra › Letra flutuante › Conteúdo › Pronúncia
 - Ajustes: Atalhos de teclado › Mostrar/ocultar pronúncia
 
@@ -992,7 +993,7 @@ No máximo uma vez por dia, envia a versão, o macOS, quais recursos estão ativ
 
 ## Todos os ajustes
 
-Todos os ajustes da janela Ajustes, por local: 353 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
+Todos os ajustes da janela Ajustes, por local: 354 no total. Digite um nome no campo de busca no topo da barra lateral dos Ajustes para ir direto até ele.
 
 ### Letra › Origem
 
@@ -1012,6 +1013,7 @@ Todos os ajustes da janela Ajustes, por local: 353 no total. Digite um nome no c
 - **Escrita chinesa**
 - **Idiomas de pronúncia**
 - **Pronúncia do japonês**: Romaji, ou hiragana só nos kanji
+- **Posição da pronúncia**: Mostra a pronúncia acima ou abaixo do texto
 
 ### Letra › Tempo e divisão
 

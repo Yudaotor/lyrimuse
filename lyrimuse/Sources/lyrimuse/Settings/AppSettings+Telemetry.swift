@@ -35,6 +35,7 @@ extension AppSettings {
             ("youTubeMusicAutoSkipAds", youTubeMusicAutoSkipAds),
             ("lyricsChineseVariant", lyricsChineseVariant),
             ("japaneseReadingStyle", japaneseReadingStyle),
+            ("perWordReadingPosition", perWordReadingPosition),
             ("showRomanization", showRomanization),
             ("splitLongLyricLines", splitLongLyricLines),
             ("mergeShortLyricLines", mergeShortLyricLines),

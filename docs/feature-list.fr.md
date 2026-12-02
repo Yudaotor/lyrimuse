@@ -248,11 +248,12 @@ Quand aucune source n’a de traduction, les paroles sont traduites automatiquem
 
 ### Romanisation
 
-Romaji japonais, romanisation du coréen, pinyin du mandarin et jyutping cantonais, mot à mot au-dessus des paroles, plus 18 autres langues comme le russe, le thaï, le grec et le hindi, selon le système officiel de chaque langue ou une norme ISO. La langue est déterminée ligne par ligne : une ligne en japonais dans une chanson chinoise est la seule annotée. Choisissez ici les langues à annoter ; avec une interface en chinois, le pinyin est désactivé au départ. Chaque affichage décide s’il la montre.
+Romaji japonais, romanisation du coréen, pinyin du mandarin et jyutping cantonais, mot à mot au-dessous ou au-dessus des paroles, plus 18 autres langues comme le russe, le thaï, le grec et le hindi, selon le système officiel de chaque langue ou une norme ISO. La langue est déterminée ligne par ligne : une ligne en japonais dans une chanson chinoise est la seule annotée. Choisissez ici les langues à annoter ; avec une interface en chinois, le pinyin est désactivé au départ. Chaque affichage décide s’il la montre.
 
 - Activée par défaut
 - Réglages : Paroles › Langue › Langues de romanisation
 - Réglages : Paroles › Langue › Romanisation du japonais
+- Réglages : Paroles › Langue › Position de la prononciation
 - Réglages : Affichage des paroles › Paroles flottantes › Contenu › Romanisation
 - Réglages : Raccourcis clavier › Afficher/masquer la romanisation
 
@@ -992,7 +993,7 @@ Au plus une fois par jour, envoie la version, macOS, les fonctions activées et 
 
 ## Tous les réglages
 
-Tous les réglages de la fenêtre Réglages, classés par emplacement : 353 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
+Tous les réglages de la fenêtre Réglages, classés par emplacement : 354 au total. Tapez un nom dans le champ de recherche en haut de la barre latérale des Réglages pour y aller directement.
 
 ### Paroles › Source
 
@@ -1012,6 +1013,7 @@ Tous les réglages de la fenêtre Réglages, classés par emplacement : 353 au 
 - **Écriture chinoise**
 - **Langues de romanisation**
 - **Romanisation du japonais** : Romaji, ou hiragana sur les kanji seulement
+- **Position de la prononciation** : Affiche la prononciation au-dessus ou au-dessous du texte
 
 ### Paroles › Minutage et coupures
 

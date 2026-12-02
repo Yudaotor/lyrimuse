@@ -336,21 +336,28 @@ struct LyricShareCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 读音标在对应的字下面:一组字一列,字在上、读音在下,放不下时整组折行(同歌词管理预览的 `LyricsRubyLine`)。
+    /// 读音标在对应的字旁边:一组字一列,读音在字的上方或下方(「注音位置」),放不下时整组折行(同歌词管理预览的
+    /// `LyricsRubyLine`)。
     private func rubyLine(_ groups: [LyricsRubyGroup], fontSize: CGFloat) -> some View {
-        WrapLayout(horizontalSpacing: fontSize * 0.12, verticalSpacing: fontSize * 0.3, rowAlignment: .leading) {
+        let above = AppSettings.shared.perWordReadingPosition == .above
+        return WrapLayout(horizontalSpacing: fontSize * 0.12, verticalSpacing: fontSize * 0.3, rowAlignment: .leading) {
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                 VStack(alignment: .center, spacing: fontSize * 0.1) {
+                    if above { rubyReading(group, fontSize: fontSize) }
                     Text(group.text)
                         .font(.system(size: fontSize, weight: .bold))
                         .foregroundStyle(.white)
-                    Text(group.romanization ?? " ")
-                        .font(.system(size: fontSize * 0.45))
-                        .foregroundStyle(.white.opacity(0.72))
+                    if !above { rubyReading(group, fontSize: fontSize) }
                 }
                 .fixedSize()
             }
         }
+    }
+
+    private func rubyReading(_ group: LyricsRubyGroup, fontSize: CGFloat) -> some View {
+        Text(group.romanization ?? " ")
+            .font(.system(size: fontSize * 0.45))
+            .foregroundStyle(.white.opacity(0.72))
     }
 
     private var brand: some View {

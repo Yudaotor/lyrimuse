@@ -349,6 +349,7 @@
 "上一首、播放/暂停、下一首和设置按钮" = "Previous, Play/Pause and Next, plus a settings button";
 "上屏" = "Shown";
 "上屏延迟" = "Display delay";
+"上方" = "Above";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "“Scrobble to Last.fm” above is off, so these settings have no effect right now";
 "上期名称" = "Previous period";
 "上期次数" = "Previous plays";
@@ -1776,6 +1777,7 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Edit the whole text to paste, add or remove lines; each line starts with its timestamp";
 "整行" = "Line-timed";
 "整行时间轴" = "Line timing";
+"整行显示的读音始终在下方" = "Readings shown as a whole line always stay below";
 "文件不是 UTF-8 编码的文本" = "The file isn’t UTF-8 text";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "The file contains your account credentials and keys in plain text. Keep it safe and don’t share it. The lyrics library is saved as a second file with a matching name; copy both when moving to a new Mac";
 "文件中尚无歌词，未保存" = "The file has no lyrics yet; not saved";
@@ -2478,6 +2480,7 @@
 "沿用同曲条目的人工修正" = "Uses the manual correction from another entry of this song";
 "沿用同曲条目的修正" = "From Another Entry";
 "法国的流媒体音乐平台，歌词由 LyricFind 提供" = "A French music streaming service with lyrics from LyricFind";
+"注音位置" = "Reading Position";
 "泰卢固语" = "Telugu";
 "泰米尔语" = "Tamil";
 "泰语" = "Thai";
@@ -3055,6 +3058,7 @@
 "读音" = "Romanization";
 "读音大小" = "Romanization Size";
 "读音字体" = "Romanization Font";
+"读音标在文字上方或下方" = "Show readings above or below the text";
 "读音粗细" = "Romanization Weight";
 "读音间距" = "Romanization Spacing";
 "读音颜色" = "Romanization Color";

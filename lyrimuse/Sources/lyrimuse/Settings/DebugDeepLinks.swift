@@ -614,6 +614,9 @@ enum DebugDeepLinks {
             AppSettings.shared.japaneseReadingStyle = style
             LocalPlaybackSource.shared.japaneseReading = style
             logger.notice("debug japanese reading \(style.rawValue, privacy: .public)")
+        case let .readingPosition(position):
+            AppSettings.shared.perWordReadingPosition = position
+            logger.notice("debug reading position \(position.rawValue, privacy: .public)")
         case let .lyricsWindowControls(percent, draft):
             if draft {
                 LyricsWindowControlScaleDraft.shared.percent = percent
@@ -1231,6 +1234,7 @@ enum DebugDeepLinks {
         let overlayRomanization: Bool
         let windowRomanization: Bool
         let japaneseReading: JapaneseReadingStyle
+        let readingPosition: PerWordReadingPosition
         let lyricsWindow: DebugLyricsWindowForm?
         let lyricsWindowMini: Bool
     }
@@ -1280,6 +1284,7 @@ enum DebugDeepLinks {
             overlayTranslation: s.overlayShowTranslation, windowTranslation: s.showTranslation,
             overlayRomanization: s.overlayShowRomanization, windowRomanization: s.showRomanization,
             japaneseReading: s.japaneseReadingStyle,
+            readingPosition: s.perWordReadingPosition,
             lyricsWindow: lyricsWindowForm(),
             lyricsWindowMini: UserDefaults.standard.bool(forKey: LyricsWindowSession.miniModeKey))
         logger.notice("debug checkpoint saved")
@@ -1378,6 +1383,7 @@ enum DebugDeepLinks {
             s.japaneseReadingStyle = saved.japaneseReading
             LocalPlaybackSource.shared.japaneseReading = saved.japaneseReading
         }
+        if s.perWordReadingPosition != saved.readingPosition { s.perWordReadingPosition = saved.readingPosition }
         checkpointSaved = nil
         logger.notice("debug restore done")
     }

@@ -248,11 +248,12 @@ Khi không nguồn nào có bản dịch, lời được dịch máy. Trên macO
 
 ### Phát âm
 
-Romaji tiếng Nhật, Latinh hóa tiếng Hàn, bính âm tiếng Quan Thoại và Jyutping tiếng Quảng Đông, hiển thị theo từng từ phía trên lời, cùng 18 ngôn ngữ khác như tiếng Nga, tiếng Thái, tiếng Hy Lạp và tiếng Hindi theo hệ thống chính thức của từng ngôn ngữ hoặc tiêu chuẩn ISO. Ngôn ngữ được xác định theo từng dòng, nên trong một bài hát tiếng Trung chỉ dòng tiếng Nhật được đánh dấu. Chọn ngôn ngữ cần đánh dấu tại đây; với giao diện tiếng Trung, bính âm mặc định tắt. Mỗi vị trí hiển thị có thể bật hoặc tắt riêng.
+Romaji tiếng Nhật, Latinh hóa tiếng Hàn, bính âm tiếng Quan Thoại và Jyutping tiếng Quảng Đông, hiển thị theo từng từ phía dưới hoặc phía trên lời, cùng 18 ngôn ngữ khác như tiếng Nga, tiếng Thái, tiếng Hy Lạp và tiếng Hindi theo hệ thống chính thức của từng ngôn ngữ hoặc tiêu chuẩn ISO. Ngôn ngữ được xác định theo từng dòng, nên trong một bài hát tiếng Trung chỉ dòng tiếng Nhật được đánh dấu. Chọn ngôn ngữ cần đánh dấu tại đây; với giao diện tiếng Trung, bính âm mặc định tắt. Mỗi vị trí hiển thị có thể bật hoặc tắt riêng.
 
 - Bật theo mặc định
 - Cài đặt: Lời bài hát › Ngôn ngữ › Ngôn ngữ phát âm
 - Cài đặt: Lời bài hát › Ngôn ngữ › Phát âm tiếng Nhật
+- Cài đặt: Lời bài hát › Ngôn ngữ › Vị trí phiên âm
 - Cài đặt: Hiển thị lời › Lời nổi › Nội dung › Phát âm
 - Cài đặt: Phím tắt › Hiện/ẩn phát âm
 
@@ -992,7 +993,7 @@ Tối đa một lần mỗi ngày, Lyrimuse gửi phiên bản, macOS, các tín
 
 ## Toàn bộ cài đặt
 
-Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 353 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
+Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 354 mục. Gõ tên vào ô tìm kiếm ở đầu thanh bên của Cài đặt để đi thẳng tới mục đó.
 
 ### Lời bài hát › Nguồn
 
@@ -1012,6 +1013,7 @@ Toàn bộ mục trong cửa sổ Cài đặt, theo vị trí: tổng cộng 353
 - **Chuyển phồn thể/giản thể**
 - **Ngôn ngữ phát âm**
 - **Phát âm tiếng Nhật**: Romaji, hoặc chỉ thêm hiragana cho chữ Hán
+- **Vị trí phiên âm**: Hiển thị phiên âm phía trên hoặc phía dưới chữ
 
 ### Lời bài hát › Thời gian & ngắt câu
 

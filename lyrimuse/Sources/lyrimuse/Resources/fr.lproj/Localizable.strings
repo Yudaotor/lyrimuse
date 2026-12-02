@@ -349,6 +349,7 @@
 "上一首、播放/暂停、下一首和设置按钮" = "Précédent, Lecture/Pause et Suivant, plus un bouton de réglages";
 "上屏" = "Affiché";
 "上屏延迟" = "Délai d’affichage";
+"上方" = "Dessus";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "« Scrobbler sur Last.fm » est désactivé ci-dessus, ces réglages sont donc sans effet pour l’instant";
 "上期名称" = "Période précédente";
 "上期次数" = "Écoutes précédentes";
@@ -1776,6 +1777,7 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Modifiez tout le texte pour coller, ajouter ou supprimer des lignes ; chaque ligne commence par son horodatage";
 "整行" = "Par ligne";
 "整行时间轴" = "Minutage par ligne";
+"整行显示的读音始终在下方" = "La prononciation sur une ligne entière reste toujours dessous";
 "文件不是 UTF-8 编码的文本" = "Le fichier n’est pas du texte UTF-8";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Le fichier contient les identifiants et clés de vos comptes en clair. Conservez-le en lieu sûr et ne le partagez pas. La bibliothèque de paroles est enregistrée dans un second fichier au nom correspondant ; copiez les deux pour passer à un nouveau Mac";
 "文件中尚无歌词，未保存" = "Le fichier ne contient pas encore de paroles ; non enregistré";
@@ -2478,6 +2480,7 @@
 "沿用同曲条目的人工修正" = "Utilise la correction manuelle d’une autre entrée de ce morceau";
 "沿用同曲条目的修正" = "D’une autre entrée";
 "法国的流媒体音乐平台，歌词由 LyricFind 提供" = "Service de streaming musical français, paroles fournies par LyricFind";
+"注音位置" = "Position de la prononciation";
 "泰卢固语" = "Télougou";
 "泰米尔语" = "Tamoul";
 "泰语" = "Thaï";
@@ -3055,6 +3058,7 @@
 "读音" = "Romanisation";
 "读音大小" = "Taille romanisation";
 "读音字体" = "Police romanisation";
+"读音标在文字上方或下方" = "Affiche la prononciation au-dessus ou au-dessous du texte";
 "读音粗细" = "Graisse romanisation";
 "读音间距" = "Romanisation";
 "读音颜色" = "Couleur romanisation";

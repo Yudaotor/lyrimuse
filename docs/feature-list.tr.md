@@ -248,11 +248,12 @@ Hiçbir kaynakta çeviri yoksa şarkı sözleri makineyle çevrilir. macOS 15 ve
 
 ### Telaffuz
 
-Japonca romaji, Korece Latin harfleriyle yazım, Mandarin Çincesi için pinyin ve Kantonca Jyutping, şarkı sözlerinin üstünde kelime kelime; ayrıca Rusça, Tayca, Yunanca ve Hintçe gibi 18 dil daha, her dilin resmî sistemine veya bir ISO standardına göre. Dil satır satır belirlenir, bu yüzden Çince bir parçanın içindeki Japonca bir satır, işaretlenen tek satır olur. Hangi dillerin işaretleneceğini burada seçin; arayüz Çinceyse pinyin başta kapalıdır. Telaffuzun gösterilip gösterilmeyeceği her görünümde ayrı seçilir.
+Japonca romaji, Korece Latin harfleriyle yazım, Mandarin Çincesi için pinyin ve Kantonca Jyutping, şarkı sözlerinin altında veya üstünde kelime kelime; ayrıca Rusça, Tayca, Yunanca ve Hintçe gibi 18 dil daha, her dilin resmî sistemine veya bir ISO standardına göre. Dil satır satır belirlenir, bu yüzden Çince bir parçanın içindeki Japonca bir satır, işaretlenen tek satır olur. Hangi dillerin işaretleneceğini burada seçin; arayüz Çinceyse pinyin başta kapalıdır. Telaffuzun gösterilip gösterilmeyeceği her görünümde ayrı seçilir.
 
 - Saptanmış olarak açık
 - Ayarlar: Şarkı Sözleri › Dil › Telaffuz Dilleri
 - Ayarlar: Şarkı Sözleri › Dil › Japonca Telaffuz
+- Ayarlar: Şarkı Sözleri › Dil › Telaffuz konumu
 - Ayarlar: Şarkı Sözü Görünümü › Yüzen Sözler › İçerik › Telaffuz
 - Ayarlar: Klavye Kestirmeleri › Telaffuzu Göster/Gizle
 
@@ -992,7 +993,7 @@ Neyin önce düzeltileceğine karar vermek için günde en fazla bir kez sürüm
 
 ## Tüm Ayarlar
 
-Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 353. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
+Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 354. Bir ayara hemen gitmek için adını kenar çubuğunun üstündeki arama alanına yazın.
 
 ### Şarkı Sözleri › Kaynak
 
@@ -1012,6 +1013,7 @@ Ayarlar penceresindeki tüm ayarlar, konumlarına göre; toplam: 353. Bir ayara 
 - **Çince Yazı Biçimi**
 - **Telaffuz Dilleri**
 - **Japonca Telaffuz**: Romaji ya da yalnızca kanjiler için hiragana
+- **Telaffuz konumu**: Telaffuzu metnin üstünde veya altında gösterir
 
 ### Şarkı Sözleri › Zamanlama ve Satır Bölme
 

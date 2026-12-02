@@ -1082,6 +1082,7 @@ final class WebLyricsScreenRenderer {
                 scale: CGFloat(viewport.scale),
                 // 对齐跟歌词窗口完整尺寸的「对齐方式」走
                 forcedSide: playback.fullAlignment.forcedDuetSide,
+                readingPosition: playback.readingPosition,
                 layout: tuning.layoutOnly,
                 // 读音 / 译文的字体、粗细、颜色同样跟歌词窗口完整尺寸(画字在 App 里,网页拿到的是画好的画面)
                 subLines: playback.fullSubLines)

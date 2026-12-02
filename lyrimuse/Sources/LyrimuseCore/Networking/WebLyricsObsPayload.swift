@@ -44,13 +44,16 @@ public enum WebLyricsObsPayload {
         public var songCard: SongCard
         /// 悬浮歌词选了彩虹(`RainbowLyrics`):网页里字的颜色换成沿行流动的渐变,`sung` / `unsung` 只给透明度。
         public var rainbow: Bool
+        /// 逐词读音标在字的上方还是下方(「注音位置」);上方时发 `rubyUp`,下方不发。
+        public var readingPosition: PerWordReadingPosition
 
         public init(fontFamily: String, fontSize: Double, weights: [Int], sung: String, unsung: String,
                     stroke: String?, strokeWidth: OverlayTextStrokeWidth = .default, card: String?,
                     showRomanization: Bool, showTranslation: Bool, showNextLine: Bool,
                     karaoke: Bool, alignment: OverlayDuetAlignmentOverride, overflow: OverlayLineOverflow,
                     spacing: OverlayRowSpacing.Values, scale: OverlayRowFontScale.Values = .standard, width: Double, hideWhenPaused: Bool, lineChangeAnimation: Bool,
-                    duetStageInset: Double, duetCenterInset: Double, songCard: SongCard = .off, rainbow: Bool = false) {
+                    duetStageInset: Double, duetCenterInset: Double, readingPosition: PerWordReadingPosition = .standard,
+                    songCard: SongCard = .off, rainbow: Bool = false) {
             self.fontFamily = fontFamily
             self.fontSize = fontSize
             self.weights = weights
@@ -74,6 +77,7 @@ public enum WebLyricsObsPayload {
             self.duetCenterInset = duetCenterInset
             self.songCard = songCard
             self.rainbow = rainbow
+            self.readingPosition = readingPosition
         }
     }
 
@@ -96,6 +100,7 @@ public enum WebLyricsObsPayload {
             o["strokeWidth"] = Double(s.strokeWidth.points)
         }
         if let card = s.card { o["card"] = card }
+        if s.readingPosition == .above { o["rubyUp"] = true }
         if s.rainbow {
             // 一圈的色标(首尾同色)、流过一圈的秒数、未唱的透明度;网页照触控栏那套从左往右流。
             o["rainbow"] = [

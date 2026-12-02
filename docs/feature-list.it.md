@@ -248,11 +248,12 @@ Quando nessuna fonte ha una traduzione, il testo viene tradotto automaticamente.
 
 ### Pronuncia
 
-Romaji giapponese, romanizzazione del coreano, pinyin del mandarino e jyutping cantonese, parola per parola sopra il testo, più altre diciotto lingue come russo, thailandese, greco e hindi, secondo il sistema ufficiale di ciascuna lingua o uno standard ISO. La lingua viene riconosciuta riga per riga, così in un brano cinese viene annotata solo la riga in giapponese. Scegli qui quali lingue annotare; con l’interfaccia in cinese il pinyin parte disattivato. Ogni visualizzazione decide se mostrarla.
+Romaji giapponese, romanizzazione del coreano, pinyin del mandarino e jyutping cantonese, parola per parola sotto o sopra il testo, più altre diciotto lingue come russo, thailandese, greco e hindi, secondo il sistema ufficiale di ciascuna lingua o uno standard ISO. La lingua viene riconosciuta riga per riga, così in un brano cinese viene annotata solo la riga in giapponese. Scegli qui quali lingue annotare; con l’interfaccia in cinese il pinyin parte disattivato. Ogni visualizzazione decide se mostrarla.
 
 - Attiva di default
 - Impostazioni: Testo › Lingua › Lingue con pronuncia
 - Impostazioni: Testo › Lingua › Pronuncia giapponese
+- Impostazioni: Testo › Lingua › Posizione della pronuncia
 - Impostazioni: Visualizzazione testo › Testo fluttuante › Contenuto › Pronuncia
 - Impostazioni: Scorciatoie da tastiera › Mostra/nascondi pronuncia
 
@@ -992,7 +993,7 @@ Al massimo una volta al giorno invia versione, macOS, funzioni attive e riepilog
 
 ## Tutte le impostazioni
 
-Tutte le impostazioni della finestra Impostazioni, per posizione: 353 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
+Tutte le impostazioni della finestra Impostazioni, per posizione: 354 in tutto. Scrivi un nome nel campo di ricerca in cima alla barra laterale delle Impostazioni per andarci direttamente.
 
 ### Testo › Fonte
 
@@ -1012,6 +1013,7 @@ Tutte le impostazioni della finestra Impostazioni, per posizione: 353 in tutto. 
 - **Scrittura cinese**
 - **Lingue con pronuncia**
 - **Pronuncia giapponese**: Romaji, o hiragana solo per i kanji
+- **Posizione della pronuncia**: Mostra la pronuncia sopra o sotto il testo
 
 ### Testo › Timing e a capo
 

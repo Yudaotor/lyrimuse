@@ -111,6 +111,8 @@ private final class OverlayPlayback: ObservableObject {
     /// 读音 / 译文 / 下一句各自离上一行多远:设置里存着的那一组(已夹回范围)。视图读的是
     /// `LyricsOverlayView.rowSpacing`,那里先看编辑台拖动中的临时值。
     @Published private(set) var rowSpacing = OverlayRowSpacing.Values.standard
+    /// 逐词读音标在字的上方还是下方(「注音位置」,所有按组标读音的展示面共用)。
+    @Published private(set) var readingPosition = PerWordReadingPosition.standard
     /// 滚动模式下一行要占多高 = 字本身(`scrollTextHeight`)+ 描边那圈预留(`scrollStrokePadding`)。
     ///
     /// 滚动行必须显式定高:`MarqueeText` 的外壳是 `GeometryReader`,没有固有高度,不定高会在卡片的
@@ -270,6 +272,7 @@ private final class OverlayPlayback: ObservableObject {
             s.$overlayNextLineArrangement.removeDuplicates().sink { [weak self] in self?.nextLineArrangement = $0 },
             s.$overlayDuetAlignmentOverride.removeDuplicates().sink { [weak self] in self?.duetAlignmentOverride = $0 },
             s.$overlayLineOverflow.removeDuplicates().sink { [weak self] in self?.lineOverflow = $0 },
+            s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 },
             Publishers.CombineLatest3(s.$overlayRomanizationSpacing, s.$overlayTranslationSpacing, s.$overlayNextLineSpacing)
                 .map { OverlayRowSpacing.Values(romanization: $0, translation: $1, nextLine: $2) }
                 .removeDuplicates()
@@ -1103,10 +1106,11 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             spec: .init(
                 lineKey: line?.plainText ?? "",
                 words: words,
-                // 开了逐词罗马音才按词组排(字在上、读音在下,见 OverlayRowLayout);否则只画一行字。
+                // 开了逐词罗马音才按词组排(一组一列,读音在字的上方或下方,见 OverlayRowLayout);否则只画一行字。
                 // layerWrappedKaraokeRows 是同一条判据。
                 groups: usesPerWordRomanization ? line?.wordGroups : nil,
                 romaGap: perWordReadingGap,
+                readingPosition: playback.readingPosition,
                 font: playback.overlayNSFonts.main,
                 romaFont: playback.overlayNSFonts.romanization,
                 baseColor: karaokeUnsungInk,
@@ -1155,6 +1159,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             words: words,
             groups: groups,
             romaGap: perWordReadingGap,
+            readingPosition: playback.readingPosition,
             font: playback.overlayNSFonts.main,
             romaFont: playback.overlayNSFonts.romanization,
             baseColor: karaokeUnsungInk,
@@ -1860,6 +1865,7 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 words: words ?? [SyncedLyricWord(text: next, startMs: 0, durationMs: 0)],
                 groups: groups,
                 romaGap: perWordReadingGap,
+                readingPosition: playback.readingPosition,
                 font: fonts.main,
                 romaFont: fonts.romanization,
                 baseColor: ink, fillColor: ink, romaBaseColor: ink, romaFillColor: ink,
@@ -1956,26 +1962,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     /// (`OverlayRowLayout.layOut`):开唱那一刻各列高度、位置都不变。
     @ViewBuilder
     private func upcomingGroupColumns(_ groups: [SyncedLyricWordGroup], key: String, color: Color) -> some View {
+        let above = playback.readingPosition == .above
         let columns = ForEach(groups) { g in
-            // 字跟读音之间按读音间距挪,跟图层行同一个差值(`OverlayRowSpacing.perWordReadingGap`)。
+            // 字跟读音之间按读音间距挪,跟图层行同一个差值(`OverlayRowSpacing.perWordReadingGap`);读音在上在下
+            // 跟图层行同一个设置(`PerWordReadingPosition`)。
             VStack(alignment: .leading, spacing: rowSpacing.perWordReadingGap) {
+                if above { upcomingGroupReading(g, color: color) }
                 // 组末尾的空格不进 `Text`(同 `upcomingWordRows`),由列宽占住。
                 Text(Self.droppingTrailingWhitespace(g.words.map(\.text).joined()))
                     .font(nextLinePreviewFont)
                     .foregroundStyle(color)
                     .lyricTypesetting(g.words.map(\.text).joined())
-                // 列宽规则跟图层行同一套(`OverlayRowLayout.columnWidth`:读音两侧留白,组末尾的空白让在读音后面),
-                // 开唱那一刻列宽不变。
-                let tail = OverlayRowLayout.trailingWhitespace(of: g.words)
-                Text(g.romanization ?? " ")
-                    .font(nextLineReadingFont)
-                    .foregroundStyle(color)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, OverlayRowLayout.romaSidePadding(
-                        strokeInset: playback.textStrokeInset))
-                    .padding(.trailing, tail.isEmpty ? 0 : OverlayNaturalWidth.width(tail, font: nextLinePreviewNSFont))
-                    .opacity(g.romanization == nil ? 0 : 1)
+                if !above { upcomingGroupReading(g, color: color) }
             }
             .fixedSize()
             // 列宽按图层行的式子用预览字号算(`Geometry.itemWidths`):`Text` 自己报的尺寸不算组末尾的空格,
@@ -1994,6 +1992,21 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 columns
             }
         }
+    }
+
+    /// 逐词列里的读音那一格。列宽规则跟图层行同一套(`OverlayRowLayout.columnWidth`:读音两侧留白,组末尾的空白让在
+    /// 读音后面),开唱那一刻列宽不变。
+    private func upcomingGroupReading(_ g: SyncedLyricWordGroup, color: Color) -> some View {
+        let tail = OverlayRowLayout.trailingWhitespace(of: g.words)
+        return Text(g.romanization ?? " ")
+            .font(nextLineReadingFont)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, OverlayRowLayout.romaSidePadding(
+                strokeInset: playback.textStrokeInset))
+            .padding(.trailing, tail.isEmpty ? 0 : OverlayNaturalWidth.width(tail, font: nextLinePreviewNSFont))
+            .opacity(g.romanization == nil ? 0 : 1)
     }
 
     /// 下一句两条折行支的内容身份,兼作 `upcomingContentSink` 的 owner(读的一方按它认「这块矩形是不是这一句的」)。

@@ -40,6 +40,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "sync-engine", summary: "歌词同步引擎:当前行 / 滚动 / 填色 / 提前量 / 对唱分栏", run: runSyncEngineTests),
     TestGroup(name: "credit-lines", summary: "署名行 / 噪声行过滤(含全库语料回归)", run: runCreditLineTests),
     TestGroup(name: "romanization", summary: "罗马音 / 分词 / 繁简与异体字", run: runRomanizationTests),
+    TestGroup(name: "reading-position", summary: "注音位置:逐词读音标在上方 / 下方的默认值、落点与各展示面接线", run: runReadingPositionTests),
     TestGroup(name: "cache-keys", summary: "缓存 key 归一化(与引擎逐字节一致)/ 合唱 credit 归并", run: runCacheKeyTests),
     TestGroup(name: "key-parity-sweep", summary: "逐码点跨语言对拍:缓存 key / 宽松 key / 文件名 / 手动选词指纹与引擎生成的对照文件逐窗比对", run: runKeyParitySweepTests),
     TestGroup(name: "lyrics-offset", summary: "歌词时间轴偏移:基准 + 单曲微调 / 作用域 / 已校准名单", run: runLyricsOffsetTests),

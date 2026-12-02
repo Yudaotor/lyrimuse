@@ -116,6 +116,15 @@
       "dest" : "tab:lyrics",
       "path" : [
         "歌词",
+        "语言"
+      ],
+      "subtitle" : "读音标在文字上方或下方",
+      "title" : "注音位置"
+    },
+    {
+      "dest" : "tab:lyrics",
+      "path" : [
+        "歌词",
         "时间与断句"
       ],
       "subtitle" : "单行无法完整显示时，拆分为多段依次显示",

@@ -25,6 +25,8 @@ public struct LyricLayerRowSpec: Equatable {
     /// 逐词读音跟上面那行字之间多出来的距离(可以是负的),只在 `groups` 非 nil 时起作用。只有悬浮歌词传,
     /// 见 `OverlayRowSpacing.perWordReadingGap`。
     public var romaGap: CGFloat
+    /// 逐词读音标在字的上方还是下方,只在 `groups` 非 nil 时起作用。行高不变,只换上下(`PerWordReadingPosition.offsets`)。
+    public var readingPosition: PerWordReadingPosition
     public var font: NSFont
     public var romaFont: NSFont
     public var baseColor: NSColor
@@ -97,6 +99,7 @@ public struct LyricLayerRowSpec: Equatable {
 
     /// 参数顺序和默认值跟逐项初始化一致,调用处按字段名逐个传。
     public init(lineKey: String, words: [SyncedLyricWord], groups: [SyncedLyricWordGroup]? = nil, romaGap: CGFloat = 0,
+                readingPosition: PerWordReadingPosition = .standard,
                 font: NSFont, romaFont: NSFont, baseColor: NSColor, fillColor: NSColor,
                 romaBaseColor: NSColor, romaFillColor: NSColor, stroke: LyricLayerStroke? = nil,
                 alignment: LyricDuet.Side, paused: Bool, pacedWindow: PacedWindow? = nil, shadow: TextShadow? = nil,
@@ -106,6 +109,7 @@ public struct LyricLayerRowSpec: Equatable {
         self.words = words
         self.groups = groups
         self.romaGap = romaGap
+        self.readingPosition = readingPosition
         self.font = font
         self.romaFont = romaFont
         self.baseColor = baseColor

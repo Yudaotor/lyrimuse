@@ -319,6 +319,7 @@
 "上一首、播放/暂停、下一首和设置按钮" = "Nút Trước, Phát/Tạm dừng, Tiếp và nút cài đặt";
 "上屏" = "Đã hiện";
 "上屏延迟" = "Độ trễ hiển thị";
+"上方" = "Bên trên";
 "上方的「Scrobble 到 Last.fm」已关闭，此处设置暂不生效" = "“Scrobble lên Last.fm” ở trên đang tắt, các cài đặt ở đây tạm thời không có tác dụng";
 "上期名称" = "Tên kỳ trước";
 "上期次数" = "Lượt phát kỳ trước";
@@ -1691,6 +1692,7 @@
 "整段编辑可粘贴替换、增删句子；每行开头是这一句的时间戳" = "Sửa toàn bộ để dán thay thế, thêm hoặc xóa dòng; đầu mỗi dòng là dấu thời gian của dòng đó";
 "整行" = "Theo dòng";
 "整行时间轴" = "Mốc thời gian theo dòng";
+"整行显示的读音始终在下方" = "Phiên âm cả dòng luôn ở bên dưới";
 "文件不是 UTF-8 编码的文本" = "Tệp không phải văn bản UTF-8";
 "文件中包含账号凭证与密钥的明文，请妥善保管，请勿分享。歌词库将另存为同名的第二个文件，迁移时请一并拷贝" = "Tệp chứa thông tin xác thực tài khoản và khóa ở dạng văn bản thuần, hãy giữ an toàn và đừng chia sẻ. Thư viện lời được lưu thành tệp thứ hai cùng tên, khi chuyển máy hãy sao chép cả hai";
 "文件中尚无歌词，未保存" = "Tệp chưa có lời, chưa lưu";
@@ -2383,6 +2385,7 @@
 "沿用同曲条目的人工修正" = "Dùng bản sửa thủ công của một mục khác cùng bài";
 "沿用同曲条目的修正" = "Theo mục cùng bài";
 "法国的流媒体音乐平台，歌词由 LyricFind 提供" = "Nền tảng nhạc trực tuyến của Pháp, lời do LyricFind cung cấp";
+"注音位置" = "Vị trí phiên âm";
 "泰卢固语" = "Tiếng Telugu";
 "泰米尔语" = "Tiếng Tamil";
 "泰语" = "Tiếng Thái";
@@ -2952,6 +2955,7 @@
 "读音" = "Phát âm";
 "读音大小" = "Cỡ phát âm";
 "读音字体" = "Phông phát âm";
+"读音标在文字上方或下方" = "Hiển thị phiên âm phía trên hoặc phía dưới chữ";
 "读音粗细" = "Độ đậm phát âm";
 "读音间距" = "Giãn cách phát âm";
 "读音颜色" = "Màu phát âm";
