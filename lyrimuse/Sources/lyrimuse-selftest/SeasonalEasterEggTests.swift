@@ -156,10 +156,15 @@ func runSeasonalEasterEggTests() {
             (at(2027, 12, 31, 12, 0), false),
             (at(2027, 8, 31, 12, 0), false),
         ]
-        let yielded = [at(2029, 2, 14, 12, 0), at(2037, 2, 14, 12, 0), at(2048, 2, 14, 12, 0)]
-        expectEqual(yielded.map { [SeasonalEasterEgg.isValentinesDay(date: $0, calendar: sh) ? 1 : 0,
-                                   SeasonalEasterEgg.festival(on: $0, calendar: sh) == .springFestival ? 1 : 0] },
-                    [[0, 1], [0, 1], [0, 1]], "情人节彩蛋: 02-14 落在春节里(2029 初二、2037 除夕、2048 初一)让给春节")
+        let around: [Date] = [2029, 2037, 2048].flatMap { y in [13, 14, 15].map { at(y, 2, $0, 12, 0) } }
+        expectEqual(around.map { SeasonalEasterEgg.festival(on: $0, calendar: sh) },
+                    [.springFestival, .valentine, .springFestival,
+                     nil, .valentine, .springFestival,
+                     .springFestival, .valentine, .springFestival],
+                    "情人节彩蛋: 02-14 落在春节里(2029 初二、2037 除夕、2048 初一)那天判情人节,前后照旧春节(2037 的 02-13 是腊月廿九,本来就不在春节里)")
+        expectEqual(around.map { SeasonalEasterEgg.isSpringFestivalSeason(date: $0, calendar: sh) },
+                    [true, false, true, false, false, true, true, false, true],
+                    "春节彩蛋: 02-14 那天春节判据自己让出来,不靠 festival(on:) 的判断顺序")
         expectEqual(halloween.map { SeasonalEasterEgg.isHalloween(date: $0.0, calendar: sh) }, halloween.map(\.1),
                     "万圣节彩蛋: 10-30 23:59:59 不算、10-31 00:00 起算、10-31 23:59:59 仍算、11-01 00:00 结束,别的月的 31 日不算")
         expectEqual([valentine, halloween].flatMap { $0 }.map { SeasonalEasterEgg.festival(on: $0.0, calendar: sh) },
@@ -211,8 +216,8 @@ func runSeasonalEasterEggTests() {
         expectEqual(overlaps, [], "节日彩蛋: 2026～2050 每一天最多落在一个节日里")
         expectEqual(mismatched, 0, "节日彩蛋: festival(on:) 跟五个判据一致")
         expectEqual(SeasonalEasterEgg.Festival.allCases.map { counts[$0] },
-                    [25 * 7, 25 * 2, 25 * 8, 25 - 7, 25],
-                    "节日彩蛋: 25 年里圣诞每年 7 天、元旦每年 2 天、春节每年 8 天、万圣节每年 1 天,情人节除掉落在春节里的 7 年每年 1 天")
+                    [25 * 7, 25 * 2, 25 * 8 - 7, 25, 25],
+                    "节日彩蛋: 25 年里圣诞每年 7 天、元旦每年 2 天、情人节和万圣节每年 1 天,春节每年 8 天、02-14 落在里面的 7 年让出那一天")
     }
 
     // ---- 调试覆盖 ----

@@ -10,9 +10,9 @@ public enum SeasonalEasterEgg {
         case christmas
         /// 元旦:公历 12 月 31 日和 1 月 1 日。
         case newYear = "newyear"
-        /// 春节:农历除夕到正月初七。
+        /// 春节:农历除夕到正月初七,其中的 2 月 14 日让给情人节。
         case springFestival = "springfestival"
-        /// 情人节:公历 2 月 14 日,落在春节里的那几年让给春节。
+        /// 情人节:公历 2 月 14 日。
         case valentine
         /// 万圣节:公历 10 月 31 日。
         case halloween
@@ -56,9 +56,9 @@ public enum SeasonalEasterEgg {
     }
 
     /// 情人节:本机时区下 2 月 14 日 0 点起、到 23:59:59 止。按公历算、时区取 `calendar` 的(理由同圣诞)。
-    /// 2 月 14 日落在春节里时(2029、2032、2035、2037、2040、2043、2048 年)不算,让给春节,两段不重叠(见 14 章决策 295)。
+    /// 落在春节里的年份也算,那一天春节让出来(见 `isSpringFestivalSeason`、14 章决策 295)。
     public static func isValentinesDay(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
-        isGregorianDay(valentinesDay, date: date, calendar: calendar) && !isSpringFestivalSeason(date: date, calendar: calendar)
+        isGregorianDay(valentinesDay, date: date, calendar: calendar)
     }
 
     /// 万圣节:本机时区下 10 月 31 日 0 点起、到 23:59:59 止,只这一天(见 14 章决策 295)。按公历算、时区取 `calendar` 的。
@@ -71,7 +71,11 @@ public enum SeasonalEasterEgg {
     ///
     /// 农历换算用 `Calendar(identifier: .chinese)`,不用 `calendar` 本身(系统日历可能是公历、佛历……),时区取 `calendar` 的:
     /// 本机这一天对应农历哪天。闰月里的「正月」不算。
+    ///
+    /// 公历 2 月 14 日不算,让给情人节(2029、2032、2035、2037、2040、2043、2048 年落在这一段里),前后几天照旧是春节,
+    /// 两段不重叠(见 14 章决策 295)。
     public static func isSpringFestivalSeason(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        guard !isGregorianDay(valentinesDay, date: date, calendar: calendar) else { return false }
         var chinese = Calendar(identifier: .chinese)
         chinese.timeZone = calendar.timeZone
         func isFirstMonth(_ day: Date, through last: Int) -> Bool {
