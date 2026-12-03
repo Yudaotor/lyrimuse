@@ -257,6 +257,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case motionCover(on: Bool?)
         /// 歌词窗口右下箭头往上弹的小菜单开 / 收(`debug/lyrics-window-action-menu?open=1|0`),跟点箭头写同一个状态。
         case lyricsWindowActionMenu(open: Bool)
+        /// 歌词窗口右栏切到「播放记录」/ 切回歌词(`debug/lyrics-window-history?open=1|0`),跟点控制条那颗钮写同一个状态。
+        /// 窗口要先开着,关着时这一下没人接。
+        case lyricsWindowHistory(open: Bool)
+        /// 设置页 Last.fm 最近记录里那一行的「第 N 次收听」弹出合并明细(`debug/play-count-breakdown?uts=<秒>`,按那条收听的
+        /// 时刻认行;`off=1` 收起),跟点那颗钮同一个状态。那一页要先开着。
+        case playCountBreakdown(uts: Int64?)
         /// 当作指针停在歌词窗口红绿灯附近窗口坐标(左上原点)(x, y) 上(`debug/lyrics-window-traffic-hover?x=26&y=26`):按系统组悬停跟踪区
         /// 此刻的矩形判进出,进出变了才给窗口框架报一次进 / 出,不挪鼠标就能验 × − ⤢ 画不画。`off=1` 当作离开。
         case lyricsWindowTrafficHover(x: Double, y: Double)
@@ -1259,6 +1265,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/lyrics-window-action-menu"):
             guard let open = value("open").flatMap(Self.parseBool) else { return nil }
             self = .debug(.lyricsWindowActionMenu(open: open))
+        case ("debug", "/lyrics-window-history"):
+            guard let open = value("open").flatMap(Self.parseBool) else { return nil }
+            self = .debug(.lyricsWindowHistory(open: open))
+        case ("debug", "/play-count-breakdown"):
+            if value("off").flatMap(Self.parseBool) == true {
+                self = .debug(.playCountBreakdown(uts: nil))
+                break
+            }
+            guard let uts = value("uts").flatMap({ Int64($0) }), uts > 0 else { return nil }
+            self = .debug(.playCountBreakdown(uts: uts))
         case ("debug", "/lyrics-window-traffic-hover"):
             if value("off").flatMap(Self.parseBool) == true {
                 self = .debug(.lyricsWindowTrafficHoverOff)
@@ -2052,6 +2068,12 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .lyricsWindowActionMenu(open):
                 components.path = "/lyrics-window-action-menu"
                 components.queryItems = [URLQueryItem(name: "open", value: open ? "1" : "0")]
+            case let .lyricsWindowHistory(open):
+                components.path = "/lyrics-window-history"
+                components.queryItems = [URLQueryItem(name: "open", value: open ? "1" : "0")]
+            case let .playCountBreakdown(uts):
+                components.path = "/play-count-breakdown"
+                components.queryItems = [uts.map { URLQueryItem(name: "uts", value: String($0)) } ?? URLQueryItem(name: "off", value: "1")]
             case let .lyricsWindowTrafficHover(x, y):
                 components.path = "/lyrics-window-traffic-hover"
                 components.queryItems = [URLQueryItem(name: "x", value: String(x)), URLQueryItem(name: "y", value: String(y))]

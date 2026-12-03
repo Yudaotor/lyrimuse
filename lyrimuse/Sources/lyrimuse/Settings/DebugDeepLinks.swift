@@ -671,6 +671,12 @@ enum DebugDeepLinks {
         case let .lyricsWindowActionMenu(open):
             LyricsWindowActionMenu.shared.isOpen = open
             logger.notice("debug lyrics window action menu open=\(open, privacy: .public)")
+        case let .lyricsWindowHistory(open):
+            LyricsWindowRemote.shared.listenHistoryRequests.send(open)
+            logger.notice("debug lyrics window history open=\(open, privacy: .public)")
+        case let .playCountBreakdown(uts):
+            PlayCountBreakdownRemote.requests.send(uts)
+            logger.notice("debug play count breakdown uts=\(uts.map { String($0) } ?? "off", privacy: .public)")
         case let .lyricsWindowTrafficHover(x, y):
             trafficHover(at: CGPoint(x: x, y: y))
         case .lyricsWindowTrafficHoverOff:

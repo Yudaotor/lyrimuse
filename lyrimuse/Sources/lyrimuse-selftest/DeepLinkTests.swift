@@ -768,6 +768,19 @@ func runDeepLinkTests() {
                     "debug: 展开歌词窗口右下箭头菜单")
         expectEqual(link("lyrimuse://debug/lyrics-window-action-menu") == nil
                     && link("lyrimuse://debug/lyrics-window-action-menu?open=maybe") == nil, true, "debug: 箭头菜单开收没带、认不出都不认")
+        expectEqual(link("lyrimuse://debug/lyrics-window-history?open=1"), .debug(.lyricsWindowHistory(open: true)),
+                    "debug: 歌词窗口右栏切到播放记录")
+        expectEqual(link("lyrimuse://debug/lyrics-window-history?open=0"), .debug(.lyricsWindowHistory(open: false)),
+                    "debug: 歌词窗口右栏切回歌词")
+        expectEqual(link("lyrimuse://debug/lyrics-window-history") == nil
+                    && link("lyrimuse://debug/lyrics-window-history?open=maybe") == nil, true, "debug: 播放记录切换没带、认不出都不认")
+        expectEqual(link("lyrimuse://debug/play-count-breakdown?uts=1796278608"), .debug(.playCountBreakdown(uts: 1_796_278_608)),
+                    "debug: 按收听时刻弹出合并明细")
+        expectEqual(link("lyrimuse://debug/play-count-breakdown?off=1"), .debug(.playCountBreakdown(uts: nil)),
+                    "debug: 收起合并明细")
+        expectEqual(link("lyrimuse://debug/play-count-breakdown") == nil
+                    && link("lyrimuse://debug/play-count-breakdown?uts=abc") == nil
+                    && link("lyrimuse://debug/play-count-breakdown?uts=0") == nil, true, "debug: 合并明细没带、认不出、非正数的时刻都不认")
         expectEqual(link("lyrimuse://debug/lyrics-window-traffic-hover?x=26&y=19.5"),
                     .debug(.lyricsWindowTrafficHover(x: 26, y: 19.5)), "debug: 当作指针停在红绿灯附近一点")
         expectEqual([link("lyrimuse://debug/lyrics-window-traffic-hover?off=1"),
@@ -1578,6 +1591,8 @@ func runDeepLinkTests() {
             .debug(.lyricsWindowPointer(inside: true)), .debug(.lyricsWindowPointer(inside: false)),
             .debug(.motionCover(on: nil)), .debug(.motionCover(on: true)), .debug(.motionCover(on: false)),
             .debug(.lyricsWindowActionMenu(open: true)), .debug(.lyricsWindowActionMenu(open: false)),
+            .debug(.lyricsWindowHistory(open: true)), .debug(.lyricsWindowHistory(open: false)),
+            .debug(.playCountBreakdown(uts: 1_796_278_608)), .debug(.playCountBreakdown(uts: nil)),
             .debug(.lyricsWindowTrafficHover(x: 26, y: 19.5)), .debug(.lyricsWindowTrafficHoverOff),
             .debug(.lyricsWindowTrafficHoverLegacy(true)), .debug(.lyricsWindowTrafficHoverLegacy(false)),
             .debug(.lyricsWindowKey(override: true)), .debug(.lyricsWindowKey(override: false)), .debug(.lyricsWindowKey(override: nil)),

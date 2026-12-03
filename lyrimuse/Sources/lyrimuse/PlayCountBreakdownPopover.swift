@@ -1,3 +1,4 @@
+import Combine
 import LyrimuseCore
 import SwiftUI
 
@@ -10,6 +11,12 @@ import SwiftUI
 // 点的那一条高亮并滚到中间。布局取舍见 12 章决策 86。
 //
 // 数据面见 PlayCountBreakdownLoader / PlayCountBreakdown(Core,纯函数,selftest 钉住编号与合并)。
+
+/// `debug/play-count-breakdown`:按那条收听的时刻(秒)弹出对应那一行的明细,nil 收起全部。
+@MainActor
+enum PlayCountBreakdownRemote {
+    static let requests = PassthroughSubject<Int64?, Never>()
+}
 
 /// 最近记录里那格「第 N 次听」:一颗可点的小按钮 + 弹框宿主。
 /// `nil` 次数时照旧显示 `···` 占位(没确认「那边没有」才显示,理由见 unavailable)。
@@ -48,6 +55,9 @@ struct PlayCountBadge: View {
             .popover(isPresented: $showing, arrowEdge: .bottom) {
                 PlayCountBreakdownPopover(artist: artist, title: title,
                                           anchorDate: anchorDate, expectedTotal: expectedTotal)
+            }
+            .onReceive(PlayCountBreakdownRemote.requests) { uts in
+                showing = uts != nil && anchorDate.map { Int64($0.timeIntervalSince1970) } == uts
             }
         } else if !unavailable {
             Text("···")
