@@ -28,11 +28,12 @@ public struct PlaybackPositionEnvironment {
     public var latestAnchorPublishedWhilePaused: () -> Bool
     /// 最近一次撤会话保持结束时保持的是哪个播放器、结束在哪一刻(见 `MediaControlClient.latestGapHoldEnd`)。
     public var latestGapHoldEnd: () -> (bundleID: String, at: Date)?
-    /// 洛雪配置里的播放速度和改它的时刻(见 `LXMusicPlaybackRate`);只在洛雪在放时问。
+    /// 洛雪配置里的播放速度和改它的时刻(见 `LXMusicPlaybackRate`);只在洛雪在放时问。位置状态机在主线程上,线上只取读快照的
+    /// 后台线程记下的(`cached()`),这三项都别在这里读盘。
     public var lxMusicPlaybackRate: () -> LXMusicPlaybackRate.Setting?
     /// any-listen 配置里的播放速度和改它的时刻(`LXMusicPlaybackRate.anyListen`);只在它在放时问。
     public var anyListenPlaybackRate: () -> LXMusicPlaybackRate.Setting?
-    /// any-listen 配置里的播放顺序(`AnyListenPlayerInfo.currentSettings`);只在判它是不是单曲循环回到开头时问。
+    /// any-listen 配置里的播放顺序(`AnyListenPlayerInfo.cachedSettings`);只在判它是不是单曲循环回到开头时问。
     public var anyListenPlayMode: () -> MusicPlaybackController.MusicPlaybackMode?
     /// 洛雪开放 API 推来的状态(见 `LXMusicOpenAPI`);`active` 是这一拍在不在放洛雪,线上据此保持或断开订阅。没开 / 没连上时 nil。
     public var lxMusicOpenAPI: (_ active: Bool) -> LXMusicOpenAPI.State?
@@ -96,9 +97,9 @@ public struct PlaybackPositionEnvironment {
             spotifyProbeRequestConfirmation: { SpotifyPositionProbe.shared.requestConfirmation(forKey: $0) },
             latestAnchorPublishedWhilePaused: { MediaControlClient.latestAnchorPublishedWhilePaused() },
             browserProbeSeeked: { BrowserPositionProbe.shared.discardReadings(before: $0) },
-            lxMusicPlaybackRate: { LXMusicPlaybackRate.shared.current() },
-            anyListenPlaybackRate: { LXMusicPlaybackRate.anyListen.current() },
-            anyListenPlayMode: { AnyListenPlayerInfo.currentSettings()?.mode },
+            lxMusicPlaybackRate: { LXMusicPlaybackRate.shared.cached() },
+            anyListenPlaybackRate: { LXMusicPlaybackRate.anyListen.cached() },
+            anyListenPlayMode: { AnyListenPlayerInfo.cachedSettings()?.mode },
             lxMusicOpenAPI: { active in
                 LXMusicOpenAPI.shared.keepAlive(active: active)
                 return active ? LXMusicOpenAPI.shared.currentState() : nil

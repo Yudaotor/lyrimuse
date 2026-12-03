@@ -345,3 +345,96 @@ func TestAnyListenLyricsAvailableAndRecheck(t *testing.T) {
 		t.Errorf("库里没词不起: %+v", r)
 	}
 }
+
+// 同一首在它库里有几个平台的行,用户在正在放的那个平台的行上改过歌词:读改过的那份,不读另一个平台带逐字的原版。
+// 队列认不出正在放的是哪一条时照旧按打分挑。见 02 章决策 333。
+func TestAnyListenLocalLyricsPrefersPlayingIDEdited(t *testing.T) {
+	ctx := context.Background()
+	withAnyListenQueue(t, []anyListenTestRow{{name: "Song", singer: "Singer"}, {name: "Other", singer: "某人"}}, 0, "id-a", "")
+	cell := func(text, word string) string { return anyListenLyricCell(t, text, "", word) }
+	var sql strings.Builder
+	for _, r := range []anyListenTestLyric{
+		{id: "id-a", typ: "raw", name: "Song", singer: "Singer", lyric: cell("[00:01.000]kg raw", "[00:01.000]<0,300>kg<300,300> raw")},
+		{id: "id-a", typ: "edited", name: "Song", singer: "Singer", lyric: cell("[00:01.000]kg edited", "")},
+		{id: "wy_2", typ: "raw", name: "Song", singer: "Singer", lyric: cell("[00:01.000]wy raw", "[00:01.000]<0,300>wy<300,300> raw")},
+	} {
+		sql.WriteString(`INSERT INTO lyric (id, name, singer, interval, lyric, type) VALUES (` + anyListenSQLString(r.id) + `, ` +
+			anyListenSQLString(r.name) + `, ` + anyListenSQLString(r.singer) + `, '03:44', ` + anyListenSQLString(r.lyric) + `, ` +
+			anyListenSQLString(r.typ) + `);`)
+	}
+	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), sqliteBatch(sql.String())).CombinedOutput(); err != nil {
+		t.Fatalf("写歌词: %v %s", err, out)
+	}
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
+	if r, ok := anyListenLocalLyricsFor(ctx, "Singer", "Song", 224); !ok || r.lyr != "[00:01.000]kg edited" || r.yrc != "" {
+		t.Errorf("读正在放的那一条改过的那份: ok=%v lyr=%q yrc=%q", ok, r.lyr, r.yrc)
+	}
+	q := `UPDATE play_list_music_info SET name = 'Song 2' WHERE item_id = 'item-a';`
+	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), q).CombinedOutput(); err != nil {
+		t.Fatalf("改队列: %v %s", err, out)
+	}
+	if r, ok := anyListenLocalLyricsFor(ctx, "Singer", "Song", 224); !ok || r.lyr != "[00:01.000]wy raw" {
+		t.Errorf("队列认不出时照旧按打分挑(带逐字的多一分): ok=%v lyr=%q", ok, r.lyr)
+	}
+}
+
+// 「本机现在有没有词」只在补查还用得上时查:条目已经见过它那份、这次进程里已经补查过的,下一拍不再起 sqlite3。见 02 章决策 333。
+func TestStoredPlayerLyricsQueriedOnlyWhileRecheckPossible(t *testing.T) {
+	saved, savedRechecked := features(), anyListenLyricsRechecked
+	anyListenLyricsRechecked = map[string]bool{}
+	storedPlayerLyricsWantMu.Lock()
+	savedWant := storedPlayerLyricsWant
+	storedPlayerLyricsWant = map[string]bool{}
+	storedPlayerLyricsWantMu.Unlock()
+	t.Cleanup(func() {
+		setFeatures(saved)
+		anyListenLyricsRechecked = savedRechecked
+		storedPlayerLyricsWantMu.Lock()
+		storedPlayerLyricsWant = savedWant
+		storedPlayerLyricsWantMu.Unlock()
+	})
+	featuresRef().LyricsAutoUpgrade = true
+	withAnyListenLyrics(t)
+	queries := func() int {
+		storedPlayerLyricsWantMu.Lock()
+		defer storedPlayerLyricsWantMu.Unlock()
+		return storedPlayerLyricsQueries
+	}
+	const key = "singer|song|"
+	note := func(e enrichEntry) {
+		enrichMu.Lock()
+		noteStoredPlayerLyricsWantLocked(key, e, anyListenBundleID, "Singer", "Song", false)
+		enrichMu.Unlock()
+	}
+	ask := func() int {
+		before := queries()
+		storedPlayerLyricsAvailable(anyListenBundleID, "Singer", "Song", 224)
+		return queries() - before
+	}
+	if ask() != 1 {
+		t.Fatal("新的一首没有结论,照查")
+	}
+	note(enrichEntry{LyricsSourcesSeen: []string{anyListenLocalLyricsSource}})
+	if ask() != 0 {
+		t.Error("条目已经见过它那份:不再查")
+	}
+	fresh := enrichEntry{Lyrics: bt("[00:01.00]x"), LyricsSource: "qq", LyricsSourcesSeen: []string{"qq"}, LyricsSourcesResponded: []string{"qq"}}
+	note(fresh)
+	if ask() != 1 {
+		t.Error("没见过它那份、还没补查过:照查")
+	}
+	anyListenLyricsRechecked[key] = true
+	note(fresh)
+	if ask() != 0 {
+		t.Error("这次进程里已经补查过:不再查")
+	}
+	if lx, al := storedPlayerLyricsAvailable(appleMusicBundleID, "Singer", "Song", 224); lx || al {
+		t.Error("别的播放器不查")
+	}
+	src := readSource(t, "enrich.go")
+	if !containsCode(src, "lxMusicLyricsAvail, anyListenLyricsAvail := storedPlayerLyricsAvailable(bundleID, artist, title, durationSecs)") ||
+		!containsCode(src, "noteStoredPlayerLyricsWantLocked(key, e, bundleID, artist, title, pinned)") {
+		t.Error("trackEnrichment 锁外按上一拍的结论查、分支链之后记下这一拍的结论")
+	}
+}

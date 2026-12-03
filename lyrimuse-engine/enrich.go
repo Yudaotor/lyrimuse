@@ -944,8 +944,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	// Amazon Music 曲目页:它的时钟那一拍记下的 ASIN,另一把锁,同样放在锁外取。
 	amazonURL := amazonTrackURLFor(bundleID, artist, title)
 	amazonLyricsAvail := amazonLocalLyricsAvailable(bundleID, artist, title, album)
-	lxMusicLyricsAvail := lxMusicLyricsAvailable(bundleID, artist, title, durationSecs)
-	anyListenLyricsAvail := anyListenLyricsAvailable(bundleID, artist, title, durationSecs)
+	lxMusicLyricsAvail, anyListenLyricsAvail := storedPlayerLyricsAvailable(bundleID, artist, title, durationSecs)
 	localFileLyricsAvail := localFileLyricsAvailable(bundleID, artist, title)
 	youtubeMusicURL := youtubeMusicWatchURL(kasetVideoID)
 	// 播放器自己给这首记下的封面地址:读它本机的数据,同样放在锁外(见 playercover.go)。
@@ -1237,6 +1236,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			enrichInflight[key] = true
 			go checkPlayerLyrics(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs, bundleID)
 		}
+		noteStoredPlayerLyricsWantLocked(key, e, bundleID, artist, title, pinned)
 		// 机翻不排上面这条链,跟哪一路都能同时跑,理由见 translatestart.go。
 		startTranslationBackfillLocked(key, e)
 		enrichMu.Unlock()
@@ -6042,6 +6042,8 @@ func fetchScoredLyricCandidatesStreaming(ctx context.Context, artist, title, alb
 	earlyWatch := newEarlyLyricsWatch(ctx, artist, title, durationSecs)
 	if earlyWatch != nil && forPlaying {
 		earlyWatch.holdForNative = playerNoVocalsHintBeforeSearch(reg, providerQuery)
+	} else if earlyWatch != nil {
+		earlyWatch.noVocalsHint = func() bool { return playerNoVocalsHintBeforeSearch(reg, providerQuery) }
 	}
 	if earlyLyricsWatchTap != nil {
 		earlyLyricsWatchTap(earlyWatch)

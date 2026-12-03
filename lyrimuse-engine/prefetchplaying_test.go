@@ -157,3 +157,31 @@ func TestEarlyLyricsWatchSleepsUntilTargetPlays(t *testing.T) {
 		t.Error("没挂目标的(升级、补空、手动搜索)不先上屏")
 	}
 }
+
+// 同专辑预取那一轮不用播放器自己的信号:它那首开播、观察器醒来时问一次播放器说没说没有人声,说了就不先上屏(这一轮认不了
+// 纯音乐标记,先上屏的词多半又要撤);没说照常先上屏。只问一次。见 02 章决策 333。
+func TestEarlyLyricsWatchWithoutPlayerSignalHoldsWhenPlayerSaysNoVocals(t *testing.T) {
+	saved := enrichPlayingKey.Load()
+	t.Cleanup(func() { enrichPlayingKey.Store(saved) })
+	noteEnrichPlayingKey("别的|歌|")
+	ctx := withEarlyLyricsTarget(withProvisionalLyrics(context.Background(), func(neteaseInfo, []scoredLyricCandidateResult) {}), "目标|歌|")
+	for _, says := range []bool{true, false} {
+		w := newEarlyLyricsWatch(ctx, "目标", "歌", 30)
+		asked := 0
+		w.noVocalsHint = func() bool { asked++; return says }
+		if w.wake() || asked != 0 {
+			t.Fatalf("没在播时不问: asked=%d", asked)
+		}
+		noteEnrichPlayingKey("目标|歌|")
+		woke := w.wake()
+		w.wake()
+		if woke == says || w.active() == says || asked != 1 {
+			t.Errorf("播放器说没有人声=%v: 醒来=%v 还在等先上屏=%v 问了 %d 次", says, woke, w.active(), asked)
+		}
+		noteEnrichPlayingKey("别的|歌|")
+	}
+	if !containsCode(readSource(t, "enrich.go"), `} else if earlyWatch != nil {
+		earlyWatch.noVocalsHint = func() bool { return playerNoVocalsHintBeforeSearch(reg, providerQuery) }`) {
+		t.Error("不用播放器信号的那一轮挂上醒来时问的纯音乐提示")
+	}
+}

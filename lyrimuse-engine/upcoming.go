@@ -62,8 +62,8 @@ type upcomingTrack struct {
 	duration float64
 	// videoID:YouTube Music 的 videoId(Kaset 的队列给);别家为空。解析时挂到 ctx 上,换名重搜能问到原名(ytmusiccredit.go)。
 	videoID string
-	// path:放本地文件的播放器(reAMP、VOX、Pine Player)待播的那个文件;别家为空。解析时挂到 ctx 上,网易云那条源按文件
-	// 标签里的曲目 id 取(neteasefilekey.go)。
+	// path:放本机文件、队列带着文件路径的播放器待播的那个文件;别家为空。解析时挂到 ctx 上,网易云那条源按文件
+	// 标签里的曲目 id 取(neteasefilekey.go),readsUpcomingLocalFileLyrics 名单里的播放器读文件旁的歌词。
 	path string
 }
 

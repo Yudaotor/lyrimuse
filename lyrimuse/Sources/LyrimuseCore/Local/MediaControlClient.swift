@@ -107,8 +107,17 @@ public enum MediaControlClient {
             to: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw))))))
         let fixed = PlayerPreviewFix.applied(to: PlayerArtistFix.applied(to: identified, state: fixState))
         // any-listen 不让系统开着在放的文件:按它库里的队列认出这一首的 id 和本机文件(换歌时查一次,见 AnyListenPlayerInfo);
-        // 本机文件报空歌手时换上文件标签里的歌手(`AnyListenPlayerInfo.withFileArtist`)。
+        // 本机文件报空歌手时换上文件标签里的歌手(`AnyListenPlayerInfo.withFileArtist`)。开播后还没认出的那几拍按「在加载」
+        // 不交(`awaitingFileArtist`),不然先按空歌手开一首、补上歌手时又算换了一首。
         AnyListenPlayerInfo.note(fixed)
+        LXMusicPlaybackRate.refresh(forBundleID: fixed?.bundleIdentifier)
+        if AnyListenPlayerInfo.awaitingFileArtist(fixed) {
+            setSnapshotFailure(.targetLoading)
+            kasetLock.lock()
+            otherPlayerLoadingThisRound = true
+            kasetLock.unlock()
+            return (nil, nil)
+        }
         let snapshot = AnyListenPlayerInfo.withFileArtist(fixed)
         guard let raw else { return (snapshot, nil) }
         let bundleID = raw.bundleIdentifier ?? ""

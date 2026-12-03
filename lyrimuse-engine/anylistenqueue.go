@@ -145,36 +145,51 @@ func (r anyListenQueueRow) shuffleCandidate(tagReads *int) (upcomingTrack, bool)
 	return t, true
 }
 
-// anyListenFileArtistMemo:补过歌手的本机文件 → 补出的歌手(按路径;文件改了不作废:标签很少改,改了最多白预取一次)。
-// 跟 localFileTagsMemo 分开记:那份只记 16 个文件,随机播放逐首过时会被冲掉,连当前这首的标签也要重读。
+// anyListenFileArtistMemo:补过歌手的本机文件 → 补出的歌手,连同读标签那一刻文件的修改时间和大小。读不到的(stat 失败、不是普通文件:
+// 外置盘没挂、刚拷进来)不记,下次照读。
 var (
 	anyListenFileArtistMu   sync.Mutex
-	anyListenFileArtistMemo = map[string]string{}
+	anyListenFileArtistMemo = map[string]anyListenFileArtistVerdict{}
 	// anyListenFileArtistReads:为补歌手读过几次标签(单测数次数用)。
 	anyListenFileArtistReads int
 )
 
+type anyListenFileArtistVerdict struct {
+	artist  string
+	modTime time.Time
+	size    int64
+}
+
 const anyListenFileArtistMemoMax = 4096
 
+// anyListenFileArtistMemoed:记过的补出的歌手,不碰文件(随机播放逐首过时用,见 shuffleCandidate)。
 func anyListenFileArtistMemoed(path string) (string, bool) {
 	anyListenFileArtistMu.Lock()
 	defer anyListenFileArtistMu.Unlock()
-	a, ok := anyListenFileArtistMemo[path]
-	return a, ok
+	v, ok := anyListenFileArtistMemo[path]
+	return v.artist, ok
 }
 
-// anyListenFileArtist:path 这个文件按标签补出的歌手(anyListenTagArtist),记下来。
+// anyListenFileArtist:path 这个文件按标签补出的歌手(anyListenTagArtist)。记过、文件的修改时间和大小没变就用记下的,
+// 变了(改过标签、拷完了)重读;读不到为空、不记。
 func anyListenFileArtist(path string) string {
-	if a, ok := anyListenFileArtistMemoed(path); ok {
-		return a
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return ""
+	}
+	anyListenFileArtistMu.Lock()
+	v, ok := anyListenFileArtistMemo[path]
+	anyListenFileArtistMu.Unlock()
+	if ok && v.size == info.Size() && v.modTime.Equal(info.ModTime()) {
+		return v.artist
 	}
 	artist := anyListenTagArtist(readLocalFileTags(path))
 	anyListenFileArtistMu.Lock()
 	anyListenFileArtistReads++
-	if len(anyListenFileArtistMemo) >= anyListenFileArtistMemoMax {
+	if _, had := anyListenFileArtistMemo[path]; !had && len(anyListenFileArtistMemo) >= anyListenFileArtistMemoMax {
 		clear(anyListenFileArtistMemo)
 	}
-	anyListenFileArtistMemo[path] = artist
+	anyListenFileArtistMemo[path] = anyListenFileArtistVerdict{artist: artist, modTime: info.ModTime(), size: info.Size()}
 	anyListenFileArtistMu.Unlock()
 	return artist
 }
@@ -202,21 +217,36 @@ func anyListenReadQueue(ctx context.Context) ([]anyListenQueueRow, anyListenPlay
 }
 
 // anyListenCurrentIndex 在队列里认出此刻在放的这首:play_info 的 index 当提示,按歌名、歌手比(queueCurrentIndex)。
-// 两边有一边歌手空着时只比歌名、算只对上一位:它解析不出单个歌手,App 按文件标签补上了会话里的歌手
+// 这样认不出、两边有一边歌手空着时只比歌名:它解析不出单个歌手,App 按文件标签补上了会话里的歌手
 // (AnyListenPlayerInfo.fileArtist);WebDAV 这类远程来源刚开播、它还没解析时会话报空歌手,列表那条却已解析出歌手。
-// 认不出为 -1。
+// 只比歌名时同名的行要唯一,或者就是提示指的那一行(换歌后 play_info 约 0.5 秒才写盘,提示可能还指着上一首,队列里两条
+// 同名不同歌手的不能挑前面那条)。规则同 App 的 AnyListenPlayerInfo.currentIndex。认不出为 -1。见 02 章决策 333。
 func anyListenCurrentIndex(rows []anyListenQueueRow, info anyListenPlayInfo, artist, title string) int {
 	m := newQueueCurrentMatcher(artist, title)
-	return queueCurrentIndex(len(rows), info.Index, func(i int) queueMatch {
-		if level := m.match(rows[i].Singer, rows[i].Name); level != queueNoMatch {
-			return level
-		}
+	if i := queueCurrentIndex(len(rows), info.Index, func(i int) queueMatch { return m.match(rows[i].Singer, rows[i].Name) }); i >= 0 {
+		return i
+	}
+	if m.wantTitle == "" {
+		return -1
+	}
+	titleOnly := func(i int) bool {
 		blank := strings.TrimSpace(rows[i].Singer) == "" || strings.TrimSpace(artist) == ""
-		if blank && m.wantTitle != "" && loosenEnrichKey(rows[i].Name) == m.wantTitle {
-			return queueLooseMatch
+		return blank && loosenEnrichKey(rows[i].Name) == m.wantTitle
+	}
+	if info.Index >= 0 && info.Index < len(rows) && titleOnly(info.Index) {
+		return info.Index
+	}
+	found := -1
+	for i := range rows {
+		if !titleOnly(i) {
+			continue
 		}
-		return queueNoMatch
-	})
+		if found >= 0 {
+			return -1
+		}
+		found = i
+	}
+	return found
 }
 
 // anyListenUpcomingFrom 是 pos 那一首之后它会放的几首,规则见文件头注。纯函数。

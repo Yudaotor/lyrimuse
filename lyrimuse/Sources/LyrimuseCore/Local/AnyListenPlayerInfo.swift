@@ -81,12 +81,18 @@ public enum AnyListenPlayerInfo {
 
     /// 此刻的设置;文件修改时间没变不重读。读不到为 nil。会读盘,别在主线程调。
     public static func currentSettings(configURL: URL = configURL) -> Settings? {
-        guard let modified = FileIO.modificationDate(configURL) else { return nil }
+        guard let modified = FileIO.modificationDate(configURL) else {
+            settingsCache.withLock { $0 = nil }
+            return nil
+        }
         if let hit = settingsCache.withLock({ $0?.modified == modified ? $0 : nil }) { return hit.settings }
         let parsed = settings(in: FileIO.read(configURL))
         settingsCache.withLock { $0 = (modified, parsed) }
         return parsed
     }
+
+    /// 最近一次 `currentSettings` 读到的,不读盘(主线程上的位置状态机用;读快照的后台线程每拍经 `note` 重读)。见 02 章决策 333。
+    public static func cachedSettings() -> Settings? { settingsCache.withLock { $0?.settings } }
 
     // MARK: 队列里正在放的这一首
 
@@ -107,8 +113,10 @@ public enum AnyListenPlayerInfo {
         }
     }
 
-    /// 在队列里认出正在放的这首,认不出为 nil。规则同引擎 `queueCurrentIndex`:「歌手|歌名」整串对上的优先,其次歌名对上、歌手至少
-    /// 一位对上;同一档里 `hint`(play_info 的 index)优先,其次最靠前的。队列行和列表行两套歌名歌手哪套对上都算。纯函数,selftest 覆盖。
+    /// 在队列里认出正在放的这首,认不出为 nil。规则同引擎 `anyListenCurrentIndex`:「歌手|歌名」整串对上的优先,其次歌名对上、歌手
+    /// 至少一位对上;同一档里 `hint`(play_info 的 index)优先,其次最靠前的。队列行和列表行两套歌名歌手哪套对上都算。都认不出、
+    /// 两边有一边歌手空着时只比歌名(`titleOnlyMatch`),同名的行要唯一或就是 `hint` 那一行:提示换歌后约 0.5 秒才写盘,可能还指着
+    /// 上一首,两条同名不同歌手的不能挑前面那条。纯函数,selftest 覆盖。见 02 章决策 333。
     public static func currentIndex(rows: [QueueRow], hint: Int?, title: String, artist: String) -> Int? {
         guard !EnrichCacheKeys.looseKey(title).isEmpty else { return nil }
         func level(_ i: Int) -> Int { matchLevel(rows[i], title: title, artist: artist) }
@@ -124,7 +132,21 @@ public enum AnyListenPlayerInfo {
             if l == 2 { return i }
             if l > bestLevel { (best, bestLevel) = (i, l) }
         }
-        return best
+        if let best { return best }
+        if let hint, rows.indices.contains(hint), titleOnlyMatch(rows[hint], title: title, artist: artist) { return hint }
+        let titleOnly = rows.indices.filter { titleOnlyMatch(rows[$0], title: title, artist: artist) }
+        return titleOnly.count == 1 ? titleOnly[0] : nil
+    }
+
+    /// 歌名对上、这一行或报的歌手有一边空着(它解析不出单个歌手、按文件标签补上了会话里的歌手;WebDAV 刚开播会话报空歌手、
+    /// 列表那条已解析出歌手)。队列行和列表行哪套对上都算。纯函数,selftest 覆盖(经 `currentIndex`)。
+    static func titleOnlyMatch(_ row: QueueRow, title: String, artist: String) -> Bool {
+        let wantTitle = EnrichCacheKeys.looseKey(title)
+        let blankArtist = artist.trimmingCharacters(in: .whitespaces).isEmpty
+        func match(_ singer: String, _ name: String) -> Bool {
+            (blankArtist || singer.trimmingCharacters(in: .whitespaces).isEmpty) && EnrichCacheKeys.looseKey(name) == wantTitle
+        }
+        return !wantTitle.isEmpty && (match(row.singer, row.name) || (!row.listName.isEmpty && match(row.listSinger, row.listName)))
     }
 
     /// 一行跟正在放的这首对得上几分:2 =「歌手|歌名」整串对上,1 = 歌名对上、歌手至少一位对上,0 = 对不上。队列行和列表行哪套高算哪套。
@@ -254,6 +276,8 @@ public enum AnyListenPlayerInfo {
         var firstSeen: Date
         /// 查库那一刻库的改写标记(`databaseStamp`)。
         var stamp: String
+        /// 换了这一首时真的查过库(不是「标题栏歌词」那种只换了歌名、按重查间隔没查的):`awaitingFileArtist` 只等这种。
+        var looked: Bool = false
     }
 
     private static let memo = OSAllocatedUnfairLock<Memo?>(initialState: nil)
@@ -263,7 +287,8 @@ public enum AnyListenPlayerInfo {
     static let blankArtistRetry: TimeInterval = 0.5
     static let blankArtistFastWindow: TimeInterval = 3
     /// 按文件标签补的歌手只在这首开播后这么久内认出才换上;更晚才认出的这一首不再改歌手:歌手一变就是换了一首(歌词重新解析、
-    /// 收听记录、换歌动画各来一次)。一首里换上过的照旧换。见 02 章决策 331。
+    /// 收听记录、换歌动画各来一次)。一首里换上过的照旧换。这段时间里报空歌手、还没认出的那几拍不交(`awaitingFileArtist`),
+    /// 认出或到点再一次交齐,空歌手那一份不先露出来。见 02 章决策 331、333。
     static let fileArtistWindow: TimeInterval = 2
 
     /// 没认出时隔多久再查。纯函数,selftest 覆盖。
@@ -301,6 +326,7 @@ public enum AnyListenPlayerInfo {
         if preparesTree {
             AnyListenControls.prepareTree()
             AnyListenControls.refreshTreeState(now: now)
+            _ = currentSettings()
         }
         guard let title = snapshot.title, !title.isEmpty else { return }
         guard !SourceKnockout.isOut(.playerFile) else {
@@ -330,8 +356,9 @@ public enum AnyListenPlayerInfo {
             logger.notice("any-listen: the file's tag says \(late, privacy: .public), found too late, keeping the reported blank artist for this track")
             filled = nil
         }
+        let looked = sameTrack ? previous?.looked ?? true : true
         memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: entry, checkedAt: now, fileArtist: filled,
-                                  firstSeen: firstSeen, stamp: stamp) }
+                                  firstSeen: firstSeen, stamp: stamp, looked: looked) }
         if let filled, previous?.title != title || previous?.fileArtist != filled {
             logger.notice("any-listen: reported no artist, the file's tag says \(filled, privacy: .public)")
         }
@@ -352,13 +379,28 @@ public enum AnyListenPlayerInfo {
     }
 
     /// 0.10.1 解析本机文件只认多值歌手栏,单个歌手的文件报空歌手:放的是本机文件、报的歌手空着时,用文件标签里的歌手
-    /// (还原乱码、收多值同 `PlayerTitleSplit.identity`;标签没写歌名时直接取歌手那一栏)。别的情况为 nil。纯函数,selftest 覆盖。
-    /// 引擎补待播那几首用同一份标签(`lyrimuse-engine/anylistenqueue.go` 的 `upcoming`)。见 02 章决策 328。
+    /// (只看歌手这一栏:还原乱码按 `PlayerTitleSplit.repairingCJKMojibake`、收「乱码;正文」按 `RepeatedTagValues`,有没有歌名都一样)。
+    /// 别的情况为 nil。纯函数,selftest 覆盖。
+    /// 引擎补待播那几首按同一套规则(`lyrimuse-engine/anylistenfileartist.go` 的 `anyListenTagArtist`),两边对拍。见 02 章决策 328、333。
     public static func fileArtist(reportedArtist: String, path: String?,
                                   readTags: (String) -> LocalAudioFileTags?) -> String? {
         guard reportedArtist.trimmingCharacters(in: .whitespaces).isEmpty, let path, let tags = readTags(path) else { return nil }
-        let artist = (PlayerTitleSplit.identity(from: tags)?.artist ?? tags.artist).trimmingCharacters(in: .whitespacesAndNewlines)
+        let repaired = PlayerTitleSplit.repairingCJKMojibake([tags.artist])[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = RepeatedTagValues.collapsing(artist: repaired, title: "", album: "").artist.trimmingCharacters(in: .whitespacesAndNewlines)
         return artist.isEmpty ? nil : artist
+    }
+
+    /// 这一份报空歌手、`note` 刚记下的就是它(歌名、整秒时长对上)、换歌时查过库还没认出、开播还不到 `fileArtistWindow`:可能是
+    /// 本机文件、标签里的歌手马上就补得上,这一拍先别交(调用方按「在加载」处理,留着上一首)。在读快照的后台线程上调,紧跟 `note`。
+    /// 纯读记忆,selftest 覆盖。
+    public static func awaitingFileArtist(_ snapshot: MediaControlSnapshot?, now: Date = Date()) -> Bool {
+        guard let snapshot, snapshot.bundleIdentifier == bundleID, (snapshot.artist ?? "").isEmpty,
+              let title = snapshot.title, !title.isEmpty else { return false }
+        let duration = Int((snapshot.duration ?? 0).rounded())
+        return memo.withLock { m in
+            guard let m, m.title == title, m.artist.isEmpty, m.duration == duration, m.entry == nil, m.looked else { return false }
+            return now.timeIntervalSince(m.firstSeen) < fileArtistWindow
+        }
     }
 
     /// 报空歌手的这一份换上 `note` 记下的文件标签歌手(同一首:歌名、整秒时长对上);别的原样。在读快照的后台线程上调,紧跟 `note`。

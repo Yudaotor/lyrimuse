@@ -949,8 +949,8 @@ public final class LocalPlaybackSource: ObservableObject {
         return snapshot.withPlaybackRate(setting.rate, elapsed: elapsed + (setting.rate - reported) * since)
     }
 
-    /// 在放却报 0 倍速时按配置里的速度走的播放器:any-listen 冷启动续播那份会话报 0 倍速、到下一次回绕 / 暂停才重报,
-    /// 按 1 倍速外推的话非 1 倍速时整圈越走越偏。只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 332。
+    /// 在放却报 0 倍速时按配置里的速度走的播放器:any-listen 冷启动续播那份会话报 0 倍速、到下一次回绕 / 暂停才重报。
+    /// 只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 332。
     public nonisolated static func configRateFillsZeroRate(bundleID: String?) -> Bool {
         bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
@@ -1857,7 +1857,7 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     /// 回到开头之前撤会话保持结束后多久以内算「这次回绕撤过会话」(`loopRestartFollowsSessionDrop`)。放到曲尾那次回绕是同一拍结束保持、
-    /// 同一拍交出 0 秒锚点(实测隔 2~4 毫秒)。
+    /// 同一拍交出 0 秒锚点。见 02 章决策 332。
     public nonisolated static let loopRestartGapHoldWindowSecs: Double = 2
 
     /// 回到开头这一拍之前,这个播放器刚撤过会话、保持刚结束(`loopRestartGapHoldWindowSecs` 以内)。纯函数,selftest 覆盖。见 02 章决策 332。
@@ -1890,9 +1890,8 @@ public final class LocalPlaybackSource: ObservableObject {
     }
 
     /// 单曲循环回到开头时按在放信号起算的播放器:回绕时先报暂停(网易云带着曲尾那份位置)或撤一下在放(QQ),再报在放,
-    /// 回到开头那份锚点比在放信号晚到 0.2~0.4 秒,真起点在报在放那一刻(同 `lateStartAnchorLead`)。换歌分支走不到
-    /// (key 没变),不补的话整圈恒定慢这一截;QQ 那份锚点有时是整秒下取整的 1,按拖动补半秒反而整圈快约 0.45 秒。
-    /// 只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 329。
+    /// 回到开头那份锚点比在放信号晚到,真起点在报在放那一刻(同 `lateStartAnchorLead`);换歌分支走不到(key 没变)。
+    /// QQ 那份锚点有时是整秒下取整的 1,别按拖动补半秒。只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 329。
     public nonisolated static func startsLoopRestartAtPlayingSignal(bundleID: String?) -> Bool {
         bundleID == PlaybackPlayer.netease.bundleIdentifier || bundleID == PlaybackPlayer.qqMusic.bundleIdentifier
     }

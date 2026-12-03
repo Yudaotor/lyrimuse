@@ -193,6 +193,15 @@ public enum AnyListenControls {
     private static let unreachableState = OSAllocatedUnfairLock<(at: Date, value: Bool)?>(initialState: nil)
     /// `refreshTreeState` 最多隔多久算一次。
     static let treeStateInterval: TimeInterval = 1
+    /// 后台找播放条接连落空的次数和下次再找的时刻(按进程记;找到、换了进程清零)。
+    private static let playBarSearch = OSAllocatedUnfairLock<(pid: pid_t, misses: Int, next: Date)?>(initialState: nil)
+
+    /// 后台找播放条接连落空 `misses` 次之后隔多久再找:前 3 次照每秒(设上 `AXManualAccessibility` 之后约 2 秒才建好),之后 5 秒,
+    /// 10 次以上 30 秒。树建好了却认不出播放条(它改了按钮的 aria-label、换了结构)时整棵树每次遍历都是几千次跨进程调用,
+    /// 不能每秒一遍。纯函数,selftest 覆盖。见 02 章决策 333。
+    public static func playBarSearchBackoff(misses: Int) -> TimeInterval {
+        misses < 3 ? treeStateInterval : misses < 10 ? 5 : 30
+    }
 
     /// 按不了它网页上的键:这个进程的网页树从没建好过,窗口又被整个盖住(这时设上 `AXManualAccessibility` 也建不出来)。纯函数,selftest 覆盖。
     public static func treeUnreachable(builtPID: pid_t?, pid: pid_t, covered: Bool) -> Bool {
@@ -208,21 +217,36 @@ public enum AnyListenControls {
         }
         if let last = unreachableState.withLock({ $0 }), now.timeIntervalSince(last.at) >= 0,
            now.timeIntervalSince(last.at) < treeStateInterval { return }
-        let value = unreachable(pid: pid)
+        let value = unreachable(pid: pid, now: now, backoff: true)
         unreachableState.withLock { $0 = (now, value) }
     }
 
     /// 最近一次 `refreshTreeState` 的结论,不读界面(主线程判画不画灰用)。没算过为 false。
     public static func treeUnreachableNow() -> Bool { unreachableState.withLock { $0?.value ?? false } }
 
-    /// 当场判一次 `treeUnreachable`(会读网页树、窗口列表)。
-    private static func unreachable(pid: pid_t) -> Bool {
+    /// 当场判一次 `treeUnreachable`(会读窗口列表;窗口被盖住、树没建好过时才找播放条)。`backoff`:后台每秒那一拍按
+    /// `playBarSearchBackoff` 退避找播放条,退避期间按没找到算;按键前当场判时不退避。
+    private static func unreachable(pid: pid_t, now: Date = Date(), backoff: Bool = false) -> Bool {
         var built = builtPID.withLock { $0 }
-        if built != pid, let ax = MenuBarAX.application(bundleID: bundleID), playBar(ax) != nil {
-            builtPID.withLock { $0 = pid }
-            built = pid
+        guard built != pid, mainWindowCovered(pid: pid) else { return false }
+        let due = !backoff || playBarSearch.withLock { s in s.map { $0.pid != pid || now >= $0.next } ?? true }
+        if due, let ax = MenuBarAX.application(bundleID: bundleID) {
+            if playBar(ax) != nil {
+                builtPID.withLock { $0 = pid }
+                playBarSearch.withLock { $0 = nil }
+                built = pid
+            } else if backoff {
+                let misses = playBarSearch.withLock { s -> Int in
+                    let misses = (s?.pid == pid ? s!.misses : 0) + 1
+                    s = (pid, misses, now.addingTimeInterval(playBarSearchBackoff(misses: misses)))
+                    return misses
+                }
+                if misses == 3 {
+                    logger.notice("any-listen: its play bar not found in the web tree 3 times in a row, searching less often")
+                }
+            }
         }
-        return treeUnreachable(builtPID: built, pid: pid, covered: built != pid && mainWindowCovered(pid: pid))
+        return treeUnreachable(builtPID: built, pid: pid, covered: true)
     }
 
     /// 按键前当场判:够不着就记一行、调用方立刻回。调用方持 `lock`。
@@ -247,15 +271,19 @@ public enum AnyListenControls {
     static let uncoveredAreaMin: CGFloat = 4
 
     /// `pid` 的主窗口有没有被排在它前面的别家窗口盖满(几扇拼起来盖满也算;同一个进程的窗口不算);找不到它的主窗口按盖住算。
-    /// 主窗口:给了 `mainBounds`(网页树里的主窗口位置)时是位置对得上的那扇,否则是它最前面那扇高过 100 点的
-    /// (它的桌面歌词窗口透明、默认 450×300,可能排在主窗口前面,按 AX 认才不会认错)。纯函数,selftest 覆盖。见 02 章决策 331。
+    /// 主窗口:给了 `mainBounds`(网页树里的主窗口位置)时是位置对得上的那扇,屏上没有对得上的(最小化、在别的桌面空间)按盖住算,
+    /// 不退回别的窗口;没给时是它最前面那扇高过 100 点的。它的桌面歌词窗口也是它的窗口、可能排在主窗口前面,只按位置认主窗口。
+    /// 纯函数,selftest 覆盖。见 02 章决策 331、333。
     public static func mainWindowCovered(pid: pid_t, windows: [ScreenWindow], mainBounds: CGRect? = nil) -> Bool {
         let mine = windows.indices.filter { windows[$0].pid == pid }
-        let byAX = mainBounds.flatMap { main in
-            mine.first { abs(windows[$0].bounds.minX - main.minX) <= 2 && abs(windows[$0].bounds.minY - main.minY) <= 2
+        let found: Int?
+        if let main = mainBounds {
+            found = mine.first { abs(windows[$0].bounds.minX - main.minX) <= 2 && abs(windows[$0].bounds.minY - main.minY) <= 2
                 && abs(windows[$0].bounds.width - main.width) <= 2 && abs(windows[$0].bounds.height - main.height) <= 2 }
+        } else {
+            found = mine.first(where: { windows[$0].bounds.height > 100 })
         }
-        guard let index = byAX ?? mine.first(where: { windows[$0].bounds.height > 100 }) else { return true }
+        guard let index = found else { return true }
         let covers = windows[..<index].filter { $0.pid != pid }.map(\.bounds)
         return uncoveredArea(of: windows[index].bounds, minus: covers) < uncoveredAreaMin
     }
@@ -295,9 +323,9 @@ public enum AnyListenControls {
     /// 它网页树里主窗口的位置(左上角原点,同 `CGWindowListCopyWindowInfo`);读不到为 nil。
     private static func axMainWindowFrame(pid: pid_t) -> CGRect? {
         var main: AnyObject?
-        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXMainWindowAttribute as CFString, &main) == .success,
+        guard AXUIElementCopyAttributeValue(MenuBarAX.timed(AXUIElementCreateApplication(pid)), kAXMainWindowAttribute as CFString, &main) == .success,
               let main, CFGetTypeID(main) == AXUIElementGetTypeID() else { return nil }
-        let window = main as! AXUIElement
+        let window = MenuBarAX.timed(main as! AXUIElement)
         var position: AnyObject?, size: AnyObject?
         guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &position) == .success,
               AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &size) == .success,

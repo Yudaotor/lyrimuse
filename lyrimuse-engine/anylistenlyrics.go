@@ -278,7 +278,7 @@ type anyListenLyricRow struct {
 //
 // 同一首歌表里常有好几条(不同平台、不同版本):先要求归一后的歌名相等,再按「歌名原样相等 > 时长接近 > 带逐字」挑
 // —— 原样相等压过别的:「Song (Live)」挑 Live 那条,不挑带逐字的录音室版。同一个 id 有用户改过的那份(edited)时
-// 只看它、丢掉原版(同它自己界面上显示的)。
+// 只看它、丢掉原版(同它自己界面上显示的);候选来自几个 id 时只看队列里认出的正在放的那条的 id(anyListenOnlyPlayingID)。
 // 按歌手认不出(歌手报空,或表里那条的 singer 跟会话报的对不上)时按队列里认出的这一条的 id 查(anyListenLyricsByQueueID)。
 func anyListenLocalLyricsFor(ctx context.Context, artist, title string, durationSecs float64) (lyricSourceResult, bool) {
 	if !isNativeLyricSource(anyListenLocalLyricsSource) {
@@ -316,16 +316,17 @@ func anyListenLyricsBySinger(ctx context.Context, artist, title string, duration
 	}
 	rows = anyListenEditedOverRaw(rows)
 	want := anyListenNormalizeTitle(title)
+	candidates := rows[:0:0]
+	for _, r := range rows {
+		if plain, _, _, _ := anyListenSplitLyric(r.Lyric); anyListenNormalizeTitle(r.Name) == want && strings.TrimSpace(plain) != "" {
+			candidates = append(candidates, r)
+		}
+	}
+	rows = anyListenOnlyPlayingID(ctx, candidates, artist, title)
 	var best *anyListenLyricRow
 	bestScore := 0
 	for i := range rows {
-		if anyListenNormalizeTitle(rows[i].Name) != want {
-			continue
-		}
-		plain, _, _, word := anyListenSplitLyric(rows[i].Lyric)
-		if strings.TrimSpace(plain) == "" {
-			continue
-		}
+		_, _, _, word := anyListenSplitLyric(rows[i].Lyric)
 		score := 1
 		if anyListenTitleExact(rows[i].Name, title) {
 			score += 4
@@ -348,6 +349,34 @@ func anyListenLyricsBySinger(ctx context.Context, artist, title string, duration
 		return lyricSourceResult{}, false
 	}
 	return anyListenLyricResult(*best, best.Name, best.Singer)
+}
+
+// anyListenOnlyPlayingID:候选来自几个 id(同一首在它库里有几个平台的行)时,只留队列里认出的正在放的那一条的 id 的
+// (anyListenCurrentIndex):用户改过的可能只是正在放的那个平台的那份,别的平台带逐字的原版打分更高,却不是它界面上显示的。
+// 只有一个 id、队列里认不出、认出的 id 不在候选里时原样返回。只在几个 id 时才读队列。见 02 章决策 333。
+func anyListenOnlyPlayingID(ctx context.Context, rows []anyListenLyricRow, artist, title string) []anyListenLyricRow {
+	ids := map[string]bool{}
+	for _, r := range rows {
+		ids[r.ID] = true
+	}
+	if len(ids) < 2 {
+		return rows
+	}
+	queue, info, ok := anyListenReadQueue(ctx)
+	if !ok {
+		return rows
+	}
+	pos := anyListenCurrentIndex(queue, info, artist, title)
+	if pos < 0 || queue[pos].IsLocal == 1 || !ids[queue[pos].ID] {
+		return rows
+	}
+	out := rows[:0:0]
+	for _, r := range rows {
+		if r.ID == queue[pos].ID {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 // anyListenEditedOverRaw:同一个 id 有用户改过的那份(type edited)时丢掉它的原版(raw),别的原样、保持原顺序。

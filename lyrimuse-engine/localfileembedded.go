@@ -741,8 +741,6 @@ func splitID3Terminated(enc byte, b []byte) (head, rest []byte, ok bool) {
 	return b[:i], b[i+1:], true
 }
 
-// decodeID3Text:0 = 标为 Latin-1 —— 中文 MP3 常把 GBK 字节写在这一档,交给 decodeLyricBytes(合法 UTF-8 原样、别的按
-// GB18030 转;纯 ASCII 两种解法一样);1 = 带 BOM 的 UTF-16;2 = UTF-16BE;3 = UTF-8。
 // latin1HighText:b 按 Latin-1 解出来的字串(去掉首尾空白);没有高位字节时为空。
 func latin1HighText(b []byte) string {
 	if bytes.IndexFunc(b, func(r rune) bool { return r >= 0x80 }) < 0 {
@@ -755,6 +753,8 @@ func latin1HighText(b []byte) string {
 	return strings.TrimSpace(string(rs))
 }
 
+// decodeID3Text:0 = 标为 Latin-1 —— 中文 MP3 常把 GBK 字节写在这一档,交给 decodeLyricBytes(合法 UTF-8 原样、别的按
+// GB18030 转;纯 ASCII 两种解法一样);1 = 带 BOM 的 UTF-16;2 = UTF-16BE;3 = UTF-8。
 func decodeID3Text(enc byte, b []byte) (string, bool) {
 	switch enc {
 	case 0, 3:

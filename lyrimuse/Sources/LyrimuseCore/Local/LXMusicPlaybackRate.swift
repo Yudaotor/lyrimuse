@@ -37,8 +37,30 @@ public final class LXMusicPlaybackRate: @unchecked Sendable {
         self.saveDelay = saveDelay
     }
 
+    /// 最近一次 `current()` 读到的,不读盘(主线程上的位置状态机用;读盘在读快照的后台线程上,见 `refresh(forBundleID:)`)。
+    public func cached() -> Setting? {
+        lock.lock()
+        defer { lock.unlock() }
+        return readModified == nil ? nil : setting
+    }
+
+    /// 在读快照的后台线程上每拍调:报的是洛雪 / any-listen 时按配置文件重读一次速度(修改时间没变不重读),主线程只取记下的
+    /// (`cached()`)。见 02 章决策 333。
+    public static func refresh(forBundleID bundleID: String?) {
+        switch bundleID {
+        case PlaybackPlayer.lxMusic.bundleIdentifier: _ = shared.current()
+        case PlaybackPlayer.anyListen.bundleIdentifier: _ = anyListen.current()
+        default: break
+        }
+    }
+
+    /// 读盘(stat 配置文件,改过才整份读),别在主线程调。
     public func current() -> Setting? {
         guard let modified = (try? FileManager.default.attributesOfItem(atPath: configURL.path))?[.modificationDate] as? Date else {
+            lock.lock()
+            readModified = nil
+            setting = nil
+            lock.unlock()
             return nil
         }
         lock.lock()

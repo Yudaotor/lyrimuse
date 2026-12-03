@@ -184,6 +184,10 @@ type earlyLyricsWatch struct {
 	// holdForNative:播放器的本机数据开搜前就说这一条没有人声(playerNoVocalsHintBeforeSearch)。这时宽限期那条也等播放器自家的源回话:
 	// 它多半带着播放器的纯音乐标记回来,先上屏的别家的词马上又会被撤掉。
 	holdForNative bool
+	// noVocalsHint:这一轮不用播放器自己的信号(同专辑预取,playerSignalApplies 为假)时,醒来那一拍问一次播放器的本机数据
+	// 说没说这首没有人声;说了就不先上屏:这一轮认不了它的纯音乐标记,先上屏的词多半又要撤。问过、用播放器信号的那几轮为 nil。
+	// 见 02 章决策 333。
+	noVocalsHint func() bool
 	// asleep:目标那首此刻没在播,不打分、不计宽限,等 wakeC 就绪(正在播的换了)再看。
 	asleep bool
 	wakeOn <-chan struct{}
@@ -218,6 +222,15 @@ func (w *earlyLyricsWatch) wakeC() <-chan struct{} {
 func (w *earlyLyricsWatch) wake() bool {
 	w.wakeOn = enrichPlayingChanged()
 	w.asleep = !earlyLyricsTargetPlaying(w.ctx)
+	if !w.asleep && w.noVocalsHint != nil {
+		hint := w.noVocalsHint
+		w.noVocalsHint = nil
+		if hint() {
+			slog.Info("lyrics: not showing early, the player says no vocals and this round can't use its signal", "artist", w.artist, "title", w.title)
+			w.stop()
+			return false
+		}
+	}
 	return !w.asleep
 }
 

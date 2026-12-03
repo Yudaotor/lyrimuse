@@ -7,17 +7,18 @@ import (
 
 // any-listen 0.10.1 放单个歌手的本机文件时报空歌手,App 按文件标签补(AnyListenPlayerInfo.fileArtist),引擎补待播那几首
 // (anyListenQueueRow.upcoming)。两边补出来的必须逐字相同,不然开唱时预取存下的键对不上、开播再解析一轮。App 读标签走
-// AudioToolbox:ID3 编码 0 的那一栏一律按 Latin-1 解,再按 PlayerTitleSplit.repairingCJKMojibake 还原 GBK / Big5 乱码、
-// 按 RepeatedTagValues 把「乱码;正文」收成一份。这里照同一套走(只看歌手这一栏;App 是歌手、歌名、专辑一起判)。
-// 夹具在 testdata/anylisten/file-artist.json,Go 和 selftest 两边各跑一遍。见 02 章决策 331。
+// AudioToolbox:ID3 编码 0 的那一栏一律按 Latin-1 解,再按 PlayerTitleSplit.repairingCJKMojibake 还原 GBK / Big5 乱码(只看歌手
+// 这一栏,哪种编码的帧、有没有歌名都一样)、按 RepeatedTagValues 把「乱码;正文」收成一份。这里照同一套走。
+// 夹具在 testdata/anylisten/file-artist.json,Go 和 selftest 两边各跑一遍。见 02 章决策 331、333。
 
-// anyListenTagArtist:标签里的歌手按 App 的规则还原、收重复值。
+// anyListenTagArtist:标签里的歌手按 App 的规则还原、收重复值。编码 0 的那一栏按 Latin-1 原样(artistLatin1)还原,
+// 别的编码读出来的字段本身也可能是错解过一次的乱码(UTF-16 / UTF-8 帧里写着 ÖÜ½ÜÂ×),同样还原。
 func anyListenTagArtist(t localFileTags) string {
-	artist := t.artist
+	raw := t.artist
 	if t.artistLatin1 != "" {
-		artist = strings.TrimSpace(repairLatin1CJK(t.artistLatin1))
+		raw = t.artistLatin1
 	}
-	return collapseRepeatedTagArtist(artist)
+	return strings.TrimSpace(collapseRepeatedTagArtist(strings.TrimSpace(repairLatin1CJK(raw))))
 }
 
 // collapseRepeatedTagArtist:按「;」拆开、各份去掉首尾空白(空的不算)、各自还原乱码后全都一样、至少两份,而且里面既有还原前是乱码的

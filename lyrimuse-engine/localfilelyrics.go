@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -147,13 +148,65 @@ func upcomingLocalFilePath(ctx context.Context, player string) string {
 }
 
 // readsUpcomingLocalFileLyrics:待播预取那一轮就读本地文件旁的 .lrc、文件里的歌词的播放器。不读的话这首开播后要再来一轮升级
-// 才换上:那一轮要等这首的预取跑完才起,自动升级关着时不起。只列实测过、待播带着文件路径的。见 02 章决策 326、329。
+// 才换上:那一轮要等这首的预取跑完才起,自动升级关着时不起。只列实测过、待播带着文件路径的。见 02 章决策 326、329、333。
 func readsUpcomingLocalFileLyrics(player string) bool {
 	switch player {
-	case playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ:
+	case playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ, playerFoobar2000, playerReamp, playerIINA:
 		return true
 	}
 	return false
+}
+
+// upcomingLocalFileReadLimit:待播那首读目录、读标签最多等多久。文件在睡着的外置盘、断开的网络盘上时这一步可能卡很久,
+// 本机类源在一轮里同步跑,预取又是一首跑完再起下一首,不设上限整条预取链都排在它后面。
+var upcomingLocalFileReadLimit = 2 * time.Second
+
+var (
+	localFileReadsMu sync.Mutex
+	// localFileReadsStuck:等超时、还没读完的文件。同一个文件再问时不另起一个读(卡住的盘上会越堆越多),直接算没有。
+	localFileReadsStuck = map[string]bool{}
+)
+
+// localFileLyricsWithin:read(audio),最多等 limit,超时算没有、记一行;那个读在后台接着跑完,跑完之前同一个文件再问直接算没有。
+// audio 为空为 false。见 02 章决策 333。
+func localFileLyricsWithin(audio string, limit time.Duration, read func(string) (string, bool)) (string, bool) {
+	if audio == "" {
+		return "", false
+	}
+	localFileReadsMu.Lock()
+	if localFileReadsStuck[audio] {
+		localFileReadsMu.Unlock()
+		return "", false
+	}
+	localFileReadsMu.Unlock()
+	type result struct {
+		text string
+		ok   bool
+	}
+	done := make(chan result, 1)
+	finished := false
+	go func() {
+		text, ok := read(audio)
+		localFileReadsMu.Lock()
+		finished = true
+		delete(localFileReadsStuck, audio)
+		localFileReadsMu.Unlock()
+		done <- result{text, ok}
+	}()
+	timer := time.NewTimer(limit)
+	defer timer.Stop()
+	select {
+	case r := <-done:
+		return r.text, r.ok
+	case <-timer.C:
+		localFileReadsMu.Lock()
+		if !finished {
+			localFileReadsStuck[audio] = true
+		}
+		localFileReadsMu.Unlock()
+		log.Printf("local file lyrics: reading next to %q took over %s, skipped", filepath.Base(audio), limit)
+		return "", false
+	}
 }
 
 // localFileLyricsAt:audio 这个文件同目录同名的 .lrc 的正文,没有时退到文件标签里的歌词;audio 为空、都没有为 false。
@@ -191,11 +244,14 @@ type localFileEmbeddedVerdict struct {
 	modTime time.Time
 	size    int64
 	tags    localFileTags
+	// used:最近一次读或命中的序号。记满时挤掉最久没用的那个,别整份清空(待播预取一次问好几首,会把正在放这首的也冲掉)。
+	used uint64
 }
 
 var (
-	localFileEmbeddedMemoMu sync.Mutex
-	localFileEmbeddedMemoed = map[string]localFileEmbeddedVerdict{}
+	localFileEmbeddedMemoMu  sync.Mutex
+	localFileEmbeddedMemoed  = map[string]localFileEmbeddedVerdict{}
+	localFileEmbeddedMemoSeq uint64
 )
 
 // localFileEmbeddedLyricsMemo:同 localFileEmbeddedLyrics,结论记在 localFileTagsMemo 里。
@@ -213,16 +269,27 @@ func localFileTagsMemo(path string) localFileTags {
 	}
 	localFileEmbeddedMemoMu.Lock()
 	m, seen := localFileEmbeddedMemoed[path]
-	localFileEmbeddedMemoMu.Unlock()
 	if seen && m.size == info.Size() && m.modTime.Equal(info.ModTime()) {
+		localFileEmbeddedMemoSeq++
+		m.used = localFileEmbeddedMemoSeq
+		localFileEmbeddedMemoed[path] = m
+		localFileEmbeddedMemoMu.Unlock()
 		return m.tags
 	}
+	localFileEmbeddedMemoMu.Unlock()
 	tags := readLocalFileTags(path)
 	localFileEmbeddedMemoMu.Lock()
 	if _, had := localFileEmbeddedMemoed[path]; !had && len(localFileEmbeddedMemoed) >= localFileEmbeddedMemoMax {
-		clear(localFileEmbeddedMemoed)
+		oldest, oldestUsed := "", uint64(0)
+		for p, v := range localFileEmbeddedMemoed {
+			if oldest == "" || v.used < oldestUsed {
+				oldest, oldestUsed = p, v.used
+			}
+		}
+		delete(localFileEmbeddedMemoed, oldest)
 	}
-	localFileEmbeddedMemoed[path] = localFileEmbeddedVerdict{modTime: info.ModTime(), size: info.Size(), tags: tags}
+	localFileEmbeddedMemoSeq++
+	localFileEmbeddedMemoed[path] = localFileEmbeddedVerdict{modTime: info.ModTime(), size: info.Size(), tags: tags, used: localFileEmbeddedMemoSeq}
 	localFileEmbeddedMemoMu.Unlock()
 	return tags
 }
@@ -247,10 +314,13 @@ func localFileLyricsFor(artist, title string, durationSecs float64, upcoming str
 		return lyricSourceResult{}, false
 	}
 	audio := localFileCurrentPath(artist, title)
-	if audio == "" {
-		audio = upcoming
+	var lrc string
+	var ok bool
+	if audio != "" {
+		lrc, ok = localFileLyricsAt(audio)
+	} else {
+		lrc, ok = localFileLyricsWithin(upcoming, upcomingLocalFileReadLimit, localFileLyricsAt)
 	}
-	lrc, ok := localFileLyricsAt(audio)
 	if !ok {
 		return lyricSourceResult{}, false
 	}

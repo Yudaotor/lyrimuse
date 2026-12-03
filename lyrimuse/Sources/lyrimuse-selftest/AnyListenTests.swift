@@ -56,6 +56,12 @@ func runAnyListenTests() {
         expectEqual(P.currentIndex(rows: rows, hint: 99, title: "合唱", artist: "丙"), 3, "any-listen 认当前: play_info 越界当没有")
         expectEqual(P.currentIndex(rows: rows, hint: nil, title: "合唱", artist: "丁"), nil, "any-listen 认当前: 歌名对上、歌手一位都不对不算")
         expectEqual(P.currentIndex(rows: rows, hint: 0, title: "", artist: "Lyrimuse测试 any-listen"), nil, "any-listen 认当前: 没有歌名不认")
+        let twins = [R(itemID: "p", name: "上一首", singer: "丙"), R(itemID: "x", name: "Intro", singer: "甲"),
+                     R(itemID: "y", name: "Intro", singer: "乙"), R(itemID: "z", name: "Outro", singer: "甲")]
+        expectEqual([P.currentIndex(rows: twins, hint: 0, title: "Intro", artist: ""), P.currentIndex(rows: twins, hint: 2, title: "Intro", artist: ""),
+                     P.currentIndex(rows: twins, hint: 0, title: "Outro", artist: ""), P.currentIndex(rows: twins, hint: 0, title: "Intro", artist: "乙")],
+                    [nil, 2, 3, 2],
+                    "any-listen 认当前: 报空歌手只比歌名时,同名两条、提示指着上一首认不出;提示指着其中一条、同名只有一条才认(同引擎)")
     }
 
     // ---- 本机文件、库、「我喜欢」(临时库,路径带空格和 #) ----
@@ -224,8 +230,17 @@ func runAnyListenTests() {
             (try? String(contentsOf: sourcesRoot.appendingPathComponent(path), encoding: .utf8)) ?? ""
         }
         let client = src("LyrimuseCore/Local/MediaControlClient.swift")
-        expectEqual(sourceHas(client, "AnyListenPlayerInfo.note(fixed)\n        let snapshot = AnyListenPlayerInfo.withFileArtist(fixed)"), true,
-                    "any-listen 接线: 每拍的快照经过它认队列,报空歌手的换上文件标签里的(下游缓存键、界面、引擎都用这一份)")
+        expectEqual(sourceHas(client, "AnyListenPlayerInfo.note(fixed)\n        LXMusicPlaybackRate.refresh(forBundleID: fixed?.bundleIdentifier)\n"
+                              + "        if AnyListenPlayerInfo.awaitingFileArtist(fixed) {\n            setSnapshotFailure(.targetLoading)")
+                    && sourceHas(client, "return (nil, nil)\n        }\n        let snapshot = AnyListenPlayerInfo.withFileArtist(fixed)"), true,
+                    "any-listen 接线: 每拍的快照经过它认队列,开播后还没认出的那几拍按在加载不交,报空歌手的换上文件标签里的")
+        let environment = src("LyrimuseCore/Local/PlaybackPositionEnvironment.swift")
+        let live = sourceBody("public static var live: PlaybackPositionEnvironment {", in: environment)
+        expectEqual(!live.isEmpty && !sourceHas(live, "currentSettings(") && !sourceHas(live, "PlaybackRate.shared.current()")
+                    && !sourceHas(live, "PlaybackRate.anyListen.current()")
+                    && sourceHas(live, "anyListenPlayMode: { AnyListenPlayerInfo.cachedSettings()?.mode }")
+                    && sourceHas(live, "anyListenPlaybackRate: { LXMusicPlaybackRate.anyListen.cached() }"), true,
+                    "主线程不读盘: 位置状态机的倍速、播放顺序只取读快照的后台线程记下的")
         expectEqual(sourceHas(sourceBody("private static func localFilePath(bundleID:", in: client),
                               "AnyListenPlayerInfo.currentFilePath(artist: rawArtist ?? \"\", title: rawTitle)"), true,
                     "any-listen 接线: 系统没给封面时按认出的文件取")
@@ -296,6 +311,12 @@ func runAnyListenTests() {
         expectEqual(sourceHas(sourceBody("public static func prepareTree(", in: controls),
                               "guard preparedPID.withLock({ firstSighting(of: pid, previous: &$0) }) else { return }"), true,
                     "any-listen 网页树: 同一个进程只设一次 AXManualAccessibility")
+        expectEqual([sourceHas(sourceBody("private static func unreachable(pid:", in: controls),
+                               "guard built != pid, mainWindowCovered(pid: pid) else { return false }"),
+                     sourceHas(sourceBody("public static func refreshTreeState(", in: controls), "unreachable(pid: pid, now: now, backoff: true)"),
+                     sourceHas(sourceBody("private static func axMainWindowFrame(", in: controls),
+                               "MenuBarAX.timed(AXUIElementCreateApplication(pid))")], [true, true, true],
+                    "any-listen 网页树: 窗口没被盖住不找播放条、后台找按退避来、读主窗口位置设跨进程超时")
         expectEqual(sourceHas(source, "Self.loopRestartMatchesPlayMode(bundleID: lastSnapshot?.bundleIdentifier, mode: env.anyListenPlayMode())"),
                     true, "any-listen 接线: 回到开头补滞后先核它的播放顺序是单曲循环")
     }
@@ -319,7 +340,8 @@ func runAnyListenTests() {
                 let start = hex.index(hex.startIndex, offsetBy: k)
                 return UInt8(hex[start..<hex.index(start, offsetBy: 2)], radix: 16)
             }
-            let body = frame("TIT2", [0] + Array("Song".utf8)) + frame("TPE1", [UInt8((c["encoding"] as? Int) ?? 0)] + bytes)
+            let title = (c["noTitle"] as? Bool) == true ? [] : frame("TIT2", [0] + Array("Song".utf8))
+            let body = title + frame("TPE1", [UInt8((c["encoding"] as? Int) ?? 0)] + bytes)
             let file = dir.appendingPathComponent("artist-fixture-\(i).mp3")
             _ = FileIO.write(Data(Array("ID3".utf8) + [3, 0, 0] + syncsafe(body.count) + body + mpeg), to: file)
             expectEqual(P.fileArtist(reportedArtist: "", path: file.path, readTags: LocalAudioFileTags.read(path:)), c["want"] as? String,
@@ -374,16 +396,23 @@ func runAnyListenTests() {
         let tags = { (_: String) in LocalAudioFileTags(title: "x", artist: "Lyrimuse测试 标签", album: "", duration: 50) }
         let t1 = t0.addingTimeInterval(10)
         P.note(snap("真 quick", "", 55), now: t1, databasePath: db, preparesTree: false, readTags: tags)
-        expectEqual(P.withFileArtist(snap("真 quick", "", 55))?.artist, "", "any-listen 补歌手: 第一拍认不出,原样报空")
+        expectEqual(P.awaitingFileArtist(snap("真 quick", "", 55), now: t1), true,
+                    "any-listen 补歌手: 第一拍认不出,先不交(空歌手那一份不露出来,补上歌手时就不算换了一首)")
         _ = run("INSERT INTO my_list_music_info VALUES (\(q(quick.path)), 'default', '真 quick', '', '00:55', 1, \(q(meta(quick.path))));")
         P.note(snap("真 quick", "", 55), now: t1.addingTimeInterval(0.5), databasePath: db, preparesTree: false, readTags: tags)
-        expectEqual(P.withFileArtist(snap("真 quick", "", 55))?.artist, "Lyrimuse测试 标签", "any-listen 补歌手: 开播 0.5 秒认出,换上标签里的")
+        expectEqual([P.awaitingFileArtist(snap("真 quick", "", 55), now: t1.addingTimeInterval(0.5)) ? "等" : "交",
+                     P.withFileArtist(snap("真 quick", "", 55))?.artist ?? "nil"], ["交", "Lyrimuse测试 标签"],
+                    "any-listen 补歌手: 开播 0.5 秒认出,一次交齐、换上标签里的")
         let t2 = t1.addingTimeInterval(60)
         P.note(snap("真 late", "", 50), now: t2, databasePath: db, preparesTree: false, readTags: tags)
+        expectEqual([P.awaitingFileArtist(snap("真 late", "", 50), now: t2.addingTimeInterval(1.9)),
+                     P.awaitingFileArtist(snap("真 late", "", 50), now: t2.addingTimeInterval(2.1))], [true, false],
+                    "any-listen 补歌手: 一直认不出,等到开播 2 秒为止,之后照报空歌手交出去")
         _ = run("INSERT INTO my_list_music_info VALUES (\(q(late.path)), 'default', '真 late', '', '00:50', 1, \(q(meta(late.path))));")
         P.note(snap("真 late", "", 50), now: t2.addingTimeInterval(2.5), databasePath: db, preparesTree: false, readTags: tags)
         expectEqual(P.withFileArtist(snap("真 late", "", 50))?.artist, "",
                     "any-listen 补歌手: 开播 2.5 秒才认出,这一首不再改歌手(改了等于换了一首)")
+        expectEqual(P.awaitingFileArtist(snap("有歌手", "某人", 50), now: t2), false, "any-listen 补歌手: 报了歌手的不等")
         expectEqual(P.currentFilePath(artist: "", title: "真 late"), late.path, "any-listen 补歌手: 没换歌手照样认得出当前文件")
 
         expectEqual([P.retryInterval(reportedArtist: "", sinceFirstSeen: 1), P.retryInterval(reportedArtist: "", sinceFirstSeen: 3.5),
@@ -435,6 +464,10 @@ func runAnyListenTests() {
                     "any-listen 窗口: 按网页树认出的主窗口还露着一半")
         expectEqual(K.mainWindowCovered(pid: 7, windows: [lyricCover, lyric, mine]), true,
                     "any-listen 窗口: 读不到网页树里的主窗口时退回第一扇高过 100 点的(这里是桌面歌词窗口)")
+        expectEqual(K.mainWindowCovered(pid: 7, windows: [lyric, left], mainBounds: mine.bounds), true,
+                    "any-listen 窗口: 网页树里的主窗口不在屏上(最小化、在别的桌面空间)按盖住算,不退回认成露着的桌面歌词窗口")
+        expectEqual((0..<12).map { K.playBarSearchBackoff(misses: $0) }, [1, 1, 1, 5, 5, 5, 5, 5, 5, 5, 30, 30],
+                    "any-listen 网页树: 认不出播放条时后台找的间隔 1 → 5 → 30 秒")
         expectEqual(K.uncoveredArea(of: CGRect(x: 0, y: 0, width: 10, height: 10),
                                     minus: [CGRect(x: 0, y: 0, width: 10, height: 4), CGRect(x: 0, y: 4, width: 7, height: 6)]), 18,
                     "any-listen 窗口: 减掉两块还剩右下角 3×6")

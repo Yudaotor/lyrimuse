@@ -1,6 +1,9 @@
 package main
 
-import "strings"
+import (
+	"strings"
+	"sync"
+)
 
 // lyricsRecheck:trackEnrichment 这一拍里「已经有词、值得再全源搜一轮」的各个理由。它们起的是同一件事
 // (retryLyricsUpgrade,分数严格更高才换),一轮搜索按这一刻的专辑、时长、videoId、播放器把它们一起覆盖,
@@ -110,4 +113,56 @@ func (r lyricsRecheck) String() string {
 		}
 	}
 	return strings.Join(out, ",")
+}
+
+// 洛雪、any-listen 本机歌词「现在有没有」(lxMusicLyricsAvailable、anyListenLyricsAvailable)每查一次要起几个 sqlite3 子进程,
+// 只有补查(lxMusic / anyListen 那两个理由)用得到。trackEnrichment 在锁外先查、锁里才知道条目值不值得补查,所以按上一拍锁里
+// 的结论决定这一拍查不查:条目已经见过它那份、这次进程里已经为它补查过、关了自动升级、选定了源这些情况下不再查。新的一首
+// 没有结论,照查。见 02 章决策 333。
+var (
+	storedPlayerLyricsWantMu sync.Mutex
+	storedPlayerLyricsWant   = map[string]bool{}
+	// storedPlayerLyricsQueries:为补查真的去查过几次(单测数次数用)。
+	storedPlayerLyricsQueries int
+)
+
+const storedPlayerLyricsWantMax = 256
+
+func storedPlayerLyricsWantKey(bundleID, artist, title string) string {
+	return bundleID + "\x00" + artist + "\x00" + title
+}
+
+// storedPlayerLyricsAvailable:正在放的这首,洛雪 / any-listen 本机现在有没有词;上一拍判过不值得补查的不查、算没有。
+func storedPlayerLyricsAvailable(bundleID, artist, title string, durationSecs float64) (lxMusic, anyListen bool) {
+	if bundleID != lxMusicBundleID && bundleID != anyListenBundleID {
+		return false, false
+	}
+	storedPlayerLyricsWantMu.Lock()
+	want, known := storedPlayerLyricsWant[storedPlayerLyricsWantKey(bundleID, artist, title)]
+	storedPlayerLyricsWantMu.Unlock()
+	if known && !want {
+		return false, false
+	}
+	storedPlayerLyricsWantMu.Lock()
+	storedPlayerLyricsQueries++
+	storedPlayerLyricsWantMu.Unlock()
+	return lxMusicLyricsAvailable(bundleID, artist, title, durationSecs), anyListenLyricsAvailable(bundleID, artist, title, durationSecs)
+}
+
+// noteStoredPlayerLyricsWantLocked:记下这一首下一拍还要不要查(本机有词时补查会不会起)。分支链之后调,用过的补查已经记进
+// lxMusicLyricsRechecked / anyListenLyricsRechecked。调用方持有 enrichMu。
+func noteStoredPlayerLyricsWantLocked(key string, e enrichEntry, bundleID, artist, title string, pinned bool) {
+	if bundleID != lxMusicBundleID && bundleID != anyListenBundleID {
+		return
+	}
+	auto := features().LyricsAutoUpgrade
+	want := (lxMusicLyricsWorthRecheck(e, bundleID, pinned, auto, true) && !lxMusicLyricsRechecked[key]) ||
+		(anyListenLyricsWorthRecheck(e, bundleID, pinned, auto, true) && !anyListenLyricsRechecked[key])
+	k := storedPlayerLyricsWantKey(bundleID, artist, title)
+	storedPlayerLyricsWantMu.Lock()
+	if _, had := storedPlayerLyricsWant[k]; !had && len(storedPlayerLyricsWant) >= storedPlayerLyricsWantMax {
+		clear(storedPlayerLyricsWant)
+	}
+	storedPlayerLyricsWant[k] = want
+	storedPlayerLyricsWantMu.Unlock()
 }

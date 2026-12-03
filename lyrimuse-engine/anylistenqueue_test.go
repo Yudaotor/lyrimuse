@@ -292,9 +292,9 @@ func TestAnyListenUpcomingLocalFileLyrics(t *testing.T) {
 	if !ok || !strings.Contains(r.lyr, "待播那首的词") || r.source != localFileLyricsSource {
 		t.Errorf("歌手空的待播本机文件读到同名 .lrc: %+v ok=%v", r, ok)
 	}
-	for _, player := range []string{playerFoobar2000, playerLXMusic, ""} {
+	for _, player := range []string{playerSwinsian, playerLXMusic, ""} {
 		if got := upcomingLocalFilePath(ctx, player); got != "" {
-			t.Errorf("%q 待播时不读文件歌词(没测过): %q", player, got)
+			t.Errorf("%q 待播时不读文件歌词(没实测或不带路径): %q", player, got)
 		}
 	}
 	if got := upcomingLocalFilePath(context.Background(), playerAnyListen); got != "" {
@@ -509,7 +509,7 @@ func TestAnyListenEmptySingerFilledFromTags(t *testing.T) {
 // 没解析过的照常交出去、带上文件和补出的歌手。见 02 章决策 331。
 func TestAnyListenShuffleBoundsTagReads(t *testing.T) {
 	dir := t.TempDir()
-	mp3 := anyListenArtistFixtureMP3(0, []byte("Shuffler"))
+	mp3 := anyListenArtistFixtureMP3(0, []byte("Shuffler"), false)
 	rows := make([]anyListenQueueRow, 200)
 	cache := map[string]enrichEntry{}
 	for i := range rows {
@@ -603,5 +603,36 @@ func TestAnyListenLocalFileSkipsNonRegular(t *testing.T) {
 	}
 	if _, ok := readLocalLyricsFile(fifo); ok {
 		t.Error("FIFO 不当 .lrc 读")
+	}
+}
+
+// 会话报空歌手、只比歌名时,同名的行要唯一或就是 play_info 指的那一行;两条同名不同歌手、提示还指着上一首时认不出,
+// 不挑排在前面的那条。见 02 章决策 333。
+func TestAnyListenCurrentIndexTitleOnlyNeedsUniqueOrHint(t *testing.T) {
+	rows := []anyListenQueueRow{
+		{Name: "上一首", Singer: "丙"},
+		{Name: "Intro", Singer: "甲"},
+		{Name: "Intro", Singer: "乙"},
+		{Name: "Outro", Singer: "甲"},
+	}
+	for _, c := range []struct {
+		name          string
+		hint          int
+		artist, title string
+		want          int
+	}{
+		{"两条同名、提示指着上一首", 0, "", "Intro", -1},
+		{"两条同名、提示指着其中一条", 2, "", "Intro", 2},
+		{"同名的只有一条", 0, "", "Outro", 3},
+		{"报了歌手照常整串比", 0, "乙", "Intro", 2},
+		{"没有这首", 0, "", "别的", -1},
+	} {
+		if got := anyListenCurrentIndex(rows, anyListenPlayInfo{Index: c.hint}, c.artist, c.title); got != c.want {
+			t.Errorf("%s: got %d want %d", c.name, got, c.want)
+		}
+	}
+	blank := []anyListenQueueRow{{Name: "上一首", Singer: "丙"}, {Name: "Intro", Singer: ""}, {Name: "Intro", Singer: ""}}
+	if got := anyListenCurrentIndex(blank, anyListenPlayInfo{Index: 0}, "甲", "Intro"); got != -1 {
+		t.Errorf("会话补上了歌手、队列两条同名都空着、提示指别处: 认不出, got %d", got)
 	}
 }
