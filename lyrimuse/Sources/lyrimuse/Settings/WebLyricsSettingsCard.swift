@@ -300,14 +300,12 @@ private struct WebLyricsPortRow: View {
     var body: some View {
         SettingsRow(icon: "number", title: L10n.t("端口"), subtitle: problem ?? note) {
             TextField("", text: $text)
-                .textFieldStyle(.plain)
                 .multilineTextAlignment(.center)
                 .font(.system(size: 12, design: .monospaced))
-                .frame(width: 56)
-                .padding(.vertical, 3)
-                .padding(.horizontal, 6)
-                .settingsSearchFieldBackground(cornerRadius: 6)
+                .frame(width: 50)
                 .focused($focused)
+                .controlSize(.small)
+                .settingsGlassTextField(focused: focused)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 .onChange(of: text) { _, _ in problem = nil }

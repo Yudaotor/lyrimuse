@@ -680,7 +680,7 @@ struct NotificationChannelEditor: View {
                 Text(L10n.t("名称")).gridColumnAlignment(.trailing)
                 TextField(L10n.t("名称"), text: $draft.name, prompt: Text(platform.displayName))
                     .labelsHidden()
-                    .textFieldStyle(.roundedBorder)
+                    .settingsGlassTextField(inSheet: true)
             }
             GridRow {
                 Text(platform.fieldLabel)
@@ -695,7 +695,7 @@ struct NotificationChannelEditor: View {
                             }
                         }
                         .labelsHidden()
-                        .textFieldStyle(.roundedBorder)
+                        .settingsGlassTextField(inSheet: true)
                         if !isNew {
                             Button {
                                 revealURL.toggle()
@@ -728,7 +728,7 @@ struct NotificationChannelEditor: View {
                     Text(L10n.t("Chat ID"))
                     TextField(L10n.t("Chat ID"), text: $draft.chatID, prompt: Text(L10n.t("个人是一串数字，群组以 -100 开头")))
                         .labelsHidden()
-                        .textFieldStyle(.roundedBorder)
+                        .settingsGlassTextField(inSheet: true)
                 }
             }
             if let secret = platform.secretField {
@@ -737,7 +737,7 @@ struct NotificationChannelEditor: View {
                     VStack(alignment: .leading, spacing: 4) {
                         SecureField(secret.label, text: $draft.secret)
                             .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
+                            .settingsGlassTextField(inSheet: true)
                         Text(secret.note)
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)

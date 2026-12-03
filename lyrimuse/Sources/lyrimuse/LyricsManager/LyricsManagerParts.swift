@@ -374,7 +374,7 @@ struct LyricsManagerOptionList: View {
         VStack(alignment: .leading, spacing: 6) {
             if searchable {
                 TextField(L10n.t("搜索"), text: $query)
-                    .textFieldStyle(.roundedBorder)
+                    .settingsGlassTextField()
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {

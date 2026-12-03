@@ -935,8 +935,10 @@ For a script on GitHub, enter the raw file address, `https://raw.githubuserconte
 
 ### Updating
 
+The **⋯** button at the end of each source's row in the list and the menu you get by right-clicking the row have the same items: **Details…**, **Check for Updates** (**Update…** once a new version has been found), **Show in Finder** and **Delete…**. The **⋯** at the bottom of a source's details has them too, without **Details…**.
+
 - **Replace the file.** Click **Add…** again and choose the new file or paste its URL: a file with the same `id` replaces the old one. This way you tick the acknowledgment again every time.
-- **Check for Updates.** A source that was added from a URL, or whose manifest has an `updateURL`, also offers **Check for Updates** in its details and when you right-click it in the list. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it.
+- **Check for Updates.** A source that was added from a URL, or whose manifest has an `updateURL`, also has **Check for Updates** in its **⋯** menu. Lyrimuse downloads the script again and, when it has changed, shows the old and new version and checksum before you replace it.
   - The address checked is the manifest's `updateURL`, both when you click **Check for Updates** and in the daily automatic check. Without it, a source added from a URL is checked at that URL, and a source added from a file has no update check.
   - This way you tick the acknowledgment again only when the new version asks for more than you confirmed: more hosts, more lyrics types, higher limits, `rounds` going from `"onDemand"` to `"all"`, more `externalIds`, more `peerIds`, a new `secret` setting, or a `folder` it didn't have before.
   - A script at the update address whose `id` isn't this source's isn't installed.

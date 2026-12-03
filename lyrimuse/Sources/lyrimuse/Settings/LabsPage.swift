@@ -109,7 +109,7 @@ struct LabsPage: View {
                 SettingsCard {
                     let destinations = AccountDestination.allCases.filter(\.livesInLabs)
                     ForEach(Array(destinations.enumerated()), id: \.element) { index, destination in
-                        if index > 0 { CardDivider() }
+                        if index > 0 { LabsEntryDivider() }
                         LabsEntryRow(title: destination.title, intro: destination.intro, action: { open(destination) }) {
                             accountIconBadge(destination, size: 28, cornerRadius: 7)
                         } status: {
@@ -208,6 +208,17 @@ struct LabsEntryRow<Icon: View, Status: View>: View {
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// 两行 `LabsEntryRow` 之间的分隔线:从文字左边起,同设置各页卡片里的 `CardDivider` 和列表页的来源行。入口行的图标块是 28pt,
+/// 比设置行的图标列宽 8pt,`CardDivider` 在这里会伸进图标那一列。
+struct LabsEntryDivider: View {
+    static let iconSize: CGFloat = 28
+
+    var body: some View {
+        Divider()
+            .padding(.leading, SettingsRowMetrics.horizontalPadding + Self.iconSize + SettingsRowMetrics.iconTextSpacing)
     }
 }
 

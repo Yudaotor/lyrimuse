@@ -1000,14 +1000,13 @@ struct LastfmStatsSection: View {
                             // 回车提交,越界/乱输由 goToPage 夹到合法范围,再由 onChange 同步回来。
                             HStack(spacing: 5) {
                                 Text(L10n.t("第")).font(.caption).foregroundStyle(.secondary)
+                                // 跟两边 26pt 的玻璃小圆钮同高。
                                 TextField("", text: $pageInput)
-                                    .textFieldStyle(.plain)
                                     .font(.caption)
                                     .monospacedDigit()
                                     .multilineTextAlignment(.center)
-                                    .frame(width: 44, height: 22)
-                                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                        .fill(Color.primary.opacity(0.07)))
+                                    .frame(width: 30)
+                                    .settingsGlassTextField()
                                     .disabled(stats.recentPaging)
                                     .onSubmit { submitPageInput() }
                                 Text(String(format: L10n.t("/ %@ 页"), stats.recentTotalPages.formatted()))

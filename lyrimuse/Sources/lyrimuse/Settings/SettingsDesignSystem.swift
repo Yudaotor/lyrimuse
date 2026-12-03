@@ -70,10 +70,12 @@ extension View {
 
     /// 卡片里的单行输入框(`TextField` / `SecureField`):胶囊形的底加发丝描边,跟同一行的玻璃胶囊按钮同一种形状,
     /// 比按钮的底深一档、看得出是填字的地方。挂在输入框本身上,换掉原生的描边样式(`.roundedBorder`)。
-    /// `focused` 传调用方自己的 `@FocusState`:获得焦点时描边换成强调色。放在 sheet 里传 `inSheet: true`,
-    /// 画 sheet 里的替身(sheet 里的玻璃一直是失焦那一档)。小号(`.controlSize(.small)`)跟小号玻璃按钮一样高。
+    /// 获得焦点时描边换成强调色:调用方已经给输入框挂了自己的 `.focused(...)` 时把那个值传进 `focused`;不传时由这里
+    /// 自己挂一个焦点状态,别在不传 `focused` 的同时再挂 `.focused(...)`(两个焦点绑定抢同一个输入框)。
+    /// 密码框(`SecureField`)同样挂这个。放在 sheet 里传 `inSheet: true`,画 sheet 里的替身(sheet 里的玻璃一直是失焦那一档)。
+    /// 小号(`.controlSize(.small)`)跟小号玻璃按钮一样高。
     /// macOS 26 之前退回 quaternary 底加描边,同 `settingsSearchFieldBackground`。见 14 章决策 289。
-    func settingsGlassTextField(inSheet: Bool = false, focused: Bool = false) -> some View {
+    func settingsGlassTextField(inSheet: Bool = false, focused: Bool? = nil) -> some View {
         modifier(SettingsGlassTextField(inSheet: inSheet, focused: focused))
     }
 
@@ -373,7 +375,8 @@ private struct SettingsCardBackground: ViewModifier {
 /// `settingsGlassTextField` 的本体:要读控件尺寸、外观和 `settingsGlassDisabled`。
 private struct SettingsGlassTextField: ViewModifier {
     let inSheet: Bool
-    let focused: Bool
+    let focused: Bool?
+    @FocusState private var ownFocus: Bool
     @Environment(\.controlSize) private var controlSize
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
@@ -382,13 +385,20 @@ private struct SettingsGlassTextField: ViewModifier {
     func body(content: Content) -> some View {
         let small = controlSize == .small || controlSize == .mini
         let shape = Capsule()
-        let field = content
+        let isFocused = focused ?? ownFocus
+        let field = Group {
+            if focused == nil {
+                content.focused($ownFocus)
+            } else {
+                content
+            }
+        }
             .textFieldStyle(.plain)
             .padding(.horizontal, small ? 9 : 11)
             .padding(.vertical, small ? 3 : 5)
             .opacity(isEnabled ? 1 : 0.55)
-        let edge = shape.strokeBorder(focused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
-                                      lineWidth: focused ? 1.5 : 0.5)
+        let edge = shape.strokeBorder(isFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.1),
+                                      lineWidth: isFocused ? 1.5 : 0.5)
             .allowsHitTesting(false)
         if #available(macOS 26.0, *), !glassDisabled {
             if inSheet {
@@ -2489,9 +2499,10 @@ struct SettingsGlassPopoverMenu<Item: Hashable>: View {
     }
 }
 
-/// 玻璃浮层菜单里的一条:动作、分隔线,或一条不可点的说明(作用范围这类)。
+/// 玻璃浮层菜单里的一条:动作、破坏性动作(红字,同系统菜单的 `role: .destructive`)、分隔线,或一条不可点的说明(作用范围这类)。
 enum SettingsGlassMenuEntry {
     case action(String, () -> Void)
+    case destructiveAction(String, () -> Void)
     case divider
     case note(String)
 }
@@ -2509,6 +2520,11 @@ struct SettingsGlassMenuEntries: View {
                 switch entries[index] {
                 case let .action(title, action):
                     GlassPopoverMenuRow(title: title, checked: false, showsCheck: false) {
+                        dismiss()
+                        NestedLoopLaunch.nextTurn(action)
+                    }
+                case let .destructiveAction(title, action):
+                    GlassPopoverMenuRow(title: title, checked: false, showsCheck: false, destructive: true) {
                         dismiss()
                         NestedLoopLaunch.nextTurn(action)
                     }
@@ -2673,6 +2689,8 @@ private struct GlassPopoverMenuRow: View {
     let title: String
     let checked: Bool
     var showsCheck = true
+    /// 红字;悬停时底换成红色、字仍是白的。
+    var destructive = false
     let action: () -> Void
     @State private var hovered = false
 
@@ -2687,11 +2705,11 @@ private struct GlassPopoverMenuRow: View {
                 Text(title).font(.system(size: 13))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(hovered ? Color.white : Color.primary)
+            .foregroundStyle(hovered ? Color.white : destructive ? Color.red : Color.primary)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(hovered ? Color.accentColor : .clear))
+                .fill(hovered ? (destructive ? Color.red : Color.accentColor) : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

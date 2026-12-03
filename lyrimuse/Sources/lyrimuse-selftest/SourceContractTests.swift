@@ -4639,6 +4639,59 @@ func runSourceContractSettingsTests() {
                     "原生控件闸: 下拉用 SettingsGlassMenuPicker、几选一用 SettingsGlassTabPicker、按钮用 settingsGlassButtons,菜单套 settingsGlassMenu / settingsGlassMenuCapsule(AGENTS.md「设置及相关界面的改动优先用液态玻璃」)")
     }
 
+    // ---- 玻璃输入框(AGENTS.md「设置及相关界面的改动优先用液态玻璃」那条,14 章决策 289)----
+    //
+    // 设置及相关界面里卡片、面板、浮层中的单行输入框都套 `settingsGlassTextField`:App target 里不许再写原生描边
+    // `.textFieldStyle(.roundedBorder)`(歌词编辑表里时间戳那一格的行内编辑例外);下面这些文件各有几处输入框就有几处玻璃。
+    do {
+        let appSources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse")
+        func text(_ rel: String) -> String {
+            (try? String(contentsOf: appSources.appendingPathComponent(rel), encoding: .utf8)) ?? ""
+        }
+        let roundedAllowed = ["LyricsManager/LyricsManagerParts.swift": 1]
+        var offenders: [String] = []
+        var scanned = 0
+        if let files = FileManager.default.enumerator(at: appSources, includingPropertiesForKeys: nil) {
+            for case let url as URL in files where url.pathExtension == "swift" {
+                guard let source = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                scanned += 1
+                guard sourceBytes(source, contain: ".textFieldStyle(.roundedBorder)") else { continue }
+                let rel = url.path.replacingOccurrences(of: appSources.path + "/", with: "")
+                let count = source.split(separator: "\n").filter {
+                    !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") && $0.contains(".textFieldStyle(.roundedBorder)")
+                }.count
+                if count != roundedAllowed[rel] { offenders.append("\(rel): \(count)") }
+            }
+        }
+        expectEqual(scanned > 50, true, "玻璃输入框: 扫到了 App target 的源文件(守卫自身没跑空)")
+        expectEqual(offenders.sorted(), [], "玻璃输入框: 原生描边输入框只留歌词编辑表的时间戳格")
+        let expected = [
+            "AccountLinkingTab.swift": 6, "LastfmStatsSection.swift": 1, "Settings/WebLyricsSettingsCard.swift": 1,
+            "Settings/NetworkProxyServerRow.swift": 1, "Settings/NotificationChannelsSection.swift": 4,
+            "UI/PresetLibrarySection.swift": 1, "UI/AppColorPicker.swift": 1,
+            "LyricsManager/LyricsImportLibrary.swift": 1, "LyricsManager/LyricsManagerParts.swift": 1,
+        ]
+        for (rel, count) in expected.sorted(by: { $0.key < $1.key }) {
+            expectEqual(sourceCount(text(rel), ".settingsGlassTextField("), count, "玻璃输入框: \(rel) 的输入框都套玻璃")
+        }
+        expectEqual(sourceCount(text("Settings/NotificationChannelsSection.swift"), ".settingsGlassTextField(inSheet: true)"), 4,
+                    "玻璃输入框: 推送渠道面板在 sheet 里,画替身")
+        expectEqual(sourceHas(text("LyricsManager/LyricsImportLibrary.swift"), ".settingsGlassTextField(inSheet: true)"), true,
+                    "玻璃输入框: 导入库在 sheet 里,画替身")
+        for rel in ["Settings/WebLyricsSettingsCard.swift", "Settings/NetworkProxyServerRow.swift"] {
+            expectEqual(sourceHas(text(rel), ".focused($focused) .controlSize(.small) .settingsGlassTextField(focused: focused)")
+                            && !text(rel).contains("settingsSearchFieldBackground"), true,
+                        "玻璃输入框: \(rel) 换成小号玻璃输入框,焦点描边跟自己的焦点状态走")
+        }
+        let field = sourceBody("private struct SettingsGlassTextField: ViewModifier {", in: text("Settings/SettingsDesignSystem.swift"))
+        expectEqual(sourceHas(field, "let focused: Bool?") && sourceHas(field, "@FocusState private var ownFocus: Bool")
+                        && sourceHas(field, "if focused == nil { content.focused($ownFocus) } else { content }")
+                        && sourceHas(field, "let isFocused = focused ?? ownFocus"), true,
+                    "玻璃输入框: 调用方不传焦点时自己挂一个焦点状态,获得焦点照样换强调色描边")
+    }
+
     // ---- 退出原因日志(AGENTS.md「容易踩的具体坑 → 退出路径」)----
     //
     // 两侧的退出路径都要打 `exiting reason=<code>`:App 侧所有主动 terminate 只准经 AppExit.request

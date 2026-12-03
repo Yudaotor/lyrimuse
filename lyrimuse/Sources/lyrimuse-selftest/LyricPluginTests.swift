@@ -216,8 +216,9 @@ private func lyricPluginPriorityOrder() {
                 "顺序表: 遥测比较不带自定义来源那几项")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
     let tile = sourceBody("private func lyricPluginPriorityTile(_ id: String) -> some View", in: page)
-    expectEqual(sourceHas(tile, #"Image(systemName: "curlybraces")"#) && sourceHas(tile, "LyricPluginCustomBadge()"), true,
-                "顺序表: 自定义来源那一行带花括号图标和「自定义」小标")
+    expectEqual(sourceHas(tile, "LyricPluginSourceIcon(id: id, name: name, size: 15) .opacity(note == nil ? 1 : 0.45)")
+                    && !tile.contains("curlybraces") && sourceHas(tile, "LyricPluginCustomBadge()"), true,
+                "顺序表: 自定义来源那一行是跟列表页同一套的首字母淡彩块(跟内置源的色点同为 15pt,没参加匹配的变淡)和「自定义」小标")
     expectEqual(sourceHas(tile, "let note = lyricPluginStore.priorityListNote(id)") && sourceHas(tile, "Text(verbatim: note)"), true,
                 "顺序表: 开着却没参加匹配的来源在行里写明原因")
     expectEqual(sourceHas(tile, ".layoutPriority("), false, "顺序表: 名字和原因同一个布局优先级,行窄时各自截断")
@@ -922,6 +923,11 @@ private func lyricPluginSourcesEntry() {
     expectEqual(sourceHas(labs, "LabsEntryRow(title: destination.title, intro: destination.intro, action: { open(destination) }) { accountIconBadge(destination, size: 28, cornerRadius: 7) } status: {")
                     && sourceCount(labs, "LabsEntryRow(") == 1 && !labs.contains("LabsFeatureRow"), true,
                 "实验室入口: 外部服务那组也画 LabsEntryRow,两种入口行不再各写一份")
+    expectEqual(sourceHas(labs, "if index > 0 { LabsEntryDivider() } LabsEntryRow(")
+                    && sourceHas(sourceBody("struct LabsEntryDivider: View {", in: labs),
+                                 "static let iconSize: CGFloat = 28 var body: some View { Divider() .padding(.leading, SettingsRowMetrics.horizontalPadding + Self.iconSize + SettingsRowMetrics.iconTextSpacing) }")
+                    && !labs.contains("if index > 0 { CardDivider() }"), true,
+                "实验室入口: 入口行之间的分隔线从文字左边起(28pt 图标块),不用设置行那种按 20pt 图标列算的 CardDivider")
     expectEqual(sourceHas(settings, "case .labs: LabsPage(openLyricPlugins: { selection = .lyricPlugins })"), true,
                 "实验室入口: 去的是自定义歌词来源列表页")
     let entryRow = sourceBody("struct LabsEntryRow<Icon: View, Status: View>: View {", in: labs)
@@ -1034,27 +1040,39 @@ private func lyricPluginListPage() {
                 "来源行: 28pt 首字母图标块,停用时变淡")
     expectEqual(sourceHas(row, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
                     && sourceHas(row, ".disabled(!store.canToggle(plugin.id))"), true, "来源行: 开关")
-    expectEqual(sourceHas(row, ".onTapGesture { store.pendingSheet = .detail(plugin.id) }"), true, "来源行: 点一行开详情面板")
-    expectEqual(sourceHas(row, "LyricPluginsPageRow(labelAction: { store.pendingSheet = .detail(plugin.id) }) {")
+    expectEqual(sourceHas(row, ".onTapGesture(perform: showDetail)")
+                    && sourceHas(row, "private func showDetail() { store.pendingSheet = .detail(plugin.id) }"), true, "来源行: 点一行开详情面板")
+    expectEqual(sourceHas(row, "LyricPluginsPageRow(labelAction: showDetail) {")
                     && sourceHas(sourceBody("private var labelColumn: some View {", in: page),
                                  "column .accessibilityElement(children: .combine) .accessibilityAddTraits(.isButton) .accessibilityAction { labelAction() }")
                     && !row.contains(".accessibilityElement(children: .contain)"), true,
                 "来源行: 名字和说明是一个可按的辅助功能元素,按了同样开详情;开关和「⋯」各自还在")
     expectEqual(sourceHas(row, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#), true, "来源行: 再确认一次就能用的有「重新确认…」")
-    expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store).glassEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
-                "来源行: 行尾「⋯」的项取自共用的菜单定义")
-    expectEqual(sourceHas(row, ".contextMenu { LyricPluginActionMenu(plugin, store: store).contextMenuItems }"), true,
-                "来源行: 右键菜单取自同一份菜单定义")
+    expectEqual(sourceHas(row, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).glassEntries) .accessibilityLabel(L10n.t("更多"))"#), true,
+                "来源行: 行尾「⋯」的项取自共用的菜单定义,带「详情…」")
+    expectEqual(sourceHas(row, ".contextMenu { LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).contextMenuItems }"), true,
+                "来源行: 右键菜单取自同一份菜单定义,带「详情…」")
     let menu = sourceBody("struct LyricPluginActionMenu {", in: page)
-    for (title, call) in [("检查更新", "store.checkForUpdate(plugin.id)"), ("在访达中显示", "store.revealInFinder(plugin)"), ("删除…", "store.requestDelete(plugin.id)")] {
+    for (title, call) in [("详情…", "showDetail"), ("在访达中显示", "store.revealInFinder(plugin)"), ("删除…", "store.requestDelete(plugin.id)")] {
         expectEqual(sourceHas(menu, #".action(L10n.t("\#(title)")"#) && sourceHas(menu, call), true, "动作菜单: 有「\(title)」")
-        expectEqual(sourceCount(page, #"L10n.t("\#(title)")"#), title == "检查更新" ? 2 : 1,
-                    "动作菜单: 「\(title)」只在共用的菜单定义里写一处(检查更新另有详情信息表地址后面那颗按钮)")
+        expectEqual(sourceCount(page, #"L10n.t("\#(title)")"#), 1, "动作菜单: 「\(title)」只在共用的菜单定义里写一处")
     }
-    expectEqual(sourceHas(menu, "if store.canCheckForUpdate(plugin) { items.append("), true, "动作菜单: 检查更新只在有更新地址时有")
-    expectEqual(sourceHas(menu, "case let .action(title, _, perform): .action(title, perform)")
+    expectEqual(sourceHas(menu, #"if let showDetail { items.append(.action(L10n.t("详情…"), destructive: false, showDetail)) }"#)
+                    && menu.range(of: "L10n.t(\"详情…\")")?.lowerBound ?? menu.endIndex < menu.range(of: "store.canCheckForUpdate(plugin)")?.lowerBound ?? menu.startIndex, true,
+                "动作菜单: 「详情…」只在调用方给了 showDetail 时有,排第一项")
+    expectEqual(sourceHas(menu, "if store.canCheckForUpdate(plugin) { let title = store.pendingUpdate(plugin) != nil ? L10n.t(\"更新…\") : L10n.t(\"检查更新\") items.append(.action(title, destructive: false) { store.checkForUpdate(plugin.id) }) }"), true,
+                "动作菜单: 检查更新只在有更新地址时有,已经查到新版时写「更新…」、点了开更新面板")
+    expectEqual(sourceCount(page, #"L10n.t("检查更新")"#), 2, "动作菜单: 「检查更新」只在菜单定义和详情信息表地址后面那颗按钮里写")
+    expectEqual(sourceHas(menu, #"items.append(.action(L10n.t("删除…"), destructive: true) {"#)
+                    && sourceHas(menu, "case let .action(title, destructive, perform): destructive ? .destructiveAction(title, perform) : .action(title, perform)")
                     && sourceHas(menu, "Button(title, role: destructive ? .destructive : nil, action: perform)"), true,
-                "动作菜单: 「⋯」和右键菜单都按同一张表逐项画")
+                "动作菜单: 「⋯」和右键菜单都按同一张表逐项画,「删除…」在两种菜单里都是破坏性的红字")
+    let design = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/SettingsDesignSystem.swift")
+    expectEqual(sourceHas(sourceBody("struct SettingsGlassMenuEntries: View {", in: design),
+                          "case let .destructiveAction(title, action): GlassPopoverMenuRow(title: title, checked: false, showsCheck: false, destructive: true) {")
+                    && sourceHas(sourceBody("private struct GlassPopoverMenuRow: View {", in: design),
+                                 ".foregroundStyle(hovered ? Color.white : destructive ? Color.red : Color.primary)"), true,
+                "动作菜单: 玻璃浮层里的破坏性动作画红字,悬停红底白字")
     let metrics = sourceBody("private enum LyricPluginsPageMetrics {", in: page)
     let labsRow = sourceBody("struct LabsEntryRow<Icon: View, Status: View>: View {",
                              in: lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LabsPage.swift"))

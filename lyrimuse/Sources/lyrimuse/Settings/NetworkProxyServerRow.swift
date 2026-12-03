@@ -13,13 +13,11 @@ struct NetworkProxyServerRow: View {
         SettingsRow(icon: "server.rack", title: L10n.t("代理服务器"),
                     subtitle: problem ?? (value.isEmpty ? L10n.t("未填写时不使用代理") : nil)) {
             TextField("", text: $text, prompt: Text(verbatim: NetworkProxyServer.placeholder))
-                .textFieldStyle(.plain)
                 .font(.system(size: 12, design: .monospaced))
-                .frame(width: 170)
-                .padding(.vertical, 3)
-                .padding(.horizontal, 6)
-                .settingsSearchFieldBackground(cornerRadius: 6)
+                .frame(width: 164)
                 .focused($focused)
+                .controlSize(.small)
+                .settingsGlassTextField(focused: focused)
                 .onSubmit(commit)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 .onChange(of: text) { _, _ in problem = nil }

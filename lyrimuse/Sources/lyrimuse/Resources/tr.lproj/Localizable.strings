@@ -2897,6 +2897,7 @@
 "该组合已被 macOS 占用" = "Bu tuş birleşimi macOS tarafından ayrılmış";
 "该组合是本 App 菜单中「%@」的快捷键" = "Bu tuş birleşimi, bu uygulamanın menüsündeki “%@” öğesinin klavye kestirmesi";
 "该选项已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效" = "Bu seçenek kapatıldı. Tarayıcı henüz yeniden başlatılmadığı için şimdilik çalışıyor; yeniden başlatıldıktan sonra çalışmaz";
+"详情…" = "Ayrıntılar…";
 "语言" = "Dil";
 "语言不符" = "Dil uyuşmuyor";
 "语言不符 %@" = "Dil uyuşmuyor: %@";

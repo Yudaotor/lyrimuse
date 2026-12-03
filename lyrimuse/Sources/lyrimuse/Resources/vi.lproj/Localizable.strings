@@ -2897,6 +2897,7 @@
 "该组合已被 macOS 占用" = "Tổ hợp này đã được macOS sử dụng";
 "该组合是本 App 菜单中「%@」的快捷键" = "Tổ hợp này là phím tắt của “%@” trong menu ứng dụng này";
 "该选项已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效" = "Tùy chọn này đã tắt. Hiện vẫn dùng được vì trình duyệt chưa khởi động lại, sau khi khởi động lại sẽ mất hiệu lực";
+"详情…" = "Chi tiết…";
 "语言" = "Ngôn ngữ";
 "语言不符" = "Ngôn ngữ không khớp";
 "语言不符 %@" = "Ngôn ngữ không khớp: %@";

@@ -3000,6 +3000,7 @@
 "该组合已被 macOS 占用" = "Cette combinaison est réservée par macOS";
 "该组合是本 App 菜单中「%@」的快捷键" = "Cette combinaison est le raccourci de « %@ » dans le menu de cette app";
 "该选项已关闭。当前仍可使用是因为浏览器尚未重启，重启后将失效" = "Cette option est désactivée. Elle fonctionne encore car le navigateur n’a pas redémarré, mais cessera après un redémarrage";
+"详情…" = "Détails…";
 "语言" = "Langue";
 "语言不符" = "Langue différente";
 "语言不符 %@" = "Langue différente : %@";

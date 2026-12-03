@@ -2864,18 +2864,16 @@ private struct LyricsSettingsTab: View {
         })
     }
 
-    /// 顺序列表里一个自定义歌词来源的那一格:灰色花括号符号(跟内置源那一列的色点同大)、名字、「自定义」小标;开着却没参加匹配的
-    /// (被自动停用、没加载)后面跟一句原因。没有勾选框:它的开关在「自定义歌词来源」列表页。间距和内边距照来源格子写。
+    /// 顺序列表里一个自定义歌词来源的那一格:首字母淡彩块(跟列表页同一套取字取色,跟内置源那一列 15pt 的色点同大)、名字、
+    /// 「自定义」小标;开着却没参加匹配的(被自动停用、没加载)图标变淡、后面跟一句原因。没有勾选框:它的开关在「自定义歌词来源」
+    /// 列表页。间距和内边距照来源格子写。
     /// 名字和原因同一个布局优先级、各自截断:别给原因降优先级,名字一长它会被挤得只剩一点残字(14 章决策 264)。
     private func lyricPluginPriorityTile(_ id: String) -> some View {
         let name = lyricPluginStore.installed.first { $0.id == id }?.displayName ?? id
         let note = lyricPluginStore.priorityListNote(id)
         return HStack(spacing: 5) {
-            Image(systemName: "curlybraces")
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
-                .environment(\.locale, Locale(identifier: "en"))
-                .frame(width: 15, height: 15)
+            LyricPluginSourceIcon(id: id, name: name, size: 15)
+                .opacity(note == nil ? 1 : 0.45)
             Text(verbatim: name)
                 .font(.system(size: 12.5))
                 .foregroundStyle(note == nil ? .primary : .secondary)

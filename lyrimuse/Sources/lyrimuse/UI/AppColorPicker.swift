@@ -38,6 +38,7 @@ struct AppColorPicker: View {
     @State private var brightness: Double = 1
     @State private var opacity: Double = 1
     @State private var hexText: String = ""
+    @FocusState private var hexFocused: Bool
     /// 拖色盘、色相条、不透明度时上一次真写设置的时刻(`commitWhileDragging`)。
     @State private var lastDragCommit: CFTimeInterval = 0
     @State private var draggingOpacity = false
@@ -165,13 +166,12 @@ struct AppColorPicker: View {
         HStack(spacing: 2) {
             Text("#").foregroundStyle(.secondary)
             TextField("", text: $hexText)
-                .textFieldStyle(.plain)
                 .font(.system(size: 12, design: .monospaced))
+                .focused($hexFocused)
                 .onSubmit(applyHexText)
         }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.primary.opacity(0.06)))
+        .controlSize(.small)
+        .settingsGlassTextField(focused: hexFocused)
     }
 
     private var eyedropperButton: some View {

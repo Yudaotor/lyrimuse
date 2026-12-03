@@ -163,6 +163,7 @@ private struct SecretFieldRow: View {
                     }
                 }
                 .labelsHidden()
+                .settingsGlassTextField()
                 if !value.isEmpty {
                     Button(L10n.t("完成")) { isEditing = false }
                         .buttonBorderShape(.capsule)
@@ -958,6 +959,7 @@ struct AccountLinkingTab: View {
                 Text(L10n.t("账号 Token")).fixedSize()
                 SecureField(L10n.t("账号 Token"), text: $lbTokenEdit.draft)
                     .labelsHidden()
+                    .settingsGlassTextField()
                 Group {
                     Button(L10n.t("粘贴")) { lbTokenEdit.paste(NSPasteboard.general.string(forType: .string)) }
                     if !listenBrainzSavedToken.isEmpty {
@@ -1062,6 +1064,7 @@ struct AccountLinkingTab: View {
                     TextField(L10n.t("同步服务地址"), text: $config.stateRelayURL,
                               prompt: Text(L10n.t("例如 https://yourdomain.com/api/state")))
                         .labelsHidden()
+                        .settingsGlassTextField()
                 }
             }
             CardDivider()
@@ -2536,7 +2539,7 @@ struct AccountLinkingTab: View {
                 .frame(width: 56, alignment: .leading)
             SecureField(label, text: text, prompt: Text(prompt))
                 .labelsHidden()
-                .textFieldStyle(.roundedBorder)
+                .settingsGlassTextField()
         }
     }
 
@@ -3043,10 +3046,12 @@ struct AccountLinkingTab: View {
                         LabeledInputRow(L10n.t("按钮文字")) {
                             TextField(L10n.t("按钮文字"), text: $appSettings.discordCustomButtonLabel,
                                       prompt: Text(L10n.t("最多 32 个字")))
+                                .settingsGlassTextField()
                         }
                         LabeledInputRow(L10n.t("链接")) {
                             TextField(L10n.t("链接"), text: $appSettings.discordCustomButtonURL,
                                       prompt: Text(verbatim: "https://"))
+                                .settingsGlassTextField()
                         }
                         if !appSettings.discordCustomButtonURL.isEmpty,
                            !DiscordPresence.isUsableButtonURL(appSettings.discordCustomButtonURL) {

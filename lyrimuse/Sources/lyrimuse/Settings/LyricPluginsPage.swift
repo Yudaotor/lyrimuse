@@ -412,7 +412,7 @@ private struct LyricPluginRow: View {
 
     var body: some View {
         let state = store.rowState(plugin)
-        LyricPluginsPageRow(labelAction: { store.pendingSheet = .detail(plugin.id) }) {
+        LyricPluginsPageRow(labelAction: showDetail) {
             LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: LyricPluginsPageMetrics.iconSize)
                 .opacity(state.isOff ? 0.45 : 1)
         } label: {
@@ -440,7 +440,7 @@ private struct LyricPluginRow: View {
                     .settingsGlassButtons()
                     .buttonBorderShape(.capsule)
             }
-            SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store).glassEntries)
+            SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).glassEntries)
                 .accessibilityLabel(L10n.t("更多"))
             Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
                 .labelsHidden()
@@ -450,13 +450,17 @@ private struct LyricPluginRow: View {
         }
         .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
-        .onTapGesture { store.pendingSheet = .detail(plugin.id) }
-        .contextMenu { LyricPluginActionMenu(plugin, store: store).contextMenuItems }
+        .onTapGesture(perform: showDetail)
+        .contextMenu { LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).contextMenuItems }
     }
+
+    private func showDetail() { store.pendingSheet = .detail(plugin.id) }
 }
 
 /// 一个来源的动作菜单:列表行的「⋯」、列表行的右键菜单、详情面板底部的「⋯」都从这里取,三处的项和顺序一样。
-/// 「检查更新」只在有更新地址时有。`beforeDelete` 在「删除…」请求删除之前跑:详情面板用它先收起自己,删除确认挂在设置窗口上。
+/// `showDetail` 给了时第一项是「详情…」(列表行给,详情面板自己不给)。「检查更新」只在有更新地址时有,已经查到新版时写「更新…」,
+/// 点了同样开更新面板(同详情信息表地址后面那颗按钮)。「删除…」是破坏性的一项,两种菜单里都画红字。
+/// `beforeDelete` 在「删除…」请求删除之前跑:详情面板用它先收起自己,删除确认挂在设置窗口上。
 @MainActor
 struct LyricPluginActionMenu {
     enum Item {
@@ -466,10 +470,15 @@ struct LyricPluginActionMenu {
 
     let items: [Item]
 
-    init(_ plugin: InstalledLyricPlugin, store: LyricPluginStore, beforeDelete: @escaping () -> Void = {}) {
+    init(_ plugin: InstalledLyricPlugin, store: LyricPluginStore, showDetail: (() -> Void)? = nil,
+         beforeDelete: @escaping () -> Void = {}) {
         var items: [Item] = []
+        if let showDetail {
+            items.append(.action(L10n.t("详情…"), destructive: false, showDetail))
+        }
         if store.canCheckForUpdate(plugin) {
-            items.append(.action(L10n.t("检查更新"), destructive: false) { store.checkForUpdate(plugin.id) })
+            let title = store.pendingUpdate(plugin) != nil ? L10n.t("更新…") : L10n.t("检查更新")
+            items.append(.action(title, destructive: false) { store.checkForUpdate(plugin.id) })
         }
         items.append(.action(L10n.t("在访达中显示"), destructive: false) { store.revealInFinder(plugin) })
         items.append(.divider)
@@ -484,7 +493,7 @@ struct LyricPluginActionMenu {
     var glassEntries: [SettingsGlassMenuEntry] {
         items.map { item in
             switch item {
-            case let .action(title, _, perform): .action(title, perform)
+            case let .action(title, destructive, perform): destructive ? .destructiveAction(title, perform) : .action(title, perform)
             case .divider: .divider
             }
         }
