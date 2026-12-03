@@ -134,7 +134,8 @@ func TestScriptDoesNotRunBeforeLoadSucceeds(t *testing.T) {
 
 func TestLoadFailuresLeaveTheHostReady(t *testing.T) {
 	t.Parallel()
-	h := startInProcess(t, quick)
+	// 这张表用默认的执行时间上限:quick 的 150 毫秒会被忙机器上的停顿顶穿,把无限递归的 LOAD_FAILED 截成 jsTime(09 章决策 512)。
+	h := startInProcess(t, nil)
 	h.handshake(nil)
 	for source, want := range map[string]string{
 		`module.exports = { lyrics: { async search() { return [ } } };`: "SYNTAX_ERROR",
@@ -151,8 +152,11 @@ func TestLoadFailuresLeaveTheHostReady(t *testing.T) {
 			t.Fatalf("%s: got %+v, want %s", source, f, want)
 		}
 	}
-	wantFailure(t, h.failure(h.request("plugin/load", loadParams(`for (;;) {}`))), codeResourceExhausted, "limit", "jsTime")
 	wantFailure(t, h.failure(h.search("x")), codeInvalidState, "state", "ready")
+	fast := startInProcess(t, quick)
+	fast.handshake(nil)
+	wantFailure(t, fast.failure(fast.request("plugin/load", loadParams(`for (;;) {}`))), codeResourceExhausted, "limit", "jsTime")
+	wantFailure(t, fast.failure(fast.search("x")), codeInvalidState, "state", "ready")
 
 	// 导出可以挂在 exports 上,lyrics 可以是函数对象;加载成功后 this 是 lyrics 那个对象。
 	h.load(`function lyrics() {} lyrics.tag = "ns"; lyrics.search = async function () { return [{ id: this.tag, title: "t", artist: "" }]; };
