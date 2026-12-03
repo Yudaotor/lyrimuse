@@ -71,6 +71,7 @@
 "%@ 更新内容" = "What’s New in %@";
 "%@ 月" = "%@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ has no scripting interface. With permission, Lyrimuse reads and uses its menus to control shuffle, repeat and Favorite, and can pause, resume and skip tracks while another app holds the system media focus. Without permission, these buttons are unavailable and playback can’t be controlled while focus is elsewhere. Seeking while focus is elsewhere isn’t supported yet";
+"%@ 未提供脚本接口。授权后，你点按随机、循环或喜欢时，Lyrimuse 将代为按下其播放条上的播放顺序与收藏按钮；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "%@ has no scripting interface. With permission, Lyrimuse presses the play-order and favorite buttons on its player bar for you when you click shuffle, repeat or Favorite, and can pause, resume and skip tracks while another app holds the system media focus. Lyrics still work without permission, but the shuffle, repeat and Favorite buttons are unavailable and playback can’t be controlled without the media focus";
 "%@ 条收听状态未知" = "%@ scrobbles with unknown status";
 "%@ 条收听状态未知#one" = "%@ scrobble with unknown status";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ with unknown status; they’ll be checked against Last.fm automatically";

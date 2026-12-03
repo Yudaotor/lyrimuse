@@ -24,6 +24,8 @@ private final class ReplayRig {
     var lxRate: LXMusicPlaybackRate.Setting?
     /// 洛雪开放 API 推来的状态(线上由 LXMusicOpenAPI 订阅攒出来)。
     var lxAPI: LXMusicOpenAPI.State?
+    /// any-listen 配置里的播放顺序(线上读它的 config.json)。
+    var anyListenMode: MusicPlaybackController.MusicPlaybackMode?
     private(set) var source: LocalPlaybackSource!
 
     init(_ name: String) {
@@ -48,6 +50,7 @@ private final class ReplayRig {
             spotifyProbeRequestConfirmation: { _ in },
             latestAnchorPublishedWhilePaused: { [unowned self] in self.anchorPublishedWhilePaused },
             lxMusicPlaybackRate: { [unowned self] in self.lxRate },
+            anyListenPlayMode: { [unowned self] in self.anyListenMode },
             lxMusicOpenAPI: { [unowned self] active in active ? self.lxAPI : nil })
         source = LocalPlaybackSource.makeForPositionReplay(environment: env)
     }
@@ -1285,13 +1288,16 @@ private func replayAnyListenSeedDroppedAtPause() {
 }
 
 /// any-listen 单曲循环:放到曲尾撤会话约 0.5 秒,再从 0 秒报起,这份锚点跟换歌开播那份一样晚。回到开头这一拍按开播补学到的
-/// 滞后并保持;曲中拖回 0 秒的不补,Pear(补的那截也保持、但没测过回绕)不补(真机修前整圈慢 0.49 秒,见 02 章决策 326)。
+/// 滞后并保持;曲中拖回 0 秒的不补,播放顺序不是单曲循环时曲尾拖回 0 秒的不补,Pear(补的那截也保持、但没测过回绕)不补
+/// (真机修前整圈慢 0.49 秒,见 02 章决策 326)。
 @MainActor
 private func replayAnyListenLoopRestartSeeded() {
     let al = PlaybackPlayer.anyListen.bundleIdentifier
-    func run(_ name: String, bundle: String, wrapAt: Double) -> (wrapped: Double?, later: Double?) {
+    func run(_ name: String, bundle: String, wrapAt: Double,
+             mode: MusicPlaybackController.MusicPlaybackMode? = .repeatOne) -> (wrapped: Double?, later: Double?) {
         let rig = ReplayRig(name)
         defer { rig.tearDown() }
+        rig.anyListenMode = mode
         rig.defaults.set("{\"\(bundle)\":0.43}", forKey: "np:anchorLagByPlayer")
         for t in stride(from: 0.0, through: wrapAt - 1, by: 1) {
             rig.tick(mediaControl(bundle, "AL Click A", anchor: 0, elapsed: t, duration: 60), at: at(t))
@@ -1308,6 +1314,11 @@ private func replayAnyListenLoopRestartSeeded() {
     expectEqual(near(loop.later, 12.43, 0.02), true, "回放·any-listen 单曲循环: 补的那截一整圈都在(\(fmt(loop.later)))")
     let drag = run("anylisten-drag-to-start", bundle: al, wrapAt: 30)
     expectEqual(near(drag.later, 12, 0.02), true, "回放·any-listen 曲中拖回 0 秒: 拖动的锚点是准的,不补(\(fmt(drag.later)))")
+    let tailDrag = run("anylisten-tail-drag-to-start", bundle: al, wrapAt: 60, mode: .repeatAll)
+    expectEqual(near(tailDrag.later, 12, 0.02), true,
+                "回放·any-listen 列表循环时曲尾拖回 0 秒: 不是单曲循环回绕,不补(\(fmt(tailDrag.later)))")
+    let unknown = run("anylisten-loop-unknown-mode", bundle: al, wrapAt: 60, mode: nil)
+    expectEqual(near(unknown.later, 12.43, 0.02), true, "回放·any-listen 读不到播放顺序: 照旧按回绕补(\(fmt(unknown.later)))")
     let pear = run("pear-loop-restart", bundle: PlaybackPlayer.pearDesktop.bundleIdentifier, wrapAt: 60)
     expectEqual(near(pear.later, 12, 0.02), true, "回放·Pear 回到开头: 只对实测过的 any-listen 补(\(fmt(pear.later)))")
 }

@@ -37,14 +37,15 @@ public enum PlayerGapHold {
     }
 
     /// `holdingSince` 为 nil 时判「这一拍该不该开始保持」,否则判「还该不该接着保持」。`lastPlayerRunning` 只在
-    /// 别的条件都满足时才问。
+    /// 别的条件都满足时才问。`newTitle` 是这一拍的歌名,判「报了有歌名的另一首」用它:`trackKey` 是非可选的「歌手|歌名」,
+    /// 歌名空着也不是 nil,别拿它判。
     public static func shouldHold(lastBundleID: String?, lastTrackKey: String?, lastSeenAt: Date?, holdingSince: Date?,
-                                  newBundleID: String?, newTrackKey: String?, newPlaying: Bool,
+                                  newBundleID: String?, newTrackKey: String?, newTitle: String?, newPlaying: Bool,
                                   lastPlayerRunning: () -> Bool, now: Date) -> Bool {
         guard let lastBundleID, let lastSeenAt, !newPlaying, dropsSessionBetweenTracks(lastBundleID) else { return false }
         if newBundleID == lastBundleID {
             if newTrackKey == lastTrackKey { return false }
-            if newTrackKey != nil, pausedTrackChangeIsRealBundleIDs.contains(lastBundleID) { return false }
+            if newTitle?.isEmpty == false, pausedTrackChangeIsRealBundleIDs.contains(lastBundleID) { return false }
         }
         let inWindow: Bool
         if let holdingSince {

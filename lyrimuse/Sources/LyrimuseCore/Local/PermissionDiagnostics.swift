@@ -255,6 +255,9 @@ public enum PermissionDiagnostics {
         case .switchesModeAndTransport:
             return ("reads and presses the play-mode button on its window; presses its favorite menu item; presses its playback menu while another app holds Now Playing focus",
                     "no shuffle / repeat / favorite buttons; playback controls do nothing while it lacks Now Playing focus")
+        case .pressesWebPlayBar:
+            return ("presses the play-order and favorite buttons on its web player bar; presses its play / pause / previous / next buttons while another app holds Now Playing focus",
+                    "no shuffle / repeat / favorite buttons; playback controls do nothing while it lacks Now Playing focus")
         }
     }
 

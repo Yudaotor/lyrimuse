@@ -276,6 +276,9 @@ extension PlaybackPlayer {
         /// 读、按窗口播放条上那颗模式键(酷我 `KuwoModeControl`),按「编辑」菜单里的收藏 / 取消收藏(`KuwoFavoriteControl`),
         /// 失焦时按「播放控制」菜单里的播放 / 暂停、上一首、下一首(`PlaybackMenuControl`)。没有音量。
         case switchesModeAndTransport
+        /// 按它网页播放条上的键(any-listen `AnyListenControls`):播放顺序键、收藏键,失焦时的播放 / 暂停、上一首、下一首。
+        /// 播放顺序、喜欢的状态读它的 config.json 和库,不读界面;没有音量写入。
+        case pressesWebPlayBar
     }
 
     /// 不要这项权限的播放器为 nil(`needsAccessibilityPermission`,源头 shared/players.json)。
@@ -292,6 +295,7 @@ extension PlaybackPlayer {
         case .cog: return .calibratesAndPressesPlayMode
         case .iina: return .calibratesAndPressesRepeat
         case .audirvana: return .adjustsModeAndVolume
+        case .anyListen: return .pressesWebPlayBar
         default: return nil
         }
     }

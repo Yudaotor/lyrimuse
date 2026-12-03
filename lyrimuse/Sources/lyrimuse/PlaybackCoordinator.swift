@@ -662,7 +662,7 @@ final class PlaybackCoordinator: ObservableObject {
     private func applySimulatedVolume(_ value: Int) {
         if isFavorited != nil { isFavorited = nil }
         applyPlaybackMode(nil)
-        applyVolumeHint(player: nil, volume: nil)
+        applyVolumeHint(.none)
         if soundVolume != value { soundVolume = value }
     }
 
@@ -670,22 +670,40 @@ final class PlaybackCoordinator: ObservableObject {
         if isFavorited != nil { isFavorited = nil }
         applyPlaybackMode(nil)
         if soundVolume != nil { soundVolume = nil }
-        applyVolumeHint(player: nil, volume: nil)
+        applyVolumeHint(.none)
     }
 
-    /// 见 volumeHint。读洛雪、any-listen 的配置文件(按修改时间缓存,很便宜)。
-    private func applyVolumeHint(player: PlaybackPlayer?, volume: Int?) {
-        if player == .anyListen, volume == nil {
-            let hint = L10n.t("请在 any-listen 中调节音量")
-            let level = AnyListenPlayerInfo.currentSettings()?.effectiveVolume
-            if volumeHint != hint { volumeHint = hint }
-            if volumeHintLevel != level { volumeHintLevel = level }
-            return
+    /// 音量提示(见 volumeHint)是哪一句、配置里的音量是多少。
+    struct VolumeHintReading: Equatable, Sendable {
+        enum Kind: Sendable { case anyListen, lxMusicOpenAPIOff }
+        var kind: Kind?
+        var level: Int?
+        static let none = VolumeHintReading(kind: nil, level: nil)
+    }
+
+    /// 读洛雪、any-listen 的配置文件算音量提示。会 stat、读盘,在后台任务里调,结果交给 `applyVolumeHint`。
+    nonisolated static func volumeHintReading(player: PlaybackPlayer?, volume: Int?) -> VolumeHintReading {
+        guard volume == nil else { return .none }
+        switch player {
+        case .anyListen:
+            return VolumeHintReading(kind: .anyListen, level: AnyListenPlayerInfo.currentSettings()?.effectiveVolume)
+        case .lxMusic:
+            let config = LXMusicOpenAPI.shared.currentConfig()
+            guard config?.enabled != true else { return .none }
+            return VolumeHintReading(kind: .lxMusicOpenAPIOff, level: LXMusicOpenAPI.configVolumePercent(config))
+        default:
+            return .none
         }
-        let config = player == .lxMusic && volume == nil ? LXMusicOpenAPI.shared.currentConfig() : nil
-        let hint = player == .lxMusic && volume == nil && config?.enabled != true
-            ? L10n.t("在洛雪音乐的设置中开启开放 API 后可调节音量") : nil
-        let level = hint == nil ? nil : LXMusicOpenAPI.configVolumePercent(config)
+    }
+
+    /// 见 volumeHint。只换文案和音量,不读文件(读盘在 `volumeHintReading`)。
+    private func applyVolumeHint(_ reading: VolumeHintReading) {
+        let hint: String? = switch reading.kind {
+        case .anyListen: L10n.t("请在 any-listen 中调节音量")
+        case .lxMusicOpenAPIOff: L10n.t("在洛雪音乐的设置中开启开放 API 后可调节音量")
+        case nil: nil
+        }
+        let level = hint == nil ? nil : reading.level
         if volumeHint != hint { volumeHint = hint }
         if volumeHintLevel != level { volumeHintLevel = level }
     }
@@ -707,7 +725,7 @@ final class PlaybackCoordinator: ObservableObject {
                 // 见 07 章决策 146。
                 applyPlaybackMode(nil)
                 if soundVolume != nil { soundVolume = nil }
-                applyVolumeHint(player: nil, volume: nil)
+                applyVolumeHint(.none)
                 refreshFavorited()
             } else {
                 clearExtendedControls()
@@ -725,6 +743,7 @@ final class PlaybackCoordinator: ObservableObject {
             }
             let state = MusicPlaybackController.extendedControlsState(
                 for: player, includeFavorited: includeFavorited)
+            let hint = Self.volumeHintReading(player: player, volume: state.volume)
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 if self.favoritedActionSeq == favSeq {
@@ -737,7 +756,7 @@ final class PlaybackCoordinator: ObservableObject {
                 if self.volumeActionSeq == volSeq, self.soundVolume != state.volume {
                     self.soundVolume = state.volume
                 }
-                self.applyVolumeHint(player: player, volume: state.volume)
+                self.applyVolumeHint(hint)
             }
         }
     }
@@ -821,9 +840,10 @@ final class PlaybackCoordinator: ObservableObject {
         Task.detached(priority: .utility) {
             let value = await Self.backgroundRefreshAllowed(for: player)
                 ? MusicPlaybackController.soundVolume(for: player) : nil
+            let hint = Self.volumeHintReading(player: player, volume: value)
             await MainActor.run { [weak self] in
                 guard let self, self.volumeActionSeq == seq else { return }
-                self.applyVolumeHint(player: player, volume: value)
+                self.applyVolumeHint(hint)
                 guard self.soundVolume != value else { return }
                 self.soundVolume = value
             }

@@ -71,6 +71,7 @@
 "%@ 更新内容" = "Neu in %@";
 "%@ 月" = "%@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ hat keine Skriptschnittstelle. Mit Berechtigung liest und bedient Lyrimuse die Menüs, um Zufall, Wiederholen und Favorit zu steuern, und kann pausieren, fortsetzen und Titel wechseln, während eine andere App den System-Medienfokus hat. Ohne Berechtigung fehlen diese Tasten und die Wiedergabe lässt sich ohne Fokus nicht steuern. Spulen ohne Fokus wird noch nicht unterstützt";
+"%@ 未提供脚本接口。授权后，你点按随机、循环或喜欢时，Lyrimuse 将代为按下其播放条上的播放顺序与收藏按钮；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "%@ hat keine Skriptschnittstelle. Mit Berechtigung drückt Lyrimuse beim Klicken auf Zufall, Wiederholen oder Favorit die Tasten für Wiedergabereihenfolge und Favorit in dessen Wiedergabeleiste und kann pausieren, fortsetzen und Titel wechseln, während eine andere App den Medienfokus des Systems hat. Der Liedtext funktioniert auch ohne Berechtigung, aber Zufall, Wiederholen und Favorit sind dann nicht verfügbar, und ohne Medienfokus lässt sich die Wiedergabe nicht steuern";
 "%@ 条收听状态未知" = "%@ Scrobbles mit unbekanntem Status";
 "%@ 条收听状态未知#one" = "%@ Scrobble mit unbekanntem Status";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ mit unbekanntem Status; sie werden automatisch mit Last.fm abgeglichen";

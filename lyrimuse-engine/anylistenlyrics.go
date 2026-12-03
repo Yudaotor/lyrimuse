@@ -9,17 +9,19 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
 // any-listen(跨平台私人音乐播放服务,桌面版是 Electron 壳)自己的歌词库,只读,读不动当没有:
 //
-//   - `AnyListenDatas/anylisten.data.db` 的 `lyric` 表:放过的歌各一行,UNIQUE(id, type),
-//     `type` 恒为 `raw`。`id` 是**来源平台**的曲目 id(`kg_` 酷狗 / `wy_` 网易;本机 69 行里
-//     kg 19、wy 50),不是系统会话报的 `contentItemIdentifier`(那是个 UUID),所以认这一首
-//     只能比歌名和歌手。
+//   - `AnyListenDatas/anylisten.data.db` 的 `lyric` 表:放过的歌各一行,UNIQUE(id, type)。
+//     `type` 是 `raw`(它取来的原版)或 `edited`(用户在它里面改过的那份;有 edited 时它整份显示 edited,
+//     raw 只当附带的原文)。`id` 是**来源平台**的曲目 id(`kg_` 酷狗 / `wy_` 网易),不是系统会话报的
+//     `contentItemIdentifier`(那是个 UUID),所以认这一首只能比歌名和歌手,或按队列里认出的那一条的 id。
 //   - `name` / `singer` 就是系统会话里报的歌名、歌手;`interval` 是 `04:17` 这样的曲长。
 //   - `lyric` 一格里按**真实换行**分段,每段是 JSON 引号包着、内含字面 `\n` 的一份歌词,
 //     段前缀标这一轨是什么:
@@ -27,7 +29,7 @@ import (
 //       `tlyric|`    → 译文(国内平台的译文固定中文)
 //       `rlyric|`    → 音译(有的平台给日文、韩文歌的罗马音)
 //       `awlyric|`   → 逐字版:行时间戳 + `<相对行首毫秒,时长>` 字标记
-//     本机 69 行:纯文本 69、译文 48、逐字 59。分段见 anyListenSplitLyric。
+//     分段见 anyListenSplitLyric。
 //
 // 它**不是歌词源**(同 KKBOX 本地歌词、洛雪本地歌词):不能按歌名搜,只有 any-listen 放过的歌
 // 才有,不进源清单、没有开关。players.json 里它的 nativeLyricSource 填这个源名,用它放歌时
@@ -142,10 +144,7 @@ var (
 // anyListenWordsToYRC 把 any-listen 逐字版(`[mm:ss.xxx]<相对行首的毫秒,时长>字…`)转成 YRC:
 // `[行始,行长](词始,词长,0)词…`,词始为绝对毫秒。
 //
-// 格式与洛雪的逐字版**逐字相同**(行时间戳 + 同样的字标记),转换也相同 —— 但按仓库的房规
-// 各源各写一份(本仓已有 krcToYRC / kuwoLrcxToYRC / lxMusicWordsToYRC / miguMRCToYRC /
-// qrcToYRC / enhancedLRCToYRC 六份,互相在注释里交叉引用),不抽公共:抽了就得连着改六处
-// 的测试,而它们各自的边界(元数据行、空白合并、行首截断)并不一样。语义见 lxMusicWordsToYRC。
+// 格式、语义同 lxMusicWordsToYRC;两份别合并,各自的边界(元数据行、空白合并、行首截断)见那边。
 func anyListenWordsToYRC(text string) string {
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
 	type word struct {
@@ -246,10 +245,10 @@ func anyListenIntervalSeconds(s string) float64 {
 }
 
 // anyListenNormalizeTitle 比歌名用的归一:trim、折叠大小写、去掉尾部的 "(Explicit)" /
-// "(Remastered)" 这类版本尾巴。any-listen 库里同一首常同时存着带尾巴和不带的两条(本机
-// "Rolling in the Deep" 与 "Rolling in the Deep (Explicit)" 各有好几条),而系统会话报的是
-// 不带的那份,不归一就一条都配不上。只剥**最后一层**括号,避免把 "Song (Live) (Remastered)"
-// 剥成不像歌名的东西。
+// "(Remastered)" 这类版本尾巴。它库里同一首常同时存着带尾巴和不带的两条,系统会话报的可能是其中任一份。
+// 只剥**最后一层**括号,别把 "Song (Live) (Remastered)" 剥成不像歌名的东西。只用来圈候选:原样相等的那条
+// 排在只有归一后相等的前面(anyListenTitleExact)。
+// 见 09 章决策 510。
 func anyListenNormalizeTitle(s string) string {
 	s = strings.TrimSpace(s)
 	if i := strings.LastIndex(s, " ("); i > 0 && strings.HasSuffix(s, ")") {
@@ -258,8 +257,15 @@ func anyListenNormalizeTitle(s string) string {
 	return strings.ToLower(s)
 }
 
+// anyListenTitleExact:歌名原样(trim、折叠大小写)相等。「Song (Live)」和「Song」归一后一样,版本不同。
+func anyListenTitleExact(a, b string) bool {
+	return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
+}
+
 // anyListenLyricRow 是 lyric 表的一行。
 type anyListenLyricRow struct {
+	ID       string `json:"id"`
+	Type     string `json:"type"`
 	Name     string `json:"name"`
 	Singer   string `json:"singer"`
 	Interval string `json:"interval"`
@@ -270,13 +276,19 @@ type anyListenLyricRow struct {
 // 的原始应答。身份是表里这一条的 name/singer(平台 id 系统会话不报),歌词是它自己存下的那份,
 // 置 identityFromLocalClient。
 //
-// 同一首歌表里常有好几条(不同平台、不同版本):先要求归一后的歌名相等,再按时长接近挑,
-// 同分里带逐字的优先 —— 逐字那份才是这个源的价值所在(纯 LRC 各歌词源都能给)。
+// 同一首歌表里常有好几条(不同平台、不同版本):先要求归一后的歌名相等,再按「歌名原样相等 > 时长接近 > 带逐字」挑
+// —— 原样相等压过别的:「Song (Live)」挑 Live 那条,不挑带逐字的录音室版。同一个 id 有用户改过的那份(edited)时
+// 只看它、丢掉原版(同它自己界面上显示的)。
 // 按歌手认不出(歌手报空,或表里那条的 singer 跟会话报的对不上)时按队列里认出的这一条的 id 查(anyListenLyricsByQueueID)。
 func anyListenLocalLyricsFor(ctx context.Context, artist, title string, durationSecs float64) (lyricSourceResult, bool) {
 	if !isNativeLyricSource(anyListenLocalLyricsSource) {
 		return lyricSourceResult{}, false
 	}
+	return anyListenStoredLyrics(ctx, artist, title, durationSecs)
+}
+
+// anyListenStoredLyrics:anyListenLocalLyricsFor 去掉「正在用它放」那道闸的部分(开播补查 anyListenLyricsAvailable 自己按 bundle id 判)。
+func anyListenStoredLyrics(ctx context.Context, artist, title string, durationSecs float64) (lyricSourceResult, bool) {
 	artist, title = strings.TrimSpace(artist), strings.TrimSpace(title)
 	if title == "" {
 		return lyricSourceResult{}, false
@@ -298,12 +310,11 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 // anyListenLyricsBySinger 按会话报的歌手、歌名在 lyric 表里挑一条(规则见 anyListenLocalLyricsFor)。
 func anyListenLyricsBySinger(ctx context.Context, artist, title string, durationSecs float64) (lyricSourceResult, bool) {
 	var rows []anyListenLyricRow
-	// 用户在它里面改过的那份(type 'edited')排在它取来的原版('raw')前面,同分时用改过的,同它自己显示的一样。
-	query := `SELECT name, singer, interval, lyric FROM lyric WHERE singer = ` + anyListenSQLString(artist) +
-		` ORDER BY type = 'edited' DESC`
+	query := `SELECT id, type, name, singer, interval, lyric FROM lyric WHERE singer = ` + anyListenSQLString(artist)
 	if err := anyListenSQL(ctx, query, &rows); err != nil {
 		return lyricSourceResult{}, false
 	}
+	rows = anyListenEditedOverRaw(rows)
 	want := anyListenNormalizeTitle(title)
 	var best *anyListenLyricRow
 	bestScore := 0
@@ -316,6 +327,9 @@ func anyListenLyricsBySinger(ctx context.Context, artist, title string, duration
 			continue
 		}
 		score := 1
+		if anyListenTitleExact(rows[i].Name, title) {
+			score += 4
+		}
 		if dur := anyListenIntervalSeconds(rows[i].Interval); dur > 0 && durationSecs > 0 {
 			// 时长差在 durationMismatch 那道 12% 以内算对上;对不上的排后面,不直接丢 ——
 			// 库里存的常是另一个版本的曲长(单曲版 vs 专辑版),丢了就连只剩纯 LRC 的那条也找不着。
@@ -334,6 +348,28 @@ func anyListenLyricsBySinger(ctx context.Context, artist, title string, duration
 		return lyricSourceResult{}, false
 	}
 	return anyListenLyricResult(*best, best.Name, best.Singer)
+}
+
+// anyListenEditedOverRaw:同一个 id 有用户改过的那份(type edited)时丢掉它的原版(raw),别的原样、保持原顺序。
+// 它自己界面上有 edited 就整份显示 edited(getPlayerLyric),原版带逐字也不用。
+func anyListenEditedOverRaw(rows []anyListenLyricRow) []anyListenLyricRow {
+	edited := map[string]bool{}
+	for _, r := range rows {
+		if r.Type == "edited" {
+			edited[r.ID] = true
+		}
+	}
+	if len(edited) == 0 {
+		return rows
+	}
+	out := rows[:0:0]
+	for _, r := range rows {
+		if r.Type != "edited" && edited[r.ID] {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 // anyListenLyricsByQueueID:在它的队列里认出这首(歌名、歌手,见 anyListenCurrentIndex),按那一条的 id 查 lyric 表。
@@ -389,4 +425,95 @@ func anyListenLyricResult(row anyListenLyricRow, name, singer string) (lyricSour
 		srcDur:                  anyListenIntervalSeconds(row.Interval),
 		identityFromLocalClient: true,
 	}, true
+}
+
+const (
+	anyListenLyricsFoundTTL      = 30 * time.Second
+	anyListenLyricsMissingTTL    = 5 * time.Second
+	anyListenLyricsMissingMaxTTL = time.Minute
+)
+
+// anyListenLyricsAvail:一首的结论记到什么时候;misses 是同一首接连几次查到没有。
+type anyListenLyricsAvail struct {
+	until  time.Time
+	ok     bool
+	misses int
+}
+
+// anyListenLyricsMissingTTLFor:接连第 misses 次查到没有,这次的结论记多久。从几秒起步(它开播后才联网取词、存进库,
+// 刚开播时要尽快发现),每多落空一次翻一倍,封顶一分钟(每次要起几个 sqlite3 子进程)。
+func anyListenLyricsMissingTTLFor(misses int) time.Duration {
+	ttl := anyListenLyricsMissingTTL
+	for i := 1; i < misses && ttl < anyListenLyricsMissingMaxTTL; i++ {
+		ttl *= 2
+	}
+	return min(ttl, anyListenLyricsMissingMaxTTL)
+}
+
+var (
+	anyListenLyricsAvailMu   sync.Mutex
+	anyListenLyricsAvailMemo = map[string]anyListenLyricsAvail{}
+)
+
+// anyListenLyricsAvailable:正用 any-listen 放的这首,它的歌词库里现在有没有词(见 anyListenLyricsWorthRecheck)。
+// 它放在线歌曲时开播后才联网取词、存进库,首次解析(和开播前的预解析)常常先跑完,所以没有的结论先只记几秒、
+// 接连落空就越记越久,有的记半分钟。查法同取词那一路(anyListenLocalLyricsFor)。见 09 章决策 510。
+func anyListenLyricsAvailable(bundleID, artist, title string, durationSecs float64) bool {
+	if bundleID != anyListenBundleID {
+		return false
+	}
+	key := artist + "\x00" + title
+	now := time.Now()
+	anyListenLyricsAvailMu.Lock()
+	prev, seen := anyListenLyricsAvailMemo[key]
+	if seen && now.Before(prev.until) {
+		anyListenLyricsAvailMu.Unlock()
+		return prev.ok
+	}
+	anyListenLyricsAvailMu.Unlock()
+	_, ok := anyListenStoredLyrics(context.Background(), artist, title, durationSecs)
+	ttl, misses := anyListenLyricsFoundTTL, 0
+	if !ok {
+		misses = 1
+		if seen && !prev.ok {
+			misses = prev.misses + 1
+		}
+		ttl = anyListenLyricsMissingTTLFor(misses)
+	}
+	anyListenLyricsAvailMu.Lock()
+	for k, m := range anyListenLyricsAvailMemo {
+		if now.After(m.until) {
+			delete(anyListenLyricsAvailMemo, k)
+		}
+	}
+	anyListenLyricsAvailMemo[key] = anyListenLyricsAvail{until: now.Add(ttl), ok: ok, misses: misses}
+	anyListenLyricsAvailMu.Unlock()
+	return ok
+}
+
+// anyListenLyricsRechecked:这次进程里已经为 any-listen 歌词库重来过的条目。只在 enrichMu 里读写。
+var anyListenLyricsRechecked = map[string]bool{}
+
+// anyListenLyricsRecheckOnce:同 kkboxLyricsRecheckOnce。调用方持有 enrichMu。
+func anyListenLyricsRecheckOnce(key string) bool {
+	if anyListenLyricsRechecked[key] {
+		return false
+	}
+	anyListenLyricsRechecked[key] = true
+	return true
+}
+
+// anyListenLyricsWorthRecheck:同 lxMusicLyricsWorthRecheck。条目当初没见过 any-listen 歌词库那份候选(预解析过、首次解析比它
+// 取词先跑完、当初不是用它放的),现在正用它放、库里有词 → 值得重来一次(retryLyricsUpgrade,分数严格更高才替换)。
+func anyListenLyricsWorthRecheck(e enrichEntry, bundleID string, pinned, autoUpgrade, available bool) bool {
+	if bundleID != anyListenBundleID || !autoUpgrade || pinned || e.ManualLyrics || e.Instrumental || !available {
+		return false
+	}
+	if slices.Contains(e.LyricsSourcesSeen, anyListenLocalLyricsSource) || slices.Contains(e.LyricsSourcesResponded, anyListenLocalLyricsSource) {
+		return false
+	}
+	if e.LyricsDecision != nil && slices.Contains(e.LyricsDecision.SourcesResponded, anyListenLocalLyricsSource) {
+		return false
+	}
+	return e.LyricsRetryCount < lyricsRetryMaxAttempts
 }

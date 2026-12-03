@@ -1,0 +1,12 @@
+{
+  "comment": "any-listen 报空歌手时按文件标签补歌手的对拍样例。每条拼成一个 ID3v2.3 的 MP3:TIT2 是 Song(编码 0),TPE1 是 encoding 字节加 artistHex。引擎 anylistenfileartist_test.go(anyListenTagArtist)和 App selftest(AnyListenPlayerInfo.fileArtist,标签走 AudioToolbox)读同一份,两边补出来的必须逐字相同;改补法时两边一起改、在这里加样例。",
+  "cases": [
+    {"name": "UTF-16 的中文", "encoding": 1, "artistHex": "fffe68547067264f", "want": "周杰伦"},
+    {"name": "编码 0 里的 GBK", "encoding": 0, "artistHex": "d6dcbddcc2d7", "want": "周杰伦"},
+    {"name": "编码 0 里的 Big5", "encoding": 0, "artistHex": "a950aa4eaddb", "want": "周杰倫"},
+    {"name": "编码 0 里带重音的西文", "encoding": 0, "artistHex": "4265796f6e63e9", "want": "Beyoncé"},
+    {"name": "UTF-16 的「乱码;中文」收成一份", "encoding": 1, "artistHex": "fffed600dc00bd00dc00c200d7003b0068547067264f", "want": "周杰伦"},
+    {"name": "两份一样的正常文字不收", "encoding": 3, "artistHex": "e794b23be794b2", "want": "甲;甲"},
+    {"name": "纯 ASCII", "encoding": 0, "artistHex": "4164656c65", "want": "Adele"}
+  ]
+}

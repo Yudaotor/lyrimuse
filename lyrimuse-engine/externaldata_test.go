@@ -107,6 +107,7 @@ func TestMain(m *testing.M) {
 	cogUpcomingOverride = filepath.Join(missing, "DataModel.sqlite")
 	cogPrefsOverride = filepath.Join(missing, "org.cogx.cog.plist")
 	seratoLibraryOverride = filepath.Join(missing, "master.sqlite")
+	anyListenDataDirOverride = filepath.Join(missing, "AnyListenDatas")
 	// 两家网页版的队列要请 App 去浏览器里读;测试里一律"读不到",要测的用例自己换。
 	ytmusicQueueScript = func(string) (appQueryTracks, bool) { return appQueryTracks{}, false }
 	spotifyWebQueueScript = func(string) (appQueryTracks, bool) { return appQueryTracks{}, false }

@@ -35,6 +35,7 @@ func localCacheClientPaths() map[string][]string {
 		"kkbox":      {kkboxLocalStorageDir(), kkboxCacheDir()},
 		"amazon":     {amazonMusicLogPath(), amazonLocalStorageDir(), amazonHammerCacheDir()},
 		"lxmusic":    {lxMusicStatePath(), lxMusicDBPath(), lxMusicConfigPath()},
+		"anylisten":  {anyListenDBPath(), anyListenConfigPath()},
 		"vox":        {voxUpcomingPath()},
 		"kuwo":       {kuwoLocalLyricDir(), kuwoUpcomingPath()},
 		"cog":        {cogUpcomingPath(), cogPrefsPath()},

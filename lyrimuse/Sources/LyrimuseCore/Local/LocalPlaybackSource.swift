@@ -1820,6 +1820,13 @@ public final class LocalPlaybackSource: ObservableObject {
         bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
 
+    /// 回到开头这一跳跟它的播放顺序对得上:any-listen 只在单曲循环时同一首回到开头(曲尾几秒里拖到 0 秒的锚点同样准、同样满足
+    /// `isLoopRestartAnchor`,补了滞后整首超前);读不到播放顺序时照旧算。别的播放器不看。纯函数,selftest 覆盖。
+    public nonisolated static func loopRestartMatchesPlayMode(bundleID: String?, mode: MusicPlaybackController.MusicPlaybackMode?) -> Bool {
+        guard bundleID == PlaybackPlayer.anyListen.bundleIdentifier else { return true }
+        return mode == nil || mode == .repeatOne
+    }
+
     /// 回到开头那份锚点离 0 秒最多多少:1 倍速时报 0.000,1.5 倍速时报 0.007~0.013。
     public nonisolated static let loopRestartAnchorMaxSecs: Double = 0.1
 
@@ -1860,7 +1867,7 @@ public final class LocalPlaybackSource: ObservableObject {
         return lateStartAnchorGapRange.contains(gap) ? gap : 0
     }
 
-    /// 暂停那一拍学锚点滞后时,屏上位置按暂停帧自己的时间戳退回到暂停那一刻再比:暂停帧晚到(合盖睡眠时晚 0.5 秒)时
+    /// 暂停那一拍学锚点滞后时,屏上位置按暂停帧自己的时间戳退回到暂停那一刻再比:暂停帧晚到时
     /// 屏上位置是在到达那一刻冻住的,直接比会把晚到的那截当成滞后学进去。只列实测过的播放器。纯函数,selftest 覆盖。
     /// 见 02 章决策 328。
     public nonisolated static func learnsLagAtPauseFrameTime(bundleID: String?) -> Bool {
@@ -2966,7 +2973,8 @@ public final class LocalPlaybackSource: ObservableObject {
         // 排在 seek 分支之前,不然这一跳被当成拖动、原样采信晚锚点。
         if anchorLagSeed > 0, Self.seedsAnchorLagOnLoopRestart(bundleID: lastSnapshot?.bundleIdentifier),
            Self.isLoopRestartAnchor(anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted,
-                                    duration: posPrevDurationSecs) {
+                                    duration: posPrevDurationSecs),
+           Self.loopRestartMatchesPlayMode(bundleID: lastSnapshot?.bundleIdentifier, mode: env.anyListenPlayMode()) {
             logger.notice("repeat-one wrap: anchor lag seeded \(anchorLagSeed, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)), predicted \(predicted, format: .fixed(precision: 3)))")
             setReportedBias(-anchorLagSeed, anchorElapsed: anchorElapsedTime,
                             heldToAnchor: Self.holdsAnchorLagSeed(bundleID: lastSnapshot?.bundleIdentifier))

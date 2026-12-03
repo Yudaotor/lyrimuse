@@ -945,6 +945,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	amazonURL := amazonTrackURLFor(bundleID, artist, title)
 	amazonLyricsAvail := amazonLocalLyricsAvailable(bundleID, artist, title, album)
 	lxMusicLyricsAvail := lxMusicLyricsAvailable(bundleID, artist, title, durationSecs)
+	anyListenLyricsAvail := anyListenLyricsAvailable(bundleID, artist, title, durationSecs)
 	localFileLyricsAvail := localFileLyricsAvailable(bundleID, artist, title)
 	youtubeMusicURL := youtubeMusicWatchURL(kasetVideoID)
 	// 播放器自己给这首记下的封面地址:读它本机的数据,同样放在锁外(见 playercover.go)。
@@ -1153,7 +1154,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 		recheck := lyricsRecheckForLocked(key, e, lyricsRecheckScene{
 			album: album, bundleID: bundleID, kasetVideoID: kasetVideoID, pinned: pinned, wrongDuration: wrongDuration,
 			kkboxLyrics: kkboxInfo.lyrics, amazonLyrics: amazonLyricsAvail, spotifyLyrics: spotifyLyricsAvail,
-			localFileLyrics: localFileLyricsAvail, lxMusicLyrics: lxMusicLyricsAvail,
+			localFileLyrics: localFileLyricsAvail, lxMusicLyrics: lxMusicLyricsAvail, anyListenLyrics: anyListenLyricsAvail,
 		})
 		// 一次只跑一路后台任务(都会重新取锁改同一条记录):这条链每次调用最多起一个分支,排在后面的等下一次调用。
 		// 同一次播放里的调用:开播那一次(isNewTrack)、取设备封面让出的那一次(见下面第一个分支)、挂起的首条每拍重试、
@@ -2132,7 +2133,7 @@ func needsLyricsRetry(e enrichEntry, wrongDuration, pinned, autoUpgrade bool) bo
 	// 下面的手改保护/重试上限/时间节流照常生效 —— 同源候选要是每次都赢不了(比如它质量
 	// 实在差,250 分也翻不过来),重试次数上限会兜住,不会没完没了地重搜。
 	//
-	// 播放器本机的来源(Kind 是 providerKindPlayerLocal:KKBOX、Amazon Music、文件自带的歌词、洛雪)不走这条。拿 kkbox 说:
+	// 播放器本机的来源(Kind 是 providerKindPlayerLocal:KKBOX、Amazon Music、文件自带的歌词、洛雪、any-listen)不走这条。拿 kkbox 说:
 	// 它的词只在用 KKBOX 放过之后才进缓存,出现在候选里时几乎总是已经带着同源加权打过分了,「没选它」
 	// 就是结论(它只有逐行,输给逐字源是常态),走这条会让每首用 KKBOX 放的歌都白白全源重搜到次数上限。它什么时候值得
 	// 重来一次由 kkboxLyricsWorthRecheck 管。lyricfind 在条目记下按 videoId 问过它(LyricsNativeVideoID)之后同理:那一轮

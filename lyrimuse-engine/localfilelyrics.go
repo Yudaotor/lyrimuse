@@ -15,7 +15,8 @@ import (
 
 // 放本地文件的播放器正在放的那首,同目录同名的 .lrc —— 用户自己给这个文件配的歌词。App 找到正在放的文件
 // (reAMP 和放本机文件的 QQ 音乐、网易云、酷狗、Spotify 按进程号找开着的文件,VOX 由脚本接口直接给,Pine 读界面,Apple Music 换歌时
-// 问一次脚本的 location),把路径写进播放状态(local_file);洛雪、any-listen 由引擎读它们的库(poller.go 每拍记当前文件那里)。
+// 问一次脚本的 location,any-listen 按它的库认出队列里这一条),把路径写进播放状态(local_file);洛雪由引擎读它的库,any-listen 的
+// App 没报时引擎同样读它的库兜底(poller.go 每拍记当前文件那里)。
 // 只在正用它放这首时读。
 //
 // 不是歌词源:不进源清单,同 KKBOX 本地歌词(16 章 4.3)。players.json 里 reAMP、VOX、Pine 的 nativeLyricSource 填它
@@ -227,7 +228,7 @@ func localFileTagsMemo(path string) localFileTags {
 }
 
 func readLocalLyricsFile(path string) (string, bool) {
-	if info, err := os.Stat(path); err != nil || info.Size() == 0 || info.Size() > localFileLyricsMaxBytes {
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() == 0 || info.Size() > localFileLyricsMaxBytes {
 		return "", false
 	}
 	data, err := os.ReadFile(path)

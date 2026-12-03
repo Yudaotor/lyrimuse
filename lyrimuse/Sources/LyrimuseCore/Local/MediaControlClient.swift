@@ -450,7 +450,7 @@ public enum MediaControlClient {
            PlayerGapHold.shouldHold(lastBundleID: last.snapshot.bundleIdentifier, lastTrackKey: last.snapshot.trackKey,
                                     lastSeenAt: last.at, holdingSince: gapHoldingSince,
                                     newBundleID: snapshot?.bundleIdentifier, newTrackKey: snapshot?.trackKey,
-                                    newPlaying: snapshot?.playing == true,
+                                    newTitle: snapshot?.title, newPlaying: snapshot?.playing == true,
                                     lastPlayerRunning: { gapHoldPlayerRunning(last.snapshot.bundleIdentifier) },
                                     now: now) {
             if gapHoldingSince == nil {
@@ -3623,7 +3623,13 @@ public enum MediaControlClient {
     public nonisolated static func pausedFrameInstant(bundleID: String?, elapsed: Double) -> Date? {
         playingPositionLock.lock()
         defer { playingPositionLock.unlock() }
-        guard let frame = pausedFrame, frame.bundleID == bundleID, abs(frame.elapsed - elapsed) < 0.001 else { return nil }
+        return pausedFrameInstant(pausedFrame, bundleID: bundleID, elapsed: elapsed)
+    }
+
+    /// 同上,记下的那份由调用方给。纯函数,selftest 覆盖。
+    public nonisolated static func pausedFrameInstant(_ frame: (bundleID: String, elapsed: Double, at: Date)?, bundleID: String?,
+                                                      elapsed: Double) -> Date? {
+        guard let frame, frame.bundleID == bundleID, abs(frame.elapsed - elapsed) < 0.001 else { return nil }
         return frame.at
     }
 

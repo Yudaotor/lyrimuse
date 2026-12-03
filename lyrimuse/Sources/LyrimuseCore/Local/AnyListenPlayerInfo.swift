@@ -110,18 +110,8 @@ public enum AnyListenPlayerInfo {
     /// 在队列里认出正在放的这首,认不出为 nil。规则同引擎 `queueCurrentIndex`:「歌手|歌名」整串对上的优先,其次歌名对上、歌手至少
     /// 一位对上;同一档里 `hint`(play_info 的 index)优先,其次最靠前的。队列行和列表行两套歌名歌手哪套对上都算。纯函数,selftest 覆盖。
     public static func currentIndex(rows: [QueueRow], hint: Int?, title: String, artist: String) -> Int? {
-        let wantTitle = EnrichCacheKeys.looseKey(title)
-        guard !wantTitle.isEmpty else { return nil }
-        let want = EnrichCacheKeys.looseKey(artist + "|" + title)
-        let wantArtists = Set(EnrichCacheKeys.looseKey(artist).split(separator: "&").map(String.init))
-        func level(_ singer: String, _ name: String) -> Int {
-            if EnrichCacheKeys.looseKey(singer + "|" + name) == want { return 2 }
-            guard EnrichCacheKeys.looseKey(name) == wantTitle else { return 0 }
-            return EnrichCacheKeys.looseKey(singer).split(separator: "&").contains { wantArtists.contains(String($0)) } ? 1 : 0
-        }
-        func level(_ i: Int) -> Int {
-            max(level(rows[i].singer, rows[i].name), rows[i].listName.isEmpty ? 0 : level(rows[i].listSinger, rows[i].listName))
-        }
+        guard !EnrichCacheKeys.looseKey(title).isEmpty else { return nil }
+        func level(_ i: Int) -> Int { matchLevel(rows[i], title: title, artist: artist) }
         var best: Int?
         var bestLevel = 0
         if let hint, rows.indices.contains(hint) {
@@ -137,16 +127,30 @@ public enum AnyListenPlayerInfo {
         return best
     }
 
-    /// 队列一行(`is_local`、`meta`)对应的本机文件:本机文件、绝对路径、不是 `.strm`(里面写的是网络地址)、这台机器上真有的;
-    /// 不是为 nil。同引擎 `anyListenQueueRow.localFilePath`。会查文件在不在。
+    /// 一行跟正在放的这首对得上几分:2 =「歌手|歌名」整串对上,1 = 歌名对上、歌手至少一位对上,0 = 对不上。队列行和列表行哪套高算哪套。
+    /// 纯函数,selftest 覆盖(经 `currentIndex`)。
+    public static func matchLevel(_ row: QueueRow, title: String, artist: String) -> Int {
+        let wantTitle = EnrichCacheKeys.looseKey(title)
+        guard !wantTitle.isEmpty else { return 0 }
+        let want = EnrichCacheKeys.looseKey(artist + "|" + title)
+        let wantArtists = Set(EnrichCacheKeys.looseKey(artist).split(separator: "&").map(String.init))
+        func level(_ singer: String, _ name: String) -> Int {
+            if EnrichCacheKeys.looseKey(singer + "|" + name) == want { return 2 }
+            guard EnrichCacheKeys.looseKey(name) == wantTitle else { return 0 }
+            return EnrichCacheKeys.looseKey(singer).split(separator: "&").contains { wantArtists.contains(String($0)) } ? 1 : 0
+        }
+        return max(level(row.singer, row.name), row.listName.isEmpty ? 0 : level(row.listSinger, row.listName))
+    }
+
+    /// 队列一行(`is_local`、`meta`)对应的本机文件:本机文件、绝对路径、不是 `.strm`(里面写的是网络地址)、这台机器上真有的普通文件
+    /// (目录、FIFO、设备文件不算:读标签、读封面会一直阻塞);不是为 nil。同引擎 `anyListenQueueRow.localFilePath`。会查文件在不在。
     public static func localFilePath(isLocal: Bool, meta: String) -> String? {
         guard isLocal, let data = meta.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let raw = object["filePath"] as? String, raw.hasPrefix("/") else { return nil }
         let path = (raw as NSString).standardizingPath
         guard (path as NSString).pathExtension.lowercased() != "strm" else { return nil }
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), !isDirectory.boolValue else { return nil }
+        guard (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType == .typeRegular else { return nil }
         return path
     }
 
@@ -165,31 +169,36 @@ public enum AnyListenPlayerInfo {
 
     /// 读一次库,认出正在放的这一首。库不在、读不动、队列里没有它为 nil。会起 sqlite3 子进程,别在主线程调。
     public static func lookup(title: String, artist: String, databasePath: String = databasePath) -> Entry? {
-        let rowsQuery = "SELECT * FROM (SELECT -1 AS pos, '' AS item_id, ifnull(field_value, '') AS name, '' AS singer, "
-            + "'' AS lname, '' AS lsinger FROM metadata WHERE field_name = 'play_info' UNION ALL "
-            + "SELECT q.position, q.item_id, q.name, q.singer, ifnull(l.name, ''), ifnull(l.singer, '') FROM play_list_music_info q "
-            + "LEFT JOIN my_list_music_info l ON l.id = q.id AND l.list_id = q.list_id) ORDER BY pos"
-        guard let raw = query(rowsQuery, databasePath: databasePath) else { return nil }
-        var hint: Int?
-        var rows: [QueueRow] = []
-        for object in raw {
-            let name = (object["name"] as? String) ?? ""
-            if ((object["pos"] as? NSNumber)?.intValue ?? 0) < 0 {
-                hint = name.data(using: .utf8).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-                    .flatMap { ($0["index"] as? NSNumber)?.intValue }
-                continue
-            }
-            rows.append(QueueRow(itemID: (object["item_id"] as? String) ?? "", name: name,
-                                 singer: (object["singer"] as? String) ?? "", listName: (object["lname"] as? String) ?? "",
-                                 listSinger: (object["lsinger"] as? String) ?? ""))
-        }
-        guard let index = currentIndex(rows: rows, hint: hint, title: title, artist: artist) else { return nil }
+        guard let itemID = currentItemID(title: title, artist: artist, databasePath: databasePath) else { return nil }
         let entryQuery = "SELECT q.id, q.is_local, q.meta, EXISTS(SELECT 1 FROM my_list_music_info v WHERE v.list_id = 'love' "
-            + "AND v.id = q.id) AS loved FROM play_list_music_info q WHERE q.item_id = \(sqlString(rows[index].itemID))"
+            + "AND v.id = q.id) AS loved FROM play_list_music_info q WHERE q.item_id = \(sqlString(itemID))"
         guard let row = query(entryQuery, databasePath: databasePath)?.first, let id = row["id"] as? String else { return nil }
         return Entry(id: id,
                      path: localFilePath(isLocal: (row["is_local"] as? NSNumber)?.intValue == 1, meta: (row["meta"] as? String) ?? ""),
                      loved: (row["loved"] as? NSNumber)?.intValue == 1)
+    }
+
+    /// 队列行连同它所在列表那一行的歌名歌手。
+    private static let queueRowsSQL = "SELECT q.item_id, q.name, q.singer, ifnull(l.name, '') AS lname, ifnull(l.singer, '') AS lsinger "
+        + "FROM play_list_music_info q LEFT JOIN my_list_music_info l ON l.id = q.id AND l.list_id = q.list_id"
+
+    /// 认出的那一行的 `item_id`。play_info 指的那一行整串对上(常态)就只读这一行;对不上再读整份队列按 `currentIndex` 认。
+    private static func currentItemID(title: String, artist: String, databasePath: String) -> String? {
+        func row(_ object: [String: Any]) -> QueueRow {
+            QueueRow(itemID: (object["item_id"] as? String) ?? "", name: (object["name"] as? String) ?? "",
+                     singer: (object["singer"] as? String) ?? "", listName: (object["lname"] as? String) ?? "",
+                     listSinger: (object["lsinger"] as? String) ?? "")
+        }
+        let hint = "WITH h AS (SELECT CAST(json_extract(field_value, '$.index') AS INTEGER) AS i FROM metadata WHERE field_name = 'play_info') "
+        let hinted = hint + queueRowsSQL + " WHERE (SELECT i FROM h) >= 0 ORDER BY q.position LIMIT 1 OFFSET ifnull((SELECT i FROM h), 0)"
+        if let first = query(hinted, databasePath: databasePath)?.first.map(row), matchLevel(first, title: title, artist: artist) == 2 {
+            return first.itemID
+        }
+        let all = "SELECT (SELECT i FROM h) AS hint, * FROM (" + queueRowsSQL + " ORDER BY q.position)"
+        guard let raw = query(hint + all, databasePath: databasePath) else { return nil }
+        let rows = raw.map(row)
+        let index = currentIndex(rows: rows, hint: (raw.first?["hint"] as? NSNumber)?.intValue, title: title, artist: artist)
+        return index.map { rows[$0].itemID }
     }
 
     /// 这一首(按 `id`)在不在「我喜欢」;读不动为 nil。会起 sqlite3 子进程。
@@ -239,24 +248,60 @@ public enum AnyListenPlayerInfo {
         var duration: Int
         var entry: Entry?
         var checkedAt: Date
-        /// 报空歌手、放的是本机文件时,文件标签里的歌手(`fileArtist`);别的情况为 nil。
+        /// 报空歌手、放的是本机文件时,换上的文件标签里的歌手(`fileArtist`);别的情况、认出得太晚(`fileArtistWindow`)为 nil。
         var fileArtist: String? = nil
+        /// 这一首(歌名歌手整秒时长)第一次看到的时刻,同一首重查时不变。
+        var firstSeen: Date
+        /// 查库那一刻库的改写标记(`databaseStamp`)。
+        var stamp: String
     }
 
     private static let memo = OSAllocatedUnfairLock<Memo?>(initialState: nil)
     /// 没认出的那一首隔多久再查一次库(刚加进队列、play_info 还没写盘)。
     static let lookupRetry: TimeInterval = 3
+    /// 报空歌手、还没认出时(它开播时才解析标签、写回列表,第一拍常常还对不上)开播后 `blankArtistFastWindow` 秒内隔这么久查一次。
+    static let blankArtistRetry: TimeInterval = 0.5
+    static let blankArtistFastWindow: TimeInterval = 3
+    /// 按文件标签补的歌手只在这首开播后这么久内认出才换上;更晚才认出的这一首不再改歌手:歌手一变就是换了一首(歌词重新解析、
+    /// 收听记录、换歌动画各来一次)。一首里换上过的照旧换。见 02 章决策 331。
+    static let fileArtistWindow: TimeInterval = 2
+
+    /// 没认出时隔多久再查。纯函数,selftest 覆盖。
+    public static func retryInterval(reportedArtist: String, sinceFirstSeen: TimeInterval) -> TimeInterval {
+        reportedArtist.isEmpty && sinceFirstSeen < blankArtistFastWindow ? blankArtistRetry : lookupRetry
+    }
+
+    /// 这一拍要不要查库。同一首(歌名歌手整秒时长):认出过的库改写过(换歌后 play_info 写盘,同名同标签的另一份文件、在线版接着放)才再查,
+    /// 没认出的库改写过或到了重查间隔再查。换了歌名:上一次没认出、库没改写、时长没变(它的「标题栏歌词」每句换一次歌名)时也按重查间隔,
+    /// 不每句读一遍库;别的照查。纯函数,selftest 覆盖。
+    public static func needsLookup(sameTrack: Bool, sameDuration: Bool, previouslyFound: Bool, stampChanged: Bool,
+                                   sinceChecked: TimeInterval, retry: TimeInterval) -> Bool {
+        if stampChanged { return true }
+        if sameTrack { return !previouslyFound && sinceChecked >= retry }
+        return previouslyFound || !sameDuration || sinceChecked >= retry
+    }
+
+    /// 库的改写标记:主文件和 -wal 的修改时间、大小。读不到的部分为空。
+    static func databaseStamp(_ databasePath: String) -> String {
+        [databasePath, databasePath + "-wal"].map { path -> String in
+            guard let a = try? FileManager.default.attributesOfItem(atPath: path) else { return "-" }
+            return "\((a[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)/\((a[.size] as? NSNumber)?.int64Value ?? -1)"
+        }.joined(separator: ";")
+    }
 
     /// 每拍读到的快照经过这里:在报的是 any-listen 时先让它的网页树建起来(`AnyListenControls.prepareTree`,每个进程一次),
-    /// 换了一首(歌名歌手整秒时长)时查一次库,记下这首的 id 和本机文件。
-    /// 同一首认出来了就不再查,没认出的隔 `lookupRetry` 再查。`SourceKnockout` 关掉 `playerFile` 时不查、清掉。
+    /// 换了一首(歌名歌手整秒时长)时查一次库,记下这首的 id 和本机文件。什么时候再查见 `needsLookup`。
+    /// `SourceKnockout` 关掉 `playerFile` 时不查、清掉。
     /// 在读快照的后台线程上调。
     /// `preparesTree` 只给自测关掉(别去动真的 any-listen)。
     public static func note(_ snapshot: MediaControlSnapshot?, now: Date = Date(), databasePath: String = databasePath,
                             preparesTree: Bool = true,
                             readTags: (String) -> LocalAudioFileTags? = LocalAudioFileTags.read(path:)) {
         guard let snapshot, snapshot.bundleIdentifier == bundleID else { return }
-        if preparesTree { AnyListenControls.prepareTree() }
+        if preparesTree {
+            AnyListenControls.prepareTree()
+            AnyListenControls.refreshTreeState(now: now)
+        }
         guard let title = snapshot.title, !title.isEmpty else { return }
         guard !SourceKnockout.isOut(.playerFile) else {
             memo.withLock { $0 = nil }
@@ -265,11 +310,28 @@ public enum AnyListenPlayerInfo {
         let artist = snapshot.artist ?? ""
         let duration = Int((snapshot.duration ?? 0).rounded())
         let previous = memo.withLock { $0 }
-        if let previous, previous.title == title, previous.artist == artist, previous.duration == duration,
-           previous.entry != nil || now.timeIntervalSince(previous.checkedAt) < lookupRetry { return }
+        let stamp = databaseStamp(databasePath)
+        let sameTrack = previous.map { $0.title == title && $0.artist == artist && $0.duration == duration } ?? false
+        let firstSeen = sameTrack ? previous!.firstSeen : now
+        if let previous, !needsLookup(sameTrack: sameTrack, sameDuration: previous.duration == duration, previouslyFound: previous.entry != nil,
+                                      stampChanged: previous.stamp != stamp, sinceChecked: now.timeIntervalSince(previous.checkedAt),
+                                      retry: retryInterval(reportedArtist: artist, sinceFirstSeen: now.timeIntervalSince(firstSeen))) {
+            if !sameTrack {
+                memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: nil, checkedAt: previous.checkedAt,
+                                          firstSeen: firstSeen, stamp: stamp) }
+            }
+            return
+        }
         let entry = lookup(title: title, artist: artist, databasePath: databasePath)
-        let filled = fileArtist(reportedArtist: artist, path: entry?.path, readTags: readTags)
-        memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: entry, checkedAt: now, fileArtist: filled) }
+        var filled = fileArtist(reportedArtist: artist, path: entry?.path, readTags: readTags)
+        if sameTrack, let kept = previous?.fileArtist {
+            filled = kept
+        } else if let late = filled, now.timeIntervalSince(firstSeen) > fileArtistWindow {
+            logger.notice("any-listen: the file's tag says \(late, privacy: .public), found too late, keeping the reported blank artist for this track")
+            filled = nil
+        }
+        memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: entry, checkedAt: now, fileArtist: filled,
+                                  firstSeen: firstSeen, stamp: stamp) }
         if let filled, previous?.title != title || previous?.fileArtist != filled {
             logger.notice("any-listen: reported no artist, the file's tag says \(filled, privacy: .public)")
         }

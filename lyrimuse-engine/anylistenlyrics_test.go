@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // anyListenLyricCell 按 any-listen 的存法拼 lyric 一格:每段是 JSON 引号包着、内含字面 \n 的
@@ -33,27 +34,45 @@ func anyListenLyricCell(t *testing.T, plain, trans, word string) string {
 	return strings.Join(segs, "\n")
 }
 
-// withAnyListenData 建一个只有 lyric 表的临时库,把数据目录指过去。
+// anyListenTestLyric 是 lyric 表的一行;typ 空为 raw,interval 空为 03:44。
+type anyListenTestLyric struct {
+	id, typ, name, singer, interval, lyric string
+}
+
+// withAnyListenData 建一个只有 lyric 表的临时库,把数据目录指过去。四元组是 id、name、singer、lyric(raw、03:44)。
 func withAnyListenData(t *testing.T, rows ...[4]string) {
+	t.Helper()
+	out := make([]anyListenTestLyric, len(rows))
+	for i, r := range rows {
+		out[i] = anyListenTestLyric{id: r[0], name: r[1], singer: r[2], lyric: r[3]}
+	}
+	withAnyListenLyrics(t, out...)
+}
+
+// withAnyListenLyrics 同 withAnyListenData,每行的 type、interval 可以自己给;一个脚本一次写进去(sqliteBatch)。
+func withAnyListenLyrics(t *testing.T, rows ...anyListenTestLyric) {
 	t.Helper()
 	dir := t.TempDir()
 	saved := anyListenDataDirOverride
 	anyListenDataDirOverride = dir
 	t.Cleanup(func() { anyListenDataDirOverride = saved })
-	db := anyListenDBPath()
-	schema := `CREATE TABLE "lyric" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, "singer" TEXT, ` +
-		`"interval" TEXT, "lyric" TEXT NOT NULL, "type" TEXT NOT NULL, UNIQUE("id","type") ON CONFLICT REPLACE);`
-	if out, err := exec.Command("/usr/bin/sqlite3", db, schema).CombinedOutput(); err != nil {
-		t.Fatalf("建表: %v %s", err, out)
-	}
-	for i, r := range rows {
-		// id、name、singer、lyric 四元组;interval 单独由调用方塞进 name 前不好拼,这里用固定值再 UPDATE。
-		q := `INSERT INTO lyric (id, name, singer, interval, lyric, type) VALUES (` +
-			anyListenSQLString(r[0]) + `, ` + anyListenSQLString(r[1]) + `, ` + anyListenSQLString(r[2]) +
-			`, '03:44', ` + anyListenSQLString(r[3]) + `, 'raw');`
-		if out, err := exec.Command("/usr/bin/sqlite3", db, q).CombinedOutput(); err != nil {
-			t.Fatalf("插入第 %d 行: %v %s", i, err, out)
+	var sql strings.Builder
+	sql.WriteString(`CREATE TABLE "lyric" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, "singer" TEXT, ` +
+		`"interval" TEXT, "lyric" TEXT NOT NULL, "type" TEXT NOT NULL, UNIQUE("id","type") ON CONFLICT REPLACE);` + "\n")
+	for _, r := range rows {
+		typ, interval := r.typ, r.interval
+		if typ == "" {
+			typ = "raw"
 		}
+		if interval == "" {
+			interval = "03:44"
+		}
+		sql.WriteString(`INSERT INTO lyric (id, name, singer, interval, lyric, type) VALUES (` + anyListenSQLString(r.id) + `, ` +
+			anyListenSQLString(r.name) + `, ` + anyListenSQLString(r.singer) + `, ` + anyListenSQLString(interval) + `, ` +
+			anyListenSQLString(r.lyric) + `, ` + anyListenSQLString(typ) + `);` + "\n")
+	}
+	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), sqliteBatch(sql.String())).CombinedOutput(); err != nil {
+		t.Fatalf("建库: %v %s", err, out)
 	}
 }
 
@@ -70,7 +89,7 @@ func TestAnyListenSplitLyric(t *testing.T) {
 	if _, _, gotR, _ := anyListenSplitLyric(anyListenLyricCell(t, plain, "", "") + "\nrlyric|\"" + roma + "\""); gotR != roma {
 		t.Fatalf("音译轨没拆出来: %q", gotR)
 	}
-	// 只有纯文本的行(本机 10 行是这种)照常读出 plain,另两轨空。
+	// 只有纯文本的行照常读出 plain,另两轨空。
 	gotP, gotT, _, gotW = anyListenSplitLyric(anyListenLyricCell(t, plain, "", ""))
 	if gotP != plain || gotT != "" || gotW != "" {
 		t.Fatalf("只有纯文本时: plain=%q trans=%q word=%q", gotP, gotT, gotW)
@@ -158,9 +177,13 @@ func TestAnyListenLocalLyricsFor(t *testing.T) {
 	if r.srcDur != 224 {
 		t.Errorf("曲长没换算: %v", r.srcDur)
 	}
-	// 带 "(Explicit)" 的那条也能靠归一配上(系统会话报的是不带尾巴的)。
-	if _, ok := anyListenLocalLyricsFor(ctx, "Adele", "Easy On Me (Explicit)", 224); !ok {
-		t.Error("带版本尾巴的歌名该配得上")
+	// 报的歌名带 "(Explicit)":表里两条都有,挑原样相等的那条(不挑带逐字的不带尾巴那条)。
+	if r, ok := anyListenLocalLyricsFor(ctx, "Adele", "Easy On Me (Explicit)", 224); !ok || r.matchTitle != "Easy On Me (Explicit)" {
+		t.Errorf("带版本尾巴的歌名该挑带尾巴的那条: ok=%v matchTitle=%q", ok, r.matchTitle)
+	}
+	// 报的歌名带尾巴、表里只有不带的:靠归一配上。
+	if r, ok := anyListenLocalLyricsFor(ctx, "Adele", "Hello (Live)", 224); !ok || r.matchTitle != "Hello" {
+		t.Errorf("表里只有不带尾巴的那条时靠归一配上: ok=%v matchTitle=%q", ok, r.matchTitle)
 	}
 	// 库里没有的:不硬凑。
 	if _, ok := anyListenLocalLyricsFor(ctx, "Adele", "Not In The Library", 224); ok {
@@ -189,14 +212,10 @@ func TestAnyListenLocalLyricsPrefersMatchingDuration(t *testing.T) {
 	ctx := context.Background()
 	plain := "[00:01.000]第一句\n[00:05.000]第二句"
 	word := "[00:01.000]<0,300>第<300,300>一<600,300>句"
-	withAnyListenData(t,
-		[4]string{"kg_1", "同名", "歌手", anyListenLyricCell(t, plain, "", "")},
-		[4]string{"wy_2", "同名", "歌手", anyListenLyricCell(t, plain, "", word)},
+	withAnyListenLyrics(t,
+		anyListenTestLyric{id: "kg_1", name: "同名", singer: "歌手", lyric: anyListenLyricCell(t, plain, "", "")},
+		anyListenTestLyric{id: "wy_2", name: "同名", singer: "歌手", interval: "05:30", lyric: anyListenLyricCell(t, plain, "", word)},
 	)
-	q := `UPDATE lyric SET interval = '05:30' WHERE id = 'wy_2';`
-	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), q).CombinedOutput(); err != nil {
-		t.Fatalf("改曲长: %v %s", err, out)
-	}
 	setNativeLyricSourcesForPlayer(anyListenBundleID)
 	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
 	r, ok := anyListenLocalLyricsFor(ctx, "歌手", "同名", 224)
@@ -205,5 +224,124 @@ func TestAnyListenLocalLyricsPrefersMatchingDuration(t *testing.T) {
 	}
 	if r.srcDur != 224 || r.yrc != "" {
 		t.Errorf("该挑曲长 224 秒、没有逐字的那条,挑到的是曲长 %v、逐字 %q", r.srcDur, r.yrc)
+	}
+}
+
+// 歌名原样相等的那条压过只在归一后相等、带逐字的那条:放「Song (Live)」读 Live 那份,放「Song」读录音室那份。见 09 章决策 510。
+func TestAnyListenLocalLyricsPrefersExactTitle(t *testing.T) {
+	ctx := context.Background()
+	studio := "[00:01.000]studio line"
+	live := "[00:01.000]live line"
+	withAnyListenLyrics(t,
+		anyListenTestLyric{id: "wy_1", name: "Song", singer: "Singer",
+			lyric: anyListenLyricCell(t, studio, "", "[00:01.000]<0,300>studio<300,300> line")},
+		anyListenTestLyric{id: "wy_2", name: "Song (Live)", singer: "Singer", lyric: anyListenLyricCell(t, live, "", "")},
+	)
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
+	if r, ok := anyListenLocalLyricsFor(ctx, "Singer", "Song (Live)", 224); !ok || r.matchTitle != "Song (Live)" || r.lyr != live {
+		t.Errorf("放 Live 版该读 Live 那条: ok=%v matchTitle=%q lyr=%q", ok, r.matchTitle, r.lyr)
+	}
+	if r, ok := anyListenLocalLyricsFor(ctx, "Singer", "song", 224); !ok || r.matchTitle != "Song" || r.lyr != studio {
+		t.Errorf("放不带括号的该读不带括号那条(大小写不算): ok=%v matchTitle=%q lyr=%q", ok, r.matchTitle, r.lyr)
+	}
+}
+
+// 用户在它里面改过的那份(edited)压过同一个 id 带逐字的原版,同它自己界面上显示的;别的 id 照常比。见 09 章决策 510。
+func TestAnyListenLocalLyricsPrefersEdited(t *testing.T) {
+	ctx := context.Background()
+	withAnyListenLyrics(t,
+		anyListenTestLyric{id: "wy_1", name: "Song", singer: "Singer",
+			lyric: anyListenLyricCell(t, "[00:01.000]raw line", "", "[00:01.000]<0,300>raw<300,300> line")},
+		anyListenTestLyric{id: "wy_1", typ: "edited", name: "Song", singer: "Singer", lyric: anyListenLyricCell(t, "[00:01.000]edited line", "", "")},
+	)
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
+	r, ok := anyListenLocalLyricsFor(ctx, "Singer", "Song", 224)
+	if !ok || r.lyr != "[00:01.000]edited line" || r.yrc != "" {
+		t.Errorf("改过的那份该压过原版: ok=%v lyr=%q yrc=%q", ok, r.lyr, r.yrc)
+	}
+	rows := anyListenEditedOverRaw([]anyListenLyricRow{{ID: "a", Type: "raw"}, {ID: "b", Type: "raw"}, {ID: "a", Type: "edited"}})
+	if len(rows) != 2 || rows[0].ID != "b" || rows[1].Type != "edited" {
+		t.Errorf("只丢有 edited 的那个 id 的原版: %+v", rows)
+	}
+}
+
+// 它开播后才联网取词、存进库:首次解析时库里没有,之后有了 → 起一轮升级(只来一次);见过它那份的不起。见 09 章决策 510。
+func TestAnyListenLyricsAvailableAndRecheck(t *testing.T) {
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
+	resetMemo := func() {
+		anyListenLyricsAvailMu.Lock()
+		anyListenLyricsAvailMemo = map[string]anyListenLyricsAvail{}
+		anyListenLyricsAvailMu.Unlock()
+	}
+	resetMemo()
+	t.Cleanup(resetMemo)
+	withAnyListenLyrics(t)
+	if anyListenLyricsAvailable(anyListenBundleID, "Singer", "Song", 224) {
+		t.Fatal("库里还没有这首的词")
+	}
+	anyListenLyricsAvailMu.Lock()
+	first := anyListenLyricsAvailMemo["Singer\x00Song"]
+	anyListenLyricsAvailMu.Unlock()
+	if first.ok || first.misses != 1 || time.Until(first.until) > anyListenLyricsMissingTTL {
+		t.Fatalf("没有的结论只记几秒: %+v", first)
+	}
+	// 它取到词、存进库之后(没有的结论过期了)再问就有了。
+	withAnyListenLyrics(t, anyListenTestLyric{id: "wy_1", name: "Song", singer: "Singer", lyric: anyListenLyricCell(t, "[00:01.000]x", "", "")})
+	resetMemo()
+	if !anyListenLyricsAvailable(anyListenBundleID, "Singer", "Song", 224) {
+		t.Fatal("库里有了")
+	}
+	if anyListenLyricsAvailable(lxMusicBundleID, "Singer", "Song", 224) {
+		t.Fatal("不是它在放,不算")
+	}
+	for misses, want := range map[int]time.Duration{1: 5 * time.Second, 2: 10 * time.Second, 5: time.Minute, 50: time.Minute} {
+		if got := anyListenLyricsMissingTTLFor(misses); got != want {
+			t.Errorf("第 %d 次落空记 %v,want %v", misses, got, want)
+		}
+	}
+
+	e := enrichEntry{Lyrics: bt("[00:01.00]x"), LyricsSource: "qq", LyricsSourcesSeen: []string{"qq"}, LyricsSourcesResponded: []string{"qq"}}
+	for name, c := range map[string]struct {
+		e                                   enrichEntry
+		bundle                              string
+		pinned, auto, available, wantWorthy bool
+	}{
+		"预解析时没有、现在有了": {e, anyListenBundleID, false, true, true, true},
+		"别的播放器":       {e, lxMusicBundleID, false, true, true, false},
+		"关了自动升级":      {e, anyListenBundleID, false, false, true, false},
+		"用户选定了源":      {e, anyListenBundleID, true, true, true, false},
+		"它库里没词":       {e, anyListenBundleID, false, true, false, false},
+		"已经见过它那份":     {enrichEntry{LyricsSourcesSeen: []string{anyListenLocalLyricsSource}}, anyListenBundleID, false, true, true, false},
+		"它那份回过话":      {enrichEntry{LyricsSourcesResponded: []string{anyListenLocalLyricsSource}}, anyListenBundleID, false, true, true, false},
+		"手改过":         {enrichEntry{ManualLyrics: true}, anyListenBundleID, false, true, true, false},
+		"纯音乐":         {enrichEntry{Instrumental: true}, anyListenBundleID, false, true, true, false},
+		"重试到上限":       {enrichEntry{LyricsRetryCount: lyricsRetryMaxAttempts}, anyListenBundleID, false, true, true, false},
+	} {
+		if got := anyListenLyricsWorthRecheck(c.e, c.bundle, c.pinned, c.auto, c.available); got != c.wantWorthy {
+			t.Errorf("%s: got %v", name, got)
+		}
+	}
+
+	// 接进 lyricsRecheck:这一拍起一轮、理由记成 anylisten;起过之后同一条不再起。
+	saved, savedRechecked := features(), anyListenLyricsRechecked
+	anyListenLyricsRechecked = map[string]bool{}
+	t.Cleanup(func() { setFeatures(saved); anyListenLyricsRechecked = savedRechecked })
+	featuresRef().LyricsAutoUpgrade = true
+	featuresRef().LyricsSources = map[string]bool{"qq": true}
+	const key = "singer|song|"
+	scene := lyricsRecheckScene{bundleID: anyListenBundleID, anyListenLyrics: true}
+	r := lyricsRecheckForLocked(key, e, scene)
+	if !r.due() || r.String() != "anylisten" {
+		t.Fatalf("开播后库里有了该起一轮: %+v (%q)", r, r.String())
+	}
+	r.consumeLocked(key)
+	if again := lyricsRecheckForLocked(key, e, scene); again.anyListen {
+		t.Errorf("只来一次: %+v", again)
+	}
+	if r := lyricsRecheckForLocked("other|song|", e, lyricsRecheckScene{bundleID: anyListenBundleID}); r.anyListen {
+		t.Errorf("库里没词不起: %+v", r)
 	}
 }

@@ -947,8 +947,9 @@ func runPlayerIdentityTests() {
         func hold(last: String? = kk, lastKey: String = "y|Song A", since: Date? = nil, new: String?, newKey: String? = "z|Old",
                   playing: Bool = false, running: @escaping () -> Bool = up, at: TimeInterval) -> Bool {
             H.shouldHold(lastBundleID: last, lastTrackKey: lastKey, lastSeenAt: last == nil ? nil : t0, holdingSince: since,
-                         newBundleID: new, newTrackKey: newKey, newPlaying: playing, lastPlayerRunning: running,
-                         now: t0.addingTimeInterval(at))
+                         newBundleID: new, newTrackKey: newKey,
+                         newTitle: newKey.map { String($0.split(separator: "|", omittingEmptySubsequences: false).last ?? "") },
+                         newPlaying: playing, lastPlayerRunning: running, now: t0.addingTimeInterval(at))
         }
         expectEqual(hold(new: apple, at: 4), true, "切歌间隙: KKBOX 撤会话、落到暂停的 Apple Music → 保持")
         expectEqual(hold(new: nil, newKey: nil, at: 4), true, "切歌间隙: 谁都没在报 → 保持")
@@ -964,6 +965,19 @@ func runPlayerIdentityTests() {
         expectEqual(hold(last: al, new: nil, newKey: nil, at: 4), true, "切歌间隙: any-listen 撤会话、谁都没报 → 照旧保持")
         expectEqual(hold(last: al, new: apple, at: 4), true, "切歌间隙: any-listen 撤会话、落到暂停的 Apple Music → 照旧保持")
         expectEqual(hold(last: al, new: al, newKey: nil, at: 4), true, "切歌间隙: any-listen 报了没有歌名的一拍 → 照旧保持")
+        // 生产里新快照的 trackKey 不会是 nil(「歌手|歌名」,歌名空着也是「|」),按调用处的传法拿真快照造。
+        for blankTitle in ["", nil] as [String?] {
+            let s = MediaControlSnapshot.forReplay(title: blankTitle, artist: blankTitle, duration: nil, elapsedTime: nil, playing: false,
+                                                   bundleIdentifier: al, anchorElapsedTime: nil)
+            expectEqual(H.shouldHold(lastBundleID: al, lastTrackKey: "y|Song A", lastSeenAt: t0, holdingSince: nil, newBundleID: al,
+                                     newTrackKey: s.trackKey, newTitle: s.title, newPlaying: false, lastPlayerRunning: up,
+                                     now: t0.addingTimeInterval(4)), true,
+                        "切歌间隙: any-listen 报了歌名为空(\(blankTitle == nil ? "nil" : "空串"))、没在放的一拍 → 照旧保持")
+        }
+        let gapClient = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(gapClient, "newTitle: snapshot?.title, newPlaying: snapshot?.playing == true"),
+                    true, "切歌间隙: 调用处按这一拍的歌名判有没有报歌名")
         expectEqual(H.pausedTrackChangeIsRealBundleIDs, [al], "切歌间隙: 暂停中换歌照常采纳只对 any-listen")
         expectEqual(hold(since: t0.addingTimeInterval(5), new: apple, at: 5 + 19), true, "切歌间隙: 已在保持,按保持起点算(19 秒的空档)")
         expectEqual(hold(since: t0.addingTimeInterval(5), new: apple, at: 5 + H.window + 0.5), false, "切歌间隙: 超过窗口就当它真的不放了")
@@ -1868,16 +1882,21 @@ func runPlayerIdentityTests() {
     do {
         typealias P = Set<PlaybackPlayer>
         expectEqual(PlaybackPlayer.allCases.filter(\.needsAccessibilityPermission),
-                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina],
-                    "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/reAMP、按播放条控制的汽水和 Audirvana(改 shared/players.json 的 needsAccessibilityPermission)")
+                    [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina,
+                     .anyListen],
+                    "辅助功能判据: 读界面的 Amazon Music / Pine Player / Cog / IINA、按菜单控制的 QQ 音乐/网易云/酷狗/酷我/reAMP、按播放条控制的汽水、Audirvana 和 any-listen(改 shared/players.json 的 needsAccessibilityPermission)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.accessibilityUse),
                     [.switchesPlayMode, .controlsPlayback, .controlsPlayback, .switchesModeAndTransport, .controlsPlayback, .calibratesProgress, .pressesPlayMode,
-                     .refinesProgress, .pressesPlayMode, .controlsTransport, .adjustsModeAndVolume, .calibratesAndPressesPlayMode, .calibratesAndPressesRepeat],
-                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放,授权说明和体检提示按这个分开写")
+                     .refinesProgress, .pressesPlayMode, .controlsTransport, .adjustsModeAndVolume, .calibratesAndPressesPlayMode, .calibratesAndPressesRepeat,
+                     .pressesWebPlayBar],
+                    "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放、any-listen 是按网页播放条上的播放顺序、收藏和失焦播放键,授权说明和体检提示按这个分开写")
+        expectEqual(PlaybackMenuControl.players.filter { !$0.needsAccessibilityPermission }, [],
+                    "辅助功能判据: 失焦时按界面控制播放的每一家都要摆出辅助功能那一行(不然没授权时按播放键会跳到一页没有授权入口的设置)")
+        expectEqual(P([.anyListen]).playersNeedingAccessibility, [.anyListen], "any-listen: 单选也显示 AX 授权入口(收藏、播放顺序、失焦播放控制要它)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.automationUse),
                     [.refinesProgress, .refinesProgress, .readsTrack, .readsTrack, .refinesProgress, .readsTrack],
                     "自动化判据: Apple Music、Spotify、Swinsian 只让进度更准,Kaset、VOX、Audirvana 的曲目整份靠它,引导页和设置页的说明按这个分开写")
-        expectEqual(P([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina],
+        expectEqual(P([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina, .anyListen],
                     "辅助功能判据: 纯 auto 按超集算")
         expectEqual(P([.kugou]).playersNeedingAccessibility, [.kugou], "酷狗单选也显示 AX 授权入口(喜欢键、失焦播放控制要它)")
         expectEqual(P([.netease]).playersNeedingAccessibility, [.netease], "网易云单选也显示 AX 授权入口")

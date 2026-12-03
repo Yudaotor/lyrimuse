@@ -30,6 +30,8 @@ public struct PlaybackPositionEnvironment {
     public var lxMusicPlaybackRate: () -> LXMusicPlaybackRate.Setting?
     /// any-listen 配置里的播放速度和改它的时刻(`LXMusicPlaybackRate.anyListen`);只在它在放时问。
     public var anyListenPlaybackRate: () -> LXMusicPlaybackRate.Setting?
+    /// any-listen 配置里的播放顺序(`AnyListenPlayerInfo.currentSettings`);只在判它是不是单曲循环回到开头时问。
+    public var anyListenPlayMode: () -> MusicPlaybackController.MusicPlaybackMode?
     /// 洛雪开放 API 推来的状态(见 `LXMusicOpenAPI`);`active` 是这一拍在不在放洛雪,线上据此保持或断开订阅。没开 / 没连上时 nil。
     public var lxMusicOpenAPI: (_ active: Bool) -> LXMusicOpenAPI.State?
     /// 暂停那一拍问送声进程和默认输出设备(见 `PauseOutputProbe`)。
@@ -51,6 +53,7 @@ public struct PlaybackPositionEnvironment {
         browserProbeSeeked: @escaping (Date) -> Void = { _ in },
         lxMusicPlaybackRate: @escaping () -> LXMusicPlaybackRate.Setting? = { nil },
         anyListenPlaybackRate: @escaping () -> LXMusicPlaybackRate.Setting? = { nil },
+        anyListenPlayMode: @escaping () -> MusicPlaybackController.MusicPlaybackMode? = { nil },
         lxMusicOpenAPI: @escaping (Bool) -> LXMusicOpenAPI.State? = { _ in nil },
         pauseOutputProbe: PauseOutputProbe = .idle
     ) {
@@ -59,6 +62,7 @@ public struct PlaybackPositionEnvironment {
         self.browserProbeSeeked = browserProbeSeeked
         self.lxMusicPlaybackRate = lxMusicPlaybackRate
         self.anyListenPlaybackRate = anyListenPlaybackRate
+        self.anyListenPlayMode = anyListenPlayMode
         self.defaults = defaults
         self.readPositionBias = readPositionBias
         self.writePositionBias = writePositionBias
@@ -90,6 +94,7 @@ public struct PlaybackPositionEnvironment {
             browserProbeSeeked: { BrowserPositionProbe.shared.discardReadings(before: $0) },
             lxMusicPlaybackRate: { LXMusicPlaybackRate.shared.current() },
             anyListenPlaybackRate: { LXMusicPlaybackRate.anyListen.current() },
+            anyListenPlayMode: { AnyListenPlayerInfo.currentSettings()?.mode },
             lxMusicOpenAPI: { active in
                 LXMusicOpenAPI.shared.keepAlive(active: active)
                 return active ? LXMusicOpenAPI.shared.currentState() : nil

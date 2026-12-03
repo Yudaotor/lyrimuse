@@ -85,7 +85,7 @@ func (r anyListenQueueRow) meta() (filePath, album string) {
 }
 
 // localFilePath:本机文件(is_local = 1)的绝对路径;在线歌曲、相对路径、.strm(里面写的是网络地址,放的不是这个文件)、
-// 这台机器上没有的文件(列表从别的设备同步来的,它自己也不放)为 ""。
+// 这台机器上没有的文件(列表从别的设备同步来的,它自己也不放)、不是普通文件的(目录、FIFO、设备文件,打开会阻塞)为 ""。
 func (r anyListenQueueRow) localFilePath() string {
 	if r.IsLocal != 1 {
 		return ""
@@ -95,25 +95,88 @@ func (r anyListenQueueRow) localFilePath() string {
 		return ""
 	}
 	p = filepath.Clean(p)
-	if st, err := os.Stat(p); err != nil || st.IsDir() {
+	if st, err := os.Stat(p); err != nil || !st.Mode().IsRegular() {
 		return ""
 	}
 	return p
 }
 
 // upcoming:待播那一首。本机文件歌手空着时(0.10.1 解析不出单个歌手)按文件标签补,跟 App 补当前这首的同一份
-// (AnyListenPlayerInfo.fileArtist),开唱时预取的那份才对得上。
+// (AnyListenPlayerInfo.fileArtist,规则见 anyListenTagArtist),开唱时预取的那份才对得上。
 func (r anyListenQueueRow) upcoming() upcomingTrack {
+	t := r.upcomingWithoutFile()
+	t.path = r.localFilePath()
+	if t.artist == "" && t.path != "" {
+		t.artist = anyListenFileArtist(t.path)
+	}
+	return t
+}
+
+// upcomingWithoutFile:upcoming 里不碰文件的那几项(歌名、队列行的歌手、专辑、时长),路径留空。
+func (r anyListenQueueRow) upcomingWithoutFile() upcomingTrack {
 	_, album := r.meta()
-	path := r.localFilePath()
-	artist := strings.TrimSpace(r.Singer)
-	if artist == "" && path != "" {
-		artist = localFileTagsMemo(path).artist
-	}
 	return upcomingTrack{
-		artist: artist, title: strings.TrimSpace(r.Name), album: strings.TrimSpace(album),
-		duration: anyListenIntervalSeconds(r.Interval), path: path,
+		artist: strings.TrimSpace(r.Singer), title: strings.TrimSpace(r.Name), album: strings.TrimSpace(album),
+		duration: anyListenIntervalSeconds(r.Interval),
 	}
+}
+
+// shuffleCandidate:随机播放时 shuffleCandidates 逐首过的那一份。列表上千首时要逐首过很远,不能每首都 stat、读标签:
+// 先按不碰文件的字段算键,已经解析过的原样交出去(shuffleCandidates 跳过它,queueUpcomingEnrich 也不起),没解析过的才补文件路径;
+// 歌手空着的本机文件要读标签才算得出键,记过的(anyListenFileArtistMemo)直接用,没记过的这一轮最多读 *tagReads 个,读满的这一轮跳过。
+func (r anyListenQueueRow) shuffleCandidate(tagReads *int) (upcomingTrack, bool) {
+	t := r.upcomingWithoutFile()
+	if t.artist == "" && r.IsLocal == 1 {
+		raw, _ := r.meta()
+		key := filepath.Clean(raw)
+		artist, known := anyListenFileArtistMemoed(key)
+		if !known && filepath.IsAbs(key) {
+			if *tagReads <= 0 {
+				return upcomingTrack{}, false
+			}
+			*tagReads--
+			artist = anyListenFileArtist(key)
+		}
+		t.artist = artist
+	}
+	if upcomingNeedsResolve(t) {
+		t.path = r.localFilePath()
+	}
+	return t, true
+}
+
+// anyListenFileArtistMemo:补过歌手的本机文件 → 补出的歌手(按路径;文件改了不作废:标签很少改,改了最多白预取一次)。
+// 跟 localFileTagsMemo 分开记:那份只记 16 个文件,随机播放逐首过时会被冲掉,连当前这首的标签也要重读。
+var (
+	anyListenFileArtistMu   sync.Mutex
+	anyListenFileArtistMemo = map[string]string{}
+	// anyListenFileArtistReads:为补歌手读过几次标签(单测数次数用)。
+	anyListenFileArtistReads int
+)
+
+const anyListenFileArtistMemoMax = 4096
+
+func anyListenFileArtistMemoed(path string) (string, bool) {
+	anyListenFileArtistMu.Lock()
+	defer anyListenFileArtistMu.Unlock()
+	a, ok := anyListenFileArtistMemo[path]
+	return a, ok
+}
+
+// anyListenFileArtist:path 这个文件按标签补出的歌手(anyListenTagArtist),记下来。
+func anyListenFileArtist(path string) string {
+	if a, ok := anyListenFileArtistMemoed(path); ok {
+		return a
+	}
+	artist := anyListenTagArtist(readLocalFileTags(path))
+	anyListenFileArtistMu.Lock()
+	anyListenFileArtistReads++
+	if len(anyListenFileArtistMemo) >= anyListenFileArtistMemoMax {
+		clear(anyListenFileArtistMemo)
+	}
+	anyListenFileArtistMemo[path] = artist
+	anyListenFileArtistMu.Unlock()
+	return artist
 }
 
 // anyListenQueueSQL:队列整份按 position 排,每行带上列表里同一条(解析后的歌名歌手)和 play_info。队列空时没有行(也就没有可推的下一首)。
@@ -234,12 +297,17 @@ func anyListenUpcomingFrom(rows []anyListenQueueRow, pos int, lastTrackID string
 		if len(unplayed) > 0 {
 			pool = unplayed
 		}
-		// 下标 0 占着「正在放的这首」的位置,shuffleCandidates 从它后面数起、不交它。
+		// 下标 0 占着「正在放的这首」的位置,shuffleCandidates 从它后面数起、不交它。整份交出去时每首都读得起标签,
+		// 只挑一批时一轮最多读 queueShuffleBatch 个(见 shuffleCandidate)。
+		tagReads := len(pool)
+		if len(pool)+1 > queueShuffleWholeListMax {
+			tagReads = queueShuffleBatch
+		}
 		at := func(i int) (upcomingTrack, bool) {
 			if i == 0 {
 				return upcomingTrack{}, false
 			}
-			return pool[i-1].upcoming(), true
+			return pool[i-1].shuffleCandidate(&tagReads)
 		}
 		return append(res, shuffleCandidates(len(pool)+1, 0, at)...)
 	}
@@ -355,13 +423,14 @@ func anyListenQueueStamp() string {
 	return b.String()
 }
 
-// anyListenLocalFileMemo:上一次查过的那首(歌手 + 歌名 + 整秒时长)和它的文件,同一首每拍都问,不每拍查库。查到空的过
-// anyListenLocalFileRetry 再查一次:换歌后 play_info 约 0.5 秒才写盘,开播那一拍可能还指着上一首。
+// anyListenLocalFileMemo:上一次查过的那首(歌手 + 歌名 + 整秒时长)、它的文件和那时库的改写标记(anyListenQueueStamp),同一首每拍都问,
+// 不每拍查库。查到文件的,库改写过(换歌后 play_info 写盘)就再查:同名同歌手同时长的本机版和在线版先后放时,后一首不能沿用前一首的文件。
+// 查到空的过 anyListenLocalFileRetry 再查一次:换歌后 play_info 约 0.5 秒才写盘,开播那一拍可能还指着上一首。
 var (
 	anyListenLocalFileMu   sync.Mutex
 	anyListenLocalFileMemo struct {
-		key, path string
-		at        time.Time
+		key, path, stamp string
+		at               time.Time
 	}
 )
 
@@ -372,10 +441,11 @@ const anyListenLocalFileRetry = 5 * time.Second
 func anyListenLocalFilePath(artist, title string, durationSecs float64) string {
 	key := artist + "\x00" + title + "\x00" + strconv.Itoa(int(math.Round(durationSecs)))
 	now := time.Now()
+	stamp := anyListenQueueStamp()
 	anyListenLocalFileMu.Lock()
 	m := anyListenLocalFileMemo
 	anyListenLocalFileMu.Unlock()
-	if m.key == key && (m.path != "" || now.Sub(m.at) < anyListenLocalFileRetry) {
+	if m.key == key && ((m.path != "" && m.stamp == stamp) || (m.path == "" && now.Sub(m.at) < anyListenLocalFileRetry)) {
 		return m.path
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -390,7 +460,7 @@ func anyListenLocalFilePath(artist, title string, durationSecs float64) string {
 		log.Printf("any-listen: %s - %s plays the local file %s", artist, title, filepath.Base(path))
 	}
 	anyListenLocalFileMu.Lock()
-	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.at = key, path, now
+	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.stamp, anyListenLocalFileMemo.at = key, path, stamp, now
 	anyListenLocalFileMu.Unlock()
 	return path
 }

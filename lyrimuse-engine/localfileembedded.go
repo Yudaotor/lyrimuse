@@ -39,6 +39,9 @@ type localFileTags struct {
 	hasLyrics bool
 	comments  []string
 	artist    string
+	// artistLatin1:ID3 编码 0 的歌手栏带高位字节时,原字节按 Latin-1 解出来的样子(App 读标签走的 AudioToolbox 就是这样解的,
+	// any-listen 补歌手按它对齐,见 anyListenTagArtist);别的情况为空。
+	artistLatin1 string
 }
 
 // localFileEmbeddedLyrics 按扩展名读文件标签里的歌词(带时间的优先);认不出的格式、没有能用的为 false。
@@ -47,12 +50,16 @@ func localFileEmbeddedLyrics(path string) (string, bool) {
 	return t.lyrics, t.hasLyrics
 }
 
-// readLocalFileTags 按扩展名读一遍文件的标签区,歌词和注释一起取;认不出的格式、读不了为零值。
+// readLocalFileTags 按扩展名读一遍文件的标签区,歌词和注释一起取;认不出的格式、读不了、不是普通文件为零值。
+// 只开普通文件:FIFO、设备文件扩展名照样可能是 .mp3,os.Open 会一直阻塞。
 func readLocalFileTags(path string) localFileTags {
 	ext := strings.ToLower(strings.TrimPrefix(fileExt(path), "."))
 	switch ext {
 	case "mp3", "flac", "ogg", "oga", "opus", "m4a", "m4b", "mp4", "aif", "aiff", "aifc", "wav", "wave":
 	default:
+		return localFileTags{}
+	}
+	if st, err := os.Stat(path); err != nil || !st.Mode().IsRegular() {
 		return localFileTags{}
 	}
 	f, err := os.Open(path)
@@ -530,6 +537,9 @@ func tagsFromID3(header, tag []byte) localFileTags {
 					first, _, _ := strings.Cut(decoded, "\x00")
 					out.artist = strings.TrimSpace(first)
 				}
+				if body[0] == 0 {
+					out.artistLatin1 = latin1HighText(text)
+				}
 			}
 		case "SYLT":
 			// 第一份 SYLT 压过别的歌词帧,排在它前面的也一样。
@@ -733,6 +743,18 @@ func splitID3Terminated(enc byte, b []byte) (head, rest []byte, ok bool) {
 
 // decodeID3Text:0 = 标为 Latin-1 —— 中文 MP3 常把 GBK 字节写在这一档,交给 decodeLyricBytes(合法 UTF-8 原样、别的按
 // GB18030 转;纯 ASCII 两种解法一样);1 = 带 BOM 的 UTF-16;2 = UTF-16BE;3 = UTF-8。
+// latin1HighText:b 按 Latin-1 解出来的字串(去掉首尾空白);没有高位字节时为空。
+func latin1HighText(b []byte) string {
+	if bytes.IndexFunc(b, func(r rune) bool { return r >= 0x80 }) < 0 {
+		return ""
+	}
+	rs := make([]rune, len(b))
+	for i, c := range b {
+		rs[i] = rune(c)
+	}
+	return strings.TrimSpace(string(rs))
+}
+
 func decodeID3Text(enc byte, b []byte) (string, bool) {
 	switch enc {
 	case 0, 3:

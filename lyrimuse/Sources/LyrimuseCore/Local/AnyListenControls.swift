@@ -5,8 +5,9 @@ import os
 
 /// any-listen 网页界面上的键:焦点被别的 App 占着时的上一首 / 播放暂停 / 下一首、「收藏」、播放顺序。它没有脚本接口,菜单栏只有窗口、
 /// 编辑;托盘菜单默认关着。它是 Electron 应用,网页树要对 App 元素设 `AXManualAccessibility` 才建,设上之后约 2.1 秒建好,关掉就拆。
-/// 它窗口被整个挡住时页面不更新,这时才设树建不出来:每个进程第一次看到它在报就设上(`prepareTree`),之后不再关回去
-/// (开着时它的 CPU 占用量不出差别);按键时树不在再设一次、等它建好。不激活它、不发按键。
+/// 它窗口被整个挡住时页面不更新,这时才设树建不出来:每个进程第一次看到它在报就设上(`prepareTree`),之后不再关回去;
+/// 按键时树不在再设一次、等它建好。树从没建好过、窗口又被整个盖住时按不了:失焦控制画灰(`treeUnreachable`),按了也立刻回,
+/// 不在命令队列上空等。不激活它、不发按键。
 ///
 /// 认键只按 aria-label(它界面简体、繁体、英文三套写法都认,`Labels`):
 /// - 播放控制:同一层里挨着的三颗键依次是「上一曲」「播放 / 暂停」「下一曲」(`transportStart`)。设置页的快捷键列表里也有这几个名字,
@@ -14,7 +15,7 @@ import os
 /// - 收藏:播放条那一层里描述是「收藏歌曲」/「取消收藏」的那颗。描述会落后于它的真实状态,状态只看库;按完等库里「我喜欢」真的变了才算到。
 /// - 播放顺序:描述是档名的那颗;按下弹出五档,按要的那一档,它自己收起弹层。按完等 config.json 真的变了才算到。
 /// 描述、弹层在它窗口被盖住时会落后几秒到几分钟(页面按后台节流跑),状态一律看它的库和 config.json,不看描述;
-/// 窗口整个被盖住时弹层弹不出来,播放顺序不写。
+/// 窗口整个被盖住(几扇拼起来盖满也算)时弹层弹不出来,播放顺序不写。
 /// 音量键弹出的滑块按得动,但那个弹层只在鼠标移开时收起,按完会一直挂在它窗口里,音量只读不写。见 02 章决策 327。
 public enum AnyListenControls {
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "anylisten")
@@ -79,6 +80,9 @@ public enum AnyListenControls {
 
     // MARK: 按键
 
+    /// 按得动它网页上的键(有辅助功能权限)。没有时收藏、播放顺序两颗键不显示,失焦控制回 `.notTrusted`。
+    public static var canWrite: Bool { AXIsProcessTrusted() }
+
     /// 读写一次只走一个:按收藏、换播放顺序都要先读再按,叠在一起会按错。
     private static let lock = NSLock()
     /// 换播放顺序一次只走一个(等弹层的这几秒只持它,不持 `lock`)。
@@ -92,6 +96,7 @@ public enum AnyListenControls {
         guard AXIsProcessTrusted() else { return .notTrusted }
         lock.lock()
         defer { lock.unlock() }
+        if unreachableNow() { return .menuUnavailable }
         guard let ax = tree(ready: { playBar($0) != nil }) else {
             return MenuBarAX.application(bundleID: bundleID) == nil ? .playerNotRunning : .menuUnavailable
         }
@@ -108,7 +113,7 @@ public enum AnyListenControls {
         lock.lock()
         defer { lock.unlock() }
         return MenuTitleFavorite.write(value, read: { AnyListenPlayerInfo.readFavorited() }, press: {
-            guard let ax = tree(ready: { playBar($0)?.heart != nil }), let heart = playBar(ax)?.heart else { return false }
+            guard !unreachableNow(), let ax = tree(ready: { playBar($0)?.heart != nil }), let heart = playBar(ax)?.heart else { return false }
             return AXUIElementPerformAction(heart, kAXPressAction as CFString) == .success
         }, polls: Int(confirmWait / confirmPollInterval), interval: confirmPollInterval)
     }
@@ -117,7 +122,8 @@ public enum AnyListenControls {
     /// 弹层靠它页面里一个 0.1 秒的定时器弹出;它窗口被别的窗口整个盖住时页面按后台节流,那个定时器一分多钟都不走,
     /// 按下去的弹层要等它窗口露出来才弹。所以窗口整个被盖住时不按、直接回没写成(`mainWindowCovered`),免得它窗口露出来时
     /// 莫名弹着一个弹层。没盖住时在 `modeWait` 内每找到一次要的那一档就按一下、等 `optionSettle` 看设置变没变(收起之后
-    /// 旧弹层还会留在树里一会儿,按了不生效)。等弹层时只持 `modeLock`,不挡播放控制和收藏。会阻塞,别在主线程调。
+    /// 旧弹层还会留在树里一会儿,按了不生效);弹层一直没出来就再按一次播放顺序键,把挂着的那次开合抵消掉(页面里两次按序执行)。
+    /// 等弹层时只持 `modeLock`,不挡播放控制和收藏。会阻塞,别在主线程调。
     public static func setMode(_ mode: MusicPlaybackController.MusicPlaybackMode) -> Bool {
         guard AXIsProcessTrusted() else { return false }
         let target = AnyListenPlayerInfo.playMethod(for: mode)
@@ -126,7 +132,7 @@ public enum AnyListenControls {
         defer { modeLock.unlock() }
         if reached() { return true }
         if let pid = PlayerProcess.pid(bundleID: bundleID), mainWindowCovered(pid: pid) {
-            logger.notice("any-listen: its window is covered by another window, play mode \(target, privacy: .public) not written")
+            logger.notice("any-listen: its window is covered by other windows, play mode \(target, privacy: .public) not written")
             return false
         }
         lock.lock()
@@ -150,6 +156,12 @@ public enum AnyListenControls {
                 Thread.sleep(forTimeInterval: 0.2)
             }
         }
+        if presses == 0 {
+            lock.lock()
+            let cancelled = playBar(ax)?.mode.map { AXUIElementPerformAction($0, kAXPressAction as CFString) == .success } ?? false
+            lock.unlock()
+            logger.notice("any-listen: play-mode popup never showed, pressed the mode button again to cancel it (\(cancelled ? "sent" : "failed", privacy: .public))")
+        }
         logger.notice("any-listen: play mode \(target, privacy: .public) not reached (option pressed \(presses) times)")
         return reached()
     }
@@ -162,12 +174,63 @@ public enum AnyListenControls {
     public static func prepareTree() {
         // 进程号按内核核过的(`PlayerProcess`):后台线程上 `NSRunningApplication` 会留着刚退出那一份,重开后认不出新进程。
         guard AXIsProcessTrusted(), let pid = PlayerProcess.pid(bundleID: bundleID) else { return }
-        guard preparedPID.withLock({ previous in
-            defer { previous = pid }
-            return previous != pid
-        }) else { return }
+        guard preparedPID.withLock({ firstSighting(of: pid, previous: &$0) }) else { return }
         let result = AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid), "AXManualAccessibility" as CFString, kCFBooleanTrue)
         logger.notice("any-listen: AXManualAccessibility set early for pid \(pid), result \(result.rawValue)")
+    }
+
+    /// 这个进程是不是头一回看到(记下它)。同一个进程别再设 `AXManualAccessibility`:再设一次它把树拆了重建。纯函数,selftest 覆盖。
+    public static func firstSighting(of pid: pid_t, previous: inout pid_t?) -> Bool {
+        defer { previous = pid }
+        return previous != pid
+    }
+
+    // MARK: 网页树够不够得着
+
+    /// 网页树建好过(找到过播放条)的进程。
+    private static let builtPID = OSAllocatedUnfairLock<pid_t?>(initialState: nil)
+    /// 最近一次 `refreshTreeState` 的结论和时刻。
+    private static let unreachableState = OSAllocatedUnfairLock<(at: Date, value: Bool)?>(initialState: nil)
+    /// `refreshTreeState` 最多隔多久算一次。
+    static let treeStateInterval: TimeInterval = 1
+
+    /// 按不了它网页上的键:这个进程的网页树从没建好过,窗口又被整个盖住(这时设上 `AXManualAccessibility` 也建不出来)。纯函数,selftest 覆盖。
+    public static func treeUnreachable(builtPID: pid_t?, pid: pid_t, covered: Bool) -> Bool {
+        builtPID != pid && covered
+    }
+
+    /// 在读快照的后台线程上调(紧跟 `prepareTree`):树没建好过时看一眼建好没有、窗口盖没盖住,记下 `treeUnreachable`。
+    /// `treeStateInterval` 内只算一次;没有辅助功能权限、它没在跑时清掉。
+    public static func refreshTreeState(now: Date = Date()) {
+        guard AXIsProcessTrusted(), let pid = PlayerProcess.pid(bundleID: bundleID) else {
+            unreachableState.withLock { $0 = nil }
+            return
+        }
+        if let last = unreachableState.withLock({ $0 }), now.timeIntervalSince(last.at) >= 0,
+           now.timeIntervalSince(last.at) < treeStateInterval { return }
+        let value = unreachable(pid: pid)
+        unreachableState.withLock { $0 = (now, value) }
+    }
+
+    /// 最近一次 `refreshTreeState` 的结论,不读界面(主线程判画不画灰用)。没算过为 false。
+    public static func treeUnreachableNow() -> Bool { unreachableState.withLock { $0?.value ?? false } }
+
+    /// 当场判一次 `treeUnreachable`(会读网页树、窗口列表)。
+    private static func unreachable(pid: pid_t) -> Bool {
+        var built = builtPID.withLock { $0 }
+        if built != pid, let ax = MenuBarAX.application(bundleID: bundleID), playBar(ax) != nil {
+            builtPID.withLock { $0 = pid }
+            built = pid
+        }
+        return treeUnreachable(builtPID: built, pid: pid, covered: built != pid && mainWindowCovered(pid: pid))
+    }
+
+    /// 按键前当场判:够不着就记一行、调用方立刻回。调用方持 `lock`。
+    private static func unreachableNow() -> Bool {
+        guard let pid = PlayerProcess.pid(bundleID: bundleID), unreachable(pid: pid) else { return false }
+        unreachableState.withLock { $0 = (Date(), true) }
+        logger.notice("any-listen: web tree never built and its window is covered, not pressing")
+        return true
     }
 
     /// 窗口在屏上的矩形(左上角原点)和它属于哪个进程,按从前到后排(`CGWindowListCopyWindowInfo` 的顺序)。
@@ -180,15 +243,43 @@ public enum AnyListenControls {
         }
     }
 
-    /// `pid` 的主窗口(它最前面那扇高过 100 点的)有没有被排在它前面的某一扇别家窗口整个盖住;找不到它的窗口按盖住算。
-    /// 几扇窗口拼起来才盖满的不算盖住。纯函数,selftest 覆盖。
-    public static func mainWindowCovered(pid: pid_t, windows: [ScreenWindow]) -> Bool {
-        guard let index = windows.firstIndex(where: { $0.pid == pid && $0.bounds.height > 100 }) else { return true }
-        let target = windows[index].bounds
-        return windows[..<index].contains { $0.pid != pid && $0.bounds.contains(target) }
+    /// 主窗口露出来的面积不到这么多(平方点)算被盖住。
+    static let uncoveredAreaMin: CGFloat = 4
+
+    /// `pid` 的主窗口有没有被排在它前面的别家窗口盖满(几扇拼起来盖满也算;同一个进程的窗口不算);找不到它的主窗口按盖住算。
+    /// 主窗口:给了 `mainBounds`(网页树里的主窗口位置)时是位置对得上的那扇,否则是它最前面那扇高过 100 点的
+    /// (它的桌面歌词窗口透明、默认 450×300,可能排在主窗口前面,按 AX 认才不会认错)。纯函数,selftest 覆盖。见 02 章决策 331。
+    public static func mainWindowCovered(pid: pid_t, windows: [ScreenWindow], mainBounds: CGRect? = nil) -> Bool {
+        let mine = windows.indices.filter { windows[$0].pid == pid }
+        let byAX = mainBounds.flatMap { main in
+            mine.first { abs(windows[$0].bounds.minX - main.minX) <= 2 && abs(windows[$0].bounds.minY - main.minY) <= 2
+                && abs(windows[$0].bounds.width - main.width) <= 2 && abs(windows[$0].bounds.height - main.height) <= 2 }
+        }
+        guard let index = byAX ?? mine.first(where: { windows[$0].bounds.height > 100 }) else { return true }
+        let covers = windows[..<index].filter { $0.pid != pid }.map(\.bounds)
+        return uncoveredArea(of: windows[index].bounds, minus: covers) < uncoveredAreaMin
     }
 
-    /// 按此刻屏上的普通窗口(第 0 层、不透明)判 `mainWindowCovered`。读窗口位置不要权限。
+    /// `rect` 减掉 `covers` 之后还剩多少面积。纯函数,selftest 覆盖。
+    public static func uncoveredArea(of rect: CGRect, minus covers: [CGRect]) -> CGFloat {
+        var pieces = [rect]
+        for cover in covers {
+            pieces = pieces.flatMap { piece -> [CGRect] in
+                let hit = piece.intersection(cover)
+                guard !hit.isNull, hit.width > 0, hit.height > 0 else { return [piece] }
+                var rest: [CGRect] = []
+                if hit.minY > piece.minY { rest.append(CGRect(x: piece.minX, y: piece.minY, width: piece.width, height: hit.minY - piece.minY)) }
+                if hit.maxY < piece.maxY { rest.append(CGRect(x: piece.minX, y: hit.maxY, width: piece.width, height: piece.maxY - hit.maxY)) }
+                if hit.minX > piece.minX { rest.append(CGRect(x: piece.minX, y: hit.minY, width: hit.minX - piece.minX, height: hit.height)) }
+                if hit.maxX < piece.maxX { rest.append(CGRect(x: hit.maxX, y: hit.minY, width: piece.maxX - hit.maxX, height: hit.height)) }
+                return rest
+            }
+            if pieces.isEmpty { return 0 }
+        }
+        return pieces.reduce(0) { $0 + $1.width * $1.height }
+    }
+
+    /// 按此刻屏上的普通窗口(第 0 层、不透明)判 `mainWindowCovered`,主窗口按网页树里的主窗口位置认。读窗口位置不要权限。
     static func mainWindowCovered(pid: pid_t) -> Bool {
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         let windows = info.compactMap { w -> ScreenWindow? in
@@ -198,14 +289,33 @@ public enum AnyListenControls {
                   let rect = CGRect(dictionaryRepresentation: dict) else { return nil }
             return ScreenWindow(pid: owner, bounds: rect)
         }
-        return mainWindowCovered(pid: pid, windows: windows)
+        return mainWindowCovered(pid: pid, windows: windows, mainBounds: axMainWindowFrame(pid: pid))
     }
 
-    /// 网页树在的时候交出 App 元素:树已经在(`ready` 成立)直接用;不在就设上 `AXManualAccessibility`、等到 `ready` 或超时。
-    /// 树在的时候别再设:再设一次它会把树拆了重建,又要等 2 秒多。没在跑为 nil。调用方持 `lock`。
+    /// 它网页树里主窗口的位置(左上角原点,同 `CGWindowListCopyWindowInfo`);读不到为 nil。
+    private static func axMainWindowFrame(pid: pid_t) -> CGRect? {
+        var main: AnyObject?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXMainWindowAttribute as CFString, &main) == .success,
+              let main, CFGetTypeID(main) == AXUIElementGetTypeID() else { return nil }
+        let window = main as! AXUIElement
+        var position: AnyObject?, size: AnyObject?
+        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &position) == .success,
+              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &size) == .success,
+              let position, let size, CFGetTypeID(position) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+        var point = CGPoint.zero, extent = CGSize.zero
+        guard AXValueGetValue(position as! AXValue, .cgPoint, &point), AXValueGetValue(size as! AXValue, .cgSize, &extent) else { return nil }
+        return CGRect(origin: point, size: extent)
+    }
+
+    /// 网页树在的时候交出 App 元素:`ready` 成立直接用;播放条在、只是 `ready` 要的那颗键这一刻没找到,也直接交出(由调用方判);
+    /// 连播放条都没有才设上 `AXManualAccessibility`、等到 `ready` 或超时。树在的时候别再设:再设一次它会把树拆了重建,
+    /// 又要等 2 秒多。没在跑为 nil。调用方持 `lock`。
     private static func tree(ready: (AXUIElement) -> Bool) -> AXUIElement? {
         guard let pid = PlayerProcess.pid(bundleID: bundleID), let ax = MenuBarAX.application(bundleID: bundleID) else { return nil }
-        if ready(ax) { return ax }
+        if ready(ax) || playBar(ax) != nil {
+            builtPID.withLock { $0 = pid }
+            return ax
+        }
         AXUIElementSetAttributeValue(ax, "AXManualAccessibility" as CFString, kCFBooleanTrue)
         let started = Date()
         var isReady = false
@@ -214,6 +324,7 @@ public enum AnyListenControls {
             isReady = ready(ax)
         }
         let waited = Date().timeIntervalSince(started)
+        if isReady { builtPID.withLock { $0 = pid } }
         if enabledPID != pid || !isReady {
             enabledPID = pid
             logger.notice("any-listen: AXManualAccessibility on, web tree \(isReady ? "ready" : "not ready", privacy: .public) after \(waited, format: .fixed(precision: 2))s")

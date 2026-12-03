@@ -52,6 +52,7 @@
 "%@ 更新内容" = "Tính năng mới trong %@";
 "%@ 月" = "Thg %@";
 "%@ 未提供脚本接口。授权后，Lyrimuse 将读取并操作其菜单，以控制随机、循环与喜欢；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可使用，但不提供这些按钮，失去焦点时也无法控制播放。失去焦点时暂不支持跳转进度" = "%@ không có giao diện tập lệnh. Khi được cấp quyền, Lyrimuse đọc và dùng menu của ứng dụng này để điều khiển Xáo trộn, Lặp lại và Ưa thích; khi một ứng dụng khác giữ tiêu điểm phương tiện của hệ thống, Lyrimuse vẫn có thể tạm dừng, tiếp tục và chuyển bài trước hoặc bài tiếp theo. Không cấp quyền vẫn dùng được, nhưng không có các nút này và không thể điều khiển phát khi mất tiêu điểm. Hiện chưa hỗ trợ tua khi mất tiêu điểm";
+"%@ 未提供脚本接口。授权后，你点按随机、循环或喜欢时，Lyrimuse 将代为按下其播放条上的播放顺序与收藏按钮；系统媒体焦点被其他 App 占用时，也可暂停、恢复和切换上一首或下一首。未授权时仍可显示歌词，但不提供随机、循环与喜欢按钮，失去焦点时也无法控制播放" = "%@ không có giao diện tập lệnh. Khi được cấp quyền, lúc bạn bấm xáo trộn, lặp lại hoặc Ưa thích, Lyrimuse sẽ bấm thay bạn nút thứ tự phát và nút yêu thích trên thanh phát của nó; khi ứng dụng khác đang giữ tiêu điểm phương tiện của hệ thống, vẫn có thể tạm dừng, tiếp tục, chuyển bài trước hoặc bài sau. Không cấp quyền vẫn hiện lời, nhưng không có nút xáo trộn, lặp lại và Ưa thích, không điều khiển được phát khi mất tiêu điểm";
 "%@ 条收听状态未知" = "%@ lượt chưa rõ trạng thái";
 "%@ 条状态未知，稍后将自动与 Last.fm 核对" = "%@ lượt chưa rõ trạng thái, sẽ tự đối chiếu với Last.fm sau";
 "%@ 条被 Last.fm 拒绝" = "%@ lượt bị Last.fm từ chối";

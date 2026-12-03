@@ -3,11 +3,14 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
+	"time"
 )
 
 // anyListenTestRow 是插进测试队列的一条。path 非空时写进 meta.filePath(在线歌曲带路径的反例也这样造)。
@@ -37,7 +40,7 @@ func withAnyListenQueue(t *testing.T, rows []anyListenTestRow, index int, lastTr
 	anyListenDataDirOverride, anyListenConfigPathOverride = dir, ""
 	t.Cleanup(func() { anyListenDataDirOverride, anyListenConfigPathOverride = savedDir, savedCfg })
 	anyListenLocalFileMu.Lock()
-	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path = "", ""
+	anyListenLocalFileMemo.key, anyListenLocalFileMemo.path, anyListenLocalFileMemo.stamp = "", "", ""
 	anyListenLocalFileMu.Unlock()
 	var sql strings.Builder
 	sql.WriteString(`CREATE TABLE "play_list_music_info" ("item_id" string NOT NULL, "position" INTEGER NOT NULL, ` +
@@ -93,7 +96,7 @@ func withAnyListenQueue(t *testing.T, rows []anyListenTestRow, index int, lastTr
 	for _, d := range dislike {
 		sql.WriteString(`INSERT INTO dislike_list VALUES ('music', ` + anyListenSQLString(d) + `, NULL);`)
 	}
-	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), sql.String()).CombinedOutput(); err != nil {
+	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), sqliteBatch(sql.String())).CombinedOutput(); err != nil {
 		t.Fatalf("建库: %v %s", err, out)
 	}
 	if method != "" {
@@ -499,5 +502,106 @@ func TestAnyListenEmptySingerFilledFromTags(t *testing.T) {
 	withAnyListenQueue(t, rows, 0, "-", "listLoop")
 	if got := anyListenLocalFilePath("别人", "在线歌", 200); got != "" {
 		t.Errorf("歌手填了的那条照旧要歌手对上: %q", got)
+	}
+}
+
+// 随机播放、列表很长、几乎都解析过:逐首过时不每首都读标签,一轮最多读 queueShuffleBatch 个;读过的记下来,下一轮不再读;
+// 没解析过的照常交出去、带上文件和补出的歌手。见 02 章决策 331。
+func TestAnyListenShuffleBoundsTagReads(t *testing.T) {
+	dir := t.TempDir()
+	mp3 := anyListenArtistFixtureMP3(0, []byte("Shuffler"))
+	rows := make([]anyListenQueueRow, 200)
+	cache := map[string]enrichEntry{}
+	for i := range rows {
+		p := filepath.Join(dir, fmt.Sprintf("%03d.mp3", i))
+		if err := os.WriteFile(p, mp3, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		meta, _ := json.Marshal(map[string]any{"filePath": p})
+		rows[i] = anyListenQueueRow{ItemID: fmt.Sprint(i), ID: p, Name: fmt.Sprintf("T%03d", i), Interval: "03:00", IsLocal: 1, Meta: string(meta)}
+		cache[enrichKey("Shuffler", rows[i].Name, "")] = enrichEntry{}
+	}
+	withEnrichCache(t, cache)
+	reads := func() int {
+		anyListenFileArtistMu.Lock()
+		defer anyListenFileArtistMu.Unlock()
+		return anyListenFileArtistReads
+	}
+	dislike := lxMusicParseDislike(nil)
+	for round := 0; ; round++ {
+		before := reads()
+		got := anyListenUpcomingFrom(rows, 0, "", "random", dislike, 5)
+		n := reads() - before
+		if len(got) != 0 {
+			t.Fatalf("第 %d 轮: 全都解析过,不该交出去: %q", round, anyListenTitles(got))
+		}
+		if n > queueShuffleBatch {
+			t.Fatalf("第 %d 轮读了 %d 次标签,一轮最多 %d", round, n, queueShuffleBatch)
+		}
+		if n == 0 {
+			if round < (len(rows)-1)/queueShuffleBatch {
+				t.Fatalf("第 %d 轮就不读了,还有没记下的", round)
+			}
+			break
+		}
+		if round > len(rows) {
+			t.Fatal("一直在读")
+		}
+	}
+	enrichMu.Lock()
+	delete(enrichCache, enrichKey("Shuffler", "T150", ""))
+	enrichMu.Unlock()
+	before := reads()
+	got := anyListenUpcomingFrom(rows, 0, "", "random", dislike, 5)
+	if len(got) != 1 || got[0].title != "T150" || got[0].artist != "Shuffler" || got[0].path != filepath.Join(dir, "150.mp3") {
+		t.Fatalf("没解析过的那首该带着文件和补出的歌手交出去: %+v", got)
+	}
+	if reads() != before {
+		t.Errorf("记下过的不再读标签")
+	}
+}
+
+// 同名同歌手同时长的本机版和在线版先后放:库改写过(换歌后 play_info 写盘)就重认,后一首不沿用前一首的文件。见 02 章决策 331。
+func TestAnyListenLocalFilePathRechecksAfterQueueWrite(t *testing.T) {
+	a := anyListenTestFile(t, "Same.flac")
+	withAnyListenQueue(t, []anyListenTestRow{
+		{name: "Same", singer: "某人", local: true, path: a},
+		{name: "Same", singer: "某人"},
+	}, 0, "id-a", "")
+	if got := anyListenLocalFilePath("某人", "Same", 200); got != a {
+		t.Fatalf("先放的是本机版: %q", got)
+	}
+	info := `{"index":1,"time":0,"maxTime":200,"historyIndex":-1,"lastTrackId":"id-b","isLinkedList":true}`
+	q := `UPDATE metadata SET field_value = ` + anyListenSQLString(info) + ` WHERE field_name = 'play_info';`
+	if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), q).CombinedOutput(); err != nil {
+		t.Fatalf("改 play_info: %v %s", err, out)
+	}
+	if got := anyListenLocalFilePath("某人", "Same", 200); got != "" {
+		t.Errorf("换成在线版之后不该沿用本机版的文件: %q", got)
+	}
+}
+
+// 队列里的路径指到 FIFO(扩展名照样是 .mp3):不当本机文件,读标签、读 .lrc 都不开它(开了会一直阻塞)。
+func TestAnyListenLocalFileSkipsNonRegular(t *testing.T) {
+	fifo := filepath.Join(t.TempDir(), "pipe.mp3")
+	if err := syscall.Mkfifo(fifo, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	meta, _ := json.Marshal(map[string]any{"filePath": fifo})
+	if got := (anyListenQueueRow{IsLocal: 1, Meta: string(meta)}).localFilePath(); got != "" {
+		t.Errorf("FIFO 不算本机文件: %q", got)
+	}
+	done := make(chan localFileTags, 1)
+	go func() { done <- readLocalFileTags(fifo) }()
+	select {
+	case tags := <-done:
+		if tags.artist != "" || tags.hasLyrics {
+			t.Errorf("FIFO 读不出标签: %+v", tags)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("读 FIFO 的标签阻塞了")
+	}
+	if _, ok := readLocalLyricsFile(fifo); ok {
+		t.Error("FIFO 不当 .lrc 读")
 	}
 }
