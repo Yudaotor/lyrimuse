@@ -305,13 +305,21 @@ struct PlayCountBreakdownPopover: View {
         let range: Range<Int>
     }
 
+    /// body 里每次重算都调:同一个月连着的行不再查日历(`CalendarSpanCursor`,见 07 章决策 225)。
     private static func months(_ b: PlayCountBreakdown) -> [Month] {
         let cal = Calendar.current
+        var cursor = CalendarSpanCursor(calendar: cal, component: .month)
         var out: [Month] = []
         var start = 0
+        var keyedSpan: DateInterval?
+        var key = 0
         for i in b.plays.indices {
-            let c = cal.dateComponents([.year, .month], from: b.plays[i].date)
-            let key = (c.year ?? 0) * 12 + (c.month ?? 0)
+            let span = cursor.span(containing: b.plays[i].date)
+            if span == nil || span != keyedSpan {
+                let c = cal.dateComponents([.year, .month], from: b.plays[i].date)
+                key = (c.year ?? 0) * 12 + (c.month ?? 0)
+                keyedSpan = span
+            }
             if let last = out.last, last.key == key {
                 out[out.count - 1] = Month(key: key, date: last.date, range: start..<(i + 1))
             } else {

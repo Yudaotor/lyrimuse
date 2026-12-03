@@ -126,12 +126,13 @@ struct RecentListensPanel: View {
     // MARK: 列表
 
     @ViewBuilder private var content: some View {
-        if items.isEmpty {
+        let listed = self.items
+        if listed.isEmpty {
             emptyState
         } else {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(items) { item in
+                    ForEach(listed) { item in
                         switch item {
                         case .header(let label):
                             Text(label)
@@ -292,9 +293,8 @@ struct RecentListensPanel: View {
             hidden: rows.map { _ in false }).counts
         var out: [Item] = []
         var lastLabel: String?
-        for (row, count) in zip(rows, counts) {
-            guard let date = row.date else { continue }
-            let label = Self.dayLabel(date)
+        let labels = RelativeDayFormat.dayLabels(rows.map { $0.date ?? .distantPast })
+        for ((row, count), label) in zip(zip(rows, counts), labels) {
             if label != lastLabel {
                 out.append(.header(label))
                 lastLabel = label
@@ -305,8 +305,6 @@ struct RecentListensPanel: View {
     }
 
     // MARK: 格式化
-
-    private static func dayLabel(_ date: Date) -> String { RelativeDayFormat.dayLabel(date) }
 
     private static func agoText(_ date: Date) -> String {
         let mins = Int(Date().timeIntervalSince(date) / 60)
@@ -342,11 +340,23 @@ enum RelativeDayFormat {
         return f
     }
 
-    static func dayLabel(_ date: Date) -> String {
-        let cal = Calendar.current
-        if cal.isDateInToday(date) { return L10n.t("今天") }
-        if cal.isDateInYesterday(date) { return L10n.t("昨天") }
-        return dayFormatter.string(from: date)
+    static func dayLabel(_ date: Date) -> String { dayLabels([date])[0] }
+
+    /// 一串时刻各自的分隔行文案,跟逐条调 `dayLabel` 一样。整张列表一次算:日历只按出现的天数查、每天只格式化一次,
+    /// 别在列表里逐行调 `dayLabel`(见 07 章决策 225)。
+    static func dayLabels(_ dates: [Date]) -> [String] {
+        var labels: [RelativeDay: String] = [:]
+        return zip(dates, RelativeDay.classify(dates)).map { date, day in
+            if let label = labels[day] { return label }
+            let label: String
+            switch day {
+            case .today: label = L10n.t("今天")
+            case .yesterday: label = L10n.t("昨天")
+            case .day: label = dayFormatter.string(from: date)
+            }
+            labels[day] = label
+            return label
+        }
     }
 }
 
@@ -453,7 +463,8 @@ struct PendingListensPanel: View {
     // MARK: 列表
 
     @ViewBuilder private var content: some View {
-        if items.isEmpty {
+        let listed = self.items
+        if listed.isEmpty {
             Text(L10n.t("本地暂无待补交的收听记录"))
                 .font(.system(size: 12))
                 .foregroundStyle(tertiaryTextColor)
@@ -461,7 +472,7 @@ struct PendingListensPanel: View {
         } else {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(items) { item in
+                    ForEach(listed) { item in
                         switch item {
                         case .header(let label):
                             Text(label)
@@ -538,9 +549,8 @@ struct PendingListensPanel: View {
         guard !rows.isEmpty else { return [] }
         var out: [Item] = []
         var lastLabel: String?
-        for listen in rows {
-            let date = Date(timeIntervalSince1970: TimeInterval(listen.uts))
-            let label = RelativeDayFormat.dayLabel(date)
+        let labels = RelativeDayFormat.dayLabels(rows.map { Date(timeIntervalSince1970: TimeInterval($0.uts)) })
+        for (listen, label) in zip(rows, labels) {
             if label != lastLabel {
                 out.append(.header(label))
                 lastLabel = label
