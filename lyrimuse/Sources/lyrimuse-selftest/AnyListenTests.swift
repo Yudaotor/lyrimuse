@@ -119,6 +119,34 @@ func runAnyListenTests() {
         expectEqual([P.currentFilePath(artist: "Artist", title: "Song") == nil, P.readFavorited(databasePath: db) == true], [true, true],
                     "any-listen 当前文件: 换成在线歌曲没有文件、我喜欢按新那首")
 
+        // 本机文件报空歌手(0.10.1 只认多值歌手栏):换上文件标签里的歌手(02 章决策 328)。
+        let tagged = LocalAudioFileTags(title: "AL Click B", artist: "Lyrimuse测试 甲", album: "", duration: 40)
+        expectEqual(P.fileArtist(reportedArtist: "", path: file.path, readTags: { _ in tagged }), "Lyrimuse测试 甲",
+                    "any-listen 补歌手: 报空、放本机文件,用标签里的")
+        expectEqual(P.fileArtist(reportedArtist: "它报的", path: file.path, readTags: { _ in tagged }), nil,
+                    "any-listen 补歌手: 它报了歌手不动")
+        expectEqual(P.fileArtist(reportedArtist: "", path: nil, readTags: { _ in tagged }), nil, "any-listen 补歌手: 不是本机文件不补")
+        expectEqual(P.fileArtist(reportedArtist: "", path: file.path,
+                                 readTags: { _ in LocalAudioFileTags(title: "AL Click B", artist: " ", album: "", duration: 40) }), nil,
+                    "any-listen 补歌手: 标签里也没写不补")
+        expectEqual(P.fileArtist(reportedArtist: "", path: file.path,
+                                 readTags: { _ in LocalAudioFileTags(title: "", artist: "只有歌手", album: "", duration: 40) }), "只有歌手",
+                    "any-listen 补歌手: 标签没写歌名时直接取歌手那一栏")
+        let blank = MediaControlSnapshot.forReplay(title: "AL Click B", artist: "", duration: 40, elapsedTime: 1, playing: true,
+                                                   bundleIdentifier: al, anchorElapsedTime: 1)
+        P.note(blank, databasePath: db, preparesTree: false, readTags: { _ in tagged })
+        expectEqual(P.withFileArtist(blank)?.artist, "Lyrimuse测试 甲", "any-listen 补歌手: 这一份换上标签里的歌手")
+        expectEqual(P.withFileArtist(blank)?.anchorElapsedTime, 1, "any-listen 补歌手: 别的字段原样")
+        expectEqual(P.currentFilePath(artist: "Lyrimuse测试 甲", title: "AL Click B"), file.path,
+                    "any-listen 补歌手: 按补上的歌手也认得出当前文件(写播放状态 local_file)")
+        expectEqual(P.currentFilePath(artist: "", title: "AL Click B"), file.path, "any-listen 补歌手: 按它报的空歌手照样认得出")
+        let longer = MediaControlSnapshot.forReplay(title: "AL Click B", artist: "", duration: 90, elapsedTime: 1, playing: true,
+                                                    bundleIdentifier: al, anchorElapsedTime: 1)
+        expectEqual(P.withFileArtist(longer)?.artist, "", "any-listen 补歌手: 时长不同不是记下的那首,不补")
+        let reported = MediaControlSnapshot.forReplay(title: "AL Click B", artist: "它报的", duration: 40, elapsedTime: 1, playing: true,
+                                                      bundleIdentifier: al, anchorElapsedTime: 1)
+        expectEqual(P.withFileArtist(reported)?.artist, "它报的", "any-listen 补歌手: 报了歌手的不动")
+
         // 速度:同洛雪那一套,存盘晚 0.5 秒。
         let config = dir.appendingPathComponent("config.json")
         let t0 = Date(timeIntervalSince1970: 1_796_200_000)
@@ -196,7 +224,8 @@ func runAnyListenTests() {
             (try? String(contentsOf: sourcesRoot.appendingPathComponent(path), encoding: .utf8)) ?? ""
         }
         let client = src("LyrimuseCore/Local/MediaControlClient.swift")
-        expectEqual(sourceHas(client, "AnyListenPlayerInfo.note(snapshot)"), true, "any-listen 接线: 每拍的快照经过它认队列")
+        expectEqual(sourceHas(client, "AnyListenPlayerInfo.note(fixed)\n        let snapshot = AnyListenPlayerInfo.withFileArtist(fixed)"), true,
+                    "any-listen 接线: 每拍的快照经过它认队列,报空歌手的换上文件标签里的(下游缓存键、界面、引擎都用这一份)")
         expectEqual(sourceHas(sourceBody("private static func localFilePath(bundleID:", in: client),
                               "AnyListenPlayerInfo.currentFilePath(artist: rawArtist ?? \"\", title: rawTitle)"), true,
                     "any-listen 接线: 系统没给封面时按认出的文件取")

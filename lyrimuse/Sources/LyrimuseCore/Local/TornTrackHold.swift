@@ -3,8 +3,8 @@ import Foundation
 /// 换曲时系统先发布新标题、歌手 / 专辑 / 时长 / 播放器还停在上一首的那种快照(「撕裂快照」),按住不采纳。
 ///
 /// 判据有两种,都不判电台(电台的时长是整档节目):只换了标题、其余逐位不变;或者网易云 / 汽水 / 洛雪换了歌、时长还是上一首的
-/// (`durationLags`)。按住最多 `maxHold`;形态解除(身份变了或时长跟上来了)立即放行。
-/// 见 09 章决策 69。
+/// (`durationLags`)。按住最多 `maxHold`,从这一段第一次按住算起,按住期间又来了别的一首(键变了)不重新起算;
+/// 形态解除(身份变了或时长跟上来了)立即放行。见 09 章决策 69、02 章决策 328。
 public struct TornTrackHold: Sendable {
     public static let maxHold: TimeInterval = 12
 
@@ -55,14 +55,14 @@ public struct TornTrackHold: Sendable {
     /// Pine Player 换歌时歌名、歌手一栏、时长同一份一起换,歌手和专辑另按它开着的文件认(PinePlayerInfo)。foobar2000 换歌只发一帧,
     /// 歌名、歌手、专辑、时长都在里面。Swinsian、Plexamp、Cog 也是。Audirvana 的曲目是 AppleScript 一次读齐的(AudirvanaPlayerInfo),
     /// Serato DJ 的是历史库里同一行读齐的(SeratoPlayerInfo)。IINA 换文件时新的一份也是整帧;之前那一帧过渡另按在加载留住上一首
-    /// (IINAPlayerInfo)。
+    /// (IINAPlayerInfo)。any-listen 换歌先撤会话约 0.5 秒,再一拍报齐新歌的歌名、歌手、专辑、时长(02 章决策 323、328)。
     public static func arrivesWhole(bundle: String) -> Bool {
         bundle == PlaybackPlayer.kaset.bundleIdentifier || bundle == PlaybackPlayer.reamp.bundleIdentifier
             || bundle == PlaybackPlayer.vox.bundleIdentifier || bundle == PlaybackPlayer.pinePlayer.bundleIdentifier
             || bundle == PlaybackPlayer.foobar2000.bundleIdentifier || bundle == PlaybackPlayer.swinsian.bundleIdentifier
             || bundle == PlaybackPlayer.plexamp.bundleIdentifier || bundle == PlaybackPlayer.audirvana.bundleIdentifier
             || bundle == PlaybackPlayer.cog.bundleIdentifier || bundle == PlaybackPlayer.seratoDJ.bundleIdentifier
-            || bundle == PlaybackPlayer.iina.bundleIdentifier
+            || bundle == PlaybackPlayer.iina.bundleIdentifier || bundle == PlaybackPlayer.anyListen.bundleIdentifier
     }
 
     public static func isTorn(current: Fields, next: Fields) -> Bool {
@@ -119,10 +119,14 @@ public struct TornTrackHold: Sendable {
             return .accept
         }
         let key = next.key
-        guard holdKey == key, let since = holdSince else {
+        guard let since = holdSince else {
             holdKey = key
             holdSince = now
             return .holdStarted
+        }
+        if holdKey != key {
+            holdKey = key
+            if now.timeIntervalSince(since) < Self.maxHold { return .holdStarted }
         }
         if now.timeIntervalSince(since) < Self.maxHold { return .holding }
         holdKey = nil

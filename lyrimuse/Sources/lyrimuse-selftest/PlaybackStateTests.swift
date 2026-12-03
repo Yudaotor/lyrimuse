@@ -222,6 +222,28 @@ func runPlaybackStateTests() {
     _ = hold2.decide(current: cur, next: torn, now: t0)
     expectEqual(hold2.decide(current: cur, next: other, now: t0.addingTimeInterval(1)), .accept,
                 "撕裂快照: 形态解除立即放行")
+    // 真机:按住期间每首不到 12 秒就又来一首(键又变了),超时从第一次按住算,不随键重新起算(02 章决策 328)。
+    var chain = T()
+    var tornC = torn
+    tornC.title = "Song C"
+    expectEqual(chain.decide(current: cur, next: torn, now: t0), .holdStarted, "撕裂快照: 连着换歌,第一首开始按住")
+    expectEqual(chain.decide(current: cur, next: tornC, now: t0.addingTimeInterval(8)), .holdStarted,
+                "撕裂快照: 按住期间来了别的一首,记一行、接着按")
+    expectEqual(chain.decide(current: cur, next: tornC, now: t0.addingTimeInterval(11)), .holding,
+                "撕裂快照: 别的一首也只按到第一次按住后 12 秒")
+    expectEqual(chain.decide(current: cur, next: tornC, now: t0.addingTimeInterval(12)), .released,
+                "撕裂快照: 从第一次按住满 12 秒放行,不因换了一首重新起算")
+    var lateKey = T()
+    _ = lateKey.decide(current: cur, next: torn, now: t0)
+    expectEqual(lateKey.decide(current: cur, next: tornC, now: t0.addingTimeInterval(13)), .released,
+                "撕裂快照: 超时之后才来的那一首当场放行")
+    // any-listen 换歌一拍报齐:同歌手同专辑、时长相同的两首相邻不按住(02 章决策 328)。
+    let al = PlaybackPlayer.anyListen.bundleIdentifier
+    let alA = T.Fields(title: "AL5 N1", artist: "Lyrimuse测试 any-listen5", album: "Lyrimuse测试 any-listen5", bundle: al,
+                       duration: 12, isRadio: false)
+    var alB = alA
+    alB.title = "AL5 N2"
+    expectEqual(T.isTorn(current: alA, next: alB), false, "撕裂快照: any-listen 换歌整份到达,同时长同专辑也不按住")
 
     // ---- 保活间隔按状态分:放歌 5 秒,暂停、停播 30 秒(02 章决策 143)----
     expectEqual(F.heartbeatInterval(for: .playing), 5, "保活: 放歌时 5 秒一次")

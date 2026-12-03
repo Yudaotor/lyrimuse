@@ -101,11 +101,18 @@ func (r anyListenQueueRow) localFilePath() string {
 	return p
 }
 
+// upcoming:待播那一首。本机文件歌手空着时(0.10.1 解析不出单个歌手)按文件标签补,跟 App 补当前这首的同一份
+// (AnyListenPlayerInfo.fileArtist),开唱时预取的那份才对得上。
 func (r anyListenQueueRow) upcoming() upcomingTrack {
 	_, album := r.meta()
+	path := r.localFilePath()
+	artist := strings.TrimSpace(r.Singer)
+	if artist == "" && path != "" {
+		artist = localFileTagsMemo(path).artist
+	}
 	return upcomingTrack{
-		artist: strings.TrimSpace(r.Singer), title: strings.TrimSpace(r.Name), album: strings.TrimSpace(album),
-		duration: anyListenIntervalSeconds(r.Interval), path: r.localFilePath(),
+		artist: artist, title: strings.TrimSpace(r.Name), album: strings.TrimSpace(album),
+		duration: anyListenIntervalSeconds(r.Interval), path: path,
 	}
 }
 
@@ -131,10 +138,20 @@ func anyListenReadQueue(ctx context.Context) ([]anyListenQueueRow, anyListenPlay
 	return rows, info, true
 }
 
-// anyListenCurrentIndex 在队列里认出此刻在放的这首:play_info 的 index 当提示,按歌名、歌手比(queueCurrentIndex)。认不出为 -1。
+// anyListenCurrentIndex 在队列里认出此刻在放的这首:play_info 的 index 当提示,按歌名、歌手比(queueCurrentIndex)。
+// 歌手空着的那条只比歌名、算只对上一位:它解析不出单个歌手,App 按文件标签补上了会话里的歌手(AnyListenPlayerInfo.fileArtist)。
+// 认不出为 -1。
 func anyListenCurrentIndex(rows []anyListenQueueRow, info anyListenPlayInfo, artist, title string) int {
 	m := newQueueCurrentMatcher(artist, title)
-	return queueCurrentIndex(len(rows), info.Index, func(i int) queueMatch { return m.match(rows[i].Singer, rows[i].Name) })
+	return queueCurrentIndex(len(rows), info.Index, func(i int) queueMatch {
+		if level := m.match(rows[i].Singer, rows[i].Name); level != queueNoMatch {
+			return level
+		}
+		if strings.TrimSpace(rows[i].Singer) == "" && m.wantTitle != "" && loosenEnrichKey(rows[i].Name) == m.wantTitle {
+			return queueLooseMatch
+		}
+		return queueNoMatch
+	})
 }
 
 // anyListenUpcomingFrom 是 pos 那一首之后它会放的几首,规则见文件头注。纯函数。

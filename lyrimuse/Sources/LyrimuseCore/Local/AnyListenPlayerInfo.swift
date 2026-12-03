@@ -239,6 +239,8 @@ public enum AnyListenPlayerInfo {
         var duration: Int
         var entry: Entry?
         var checkedAt: Date
+        /// 报空歌手、放的是本机文件时,文件标签里的歌手(`fileArtist`);别的情况为 nil。
+        var fileArtist: String? = nil
     }
 
     private static let memo = OSAllocatedUnfairLock<Memo?>(initialState: nil)
@@ -251,7 +253,8 @@ public enum AnyListenPlayerInfo {
     /// 在读快照的后台线程上调。
     /// `preparesTree` 只给自测关掉(别去动真的 any-listen)。
     public static func note(_ snapshot: MediaControlSnapshot?, now: Date = Date(), databasePath: String = databasePath,
-                            preparesTree: Bool = true) {
+                            preparesTree: Bool = true,
+                            readTags: (String) -> LocalAudioFileTags? = LocalAudioFileTags.read(path:)) {
         guard let snapshot, snapshot.bundleIdentifier == bundleID else { return }
         if preparesTree { AnyListenControls.prepareTree() }
         guard let title = snapshot.title, !title.isEmpty else { return }
@@ -265,7 +268,11 @@ public enum AnyListenPlayerInfo {
         if let previous, previous.title == title, previous.artist == artist, previous.duration == duration,
            previous.entry != nil || now.timeIntervalSince(previous.checkedAt) < lookupRetry { return }
         let entry = lookup(title: title, artist: artist, databasePath: databasePath)
-        memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: entry, checkedAt: now) }
+        let filled = fileArtist(reportedArtist: artist, path: entry?.path, readTags: readTags)
+        memo.withLock { $0 = Memo(title: title, artist: artist, duration: duration, entry: entry, checkedAt: now, fileArtist: filled) }
+        if let filled, previous?.title != title || previous?.fileArtist != filled {
+            logger.notice("any-listen: reported no artist, the file's tag says \(filled, privacy: .public)")
+        }
         if previous?.title != title || previous?.artist != artist || entry?.path != previous?.entry?.path {
             let file = entry?.path.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "none"
             logger.notice("any-listen: \(entry == nil ? "not in its queue" : "queue entry found", privacy: .public), local file \(file, privacy: .public)")
@@ -273,11 +280,36 @@ public enum AnyListenPlayerInfo {
     }
 
     /// 换过之后的这首(歌手、歌名)对上最近记下的那首时,它的本机文件(不读盘)。写播放状态(`local_file`)、取文件封面用。
+    /// 歌手是按文件标签补上的那位时也算对上(`withFileArtist`)。
     public static func currentFilePath(artist: String, title: String) -> String? {
         memo.withLock { m in
-            guard let m, !title.isEmpty, m.title == title, m.artist == artist else { return nil }
+            guard let m, !title.isEmpty, m.title == title,
+                  m.artist == artist || (!artist.isEmpty && m.fileArtist == artist) else { return nil }
             return m.entry?.path
         }
+    }
+
+    /// 0.10.1 解析本机文件只认多值歌手栏,单个歌手的文件报空歌手:放的是本机文件、报的歌手空着时,用文件标签里的歌手
+    /// (还原乱码、收多值同 `PlayerTitleSplit.identity`;标签没写歌名时直接取歌手那一栏)。别的情况为 nil。纯函数,selftest 覆盖。
+    /// 引擎补待播那几首用同一份标签(`lyrimuse-engine/anylistenqueue.go` 的 `upcoming`)。见 02 章决策 328。
+    public static func fileArtist(reportedArtist: String, path: String?,
+                                  readTags: (String) -> LocalAudioFileTags?) -> String? {
+        guard reportedArtist.trimmingCharacters(in: .whitespaces).isEmpty, let path, let tags = readTags(path) else { return nil }
+        let artist = (PlayerTitleSplit.identity(from: tags)?.artist ?? tags.artist).trimmingCharacters(in: .whitespacesAndNewlines)
+        return artist.isEmpty ? nil : artist
+    }
+
+    /// 报空歌手的这一份换上 `note` 记下的文件标签歌手(同一首:歌名、整秒时长对上);别的原样。在读快照的后台线程上调,紧跟 `note`。
+    public static func withFileArtist(_ snapshot: MediaControlSnapshot?) -> MediaControlSnapshot? {
+        guard let snapshot, snapshot.bundleIdentifier == bundleID, (snapshot.artist ?? "").isEmpty,
+              let title = snapshot.title, !title.isEmpty else { return snapshot }
+        let duration = Int((snapshot.duration ?? 0).rounded())
+        let filled = memo.withLock { m -> String? in
+            guard let m, m.title == title, m.artist.isEmpty, m.duration == duration else { return nil }
+            return m.fileArtist
+        }
+        guard let filled else { return snapshot }
+        return snapshot.withArtist(filled)
     }
 
     /// 最近记下的那首(歌名、歌手),没有为 nil。

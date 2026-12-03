@@ -530,6 +530,36 @@ func runPlaybackPositionTests() {
             expectEqual(abs(L.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: al) - 0.06) < 1e-9, true,
                         "any-listen 1.5 倍速量到 0.09 的残差: 学进去的是墙钟 0.06")
             expectEqual(L.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: pear), 0.09, "别的播放器照原样学")
+            // 暂停帧晚到(02 章决策 328):真机合盖睡眠,暂停帧时间戳 41.124、屏上位置 41.639 冻在 4.618,冻结值 4.109。
+            let frameAt = Date(timeIntervalSince1970: 1_796_258_321.124)
+            let frozeAt = Date(timeIntervalSince1970: 1_796_258_321.643)
+            let backed = L.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: frameAt, rate: 1) ?? -1
+            expectEqual(abs(backed - 4.099) < 1e-6, true, "暂停帧晚到 0.519 秒: 屏上位置退回暂停那一刻 4.099")
+            expectEqual(abs((4.109 - backed) - 0.010) < 1e-6, true, "暂停帧晚到: 残差 +0.010,不再是 -0.509")
+            expectEqual(abs((L.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: frameAt, rate: 1.5) ?? -1) - 3.8395) < 1e-6,
+                        true, "暂停帧晚到: 1.5 倍速时按文件位置退 0.519 × 1.5")
+            expectEqual(L.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: nil, rate: 1), 4.618,
+                        "不知道暂停帧的时刻: 照原样比")
+            expectEqual(L.pauseLearnShownSecs(shown: 4.618, shownAt: frameAt, pauseFrameAt: frozeAt, rate: 1), 4.618,
+                        "暂停帧时间戳比屏上冻住的时刻还晚(钟的毛刺): 照原样比")
+            expectEqual(L.pauseLearnShownSecs(shown: 4.618, shownAt: frameAt.addingTimeInterval(2.5), pauseFrameAt: frameAt, rate: 1), nil,
+                        "暂停帧早过 2 秒(中间睡过): 这一次不学")
+            expectEqual(L.learnsLagAtPauseFrameTime(bundleID: al), true, "暂停帧自己的时刻: any-listen 按它学")
+            expectEqual(L.learnsLagAtPauseFrameTime(bundleID: pear), false, "暂停帧自己的时刻: 别的播放器照到达时刻学")
+            expectEqual(L.learnsLagAtPauseFrameTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), false,
+                        "暂停帧自己的时刻: 汽水照到达时刻学(只改实测过的那家)")
+            let src = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            let lpsText = (try? String(contentsOfFile: src.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
+                                       encoding: .utf8)) ?? ""
+            let mccText = (try? String(contentsOfFile: src.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
+                                       encoding: .utf8)) ?? ""
+            expectEqual(sourceHas(lpsText, "let shownAt = anchor.isFrozen ? anchor.fetchedAt : now")
+                        && sourceHas(lpsText, "ours = Self.pauseLearnShownSecs(shown: shown, shownAt: shownAt, pauseFrameAt: frameAt, rate: posLastPlayingRate)")
+                        && sourceHas(lpsText, "residual: Self.anchorLagResidualSecs(residual: theirs - ours, rate: posLastPlayingRate,"), true,
+                        "暂停帧接线: 学滞后那一处按冻住的时刻退回暂停帧的时刻再比")
+            expectEqual(sourceHas(mccText, "if playing == false, let timestampDate, let elapsedRaw = raw.elapsedTime {")
+                        && sourceHas(mccText, "Self.notePausedFrame(bundleID: bundleID, elapsed: elapsedRaw, at: timestampDate)"), true,
+                        "暂停帧接线: 读到没在放的快照就记下它的时间戳")
         }
         // ---- 锚点滞后的学习(现象是「汽水音乐歌词滞后」) ----
         // 真机(09-19 汽水音乐,com.soda.music):三次假暂停量到 0.443 / 0.443 / 0.444,

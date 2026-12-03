@@ -558,3 +558,44 @@ func TestEmbeddedLyricsID3v24FrameFormatFlags(t *testing.T) {
 		t.Errorf("压缩的帧不读:得到 %q", got)
 	}
 }
+
+// 歌手跟歌词同一遍取:any-listen 报空歌手时按它补身份(02 章决策 328)。
+func TestLocalFileTagsArtist(t *testing.T) {
+	block := func(kind byte, last bool, body []byte) []byte {
+		if last {
+			kind |= 0x80
+		}
+		return append([]byte{kind, byte(len(body) >> 16), byte(len(body) >> 8), byte(len(body))}, body...)
+	}
+	flac := append([]byte("fLaC"), block(0, false, make([]byte, 34))...)
+	flac = append(flac, block(4, true, vorbisComment("TITLE=AL6 A", "artist=Lyrimuse测试 any-listen6", "ARTIST=第二位"))...)
+	if got := readLocalFileTags(writeTemp(t, "a.flac", flac)).artist; got != "Lyrimuse测试 any-listen6" {
+		t.Errorf("FLAC 的 ARTIST(键不分大小写、取第一位):得到 %q", got)
+	}
+	mp3 := id3Tag(4, id3Frame(4, "TIT2", []byte{3, 'x'}), id3Frame(4, "TPE1", append([]byte{3}, "甲\x00乙"...)))
+	if got := readLocalFileTags(writeTemp(t, "a.mp3", mp3)).artist; got != "甲" {
+		t.Errorf("ID3v2.4 的 TPE1(几位用 \\x00 隔开取第一位):得到 %q", got)
+	}
+	v22 := []byte{'I', 'D', '3', 2, 0, 0, 0, 0, 0, 0}
+	frame := append([]byte{'T', 'P', '1', 0, 0, 5}, 0, 'A', 'b', 'c', 0)
+	v22[9] = byte(len(frame))
+	if got := readLocalFileTags(writeTemp(t, "b.mp3", append(v22, frame...))).artist; got != "Abc" {
+		t.Errorf("ID3v2.2 的 TP1:得到 %q", got)
+	}
+	atom := func(kind string, body ...[]byte) []byte {
+		var b []byte
+		for _, x := range body {
+			b = append(b, x...)
+		}
+		return append(append(binary.BigEndian.AppendUint32(nil, uint32(8+len(b))), kind...), b...)
+	}
+	moov := atom("moov", atom("udta", atom("meta", []byte{0, 0, 0, 0},
+		atom("ilst", atom("\xa9ART", atom("data", []byte{0, 0, 0, 1, 0, 0, 0, 0}, []byte("周杰伦")))))))
+	if got := readLocalFileTags(writeTemp(t, "a.m4a", moov)).artist; got != "周杰伦" {
+		t.Errorf("M4A 的 ©ART:得到 %q", got)
+	}
+	none := append([]byte("fLaC"), block(4, true, vorbisComment("TITLE=只有歌名"))...)
+	if got := readLocalFileTags(writeTemp(t, "b.flac", none)).artist; got != "" {
+		t.Errorf("没写歌手:得到 %q", got)
+	}
+}

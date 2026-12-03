@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"log"
 	neturl "net/url"
 	"os"
 	"os/exec"
@@ -257,18 +258,27 @@ func anyListenNormalizeTitle(s string) string {
 	return strings.ToLower(s)
 }
 
+// anyListenLyricRow 是 lyric 表的一行。
+type anyListenLyricRow struct {
+	Name     string `json:"name"`
+	Singer   string `json:"singer"`
+	Interval string `json:"interval"`
+	Lyric    string `json:"lyric"`
+}
+
 // anyListenLocalLyricsFor 给歌词检索用:正在用 any-listen 放在线歌曲时才读,换成一份跟各歌词源同形
 // 的原始应答。身份是表里这一条的 name/singer(平台 id 系统会话不报),歌词是它自己存下的那份,
 // 置 identityFromLocalClient。
 //
 // 同一首歌表里常有好几条(不同平台、不同版本):先要求归一后的歌名相等,再按时长接近挑,
 // 同分里带逐字的优先 —— 逐字那份才是这个源的价值所在(纯 LRC 各歌词源都能给)。
+// 按歌手认不出(歌手报空,或表里那条的 singer 跟会话报的对不上)时按队列里认出的这一条的 id 查(anyListenLyricsByQueueID)。
 func anyListenLocalLyricsFor(ctx context.Context, artist, title string, durationSecs float64) (lyricSourceResult, bool) {
 	if !isNativeLyricSource(anyListenLocalLyricsSource) {
 		return lyricSourceResult{}, false
 	}
 	artist, title = strings.TrimSpace(artist), strings.TrimSpace(title)
-	if artist == "" || title == "" {
+	if title == "" {
 		return lyricSourceResult{}, false
 	}
 	// 放的是本机文件:它自己用的是文件旁的 .lrc、文件里的歌词(localfile 那份),这张表只存在线歌曲,同名同歌手的在线歌那条不是这首的。
@@ -277,13 +287,17 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	type lyricRow struct {
-		Name     string `json:"name"`
-		Singer   string `json:"singer"`
-		Interval string `json:"interval"`
-		Lyric    string `json:"lyric"`
+	if artist != "" {
+		if r, ok := anyListenLyricsBySinger(ctx, artist, title, durationSecs); ok {
+			return r, true
+		}
 	}
-	var rows []lyricRow
+	return anyListenLyricsByQueueID(ctx, artist, title)
+}
+
+// anyListenLyricsBySinger 按会话报的歌手、歌名在 lyric 表里挑一条(规则见 anyListenLocalLyricsFor)。
+func anyListenLyricsBySinger(ctx context.Context, artist, title string, durationSecs float64) (lyricSourceResult, bool) {
+	var rows []anyListenLyricRow
 	// 用户在它里面改过的那份(type 'edited')排在它取来的原版('raw')前面,同分时用改过的,同它自己显示的一样。
 	query := `SELECT name, singer, interval, lyric FROM lyric WHERE singer = ` + anyListenSQLString(artist) +
 		` ORDER BY type = 'edited' DESC`
@@ -291,7 +305,7 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 		return lyricSourceResult{}, false
 	}
 	want := anyListenNormalizeTitle(title)
-	var best *lyricRow
+	var best *anyListenLyricRow
 	bestScore := 0
 	for i := range rows {
 		if anyListenNormalizeTitle(rows[i].Name) != want {
@@ -319,7 +333,48 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 	if best == nil {
 		return lyricSourceResult{}, false
 	}
-	plain, trans, roma, word := anyListenSplitLyric(best.Lyric)
+	return anyListenLyricResult(*best, best.Name, best.Singer)
+}
+
+// anyListenLyricsByQueueID:在它的队列里认出这首(歌名、歌手,见 anyListenCurrentIndex),按那一条的 id 查 lyric 表。
+// WebDAV 这类远程来源的歌,它存歌词那一刻还没解析标签、singer 存的是空串,按歌手查不到;id 就是队列那一条的 id。
+// 本机文件那条不查(它用的是文件旁的 .lrc、文件里的歌词)。身份按表里那条,表里空着的按会话报的补。
+func anyListenLyricsByQueueID(ctx context.Context, artist, title string) (lyricSourceResult, bool) {
+	rows, info, ok := anyListenReadQueue(ctx)
+	if !ok {
+		return lyricSourceResult{}, false
+	}
+	pos := anyListenCurrentIndex(rows, info, artist, title)
+	if pos < 0 || rows[pos].IsLocal == 1 || strings.TrimSpace(rows[pos].ID) == "" {
+		return lyricSourceResult{}, false
+	}
+	var found []anyListenLyricRow
+	query := `SELECT name, singer, interval, lyric FROM lyric WHERE id = ` + anyListenSQLString(rows[pos].ID) +
+		` ORDER BY type = 'edited' DESC`
+	if err := anyListenSQL(ctx, query, &found); err != nil {
+		return lyricSourceResult{}, false
+	}
+	for _, row := range found {
+		plain, _, _, _ := anyListenSplitLyric(row.Lyric)
+		if strings.TrimSpace(plain) == "" {
+			continue
+		}
+		name, singer := strings.TrimSpace(row.Name), strings.TrimSpace(row.Singer)
+		if name == "" {
+			name = title
+		}
+		if singer == "" {
+			singer = artist
+		}
+		log.Printf("any-listen lyrics: %s - %s found by its queue entry id", artist, title)
+		return anyListenLyricResult(row, name, singer)
+	}
+	return lyricSourceResult{}, false
+}
+
+// anyListenLyricResult 把 lyric 表一行换成歌词源应答,身份用传进来的歌名歌手。
+func anyListenLyricResult(row anyListenLyricRow, name, singer string) (lyricSourceResult, bool) {
+	plain, trans, roma, word := anyListenSplitLyric(row.Lyric)
 	if strings.TrimSpace(plain) == "" {
 		return lyricSourceResult{}, false
 	}
@@ -329,9 +384,9 @@ func anyListenLocalLyricsFor(ctx context.Context, artist, title string, duration
 		yrc:                     anyListenWordsToYRC(word),
 		tr:                      trans,
 		roma:                    roma,
-		matchTitle:              best.Name,
-		matchArtist:             best.Singer,
-		srcDur:                  anyListenIntervalSeconds(best.Interval),
+		matchTitle:              name,
+		matchArtist:             singer,
+		srcDur:                  anyListenIntervalSeconds(row.Interval),
 		identityFromLocalClient: true,
 	}, true
 }

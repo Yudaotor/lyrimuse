@@ -409,3 +409,91 @@ func TestAnyListenLocalFile(t *testing.T) {
 		t.Error("每拍记当前文件时,any-listen 的文件由引擎从它的队列读,只对它")
 	}
 }
+
+// WebDAV 来源的歌(02 章决策 328):它存歌词那一刻还没解析,lyric 表那条 singer 是空串、id 是队列那一条的 id。
+// 会话报空歌手、或报的歌手跟表里对不上时,按队列认出的这一条的 id 查。
+func TestAnyListenLocalLyricsByQueueID(t *testing.T) {
+	ctx := context.Background()
+	rows := []anyListenTestRow{
+		{name: "AL5 WebDAV LRC", singer: "", unparsed: true, list: &anyListenTestListRow{name: "AL5 WebDAV LRC", singer: ""}},
+		{name: "AL5 WebDAV 双歌手", singer: "", unparsed: true,
+			list: &anyListenTestListRow{name: "AL5 WebDAV 双歌手", singer: "甲、乙"}},
+		{name: "别的在线歌", singer: "某人"},
+	}
+	withAnyListenQueue(t, rows, 0, "-", "")
+	setNativeLyricSourcesForPlayer(anyListenBundleID)
+	t.Cleanup(func() { setNativeLyricSourcesForPlayer("") })
+	ins := func(id, name, singer, text string) {
+		t.Helper()
+		q := `INSERT INTO lyric VALUES (` + anyListenSQLString(id) + `, ` + anyListenSQLString(name) + `, ` +
+			anyListenSQLString(singer) + `, '', ` + anyListenSQLString(anyListenLyricCell(t, text, "", "")) + `, 'raw');`
+		if out, err := exec.Command("/usr/bin/sqlite3", anyListenDBPath(), q).CombinedOutput(); err != nil {
+			t.Fatalf("插歌词: %v %s", err, out)
+		}
+	}
+	ins("id-a", "AL5 WebDAV LRC", "", "[00:02.00]同名LRC 第1句")
+	ins("id-b", "AL5 WebDAV 双歌手", "", "[00:02.00]双歌手 第1句")
+	r, ok := anyListenLocalLyricsFor(ctx, "", "AL5 WebDAV LRC", 30)
+	if !ok || !strings.Contains(r.lyr, "同名LRC 第1句") {
+		t.Fatalf("歌手报空: 按队列那一条的 id 读到它存的歌词, got %+v ok=%v", r, ok)
+	}
+	if r.matchTitle != "AL5 WebDAV LRC" || !r.identityFromLocalClient {
+		t.Errorf("身份按表里那条: %+v", r)
+	}
+	r, ok = anyListenLocalLyricsFor(ctx, "甲、乙", "AL5 WebDAV 双歌手", 30)
+	if !ok || !strings.Contains(r.lyr, "双歌手 第1句") || r.matchArtist != "甲、乙" {
+		t.Fatalf("会话报了歌手、表里那条空着: 按 id 读到,歌手按会话报的补, got %+v ok=%v", r, ok)
+	}
+	if _, ok := anyListenLocalLyricsFor(ctx, "某人", "别的在线歌", 200); ok {
+		t.Error("队列认出了、表里没有它的 id: 不该读到别的")
+	}
+	if _, ok := anyListenLocalLyricsFor(ctx, "", "不在队列里", 30); ok {
+		t.Error("队列里认不出: 不该读到")
+	}
+	// 本机文件那条(这台机器上没有那个文件,引擎不当本机文件放)不按 id 查:它用的是文件旁的 .lrc、文件里的歌词。
+	gone := filepath.Join(t.TempDir(), "别处同步来的.flac")
+	withAnyListenQueue(t, []anyListenTestRow{{name: "别处同步来的", singer: "", local: true, path: gone}}, 0, "-", "")
+	ins(gone, "别处同步来的", "", "[00:02.00]不该读到")
+	if r, ok := anyListenLocalLyricsFor(ctx, "", "别处同步来的", 30); ok {
+		t.Errorf("本机文件那条不按 id 查: %+v", r)
+	}
+}
+
+// any-listen 0.10.1 解析不出单个歌手(02 章决策 328):队列、列表那条歌手空着,App 按文件标签补上了会话里的歌手。
+// 引擎认队列时歌手空着的那条只比歌名;待播的本机文件按标签补歌手,开唱时预取的那份才对得上。
+func TestAnyListenEmptySingerFilledFromTags(t *testing.T) {
+	dir := t.TempDir()
+	flac := func(name, artist string) string {
+		p := filepath.Join(dir, name+".flac")
+		body := vorbisComment("TITLE="+name, "ARTIST="+artist)
+		data := append([]byte("fLaC"), append([]byte{0x84, byte(len(body) >> 16), byte(len(body) >> 8), byte(len(body))}, body...)...)
+		if err := os.WriteFile(p, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	a, b := flac("AL6 A", "Lyrimuse测试 甲"), flac("AL6 B", "Lyrimuse测试 乙")
+	rows := []anyListenTestRow{
+		{name: "AL6 A", singer: "", local: true, path: a},
+		{name: "AL6 B", singer: "", local: true, path: b},
+		{name: "在线歌", singer: "某人"},
+	}
+	withAnyListenQueue(t, rows, 0, "-", "listLoop")
+	if got := anyListenLocalFilePath("Lyrimuse测试 甲", "AL6 A", 12); got != a {
+		t.Errorf("会话报的是按标签补上的歌手、队列那条歌手空着:只比歌名认出来, got %q", got)
+	}
+	ups, ok := anyListenUpcoming("Lyrimuse测试 甲", "AL6 A", 2)
+	if !ok || len(ups) != 2 {
+		t.Fatalf("待播: ok=%v %+v", ok, ups)
+	}
+	if ups[0].artist != "Lyrimuse测试 乙" || ups[0].title != "AL6 B" || ups[0].path != b {
+		t.Errorf("待播的本机文件歌手空着:按标签补, got %+v", ups[0])
+	}
+	if ups[1].artist != "某人" {
+		t.Errorf("在线歌照队列报的: %+v", ups[1])
+	}
+	withAnyListenQueue(t, rows, 0, "-", "listLoop")
+	if got := anyListenLocalFilePath("别人", "在线歌", 200); got != "" {
+		t.Errorf("歌手填了的那条照旧要歌手对上: %q", got)
+	}
+}

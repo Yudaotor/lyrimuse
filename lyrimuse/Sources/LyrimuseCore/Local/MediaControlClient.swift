@@ -105,9 +105,11 @@ public enum MediaControlClient {
         let fixState = PlayerArtistFix.current
         let identified = IINAPlayerInfo.collapsingDuplicateValues(in: RepeatedTagValues.applied(
             to: PlayerOpenFile.applied(to: PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw))))))
-        let snapshot = PlayerPreviewFix.applied(to: PlayerArtistFix.applied(to: identified, state: fixState))
-        // any-listen 不让系统开着在放的文件:按它库里的队列认出这一首的 id 和本机文件(换歌时查一次,见 AnyListenPlayerInfo)。
-        AnyListenPlayerInfo.note(snapshot)
+        let fixed = PlayerPreviewFix.applied(to: PlayerArtistFix.applied(to: identified, state: fixState))
+        // any-listen 不让系统开着在放的文件:按它库里的队列认出这一首的 id 和本机文件(换歌时查一次,见 AnyListenPlayerInfo);
+        // 本机文件报空歌手时换上文件标签里的歌手(`AnyListenPlayerInfo.withFileArtist`)。
+        AnyListenPlayerInfo.note(fixed)
+        let snapshot = AnyListenPlayerInfo.withFileArtist(fixed)
         guard let raw else { return (snapshot, nil) }
         let bundleID = raw.bundleIdentifier ?? ""
         let rawTitle = raw.title ?? "", rawArtist = raw.artist ?? ""
@@ -3607,6 +3609,24 @@ public enum MediaControlClient {
         return pauseObservedAt
     }
 
+    /// 最近一份没在放的快照:谁报的、锚点 elapsed、锚点时间戳(播放器停在那里的时刻)。
+    nonisolated(unsafe) private static var pausedFrame: (bundleID: String, elapsed: Double, at: Date)?
+
+    nonisolated static func notePausedFrame(bundleID: String, elapsed: Double, at: Date) {
+        playingPositionLock.lock()
+        pausedFrame = (bundleID, elapsed, at)
+        playingPositionLock.unlock()
+    }
+
+    /// 这个播放器停在 `elapsed` 的那份暂停帧自己的时间戳;最近记下的不是它(别家、别的位置)为 nil。
+    /// 暂停那一拍学锚点滞后时按它把屏上位置退回暂停那一刻(`LocalPlaybackSource.pauseLearnShownSecs`)。
+    public nonisolated static func pausedFrameInstant(bundleID: String?, elapsed: Double) -> Date? {
+        playingPositionLock.lock()
+        defer { playingPositionLock.unlock() }
+        guard let frame = pausedFrame, frame.bundleID == bundleID, abs(frame.elapsed - elapsed) < 0.001 else { return nil }
+        return frame.at
+    }
+
     /// stream watcher 看到曲目变成了哪一首、发生在哪一刻。只有电台那块曲内表用它起表
     /// (见 RadioTrackClock 头注「起表时刻」一节)。按曲目 key 记:轮询那一拍要核对
     /// "这个时刻是不是这一首的",不然会拿上一首留下的时刻去播种。
@@ -4381,6 +4401,9 @@ public enum MediaControlClient {
             bundleID: raw.bundleIdentifier, playing: raw.playing, playbackRate: raw.playbackRate,
             elapsedTime: raw.elapsedTime, timestamp: timestampDate, duration: raw.duration, now: sampledAt)
         let sighting = Self.firstSeen(anchorKey: anchorKey, now: sampledAt)
+        if playing == false, let timestampDate, let elapsedRaw = raw.elapsedTime {
+            Self.notePausedFrame(bundleID: bundleID, elapsed: elapsedRaw, at: timestampDate)
+        }
         // 网页播放器卡在缓冲:位置停在锚点上,在放、暂停都一样(见 webStallPosition)。
         let webStall = Self.webStallPosition(bundleID: raw.bundleIdentifier, playbackRate: raw.playbackRate,
                                              elapsedTime: raw.elapsedTime)

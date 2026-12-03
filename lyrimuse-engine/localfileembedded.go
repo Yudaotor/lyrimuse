@@ -21,6 +21,7 @@ import (
 //   - FLAC:VORBIS_COMMENT 块;OGG / Opus:第二个包(Vorbis 的注释头、OpusTags)。都是 LYRICS / UNSYNCEDLYRICS 这类键,
 //     注释是 COMMENT / DESCRIPTION。
 //   - M4A / MP4:moov › udta › meta › ilst › ©lyr 的 data,注释是 ©cmt。
+// 歌手(第一位)也在同一遍里取:ID3 的 TPE1(v2.2 是 TP1)、ARTIST 键、©ART。只给播放器报空歌手时补身份用(anyListenQueueRow.upcoming)。
 
 // localFileEmbeddedMaxTagBytes:标签区大过这个就不读(多半塞了大图,歌词帧不会这么大)。
 const localFileEmbeddedMaxTagBytes = 16 << 20
@@ -37,6 +38,7 @@ type localFileTags struct {
 	lyrics    string
 	hasLyrics bool
 	comments  []string
+	artist    string
 }
 
 // localFileEmbeddedLyrics 按扩展名读文件标签里的歌词(带时间的优先);认不出的格式、没有能用的为 false。
@@ -239,6 +241,12 @@ func tagsFromVorbisComment(b []byte) localFileTags {
 		if !found {
 			continue
 		}
+		if out.artist == "" && strings.EqualFold(strings.TrimSpace(string(key)), "ARTIST") {
+			if text, ok := decodeLyricBytes(value); ok {
+				out.artist = strings.TrimSpace(text)
+			}
+			continue
+		}
 		if isCommentTagKey(string(key)) {
 			if text, ok := decodeLyricBytes(value); ok && strings.TrimSpace(text) != "" {
 				out.comments = append(out.comments, text)
@@ -378,6 +386,9 @@ func tagsFromMP4Moov(moov []byte) localFileTags {
 		return s, ok && strings.TrimSpace(s) != ""
 	}
 	out.lyrics, out.hasLyrics = text("\xa9lyr")
+	if a, ok := text("\xa9ART"); ok {
+		out.artist = strings.TrimSpace(a)
+	}
 	if c, ok := text("\xa9cmt"); ok {
 		out.comments = append(out.comments, c)
 	}
@@ -407,7 +418,7 @@ func fileExt(path string) string {
 }
 
 // id3v22FrameIDs:v2.2 用到的三字母帧名 → 同布局的 v2.3 / v2.4 帧名。
-var id3v22FrameIDs = map[string]string{"SLT": "SYLT", "ULT": "USLT", "TXX": "TXXX", "COM": "COMM"}
+var id3v22FrameIDs = map[string]string{"SLT": "SYLT", "ULT": "USLT", "TXX": "TXXX", "COM": "COMM", "TP1": "TPE1"}
 
 // tagsFromID3:标签头(10 字节)和标签区 → 歌词和注释。纯函数,单测覆盖。
 func tagsFromID3(header, tag []byte) localFileTags {
@@ -508,6 +519,18 @@ func tagsFromID3(header, tag []byte) localFileTags {
 			}
 		}
 		switch id {
+		case "TPE1":
+			// 编码 + 正文;v2.4 几位之间用结束符隔开,取第一位(单字节编码先按 0 字节截,UTF-16 解完按 \x00 截)。
+			if len(body) > 1 && out.artist == "" {
+				text := body[1:]
+				if body[0] == 0 || body[0] == 3 {
+					text, _, _ = bytes.Cut(text, []byte{0})
+				}
+				if decoded, ok := decodeID3Text(body[0], text); ok {
+					first, _, _ := strings.Cut(decoded, "\x00")
+					out.artist = strings.TrimSpace(first)
+				}
+			}
 		case "SYLT":
 			// 第一份 SYLT 压过别的歌词帧,排在它前面的也一样。
 			if lrc, ok := lrcFromSYLT(body); ok && !fromSYLT {

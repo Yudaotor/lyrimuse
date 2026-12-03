@@ -1833,6 +1833,26 @@ public final class LocalPlaybackSource: ObservableObject {
             && predicted - reported >= duration / 2
     }
 
+    /// 暂停那一拍学锚点滞后时,屏上位置按暂停帧自己的时间戳退回到暂停那一刻再比:暂停帧晚到(合盖睡眠时晚 0.5 秒)时
+    /// 屏上位置是在到达那一刻冻住的,直接比会把晚到的那截当成滞后学进去。只列实测过的播放器。纯函数,selftest 覆盖。
+    /// 见 02 章决策 328。
+    public nonisolated static func learnsLagAtPauseFrameTime(bundleID: String?) -> Bool {
+        bundleID == PlaybackPlayer.anyListen.bundleIdentifier
+    }
+
+    /// 暂停帧比屏上位置冻住的那一刻早过这么多秒就不学这一次(中间睡过一觉,两边的钟对不上)。
+    public nonisolated static let pauseFrameMaxLateSecs: Double = 2
+
+    /// 屏上位置 `shown`(在 `shownAt` 那一刻的,秒)退回到暂停帧的时刻 `pauseFrameAt`;不知道暂停帧的时刻、或它不比 `shownAt` 早时
+    /// 原样返回,早过 `pauseFrameMaxLateSecs` 为 nil(这一次不学)。`rate` 是暂停前在放的倍速。纯函数,selftest 覆盖。
+    public nonisolated static func pauseLearnShownSecs(shown: Double, shownAt: Date, pauseFrameAt: Date?, rate: Double) -> Double? {
+        guard let pauseFrameAt else { return shown }
+        let late = shownAt.timeIntervalSince(pauseFrameAt)
+        guard late > 0 else { return shown }
+        guard late <= pauseFrameMaxLateSecs else { return nil }
+        return shown - late * (rate > 0 ? rate : 1)
+    }
+
     /// 这个播放器学过之后往新样本靠的系数。纯函数,selftest 直接覆盖。
     public nonisolated static func anchorLagAlpha(bundleID: String?) -> Double {
         bundleID == PlaybackPlayer.soda.bundleIdentifier ? sodaAnchorLagLearnAlpha : anchorLagLearnAlpha
@@ -5198,9 +5218,18 @@ public final class LocalPlaybackSource: ObservableObject {
             let theirs = playing && snapshot.elapsedTime != nil
                 ? Self.reportedSeconds(snapshot, rate: (snapshot.playbackRate ?? 0) > 0 ? snapshot.playbackRate ?? 1 : 1, now: now)
                 : republished
-            if let oursMs {
+            var ours = oursMs.map { Double($0) / 1000 }
+            if !playing, let shown = ours, let anchor, Self.learnsLagAtPauseFrameTime(bundleID: snapshot.bundleIdentifier) {
+                let shownAt = anchor.isFrozen ? anchor.fetchedAt : now
+                let frameAt = MediaControlClient.pausedFrameInstant(bundleID: snapshot.bundleIdentifier, elapsed: republished)
+                ours = Self.pauseLearnShownSecs(shown: shown, shownAt: shownAt, pauseFrameAt: frameAt, rate: posLastPlayingRate)
+                if let frameAt {
+                    logger.notice("anchor lag pause frame: \(shownAt.timeIntervalSince(frameAt), format: .fixed(precision: 3))s before the shown position froze, shown \(shown, format: .fixed(precision: 3)) -> \(ours ?? -1, format: .fixed(precision: 3))")
+                }
+            }
+            if let ours {
                 learnAnchorLag(bundleID: snapshot.bundleIdentifier,
-                               residual: Self.anchorLagResidualSecs(residual: theirs - Double(oursMs) / 1000, rate: posLastPlayingRate,
+                               residual: Self.anchorLagResidualSecs(residual: theirs - ours, rate: posLastPlayingRate,
                                                                     bundleID: snapshot.bundleIdentifier))
             }
             if posReportedBiasSecs != 0 { setReportedBias(0, anchorElapsed: nil) }
