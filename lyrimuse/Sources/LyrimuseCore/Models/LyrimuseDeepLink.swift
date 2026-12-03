@@ -76,7 +76,6 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     case debug(DebugCommand)
     case lastfmAuthCallback
 
-    /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
     /// `debug/update-autoinstall` 的几种动作。
     public enum UpdateAutoInstallDebug: Equatable, Sendable {
         /// `simulate=locked|screensaver|wake|idle`:判的时候当作碰上了这种时机,别的照真值;`simulate=off` 收掉。
@@ -99,6 +98,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case reply, immediate, fail, off
     }
 
+    /// 本机验证用的命令(`lyrimuse://debug/…`)。只给开发机上的验证脚本用,发布出去的 App 默认不认(见 `DebugDeepLinks`)。
     public enum DebugCommand: Equatable, Sendable {
         /// 把一扇窗画成 PNG(App 自己画,不需要屏幕录制权限,窗口在别的桌面空间也画得出)。
         case snapshot(window: String)
@@ -2297,13 +2297,13 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         return points
     }
 
-    /// `on=` 认 1 / 0、true / false、on / off(大小写不敏感),别的当没带。
     /// `debug/onboarding-step` 的步骤名。
     static let onboardingStepNames: [String: OnboardingStep] = [
         "welcome": .welcome, "players": .playerChoice, "browser": .browserPairing,
         "background": .background, "display": .displayMode, "notch-style": .notchStyle, "done": .done,
     ]
 
+    /// `on=` 认 1 / 0、true / false、on / off(大小写不敏感),别的当没带。
     static func parseBool(_ raw: String) -> Bool? {
         switch raw.lowercased() {
         case "1", "true", "on", "yes": return true
@@ -2364,11 +2364,11 @@ extension SettingsDeepLink {
 }
 
 extension LyrimuseDeepLink {
-    /// 面板调试深链里的一个点:`x,y`(面板窗口内的点坐标)。
     /// `debug/panel-scroll` 一步的位移上限(行或 pt)和连滚的步数上限。
     static let maxPanelScrollDelta: Double = 200
     static let maxPanelScrollSteps = 60
 
+    /// 面板调试深链里的一个点:`x,y`(面板窗口内的点坐标)。
     static func panelPoint(_ text: Substring) -> CGPoint? {
         let parts = text.split(separator: ",").compactMap { Double($0) }
         return parts.count == 2 ? CGPoint(x: parts[0], y: parts[1]) : nil

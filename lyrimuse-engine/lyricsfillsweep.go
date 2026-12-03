@@ -202,14 +202,6 @@ func setLyricsFillPaths() {
 	useSharedLyricSourceQuota()
 }
 
-// startLyricsFillSweeper 由 run() 单开一个 goroutine(跟 startEnrichCancelWatcher 同款),
-// ctx 取消时退出。两个节奏合在一个循环里:定时器管自动扫描,ticker 管请求文件。
-// 每一轮扫描都另起 goroutine 跑——这个循环必须一直转着读请求文件,否则一轮几十分钟的
-// 手动扫描期间用户写下的 "cancel" 要等扫完才被看到,等于没有取消。一次只允许一轮在跑,
-// 期间再来的请求由 runLyricsFillSweep 开头那道闸拒掉(并记日志),不排队——用户点两下不该跑两遍。
-// lyricsFillSweepFirstDelay 决定第一发定时器等多久。抽成纯函数是因为这里**选错常量完全
-// 不报错**:扫描照跑、日志照写,只是晚十分钟 —— 就是这么错的一次(见
-// lyricsFullScanResumeDelay 头注)。单测把这两档钉死。
 // lyricsFillSweepPace 决定两首之间隔多久:按"是不是用户点出来的"分档,不按全量 / 补空分。
 // 抽成纯函数的理由跟下面 lyricsFillSweepFirstDelay 一模一样:**选错常量完全不报错**——扫描照跑、
 // 进度照涨,只是多花几十分钟到十几个小时。单测把两档钉死。
@@ -224,6 +216,9 @@ func lyricsFillSweepPace(manual bool) time.Duration {
 	return lyricsManualSweepGap
 }
 
+// lyricsFillSweepFirstDelay 决定第一发定时器等多久。抽成纯函数是因为这里**选错常量完全
+// 不报错**:扫描照跑、日志照写,只是晚十分钟 —— 就是这么错的一次(见
+// lyricsFullScanResumeDelay 头注)。单测把这两档钉死。
 func lyricsFillSweepFirstDelay(resumingFullScan bool) time.Duration {
 	if resumingFullScan {
 		return lyricsFullScanResumeDelay
@@ -231,6 +226,11 @@ func lyricsFillSweepFirstDelay(resumingFullScan bool) time.Duration {
 	return lyricsFillSweepInitialDelay
 }
 
+// startLyricsFillSweeper 由 run() 单开一个 goroutine(跟 startEnrichCancelWatcher 同款),
+// ctx 取消时退出。两个节奏合在一个循环里:定时器管自动扫描,ticker 管请求文件。
+// 每一轮扫描都另起 goroutine 跑——这个循环必须一直转着读请求文件,否则一轮几十分钟的
+// 手动扫描期间用户写下的 "cancel" 要等扫完才被看到,等于没有取消。一次只允许一轮在跑,
+// 期间再来的请求由 runLyricsFillSweep 开头那道闸拒掉(并记日志),不排队——用户点两下不该跑两遍。
 func startLyricsFillSweeper(ctx context.Context) {
 	if lyricsFillRequestPath == "" {
 		return

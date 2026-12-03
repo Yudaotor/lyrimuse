@@ -334,7 +334,6 @@ private struct WebLyricsPortRow: View {
     }
 }
 
-/// 启动失败的说明(端口被占用、跟另一个撞了、别的错误),开关关着时不显示。
 /// 这台 Mac 的应用防火墙挡不挡 Lyrimuse 的传入连接(`ApplicationFirewall`)。网页歌词、OBS 两组共用一份;局域网开关开着时,
 /// 设置页出现、开关打开、App 回到前台(用户可能刚去系统设置里改过)时各查一次,`socketfilterfw` 在后台线程跑。
 @MainActor
@@ -380,6 +379,7 @@ private struct WebLyricsFirewallRow: View {
     }
 }
 
+/// 启动失败的说明(端口被占用、跟另一个撞了、别的错误),开关关着时不显示。
 private struct WebLyricsProblemRow: View {
     @ObservedObject var server: WebLyricsServer
 

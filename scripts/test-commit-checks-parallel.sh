@@ -25,7 +25,8 @@ printf 'module x\n\ngo 1.25\n\ntoolchain go1.25.0\n' > "$R/lyrimuse-engine/go.mo
 echo 'x.go:1:1: dummy' > "$R/lyrimuse-engine/deadcode-baseline.txt"
 echo '{}' > "$R/lyrimuse/Localization/Localizable.xcstrings"
 for f in scripts/gen-feature-list.py scripts/check-quick-controls.py scripts/check-swift-plus-chains.py \
-    scripts/check-retired-defaults.py scripts/check-comment-hygiene.py lyrimuse/Localization/generate-strings.py \
+    scripts/check-retired-defaults.py scripts/check-comment-hygiene.py scripts/check-doc-orphans.py \
+    lyrimuse/Localization/generate-strings.py \
     lyrimuse/scripts/check_strings_parity.py; do
   echo 'import sys; sys.exit(0)' > "$R/$f"
 done

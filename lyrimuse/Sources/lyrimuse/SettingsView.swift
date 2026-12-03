@@ -3291,9 +3291,6 @@ private struct AppearanceSettingsTab: View {
             : L10n.t("背景、字体、颜色、布局、景深和动态封面恢复默认，迷你窗口不受影响")
     }
 
-    /// 抽屉里的「恢复默认」:动作跟工具栏「重置 ▾」是同一个函数,标题 / 副标题也同一份。
-    /// 这一行不能省:抽屉是键盘 / VoiceOver 的全量兜底通路,而工具栏那颗是 SwiftUI `Menu`
-    /// (另外三段同款,见 `OverlayAllSettingsDrawer.resetRow`)。
     /// 「全部设置」抽屉折起来时列的组名,顺序同抽屉里各卡(迷你、完整两种尺寸的组不同)。
     private var lyricsWindowDrawerGroupNames: [String] {
         lyricsWindowPreviewShowsMini
@@ -3301,6 +3298,9 @@ private struct AppearanceSettingsTab: View {
             : [L10n.t("背景"), L10n.t("字体"), L10n.t("颜色"), L10n.t("内容"), L10n.t("布局"), L10n.t("景深"), L10n.t("封面"), L10n.t("网页歌词")]
     }
 
+    /// 抽屉里的「恢复默认」:动作跟工具栏「重置 ▾」是同一个函数,标题 / 副标题也同一份。
+    /// 这一行不能省:抽屉是键盘 / VoiceOver 的全量兜底通路,而工具栏那颗是 SwiftUI `Menu`
+    /// (另外三段同款,见 `OverlayAllSettingsDrawer.resetRow`)。
     private var lyricsWindowResetRow: some View {
         SettingsRow(
             icon: "arrow.uturn.backward",
@@ -4522,8 +4522,6 @@ private struct NotchBehaviorToggleRow: View {
     }
 }
 
-/// 「收听里程碑」那一行:开关旁边一颗「试一下」,在真灵动岛上摆一次报喜(`ListenMilestoneCenter.preview`)。
-/// 灵动岛关着、或这一项关着时按钮灰掉 —— 没有灵动岛可摆。`@ObservedObject` 必需,理由同 `NotchBehaviorToggleRow`。
 /// 灵动岛一个开关的小块版本(放进 `SettingsTileGrid`)。
 @MainActor
 private struct NotchBehaviorToggleTile: View {
@@ -4551,6 +4549,8 @@ private struct NotchListenMilestonesTile: View {
     }
 }
 
+/// 「收听里程碑」那一行:开关旁边一颗「试一下」,在真灵动岛上摆一次报喜(`ListenMilestoneCenter.preview`)。
+/// 灵动岛关着、或这一项关着时按钮灰掉 —— 没有灵动岛可摆。`@ObservedObject` 必需,理由同 `NotchBehaviorToggleRow`。
 @MainActor
 private struct NotchListenMilestonesRow: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -5393,6 +5393,10 @@ private struct NotchAllSettingsDrawer: View {
         }
     }
 
+    private func commitSteadyWidth(_ value: Double) {
+        NotchEditorStage.commitWidths(steady: value, expanded: expandedAtWidthDragStart)
+    }
+
     /// 宽度滑杆。编辑台里那条调整条改的是同一个值,这里是它的兜底通路。
     ///
     /// 三条容易猜错的约束:
@@ -5408,10 +5412,6 @@ private struct NotchAllSettingsDrawer: View {
     ///      这根滑杆,不该凭空多一套窗口。
     /// step 10(不是画布那条的 2):这里是兜底通路,旁边没有实时预览,粗一点好落值;落盘值
     /// 不是 10 的倍数也没关系,step 只约束滑杆自己产生的值,不约束模型。
-    private func commitSteadyWidth(_ value: Double) {
-        NotchEditorStage.commitWidths(steady: value, expanded: expandedAtWidthDragStart)
-    }
-
     private var widthRow: some View {
         SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度")) {
             widthControl
@@ -8651,17 +8651,6 @@ private struct HotkeyGrid: View {
 // 每张两三行,标题行 12pt 次要色把层级拉开,跟别的页同一套规则;每一行都有副标题,不点进去
 // 也知道会到哪里。 别摊回一张八行的长卡 —— 更新开关、外链、法律说明三种不相干的东西混在
 // 一起、没有任何分组标签,读者只能从上往下扫。
-/// 页头 GitHub 胶囊按钮里的 star 数。
-///
-/// **不做 "1.2k" 那种缩写**:GitHub 网页上缩写是因为它要在一排徽章里挤位置,这里一整行
-/// 只有这一个数字,写全反而更可信 —— 而且缩写会把 1200 和 1249 显示成同一个数,那正是这个
-/// 角标唯一要传达的信息。真涨到五位数时它占的宽度也只有 ~40pt,这一行的横向预算够
-/// (整行 600pt,标题列常见值不到 240pt)。
-///
-/// `.fixedSize()` 不是装饰:`SettingsRow` 的 HStack 里标题列 / Spacer / 尾部插槽是三个
-/// 可伸缩成员,SwiftUI **均分**剩余宽度而不是"先按理想宽度发",尾部太挤时自绘内容会被压到
-/// 下限(见 04 章「设计决策」第 15 条,英文标签被压成「Left-Ali…」那次)。数字被压掉一位
-/// 比不显示更糟,所以先钉死它的理想宽度。
 /// 「怎么打开」那个气泡:在洛雪里要点的三步(字取自洛雪自己的界面),和一颗把洛雪拉到前台的键(它没有直达设置页的链接)。
 private struct LXOpenAPIGuide: View {
     let dismiss: () -> Void
@@ -8713,6 +8702,17 @@ private struct PearAPIGuide: View {
     }
 }
 
+/// 页头 GitHub 胶囊按钮里的 star 数。
+///
+/// **不做 "1.2k" 那种缩写**:GitHub 网页上缩写是因为它要在一排徽章里挤位置,这里一整行
+/// 只有这一个数字,写全反而更可信 —— 而且缩写会把 1200 和 1249 显示成同一个数,那正是这个
+/// 角标唯一要传达的信息。真涨到五位数时它占的宽度也只有 ~40pt,这一行的横向预算够
+/// (整行 600pt,标题列常见值不到 240pt)。
+///
+/// `.fixedSize()` 不是装饰:`SettingsRow` 的 HStack 里标题列 / Spacer / 尾部插槽是三个
+/// 可伸缩成员,SwiftUI **均分**剩余宽度而不是"先按理想宽度发",尾部太挤时自绘内容会被压到
+/// 下限(见 04 章「设计决策」第 15 条,英文标签被压成「Left-Ali…」那次)。数字被压掉一位
+/// 比不显示更糟,所以先钉死它的理想宽度。
 private struct GitHubStarsBadge: View {
     let count: Int
 

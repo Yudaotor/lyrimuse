@@ -788,7 +788,6 @@ public enum MediaControlClient {
 
     /// 问一次 Kaset。拿不到(没在跑、没有当前曲目、没授「自动化」权限、超时)返回 nil,不记失败原因:
     /// 两个调用方各自决定这算不算这一拍的失败。
-
     private static func readKasetSnapshot() -> MediaControlSnapshot? {
         kasetLock.lock()
         kasetAskedThisRound = true
@@ -2683,14 +2682,14 @@ public enum MediaControlClient {
         execFailures >= channelExecFailThreshold || testFailed
     }
 
-    /// 通道坏了时按顺序问谁:勾了「自动识别」有字典的几家都问,否则只问勾了的。QQ 音乐 / 网易云 / 酷狗 / 汽水音乐 / KKBOX
-    /// 没有 AppleScript 字典,按 bundle id 直查系统的那条路(`NowPlayingClientsProbe`)也是 MediaRemote,跟着一起坏,
-    /// 不在其列。纯函数,selftest 覆盖。
     /// 通道坏了时,勾选的播放器里有没有读不到的(勾了「自动识别」也算:它会遇到任何播放器)。`MediaChannelNotifier` 据此决定弹不弹通知。
     public static func channelOutageAffects(selected: Set<PlaybackPlayer>) -> Bool {
         selected.contains(.auto) || !selected.isSubset(of: Set(channelFallbackCandidates(selected: [.auto])))
     }
 
+    /// 通道坏了时按顺序问谁:勾了「自动识别」有字典的几家都问,否则只问勾了的。QQ 音乐 / 网易云 / 酷狗 / 汽水音乐 / KKBOX
+    /// 没有 AppleScript 字典,按 bundle id 直查系统的那条路(`NowPlayingClientsProbe`)也是 MediaRemote,跟着一起坏,
+    /// 不在其列。纯函数,selftest 覆盖。
     public static func channelFallbackCandidates(selected: Set<PlaybackPlayer>) -> [PlaybackPlayer] {
         let order: [PlaybackPlayer] = [.appleMusic, .spotify, .kaset, .vox]
         if selected.contains(.auto) { return order }
@@ -2867,22 +2866,6 @@ public enum MediaControlClient {
 
     // MARK: - 谁在放,就用谁的适配方式读
 
-    /// media-control 在这一层只回答一件事:**现在是谁在放**。识别出来的播放器如果有自己的
-    /// 适配方式,就走那条;不因为用户勾没勾「自动识别」而退回通用通路。
-    ///
-    /// 有自己 AppleScript 字典的三家 —— Apple Music、Spotify 与 Kaset —— 各走各的直问路径。QQ 音乐 /
-    /// 网易云 / 酷狗 / 汽水音乐都没有字典(核实过:无 .sdef、未开 NSAppleScriptEnabled),继续走
-    /// media-control,这里原样放行。
-    ///
-    /// 口径:**AppleScript 那份整份顶替**,只有 MediaRemote 独有的键留给 media-control。
-    ///
-    /// 别改回"只借 `elapsedTime`、且要跟 media-control 差 2 秒以内才肯借":media-control
-    /// 的锚点整体偏掉 2 秒以上时,真值会被那道闸自己挡在门外,而伺服同时也看不见误差
-    /// (reported 与 predicted 出自同一个坏锚点),整首歌锁死在错的位置上、一暂停才纠回来。
-    ///
-    /// 权限触发面:这条 osascript 只在**已经确认在播的就是它本人之后**才发 Apple Event,
-    /// 不用这个播放器的人一次都碰不到,不会凭空多弹「自动化」权限框。
-    ///
     /// 有些没有本地文件的 Apple Music 曲目,脚本读得到播到哪了,读不到这首歌有多长。
     /// 拿不到时长就不会开始计时,悬浮歌词会一直停在 ♪。
     /// 时长缺了、并且两边是同一首歌时,用 media-control 报的时长补上。
@@ -2916,6 +2899,21 @@ public enum MediaControlClient {
         return spotifyFallbackCaughtUp(mediaControl, waited: now.timeIntervalSince(asked), now: now)
     }
 
+    /// media-control 在这一层只回答一件事:**现在是谁在放**。识别出来的播放器如果有自己的
+    /// 适配方式,就走那条;不因为用户勾没勾「自动识别」而退回通用通路。
+    ///
+    /// 有自己 AppleScript 字典的三家 —— Apple Music、Spotify 与 Kaset —— 各走各的直问路径。QQ 音乐 /
+    /// 网易云 / 酷狗 / 汽水音乐都没有字典(核实过:无 .sdef、未开 NSAppleScriptEnabled),继续走
+    /// media-control,这里原样放行。
+    ///
+    /// 口径:**AppleScript 那份整份顶替**,只有 MediaRemote 独有的键留给 media-control。
+    ///
+    /// 别改回"只借 `elapsedTime`、且要跟 media-control 差 2 秒以内才肯借":media-control
+    /// 的锚点整体偏掉 2 秒以上时,真值会被那道闸自己挡在门外,而伺服同时也看不见误差
+    /// (reported 与 predicted 出自同一个坏锚点),整首歌锁死在错的位置上、一暂停才纠回来。
+    ///
+    /// 权限触发面:这条 osascript 只在**已经确认在播的就是它本人之后**才发 Apple Event,
+    /// 不用这个播放器的人一次都碰不到,不会凭空多弹「自动化」权限框。
     private static func adaptedSnapshot(
         bundleID: String, mediaControl: MediaControlSnapshot
     ) -> MediaControlSnapshot? {

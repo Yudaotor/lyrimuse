@@ -188,18 +188,6 @@ func artistMergeDisplayName(name string) string {
 	return name
 }
 
-// mergeAliasedArtists 把 Last.fm 统计里"同一个真人被拆成多条"的记录合并成一条,播放
-// 次数相加。单一手段(只按名字键比较)覆盖不全——有些记录解析不出 mbid、有些又不在
-// artistAliasTable 里,所以用两个信号一起判断"是不是同一个人",任一信号命中就合并
-// (并查集,允许链式传递:比如 A/B 因名字键相同合并、B/C 又因 mbid 相同合并,最终
-// A/B/C 都算一个人):
-//  1. artistMergeNameKey 相同(见其注释:合唱取第一位+已知别名+繁简折叠+大小写折叠);
-//  2. Last.fm 自己解析出的 mbid(MusicBrainz ID)相同——是服务端自己的艺人身份归并
-//     结果,能兜住名字键这条路径抓不到的情况,但不能替代名字键匹配——mbid 不是每条
-//     记录都有。
-//
-// 合并后按播放次数重新降序排列——合并可能改变名次,比如两条各自排第 6/7 名,合并后播放
-// 次数相加就可能前移到第 4 名。
 // artistIdentityFn 把一个歌手名解析成 MusicBrainz 身份(mbid+中文名)。归并逻辑通过它
 // 拿第三个合并信号,不关心背后是缓存还是联网——单测注入假函数,生产两档见
 // cacheOnlyArtistIdentity / budgetedArtistIdentity。
@@ -266,6 +254,19 @@ func warmArtistIdentityCache(entries []lastfmChartEntry, budget int) {
 	saveArtistIdentityCache()
 }
 
+// mergeAliasedArtists 把 Last.fm 统计里"同一个真人被拆成多条"的记录合并成一条,播放
+// 次数相加。单一手段(只按名字键比较)覆盖不全——有些记录解析不出 mbid、有些又不在
+// artistAliasTable 里,所以用两个信号一起判断"是不是同一个人",任一信号命中就合并
+// (并查集,允许链式传递:比如 A/B 因名字键相同合并、B/C 又因 mbid 相同合并,最终
+// A/B/C 都算一个人):
+//  1. artistMergeNameKey 相同(见其注释:合唱取第一位+已知别名+繁简折叠+大小写折叠);
+//  2. Last.fm 自己解析出的 mbid(MusicBrainz ID)相同——是服务端自己的艺人身份归并
+//     结果,能兜住名字键这条路径抓不到的情况,但不能替代名字键匹配——mbid 不是每条
+//     记录都有。
+//
+// 合并后按播放次数重新降序排列——合并可能改变名次,比如两条各自排第 6/7 名,合并后播放
+// 次数相加就可能前移到第 4 名。
+//
 // mergeAliasedArtists 是只读缓存的归并:身份、名字键、展示名三样都只读本地缓存,一个请求都不发。
 // 给后台定时任务用(Top 歌手榜、四档听歌报告):歌手榜有几十到几百位,名字键逐个联网
 // (MusicBrainz 全局 1.1 s 限速,查空的结果不落盘、每次进程重启都要重查)会一跑几十秒到几分钟。

@@ -1271,8 +1271,6 @@ private func scriptServerTests() {
 // 探针 JS 原来只判广告标志、不看页面放的是哪首;只剩暂停页时模板把暂停页的读数交回去。
 // 下面在 JavaScriptCore 里跑真正注入的那段 JS,页面 DOM 用桩对象。
 
-/// 桩页面:`#movie_player` / `ytmusic-player-bar` 两个元素,`video` 暂停与否、mediaSession 标题、document.title 可调。
-/// 两个桩都是 Safari 那种主环境(看得见页面的 `ytcfg`);隔离环境的读写在 `PageWorldReadTests`。
 /// 带状态的播放条桩:`queue.shuffle()`(有 `hasQueue` 时)或随机键翻转 `shuffle-on`,循环键按「关 → 全部 → 单曲」转。
 /// 跑一段注入脚本,回 (输出, 跑完的随机开关, 跑完的 repeat-mode)。
 private func runModeJS(_ js: String, title: String, shuffleOn: Bool, repeatMode: String, hasQueue: Bool) -> (String?, Bool, String) {
@@ -1316,6 +1314,8 @@ private func runModeJS(_ js: String, title: String, shuffleOn: Bool, repeatMode:
     return (out, shuffle, rep)
 }
 
+/// 桩页面:`#movie_player` / `ytmusic-player-bar` 两个元素,`video` 暂停与否、mediaSession 标题、document.title 可调。
+/// 两个桩都是 Safari 那种主环境(看得见页面的 `ytcfg`);隔离环境的读写在 `PageWorldReadTests`。
 private func runPageJS(_ js: String, mediaTitle: String?, documentTitle: String, paused: Bool) -> String? {
     guard let ctx = JSContext() else { return nil }
     ctx.setObject(mediaTitle.map { $0 as Any } ?? NSNull(), forKeyedSubscript: "__MT" as NSString)

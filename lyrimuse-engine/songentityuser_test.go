@@ -347,7 +347,6 @@ func TestManualLockCountsOriginalsOnly(t *testing.T) {
 	}
 }
 
-// 两份手改选一份统一:别的原件留底、另存一份此刻的整条,换成选定那份的副本;其余写法跟上;开关关着、选的不是原件时拒绝。
 // 统一两份手改只动同一个共享组:别的组自己的手改原件留着。
 func TestResolveManualConflictStaysInShareGroup(t *testing.T) {
 	setUpSongShareTest(t, map[string]enrichEntry{
@@ -366,6 +365,7 @@ func TestResolveManualConflictStaysInShareGroup(t *testing.T) {
 	}
 }
 
+// 两份手改选一份统一:别的原件留底、另存一份此刻的整条,换成选定那份的副本;其余写法跟上;开关关着、选的不是原件时拒绝。
 func TestResolveManualConflictEdit(t *testing.T) {
 	a, b, auto := songShareLRC("mine-a"), songShareLRC("mine-b"), songShareLRC("auto")
 	dir := setUpSongShareTest(t, map[string]enrichEntry{

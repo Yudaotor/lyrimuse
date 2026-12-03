@@ -777,7 +777,6 @@ enum SettingsRowMetrics {
     static var textLeadingInset: CGFloat { horizontalPadding + iconWidth + iconTextSpacing }
 }
 
-/// 设置行的纵向内边距:在浮层里(`SettingsPopoverShell` 发下来的 `settingsInPopover`)用紧凑的一档。
 /// 标题是一个按空格分词的单词(`TileTitleWrap.isSingleSpacedWord`)时只排一行,放不下就缩字号:放不下的单个单词
 /// SwiftUI 会从中间拆开折行。多个单词照常在词间折行,中日韩、泰文由系统按字 / 按词典折行。
 struct SettingsTitleFit: ViewModifier {
@@ -796,6 +795,7 @@ extension View {
     func settingsTitleFit(_ title: String) -> some View { modifier(SettingsTitleFit(title: title)) }
 }
 
+/// 设置行的纵向内边距:在浮层里(`SettingsPopoverShell` 发下来的 `settingsInPopover`)用紧凑的一档。
 struct SettingsRowVerticalPadding: ViewModifier {
     @Environment(\.settingsInPopover) private var inPopover
 
@@ -2171,6 +2171,39 @@ struct SettingsTrailingAccessoryRow: Layout {
 
 // MARK: - 不画刻度的量化滑杆
 
+/// 滑杆拖动中的节流提交:拖的时候最多每 `interval` 秒真写一次(写设置会连带重排真窗口和编辑台,逐格写会卡,
+/// 节流后效果照样跟手),松手补写最后一个值。不在拖(键盘、VoiceOver 增减)时每次都直接写,不留没提交的尾巴。
+/// 用法:`@State` 一份,滑杆的值读 `value(or:)`,set 调 `update`,onEditingChanged 调 `editingChanged`。
+struct SliderCommitThrottle {
+    static let interval: CFTimeInterval = 0.12
+    private(set) var draft: Double?
+    private var editing = false
+    private var lastCommit: CFTimeInterval = 0
+
+    func value(or committed: Double) -> Double { draft ?? committed }
+
+    mutating func update(_ value: Double, commit: (Double) -> Void) {
+        guard editing else {
+            commit(value)
+            return
+        }
+        draft = value
+        let now = CACurrentMediaTime()
+        if now - lastCommit >= Self.interval {
+            lastCommit = now
+            commit(value)
+        }
+    }
+
+    mutating func editingChanged(_ began: Bool, commit: (Double) -> Void) {
+        editing = began
+        guard !began else { return }
+        if let draft { commit(draft) }
+        draft = nil
+        lastCommit = 0
+    }
+}
+
 /// 量化到 `step` 的整数倍、但**不给底层 `Slider` 传 `step:` 入参**的滑杆。
 ///
 /// 签名跟 SwiftUI 原生那个带 step 的构造器一模一样,调用点把类型名换掉就行,别的都不用动。
@@ -2207,39 +2240,6 @@ struct SettingsTrailingAccessoryRow: Layout {
 ///     拖到底是 1183.5,不是 1187)。这跟原生一致,是刻意保留的 —— 先夹后量化自然就是这个
 ///     结果。别照着直觉改成「夹到 upperBound、拖得到真正的最大值」:数值对拍过,
 ///     不是那样。
-/// 滑杆拖动中的节流提交:拖的时候最多每 `interval` 秒真写一次(写设置会连带重排真窗口和编辑台,逐格写会卡,
-/// 节流后效果照样跟手),松手补写最后一个值。不在拖(键盘、VoiceOver 增减)时每次都直接写,不留没提交的尾巴。
-/// 用法:`@State` 一份,滑杆的值读 `value(or:)`,set 调 `update`,onEditingChanged 调 `editingChanged`。
-struct SliderCommitThrottle {
-    static let interval: CFTimeInterval = 0.12
-    private(set) var draft: Double?
-    private var editing = false
-    private var lastCommit: CFTimeInterval = 0
-
-    func value(or committed: Double) -> Double { draft ?? committed }
-
-    mutating func update(_ value: Double, commit: (Double) -> Void) {
-        guard editing else {
-            commit(value)
-            return
-        }
-        draft = value
-        let now = CACurrentMediaTime()
-        if now - lastCommit >= Self.interval {
-            lastCommit = now
-            commit(value)
-        }
-    }
-
-    mutating func editingChanged(_ began: Bool, commit: (Double) -> Void) {
-        editing = began
-        guard !began else { return }
-        if let draft { commit(draft) }
-        draft = nil
-        lastCommit = 0
-    }
-}
-
 struct SteppedSlider: View {
     private let value: Binding<Double>
     private let range: ClosedRange<Double>
@@ -2719,15 +2719,6 @@ private struct GlassPopoverMenuRow: View {
 
 // MARK: - 自定义分段控件
 
-/// 原生 NSSegmentedControl 的 SwiftUI wrapper，尺寸固定不跳变。
-///
-/// 原生 `.pickerStyle(.segmented)` 会在首次点击时重新测量尺寸，导致控件突然变大。
-/// 这个实现直接用 NSSegmentedControl，外观完全原生，但通过 NSViewRepresentable
-/// 的 `intrinsicContentSize` 强制固定尺寸，避免跳变。
-///
-/// 两个重载：
-/// - `T: Identifiable & Equatable`：用于枚举类型（如 `Section.allCases`）
-/// - `T: Hashable`：用于基础类型（如 `Int`、`String`）
 /// 胶囊分段选择器:选中项强调色底、白字。纯 SwiftUI 手搭,每项给 `minWidth`,整体宽度只由自己定 —— 系统分段控件会随
 /// 选中项改变整体宽度(见 04 章「对齐方式」那条决策),在浮层里选中态还是灰底,跟这个不是一套。
 /// `fillsWidth` 时各项均分整行;否则按理想宽度落位(`.fixedSize`)。不固定的话放进 `SettingsRow` 尾部时,那一行的标题列、

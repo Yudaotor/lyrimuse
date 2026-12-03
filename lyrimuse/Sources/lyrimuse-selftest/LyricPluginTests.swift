@@ -1406,7 +1406,6 @@ private func lyricPluginSecretStore() {
     expectEqual(try? store.values(id), [:], "凭据: 没存成时不留半截")
 }
 
-/// App 接线:凭据只在存和删的地方碰钥匙串,界面不读回来;移除来源时条目一起删;更新脚本只去掉不再声明的。
 private func lyricPluginFolderModel() {
     // plugin-validate 报告里的 folder 解得出来,装的时候记进 meta.json;清单没声明时 meta.json 里没有这个键。
     let report = { (folder: String) in Data(#"{"ok":true,"sha256":"aa","manifest":{"id":"com.example.files","name":"F","version":"1.0.0","hosts":["lyrics.example.com"],"provides":["line"],"settings":[]\#(folder)}}"#.utf8) }
@@ -1569,6 +1568,7 @@ private func lyricPluginFolderWiring() {
     expectEqual(sourceHas(store, #"if diff.addedFolder { lines.append(L10n.t("读取所选文件夹中的歌词文件")) }"#), true, "文件夹: 更新多要文件夹时列在要重新确认的内容里")
 }
 
+/// App 接线:凭据只在存和删的地方碰钥匙串,界面不读回来;移除来源时条目一起删;更新脚本只去掉不再声明的。
 private func lyricPluginSettingsWiring() {
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")

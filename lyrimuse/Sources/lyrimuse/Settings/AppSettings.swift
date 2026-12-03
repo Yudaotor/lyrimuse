@@ -234,9 +234,6 @@ extension LyricsRestingAlignment {
     /// 得把 `compactLine.side` 一路传进 `MenuBarScrollingLabel.present`)。
     static var menuBarOptions: [LyricsRestingAlignment] { [.leading, .center, .trailing] }
 
-    /// 把「自动」按这一句的声部落成一个确定的方向;非自动原样返回。**永远返回非 automatic**,
-    /// 三个消费点(主行 / 副行 / 展开态「下一句」)要的是一个确定的方向。
-    /// 兜底 `.leading` 的理由见类型头注。
     /// 歌词窗口完整尺寸用:左 / 中 / 右三档所有行一律按它排,「自动」是 nil(有对唱标记的按声部,其余照宿主的兜底)。
     var forcedDuetSide: LyricDuet.Side? {
         switch self {
@@ -247,6 +244,9 @@ extension LyricsRestingAlignment {
         }
     }
 
+    /// 把「自动」按这一句的声部落成一个确定的方向;非自动原样返回。**永远返回非 automatic**,
+    /// 三个消费点(主行 / 副行 / 展开态「下一句」)要的是一个确定的方向。
+    /// 兜底 `.leading` 的理由见类型头注。
     func resolved(duetSide: LyricDuet.Side?) -> LyricsRestingAlignment {
         guard self == .automatic else { return self }
         switch duetSide {
@@ -2545,7 +2545,6 @@ final class AppSettings: ObservableObject {
     @Published var notchLyricRowHeight: Double {
         didSet { defaults.set(notchLyricRowHeight, forKey: Keys.notchLyricRowHeight) }
     }
-    /// 歌词行实际画多高:设定值夹到装得下当前字号和副行为止(`NotchLyricRowMetrics.effectiveRowHeight`)。
     /// 展开时多行歌词那一格的高度,关着「多行歌词」时为 0。列表跟着「副行」带译文 / 读音时每行高一截。
     static func notchExpandedLyricListHeight(enabled: Bool, lines: Int, secondary: LyricSecondaryLine) -> CGFloat {
         enabled ? NotchExpandedMetrics.lyricListHeight(lineCount: lines, secondaryRow: secondary.showsLyricListSecondary) : 0
@@ -2554,6 +2553,7 @@ final class AppSettings: ObservableObject {
         Self.notchExpandedLyricListHeight(enabled: notchExpandedLyricList, lines: notchExpandedLyricListLines,
                                           secondary: notchSecondaryLine)
     }
+    /// 歌词行实际画多高:设定值夹到装得下当前字号和副行为止(`NotchLyricRowMetrics.effectiveRowHeight`)。
     var notchEffectiveLyricRowHeight: CGFloat {
         NotchLyricRowMetrics.effectiveRowHeight(
             setting: CGFloat(notchLyricRowHeight), fontSize: CGFloat(notchFontSize),

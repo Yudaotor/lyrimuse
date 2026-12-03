@@ -107,13 +107,6 @@ enum AppSettingsMirror {
         }
     }
 
-    /// 全新机器上从配置文件夹里那份镜像恢复偏好。返回是否真的恢复了。
-    ///
-    /// 必须在**任何代码读 UserDefaults 之前**调用 —— AppSettings 是在 init 里一次性把
-    /// 所有属性从 UserDefaults 读进内存的,恢复晚了就只写进了盘、这次启动的内存态还是空的
-    /// (界面上看不出变化,要等下次启动)。目前的调用点是
-    /// AppDelegate.applicationDidFinishLaunching 的**第一行**,而 AppSettings.shared 在
-    /// 同一个函数里靠后才首次被访问。
     /// 这次启动之前配置文件夹里就有镜像。启动流程紧接着 `restoreIfPristine` 会无条件 `write()` 一份,
     /// 之后再看文件在不在,全新装机也永远是"在"。首次读取发生在 `restoreIfPristine` 开头(那时还没写),
     /// 用它的地方(`FeatureSettingsStore.isFreshInstall`)读到的就是启动前的样子。
@@ -123,6 +116,13 @@ enum AppSettingsMirror {
     /// 这次启动里已经改过的值。
     nonisolated(unsafe) private static var restoreAttempted = false
 
+    /// 全新机器上从配置文件夹里那份镜像恢复偏好。返回是否真的恢复了。
+    ///
+    /// 必须在**任何代码读 UserDefaults 之前**调用 —— AppSettings 是在 init 里一次性把
+    /// 所有属性从 UserDefaults 读进内存的,恢复晚了就只写进了盘、这次启动的内存态还是空的
+    /// (界面上看不出变化,要等下次启动)。目前的调用点是
+    /// AppDelegate.applicationDidFinishLaunching 的**第一行**,而 AppSettings.shared 在
+    /// 同一个函数里靠后才首次被访问。
     @discardableResult
     static func restoreIfPristine() -> Bool {
         _ = existedBeforeLaunch

@@ -194,12 +194,12 @@ func (t *engineTally) add(engine string, n int) {
 	}
 }
 
-// machineTranslateLRC 把主歌词逐行机翻成 target 语言,返回一份跟主歌词同时间戳的译文 LRC。
-// 返回空串表示"这次没有译文"(已经是目标语言/一行都没翻成/配额用尽),不是错误。
 // translateBaseURL 为空时走 MyMemory 正式端点。留这个包级变量是为了让测试能把
 // backfillTranslation **整条**路径(翻译 → 写缓存 → 落盘)跑起来,而不是只能测中间那段。
 var translateBaseURL string
 
+// machineTranslateLRC 把主歌词逐行机翻成 target 语言,返回一份跟主歌词同时间戳的译文 LRC。
+// 返回空串表示"这次没有译文"(已经是目标语言/一行都没翻成/配额用尽),不是错误。
 func machineTranslateLRC(ctx context.Context, hc *http.Client, lyrics, target, artist, title string) (translationResult, error) {
 	return machineTranslateLRCWithBase(ctx, hc, translateBaseURL, lyrics, target, artist, title)
 }
@@ -807,12 +807,12 @@ func withoutRequestURL(err error) error {
 	return fmt.Errorf("%s %s: %w", uerr.Op, host, uerr.Err)
 }
 
-// translateChunk 发一次 MyMemory 请求。第二个返回值为真表示当天配额用尽(调用方应该整体
-// 停下,而不是继续把剩下的块也撞上去)。
 // errMyMemoryNoTranslation:MyMemory 回了话,但这一块没有可用译文(空的、或说跟原文同一语言)。由内容决定、重试也一样,
 // 那一块按没翻处理,别的块照拼;网络、状态码一类的错误才整首交回。
 var errMyMemoryNoTranslation = errors.New("no usable translation")
 
+// translateChunk 发一次 MyMemory 请求。第二个返回值为真表示当天配额用尽(调用方应该整体
+// 停下,而不是继续把剩下的块也撞上去)。
 func translateChunk(ctx context.Context, hc *http.Client, baseURL string, lines []string, target string) ([]string, bool, error) {
 	q := neturl.Values{}
 	q.Set("q", strings.Join(lines, "\n"))

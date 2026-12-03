@@ -784,9 +784,6 @@ func saveQQArtistNameCache() {
 	}
 }
 
-// cachedQQArtistCanonicalName 是 qqArtistCanonicalName 的缓存包装,跟
-// canonicalArtistViaMusicBrainz 同一个模式:containsHan 守卫(已经是中文标签的不必
-// 查)、查一次缓存住。
 // qqArtistCanonicalNameFromCache 只读 cachedQQArtistCanonicalName 的缓存，判据同它。
 func qqArtistCanonicalNameFromCache(rawArtist string) string {
 	rawArtist = strings.TrimSpace(rawArtist)

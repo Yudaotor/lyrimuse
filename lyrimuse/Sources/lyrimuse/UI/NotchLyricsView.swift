@@ -330,7 +330,6 @@ struct NotchLyricsView: View {
         controller.isCollapsed || controller.isExpanded || controller.milestone != nil ? nil : controller.trackDrop
     }
 
-    /// 掉下来那条歌名前那枚音符的颜色:「跟随封面」风格下用封面里最鲜艳的那种,其余风格跟别的前景一样白。
     /// 进度线(底边 / 耳朵)的颜色:封面大片的那种色相的深色版(`vividDeepAccent`,饱和度 0.6~0.75、亮度在纯色那一档,
     /// 只为看得见留 2:1),封面里没有够鲜艳的颜色时退回前景色。前景色和音符色都提亮过,画成细线偏白。不看卡片风格:
     /// 线是点缀,不跟文字走。
@@ -338,6 +337,7 @@ struct NotchLyricsView: View {
         playback.vividDeepAccent ?? accentOrWhite
     }
 
+    /// 掉下来那条歌名前那枚音符的颜色:「跟随封面」风格下用封面里最鲜艳的那种,其余风格跟别的前景一样白。
     private var trackDropNoteTint: Color {
         playback.notchCardStyle == .coverArt ? (playback.vividAccent ?? .white) : .white
     }

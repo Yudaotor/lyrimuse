@@ -279,13 +279,13 @@ public struct PlatformLinks: Sendable, Equatable {
         return URL(string: raw)
     }
 
-    /// 汽水音乐专辑页 / 歌手页(网页分享页)。id 的形状同 `sodaTrackURL`(引擎的 `playerCatalogIDOK`):一串数字。
     /// 酷狗专辑 id 是一串数字(引擎 playerSongIDOK 同一道闸)。
     public static func kugouAlbumURL(id: String?) -> URL? {
         guard let id, isCatalogID(id[...], length: 1...20, extra: [], digitsOnly: true) else { return nil }
         return URL(string: "https://www.kugou.com/album/info/\(id)/")
     }
 
+    /// 汽水音乐专辑页 / 歌手页(网页分享页)。id 的形状同 `sodaTrackURL`(引擎的 `playerCatalogIDOK`):一串数字。
     public static func sodaAlbumURL(id: String) -> URL? {
         isCatalogID(id[...], length: 1...32, extra: [], digitsOnly: true)
             ? URL(string: "https://music.douyin.com/qishui/share/album?album_id=" + id) : nil

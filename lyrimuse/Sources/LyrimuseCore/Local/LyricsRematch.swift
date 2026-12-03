@@ -185,7 +185,6 @@ public enum LyricsRematch {
         FileIO.write(cancelBody(id: id), to: requestURL)
     }
 
-    /// 状态文件此刻的内容;不存在 / 解不开都是 nil。只在等结论时读,文件很小,不做缓存。
     /// 跑完的那一轮是 key 这一首时,同一共享组跟着换了几条写法;别的情况 0。
     public static func followers(of status: Status?, key: String) -> Int {
         guard let status, status.key == key, !status.running else { return 0 }
@@ -198,6 +197,7 @@ public enum LyricsRematch {
         return undo
     }
 
+    /// 状态文件此刻的内容;不存在 / 解不开都是 nil。只在等结论时读,文件很小,不做缓存。
     public static var current: Status? {
         FileIO.decodeJSON(Status.self, from: statusURL)
     }

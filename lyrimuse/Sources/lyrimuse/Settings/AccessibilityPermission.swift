@@ -70,13 +70,13 @@ final class AccessibilityPermission: ObservableObject {
     var actionTitle: String { prompted || everGranted ? L10n.t("打开系统设置") : L10n.t("请求权限") }
     var caption: String { trusted ? L10n.t("已授权") : everGranted ? L10n.t("授权已失效") : L10n.t("未获授权") }
 
-    /// 没授权时怎么补,两个界面共用。授权过的直接讲删掉再加回来:失效的那条留在列表里、开关亮着,关了再开不管用。
     /// macOS 27 改了系统页面的名字,TCC 类型和设置深链仍是 Accessibility。
     private var settingsPaneTitle: String {
         if #available(macOS 27, *) { return L10n.t("设备控制和数据访问") }
         return L10n.t("辅助功能")
     }
 
+    /// 没授权时怎么补,两个界面共用。授权过的直接讲删掉再加回来:失效的那条留在列表里、开关亮着,关了再开不管用。
     var steps: String {
         everGranted
             ? String(format: L10n.t("授权已失效。请在「系统设置 › 隐私与安全性 › %@」中移除旧条目，重新添加当前运行的 Lyrimuse.app，然后重启 Lyrimuse"), settingsPaneTitle)

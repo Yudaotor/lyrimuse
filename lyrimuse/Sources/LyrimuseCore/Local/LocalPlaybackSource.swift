@@ -4123,13 +4123,13 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 歌词那一拍、暂停时那一次解析、展示面改宽度时那一次发布都先看它。
     private var lyricLinesSuppressed: Bool { radioTrackFinished || isCurrentTrackAdBreak }
 
-    /// 把"当前该显示哪一行"这一组发布状态清干净。**只清行,不碰曲目 / 封面 / 时长** ——
-    /// 那是 clearIfWasPlaying() 的活(整个停播)。逐个先比再赋:这些都是 @Published,
-    /// 无条件赋值会让订阅者每拍重渲染(理由同 apply() 里那段注释)。
     /// 上一拍选「显示哪一句」用的位置(见 `LineSelectionHold`)。切歌、重载歌词、App 自己发起的跳转、暂停、
     /// 清空显示时清掉。
     private var lineSelectionHeldMs: Int?
 
+    /// 把"当前该显示哪一行"这一组发布状态清干净。**只清行,不碰曲目 / 封面 / 时长** ——
+    /// 那是 clearIfWasPlaying() 的活(整个停播)。逐个先比再赋:这些都是 @Published,
+    /// 无条件赋值会让订阅者每拍重渲染(理由同 apply() 里那段注释)。
     private func clearLineDisplay() {
         lineSelectionHeldMs = nil
         if currentLine != nil { currentLine = nil }

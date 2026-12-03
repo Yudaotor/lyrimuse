@@ -380,7 +380,6 @@ struct TouchBarPreviewStage: View {
             .clipShape(RoundedRectangle(cornerRadius: TouchBarLyricsCell.artworkCornerRadius, style: .continuous))
     }
 
-    /// 三键 + 设置键(同本体那个分段控件的四格)。
     /// 「⋯」键:定宽(`TouchBarLyricsStyle.moreKeyWidth`),底色同三键那一块。
     private var moreKey: some View {
         Image(systemName: "ellipsis")
@@ -390,6 +389,7 @@ struct TouchBarPreviewStage: View {
             .background(RoundedRectangle(cornerRadius: Self.buttonCornerRadius, style: .continuous).fill(Self.buttonFill))
     }
 
+    /// 三键 + 设置键(同本体那个分段控件的四格)。
     private func controls(playing: Bool) -> some View {
         let names = [NSImage.touchBarSkipToStartTemplateName,
                      playing ? NSImage.touchBarPauseTemplateName : NSImage.touchBarPlayTemplateName,

@@ -91,12 +91,12 @@ func lyricsStampOf(info fs.FileInfo, crc uint32) lyricsFileStamp {
 	return lyricsFileStamp{Size: info.Size(), ModNs: info.ModTime().UnixNano(), CRC: crc}
 }
 
-// lyricsFileUnchanged:name 的大小和修改时间跟记录一致,返回记录里的校验值。
 // lyricsStateName:记录和目录列表里文件名的键,一律转成 NFC。引擎按缓存键算出的文件名是 NFC,目录里的却可能是
 // 分解写法(NFD,带重音字母、浊点假名的名字):APFS 按规范等价认文件,不改写名字,覆盖写入也留着旧名。按原样当键的话,
 // 这些文件每次全量导出都被当成不在、重写一遍,修改时间刷成最新(歌词管理按更新时间排就总排最前)。见 09 章决策 247。
 func lyricsStateName(name string) string { return composeNFC(name) }
 
+// lyricsFileUnchanged:name 的大小和修改时间跟记录一致,返回记录里的校验值。
 func lyricsFileUnchanged(dir, name string, info fs.FileInfo) (uint32, bool) {
 	lyricsFileStateMu.Lock()
 	defer lyricsFileStateMu.Unlock()

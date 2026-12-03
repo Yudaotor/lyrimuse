@@ -1640,6 +1640,8 @@ final class LastfmStatsService: ObservableObject {
         return (count, identity)
     }
 
+    private var onThisDayGeneration = 0
+
     /// 那年今日:去年同一天(0 点到 24 点)的收听。整天为空自动再往前一年,最多探三年,
     /// 全空保持 nil(卡片整个隐藏)。6 小时 TTL —— 同一天之内内容不会变。
     ///
@@ -1650,8 +1652,6 @@ final class LastfmStatsService: ObservableObject {
     /// - Parameter force: 绕过 TTL/跨天那道闸,**无条件**重取一次。只给界面上失败态那颗
     ///   「重试」按钮用。没有它的话失败态那颗按钮点了什么都不会发生:
     ///   `fetchedAt["onthisday"]` 在发请求前就写了,一次失败要占住 6 小时。
-    private var onThisDayGeneration = 0
-
     func refreshOnThisDay(force: Bool = false) {
         let now = Date()
         // 判据是 DailyRefreshGate 那个纯函数(TTL 或 跨天,取或),不是这个类里通用的

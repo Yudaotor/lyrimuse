@@ -21,14 +21,6 @@ import (
 	"unicode/utf8"
 )
 
-// enrichEntry is a track's resolved metadata, persisted permanently once
-// resolved (歌手|歌名|专辑 key) — there is no cache/TTL concept for the
-// identity fields (Lyrics/CoverURL/CanonicalArtist/等): once a song is
-// listened to and resolved, its data lives on local disk until the user
-// explicitly deletes it via desktop-lyrics 的"歌词管理"窗口 (which clears the
-// whole entry, letting the next play resolve fresh). TS is only used to
-// throttle the one thing that still self-heals automatically — see
-// needsPeripheralBackfill.
 // songLanguageFromScored 在**全部**候选(不只是最终胜出、拿到歌词正文的那个)里找
 // 第一个非空的 Language。目前只有 qq/kugou 会给这个信号,netease 从来不给——如果只看
 // picked.Language,遇到"胜出的歌词正文来自网易云,但 QQ/酷狗也搜到了这首歌"这种常见
@@ -143,6 +135,14 @@ func (e *enrichEntry) dropUnusableCantoneseRoma() {
 	}
 }
 
+// enrichEntry is a track's resolved metadata, persisted permanently once
+// resolved (歌手|歌名|专辑 key) — there is no cache/TTL concept for the
+// identity fields (Lyrics/CoverURL/CanonicalArtist/等): once a song is
+// listened to and resolved, its data lives on local disk until the user
+// explicitly deletes it via desktop-lyrics 的"歌词管理"窗口 (which clears the
+// whole entry, letting the next play resolve fresh). TS is only used to
+// throttle the one thing that still self-heals automatically — see
+// needsPeripheralBackfill.
 type enrichEntry struct {
 	CoverURL string `json:"cover_url,omitempty"`
 	// MotionCoverURL:这张专辑的 Apple Music 动态封面(motion artwork)master m3u8,由
@@ -5825,18 +5825,6 @@ const (
 	lyricSourceSkipCooling                         // 熔断冷却中——不发请求,记 lyrics_sources_skipped
 )
 
-// noLyricsMarkers 把各源"曲库里有这首歌、但平台上没有歌词文本"这个结论,做成 Score:-1 的搭车标记带出
-// rankLyricSourceResults —— 套路与 instrumentalMarker 一致(见 scoredLyricCandidateResult.TrackFoundNoLyrics 的头注),
-// 不参与打分/排序、不会被 pickLyricCandidate 选中,手动搜索那边(searchcli.go filterEnabledLyricSources)过滤掉、
-// 不显示成一条空候选。
-//
-// 与 instrumentalMarker 的三点不同:
-//   - 不去重,命中几个源就出几条:界面要如实说"网易云音乐、QQ音乐 都找到了这首歌";
-//   - 带上那个源实际匹配到的曲目元数据(Title/Artist/Album/自报时长),让弹窗能把"匹配到的就是这首歌"摆出来;
-//   - 跟纯音乐互斥:某个源既被判纯音乐又说没词是自相矛盾,以纯音乐为准(各源自己的判据已经保证互斥,这里再挡一道,
-//     免得日后哪个源的判据松了就冒出两条打架的结论)。
-//
-// 源序按联网源名单(reg 的)固定,跟别处一样确定且可复现,不跟到达顺序走。raw 是摊平过的(unpackSourceResults)。
 // instrumentalMarkerFor:d 这个源说纯音乐时搭车的那条标记,带上它匹配到的歌名、歌手,描述符读专辑、自报曲长的再带上这两样。
 func instrumentalMarkerFor(d *ProviderDescriptor, r lyricSourceResult) *scoredLyricCandidateResult {
 	m := &scoredLyricCandidateResult{Source: d.Name, Score: -1, Instrumental: true, Title: r.matchTitle, Artist: r.matchArtist}
@@ -5849,6 +5837,18 @@ func instrumentalMarkerFor(d *ProviderDescriptor, r lyricSourceResult) *scoredLy
 	return m
 }
 
+// noLyricsMarkers 把各源"曲库里有这首歌、但平台上没有歌词文本"这个结论,做成 Score:-1 的搭车标记带出
+// rankLyricSourceResults —— 套路与 instrumentalMarker 一致(见 scoredLyricCandidateResult.TrackFoundNoLyrics 的头注),
+// 不参与打分/排序、不会被 pickLyricCandidate 选中,手动搜索那边(searchcli.go filterEnabledLyricSources)过滤掉、
+// 不显示成一条空候选。
+//
+// 与 instrumentalMarker 的三点不同:
+//   - 不去重,命中几个源就出几条:界面要如实说"网易云音乐、QQ音乐 都找到了这首歌";
+//   - 带上那个源实际匹配到的曲目元数据(Title/Artist/Album/自报时长),让弹窗能把"匹配到的就是这首歌"摆出来;
+//   - 跟纯音乐互斥:某个源既被判纯音乐又说没词是自相矛盾,以纯音乐为准(各源自己的判据已经保证互斥,这里再挡一道,
+//     免得日后哪个源的判据松了就冒出两条打架的结论)。
+//
+// 源序按联网源名单(reg 的)固定,跟别处一样确定且可复现,不跟到达顺序走。raw 是摊平过的(unpackSourceResults)。
 func noLyricsMarkers(reg *lyricProviderRegistry, raw map[string]lyricSourceResult, instrumental *scoredLyricCandidateResult) []scoredLyricCandidateResult {
 	var out []scoredLyricCandidateResult
 	for _, source := range reg.networkNames {
@@ -6179,19 +6179,18 @@ func moveEnrichSideDirsAside(cachePath, suffix string) {
 	}
 }
 
-// saveEnrichCache atomically writes the cache when dirty (temp file + rename).
-//
 // enrichSaveMu 罩住 marshal→write→rename 全程,两个并发保存**串行**执行。不串行会
 // 翻两种车:①两个保存都用 pid 命名的同一个 tmp 文件,先 rename 的把对方的文件偷走,
 // 后 rename 的报 no such file;②更毒的是慢的那个拿着**过期快照**最后落盘,把新数据
 // 盖回老状态。tmp 文件也用 os.CreateTemp 的随机名,同名互踩从根上不可能。
+var enrichSaveMu sync.Mutex
+
+// saveEnrichCache atomically writes the cache when dirty (temp file + rename).
 //
 // enrichMu 只罩住浅拷贝那一步,marshal 在锁外做:整份缓存上千条时 marshal 是秒级的,持锁期间
 // poll 循环、网页中继和所有解析路径都在等这把锁。锁外 marshal 成立的前提是 enrichCache 里
 // 的条目**只整条替换、不原地改**——条目里的指针 / 切片 / map(LyricsDecision、
 // LyricsDecisionApplied、LyricsSources*、Unknown)存进缓存之后不能再被写。
-var enrichSaveMu sync.Mutex
-
 func saveEnrichCache() {
 	_ = saveEnrichCacheChecked() // 失败已经记过日志,脏标记也还原了,下一次保存 / 退出前那次会再写
 }

@@ -120,6 +120,10 @@ else
   /usr/bin/python3 -B scripts/check-comment-hygiene.py
 fi
 
+# 新声明插进原有文档注释和它的声明之间(注释挂到新声明上):只看这次新增的行,规则见脚本头注。
+step "文档注释挂错声明"
+/usr/bin/python3 -B scripts/check-doc-orphans.py
+
 # 改到全机重活闸(heavy-gate.sh / heavy-run.sh / 它的自测)时跑一遍它的自测:十来秒、不编译、只用临时闸目录,
 # 排在排闸之前,闸本身写坏了也不会卡在下面那一步(15 章决策 121)。没有改动清单(手动跑)时不跑。
 if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \

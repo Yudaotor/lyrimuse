@@ -106,31 +106,6 @@ func parseLyricsBytes(data []byte) parsedLyricsFile {
 	return p
 }
 
-// importLyricsFromFiles 在启动时把 lyrics/ 文件夹里的内容,采纳进 enrichCache 对应
-// 条目的歌词家族字段(Lyrics/LyricsTr/LyricsRoma/LyricsYRC/LyricsSource/ManualLyrics)。
-// 是"歌词部分以 lyrics/ 文件夹为权威源"的导入/调和步骤,main.go 里排在 loadEnrichCache
-// 之后、exportLyricsFiles 之前。
-//
-// 只增不删:文件不存在不代表用户想删——专辑名大小写不一致会让同一首歌长出两条缓存
-// 条目,二者 sanitizeLyricsFilename 出的文件名在大小写不敏感的文件系统上其实是同一个
-// 文件,先写的会被后写的悄悄覆盖(exportLyricsFiles 已用确定性哈希后缀堵住这个碰撞本身,
-// 见其注释),但"文件因为这个 bug 意外丢失"和"用户真的想删除"这两种情况,从"文件不
-// 存在"这一个信号上根本区分不出来。所以文件存在且内容有变化才采纳,不存在时什么都不做、
-// 保留 JSON 里已有的值。真正的删除只走 desktop-lyrics"歌词管理"窗口的删除按钮
-// (EnrichCacheStore.delete/removeWordTiming),同一次调用里显式同时删掉 JSON 字段和
-// 对应文件,不依赖这里的推断。代价:手动在 Finder 里删掉一份 .lrc/.yrc 文件不会清空对应
-// 缓存字段,下次 export 还会把它重新写回来——这是刻意的取舍,不是遗漏。
-//
-// 算法:
-//  1. 扫 lyricsDir(),按去掉后缀的文件名前缀分组(同一首歌的 .lrc/.tr.lrc/.roma.lrc 和各种逐字格式)。
-//  2. 组内挑一个能解析出头部的文件还原 (artist,title,album)——文件名本身不可信
-//     (sanitizeLyricsFilename 是单向有损转换,见 lyricsexport.go),头部标签才是权威
-//     身份信息。整组都缺头(老版本文件)就跳过,沿用 JSON 里的旧值。
-//  3. 对每个能还原出 key 的分组:只处理组里实际存在的变体文件,存在就用其内容覆盖对应
-//     字段(内容不同才算变化),不存在就不碰。新建条目时 TS 留 enrichEntry 零值(不设
-//     time.Now()),这样 needsPeripheralBackfill 会在这首歌真正被播放时才补封面/链接,
-//     不会被 10 分钟节流误伤。
-//
 // 必须挑**最长**的匹配后缀,不能"首次命中就 break"。
 //
 // 候选后缀(lyricsAllFileSuffixes)里 ".lrc" 是 ".tr.lrc"/".roma.lrc"/".enhanced.lrc"
@@ -201,6 +176,31 @@ var (
 	lyricsImportRestoreCRCs map[string]uint32
 )
 
+// importLyricsFromFiles 在启动时把 lyrics/ 文件夹里的内容,采纳进 enrichCache 对应
+// 条目的歌词家族字段(Lyrics/LyricsTr/LyricsRoma/LyricsYRC/LyricsSource/ManualLyrics)。
+// 是"歌词部分以 lyrics/ 文件夹为权威源"的导入/调和步骤,main.go 里排在 loadEnrichCache
+// 之后、exportLyricsFiles 之前。
+//
+// 只增不删:文件不存在不代表用户想删——专辑名大小写不一致会让同一首歌长出两条缓存
+// 条目,二者 sanitizeLyricsFilename 出的文件名在大小写不敏感的文件系统上其实是同一个
+// 文件,先写的会被后写的悄悄覆盖(exportLyricsFiles 已用确定性哈希后缀堵住这个碰撞本身,
+// 见其注释),但"文件因为这个 bug 意外丢失"和"用户真的想删除"这两种情况,从"文件不
+// 存在"这一个信号上根本区分不出来。所以文件存在且内容有变化才采纳,不存在时什么都不做、
+// 保留 JSON 里已有的值。真正的删除只走 desktop-lyrics"歌词管理"窗口的删除按钮
+// (EnrichCacheStore.delete/removeWordTiming),同一次调用里显式同时删掉 JSON 字段和
+// 对应文件,不依赖这里的推断。代价:手动在 Finder 里删掉一份 .lrc/.yrc 文件不会清空对应
+// 缓存字段,下次 export 还会把它重新写回来——这是刻意的取舍,不是遗漏。
+//
+// 算法:
+//  1. 扫 lyricsDir(),按去掉后缀的文件名前缀分组(同一首歌的 .lrc/.tr.lrc/.roma.lrc 和各种逐字格式)。
+//  2. 组内挑一个能解析出头部的文件还原 (artist,title,album)——文件名本身不可信
+//     (sanitizeLyricsFilename 是单向有损转换,见 lyricsexport.go),头部标签才是权威
+//     身份信息。整组都缺头(老版本文件)就跳过,沿用 JSON 里的旧值。
+//  3. 对每个能还原出 key 的分组:只处理组里实际存在的变体文件,存在就用其内容覆盖对应
+//     字段(内容不同才算变化),不存在就不碰。新建条目时 TS 留 enrichEntry 零值(不设
+//     time.Now()),这样 needsPeripheralBackfill 会在这首歌真正被播放时才补封面/链接,
+//     不会被 10 分钟节流误伤。
+//
 // 返回值 = 这一轮真正被文件改写的条目 key(只要条数的调用方取 len)。老调用点忽略返回值即可,行为不变。
 func importLyricsFromFiles() []string { return importLyricsFromDir(lyricsDir()) }
 

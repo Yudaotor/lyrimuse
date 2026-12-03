@@ -120,9 +120,6 @@ func hiResArtwork(url string) string {
 	return strings.Replace(url, "100x100bb", "1200x1200bb", 1)
 }
 
-// appleMusicMatchCached 按 artist|title|album 缓存 Apple Music/iTunes Search 的匹配
-// 结果——url 给"App 跳转链接"用,cover 给封面(主封面兜底 + 搜索候选歌词的通用封面
-// 兜底)用,不管哪个调用方先查到,其它调用方都直接命中缓存,不会重复发两遍 iTunes 请求。
 // appleMusicMatchCachedOnly 只读缓存、绝不发请求。appleMusicMatchCached 只在查到
 // (url 非空,或问成了、只有封面)时写缓存,所以"iTunes 没这首歌"的情形每次调用都会完整重跑一轮多商店搜索;
 // 用在"有就带上"的纯透传字段上会把 search-lyrics 的收尾白白挂住几秒(审阅)。
@@ -147,6 +144,9 @@ func appleMusicMatchAnsweredLocally(artist, title, album string) bool {
 	return ok || appleMatchInMissWindow(key, time.Now())
 }
 
+// appleMusicMatchCached 按 artist|title|album 缓存 Apple Music/iTunes Search 的匹配
+// 结果——url 给"App 跳转链接"用,cover 给封面(主封面兜底 + 搜索候选歌词的通用封面
+// 兜底)用,不管哪个调用方先查到,其它调用方都直接命中缓存,不会重复发两遍 iTunes 请求。
 // durationSecs:本地这首的时长,未知传 0。只在单曲专辑名只是曲名、署名对不上时用来认同一份录音(appleSameSingleByAnotherName)。
 func appleMusicMatchCached(ctx context.Context, artist, title, album string, durationSecs float64) appleMusicMatch {
 	m, _ := appleMusicMatchCachedReached(ctx, artist, title, album, durationSecs)

@@ -535,15 +535,15 @@ func motionCoverAlbumArtworkFor(ctx context.Context, collectionID int64) (string
 // itunesArtworkSizeRE:Apple artwork URL 尾部那一段尺寸,如 `/100x100bb.jpg`。
 var itunesArtworkSizeRE = regexp.MustCompile(`/\d+x\d+bb\.[a-z]+$`)
 
+// itunesCollectionLookupURL:官方封面那次 lookup 的地址。单测换成假服务器。
+var itunesCollectionLookupURL = "https://itunes.apple.com/lookup"
+
 // itunesCollectionArtwork:一张专辑在 Apple 目录里的官方封面,换成 `{w}x{h}bb.{f}` 模板。
 // 第二个返回值 false = 请求失败(这一轮没查成);true 而串为空 = 查到了,但目录里没有这张
 // 或没给封面。
 //
 // 必须核 wrapperType 与 collectionId:同一个 id 空间里还有曲目 / 艺人,拿错了就是拿别的
 // 东西的图来核身份。尾部尺寸认不出来时原样保留 —— 100px 的图对 8×8 均值哈希也够用。
-// itunesCollectionLookupURL:官方封面那次 lookup 的地址。单测换成假服务器。
-var itunesCollectionLookupURL = "https://itunes.apple.com/lookup"
-
 func itunesCollectionArtwork(ctx context.Context, collectionID int64, country string) (string, bool) {
 	u := fmt.Sprintf("%s?id=%d&country=%s", itunesCollectionLookupURL, collectionID, country)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)

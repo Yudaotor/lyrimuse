@@ -39,11 +39,11 @@ public struct MediaControlAnchorDigest {
     /// 这一行带着 `playing:false` —— 播放器在这一刻进入暂停(暂停分支要用这个时刻,见
     /// `MediaControlClient.pausedPositionSeconds(elapsedTime:anchorTimestamp:lastPlaying:pauseObservedAt:now:)`)。
     public let pausedAtArrival: Bool
-    /// 这一行把曲目换成了哪一首(`MediaControlSnapshot.trackKey` 那一套)。nil = 这一行没换曲目。
-    /// 电台那块曲内表要靠它起表,见 `RadioTrackClock` 头注「起表时刻」一节。
     /// 这一行报了 `playing: true`。**只用来给"恢复发生在何时"定上界**,不参与冻结判定
     /// (冻结只认暂停,见 `LocalPlaybackSource.handlePlayerInfoChanged`)。
     public let resumedAtArrival: Bool
+    /// 这一行把曲目换成了哪一首(`MediaControlSnapshot.trackKey` 那一套)。nil = 这一行没换曲目。
+    /// 电台那块曲内表要靠它起表,见 `RadioTrackClock` 头注「起表时刻」一节。
     public let trackChangeKey: String?
     /// 换曲目发生在哪一刻。锚点是**刚打好的**(tight)就用锚点时刻(带亚秒估计),否则只能用这一行的
     /// 到达时刻 —— 陈旧锚点的时刻可能是几分钟前的,当成换歌时刻会把位置推走一大截。

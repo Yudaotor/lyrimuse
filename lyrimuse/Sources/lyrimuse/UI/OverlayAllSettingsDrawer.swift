@@ -139,12 +139,6 @@ struct OverlayAllSettingsDrawer: View {
 
     // MARK: - 宽度与恢复
 
-    /// 宽度滑杆。编辑台里那条宽度调整条改的是同一个值,这里是它的兜底通路(键盘/VoiceOver,
-    /// 以及"我想输一个准数"的场合)。
-    ///
-    /// 区间是**跨三处的契约**(真源见 `OverlayEditorStage.widthRange`):这根滑杆、菜单栏快捷面板里的同一根、
-    /// 以及编辑台调整条的 `OverlayEditorStage.widthRange`。三处必须一致:任何一处能产生别处
-    /// 够不到的值,用户下次一动另一根滑杆就会被弹回去,表现是"我调好的宽度自己变了"。
     private func commitWidth(_ value: Double) {
         // 相等守卫:等值赋值照样广播 objectWillChange 打醒所有观察 AppSettings 的界面,didSet 还会写一次 UserDefaults。
         guard value != settings.overlayWidth else { return }
@@ -158,6 +152,12 @@ struct OverlayAllSettingsDrawer: View {
         }
     }
 
+    /// 宽度滑杆。编辑台里那条宽度调整条改的是同一个值,这里是它的兜底通路(键盘/VoiceOver,
+    /// 以及"我想输一个准数"的场合)。
+    ///
+    /// 区间是**跨三处的契约**(真源见 `OverlayEditorStage.widthRange`):这根滑杆、菜单栏快捷面板里的同一根、
+    /// 以及编辑台调整条的 `OverlayEditorStage.widthRange`。三处必须一致:任何一处能产生别处
+    /// 够不到的值,用户下次一动另一根滑杆就会被弹回去,表现是"我调好的宽度自己变了"。
     private var widthRow: some View {
         SettingsRow(icon: "arrow.left.and.right", title: L10n.t("宽度")) {
             HStack(spacing: 8) {

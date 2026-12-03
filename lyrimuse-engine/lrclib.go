@@ -14,10 +14,6 @@ import (
 	"time"
 )
 
-// lrclibLyric 是网易云/QQ 音乐都没能给出逐行歌词时的第三档兜底。LRCLIB(lrclib.net)
-// 是免费、无需 key 的开源逐行 LRC 歌词库，对网易云/QQ 音乐这类中文平台曲库覆盖偏弱的
-// 欧美/R&B 等曲目往往有收录。"拿到时长对得上的逐行歌词"的结果照缓存;纯音乐、纯文本、时长对不上的兜底只在这次的请求
-// 都问成了(没有 5xx / 429 / 拒绝 / 连不上)时才缓存;查无此歌在都问成了时进 lrclibNoneCache(lrclibNoneTTL)。
 // lrclibResult.title/artist/album 是 LRCLIB 收录的这首歌的 trackName/artistName/
 // albumName——纯粹给"搜索候选歌词"弹窗展示用,不参与任何匹配/打分逻辑,取自 /api/get
 // 响应本身(本来就已经查到,只是原来只挑了 syncedLyrics 就把其余字段丢了)。LRCLIB 的
@@ -78,6 +74,10 @@ func (p lrclibProvider) Resolve(ctx context.Context, q ProviderQuery, _ RoundEnv
 	return SourceResult{lyr: r.lyrics, yrc: r.yrc, roma: r.roma, matchTitle: r.title, matchArtist: r.artist, matchAlbum: r.album, srcDur: r.durationSecs, instrumental: r.instrumental, plainOnly: r.plainOnly}
 }
 
+// lrclibLyric 是网易云/QQ 音乐都没能给出逐行歌词时的第三档兜底。LRCLIB(lrclib.net)
+// 是免费、无需 key 的开源逐行 LRC 歌词库，对网易云/QQ 音乐这类中文平台曲库覆盖偏弱的
+// 欧美/R&B 等曲目往往有收录。"拿到时长对得上的逐行歌词"的结果照缓存;纯音乐、纯文本、时长对不上的兜底只在这次的请求
+// 都问成了(没有 5xx / 429 / 拒绝 / 连不上)时才缓存;查无此歌在都问成了时进 lrclibNoneCache(lrclibNoneTTL)。
 func lrclibLyric(ctx context.Context, artist, title, album string, durationSecs float64) lrclibResult {
 	// 歌手空着不发请求:/api/get 的歌手是必填参数,空着必回 400;search 挑选要歌手对得上(lyricSourceArtistMatches 对空歌手
 	// 一条都不认),只拿歌名搜也挑不出来。见 09 章决策 425。

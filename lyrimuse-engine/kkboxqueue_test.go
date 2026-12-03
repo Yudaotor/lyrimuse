@@ -213,7 +213,6 @@ func TestKKBOXUpcomingAlbumUsesBatchDetails(t *testing.T) {
 	}
 }
 
-// 歌单:上下文串里叫 online-playlist,只有一段序号;曲目表在 /v2/playlists/<id>,每首自带歌手。
 // 单曲:上下文是 kkbox:track:<id>,接下来会播的是这首的相关歌曲(自动续播),表里第一首是它自己。
 func TestKKBOXUpcomingSingleTrack(t *testing.T) {
 	withTestKKBOX(t, "kkbox:track:SEED", false)
@@ -268,6 +267,7 @@ func TestKKBOXUpcomingLibraryAllTracks(t *testing.T) {
 	}
 }
 
+// 歌单:上下文串里叫 online-playlist,只有一段序号;曲目表在 /v2/playlists/<id>,每首自带歌手。
 func TestKKBOXUpcomingOnlinePlaylist(t *testing.T) {
 	withTestKKBOX(t, "kkbox:online-playlist:PL1:22?track=P1", false)
 	testChromiumCacheEntry(t, kkboxCacheDirOverride, "hhhh_0", "https://api-webapps.kkbox.com.tw/v2/playlists/PL1?terr=tw",

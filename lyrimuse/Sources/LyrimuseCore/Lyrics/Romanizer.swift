@@ -4,24 +4,6 @@ import Foundation
 public enum ChineseVariant: String, CaseIterable, Sendable {
     case off, simplified, traditional
 
-    /// 只对**中文**歌词生效,日文歌一律原样返回。
-    ///
-    /// 日文汉字里有大量新字体(学/国/条…),简繁转换会把它们一起改掉(学→學、国→國),
-    /// 那不是"转成繁体",是把日文写坏。判据用"这段文字里有没有假名"——有假名就是日文,
-    /// 中文歌不会有假名。
-    ///
-    /// 转换本身交给 `ChineseVariantConversion`:按行抽出看得见的文字(跳过时间标签)交给 ICU 的
-    /// Simplified-Traditional / Traditional-Simplified,再修 ICU 写错的几类字(「梦里」的「里」、「沈默」、
-    /// 简体里的「具乐部」);日文/拉丁字符完全不动。见 08 章决策 35。
-    ///
-    /// 但 ICU(以及 OpenCC)只管**繁简**,不管**异体字**,转简体时必须再补一层
-    /// `HanVariants` —— 现象是「开了简体还是看到繁体」,实例是《开不了口 (Live)》:
-    /// ICU 把那首歌 37 种字符全转对了,只剩「妳」没动而它出现 21 次,整屏都是。「妳」不是
-    /// 「你」的繁体,是大陆已淘汰、港台仍在用的异体字,所以两边的繁简表里都没有它。
-    /// 完整判据和收录标准见 HanVariants。
-    ///
-    /// 反方向(转繁体)**刻意不做**异体字映射:简体只有「你」,转繁体时无从判断该写「你」
-    /// 还是「妳」,那要猜被称呼者的性别。
     /// `converted(_:)` 会不会真的改动这段文字 —— 也就是"简繁转换对它有没有用"。
     ///
     /// 抽成单独一个判据,是为了让**所有**依赖"这段文字算不算中文"的地方共用
@@ -47,6 +29,24 @@ public enum ChineseVariant: String, CaseIterable, Sendable {
         !text.isEmpty && Romanizer.containsHan(text) && !Romanizer.looksJapanese(text)
     }
 
+    /// 只对**中文**歌词生效,日文歌一律原样返回。
+    ///
+    /// 日文汉字里有大量新字体(学/国/条…),简繁转换会把它们一起改掉(学→學、国→國),
+    /// 那不是"转成繁体",是把日文写坏。判据用"这段文字里有没有假名"——有假名就是日文,
+    /// 中文歌不会有假名。
+    ///
+    /// 转换本身交给 `ChineseVariantConversion`:按行抽出看得见的文字(跳过时间标签)交给 ICU 的
+    /// Simplified-Traditional / Traditional-Simplified,再修 ICU 写错的几类字(「梦里」的「里」、「沈默」、
+    /// 简体里的「具乐部」);日文/拉丁字符完全不动。见 08 章决策 35。
+    ///
+    /// 但 ICU(以及 OpenCC)只管**繁简**,不管**异体字**,转简体时必须再补一层
+    /// `HanVariants` —— 现象是「开了简体还是看到繁体」,实例是《开不了口 (Live)》:
+    /// ICU 把那首歌 37 种字符全转对了,只剩「妳」没动而它出现 21 次,整屏都是。「妳」不是
+    /// 「你」的繁体,是大陆已淘汰、港台仍在用的异体字,所以两边的繁简表里都没有它。
+    /// 完整判据和收录标准见 HanVariants。
+    ///
+    /// 反方向(转繁体)**刻意不做**异体字映射:简体只有「你」,转繁体时无从判断该写「你」
+    /// 还是「妳」,那要猜被称呼者的性别。
     public func converted(_ text: String) -> String {
         guard self != .off, Self.affects(text) else { return text }
         return self == .simplified
@@ -553,12 +553,6 @@ public enum Romanizer {
         "\u{FF61}": ".", "\u{FF62}": "「", "\u{FF63}": "」", "\u{FF64}": ",", "\u{FF65}": "·",
     ]
 
-    /// 从一份已分好词的片段直接派生整行读音 —— 语义等价于 `japaneseReading(text)`
-    /// (两条管线的片段级优先级一致:particleLatin > 假名标注 > 分词器转写 > 原文,
-    /// 尾部同走 mergeSokuon+join),给 LyricsSyncEngine 复用 segmentsCache 用:同一行
-    /// 的整行读音和逐词分组共用**同一次** CFStringTokenizer,不再各分一遍(
-    /// 性能审计)。返回 nil 的口径也对齐 romanize:片段为空(=分不出词)或读音跟原文
-    /// 一模一样(没有信息增量)都算"没有读音",调用方照 romanize 的原语义退 ICU 音译。
     /// **整行罗马音的判定阶梯** —— 播放引擎的客户端兜底和 `lyrics-romanize` helper
     /// (引擎预生成那条路)**共用这一份**。
     ///
@@ -664,6 +658,12 @@ public enum Romanizer {
         return foreign >= 2 || (foreign > 0 && foreign * 4 >= han)
     }
 
+    /// 从一份已分好词的片段直接派生整行读音 —— 语义等价于 `japaneseReading(text)`
+    /// (两条管线的片段级优先级一致:particleLatin > 假名标注 > 分词器转写 > 原文,
+    /// 尾部同走 mergeSokuon+join),给 LyricsSyncEngine 复用 segmentsCache 用:同一行
+    /// 的整行读音和逐词分组共用**同一次** CFStringTokenizer,不再各分一遍(
+    /// 性能审计)。返回 nil 的口径也对齐 romanize:片段为空(=分不出词)或读音跟原文
+    /// 一模一样(没有信息增量)都算"没有读音",调用方照 romanize 的原语义退 ICU 音译。
     public static func readingFromSegments(
         _ segs: [JapaneseSegment], original text: String
     ) -> String? {
@@ -1378,11 +1378,6 @@ public enum LyricScript: String, Sendable, CaseIterable {
     }
 }
 
-/// 哪几种文字需要标罗马音。用户可以按语言分别开关。
-///
-/// 为什么要分语言:同一个人对不同语言的需求是相反的 —— 听日文歌想要罗马字才跟得上,
-/// 听中文歌却完全不需要拼音(对中文读者是纯噪声,就是因为这个才把中文歌的
-/// 客户端兜底整个关掉的)。原来只有一个总开关,表达不了这件事。
 /// 日文读音标成什么:罗马音,或者只给汉字标平假名(`Romanizer.furigana` / `Romanizer.kanaReading`)。
 /// 只管日文,开不开日文读音仍由 `RomanizationScripts.japanese` 管。
 public enum JapaneseReadingStyle: String, Sendable, CaseIterable {
@@ -1390,6 +1385,11 @@ public enum JapaneseReadingStyle: String, Sendable, CaseIterable {
     case kana
 }
 
+/// 哪几种文字需要标罗马音。用户可以按语言分别开关。
+///
+/// 为什么要分语言:同一个人对不同语言的需求是相反的 —— 听日文歌想要罗马字才跟得上,
+/// 听中文歌却完全不需要拼音(对中文读者是纯噪声,就是因为这个才把中文歌的
+/// 客户端兜底整个关掉的)。原来只有一个总开关,表达不了这件事。
 public struct RomanizationScripts: OptionSet, Sendable, Codable {
     public let rawValue: Int
     public init(rawValue: Int) { self.rawValue = rawValue }

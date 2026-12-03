@@ -137,12 +137,6 @@ public struct MediaControlSnapshot: Decodable {
             positionIsPrecise: positionIsPrecise)
     }
 
-    /// 换掉专辑名的副本。唯一的用处是给 YouTube Music **每条队列第一首**
-    /// 补上专辑名 —— 那些歌 MediaSession 里的 album 是空的,但页面上有,见
-    /// `YouTubeMusicAdProbe.albumPatch`。
-    ///
-    /// 写成显式方法而不是就地用合成的 memberwise init:字段有十个,memberwise 调用点
-    /// 长得看不出"只改了一个字段",而且以后加字段时那种调用点会静默漏改。
     /// 换掉位置和读数时刻的副本。唯一的用处是切歌间隙保持(`PlayerGapHold`):那几秒交回的是上一首的最后一份快照,
     /// 位置要外推到此刻。写成显式方法而不是就地用合成的 memberwise init,理由同 `withAlbum`。
     public func withElapsed(_ newElapsed: Double?, capturedAt newCapturedAt: Date) -> MediaControlSnapshot {
@@ -220,6 +214,12 @@ public struct MediaControlSnapshot: Decodable {
             anchorElapsedTime: keepsAnchor ? anchorElapsedTime : position, isRadio: isRadio, capturedAt: newCapturedAt)
     }
 
+    /// 换掉专辑名的副本。唯一的用处是给 YouTube Music **每条队列第一首**
+    /// 补上专辑名 —— 那些歌 MediaSession 里的 album 是空的,但页面上有,见
+    /// `YouTubeMusicAdProbe.albumPatch`。
+    ///
+    /// 写成显式方法而不是就地用合成的 memberwise init:字段有十个,memberwise 调用点
+    /// 长得看不出"只改了一个字段",而且以后加字段时那种调用点会静默漏改。
     public func withAlbum(_ newAlbum: String) -> MediaControlSnapshot {
         MediaControlSnapshot(
             title: title, artist: artist, album: newAlbum, duration: duration,
@@ -281,6 +281,16 @@ public struct MediaControlSnapshot: Decodable {
             .carryingExtras(from: self)
     }
 
+    /// 标成电台、位置和锚点原样保留。给「系统报单曲位置」的那种台用(RadioTrackClock.State.perTrack),
+    /// 那种台的位置以系统 / AppleScript 读数为准,不换成单曲表。
+    public func markedRadio() -> MediaControlSnapshot {
+        MediaControlSnapshot(
+            title: title, artist: artist, album: album, duration: duration,
+            elapsedTime: elapsedTime, playing: playing, playbackRate: playbackRate,
+            isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
+            anchorElapsedTime: anchorElapsedTime, isRadio: true, capturedAt: capturedAt)
+    }
+
     /// 换成电台口径的副本。位置**和锚点**都换成 `RadioTrackClock` 那块按曲目边界
     /// 起的单曲表,并置上 `isRadio` —— 走 media-control 的路径在
     /// `MediaControlClient.fetchRawMediaControlSnapshot` 里就地构造出同样的形状,这个方法是给
@@ -292,16 +302,6 @@ public struct MediaControlSnapshot: Decodable {
     /// `LocalPlaybackSource.apply` 建不起进度锚点、整档节目都没有歌词(真踩过)。
     /// 真曲长由引擎从 Apple 目录查到写进歌词缓存,App 在 apply 里读出来替换。
     /// 写成显式方法而不是就地用合成的 memberwise init,理由同 `withAlbum`。
-    /// 标成电台、位置和锚点原样保留。给「系统报单曲位置」的那种台用(RadioTrackClock.State.perTrack),
-    /// 那种台的位置以系统 / AppleScript 读数为准,不换成单曲表。
-    public func markedRadio() -> MediaControlSnapshot {
-        MediaControlSnapshot(
-            title: title, artist: artist, album: album, duration: duration,
-            elapsedTime: elapsedTime, playing: playing, playbackRate: playbackRate,
-            isMusicApp: isMusicApp, bundleIdentifier: bundleIdentifier,
-            anchorElapsedTime: anchorElapsedTime, isRadio: true, capturedAt: capturedAt)
-    }
-
     public func withRadio(position: Double) -> MediaControlSnapshot {
         MediaControlSnapshot(
             title: title, artist: artist, album: album, duration: duration,

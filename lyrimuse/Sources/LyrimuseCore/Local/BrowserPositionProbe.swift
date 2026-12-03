@@ -542,9 +542,6 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         return ids
     }
 
-    /// 这个 bundle id 有没有被配对给指定平台——给广告探针、`LocalPlaybackSource` 判断"网页版 Spotify 广告"等用。
-    /// 传播放器报上来的原值:代理进程换回宿主、登记过平台的网页应用算配对了它自己那个平台,都在这里做
-    /// (`pairedPlatformIDs(forReported:)`);传宿主本身也一样。跟 `kickIfNeeded` 是同一份配对数据、同一把锁。
     /// 配对关系写进 features.json 的样子(给引擎看,见 FeatureFlagsFile.browserPlatformPairs):没有浏览器的平台
     /// 不写、浏览器按字母排,同一份配对每次编码都一样,没变就不会白写一次盘。纯函数,selftest 覆盖。
     public static func mirroredPairs(_ pairs: [String: Set<String>]) -> [String: [String]] {
@@ -556,6 +553,9 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         return out
     }
 
+    /// 这个 bundle id 有没有被配对给指定平台——给广告探针、`LocalPlaybackSource` 判断"网页版 Spotify 广告"等用。
+    /// 传播放器报上来的原值:代理进程换回宿主、登记过平台的网页应用算配对了它自己那个平台,都在这里做
+    /// (`pairedPlatformIDs(forReported:)`);传宿主本身也一样。跟 `kickIfNeeded` 是同一份配对数据、同一把锁。
     public func isPaired(bundleID: String?, platformID: String) -> Bool {
         guard let bundleID, !bundleID.isEmpty else { return false }
         return pairedPlatformIDs(forReported: bundleID).contains(platformID)
@@ -957,8 +957,6 @@ public final class BrowserPositionProbe: @unchecked Sendable {
 
     // MARK: - 探测实现(全程跑在后台线程,调用方必须走 Task.detached)
 
-    /// 只试用户为这个浏览器配对过的平台对应的站点规则——哪怕另一个平台的站点规则也能
-    /// 匹配上当前打开的标签页,没配对过就不试,尊重用户的显式选择(见类头注)。
     /// 「这个浏览器现在到底能不能被驱动」的**功能性**自检。
     ///
     /// 存在的理由:Chromium 系那道 JS 开关的状态**读不出来** —— 它存在浏览器 profile 的
@@ -1164,6 +1162,8 @@ public final class BrowserPositionProbe: @unchecked Sendable {
         return (second, nil)
     }
 
+    /// 只试用户为这个浏览器配对过的平台对应的站点规则——哪怕另一个平台的站点规则也能
+    /// 匹配上当前打开的标签页,没配对过就不试,尊重用户的显式选择(见类头注)。
     private static func probeOnce(bundleID: String, family: BrowserAutomationPermission.Family, platformIDs: Set<String>, expectedDuration: Double) -> ProbeHit? {
         for rule in siteRules where platformIDs.contains(rule.platformID) {
             if let reading = probe(bundleID: bundleID, family: family, rule: rule, expectedDuration: expectedDuration) {

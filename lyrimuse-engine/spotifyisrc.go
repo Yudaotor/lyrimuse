@@ -148,7 +148,6 @@ func spotifyParseISRC(v []byte) string {
 	return ""
 }
 
-// spotifyLocalISRC 查这条 Spotify 曲目的 ISRC。第二个返回值 false = 没查到,调用方照常走名称搜索。
 // spotifyTrackLanguageField 是 spotify.metadata.Track 的 language_of_performance(演唱语言,ISO 639 代码,可重复)。
 const spotifyTrackLanguageField = 22
 
@@ -195,6 +194,7 @@ func spotifyTrackLanguages(v []byte) []string {
 	return out
 }
 
+// spotifyLocalISRC 查这条 Spotify 曲目的 ISRC。第二个返回值 false = 没查到,调用方照常走名称搜索。
 func spotifyLocalISRC(trackID string) (string, bool) {
 	if len(trackID) != 22 {
 		return "", false

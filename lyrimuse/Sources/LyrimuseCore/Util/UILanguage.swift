@@ -108,11 +108,11 @@ public enum UILanguage {
         return pack(forTag: legacyNames[name.lowercased()] ?? name)
     }
 
-    /// 数量的 CLDR 复数类别(只管整数)。`L10n.plural` 按它取「键#one / #few / #many」,`other` 取键本身;
-    /// 类别名跟 generate-strings.py 的 PLURAL_FORMS、报告用语的 `plural_rule` 必须一致。
     /// 按 one / few / many 分的语言包;报告用语表的 `plural_rule` 也取这几个值。
     public static let eastSlavicPluralPacks: Set<String> = ["ru", "uk"]
 
+    /// 数量的 CLDR 复数类别(只管整数)。`L10n.plural` 按它取「键#one / #few / #many」,`other` 取键本身;
+    /// 类别名跟 generate-strings.py 的 PLURAL_FORMS、报告用语的 `plural_rule` 必须一致。
     public enum PluralCategory: String, CaseIterable {
         case one, few, many, other
     }

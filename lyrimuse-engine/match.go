@@ -587,28 +587,6 @@ func durationsWithin(a, b, tol float64) bool {
 	return math.Abs(a-b)/math.Max(a, b) <= tol
 }
 
-// scoreLyricCandidate 给一份候选歌词打分,越高越可信;返回负数表示直接判定无效——不管
-// 别的候选分数多低,都不能选一份未通过基本校验的候选。三层基本校验(时间戳密度/语言/
-// 是否只有credit)都通过后,依次看:
-//  1. 歌词末尾时间戳跟真实曲目时长是否吻合——最能识破同名曲被误关联成另一版本/另一首
-//     歌。差超过 25% 且没有别的源印证,直接判定无效,不是扣分——时长对不上通常就是串了
-//     别的曲目/版本，留着只会增加"矮子里拔将军选中一个不确定对不对的候选"的风险。但如果
-//     corroborated 为真(见 corroboratedEndings),说明别的独立源也在同一时间点结束,这是
-//     比"跟完整时长差多少"更直接的正确性证据,不再判定无效。
-//  2. 是否带逐字(yrc)时间轴:没有逐字时间轴的话,悬浮窗/网页只能整行高亮,观感明显不如
-//     逐字扫过,故权重较高(400)。这一档**高于**时长匹配的封顶(300):逐字
-//     是歌词质量的直接证据,时长吻合只是间接代理,后者还会被前奏/尾奏系统性带偏,不该
-//     压过前者(理由和实测例子见下面时长那段注释)。
-//  3. **来源本身不加分**。同一份歌词换任何一个源,分数完全一样 —— 守卫测试
-//     `TestScoringAfter20260809Review/来源不再加分` 钉着这条,别再往回加。
-//     `scoreTermSource` 这个常量留着只为给那条断言当标的,生产代码一处都不调用
-//     (全库 4.2 万条候选打分记录里 `source` 这个 kind 出现 0 次)。
-//     网易云这类源的优势由**候选自己实际带了什么**直接体现:带译文进 scoreTermTranslation、
-//     带罗马音进 scoreTermRoma、跟别家正文互证进 scoreTermConsensus。判据是"这份候选
-//     带了增值内容",不是"它出自哪一家"——后者会让一份**没带**译文的网易云结果白拿加分。
-//  4. 内容行数只做非常次要的参考(封顶,避免行数虚高的候选靠行数堆分反超时长/来源都更
-//     可信的候选)。
-//
 // lyricOvershootToleranceSecs:歌词末尾时间戳允许比曲目时长多出多少秒仍算"没超"。
 // 收尾渐弱、时长取整这类正常误差通常在两三秒内,5 秒足够宽松;再多就是标错了。
 const lyricOvershootToleranceSecs = 5.0
@@ -979,6 +957,27 @@ func playerNativeLyricSource(player string) string {
 	return playerNativeLyricSources[player]
 }
 
+// scoreLyricCandidate 给一份候选歌词打分,越高越可信;返回负数表示直接判定无效——不管
+// 别的候选分数多低,都不能选一份未通过基本校验的候选。三层基本校验(时间戳密度/语言/
+// 是否只有credit)都通过后,依次看:
+//  1. 歌词末尾时间戳跟真实曲目时长是否吻合——最能识破同名曲被误关联成另一版本/另一首
+//     歌。差超过 25% 且没有别的源印证,直接判定无效,不是扣分——时长对不上通常就是串了
+//     别的曲目/版本，留着只会增加"矮子里拔将军选中一个不确定对不对的候选"的风险。但如果
+//     corroborated 为真(见 corroboratedEndings),说明别的独立源也在同一时间点结束,这是
+//     比"跟完整时长差多少"更直接的正确性证据,不再判定无效。
+//  2. 是否带逐字(yrc)时间轴:没有逐字时间轴的话,悬浮窗/网页只能整行高亮,观感明显不如
+//     逐字扫过,故权重较高(400)。这一档**高于**时长匹配的封顶(300):逐字
+//     是歌词质量的直接证据,时长吻合只是间接代理,后者还会被前奏/尾奏系统性带偏,不该
+//     压过前者(理由和实测例子见下面时长那段注释)。
+//  3. **来源本身不加分**。同一份歌词换任何一个源,分数完全一样 —— 守卫测试
+//     `TestScoringAfter20260809Review/来源不再加分` 钉着这条,别再往回加。
+//     `scoreTermSource` 这个常量留着只为给那条断言当标的,生产代码一处都不调用
+//     (全库 4.2 万条候选打分记录里 `source` 这个 kind 出现 0 次)。
+//     网易云这类源的优势由**候选自己实际带了什么**直接体现:带译文进 scoreTermTranslation、
+//     带罗马音进 scoreTermRoma、跟别家正文互证进 scoreTermConsensus。判据是"这份候选
+//     带了增值内容",不是"它出自哪一家"——后者会让一份**没带**译文的网易云结果白拿加分。
+//  4. 内容行数只做非常次要的参考(封顶,避免行数虚高的候选靠行数堆分反超时长/来源都更
+//     可信的候选)。
 func scoreLyricCandidate(
 	localArtist, localTitle, localAlbum string, durationSecs float64,
 	c lyricCandidate, corroborated bool, consensusPeers int,
@@ -2671,9 +2670,6 @@ func structuralTitlePrefixColon(title string) (int, int) {
 	return -1, 0
 }
 
-// titleMatches reports whether a NetEase result name refers to the same song as
-// the played title, comparing both full and paren-stripped forms (so
-// "Hold My Hand" matches "Hold My Hand (Duet with Akon)").
 // distinctRecordingVersionTags 是"意味着这是另一次录音"的版本限定词——命中它们的候选,
 // 歌词字面可能跟正式版一模一样,但时间轴是另一套,拿来对齐播放位置必然错。
 //

@@ -2680,6 +2680,11 @@ struct LyricsWindowView: View {
 
     // MARK: 迷你控制条
 
+    /// 迷你进度条拖动起点的曲目标识(`ScrubOrigin`)。
+    private func miniScrubTrack(total: Int) -> String {
+        ScrubOrigin.key(title: playback.title, artist: playback.artist, durationMs: total)
+    }
+
     /// 控制条此刻露不露。
     ///
     /// **拖进度时强制留着**:拖着拖着指针滑出窗口,`onHover` 会报 false,控制条连同正在拖的
@@ -2687,11 +2692,6 @@ struct LyricsWindowView: View {
     ///
     /// 预览里整个不摆,同左上角那两颗窗口控件的理由:预览是设置页里的一张画,按下去会真的
     /// 切歌/改音量,而看的人以为自己只是在看效果。
-    /// 迷你进度条拖动起点的曲目标识(`ScrubOrigin`)。
-    private func miniScrubTrack(total: Int) -> String {
-        ScrubOrigin.key(title: playback.title, artist: playback.artist, durationMs: total)
-    }
-
     private var miniControlsVisible: Bool {
         playback.miniShowsControls && !previewMode && (miniHovered || miniScrubFraction != nil)
     }
@@ -4675,6 +4675,10 @@ struct LyricsWindowView: View {
         }
     }
 
+    private static let windowActionIconFont = Font.system(size: 14, weight: .medium)
+    private static let windowActionIconWidth: CGFloat = 18
+    private static let windowActionIconSpacing: CGFloat = 18
+
     /// 置顶 / 全屏 / 回到当前播放。
     ///
     /// 浮层放在这里,不放 .toolbar 里的 ToolbarItem:工具栏的玻璃是系统给的 .regular
@@ -4682,10 +4686,6 @@ struct LyricsWindowView: View {
     /// 强烈。浮层用同一档材质、同一套描边,而且都能真的采样到背后的模糊封面。
     ///
     /// 顺带跟 Apple Music 更像了:它的窗口控件也是浮在内容上的胶囊,不是标题栏工具栏。
-    private static let windowActionIconFont = Font.system(size: 14, weight: .medium)
-    private static let windowActionIconWidth: CGFloat = 18
-    private static let windowActionIconSpacing: CGFloat = 18
-
     private func windowActionsCapsule() -> some View {
         // 胶囊高度跟音量胶囊一致(两颗必须等高);里面的图标统一 14pt Medium、间距 18,
         // 对齐 Apple Music 全屏歌词页左上「✕ + 画中画」那颗胶囊的字重与疏密。
@@ -4963,9 +4963,6 @@ struct LyricsWindowView: View {
         }
     }
 
-    /// 自定义背景色里有没有"没填满"的部分 —— 有就让窗口本体透出去。
-    ///
-    /// 渐变看**两端里更透的那个**:只要有一端透,那一侧就该见到背后的东西。
     /// 背景半透明时颜色后面透出来的那一层(桌面壁纸)的亮度;不透明、后台还没读完、或者读不到壁纸时 nil(按系统外观估计)。
     private var transparentBackdropLuma: Double? {
         wantsTransparentWindow ? wallpaperLuma.luma(for: windowController.screen) : nil
@@ -4985,6 +4982,9 @@ struct LyricsWindowView: View {
         }
     }
 
+    /// 自定义背景色里有没有"没填满"的部分 —— 有就让窗口本体透出去。
+    ///
+    /// 渐变看**两端里更透的那个**:只要有一端透,那一侧就该见到背后的东西。
     private var wantsTransparentWindow: Bool {
         func alpha(_ hex: String) -> Double { LyricsWindowBackgroundLuma.parse(hex: hex)?.a ?? 1 }
         switch activeBackgroundMode {
@@ -7071,7 +7071,6 @@ private struct TitlebarControlBoundsKey: PreferenceKey {
     }
 }
 
-/// 「…」按钮的窗内坐标,自绘菜单据此定位(anchorPreference → overlayPreferenceValue)。
 /// 右上音量胶囊的边框(见 fullBody 里读它的那个 overlayPreferenceValue)。
 private struct VolumeCapsuleBoundsKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
@@ -7080,6 +7079,7 @@ private struct VolumeCapsuleBoundsKey: PreferenceKey {
     }
 }
 
+/// 「…」按钮的窗内坐标,自绘菜单据此定位(anchorPreference → overlayPreferenceValue)。
 private struct MoreMenuButtonBoundsKey: PreferenceKey {
     static let defaultValue: Anchor<CGRect>? = nil
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {

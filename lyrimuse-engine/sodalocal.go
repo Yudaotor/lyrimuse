@@ -315,9 +315,6 @@ func pickSodaLocalEntry(entries []sodaLocalTrack, album string, durationSecs flo
 	return best, found
 }
 
-// sodaLocalInstrumental 回答"汽水客户端的队列缓存里,这首歌被标成纯音乐了吗"。
-// 只在所有联网源都没给出歌词、也没给出 instrumental 信号时才问它 ——
-// 见 instrumentalFromScored 的调用处。
 // sodaLocalTrackID 查「正在播的这首歌」在汽水那边的曲目 id。查不到给空串,调用方据此
 // 跳过 soda 源 —— 没装汽水 / 没用汽水放过这首,本来就不该有它的候选。
 //
@@ -339,6 +336,9 @@ func sodaLocalTrackID(artist, title, album string, durationSecs float64) string 
 	return sodaPreloadTrackID(artist, title, album, durationSecs)
 }
 
+// sodaLocalInstrumental 回答"汽水客户端的队列缓存里,这首歌被标成纯音乐了吗"。
+// 只在所有联网源都没给出歌词、也没给出 instrumental 信号时才问它 ——
+// 见 instrumentalFromScored 的调用处。
 func sodaLocalInstrumental(artist, title, album string, durationSecs float64) bool {
 	key := sodaLocalKey(artist, title)
 	if key == "" {

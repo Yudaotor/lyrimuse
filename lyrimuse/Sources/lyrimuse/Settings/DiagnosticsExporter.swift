@@ -355,13 +355,6 @@ enum DiagnosticsExporter {
         return lines
     }
 
-    /// 报告的日志段 —— 慢的那一半(OSLogStore 查询实测 4.4 秒,lyrimuse-engine healthcheck 的
-    /// 网络探测另加几秒),刻意不标 @MainActor,好让 exportInteractively 把它整段丢到
-    /// 后台线程去跑。
-    ///
-    /// secrets/currentTrackLines 由调用方在 MainActor 上先算好传进来:前者来自
-    /// @MainActor 的 ConfigStore,后者需要调 @MainActor 的 EnrichCacheReader,
-    /// 都不能在这个后台上下文里现读/现调。
     /// 本机装了的播放器和版本号。播放位置外推、锚点补偿里有不少按播放器实测的常数(players.json 的 positionTier 等),
     /// 播放器一升级就可能失准;报告里有版本号,才对得上是哪次更新开始偏的。没装的不列。
     private static func installedPlayerVersionLines() -> [String] {
@@ -377,6 +370,13 @@ enum DiagnosticsExporter {
         return lines.isEmpty ? ["(none installed)"] : lines
     }
 
+    /// 报告的日志段 —— 慢的那一半(OSLogStore 查询实测 4.4 秒,lyrimuse-engine healthcheck 的
+    /// 网络探测另加几秒),刻意不标 @MainActor,好让 exportInteractively 把它整段丢到
+    /// 后台线程去跑。
+    ///
+    /// secrets/currentTrackLines 由调用方在 MainActor 上先算好传进来:前者来自
+    /// @MainActor 的 ConfigStore,后者需要调 @MainActor 的 EnrichCacheReader,
+    /// 都不能在这个后台上下文里现读/现调。
     private static func logLines(secrets: [String: String], currentTrackLines: [String]?) -> [String] {
         var lines: [String] = []
         // 两段日志正文搬进了压缩包里各自的文件(见 writeDiagnosticsBundle),这里只留一句

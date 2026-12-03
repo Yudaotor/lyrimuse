@@ -184,8 +184,6 @@ func newLastfmScrobbler(apiKey, secret, sk string) *lastfmScrobbler {
 	return &lastfmScrobbler{apiKey: apiKey, secret: secret, sk: sk, hc: &http.Client{Timeout: 8 * time.Second}}
 }
 
-// lastfmScrobblerIfEnabled 是 newLastfmScrobbler 的唯一调用点(run() 里)，多包一层
-// features().LastfmMirrorScrobble 开关——跟凭据判断是 AND 关系,任一为否都返回 nil。
 // lastfmScrobbleUser:写入授权所属的账号(小写),没记授权账号时退回只读那个用户名。
 func lastfmScrobbleUser(cfg *config) string {
 	if u := strings.ToLower(strings.TrimSpace(cfg.LastfmScrobbleUsername)); u != "" {
@@ -194,6 +192,8 @@ func lastfmScrobbleUser(cfg *config) string {
 	return strings.ToLower(strings.TrimSpace(cfg.LastfmUser))
 }
 
+// lastfmScrobblerIfEnabled 是 newLastfmScrobbler 的唯一调用点(run() 里)，多包一层
+// features().LastfmMirrorScrobble 开关——跟凭据判断是 AND 关系,任一为否都返回 nil。
 func lastfmScrobblerIfEnabled(cfg *config) *lastfmScrobbler {
 	if !features().LastfmMirrorScrobble {
 		return nil
@@ -607,6 +607,26 @@ func (s *lastfmScrobbler) scrobble(ctx context.Context, artist, track, album str
 	return s.call(ctx, "track.scrobble", p)
 }
 
+// mirrorsInflight:mirrorAsync 起的、还没结束的写入数,退出兜底据此等它们发完(waitMirrorsInflight)。
+var mirrorsInflight atomic.Int64
+
+// waitMirrorsInflight 等 mirrorAsync 起的写入全部结束,最多等到 ctx 结束;返回还没结束的条数。
+// 用计数轮询而不是 WaitGroup:别的 goroutine(重发循环)可能恰好在等的时候又起一条,WaitGroup 的
+// 「计数为零时 Add 必须先于 Wait」约束在这里保证不了。
+func waitMirrorsInflight(ctx context.Context) int64 {
+	for {
+		n := mirrorsInflight.Load()
+		if n <= 0 {
+			return 0
+		}
+		select {
+		case <-ctx.Done():
+			return n
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
 // mirrorAsync 异步、尽力而为地把一次 Last.fm 写入(track.updateNowPlaying /
 // track.scrobble)镜像出去——不阻塞 poll 循环(Last.fm 可能慢/抽风)。goroutine 自带
 // 超时上限,不会泄露(同 resolveEnrichAsync 的模式)。s==nil(未配置镜像凭证)时整体
@@ -628,26 +648,6 @@ func (s *lastfmScrobbler) scrobble(ctx context.Context, artist, track, album str
 // p.lfmMirrored 是裸 map,主循环会经 persistedTTLSet.save 整个 range 它,并发写就是
 // `fatal error: concurrent map iteration and map write`,recover 都救不回来;
 // poller.go 顶部"所有状态变更只发生在 poll 主循环里"那条不变量必须守住。
-// mirrorsInflight:mirrorAsync 起的、还没结束的写入数,退出兜底据此等它们发完(waitMirrorsInflight)。
-var mirrorsInflight atomic.Int64
-
-// waitMirrorsInflight 等 mirrorAsync 起的写入全部结束,最多等到 ctx 结束;返回还没结束的条数。
-// 用计数轮询而不是 WaitGroup:别的 goroutine(重发循环)可能恰好在等的时候又起一条,WaitGroup 的
-// 「计数为零时 Add 必须先于 Wait」约束在这里保证不了。
-func waitMirrorsInflight(ctx context.Context) int64 {
-	for {
-		n := mirrorsInflight.Load()
-		if n <= 0 {
-			return 0
-		}
-		select {
-		case <-ctx.Done():
-			return n
-		case <-time.After(50 * time.Millisecond):
-		}
-	}
-}
-
 func mirrorAsync(s *lastfmScrobbler, what string, call func(ctx context.Context) error, onFail func(error)) {
 	if s == nil {
 		return // 压根没配镜像凭证:这台机器不往 Last.fm 写,谈不上"失败",不留痕
@@ -867,8 +867,6 @@ func lastfmRecentFailureBackoff(n int) time.Duration {
 	return min(30*time.Second<<min(n-2, 4), 5*time.Minute)
 }
 
-// parseLastfmRecent 把 `user.getrecenttracks` 的响应体解成 lastfmRecentPage。拆出来是为了
-// 能用样本 JSON 单测(lastfmfeed_test.go);网络部分在 lastfmRecent。
 // lastfmRecentTrackJSON 是 recenttracks.track 里的一条。
 type lastfmRecentTrackJSON struct {
 	Name   string `json:"name"`
@@ -912,6 +910,8 @@ func decodeLastfmTrackList(raw json.RawMessage) ([]lastfmRecentTrackJSON, error)
 	return many, nil
 }
 
+// parseLastfmRecent 把 `user.getrecenttracks` 的响应体解成 lastfmRecentPage。拆出来是为了
+// 能用样本 JSON 单测(lastfmfeed_test.go);网络部分在 lastfmRecent。
 func parseLastfmRecent(body []byte) (lastfmRecentPage, error) {
 	var out struct {
 		RecentTracks struct {

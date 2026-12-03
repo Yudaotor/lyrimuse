@@ -854,9 +854,6 @@ struct PanelQuickSettings: View {
         PanelQuickRow(title, help: help, control: control)
     }
 
-    /// displayValue:读数要显示的不是设定值本身时给它(灵动岛宽度用 —— 真实宽度还要过一道
-    /// "两只耳朵放得下按钮"的下限,报设定值会跟编辑台里那根条上的数字对不上,见
-    /// `NotchEditorStage.effectiveWidth`)。不给就报设定值,其余两根滑杆行为一字未变。
     // 「值没变就不写」(SteppedSlider 把守卫留给调用点):拖动中量化后多半是同一个值,字号每写一次重建一轮字体,
     // 宽度每写一次重启窗口的 frame 动画,还都整对象广播一次 AppSettings。
     private func commitOverlayFontSize(_ value: Double) {
@@ -917,6 +914,9 @@ struct PanelQuickSettings: View {
     /// 滑杆左端才逐行对齐;按各自的最大值留宽的话,两位数那根会比四位数那根往右错一截。
     private static var readoutWidest: String { String(format: L10n.t("%@pt"), "0000") }
 
+    /// displayValue:读数要显示的不是设定值本身时给它(灵动岛宽度用 —— 真实宽度还要过一道
+    /// "两只耳朵放得下按钮"的下限,报设定值会跟编辑台里那根条上的数字对不上,见
+    /// `NotchEditorStage.effectiveWidth`)。不给就报设定值,其余两根滑杆行为一字未变。
     private func sliderRow(_ title: String, value: Binding<Double>,
                            range: ClosedRange<Double>, step: Double = 1,
                            displayValue: ((Double) -> Double)? = nil,

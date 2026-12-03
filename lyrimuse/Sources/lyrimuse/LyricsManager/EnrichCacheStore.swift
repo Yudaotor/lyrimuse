@@ -1052,12 +1052,12 @@ public final class EnrichCacheStore: ObservableObject {
         return FileIO.decodeJSON(EnrichCacheBody.self, from: data, source: url)
     }
 
-    /// 用到这一条的正文之前把它补成完整条目(见 `EnrichCacheSlim`)。先读正文小文件;对不上(引擎还没
-    /// 重写 / 文件缺了)就回主缓存取这一条 —— 那要解一遍整份主缓存,只在这种少见情况下付。
-    /// - Returns: false = 补不回来(主缓存也读不了),调用方别拿缺正文的条目去改、去写。
     /// 在哪一版主缓存里确认过「这几条也是精简的,正文补不回来」,见 hydrate。
     private var leanInMainCache: (fingerprint: FileFingerprint?, keys: Set<String>) = (nil, [])
 
+    /// 用到这一条的正文之前把它补成完整条目(见 `EnrichCacheSlim`)。先读正文小文件;对不上(引擎还没
+    /// 重写 / 文件缺了)就回主缓存取这一条 —— 那要解一遍整份主缓存,只在这种少见情况下付。
+    /// - Returns: false = 补不回来(主缓存也读不了),调用方别拿缺正文的条目去改、去写。
     @discardableResult
     private func hydrate(_ key: String, fallbackToMainCache: Bool = true) -> Bool {
         guard let entry = raw[key], EnrichCacheSlim.isSlim(entry) else { return true }

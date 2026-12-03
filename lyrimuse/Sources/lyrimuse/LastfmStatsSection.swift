@@ -1197,12 +1197,6 @@ struct LastfmStatsSection: View {
         stats.goToPage(target)
     }
 
-    /// 卡片折叠表头。左半(图标+标题+副标题+箭头)整块可点,尾部控件只在展开时出现 ——
-    /// 收起来之后分段选择器既看不到内容也改不了什么,留着只是噪音。
-    ///
-    /// 刻意不复用 SettingsRow:那个组件的整行不可点(它的尾部本来就放交互控件,再套一层
-    /// Button 会把控件的点击吞掉)。这里手搭,但尺寸全部取自 SettingsRowMetrics,跟同一页
-    /// 其它卡的图标列/文字起点/内边距严格对齐。
     /// 粗到分钟的相对时间。不到一分钟一律说"刚刚" —— 这行字每次刷新都会重算,秒级
     /// 精度会让它一直跳数字(28 秒→45 秒→刚过 1 分…),而"上次刷新是多久以前"本来也
     /// 不需要精确到秒。要精确时刻的话 tooltip 里有。
@@ -1210,6 +1204,12 @@ struct LastfmStatsSection: View {
         Date().timeIntervalSince(date) < 60 ? L10n.t("刚刚") : relative(date)
     }
 
+    /// 卡片折叠表头。左半(图标+标题+副标题+箭头)整块可点,尾部控件只在展开时出现 ——
+    /// 收起来之后分段选择器既看不到内容也改不了什么,留着只是噪音。
+    ///
+    /// 刻意不复用 SettingsRow:那个组件的整行不可点(它的尾部本来就放交互控件,再套一层
+    /// Button 会把控件的点击吞掉)。这里手搭,但尺寸全部取自 SettingsRowMetrics,跟同一页
+    /// 其它卡的图标列/文字起点/内边距严格对齐。
     /// - Parameter help: 非 nil 时在折叠箭头后面挂一个 "?",悬停 0.5 秒或点一下弹出说明。
     ///   这个 "?" 必须留在折叠按钮**外面**——放进 Button 的 label 里点它只会折叠卡片,
     ///   Button 会吃掉 label 内部的 tap,说明根本弹不出来。为此 label 里那个撑满宽度的
@@ -1583,7 +1583,6 @@ private struct LiveScrobbleRow: View {
         return looseSameTitle(np.title, localTitle)
     }
 
-    /// 服务端这条 nowplaying 说的是不是本机播放器里当前这首(不论在放还是暂停)。
     /// 实时行的歌手名:优先用 Last.fm 认的规范写法。
     ///
     /// 对拍:实时行写「周杰伦」(Apple Music 的本地标签)、紧接着的历史行全是
@@ -1599,6 +1598,7 @@ private struct LiveScrobbleRow: View {
         return np.artist
     }
 
+    /// 服务端这条 nowplaying 说的是不是本机播放器里当前这首(不论在放还是暂停)。
     private func matchesLocalTrack(_ title: String) -> Bool {
         !playback.title.isEmpty && looseSameTitle(title, playback.title)
     }

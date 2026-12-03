@@ -7063,8 +7063,6 @@ func runSourceContractIdentityTests() {
     }
 }
 
-/// 整个源文件里有没有这段文字,按 UTF-8 字节找。拿来先筛掉不相干的文件:`String.contains` 对整个文件
-/// 逐字符比,debug 构建下比逐行切还慢;按字节找得到的一定包含按字符找得到的,筛的时候不会漏。
 /// 灵动岛卡片视图那一组文件(主视图 `NotchLyricsView.swift` 和按类型拆出去的几份,都在 `lyrimuse/UI/` 下)。源码契约查
 /// 「整张卡片里有没有某种写法」时用 `notchCardSource` 拼起来读,不钉某段代码落在哪个文件里。
 let notchCardViewFiles = ["NotchLyricsView.swift", "NotchLyricsView+TopRow.swift", "NotchLyricsView+LyricRow.swift",
@@ -7095,6 +7093,8 @@ func notchStageSourceIfReadable(_ read: (String) -> String?) -> String? {
     return notchStageViewFiles.compactMap(read).joined(separator: "\n")
 }
 
+/// 整个源文件里有没有这段文字,按 UTF-8 字节找。拿来先筛掉不相干的文件:`String.contains` 对整个文件
+/// 逐字符比,debug 构建下比逐行切还慢;按字节找得到的一定包含按字符找得到的,筛的时候不会漏。
 func sourceBytes(_ text: String, contain needle: String) -> Bool {
     var hay = text, pattern = needle
     return hay.withUTF8 { h in

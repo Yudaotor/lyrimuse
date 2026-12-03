@@ -181,8 +181,6 @@ public enum NotificationPreview {
         return pct > 0 ? "↑\(pct)%" : pct < 0 ? "↓\(-pct)%" : lang.words["flat"]
     }
 
-    /// 同引擎 digestNewArtistsLine:「新听了 5 位歌手：A、B、C 等」;概况只写「新听了 5 位歌手」(引擎 richDigest.newLine);
-    /// 一位都没有为空。
     /// Bark 正文第一行是报告第一行(`summary`)时拆成副标题和其余几行;其余几行是空的就不拆。同引擎 barkSplitSummary。
     public static func barkSplit(_ text: String, summary: String) -> (subtitle: String, rest: String)? {
         guard text.hasPrefix(summary + "\n") else { return nil }
@@ -190,6 +188,8 @@ public enum NotificationPreview {
         return rest.isEmpty ? nil : (summary, String(rest))
     }
 
+    /// 同引擎 digestNewArtistsLine:「新听了 5 位歌手：A、B、C 等」;概况只写「新听了 5 位歌手」(引擎 richDigest.newLine);
+    /// 一位都没有为空。
     public static func newArtistsLine(_ stats: Stats, style: DigestStyle = .full, lang: ReportLanguage = .zhHans) -> String {
         guard stats.newArtists > 0 else { return "" }
         let w = lang.words

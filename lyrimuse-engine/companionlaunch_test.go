@@ -200,7 +200,6 @@ func TestCompanionLaunchProcessNamesHonorsChosenPlayers(t *testing.T) {
 	}
 }
 
-// ps -axco pid=,comm= 的输出:PID 前面有对齐空格,名字可能带空格、可能是中文。
 // 引擎由 launchd 拉起时没有 UTF-8 locale:中文名的播放器进程照样要按名字认出来。父进程设成 C locale,
 // 经名叫「汽水音乐」的符号链接起一个 sleep(p_comm 取链接名;拷一份系统二进制会被拒绝执行),processSnapshot 必须原样
 // 读到这个名字。
@@ -226,6 +225,7 @@ func TestProcessSnapshotReadsNonASCIINamesWithoutLocale(t *testing.T) {
 	}
 }
 
+// ps -axco pid=,comm= 的输出:PID 前面有对齐空格,名字可能带空格、可能是中文。
 func TestParseProcessList(t *testing.T) {
 	out := "    1 launchd\n  512 Google Chrome Helper\n98009 Music\n 9465 酷狗音乐\n98010 Music\n\nbogus line\n"
 	got := parseProcessList(out)

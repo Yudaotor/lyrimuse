@@ -2093,13 +2093,13 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var pendingHideWork: DispatchWorkItem?
     private var hideGeneration = 0
 
-    /// 「收起时显示歌词」三档、这块屏有没有刘海、无歌词收起几个输入都存好之后再算生效值,值没变不发布。
     /// 读镜像不读 AppSettings:订阅在 willSet 时机派发,回读拿到的是旧值。
     private func refreshLyricsLocationHidden() {
         let hidden = NotchLyricsLocation(placement: lyricsPlacement, left: leftEarModule.earLyric, right: rightEarModule.earLyric) == .hidden
         if lyricsLocationHidden != hidden { lyricsLocationHidden = hidden }
     }
 
+    /// 「收起时显示歌词」三档、这块屏有没有刘海、无歌词收起几个输入都存好之后再算生效值,值没变不发布。
     private func applyShowsLyrics() {
         let shows = NotchVisibility.showsLyrics(
             setting: lyricsPlacement.presentation(currentLineInEar: currentLineInEar) == .belowRow,
@@ -2488,11 +2488,6 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         hostingView = nil
     }
 
-    // 顶边固定贴在屏幕最顶端(screen.frame.maxY)、水平居中对齐刘海中心点、总高度 =
-    // 刘海高度 + 内容行高度(hover 展开时再加 expandedExtraHeight)、宽度 = 展开宽(稳态宽见
-    // contentWidth(baseWidth:notchWidth:),展开宽在它之上再取 NotchWidthBounds.expandedWidth)。
-    // 这个函数跟播放状态无关(isCollapsed 是计算属性,见那边的注释)。
-    /// 只读镜像(`leftEarModule` 那组和 chrome 的设置镜像),不回读 AppSettings,见 `leftEarModule` 头注。
     /// 画得出「在 Last.fm 上喜欢」时才让 `LastfmLoveModel` 去读这首喜欢没喜欢,画不出就放手(retain / release 成对)。
     private func setLastfmLoveDemand(_ wants: Bool) {
         guard wants != retainsLastfmLove else { return }
@@ -2500,6 +2495,11 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         if wants { LastfmLoveModel.shared.retain() } else { LastfmLoveModel.shared.release() }
     }
 
+    // 顶边固定贴在屏幕最顶端(screen.frame.maxY)、水平居中对齐刘海中心点、总高度 =
+    // 刘海高度 + 内容行高度(hover 展开时再加 expandedExtraHeight)、宽度 = 展开宽(稳态宽见
+    // contentWidth(baseWidth:notchWidth:),展开宽在它之上再取 NotchWidthBounds.expandedWidth)。
+    // 这个函数跟播放状态无关(isCollapsed 是计算属性,见那边的注释)。
+    /// 只读镜像(`leftEarModule` 那组和 chrome 的设置镜像),不回读 AppSettings,见 `leftEarModule` 头注。
     private func recomputeGeometry(animate: Bool) {
         if Self.geometryBatch.deferIfBatching(self) { return }
         guard let window, let screen = resolvedScreen() else { return }

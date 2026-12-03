@@ -410,7 +410,6 @@ func TestLyricsfileTransliterationIDs(t *testing.T) {
 	}
 }
 
-// 没有假名读音可用时不出 [kana:] 行。
 // 一串数字被逐字拆进两个词:整行数是一个单元(跟 App 的 KanaAnnotation 同一数法),条目总数对得上才不会整份作废。
 func TestLyricsfileKanaDigitsSplitAcrossWords(t *testing.T) {
 	word := func(text, reading string) any {
@@ -430,6 +429,7 @@ func TestLyricsfileKanaDigitsSplitAcrossWords(t *testing.T) {
 	}
 }
 
+// 没有假名读音可用时不出 [kana:] 行。
 func TestLyricsfileKanaRequiresReadings(t *testing.T) {
 	doc := strings.ReplaceAll(lyricsfileTranslitDoc, "hira:", "other:")
 	if k := lyricsfileExtrasFrom(doc, lyricsfileTranslitSynced).kana; k != "" {

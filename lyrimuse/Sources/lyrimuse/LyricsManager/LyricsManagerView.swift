@@ -1761,8 +1761,6 @@ struct LyricsManagerView: View {
         focusCurrentlyPlaying()
     }
 
-    /// 正在放的这首在列表里对应哪一条:跟 focusCurrentlyPlaying 同一套候选(归一化 key、原样拼的 key、各自的宽松 key),
-    /// 占位行也算。换歌、列表重读、占位行变了之后各算一次,不在 body 里现算。
     /// 正在播的这首在缓存里的条目 key:EnrichCacheReader.resolvedKey(精确 → 旧规则 → 宽松,跟悬浮窗读歌词同一套),
     /// 还没有条目时是 EnrichCacheKeys.normalizedKey(引擎马上按它新建,占位行也用它)。
     static func nowPlayingEntryKey(_ playback: PlaybackCoordinator) -> String {
@@ -1770,6 +1768,8 @@ struct LyricsManagerView: View {
             ?? EnrichCacheKeys.normalizedKey(artist: playback.artist, title: playback.title, album: playback.album)
     }
 
+    /// 正在放的这首在列表里对应哪一条:跟 focusCurrentlyPlaying 同一套候选(归一化 key、原样拼的 key、各自的宽松 key),
+    /// 占位行也算。换歌、列表重读、占位行变了之后各算一次,不在 body 里现算。
     private func refreshNowPlayingKey() {
         let playback = PlaybackCoordinator.shared
         guard !playback.artist.isEmpty || !playback.title.isEmpty else {

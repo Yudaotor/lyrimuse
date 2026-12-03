@@ -2065,16 +2065,16 @@ final class MenuBarStatusItem: NSObject {
         button.setAccessibilityLabel(full)
     }
 
-    /// 图层那条路:这一格恒占 windowWidth,文字画在图层上。装得下就静止(pacing == nil),
-    /// 装不下就交给 Core Animation 滚。
-    ///
-    /// 固定宽度模式下装得下的句子**也**走这里,不走 button.title:button.title 那条路的宽度跟着
-    /// 文字走,长短句来回切时菜单栏项就会伸缩、把右边的图标顶得左右晃。
     /// 暂停时保留的那句歌词不装墙钟循环(「♪ 歌名」兜底照旧)。
     private var lyricHoldsStill: Bool {
         !titleFallbackActive && !PlaybackCoordinator.shared.isPlayingNow
     }
 
+    /// 图层那条路:这一格恒占 windowWidth,文字画在图层上。装得下就静止(pacing == nil),
+    /// 装不下就交给 Core Animation 滚。
+    ///
+    /// 固定宽度模式下装得下的句子**也**走这里,不走 button.title:button.title 那条路的宽度跟着
+    /// 文字走,长短句来回切时菜单栏项就会伸缩、把右边的图标顶得左右晃。
     private func showFixedWidth(_ button: NSStatusBarButton, text: String, windowWidth: CGFloat,
                                 pacing: MenuBarMarquee.ScrollPacing?,
                                 fillPath: [MenuBarMarquee.KaraokeFillPoint]? = nil,

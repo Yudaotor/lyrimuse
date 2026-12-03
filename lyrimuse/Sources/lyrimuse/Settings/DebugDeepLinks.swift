@@ -852,7 +852,6 @@ enum DebugDeepLinks {
 
     // MARK: 状态快照
 
-    /// 验证脚本读这一份断言,不靠截图:开着哪些窗口、各自在哪、面板翻在哪一格、当前播放到哪一句、各开关。
     /// debug/state 的 stateFiles.listenBrainz:令牌被拒(界面报的、状态文件那份、调试覆盖、换 Token 时撤掉的那一次)、
     /// 连没连(已存的配置里有没有 Token、有没有用户名,不带值)、`debug/listenbrainz-link` 此刻的状态。
     private static func listenBrainzState() -> [String: Any] {
@@ -916,6 +915,7 @@ enum DebugDeepLinks {
         return out
     }
 
+    /// 验证脚本读这一份断言,不靠截图:开着哪些窗口、各自在哪、面板翻在哪一格、当前播放到哪一句、各开关。
     static func state() -> [String: Any] {
         let s = AppSettings.shared
         let p = PlaybackCoordinator.shared
@@ -1649,7 +1649,6 @@ enum DebugLaunchStall {
     }
 }
 
-/// 菜单栏面板此刻翻在哪一格(深链取值,nil = 钮块网格或面板没开)。只给 `debug/state` 读,面板自己不读它。
 /// `debug/hold-opens`:开着时外部链接只记下、不打开(不落盘),见 `LyricsSourceLinkOpener`。
 @MainActor
 enum DebugExternalOpens {
@@ -1657,6 +1656,7 @@ enum DebugExternalOpens {
     static var held: [String] = []
 }
 
+/// 菜单栏面板此刻翻在哪一格(深链取值,nil = 钮块网格或面板没开)。只给 `debug/state` 读,面板自己不读它。
 @MainActor
 enum MenuBarPanelDebugState {
     static var quickTarget: String?

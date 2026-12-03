@@ -2095,6 +2095,12 @@ public final class LyricsSyncEngine {
         return romanizationScripts.contains(option)
     }
 
+    /// 这一行按假名标读音:读音样式选了假名、这一行走日文读音(判据同 `Romanizer.lineReading`)。混排行里要换回原文的
+    /// 中文片段(`masksHanRuns`)不带假名,整行、逐词都照抄原文,日文片段照样标。
+    private func readsAsKana(_ line: String) -> Bool {
+        japaneseReading == .kana && Romanizer.readsAsJapanese(line, songLooksJapanese: songLooksJapanese)
+    }
+
     /// 这一行里的**中文片段**要不要换回原文 —— 只对混排行(行内既有假名又有汉字)有意义。
     ///
     /// 上面那道 `romanizationAllowed` 管的是整行:见到假名就确证这一行是日文,整行归
@@ -2106,12 +2112,6 @@ public final class LyricsSyncEngine {
     /// 本来就只在 `!songLooksJapanese` 时跑),本来就归日文开关,跟拼音无关。
     /// 粤语歌的汉字片段查粤拼那一档 —— 判据跟 `script(ofLine:song:)` 对纯汉字行的分派
     /// 一致(汉字本身分不出普通话还是粤语,只能信 songScript 这个外部信号)。
-    /// 这一行按假名标读音:读音样式选了假名、这一行走日文读音(判据同 `Romanizer.lineReading`)。混排行里要换回原文的
-    /// 中文片段(`masksHanRuns`)不带假名,整行、逐词都照抄原文,日文片段照样标。
-    private func readsAsKana(_ line: String) -> Bool {
-        japaneseReading == .kana && Romanizer.readsAsJapanese(line, songLooksJapanese: songLooksJapanese)
-    }
-
     private func masksHanRuns(in line: String) -> Bool {
         guard !songLooksJapanese, Romanizer.looksJapanese(line), Romanizer.containsHan(line),
             !Romanizer.looksJapaneseSentence(line)
@@ -2196,8 +2196,6 @@ public final class LyricsSyncEngine {
         return !(CharacterSet.hanLike.contains(x) || CharacterSet.hanLike.contains(y))
     }
 
-    /// 把相邻两句整行的拼接键登记进内容匹配字典,值是两句各自的译文 / 罗马音用空格连起来(只有一句有就只用那一句)。
-    /// 已有同名键的不覆盖。
     /// 带演唱者标签的行,按剥掉标签的文字再登记一个键,已有的不盖(同一句重复出现时照旧用不带标签那几行的那条)。认不准的不补,
     /// 留给就近兜底:那个时间戳上有好几行副行(对唱两声部同一刻各一行,按时间只取得到其中一行),或者同一句几次出现配的副行
     /// 不一样(重复的那几次各带各的和声译文,按内容只能给成同一条)。
@@ -2231,6 +2229,8 @@ public final class LyricsSyncEngine {
         return rest.isEmpty ? roma : rest
     }
 
+    /// 把相邻两句整行的拼接键登记进内容匹配字典,值是两句各自的译文 / 罗马音用空格连起来(只有一句有就只用那一句)。
+    /// 已有同名键的不覆盖。
     static func addAdjacentPairKeys(into dict: inout [String: String], lines: [LyricLine], byTime: [Int: String]) {
         guard lines.count >= 2 else { return }
         for i in 0..<(lines.count - 1) {
@@ -2490,6 +2490,14 @@ public final class LyricsSyncEngine {
     // 查询(逐拍定位 + 每帧填色),分词是纯 CPU 活,不该每次重算。
     private var wordGroupCache: [String: [SyncedLyricWordGroup]?] = [:]
 
+    /// 没有逐字时间的一句按读音分组,给预览把读音对到字上(`LyricsPreviewText.rows`)。每个字当成一个「词」
+    /// (时间是假的,只占位),走跟逐字行同一条 `wordGroups`:怎么分、用哪份读音跟歌词窗口的逐词标注一致。
+    /// 这一行不标读音、或字数跟音节对不上时为 nil。
+    public func romanizationGroups(lineText: String, timeMs: Int) -> [SyncedLyricWordGroup]? {
+        let words = lineText.enumerated().map { SyncedLyricWord(text: String($1), startMs: timeMs + $0, durationMs: 1) }
+        return wordGroups(for: words, line: lineText)
+    }
+
     /// 把逐字词按读音分好组,并给每组配上罗马音——日文按分词器的片段边界并组,中文/粤语
     /// 按字数一一对应(见 buildWordGroups 的分支注释)。
     ///
@@ -2501,14 +2509,6 @@ public final class LyricsSyncEngine {
     /// 一个词里落进好几个片段时,把这些片段的读音拼起来给这一个词。
     /// `line` 由调用方传入(= words.map(\.text).joined()):activeLine/allLines 本来就要为
     /// romanizationText 拼这一份,这里复用,别再拼第二遍。
-    /// 没有逐字时间的一句按读音分组,给预览把读音对到字上(`LyricsPreviewText.rows`)。每个字当成一个「词」
-    /// (时间是假的,只占位),走跟逐字行同一条 `wordGroups`:怎么分、用哪份读音跟歌词窗口的逐词标注一致。
-    /// 这一行不标读音、或字数跟音节对不上时为 nil。
-    public func romanizationGroups(lineText: String, timeMs: Int) -> [SyncedLyricWordGroup]? {
-        let words = lineText.enumerated().map { SyncedLyricWord(text: String($1), startMs: timeMs + $0, durationMs: 1) }
-        return wordGroups(for: words, line: lineText)
-    }
-
     /// `lineTimeMs`:这一行的起点,整行读音按它查(「不挂 / 补上的」两张表按行起点记);不给按首词起点(断句拆出来的段)。
     private func wordGroups(for words: [SyncedLyricWord], line: String, lineTimeMs: Int? = nil) -> [SyncedLyricWordGroup]? {
         guard !words.isEmpty else { return nil }

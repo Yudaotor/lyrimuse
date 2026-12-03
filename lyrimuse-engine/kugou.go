@@ -23,9 +23,6 @@ import (
 	"time"
 )
 
-// kugouLyric 是歌词第四个候选来源(酷狗音乐,非官方接口:搜索→KRC 歌词库搜索→下载,三步)。
-// 只缓存成功(拿到逐行 LRC)的结果,跟 qqLyric/lrclibLyric 的缓存策略一致。是否采用交给
-// enrich.go 里统一的 scoreLyricCandidate 打分决定,这里只负责"尽力拿一份候选"。
 type kugouResult struct {
 	lrc string
 	yrc string // 归一化成 YRCParser 语法后的逐字数据,没有则空串
@@ -96,6 +93,9 @@ func (p kugouProvider) ResolveOffline(q ProviderQuery) (SourceResult, bool) {
 	return kugouSourceResult(r), true
 }
 
+// kugouLyric 是歌词第四个候选来源(酷狗音乐,非官方接口:搜索→KRC 歌词库搜索→下载,三步)。
+// 只缓存成功(拿到逐行 LRC)的结果,跟 qqLyric/lrclibLyric 的缓存策略一致。是否采用交给
+// enrich.go 里统一的 scoreLyricCandidate 打分决定,这里只负责"尽力拿一份候选"。
 func kugouLyric(ctx context.Context, artist, title, album string, durationSecs float64) kugouResult {
 	// 歌手空着不发请求:挑选和不带 hash 那次查询都要歌手对得上,只按歌名搜挑不出来;本地缓存的索引键也要歌手。
 	if title == "" || strings.TrimSpace(artist) == "" {
