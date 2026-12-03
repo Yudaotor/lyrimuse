@@ -113,8 +113,18 @@ func runReadingPositionTests() {
     let overlay = read("lyrimuse/UI/LyricsOverlayView.swift")
     expectEqual([sourceCount(overlay, "readingPosition: playback.readingPosition,"),
                  sourceHas(overlay, "s.$perWordReadingPosition.removeDuplicates().sink { [weak self] in self?.readingPosition = $0 }") ? 1 : 0,
-                 sourceHas(sourceBody("private func upcomingGroupColumns(", in: overlay), "if above { upcomingGroupReading(g, color: color) }") ? 1 : 0],
+                 sourceHas(sourceBody("private func upcomingGroupColumns(", in: overlay), "if !above { upcomingGroupReading(g, color: color) }") ? 1 : 0],
                 [3, 1, 1], "注音位置: 悬浮歌词当前句(滚动 / 换行)、上下交替的下一句、下一句逐词列都跟设置")
+    // 读音在上方时下一句逐词列的读音格按开唱后图层行等比缩小,换句动画起步那一帧主行字不竖直错开(04 章决策 125)。
+    let columns = sourceBody("private func upcomingGroupColumns(", in: overlay)
+    let cell = sourceBody("private var upcomingAboveReadingCell: OverlayRowLayout.UpcomingReadingCell", in: overlay)
+    expectEqual([sourceHas(columns, "VStack(alignment: .leading, spacing: above ? aboveCell.gap : rowSpacing.perWordReadingGap) {"),
+                 sourceHas(columns, ".padding(.bottom, aboveCell.bottomInset)"),
+                 sourceHas(columns, ".frame(height: aboveCell.height, alignment: .bottom)"),
+                 sourceHas(cell, "readingHeight: playback.scrollTextHeight(playback.overlayNSFonts.romanization),"),
+                 sourceHas(cell, "gap: rowSpacing.perWordReadingGap, scale: nextRowNow.scale)")],
+                [true, true, true, true, true],
+                "注音位置: 下一句逐词列读音在上方时,读音格和间距按开唱后图层行、下一句比例缩小")
     expectEqual([sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))"),
                  sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings, "
                                       + "afterRomanizationRow: romanizationRowText != nil))"),

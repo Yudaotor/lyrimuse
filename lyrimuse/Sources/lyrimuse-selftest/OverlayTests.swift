@@ -1115,6 +1115,21 @@ func runOverlayTests() {
         expectEqual(L.blockHeight(main: 43, roma: 26), 69, "行间距: 逐词读音默认紧贴主行")
         expectEqual(L.blockHeight(main: 43, roma: 26, romaGap: 6), 75, "行间距: 读音间距加进行高")
         expectEqual(L.blockHeight(main: 43, roma: 26, romaGap: -8), 61, "行间距: 负的读音间距让行高变矮")
+        // 读音在上方时下一句逐词列的读音格:字离列顶 = 图层行里字离块顶 × 下一句比例,换句动画起步那一帧字不竖直错开(04 章决策 125)。
+        var upcomingBad: [String] = []
+        for reading in [15.0, 17, 21, 24] as [CGFloat] { for gap in stride(from: CGFloat(-8), through: 20, by: 2) {
+            for scale in [0.4, 0.7, 0.85, 1] as [CGFloat] {
+                let cell = L.upcomingAboveReadingCell(readingHeight: reading, gap: gap, scale: scale)
+                let layer = PerWordReadingPosition.above.offsets(mainHeight: 43, readingHeight: reading, gap: gap).main
+                if abs(cell.height + cell.gap - layer * scale) > 0.001 || abs(cell.height - reading * scale) > 0.001
+                    || cell.bottomInset != scale {
+                    upcomingBad.append("\(reading)/\(gap)/\(scale) → \(cell)")
+                }
+            }
+        } }
+        expectEqual(upcomingBad, [], "行间距: 下一句逐词列读音在上方时,读音格和间距是图层行那一段按下一句比例缩小")
+        expectEqual(L.upcomingAboveReadingCell(readingHeight: 17, gap: 16, scale: 0.5),
+                    L.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8), "行间距: 读音格 17、间距 16、比例 0.5 的样例")
     }
 
     // ---- 图层行的倍率回调(契约):SwiftUI 做几何动画时每帧都会调,只在倍率真变了时重画(04 章决策 53) ----
@@ -1578,7 +1593,7 @@ func runOverlayTests() {
             expectEqual(flatView.components(separatedBy: report + "\n" + padding).count - 1 >= 2, true,
                         "行间距接线: 两种行序下这一行都在上报矩形之后加自己的间距(" + padding + ")")
         }
-        expectEqual(view.contains("VStack(alignment: .leading, spacing: rowSpacing.perWordReadingGap)"), true,
+        expectEqual(view.contains("VStack(alignment: .leading, spacing: above ? aboveCell.gap : rowSpacing.perWordReadingGap)"), true,
                     "行间距接线: 前奏首句的逐词列按同一个差值排")
         // 拖动中只改临时值、松手才写设置:只有编辑台预览跟手,真窗口不在拖动中重排。
         let settingsRows = src("OverlayStyleSettingsRows.swift")

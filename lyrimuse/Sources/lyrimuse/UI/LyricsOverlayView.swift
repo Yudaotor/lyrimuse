@@ -1979,11 +1979,16 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     @ViewBuilder
     private func upcomingGroupColumns(_ groups: [SyncedLyricWordGroup], key: String, color: Color) -> some View {
         let above = playback.readingPosition == .above
+        let aboveCell = upcomingAboveReadingCell
         let columns = ForEach(groups) { g in
             // 字跟读音之间按读音间距挪,跟图层行同一个差值(`OverlayRowSpacing.perWordReadingGap`);读音在上在下
-            // 跟图层行同一个设置(`PerWordReadingPosition`)。
-            VStack(alignment: .leading, spacing: rowSpacing.perWordReadingGap) {
-                if above { upcomingGroupReading(g, color: color) }
+            // 跟图层行同一个设置(`PerWordReadingPosition`)。读音在上时读音那一格和间距按图层行等比缩小(`upcomingAboveReadingCell`)。
+            VStack(alignment: .leading, spacing: above ? aboveCell.gap : rowSpacing.perWordReadingGap) {
+                if above {
+                    upcomingGroupReading(g, color: color)
+                        .padding(.bottom, aboveCell.bottomInset)
+                        .frame(height: aboveCell.height, alignment: .bottom)
+                }
                 // 组末尾的空格不进 `Text`(同 `upcomingWordRows`),由列宽占住。
                 Text(Self.droppingTrailingWhitespace(g.words.map(\.text).joined()))
                     .font(nextLinePreviewFont)
@@ -2012,6 +2017,14 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
 
     /// 逐词列里的读音那一格。列宽规则跟图层行同一套(`OverlayRowLayout.columnWidth`:读音两侧留白,组末尾的空白让在
     /// 读音后面),开唱那一刻列宽不变。
+    /// 读音标在字上方时,下一句逐词列里读音那一格:按开唱后图层行的读音格和读音间距、下一句的比例缩小
+    /// (`OverlayRowLayout.upcomingAboveReadingCell`)。换句动画把预览那一块按同一比例放大成主句、按块顶对齐,字落在同一个位置。
+    private var upcomingAboveReadingCell: OverlayRowLayout.UpcomingReadingCell {
+        OverlayRowLayout.upcomingAboveReadingCell(
+            readingHeight: playback.scrollTextHeight(playback.overlayNSFonts.romanization),
+            gap: rowSpacing.perWordReadingGap, scale: nextRowNow.scale)
+    }
+
     private func upcomingGroupReading(_ g: SyncedLyricWordGroup, color: Color) -> some View {
         let tail = OverlayRowLayout.trailingWhitespace(of: g.words)
         return Text(g.romanization ?? " ")
