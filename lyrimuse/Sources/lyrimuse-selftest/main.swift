@@ -267,8 +267,7 @@ func runGroup(_ group: TestGroup) {
 /// 顺序原样打出,计数从子进程最后一行读出来加进总数。子进程起不来、超时、或没报计数,都记一条 FAIL 并打出它的输出。
 ///
 /// 起子进程的顺序按上一次各组的用时从长到短(记在本程序旁边的 `lyrimuse-selftest-durations.tsv`,每次跑完更新;
-/// 没记过的组当最长、排最前,一样长的按表序)。按表序起时,表尾的长组(ops-diagnostics、main-thread-io 这些)要等前面
-/// 几十组让出位子才开跑,整套比「各组用时之和 ÷ 核数」多出 6～8 秒;从长到短起基本贴着这个下限。15 章决策 142。
+/// 没记过的组当最长、排最前,一样长的按表序)。别按表序起:表尾的长组会最后才开跑,拖长整套。15 章决策 142。
 func runInParallel(_ batch: [TestGroup]) {
     let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
     let passThrough = quietOutput ? ["-q"] : []

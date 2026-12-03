@@ -6,15 +6,18 @@
 # 排队上限退出码 75、套着排(heavy-run 里再 heavy-run)不死等、拿到 / 放回 / 超时留痕、别的闸目录的令牌不继承、
 # 停住不刷新的装机登记不再让、持有者的 pid 被后起的进程复用时照样回收、命令里有 build.sh 的不拿令牌;
 # 15 章决策 141 的机器紧时自动收紧:空闲低或负载高只放 1 份、都正常放 2 份、已经拿着的不收回、松了排着的接着拿、
-# 收紧时陈旧令牌照样回收。
+# 收紧时陈旧令牌照样回收;15 章决策 143 的收紧回差(负载、空闲在阈值上下抖时不来回翻、只在份数变时记 limit)、
+# 发放闸按持有者判陈旧(活着的不删、pid 复用照样回收、被 SIGKILL 的马上回收)、拿着发放闸 / 令牌时被 TERM 放回、
+# 发放闸被占时排队不空转、前面有人排时提示里的上限照实写。
 set -u
 # 从外面带进来的闸设置一律清掉:在拿着令牌的进程里跑(heavy-run 里起的校验)时,继承来的令牌、上限会改掉每一项的结果。
 unset LYRIMUSE_HEAVY_GATE_TOKEN LYRIMUSE_HEAVY_GATE LYRIMUSE_HEAVY_GATE_DIR LYRIMUSE_HEAVY_SLOTS \
-  LYRIMUSE_HEAVY_WAIT_MAX LYRIMUSE_HEAVY_HOLD_WARN LYRIMUSE_HEAVY_TIGHTEN LYRIMUSE_HEAVY_TIGHT_FREE_GB LYRIMUSE_HEAVY_TIGHT_LOAD
+  LYRIMUSE_HEAVY_WAIT_MAX LYRIMUSE_HEAVY_HOLD_WARN LYRIMUSE_HEAVY_TIGHTEN LYRIMUSE_HEAVY_TIGHT_FREE_GB LYRIMUSE_HEAVY_TIGHT_LOAD \
+  LYRIMUSE_HEAVY_RELAX_FREE_GB LYRIMUSE_HEAVY_RELAX_LOAD
 SRC="$(cd "${1:-$(dirname "$0")}" && pwd)"
 T="$(mktemp -d "${TMPDIR:-/tmp}/heavy-gate-test.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
-# 机器状态用假数据(「空闲G 负载」),默认正常:不然这台机器真紧的时候前面几项会按 1 份跑。
+# 机器状态用假数据(「空闲G 1分钟负载 [5分钟负载]」),默认正常:不然这台机器真紧的时候前面几项会按 1 份跑。
 printf '100 1\n' > "$T/fake-normal"
 export LYRIMUSE_HEAVY_FAKE_FILE="$T/fake-normal"
 fails=0
@@ -197,7 +200,7 @@ if grep "	limit	" "$G/events.log" 2>/dev/null | grep -q '上限 1.*空闲 8G < 1
 else fail "收紧记进 events.log" "$(cat "$G/events.log" 2>/dev/null)"; fi
 G="$T/g13"
 r="$(max_inside "$G" "$T/fake-busy")"
-if [ "$r" = "1 4" ]; then ok "1 分钟负载 45.5 > 40:只放 1 份(最多 ${r% *} 份)"; else fail "负载 45.5 > 40 只放 1 份" "最多 / 跑了:$r"; fi
+if [ "$r" = "1 4" ]; then ok "1 / 5 分钟负载 45.5 > 40:只放 1 份(最多 ${r% *} 份)"; else fail "负载 45.5 > 40 只放 1 份" "最多 / 跑了:$r"; fi
 G="$T/g14"
 r="$(max_inside "$G" "$T/fake-normal")"
 if [ "$r" = "2 4" ]; then ok "都正常:放 2 份(最多 ${r% *} 份)"; else fail "都正常放 2 份" "最多 / 跑了:$r"; fi
@@ -261,6 +264,133 @@ if [ "$rc" = 75 ] && [ ! -e "$G/token-1" ] && [ -d "$G/token-2" ]; then
 else fail "陈旧的回收、活着的那份算上限" "退出码 $rc,令牌:$(ls "$G")"; fi
 kill "$h17" 2>/dev/null; wait "$h17" 2>/dev/null
 if [ ! -e "$G/issue" ] && [ ! -e "$T/g12/issue" ] && [ ! -e "$T/g15/issue" ]; then ok "发放闸都放回了"; else fail "发放闸都放回了"; fi
+
+# 18. 收紧回差:2 份都被活着的进程拿着,排着的每轮都进发放闸量一次。负载、空闲在阈值上下抖时份数不来回翻,
+#     limit 只在份数真的变时记一行。
+G="$T/g18"; mkdir -p "$G"
+sleep 60 & h18a=$!
+sleep 60 & h18b=$!
+mkdir "$G/token-1" "$G/token-2"
+printf '%s\na\n%s\n' "$h18a" "$(date +%s)" > "$G/token-1/owner"
+printf '%s\nb\n%s\n' "$h18b" "$(date +%s)" > "$G/token-2/owner"
+printf '100 45 42\n' > "$T/fake-jitter"
+limit_lines() { grep -c "	limit	" "$G/events.log" 2>/dev/null | tr -d ' '; }
+# feed <每个值停几秒> <值…>:依次写进假数据,每个停一会儿,让排队者量到好几轮。
+feed() { local d="$1" v; shift; for v in "$@"; do printf '%s\n' "$v" > "$T/fake-jitter"; sleep "$d"; done; }
+LYRIMUSE_HEAVY_FAKE_FILE="$T/fake-jitter" LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 LYRIMUSE_HEAVY_WAIT_MAX=30 \
+  bash "$SRC/heavy-run.sh" t18 true > /dev/null 2>&1 &
+w18=$!
+for i in $(seq 100); do [ "$(limit_lines)" = 1 ] && break; sleep 0.05; done
+feed 0.15 "100 35 42" "100 45 42" "100 36 41" "100 44 43" "100 38 42" "100 42 41" "100 31 40" "100 39 41"
+n="$(limit_lines)"
+if [ "$n" = 1 ] && grep "	limit	" "$G/events.log" | grep -q '上限 1	1 / 5 分钟负载 45 / 42 > 40'; then
+  ok "负载在 35～45 之间抖动时不来回翻转、只记一行收紧"
+else fail "负载在 35～45 之间抖动时不来回翻转" "limit 行 $n:$(grep "	limit	" "$G/events.log")"; fi
+printf '100 25 41\n' > "$T/fake-jitter"
+for i in $(seq 100); do [ "$(limit_lines)" = 2 ] && break; sleep 0.05; done
+if [ "$(limit_lines)" = 2 ] && grep "	limit	" "$G/events.log" | tail -1 | grep -q '上限 2'; then
+  ok "1 分钟负载降到 30 以下才恢复,记一行"
+else fail "1 分钟负载降到 30 以下才恢复" "$(grep "	limit	" "$G/events.log")"; fi
+feed 0.15 "100 77 20" "100 60 25" "100 45 30"
+if [ "$(limit_lines)" = 2 ]; then ok "1 分钟负载冲到 77、5 分钟负载没过 40:不收紧"; else fail "1 分钟尖峰不收紧" "$(grep "	limit	" "$G/events.log")"; fi
+feed 0.15 "9.5 1"
+feed 0.15 "11 1" "9.8 1" "11.5 1" "10.2 1" "12 1"
+n="$(limit_lines)"
+if [ "$n" = 3 ] && grep "	limit	" "$G/events.log" | tail -1 | grep -q '上限 1	空闲 9.5G < 10G'; then
+  ok "空闲在 10～12G 之间抖动时不来回翻转"
+else fail "空闲在 10～12G 之间抖动时不来回翻转" "limit 行 $n:$(grep "	limit	" "$G/events.log")"; fi
+printf '12.5 1\n' > "$T/fake-jitter"
+for i in $(seq 100); do [ "$(limit_lines)" = 4 ] && break; sleep 0.05; done
+if [ "$(limit_lines)" = 4 ] && [ "$(sed -n 1p "$G/limit" 2>/dev/null | cut -d' ' -f1-3)" = "2 0 0" ]; then
+  ok "空闲回到 12G 以上才恢复"
+else fail "空闲回到 12G 以上才恢复" "$(grep "	limit	" "$G/events.log"),limit 文件:$(cat "$G/limit" 2>/dev/null)"; fi
+kill "$w18" 2>/dev/null; wait "$w18" 2>/dev/null
+kill "$h18a" "$h18b" 2>/dev/null; wait "$h18a" "$h18b" 2>/dev/null
+
+# 19. 前面有人排时提示里的上限照实写:空闲 8G、1 份被活着的进程拿着,A 先排着,B 来了前面有 1 个,提示写「最多 1 份」。
+G="$T/g19"; mkdir -p "$G"
+sleep 60 & h19=$!
+mkdir "$G/token-1"; printf '%s\nheld\n%s\n' "$h19" "$(date +%s)" > "$G/token-1/owner"
+LYRIMUSE_HEAVY_FAKE_FILE="$T/fake-lowdisk" LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 LYRIMUSE_HEAVY_WAIT_MAX=20 \
+  bash "$SRC/heavy-run.sh" a19 true > /dev/null 2>&1 &
+a19=$!
+for i in $(seq 100); do [ -e "$G/wait.$a19" ] && break; sleep 0.05; done
+out="$(LYRIMUSE_HEAVY_FAKE_FILE="$T/fake-lowdisk" LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 LYRIMUSE_HEAVY_WAIT_MAX=1 \
+  bounded 5 bash "$SRC/heavy-run.sh" b19 true 2>&1)"
+if printf '%s' "$out" | grep -q '同时最多 1 份,机器紧时收紧:空闲 8G < 10G),b19 排队(前面还有 1 个)'; then
+  ok "前面有人排时排队提示照样写当前上限(最多 1 份)"
+else fail "前面有人排时排队提示照样写当前上限" "$out"; fi
+kill "$a19" 2>/dev/null; wait "$a19" 2>/dev/null
+kill "$h19" 2>/dev/null; wait "$h19" 2>/dev/null
+
+# 20. 发放闸按持有者判陈旧。
+# a) 持有者活着、闸目录建了两分钟:不删,排着的排到超时,闸原样还在。
+G="$T/g20a"; mkdir -p "$G/issue"
+sleep 60 & h20=$!
+printf '%s\nissue\n%s\n' "$h20" "$(date +%s)" > "$G/issue/owner"
+touch -t "$(date -v-120S +%Y%m%d%H%M.%S)" "$G/issue"
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 LYRIMUSE_HEAVY_WAIT_MAX=1 bounded 5 bash "$SRC/heavy-run.sh" t20a true > /dev/null 2>&1
+rc=$?
+if [ "$rc" = 75 ] && [ "$(sed -n 1p "$G/issue/owner" 2>/dev/null)" = "$h20" ] && [ -z "$(ls "$G" | grep token-)" ]; then
+  ok "发放闸的持有者活着(闸建了两分钟)不当陈旧删"
+else fail "发放闸的持有者活着不当陈旧删" "退出码 $rc,目录:$(ls "$G")"; fi
+# b) pid 被复用:记的开始时刻在那个 pid 的进程起来之前十分钟,回收,马上拿到。
+G="$T/g20b"; mkdir -p "$G/issue"
+printf '%s\nissue\n%s\n' "$h20" "$(( $(date +%s) - 600 ))" > "$G/issue/owner"
+if bounded 3 env LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 bash "$SRC/heavy-run.sh" t20b true > /dev/null 2>&1; then
+  ok "发放闸持有者的 pid 被复用:照样回收,马上拿到"
+else fail "发放闸持有者的 pid 被复用:照样回收"; fi
+kill "$h20" 2>/dev/null; wait "$h20" 2>/dev/null
+# c) 持有者被 SIGKILL(闸刚建):马上回收,不等一分钟。
+G="$T/g20c"; mkdir -p "$G/issue"
+sleep 300 & dead=$!; kill -9 $dead; wait $dead 2>/dev/null
+printf '%s\nissue\n%s\n' "$dead" "$(date +%s)" > "$G/issue/owner"
+if bounded 3 env LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 bash "$SRC/heavy-run.sh" t20c true > /dev/null 2>&1; then
+  ok "发放闸持有者被 SIGKILL:马上回收"
+else fail "发放闸持有者被 SIGKILL:马上回收"; fi
+# d) 拿着发放闸时被 TERM:EXIT trap 放回发放闸,排着的马上拿到。
+G="$T/g20d"; mkdir -p "$G"
+LYRIMUSE_HEAVY_GATE_DIR="$G" bash -c ". '$SRC/heavy-gate.sh'; trap heavy_gate_release EXIT; trap 'exit 143' TERM
+  heavy_gate_issue_lock; sleep 60 & echo \$! > '$G/sleep.pid'; wait \$!" > /dev/null 2>&1 &
+t20=$!
+for i in $(seq 100); do [ -s "$G/sleep.pid" ] && break; sleep 0.05; done
+before="$(sed -n 1p "$G/issue/owner" 2>/dev/null)"
+kill -TERM "$t20"; wait "$t20" 2>/dev/null
+kill "$(cat "$G/sleep.pid" 2>/dev/null)" 2>/dev/null
+if [ "$before" = "$t20" ] && [ ! -e "$G/issue" ]; then ok "拿着发放闸时被 TERM:发放闸放回"; else fail "拿着发放闸时被 TERM:发放闸放回" "持有者 ${before:-?},目录:$(ls "$G")"; fi
+if bounded 2 env LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 bash "$SRC/heavy-run.sh" t20d true > /dev/null 2>&1; then
+  ok "发放闸放回后排着的马上拿到"
+else fail "发放闸放回后排着的马上拿到"; fi
+# e) 拿着令牌时被 TERM:令牌放回,排着的马上拿到。
+G="$T/g20e"; mkdir -p "$G"
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash -c ". '$SRC/heavy-gate.sh'; trap heavy_gate_release EXIT; trap 'exit 143' TERM
+  heavy_gate_acquire holder check; sleep 60 & echo \$! > '$G/sleep.pid'; wait \$!" > /dev/null 2>&1 &
+t20=$!
+for i in $(seq 100); do [ -s "$G/sleep.pid" ] && break; sleep 0.05; done
+LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 LYRIMUSE_HEAVY_WAIT_MAX=10 bash "$SRC/heavy-run.sh" w20 "echo got > '$G/got'" > /dev/null 2>&1 &
+w20=$!
+for i in $(seq 100); do [ -e "$G/wait.$w20" ] && break; sleep 0.05; done
+kill -TERM "$t20"; wait "$t20" 2>/dev/null
+kill "$(cat "$G/sleep.pid" 2>/dev/null)" 2>/dev/null
+for i in $(seq 20); do [ -e "$G/got" ] && break; sleep 0.05; done
+if [ -e "$G/got" ]; then ok "拿着令牌时被 TERM:令牌放回,排着的 1 秒内拿到"; else fail "拿着令牌时被 TERM:令牌放回" "$(ls "$G")"; fi
+kill "$w20" 2>/dev/null; wait "$w20" 2>/dev/null
+
+# 21. 排队不空转:发放闸被活着的进程一直拿着,排着的每 HEAVY_GATE_POLL(这里 0.5)秒才试一次,到排队上限照常退出 75。
+#     sleep 换成记账的桩,数一共睡了几次、每次多久。
+G="$T/g21"; mkdir -p "$G/issue" "$T/shim"
+sleep 60 & h21=$!
+printf '%s\nissue\n%s\n' "$h21" "$(date +%s)" > "$G/issue/owner"
+printf '#!/bin/sh\necho "$1" >> "%s"\nexec /bin/sleep "$@"\n' "$T/sleeps" > "$T/shim/sleep"
+chmod +x "$T/shim/sleep"
+bounded 6 env PATH="$T/shim:$PATH" LYRIMUSE_HEAVY_POLL=0.5 LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=2 \
+  LYRIMUSE_HEAVY_WAIT_MAX=2 bash "$SRC/heavy-run.sh" t21 true > /dev/null 2>&1
+rc=$?
+n="$(wc -l < "$T/sleeps" 2>/dev/null | tr -d ' ')"
+if [ "$rc" = 75 ] && [ "${n:-99}" -le 8 ] && ! grep -qx '0.2' "$T/sleeps"; then
+  ok "发放闸被占时排队不空转(2 秒里睡了 $n 次:$(tr '\n' ' ' < "$T/sleeps"))"
+else fail "发放闸被占时排队不空转" "退出码 $rc,睡了 ${n:-?} 次:$(sort "$T/sleeps" 2>/dev/null | uniq -c | tr '\n' ' ')"; fi
+kill "$h21" 2>/dev/null; wait "$h21" 2>/dev/null
 
 if [ "$fails" = 0 ]; then echo "all ok"; else echo "$fails failure(s)"; fi
 [ "$fails" = 0 ]

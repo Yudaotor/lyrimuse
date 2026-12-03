@@ -128,6 +128,14 @@ if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
   bash scripts/test-heavy-gate.sh scripts
 fi
 
+# 改到提交校验自己、它 source 的 heavy-gate.sh 或并行流程的桩测试时跑一遍桩测试:半分钟内、不编译、只用临时目录,
+# 同样排在排闸之前(15 章决策 143)。没有改动清单(手动跑)时不跑。
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
+    && /usr/bin/grep -qxE 'scripts/(commit-checks|heavy-gate|test-commit-checks-parallel)\.sh' "$PRIVATE_COMMIT_CHANGED"; then
+  step "提交校验并行流程桩测试"
+  bash scripts/test-commit-checks-parallel.sh .
+fi
+
 # 改到装机 dSYM 留存脚本或它的自测时跑一遍自测:几秒、只用临时目录(15 章决策 133)。
 if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
     && /usr/bin/grep -qxE 'lyrimuse/scripts/dsym-archive(_test)?\.sh' "$PRIVATE_COMMIT_CHANGED"; then
@@ -240,12 +248,10 @@ go_tests() {
   fi
 }
 
-# selftest(连 nowplaying-clients 原生测试)跟 go test 互不依赖,默认同时跑(15 章决策 142):串行时两段相加(中位约
-# 30 + 85 秒),同时跑约等于长的那段。内存紧时退回串行,免得两份测试一起把内存压进交换区、反而都变慢:
+# selftest(连 nowplaying-clients 原生测试)跟 go test 互不依赖,默认同时跑(15 章决策 142)。内存紧时退回串行:
 # 内存压力到「严重」(kern.memorystatus_vm_pressure_level ≥ 4)或系统报的可用内存比例(kern.memorystatus_level)
-# 低于 LYRIMUSE_CHECKS_PARALLEL_MIN_FREE(默认 20)%。「警告」(2)不算:这台机器开着十几个会话时常年停在 2、可用
-# 37～51%(采样 190 次里 167 次是 2,见决策 142),按它判就几乎从不并行。LYRIMUSE_CHECKS_PARALLEL=0 / 1 强制串行 / 并行;
-# 自测用 LYRIMUSE_CHECKS_FAKE_MEM="<压力级别> <可用%>" 代替实测值。
+# 低于 LYRIMUSE_CHECKS_PARALLEL_MIN_FREE(默认 20)%;「警告」(2)不算紧。LYRIMUSE_CHECKS_PARALLEL=0 / 1 强制串行 / 并行;
+# 自测用 LYRIMUSE_CHECKS_FAKE_MEM="<压力级别> <可用%>" 代替实测值,流程的桩测试是 scripts/test-commit-checks-parallel.sh。
 # 并行时 go test 的输出先写进 .build/go-test.log,selftest 那段跑完、go test 也结束后整段打出来;两边都等跑完再判,
 # 哪边没过都报、退出码非零。
 tests_serial_why=""
