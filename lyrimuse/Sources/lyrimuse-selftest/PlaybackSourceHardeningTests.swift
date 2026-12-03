@@ -782,6 +782,11 @@ private func wiringContracts() {
     expectEqual(rawSnap.components(separatedBy: "readStartedAt: readStartedAt)").count - 1, 2,
                 "网页撤会话未读到: 两条取快照的入口都把读的时刻交给 heldAcrossPlayerGap")
     expectEqual(gapHold.contains("gapHoldLastReadStartedAt = readStartedAt"), true, "网页撤会话未读到: 采纳快照时记下那一拍开始读的时刻")
+    // 单曲循环回到开头之前撤没撤过会话(02 章决策 332):保持结束那一支记下保持的是谁、结束在哪一刻,线上环境接到位置状态机。
+    expectEqual(sourceHas(gapHold, "if let since = gapHoldingSince {\n gapHoldingSince = nil\n if let held = gapHoldLast?.snapshot.bundleIdentifier { gapHoldEnded = (held, now) }")
+                && sourceHas(sourceBody("public static var live: PlaybackPositionEnvironment {", in: code("LyrimuseCore/Local/PlaybackPositionEnvironment.swift")),
+                             "latestGapHoldEnd: { MediaControlClient.latestGapHoldEnd() },"), true,
+                "回到开头补滞后: 撤会话保持结束时记下保持的播放器和时刻,线上位置状态机读它")
     let watcherText = code("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
     let consumeBody = sourceBody("private func consume(_ chunk: Data, arrivedAt: Date) {", in: watcherText)
     expectEqual(sourceHas(consumeBody, "if owner != previous[\"bundleIdentifier\"] as? String {\n MediaControlClient.noteStreamSessionOwner(bundleID: owner, at: arrivedAt)")

@@ -294,6 +294,16 @@ public enum MediaControlClient {
     /// `gapHoldLast` 那一拍轮询开始读的时刻。判事件流的变化轮询看没看到用它,别用快照的时刻:浏览器那份的时刻是读完页面才盖的,
     /// 撤会话落在读取期间时会比事件流报的还晚,判成看到了。
     private static var gapHoldLastReadStartedAt: Date?
+    /// 最近一次撤会话保持结束时保持的是哪个播放器、结束在哪一刻。位置状态机判「回到开头之前刚撤过会话」用,见
+    /// `LocalPlaybackSource.loopRestartFollowsSessionDrop`。
+    private static var gapHoldEnded: (bundleID: String, at: Date)?
+
+    /// 最近一次撤会话保持结束时保持的是哪个播放器、结束在哪一刻;没保持过为 nil。
+    public static func latestGapHoldEnd() -> (bundleID: String, at: Date)? {
+        gapHoldLock.lock()
+        defer { gapHoldLock.unlock() }
+        return gapHoldEnded
+    }
 
     /// 此刻屏上这首是不是网页播放器换歌空档里保持出来的。
     public static func isHoldingWebGap() -> Bool {
@@ -484,6 +494,7 @@ public enum MediaControlClient {
         }
         if let since = gapHoldingSince {
             gapHoldingSince = nil
+            if let held = gapHoldLast?.snapshot.bundleIdentifier { gapHoldEnded = (held, now) }
             logger.notice("now playing: gap hold ended after \(Int(now.timeIntervalSince(since).rounded()), privacy: .public)s (next: \(snapshot?.bundleIdentifier ?? "none", privacy: .public) playing=\(snapshot?.playing == true, privacy: .public))")
         }
         if let snapshot, let id = snapshot.bundleIdentifier {

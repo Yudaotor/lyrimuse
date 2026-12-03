@@ -26,6 +26,8 @@ public struct PlaybackPositionEnvironment {
     public var spotifyProbeRequestConfirmation: (_ key: String) -> Void
     /// 最近到达的锚点是不是在暂停中发布的(见 `MediaControlClient.latestAnchorPublishedWhilePaused`)。
     public var latestAnchorPublishedWhilePaused: () -> Bool
+    /// 最近一次撤会话保持结束时保持的是哪个播放器、结束在哪一刻(见 `MediaControlClient.latestGapHoldEnd`)。
+    public var latestGapHoldEnd: () -> (bundleID: String, at: Date)?
     /// 洛雪配置里的播放速度和改它的时刻(见 `LXMusicPlaybackRate`);只在洛雪在放时问。
     public var lxMusicPlaybackRate: () -> LXMusicPlaybackRate.Setting?
     /// any-listen 配置里的播放速度和改它的时刻(`LXMusicPlaybackRate.anyListen`);只在它在放时问。
@@ -55,8 +57,10 @@ public struct PlaybackPositionEnvironment {
         anyListenPlaybackRate: @escaping () -> LXMusicPlaybackRate.Setting? = { nil },
         anyListenPlayMode: @escaping () -> MusicPlaybackController.MusicPlaybackMode? = { nil },
         lxMusicOpenAPI: @escaping (Bool) -> LXMusicOpenAPI.State? = { _ in nil },
+        latestGapHoldEnd: @escaping () -> (bundleID: String, at: Date)? = { nil },
         pauseOutputProbe: PauseOutputProbe = .idle
     ) {
+        self.latestGapHoldEnd = latestGapHoldEnd
         self.lxMusicOpenAPI = lxMusicOpenAPI
         self.pauseOutputProbe = pauseOutputProbe
         self.browserProbeSeeked = browserProbeSeeked
@@ -99,6 +103,7 @@ public struct PlaybackPositionEnvironment {
                 LXMusicOpenAPI.shared.keepAlive(active: active)
                 return active ? LXMusicOpenAPI.shared.currentState() : nil
             },
+            latestGapHoldEnd: { MediaControlClient.latestGapHoldEnd() },
             pauseOutputProbe: .live)
     }
 }

@@ -529,6 +529,16 @@ func runPlaybackPositionTests() {
                          L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(-0.1)),
                          L.loopRestartFollowsResume(resumedAt: nil, now: t0)],
                         [true, true, false, false, false], "回到开头紧跟在恢复播放之后: 3 秒以内才算")
+            let alID = PlaybackPlayer.anyListen.bundleIdentifier
+            expectEqual([L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(0.003)),
+                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(2)),
+                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(2.1)),
+                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(-0.1)),
+                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: nil, now: t0),
+                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: ("com.apple.Music", t0), now: t0),
+                         L.loopRestartFollowsSessionDrop(bundleID: nil, gapHoldEnd: (alID, t0), now: t0)],
+                        [true, true, false, false, false, false, false],
+                        "回到开头之前刚撤过会话: 同一个播放器、保持 2 秒内刚结束才算")
             expectEqual([L.loopRestartOverrunLag(predicted: 60.611, reported: 0.403, duration: 60),
                          L.loopRestartOverrunLag(predicted: 60.2, reported: 0.4, duration: 60),
                          L.loopRestartOverrunLag(predicted: 62.5, reported: 0.4, duration: 60)].map { ($0 * 1000).rounded() / 1000 },

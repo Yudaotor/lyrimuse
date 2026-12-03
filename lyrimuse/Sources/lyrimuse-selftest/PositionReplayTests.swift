@@ -28,6 +28,8 @@ private final class ReplayRig {
     var lxAPI: LXMusicOpenAPI.State?
     /// any-listen 配置里的播放顺序(线上读它的 config.json)。
     var anyListenMode: MusicPlaybackController.MusicPlaybackMode?
+    /// 最近一次撤会话保持结束(线上由 MediaControlClient 记,见 latestGapHoldEnd)。
+    var gapHoldEnd: (bundleID: String, at: Date)?
     private(set) var source: LocalPlaybackSource!
 
     init(_ name: String) {
@@ -54,7 +56,8 @@ private final class ReplayRig {
             lxMusicPlaybackRate: { [unowned self] in self.lxRate },
             anyListenPlaybackRate: { [unowned self] in self.anyListenRate },
             anyListenPlayMode: { [unowned self] in self.anyListenMode },
-            lxMusicOpenAPI: { [unowned self] active in active ? self.lxAPI : nil })
+            lxMusicOpenAPI: { [unowned self] active in active ? self.lxAPI : nil },
+            latestGapHoldEnd: { [unowned self] in self.gapHoldEnd })
         source = LocalPlaybackSource.makeForPositionReplay(environment: env)
     }
 
@@ -1352,9 +1355,10 @@ private func replayAnyListenColdStartZeroRate() {
     expectEqual(near(one, 0.26 + 20, 0.05), true, "回放·any-listen 冷启动报 0 倍速、配置 1 倍: 照旧按 1 倍走(\(fmt(one)))")
 }
 
-/// any-listen 1.57 倍速单曲循环暂停后恢复、很快放到曲尾回开头:那份 0 秒锚点有时准(停在 59.24 恢复、先跳曲尾 59.45 再回开头那两次晚 0.05~0.06 秒,
-/// 墙钟)、有时跟自然回绕一样晚(停在 59.62 恢复那次晚 0.47 秒),学到的滞后对哪边都不准。这一次按越界量补:声音按恢复时的位置和倍速
-/// 放到曲尾就回开头,锚点晚多少补多少;真机修前照学到的补,准的那两次整圈超前 0.61 / 0.64 秒(文件时间),见 02 章决策 332。
+/// any-listen 1.57 倍速单曲循环暂停后恢复、很快放到曲尾、没撤会话就回开头:那份 0 秒锚点有时准(停在 59.24 恢复、先跳曲尾 59.45 再回开头
+/// 那两次晚 0.05~0.06 秒,墙钟)、有时跟自然回绕一样晚(停在 59.62 恢复那次晚 0.47 秒),学到的滞后对哪边都不准。这一次按越界量补:
+/// 声音按恢复时的位置和倍速放到曲尾就回开头,锚点晚多少补多少;真机修前照学到的补,准的那两次整圈超前 0.61 / 0.64 秒(文件时间)。
+/// 回开头之前撤过会话的跟自然回绕一样晚,照学到的补(按越界量补那一版真机三次超前 0.29~0.50 秒),见 02 章决策 332。
 @MainActor
 private func replayAnyListenResumeThenLoopRestart() {
     let al = PlaybackPlayer.anyListen.bundleIdentifier
@@ -1364,7 +1368,7 @@ private func replayAnyListenResumeThenLoopRestart() {
                    playing: playing, playbackRate: playing ? rate : 0, bundleIdentifier: al, anchorElapsedTime: anchor)
     }
     /// 停在 pausedAt,40 秒时恢复、读数报 resumedAt;声音放到曲尾就回开头,0 秒锚点再晚 lateBy 秒(墙钟)到。返回回开头 10 秒后屏上与真值之差。
-    func run(_ name: String, pausedAt: Double, resumedAt: Double, lateBy: Double) -> Double? {
+    func run(_ name: String, pausedAt: Double, resumedAt: Double, lateBy: Double, sessionDrop: Bool = false) -> Double? {
         let rig = ReplayRig(name)
         defer { rig.tearDown() }
         rig.anyListenMode = .repeatOne
@@ -1377,6 +1381,7 @@ private func replayAnyListenResumeThenLoopRestart() {
         var t = 40.25
         while t < audioRestart + lateBy { rig.tick(snap(resumedAt + (t - 40) * rate, anchor: resumedAt), at: at(t)); t += 0.25 }
         let anchorAt = audioRestart + lateBy
+        if sessionDrop { rig.gapHoldEnd = (al, at(anchorAt)) }
         for tt in stride(from: anchorAt + 0.01, through: anchorAt + 10, by: 0.5) { rig.tick(snap((tt - anchorAt) * rate, anchor: 0), at: at(tt)) }
         let truth = (anchorAt + 10 - audioRestart) * rate
         return rig.shown(at: at(anchorAt + 10)).map { $0 - truth }
@@ -1391,6 +1396,9 @@ private func replayAnyListenResumeThenLoopRestart() {
     let jumped = run("anylisten-resume-jump-restart", pausedAt: 25.944, resumedAt: 59.454, lateBy: 0.05)
     expectEqual(jumped.map { abs($0) <= 0.03 } ?? false, true,
                 "回放·any-listen 1.57 倍速恢复时从 25.9 跳到曲尾再回开头: 按越界量补,不照学到的补(差 \(fmt(jumped)))")
+    let dropped = run("anylisten-resume-restart-dropped", pausedAt: 59.482, resumedAt: 59.482, lateBy: 0.3, sessionDrop: true)
+    expectEqual(dropped.map { abs($0 - (0.46 - 0.3) * rate) <= 0.03 } ?? false, true,
+                "回放·any-listen 1.57 倍速停在曲尾恢复、回开头之前撤过会话: 按自然回绕照学到的 0.46 补(这里真滞后故意给 0.3,差应为 +0.251,\(fmt(dropped)))")
 }
 
 /// 网易云、QQ 单曲循环回到开头:网易云先报暂停(带曲尾那份位置)再报在放,0 秒锚点晚到约 0.39 秒;QQ 撤一下在放再报在放,

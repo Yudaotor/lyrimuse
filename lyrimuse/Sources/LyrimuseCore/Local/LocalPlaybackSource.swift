@@ -1847,12 +1847,25 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 按越界量估的滞后最多补多少(文件时间)。
     public nonisolated static let loopRestartOverrunSeedMaxSecs: Double = 1.5
 
-    /// 这次回到开头离上一次恢复播放不到 `loopRestartAfterResumeWindowSecs`:any-listen 恢复后很快放到曲尾回开头时,那份 0 秒锚点
-    /// 有时准、有时跟自然回绕一样晚(恢复时还偶尔先报曲尾),学到的滞后对不上。纯函数,selftest 覆盖。见 02 章决策 332。
+    /// 这次回到开头离上一次恢复播放不到 `loopRestartAfterResumeWindowSecs`:any-listen 恢复后很快放到曲尾、没撤会话就回开头时,那份
+    /// 0 秒锚点有时准、有时跟自然回绕一样晚(恢复时还偶尔先报曲尾),学到的滞后对不上;撤过会话的跟自然回绕一样晚
+    /// (`loopRestartFollowsSessionDrop`)。纯函数,selftest 覆盖。见 02 章决策 332。
     public nonisolated static func loopRestartFollowsResume(resumedAt: Date?, now: Date) -> Bool {
         guard let resumedAt else { return false }
         let age = now.timeIntervalSince(resumedAt)
         return age >= 0 && age <= loopRestartAfterResumeWindowSecs
+    }
+
+    /// 回到开头之前撤会话保持结束后多久以内算「这次回绕撤过会话」(`loopRestartFollowsSessionDrop`)。放到曲尾那次回绕是同一拍结束保持、
+    /// 同一拍交出 0 秒锚点(实测隔 2~4 毫秒)。
+    public nonisolated static let loopRestartGapHoldWindowSecs: Double = 2
+
+    /// 回到开头这一拍之前,这个播放器刚撤过会话、保持刚结束(`loopRestartGapHoldWindowSecs` 以内)。纯函数,selftest 覆盖。见 02 章决策 332。
+    public nonisolated static func loopRestartFollowsSessionDrop(bundleID: String?, gapHoldEnd: (bundleID: String, at: Date)?,
+                                                                 now: Date) -> Bool {
+        guard let bundleID, let gapHoldEnd, gapHoldEnd.bundleID == bundleID else { return false }
+        let age = now.timeIntervalSince(gapHoldEnd.at)
+        return age >= 0 && age <= loopRestartGapHoldWindowSecs
     }
 
     /// 回到开头这一拍按越界量估的锚点滞后(文件时间):恢复时重锚过的外推越过曲长多少,减去新锚点以来已经走的那截,
@@ -3004,12 +3017,14 @@ public final class LocalPlaybackSource: ObservableObject {
             return (trackPosSeconds, true)
         }
         // 单曲循环回到开头、开播锚点照样晚的播放器:按开播那样补学到的滞后、跟这份锚点保持(见 seedsAnchorLagOnLoopRestart)。
-        // 排在 seek 分支之前,不然这一跳被当成拖动、原样采信晚锚点。刚恢复播放就回到开头的按这一次的越界量补(loopRestartFollowsResume)。
+        // 排在 seek 分支之前,不然这一跳被当成拖动、原样采信晚锚点。刚恢复播放、没撤会话就回到开头的按这一次的越界量补
+        // (loopRestartFollowsResume、loopRestartFollowsSessionDrop)。
         if anchorLagSeed > 0, Self.seedsAnchorLagOnLoopRestart(bundleID: lastSnapshot?.bundleIdentifier),
            Self.isLoopRestartAnchor(anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted,
                                     duration: posPrevDurationSecs),
            Self.loopRestartMatchesPlayMode(bundleID: lastSnapshot?.bundleIdentifier, mode: env.anyListenPlayMode()) {
             let afterResume = Self.loopRestartFollowsResume(resumedAt: posLastResumeAt, now: now)
+                && !Self.loopRestartFollowsSessionDrop(bundleID: lastSnapshot?.bundleIdentifier, gapHoldEnd: env.latestGapHoldEnd(), now: now)
             let seed = afterResume
                 ? Self.loopRestartOverrunLag(predicted: predicted, reported: rawReported, duration: posPrevDurationSecs)
                 : anchorLagSeed
