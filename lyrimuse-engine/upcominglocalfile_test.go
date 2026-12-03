@@ -11,12 +11,12 @@ import (
 	"time"
 )
 
-// 待播带着文件路径的放本机文件播放器(VOX、Cog、Pine Player、Serato DJ、foobar2000、reAMP、IINA):预取那一轮按待播那首的文件读
+// 待播带着文件路径的放本机文件播放器(VOX、Cog、Pine Player、Serato DJ、foobar2000、IINA):预取那一轮按待播那首的文件读
 // 同名 .lrc,开播前缓存里就是文件里那份。见 02 章决策 329、333。
 func TestUpcomingLocalFilePrefetchRoundReadsFileLyrics(t *testing.T) {
 	for _, c := range []struct{ player, bundle string }{
 		{playerVox, voxBundleID}, {playerCog, cogBundleID}, {playerPinePlayer, pinePlayerBundleID}, {playerSeratoDJ, seratoDJBundleID},
-		{playerFoobar2000, foobar2000BundleID}, {playerReamp, reampBundleID}, {playerIINA, iinaBundleID},
+		{playerFoobar2000, foobar2000BundleID}, {playerIINA, iinaBundleID},
 	} {
 		t.Run(c.player, func(t *testing.T) {
 			env := setupYieldTest(t)
@@ -48,21 +48,21 @@ func TestUpcomingLocalFilePrefetchRoundReadsFileLyrics(t *testing.T) {
 	}
 }
 
-// 名单只放实测过、待播带文件路径的播放器;待播带路径但没实测的(Swinsian)、不带路径的(洛雪)和在线播放器不交。
+// 名单只放实测过、待播带文件路径的播放器;待播带路径但没实测的(Swinsian、reAMP)、不带路径的(洛雪)和在线播放器不交。
 func TestReadsUpcomingLocalFileLyricsList(t *testing.T) {
-	for _, p := range []string{playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ, playerFoobar2000, playerReamp, playerIINA} {
+	for _, p := range []string{playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ, playerFoobar2000, playerIINA} {
 		if !readsUpcomingLocalFileLyrics(p) {
 			t.Errorf("%s 待播那一轮读文件歌词", p)
 		}
 	}
-	for _, p := range []string{playerSwinsian, playerLXMusic, playerKaset, playerQQMusic, ""} {
+	for _, p := range []string{playerSwinsian, playerReamp, playerLXMusic, playerKaset, playerQQMusic, ""} {
 		if readsUpcomingLocalFileLyrics(p) {
 			t.Errorf("%q 不在名单里", p)
 		}
 	}
 }
 
-// foobar2000、reAMP、IINA 的待播从 App 交的列表来,每一行的 File 就是完整路径:待播那首带着它,预取那一轮才读得到文件旁的 .lrc。
+// foobar2000、reAMP、IINA 的待播从 App 交的列表来,每一行的 File 就是完整路径(reAMP 没实测、不在 readsUpcomingLocalFileLyrics 名单里)。
 func TestPlaylistQueuesCarryUpcomingFilePath(t *testing.T) {
 	tracks := pineTracks("A", "B", "C")
 	for i := range tracks {
