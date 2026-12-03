@@ -58,6 +58,57 @@ public enum OverlayRowSpacing {
         max(value, 0)
     }
 
+    /// 上下交替(04 章决策 98)一格里画的那一句:带不带逐词读音,真画了没有整行读音那一行、译文那一行(替另一格占的位不算)。
+    public struct AlternateSlotLine: Equatable, Sendable {
+        public var perWordReadings: Bool
+        public var readingRow: Bool
+        public var translationRow: Bool
+
+        public init(perWordReadings: Bool, readingRow: Bool, translationRow: Bool) {
+            self.perWordReadings = perWordReadings
+            self.readingRow = readingRow
+            self.translationRow = translationRow
+        }
+    }
+
+    /// 上下交替两格里随读音带夹的几处间距:当前句那一格、下一句那一格各自译文那一行(真行或占位行)顶上,
+    /// 和两格之间(当前句在上时是下一句那一格顶上,在下时是当前句那一格顶上)。
+    public struct AlternateSlotSpacing: Equatable, Sendable {
+        public let currentTranslation: Double
+        public let nextTranslation: Double
+        public let gapBelowCurrent: Double
+        public let gapBelowNext: Double
+
+        public init(currentTranslation: Double, nextTranslation: Double, gapBelowCurrent: Double, gapBelowNext: Double) {
+            self.currentTranslation = currentTranslation
+            self.nextTranslation = nextTranslation
+            self.gapBelowCurrent = gapBelowCurrent
+            self.gapBelowNext = gapBelowNext
+        }
+    }
+
+    /// 上下交替两格的间距。两格都留出这一对句子里任一句带的整行读音行 / 译文行,没带的那一格画同高的占位行(04 章决策 100),
+    /// 所以这里只看这一行位上画不画东西,不看哪一格是真行、哪一格是占位行:行结构一样的两格一样高,换句时另一格不上下挪。
+    /// 读音行(真行或占位)下面的译文、上面那一格最后是读音行或标在字下方的逐词读音(两格都没有译文行)、下面那一格顶上是
+    /// 标在字上方的逐词读音时,负值夹到 0;占位行是空白,夹到 0 只是比设定多留一点空。见 04 章决策 123、124。
+    public static func alternateSlots(current: AlternateSlotLine, next: AlternateSlotLine,
+                                      values: Values, readingPosition: PerWordReadingPosition) -> AlternateSlotSpacing {
+        let reservesReadingRow = current.readingRow || next.readingRow
+        let reservesTranslationRow = current.translationRow || next.translationRow
+        func translation(_ slot: AlternateSlotLine) -> Double {
+            spacing(values.translation, belowReadings: reservesReadingRow ? .below : slot.perWordReadings ? readingPosition : nil)
+        }
+        func gap(upper: AlternateSlotLine, lower: AlternateSlotLine) -> Double {
+            let upperEndsWithReadings = !reservesTranslationRow
+                && (reservesReadingRow || (upper.perWordReadings && readingPosition == .below))
+            return spacing(nextLine: values.nextLine, belowIntroDots: false, belowReadings: upperEndsWithReadings,
+                           readingsOnTop: lower.perWordReadings && readingPosition == .above)
+        }
+        return AlternateSlotSpacing(currentTranslation: translation(current), nextTranslation: translation(next),
+                                    gapBelowCurrent: gap(upper: current, lower: next),
+                                    gapBelowNext: gap(upper: next, lower: current))
+    }
+
     /// 三项里的哪一项。
     public enum Item: Hashable, Sendable {
         case romanization, translation, nextLine

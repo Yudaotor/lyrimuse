@@ -77,8 +77,21 @@ func runReadingPositionTests() {
     expectEqual([sourceHas(ruby, "@AppStorage(\"np:perWordReadingPosition\")"),
                  sourceHas(ruby, "if above { reading(cell.group) }"), sourceHas(ruby, "if !above { reading(cell.group) }")],
                 [true, true, true], "注音位置: 歌词管理预览 / 设置示例直读同一个键,读音按它排在字前或字后")
-    let share = sourceBody("private func rubyLine(", in: read("lyrimuse/UI/LyricShareWindow.swift"))
-    expectEqual(sourceHas(share, "AppSettings.shared.perWordReadingPosition == .above"), true, "注音位置: 分享卡片的读音列跟设置")
+    // 分享卡片:注音位置进卡片和出图的键,窗口开着时改设置当场重画;读音列只看卡片里那一份,不直读设置(直读的话缓存的图不重画,
+    // 预览、拷贝、保存都是旧位置)。
+    let shareWindow = read("lyrimuse/UI/LyricShareWindow.swift")
+    let share = sourceBody("private func rubyLine(", in: shareWindow)
+    expectEqual([sourceHas(share, "let above = card.readingPosition == .above"),
+                 sourceHas(share, "AppSettings.shared"),
+                 sourceHas(sourceBody("private struct RenderKey: Equatable {", in: shareWindow),
+                           "let readingPosition: PerWordReadingPosition"),
+                 sourceHas(sourceBody("private var renderKey: RenderKey {", in: shareWindow), "readingPosition: readingPosition,"),
+                 sourceHas(sourceBody("private func card(", in: shareWindow), "readingPosition: readingPosition)"),
+                 sourceHas(sourceBody("struct Card {", in: shareWindow), "let readingPosition: PerWordReadingPosition"),
+                 sourceHas(shareWindow,
+                           ".onReceive(AppSettings.shared.$perWordReadingPosition.removeDuplicates()) { readingPosition = $0 }")],
+                [true, false, true, true, true, true, true],
+                "注音位置: 分享卡片的读音列按卡片里的注音位置排,它进出图的键、窗口开着时跟着设置变")
     let layerRow = read("lyrimuse/UI/LyricsLayerListRow.swift")
     let block = sourceBody("private static func wordBlock(", in: layerRow)
     expectEqual([sourceHas(block, "style.readingPosition.offsets(mainHeight: unit.mainHeight"),
@@ -105,12 +118,12 @@ func runReadingPositionTests() {
     expectEqual([sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))"),
                  sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings, "
                                       + "afterRomanizationRow: romanizationRowText != nil))"),
-                 sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))"),
-                 sourceCount(overlay, ".padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings, "
-                                      + "afterRomanizationRow: alternateNextRomanization != nil))"),
+                 sourceCount(overlay, "translationSpacing(afterReadings: translationFollowsNextReadings))"),
+                 sourceCount(overlay, ".padding(.top, CGFloat(alternateSpacing.currentTranslation))"),
+                 sourceCount(overlay, ".padding(.top, CGFloat(alternateSpacing.nextTranslation))"),
                  sourceCount(overlay, ".padding(.top, upcomingTranslationSpacing)"),
                  sourceCount(overlay, "CGFloat(rowSpacing.translation)")],
-                [1, 3, 1, 1, 2, 0], "注音位置: 悬浮歌词译文那一行(当前句 / 下一句,上下交替、换句动画、前奏各一处)都按读音位置算间距,紧跟整行读音那一行的几处带上它,上下交替的占位行不带,前奏两处经 upcomingTranslationSpacing")
+                [0, 2, 0, 2, 2, 2, 0], "注音位置: 悬浮歌词译文那一行(不交替、换句动画尾巴各一处带整行读音,前奏两处经 upcomingTranslationSpacing)都按读音位置算间距,上下交替两格的真行和占位行同一个值(OverlayRowSpacing.alternateSlots)")
     expectEqual([sourceHas(sourceBody("private func translationSpacing(", in: overlay),
                            "OverlayRowSpacing.spacing(rowSpacing.translation,"),
                  sourceHas(sourceBody("private func translationSpacing(", in: overlay),
@@ -118,11 +131,11 @@ func runReadingPositionTests() {
                  sourceHas(sourceBody("private var upcomingTranslationSpacing: CGFloat", in: overlay),
                            ": translationSpacing(afterReadings: translationFollowsNextReadings, afterRomanizationRow: romanizationRowText != nil)"),
                  sourceHas(sourceBody("private var translationFollowsLineReadings: Bool", in: overlay),
-                           "line != nil && usesPerWordRomanization && romanizationRowText == nil && !alternateReservesRomanization"),
+                           "line != nil && usesPerWordRomanization && romanizationRowText == nil"),
                  sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
                            "playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil"),
                  sourceHas(sourceBody("private var translationFollowsNextReadings: Bool", in: overlay),
-                           "&& romanizationRowText == nil && !alternateReservesRomanization")],
+                           "&& romanizationRowText == nil")],
                 [true, true, true, true, true, true],
                 "注音位置: 译文间距只在紧跟逐词读音时按读音位置夹,中间隔着读音行、「下一句」关着没画那一块时原样")
     expectEqual(sourceHas(sourceBody("private func rowSpec(", in: read("lyrimuse/UI/WrappedKaraokeRows.swift")),

@@ -13,8 +13,10 @@ struct LyricShareWindow: View {
     @State private var showsTranslation = true
     @State private var showsRomanization = false
     @State private var showsBrand = true
+    /// 读音标在字的上方还是下方:窗口开着时跟着设置页「注音位置」变,改了就重画。
+    @State private var readingPosition = AppSettings.shared.perWordReadingPosition
     @State private var feedback: String?
-    /// 出好的图,按「选了哪几句 + 三个开关 + 第几份快照」记(`RenderKey`):提示文字这类不改图的状态变了不重画,
+    /// 出好的图,按「选了哪几句 + 三个开关 + 注音位置 + 第几份快照」记(`RenderKey`):提示文字这类不改图的状态变了不重画,
     /// 拷贝 / 保存 / 分享用同一张。句子多时一张图几千像素高,每次重画都压在主线程上。
     @State private var rendered: (key: RenderKey, image: NSImage?)?
     @State private var snapshotGeneration = 0
@@ -28,12 +30,13 @@ struct LyricShareWindow: View {
         let showsTranslation: Bool
         let showsRomanization: Bool
         let showsBrand: Bool
+        let readingPosition: PerWordReadingPosition
         let brandIconLoaded: Bool
     }
 
     private var renderKey: RenderKey {
         RenderKey(generation: snapshotGeneration, selection: selection, showsTranslation: showsTranslation,
-                  showsRomanization: showsRomanization, showsBrand: showsBrand,
+                  showsRomanization: showsRomanization, showsBrand: showsBrand, readingPosition: readingPosition,
                   brandIconLoaded: showsBrand && appIcons.own != nil)
     }
 
@@ -59,6 +62,7 @@ struct LyricShareWindow: View {
         .navigationTitle(L10n.t("分享歌词"))
         .task { load() }
         .onReceive(AppActions.shared.lyricShareRefreshRequests) { load() }
+        .onReceive(AppSettings.shared.$perWordReadingPosition.removeDuplicates()) { readingPosition = $0 }
     }
 
     private func content(_ snapshot: Snapshot) -> some View {
@@ -179,7 +183,7 @@ struct LyricShareWindow: View {
         return LyricShareCardView.Card(
             title: snapshot.title, artist: snapshot.artist, artwork: snapshot.artwork, background: snapshot.background,
             lines: picked, showsTranslation: showsTranslation, showsRomanization: showsRomanization,
-            showsBrand: showsBrand)
+            showsBrand: showsBrand, readingPosition: readingPosition)
     }
 
     @MainActor private func render(_ snapshot: Snapshot) -> NSImage? {
@@ -253,6 +257,7 @@ struct LyricShareCardView: View {
         let showsTranslation: Bool
         let showsRomanization: Bool
         let showsBrand: Bool
+        let readingPosition: PerWordReadingPosition
     }
 
     let card: Card
@@ -336,10 +341,10 @@ struct LyricShareCardView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// 读音标在对应的字旁边:一组字一列,读音在字的上方或下方(「注音位置」),放不下时整组折行(同歌词管理预览的
-    /// `LyricsRubyLine`)。
+    /// 读音标在对应的字旁边:一组字一列,读音在字的上方或下方(`card.readingPosition`,「注音位置」),放不下时整组折行
+    /// (同歌词管理预览的 `LyricsRubyLine`)。
     private func rubyLine(_ groups: [LyricsRubyGroup], fontSize: CGFloat) -> some View {
-        let above = AppSettings.shared.perWordReadingPosition == .above
+        let above = card.readingPosition == .above
         return WrapLayout(horizontalSpacing: fontSize * 0.12, verticalSpacing: fontSize * 0.3, rowAlignment: .leading) {
             ForEach(Array(groups.enumerated()), id: \.offset) { _, group in
                 VStack(alignment: .center, spacing: fontSize * 0.1) {

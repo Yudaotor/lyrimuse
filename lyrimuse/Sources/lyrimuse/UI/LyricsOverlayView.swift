@@ -1425,11 +1425,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             }
             if translationRowText != nil {
                 translationRow.reportsContentRow(.translation, in: contentRowRectsSpace)
-                    .padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings,
-                                                      afterRomanizationRow: romanizationRowText != nil))
+                    .padding(.top, CGFloat(alternateSpacing.currentTranslation))
             } else if alternateReservesTranslation {
                 alternateSecondaryPlaceholder(translation: true)
-                    .padding(.top, translationSpacing(afterReadings: translationFollowsLineReadings))
+                    .padding(.top, CGFloat(alternateSpacing.currentTranslation))
             }
         }
     }
@@ -1449,11 +1448,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
             }
             if let tr = alternateNextTranslation {
                 alternateNextSecondaryRow(tr, translation: true)
-                    .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings,
-                                                      afterRomanizationRow: alternateNextRomanization != nil))
+                    .padding(.top, CGFloat(alternateSpacing.nextTranslation))
             } else if alternateReservesTranslation {
                 alternateSecondaryPlaceholder(translation: true)
-                    .padding(.top, translationSpacing(afterReadings: translationFollowsNextReadings))
+                    .padding(.top, CGFloat(alternateSpacing.nextTranslation))
             }
         }
     }
@@ -1555,10 +1553,10 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
                 VStack(alignment: duetAlignment, spacing: 0) {
                     if alternate.currentOnTop {
                         alternateMainSlot
-                        alternateNextSlot.padding(.top, alternateSlotSpacing(currentOnTop: true))
+                        alternateNextSlot.padding(.top, CGFloat(alternateSpacing.gapBelowCurrent))
                     } else {
                         alternateNextSlot
-                        alternateMainSlot.padding(.top, alternateSlotSpacing(currentOnTop: false))
+                        alternateMainSlot.padding(.top, CGFloat(alternateSpacing.gapBelowNext))
                     }
                 }
                 .frame(maxWidth: alternateBlockWidth)
@@ -2490,23 +2488,15 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         upcomingWordGroups != nil && playback.readingPosition == .above
     }
 
-    /// 上下交替时两格之间的间距(下面那一格顶上):上面那一格的底边是读音带(没有译文行、也没有替另一格占位的行,最后是整行读音那一行
-    /// 或标在字下方的逐词读音),或下面那一格顶上是逐词读音(标在字上方)时负值夹到 0(`OverlayRowSpacing.spacing(nextLine:…)`)。
-    /// 前奏 / 间奏时「•••」撑在一行歌词高的占位里,不算紧跟圆点。
-    private func alternateSlotSpacing(currentOnTop: Bool) -> CGFloat {
-        let below = playback.readingPosition == .below
-        let currentEndsWithReadings = !alternateReservesTranslation
-            && (romanizationRowText != nil
-                || (!alternateReservesRomanization && line != nil && usesPerWordRomanization && below))
-        let nextEndsWithReadings = !alternateReservesTranslation
-            && (alternateNextRomanization != nil
-                || (!alternateReservesRomanization && nextLineText != nil && upcomingWordGroups != nil && below))
-        let currentReadingsOnTop = line != nil && usesPerWordRomanization && !below
-        let nextReadingsOnTop = nextLineText != nil && nextLineReadingsOnTop
-        return CGFloat(OverlayRowSpacing.spacing(
-            nextLine: rowSpacing.nextLine, belowIntroDots: false,
-            belowReadings: currentOnTop ? currentEndsWithReadings : nextEndsWithReadings,
-            readingsOnTop: currentOnTop ? nextReadingsOnTop : currentReadingsOnTop))
+    /// 上下交替时两格译文那一行(真行或占位行)顶上、两格之间的间距,按这一对句子算,不看哪一格是真行、哪一格是占位行
+    /// (`OverlayRowSpacing.alternateSlots`)。前奏 / 间奏时「•••」撑在一行歌词高的占位里,不算紧跟圆点。
+    private var alternateSpacing: OverlayRowSpacing.AlternateSlotSpacing {
+        OverlayRowSpacing.alternateSlots(
+            current: .init(perWordReadings: line != nil && usesPerWordRomanization,
+                           readingRow: romanizationRowText != nil, translationRow: translationRowText != nil),
+            next: .init(perWordReadings: nextLineText != nil && upcomingWordGroups != nil,
+                        readingRow: alternateNextRomanization != nil, translationRow: alternateNextTranslation != nil),
+            values: rowSpacing, readingPosition: playback.readingPosition)
     }
 
     /// 换句动画两格之间的间距:下一格里画着「下一句」时同 `nextLineSpacing`,没画时负值夹到 0
@@ -2515,16 +2505,15 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         CGFloat(OverlayRowSpacing.spacing(lineChangeStage: Double(nextLineSpacing), nextLineDrawn: nextRowNow.id != nil))
     }
 
-    /// 当前句那一块带逐词读音,它的译文直接接在下面:中间没有整行读音那一行,上下交替时也没有替另一格占位的读音行。
+    /// 当前句那一块带逐词读音,它的译文直接接在下面:中间没有整行读音那一行(不交替时;上下交替走 `alternateSpacing`)。
     private var translationFollowsLineReadings: Bool {
-        line != nil && usesPerWordRomanization && romanizationRowText == nil && !alternateReservesRomanization
+        line != nil && usesPerWordRomanization && romanizationRowText == nil
     }
 
-    /// 下一句那一块(前奏 / 间奏时接下来那句、上下交替时的下一句)带逐词读音,它的译文直接接在下面,中间同样没有读音行。
+    /// 前奏 / 间奏时接下来那句带逐词读音,它的译文直接接在下面,中间同样没有读音行。
     /// 「下一句」关着时那一块不画(`nextLinePreviewRow`),译文上面是「•••」,不算。
     private var translationFollowsNextReadings: Bool {
-        playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil
-            && romanizationRowText == nil && !alternateReservesRomanization
+        playback.showNextLinePreview && nextLineText != nil && upcomingWordGroups != nil && romanizationRowText == nil
     }
 
     /// 前奏 / 间奏、「下一句」那一行没画出来(关着,或没有下一句)时,接下来那句的读音、译文直接接在「•••」下面(见 04 章决策 122)。

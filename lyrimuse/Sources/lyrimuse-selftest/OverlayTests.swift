@@ -1024,6 +1024,91 @@ func runOverlayTests() {
                      S.spacing(lineChangeStage: 4, nextLineDrawn: false), S.spacing(lineChangeStage: 20, nextLineDrawn: false),
                      S.spacing(lineChangeStage: -8, nextLineDrawn: true), S.spacing(lineChangeStage: 4, nextLineDrawn: true)],
                     [0, 0, 4, 20, -8, 4], "行间距: 换句动画下一格没画「下一句」时两格间距负值夹到 0,画着时照传进来的值")
+        // 上下交替两格(04 章决策 98、100):两格都留出这一对句子里任一句带的读音行 / 译文行,没带的那一格画同高的占位行。
+        // 间距只能看这一行位上画不画东西:哪一格是真行、哪一格是占位行一换,两格就不一样高,换句时另一格上下跳(见 04 章决策 124)。
+        typealias Slot = S.AlternateSlotLine
+        // 一句的三种读音(逐词、整行、没有)× 有无译文。
+        let slotLines = [false, true].flatMap { tr in
+            [Slot(perWordReadings: true, readingRow: false, translationRow: tr),
+             Slot(perWordReadings: false, readingRow: true, translationRow: tr),
+             Slot(perWordReadings: false, readingRow: false, translationRow: tr)]
+        }
+        let altValues = [-8.0, 0, 6].flatMap { tr in [-8.0, 0, 6].map { S.Values(romanization: 0, translation: tr, nextLine: $0) } }
+        // 一格的高:主行(逐词读音那一块更高)+ 留着的读音行 + 留着的译文行(真行和占位行一样高)。
+        func slotHeight(_ slot: Slot, pair: (Slot, Slot), translationGap: Double, values: S.Values) -> Double {
+            let reading = pair.0.readingRow || pair.1.readingRow
+            let translation = pair.0.translationRow || pair.1.translationRow
+            return (slot.perWordReadings ? 58 : 41) + (reading ? values.romanization + 19 : 0)
+                + (translation ? translationGap + 21 : 0)
+        }
+        var altBad: [String] = []
+        var altSeen: [String: S.AlternateSlotSpacing] = [:]
+        for position in [PerWordReadingPosition.below, .above] { for values in altValues {
+            for current in slotLines { for next in slotLines {
+                let got = S.alternateSlots(current: current, next: next, values: values, readingPosition: position)
+                let reading = current.readingRow || next.readingRow
+                let translation = current.translationRow || next.translationRow
+                let tag = "\(position) tr\(values.translation) nx\(values.nextLine) \(current) / \(next)"
+                // 同一对保留标记、同样的逐词读音,换哪一格是真行结果都一样。
+                let key = "\(position) \(values) \(current.perWordReadings) \(next.perWordReadings) \(reading) \(translation)"
+                if let seen = altSeen[key], seen != got { altBad.append("真行 / 占位换了间距就变: " + tag) }
+                altSeen[key] = got
+                if current.perWordReadings == next.perWordReadings, got.currentTranslation != got.nextTranslation {
+                    altBad.append("两格行结构一样、译文间距不一样: " + tag)
+                }
+                // 不压到读音上:读音行(真行或占位)下面的译文、最后是读音带的那一格下面、顶上是读音的那一格。
+                if reading, min(got.currentTranslation, got.nextTranslation) < 0 { altBad.append("译文压到读音行上: " + tag) }
+                if !reading, current.perWordReadings, position == .below, got.currentTranslation < 0 {
+                    altBad.append("当前句译文压到逐词读音上: " + tag)
+                }
+                if !translation, reading || (current.perWordReadings && position == .below), got.gapBelowCurrent < 0 {
+                    altBad.append("下一格压到当前句的读音带上: " + tag)
+                }
+                if next.perWordReadings, position == .above, got.gapBelowCurrent < 0 { altBad.append("下一句顶上的读音被压: " + tag) }
+                // 哪儿都没有读音时原样。
+                if !reading, !current.perWordReadings, !next.perWordReadings,
+                   got != S.AlternateSlotSpacing(currentTranslation: values.translation, nextTranslation: values.translation,
+                                                 gapBelowCurrent: values.nextLine, gapBelowNext: values.nextLine) {
+                    altBad.append("没有读音也改了间距: " + tag)
+                }
+            } }
+            // 换句:A 唱时 A 在上、B 在下;换到 B 唱,B 留在下面那一格,上面那一格换成 C(反过来 B 在上也一样)。两对的保留标记一样、
+            // A 和 C 的逐词读音一样时,B 离卡片上沿(或下沿)的距离不变。
+            for a in slotLines { for b in slotLines { for c in slotLines
+            where a.perWordReadings == c.perWordReadings
+                && (a.readingRow || b.readingRow) == (b.readingRow || c.readingRow)
+                && (a.translationRow || b.translationRow) == (b.translationRow || c.translationRow) {
+                let before = S.alternateSlots(current: a, next: b, values: values, readingPosition: position)
+                let after = S.alternateSlots(current: b, next: c, values: values, readingPosition: position)
+                let fromTop = (slotHeight(a, pair: (a, b), translationGap: before.currentTranslation, values: values)
+                                   + before.gapBelowCurrent,
+                               slotHeight(c, pair: (b, c), translationGap: after.nextTranslation, values: values)
+                                   + after.gapBelowNext)
+                if fromTop.0 != fromTop.1 {
+                    altBad.append("换句时下面那一格挪了 \(fromTop.1 - fromTop.0): \(position) \(values) \(a) \(b) \(c)")
+                }
+                let fromBottom = (before.gapBelowNext + slotHeight(a, pair: (a, b), translationGap: before.currentTranslation,
+                                                                   values: values),
+                                  after.gapBelowCurrent + slotHeight(c, pair: (b, c), translationGap: after.nextTranslation,
+                                                                     values: values))
+                if fromBottom.0 != fromBottom.1 {
+                    altBad.append("换句时上面那一格挪了 \(fromBottom.1 - fromBottom.0): \(position) \(values) \(a) \(b) \(c)")
+                }
+            } } }
+        } }
+        expectEqual(altBad, [], "行间距: 上下交替两格按这一对句子的保留标记算间距,真行和占位行一样,换句时另一格不挪、不压到读音上")
+        // 04 章决策 124 那个例子:整行读音、译文间距 −8,当前句没译文、下一句有译文,两格的译文行(一格占位、一格真行)都夹到 0。
+        let wholeLine = S.alternateSlots(current: Slot(perWordReadings: false, readingRow: true, translationRow: false),
+                                         next: Slot(perWordReadings: false, readingRow: true, translationRow: true),
+                                         values: S.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
+        expectEqual([wholeLine.currentTranslation, wholeLine.nextTranslation, wholeLine.gapBelowCurrent, wholeLine.gapBelowNext],
+                    [0, 0, -8, -8], "行间距: 上下交替整行读音下面的译文占位行跟真行一样夹到 0,两格之间隔着译文行、照设置值")
+        // 一句带读音、一句不带,都没译文:上面那一格最后是读音行(真行或占位)时两格之间都夹到 0。
+        let readingOnly = S.alternateSlots(current: Slot(perWordReadings: false, readingRow: false, translationRow: false),
+                                           next: Slot(perWordReadings: false, readingRow: true, translationRow: false),
+                                           values: S.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
+        expectEqual([readingOnly.gapBelowCurrent, readingOnly.gapBelowNext], [0, 0],
+                    "行间距: 上下交替读音占位行下面跟真读音行下面一样夹到 0")
         // 图层行一行字的高度:位图、换行模式行距、滚动模式行框三处共用。
         typealias L = OverlayRowLayout
         expectEqual(L.blockHeight(main: 43, roma: nil, romaGap: 6), 43, "行间距: 没有逐词读音时行高只有主行,读音间距不起作用")

@@ -110,8 +110,6 @@ private struct DestinationStatusIndicator: View {
     }
 }
 
-/// 输入框前面常驻一个标题。设置页这些卡片不在 Form 里,TextField 自己的 label 不显示,
-/// 只剩框里的占位字 —— 一填上内容就看不出这一栏是什么。
 // 敏感凭据字段(Token/API Key/Secret)的统一展示方式:填过的凭据收成一行紧凑的"已设置 + 更改"
 // (遮罩输入框一排圆点不好看,内容反正不可见,摆着也没有信息量);只有从没填过、或者用户主动点"更改"
 // 时,才展开成可编辑的 SecureField。isEditing 的初始值取决于构造时刻 value 是否为空 —— 已配置的字段
@@ -3030,6 +3028,7 @@ struct AccountLinkingTab: View {
             if appSettings.discordCustomButtonEnabled {
                 SettingsRawRow(insetToText: true) {
                     VStack(alignment: .leading, spacing: 8) {
+                        // 标签常驻在输入框前面:卡片不在 Form 里,TextField 自己的 label 不显示,填上内容后只剩框里的字、看不出是哪一栏。
                         // 标签列取两行里最宽的那个,两个输入框左边对齐(各语言标签长短不一)。
                         Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                             GridRow {

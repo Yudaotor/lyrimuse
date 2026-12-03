@@ -2713,7 +2713,7 @@ func runSourceContractSurfaceTests() {
             let followsReadings = sourceBody("private var nextLineFollowsLineReadings: Bool", in: view)
             let readingsOnTop = sourceBody("private var nextLineReadingsOnTop: Bool", in: view)
             let stageGap = sourceBody("private var lineChangeStageSpacing: CGFloat", in: view)
-            let altGap = sourceBody("private func alternateSlotSpacing(currentOnTop: Bool) -> CGFloat", in: view)
+            let altGap = sourceBody("private var alternateSpacing: OverlayRowSpacing.AlternateSlotSpacing", in: view)
             expectEqual([sourceHas(nextGap, "OverlayRowSpacing.spacing(nextLine: rowSpacing.nextLine, belowIntroDots: line == nil,"),
                          sourceHas(nextGap, "belowReadings: nextLineFollowsLineReadings, readingsOnTop: nextLineReadingsOnTop"),
                          sourceHas(followsReadings, "line != nil && translationRowText == nil"),
@@ -2722,12 +2722,12 @@ func runSourceContractSurfaceTests() {
                          sourceHas(stageGap, "OverlayRowSpacing.spacing(lineChangeStage: Double(nextLineSpacing), nextLineDrawn: nextRowNow.id != nil)"),
                          sourceHas(stageRows, "spacing: lineChangeStageSpacing,"),
                          sourceCount(plainRows, ".padding(.top, nextLineSpacing)") == 2,
-                         sourceHas(altGap, "belowReadings: currentOnTop ? currentEndsWithReadings : nextEndsWithReadings,"),
-                         sourceHas(altGap, "readingsOnTop: currentOnTop ? nextReadingsOnTop : currentReadingsOnTop"),
-                         sourceHas(altGap, "let currentEndsWithReadings = !alternateReservesTranslation"),
-                         sourceHas(altGap, "let nextEndsWithReadings = !alternateReservesTranslation"),
-                         sourceHas(plainRows, "alternateNextSlot.padding(.top, alternateSlotSpacing(currentOnTop: true))"),
-                         sourceHas(plainRows, "alternateMainSlot.padding(.top, alternateSlotSpacing(currentOnTop: false))"),
+                         sourceHas(altGap, "current: .init(perWordReadings: line != nil && usesPerWordRomanization,"),
+                         sourceHas(altGap, "readingRow: romanizationRowText != nil, translationRow: translationRowText != nil),"),
+                         sourceHas(altGap, "next: .init(perWordReadings: nextLineText != nil && upcomingWordGroups != nil,"),
+                         sourceHas(altGap, "readingRow: alternateNextRomanization != nil, translationRow: alternateNextTranslation != nil),"),
+                         sourceHas(plainRows, "alternateNextSlot.padding(.top, CGFloat(alternateSpacing.gapBelowCurrent))"),
+                         sourceHas(plainRows, "alternateMainSlot.padding(.top, CGFloat(alternateSpacing.gapBelowNext))"),
                          sourceCount(view, "CGFloat(rowSpacing.nextLine)") == 0],
                         Array(repeating: true, count: 15),
                         "悬浮歌词下一句: 紧跟「•••」/ 读音带、顶上是读音时负间距夹到 0,换句动画、上下交替、不交替三条路都是")
