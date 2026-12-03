@@ -20,6 +20,129 @@ each version's git tag annotation and on its
   完整流程见 docs/releasing.md。
 -->
 
+## v1.15.0
+
+New / 新功能
+- Added Serato DJ, IINA and any-listen as built-in players, bringing the
+  total to twenty-five
+  新增内置播放器 Serato DJ、IINA 与 any-listen，增至 25 款
+- Added Custom Lyrics Sources to Labs, letting you add scripts as lyrics
+  sources
+  实验室新增「自定义歌词来源」，可添加脚本作为歌词来源
+- Added Show Lyrics In for the notch: below, in the ears beside the notch,
+  in the middle or hidden
+  灵动岛新增「歌词放在」：下方、两耳、中间或不显示
+- Added Default, Minimal, Flush and Full style presets for the notch, plus
+  your own
+  灵动岛新增样式预设：默认、极简、贴顶、完整，也可保存自己的
+- You can now click the audio wave in the expanded notch to switch output
+  devices and change volume
+  点灵动岛展开后的音浪，可切换输出设备、调节音量
+- You can now edit the expanded notch's quick action buttons in place by
+  long-pressing or right-clicking
+  灵动岛展开后的快捷按钮可就地编辑，长按或右键即可增删、换位
+- Added an Open Menu Bar Panel button to the notch, opening the panel
+  right below it
+  灵动岛新增「打开菜单栏面板」按钮，面板就在灵动岛下方弹出
+- Added font scale, spacing, dimming and blur controls to the full-size
+  lyrics window
+  完整尺寸的歌词窗口新增字号缩放、间距、变暗与模糊调节
+- You can now set the font, weight and color of romanization and
+  translation in the lyrics window
+  歌词窗口的读音与译文可单独设置字体、粗细和颜色
+- Added Reading Position to show per-word readings such as furigana and
+  pinyin above the text
+  新增「注音位置」，假名、拼音等逐字读音可标在字的上方
+- You can now arrange the menu bar panel's tiles in Settings
+  设置里也能排列菜单栏面板的格子
+- Added a Low Confidence status to the Lyrics Manager for auto-matched
+  lyrics worth checking
+  歌词管理新增「低可信」状态，方便核对自动匹配的低分歌词
+- You can now use YouTube Music and Spotify installed as apps from Chrome,
+  Edge or Brave
+  从浏览器装成 App 的 YouTube Music 与 Spotify 现在能直接识别
+- You can now use Kugou Music's iPad app on Apple silicon Macs
+  现在支持 Apple 芯片 Mac 上的酷狗音乐 iPad 版
+- You can now sign in to Last.fm without your own API key
+  现在无需自己申请 API Key 即可登录 Last.fm
+- Added a dot on the menu bar icon and a notification when an update is
+  waiting
+  有更新等着安装时，菜单栏图标显示红点并发送通知
+
+Improved / 改进
+- Improved software updates to install automatically when you're away and
+  nothing is playing
+  软件更新会在你离开、没在放歌时自动装好
+- Improved lyrics matching, with fewer lyrics from another version or
+  song; affected songs are rematched
+  改进歌词匹配，更少配到别的版本或别的歌，受影响的歌会自动重配
+- Improved songs in non-Latin scripts to prefer lyrics in their own script
+  over romanized copies
+  非拉丁文字的歌优先用原文歌词，而不是拉丁字母转写
+- Improved switching off a lyrics source so it's no longer contacted for
+  links, covers or notes
+  关掉的歌词来源不再被用来查链接、封面和简介
+- Improved floating lyrics and the pinned mini window to stay above
+  borderless full-screen games
+  悬浮歌词和置顶的迷你窗口会显示在无边框全屏游戏之上
+- Improved the What's New card to appear in your interface language
+  本次更新卡片改用你的界面语言显示
+
+Fixed / 修复
+- Fixed several hangs, mostly right after launch or after waking from
+  sleep
+  修复几处卡顿，多在刚启动或唤醒之后
+- Fixed the notch disappearing after switching to another desktop
+  修复切换桌面后灵动岛消失
+- Fixed Lyrimuse disappearing from a crowded menu bar when lyrics are set
+  to Beside Icon
+  修复菜单栏较挤时，「图标旁」的歌词连同图标一起消失
+- Fixed floating lyrics placed beside the Dock moving above it after a
+  restart
+  修复放在 Dock 旁的悬浮歌词重启后被挪到 Dock 上方
+- Fixed text running into readings or the intro dots in floating lyrics
+  and OBS with negative spacing
+  修复负间距下悬浮歌词和 OBS 的文字压到读音或前奏圆点上
+- Fixed lyrics running ahead while a web player is buffering
+  修复网页播放器缓冲时歌词仍往前走
+- Fixed lyrics timing for YouTube Music and Spotify on the web after their
+  site updates
+  修复 YouTube Music 与 Spotify 网页版改版后歌词时间不准
+- Fixed Arabic, Hebrew, Hindi and emoji lyrics displaying incorrectly in
+  some places
+  修复阿拉伯语、希伯来语、印地语和 emoji 歌词显示错乱
+- Fixed garbled text appearing next to titles and artists read from some
+  local files
+  修复部分本机歌曲的歌名、歌手旁多出一段乱码
+- Fixed Last.fm showing scrobbling as paused when only its stats features
+  need Pro
+  修复 Last.fm 只是统计类功能需要 Pro 时，也显示 Scrobble 已暂停
+- Fixed ListenBrainz still showing a token as invalid after you replace it
+  修复更换 ListenBrainz Token 后仍提示已失效
+- Fixed Check for Updates getting stuck when a new version had already
+  been found
+  修复已发现新版本时再点「检查更新」会一直卡住
+
+| Chip / 芯片 | dmg | zip |
+|---|---|---|
+| **Apple Silicon** (M1 and later, recommended) / **Apple M 系列**（推荐） | [Lyrimuse-v1.15.0-macos.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg) | [Lyrimuse-v1.15.0-macos.zip](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.zip) |
+| **Intel** / **Intel 芯片**（也能在 Apple Silicon 上跑，但体积更大、没必要） | [Lyrimuse-v1.15.0-macos-intel.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg) | [Lyrimuse-v1.15.0-macos-intel.zip](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.zip) |
+
+Not sure which one? Check your chip under **About This Mac**.
+不确定该下哪个？打开「关于本机」看芯片是 Apple M… 还是 Intel Core…
+
+Contributors / 贡献者
+- Thanks to @Wason-dev for their first contribution, fixing the notch
+  disappearing after switching desktops (#108)
+  感谢 @Wason-dev 的首次贡献，修复切换桌面后灵动岛消失（#108）
+- Thanks to @yongchaowang17-ui for their first contribution, adding any-
+  listen as a built-in player (#115)
+  感谢 @yongchaowang17-ui 的首次贡献，新增内置播放器 any-listen（#115）
+
+459 commits since v1.14.0.
+
+**Full Changelog**: https://github.com/Yudaotor/lyrimuse/compare/v1.14.0...v1.15.0
+
 ## v1.14.0
 
 New / 新功能

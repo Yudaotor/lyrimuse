@@ -6,6 +6,52 @@
     "贡献者": "Colaboradores"
   },
   "versions": {
+    "1.15.0": {
+      "新功能": [
+        "Nuevos reproductores integrados: Serato DJ, IINA y any-listen, con lo que ya son 25",
+        "El Laboratorio añade «Fuentes de letras personalizadas», para añadir scripts como fuentes de letras",
+        "El Notch añade «Mostrar letra en»: debajo, en las orejas, en el centro o ninguno",
+        "Nuevos preajustes de estilo para el Notch: Predeterminado, Mínimo, Al ras y Completo, y puedes guardar los tuyos",
+        "Haz clic en la onda de audio del Notch expandido para cambiar el dispositivo de salida y ajustar el volumen",
+        "Edita ahí mismo los botones de acción rápida del Notch expandido con una pulsación larga o un clic secundario",
+        "Nuevo botón «Abrir panel de la barra de menús» en el Notch, que abre el panel justo debajo",
+        "La ventana de letra a tamaño completo añade escala del texto, espaciado, atenuación y desenfoque",
+        "Elige fuente, grosor y color de la romanización y la traducción en la ventana de letra",
+        "Nueva opción «Posición de la pronunciación» para mostrar la pronunciación por palabra, como furigana o pinyin, encima del texto",
+        "Organiza las casillas del panel de la barra de menús también desde Ajustes",
+        "El gestor de letras añade el estado «Poco fiable» para revisar letras elegidas automáticamente",
+        "YouTube Music y Spotify instalados como apps desde Chrome, Edge o Brave se reconocen directamente",
+        "Compatibilidad con la app para iPad de Kugou Music en Mac con Apple silicon",
+        "Inicia sesión en Last.fm sin tener tu propia clave de API",
+        "Un punto en el icono de la barra de menús y una notificación avisan de una actualización pendiente de instalar"
+      ],
+      "改进": [
+        "Las actualizaciones de software se instalan solas cuando no estás y no suena nada",
+        "Mejor emparejamiento de letras, con menos letras de otra versión u otra canción; las canciones afectadas se emparejan de nuevo",
+        "Las canciones en escrituras no latinas prefieren la letra en su propia escritura antes que una transliteración",
+        "Una fuente de letras desactivada ya no se consulta para enlaces, portadas ni notas",
+        "La letra flotante y la ventana mini fijada se mantienen sobre los juegos a pantalla completa sin bordes",
+        "La tarjeta de novedades se muestra en el idioma de la interfaz"
+      ],
+      "修复": [
+        "Se corrigen varios bloqueos, sobre todo justo después de abrir la app o al salir del reposo",
+        "Se corrige que el Notch desapareciera al cambiar de escritorio",
+        "Se corrige que Lyrimuse desapareciera de la barra de menús llena con la letra en «Junto al icono»",
+        "Se corrige que la letra flotante junto al Dock subiera por encima de él al reiniciar",
+        "Se corrige que, con espaciado negativo, el texto de la letra flotante y de OBS se montara sobre la pronunciación o los puntos de la intro",
+        "Se corrige que la letra se adelantara mientras un reproductor web carga el búfer",
+        "Se corrige la sincronización de la letra en YouTube Music y Spotify web tras los cambios de sus sitios",
+        "Se corrige la visualización de letras en árabe, hebreo, hindi y con emojis",
+        "Se corrige el texto ilegible junto al título y el artista de algunos archivos locales",
+        "Se corrige que Last.fm mostrara el scrobbling en pausa cuando solo las funciones de estadísticas requieren Pro",
+        "Se corrige que ListenBrainz siguiera marcando el token como no válido tras cambiarlo",
+        "Se corrige que «Buscar actualizaciones» se quedara atascado cuando ya se había encontrado una versión nueva"
+      ],
+      "贡献者": [
+        "Gracias a @Wason-dev por su primera contribución, que corrige la desaparición del Notch al cambiar de escritorio (#108)",
+        "Gracias a @yongchaowang17-ui por su primera contribución, que añade any-listen como reproductor integrado (#115)"
+      ]
+    },
     "1.14.0": {
       "新功能": [
         "Nuevos idiomas de la interfaz: turco e hindi, con lo que ya son 16",

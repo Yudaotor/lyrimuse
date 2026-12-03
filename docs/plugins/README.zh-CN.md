@@ -188,7 +188,7 @@ Lyrimuse 不认识的字段会给一条警告，然后忽略。
   "name": "My Lyrics Server",
   "version": "1.2.0",
   "apiVersion": "0.1",
-  "minLyrimuse": "1.14.0",
+  "minLyrimuse": "1.15.0",
   "author": "Your Name",
   "description": "Lyrics from a server I run myself",
   "homepage": "https://lyrics.example.com",

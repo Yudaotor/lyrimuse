@@ -6,6 +6,52 @@
     "贡献者": "Katkıda Bulunanlar"
   },
   "versions": {
+    "1.15.0": {
+      "新功能": [
+        "Yerleşik çalarlara Serato DJ, IINA ve any-listen eklendi, toplam 25 çalar",
+        "Deneysel bölümüne “Özel Şarkı Sözü Kaynakları” eklendi; betikleri şarkı sözü kaynağı olarak ekleyebilirsiniz",
+        "Çentiğe “Sözlerin Yeri” eklendi: altta, yanlarda, ortada veya yok",
+        "Çentik için stil hazır ayarları eklendi: Saptanmış, Sade, Kenara Yaslı ve Tam; kendi ayarlarınızı da kaydedebilirsiniz",
+        "Genişletilmiş çentikteki ses dalgasına tıklayarak çıkış aygıtını değiştirebilir ve ses düzeyini ayarlayabilirsiniz",
+        "Genişletilmiş çentikteki hızlı işlem düğmeleri basılı tutarak veya sağ tıklayarak yerinde düzenlenebilir",
+        "Çentiğe “Menü Çubuğu Panelini Aç” düğmesi eklendi; panel çentiğin hemen altında açılır",
+        "Tam boyutlu şarkı sözü penceresine yazı ölçeği, aralık, karartma ve bulanıklık ayarları eklendi",
+        "Şarkı sözü penceresinde telaffuz ve çevirinin yazı tipi, kalınlığı ve rengi ayrı ayrı ayarlanabilir",
+        "“Telaffuz konumu” eklendi: furigana veya pinyin gibi kelime kelime telaffuz metnin üstünde gösterilebilir",
+        "Menü çubuğu panelinin kutucukları Ayarlar’dan da düzenlenebilir",
+        "Şarkı Sözü Yöneticisi’ne, otomatik seçilen ve kontrol edilmesi gereken sözler için “Düşük Güvenilirlik” durumu eklendi",
+        "Chrome, Edge veya Brave’den uygulama olarak yüklenen YouTube Music ve Spotify doğrudan tanınır",
+        "Apple Silicon’lı Mac’lerde Kugou Music’in iPad uygulaması desteklenir",
+        "Kendi API anahtarınız olmadan Last.fm’e giriş yapabilirsiniz",
+        "Yüklenmeyi bekleyen bir güncelleme olduğunda menü çubuğu simgesinde nokta görünür ve bildirim gönderilir"
+      ],
+      "改进": [
+        "Yazılım güncellemeleri, siz uzaktayken ve hiçbir şey çalmıyorken otomatik olarak yüklenir",
+        "Şarkı sözü eşleştirme iyileştirildi; başka bir sürümün veya şarkının sözleri daha az seçilir, etkilenen şarkılar yeniden eşleştirilir",
+        "Latin dışı yazılardaki şarkılar, Latin harfli çeviri yazı yerine kendi yazılarındaki sözleri tercih eder",
+        "Kapatılan bir şarkı sözü kaynağına artık bağlantı, kapak veya tanıtım için de başvurulmaz",
+        "Yüzen sözler ve sabitlenmiş mini pencere, kenarlıksız tam ekran oyunların üstünde kalır",
+        "Yenilikler kartı arayüz dilinde görünür"
+      ],
+      "修复": [
+        "Çoğu açılıştan hemen sonra veya uykudan uyanınca görülen birkaç donma düzeltildi",
+        "Masaüstü değiştirildikten sonra çentiğin kaybolması düzeltildi",
+        "Menü çubuğu kalabalıkken sözler “Simgenin Yanında” ayarlıysa Lyrimuse’un simgesiyle birlikte kaybolması düzeltildi",
+        "Dock’un yanına yerleştirilen yüzen sözlerin yeniden başlatınca Dock’un üstüne kayması düzeltildi",
+        "Negatif aralıkta yüzen sözlerde ve OBS’de metnin telaffuzun veya giriş noktalarının üstüne binmesi düzeltildi",
+        "Web çalar arabelleğe alırken sözlerin ileri gitmesi düzeltildi",
+        "YouTube Music ve Spotify’ın web sürümlerinde, sitelerinin güncellenmesinden sonra söz zamanlaması düzeltildi",
+        "Arapça, İbranice, Hintçe ve emoji içeren sözlerin yanlış görüntülenmesi düzeltildi",
+        "Bazı yerel dosyalarda parça adı ve sanatçının yanında bozuk karakterler görünmesi düzeltildi",
+        "Yalnızca istatistik özellikleri Pro gerektirirken Last.fm’in scrobble’ı duraklatılmış göstermesi düzeltildi",
+        "ListenBrainz’in token değiştirildikten sonra da geçersiz göstermesi düzeltildi",
+        "Yeni sürüm zaten bulunmuşken “Güncellemeleri Denetle” düğmesinin takılması düzeltildi"
+      ],
+      "贡献者": [
+        "İlk katkısı için @Wason-dev’e teşekkürler: masaüstü değiştirince çentiğin kaybolması düzeltildi (#108)",
+        "İlk katkısı için @yongchaowang17-ui’ye teşekkürler: yerleşik çalarlara any-listen eklendi (#115)"
+      ]
+    },
     "1.14.0": {
       "新功能": [
         "Arayüz dillerine Türkçe ve Hintçe eklendi, toplam 16 dil",

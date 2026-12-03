@@ -6,6 +6,52 @@
     "贡献者": "Mitwirkende"
   },
   "versions": {
+    "1.15.0": {
+      "新功能": [
+        "Serato DJ, IINA und any-listen als integrierte Player, jetzt 25 insgesamt",
+        "Neu im Labor: „Eigene Liedtextquellen“ fügt Skripte als Liedtextquellen hinzu",
+        "Neu für die Notch: „Liedtext in“ mit Unten, Ohren, Mitte oder Keine",
+        "Stil-Presets für die Notch: Standard, Minimal, Bündig und Vollständig, dazu eigene Presets zum Speichern",
+        "Klicke in der aufgeklappten Notch auf die Audiowelle, um das Ausgabegerät zu wechseln und die Lautstärke zu ändern",
+        "Die Schnellaktionstasten der aufgeklappten Notch lassen sich per langem Drücken oder Rechtsklick direkt bearbeiten",
+        "Neue Taste „Menüleisten-Panel öffnen“ in der Notch, die das Panel direkt darunter öffnet",
+        "Schriftskalierung, Abstände, Abdunkeln und Unschärfe für das Liedtextfenster in voller Größe",
+        "Schrift, Stärke und Farbe von Umschrift und Übersetzung lassen sich im Liedtextfenster einzeln einstellen",
+        "Neu: „Position der Umschrift“, um wortweise Umschrift wie Furigana oder Pinyin über dem Text anzuzeigen",
+        "Die Kacheln des Menüleisten-Panels lassen sich auch in den Einstellungen anordnen",
+        "Neuer Status „Unsicher“ in der Liedtext-Verwaltung für automatisch gewählte Liedtexte, die eine Prüfung wert sind",
+        "YouTube Music und Spotify, als App aus Chrome, Edge oder Brave installiert, werden direkt erkannt",
+        "Die iPad-App von Kugou Music wird auf Macs mit Apple Silicon unterstützt",
+        "Anmeldung bei Last.fm ohne eigenen API-Schlüssel",
+        "Ein Punkt am Menüleistensymbol und eine Mitteilung, wenn ein Update auf die Installation wartet"
+      ],
+      "改进": [
+        "Softwareupdates werden automatisch installiert, wenn du nicht am Mac bist und nichts läuft",
+        "Bessere Liedtextzuordnung mit weniger Texten einer anderen Version oder eines anderen Songs; betroffene Songs werden neu zugeordnet",
+        "Songs in nicht lateinischen Schriften bevorzugen Liedtexte in ihrer eigenen Schrift statt Umschriften",
+        "Eine ausgeschaltete Liedtextquelle wird auch für Links, Cover und Infotexte nicht mehr abgefragt",
+        "Schwebender Text und das angeheftete Mini-Fenster bleiben über randlosen Vollbildspielen",
+        "Die Neuigkeiten-Karte erscheint in der Sprache der Oberfläche"
+      ],
+      "修复": [
+        "Mehrere Hänger behoben, vor allem direkt nach dem Start oder nach dem Aufwachen aus dem Ruhezustand",
+        "Verschwinden der Notch nach einem Wechsel des Schreibtischs behoben",
+        "Behoben, dass Lyrimuse bei voller Menüleiste komplett verschwand, wenn der Liedtext auf „Neben Symbol“ stand",
+        "Behoben, dass schwebender Text neben dem Dock nach einem Neustart über das Dock rutschte",
+        "Behoben, dass Text im schwebenden Text und in OBS bei negativem Abstand die Umschrift oder die Intro-Punkte überlappte",
+        "Behoben, dass der Liedtext vorauslief, während ein Webplayer puffert",
+        "Liedtext-Timing bei YouTube Music und Spotify im Web nach Updates ihrer Websites behoben",
+        "Fehlerhafte Anzeige von arabischen, hebräischen, Hindi- und Emoji-Liedtexten behoben",
+        "Zeichensalat neben Titel und Interpret mancher lokaler Dateien behoben",
+        "Behoben, dass Last.fm das Scrobbeln als pausiert anzeigte, obwohl nur Statistikfunktionen Pro brauchen",
+        "Behoben, dass ListenBrainz ein Token nach dem Ersetzen weiter als ungültig anzeigte",
+        "Behoben, dass „Nach Updates suchen“ hängen blieb, wenn schon eine neue Version gefunden war"
+      ],
+      "贡献者": [
+        "Danke an @Wason-dev für den ersten Beitrag, der das Verschwinden der Notch nach einem Schreibtischwechsel behebt (#108)",
+        "Danke an @yongchaowang17-ui für den ersten Beitrag, der any-listen als integrierten Player hinzufügt (#115)"
+      ]
+    },
     "1.14.0": {
       "新功能": [
         "Türkisch und Hindi als Sprachen der Oberfläche, jetzt 16 insgesamt",

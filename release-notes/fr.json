@@ -6,6 +6,52 @@
     "贡献者": "Contributeurs"
   },
   "versions": {
+    "1.15.0": {
+      "新功能": [
+        "Ajout des lecteurs intégrés Serato DJ, IINA et any-listen, soit 25 au total",
+        "Ajout de « Sources de paroles personnalisées » au Labo, pour ajouter des scripts comme sources de paroles",
+        "Ajout de « Paroles dans » à l’encoche : dessous, dans les oreilles, au centre ou aucun",
+        "Ajout de préréglages de style pour l’encoche : Par défaut, Épuré, Au ras et Complet, et vous pouvez enregistrer les vôtres",
+        "Cliquez sur l’onde audio de l’encoche déployée pour changer de sortie audio et régler le volume",
+        "Modifiez sur place les boutons d’action rapide de l’encoche déployée par un appui long ou un clic droit",
+        "Ajout d’un bouton « Ouvrir le panneau de la barre des menus » à l’encoche, qui ouvre le panneau juste en dessous",
+        "Ajout de l’échelle du texte, de l’espacement, de l’assombrissement et du flou à la fenêtre des paroles en taille complète",
+        "Choix de la police, de la graisse et de la couleur de la romanisation et de la traduction dans la fenêtre des paroles",
+        "Ajout de « Position de la prononciation » pour afficher la prononciation mot à mot, comme les furigana ou le pinyin, au-dessus du texte",
+        "Les tuiles du panneau de la barre des menus s’organisent aussi depuis les Réglages",
+        "Ajout de l’état « Peu fiables » au gestionnaire de paroles, pour vérifier les paroles choisies automatiquement",
+        "YouTube Music et Spotify installés comme apps depuis Chrome, Edge ou Brave sont reconnus directement",
+        "Prise en charge de l’app iPad de Kugou Music sur les Mac avec puce Apple",
+        "Connexion à Last.fm sans votre propre clé API",
+        "Un point sur l’icône de la barre des menus et une notification signalent une mise à jour en attente d’installation"
+      ],
+      "改进": [
+        "Les mises à jour s’installent automatiquement quand vous êtes absent et que rien ne joue",
+        "Meilleure association des paroles, avec moins de paroles d’une autre version ou d’un autre morceau ; les morceaux concernés sont réassociés",
+        "Les morceaux en écriture non latine privilégient les paroles dans leur écriture d’origine plutôt qu’une translittération",
+        "Une source de paroles désactivée n’est plus consultée pour les liens, pochettes et notes",
+        "Les paroles flottantes et la mini-fenêtre épinglée restent au-dessus des jeux en plein écran sans bordure",
+        "La carte des nouveautés s’affiche dans la langue de l’interface"
+      ],
+      "修复": [
+        "Correction de plusieurs blocages, surtout juste après le lancement ou à la sortie de veille",
+        "Correction de l’encoche qui disparaissait après un changement de bureau",
+        "Correction de Lyrimuse qui disparaissait de la barre des menus encombrée avec les paroles réglées sur « À côté de l’icône »",
+        "Correction des paroles flottantes placées à côté du Dock qui remontaient au-dessus après un redémarrage",
+        "Correction du texte des paroles flottantes et d’OBS qui chevauchait la prononciation ou les points d’intro avec un espacement négatif",
+        "Correction des paroles qui avançaient pendant la mise en mémoire tampon d’un lecteur web",
+        "Correction de la synchronisation des paroles avec YouTube Music et Spotify sur le web après la mise à jour de leurs sites",
+        "Correction de l’affichage des paroles en arabe, en hébreu, en hindi et avec des emoji",
+        "Correction de caractères illisibles à côté du titre et de l’artiste de certains fichiers locaux",
+        "Correction de Last.fm qui affichait le scrobbling en pause alors que seules les statistiques exigent Pro",
+        "Correction de ListenBrainz qui indiquait encore le jeton comme non valide après son remplacement",
+        "Correction de « Rechercher les mises à jour » qui restait bloqué quand une nouvelle version avait déjà été trouvée"
+      ],
+      "贡献者": [
+        "Merci à @Wason-dev pour sa première contribution, qui corrige la disparition de l’encoche après un changement de bureau (#108)",
+        "Merci à @yongchaowang17-ui pour sa première contribution, qui ajoute any-listen aux lecteurs intégrés (#115)"
+      ]
+    },
     "1.14.0": {
       "新功能": [
         "Ajout du turc et du hindi comme langues de l’interface, soit 16 au total",

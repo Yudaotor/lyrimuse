@@ -6,6 +6,52 @@
     "贡献者": "Contributori"
   },
   "versions": {
+    "1.15.0": {
+      "新功能": [
+        "Serato DJ, IINA e any-listen tra i player integrati, ora 25 in tutto",
+        "Lab aggiunge “Fonti dei testi personalizzate”, per aggiungere script come fonti dei testi",
+        "Il Notch aggiunge “Testo in”: sotto, orecchie, centro o nessuno",
+        "Nuovi preset di stile per il Notch: Default, Minimale, A filo e Completo, e puoi salvare i tuoi",
+        "Fai clic sull’onda audio del Notch espanso per cambiare dispositivo di uscita e regolare il volume",
+        "Modifica sul posto i pulsanti delle azioni rapide del Notch espanso con una pressione prolungata o un clic destro",
+        "Nuovo pulsante “Apri pannello della barra dei menu” nel Notch, che apre il pannello proprio sotto",
+        "La finestra testo a grandezza piena aggiunge scala del testo, spaziatura, attenuazione e sfocatura",
+        "Puoi impostare font, peso e colore di pronuncia e traduzione nella finestra testo",
+        "Nuova opzione “Posizione della pronuncia” per mostrare la pronuncia parola per parola, come furigana o pinyin, sopra il testo",
+        "Puoi disporre i riquadri del pannello della barra dei menu anche dalle Impostazioni",
+        "Gestione testi aggiunge lo stato “Poco affidabili” per controllare i testi scelti in automatico",
+        "YouTube Music e Spotify installati come app da Chrome, Edge o Brave vengono riconosciuti subito",
+        "Supporto per l’app per iPad di Kugou Music sui Mac con Apple silicon",
+        "Puoi accedere a Last.fm senza una tua chiave API",
+        "Un punto sull’icona della barra dei menu e una notifica quando un aggiornamento attende l’installazione"
+      ],
+      "改进": [
+        "Gli aggiornamenti software si installano da soli quando sei lontano e non c’è nulla in riproduzione",
+        "Abbinamento dei testi migliorato, con meno testi di un’altra versione o di un altro brano; i brani interessati vengono riabbinati",
+        "I brani in scritture non latine preferiscono il testo nella propria scrittura a una traslitterazione",
+        "Una fonte dei testi disattivata non viene più interpellata per link, copertine e note",
+        "Il testo fluttuante e la finestra mini fissata restano sopra i giochi a schermo intero senza bordi",
+        "La scheda delle novità appare nella lingua dell’interfaccia"
+      ],
+      "修复": [
+        "Corretti diversi blocchi, soprattutto subito dopo l’avvio o al risveglio dallo stop",
+        "Corretto il Notch che spariva dopo il passaggio a un’altra scrivania",
+        "Corretto Lyrimuse che spariva, icona compresa, dalla barra dei menu piena con il testo su “Accanto all’icona”",
+        "Corretto il testo fluttuante accanto al Dock che si spostava sopra il Dock dopo un riavvio",
+        "Corretto il testo fluttuante e su OBS che con spaziatura negativa si sovrapponeva alla pronuncia o ai puntini dell’intro",
+        "Corretto il testo che andava avanti mentre un player web è in buffering",
+        "Corretta la sincronizzazione del testo per YouTube Music e Spotify sul web dopo gli aggiornamenti dei loro siti",
+        "Corretta la visualizzazione dei testi in arabo, ebraico, hindi e con emoji",
+        "Corretti i caratteri illeggibili accanto a titolo e artista di alcuni file locali",
+        "Corretto Last.fm che mostrava lo scrobbling in pausa quando solo le statistiche richiedono Pro",
+        "Corretto ListenBrainz che continuava a segnare il token come non valido dopo averlo sostituito",
+        "Corretto “Verifica aggiornamenti” che si bloccava quando era già stata trovata una nuova versione"
+      ],
+      "贡献者": [
+        "Grazie a @Wason-dev per il primo contributo, che corregge il Notch che spariva al cambio di scrivania (#108)",
+        "Grazie a @yongchaowang17-ui per il primo contributo, che aggiunge any-listen tra i player integrati (#115)"
+      ]
+    },
     "1.14.0": {
       "新功能": [
         "Turco e hindi tra le lingue dell’interfaccia, ora 16 in tutto",

@@ -6,6 +6,52 @@
     "贡献者": "Người đóng góp"
   },
   "versions": {
+    "1.15.0": {
+      "新功能": [
+        "Thêm trình phát tích hợp Serato DJ, IINA và any-listen, nâng tổng số lên 25",
+        "Thử nghiệm có thêm “Nguồn lời bài hát tùy chỉnh”, cho phép thêm script làm nguồn lời",
+        "Notch có thêm “Lời hiện ở”: bên dưới, hai bên, ở giữa hoặc không hiện",
+        "Thêm mẫu sẵn kiểu dáng cho Notch: Mặc định, Tối giản, Sát mép và Đầy đủ, có thể lưu mẫu của riêng bạn",
+        "Bấm vào sóng âm trên Notch mở rộng để đổi thiết bị đầu ra và chỉnh âm lượng",
+        "Sửa ngay tại chỗ các nút thao tác nhanh trên Notch mở rộng bằng cách nhấn giữ hoặc bấm chuột phải",
+        "Notch có thêm nút “Mở bảng thanh menu”, bảng mở ngay bên dưới Notch",
+        "Cửa sổ lời ở kích thước đầy đủ có thêm tỉ lệ cỡ chữ, giãn cách, làm tối và làm mờ",
+        "Có thể đặt riêng phông, độ đậm và màu cho phát âm và bản dịch trong cửa sổ lời",
+        "Thêm “Vị trí phiên âm” để hiện phiên âm theo từng từ như furigana hay bính âm phía trên chữ",
+        "Có thể sắp xếp các ô của bảng thanh menu ngay trong Cài đặt",
+        "Quản lý lời có thêm trạng thái “Độ tin cậy thấp” để rà lại lời được chọn tự động",
+        "YouTube Music và Spotify cài thành app từ Chrome, Edge hoặc Brave được nhận diện ngay",
+        "Hỗ trợ ứng dụng Kugou Music bản iPad trên máy Mac dùng chip Apple",
+        "Có thể đăng nhập Last.fm mà không cần API key riêng",
+        "Khi có bản cập nhật đang chờ cài, biểu tượng trên thanh menu hiện chấm và gửi thông báo"
+      ],
+      "改进": [
+        "Bản cập nhật phần mềm tự cài khi bạn rời máy và không có gì đang phát",
+        "Cải thiện ghép lời, ít gặp lời của phiên bản khác hay bài khác hơn; các bài bị ảnh hưởng được ghép lại tự động",
+        "Bài hát dùng chữ không phải Latinh ưu tiên lời bằng chữ gốc thay vì bản phiên âm Latinh",
+        "Nguồn lời đã tắt không còn bị dùng để tra liên kết, ảnh bìa và giới thiệu",
+        "Lời nổi và cửa sổ mini được ghim luôn nằm trên các trò chơi toàn màn hình không viền",
+        "Thẻ thông tin bản cập nhật hiển thị theo ngôn ngữ giao diện"
+      ],
+      "修复": [
+        "Sửa vài lỗi đơ, chủ yếu ngay sau khi khởi động hoặc sau khi máy thức dậy",
+        "Sửa lỗi Notch biến mất sau khi chuyển sang màn hình nền khác",
+        "Sửa lỗi Lyrimuse biến mất cả biểu tượng khỏi thanh menu quá chật khi lời đặt “Cạnh biểu tượng”",
+        "Sửa lỗi lời nổi đặt cạnh Dock bị dời lên trên Dock sau khi khởi động lại",
+        "Sửa lỗi chữ trong lời nổi và OBS đè lên phiên âm hoặc dấu chấm đoạn dạo khi khoảng cách là số âm",
+        "Sửa lỗi lời chạy trước khi trình phát web đang tải bộ đệm",
+        "Sửa lỗi lệch thời gian lời trên YouTube Music và Spotify bản web sau khi các trang này cập nhật",
+        "Sửa lỗi hiển thị lời tiếng Ả Rập, tiếng Do Thái, tiếng Hindi và lời có emoji",
+        "Sửa lỗi ký tự rác hiện cạnh tên bài và nghệ sĩ của một số tệp trên máy",
+        "Sửa lỗi Last.fm báo đã tạm dừng scrobble trong khi chỉ các tính năng thống kê mới cần Pro",
+        "Sửa lỗi ListenBrainz vẫn báo token không hợp lệ sau khi đã thay",
+        "Sửa lỗi “Kiểm tra bản cập nhật” bị treo khi đã tìm thấy phiên bản mới"
+      ],
+      "贡献者": [
+        "Cảm ơn @Wason-dev vì đóng góp đầu tiên, sửa lỗi Notch biến mất khi chuyển màn hình nền (#108)",
+        "Cảm ơn @yongchaowang17-ui vì đóng góp đầu tiên, thêm trình phát tích hợp any-listen (#115)"
+      ]
+    },
     "1.14.0": {
       "新功能": [
         "Thêm tiếng Thổ Nhĩ Kỳ và tiếng Hindi cho giao diện, nâng tổng số lên 16 ngôn ngữ",
