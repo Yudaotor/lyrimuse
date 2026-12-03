@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lyrimuse 更新記錄：每個版本更新了什麼</title>
-<meta name="description" content="Lyrimuse 自 v1.5.0 以來每個版本的新功能、改進和修正。最新版本 v1.14.0，2026 年 11 月 19 日發布。">
+<meta name="description" content="Lyrimuse 自 v1.5.0 以來每個版本的新功能、改進和修正。最新版本 v1.15.0，2026 年 12 月 4 日發布。">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/zh-Hant/changelog/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/changelog/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/changelog/">
@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../assets/sub.js?v=202611191657" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202612040134" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -202,6 +202,7 @@ h1 > span { display: inline-block; max-width: 100%; }
 .lede span { display: block; color: var(--ink-3); }
 .lede, .ch-lede { word-break: keep-all; overflow-wrap: anywhere; }
 .nw { white-space: nowrap; }
+.eyebrow .nw { display: contents; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .btn-send { display: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -395,27 +396,30 @@ position: absolute; width: 76px; height: 76px; filter: drop-shadow(0 14px 22px r
 animation: flpop .7s cubic-bezier(.3, 1.45, .5, 1) backwards; animation-delay: calc(.25s + var(--k, 0) * 35ms);
 }
 .fl-1 { left: -54px; top: 4%; transform: rotate(-8deg); }
-.fl-2 { left: -30px; top: 52%; width: 64px; height: 64px; }
+.fl-2 { left: -30px; top: 45.6%; width: 64px; height: 64px; }
 .fl-3 { right: -48px; top: 2%; width: 70px; height: 70px; }
-.fl-4 { right: -60px; top: 50%; width: 78px; height: 78px; }
+.fl-4 { right: -60px; top: 42.7%; width: 78px; height: 78px; }
 .fl-5 { left: 3%; bottom: -34px; width: 60px; height: 60px; }
 .fl-6 { right: 4%; bottom: -30px; width: 62px; height: 62px; }
-.fl-7 { left: -44px; top: 36%; width: 60px; height: 60px; transform: rotate(6deg); }
-.fl-8 { right: -40px; top: 18%; width: 58px; height: 58px; transform: rotate(-6deg); }
-.fl-9 { left: 22%; bottom: -30px; width: 58px; height: 58px; }
-.fl-10 { left: 60%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
-.fl-11 { right: -36px; top: 68%; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-7 { left: -44px; top: 33.1%; width: 60px; height: 60px; transform: rotate(6deg); }
+.fl-8 { right: -40px; top: 16.5%; width: 58px; height: 58px; transform: rotate(-6deg); }
+.fl-9 { left: 20%; bottom: -30px; width: 58px; height: 58px; }
+.fl-10 { left: 62.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
+.fl-11 { right: -36px; top: 71.5%; width: 56px; height: 56px; transform: rotate(5deg); }
 .fl-12 { left: -40px; top: 84%; width: 58px; height: 58px; transform: rotate(-5deg); }
-.fl-13 { left: 12.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
-.fl-14 { left: 41%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
-.fl-15 { left: -36px; top: 20%; width: 62px; height: 62px; transform: rotate(4deg); }
-.fl-16 { left: -46px; top: 68%; width: 60px; height: 60px; transform: rotate(-4deg); }
-.fl-17 { right: -52px; top: 34%; width: 64px; height: 64px; transform: rotate(4deg); }
+.fl-13 { left: 11.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-14 { left: 37%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
+.fl-15 { left: -36px; top: 19.9%; width: 62px; height: 62px; transform: rotate(4deg); }
+.fl-16 { left: -46px; top: 71.2%; width: 60px; height: 60px; transform: rotate(-4deg); }
+.fl-17 { right: -52px; top: 29.3%; width: 64px; height: 64px; transform: rotate(4deg); }
 .fl-18 { right: -44px; top: 84%; width: 60px; height: 60px; transform: rotate(-5deg); }
-.fl-19 { left: 31.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
-.fl-20 { left: 69.5%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
-.fl-21 { left: 50.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
-.fl-22 { left: 79%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-19 { left: 28.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
+.fl-20 { left: 71%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
+.fl-21 { left: 45.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
+.fl-22 { left: 79.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-23 { left: -42px; top: 58.6%; width: 60px; height: 60px; transform: rotate(-3deg); }
+.fl-24 { right: -46px; top: 58.4%; width: 60px; height: 60px; transform: rotate(5deg); }
+.fl-25 { left: 54%; bottom: -34px; width: 56px; height: 56px; transform: rotate(-4deg); }
 @keyframes flpop { from { opacity: 0; scale: .3; } }
 .players { padding: 56px 0 72px; text-align: center; }
 .kicker { margin: 0 0 22px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; }
@@ -1330,7 +1334,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 .warm.far, .warm.far *, .warm.far *::before, .warm.far *::after,
 .hero.far, .hero.far *, .hero.far *::before, .hero.far *::after { animation-play-state: paused !important; }
 .ch.watch { contain-intrinsic-size: auto 960px; }
-.ch-more { contain-intrinsic-size: auto 780px; }
+.ch-more { contain-intrinsic-size: auto 870px; }
 .ch-duo { contain-intrinsic-size: auto 1080px; }
 .ch-voices { contain-intrinsic-size: auto 720px; }
 .news { contain-intrinsic-size: auto 170px; }
@@ -1339,7 +1343,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 @media (max-width: 820px) {
 .ch { contain-intrinsic-size: auto 620px; }
 .ch.watch { contain-intrinsic-size: auto 470px; }
-.ch-more { contain-intrinsic-size: auto 1140px; }
+.ch-more { contain-intrinsic-size: auto 1330px; }
 .ch-duo { contain-intrinsic-size: auto 1500px; }
 .ch-voices { contain-intrinsic-size: auto 1450px; }
 .news { contain-intrinsic-size: auto 450px; }
@@ -1394,10 +1398,10 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 820px) {
 .links { display: none; }
 .nav-in { gap: 8px; }
-.fl { width: 44px !important; height: 44px !important; }
-.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16 { left: -12px; }
-.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18 { right: -12px; }
-.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22 { bottom: -18px; }
+.fl { width: 40px !important; height: 40px !important; }
+.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16, .fl-23 { left: -12px; }
+.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18, .fl-24 { right: -12px; }
+.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22, .fl-25 { bottom: -18px; }
 .mb-left span { display: none; }
 .ch { padding-top: 104px; }
 #display { padding-top: 40px; }
@@ -1425,7 +1429,7 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 480px) {
 .hero { padding-top: 28px; }
 .fl { width: 36px !important; height: 36px !important; }
-.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22 { display: none; }
+.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22, .fl-23, .fl-24, .fl-25 { display: none; }
 .fl-1 { top: 16%; } .fl-7 { top: 39%; } .fl-2 { top: 62%; } .fl-12 { top: 84%; }
 .fl-3 { top: 12%; } .fl-8 { top: 31%; } .fl-4 { top: 55%; } .fl-11 { top: 78%; }
 .fl-5 { left: 8%; } .fl-13 { left: 22%; } .fl-9 { left: 36%; } .fl-14 { left: 50%; } .fl-10 { left: 64%; } .fl-6 { right: 12%; }
@@ -1770,9 +1774,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下載<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
-      <p class="dl-head">最新版本 <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推薦</span></b><em>M1 及更新的晶片 · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推薦</span></b><em>Intel 晶片的 Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">最新版本 <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推薦</span></b><em>M1 及更新的晶片 · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推薦</span></b><em>Intel 晶片的 Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>前往 GitHub 下載</b><em>所有版本、ZIP 與校驗檔</em></span></a>
       <p class="dl-note">DMG 沒有經過 Apple 公證，第一次打開會被系統擋下：到「系統設定 → 隱私權與安全性」按「強制打開」。用 Homebrew 安裝不會遇到。</p>
     </div></div>
@@ -1786,13 +1790,17 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
   <h1 class="sub-h1"><span>每個版本</span><span class="pe">更新了什麼。</span></h1>
 </section>
 <section class="cl">
-<details class="cl-ver" id="v1.14.0" open>
-  <summary class="cl-sum"><h2 class="cl-v">v1.14.0</h2><span class="cl-badge">最新</span><time class="cl-date" datetime="2026-11-19">2026 年 11 月 19 日</time><span class="cl-count">新功能 18 · 改進 9 · 修正 12</span><i class="cl-chev" aria-hidden="true"></i></summary>
+<details class="cl-ver" id="v1.15.0" open>
+  <summary class="cl-sum"><h2 class="cl-v">v1.15.0</h2><span class="cl-badge">最新</span><time class="cl-date" datetime="2026-12-04">2026 年 12 月 4 日</time><span class="cl-count">新功能 16 · 改進 6 · 修正 12</span><i class="cl-chev" aria-hidden="true"></i></summary>
+  <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>新增內建播放器 Serato DJ、IINA 與 any-listen，增至 25 款</li><li>實驗室新增「自訂歌詞來源」，可新增指令碼作為歌詞來源</li><li>動態島新增「歌詞放在」：下方、兩耳、中間或不顯示</li><li>動態島新增樣式預設集：預設、極簡、貼頂、完整，也可儲存自己的</li><li>點動態島展開後的音浪，可切換輸出裝置、調節音量</li><li>動態島展開後的快速按鈕可就地編輯，長按或按右鍵即可增刪、換位</li><li>動態島新增「開啟選單列面板」按鈕，面板就在動態島下方彈出</li><li>完整尺寸的歌詞視窗新增字級縮放、間距、變暗與模糊調節</li><li>歌詞視窗的讀音與譯文可單獨設定字型、粗細和顏色</li><li>新增「注音位置」，假名、拼音等逐字讀音可標在字的上方</li><li>設定裡也能排列選單列面板的格子</li><li>歌詞管理新增「低可信」狀態，方便核對自動比對的低分歌詞</li><li>從瀏覽器裝成 App 的 YouTube Music 與 Spotify 現在能直接識別</li><li>現在支援 Apple 晶片 Mac 上的酷狗音樂 iPad 版</li><li>現在無需自己申請 API Key 即可登入 Last.fm</li><li>有更新等著安裝時，選單列圖示顯示紅點並傳送通知</li></ul></section><section class="cl-g cl-improved"><h3>改進</h3><ul><li>軟體更新會在你離開、沒在放歌時自動裝好</li><li>改進歌詞比對，更少配到別的版本或別的歌，受影響的歌會自動重配</li><li>非拉丁文字的歌優先用原文歌詞，而不是拉丁字母轉寫</li><li>關掉的歌詞來源不再被用來查連結、封面和簡介</li><li>浮動歌詞和置頂的迷你視窗會顯示在無邊框全螢幕遊戲之上</li><li>本次更新卡片改用你的介面語言顯示</li></ul></section><section class="cl-g cl-fixed"><h3>修正</h3><ul><li>修復幾處卡頓，多在剛啟動或喚醒之後</li><li>修復切換桌面後動態島消失</li><li>修復選單列較擠時，「圖示旁」的歌詞連同圖示一起消失</li><li>修復放在 Dock 旁的浮動歌詞重啟後被挪到 Dock 上方</li><li>修復負間距下浮動歌詞和 OBS 的文字壓到讀音或前奏圓點上</li><li>修復網頁播放器緩衝時歌詞仍往前走</li><li>修復 YouTube Music 與 Spotify 網頁版改版後歌詞時間不準</li><li>修復阿拉伯語、希伯來語、印地語和 emoji 歌詞顯示錯亂</li><li>修復部分本機歌曲的歌名、歌手旁多出一段亂碼</li><li>修復 Last.fm 只是統計類功能需要 Pro 時，也顯示 Scrobble 已暫停</li><li>修復更換 ListenBrainz Token 後仍提示已失效</li><li>修復已發現新版本時再點「檢查更新」會一直卡住</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.15.0">在 GitHub 查看這一版和下載 ›</a></p></div>
+</details>
+<details class="cl-ver" id="v1.14.0">
+  <summary class="cl-sum"><h2 class="cl-v">v1.14.0</h2><time class="cl-date" datetime="2026-11-19">2026 年 11 月 19 日</time><span class="cl-count">新功能 18 · 改進 9 · 修正 12</span><i class="cl-chev" aria-hidden="true"></i></summary>
   <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>新增土耳其語與印地語介面，介面語言增至 16 種</li><li>新增內建播放器酷我音樂與 Cog，內建播放器增至 22 款</li><li>新增歌詞來源 Zing MP3，越南語歌可用上逐字歌詞</li><li>新增歌詞來源 Megalobiz，歌詞來源增至 16 個</li><li>歌詞管理可以把歌詞寫進歌曲檔案，也可在實驗室裡開啟自動寫入</li><li>採用搜尋到的歌詞、儲存修改、重新自動比對或標為純音樂後可撤銷</li><li>動態島音浪新增「跟隨音樂跳動」，隨播放器真實的聲音跳動</li><li>動態島的歌詞顏色可以自訂</li><li>動態島與選單列的副行在這首沒有譯文或讀音時，可改顯示下一句</li><li>選單列新增「暫停時保留歌詞」，暫停時停在目前這一句</li><li>在選單列面板的「聲音」格上滾動即可調節音量</li><li>浮動歌詞新增「文字不透明度」滑桿</li><li>浮動歌詞的描邊粗細可選偏細、標準、偏粗</li><li>浮動歌詞新增「無歌詞時顯示歌名」，沒有歌詞時顯示歌名與歌手</li><li>迷你歌詞視窗新增「截圖時隱藏」與「廣告時隱藏」</li><li>歌詞視窗的動態封面可以選擇來源</li><li>直接從磁碟映像開啟時，會提示移到「應用程式」檔案夾</li><li>QQ 音樂在放歌卻識別不到時，會提示該開啟它的哪個設定</li></ul></section><section class="cl-g cl-improved"><h3>改進</h3><ul><li>移除了歌詞來源 Musixmatch，用它的歌（含手動選定的）會自動改用其他來源</li><li>浮動歌詞「交錯」排法下也顯示每句的譯文與讀音</li><li>選單列「圖示動畫」在顯示歌詞時也會律動</li><li>播放器不給封面時，本機歌曲改用檔案內嵌的封面</li><li>歌詞庫很大時，歌詞管理的排序、搜尋與切換歌曲更快</li><li>日文歌更多用上逐字歌詞</li><li>歌詞視窗的上一首、播放、下一首按鈕更容易點中</li><li>Last.fm 拒收 API Key 時說明需訂閱 Last.fm Pro，聆聽留到恢復後補發</li><li>修訂韓文與法文介面譯文</li></ul></section><section class="cl-g cl-fixed"><h3>修正</h3><ul><li>修復一處崩潰和幾處卡頓，包括剛啟動時開啟選單列面板卡住</li><li>修復關閉設定和歌詞管理後記憶體佔用不回落</li><li>修復歌詞管理與「搜尋候選歌詞」裡的歌詞預覽滾動卡頓</li><li>修復設定頁右側被裁掉、設定視窗拖不大</li><li>修復系統語言是粵語時介面顯示成英文</li><li>修復歌詞引擎沒執行時一直停在「搜尋歌詞中…」</li><li>修復歌詞視窗標題列拖不動，以及左上角按鈕跳動、閃爍</li><li>修復搜不到汽水音樂歌詞，以及在日韓與新加坡搜不到網易雲歌詞</li><li>修復部分印地語、泰語歌比對到歌名相近的另一首歌的歌詞</li><li>修復隨 Lyrimuse 一起啟動的播放器跳到前台</li><li>修復播放器的「自動識別」開關關不掉</li><li>修復動態島展開時進度條不顯示已播部分</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.14.0">在 GitHub 查看這一版和下載 ›</a></p></div>
 </details>
 <details class="cl-ver" id="v1.13.0">
   <summary class="cl-sum"><h2 class="cl-v">v1.13.0</h2><time class="cl-date" datetime="2026-11-11">2026 年 11 月 11 日</time><span class="cl-count">新功能 19 · 改進 12 · 修正 13</span><i class="cl-chev" aria-hidden="true"></i></summary>
-  <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>新增義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文與泰文介面</li><li>手動選過介面語言的，升級後有了自己系統語言的介面時會提示改用</li><li>內建播放器新增五款：Pear Desktop、Swinsian、Plexamp、MyGo Music，以及 Audirvana（含 Studio 與 Origin 兩個版本）</li><li>新增微信讀書聽書，正在朗讀的段落作為字幕顯示，內建播放器增至 20 款</li><li>Pear Desktop 支援跳過廣告和「喜歡」，它與網頁版 YouTube Music 都支援隨機播放</li><li>MyGo Music 播放本機檔案時可用檔案旁的 .lrc 與內嵌歌詞，支援「喜歡」，並會預先解析接下來的歌</li><li>選單列面板可以像「控制中心」一樣自訂：拖移排列、調整大小、新增或移除格子，正在播放卡片也是其中一格</li><li>新增「聲音」「今日聆聽」、顯示譯文、顯示讀音、字級、歌詞視窗置頂與全螢幕等面板格子</li><li>面板底列的項目可以增刪、排序，新增的格子也能長按或右鍵翻面調整設定</li><li>面板裡可以用鍵盤播放／暫停、切歌、調歌詞偏移，並新增開啟面板的全域快速鍵</li><li>動態島展開卡頭部的快速操作可以自己排：兩行固定格子、可以留空，可選的按鈕也多了很多</li><li>新增「按音量鍵時提示」開關，關閉後按鍵盤音量鍵不再彈出動態島的音量橫幅</li><li>浮動歌詞的讀音、譯文與下一句字級可以分別調整</li><li>浮動歌詞的下一句新增「交錯」排法：兩句同字級，一左一右輪流唱</li><li>歌詞視窗完整尺寸新增「控制項大小」（100%～200%），網頁歌詞跟著一起放大</li><li>觸控列副行選了譯文或讀音、這首歌卻沒有時，可改為顯示下一句或只顯示歌詞</li><li>觸控列新增「輸入時收起」，在輸入框裡打字時收起歌詞、露出輸入法候選與輸入建議</li><li>搜尋候選歌詞裡沒有一條與播放器時長相符時，會換個時長補搜，結果列在「不可用」裡並註明時長不符</li><li>網頁播放器的瀏覽器選單裡重新預設列出 Arc</li></ul></section><section class="cl-g cl-improved"><h3>改進</h3><ul><li>沒有在放歌時，選單列面板照常顯示上一首的封面、歌名、歌詞與走帶鍵，並註明上次播放時間</li><li>浮動歌詞的下一句預覽也逐詞標讀音，折行位置與唱到這一句時一致</li><li>改進 Spotify 的進度：暫停後恢復、切換輸出裝置後，歌詞不再整體偏移</li><li>改進純音樂識別：Apple Music 的古典樂不再卡在「搜尋中」或誤報暫無歌詞，QQ 音樂、汽水音樂等剛點播的歌也能認出</li><li>改進整串帶括號的歌名、外文名在前的雙語歌名，以及演唱會錄音的歌詞比對</li><li>中文與粵語逐字歌詞的讀音一字對一個音節；借用的日文假名遇到數字等字元也能對齊</li><li>搜尋候選歌詞的「目前使用」照實標出正在放的這首實際用的是哪份</li><li>「匯入檔案…」移入搜尋候選歌詞標題列的 ⋯ 選單</li><li>選單列只顯示圖示時改用系統標準寬度，不再兩側留空</li><li>設定頁在文字較長的語言下，工具列摘要與數值讀數不再被截斷</li><li>純文字歌詞的「此歌詞無時間戳」提示移到末尾並調淡</li><li>在設定裡拖移滑桿和顏色選擇器時不再卡頓</li></ul></section><section class="cl-g cl-fixed"><h3>修正</h3><ul><li>修復播放 QQ 音樂等播放器裡沒放過的歌時，反覆彈窗請求讀取其他 App 資料的問題</li><li>修復 macOS 15 及更早系統上，歌詞視窗開著「HDR 高亮」時每次啟動都崩潰的問題</li><li>修復幾處偶發崩潰</li><li>修復手動選定的歌詞被換成播放器自家歌詞的問題</li><li>修復 Amazon Music 卡頓後歌詞進度不準的問題</li><li>修復在 AirPods Max 上恢復播放後，foobar2000 與洛雪音樂的歌詞整體超前的問題</li><li>修復第二聲部只唱很少幾句的歌被當成對唱、譯文忽左忽中的問題</li><li>修復選單列彩虹色逐字歌詞換句時整句提前高亮的問題</li><li>修復指標停在浮動歌詞文字兩側的空白處時，「指向時淡化」就讓歌詞變淡的問題</li><li>修復歌詞匯入的幾處問題，包括非 UTF-8 的日文、韓文檔案亂碼，以及空檔案被當成歌詞</li><li>修復沒有瀏海的螢幕上，廣告期間動態島縮得很小的問題</li><li>修復指標從下方移不進動態島、橫向移過時直接滑過去的問題</li><li>修復出現捲軸時設定頁整體往左擠的問題</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.13.0">在 GitHub 查看這一版和下載 ›</a></p></div>
+  <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>新增義大利文、巴西葡萄牙文、越南文、俄文、烏克蘭文與泰文介面</li><li>手動選過介面語言的，升級後有了自己系統語言的介面時會提示改用</li><li>內建播放器新增五款：Pear Desktop、Swinsian、Plexamp、MyGo Music，以及 Audirvana（含 Studio 與 Origin 兩個版本）</li><li>新增微信讀書聽書，正在朗讀的段落作為字幕顯示，內建播放器增至 20 款</li><li>Pear Desktop 支援跳過廣告和「喜歡」，它與網頁版 YouTube Music 都支援隨機播放</li><li>MyGo Music 播放本機檔案時可用檔案旁的 .lrc 與內嵌歌詞，支援「喜歡」，並會預先解析接下來的歌</li><li>選單列面板可以像「控制中心」一樣自訂：拖移排列、調整大小、新增或移除格子，正在播放卡片也是其中一格</li><li>新增「聲音」「今日聆聽」、顯示譯文、顯示讀音、字級、歌詞視窗置頂與全螢幕等面板格子</li><li>面板底列的項目可以增刪、排序，新增的格子也能長按或按右鍵翻面調整設定</li><li>面板裡可以用鍵盤播放／暫停、切歌、調歌詞偏移，並新增開啟面板的全域快速鍵</li><li>動態島展開卡頭部的快速操作可以自己排：兩行固定格子、可以留空，可選的按鈕也多了很多</li><li>新增「按音量鍵時提示」開關，關閉後按鍵盤音量鍵不再彈出動態島的音量橫幅</li><li>浮動歌詞的讀音、譯文與下一句字級可以分別調整</li><li>浮動歌詞的下一句新增「交錯」排法：兩句同字級，一左一右輪流唱</li><li>歌詞視窗完整尺寸新增「控制項大小」（100%～200%），網頁歌詞跟著一起放大</li><li>觸控列副行選了譯文或讀音、這首歌卻沒有時，可改為顯示下一句或只顯示歌詞</li><li>觸控列新增「輸入時收起」，在輸入框裡打字時收起歌詞、露出輸入法候選與輸入建議</li><li>搜尋候選歌詞裡沒有一條與播放器時長相符時，會換個時長補搜，結果列在「不可用」裡並註明時長不符</li><li>網頁播放器的瀏覽器選單裡重新預設列出 Arc</li></ul></section><section class="cl-g cl-improved"><h3>改進</h3><ul><li>沒有在放歌時，選單列面板照常顯示上一首的封面、歌名、歌詞與走帶鍵，並註明上次播放時間</li><li>浮動歌詞的下一句預覽也逐詞標讀音，折行位置與唱到這一句時一致</li><li>改進 Spotify 的進度：暫停後恢復、切換輸出裝置後，歌詞不再整體偏移</li><li>改進純音樂識別：Apple Music 的古典樂不再卡在「搜尋中」或誤報暫無歌詞，QQ 音樂、汽水音樂等剛點播的歌也能認出</li><li>改進整串帶括號的歌名、外文名在前的雙語歌名，以及演唱會錄音的歌詞比對</li><li>中文與粵語逐字歌詞的讀音一字對一個音節；借用的日文假名遇到數字等字元也能對齊</li><li>搜尋候選歌詞的「目前使用」照實標出正在放的這首實際用的是哪份</li><li>「匯入檔案…」移入搜尋候選歌詞標題列的 ⋯ 選單</li><li>選單列只顯示圖示時改用系統標準寬度，不再兩側留空</li><li>設定頁在文字較長的語言下，工具列摘要與數值讀數不再被截斷</li><li>純文字歌詞的「此歌詞無時間戳」提示移到末尾並調淡</li><li>在設定裡拖移滑桿和顏色選擇器時不再卡頓</li></ul></section><section class="cl-g cl-fixed"><h3>修正</h3><ul><li>修復播放 QQ 音樂等播放器裡沒放過的歌時，反覆彈窗請求讀取其他 App 資料的問題</li><li>修復 macOS 15 及更早系統上，歌詞視窗開著「HDR 高亮」時每次啟動都崩潰的問題</li><li>修復幾處偶發崩潰</li><li>修復手動選定的歌詞被換成播放器自家歌詞的問題</li><li>修復 Amazon Music 卡頓後歌詞進度不準的問題</li><li>修復在 AirPods Max 上恢復播放後，foobar2000 與洛雪音樂的歌詞整體超前的問題</li><li>修復第二聲部只唱很少幾句的歌被當成對唱、譯文忽左忽中的問題</li><li>修復選單列彩虹色逐字歌詞換句時整句提前高亮的問題</li><li>修復指標停在浮動歌詞文字兩側的空白處時，「指向時淡化」就讓歌詞變淡的問題</li><li>修復歌詞匯入的幾處問題，包括非 UTF-8 的日文、韓文檔案亂碼，以及空檔案被當成歌詞</li><li>修復沒有瀏海的螢幕上，廣告期間動態島縮得很小的問題</li><li>修復指標從下方移不進動態島、橫向移過時直接滑過去的問題</li><li>修復出現捲軸時設定頁整體往左擠的問題</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.13.0">在 GitHub 查看這一版和下載 ›</a></p></div>
 </details>
 <details class="cl-ver" id="v1.12.0">
   <summary class="cl-sum"><h2 class="cl-v">v1.12.0</h2><time class="cl-date" datetime="2026-11-01">2026 年 11 月 1 日</time><span class="cl-count">新功能 30 · 改進 23 · 修正 20</span><i class="cl-chev" aria-hidden="true"></i></summary>
@@ -1800,7 +1808,7 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 </details>
 <details class="cl-ver" id="v1.11.0">
   <summary class="cl-sum"><h2 class="cl-v">v1.11.0</h2><time class="cl-date" datetime="2026-10-20">2026 年 10 月 20 日</time><span class="cl-count">新功能 25 · 改進 27 · 修正 33</span><i class="cl-chev" aria-hidden="true"></i></summary>
-  <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>在 macOS 26 上，設定、選單列面板、歌詞視窗、歌詞管理與設定引導全面改用液態玻璃設計</li><li>新增網頁歌詞（Beta）：手機、平板可當副螢幕顯示歌詞並控制播放，也能作為 OBS 瀏覽器來源疊加到直播畫面</li><li>同一首歌在不同播放器、不同版本下會識別為同一首，共用歌詞與人工修正，播放次數合併統計</li><li>歌詞管理新增「同曲條目」，可逐行對比各條目的歌詞，識別錯的可以拆分</li><li>新增內建播放器洛雪音樂與 reAMP</li><li>新增歌詞來源 Naver VIBE 與 Genie，補齊韓文歌曲的歌詞，歌詞來源增至 14 個</li><li>網易雲音樂、QQ 音樂、酷狗音樂、Amazon Music 與汽水音樂支援喜歡</li><li>其他 App 佔用媒體焦點時，也能控制 QQ 音樂、網易雲音樂與汽水音樂的播放</li><li>新增全域快速鍵：隱藏 / 恢復全部歌詞、喜歡目前歌曲、切換到播放器</li><li>浮動歌詞可以跟隨目前視窗所在的螢幕</li><li>浮動歌詞新增純音樂 / 無歌詞時隱藏、所在螢幕有 App 全螢幕時隱藏</li><li>動態島新增「純音樂 / 無歌詞時收起歌詞行」，展開後新增喜歡按鈕</li><li>現在可以按住 ⌘ 滾動，或用快速鍵調整浮動歌詞字級</li><li>完整尺寸的歌詞視窗新增逐字卡拉OK、字重、已唱顏色、對齊方式與「HDR 高亮」</li><li>迷你歌詞視窗可在暫停或全螢幕時隱藏，淡化時點按可穿透到下方視窗</li><li>觸控列歌詞新增自動展開與收起、「更多」頁面，以及歌詞顏色與暗部亮度</li><li>Discord 狀態可顯示目前這句歌詞與按鈕，排法可調，也可以不顯示是哪首歌</li><li>推播可同時發往多個管道，可傳送測試、檢視推播記錄並重發失敗的推播，新增 ntfy、Slack 與通用 Webhook</li><li>新增外觀設定：淺色、深色或跟隨系統</li><li>新增「深度連結」卡片，捷徑可透過 x-callback-url 取回正在播放的歌曲</li><li>選單列面板的「歌詞管理」那一格長按或右鍵，可直接為目前歌曲搜尋歌詞或重新比對</li><li>「關於」新增功能清單，以及 Discord 社群與 Telegram 群組入口</li><li>點按 Last.fm 熱力圖中的某一天，可檢視當天聽得最多的歌曲</li><li>設定引導新增豎琴開場動畫</li><li>歌詞引擎無法啟動時，設定會指出是哪個檔案夾的問題並給出修復命令</li></ul></section><section class="cl-g cl-improved"><h3>改進</h3><ul><li>安裝包體積減半，自動更新的下載量減少約三分之一</li><li>同一首歌的各條目預設共用歌詞，可在設定中關閉「同曲條目共用歌詞」改為各自比對</li><li>播放時歌詞引擎的磁碟寫入減少八成以上，記憶體佔用減少約三分之一</li><li>重做選單列右鍵選單：頂部可直接調整歌詞偏移，新增快速開關，「回報問題」與「重新執行設定引導」移進「輔助說明」子選單</li><li>浮動歌詞的齒輪選單中可直接調整歌詞偏移與字級</li><li>選單列面板頂部可直接開啟歌曲、歌手與專輯簡介</li><li>各處的「搜尋歌詞」都開啟同一扇獨立視窗，先顯示正在使用的歌詞，並可與候選逐行對比</li><li>提升歌詞比對：可找到以譯名播放的歌曲，能區分角色版，並識別 Off Vocal 伴奏</li><li>提升台灣、香港地區中文歌曲原名的查詢</li><li>少有來源收錄的歌曲能從更多來源找到歌詞，例如歌名帶合唱嘉賓或數字寫法不同的歌</li><li>各播放器自帶的本機歌詞合併為歌詞來源順序中的一行「播放器自帶歌詞」，可拖移調整位置</li><li>設定中指向歌詞來源可檢視簡介，某個來源近期歌詞品質下降時也會提示</li><li>歌曲已有合適的歌詞時，不再頻繁換成其他版本</li><li>網易雲私人 FM 與「下一首播放」中的歌曲會提前準備好歌詞</li><li>同一張專輯統一使用一張封面，動態封面與之保持一致</li><li>歌詞管理可調整掃描間隔，補全缺失歌詞時會顯示預計用時</li><li>可能沒傳到 Last.fm 的聆聽記錄會自動核對並補交</li><li>重做「第 N 次」聆聽明細，新增彙總，並按月份分組列出每次播放</li><li>ListenBrainz 權杖失效時會提醒，傳送失敗的聆聽記錄會保留下來</li><li>歌曲、專輯與歌手簡介在重啟後可立即顯示，無需重新連線獲取</li><li>浮動歌詞的控制條縮到與按鈕一樣大，不再多佔空間</li><li>雙擊歌詞視窗的標題列可放大或最小化，跟隨系統設定</li><li>選單列面板的格子、玻璃選單等可點按處新增指向與按下回饋</li><li>「自動化」權限彈窗的用途說明改為跟隨系統語言</li><li>完整磁碟取用權限或輔助使用權限失效時，設定會說明原因與重新新增的方法</li><li>匯出的診斷資訊會隱去 Last.fm、ListenBrainz 使用者名稱與中繼地址</li><li>提升設定視窗的回應速度，歌詞庫頁面尤為明顯</li></ul></section><section class="cl-g cl-fixed"><h3>修正</h3><ul><li>修復部分歌曲把署名、段落標記與 ISRC 編碼當作歌詞顯示的問題</li><li>修復 Spotify、網易雲音樂與 QQ 音樂中的 Podcast、DJ 口播與有聲書被當作歌曲處理的問題</li><li>修復 QQ 音樂、網易雲音樂與酷狗音樂在歌曲開頭與暫停恢復後歌詞時間不準的問題</li><li>修復 Apple Music 讀不到歌曲時長時歌詞不走的問題</li><li>修復 Apple Music 播放杜比全景聲歌曲時（電台除外），沒有套用空間音訊版歌詞偏移的問題</li><li>修復 Amazon Music 在跳轉進度、切換輸出裝置或其他 App 播放影片後歌詞時間不準的問題</li><li>修復 Amazon Music 混淆同名的不同版本，以及本機歌詞缺少封面的問題</li><li>修復切歌間隙中暫停著的 Kaset 搶走顯示或控制，以及瀏覽器影片佔用焦點時「其他 App」中的播放器歌詞停住的問題</li><li>修復同一瀏覽器中的普通 YouTube 影片被當作 YouTube Music 歌曲顯示的問題</li><li>修復汽水音樂 2.9 及以後版本歌詞出錯或缺失，以及試聽片段被識別成別的歌的問題</li><li>修復本機曲庫比對到其他專輯中同名版本的問題</li><li>修復歌詞按同一首歌的其他版本比對、整首錯開約 30 秒的問題</li><li>修復部分歌曲拿到不完整的歌詞，或同專輯另一首歌歌詞的問題</li><li>修復「順序優先」模式下版本不對也選用排在最前的歌詞來源的問題</li><li>修復來源只提供部分羅馬音時，許多行缺少羅馬音的問題</li><li>修復封面與歌曲連結取自其他專輯或同名其他版本的問題</li><li>修復補搜沒有結果後仍一直顯示「搜尋歌詞中」的問題</li><li>修復動態島展開後「下一句」與目前這句重複、最後一句時控制按鈕跳動，以及指標顯示為文字指標的問題</li><li>修復浮動歌詞換句動畫中對唱歌詞左右滑動的問題</li><li>修復外接顯示器重新連線後，歌詞視窗不回到該顯示器的問題</li><li>修復點按選單列圖示關閉面板時面板又重新開啟，以及面板彈出後要先點一下才能操作的問題</li><li>修復開啟選單或拖移視窗時，選單列歌詞停住不走的問題</li><li>修復歌詞管理中切換歌曲或使用選單時未儲存的修改丟失的問題</li><li>修復歌詞管理中歌名上下顛倒、更新時間排序不對、同一張專輯被拆成兩組，以及新歌停在「搜尋歌詞中」的問題</li><li>修復同一段錄音因時長略有差異被存成兩條的問題</li><li>修復沒有歌手資訊的歌曲，歌詞沒有進入歌詞備份的問題</li><li>修復快速切歌後 Last.fm「正在聽」顯示成上一首、智慧比對改投到冷門條目，以及歌詞引擎中途重啟時聆聽沒有記錄的問題</li><li>修復暫停狀態下開始播放另一首時，Discord 與網頁推送短暫顯示上一首的問題</li><li>修復 ListenBrainz 服務異常期間聆聽記錄被丟棄的問題</li><li>修復 Discord 暫停後短暫顯示為播放中，以及最後一句歌詞一直掛到歌曲結束的問題</li><li>修復每日聽歌報告傳送失敗後不再補發，以及 Mac 睡眠後各項檢查被推遲的問題</li><li>修復測試版更新晚一天才收到的問題</li><li>修復換歌後觸控列上的 Lyrimuse 按鈕被系統「正在播放」頂掉的問題</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.11.0">在 GitHub 查看這一版和下載 ›</a></p></div>
+  <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>在 macOS 26 上，設定、選單列面板、歌詞視窗、歌詞管理與設定引導全面改用液態玻璃設計</li><li>新增網頁歌詞（Beta）：手機、平板可當副螢幕顯示歌詞並控制播放，也能作為 OBS 瀏覽器來源疊加到直播畫面</li><li>同一首歌在不同播放器、不同版本下會識別為同一首，共用歌詞與人工修正，播放次數合併統計</li><li>歌詞管理新增「同曲條目」，可逐行對比各條目的歌詞，識別錯的可以拆分</li><li>新增內建播放器洛雪音樂與 reAMP</li><li>新增歌詞來源 Naver VIBE 與 Genie，補齊韓文歌曲的歌詞，歌詞來源增至 14 個</li><li>網易雲音樂、QQ 音樂、酷狗音樂、Amazon Music 與汽水音樂支援喜歡</li><li>其他 App 佔用媒體焦點時，也能控制 QQ 音樂、網易雲音樂與汽水音樂的播放</li><li>新增全域快速鍵：隱藏 / 恢復全部歌詞、喜歡目前歌曲、切換到播放器</li><li>浮動歌詞可以跟隨目前視窗所在的螢幕</li><li>浮動歌詞新增純音樂 / 無歌詞時隱藏、所在螢幕有 App 全螢幕時隱藏</li><li>動態島新增「純音樂 / 無歌詞時收起歌詞行」，展開後新增喜歡按鈕</li><li>現在可以按住 ⌘ 滾動，或用快速鍵調整浮動歌詞字級</li><li>完整尺寸的歌詞視窗新增逐字卡拉OK、字重、已唱顏色、對齊方式與「HDR 高亮」</li><li>迷你歌詞視窗可在暫停或全螢幕時隱藏，淡化時點按可穿透到下方視窗</li><li>觸控列歌詞新增自動展開與收起、「更多」頁面，以及歌詞顏色與暗部亮度</li><li>Discord 狀態可顯示目前這句歌詞與按鈕，排法可調，也可以不顯示是哪首歌</li><li>推播可同時發往多個管道，可傳送測試、檢視推播記錄並重發失敗的推播，新增 ntfy、Slack 與通用 Webhook</li><li>新增外觀設定：淺色、深色或跟隨系統</li><li>新增「深度連結」卡片，捷徑可透過 x-callback-url 取回正在播放的歌曲</li><li>選單列面板的「歌詞管理」那一格長按或按右鍵，可直接為目前歌曲搜尋歌詞或重新比對</li><li>「關於」新增功能清單，以及 Discord 社群與 Telegram 群組入口</li><li>點按 Last.fm 熱力圖中的某一天，可檢視當天聽得最多的歌曲</li><li>設定引導新增豎琴開場動畫</li><li>歌詞引擎無法啟動時，設定會指出是哪個檔案夾的問題並給出修復命令</li></ul></section><section class="cl-g cl-improved"><h3>改進</h3><ul><li>安裝包體積減半，自動更新的下載量減少約三分之一</li><li>同一首歌的各條目預設共用歌詞，可在設定中關閉「同曲條目共用歌詞」改為各自比對</li><li>播放時歌詞引擎的磁碟寫入減少八成以上，記憶體佔用減少約三分之一</li><li>重做選單列右鍵選單：頂部可直接調整歌詞偏移，新增快速開關，「回報問題」與「重新執行設定引導」移進「輔助說明」子選單</li><li>浮動歌詞的齒輪選單中可直接調整歌詞偏移與字級</li><li>選單列面板頂部可直接開啟歌曲、歌手與專輯簡介</li><li>各處的「搜尋歌詞」都開啟同一扇獨立視窗，先顯示正在使用的歌詞，並可與候選逐行對比</li><li>提升歌詞比對：可找到以譯名播放的歌曲，能區分角色版，並識別 Off Vocal 伴奏</li><li>提升台灣、香港地區中文歌曲原名的查詢</li><li>少有來源收錄的歌曲能從更多來源找到歌詞，例如歌名帶合唱嘉賓或數字寫法不同的歌</li><li>各播放器自帶的本機歌詞合併為歌詞來源順序中的一行「播放器自帶歌詞」，可拖移調整位置</li><li>設定中指向歌詞來源可檢視簡介，某個來源近期歌詞品質下降時也會提示</li><li>歌曲已有合適的歌詞時，不再頻繁換成其他版本</li><li>網易雲私人 FM 與「下一首播放」中的歌曲會提前準備好歌詞</li><li>同一張專輯統一使用一張封面，動態封面與之保持一致</li><li>歌詞管理可調整掃描間隔，補全缺失歌詞時會顯示預計用時</li><li>可能沒傳到 Last.fm 的聆聽記錄會自動核對並補交</li><li>重做「第 N 次」聆聽明細，新增彙總，並按月份分組列出每次播放</li><li>ListenBrainz 權杖失效時會提醒，傳送失敗的聆聽記錄會保留下來</li><li>歌曲、專輯與歌手簡介在重啟後可立即顯示，無需重新連線獲取</li><li>浮動歌詞的控制條縮到與按鈕一樣大，不再多佔空間</li><li>雙擊歌詞視窗的標題列可放大或最小化，跟隨系統設定</li><li>選單列面板的格子、玻璃選單等可點按處新增指向與按下回饋</li><li>「自動化」權限彈窗的用途說明改為跟隨系統語言</li><li>完整磁碟取用權限或輔助使用權限失效時，設定會說明原因與重新新增的方法</li><li>匯出的診斷資訊會隱去 Last.fm、ListenBrainz 使用者名稱與中繼地址</li><li>提升設定視窗的回應速度，歌詞庫頁面尤為明顯</li></ul></section><section class="cl-g cl-fixed"><h3>修正</h3><ul><li>修復部分歌曲把署名、段落標記與 ISRC 編碼當作歌詞顯示的問題</li><li>修復 Spotify、網易雲音樂與 QQ 音樂中的 Podcast、DJ 口播與有聲書被當作歌曲處理的問題</li><li>修復 QQ 音樂、網易雲音樂與酷狗音樂在歌曲開頭與暫停恢復後歌詞時間不準的問題</li><li>修復 Apple Music 讀不到歌曲時長時歌詞不走的問題</li><li>修復 Apple Music 播放杜比全景聲歌曲時（電台除外），沒有套用空間音訊版歌詞偏移的問題</li><li>修復 Amazon Music 在跳轉進度、切換輸出裝置或其他 App 播放影片後歌詞時間不準的問題</li><li>修復 Amazon Music 混淆同名的不同版本，以及本機歌詞缺少封面的問題</li><li>修復切歌間隙中暫停著的 Kaset 搶走顯示或控制，以及瀏覽器影片佔用焦點時「其他 App」中的播放器歌詞停住的問題</li><li>修復同一瀏覽器中的普通 YouTube 影片被當作 YouTube Music 歌曲顯示的問題</li><li>修復汽水音樂 2.9 及以後版本歌詞出錯或缺失，以及試聽片段被識別成別的歌的問題</li><li>修復本機曲庫比對到其他專輯中同名版本的問題</li><li>修復歌詞按同一首歌的其他版本比對、整首錯開約 30 秒的問題</li><li>修復部分歌曲拿到不完整的歌詞，或同專輯另一首歌歌詞的問題</li><li>修復「順序優先」模式下版本不對也選用排在最前的歌詞來源的問題</li><li>修復來源只提供部分羅馬音時，許多行缺少羅馬音的問題</li><li>修復封面與歌曲連結取自其他專輯或同名其他版本的問題</li><li>修復補搜沒有結果後仍一直顯示「搜尋歌詞中」的問題</li><li>修復動態島展開後「下一句」與目前這句重複、最後一句時控制按鈕跳動，以及指標顯示為文字指標的問題</li><li>修復浮動歌詞換句動畫中對唱歌詞左右滑動的問題</li><li>修復外接顯示器重新連線後，歌詞視窗不回到該顯示器的問題</li><li>修復點按選單列圖示關閉面板時面板又重新開啟，以及面板彈出後要先點一下才能操作的問題</li><li>修復開啟選單或拖移視窗時，選單列歌詞停住不走的問題</li><li>修復歌詞管理中切換歌曲或使用選單時未儲存的修改丟失的問題</li><li>修復歌詞管理中歌名上下顛倒、更新時間排序不對、同一張專輯被拆成兩組，以及新歌停在「搜尋歌詞中」的問題</li><li>修復同一段錄音因時長略有差異被存成兩條的問題</li><li>修復沒有歌手資訊的歌曲，歌詞沒有進入歌詞備份的問題</li><li>修復快速切歌後 Last.fm「正在聽」顯示成上一首、智慧比對改投到冷門條目，以及歌詞引擎中途重啟時聆聽沒有記錄的問題</li><li>修復暫停狀態下開始播放另一首時，Discord 與網頁推送短暫顯示上一首的問題</li><li>修復 ListenBrainz 服務異常期間聆聽記錄被丟棄的問題</li><li>修復 Discord 暫停後短暫顯示為播放中，以及最後一句歌詞一直掛到歌曲結束的問題</li><li>修復每日聽歌報告傳送失敗後不再補發，以及 Mac 睡眠後各項檢查被推遲的問題</li><li>修復測試版更新晚一天才收到的問題</li><li>修復換歌後觸控列上的 Lyrimuse 按鈕被系統「正在播放」頂掉的問題</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.11.0">在 GitHub 查看這一版和下載 ›</a></p></div>
 </details>
 <details class="cl-ver" id="v1.10.0">
   <summary class="cl-sum"><h2 class="cl-v">v1.10.0</h2><time class="cl-date" datetime="2026-10-08">2026 年 10 月 8 日</time><span class="cl-count">新功能 19 · 改進 25 · 修正 23</span><i class="cl-chev" aria-hidden="true"></i></summary>
@@ -1837,9 +1845,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     <div class="cta">
       <div class="dl dl-download"><a class="btn btn-white dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下載 Lyrimuse<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="dl-menu" role="menu">
-      <p class="dl-head">最新版本 <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推薦</span></b><em>M1 及更新的晶片 · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推薦</span></b><em>Intel 晶片的 Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">最新版本 <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推薦</span></b><em>M1 及更新的晶片 · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推薦</span></b><em>Intel 晶片的 Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>前往 GitHub 下載</b><em>所有版本、ZIP 與校驗檔</em></span></a>
       <p class="dl-note">DMG 沒有經過 Apple 公證，第一次打開會被系統擋下：到「系統設定 → 隱私權與安全性」按「強制打開」。用 Homebrew 安裝不會遇到。</p>
     </div></div>

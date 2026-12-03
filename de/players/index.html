@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Musik-Player für Lyrimuse: Liedtexte auf dem Desktop für zweiundzwanzig Mac-Player</title>
-<meta name="description" content="Apple Music, Spotify, YouTube Music, Amazon Music, KKBOX, QQ Music, NetEase Cloud Music, foobar2000, Plexamp, Audirvana und zwölf weitere Player – sie alle bekommen die Desktop-Liedtexte von Lyrimuse.">
+<title>Musik-Player für Lyrimuse: Liedtexte auf dem Desktop für fünfundzwanzig Mac-Player</title>
+<meta name="description" content="Apple Music, Spotify, YouTube Music, Amazon Music, KKBOX, QQ Music, NetEase Cloud Music, foobar2000, Plexamp, Audirvana und fünfzehn weitere Player – sie alle bekommen die Desktop-Liedtexte von Lyrimuse.">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/de/players/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/players/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/players/">
@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../assets/sub.js?v=202611191657" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202612040134" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -202,6 +202,7 @@ h1 > span { display: inline-block; max-width: 100%; }
 .lede span { display: block; color: var(--ink-3); }
 .lede, .ch-lede { word-break: keep-all; overflow-wrap: anywhere; }
 .nw { white-space: nowrap; }
+.eyebrow .nw { display: contents; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .btn-send { display: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -395,27 +396,30 @@ position: absolute; width: 76px; height: 76px; filter: drop-shadow(0 14px 22px r
 animation: flpop .7s cubic-bezier(.3, 1.45, .5, 1) backwards; animation-delay: calc(.25s + var(--k, 0) * 35ms);
 }
 .fl-1 { left: -54px; top: 4%; transform: rotate(-8deg); }
-.fl-2 { left: -30px; top: 52%; width: 64px; height: 64px; }
+.fl-2 { left: -30px; top: 45.6%; width: 64px; height: 64px; }
 .fl-3 { right: -48px; top: 2%; width: 70px; height: 70px; }
-.fl-4 { right: -60px; top: 50%; width: 78px; height: 78px; }
+.fl-4 { right: -60px; top: 42.7%; width: 78px; height: 78px; }
 .fl-5 { left: 3%; bottom: -34px; width: 60px; height: 60px; }
 .fl-6 { right: 4%; bottom: -30px; width: 62px; height: 62px; }
-.fl-7 { left: -44px; top: 36%; width: 60px; height: 60px; transform: rotate(6deg); }
-.fl-8 { right: -40px; top: 18%; width: 58px; height: 58px; transform: rotate(-6deg); }
-.fl-9 { left: 22%; bottom: -30px; width: 58px; height: 58px; }
-.fl-10 { left: 60%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
-.fl-11 { right: -36px; top: 68%; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-7 { left: -44px; top: 33.1%; width: 60px; height: 60px; transform: rotate(6deg); }
+.fl-8 { right: -40px; top: 16.5%; width: 58px; height: 58px; transform: rotate(-6deg); }
+.fl-9 { left: 20%; bottom: -30px; width: 58px; height: 58px; }
+.fl-10 { left: 62.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
+.fl-11 { right: -36px; top: 71.5%; width: 56px; height: 56px; transform: rotate(5deg); }
 .fl-12 { left: -40px; top: 84%; width: 58px; height: 58px; transform: rotate(-5deg); }
-.fl-13 { left: 12.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
-.fl-14 { left: 41%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
-.fl-15 { left: -36px; top: 20%; width: 62px; height: 62px; transform: rotate(4deg); }
-.fl-16 { left: -46px; top: 68%; width: 60px; height: 60px; transform: rotate(-4deg); }
-.fl-17 { right: -52px; top: 34%; width: 64px; height: 64px; transform: rotate(4deg); }
+.fl-13 { left: 11.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-14 { left: 37%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
+.fl-15 { left: -36px; top: 19.9%; width: 62px; height: 62px; transform: rotate(4deg); }
+.fl-16 { left: -46px; top: 71.2%; width: 60px; height: 60px; transform: rotate(-4deg); }
+.fl-17 { right: -52px; top: 29.3%; width: 64px; height: 64px; transform: rotate(4deg); }
 .fl-18 { right: -44px; top: 84%; width: 60px; height: 60px; transform: rotate(-5deg); }
-.fl-19 { left: 31.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
-.fl-20 { left: 69.5%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
-.fl-21 { left: 50.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
-.fl-22 { left: 79%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-19 { left: 28.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
+.fl-20 { left: 71%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
+.fl-21 { left: 45.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
+.fl-22 { left: 79.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-23 { left: -42px; top: 58.6%; width: 60px; height: 60px; transform: rotate(-3deg); }
+.fl-24 { right: -46px; top: 58.4%; width: 60px; height: 60px; transform: rotate(5deg); }
+.fl-25 { left: 54%; bottom: -34px; width: 56px; height: 56px; transform: rotate(-4deg); }
 @keyframes flpop { from { opacity: 0; scale: .3; } }
 .players { padding: 56px 0 72px; text-align: center; }
 .kicker { margin: 0 0 22px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; }
@@ -1330,7 +1334,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 .warm.far, .warm.far *, .warm.far *::before, .warm.far *::after,
 .hero.far, .hero.far *, .hero.far *::before, .hero.far *::after { animation-play-state: paused !important; }
 .ch.watch { contain-intrinsic-size: auto 960px; }
-.ch-more { contain-intrinsic-size: auto 780px; }
+.ch-more { contain-intrinsic-size: auto 870px; }
 .ch-duo { contain-intrinsic-size: auto 1080px; }
 .ch-voices { contain-intrinsic-size: auto 720px; }
 .news { contain-intrinsic-size: auto 170px; }
@@ -1339,7 +1343,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 @media (max-width: 820px) {
 .ch { contain-intrinsic-size: auto 620px; }
 .ch.watch { contain-intrinsic-size: auto 470px; }
-.ch-more { contain-intrinsic-size: auto 1140px; }
+.ch-more { contain-intrinsic-size: auto 1330px; }
 .ch-duo { contain-intrinsic-size: auto 1500px; }
 .ch-voices { contain-intrinsic-size: auto 1450px; }
 .news { contain-intrinsic-size: auto 450px; }
@@ -1394,10 +1398,10 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 820px) {
 .links { display: none; }
 .nav-in { gap: 8px; }
-.fl { width: 44px !important; height: 44px !important; }
-.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16 { left: -12px; }
-.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18 { right: -12px; }
-.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22 { bottom: -18px; }
+.fl { width: 40px !important; height: 40px !important; }
+.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16, .fl-23 { left: -12px; }
+.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18, .fl-24 { right: -12px; }
+.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22, .fl-25 { bottom: -18px; }
 .mb-left span { display: none; }
 .ch { padding-top: 104px; }
 #display { padding-top: 40px; }
@@ -1425,7 +1429,7 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 480px) {
 .hero { padding-top: 28px; }
 .fl { width: 36px !important; height: 36px !important; }
-.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22 { display: none; }
+.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22, .fl-23, .fl-24, .fl-25 { display: none; }
 .fl-1 { top: 16%; } .fl-7 { top: 39%; } .fl-2 { top: 62%; } .fl-12 { top: 84%; }
 .fl-3 { top: 12%; } .fl-8 { top: 31%; } .fl-4 { top: 55%; } .fl-11 { top: 78%; }
 .fl-5 { left: 8%; } .fl-13 { left: 22%; } .fl-9 { left: 36%; } .fl-14 { left: 50%; } .fl-10 { left: 64%; } .fl-6 { right: 12%; }
@@ -1731,8 +1735,8 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://yudaotor.github.io/lyrimuse/de/players/">
 <meta property="og:locale" content="de_DE">
-<meta property="og:title" content="Musik-Player für Lyrimuse: Liedtexte auf dem Desktop für zweiundzwanzig Mac-Player">
-<meta property="og:description" content="Zweiundzwanzig Musik-Player für den Mac, ein Liedtext auf deinem Desktop, unter der Notch und in der Menüleiste.">
+<meta property="og:title" content="Musik-Player für Lyrimuse: Liedtexte auf dem Desktop für fünfundzwanzig Mac-Player">
+<meta property="og:description" content="Fünfundzwanzig Musik-Player für den Mac, ein Liedtext auf deinem Desktop, unter der Notch und in der Menüleiste.">
 <meta property="og:image" content="https://yudaotor.github.io/lyrimuse/assets/img/og-banner-de.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -1790,9 +1794,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">Download<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
-      <p class="dl-head">Neueste Version <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">Empfohlen</span></b><em>M1 und neuer · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">Empfohlen</span></b><em>Macs mit Intel · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">Neueste Version <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">Empfohlen</span></b><em>M1 und neuer · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">Empfohlen</span></b><em>Macs mit Intel · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>Alle Downloads auf GitHub</b><em>Alle Versionen, ZIPs und Prüfsummen</em></span></a>
       <p class="dl-note">Lyrimuse ist nicht von Apple notarisiert, daher blockiert macOS den ersten Start aus der DMG: Öffne „Systemeinstellungen“ → „Datenschutz &amp; Sicherheit“ und klicke auf „Dennoch öffnen“. Mit Homebrew entfällt dieser Schritt.</p>
     </div></div>
@@ -1803,10 +1807,10 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
 <main id="top">
 <section class="sub-head">
   <p class="k">Unterstützte Player</p>
-  <h1 class="sub-h1"><span>Zweiundzwanzig Player,</span> <span>ein Liedtext.</span></h1>
+  <h1 class="sub-h1"><span>Fünfundzwanzig Player,</span> <span>ein Liedtext.</span></h1>
   <p class="sub-lede">Egal, in welchem Player du hörst: Der Liedtext erscheint immer an denselben Stellen – auf dem Desktop, unter der Notch, in der Menüleiste. Aktiviere mehrere Player gleichzeitig oder lass Lyrimuse dem folgen, der gerade spielt.</p>
 </section>
-<section class="cmp-sec pl-first"><ul class="pl-cards"><li><a class="pl-card" href="apple-music/"><img src="../../assets/img/players/AppleMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Apple Music</b><span>Liedtexte auch fürs Radio, dazu Apples eigene Liedtexte</span></a></li><li><a class="pl-card" href="spotify/"><img src="../../assets/img/players/Spotify.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Spotify</b><span>Die Version, die du hörst, auch im Web Player</span></a></li><li><a class="pl-card" href="youtube-music/"><img src="../../assets/img/players/YouTubeMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>YouTube Music</b><span>Liedtexte auf dem Schreibtisch beim Hören im Browser, und Werbung zum Überspringen</span></a></li><li><a class="pl-card" href="amazon-music/"><img src="../../assets/img/players/AmazonMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Amazon Music</b><span>Nutzt die gespeicherten Liedtexte, und der nächste Titel ist bereit</span></a></li><li><a class="pl-card" href="kkbox/"><img src="../../assets/img/players/KKBOX.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>KKBOX</b><span>Liedtexte, die bei „Listen With“ mithalten</span></a></li><li><a class="pl-card" href="qq-music/"><img src="../../assets/img/players/QQMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>QQ Music</b><span>Genau der QQ-Titel, und der nächste ist bereit</span></a></li><li><a class="pl-card" href="netease-cloud-music/"><img src="../../assets/img/players/Netease.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>NetEase Cloud Music</b><span>NetEase-Übersetzungen auf dem Bildschirm, und Liedtexte bereit bei Zufallswiedergabe</span></a></li><li><a class="pl-card" href="kugou/"><img src="../../assets/img/players/Kugou.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Kugou Music</b><span>Nutzt die Liedtexte, die Kugou schon gespeichert hat</span></a></li><li><a class="pl-card" href="kuwo/"><img src="../../assets/img/players/Kuwo.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Kuwo Music</b><span>Zufall, Wiederholen und Favorit sowie die eigenen Liedtexte von Kuwo</span></a></li><li><a class="pl-card" href="soda-music/"><img src="../../assets/img/players/SodaMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Soda Music</b><span>Sodas eigene offizielle Liedtexte, bereit im Feed</span></a></li><li><a class="pl-card" href="lx-music/"><img src="../../assets/img/players/LXMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>LX Music</b><span>Nutzt die Liedtexte, die LX Music gespeichert hat, und die nächsten Titel sind bereit</span></a></li><li><a class="pl-card" href="reamp/"><img src="../../assets/img/players/Reamp.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>reAMP</b><span>Liedtexte aus deinen eigenen Dateien zuerst</span></a></li><li><a class="pl-card" href="vox/"><img src="../../assets/img/players/Vox.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>VOX</b><span>Exaktes Timing und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="pine-player/"><img src="../../assets/img/players/PinePlayer.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Pine Player</b><span>Tags aus der Datei und Timing auf die Zehntelsekunde genau</span></a></li><li><a class="pl-card" href="foobar2000/"><img src="../../assets/img/players/Foobar2000.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>foobar2000</b><span>Zufall, Wiederholen und Lautstärke sowie deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="cog/"><img src="../../assets/img/players/Cog.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Cog</b><span>Zufall, Wiederholen und Lautstärke sowie deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="pear-desktop/"><img src="../../assets/img/players/PearDesktop.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Pear Desktop</b><span>Werbung übersprungen, dazu „Mag ich“ und Zufall</span></a></li><li><a class="pl-card" href="swinsian/"><img src="../../assets/img/players/Swinsian.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Swinsian</b><span>Exaktes Timing und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="plexamp/"><img src="../../assets/img/players/Plexamp.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Plexamp</b><span>Exaktes Timing, dazu Wiederholen und Lautstärke</span></a></li><li><a class="pl-card" href="mygo-music/"><img src="../../assets/img/players/MyGoMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>MyGo Music</b><span>Favoriten und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="audirvana/"><img src="../../assets/img/players/Audirvana.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Audirvana</b><span>Studio und Origin, mit exaktem Timing</span></a></li><li><a class="pl-card" href="weread/"><img src="../../assets/img/players/WeRead.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>WeRead</b><span>Der vorgelesene Text als Untertitel</span></a></li></ul>
+<section class="cmp-sec pl-first"><ul class="pl-cards"><li><a class="pl-card" href="apple-music/"><img src="../../assets/img/players/AppleMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Apple Music</b><span>Liedtexte auch fürs Radio, dazu Apples eigene Liedtexte</span></a></li><li><a class="pl-card" href="spotify/"><img src="../../assets/img/players/Spotify.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Spotify</b><span>Die Version, die du hörst, auch im Web Player</span></a></li><li><a class="pl-card" href="youtube-music/"><img src="../../assets/img/players/YouTubeMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>YouTube Music</b><span>Liedtexte auf dem Schreibtisch beim Hören im Browser, und Werbung zum Überspringen</span></a></li><li><a class="pl-card" href="amazon-music/"><img src="../../assets/img/players/AmazonMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Amazon Music</b><span>Nutzt die gespeicherten Liedtexte, und der nächste Titel ist bereit</span></a></li><li><a class="pl-card" href="kkbox/"><img src="../../assets/img/players/KKBOX.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>KKBOX</b><span>Liedtexte, die bei „Listen With“ mithalten</span></a></li><li><a class="pl-card" href="qq-music/"><img src="../../assets/img/players/QQMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>QQ Music</b><span>Genau der QQ-Titel, und der nächste ist bereit</span></a></li><li><a class="pl-card" href="netease-cloud-music/"><img src="../../assets/img/players/Netease.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>NetEase Cloud Music</b><span>NetEase-Übersetzungen auf dem Bildschirm, und Liedtexte bereit bei Zufallswiedergabe</span></a></li><li><a class="pl-card" href="kugou/"><img src="../../assets/img/players/Kugou.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Kugou Music</b><span>Nutzt die Liedtexte, die Kugou schon gespeichert hat</span></a></li><li><a class="pl-card" href="kuwo/"><img src="../../assets/img/players/Kuwo.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Kuwo Music</b><span>Zufall, Wiederholen und Favorit sowie die eigenen Liedtexte von Kuwo</span></a></li><li><a class="pl-card" href="soda-music/"><img src="../../assets/img/players/SodaMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Soda Music</b><span>Sodas eigene offizielle Liedtexte, bereit im Feed</span></a></li><li><a class="pl-card" href="lx-music/"><img src="../../assets/img/players/LXMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>LX Music</b><span>Nutzt die Liedtexte, die LX Music gespeichert hat, und die nächsten Titel sind bereit</span></a></li><li><a class="pl-card" href="reamp/"><img src="../../assets/img/players/Reamp.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>reAMP</b><span>Liedtexte aus deinen eigenen Dateien zuerst</span></a></li><li><a class="pl-card" href="vox/"><img src="../../assets/img/players/Vox.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>VOX</b><span>Exaktes Timing und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="pine-player/"><img src="../../assets/img/players/PinePlayer.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Pine Player</b><span>Tags aus der Datei und Timing auf die Zehntelsekunde genau</span></a></li><li><a class="pl-card" href="foobar2000/"><img src="../../assets/img/players/Foobar2000.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>foobar2000</b><span>Zufall, Wiederholen und Lautstärke sowie deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="cog/"><img src="../../assets/img/players/Cog.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Cog</b><span>Zufall, Wiederholen und Lautstärke sowie deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="pear-desktop/"><img src="../../assets/img/players/PearDesktop.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Pear Desktop</b><span>Werbung übersprungen, dazu „Mag ich“ und Zufall</span></a></li><li><a class="pl-card" href="swinsian/"><img src="../../assets/img/players/Swinsian.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Swinsian</b><span>Exaktes Timing und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="plexamp/"><img src="../../assets/img/players/Plexamp.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Plexamp</b><span>Exaktes Timing, dazu Wiederholen und Lautstärke</span></a></li><li><a class="pl-card" href="mygo-music/"><img src="../../assets/img/players/MyGoMusic.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>MyGo Music</b><span>Favoriten und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="audirvana/"><img src="../../assets/img/players/Audirvana.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Audirvana</b><span>Studio und Origin, mit exaktem Timing</span></a></li><li><a class="pl-card" href="serato-dj/"><img src="../../assets/img/players/SeratoDJ.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>Serato DJ</b><span>Folgt dem Deck, das du startest, Lite und Pro</span></a></li><li><a class="pl-card" href="iina/"><img src="../../assets/img/players/IINA.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>IINA</b><span>Nur Musik, exaktes Timing und deine eigenen .lrc-Dateien</span></a></li><li><a class="pl-card" href="any-listen/"><img src="../../assets/img/players/AnyListen.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>any-listen</b><span>Seine gespeicherten Liedtexte, deine .lrc-Dateien und seine Warteschlange</span></a></li><li><a class="pl-card" href="weread/"><img src="../../assets/img/players/WeRead.webp" alt="" width="52" height="52" loading="lazy" decoding="async"><b>WeRead</b><span>Der vorgelesene Text als Untertitel</span></a></li></ul>
   <p class="pl-more"><a href="https://github.com/Yudaotor/lyrimuse/issues/new?template=3-player.yml">Dein Player fehlt? Unterstützung anfragen</a> ›</p>
   <p class="pl-more"><a href="../menu-bar-lyrics/">Liedtext in der Menüleiste: so richtest du ihn ein</a> ›</p></section>
 <section class="cmp-sec">
@@ -1822,9 +1826,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     <div class="cta">
       <div class="dl dl-download"><a class="btn btn-white dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">Lyrimuse laden<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="dl-menu" role="menu">
-      <p class="dl-head">Neueste Version <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">Empfohlen</span></b><em>M1 und neuer · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">Empfohlen</span></b><em>Macs mit Intel · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">Neueste Version <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">Empfohlen</span></b><em>M1 und neuer · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">Empfohlen</span></b><em>Macs mit Intel · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>Alle Downloads auf GitHub</b><em>Alle Versionen, ZIPs und Prüfsummen</em></span></a>
       <p class="dl-note">Lyrimuse ist nicht von Apple notarisiert, daher blockiert macOS den ersten Start aus der DMG: Öffne „Systemeinstellungen“ → „Datenschutz &amp; Sicherheit“ und klicke auf „Dennoch öffnen“. Mit Homebrew entfällt dieser Schritt.</p>
     </div></div>

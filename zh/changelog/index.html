@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lyrimuse 更新日志：每个版本更新了什么</title>
-<meta name="description" content="Lyrimuse 自 v1.5.0 以来每个版本的新功能、改进和修复。最新版本 v1.14.0，2026 年 11 月 19 日发布。">
+<meta name="description" content="Lyrimuse 自 v1.5.0 以来每个版本的新功能、改进和修复。最新版本 v1.15.0，2026 年 12 月 4 日发布。">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/zh/changelog/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/changelog/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/changelog/">
@@ -28,7 +28,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../../assets/sub.js?v=202611191657" defer fetchpriority="high"></script>
+<script src="../../assets/sub.js?v=202612040134" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -202,6 +202,7 @@ h1 > span { display: inline-block; max-width: 100%; }
 .lede span { display: block; color: var(--ink-3); }
 .lede, .ch-lede { word-break: keep-all; overflow-wrap: anywhere; }
 .nw { white-space: nowrap; }
+.eyebrow .nw { display: contents; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .btn-send { display: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -395,27 +396,30 @@ position: absolute; width: 76px; height: 76px; filter: drop-shadow(0 14px 22px r
 animation: flpop .7s cubic-bezier(.3, 1.45, .5, 1) backwards; animation-delay: calc(.25s + var(--k, 0) * 35ms);
 }
 .fl-1 { left: -54px; top: 4%; transform: rotate(-8deg); }
-.fl-2 { left: -30px; top: 52%; width: 64px; height: 64px; }
+.fl-2 { left: -30px; top: 45.6%; width: 64px; height: 64px; }
 .fl-3 { right: -48px; top: 2%; width: 70px; height: 70px; }
-.fl-4 { right: -60px; top: 50%; width: 78px; height: 78px; }
+.fl-4 { right: -60px; top: 42.7%; width: 78px; height: 78px; }
 .fl-5 { left: 3%; bottom: -34px; width: 60px; height: 60px; }
 .fl-6 { right: 4%; bottom: -30px; width: 62px; height: 62px; }
-.fl-7 { left: -44px; top: 36%; width: 60px; height: 60px; transform: rotate(6deg); }
-.fl-8 { right: -40px; top: 18%; width: 58px; height: 58px; transform: rotate(-6deg); }
-.fl-9 { left: 22%; bottom: -30px; width: 58px; height: 58px; }
-.fl-10 { left: 60%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
-.fl-11 { right: -36px; top: 68%; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-7 { left: -44px; top: 33.1%; width: 60px; height: 60px; transform: rotate(6deg); }
+.fl-8 { right: -40px; top: 16.5%; width: 58px; height: 58px; transform: rotate(-6deg); }
+.fl-9 { left: 20%; bottom: -30px; width: 58px; height: 58px; }
+.fl-10 { left: 62.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
+.fl-11 { right: -36px; top: 71.5%; width: 56px; height: 56px; transform: rotate(5deg); }
 .fl-12 { left: -40px; top: 84%; width: 58px; height: 58px; transform: rotate(-5deg); }
-.fl-13 { left: 12.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
-.fl-14 { left: 41%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
-.fl-15 { left: -36px; top: 20%; width: 62px; height: 62px; transform: rotate(4deg); }
-.fl-16 { left: -46px; top: 68%; width: 60px; height: 60px; transform: rotate(-4deg); }
-.fl-17 { right: -52px; top: 34%; width: 64px; height: 64px; transform: rotate(4deg); }
+.fl-13 { left: 11.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-14 { left: 37%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
+.fl-15 { left: -36px; top: 19.9%; width: 62px; height: 62px; transform: rotate(4deg); }
+.fl-16 { left: -46px; top: 71.2%; width: 60px; height: 60px; transform: rotate(-4deg); }
+.fl-17 { right: -52px; top: 29.3%; width: 64px; height: 64px; transform: rotate(4deg); }
 .fl-18 { right: -44px; top: 84%; width: 60px; height: 60px; transform: rotate(-5deg); }
-.fl-19 { left: 31.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
-.fl-20 { left: 69.5%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
-.fl-21 { left: 50.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
-.fl-22 { left: 79%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-19 { left: 28.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
+.fl-20 { left: 71%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
+.fl-21 { left: 45.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
+.fl-22 { left: 79.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-23 { left: -42px; top: 58.6%; width: 60px; height: 60px; transform: rotate(-3deg); }
+.fl-24 { right: -46px; top: 58.4%; width: 60px; height: 60px; transform: rotate(5deg); }
+.fl-25 { left: 54%; bottom: -34px; width: 56px; height: 56px; transform: rotate(-4deg); }
 @keyframes flpop { from { opacity: 0; scale: .3; } }
 .players { padding: 56px 0 72px; text-align: center; }
 .kicker { margin: 0 0 22px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; }
@@ -1330,7 +1334,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 .warm.far, .warm.far *, .warm.far *::before, .warm.far *::after,
 .hero.far, .hero.far *, .hero.far *::before, .hero.far *::after { animation-play-state: paused !important; }
 .ch.watch { contain-intrinsic-size: auto 960px; }
-.ch-more { contain-intrinsic-size: auto 780px; }
+.ch-more { contain-intrinsic-size: auto 870px; }
 .ch-duo { contain-intrinsic-size: auto 1080px; }
 .ch-voices { contain-intrinsic-size: auto 720px; }
 .news { contain-intrinsic-size: auto 170px; }
@@ -1339,7 +1343,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 @media (max-width: 820px) {
 .ch { contain-intrinsic-size: auto 620px; }
 .ch.watch { contain-intrinsic-size: auto 470px; }
-.ch-more { contain-intrinsic-size: auto 1140px; }
+.ch-more { contain-intrinsic-size: auto 1330px; }
 .ch-duo { contain-intrinsic-size: auto 1500px; }
 .ch-voices { contain-intrinsic-size: auto 1450px; }
 .news { contain-intrinsic-size: auto 450px; }
@@ -1394,10 +1398,10 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 820px) {
 .links { display: none; }
 .nav-in { gap: 8px; }
-.fl { width: 44px !important; height: 44px !important; }
-.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16 { left: -12px; }
-.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18 { right: -12px; }
-.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22 { bottom: -18px; }
+.fl { width: 40px !important; height: 40px !important; }
+.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16, .fl-23 { left: -12px; }
+.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18, .fl-24 { right: -12px; }
+.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22, .fl-25 { bottom: -18px; }
 .mb-left span { display: none; }
 .ch { padding-top: 104px; }
 #display { padding-top: 40px; }
@@ -1425,7 +1429,7 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 480px) {
 .hero { padding-top: 28px; }
 .fl { width: 36px !important; height: 36px !important; }
-.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22 { display: none; }
+.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22, .fl-23, .fl-24, .fl-25 { display: none; }
 .fl-1 { top: 16%; } .fl-7 { top: 39%; } .fl-2 { top: 62%; } .fl-12 { top: 84%; }
 .fl-3 { top: 12%; } .fl-8 { top: 31%; } .fl-4 { top: 55%; } .fl-11 { top: 78%; }
 .fl-5 { left: 8%; } .fl-13 { left: 22%; } .fl-9 { left: 36%; } .fl-14 { left: 50%; } .fl-10 { left: 64%; } .fl-6 { right: 12%; }
@@ -1770,9 +1774,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下载<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
-      <p class="dl-head">最新版本 <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推荐</span></b><em>M1 及更新的芯片 · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推荐</span></b><em>Intel 芯片的 Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">最新版本 <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推荐</span></b><em>M1 及更新的芯片 · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推荐</span></b><em>Intel 芯片的 Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>前往 GitHub 下载</b><em>全部版本、ZIP 与校验文件</em></span></a>
       <p class="dl-note">DMG 没有经过 Apple 公证，第一次打开会被系统拦下：到「系统设置 → 隐私与安全」点「仍要打开」。用 Homebrew 装不会遇到。</p>
     </div></div>
@@ -1786,8 +1790,12 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
   <h1 class="sub-h1"><span>每个版本</span><span class="pe">更新了什么。</span></h1>
 </section>
 <section class="cl">
-<details class="cl-ver" id="v1.14.0" open>
-  <summary class="cl-sum"><h2 class="cl-v">v1.14.0</h2><span class="cl-badge">最新</span><time class="cl-date" datetime="2026-11-19">2026 年 11 月 19 日</time><span class="cl-count">新功能 18 · 改进 9 · 修复 12</span><i class="cl-chev" aria-hidden="true"></i></summary>
+<details class="cl-ver" id="v1.15.0" open>
+  <summary class="cl-sum"><h2 class="cl-v">v1.15.0</h2><span class="cl-badge">最新</span><time class="cl-date" datetime="2026-12-04">2026 年 12 月 4 日</time><span class="cl-count">新功能 16 · 改进 6 · 修复 12</span><i class="cl-chev" aria-hidden="true"></i></summary>
+  <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>新增内置播放器 Serato DJ、IINA 与 any-listen，增至 25 款</li><li>实验室新增「自定义歌词来源」，可添加脚本作为歌词来源</li><li>灵动岛新增「歌词放在」：下方、两耳、中间或不显示</li><li>灵动岛新增样式预设：默认、极简、贴顶、完整，也可保存自己的</li><li>点灵动岛展开后的音浪，可切换输出设备、调节音量</li><li>灵动岛展开后的快捷按钮可就地编辑，长按或右键即可增删、换位</li><li>灵动岛新增「打开菜单栏面板」按钮，面板就在灵动岛下方弹出</li><li>完整尺寸的歌词窗口新增字号缩放、间距、变暗与模糊调节</li><li>歌词窗口的读音与译文可单独设置字体、粗细和颜色</li><li>新增「注音位置」，假名、拼音等逐字读音可标在字的上方</li><li>设置里也能排列菜单栏面板的格子</li><li>歌词管理新增「低可信」状态，方便核对自动匹配的低分歌词</li><li>从浏览器装成 App 的 YouTube Music 与 Spotify 现在能直接识别</li><li>现在支持 Apple 芯片 Mac 上的酷狗音乐 iPad 版</li><li>现在无需自己申请 API Key 即可登录 Last.fm</li><li>有更新等着安装时，菜单栏图标显示红点并发送通知</li></ul></section><section class="cl-g cl-improved"><h3>改进</h3><ul><li>软件更新会在你离开、没在放歌时自动装好</li><li>改进歌词匹配，更少配到别的版本或别的歌，受影响的歌会自动重配</li><li>非拉丁文字的歌优先用原文歌词，而不是拉丁字母转写</li><li>关掉的歌词来源不再被用来查链接、封面和简介</li><li>悬浮歌词和置顶的迷你窗口会显示在无边框全屏游戏之上</li><li>本次更新卡片改用你的界面语言显示</li></ul></section><section class="cl-g cl-fixed"><h3>修复</h3><ul><li>修复几处卡顿，多在刚启动或唤醒之后</li><li>修复切换桌面后灵动岛消失</li><li>修复菜单栏较挤时，「图标旁」的歌词连同图标一起消失</li><li>修复放在 Dock 旁的悬浮歌词重启后被挪到 Dock 上方</li><li>修复负间距下悬浮歌词和 OBS 的文字压到读音或前奏圆点上</li><li>修复网页播放器缓冲时歌词仍往前走</li><li>修复 YouTube Music 与 Spotify 网页版改版后歌词时间不准</li><li>修复阿拉伯语、希伯来语、印地语和 emoji 歌词显示错乱</li><li>修复部分本机歌曲的歌名、歌手旁多出一段乱码</li><li>修复 Last.fm 只是统计类功能需要 Pro 时，也显示 Scrobble 已暂停</li><li>修复更换 ListenBrainz Token 后仍提示已失效</li><li>修复已发现新版本时再点「检查更新」会一直卡住</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.15.0">在 GitHub 查看这一版和下载 ›</a></p></div>
+</details>
+<details class="cl-ver" id="v1.14.0">
+  <summary class="cl-sum"><h2 class="cl-v">v1.14.0</h2><time class="cl-date" datetime="2026-11-19">2026 年 11 月 19 日</time><span class="cl-count">新功能 18 · 改进 9 · 修复 12</span><i class="cl-chev" aria-hidden="true"></i></summary>
   <div class="cl-body"><section class="cl-g cl-new"><h3>新功能</h3><ul><li>新增土耳其语与印地语界面，界面语言增至 16 种</li><li>新增内置播放器酷我音乐与 Cog，内置播放器增至 22 款</li><li>新增歌词源 Zing MP3，越南语歌可用上逐字歌词</li><li>新增歌词源 Megalobiz，歌词源增至 16 个</li><li>歌词管理可以把歌词写进歌曲文件，也可在实验室里开启自动写入</li><li>采用搜索到的歌词、保存修改、重新自动匹配或标为纯音乐后可撤销</li><li>灵动岛音浪新增「跟随音乐跳动」，随播放器真实的声音跳动</li><li>灵动岛的歌词颜色可以自定义</li><li>灵动岛与菜单栏的副行在这首没有译文或读音时，可改显示下一句</li><li>菜单栏新增「暂停时保留歌词」，暂停时停在当前这一句</li><li>在菜单栏面板的「声音」格上滚动即可调节音量</li><li>悬浮歌词新增「文字不透明度」滑杆</li><li>悬浮歌词的描边粗细可选偏细、标准、偏粗</li><li>悬浮歌词新增「无歌词时显示歌名」，没有歌词时显示歌名与歌手</li><li>迷你歌词窗口新增「截屏时隐藏」与「广告时隐藏」</li><li>歌词窗口的动态封面可以选择来源</li><li>直接从磁盘映像打开时，会提示移到「应用程序」文件夹</li><li>QQ 音乐在放歌却识别不到时，会提示该打开它的哪个设置</li></ul></section><section class="cl-g cl-improved"><h3>改进</h3><ul><li>移除了歌词源 Musixmatch，用它的歌（含手动选定的）会自动改用其他来源</li><li>悬浮歌词「交错」排法下也显示每句的译文与读音</li><li>菜单栏「图标动画」在显示歌词时也会律动</li><li>播放器不给封面时，本机歌曲改用文件内嵌的封面</li><li>歌词库很大时，歌词管理的排序、搜索与切换歌曲更快</li><li>日语歌更多用上逐字歌词</li><li>歌词窗口的上一首、播放、下一首按钮更容易点中</li><li>Last.fm 拒收 API Key 时说明需订阅 Last.fm Pro，收听留到恢复后补发</li><li>修订韩语与法语界面译文</li></ul></section><section class="cl-g cl-fixed"><h3>修复</h3><ul><li>修复一处崩溃和几处卡顿，包括刚启动时打开菜单栏面板卡住</li><li>修复关闭设置和歌词管理后内存占用不回落</li><li>修复歌词管理与「搜索候选歌词」里的歌词预览滚动卡顿</li><li>修复设置页右侧被裁掉、设置窗口拖不大</li><li>修复系统语言是粤语时界面显示成英文</li><li>修复歌词引擎没运行时一直停在「搜索歌词中…」</li><li>修复歌词窗口标题栏拖不动，以及左上角按钮跳动、闪烁</li><li>修复搜不到汽水音乐歌词，以及在日韩与新加坡搜不到网易云歌词</li><li>修复部分印地语、泰语歌匹配到歌名相近的另一首歌的歌词</li><li>修复随 Lyrimuse 一起启动的播放器跳到前台</li><li>修复播放器的「自动识别」开关关不掉</li><li>修复灵动岛展开时进度条不显示已播部分</li></ul></section><p class="cl-gh"><a href="https://github.com/Yudaotor/lyrimuse/releases/tag/v1.14.0">在 GitHub 查看这一版和下载 ›</a></p></div>
 </details>
 <details class="cl-ver" id="v1.13.0">
@@ -1837,9 +1845,9 @@ color: var(--ink); transition: box-shadow .25s, transform .25s;
     <div class="cta">
       <div class="dl dl-download"><a class="btn btn-white dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">下载 Lyrimuse<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="dl-menu" role="menu">
-      <p class="dl-head">最新版本 <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推荐</span></b><em>M1 及更新的芯片 · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推荐</span></b><em>Intel 芯片的 Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">最新版本 <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon 版<span class="dl-rec">推荐</span></b><em>M1 及更新的芯片 · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel 版<span class="dl-rec">推荐</span></b><em>Intel 芯片的 Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>前往 GitHub 下载</b><em>全部版本、ZIP 与校验文件</em></span></a>
       <p class="dl-note">DMG 没有经过 Apple 公证，第一次打开会被系统拦下：到「系统设置 → 隐私与安全」点「仍要打开」。用 Homebrew 装不会遇到。</p>
     </div></div>

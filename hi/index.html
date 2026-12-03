@@ -6,7 +6,7 @@
 
 
 <title>Lyrimuse : Mac पर Apple Music और Spotify के लिए डेस्कटॉप पर गीत के बोल</title>
-<meta name="description" content="Mac के लिए ओपन सोर्स ऐप, जो Apple Music, Spotify, YouTube Music और 19 अन्य प्लेयर के गीत के बोल शब्द-दर-शब्द दिखाता है : डेस्कटॉप पर, नॉच में या मेन्यू बार में।">
+<meta name="description" content="Mac के लिए ओपन सोर्स ऐप, जो Apple Music, Spotify, YouTube Music और 22 अन्य प्लेयर के गीत के बोल शब्द-दर-शब्द दिखाता है : डेस्कटॉप पर, नॉच में या मेन्यू बार में।">
 <link rel="canonical" href="https://yudaotor.github.io/lyrimuse/hi/">
 <link rel="alternate" hreflang="en" href="https://yudaotor.github.io/lyrimuse/">
 <link rel="alternate" hreflang="zh-Hans" href="https://yudaotor.github.io/lyrimuse/zh/">
@@ -30,7 +30,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<script src="../assets/lp.js?v=202611191657" defer fetchpriority="high"></script>
+<script src="../assets/lp.js?v=202612040134" defer fetchpriority="high"></script>
 <style>:root {
 --bg: #fbfbfd;
 --bg-alt: #f5f5f7;
@@ -204,6 +204,7 @@ h1 > span { display: inline-block; max-width: 100%; }
 .lede span { display: block; color: var(--ink-3); }
 .lede, .ch-lede { word-break: keep-all; overflow-wrap: anywhere; }
 .nw { white-space: nowrap; }
+.eyebrow .nw { display: contents; }
 .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
 .btn-send { display: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -397,27 +398,30 @@ position: absolute; width: 76px; height: 76px; filter: drop-shadow(0 14px 22px r
 animation: flpop .7s cubic-bezier(.3, 1.45, .5, 1) backwards; animation-delay: calc(.25s + var(--k, 0) * 35ms);
 }
 .fl-1 { left: -54px; top: 4%; transform: rotate(-8deg); }
-.fl-2 { left: -30px; top: 52%; width: 64px; height: 64px; }
+.fl-2 { left: -30px; top: 45.6%; width: 64px; height: 64px; }
 .fl-3 { right: -48px; top: 2%; width: 70px; height: 70px; }
-.fl-4 { right: -60px; top: 50%; width: 78px; height: 78px; }
+.fl-4 { right: -60px; top: 42.7%; width: 78px; height: 78px; }
 .fl-5 { left: 3%; bottom: -34px; width: 60px; height: 60px; }
 .fl-6 { right: 4%; bottom: -30px; width: 62px; height: 62px; }
-.fl-7 { left: -44px; top: 36%; width: 60px; height: 60px; transform: rotate(6deg); }
-.fl-8 { right: -40px; top: 18%; width: 58px; height: 58px; transform: rotate(-6deg); }
-.fl-9 { left: 22%; bottom: -30px; width: 58px; height: 58px; }
-.fl-10 { left: 60%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
-.fl-11 { right: -36px; top: 68%; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-7 { left: -44px; top: 33.1%; width: 60px; height: 60px; transform: rotate(6deg); }
+.fl-8 { right: -40px; top: 16.5%; width: 58px; height: 58px; transform: rotate(-6deg); }
+.fl-9 { left: 20%; bottom: -30px; width: 58px; height: 58px; }
+.fl-10 { left: 62.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-4deg); }
+.fl-11 { right: -36px; top: 71.5%; width: 56px; height: 56px; transform: rotate(5deg); }
 .fl-12 { left: -40px; top: 84%; width: 58px; height: 58px; transform: rotate(-5deg); }
-.fl-13 { left: 12.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
-.fl-14 { left: 41%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
-.fl-15 { left: -36px; top: 20%; width: 62px; height: 62px; transform: rotate(4deg); }
-.fl-16 { left: -46px; top: 68%; width: 60px; height: 60px; transform: rotate(-4deg); }
-.fl-17 { right: -52px; top: 34%; width: 64px; height: 64px; transform: rotate(4deg); }
+.fl-13 { left: 11.5%; bottom: -36px; width: 56px; height: 56px; transform: rotate(5deg); }
+.fl-14 { left: 37%; bottom: -30px; width: 58px; height: 58px; transform: rotate(-3deg); }
+.fl-15 { left: -36px; top: 19.9%; width: 62px; height: 62px; transform: rotate(4deg); }
+.fl-16 { left: -46px; top: 71.2%; width: 60px; height: 60px; transform: rotate(-4deg); }
+.fl-17 { right: -52px; top: 29.3%; width: 64px; height: 64px; transform: rotate(4deg); }
 .fl-18 { right: -44px; top: 84%; width: 60px; height: 60px; transform: rotate(-5deg); }
-.fl-19 { left: 31.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
-.fl-20 { left: 69.5%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
-.fl-21 { left: 50.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
-.fl-22 { left: 79%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-19 { left: 28.5%; bottom: -34px; width: 58px; height: 58px; transform: rotate(4deg); }
+.fl-20 { left: 71%; bottom: -30px; width: 56px; height: 56px; transform: rotate(-5deg); }
+.fl-21 { left: 45.5%; bottom: -36px; width: 58px; height: 58px; transform: rotate(3deg); }
+.fl-22 { left: 79.5%; bottom: -32px; width: 56px; height: 56px; transform: rotate(-3deg); }
+.fl-23 { left: -42px; top: 58.6%; width: 60px; height: 60px; transform: rotate(-3deg); }
+.fl-24 { right: -46px; top: 58.4%; width: 60px; height: 60px; transform: rotate(5deg); }
+.fl-25 { left: 54%; bottom: -34px; width: 56px; height: 56px; transform: rotate(-4deg); }
 @keyframes flpop { from { opacity: 0; scale: .3; } }
 .players { padding: 56px 0 72px; text-align: center; }
 .kicker { margin: 0 0 22px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; }
@@ -1332,7 +1336,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 .warm.far, .warm.far *, .warm.far *::before, .warm.far *::after,
 .hero.far, .hero.far *, .hero.far *::before, .hero.far *::after { animation-play-state: paused !important; }
 .ch.watch { contain-intrinsic-size: auto 960px; }
-.ch-more { contain-intrinsic-size: auto 780px; }
+.ch-more { contain-intrinsic-size: auto 870px; }
 .ch-duo { contain-intrinsic-size: auto 1080px; }
 .ch-voices { contain-intrinsic-size: auto 720px; }
 .news { contain-intrinsic-size: auto 170px; }
@@ -1341,7 +1345,7 @@ background: var(--card); color: var(--ink); box-shadow: 0 30px 80px rgba(0, 0, 0
 @media (max-width: 820px) {
 .ch { contain-intrinsic-size: auto 620px; }
 .ch.watch { contain-intrinsic-size: auto 470px; }
-.ch-more { contain-intrinsic-size: auto 1140px; }
+.ch-more { contain-intrinsic-size: auto 1330px; }
 .ch-duo { contain-intrinsic-size: auto 1500px; }
 .ch-voices { contain-intrinsic-size: auto 1450px; }
 .news { contain-intrinsic-size: auto 450px; }
@@ -1396,10 +1400,10 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 820px) {
 .links { display: none; }
 .nav-in { gap: 8px; }
-.fl { width: 44px !important; height: 44px !important; }
-.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16 { left: -12px; }
-.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18 { right: -12px; }
-.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22 { bottom: -18px; }
+.fl { width: 40px !important; height: 40px !important; }
+.fl-1, .fl-2, .fl-7, .fl-12, .fl-15, .fl-16, .fl-23 { left: -12px; }
+.fl-3, .fl-4, .fl-8, .fl-11, .fl-17, .fl-18, .fl-24 { right: -12px; }
+.fl-5, .fl-6, .fl-9, .fl-10, .fl-13, .fl-14, .fl-19, .fl-20, .fl-21, .fl-22, .fl-25 { bottom: -18px; }
 .mb-left span { display: none; }
 .ch { padding-top: 104px; }
 #display { padding-top: 40px; }
@@ -1427,7 +1431,7 @@ transition: transform .3s var(--ease-out), background .2s, opacity .2s;
 @media (max-width: 480px) {
 .hero { padding-top: 28px; }
 .fl { width: 36px !important; height: 36px !important; }
-.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22 { display: none; }
+.fl-15, .fl-16, .fl-17, .fl-18, .fl-19, .fl-20, .fl-21, .fl-22, .fl-23, .fl-24, .fl-25 { display: none; }
 .fl-1 { top: 16%; } .fl-7 { top: 39%; } .fl-2 { top: 62%; } .fl-12 { top: 84%; }
 .fl-3 { top: 12%; } .fl-8 { top: 31%; } .fl-4 { top: 55%; } .fl-11 { top: 78%; }
 .fl-5 { left: 8%; } .fl-13 { left: 22%; } .fl-9 { left: 36%; } .fl-14 { left: 50%; } .fl-10 { left: 64%; } .fl-6 { right: 12%; }
@@ -1536,13 +1540,13 @@ html { scroll-behavior: auto; }
     "priceCurrency": "USD"
   },
   "downloadUrl": "https://github.com/Yudaotor/lyrimuse/releases/latest",
-  "softwareVersion": "1.14.0",
+  "softwareVersion": "1.15.0",
   "releaseNotes": "https://yudaotor.github.io/lyrimuse/hi/changelog/",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "url": "https://yudaotor.github.io/lyrimuse/hi/",
   "inLanguage": "hi",
   "image": "https://yudaotor.github.io/lyrimuse/assets/img/og-banner-hi.jpg",
-  "description": "Mac के लिए ओपन सोर्स ऐप, जो Apple Music, Spotify, YouTube Music और 19 अन्य प्लेयर के गीत के बोल शब्द-दर-शब्द दिखाता है : डेस्कटॉप पर, नॉच में या मेन्यू बार में।",
+  "description": "Mac के लिए ओपन सोर्स ऐप, जो Apple Music, Spotify, YouTube Music और 22 अन्य प्लेयर के गीत के बोल शब्द-दर-शब्द दिखाता है : डेस्कटॉप पर, नॉच में या मेन्यू बार में।",
   "author": {
     "@type": "Person",
     "name": "Yudaotor",
@@ -1583,7 +1587,7 @@ html { scroll-behavior: auto; }
       "name": "इसे कौन-सी अनुमतियाँ चाहिए?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "जब यह पहली बार Apple Music, Spotify, Kaset, VOX, Swinsian या Audirvana को पढ़ता है, तो macOS पूछता है कि क्या Lyrimuse उसे नियंत्रित कर सकता है (ऑटोमेशन); अनुमति दें। बाक़ी प्लेयर में बोल दिखाने के लिए कुछ नहीं चाहिए। ऐक्सेसिबिलिटी वैकल्पिक है : इससे कुछ प्लेयर के लिए पसंदीदा, शफ़ल, दोहराएँ और वॉल्यूम कंट्रोल जुड़ते हैं, Pine Player की टाइमिंग सटीक होती है, और जब ब्राउज़र का कोई वीडियो मीडिया कीज़ अपने पास रखता है, तब भी प्लेबैक कंट्रोल ज़्यादातर दूसरे प्लेयर तक पहुँचते रहते हैं।"
+        "text": "जब यह पहली बार Apple Music, Spotify, Kaset, VOX, Swinsian या Audirvana को पढ़ता है, तो macOS पूछता है कि क्या Lyrimuse उसे नियंत्रित कर सकता है (ऑटोमेशन); अनुमति दें। बाक़ी प्लेयर में बोल दिखाने के लिए कुछ नहीं चाहिए। ऐक्सेसिबिलिटी वैकल्पिक है : इससे कुछ प्लेयर के लिए पसंदीदा, शफ़ल, दोहराएँ और वॉल्यूम कंट्रोल जुड़ते हैं, Pine Player और IINA की टाइमिंग सटीक होती है, और जब ब्राउज़र का कोई वीडियो मीडिया कीज़ अपने पास रखता है, तब भी प्लेबैक कंट्रोल ज़्यादातर दूसरे प्लेयर तक पहुँचते रहते हैं।"
       }
     },
     {
@@ -1623,7 +1627,7 @@ html { scroll-behavior: auto; }
       "name": "यह LyricsX से कैसे अलग है?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "LyricsX की आख़िरी रिलीज़ v1.6.3 है, जो अप्रैल 2022 में आई थी। Lyrimuse के लिए macOS 14 या बाद का ज़रूरी है, और यह इतना कुछ जोड़ता है : QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, YouTube Music, Pear Desktop, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music और WeRead का सपोर्ट, स्कोर के आधार पर बोल की मैचिंग, जुटपिंग, जापानी रोमाजी या कांजी के ऊपर काना, और Last.fm पर स्क्रॉबलिंग। तथ्यों से जाँची गई तुलना देखें।"
+        "text": "LyricsX की आख़िरी रिलीज़ v1.6.3 है, जो अप्रैल 2022 में आई थी। Lyrimuse के लिए macOS 14 या बाद का ज़रूरी है, और यह इतना कुछ जोड़ता है : QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, YouTube Music, Pear Desktop, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, any-listen और WeRead का सपोर्ट, स्कोर के आधार पर बोल की मैचिंग, जुटपिंग, जापानी रोमाजी या कांजी के ऊपर काना, और Last.fm पर स्क्रॉबलिंग। तथ्यों से जाँची गई तुलना देखें।"
       }
     }
   ]
@@ -1677,9 +1681,9 @@ html { scroll-behavior: auto; }
     </div></div>
     <div class="dl dl-end dl-download"><a class="btn btn-dark btn-sm dl-trigger" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">डाउनलोड<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
-      <p class="dl-head">नवीनतम संस्करण <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">अनुशंसित</span></b><em>M1 और बाद के चिप · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">अनुशंसित</span></b><em>Intel वाले Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">नवीनतम संस्करण <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">अनुशंसित</span></b><em>M1 और बाद के चिप · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">अनुशंसित</span></b><em>Intel वाले Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>GitHub पर सभी डाउनलोड</b><em>हर संस्करण, ZIP और चेकसम</em></span></a>
       <p class="dl-note">Lyrimuse को Apple ने नोटराइज़ नहीं किया है, इसलिए DMG से पहली बार खोलने पर macOS इसे रोक देता है : सिस्टम सेटिंग → गोपनीयता और सुरक्षा खोलें और “फिर भी खोलें” पर क्लिक करें। Homebrew से इंस्टॉल करने पर यह अपने-आप हो जाता है।</p>
     </div></div>
@@ -1690,17 +1694,17 @@ html { scroll-behavior: auto; }
 <main id="top">
 
 <section class="hero">
-  <a class="eyebrow reveal" href="changelog/#v1.14.0"><span class="orbit" aria-hidden="true"><i></i></span><span class="dot"></span>1.14.0 में नया : Kuwo Music और Cog, तुर्की और हिंदी, और बोल को गीत की फ़ाइलों में सहेजने की सुविधा <span class="arrow">›</span></a>
+  <a class="eyebrow reveal" href="changelog/#v1.15.0"><span class="orbit" aria-hidden="true"><i></i></span><span class="dot"></span>1.15.0 में नया : Serato DJ, IINA और any-listen, नॉच स्टाइल प्रीसेट, और नॉच से ही आउटपुट डिवाइस बदलना <span class="arrow">›</span></a>
 
   <h1 class="reveal sing"><span>डेस्कटॉप पर गीत के बोल,</span> <span>Mac के लिए नए अंदाज़ में।</span></h1>
-  <p class="lede reveal">डेस्कटॉप पर, मेन्यू बार में और नॉच के नीचे, शब्द-दर-शब्द सिंक बोल। <span>Apple Music, Spotify और 20 दूसरे प्लेयर के साथ काम करता है।</span></p>
+  <p class="lede reveal">डेस्कटॉप पर, मेन्यू बार में और नॉच के नीचे, शब्द-दर-शब्द सिंक बोल। <span>Apple Music, Spotify और 23 दूसरे प्लेयर के साथ काम करता है।</span></p>
 
   <div class="cta reveal">
     <div class="dl dl-download"><a class="btn btn-dark dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v9m0 0-3.5-3.5M8 10.5l3.5-3.5M2.5 13.5h11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Lyrimuse डाउनलोड करें<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <div class="dl-menu" role="menu">
-      <p class="dl-head">नवीनतम संस्करण <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">अनुशंसित</span></b><em>M1 और बाद के चिप · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">अनुशंसित</span></b><em>Intel वाले Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">नवीनतम संस्करण <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">अनुशंसित</span></b><em>M1 और बाद के चिप · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">अनुशंसित</span></b><em>Intel वाले Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>GitHub पर सभी डाउनलोड</b><em>हर संस्करण, ZIP और चेकसम</em></span></a>
       <p class="dl-note">Lyrimuse को Apple ने नोटराइज़ नहीं किया है, इसलिए DMG से पहली बार खोलने पर macOS इसे रोक देता है : सिस्टम सेटिंग → गोपनीयता और सुरक्षा खोलें और “फिर भी खोलें” पर क्लिक करें। Homebrew से इंस्टॉल करने पर यह अपने-आप हो जाता है।</p>
     </div></div>
@@ -1776,6 +1780,9 @@ html { scroll-behavior: auto; }
         <img class="fl fl-20" data-icon="../assets/img/players/WeRead.webp" alt="" style="--k:19">
         <img class="fl fl-21" data-icon="../assets/img/players/Kuwo.webp" alt="" style="--k:20">
         <img class="fl fl-22" data-icon="../assets/img/players/Cog.webp" alt="" style="--k:21">
+        <img class="fl fl-23" data-icon="../assets/img/players/SeratoDJ.webp" alt="" style="--k:22">
+        <img class="fl fl-24" data-icon="../assets/img/players/IINA.webp" alt="" style="--k:23">
+        <img class="fl fl-25" data-icon="../assets/img/players/AnyListen.webp" alt="" style="--k:24">
       </div>
     </div>
   </div>
@@ -1806,6 +1813,9 @@ html { scroll-behavior: auto; }
       <a class="pl" href="players/plexamp/"><img data-icon="../assets/img/players/Plexamp.webp" alt="">Plexamp</a>
       <a class="pl" href="players/mygo-music/"><img data-icon="../assets/img/players/MyGoMusic.webp" alt="">MyGo Music</a>
       <a class="pl" href="players/audirvana/"><img data-icon="../assets/img/players/Audirvana.webp" alt="">Audirvana</a>
+      <a class="pl" href="players/serato-dj/"><img data-icon="../assets/img/players/SeratoDJ.webp" alt="">Serato DJ</a>
+      <a class="pl" href="players/iina/"><img data-icon="../assets/img/players/IINA.webp" alt="">IINA</a>
+      <a class="pl" href="players/any-listen/"><img data-icon="../assets/img/players/AnyListen.webp" alt="">any-listen</a>
       <a class="pl" href="players/weread/"><img data-icon="../assets/img/players/WeRead.webp" alt="">WeRead</a>
     </div>
   </div>
@@ -1896,7 +1906,7 @@ html { scroll-behavior: auto; }
           </div>
           <div class="mbp-row3"><div class="mbp-tile"><i class="mbp-dot on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12a1.5 1.5 0 0 1 1.5 1.5v6.5A1.5 1.5 0 0 1 16 14h-6l-3.5 2.8V14H4A1.5 1.5 0 0 1 2.5 12.5V6A1.5 1.5 0 0 1 4 4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 8h8M6 10.8h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></i><span>फ़्लोटिंग बोल</span></div><div class="mbp-tile"><i class="mbp-dot on"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8h14" stroke="currentColor" stroke-width="1.6"/></svg></i><span>नॉच में बोल</span></div><div class="mbp-tile"><i class="mbp-dot on"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8h14" stroke="currentColor" stroke-width="1.6"/></svg></i><span>मेन्यू बार में बोल</span></div></div>
           <div class="mbp-row2"><div class="mbp-tile"><i class="mbp-dot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5h4.5M3.5 9h9M3.5 13h13M3.5 16.5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.5 3.2c1.4 0 2.4.8 2.4 2s-1 2-2.2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></i><span>बोल विंडो</span></div><div class="mbp-tile"><i class="mbp-dot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h7M3.5 9.5h7M3.5 13.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14 4v8.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12.4" cy="13.2" r="2.2" fill="currentColor"/><path d="M14 4c1.6.3 2.6 1.3 3 2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></i><span>बोल मैनेजर</span></div></div>
-          <div class="mbp-foot"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8.6 1.5h2.8l.5 2.3 1.6.7 2-1.2 2 2-1.3 2 .7 1.6 2.3.5v2.8l-2.3.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6-2.3-.5V8.6l2.3-.5.7-1.6-1.3-2 2-2 2 1.2 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor"/></svg>सेटिंग…</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 9v4.5M10 6.4v.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>संस्करण 1.14.0</span></div>
+          <div class="mbp-foot"><span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M8.6 1.5h2.8l.5 2.3 1.6.7 2-1.2 2 2-1.3 2 .7 1.6 2.3.5v2.8l-2.3.5-.7 1.6 1.3 2-2 2-2-1.3-1.6.7-.5 2.3H8.6l-.5-2.3-1.6-.7-2 1.3-2-2 1.3-2-.7-1.6-2.3-.5V8.6l2.3-.5.7-1.6-1.3-2 2-2 2 1.2 1.6-.7zM10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" fill="currentColor"/></svg>सेटिंग…</span><span><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 9v4.5M10 6.4v.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>संस्करण 1.15.0</span></div>
         </div>
       </div></div></figure>
       <figure class="view v-tb"><div class="tbz live" role="img" aria-label="Touch Bar पर बोल, कवर और प्लेबैक कंट्रोल के बगल में शब्द-दर-शब्द जगमगाते हुए"><div class="tb-deck">
@@ -2247,6 +2257,9 @@ html { scroll-behavior: auto; }
       <li class="pill glass" style="--i:12"><i class="pill-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="5.5" rx="2.75" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="14.6" cy="6.25" r="1.6" fill="currentColor"/><rect x="2.5" y="11" width="15" height="5.5" rx="2.75" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5.4" cy="13.75" r="1.6" fill="currentColor"/></svg></i><span>अपने हिसाब से सजने वाला मेन्यू बार पैनल</span></li>
       <li class="pill glass" style="--i:13"><i class="pill-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>अगली पंक्ति बारी-बारी से बाएँ और दाएँ</span></li>
       <li class="pill glass" style="--i:14"><i class="pill-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9V4h5M16 11v5h-5M4 4l5 5M16 16l-5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>बोल विंडो के कंट्रोल 200% तक बड़े</span></li>
+      <li class="pill glass" style="--i:15"><i class="pill-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 4.5h6v1.8a1.2 1.2 0 0 1-1.2 1.2H8.2A1.2 1.2 0 0 1 7 6.3z" fill="currentColor"/></svg></i><span>नॉच स्टाइल प्रीसेट</span></li>
+      <li class="pill glass" style="--i:16"><i class="pill-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 13.5a6 6 0 1 1 9 0M7.8 11.2a3 3 0 1 1 4.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12.5 6.5 17h7z" fill="currentColor"/></svg></i><span>नॉच से आउटपुट डिवाइस बदलें</span></li>
+      <li class="pill glass" style="--i:17"><i class="pill-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 7.5A6 6 0 0 0 4.3 7M4.5 12.5A6 6 0 0 0 15.7 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.8 3.8v3.8H12M4.2 16.2v-3.8H8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>आपके दूर रहने पर अपने-आप इंस्टॉल होने वाले अपडेट</span></li>
     </ul>
   </div>
   <p class="watch-more reveal"><a href="features/">सभी फ़ीचर और सेटिंग देखें <span aria-hidden="true">›</span></a></p>
@@ -2270,8 +2283,8 @@ html { scroll-behavior: auto; }
 
 <section class="news reveal" aria-labelledby="newsTitle">
   <div class="news-in">
-    <div class="news-meta"><p class="news-k">हाल का अपडेट</p><h2 id="newsTitle"><a href="changelog/#v1.14.0">v1.14.0</a></h2><time datetime="2026-11-19">19 नवंबर 2026</time></div>
-    <ul class="news-list" lang="en"><li>Added Türkçe and हिन्दी as interface languages, bringing the total to sixteen</li><li>Added Kuwo Music and Cog as built-in players, bringing the total to twenty-two</li><li>Added Zing MP3 as a lyric source, with word-by-word lyrics for Vietnamese songs</li></ul>
+    <div class="news-meta"><p class="news-k">हाल का अपडेट</p><h2 id="newsTitle"><a href="changelog/#v1.15.0">v1.15.0</a></h2><time datetime="2026-12-04">4 दिसंबर 2026</time></div>
+    <ul class="news-list" lang="en"><li>Added Serato DJ, IINA and any-listen as built-in players, bringing the total to twenty-five</li><li>Added Custom Lyrics Sources to Labs, letting you add scripts as lyrics sources</li><li>Added Show Lyrics In for the notch: below, in the ears beside the notch, in the middle or hidden</li></ul>
     <a class="news-all" href="changelog/">सभी अपडेट देखें <span aria-hidden="true">›</span></a>
   </div>
 </section>
@@ -2286,12 +2299,12 @@ html { scroll-behavior: auto; }
     <div class="faq-list reveal">
       <details class="qa" style="--i:0"><summary><span class="qa-q">यह किन Mac पर चलता है?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Apple Silicon और Intel पर macOS 14 Sonoma या बाद का; Intel Mac के लिए अलग बिल्ड है। Mac पर ही बोल का अनुवाद करने के लिए macOS 15 या बाद का ज़रूरी है।</p></div></details>
       <details class="qa" style="--i:1"><summary><span class="qa-q">इसे इंस्टॉल कैसे करें?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>Homebrew से : ऊपर दिया इंस्टॉल कमांड कॉपी करके टर्मिनल में पेस्ट करें। यह Gatekeeper का एक बार आने वाला संकेत ख़ुद संभाल लेता है, और Apple Developer खाते की ज़रूरत नहीं पड़ती। या DMG डाउनलोड करें और Lyrimuse को “Applications” फ़ोल्डर में खींचें। ऐप Apple से नोटराइज़ नहीं है, इसलिए macOS पहली बार खोलने पर इसे रोक देता है : सिस्टम सेटिंग → गोपनीयता और सुरक्षा खोलें, सबसे नीचे तक स्क्रॉल करें और “फिर भी खोलें” पर क्लिक करें। यह सिर्फ़ एक बार करना होता है। उसके बाद अपडेट ऐप के अंदर से ही आते हैं।</p></div></details>
-      <details class="qa" style="--i:2"><summary><span class="qa-q">इसे कौन-सी अनुमतियाँ चाहिए?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>जब यह पहली बार Apple Music, Spotify, Kaset, VOX, Swinsian या Audirvana को पढ़ता है, तो macOS पूछता है कि क्या Lyrimuse उसे नियंत्रित कर सकता है (ऑटोमेशन); अनुमति दें। बाक़ी प्लेयर में बोल दिखाने के लिए कुछ नहीं चाहिए। ऐक्सेसिबिलिटी वैकल्पिक है : इससे कुछ प्लेयर के लिए पसंदीदा, शफ़ल, दोहराएँ और वॉल्यूम कंट्रोल जुड़ते हैं, Pine Player की टाइमिंग सटीक होती है, और जब ब्राउज़र का कोई वीडियो मीडिया कीज़ अपने पास रखता है, तब भी प्लेबैक कंट्रोल ज़्यादातर दूसरे प्लेयर तक पहुँचते रहते हैं।</p></div></details>
+      <details class="qa" style="--i:2"><summary><span class="qa-q">इसे कौन-सी अनुमतियाँ चाहिए?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>जब यह पहली बार Apple Music, Spotify, Kaset, VOX, Swinsian या Audirvana को पढ़ता है, तो macOS पूछता है कि क्या Lyrimuse उसे नियंत्रित कर सकता है (ऑटोमेशन); अनुमति दें। बाक़ी प्लेयर में बोल दिखाने के लिए कुछ नहीं चाहिए। ऐक्सेसिबिलिटी वैकल्पिक है : इससे कुछ प्लेयर के लिए पसंदीदा, शफ़ल, दोहराएँ और वॉल्यूम कंट्रोल जुड़ते हैं, Pine Player और IINA की टाइमिंग सटीक होती है, और जब ब्राउज़र का कोई वीडियो मीडिया कीज़ अपने पास रखता है, तब भी प्लेबैक कंट्रोल ज़्यादातर दूसरे प्लेयर तक पहुँचते रहते हैं।</p></div></details>
       <details class="qa" style="--i:3"><summary><span class="qa-q">क्या मेरा कोई डेटा Mac से बाहर जाता है?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>कोई खाता नहीं है। अनाम उपयोग डेटा डिफ़ॉल्ट रूप से चालू है : दिन में ज़्यादा से ज़्यादा एक बार यह एक रैंडम इंस्टॉल ID, ऐप और macOS के संस्करण और चालू फ़ीचर की जानकारी भेजता है, गीतों के नाम, कलाकार या खाते कभी नहीं; इसे सेटिंग › जानकारी में बंद किया जा सकता है। बोल ढूँढने के लिए यह चल रहे गीत के बारे में बोल के स्रोतों से पूछता है, और अनुवाद डिफ़ॉल्ट रूप से आपके Mac पर ही होता है। <a href="privacy/">गोपनीयता नीति</a> में हर उस सर्वर की सूची है जिससे यह संपर्क करता है।</p></div></details>
       <details class="qa" style="--i:4"><summary><span class="qa-q">क्या बोल ऑफ़लाइन भी काम करते हैं?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>हाँ। जो बोल एक बार मिल गए, वे आपके Mac पर कैश हो जाते हैं और बिना इंटरनेट के भी दिखते हैं। किसी गीत को पहली बार खोजने के लिए इंटरनेट चाहिए, और ऑनलाइन अनुवाद के लिए भी।</p></div></details>
       <details class="qa" style="--i:5"><summary><span class="qa-q">क्या Dynamic Island जैसा कैप्सूल बिना नॉच वाले Mac पर भी काम करता है?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>हाँ। बिना नॉच वाली स्क्रीन पर, जैसे पुराने MacBook या बाहरी डिस्प्ले पर, कैप्सूल ऊपर बीच में मेन्यू बार जितनी ऊँचाई में दिखता है। स्क्रीन सेटिंग में चुनी जा सकती है।</p></div></details>
       <details class="qa" style="--i:6"><summary><span class="qa-q">बोल ग़लत हों या सिंक में न हों, तो क्या करें?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>अगर टाइमिंग गड़बड़ है, तो उस गीत का ऑफ़सेट बदलें, वह याद रहता है। अगर संस्करण ग़लत है, तो मैन्युअल खोज खोलें और दूसरा चुनें; आपकी पसंद लॉक रहती है। बोल मैनेजर में किसी भी गीत के बोल एडिट भी किए जा सकते हैं।</p></div></details>
-      <details class="qa" style="--i:7"><summary><span class="qa-q">यह LyricsX से कैसे अलग है?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>LyricsX की आख़िरी रिलीज़ v1.6.3 है, जो अप्रैल 2022 में आई थी। Lyrimuse के लिए macOS 14 या बाद का ज़रूरी है, और यह इतना कुछ जोड़ता है : QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, YouTube Music, Pear Desktop, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music और WeRead का सपोर्ट, स्कोर के आधार पर बोल की मैचिंग, जुटपिंग, जापानी रोमाजी या कांजी के ऊपर काना, और Last.fm पर स्क्रॉबलिंग। <a href="compare/">तथ्यों से जाँची गई तुलना</a> देखें।</p></div></details>
+      <details class="qa" style="--i:7"><summary><span class="qa-q">यह LyricsX से कैसे अलग है?</span><i class="qa-ico" aria-hidden="true"></i></summary><div class="qa-a"><p>LyricsX की आख़िरी रिलीज़ v1.6.3 है, जो अप्रैल 2022 में आई थी। Lyrimuse के लिए macOS 14 या बाद का ज़रूरी है, और यह इतना कुछ जोड़ता है : QQ Music, NetEase Cloud Music, Kugou, Kuwo, Soda Music, KKBOX, Amazon Music, YouTube Music, Pear Desktop, LX Music, reAMP, Pine Player, foobar2000, Cog, Plexamp, MyGo Music, Serato DJ, IINA, any-listen और WeRead का सपोर्ट, स्कोर के आधार पर बोल की मैचिंग, जुटपिंग, जापानी रोमाजी या कांजी के ऊपर काना, और Last.fm पर स्क्रॉबलिंग। <a href="compare/">तथ्यों से जाँची गई तुलना</a> देखें।</p></div></details>
     </div>
   </div>
 </section>
@@ -2309,9 +2322,9 @@ html { scroll-behavior: auto; }
     <div class="cta">
       <div class="dl dl-download"><a class="btn btn-white dl-trigger mag" href="https://github.com/Yudaotor/lyrimuse/releases/latest" aria-haspopup="menu" aria-expanded="false">Lyrimuse डाउनलोड करें<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       <div class="dl-menu" role="menu">
-      <p class="dl-head">नवीनतम संस्करण <span class="dl-ver">v1.14.0</span></p>
-      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">अनुशंसित</span></b><em>M1 और बाद के चिप · DMG · <span class="dl-size">24 MB</span></em></span></a>
-      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.14.0/Lyrimuse-v1.14.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">अनुशंसित</span></b><em>Intel वाले Mac · DMG · <span class="dl-size">44 MB</span></em></span></a>
+      <p class="dl-head">नवीनतम संस्करण <span class="dl-ver">v1.15.0</span></p>
+      <a class="dl-item" role="menuitem" data-arch="arm" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Apple Silicon<span class="dl-rec">अनुशंसित</span></b><em>M1 और बाद के चिप · DMG · <span class="dl-size">?? MB</span></em></span></a>
+      <a class="dl-item" role="menuitem" data-arch="x86" href="https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.0/Lyrimuse-v1.15.0-macos-intel.dmg"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="5" width="10" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.5V5M12 2.5V5M8 15v2.5M12 15v2.5M2.5 8H5M2.5 12H5M15 8h2.5M15 12h2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span class="dl-txt"><b>Intel<span class="dl-rec">अनुशंसित</span></b><em>Intel वाले Mac · DMG · <span class="dl-size">?? MB</span></em></span></a>
       <a class="dl-item" role="menuitem" href="https://github.com/Yudaotor/lyrimuse/releases/latest"><span class="dl-ico"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M10 1.8a8.2 8.2 0 0 0-2.6 16c.4.1.6-.2.6-.4v-1.5c-2.3.5-2.8-1-2.8-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.3.9 1.3.9.7 1.3 2 .9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.7-.9-3.7-4 0-.9.3-1.6.9-2.2-.1-.2-.4-1 .1-2.2 0 0 .7-.2 2.3.9a7.9 7.9 0 0 1 4.1 0c1.6-1.1 2.3-.9 2.3-.9.4 1.2.2 2 .1 2.2.5.6.9 1.3.9 2.2 0 3.2-1.9 3.8-3.7 4 .3.3.6.8.6 1.5v2.3c0 .2.1.5.6.4A8.2 8.2 0 0 0 10 1.8z"/></svg></span><span class="dl-txt"><b>GitHub पर सभी डाउनलोड</b><em>हर संस्करण, ZIP और चेकसम</em></span></a>
       <p class="dl-note">Lyrimuse को Apple ने नोटराइज़ नहीं किया है, इसलिए DMG से पहली बार खोलने पर macOS इसे रोक देता है : सिस्टम सेटिंग → गोपनीयता और सुरक्षा खोलें और “फिर भी खोलें” पर क्लिक करें। Homebrew से इंस्टॉल करने पर यह अपने-आप हो जाता है।</p>
     </div></div>
