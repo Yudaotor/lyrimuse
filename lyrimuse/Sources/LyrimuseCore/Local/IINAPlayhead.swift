@@ -9,6 +9,7 @@ import os
 /// - 之后常把同一个(已经旧了的)位置配上新的时刻再报一次(都在开播后 0.6~0.7 秒):一段开头 `staleWindowSecs` 以内、
 ///   报的位置比这块表推的小、差在 `staleSlackSecs` 以内,按旧值不采信,表照走;过了开头往回差的照跳转算;
 ///   冷启动开第一个文件时开播那份见到时已旧 1~2 秒,重报跟着晚:窗口从见到开播那份的那一刻算,容差加上它晚到的那截(`arrivedAt`);
+///   两份挤在同一拍到、轮询只读到重报那份时,按事件流见过的开播那份起表(`earlierStart`);
 /// - 改速那一份的位置也是旧的,差到约 0.3 秒:接着这块表推到那一刻的位置,速率换成它报的;
 /// - 换文件时新文件的第一份锚点可能还带着上一个文件的位置(约 0.55 秒后才来新文件自己的那份):不是开头、跟上一个文件这块表推的
 ///   差在 `carriedSlackSecs` 以内的按住(`Kind.carried`,`holdsCarriedPosition` 为真时调用方按在加载留住上一首),等新的一份,
@@ -45,6 +46,17 @@ public enum IINAPlayhead {
     /// 按住不用;`base` / `baseAt` / `rate` 接着上一个文件那块表,好认它接着来的重报。
     public enum Kind: String, Sendable {
         case start, resume, seek, rate, paused, observed, carried
+    }
+
+    /// 事件流见过的一份锚点:锚点时刻和最早见到的那一刻。
+    public struct Sighting: Equatable, Sendable {
+        public var at: Date
+        public var seenAt: Date
+
+        public init(at: Date, seenAt: Date) {
+            self.at = at
+            self.seenAt = seenAt
+        }
     }
 
     /// 滑块跳格:跳到的位置(秒)和那一刻。
@@ -118,6 +130,8 @@ public enum IINAPlayhead {
     static let staleWindowSecs: TimeInterval = 2
     /// 锚点第一次见到时已经旧过这么久,就不是刚开播的那份,不补开播的量。
     static let freshSecs: TimeInterval = 3
+    /// 开播那份见到时旧过这么久算晚到(冷启动交给它一串文件时旧 0.7~1.7 秒,热启动 0.1~0.15 秒)。
+    static let lateArrivalSecs: TimeInterval = 0.5
     /// 重新载入同一个文件(列表循环回到开头、单曲循环)那份锚点:位置在这以内才按开播算。
     static let reloadStartSecs: Double = 1
     /// 过渡帧比重新载入后那份锚点早到 0.53~0.65 秒,往前看这么久。
@@ -136,8 +150,9 @@ public enum IINAPlayhead {
     }
 
     /// 来了一份锚点之后的表。同一份锚点原样交回。`afterReload`:这份锚点之前刚见过换文件的过渡帧(`IINAPlayerInfo.sawVideoFrame`),
-    /// 同一首从开头起的那份是重新载入(列表循环回到开头),跟开播一样晚,按开播补量、读滑块,别当跳转原样用。纯函数,selftest 覆盖。
-    public static func advance(_ clock: Clock?, anchor: Anchor, now: Date, afterReload: Bool = false) -> Clock {
+    /// 同一首从开头起的那份是重新载入(列表循环回到开头),跟开播一样晚,按开播补量、读滑块,别当跳转原样用。`startAt`:开播时按
+    /// 这一刻起表(`earlierStart` 找到的开播那份),记着的锚点仍是这一份。纯函数,selftest 覆盖。
+    public static func advance(_ clock: Clock?, anchor: Anchor, now: Date, afterReload: Bool = false, startAt: Date? = nil) -> Clock {
         if let clock, sameAnchor(clock.anchor, anchor) || carriesPreviousPosition(clock, anchor: anchor) {
             if clock.kind == .carried, now.timeIntervalSince(clock.segmentAt) >= carriedHoldSecs {
                 return carriedExpired(anchor: anchor, now: now)
@@ -186,8 +201,20 @@ public enum IINAPlayhead {
         guard now.timeIntervalSince(anchor.at) < freshSecs else {
             return Clock(anchor: anchor, kind: .observed, base: anchor.elapsed, baseAt: anchor.at, rate: rate, sampleAt: now)
         }
-        return Clock(anchor: anchor, kind: .start, base: anchor.elapsed + startLagSecs * rate, baseAt: anchor.at, rate: rate,
-                     sampleAt: now, arrivedAt: now)
+        let from = startAt.map { min($0, anchor.at) } ?? anchor.at
+        return Clock(anchor: anchor, kind: .start, base: anchor.elapsed + startLagSecs * rate, baseAt: from, rate: rate,
+                     sampleAt: now, segmentAt: from, arrivedAt: now)
+    }
+
+    /// 冷启动时开播那份 0 秒锚点和它的重报常挤在同一拍到,轮询只读到后一份,按它起表整段落后 1~2 秒。这一份是在放的 0 秒锚点时,
+    /// 找事件流见过的同一首更早的 0 秒锚点:比这一份早、离现在不过 `freshSecs`,见到时已旧 `lateArrivalSecs` 以上(冷启动那种晚到),
+    /// 取最早的一份。纯函数,selftest 覆盖。见 02 章决策 335。
+    public static func earlierStart(_ sightings: [Sighting], anchor: Anchor, now: Date) -> Date? {
+        guard anchor.playing, anchor.elapsed == 0 else { return nil }
+        return sightings.filter { s in
+            s.at < anchor.at.addingTimeInterval(-anchorJitterSecs) && now.timeIntervalSince(s.at) < freshSecs
+                && s.seenAt.timeIntervalSince(s.at) >= lateArrivalSecs
+        }.map(\.at).min()
     }
 
     /// 这份锚点是不是新文件带着上一个文件的位置:上一块表是别的文件的(或已经按住着这个文件),报的不在开头,跟那块表接着推到
@@ -314,11 +341,16 @@ public enum IINAPlayhead {
         guard let anchorElapsed, let anchorAt else { return nil }
         let anchor = Anchor(track: track, elapsed: anchorElapsed, at: anchorAt, playing: playing, rate: rate ?? (playing ? 1 : 0))
         let reload = IINAPlayerInfo.sawVideoFrame(since: anchorAt.addingTimeInterval(-reloadLookbackSecs), now: now)
+        let newTrack = state.withLock { $0?.anchor.track != track }
+        let startAt = newTrack ? earlierStart(MediaControlClient.zeroAnchorSightings(trackKey: track), anchor: anchor, now: now) : nil
         let (clock, changed) = state.withLock { s -> (Clock, Bool) in
-            let next = advance(s, anchor: anchor, now: now, afterReload: reload)
+            let next = advance(s, anchor: anchor, now: now, afterReload: reload, startAt: startAt)
             defer { s = next }
             return (next, next.kind != s?.kind || next.base != s?.base || next.baseAt != s?.baseAt
                         || next.anchor.playing != s?.anchor.playing || next.rate != s?.rate)
+        }
+        if changed, let startAt, clock.kind == .start, clock.segmentAt == startAt {
+            logger.notice("iina clock: start from the earlier 0 s anchor seen \(anchorAt.timeIntervalSince(startAt), format: .fixed(precision: 3)) s before this one")
         }
         if changed {
             logger.notice("iina clock: \(clock.kind.rawValue, privacy: .public) anchor \(anchorElapsed, format: .fixed(precision: 3)) → \(position(clock, now: now), format: .fixed(precision: 3)), rate \(clock.rate, format: .fixed(precision: 2)), precise \(clock.precise, privacy: .public)")

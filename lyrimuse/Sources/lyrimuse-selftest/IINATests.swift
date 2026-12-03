@@ -153,6 +153,28 @@ func runIINATests() {
         let rated = H.advance(cold, anchor: anchor(2.6, 3.0, rate: 1.5, track: "c1"), now: at(3.01))
         expectEqual([rated.kind == .rate, rated.arrivedAt == rated.segmentAt], [true, true], "IINA 冷启动: 改速换段,见到的时刻跟着换")
 
+        // 真机 iina-coldstart fix08:开播那份(时刻 0,见到时已旧 1.69 秒)和它的重报(时刻 1.749)前后脚到,轮询那一拍只读到重报那份;
+        // 0.83 秒后它报 3.224(时刻 2.899,准的那份)
+        let burst = [H.Sighting(at: at(0), seenAt: at(1.691)), H.Sighting(at: at(1.749), seenAt: at(1.755))]
+        let reported = anchor(0, 1.749, track: "c2")
+        let earlier = H.earlierStart(burst, anchor: reported, now: at(2.074))
+        let fromEarlier = H.advance(nil, anchor: reported, now: at(2.074), startAt: earlier)
+        expectEqual([earlier == at(0), fromEarlier.kind == .start, near(fromEarlier.base, H.startLagSecs), fromEarlier.baseAt == at(0),
+                     fromEarlier.segmentAt == at(0), fromEarlier.anchor == reported, fromEarlier.arrivedAt == at(2.074)],
+                    [true, true, true, true, true, true, true],
+                    "IINA 冷启动: 开播那份和重报挤在一拍到、只读到重报那份时,按事件流见过的开播那份起表(记着的锚点仍是读到的这份)")
+        let accurate = H.advance(fromEarlier, anchor: anchor(3.224, 2.899, track: "c2"), now: at(3.021))
+        let fromRepeat = H.advance(H.advance(nil, anchor: reported, now: at(2.074)), anchor: anchor(3.224, 2.899, track: "c2"), now: at(3.021))
+        expectEqual([accurate.kind == .start, accurate.base == fromEarlier.base, fromRepeat.kind == .seek], [true, true, true],
+                    "IINA 冷启动: 之后准的那份跟按开播那份推的只差 0.12 秒,表照走(按重报那份起表时要往前跳 1.6 秒)")
+        expectEqual([H.earlierStart([H.Sighting(at: at(0), seenAt: at(0.12))], anchor: reported, now: at(2.074)) == nil,
+                     H.earlierStart([H.Sighting(at: at(1.749), seenAt: at(2.3))], anchor: reported, now: at(2.4)) == nil,
+                     H.earlierStart(burst, anchor: reported, now: at(3.1)) == nil,
+                     H.earlierStart(burst, anchor: anchor(0.066, 1.749, track: "c2"), now: at(2.074)) == nil,
+                     H.earlierStart(burst, anchor: anchor(0, 1.749, playing: false, track: "c2"), now: at(2.074)) == nil],
+                    [true, true, true, true, true],
+                    "IINA 冷启动: 见到时不晚的(热启动)、读到的这份自己、离现在 3 秒以上的、读到的不是在放的 0 秒锚点,都不往前找")
+
         // 同一串锚点按轮询的节奏过一遍(三份锚点各在第一次读到的那一拍换上),屏上位置不往回走
         H.reset()
         IINAPlayerInfo.reset()
@@ -365,6 +387,11 @@ func runIINATests() {
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/IINAPlayhead.swift"),
                               "guard !SourceKnockout.isOut(.iinaSlider), AXIsProcessTrusted() else { return false }"), true,
                     "IINA 接线: 拔腿 iina-slider 关掉滑块")
+        let playhead = sourceText("LyrimuseCore/Local/IINAPlayhead.swift")
+        expectEqual([sourceHas(playhead, "let newTrack = state.withLock { $0?.anchor.track != track }"),
+                     sourceHas(playhead, "earlierStart(MediaControlClient.zeroAnchorSightings(trackKey: track), anchor: anchor, now: now)"),
+                     sourceHas(client, "guard key.hasPrefix(head), let at = parseTimestamp(String(key.dropFirst(head.count))) else { return nil }")],
+                    [true, true, true], "IINA 接线: 换了一首时按事件流记着的 0 秒锚点找开播那份,交给那块表")
         expectEqual(SourceKnockout.Leg(rawValue: "iina-slider"), .iinaSlider, "IINA 接线: 深链里的名字")
         expectEqual(sourceHas(sourceText("../native/nowplaying-clients/nowplaying-clients.m"),
                               "if ([mediaType isKindOfClass:NSString.class] && mediaType.length > 0) out[@\"mediaType\"] = mediaType;"), true,
@@ -518,7 +545,7 @@ func runIINATests() {
                      sourceHas(controls, "noteMusicWindow(open: found != nil, at: Date())"),
                      sourceHas(client, "IINAPlayerInfo.noteVideoFrame(probed, now: now)"),
                      sourceHas(sourceText("LyrimuseCore/Local/IINAPlayhead.swift"),
-                               "let next = advance(s, anchor: anchor, now: now, afterReload: reload)")],
+                               "let next = advance(s, anchor: anchor, now: now, afterReload: reload, startAt: startAt)")],
                     [true, true, true, true, true, true, true, true],
                     "IINA 接线: 按开着的文件记下的身份收多值、快照链收多值、单问时看音乐模式窗口、判通路读它、按键时顺手记")
         expectEqual([sourceHas(menu, "if player == .iina { return IINAControls.press(command) }"),

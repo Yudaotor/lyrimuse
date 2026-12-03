@@ -3755,6 +3755,17 @@ public enum MediaControlClient {
         pruneAnchorSightingsLocked()
     }
 
+    /// 这一首记着的位置为 0 的锚点(锚点时刻、最早见到的那一刻),给 IINA 冷启动找轮询没读到的开播那份(`IINAPlayhead.earlierStart`)。
+    nonisolated static func zeroAnchorSightings(trackKey: String) -> [IINAPlayhead.Sighting] {
+        let head = "\(trackKey)|\(String(format: "%.3f", 0.0))|"
+        anchorSeenLock.lock()
+        defer { anchorSeenLock.unlock() }
+        return anchorSightings.compactMap { key, sighting in
+            guard key.hasPrefix(head), let at = parseTimestamp(String(key.dropFirst(head.count))) else { return nil }
+            return IINAPlayhead.Sighting(at: at, seenAt: sighting.at)
+        }
+    }
+
     // ---- 报 playing:false 却还在播的播放器 ----
     //
     // 酷狗单曲循环回到开头时发一份新锚点 `elapsed=0`,`playing` 却是 false、`playbackRate` 仍是 1,
