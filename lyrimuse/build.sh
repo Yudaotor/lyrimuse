@@ -129,22 +129,50 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 cmux_stage 0 "排队"
 
+# 全机重活闸(../scripts/heavy-gate.sh):下面编译那一段跟提交校验共用,同一台机器同时最多两份;接管闸判陈旧也用它的
+# heavy_gate_drop_stale_lock。只拿到 lyrimuse/ 这一层的源码树(没有 ../scripts)时不设闸,接管闸只按持有者在不在判。
+if [ -f ../scripts/heavy-gate.sh ]; then
+  . ../scripts/heavy-gate.sh
+else
+  heavy_gate_acquire() { :; }
+  heavy_gate_release() { :; }
+  heavy_gate_owner_pid() { sed -n 1p "$1/owner" 2>/dev/null || true; }
+  heavy_gate_drop_stale_lock() {
+    local pid
+    pid="$(heavy_gate_owner_pid "$1")"
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then rm -f "$1/owner"; rmdir "$1" 2>/dev/null || true; fi
+  }
+fi
+
 # 接管陈旧锁:几个排队者同时判定陈旧时只能有一个去删。删之前在接管闸(另一个 mkdir 目录)里再读一遍锁,还是判定时
 # 那一把才删:pid 没变;没写 pid 的,目录仍是一分钟前建的。不加闸时,后一个排队者会把前一个刚接管、刚建好的锁当成
 # 陈旧锁删掉,两次装机同时拿着锁。闸被占着时返回 1。见 15 章决策 119。
+# 闸里跟重活闸的令牌一样写 owner(pid、说明、开始时刻),持有者不在了(或 pid 已被复用)才算陈旧,活着的照等,不按闸建了
+# 多久判;拿着闸时被 TERM / INT,EXIT trap 里放回。见 15 章决策 144。
+BUILD_TAKEOVER_HELD=""
 take_over_stale_build_lock() {
   local holder="$1" gate="$BUILD_LOCK.takeover" now
   if ! mkdir "$gate" 2>/dev/null; then
-    # 闸只拿几毫秒,一分钟前建的是拿着它的进程被 SIGKILL 留下的。
-    if [ -n "$(find "$gate" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$gate" 2>/dev/null || true; fi
+    heavy_gate_drop_stale_lock "$gate"
     return 1
   fi
+  BUILD_TAKEOVER_HELD=1
+  printf '%s\ntakeover\n%s\n' "$$" "$(date +%s)" > "$gate/owner" 2>/dev/null || true
   now="$(cat "$BUILD_LOCK/pid" 2>/dev/null || true)"
   if [ "$now" = "$holder" ] && { [ -n "$holder" ] || [ -n "$(find "$BUILD_LOCK" -maxdepth 0 -mmin +1 2>/dev/null)" ]; }; then
     rm -rf "$BUILD_LOCK"
   fi
+  release_build_takeover_gate
+}
+# 只放自己拿着的接管闸(EXIT trap 里也调它,没拿着时什么都不做)。
+release_build_takeover_gate() {
+  local gate="$BUILD_LOCK.takeover"
+  [ "$BUILD_TAKEOVER_HELD" = 1 ] || return 0
+  BUILD_TAKEOVER_HELD=""
+  if [ "$(heavy_gate_owner_pid "$gate")" = "$$" ]; then rm -f "$gate/owner"; fi
   rmdir "$gate" 2>/dev/null || true
 }
+trap 'cmux_build_done $?; release_build_takeover_gate' EXIT
 
 # 排队有上限(15 章决策 121):等了 LYRIMUSE_BUILD_WAIT_MAX 秒(默认 3600,0 = 不限)还没轮到就报错退出(75),打出前面那次
 # 跑了多久;每 60 秒打一行还在等。
@@ -166,6 +194,7 @@ build_wait_note() {
 }
 build_lock_waited=0
 build_lock_since="$(date +%s)"
+takeover_retry=0
 while ! mkdir "$BUILD_LOCK" 2>/dev/null; do
   coalesce_if_installed
   holder="$(cat "$BUILD_LOCK/pid" 2>/dev/null || true)"
@@ -180,25 +209,30 @@ while ! mkdir "$BUILD_LOCK" 2>/dev/null; do
     stale=1 # 建了目录、还没写进 pid 就被杀
   fi
   if [ "$stale" = 1 ]; then
-    take_over_stale_build_lock "$holder" || sleep 0.2
-    continue
+    if take_over_stale_build_lock "$holder"; then
+      takeover_retry=0
+      continue
+    fi
+    # 接管闸平时只拿几毫秒:隔 0.1 秒再试一次,还被占着就跟排队一样每 2 秒试一次、看排队上限,别在这里空转。
+    if [ "$takeover_retry" = 0 ]; then
+      takeover_retry=1
+      sleep 0.1
+      continue
+    fi
   fi
   if [ "$build_lock_waited" = 0 ]; then
-    echo "==> 另一个 build.sh 正在跑(pid ${holder:-?}),排队等它结束…"
+    if [ "$stale" = 1 ]; then
+      takeover_pid="$(heavy_gate_owner_pid "$BUILD_LOCK.takeover")"
+      echo "==> 排队锁的持有者(pid ${holder:-?})已经不在,接管闸被 pid ${takeover_pid:-?} 占着,等它放回…"
+    else
+      echo "==> 另一个 build.sh 正在跑(pid ${holder:-?}),排队等它结束…"
+    fi
     build_lock_waited=1
   fi
   build_wait_note "另一个 build.sh 结束" "$holder" "$build_lock_since"
   sleep 2
 done
 echo $$ > "$BUILD_LOCK/pid"
-# 全机重活闸(../scripts/heavy-gate.sh):下面编译那一段跟提交校验共用,同一台机器同时最多两份。只拿到 lyrimuse/
-# 这一层的源码树(没有 ../scripts)时不设闸。
-if [ -f ../scripts/heavy-gate.sh ]; then
-  . ../scripts/heavy-gate.sh
-else
-  heavy_gate_acquire() { :; }
-  heavy_gate_release() { :; }
-fi
 # 只删自己的锁:锁里记的已经不是自己时,删掉的是别人正拿着的锁,下一个排队的会跟它同时装机。
 release_build_lock() {
   heavy_gate_release

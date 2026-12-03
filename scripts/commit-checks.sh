@@ -128,6 +128,14 @@ if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
   bash scripts/test-heavy-gate.sh scripts
 fi
 
+# 改到 build.sh、它 source 的 heavy-gate.sh 或排队锁接管闸的自测时跑一遍那份自测:不编译、只用临时目录和临时 HOME,
+# 同样排在排闸之前(15 章决策 144)。没有改动清单(手动跑)时不跑。
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
+    && /usr/bin/grep -qxE '(lyrimuse/build|scripts/heavy-gate|scripts/test-build-lock-takeover)\.sh' "$PRIVATE_COMMIT_CHANGED"; then
+  step "build.sh 排队锁接管闸自测"
+  bash scripts/test-build-lock-takeover.sh .
+fi
+
 # 改到提交校验自己、它 source 的 heavy-gate.sh 或并行流程的桩测试时跑一遍桩测试:半分钟内、不编译、只用临时目录,
 # 同样排在排闸之前(15 章决策 143)。没有改动清单(手动跑)时不跑。
 if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
