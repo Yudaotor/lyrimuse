@@ -1366,8 +1366,9 @@ struct AccountLinkingTab: View {
     }
 
     /// 核对不了的隔离收听:补交时结果不明(超时、中断)的收听隔离着,本该由引擎去 Last.fm 按时间戳核对,可只读请求
-    /// 每把 key 都被拒(没订 Pro),核对发不出去。引擎不替用户定,一直隔离着;这一行报条数,用户点「补交」才交
-    /// (`runBackfill(unverifiable: true)`),当初那次其实已经落库的话会多一条重复的。见 12 章决策 114。
+    /// 每把 key 都被拒(没订 Pro),核对发不出去。引擎不替用户定,一直隔离着;这一行报条数,用户点「仍然补交」才交
+    /// (`runBackfill(unverifiable: true)`),当初其实已经落库的那几条会各多一条重复的。按钮不叫「补交」:待补清单那一行的
+    /// 按钮叫「补交」,两行同时出现时分不清各交哪些。见 12 章决策 114。
     private var unverifiableListensRow: some View {
         let count = backfill.pending?.unverifiable ?? 0
         return SettingsRawRow(insetToText: true, icon: "questionmark.circle") {
@@ -1375,14 +1376,14 @@ struct AccountLinkingTab: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: L10n.plural("%@ 条收听状态未知", count: count), "\(count)"))
                         .font(.callout)
-                    Text(L10n.t("无法与 Last.fm 核对，补交可能重复一条"))
+                    Text(L10n.t("无法与 Last.fm 核对，补交可能产生重复记录"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
                 if backfill.busy { ProgressView().controlSize(.small) }
-                Button(L10n.t("补交")) { backfill.runBackfill(unverifiable: true) }
+                Button(L10n.t("仍然补交")) { backfill.runBackfill(unverifiable: true) }
                     .disabled(backfill.busy)
             }
             .settingsGlassButtons()
@@ -1695,6 +1696,9 @@ struct AccountLinkingTab: View {
         // Scrobble 开关一变也要重算 —— 关掉它就是"开始往本地攒"的那一刻(引擎侧
         // p.lfm 变 nil),这一页却完全不知道,得等用户离开再回来才刷新。
         .onChange(of: features.lastfmMirrorScrobble) { _, _ in backfill.refreshPending() }
+        // 只读 key 结论一变也重算:「N 条收听状态未知」那一行看的是每把 key 是不是都被拒(引擎空跑时读同一份结论文件)。
+        // 见 12 章决策 116。
+        .onChange(of: LastfmKeyPolicy.verdictSignature(mirrorStatus.keyHealth)) { _, _ in backfill.refreshPending() }
         // 页面开着的这段时间里盯住收听日志:每攒进一首,待补数就该跟着涨。
         //
         // 上面两个 onChange 只在"状态翻转那一瞬"触发,而后续每首歌播完是引擎单方面往磁盘追加,界面这边

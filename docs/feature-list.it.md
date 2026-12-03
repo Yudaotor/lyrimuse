@@ -781,7 +781,7 @@ Conta un ascolto al 50%, al 75%, al 90% o solo alla fine; decidi cosa fare con i
 
 ### Ogni ascolto viene prima registrato in locale
 
-Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; una volta collegato, fai clic su “Recupera” sotto “Scrobble in sospeso” nella pagina Last.fm. Un ascolto che potrebbe non essere arrivato a Last.fm mentre l’account era collegato viene verificato con Last.fm e reinviato automaticamente. Last.fm accetta solo gli ascolti delle ultime due settimane circa.
+Gli ascolti fatti mentre Last.fm non è collegato vengono registrati sul Mac; una volta collegato, fai clic su “Recupera” sotto “Scrobble in sospeso” nella pagina Last.fm. Un ascolto che potrebbe non essere arrivato a Last.fm mentre l’account era collegato viene verificato con Last.fm e reinviato automaticamente. Se l’API di lettura di Last.fm non è disponibile non possono essere verificati: compaiono nella pagina Last.fm e vengono inviati solo con “Invia comunque”, che può creare duplicati. Last.fm accetta solo gli ascolti delle ultime due settimane circa.
 
 <a id="feature-listenbrainz"></a>
 

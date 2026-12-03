@@ -19,11 +19,11 @@ func useLastfmKeys(t *testing.T, builtin string) *time.Time {
 	now := time.Unix(1_800_000_000, 0)
 	lastfmKeysPath = filepath.Join(t.TempDir(), "lastfm-keys.json")
 	lastfmKeysClock = func() time.Time { return now }
-	resetLastfmKeysForTest()
+	reloadLastfmKeyVerdicts()
 	t.Cleanup(func() {
 		lastfmKeysPath, lastfmKeysClock = savedPath, savedClock
 		restore()
-		resetLastfmKeysForTest()
+		reloadLastfmKeyVerdicts()
 	})
 	return &now
 }
@@ -121,7 +121,7 @@ func TestLastfmKeysPersistThrottledAndReloaded(t *testing.T) {
 	}
 
 	noteLastfmKeyVerdict("own", true, &lastfmAPIError{Code: 10, Status: 403})
-	resetLastfmKeysForTest()
+	reloadLastfmKeyVerdicts()
 	if !lastfmKeyBenched("own") {
 		t.Fatal("a restarted engine must read the bench back from the file")
 	}

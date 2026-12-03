@@ -781,7 +781,7 @@ Count a play at 50%, 75%, 90% or only at the end; decide on tracks under 30 seco
 
 ### Every play is logged locally first
 
-Plays made while Last.fm is not connected are recorded on your Mac; once connected, click Backfill under Pending Scrobbles on the Last.fm page. A play that may not have reached Last.fm while connected is checked against Last.fm and resent automatically. Last.fm only accepts plays from about the last two weeks.
+Plays made while Last.fm is not connected are recorded on your Mac; once connected, click Backfill under Pending Scrobbles on the Last.fm page. A play that may not have reached Last.fm while connected is checked against Last.fm and resent automatically. When Last.fm’s read access is unavailable they can’t be checked: they are listed on the Last.fm page and sent only when you click Backfill Anyway, which may create duplicates. Last.fm only accepts plays from about the last two weeks.
 
 <a id="feature-listenbrainz"></a>
 

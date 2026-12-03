@@ -78,8 +78,10 @@ public struct LastfmKeyHealth: Decodable, Equatable, Sendable {
     public var rejected: Bool { state == "rejected" }
 }
 
-/// 只读请求用哪把 key,跟引擎 lastfmReadKey 同一条规则:用户自己的 key 优先;它被拒之后 `recheck` 之内改用内置的,
-/// 内置的也在被拒就仍用自己的。写入不走这里:session 只能配换它的那把 key 签名。
+/// 只读请求用哪把 key:用户自己的 key 优先;它被拒、内置的没被拒就用内置的,内置的也在被拒就仍用自己的。写入不走这里:
+/// session 只能配换它的那把 key 签名。App 侧(`readKey`)只看结论、不看歇了多久:结论文件只有引擎写,个人 key 恢复没恢复
+/// 由引擎到点那一次真实请求去探,App 自己不探;引擎 lastfmReadKey 歇满 `recheck` 就再试个人 key。判据跟 `readBlock` 的
+/// `fallback` 一致,统计页「已改用内置 Key」说的就是 App 实际用的那把。见 12 章决策 117。
 public enum LastfmKeyPolicy {
     public static let ownRole = "own"
     public static let builtinRole = "builtin"
@@ -96,14 +98,32 @@ public enum LastfmKeyPolicy {
         return now.timeIntervalSince1970 - TimeInterval(h.checked) < recheck
     }
 
-    public static func readKey(own: String, builtin: String?, health: [String: LastfmKeyHealth], now: Date) -> String {
+    public static func readKey(own: String, builtin: String?, health: [String: LastfmKeyHealth]) -> String {
         guard let builtin, !builtin.isEmpty else { return own }
         if own.isEmpty || own == builtin { return builtin }
-        if benched(own, role: ownRole, health: health, now: now),
-           !benched(builtin, role: builtinRole, health: health, now: now) {
+        if readRejected(own, role: ownRole, health: health), !readRejected(builtin, role: builtinRole, health: health) {
             return builtin
         }
         return own
+    }
+
+    /// App 自己的只读请求撞上个人 key 被拒(`rejectedAt`,key 指纹 `fp`)叠到结论上:那一次比结论里个人 key 的结论新、又没过
+    /// `recheck`,就当个人 key 被拒。结论文件只有引擎写,引擎没发只读请求时它不知道。纯函数。
+    public static func overlayOwnRejection(_ health: [String: LastfmKeyHealth], own: String,
+                                           rejectedAt: (fp: String, at: Date)?, now: Date) -> [String: LastfmKeyHealth] {
+        let fp = fingerprint(own)
+        guard !own.isEmpty, let r = rejectedAt, r.fp == fp, now.timeIntervalSince(r.at) < recheck else { return health }
+        let at = Int64(r.at.timeIntervalSince1970)
+        if let h = health[ownRole], h.fp == fp, h.checked >= at { return health }
+        var out = health
+        out[ownRole] = LastfmKeyHealth(state: "rejected", at: at, checked: at, fp: fp)
+        return out
+    }
+
+    /// 结论里会改变「哪把 key 能读」的部分:各角色的 state 和指纹。`checked` 每隔一阵刷新一次,不算变。
+    /// 设置页 Last.fm 那张卡按它重算「N 条收听状态未知」。
+    public static func verdictSignature(_ health: [String: LastfmKeyHealth]) -> [String: String] {
+        health.mapValues { "\($0.state)|\($0.fp ?? "")" }
     }
 
     /// 引擎记的结论里这把 key 的只读请求被拒(不看歇了多久,只读请求成功一次才撤)。

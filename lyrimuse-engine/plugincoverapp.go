@@ -180,6 +180,16 @@ func servePluginCover(ctx context.Context, key string, req pluginCoverRequest) {
 type pluginCoverFlight struct {
 	done chan struct{}
 	data []byte
+	// background:发起方走的是后台档(中继);cut:发起方的 ctx 在取完之前结束了。done 关闭之前写好。
+	background bool
+	cut        bool
+}
+
+// worthRetrying:这一次没取到,等着的调用方(ctx 是它自己的)该不该自己再取一次。只在没取到的原因跟等着的一方无关时
+// 再取:发起方自己被取消 / 到点,或者发起方走后台档被挡下、等着的是前台。发起方跟它同档、真没取到的不再取,
+// 同一张图不经出口取第二次。见 09 章决策 509。
+func (f *pluginCoverFlight) worthRetrying(ctx context.Context) bool {
+	return f.data == nil && (f.cut || (f.background && !isBackgroundOutbound(ctx)))
 }
 
 var pluginCoverFlights = struct {
@@ -192,31 +202,42 @@ var pluginCoverFlightJoined func()
 
 // storedPluginCover:source 交的封面 rawURL 的字节。封面目录里已有就读它;没有就调 fetch 取,同一张图同一时刻只取一次
 // (App 请求和中继共用这一处),取到写进来源子目录(这时才建目录)、计数,每写 20 张淘汰一次。没取到为 nil。
+// ctx 带着调用方的档位(中继是后台档),fetch 拿到的就是它。等别人那一次没取到时,按 worthRetrying 自己再取至多一次。
 func storedPluginCover(ctx context.Context, rawURL, source string, fetch func(context.Context) []byte) []byte {
 	dir := pluginCoverSourceDir(source)
 	if dir == "" {
 		return nil
 	}
 	img := filepath.Join(dir, pluginCoverKey(rawURL)+".img")
-	if data, err := os.ReadFile(img); err == nil && len(data) > 0 {
-		return data
-	}
-	pluginCoverFlights.mu.Lock()
-	if f, ok := pluginCoverFlights.m[img]; ok {
+	for joined := 0; ; joined++ {
+		if data, err := os.ReadFile(img); err == nil && len(data) > 0 {
+			return data
+		}
+		pluginCoverFlights.mu.Lock()
+		f, ok := pluginCoverFlights.m[img]
+		if !ok {
+			f = &pluginCoverFlight{done: make(chan struct{}), background: isBackgroundOutbound(ctx)}
+			pluginCoverFlights.m[img] = f
+			pluginCoverFlights.mu.Unlock()
+			return fetchPluginCoverFlight(ctx, f, dir, img, fetch)
+		}
 		pluginCoverFlights.mu.Unlock()
 		if hook := pluginCoverFlightJoined; hook != nil {
 			hook()
 		}
 		select {
 		case <-f.done:
-			return f.data
 		case <-ctx.Done():
 			return nil
 		}
+		if joined > 0 || !f.worthRetrying(ctx) {
+			return f.data
+		}
 	}
-	f := &pluginCoverFlight{done: make(chan struct{})}
-	pluginCoverFlights.m[img] = f
-	pluginCoverFlights.mu.Unlock()
+}
+
+// fetchPluginCoverFlight:storedPluginCover 里登记了 f 的那一方去取。
+func fetchPluginCoverFlight(ctx context.Context, f *pluginCoverFlight, dir, img string, fetch func(context.Context) []byte) []byte {
 	defer func() {
 		pluginCoverFlights.mu.Lock()
 		delete(pluginCoverFlights.m, img)
@@ -230,6 +251,7 @@ func storedPluginCover(ctx context.Context, rawURL, source string, fetch func(co
 	}
 	data := fetch(ctx)
 	if data == nil {
+		f.cut = ctx.Err() != nil
 		return nil
 	}
 	f.data = data

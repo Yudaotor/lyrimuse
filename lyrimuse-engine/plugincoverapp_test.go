@@ -372,3 +372,115 @@ func TestPluginCoverAppAndRelayShareOneFetch(t *testing.T) {
 		t.Fatalf("写进封面目录:%v", err)
 	}
 }
+
+// sharedCoverFlight:中继先取(发起方)、App 的请求等上它。first 是发起方那次取图(拿到中继的 ctx),之后各次交 picture。
+// 交回 App 那边拿到的字节、中继那边拿到的字节和经出口取了几次。
+func sharedCoverFlight(t *testing.T, relayCtx context.Context, first func(ctx context.Context) []byte) (app, relay []byte, fetches int) {
+	t.Helper()
+	useFreshPluginCovers(t)
+	usePluginCoverDirs(t)
+	const cover, source = "https://lyrics.example/retry.png", "plugin:org.example.lyrics"
+	picture := tinyPNG(t, 8)
+	started, joined := make(chan struct{}), make(chan struct{}, 4)
+	var mu sync.Mutex
+	var backgrounds []bool
+	saved, savedHook := pluginCoverAppFetch, pluginCoverFlightJoined
+	pluginCoverAppFetch = func(ctx context.Context, _, _ string) []byte {
+		mu.Lock()
+		backgrounds = append(backgrounds, isBackgroundOutbound(ctx))
+		n := len(backgrounds)
+		mu.Unlock()
+		if n == 1 {
+			close(started)
+			<-joined
+			return first(ctx)
+		}
+		return picture
+	}
+	pluginCoverFlightJoined = func() { joined <- struct{}{} }
+	t.Cleanup(func() { pluginCoverAppFetch, pluginCoverFlightJoined = saved, savedHook })
+
+	relayDone := make(chan []byte, 1)
+	go func() {
+		data, _ := pluginCoverForRelay(relayCtx, cover, source)
+		relayDone <- data
+	}()
+	<-started
+	servePluginCover(context.Background(), pluginCoverKey(cover), pluginCoverRequest{URL: cover, Source: source})
+	relay = <-relayDone
+	app, _ = os.ReadFile(filepath.Join(pluginCoverSourceDir(source), pluginCoverKey(cover)+".img"))
+	mu.Lock()
+	defer mu.Unlock()
+	if len(backgrounds) > 0 && !backgrounds[0] {
+		t.Fatal("中继那次取图走后台档")
+	}
+	if len(backgrounds) > 1 && backgrounds[1] {
+		t.Fatal("App 自己再取走前台档")
+	}
+	if _, err := os.Stat(filepath.Join(pluginCoverSourceDir(source), pluginCoverKey(cover)+".miss")); err == nil && app != nil {
+		t.Fatal("取到了还留着没取到的记号")
+	}
+	return app, relay, len(backgrounds)
+}
+
+// 中继先取、取到一半它自己超时了:等着的 App 请求不跟着当没有,自己再取一次。
+func TestPluginCoverJoinerRefetchesWhenTheLeaderIsCut(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	app, relay, fetches := sharedCoverFlight(t, ctx, func(ctx context.Context) []byte {
+		cancel()
+		<-ctx.Done()
+		return nil
+	})
+	if app == nil || relay != nil || fetches != 2 {
+		t.Fatalf("App 拿到 %d 字节、中继 %d 字节、取 %d 次;App 该自己取到、共取 2 次", len(app), len(relay), fetches)
+	}
+}
+
+// 中继走后台档被挡下(前台照样放行的那种):等着的前台 App 请求自己再取一次。
+func TestPluginCoverForegroundJoinerRefetchesAfterABackgroundMiss(t *testing.T) {
+	app, _, fetches := sharedCoverFlight(t, context.Background(), func(context.Context) []byte { return nil })
+	if app == nil || fetches != 2 {
+		t.Fatalf("App 拿到 %d 字节、取 %d 次;该自己取到、共取 2 次", len(app), fetches)
+	}
+}
+
+// App 先取(前台)、真没取到:等着的中继(后台)不再经出口取第二次。
+func TestPluginCoverBackgroundJoinerTakesAForegroundMiss(t *testing.T) {
+	useFreshPluginCovers(t)
+	usePluginCoverDirs(t)
+	const cover, source = "https://lyrics.example/none.png", "plugin:org.example.lyrics"
+	started, joined := make(chan struct{}), make(chan struct{}, 4)
+	var mu sync.Mutex
+	fetches := 0
+	saved, savedHook := pluginCoverAppFetch, pluginCoverFlightJoined
+	pluginCoverAppFetch = func(context.Context, string, string) []byte {
+		mu.Lock()
+		fetches++
+		first := fetches == 1
+		mu.Unlock()
+		if first {
+			close(started)
+			<-joined
+		}
+		return nil
+	}
+	pluginCoverFlightJoined = func() { joined <- struct{}{} }
+	t.Cleanup(func() { pluginCoverAppFetch, pluginCoverFlightJoined = saved, savedHook })
+
+	appDone := make(chan struct{})
+	go func() {
+		servePluginCover(context.Background(), pluginCoverKey(cover), pluginCoverRequest{URL: cover, Source: source})
+		close(appDone)
+	}()
+	<-started
+	if data, err := pluginCoverForRelay(context.Background(), cover, source); data != nil || err == nil {
+		t.Fatalf("中继该拿到没取到:%d 字节 %v", len(data), err)
+	}
+	<-appDone
+	mu.Lock()
+	defer mu.Unlock()
+	if fetches != 1 {
+		t.Fatalf("经出口取了 %d 次,该是 1", fetches)
+	}
+}

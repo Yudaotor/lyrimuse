@@ -529,6 +529,7 @@
 "今日收听" = "Ascolti di oggi";
 "今日请求额度已用完" = "Limite giornaliero di richieste raggiunto";
 "今日请求额度已用完，%@ 恢复" = "Limite giornaliero di richieste raggiunto, riprende alle %@";
+"仍然补交" = "Invia comunque";
 "从 Windows 移植来的老牌本地音乐播放器" = "Il classico player musicale locale di Windows, portato su Mac";
 "从「%@」导出的备份" = "Backup esportato da “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Scegline una da Applicazioni, senza aspettare che inizi a riprodurre";
@@ -1840,7 +1841,7 @@
 "无歌词 %@ 首" = "%@ senza testo";
 "无歌词收起" = "Comprimi senza testo";
 "无歌词时显示歌名" = "Mostra titolo senza testo";
-"无法与 Last.fm 核对，补交可能重复一条" = "Impossibile verificarli con Last.fm; inviandoli potrebbe crearsi un duplicato";
+"无法与 Last.fm 核对，补交可能产生重复记录" = "Impossibile verificarli con Last.fm; inviandoli potrebbero crearsi dei duplicati";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Impossibile ottenere un token di accesso anonimo da Deezer (non dipende dal fatto che il brano abbia un testo; di solito riprovare più tardi funziona)";
 "无法使用此位置，请选择其他文件夹" = "Questa posizione non può essere utilizzata. Scegli un’altra cartella";
 "无法使用该应用" = "Impossibile usare questa app";

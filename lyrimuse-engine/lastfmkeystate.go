@@ -207,8 +207,9 @@ func lastfmReadKey(primary string) string {
 	return primary
 }
 
-// resetLastfmKeysForTest 清掉内存里的结论,下次按 lastfmKeysPath 重读。
-func resetLastfmKeysForTest() {
+// reloadLastfmKeyVerdicts 清掉内存里的结论,下次按 lastfmKeysPath 重读。一次性子命令跑得久时用它看常驻进程这期间
+// 记下的新结论(runBackfillUnverifiable)。
+func reloadLastfmKeyVerdicts() {
 	lastfmKeysMu.Lock()
 	lastfmKeysLoaded = false
 	lastfmKeysState = nil

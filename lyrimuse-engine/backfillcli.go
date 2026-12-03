@@ -25,7 +25,7 @@ import (
 func runBackfillLastfmCLI(args []string) {
 	fs := flag.NewFlagSet("backfill-lastfm", flag.ExitOnError)
 	dryRun := fs.Bool("dry-run", false, "count what would be submitted without sending anything")
-	unverifiable := fs.Bool("unverifiable", false, "submit only the quarantined listens that cannot be checked against Last.fm (read requests rejected on every API key); may duplicate one")
+	unverifiable := fs.Bool("unverifiable", false, "submit only the quarantined listens that cannot be checked against Last.fm (read requests rejected on every API key); any of them may end up duplicated on Last.fm")
 	timeoutSecs := fs.Int("timeout", 600, "overall timeout in seconds")
 	_ = fs.Parse(args)
 

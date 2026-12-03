@@ -19,6 +19,12 @@ import (
 // 标题搜索身份三份缓存清空、不落盘。
 func withStorefrontFake(t *testing.T, search, lookup func(country string) (int, string)) {
 	t.Helper()
+	withStorefrontFakeByID(t, search, func(country, _ string) (int, string) { return lookup(country) })
+}
+
+// withStorefrontFakeByID 同 withStorefrontFake,lookup 还拿到请求的专辑 id。
+func withStorefrontFakeByID(t *testing.T, search func(country string) (int, string), lookup func(country, id string) (int, string)) {
+	t.Helper()
 	resetITunesSearchBackoff(t)
 	savedGuard := sharedHostGuard()
 	setSharedHostGuard(newHostGuard(time.Now))
@@ -26,7 +32,7 @@ func withStorefrontFake(t *testing.T, search, lookup func(country string) (int, 
 		country := r.URL.Query().Get("country")
 		status, body := search(country)
 		if r.URL.Path == "/lookup" {
-			status, body = lookup(country)
+			status, body = lookup(country, r.URL.Query().Get("id"))
 		}
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, body)

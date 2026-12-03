@@ -130,10 +130,11 @@ func uploadPluginRelayCover(ctx context.Context, base, token, coverURL, source s
 
 // pluginCoverForRelay:这张封面的字节。封面目录里已有就读它;没有就照 App 显示它时的规矩经来源的出口取(pluginCoverAppFetch,
 // 标成后台:没人在看),取到写进封面目录,App 显示它时直接读这份。跟 App 的请求共用 storedPluginCover:同一张图正在取时
-// 等那一次,不再经出口取第二次。来源没登记着、地址不在它清单里、被冷却或额度挡下、对方没答 200 时报错。
+// 等那一次,不再经出口取第二次(这边的后台档被挡下、或中继先超时时,等着的 App 请求自己再取)。来源没登记着、地址不在
+// 它清单里、被冷却或额度挡下、对方没答 200 时报错。
 func pluginCoverForRelay(ctx context.Context, coverURL, source string) ([]byte, error) {
-	data := storedPluginCover(ctx, coverURL, source, func(ctx context.Context) []byte {
-		return pluginCoverAppFetch(withBackgroundOutbound(ctx), coverURL, source)
+	data := storedPluginCover(withBackgroundOutbound(ctx), coverURL, source, func(ctx context.Context) []byte {
+		return pluginCoverAppFetch(ctx, coverURL, source)
 	})
 	if data == nil {
 		return nil, errors.New("plugin cover not fetched")

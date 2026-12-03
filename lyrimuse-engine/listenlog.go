@@ -151,36 +151,47 @@ func appendListen(user, artist, title, album string, uts int64, durationSecs flo
 
 // appendListenLogLine 追加一行;写不进去时记日志并交回错误(补提交靠它决定要不要停手,见 markBackfilledChecked)。
 func appendListenLogLine(line listenLogLine) error {
+	_, err := appendListenLogLineIf(line, nil)
+	return err
+}
+
+// appendListenLogLineIf 同 appendListenLogLine,但先在 listenLogMu 与跨进程文件锁里读出全文交给 decide,它交回 true 才追加;
+// 交回追加了没有。读和写之间别的进程插不进来,「看一眼还是不是这样、是才写」在两个进程之间也只成立一次
+// (releaseQuarantined)。decide 为 nil 时不读、直接追加。decide 在锁里跑,不能再碰收听日志。
+func appendListenLogLineIf(line listenLogLine, decide func([]listenLogLine) bool) (bool, error) {
 	listenLogMu.Lock()
 	defer listenLogMu.Unlock()
 	if listenLogPath == "" {
-		return nil
+		return false, nil
 	}
 	data, err := json.Marshal(line)
 	if err != nil {
 		warnf("listen log: marshal failed: %v", err)
-		return err
+		return false, err
 	}
 	// 引擎全仓库只有 lyricsexport.go 建过目录,而 loadConfig 容忍 config.json
 	// 不存在 —— 也就是说这个目录不一定已经在了,自己建一次。
 	if err := os.MkdirAll(filepath.Dir(listenLogPath), 0o755); err != nil {
 		slog.Error("listen log: mkdir failed", "err", err)
-		return err
+		return false, err
 	}
 	unlock := lockListenLogFile(listenLogPath)
 	defer unlock()
+	if decide != nil && !decide(readListenLogAt(listenLogPath)) {
+		return false, nil
+	}
 	// 0600:里面没有凭据,但一整份听歌历史本身就是隐私。
 	f, err := os.OpenFile(listenLogPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		slog.Error("listen log: open failed", "err", err)
-		return err
+		return false, err
 	}
 	defer f.Close()
 	if _, err := f.Write(append(data, '\n')); err != nil {
 		slog.Error("listen log: write failed", "err", err)
-		return err
+		return false, err
 	}
-	return nil
+	return true, nil
 }
 
 // readListenLog 读出全部行。调用方自己折叠(见 listenLogLine 的注释)。

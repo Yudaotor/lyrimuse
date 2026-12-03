@@ -118,6 +118,7 @@ func runListenBrainzLinkChecks() {
         expectEqual(sourceHas(check, "var checkedToken: String { lastChecked }")
                     && sourceHas(check, "self?.lastChecked = trimmed\n self?.state = outcome")
                     && sourceHas(check, "lastChecked = trimmed\n state = .valid(user: knownUser)")
+                    && sourceHas(check, "lastChecked = trimmed\n state = .checking")
                     && sourceHas(check, "lastChecked = token.trimmingCharacters(in: .whitespacesAndNewlines)\n state = .valid(user: user)"), true,
                     "草稿结论(契约): checkedToken 先于 state 写,结论和它校验的 Token 绑在一起")
         // 校验通过清红标:提交入口按 clearsRejection 撤;观察器撤掉眼下那一次,通知看状态文件那份、跟着撤。

@@ -781,7 +781,7 @@ Cuenta una reproducción al llegar al 50 %, 75 % o 90 %, o solo al terminar; 
 
 ### Cada reproducción se registra primero en el Mac
 
-Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tras conectarlo, haz clic en «Enviar pendientes» en «Scrobbles pendientes» de la página de Last.fm para subirlo. Los registros que quizá no llegaron mientras estaba conectado se comprueban con Last.fm y se reenvían automáticamente. Last.fm solo acepta reproducciones de las dos últimas semanas aproximadamente.
+Sin Last.fm conectado, el historial de escucha se guarda primero en este Mac; tras conectarlo, haz clic en «Enviar pendientes» en «Scrobbles pendientes» de la página de Last.fm para subirlo. Los registros que quizá no llegaron mientras estaba conectado se comprueban con Last.fm y se reenvían automáticamente. Si la API de lectura de Last.fm no está disponible, no se pueden comprobar: aparecen en la página de Last.fm y solo se envían al hacer clic en «Enviar de todos modos», lo que puede crear duplicados. Last.fm solo acepta reproducciones de las dos últimas semanas aproximadamente.
 
 <a id="feature-listenbrainz"></a>
 

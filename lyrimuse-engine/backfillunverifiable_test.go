@@ -29,7 +29,13 @@ type unverifiableEnv struct {
 
 func setUpUnverifiable(t *testing.T) *unverifiableEnv {
 	t.Helper()
-	base := setUpBackfillRun(t, acceptAll)
+	return setUpUnverifiableReply(t, acceptAll)
+}
+
+// setUpUnverifiableReply 同 setUpUnverifiable,POST 按 reply 回(签名同 setUpBackfillRun)。
+func setUpUnverifiableReply(t *testing.T, reply func(ts []string) (string, error)) *unverifiableEnv {
+	t.Helper()
+	base := setUpBackfillRun(t, reply)
 	withLfmRetryFile(t)
 	resetLastfmKeyState(t)
 	clock := useLastfmKeys(t, "bk")
@@ -200,7 +206,7 @@ func TestDryRunReportsUnverifiableQuarantine(t *testing.T) {
 	}
 }
 
-// 点「补交」:只交核对不了的那几条(先写 "r" 再交),别的待补收听、别的账号的隔离不动;空跑不写日志、不发请求;
+// 点「补交」:只交核对不了的那几条(这一批发送前写 "r"),别的待补收听、别的账号的隔离不动;空跑不写日志、不发请求;
 // 读得通时一条都不交。
 func TestRunBackfillUnverifiableSubmitsOnlyThoseListens(t *testing.T) {
 	e := setUpUnverifiable(t)
@@ -256,5 +262,197 @@ func TestRunBackfillUnverifiableSubmitsOnlyThoseListens(t *testing.T) {
 	}
 	if out := runBackfill(context.Background(), e.s, true); out.Unverifiable != 0 {
 		t.Fatalf("nothing left to submit: %+v", out)
+	}
+}
+
+// unverifiableSeed:n 条当前账号名下、隔离了一小时的收听,只读请求两把 key 都被拒。
+func unverifiableSeed(n int) []int64 {
+	uts := seedListens(n)
+	for _, u := range uts {
+		quarantineAt(u, time.Now().Add(-time.Hour))
+	}
+	rejectReads("key", "bk")
+	return uts
+}
+
+func releasedLines() map[int64]int {
+	out := map[int64]int{}
+	for _, l := range readListenLog() {
+		if l.T == "r" {
+			out[l.UTS]++
+		}
+	}
+	return out
+}
+
+// 点「补交」撞上限流(确定没落库):这一批写回隔离,「N 条收听状态未知」那行照旧在,不混进普通待补清单。
+func TestRunBackfillUnverifiableRefusedKeepsThemQuarantined(t *testing.T) {
+	for _, code := range []int{29, 9} {
+		t.Run(fmt.Sprint(code), func(t *testing.T) {
+			e := setUpUnverifiableReply(t, func([]string) (string, error) {
+				return fmt.Sprintf(`{"error":%d,"message":"refused"}`, code), nil
+			})
+			uts := unverifiableSeed(2)
+
+			out := runBackfillUnverifiable(context.Background(), e.s, false)
+			if out.Accepted != 0 || out.Quarantined != 0 || !strings.Contains(out.AbortedReason, fmt.Sprint(code)) {
+				t.Fatalf("outcome %+v, want an abort on error %d", out, code)
+			}
+			if len(e.requests()) != 1 {
+				t.Fatalf("one batch sent, got %d", len(e.requests()))
+			}
+			if q := quarantinedBackfillListens(time.Now()); len(q) != 2 || q[0].line.UTS != uts[0] || !strings.EqualFold(q[0].account, "me") {
+				t.Fatalf("both quarantined again under the account: %+v", q)
+			}
+			if pending, _ := pendingBackfillListens(time.Now(), "me"); len(pending) != 0 {
+				t.Fatalf("they must not become ordinary pending listens: %+v", pending)
+			}
+			if dry := runBackfill(context.Background(), e.s, true); dry.Unverifiable != 2 || dry.Eligible != 0 {
+				t.Fatalf("the unverifiable row stays: %+v", dry)
+			}
+		})
+	}
+}
+
+// 发送之前总时限就到了(请求没离开本机):放出来的写回隔离,一个请求都不发。
+func TestRunBackfillUnverifiableCancelledBeforeSendingKeepsThemQuarantined(t *testing.T) {
+	e := setUpUnverifiable(t)
+	unverifiableSeed(2)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	out := runBackfillUnverifiable(ctx, e.s, false)
+	if out.Accepted != 0 || out.AbortedReason == "" || len(e.requests()) != 0 {
+		t.Fatalf("outcome %+v requests=%d, want an abort without sending", out, len(e.requests()))
+	}
+	if q := quarantinedBackfillListens(time.Now()); len(q) != 2 {
+		t.Fatalf("still quarantined: %+v", q)
+	}
+	if dry := runBackfill(context.Background(), e.s, true); dry.Unverifiable != 2 || dry.Eligible != 0 {
+		t.Fatalf("after the abort: %+v", dry)
+	}
+}
+
+// 批间被取消:没轮到的批次从没放过,照旧隔离;交掉的那一批记回执。
+func TestRunBackfillUnverifiableCancelledBetweenBatchesNeverReleasesTheRest(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e := setUpUnverifiableReply(t, func(ts []string) (string, error) {
+		cancel()
+		return acceptAll(ts)
+	})
+	uts := unverifiableSeed(backfillBatchSize + 1)
+
+	out := runBackfillUnverifiable(ctx, e.s, false)
+	if out.Accepted != backfillBatchSize || out.AbortedReason != "cancelled" {
+		t.Fatalf("outcome %+v, want the first batch accepted then cancelled", out)
+	}
+	last := uts[backfillBatchSize]
+	if releasedLines()[last] != 0 {
+		t.Fatal("the second batch must not be released before it is sent")
+	}
+	if q := quarantinedBackfillListens(time.Now()); len(q) != 1 || q[0].line.UTS != last {
+		t.Fatalf("the rest stays quarantined: %+v", q)
+	}
+}
+
+// 常驻进程在两批之间核对完、放出并排进重发队列的那一条,补交这边不再交(反过来见下一个用例)。
+func TestRunBackfillUnverifiableSkipsWhatTheDaemonReleased(t *testing.T) {
+	var uts []int64
+	var once sync.Once
+	e := setUpUnverifiableReply(t, func(ts []string) (string, error) {
+		once.Do(func() {
+			last := uts[backfillBatchSize]
+			ok, err := releaseQuarantined(last, func() {
+				enqueueLastfmRetry(lfmRetryItem{User: "me", Timestamp: last, Artist: "Artist", Title: "Song"})
+			})
+			if !ok || err != nil {
+				panic(fmt.Sprintf("daemon release: %v %v", ok, err))
+			}
+		})
+		return acceptAll(ts)
+	})
+	uts = unverifiableSeed(backfillBatchSize + 1)
+
+	out := runBackfillUnverifiable(context.Background(), e.s, false)
+	if out.Accepted != backfillBatchSize || out.AbortedReason != "" {
+		t.Fatalf("outcome %+v", out)
+	}
+	last := uts[backfillBatchSize]
+	for _, r := range e.requests() {
+		for i := 0; r.Has(fmt.Sprintf("timestamp[%d]", i)); i++ {
+			if r.Get(fmt.Sprintf("timestamp[%d]", i)) == fmt.Sprint(last) {
+				t.Fatal("the listen the daemon released and queued was submitted here too")
+			}
+		}
+	}
+	if releasedLines()[last] != 1 {
+		t.Fatalf("released once, got %d", releasedLines()[last])
+	}
+	if q := lfmRetryQueuedTimestamps(); len(q) != 1 || q[0] != last {
+		t.Fatalf("left to the daemon's resend queue: %v", q)
+	}
+}
+
+// 常驻进程核对这一两秒里,补交子命令已经把这一条放出去交了:核对查不到也不再入队、不再写 "r"。
+func TestReconcileQuarantinedSkipsWhatTheBackfillReleased(t *testing.T) {
+	e := setUpUnverifiable(t)
+	uts := seedListens(1)
+	quarantineAt(uts[0], time.Now().Add(-time.Hour))
+	e.readReply = func(string) (int, string) {
+		if ok, err := releaseQuarantined(uts[0], nil); !ok || err != nil {
+			panic(fmt.Sprintf("backfill release: %v %v", ok, err))
+		}
+		return 200, lastfmEmptyRecentBody
+	}
+
+	if _, rel := reconcileQuarantined(context.Background(), e.s, time.Now()); rel != 0 {
+		t.Fatalf("released=%d, want 0", rel)
+	}
+	if q := lfmRetryQueuedTimestamps(); len(q) != 0 {
+		t.Fatalf("must not queue a listen the backfill is submitting: %v", q)
+	}
+	if releasedLines()[uts[0]] != 1 {
+		t.Fatalf("one release line, got %d", releasedLines()[uts[0]])
+	}
+}
+
+// 补交途中只读接口恢复了(常驻进程探通、记下结论):剩下的批次不放,留给常驻进程核对。
+func TestRunBackfillUnverifiableStopsReleasingWhenReadsWorkAgain(t *testing.T) {
+	var once sync.Once
+	e := setUpUnverifiableReply(t, func(ts []string) (string, error) {
+		once.Do(func() { noteLastfmKeyVerdict("bk", false, nil) })
+		return acceptAll(ts)
+	})
+	uts := unverifiableSeed(backfillBatchSize + 1)
+
+	out := runBackfillUnverifiable(context.Background(), e.s, false)
+	if out.Accepted != backfillBatchSize || len(e.requests()) != 1 {
+		t.Fatalf("outcome %+v requests=%d, want only the first batch", out, len(e.requests()))
+	}
+	if q := quarantinedBackfillListens(time.Now()); len(q) != 1 || q[0].line.UTS != uts[backfillBatchSize] {
+		t.Fatalf("the rest stays quarantined for the daemon: %+v", q)
+	}
+}
+
+// releaseQuarantined:同一条只放一次;已有回执的不放;before 只在真放的那次跑。
+func TestReleaseQuarantinedReleasesOnce(t *testing.T) {
+	setUpUnverifiable(t)
+	uts := seedListens(2)
+	quarantineAt(uts[0], time.Now())
+	ran := 0
+	if ok, err := releaseQuarantined(uts[0], func() { ran++ }); !ok || err != nil || ran != 1 {
+		t.Fatalf("first release: ok=%v err=%v ran=%d", ok, err, ran)
+	}
+	if ok, _ := releaseQuarantined(uts[0], func() { ran++ }); ok || ran != 1 {
+		t.Fatalf("second release must be a no-op: ok=%v ran=%d", ok, ran)
+	}
+	if ok, _ := releaseQuarantined(uts[1], nil); ok {
+		t.Fatal("never quarantined: nothing to release")
+	}
+	quarantineAt(uts[1], time.Now())
+	markBackfilled(uts[1])
+	if ok, _ := releaseQuarantined(uts[1], nil); ok {
+		t.Fatal("already has a receipt: nothing to release")
 	}
 }

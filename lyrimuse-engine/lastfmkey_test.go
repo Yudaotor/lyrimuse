@@ -177,7 +177,7 @@ func TestLastfmReadProRequiredIsKeyRejected(t *testing.T) {
 	if h := readKeysFile(t)[lastfmKeyRoleOwn]; h.State != lastfmKeyStateRejected || h.Error != 33 || h.Status != 403 {
 		t.Fatalf("keys file own = %+v, want rejected with error 33 / http 403", h)
 	}
-	resetLastfmKeysForTest()
+	reloadLastfmKeyVerdicts()
 	lastfmKeysPath = filepath.Join(t.TempDir(), "lastfm-keys.json")
 	if _, ok := lastfmRecent(context.Background(), "u", "k"); ok {
 		t.Fatal("lastfmRecent must fail on 403 + 33")

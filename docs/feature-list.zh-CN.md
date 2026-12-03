@@ -781,7 +781,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化�
 
 ### 每次播放先记录在本机
 
-未连接 Last.fm 时，收听记录先保存在本机；连接后，在 Last.fm 页面的「待补交的收听」中点按「补交」即可上传。已连接期间可能未成功上传的记录，会自动与 Last.fm 核对并补交。Last.fm 仅接受约两周内的收听记录。
+未连接 Last.fm 时，收听记录先保存在本机；连接后，在 Last.fm 页面的「待补交的收听」中点按「补交」即可上传。已连接期间可能未成功上传的记录，会自动与 Last.fm 核对并补交。Last.fm 只读接口不可用时无法核对，这些记录列在 Last.fm 页面，点按「仍然补交」才上传，可能产生重复记录。Last.fm 仅接受约两周内的收听记录。
 
 <a id="feature-listenbrainz"></a>
 

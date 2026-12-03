@@ -726,12 +726,31 @@ var (
 // 商店里得出的,读入时丢掉、用到时重查。
 // 版本 3:按时长挑的曲目有反证时不用(appleStorefrontPickContradiction / appleStorefrontPickShadowed)。版本 2 查到的曲名
 // 没过这一关,读入时挪进 Legacy 等复核(appleStorefrontTitleLegacy);空结论照旧有效:新规则只会少用曲名。
-const appleStorefrontTitleCacheVersion = 3
+// 版本 4:只靠「 - Single」「 - EP」后缀也能在原产地商店定位到换了文字写法的单曲(appleStorefrontAlbumScore)。专辑名带这两种
+// 后缀的空结论可能是定位不到时得出的,读入时丢掉(dropSuffixAlbumEmptyTitles)、用到时重查;别的空结论照旧有效。见 09 章决策 508。
+const appleStorefrontTitleCacheVersion = 4
 
 type appleStorefrontTitleFile struct {
 	Version int               `json:"version"`
 	Entries map[string]string `json:"entries"`
 	Legacy  map[string]string `json:"legacy,omitempty"`
+}
+
+// dropSuffixAlbumEmptyTitles 删掉 entries 里专辑名以「 - Single」「 - EP」结尾的空结论(键的专辑段按 normLoose 以 single / ep 结尾,
+// 认宽了只是多重查一遍),返回删了几条。纯函数(就地改 entries)。
+func dropSuffixAlbumEmptyTitles(entries map[string]string) int {
+	n := 0
+	for k, v := range entries {
+		parts := strings.SplitN(k, "|", 3)
+		if v != "" || len(parts) != 3 {
+			continue
+		}
+		if strings.HasSuffix(parts[1], "single") || strings.HasSuffix(parts[1], "ep") {
+			delete(entries, k)
+			n++
+		}
+	}
+	return n
 }
 
 // splitStorefrontTitleConclusions 把 entries 里查到了曲名的条目挪出来返回,entries 只剩空结论。纯函数(就地改 entries)。
@@ -761,7 +780,7 @@ func loadAppleStorefrontTitleCache(path string) {
 	legacy := f.Legacy
 	switch f.Version {
 	case appleStorefrontTitleCacheVersion:
-	case 1, 2:
+	case 1, 2, 3:
 		if f.Version == 1 {
 			for k, v := range f.Entries {
 				if v == "" {
@@ -769,8 +788,13 @@ func loadAppleStorefrontTitleCache(path string) {
 				}
 			}
 		}
-		legacy = splitStorefrontTitleConclusions(f.Entries)
-		log.Printf("cache: %d storefront title conclusions from %s await re-checking", len(legacy), path)
+		if f.Version < 3 {
+			legacy = splitStorefrontTitleConclusions(f.Entries)
+			log.Printf("cache: %d storefront title conclusions from %s await re-checking", len(legacy), path)
+		}
+		if n := dropSuffixAlbumEmptyTitles(f.Entries); n > 0 {
+			log.Printf("cache: %d empty storefront title conclusions for singles / EPs from %s dropped for re-checking", n, path)
+		}
 		migrated = true
 	default:
 		return
@@ -932,10 +956,19 @@ func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album
 			complete = false // 被限流 / 冷却 / 网络失败:这个商店没问成,不能当「查过、没有」
 			continue
 		}
+		var suffixOnly []itunesResult
 		for _, r := range rs {
-			if sc := appleStorefrontAlbumScore(r.CollectionName, album); sc > bestScore {
-				bestScore, bestID = sc, r.CollectionID
+			if sc := albumScore(r.CollectionName, album); sc > 0 {
+				if sc > bestScore {
+					bestScore, bestID = sc, r.CollectionID
+				}
+			} else if appleStorefrontAlbumScore(r.CollectionName, album) > 0 {
+				suffixOnly = append(suffixOnly, r)
 			}
+		}
+		bySuffix := bestID == 0 && len(suffixOnly) > 0
+		if bySuffix {
+			bestID = appleStorefrontSuffixPick(artist, title, durationSecs, suffixOnly)
 		}
 		if bestID == 0 {
 			continue
@@ -990,7 +1023,7 @@ func appleStorefrontIdentitiesAndTitle(ctx context.Context, artist, title, album
 		if hit.ArtistName == "" || n == "" || seen[n] {
 			continue
 		}
-		if genericSingle && !lyricSourceArtistMatches(hit.ArtistName, artist) &&
+		if (genericSingle || bySuffix) && !lyricSourceArtistMatches(hit.ArtistName, artist) &&
 			!appleSameSingleByAnotherName(hit.ArtistName, artist, hit.TrackTimeMillis/1000, durationSecs) {
 			log.Printf("lyrics: storefront %s: single %q by %q has a same-title track by %q, not taken as an alias", country, album, artist, hit.ArtistName)
 			continue
@@ -1072,8 +1105,9 @@ func appleStorefrontScanStorefronts(samples ...string) (stores []string, chinese
 }
 
 // appleStorefrontAlbumScore:区服遍历在一个商店的搜索结果里定位专辑用的分。albumScore 不数「 - Single」「 - EP」后缀,
-// 同一张单曲在原产地商店换了文字写法(「KUSUSHIKI - Single」对「クスシキ - Single」)时一个词元都不共享;两边带同一个
-// 后缀时记 1 分,让它仍能被定位,是不是这首歌由后面按曲名、时长挑曲目和各道反证来判。只用在这里,打分层不用。见 09 章决策 507。
+// 同一张单曲在原产地商店换了文字写法(本地罗马字、原产地商店里是日文)时一个词元都不共享;两边带同一个后缀时记 1 分,
+// 让它仍能被定位,1 分的几张里挑哪张、是不是这首歌由调用方按曲名、时长挑曲目和各道反证来判。只用在这里,打分层不用。
+// 见 09 章决策 507。
 func appleStorefrontAlbumScore(candidate, local string) int {
 	if sc := albumScore(candidate, local); sc > 0 {
 		return sc
@@ -1086,6 +1120,31 @@ func appleStorefrontAlbumScore(candidate, local string) int {
 		return 1
 	}
 	return 0
+}
+
+// appleStorefrontSuffixPick:一个商店的搜索结果里只有靠「 - Single」「 - EP」后缀对上的专辑时(cands,按搜索结果顺序),
+// 定位哪一张。这些全是同分,同一位歌手的别的单曲、别人的翻唱单曲常排在一起,不能只取第一张:先只看自己那首歌
+// (搜索结果是曲目)过得了 appleStorefrontTrackMatches 的,署名对得上本地的优先,再取时长最近的,再取排前面的;
+// 一张都过不了时退回第一张,交给后面挑曲目和各道反证。见 09 章决策 508。
+func appleStorefrontSuffixPick(artist, title string, durationSecs float64, cands []itunesResult) int64 {
+	best, bestOther, bestDiff := -1, true, math.Inf(1)
+	for i, r := range cands {
+		if !appleStorefrontTrackMatches(title, durationSecs, r) {
+			continue
+		}
+		other := !lyricSourceArtistMatches(r.ArtistName, artist)
+		diff := 0.0
+		if durationSecs > 0 {
+			diff = math.Abs(r.TrackTimeMillis/1000 - durationSecs)
+		}
+		if best < 0 || (bestOther && !other) || (other == bestOther && diff < bestDiff) {
+			best, bestOther, bestDiff = i, other, diff
+		}
+	}
+	if best < 0 {
+		return cands[0].CollectionID
+	}
+	return cands[best].CollectionID
 }
 
 func appleChineseStorefront(country string) bool {

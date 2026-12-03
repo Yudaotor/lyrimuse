@@ -781,7 +781,7 @@ Conte uma reprodução aos 50%, 75%, 90% ou só no fim; decida o que fazer com m
 
 ### Toda reprodução é registrada primeiro no Mac
 
-As reproduções feitas enquanto o Last.fm não está conectado ficam registradas no seu Mac; depois de conectar, clique em “Enviar pendentes” em “Scrobbles pendentes” na página do Last.fm. Uma reprodução que talvez não tenha chegado ao Last.fm enquanto conectado é conferida com o Last.fm e reenviada automaticamente. O Last.fm só aceita reproduções das últimas duas semanas, aproximadamente.
+As reproduções feitas enquanto o Last.fm não está conectado ficam registradas no seu Mac; depois de conectar, clique em “Enviar pendentes” em “Scrobbles pendentes” na página do Last.fm. Uma reprodução que talvez não tenha chegado ao Last.fm enquanto conectado é conferida com o Last.fm e reenviada automaticamente. Quando a API de leitura do Last.fm não está disponível, elas não podem ser conferidas: aparecem na página do Last.fm e só são enviadas ao clicar em “Enviar mesmo assim”, o que pode gerar duplicados. O Last.fm só aceita reproduções das últimas duas semanas, aproximadamente.
 
 <a id="feature-listenbrainz"></a>
 

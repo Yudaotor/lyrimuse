@@ -162,21 +162,24 @@ enum LastfmLoveAPI {
     /// nil = 没读到(网络 / 限流 / 其它 API 错误)。Last.fm 没有这首(error 6)算「没喜欢」——
     /// track.love 对没收录的曲目照样能喜欢。
     static func fetchLoved(target: LastfmLoveModel.Target, creds: Credentials) async -> Bool? {
-        let pairs: [(name: String, value: String)] = [
-            ("method", "track.getInfo"),
-            ("artist", target.artist),
-            ("track", target.title),
-            ("username", creds.user),
-            ("api_key", creds.readKey),
-            ("format", "json"),
-        ]
-        var comps = URLComponents(url: apiRoot, resolvingAgainstBaseURL: false)!
-        // 读接口的 query 得走 LastfmQuery 的双重转义(含 `+` 的歌名,见该类型头注)。
-        comps.percentEncodedQuery = LastfmQuery.queryString(pairs)
-        guard let url = comps.url else { return nil }
-        var req = URLRequest(url: url)
-        req.timeoutInterval = 10
-        guard let json = await send(req, operation: "track.getInfo") else { return nil }
+        let read = await sendRead(apiKey: creds.readKey, operation: "track.getInfo") { key in
+            let pairs: [(name: String, value: String)] = [
+                ("method", "track.getInfo"),
+                ("artist", target.artist),
+                ("track", target.title),
+                ("username", creds.user),
+                ("api_key", key),
+                ("format", "json"),
+            ]
+            var comps = URLComponents(url: apiRoot, resolvingAgainstBaseURL: false)!
+            // 读接口的 query 得走 LastfmQuery 的双重转义(含 `+` 的歌名,见该类型头注)。
+            comps.percentEncodedQuery = LastfmQuery.queryString(pairs)
+            guard let url = comps.url else { return nil }
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 10
+            return req
+        }
+        guard let json = read.json else { return nil }
         return LastfmLove.parseUserLoved(json)
     }
 
@@ -186,23 +189,27 @@ enum LastfmLoveAPI {
         var all: [LastfmLoveModel.Target] = []
         var page = 1
         var totalPages = 1
+        var apiKey = apiKey
         while page <= totalPages && page <= maxLovedPages {
-            let pairs: [(name: String, value: String)] = [
-                ("method", "user.getLovedTracks"),
-                ("user", user),
-                ("limit", "1000"),
-                ("page", String(page)),
-                ("api_key", apiKey),
-                ("format", "json"),
-            ]
-            var comps = URLComponents(url: apiRoot, resolvingAgainstBaseURL: false)!
-            comps.percentEncodedQuery = LastfmQuery.queryString(pairs)
-            guard let url = comps.url else { return nil }
-            var req = URLRequest(url: url)
-            req.timeoutInterval = 15
             // 后台档:整份列表可能要翻好几页,别跟点心、开菜单这些交互请求抢队头。
-            guard let json = await send(req, operation: "user.getLovedTracks", priority: .background),
-                  let parsed = LastfmLove.parseLovedTracksPage(json) else { return nil }
+            let read = await sendRead(apiKey: apiKey, operation: "user.getLovedTracks", priority: .background) { [page] key in
+                let pairs: [(name: String, value: String)] = [
+                    ("method", "user.getLovedTracks"),
+                    ("user", user),
+                    ("limit", "1000"),
+                    ("page", String(page)),
+                    ("api_key", key),
+                    ("format", "json"),
+                ]
+                var comps = URLComponents(url: apiRoot, resolvingAgainstBaseURL: false)!
+                comps.percentEncodedQuery = LastfmQuery.queryString(pairs)
+                guard let url = comps.url else { return nil }
+                var req = URLRequest(url: url)
+                req.timeoutInterval = 15
+                return req
+            }
+            apiKey = read.key
+            guard let json = read.json, let parsed = LastfmLove.parseLovedTracksPage(json) else { return nil }
             all += parsed.targets
             totalPages = parsed.totalPages
             page += 1
@@ -237,6 +244,21 @@ enum LastfmLoveAPI {
             return false
         }
         return true
+    }
+
+    /// 不签名的只读请求:`request` 按给的 api_key 拼请求。个人 key 被拒、内置 key 没被拒时记下(`LastfmAppKeys.noteOwnReadRejected`)
+    /// 并换内置 key 再发一次,跟统计请求同一个做法(`LastfmStatsService.requestDetailed`)。交回应答和最后用的那把 key。
+    private static func sendRead(apiKey: String, operation: String, priority: LastfmRateLimiter.Priority = .interactive,
+                                 request: (String) -> URLRequest?) async -> (json: [String: Any]?, key: String) {
+        guard let req = request(apiKey) else { return (nil, apiKey) }
+        let json = await send(req, operation: operation, priority: priority)
+        guard let code = json?["error"] as? Int,
+              LastfmErrorClassifier.classify(httpStatus: 200, code: code, message: json?["message"] as? String ?? "") == .keyRejected,
+              let builtinKey = LastfmAppKeys.builtinReadFallback, builtinKey != apiKey,
+              let retry = request(builtinKey) else { return (json, apiKey) }
+        LastfmAppKeys.noteOwnReadRejected(apiKey)
+        logger.notice("\(operation, privacy: .public): own API key rejected for reads, retrying with the built-in key")
+        return (await send(retry, operation: operation, priority: priority), builtinKey)
     }
 
     private static func send(_ req: URLRequest, operation: String,

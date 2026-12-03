@@ -62,8 +62,11 @@ final class LastfmStatsService: ObservableObject {
     /// 个人 key 那条说明要写明内置 key 也被拒(换回内置 key 同样读不通)。
     var builtinAlsoRejected: Bool { keyRejected && !builtinKeyRejected && engineReadBlock.builtinAlsoRejected }
 
-    /// 个人 key 被拒、只读请求已改用内置 key,统计照常:统计、榜单两段顶部说一句。
-    var readsUseBuiltinKey: Bool { !keyRejected && engineReadBlock.fallback }
+    /// 个人 key 被拒、只读请求已改用内置 key,统计照常:统计、榜单两段顶部说一句。引擎结论里是这样(`fallback`,
+    /// 跟 `LastfmKeyPolicy.readKey` 同一个判据),或这边的请求刚撞上个人 key 被拒、换内置 key 重发成功了。
+    var readsUseBuiltinKey: Bool { !keyRejected && (engineReadBlock.fallback || (readsFellBackByRequest && !readsOverridden)) }
+    /// 这边的请求个人 key 被拒、换内置 key 重发成功了;之后用个人 key 的请求成功就复位。
+    @Published private(set) var readsFellBackByRequest = false
 
     private var readsOverridden: Bool { LastfmMirrorStatusWatcher.shared.readsDebugOverride != nil }
 
@@ -72,6 +75,14 @@ final class LastfmStatsService: ObservableObject {
         let c = ConfigStore.shared
         let block = LastfmMirrorStatusWatcher.shared.readBlock(ownKey: c.lastfmScrobbleAPIKey.isEmpty ? c.lastfmAPIKey : c.lastfmScrobbleAPIKey)
         if block != engineReadBlock { engineReadBlock = block }
+    }
+
+    /// 这次被拒的是个人 key、还没换过、内置 key 没被拒时交回内置 key(换它重发一次),同时记下个人 key 被拒;否则 nil。
+    private func builtinRetryKey(after key: String, fallbackFrom: String?) -> String? {
+        guard fallbackFrom == nil, !readsOverridden, let b = LastfmAppKeys.builtinReadFallback, key != b else { return nil }
+        LastfmAppKeys.noteOwnReadRejected(key)
+        logger.notice("last.fm: own API key rejected for reads, retrying with the built-in key")
+        return b
     }
 
     /// 一次应答归成 key 被拒时记下(连同用的是不是内置 key);这边的请求成功就撤掉。
@@ -4962,9 +4973,13 @@ final class LastfmStatsService: ObservableObject {
     /// 报出来:`resolvePlayCounts` 要把它跟超时/限流分开 —— 当成瞬时失败的话,Last.fm 根本没有的
     /// 条目(比如有声书章节)每次 applyRecent 都重发 getinfo、永不收敛。"没有"是定论,该跟
     /// "成功返回但为空"同等对待:记进 unavailable,不再问。
+    ///
+    /// 个人 key 被拒、内置 key 没被拒时当场换内置 key 重发一次(`fallbackFrom` 是被拒的那把个人 key),重发成功不算被拒;
+    /// 那把个人 key 记进 `LastfmAppKeys.noteOwnReadRejected`,之后的请求直接用内置的。见 12 章决策 117。
     private func requestDetailed(method: String, cred: (user: String, key: String),
                                  extra: [String: String] = [:],
-                                 priority: LastfmRateLimiter.Priority = .interactive)
+                                 priority: LastfmRateLimiter.Priority = .interactive,
+                                 fallbackFrom: String? = nil)
         async -> (json: [String: Any]?, notFound: Bool)
     {
         var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!
@@ -5020,7 +5035,13 @@ final class LastfmStatsService: ObservableObject {
                     // 非 200 也读应答体:key 被拒是 403 + {"error":10 / 26},不读就只是一次没有原因的失败。
                     let (cls, code, message) = LastfmErrorClassifier.classify(httpStatus: status, body: data)
                     logger.notice("\(method, privacy: .public): http \(status) error \(code) \(message, privacy: .public)")
-                    if cls == .keyRejected { noteKeyRejection(true, key: cred.key) }
+                    if cls == .keyRejected {
+                        if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {
+                            return await requestDetailed(method: method, cred: (cred.user, builtinKey), extra: extra,
+                                                         priority: priority, fallbackFrom: cred.key)
+                        }
+                        noteKeyRejection(true, key: fallbackFrom ?? cred.key)
+                    }
                     return (nil, false)
                 }
                 let obj = try await Self.decodeJSONObject(data)
@@ -5038,11 +5059,20 @@ final class LastfmStatsService: ObservableObject {
                     let message = (obj?["message"] as? String) ?? ""
                     logger.notice("\(method, privacy: .public): api error \(errCode) \(message, privacy: .public)")
                     if LastfmErrorClassifier.classify(httpStatus: status, code: errCode, message: message) == .keyRejected {
-                        noteKeyRejection(true, key: cred.key)
+                        if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {
+                            return await requestDetailed(method: method, cred: (cred.user, builtinKey), extra: extra,
+                                                         priority: priority, fallbackFrom: cred.key)
+                        }
+                        noteKeyRejection(true, key: fallbackFrom ?? cred.key)
                     }
                     return (nil, errCode == 6)
                 }
                 noteKeyRejection(false)
+                if fallbackFrom != nil {
+                    if !readsFellBackByRequest { readsFellBackByRequest = true }
+                } else if cred.key != LastfmAppKeys.builtin?.key, readsFellBackByRequest {
+                    readsFellBackByRequest = false
+                }
                 return (obj, false)
             } catch {
                 NetworkAuditLog.record(service: "lastfm", operation: method, host: url.host ?? "ws.audioscrobbler.com",

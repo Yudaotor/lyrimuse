@@ -2470,7 +2470,7 @@ func runSourceContractSurfaceTests() {
                             && love.contains("await LastfmRateLimiter.shared.acquire(priority: priority)")
                             && love.contains("NetworkAuditLog.record("), true,
                             "Last.fm 喜欢: 请求过全局限速队列(默认交互档)并记审计日志")
-                expectEqual(love.contains("send(req, operation: \"user.getLovedTracks\", priority: .background)"), true,
+                expectEqual(love.contains("sendRead(apiKey: apiKey, operation: \"user.getLovedTracks\", priority: .background)"), true,
                             "Last.fm 喜欢列表: 整份列表走后台档,不跟点心抢队头")
                 expectEqual(love.contains("guard consumers > 0"), true,
                             "Last.fm 喜欢: 没有展示面挂着时不读状态")
@@ -6437,14 +6437,14 @@ func runSourceContractIdentityTests() {
                         "补提交反馈: lastRunFailed 还在 —— 没它「跑了但失败」跟「还没跑过」是同一个状态")
             expectEqual(codeHits(tab, "abortedReason") >= 1, true,
                         "补提交反馈: abortedReason 要有界面消费点(限流/凭据失效/整批被拒只经由它出声)")
-            // 核对不了的隔离收听:引擎空跑报 unverifiable;连着账号且有这种收听时一行加「补交」,按下走 -unverifiable。
+            // 核对不了的隔离收听:引擎空跑报 unverifiable;连着账号且有这种收听时一行加「仍然补交」,按下走 -unverifiable。
             let cli = read("lyrimuse-engine/backfillcli.go")
             expectEqual(sourceHas(svc, "(unverifiable ? [\"-unverifiable\"] : [])")
                         && sourceHas(cli, "fs.Bool(\"unverifiable\"")
                         && sourceHas(tab, "if lastfmConnected, (backfill.pending?.unverifiable ?? 0) > 0 {")
                         && sourceHas(sourceBody("private var unverifiableListensRow: some View", in: tab),
-                                     "Button(L10n.t(\"补交\")) { backfill.runBackfill(unverifiable: true) }"), true,
-                        "补提交反馈: 核对不了的隔离收听有一行和「补交」,按下只交它们(backfill-lastfm -unverifiable)")
+                                     "Button(L10n.t(\"仍然补交\")) { backfill.runBackfill(unverifiable: true) }"), true,
+                        "补提交反馈: 核对不了的隔离收听有一行和「仍然补交」(跟待补清单的「补交」分开叫),按下只交它们(backfill-lastfm -unverifiable)")
         }
     }
 

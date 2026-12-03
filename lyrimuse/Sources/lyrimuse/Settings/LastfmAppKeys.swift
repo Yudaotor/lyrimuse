@@ -5,7 +5,8 @@ import LyrimuseCore
 ///
 /// - 内置 key:发版构建包里的 `lastfm-app.dat`(Core `LastfmBuiltinCredentials`);源码自编、fork 的构建没有,只走用户自己的 key。
 ///   内置 key 和 secret 只在内存里,不写进 config.json、不进钥匙串。
-/// - 只读请求(统计、喜欢列表):`readKey`,规则同引擎(Core `LastfmKeyPolicy`),按引擎写的 lyrimuse-lastfm-keys.json 判谁在被拒。
+/// - 只读请求(统计、喜欢列表):`readKey`(Core `LastfmKeyPolicy.readKey`),按引擎写的 lyrimuse-lastfm-keys.json 判谁在被拒,
+///   再叠上这边自己的统计请求刚撞上的个人 key 被拒(`noteOwnReadRejected`,只在进程里、`LastfmKeyPolicy.recheck` 内有效)。
 ///   那份文件只记只读请求的结论:统计类接口要 key 的所有者订 Pro,scrobble 那组方法免 Pro,两条线分开看。
 /// - 写入(喜欢 / 取消喜欢):`writer`,用换 session 时那把(`lastfmScrobbleKeySource`)。
 /// 见 12 章决策 104。
@@ -27,6 +28,8 @@ enum LastfmAppKeys {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cachedMTime: Date?
     nonisolated(unsafe) private static var cached: [String: LastfmKeyHealth] = [:]
+    /// 这边的只读请求撞上个人 key 被拒的那一次(key 的指纹、时刻)。结论文件只有引擎写,引擎没发只读请求时它不知道。
+    nonisolated(unsafe) private static var ownRejectedHere: (fp: String, at: Date)?
 
     /// 引擎写的结论;按 mtime 缓存。由 `LastfmMirrorStatusWatcher` 在后台读,别处读 `health`。
     static func reload() -> [String: LastfmKeyHealth] {
@@ -52,7 +55,30 @@ enum LastfmAppKeys {
     }
 
     static func readKey(own: String) -> String {
-        LastfmKeyPolicy.readKey(own: own, builtin: builtin?.key, health: health, now: Date())
+        LastfmKeyPolicy.readKey(own: own, builtin: builtin?.key, health: readHealth(own: own, now: Date()))
+    }
+
+    /// 结论文件叠上这边撞上的那一次(`LastfmKeyPolicy.overlayOwnRejection`)。
+    static func readHealth(own: String, now: Date) -> [String: LastfmKeyHealth] {
+        lock.lock()
+        let h = cached
+        let here = ownRejectedHere
+        lock.unlock()
+        return LastfmKeyPolicy.overlayOwnRejection(h, own: own, rejectedAt: here, now: now)
+    }
+
+    /// 这边的只读请求用个人 key 被拒了:`LastfmKeyPolicy.recheck` 内 `readKey` 改用内置的(内置的没被拒时)。不写结论文件。
+    static func noteOwnReadRejected(_ key: String, now: Date = Date()) {
+        guard !key.isEmpty, key != builtin?.key else { return }
+        lock.lock()
+        ownRejectedHere = (LastfmKeyPolicy.fingerprint(key), now)
+        lock.unlock()
+    }
+
+    /// 能换的内置 key:构建里有、结论里它的只读请求没被拒。nil = 没有可换的。
+    static var builtinReadFallback: String? {
+        guard let b = builtin?.key else { return nil }
+        return LastfmKeyPolicy.readRejected(b, role: LastfmKeyPolicy.builtinRole, health: health) ? nil : b
     }
 
     /// 写入签名用的 key 和 secret。session 是内置 key 换的而这次构建没有内置 key,返回 nil。

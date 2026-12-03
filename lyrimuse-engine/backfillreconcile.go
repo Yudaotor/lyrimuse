@@ -20,7 +20,10 @@ import (
 //
 // 只读请求每把 key 都被拒(没订 Last.fm Pro)时核对发不出去:常驻进程这段时间整轮跳过、每段歇着只记一条日志;
 // 这些收听照旧隔离,App 在 Last.fm 页列出条数,用户点「补交」才解除隔离交上去(backfill-lastfm -unverifiable,
-// runBackfillUnverifiable),可能重复一条。见 12 章决策 114。
+// runBackfillUnverifiable),当初其实已经落库的会多出一条重复。见 12 章决策 114。
+//
+// 两个进程都会解除隔离(常驻进程核对后、补交子命令交之前),一律经 releaseQuarantined:同一条只有一边放得出,
+// 另一边看到已经解除就不交。
 //
 // 只核对隔离行记的账号(listenLogLine.U)就是当前账号的:查的是当前账号的 user.getRecentTracks,重交也交到当前账号,
 // 换过账号的旧收听在新账号上当然「查不到」,放出来就成了往新账号里写一条删不掉的别人的收听。所以换过账号的、
@@ -63,20 +66,30 @@ func quarantinedBackfillListens(now time.Time) []quarantinedListen {
 	return out
 }
 
-// markReleasedChecked 追加一条解除隔离("r"):核对过 Last.fm 上确实没有这一条,或者核对不了、用户点了补交。
-// 写不进去就还是隔离着。
-func markReleasedChecked(uts int64) error {
-	return appendListenLogLine(listenLogLine{
-		T: "r", V: listenLogSchemaVersion, UTS: uts, AT: time.Now().Unix(),
+// releaseQuarantined 追加一条解除隔离("r"):核对过 Last.fm 上确实没有这一条,或者核对不了、用户点了补交。
+// 在收听日志的跨进程锁里先重读:这一条已经不隔离(别的进程刚放过)或已有回执就不写、交回 false;
+// 还隔离着就先跑 before(可为 nil),再写 "r"。写不进去就还是隔离着。
+func releaseQuarantined(uts int64, before func()) (bool, error) {
+	line := listenLogLine{T: "r", V: listenLogSchemaVersion, UTS: uts, AT: time.Now().Unix()}
+	return appendListenLogLineIf(line, func(lines []listenLogLine) bool {
+		f := foldListenLog(lines)
+		if _, q := f.quarantined[uts]; !q || f.submitted[uts] {
+			return false
+		}
+		if before != nil {
+			before()
+		}
+		return true
 	})
 }
 
 // reconcileQuarantined 核对隔离够久的收听,返回补记了回执的条数和排进重发队列的条数。查询出错(限流、网络)或写盘
 // 失败就停下,剩下的照旧隔离,下一轮再查。
 //
-// 解除的顺序是先入队、再写 "r":中间这段时间它在收听日志里还隔离着,补交命令(另一个进程)不会交它;写完 "r" 之后它
-// 排在重发队列里,补交同样跳过(stillPendingForBackfill)。反过来写,中间那段时间它就是一条普通的待补收听。重发在
-// 同一个 goroutine 里、排在这之后跑,看到的已经是写过 "r" 的日志。
+// 解除的顺序是先入队、再写 "r",两步都在 releaseQuarantined 的锁里:中间这段时间它在收听日志里还隔离着,补交命令
+// (另一个进程)不会交它;写完 "r" 之后它排在重发队列里,补交同样跳过(stillPendingForBackfill)。反过来写,中间那段
+// 时间它就是一条普通的待补收听。查的这一两秒里补交子命令已经把它放出去交了的,这边不再入队。重发在同一个
+// goroutine 里、排在这之后跑,看到的已经是写过 "r" 的日志。
 func reconcileQuarantined(ctx context.Context, s *lastfmScrobbler, now time.Time) (recovered, released int) {
 	var due []quarantinedListen
 	otherAccount := 0
@@ -126,13 +139,17 @@ func reconcileQuarantined(ctx context.Context, s *lastfmScrobbler, now time.Time
 			continue
 		}
 		// 歌手、专辑用收听日志里的原样标签,写法在重发时取(scrobble 里的 resolveScrobbleTags),跟补交同一个口径。
-		enqueueLastfmRetry(lfmRetryItem{User: s.user, Timestamp: q.line.UTS, Artist: q.line.AR, Title: q.line.TI,
-			Album: q.line.AL, Duration: q.line.DUR})
-		if err := markReleasedChecked(q.line.UTS); err != nil {
+		ok, err := releaseQuarantined(q.line.UTS, func() {
+			enqueueLastfmRetry(lfmRetryItem{User: s.user, Timestamp: q.line.UTS, Artist: q.line.AR, Title: q.line.TI,
+				Album: q.line.AL, Duration: q.line.DUR})
+		})
+		if err != nil {
 			warnf("lastfm retry: quarantine check stopped, release could not be written: %v", err)
 			return recovered, released
 		}
-		released++
+		if ok {
+			released++
+		}
 	}
 	log.Printf("lastfm retry: quarantine check — %d already on Last.fm, %d queued for resubmission", recovered, released)
 	return recovered, released
@@ -241,9 +258,13 @@ func unverifiableQuarantined(now time.Time, s *lastfmScrobbler) []quarantinedLis
 	return out
 }
 
-// runBackfillUnverifiable:核对不了的隔离收听(unverifiableQuarantined),用户点了「补交」:先逐条解除隔离("r"),
-// 再照补交交这几条,别的待补收听不在这一趟里交。当初那次提交其实已经落库的话,Last.fm 上会多一条重复的。
+// runBackfillUnverifiable:核对不了的隔离收听(unverifiableQuarantined),用户点了「补交」:只交这几条,别的待补收听
+// 不在这一趟里交。当初那次提交其实已经落库的话,Last.fm 上会多一条重复的。
 // dryRun 只列出会交哪些(Eligible / Items),不写收听日志、不发请求。
+//
+// 隔离按批解除:每批发送前才给这一批写 "r"(releaseQuarantined,常驻进程刚放过的跳过);这一批确定没落库就停手
+// (限流、凭据失效、总时限到点没发出去)或回执写不进时,放出来没交成的写回隔离。中途停手时没轮到的批次从没放过,
+// 照旧隔离、照旧列在 Last.fm 页。每批之前重读 key 结论:只读接口这期间恢复了,剩下的留给常驻进程核对,不盲交。
 func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun bool) backfillOutcome {
 	if s == nil {
 		return backfillOutcome{AbortedReason: "last.fm not configured"}
@@ -257,17 +278,45 @@ func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun boo
 		}
 		return out
 	}
-	only := make(map[int64]bool, len(qs))
-	for _, q := range qs {
-		if err := markReleasedChecked(q.line.UTS); err != nil {
-			warnf("backfill: release of unverifiable quarantined listens stopped: %v", err)
-			break
-		}
-		only[q.line.UTS] = true
-	}
-	if len(only) == 0 {
+	if len(qs) == 0 {
 		return backfillOutcome{}
 	}
-	log.Printf("backfill: submitting %d quarantined listen(s) that cannot be checked against Last.fm", len(only))
-	return runBackfillSelected(ctx, s, false, only)
+	pending := make([]listenLogLine, len(qs))
+	for i, q := range qs {
+		pending[i] = q.line
+	}
+	log.Printf("backfill: submitting %d quarantined listen(s) that cannot be checked against Last.fm", len(pending))
+	now := time.Now()
+	readsBack := false
+	return submitBackfill(ctx, s, pending, backfillOutcome{Eligible: len(pending)}, backfillGate{
+		ready: func(batch []listenLogLine) ([]listenLogLine, error) {
+			reloadLastfmKeyVerdicts()
+			if readsBack || !lastfmReadsRejectedOnEveryKey(s.quarantineCheckPrimaryKey()) {
+				if !readsBack {
+					log.Printf("backfill: Last.fm reads work again, leaving the rest quarantined for the automatic check")
+				}
+				readsBack = true
+				return nil, nil
+			}
+			var released []listenLogLine
+			for _, l := range batch {
+				ok, err := releaseQuarantined(l.UTS, nil)
+				if err != nil {
+					return released, err
+				}
+				if ok {
+					released = append(released, l)
+				}
+			}
+			return stillPendingForBackfill(released, now, s.user), nil
+		},
+		unsent: func(batch []listenLogLine) {
+			for _, l := range batch {
+				if err := markQuarantinedChecked(l.UTS, s.user); err != nil {
+					warnf("backfill: %d listen(s) released but not submitted could not be quarantined again: %v", len(batch), err)
+					return
+				}
+			}
+		},
+	})
 }

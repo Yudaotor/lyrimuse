@@ -781,7 +781,7 @@ Comptez une écoute à 50 %, 75 %, 90 % ou seulement à la fin ; décidez du
 
 ### Chaque écoute d’abord enregistrée en local
 
-Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Last.fm n’accepte que les écoutes des deux dernières semaines environ.
+Les écoutes faites quand Last.fm n’est pas connecté sont enregistrées sur votre Mac ; une fois connecté, cliquez sur Rattraper sous « Scrobbles en attente » dans la page Last.fm. Une écoute qui n’a peut-être pas atteint Last.fm alors que le compte était connecté est vérifiée auprès de Last.fm et renvoyée automatiquement. Si l’API de lecture de Last.fm est indisponible, elles ne peuvent pas être vérifiées : elles apparaissent dans la page Last.fm et ne sont envoyées qu’en cliquant sur « Envoyer quand même », ce qui peut créer des doublons. Last.fm n’accepte que les écoutes des deux dernières semaines environ.
 
 <a id="feature-listenbrainz"></a>
 

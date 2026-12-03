@@ -781,7 +781,7 @@ Bir dinlemeyi parçanın %50, %75 veya %90’ı çalınınca ya da yalnızca son
 
 ### Her dinleme önce yerel olarak kaydedilir
 
-Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağlandıktan sonra Last.fm sayfasında “Bekleyen Skroplamalar” altındaki “Sonradan Gönder” düğmesini tıklayın. Bağlıyken Last.fm’e ulaşmamış olabilecek bir dinleme Last.fm’le karşılaştırılır ve otomatik olarak yeniden gönderilir. Last.fm yalnızca yaklaşık son iki haftanın dinlemelerini kabul eder.
+Last.fm bağlı değilken yapılan dinlemeler Mac’inizde kaydedilir; bağlandıktan sonra Last.fm sayfasında “Bekleyen Skroplamalar” altındaki “Sonradan Gönder” düğmesini tıklayın. Bağlıyken Last.fm’e ulaşmamış olabilecek bir dinleme Last.fm’le karşılaştırılır ve otomatik olarak yeniden gönderilir. Last.fm’in okuma API’si kullanılamadığında karşılaştırılamazlar: Last.fm sayfasında listelenir ve yalnızca “Yine de Gönder” tıklandığında gönderilir; bu kopyalar oluşturabilir. Last.fm yalnızca yaklaşık son iki haftanın dinlemelerini kabul eder.
 
 <a id="feature-listenbrainz"></a>
 

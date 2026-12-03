@@ -493,6 +493,7 @@
 "今日收听" = "Nghe hôm nay";
 "今日请求额度已用完" = "Đã hết hạn mức yêu cầu hôm nay";
 "今日请求额度已用完，%@ 恢复" = "Đã hết hạn mức yêu cầu hôm nay, khôi phục lúc %@";
+"仍然补交" = "Vẫn gửi bù";
 "从 Windows 移植来的老牌本地音乐播放器" = "Trình phát nhạc trên máy lâu đời, chuyển từ Windows sang Mac";
 "从「%@」导出的备份" = "Bản sao lưu xuất từ “%@”";
 "从「应用程序」中选择，无需等待其开始播放" = "Chọn từ “Ứng dụng”, không cần đợi ứng dụng bắt đầu phát";
@@ -1755,7 +1756,7 @@
 "无歌词 %@ 首" = "%@ bài không có lời";
 "无歌词收起" = "Thu gọn khi không có lời";
 "无歌词时显示歌名" = "Hiện tên bài khi không có lời";
-"无法与 Last.fm 核对，补交可能重复一条" = "Không thể đối chiếu với Last.fm, gửi bù có thể bị trùng một lượt";
+"无法与 Last.fm 核对，补交可能产生重复记录" = "Không thể đối chiếu với Last.fm, gửi bù có thể tạo bản ghi trùng";
 "无法从 Deezer 获取匿名访问令牌（与歌曲是否有歌词无关，通常稍后重试即可恢复）" = "Không lấy được token truy cập ẩn danh từ Deezer (không liên quan đến việc bài hát có lời hay không; thường thử lại sau là được)";
 "无法使用此位置，请选择其他文件夹" = "Không dùng được vị trí này. Hãy chọn thư mục khác";
 "无法使用该应用" = "Không dùng được ứng dụng này";

@@ -90,7 +90,7 @@ final class ScrobbleBackfillService: ObservableObject {
     @Published private(set) var busy = false
     /// 真补交跑着时处理到第几首(子命令写的进度文件,见 `progressURL`);没在补交、或子命令还没写出第一份时是 nil。
     @Published private(set) var progress: Progress?
-    /// `debug/lastfm-unverifiable?action=submit&dry=1` 问到的「补交会交哪几条」(引擎空跑,不写不发);nil = 没问过。
+    /// `debug/lastfm-unverifiable?action=dry-run` 问到的「补交会交哪几条」(引擎空跑,不写不发);nil = 没问过。
     @Published private(set) var unverifiableDryRun: Outcome?
 
     struct Progress: Decodable, Equatable {
@@ -119,19 +119,34 @@ final class ScrobbleBackfillService: ObservableObject {
         FileIO.modificationDate(LyrimusePaths.configFile("lyrimuse-listens.jsonl"))
     }
 
-    /// 刷新"有多少条可补"。空跑,不发任何网络请求,可以随便调。
+    /// 刷新"有多少条可补"。空跑,不发任何网络请求,可以随便调。正忙(补交、删除、上一次空跑)时记下来,忙完再空跑一次:
+    /// 调用方多半是某个状态刚变(key 结论、连接),那一刻要的数这一趟忙完的结果里不一定有。
     func refreshPending() {
-        guard !busy else { return }
+        guard !busy else {
+            refreshQueued = true
+            return
+        }
         busy = true
         Task { @MainActor in
             let out = await Self.run(dryRun: true)
             pending = out
-            busy = false
+            finishBusy()
+        }
+    }
+
+    private var refreshQueued = false
+
+    private func finishBusy() {
+        busy = false
+        if refreshQueued {
+            refreshQueued = false
+            refreshPending()
         }
     }
 
     /// 真正提交。完成后顺手刷新一次待补数 —— 成功的那些已经写了回执,数字应该掉下来。
-    /// `unverifiable`:只交核对不了的隔离收听(`backfill-lastfm -unverifiable`,先解除隔离再交,可能重复一条),别的待补不交。
+    /// `unverifiable`:只交核对不了的隔离收听(`backfill-lastfm -unverifiable`,每批发送前才解除这一批的隔离,当初已落库的会重复),
+    /// 别的待补不交。
     func runBackfill(unverifiable: Bool = false) {
         guard !busy else { return }
         busy = true
@@ -157,8 +172,9 @@ final class ScrobbleBackfillService: ObservableObject {
             progress = nil
             lastRun = out
             lastRunFailed = (out == nil)
+            refreshQueued = false
             pending = await Self.run(dryRun: true)
-            busy = false
+            finishBusy()
             logger.notice("""
                 backfill finished: accepted=\(out?.accepted ?? -1, privacy: .public) \
                 ignored=\(out?.ignored ?? -1, privacy: .public) \
@@ -197,7 +213,7 @@ final class ScrobbleBackfillService: ObservableObject {
         Task { @MainActor in
             let out = await Self.run(dryRun: true, unverifiable: true)
             unverifiableDryRun = out
-            busy = false
+            finishBusy()
             logger.notice("unverifiable dry run: eligible=\(out?.eligible ?? -1, privacy: .public)")
         }
     }
@@ -220,8 +236,9 @@ final class ScrobbleBackfillService: ObservableObject {
             let ok = await Self.runDelete(uts: uts)
             // 不管成没成都重新拉一次清单 —— 界面显示的必须是磁盘上的真实状态,
             // 而不是我们以为删掉之后的样子。
+            refreshQueued = false
             pending = await Self.run(dryRun: true)
-            busy = false
+            finishBusy()
             logger.notice("delete listen uts=\(uts, privacy: .public) ok=\(ok, privacy: .public)")
         }
     }

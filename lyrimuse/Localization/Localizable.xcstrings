@@ -347767,103 +347767,103 @@
         }
       }
     },
-    "无法与 Last.fm 核对，补交可能重复一条" : {
+    "无法与 Last.fm 核对，补交可能产生重复记录" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abgleich mit Last.fm nicht möglich; beim Übermitteln kann ein Duplikat entstehen"
+            "value" : "Abgleich mit Last.fm nicht möglich; beim Übermitteln können Duplikate entstehen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can’t be checked against Last.fm; submitting may add a duplicate"
+            "value" : "Can’t be checked against Last.fm; submitting may create duplicates"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pueden comprobar con Last.fm; al enviarlos puede quedar uno duplicado"
+            "value" : "No se pueden comprobar con Last.fm; al enviarlos pueden quedar duplicados"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérification impossible auprès de Last.fm ; l’envoi peut créer un doublon"
+            "value" : "Vérification impossible auprès de Last.fm ; l’envoi peut créer des doublons"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm से मिलान नहीं हो सकता; भेजने पर एक प्रविष्टि दोहराई जा सकती है"
+            "value" : "Last.fm से मिलान नहीं हो सकता; भेजने पर प्रविष्टियाँ दोहराई जा सकती हैं"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossibile verificarli con Last.fm; inviandoli potrebbe crearsi un duplicato"
+            "value" : "Impossibile verificarli con Last.fm; inviandoli potrebbero crearsi dei duplicati"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fmと照合できません。後から送信すると重複することがあります"
+            "value" : "Last.fmと照合できません。送信すると記録が重複することがあります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm과 대조할 수 없어, 다시 전송하면 중복될 수 있습니다"
+            "value" : "Last.fm과 대조할 수 없어, 전송하면 기록이 중복될 수 있습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não é possível verificar com o Last.fm; enviar pode gerar um duplicado"
+            "value" : "Não é possível verificar com o Last.fm; enviar pode gerar duplicados"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удаётся сверить с Last.fm; при отправке может появиться дубликат"
+            "value" : "Не удаётся сверить с Last.fm; при отправке могут появиться дубликаты"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตรวจสอบกับ Last.fm ไม่ได้ การส่งย้อนหลังอาจทำให้ซ้ำหนึ่งรายการ"
+            "value" : "ตรวจสอบกับ Last.fm ไม่ได้ การส่งย้อนหลังอาจทำให้มีรายการซ้ำ"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last.fm ile karşılaştırılamıyor; göndermek bir kopya oluşturabilir"
+            "value" : "Last.fm ile karşılaştırılamıyor; göndermek kopyalar oluşturabilir"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не вдається звірити з Last.fm; під час надсилання може з’явитися дублікат"
+            "value" : "Не вдається звірити з Last.fm; під час надсилання можуть з’явитися дублікати"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không thể đối chiếu với Last.fm, gửi bù có thể bị trùng một lượt"
+            "value" : "Không thể đối chiếu với Last.fm, gửi bù có thể tạo bản ghi trùng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法与 Last.fm 核对，补交可能重复一条"
+            "value" : "无法与 Last.fm 核对，补交可能产生重复记录"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法與 Last.fm 核對，補交可能重複一筆"
+            "value" : "無法與 Last.fm 核對，補交可能產生重複紀錄"
           }
         }
       }
@@ -348975,6 +348975,107 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "愚人節快樂，今天的歌詞句句當真"
+          }
+        }
+      }
+    },
+    "仍然补交" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trotzdem nachtragen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backfill Anyway"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar de todos modos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer quand même"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर भी भेजें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia comunque"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それでも送信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그래도 전송"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar mesmo assim"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всё равно дослать"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งย้อนหลังเลย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yine de Gönder"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Все одно дослати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vẫn gửi bù"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍然补交"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍然補交"
           }
         }
       }

@@ -781,7 +781,7 @@ Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化�
 
 ### 每次播放先記錄在本機
 
-未連線至 Last.fm 時，聆聽記錄先儲存在本機；連線後，在 Last.fm 頁面的「待補交的聆聽記錄」中按一下「補交」即可上傳。已連線期間可能未成功上傳的記錄，會自動與 Last.fm 核對並補交。Last.fm 僅接受約兩週內的聆聽記錄。
+未連線至 Last.fm 時，聆聽記錄先儲存在本機；連線後，在 Last.fm 頁面的「待補交的聆聽記錄」中按一下「補交」即可上傳。已連線期間可能未成功上傳的記錄，會自動與 Last.fm 核對並補交。Last.fm 唯讀介面無法使用時無法核對，這些記錄列在 Last.fm 頁面，按一下「仍然補交」才上傳，可能產生重複紀錄。Last.fm 僅接受約兩週內的聆聽記錄。
 
 <a id="feature-listenbrainz"></a>
 

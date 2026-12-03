@@ -781,7 +781,7 @@ Tính một lượt phát ở mức 50%, 75%, 90% hoặc chỉ khi phát hết; 
 
 ### Mọi lượt phát đều được ghi trên máy trước
 
-Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac của bạn; sau khi kết nối, bấm vào “Gửi bù” trong “Lượt phát chờ gửi bù” trên trang Last.fm. Lượt phát có thể chưa tới được Last.fm trong lúc đã kết nối sẽ được đối chiếu với Last.fm và tự động gửi lại. Last.fm chỉ nhận lượt phát trong khoảng hai tuần gần nhất.
+Lượt phát khi chưa kết nối Last.fm được ghi lại trên máy Mac của bạn; sau khi kết nối, bấm vào “Gửi bù” trong “Lượt phát chờ gửi bù” trên trang Last.fm. Lượt phát có thể chưa tới được Last.fm trong lúc đã kết nối sẽ được đối chiếu với Last.fm và tự động gửi lại. Khi API đọc của Last.fm không dùng được, các lượt này không thể đối chiếu: chúng được liệt kê trên trang Last.fm và chỉ được gửi khi bấm “Vẫn gửi bù”, có thể tạo bản ghi trùng. Last.fm chỉ nhận lượt phát trong khoảng hai tuần gần nhất.
 
 <a id="feature-listenbrainz"></a>
 

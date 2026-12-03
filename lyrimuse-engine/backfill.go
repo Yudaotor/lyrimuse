@@ -10,7 +10,6 @@ import (
 	"net/http"
 	neturl "net/url"
 	"os"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -495,21 +494,12 @@ func stillPendingForBackfill(batch []listenLogLine, now time.Time, user string) 
 // 官方允许重试的错误码白名单只有 11/16(以及 9 在重新授权之后),但即便如此我们也不重试 ——
 // 这个功能一次跑完不成功,用户手动再点一次就是了,不值得为它承担重复提交的风险。进了隔离的由常驻进程核对后重交。
 func runBackfill(ctx context.Context, s *lastfmScrobbler, dryRun bool) backfillOutcome {
-	return runBackfillSelected(ctx, s, dryRun, nil)
-}
-
-// runBackfillSelected 同 runBackfill;only 不为 nil 时只交其中的时间戳(runBackfillUnverifiable 用),太旧的计数也只算其中的。
-func runBackfillSelected(ctx context.Context, s *lastfmScrobbler, dryRun bool, only map[int64]bool) backfillOutcome {
 	now := time.Now()
 	user := ""
 	if s != nil {
 		user = s.user
 	}
 	pending, tooOld := pendingBackfillListens(now, user)
-	if only != nil {
-		pending = slices.DeleteFunc(pending, func(l listenLogLine) bool { return !only[l.UTS] })
-		tooOld = 0
-	}
 	out := backfillOutcome{Eligible: len(pending), SkippedTooOld: tooOld}
 	// dry-run 的判断必须排在 `s == nil` **之前**。空跑一个请求都不发,压根不需要
 	// scrobbler —— 而"还没连账号"恰恰是这个功能最主要的场景:界面要在那个状态下把本地
@@ -536,15 +526,45 @@ func runBackfillSelected(ctx context.Context, s *lastfmScrobbler, dryRun bool, o
 	}
 
 	log.Printf("backfill: %d listen(s) to submit (%d too old to accept)", len(pending), tooOld)
+	// 这条命令一跑就是几分钟(按标签查 Last.fm 限速 1 次/秒),开头那份清单到发送这一刻可能已经过期:常驻进程的
+	// 重发队列(lfmretry.go)这期间交掉了其中几条,或者它们正排在那个队列里等下一轮。每批发送前重读一遍,
+	// 只发此刻仍然待补、又不在重发队列里的 —— 同一条收听交两次,删不掉。
+	return submitBackfill(ctx, s, pending, out, backfillGate{
+		ready: func(batch []listenLogLine) ([]listenLogLine, error) {
+			return stillPendingForBackfill(batch, now, user), nil
+		},
+	})
+}
+
+// backfillGate:submitBackfill 每批发送前后对这一批做的事。
+type backfillGate struct {
+	// ready 在每批发送前调用,交回此刻真要发的那几条。交回错误就整趟停手,同时交回的那几条按 unsent 处理。
+	ready func(batch []listenLogLine) ([]listenLogLine, error)
+	// unsent:ready 放行了、最后没在收听日志里记下结论的那几条:这一批确定没落库就停手的整批;回执或隔离标记写不进时
+	// 从那一条起的剩余部分(其中可能有 Last.fm 已收下的)。为 nil 时不管,它们留作待补收听。
+	unsent func(batch []listenLogLine)
+}
+
+func (g backfillGate) restore(batch []listenLogLine) {
+	if g.unsent != nil && len(batch) > 0 {
+		g.unsent(batch)
+	}
+}
+
+// submitBackfill 按批交 pending(uts 升序),计数累加进 out。中止策略见 runBackfill。
+func submitBackfill(ctx context.Context, s *lastfmScrobbler, pending []listenLogLine, out backfillOutcome, gate backfillGate) backfillOutcome {
 	resetBackfillProgress(len(pending))
 	defer clearBackfillProgress()
 	for start := 0; start < len(pending); start += backfillBatchSize {
 		end := min(start+backfillBatchSize, len(pending))
-		// 这条命令一跑就是几分钟(按标签查 Last.fm 限速 1 次/秒),开头那份清单到发送这一刻可能已经过期:常驻进程的
-		// 重发队列(lfmretry.go)这期间交掉了其中几条,或者它们正排在那个队列里等下一轮。每批发送前重读一遍,
-		// 只发此刻仍然待补、又不在重发队列里的 —— 同一条收听交两次,删不掉。
-		batch := stillPendingForBackfill(pending[start:end], now, user)
+		batch, err := gate.ready(pending[start:end])
 		advanceBackfillProgress(end - start - len(batch))
+		if err != nil {
+			gate.restore(batch)
+			out.AbortedReason = "listen log write failed: " + err.Error()
+			warnf("backfill: aborted before sending, the listen log could not be written: %v", err)
+			return out
+		}
 		if len(batch) == 0 {
 			continue
 		}
@@ -562,6 +582,7 @@ func runBackfillSelected(ctx context.Context, s *lastfmScrobbler, dryRun bool, o
 			// 口径统一。
 			definitelyNotStored := backfillBatchNeverStored(err)
 			if definitelyNotStored {
+				gate.restore(batch)
 				out.AbortedReason = err.Error()
 				warnf("backfill: aborted, %d listen(s) stay pending (server refused, nothing stored): %v", len(batch), err)
 				return out
@@ -577,10 +598,11 @@ func runBackfillSelected(ctx context.Context, s *lastfmScrobbler, dryRun bool, o
 			return out
 		}
 
-		for _, it := range batch {
+		for i, it := range batch {
 			switch {
 			case res.accepted[it.UTS]:
 				if err := markBackfilledChecked(it.UTS); err != nil {
+					gate.restore(batch[i:])
 					out.AbortedReason = "listen log write failed: " + err.Error()
 					warnf("backfill: aborted, accepted by Last.fm but the receipt could not be written: %v", err)
 					return out
@@ -595,6 +617,7 @@ func runBackfillSelected(ctx context.Context, s *lastfmScrobbler, dryRun bool, o
 			default:
 				// 请求成功了,但这条的回执没回来 —— join 不上就当状态未知。
 				if err := markQuarantinedChecked(it.UTS, s.user); err != nil {
+					gate.restore(batch[i:])
 					out.AbortedReason = "listen log write failed: " + err.Error()
 					warnf("backfill: aborted, quarantine mark could not be written: %v", err)
 					return out

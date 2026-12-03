@@ -69,6 +69,7 @@ final class ListenBrainzTokenCheck: ObservableObject {
         }
 
         hasSeenToken = true
+        lastChecked = trimmed
         state = .checking
         task = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 600_000_000)

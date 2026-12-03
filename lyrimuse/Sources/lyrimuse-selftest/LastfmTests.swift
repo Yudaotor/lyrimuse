@@ -3114,8 +3114,19 @@ func runLastfmTests() {
         let stats = sourceText("lyrimuse/Settings/LastfmStatsService.swift")
         let request = sourceBody("private func requestDetailed(", in: stats)
         expectEqual(sourceHas(request, "LastfmErrorClassifier.classify(httpStatus: status, body: data)")
-                    && sourceHas(request, "noteKeyRejection(true, key: cred.key)") && sourceHas(request, "noteKeyRejection(false)"), true,
+                    && sourceHas(request, "noteKeyRejection(true, key: fallbackFrom ?? cred.key)") && sourceHas(request, "noteKeyRejection(false)"), true,
                     "key 被拒: 统计请求非 200 也读应答体归类(记下用的是哪把 key),成功复位")
+        // 个人 key 被拒、内置的没被拒:当场换内置 key 重发一次(两处被拒出口都换),重发成功不算被拒,之后的请求直接用内置的。
+        expectEqual(sourceCount(request, "if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {") == 2
+                    && sourceCount(request, "priority: priority, fallbackFrom: cred.key)") == 2
+                    && sourceHas(sourceBody("private func builtinRetryKey(", in: stats), "guard fallbackFrom == nil, !readsOverridden, let b = LastfmAppKeys.builtinReadFallback, key != b else { return nil }")
+                    && sourceHas(sourceBody("private func builtinRetryKey(", in: stats), "LastfmAppKeys.noteOwnReadRejected(key)"), true,
+                    "只读被拒(契约): 统计请求个人 key 被拒时换内置 key 重发一次、只换一次,并记下给之后的请求")
+        let loveSource = sourceText("lyrimuse/Settings/LastfmLoveModel.swift")
+        expectEqual(sourceHas(sourceBody("private static func sendRead(", in: loveSource), "LastfmAppKeys.noteOwnReadRejected(apiKey)")
+                    && sourceHas(sourceBody("static func fetchLoved(", in: loveSource), "await sendRead(apiKey: creds.readKey")
+                    && sourceHas(sourceBody("static func fetchLovedTracks(", in: loveSource), "apiKey = read.key"), true,
+                    "只读被拒(契约): 喜欢状态、喜欢列表的只读请求个人 key 被拒同样换内置 key")
         expectEqual(sourceHas(sourceBody("private func noteKeyRejection(", in: stats), "key == LastfmAppKeys.builtin?.key")
                     && sourceHas(sourceBody("var builtinKeyRejected: Bool", in: stats),
                                  "(engineReadBlock.blocked && engineReadBlock.builtin) || (keyRejectedByRequest && requestRejectedKeyIsBuiltin && !readsOverridden)")
@@ -3174,12 +3185,20 @@ func runLastfmTests() {
                     && sourceHas(useBuiltinRow, #"L10n.t("你的 API Key 未开通 Pro，订阅后自动换回")"#), true,
                     "只读被拒: 个人 key 被拒、内置的能用时只告知统计已改用内置 key")
         let statsService = sourceText("lyrimuse/Settings/LastfmStatsService.swift")
-        expectEqual(sourceHas(statsService, "var readsUseBuiltinKey: Bool { !keyRejected && engineReadBlock.fallback }")
+        expectEqual(sourceHas(statsService, "var readsUseBuiltinKey: Bool { !keyRejected && (engineReadBlock.fallback || (readsFellBackByRequest && !readsOverridden)) }")
                     && sourceHas(statsService, "var builtinAlsoRejected: Bool { keyRejected && !builtinKeyRejected && engineReadBlock.builtinAlsoRejected }")
                     && sourceHas(statsService, "(keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked"), true,
                     "只读被拒(契约): 改用内置 / 两把都被拒按引擎结论判,调试覆盖盖着时不看这边请求的真实结果")
-        expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmLoveModel.swift"), #"("api_key", creds.readKey)"#), true,
+        expectEqual(sourceHas(sourceText("lyrimuse/Settings/LastfmLoveModel.swift"), "await sendRead(apiKey: creds.readKey"), true,
                     "只读被拒(契约): 读喜欢状态跟统计同一把只读 key,个人 key 被拒时换内置的")
+        let appKeys = sourceText("lyrimuse/Settings/LastfmAppKeys.swift")
+        expectEqual(sourceHas(sourceBody("static func readKey(own: String) -> String", in: appKeys),
+                              "LastfmKeyPolicy.readKey(own: own, builtin: builtin?.key, health: readHealth(own: own, now: Date()))"), true,
+                    "只读被拒(契约): App 挑只读 key 时叠上这边刚撞上的个人 key 被拒")
+        expectEqual(sourceHas(sourceText("lyrimuse/AccountLinkingTab.swift"),
+                              ".onChange(of: LastfmKeyPolicy.verdictSignature(mirrorStatus.keyHealth)) { _, _ in backfill.refreshPending() }")
+                    && sourceHas(sourceBody("func refreshPending()", in: sourceText("lyrimuse/Settings/ScrobbleBackfillService.swift")), "refreshQueued = true"), true,
+                    "补交(契约): key 结论一变就重算「N 条收听状态未知」,正忙时忙完再算")
         let mirror = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
         expectEqual(sourceHas(mirror, "cached = decoded?.by == Info.legacyReadTag ? nil : decoded")
                     && !sourceHas(mirror, "blocksReads")
@@ -3261,18 +3280,44 @@ func runLastfmTests() {
         }
         let read = LastfmKeyPolicy.readKey
         expectEqual(LastfmKeyPolicy.fingerprint("abc"), "ba7816bf", "读 key: 指纹是 SHA-256 前 8 位,同引擎")
-        expectEqual(read(own, nil, [:], now), own, "读 key: 没有内置 key 只用自己的")
-        expectEqual(read("", builtin, [:], now), builtin, "读 key: 没填自己的用内置的")
-        expectEqual(read(own, builtin, [:], now), own, "读 key: 自己的优先")
-        expectEqual(read(own, builtin, health("own", own, rejected: true, ago: 60), now), builtin,
+        expectEqual(read(own, nil, [:]), own, "读 key: 没有内置 key 只用自己的")
+        expectEqual(read("", builtin, [:]), builtin, "读 key: 没填自己的用内置的")
+        expectEqual(read(own, builtin, [:]), own, "读 key: 自己的优先")
+        expectEqual(read(own, builtin, health("own", own, rejected: true, ago: 60)), builtin,
                     "读 key: 自己的刚被拒 → 改用内置的")
-        expectEqual(read(own, builtin, health("own", own, rejected: true, ago: 3700), now), own,
-                    "读 key: 过了一小时再试自己的")
-        expectEqual(read(own, builtin, health("own", "another", rejected: true, ago: 60), now), own,
+        expectEqual(read(own, builtin, health("own", own, rejected: true, ago: 3700)), builtin,
+                    "读 key: 过了一小时结论仍是被拒 → 仍用内置的(App 不复探,引擎探通了结论才变),跟 readBlock 的 fallback 一致")
+        expectEqual(read(own, builtin, health("own", own, rejected: false, ago: 60)), own, "读 key: 引擎探通了 → 换回自己的")
+        expectEqual(read(own, builtin, health("own", "another", rejected: true, ago: 60)), own,
                     "读 key: 记的是另一把 key(用户换过)不认")
         var both = health("own", own, rejected: true, ago: 60)
         both.merge(health("builtin", builtin, rejected: true, ago: 60)) { a, _ in a }
-        expectEqual(read(own, builtin, both, now), own, "读 key: 内置的也在被拒就仍用自己的")
+        expectEqual(read(own, builtin, both), own, "读 key: 内置的也在被拒就仍用自己的")
+        for (h, label) in [([String: LastfmKeyHealth](), "没有结论"), (health("own", own, rejected: true, ago: 3700), "个人 key 歇满一小时"),
+                           (health("own", own, rejected: true, ago: 60), "个人 key 刚被拒"), (both, "两把都被拒"),
+                           (health("builtin", builtin, rejected: true, ago: 60), "只有内置的被拒")] {
+            let fallback = LastfmKeyPolicy.readBlock(own: own, builtin: builtin, health: h).fallback
+            expectEqual(read(own, builtin, h) == builtin, fallback, "读 key: 用内置的 ⇔ 统计页说已改用内置 Key(\(label))")
+        }
+        // App 自己的请求刚撞上个人 key 被拒(结论文件里还没有):叠上去,一小时内改用内置的;结论文件里更新的结论为准。
+        let here = (fp: LastfmKeyPolicy.fingerprint(own), at: now.addingTimeInterval(-60))
+        let overlay = { (h: [String: LastfmKeyHealth], at: Date) in LastfmKeyPolicy.overlayOwnRejection(h, own: own, rejectedAt: here, now: at) }
+        expectEqual(read(own, builtin, overlay([:], now)), builtin, "读 key: 这边刚撞上个人 key 被拒 → 改用内置的")
+        expectEqual(read(own, builtin, overlay([:], now.addingTimeInterval(3600))), own, "读 key: 这边撞上的过了一小时不再算")
+        expectEqual(read(own, builtin, overlay(health("own", own, rejected: false, ago: 0), now)), own,
+                    "读 key: 结论文件里个人 key 比这边那次更新地探通了 → 用自己的")
+        expectEqual(read(own, builtin, overlay(health("builtin", builtin, rejected: true, ago: 60), now)), own,
+                    "读 key: 内置的也被拒时这边撞上的不换")
+        expectEqual(LastfmKeyPolicy.overlayOwnRejection([:], own: "other", rejectedAt: here, now: now), [:],
+                    "读 key: 这边撞上的是另一把 key 不叠")
+        // 设置页「N 条收听状态未知」跟着结论重算:只看 state 和指纹,checked 刷新不算变。
+        let sig = LastfmKeyPolicy.verdictSignature
+        expectEqual(sig(health("own", own, rejected: true, ago: 60)) == sig(health("own", own, rejected: true, ago: 600)), true,
+                    "结论签名: 只刷新了 checked 不算变")
+        expectEqual(sig(health("own", own, rejected: true, ago: 60)) == sig(health("own", own, rejected: false, ago: 60)), false,
+                    "结论签名: 被拒 / 读得通翻转算变")
+        expectEqual(sig(health("own", own, rejected: true, ago: 60)) == sig(health("own", "another", rejected: true, ago: 60)), false,
+                    "结论签名: 换了 key 算变")
         expectEqual(LastfmKeyPolicy.benched(builtin, role: "builtin", health: both, now: now), true, "读 key: 内置被拒算歇着")
         // 只读请求那条线(统计类接口要 key 的所有者订 Pro):能用的 key 都被拒才算统计停了,被拒的那一路只走内置 key 时说内置。
         let block = { (o: String, b: String?, h: [String: LastfmKeyHealth]) in LastfmKeyPolicy.readBlock(own: o, builtin: b, health: h) }
