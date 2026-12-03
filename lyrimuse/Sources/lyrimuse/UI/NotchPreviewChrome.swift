@@ -225,6 +225,7 @@ final class NotchPreviewChrome: ObservableObject, NotchChromeSource {
 
     var quickEditing: Bool { false }
     var quickAddPanelOpen: Bool { false }
+    var quickEditDragging: Bool { false }
     func quickEditRemove(_ cell: NotchQuickEdit.Cell) {}
     func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell) {}
     func toggleQuickAddPanel() {}

@@ -218,9 +218,10 @@ protocol NotchChromeSource: ObservableObject {
     func toggleEditorial(_ kind: EditorialCard.Kind)
     /// 「打开菜单栏面板」(空闲面板那颗、展开卡快捷操作那颗):开 / 关菜单栏面板,开在 `button` 正下方。预览里是空实现,理由同上。
     func toggleMenuBarPanel(from button: NSView?)
-    /// 快捷操作那排正在就地编辑、「+」列表开着没有。预览里恒为 false:编辑只在真窗口里进(见 `NotchQuickEditMarker`)。
+    /// 快捷操作那排正在就地编辑、「+」列表开着没有、正拖着一格。预览里恒为 false:编辑只在真窗口里进(见 `NotchQuickEditMarker`)。
     var quickEditing: Bool { get }
     var quickAddPanelOpen: Bool { get }
+    var quickEditDragging: Bool { get }
     /// 就地编辑里点 ×、拖动松手、点「+」、拖动开始 / 结束。真窗口跟 `debug/notch-quick-edit` 同一个入口,预览里是空实现。
     func quickEditRemove(_ cell: NotchQuickEdit.Cell)
     func quickEditMove(_ from: NotchQuickEdit.Cell, to: NotchQuickEdit.Cell)

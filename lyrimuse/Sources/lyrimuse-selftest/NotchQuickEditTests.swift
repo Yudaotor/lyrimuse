@@ -24,6 +24,34 @@ func runNotchQuickEditTests() {
                     [2, 1], "编辑格子: 编辑时头部按两行留高,平时按用了几行")
     }
 
+    // ---- 编辑时平时只画键左边几格空格,拖着时全画 ----
+    do {
+        let spare = S.editSpareSlots
+        expectEqual(spare, 2, "空格: 平时每行在最左那颗键左边多画 2 格")
+        let slots = S(rows: [[.close, .settings, .favorite]])
+        expectEqual(slots.editShownCount(0, visibleSlots: 15, dragging: false), 3 + spare, "空格: 画到最左那颗键再往左几格")
+        expectEqual(slots.editShownCount(0, visibleSlots: 15, dragging: true), 15, "空格: 拖着时看得见的格子全画")
+        expectEqual(slots.editShownCount(1, visibleSlots: 15, dragging: false), spare, "空格: 空的第二行画最右几格,好往里放")
+        expectEqual(slots.editShownCount(1, visibleSlots: 15, dragging: true), 15, "空格: 拖着时空的第二行也全画")
+        let gaps = S(rows: [[.close, nil, nil, .settings], [nil, .favorite]])
+        expectEqual(gaps.editShownCount(0, visibleSlots: 15, dragging: false), 4 + spare, "空格: 夹在键之间的空格照画")
+        expectEqual(gaps.editShownCount(1, visibleSlots: 15, dragging: false), 2 + spare, "空格: 第二行有键时按它自己最左那颗算")
+        expectEqual(slots.editShownCount(0, visibleSlots: 4, dragging: false), 4, "空格: 不超过看得见的格数")
+        expectEqual(S(rows: [[nil]]).editShownCount(0, visibleSlots: 1, dragging: false), 1, "空格: 只有一格看得见时画这一格")
+        let grey = S(rows: [[nil, nil, nil, nil, nil, .lyricsManager]])
+        expectEqual(grey.editShownCount(0, visibleSlots: 4, dragging: false), spare, "空格: 灰格里的键不算,这一行当空行画")
+        expectEqual(slots.editShownCount(2, visibleSlots: 15, dragging: true), 0, "空格: 越界的行一格不画")
+        expectEqual(slots.editShownCount(0, visibleSlots: 0, dragging: true), 0, "空格: 一格都看不见时不画")
+        // 「+」放进的第一个空格总在平时画出来的范围里。
+        for layout in [slots, gaps, grey, S(rows: [[.close, .settings, .favorite, .lastfm]]), S(rows: [[]])] {
+            for n in [1, 4, 15] {
+                guard let first = layout.firstEmpty(visibleSlots: n) else { continue }
+                expectEqual(first.slot < layout.editShownCount(first.row, visibleSlots: n, dragging: false), true,
+                            "空格: 「+」放进的第一个空格平时就画着(\(layout.stored) 看得见 \(n) 格)")
+            }
+        }
+    }
+
     // ---- 移除 ----
     do {
         let slots = S(rows: [[.close, .settings, .divider, .favorite]])
@@ -161,9 +189,20 @@ func runNotchQuickEditTests() {
                     "同一入口: ×、拖动松手、「+」、列表里点一颗各调控制器那一个函数")
         let route = sourceBody("case let .notchQuickEdit(command):", in: debug)
         expectEqual(["notch.enterQuickEdit(.debug)", "notch.exitQuickEdit(.debug)", "notch.quickEditRemove(cell)",
-                     "notch.quickEditAdd(action, at: cell)", "notch.quickEditMove(from, to: to)", "notch.setQuickAddPanel(open: open)"]
+                     "notch.quickEditAdd(action, at: cell)", "notch.quickEditMove(from, to: to)", "notch.setQuickAddPanel(open: open)",
+                     "notch.setQuickEditDragging(on)"]
                         .allSatisfy { sourceHas(route, $0) }, true,
                     "同一入口: 深链调的是同几个函数")
+        expectEqual(sourceHas(sourceBody("func setQuickEditDragging(", in: controller),
+                              "guard dragging != quickEditDragging, quickEditing || !dragging else { return }"), true,
+                    "同一入口: 没在编辑时拖动中的样子不开")
+        expectEqual(sourceHas(sourceBody("struct NotchQuickEditGrid: View", in: grid),
+                              "let shown = slots.editShownCount(row, visibleSlots: visibleSlots,\ndragging: drag != nil || controller.quickEditDragging)")
+                    && sourceHas(sourceBody("private func editCell(", in: grid), ".opacity(shown || action != nil ? 1 : 0)")
+                    && sourceHas(sourceBody("private func editCell(", in: grid), ".animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: shown)"),
+                    true, "空格: 拖着(真拖动或深链)时全画,平时不画的空格只调透明、照样占位;减弱动态效果时不淡入淡出")
+        expectEqual(sourceHas(read("lyrimuse/UI/NotchPreviewChrome.swift"), "var quickEditDragging: Bool { false }"), true,
+                    "预览: 恒不在拖")
         expectEqual(sourceHas(sourceBody("func toggleQuickAddPanel()", in: controller), "setQuickAddPanel(open: !quickAddPanelOpen)"), true,
                     "同一入口: 点「+」和 add-panel= 走 setQuickAddPanel")
         expectEqual(["func quickEditRemove(", "func quickEditMove(", "func quickEditAdd(", "func setQuickAddPanel("].allSatisfy {

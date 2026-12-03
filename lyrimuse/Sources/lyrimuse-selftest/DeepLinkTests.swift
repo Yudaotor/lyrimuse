@@ -474,8 +474,13 @@ func runDeepLinkTests() {
                         "debug: 拖一格到另一格")
             expectEqual(link("lyrimuse://debug/notch-quick-edit?add-panel=1"), .debug(.notchQuickEdit(.addPanel(open: true))), "debug: 开「+」列表")
             expectEqual(link("lyrimuse://debug/notch-quick-edit?add-panel=0"), .debug(.notchQuickEdit(.addPanel(open: false))), "debug: 关「+」列表")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?drag-preview=1"), .debug(.notchQuickEdit(.dragPreview(on: true))),
+                        "debug: 拖动中的样子")
+            expectEqual(link("lyrimuse://debug/notch-quick-edit?drag-preview=0"), .debug(.notchQuickEdit(.dragPreview(on: false))),
+                        "debug: 收起拖动中的样子")
             for bad in ["", "?enter=0", "?enter=1&exit=1", "?remove=2:0", "?remove=16", "?remove=a", "?remove=0:1:2", "?add=nope",
-                        "?add=close&slot=x", "?move=0", "?move=0&to=99", "?remove=1&slot=2", "?enter=1&to=1", "?add-panel=maybe"] {
+                        "?add=close&slot=x", "?move=0", "?move=0&to=99", "?remove=1&slot=2", "?enter=1&to=1", "?add-panel=maybe",
+                        "?drag-preview=maybe", "?drag-preview=1&enter=1", "?drag-preview=1&to=1"] {
                 expectEqual(link("lyrimuse://debug/notch-quick-edit\(bad)"), nil, "debug: 快捷操作编辑不认 \(bad.isEmpty ? "空" : bad)")
             }
         }
@@ -1671,6 +1676,11 @@ func runDeepLinkTests() {
             .debug(.fullScreenHide(overlay: true, notch: false, mini: nil)), .debug(.fullScreenHide(overlay: nil, notch: nil, mini: true)),
             .setPlayMode(.list), .setPlayMode(.shuffle), .setPlayMode(.repeatAll), .setPlayMode(.repeatOne),
             .debug(.notchSoundPanel(.open)), .debug(.notchSoundPanel(.close)), .debug(.notchSoundPanel(.select(3))),
+            .debug(.notchQuickEdit(.enter)), .debug(.notchQuickEdit(.exit)), .debug(.notchQuickEdit(.remove(.init(row: 1, slot: 2)))),
+            .debug(.notchQuickEdit(.add(.divider, .init(row: 1, slot: 0)))), .debug(.notchQuickEdit(.add(.lyricsWindow, nil))),
+            .debug(.notchQuickEdit(.move(.init(row: 0, slot: 0), to: .init(row: 1, slot: 4)))),
+            .debug(.notchQuickEdit(.addPanel(open: true))), .debug(.notchQuickEdit(.dragPreview(on: true))),
+            .debug(.notchQuickEdit(.dragPreview(on: false))),
         ] + LyrimuseAction.allCases.map { .action($0, on: nil, stepSeconds: nil) }
         for value in all {
             let url = value.url(scheme: scheme)

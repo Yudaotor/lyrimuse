@@ -197,6 +197,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     @Published private(set) var quickEditing = false
     /// 编辑时「+」点开的列表开着没有(「+」点亮)。
     @Published private(set) var quickAddPanelOpen = false
+    /// 编辑时正拖着一格(`setQuickEditDragging`):看得见的空格全画,不算离开卡片。
+    @Published private(set) var quickEditDragging = false
     /// 顶行音浪点开的声音面板开着没有(音浪点亮;开着时卡片撑着展开),见 `setSoundPanel`。
     @Published private(set) var soundPanelOpen = false
     /// 桌面悬浮歌词开着没有:快捷操作里那颗「悬浮歌词」键的点亮状态。
@@ -1167,9 +1169,8 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
     private var swallowsQuickMouseUp = false
     /// 上一下右键按下的事件时间,认重复派发。
     private var lastQuickPressTime: TimeInterval?
-    /// 指针在「+」列表上;正拖着一格。两样都算没离开卡片。
+    /// 指针在「+」列表上,算没离开卡片。
     private var quickAddHovered = false
-    private var quickEditDragging = false
     /// 指针离开卡片后的退出倒数。
     private var quickEditLeaveWork: DispatchWorkItem?
 
@@ -1332,9 +1333,9 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
         syncQuickEditLeave()
     }
 
-    /// 视图那边拖动开始 / 结束。
+    /// 视图那边拖动开始 / 结束(`debug/notch-quick-edit?drag-preview=` 同一入口)。没在编辑时不开。
     func setQuickEditDragging(_ dragging: Bool) {
-        guard dragging != quickEditDragging else { return }
+        guard dragging != quickEditDragging, quickEditing || !dragging else { return }
         quickEditDragging = dragging
         syncQuickEditLeave()
     }
@@ -1691,7 +1692,7 @@ final class NotchLyricsWindowController: NSWindowController, ObservableObject, N
                 "leftEarWidth": cardLayout.steadySpan.left, "rightEarWidth": cardLayout.steadySpan.right,
                 "leftEarSlotWidth": steadyEarSlotWidth(.left), "rightEarSlotWidth": steadyEarSlotWidth(.right),
                 "expandedCardWidth": expandedCardWidth, "menuBarPanelHold": menuBarPanelHold,
-                "quickEditing": quickEditing, "quickAddPanelOpen": quickAddPanelOpen,
+                "quickEditing": quickEditing, "quickAddPanelOpen": quickAddPanelOpen, "quickEditDragging": quickEditDragging,
                 "soundPanelOpen": soundPanelOpen,
                 "soundQuality": NotchSoundQualityModel.debugState ?? NSNull(),
                 "soundPanelFrame": NotchSoundPanelWindow.shared.frame(ifOwner: window).map {

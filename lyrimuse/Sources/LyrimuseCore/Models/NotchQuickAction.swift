@@ -251,6 +251,20 @@ extension NotchQuickSlots {
         return (0..<count).reversed().map { VisibleCell(slot: $0, action: rows[row][$0]) }
     }
 
+    /// 编辑模式平时每行在最左那颗键左边多画几个空格。
+    public static let editSpareSlots = 2
+
+    /// 编辑模式里这一行从最右数画出几格(`editCells` 里格号小于它的画,其余空格占着位置、不画):拖着时看得见的格子全画;
+    /// 平时画到这一行最左那颗键、再往左 `editSpareSlots` 格,夹在键之间的空格照画;一颗键都没有的行画最右 `editSpareSlots` 格。
+    /// 只看看得见的格子,灰格里的键不算。格子位置、「+」位置、头部高度都不随它变(见 05 章决策 202)。
+    public func editShownCount(_ row: Int, visibleSlots: Int, dragging: Bool) -> Int {
+        guard rows.indices.contains(row) else { return 0 }
+        let count = min(max(visibleSlots, 0), Self.slotsPerRow)
+        if dragging { return count }
+        let filled = rows[row].prefix(count).lastIndex { $0 != nil }.map { $0 + 1 } ?? 0
+        return min(count, filled + Self.editSpareSlots)
+    }
+
     /// 看得见的格子里第一个空格(第一行从右往左,再第二行);都满是 nil。点「+」里的键放进这一格,同 `addingToFirstEmpty`。
     public func firstEmpty(visibleSlots: Int) -> (row: Int, slot: Int)? {
         let limit = min(max(visibleSlots, 0), Self.slotsPerRow)
@@ -418,10 +432,12 @@ extension NotchQuickEdit {
         case add(NotchQuickAction, Cell?)
         case move(Cell, to: Cell)
         case addPanel(open: Bool)
+        /// 拖动中的样子(看得见的空格全画),同真拖动开始 / 结束走的入口。
+        case dragPreview(on: Bool)
 
         /// 从查询参数读,一次只认一个动作;`slot` 只跟 `add`、`to` 只跟 `move` 一起带。
         public init?(query value: (String) -> String?) {
-            let names = ["enter", "exit", "remove", "add", "move", "add-panel"].filter { value($0) != nil }
+            let names = ["enter", "exit", "remove", "add", "move", "add-panel", "drag-preview"].filter { value($0) != nil }
             guard names.count == 1 else { return nil }
             if value("slot") != nil, names[0] != "add" { return nil }
             if value("to") != nil, names[0] != "move" { return nil }
@@ -444,6 +460,9 @@ extension NotchQuickEdit {
                 guard let from = value("move").flatMap(Cell.init(text:)),
                       let to = value("to").flatMap(Cell.init(text:)) else { return nil }
                 self = .move(from, to: to)
+            case "drag-preview":
+                guard let on = value("drag-preview").flatMap(LyrimuseDeepLink.parseBool) else { return nil }
+                self = .dragPreview(on: on)
             default:
                 guard let open = value("add-panel").flatMap(LyrimuseDeepLink.parseBool) else { return nil }
                 self = .addPanel(open: open)
@@ -459,6 +478,7 @@ extension NotchQuickEdit {
                 return [URLQueryItem(name: "add", value: action.rawValue)] + (cell.map { [URLQueryItem(name: "slot", value: $0.text)] } ?? [])
             case let .move(from, to): return [URLQueryItem(name: "move", value: from.text), URLQueryItem(name: "to", value: to.text)]
             case let .addPanel(open): return [URLQueryItem(name: "add-panel", value: open ? "1" : "0")]
+            case let .dragPreview(on): return [URLQueryItem(name: "drag-preview", value: on ? "1" : "0")]
             }
         }
     }

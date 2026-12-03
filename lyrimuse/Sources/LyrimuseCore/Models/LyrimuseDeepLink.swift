@@ -446,8 +446,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// (`|` 分两行,每行逗号分隔、从**最右一格**数起,空着写空串;值是 `NotchQuickAction` 的 rawValue;`default` = 恢复默认)。
         case notchQuickActions(layout: String)
         /// 灵动岛展开卡快捷操作就地编辑,跟长按 / 右键、点 ×、「+」里点一颗、拖动走同一个入口:`debug/notch-quick-edit?enter=1`、`exit=1`、
-        /// `remove=<格>`、`add=<键>[&slot=<格>]`(没给格子放进第一个空格)、`move=<格>&to=<格>`、`add-panel=1|0`(开 / 关「+」列表),
-        /// 一次只认一个。格写 `<格号>`(第一行)或 `<行>:<格号>`,格号从最右一格 0 数起;键是 `NotchQuickAction` 的 rawValue。
+        /// `remove=<格>`、`add=<键>[&slot=<格>]`(没给格子放进第一个空格)、`move=<格>&to=<格>`、`add-panel=1|0`(开 / 关「+」列表)、
+        /// `drag-preview=1|0`(拖动中的样子:看得见的空格全画,同真拖动一样停掉离开倒数),一次只认一个。格写 `<格号>`(第一行)或 `<行>:<格号>`,格号从最右一格 0 数起;键是 `NotchQuickAction` 的 rawValue。
         case notchQuickEdit(NotchQuickEdit.Command)
         /// 灵动岛展开卡顶行音浪点开的声音面板,跟点音浪、点面板里一台设备走同一个入口:`debug/notch-sound-panel?open=1`、`close=1`、
         /// `select=<序号>`(按面板列表顺序从 0 数,点那一台切默认输出),一次只认一个。面板没开着时 `select` 不做,同真点击。

@@ -35,8 +35,9 @@ struct NotchQuickEditMarker: NSViewRepresentable {
     }
 }
 
-/// 编辑模式下的两行格子和最左外侧那颗「+」。两行都画,看得见的格子全画(空格画虚线框、画不出的键调淡);键底下垫一层淡底,
-/// 左上角一个 ×;格子之间拖动对调(`DragGesture`,只在这扇窗里拖,不起系统拖放)。静态样式,不抖、不补间,「减少动态效果」下一样。
+/// 编辑模式下的两行格子和最左外侧那颗「+」。两行都按看得见的格子排开,平时每行只画到最左那颗键再往左几格空格,拖着时空格全画
+/// (`NotchQuickSlots.editShownCount`;不画的空格照样占位,格子和「+」不挪);画不出的键调淡。键底下垫一层淡底,左上角一个 ×;
+/// 格子之间拖动对调(`DragGesture`,只在这扇窗里拖,不起系统拖放)。不抖;空格随拖动淡入淡出,「减少动态效果」下直接出现 / 消失。
 struct NotchQuickEditGrid: View {
     let controller: any NotchChromeSource
     let slots: NotchQuickSlots
@@ -44,6 +45,7 @@ struct NotchQuickEditGrid: View {
     let tint: Color
     let available: (NotchQuickAction) -> Bool
     @Binding var hovered: QuickActionHint?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// 正拖着的那一格。用 `@GestureState`:手势被系统取消(不走 `onEnded`)时也自动复位,控制器那边跟着放开离开倒数。
     @GestureState private var drag: Drag?
@@ -65,9 +67,12 @@ struct NotchQuickEditGrid: View {
             addButton
             VStack(alignment: .trailing, spacing: NotchExpandedMetrics.trackInfoActionRowSpacing) {
                 ForEach(0..<NotchQuickEdit.rowCount, id: \.self) { row in
+                    let shown = slots.editShownCount(row, visibleSlots: visibleSlots,
+                                                     dragging: drag != nil || controller.quickEditDragging)
                     HStack(spacing: Self.gap) {
                         ForEach(slots.editCells(row, visibleSlots: visibleSlots), id: \.slot) { visible in
-                            editCell(NotchQuickEdit.Cell(row: row, slot: visible.slot), action: visible.action)
+                            editCell(NotchQuickEdit.Cell(row: row, slot: visible.slot), action: visible.action,
+                                     shown: visible.slot < shown)
                         }
                     }
                     .frame(height: NotchExpandedMetrics.trackInfoActionsHeight)
@@ -102,11 +107,14 @@ struct NotchQuickEditGrid: View {
 
     private func hintKey(_ cell: NotchQuickEdit.Cell) -> String { "quickEdit.\(cell.text)" }
 
-    private func editCell(_ cell: NotchQuickEdit.Cell, action: NotchQuickAction?) -> some View {
+    /// `shown` 为假的只会是空格:占着位置、虚线框不画。
+    private func editCell(_ cell: NotchQuickEdit.Cell, action: NotchQuickAction?, shown: Bool) -> some View {
         let dragged = drag?.from == cell
         let targeted = drag?.target == cell && !dragged
         return ZStack(alignment: .topLeading) {
             face(action, targeted: targeted)
+                .opacity(shown || action != nil ? 1 : 0)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: shown)
             if let action, !dragged {
                 removeBadge(cell, action: action)
             }
@@ -128,6 +136,7 @@ struct NotchQuickEditGrid: View {
         .anchorPreference(key: QuickActionAnchorKey.self, value: .bounds) { [hintKey(cell): $0] }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(action?.displayName ?? L10n.t("空格子"))
+        .accessibilityHidden(!shown && action == nil)
     }
 
     @ViewBuilder
