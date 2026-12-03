@@ -1557,6 +1557,7 @@ func runPlayerIdentityTests() {
             case holdsAnchorLagSeed = "开播按学到的锚点滞后补的那截跟着锚点保持(LocalPlaybackSource.holdsAnchorLagSeed)"
             case seedsLagOnLoopRestart = "单曲循环回到开头按开播补学到的锚点滞后(LocalPlaybackSource.seedsAnchorLagOnLoopRestart)"
             case lagScalesWithRate = "锚点滞后按墙钟记、倍速放时乘倍速补(LocalPlaybackSource.anchorLagScalesWithRate)"
+            case loopRestartAtPlayingSignal = "单曲循环回到开头从在放信号起算(LocalPlaybackSource.startsLoopRestartAtPlayingSignal)"
             case followsRepublishedAnchors = "跟随重发锚点(LocalPlaybackSource.followsRepublishedAnchors)"
             case snapsToReportedPosition = "偏差过线直接对齐读数(LocalPlaybackSource.snapsToReportedPosition)"
             case resetAnchorCorrection = "按先到的归零锚点补晚打的开播锚点(MediaControlClient.correctsFromResetAnchor)"
@@ -1571,8 +1572,10 @@ func runPlayerIdentityTests() {
         let table: [PlaybackPlayer: (songLink: PlatformLinks.Platform?, on: Set<On>)] = [
             .appleMusic: (.appleMusic, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .repeatOne,
                                         .favorite, .resume, .learnsAnchorLag, .spatialAudioOffset]),
-            .qqMusic: (.qqMusic, [.extendedControls, .repeatOne, .favorite, .resume, .learnsAnchorLag, .catalogMenuRows]),
-            .netease: (.netease, [.favorite, .resume, .learnsAnchorLag, .pausedAnchorStartsOnPlay, .catalogMenuRows]),
+            .qqMusic: (.qqMusic, [.extendedControls, .repeatOne, .favorite, .resume, .learnsAnchorLag, .catalogMenuRows,
+                                  .loopRestartAtPlayingSignal]),
+            .netease: (.netease, [.favorite, .resume, .learnsAnchorLag, .pausedAnchorStartsOnPlay, .catalogMenuRows,
+                                  .loopRestartAtPlayingSignal]),
             .kugou: (nil, [.favorite, .resume, .lateAnchorProbe, .resetAnchorCorrection, .stampsCaptureTime, .catalogMenuRows]),
             .kuwo: (.kuwo, [.extendedControls, .repeatOne, .favorite, .resume, .gaplessLead, .lateAnchorProbe, .learnsAnchorLag, .followsRepublishedAnchors,
                             .snapsToReportedPosition, .stampsCaptureTime, .systemNeverHasArtwork, .catalogMenuRows]),
@@ -1640,6 +1643,7 @@ func runPlayerIdentityTests() {
                 .holdsAnchorLagSeed: L.holdsAnchorLagSeed(bundleID: b),
                 .seedsLagOnLoopRestart: L.seedsAnchorLagOnLoopRestart(bundleID: b),
                 .lagScalesWithRate: L.anchorLagScalesWithRate(bundleID: b),
+                .loopRestartAtPlayingSignal: L.startsLoopRestartAtPlayingSignal(bundleID: b),
                 .followsRepublishedAnchors: L.followsRepublishedAnchors(bundleID: b),
                 .snapsToReportedPosition: L.snapsToReportedPosition(bundleID: b),
                 .resetAnchorCorrection: MediaControlClient.correctsFromResetAnchor(bundleID: b),

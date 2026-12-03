@@ -100,6 +100,7 @@ func runPositionReplayTests() {
     replayAnyListenSeedDroppedAtPause()
     replayAnyListenLoopRestartSeeded()
     replayAnyListenLagScalesWithRate()
+    replayLoopRestartStartsAtPlayingSignal()
     replaySpotifyStaleFirstReadingAfterLaunch()
     replayTrackChangeWithoutPositionDropsPreviousTrack()
     replaySpotifyAfterAd()
@@ -1309,6 +1310,52 @@ private func replayAnyListenLoopRestartSeeded() {
     expectEqual(near(drag.later, 12, 0.02), true, "回放·any-listen 曲中拖回 0 秒: 拖动的锚点是准的,不补(\(fmt(drag.later)))")
     let pear = run("pear-loop-restart", bundle: PlaybackPlayer.pearDesktop.bundleIdentifier, wrapAt: 60)
     expectEqual(near(pear.later, 12, 0.02), true, "回放·Pear 回到开头: 只对实测过的 any-listen 补(\(fmt(pear.later)))")
+}
+
+/// 网易云、QQ 单曲循环回到开头:网易云先报暂停(带曲尾那份位置)再报在放,0 秒锚点晚到约 0.39 秒;QQ 撤一下在放再报在放,
+/// 回到开头那份锚点或是晚约 0.25 秒的 0,或是开播约 1.1 秒才到的下取整 1(先按住曲尾 1.5 秒等换歌名)。都从在放信号起算:
+/// 网易云不再整圈慢 0.39,QQ 报 0 的不再慢 0.25、报 1 的不再按拖动补半秒(真机修前,见 02 章决策 329)。没有在放信号的(曲尾拖回开头)照旧。
+@MainActor
+private func replayLoopRestartStartsAtPlayingSignal() {
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    let ne = PlaybackPlayer.netease.bundleIdentifier
+    do {
+        let rig = ReplayRig("netease-loop-restart")
+        defer { rig.tearDown() }
+        for t in stride(from: 0.0, through: 19, by: 1) {
+            rig.tick(mediaControl(ne, "SC LoopM", anchor: 0, elapsed: t, duration: 20.066), at: at(t))
+        }
+        rig.source.replayPlayerStateEvent(at: at(19.55), freeze: true)
+        rig.tick(mediaControl(ne, "SC LoopM", anchor: 20.024, elapsed: 20.024, duration: 20.066, playing: false), at: at(19.6))
+        rig.source.replayResumeSignal(at: at(20.0))
+        rig.tick(mediaControl(ne, "SC LoopM", anchor: 20.024, elapsed: 20.29, duration: 20.066), at: at(20.26))
+        for t in stride(from: 20.4, through: 30.4, by: 1) {
+            rig.tick(mediaControl(ne, "SC LoopM", anchor: 0, elapsed: t - 20.39, duration: 20.066), at: at(t))
+        }
+        expectEqual(near(rig.shown(at: at(30.4)), 10.4, 0.03), true,
+                    "回放·网易云单曲循环: 回到开头从在放信号起算,不慢晚到的 0.39(\(fmt(rig.shown(at: at(30.4)))))")
+    }
+    func qqLoop(_ name: String, anchor: Double, anchorAt: Double, signal: Bool) -> Double? {
+        let rig = ReplayRig(name)
+        defer { rig.tearDown() }
+        for t in stride(from: 0.0, through: 19.6, by: 0.8) {
+            rig.tick(mediaControl(qqID, "SC LoopM", anchor: 0, elapsed: t, duration: 20.036), at: at(t))
+        }
+        if signal {
+            rig.source.replayPlayerStateEvent(at: at(19.97), freeze: true)
+            rig.source.replayResumeSignal(at: at(20.0))
+        }
+        for t in stride(from: anchorAt + 0.05, through: 30.05, by: 0.8) {
+            rig.tick(mediaControl(qqID, "SC LoopM", anchor: anchor, elapsed: anchor + t - anchorAt, duration: 20.036), at: at(t))
+        }
+        return rig.shown(at: at(30.05))
+    }
+    let one = qqLoop("qq-loop-restart-one", anchor: 1, anchorAt: 21.1, signal: true)
+    expectEqual(near(one, 9.95, 0.03), true, "回放·QQ 单曲循环报 1: 原样用、不按拖动补半秒(\(fmt(one)))")
+    let zero = qqLoop("qq-loop-restart-zero", anchor: 0, anchorAt: 20.25, signal: true)
+    expectEqual(near(zero, 10.05, 0.03), true, "回放·QQ 单曲循环报 0(晚 0.25): 从在放信号起算(\(fmt(zero)))")
+    let drag = qqLoop("qq-loop-restart-drag", anchor: 1, anchorAt: 21.1, signal: false)
+    expectEqual(near(drag, 10.45, 0.03), true, "回放·QQ 曲尾拖到 1 秒、没有在放信号: 照拖动补半秒(\(fmt(drag)))")
 }
 
 /// any-listen 倍速放:开播锚点晚的是墙钟上那一截,文件位置晚的是它乘倍速(真机 1.5 倍速回绕后文件位置慢 0.737 = 0.49 × 1.5)。

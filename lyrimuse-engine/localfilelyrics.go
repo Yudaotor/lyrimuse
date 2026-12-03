@@ -146,9 +146,13 @@ func upcomingLocalFilePath(ctx context.Context, player string) string {
 }
 
 // readsUpcomingLocalFileLyrics:待播预取那一轮就读本地文件旁的 .lrc、文件里的歌词的播放器。不读的话这首开播后要再来一轮升级
-// 才换上:那一轮要等这首的预取跑完才起,自动升级关着时不起。只列实测过的。见 02 章决策 326。
+// 才换上:那一轮要等这首的预取跑完才起,自动升级关着时不起。只列实测过、待播带着文件路径的。见 02 章决策 326、329。
 func readsUpcomingLocalFileLyrics(player string) bool {
-	return player == playerAnyListen
+	switch player {
+	case playerAnyListen, playerVox, playerCog, playerPinePlayer, playerSeratoDJ:
+		return true
+	}
+	return false
 }
 
 // localFileLyricsAt:audio 这个文件同目录同名的 .lrc 的正文,没有时退到文件标签里的歌词;audio 为空、都没有为 false。

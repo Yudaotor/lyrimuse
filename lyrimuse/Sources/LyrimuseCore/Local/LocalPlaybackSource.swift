@@ -1826,11 +1826,38 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 同一首这一拍是不是回到开头重放:锚点在 0 秒上(`loopRestartAnchorMaxSecs` 以内;别的拖动报的是拖到的位置),上一拍外推已到曲尾附近
     /// (`naturalAdvanceWindowSecs` 以内,回绕前撤会话那 0.5 秒照外推走过了曲长),读数比外推往回跳了半首以上。
     /// 别只看前两条:开播那份 0 秒锚点它一整首都不重发,放到曲尾那几秒前两条每拍都成立。纯函数,selftest 覆盖。
+    /// `maxAnchorElapsed`:锚点离 0 秒最多多少才算回到开头(整秒下取整报 1 的播放器放宽,见 `loopRestartAnchorMaxElapsed`)。
     public nonisolated static func isLoopRestartAnchor(anchorElapsed: Double?, reported: Double, predicted: Double,
-                                                       duration: Double) -> Bool {
+                                                       duration: Double,
+                                                       maxAnchorElapsed: Double = loopRestartAnchorMaxSecs) -> Bool {
         guard let anchorElapsed, duration > 0 else { return false }
-        return abs(anchorElapsed) <= loopRestartAnchorMaxSecs && abs(predicted - duration) <= naturalAdvanceWindowSecs
+        return abs(anchorElapsed) <= maxAnchorElapsed && abs(predicted - duration) <= naturalAdvanceWindowSecs
             && predicted - reported >= duration / 2
+    }
+
+    /// 单曲循环回到开头时按在放信号起算的播放器:回绕时先报暂停(网易云带着曲尾那份位置)或撤一下在放(QQ),再报在放,
+    /// 回到开头那份锚点比在放信号晚到 0.2~0.4 秒,真起点在报在放那一刻(同 `lateStartAnchorLead`)。换歌分支走不到
+    /// (key 没变),不补的话整圈恒定慢这一截;QQ 那份锚点有时是整秒下取整的 1,按拖动补半秒反而整圈快约 0.45 秒。
+    /// 只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 329。
+    public nonisolated static func startsLoopRestartAtPlayingSignal(bundleID: String?) -> Bool {
+        bundleID == PlaybackPlayer.netease.bundleIdentifier || bundleID == PlaybackPlayer.qqMusic.bundleIdentifier
+    }
+
+    /// 回到开头那份锚点最大报多少:网易云报 0;QQ 报 0 或整秒下取整的 1(开播后约 1.1 秒才到)。纯函数,selftest 覆盖。
+    public nonisolated static func loopRestartAnchorMaxElapsed(bundleID: String?) -> Double {
+        bundleID == PlaybackPlayer.qqMusic.bundleIdentifier ? 1 + loopRestartAnchorMaxSecs : loopRestartAnchorMaxSecs
+    }
+
+    /// 在放信号离回到开头那一拍最多多久还算这一次回绕的:QQ 按住曲尾等换歌名(`trackEndZeroHoldSecs`)之后才认重播。
+    public nonisolated static let loopRestartSignalMaxAgeSecs: TimeInterval = resumeSignalMaxAgeSecs + trackEndZeroHoldSecs
+
+    /// 回到开头那一拍按在放信号补多少:从在放信号算起的位置比读数多出 `lateStartAnchorGapRange` 之内时补上这一截,否则 0
+    /// (锚点跟在放信号一起到的、整秒下取整的 1 那种差不到下沿的)。`playingSince` 是这一段在放开始到这一拍过了多久,
+    /// 为 nil 或超过 `loopRestartSignalMaxAgeSecs` 时不是回绕(曲尾拖回开头),返回 nil、照拖动处理。纯函数,selftest 覆盖。
+    public nonisolated static func loopRestartStartLead(rawReported: Double, playingSince: TimeInterval?) -> Double? {
+        guard let playingSince, playingSince >= 0, playingSince <= loopRestartSignalMaxAgeSecs else { return nil }
+        let gap = playingSince - rawReported
+        return lateStartAnchorGapRange.contains(gap) ? gap : 0
     }
 
     /// 暂停那一拍学锚点滞后时,屏上位置按暂停帧自己的时间戳退回到暂停那一刻再比:暂停帧晚到(合盖睡眠时晚 0.5 秒)时
@@ -2971,6 +2998,21 @@ public final class LocalPlaybackSource: ObservableObject {
             logger.notice("track end zero: still the same track after \(now.timeIntervalSince(since), format: .fixed(precision: 2))s, treating it as a restart")
         }
         posTrackEndZeroSince = nil
+        // 单曲循环回到开头、锚点比在放信号晚到的播放器:从在放信号起算(见 startsLoopRestartAtPlayingSignal)。排在拖动分支之前,
+        // 不然这一跳原样采信晚锚点(QQ 报 1 的还按拖动补半秒)。
+        if Self.startsLoopRestartAtPlayingSignal(bundleID: lastSnapshot?.bundleIdentifier),
+           Self.isLoopRestartAnchor(anchorElapsed: anchorElapsedTime, reported: rawReported, predicted: predicted,
+                                    duration: posPrevDurationSecs,
+                                    maxAnchorElapsed: Self.loopRestartAnchorMaxElapsed(bundleID: lastSnapshot?.bundleIdentifier)),
+           let lead = Self.loopRestartStartLead(rawReported: rawReported,
+                                                playingSince: posResumeEpisodeAt.map { now.timeIntervalSince($0) }) {
+            logger.notice("repeat-one wrap: start at the playing signal, lead \(lead, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)), anchorElapsed \(anchorElapsedTime ?? -1, format: .fixed(precision: 3)), predicted \(predicted, format: .fixed(precision: 3)))")
+            setReportedBias(0, anchorElapsed: nil)
+            trackPosSeconds = rawReported + lead
+            posErrEMA = 0
+            noteTickAnchorSettle(anchorElapsed: anchorElapsedTime, now: now)
+            return (trackPosSeconds, true)
+        }
         // QQ 恢复播放时读数掉回开头的那一段:接着按暂停位置走,见 resumeDropsToTrackStart。
         // reAMP 进度条说明这次恢复其实是重新打开从头放:按恢复信号至今重锚,不等它报开头锚点、也不等按住到点。
         if posRestartFromBar {

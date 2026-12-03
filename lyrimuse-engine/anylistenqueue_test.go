@@ -289,7 +289,7 @@ func TestAnyListenUpcomingLocalFileLyrics(t *testing.T) {
 	if !ok || !strings.Contains(r.lyr, "待播那首的词") || r.source != localFileLyricsSource {
 		t.Errorf("歌手空的待播本机文件读到同名 .lrc: %+v ok=%v", r, ok)
 	}
-	for _, player := range []string{playerVox, playerLXMusic, ""} {
+	for _, player := range []string{playerFoobar2000, playerLXMusic, ""} {
 		if got := upcomingLocalFilePath(ctx, player); got != "" {
 			t.Errorf("%q 待播时不读文件歌词(没测过): %q", player, got)
 		}

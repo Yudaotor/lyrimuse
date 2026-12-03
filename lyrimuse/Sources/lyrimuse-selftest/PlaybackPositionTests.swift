@@ -561,6 +561,34 @@ func runPlaybackPositionTests() {
                         && sourceHas(mccText, "Self.notePausedFrame(bundleID: bundleID, elapsed: elapsedRaw, at: timestampDate)"), true,
                         "暂停帧接线: 读到没在放的快照就记下它的时间戳")
         }
+        // ---- 单曲循环回到开头从在放信号起算(网易云、QQ,02 章决策 329) ----
+        do {
+            typealias L = LocalPlaybackSource
+            let qq = PlaybackPlayer.qqMusic.bundleIdentifier, ne = PlaybackPlayer.netease.bundleIdentifier
+            expectEqual([L.startsLoopRestartAtPlayingSignal(bundleID: ne), L.startsLoopRestartAtPlayingSignal(bundleID: qq),
+                         L.startsLoopRestartAtPlayingSignal(bundleID: PlaybackPlayer.kugou.bundleIdentifier),
+                         L.startsLoopRestartAtPlayingSignal(bundleID: PlaybackPlayer.anyListen.bundleIdentifier),
+                         L.startsLoopRestartAtPlayingSignal(bundleID: nil)],
+                        [true, true, false, false, false], "回绕从在放信号起算: 只认实测过的网易云、QQ")
+            expectEqual(L.loopRestartAnchorMaxElapsed(bundleID: ne), L.loopRestartAnchorMaxSecs, "网易云回到开头报 0")
+            expectEqual(abs(L.loopRestartAnchorMaxElapsed(bundleID: qq) - 1.1) < 1e-9, true, "QQ 回到开头报 0 或下取整的 1")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 1, reported: 2.6, predicted: 20.5, duration: 20, maxAnchorElapsed: 1.1),
+                        true, "QQ 报 1 的回到开头: 放宽之后算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 1, reported: 2.6, predicted: 20.5, duration: 20), false,
+                        "QQ 报 1 的: 不放宽(any-listen 那条)不算")
+            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 1.5, reported: 2.6, predicted: 20.5, duration: 20, maxAnchorElapsed: 1.1),
+                        false, "曲尾拖到 1.5 秒: 放宽了也不算")
+            func lead(_ raw: Double, _ since: Double?) -> String { L.loopRestartStartLead(rawReported: raw, playingSince: since)
+                .map { String(format: "%.3f", $0) } ?? "nil" }
+            expectEqual(lead(0.02, 0.39), "0.370", "网易云 0 锚点比在放晚到 0.37 秒: 补上这一截(真机修前整圈慢 0.35~0.39)")
+            expectEqual(lead(0.03, 0.035), "0.000", "锚点跟在放一起到: 不补")
+            expectEqual(lead(1.9, 2.04), "0.000", "QQ 报 1 那种(按住 1.5 秒后)只差 0.14: 不到下沿,原样用、不补半秒")
+            expectEqual(lead(1.8, 2.05), "0.250", "QQ 报 0 那种晚 0.25: 补上")
+            expectEqual(lead(0.5, 1.6), "0.000", "差过 0.8 秒(中途卡了): 不补")
+            expectEqual(lead(0.3, nil), "nil", "没有在放信号(曲尾拖回开头): 不按回绕处理")
+            expectEqual(lead(0.3, 4.6), "nil", "在放信号太旧(放着没停过): 不按回绕处理")
+            expectEqual(lead(2.0, 4.4), "0.000", "QQ 按住到点那一拍信号 4.4 秒前也还算这一次回绕")
+        }
         // ---- 锚点滞后的学习(现象是「汽水音乐歌词滞后」) ----
         // 真机(09-19 汽水音乐,com.soda.music):三次假暂停量到 0.443 / 0.443 / 0.444,
         // 四首歌用「开播锚点 → 歌尾真实上报」独立反推 0.435 / 0.430 / 0.405 / 0.399。
