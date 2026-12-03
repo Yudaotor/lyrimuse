@@ -343,7 +343,8 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case lastfmOwnPro(pro: Bool?)
         /// Last.fm 页「N 条收听状态未知」那一行(核对不了的隔离收听):`debug/lastfm-unverifiable?action=submit` 跟按「仍然补交」
         /// 一样真交(会往 Last.fm 写);`dry-run` 只问引擎会交哪几条(不写收听日志、不发请求,结果在 `debug/state` 的
-        /// `stateFiles.lastfmMirror.unverifiableDryRun`);`refresh` 重读一次待补数。
+        /// `stateFiles.lastfmMirror.unverifiableDryRun`);`refresh` 重读一次待补数;`preview-left` 把上一次补交结果当作途中读接口
+        /// 恢复、剩下的留给自动核对(`leftToCheck`),只改界面内存、不跑引擎。
         case lastfmUnverifiable(action: String)
         /// 已连接页账号卡下面那段 Pro 与赞助说明当作点过 / 没点过「隐藏」(`debug/lastfm-sponsor-note?state=dismissed|shown`):
         /// 写本机偏好 `np:lastfmSponsorNoteDismissed`,`shown` 删掉它。
@@ -1464,7 +1465,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             default: return nil
             }
         case ("debug", "/lastfm-unverifiable"):
-            guard let action = value("action")?.lowercased(), ["submit", "dry-run", "refresh"].contains(action) else { return nil }
+            guard let action = value("action")?.lowercased(), ["submit", "dry-run", "refresh", "preview-left"].contains(action) else { return nil }
             self = .debug(.lastfmUnverifiable(action: action))
         case ("debug", "/lastfm-own-pro"):
             switch value("state")?.lowercased() {

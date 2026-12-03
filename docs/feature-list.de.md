@@ -781,7 +781,7 @@ Zähle eine Wiedergabe bei 50 %, 75 %, 90 % oder erst am Ende; entscheide über 
 
 ### Jede Wiedergabe wird zuerst lokal erfasst
 
-Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeichert; klicke nach dem Verbinden auf der Last.fm-Seite unter „Ausstehende Scrobbles“ auf „Nachreichen“. Eine Wiedergabe, die Last.fm bei bestehender Verbindung womöglich nicht erreicht hat, wird mit Last.fm abgeglichen und automatisch erneut gesendet. Ist die Lese-API von Last.fm nicht verfügbar, lassen sie sich nicht abgleichen: Sie erscheinen auf der Last.fm-Seite und werden erst mit „Trotzdem nachtragen“ gesendet, wobei Duplikate entstehen können. Last.fm nimmt nur Wiedergaben aus etwa den letzten zwei Wochen an.
+Wiedergaben, während Last.fm nicht verbunden ist, werden auf deinem Mac gespeichert; klicke nach dem Verbinden auf der Last.fm-Seite unter „Ausstehende Scrobbles“ auf „Nachtragen“. Eine Wiedergabe, die Last.fm bei bestehender Verbindung womöglich nicht erreicht hat, wird mit Last.fm abgeglichen und automatisch erneut gesendet. Ist die Lese-API von Last.fm nicht verfügbar, lassen sie sich nicht abgleichen: Sie erscheinen auf der Last.fm-Seite und werden erst mit „Trotzdem nachtragen“ gesendet, wobei Duplikate entstehen können. Last.fm nimmt nur Wiedergaben aus etwa den letzten zwei Wochen an.
 
 <a id="feature-listenbrainz"></a>
 

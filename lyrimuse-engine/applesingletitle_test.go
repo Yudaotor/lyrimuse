@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -95,7 +97,7 @@ func TestDropSingleOrEPStorefrontEntries(t *testing.T) {
 	}
 }
 
-// 读到 v2 的缓存文件:单曲 / EP 条目丢掉、其余照用,并标记要按新版本写回。
+// 读到 v2 / v3 的缓存文件:单曲 / EP 条目丢掉、其余照用,存盘写成当前版本。
 func TestLoadAppleStorefrontArtistCacheDropsV2SingleEntries(t *testing.T) {
 	appleStorefrontArtistMu.Lock()
 	oldCache, oldPath, oldDirty := appleStorefrontArtistCache, appleStorefrontArtistPath, appleStorefrontArtistDirty
@@ -105,17 +107,25 @@ func TestLoadAppleStorefrontArtistCacheDropsV2SingleEntries(t *testing.T) {
 		appleStorefrontArtistCache, appleStorefrontArtistPath, appleStorefrontArtistDirty = oldCache, oldPath, oldDirty
 		appleStorefrontArtistMu.Unlock()
 	})
-	path := filepath.Join(t.TempDir(), "storefront-artist.json")
-	v2 := `{"version":2,"entries":{"deanlewis|bealrightsingle":["Parmalee"],"方大同|橙月":["Khalil Fong"]}}`
-	if err := os.WriteFile(path, []byte(v2), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	loadAppleStorefrontArtistCache(path)
-	appleStorefrontArtistMu.Lock()
-	got, dirty := appleStorefrontArtistCache, appleStorefrontArtistDirty
-	appleStorefrontArtistMu.Unlock()
-	if len(got) != 1 || got["方大同|橙月"] == nil || !dirty {
-		t.Errorf("v2 应丢掉单曲条目并标脏,实得 %v dirty=%v", got, dirty)
+	for _, version := range []int{2, 3} {
+		path := filepath.Join(t.TempDir(), "storefront-artist.json")
+		old := fmt.Sprintf(`{"version":%d,"entries":{"deanlewis|bealrightsingle":["Parmalee"],"someband|velvetep":["Someone Else"],"方大同|橙月":["Khalil Fong"]}}`, version)
+		if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		loadAppleStorefrontArtistCache(path)
+		appleStorefrontArtistMu.Lock()
+		got, dirty := appleStorefrontArtistCache, appleStorefrontArtistDirty
+		appleStorefrontArtistMu.Unlock()
+		if len(got) != 1 || got["方大同|橙月"] == nil || !dirty {
+			t.Errorf("v%d 应丢掉单曲 / EP 条目并标脏,实得 %v dirty=%v", version, got, dirty)
+		}
+		saveAppleStorefrontArtistCache()
+		var f appleStorefrontArtistFile
+		raw, _ := os.ReadFile(path)
+		if json.Unmarshal(raw, &f) != nil || f.Version != appleStorefrontArtistCacheVersion || len(f.Entries) != 1 {
+			t.Errorf("v%d:存盘该写成当前版本:%s", version, raw)
+		}
 	}
 }
 

@@ -185,8 +185,9 @@ type pluginCoverFlight struct {
 	cut        bool
 }
 
-// worthRetrying:这一次没取到,等着的调用方(ctx 是它自己的)该不该自己再取一次。只在没取到的原因跟等着的一方无关时
-// 再取:发起方自己被取消 / 到点,或者发起方走后台档被挡下、等着的是前台。发起方跟它同档、真没取到的不再取,
+// worthRetrying:这一次没取到,等着的调用方(ctx 是它自己的)该不该自己再取一次。只在没取到的原因可能跟等着的一方无关时
+// 再取:发起方自己被取消 / 到点(cut),或者发起方是后台档、等着的是前台。后一种按档位判,不分发起方是被出口闸挡下还是
+// 真取了没拿到:真没拿到的前台再取一次同样拿不到,随后写 .miss,不会反复取。发起方跟它同档、没取到的不再取,
 // 同一张图不经出口取第二次。见 09 章决策 509。
 func (f *pluginCoverFlight) worthRetrying(ctx context.Context) bool {
 	return f.data == nil && (f.cut || (f.background && !isBackgroundOutbound(ctx)))

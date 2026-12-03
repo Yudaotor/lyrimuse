@@ -238,7 +238,7 @@ enum LastfmLoveAPI {
         req.timeoutInterval = 10
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = LastfmLove.formBody(params).data(using: .utf8)
-        guard let json = await send(req, operation: method) else { return false }
+        guard let json = await send(req, operation: method)?.json else { return false }
         guard LastfmLove.writeSucceeded(json) else {
             logger.notice("\(method, privacy: .public): api error \((json["error"] as? Int) ?? -1, privacy: .public)")
             return false
@@ -246,23 +246,28 @@ enum LastfmLoveAPI {
         return true
     }
 
-    /// 不签名的只读请求:`request` 按给的 api_key 拼请求。个人 key 被拒、内置 key 没被拒时记下(`LastfmAppKeys.noteOwnReadRejected`)
-    /// 并换内置 key 再发一次,跟统计请求同一个做法(`LastfmStatsService.requestDetailed`)。交回应答和最后用的那把 key。
+    /// 不签名的只读请求:`request` 按给的 api_key 拼请求。按真实 HTTP 状态判被拒(`LastfmErrorClassifier.readRejected`,认不出的
+    /// 403 也算);个人 key 被拒、内置 key 没被拒、没盖 `debug/lastfm-reads` 时记下(`LastfmAppKeys.noteOwnReadRejected`)并换内置 key
+    /// 再发一次,跟统计请求同一个判据(`LastfmKeyPolicy.readRetryKey`)。交回应答和最后用的那把 key。
     private static func sendRead(apiKey: String, operation: String, priority: LastfmRateLimiter.Priority = .interactive,
                                  request: (String) -> URLRequest?) async -> (json: [String: Any]?, key: String) {
         guard let req = request(apiKey) else { return (nil, apiKey) }
-        let json = await send(req, operation: operation, priority: priority)
-        guard let code = json?["error"] as? Int,
-              LastfmErrorClassifier.classify(httpStatus: 200, code: code, message: json?["message"] as? String ?? "") == .keyRejected,
-              let builtinKey = LastfmAppKeys.builtinReadFallback, builtinKey != apiKey,
-              let retry = request(builtinKey) else { return (json, apiKey) }
+        let first = await send(req, operation: operation, priority: priority)
+        guard let first, LastfmErrorClassifier.readRejected(httpStatus: first.status, body: first.body) else {
+            return (first?.json, apiKey)
+        }
+        let overridden = await MainActor.run { LastfmMirrorStatusWatcher.shared.readsDebugOverride != nil }
+        guard let builtinKey = LastfmKeyPolicy.readRetryKey(rejectedKey: apiKey, builtinFallback: LastfmAppKeys.builtinReadFallback,
+                                                            alreadyRetried: false, overridden: overridden),
+              let retry = request(builtinKey) else { return (first.json, apiKey) }
         LastfmAppKeys.noteOwnReadRejected(apiKey)
         logger.notice("\(operation, privacy: .public): own API key rejected for reads, retrying with the built-in key")
-        return (await send(retry, operation: operation, priority: priority), builtinKey)
+        return (await send(retry, operation: operation, priority: priority)?.json, builtinKey)
     }
 
+    /// 交回应答体(读不出 JSON 时 `json` 为 nil)和 HTTP 状态;nil = 请求没成(网络错误)。
     private static func send(_ req: URLRequest, operation: String,
-                             priority: LastfmRateLimiter.Priority = .interactive) async -> [String: Any]? {
+                             priority: LastfmRateLimiter.Priority = .interactive) async -> (json: [String: Any]?, status: Int, body: Data)? {
         await LastfmRateLimiter.shared.acquire(priority: priority)
         let start = Date()
         let host = req.url?.host ?? "ws.audioscrobbler.com"
@@ -278,12 +283,12 @@ enum LastfmLoveAPI {
                 await LastfmRateLimiter.shared.reportThrottled(cooldown: 2)
             }
             // Last.fm 的 API 错误多以 200 + {"error":N} 返回,也有 4xx 带同样 body 的;两种都交给
-            // 调用方按 body 判。body 读不出来才算失败。
-            guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            // 调用方按 body 和状态判。body 读不出来时 json 为 nil(不带码的 403 仍按状态算被拒)。
+            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            if obj == nil {
                 logger.notice("\(operation, privacy: .public): http \(status, privacy: .public), unreadable body")
-                return nil
             }
-            return obj
+            return (obj, status, data)
         } catch {
             NetworkAuditLog.record(service: "lastfm", operation: operation, host: host, statusCode: nil,
                                    durationMs: Date().timeIntervalSince(start) * 1000, error: error)

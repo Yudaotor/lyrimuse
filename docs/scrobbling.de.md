@@ -117,7 +117,7 @@ Die alten Schlüssel werden weiterhin gelesen, aber nicht mehr geschrieben, und 
 
 ## 5. Wenn ein Scrobble fehlschlägt
 
-Fehler werden eingeordnet, weil die richtige Reaktion jeweils eine andere ist. „Vermerken“ heißt unten, dass die Wiedergabe in ein lokales Protokoll geschrieben wird, aus dem ein **Nachreichen** – manuell gestartet mit **Nachreichen** neben der Zahl „zu übermittelnder Wiedergaben“ unter deinen letzten Wiedergaben – sie später übermitteln kann.
+Fehler werden eingeordnet, weil die richtige Reaktion jeweils eine andere ist. „Vermerken“ heißt unten, dass die Wiedergabe in ein lokales Protokoll geschrieben wird, aus dem ein **Nachreichen** – manuell gestartet mit **Nachtragen** neben der Zahl „zu übermittelnder Wiedergaben“ unter deinen letzten Wiedergaben – sie später übermitteln kann.
 
 | Was passiert ist | Was wir tun |
 |---|---|

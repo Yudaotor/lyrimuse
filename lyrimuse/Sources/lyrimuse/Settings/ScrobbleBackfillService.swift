@@ -49,6 +49,8 @@ final class ScrobbleBackfillService: ObservableObject {
         var abortedReason: String?
         /// 当前账号名下核对不了的隔离收听(Last.fm 只读请求每把 key 都被拒),只有空跑带。
         var unverifiable = 0
+        /// 「仍然补交」途中只读接口恢复了、没交的条数:照旧隔离,留给引擎自动核对。
+        var leftToCheck = 0
 
         // 手写 init(from) —— **不能**靠上面那些属性默认值:Swift 自动合成的解码器对**非可选**属性一律走
         // decode(_:forKey:),缺 key 直接 throw,**属性默认值不参与解码**。而 Go 那边
@@ -60,7 +62,7 @@ final class ScrobbleBackfillService: ObservableObject {
         // 「重新自动匹配」的结论是同一条 Go→Swift 边界上的同一类错配。selftest 里「omitempty 边界」那道守卫
         // 从 Go 的 struct tag 反推这条要求。
         private enum CodingKeys: String, CodingKey {
-            case items, eligible, accepted, ignored, skippedTooOld, quarantined, abortedReason, unverifiable
+            case items, eligible, accepted, ignored, skippedTooOld, quarantined, abortedReason, unverifiable, leftToCheck
         }
 
         init(from decoder: Decoder) throws {
@@ -73,6 +75,7 @@ final class ScrobbleBackfillService: ObservableObject {
             quarantined = try c.decodeIfPresent(Int.self, forKey: .quarantined) ?? 0
             abortedReason = try c.decodeIfPresent(String.self, forKey: .abortedReason)
             unverifiable = try c.decodeIfPresent(Int.self, forKey: .unverifiable) ?? 0
+            leftToCheck = try c.decodeIfPresent(Int.self, forKey: .leftToCheck) ?? 0
         }
     }
 
@@ -220,6 +223,15 @@ final class ScrobbleBackfillService: ObservableObject {
             finishBusy()
             logger.notice("unverifiable dry run: eligible=\(out?.eligible ?? -1, privacy: .public)")
         }
+    }
+
+    /// 调试深链 `debug/lastfm-unverifiable?action=preview-left`:上一次结果当作「仍然补交」途中读接口恢复、剩下的留给自动核对
+    /// (`leftToCheck` 取此刻核对不了的条数,至少 1)。只改界面内存,不跑引擎、不写收听日志。
+    func previewLeftToCheck() {
+        guard !busy else { return }
+        let n = max(pending?.unverifiable ?? 0, 1)
+        lastRun = try? JSONDecoder().decode(Outcome.self, from: Data(#"{"leftToCheck":\#(n)}"#.utf8))
+        lastRunFailed = false
     }
 
     /// 用户读完那句结果、把它关掉。下次点「补提交」也会自己清(见 runBackfill)。

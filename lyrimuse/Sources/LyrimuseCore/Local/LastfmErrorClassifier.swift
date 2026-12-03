@@ -46,4 +46,11 @@ public enum LastfmErrorClassifier {
         let message = obj?["message"] as? String ?? ""
         return (classify(httpStatus: httpStatus, code: code, message: message), code, message)
     }
+
+    /// 一次只读请求的应答是不是 key 被拒:非 200(不管带不带码,认不出的 403 也算),或 200 带 error 码,按 `classify` 归成
+    /// `.keyRejected`。200 且没有 error 码的是正常应答。用真实的 HTTP 状态判,别写死 200。
+    public static func readRejected(httpStatus: Int, body: Data) -> Bool {
+        let (cls, code, _) = classify(httpStatus: httpStatus, body: body)
+        return cls == .keyRejected && (httpStatus != 200 || code != 0)
+    }
 }

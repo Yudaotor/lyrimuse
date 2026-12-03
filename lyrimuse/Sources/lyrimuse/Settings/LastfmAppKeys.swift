@@ -88,11 +88,8 @@ enum LastfmAppKeys {
         return .init(key: ownKey, secret: ownSecret)
     }
 
-    /// 用户自己的 key 的只读请求被拒时,有没有内置的可换:构建里有内置 key、它的只读请求没在被拒。
-    static var builtinUsable: Bool {
-        guard let b = builtin else { return false }
-        return !LastfmKeyPolicy.benched(b.key, role: LastfmKeyPolicy.builtinRole, health: health, now: Date())
-    }
+    /// 用户自己的 key 的只读请求被拒时,有没有内置的可换:同 `builtinReadFallback`,只看结论、不到点复探,见 12 章决策 117。
+    static var builtinUsable: Bool { builtinReadFallback != nil }
 
     enum BuiltinProAnswer: Equatable {
         case rejected

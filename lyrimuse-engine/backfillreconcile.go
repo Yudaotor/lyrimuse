@@ -22,8 +22,8 @@ import (
 // 这些收听照旧隔离,App 在 Last.fm 页列出条数,用户点「补交」才解除隔离交上去(backfill-lastfm -unverifiable,
 // runBackfillUnverifiable),当初其实已经落库的会多出一条重复。见 12 章决策 114。
 //
-// 两个进程都会解除隔离(常驻进程核对后、补交子命令交之前),一律经 releaseQuarantined:同一条只有一边放得出,
-// 另一边看到已经解除就不交。
+// 两个进程都会解除隔离(常驻进程核对后经 releaseQuarantined、补交子命令交之前经 releaseUnverifiableBatch),都在收听日志的
+// 跨进程锁里先重读再写:同一条只有一边放得出,另一边看到已经解除就不交。
 //
 // 只核对隔离行记的账号(listenLogLine.U)就是当前账号的:查的是当前账号的 user.getRecentTracks,重交也交到当前账号,
 // 换过账号的旧收听在新账号上当然「查不到」,放出来就成了往新账号里写一条删不掉的别人的收听。所以换过账号的、
@@ -262,9 +262,10 @@ func unverifiableQuarantined(now time.Time, s *lastfmScrobbler) []quarantinedLis
 // 不在这一趟里交。当初那次提交其实已经落库的话,Last.fm 上会多一条重复的。
 // dryRun 只列出会交哪些(Eligible / Items),不写收听日志、不发请求。
 //
-// 隔离按批解除:每批发送前才给这一批写 "r"(releaseQuarantined,常驻进程刚放过的跳过);这一批确定没落库就停手
-// (限流、凭据失效、总时限到点没发出去)或回执写不进时,放出来没交成的写回隔离。中途停手时没轮到的批次从没放过,
-// 照旧隔离、照旧列在 Last.fm 页。每批之前重读 key 结论:只读接口这期间恢复了,剩下的留给常驻进程核对,不盲交。
+// 隔离按批解除:每批发送前才给这一批写 "r"(releaseUnverifiableBatch,放出来就会交的才放);这一批确定没落库就停手
+// (限流、凭据失效、总时限到点没发出去)或回执、隔离标记写不进时,放出来没交成的写回隔离。中途停手时没轮到的批次从没放过,
+// 照旧隔离、照旧列在 Last.fm 页。每批之前重读 key 结论:只读接口这期间恢复了,剩下的留给常驻进程核对、不盲交,
+// 条数记在 LeftToCheck。
 func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun bool) backfillOutcome {
 	if s == nil {
 		return backfillOutcome{AbortedReason: "last.fm not configured"}
@@ -288,7 +289,8 @@ func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun boo
 	log.Printf("backfill: submitting %d quarantined listen(s) that cannot be checked against Last.fm", len(pending))
 	now := time.Now()
 	readsBack := false
-	return submitBackfill(ctx, s, pending, backfillOutcome{Eligible: len(pending)}, backfillGate{
+	leftToCheck := 0
+	out := submitBackfill(ctx, s, pending, backfillOutcome{Eligible: len(pending)}, backfillGate{
 		ready: func(batch []listenLogLine) ([]listenLogLine, error) {
 			reloadLastfmKeyVerdicts()
 			if readsBack || !lastfmReadsRejectedOnEveryKey(s.quarantineCheckPrimaryKey()) {
@@ -296,19 +298,10 @@ func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun boo
 					log.Printf("backfill: Last.fm reads work again, leaving the rest quarantined for the automatic check")
 				}
 				readsBack = true
+				leftToCheck += len(batch)
 				return nil, nil
 			}
-			var released []listenLogLine
-			for _, l := range batch {
-				ok, err := releaseQuarantined(l.UTS, nil)
-				if err != nil {
-					return released, err
-				}
-				if ok {
-					released = append(released, l)
-				}
-			}
-			return stillPendingForBackfill(released, now, s.user), nil
+			return releaseUnverifiableBatch(batch, now, s.user)
 		},
 		unsent: func(batch []listenLogLine) {
 			for _, l := range batch {
@@ -319,4 +312,35 @@ func runBackfillUnverifiable(ctx context.Context, s *lastfmScrobbler, dryRun boo
 			}
 		},
 	})
+	out.LeftToCheck = leftToCheck
+	return out
+}
+
+// releaseUnverifiableBatch:-unverifiable 每批发送前解除隔离,一次加锁、一次读、一次写。只放此刻还隔离着、没有回执、
+// 放出来就会被交的(backfillWanted,口径同普通补交,含「不在常驻进程重发队列里」),交回放了哪几条;别的一条不写 "r",
+// 照旧隔离。重发队列也在锁里读:常驻进程重发一轮撞上结果不明时先写 "q"、轮末才移出队列,这段时间里它既隔离着又排在
+// 队列里,放出来却不交的话,轮末移出队列后就成了普通待补。见 12 章决策 118。
+// 写不进时交回本来要放的全部和错误:一次写入写进了几行说不准,调用方都放回隔离。
+func releaseUnverifiableBatch(batch []listenLogLine, now time.Time, user string) ([]listenLogLine, error) {
+	cutoff := now.Add(-backfillMaxAge).Unix()
+	at := time.Now().Unix()
+	var released []listenLogLine
+	_, err := appendListenLogLinesIf(func(lines []listenLogLine) []listenLogLine {
+		f := foldListenLog(lines)
+		queued := map[int64]bool{}
+		for _, ts := range lfmRetryQueuedTimestamps() {
+			queued[ts] = true
+		}
+		var marks []listenLogLine
+		for _, l := range batch {
+			cur, ok := f.listens[l.UTS]
+			if _, q := f.quarantined[l.UTS]; !ok || !q || backfillWanted(f, cur, user, cutoff, queued) != backfillWant {
+				continue
+			}
+			released = append(released, l)
+			marks = append(marks, listenLogLine{T: "r", V: listenLogSchemaVersion, UTS: l.UTS, AT: at})
+		}
+		return marks
+	})
+	return released, err
 }

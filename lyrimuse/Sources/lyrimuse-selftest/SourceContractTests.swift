@@ -6445,6 +6445,11 @@ func runSourceContractIdentityTests() {
                         && sourceHas(sourceBody("private var unverifiableListensRow: some View", in: tab),
                                      "Button(L10n.t(\"仍然补交\")) { backfill.runBackfill(unverifiable: true) }"), true,
                         "补提交反馈: 核对不了的隔离收听有一行和「仍然补交」(跟待补清单的「补交」分开叫),按下只交它们(backfill-lastfm -unverifiable)")
+            // 「仍然补交」途中只读接口恢复、剩下的留给自动核对(引擎 leftToCheck):结果那句说清,不是只报「已补 0 条」。
+            expectEqual(sourceHas(sourceBody("private func backfillRunResultText()", in: tab), "if last.leftToCheck > 0 {")
+                        && sourceHas(sourceBody("private func backfillRunResultText()", in: tab), "L10n.t(\"已能与 Last.fm 核对，其余 %@ 条将自动核对\")")
+                        && sourceHas(svc, "leftToCheck = try c.decodeIfPresent(Int.self, forKey: .leftToCheck) ?? 0"), true,
+                        "补提交反馈: 「仍然补交」途中读接口恢复,结果那句说剩下的留给自动核对")
         }
     }
 

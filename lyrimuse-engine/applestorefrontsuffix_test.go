@@ -151,6 +151,43 @@ func TestAppleStorefrontSuffixTiePrefersTheLocalArtist(t *testing.T) {
 	}
 }
 
+// 本地署名、曲名都是罗马字,JP 商店里同一歌手的几张单曲曲名全是日文、署名也都对不上本地:只剩跨文字 + 时长。
+// 两张都在 4 秒内、离本地的误差差不到 0.5 秒时分不出是哪首,这个商店当没定位到(不取曲目表);差 0.5 秒以上取近的那张。
+func TestAppleStorefrontSuffixTieAbstainsWhenTwoCrossScriptSinglesAreAsClose(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		other   float64
+		want    string
+		wantAsk string
+	}{
+		{"within the margin", 188.648, "", "[]"},
+		{"clear winner", 189.348, "クスシキ", "[22]"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			looked := withSuffixSingles(t,
+				suffixSingle{id: 11, album: "ダーリン - Single", title: "ダーリン", secs: c.other, by: "ミセス"},
+				suffixSingle{id: 22, album: "クスシキ - Single", title: "クスシキ", secs: 188.448, by: "ミセス"},
+			)
+			_, got, _ := appleStorefrontIdentitiesAndTitle(context.Background(),
+				"Mrs. GREEN APPLE", "KUSUSHIKI", "KUSUSHIKI - Single", 188.348, suffixSamples)
+			if got != c.want || fmt.Sprint(*looked) != c.wantAsk {
+				t.Fatalf("got %q, looked up %v; want %q, %s", got, *looked, c.want, c.wantAsk)
+			}
+		})
+	}
+}
+
+// 冠军曲名跟本地一样(有曲名证据)时不弃权,同署名档里另一张曲名不同、时长同样近也照取。
+func TestAppleStorefrontSuffixPickKeepsASameTitleWinner(t *testing.T) {
+	cands := []itunesResult{
+		{CollectionID: 11, CollectionName: "Other - Single", ArtistName: "Band", TrackName: "Other", TrackTimeMillis: 200100},
+		{CollectionID: 22, CollectionName: "Song - Single", ArtistName: "Band", TrackName: "Song", TrackTimeMillis: 200000},
+	}
+	if got := appleStorefrontSuffixPick("Band", "Song", 200, cands); got != 22 {
+		t.Fatalf("pick = %d, want the same-title single 22", got)
+	}
+}
+
 // 只靠后缀定位到的单曲是别人的:署名不收作别名(本地署名对不上、也认不出是同一份录音换了写法)。
 func TestAppleStorefrontSuffixOnlySingleByAnotherArtistIsNotAnAlias(t *testing.T) {
 	withSuffixSingles(t,

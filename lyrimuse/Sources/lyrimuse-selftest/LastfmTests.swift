@@ -3120,11 +3120,20 @@ func runLastfmTests() {
         // 个人 key 被拒、内置的没被拒:当场换内置 key 重发一次(两处被拒出口都换),重发成功不算被拒,之后的请求直接用内置的。
         expectEqual(sourceCount(request, "if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {") == 2
                     && sourceCount(request, "priority: priority, fallbackFrom: cred.key)") == 2
-                    && sourceHas(sourceBody("private func builtinRetryKey(", in: stats), "guard fallbackFrom == nil, !readsOverridden, let b = LastfmAppKeys.builtinReadFallback, key != b else { return nil }")
+                    && sourceHas(sourceBody("private func builtinRetryKey(", in: stats),
+                                 "LastfmKeyPolicy.readRetryKey(rejectedKey: key, builtinFallback: LastfmAppKeys.builtinReadFallback,")
+                    && sourceHas(sourceBody("private func builtinRetryKey(", in: stats), "alreadyRetried: fallbackFrom != nil, overridden: readsOverridden)")
                     && sourceHas(sourceBody("private func builtinRetryKey(", in: stats), "LastfmAppKeys.noteOwnReadRejected(key)"), true,
                     "只读被拒(契约): 统计请求个人 key 被拒时换内置 key 重发一次、只换一次,并记下给之后的请求")
         let loveSource = sourceText("lyrimuse/Settings/LastfmLoveModel.swift")
-        expectEqual(sourceHas(sourceBody("private static func sendRead(", in: loveSource), "LastfmAppKeys.noteOwnReadRejected(apiKey)")
+        let sendRead = sourceBody("private static func sendRead(", in: loveSource)
+        // 喜欢状态、喜欢列表按真实 HTTP 状态判被拒(认不出的 403 也换 key),盖着 debug/lastfm-reads 时不换,跟统计同一个判据。
+        expectEqual(sourceHas(sendRead, "LastfmErrorClassifier.readRejected(httpStatus: first.status, body: first.body)")
+                    && sourceHas(sendRead, "LastfmKeyPolicy.readRetryKey(rejectedKey: apiKey, builtinFallback: LastfmAppKeys.builtinReadFallback,")
+                    && sourceHas(sendRead, "LastfmMirrorStatusWatcher.shared.readsDebugOverride != nil")
+                    && !sourceHas(sendRead, "httpStatus: 200"), true,
+                    "只读被拒(契约): 喜欢状态、喜欢列表用真实 HTTP 状态判被拒、换 key 判据跟统计共用、调试覆盖盖着时不换")
+        expectEqual(sourceHas(sendRead, "LastfmAppKeys.noteOwnReadRejected(apiKey)")
                     && sourceHas(sourceBody("static func fetchLoved(", in: loveSource), "await sendRead(apiKey: creds.readKey")
                     && sourceHas(sourceBody("static func fetchLovedTracks(", in: loveSource), "apiKey = read.key"), true,
                     "只读被拒(契约): 喜欢状态、喜欢列表的只读请求个人 key 被拒同样换内置 key")
@@ -3319,7 +3328,23 @@ func runLastfmTests() {
                     "结论签名: 被拒 / 读得通翻转算变")
         expectEqual(sig(health("own", own, rejected: true, ago: 60)) == sig(health("own", "another", rejected: true, ago: 60)), false,
                     "结论签名: 换了 key 算变")
-        expectEqual(LastfmKeyPolicy.benched(builtin, role: "builtin", health: both, now: now), true, "读 key: 内置被拒算歇着")
+        // 只读请求被拒时换不换内置 key(统计、喜欢状态、喜欢列表共用):按真实应答走一遍。
+        let rejected = { (status: Int, body: String) in LastfmErrorClassifier.readRejected(httpStatus: status, body: Data(body.utf8)) }
+        let retry = { (r: Bool, used: String, fb: String?, again: Bool, over: Bool) -> String? in
+            r ? LastfmKeyPolicy.readRetryKey(rejectedKey: used, builtinFallback: fb, alreadyRetried: again, overridden: over) : nil
+        }
+        expectEqual(retry(rejected(403, ""), own, builtin, false, false), builtin, "换 key: 403 不带码(认不出的 403)→ 换内置 key")
+        expectEqual(retry(rejected(403, "<html>Forbidden</html>"), own, builtin, false, false), builtin, "换 key: 403 应答体不是 JSON → 换内置 key")
+        expectEqual(retry(rejected(403, #"{"error":33,"message":"Pro Required"}"#), own, builtin, false, false), builtin, "换 key: 403 + 33 → 换")
+        expectEqual(retry(rejected(200, #"{"error":10,"message":"Invalid API key"}"#), own, builtin, false, false), builtin, "换 key: 200 + 10 → 换")
+        expectEqual(retry(rejected(403, #"{"error":6,"message":"Track not found"}"#), own, builtin, false, false), nil, "换 key: 403 带官方表里的码(6)不算被拒")
+        expectEqual(retry(rejected(200, #"{"track":{"name":"x","userloved":"1"}}"#), own, builtin, false, false), nil, "换 key: 正常应答不换")
+        expectEqual(retry(rejected(200, #"{"track":{"name":"Pro"},"message":"subscribe"}"#), own, builtin, false, false), nil,
+                    "换 key: 200 不带 error 码的正常应答里出现 Pro / subscribe 不算被拒")
+        expectEqual(retry(rejected(403, ""), own, builtin, false, true), nil, "换 key: 盖着 debug/lastfm-reads 不换")
+        expectEqual(retry(rejected(403, ""), own, builtin, true, false), nil, "换 key: 已经换过一次不再换")
+        expectEqual(retry(rejected(403, ""), own, nil, false, false), nil, "换 key: 内置 key 在结论里被拒(没有可换的)不换")
+        expectEqual(retry(rejected(403, ""), builtin, builtin, false, false), nil, "换 key: 被拒的就是内置那把不换")
         // 只读请求那条线(统计类接口要 key 的所有者订 Pro):能用的 key 都被拒才算统计停了,被拒的那一路只走内置 key 时说内置。
         let block = { (o: String, b: String?, h: [String: LastfmKeyHealth]) in LastfmKeyPolicy.readBlock(own: o, builtin: b, health: h) }
         let builtinOnly = health("builtin", builtin, rejected: true, ago: 60)

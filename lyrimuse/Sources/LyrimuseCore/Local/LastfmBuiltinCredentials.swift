@@ -92,12 +92,6 @@ public enum LastfmKeyPolicy {
         SHA256.hash(data: Data(key.utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// 这把 key 最近被拒过、还没到再试它的时候。
-    public static func benched(_ key: String, role: String, health: [String: LastfmKeyHealth], now: Date) -> Bool {
-        guard !key.isEmpty, let h = health[role], h.fp == fingerprint(key), h.rejected else { return false }
-        return now.timeIntervalSince1970 - TimeInterval(h.checked) < recheck
-    }
-
     public static func readKey(own: String, builtin: String?, health: [String: LastfmKeyHealth]) -> String {
         guard let builtin, !builtin.isEmpty else { return own }
         if own.isEmpty || own == builtin { return builtin }
@@ -124,6 +118,14 @@ public enum LastfmKeyPolicy {
     /// 设置页 Last.fm 那张卡按它重算「N 条收听状态未知」。
     public static func verdictSignature(_ health: [String: LastfmKeyHealth]) -> [String: String] {
         health.mapValues { "\($0.state)|\($0.fp ?? "")" }
+    }
+
+    /// App 的只读请求被拒、要不要换内置 key 重发一次:被拒的不是内置那把、这一次还没换过、有能换的内置 key
+    /// (`builtinFallback`,结论里它没被拒)、没盖 `debug/lastfm-reads`(`overridden`)。交回要换的那把,nil = 不换。
+    /// 统计请求和喜欢状态 / 喜欢列表共用,两边口径一致。见 12 章决策 117。
+    public static func readRetryKey(rejectedKey: String, builtinFallback: String?, alreadyRetried: Bool, overridden: Bool) -> String? {
+        guard !alreadyRetried, !overridden, let b = builtinFallback, !b.isEmpty, rejectedKey != b else { return nil }
+        return b
     }
 
     /// 引擎记的结论里这把 key 的只读请求被拒(不看歇了多久,只读请求成功一次才撤)。

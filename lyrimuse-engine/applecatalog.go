@@ -614,8 +614,9 @@ var (
 // 「这首歌确实在那张专辑里」的核对**(见 appleStorefrontTrackMatches),实测装进过错人(日文 EP 对上了
 // 别国歌手的同名 EP);v2 起整份换成 {"version":2,"entries":{…}},读到 v1 一律丢掉重查 —— 重查每张专辑只花一次,
 // 比逐条甄别哪条是错的划算,也比只删已知那一条彻底。v2 的单曲 / EP 条目没核对署名(专辑名只是曲名时,别人的同名
-// 单曲也对得上),读到 v2 只丢这些(dropSingleOrEPStorefrontEntries),其余照用;见 03 章决策 26。
-const appleStorefrontArtistCacheVersion = 3
+// 单曲也对得上),读到 v2 只丢这些(dropSingleOrEPStorefrontEntries),其余照用;见 03 章决策 26。v3 里只靠后缀定位到的
+// 单曲 / EP 可能收进了别人的署名(那时还不核对署名),读到 v3 同样只丢单曲 / EP 条目;见 09 章决策 511。
+const appleStorefrontArtistCacheVersion = 4
 
 type appleStorefrontArtistFile struct {
 	Version int                 `json:"version"`
@@ -637,13 +638,13 @@ func loadAppleStorefrontArtistCache(path string) {
 		noteCacheLoaded(path, fmt.Sprintf("%d Apple storefront artist entries", len(f.Entries)))
 		return
 	}
-	if err := json.Unmarshal(data, &f); err == nil && f.Version == 2 && f.Entries != nil {
+	if err := json.Unmarshal(data, &f); err == nil && (f.Version == 2 || f.Version == 3) && f.Entries != nil {
 		kept, dropped := dropSingleOrEPStorefrontEntries(f.Entries)
 		appleStorefrontArtistMu.Lock()
 		appleStorefrontArtistCache = kept
-		appleStorefrontArtistDirty = dropped > 0
+		appleStorefrontArtistDirty = true
 		appleStorefrontArtistMu.Unlock()
-		log.Printf("cache: loaded %d v2 Apple storefront artist entries from %s, dropped %d single/EP entries (re-derived on demand)", len(kept), path, dropped)
+		log.Printf("cache: loaded %d v%d Apple storefront artist entries from %s, dropped %d single/EP entries (re-derived on demand)", len(kept), f.Version, path, dropped)
 		return
 	}
 	var legacy map[string][]string
@@ -1126,25 +1127,45 @@ func appleStorefrontAlbumScore(candidate, local string) int {
 // 定位哪一张。这些全是同分,同一位歌手的别的单曲、别人的翻唱单曲常排在一起,不能只取第一张:先只看自己那首歌
 // (搜索结果是曲目)过得了 appleStorefrontTrackMatches 的,署名对得上本地的优先,再取时长最近的,再取排前面的;
 // 一张都过不了时退回第一张,交给后面挑曲目和各道反证。见 09 章决策 508。
+//
+// 冠军的曲名跟本地不同(只靠跨文字 + 时长认出来)时,同一署名档里曲名不同的亚军时长误差咬得太紧
+// (差距 ≤ appleStorefrontTrackAmbiguityMarginSecs)就交回 0,这个商店当没定位到,跟 appleStorefrontPickTrack
+// 在专辑内的弃权同一道规矩。见 09 章决策 511。
 func appleStorefrontSuffixPick(artist, title string, durationSecs float64, cands []itunesResult) int64 {
-	best, bestOther, bestDiff := -1, true, math.Inf(1)
+	type scored struct {
+		i     int
+		other bool
+		diff  float64
+	}
+	var ok []scored
+	best := -1
 	for i, r := range cands {
 		if !appleStorefrontTrackMatches(title, durationSecs, r) {
 			continue
 		}
-		other := !lyricSourceArtistMatches(r.ArtistName, artist)
-		diff := 0.0
+		c := scored{i: i, other: !lyricSourceArtistMatches(r.ArtistName, artist)}
 		if durationSecs > 0 {
-			diff = math.Abs(r.TrackTimeMillis/1000 - durationSecs)
+			c.diff = math.Abs(r.TrackTimeMillis/1000 - durationSecs)
 		}
-		if best < 0 || (bestOther && !other) || (other == bestOther && diff < bestDiff) {
-			best, bestOther, bestDiff = i, other, diff
+		ok = append(ok, c)
+		if best < 0 || (ok[best].other && !c.other) || (c.other == ok[best].other && c.diff < ok[best].diff) {
+			best = len(ok) - 1
 		}
 	}
 	if best < 0 {
 		return cands[0].CollectionID
 	}
-	return cands[best].CollectionID
+	champ := ok[best]
+	champName := normLoose(cands[champ.i].TrackName)
+	if champName != normLoose(title) {
+		for _, c := range ok {
+			if c.i != champ.i && c.other == champ.other && normLoose(cands[c.i].TrackName) != champName &&
+				c.diff-champ.diff <= appleStorefrontTrackAmbiguityMarginSecs {
+				return 0
+			}
+		}
+	}
+	return cands[champ.i].CollectionID
 }
 
 func appleChineseStorefront(country string) bool {

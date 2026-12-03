@@ -139,6 +139,8 @@ type backfillOutcome struct {
 	// 当前账号名下核对不了的隔离收听条数(只读请求每把 key 都被拒,unverifiableQuarantined),只在空跑时填。
 	// App 据此在 Last.fm 页给一行「补交」(backfill-lastfm -unverifiable)。
 	Unverifiable int `json:"unverifiable"`
+	// -unverifiable 途中只读接口恢复了、没放出来交的条数:照旧隔离,留给常驻进程核对(runBackfillUnverifiable)。
+	LeftToCheck int `json:"leftToCheck"`
 }
 
 // pendingBackfillListens 折叠日志,返回"还没提交过、且在回溯窗口内"的收听,按 uts 升序。排在常驻进程 Last.fm
@@ -156,32 +158,50 @@ func pendingBackfillListens(now time.Time, user string) (pending []listenLogLine
 	}
 	cutoff := now.Add(-backfillMaxAge).Unix()
 	for uts, l := range f.listens {
-		if f.submitted[uts] || queued[uts] {
-			continue
-		}
-		if l.U != "" && !strings.EqualFold(l.U, user) {
-			continue
-		}
 		// 隔离:发出去了但没拿到回执。**跟已提交一样排除**,不在这里重发 —— 常驻进程核对过、确认没有的才解除并
 		// 排进重发队列(见 markQuarantined、reconcileQuarantined)。
 		if _, q := f.quarantined[uts]; q {
 			continue
 		}
-		// 本地复核一遍"算不算一次收听"—— 不信任日志一定干净(可能被手工编辑过,或是
-		// 旧版本写下的)。
-		// 短曲目按**当前**开关判(tooShortToScrobble):开关开着时写下的短曲目记录,关掉后再
-		// 回填会被这里筛掉——回填是把"现在也算收听"的记录补上去,不是复刻当时的口径。
-		if tooShortToScrobble(l.DUR) {
-			continue
-		}
-		if uts < cutoff {
+		switch backfillWanted(f, l, user, cutoff, queued) {
+		case backfillWant:
+			pending = append(pending, l)
+		case backfillTooOld:
 			tooOld++
-			continue
 		}
-		pending = append(pending, l)
 	}
 	sort.Slice(pending, func(i, j int) bool { return pending[i].UTS < pending[j].UTS })
 	return pending, tooOld
+}
+
+type backfillWantVerdict int
+
+const (
+	backfillSkip backfillWantVerdict = iota
+	backfillWant
+	backfillTooOld
+)
+
+// backfillWanted:这条收听此刻该不该补交(不看隔离,隔离由调用方各自判)。pendingBackfillListens 和
+// releaseUnverifiableBatch 共用,两处口径必须一致。queued 是常驻进程重发队列里的时间戳。
+func backfillWanted(f listenLogFold, l listenLogLine, user string, cutoff int64, queued map[int64]bool) backfillWantVerdict {
+	if f.submitted[l.UTS] || queued[l.UTS] {
+		return backfillSkip
+	}
+	if l.U != "" && !strings.EqualFold(l.U, user) {
+		return backfillSkip
+	}
+	// 本地复核一遍"算不算一次收听"—— 不信任日志一定干净(可能被手工编辑过,或是
+	// 旧版本写下的)。
+	// 短曲目按**当前**开关判(tooShortToScrobble):开关开着时写下的短曲目记录,关掉后再
+	// 回填会被这里筛掉——回填是把"现在也算收听"的记录补上去,不是复刻当时的口径。
+	if tooShortToScrobble(l.DUR) {
+		return backfillSkip
+	}
+	if l.UTS < cutoff {
+		return backfillTooOld
+	}
+	return backfillWant
 }
 
 // listenLogFold 是收听日志按行折叠后的样子(读侧唯一权威,pendingBackfillListens / quarantinedBackfillListens 共用)。
@@ -571,26 +591,23 @@ func submitBackfill(ctx context.Context, s *lastfmScrobbler, pending []listenLog
 
 		res, err := s.scrobbleBatch(ctx, batch)
 		if err != nil {
-			// 停手是一定的(见本函数头注释),但**要不要隔离**取决于这一批到底有没有可能
-			// 已经落库 —— 隔离了补交就不再交(pendingBackfillListens 把 "q" 跟"已提交"同等排除),
-			// 用错了,一批从没提交过的收听就得等常驻进程逐条核对完才交得上去。
-			//
-			// 修:原来无条件整批隔离。但 scrobbleBatch 的错误里有一半是
-			// **服务端明确表过态、确定没落库**的 —— 限流(29)、凭据失效(4/9/10/26) ——
-			// 这些恰恰是最该留在清单里等下次的。一次限流就永久吃掉 50 条,而限流在补
-			// 几百条历史时几乎必然会遇到。判据跟 recordFailedMirror 共用 mayHaveStored(),
-			// 口径统一。
-			definitelyNotStored := backfillBatchNeverStored(err)
-			if definitelyNotStored {
+			// 停手是一定的(见本函数头注释)。确定没落库的(backfillBatchNeverStored,判据跟 recordFailedMirror
+			// 共用 mayHaveStored)留在清单里、不隔离:隔离了补交就不再交。见 12 章决策 118。
+			if backfillBatchNeverStored(err) {
 				gate.restore(batch)
 				out.AbortedReason = err.Error()
 				warnf("backfill: aborted, %d listen(s) stay pending (server refused, nothing stored): %v", len(batch), err)
 				return out
 			}
-			// 状态未知(网络错误/超时/服务端说自己暂时不可用/回执畸形)→ 可能已落库,
-			// 重发是最大的自造重复源,整批进隔离。
-			for _, it := range batch {
-				markQuarantined(it.UTS, s.user)
+			// 状态未知(网络错误/超时/服务端说自己暂时不可用/回执畸形)→ 可能已落库,整批进隔离。隔离行写不进就停手,
+			// 从那一条起交给 gate.restore,同回执写不进那一支。
+			for i, it := range batch {
+				if werr := markQuarantinedChecked(it.UTS, s.user); werr != nil {
+					gate.restore(batch[i:])
+					out.AbortedReason = "listen log write failed: " + werr.Error()
+					warnf("backfill: aborted (%v), quarantine mark could not be written: %v", err, werr)
+					return out
+				}
 				out.Quarantined++
 			}
 			out.AbortedReason = err.Error()
@@ -611,7 +628,12 @@ func submitBackfill(ctx context.Context, s *lastfmScrobbler, pending []listenLog
 			case res.ignored[it.UTS] != "":
 				// 服务端**明确**拒了这条(时间戳超窗、艺人被判无效等)。重试同样会被拒,
 				// 所以照样记回执不再重来;但计入 ignored 单独报给用户,不冒充成功。
-				markBackfilled(it.UTS)
+				if err := markBackfilledChecked(it.UTS); err != nil {
+					gate.restore(batch[i:])
+					out.AbortedReason = "listen log write failed: " + err.Error()
+					warnf("backfill: aborted, the receipt of an ignored listen could not be written: %v", err)
+					return out
+				}
 				out.Ignored++
 				log.Printf("backfill: ignored by server: %s - %s (%s)", it.AR, it.TI, res.ignored[it.UTS])
 			default:

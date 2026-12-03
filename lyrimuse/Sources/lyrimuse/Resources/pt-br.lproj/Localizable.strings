@@ -1369,6 +1369,7 @@
 "已由「自动识别」接管，取消「自动识别」后将仅识别勾选的播放器" = "Coberto pela “Detecção automática”. Desative-a para reconhecer só os players selecionados";
 "已签名" = "Com assinatura";
 "已缓存读音" = "Pronúncia em cache";
+"已能与 Last.fm 核对，其余 %@ 条将自动核对" = "Já é possível verificar com o Last.fm; os %@ restantes serão verificados automaticamente";
 "已自动停用：内存占用过高" = "Desativado automaticamente: uso excessivo de memória";
 "已自动停用：连续出错" = "Desativado automaticamente: erros repetidos";
 "已自动跳过广告" = "Anúncio pulado automaticamente";

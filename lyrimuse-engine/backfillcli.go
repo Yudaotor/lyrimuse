@@ -6,7 +6,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
 	"time"
 )
 
@@ -28,6 +30,8 @@ func runBackfillLastfmCLI(args []string) {
 	unverifiable := fs.Bool("unverifiable", false, "submit only the quarantined listens that cannot be checked against Last.fm (read requests rejected on every API key); any of them may end up duplicated on Last.fm")
 	timeoutSecs := fs.Int("timeout", 600, "overall timeout in seconds")
 	_ = fs.Parse(args)
+	ctx, cancel := backfillCLIContext(time.Duration(*timeoutSecs) * time.Second)
+	defer cancel()
 
 	if configDir() == "" {
 		emitBackfillOutcome(backfillOutcome{AbortedReason: "cannot resolve home directory"})
@@ -81,13 +85,25 @@ func runBackfillLastfmCLI(args []string) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*timeoutSecs)*time.Second)
-	defer cancel()
 	if *unverifiable {
 		emitBackfillOutcome(runBackfillUnverifiable(ctx, scrobbler, *dryRun))
 		return
 	}
 	emitBackfillOutcome(runBackfill(ctx, scrobbler, *dryRun))
+}
+
+// backfillCLIContext:补交子命令的 ctx。子命令由 App 拉起、App 读着它的 stderr;App 退出或重启后读端关了,下一次写日志
+// 按 Go 的规则以 SIGPIPE 退出,死在「这一批已经解除隔离 / Last.fm 已收下、还没记下结论」中间。所以忽略 SIGPIPE(日志写不出
+// 不影响收尾),SIGTERM / SIGINT 转成取消:走发送前取消放回隔离、批间取消停手的出口,已发出那一批的回执照常写完。
+// 见 12 章决策 118。
+func backfillCLIContext(timeout time.Duration) (context.Context, context.CancelFunc) {
+	signal.Ignore(syscall.SIGPIPE)
+	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	ctx, cancel := context.WithTimeout(sigCtx, timeout)
+	return ctx, func() {
+		cancel()
+		stop()
+	}
 }
 
 func emitBackfillOutcome(out backfillOutcome) {

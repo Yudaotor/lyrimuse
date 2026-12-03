@@ -79,7 +79,8 @@ final class LastfmStatsService: ObservableObject {
 
     /// 这次被拒的是个人 key、还没换过、内置 key 没被拒时交回内置 key(换它重发一次),同时记下个人 key 被拒;否则 nil。
     private func builtinRetryKey(after key: String, fallbackFrom: String?) -> String? {
-        guard fallbackFrom == nil, !readsOverridden, let b = LastfmAppKeys.builtinReadFallback, key != b else { return nil }
+        guard let b = LastfmKeyPolicy.readRetryKey(rejectedKey: key, builtinFallback: LastfmAppKeys.builtinReadFallback,
+                                                   alreadyRetried: fallbackFrom != nil, overridden: readsOverridden) else { return nil }
         LastfmAppKeys.noteOwnReadRejected(key)
         logger.notice("last.fm: own API key rejected for reads, retrying with the built-in key")
         return b

@@ -349281,6 +349281,107 @@
           }
         }
       }
+    },
+    "已能与 Last.fm 核对，其余 %@ 条将自动核对" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgleich mit Last.fm wieder möglich; die übrigen %@ werden automatisch abgeglichen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm can check them again; the other %@ will be checked automatically"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se pueden comprobar con Last.fm; los %@ restantes se comprobarán automáticamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification auprès de Last.fm est de nouveau possible ; les %@ autres seront vérifiées automatiquement"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अब Last.fm से मिलान हो सकता है; बाक़ी : %@, इन्हें अपने-आप मिलाया जाएगा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ora è possibile verificarli con Last.fm; i restanti %@ verranno verificati automaticamente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fmと照合できるようになりました。残りの%@件は自動的に照合します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 Last.fm과 대조할 수 있어 나머지 %@개는 자동으로 대조합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já é possível verificar com o Last.fm; os %@ restantes serão verificados automaticamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сверка с Last.fm снова доступна; остальные будут сверены автоматически: %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบกับ Last.fm ได้แล้ว อีก %@ รายการจะตรวจสอบโดยอัตโนมัติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last.fm ile yeniden karşılaştırılabiliyor; kalan %@ skroplama otomatik olarak karşılaştırılacak"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Звіряння з Last.fm знову доступне; решту буде звірено автоматично: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã có thể đối chiếu với Last.fm, %@ lượt còn lại sẽ tự đối chiếu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已能与 Last.fm 核对，其余 %@ 条将自动核对"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已能與 Last.fm 核對，其餘 %@ 筆將自動核對"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

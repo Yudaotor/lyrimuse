@@ -427,8 +427,8 @@ func TestRunBackfillUnverifiableStopsReleasingWhenReadsWorkAgain(t *testing.T) {
 	uts := unverifiableSeed(backfillBatchSize + 1)
 
 	out := runBackfillUnverifiable(context.Background(), e.s, false)
-	if out.Accepted != backfillBatchSize || len(e.requests()) != 1 {
-		t.Fatalf("outcome %+v requests=%d, want only the first batch", out, len(e.requests()))
+	if out.Accepted != backfillBatchSize || len(e.requests()) != 1 || out.LeftToCheck != 1 || out.AbortedReason != "" {
+		t.Fatalf("outcome %+v requests=%d, want only the first batch and 1 left to the automatic check", out, len(e.requests()))
 	}
 	if q := quarantinedBackfillListens(time.Now()); len(q) != 1 || q[0].line.UTS != uts[backfillBatchSize] {
 		t.Fatalf("the rest stays quarantined for the daemon: %+v", q)
@@ -454,5 +454,56 @@ func TestReleaseQuarantinedReleasesOnce(t *testing.T) {
 	markBackfilled(uts[1])
 	if ok, _ := releaseQuarantined(uts[1], nil); ok {
 		t.Fatal("already has a receipt: nothing to release")
+	}
+}
+
+// 隔离着、同时还排在常驻进程重发队列里(重发一轮撞上结果不明时先写 "q"、轮末才移出队列的那段时间):点「仍然补交」
+// 不放它、不交它;轮末移出队列后它照旧隔离、照旧算核对不了,不变成普通待补。
+func TestRunBackfillUnverifiableLeavesQueuedListensQuarantined(t *testing.T) {
+	e := setUpUnverifiable(t)
+	uts := unverifiableSeed(2)
+	enqueueLastfmRetry(lfmRetryItem{User: "me", Timestamp: uts[0], Artist: "Artist", Title: "Song 0"})
+
+	out := runBackfillUnverifiable(context.Background(), e.s, false)
+	if out.Accepted != 1 || out.AbortedReason != "" {
+		t.Fatalf("outcome %+v, want only the listen that is not queued accepted", out)
+	}
+	if r := releasedLines(); r[uts[0]] != 0 || r[uts[1]] != 1 {
+		t.Fatalf("released lines %v: the queued one must not be released", r)
+	}
+	dropLfmRetryTimestamps(map[int64]bool{uts[0]: true})
+	if q := quarantinedBackfillListens(time.Now()); len(q) != 1 || q[0].line.UTS != uts[0] {
+		t.Fatalf("after the retry round drops it, it stays quarantined: %+v", q)
+	}
+	if pending, _ := pendingBackfillListens(time.Now(), "me"); len(pending) != 0 {
+		t.Fatalf("it must not become an ordinary pending listen: %+v", pending)
+	}
+	if dry := runBackfill(context.Background(), e.s, true); dry.Unverifiable != 1 {
+		t.Fatalf("still listed as unverifiable: %+v", dry)
+	}
+}
+
+// 「仍然补交」这一批结果不明(Last.fm 回 11 / 16、超时):整批重新隔离在当前账号名下,照旧算核对不了。
+func TestRunBackfillUnverifiableUnknownResultQuarantinesAgain(t *testing.T) {
+	for name, reply := range map[string]func([]string) (string, error){
+		"11":      func([]string) (string, error) { return `{"error":11,"message":"Service Offline"}`, nil },
+		"16":      func([]string) (string, error) { return `{"error":16,"message":"temporarily unavailable"}`, nil },
+		"timeout": func([]string) (string, error) { return "", context.DeadlineExceeded },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := setUpUnverifiableReply(t, reply)
+			uts := unverifiableSeed(2)
+
+			out := runBackfillUnverifiable(context.Background(), e.s, false)
+			if out.Accepted != 0 || out.Quarantined != 2 || out.AbortedReason == "" || len(e.requests()) != 1 {
+				t.Fatalf("outcome %+v requests=%d, want the batch sent once and quarantined", out, len(e.requests()))
+			}
+			if q := quarantinedBackfillListens(time.Now()); len(q) != 2 || q[0].line.UTS != uts[0] || !strings.EqualFold(q[1].account, "me") {
+				t.Fatalf("both quarantined again under the account: %+v", q)
+			}
+			if dry := runBackfill(context.Background(), e.s, true); dry.Unverifiable != 2 || dry.Eligible != 0 {
+				t.Fatalf("the unverifiable row stays: %+v", dry)
+			}
+		})
 	}
 }

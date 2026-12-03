@@ -1357,6 +1357,10 @@ struct AccountLinkingTab: View {
         if last.ignored > 0 {
             parts.append(String(format: L10n.t("%@ 条被 Last.fm 拒绝"), "\(last.ignored)"))
         }
+        // 「仍然补交」途中只读接口恢复了:剩下的没交、留给引擎核对,那一行随即消失,这里说清不是点了没用。
+        if last.leftToCheck > 0 {
+            parts.append(String(format: L10n.t("已能与 Last.fm 核对，其余 %@ 条将自动核对"), "\(last.leftToCheck)"))
+        }
         if let reason = last.abortedReason, !reason.isEmpty {
             parts.append(String(format: L10n.t("已中断：%@"), reason))
         }

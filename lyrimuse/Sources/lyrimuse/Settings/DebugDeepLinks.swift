@@ -802,6 +802,7 @@ enum DebugDeepLinks {
             switch action {
             case "submit": backfill.runBackfill(unverifiable: true)
             case "dry-run": backfill.dryRunUnverifiable()
+            case "preview-left": backfill.previewLeftToCheck()
             default: backfill.refreshPending()
             }
             logger.notice("debug lastfm unverifiable action=\(action, privacy: .public)")
@@ -909,7 +910,9 @@ enum DebugDeepLinks {
         out["pendingEligible"] = backfill.pending.map { $0.eligible as Any } ?? NSNull()
         out["unverifiable"] = backfill.pending.map { $0.unverifiable as Any } ?? NSNull()
         out["unverifiableDryRun"] = backfill.unverifiableDryRun.map { ["eligible": $0.eligible, "uts": $0.items.map(\.uts)] as Any } ?? NSNull()
-        out["lastRun"] = backfill.lastRun.map { ["accepted": $0.accepted, "quarantined": $0.quarantined, "ignored": $0.ignored] as Any } ?? NSNull()
+        out["lastRun"] = backfill.lastRun.map {
+            ["accepted": $0.accepted, "quarantined": $0.quarantined, "ignored": $0.ignored, "leftToCheck": $0.leftToCheck] as Any
+        } ?? NSNull()
         return out
     }
 
