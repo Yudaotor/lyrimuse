@@ -1,0 +1,105 @@
+{
+ "comment": "any-listen 的 isLikelyGarbage(common/utils.ts,默认参数)对拍样例:text 拿它装好的 0.10.1 里那份实现(app.asar)用 node 跑出 garbage。引擎 anyListenLikelyGarbage 必须逐条相同(anylistenfileartist_test.go)。",
+ "cases": [
+  {
+   "text": "RB AL4",
+   "garbage": false
+  },
+  {
+   "text": "Song",
+   "garbage": false
+  },
+  {
+   "text": "\u5468\u6770\u4f26",
+   "garbage": false
+  },
+  {
+   "text": "\u00d6\u00dc\u00bd\u00dc\u00c2\u00d7",
+   "garbage": true
+  },
+  {
+   "text": "Caf\u00e9",
+   "garbage": false
+  },
+  {
+   "text": "Beyonc\u00e9",
+   "garbage": false
+  },
+  {
+   "text": "M\u00f6tley Cr\u00fce",
+   "garbage": false
+  },
+  {
+   "text": "\u00c4\u00d6\u00dc abc",
+   "garbage": true
+  },
+  {
+   "text": "ab\u0001cd",
+   "garbage": false
+  },
+  {
+   "text": "\ufffd\ufffdab",
+   "garbage": true
+  },
+  {
+   "text": "\ud83d\ude00 emoji",
+   "garbage": false
+  },
+  {
+   "text": "a\u0085b",
+   "garbage": true
+  },
+  {
+   "text": "\u00d1o",
+   "garbage": false
+  },
+  {
+   "text": "\u00c0\u00c1",
+   "garbage": true
+  },
+  {
+   "text": "\u65e5\u672c\u8a9e\u306e\u30bf\u30a4\u30c8\u30eb",
+   "garbage": false
+  },
+  {
+   "text": "\u0152uvre",
+   "garbage": false
+  },
+  {
+   "text": "Se\u00f1or Se\u00f1orita",
+   "garbage": false
+  },
+  {
+   "text": "\u00e7\u00e3",
+   "garbage": true
+  },
+  {
+   "text": "\u00d6",
+   "garbage": true
+  },
+  {
+   "text": "\u00d6\u00dc",
+   "garbage": true
+  },
+  {
+   "text": "ab \u00d6\u00fc cd \u00c4\u00e9",
+   "garbage": false
+  },
+  {
+   "text": "\u00a0\u00a0x",
+   "garbage": false
+  },
+  {
+   "text": "x\ty\nz",
+   "garbage": true
+  },
+  {
+   "text": "\u00cb\u00bd\u00c3\u00fb",
+   "garbage": true
+  },
+  {
+   "text": "\u00c3\u00a9t\u00c3\u00a9",
+   "garbage": false
+  }
+ ]
+}

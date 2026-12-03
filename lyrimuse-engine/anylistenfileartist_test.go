@@ -90,22 +90,22 @@ func TestRepairLatin1CJK(t *testing.T) {
 // 读不到的文件(外置盘没挂、刚拷进来)不记,文件出现后能补出歌手;标签改过(修改时间、大小变了)重读。见 02 章决策 333。
 func TestAnyListenFileArtistRereadsAfterMissingOrChanged(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "late.mp3")
-	if got := anyListenFileArtist(path); got != "" {
+	if got := anyListenFile(path).artist; got != "" {
 		t.Fatalf("文件还没有: %q", got)
 	}
-	if _, known := anyListenFileArtistMemoed(path); known {
+	if _, known := anyListenFileMemoed(path); known {
 		t.Fatal("读不到的不记")
 	}
 	if err := os.WriteFile(path, anyListenArtistFixtureMP3(3, []byte("Lyrimuse测试 甲"), false), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := anyListenFileArtist(path); got != "Lyrimuse测试 甲" {
+	if got := anyListenFile(path).artist; got != "Lyrimuse测试 甲" {
 		t.Fatalf("文件出现后补出歌手: %q", got)
 	}
 	if err := os.WriteFile(path, anyListenArtistFixtureMP3(3, []byte("Lyrimuse测试 乙乙"), false), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := anyListenFileArtist(path); got != "Lyrimuse测试 乙乙" {
+	if got := anyListenFile(path).artist; got != "Lyrimuse测试 乙乙" {
 		t.Errorf("标签改过重读: %q", got)
 	}
 }

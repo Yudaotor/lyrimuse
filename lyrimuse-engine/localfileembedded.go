@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // 正在放的文件自己标签里的歌词:同目录没有同名 .lrc 时的退路(见 localFileLyrics)。写成 LRC(带时间标签)的优先 ——
@@ -22,6 +23,8 @@ import (
 //     注释是 COMMENT / DESCRIPTION。
 //   - M4A / MP4:moov › udta › meta › ilst › ©lyr 的 data,注释是 ©cmt。
 // 歌手(第一位)也在同一遍里取:ID3 的 TPE1(v2.2 是 TP1)、ARTIST 键、©ART。只给播放器报空歌手时补身份用(anyListenQueueRow.upcoming)。
+// 歌名、专辑(TIT2 / TALB,v2.2 是 TT2 / TAL;TITLE / ALBUM 键;©nam / ©alb)照 music-metadata 的解法另取一份,给 any-listen 预测它
+// 开播时解析出的歌名专辑用(anyListenParsedName)。
 
 // localFileEmbeddedMaxTagBytes:标签区大过这个就不读(多半塞了大图,歌词帧不会这么大)。
 const localFileEmbeddedMaxTagBytes = 16 << 20
@@ -42,6 +45,12 @@ type localFileTags struct {
 	// artistLatin1:ID3 编码 0 的歌手栏带高位字节时,原字节按 Latin-1 解出来的样子(App 读标签走的 AudioToolbox 就是这样解的,
 	// any-listen 补歌手按它对齐,见 anyListenTagArtist);别的情况为空。
 	artistLatin1 string
+	// title、album:歌名、专辑两栏照 music-metadata(any-listen 解析标签用的库)的解法读出的原样:ID3 编码 0 按 Latin-1,
+	// 别的按帧标的编码,几个值取第一个;Vorbis 注释、MP4 按 UTF-8。
+	title, album string
+	// nameUndecodable:这两栏里有按标的编码解不开的字节(UTF-8 帧、Vorbis、MP4 里不是合法 UTF-8),music-metadata 解出来的样子
+	// 猜不准。
+	nameUndecodable bool
 }
 
 // localFileEmbeddedLyrics 按扩展名读文件标签里的歌词(带时间的优先);认不出的格式、没有能用的为 false。
@@ -248,6 +257,18 @@ func tagsFromVorbisComment(b []byte) localFileTags {
 		if !found {
 			continue
 		}
+		if strings.EqualFold(string(key), "TITLE") || strings.EqualFold(string(key), "ALBUM") {
+			dst := &out.title
+			if strings.EqualFold(string(key), "ALBUM") {
+				dst = &out.album
+			}
+			if !utf8.Valid(value) {
+				out.nameUndecodable = true
+			} else if *dst == "" {
+				*dst = string(value)
+			}
+			continue
+		}
 		if out.artist == "" && strings.EqualFold(strings.TrimSpace(string(key)), "ARTIST") {
 			if text, ok := decodeLyricBytes(value); ok {
 				out.artist = strings.TrimSpace(text)
@@ -380,17 +401,36 @@ func tagsFromMP4Moov(moov []byte) localFileTags {
 		}
 		ilst = body[step.skip:]
 	}
-	text := func(item string) (string, bool) {
+	raw := func(item string) ([]byte, bool) {
 		atom, ok := mp4Child(ilst, item)
 		if !ok {
-			return "", false
+			return nil, false
 		}
 		data, ok := mp4Child(atom, "data")
 		if !ok || len(data) < 8 {
+			return nil, false
+		}
+		return data[8:], true
+	}
+	text := func(item string) (string, bool) {
+		b, ok := raw(item)
+		if !ok {
 			return "", false
 		}
-		s, ok := decodeLyricBytes(data[8:])
+		s, ok := decodeLyricBytes(b)
 		return s, ok && strings.TrimSpace(s) != ""
+	}
+	for _, f := range []struct {
+		item string
+		dst  *string
+	}{{"\xa9nam", &out.title}, {"\xa9alb", &out.album}} {
+		if b, ok := raw(f.item); ok {
+			if utf8.Valid(b) {
+				*f.dst = string(b)
+			} else {
+				out.nameUndecodable = true
+			}
+		}
 	}
 	out.lyrics, out.hasLyrics = text("\xa9lyr")
 	if a, ok := text("\xa9ART"); ok {
@@ -425,7 +465,8 @@ func fileExt(path string) string {
 }
 
 // id3v22FrameIDs:v2.2 用到的三字母帧名 → 同布局的 v2.3 / v2.4 帧名。
-var id3v22FrameIDs = map[string]string{"SLT": "SYLT", "ULT": "USLT", "TXX": "TXXX", "COM": "COMM", "TP1": "TPE1"}
+var id3v22FrameIDs = map[string]string{"SLT": "SYLT", "ULT": "USLT", "TXX": "TXXX", "COM": "COMM", "TP1": "TPE1", "TT2": "TIT2",
+	"TAL": "TALB"}
 
 // tagsFromID3:标签头(10 字节)和标签区 → 歌词和注释。纯函数,单测覆盖。
 func tagsFromID3(header, tag []byte) localFileTags {
@@ -539,6 +580,18 @@ func tagsFromID3(header, tag []byte) localFileTags {
 				}
 				if body[0] == 0 {
 					out.artistLatin1 = latin1HighText(text)
+				}
+			}
+		case "TIT2", "TALB":
+			if len(body) > 1 {
+				text, ok := musicMetadataID3Text(body[0], body[1:])
+				switch {
+				case !ok:
+					out.nameUndecodable = true
+				case id == "TIT2" && out.title == "":
+					out.title = text
+				case id == "TALB" && out.album == "":
+					out.album = text
 				}
 			}
 		case "SYLT":
@@ -739,6 +792,34 @@ func splitID3Terminated(enc byte, b []byte) (head, rest []byte, ok bool) {
 		return b, nil, true
 	}
 	return b[:i], b[i+1:], true
+}
+
+// musicMetadataID3Text:ID3 文本帧的正文照 music-metadata 解:编码 0 按 Latin-1(每个字节就是那个码位),1 / 2 按 UTF-16,
+// 3 按 UTF-8(不合法为 false);几个值(0 字节隔开)取第一个。
+func musicMetadataID3Text(enc byte, b []byte) (string, bool) {
+	switch enc {
+	case 0:
+		first, _, _ := bytes.Cut(b, []byte{0})
+		rs := make([]rune, len(first))
+		for i, c := range first {
+			rs[i] = rune(c)
+		}
+		return string(rs), true
+	case 3:
+		first, _, _ := bytes.Cut(b, []byte{0})
+		if !utf8.Valid(first) {
+			return "", false
+		}
+		return string(first), true
+	case 1, 2:
+		decoded, ok := decodeID3Text(enc, b)
+		if !ok {
+			return "", false
+		}
+		first, _, _ := strings.Cut(decoded, "\x00")
+		return first, true
+	}
+	return "", false
 }
 
 // latin1HighText:b 按 Latin-1 解出来的字串(去掉首尾空白);没有高位字节时为空。

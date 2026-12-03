@@ -131,6 +131,51 @@ func runIINATests() {
                     "IINA 表: 改回 1 倍同样接着表推的位置(锚点报的旧了约 0.29 秒)")
     }
 
+    // ---- 换文件时新文件的锚点带着上一个文件的位置 ----
+    do {
+        // 真机 review1203b:Up2 放到头自然连播 Up3,Up3 的第一份锚点报 19.656(Up2 这块表推到那一刻约 19.78),0.57 秒后才报 0
+        let up2 = H.Clock(anchor: anchor(0, 80.6, track: "up2"), kind: .start, base: 19.385, baseAt: at(100), precise: true)
+        let carried = H.advance(up2, anchor: anchor(19.656, 100.395, track: "up3"), now: at(100.4))
+        expectEqual([carried.kind == .carried, carried.sampleAt == nil, !H.wantsSlider(carried, now: at(101)),
+                     carried.segmentAt == at(100.395)], [true, true, true, true],
+                    "IINA 换文件: 新文件第一份带着上一个文件的位置(跟那块表推的差 0.12 秒),按住、不读滑块")
+        let fresh = H.advance(carried, anchor: anchor(0, 100.963, track: "up3"), now: at(100.97))
+        expectEqual([fresh.kind == .start, near(fresh.base, H.startLagSecs), fresh.baseAt == at(100.963), fresh.sampleAt == at(100.97)],
+                    [true, true, true, true], "IINA 换文件: 等来新文件自己那份 0 秒锚点,按开播补量、读滑块(不当跳转原样用)")
+        let again = H.advance(carried, anchor: anchor(19.656, 100.9, track: "up3"), now: at(100.9))
+        expectEqual([again.kind == .carried, again.segmentAt == carried.segmentAt], [true, true],
+                    "IINA 换文件: 旧位置配新时刻再报一次,接着按住、时限从第一份算")
+        expectEqual(H.advance(carried, anchor: anchor(19.656, 100.42, track: "up3"), now: at(102.3)), carried,
+                    "IINA 换文件: 同一份锚点在时限内原样交回")
+        let expired = H.advance(carried, anchor: anchor(19.656, 100.42, track: "up3"), now: at(100.395 + H.carriedHoldSecs))
+        expectEqual([expired.kind == .observed, expired.base == 19.656, expired.baseAt == at(100.42)], [true, true, true],
+                    "IINA 换文件: 按满时限还没等来新的一份,照原样用")
+        let zero = H.advance(up2, anchor: anchor(0.066, 100.4, track: "up3"), now: at(100.41))
+        let own = H.advance(up2, anchor: anchor(73.2, 100.4, track: "up3"), now: at(100.41))
+        let sameFile = H.advance(up2, anchor: anchor(21.4, 100.4, track: "up2"), now: at(100.41))
+        expectEqual([zero.kind == .start, own.kind == .start, sameFile.kind == .seek], [true, true, true],
+                    "IINA 换文件: 从开头的、离上一个文件的位置远的照开播;同一个文件的锚点不算带过来的")
+        let pausedPrev = H.advance(nil, anchor: anchor(42, 50, playing: false, track: "up2"), now: at(50))
+        expectEqual(H.advance(pausedPrev, anchor: anchor(42.01, 90, track: "up3"), now: at(90.01)).kind, .carried,
+                    "IINA 换文件: 上一个文件暂停着时比它停的位置")
+
+        H.reset()
+        IINAPlayerInfo.reset()
+        let iina = IINAPlayhead.bundleID
+        func read(_ track: String, _ el: Double, _ s: Double) {
+            _ = H.reading(track: track, playing: true, rate: 1, anchorElapsed: el, anchorAt: at(s), duration: 20, pid: nil,
+                          now: at(s + 0.01))
+        }
+        read("s1", 0, 200)
+        read("s2", 10.4, 210)
+        let held = [H.holdsCarriedPosition(bundleID: iina, track: "s2"), H.holdsCarriedPosition(bundleID: iina, track: "s1"),
+                    H.holdsCarriedPosition(bundleID: PlaybackPlayer.vox.bundleIdentifier, track: "s2")]
+        read("s2", 0, 210.6)
+        expectEqual(held + [H.holdsCarriedPosition(bundleID: iina, track: "s2")], [true, false, false, false],
+                    "IINA 换文件: 按住着时轮询那一拍按在加载(只认 IINA、只认那一首),等来新的一份就放开")
+        H.reset()
+    }
+
     // ---- 重新载入同一个文件(列表循环回到开头) ----
     do {
         // 真机 runs/loop1:20 秒的文件放到头,过渡帧(Video、上一圈 19.66 秒)之后 0.54 秒来一份 0 秒锚点,比出声晚约 0.34 秒
@@ -271,10 +316,12 @@ func runIINATests() {
                      sourceHas(client, "|| swinsian != nil || iina != nil"),
                      sourceHas(client, "snapshot.mediaType = raw.mediaType"),
                      sourceHas(client, "|| IINAPlayerInfo.classify(snapshot) == .video"),
-                     sourceHas(client, "|| IINAPlayerInfo.classify(snapshot) == .loading else { return false }"),
+                     sourceHas(client, "|| IINAPlayerInfo.classify(snapshot) == .loading\n"
+                                       + "|| IINAPlayhead.holdsCarriedPosition(bundleID: bundleID, track: snapshot.trackKey) else { return false }"),
                      sourceHas(client, "snapshot.mediaType = probed.mediaType")],
                     [true, true, true, true, true, true, true, true, true],
-                    "IINA 接线: 解码换成 IINAPlayhead 的位置(视频不过)、带上媒体类型、视频不当歌、过渡帧按在加载、单问那份照带类型")
+                    "IINA 接线: 解码换成 IINAPlayhead 的位置(视频不过)、带上媒体类型、视频不当歌、过渡帧和带着上一个文件位置的那份按在加载、"
+                        + "单问那份照带类型")
         expectEqual(client.components(separatedBy: "snapshot = iinaProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1, 2,
                     "IINA 接线: 焦点回退第二级和暂停焦点顶替两处都过同一块表")
         expectEqual(sourceHas(sourceText("LyrimuseCore/Local/IINAPlayhead.swift"),

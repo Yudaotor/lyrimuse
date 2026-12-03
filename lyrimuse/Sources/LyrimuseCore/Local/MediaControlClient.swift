@@ -276,11 +276,13 @@ public enum MediaControlClient {
     /// `artistArrivesLate` 的播放器(KKBOX)开播先发一帧没有歌手的(约半秒后补齐):它在加载这一首,焦点没被别人占着。按
     /// 「在加载」交回空(留着上一首,见 `loadingGraceSeconds`),不去问别家暂停着的会话:焦点回退不问,Kaset 只在放或正要放时
     /// 才顶上来(`kasetWins`)。见 02 章决策 106。歌名还是播放器内部 id 的那一帧(`TrustedPlayers.titleIsPlaceholderID`,哪家都算)
-    /// 同样是在加载这一首,一并按这一档处理。IINA 换文件时那一帧过渡(类型 Video、还是上一首的位置,见 `IINAPlayerInfo`)也是。
+    /// 同样是在加载这一首,一并按这一档处理。IINA 换文件时那一帧过渡(类型 Video、还是上一首的位置,见 `IINAPlayerInfo`)也是,
+    /// 之后新文件那份还带着上一个文件的位置的那一拍(`IINAPlayhead.holdsCarriedPosition`)同样。
     private static func artistNotYetReported(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
         guard TrustedPlayers.artistNotYetReported(bundleID: bundleID, artist: snapshot.artist)
                 || TrustedPlayers.titleIsPlaceholderID(title: snapshot.title, album: snapshot.album)
-                || IINAPlayerInfo.classify(snapshot) == .loading else { return false }
+                || IINAPlayerInfo.classify(snapshot) == .loading
+                || IINAPlayhead.holdsCarriedPosition(bundleID: bundleID, track: snapshot.trackKey) else { return false }
         setSnapshotFailure(.targetLoading)
         kasetLock.lock()
         otherPlayerLoadingThisRound = true

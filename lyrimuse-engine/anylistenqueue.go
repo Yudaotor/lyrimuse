@@ -102,12 +102,24 @@ func (r anyListenQueueRow) localFilePath() string {
 }
 
 // upcoming:待播那一首。本机文件歌手空着时(0.10.1 解析不出单个歌手)按文件标签补,跟 App 补当前这首的同一份
-// (AnyListenPlayerInfo.fileArtist,规则见 anyListenTagArtist),开唱时预取的那份才对得上。
+// (AnyListenPlayerInfo.fileArtist,规则见 anyListenTagArtist);还没解析过的(歌名是文件名、没有专辑)换成它开播时解析出的歌名专辑
+// (anyListenParsedName)。开唱时预取的那份键才对得上。
 func (r anyListenQueueRow) upcoming() upcomingTrack {
 	t := r.upcomingWithoutFile()
 	t.path = r.localFilePath()
-	if t.artist == "" && t.path != "" {
-		t.artist = anyListenFileArtist(t.path)
+	if t.path != "" && (t.artist == "" || anyListenMetaUnparsed(r.Meta)) {
+		t = r.withFileTags(t, anyListenFile(t.path))
+	}
+	return t
+}
+
+// withFileTags:按这个文件读出的那份补 t:歌手空着补歌手,还没解析过、标签解法猜得准的换歌名专辑。
+func (r anyListenQueueRow) withFileTags(t upcomingTrack, f anyListenFileVerdict) upcomingTrack {
+	if t.artist == "" {
+		t.artist = f.artist
+	}
+	if anyListenMetaUnparsed(r.Meta) && f.parsedKnown {
+		t.title, t.album = f.parsedTitle, f.parsedAlbum
 	}
 	return t
 }
@@ -123,21 +135,22 @@ func (r anyListenQueueRow) upcomingWithoutFile() upcomingTrack {
 
 // shuffleCandidate:随机播放时 shuffleCandidates 逐首过的那一份。列表上千首时要逐首过很远,不能每首都 stat、读标签:
 // 先按不碰文件的字段算键,已经解析过的原样交出去(shuffleCandidates 跳过它,queueUpcomingEnrich 也不起),没解析过的才补文件路径;
-// 歌手空着的本机文件要读标签才算得出键,记过的(anyListenFileArtistMemo)直接用,没记过的这一轮最多读 *tagReads 个,读满的这一轮跳过。
+// 歌手空着、还没解析过的本机文件要读标签才算得出键,记过的(anyListenFileArtistMemo)直接用,没记过的这一轮最多读 *tagReads 个,
+// 读满的这一轮跳过。
 func (r anyListenQueueRow) shuffleCandidate(tagReads *int) (upcomingTrack, bool) {
 	t := r.upcomingWithoutFile()
-	if t.artist == "" && r.IsLocal == 1 {
+	if r.IsLocal == 1 && (t.artist == "" || anyListenMetaUnparsed(r.Meta)) {
 		raw, _ := r.meta()
 		key := filepath.Clean(raw)
-		artist, known := anyListenFileArtistMemoed(key)
+		f, known := anyListenFileMemoed(key)
 		if !known && filepath.IsAbs(key) {
 			if *tagReads <= 0 {
 				return upcomingTrack{}, false
 			}
 			*tagReads--
-			artist = anyListenFileArtist(key)
+			f = anyListenFile(key)
 		}
-		t.artist = artist
+		t = r.withFileTags(t, f)
 	}
 	if upcomingNeedsResolve(t) {
 		t.path = r.localFilePath()
@@ -145,53 +158,59 @@ func (r anyListenQueueRow) shuffleCandidate(tagReads *int) (upcomingTrack, bool)
 	return t, true
 }
 
-// anyListenFileArtistMemo:补过歌手的本机文件 → 补出的歌手,连同读标签那一刻文件的修改时间和大小。读不到的(stat 失败、不是普通文件:
-// 外置盘没挂、刚拷进来)不记,下次照读。
+// anyListenFileArtistMemo:读过标签的本机文件 → 补出的歌手和它开播时解析出的歌名专辑,连同读标签那一刻文件的修改时间和大小。
+// 读不到的(stat 失败、不是普通文件:外置盘没挂、刚拷进来)不记,下次照读。
 var (
 	anyListenFileArtistMu   sync.Mutex
-	anyListenFileArtistMemo = map[string]anyListenFileArtistVerdict{}
-	// anyListenFileArtistReads:为补歌手读过几次标签(单测数次数用)。
+	anyListenFileArtistMemo = map[string]anyListenFileVerdict{}
+	// anyListenFileArtistReads:读过几次标签(单测数次数用)。
 	anyListenFileArtistReads int
 )
 
-type anyListenFileArtistVerdict struct {
-	artist  string
-	modTime time.Time
-	size    int64
+// anyListenFileVerdict:一个本机文件按标签补出的歌手(anyListenTagArtist),和 any-listen 开播时解析出的歌名专辑
+// (anyListenParsedName;parsedKnown 为假时猜不准,不用)。
+type anyListenFileVerdict struct {
+	artist                   string
+	parsedTitle, parsedAlbum string
+	parsedKnown              bool
+	modTime                  time.Time
+	size                     int64
 }
 
 const anyListenFileArtistMemoMax = 4096
 
-// anyListenFileArtistMemoed:记过的补出的歌手,不碰文件(随机播放逐首过时用,见 shuffleCandidate)。
-func anyListenFileArtistMemoed(path string) (string, bool) {
+// anyListenFileMemoed:记过的那份,不碰文件(随机播放逐首过时用,见 shuffleCandidate)。
+func anyListenFileMemoed(path string) (anyListenFileVerdict, bool) {
 	anyListenFileArtistMu.Lock()
 	defer anyListenFileArtistMu.Unlock()
 	v, ok := anyListenFileArtistMemo[path]
-	return v.artist, ok
+	return v, ok
 }
 
-// anyListenFileArtist:path 这个文件按标签补出的歌手(anyListenTagArtist)。记过、文件的修改时间和大小没变就用记下的,
-// 变了(改过标签、拷完了)重读;读不到为空、不记。
-func anyListenFileArtist(path string) string {
+// anyListenFile:path 这个文件读标签补出的那份。记过、文件的修改时间和大小没变就用记下的,变了(改过标签、拷完了)重读;
+// 读不到为零值、不记。
+func anyListenFile(path string) anyListenFileVerdict {
 	info, err := os.Stat(path)
 	if err != nil || !info.Mode().IsRegular() {
-		return ""
+		return anyListenFileVerdict{}
 	}
 	anyListenFileArtistMu.Lock()
 	v, ok := anyListenFileArtistMemo[path]
 	anyListenFileArtistMu.Unlock()
 	if ok && v.size == info.Size() && v.modTime.Equal(info.ModTime()) {
-		return v.artist
+		return v
 	}
-	artist := anyListenTagArtist(readLocalFileTags(path))
+	tags := readLocalFileTags(path)
+	v = anyListenFileVerdict{artist: anyListenTagArtist(tags), modTime: info.ModTime(), size: info.Size()}
+	v.parsedTitle, v.parsedAlbum, v.parsedKnown = anyListenParsedName(path, tags)
 	anyListenFileArtistMu.Lock()
 	anyListenFileArtistReads++
 	if _, had := anyListenFileArtistMemo[path]; !had && len(anyListenFileArtistMemo) >= anyListenFileArtistMemoMax {
 		clear(anyListenFileArtistMemo)
 	}
-	anyListenFileArtistMemo[path] = anyListenFileArtistVerdict{artist: artist, modTime: info.ModTime(), size: info.Size()}
+	anyListenFileArtistMemo[path] = v
 	anyListenFileArtistMu.Unlock()
-	return artist
+	return v
 }
 
 // anyListenQueueSQL:队列整份按 position 排,每行带上列表里同一条(解析后的歌名歌手)和 play_info。队列空时没有行(也就没有可推的下一首)。

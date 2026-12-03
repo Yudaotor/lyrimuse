@@ -8,7 +8,10 @@ import os
 /// - 开播(点播、自然连播、上一首 / 下一首、重开文件接着上次的位置)那份比出声晚 0.13~0.5 秒,每次不同;
 /// - 之后常把同一个(已经旧了的)位置配上新的时刻再报一次(都在开播后 0.6~0.7 秒):一段开头 `staleWindowSecs` 以内、
 ///   报的位置比这块表推的小、差在 `staleSlackSecs` 以内,按旧值不采信,表照走;过了开头往回差的照跳转算;
-/// - 改速那一份的位置也是旧的,差到约 0.3 秒:接着这块表推到那一刻的位置,速率换成它报的。
+/// - 改速那一份的位置也是旧的,差到约 0.3 秒:接着这块表推到那一刻的位置,速率换成它报的;
+/// - 换文件时新文件的第一份锚点可能还带着上一个文件的位置(约 0.55 秒后才来新文件自己的那份):不是开头、跟上一个文件这块表推的
+///   差在 `carriedSlackSecs` 以内的按住(`Kind.carried`,`holdsCarriedPosition` 为真时调用方按在加载留住上一首),等新的一份,
+///   最多按住 `carriedHoldSecs`。见 02 章决策 334。
 ///
 /// 所以开播、改速之后在后台读它窗口里的进度滑块(值是百分比,音乐模式下界面定时器每 0.1 秒刷一次):每 20 毫秒读一次,读到值往前跳了一格,
 /// 那一刻(前后两次读的中点)的位置 = 值 × 时长 / 100 + `sliderLagSecs`。滑块只会比出声晚、不会早(它显示的是定时器读到的 mpv 位置,
@@ -37,9 +40,10 @@ public enum IINAPlayhead {
         }
     }
 
-    /// 这一段是怎么来的。`observed`:第一次见到时锚点已经旧了(不是刚开播),照原样用。
+    /// 这一段是怎么来的。`observed`:第一次见到时锚点已经旧了(不是刚开播),照原样用。`carried`:新文件的锚点带着上一个文件的位置,
+    /// 按住不用;`base` / `baseAt` / `rate` 接着上一个文件那块表,好认它接着来的重报。
     public enum Kind: String, Sendable {
-        case start, resume, seek, rate, paused, observed
+        case start, resume, seek, rate, paused, observed, carried
     }
 
     /// 滑块跳格:跳到的位置(秒)和那一刻。
@@ -112,6 +116,10 @@ public enum IINAPlayhead {
     static let reloadStartSecs: Double = 1
     /// 过渡帧比重新载入后那份锚点早到 0.53~0.65 秒,往前看这么久。
     static let reloadLookbackSecs: TimeInterval = 2
+    /// 新文件的锚点离上一个文件这块表推的位置差在这以内,是带过来的旧位置。
+    public static let carriedSlackSecs: Double = 1.5
+    /// 带着旧位置的锚点最多按住这么久(从第一份算),之后照原样用。新文件自己那份在它之后 0.6 秒左右到。
+    public static let carriedHoldSecs: TimeInterval = 2
 
     // MARK: 纯函数
 
@@ -124,8 +132,16 @@ public enum IINAPlayhead {
     /// 来了一份锚点之后的表。同一份锚点原样交回。`afterReload`:这份锚点之前刚见过换文件的过渡帧(`IINAPlayerInfo.sawVideoFrame`),
     /// 同一首从开头起的那份是重新载入(列表循环回到开头),跟开播一样晚,按开播补量、读滑块,别当跳转原样用。纯函数,selftest 覆盖。
     public static func advance(_ clock: Clock?, anchor: Anchor, now: Date, afterReload: Bool = false) -> Clock {
-        if let clock, sameAnchor(clock.anchor, anchor) { return clock }
-        let same = clock?.anchor.track == anchor.track ? clock : nil
+        if let clock, sameAnchor(clock.anchor, anchor) || carriesPreviousPosition(clock, anchor: anchor) {
+            if clock.kind == .carried, now.timeIntervalSince(clock.segmentAt) >= carriedHoldSecs {
+                return carriedExpired(anchor: anchor, now: now)
+            }
+            if sameAnchor(clock.anchor, anchor) { return clock }
+            return Clock(anchor: anchor, kind: .carried, base: continued(clock, at: anchor.at), baseAt: anchor.at,
+                         rate: clock.kind == .carried || clock.anchor.playing ? clock.rate : 0,
+                         segmentAt: clock.kind == .carried ? clock.segmentAt : anchor.at)
+        }
+        let same = clock?.anchor.track == anchor.track && clock?.kind != .carried ? clock : nil
         guard anchor.playing else {
             return Clock(anchor: anchor, kind: .paused, base: anchor.elapsed, baseAt: anchor.at, rate: same?.rate ?? 1)
         }
@@ -163,6 +179,26 @@ public enum IINAPlayhead {
             return Clock(anchor: anchor, kind: .observed, base: anchor.elapsed, baseAt: anchor.at, rate: rate, sampleAt: now)
         }
         return Clock(anchor: anchor, kind: .start, base: anchor.elapsed + startLagSecs * rate, baseAt: anchor.at, rate: rate,
+                     sampleAt: now)
+    }
+
+    /// 这份锚点是不是新文件带着上一个文件的位置:上一块表是别的文件的(或已经按住着这个文件),报的不在开头,跟那块表接着推到
+    /// 这一刻的位置差在 `carriedSlackSecs` 以内。纯函数,selftest 覆盖。
+    public static func carriesPreviousPosition(_ clock: Clock, anchor: Anchor) -> Bool {
+        let fromPrevious = clock.kind == .carried ? clock.anchor.track == anchor.track : clock.anchor.track != anchor.track
+        guard fromPrevious, anchor.elapsed >= reloadStartSecs else { return false }
+        return abs(anchor.elapsed - continued(clock, at: anchor.at)) <= carriedSlackSecs
+    }
+
+    /// 上一个文件那块表接着推到 `at` 的位置(暂停着停在它报的位置)。
+    static func continued(_ clock: Clock, at: Date) -> Double {
+        clock.kind == .carried || clock.anchor.playing ? clock.base + at.timeIntervalSince(clock.baseAt) * clock.rate : clock.anchor.elapsed
+    }
+
+    /// 按满 `carriedHoldSecs` 还没等来新的一份:照原样用这份锚点。
+    static func carriedExpired(anchor: Anchor, now: Date) -> Clock {
+        guard anchor.playing else { return Clock(anchor: anchor, kind: .paused, base: anchor.elapsed, baseAt: anchor.at) }
+        return Clock(anchor: anchor, kind: .observed, base: anchor.elapsed, baseAt: anchor.at, rate: anchor.rate > 0 ? anchor.rate : 1,
                      sampleAt: now)
     }
 
@@ -257,6 +293,12 @@ public enum IINAPlayhead {
     private static let sampling = OSAllocatedUnfairLock<Bool>(initialState: false)
     private static let calibrationDue = OSAllocatedUnfairLock<Date?>(initialState: nil)
     private static let queue = DispatchQueue(label: "lyrimuse.iina.position-slider", qos: .userInitiated)
+
+    /// 这块表此刻按住着 `track` 这份带着上一个文件位置的锚点(`Kind.carried`):调用方按在加载留住上一首。
+    public static func holdsCarriedPosition(bundleID: String?, track: String) -> Bool {
+        guard bundleID == Self.bundleID else { return false }
+        return state.withLock { $0?.kind == .carried && $0?.anchor.track == track }
+    }
 
     /// 系统那份这一拍的原始锚点 → 这块表给的位置。主路径与焦点回退都走这里。没有锚点为 nil(调用方照用系统那份)。
     public static func reading(track: String, playing: Bool, rate: Double?, anchorElapsed: Double?, anchorAt: Date?,

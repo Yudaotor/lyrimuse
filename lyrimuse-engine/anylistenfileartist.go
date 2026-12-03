@@ -1,7 +1,9 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -10,6 +12,101 @@ import (
 // AudioToolbox:ID3 编码 0 的那一栏一律按 Latin-1 解,再按 PlayerTitleSplit.repairingCJKMojibake 还原 GBK / Big5 乱码(只看歌手
 // 这一栏,哪种编码的帧、有没有歌名都一样)、按 RepeatedTagValues 把「乱码;正文」收成一份。这里照同一套走。
 // 夹具在 testdata/anylisten/file-artist.json,Go 和 selftest 两边各跑一遍。见 02 章决策 331、333。
+
+// any-listen 加本机文件时不解析标签(队列那条歌名是文件名、没有专辑),开播时才按 parseFileMetadata 解析、报解析出的歌名专辑。
+// 待播那几首照它的解析规则先算出来(anyListenParsedName),开唱时预取存的键才跟开播时的对得上。它用 music-metadata 读标签,
+// 读法见 localFileTags 的 title / album。见 02 章决策 334。
+
+// anyListenParsedName:any-listen 开播时解析这个文件后报的歌名、专辑,照它的 parseFileMetadata:歌名去掉首尾空白(JS 的 trim),
+// 像乱码的(anyListenLikelyGarbage)按没有算、专辑也不要;没有歌名用去掉扩展名的文件名。标签解法猜不准(nameUndecodable)、
+// 格式不在 anyListenParsesLikeUs 里时 known 为假。
+func anyListenParsedName(path string, t localFileTags) (title, album string, known bool) {
+	if t.nameUndecodable || !anyListenParsesLikeUs(path) {
+		return "", "", false
+	}
+	title = jsTrimSpace(t.title)
+	garbage := anyListenLikelyGarbage(title)
+	if garbage {
+		title = ""
+	} else {
+		album = jsTrimSpace(t.album)
+	}
+	if title == "" {
+		title = nodeBaseName(path)
+	}
+	return title, album, true
+}
+
+// anyListenParsesLikeUs:readLocalFileTags 读的歌名专辑跟 music-metadata 是同一处的格式。WAV 不算:它另读 RIFF 的 INFO 块,
+// readLocalFileTags 只读嵌着的 ID3。
+func anyListenParsesLikeUs(path string) bool {
+	switch strings.ToLower(strings.TrimPrefix(fileExt(path), ".")) {
+	case "mp3", "flac", "ogg", "oga", "opus", "m4a", "m4b", "mp4", "aif", "aiff", "aifc":
+		return true
+	}
+	return false
+}
+
+// jsTrimSpace:同 JS 的 String.prototype.trim:去掉首尾的空白(Zs 类、制表符、换页、垂直制表、BOM)和行终止符;U+0085 不算。
+func jsTrimSpace(s string) string {
+	return strings.TrimFunc(s, func(r rune) bool {
+		switch r {
+		case '\t', '\n', '\v', '\f', '\r', 0xFEFF, 0x2028, 0x2029:
+			return true
+		}
+		return unicode.Is(unicode.Zs, r)
+	})
+}
+
+// nodeBaseName:同 Node 的 basename(p, extname(p)):最后一段去掉最后一个「.」起的扩展名;「.」在开头(隐藏文件)不算扩展名。
+func nodeBaseName(path string) string {
+	base := filepath.Base(path)
+	if i := strings.LastIndex(base, "."); i > 0 {
+		return base[:i]
+	}
+	return base
+}
+
+// anyListenLikelyGarbage:同它的 isLikelyGarbage(common/utils.ts,默认参数):按 UTF-16 码元数算比例,替换符、控制符(制表、换行、
+// 回车除外)多于两成,可打印的不到八成,扩展拉丁(U+00A0~U+00FF)多于三成而 ASCII 字母不到两成,或扩展拉丁连着三个以上,算乱码。
+// 一个字符按它第一个 UTF-16 码元判(增补平面的字符是高代理,算可打印)。夹具 testdata/anylisten/likely-garbage.json 是拿它的实现跑出来的。
+func anyListenLikelyGarbage(s string) bool {
+	if s == "" {
+		return false
+	}
+	var units, bad, printable, extended, letters, run, longest int
+	for _, r := range s {
+		code := int(r)
+		if r > 0xFFFF {
+			code = 0xD800 + (int(r)-0x10000)>>10
+			units += 2
+		} else {
+			units++
+		}
+		if r == utf8.RuneError {
+			bad++
+		}
+		if code < 32 && code != 9 && code != 10 && code != 13 {
+			bad++
+		}
+		if (code >= 32 && code <= 126) || (code >= 160 && code <= 0xFFFF) {
+			printable++
+		}
+		if code >= 0xA0 && code <= 0xFF {
+			extended++
+			run++
+			longest = max(longest, run)
+		} else {
+			run = 0
+		}
+		if (code >= 'A' && code <= 'Z') || (code >= 'a' && code <= 'z') {
+			letters++
+		}
+	}
+	n := float64(units)
+	suspicious := float64(extended)/n > 0.3 && float64(letters)/n < 0.2
+	return float64(bad)/n > 0.2 || float64(printable)/n < 0.8 || suspicious || longest >= 3
+}
 
 // anyListenTagArtist:标签里的歌手按 App 的规则还原、收重复值。编码 0 的那一栏按 Latin-1 原样(artistLatin1)还原,
 // 别的编码读出来的字段本身也可能是错解过一次的乱码(UTF-16 / UTF-8 帧里写着 ÖÜ½ÜÂ×),同样还原。
