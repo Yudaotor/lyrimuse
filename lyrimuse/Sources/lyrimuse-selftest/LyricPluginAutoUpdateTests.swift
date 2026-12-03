@@ -443,7 +443,7 @@ private func lyricPluginAutoUpdateWiring() {
                 "开关: 列表页上一行,一句说明")
     expectEqual(sourceHas(card, "isOn: Binding(get: { store.autoUpdateCheck }, set: { store.setAutoUpdateCheck($0) })"), true, "开关: 读写的是这一个设置")
     expectEqual(sourceHas(card, #".settingsSearchHighlight(title: L10n.t("自动检查更新"))"#), true, "开关: 设置搜索命中时亮这一行")
-    expectEqual(sourceHas(page, "LyricPluginRow(plugin: plugin) } } } optionsCard }"), true,
+    expectEqual(sourceHas(page, "LyricPluginRow(plugin: plugin) } switchesHint } } optionsCard }"), true,
                 "开关: 排在来源卡下面,不套条件,没装来源时也在")
     expectEqual(sourceHas(page, #"if store.pendingUpdate(plugin) != nil { LyricPluginTag(text: L10n.t("有新版本"), tint: .accentColor) }"#), true,
                 "列表行: 有新版等着装时名字后面多一枚小标")

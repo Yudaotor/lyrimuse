@@ -33,6 +33,11 @@ struct LyricPluginSourceIcon: View {
     let size: CGFloat
     @Environment(\.colorScheme) private var scheme
 
+    /// 这个来源的颜色(首字母块的底色):「歌词 › 来源」格子里它那颗勾填这个色。
+    static func tint(_ id: String) -> Color {
+        settingsHex(LyricPluginMonogram.palette[LyricPluginMonogram.colorIndex(id)].tint)
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
         let pair = LyricPluginMonogram.palette[LyricPluginMonogram.colorIndex(id)]
@@ -62,7 +67,7 @@ struct LyricPluginSourceIcon: View {
 
 /// 实验室总览页上的那张卡:一行入口,跟同页外部服务那组是同一种入口行(`LabsEntryRow`),行尾是摘要和「›」
 /// (摘要放不下时挪到说明下面),整行点了进列表页。
-/// 这里没有开关:整套功能没有总开关,来源各自的开关在列表页。见 14 章决策 274。
+/// 这里没有开关:整套功能没有总开关,来源各自的开关是「歌词 › 来源」格子里的勾。见 14 章决策 274、304。
 struct LyricPluginsLabsCard: View {
     let openList: () -> Void
     @ObservedObject private var store = LyricPluginStore.shared
@@ -147,6 +152,81 @@ struct LyricPluginsAddTile: View {
         .accessibilityLabel(L10n.t("添加自定义歌词来源"))
         // 开着「歌词 › 来源」页时跟上插件仓库的变化。见 14 章决策 279。
         .settingsPolling(every: 3, runsOnAppear: true) { LyricPluginStore.shared.refresh() }
+    }
+}
+
+/// 「歌词 › 来源」格子里一个自定义歌词来源的那一格,排在内置来源后面、加号前面。底跟内置来源格同一套:开着是玻璃,关着是细线,
+/// 悬停叠淡底。没有测试小图标:「测试全部」只测内置来源。开着却没在用(需要完成设置、被自动停用、没加载)时尾部一颗橙色感叹号,
+/// 悬停是原因,点了开它的详情面板。悬停状态在格子自己身上,别挪到设置页那一级(一格悬停会让整页重算)。见 14 章决策 304。
+struct LyricPluginSourceTile: View {
+    let plugin: InstalledLyricPlugin
+    @ObservedObject private var store = LyricPluginStore.shared
+    @State private var hovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        HStack(spacing: 4) {
+            LyricPluginSourceCheckbox(plugin: plugin)
+            Spacer(minLength: 0)
+            if let note = store.priorityListNote(plugin.id) {
+                Button {
+                    AppActions.shared.requestSettings(.lyricPlugins)
+                    store.open(.detail(id: plugin.id))
+                } label: {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.orange)
+                }
+                .buttonStyle(.glassIcon())
+                .frame(width: 16, height: 16)
+                .hoverNote(note)
+                .accessibilityLabel(note)
+            }
+        }
+        .padding(.leading, 2)
+        .padding(.trailing, 5)
+        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .contentShape(Rectangle())
+        .background {
+            ZStack {
+                if store.isShownOn(plugin.id) {
+                    Color.clear.settingsCardBackground(cornerRadius: 10)
+                } else {
+                    shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)
+                }
+                shape.fill(Color.primary.opacity(hovering ? 0.05 : 0))
+            }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+        }
+        .onHover { hovering = $0 }
+    }
+}
+
+/// 一个自定义歌词来源的勾:样子同内置来源(`LyricSourceCheckLabel`),圆点填它首字母块的颜色。勾就是它在
+/// features `lyric_plugins.plugins` 名单里的开关:读 `isShownOn`、写经 `toggle`,被自动停用的勾是空的、再勾上是恢复。
+/// 开满时勾不上,响一声,悬停说明换成上限那一句。格子和顺序优先列表共用。见 14 章决策 304。
+struct LyricPluginSourceCheckbox: View {
+    let plugin: InstalledLyricPlugin
+    @ObservedObject private var store = LyricPluginStore.shared
+
+    var body: some View {
+        let on = store.isShownOn(plugin.id)
+        let note = store.canToggle(plugin.id)
+            ? String(format: L10n.t("由你添加的脚本「%@」提供"), plugin.displayName)
+            : LyricPluginsPage.enableLimitText
+        Button {
+            guard store.canToggle(plugin.id) else {
+                NSSound.beep()
+                return
+            }
+            store.toggle(plugin.id, !on)
+        } label: {
+            LyricSourceCheckLabel(name: plugin.displayName, color: LyricPluginSourceIcon.tint(plugin.id), on: on)
+        }
+        .buttonStyle(.plain)
+        .hoverNote(note)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+        .accessibilityHint(note)
     }
 }
 
@@ -252,6 +332,7 @@ struct LyricPluginsPage: View {
                         if index > 0 || store.banner != nil { LyricPluginsPageDivider() }
                         LyricPluginRow(plugin: plugin)
                     }
+                    switchesHint
                 }
             }
             optionsCard
@@ -309,6 +390,30 @@ struct LyricPluginsPage: View {
             Button(L10n.t("编写说明")) { NSWorkspace.shared.open(LyricPluginGuideLink.url(language: L10n.current)) }
                 .buttonStyle(LyricPluginsLinkRowStyle(systemImage: "book.fill", tint: 0xFF8A00, top: 0xFFA126))
         }
+    }
+
+    /// 来源卡最后一行:开关不在这一页,指到「歌词 › 来源」,点了翻过去(那一页停在「来源」段)。只在有来源时出。见 14 章决策 304。
+    private var switchesHint: some View {
+        Button {
+            UserDefaults.standard.set(SettingsSearchCatalog.lyricsSectionDefault, forKey: SettingsSearchCatalog.lyricsSectionKey)
+            AppActions.shared.requestSettings(.tab(.lyrics))
+        } label: {
+            HStack(spacing: 3) {
+                Text(L10n.t("在「歌词 › 来源」中启用或停用"))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .accessibilityHidden(true)
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, LyricPluginsPageMetrics.textLeadingInset)
+        .padding(.trailing, SettingsRowMetrics.horizontalPadding)
+        .padding(.top, 2)
+        .padding(.bottom, 10)
     }
 
     /// 「添加…」点开两条路:选本机文件,或粘贴一个地址。没有来源时空状态里两条路各是一颗按钮。
@@ -403,9 +508,9 @@ struct LyricPluginsPage: View {
     }
 }
 
-/// 列表里的一行:图标块、名字和版本、副标题(主机和能提供;停用 / 出问题时换成原因,退避中带倒数),行尾「⋯」和开关。
+/// 列表里的一行:图标块、名字和版本、副标题(主机和能提供;停用 / 出问题时换成原因,退避中带倒数),行尾「⋯」。
 /// 点一行开详情面板。「⋯」里的几项跟右键菜单同一份,看得见的入口不只靠右键。
-/// 被引擎自动停用的来源开关显示成关着,再打开就是恢复(`LyricPluginStore.toggle`)。
+/// 这一行没有开关,状态只读:开关是「歌词 › 来源」格子里的勾(`LyricPluginSourceCheckbox`),卡底那一行指过去。见 14 章决策 304。
 private struct LyricPluginRow: View {
     let plugin: InstalledLyricPlugin
     @ObservedObject private var store = LyricPluginStore.shared
@@ -442,11 +547,6 @@ private struct LyricPluginRow: View {
             }
             SettingsGlassActionMenu(systemImage: "ellipsis", height: 22, help: L10n.t("更多"), entries: LyricPluginActionMenu(plugin, store: store, showDetail: showDetail).glassEntries)
                 .accessibilityLabel(L10n.t("更多"))
-            Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .disabled(!store.canToggle(plugin.id))
         }
         .settingsHoverRow(cornerRadius: 10)
         .contentShape(Rectangle())
@@ -1409,11 +1509,7 @@ struct LyricPluginDetailSheet: View {
                     .textSelection(.enabled)
                     .help(byline)
             }
-            Spacer(minLength: 8)
-            Toggle(plugin.displayName, isOn: Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) }))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .disabled(!store.canToggle(plugin.id))
+            Spacer(minLength: 0)
         }
 
         // 中间这几张卡放进限高的滚动区:设置项、文件夹两张卡一多,整张面板会比屏幕高,面板的抬头和底下那排按钮就出了屏幕。

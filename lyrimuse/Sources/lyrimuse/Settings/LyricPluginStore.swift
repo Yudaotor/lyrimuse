@@ -425,6 +425,10 @@ final class LyricPluginStore: ObservableObject {
         }
     }
 
+    /// 「歌词 › 来源」顺序优先时落在「未启用的来源」格子里的来源:装着、名单里没开的。名单里开着的(含被自动停用的)在上面的
+    /// 顺序表里各占一行(`priorityListIDs`),两处不重复。
+    var offPlugins: [InstalledLyricPlugin] { installed.filter { !isOn($0.id) } }
+
     /// 用户有没有把这个来源声明成独立来源(详情面板里的开关)。
     func isIndependent(_ id: String) -> Bool { FeatureSettingsStore.shared.lyricPlugins?.isIndependent(id) ?? false }
 

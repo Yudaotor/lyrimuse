@@ -26,6 +26,7 @@ func runLyricPluginTests() {
     lyricPluginAutoDisable()
     lyricPluginSourcesEntry()
     lyricPluginListPage()
+    lyricPluginSourceGrid()
     lyricPluginSettingsModel()
     lyricPluginSecretStore()
     lyricPluginSettingsWiring()
@@ -218,9 +219,8 @@ private func lyricPluginPriorityOrder() {
                 "顺序表: 遥测比较不带自定义来源那几项")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
     let tile = sourceBody("private func lyricPluginPriorityTile(_ id: String) -> some View", in: page)
-    expectEqual(sourceHas(tile, "LyricPluginSourceIcon(id: id, name: name, size: 15) .opacity(note == nil ? 1 : 0.45)")
-                    && !tile.contains("curlybraces") && sourceHas(tile, "LyricPluginCustomBadge()"), true,
-                "顺序表: 自定义来源那一行是跟列表页同一套的首字母淡彩块(跟内置源的色点同为 15pt,没参加匹配的变淡)和「自定义」小标")
+    expectEqual(sourceHas(tile, "LyricPluginSourceCheckbox(plugin: plugin) LyricPluginCustomBadge()") && !tile.contains("Toggle"), true,
+                "顺序表: 自定义来源那一行是跟格子同一颗勾(勾掉落到「未启用的来源」里)和「自定义」小标")
     expectEqual(sourceHas(tile, "let note = lyricPluginStore.priorityListNote(id)") && sourceHas(tile, "Text(verbatim: note)"), true,
                 "顺序表: 开着却没参加匹配的来源在行里写明原因")
     expectEqual(sourceHas(tile, ".layoutPriority("), false, "顺序表: 名字和原因同一个布局优先级,行窄时各自截断")
@@ -395,7 +395,10 @@ private func lyricPluginEnableLimit() {
     expectEqual(sourceHas(store, "var enabledCount: Int { installed.filter { isShownOn($0.id) }.count }"), true, "启用上限: 只数开着的,被自动停用的不占名额")
     expectEqual(sourceHas(store, "guard !installed.contains(where: { $0.id == plugin.id }) else { return }")
                     && sourceHas(store, "setting.setOn(plugin.id, !isAtEnableLimit)"), true, "启用上限: 满了新装的默认停用")
-    expectEqual(page.components(separatedBy: ".disabled(!store.canToggle(plugin.id))").count - 1, 2, "启用上限: 列表行和详情的开关满了都打不开")
+    let checkbox = sourceBody("struct LyricPluginSourceCheckbox: View {", in: page)
+    expectEqual(sourceHas(checkbox, "guard store.canToggle(plugin.id) else { NSSound.beep() return } store.toggle(plugin.id, !on)")
+                    && sourceHas(checkbox, "let note = store.canToggle(plugin.id) ? String(format: L10n.t(\"由你添加的脚本「%@」提供\"), plugin.displayName) : LyricPluginsPage.enableLimitText"), true,
+                "启用上限: 满了格子里的勾勾不上(响一声),悬停说明换成上限那一句")
     expectEqual(sourceHas(page, "case .enableBlocked:\nText(LyricPluginsPage.enableLimitText)"), true, "启用上限: 打不开的那一行写明原因")
     expectEqual(page.contains("installed.count) /"), false, "启用上限: 卡片头不再显示装着几个 / 上限")
     expectEqual(sourceHas(page, #"LyricPluginFacts(rows: [LyricPluginFacts.Row(label: L10n.t("状态")"#), true,
@@ -435,8 +438,8 @@ private func lyricPluginEnableLimit() {
     expectEqual(sourceHas(page, ".truncationMode(.middle) .help(sourceLine)") && sourceHas(page, ".textSelection(.enabled) .help(byline)")
                 && sourceHas(page, #".truncationMode(.middle).help(request.url ?? "")"#) && sourceHas(page, ".help(picked)"), true,
                 "面板里有意只留一行的脚本内容: 悬停能看到全文")
-    expectEqual(sourceHas(lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift"), ".truncationMode(.tail) .help(name) LyricPluginCustomBadge()"), true,
-                "顺序表: 截断的来源名悬停能看到全文")
+    expectEqual(sourceHas(sourceBody("struct LyricPluginSourceCheckbox: View {", in: page), #"String(format: L10n.t("由你添加的脚本「%@」提供"), plugin.displayName)"#), true,
+                "顺序表和格子: 截断的来源名悬停能看到全文")
     // 文字后面跟小标的三处(主机、添加面板「设置」行、详情面板设置项):一行放不下时小标另起一行,文字不被小标挤窄。
     let tagged = sourceBody("private struct LyricPluginTaggedText<Label: View>: View {", in: page)
     let sideBySide = tagged.range(of: "HStack(alignment: alignment, spacing: 6) {")?.lowerBound
@@ -929,8 +932,9 @@ private func lyricPluginAutoDisable() {
     let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     let links = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/DebugDeepLinks.swift")
-    expectEqual(page.components(separatedBy: "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })").count - 1, 2,
-                "自动停用: 列表行和详情的开关都按「显示成开着」读、按 toggle 写")
+    let checkbox = sourceBody("struct LyricPluginSourceCheckbox: View {", in: page)
+    expectEqual(sourceHas(checkbox, "let on = store.isShownOn(plugin.id)") && sourceHas(checkbox, "store.toggle(plugin.id, !on)"), true,
+                "自动停用: 格子里的勾按「显示成开着」读、按 toggle 写")
     expectEqual(page.contains("store.setOn(plugin.id"), false, "自动停用: 界面不直接改名单")
     expectEqual(sourceHas(page, "case .autoDisabled(let text):\nText(text).foregroundStyle(.orange)"), true, "自动停用: 那一行写明原因")
     expectEqual(sourceHas(store, "func isShownOn(_ id: String) -> Bool { isOn(id) && !isAutoDisabled(id) }"), true, "自动停用: 开关显示成关着")
@@ -1066,13 +1070,13 @@ private func lyricPluginSourcesEntry() {
                 "加号: 开着「歌词 › 来源」页时照样刷新插件仓库")
 
     let card = sourceBody("private var sourcesCard: some View {", in: settings)
-    let grid = sourceBody("private func sourceGrid(_ sources: [LyricsSource]) -> some View {", in: settings)
-    expectEqual(sourceHas(grid, "ForEach(sources) { source in sourceTile(source) } LyricPluginsAddTile() }"), true,
-                "歌词来源卡: 加号排在来源网格的最后一格")
+    let grid = sourceBody("private func sourceGrid(_ sources: [LyricsSource], plugins: [InstalledLyricPlugin]) -> some View {", in: settings)
+    expectEqual(sourceHas(grid, "ForEach(sources) { source in sourceTile(source) } ForEach(plugins) { plugin in LyricPluginSourceTile(plugin: plugin) } LyricPluginsAddTile() }"), true,
+                "歌词来源卡: 内置来源、自定义歌词来源、加号依次排,加号是最后一格")
     expectEqual(sourceCount(settings, "LyricPluginsAddTile()"), 1, "歌词来源卡: 加号只在网格里那一处")
-    expectEqual(sourceHas(card, "CardDivider() if disabled.isEmpty { SettingsRawRow { sourceGrid([]) .padding(.bottom, 4) } } else {"), true,
+    expectEqual(sourceHas(card, "CardDivider() if disabled.isEmpty && disabledPlugins.isEmpty { SettingsRawRow { sourceGrid([], plugins: []) .padding(.bottom, 4) } } else {"), true,
                 "歌词来源卡: 顺序优先而来源全开时网格里只剩加号,照样画出来")
-    expectEqual(sourceHas(card, "} else { SettingsRawRow { sourceGrid(LyricsSource.settingsDisplayOrder) .padding(.bottom, 4) } } }"), true,
+    expectEqual(sourceHas(card, "} else { SettingsRawRow { sourceGrid(LyricsSource.settingsDisplayOrder, plugins: lyricPluginStore.installed) .padding(.bottom, 4) } } }"), true,
                 "歌词来源卡: 智能算法那一支是来源网格,卡里最后一行就是它")
     expectEqual(card.contains("LyricPluginsEntryRow") || card.contains("SettingsLinkRow") || card.contains("LyricPluginsSummaryLabel")
                     || page.contains("LyricPluginsEntryRow"), false, "歌词来源卡: 卡底不再有「自定义歌词来源」那一行")
@@ -1101,6 +1105,75 @@ private func lyricPluginSourcesEntry() {
     expectEqual(sourceHas(page, "if store.installed.isEmpty { emptyState } else {"), true, "列表页: 没有来源时照旧是带「添加…」的空状态")
 }
 
+/// 「歌词 › 来源」格子里的自定义歌词来源(14 章第 11 节):装着的来源各占一格,勾选就是它的开关(写 features `lyric_plugins.plugins`
+/// 名单,引擎口径不变);「已开启 N / M」把它们算进去;列表页只管添加、更新、配置、删除,没有开关。
+private func lyricPluginSourceGrid() {
+    let settings = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/SettingsView.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let card = sourceBody("private var sourcesCard: some View {", in: settings)
+
+    // 计数:内置来源加装着的自定义来源,开着的按勾数(被自动停用的勾是空的,不算)。
+    expectEqual(sourceHas(card, "LyricsSource.settingsDisplayOrder.filter { features.lyricsSources.contains($0) }.count + lyricPluginStore.enabledCount")
+                    && sourceHas(card, "LyricsSource.settingsDisplayOrder.count + lyricPluginStore.installed.count"), true,
+                "格子计数: 已开启 N / M 把自定义来源算进去")
+    expectEqual(sourceHas(store, "var enabledCount: Int { installed.filter { isShownOn($0.id) }.count }"), true,
+                "格子计数: 开着的按勾的样子数,被自动停用的不算")
+
+    // 两种算法下格子里的自定义来源:智能是全部装着的;顺序优先时名单里开着的在顺序表里,没开的落在「未启用的来源」。
+    expectEqual(sourceHas(card, "let disabledPlugins = lyricPluginStore.offPlugins") && sourceHas(card, "sourceGrid(disabled, plugins: disabledPlugins)"), true,
+                "格子: 顺序优先时没开的自定义来源在「未启用的来源」里")
+    expectEqual(sourceHas(store, "var offPlugins: [InstalledLyricPlugin] { installed.filter { !isOn($0.id) } }"), true,
+                "格子: 「未启用」只看名单,跟顺序表(名单里开着的)不重不漏")
+    expectEqual(sourceHas(sourceBody("var priorityListIDs: [String]", in: store), "installed.map(\\.id).filter { isOn($0) }"), true,
+                "格子: 顺序表那一份是名单里开着的,跟「未启用」互补")
+
+    // 一格的样子和行为。
+    let tile = sourceBody("struct LyricPluginSourceTile: View {", in: page)
+    expectEqual(sourceHas(tile, "LyricPluginSourceCheckbox(plugin: plugin) Spacer(minLength: 0)"), true, "格子: 一格是一颗勾")
+    expectEqual(sourceHas(tile, "if let note = store.priorityListNote(plugin.id) {")
+                    && sourceHas(tile, "AppActions.shared.requestSettings(.lyricPlugins) store.open(.detail(id: plugin.id))")
+                    && sourceHas(tile, ".hoverNote(note) .accessibilityLabel(note)")
+                    && sourceHas(tile, #"Image(systemName: "exclamationmark.circle.fill")"#), true,
+                "格子: 开着却没在用(需要完成设置、被自动停用、没加载)时尾部一颗橙色感叹号,悬停是原因,点了开详情")
+    expectEqual(tile.contains("testSource") || tile.contains("sourceTestStates"), false, "格子: 自定义来源不带测试小图标")
+    expectEqual(sourceHas(tile, "if store.isShownOn(plugin.id) { Color.clear.settingsCardBackground(cornerRadius: 10) } else { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) }"), true,
+                "格子: 底跟内置来源格同一套")
+    expectEqual(sourceHas(tile, "@State private var hovering = false"), true, "格子: 悬停状态在格子自己身上")
+    let checkbox = sourceBody("struct LyricPluginSourceCheckbox: View {", in: page)
+    expectEqual(sourceHas(checkbox, "LyricSourceCheckLabel(name: plugin.displayName, color: LyricPluginSourceIcon.tint(plugin.id), on: on)"), true,
+                "格子: 勾的样子跟内置来源同一个件,圆点填首字母块的颜色")
+    expectEqual(sourceHas(sourceBody("id: String, name: String, note: String, color: Color, on: Bool, toggle: @escaping (Bool) -> Void", in: settings),
+                          "LyricSourceCheckLabel(name: name, color: color, on: on)"), true,
+                "格子: 内置来源的勾也画这一个件")
+    expectEqual(sourceHas(checkbox, ".accessibilityAddTraits(on ? [.isSelected] : [])"), true, "格子: 旁白读得出勾没勾")
+    expectEqual(checkbox.contains("setOn(") || checkbox.contains("FeatureSettingsStore"), false, "格子: 不绕开 toggle 直接改名单")
+    // 写的是 features 的名单:toggle → setOn → LyricPluginsSetting.setOn,跟以前列表页开关同一条路。
+    expectEqual(sourceHas(store, "if on, isAutoDisabled(id) { resume(id) } else { setOn(id, on) }")
+                    && sourceHas(sourceBody("func setOn(_ id: String, _ on: Bool) {", in: store), "setting.setOn(id, on) features.lyricPlugins = setting Task { await features.save() }"), true,
+                "格子: 勾写的是 lyric_plugins.plugins 名单")
+    var setting = LyricPluginsSetting()
+    setting.setOn("com.example.grid-a", true)
+    setting.setOn("com.example.grid-b", true)
+    setting.setOn("com.example.grid-a", false)
+    expectEqual(setting.isOn("com.example.grid-a"), false, "格子: 勾掉后名单里没有它")
+    expectEqual(setting.isOn("com.example.grid-b"), true, "格子: 别的来源不受影响")
+    expectEqual(setting.anyOn, true, "格子: 名单里还有开着的,引擎照常干活")
+
+    // 列表页:除「自动检查更新」外没有开关;卡底一行指到「歌词 › 来源」。
+    expectEqual(sourceCount(page, "Toggle(L10n.t("), 3, "列表页: 只剩「自动检查更新」「独立来源」和添加面板的确认勾选三个开关")
+    expectEqual(page.contains("Toggle(plugin.displayName"), false, "列表页: 来源行和详情面板都没有来源的开关")
+    let body = sourceBody("struct LyricPluginsPage: View {", in: page)
+    expectEqual(sourceHas(body, "LyricPluginRow(plugin: plugin) } switchesHint }"), true, "列表页: 有来源时卡底一行指引")
+    let hint = sourceBody("private var switchesHint: some View {", in: page)
+    expectEqual(sourceHas(hint, "UserDefaults.standard.set(SettingsSearchCatalog.lyricsSectionDefault, forKey: SettingsSearchCatalog.lyricsSectionKey) AppActions.shared.requestSettings(.tab(.lyrics))")
+                    && sourceHas(hint, #"Text(L10n.t("在「歌词 › 来源」中启用或停用"))"#), true,
+                "列表页: 指引点了翻到「歌词 › 来源」")
+    expectEqual(SettingsSearchCatalog.lyricsSectionDefault, "fetch", "列表页: 指引落在「来源」段")
+    let l10n = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
+    expectEqual(l10n.isEmpty || l10n.contains("在「歌词 › 来源」中启用或停用"), true, "列表页: 指引的文案在目录里")
+}
+
 /// 列表页(14 章第 11 节):重新排过之后每个入口都还在,两张卡、行的尺寸跟实验室页的入口行一致。
 private func lyricPluginListPage() {
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
@@ -1125,8 +1198,8 @@ private func lyricPluginListPage() {
     let row = sourceBody("private struct LyricPluginRow: View {", in: page)
     expectEqual(sourceHas(row, "LyricPluginSourceIcon(id: plugin.id, name: plugin.displayName, size: LyricPluginsPageMetrics.iconSize) .opacity(state.isOff ? 0.45 : 1)"), true,
                 "来源行: 28pt 首字母图标块,停用时变淡")
-    expectEqual(sourceHas(row, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
-                    && sourceHas(row, ".disabled(!store.canToggle(plugin.id))"), true, "来源行: 开关")
+    expectEqual(row.contains("Toggle(") || row.contains("store.toggle(") || row.contains("store.setOn("), false,
+                "来源行: 没有开关,状态只读(开关在「歌词 › 来源」的格子里)")
     expectEqual(sourceHas(row, ".onTapGesture(perform: showDetail)")
                     && sourceHas(row, "private func showDetail() { store.pendingSheet = .detail(plugin.id) }"), true, "来源行: 点一行开详情面板")
     expectEqual(sourceHas(row, "LyricPluginsPageRow(labelAction: showDetail) {")
@@ -1535,7 +1608,7 @@ private func lyricPluginPanelsMatchListPage() {
     expectEqual(panels.allSatisfy { !$0.isEmpty }, true, "面板卡: 几个面板的源码都找得到")
     expectEqual(panels.contains { $0.contains(".settingsCardBackground(") || $0.contains("cornerRadius: 12") }, false,
                 "面板卡: 面板里不再自己画卡片底和圆角,一律经 LyricPluginPanelCard")
-    expectEqual(sourceCount(page, ".settingsCardBackground("), 1, "面板卡: 这个文件里自己画玻璃底的只剩空状态的添加按钮")
+    expectEqual(sourceCount(page, ".settingsCardBackground("), 2, "面板卡: 这个文件里自己画玻璃底的只剩空状态的添加按钮和「歌词 › 来源」格子里开着的那一格")
     for title in ["设置", "文件夹", "独立来源", "测试", "此脚本将访问以下主机", "脚本地址"] {
         expectEqual(sourceHas(page, #"LyricPluginPanelCard(title: L10n.t("\#(title)"))"#), true, "卡头: 「\(title)」卡头跟列表页同一种写法")
     }
@@ -1563,11 +1636,11 @@ private func lyricPluginPanelsMatchListPage() {
     expectEqual(sourceHas(detail, #"SettingsGlassActionMenu(systemImage: "ellipsis", height: 24, help: L10n.t("更多"), inSheet: true, entries: LyricPluginActionMenu(plugin, store: store, beforeDelete: { dismiss() }).glassEntries)"#), true,
                 "详情面板: 底部「⋯」取自跟列表行同一份菜单,删除前先收起面板")
     expectEqual(sourceHas(detail, #"Spacer() Button(L10n.t("完成")) { dismiss() }"#), true, "详情面板: 「完成」在底部右边")
-    expectEqual(sourceHas(detail, "Binding(get: { store.isShownOn(plugin.id) }, set: { store.toggle(plugin.id, $0) })")
+    expectEqual(!detail.contains("store.toggle(") && !detail.contains("store.isShownOn(")
                     && sourceHas(detail, #"Button(L10n.t("重新确认…")) { store.reconfirm(plugin) }"#)
                     && sourceHas(detail, "LyricPluginTestSection(id: plugin.id)") && sourceHas(detail, "independentRow(plugin)")
                     && sourceHas(detail, "settingsCard(plugin)") && sourceHas(detail, "folderCard(plugin)"), true,
-                "详情面板: 开关、重新确认、测试、独立来源、设置、文件夹都还在")
+                "详情面板: 没有来源的开关;重新确认、测试、独立来源、设置、文件夹都还在")
     let sheet = sourceBody("struct LyricPluginDetailSheet: View {", in: page)
     expectEqual(sourceHas(sheet, #"Button(store.pendingUpdate(plugin) != nil ? L10n.t("更新…") : L10n.t("检查更新")) { store.checkForUpdate(plugin.id) }"#)
                     && sourceHas(sheet, "store.setIndependent(plugin.id, $0)"), true,

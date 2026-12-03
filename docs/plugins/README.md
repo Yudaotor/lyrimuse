@@ -73,6 +73,7 @@ Stop the server and run it again: the outcome becomes `UNAVAILABLE`.
 - Open Settings › Labs and click **Custom Lyrics Sources**. On the page that opens, click **Choose File…** (once you have sources, it's under **Add…**) and pick the `.js` file.
 - Lyrimuse shows what this script declares: "This script will access the following hosts", its name and version, its Lyrics Types, the Settings it declares, and a Checksum. A script that declares more is shown with more; [The manifest](#the-manifest) has the full list. Tick the acknowledgment and click **Add**.
 - Then click the source in the list, fill in its settings, and **Test** it with a song title: that runs the same lookup as step 3.
+- Once added, it appears next to the built-in sources under Settings › Lyrics › Source; checking it there turns it on.
 
 Adding a script from a URL, updating it and signing it are covered in [Publishing and updates](#publishing-and-updates).
 

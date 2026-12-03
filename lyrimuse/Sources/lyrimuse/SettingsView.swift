@@ -1212,9 +1212,10 @@ private struct LyricsSettingsTab: View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("歌词来源")) {
                 HStack(spacing: 10) {
+                    // 内置来源加装着的自定义歌词来源,跟格子里的勾一一对得上:被自动停用的勾是空的,不算开着(14 章决策 304)。
                     Text(String(format: L10n.t("已开启 %@ / %@"),
-                                "\(LyricsSource.settingsDisplayOrder.filter { features.lyricsSources.contains($0) }.count)",
-                                "\(LyricsSource.settingsDisplayOrder.count)"))
+                                "\(LyricsSource.settingsDisplayOrder.filter { features.lyricsSources.contains($0) }.count + lyricPluginStore.enabledCount)",
+                                "\(LyricsSource.settingsDisplayOrder.count + lyricPluginStore.installed.count)"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
@@ -1232,10 +1233,11 @@ private struct LyricsSettingsTab: View {
                     priorityRow(index: index, source: source, visible: visible)
                 }
                 let disabled = LyricsSource.settingsDisplayOrder.filter { !features.lyricsSources.contains($0) }
+                let disabledPlugins = lyricPluginStore.offPlugins
                 CardDivider()
-                if disabled.isEmpty {
+                if disabled.isEmpty && disabledPlugins.isEmpty {
                     SettingsRawRow {
-                        sourceGrid([])
+                        sourceGrid([], plugins: [])
                             .padding(.bottom, 4)
                     }
                 } else {
@@ -1244,14 +1246,14 @@ private struct LyricsSettingsTab: View {
                             Text(L10n.t("未启用的来源"))
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
-                            sourceGrid(disabled)
+                            sourceGrid(disabled, plugins: disabledPlugins)
                         }
                         .padding(.bottom, 4)
                     }
                 }
             } else {
                 SettingsRawRow {
-                    sourceGrid(LyricsSource.settingsDisplayOrder)
+                    sourceGrid(LyricsSource.settingsDisplayOrder, plugins: lyricPluginStore.installed)
                         .padding(.bottom, 4)
                 }
             }
@@ -1275,15 +1277,18 @@ private struct LyricsSettingsTab: View {
     /// 语言下从两行变三行)。固定列数下行数只取决于「来源数 ÷ 4」,跟语言、译文长短无关。
     /// 单格文字太长先缩一点、再被 sourceCheckbox 内部的 .lineLimit(1) 截断。
     ///
-    /// 最后一格固定是自定义歌词来源的加号(`LyricPluginsAddTile`),两种匹配算法下都在;
-    /// 顺序优先而来源全开时网格里只剩它这一格。见 14 章决策 268。
-    private func sourceGrid(_ sources: [LyricsSource]) -> some View {
+    /// 内置来源后面是装着的自定义歌词来源(`LyricPluginSourceTile`,勾选就是它的开关),最后一格固定是加号
+    /// (`LyricPluginsAddTile`),两种匹配算法下都在;顺序优先而来源全开时网格里只剩它这一格。见 14 章决策 268、304。
+    private func sourceGrid(_ sources: [LyricsSource], plugins: [InstalledLyricPlugin]) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4),
             alignment: .leading, spacing: 6
         ) {
             ForEach(sources) { source in
                 sourceTile(source)
+            }
+            ForEach(plugins) { plugin in
+                LyricPluginSourceTile(plugin: plugin)
             }
             LyricPluginsAddTile()
         }
@@ -1739,42 +1744,7 @@ private struct LyricsSettingsTab: View {
         Button {
             toggle(!on)
         } label: {
-            HStack(spacing: 5) {
-                // 勾要留着 —— 只画一个实心圆点的话,五个来源全开时这一排看上去就是一条
-                // 静态色标图例,完全读不出"能点"。勾 = 多选,圆的颜色 = 这是谁,两件事各
-                // 说各的,不再重复。
-                ZStack {
-                    Circle()
-                        .fill(on ? color : .clear)
-                        .overlay(
-                            Circle().strokeBorder(
-                                on ? .clear : Color.secondary.opacity(0.4), lineWidth: 1.5))
-                    if on {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(width: 15, height: 15)
-                // 固定 4 列网格里,格宽是卡片宽度的四分之一 —— 英文译名("NetEase Cloud Music"
-                // 这类)在这个宽度下可能装不下。先缩一点(同播放器卡),再不够就单行 + 尾部省略号,
-                // 不让某一个来源的长译名撑破所在的整列宽度;旁白读的是完整名字。
-                Text(name)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(on ? Color.primary : Color.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .truncationMode(.tail)
-            }
-            // 这个 Button **不要**加 `.frame(maxWidth: .infinity, alignment: .leading)`:它只
-            // 按自己的内容(圆点+文字)天然宽度来,"占满整格"交给外层 HStack 负责 —— 占满的话会
-            // 把 Spacer 和测试小图标挤没空间。测试图标是 HStack 里的平级兄弟、不是叠上来的
-            // overlay(叠加方案在实机上点击互相抢占,见 ForEach 调用点的详细注释)。
-            .padding(.vertical, 6)
-            .padding(.horizontal, 6)
-            // 整块(含内边距)都算命中区,不是只有文字和圆点上才点得到。悬停反馈画在外面那一格上
-            // (sourceTileBackground),这里不再画底色。
-            .contentShape(RoundedRectangle(cornerRadius: 6))
+            LyricSourceCheckLabel(name: name, color: color, on: on)
         }
         .buttonStyle(.plain)
         // 悬停说一句它是什么,用自绘的气泡:系统 tooltip 只在 lyrimuse 是前台 App 时才弹(见 `HoverNote`)。别再挂 `.help`,
@@ -2864,35 +2834,27 @@ private struct LyricsSettingsTab: View {
         })
     }
 
-    /// 顺序列表里一个自定义歌词来源的那一格:首字母淡彩块(跟列表页同一套取字取色,跟内置源那一列 15pt 的色点同大)、名字、
-    /// 「自定义」小标;开着却没参加匹配的(被自动停用、没加载)图标变淡、后面跟一句原因。没有勾选框:它的开关在「自定义歌词来源」
-    /// 列表页。间距和内边距照来源格子写。
-    /// 名字和原因同一个布局优先级、各自截断:别给原因降优先级,名字一长它会被挤得只剩一点残字(14 章决策 264)。
+    /// 顺序列表里一个自定义歌词来源的那一格:勾选同来源格子(`LyricPluginSourceCheckbox`,勾掉它落到下面「未启用的来源」里;
+    /// 被自动停用的勾是空的,再勾上是恢复)、「自定义」小标;开着却没参加匹配的(需要完成设置、被自动停用、没加载)后面跟一句原因。
+    /// 名字和原因同一个布局优先级、各自截断:别给原因降优先级,名字一长它会被挤得只剩一点残字(14 章决策 264、304)。
+    @ViewBuilder
     private func lyricPluginPriorityTile(_ id: String) -> some View {
-        let name = lyricPluginStore.installed.first { $0.id == id }?.displayName ?? id
-        let note = lyricPluginStore.priorityListNote(id)
-        return HStack(spacing: 5) {
-            LyricPluginSourceIcon(id: id, name: name, size: 15)
-                .opacity(note == nil ? 1 : 0.45)
-            Text(verbatim: name)
-                .font(.system(size: 12.5))
-                .foregroundStyle(note == nil ? .primary : .secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .help(name)
-            LyricPluginCustomBadge()
-            if let note {
-                Text(verbatim: note)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.orange)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .help(note)
+        if let plugin = lyricPluginStore.installed.first(where: { $0.id == id }) {
+            let note = lyricPluginStore.priorityListNote(id)
+            HStack(spacing: 2) {
+                LyricPluginSourceCheckbox(plugin: plugin)
+                LyricPluginCustomBadge()
+                if let note {
+                    Text(verbatim: note)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(note)
+                        .padding(.leading, 3)
+                }
             }
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 6)
-        .accessibilityElement(children: .combine)
     }
 
     /// 把手上的拖拽手势。minimumDistance 4:点一下不算拖;macOS 没有按住拖动滚动这回事,不必担心跟滚动区抢。
@@ -2937,6 +2899,48 @@ private struct LyricsSettingsTab: View {
               features.moveLyricsPriorityEntry(source, toVisibleIndex: visibleIndex + direction,
                                                pluginIDs: lyricPluginStore.priorityListIDs) else { return }
         Task { await features.save() }
+    }
+}
+
+/// 来源格子里那颗勾的样子:选中圈填来源色、里面一个白勾,没选中是一圈空心灰环加次要色的文字。内置来源(`sourceCheckbox`)
+/// 和自定义歌词来源(`LyricPluginSourceCheckbox`)共用,两种格子的勾才长得一样。
+///
+/// 别拆回"系统复选框 + 品牌色圆点并排":那是同一个状态画了两遍。也别加胶囊底色,悬停反馈画在外面那一格上。
+struct LyricSourceCheckLabel: View {
+    let name: String
+    let color: Color
+    let on: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            // 勾要留着:只画一个实心圆点的话,来源全开时这一排看上去就是一条静态色标图例,读不出"能点"。
+            ZStack {
+                Circle()
+                    .fill(on ? color : .clear)
+                    .overlay(
+                        Circle().strokeBorder(
+                            on ? .clear : Color.secondary.opacity(0.4), lineWidth: 1.5))
+                if on {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+            }
+            .frame(width: 15, height: 15)
+            // 固定 4 列网格里格宽是卡片宽度的四分之一,长译名先缩一点,再不够就单行 + 尾部省略号,不撑破整列;旁白读完整名字。
+            Text(name)
+                .font(.system(size: 12.5))
+                .foregroundStyle(on ? Color.primary : Color.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .truncationMode(.tail)
+        }
+        // 别加 `.frame(maxWidth: .infinity)`:按内容天然宽度来,"占满整格"交给外层 HStack,不然把尾部的小图标挤没。
+        // 尾部小图标是 HStack 里的平级兄弟、不是叠上来的 overlay(叠加时点击互相抢占)。
+        .padding(.vertical, 6)
+        .padding(.horizontal, 6)
+        // 整块(含内边距)都算命中区。
+        .contentShape(RoundedRectangle(cornerRadius: 6))
     }
 }
 

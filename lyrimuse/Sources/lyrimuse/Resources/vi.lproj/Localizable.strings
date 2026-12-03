@@ -957,6 +957,7 @@
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Khi phát trong %1$@, dùng lời của %2$@ (sớm %3$@ giây)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Khi phát trong %1$@, dùng lời của %2$@ (muộn %3$@ giây)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Bỏ chọn Spotify trong “Trình phát được Scrobble”; Spotify nghe trên điện thoại hay thiết bị khác vẫn được ghi như thường";
+"在「歌词 › 来源」中启用或停用" = "Bật hoặc tắt trong Lời bài hát › Nguồn";
 "在「歌词显示」中选择译文和读音的显示位置" = "Chọn vị trí hiện bản dịch và phát âm trong “Hiển thị lời”";
 "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Bật Lyrimuse trong “Cài đặt hệ thống › Quyền riêng tư & Bảo mật › %@”. Nếu không có trong danh sách, bấm vào “+” để thêm Lyrimuse.app đang chạy. Nếu đã bật mà vẫn không có tác dụng, hãy xóa mục cũ, thêm lại rồi khởi động lại Lyrimuse";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Thêm một dòng dưới lời chính. Bản dịch và phát âm khớp với dòng hiện tại; “Dòng tiếp theo” hiện câu sắp hát, khi đó vùng mở rộng không lặp lại bản xem trước dòng tiếp theo nữa. Dòng lời tự cao lên khi thiếu chỗ";

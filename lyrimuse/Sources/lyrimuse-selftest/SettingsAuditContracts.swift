@@ -235,7 +235,7 @@ func runSettingsAuditContracts() {
                 && !rawRow.contains("Group {"), true,
                 "SettingsRawRow: 图标列只在有图标时画、自带定宽,不写成没有子视图就塌掉的 Group(14 章决策 203)")
     let settingsPage = app("SettingsView.swift")
-    expectEqual(sourceHas(settingsPage, "SettingsRawRow {\nsourceGrid(LyricsSource.settingsDisplayOrder)")
+    expectEqual(sourceHas(settingsPage, "SettingsRawRow {\nsourceGrid(LyricsSource.settingsDisplayOrder, plugins: lyricPluginStore.installed)")
                 && sourceHas(settingsPage, "SettingsRawRow {\nVStack(alignment: .leading, spacing: 6) {\nText(L10n.t(\"未启用的来源\"))")
                 && sourceHas(settingsPage, "SettingsRawRow {\nLyricsTextSample(")
                 && sourceHas(settingsPage, "SettingsRawRow {\nSettingsEqualColumns(columns: 2, spacing: 6) {")

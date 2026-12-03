@@ -1016,6 +1016,7 @@
 "在%1$@中播放时用%2$@的歌词（早 %3$@ 秒）" = "Usa a letra de %2$@ ao tocar em %1$@ (%3$@ s antes)";
 "在%1$@中播放时用%2$@的歌词（晚 %3$@ 秒）" = "Usa a letra de %2$@ ao tocar em %1$@ (%3$@ s depois)";
 "在「Scrobble 的播放器」中取消勾选 Spotify；在手机等其他设备上收听的 Spotify 仍会照常记录" = "Desmarca o Spotify em “Players com scrobble”. O que você ouvir no Spotify em outros dispositivos continua sendo registrado";
+"在「歌词 › 来源」中启用或停用" = "Ative ou desative em Letra › Origem";
 "在「歌词显示」中选择译文和读音的显示位置" = "Escolha onde a tradução e a pronúncia aparecem em “Exibição da letra”";
 "在「系统设置 › 隐私与安全性 › %@」中开启 Lyrimuse。若列表中没有，请通过「+」添加当前运行的 Lyrimuse.app；若已开启但仍无效，请移除旧条目并重新添加，然后重启 Lyrimuse" = "Ative o Lyrimuse em “Ajustes do Sistema” › “Privacidade e Segurança” › %@. Se ele não aparecer, use “+” para adicionar o Lyrimuse.app em execução. Se já estiver ativado e não funcionar, remova o item antigo, adicione-o de novo e reinicie o Lyrimuse";
 "在主歌词下方增加一行。译文和读音对应当前句，「下一句」显示即将演唱的歌词，选择后展开区不再重复显示下一句预览。空间不足时歌词行自动增高" = "Adiciona uma linha abaixo da letra principal. “Tradução” e “Pronúncia” correspondem à linha atual; “Próxima linha” mostra a seguinte, e a área expandida deixa de repetir a prévia da próxima linha. A linha da letra fica mais alta quando falta espaço";
