@@ -516,6 +516,8 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 这一段在放从哪一刻开始:暂停信号到了清掉,之后第一个「恢复播放」信号才记,后面再来的不覆盖。QQ 换歌时带新歌名和
     /// 0 锚点的那一行里也有 `playing:true`,`posResumeSignalAt` 会被它刷新成跟锚点同时,见 qqLateZeroAnchorLead。
     private var posResumeEpisodeAt: Date?
+    /// 最近一次同一首暂停 → 恢复那一拍的时刻,见 loopRestartFollowsResume。
+    private var posLastResumeAt: Date?
     /// 洛雪冷启动(见 lxMusicColdStartPosition):在放信号(哪个播放器发的都记)到时默认输出设备没在转。`signalAnchor` 是那一刻快照里的锚点,
     /// `audioAt` 是设备转起来的时刻(后台盯着记)。用过一次、暂停、等过点、洛雪这一拍走开放 API、设备转起来超过
     /// `lxMusicColdStartMaxAgeSecs` 都清掉。
@@ -931,13 +933,26 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 洛雪、any-listen 播放中途改速度:它们只改音频元素、不重报会话,系统那份速度和锚点都还是旧的。`setting` 是它配置里的速度和改的
     /// 时刻(见 `LXMusicPlaybackRate`)。在放、两份速度不一样时,读数从改的那一刻起换成新速度。它们暂停、恢复、跳转、换歌时按新速度
     /// 重报,那之后两份一样,不动。连着改了几次只看得到最后一次。见 02 章决策 130、327。纯函数,selftest 直接覆盖。
+    /// 在放却报 0 倍速时(`configRateFillsZeroRate`)速度换成配置里的;读数是按 1 倍速从锚点外推的(`livePositionSeconds`),
+    /// 锚点以来那段按配置速度重新拉伸。
     public nonisolated static func configRateCorrected(_ snapshot: MediaControlSnapshot, setting: LXMusicPlaybackRate.Setting?,
                                                        now: Date) -> MediaControlSnapshot {
         guard configRateBundleIDs.contains(snapshot.bundleIdentifier ?? ""), snapshot.playing == true, let setting,
-              let reported = snapshot.playbackRate, reported > 0, abs(setting.rate - reported) > 0.001,
-              let elapsed = snapshot.elapsedTime else { return snapshot }
+              let reported = snapshot.playbackRate, let elapsed = snapshot.elapsedTime else { return snapshot }
+        if reported <= 0 {
+            guard configRateFillsZeroRate(bundleID: snapshot.bundleIdentifier), setting.rate > 0 else { return snapshot }
+            return snapshot.withPlaybackRate(setting.rate, elapsed: FoobarStretch.position(anchor: snapshot.anchorElapsedTime ?? elapsed,
+                                                                                        oneX: elapsed, rate: setting.rate))
+        }
+        guard abs(setting.rate - reported) > 0.001 else { return snapshot }
         let since = max(0, (snapshot.capturedAt ?? now).timeIntervalSince(setting.changedAt))
         return snapshot.withPlaybackRate(setting.rate, elapsed: elapsed + (setting.rate - reported) * since)
+    }
+
+    /// 在放却报 0 倍速时按配置里的速度走的播放器:any-listen 冷启动续播那份会话报 0 倍速、到下一次回绕 / 暂停才重报,
+    /// 按 1 倍速外推的话非 1 倍速时整圈越走越偏。只列实测过的播放器。纯函数,selftest 覆盖。见 02 章决策 332。
+    public nonisolated static func configRateFillsZeroRate(bundleID: String?) -> Bool {
+        bundleID == PlaybackPlayer.anyListen.bundleIdentifier
     }
 
     /// 速度要按它配置文件修正的播放器(见 configRateCorrected)。
@@ -1825,6 +1840,25 @@ public final class LocalPlaybackSource: ObservableObject {
     public nonisolated static func loopRestartMatchesPlayMode(bundleID: String?, mode: MusicPlaybackController.MusicPlaybackMode?) -> Bool {
         guard bundleID == PlaybackPlayer.anyListen.bundleIdentifier else { return true }
         return mode == nil || mode == .repeatOne
+    }
+
+    /// 恢复播放之后多久以内回到开头,补的滞后按这一次的越界量估(`loopRestartFollowsResume`)。
+    public nonisolated static let loopRestartAfterResumeWindowSecs: Double = 3
+    /// 按越界量估的滞后最多补多少(文件时间)。
+    public nonisolated static let loopRestartOverrunSeedMaxSecs: Double = 1.5
+
+    /// 这次回到开头离上一次恢复播放不到 `loopRestartAfterResumeWindowSecs`:any-listen 恢复后很快放到曲尾回开头时,那份 0 秒锚点
+    /// 有时准、有时跟自然回绕一样晚(恢复时还偶尔先报曲尾),学到的滞后对不上。纯函数,selftest 覆盖。见 02 章决策 332。
+    public nonisolated static func loopRestartFollowsResume(resumedAt: Date?, now: Date) -> Bool {
+        guard let resumedAt else { return false }
+        let age = now.timeIntervalSince(resumedAt)
+        return age >= 0 && age <= loopRestartAfterResumeWindowSecs
+    }
+
+    /// 回到开头这一拍按越界量估的锚点滞后(文件时间):恢复时重锚过的外推越过曲长多少,减去新锚点以来已经走的那截,
+    /// 就是声音回到开头比这份锚点早多少。夹在 0 到 `loopRestartOverrunSeedMaxSecs`。纯函数,selftest 覆盖。
+    public nonisolated static func loopRestartOverrunLag(predicted: Double, reported: Double, duration: Double) -> Double {
+        min(max(predicted - duration - reported, 0), loopRestartOverrunSeedMaxSecs)
     }
 
     /// 回到开头那份锚点离 0 秒最多多少:1 倍速时报 0.000,1.5 倍速时报 0.007~0.013。
@@ -2970,15 +3004,19 @@ public final class LocalPlaybackSource: ObservableObject {
             return (trackPosSeconds, true)
         }
         // 单曲循环回到开头、开播锚点照样晚的播放器:按开播那样补学到的滞后、跟这份锚点保持(见 seedsAnchorLagOnLoopRestart)。
-        // 排在 seek 分支之前,不然这一跳被当成拖动、原样采信晚锚点。
+        // 排在 seek 分支之前,不然这一跳被当成拖动、原样采信晚锚点。刚恢复播放就回到开头的按这一次的越界量补(loopRestartFollowsResume)。
         if anchorLagSeed > 0, Self.seedsAnchorLagOnLoopRestart(bundleID: lastSnapshot?.bundleIdentifier),
            Self.isLoopRestartAnchor(anchorElapsed: anchorElapsedTime, reported: reported, predicted: predicted,
                                     duration: posPrevDurationSecs),
            Self.loopRestartMatchesPlayMode(bundleID: lastSnapshot?.bundleIdentifier, mode: env.anyListenPlayMode()) {
-            logger.notice("repeat-one wrap: anchor lag seeded \(anchorLagSeed, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)), predicted \(predicted, format: .fixed(precision: 3)))")
-            setReportedBias(-anchorLagSeed, anchorElapsed: anchorElapsedTime,
+            let afterResume = Self.loopRestartFollowsResume(resumedAt: posLastResumeAt, now: now)
+            let seed = afterResume
+                ? Self.loopRestartOverrunLag(predicted: predicted, reported: rawReported, duration: posPrevDurationSecs)
+                : anchorLagSeed
+            logger.notice("repeat-one wrap: anchor lag seeded \(seed, format: .fixed(precision: 3))s (raw \(rawReported, format: .fixed(precision: 3)), predicted \(predicted, format: .fixed(precision: 3)), afterResume=\(afterResume), learned \(anchorLagSeed, format: .fixed(precision: 3)))")
+            setReportedBias(-seed, anchorElapsed: anchorElapsedTime,
                             heldToAnchor: Self.holdsAnchorLagSeed(bundleID: lastSnapshot?.bundleIdentifier))
-            trackPosSeconds = rawReported + anchorLagSeed
+            trackPosSeconds = rawReported + seed
             posErrEMA = 0
             posAnchorLagSampleValid = true
             noteTickAnchorSettle(anchorElapsed: anchorElapsedTime, now: now)
@@ -5443,6 +5481,7 @@ public final class LocalPlaybackSource: ObservableObject {
             if !posWasPlaying, key == posTrackingKey, let prevPaused = pausedPositionMs {
                 // 暂停→恢复翻转的那一拍(同曲)。delta = 恢复后第一笔 − 暂停冻结值。
                 env.browserProbeReopenAfterResume(key)
+                posLastResumeAt = now
                 logger.notice("resume transition: paused=\(Double(prevPaused) / 1000, format: .fixed(precision: 3)) resumed=\(positionSeconds, format: .fixed(precision: 3)) raw=\(rawReportedForResolve, format: .fixed(precision: 3)) delta=\(positionSeconds - Double(prevPaused) / 1000, format: .fixed(precision: 3)) rate=\(snapshot.playbackRate ?? -1, format: .fixed(precision: 2)) signalAge=\(self.posStateSignalAt.map { now.timeIntervalSince($0) } ?? -1, format: .fixed(precision: 3)) wouldSeed=\(Double(prevPaused) / 1000 + (self.posStateSignalAt.map { now.timeIntervalSince($0) } ?? 0), format: .fixed(precision: 3))")
             }
             // 只在真的有必要时才重新构造锚点——稳定播放期间(没有换歌/没有真实

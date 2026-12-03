@@ -22,6 +22,8 @@ private final class ReplayRig {
     var route: AudioOutputRoute.Current?
     /// 洛雪配置里的播放速度(线上读 `config_v2.json`,见 LXMusicPlaybackRate)。
     var lxRate: LXMusicPlaybackRate.Setting?
+    /// any-listen 配置里的播放速度(线上读它的 config.json)。
+    var anyListenRate: LXMusicPlaybackRate.Setting?
     /// 洛雪开放 API 推来的状态(线上由 LXMusicOpenAPI 订阅攒出来)。
     var lxAPI: LXMusicOpenAPI.State?
     /// any-listen 配置里的播放顺序(线上读它的 config.json)。
@@ -50,6 +52,7 @@ private final class ReplayRig {
             spotifyProbeRequestConfirmation: { _ in },
             latestAnchorPublishedWhilePaused: { [unowned self] in self.anchorPublishedWhilePaused },
             lxMusicPlaybackRate: { [unowned self] in self.lxRate },
+            anyListenPlaybackRate: { [unowned self] in self.anyListenRate },
             anyListenPlayMode: { [unowned self] in self.anyListenMode },
             lxMusicOpenAPI: { [unowned self] active in active ? self.lxAPI : nil })
         source = LocalPlaybackSource.makeForPositionReplay(environment: env)
@@ -102,6 +105,8 @@ func runPositionReplayTests() {
     replayPearHeldAnchorLag()
     replayAnyListenSeedDroppedAtPause()
     replayAnyListenLoopRestartSeeded()
+    replayAnyListenResumeThenLoopRestart()
+    replayAnyListenColdStartZeroRate()
     replayAnyListenLagScalesWithRate()
     replayLoopRestartStartsAtPlayingSignal()
     replaySpotifyStaleFirstReadingAfterLaunch()
@@ -1321,6 +1326,71 @@ private func replayAnyListenLoopRestartSeeded() {
     expectEqual(near(unknown.later, 12.43, 0.02), true, "回放·any-listen 读不到播放顺序: 照旧按回绕补(\(fmt(unknown.later)))")
     let pear = run("pear-loop-restart", bundle: PlaybackPlayer.pearDesktop.bundleIdentifier, wrapAt: 60)
     expectEqual(near(pear.later, 12, 0.02), true, "回放·Pear 回到开头: 只对实测过的 any-listen 补(\(fmt(pear.later)))")
+}
+
+/// any-listen 冷启动续播:配置 1.57 倍速,系统会话报在放、0 倍速、锚点 0.26 秒,读数按 1 倍速外推,整圈不重报(配置是启动前写的)。按配置的速度走,
+/// 不按 1 倍速;配置是 1 倍速时照旧(真机修前第一圈回绕前屏上才 38.9 秒,见 02 章决策 332)。
+@MainActor
+private func replayAnyListenColdStartZeroRate() {
+    let al = PlaybackPlayer.anyListen.bundleIdentifier
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%.3f", $0) } ?? "nil" }
+    func run(_ name: String, configRate: Double) -> Double? {
+        let rig = ReplayRig(name)
+        defer { rig.tearDown() }
+        rig.anyListenMode = .repeatOne
+        rig.anyListenRate = LXMusicPlaybackRate.Setting(rate: configRate, changedAt: at(-30))
+        for t in stride(from: 0.0, through: 20, by: 0.5) {
+            rig.tick(.forReplay(title: "AL Click A", artist: "Fujii Kaze", album: "Prema", duration: 60, elapsedTime: 0.26 + t,
+                                playing: true, playbackRate: 0, bundleIdentifier: al, anchorElapsedTime: 0.26), at: at(t))
+        }
+        return rig.shown(at: at(20))
+    }
+    let fast = run("anylisten-cold-zero-rate", configRate: 1.57)
+    expectEqual(near(fast, 0.26 + 20 * 1.57, 0.05), true,
+                "回放·any-listen 冷启动报 0 倍速、配置 1.57: 按 1.57 走(\(fmt(fast)),按 1 倍速是 \(fmt(0.26 + 20)))")
+    let one = run("anylisten-cold-zero-rate-1x", configRate: 1)
+    expectEqual(near(one, 0.26 + 20, 0.05), true, "回放·any-listen 冷启动报 0 倍速、配置 1 倍: 照旧按 1 倍走(\(fmt(one)))")
+}
+
+/// any-listen 1.57 倍速单曲循环暂停后恢复、很快放到曲尾回开头:那份 0 秒锚点有时准(停在 59.24 恢复、先跳曲尾 59.45 再回开头那两次晚 0.05~0.06 秒,
+/// 墙钟)、有时跟自然回绕一样晚(停在 59.62 恢复那次晚 0.47 秒),学到的滞后对哪边都不准。这一次按越界量补:声音按恢复时的位置和倍速
+/// 放到曲尾就回开头,锚点晚多少补多少;真机修前照学到的补,准的那两次整圈超前 0.61 / 0.64 秒(文件时间),见 02 章决策 332。
+@MainActor
+private func replayAnyListenResumeThenLoopRestart() {
+    let al = PlaybackPlayer.anyListen.bundleIdentifier
+    let rate = 1.57
+    func snap(_ elapsed: Double, anchor: Double, playing: Bool = true) -> MediaControlSnapshot {
+        .forReplay(title: "AL Click A", artist: "Fujii Kaze", album: "Prema", duration: 60, elapsedTime: elapsed,
+                   playing: playing, playbackRate: playing ? rate : 0, bundleIdentifier: al, anchorElapsedTime: anchor)
+    }
+    /// 停在 pausedAt,40 秒时恢复、读数报 resumedAt;声音放到曲尾就回开头,0 秒锚点再晚 lateBy 秒(墙钟)到。返回回开头 10 秒后屏上与真值之差。
+    func run(_ name: String, pausedAt: Double, resumedAt: Double, lateBy: Double) -> Double? {
+        let rig = ReplayRig(name)
+        defer { rig.tearDown() }
+        rig.anyListenMode = .repeatOne
+        rig.defaults.set("{\"\(al)\":0.46}", forKey: "np:anchorLagByPlayer")
+        for t in stride(from: 0.0, through: 16, by: 1) { rig.tick(snap(t * rate, anchor: 0), at: at(t)) }
+        for t in stride(from: 17.0, through: 30, by: 1) { rig.tick(snap(pausedAt, anchor: pausedAt, playing: false), at: at(t)) }
+        rig.source.replayResumeSignal(at: at(40))
+        rig.tick(snap(resumedAt, anchor: resumedAt), at: at(40))
+        let audioRestart = 40 + (60 - resumedAt) / rate
+        var t = 40.25
+        while t < audioRestart + lateBy { rig.tick(snap(resumedAt + (t - 40) * rate, anchor: resumedAt), at: at(t)); t += 0.25 }
+        let anchorAt = audioRestart + lateBy
+        for tt in stride(from: anchorAt + 0.01, through: anchorAt + 10, by: 0.5) { rig.tick(snap((tt - anchorAt) * rate, anchor: 0), at: at(tt)) }
+        let truth = (anchorAt + 10 - audioRestart) * rate
+        return rig.shown(at: at(anchorAt + 10)).map { $0 - truth }
+    }
+    func fmt(_ v: Double?) -> String { v.map { String(format: "%+.3f", $0) } ?? "nil" }
+    let accurate = run("anylisten-resume-restart-accurate", pausedAt: 59.241, resumedAt: 59.229, lateBy: 0.06)
+    expectEqual(accurate.map { abs($0) <= 0.03 } ?? false, true,
+                "回放·any-listen 1.57 倍速停在曲尾恢复、回开头锚点只晚 0.06 秒: 按越界量补,不照学到的 0.72 补(差 \(fmt(accurate)))")
+    let late = run("anylisten-resume-restart-late", pausedAt: 59.622, resumedAt: 59.547, lateBy: 0.47)
+    expectEqual(late.map { abs($0) <= 0.03 } ?? false, true,
+                "回放·any-listen 1.57 倍速停在曲尾恢复、回开头锚点晚 0.47 秒: 按越界量补满(差 \(fmt(late)))")
+    let jumped = run("anylisten-resume-jump-restart", pausedAt: 25.944, resumedAt: 59.454, lateBy: 0.05)
+    expectEqual(jumped.map { abs($0) <= 0.03 } ?? false, true,
+                "回放·any-listen 1.57 倍速恢复时从 25.9 跳到曲尾再回开头: 按越界量补,不照学到的补(差 \(fmt(jumped)))")
 }
 
 /// 网易云、QQ 单曲循环回到开头:网易云先报暂停(带曲尾那份位置)再报在放,0 秒锚点晚到约 0.39 秒;QQ 撤一下在放再报在放,

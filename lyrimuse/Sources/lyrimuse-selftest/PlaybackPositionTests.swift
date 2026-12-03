@@ -522,6 +522,17 @@ func runPlaybackPositionTests() {
                         "没有锚点(播放器自己的钟): 不算")
             expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 0.5, duration: 0), false,
                         "没有曲长: 不算")
+            let t0 = Date(timeIntervalSince1970: 1_790_300_000)
+            expectEqual([L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(0.6)),
+                         L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(3)),
+                         L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(3.1)),
+                         L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(-0.1)),
+                         L.loopRestartFollowsResume(resumedAt: nil, now: t0)],
+                        [true, true, false, false, false], "回到开头紧跟在恢复播放之后: 3 秒以内才算")
+            expectEqual([L.loopRestartOverrunLag(predicted: 60.611, reported: 0.403, duration: 60),
+                         L.loopRestartOverrunLag(predicted: 60.2, reported: 0.4, duration: 60),
+                         L.loopRestartOverrunLag(predicted: 62.5, reported: 0.4, duration: 60)].map { ($0 * 1000).rounded() / 1000 },
+                        [0.208, 0, 1.5], "回到开头按越界量估滞后: 越界 0.611 减新锚点以来 0.403;没越界够不补;最多 1.5")
             let al = PlaybackPlayer.anyListen.bundleIdentifier, pear = PlaybackPlayer.pearDesktop.bundleIdentifier
             expectEqual(abs(L.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: al) - 0.645) < 1e-9, true,
                         "any-listen 滞后是墙钟上的: 1.5 倍速补 0.645")
@@ -2279,6 +2290,18 @@ func runPlaybackPositionTests() {
                                                                      setting: faster, now: t0)
         expectEqual(near4(anyListenFixed.elapsedTime ?? 0, 31) && anyListenFixed.playbackRate == 1.25, true,
                     "any-listen 中途改速度: 同洛雪,读数从改的那一刻起换成配置里的速度")
+        let alID = PlaybackPlayer.anyListen.bundleIdentifier
+        let zeroFill = LocalPlaybackSource.configRateCorrected(lxReading(30, bundle: alID).withPlaybackRate(0, elapsed: 30),
+                                                               setting: LXMusicPlaybackRate.Setting(rate: 1.57, changedAt: t0.addingTimeInterval(-60)),
+                                                               now: t0)
+        expectEqual(zeroFill.playbackRate == 1.57 && near4(zeroFill.elapsedTime ?? 0, 20 + 10 * 1.57), true,
+                    "any-listen 冷启动在放却报 0 倍速: 速度换成配置的 1.57,锚点 20 秒以来按 1 倍外推的 10 秒拉成 15.7(不按配置改的时刻补)")
+        let lxZero = LocalPlaybackSource.configRateCorrected(lxReading(30).withPlaybackRate(0, elapsed: 30), setting: faster, now: t0)
+        expectEqual(lxZero.playbackRate == 0 && lxZero.elapsedTime == 30, true, "洛雪在放报 0 倍速: 没实测过,不动")
+        expectEqual([LocalPlaybackSource.configRateFillsZeroRate(bundleID: alID),
+                     LocalPlaybackSource.configRateFillsZeroRate(bundleID: lx),
+                     LocalPlaybackSource.configRateFillsZeroRate(bundleID: nil)], [true, false, false],
+                    "在放报 0 倍速按配置速度走: 只有实测过的 any-listen")
         let later = LXMusicPlaybackRate.Setting(rate: 1.25, changedAt: t0.addingTimeInterval(1))
         let notYet = LocalPlaybackSource.configRateCorrected(lxReading(30), setting: later, now: t0)
         expectEqual(notYet.elapsedTime == 30 && notYet.playbackRate == 1.25, true, "洛雪中途改速度: 改的时刻晚于读数时刻,位置不补、速度照换")
