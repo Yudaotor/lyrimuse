@@ -902,7 +902,12 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	//
 	// 放在这里而不是更靠里:专辑预取会为同一张专辑并发跑几十首,它们共享同一个播放器,
 	// 值相同、重复设是幂等的;而更靠里的话每条兜底轮都要各自关心一次这件事。
-	setNativeLyricSourcesForPlayer(bundleID)
+	//
+	// 只认正在播的这首(开播那一拍,或 poller 记下的正在播那条):中继推「上次播放」卡片、上送上一首的收听也调到这里,
+	// 那首可能是别的播放器放的,拿它设会让正在放的这首和它的待播预取读不到本机文件的歌词、丢掉同源加权。见 02 章决策 330。
+	if isNewTrack || isEnrichPlayingKey(playingEnrichKey(artist, title, album)) {
+		setNativeLyricSourcesForPlayer(bundleID)
+	}
 	// 播放器原样报的那一份(下面歌名会归一化),跟写法键不一样时记进条目(noteReportedNameLocked)。
 	reported := reportedName{Title: title, Artist: artist, Album: album}
 	key := enrichKey(artist, title, album)
@@ -1012,7 +1017,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 				// App 读快照时也认定它已按时长挑过变体;留在基条目上,变体的提交一概不写快照,App 拿基条目那份
 				// 录音的歌词一直顶到整份落盘(见 09 章决策 288)。
 				if isEnrichPlayingKey(playKey) {
-					enrichPlayingKey.Store(&rk)
+					storeEnrichPlayingKey(rk)
 					movedPlaying = rok
 				}
 				if isEnrichPlayingKey(rk) {
@@ -1026,8 +1031,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			// 单条快照,App 按快照认定已经按时长挑过变体,一直显示变体那份录音的歌词到换歌。
 			if cur := enrichPlayingKey.Load(); cur != nil && *cur != key {
 				if base, variant := durationVariantBaseKey(*cur); variant && base == key {
-					back := key
-					enrichPlayingKey.Store(&back)
+					storeEnrichPlayingKey(key)
 					movedPlaying = true
 				}
 			}
@@ -5625,6 +5629,10 @@ type lyricSourceResult struct {
 // 样本(见 lyricsgolden_capture_test.go);打分逻辑不读它,跟 decision.go 那条"只写不读"同一纪律。
 var lyricSourceResultTap func(lyricSourceResult)
 
+// earlyLyricsWatchTap 只给测试用(默认 nil):首轮先上屏的观察器建好、收集循环开始之前回调一次(没有观察器时传 nil),
+// 测试据此在它睡着的时候再让目标那首开播。
+var earlyLyricsWatchTap func(*earlyLyricsWatch)
+
 // lyricSearchItemsTap 同样只给测试用(默认 nil):各源把**解析好的搜索结果**交给自己的挑选函数之前
 // 回调一次——netease 的 neteasePickSong、qq 的 qqCollectCandidates、kugou 的 pickKugouSearchCandidate、
 // lrclib 的 pickLRCLIBSearchResultDetailed。检索层金标(lyricsgolden_search_test.go)靠它把"这一批
@@ -6027,11 +6035,15 @@ func fetchScoredLyricCandidatesStreaming(ctx context.Context, artist, title, alb
 		}
 		return true
 	}
-	// 首轮中途先上屏(见 earlylyrics.go):只有首次解析正在播的这首、第一轮才有,别的情况是 nil,下面几处都是空操作。
+	// 首轮中途先上屏(见 earlylyrics.go):只有首次解析(正在播的这首,或开播时还在跑的待播预取)的第一轮才有,别的情况是 nil,
+	// 下面几处都是空操作。
 	// 它不在等的时候别为它打分:自动解析不要中间结果,每到一个源整份重打分是白算(见 09 章决策 94)。
 	earlyWatch := newEarlyLyricsWatch(ctx, artist, title, durationSecs)
 	if earlyWatch != nil && forPlaying {
 		earlyWatch.holdForNative = playerNoVocalsHintBeforeSearch(reg, providerQuery)
+	}
+	if earlyLyricsWatchTap != nil {
+		earlyLyricsWatchTap(earlyWatch)
 	}
 collect:
 	for !allLyricSourcesBack() {
@@ -6054,6 +6066,10 @@ collect:
 		case <-earlyWatch.graceC():
 			earlyWatch.endGrace()
 			earlyWatch.observe(raw["netease"].ne, scoreAndSort(), doneSources)
+		case <-earlyWatch.wakeC():
+			if earlyWatch.wake() {
+				earlyWatch.observe(raw["netease"].ne, scoreAndSort(), doneSources)
+			}
 		case <-deadline:
 			log.Printf("lyrics: search deadline (%s) hit for artist=%q title=%q, proceeding with %d/%d sources back", lyricSearchDeadline, artist, title, enabledDone(), totalSources)
 			for _, s := range networkSources {

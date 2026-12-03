@@ -186,8 +186,14 @@ func TestEarlyLyricsWatch(t *testing.T) {
 	}
 	target := withEarlyLyricsTarget(context.Background(), "A|T|Al")
 
-	if newEarlyLyricsWatch(withProvisionalLyrics(withEarlyLyricsTarget(context.Background(), "B|T|Al"), record), "B", "T", 0) != nil {
+	if w := newEarlyLyricsWatch(withProvisionalLyrics(withEarlyLyricsTarget(context.Background(), "B|T|Al"), record), "B", "T", 0); w.active() {
 		t.Error("不是正在播的这首,不该提前上屏")
+	} else {
+		w.observe(neteaseInfo{}, []scoredLyricCandidateResult{earlyCand("kugou", earlyTermWord, earlyTermTitle, earlyTermDur, earlyTermLines)},
+			map[string]bool{"kugou": true})
+		if len(calls) != 0 {
+			t.Errorf("没在播时靠得住的也不上: %v", calls)
+		}
 	}
 	if newEarlyLyricsWatch(target, "A", "T", 0) != nil {
 		t.Error("没挂首轮先上屏的回调(不是首次解析),不该提前上屏")
@@ -369,7 +375,9 @@ func TestEarlyLyricsIsWired(t *testing.T) {
 	}
 	src := string(data)
 	for _, needle := range []string{
-		"\tearlyWatch := newEarlyLyricsWatch(ctx, artist, title, durationSecs)\n\tif earlyWatch != nil && forPlaying {\n\t\tearlyWatch.holdForNative = playerNoVocalsHintBeforeSearch(reg, providerQuery)\n\t}\ncollect:\n",
+		"\tearlyWatch := newEarlyLyricsWatch(ctx, artist, title, durationSecs)\n\tif earlyWatch != nil && forPlaying {\n\t\tearlyWatch.holdForNative = playerNoVocalsHintBeforeSearch(reg, providerQuery)\n\t}\n",
+		"\tif earlyLyricsWatchTap != nil {\n\t\tearlyLyricsWatchTap(earlyWatch)\n\t}\ncollect:\n",
+		"\t\tcase <-earlyWatch.wakeC():\n\t\t\tif earlyWatch.wake() {\n\t\t\t\tearlyWatch.observe(raw[\"netease\"].ne, scoreAndSort(), doneSources)\n",
 		"\t\t\tif onUpdate != nil || earlyWatch.active() {\n\t\t\t\tscored := scoreAndSort()\n",
 		"\t\t\t\tearlyWatch.observe(raw[\"netease\"].ne, scored, doneSources)\n",
 		"\t\tcase <-earlyWatch.graceC():\n\t\t\tearlyWatch.endGrace()\n\t\t\tearlyWatch.observe(raw[\"netease\"].ne, scoreAndSort(), doneSources)\n",

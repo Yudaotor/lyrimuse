@@ -18,7 +18,9 @@ import (
 //   - 第一份能用的候选到达后已经等满 earlyLyricsGrace,挑出来的这份没有扣分项、歌名沾得上边(earlyLyricsAcceptable):上;
 //   - 「顺序优先」模式只看一条:排在它前面的源都回话了、谁也翻不了盘(priorityPickSettled)。
 //
-// 只在首次解析、正在播的这首、第一轮里起作用(newEarlyLyricsWatch);预取、补空、升级重试、手动搜索都不变。
+// 只在首次解析、第一轮里起作用(newEarlyLyricsWatch),那一首要正在播:待播预取的那一轮这首没在播时不先上屏,
+// 首轮还没收齐它就开播了才照同样的规矩先上屏(它在途时开播那一拍不另起解析,不先上屏的话要等这一轮的联网源回齐,
+// 后台那一档排在上一首的检索后面)。补空、升级重试、手动搜索都不变。
 
 // earlyLyricsGrace:第一份能用的候选到达后,最多再等多久就按手上最好的那份先上屏。
 var earlyLyricsGrace = 2 * time.Second
@@ -148,7 +150,8 @@ func nativeLyricSourcePending(answered func(string) bool) bool {
 
 type earlyLyricsTargetKey struct{}
 
-// withEarlyLyricsTarget 记下这次首次解析是哪一首:trackEnrichment 的 playKey,poller 记正在播那首(noteEnrichPlayingKey)用的也是这个口径。
+// withEarlyLyricsTarget 记下这次首次解析是哪一首:trackEnrichment 的 playKey、待播预取的 key,poller 记正在播那首
+// (noteEnrichPlayingKey)用的也是这个口径。
 func withEarlyLyricsTarget(ctx context.Context, key string) context.Context {
 	return context.WithValue(ctx, earlyLyricsTargetKey{}, key)
 }
@@ -181,20 +184,41 @@ type earlyLyricsWatch struct {
 	// holdForNative:播放器的本机数据开搜前就说这一条没有人声(playerNoVocalsHintBeforeSearch)。这时宽限期那条也等播放器自家的源回话:
 	// 它多半带着播放器的纯音乐标记回来,先上屏的别家的词马上又会被撤掉。
 	holdForNative bool
+	// asleep:目标那首此刻没在播,不打分、不计宽限,等 wakeC 就绪(正在播的换了)再看。
+	asleep bool
+	wakeOn <-chan struct{}
 }
 
-// newEarlyLyricsWatch:ctx 上挂着首轮先上屏的回调(首次解析才挂)、这是第一轮、这首此刻正在播,三样都满足才返回非 nil。
+// newEarlyLyricsWatch:ctx 上挂着首轮先上屏的回调(首次解析才挂)、这是第一轮、挂了目标那一首,三样都满足才返回非 nil。
+// 目标此刻没在播时睡着,开播时醒。
 func newEarlyLyricsWatch(ctx context.Context, artist, title string, durationSecs float64) *earlyLyricsWatch {
 	h, _ := ctx.Value(provisionalLyricsKey{}).(*provisionalLyricsHook)
-	if h == nil || lyricQueryReasonFrom(ctx) != lyricQueryReasonPrimary || !earlyLyricsTargetPlaying(ctx) {
+	if target, _ := ctx.Value(earlyLyricsTargetKey{}).(string); h == nil || lyricQueryReasonFrom(ctx) != lyricQueryReasonPrimary || target == "" {
 		return nil
 	}
-	return &earlyLyricsWatch{ctx: ctx, hook: h, artist: artist, title: title, durationSecs: durationSecs, start: time.Now()}
+	w := &earlyLyricsWatch{ctx: ctx, hook: h, artist: artist, title: title, durationSecs: durationSecs, start: time.Now()}
+	w.wake()
+	return w
 }
 
-// active:还在等先上屏的时机。为假时收集循环不用为它打分。
+// active:醒着、还在等先上屏的时机。为假时收集循环不用为它打分。
 func (w *earlyLyricsWatch) active() bool {
-	return w != nil && !w.done
+	return w != nil && !w.done && !w.asleep
+}
+
+// wakeC:睡着时,正在播的那首换掉那一拍就绪;醒着、不再等时是 nil。就绪后调 wake。
+func (w *earlyLyricsWatch) wakeC() <-chan struct{} {
+	if w == nil || w.done || !w.asleep {
+		return nil
+	}
+	return w.wakeOn
+}
+
+// wake 重看目标那首是不是正在播,返回醒没醒。先取通知通道再看:两步之间换了歌,下一次 wakeC 立刻就绪。
+func (w *earlyLyricsWatch) wake() bool {
+	w.wakeOn = enrichPlayingChanged()
+	w.asleep = !earlyLyricsTargetPlaying(w.ctx)
+	return !w.asleep
 }
 
 // graceC 是等满 earlyLyricsGrace 的那一拍;没起计时、已经等满或不再等时是 nil(select 里永远不就绪)。
@@ -217,8 +241,11 @@ func (w *earlyLyricsWatch) observe(ne neteaseInfo, scored []scoredLyricCandidate
 	if !w.active() {
 		return
 	}
-	if w.ctx.Err() != nil || !earlyLyricsTargetPlaying(w.ctx) {
+	if w.ctx.Err() != nil {
 		w.stop()
+		return
+	}
+	if !w.wake() {
 		return
 	}
 	picked := pickLyricCandidate(scored)

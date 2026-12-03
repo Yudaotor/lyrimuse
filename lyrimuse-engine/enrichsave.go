@@ -180,8 +180,31 @@ func noteEnrichPlayingKey(key string) {
 	if isEnrichPlayingKey(key) {
 		return
 	}
-	enrichPlayingKey.Store(&key)
+	storeEnrichPlayingKey(key)
 	writePlayingEntry(key)
+}
+
+// storeEnrichPlayingKey 改记正在播的那首,叫醒等某首开播的一方(enrichPlayingChanged)。别直接 enrichPlayingKey.Store。
+func storeEnrichPlayingKey(key string) {
+	enrichPlayingKey.Store(&key)
+	enrichPlayingWakeMu.Lock()
+	close(enrichPlayingWake)
+	enrichPlayingWake = make(chan struct{})
+	enrichPlayingWakeMu.Unlock()
+}
+
+// enrichPlayingWake 在 noteEnrichPlayingKey 换了正在播的那首时关掉、换一个新的:等某首开播的一方(先上屏的观察器)
+// 先取它、再看正在播的是不是那首,取和看之间换了歌也不会错过。
+var (
+	enrichPlayingWakeMu sync.Mutex
+	enrichPlayingWake   = make(chan struct{})
+)
+
+// enrichPlayingChanged:正在播的那首下一次换掉时就绪的通道。
+func enrichPlayingChanged() <-chan struct{} {
+	enrichPlayingWakeMu.Lock()
+	defer enrichPlayingWakeMu.Unlock()
+	return enrichPlayingWake
 }
 
 // commitEnrichSave 是 `commitEnrichEntry` 的落盘入口。**正在播的这首**当场写单条快照(playingentry.go):
