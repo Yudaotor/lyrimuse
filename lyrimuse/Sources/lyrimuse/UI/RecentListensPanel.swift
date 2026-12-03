@@ -48,12 +48,12 @@ struct RecentListensPanel: View {
     @State private var coverConsumerID = UUID()
 
     private enum Item: Identifiable {
-        case header(String)
+        case header(id: String, label: String)
         case row(LastfmStatsService.RecentTrack, Int?)
 
         var id: String {
             switch self {
-            case .header(let s): return "h:" + s
+            case .header(let id, _): return "h:" + id
             case .row(let t, _): return "r:" + t.id
             }
         }
@@ -134,7 +134,7 @@ struct RecentListensPanel: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(listed) { item in
                         switch item {
-                        case .header(let label):
+                        case .header(_, let label):
                             Text(label)
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(tertiaryTextColor)
@@ -292,14 +292,9 @@ struct RecentListensPanel: View {
             preceding: stats.precedingRecentRows()?.filter { $0.date != nil }.map { RecentListMemo.Row(artist: $0.artist, title: $0.title) },
             hidden: rows.map { _ in false }).counts
         var out: [Item] = []
-        var lastLabel: String?
-        let labels = RelativeDayFormat.dayLabels(rows.map { $0.date ?? .distantPast })
-        for ((row, count), label) in zip(zip(rows, counts), labels) {
-            if label != lastLabel {
-                out.append(.header(label))
-                lastLabel = label
-            }
-            out.append(.row(row, count))
+        for day in RelativeDayFormat.dayGroups(rows.map { $0.date ?? .distantPast }) {
+            out.append(.header(id: day.group.id, label: day.label))
+            out += day.group.range.map { .row(rows[$0], counts[$0]) }
         }
         return out
     }
@@ -328,34 +323,37 @@ enum RelativeDayFormat {
         return f
     }()
 
-    /// 跟 App 界面语言走,理由同 IdleStandbyView.dayFormatter。
-    private static var dayFormatterCache: (id: String, formatter: DateFormatter)?
-    private static var dayFormatter: DateFormatter {
+    /// 跟 App 界面语言走,理由同 IdleStandbyView.dayFormatter。今年以内的日子不带年,别的年份带年。
+    private static var dayFormatterCache: (id: String, monthDay: DateFormatter, yearMonthDay: DateFormatter)?
+    private static func dayFormatter(showsYear: Bool) -> DateFormatter {
         let locale = L10n.locale
-        if let cached = dayFormatterCache, cached.id == locale.identifier { return cached.formatter }
-        let f = DateFormatter()
-        f.locale = locale
-        f.setLocalizedDateFormatFromTemplate("Md")
-        dayFormatterCache = (locale.identifier, f)
-        return f
+        if let cached = dayFormatterCache, cached.id == locale.identifier {
+            return showsYear ? cached.yearMonthDay : cached.monthDay
+        }
+        func make(_ template: String) -> DateFormatter {
+            let f = DateFormatter()
+            f.locale = locale
+            f.setLocalizedDateFormatFromTemplate(template)
+            return f
+        }
+        let cached = (id: locale.identifier, monthDay: make("Md"), yearMonthDay: make("yMd"))
+        dayFormatterCache = cached
+        return showsYear ? cached.yearMonthDay : cached.monthDay
     }
 
-    static func dayLabel(_ date: Date) -> String { dayLabels([date])[0] }
+    static func dayLabel(_ date: Date) -> String { dayGroups([date])[0].label }
 
-    /// 一串时刻各自的分隔行文案,跟逐条调 `dayLabel` 一样。整张列表一次算:日历只按出现的天数查、每天只格式化一次,
-    /// 别在列表里逐行调 `dayLabel`(见 07 章决策 225)。
-    static func dayLabels(_ dates: [Date]) -> [String] {
-        var labels: [RelativeDay: String] = [:]
-        return zip(dates, RelativeDay.classify(dates)).map { date, day in
-            if let label = labels[day] { return label }
+    /// 一串时刻(按时间排好)分成按天的组,各带分隔行文案。整张列表一次算:日历只按出现的天数查、每组只格式化一次,
+    /// 别在列表里逐行调 `dayLabel`(见 07 章决策 225)。分组和组头的身份按那一天(`RelativeDayGroup`),不按文案(见 07 章决策 226)。
+    static func dayGroups(_ dates: [Date]) -> [(group: RelativeDayGroup, label: String)] {
+        RelativeDay.groups(dates).map { group in
             let label: String
-            switch day {
+            switch group.day {
             case .today: label = L10n.t("今天")
             case .yesterday: label = L10n.t("昨天")
-            case .day: label = dayFormatter.string(from: date)
+            case .day(let midnight): label = dayFormatter(showsYear: group.showsYear).string(from: midnight)
             }
-            labels[day] = label
-            return label
+            return (group, label)
         }
     }
 }
@@ -386,18 +384,27 @@ struct PendingListensPanel: View {
 
     @ObservedObject private var backfill = ScrobbleBackfillService.shared
     @State private var hoveredID: String?
+    /// 排好序、分好组的行,按待补清单换过几次和今天是哪天记住:悬停、轮询空跑都不重排(见 07 章决策 226)。
+    @State private var itemsMemo = KeyedMemo<ItemsKey, [Item]>()
     /// 行里的封面在 body 里现查本机缓存(见 row):缓存换了内容要重绘一次,不然启动那一刻没解码完查空的行一直是占位。
     @State private var enrichVersion: EnrichCacheReader.ContentVersion?
 
     private enum Item: Identifiable {
-        case header(String)
+        case header(id: String, label: String)
         case row(ScrobbleBackfillService.Item)
         var id: String {
             switch self {
-            case .header(let s): return "h:" + s
+            case .header(let id, _): return "h:" + id
             case .row(let i): return "r:\(i.uts)"
             }
         }
+    }
+
+    /// 分组结果取决于哪份清单、今天是哪天(「今天 / 昨天」)、界面语言(组头文案)。
+    private struct ItemsKey: Equatable {
+        let generation: Int
+        let today: Date
+        let locale: String
     }
 
     private var primaryTextColor: Color { onArtwork ? .white : .primary }
@@ -474,7 +481,7 @@ struct PendingListensPanel: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(listed) { item in
                         switch item {
-                        case .header(let label):
+                        case .header(_, let label):
                             Text(label)
                                 .font(.system(size: 10.5))
                                 .foregroundStyle(tertiaryTextColor)
@@ -545,17 +552,17 @@ struct PendingListensPanel: View {
 
     /// 行 + 日期分隔行,倒序(最近的在最上面,跟 RecentListensPanel 一致)。
     private var items: [Item] {
-        let rows = (backfill.pending?.items ?? []).sorted { $0.uts > $1.uts }
-        guard !rows.isEmpty else { return [] }
+        let key = ItemsKey(generation: backfill.pendingGeneration, today: Calendar.current.startOfDay(for: Date()),
+                           locale: L10n.locale.identifier)
+        return itemsMemo.value(for: key) { Self.grouped(backfill.pending?.items ?? []) }
+    }
+
+    private static func grouped(_ pending: [ScrobbleBackfillService.Item]) -> [Item] {
+        let rows = pending.sorted { $0.uts > $1.uts }
         var out: [Item] = []
-        var lastLabel: String?
-        let labels = RelativeDayFormat.dayLabels(rows.map { Date(timeIntervalSince1970: TimeInterval($0.uts)) })
-        for (listen, label) in zip(rows, labels) {
-            if label != lastLabel {
-                out.append(.header(label))
-                lastLabel = label
-            }
-            out.append(.row(listen))
+        for day in RelativeDayFormat.dayGroups(rows.map { Date(timeIntervalSince1970: TimeInterval($0.uts)) }) {
+            out.append(.header(id: day.group.id, label: day.label))
+            out += day.group.range.map { .row(rows[$0]) }
         }
         return out
     }

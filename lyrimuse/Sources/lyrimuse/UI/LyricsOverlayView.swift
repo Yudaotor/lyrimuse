@@ -1979,22 +1979,26 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
     @ViewBuilder
     private func upcomingGroupColumns(_ groups: [SyncedLyricWordGroup], key: String, color: Color) -> some View {
         let above = playback.readingPosition == .above
-        let aboveCell = upcomingAboveReadingCell
+        let cell = upcomingReadingCell
         let columns = ForEach(groups) { g in
             // 字跟读音之间按读音间距挪,跟图层行同一个差值(`OverlayRowSpacing.perWordReadingGap`);读音在上在下
-            // 跟图层行同一个设置(`PerWordReadingPosition`)。读音在上时读音那一格和间距按图层行等比缩小(`upcomingAboveReadingCell`)。
-            VStack(alignment: .leading, spacing: above ? aboveCell.gap : rowSpacing.perWordReadingGap) {
+            // 跟图层行同一个设置(`PerWordReadingPosition`)。读音那一格、间距(读音在下时连同字那一格)按图层行等比缩小
+            // (`upcomingReadingCell`)。
+            VStack(alignment: .leading, spacing: cell.gap) {
                 if above {
                     upcomingGroupReading(g, color: color)
-                        .padding(.bottom, aboveCell.bottomInset)
-                        .frame(height: aboveCell.height, alignment: .bottom)
+                        .padding(.bottom, cell.bottomInset)
+                        .frame(height: cell.height, alignment: .bottom)
                 }
                 // 组末尾的空格不进 `Text`(同 `upcomingWordRows`),由列宽占住。
-                Text(Self.droppingTrailingWhitespace(g.words.map(\.text).joined()))
-                    .font(nextLinePreviewFont)
-                    .foregroundStyle(color)
-                    .lyricTypesetting(g.words.map(\.text).joined())
-                if !above { upcomingGroupReading(g, color: color) }
+                UpcomingGroupText(text: Self.droppingTrailingWhitespace(g.words.map(\.text).joined()),
+                                  typesetting: g.words.map(\.text).joined(), font: nextLinePreviewFont, color: color,
+                                  cellHeight: cell.mainHeight)
+                if !above {
+                    upcomingGroupReading(g, color: color)
+                        .padding(.bottom, cell.bottomInset)
+                        .frame(height: cell.height, alignment: .bottom)
+                }
             }
             .fixedSize()
             // 列宽按图层行的式子用预览字号算(`Geometry.itemWidths`):`Text` 自己报的尺寸不算组末尾的空格,
@@ -2015,16 +2019,18 @@ struct LyricsOverlayView<Chrome: OverlayChromeSource>: View {
         }
     }
 
-    /// 逐词列里的读音那一格。列宽规则跟图层行同一套(`OverlayRowLayout.columnWidth`:读音两侧留白,组末尾的空白让在
-    /// 读音后面),开唱那一刻列宽不变。
-    /// 读音标在字上方时,下一句逐词列里读音那一格:按开唱后图层行的读音格和读音间距、下一句的比例缩小
-    /// (`OverlayRowLayout.upcomingAboveReadingCell`)。换句动画把预览那一块按同一比例放大成主句、按块顶对齐,字落在同一个位置。
-    private var upcomingAboveReadingCell: OverlayRowLayout.UpcomingReadingCell {
-        OverlayRowLayout.upcomingAboveReadingCell(
+    /// 下一句逐词列里读音那一格、字那一格和两格之间:按开唱后图层行的字格、读音格和读音间距、下一句的比例缩小
+    /// (`OverlayRowLayout.upcomingReadingCell`)。换句动画把预览那一块按同一比例放大成主句、按块顶对齐,字和读音落在同一个位置。
+    private var upcomingReadingCell: OverlayRowLayout.UpcomingReadingCell {
+        OverlayRowLayout.upcomingReadingCell(
+            position: playback.readingPosition,
+            mainHeight: playback.scrollTextHeight(playback.overlayNSFonts.main),
             readingHeight: playback.scrollTextHeight(playback.overlayNSFonts.romanization),
             gap: rowSpacing.perWordReadingGap, scale: nextRowNow.scale)
     }
 
+    /// 逐词列里的读音那一格。列宽规则跟图层行同一套(`OverlayRowLayout.columnWidth`:读音两侧留白,组末尾的空白让在
+    /// 读音后面),开唱那一刻列宽不变。
     private func upcomingGroupReading(_ g: SyncedLyricWordGroup, color: Color) -> some View {
         let tail = OverlayRowLayout.trailingWhitespace(of: g.words)
         return Text(g.romanization ?? " ")
@@ -2809,6 +2815,25 @@ enum OverlayContentRow: Hashable {
 }
 
 // MARK: - 换句动画的几个件
+
+/// 下一句逐词列里一组的字。`cellHeight` 不是 nil 时字那一格定高、字贴格顶(读音标在字下方时,见
+/// `OverlayRowLayout.upcomingReadingCell`)。单独成一个视图:这串修饰直接写进 `upcomingGroupColumns` 时,
+/// Swift 6.4 推不出 `LyricsOverlayView.body` 的不透明类型(报「defines the opaque type in terms of itself」)。
+private struct UpcomingGroupText: View {
+    let text: String
+    let typesetting: String
+    let font: Font
+    let color: Color
+    let cellHeight: CGFloat?
+
+    var body: some View {
+        Text(text)
+            .font(font)
+            .foregroundStyle(color)
+            .lyricTypesetting(typesetting)
+            .frame(height: cellHeight, alignment: .top)
+    }
+}
 
 /// 某一拍下一句那一行:编号(没显示为 nil)和字号相对主句的比例。
 private struct OverlayLineChangeNextRow: Equatable {

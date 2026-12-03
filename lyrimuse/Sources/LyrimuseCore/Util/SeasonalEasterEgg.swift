@@ -138,9 +138,19 @@ public enum SeasonalEasterEgg {
     /// 转得快了会侧躺、倒过来;0.1 最多偏三十度上下,看着只是微微歪。
     public static let burstHeartSpinRange: Double = 0.1
 
-    /// 愚人节背景飘的问号每秒最多转多少(弧度,往两边随机)。最慢的一颗飘过一屏要五十秒上下,大了会转到倒过来;
-    /// 0.012 一程最多偏四十度上下,只是微微歪。
-    public static let driftQuestionSpinRange: Double = 0.012
+    /// 背景飘落一档粒子活多久(秒):按这一档最慢的速度(`velocity - velocityRange`)飘过页面高再多 30 点,再多留 2 秒。
+    public static func driftLifetime(pageHeight: Double, velocity: Double, velocityRange: Double) -> Double {
+        (pageHeight + 30) / max(velocity - velocityRange, 1) + 2
+    }
+
+    /// 愚人节背景飘的问号一程最多偏多少(弧度):四十度上下,只是微微歪,不会转成倒立。
+    public static let driftQuestionMaxTilt: Double = 0.7
+
+    /// 愚人节背景飘的问号每秒最多转多少(弧度,往两边随机):每秒不超过 0.012,一程(`lifetime`)也偏不过
+    /// `driftQuestionMaxTilt`。寿命按页面高算,窗口拉得越高飘得越久,只按每秒限会转到倒过来(见 14 章决策 303)。
+    public static func driftQuestionSpinRange(lifetime: Double) -> Double {
+        min(0.012, driftQuestionMaxTilt / max(lifetime, 1))
+    }
 
     /// 设置窗口背景的飘落层播不播:节日里、系统没开「减弱动态效果」、窗口看得见。减弱动态效果时整层不画,不留静止的粒子。
     public static func backdropAnimating(active: Bool, reduceMotion: Bool, windowVisible: Bool) -> Bool {

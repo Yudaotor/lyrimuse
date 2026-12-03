@@ -1094,6 +1094,12 @@ func runOverlayTests() {
                 if fromBottom.0 != fromBottom.1 {
                     altBad.append("换句时上面那一格挪了 \(fromBottom.1 - fromBottom.0): \(position) \(values) \(a) \(b) \(c)")
                 }
+                // 留在原格的 B 自己那一格也一样高:卡片竖直居中或锚在 B 那一侧时,B 的位置取决于它自己的高。
+                let stayed = (slotHeight(b, pair: (a, b), translationGap: before.nextTranslation, values: values),
+                              slotHeight(b, pair: (b, c), translationGap: after.currentTranslation, values: values))
+                if stayed.0 != stayed.1 {
+                    altBad.append("换句时留在原格那一句的格高变了 \(stayed.1 - stayed.0): \(position) \(values) \(a) \(b) \(c)")
+                }
             } } }
         } }
         expectEqual(altBad, [], "行间距: 上下交替两格按这一对句子的保留标记算间距,真行和占位行一样,换句时另一格不挪、不压到读音上")
@@ -1115,21 +1121,37 @@ func runOverlayTests() {
         expectEqual(L.blockHeight(main: 43, roma: 26), 69, "行间距: 逐词读音默认紧贴主行")
         expectEqual(L.blockHeight(main: 43, roma: 26, romaGap: 6), 75, "行间距: 读音间距加进行高")
         expectEqual(L.blockHeight(main: 43, roma: 26, romaGap: -8), 61, "行间距: 负的读音间距让行高变矮")
-        // 读音在上方时下一句逐词列的读音格:字离列顶 = 图层行里字离块顶 × 下一句比例,换句动画起步那一帧字不竖直错开(04 章决策 125)。
+        // 下一句逐词列的字格、读音格:换句动画按块顶对齐、按下一句比例缩放起步,字和读音离列顶都要是图层行里那段距离 × 比例,
+        // 起步那一帧不竖直错开(04 章决策 125、128)。期望值按图层行的排法直接写:字格 43;上方 = 读音格、间距、字格,下方 =
+        // 字格、间距、读音格;读音画在自己那一格底上方 1pt。间距不小于 −8、读音格不小于 15,上方档不会夹。
         var upcomingBad: [String] = []
+        let mainCell: CGFloat = 43
         for reading in [15.0, 17, 21, 24] as [CGFloat] { for gap in stride(from: CGFloat(-8), through: 20, by: 2) {
             for scale in [0.4, 0.7, 0.85, 1] as [CGFloat] {
-                let cell = L.upcomingAboveReadingCell(readingHeight: reading, gap: gap, scale: scale)
-                let layer = PerWordReadingPosition.above.offsets(mainHeight: 43, readingHeight: reading, gap: gap).main
-                if abs(cell.height + cell.gap - layer * scale) > 0.001 || abs(cell.height - reading * scale) > 0.001
-                    || cell.bottomInset != scale {
-                    upcomingBad.append("\(reading)/\(gap)/\(scale) → \(cell)")
+                func near(_ a: CGFloat?, _ b: CGFloat) -> Bool { a.map { abs($0 - b) < 0.001 } ?? false }
+                let up = L.upcomingReadingCell(position: .above, mainHeight: mainCell, readingHeight: reading, gap: gap, scale: scale)
+                if !near(up.height + up.gap, (reading + gap) * scale) || !near(up.height - up.bottomInset, (reading - 1) * scale)
+                    || !near(up.height, reading * scale) || up.mainHeight != nil {
+                    upcomingBad.append("上方 \(reading)/\(gap)/\(scale) → \(up)")
+                }
+                let down = L.upcomingReadingCell(position: .below, mainHeight: mainCell, readingHeight: reading, gap: gap, scale: scale)
+                let readingTop = down.mainHeight.map { $0 + down.gap }
+                if !near(down.mainHeight, mainCell * scale) || !near(readingTop, (mainCell + gap) * scale)
+                    || !near(readingTop.map { $0 + down.height - down.bottomInset }, (mainCell + gap + reading - 1) * scale)
+                    || !near(readingTop.map { $0 + down.height }, (mainCell + gap + reading) * scale)
+                    || !near(down.height, reading * scale) {
+                    upcomingBad.append("下方 \(reading)/\(gap)/\(scale) → \(down)")
                 }
             }
         } }
-        expectEqual(upcomingBad, [], "行间距: 下一句逐词列读音在上方时,读音格和间距是图层行那一段按下一句比例缩小")
-        expectEqual(L.upcomingAboveReadingCell(readingHeight: 17, gap: 16, scale: 0.5),
-                    L.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8), "行间距: 读音格 17、间距 16、比例 0.5 的样例")
+        expectEqual(upcomingBad, [], "行间距: 下一句逐词列的字格、读音格和间距是图层行那一段按下一句比例缩小,上方、下方两档")
+        expectEqual([L.upcomingReadingCell(position: .above, mainHeight: 43, readingHeight: 17, gap: 16, scale: 0.5),
+                     L.upcomingReadingCell(position: .below, mainHeight: 43, readingHeight: 17, gap: 16, scale: 0.5),
+                     L.upcomingReadingCell(position: .below, mainHeight: 40, readingHeight: 20, gap: -4, scale: 0.75)],
+                    [L.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8),
+                     L.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8, mainHeight: 21.5),
+                     L.UpcomingReadingCell(height: 15, bottomInset: 0.75, gap: -3, mainHeight: 30)],
+                    "行间距: 下一句逐词列格子的样例(上方 17/16/0.5、下方 17/16/0.5、下方 20/−4/0.75)")
     }
 
     // ---- 图层行的倍率回调(契约):SwiftUI 做几何动画时每帧都会调,只在倍率真变了时重画(04 章决策 53) ----
@@ -1593,7 +1615,9 @@ func runOverlayTests() {
             expectEqual(flatView.components(separatedBy: report + "\n" + padding).count - 1 >= 2, true,
                         "行间距接线: 两种行序下这一行都在上报矩形之后加自己的间距(" + padding + ")")
         }
-        expectEqual(view.contains("VStack(alignment: .leading, spacing: above ? aboveCell.gap : rowSpacing.perWordReadingGap)"), true,
+        expectEqual(view.contains("VStack(alignment: .leading, spacing: cell.gap) {")
+                    && sourceHas(sourceBody("private var upcomingReadingCell: OverlayRowLayout.UpcomingReadingCell", in: view),
+                                 "gap: rowSpacing.perWordReadingGap, scale: nextRowNow.scale)"), true,
                     "行间距接线: 前奏首句的逐词列按同一个差值排")
         // 拖动中只改临时值、松手才写设置:只有编辑台预览跟手,真窗口不在拖动中重排。
         let settingsRows = src("OverlayStyleSettingsRows.swift")
@@ -1899,7 +1923,8 @@ func runOverlayTests() {
                                "font: nextLinePreviewNSFont, romaFont: nextLineReadingNSFont")],
                     [true, true], "下一句断行: 逐词列的列宽按图层行的式子用预览字号算,组末尾的空格不丢")
         expectEqual([sourceHas(wordRows, "Text(Self.droppingTrailingWhitespace(w.text))"),
-                     sourceHas(columns, "Text(Self.droppingTrailingWhitespace(g.words.map(\\.text).joined()))")],
+                     sourceHas(columns, "UpcomingGroupText(text: Self.droppingTrailingWhitespace(g.words.map(\\.text).joined()),")
+                        && sourceHas(sourceBody("private struct UpcomingGroupText: View {", in: overlay), "Text(text)")],
                     [true, true], "下一句断行: 字尾空格不进 Text,靠右对齐时字不被顶右一格")
         let ratio = sourceBody("private var nextLineBreakWidthRatio: CGFloat", in: overlay)
         expectEqual([sourceHas(ratio, "OverlayNaturalWidth.width(next, font: nextLinePreviewNSFont) / main"),

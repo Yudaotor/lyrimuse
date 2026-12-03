@@ -34,3 +34,21 @@ func expectNotEqual<T: Equatable>(_ actual: T, _ unexpected: T, _ label: String)
         print("FAIL - \(label)\n    两者相等,但期望不同:  \(actual)")
     }
 }
+
+/// 带种子的随机数(SplitMix64):随机对拍、乱序输入用它,每次跑的输入一样,红了能按同一个种子复现。
+/// 别用 `SystemRandomNumberGenerator`。
+struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: UInt64) {
+        state = seed
+    }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}

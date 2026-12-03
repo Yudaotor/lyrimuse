@@ -322,8 +322,27 @@ func runSeasonalEasterEggTests() {
         // 最慢的心:速度 80、往上加速度 20,飞过 600 点高的页面约 5 秒(rain 里的参数),最多偏转不到 45 度。
         let slowest = (-80.0 + (80.0 * 80.0 + 2 * 20.0 * 612).squareRoot()) / 20
         expectEqual(E.burstHeartSpinRange * slowest < .pi / 4, true, "节日彩蛋: 情人节那一阵的爱心飞完一程最多偏转不到 45 度,不会侧躺、倒过来")
-        // 愚人节背景最慢的问号:速度 20 - 6、页面 730 点高,飘完一程约 52 秒,最多偏转不到 45 度。
-        expectEqual(E.driftQuestionSpinRange * (730.0 / 14) < .pi / 4, true, "愚人节彩蛋: 背景的问号飘完一程最多偏转不到 45 度,不会转成倒立")
+        // 愚人节背景的问号(速度 20、上下浮 6):寿命按页面高算,设置窗口只有高度下限、能拉到整块高屏,页面 300～3000 点高都扫一遍,
+        // 一程最多偏转不到 45 度;730 点高(设置窗口默认)时跟每秒 0.012 一样(见 14 章决策 303)。
+        let tilts = stride(from: 300.0, through: 3000, by: 10).map { height -> Double in
+            let lifetime = E.driftLifetime(pageHeight: height, velocity: 20, velocityRange: 6)
+            return E.driftQuestionSpinRange(lifetime: lifetime) * lifetime
+        }
+        expectEqual(tilts.allSatisfy { $0 <= E.driftQuestionMaxTilt + 1e-9 } && E.driftQuestionMaxTilt < .pi / 4, true,
+                    "愚人节彩蛋: 背景的问号飘完一程最多偏转不到 45 度,窗口再高也不会转成倒立")
+        expectEqual([E.driftLifetime(pageHeight: 730, velocity: 20, velocityRange: 6),
+                     E.driftLifetime(pageHeight: 1440, velocity: 20, velocityRange: 6),
+                     E.driftLifetime(pageHeight: 100, velocity: 4, velocityRange: 6)].map { ($0 * 1e6).rounded() / 1e6 },
+                    [56.285714, 107, 132], "节日彩蛋: 背景粒子活到按最慢速度飘出对面那条边再多 2 秒")
+        expectEqual([E.driftQuestionSpinRange(lifetime: E.driftLifetime(pageHeight: 730, velocity: 20, velocityRange: 6)),
+                     E.driftQuestionSpinRange(lifetime: 107) * 107].map { ($0 * 1e9).rounded() / 1e9 },
+                    [0.012, 0.7], "愚人节彩蛋: 默认高度每秒 0.012;1440 点高一程偏 0.7 弧度(四十度上下)")
+        let festivalSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("lyrimuse/Settings/FestivalEasterEgg.swift"), encoding: .utf8)) ?? ""
+        let rebuild = sourceBody("private func rebuild(in host: CALayer) {", in: festivalSource)
+        expectEqual([sourceHas(rebuild, "SeasonalEasterEgg.driftLifetime(pageHeight: Double(bounds.height)"),
+                     sourceHas(rebuild, "cell.spinRange = kind.spinRangeForLifetime.map { CGFloat($0(lifetime)) } ?? kind.spinRange")],
+                    [true, true], "愚人节彩蛋: 背景问号的转速按这一次重建时的寿命(页面高)算")
         expectEqual([E.Forced.queryValue(.festival(.valentine)), E.Forced.queryValue(.festival(.aprilFools)),
                      E.Forced.queryValue(.off), E.Forced.queryValue(nil)],
                     ["valentine", "aprilfools", "none", "auto"], "节日彩蛋: 调试覆盖的写法(深链往返和日志共用)")
@@ -382,7 +401,7 @@ func runSeasonalEasterEggTests() {
         let driftStyles = sourceBody("static func of(_ festival: SeasonalEasterEgg.Festival) -> DriftStyle", in: egg)
         expectEqual([sourceHas(driftStyles, "DriftKind(art: ParticleArt.upsideDownNote,"),
                      sourceHas(driftStyles, "DriftKind(art: ParticleArt.questionMark,"),
-                     sourceHas(driftStyles, "spin: 0, spinRange: CGFloat(SeasonalEasterEgg.driftQuestionSpinRange)),\n], rises: true)")],
+                     sourceHas(driftStyles, "spinRangeForLifetime: SeasonalEasterEgg.driftQuestionSpinRange(lifetime:)),\n], rises: true)")],
                     [true, true, true], "愚人节彩蛋: 背景是倒立音符和问号往上飘,问号只按 driftQuestionSpinRange 微微歪")
         expectEqual(sourceHas(egg, "static let upsideDownNote: CGImage? = symbol(\"music.note\", weight: .semibold, upsideDown: true)"), true,
                     "愚人节彩蛋: 发射单元没有初始角度,倒立音符画进贴图里")

@@ -35,7 +35,7 @@ func runPopoverColumnsTests() {
     expectEqual(Plan.maxColumns(columnWidth: 0, maxWidth: 1438), 1, "分列: 列宽没量出来时按一列")
 
     // 随机对拍:按原顺序、每组恰好一次;跟穷举所有切法比,列数和最高那列都对得上。
-    var rng = SystemRandomNumberGenerator()
+    var rng = SeededGenerator(seed: 0x0C01)
     var mismatches: [String] = []
     for _ in 0..<400 {
         let n = Int.random(in: 1...7, using: &rng)

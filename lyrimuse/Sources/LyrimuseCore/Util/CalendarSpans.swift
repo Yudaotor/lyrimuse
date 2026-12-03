@@ -55,3 +55,50 @@ public enum RelativeDay: Hashable, Sendable {
         }
     }
 }
+
+/// 列表里同一天连着的一段:组头的身份、那一天、这段在列表里的下标、组头文案带不带年。
+public struct RelativeDayGroup: Equatable, Sendable {
+    /// 组头的身份(SwiftUI `ForEach` 的 id):按那一天算,不按文案(不带年的「12/3」每年都有一天);同一天在列表里断成几段时
+    /// 第二段起带序号,id 不重复。
+    public let id: String
+    public let day: RelativeDay
+    public let range: Range<Int>
+    /// 那一天不在今年:组头文案带上年份。
+    public let showsYear: Bool
+
+    public init(id: String, day: RelativeDay, range: Range<Int>, showsYear: Bool) {
+        self.id = id
+        self.day = day
+        self.range = range
+        self.showsYear = showsYear
+    }
+}
+
+extension RelativeDay {
+    /// 一串时刻按天分组:相邻、落在同一天的并成一组,按那一天比,不按组头文案比。见 07 章决策 226。
+    public static func groups(_ dates: [Date], now: Date = Date(), calendar: Calendar = .current) -> [RelativeDayGroup] {
+        let days = classify(dates, now: now, calendar: calendar)
+        let thisYear = calendar.component(.year, from: now)
+        var out: [RelativeDayGroup] = []
+        var runs: [RelativeDay: Int] = [:]
+        var start = 0
+        for i in days.indices where i + 1 == days.count || days[i + 1] != days[i] {
+            let day = days[i]
+            let key: String
+            var showsYear = false
+            switch day {
+            case .today: key = "today"
+            case .yesterday: key = "yesterday"
+            case .day(let midnight):
+                key = "day:\(Int64(midnight.timeIntervalSince1970.rounded(.down)))"
+                showsYear = calendar.component(.year, from: midnight) != thisYear
+            }
+            let run = runs[day, default: 0]
+            runs[day] = run + 1
+            out.append(RelativeDayGroup(id: run == 0 ? key : "\(key)#\(run)", day: day, range: start..<(i + 1),
+                                        showsYear: showsYear))
+            start = i + 1
+        }
+        return out
+    }
+}

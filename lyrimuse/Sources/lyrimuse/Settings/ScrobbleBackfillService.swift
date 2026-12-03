@@ -77,7 +77,11 @@ final class ScrobbleBackfillService: ObservableObject {
     }
 
     /// 空跑得到的待补条数(nil = 还没查过)。
-    @Published private(set) var pending: Outcome?
+    @Published private(set) var pending: Outcome? {
+        didSet { pendingGeneration &+= 1 }
+    }
+    /// `pending` 换过几次。界面按它记住从这份清单派生出来的东西(排序、按天分组),不用每次 body 都比一遍整份清单。
+    private(set) var pendingGeneration = 0
     /// 真跑之后的结果,用来显示"已补 N 条"。
     @Published private(set) var lastRun: Outcome?
     /// 真跑那次**根本没跑成**(子进程起不来/非零退出/输出解不出来)。

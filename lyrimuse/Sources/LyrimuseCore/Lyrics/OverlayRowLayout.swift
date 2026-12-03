@@ -30,30 +30,41 @@ public enum OverlayRowLayout {
         String(words.map(\.text).joined().reversed().prefix { $0.isWhitespace }.reversed())
     }
 
-    /// 图层行一行字的高度:主行字高;开了逐词读音再加读音间距(可以是负的,见 `OverlayRowSpacing.perWordReadingGap`)
-    /// 和读音字高。图层行的位图、换行模式的行距、悬浮窗滚动模式的行框都按它算,三处对不上字会被裁。
-    /// 下一句逐词列(SwiftUI)里读音那一格:高、格底留白、它跟字之间的距离。
+    /// 下一句逐词列(SwiftUI)里读音那一格:高、格底留白、它跟字之间的距离,外加字那一格的高。
     public struct UpcomingReadingCell: Equatable, Sendable {
         public let height: CGFloat
         public let bottomInset: CGFloat
         public let gap: CGFloat
+        /// 字那一格的高;nil = 按 `Text` 自己的高(读音在上方时字是列里最后一格,后面没有东西要对齐)。
+        public let mainHeight: CGFloat?
 
-        public init(height: CGFloat, bottomInset: CGFloat, gap: CGFloat) {
+        public init(height: CGFloat, bottomInset: CGFloat, gap: CGFloat, mainHeight: CGFloat? = nil) {
             self.height = height
             self.bottomInset = bottomInset
             self.gap = gap
+            self.mainHeight = mainHeight
         }
     }
 
-    /// 读音标在字上方时,下一句逐词列里读音那一格:开唱后图层行里读音那一格(`readingHeight`,同 `textHeight` 的式子;读音画在
-    /// 格底上方 1pt)和读音间距 `gap`,都按下一句的比例 `scale` 缩小。换句动画把预览那一块按 `scale` 放大成主句、按块顶对齐,
-    /// 字离块顶要正好是图层行里那段距离乘 `scale`;SwiftUI 一行字比图层行的式子矮 2pt 左右,读音格不按它占高的话,
-    /// 起步那一帧主行的字竖直错开。见 04 章决策 125。
-    public static func upcomingAboveReadingCell(readingHeight: CGFloat, gap: CGFloat, scale: CGFloat) -> UpcomingReadingCell {
-        let main = PerWordReadingPosition.above.offsets(mainHeight: 0, readingHeight: readingHeight, gap: gap).main
-        return UpcomingReadingCell(height: readingHeight * scale, bottomInset: scale, gap: (main - readingHeight) * scale)
+    /// 下一句逐词列里字那一格、读音那一格和两格之间:开唱后图层行里的字格(`mainHeight`)、读音格(`readingHeight`,同
+    /// `textHeight` 的式子;字和读音都画在各自格底上方 1pt)和读音间距 `gap`,都按下一句的比例 `scale` 缩小。换句动画把预览那一块
+    /// 按 `scale` 放大成主句、按块顶对齐,读音离块顶要正好是图层行里那段距离乘 `scale`;SwiftUI 一行字比图层行的式子矮 2pt 左右,
+    /// 格子不按图层行占高、间距不跟着缩的话,起步那一帧字或读音竖直错开。读音在上方时字跟在读音格和间距后面;在下方时读音跟在
+    /// 字格和间距后面,字格要定高。见 04 章决策 125、128。
+    public static func upcomingReadingCell(position: PerWordReadingPosition, mainHeight: CGFloat, readingHeight: CGFloat,
+                                           gap: CGFloat, scale: CGFloat) -> UpcomingReadingCell {
+        let top = position.offsets(mainHeight: mainHeight, readingHeight: readingHeight, gap: gap)
+        switch position {
+        case .above:
+            return UpcomingReadingCell(height: readingHeight * scale, bottomInset: scale, gap: (top.main - readingHeight) * scale)
+        case .below:
+            return UpcomingReadingCell(height: readingHeight * scale, bottomInset: scale, gap: (top.reading - mainHeight) * scale,
+                                       mainHeight: mainHeight * scale)
+        }
     }
 
+    /// 图层行一行字的高度:主行字高;开了逐词读音再加读音间距(可以是负的,见 `OverlayRowSpacing.perWordReadingGap`)
+    /// 和读音字高。图层行的位图、换行模式的行距、悬浮窗滚动模式的行框都按它算,三处对不上字会被裁。
     public static func blockHeight(main: CGFloat, roma: CGFloat?, romaGap: CGFloat = 0) -> CGFloat {
         guard let roma else { return main }
         return max(main, main + romaGap + roma)

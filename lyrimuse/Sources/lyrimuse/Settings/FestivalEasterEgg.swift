@@ -291,6 +291,8 @@ private struct DriftKind {
     let color: (_ dark: Bool) -> CGColor
     var spin: CGFloat = 0
     var spinRange: CGFloat = 0
+    /// 按这一档的寿命(秒)给每秒转速的上限;nil = 用 `spinRange`。
+    var spinRangeForLifetime: ((Double) -> Double)?
 }
 
 /// 一个节日的背景飘落:几档粒子,往下落还是往上飘。
@@ -349,7 +351,7 @@ private struct DriftStyle {
                           color: { ParticleColor.jesterPurple(dark: $0).copy(alpha: 0.6)! }),
                 DriftKind(art: ParticleArt.questionMark, birthRate: 0.2, scale: 0.75, scaleRange: 0.1, velocity: 20,
                           color: { ParticleColor.jesterTeal(dark: $0).copy(alpha: 0.6)! },
-                          spin: 0, spinRange: CGFloat(SeasonalEasterEgg.driftQuestionSpinRange)),
+                          spinRangeForLifetime: SeasonalEasterEgg.driftQuestionSpinRange(lifetime:)),
             ], rises: true)
         }
     }
@@ -475,10 +477,12 @@ private final class FestivalDriftNSView: NSView {
             cell.emissionRange = 0.25
             cell.alphaRange = 0.2
             cell.color = kind.color(dark)
+            // 活到飘出对面那条边为止:按这一档最慢的速度算,再多留一点。
+            let lifetime = SeasonalEasterEgg.driftLifetime(pageHeight: Double(bounds.height), velocity: Double(kind.velocity),
+                                                           velocityRange: Double(Self.velocityRange))
+            cell.lifetime = Float(lifetime)
             cell.spin = kind.spin
-            cell.spinRange = kind.spinRange
-            // 活到飘出对面那条边为止:按最慢的那一档算,再多留一点。
-            cell.lifetime = Float((bounds.height + 30) / max(kind.velocity - Self.velocityRange, 1)) + 2
+            cell.spinRange = kind.spinRangeForLifetime.map { CGFloat($0(lifetime)) } ?? kind.spinRange
             longest = max(longest, cell.lifetime)
             return cell
         }
