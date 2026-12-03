@@ -157,10 +157,12 @@ struct LyricPluginsAddTile: View {
 
 /// 「歌词 › 来源」格子里一个自定义歌词来源的那一格,排在内置来源后面、加号前面。底跟内置来源格同一套:开着是玻璃,关着是细线,
 /// 悬停叠淡底。没有测试小图标:「测试全部」只测内置来源。开着却没在用(需要完成设置、被自动停用、没加载)时尾部一颗橙色感叹号,
-/// 悬停是原因,点了开它的详情面板。悬停状态在格子自己身上,别挪到设置页那一级(一格悬停会让整页重算)。见 14 章决策 304。
+/// 悬停是原因,点了开它的详情面板。悬停状态在格子自己身上,别挪到设置页那一级(一格悬停会让整页重算)。
+/// 开没开存在 `FeatureSettingsStore` 里,两个 store 都要观察,只看 `LyricPluginStore` 的话勾了之后底不跟着换。见 14 章决策 304。
 struct LyricPluginSourceTile: View {
     let plugin: InstalledLyricPlugin
     @ObservedObject private var store = LyricPluginStore.shared
+    @ObservedObject private var features = FeatureSettingsStore.shared
     @State private var hovering = false
 
     var body: some View {
@@ -204,10 +206,12 @@ struct LyricPluginSourceTile: View {
 
 /// 一个自定义歌词来源的勾:样子同内置来源(`LyricSourceCheckLabel`),圆点填它首字母块的颜色。勾就是它在
 /// features `lyric_plugins.plugins` 名单里的开关:读 `isShownOn`、写经 `toggle`,被自动停用的勾是空的、再勾上是恢复。
-/// 开满时勾不上,响一声,悬停说明换成上限那一句。格子和顺序优先列表共用。见 14 章决策 304。
+/// 开满时勾不上,响一声,悬停说明换成上限那一句。格子和顺序优先列表共用。
+/// 名单在 `FeatureSettingsStore` 里:要观察它,不然勾了不重画;按下时现读开没开,别用上一次画的时候记下的值。见 14 章决策 304。
 struct LyricPluginSourceCheckbox: View {
     let plugin: InstalledLyricPlugin
     @ObservedObject private var store = LyricPluginStore.shared
+    @ObservedObject private var features = FeatureSettingsStore.shared
 
     var body: some View {
         let on = store.isShownOn(plugin.id)
@@ -219,7 +223,7 @@ struct LyricPluginSourceCheckbox: View {
                 NSSound.beep()
                 return
             }
-            store.toggle(plugin.id, !on)
+            store.toggle(plugin.id, !store.isShownOn(plugin.id))
         } label: {
             LyricSourceCheckLabel(name: plugin.displayName, color: LyricPluginSourceIcon.tint(plugin.id), on: on)
         }
@@ -514,6 +518,8 @@ struct LyricPluginsPage: View {
 private struct LyricPluginRow: View {
     let plugin: InstalledLyricPlugin
     @ObservedObject private var store = LyricPluginStore.shared
+    /// 状态句按名单算(`rowState`),名单在这里:「歌词 › 来源」里勾了之后这一行跟着换。
+    @ObservedObject private var features = FeatureSettingsStore.shared
 
     var body: some View {
         let state = store.rowState(plugin)
@@ -1467,6 +1473,8 @@ private struct LyricPluginCodeBox: View {
 struct LyricPluginDetailSheet: View {
     let id: String
     @ObservedObject private var store = LyricPluginStore.shared
+    /// 「状态」那一句按名单算(`rowState`),面板开着时名单变了(调试深链拨开关)跟着换。
+    @ObservedObject private var features = FeatureSettingsStore.shared
     @Environment(\.dismiss) private var dismiss
     /// 「文件夹」卡里刚选的位置用不了时的原因。
     @State private var folderProblem: LyricPluginFolderRule.Problem?

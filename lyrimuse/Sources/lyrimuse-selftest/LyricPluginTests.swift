@@ -396,7 +396,7 @@ private func lyricPluginEnableLimit() {
     expectEqual(sourceHas(store, "guard !installed.contains(where: { $0.id == plugin.id }) else { return }")
                     && sourceHas(store, "setting.setOn(plugin.id, !isAtEnableLimit)"), true, "启用上限: 满了新装的默认停用")
     let checkbox = sourceBody("struct LyricPluginSourceCheckbox: View {", in: page)
-    expectEqual(sourceHas(checkbox, "guard store.canToggle(plugin.id) else { NSSound.beep() return } store.toggle(plugin.id, !on)")
+    expectEqual(sourceHas(checkbox, "guard store.canToggle(plugin.id) else { NSSound.beep() return } store.toggle(plugin.id, !store.isShownOn(plugin.id))")
                     && sourceHas(checkbox, "let note = store.canToggle(plugin.id) ? String(format: L10n.t(\"由你添加的脚本「%@」提供\"), plugin.displayName) : LyricPluginsPage.enableLimitText"), true,
                 "启用上限: 满了格子里的勾勾不上(响一声),悬停说明换成上限那一句")
     expectEqual(sourceHas(page, "case .enableBlocked:\nText(LyricPluginsPage.enableLimitText)"), true, "启用上限: 打不开的那一行写明原因")
@@ -933,7 +933,7 @@ private func lyricPluginAutoDisable() {
     let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
     let links = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/DebugDeepLinks.swift")
     let checkbox = sourceBody("struct LyricPluginSourceCheckbox: View {", in: page)
-    expectEqual(sourceHas(checkbox, "let on = store.isShownOn(plugin.id)") && sourceHas(checkbox, "store.toggle(plugin.id, !on)"), true,
+    expectEqual(sourceHas(checkbox, "let on = store.isShownOn(plugin.id)") && sourceHas(checkbox, "store.toggle(plugin.id, !store.isShownOn(plugin.id))"), true,
                 "自动停用: 格子里的勾按「显示成开着」读、按 toggle 写")
     expectEqual(page.contains("store.setOn(plugin.id"), false, "自动停用: 界面不直接改名单")
     expectEqual(sourceHas(page, "case .autoDisabled(let text):\nText(text).foregroundStyle(.orange)"), true, "自动停用: 那一行写明原因")
@@ -1140,6 +1140,16 @@ private func lyricPluginSourceGrid() {
     expectEqual(sourceHas(tile, "if store.isShownOn(plugin.id) { Color.clear.settingsCardBackground(cornerRadius: 10) } else { shape.strokeBorder(Color.primary.opacity(0.1), lineWidth: 1) }"), true,
                 "格子: 底跟内置来源格同一套")
     expectEqual(sourceHas(tile, "@State private var hovering = false"), true, "格子: 悬停状态在格子自己身上")
+    // 开没开读的是 features 里的名单:格子和勾都要观察 FeatureSettingsStore,不然勾了之后不重画、下一次按下去还按旧值翻。
+    expectEqual(sourceHas(tile, "@ObservedObject private var features = FeatureSettingsStore.shared"), true, "格子: 名单变了底跟着换")
+    expectEqual(sourceHas(sourceBody("struct LyricPluginSourceCheckbox: View {", in: page), "@ObservedObject private var features = FeatureSettingsStore.shared"), true,
+                "格子: 名单变了勾跟着重画")
+    expectEqual(sourceBody("struct LyricPluginSourceCheckbox: View {", in: page).contains("store.toggle(plugin.id, !on)"), false,
+                "格子: 按下时现读开没开,不用上一次画的时候记下的值")
+    for owner in ["private struct LyricPluginRow: View {", "struct LyricPluginDetailSheet: View {"] {
+        expectEqual(sourceHas(sourceBody(owner, in: page), "@ObservedObject private var features = FeatureSettingsStore.shared"), true,
+                    "状态句: \(owner) 按名单算状态,要观察名单")
+    }
     let checkbox = sourceBody("struct LyricPluginSourceCheckbox: View {", in: page)
     expectEqual(sourceHas(checkbox, "LyricSourceCheckLabel(name: plugin.displayName, color: LyricPluginSourceIcon.tint(plugin.id), on: on)"), true,
                 "格子: 勾的样子跟内置来源同一个件,圆点填首字母块的颜色")
@@ -1147,7 +1157,7 @@ private func lyricPluginSourceGrid() {
                           "LyricSourceCheckLabel(name: name, color: color, on: on)"), true,
                 "格子: 内置来源的勾也画这一个件")
     expectEqual(sourceHas(checkbox, ".accessibilityAddTraits(on ? [.isSelected] : [])"), true, "格子: 旁白读得出勾没勾")
-    expectEqual(checkbox.contains("setOn(") || checkbox.contains("FeatureSettingsStore"), false, "格子: 不绕开 toggle 直接改名单")
+    expectEqual(checkbox.contains("setOn(") || checkbox.contains("features.lyricPlugins"), false, "格子: 不绕开 toggle 直接改名单")
     // 写的是 features 的名单:toggle → setOn → LyricPluginsSetting.setOn,跟以前列表页开关同一条路。
     expectEqual(sourceHas(store, "if on, isAutoDisabled(id) { resume(id) } else { setOn(id, on) }")
                     && sourceHas(sourceBody("func setOn(_ id: String, _ on: Bool) {", in: store), "setting.setOn(id, on) features.lyricPlugins = setting Task { await features.save() }"), true,
