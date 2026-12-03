@@ -17,6 +17,8 @@ func runLyricPluginTests() {
     lyricPluginReportFieldTypes()
     lyricPluginTestReportEngineShape()
     lyricPluginPageDropsPendingSheet()
+    lyricPluginScratchFiles()
+    lyricPluginScratchWiring()
     lyricPluginEnableLimit()
     lyricPluginConsentLines()
     lyricPluginGuideLink()
@@ -290,6 +292,91 @@ private func lyricPluginFailureReasons() {
         expectEqual(sourceHas(app, "L10n.t(\"\(key)\")"), true, "失败原因: 文案「\(key.prefix(8))…」在用")
         expectEqual(catalog.contains("\"\(key)\" : {"), true, "失败原因: 文案「\(key.prefix(8))…」在目录里")
     }
+}
+
+@MainActor
+private func lyricPluginScratchFiles() {
+    // 临时脚本:换一份时旧的删掉、退出时收掉还开着的;启动兜底只收名字对得上、只有 plugin.js、目录和脚本都超过一小时没动的。
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appendingPathComponent("lyrimuse-selftest-plugin-scratch-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString)")
+    try? fm.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: root) }
+    func exists(_ file: URL?) -> Bool { file.map { fm.fileExists(atPath: $0.deletingLastPathComponent().path) } ?? false }
+
+    let scratch = LyricPluginScratch(root: root)
+    let first = scratch.make(Data("first".utf8))
+    let second = scratch.make(Data("second".utf8))
+    expectEqual([exists(first), exists(second), first.flatMap { FileIO.read($0) } == Data("first".utf8)], [true, true, true],
+                "临时脚本: 每份一个目录、内容原样")
+    if let first { scratch.discard(first) }
+    expectEqual([exists(first), exists(second), scratch.live.count == 1], [false, true, true], "临时脚本: 换一份时只删旧的那份")
+    let third = scratch.make(Data("third".utf8))
+    scratch.discardAll()
+    expectEqual([exists(second), exists(third), scratch.live.isEmpty], [false, false, true], "临时脚本: 退出时收掉还开着的")
+    let blocked = LyricPluginScratch(root: root.appendingPathComponent("not-a-dir"))
+    FileManager.default.createFile(atPath: blocked.root.path, contents: Data())
+    expectEqual([blocked.make(Data("x".utf8)) == nil, blocked.live.isEmpty], [true, true], "临时脚本: 写不成时返回 nil、不记账")
+
+    let prefix = LyricPluginScratch.prefix
+    let id = UUID().uuidString
+    expectEqual([prefix + id, prefix + "secrets-" + id, prefix + id.lowercased(), prefix, "x" + prefix + id, prefix + id + "-x"]
+                    .map(LyricPluginScratch.isScratchName), [true, false, false, false, false, false],
+                "临时脚本: 只认 lyrimuse-plugin- 加大写 UUID")
+
+    let now = Date()
+    let old = now.addingTimeInterval(-LyricPluginScratch.staleAfter - 60)
+    let recent = now.addingTimeInterval(-60)
+    @discardableResult
+    func plant(_ name: String, files: [String], dirDate: Date, fileDate: Date? = nil) -> URL {
+        let dir = root.appendingPathComponent(name)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        for file in files {
+            let url = dir.appendingPathComponent(file)
+            fm.createFile(atPath: url.path, contents: Data("x".utf8))
+            try? fm.setAttributes([.modificationDate: fileDate ?? dirDate], ofItemAtPath: url.path)
+        }
+        try? fm.setAttributes([.modificationDate: dirDate], ofItemAtPath: dir.path)
+        return dir
+    }
+    let leftover = plant(prefix + UUID().uuidString, files: ["plugin.js"], dirDate: old)
+    let kept = [
+        plant(prefix + UUID().uuidString, files: ["plugin.js"], dirDate: recent),
+        plant(prefix + UUID().uuidString, files: ["plugin.js"], dirDate: old, fileDate: recent),
+        plant(prefix + "secrets-" + UUID().uuidString, files: ["plugin.js"], dirDate: old),
+        plant(prefix + UUID().uuidString.lowercased(), files: ["plugin.js"], dirDate: old),
+        plant(prefix + UUID().uuidString, files: ["plugin.js", "other.txt"], dirDate: old),
+        plant(prefix + UUID().uuidString, files: [], dirDate: old),
+        plant("lyrimuse-selftest-target", files: ["plugin.js"], dirDate: old),
+    ]
+    let plainFile = root.appendingPathComponent(prefix + UUID().uuidString)
+    fm.createFile(atPath: plainFile.path, contents: Data())
+    try? fm.setAttributes([.modificationDate: old], ofItemAtPath: plainFile.path)
+    let link = root.appendingPathComponent(prefix + UUID().uuidString)
+    try? fm.createSymbolicLink(at: link, withDestinationURL: kept[kept.count - 1])
+    let removed = LyricPluginScratch.sweep(in: root, now: now)
+    expectEqual(removed.map(\.lastPathComponent), [leftover.lastPathComponent], "临时脚本兜底: 只收过期、只有 plugin.js 的那个")
+    expectEqual((kept + [plainFile]).filter { !fm.fileExists(atPath: $0.path) }.map(\.lastPathComponent), [],
+                "临时脚本兜底: 新的、脚本刚动过的、别的前缀、小写、多了文件、空目录、同名普通文件都不碰")
+    expectEqual((try? fm.destinationOfSymbolicLink(atPath: link.path)) != nil, true, "临时脚本兜底: 同名链接不碰")
+}
+
+private func lyricPluginScratchWiring() {
+    let store = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginStore.swift")
+    let page = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/Settings/LyricPluginsPage.swift")
+    let delegate = lyricPluginRepoText("lyrimuse/Sources/lyrimuse/AppDelegate.swift")
+    expectEqual(sourceHas(sourceBody("func scratch(_ data: Data, sourceURL: String?) -> LyricPluginPayload? {", in: store), "scratchFiles.make(data)")
+                    && sourceHas(sourceBody("func discard(_ payload: LyricPluginPayload?) {", in: store), "scratchFiles.discard(payload.file)"), true,
+                "临时脚本(契约): 面板和自动检查都经同一本账建、删")
+    expectEqual(sourceHas(store, "forName: NSApplication.willTerminateNotification")
+                    && sourceHas(store, "MainActor.assumeIsolated { self?.scratchFiles.discardAll() }"), true,
+                "临时脚本(契约): App 退出时收掉开着的面板没删的")
+    expectEqual(sourceHas(sourceBody("private func setPayload(_ next: LyricPluginPayload?) {", in: page), "store.discard(payload)\npayload = next"), true,
+                "临时脚本(契约): 面板换一份脚本时先删旧的")
+    expectEqual(sourceHas(sourceBody("private func validateFetched(", in: page), "if payload == next { setPayload(nil) } else { store.discard(next) }"), true,
+                "临时脚本(契约): 核对期间面板关掉时只删自己那份")
+    expectEqual(sourceHas(sourceBody("func applicationDidFinishLaunching(_ notification: Notification)", in: delegate),
+                          "Task.detached(priority: .utility) { LyricPluginScratch.sweep() }"), true,
+                "临时脚本(契约): 启动时在后台收上次漏下的")
 }
 
 private func lyricPluginPageDropsPendingSheet() {

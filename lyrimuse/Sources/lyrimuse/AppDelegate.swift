@@ -189,6 +189,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppSettingsMirror.scheduleWrite()
         // 备份文件夹贴上 App 图标(仅在它已经存在时),让它在 Finder 里认得出来。查目录、写图标都碰磁盘(iCloud 目录可能很慢),放后台。
         Task.detached(priority: .utility) { ICloudConfigStore.ensureFolderIconIfPresent() }
+        // 上次被强杀、崩溃时添加 / 更新面板漏下的临时脚本。
+        Task.detached(priority: .utility) { LyricPluginScratch.sweep() }
         // App 图标在后台预热(主线程上第一次取要等 iconservicesagent,见 AppIconCache)。
         Task.detached(priority: .utility) {
             let bundleIDs = AppIconCache.prefetchBundleIDs()

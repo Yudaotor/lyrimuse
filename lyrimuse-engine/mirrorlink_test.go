@@ -41,7 +41,7 @@ var mirrorStatusPathOnce sync.Once
 func useMirrorFiles(t *testing.T) string {
 	t.Helper()
 	mirrorStatusPathOnce.Do(func() {
-		dir, err := os.MkdirTemp("", "lyrimuse-mirror-status-")
+		dir, err := os.MkdirTemp(testSandboxDir, "lyrimuse-mirror-status-")
 		if err != nil {
 			t.Fatal(err)
 		}

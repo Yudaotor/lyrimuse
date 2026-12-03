@@ -100,7 +100,15 @@ final class LyricPluginStore: ObservableObject {
     /// 选了文件夹、但那个位置此刻用不了(不在了、不是文件夹、是不许选的位置)的来源。`refresh()` 时现看。
     @Published private(set) var foldersGone: Set<String> = []
 
-    private init() {}
+    /// 面板和自动检查用的临时脚本。
+    private let scratchFiles = LyricPluginScratch()
+
+    private init() {
+        // App 退出(含 build.sh 发的 SIGTERM,AppExit 接住后走正常 terminate)时开着的面板收不到 onDisappear:没删的临时脚本在这里删。
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.scratchFiles.discardAll() }
+        }
+    }
 
     func refresh() {
         let list = directory.installed()
@@ -330,22 +338,15 @@ final class LyricPluginStore: ObservableObject {
         return true
     }
 
-    /// 把一份脚本内容写成临时文件给 plugin-validate 读;面板关掉时 `discard`。
+    /// 把一份脚本内容写成临时文件给 plugin-validate 读;用完、换掉、面板关掉时 `discard`。
     func scratch(_ data: Data, sourceURL: String?) -> LyricPluginPayload? {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-plugin-" + UUID().uuidString, isDirectory: true)
-        let file = dir.appendingPathComponent(LyricPluginDirectory.scriptName)
-        do {
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            try data.write(to: file, options: .atomic)
-        } catch {
-            return nil
-        }
+        guard let file = scratchFiles.make(data) else { return nil }
         return LyricPluginPayload(data: data, file: file, sourceURL: sourceURL)
     }
 
     func discard(_ payload: LyricPluginPayload?) {
         guard let payload else { return }
-        try? FileManager.default.removeItem(at: payload.file.deletingLastPathComponent())
+        scratchFiles.discard(payload.file)
     }
 
     /// 系统文件选择框只认 .js;选好后开添加面板。挂在设置窗口上,没有窗口时单独弹。

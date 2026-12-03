@@ -1011,8 +1011,10 @@ struct LyricPluginAddSheet: View {
         }
         phase = .checking
         await validate(next.file, sourceURL: known)
-        // 面板在核对期间关掉了:临时文件这时才能收。
-        if Task.isCancelled { setPayload(nil) }
+        // 面板在核对期间关掉了:临时文件这时才能收。这期间已经换成别的一份时只删自己这份,别删掉正在用的那份。
+        if Task.isCancelled {
+            if payload == next { setPayload(nil) } else { store.discard(next) }
+        }
     }
 
     private func startDownload() {

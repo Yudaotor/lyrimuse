@@ -27,6 +27,9 @@ import (
 // testRealHome:换 HOME 之前的家目录,TestConfigDirIsSandboxed 拿它核对。
 var testRealHome string
 
+// testSandboxDir:TestMain 建的临时目录,跑完整个删掉。整个测试进程只建一次的临时文件放这里面,别再单独 os.MkdirTemp("", …)。
+var testSandboxDir string
+
 // 测试期间的配置目录不在真实家目录下(见 TestMain)。
 func TestConfigDirIsSandboxed(t *testing.T) {
 	if testRealHome == "" || strings.HasPrefix(configDir(), testRealHome+string(filepath.Separator)) {
@@ -48,6 +51,7 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
+	testSandboxDir = sandbox
 	testRealHome, _ = os.UserHomeDir()
 	// 凭据保险箱一律当没有条目,不起 security、不碰真实钥匙串;测它的用例自己换。
 	credentialVaultRead = func() ([]byte, error) { return nil, nil }

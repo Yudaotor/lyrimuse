@@ -112,23 +112,6 @@ private struct DestinationStatusIndicator: View {
 
 /// 输入框前面常驻一个标题。设置页这些卡片不在 Form 里,TextField 自己的 label 不显示,
 /// 只剩框里的占位字 —— 一填上内容就看不出这一栏是什么。
-private struct LabeledInputRow<Field: View>: View {
-    let label: String
-    @ViewBuilder let field: () -> Field
-
-    init(_ label: String, @ViewBuilder field: @escaping () -> Field) {
-        self.label = label
-        self.field = field
-    }
-
-    var body: some View {
-        HStack {
-            Text(label).fixedSize()
-            field().labelsHidden()
-        }
-    }
-}
-
 // 敏感凭据字段(Token/API Key/Secret)的统一展示方式:填过的凭据收成一行紧凑的"已设置 + 更改"
 // (遮罩输入框一排圆点不好看,内容反正不可见,摆着也没有信息量);只有从没填过、或者用户主动点"更改"
 // 时,才展开成可编辑的 SecureField。isEditing 的初始值取决于构造时刻 value 是否为空 —— 已配置的字段
@@ -1048,7 +1031,7 @@ struct AccountLinkingTab: View {
         SettingsCard(cornerRadius: 18) {
             SettingsCardHeader(title: L10n.t("连接信息"))
             SettingsRawRow(insetToText: true, icon: "link") {
-                // 标题和「?」常驻在框外,同 LabeledInputRow:卡片不在 Form 里,TextField 自带的 label 不显示。
+                // 标题和「?」常驻在框外:卡片不在 Form 里,TextField 自带的 label 不显示。
                 HStack {
                     HStack(spacing: 4) {
                         Text(L10n.t("同步服务地址"))
@@ -3043,15 +3026,22 @@ struct AccountLinkingTab: View {
             if appSettings.discordCustomButtonEnabled {
                 SettingsRawRow(insetToText: true) {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabeledInputRow(L10n.t("按钮文字")) {
-                            TextField(L10n.t("按钮文字"), text: $appSettings.discordCustomButtonLabel,
-                                      prompt: Text(L10n.t("最多 32 个字")))
-                                .settingsGlassTextField()
-                        }
-                        LabeledInputRow(L10n.t("链接")) {
-                            TextField(L10n.t("链接"), text: $appSettings.discordCustomButtonURL,
-                                      prompt: Text(verbatim: "https://"))
-                                .settingsGlassTextField()
+                        // 标签列取两行里最宽的那个,两个输入框左边对齐(各语言标签长短不一)。
+                        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
+                            GridRow {
+                                Text(L10n.t("按钮文字")).fixedSize()
+                                TextField(L10n.t("按钮文字"), text: $appSettings.discordCustomButtonLabel,
+                                          prompt: Text(L10n.t("最多 32 个字")))
+                                    .labelsHidden()
+                                    .settingsGlassTextField()
+                            }
+                            GridRow {
+                                Text(L10n.t("链接")).fixedSize()
+                                TextField(L10n.t("链接"), text: $appSettings.discordCustomButtonURL,
+                                          prompt: Text(verbatim: "https://"))
+                                    .labelsHidden()
+                                    .settingsGlassTextField()
+                            }
                         }
                         if !appSettings.discordCustomButtonURL.isEmpty,
                            !DiscordPresence.isUsableButtonURL(appSettings.discordCustomButtonURL) {
