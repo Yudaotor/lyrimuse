@@ -8,6 +8,7 @@ import os
 /// - 开播(点播、自然连播、上一首 / 下一首、重开文件接着上次的位置)那份比出声晚 0.13~0.5 秒,每次不同;
 /// - 之后常把同一个(已经旧了的)位置配上新的时刻再报一次(都在开播后 0.6~0.7 秒):一段开头 `staleWindowSecs` 以内、
 ///   报的位置比这块表推的小、差在 `staleSlackSecs` 以内,按旧值不采信,表照走;过了开头往回差的照跳转算;
+///   冷启动开第一个文件时开播那份见到时已旧 1~2 秒,重报跟着晚:窗口从见到开播那份的那一刻算,容差加上它晚到的那截(`arrivedAt`);
 /// - 改速那一份的位置也是旧的,差到约 0.3 秒:接着这块表推到那一刻的位置,速率换成它报的;
 /// - 换文件时新文件的第一份锚点可能还带着上一个文件的位置(约 0.55 秒后才来新文件自己的那份):不是开头、跟上一个文件这块表推的
 ///   差在 `carriedSlackSecs` 以内的按住(`Kind.carried`,`holdsCarriedPosition` 为真时调用方按在加载留住上一首),等新的一份,
@@ -72,10 +73,14 @@ public enum IINAPlayhead {
         public var calibrations: Int
         /// 这一段从哪份锚点起的(它的时刻)。重报换掉 `anchor` 不换段,读滑块的结果按段认,不按锚点认。
         public var segmentAt: Date
+        /// 开播那一段第一份锚点是哪一刻见到的(别的段跟 `segmentAt` 相同)。判旧位置重报的窗口从这一刻算,容差加上比 `segmentAt`
+        /// 晚的那截。见 02 章决策 335。
+        public var arrivedAt: Date
 
         public init(anchor: Anchor, kind: Kind, base: Double, baseAt: Date, rate: Double = 1, precise: Bool = false,
-                    sampleAt: Date? = nil, calibrations: Int = 0, segmentAt: Date? = nil) {
+                    sampleAt: Date? = nil, calibrations: Int = 0, segmentAt: Date? = nil, arrivedAt: Date? = nil) {
             self.segmentAt = segmentAt ?? anchor.at
+            self.arrivedAt = arrivedAt ?? segmentAt ?? anchor.at
             self.anchor = anchor
             self.kind = kind
             self.base = base
@@ -107,7 +112,8 @@ public enum IINAPlayhead {
     static let anchorJitterSecs: TimeInterval = 0.05
     /// 同一首在放时来的新锚点离这块表推的位置差在这以内,是重报(曲目信息、封面变了它也发),不是跳转。
     static let republishSlackSecs: Double = 0.3
-    /// 一段开头这么久以内来的新锚点比这块表推的小、差在 `staleSlackSecs` 以内,是把旧位置配上新时刻的重报,不采信。
+    /// 一段开头这么久以内来的新锚点比这块表推的小、差在 `staleSlackSecs` 以内,是把旧位置配上新时刻的重报,不采信。开播那一段的开头从
+    /// 见到第一份锚点那一刻算,容差再加上它晚到的那截(`Clock.arrivedAt`)。
     static let staleSlackSecs: Double = 1.5
     static let staleWindowSecs: TimeInterval = 2
     /// 锚点第一次见到时已经旧过这么久,就不是刚开播的那份,不补开播的量。
@@ -149,7 +155,8 @@ public enum IINAPlayhead {
         if let same, same.anchor.playing {
             let predicted = position(same, now: anchor.at)
             let delta = anchor.elapsed - predicted
-            let stale = delta < 0 && -delta <= staleSlackSecs && anchor.at.timeIntervalSince(same.segmentAt) < staleWindowSecs
+            let late = max(0, same.arrivedAt.timeIntervalSince(same.segmentAt))
+            let stale = delta < 0 && -delta <= staleSlackSecs + late && anchor.at.timeIntervalSince(same.arrivedAt) < staleWindowSecs
             let rateChange = rate != same.rate && abs(delta) <= staleSlackSecs
             if abs(delta) <= republishSlackSecs || stale || rateChange {
                 var out = same
@@ -163,12 +170,13 @@ public enum IINAPlayhead {
                     out.sampleAt = now
                     out.calibrations = 0
                     out.segmentAt = anchor.at
+                    out.arrivedAt = anchor.at
                 }
                 return out
             }
             if afterReload, anchor.elapsed < reloadStartSecs {
                 return Clock(anchor: anchor, kind: .start, base: anchor.elapsed + startLagSecs * rate, baseAt: anchor.at, rate: rate,
-                             sampleAt: now)
+                             sampleAt: now, arrivedAt: now)
             }
             return Clock(anchor: anchor, kind: .seek, base: anchor.elapsed, baseAt: anchor.at, rate: rate, sampleAt: now)
         }
@@ -179,7 +187,7 @@ public enum IINAPlayhead {
             return Clock(anchor: anchor, kind: .observed, base: anchor.elapsed, baseAt: anchor.at, rate: rate, sampleAt: now)
         }
         return Clock(anchor: anchor, kind: .start, base: anchor.elapsed + startLagSecs * rate, baseAt: anchor.at, rate: rate,
-                     sampleAt: now)
+                     sampleAt: now, arrivedAt: now)
     }
 
     /// 这份锚点是不是新文件带着上一个文件的位置:上一块表是别的文件的(或已经按住着这个文件),报的不在开头,跟那块表接着推到

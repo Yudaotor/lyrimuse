@@ -131,6 +131,44 @@ func runIINATests() {
                     "IINA 表: 改回 1 倍同样接着表推的位置(锚点报的旧了约 0.29 秒)")
     }
 
+    // ---- 冷启动开第一个文件:开播那份晚到,之后的重报跟着晚 ----
+    do {
+        // 真机 players-followup r1:0 秒锚点(时刻 0.587)到第一次读时已旧 1.852 秒;0.36 秒后它把 0 秒配上新时刻再报,再 0.54 秒报 2.888
+        let cold = H.advance(nil, anchor: anchor(0, 0.587, track: "c1"), now: at(2.439))
+        expectEqual([cold.kind == .start, near(cold.base, H.startLagSecs), cold.arrivedAt == at(2.439), cold.segmentAt == at(0.587)],
+                    [true, true, true, true], "IINA 冷启动: 开播那份照开播补量,记下第一次见到它的那一刻")
+        let repeated = H.advance(cold, anchor: anchor(0, 2.795, track: "c1"), now: at(2.953))
+        let refreshed = H.advance(repeated, anchor: anchor(2.888, 3.334, track: "c1"), now: at(3.59))
+        expectEqual([repeated.kind == .start, repeated.base == cold.base, repeated.baseAt == cold.baseAt,
+                     repeated.segmentAt == cold.segmentAt, refreshed.kind == .start, refreshed.base == cold.base],
+                    [true, true, true, true, true, true],
+                    "IINA 冷启动: 0 秒配新时刻的重报(离开播那份时刻 2.2 秒、比表推的小 2.66 秒)是旧位置,表照走,不当跳转回到 0")
+        let pastWindow = H.advance(cold, anchor: anchor(0.5, 4.539, track: "c1"), now: at(4.6))
+        let tooFar = H.advance(cold, anchor: anchor(0.7, 4.3, track: "c1"), now: at(4.31))
+        let warm = H.advance(nil, anchor: anchor(0, 0, track: "w1"), now: at(0.01))
+        let warmBack = H.advance(warm, anchor: anchor(0.3, 1.5, track: "w1"), now: at(1.51))
+        expectEqual([pastWindow.kind == .seek, tooFar.kind == .seek, warm.arrivedAt == at(0.01), warmBack.kind == .seek],
+                    [true, true, true, true],
+                    "IINA 冷启动: 见到开播那份 2 秒之后往回的、往回超过 1.5 秒加晚到那截的照跳转;开播那份不晚的容差不放宽")
+        let rated = H.advance(cold, anchor: anchor(2.6, 3.0, rate: 1.5, track: "c1"), now: at(3.01))
+        expectEqual([rated.kind == .rate, rated.arrivedAt == rated.segmentAt], [true, true], "IINA 冷启动: 改速换段,见到的时刻跟着换")
+
+        // 同一串锚点按轮询的节奏过一遍(三份锚点各在第一次读到的那一拍换上),屏上位置不往回走
+        H.reset()
+        IINAPlayerInfo.reset()
+        let polls: [(now: Double, el: Double, at: Double)] = [(2.439, 0, 0.587), (2.69, 0, 0.587), (2.953, 0, 2.795), (3.2, 0, 2.795),
+                                                               (3.59, 2.888, 3.334), (3.85, 2.888, 3.334), (4.1, 2.888, 3.334)]
+        var shown: [Double] = []
+        for p in polls {
+            let r = H.reading(track: "c1", playing: true, rate: 1, anchorElapsed: p.el, anchorAt: at(p.at), duration: 6, pid: nil,
+                              now: at(p.now))
+            shown.append(r?.position ?? -1)
+        }
+        expectEqual(zip(shown, shown.dropFirst()).allSatisfy { $0.1 >= $0.0 }, true,
+                    "IINA 冷启动: 真机那串锚点按轮询过一遍,屏上位置一直往前(重报当跳转用时 2.82 秒那拍跳回 0.16)")
+        H.reset()
+    }
+
     // ---- 换文件时新文件的锚点带着上一个文件的位置 ----
     do {
         // 真机 review1203b:Up2 放到头自然连播 Up3,Up3 的第一份锚点报 19.656(Up2 这块表推到那一刻约 19.78),0.57 秒后才报 0
