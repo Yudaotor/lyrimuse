@@ -139,7 +139,7 @@ Contributors / 贡献者
   listen as a built-in player (#115)
   感谢 @yongchaowang17-ui 的首次贡献，新增内置播放器 any-listen（#115）
 
-459 commits since v1.14.0.
+460 commits since v1.14.0.
 
 **Full Changelog**: https://github.com/Yudaotor/lyrimuse/compare/v1.14.0...v1.15.0
 

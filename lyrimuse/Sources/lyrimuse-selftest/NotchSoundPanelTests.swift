@@ -79,7 +79,7 @@ func runNotchSoundPanelTests() {
         expectEqual([command(["open": "1"]), command(["close": "1"]), command(["select": "2"])], [.open, .close, .select(2)],
                     "深链: open / close / select 各认一个")
         expectEqual([command([:]), command(["open": "0"]), command(["open": "1", "close": "1"]), command(["select": "-1"]),
-                     command(["select": "a"]), command(["close": "maybe"])].map { $0 == nil }, Array(repeating: true, count: 6),
+                     command(["select": "a"]), command(["close": "maybe"])].map { $0.map { "\($0)" } }, [String?](repeating: nil, count: 6),
                     "深链: 空、open=0、一次两个、负序号、不是数、认不出的布尔都不认")
         for value in [P.Command.open, .close, .select(5)] {
             let items = Dictionary(uniqueKeysWithValues: value.queryItems.map { ($0.name, $0.value ?? "") })

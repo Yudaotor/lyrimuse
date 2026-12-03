@@ -264,7 +264,12 @@ func TestEngineRunsPluginsInTheRealPluginHost(t *testing.T) {
 		if err != nil || !strings.HasPrefix(string(stored), `{"version":1,"entries":{"visits":{"value":2,"expiresAt":`) {
 			t.Errorf("存储文件:%s %v", stored, err)
 		}
-		if state := supervisor.state(); state.LastEnd.Reason != pluginHostEndStopped || state.LastEnd.ExitCode != 0 {
+		// 进程结束由看着进程的那一路记下,shutDown 返回时可能还没记上:等到有记录再比。
+		state := supervisor.state()
+		for deadline := time.Now().Add(3 * time.Second); state.LastEnd.Reason == "" && time.Now().Before(deadline); state = supervisor.state() {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if state.LastEnd.Reason != pluginHostEndStopped || state.LastEnd.ExitCode != 0 {
 			t.Errorf("正常收尾的进程以 0 退出:%+v", state.LastEnd)
 		}
 	})
