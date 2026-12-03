@@ -38,7 +38,6 @@ struct AppColorPicker: View {
     @State private var brightness: Double = 1
     @State private var opacity: Double = 1
     @State private var hexText: String = ""
-    @FocusState private var hexFocused: Bool
     /// 拖色盘、色相条、不透明度时上一次真写设置的时刻(`commitWhileDragging`)。
     @State private var lastDragCommit: CFTimeInterval = 0
     @State private var draggingOpacity = false
@@ -163,15 +162,7 @@ struct AppColorPicker: View {
     /// 只在**回车**时应用(`onSubmit`),不做"每敲一个字就实时解析":那样会在还没打完
     /// 一个合法值的中途反复用半成品覆盖 hue/saturation/brightness,输入体验会一直"抖"。
     private var hexField: some View {
-        HStack(spacing: 2) {
-            Text("#").foregroundStyle(.secondary)
-            TextField("", text: $hexText)
-                .font(.system(size: 12, design: .monospaced))
-                .focused($hexFocused)
-                .onSubmit(applyHexText)
-        }
-        .controlSize(.small)
-        .settingsGlassTextField(focused: hexFocused)
+        AppColorPickerHexField(text: $hexText, onSubmit: applyHexText)
     }
 
     private var eyedropperButton: some View {
@@ -326,5 +317,25 @@ private struct ColorSwatch: View {
         }
         .clipShape(shape)
         .overlay(shape.stroke(Color.primary.opacity(0.15), lineWidth: 1))
+    }
+}
+
+/// 取色器浮层里的十六进制框。焦点状态声明在这里(浮层内容里):声明在弹出浮层的 `AppColorPicker` 上时,浮层是另一棵视图树,
+/// `.focused` 绑不上框,框成了第一响应者焦点状态也一直是假,强调色描边不亮。见 14 章决策 300。
+private struct AppColorPickerHexField: View {
+    @Binding var text: String
+    var onSubmit: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Text("#").foregroundStyle(.secondary)
+            TextField("", text: $text)
+                .font(.system(size: 12, design: .monospaced))
+                .focused($focused)
+                .onSubmit(onSubmit)
+        }
+        .controlSize(.small)
+        .settingsGlassTextField(focused: focused)
     }
 }

@@ -4685,6 +4685,13 @@ func runSourceContractSettingsTests() {
                             && !text(rel).contains("settingsSearchFieldBackground"), true,
                         "玻璃输入框: \(rel) 换成小号玻璃输入框,焦点描边跟自己的焦点状态走")
         }
+        let picker = text("UI/AppColorPicker.swift")
+        let hexField = sourceBody("private struct AppColorPickerHexField: View {", in: picker)
+        expectEqual(sourceBody("struct AppColorPicker: View {", in: picker).contains("@FocusState"), false,
+                    "玻璃输入框: 取色器的焦点状态不声明在弹出浮层的那一层(浮层里的框绑不上)")
+        expectEqual(sourceHas(hexField, "@FocusState private var focused: Bool") && sourceHas(hexField, ".focused($focused)")
+                        && sourceHas(hexField, ".settingsGlassTextField(focused: focused)"), true,
+                    "玻璃输入框: 取色器十六进制框的焦点状态声明在浮层内容里,描边跟着它走")
         let field = sourceBody("private struct SettingsGlassTextField: ViewModifier {", in: text("Settings/SettingsDesignSystem.swift"))
         expectEqual(sourceHas(field, "let focused: Bool?") && sourceHas(field, "@FocusState private var ownFocus: Bool")
                         && sourceHas(field, "if focused == nil { content.focused($ownFocus) } else { content }")
