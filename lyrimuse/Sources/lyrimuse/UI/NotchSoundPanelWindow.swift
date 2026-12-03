@@ -163,7 +163,7 @@ private final class NotchSoundPanelPlayerVolume: ObservableObject {
     }
 }
 
-/// 面板内容,从上到下:当前输出设备(名字旁小字采样率,右侧音质标)、系统音量、播放器音量(调得了时)、输出设备列表。
+/// 面板内容,从上到下:当前输出设备(名字旁小字采样率,音质标在右侧或放不下时在下一行)、系统音量、播放器音量(调得了时)、输出设备列表。
 private struct NotchSoundPanelContent: View {
     @ObservedObject private var output = AudioOutputMonitor.shared
     @StateObject private var player = NotchSoundPanelPlayerVolume()
@@ -175,29 +175,19 @@ private struct NotchSoundPanelContent: View {
     var body: some View {
         let current = output.devices.first { $0.id == output.defaultID }
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: current?.symbolName ?? "speaker.wave.2")
-                    .font(.system(size: 13, weight: .medium))
-                    .frame(width: 18)
-                // 名字和采样率占掉音质标以外的整段:别在中间垫 Spacer,它两边各吃一份间距,名字会早几个字被截。
-                HStack(spacing: 4) {
-                    Text(current?.name ?? L10n.t("输出设备"))
-                        .font(.system(size: 12, weight: .semibold))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(minWidth: 40, alignment: .leading)
-                    if current != nil,
-                       let rate = NotchSoundQuality.deviceRateText(quality.deviceRate, decimalSeparator: L10n.locale.decimalSeparator ?? ".") {
-                        Text(verbatim: "· " + rate)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.white.opacity(0.5))
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Group {
                 if let label = quality.badge.map({ L10n.t($0.titleKey) }) ?? quality.fileText {
-                    NotchSoundQualityTag(text: label)
+                    // 名字、采样率、音质标一行放得下(都不截)才排一行,放不下音质标挪到名字下面另起一行。见 05 章决策 199。
+                    ViewThatFits(in: .horizontal) {
+                        deviceRow(current, tag: label)
+                        VStack(alignment: .leading, spacing: 4) {
+                            deviceRow(current, tag: nil)
+                            NotchSoundQualityTag(text: label)
+                                .padding(.leading, 26)
+                        }
+                    }
+                } else {
+                    deviceRow(current, tag: nil)
                 }
             }
             .foregroundStyle(.white.opacity(0.9))
@@ -217,6 +207,35 @@ private struct NotchSoundPanelContent: View {
                 ForEach(output.devices, id: \.id) { device in
                     NotchSoundDeviceRow(device: device, isCurrent: device.id == output.defaultID) { onSelect(device.id) }
                 }
+            }
+        }
+    }
+
+    /// 顶行:当前输出设备图标、名字、旁边小字采样率,`tag` 不为 nil 时右侧挂音质标。
+    private func deviceRow(_ current: AudioOutputDeviceManager.Device?, tag: String?) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: current?.symbolName ?? "speaker.wave.2")
+                .font(.system(size: 13, weight: .medium))
+                .frame(width: 18)
+            // 名字和采样率占掉音质标以外的整段:别在中间垫 Spacer,它两边各吃一份间距,名字会早几个字被截。
+            HStack(spacing: 4) {
+                Text(current?.name ?? L10n.t("输出设备"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(minWidth: 40, alignment: .leading)
+                if current != nil,
+                   let rate = NotchSoundQuality.deviceRateText(quality.deviceRate, decimalSeparator: L10n.locale.decimalSeparator ?? ".") {
+                    Text(verbatim: "· " + rate)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let tag {
+                NotchSoundQualityTag(text: tag)
             }
         }
     }
@@ -275,7 +294,7 @@ private struct NotchSoundPanelContent: View {
     }
 }
 
-/// 顶行右侧的音质标:细描边圆角小字(Apple Music 的徽标或文件格式),放不下时截尾。
+/// 音质标:细描边圆角小字(Apple Music 的徽标或文件格式),另起一行也放不下时截尾。
 private struct NotchSoundQualityTag: View {
     let text: String
 

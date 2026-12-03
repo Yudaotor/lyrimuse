@@ -184,6 +184,10 @@ func runNotchSoundQualityTests() {
                     && sourceHas(panel, "NotchSoundQuality.deviceRateText(quality.deviceRate,")
                     && sourceHas(panel, "if let label = quality.badge.map({ L10n.t($0.titleKey) }) ?? quality.fileText {"), true,
                     "面板: 顶行设备名旁采样率、右侧徽标或文件格式")
+        let tagRow = sourceBody("ViewThatFits(in: .horizontal)", in: panel)
+        expectEqual(sourceHas(tagRow, "{ deviceRow(current, tag: label)")
+                    && sourceHas(tagRow, "deviceRow(current, tag: nil)\nNotchSoundQualityTag(text: label)"), true,
+                    "面板: 一行放不下(西语、乌克兰语的高解析度无损)时音质标另起一行,不把设备名挤到只剩几个字")
     }
 
     // ---- 文案 ----
