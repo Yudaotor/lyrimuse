@@ -27,14 +27,16 @@ export GOTOOLCHAIN
 PATH="$(cd lyrimuse-engine && go env GOROOT)/bin:$PATH"
 export PATH
 
-# 全机重活闸(heavy-gate.sh):整套检查跟 build.sh 的编译共用,同一台机器同时最多两份,有装机在等时让它先。
+# 全机重活闸(heavy-gate.sh):整套检查跟 build.sh 的编译共用,同一台机器同时最多两份(磁盘、负载紧时自动收到一份),
+# 有装机在等时让它先。
 # 闸在只读检查(功能清单、字符串、台账、死键、gofmt、注释卫生)之后、swift build 之前才排(15 章决策 121):那几步合计
 # 几秒,漏跑功能清单、注释里写日期这类错不用先排队、编译、跑完测试才报。
 . "$(dirname "$0")/heavy-gate.sh"
 static_pid=""
-# 退出时先等后台那份 vet / deadcode 跑完再放闸:不等的话它会在下一个会话已经同步进来的目录里接着跑。
+# 退出时先等后台那份 vet / deadcode、同时跑的 go test 跑完再放闸:不等的话它会在下一个会话已经同步进来的目录里接着跑。
 on_exit() {
   if [ -n "$static_pid" ]; then wait "$static_pid" 2>/dev/null || true; fi
+  if [ -n "${go_pid:-}" ]; then wait "$go_pid" 2>/dev/null || true; fi
   heavy_gate_release
 }
 trap on_exit EXIT
@@ -155,23 +157,13 @@ step "主程序弱导入白名单"
 scripts/check-release-binaries.sh --weak-imports "$(cd lyrimuse && swift build --show-bin-path)/lyrimuse"
 
 light="${PRIVATE_COMMIT_LIGHT:-}"
-if [ -n "$light" ]; then
-  step "selftest、nowplaying-clients 原生测试:轻校验,跳过"
-else
-  step "selftest"
-  (cd lyrimuse && swift run lyrimuse-selftest -q)
-
-  step "nowplaying-clients 原生测试"
-  sh scripts/test-nowplaying-clients.sh
-fi
-
 
 # 引擎测试由同目录的 go-test-shards.py 分几个进程并行跑(见它的头注),不走 go 自己的测试缓存:那份缓存只核对模块
 # 目录(lyrimuse-engine/)里的文件,引擎测试还读 Swift 源码、README、shared/ 这些模块外的文件。要不要跑、跑哪几个在
 # 这里按改动定:这个目录上一次 go test 通过时的树记在 .build/go-tested-tree,从那棵树到这一棵 lyrimuse-engine/ 下
 # 有改动就整套跑;只改了模块外的文件,交给 go-test-plan.py(分析的是这棵树里的测试):none 跳过,一串测试名就只跑
 # 这几个,all 整套跑。没有那份记录(头一次、上一次没通过、手动跑、那棵树已经找不到)也整套跑。
-# go vet 和 deadcode(不得比 deadcode-baseline.txt 多出新的)跟 go test 互不依赖:改了引擎时在 go test 之前放到后台跑,
+# go vet 和 deadcode(不得比 deadcode-baseline.txt 多出新的)跟 go test 互不依赖:改了引擎时在测试之前放到后台跑,
 # 后面到它那一步再等结果。
 engine_static_checks() {
   # -trimpath 跟 go-test-shards.py 一样:各校验目录共用 go 的编译缓存。
@@ -203,18 +195,15 @@ if [ "$engine_changed" = 1 ]; then
   static_pid=$!
 fi
 
-if [ -n "$light" ]; then
-  if [ "$engine_changed" = 1 ]; then
-    step "go test:轻校验,跳过(引擎的编译和类型检查由后台的 go vet 做)"
-  else
-    step "go vet:轻校验,只编译、类型检查引擎和它的测试"
-    (cd lyrimuse-engine && go vet -trimpath -tags devtools ./...)
-  fi
-else
-  step "go test"
-  go_tested=".build/go-tested-tree"
-  go_rerun="all"
-  go_rerun_why="这个目录没有上一次 go test 通过的记录"
+# 下面两个函数在 `||` 后面调用,函数体里 set -e 不生效,每条要判成败的命令自己带 `|| return 1`。
+swift_tests() {
+  (cd lyrimuse && swift run lyrimuse-selftest -q) || return 1
+  sh scripts/test-nowplaying-clients.sh || return 1
+}
+
+go_tests() {
+  local go_tested=".build/go-tested-tree" go_rerun="all" go_rerun_why="这个目录没有上一次 go test 通过的记录"
+  local last_tree since plan go_shards
   if [ -n "${PRIVATE_COMMIT_TREE:-}" ] && [ -n "${PRIVATE_COMMIT_REPO:-}" ] && [ -s "$go_tested" ]; then
     last_tree=""
     read -r last_tree _ < "$go_tested" || true
@@ -238,21 +227,91 @@ else
       ;;
     all)
       echo "    整套跑($go_rerun_why)"
-      /usr/bin/python3 -B "$go_shards" lyrimuse-engine
+      /usr/bin/python3 -B "$go_shards" lyrimuse-engine || return 1
       ;;
     *)
       echo "    只跑这几个($go_rerun_why):$go_rerun"
-      /usr/bin/python3 -B "$go_shards" lyrimuse-engine --run "$go_rerun"
+      /usr/bin/python3 -B "$go_shards" lyrimuse-engine --run "$go_rerun" || return 1
       ;;
   esac
   if [ -n "${PRIVATE_COMMIT_TREE:-}" ]; then
     mkdir -p .build
     printf '%s\n' "$PRIVATE_COMMIT_TREE" > "$go_tested"
   fi
+}
+
+# selftest(连 nowplaying-clients 原生测试)跟 go test 互不依赖,默认同时跑(15 章决策 142):串行时两段相加(中位约
+# 30 + 85 秒),同时跑约等于长的那段。内存紧时退回串行,免得两份测试一起把内存压进交换区、反而都变慢:
+# 内存压力到「严重」(kern.memorystatus_vm_pressure_level ≥ 4)或系统报的可用内存比例(kern.memorystatus_level)
+# 低于 LYRIMUSE_CHECKS_PARALLEL_MIN_FREE(默认 20)%。「警告」(2)不算:这台机器开着十几个会话时常年停在 2、可用
+# 37～51%(采样 190 次里 167 次是 2,见决策 142),按它判就几乎从不并行。LYRIMUSE_CHECKS_PARALLEL=0 / 1 强制串行 / 并行;
+# 自测用 LYRIMUSE_CHECKS_FAKE_MEM="<压力级别> <可用%>" 代替实测值。
+# 并行时 go test 的输出先写进 .build/go-test.log,selftest 那段跑完、go test 也结束后整段打出来;两边都等跑完再判,
+# 哪边没过都报、退出码非零。
+tests_serial_why=""
+tests_in_parallel() {
+  local level free min="${LYRIMUSE_CHECKS_PARALLEL_MIN_FREE:-20}"
+  case "${LYRIMUSE_CHECKS_PARALLEL:-auto}" in
+    0) tests_serial_why="LYRIMUSE_CHECKS_PARALLEL=0"; return 1 ;;
+    1) return 0 ;;
+  esac
+  if [ -n "${LYRIMUSE_CHECKS_FAKE_MEM:-}" ]; then
+    read -r level free _ <<EOF_MEM
+$LYRIMUSE_CHECKS_FAKE_MEM
+EOF_MEM
+  else
+    level="$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)"
+    free="$(sysctl -n kern.memorystatus_level 2>/dev/null || echo 100)"
+  fi
+  case "$level" in ''|*[!0-9]*) level=1 ;; esac
+  case "$free" in ''|*[!0-9]*) free=100 ;; esac
+  if [ "$level" -ge 4 ]; then tests_serial_why="内存压力到了严重(级别 $level)"; return 1; fi
+  if [ "$free" -lt "$min" ]; then tests_serial_why="可用内存 $free% < $min%"; return 1; fi
+  return 0
+}
+go_pid=""
+
+if [ -n "$light" ]; then
+  step "selftest、nowplaying-clients 原生测试:轻校验,跳过"
+  if [ "$engine_changed" = 1 ]; then
+    step "go test:轻校验,跳过(引擎的编译和类型检查由后台的 go vet 做)"
+  else
+    step "go vet:轻校验,只编译、类型检查引擎和它的测试"
+    (cd lyrimuse-engine && go vet -trimpath -tags devtools ./...)
+  fi
+elif tests_in_parallel; then
+  step "selftest、nowplaying-clients 原生测试与 go test 同时跑"
+  go_log=".build/go-test.log"
+  mkdir -p .build
+  par_t0="$(date +%s)"
+  go_tests > "$go_log" 2>&1 &
+  go_pid=$!
+  swift_rc=0
+  swift_tests || swift_rc=$?
+  echo "    (selftest + nowplaying-clients 原生测试:$(( $(date +%s) - par_t0 )) 秒)"
+  go_rc=0
+  wait "$go_pid" || go_rc=$?
+  go_pid=""
+  echo "==> go test(同时跑的那一份,输出如下)"
+  cat "$go_log"
+  echo "    (go test:$(( $(date +%s) - par_t0 )) 秒,跟上面那段同时跑)"
+  if [ "$swift_rc" != 0 ]; then echo "!! selftest / nowplaying-clients 原生测试没过(退出码 $swift_rc),见上面" >&2; fi
+  if [ "$go_rc" != 0 ]; then echo "!! go test 没过(退出码 $go_rc),见上面" >&2; fi
+  if [ "$swift_rc" != 0 ] || [ "$go_rc" != 0 ]; then exit 1; fi
+else
+  step "selftest"
+  echo "    跟 go test 一个接一个跑:$tests_serial_why"
+  (cd lyrimuse && swift run lyrimuse-selftest -q)
+
+  step "nowplaying-clients 原生测试"
+  sh scripts/test-nowplaying-clients.sh
+
+  step "go test"
+  go_tests || exit 1
 fi
 
 if [ "$engine_changed" = 1 ]; then
-  step "go vet / deadcode(跟 go test 一起在后台跑,这里只等结果)"
+  step "go vet / deadcode(跟测试一起在后台跑,这里只等结果)"
   static_rc=0
   wait "$static_pid" || static_rc=$?
   static_pid=""

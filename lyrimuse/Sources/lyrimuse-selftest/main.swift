@@ -265,23 +265,37 @@ func runGroup(_ group: TestGroup) {
 
 /// 每组起一个子进程(本程序 + `--child-group <组名>`),同时跑的不超过 CPU 核数。各组的输出收齐之后按表里的
 /// 顺序原样打出,计数从子进程最后一行读出来加进总数。子进程起不来、超时、或没报计数,都记一条 FAIL 并打出它的输出。
+///
+/// 起子进程的顺序按上一次各组的用时从长到短(记在本程序旁边的 `lyrimuse-selftest-durations.tsv`,每次跑完更新;
+/// 没记过的组当最长、排最前,一样长的按表序)。按表序起时,表尾的长组(ops-diagnostics、main-thread-io 这些)要等前面
+/// 几十组让出位子才开跑,整套比「各组用时之和 ÷ 核数」多出 6～8 秒;从长到短起基本贴着这个下限。15 章决策 142。
 func runInParallel(_ batch: [TestGroup]) {
     let executable = Bundle.main.executablePath ?? CommandLine.arguments[0]
     let passThrough = quietOutput ? ["-q"] : []
     let outputs = ParallelGroupOutputs(count: batch.count)
     let slots = DispatchSemaphore(value: max(2, ProcessInfo.processInfo.activeProcessorCount))
     let done = DispatchGroup()
-    for (i, group) in batch.enumerated() {
+    let durationsFile = URL(fileURLWithPath: executable).deletingLastPathComponent()
+        .appendingPathComponent("lyrimuse-selftest-durations.tsv")
+    var durations = loadGroupDurations(durationsFile)
+    for i in longestFirst(batch.map(\.name), durations: durations) {
+        let group = batch[i]
         slots.wait()
         done.enter()
         DispatchQueue.global().async {
+            let started = Date()
             outputs.slots[i] = ProcessRunner.run(executable, [childFlag, group.name] + passThrough,
                                                  timeout: 900, captureStderr: true)
+            outputs.seconds[i] = Date().timeIntervalSince(started)
             slots.signal()
             done.leave()
         }
     }
     done.wait()
+    for (i, group) in batch.enumerated() where outputs.seconds[i] > 0 {
+        durations[group.name] = outputs.seconds[i]
+    }
+    saveGroupDurations(durations, to: durationsFile)
     for (i, group) in batch.enumerated() {
         guard let result = outputs.slots[i] else {
             failures += 1
@@ -313,12 +327,47 @@ func runInParallel(_ batch: [TestGroup]) {
 /// 并发跑子进程时各自写自己那一格,互不重叠。
 final class ParallelGroupOutputs: @unchecked Sendable {
     let slots: UnsafeMutableBufferPointer<ProcessRunner.Result?>
+    /// 这一组子进程从起到结束的秒数,没跑的是 0。
+    let seconds: UnsafeMutableBufferPointer<Double>
     init(count: Int) {
         slots = .allocate(capacity: count)
         slots.initialize(repeating: nil)
+        seconds = .allocate(capacity: count)
+        seconds.initialize(repeating: 0)
     }
     deinit {
         slots.deinitialize()
         slots.deallocate()
+        seconds.deinitialize()
+        seconds.deallocate()
     }
+}
+
+/// 起子进程的顺序(下标):上一次用时从长到短,没记过的当最长,一样长的按表序。
+func longestFirst(_ names: [String], durations: [String: Double]) -> [Int] {
+    names.indices.sorted { a, b in
+        let da = durations[names[a]] ?? .infinity
+        let db = durations[names[b]] ?? .infinity
+        return da != db ? da > db : a < b
+    }
+}
+
+/// 读各组上一次的用时:每行「组名<TAB>秒数」。读不到、格式不对的行跳过(只影响起的顺序,不影响结果)。
+func loadGroupDurations(_ file: URL) -> [String: Double] {
+    guard let text = try? String(contentsOf: file, encoding: .utf8) else { return [:] }
+    var out: [String: Double] = [:]
+    for line in text.split(separator: "\n") {
+        let fields = line.split(separator: "\t")
+        if fields.count == 2, let seconds = Double(fields[1]), seconds.isFinite, seconds >= 0 {
+            out[String(fields[0])] = seconds
+        }
+    }
+    return out
+}
+
+/// 写回各组用时(先写临时文件再改名,几个 selftest 同时跑也不会读到半份)。写不了就算了:下一次照表序起。
+func saveGroupDurations(_ durations: [String: Double], to file: URL) {
+    let text = durations.sorted { $0.key < $1.key }
+        .map { "\($0.key)\t\(String(format: "%.2f", $0.value))" }.joined(separator: "\n") + "\n"
+    try? text.write(to: file, atomically: true, encoding: .utf8)
 }

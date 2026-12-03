@@ -2076,6 +2076,28 @@ func runOpsDiagnosticsTests() {
         }
     }
 
+    // ---- selftest 起子进程的顺序:上一次用时从长到短 ----
+    //
+    // 按表序起时表尾的长组最后才开跑,整套多出 6～8 秒(15 章决策 142)。没记过的组当最长排最前,一样长按表序;
+    // 用时文件读不到、有坏行都不影响跑。
+    do {
+        let names = ["a", "b", "c", "d"]
+        expectEqual(longestFirst(names, durations: [:]), [0, 1, 2, 3], "selftest 顺序: 没有记录时照表序")
+        expectEqual(longestFirst(names, durations: ["a": 1, "b": 9, "c": 1, "d": 5]), [1, 3, 0, 2],
+                    "selftest 顺序: 从长到短,一样长按表序")
+        expectEqual(longestFirst(names, durations: ["a": 1, "b": 9, "d": 5]), [2, 1, 3, 0],
+                    "selftest 顺序: 没记过的组(新加的)排最前")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("selftest-durations-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let file = dir.appendingPathComponent("d.tsv")
+        expectEqual(loadGroupDurations(file), [:], "selftest 顺序: 没有用时文件读成空")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        saveGroupDurations(["sync-engine": 15.123, "lastfm": 0.5], to: file)
+        expectEqual(loadGroupDurations(file), ["sync-engine": 15.12, "lastfm": 0.5], "selftest 顺序: 用时写了读得回")
+        try? "x\t1\nbad line\ny\tnan\nz\t-3\nw\t2.5\n".write(to: file, atomically: true, encoding: .utf8)
+        expectEqual(loadGroupDurations(file), ["x": 1, "w": 2.5], "selftest 顺序: 坏行、非数、负数跳过")
+    }
+
     // ---- 提交信息不许引用 issue ----
     //
     // 「以后提交都不允许引用任何 issue」。为什么是 git hook 而不是写进文档:这个仓的

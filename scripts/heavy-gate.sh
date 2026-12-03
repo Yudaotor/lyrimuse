@@ -17,6 +17,11 @@
 #   commit-checks.sh、build.sh)时,令牌在当前闸目录下、还在这个 pid 手里就直接用,不再占第二个。跟 GNU make jobserver
 #   把令牌传给子 make 一个道理。
 # - 留痕:拿到、放回、超时各记一行到 events.log(超过 1MB 换到 events.log.1),排查「时间都去哪了」看它。
+# - 机器紧时自动收紧(15 章决策 141):数据卷空闲 < LYRIMUSE_HEAVY_TIGHT_FREE_GB(默认 10)G、或 1 分钟负载
+#   > LYRIMUSE_HEAVY_TIGHT_LOAD(默认 40)时只放 1 份,松了恢复 LYRIMUSE_HEAVY_SLOTS 份;LYRIMUSE_HEAVY_TIGHTEN=0 关掉。
+#   每轮排队现量现判,只管新发放:已经拿着的不收回,收紧时第 2 份等它自己放回。数还在跑的、跟发令牌在发放闸
+#   ($HEAVY_GATE_DIR/issue,mkdir 原子)里一起做,两个排队者不会都看到「只有 0 份」各拿一份;陈旧令牌照旧交给接管闸
+#   回收,不算在跑。上限变了记一行 limit 到 events.log(写明原因),拿到令牌那行也带当时的上限。
 # 不生效的情况:LYRIMUSE_HEAVY_GATE=0、建不了令牌目录。
 # 用法:heavy_gate_acquire <说明> install|check || exit $?;退出前 heavy_gate_release(放进调用方自己的 EXIT trap)。
 
@@ -25,6 +30,10 @@ HEAVY_GATE_SLOTS="${LYRIMUSE_HEAVY_SLOTS:-2}"
 HEAVY_GATE_WAIT_MAX="${LYRIMUSE_HEAVY_WAIT_MAX:-3600}"
 HEAVY_GATE_HOLD_WARN="${LYRIMUSE_HEAVY_HOLD_WARN:-1800}"
 HEAVY_GATE_POLL="${LYRIMUSE_HEAVY_POLL:-2}"
+HEAVY_GATE_TIGHT_FREE_GB="${LYRIMUSE_HEAVY_TIGHT_FREE_GB:-10}"
+HEAVY_GATE_TIGHT_LOAD="${LYRIMUSE_HEAVY_TIGHT_LOAD:-40}"
+HEAVY_GATE_LIMIT="$HEAVY_GATE_SLOTS"
+HEAVY_GATE_LIMIT_WHY=""
 HEAVY_GATE_HELD=""
 HEAVY_GATE_WANT=""
 HEAVY_GATE_WAITFILE=""
@@ -149,8 +158,45 @@ heavy_gate_inherited() {
   [ -n "$pid" ] && [ "$(heavy_gate_owner_pid "$tok")" = "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
+# heavy_gate_measure_limit:按机器现状定这一轮最多放几份,设 HEAVY_GATE_LIMIT、HEAVY_GATE_LIMIT_WHY(收紧时写原因);
+# 跟上一次记下的($HEAVY_GATE_DIR/limit)不一样时记一行 limit。量不出来(df、sysctl 失败)的那一项不算紧。
+# 自测用 LYRIMUSE_HEAVY_FAKE_FILE 指向一个文件(一行「空闲G 负载」,每轮重读)代替实测值。
+heavy_gate_measure_limit() {
+  local free="" load="" prev=""
+  HEAVY_GATE_LIMIT="$HEAVY_GATE_SLOTS"
+  HEAVY_GATE_LIMIT_WHY=""
+  if [ "${LYRIMUSE_HEAVY_TIGHTEN:-1}" = 0 ] || ! [ "$HEAVY_GATE_SLOTS" -gt 1 ] 2>/dev/null; then return 0; fi
+  if [ -n "${LYRIMUSE_HEAVY_FAKE_FILE:-}" ]; then
+    { read -r free load _ < "$LYRIMUSE_HEAVY_FAKE_FILE"; } 2>/dev/null || true
+  else
+    free="$(df -k -P "$HOME" 2>/dev/null | awk 'NR == 2 { printf "%.1f", $4 / 1048576 }' || true)"
+    load="$(sysctl -n vm.loadavg 2>/dev/null | awk '{ print $2 }' || true)"
+  fi
+  HEAVY_GATE_LIMIT_WHY="$(awk -v f="$free" -v l="$load" -v F="$HEAVY_GATE_TIGHT_FREE_GB" -v L="$HEAVY_GATE_TIGHT_LOAD" 'BEGIN {
+    r = ""
+    if (f != "" && f + 0 < F + 0) r = "空闲 " f "G < " F "G"
+    if (l != "" && l + 0 > L + 0) r = (r == "" ? "" : r "、") "1 分钟负载 " l " > " L
+    print r }' 2>/dev/null || true)"
+  if [ -n "$HEAVY_GATE_LIMIT_WHY" ]; then HEAVY_GATE_LIMIT=1; fi
+  { read -r prev _ < "$HEAVY_GATE_DIR/limit"; } 2>/dev/null || true
+  if [ "$prev" != "$HEAVY_GATE_LIMIT" ]; then
+    printf '%s %s\n' "$HEAVY_GATE_LIMIT" "${HEAVY_GATE_LIMIT_WHY:-正常}" > "$HEAVY_GATE_DIR/limit" 2>/dev/null || true
+    heavy_gate_log limit "上限 $HEAVY_GATE_LIMIT" "${HEAVY_GATE_LIMIT_WHY:-空闲 ${free:-?}G、1 分钟负载 ${load:-?},恢复 $HEAVY_GATE_SLOTS 份}"
+  fi
+}
+
+# heavy_gate_issue_lock / heavy_gate_issue_unlock:发放闸,数在跑的份数和建令牌放在一起做(见头注「自动收紧」)。
+# 闸只拿几毫秒到零点几秒,一分钟前建的是拿着它的进程被 SIGKILL 留下的,删掉;拿不到返回 1。
+heavy_gate_issue_lock() {
+  local lock="$HEAVY_GATE_DIR/issue"
+  mkdir "$lock" 2>/dev/null && return 0
+  if [ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$lock" 2>/dev/null || true; fi
+  return 1
+}
+heavy_gate_issue_unlock() { rmdir "$HEAVY_GATE_DIR/issue" 2>/dev/null || true; }
+
 heavy_gate_acquire() {
-  local label="$1" prio="$2" waited=0 start now i tok pid ahead last_note
+  local label="$1" prio="$2" waited=0 start now i tok pid ahead last_note live free_tok
   if [ "${LYRIMUSE_HEAVY_GATE:-1}" = 0 ] || [ -n "$HEAVY_GATE_HELD" ]; then
     return 0
   fi
@@ -172,33 +218,49 @@ heavy_gate_acquire() {
     if [ -n "$HEAVY_GATE_WANT" ]; then touch "$HEAVY_GATE_WANT" 2>/dev/null || true; fi
     ahead="$(heavy_gate_ahead "$start" "$prio")"
     if [ "$ahead" = 0 ] && { [ "$prio" = install ] || ! heavy_gate_install_waiting; }; then
+      heavy_gate_measure_limit
+      if ! heavy_gate_issue_lock; then
+        sleep 0.2
+        continue
+      fi
+      # 发放闸里:数还在跑的(陈旧的先回收、不算),记下第一个空位;在跑的不到上限才建令牌。
       i=1
+      live=0
+      free_tok=""
       while [ "$i" -le "$HEAVY_GATE_SLOTS" ]; do
         tok="$HEAVY_GATE_DIR/token-$i"
-        if mkdir "$tok" 2>/dev/null; then
-          printf '%s\n%s\n%s\n' "$$" "$label" "$(date +%s)" > "$tok/owner"
-          HEAVY_GATE_HELD="$tok"
-          HEAVY_GATE_T0="$(date +%s)"
-          export LYRIMUSE_HEAVY_GATE_TOKEN="$tok:$$"
-          heavy_gate_drop_wait
-          heavy_gate_log acquire "$label" "waited=$((HEAVY_GATE_T0 - start))"
-          if [ "$waited" = 1 ]; then
-            echo "==> 全机重活闸:排了 $((HEAVY_GATE_T0 - start)) 秒,轮到 $label"
+        if [ -d "$tok" ]; then
+          # 陈旧令牌交给接管函数删,这里不直接删:几个排队者同时判定同一个令牌陈旧时,不加闸会后一个把前一个刚重建的令牌删掉。
+          pid="$(heavy_gate_owner_pid "$tok")"
+          if heavy_gate_stale "$tok" "$pid"; then
+            heavy_gate_take_over_stale "$tok" "$pid" || sleep 0.2
+            continue
           fi
-          return 0
-        fi
-        # 陈旧令牌交给接管函数删,这里不直接删:几个排队者同时判定同一个令牌陈旧时,不加闸会后一个把前一个刚重建的令牌删掉。
-        pid="$(heavy_gate_owner_pid "$tok")"
-        if heavy_gate_stale "$tok" "$pid"; then
-          heavy_gate_take_over_stale "$tok" "$pid" || sleep 0.2
-          continue
+          live=$((live + 1))
+        elif [ -z "$free_tok" ]; then
+          free_tok="$tok"
         fi
         i=$((i + 1))
       done
+      if [ "$live" -lt "$HEAVY_GATE_LIMIT" ] && [ -n "$free_tok" ] && mkdir "$free_tok" 2>/dev/null; then
+        tok="$free_tok"
+        printf '%s\n%s\n%s\n' "$$" "$label" "$(date +%s)" > "$tok/owner"
+        heavy_gate_issue_unlock
+        HEAVY_GATE_HELD="$tok"
+        HEAVY_GATE_T0="$(date +%s)"
+        export LYRIMUSE_HEAVY_GATE_TOKEN="$tok:$$"
+        heavy_gate_drop_wait
+        heavy_gate_log acquire "$label" "waited=$((HEAVY_GATE_T0 - start)) limit=$HEAVY_GATE_LIMIT${HEAVY_GATE_LIMIT_WHY:+($HEAVY_GATE_LIMIT_WHY)}"
+        if [ "$waited" = 1 ]; then
+          echo "==> 全机重活闸:排了 $((HEAVY_GATE_T0 - start)) 秒,轮到 $label"
+        fi
+        return 0
+      fi
+      heavy_gate_issue_unlock
     fi
     now="$(date +%s)"
     if [ "$waited" = 0 ]; then
-      echo "==> 全机重活闸满了(同时最多 $HEAVY_GATE_SLOTS 份),$label 排队(前面还有 $ahead 个)。正在跑:$(heavy_gate_holders)"
+      echo "==> 全机重活闸满了(同时最多 $HEAVY_GATE_LIMIT 份${HEAVY_GATE_LIMIT_WHY:+,机器紧时收紧:$HEAVY_GATE_LIMIT_WHY}),$label 排队(前面还有 $ahead 个)。正在跑:$(heavy_gate_holders)"
       waited=1
     elif [ $((now - last_note)) -ge 60 ]; then
       echo "==> 全机重活闸还在排(已等 $((now - start)) 秒,前面还有 $ahead 个)。正在跑:$(heavy_gate_holders)"
