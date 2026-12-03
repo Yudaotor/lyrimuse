@@ -440,6 +440,10 @@ func TestAnyListenLocalLyricsByQueueID(t *testing.T) {
 	if r.matchTitle != "AL5 WebDAV LRC" || !r.identityFromLocalClient {
 		t.Errorf("身份按表里那条: %+v", r)
 	}
+	// 刚开播、它还没解析时会话报空歌手,列表那条已解析出歌手:只比歌名照样认出这一条。
+	if r, ok := anyListenLocalLyricsFor(ctx, "", "AL5 WebDAV 双歌手", 30); !ok || !strings.Contains(r.lyr, "双歌手 第1句") {
+		t.Fatalf("会话报空歌手、列表那条有歌手: 按 id 读到, got %+v ok=%v", r, ok)
+	}
 	r, ok = anyListenLocalLyricsFor(ctx, "甲、乙", "AL5 WebDAV 双歌手", 30)
 	if !ok || !strings.Contains(r.lyr, "双歌手 第1句") || r.matchArtist != "甲、乙" {
 		t.Fatalf("会话报了歌手、表里那条空着: 按 id 读到,歌手按会话报的补, got %+v ok=%v", r, ok)

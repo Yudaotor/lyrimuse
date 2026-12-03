@@ -139,7 +139,8 @@ func anyListenReadQueue(ctx context.Context) ([]anyListenQueueRow, anyListenPlay
 }
 
 // anyListenCurrentIndex 在队列里认出此刻在放的这首:play_info 的 index 当提示,按歌名、歌手比(queueCurrentIndex)。
-// 歌手空着的那条只比歌名、算只对上一位:它解析不出单个歌手,App 按文件标签补上了会话里的歌手(AnyListenPlayerInfo.fileArtist)。
+// 两边有一边歌手空着时只比歌名、算只对上一位:它解析不出单个歌手,App 按文件标签补上了会话里的歌手
+// (AnyListenPlayerInfo.fileArtist);WebDAV 这类远程来源刚开播、它还没解析时会话报空歌手,列表那条却已解析出歌手。
 // 认不出为 -1。
 func anyListenCurrentIndex(rows []anyListenQueueRow, info anyListenPlayInfo, artist, title string) int {
 	m := newQueueCurrentMatcher(artist, title)
@@ -147,7 +148,8 @@ func anyListenCurrentIndex(rows []anyListenQueueRow, info anyListenPlayInfo, art
 		if level := m.match(rows[i].Singer, rows[i].Name); level != queueNoMatch {
 			return level
 		}
-		if strings.TrimSpace(rows[i].Singer) == "" && m.wantTitle != "" && loosenEnrichKey(rows[i].Name) == m.wantTitle {
+		blank := strings.TrimSpace(rows[i].Singer) == "" || strings.TrimSpace(artist) == ""
+		if blank && m.wantTitle != "" && loosenEnrichKey(rows[i].Name) == m.wantTitle {
 			return queueLooseMatch
 		}
 		return queueNoMatch
