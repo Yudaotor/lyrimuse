@@ -348877,6 +348877,107 @@
           }
         }
       }
+    },
+    "愚人节快乐，今天的歌词句句当真" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute ist der 1. April, doch die Songtexte sind kein Scherz"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Happy April Fools’ Day, today’s lyrics are no joke"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Día de las Bromas, la letra de hoy va en serio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poisson d’avril, mais les paroles du jour sont bien vraies"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अप्रैल फ़ूल डे की शुभकामनाएँ, आज गानों के बोल बिल्कुल सच्चे हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pesce d’aprile, ma i testi di oggi sono tutti veri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エイプリルフールだけど、今日の歌詞はぜんぶ本当です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "즐거운 만우절, 오늘 가사는 전부 진짜예요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feliz Dia da Mentira, mas as letras de hoje são todas verdade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "С Днём смеха! Но тексты песен сегодня — чистая правда"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สุขสันต์วันเมษาหน้าโง่ เนื้อเพลงวันนี้จริงทุกคำ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Nisan kutlu olsun, bugünkü şarkı sözleri hiç şaka değil"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З Днем сміху! Але тексти пісень сьогодні — щира правда"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cá tháng Tư vui vẻ, lời bài hát hôm nay đều là thật"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愚人节快乐，今天的歌词句句当真"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "愚人節快樂，今天的歌詞句句當真"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

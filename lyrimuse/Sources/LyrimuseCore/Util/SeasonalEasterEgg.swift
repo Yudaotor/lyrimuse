@@ -1,8 +1,8 @@
 import Foundation
 
-/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、侧栏换什么图标、连点 App 图标怎么算(14 章决策 291、294、295)。
+/// 设置窗口节日彩蛋的判据:此刻是哪个节日、背景飘落什么时候播、侧栏换什么图标、连点 App 图标怎么算(14 章决策 291、294、295、302)。
 ///
-/// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。五段日期互不重叠,同一刻最多一个节日。
+/// 界面在 App 一侧(`Settings/FestivalEasterEgg.swift`),这里只放能单测的纯判断。六段日期互不重叠,同一刻最多一个节日。
 public enum SeasonalEasterEgg {
     /// 有彩蛋的节日。原始值是调试深链 `debug/seasonal?festival=` 的写法。
     public enum Festival: String, CaseIterable, Equatable, Sendable {
@@ -16,6 +16,8 @@ public enum SeasonalEasterEgg {
         case valentine
         /// 万圣节:公历 10 月 31 日。
         case halloween
+        /// 愚人节:公历 4 月 1 日。
+        case aprilFools = "aprilfools"
     }
 
     /// 调试深链强制的结果:强制某个节日,或强制哪个都不是。不强制(跟日期走)用 nil 表示。
@@ -38,9 +40,10 @@ public enum SeasonalEasterEgg {
     public static let christmasDays: ClosedRange<Int> = 20...26
     /// 春节的最后一天是正月初几(从除夕起算,含两端)。
     public static let springFestivalLastDay = 7
-    /// 情人节、万圣节是公历哪一天(各只有这一天)。
+    /// 情人节、万圣节、愚人节是公历哪一天(各只有这一天)。
     public static let valentinesDay = (month: 2, day: 14)
     public static let halloweenDay = (month: 10, day: 31)
+    public static let aprilFoolsDay = (month: 4, day: 1)
 
     /// 圣诞季:本机时区下 12 月 20 日 0 点起、到 12 月 26 日 23:59:59 止。
     ///
@@ -75,6 +78,11 @@ public enum SeasonalEasterEgg {
         isGregorianDay(halloweenDay, date: date, calendar: calendar)
     }
 
+    /// 愚人节:本机时区下 4 月 1 日 0 点起、到 23:59:59 止,只这一天。按公历算、时区取 `calendar` 的(理由同圣诞)。
+    public static func isAprilFools(date: Date, calendar: Calendar = .autoupdatingCurrent) -> Bool {
+        isGregorianDay(aprilFoolsDay, date: date, calendar: calendar)
+    }
+
     /// 春节:本机时区下农历除夕 0 点起、到正月初七 23:59:59 止。除夕是正月初一的前一天,腊月可能只有二十九天,
     /// 所以按「哪一天之后紧接着正月初一」推,不写死腊月三十。
     ///
@@ -104,6 +112,7 @@ public enum SeasonalEasterEgg {
         if isSpringFestivalSeason(date: date, calendar: calendar) { return .springFestival }
         if isValentinesDay(date: date, calendar: calendar) { return .valentine }
         if isHalloween(date: date, calendar: calendar) { return .halloween }
+        if isAprilFools(date: date, calendar: calendar) { return .aprilFools }
         return nil
     }
 
@@ -129,6 +138,10 @@ public enum SeasonalEasterEgg {
     /// 转得快了会侧躺、倒过来;0.1 最多偏三十度上下,看着只是微微歪。
     public static let burstHeartSpinRange: Double = 0.1
 
+    /// 愚人节背景飘的问号每秒最多转多少(弧度,往两边随机)。最慢的一颗飘过一屏要五十秒上下,大了会转到倒过来;
+    /// 0.012 一程最多偏四十度上下,只是微微歪。
+    public static let driftQuestionSpinRange: Double = 0.012
+
     /// 设置窗口背景的飘落层播不播:节日里、系统没开「减弱动态效果」、窗口看得见。减弱动态效果时整层不画,不留静止的粒子。
     public static func backdropAnimating(active: Bool, reduceMotion: Bool, windowVisible: Bool) -> Bool {
         active && !reduceMotion && windowVisible
@@ -153,6 +166,7 @@ public enum SeasonalEasterEgg {
         case .springFestival?: return .lantern
         case .valentine?: return .symbol("heart.fill")
         case .halloween?: return .bat
+        case .aprilFools?: return .symbol("theatermasks.fill")
         case nil: return nil
         }
     }
@@ -165,7 +179,7 @@ public enum SeasonalEasterEgg {
 
     /// 连点图标凑够之后给什么反馈。
     public enum BurstStyle: Equatable, Sendable {
-        /// 来一阵节日的粒子(雪和彩带、金红碎屑、烟花、爱心、一群蝙蝠),同时飘一句祝福。
+        /// 来一阵节日的粒子(雪和彩带、金红碎屑、烟花、爱心、一群蝙蝠、问号和彩纸),同时飘一句祝福。
         case particles
         /// 只出祝福,不带动画。
         case greetingOnly
@@ -173,6 +187,11 @@ public enum SeasonalEasterEgg {
 
     public static func burstStyle(reduceMotion: Bool) -> BurstStyle {
         reduceMotion ? .greetingOnly : .particles
+    }
+
+    /// 连点凑够时关于页的 App 图标(连同戴着的配件)要不要原地转一整圈:只有愚人节,而且没开「减弱动态效果」。
+    public static func burstSpinsIcon(festival: Festival?, reduceMotion: Bool) -> Bool {
+        festival == .aprilFools && !reduceMotion
     }
 
     /// 关于页连点 App 图标的计数:`window` 秒内点满 `requiredTaps` 下算一次,算完清零重新数。

@@ -8751,6 +8751,9 @@ private struct AboutSettingsTab: View {
     @State private var iconTaps = SeasonalEasterEgg.TapStreak()
     /// 每凑够一次加一,`FestivalBurstOverlay` 看它变了就来一阵。
     @State private var festivalBursts = 0
+    /// 愚人节那一阵图标原地转过几圈(`SeasonalEasterEgg.burstSpinsIcon`),只增不减,转角是它乘 360°。
+    @State private var iconTurns = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var versionString: String { SparkleUpdaterManager.appVersionString }
 
@@ -8783,8 +8786,15 @@ private struct AboutSettingsTab: View {
             if let festival { FestivalBurstOverlay(festival: festival, trigger: festivalBursts).id(festival) }
         }
         .onReceive(SeasonalEasterEggState.shared.burstRequests) {
-            if festival != nil { festivalBursts &+= 1 }
+            if festival != nil { fireFestivalBurst() }
         }
+    }
+
+    /// 来一阵:粒子和祝福交给 `FestivalBurstOverlay`;愚人节另让图标连同配件原地转一圈。
+    private func fireFestivalBurst() {
+        festivalBursts &+= 1
+        guard SeasonalEasterEgg.burstSpinsIcon(festival: festival, reduceMotion: reduceMotion) else { return }
+        withAnimation(.spring(response: 0.9, dampingFraction: 0.72)) { iconTurns &+= 1 }
     }
 
     // MARK: 页头
@@ -8800,10 +8810,11 @@ private struct AboutSettingsTab: View {
                 .overlay {
                     if let festival { FestivalIconAccessory(festival: festival) }
                 }
+                .rotationEffect(.degrees(Double(iconTurns) * 360))
                 // 连点 5 次的彩蛋,界面上不提示。不在节日里点了什么都不做。
                 .onTapGesture {
                     guard festival != nil, iconTaps.register(at: ProcessInfo.processInfo.systemUptime) else { return }
-                    festivalBursts &+= 1
+                    fireFestivalBurst()
                 }
                 .padding(.bottom, 6)
             // 显示名取自 LyrimuseIdentity,不写死。

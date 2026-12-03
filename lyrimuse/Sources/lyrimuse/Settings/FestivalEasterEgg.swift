@@ -5,16 +5,19 @@ import QuartzCore
 import SwiftUI
 
 /// 设置窗口的节日彩蛋:圣诞(12 月 20 日到 26 日)、元旦(12 月 31 日和 1 月 1 日)、春节(农历除夕到正月初七)、
-/// 情人节(2 月 14 日)、万圣节(10 月 31 日),判据在 Core `SeasonalEasterEgg`,没有用户开关。五个节日共用同一套骨架,只换素材:
+/// 情人节(2 月 14 日)、万圣节(10 月 31 日)、愚人节(4 月 1 日),判据在 Core `SeasonalEasterEgg`,没有用户开关。
+/// 六个节日共用同一套骨架,只换素材:
 /// - 设置各页的底色上飘一层稀疏的粒子(`SettingsPageBackdrop`):圣诞是雪,春节是小红灯笼和金色碎屑,元旦是往上飘的金色光点,
-///   情人节是往上飘的粉红小爱心,万圣节是往上飞的小蝙蝠和橙色光点;在卡片和控件下面,不吃点击;
+///   情人节是往上飘的粉红小爱心,万圣节是往上飞的小蝙蝠和橙色光点,愚人节是往上飘的倒立音符和问号;在卡片和控件下面,不吃点击;
 /// - 关于页的 App 图标上戴 / 挂一样配件(`FestivalIconAccessory`,矢量现画),图标下多一句祝福(`FestivalGreeting`);
 /// - 关于页连点图标 5 次(2 秒内)来一阵(`FestivalBurstOverlay`):圣诞掉雪和彩带,春节撒金红碎屑,元旦放几朵烟花,
-///   情人节从下沿飘上来一阵爱心,万圣节一群蝙蝠横穿页面;同时飘一句祝福,界面上不提示有这回事。
+///   情人节从下沿飘上来一阵爱心,万圣节一群蝙蝠横穿页面,愚人节撒问号和彩纸、图标原地转一圈;同时飘一句祝福,界面上不提示有这回事。
+///
+/// 愚人节只开视觉玩笑:不碰歌词、播放、设置值,不弹假提示。
 ///
 /// 动效全交给 Core Animation 的粒子发射器(`CAEmitterLayer`),由渲染服务播,主线程不参与;别换成 `TimelineView` 逐帧算
 /// 粒子位置,那样页面开着就每帧重排整个设置窗口(同 14 章决策 43)。系统「减弱动态效果」开着时背景不飘,连点只出祝福、不带动画;
-/// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295。
+/// 设置窗口看不见时整层摘掉。见 14 章决策 291、294、295、302。
 @MainActor
 final class SeasonalEasterEggState: ObservableObject {
     static let shared = SeasonalEasterEggState()
@@ -128,6 +131,10 @@ struct FestivalGreeting: View {
             FestivalBatShape()
                 .fill(Color(red: 0.55, green: 0.42, blue: 0.72))
                 .frame(width: 18, height: 18 * FestivalBatShape.aspect)
+        case .aprilFools:
+            Image(systemName: "music.note")
+                .rotationEffect(.degrees(180))
+                .foregroundStyle(Color(red: 0.56, green: 0.36, blue: 0.85))
         }
     }
 
@@ -145,6 +152,8 @@ struct FestivalGreeting: View {
             return L10n.t("情人节快乐，愿你和喜欢的歌相遇")
         case .halloween:
             return L10n.t("万圣节快乐，愿今夜有好歌相伴")
+        case .aprilFools:
+            return L10n.t("愚人节快乐，今天的歌词句句当真")
         }
     }
 }
@@ -184,6 +193,20 @@ private enum ParticleArt {
     /// 一颗心(16pt 宽)/ 一只蝙蝠(22pt 宽):白色剪影,跟关于页、祝福前那颗心和那只蝙蝠同一份轮廓。颜色由发射单元的 `color` 乘上去。
     static let heart: CGImage? = silhouette(FestivalHeartShape(), width: 16, aspect: FestivalHeartShape.aspect)
     static let bat: CGImage? = silhouette(FestivalBatShape(), width: 22, aspect: FestivalBatShape.aspect)
+
+    /// 一个问号 / 一个倒过来的八分音符(SF Symbol,约 18pt):白色,颜色由发射单元的 `color` 乘上去。
+    /// 发射单元没有初始角度,倒立要画进贴图里。
+    static let questionMark: CGImage? = symbol("questionmark", weight: .heavy, upsideDown: false)
+    static let upsideDownNote: CGImage? = symbol("music.note", weight: .semibold, upsideDown: true)
+
+    private static func symbol(_ name: String, weight: Font.Weight, upsideDown: Bool) -> CGImage? {
+        let renderer = ImageRenderer(content: Image(systemName: name)
+            .font(.system(size: 18, weight: weight))
+            .foregroundStyle(Color.white)
+            .rotationEffect(.degrees(upsideDown ? 180 : 0)))
+        renderer.scale = scale
+        return renderer.cgImage
+    }
 
     private static func silhouette(_ shape: some Shape, width: CGFloat, aspect: CGFloat) -> CGImage? {
         let renderer = ImageRenderer(content: shape.fill(Color.white).frame(width: width, height: width * aspect))
@@ -237,6 +260,17 @@ private enum ParticleColor {
             : CGColor(srgbRed: 0.30, green: 0.22, blue: 0.40, alpha: 1)
     }
 
+    /// 愚人节的紫、青:深色外观亮一档,浅色外观压暗一档。
+    static func jesterPurple(dark: Bool) -> CGColor {
+        dark ? CGColor(srgbRed: 0.74, green: 0.58, blue: 0.98, alpha: 1)
+            : CGColor(srgbRed: 0.52, green: 0.32, blue: 0.80, alpha: 1)
+    }
+
+    static func jesterTeal(dark: Bool) -> CGColor {
+        dark ? CGColor(srgbRed: 0.36, green: 0.84, blue: 0.80, alpha: 1)
+            : CGColor(srgbRed: 0.10, green: 0.54, blue: 0.54, alpha: 1)
+    }
+
     /// 南瓜橙:深色外观亮橙;浅色外观压暗一档。
     static func pumpkin(dark: Bool) -> CGColor {
         dark ? CGColor(srgbRed: 1.0, green: 0.62, blue: 0.24, alpha: 1)
@@ -270,6 +304,7 @@ private struct DriftStyle {
     /// 元旦:两档金色光点往上飘,每秒共约 1.2 颗。
     /// 情人节:粉、红两档小爱心往上飘,每秒共约 0.5 颗,不转。
     /// 万圣节:每四五秒一只小蝙蝠往上飞,加每秒约 0.5 颗橙色光点往上飘。
+    /// 愚人节:紫色倒立音符和青色问号往上飘(「颠倒」的玩笑),每秒共约 0.5 个,问号微微晃。
     @MainActor
     static func of(_ festival: SeasonalEasterEgg.Festival) -> DriftStyle {
         switch festival {
@@ -307,6 +342,14 @@ private struct DriftStyle {
                           color: { ParticleColor.bat(dark: $0).copy(alpha: 0.6)! }),
                 DriftKind(art: ParticleArt.glow, birthRate: 0.5, scale: 0.2, scaleRange: 0.06, velocity: 14,
                           color: { ParticleColor.pumpkin(dark: $0).copy(alpha: 0.75)! }),
+            ], rises: true)
+        case .aprilFools:
+            return DriftStyle(kinds: [
+                DriftKind(art: ParticleArt.upsideDownNote, birthRate: 0.3, scale: 0.7, scaleRange: 0.12, velocity: 16,
+                          color: { ParticleColor.jesterPurple(dark: $0).copy(alpha: 0.6)! }),
+                DriftKind(art: ParticleArt.questionMark, birthRate: 0.2, scale: 0.75, scaleRange: 0.1, velocity: 20,
+                          color: { ParticleColor.jesterTeal(dark: $0).copy(alpha: 0.6)! },
+                          spin: 0, spinRange: CGFloat(SeasonalEasterEgg.driftQuestionSpinRange)),
             ], rises: true)
         }
     }
@@ -513,7 +556,8 @@ private struct FestivalBurstLayer: NSViewRepresentable {
 
 /// 一阵:圣诞和春节从上沿之外撒 1 秒(圣诞是雪片加红绿金粉四色彩带,春节是红、金两色碎屑加金色圆点),边掉边转,
 /// 最慢的一颗落出下沿后整层摘掉;情人节反过来,从下沿之外往上飘 1 秒粉红爱心;元旦在页面上半截先后炸开四朵烟花,
-/// 每朵向四周散开、往下坠、渐隐,三四秒后摘掉;万圣节一群蝙蝠从左沿之外飞进来,略往上斜着横穿页面,从右沿飞出去后摘掉。
+/// 每朵向四周散开、往下坠、渐隐,三四秒后摘掉;万圣节一群蝙蝠从左沿之外飞进来,略往上斜着横穿页面,从右沿飞出去后摘掉;
+/// 愚人节从上沿之外撒 1 秒紫、青、芥黄、珊瑚四色彩纸加同色问号,图标原地转一圈在关于页那一侧做(`burstSpinsIcon`)。
 @MainActor
 private final class FestivalBurstNSView: NSView {
     private static let emitSeconds: Double = 1
@@ -528,6 +572,12 @@ private final class FestivalBurstNSView: NSView {
         CGColor(srgbRed: 0.86, green: 0.16, blue: 0.18, alpha: 1),
         CGColor(srgbRed: 0.96, green: 0.76, blue: 0.30, alpha: 1),
         CGColor(srgbRed: 0.90, green: 0.58, blue: 0.14, alpha: 1),
+    ]
+    private static let jesterConfetti: [CGColor] = [
+        CGColor(srgbRed: 0.60, green: 0.38, blue: 0.90, alpha: 1),
+        CGColor(srgbRed: 0.14, green: 0.68, blue: 0.66, alpha: 1),
+        CGColor(srgbRed: 0.96, green: 0.74, blue: 0.22, alpha: 1),
+        CGColor(srgbRed: 0.96, green: 0.42, blue: 0.40, alpha: 1),
     ]
     private static let valentineHearts: [CGColor] = [
         ParticleColor.pink(alpha: 0.95),
@@ -576,7 +626,7 @@ private final class FestivalBurstNSView: NSView {
         guard trigger != firedTrigger, let layer else { return }
         firedTrigger = trigger
         switch festival {
-        case .christmas, .springFestival: rain(in: layer, rises: false)
+        case .christmas, .springFestival, .aprilFools: rain(in: layer, rises: false)
         case .valentine: rain(in: layer, rises: true)
         case .newYear: fireworks(in: layer)
         case .halloween: batFlock(in: layer)
@@ -617,6 +667,13 @@ private final class FestivalBurstNSView: NSView {
             dots.color = ParticleColor.pink(alpha: 0.8)
             return [dots] + pieces(Self.valentineHearts, birthRate: 8, scale: 0.8, art: ParticleArt.heart, spin: 0,
                                    spinRange: CGFloat(SeasonalEasterEgg.burstHeartSpinRange))
+        case .aprilFools:
+            dots.birthRate = 10
+            dots.scale = 0.22
+            dots.scaleRange = 0.08
+            dots.color = ParticleColor.gold(dark: dark).copy(alpha: 0.9)
+            return [dots] + pieces(Self.jesterConfetti, birthRate: 6, scale: 0.8, art: ribbon)
+                + pieces(Self.jesterConfetti, birthRate: 3, scale: 0.85, art: ParticleArt.questionMark, spin: 1.5, spinRange: 4)
         default:
             dots.birthRate = 45
             dots.scale = 0.34

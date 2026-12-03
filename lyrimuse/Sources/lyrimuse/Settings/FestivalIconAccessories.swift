@@ -1,12 +1,12 @@
 import LyrimuseCore
 import SwiftUI
 
-/// 关于页 App 图标上的节日配件:圣诞帽、春节小红灯笼、元旦派对帽、情人节小爱心、万圣节巫师帽,都戴 / 挂在图标里那个白色音符上。
+/// 关于页 App 图标上的节日配件:圣诞帽、春节小红灯笼、元旦派对帽、情人节小爱心、万圣节巫师帽、愚人节小丑帽,都戴 / 挂在图标里那个白色音符上。
 /// 全部 Canvas 现画,没有贴图资源;叠在图标上(overlay),位置和大小都按图标边长取比例,图标显示多大都对得上;
 /// 整片盖在图标上,所以每一种都不吃点击,连点图标才点得到。
 ///
 /// 比例按 `AppIcon.icns` 里音符的位置量:杆在边长的 0.35～0.39、杆顶在 0.17,符尾上沿从杆顶斜到 (0.55, 0.33)。换了图标要重量。
-/// 见 14 章决策 291、294、295。
+/// 见 14 章决策 291、294、295、302。
 struct FestivalIconAccessory: View {
     let festival: SeasonalEasterEgg.Festival
 
@@ -18,6 +18,7 @@ struct FestivalIconAccessory: View {
             case .newYear: PartyHatOnIcon()
             case .valentine: HeartOnIcon()
             case .halloween: WitchHatOnIcon()
+            case .aprilFools: JesterHatOnIcon()
             }
         }
         .allowsHitTesting(false)
@@ -390,6 +391,88 @@ struct WitchHatOnIcon: View {
                 .rotationEffect(.degrees(Self.tilt), anchor: WitchHat.brimAnchor)
                 .position(x: side * Self.brimCenter.x,
                           y: side * Self.brimCenter.y + height * (0.5 - WitchHat.brimAnchor.y))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - 愚人节小丑帽
+
+/// 一顶三尖小丑帽:左尖紫、中尖芥黄、右尖青,两边的尖先往上拱、再往外垂下来,三个尖上各坠一颗金色小铃铛,底下一道金色帽箍。
+/// 全部现画。关于页图标上那顶和侧栏底部那幅是同一份画法。
+struct JesterHat: View {
+    /// 帽箍的中心(相对帽子自身的框),跟 `body` 里帽箍那个圆角矩形(纵向 0.74～0.87)同步改。
+    static let bandAnchor = UnitPoint(x: 0.5, y: 0.805)
+    /// 高宽比。
+    static let aspect: CGFloat = 0.85
+
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
+            func shade(_ light: Color, _ deep: Color, from: CGPoint, to: CGPoint) -> GraphicsContext.Shading {
+                .linearGradient(Gradient(colors: [light, deep]), startPoint: from, endPoint: to)
+            }
+            var middle = Path()
+            middle.move(to: p(0.36, 0.76))
+            middle.addCurve(to: p(0.50, 0.08), control1: p(0.40, 0.44), control2: p(0.46, 0.20))
+            middle.addCurve(to: p(0.64, 0.76), control1: p(0.54, 0.20), control2: p(0.60, 0.44))
+            middle.closeSubpath()
+            ctx.fill(middle, with: shade(Color(red: 1.0, green: 0.84, blue: 0.40), Color(red: 0.90, green: 0.62, blue: 0.14),
+                                         from: p(0.5, 0.08), to: p(0.5, 0.74)))
+            // 两边的尖左右镜像:外沿从帽箍往上拱、再往外垂到尖,内沿从尖往里收回帽箍。尖要比拱顶靠外得多,
+            // 不然外沿上去下来贴在一起,画出来是一根细刺。
+            for mirrored in [false, true] {
+                func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { p(mirrored ? 1 - x : x, y) }
+                var flap = Path()
+                flap.move(to: q(0.22, 0.76))
+                flap.addQuadCurve(to: q(0.08, 0.50), control: q(0.24, 0.0))
+                flap.addQuadCurve(to: q(0.52, 0.76), control: q(0.30, 0.50))
+                flap.closeSubpath()
+                let colors = mirrored
+                    ? (Color(red: 0.36, green: 0.84, blue: 0.80), Color(red: 0.08, green: 0.52, blue: 0.52))
+                    : (Color(red: 0.70, green: 0.50, blue: 0.96), Color(red: 0.42, green: 0.22, blue: 0.70))
+                ctx.fill(flap, with: shade(colors.0, colors.1, from: q(0.15, 0.1), to: q(0.40, 0.74)))
+            }
+            var raised = ctx
+            raised.addFilter(.shadow(color: .black.opacity(0.18), radius: 1.2, y: 0.8))
+            let gold = Gradient(colors: [Color(red: 1.0, green: 0.88, blue: 0.50), Color(red: 0.84, green: 0.58, blue: 0.16)])
+            let band = Path(roundedRect: CGRect(x: 0.16 * w, y: 0.74 * h, width: 0.68 * w, height: 0.13 * h), cornerRadius: 0.065 * h)
+            raised.fill(band, with: .linearGradient(gold, startPoint: p(0.5, 0.74), endPoint: p(0.5, 0.87)))
+            // 铃铛整颗落在框里(尖离边至少一个半径),Canvas 会裁掉框外的部分。
+            let radius = 0.065 * w
+            for tip in [p(0.08, 0.50), p(0.50, 0.08), p(0.92, 0.50)] {
+                let bell = Path(ellipseIn: CGRect(x: tip.x - radius, y: tip.y - radius, width: 2 * radius, height: 2 * radius))
+                raised.fill(bell, with: .radialGradient(gold, center: CGPoint(x: tip.x - radius * 0.3, y: tip.y - radius * 0.3),
+                                                        startRadius: 0, endRadius: radius * 1.3))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// 愚人节:一顶小丑帽戴在音符杆顶,帽箍盖住杆顶、顺着符尾上沿往右下歪,同圣诞帽的戴法。
+struct JesterHatOnIcon: View {
+    /// 帽箍中心落在图标里的位置(相对边长)。
+    static let bandCenter = UnitPoint(x: 0.415, y: 0.225)
+    /// 帽宽(相对图标边长)。
+    static let widthRatio: CGFloat = 0.33
+    /// 绕帽箍中心顺时针转的角度,接近符尾上沿的斜度。
+    static let tilt: Double = 16
+
+    var body: some View {
+        GeometryReader { geo in
+            let side = min(geo.size.width, geo.size.height)
+            let width = side * Self.widthRatio
+            let height = width * JesterHat.aspect
+            JesterHat()
+                .frame(width: width, height: height)
+                .rotationEffect(.degrees(Self.tilt), anchor: JesterHat.bandAnchor)
+                .position(x: side * Self.bandCenter.x,
+                          y: side * Self.bandCenter.y + height * (0.5 - JesterHat.bandAnchor.y))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

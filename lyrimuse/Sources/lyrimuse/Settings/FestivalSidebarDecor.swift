@@ -3,7 +3,7 @@ import LyrimuseCore
 
 // 设置侧栏里的节日点缀:「关于」那一行的图标换成节日小图标(`FestivalAboutBadge`),侧栏底部空白处一小幅静态装饰
 // (`FestivalSidebarFooter`)。节日判据和别的彩蛋共用 Core `SeasonalEasterEgg`,不在节日里两样都没有。
-// 全部现画或用 SF Symbol,没有贴图资源。见 14 章决策 296。
+// 全部现画或用 SF Symbol,没有贴图资源。见 14 章决策 296、302。
 
 // MARK: - 「关于」的节日图标
 
@@ -14,13 +14,14 @@ struct FestivalAboutBadge: View {
     var size: CGFloat = 20
     var cornerRadius: CGFloat = 5
 
-    /// 色块的下端和上端。圣诞、元旦保持「关于」原来的蓝(雪花、星星配蓝底);春节红、情人节粉、万圣节南瓜橙。
+    /// 色块的下端和上端。圣诞、元旦保持「关于」原来的蓝(雪花、星星配蓝底);春节红、情人节粉、万圣节南瓜橙、愚人节紫。
     static func tint(_ festival: SeasonalEasterEgg.Festival) -> (base: Color, top: Color) {
         switch festival {
         case .christmas, .newYear: return (SettingsTab.about.tint, SettingsTab.about.tintTop)
         case .springFestival: return (settingsHex(0xE0332A), settingsHex(0xEE4A3E))
         case .valentine: return (settingsHex(0xEE4A7A), settingsHex(0xFA628F))
         case .halloween: return (settingsHex(0xE8670F), settingsHex(0xF57E26))
+        case .aprilFools: return (settingsHex(0x8A55D6), settingsHex(0x9D6CE6))
         }
     }
 
@@ -136,7 +137,8 @@ struct FestivalSidebarFooter: View {
     }
 }
 
-/// 每个节日一小幅:圣诞一小堆积雪和两朵雪花,元旦一串小彩旗,春节一串三盏小灯笼,情人节三颗小爱心,万圣节一个小南瓜。
+/// 每个节日一小幅:圣诞一小堆积雪和两朵雪花,元旦一串小彩旗,春节一串三盏小灯笼,情人节三颗小爱心,万圣节一个小南瓜,
+/// 愚人节一顶歪戴的小丑帽。
 private struct FestivalSidebarArt: View {
     let festival: SeasonalEasterEgg.Festival
     @Environment(\.colorScheme) private var colorScheme
@@ -149,6 +151,7 @@ private struct FestivalSidebarArt: View {
         case .springFestival: LanternStringArt().frame(width: 120, height: FestivalSidebarFooter.height)
         case .valentine: HeartsArt().frame(width: 80, height: FestivalSidebarFooter.height)
         case .halloween: PumpkinArt().frame(width: 40, height: FestivalSidebarFooter.height)
+        case .aprilFools: JesterArt().frame(width: 48, height: FestivalSidebarFooter.height)
         }
     }
 }
@@ -352,5 +355,15 @@ private struct PumpkinArt: View {
             vine.addQuadCurve(to: CGPoint(x: 0.70 * w, y: bodyTop - 8), control: CGPoint(x: 0.80 * w, y: bodyTop - 8))
             ctx.stroke(vine, with: .color(Color(red: 0.44, green: 0.56, blue: 0.22)), lineWidth: 0.9)
         }
+    }
+}
+
+/// 一顶往左歪一点的小丑帽,贴着底边。跟关于页图标上那顶同一份画法。
+private struct JesterArt: View {
+    var body: some View {
+        JesterHat()
+            .frame(width: 40, height: 40 * JesterHat.aspect)
+            .rotationEffect(.degrees(-8))
+            .frame(maxHeight: .infinity, alignment: .bottom)
     }
 }
