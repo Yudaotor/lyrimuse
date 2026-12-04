@@ -394,7 +394,7 @@ public enum PlayerTitleSplit {
         }
     }
 
-    private static func openAudioPaths(pid: pid_t) -> [String] {
+    static func openAudioPaths(pid: pid_t) -> [String] {
         ProcessOpenFiles.paths(pid: pid).filter { audioExtensions.contains(URL(fileURLWithPath: $0).pathExtension.lowercased()) }
     }
 

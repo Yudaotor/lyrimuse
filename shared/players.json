@@ -776,7 +776,7 @@
       },
       "fallbackSymbol": "play.rectangle",
       "bundledIcon": "VLCIcon",
-      "note": "VLC media player(VideoLAN,开源、不带沙盒,官网与 Homebrew cask 分发),放视频、音频和网络流。往系统 Now Playing 报歌名、歌手、专辑、整秒时长、速率和位置,不报媒体类型;位置是下取整的整秒,放着时每 0.56~1.7 秒整份重报一次(每次换一个 contentItemIdentifier),暂停不发新锚点、暂停时速率仍报 1。位置换成 VLCPlayhead 那块表:每份整秒读数把起点夹进一秒宽的区间,逐份取交集收窄。没写标签的文件歌名是文件名去扩展名、歌手专辑空。随机、两种循环读写它菜单栏「播放」里三项的勾(VLCMenuControl),播放列表由 App 读它主窗口那张表交给预解析(VLCPlaylist):都要辅助功能权限,needsAccessibilityPermission 却是 false,已授权才有、没授权不显示、不弹框。processName 3 字节。"
+      "note": "VLC media player(VideoLAN,开源、不带沙盒,官网与 Homebrew cask 分发),放视频、音频和网络流。往系统 Now Playing 报歌名、歌手、专辑、整秒时长、速率和位置,不报媒体类型;位置是下取整的整秒,放着时每 0.56~1.7 秒整份重报一次(每次换一个 contentItemIdentifier),暂停不发新锚点、暂停时速率仍报 1。位置换成 VLCPlayhead 那块表:每份整秒读数把起点夹进一秒宽的区间,逐份取交集收窄。没写标签的文件歌名是带扩展名的文件名、歌手专辑空,App 按开着的文件拆「歌手 - 歌名」(PlayerOpenFile)。随机、两种循环读写它菜单栏「播放」里三项的勾(VLCMenuControl),播放列表由 App 读它主窗口那张表交给预解析(VLCPlaylist):都要辅助功能权限,needsAccessibilityPermission 却是 false,已授权才有、没授权不显示、不弹框。processName 3 字节。"
     },
     {
       "id": "auto",

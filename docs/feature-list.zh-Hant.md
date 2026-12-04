@@ -129,7 +129,7 @@ Lyrimuse 是一款開源（GPL-3.0）的 macOS 逐字歌詞 App，支援 macOS 1
 
 ### 直接使用播放器儲存在本機的歌詞
 
-Apple Music、Spotify、酷狗音樂、酷我音樂、KKBOX、Amazon Music、洛雪音樂和 Any Listen 儲存在本機的歌詞可直接使用，與播放器顯示的版本一致，速度也更快（Apple Music 和 Spotify 只有在播放器中顯示過歌詞的歌曲才有）；QQ 音樂和網易雲音樂依本機曲庫認出正在播放的是哪一首，省去搜尋，直接取用同一版本的歌詞；reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ 和 IINA 播放時，以及 Apple Music 播放資料庫中的本機檔案、洛雪音樂播放本機列表中的歌曲、Any Listen 播放本機檔案時，使用檔案內嵌的歌詞或同名 .lrc 檔案。QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要在系統設定中為 Lyrimuse 開啟「完整磁碟取用權限」；未授權時仍可連線尋找歌詞。
+Apple Music、Spotify、酷狗音樂、酷我音樂、KKBOX、Amazon Music、洛雪音樂和 Any Listen 儲存在本機的歌詞可直接使用，與播放器顯示的版本一致，速度也更快（Apple Music 和 Spotify 只有在播放器中顯示過歌詞的歌曲才有）；QQ 音樂和網易雲音樂依本機曲庫認出正在播放的是哪一首，省去搜尋，直接取用同一版本的歌詞；reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA 和 VLC 播放時，以及 Apple Music 播放資料庫中的本機檔案、洛雪音樂播放本機列表中的歌曲、Any Listen 播放本機檔案時，使用檔案內嵌的歌詞或同名 .lrc 檔案。QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要在系統設定中為 Lyrimuse 開啟「完整磁碟取用權限」；未授權時仍可連線尋找歌詞。
 
 - 預設關閉
 - 設定位置：播放器 › 權限與服務 › 完整磁碟取用權限
@@ -710,7 +710,7 @@ Apple Music、Spotify、QQ 音樂、網易雲音樂、酷狗音樂、酷我音�
 
 ### 依需求申請權限
 
-Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限才能讀取播放狀態；QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要「完整磁碟取用權限」才能使用本機歌詞和播放佇列，汽水音樂、VOX 和 Cog 需要該權限讀取播放佇列，酷我音樂的喜歡狀態和本機封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的進度校正，Pine Player 的播放列表，QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂、汽水音樂、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的隨機、循環、喜歡按鈕，foobar2000 和 Cog 的音量，以及其他 App 佔用「正在播放」時 QQ 音樂、酷我音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按鈕，需要「輔助使用」權限；瀏覽器中的網頁播放器需要為瀏覽器開啟「自動化」權限，並在瀏覽器中開啟「允許 Apple 事件中的 JavaScript」。Serato DJ 首次使用時需要允許「本機網路」存取。在 Pear Desktop 中打開 API 伺服器並點「允許」後，Lyrimuse 可辨識 MV 和 Podcast，並提前準備接下來幾首的歌詞。其他播放器無需權限。設定中會標明每項的目前授權狀態。VLC 的「自動化」權限只用來調音量，以及在其他 App 佔用「正在播放」時控制播放。VLC 的隨機、循環按鈕只在 Lyrimuse 已有「輔助使用」權限時出現。
+Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自動化」權限才能讀取播放狀態；QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂需要「完整磁碟取用權限」才能使用本機歌詞和播放佇列，汽水音樂、VOX 和 Cog 需要該權限讀取播放佇列，酷我音樂的喜歡狀態和本機封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的進度校正，Pine Player 的播放列表，QQ 音樂、酷我音樂、網易雲音樂、酷狗音樂、汽水音樂、Amazon Music、reAMP、Pine Player、foobar2000、Cog、Any Listen 和 IINA 的隨機、循環、喜歡按鈕，foobar2000 和 Cog 的音量，以及其他 App 佔用「正在播放」時 QQ 音樂、酷我音樂、網易雲音樂、汽水音樂、Pine Player、foobar2000、Cog、MyGo Music、Any Listen 和 IINA 的播放按鈕，需要「輔助使用」權限；瀏覽器中的網頁播放器需要為瀏覽器開啟「自動化」權限，並在瀏覽器中開啟「允許 Apple 事件中的 JavaScript」。Serato DJ 首次使用時需要允許「本機網路」存取。在 Pear Desktop 中打開 API 伺服器並點「允許」後，Lyrimuse 可辨識 MV 和 Podcast，並提前準備接下來幾首的歌詞。其他播放器無需權限。設定中會標明每項的目前授權狀態。VLC 的「自動化」權限只用來調音量，以及在其他 App 佔用「正在播放」時控制播放。VLC 的隨機、循環按鈕和讀取它的播放清單預取接下來的歌詞，只在 Lyrimuse 已有「輔助使用」權限時才有。
 
 - 設定位置：播放器 › 權限與服務 › 自動化權限
 - 設定位置：播放器 › 權限與服務 › 完整磁碟取用權限

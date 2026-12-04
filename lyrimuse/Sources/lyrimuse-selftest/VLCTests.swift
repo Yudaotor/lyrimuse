@@ -381,6 +381,17 @@ func runVLCTests() {
                      PlayerOpenFile.playsNetworkStream(bundleID: b, duration: 0), PlayerOpenFile.playsNetworkStream(bundleID: b, duration: 20)],
                     [true, false, true, true, true, true, true, false, true, false],
                     "VLC 登记: 恢复不封顶、不学锚点滞后、收窄直接对齐、整帧不按撕裂、按开着的文件认、多值收拢、没封面用匹配到的、放流不套本机文件")
+        expectEqual(PlayerOpenFile.checksPlayingFileBundleIDs, [b], "VLC 同一首多个文件: 只有 VLC 命中记下的文件时再核它还开着")
+        let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
+        let identityBody = sourceBody("static func fileIdentity(artist: String?", in: openFile)
+        expectEqual([sourceHas(identityBody, "guard checksPlayingFile, playingFileReplaced(hit, pid: pid()) else { return hit.identity }"),
+                     sourceHas(identityBody, "if let replacedHit, found == nil { return replacedHit.identity }"),
+                     sourceHas(sourceBody("public static func applied(to snapshot: MediaControlSnapshot?", in: openFile),
+                               "checksPlayingFile: checksPlayingFileBundleIDs.contains(bundleID)"),
+                     sourceHas(sourceBody("private static func playingFileReplaced(", in: openFile),
+                               "PlayerTitleSplit.cachedFileReplaced(cachedPath: path, openAudioPaths: PlayerTitleSplit.openAudioPaths(pid: owner))")],
+                    [true, true, true, true],
+                    "VLC 同一首多个文件 接线: 记下的文件换成了别的就重找,重找不到(放完那一拍开着下一首)留着记下的")
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual([sourceHas(client, "let vlc = bundleID == VLCPlayhead.bundleID && !isRadio"),
                      sourceHas(client, "?? iina?.position ?? vlc?.position"),

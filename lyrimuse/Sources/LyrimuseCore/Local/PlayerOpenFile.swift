@@ -26,6 +26,10 @@ public enum PlayerOpenFile {
         PlaybackPlayer.mygoMusic.bundleIdentifier,
     ]
 
+    /// 只开着正在放的那一个文件的播放器:命中按(歌手、歌名)记下的文件时再核它此刻还开着,开着别的音频文件就重找
+    /// (同一首的几个文件前后接着放,标签和时长都一样,`local_file` 要跟着换)。重找对不上时照旧用记下的。见 02 章决策 341。
+    public static let checksPlayingFileBundleIDs: Set<String> = [PlaybackPlayer.vlc.bundleIdentifier]
+
     /// 把标签里的多位歌手用「, 」连起来报的播放器(`joinedArtistsMatch`)。
     public static let joinedArtistsBundleIDs: Set<String> = [
         PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier,
@@ -211,6 +215,7 @@ public enum PlayerOpenFile {
                                       baseName: baseNameBundleIDs.contains(bundleID),
                                       mygo: bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier, item: snapshot.nowPlayingItemID,
                                       collapsesDuplicateValues: bundleID == IINAPlayerInfo.bundleID,
+                                      checksPlayingFile: checksPlayingFileBundleIDs.contains(bundleID),
                                       joinsArtists: joinedArtistsBundleIDs.contains(bundleID), now: now) else { return snapshot }
         var out = snapshot.withTitle(file.title)
         if !file.artist.isEmpty { out = out.withArtist(file.artist) }
@@ -226,9 +231,11 @@ public enum PlayerOpenFile {
     /// `item`:系统会话这一条的标识,MyGo 按 `mygoLookUpKey` 判换没换。标签身份已按严的判据收过多值(`PlayerTitleSplit.identity(from:)`);
     /// `collapsesDuplicateValues`:再按 IINA 那套宽的收一遍(同一份写两遍也收,`IINAPlayerInfo.collapsingDuplicateValues`)。
     /// `joinsArtists`:报的歌手是标签里的几位用「, 」连起来的也认(`joinedArtistsMatch`)。
+    /// `checksPlayingFile`:命中记下的文件时核它还开着,开着别的音频文件就重找(`checksPlayingFileBundleIDs`)。
     static func fileIdentity(artist: String?, title: String, duration: Double?, pid: @autoclosure () -> Int?,
                              foobar: Bool = false, baseName: Bool = false, mygo: Bool = false, item: String? = nil,
-                             collapsesDuplicateValues: Bool = false, joinsArtists: Bool = false,
+                             collapsesDuplicateValues: Bool = false, checksPlayingFile: Bool = false,
+                             joinsArtists: Bool = false,
                              now: Date = Date()) -> PlayerTitleSplit.FileIdentity? {
         let key = cacheKey(artist: artist, title: title)
         let lookUpKey = mygoLookUpKey(trackKey: key, item: item)
@@ -236,15 +243,19 @@ public enum PlayerOpenFile {
             defer { last = lookUpKey }
             return last != lookUpKey
         }
+        var replacedHit: CacheEntry?
         if !newTrack, let hit = cache.withLock({ $0[key] }),
            !PlayerTitleSplit.shouldLookUpFile(found: hit.path != nil, attempts: hit.attempts,
                                               sinceChecked: now.timeIntervalSince(hit.checkedAt)),
            hit.path == nil || cachedFileMatches(fileDuration: hit.identity?.duration, reportedDuration: duration) {
-            return hit.identity
+            guard checksPlayingFile, playingFileReplaced(hit, pid: pid()) else { return hit.identity }
+            replacedHit = hit
         }
         guard let pid = pid(), pid > 0 else { return nil }
         var found = lookUp(artist: artist ?? "", title: title, duration: duration, pid: pid_t(pid), foobar: foobar,
                            baseName: baseName, skipsWhenCacheMatches: mygo, joinsArtists: joinsArtists)
+        // 放完那一拍开着的已经是下一首:这一首对不上开着的文件,留着记下的,别把它清成「没找到」再等一轮重试
+        if let replacedHit, found == nil { return replacedHit.identity }
         if collapsesDuplicateValues, let identity = found?.identity {
             found?.identity = IINAPlayerInfo.collapsingDuplicateValues(identity)
         }
@@ -260,6 +271,14 @@ public enum PlayerOpenFile {
             NotificationCenter.default.post(name: mygoSourceChangedNotification, object: nil)
         }
         return found?.identity
+    }
+
+    /// 记下的文件此刻没开着、它开着别的音频文件(`PlayerTitleSplit.cachedFileReplaced`)。没记下文件、问不到进程时为 false。
+    private static func playingFileReplaced(_ hit: CacheEntry, pid: Int?) -> Bool {
+        guard let path = hit.path else { return false }
+        let owner = pid.map { pid_t($0) } ?? hit.pid
+        guard owner > 0 else { return false }
+        return PlayerTitleSplit.cachedFileReplaced(cachedPath: path, openAudioPaths: PlayerTitleSplit.openAudioPaths(pid: owner))
     }
 
     /// 按(歌手、歌名)记下的文件还是不是报的这一首:两边都有时长时差在 1.5 秒以内(同 `fileMatches`)。同名同歌手的单曲版和专辑版

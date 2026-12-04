@@ -129,7 +129,7 @@ NetEase Cloud Music、QQ Music、Kugou、Kuwo、Migu、LRCLIB、LyricFind、Deez
 
 ### プレーヤーがこのMacに保存した歌詞をそのまま使用
 
-Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ MusicとNetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINAで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
+Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ MusicとNetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
 
 - 初期設定でオフ
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス
@@ -710,7 +710,7 @@ Apple Music、Spotify、QQ Music、NetEase Cloud Music、Kugou、Kuwo、Soda Mus
 
 ### 必要なときだけ権限を要求
 
-Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINA、Any Listenのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。VLCの「オートメーション」権限は、音量と、ほかのアプリが「再生中」を占めているときの再生ボタンにだけ使います。VLCのシャッフルとリピートのボタンは、Lyrimuseにすでに「アクセシビリティ」の権限があるときだけ表示されます。
+Apple Music、Spotify、Kaset、VOX、Swinsian、Audirvanaは、再生状態を読み取るために「オートメーション」の権限が必要です。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicは、ローカルの歌詞と再生キューを使うために「フルディスクアクセス」が必要で、Soda Music、VOX、Cogは再生キューを読み取るためにこの権限が必要です。Kuwo Musicのお気に入りとローカルのアートワークにもこの権限を使います。Amazon Music、Pine Player、Cog、IINAの再生位置の補正、Pine Playerのプレイリスト、QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Music、Soda Music、Amazon Music、reAMP、Pine Player、foobar2000、Cog、IINA、Any Listenのシャッフル、リピート、お気に入りボタン、foobar2000とCogの音量、およびほかのAppが「再生中」を占有しているときのQQ Music、Kuwo Music、NetEase Cloud Music、Soda Music、Pine Player、foobar2000、Cog、MyGo Music、IINA、Any Listenの再生ボタンには、「アクセシビリティ」の権限が必要です。ブラウザのWebプレーヤーには、ブラウザに対する「オートメーション」の権限と、ブラウザで「AppleイベントからのJavaScriptを許可」をオンにすることが必要です。Serato DJは初回に「ローカルネットワーク」へのアクセスを許可する必要があります。Pear DesktopでAPIサーバを有効にして「許可」をクリックすると、ミュージックビデオやポッドキャストを判別し、この先の数曲の歌詞を前もって用意できます。そのほかのプレーヤーには権限は不要です。設定には各項目の現在の許可状態が表示されます。VLCの「オートメーション」権限は、音量と、ほかのアプリが「再生中」を占めているときの再生ボタンにだけ使います。VLCのシャッフルとリピートのボタン、プレイリストを読んで次の歌詞を先に用意する機能は、Lyrimuseにすでに「アクセシビリティ」の権限があるときだけ使えます。
 
 - 設定の場所：プレーヤー › 権限とサービス › オートメーション権限
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス
