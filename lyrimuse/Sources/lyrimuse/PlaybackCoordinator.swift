@@ -597,6 +597,9 @@ final class PlaybackCoordinator: ObservableObject {
         return PlaybackPlayer.allCases.first { $0 != .auto && $0.bundleIdentifier == bundleID }
     }
 
+    /// `currentPlayer` 的 rawValue;调试深链的 `expect` 对它、`debug/state` 的 `playerID` 报它。
+    var currentPlayerID: String? { currentPlayer?.rawValue }
+
     /// 能接受「播放模式 / 音量」这两组扩展控制的当前播放器,不能就是 nil(按钮据此不显示)。哪些播放器
     /// 能见 MusicPlaybackController.supportsExtendedControls;QQ 音乐只有模式(菜单栏「播放模式」,
     /// `QQMusicMenuControl`),音量读不到、那颗胶囊不出现。网易云等 .app 里没有 .sdef 的不行。

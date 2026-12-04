@@ -59,6 +59,16 @@ enum DebugDeepLinks {
         logger.notice("debug lyrics window traffic hover at=\(point.map { "\($0.x),\($0.y)" } ?? "off", privacy: .public) inside=\(inside.map { String($0) } ?? "no-area", privacy: .public) area=\(area, privacy: .public)")
     }
 
+    /// 带 `expect` 的控制深链:当前播放器不是那一家就不发、记一行(`DebugCommand.expectAllows`)。
+    private static func controlAllowed(_ name: String, expect: String?) -> Bool {
+        let current = PlaybackCoordinator.shared.currentPlayerID
+        guard LyrimuseDeepLink.DebugCommand.expectAllows(expect, currentPlayerID: current) else {
+            logger.notice("debug \(name, privacy: .public) refused: the current player is \(current ?? "none", privacy: .public), expect=\(expect ?? "", privacy: .public)")
+            return false
+        }
+        return true
+    }
+
     /// `debug/notch-preset`:套用、存为我的预设、删我的预设、套回「之前的自定义」,各走界面上同一条路
     /// (`applyKeepingUnsaved` / `PresetLibrarySection` 的存与删,当前对得上某一套时不存 / 「之前的自定义」卡)。
     private static func notchPreset(apply: String?, save: String?, delete: String?, restore: Bool) {
@@ -126,10 +136,12 @@ enum DebugDeepLinks {
             logger.notice("debug simulate idle")
         case .simulateOff:
             endSimulation()
-        case .toggleFavorite:
+        case let .toggleFavorite(expect):
+            guard controlAllowed("favorite", expect: expect) else { return }
             PlaybackCoordinator.shared.toggleFavorited()
             logger.notice("debug favorite toggle")
-        case let .seek(seconds):
+        case let .seek(seconds, expect):
+            guard controlAllowed("seek", expect: expect) else { return }
             PlaybackCoordinator.shared.seek(toMs: Int((seconds * 1000).rounded()))
             logger.notice("debug seek \(seconds, privacy: .public)")
         case let .idleResume(expect):
@@ -144,7 +156,8 @@ enum DebugDeepLinks {
             }
             IdlePlaybackActions.resume(player: player)
             logger.notice("debug idle resume \(player.rawValue, privacy: .public)")
-        case let .volume(percent):
+        case let .volume(percent, expect):
+            guard controlAllowed("volume", expect: expect) else { return }
             PlaybackCoordinator.shared.setVolume(percent)
             logger.notice("debug volume \(percent, privacy: .public)")
         case let .notchVolume(up):
@@ -1026,6 +1039,8 @@ enum DebugDeepLinks {
             "playback": [
                 "title": p.title, "artist": p.artist, "album": p.album, "playing": p.isPlayingNow,
                 "player": p.resolvedPlayerDisplayName ?? "",
+                // 调试深链 `expect` 对的就是它(内置播放器的 id,别的为空串)。
+                "playerID": p.currentPlayerID ?? "",
                 "positionMs": position.map { $0 as Any } ?? NSNull(),
                 "shownPositionMs": shownPosition.map { $0 as Any } ?? NSNull(),
                 "shownDurationMs": shownDuration.map { $0 as Any } ?? NSNull(),

@@ -26,6 +26,8 @@ import Foundation
 ///     lastfm-auth-callback          Last.fm 浏览器授权回跳(内部用)
 ///     debug/<命令>                  本机验证用(见 `DebugCommand`),只在本机偏好 `debug:deepLinks` 打开时才执行
 ///     debug/scrobble-hold?minutes=60&id=<名字>   测试期开关:这段时间放的歌不记收听(`off=1` 收掉)
+///     debug/volume?percent=50&expect=vlc   对当前播放器发控制的几条(favorite、seek、volume)带 `expect` 时,当前播放器不是这家就不发;
+///                                   idle-resume 必须带(对的是停播页指的那家)。见 `DebugCommand.expectAllows`
 ///     debug/update-autoinstall?simulate=locked   已下好的更新:模拟时机 / 往前拨待装时刻 / 后台检查 / 立即更新 / 假把手装一次 /
 ///                                   发一条「有新版本」通知(见 `UpdateAutoInstallDebug`)
 ///
@@ -140,16 +142,23 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case simulateIdle
         /// 结束模拟,交还真实播放器(`debug/simulate?off=1`)。
         case simulateOff
-        /// 翻转当前曲目的「喜欢」,跟点歌词窗口那颗心走同一条路(`debug/favorite`)。
-        case toggleFavorite
+        /// 翻转当前曲目的「喜欢」,跟点歌词窗口那颗心走同一条路(`debug/favorite[?expect=<播放器 id>]`)。`expect` 见 `expectAllows`。
+        case toggleFavorite(expect: String? = nil)
         /// 停播页的「继续播放」,跟点那颗键走同一条路、对停播页此刻指的那家播放器(`debug/idle-resume?expect=<播放器 id>`)。
         /// 停播页此刻指的不是 `expect` 那家(或没带 `expect`)就不发:它指的是「上次播放」那家,测试曲不写这个键,
         /// 不核对会把用户自己暂停着的播放器放起来。
         case idleResume(expect: String?)
-        /// 跳到这一首的第几秒,跟拖进度条走同一条路(`debug/seek?seconds=`,0 及以上)。
-        case seek(seconds: Double)
-        /// 把播放器音量设成 0…100,跟拖歌词窗口的音量条走同一条路(`debug/volume?percent=`)。
-        case volume(percent: Int)
+        /// 跳到这一首的第几秒,跟拖进度条走同一条路(`debug/seek?seconds=[&expect=<播放器 id>]`,0 及以上)。`expect` 见 `expectAllows`。
+        case seek(seconds: Double, expect: String? = nil)
+        /// 把播放器音量设成 0…100,跟拖歌词窗口的音量条走同一条路(`debug/volume?percent=[&expect=<播放器 id>]`)。`expect` 见 `expectAllows`。
+        case volume(percent: Int, expect: String? = nil)
+        /// 对当前播放器发控制的调试深链(`favorite`、`seek`、`volume`)带了 `expect`(`PlaybackPlayer` 的 rawValue)时,当前播放器
+        /// 不是这一家就不发、只记一行;没带照发。验证脚本以为当前是被测播放器、其实已经换回用户自己的播放器时,控制不落到用户那家
+        /// (14 章决策 307)。纯函数,selftest 覆盖。
+        public static func expectAllows(_ expect: String?, currentPlayerID: String?) -> Bool {
+            guard let expect else { return true }
+            return expect == currentPlayerID
+        }
         /// 系统音量调大 / 调小一格,跟灵动岛上滚一格滚轮走同一条路(`debug/notch-volume?step=up|down`)。
         case notchVolume(up: Bool)
         /// 设置窗口里搜这个词、打开第一条结果:翻页、切分段、展开抽屉,把那一行高亮并滚进可见区
@@ -760,15 +769,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                     playingDuration: seconds("playing-duration").flatMap { $0 > 0 ? $0 : nil }))
             }
         case ("debug", "/favorite"):
-            self = .debug(.toggleFavorite)
+            self = .debug(.toggleFavorite(expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/idle-resume"):
             self = .debug(.idleResume(expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/seek"):
             guard let seconds = value("seconds").flatMap(Double.init), seconds.isFinite, seconds >= 0 else { return nil }
-            self = .debug(.seek(seconds: seconds))
+            self = .debug(.seek(seconds: seconds, expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/volume"):
             guard let percent = value("percent").flatMap(Int.init), (0...100).contains(percent) else { return nil }
-            self = .debug(.volume(percent: percent))
+            self = .debug(.volume(percent: percent, expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/notch-volume"):
             switch value("step")?.lowercased() {
             case "up": self = .debug(.notchVolume(up: true))
@@ -1670,16 +1679,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case .simulateOff:
                 components.path = "/simulate"
                 components.queryItems = [URLQueryItem(name: "off", value: "1")]
-            case .toggleFavorite: components.path = "/favorite"
+            case let .toggleFavorite(expect):
+                components.path = "/favorite"
+                if let expect { components.queryItems = [URLQueryItem(name: "expect", value: expect)] }
             case let .idleResume(expect):
                 components.path = "/idle-resume"
                 if let expect { components.queryItems = [URLQueryItem(name: "expect", value: expect)] }
-            case let .seek(seconds):
+            case let .seek(seconds, expect):
                 components.path = "/seek"
                 components.queryItems = [URLQueryItem(name: "seconds", value: String(seconds))]
-            case let .volume(percent):
+                    + (expect.map { [URLQueryItem(name: "expect", value: $0)] } ?? [])
+            case let .volume(percent, expect):
                 components.path = "/volume"
                 components.queryItems = [URLQueryItem(name: "percent", value: String(percent))]
+                    + (expect.map { [URLQueryItem(name: "expect", value: $0)] } ?? [])
             case let .notchVolume(up):
                 components.path = "/notch-volume"
                 components.queryItems = [URLQueryItem(name: "step", value: up ? "up" : "down")]
