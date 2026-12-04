@@ -129,7 +129,7 @@ NetEase Cloud Music、QQ Music、Kugou、Kuwo、Migu、LRCLIB、LyricFind、Deez
 
 ### プレーヤーがこのMacに保存した歌詞をそのまま使用
 
-Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ MusicとNetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
+Apple Music、Spotify、Kugou Music、Kuwo Music、KKBOX、Amazon Music、LX Music、Any ListenがこのMacに保存した歌詞はそのまま使用でき、プレーヤーに表示されるものと同じバージョンをより速く表示できます（Apple MusicとSpotifyは、プレーヤーで歌詞を表示したことのある曲のみ）。QQ Musicでは、QQクライアントのローカルキャッシュにある単語単位の歌詞を読み取ります。NetEase Cloud Musicでは、ローカルのライブラリから再生中の曲を識別するため、検索せずに同じバージョンの歌詞を取得できます。reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA、VLCで再生するときや、Apple Musicでライブラリ内のローカルファイルを、LX Musicでローカルリストの曲を、Any Listenでローカルファイルを再生するときは、ファイルに埋め込まれた歌詞または同じ名前の.lrcファイルを使用します。QQ Music、Kuwo Music、NetEase Cloud Music、Kugou Musicでは、システム設定でLyrimuseに「フルディスクアクセス」を許可する必要があります。許可しなくてもオンラインで歌詞を検索できます。
 
 - 初期設定でオフ
 - 設定の場所：プレーヤー › 権限とサービス › フルディスクアクセス

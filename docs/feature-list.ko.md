@@ -129,7 +129,7 @@ NetEase Cloud Music, QQ Music, Kugou, Kuwo, Migu, LRCLIB, LyricFind, Deezer, AML
 
 ### 플레이어가 이 Mac에 저장한 가사 바로 사용
 
-Apple Music, Spotify, Kugou, Kuwo, KKBOX, Amazon Music, LX Music, Any Listen이 이 Mac에 저장한 가사를 바로 사용할 수 있으며, 플레이어에 표시되는 버전과 같고 더 빠릅니다(Apple Music과 Spotify는 플레이어에서 가사를 표시한 적이 있는 노래만 해당). QQ Music과 NetEase Cloud Music은 이 Mac의 보관함으로 재생 중인 노래를 알아내 검색 없이 같은 버전의 가사를 바로 가져옵니다. reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, MyGo Music, Audirvana, Serato DJ, IINA, VLC에서 재생할 때, 그리고 Apple Music이 보관함의 로컬 파일을, LX Music이 로컬 목록의 노래를, Any Listen이 로컬 파일을 재생할 때는 파일에 포함된 가사나 같은 이름의 .lrc 파일을 사용합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 시스템 설정에서 Lyrimuse에 ‘전체 디스크 접근 권한’을 허용해야 하며, 허용하지 않아도 온라인에서 가사를 찾을 수 있습니다.
+Apple Music, Spotify, Kugou, Kuwo, KKBOX, Amazon Music, LX Music, Any Listen이 이 Mac에 저장한 가사를 바로 사용할 수 있으며, 플레이어에 표시되는 버전과 같고 더 빠릅니다(Apple Music과 Spotify는 플레이어에서 가사를 표시한 적이 있는 노래만 해당). QQ Music은 QQ 클라이언트의 로컬 캐시에 있는 단어 단위 가사를 읽어 옵니다. NetEase Cloud Music은 이 Mac의 보관함으로 재생 중인 노래를 알아내 검색 없이 같은 버전의 가사를 바로 가져옵니다. reAMP, VOX, Pine Player, foobar2000, Cog, Swinsian, MyGo Music, Audirvana, Serato DJ, IINA, VLC에서 재생할 때, 그리고 Apple Music이 보관함의 로컬 파일을, LX Music이 로컬 목록의 노래를, Any Listen이 로컬 파일을 재생할 때는 파일에 포함된 가사나 같은 이름의 .lrc 파일을 사용합니다. QQ Music, Kuwo, NetEase Cloud Music, Kugou는 시스템 설정에서 Lyrimuse에 ‘전체 디스크 접근 권한’을 허용해야 하며, 허용하지 않아도 온라인에서 가사를 찾을 수 있습니다.
 
 - 기본으로 꺼짐
 - 설정 위치: 플레이어 › 권한 및 서비스 › 전체 디스크 접근 권한

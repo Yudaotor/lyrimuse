@@ -129,7 +129,7 @@ Lyrimuse 是一款开源（GPL-3.0）的 macOS 逐字歌词 App，支持 macOS 1
 
 ### 直接使用播放器保存在本机的歌词
 
-Apple Music、Spotify、酷狗音乐、酷我音乐、KKBOX、Amazon Music、洛雪音乐和 Any Listen 保存在本机的歌词可直接使用，与播放器显示的版本一致，速度也更快（Apple Music 和 Spotify 只有在播放器中显示过歌词的歌曲才有）；QQ 音乐和网易云音乐按本机曲库认出正在播放的是哪一首，省去搜索，直接取用同一版本的歌词；reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA 和 VLC 播放时，以及 Apple Music 播放资料库中的本地文件、洛雪音乐播放本地列表中的歌曲、Any Listen 播放本机文件时，使用文件内嵌的歌词或同名 .lrc 文件。QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要在系统设置中为 Lyrimuse 开启「完全磁盘访问权限」；未授权时仍可联网查找歌词。
+Apple Music、Spotify、酷狗音乐、酷我音乐、KKBOX、Amazon Music、洛雪音乐和 Any Listen 保存在本机的歌词可直接使用，与播放器显示的版本一致，速度也更快（Apple Music 和 Spotify 只有在播放器中显示过歌词的歌曲才有）；QQ 音乐直接读取 QQ 客户端本机缓存里的逐字歌词；网易云音乐按本机曲库认出正在播放的是哪一首，省去搜索，直接取用同一版本的歌词；reAMP、VOX、Pine Player、foobar2000、Cog、Swinsian、MyGo Music、Audirvana、Serato DJ、IINA 和 VLC 播放时，以及 Apple Music 播放资料库中的本地文件、洛雪音乐播放本地列表中的歌曲、Any Listen 播放本机文件时，使用文件内嵌的歌词或同名 .lrc 文件。QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要在系统设置中为 Lyrimuse 开启「完全磁盘访问权限」；未授权时仍可联网查找歌词。
 
 - 默认关闭
 - 设置位置：播放器 › 权限与服务 › 完全磁盘访问权限
