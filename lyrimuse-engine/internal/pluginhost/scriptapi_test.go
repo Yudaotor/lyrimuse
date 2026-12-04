@@ -478,6 +478,43 @@ func TestTimersFireInsideTheCallAndDieWithIt(t *testing.T) {
 	wantValue(t, h.value(h.search("bad")), any("TypeError"))
 }
 
+// 各定时器的投递次序跟到点次序反着来(后挂的先投),回调仍按 (到点时刻, id) 跑:到点早的先跑,同一时刻的先挂先跑,
+// 清掉的不跑。时钟钉在一个时刻上,到点时刻就是各自的毫秒数;投递由测试一次排好,不经真定时器。
+func TestTimersRunInDueOrderWhicheverOrderTheyArePosted(t *testing.T) {
+	t.Parallel()
+	const registered = 6
+	frozen := time.Now()
+	var held []func()
+	h := startInProcess(t, func(o *serverOptions) {
+		o.clock = timerClock{
+			now: func() time.Time { return frozen },
+			// 只在事件循环里调(setTimer):挂满之后倒着投,这些任务排在这一段脚本之后。
+			afterFunc: func(_ time.Duration, f func()) func() bool {
+				held = append(held, f)
+				if len(held) == registered {
+					for i := len(held) - 1; i >= 0; i-- {
+						held[i]()
+					}
+				}
+				return func() bool { return false }
+			},
+		}
+	})
+	h.handshake(nil)
+	h.load(valuePlugin(map[string]string{
+		"order": `const order = [];
+			const at = (name, ms) => new Promise((r) => setTimeout(() => { order.push(name); r(); }, ms));
+			const all = Promise.all([at("mid", 10), at("zero", 0), at("late", 30), at("tie-1", 1), at("tie-2", 1)]);
+			clearTimeout(setTimeout(() => order.push("cleared"), 1));
+			await all;
+			return order;`,
+	}))
+	wantValue(t, h.value(h.search("order")), any([]any{"zero", "tie-1", "tie-2", "mid", "late"}))
+	if n := h.pendingTimers(); n != 0 {
+		t.Fatalf("%d timers still pending after the call was answered", n)
+	}
+}
+
 func TestTextEncodingGlobals(t *testing.T) {
 	t.Parallel()
 	got := evaluate(t, `const enc = new TextEncoder();

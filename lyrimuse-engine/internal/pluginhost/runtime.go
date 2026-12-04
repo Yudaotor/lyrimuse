@@ -31,10 +31,12 @@ type internalError struct{ cause any }
 
 func (e *internalError) Error() string { return fmt.Sprintf("internal error: %v", e.cause) }
 
+// jsTimer 是脚本挂的一个定时器。due 是登记时按 timerClock 算的到点时刻,定时器按 (due, id) 的次序跑。
 type jsTimer struct {
 	owner *call
 	fn    goja.Callable
-	timer *time.Timer
+	due   time.Time
+	stop  func() bool
 }
 
 // waiter 是一个发给引擎、还没等到应答的 host/* 请求。resolve / reject 置空表示脚本已经不等它了(应答来了只销账)。
@@ -175,7 +177,7 @@ func (h *jsHost) discardRuntime(line func(*call) []byte) {
 // dropRuntime 作废 runtime:模块状态清空,下一次调用用留着的脚本全文重建。
 func (h *jsHost) dropRuntime() {
 	for id, t := range h.timers {
-		t.timer.Stop()
+		t.stop()
 		delete(h.timers, id)
 	}
 	for key, w := range h.waiters {
@@ -427,7 +429,7 @@ func (h *jsHost) sendCancelRequest(key string) {
 func (h *jsHost) reap(c *call) {
 	for id, t := range h.timers {
 		if t.owner == c {
-			t.timer.Stop()
+			t.stop()
 			delete(h.timers, id)
 		}
 	}
@@ -590,7 +592,7 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 		h.nextTimer++
 		id := h.nextTimer
 		owner.timers++
-		h.timers[id] = &jsTimer{owner: owner, fn: fn, timer: time.AfterFunc(max(delay, 0), func() {
+		h.timers[id] = &jsTimer{owner: owner, fn: fn, due: h.s.clock.now().Add(max(delay, 0)), stop: h.s.clock.afterFunc(max(delay, 0), func() {
 			h.s.loop.post(func() { h.fireTimer(id) })
 		})}
 		return vm.ToValue(id)
@@ -599,7 +601,7 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 	native.Set("clearTimer", func(fc goja.FunctionCall) goja.Value {
 		id := int(fc.Argument(0).ToInteger())
 		if t := h.timers[id]; t != nil {
-			t.timer.Stop()
+			t.stop()
 			t.owner.timers--
 			delete(h.timers, id)
 		}
@@ -613,11 +615,40 @@ func (h *jsHost) nativeObject(vm *goja.Runtime) *goja.Object {
 	return native
 }
 
+// fireTimer 是定时器 id 到点时投进事件循环的任务。各定时器由各自的 goroutine 投递,进队的次序不一定是到点的次序:
+// 还挂着的定时器里按 (due, id) 排最前的不是它,就先跑最前的那个、把它重投到队尾,轮到它自己排最前时才跑它。
+// 排在它前面的到点时刻都不晚于它,此刻都已经到点。见 09 章决策 513。
 func (h *jsHost) fireTimer(id int) {
-	t := h.timers[id]
-	if t == nil || h.vm == nil {
+	if h.timers[id] == nil || h.vm == nil {
 		return
 	}
+	if first := h.earliestTimer(); first != id {
+		h.runTimer(first)
+		h.s.loop.post(func() { h.fireTimer(id) })
+		return
+	}
+	h.runTimer(id)
+}
+
+// earliestTimer:还挂着的定时器里按 (due, id) 排最前的那个;没有定时器时是 0。
+func (h *jsHost) earliestTimer() int {
+	first := 0
+	for id, t := range h.timers {
+		if first == 0 {
+			first = id
+			continue
+		}
+		f := h.timers[first]
+		if t.due.Before(f.due) || (t.due.Equal(f.due) && id < first) {
+			first = id
+		}
+	}
+	return first
+}
+
+// runTimer 跑定时器 id 的回调并把它从表里拿掉;它自己那一份迟到的投递之后找不到它,什么都不做。
+func (h *jsHost) runTimer(id int) {
+	t := h.timers[id]
 	delete(h.timers, id)
 	t.owner.timers--
 	if h.s.isDone(t.owner) {

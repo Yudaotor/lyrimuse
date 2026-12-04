@@ -110,6 +110,22 @@ type serverOptions struct {
 	version string
 	// exit 结束进程。产品里是 os.Exit:读线程发现引擎断开、看门狗发现内存越线时直接调它,不经事件循环。
 	exit func(code int)
+	// clock 是脚本定时器用的时钟,零值用真时钟。测试替换它来决定到点时刻和投递次序。
+	clock timerClock
+}
+
+// timerClock:now 给脚本定时器算到点时刻;afterFunc 在 d 之后调 f,返回的函数取消它(语义同 time.Timer.Stop)。
+// f 只往事件循环投任务,在哪个 goroutine 里调都行。
+type timerClock struct {
+	now       func() time.Time
+	afterFunc func(d time.Duration, f func()) (stop func() bool)
+}
+
+func realTimerClock() timerClock {
+	return timerClock{
+		now:       time.Now,
+		afterFunc: func(d time.Duration, f func()) func() bool { return time.AfterFunc(d, f).Stop },
+	}
 }
 
 // server 是协议的服务端。三个长驻的 goroutine:读线程(分帧、报文形状、状态机,都在它里面同步做完)、
@@ -123,6 +139,7 @@ type server struct {
 	out     *outbox
 	diagOut *outbox
 	exitFn  func(code int)
+	clock   timerClock
 
 	loop *eventLoop
 	js   *jsHost
@@ -150,9 +167,12 @@ type server struct {
 func newServer(o serverOptions) *server {
 	s := &server{
 		lim: o.limits, cfg: o.config, sandbox: o.sandbox, version: o.version,
-		in: o.in, out: newOutbox(o.out), diagOut: newOutbox(o.stderr), exitFn: o.exit,
+		in: o.in, out: newOutbox(o.out), diagOut: newOutbox(o.stderr), exitFn: o.exit, clock: o.clock,
 		loop: newEventLoop(), quit: make(chan struct{}), busyWake: make(chan struct{}, 1),
 		inflight: map[string]*call{}, active: map[*call]struct{}{},
+	}
+	if s.clock.now == nil || s.clock.afterFunc == nil {
+		s.clock = realTimerClock()
 	}
 	s.js = newJSHost(s)
 	s.loop.afterJob = s.js.checkMemory
