@@ -44,7 +44,7 @@ let package = Package(
         // 依赖,不会重演 KeyboardShortcuts 那次"这台机器没有完整 Xcode、宏 plugin
         // 解析不了"的坑。`swift build` 不会自动把这类二进制依赖嵌入 .app bundle,
         // 需要 build.sh 手动 ditto 拷贝+签名,见那边的改动。
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.9.4"),
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
     ],
     targets: [
         .target(
