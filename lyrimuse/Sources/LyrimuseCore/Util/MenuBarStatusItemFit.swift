@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// 状态栏那一格此刻在不在菜单栏上,被系统藏掉时歌词那一格收窄到多宽、还是只留图标。见 06 章决策 114。
+/// 状态栏那一格此刻在不在菜单栏上,被系统藏掉时歌词那一格收窄到多宽、还是只留图标,地方回来了怎么放宽。见 06 章决策 114、117。
 ///
 /// 系统放不下一项时不报任何事件,按钮窗口照样存在、`occlusionState`、`isVisible` 照样报可见:要么被挪到屏幕外(落在主屏
 /// 下沿外 `(0, -33)`、`screen` 为 nil),要么摆在菜单栏那一行却压在刘海后面。由 MenuBarAgent 排菜单栏的系统上还有第三种:
@@ -39,6 +39,14 @@ public enum MenuBarStatusItemFit {
         case iconOnly
     }
 
+    /// 收窄过或只留图标时怎么放宽。
+    public enum Widening: Equatable, Sendable {
+        /// 撤掉上限,歌词那一格按「最大宽度」排。
+        case uncap
+        /// 上限放宽到这个长度。
+        case cap(CGFloat)
+    }
+
     /// 歌词格最窄多宽,跟「最大宽度」滑杆的下限相同。
     public static let minimumLyricsWidth: CGFloat = 80
 
@@ -48,6 +56,8 @@ public enum MenuBarStatusItemFit {
     /// 由 MenuBarAgent 排菜单栏的系统上,刘海右沿到「显示隐藏菜单栏项目」按钮右缘的距离(刘海 645.5～824.5,按钮 847～864.5):
     /// 有项被藏掉时这颗按钮占着这一截。
     public static let overflowButtonReserve: CGFloat = 40
+    /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。
+    public static let widenStep: CGFloat = 16
 
     /// 按钮窗口此刻落在哪。`length` 是状态栏项的长度(内容宽),窗口比它宽出系统留的两侧边距,判刘海只看内容那一段。
     /// `overflowButton`:「显示隐藏菜单栏项目」按钮的 frame(AppKit 坐标),没有这颗按钮或读不到时 nil;
@@ -59,7 +69,9 @@ public enum MenuBarStatusItemFit {
         if let notch = screen.notch, content.minX < notch.upperBound, content.maxX > notch.lowerBound {
             return .underNotch
         }
-        if let button = overflowButton, isOnMenuBarRow(button, of: screen.frame), content.minX < button.maxX {
+        // 整颗在内容右边的按钮不是压着它的那一颗。
+        if let button = overflowButton, isOnMenuBarRow(button, of: screen.frame),
+           content.minX < button.maxX, button.minX < content.maxX {
             return .overflowed
         }
         return .onMenuBar
@@ -77,17 +89,22 @@ public enum MenuBarStatusItemFit {
         abs(rect.maxY - screen.maxY) <= 4 && rect.minX >= screen.minX - 1 && rect.maxX <= screen.maxX + 1
     }
 
-    /// 被藏掉之后整格最多还能多长:上一次在菜单栏上时内容的右缘(这一格往左长,右缘不动),减去左边的界线和 `edgeGap`。
-    /// 界线:上一次在菜单栏上时左边那颗「显示隐藏菜单栏项目」按钮的右缘(`overflowButtonMaxX`);没有就是刘海右沿,
-    /// 没有刘海是前台 App 菜单的右缘(`menusMaxX`,读不到按屏幕左缘),由 MenuBarAgent 排菜单栏时
-    /// (`reservesOverflowButton`)再让出那颗按钮要占的 `overflowButtonReserve`。
-    /// 上一次的位置不在任何一块屏的菜单栏上时 nil。只按自己是最左那一项估,左边还有别家的项时估大了,收窄之后仍放不下就只留图标。
-    public static func fittingLength(lastPlacedContent: CGRect, screens: [Screen], menusMaxX: CGFloat?,
-                                     overflowButtonMaxX: CGFloat? = nil, reservesOverflowButton: Bool = false) -> CGFloat? {
-        guard let screen = screens.first(where: { isOnMenuBarRow(lastPlacedContent, of: $0.frame) }) else { return nil }
+    /// 内容摆在 `content` 这个位置时整格最多能多长:内容右缘(这一格往左长,右缘不动)减去左边的界线和 `edgeGap`。
+    /// 界线是刘海右沿,没有刘海是前台 App 菜单的右缘(`menusMaxX`,读不到按屏幕左缘),由 MenuBarAgent 排菜单栏时
+    /// (`reservesOverflowButton`)再让出「显示隐藏菜单栏项目」按钮要占的 `overflowButtonReserve`。
+    /// 那颗按钮贴着可见的最左那一项摆,别拿它的右缘当界线:那样估出来跟现在一样长。
+    /// 不在任何一块屏的菜单栏上时 nil。只按自己是最左那一项估(左边别家的项会先被收进那颗按钮)。
+    public static func fittingLength(content: CGRect, screens: [Screen], menusMaxX: CGFloat?,
+                                     reservesOverflowButton: Bool = false) -> CGFloat? {
+        guard let screen = screen(of: content, in: screens) else { return nil }
         let base = screen.notch?.upperBound ?? menusMaxX ?? screen.frame.minX
-        let limit = overflowButtonMaxX ?? base + (reservesOverflowButton ? overflowButtonReserve : 0)
-        return (lastPlacedContent.maxX - limit - edgeGap).rounded(.down)
+        let limit = base + (reservesOverflowButton ? overflowButtonReserve : 0)
+        return (content.maxX - limit - edgeGap).rounded(.down)
+    }
+
+    /// `rect` 在哪块屏的菜单栏那一行上,都不在时 nil。
+    public static func screen(of rect: CGRect, in screens: [Screen]) -> Screen? {
+        screens.first(where: { isOnMenuBarRow(rect, of: $0.frame) })
     }
 
     /// 歌词那一格被藏掉之后怎么退:还没收窄过、估得出的长度够放 `minimumLength` 又比现在短,就收窄一次;否则只留图标。
@@ -98,6 +115,24 @@ public enum MenuBarStatusItemFit {
             return .iconOnly
         }
         return .narrow(fittingLength)
+    }
+
+    /// 收窄过(`cap`)或只留图标时,这一格停稳在菜单栏上,按此刻的位置估出还能放 `room`:放得下整格(`fullLength`,
+    /// 「最大宽度」排满时的长度)就撤掉上限;放得下最窄的歌词格(`minimumLength`)又比现在多出 `widenStep` 就放宽到 `room`。
+    /// `blockedRoom`:同一块屏上放宽之后又被藏掉时估的长度,还在等的时候不比它多出 `widenStep` 就不试。
+    public static func widening(room: CGFloat?, cap: CGFloat?, iconOnly: Bool, fullLength: CGFloat,
+                                minimumLength: CGFloat, blockedRoom: CGFloat?) -> Widening? {
+        guard iconOnly || cap != nil, let room else { return nil }
+        if let blockedRoom, room < blockedRoom + widenStep { return nil }
+        if room >= fullLength { return .uncap }
+        let shown = iconOnly ? 0 : cap ?? 0
+        guard room >= minimumLength, room >= shown + widenStep else { return nil }
+        return .cap(room)
+    }
+
+    /// 放宽之后在同一块屏上又被藏掉,第 `failures` 次之后等多久才再按同样的估长放宽:1 分钟起翻倍,最多 30 分钟。
+    public static func widenBackoff(failures: Int) -> Double {
+        min(60 * Double(1 << min(max(0, failures - 1), 5)), 1800)
     }
 
     /// 歌词那一格最终的长度:不短于调试撑宽(`debug/menubar-slot?min-width=`,0 = 不撑),不长于收窄后的上限。

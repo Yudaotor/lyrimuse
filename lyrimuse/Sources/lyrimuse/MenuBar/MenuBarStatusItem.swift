@@ -1454,6 +1454,10 @@ final class MenuBarStatusItem: NSObject {
         //
         // 收缩观察窗只给"开关开着但此刻没词"(歌词间隙/暂停/广告,常在 1~2s 内结束);
         // 用户手动关开关是明确意图,立刻缩回(仍受重建静默节流保护)。
+        let wantsLyrics = settings.showLyricsInMenuBar && lyricsActive
+        // 只留图标时图标槽不重建、窗口不挪,歌词回来(暂停后继续、间隙结束)时补一次判定,地方够就放宽。
+        if wantsLyrics, !lyricsWanted, fitIconOnly { schedulePlacementCheck() }
+        lyricsWanted = wantsLyrics
         guard settings.showLyricsInMenuBar, lyricsActive else {
             present(class: "icon", length: iconSlotLength,
                     collapseDelay: settings.showLyricsInMenuBar ? Self.slotReleaseSecs : 0) {
@@ -1461,7 +1465,7 @@ final class MenuBarStatusItem: NSObject {
             }
             return
         }
-        // 图标旁那一格收窄过仍被系统藏掉:只留图标、立刻收,直到屏幕参数、宽度设置或歌词位置变了(`resetSlotFit`)。
+        // 图标旁那一格收窄过仍被系统藏掉:只留图标、立刻收,停稳后地方够了再放宽(`widenIfRoom`)。
         guard !fitIconOnly else {
             present(class: "icon", length: iconSlotLength, collapseDelay: 0) {
                 showIcon($0)
@@ -1644,8 +1648,14 @@ final class MenuBarStatusItem: NSObject {
     }
     /// 上一次判成在菜单栏上时,内容那一段的屏幕坐标。
     private var lastPlacedContent: CGRect?
-    /// 上一次判成在菜单栏上时,左边那颗「显示隐藏菜单栏项目」按钮的右缘;那时没有这颗按钮是 nil。
-    private var lastPlacedOverflowMaxX: CGFloat?
+    /// 上一次放宽:放宽前的上限和只留图标、在哪块屏上估出能放多长。之后又被藏掉就退回放宽前,并记进 `widenBlock`。
+    private var lastWiden: (cap: CGFloat?, iconOnly: Bool, room: CGFloat, screen: CGRect)?
+    /// 放宽之后在同一块屏上又被藏掉:到 `until` 之前,这块屏上估出来不比 `room` 多出 `widenStep` 的不再放宽;`failures` 是连着失败几次。
+    private var widenBlock: (room: CGFloat, screen: CGRect, until: Date, failures: Int)?
+    /// `widenBlock` 到期时补一次判定。
+    private var widenRetry: DispatchWorkItem?
+    /// 这一刻有歌词要放进状态栏那一格(开着菜单栏歌词、有当前句),由 `refresh` 写。
+    private var lyricsWanted = false
     /// 「显示隐藏菜单栏项目」按钮此刻的 frame(AppKit 坐标),每次排判定时在后台读一次;没有、读不到(没有辅助功能权限、
     /// 系统不用 MenuBarAgent 排菜单栏)是 nil。
     private var overflowButtonFrame: CGRect?
@@ -1654,6 +1664,8 @@ final class MenuBarStatusItem: NSObject {
     private var hiddenCandidate: CGRect?
     private var placementObservers: [NSObjectProtocol] = []
     private var placementCheck: DispatchWorkItem?
+    /// 每排一次判定加一,在后台读按钮期间又排了新的一次,旧的那次读完不判。
+    private var placementGeneration = 0
     private var placementChecks = 0
     /// 窗口一直没排好(高 0)时最多再看几次。
     private var pendingRechecks = 0
@@ -1683,19 +1695,27 @@ final class MenuBarStatusItem: NSObject {
     }
 
     private func schedulePlacementCheck() {
-        refreshOverflowButton()
         placementCheck?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.checkPlacement() }
+        placementGeneration += 1
+        let generation = placementGeneration
+        let work = DispatchWorkItem { [weak self] in
+            // 那颗按钮停稳之后才读:窗口刚挪时读到的还是它挪之前的位置。
+            self?.refreshOverflowButton { [weak self] in
+                guard let self, self.placementGeneration == generation else { return }
+                self.checkPlacement()
+            }
+        }
         placementCheck = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.placementSettleSecs, execute: work)
     }
 
-    /// 在后台读一次「显示隐藏菜单栏项目」按钮在哪,赶在下一次判定之前写回。
-    private func refreshOverflowButton() {
+    /// 在后台读一次「显示隐藏菜单栏项目」按钮在哪,写回之后接着 `then`(读不了时当场接着)。
+    private func refreshOverflowButton(then: @escaping @MainActor () -> Void) {
         guard !Self.usesLegacyPositionDefaults, AccessibilitySkipPress.isTrusted,
               let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.MenuBarAgent").first?.processIdentifier
         else {
             overflowButtonFrame = nil
+            then()
             return
         }
         let primaryMaxY = NSScreen.screens.first?.frame.maxY ?? 0
@@ -1707,6 +1727,7 @@ final class MenuBarStatusItem: NSObject {
                     self?.overflowButtonFrame = frame.map {
                         CGRect(x: $0.minX, y: primaryMaxY - $0.maxY, width: $0.width, height: $0.height)
                     }
+                    then()
                 }
             }
         }
@@ -1771,7 +1792,11 @@ final class MenuBarStatusItem: NSObject {
             hiddenCandidate = nil
             let content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)
             lastPlacedContent = content
-            lastPlacedOverflowMaxX = overflowButtonFrame.flatMap { $0.maxX <= content.minX ? $0.maxX : nil }
+            // 放宽后的那一格已经排上、比放宽前长,就算放宽成了;之后再被藏掉照常收窄。
+            if let widen = lastWiden, item.length > (widen.iconOnly ? iconSlotLength : widen.cap ?? .infinity) {
+                lastWiden = nil
+            }
+            widenIfRoom(content: content)
         case .offScreen, .underNotch, .overflowed:
             guard hiddenCandidate == frame else {
                 hiddenCandidate = frame
@@ -1779,27 +1804,93 @@ final class MenuBarStatusItem: NSObject {
                 return
             }
             hiddenCandidate = nil
-            withdrawHiddenSlot(length: item.length)
+            let content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)
+            if revertWiden(hiddenContent: content) { return }
+            withdrawHiddenSlot(length: item.length, hiddenContent: content)
         }
     }
 
-    /// 歌词那一格被系统藏掉:按上一次在菜单栏上的位置估出还能放多宽,收窄一次;收窄过、估不出或不够放最窄的歌词格,
-    /// 就只留图标。图标也被藏掉时没有更窄的退路,只记日志。
-    private func withdrawHiddenSlot(length: CGFloat) {
-        guard displayClass == "text" || displayClass == "fixed", !fitIconOnly else { return }
-        let screens = Self.fitScreens()
+    /// 整格最长多长:「最大宽度」排满(加上歌词旁图标和余量),调试撑宽时取大的。
+    private var fullSlotLength: CGFloat {
+        max(MenuBarMarqueeRenderer.lyricsMaxWidth(AppSettings.shared) + reservedSlotWidth, debugMinSlotLength)
+    }
+
+    /// 歌词那一格里歌词以外的部分:歌词旁图标和余量。
+    private var reservedSlotWidth: CGFloat {
+        MenuBarProgressIcon.reservedWidth(for: lyricsIconBadge()) + Self.lyricsSlotPadding
+    }
+
+    /// 估还能放多长:`content` 是此刻(或上一次)内容那一段;`debug/menubar-slot?room=` 设过时用它。
+    private func fittingLength(content: CGRect, screens: [MenuBarStatusItemFit.Screen]) -> CGFloat? {
+        if let debugAssumedRoom { return debugAssumedRoom }
         let menusMaxX = MenuBarOccupancy.shared.frontMenuFrames.isEmpty ? nil
             : MenuBarCenterLayout.menusMaxX(menuFrames: MenuBarOccupancy.shared.frontMenuFrames,
                                             screenFrames: screens.map(\.frame),
                                             target: NSScreen.screens.first?.frame ?? .zero)
-        let room = debugAssumedRoom ?? lastPlacedContent.flatMap {
-            MenuBarStatusItemFit.fittingLength(lastPlacedContent: $0, screens: screens, menusMaxX: menusMaxX,
-                                               overflowButtonMaxX: lastPlacedOverflowMaxX,
-                                               reservesOverflowButton: !Self.usesLegacyPositionDefaults)
+        return MenuBarStatusItemFit.fittingLength(content: content, screens: screens, menusMaxX: menusMaxX,
+                                                  reservesOverflowButton: !Self.usesLegacyPositionDefaults)
+    }
+
+    /// 收窄过或只留图标时,停稳在菜单栏上就按此刻的位置重估:别的项让出地方、换到宽的那块屏上,就放宽或撤掉上限。见 06 章决策 117。
+    private func widenIfRoom(content: CGRect) {
+        guard lyricsWanted, fitCap != nil || fitIconOnly else { return }
+        let screens = Self.fitScreens()
+        guard let screen = MenuBarStatusItemFit.screen(of: content, in: screens)?.frame else { return }
+        let block = widenBlock.flatMap { $0.screen == screen && Date() < $0.until ? $0.room : nil }
+        let room = fittingLength(content: content, screens: screens)
+        guard let widening = MenuBarStatusItemFit.widening(
+            room: room, cap: fitCap, iconOnly: fitIconOnly, fullLength: fullSlotLength,
+            minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth, blockedRoom: block),
+            let room
+        else { return }
+        lastWiden = (fitCap, fitIconOnly, room, screen)
+        switch widening {
+        case .uncap:
+            logger.notice("status item room \(room, privacy: .public) at \(content.maxX, privacy: .public), lyrics back uncapped")
+            fitCap = nil
+        case .cap(let cap):
+            logger.notice("status item room \(room, privacy: .public) at \(content.maxX, privacy: .public), widening to \(cap, privacy: .public)")
+            fitCap = cap
         }
-        let reserved = MenuBarProgressIcon.reservedWidth(for: lyricsIconBadge()) + Self.lyricsSlotPadding
+        fitIconOnly = false
+        refresh()
+    }
+
+    /// 放宽之后又被藏掉:退回放宽前的上限 / 只留图标。藏在放宽时那块屏上(或看不出在哪块屏)就记进 `widenBlock`,
+    /// 同样的估长等一阵再试,连着失败等得越久;到期时补一次判定。退回了返回 true。
+    private func revertWiden(hiddenContent: CGRect) -> Bool {
+        guard let widen = lastWiden else { return false }
+        lastWiden = nil
+        let hiddenOn = MenuBarStatusItemFit.screen(of: hiddenContent, in: Self.fitScreens())?.frame
+        if hiddenOn == nil || hiddenOn == widen.screen {
+            // 上一次等完又过了半小时才再失败,从头算。
+            let recent = widenBlock.flatMap { $0.screen == widen.screen && Date() < $0.until.addingTimeInterval(1800) ? $0.failures : nil }
+            let failures = (recent ?? 0) + 1
+            let wait = MenuBarStatusItemFit.widenBackoff(failures: failures)
+            widenBlock = (widen.room, widen.screen, Date().addingTimeInterval(wait), failures)
+            widenRetry?.cancel()
+            let work = DispatchWorkItem { [weak self] in self?.schedulePlacementCheck() }
+            widenRetry = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait + 0.1, execute: work)
+            logger.notice("status item hidden after widening to room \(widen.room, privacy: .public), back off \(wait, privacy: .public)s")
+        } else {
+            logger.notice("status item hidden on another screen after widening, back to the previous fit")
+        }
+        fitCap = widen.cap
+        fitIconOnly = widen.iconOnly
+        refresh()
+        return true
+    }
+
+    /// 歌词那一格被系统藏掉:按此刻的位置估出还能放多宽(窗口还在菜单栏那一行上时它的右缘就是排到的位置;被挪出屏外时
+    /// 用上一次在菜单栏上的位置),收窄一次;收窄过、估不出或不够放最窄的歌词格,就只留图标。图标也被藏掉时没有更窄的退路,只记日志。
+    private func withdrawHiddenSlot(length: CGFloat, hiddenContent: CGRect) {
+        guard displayClass == "text" || displayClass == "fixed", !fitIconOnly else { return }
+        let screens = Self.fitScreens()
+        let at = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens) != nil ? hiddenContent : lastPlacedContent
+        let room = at.flatMap { fittingLength(content: $0, screens: screens) }
         switch MenuBarStatusItemFit.fallback(hiddenLength: length, fittingLength: room, narrowedBefore: fitCap != nil,
-                                             minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reserved) {
+                                             minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth) {
         case .narrow(let cap):
             logger.notice("status item hidden at \(length, privacy: .public), narrowing to \(cap, privacy: .public)")
             fitCap = cap
@@ -1812,6 +1903,10 @@ final class MenuBarStatusItem: NSObject {
 
     /// 屏幕参数、宽度设置、歌词位置变了:放不放得下要重新试,收窄和只留图标都撤掉。
     private func resetSlotFit() {
+        lastWiden = nil
+        widenBlock = nil
+        widenRetry?.cancel()
+        widenRetry = nil
         guard fitCap != nil || fitIconOnly else { return }
         logger.notice("status item fit reset")
         fitCap = nil
@@ -1822,11 +1917,10 @@ final class MenuBarStatusItem: NSObject {
     func debugSlot(minWidth: Double?, room: Double?, reset: Bool) {
         if let minWidth { debugMinSlotLength = CGFloat(max(0, minWidth)) }
         if let room { debugAssumedRoom = room > 0 ? CGFloat(room) : nil }
-        if reset {
-            fitCap = nil
-            fitIconOnly = false
-        }
+        if reset { resetSlotFit() }
         scheduleRefresh()
+        // 只留图标时图标槽不重建,调试值变了补一次判定。
+        schedulePlacementCheck()
     }
 
     /// `debug/state` 里状态栏那一格:长度、窗口、在不在菜单栏上、收窄和只留图标。
@@ -1841,7 +1935,9 @@ final class MenuBarStatusItem: NSObject {
             "debugMinWidth": debugMinSlotLength,
             "debugRoom": debugAssumedRoom.map { $0 as Any } ?? NSNull(),
             "lastPlacedContent": lastPlacedContent.map { rect($0) as Any } ?? NSNull(),
-            "lastPlacedOverflowMaxX": lastPlacedOverflowMaxX.map { $0 as Any } ?? NSNull(),
+            "lastWidenRoom": lastWiden.map { $0.room as Any } ?? NSNull(),
+            "widenBlock": widenBlock.map { ["room": $0.room, "failures": $0.failures,
+                                            "secondsLeft": max(0, $0.until.timeIntervalSinceNow)] as Any } ?? NSNull(),
             "overflowButton": overflowButtonFrame.map { rect($0) as Any } ?? NSNull(),
             "accessibilityTrusted": AccessibilitySkipPress.isTrusted,
             "autosaveName": Self.currentAutosaveName,
