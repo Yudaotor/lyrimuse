@@ -39,6 +39,8 @@ public final class PersistentScriptServer: @unchecked Sendable {
     public let disableAfterFailures: Int
     public let disabledInterval: TimeInterval
     private let launch: @Sendable () -> Launch?
+    /// 只给测试用:一次请求拿到锁、占住进程时在调用线程上调,参数是请求行。持着锁调,别在里面再调本对象。
+    private let onAcquired: (@Sendable (String) -> Void)?
 
     private let lock = NSLock()
     private var process: Process?
@@ -53,6 +55,7 @@ public final class PersistentScriptServer: @unchecked Sendable {
 
     public init(label: String, endMarker: String, recycleAfterRequests: Int, recycleAfterBytes: Int? = nil,
                 disableAfterFailures: Int = 3, disabledInterval: TimeInterval = 600,
+                onAcquired: (@Sendable (String) -> Void)? = nil,
                 launch: @escaping @Sendable () -> Launch?) {
         self.label = label
         self.endMarker = endMarker
@@ -61,6 +64,7 @@ public final class PersistentScriptServer: @unchecked Sendable {
         self.disableAfterFailures = max(1, disableAfterFailures)
         self.disabledInterval = disabledInterval
         self.launch = launch
+        self.onAcquired = onAcquired
     }
 
     /// 起过几次进程。
@@ -100,6 +104,7 @@ public final class PersistentScriptServer: @unchecked Sendable {
         let deadline = Date().addingTimeInterval(timeout)
         guard lock.lock(before: deadline) else { return .busy }
         defer { lock.unlock() }
+        onAcquired?(line)
         if let until = disabledUntil {
             guard Date() >= until else { return .unavailable }
             disabledUntil = nil

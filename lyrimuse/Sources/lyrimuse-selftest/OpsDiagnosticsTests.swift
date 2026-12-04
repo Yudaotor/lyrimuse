@@ -767,12 +767,11 @@ func runOpsDiagnosticsTests() {
             return slot
         }
 
-        let started = Date()
         let first = ask("a", timeout: 0.05, stuck)
+        // 卡住的调用要到最后 release 才返回,3 秒内回得来就说明没陪它等;别再加墙钟上限,机器忙时会误红。
         let firstReturned = first.done.wait(timeout: .now() + 3) == .success
         expectEqual(firstReturned, true, "闸门: 调用卡住时,等待者按超时返回")
         expectEqual(first.value, nil, "闸门: 超时的等待者拿到 nil")
-        expectEqual(Date().timeIntervalSince(started) < 2, true, "闸门: 超时不陪卡住的调用一起等")
         expectEqual(gate.isInFlight("a"), true, "闸门: 等待者超时后,底下那次调用仍记为在飞")
 
         let second = ask("a", timeout: 0.05, stuck)

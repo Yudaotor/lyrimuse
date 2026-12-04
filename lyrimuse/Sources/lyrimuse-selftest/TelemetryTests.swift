@@ -1069,7 +1069,8 @@ func runTelemetryTests() {
             slot.page = dog.currentHangContext().settingsPage
             done.signal()
         }
-        let answered = done.wait(timeout: .now() + 0.5) == .success
+        // 交到就返回;上限只在概况真去问主线程(主线程正卡在这里)时才等得满。
+        let answered = done.wait(timeout: .now() + 2) == .success
         expectEqual([Thread.isMainThread, answered], [true, true], "设置页: 主线程卡住时,看门狗不问主线程就算得出概况")
         expectEqual(answered ? slot.page : nil, "account/lastfm/stats", "设置页: 概况带上快照里的设置页")
         if answered {

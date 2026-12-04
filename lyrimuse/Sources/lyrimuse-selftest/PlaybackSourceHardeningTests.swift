@@ -1017,6 +1017,11 @@ private func nowPlayingNoticeTests() {
 
 // ---- 常驻脚本进程(02 章决策 111) ----
 
+private final class ScriptHoldBox: @unchecked Sendable {
+    var result: ProcessRunner.Result?
+    let done = DispatchSemaphore(value: 0)
+}
+
 @MainActor
 private func scriptServerTests() {
     let marker = "__END__"
@@ -1037,7 +1042,7 @@ private func scriptServerTests() {
     expectEqual(MediaControlClient.getServerRequest(for: []), "", "常驻取数: 不带参数就是空请求")
     expectEqual(MediaControlClient.getServerRequest(for: ["--now", "--human-readable"]), nil, "常驻取数: 不认的参数走子进程")
 
-    // 假脚本:回答「pid 第几次 请求」;hang 卡住、die 直接退出、fail 回状态码 1。
+    // 假脚本:回答「pid 第几次 请求」;hang 卡住、die 直接退出、fail 回状态码 1;hold 等到第一个参数指的文件出现才答。
     let fake = #"""
     $| = 1;
     my $n = 0;
@@ -1045,6 +1050,7 @@ private func scriptServerTests() {
         chomp $line;
         $n++;
         sleep 30 if $line eq 'hang';
+        select(undef, undef, undef, 0.01) until $line ne 'hold' || -e $ARGV[0];
         exit 1 if $line eq 'die';
         my $status = $line eq 'fail' ? 1 : 0;
         print "$$ $n $line\n__END__ $status\n";
@@ -1086,20 +1092,32 @@ private func scriptServerTests() {
                 && bySize.launchCount == 2, true, "常驻脚本: 回答累计到字节上限换新进程")
     bySize.stop()
     // 进程被前一个请求占着:等锁也算在 timeout 里,等不到交 nil(调用方起子进程),不排到前一个答完。
-    let busy = server(recycle: 100)
+    // hold 占着进程直到测试建出放行文件:它照常答完(没超时)就说明下面两次都是在它占着时交回的,没排到它后面。
+    // 等钩子报 hold 拿到锁再开第二个调用,别按固定时长猜;5 秒上限只在被测代码真去排队时才等得满。见 15 章决策 151。
+    let releaseFile = NSTemporaryDirectory() + "lyrimuse-selftest-hold-\(UUID().uuidString)"
+    let holding = DispatchSemaphore(value: 0)
+    let busy = PersistentScriptServer(label: "selftest", endMarker: marker, recycleAfterRequests: 100, disableAfterFailures: 2,
+                                      onAcquired: { if $0 == "hold" { holding.signal() } },
+                                      launch: { .init(executable: "/usr/bin/perl", arguments: ["-e", fake, releaseFile]) })
     _ = busy.request("warm", timeout: 5)
-    let launchesBeforeHang = busy.launchCount
-    // 占锁的请求要比断言窗口长得多:CI 机器慢,线程起来、拿到锁都可能要上百毫秒。
-    let hanging = Thread { _ = busy.request("hang", timeout: 2) }
-    hanging.start()
-    Thread.sleep(forTimeInterval: 0.3)
-    let waitStarted = Date()
+    let launchesBeforeHold = busy.launchCount
+    let held = ScriptHoldBox()
+    let holder = Thread {
+        held.result = busy.request("hold", timeout: 5)
+        held.done.signal()
+    }
+    holder.start()
+    let holdStarted = holding.wait(timeout: .now() + 5) == .success
     let queued = busy.request("x", timeout: 0.1)
-    expectEqual(queued == nil && Date().timeIntervalSince(waitStarted) < 1, true, "常驻脚本: 等锁超时交 nil")
     let whileBusy = busy.send("y", timeout: 0.1)
+    FileManager.default.createFile(atPath: releaseFile, contents: nil)
+    _ = held.done.wait(timeout: .now() + 10)
+    try? FileManager.default.removeItem(atPath: releaseFile)
+    let heldThroughout = held.result.map { !$0.timedOut && $0.status == 0 } == true
+    expectEqual(holdStarted && queued == nil && heldThroughout, true, "常驻脚本: 等锁超时交 nil")
     if case .busy = whileBusy {
-        // launchCount 要等占锁的那次超时放手才读得到。
-        expectEqual(busy.launchCount, launchesBeforeHang, "常驻脚本: 被占着交 busy,不另起进程")
+        // launchCount 要等占锁的那次放手才读得到。
+        expectEqual(busy.launchCount, launchesBeforeHold, "常驻脚本: 被占着交 busy,不另起进程")
     } else {
         expectEqual("\(whileBusy)", "busy", "常驻脚本: 被占着交 busy,不另起进程")
     }
