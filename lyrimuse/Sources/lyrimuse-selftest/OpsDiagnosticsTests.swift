@@ -688,12 +688,10 @@ func runOpsDiagnosticsTests() {
                     "ProcessRunner: 没有挂 utility 的辅助任务")
 
         // 不理 SIGTERM 的子进程(osascript 等授权弹窗时就是这样):超时后补 SIGKILL,不能一直卡着。
-        let stubbornStart = Date()
+        // 被信号杀掉时 status 是信号号;睡满 30 秒自己退出是 0。
         let stubborn = ProcessRunner.run("/bin/sh", ["-c", "trap '' TERM; exec /bin/sleep 30"], timeout: 0.3)
-        let stubbornSecs = Date().timeIntervalSince(stubbornStart)
         expectEqual(stubborn?.timedOut, true, "ProcessRunner: 不理 SIGTERM 的也按超时处理")
-        expectEqual(stubbornSecs < 0.3 + ProcessRunner.killGraceSeconds + 1.5, true,
-                    "ProcessRunner: 不理 SIGTERM 的宽限后被 SIGKILL,不等满 30 秒(\(String(format: "%.1f", stubbornSecs))s)")
+        expectEqual(stubborn?.status, SIGKILL, "ProcessRunner: 不理 SIGTERM 的宽限后被 SIGKILL,不等满 30 秒")
 
         let failed = ProcessRunner.run("/bin/sh", ["-c", "exit 3"], timeout: 5)
         expectEqual(failed?.status, 3, "ProcessRunner: 非零退出码如实返回")
@@ -725,12 +723,10 @@ func runOpsDiagnosticsTests() {
 
         // 超时：这是这个类型存在的全部理由。
         // 不加超时的话这一句会等满 10 秒 —— 而 Music.app 卡住时 osascript 会等 60 秒。
-        let started = Date()
         let slept = ProcessRunner.run("/bin/sleep", ["10"], timeout: 0.2)
-        let elapsed = Date().timeIntervalSince(started)
         expectEqual(slept?.timedOut, true, "ProcessRunner: 超时的命令标记 timedOut")
         expectEqual(slept?.succeeded, false, "ProcessRunner: 超时不算成功")
-        expectEqual(elapsed < 5, true, "ProcessRunner: 超时后立刻返回,不等命令自己跑完")
+        expectEqual(slept?.status, SIGTERM, "ProcessRunner: 超时后立刻返回,不等命令自己跑完(到点被 SIGTERM 杀掉)")
 
         // 大输出不能死锁。管道缓冲区 64KB，写满之后子进程会阻塞在 write 上；如果先
         // waitUntilExit 再读管道，两边互相等 —— 这正是各调用点原来那个形状的隐患。

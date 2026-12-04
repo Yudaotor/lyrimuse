@@ -1072,10 +1072,10 @@ private func scriptServerTests() {
                 "常驻脚本: 答满次数换新进程")
     let failed = s.request("fail", timeout: 5)
     expectEqual(failed?.status == 1 && failed?.succeeded == false, true, "常驻脚本: 脚本报的状态码照子进程退出码交回")
-    let started = Date()
+    // hang 要 30 秒后才答:答了就是 timedOut == false,所以 timedOut 本身说明没等它。
     let hung = s.request("hang", timeout: 0.15)
     let launchesAfterHang = s.launchCount
-    expectEqual(hung?.timedOut == true && Date().timeIntervalSince(started) < 2, true, "常驻脚本: 超时按 timedOut 交回")
+    expectEqual(hung?.timedOut == true, true, "常驻脚本: 超时按 timedOut 交回")
     let afterHang = fields(s.request("d", timeout: 5))
     expectEqual(afterHang.count == 3 && afterHang[1] == "1" && s.launchCount == launchesAfterHang + 1, true,
                 "常驻脚本: 超时杀掉、下次重开")
@@ -1428,11 +1428,14 @@ private func spotifyWebProbeScriptTests() {
         runSpotifyWebProbeJS(js, page).flatMap { BrowserPositionProbe.parseReading(fromOsascriptOutput: $0) }
     }
 
+    let beforeRead = Date()
     let playing = read(SpotifyWebPageStub())
+    let afterRead = Date()
     expectEqual(playing?.seconds, 45, "Spotify 网页版探针: 整秒文字照旧交出")
     expectEqual(playing.flatMap { $0.precise.map { abs($0.seconds - 45.5) < 0.1 } }, true,
                 "Spotify 网页版探针: 播放器状态外推出毫秒位置(45.3 秒 + 状态过去的 0.2 秒)")
-    expectEqual(playing.flatMap { $0.precise.map { abs($0.readAt.timeIntervalSinceNow) < 5 } }, true,
+    // 读数时刻是 JS 的 Date.now() 整毫秒,比读之前那一刻最多早 1 毫秒。
+    expectEqual(playing.flatMap { $0.precise.map { $0.readAt >= beforeRead.addingTimeInterval(-0.002) && $0.readAt <= afterRead } }, true,
                 "Spotify 网页版探针: 精确读数带读它那一刻的墙钟")
     expectEqual(playing?.spotifyTrackID, "4uLU6hMCjMI75M1A2tKUQC", "Spotify 网页版探针: 交出曲目 ID")
 

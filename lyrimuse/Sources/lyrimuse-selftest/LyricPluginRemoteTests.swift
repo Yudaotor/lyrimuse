@@ -60,6 +60,7 @@ private enum RemoteReply {
     case body(Int, Data, [String: String])
     case redirect(String)
     case error(URLError.Code)
+    /// 30 秒后才答 200。
     case hang
 }
 
@@ -87,7 +88,10 @@ private final class RemoteStub: @unchecked Sendable {
     }
 }
 
-private final class RemoteStubProtocol: URLProtocol {
+private final class RemoteStubProtocol: URLProtocol, @unchecked Sendable {
+    /// 只在 startLoading 那条线程上读写。
+    private var stopped = false
+
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
@@ -108,11 +112,30 @@ private final class RemoteStubProtocol: URLProtocol {
         case .error(let code):
             client?.urlProtocol(self, didFailWithError: URLError(code))
         case .hang:
-            break
+            answerLate(url)
         }
     }
 
-    override func stopLoading() {}
+    override func stopLoading() { stopped = true }
+
+    /// 回调要回到 startLoading 那条线程上发;会话先超时的话 stopLoading 已经调过,不再答。
+    private func answerLate(_ url: URL) {
+        let loop = RemoteRunLoop(CFRunLoopGetCurrent())
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { [self] in
+            CFRunLoopPerformBlock(loop.value, CFRunLoopMode.defaultMode.rawValue) { [self] in
+                guard !stopped, let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [:]) else { return }
+                client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+                client?.urlProtocol(self, didLoad: Data("late".utf8))
+                client?.urlProtocolDidFinishLoading(self)
+            }
+            CFRunLoopWakeUp(loop.value)
+        }
+    }
+}
+
+private struct RemoteRunLoop: @unchecked Sendable {
+    let value: CFRunLoop
+    init(_ value: CFRunLoop) { self.value = value }
 }
 
 private final class RemoteBox<T>: @unchecked Sendable { var value: T? }
@@ -217,10 +240,9 @@ private func lyricPluginFetchRules() {
     var hurried = fetcher
     hurried.idleTimeout = 0.1
     hurried.totalTimeout = 0.2
-    let start = Date()
+    // slow.js 30 秒后才答 200:没按 0.1 / 0.2 秒的超时放弃就会收下它。
     let slow = fetch("https://example.com/slow.js", with: hurried)
-    expectEqual(slow, .failure(.unreachable), "下载: 一直不应答按超时算下不到")
-    expectEqual(Date().timeIntervalSince(start) < 5, true, "下载: 超时到点就返回")
+    expectEqual(slow, .failure(.unreachable), "下载: 一直不应答按超时算下不到,到点就返回")
 
     // 自动检查更新发的请求跟手动检查的是同一个:方法、地址、请求头逐项相同,只有审计日志里的用途不同。
     stub.reset(["https://example.com/source.js": .body(200, script, [:])])

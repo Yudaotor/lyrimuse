@@ -102,21 +102,20 @@ func runMainThreadIOTests() {
         print("\n== 主线程 I/O:冷启动的整份歌词缓存在后台解,主线程只等头一回(02 章决策 304) ==")
         MainActor.assumeIsolated {
             let seen = Seen()
-            let gate = DispatchSemaphore(value: 0)
+            let gate = DispatchSemaphore(value: 0), asked = DispatchSemaphore(value: 0)
             let slow = BoundedWaitBackgroundWork<Int>(work: {
                 gate.wait()
                 return 7
             }) { seen.finished.append($0) }
-            let firstAsk = Date()
+            // 活在两次都问完后才放行,最迟 30 秒自己放行:头一回等到做完、或第二回又等 60 秒的话,拿到的是 7 不是 nil。
+            DispatchQueue.global().async {
+                _ = asked.wait(timeout: .now() + 30)
+                gate.signal()
+            }
             let firstResult = slow.result(firstWait: 0.05)
-            let firstTook = Date().timeIntervalSince(firstAsk)
-            let secondAsk = Date()
-            let secondResult = slow.result(firstWait: 5)
-            let secondTook = Date().timeIntervalSince(secondAsk)
-            expectEqual([firstResult, secondResult], [nil, nil], "后台活: 没做完时拿不到结果")
-            expectEqual(firstTook < 1 && secondTook < 1, true,
-                        "后台活: 头一回最多等 firstWait,之后不再等(实测 \(firstTook) / \(secondTook) 秒)")
-            gate.signal()
+            let secondResult = slow.result(firstWait: 60)
+            asked.signal()
+            expectEqual([firstResult, secondResult], [nil, nil], "后台活: 没做完时拿不到结果,头一回最多等 firstWait,之后不再等")
             spin(until: { !seen.finished.isEmpty })
             expectEqual([seen.finished, [slow.result(firstWait: 0) ?? -1]], [[7], [7]], "后台活: 做完回主线程交一次,之后问得到结果")
             expectEqual(slow.ranOnMain, false, "后台活: 活在后台线程上跑")

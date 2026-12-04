@@ -96,6 +96,13 @@ step "Swift 可选数组 + 链、?? 长链"
 step "函数体里的局部类型"
 /usr/bin/python3 -B scripts/check-swift-local-types.py
 
+# selftest 里拿实际耗时做上限的断言(`Date().timeIntervalSince(t0) < 2` 这类),机器忙时误红(15 章决策 152)。
+# 只读、不到一秒,先跑脚本自检。校验的树早于这个脚本时跳过。
+if [ -f scripts/check-selftest-wallclock.py ]; then
+  step "selftest 的墙钟上限断言"
+  /usr/bin/python3 -B scripts/check-selftest-wallclock.py
+fi
+
 step "补丁版发布说明合并脚本自测"
 /usr/bin/python3 -B .github/scripts/compose_release_notes.py --self-test
 

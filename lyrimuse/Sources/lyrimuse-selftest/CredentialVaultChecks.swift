@@ -147,17 +147,19 @@ func credentialVaultChecks() {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-vault-\(UUID().uuidString)")
         _ = FileIO.createDirectory(dir)
         defer { FileIO.remove(dir) }
+        // 假 security 30 秒后才自己结束,结束时写下 finished;被杀掉就写不出来。
         let script = dir.appendingPathComponent("security")
-        _ = FileIO.write(Data("#!/bin/sh\nexec sleep 5\n".utf8), to: script)
+        let finished = dir.appendingPathComponent("finished")
+        let perl = #"my $end = time + 30; select(undef, undef, undef, 0.01) while time < $end; open(my $f, ">", $ARGV[0]);"#
+        _ = FileIO.write(Data("#!/bin/sh\nexec /usr/bin/perl -e '\(perl)' '\(finished.path)'\n".utf8), to: script)
         _ = ProcessRunner.run("/bin/chmod", ["755", script.path], timeout: 5)
         var cli = KeychainCLI(service: "s", account: "a")
         cli.executable = script.path
         cli.timeout = 0.1
-        let start = Date()
         var failure: KeychainCLI.Failure?
         do { _ = try cli.read() } catch let f as KeychainCLI.Failure { failure = f } catch {}
         expectEqual(failure, .timedOut, "限时: 钥匙串锁着(security 一直不返回)时报超时")
-        expectEqual(Date().timeIntervalSince(start) < 3, true, "限时: 到点就放弃,不等子进程自己结束")
+        expectEqual(FileManager.default.fileExists(atPath: finished.path), false, "限时: 到点就放弃,不等子进程自己结束")
         let store = CredentialVaultStore(keychain: cli)
         expectEqual(store.load() == nil, true, "读不出来: load 返回 nil(跟没有条目分开)")
         var unreadable: KeychainCLI.Failure?

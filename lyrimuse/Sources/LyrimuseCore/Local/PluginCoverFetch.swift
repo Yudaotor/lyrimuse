@@ -60,25 +60,43 @@ public enum PluginCoverFetch {
         return covers.appendingPathComponent(id, isDirectory: true)
     }
 
+    /// 一次取图的结果:`image` 有图;`missing` 引擎写了没取到的记号;`unanswered` 来源名不合规、投不出请求、
+    /// 等满 timeout 或被取消。
+    public enum Answer: Equatable, Sendable {
+        case image(Data)
+        case missing
+        case unanswered
+    }
+
     /// 这张封面的字节;来源名不合规、引擎没取到、没在跑、等满 timeout 都是 nil。不发任何网络请求。
     public static func data(for url: URL, source: String,
                             requests: URL = LyrimusePaths.configFile(requestDirectoryName),
                             covers: URL = LyrimusePaths.configFile(coverDirectoryName),
                             timeout: TimeInterval = defaultTimeout, poll: TimeInterval = 0.1) async -> Data? {
-        guard let folder = sourceDirectory(source, in: covers) else { return nil }
+        guard case .image(let data) = await answer(for: url, source: source, requests: requests, covers: covers,
+                                                   timeout: timeout, poll: poll) else { return nil }
+        return data
+    }
+
+    /// 同 `data(for:)`,另外交出没有图的原因。
+    public static func answer(for url: URL, source: String,
+                              requests: URL = LyrimusePaths.configFile(requestDirectoryName),
+                              covers: URL = LyrimusePaths.configFile(coverDirectoryName),
+                              timeout: TimeInterval = defaultTimeout, poll: TimeInterval = 0.1) async -> Answer {
+        guard let folder = sourceDirectory(source, in: covers) else { return .unanswered }
         let key = key(for: url)
         let image = folder.appendingPathComponent(key + ".img")
         let miss = folder.appendingPathComponent(key + ".miss")
-        if let data = FileIO.read(image) { return data }
+        if let data = FileIO.read(image) { return .image(data) }
         FileIO.remove(miss)
-        guard post(requestBody(url: url, source: source), to: requests.appendingPathComponent(key + ".json")) else { return nil }
+        guard post(requestBody(url: url, source: source), to: requests.appendingPathComponent(key + ".json")) else { return .unanswered }
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline, !Task.isCancelled {
-            if let data = FileIO.read(image) { return data }
-            if FileManager.default.fileExists(atPath: miss.path) { return nil }
+            if let data = FileIO.read(image) { return .image(data) }
+            if FileManager.default.fileExists(atPath: miss.path) { return .missing }
             try? await Task.sleep(nanoseconds: UInt64(poll * 1_000_000_000))
         }
-        return nil
+        return .unanswered
     }
 
     /// 先写到同目录的临时名、再改名到位:引擎只认 `.json` 结尾的,不会读到写了一半的请求。

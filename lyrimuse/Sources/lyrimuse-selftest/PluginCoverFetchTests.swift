@@ -73,13 +73,16 @@ func runPluginCoverFetchTests() {
     let missed = url("missed")
     let missedRequest = file(requests, missed, ".json"), missedMark = file(covers, missed, ".miss")
     let refusal = Thread {
-        for _ in 0..<200 where !FileManager.default.fileExists(atPath: missedRequest.path) { usleep(5_000) }
+        let until = Date().addingTimeInterval(30)
+        while !FileManager.default.fileExists(atPath: missedRequest.path), Date() < until { usleep(5_000) }
         try? Data().write(to: missedMark)
     }
     refusal.start()
-    let started = Date()
-    expectEqual(fetch(missed, timeout: 3), nil, "引擎写了没取到的记号:没有图")
-    expectEqual(Date().timeIntervalSince(started) < 2, true, "看到记号当场返回,不等满")
+    // 上限 30 秒只在不认记号时等得满,那时交回的是 unanswered。
+    let missedAnswer = waitFor {
+        await PluginCoverFetch.answer(for: missed, source: "plugin:org.example.lyrics", requests: requests, covers: coverRoot, timeout: 30, poll: 0.01)
+    }
+    expectEqual(missedAnswer, .missing, "引擎写了没取到的记号:没有图,看到记号就返回、不等满")
     expectEqual(fetch(url("nobody"), timeout: 0.1), nil, "引擎没在跑:等满就当没有")
     let escaping = url("escaping")
     let refused = waitFor { await PluginCoverFetch.data(for: escaping, source: "plugin:../escape", requests: requests, covers: coverRoot, timeout: 3, poll: 0.01) }
