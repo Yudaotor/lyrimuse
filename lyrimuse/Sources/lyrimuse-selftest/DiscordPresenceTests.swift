@@ -347,6 +347,9 @@ private func checkDiscordActivity() {
     expectEqual([app(.anyListen).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.anyListen.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.anyListen.registeredName], ["anyListen", "1577627372096847922", "any-listen"],
                 "Discord 应用: any-listen 归自己的应用")
+    expectEqual([app(.vlc).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.vlc.bundleIdentifier, webPlatformID: nil),
+                 DiscordPresence.Application.vlc.registeredName], ["vlc", "1578448383008317500", "VLC"],
+                "Discord 应用: VLC 归自己的应用")
     expectEqual(DiscordPresence.application(forBundleID: "com.example.player", webPlatformID: nil), .lyrimuse,
                 "Discord 应用: 认不出的播放器用 Lyrimuse 那个")
     expectEqual(DiscordPresence.applicationID(forBundleID: "com.example.player", webPlatformID: nil), DiscordPresence.applicationID,
@@ -359,7 +362,7 @@ private func checkDiscordActivity() {
     }
     // 还没在 Discord 开发者后台建应用的播放器(建应用要作者过人机验证),暂时用 Lyrimuse 那个;建好之后把 ID 补进
     // DiscordPresence 再从这里拿掉。
-    let awaitingApplication: Set<PlaybackPlayer> = [.vlc]
+    let awaitingApplication: Set<PlaybackPlayer> = []
     // 定了不单建、一直用 Lyrimuse 那个的播放器。
     let sharesLyrimuseApplication: Set<PlaybackPlayer> = []
     for player in awaitingApplication {
