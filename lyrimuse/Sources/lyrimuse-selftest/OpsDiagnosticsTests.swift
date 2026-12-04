@@ -32,11 +32,22 @@ private final class Slot: @unchecked Sendable {
 // 接线:真的投探测、主线程执行到、报事件。间隔与阈值调短,事件交给回调(不记日志、不采样)。
 // 空闲那段要比卡顿阈值短一截:机器被别的编译占满时主线程晚几百毫秒才执行到探测是常事,
 // 空闲窗口长过阈值就会把这种调度延迟当成卡顿报出来。
+// 停顿和收尾都等事件、不按固定时长(15 章决策 150):事件经看门狗自己的队列交出,机器忙时晚多久没有上限,
+// 按时长切的窗口会把上一例迟到的事件算进下一例。
 private final class EventBox: @unchecked Sendable {
     private let lock = NSLock()
+    private let arrived = DispatchSemaphore(value: 0)
     private var items: [MainThreadWatchdog.Tracker.Event] = []
-    func append(_ event: MainThreadWatchdog.Tracker.Event) { lock.lock(); items.append(event); lock.unlock() }
+    func append(_ event: MainThreadWatchdog.Tracker.Event) {
+        lock.lock(); items.append(event); lock.unlock()
+        arrived.signal()
+    }
     var events: [MainThreadWatchdog.Tracker.Event] { lock.lock(); defer { lock.unlock() }; return items }
+    /// 当前线程干等(不跑 run loop,主线程上调就是让主线程卡住),直到 `done` 成立或过了 `timeout` 秒。
+    func block(until done: ([MainThreadWatchdog.Tracker.Event]) -> Bool, timeout: TimeInterval) {
+        let deadline = DispatchTime.now() + timeout
+        while !done(events), arrived.wait(timeout: deadline) == .success {}
+    }
 }
 
 @MainActor
@@ -1478,7 +1489,7 @@ func runOpsDiagnosticsTests() {
                     "预期停顿: 记遥测、采样之前先看是不是预期内的,两处判卡顿都带上探测投出的时刻")
         let box = EventBox()
         // 节流读数一直报锁屏:空闲时不该因此报任何事件,卡住时报的那次带上标记。
-        // 起采 0.5 秒、算卡顿 1.4 秒:先停 0.8 秒(起采了、没算卡顿、恢复时丢掉),再停 1.7 秒(起采早于卡顿、恢复时不丢)。
+        // 起采 0.5 秒、算卡顿 1.4 秒:先停到起采报出来就放开(没算卡顿、恢复时丢掉),再停到报出卡顿才放开(起采早于卡顿、恢复时不丢)。
         let probe = W(probeInterval: 0.05, stallThreshold: 0.5, sampleAfter: 0.5, hangAfter: 1.4,
                       throttle: { MainThreadThrottle.Reading(screenLocked: true, priority: nil) }) { box.append($0) }
         probe.start()
@@ -1493,14 +1504,23 @@ func runOpsDiagnosticsTests() {
             case .throttled: return "throttled"
             }
         }
-        Thread.sleep(forTimeInterval: 0.8)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        let short = box.events.map(kind)
+        func kinds(from start: Int) -> [String] { box.events.dropFirst(start).map(kind) }
+        // 恢复后跑主 run loop(探测块要在主线程上执行),直到这一例最后一个事件交到;上限只有测试失败时才等得满。
+        func settle(from start: Int, until last: String) {
+            let deadline = Date().addingTimeInterval(5)
+            while !kinds(from: start).contains(last), Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+        }
+        // 等不到起采也在卡顿时长之前放开,别让这一例串成卡顿。
+        box.block(until: { $0.map(kind).contains("sample") }, timeout: 1.2)
+        settle(from: 0, until: "discarded")
+        let short = kinds(from: 0)
         expectEqual(short, ["sample", "recovered", "discarded"],
                     "卡顿探针(接线): 停过起采时刻、没到卡顿就恢复,起采一次、恢复后丢掉,不报卡顿")
         let shortCount = box.events.count
-        Thread.sleep(forTimeInterval: 1.7)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        box.block(until: { $0.dropFirst(shortCount).map(kind).contains("stalled") }, timeout: 5)
+        settle(from: shortCount, until: "recovered")
         probe.stop()
         let got = Array(box.events.dropFirst(shortCount))
         expectEqual(got.map(kind).filter { $0 != "throttled" }, ["sample", "stalled", "recovered"],
