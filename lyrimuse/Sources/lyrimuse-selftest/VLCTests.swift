@@ -168,6 +168,51 @@ func runVLCTests() {
         expectEqual(I.playingMediaPath(["/usr/lib/a.dylib", "/x/Music/VLCClick.flac", "/x/prefs.plist"]), "/x/Music/VLCClick.flac",
                     "VLC 视频: 开着的文件里挑媒体文件")
         expectEqual(I.playingMediaPath(["/usr/lib/a.dylib"]), nil, "VLC 视频: 没有开着的媒体文件为 nil")
+        // 视频放完时 VLC 已经关掉它、开着下一首,报的还是视频那一帧(02 章决策 339)。
+        let tags: [String: (title: String, duration: Double?)] = [
+            "/m/VLCClick-m4a.m4a": ("VLC咔哒m4a", 60), "/m/VLC测试MV.mp4": ("VLC测试MV", 30.02), "/m/无标签.m4a": ("", 60),
+            "/m/同名音频.flac": ("VLC测试MV", 241), "/m/没时长.ogg": ("别的歌", nil),
+        ]
+        let read = { (p: String) -> (title: String, duration: Double?)? in tags[p] }
+        expectEqual([I.fileIsThisTrack(path: "/m/VLCClick-m4a.m4a", title: "VLC测试视频.mp4", artist: "", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/VLC测试视频.mp4", title: "VLC测试视频.mp4", artist: "", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/vlc测试视频.MP4", title: "VLC测试视频.mp4", artist: nil, duration: nil, tags: read)],
+                    [false, true, true], "VLC 视频: 文件名那一帧按文件名认开着的文件是不是这一首(不分大小写)")
+        expectEqual([I.fileIsThisTrack(path: "/m/VLCClick-m4a.m4a", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/无标签.m4a", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/VLC测试MV.mp4", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/同名音频.flac", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/别的.mp4", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/没时长.ogg", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 30, tags: read),
+                     I.fileIsThisTrack(path: "/m/VLCClick-m4a.m4a", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: nil, tags: read),
+                     I.fileIsThisTrack(path: "/m/VLCClick-m4a.m4a", title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: 59, tags: read)],
+                    [false, false, true, true, true, true, true, true],
+                    "VLC 视频: 写了标签的,歌名对不上且时长差 1.5 秒以上才不是这一首;读不出文件、没有时长当是")
+        expectEqual([I.titleIsVideo(title: "VLC测试视频.mkv", artist: ""), I.titleIsVideo(title: "VLC测试视频.mp4", artist: ""),
+                     I.titleIsVideo(title: "VLC测试视频.mkv", artist: "某人"), I.titleIsVideo(title: "VLCClick.flac", artist: nil)],
+                    [true, false, false, false], "VLC 视频: 文件名那一帧只用于视频的扩展名不看文件就算")
+        expectEqual([I.videoInput(titleIsVideo: true, file: false, remembered: false),
+                     I.videoInput(titleIsVideo: false, file: false, remembered: true),
+                     I.videoInput(titleIsVideo: false, file: true, remembered: false),
+                     I.videoInput(titleIsVideo: false, file: nil, remembered: true),
+                     I.videoInput(titleIsVideo: false, file: nil, remembered: false)],
+                    [true, false, true, true, nil],
+                    "VLC 视频: 开着的文件是这一首就看它(同名同歌手的音频照当歌);不是这一首或没开着,认出过的照算视频")
+        let ended = I.verdict(title: "VLC测试视频.mp4", artist: "", video: I.videoInput(titleIsVideo: false, file: nil, remembered: true),
+                              previous: bareVideoLater.sighting, now: at(31))
+        expectEqual(ended.verdict, .video, "VLC 视频: 放完那一帧开着的是下一首,照算视频、不当歌报给引擎")
+        let classifier = sourceBody("public static func classify(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> Verdict {",
+                                    in: (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                                        .appendingPathComponent("LyrimuseCore/Local/VLCPlayerInfo.swift"), encoding: .utf8)) ?? "")
+        expectEqual([sourceHas(classifier, "fileIsThisTrack(path: open.path, title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration,\ntags: cachedTags(path:)) ? open : nil"),
+                     sourceHas(classifier, "let video = videoInput(titleIsVideo: titleIsVideo(title: snapshot.title, artist: snapshot.artist), file: file?.video,\nremembered: videoTracks.withLock { $0.contains(key) })"),
+                     sourceHas(classifier, "if result == .video, file != nil {\nvideoTracks.withLock")],
+                    [true, true, true], "VLC 视频: 只拿是这一首的那个文件判、只按它记下认出过的视频")
+        expectEqual([VLCPlaylist.track(VLCPlaylist.Row(title: "VLC测试MV", artist: "Lyrimuse测试 VLC", duration: "00:30"),
+                             rememberedVideo: ["Lyrimuse测试 VLC|VLC测试MV"]).artist,
+                     VLCPlaylist.track(VLCPlaylist.Row(title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", duration: "00:20"),
+                             rememberedVideo: ["Lyrimuse测试 VLC|VLC测试MV"]).artist],
+                    ["", "Lyrimuse测试 VLC"], "VLC 待播: 这次运行里认出过是视频的那一首(写了标签的 MV)歌手留空、不预取")
     }
 
     // ---- 脚本控制与音量 ----
@@ -354,7 +399,7 @@ func runVLCTests() {
         let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
         expectEqual([sourceHas(client, "|| [.video, .radio].contains(VLCPlayerInfo.classify(snapshot))"),
                      sourceHas(sourceText("LyrimuseCore/Local/VLCPlayerInfo.swift"),
-                               "let seenAsVideo = file == nil && videoTracks.withLock { $0.contains(key) }")],
+                               "if let file { return file }\nreturn remembered ? true : nil")],
                     [true, true], "VLC 视频: 电台、视频都不当歌;认出过的视频停下、文件关了照算视频")
         expectEqual(sourceHas(coordinator, "if player == .vlc {\nreturn await MusicAutomationPermission.status(bundleID: player.bundleIdentifier, askIfNeeded: false) == .authorized"),
                     true, "VLC 音量: 后台读音量只在已授权时发脚本,不替用户弹授权框")

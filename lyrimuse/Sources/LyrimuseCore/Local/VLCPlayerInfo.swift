@@ -7,6 +7,9 @@ import os
 ///   MP4 家族(`mp4` / `m4v` / `mov` / `3gp`)看文件里有没有画面轨(`MP4VideoTrack`)。视频一律不当歌,跟 Pine Player、IINA 放视频
 ///   同一个取舍(02 章决策 191、315)。认出过是视频的那一首(歌名 + 歌手)停下、文件关了之后照算视频,不然停住的那一帧
 ///   按暂停着的歌留在屏上。没有开着的媒体文件(网络流)不按文件判。
+/// - 开着的文件不一定是报的这一首:放完一个文件时它先关掉这个、开下一个,报的还停在这一首的最后一帧。只按「开着的文件是
+///   这一首」(`fileIsThisTrack`)时才拿它判,不是就当没有开着的文件;文件名那一帧的扩展名只用于视频的,不看文件直接算视频。
+///   见 02 章决策 339。
 /// - 网络电台:VLC 只往系统报台名(没有歌手、没有时长),流里每首的歌名不报。没有时长又没有歌手的按电台,不当歌
 ///   (没读标签那一帧除外)。
 /// - 第一次放某个文件时它先报一帧歌名是带扩展名的文件名、没有歌手的,约半秒后才换成标签那份:同一个歌名连着见到
@@ -40,6 +43,37 @@ public enum VLCPlayerInfo {
         let ext = URL(fileURLWithPath: path).pathExtension.lowercased()
         if videoExtensions.contains(ext) { return true }
         return mp4FamilyExtensions.contains(ext) && hasVideoTrack(path)
+    }
+
+    /// 开着的那个文件是不是报的这一首:文件名那一帧比文件名;写了标签的,文件里的歌名对得上就是,对不上(含文件里没有歌名)
+    /// 时两边时长都有且差 1.5 秒以上才算不是;读不出文件、没有时长都当是。`tags` 读文件里的(歌名, 时长)。纯函数,selftest 覆盖。
+    public static func fileIsThisTrack(path: String, title: String?, artist: String?, duration: Double?,
+                                       tags: (String) -> (title: String, duration: Double?)?) -> Bool {
+        func folded(_ s: String) -> String {
+            s.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        if VLCPlayhead.isFileNameTitle(title: title, artist: artist), let title {
+            return folded(URL(fileURLWithPath: path).lastPathComponent) == folded(title)
+        }
+        guard let fileTags = tags(path) else { return true }
+        if !fileTags.title.isEmpty, folded(fileTags.title) == folded(title ?? "") { return true }
+        guard let a = fileTags.duration, let b = duration, a > 0, b > 0 else { return true }
+        return abs(a - b) <= 1.5
+    }
+
+    /// 这一份快照按哪个「是不是视频」判(nil = 不知道,照歌):文件名那一帧的扩展名只用于视频的直接算;`file` 是开着的、
+    /// 是这一首的那个文件是不是视频,有就看它;没有(没开着文件,或开着的是别的),认出过是视频的那一首照算。纯函数,selftest 覆盖。
+    public static func videoInput(titleIsVideo: Bool, file: Bool?, remembered: Bool) -> Bool? {
+        if titleIsVideo { return true }
+        if let file { return file }
+        return remembered ? true : nil
+    }
+
+    /// 文件名那一帧的扩展名只用于视频。纯函数,selftest 覆盖。
+    public static func titleIsVideo(title: String?, artist: String?) -> Bool {
+        guard VLCPlayhead.isFileNameTitle(title: title, artist: artist), let title,
+              let ext = mediaExtension(of: title) else { return false }
+        return videoExtensions.contains(ext)
     }
 
     /// 开着的文件里正在放的那个媒体文件(最后打开的那个)。纯函数,selftest 覆盖。
@@ -95,6 +129,8 @@ public enum VLCPlayerInfo {
     /// 认出过是视频的那几首(`MediaControlSnapshot.trackKey`)。
     private static let videoTracks = OSAllocatedUnfairLock<Set<String>>(initialState: [])
     private static let videoFilesLimit = 64
+    /// 文件路径 → 文件里的(歌名, 时长),读不出为 nil。同一个文件只读一次盘。
+    private static let fileTags = OSAllocatedUnfairLock<[String: (title: String, duration: Double?)?]>(initialState: [:])
     private static let loggedVideo = OSAllocatedUnfairLock<String?>(initialState: nil)
 
     /// 正在放的文件是不是视频;找不到开着的媒体文件为 nil。会读盘(同一个文件只读一次),在轮询的后台线程上调。
@@ -111,16 +147,36 @@ public enum VLCPlayerInfo {
         return (path, video)
     }
 
+    /// 读文件里的(歌名, 时长),同一个文件只读一次盘。
+    static func cachedTags(path: String) -> (title: String, duration: Double?)? {
+        if let known = fileTags.withLock({ $0[path] }) { return known }
+        let read = LocalAudioFileTags.read(path: path).map { (title: $0.title, duration: $0.duration) }
+        fileTags.withLock { cache in
+            if cache.count >= videoFilesLimit { cache.removeAll() }
+            cache[path] = .some(read)
+        }
+        return read
+    }
+
+    /// 认出过是视频的那几首(`MediaControlSnapshot.trackKey`)。待播列表(`VLCPlaylist`)按它把写了标签的 MV 也当视频。
+    public static func rememberedVideoKeys() -> Set<String> {
+        videoTracks.withLock { $0 }
+    }
+
     /// 轮询线程上用:这一份快照的结论。不是 VLC 的交回 `.song`、不动记录。
     public static func classify(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> Verdict {
         guard snapshot.bundleIdentifier == bundleID else { return .song }
         if isRadio(title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration) { return .radio }
-        let file = playingVideo(pid: snapshot.processIdentifier)
+        let open = playingVideo(pid: snapshot.processIdentifier)
+        let file = open.flatMap { open in
+            fileIsThisTrack(path: open.path, title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration,
+                            tags: cachedTags(path:)) ? open : nil
+        }
         let key = snapshot.trackKey
-        let seenAsVideo = file == nil && videoTracks.withLock { $0.contains(key) }
+        let video = videoInput(titleIsVideo: titleIsVideo(title: snapshot.title, artist: snapshot.artist), file: file?.video,
+                               remembered: videoTracks.withLock { $0.contains(key) })
         let result = sighting.withLock { s -> Verdict in
-            let next = verdict(title: snapshot.title, artist: snapshot.artist, video: seenAsVideo ? true : file?.video,
-                               previous: s, now: now)
+            let next = verdict(title: snapshot.title, artist: snapshot.artist, video: video, previous: s, now: now)
             s = next.sighting
             return next.verdict
         }
@@ -130,13 +186,16 @@ public enum VLCPlayerInfo {
                 keys.insert(key)
             }
         }
-        if result == .video, let file {
+        if result == .video {
+            let logKey = file?.path ?? "track:" + key
             let log = loggedVideo.withLock { last -> Bool in
-                defer { last = file.path }
-                return last != file.path
+                defer { last = logKey }
+                return last != logKey
             }
             if log {
-                logger.notice("vlc: video, not reported as a song title=\(snapshot.title ?? "", privacy: .public) file=\(URL(fileURLWithPath: file.path).lastPathComponent, privacy: .public)")
+                let name = file.map { URL(fileURLWithPath: $0.path).lastPathComponent }
+                    ?? open.map { "- (open: " + URL(fileURLWithPath: $0.path).lastPathComponent + ")" } ?? "-"
+                logger.notice("vlc: video, not reported as a song title=\(snapshot.title ?? "", privacy: .public) file=\(name, privacy: .public)")
             }
         } else if result == .song {
             loggedVideo.withLock { $0 = nil }
@@ -148,6 +207,7 @@ public enum VLCPlayerInfo {
     public static func reset() {
         sighting.withLock { $0 = nil }
         videoFiles.withLock { $0.removeAll() }
+        fileTags.withLock { $0.removeAll() }
         videoTracks.withLock { $0.removeAll() }
         loggedVideo.withLock { $0 = nil }
     }

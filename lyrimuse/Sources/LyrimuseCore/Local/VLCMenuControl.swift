@@ -166,11 +166,13 @@ public enum VLCPlaylist {
         }
     }
 
-    /// 一行换成曲目。纯函数,selftest 覆盖。
-    public static func track(_ row: Row) -> PinePlaylist.Track {
+    /// 一行换成曲目。视频那一行歌手留空(引擎跳过):扩展名只用于视频的,或这次运行里认出过是视频的那一首(`rememberedVideo`,
+    /// 键同 `MediaControlSnapshot.trackKey`,行里的歌手歌名原样拼)。纯函数,selftest 覆盖。
+    public static func track(_ row: Row, rememberedVideo: Set<String> = []) -> PinePlaylist.Track {
         let seconds = PinePlaylist.duration(row.duration) ?? 0
         let ext = (VLCPlayerInfo.mediaExtension(of: row.title) ?? "").lowercased()
-        if VLCPlayerInfo.videoExtensions.contains(ext) {
+        if VLCPlayerInfo.videoExtensions.contains(ext)
+            || rememberedVideo.contains(MediaControlSnapshot.trackKey(artist: row.artist, title: row.title)) {
             return PinePlaylist.Track(title: row.title, artist: "", album: "", duration: seconds, file: "")
         }
         guard row.artist.isEmpty else {
@@ -187,7 +189,8 @@ public enum VLCPlaylist {
     /// 读列表、选中的那一行和菜单里的档;VLC 没在跑、没有辅助功能权限、找不到那张表时为 nil。会阻塞跨进程查询,别在主线程调。
     public static func queueReply() -> QueueReply? {
         guard let table = readRows() else { return nil }
-        return QueueReply(tracks: table.rows.map(track), repeating: VLCMenuControl.readState().map(VLCMenuControl.queueRepeating),
+        let videos = VLCPlayerInfo.rememberedVideoKeys()
+        return QueueReply(tracks: table.rows.map { track($0, rememberedVideo: videos) }, repeating: VLCMenuControl.readState().map(VLCMenuControl.queueRepeating),
                           current: table.selected)
     }
 
