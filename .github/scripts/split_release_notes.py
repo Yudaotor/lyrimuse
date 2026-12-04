@@ -298,8 +298,13 @@ def render_html(lines: list[str], lang: str) -> str:
             close_list()
             break
         flush_table()
-        if first and re.fullmatch(r"v\d+\.\d+\.\d+", stripped):
-            # 正文首行的版本号不输出:「软件更新」页卡片标题已经写着「Lyrimuse X.Y.Z」。
+        if re.fullmatch(r"v\d+\.\d+\.\d+", stripped):
+            # 正文首行的版本号不输出:「软件更新」页卡片标题已经写着「Lyrimuse X.Y.Z」。之后的版本号行是
+            # compose_release_notes.py 接上的同一大版本更早各版,画成版本小标题。
+            if not first:
+                flush_para()
+                close_list()
+                body.append("<h2>" + html.escape(stripped) + "</h2>")
             first = False
             continue
         first = False
@@ -328,6 +333,7 @@ def render_html(lines: list[str], lang: str) -> str:
         f'<!DOCTYPE html>\n<html lang="{lang}"><head><meta charset="utf-8"><style>\n'
         "body{font:13px -apple-system,'PingFang SC',sans-serif;line-height:1.55;margin:14px;color:#333}\n"
         "@media(prefers-color-scheme:dark){body{color:#ddd;background:#1e1e1e}a{color:#6cf}}\n"
+        "h2{font-size:15px;margin:24px 0 2px}\n"
         "h3{font-size:14px;margin:16px 0 6px}\n"
         # 不要列表自带的项目符号和缩进(条目前的「• 」是正文里的字符):条目跟它上面的小节标题左边缘对齐。带 disc 的默认样式
         # 在 Sparkle 那扇窄弹窗里会把每条推进去一截,点和文字之间还空着一大段,而换行后的续行

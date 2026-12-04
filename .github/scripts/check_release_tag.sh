@@ -11,18 +11,22 @@
 #      不是查两行注释在不在。
 #   5. 正式版 tag 的正文与 CHANGELOG.md 对应节**逐字相同**(打 tag 时由 changelog_section.sh 抽节
 #      喂给 -F,这一条保证两边不分叉)。预发布 tag(vX.Y.Z-(alpha|beta|rc).N)跳过:测试版不进 CHANGELOG。
-# 用法: check_release_tag.sh <tag> [--body-out FILE]
-#   --body-out 把正文原样写到 FILE(CI 用它喂 appcast 与 Release 正文,正文只读这一次)。
+# 用法: check_release_tag.sh <tag> [--body-out FILE] [--display-out FILE]
+#   --body-out 把正文原样写到 FILE(CI 用它喂 Discord 公告,正文只读这一次)。
+#   --display-out 把显示用的说明写到 FILE(CI 用它喂 appcast 与 Release 正文):compose_release_notes.py 给补丁版接上
+#   同一个主.次版本更早各版的正文,接完同样要拆得成中英两份。
 # 报错文案用英文,跟 release.yml 其它 ::error:: 一致(CI 日志的读者不一定读中文)。
 set -euo pipefail
 
-usage() { echo "usage: $0 <tag> [--body-out FILE]" >&2; exit 2; }
+usage() { echo "usage: $0 <tag> [--body-out FILE] [--display-out FILE]" >&2; exit 2; }
 [ $# -ge 1 ] || usage
 TAG="$1"; shift
 BODY_OUT=""
+DISPLAY_OUT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --body-out) [ $# -ge 2 ] || usage; BODY_OUT="$2"; shift 2 ;;
+    --display-out) [ $# -ge 2 ] || usage; DISPLAY_OUT="$2"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -80,7 +84,17 @@ case "$TAG" in
     ;;
 esac
 
+DISPLAY_NOTE=""
+if [ -n "$DISPLAY_OUT" ]; then
+  python3 "$SCRIPT_DIR/compose_release_notes.py" "$TAG" "$TMP_DIR/notes.md" "$REPO_ROOT/CHANGELOG.md" > "$TMP_DIR/display.md" \
+    || fail "compose_release_notes.py failed for '$TAG'"
+  if ! python3 "$SCRIPT_DIR/split_release_notes.py" "$TMP_DIR/display.md" "$TMP_DIR/split-display" >/dev/null; then
+    fail "the display notes for '$TAG' (earlier patch sections of the same minor version added by compose_release_notes.py) could not be split into English + Chinese"
+  fi
+  cp "$TMP_DIR/display.md" "$DISPLAY_OUT"
+  DISPLAY_NOTE=", display notes $(LC_ALL=C wc -c < "$TMP_DIR/display.md" | tr -d ' ') bytes"
+fi
 if [ -n "$BODY_OUT" ]; then
   printf '%s\n' "$BODY" > "$BODY_OUT"
 fi
-echo "check_release_tag: $TAG ok (annotated, $(printf '%s' "$BODY" | wc -c | tr -d ' ') bytes, splits into en + zh-Hans$CHANGELOG_NOTE)"
+echo "check_release_tag: $TAG ok (annotated, $(printf '%s' "$BODY" | wc -c | tr -d ' ') bytes, splits into en + zh-Hans$CHANGELOG_NOTE$DISPLAY_NOTE)"

@@ -117,6 +117,10 @@ jobs:
         # 就抓到了 3 对重复 key。
         run: python3 lyrimuse/scripts/check_strings_parity.py
 
+      - name: 补丁版发布说明合并脚本自测
+        # 补丁版的 Sparkle 说明和 Release 正文接上同一个主.次版本更早各版(取节规则跟 App 卡片同一条)。
+        run: python3 .github/scripts/compose_release_notes.py --self-test
+
       - name: 注释卫生
         # 注释里不许有日期戳、人物归因、临时状态这类过程性内容,源码里不许有不可见字符(规则见脚本开头)。
         # 本地提交前的 scripts/commit-checks.sh 也跑它;放在这里,外部 PR 同样要过。

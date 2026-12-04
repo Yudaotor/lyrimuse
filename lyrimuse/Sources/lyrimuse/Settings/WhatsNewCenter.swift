@@ -76,7 +76,8 @@ final class WhatsNewCenter {
         self.bannerVersion = nil
     }
 
-    /// 这次更新的内容:包里那份 CHANGELOG.md(build.sh 拷进 Resources)里基准版本之后到当前版本的各节,同名小节并在一起。
+    /// 这次更新的内容:包里那份 CHANGELOG.md(build.sh 拷进 Resources)里基准版本之后到当前版本的各节,补丁版连带同一个
+    /// 主.次版本更早的各节(`ReleaseNotes.versionedSections`),同名小节并在一起。
     /// 按界面语言取:简体、英文直接拆 CHANGELOG,别的语言取包里 `release-notes/<语言包>.json` 的译文,缺的那一版退回英文
     /// (繁体退回简体转写),规则在 Core `ReleaseNotes.localize`;一节都找不到为空。
     static func currentNotes() -> [ReleaseNotes.Section] {

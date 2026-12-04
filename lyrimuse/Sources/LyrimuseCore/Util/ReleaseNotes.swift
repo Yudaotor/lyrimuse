@@ -46,8 +46,10 @@ public enum ReleaseNotes {
         return lines[(start + 1)..<end].joined(separator: "\n")
     }
 
-    /// `baseline` 之后到 `current` 为止(含)各版的正文,按文件里的次序(新的在前);一节都没有时退回 `current` 那一节。
-    /// 跳过几个版本升上来的用户看到中间每一版的内容。
+    /// `baseline` 之后到 `current` 为止(含)各版的正文,加上跟 `current` 同一个主.次版本、不比它新的各节(补丁版 x.y.z
+    /// 连带 x.y.z-1 … x.y.0),每版一节、按文件里的次序(新的在前);一节都没有时退回 `current` 那一节。
+    /// 跳过几个版本升上来的用户看到中间每一版的内容;补丁版跟它的 x.y.0 算同一个大版本,从哪一版升上来都看得到整个大版本。
+    /// 跟 `.github/scripts/compose_release_notes.py`(Sparkle 说明、Release 正文)同一条取节规则。见 14 章决策 305。
     public static func sections(after baseline: String, through current: String, in changelog: String) -> [String] {
         versionedSections(after: baseline, through: current, in: changelog).map(\.body)
     }
@@ -60,8 +62,10 @@ public enum ReleaseNotes {
             guard trimmed.hasPrefix("## v") else { return nil }
             return String(trimmed.dropFirst(4))
         }
+        let line = WhatsNew.featureVersion(current)
         let inRange = versions.filter {
-            WhatsNew.compare($0, baseline) == .orderedDescending && WhatsNew.compare($0, current) != .orderedDescending
+            WhatsNew.compare($0, current) != .orderedDescending
+                && (WhatsNew.compare($0, baseline) == .orderedDescending || WhatsNew.featureVersion($0) == line)
         }
         let picked = inRange.isEmpty ? [current] : inRange
         return picked.compactMap { version in section(version: version, in: changelog).map { (version, $0) } }

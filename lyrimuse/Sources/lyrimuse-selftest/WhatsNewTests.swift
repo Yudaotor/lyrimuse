@@ -103,6 +103,76 @@ func runWhatsNewTests() {
     }
 
     do {
+        print("\n== 本次更新:补丁版连带同一个大版本的各节 ==")
+        let changelog = """
+        ## v1.15.2
+
+        Fixed / 修复
+        - Fixed C
+          修复 C
+
+        ## v1.15.1
+
+        Improved / 改进
+        - Improved B
+          改进 B
+
+        Fixed / 修复
+        - Fixed B
+          修复 B
+
+        Removed / 移除
+        - Removed B
+          移除 B
+
+        ## v1.15.0
+
+        New / 新功能
+        - Added A
+          新增 A
+
+        Improved / 改进
+        - Improved A
+          改进 A
+
+        Fixed / 修复
+        - Fixed A
+          修复 A
+
+        ## v1.14.1
+
+        Fixed / 修复
+        - Fixed Z
+          修复 Z
+
+        ## v1.14.0
+
+        New / 新功能
+        - Added Y
+          新增 Y
+        """
+        func picked(_ baseline: String, _ current: String) -> [String] {
+            ReleaseNotes.versionedSections(after: baseline, through: current, in: changelog).map(\.version)
+        }
+        expectEqual(picked("1.15.0", "1.15.1"), ["1.15.1", "1.15.0"], "补丁版: 从 x.y.0 升上来也带上 x.y.0")
+        expectEqual(picked("1.15.1", "1.15.2"), ["1.15.2", "1.15.1", "1.15.0"], "补丁版: 带上 x.y.z-1 … x.y.0,新的在前")
+        expectEqual(picked("1.15.2", "1.15.2"), ["1.15.2", "1.15.1", "1.15.0"], "基准就是当前: 仍带上同一大版本更早的各节")
+        expectEqual(picked("1.14.1", "1.15.1"), ["1.15.1", "1.15.0"], "跨大版本: 跨过的各版和同一大版本的并集,不重复")
+        expectEqual(picked("1.13.0", "1.15.1"), ["1.15.1", "1.15.0", "1.14.1", "1.14.0"], "跨大版本: 中间每一版都在")
+        expectEqual(picked("1.14.0", "1.14.1"), ["1.14.1", "1.14.0"], "补丁版: 不带比当前新的节")
+        expectEqual(picked("1.15.0", "1.15.0"), ["1.15.0"], "x.y.0: 只有自己那一节")
+        let merged = ReleaseNotes.merge(ReleaseNotes.versionedSections(after: "1.15.0", through: "1.15.1", in: changelog).map {
+            ReleaseNotes.parse($0.body, chinese: false)
+        })
+        expectEqual(merged, [
+            .init(title: "Improved", items: ["Improved B", "Improved A"]),
+            .init(title: "Fixed", items: ["Fixed B", "Fixed A"]),
+            .init(title: "Removed", items: ["Removed B"]),
+            .init(title: "New", items: ["Added A"]),
+        ], "合并: 补丁版跟 x.y.0 照常合并,补丁版的小节和条目排在前面")
+    }
+
+    do {
         print("\n== 本次更新:仓库里的 CHANGELOG 每一版都拆得开 ==")
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()

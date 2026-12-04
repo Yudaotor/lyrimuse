@@ -90,6 +90,9 @@ step "面板 / 灵动岛按钮台账"
 step "Swift 可选数组 + 链"
 /usr/bin/python3 -B scripts/check-swift-plus-chains.py
 
+step "补丁版发布说明合并脚本自测"
+/usr/bin/python3 -B .github/scripts/compose_release_notes.py --self-test
+
 step "发布版写过的偏好键删掉后登记成死键"
 /usr/bin/python3 -B scripts/check-retired-defaults.py --repo "${PRIVATE_COMMIT_REPO:-.}"
 
