@@ -228,7 +228,7 @@ var playerScrobbleLabels = map[string]string{
 	weReadBundleID:       "WeRead (macOS)",
 	seratoDJBundleID:     "Serato DJ (macOS)",
 	iinaBundleID:         "IINA (macOS)",
-	anyListenBundleID:    "any-listen (macOS)",
+	anyListenBundleID:    "Any Listen (macOS)",
 	vlcBundleID:          "VLC (macOS)",
 }
 

@@ -716,7 +716,7 @@
       "displayName": {
         "literal": "Any Listen"
       },
-      "scrobbleLabel": "any-listen (macOS)",
+      "scrobbleLabel": "Any Listen (macOS)",
       "nativeLyricSource": "anylisten",
       "positionTier": "cleanExtrapolated",
       "republishesZeroAnchor": false,
