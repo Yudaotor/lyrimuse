@@ -5,7 +5,8 @@
 # 用法:scripts/test-build-lock-takeover.sh [仓库根,默认本脚本上一级](读 <仓库根>/lyrimuse/build.sh 和 <仓库根>/scripts/heavy-gate.sh)
 # 每项打 ok / FAIL,最后一行 all ok 或 N failure(s),退出码对应。
 # 测的是 15 章决策 119、144:排队锁的持有者不在了才接管;接管闸按持有者判陈旧(活着的不删、pid 复用照样回收、被 SIGKILL 的
-# 马上回收、没写上 owner 的仍按一分钟),拿着接管闸时被 TERM 放回,接管闸被占时排队不空转、照样看排队上限。
+# 马上回收、没写上 owner 的仍按一分钟),拿着接管闸时被 TERM 放回,接管闸被占时排队不空转、照样看排队上限;15 章决策 148:
+# 一次性的排队提示在等的东西变了(接管闸被占 ↔ 另一个 build.sh 在跑)时再打一次。
 set -u
 unset LYRIMUSE_BUILD_WAIT_MAX LYRIMUSE_SIGN_ID LYRIMUSE_VERSION LYRIMUSE_NO_SOURCE_SNAPSHOT LYRIMUSE_MEDIA_CONTROL_PREFIX \
   LYRIMUSE_RELEASE_BUILD LYRIMUSE_HEAVY_GATE_TOKEN LYRIMUSE_HEAVY_GATE_DIR CMUX_WORKSPACE_ID
@@ -144,6 +145,62 @@ if [ "$rc" = 75 ] && [ "${n:-99}" -le 4 ] && ! grep -qx '0.2' "$T/sleeps"; then
   ok "被占时不空转(睡了 $n 次:$(tr '\n' ' ' < "$T/sleeps"))"
 else fail "被占时不空转" "退出码 $rc,睡了 ${n:-?} 次:$(sort "$T/sleeps" 2>/dev/null | uniq -c | tr '\n' ' ')"; fi
 kill "$h7" 2>/dev/null; wait "$h7" 2>/dev/null
+
+# 8～9. 排队提示跟着在等什么走:等的东西变了再打一次。假的 build.sh 是一个叫 build.sh 的 sh 脚本(命令行里有 build.sh,
+#      排队锁当它活着),排队锁里写它的 pid。
+mkdir -p "$T/fake"
+printf '#!/bin/sh\n/bin/sleep "$1"\n' > "$T/fake/build.sh"
+chmod +x "$T/fake/build.sh"
+# wait_for <文件> <要出现的字串> <最多几秒>
+wait_for() {
+  local i
+  for i in $(seq $(($3 * 20))); do grep -qF "$2" "$1" 2>/dev/null && return 0; sleep 0.05; done
+  return 1
+}
+# wait_exit <pid> <最多几秒>:等它退出、返回它的退出码;超时杀掉返回 124。
+wait_exit() {
+  local i
+  for i in $(seq $(($2 * 20))); do kill -0 "$1" 2>/dev/null || { wait "$1"; return; }; sleep 0.05; done
+  kill -TERM "$1" 2>/dev/null; wait "$1" 2>/dev/null
+  return 124
+}
+stop_fake() { pkill -P "$1" 2>/dev/null; kill "$1" 2>/dev/null; wait "$1" 2>/dev/null; }
+
+# 8. 先是陈旧锁、接管闸被占着(打「接管闸被占着」),闸的持有者接管后自己拿到了锁:排着的接着等它,要再打一次
+#    「另一个 build.sh 正在跑(pid …)」。它结束后照常接管、拿到锁。
+setup c8
+sleep 60 & h8=$!
+mkdir "$GATE"; printf '%s\ntakeover\n%s\n' "$h8" "$(date +%s)" > "$GATE/owner"
+env HOME="$H" bash "$B" --takeover-selftest > "$H/out" 2>&1 &
+b8=$!
+wait_for "$H/out" "接管闸被 pid $h8 占着" 3; n1=$?
+"$T/fake/build.sh" 60 2>/dev/null & f8=$!
+echo "$f8" > "$LOCK/pid"
+rm -f "$GATE/owner"; rmdir "$GATE"; kill "$h8" 2>/dev/null; wait "$h8" 2>/dev/null
+wait_for "$H/out" "另一个 build.sh 正在跑(pid $f8)" 5; n2=$?
+stop_fake "$f8"
+wait_exit "$b8" 6; rc=$?
+if [ "$n1" = 0 ] && [ "$n2" = 0 ] && [ "$rc" = 2 ]; then
+  ok "接管闸被占着之后换成等另一个 build.sh:再打一次排队提示"
+else fail "接管闸被占着之后换成等另一个 build.sh:再打一次排队提示" "第一条:$n1,第二条:$n2,退出码 $rc;输出:$(grep '^==>' "$H/out" | tr '\n' ' ')"; fi
+
+# 9. 反过来:先等另一个 build.sh(打「另一个 build.sh 正在跑」),它被杀了、接管闸正被别的活着的进程占着:
+#    再打一次「接管闸被 pid … 占着」。闸的持有者也被杀后照常回收、接管、拿到锁。
+setup c9
+"$T/fake/build.sh" 60 2>/dev/null & f9=$!
+echo "$f9" > "$LOCK/pid"
+env HOME="$H" bash "$B" --takeover-selftest > "$H/out" 2>&1 &
+b9=$!
+wait_for "$H/out" "另一个 build.sh 正在跑(pid $f9)" 3; n1=$?
+sleep 60 & h9=$!
+mkdir "$GATE"; printf '%s\ntakeover\n%s\n' "$h9" "$(date +%s)" > "$GATE/owner"
+stop_fake "$f9"
+wait_for "$H/out" "接管闸被 pid $h9 占着" 5; n2=$?
+kill "$h9" 2>/dev/null; wait "$h9" 2>/dev/null
+wait_exit "$b9" 8; rc=$?
+if [ "$n1" = 0 ] && [ "$n2" = 0 ] && [ "$rc" = 2 ]; then
+  ok "等另一个 build.sh 之后换成接管闸被占着:再打一次排队提示"
+else fail "等另一个 build.sh 之后换成接管闸被占着:再打一次排队提示" "第一条:$n1,第二条:$n2,退出码 $rc;输出:$(grep '^==>' "$H/out" | tr '\n' ' ')"; fi
 
 if [ "$fails" = 0 ]; then echo "all ok"; else echo "$fails failure(s)"; fi
 [ "$fails" = 0 ]

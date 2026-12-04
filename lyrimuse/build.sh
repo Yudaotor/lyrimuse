@@ -176,6 +176,9 @@ trap 'cmux_build_done $?; release_build_takeover_gate' EXIT
 
 # 排队有上限(15 章决策 121):等了 LYRIMUSE_BUILD_WAIT_MAX 秒(默认 3600,0 = 不限)还没轮到就报错退出(75),打出前面那次
 # 跑了多久;每 60 秒打一行还在等。
+# 一次性的排队提示按「在等什么」打:另一个 build.sh 在跑,或排队锁的持有者已经不在、接管闸被占着。等的东西变了
+# (接管闸的持有者接管后自己拿到了锁、排着的接着等它装完;或前面那次被杀、接管闸正被占着)再打一次,不然只剩每 60 秒
+# 那行,见 15 章决策 148。
 BUILD_WAIT_MAX="${LYRIMUSE_BUILD_WAIT_MAX:-3600}"
 build_wait_note() {
   local what="$1" holder="$2" since="$3" now age
@@ -192,7 +195,7 @@ build_wait_note() {
     BUILD_WAIT_NOTED="$now"
   fi
 }
-build_lock_waited=0
+build_lock_noted=""
 build_lock_since="$(date +%s)"
 takeover_retry=0
 while ! mkdir "$BUILD_LOCK" 2>/dev/null; do
@@ -220,14 +223,14 @@ while ! mkdir "$BUILD_LOCK" 2>/dev/null; do
       continue
     fi
   fi
-  if [ "$build_lock_waited" = 0 ]; then
+  if [ "$build_lock_noted" != "$stale" ]; then
     if [ "$stale" = 1 ]; then
       takeover_pid="$(heavy_gate_owner_pid "$BUILD_LOCK.takeover")"
       echo "==> 排队锁的持有者(pid ${holder:-?})已经不在,接管闸被 pid ${takeover_pid:-?} 占着,等它放回…"
     else
       echo "==> 另一个 build.sh 正在跑(pid ${holder:-?}),排队等它结束…"
     fi
-    build_lock_waited=1
+    build_lock_noted="$stale"
   fi
   build_wait_note "另一个 build.sh 结束" "$holder" "$build_lock_since"
   sleep 2

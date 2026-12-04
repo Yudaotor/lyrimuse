@@ -25,7 +25,7 @@
 #   收紧状态也只在发放闸里改(存在 $HEAVY_GATE_DIR/limit),份数变了记一行 limit 到 events.log(写明原因),拿到令牌那行
 #   也带当时的上限。陈旧令牌照旧交给接管闸回收,不算在跑。
 # - 发放闸、接管闸里跟令牌一样写 owner(pid、说明、开始时刻),持有进程不在了(或 pid 已被复用)才算陈旧,活着的照等;
-#   拿着发放闸时被 TERM / INT,EXIT trap 里的 heavy_gate_release 连发放闸一起放回。
+#   拿着发放闸、接管闸时被 TERM / INT,EXIT trap 里的 heavy_gate_release 连这两把闸一起放回(只放 owner 是自己的)。
 # 不生效的情况:LYRIMUSE_HEAVY_GATE=0、建不了令牌目录。
 # 用法:heavy_gate_acquire <说明> install|check || exit $?;退出前 heavy_gate_release(放进调用方自己的 EXIT trap)。
 
@@ -45,6 +45,7 @@ HEAVY_GATE_WANT=""
 HEAVY_GATE_WAITFILE=""
 HEAVY_GATE_T0=""
 HEAVY_GATE_ISSUE_HELD=""
+HEAVY_GATE_TAKEOVER_HELD=""
 
 # 取不到(owner 还没写、目录已经没了)时输出空串、返回 0:调用方开着 set -e,赋值里的非零会让整个脚本退出。
 heavy_gate_owner_pid() { sed -n 1p "$1/owner" 2>/dev/null || true; }
@@ -95,18 +96,29 @@ heavy_gate_drop_stale_lock() {
 # heavy_gate_take_over_stale <令牌目录> <判陈旧时读到的 pid>:删陈旧令牌(发放闸也用它)。先进接管闸($HEAVY_GATE_DIR/takeover,
 # mkdir 原子),闸里再读一遍 owner,还是判定时那一个才删(没写 pid 的,目录仍是一分钟前建的);别的排队者刚回收重建过的
 # pid 变了或还没写上,不删。闸被占着时返回 1。同 build.sh 的接管闸,见 15 章决策 120。
+# 拿着闸时被 TERM / INT,调用方 EXIT trap 里的 heavy_gate_release 放回(HEAVY_GATE_TAKEOVER_HELD 记着),同 build.sh 的
+# release_build_takeover_gate,见 15 章决策 148。
 heavy_gate_take_over_stale() {
   local tok="$1" holder="$2" gate="$HEAVY_GATE_DIR/takeover" now
   if ! mkdir "$gate" 2>/dev/null; then
     heavy_gate_drop_stale_lock "$gate"
     return 1
   fi
+  HEAVY_GATE_TAKEOVER_HELD=1
   printf '%s\ntakeover\n%s\n' "$$" "$(date +%s)" > "$gate/owner" 2>/dev/null || true
   now="$(heavy_gate_owner_pid "$tok")"
   if [ "$now" = "$holder" ] && heavy_gate_stale "$tok" "$now"; then
     rm -rf "$tok"
   fi
-  rm -f "$gate/owner"
+  heavy_gate_takeover_unlock
+}
+# 只放自己拿着的接管闸(heavy_gate_release 在 EXIT trap 里也调它,没拿着时什么都不做):owner 不是自己的不删,
+# 这时 rmdir 也删不掉非空目录。
+heavy_gate_takeover_unlock() {
+  local gate="$HEAVY_GATE_DIR/takeover"
+  [ "$HEAVY_GATE_TAKEOVER_HELD" = 1 ] || return 0
+  HEAVY_GATE_TAKEOVER_HELD=""
+  if [ "$(heavy_gate_owner_pid "$gate")" = "$$" ]; then rm -f "$gate/owner"; fi
   rmdir "$gate" 2>/dev/null || true
 }
 
@@ -340,6 +352,7 @@ heavy_gate_drop_wait() {
 
 heavy_gate_release() {
   heavy_gate_drop_wait
+  heavy_gate_takeover_unlock
   heavy_gate_issue_unlock
   if [ -n "$HEAVY_GATE_HELD" ] && [ "$(heavy_gate_owner_pid "$HEAVY_GATE_HELD")" = "$$" ]; then
     heavy_gate_log release "$(sed -n 2p "$HEAVY_GATE_HELD/owner" 2>/dev/null || true)" "held=$(( $(date +%s) - ${HEAVY_GATE_T0:-0} ))"

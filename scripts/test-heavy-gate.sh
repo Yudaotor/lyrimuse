@@ -8,7 +8,7 @@
 # 15 章决策 141 的机器紧时自动收紧:空闲低或负载高只放 1 份、都正常放 2 份、已经拿着的不收回、松了排着的接着拿、
 # 收紧时陈旧令牌照样回收;15 章决策 143 的收紧回差(负载、空闲在阈值上下抖时不来回翻、只在份数变时记 limit)、
 # 发放闸按持有者判陈旧(活着的不删、pid 复用照样回收、被 SIGKILL 的马上回收)、拿着发放闸 / 令牌时被 TERM 放回、
-# 发放闸被占时排队不空转、前面有人排时提示里的上限照实写。
+# 发放闸被占时排队不空转、前面有人排时提示里的上限照实写;15 章决策 148 的拿着接管闸时被 TERM 放回、只放 owner 是自己的。
 set -u
 # 从外面带进来的闸设置一律清掉:在拿着令牌的进程里跑(heavy-run 里起的校验)时,继承来的令牌、上限会改掉每一项的结果。
 unset LYRIMUSE_HEAVY_GATE_TOKEN LYRIMUSE_HEAVY_GATE LYRIMUSE_HEAVY_GATE_DIR LYRIMUSE_HEAVY_SLOTS \
@@ -391,6 +391,44 @@ if [ "$rc" = 75 ] && [ "${n:-99}" -le 8 ] && ! grep -qx '0.2' "$T/sleeps"; then
   ok "发放闸被占时排队不空转(2 秒里睡了 $n 次:$(tr '\n' ' ' < "$T/sleeps"))"
 else fail "发放闸被占时排队不空转" "退出码 $rc,睡了 ${n:-?} 次:$(sort "$T/sleeps" 2>/dev/null | uniq -c | tr '\n' ' ')"; fi
 kill "$h21" 2>/dev/null; wait "$h21" 2>/dev/null
+
+# 22. 拿着接管闸时被 TERM:EXIT trap 里的 heavy_gate_release 放回接管闸(连发放闸),只放 owner 是自己的。token-1 的持有者
+#     已被 SIGKILL,排队者在发放闸里回收它、进接管闸重读时停住:ps 换成桩,接管闸在时第一次调用记下自己的 pid、睡 30 秒。
+#     a) 闸里 owner 是自己:被 TERM 后接管闸、发放闸都不留。
+#     b) 停住期间闸里的 owner 被换成别的活着的进程(模拟闸已被别人回收重建):被 TERM 后那把闸原样留着。
+term_in_takeover() {
+  local G="$1" swap="$2" dead i
+  mkdir -p "$G" "$G.shim"
+  sleep 300 & dead=$!; kill -9 $dead; wait $dead 2>/dev/null
+  mkdir "$G/token-1"; printf '%s\nx\n%s\n' "$dead" "$(date +%s)" > "$G/token-1/owner"
+  cat > "$G.shim/ps" <<EOF
+#!/bin/sh
+if [ -d "$G/takeover" ] && [ ! -e "$G.ps.pid" ]; then echo \$\$ > "$G.ps.pid"; exec /bin/sleep 30; fi
+exec /bin/ps "\$@"
+EOF
+  chmod +x "$G.shim/ps"
+  PATH="$G.shim:$PATH" LYRIMUSE_HEAVY_GATE_DIR="$G" LYRIMUSE_HEAVY_SLOTS=1 bash -c ". '$SRC/heavy-gate.sh'; trap heavy_gate_release EXIT
+    trap 'exit 143' TERM; heavy_gate_acquire t22 check" > /dev/null 2>&1 &
+  T22=$!
+  for i in $(seq 100); do [ -s "$G.ps.pid" ] && break; sleep 0.05; done
+  T22_BEFORE="$(sed -n 1p "$G/takeover/owner" 2>/dev/null)"
+  if [ "$swap" = 1 ]; then printf '%s\ntakeover\n%s\n' "$h22" "$(date +%s)" > "$G/takeover/owner"; fi
+  kill -TERM "$T22"
+  kill "$(cat "$G.ps.pid" 2>/dev/null)" 2>/dev/null
+  wait "$T22" 2>/dev/null
+}
+sleep 60 & h22=$!
+G="$T/g22a"
+term_in_takeover "$G" 0
+if [ -s "$G.ps.pid" ] && [ "$T22_BEFORE" = "$T22" ] && [ ! -e "$G/takeover" ] && [ ! -e "$G/issue" ]; then
+  ok "拿着接管闸时被 TERM:接管闸、发放闸都放回"
+else fail "拿着接管闸时被 TERM:接管闸、发放闸都放回" "停住了:$([ -s "$G.ps.pid" ] && echo 是 || echo 否),闸 owner ${T22_BEFORE:-?}(排队者 $T22),目录:$(ls "$G" | tr '\n' ' ')"; fi
+G="$T/g22b"
+term_in_takeover "$G" 1
+if [ -s "$G.ps.pid" ] && [ "$T22_BEFORE" = "$T22" ] && [ "$(sed -n 1p "$G/takeover/owner" 2>/dev/null)" = "$h22" ] && [ ! -e "$G/issue" ]; then
+  ok "拿着接管闸时被 TERM:闸里 owner 已换成别人的不删"
+else fail "拿着接管闸时被 TERM:闸里 owner 已换成别人的不删" "闸 owner $(sed -n 1p "$G/takeover/owner" 2>/dev/null || echo 无)(应为 $h22),目录:$(ls "$G" | tr '\n' ' ')"; fi
+kill "$h22" 2>/dev/null; wait "$h22" 2>/dev/null
 
 if [ "$fails" = 0 ]; then echo "all ok"; else echo "$fails failure(s)"; fi
 [ "$fails" = 0 ]
