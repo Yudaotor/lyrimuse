@@ -310,8 +310,8 @@ heavy_gate_acquire() {
       if [ "$live" -lt "$HEAVY_GATE_LIMIT" ] && [ -n "$free_tok" ] && mkdir "$free_tok" 2>/dev/null; then
         tok="$free_tok"
         printf '%s\n%s\n%s\n' "$$" "$label" "$(date +%s)" > "$tok/owner"
-        heavy_gate_issue_unlock
         HEAVY_GATE_HELD="$tok"
+        heavy_gate_issue_unlock
         HEAVY_GATE_T0="$(date +%s)"
         export LYRIMUSE_HEAVY_GATE_TOKEN="$tok:$$"
         heavy_gate_drop_wait
