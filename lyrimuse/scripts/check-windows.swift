@@ -19,6 +19,10 @@
 //   swift lyrimuse/scripts/check-windows.swift | grep overlay
 //   screencapture -x -o -l <那个 id> /tmp/shot.png
 //
+// 深链带 `invisible=1` 开的窗口压在墙纸后面(桌面层减二,14 章决策 218),这里标 `hidden`、onscreen=true,
+// 用户屏幕上看不见,按 ID 照样截得到。别给窗口列表加 `.excludeDesktopElements`:它把桌面层以下的窗口整批滤掉,
+// 隐身开的窗口一扇都列不出来,看着就像深链没开出窗口(14 章决策 306)。
+//
 // 这里印的 bounds 是 CGWindowList 的读数,**不等于 NSWindow.frame**:窗口在非主显示器
 // 上时会有系统级的缩放/取整偏差。实测(本机外接 LS27B61x,NSScreen frame
 // (-526,956,2560,1440),1x):真实 frame 恰好 (849,1082,900,120) 的窗口在这里被报成
@@ -53,6 +57,7 @@ while let arg = args.first {
         用法: check-windows.swift [--owner <App名>] [--require-overlay | --menubar-items]
           --owner            要查的 App，默认 Lyrimuse
           --require-overlay  找不到可见的歌词悬浮窗就以非零码退出，可用作断言
+          列表里标 hidden 的是深链 invisible=1 开的窗口：压在墙纸后面、用户看不见，按 ID 照样截得到
           --menubar-items    从左到右列出所有 App 的菜单栏项（位置、宽度），--owner 那个 App 的项前面标 *。
                              菜单栏项不在窗口列表里，这一项改读辅助功能接口的只读属性（不点、不发动作），
                              运行脚本的终端要有「辅助功能」权限；读到的是系统记的位置，像素有没有排坏仍要截图对照
@@ -126,7 +131,7 @@ if menubarItems {
     exit(0)
 }
 
-guard let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID)
+guard let list = CGWindowListCopyWindowInfo([.optionAll], kCGNullWindowID)
     as? [[String: Any]]
 else {
     print("拿不到窗口列表（需要「屏幕录制」权限？）")
@@ -161,6 +166,8 @@ if windows.isEmpty {
 }
 
 // 窗口层级(kCGWindowLayer)在这个 App 里的实际取值,实测:
+//   <桌面层  隐身开窗压在墙纸后面的窗口(桌面层减二,-2147483625),标 hidden
+//   <0    桌面层到 0 之间(访达的桌面图标那一层这类),标 desktop
 //   0     普通窗口（设置 / 歌词窗口 / 歌词管理）
 //   >0    歌词悬浮层（经典悬浮歌词等）
 //   ≥1000 高度不超过菜单栏的是菜单栏那一项（旧系统上 MenuBarExtra 约 179x32）；更高的是罩在刘海上的
@@ -168,8 +175,11 @@ if windows.isEmpty {
 //         要看菜单栏项用 --menubar-items）
 // 菜单栏项和灵动岛卡片都不算悬浮窗 —— 混进去会让"悬浮窗可见"这个断言永远为真。
 let menuBarMaxHeight: CGFloat = 50
+let desktopLevel = Int(CGWindowLevelForKey(.desktopWindow))
 
 func kind(of w: WindowInfo) -> String {
+    if w.layer < desktopLevel { return "hidden " }
+    if w.layer < 0 { return "desktop" }
     if w.layer >= 1000 { return w.bounds.height <= menuBarMaxHeight ? "menubar" : "notch  " }
     if w.layer > 0 { return "overlay" }
     return "window "

@@ -1306,6 +1306,28 @@ func runDeepLinkTests() {
                      sourceHas(sourceBody("private static func hide(", in: activation), "NSWindow.willCloseNotification")],
                     [true, true, true, true, true, true],
                     "隐身开窗: 设置 / 场景窗 / 歌词窗口入口都先 prepareOpen,压到墙纸后面(桌面层减二),关窗还原层级")
+        // 要开的那扇已经在用户屏幕上:隐身深链整条不做(不替用户翻页、不在用户那扇上弹面板),记一行原因;判断在 beginInvisible 之前(14 章决策 306)。
+        let skipHandle = sourceBody("static func handle(", in: source("lyrimuse/Settings/DeepLinkRouter.swift"))
+        let skipAt = skipHandle.range(of: "WindowActivation.isShownToUser(scene)")?.lowerBound ?? skipHandle.endIndex
+        let beginAt = skipHandle.range(of: "WindowActivation.beginInvisible(")?.lowerBound ?? skipHandle.startIndex
+        expectEqual([sourceHas(skipHandle, "if invisible, let scene = sceneID(for: link), WindowActivation.isShownToUser(scene) {"),
+                     sourceHas(skipHandle, #"window is on screen") return } let background = invisible || LyrimuseDeepLink.wantsBackground(url)"#),
+                     skipAt < beginAt,
+                     sourceHas(sourceBody("static func isShownToUser(", in: activation),
+                               "guard let window = window(matching: identifier, visibleOnly: true) else { return false } return !isHidden(window)")],
+                    [true, true, true, true],
+                    "隐身开窗: 那扇窗用户开着、在屏上时整条跳过并记日志,不动用户的窗口")
+        // 验证时按窗口列表找隐身窗口:check-windows 不能滤掉桌面层以下的窗口,隐身开的标 hidden(14 章决策 306)。
+        let checkWindows = (try? String(contentsOf: root.deletingLastPathComponent().appendingPathComponent("scripts/check-windows.swift"),
+                                        encoding: .utf8)) ?? ""
+        let windowListCalls = checkWindows.components(separatedBy: "CGWindowListCopyWindowInfo(").dropFirst()
+        expectEqual([!windowListCalls.isEmpty,
+                     windowListCalls.allSatisfy { !$0.prefix(while: { $0 != ")" }).contains("excludeDesktopElements") },
+                     sourceHas(checkWindows, "let desktopLevel = Int(CGWindowLevelForKey(.desktopWindow))"),
+                     sourceHas(sourceBody("func kind(of w: WindowInfo) -> String {", in: checkWindows),
+                               #"if w.layer < desktopLevel { return "hidden " }"#)],
+                    [true, true, true, true],
+                    "check-windows: 列出隐身开窗压在墙纸后面的窗口、标 hidden,不按桌面元素滤掉")
         // 隐身开窗的几处漏口(14 章决策 221):切迷你当场建的面板、「歌词窗口 › 搜索」连带开的歌词窗口、不经 prepareOpen 摆出来的压着的窗口。
         let invisibleRouter = source("lyrimuse/Settings/DeepLinkRouter.swift")
         expectEqual([sourceHas(invisibleRouter, "defer { if invisible { WindowActivation.hideNewWindows() WindowActivation.endInvisible(scene: MenuBarPanelController.invisibleScene) } if background, let scene = sceneToSurface(for: link)"),

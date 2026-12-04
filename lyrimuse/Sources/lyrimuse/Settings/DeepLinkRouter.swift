@@ -20,6 +20,11 @@ enum DeepLinkRouter {
         logger.info("deep link: \(logged, privacy: .public)")
         // 隐身开窗跟 debug/* 同一道闸:只给本机验证用,没打开时当 background=1。
         let invisible = LyrimuseDeepLink.wantsInvisible(url) && DebugDeepLinks.isEnabled
+        // 要开的那扇已经在用户屏幕上(不是隐身压下去的):隐身开不出来,也别替用户翻页、弹面板,整条不做,记一行说明原因(14 章决策 306)。
+        if invisible, let scene = sceneID(for: link), WindowActivation.isShownToUser(scene) {
+            logger.notice("deep link: \(logged, privacy: .public) skipped invisible open, \(scene, privacy: .public) window is on screen")
+            return
+        }
         let background = invisible || LyrimuseDeepLink.wantsBackground(url)
         if invisible {
             WindowActivation.beginInvisible(scenes: invisibleScenes(for: link))

@@ -119,6 +119,12 @@ enum WindowActivation {
         return true
     }
 
+    /// `identifier` 那扇窗在用户屏幕上:可见、不是隐身压下去的。
+    static func isShownToUser(_ identifier: String) -> Bool {
+        guard let window = window(matching: identifier, visibleOnly: true) else { return false }
+        return !isHidden(window)
+    }
+
     /// `identifier` 认 SwiftUI `Window(id:)` 的场景 id(窗口标识里含它)和设置窗口。
     private static func window(matching identifier: String, visibleOnly: Bool) -> NSWindow? {
         NSApp.windows.first {
