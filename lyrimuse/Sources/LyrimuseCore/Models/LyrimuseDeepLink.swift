@@ -207,13 +207,16 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case menuBarCenter(center: Bool?, ignoreNotch: Bool?, screen: String? = nil, hover: Bool? = nil, click: String? = nil)
         /// 状态栏那一格(图标旁)放不下时的退路,只在内存里、不写设置(06 章决策 114):`min-width` 让歌词那一格至少这么长(pt,
         /// 0 撤掉),造出放不下的场景;`room` 当作估出来还能放这么长(0 撤掉),验收窄之后仍放不下的那一步;`reset=1` 撤掉收窄和
-        /// 只留图标;`off=1` 三样一起撤。至少带一个:`debug/menubar-slot?min-width=900&room=600`。
-        case menuBarSlot(minWidth: Double?, room: Double?, reset: Bool)
+        /// 只留图标;`taller` 判位置时当作按钮窗口比实际高这么多(pt,上下各一半,0 撤掉),造出状态栏窗口比这块屏的菜单栏高的
+        /// 双屏场景(06 章决策 118);`off=1` 全部撤掉。至少带一个:`debug/menubar-slot?min-width=900&room=600`。
+        case menuBarSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil)
         /// 设置页菜单栏编辑台从工具栏打开一个浮层,跟点那颗按钮同一条路:`debug/menubar-popover?open=layout|content|color|font|behavior`,
         /// `off=1` 收起(`open` 为 nil)。认不认得浮层名由 App 判,认不出的当收起。
         case menuBarPopover(open: String?)
         /// `min-width`、`room` 认的范围。
         public static let menuBarSlotLengthRange: ClosedRange<Double> = 0...4000
+        /// `debug/menubar-slot?taller=` 收的范围。
+        public static let menuBarSlotTallerRange: ClosedRange<Double> = 0...100
         /// 菜单栏图标用不用封面(`artwork`)、那一格显示什么(`content`:lyrics / translation / title / titleArtist,同设置页
         /// 「显示内容」四档)、图标大小(`icon-size`:small / standard / large)、图标款式(`icon-style`:
         /// `MenuBarIconStyle` 的 rawValue)、悬停显示播放控制(`hover-controls`)、副行(`secondary`:off / nextLine /
@@ -924,18 +927,20 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             }
         case ("debug", "/menubar-slot"):
             if value("off").flatMap(Self.parseBool) == true {
-                self = .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true))
+                self = .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0))
                 return
             }
             var lengths: [String: Double] = [:]
-            for name in ["min-width", "room"] {
+            for name in ["min-width", "room", "taller"] {
                 guard let raw = value(name) else { continue }
-                guard let v = Double(raw), DebugCommand.menuBarSlotLengthRange.contains(v) else { return nil }
+                let range = name == "taller" ? DebugCommand.menuBarSlotTallerRange : DebugCommand.menuBarSlotLengthRange
+                guard let v = Double(raw), range.contains(v) else { return nil }
                 lengths[name] = v
             }
             let reset = value("reset").flatMap(Self.parseBool) ?? false
             guard !lengths.isEmpty || reset else { return nil }
-            self = .debug(.menuBarSlot(minWidth: lengths["min-width"], room: lengths["room"], reset: reset))
+            self = .debug(.menuBarSlot(minWidth: lengths["min-width"], room: lengths["room"], reset: reset,
+                                       taller: lengths["taller"]))
         case ("debug", "/menubar-display"):
             let artwork = value("artwork").flatMap(Self.parseBool)
             let content = value("content").flatMap { $0.isEmpty ? nil : $0 }
@@ -1794,13 +1799,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case let .menuBarPopover(open):
                 components.path = "/menubar-popover"
                 components.queryItems = [open.map { URLQueryItem(name: "open", value: $0) } ?? URLQueryItem(name: "off", value: "1")]
-            case let .menuBarSlot(minWidth, room, reset):
+            case let .menuBarSlot(minWidth, room, reset, taller):
                 components.path = "/menubar-slot"
                 func number(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(v) }
                 var items: [URLQueryItem] = []
                 if let minWidth { items.append(URLQueryItem(name: "min-width", value: number(minWidth))) }
                 if let room { items.append(URLQueryItem(name: "room", value: number(room))) }
                 if reset { items.append(URLQueryItem(name: "reset", value: "1")) }
+                if let taller { items.append(URLQueryItem(name: "taller", value: number(taller))) }
                 components.queryItems = items
             case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
                                      keepPaused):

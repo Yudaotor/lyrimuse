@@ -1656,6 +1656,8 @@ final class MenuBarStatusItem: NSObject {
     private var widenRetry: DispatchWorkItem?
     /// 这一刻有歌词要放进状态栏那一格(开着菜单栏歌词、有当前句),由 `refresh` 写。
     private var lyricsWanted = false
+    /// 只留图标时图标那一格也判成藏掉:收起歌词什么也没省下,也可能是判错了。歌词放回去,判成在菜单栏上或重新试之前不再收。
+    private var withdrawHeld = false
     /// 「显示隐藏菜单栏项目」按钮此刻的 frame(AppKit 坐标),每次排判定时在后台读一次;没有、读不到(没有辅助功能权限、
     /// 系统不用 MenuBarAgent 排菜单栏)是 nil。
     private var overflowButtonFrame: CGRect?
@@ -1676,6 +1678,13 @@ final class MenuBarStatusItem: NSObject {
     private var debugMinSlotLength: CGFloat = 0
     /// `debug/menubar-slot?room=`:当作估出来还能放这么长,只在内存里。
     private var debugAssumedRoom: CGFloat?
+    /// `debug/menubar-slot?taller=`:判位置时当作按钮窗口比实际高这么多(上下各一半),只在内存里,0 = 不加。
+    private var debugTaller: CGFloat = 0
+
+    /// 拿来判位置的按钮窗口 frame:实际的 frame 加上 `debugTaller`。
+    private func judgedFrame(_ frame: CGRect) -> CGRect {
+        debugTaller > 0 ? frame.insetBy(dx: 0, dy: -debugTaller / 2) : frame
+    }
 
     /// 盯住新建那一项的按钮窗口:每挪一次、改一次尺寸、换一次屏都重新等它停稳。
     private func watchPlacement(of item: NSStatusItem) {
@@ -1774,7 +1783,7 @@ final class MenuBarStatusItem: NSObject {
         placementCheck = nil
         guard let item = statusItem, let window = item.button?.window else { return }
         placementChecks += 1
-        let frame = window.frame
+        let frame = judgedFrame(window.frame)
         let placement = MenuBarStatusItemFit.placement(window: frame, length: item.length, screens: Self.fitScreens(),
                                                        overflowButton: overflowButtonFrame)
         if placement != lastPlacement {
@@ -1790,6 +1799,7 @@ final class MenuBarStatusItem: NSObject {
             schedulePlacementCheck()
         case .onMenuBar:
             hiddenCandidate = nil
+            withdrawHeld = false
             let content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)
             lastPlacedContent = content
             // 放宽后的那一格已经排上、比放宽前长,就算放宽成了;之后再被藏掉照常收窄。
@@ -1883,9 +1893,18 @@ final class MenuBarStatusItem: NSObject {
     }
 
     /// 歌词那一格被系统藏掉:按此刻的位置估出还能放多宽(窗口还在菜单栏那一行上时它的右缘就是排到的位置;被挪出屏外时
-    /// 用上一次在菜单栏上的位置),收窄一次;收窄过、估不出或不够放最窄的歌词格,就只留图标。图标也被藏掉时没有更窄的退路,只记日志。
+    /// 用上一次在菜单栏上的位置),收窄一次;收窄过、估不出或不够放最窄的歌词格,就只留图标。只留图标时图标也判成藏掉,
+    /// 就把歌词放回去、先不再收(`withdrawHeld`)。见 06 章决策 118。
     private func withdrawHiddenSlot(length: CGFloat, hiddenContent: CGRect) {
-        guard displayClass == "text" || displayClass == "fixed", !fitIconOnly else { return }
+        if fitIconOnly, lyricsWanted {
+            logger.notice("status item hidden as icon only too, lyrics back, holding off until it is seen on the menu bar")
+            withdrawHeld = true
+            fitCap = nil
+            fitIconOnly = false
+            refresh()
+            return
+        }
+        guard displayClass == "text" || displayClass == "fixed", !fitIconOnly, !withdrawHeld else { return }
         let screens = Self.fitScreens()
         let at = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens) != nil ? hiddenContent : lastPlacedContent
         let room = at.flatMap { fittingLength(content: $0, screens: screens) }
@@ -1905,6 +1924,7 @@ final class MenuBarStatusItem: NSObject {
     private func resetSlotFit() {
         lastWiden = nil
         widenBlock = nil
+        withdrawHeld = false
         widenRetry?.cancel()
         widenRetry = nil
         guard fitCap != nil || fitIconOnly else { return }
@@ -1913,10 +1933,12 @@ final class MenuBarStatusItem: NSObject {
         fitIconOnly = false
     }
 
-    /// `debug/menubar-slot`:歌词那一格至少多长、当作还能放多长(都只在内存里,0 = 撤掉),`reset` 撤掉收窄和只留图标。
-    func debugSlot(minWidth: Double?, room: Double?, reset: Bool) {
+    /// `debug/menubar-slot`:歌词那一格至少多长、当作还能放多长、判位置时窗口当作高出多少(都只在内存里,0 = 撤掉),
+    /// `reset` 撤掉收窄和只留图标。
+    func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil) {
         if let minWidth { debugMinSlotLength = CGFloat(max(0, minWidth)) }
         if let room { debugAssumedRoom = room > 0 ? CGFloat(room) : nil }
+        if let taller { debugTaller = CGFloat(max(0, taller)) }
         if reset { resetSlotFit() }
         scheduleRefresh()
         // 只留图标时图标槽不重建,调试值变了补一次判定。
@@ -1932,8 +1954,10 @@ final class MenuBarStatusItem: NSObject {
             "checks": placementChecks,
             "fitCap": fitCap.map { $0 as Any } ?? NSNull(),
             "iconOnly": fitIconOnly,
+            "withdrawHeld": withdrawHeld,
             "debugMinWidth": debugMinSlotLength,
             "debugRoom": debugAssumedRoom.map { $0 as Any } ?? NSNull(),
+            "debugTaller": debugTaller,
             "lastPlacedContent": lastPlacedContent.map { rect($0) as Any } ?? NSNull(),
             "lastWidenRoom": lastWiden.map { $0.room as Any } ?? NSNull(),
             "widenBlock": widenBlock.map { ["room": $0.room, "failures": $0.failures,
@@ -1947,7 +1971,7 @@ final class MenuBarStatusItem: NSObject {
             out["isVisible"] = item.isVisible
             if let frame = item.button?.window?.frame {
                 out["windowFrame"] = rect(frame)
-                out["placementNow"] = MenuBarStatusItemFit.placement(window: frame, length: item.length,
+                out["placementNow"] = MenuBarStatusItemFit.placement(window: judgedFrame(frame), length: item.length,
                                                                      screens: Self.fitScreens(),
                                                                      overflowButton: overflowButtonFrame).rawValue
             }

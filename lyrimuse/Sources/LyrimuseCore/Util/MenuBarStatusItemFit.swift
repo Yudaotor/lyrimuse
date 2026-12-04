@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// 状态栏那一格此刻在不在菜单栏上,被系统藏掉时歌词那一格收窄到多宽、还是只留图标,地方回来了怎么放宽。见 06 章决策 114、117。
+/// 状态栏那一格此刻在不在菜单栏上,被系统藏掉时歌词那一格收窄到多宽、还是只留图标,地方回来了怎么放宽。见 06 章决策 114、117、118。
 ///
 /// 系统放不下一项时不报任何事件,按钮窗口照样存在、`occlusionState`、`isVisible` 照样报可见:要么被挪到屏幕外(落在主屏
 /// 下沿外 `(0, -33)`、`screen` 为 nil),要么摆在菜单栏那一行却压在刘海后面。由 MenuBarAgent 排菜单栏的系统上还有第三种:
@@ -58,6 +58,8 @@ public enum MenuBarStatusItemFit {
     public static let overflowButtonReserve: CGFloat = 40
     /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。
     public static let widenStep: CGFloat = 16
+    /// 按钮窗口的竖直中线离屏幕上沿不到这么多就算在菜单栏那一行上:菜单栏最高的刘海屏约 38pt,留一点余量。
+    public static let menuBarRowDepth: CGFloat = 44
 
     /// 按钮窗口此刻落在哪。`length` 是状态栏项的长度(内容宽),窗口比它宽出系统留的两侧边距,判刘海只看内容那一段。
     /// `overflowButton`:「显示隐藏菜单栏项目」按钮的 frame(AppKit 坐标),没有这颗按钮或读不到时 nil;
@@ -83,10 +85,12 @@ public enum MenuBarStatusItemFit {
         return window.insetBy(dx: inset, dy: 0)
     }
 
-    /// 顶边离这块屏的上沿不到 4pt、左右都在屏里,就是在它的菜单栏那一行上(状态栏窗口顶边贴着上沿,
-    /// 「显示隐藏菜单栏项目」按钮比上沿低 1pt)。
+    /// 竖直中线在这块屏上沿往下 `menuBarRowDepth` 以内、左右都在屏里,就是在它的菜单栏那一行上。
+    /// 别按顶边贴着上沿判:状态栏窗口全机一个高度,摆到菜单栏更矮的那块屏上时上下各探出一截、顶边高出上沿,
+    /// 那样判会把摆好的项当成屏外。见 06 章决策 118。
     static func isOnMenuBarRow(_ rect: CGRect, of screen: CGRect) -> Bool {
-        abs(rect.maxY - screen.maxY) <= 4 && rect.minX >= screen.minX - 1 && rect.maxX <= screen.maxX + 1
+        rect.midY < screen.maxY && rect.midY > screen.maxY - menuBarRowDepth
+            && rect.minX >= screen.minX - 1 && rect.maxX <= screen.maxX + 1
     }
 
     /// 内容摆在 `content` 这个位置时整格最多能多长:内容右缘(这一格往左长,右缘不动)减去左边的界线和 `edgeGap`。

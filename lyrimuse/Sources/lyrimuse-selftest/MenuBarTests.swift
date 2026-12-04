@@ -2069,6 +2069,20 @@ func runMenuBarTests() {
         let stacked = notched + [F.Screen(frame: CGRect(x: -300, y: 956, width: 2560, height: 1440), notch: nil)]
         expectEqual(F.placement(window: CGRect(x: 1900, y: 2363, width: 56, height: 33), length: 40, screens: stacked), .onMenuBar,
                     "状态栏放不下: 摆在上面那块外接屏的菜单栏上")
+        // 状态栏窗口全机一个高度:本机外接屏菜单栏 30pt(上沿 2396),窗口仍是内建屏那 33pt,实测 2365～2398,顶边高出上沿 2。
+        // 内建屏菜单栏 38pt、外接屏 24pt 时同一扇窗口 2365～2403,顶边高出 7,按顶边判会当成屏外(06 章决策 118)。
+        let external = notched + [F.Screen(frame: CGRect(x: -553, y: 956, width: 2560, height: 1440), notch: nil)]
+        expectEqual([F.placement(window: CGRect(x: 1432, y: 2365, width: 306, height: 33), length: 289.5, screens: external),
+                     F.placement(window: CGRect(x: 1432, y: 2365, width: 306, height: 38), length: 289.5, screens: external),
+                     F.placement(window: CGRect(x: 1432, y: 2358.5, width: 306, height: 46), length: 289.5, screens: external)],
+                    [.onMenuBar, .onMenuBar, .onMenuBar], "状态栏放不下: 窗口比这块屏的菜单栏高、上下各探出一截也算在菜单栏上")
+        expectEqual([F.placement(window: CGRect(x: 1432, y: 2398, width: 306, height: 33), length: 289.5, screens: external),
+                     F.placement(window: CGRect(x: 1432, y: 2300, width: 306, height: 33), length: 289.5, screens: external),
+                     F.placement(window: CGRect(x: 0, y: -33, width: 316, height: 33), length: 300, screens: external)],
+                    [.offScreen, .offScreen, .offScreen], "状态栏放不下: 整扇在屏幕上沿外、在菜单栏下面、在主屏下沿外都不算在菜单栏上")
+        expectEqual(F.fittingLength(content: F.contentRect(window: CGRect(x: 1432, y: 2365, width: 306, height: 38), length: 289.5),
+                                    screens: external, menusMaxX: nil, reservesOverflowButton: true), 2226,
+                    "状态栏放不下: 窗口比菜单栏高时照样认出在哪块屏、按那块屏估长")
         expectEqual([F.Placement.pending, .onMenuBar, .offScreen, .underNotch, .overflowed].map(\.isHidden),
                     [false, false, true, true, true], "状态栏放不下: 屏外、压刘海、在「显示隐藏菜单栏项目」按钮左边算藏掉")
         // MenuBarAgent 排的菜单栏(实测):305pt 窗口 872～1193 画得出来,「显示隐藏菜单栏项目」按钮在它左边 847～864.5;
@@ -2167,13 +2181,13 @@ func runMenuBarTests() {
                     "状态栏放不下(契约): 停稳之后才读那颗按钮,读完再判,读的期间又排了一次就不判旧的")
         let check = sourceBody("private func checkPlacement()", in: item)
         expectEqual(sourceHas(check, "case .offScreen, .underNotch, .overflowed:\nguard hiddenCandidate == frame else {\nhiddenCandidate = frame\nschedulePlacementCheck()\nreturn\n}\nhiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nif revertWiden(hiddenContent: content) { return }\nwithdrawHiddenSlot(length: item.length, hiddenContent: content)")
-                    && sourceHas(check, "case .onMenuBar:\nhiddenCandidate = nil\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nlastPlacedContent = content")
+                    && sourceHas(check, "case .onMenuBar:\nhiddenCandidate = nil\nwithdrawHeld = false\nlet content = MenuBarStatusItemFit.contentRect(window: frame, length: item.length)\nlastPlacedContent = content")
                     && sourceHas(check, "lastWiden = nil\n}\nwidenIfRoom(content: content)")
                     && sourceHas(check, "overflowButton: overflowButtonFrame)")
                     && sourceHas(check, "case .pending:\nhiddenCandidate = nil\nguard pendingRechecks < Self.maxPendingRechecks else { return }"), true,
                     "状态栏放不下(契约): 藏掉要连判两次同一个 frame,在菜单栏上时记下位置,高 0 不下结论")
         let withdraw = sourceBody("private func withdrawHiddenSlot(length: CGFloat, hiddenContent: CGRect)", in: item)
-        expectEqual(sourceHas(withdraw, "guard displayClass == \"text\" || displayClass == \"fixed\", !fitIconOnly else { return }")
+        expectEqual(sourceHas(withdraw, "guard displayClass == \"text\" || displayClass == \"fixed\", !fitIconOnly, !withdrawHeld else { return }")
                     && sourceHas(withdraw, "narrowedBefore: fitCap != nil")
                     && sourceHas(withdraw, "case .narrow(let cap):") && sourceHas(withdraw, "fitCap = cap")
                     && sourceHas(withdraw, "case .iconOnly:") && sourceHas(withdraw, "fitIconOnly = true")
@@ -2181,6 +2195,10 @@ func runMenuBarTests() {
                     "状态栏放不下(契约): 歌词那一格藏掉时收窄一次,再藏掉只留图标,然后重算")
         expectEqual(sourceHas(withdraw, "let at = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens) != nil ? hiddenContent : lastPlacedContent"),
                     true, "状态栏放不下(契约): 还在菜单栏那一行上时按此刻的位置估,挪出屏外才用上一次的位置")
+        // 只留图标时图标也判成藏掉:歌词放回去,判成在菜单栏上或重新试之前不再收(06 章决策 118)。
+        expectEqual(sourceHas(withdraw, "if fitIconOnly, lyricsWanted {")
+                    && sourceHas(withdraw, "withdrawHeld = true\nfitCap = nil\nfitIconOnly = false\nrefresh()\nreturn\n}\nguard displayClass"), true,
+                    "状态栏放不下(契约): 只留图标时图标也藏掉就把歌词放回去,之后先不再收")
         let widen = sourceBody("private func widenIfRoom(content: CGRect)", in: item)
         expectEqual(sourceHas(widen, "guard lyricsWanted, fitCap != nil || fitIconOnly else { return }")
                     && sourceHas(widen, "let block = widenBlock.flatMap { $0.screen == screen && Date() < $0.until ? $0.room : nil }")
@@ -2196,8 +2214,8 @@ func runMenuBarTests() {
                     && sourceHas(revert, "fitCap = widen.cap\nfitIconOnly = widen.iconOnly\nrefresh()\nreturn true"), true,
                     "状态栏放回来(契约): 放宽后又被藏掉退回放宽前,同一块屏上记下估长、等一阵再试")
         expectEqual(sourceHas(sourceBody("private func refresh()", in: item), "if wantsLyrics, !lyricsWanted, fitIconOnly { schedulePlacementCheck() }\nlyricsWanted = wantsLyrics\nguard settings.showLyricsInMenuBar, lyricsActive else {")
-                    && sourceHas(sourceBody("func debugSlot(minWidth: Double?, room: Double?, reset: Bool)", in: item), "schedulePlacementCheck()")
-                    && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nwidenBlock = nil\nwidenRetry?.cancel()"), true,
+                    && sourceHas(sourceBody("func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil)", in: item), "schedulePlacementCheck()")
+                    && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nwidenBlock = nil\nwithdrawHeld = false\nwidenRetry?.cancel()"), true,
                     "状态栏放回来(契约): 只留图标时歌词回来、调试值变了补一次判定;重新试时连放宽的记录一起清")
         let refresh = sourceBody("private func refresh()", in: item)
         expectEqual(sourceHas(refresh, "guard !fitIconOnly else {\npresent(class: \"icon\", length: iconSlotLength, collapseDelay: 0) {")
