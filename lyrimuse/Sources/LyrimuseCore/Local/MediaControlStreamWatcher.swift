@@ -269,6 +269,9 @@ public final class MediaControlStreamWatcher {
                 // 只翻 playing、不带锚点的那一行:暂停中发布的锚点从这一刻开始计时(见 notePlaybackStarted)。
                 MediaControlClient.notePlaybackStarted(at: arrivedAt)
             }
+            if digest.anchorKey != nil || digest.pausedAtArrival || digest.resumedAtArrival {
+                VLCPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)
+            }
             if let changed = digest.trackChangeKey, let at = digest.trackChangeAt {
                 MediaControlClient.noteTrackChangeObserved(key: changed, at: at)
                 MediaControlClient.noteTitleChangeObserved(
@@ -351,7 +354,17 @@ public final class MediaControlStreamWatcher {
             }
         }
         // 酷狗认恢复、认单曲循环回到开头要看速率(见 KugouIPadNowPlaying),合并状态只为它的两个版本多存速率和在放。
+        // VLC 的位置表要分在放、暂停和倍速(见 VLCPlayhead),同样多存这两项(下面另一段)。
         if KugouIPadNowPlaying.normalizes(bundleID: next["bundleIdentifier"] as? String) {
+            for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
+                if payload[key] is NSNull {
+                    next.removeValue(forKey: key)
+                } else {
+                    next[key] = payload[key]
+                }
+            }
+        }
+        if next["bundleIdentifier"] as? String == VLCPlayhead.bundleID {
             for key in ["playbackRate", "playing"] where payload.keys.contains(key) {
                 if payload[key] is NSNull {
                     next.removeValue(forKey: key)

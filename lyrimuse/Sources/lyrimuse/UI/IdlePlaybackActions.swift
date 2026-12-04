@@ -38,6 +38,7 @@ enum IdlePlaybackActions {
     /// 没开着只给「打开」;不按它的菜单(菜单项不在前台时灰着,按不了,02 章决策 316)。
     /// any-listen 同理:它没有脚本字典、没有本机接口,开着时经 media-control 发裸 `play`(`resumeAnyListenPlayback`),
     /// 没开着只给「打开」。它的 mediaSession 注册了 play 处理器,实测能从暂停起放。
+    /// VLC 同理:开着时发它的脚本,没在放才按 `play`(它是切换,`resumeVLCPlayback`),没开着只给「打开」。
     /// Plexamp 不给:停播页只在它整个列表放完、撤掉会话时出现,这时它已清掉播放队列,接口发 play 也放不起来(02 章决策 242)。
     static func canResume(_ player: PlaybackPlayer) -> Bool {
         guard !PlayerProcess.sessionIsOtherClient(bundleID: player.bundleIdentifier) else { return false }
@@ -46,7 +47,7 @@ enum IdlePlaybackActions {
         case .pearDesktop: PearDesktopAPI.shared.canControl()
         case .swinsian, .kuwo, .cog: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil
         case .iina: IINAControls.resumableFile() != nil
-        case .anyListen: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil
+        case .anyListen, .vlc: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil
         default: false
         }
     }
@@ -84,6 +85,8 @@ enum IdlePlaybackActions {
                 ok = await IINAControls.resume()
             case .anyListen:
                 ok = MusicPlaybackController.resumeAnyListenPlayback()
+            case .vlc:
+                ok = MusicPlaybackController.resumeVLCPlayback()
             default:
                 ok = false
             }

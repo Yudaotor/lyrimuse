@@ -1122,7 +1122,12 @@ func runDeepLinkTests() {
                     .debug(.simulate(title: "x", artist: "", album: "", duration: nil, position: 0, playing: true)),
                     "模拟播放: 音量出了 0…100 当没带")
         expectEqual(link("lyrimuse://debug/favorite"), .debug(.toggleFavorite), "debug: 翻转喜欢")
-        expectEqual(link("lyrimuse://debug/idle-resume"), .debug(.idleResume), "debug: 停播页继续播放")
+        expectEqual(link("lyrimuse://debug/idle-resume?expect=vlc"), .debug(.idleResume(expect: "vlc")), "debug: 停播页继续播放")
+        expectEqual(link("lyrimuse://debug/idle-resume"), .debug(.idleResume(expect: nil)), "debug: 停播页继续播放没带 expect 照样解析,由处理那头拒绝")
+        let idleResumeHandler = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/DebugDeepLinks.swift"), encoding: .utf8)) ?? ""
+        expectEqual(sourceHas(sourceBody("case let .idleResume(expect):", in: idleResumeHandler), "guard player.rawValue == expect else {"),
+                    true, "debug/idle-resume: 停播页指的不是 expect 那家就不发")
         expectEqual(link("lyrimuse://debug/seek?seconds=99.7"), .debug(.seek(seconds: 99.7)), "debug: 跳转")
         expectEqual([link("lyrimuse://debug/seek?seconds=-1"), link("lyrimuse://debug/seek"), link("lyrimuse://debug/seek?seconds=nan")]
                         .allSatisfy { $0 == nil }, true, "debug: 跳转负数、没带、不是数都认不出")
@@ -1499,7 +1504,7 @@ func runDeepLinkTests() {
                              localFile: "/tmp/a b.flac", localFilePlayer: "com.apple.Music")),
             .debug(.lyricsWriteback(step: "open")), .debug(.lyricsWriteback(step: "confirm")),
             .debug(.simulateIdle),
-            .debug(.toggleFavorite), .debug(.idleResume), .debug(.seek(seconds: 99.7)), .debug(.seek(seconds: 0)),
+            .debug(.toggleFavorite), .debug(.idleResume(expect: "vlc")), .debug(.idleResume(expect: nil)), .debug(.seek(seconds: 99.7)), .debug(.seek(seconds: 0)),
             .debug(.knockout(leg: .appleMusicScript, on: false)), .debug(.knockout(leg: .spotifyScript, on: true)),
             .debug(.knockout(leg: .kasetScript, on: false)), .debug(.saveConfig), .debug(.releaseClosedWindows), .debug(.panelLayout(json: nil)), .debug(.panelPin(on: true)), .debug(.panelPin(on: false)), .debug(.panelLook(unavailable: true, appearance: "dark")), .debug(.panelLook(unavailable: false, appearance: nil)), .debug(.panelLook(unavailable: nil, appearance: "auto")), .debug(.holdOpens(on: true)), .debug(.holdOpens(on: false)), .debug(.panelDrag(from: CGPoint(x: 1.5, y: 2), to: CGPoint(x: 300, y: 400))), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), via: [CGPoint(x: 5, y: 6)])), .debug(.panelDrag(from: CGPoint(x: 1, y: 2), to: CGPoint(x: 3, y: 4), inGallery: true)), .debug(.panelClick(at: CGPoint(x: 1, y: 2))), .debug(.panelClick(at: CGPoint(x: 1, y: 2), inGallery: true)), .debug(.windowClick(window: "lyrics-window", at: CGPoint(x: 1.5, y: 2))), .debug(.windowKey(window: "lyrics-search", key: "down", command: false)), .debug(.windowKey(window: "lyrics-search", key: "r", command: true)), .debug(.panelScroll(at: CGPoint(x: 1.5, y: 2), dy: 1)), .debug(.panelScroll(at: CGPoint(x: 1, y: 2), dy: -2.5, trackpad: true, steps: 20)),
             .debug(.panelLayout(json: MenuBarPanelLayout(placements: [.init(tile: .translation, size: .large, column: 0, row: 0)], footer: [.version]).encoded())), .debug(.volume(percent: 0)), .debug(.volume(percent: 100)),

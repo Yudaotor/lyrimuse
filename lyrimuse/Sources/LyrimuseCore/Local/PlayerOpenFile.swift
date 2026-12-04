@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// QQ 音乐、网易云、酷狗用「打开文件」、酷我从「下载的音乐」、Spotify 从它的「本地文件」列表放本机的音频文件时,以及 foobar2000、Swinsian、Cog、IINA(只放本机文件,
+/// QQ 音乐、网易云、酷狗用「打开文件」、酷我从「下载的音乐」、Spotify 从它的「本地文件」列表放本机的音频文件时,以及 foobar2000、Swinsian、Cog、IINA、VLC(只放本机文件,
 /// 只开着正在放的那一个;它们自己报的标签已经齐全,这里主要为了拿到路径)、MyGo Music 放本机文件时,按快照里的进程号找到它开着的
 /// 那个文件(`ProcessOpenFiles`;快照没带进程号时按 bundle id 找主进程,Spotify 的快照来自脚本、不带):
 /// 路径写进播放状态(`local_file`,引擎读同名 .lrc 和文件里的歌词)、没报封面时用这个文件自带的封面(取之前核对它此刻还开着,
@@ -17,6 +17,7 @@ public enum PlayerOpenFile {
         PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.swinsian.bundleIdentifier,
         PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.kuwo.bundleIdentifier,
         PlaybackPlayer.cog.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier,
+        PlaybackPlayer.vlc.bundleIdentifier,
     ]
 
     /// 没写歌名的文件报成不带扩展名的文件名的播放器(`fileNameIdentity` 的 `acceptsBaseName`)。
@@ -191,7 +192,9 @@ public enum PlayerOpenFile {
     /// 在放网络流,不按开着的文件认:Cog 时长报 0(`CogStream.isNetworkStream`);foobar2000 没有正数时长(放流不报时长,
     /// 本地文件都报,`PlayerTitleSplit.isStream`)。别的播放器为 false。纯函数,selftest 覆盖。见 02 章决策 275、277。
     public static func playsNetworkStream(bundleID: String?, duration: Double?) -> Bool {
-        if bundleID == PlaybackPlayer.foobar2000.bundleIdentifier { return PlayerTitleSplit.isStream(duration: duration) }
+        if bundleID == PlaybackPlayer.foobar2000.bundleIdentifier || bundleID == PlaybackPlayer.vlc.bundleIdentifier {
+            return PlayerTitleSplit.isStream(duration: duration)
+        }
         return CogStream.isNetworkStream(bundleID: bundleID, duration: duration)
     }
 

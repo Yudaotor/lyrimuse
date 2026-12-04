@@ -293,6 +293,8 @@ public enum AutomationReadProbe {
                     "P.track()")
         case .audirvana:
             return ("P.playerState()", "P.playingTrackTitle()")
+        case .vlc:
+            return ("P.playing() ? 'playing' : 'not playing'", "P.nameOfCurrentItem()")
         case .kaset:
             return ("(() => { const i = JSON.parse(P.getPlayerInfo()); return i.isPlaying ? 'playing' : i.isPaused ? 'paused' : 'idle'; })()",
                     "(JSON.parse(P.getPlayerInfo()).currentTrack || {}).name")

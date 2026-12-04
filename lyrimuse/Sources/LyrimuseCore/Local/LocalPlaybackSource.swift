@@ -1194,6 +1194,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// Audirvana 的位置是它脚本报的播放头,跟真实出声差 0.01~0.03 秒、暂停期间不走,同样原样采信。
     /// Cog 的位置是 `CogPlayhead` 从它恢复那份锚点补上固定量、再按 Position 滑块校准的,同样原样采信。
     /// IINA 的位置是 `IINAPlayhead` 从它恢复那份锚点(差 0.02 秒内)起算的,同样原样采信。
+    /// VLC 的位置是 `VLCPlayhead` 按恢复后的整秒读数收窄出来的,同样原样采信。
     /// Serato DJ 的位置是从上台那一刻自己计时的(`SeratoPlayerInfo`),没有锚点可削,同样原样采信。
     /// Plexamp 暂停那条锚点比实际停下处少约 0.3 秒,恢复那条是准的:按暂停位置封顶会把恢复后的位置压慢 0.2 秒、直到下一份
     /// 锚点,同样原样采信(见 02 章决策 242)。
@@ -1211,7 +1212,7 @@ public final class LocalPlaybackSource: ObservableObject {
             || bundleID == PlaybackPlayer.plexamp.bundleIdentifier || bundleID == PlaybackPlayer.mygoMusic.bundleIdentifier
             || bundleID == PlaybackPlayer.audirvana.bundleIdentifier || bundleID == PlaybackPlayer.cog.bundleIdentifier
             || bundleID == PlaybackPlayer.seratoDJ.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
-            || bundleID == PlaybackPlayer.anyListen.bundleIdentifier
+            || bundleID == PlaybackPlayer.anyListen.bundleIdentifier || bundleID == PlaybackPlayer.vlc.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
             || client == KugouIPadNowPlaying.bundleID
     }
@@ -2025,6 +2026,8 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// Cog 不走:每份新锚点都按 Position 滑块校准(`CogPlayhead`),锚点早晚多少已经量掉了。IINA 同理(`IINAPlayhead`)。
     ///
+    /// VLC 不走:锚点只到整秒,位置是 `VLCPlayhead` 逐份收窄起点区间得来的,再学一遍是扣两次。
+    ///
     /// Serato DJ 不走:没有锚点,位置是从上台那一刻自己计时的(`SeratoPlayerInfo`)。
     ///
     /// 听书播放器(`PlayerSubtitles`)不走:字幕按它发的锚点对时,补上锚点比出声晚的那截反而跟字幕错开。
@@ -2034,6 +2037,7 @@ public final class LocalPlaybackSource: ObservableObject {
             && bundleID != PlaybackPlayer.swinsian.bundleIdentifier && bundleID != PlaybackPlayer.mygoMusic.bundleIdentifier
             && bundleID != PlaybackPlayer.audirvana.bundleIdentifier && bundleID != PlaybackPlayer.cog.bundleIdentifier
             && bundleID != PlaybackPlayer.seratoDJ.bundleIdentifier && bundleID != PlaybackPlayer.iina.bundleIdentifier
+            && bundleID != PlaybackPlayer.vlc.bundleIdentifier
             && !PlayerSubtitles.carriesSubtitles(bundleID: bundleID)
     }
 
@@ -2051,7 +2055,7 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 加上位置是按它自己的日志算出来的 Amazon Music(读数就是干净的时钟,界面校准改提前量时一步到位,别被 EMA 拆成
     /// 每拍半秒的几次小跳),和位置是 `PinePlayhead` 那块表的 Pine Player(进度条校准改的零点几秒要当拍到屏上),
     /// Swinsian 同理(`SwinsianPlayhead` 按整秒跳变对时改的那一截),Cog 同理(`CogPlayhead` 按 Position 滑块校准改的那一截),
-    /// IINA 同理(`IINAPlayhead` 按进度滑块校准改的那一截)。
+    /// IINA 同理(`IINAPlayhead` 按进度滑块校准改的那一截),VLC 同理(`VLCPlayhead` 起点区间收窄时改的那一截)。
     /// iPad 版网易云(`client`:这份会话实际是谁报的)也是:「锁屏歌词」开着时它每换一句都带着准的进度重报一次,开播那个锚点却
     /// 早晚不定(实测早 0.1~0.3 秒或晚 0.45 秒),按网易云 Mac 版那档(只往前纠)早了的整首纠不回来。见 02 章决策 198。
     /// iPad 版 QQ 音乐也是:开播那一帧有时比紧跟的改写帧早 0.58 秒,改写帧和之后的重报才准。见 02 章决策 204。
@@ -2060,6 +2064,7 @@ public final class LocalPlaybackSource: ObservableObject {
         followsRepublishedAnchors(bundleID: bundleID) || bundleID == PlaybackPlayer.amazonMusic.bundleIdentifier
             || bundleID == PlaybackPlayer.pinePlayer.bundleIdentifier || bundleID == PlaybackPlayer.swinsian.bundleIdentifier
             || bundleID == PlaybackPlayer.cog.bundleIdentifier || bundleID == PlaybackPlayer.iina.bundleIdentifier
+            || bundleID == PlaybackPlayer.vlc.bundleIdentifier
             || client == NetEaseIPadNowPlaying.bundleID || client == QQIPadNowPlaying.bundleID
     }
 

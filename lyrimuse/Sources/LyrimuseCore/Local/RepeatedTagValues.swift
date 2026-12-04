@@ -19,6 +19,7 @@ public enum RepeatedTagValues {
         PlaybackPlayer.foobar2000.bundleIdentifier, PlaybackPlayer.vox.bundleIdentifier,
         PlaybackPlayer.swinsian.bundleIdentifier, PlaybackPlayer.pinePlayer.bundleIdentifier,
         PlaybackPlayer.reamp.bundleIdentifier, PlaybackPlayer.cog.bundleIdentifier,
+        PlaybackPlayer.vlc.bundleIdentifier,
     ]
 
     /// 一栏按「;」拆开的结果。

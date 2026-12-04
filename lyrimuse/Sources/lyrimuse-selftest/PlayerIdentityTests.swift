@@ -537,10 +537,10 @@ func runPlayerIdentityTests() {
                 focusHeldElsewhere: true, directQueryFallback: .soda, mediaControlCommand: "seek"),
                 Route.withheld, "汽水失焦: 跳转没有通路")
             expectEqual(PlaybackMenuControl.command(forMenuTitle: "播放", player: .soda), nil, "汽水没有菜单标题表(按播放条)")
-            // 洛雪不按菜单,失焦时直接发给它本体(另测,见「控制分派」那几条);Swinsian 发它自己的脚本(SwinsianTests),
+            // 洛雪不按菜单,失焦时直接发给它本体(另测,见「控制分派」那几条);Swinsian、VLC 发它自己的脚本(SwinsianTests、VLCTests),
             // Plexamp 发到它的本机播放器接口(PlexampTests)。
             for player in PlaybackPlayer.allCases where !PlaybackMenuControl.players.contains(player) && player != .lxMusic
-                && player != .swinsian && player != .plexamp {
+                && player != .swinsian && player != .plexamp && player != .vlc {
                 for command in [Command.playPause, .nextTrack, .previousTrack] {
                     expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil,
                         focusHeldElsewhere: true, directQueryFallback: player, mediaControlCommand: command.rawValue),
@@ -795,6 +795,7 @@ func runPlayerIdentityTests() {
             .seratoDJ: ("serato_dj", "com.serato.seratodj"),
             .iina: ("iina", "com.colliderli.iina"),
             .anyListen: ("any_listen", "cn.toside.anylisten.desktop"),
+            .vlc: ("vlc", "org.videolan.vlc"),
         ]
         for (player, want) in expected {
             expectEqual(player.rawValue, want.raw, "播放器契约: \(player) 的 rawValue")
@@ -1617,6 +1618,7 @@ func runPlayerIdentityTests() {
             .cog: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .seratoDJ: (nil, [.arrivesWhole]),
             .iina: (nil, [.extendedControls, .repeatOne, .resume, .snapsToReportedPosition, .arrivesWhole]),
+            .vlc: (nil, [.extendedControls, .resume, .snapsToReportedPosition, .arrivesWhole]),
             .anyListen: (nil, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag, .holdsAnchorLagSeed,
                                 .seedsLagOnLoopRestart, .lagScalesWithRate, .arrivesWhole]),
             .pearDesktop: (.youtubeMusic, [.extendedControls, .repeatOne, .favorite, .resume, .lateAnchorProbe, .learnsAnchorLag,
@@ -1815,8 +1817,8 @@ func runPlayerIdentityTests() {
     // 回设置里却找不到入口,更新/重签名导致 TCC 授权失效之后就再也没有地方能重新授权。
     do {
         typealias P = Set<PlaybackPlayer>
-        expectEqual(P([.auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana],
-                    "自动化权限判据: 纯 auto(默认值)按超集算,六家都要")
+        expectEqual(P([.auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
+                    "自动化权限判据: 纯 auto(默认值)按超集算,七家都要")
         expectEqual(P([.appleMusic]).playersNeedingAutomation, [.appleMusic],
                     "自动化权限判据: 只勾 Apple Music,只要它那一份")
         expectEqual(P([.spotify]).playersNeedingAutomation, [.spotify],
@@ -1825,7 +1827,7 @@ func runPlayerIdentityTests() {
                     "自动化权限判据: 多选里只挑出真正需要的那几家,别把 QQ 音乐也列上")
         expectEqual(P([.appleMusic, .spotify]).playersNeedingAutomation, [.appleMusic, .spotify],
                     "自动化权限判据: 两家都勾就两行")
-        expectEqual(P([.qqMusic, .auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana],
+        expectEqual(P([.qqMusic, .auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
                     "自动化权限判据: 含 auto 就是超集,跟同时勾了谁无关")
         // 顺序固定(allCases),两个界面按同一个顺序排,别让卡片里的行随集合迭代顺序跳。
         expectEqual(P([.spotify, .appleMusic]).playersNeedingAutomation, [.appleMusic, .spotify],
@@ -1842,8 +1844,8 @@ func runPlayerIdentityTests() {
         // 每家该不该要这份权限,来自生成表,不是手抄 —— 新接一个有 AppleScript 字典的播放器时,
         // 改 shared/players.json 就够,两个界面自动跟上。
         expectEqual(PlaybackPlayer.allCases.filter(\.needsAutomationPermission),
-                    [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana],
-                    "自动化权限判据: 需要权限的就这六家(改 shared/players.json 的 needsAutomationPermission)")
+                    [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
+                    "自动化权限判据: 需要权限的就这七家(改 shared/players.json 的 needsAutomationPermission)")
         expectEqual(PlaybackPlayer.auto.needsAutomationPermission, false,
                     "自动化权限判据: auto 自己不是一个 App,不对应任何权限目标")
         // 跟 isExclusivelyAppleMusic **不是**一回事 —— 混用会让多选/auto 下的播放控制
@@ -1894,8 +1896,8 @@ func runPlayerIdentityTests() {
                     "辅助功能判据: 失焦时按界面控制播放的每一家都要摆出辅助功能那一行(不然没授权时按播放键会跳到一页没有授权入口的设置)")
         expectEqual(P([.anyListen]).playersNeedingAccessibility, [.anyListen], "any-listen: 单选也显示 AX 授权入口(收藏、播放顺序、失焦播放控制要它)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.automationUse),
-                    [.refinesProgress, .refinesProgress, .readsTrack, .readsTrack, .refinesProgress, .readsTrack],
-                    "自动化判据: Apple Music、Spotify、Swinsian 只让进度更准,Kaset、VOX、Audirvana 的曲目整份靠它,引导页和设置页的说明按这个分开写")
+                    [.refinesProgress, .refinesProgress, .readsTrack, .readsTrack, .refinesProgress, .readsTrack, .controlsPlayback],
+                    "自动化判据: Apple Music、Spotify、Swinsian 只让进度更准,Kaset、VOX、Audirvana 的曲目整份靠它,VLC 只管控制和音量,引导页和设置页的说明按这个分开写")
         expectEqual(P([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina, .anyListen],
                     "辅助功能判据: 纯 auto 按超集算")
         expectEqual(P([.kugou]).playersNeedingAccessibility, [.kugou], "酷狗单选也显示 AX 授权入口(喜欢键、失焦播放控制要它)")
@@ -2280,7 +2282,7 @@ func runPlayerIdentityTests() {
                     [.init(player: .spotify, launchIfNeeded: false)],
                     "勾选即请求: 勾自动识别只问已经在跑的那几家,且不拉起")
         expectEqual(Plan.onSelect(.auto, isInstalled: { $0 != .spotify }, isRunning: everything).map(\.player),
-                    [.appleMusic, .kaset, .vox, .swinsian, .audirvana], "勾选即请求: 勾自动识别时没装的同样不问")
+                    [.appleMusic, .kaset, .vox, .swinsian, .audirvana, .vlc], "勾选即请求: 勾自动识别时没装的同样不问")
         expectEqual(Plan.onSelect(.auto, isInstalled: everything, isRunning: everything).map(\.player),
                     Set<PlaybackPlayer>([.auto]).playersNeedingAutomation,
                     "勾选即请求: 都装了都在跑时,问的就是自动识别那份权限列表")

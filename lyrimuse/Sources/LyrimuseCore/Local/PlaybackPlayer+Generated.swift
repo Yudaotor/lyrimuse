@@ -58,6 +58,8 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
     case iina = "iina"
     /// 开源的私人音乐播放器(Electron,桌面版与网页版同源),走 media-control,没有 AppleScript 字典、没有沙盒;URL scheme anylisten:// 只把地址转给界面,没有播放指令。系统当选的那份会话报它真实的 bundle id(cn.toside.anylisten.desktop),全部会话列表里那份报成 Electron,按 bundle id 单问回 null,登记进 NowPlayingClientsProbe.genericClientApps 按进程认回。歌名、歌手、专辑、时长齐全,elapsedTime 是音频元素的小数秒,归 cleanExtrapolated。锚点在开播、暂停、恢复、跳转时发;更新曲目信息时(封面补到、标题栏歌词换句)也带着当前位置重发,跳转后约 3 秒还会补一份位置不变、只换时间戳的,按陈旧重发丢掉。换歌(手动、自然连播、启动时自动续播)先撤会话约 0.5 秒,再一拍报齐新歌,开播锚点比出声晚约 0.45~0.52 秒;暂停那一份报的是真实停住的位置(差 0.05 秒内),晚的那一截由锚点滞后学习补、补上的跟着开播锚点保持。恢复、跳转的锚点准(差 0.03~0.08 秒)。暂停中跳转不发新锚点、也不自己开播,恢复那一拍才报新位置;暂停中按下一首换歌但不开播。media-control 的播放、暂停、跳转、上下首都接。放过的歌它把取到的歌词(原文、译文、音译、逐字)存进 AnyListenDatas/anylisten.data.db 的 lyric 表,用它放歌时引擎只读那一份(anylistenlyrics.go)。放本机文件时它不让系统开着这个文件(音频经内嵌网页按 file:// 分段读),App 按它库里的播放队列认出这一条、把 meta.filePath 写进播放状态 local_file(App 没报时引擎自己读这份队列兜底),文件旁的 .lrc、文件里的歌词按本地文件那套读,这时不读 lyric 表;待播预解析同样读这份队列(稍后播放在前,跟它的播放顺序设置走,anylistenqueue.go)。没有脚本接口:焦点被别的 App 占着时的播放 / 暂停、上下首,收藏和播放顺序都按它网页播放条上的键(AnyListenControls,要辅助功能权限);播放顺序、音量、倍速读它的 config.json,喜欢读库。processName 10 字节,pgrep -x 命中。它设置里的「标题栏歌词」(player.isShowMediaSessionLyric,默认关)打开后会把 Now Playing 的 title 换成歌词行、artist 换成歌名,这边认不出这首歌。
     case anyListen = "any_listen"
+    /// VLC media player(VideoLAN,开源、不带沙盒,官网与 Homebrew cask 分发),放视频、音频和网络流。往系统 Now Playing 报歌名、歌手、专辑、整秒时长、速率和位置,不报媒体类型;位置是下取整的整秒,放着时每 0.56~1.7 秒整份重报一次(每次换一个 contentItemIdentifier),暂停不发新锚点、暂停时速率仍报 1。位置换成 VLCPlayhead 那块表:每份整秒读数把起点夹进一秒宽的区间,逐份取交集收窄。没写标签的文件歌名是文件名去扩展名、歌手专辑空。processName 3 字节。
+    case vlc = "vlc"
     /// 不是一个具体 App——把「谁在报 Now Playing」交给系统仲裁。bundleID 空字符串是刻意的,调用方据此 no-op 掉需要具体 App 的联动。
     case auto = "auto"
 
@@ -92,6 +94,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .seratoDJ: return "com.serato.seratodj"
         case .iina: return "com.colliderli.iina"
         case .anyListen: return "cn.toside.anylisten.desktop"
+        case .vlc: return "org.videolan.vlc"
         case .auto: return ""
         }
     }
@@ -121,6 +124,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .seratoDJ: return "localfile"
         case .iina: return "localfile"
         case .anyListen: return "anylisten"
+        case .vlc: return "localfile"
         default: return nil
         }
     }
@@ -155,6 +159,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .seratoDJ: return "precise"
         case .iina: return "precise"
         case .anyListen: return "cleanExtrapolated"
+        case .vlc: return "precise"
         default: return nil
         }
     }
@@ -171,6 +176,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .vox: return true
         case .swinsian: return true
         case .audirvana: return true
+        case .vlc: return true
         default: return false
         }
     }
@@ -225,6 +231,7 @@ public enum PlaybackPlayer: String, CaseIterable, Identifiable, Codable, Hashabl
         case .pearDesktop: return true
         case .foobar2000: return true
         case .iina: return true
+        case .vlc: return true
         default: return false
         }
     }

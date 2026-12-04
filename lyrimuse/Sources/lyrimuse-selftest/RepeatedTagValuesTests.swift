@@ -69,7 +69,7 @@ func runRepeatedTagValuesTests() {
         s.republishDueBy = Date(timeIntervalSince1970: 100)
         return s
     }
-    let local: [PlaybackPlayer] = [.foobar2000, .vox, .swinsian, .pinePlayer, .reamp, .cog]
+    let local: [PlaybackPlayer] = [.foobar2000, .vox, .swinsian, .pinePlayer, .reamp, .cog, .vlc]
     expectEqual(R.bundleIDs, Set(local.map(\.bundleIdentifier)), "多值标签: 快照出口只认只放本机文件的这几家")
     for player in local {
         let out = R.applied(to: snapshot(player.bundleIdentifier))

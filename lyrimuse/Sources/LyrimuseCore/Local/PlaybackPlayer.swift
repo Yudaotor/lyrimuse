@@ -333,11 +333,14 @@ extension PlaybackPlayer {
         /// 曲目与位置整份靠脚本接口:系统那份播放中歌名歌手为空、换歌后常停在上一首,没授权时连在放哪首都认不准(Kaset);
         /// 系统那份播放中不报位置,没授权时歌词跟不上(VOX)。
         case readsTrack
+        /// 只管控制:失焦时的播放控制、音量、停播页继续播放走它的脚本;没授权时曲目和位置照样认得出(VLC)。
+        case controlsPlayback
     }
 
     /// 不要这项权限的播放器为 nil(`needsAutomationPermission`,源头 shared/players.json)。
     public var automationUse: AutomationUse? {
         guard needsAutomationPermission else { return nil }
+        if self == .vlc { return .controlsPlayback }
         return self == .kaset || self == .vox || self == .audirvana ? .readsTrack : .refinesProgress
     }
 }

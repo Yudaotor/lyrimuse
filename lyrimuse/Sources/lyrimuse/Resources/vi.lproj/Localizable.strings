@@ -249,6 +249,7 @@
 "Token 无效，请重新拷贝" = "Token không hợp lệ, hãy sao chép lại";
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE từ chối yêu cầu (có thể do giới hạn tần suất hoặc khu vực của bạn bị chặn), không phải bài hát này không có lời; thử lại sau thường sẽ ổn";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "API của VIBE trả về nội dung không nhận dạng được (API có thể đã thay đổi), không phải bài hát này không có lời; thường sẽ được sửa ở phiên bản sau";
+"VideoLAN 出品的开源全能播放器" = "Trình phát đa phương tiện mã nguồn mở của VideoLAN, phát được gần như mọi định dạng";
 "Webhook 地址" = "URL Webhook";
 "YouTube Music 专辑页" = "Trang album YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "Bạn nghe YouTube Music bằng trình duyệt nào?";
@@ -2002,6 +2003,7 @@
 "未授权时无法准确识别 %@ 正在播放的歌曲，也无法控制播放" = "Nếu không cấp quyền, bài hát đang phát trong %@ có thể bị nhận diện sai và không thể điều khiển phát";
 "未授权时无法准确读取播放进度，也无法控制播放" = "Nếu không cấp quyền, vị trí phát sẽ không chính xác và không thể điều khiển phát";
 "未授权时无法准确读取播放进度，也无法控制播放；%@ 正在播放的歌曲也可能识别不准" = "Nếu không cấp quyền, vị trí phát sẽ không chính xác và không thể điều khiển phát; bài hát đang phát trong %@ cũng có thể bị nhận diện sai";
+"未授权时无法调节音量，失去系统媒体焦点时也无法控制播放" = "Nếu không cấp quyền, không thể chỉnh âm lượng và không điều khiển được phát khi ứng dụng khác giữ tiêu điểm phương tiện";
 "未授权时，播放进度可能不准确，歌词上的播放控制也无法使用" = "Nếu không cấp quyền, tiến độ phát có thể không chính xác và các nút điều khiển phát trên lời bài hát sẽ không hoạt động";
 "未提供" = "Không cung cấp";
 "未播放过" = "Chưa phát lần nào";
@@ -2753,6 +2755,7 @@
 "自动下载并安装" = "Tự động tải về và cài đặt";
 "自动写入歌曲文件" = "Tự động ghi vào tệp bài hát";
 "自动化权限" = "Quyền Tự động hóa";
+"自动化权限可在歌词上直接控制%@的播放和音量" = "Quyền Tự động hóa cho phép điều khiển phát và âm lượng của %@ ngay trên lời bài hát";
 "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "Quyền Tự động hóa giúp tiến độ phát của %@ chính xác hơn và cho phép điều khiển phát ngay trên lời bài hát";
 "自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放" = "Quyền Tự động hóa giúp Lyrimuse nhận diện chính xác bài hát %@ đang phát và cho phép điều khiển phát ngay trên lời bài hát";
 "自动匹配 %@ 首缺失的歌词" = "Tự động tìm lời cho %@ bài còn thiếu";
@@ -2924,6 +2927,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "Hãy chuyển thẻ YouTube Music ra trước rồi thử lại";
 "请尝试其他筛选条件或关键词" = "Hãy thử bộ lọc hoặc từ khóa khác";
 "请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Bật quyền này để nhận diện đúng bài hát đang phát và điều khiển phát ngay trên lời bài hát";
+"请开启此权限，以便在歌词上直接控制播放和音量" = "Bật quyền này để điều khiển phát và âm lượng ngay trên lời bài hát";
 "请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" = "Bật quyền này để dùng lời bài hát có sẵn trên máy Mac này và chuẩn bị trước bài tiếp theo";
 "请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" = "Bật quyền này để tạm dừng, tiếp tục, chuyển bài trước hoặc bài tiếp theo trong %@ khi mất tiêu điểm phương tiện của hệ thống";
 "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" = "Bật quyền này để vị trí phát của %@ chính xác hơn khi tự động phát tiếp, đồng thời hiện nút Xáo trộn, Lặp lại và Ưa thích cho %@ và điều khiển phát khi mất tiêu điểm";

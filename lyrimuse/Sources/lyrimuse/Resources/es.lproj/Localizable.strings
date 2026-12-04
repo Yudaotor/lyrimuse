@@ -279,6 +279,7 @@
 "Token 无效，请重新拷贝" = "Token no válido; vuelve a copiarlo";
 "VIBE 拒绝了请求（可能被限流或所在地区被拦截），并非这首歌曲无歌词，稍后重试通常可恢复" = "VIBE rechazó la solicitud (quizá por límite de solicitudes o un bloqueo en tu región). No significa que la canción no tenga letra; suele resolverse al reintentar más tarde";
 "VIBE 的接口返回了无法识别的内容（接口可能已变更），并非这首歌曲无歌词，通常将在后续版本中修复" = "La API de VIBE devolvió contenido no reconocido (puede haber cambiado). No significa que la canción no tenga letra; suele corregirse en una actualización posterior";
+"VideoLAN 出品的开源全能播放器" = "Reproductor multimedia de código abierto de VideoLAN que reproduce casi todo";
 "Webhook 地址" = "URL del webhook";
 "YouTube Music 专辑页" = "Página del álbum en YouTube Music";
 "YouTube Music 使用哪个浏览器？" = "¿Qué navegador usas para YouTube Music?";
@@ -2092,6 +2093,7 @@
 "未授权时无法准确识别 %@ 正在播放的歌曲，也无法控制播放" = "Sin él, la canción que suena en %@ no se identifica bien y no se puede controlar la reproducción";
 "未授权时无法准确读取播放进度，也无法控制播放" = "Sin él, la posición de reproducción se desvía y los controles no funcionan";
 "未授权时无法准确读取播放进度，也无法控制播放；%@ 正在播放的歌曲也可能识别不准" = "Sin él, la posición de reproducción no es exacta y no se puede controlar la reproducción; la canción que suena en %@ también puede identificarse mal";
+"未授权时无法调节音量，失去系统媒体焦点时也无法控制播放" = "Sin él, no se puede ajustar el volumen y los controles no funcionan mientras otra app tenga el foco multimedia";
 "未授权时，播放进度可能不准确，歌词上的播放控制也无法使用" = "Sin él, el progreso de reproducción puede desviarse y los controles de reproducción de la letra no funcionarán";
 "未提供" = "No indicado";
 "未播放过" = "Nunca reproducida";
@@ -2854,6 +2856,7 @@
 "自动下载并安装" = "Descargar e instalar automáticamente";
 "自动写入歌曲文件" = "Escribir automáticamente en los archivos de canciones";
 "自动化权限" = "Permiso de automatización";
+"自动化权限可在歌词上直接控制%@的播放和音量" = "El acceso de automatización te permite controlar la reproducción y el volumen de %@ desde la letra";
 "自动化权限可提高%@播放进度的准确性，并可在歌词上直接控制播放" = "El acceso de automatización mantiene exacto el progreso de reproducción de %@ y te permite controlar la reproducción desde la letra";
 "自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放" = "El acceso de automatización permite a Lyrimuse saber qué canción reproduce %@ y te permite controlar la reproducción desde la letra";
 "自动匹配 %@ 首缺失的歌词" = "Buscar letras de %@ canciones sin letra";
@@ -3027,6 +3030,7 @@
 "请将 YouTube Music 标签页切换到前台后重试" = "Pon la pestaña de YouTube Music en primer plano e inténtalo de nuevo";
 "请尝试其他筛选条件或关键词" = "Prueba otros filtros o términos de búsqueda";
 "请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放" = "Actívalo para que la canción que suena se reconozca bien, con controles de reproducción en la propia letra";
+"请开启此权限，以便在歌词上直接控制播放和音量" = "Actívalo para controlar la reproducción y el volumen desde la letra";
 "请开启此权限，以便直接使用本机已有的歌词，并预先准备下一首歌曲" = "Actívalo para usar la letra que ya hay en este Mac y preparar la siguiente canción con antelación";
 "请开启此权限，以在失去系统媒体焦点时控制%@暂停、恢复和切换上一首或下一首" = "Activa este permiso para pausar, reanudar y saltar canciones en %@ cuando pierde el foco multimedia del sistema";
 "请开启此权限，以提高%@自动连播时播放进度的准确性，并显示%@的随机、循环与喜欢按钮及失去焦点时的播放控制" = "Actívalo para mantener precisa la posición de reproducción de %@ en la reproducción automática, mostrar los botones de aleatorio, repetir y favorito de %@ y controlar la reproducción sin el foco multimedia del sistema";

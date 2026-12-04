@@ -142,8 +142,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case simulateOff
         /// 翻转当前曲目的「喜欢」,跟点歌词窗口那颗心走同一条路(`debug/favorite`)。
         case toggleFavorite
-        /// 停播页的「继续播放」,跟点那颗键走同一条路、对停播页此刻指的那家播放器(`debug/idle-resume`)。
-        case idleResume
+        /// 停播页的「继续播放」,跟点那颗键走同一条路、对停播页此刻指的那家播放器(`debug/idle-resume?expect=<播放器 id>`)。
+        /// 停播页此刻指的不是 `expect` 那家(或没带 `expect`)就不发:它指的是「上次播放」那家,测试曲不写这个键,
+        /// 不核对会把用户自己暂停着的播放器放起来。
+        case idleResume(expect: String?)
         /// 跳到这一首的第几秒,跟拖进度条走同一条路(`debug/seek?seconds=`,0 及以上)。
         case seek(seconds: Double)
         /// 把播放器音量设成 0…100,跟拖歌词窗口的音量条走同一条路(`debug/volume?percent=`)。
@@ -760,7 +762,7 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         case ("debug", "/favorite"):
             self = .debug(.toggleFavorite)
         case ("debug", "/idle-resume"):
-            self = .debug(.idleResume)
+            self = .debug(.idleResume(expect: value("expect").flatMap { $0.isEmpty ? nil : $0 }))
         case ("debug", "/seek"):
             guard let seconds = value("seconds").flatMap(Double.init), seconds.isFinite, seconds >= 0 else { return nil }
             self = .debug(.seek(seconds: seconds))
@@ -1669,7 +1671,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/simulate"
                 components.queryItems = [URLQueryItem(name: "off", value: "1")]
             case .toggleFavorite: components.path = "/favorite"
-            case .idleResume: components.path = "/idle-resume"
+            case let .idleResume(expect):
+                components.path = "/idle-resume"
+                if let expect { components.queryItems = [URLQueryItem(name: "expect", value: expect)] }
             case let .seek(seconds):
                 components.path = "/seek"
                 components.queryItems = [URLQueryItem(name: "seconds", value: String(seconds))]

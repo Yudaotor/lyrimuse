@@ -132,8 +132,12 @@ enum DebugDeepLinks {
         case let .seek(seconds):
             PlaybackCoordinator.shared.seek(toMs: Int((seconds * 1000).rounded()))
             logger.notice("debug seek \(seconds, privacy: .public)")
-        case .idleResume:
+        case let .idleResume(expect):
             let player = IdlePlaybackActions.player
+            guard player.rawValue == expect else {
+                logger.notice("debug idle resume refused: the idle page points at \(player.rawValue, privacy: .public), expect=\(expect ?? "", privacy: .public)")
+                return
+            }
             guard IdlePlaybackActions.canResume(player) else {
                 logger.notice("debug idle resume: \(player.rawValue, privacy: .public) has no resume")
                 return

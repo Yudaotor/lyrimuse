@@ -172,8 +172,11 @@ final class PlayerAutomationPermissions: ObservableObject {
     }
 
     /// 设置页那张卡卡头「?」里的一句,按用途(`PlaybackPlayer.automationUse`)分开说:
-    /// 只让进度更准的那几家没授权照样认得出曲目,曲目整份靠它的那几家没授权就认不准在放哪首。
+    /// 只让进度更准的那几家没授权照样认得出曲目,曲目整份靠它的那几家没授权就认不准在放哪首;只管控制的(VLC)只少了控制和音量。
     func unauthorizedHelp(_ players: [PlaybackPlayer]) -> String {
+        if !players.isEmpty, players.allSatisfy({ $0.automationUse == .controlsPlayback }) {
+            return L10n.t("未授权时无法调节音量，失去系统媒体焦点时也无法控制播放")
+        }
         let tracks = players.filter { $0.automationUse == .readsTrack }
         guard !tracks.isEmpty else { return L10n.t("未授权时无法准确读取播放进度，也无法控制播放") }
         if tracks.count == players.count {

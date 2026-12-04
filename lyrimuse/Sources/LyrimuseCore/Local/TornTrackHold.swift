@@ -56,6 +56,7 @@ public struct TornTrackHold: Sendable {
     /// 歌名、歌手、专辑、时长都在里面。Swinsian、Plexamp、Cog 也是。Audirvana 的曲目是 AppleScript 一次读齐的(AudirvanaPlayerInfo),
     /// Serato DJ 的是历史库里同一行读齐的(SeratoPlayerInfo)。IINA 换文件时新的一份也是整帧;之前那一帧过渡另按在加载留住上一首
     /// (IINAPlayerInfo)。any-listen 换歌先撤会话约 0.5 秒,再一拍报齐新歌的歌名、歌手、专辑、时长(02 章决策 323、328)。
+    /// VLC 换歌也是整帧;第一次放某个文件时先报的那一帧文件名另按在加载留住上一首(VLCPlayerInfo)。
     public static func arrivesWhole(bundle: String) -> Bool {
         bundle == PlaybackPlayer.kaset.bundleIdentifier || bundle == PlaybackPlayer.reamp.bundleIdentifier
             || bundle == PlaybackPlayer.vox.bundleIdentifier || bundle == PlaybackPlayer.pinePlayer.bundleIdentifier
@@ -63,6 +64,7 @@ public struct TornTrackHold: Sendable {
             || bundle == PlaybackPlayer.plexamp.bundleIdentifier || bundle == PlaybackPlayer.audirvana.bundleIdentifier
             || bundle == PlaybackPlayer.cog.bundleIdentifier || bundle == PlaybackPlayer.seratoDJ.bundleIdentifier
             || bundle == PlaybackPlayer.iina.bundleIdentifier || bundle == PlaybackPlayer.anyListen.bundleIdentifier
+            || bundle == PlaybackPlayer.vlc.bundleIdentifier
     }
 
     public static func isTorn(current: Fields, next: Fields) -> Bool {

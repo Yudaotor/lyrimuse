@@ -349382,6 +349382,410 @@
           }
         }
       }
+    },
+    "VideoLAN 出品的开源全能播放器" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-Source-Mediaplayer von VideoLAN, der fast alles abspielt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-source media player from VideoLAN that plays almost anything"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reproductor multimedia de código abierto de VideoLAN que reproduce casi todo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lecteur multimédia open source de VideoLAN qui lit presque tout"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VideoLAN का ओपन-सोर्स मीडिया प्लेयर, जो लगभग हर फ़ॉर्मैट चलाता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettore multimediale open source di VideoLAN che riproduce quasi tutto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VideoLANが開発する、ほぼ何でも再生できるオープンソースのメディアプレーヤー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VideoLAN이 만든, 거의 모든 형식을 재생하는 오픈 소스 미디어 플레이어"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player de mídia de código aberto da VideoLAN que reproduz quase tudo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Медиаплеер с открытым кодом от VideoLAN, воспроизводящий почти всё"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เครื่องเล่นมีเดียโอเพนซอร์สจาก VideoLAN ที่เล่นได้แทบทุกอย่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neredeyse her şeyi oynatan, VideoLAN'ın açık kaynaklı medya oynatıcısı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Медіапрогравач з відкритим кодом від VideoLAN, що відтворює майже все"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trình phát đa phương tiện mã nguồn mở của VideoLAN, phát được gần như mọi định dạng"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VideoLAN 出品的开源全能播放器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VideoLAN 出品的開源全能播放器"
+          }
+        }
+      }
+    },
+    "自动化权限可在歌词上直接控制%@的播放和音量" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation erlaubt die Steuerung von Wiedergabe und Lautstärke von %@ direkt auf dem Liedtext"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation access lets you control %@’s playback and volume right from the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso de automatización te permite controlar la reproducción y el volumen de %@ desde la letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’automatisation permet de contrôler la lecture et le volume de %@ depuis les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑटोमेशन ऐक्सेस से बोल पर ही %@ का प्लेबैक और वॉल्यूम कंट्रोल किया जा सकता है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il permesso Automazione ti consente di controllare riproduzione e volume di %@ dal testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オートメーション権限があると、歌詞上で%@の再生と音量を直接操作できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자동화 권한을 허용하면 가사에서 바로 %@의 재생과 음량을 제어할 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com o acesso de automação, você controla a reprodução e o volume de %@ na própria letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к автоматизации позволяет управлять воспроизведением и громкостью %@ прямо на тексте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิทธิ์การทำงานอัตโนมัติช่วยให้ควบคุมการเล่นและระดับเสียงของ %@ ได้จากเนื้อเพลงโดยตรง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomasyon izni, %@ uygulamasında çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetlemenizi sağlar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ до автоматизації дає змогу керувати відтворенням і гучністю %@ просто з тексту"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quyền Tự động hóa cho phép điều khiển phát và âm lượng của %@ ngay trên lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动化权限可在歌词上直接控制%@的播放和音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動化權限可在歌詞上直接控制%@的播放和音量"
+          }
+        }
+      }
+    },
+    "请开启此权限，以便在歌词上直接控制播放和音量" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere dies, um Wiedergabe und Lautstärke direkt auf dem Liedtext zu steuern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn this on to control playback and volume right from the lyrics"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actívalo para controlar la reproducción y el volumen desde la letra"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez-la pour contrôler la lecture et le volume depuis les paroles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बोल पर ही प्लेबैक और वॉल्यूम कंट्रोल करने के लिए इसे चालू करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attivalo per controllare riproduzione e volume dal testo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌詞上で再生と音量を直接操作するには、この権限をオンにしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가사에서 바로 재생과 음량을 제어하려면 이 권한을 켜세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ative para controlar a reprodução e o volume na própria letra"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите, чтобы управлять воспроизведением и громкостью прямо на тексте"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดสิทธิ์นี้เพื่อควบคุมการเล่นและระดับเสียงจากเนื้อเพลงโดยตรง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çalmayı ve ses düzeyini doğrudan şarkı sözlerinden denetlemek için bunu açın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкніть, щоб керувати відтворенням і гучністю просто з тексту"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật quyền này để điều khiển phát và âm lượng ngay trên lời bài hát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请开启此权限，以便在歌词上直接控制播放和音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請開啟此權限，以便在歌詞上直接控制播放和音量"
+          }
+        }
+      }
+    },
+    "未授权时无法调节音量，失去系统媒体焦点时也无法控制播放" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne sie lässt sich die Lautstärke nicht ändern und die Steuerung funktioniert nicht, solange eine andere App den Medienfokus hat"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without it, volume can’t be adjusted and playback controls do nothing while another app holds media focus"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin él, no se puede ajustar el volumen y los controles no funcionan mientras otra app tenga el foco multimedia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans elle, le volume ne peut pas être réglé et les commandes sont inopérantes quand une autre app a le focus multimédia"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इसके बिना वॉल्यूम नहीं बदला जा सकता और किसी दूसरे ऐप के पास मीडिया फ़ोकस रहने पर प्लेबैक कंट्रोल नहीं किया जा सकता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senza permesso, il volume non si regola e i controlli non funzionano mentre un’altra app ha il focus multimediale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可しないと音量を調整できず、システムのメディアフォーカスを失っている間は再生も操作できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용하지 않으면 음량을 조절할 수 없고, 시스템 미디어 포커스를 잃은 동안에는 재생도 제어할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem ela, não dá para ajustar o volume e os controles não funcionam enquanto outro app tiver o foco de mídia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без разрешения нельзя менять громкость, а управление не работает, пока медиафокус у другого приложения"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากไม่อนุญาต จะปรับระดับเสียงไม่ได้ และควบคุมการเล่นไม่ได้ขณะที่แอปอื่นถือโฟกัสสื่อของระบบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verilmezse ses düzeyi ayarlanamaz ve medya odağı başka bir uygulamadayken çalma denetlenemez"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Без дозволу не можна змінювати гучність, а керування не працює, поки медіафокус в іншої програми"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu không cấp quyền, không thể chỉnh âm lượng và không điều khiển được phát khi ứng dụng khác giữ tiêu điểm phương tiện"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授权时无法调节音量，失去系统媒体焦点时也无法控制播放"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未授權時無法調節音量，失去系統媒體焦點時也無法控制播放"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

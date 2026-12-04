@@ -123,6 +123,7 @@ public enum NotchSoundQuality {
         PlaybackPlayer.cog.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier,
         PlaybackPlayer.reamp.bundleIdentifier, PlaybackPlayer.pinePlayer.bundleIdentifier,
         PlaybackPlayer.mygoMusic.bundleIdentifier, PlaybackPlayer.anyListen.bundleIdentifier,
+        PlaybackPlayer.vlc.bundleIdentifier,
     ]
 
     /// 顶行右侧显示什么。

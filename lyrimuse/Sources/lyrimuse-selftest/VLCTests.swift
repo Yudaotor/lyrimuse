@@ -1,0 +1,273 @@
+import Foundation
+import LyrimuseCore
+
+/// VLC:整秒锚点的起点区间与位置那块表(开播沿用文件名那一帧、0 秒读数只当下界、暂停按信号推、恢复那一拍原样重报不开段、
+/// 改速接上前一段、循环回到开头)、视频与文件名那一帧的判定、脚本控制与音量换算、登记与接线契约。数照真机录到的锚点时序
+/// (16 章 VLC 一节)。
+@MainActor
+func runVLCTests() {
+    let t0 = Date(timeIntervalSinceReferenceDate: 2000)
+    func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
+    func near(_ a: Double, _ b: Double, _ tol: Double = 1e-6) -> Bool { abs(a - b) < tol }
+    typealias H = VLCPlayhead
+    let lead = H.leadSecs
+
+    // ---- 一份读数框出的区间 ----
+    do {
+        let a = H.Anchor(track: "t", elapsed: 5, at: at(10), playing: true, rate: 1)
+        let span = H.interval(a)
+        expectEqual([near(span.lo.timeIntervalSince(t0), 4), near(span.hi.timeIntervalSince(t0), 5)], [true, true],
+                    "VLC 表: 整秒 5 在 10 秒报的,起点在 (4, 5]")
+        let fast = H.interval(H.Anchor(track: "t", elapsed: 6, at: at(10), playing: true, rate: 1.5))
+        expectEqual([near(fast.lo.timeIntervalSince(t0), 10 - 7 / 1.5), near(fast.hi.timeIntervalSince(t0), 6)], [true, true],
+                    "VLC 表: 倍速时整秒按速率折回墙钟")
+        let zero = H.interval(H.Anchor(track: "t", elapsed: 0, at: at(10), playing: true, rate: 1))
+        expectEqual([near(zero.lo.timeIntervalSince(t0), 9), near(zero.hi.timeIntervalSince(t0), 10 + H.zeroAnchorSlackSecs)],
+                    [true, true], "VLC 表: 0 秒读数可能在钟走起来之前就发了,上界放宽")
+    }
+
+    // ---- 开播:沿用文件名那一帧、逐份收窄(p04 开播那一段,真值 1.225) ----
+    do {
+        func a(_ el: Double, _ t: Double, _ track: String = "Lyrimuse测试 VLC|VLC咔哒对时") -> H.Anchor {
+            H.Anchor(track: track, elapsed: el, at: at(t), playing: true, rate: 1)
+        }
+        var c = H.advance(nil, anchor: a(0, 1.100, "|VLCClick.flac"), fileNameTitle: true, now: at(1.13))
+        expectEqual([c.kind == .start, c.fileNameTitle], [true, true], "VLC 表: 文件名那一帧也是开播")
+        c = H.advance(c, anchor: a(0, 1.631), now: at(1.64))
+        expectEqual([c.kind == .start, c.startAt == at(1.100), c.anchors == 2, c.fileNameTitle], [true, true, true, false],
+                    "VLC 表: 标签那份接着来算同一次开播,开播时刻沿用文件名那一帧")
+        let late = H.advance(H.advance(nil, anchor: a(0, 1.100, "|VLCClick.flac"), fileNameTitle: true, now: at(1.1)),
+                             anchor: a(0, 3.0), now: at(3.0))
+        expectEqual(late.startAt, at(3.0), "VLC 表: 隔了 1.5 秒以上才来的标签那份另起开播")
+        for (el, t) in [(1.0, 3.356), (3, 5.026), (5, 6.699), (6, 8.373), (8, 10.045), (10, 11.716)] {
+            c = H.advance(c, anchor: a(el, t), now: at(t + 0.01))
+        }
+        let truth = 12.0 - 1.225
+        let err = H.position(c, now: at(12)) - truth
+        expectEqual(abs(err) < 0.2, true, "VLC 表: 开播那一段收敛后对真值差不到 0.2 秒(\(err))")
+        expectEqual([c.kind == .start, c.anchors == 8, H.isPrecise(c)], [true, true, true], "VLC 表: 一段里接得上的都并进来,收窄后标准")
+        let width = c.hi.timeIntervalSince(c.lo)
+        expectEqual(width < 0.35, true, "VLC 表: 1.67 秒一报的文件区间收到约三分之一秒(\(width))")
+    }
+
+    // ---- 暂停:按暂停信号推;恢复那一拍原样重报的那份不开段 ----
+    do {
+        let track = "a|b"
+        func a(_ el: Double, _ t: Double, playing: Bool = true) -> H.Anchor {
+            H.Anchor(track: track, elapsed: el, at: at(t), playing: playing, rate: 1)
+        }
+        var c = H.advance(nil, anchor: a(61, 24.0), now: at(24))
+        for (el, t) in [(62.0, 25.6), (64, 27.3), (66, 28.9), (67, 30.6), (69, 32.3)] {
+            c = H.advance(c, anchor: a(el, t), now: at(t))
+        }
+        let before = H.position(c, now: at(34.1))
+        c = H.advance(c, anchor: a(69, 32.3, playing: false), pauseAt: at(34.1), now: at(34.2))
+        expectEqual([c.playing, near(c.pausedPosition ?? 0, before)], [false, true],
+                    "VLC 表: 暂停时最后一份读数已过去 1.8 秒,停住的位置照表推到暂停信号那一刻(不退成那一秒的中点)")
+        expectEqual(near(H.position(c, now: at(40)), before), true, "VLC 表: 暂停着位置不走")
+        // 恢复:先原样重报暂停前那份(在放翻成真、时刻还是旧的)
+        c = H.advance(c, anchor: a(69, 32.3), now: at(37.08))
+        expectEqual([c.playing, c.kind == .resume, c.anchors == 0], [true, true, true], "VLC 表: 原样重报那份从停住处接着走、不开段")
+        expectEqual(near(H.position(c, now: at(37.08)), before, 1e-6), true, "VLC 表: 恢复那一刻接上停住的位置")
+        // 0.005 秒后带新时刻的那份到
+        c = H.advance(c, anchor: a(71, 37.085), now: at(37.09))
+        expectEqual([c.kind == .resume, c.anchors == 1, near(c.hi.timeIntervalSince(c.lo), 1, 1e-9)], [true, true, true],
+                    "VLC 表: 带新时刻的那份开恢复那一段(区间按这一份重开,不跟接着走的那一点并)")
+        let paused = H.pausedPosition(estimated: 75.2, reported: 69, sinceReading: 1.8)
+        let seekedWhilePaused = H.pausedPosition(estimated: 75.2, reported: 50, sinceReading: 1.8)
+        expectEqual([near(paused, 75.2) == false, near(seekedWhilePaused, 50.5)], [true, true],
+                    "VLC 表: 推出来的超出那份读数之后可能走到的范围(暂停着跳转)取那一秒的中点")
+        expectEqual(near(H.pausedPosition(estimated: 70.5, reported: 69, sinceReading: 1.8), 70.5), true,
+                    "VLC 表: 落在范围里就用推的")
+    }
+
+    // ---- 跳转、改速、循环回到开头 ----
+    do {
+        let track = "a|b"
+        func a(_ el: Double, _ t: Double, rate: Double = 1) -> H.Anchor {
+            H.Anchor(track: track, elapsed: el, at: at(t), playing: true, rate: rate)
+        }
+        var c = H.advance(nil, anchor: a(10, 0), now: at(0))
+        c = H.advance(c, anchor: a(11, 1.6), now: at(1.6))
+        c = H.advance(c, anchor: a(40, 2.2), now: at(2.2))
+        expectEqual([c.kind == .seek, c.anchors == 1], [true, true], "VLC 表: 接不上的整秒(跳转)开新段")
+        let mid = c.lo.addingTimeInterval(c.hi.timeIntervalSince(c.lo) / 2)
+        expectEqual(H.start(c), mid, "VLC 表: 跳转那一段起点取区间中点")
+        // 改速:接上改速前那段推到这一刻的位置
+        let before = H.position(c, now: at(4.0))
+        c = H.advance(c, anchor: a(41, 4.0, rate: 1.5), now: at(4.0))
+        expectEqual([c.kind == .rate, c.prior != nil], [true, true], "VLC 表: 速率变了开改速那一段")
+        expectEqual(abs(H.position(c, now: at(4.0)) - before) < 0.6, true, "VLC 表: 改速那一拍位置接得上(夹进新区间)")
+        expectEqual(near(H.position(c, now: at(5.0)) - H.position(c, now: at(4.0)), 1.5), true, "VLC 表: 改速后按新速率走")
+        // 循环回到开头:同一首、整秒回到 0、之前已经放了 2 秒以上
+        var loop = H.advance(nil, anchor: a(18, 0), now: at(0))
+        loop = H.advance(loop, anchor: a(19, 1), now: at(1))
+        loop = H.advance(loop, anchor: a(0, 2.5), now: at(2.5))
+        expectEqual([loop.kind == .start, loop.startAt == at(2.5)], [true, true], "VLC 表: 同一首回到 0 秒算重新开播")
+        // 同一份读数(轮询和事件流各送一次)不重复算
+        let same = H.advance(loop, anchor: a(0, 2.5), now: at(2.6))
+        expectEqual(same, loop, "VLC 表: 同一份读数只算一次")
+        // 换歌
+        let other = H.advance(loop, anchor: H.Anchor(track: "c|d", elapsed: 0, at: at(9), playing: true, rate: 1), now: at(9))
+        expectEqual([other.kind == .start, other.anchors == 1, other.startAt == at(9)], [true, true, true], "VLC 表: 换了一首重新开播")
+        // 第一次见到时它在暂停着
+        let joinedPaused = H.advance(nil, anchor: H.Anchor(track: "e|f", elapsed: 42, at: at(0), playing: false, rate: 1), now: at(1))
+        expectEqual([joinedPaused.playing, near(H.position(joinedPaused, now: at(5)), 42.5)], [false, true],
+                    "VLC 表: 中途看到的暂停取那一秒的中点")
+    }
+    expectEqual(near(H.position(H.Clock(anchor: H.Anchor(track: "t", elapsed: 3, at: at(5), playing: true, rate: 1), kind: .seek,
+                                        rate: 1, lo: at(1.5), hi: at(2.5), playing: true), now: at(6)), 4.05), true,
+                "VLC 表: 位置 = 现在 − 区间中点,再整体提前 0.05 秒")
+    expectEqual(lead, 0.05, "VLC 表: 整体提前 0.05 秒(七轮录音回放下来中位最接近 0)")
+    // 开播那一段:起点取第一份读数的时刻跟中点的平均,再夹进区间
+    let startClock = H.Clock(anchor: H.Anchor(track: "t", elapsed: 0, at: at(1), playing: true, rate: 1), kind: .start, rate: 1,
+                             lo: at(0.5), hi: at(1.3), startAt: at(1), playing: true)
+    expectEqual(near(H.start(startClock).timeIntervalSince(t0), 0.95), true, "VLC 表: 开播段起点 = (第一份读数时刻 + 区间中点) / 2")
+    var clamped = startClock
+    clamped.startAt = at(3)
+    expectEqual(near(H.start(clamped).timeIntervalSince(t0), 1.3), true, "VLC 表: 开播段起点夹进区间")
+
+    // ---- 文件名那一帧与视频 ----
+    do {
+        typealias I = VLCPlayerInfo
+        expectEqual([I.mediaExtension(of: "VLCClick.flac"), I.mediaExtension(of: "Lyrimuse测试 VLC - VLC无标签.mp3"),
+                     I.mediaExtension(of: "VLC测试视频.mp4"), I.mediaExtension(of: "a.MKV"), I.mediaExtension(of: "Mr. Brightside"),
+                     I.mediaExtension(of: "歌名")],
+                    ["flac", "mp3", "mp4", "mkv", nil, nil], "VLC 文件名: 只认媒体扩展名(歌名里的句点不算)")
+        expectEqual([H.isFileNameTitle(title: "VLCClick.flac", artist: ""), H.isFileNameTitle(title: "VLCClick.flac", artist: "X"),
+                     H.isFileNameTitle(title: "VLC咔哒对时", artist: nil)], [true, false, false],
+                    "VLC 文件名: 带扩展名、没有歌手的才算没读标签那一帧")
+        let first = I.verdict(title: "VLCClick.flac", artist: "", video: false, previous: nil, now: at(0))
+        let still = I.verdict(title: "VLCClick.flac", artist: "", video: false, previous: first.sighting, now: at(0.9))
+        let settled = I.verdict(title: "VLCClick.flac", artist: "", video: false, previous: still.sighting, now: at(1.0))
+        expectEqual([first.verdict, still.verdict, settled.verdict], [.loading, .loading, .song],
+                    "VLC 文件名: 文件名那一帧头 1 秒按在加载,一直这样报就是没写标签的文件")
+        let tagged = I.verdict(title: "VLC咔哒对时", artist: "Lyrimuse测试 VLC", video: false, previous: first.sighting, now: at(0.5))
+        expectEqual([tagged.verdict == .song, tagged.sighting == nil], [true, true], "VLC 文件名: 标签那份来了照常、记录清掉")
+        let mv = I.verdict(title: "VLC测试MV", artist: "Lyrimuse测试 VLC", video: true, previous: nil, now: at(0))
+        let bareVideo = I.verdict(title: "VLC测试视频.mp4", artist: "", video: true, previous: nil, now: at(0))
+        let bareVideoLater = I.verdict(title: "VLC测试视频.mp4", artist: "", video: true, previous: bareVideo.sighting, now: at(1.2))
+        expectEqual([mv.verdict, bareVideo.verdict, bareVideoLater.verdict], [.video, .loading, .video],
+                    "VLC 视频: 写了标签的 MV 照样不当歌;没写标签的视频过了按住那 1 秒才判")
+        expectEqual(I.verdict(title: "电台", artist: "", video: nil, previous: nil, now: at(0)).verdict, .song,
+                    "VLC 视频: 没有开着的媒体文件(网络流)不按这条判")
+        expectEqual([I.isRadio(title: "Lyrimuse Test Radio", artist: "", duration: nil),
+                     I.isRadio(title: "Lyrimuse Test Radio", artist: "", duration: 0),
+                     I.isRadio(title: "VLCClick-mp3.mp3", artist: "", duration: nil),
+                     I.isRadio(title: "VLC咔哒mp3", artist: "Lyrimuse测试 VLC", duration: nil),
+                     I.isRadio(title: "Lyrimuse测试 VLC - VLC无标签.mp3", artist: "", duration: 20)],
+                    [true, true, false, false, false],
+                    "VLC 电台: 没有时长又没有歌手的是只报台名的电台;没读标签那一帧、有歌手的网络流、有时长的不算")
+        var probed: [String] = []
+        let video = { (p: String) -> Bool in probed.append(p); return p.hasSuffix("MV.mp4") }
+        expectEqual([I.isVideoFile(path: "/x/a.mkv", hasVideoTrack: video), I.isVideoFile(path: "/x/VLC测试MV.mp4", hasVideoTrack: video),
+                     I.isVideoFile(path: "/x/song.m4a", hasVideoTrack: video), I.isVideoFile(path: "/x/song.mp4", hasVideoTrack: video),
+                     I.isVideoFile(path: "/x/song.flac", hasVideoTrack: video)],
+                    [true, true, false, false, false], "VLC 视频: 只用于视频的扩展名直接算,MP4 家族看画面轨")
+        expectEqual(probed, ["/x/VLC测试MV.mp4", "/x/song.mp4"], "VLC 视频: 只有 MP4 家族才读盘看画面轨")
+        expectEqual(I.playingMediaPath(["/usr/lib/a.dylib", "/x/Music/VLCClick.flac", "/x/prefs.plist"]), "/x/Music/VLCClick.flac",
+                    "VLC 视频: 开着的文件里挑媒体文件")
+        expectEqual(I.playingMediaPath(["/usr/lib/a.dylib"]), nil, "VLC 视频: 没有开着的媒体文件为 nil")
+    }
+
+    // ---- 脚本控制与音量 ----
+    do {
+        typealias C = MusicPlaybackController
+        expectEqual([C.vlcControlScript(.playPause), C.vlcControlScript(.nextTrack), C.vlcControlScript(.previousTrack)],
+                    ["tell application id \"org.videolan.vlc\" to play", "tell application id \"org.videolan.vlc\" to next",
+                     "tell application id \"org.videolan.vlc\" to previous"],
+                    "VLC 控制: 失焦时播放 / 暂停(它的 play 是切换)、上下首发它自己的脚本")
+        expectEqual([C.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
+                                    directQueryFallback: .vlc, mediaControlCommand: "toggle-play-pause"),
+                     C.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
+                                    directQueryFallback: .vlc, mediaControlCommand: "seek"),
+                     C.controlRoute(exclusivelyAppleMusic: false, focusFallback: .vlc, focusHeldElsewhere: false,
+                                    mediaControlCommand: "toggle-play-pause")],
+                    [.vlcScript(.playPause), .withheld, .mediaControl],
+                    "VLC 控制: 焦点被占时三个动作走脚本、跳转不发;焦点在它身上走 media-control")
+        expectEqual(sourceHas(C.vlcResumeScript, "if not playing then play"), true, "VLC 继续播放: 没在放才按 play(它是切换)")
+        expectEqual([C.vlcVolumePercent(scriptValue: 256), C.vlcVolumePercent(scriptValue: 128), C.vlcVolumePercent(scriptValue: 0),
+                     C.vlcVolumePercent(scriptValue: 512)], [100, 50, 0, 100], "VLC 音量: 脚本的 256 是 100%,放大的报 100")
+        expectEqual([C.vlcScriptVolume(percent: 100), C.vlcScriptVolume(percent: 50), C.vlcScriptVolume(percent: 0),
+                     C.vlcScriptVolume(percent: 120)], [256, 128, 0, 256], "VLC 音量: 写入换回脚本的刻度、夹在 0~100")
+        expectEqual([C.supportsExtendedControls(.vlc), C.supportsRepeatOne(.vlc), C.supportsFavorite(.vlc)], [true, false, false],
+                    "VLC 控制: 只有音量,没有循环和喜欢")
+    }
+
+    // ---- 登记与接线契约 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let vlc = PlaybackPlayer.vlc
+        expectEqual([vlc.bundleIdentifier == "org.videolan.vlc", vlc.positionTierID == "precise", vlc.republishesZeroAnchor,
+                     !vlc.needsAccessibilityPermission, vlc.needsAutomationPermission, !vlc.needsFullDiskAccess,
+                     vlc.nativeLyricSource == "localfile"],
+                    [true, true, true, true, true, true, true], "VLC 登记: precise 档、0 秒会重报、只要自动化(失焦控制、音量、继续播放)、本地歌词")
+        let b = vlc.bundleIdentifier
+        expectEqual([LocalPlaybackSource.resumeReadingNeverLeads(bundleID: b), LocalPlaybackSource.learnsAnchorLag(bundleID: b),
+                     LocalPlaybackSource.snapsToReportedPosition(bundleID: b), TornTrackHold.arrivesWhole(bundle: b),
+                     PlayerOpenFile.bundleIDs.contains(b), RepeatedTagValues.bundleIDs.contains(b),
+                     CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: b),
+                     CoverArtReplacementGate.systemNeverHasArtwork(bundleID: b),
+                     PlayerOpenFile.playsNetworkStream(bundleID: b, duration: 0), PlayerOpenFile.playsNetworkStream(bundleID: b, duration: 20)],
+                    [true, false, true, true, true, true, true, false, true, false],
+                    "VLC 登记: 恢复不封顶、不学锚点滞后、收窄直接对齐、整帧不按撕裂、按开着的文件认、多值收拢、没封面用匹配到的、放流不套本机文件")
+        let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
+        expectEqual([sourceHas(client, "let vlc = bundleID == VLCPlayhead.bundleID && !isRadio"),
+                     sourceHas(client, "?? iina?.position ?? vlc?.position"),
+                     sourceHas(client, "if vlc?.precise == true { snapshot.positionIsPrecise = true }"),
+                     sourceHas(client, "|| swinsian != nil || iina != nil || vlc != nil"),
+                     sourceHas(client, "if vlc != nil, playing != true { raw.playbackRate = 0 }"),
+                     sourceHas(client, "|| VLCPlayerInfo.classify(snapshot) == .loading\n|| IINAPlayerInfo.classify(snapshot) == .loading")],
+                    [true, true, true, true, true, true],
+                    "VLC 接线: 解码换成 VLCPlayhead 的位置、收窄后标准、暂停报速率 0、文件名那一帧按在加载")
+        expectEqual(client.components(separatedBy: "snapshot = vlcProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)").count - 1, 2,
+                    "VLC 接线: 焦点被占时两处单问都过同一块表")
+        let watcher = sourceText("LyrimuseCore/Local/MediaControlStreamWatcher.swift")
+        expectEqual([sourceHas(watcher, "VLCPlayhead.observe(merged: digest.merged, arrivedAt: arrivedAt, pausedAtArrival: digest.pausedAtArrival)"),
+                     sourceHas(watcher, "if next[\"bundleIdentifier\"] as? String == VLCPlayhead.bundleID {\nfor key in [\"playbackRate\", \"playing\"] where payload.keys.contains(key) {")],
+                    [true, true], "VLC 接线: 事件流每一份读数都收进表里,合并状态给 VLC 存速率和在放")
+        let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
+        expectEqual([sourceHas(client, "|| [.video, .radio].contains(VLCPlayerInfo.classify(snapshot))"),
+                     sourceHas(sourceText("LyrimuseCore/Local/VLCPlayerInfo.swift"),
+                               "let seenAsVideo = file == nil && videoTracks.withLock { $0.contains(key) }")],
+                    [true, true], "VLC 视频: 电台、视频都不当歌;认出过的视频停下、文件关了照算视频")
+        expectEqual(sourceHas(coordinator, "if player == .vlc {\nreturn await MusicAutomationPermission.status(bundleID: player.bundleIdentifier, askIfNeeded: false) == .authorized"),
+                    true, "VLC 音量: 后台读音量只在已授权时发脚本,不替用户弹授权框")
+        let idle = sourceText("lyrimuse/UI/IdlePlaybackActions.swift")
+        expectEqual([sourceHas(idle, "case .anyListen, .vlc: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil"),
+                     sourceHas(idle, "ok = MusicPlaybackController.resumeVLCPlayback()")],
+                    [true, true], "VLC 继续播放: 开着才给,发它的脚本")
+    }
+
+    // ---- 事件流回放:合并状态里的在放、速率送进表 ----
+    do {
+        VLCPlayhead.reset()
+        let ts = { (s: Double) -> String in MediaControlMicros.timestampString(t0.addingTimeInterval(s).timeIntervalSince1970 * 1_000_000) ?? "" }
+        func merged(_ el: Double, _ t: Double, playing: Bool, rate: Double = 1) -> [String: Any] {
+            ["bundleIdentifier": "org.videolan.vlc", "title": "VLC咔哒短", "artist": "Lyrimuse测试 VLC", "elapsedTime": el,
+             "timestamp": ts(t), "playing": playing, "playbackRate": rate]
+        }
+        let parsed = MediaControlClient.parseTimestamp(ts(1))
+        expectEqual(parsed.map { abs($0.timeIntervalSince(at(1))) < 0.001 } ?? false, true, "VLC 回放: 时间戳写法能被解析(回放前提)")
+        // p03 开播那一段(咔哒短,0.56 秒一报;出声真值 1.208)
+        for (el, t) in [(0.0, 1.167), (0, 1.695), (1, 2.250), (1, 2.807), (2, 3.367)] {
+            VLCPlayhead.observe(merged: merged(el, t, playing: true), arrivedAt: at(t + 0.01), pausedAtArrival: false)
+        }
+        let reading = VLCPlayhead.reading(track: MediaControlSnapshot.trackKey(artist: "Lyrimuse测试 VLC", title: "VLC咔哒短"),
+                                          title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", playing: true, rate: 1,
+                                          anchorElapsed: 2, anchorAt: at(3.924), pauseAt: nil, now: at(4))
+        let truth = 4 - 1.208
+        expectEqual(reading.map { abs($0.position - truth) < 0.3 } ?? false, true,
+                    "VLC 回放: 事件流送进的三份读数和轮询那份并成一段,位置对真值差不到 0.3 秒(\(reading?.position ?? -1))")
+        VLCPlayhead.observe(merged: merged(2, 3.924, playing: false), arrivedAt: at(4.5), pausedAtArrival: true)
+        let paused = VLCPlayhead.reading(track: MediaControlSnapshot.trackKey(artist: "Lyrimuse测试 VLC", title: "VLC咔哒短"),
+                                         title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", playing: false, rate: 1,
+                                         anchorElapsed: 2, anchorAt: at(3.924), pauseAt: nil, now: at(6))
+        expectEqual(paused.map { abs($0.position - (4.5 - 1.208)) < 0.3 } ?? false, true,
+                    "VLC 回放: 事件流的暂停那一行按到达时刻定停住的位置(\(paused?.position ?? -1))")
+        VLCPlayhead.reset()
+    }
+}

@@ -413,14 +413,15 @@ public enum MusicPlaybackController {
     /// (`KuwoModeControl`),音量读不出来、不接;Cog 的随机、两种循环按它菜单栏「Playlist」里的两个子菜单(`CogMenuControl`),
     /// 音量读它窗口里的滑块、按它「Control」菜单里的 Volume Up / Down 逐下调(`CogVolume`);IINA 只有两种循环,读菜单的勾、按它音乐模式
     /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接;any-listen 的播放顺序读它的 config.json、按它网页播放条上的
-    /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊)。网易云、酷狗等没有
+    /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊);VLC 只有音量(脚本的 `audio volume`),
+    /// 随机、循环脚本里没有、系统遥控命令它也没订阅。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .spotify || player == .kaset || player == .qqMusic || player == .amazonMusic
             || player == .reamp || player == .lxMusic || player == .vox || player == .pinePlayer || player == .foobar2000
             || player == .pearDesktop || player == .swinsian || player == .plexamp || player == .audirvana || player == .kuwo
-            || player == .cog || player == .iina || player == .anyListen
+            || player == .cog || player == .iina || player == .anyListen || player == .vlc
     }
 
     /// 这个播放器的循环档位里有没有「单曲循环」。见 MusicPlaybackMode.nextRepeat。
@@ -616,6 +617,56 @@ public enum MusicPlaybackController {
         let state = runAppleScriptCapturing(swinsianRunningGuard + #"tell application id "com.swinsian.Swinsian" to return (player state) as text"#)
         return state?.trimmingCharacters(in: .whitespacesAndNewlines) == "playing"
     }
+
+    /// VLC 的音量(0~100)。没在跑、读不出为 nil。
+    private static func vlcVolume() -> Int? {
+        guard let out = runAppleScriptCapturing(vlcRunningGuard + #"tell application id "org.videolan.vlc" to return (audio volume) as text"#),
+              let value = Int(out.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        return vlcVolumePercent(scriptValue: value)
+    }
+
+    /// 停播页「继续播放」:VLC 的 `play` 是播放 / 暂停切换,只在没在放时发(停住时从当前这一项起放),隔一会儿读回在放才算。
+    /// 没在跑、没放起来为 false。阻塞约 1 秒,**不要在主线程调用**。
+    public static func resumeVLCPlayback() -> Bool {
+        guard runAppleScriptCapturing(vlcRunningGuard + vlcResumeScript) != nil else { return false }
+        Thread.sleep(forTimeInterval: 0.8)
+        let state = runAppleScriptCapturing(vlcRunningGuard + #"tell application id "org.videolan.vlc" to return (playing) as text"#)
+        return state?.trimmingCharacters(in: .whitespacesAndNewlines) == "true"
+    }
+
+    /// 停播页「继续播放」发给 VLC 的那一条:没在放才按 `play`(它是切换)。
+    public static let vlcResumeScript = """
+        tell application id "org.videolan.vlc"
+            if not playing then play
+        end tell
+        """
+
+    /// 失焦时发给 VLC 的那一条。它的 `play` 就是播放 / 暂停切换。纯函数,selftest 覆盖。
+    public static func vlcControlScript(_ command: PlaybackMenuControl.Command) -> String {
+        let verb = switch command {
+        case .playPause: "play"
+        case .nextTrack: "next"
+        case .previousTrack: "previous"
+        }
+        return "tell application id \"org.videolan.vlc\" to " + verb
+    }
+
+    /// VLC 脚本的 `audio volume` 换成 0~100:它的 100% 是 256,放大到 100% 以上的报 100。纯函数,selftest 覆盖。
+    public static func vlcVolumePercent(scriptValue: Int) -> Int {
+        min(100, max(0, Int((Double(scriptValue) * 100 / 256).rounded())))
+    }
+
+    /// 0~100 换成 VLC 脚本的 `audio volume`(100% 是 256)。纯函数,selftest 覆盖。
+    public static func vlcScriptVolume(percent: Int) -> Int {
+        Int((Double(min(100, max(0, percent))) * 256 / 100).rounded())
+    }
+
+    private static let vlcRunningGuard = #"""
+        if application id "org.videolan.vlc" is not running then
+            return ""
+        end if
+
+        """#
 
     /// 停播页「继续播放」:经 media-control 发裸 `play`。any-listen 没有脚本字典、没有本机接口,
     /// 系统这条是唯一通路;它的 mediaSession 注册了 play 处理器,实测能从暂停起放。
@@ -928,6 +979,8 @@ public enum MusicPlaybackController {
             guard let c = swinsianControls() else { return .empty }
             return ExtendedControlsState(favorited: nil, mode: c.mode.map { PlaybackModeState(mode: $0, options: .all) },
                                          volume: c.volume)
+        case .vlc:
+            return ExtendedControlsState(favorited: nil, mode: nil, volume: vlcVolume())
         case .lxMusic:
             // 音量只有用户在洛雪里打开了开放 API 才有(`LXMusicOpenAPI`);播放顺序它的接口不给改,不接。
             return ExtendedControlsState(favorited: includeFavorited ? LXMusicFavoriteControl.readFavorited() : nil,
@@ -1062,6 +1115,8 @@ public enum MusicPlaybackController {
             return FoobarMenuControl.readMode().map { PlaybackModeState(mode: $0, options: FoobarMenuControl.options) }
         case .iina:
             return IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) }
+        case .vlc: // 随机、循环脚本里没有、系统遥控命令它也没订阅,只接音量。
+            return nil
         case .audirvana:
             return AudirvanaControls.readMode().map { PlaybackModeState(mode: $0, options: AudirvanaControls.options) }
         case .kuwo:
@@ -1165,6 +1220,8 @@ public enum MusicPlaybackController {
             return FoobarMenuControl.setMode(mode)
         case .iina:
             return IINAControls.setMode(mode)
+        case .vlc: // 同 playbackMode(for:):只接音量。
+            return false
         case .audirvana:
             return AudirvanaControls.setMode(mode)
         case .kuwo:
@@ -1232,6 +1289,8 @@ public enum MusicPlaybackController {
             return PlexampPlayerAPI.shared.volume()
         case .swinsian:
             return swinsianControls()?.volume
+        case .vlc:
+            return vlcVolume()
         case .lxMusic: // 开放 API 开着才有,没开时 nil(胶囊换成说明怎么打开)。
             return LXMusicOpenAPI.shared.currentState().flatMap(LXMusicOpenAPI.volumePercent)
         case .pearDesktop: // 本机接口开着才有,按它播放条滑块的位置(`PearDesktopAPI.sliderVolume`)。
@@ -1275,6 +1334,8 @@ public enum MusicPlaybackController {
             return PlexampPlayerAPI.shared.setVolume(v)
         case .swinsian:
             return runAppleScriptCapturing(swinsianRunningGuard + "tell application id \"\(PlaybackPlayer.swinsian.bundleIdentifier)\" to set sound volume to \(v)") != nil
+        case .vlc:
+            return runAppleScriptCapturing(vlcRunningGuard + "tell application id \"org.videolan.vlc\" to set audio volume to \(vlcScriptVolume(percent: v))") != nil
         case .lxMusic:
             return LXMusicOpenAPI.shared.setVolume(v)
         case .pearDesktop:
@@ -1383,6 +1444,8 @@ public enum MusicPlaybackController {
         case lxMusicDirect
         /// 焦点被占、屏上这首是 Swinsian 时,播放 / 暂停、上下首发它自己的脚本;跳转不走这条(脚本只收整数秒)。
         case swinsianScript(PlaybackMenuControl.Command)
+        /// 焦点被占、屏上这首是 VLC 时,播放 / 暂停、上下首发它自己的脚本;跳转不走这条(脚本只收整数秒)。
+        case vlcScript(PlaybackMenuControl.Command)
         /// 焦点被占、屏上这首是 Plexamp 时,播放 / 暂停、上下首发到它的本机播放器接口(`PlexampPlayerAPI`)。
         case plexampAPI(PlaybackMenuControl.Command)
         /// 读数是 Audirvana 脚本顶替来的(它不往系统 Now Playing 报):播放 / 暂停、上下首、跳转都发它自己的脚本
@@ -1395,7 +1458,7 @@ public enum MusicPlaybackController {
     }
 
     /// 按实际回退目标决定控制通路。QQ / 网易云 / 酷狗 / 汽水 / Pine Player / reAMP / foobar2000 / MyGo Music 直查回退只允许三个已验证的 AX 动作,
-    /// Swinsian 同样三个动作改发它自己的脚本,Plexamp 发到它的本机播放器接口;
+    /// Swinsian、VLC 同样三个动作改发它自己的脚本,Plexamp 发到它的本机播放器接口;
     /// 其它无定向通路的命令仍不发。选择列表和前台窗口不能充当回退目标。`menuTargetMissing`:回退目标那几颗键此刻不在
     /// (IINA 只开着视频窗口、没有音乐模式窗口;any-listen 的网页树从没建好过、窗口又被盖住),跟没有通路一样不发、画灰。
     public static func controlRoute(exclusivelyAppleMusic: Bool, focusFallback: PlaybackPlayer?,
@@ -1422,6 +1485,9 @@ public enum MusicPlaybackController {
             }
             if directQueryFallback == .swinsian, let command = PlaybackMenuControl.Command(rawValue: mediaControlCommand) {
                 return .swinsianScript(command)
+            }
+            if directQueryFallback == .vlc, let command = PlaybackMenuControl.Command(rawValue: mediaControlCommand) {
+                return .vlcScript(command)
             }
             if directQueryFallback == .plexamp, let command = PlaybackMenuControl.Command(rawValue: mediaControlCommand) {
                 return .plexampAPI(command)
@@ -1513,6 +1579,8 @@ public enum MusicPlaybackController {
             dispatchMenuAccessibility(command, for: player, completion: completion)
         case .swinsianScript(let command):
             runAppleScript(swinsianRunningGuard + swinsianControlScript(command))
+        case .vlcScript(let command):
+            runAppleScript(vlcRunningGuard + vlcControlScript(command))
         case .audirvanaScript:
             guard let appID = AudirvanaPlayerInfo.runningBundleID() else {
                 return withhold(mediaControlCommand, reason: "Audirvana is not running")

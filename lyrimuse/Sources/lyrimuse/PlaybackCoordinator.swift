@@ -654,6 +654,10 @@ final class PlaybackCoordinator: ObservableObject {
     /// 只能在后台任务里 await,别改回主线程上同步调 `MusicAutomationPermission.check`:
     /// 那次系统调用可能永远不返回,整个 App 跟着冻住(02 章决策 8)。查询超时当没权限。
     nonisolated private static func backgroundRefreshAllowed(for player: PlaybackPlayer) async -> Bool {
+        // VLC 的脚本只管控制和音量,后台读音量不替用户弹「自动化」授权框:没授权就不读,授权在设置页那张权限卡里点。
+        if player == .vlc {
+            return await MusicAutomationPermission.status(bundleID: player.bundleIdentifier, askIfNeeded: false) == .authorized
+        }
         guard player == .appleMusic else { return true }
         return await MusicAutomationPermission.checkAppleMusicSafely(askIfNeeded: false)
     }

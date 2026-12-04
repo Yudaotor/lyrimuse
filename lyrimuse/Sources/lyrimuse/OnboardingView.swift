@@ -960,6 +960,10 @@ struct OnboardingView: View {
             lines.append(L10n.formatNames(L10n.t("自动化权限可让 Lyrimuse 准确识别%@正在播放的歌曲，并可在歌词上直接控制播放"),
                                 automation.playerNames(trackTargets)))
         }
+        let controlTargets = pendingAutomation.filter { $0.automationUse == .controlsPlayback }
+        if !controlTargets.isEmpty {
+            lines.append(L10n.formatNames(L10n.t("自动化权限可在歌词上直接控制%@的播放和音量"), automation.playerNames(controlTargets)))
+        }
         if !fdaTargets.isEmpty, fullDiskAccess.grant(fdaTargets) != .granted {
             let lyrics = fdaTargets.filter { $0.fullDiskAccessUse == .readsLyricsAndQueue }
             if !lyrics.isEmpty {
@@ -1784,6 +1788,8 @@ struct OnboardingView: View {
             return lines.joined(separator: "\n")
         case .automation(let player) where player.automationUse == .readsTrack:
             return L10n.t("请开启此权限，以便准确识别正在播放的歌曲，并可在歌词上直接控制播放")
+        case .automation(let player) where player.automationUse == .controlsPlayback:
+            return L10n.t("请开启此权限，以便在歌词上直接控制播放和音量")
         default:
             return L10n.t("请开启此权限，以提高播放进度的准确性，并可在歌词上直接控制播放")
         }
