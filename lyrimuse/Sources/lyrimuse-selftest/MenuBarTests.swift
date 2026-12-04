@@ -2080,6 +2080,15 @@ func runMenuBarTests() {
                      F.placement(window: CGRect(x: 1432, y: 2300, width: 306, height: 33), length: 289.5, screens: external),
                      F.placement(window: CGRect(x: 0, y: -33, width: 316, height: 33), length: 300, screens: external)],
                     [.offScreen, .offScreen, .offScreen], "状态栏放不下: 整扇在屏幕上沿外、在菜单栏下面、在主屏下沿外都不算在菜单栏上")
+        // 主屏是 1920×1080@1x 外接屏、内建 14 寸刘海屏 1800×1169@2x 在右边(上沿 945)时诊断包里读到的窗口:全机 39pt,
+        // 外接屏上 1046～1085 顶边高出 5,按顶边判会当成屏外;内建屏上 906～945(06 章决策 118)。
+        let reporter = [F.Screen(frame: CGRect(x: 0, y: 0, width: 1920, height: 1080), notch: nil),
+                        F.Screen(frame: CGRect(x: 1920, y: -224, width: 1800, height: 1169), notch: 2710...2930)]
+        expectEqual([F.placement(window: CGRect(x: 1384, y: 1046, width: 38, height: 39), length: 22, screens: reporter),
+                     F.placement(window: CGRect(x: 1229, y: 1046, width: 193, height: 39), length: 177.385992, screens: reporter),
+                     F.placement(window: CGRect(x: 2930, y: 906, width: 266, height: 39), length: 250, screens: reporter),
+                     F.placement(window: CGRect(x: 0, y: -39, width: 38, height: 39), length: 22, screens: reporter)],
+                    [.onMenuBar, .onMenuBar, .onMenuBar, .offScreen], "状态栏放不下: 主屏是外接屏、窗口顶边高出它 5pt 也算在菜单栏上,挪到主屏下沿外不算")
         expectEqual(F.fittingLength(content: F.contentRect(window: CGRect(x: 1432, y: 2365, width: 306, height: 38), length: 289.5),
                                     screens: external, menusMaxX: nil, reservesOverflowButton: true), 2226,
                     "状态栏放不下: 窗口比菜单栏高时照样认出在哪块屏、按那块屏估长")
@@ -2214,7 +2223,7 @@ func runMenuBarTests() {
                     && sourceHas(revert, "fitCap = widen.cap\nfitIconOnly = widen.iconOnly\nrefresh()\nreturn true"), true,
                     "状态栏放回来(契约): 放宽后又被藏掉退回放宽前,同一块屏上记下估长、等一阵再试")
         expectEqual(sourceHas(sourceBody("private func refresh()", in: item), "if wantsLyrics, !lyricsWanted, fitIconOnly { schedulePlacementCheck() }\nlyricsWanted = wantsLyrics\nguard settings.showLyricsInMenuBar, lyricsActive else {")
-                    && sourceHas(sourceBody("func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil)", in: item), "schedulePlacementCheck()")
+                    && sourceHas(sourceBody("func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil, raise: Double? = nil)", in: item), "schedulePlacementCheck()")
                     && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nwidenBlock = nil\nwithdrawHeld = false\nwidenRetry?.cancel()"), true,
                     "状态栏放回来(契约): 只留图标时歌词回来、调试值变了补一次判定;重新试时连放宽的记录一起清")
         let refresh = sourceBody("private func refresh()", in: item)

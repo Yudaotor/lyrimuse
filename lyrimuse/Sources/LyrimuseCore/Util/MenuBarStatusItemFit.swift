@@ -58,7 +58,8 @@ public enum MenuBarStatusItemFit {
     public static let overflowButtonReserve: CGFloat = 40
     /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。
     public static let widenStep: CGFloat = 16
-    /// 按钮窗口的竖直中线离屏幕上沿不到这么多就算在菜单栏那一行上:菜单栏最高的刘海屏约 38pt,留一点余量。
+    /// 按钮窗口的竖直中线离屏幕上沿不到这么多就算在菜单栏那一行上。窗口跟菜单栏中线对齐,中线离上沿约是菜单栏高的一半;
+    /// 刘海屏缩放到最多空间时菜单栏 40pt 上下,留足余量。
     public static let menuBarRowDepth: CGFloat = 44
 
     /// 按钮窗口此刻落在哪。`length` 是状态栏项的长度(内容宽),窗口比它宽出系统留的两侧边距,判刘海只看内容那一段。

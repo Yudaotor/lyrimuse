@@ -1680,10 +1680,12 @@ final class MenuBarStatusItem: NSObject {
     private var debugAssumedRoom: CGFloat?
     /// `debug/menubar-slot?taller=`:判位置时当作按钮窗口比实际高这么多(上下各一半),只在内存里,0 = 不加。
     private var debugTaller: CGFloat = 0
+    /// `debug/menubar-slot?raise=`:判位置时当作按钮窗口往上挪这么多,只在内存里,0 = 不挪。
+    private var debugRaise: CGFloat = 0
 
-    /// 拿来判位置的按钮窗口 frame:实际的 frame 加上 `debugTaller`。
+    /// 拿来判位置的按钮窗口 frame:实际的 frame 加上 `debugTaller`、再往上挪 `debugRaise`。
     private func judgedFrame(_ frame: CGRect) -> CGRect {
-        debugTaller > 0 ? frame.insetBy(dx: 0, dy: -debugTaller / 2) : frame
+        (debugTaller > 0 ? frame.insetBy(dx: 0, dy: -debugTaller / 2) : frame).offsetBy(dx: 0, dy: debugRaise)
     }
 
     /// 盯住新建那一项的按钮窗口:每挪一次、改一次尺寸、换一次屏都重新等它停稳。
@@ -1933,12 +1935,13 @@ final class MenuBarStatusItem: NSObject {
         fitIconOnly = false
     }
 
-    /// `debug/menubar-slot`:歌词那一格至少多长、当作还能放多长、判位置时窗口当作高出多少(都只在内存里,0 = 撤掉),
-    /// `reset` 撤掉收窄和只留图标。
-    func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil) {
+    /// `debug/menubar-slot`:歌词那一格至少多长、当作还能放多长、判位置时窗口当作高出多少、往上挪多少(都只在内存里,
+    /// 0 = 撤掉),`reset` 撤掉收窄和只留图标。
+    func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil, raise: Double? = nil) {
         if let minWidth { debugMinSlotLength = CGFloat(max(0, minWidth)) }
         if let room { debugAssumedRoom = room > 0 ? CGFloat(room) : nil }
         if let taller { debugTaller = CGFloat(max(0, taller)) }
+        if let raise { debugRaise = CGFloat(max(0, raise)) }
         if reset { resetSlotFit() }
         scheduleRefresh()
         // 只留图标时图标槽不重建,调试值变了补一次判定。
@@ -1958,6 +1961,7 @@ final class MenuBarStatusItem: NSObject {
             "debugMinWidth": debugMinSlotLength,
             "debugRoom": debugAssumedRoom.map { $0 as Any } ?? NSNull(),
             "debugTaller": debugTaller,
+            "debugRaise": debugRaise,
             "lastPlacedContent": lastPlacedContent.map { rect($0) as Any } ?? NSNull(),
             "lastWidenRoom": lastWiden.map { $0.room as Any } ?? NSNull(),
             "widenBlock": widenBlock.map { ["room": $0.room, "failures": $0.failures,

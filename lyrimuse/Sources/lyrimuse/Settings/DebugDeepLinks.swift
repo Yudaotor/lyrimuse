@@ -602,9 +602,9 @@ enum DebugDeepLinks {
         case let .menuBarPopover(open):
             NotificationCenter.default.post(name: menuBarPopoverNotification, object: open)
             logger.notice("debug menubar popover open=\(open ?? "off", privacy: .public)")
-        case let .menuBarSlot(minWidth, room, reset, taller):
-            MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller)
-            logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public)")
+        case let .menuBarSlot(minWidth, room, reset, taller, raise):
+            MenuBarStatusItem.shared.debugSlot(minWidth: minWidth, room: room, reset: reset, taller: taller, raise: raise)
+            logger.notice("debug menubar slot minWidth=\(String(describing: minWidth), privacy: .public) room=\(String(describing: room), privacy: .public) reset=\(reset, privacy: .public) taller=\(String(describing: taller), privacy: .public) raise=\(String(describing: raise), privacy: .public)")
         case let .menuBarDisplay(artwork, content, iconSize, iconStyle, hoverControls, secondary, alignment, iconAnimates,
                                  keepPaused):
             if let artwork { AppSettings.shared.menuBarIconShowsArtwork = artwork }

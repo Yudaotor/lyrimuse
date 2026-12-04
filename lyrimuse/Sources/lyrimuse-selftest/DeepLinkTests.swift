@@ -342,14 +342,17 @@ func runDeepLinkTests() {
                     "debug: 状态栏那一格撑宽")
         expectEqual(link("lyrimuse://debug/menubar-slot?room=600&reset=1"), .debug(.menuBarSlot(minWidth: nil, room: 600, reset: true)),
                     "debug: 当作还能放多长并撤掉收窄")
-        expectEqual(link("lyrimuse://debug/menubar-slot?off=1"), .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0)),
+        expectEqual(link("lyrimuse://debug/menubar-slot?off=1"), .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0, raise: 0)),
                     "debug: off=1 全部撤掉")
         expectEqual(link("lyrimuse://debug/menubar-slot?taller=13"), .debug(.menuBarSlot(minWidth: nil, room: nil, reset: false, taller: 13)),
                     "debug: 判位置时当作按钮窗口高出 13pt")
+        expectEqual(link("lyrimuse://debug/menubar-slot?raise=50"), .debug(.menuBarSlot(minWidth: nil, room: nil, reset: false, raise: 50)),
+                    "debug: 判位置时当作按钮窗口往上挪 50pt")
         expectEqual([link("lyrimuse://debug/menubar-slot"), link("lyrimuse://debug/menubar-slot?min-width=-1"),
                      link("lyrimuse://debug/menubar-slot?room=wide"), link("lyrimuse://debug/menubar-slot?min-width=5000"),
-                     link("lyrimuse://debug/menubar-slot?taller=101"), link("lyrimuse://debug/menubar-slot?taller=-1")],
-                    [nil, nil, nil, nil, nil, nil], "debug: 状态栏那一格什么都没带、负数、不是数、超出范围都不认")
+                     link("lyrimuse://debug/menubar-slot?taller=101"), link("lyrimuse://debug/menubar-slot?taller=-1"),
+                     link("lyrimuse://debug/menubar-slot?raise=101"), link("lyrimuse://debug/menubar-slot?raise=-1")],
+                    [nil, nil, nil, nil, nil, nil, nil, nil], "debug: 状态栏那一格什么都没带、负数、不是数、超出范围都不认")
         expectEqual(link("lyrimuse://debug/menubar-display?artwork=1"),
                     .debug(.menuBarDisplay(artwork: true, content: nil)), "debug: 菜单栏图标用封面")
         expectEqual(link("lyrimuse://debug/menubar-display?content=titleArtist&artwork=0"),
@@ -1597,6 +1600,8 @@ func runDeepLinkTests() {
             .debug(.menuBarSlot(minWidth: 900, room: nil, reset: false)), .debug(.menuBarSlot(minWidth: nil, room: 352.5, reset: true)),
             .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true)), .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0)),
             .debug(.menuBarSlot(minWidth: nil, room: nil, reset: false, taller: 7.5)),
+            .debug(.menuBarSlot(minWidth: 0, room: 0, reset: true, taller: 0, raise: 0)),
+            .debug(.menuBarSlot(minWidth: nil, room: nil, reset: false, raise: 50)),
             .debug(.menuBarPopover(open: "behavior")), .debug(.menuBarPopover(open: nil)),
             .debug(.japaneseReading(.kana)), .debug(.japaneseReading(.romaji)),
             .debug(.readingPosition(.above)), .debug(.readingPosition(.below)),
