@@ -5,13 +5,164 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias API = LXMusicOpenAPI
+private typealias C = MusicPlaybackController
+private typealias Command = PlaybackMenuControl.Command
+private typealias Controller = MusicPlaybackController
+private typealias H = PlayerGapHold
+private typealias L = LocalPlaybackSource
+private typealias LF = LaunchFocusReturn
+private typealias LX = LXMusicFavoriteControl
+private typealias Landing = LocalPlaybackSource.SeekLanding
+private typealias Later = LXMusicPlayLater
+private typealias Line = PlayerTitleSplit.StreamDelayLine
+private typealias MC = MediaControlClient
+private typealias Menu = PlaybackMenuControl
+private typealias Mode = MusicPlaybackController.MusicPlaybackMode
+private typealias N = NetEaseMenuControl
+private typealias O = PlayerOpenFile
+private typealias Outcome = PlaybackMenuControl.Outcome
+private typealias PH = PlayerHealth
+private typealias PL = PlayerLinkage
+private typealias Plan = AutomationRequestPlan
+private typealias Q = QQMusicMenuControl
+private typealias R = ReampMenuControl
+private typealias RV = ReampVolume
+private typealias Route = MusicPlaybackController.ControlRoute
+private typealias Soda = SodaMusicControl
+private typealias T = TrustedPlayers
+private typealias TP = TrustedPlayers
+private typealias Tags = LocalAudioFileTags
+private typealias W = BrowserWebApp
+private typealias X = KuwoModeControl
+private typealias Y = YouTubeMusicWebControls
+
+private typealias PlaybackPlayerSet = Set<PlaybackPlayer>
+
+// 桩:按一下进一档,`drops` 里的第几下(从 1 数)被吞掉;`lag` 是按下后要读几次才看得到新档。
+private final class ModeKey {
+    var mode: X.Mode
+    var presses = 0
+    var drops: Set<Int>
+    var lag: Int
+    var pendingReads = 0
+    var pendingMode: X.Mode?
+    init(_ mode: X.Mode, drops: Set<Int> = [], lag: Int = 0) { self.mode = mode; self.drops = drops; self.lag = lag }
+    func press() {
+        presses += 1
+        guard !drops.contains(presses) else { return }
+        let next = X.cycle[(X.cycle.firstIndex(of: pendingMode ?? mode)! + 1) % X.cycle.count]
+        if lag == 0 { mode = next } else { pendingMode = next; pendingReads = lag }
+    }
+    func read() -> X.Mode? {
+        if let pending = pendingMode {
+            pendingReads -= 1
+            if pendingReads <= 0 { mode = pending; pendingMode = nil }
+        }
+        return mode
+    }
+}
+
+// 桩:先读、一样不按;不一样按一下,读回变过来才算(MenuTitleFavorite.write,QQ / 网易云 / 酷狗 / 酷我共用)。
+private final class Heart {
+    var state: Bool?
+    var presses = 0
+    var reads = 0
+    var pressWorks = true
+    var flipsAfterReads = 0
+    var pendingFlip = false
+    init(_ state: Bool?) { self.state = state }
+    func read() -> Bool? {
+        reads += 1
+        if pendingFlip {
+            flipsAfterReads -= 1
+            if flipsAfterReads <= 0, let s = state { state = !s; pendingFlip = false }
+        }
+        return state
+    }
+    func press() -> Bool {
+        presses += 1
+        guard pressWorks else { return false }
+        pendingFlip = true
+        return true
+    }
+}
+
+/// 一处按播放器分派的地方。rawValue 是这一列的说明,报错时原样打出来:它管什么、在哪改。
+private enum On: String, CaseIterable {
+    case controlScript = "焦点被占时播放控制改发它自己的 AppleScript(MusicPlaybackController.controlRoute)"
+    case appleScriptSnapshot = "焦点被占时经 AppleScript 读快照、播放中整份顶替系统那份(MediaControlClient 的 snapshotAfterFocusLost / adaptedSnapshot)"
+    case channelFallback = "media-control 通道坏了时直接问它(MediaControlClient.channelFallbackCandidates / snapshotWhileChannelBroken)"
+    case extendedControls = "播放模式与音量(MusicPlaybackController.supportsExtendedControls 及 extendedControlsState / playbackMode / setPlaybackMode / soundVolume / setSoundVolume)"
+    case repeatOne = "单曲循环(MusicPlaybackController.supportsRepeatOne)"
+    case favorite = "喜欢(MusicPlaybackController.supportsFavorite 及 favoritedState / setFavorited)"
+    case resume = "停播页「继续播放」(App 侧 IdlePlaybackActions.canResume / resume)"
+    case gaplessLead = "自然切歌、单曲循环回绕的超前量估计(LocalPlaybackSource.carriesGaplessLead)"
+    case lateAnchorProbe = "晚锚点探针(LocalPlaybackSource.shouldProbeLateAnchor)"
+    case learnsAnchorLag = "锚点滞后学习(LocalPlaybackSource.learnsAnchorLag)"
+    case holdsAnchorLagSeed = "开播按学到的锚点滞后补的那截跟着锚点保持(LocalPlaybackSource.holdsAnchorLagSeed)"
+    case seedsLagOnLoopRestart = "单曲循环回到开头按开播补学到的锚点滞后(LocalPlaybackSource.seedsAnchorLagOnLoopRestart)"
+    case lagScalesWithRate = "锚点滞后按墙钟记、倍速放时乘倍速补(LocalPlaybackSource.anchorLagScalesWithRate)"
+    case loopRestartAtPlayingSignal = "单曲循环回到开头从在放信号起算(LocalPlaybackSource.startsLoopRestartAtPlayingSignal)"
+    case followsRepublishedAnchors = "跟随重发锚点(LocalPlaybackSource.followsRepublishedAnchors)"
+    case snapsToReportedPosition = "偏差过线直接对齐读数(LocalPlaybackSource.snapsToReportedPosition)"
+    case resetAnchorCorrection = "按先到的归零锚点补晚打的开播锚点(MediaControlClient.correctsFromResetAnchor)"
+    case pausedAnchorStartsOnPlay = "暂停中发布的锚点改从起播时刻算(MediaControlClient.startsPausedAnchorOnPlay)"
+    case stampsCaptureTime = "读数带上读到的时刻(MediaControlClient.stampsCaptureTime)"
+    case arrivesWhole = "快照整份读来、不按撕裂快照处理(TornTrackHold.arrivesWhole)"
+    case adSharesTrackIdentity = "广告跟正片共用一首的身份(LocalPlaybackSource.adSharesTrackIdentity)"
+    case systemNeverHasArtwork = "系统会话里从来没有封面(CoverArtReplacementGate.systemNeverHasArtwork)"
+    case spatialAudioOffset = "叠加空间音频版的歌词偏移(LocalPlaybackSource.spatialAudioOffsetMs)"
+    case catalogMenuRows = "歌词窗口「⋯」菜单里本平台的目录入口(App 侧 LyricsMoreMenuModel.platformRows)"
+}
+
+// 写入:每一下照日志里最新的档算下一下按什么;按了没生效就重按;重按之后日志晚到、多进了一档,以最后读到的为准。
+// 桩:按键立刻改 Amazon 的真实状态,日志要再读 lag 次才看得到;前 drop 下按了不生效;flipsShuffle 时不管按哪颗都只翻随机。
+private final class FakeAmazon {
+    var real: AmazonMusicModeControl.Settings
+    var logged: AmazonMusicModeControl.Settings
+    var queued: [(left: Int, state: AmazonMusicModeControl.Settings)] = []
+    var drop: Int
+    let lag: Int
+    let flipsShuffle: Bool
+    var pressed: [String] = []
+    init(_ s: AmazonMusicModeControl.Settings, lag: Int = 0, drop: Int = 0, flipsShuffle: Bool = false) {
+        real = s
+        logged = s
+        self.lag = lag
+        self.drop = drop
+        self.flipsShuffle = flipsShuffle
+    }
+    func press(_ button: String) -> Bool {
+        pressed.append(button)
+        if drop > 0 {
+            drop -= 1
+            return true
+        }
+        if button == "shuffle" || flipsShuffle {
+            real.shuffle = !(real.shuffle ?? false)
+        } else {
+            let cycle = ["NONE", "ALL", "ONE"]
+            real.repeatSetting = cycle[((cycle.firstIndex(of: real.repeatSetting ?? "NONE") ?? 0) + 1) % cycle.count]
+        }
+        queued.append((left: lag, state: real))
+        return true
+    }
+    func read() -> AmazonMusicModeControl.Settings? {
+        queued = queued.map { (left: $0.left - 1, state: $0.state) }
+        while let first = queued.first, first.left < 0 {
+            logged = first.state
+            queued.removeFirst()
+        }
+        return logged
+    }
+}
+
 @MainActor
 func runPlayerIdentityTests() {
     pausedFocusChecks()
     // MyGo 的系统控制与失焦主菜单控制共用既有通路,固定的菜单标题不提供播放状态。
     do {
-        typealias Menu = PlaybackMenuControl
-        typealias Route = MusicPlaybackController.ControlRoute
         let player = PlaybackPlayer.mygoMusic
         for (title, command) in [("播放/暂停", Menu.Command.playPause), ("Play/Pause", .playPause),
                                  ("下一首", .nextTrack), ("Next", .nextTrack), ("上一首", .previousTrack), ("Previous", .previousTrack)] {
@@ -45,7 +196,6 @@ func runPlayerIdentityTests() {
     }
     // ---- bundleID → 数据源档位映射 ----
     do {
-        typealias L = LocalPlaybackSource
         expectEqual(L.positionSourceTier(forBundleID: "com.apple.Music") == .precise, true,
                     "档位映射: Apple Music → precise")
         // Spotify 跟 Apple Music 一样走 AppleScript 整份顶替(MediaControlClient.adaptedSnapshot),
@@ -96,7 +246,6 @@ func runPlayerIdentityTests() {
     // 单曲循环,关 ↔ 列表循环;QQ 音乐没有列表循环,关 ↔ 单曲循环。轮换必须**闭合**:从哪一档起步,反复点下去都要能回到原点,
     // 否则按钮会卡在一个出不来的档位上;也永远不能落到这个播放器没有的那一档。
     do {
-        typealias Mode = MusicPlaybackController.MusicPlaybackMode
 
         // 例外是**只能离开、回不去**的过渡态,能一步走掉就够了:随机(循环键不产出它,随机开着时点循环从关的下一档起),
         // 以及这个播放器没有的那一档(用户在 Apple Music 里开着单曲循环、再切到 Spotify 播放时可能读到)。
@@ -146,7 +295,6 @@ func runPlayerIdentityTests() {
 
         // 播放控制发给谁:media-control 的指令作用于系统焦点,焦点被别的 App 占着、屏上这首靠 AppleScript
         // 回退问到时,要直接发给那个播放器,否则网页视频被暂停 / 被切走。
-        typealias Route = MusicPlaybackController.ControlRoute
         let route = { MusicPlaybackController.controlRoute(exclusivelyAppleMusic: $0, focusFallback: $1) }
         expectEqual(route(true, nil), Route.appleMusicScript, "控制分派: 只勾 Apple Music → AppleScript")
         expectEqual(route(false, nil), Route.mediaControl, "控制分派: 焦点正常 → media-control")
@@ -232,7 +380,6 @@ func runPlayerIdentityTests() {
                         "酷我有声: 结论进 Discord 那份判定、写回播放状态")
         }
         do {
-            typealias Command = PlaybackMenuControl.Command
             for player in [PlaybackPlayer.qqMusic, .netease] {
                 for command in [Command.playPause, .nextTrack, .previousTrack] {
                     expectEqual(MusicPlaybackController.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil,
@@ -295,25 +442,24 @@ func runPlayerIdentityTests() {
                 expectEqual(PlaybackMenuControl.command(forMenuTitle: t, player: .kuwo), nil, "酷我菜单: \(t) 不认")
             }
             do {
-                typealias K = KuwoSessionAnchor
                 let kuwo = PlaybackPlayer.kuwo.bundleIdentifier
                 let base = 1_794_838_168.448_114
                 let raw = MediaControlMicros.timestampString(base * 1_000_000)
                 func secs(_ s: String?) -> Double { s.flatMap { MediaControlMicros.date(fromTimestampString: $0)?.timeIntervalSince1970 } ?? -1 }
-                expectEqual(K.leadSecs, 0.14, "酷我锚点: 往后挪的是实测的 0.14 秒(02 章决策 263)")
-                expectEqual(K.lead(bundleID: kuwo, playing: true), K.leadSecs, "酷我锚点: 在放的往后挪")
-                expectEqual(K.lead(bundleID: kuwo, playing: false), 0, "酷我锚点: 暂停帧报的是停声位置,不挪(暂停时速率仍是 1,只认 playing)")
-                expectEqual(K.lead(bundleID: kuwo, playing: nil), 0, "酷我锚点: 不知道在不在放不挪")
-                expectEqual(K.lead(bundleID: PlaybackPlayer.kkbox.bundleIdentifier, playing: true), 0, "酷我锚点: 只对酷我")
-                expectEqual(abs(secs(K.shifted(raw, by: K.leadSecs)) - (base + K.leadSecs)) < 0.000_01, true, "酷我锚点: 时刻往后挪")
-                expectEqual(K.shifted(raw, by: 0), raw, "酷我锚点: 不挪原样交回")
-                expectEqual(K.shifted("not a time", by: K.leadSecs), "not a time", "酷我锚点: 时刻读不出原样交回")
+                expectEqual(KuwoSessionAnchor.leadSecs, 0.14, "酷我锚点: 往后挪的是实测的 0.14 秒(02 章决策 263)")
+                expectEqual(KuwoSessionAnchor.lead(bundleID: kuwo, playing: true), KuwoSessionAnchor.leadSecs, "酷我锚点: 在放的往后挪")
+                expectEqual(KuwoSessionAnchor.lead(bundleID: kuwo, playing: false), 0, "酷我锚点: 暂停帧报的是停声位置,不挪(暂停时速率仍是 1,只认 playing)")
+                expectEqual(KuwoSessionAnchor.lead(bundleID: kuwo, playing: nil), 0, "酷我锚点: 不知道在不在放不挪")
+                expectEqual(KuwoSessionAnchor.lead(bundleID: PlaybackPlayer.kkbox.bundleIdentifier, playing: true), 0, "酷我锚点: 只对酷我")
+                expectEqual(abs(secs(KuwoSessionAnchor.shifted(raw, by: KuwoSessionAnchor.leadSecs)) - (base + KuwoSessionAnchor.leadSecs)) < 0.000_01, true, "酷我锚点: 时刻往后挪")
+                expectEqual(KuwoSessionAnchor.shifted(raw, by: 0), raw, "酷我锚点: 不挪原样交回")
+                expectEqual(KuwoSessionAnchor.shifted("not a time", by: KuwoSessionAnchor.leadSecs), "not a time", "酷我锚点: 时刻读不出原样交回")
                 let now = Date(timeIntervalSince1970: base + 2)
-                let probed = K.probedPosition(bundleID: kuwo, playing: true, elapsed: 30, anchorAt: base, rate: 1, duration: 120, now: now)
-                expectEqual(abs((probed ?? -1) - (32 - K.leadSecs)) < 0.000_01, true, "酷我单问: 同主路扣掉这一截")
-                expectEqual(K.probedPosition(bundleID: kuwo, playing: true, elapsed: 119.95, anchorAt: base, rate: 1, duration: 120, now: now),
+                let probed = KuwoSessionAnchor.probedPosition(bundleID: kuwo, playing: true, elapsed: 30, anchorAt: base, rate: 1, duration: 120, now: now)
+                expectEqual(abs((probed ?? -1) - (32 - KuwoSessionAnchor.leadSecs)) < 0.000_01, true, "酷我单问: 同主路扣掉这一截")
+                expectEqual(KuwoSessionAnchor.probedPosition(bundleID: kuwo, playing: true, elapsed: 119.95, anchorAt: base, rate: 1, duration: 120, now: now),
                             120, "酷我单问: 不越过曲长")
-                expectEqual(K.probedPosition(bundleID: kuwo, playing: false, elapsed: 30, anchorAt: base, rate: 1, duration: 120, now: now),
+                expectEqual(KuwoSessionAnchor.probedPosition(bundleID: kuwo, playing: false, elapsed: 30, anchorAt: base, rate: 1, duration: 120, now: now),
                             nil, "酷我单问: 暂停的原样交回")
                 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 let client = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path,
@@ -337,7 +483,6 @@ func runPlayerIdentityTests() {
                             "酷我锚点接线: 单问那份按它自己的播放器、在不在放和锚点推位置")
             }
             do {
-                typealias X = KuwoModeControl
                 expectEqual(["顺序播放", "列表循环", "单曲循环", "随机播放", "播放/暂停", ""].map(X.mode(help:)),
                             [.list, .repeatAll, .repeatOne, .shuffle, nil, nil], "酷我模式: 模式键的 AXHelp 就是档名")
                 expectEqual([X.presses(from: .repeatAll, to: .shuffle), X.presses(from: .shuffle, to: .list),
@@ -345,29 +490,6 @@ func runPlayerIdentityTests() {
                              X.presses(from: .repeatAll, to: .repeatOne), X.presses(from: .list, to: .list)],
                             [1, 1, 1, 1, 3, 0], "酷我模式: 列表循环 → 随机 → 顺序 → 单曲循环 → 列表循环,一下一档")
                 expectEqual(X.maxPresses > X.cycle.count - 1, true, "酷我模式: 绕一圈之外留重按(快速连按会丢一下)")
-                // 桩:按一下进一档,`drops` 里的第几下(从 1 数)被吞掉;`lag` 是按下后要读几次才看得到新档。
-                final class ModeKey {
-                    var mode: X.Mode
-                    var presses = 0
-                    var drops: Set<Int>
-                    var lag: Int
-                    var pendingReads = 0
-                    var pendingMode: X.Mode?
-                    init(_ mode: X.Mode, drops: Set<Int> = [], lag: Int = 0) { self.mode = mode; self.drops = drops; self.lag = lag }
-                    func press() {
-                        presses += 1
-                        guard !drops.contains(presses) else { return }
-                        let next = X.cycle[(X.cycle.firstIndex(of: pendingMode ?? mode)! + 1) % X.cycle.count]
-                        if lag == 0 { mode = next } else { pendingMode = next; pendingReads = lag }
-                    }
-                    func read() -> X.Mode? {
-                        if let pending = pendingMode {
-                            pendingReads -= 1
-                            if pendingReads <= 0 { mode = pending; pendingMode = nil }
-                        }
-                        return mode
-                    }
-                }
                 func drive(_ key: ModeKey, to target: X.Mode, polls: Int = 3) -> X.Mode {
                     X.pressUntil(target, from: key.mode, polls: polls, pollInterval: 0, read: key.read, press: key.press)
                 }
@@ -386,7 +508,6 @@ func runPlayerIdentityTests() {
                 let already = ModeKey(.shuffle)
                 expectEqual([drive(already, to: .shuffle).rawValue, "\(already.presses)"], [X.Mode.shuffle.rawValue, "0"],
                             "酷我模式写入: 已经是目标档不按")
-                typealias C = MusicPlaybackController
                 expectEqual(C.supportsExtendedControls(.kuwo) && C.supportsRepeatOne(.kuwo) && C.supportsFavorite(.kuwo), true,
                             "酷我能力: 四档模式,有喜欢")
                 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -408,42 +529,17 @@ func runPlayerIdentityTests() {
                             true, "酷我契约: 按一下等档名变了再按下一下,读回到目标档才算成")
             }
             do {
-                typealias F = KuwoFavoriteControl
                 // 状态怎么从 cloud.db 读出来由引擎 kuwofavorite_test.go 钉着;这里钉 App 这一侧怎么问、怎么认回答。
-                expectEqual([F.favorited(fromEngineOutput: Data(#"{"favorited":true}"#.utf8)),
-                             F.favorited(fromEngineOutput: Data(#"{"favorited":false}"#.utf8)),
-                             F.favorited(fromEngineOutput: Data("{}\n".utf8)),
-                             F.favorited(fromEngineOutput: Data(#"{"favorited":1}"#.utf8)),
-                             F.favorited(fromEngineOutput: Data("not json".utf8))],
+                expectEqual([KuwoFavoriteControl.favorited(fromEngineOutput: Data(#"{"favorited":true}"#.utf8)),
+                             KuwoFavoriteControl.favorited(fromEngineOutput: Data(#"{"favorited":false}"#.utf8)),
+                             KuwoFavoriteControl.favorited(fromEngineOutput: Data("{}\n".utf8)),
+                             KuwoFavoriteControl.favorited(fromEngineOutput: Data(#"{"favorited":1}"#.utf8)),
+                             KuwoFavoriteControl.favorited(fromEngineOutput: Data("not json".utf8))],
                             [true, false, nil, nil, nil], "酷我喜欢: 引擎回 true / false 才认,读不到({})和认不出的为 nil")
-                expectEqual(F.engineArguments(title: "至少还有你", artist: "姚贝娜"),
+                expectEqual(KuwoFavoriteControl.engineArguments(title: "至少还有你", artist: "姚贝娜"),
                             ["kuwo-favorite", "-title", "至少还有你", "-artist", "姚贝娜"], "酷我喜欢: 按系统报的歌名、歌手问引擎")
-                expectEqual([F.favorite.commandKey, F.menuTitle], ["L", "收藏/取消收藏"], "酷我喜欢: 按「编辑」菜单的收藏/取消收藏,连同 ⌘L 一起认")
-                expectEqual(F.favorite.confirmWait >= 1, true, "酷我喜欢: 按完等读回(引擎读库要几百毫秒),不是按完就算")
-                // 桩:先读、一样不按;不一样按一下,读回变过来才算(MenuTitleFavorite.write,QQ / 网易云 / 酷狗 / 酷我共用)。
-                final class Heart {
-                    var state: Bool?
-                    var presses = 0
-                    var reads = 0
-                    var pressWorks = true
-                    var flipsAfterReads = 0
-                    var pendingFlip = false
-                    init(_ state: Bool?) { self.state = state }
-                    func read() -> Bool? {
-                        reads += 1
-                        if pendingFlip {
-                            flipsAfterReads -= 1
-                            if flipsAfterReads <= 0, let s = state { state = !s; pendingFlip = false }
-                        }
-                        return state
-                    }
-                    func press() -> Bool {
-                        presses += 1
-                        guard pressWorks else { return false }
-                        pendingFlip = true
-                        return true
-                    }
-                }
+                expectEqual([KuwoFavoriteControl.favorite.commandKey, KuwoFavoriteControl.menuTitle], ["L", "收藏/取消收藏"], "酷我喜欢: 按「编辑」菜单的收藏/取消收藏,连同 ⌘L 一起认")
+                expectEqual(KuwoFavoriteControl.favorite.confirmWait >= 1, true, "酷我喜欢: 按完等读回(引擎读库要几百毫秒),不是按完就算")
                 func write(_ heart: Heart, _ value: Bool, polls: Int = 3) -> [String] {
                     ["\(MenuTitleFavorite.write(value, read: heart.read, press: heart.press, polls: polls, interval: 0))", "\(heart.presses)"]
                 }
@@ -609,7 +705,6 @@ func runPlayerIdentityTests() {
         expectEqual(LocalPlaybackSource.acceptsSeek(bundleID: PlaybackPlayer.kaset.bundleIdentifier, adBreak: false), true,
                     "拖进度: 不是广告照常能拖")
         // 跳转之后的读数落在哪(只记日志)。
-        typealias Landing = LocalPlaybackSource.SeekLanding
         let landing = { LocalPlaybackSource.seekLanding(target: $0, previous: $1, reported: $2, elapsed: $3, playing: $4) }
         expectEqual(landing(100, 50, 102, 2, true), Landing.landed, "跳转核对: 在放,读数到了目标往后 2 秒 → 到位")
         expectEqual(landing(100, 50, 52.5, 2, true), Landing.notLanded, "跳转核对: 在放,读数还在原位置往后走 → 没到位")
@@ -644,7 +739,6 @@ func runPlayerIdentityTests() {
     // 同意"而不是"一律接受"—— 一律接受等于让 YouTube/播客写进永久收听历史。这里守的是
     // 那道闸的语义:内置的永远认、信任过的认、其它一律不认。
     do {
-        typealias T = TrustedPlayers
         let trusted = ["com.foobar.mac": "Foobar2000", "com.some.player": ""]
 
         // 内置播放器:跟信任列表无关,永远认(空名单也认)
@@ -681,17 +775,16 @@ func runPlayerIdentityTests() {
     // 连带影响:`browserJSLikelyWorking` 对 `.disabled` 是一票否决,所以误判还会让整张卡
     // 永远收敛不到"已配好"、角标一直挂着。
     do {
-        typealias P = BrowserAutomationPermission
-        expectEqual(P.safariStatus(fromPrefValue: nil), P.Status.unknown,
+        expectEqual(BrowserAutomationPermission.safariStatus(fromPrefValue: nil), BrowserAutomationPermission.Status.unknown,
                     "Safari 开关: 读不到(nil)必须是 unknown —— 判成 disabled 就会对着勾着的开关报「已经被关掉了」")
-        expectEqual(P.safariStatus(fromPrefValue: true as CFPropertyList), P.Status.enabled,
+        expectEqual(BrowserAutomationPermission.safariStatus(fromPrefValue: true as CFPropertyList), BrowserAutomationPermission.Status.enabled,
                     "Safari 开关: 读到 true → enabled")
-        expectEqual(P.safariStatus(fromPrefValue: false as CFPropertyList), P.Status.disabled,
+        expectEqual(BrowserAutomationPermission.safariStatus(fromPrefValue: false as CFPropertyList), BrowserAutomationPermission.Status.disabled,
                     "Safari 开关: 读到 false → disabled(这一档才是「确定关着」)")
         // defaults 写进去的常是 NSNumber 1/0 而不是 Bool,两种形态都要认。
-        expectEqual(P.safariStatus(fromPrefValue: NSNumber(value: 1) as CFPropertyList), P.Status.enabled,
+        expectEqual(BrowserAutomationPermission.safariStatus(fromPrefValue: NSNumber(value: 1) as CFPropertyList), BrowserAutomationPermission.Status.enabled,
                     "Safari 开关: NSNumber 1 → enabled")
-        expectEqual(P.safariStatus(fromPrefValue: NSNumber(value: 0) as CFPropertyList), P.Status.disabled,
+        expectEqual(BrowserAutomationPermission.safariStatus(fromPrefValue: NSNumber(value: 0) as CFPropertyList), BrowserAutomationPermission.Status.disabled,
                     "Safari 开关: NSNumber 0 → disabled")
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func code(_ rel: String) -> String {
@@ -715,7 +808,6 @@ func runPlayerIdentityTests() {
     //   Arc 放视频 两次:①artist/album 都空 ②artist=频道名「Dream in reality」、album 仍空
     // **album 是这四份里唯一 100% 分对的字段** —— ② 正是"只卡 artist 不够"的证据。
     do {
-        typealias T = TrustedPlayers
         let arc = "company.thebrowser.Browser"
         let trusted = [arc: "Arc"]
 
@@ -822,7 +914,6 @@ func runPlayerIdentityTests() {
         expectEqual(TrustedPlayers.notASong(bundleID: PlaybackPlayer.kugou.bundleIdentifier, artist: "", album: "",
                                             trusted: [:]),
                     false, "KKBOX: 这道闸只管 artistArrivesLate 的播放器,别的内置播放器不受影响")
-        typealias TP = TrustedPlayers
         expectEqual(TP.artistlessContent(bundleID: kk, artist: "", duration: 2143.19, playing: true), true,
                     "KKBOX: 播客单集(歌手空、有时长、在放)是非歌曲内容,当没在放音乐")
         expectEqual(TP.artistlessContent(bundleID: kk, artist: "", duration: 0, playing: false), false,
@@ -941,7 +1032,6 @@ func runPlayerIdentityTests() {
         }
 
         // 切歌间隙保持(PlayerGapHold):KKBOX 切歌时先撤掉 Now Playing,这段时间里 Apple Music 暂停着的旧会话不算换播放器。
-        typealias H = PlayerGapHold
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         let apple = PlaybackPlayer.appleMusic.bundleIdentifier
         let up: () -> Bool = { true }
@@ -1018,7 +1108,6 @@ func runPlayerIdentityTests() {
                     "网页换歌空档: 原生播放器的窗口不变")
 
         // 浏览器撤会话、轮询还没读到的那一截:事件流在屏上那份快照之后报会话换走了,播放控制照样拦(02 章决策 295)。
-        typealias MC = MediaControlClient
         let edgeApp = "com.microsoft.edgemac.app.cinhimbnkkaeohfgghhklpknlkffjgod"
         expectEqual(H.isWebPlayerHost(edgeApp), true, "网页撤会话未读到: Edge 网页应用是网页宿主")
         func dropUnseen(_ onScreen: String?, owner: String?, ownerAt: TimeInterval = 1, at: TimeInterval = 1.3) -> Bool {
@@ -1125,10 +1214,9 @@ func runPlayerIdentityTests() {
     // ---- 标题里拼着歌手的播放器(PlayerTitleSplit,02 章决策 126) ----
     // reAMP 不报歌手和专辑:有歌手标签时标题是「歌手 - 歌名」,没有标签时是带扩展名的文件名。
     do {
-        typealias P = PlayerTitleSplit
         let reamp = PlaybackPlayer.reamp.bundleIdentifier
         func split(_ title: String?, artist: String? = nil, bundle: String? = PlaybackPlayer.reamp.bundleIdentifier) -> String? {
-            P.split(bundleID: bundle, title: title, artist: artist).map { "\($0.artist)|\($0.title)" }
+            PlayerTitleSplit.split(bundleID: bundle, title: title, artist: artist).map { "\($0.artist)|\($0.title)" }
         }
         expectEqual(split("方大同 - Orange Moon"), "方大同|Orange Moon", "拆标题: 歌手 - 歌名")
         expectEqual(split("AiNA THE END - 革命道中 - On The Way"), "AiNA THE END|革命道中 - On The Way",
@@ -1153,21 +1241,21 @@ func runPlayerIdentityTests() {
         expectEqual(split("Sigur R\u{F3}s - Hopp\u{ED}polla"), "Sigur R\u{F3}s|Hopp\u{ED}polla", "拆标题: 冰岛语不当乱码")
         // 网络电台流(没有时长):标题末尾那组「(台名和简介)」去掉再拆;本地文件(有时长)不动。
         let somaFM = "Marc Minot - 6 Sec to the Moon (Groove Salad: a nicely chilled plate of ambient beats and grooves. [SomaFM])"
-        expectEqual(P.split(bundleID: reamp, title: somaFM, artist: nil, isStream: true).map { "\($0.artist)|\($0.title)" },
+        expectEqual(PlayerTitleSplit.split(bundleID: reamp, title: somaFM, artist: nil, isStream: true).map { "\($0.artist)|\($0.title)" },
                     "Marc Minot|6 Sec to the Moon", "拆标题: 电台流去掉末尾的台名")
-        expectEqual(P.split(bundleID: reamp, title: "A - B (Remix) (Station (HD))", artist: nil, isStream: true).map { "\($0.artist)|\($0.title)" },
+        expectEqual(PlayerTitleSplit.split(bundleID: reamp, title: "A - B (Remix) (Station (HD))", artist: nil, isStream: true).map { "\($0.artist)|\($0.title)" },
                     "A|B (Remix)", "拆标题: 电台流只去最后一组括号(里面可以再套括号)")
-        expectEqual(P.split(bundleID: reamp, title: "A - B (Remix)", artist: nil).map { "\($0.artist)|\($0.title)" },
+        expectEqual(PlayerTitleSplit.split(bundleID: reamp, title: "A - B (Remix)", artist: nil).map { "\($0.artist)|\($0.title)" },
                     "A|B (Remix)", "拆标题: 本地文件的括号不动")
-        P.resetStreamDelayLine()
-        let streamed = P.applied(to: .forReplay(title: somaFM, artist: nil, duration: nil, elapsedTime: 0, playing: true,
+        PlayerTitleSplit.resetStreamDelayLine()
+        let streamed = PlayerTitleSplit.applied(to: .forReplay(title: somaFM, artist: nil, duration: nil, elapsedTime: 0, playing: true,
                                                 bundleIdentifier: reamp, anchorElapsedTime: 0))
         expectEqual(streamed.map { "\($0.artist ?? "")|\($0.title ?? "")" }, "Marc Minot|6 Sec to the Moon",
                     "拆标题: 快照出口按没有时长认电台流")
-        expectEqual(P.identityParts(bundleID: reamp, title: somaFM, artist: nil).map { "\($0.artist)|\($0.title)" },
+        expectEqual(PlayerTitleSplit.identityParts(bundleID: reamp, title: somaFM, artist: nil).map { "\($0.artist)|\($0.title)" },
                     "Marc Minot|6 Sec to the Moon", "拆标题: 封面那次独立取回(拿不到时长)换出同一份歌手和歌名")
         let placeholder = { (title: String, duration: Double?, playing: Bool) in
-            P.streamPlaceholder(bundleID: reamp, title: title, artist: nil, duration: duration, playing: playing)
+            PlayerTitleSplit.streamPlaceholder(bundleID: reamp, title: title, artist: nil, duration: duration, playing: playing)
         }
         expectEqual(placeholder("[connecting to host] http://ice1.somafm.com/groovesalad-128-mp3", nil, false), true,
                     "电台流: 连接那一拍不是歌")
@@ -1177,39 +1265,38 @@ func runPlayerIdentityTests() {
         expectEqual(placeholder("Big Url: - This Is Groove Salad And As (Groove Salad: a nicely chilled plate of ambient beats and grooves. [SomaFM])",
                                 nil, true), true, "电台流: 前半截提到台名的是台标广告")
         expectEqual(placeholder(somaFM, nil, true), false, "电台流: 没提台名的在放照样是歌")
-        expectEqual(P.mentionsStation("FIP Session - Song (FIP)"), false, "电台流: 台名不到 4 个字符不比")
-        expectEqual(P.mentionsStation("A - B (Remix)"), false, "电台流: 括号里不是台名时对不上")
+        expectEqual(PlayerTitleSplit.mentionsStation("FIP Session - Song (FIP)"), false, "电台流: 台名不到 4 个字符不比")
+        expectEqual(PlayerTitleSplit.mentionsStation("A - B (Remix)"), false, "电台流: 括号里不是台名时对不上")
         expectEqual(placeholder("Groove Salad", nil, true), false, "电台流: 在放的不拦")
         expectEqual(placeholder("[connecting to host] http://127.0.0.1:8765/stream", nil, true), true,
                     "电台流: 没收到第一份标题、在放时也报「[connecting to host] 网址」,照样不是歌")
         expectEqual([placeholder("Buffering 12%", nil, false), placeholder("Buffering 100%", nil, true)], [true, true],
                     "电台流: 攒缓冲那几拍(在放时也报)不是歌")
-        expectEqual([P.isBufferingTitle("Buffering 1000%"), P.isBufferingTitle("Buffering %"),
-                     P.isBufferingTitle("Buffering 50% - Song"), P.isBufferingTitle("buffering 50%")],
+        expectEqual([PlayerTitleSplit.isBufferingTitle("Buffering 1000%"), PlayerTitleSplit.isBufferingTitle("Buffering %"),
+                     PlayerTitleSplit.isBufferingTitle("Buffering 50% - Song"), PlayerTitleSplit.isBufferingTitle("buffering 50%")],
                     [false, false, false, false], "电台流: 只认整串「Buffering 1~3 位数字%」")
         expectEqual(placeholder("Buffering 50%", 200, true), false, "电台流: 有时长的本地文件叫这个名字也不拦")
         expectEqual(placeholder("track08", 60, false), false, "电台流: 有时长的本地文件不拦")
-        expectEqual(P.streamPlaceholder(bundleID: PlaybackPlayer.kkbox.bundleIdentifier, title: "x", artist: nil, duration: nil,
+        expectEqual(PlayerTitleSplit.streamPlaceholder(bundleID: PlaybackPlayer.kkbox.bundleIdentifier, title: "x", artist: nil, duration: nil,
                                         playing: false), false, "电台流: 只认 reAMP")
         let clientSource = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift").path, encoding: .utf8)) ?? ""
         expectEqual(sourceBytes(clientSource, contain: "|| PlayerTitleSplit.streamPlaceholder(bundleID: bundleID, title: snapshot.title"),
                     true, "电台流 契约: 连接那两拍走「不是音乐」那道闸(playerContentNotMusic)")
-        expectEqual(P.strippingTrailingParenthetical("(Groove Salad)"), "(Groove Salad)", "拆标题: 整串都是括号时不去")
-        expectEqual([P.shouldLookUpFile(found: nil, attempts: 0, sinceChecked: 0),
-                     P.shouldLookUpFile(found: true, attempts: 1, sinceChecked: 100),
-                     P.shouldLookUpFile(found: false, attempts: 1, sinceChecked: 1),
-                     P.shouldLookUpFile(found: false, attempts: 1, sinceChecked: 2.5),
-                     P.shouldLookUpFile(found: false, attempts: 3, sinceChecked: 5),
-                     P.shouldLookUpFile(found: false, attempts: 3, sinceChecked: 21)],
+        expectEqual(PlayerTitleSplit.strippingTrailingParenthetical("(Groove Salad)"), "(Groove Salad)", "拆标题: 整串都是括号时不去")
+        expectEqual([PlayerTitleSplit.shouldLookUpFile(found: nil, attempts: 0, sinceChecked: 0),
+                     PlayerTitleSplit.shouldLookUpFile(found: true, attempts: 1, sinceChecked: 100),
+                     PlayerTitleSplit.shouldLookUpFile(found: false, attempts: 1, sinceChecked: 1),
+                     PlayerTitleSplit.shouldLookUpFile(found: false, attempts: 1, sinceChecked: 2.5),
+                     PlayerTitleSplit.shouldLookUpFile(found: false, attempts: 3, sinceChecked: 5),
+                     PlayerTitleSplit.shouldLookUpFile(found: false, attempts: 3, sinceChecked: 21)],
                     [true, false, false, true, false, true],
                     "找正在放的文件: 没找过就找、找到过不再找、没找到隔 2 秒再找,连着 3 次都没有就隔 20 秒再找一轮")
         // 电台流延迟线:新标题晚 streamLeadSecs 才换上去,进度从推算的出声时刻起算;连上后的第一首不给进度。
         do {
-            typealias Line = P.StreamDelayLine
             let t0 = Date(timeIntervalSince1970: 5_000)
             func step(_ line: Line, _ raw: String, titleAt: Double, now: Double, playing: Bool = true) -> Line {
-                P.advance(line, raw: raw, artist: "A", title: raw, titleAt: t0.addingTimeInterval(titleAt),
+                PlayerTitleSplit.advance(line, raw: raw, artist: "A", title: raw, titleAt: t0.addingTimeInterval(titleAt),
                           playing: playing, now: t0.addingTimeInterval(now), lead: 4.6)
             }
             let first = step(Line(), "x", titleAt: 0, now: 1)
@@ -1225,10 +1312,10 @@ func runPlayerIdentityTests() {
             expectEqual(step(switched, "y", titleAt: 100, now: 110, playing: false), Line(), "电台延迟线: 没在放就清空")
         }
         do {
-            P.resetStreamDelayLine()
+            PlayerTitleSplit.resetStreamDelayLine()
             let t0 = Date(timeIntervalSince1970: 6_000)
             func feed(_ title: String, elapsed: Double, at t: Double) -> MediaControlSnapshot? {
-                P.applied(to: .forReplay(title: title, artist: nil, duration: nil, elapsedTime: elapsed, playing: true,
+                PlayerTitleSplit.applied(to: .forReplay(title: title, artist: nil, duration: nil, elapsedTime: elapsed, playing: true,
                                          bundleIdentifier: reamp, anchorElapsedTime: 0), now: t0.addingTimeInterval(t))
             }
             let a = feed("A1 - One (Station: x [S])", elapsed: 30, at: 0)
@@ -1239,18 +1326,18 @@ func runPlayerIdentityTests() {
             let b = feed("B2 - Two (Station: x [S])", elapsed: 6.6, at: 16.1)
             expectEqual(b?.title == "Two" && b?.artist == "B2" && abs((b?.elapsedTime ?? -1) - 3.7) < 0.001, true,
                         "电台延迟线 出口: 换上之后进度从推算的出声时刻起算")
-            expectEqual(P.streamClockKnown(bundleID: reamp, duration: nil, elapsed: b?.elapsedTime), true,
+            expectEqual(PlayerTitleSplit.streamClockKnown(bundleID: reamp, duration: nil, elapsed: b?.elapsedTime), true,
                         "电台延迟线: 起点推算过的才拿缓存曲长")
-            expectEqual(P.streamClockKnown(bundleID: reamp, duration: nil, elapsed: nil), false, "电台延迟线: 起点不知道的不拿")
-            P.resetStreamDelayLine()
+            expectEqual(PlayerTitleSplit.streamClockKnown(bundleID: reamp, duration: nil, elapsed: nil), false, "电台延迟线: 起点不知道的不拿")
+            PlayerTitleSplit.resetStreamDelayLine()
             expectEqual(EnrichCacheReader.albumlessDuration(durations: [193.0, 192.0]), 193,
                         "电台曲长: 空专辑查不到时用同名带专辑的条目(曲长一致)")
             expectEqual(EnrichCacheReader.albumlessDuration(durations: [193.0, 240.0]), nil,
                         "电台曲长: 几条曲长对不上(不同录音)不用")
             expectEqual(EnrichCacheReader.albumlessDuration(durations: []), nil, "电台曲长: 一条都没有为 nil")
         }
-        expectEqual(P.strippingTrailingParenthetical("Song(Live)"), "Song(Live)", "拆标题: 括号前不是空格时不去")
-        expectEqual([nil, 0, -1, .infinity, 213].map { P.isStream(duration: $0) }, [true, true, true, true, false],
+        expectEqual(PlayerTitleSplit.strippingTrailingParenthetical("Song(Live)"), "Song(Live)", "拆标题: 括号前不是空格时不去")
+        expectEqual([nil, 0, -1, .infinity, 213].map { PlayerTitleSplit.isStream(duration: $0) }, [true, true, true, true, false],
                     "拆标题: 没有正数时长才算电台流")
         // Big5 标签的乱码(繁体歌名),和按 GBK 存的日文(带 GBK 扩展区的「譲」)。
         expectEqual(split("\u{A9}P\u{AA}N\u{AD}\u{DB} - \u{B4}\u{B8}\u{A4}\u{D1}"), "周杰倫|晴天", "拆标题: Big5 乱码先还原")
@@ -1278,23 +1365,22 @@ func runPlayerIdentityTests() {
                     "拆标题: 只对登记的播放器生效(决策 41)")
         let raw = MediaControlSnapshot.forReplay(title: "方大同 - Orange Moon", artist: nil, album: nil, duration: 335,
                                                  elapsedTime: 0, playing: true, bundleIdentifier: reamp, anchorElapsedTime: 0)
-        let fixed = P.applied(to: raw)
+        let fixed = PlayerTitleSplit.applied(to: raw)
         expectEqual(fixed?.artist == "方大同" && fixed?.title == "Orange Moon" && fixed?.duration == 335, true,
                     "拆标题: 应用到快照上,别的字段不变")
         // 独立取回的封面载荷没拆,算出来的身份要跟拆过的快照一致,不然封面被当成别的歌丢掉。
         expectEqual(PlayerArtistFix.correctedTrackKey(bundle: reamp, artist: nil, title: "方大同 - Orange Moon", state: nil),
                     fixed?.identityKey, "拆标题: 封面载荷的身份跟拆过的快照一致")
-        let bare = P.applied(to: MediaControlSnapshot.forReplay(
+        let bare = PlayerTitleSplit.applied(to: MediaControlSnapshot.forReplay(
             title: "track08.mp3", artist: nil, duration: 60, elapsedTime: 0, playing: true, bundleIdentifier: reamp,
             anchorElapsedTime: 0))
         expectEqual(PlayerArtistFix.correctedTrackKey(bundle: reamp, artist: nil, title: "track08.mp3", state: nil),
                     bare?.identityKey, "拆标题: 只去掉扩展名的也一致")
 
         // 正在放的文件:照 reAMP 拼标题的规则核对是不是这一首,对上了用文件里的歌手、歌名、专辑、精确时长。
-        typealias Tags = LocalAudioFileTags
         let soldOut = Tags(title: "Sold Out", artist: "Hawk Nelson", album: "Diamonds", duration: 213.133)
         func fileMatch(_ reported: String, _ duration: Double?, _ tags: Tags, file: String = "x.mp3") -> Bool {
-            P.fileMatches(reportedTitle: reported, reportedDuration: duration, tags: tags, fileName: file)
+            PlayerTitleSplit.fileMatches(reportedTitle: reported, reportedDuration: duration, tags: tags, fileName: file)
         }
         expectEqual(fileMatch("Hawk Nelson - Sold Out", 213, soldOut), true, "文件标签: 歌手 - 歌名对上")
         expectEqual(fileMatch("Hawk Nelson - Sold Out", 180, soldOut), false, "文件标签: 时长差太多不是这首(同名的另一个文件)")
@@ -1304,14 +1390,14 @@ func runPlayerIdentityTests() {
         let show = Tags(title: "第三十一集", artist: "主持：伍諾韻\n \n 嘉賓：朱佩君", album: "", duration: 2207.7)
         expectEqual(fileMatch("主持：伍諾韻\n \n 嘉賓：朱佩君 - 第三十一集\n", 2207, show), true,
                     "文件标签: 标签带换行,播放器报的原样带着末尾的换行")
-        expectEqual([P.cachedFileReplaced(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/a.ogg"]),
-                     P.cachedFileReplaced(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/a.mp3"]),
-                     P.cachedFileReplaced(cachedPath: "/m/a.mp3", openAudioPaths: [])],
+        expectEqual([PlayerTitleSplit.cachedFileReplaced(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/a.ogg"]),
+                     PlayerTitleSplit.cachedFileReplaced(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/a.mp3"]),
+                     PlayerTitleSplit.cachedFileReplaced(cachedPath: "/m/a.mp3", openAudioPaths: [])],
                     [true, false, false], "文件标签: 同一串标题换了文件才重找,一个都没开着时照旧")
-        expectEqual([P.readsOpenFile(bundleID: reamp, duration: 114), P.readsOpenFile(bundleID: reamp, duration: nil),
-                     P.readsOpenFile(bundleID: reamp, duration: 0), P.readsOpenFile(bundleID: reamp, duration: .infinity),
-                     P.readsOpenFile(bundleID: PlaybackPlayer.vox.bundleIdentifier, duration: 114),
-                     P.readsOpenFile(bundleID: nil, duration: 114)],
+        expectEqual([PlayerTitleSplit.readsOpenFile(bundleID: reamp, duration: 114), PlayerTitleSplit.readsOpenFile(bundleID: reamp, duration: nil),
+                     PlayerTitleSplit.readsOpenFile(bundleID: reamp, duration: 0), PlayerTitleSplit.readsOpenFile(bundleID: reamp, duration: .infinity),
+                     PlayerTitleSplit.readsOpenFile(bundleID: PlaybackPlayer.vox.bundleIdentifier, duration: 114),
+                     PlayerTitleSplit.readsOpenFile(bundleID: nil, duration: 114)],
                     [true, false, false, false, false, false], "文件标签: 只认 reAMP,放电台流(没有正数时长)时不按开着的文件认")
         expectEqual(sourceHas(sourceBody("static func fileIdentity(bundleID: String?", in: (try? String(contentsOfFile: URL(fileURLWithPath: #filePath)
                                   .deletingLastPathComponent().deletingLastPathComponent()
@@ -1320,23 +1406,22 @@ func runPlayerIdentityTests() {
                     true, "文件标签: 按标题记下的文件在放电台流时不查(同名本机文件的标签和时长不套到流上)")
         let untagged = Tags(title: "", artist: "", album: "", duration: 245.3)
         expectEqual(fileMatch("AJR - Karma.mp3", 245, untagged, file: "AJR - Karma.mp3"), true, "文件标签: 没写标签按文件名对")
-        expectEqual(P.identity(from: untagged) == nil, true, "文件标签: 没写歌名的交回拆标题")
+        expectEqual(PlayerTitleSplit.identity(from: untagged) == nil, true, "文件标签: 没写歌名的交回拆标题")
         let mojibake = Tags(title: "\u{B5}\u{BE}\u{CF}\u{E3}", artist: "\u{D6}\u{DC}\u{BD}\u{DC}\u{C2}\u{D7}", album: "",
                             duration: 223.5)
         expectEqual(fileMatch("\u{D6}\u{DC}\u{BD}\u{DC}\u{C2}\u{D7} - \u{B5}\u{BE}\u{CF}\u{E3}", 223, mojibake), true,
                     "文件标签: 老 MP3 的乱码两边一样,照样对得上")
-        expectEqual(P.identity(from: mojibake).map { "\($0.artist)|\($0.title)" }, "周杰伦|稻香", "文件标签: 换上去之前还原乱码")
+        expectEqual(PlayerTitleSplit.identity(from: mojibake).map { "\($0.artist)|\($0.title)" }, "周杰伦|稻香", "文件标签: 换上去之前还原乱码")
         let japanese = Tags(title: "\u{A5}\u{C9}\u{A5}\u{E9}\u{A4}\u{A8}\u{A4}\u{E2}\u{A4}\u{F3}",
                             artist: "\u{CB}\u{AE}\u{CC}\u{EF}\u{A4}\u{EF}\u{A4}\u{B5}\u{A4}\u{D3}", album: "", duration: 200)
-        expectEqual(P.identity(from: japanese).map { "\($0.artist)|\($0.title)" }, "水田わさび|ドラえもん",
+        expectEqual(PlayerTitleSplit.identity(from: japanese).map { "\($0.artist)|\($0.title)" }, "水田わさび|ドラえもん",
                     "文件标签: 几个标签一起判编码")
         let mayday = Tags(title: "\u{AD}\u{CF}\u{B1}j", artist: "\u{A4}\u{AD}\u{A4}\u{EB}\u{A4}\u{D1}", album: "", duration: 254)
-        expectEqual(P.identity(from: mayday).map { "\($0.artist)|\($0.title)" }, "五月天|倔強",
+        expectEqual(PlayerTitleSplit.identity(from: mayday).map { "\($0.artist)|\($0.title)" }, "五月天|倔強",
                     "文件标签: 分开判的话「五月天」按 GBK 是成串假名,连上歌名一起判才是 Big5")
 
         // QQ 音乐、网易云、酷狗用「打开文件」、Spotify 从「本地文件」列表放本机文件:三种报法都认得出是哪个文件(报法见 02 章决策 188、196)。
         do {
-            typealias O = PlayerOpenFile
             let tagged = Tags(title: "Tag Title", artist: "Tag Artist", album: "Tag Album", duration: 90.04)
             let file = "Name Artist - Name Song.mp3"
             func open(_ artist: String, _ title: String, _ duration: Double?, _ tags: Tags?, file name: String = file) -> Bool {
@@ -1379,7 +1464,7 @@ func runPlayerIdentityTests() {
                         "开着的文件: 播放器也按 Latin-1 解,照旧对得上")
             expectEqual(open("鄧麗君", "鄧麗君測試曲", 40, gbkExt, file: "LyrimuseGBKExtA.mp3"), true,
                         "开着的文件: 播放器自己解出中文,标签还原乱码后对得上")
-            expectEqual(P.identity(from: gbkExt).map { "\($0.artist)|\($0.title)" }, "鄧麗君|鄧麗君測試曲",
+            expectEqual(PlayerTitleSplit.identity(from: gbkExt).map { "\($0.artist)|\($0.title)" }, "鄧麗君|鄧麗君測試曲",
                         "开着的文件: 对上之后用的身份是还原过的中文")
             expectEqual(open(fooArtist, "?@?\u{20AC}??\u{153}y", 40, gbkExt, file: "LyrimuseGBKExtA.mp3"), false,
                         "开着的文件: 同一个歌手的另一首对不上")
@@ -1468,9 +1553,9 @@ func runPlayerIdentityTests() {
                         true, "开着的文件 接线: 路径写进播放状态(local_file)")
         }
         let mixed = Tags(title: "\u{B5}\u{BE}\u{CF}\u{E3}", artist: "周杰伦", album: "", duration: 223.5)
-        expectEqual(P.identity(from: mixed).map { "\($0.artist)|\($0.title)" }, "周杰伦|稻香",
+        expectEqual(PlayerTitleSplit.identity(from: mixed).map { "\($0.artist)|\($0.title)" }, "周杰伦|稻香",
                     "文件标签: 本来就是中文的标签不参与判断、原样留着")
-        let soldOutID = P.identity(from: soldOut)
+        let soldOutID = PlayerTitleSplit.identity(from: soldOut)
         expectEqual(soldOutID?.album == "Diamonds" && soldOutID?.duration == 213.133 && soldOutID?.artist == "Hawk Nelson", true,
                     "文件标签: 专辑和精确时长一起换上")
         // 列进程打开的文件:自己打开一个临时文件,在自己的进程里列得出来。
@@ -1487,7 +1572,6 @@ func runPlayerIdentityTests() {
         try? FileManager.default.removeItem(at: probe)
 
         // 音量:窗口里取值正好 0~100 的那根滑块(均衡器 0~63,左右声道 −100~100)。
-        typealias RV = ReampVolume
         let eq = PineVolume.Slider(min: 0, max: 63, value: 32), balance = PineVolume.Slider(min: -100, max: 100, value: 0)
         let level = PineVolume.Slider(min: 0, max: 100, value: 50)
         expectEqual(RV.volumeIndex([eq, eq, level, balance]), 2, "reAMP 音量: 认 0~100 那根")
@@ -1501,7 +1585,6 @@ func runPlayerIdentityTests() {
                     true, "reAMP 音量 接线: 读写都走滑块")
 
         // 随机 / 循环:菜单栏 Play 里两个独立开关,收成一个档位;按完勾要过一两秒才变,刚按过的以按下去的结果为准。
-        typealias R = ReampMenuControl
         expectEqual([R.mode(.init(shuffle: false, repeating: false)), R.mode(.init(shuffle: false, repeating: true)),
                      R.mode(.init(shuffle: true, repeating: false)), R.mode(.init(shuffle: true, repeating: true))],
                     [.list, .repeatAll, .shuffle, .shuffle], "reAMP 随机循环: 两个开关 → 档位,都开算随机")
@@ -1517,27 +1600,26 @@ func runPlayerIdentityTests() {
 
         // 同目录的封面:跟歌曲同名的图片优先,其次 cover / folder / front / album / albumart,大小写不敏感。
         let entries = ["Sold Out.mp3", "folder.JPG", "Cover.png", "notes.txt", "Sold Out.jpg", "back.jpg"]
-        expectEqual(P.folderCoverName(audioFileName: "Sold Out.mp3", directoryEntries: entries), "Sold Out.jpg",
+        expectEqual(PlayerTitleSplit.folderCoverName(audioFileName: "Sold Out.mp3", directoryEntries: entries), "Sold Out.jpg",
                     "同目录封面: 跟歌曲同名的图片优先")
-        expectEqual(P.folderCoverName(audioFileName: "Other.mp3", directoryEntries: entries), "Cover.png",
+        expectEqual(PlayerTitleSplit.folderCoverName(audioFileName: "Other.mp3", directoryEntries: entries), "Cover.png",
                     "同目录封面: 没有同名的按 cover、folder… 的顺序")
-        expectEqual(P.folderCoverName(audioFileName: "Other.mp3", directoryEntries: ["back.jpg", "scan01.jpg", "a.mp3"]), nil,
+        expectEqual(PlayerTitleSplit.folderCoverName(audioFileName: "Other.mp3", directoryEntries: ["back.jpg", "scan01.jpg", "a.mp3"]), nil,
                     "同目录封面: 认不出是封面的图片不拿")
 
         // 文件里没嵌封面时系统那份是空的:改用引擎按歌手 + 歌名匹配到的那张,不整首显示占位音符。
-        typealias G = CoverArtReplacementGate
-        expectEqual(G.missingArtworkUsesMatchedCover(bundleID: reamp), true, "reAMP 封面: 没封面时用匹配到的那张")
-        expectEqual(G.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.kaset.bundleIdentifier), true,
+        expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: reamp), true, "reAMP 封面: 没封面时用匹配到的那张")
+        expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.kaset.bundleIdentifier), true,
                     "reAMP 封面: 从不报封面的 Kaset 照旧")
-        expectEqual(G.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier), true,
+        expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier), true,
                     "洛雪封面: 系统那份清空后用匹配到的那张")
-        expectEqual(G.systemNeverHasArtwork(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier), false,
+        expectEqual(CoverArtReplacementGate.systemNeverHasArtwork(bundleID: PlaybackPlayer.lxMusic.bundleIdentifier), false,
                     "洛雪封面: 系统那份有图就用系统那份")
-        expectEqual(G.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier), false,
+        expectEqual(CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier), false,
                     "reAMP 封面: 别的播放器没封面照旧显示占位音符(决策 41)")
-        expectEqual(G.systemNeverHasArtwork(bundleID: reamp), false, "reAMP 封面: 文件里嵌了封面就用系统那份")
-        expectEqual(G.reason(width: 0, height: 0, lowResThreshold: 300,
-                             systemNeverHasArtwork: G.missingArtworkUsesMatchedCover(bundleID: reamp)), .playerHasNoArtwork,
+        expectEqual(CoverArtReplacementGate.systemNeverHasArtwork(bundleID: reamp), false, "reAMP 封面: 文件里嵌了封面就用系统那份")
+        expectEqual(CoverArtReplacementGate.reason(width: 0, height: 0, lowResThreshold: 300,
+                             systemNeverHasArtwork: CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: reamp)), .playerHasNoArtwork,
                     "reAMP 封面: 系统那份是空的 → 按「播放器没有封面」找替代")
         let coordinator = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/PlaybackCoordinator.swift"), encoding: .utf8)) ?? ""
@@ -1555,35 +1637,6 @@ func runPlayerIdentityTests() {
     //
     // players.json 里有字段的(权限、artistArrivesLate 这一类)不进这张表:那份 JSON 本身就是它们的决定表。
     do {
-        typealias L = LocalPlaybackSource
-        typealias C = MusicPlaybackController
-        /// 一处按播放器分派的地方。rawValue 是这一列的说明,报错时原样打出来:它管什么、在哪改。
-        enum On: String, CaseIterable {
-            case controlScript = "焦点被占时播放控制改发它自己的 AppleScript(MusicPlaybackController.controlRoute)"
-            case appleScriptSnapshot = "焦点被占时经 AppleScript 读快照、播放中整份顶替系统那份(MediaControlClient 的 snapshotAfterFocusLost / adaptedSnapshot)"
-            case channelFallback = "media-control 通道坏了时直接问它(MediaControlClient.channelFallbackCandidates / snapshotWhileChannelBroken)"
-            case extendedControls = "播放模式与音量(MusicPlaybackController.supportsExtendedControls 及 extendedControlsState / playbackMode / setPlaybackMode / soundVolume / setSoundVolume)"
-            case repeatOne = "单曲循环(MusicPlaybackController.supportsRepeatOne)"
-            case favorite = "喜欢(MusicPlaybackController.supportsFavorite 及 favoritedState / setFavorited)"
-            case resume = "停播页「继续播放」(App 侧 IdlePlaybackActions.canResume / resume)"
-            case gaplessLead = "自然切歌、单曲循环回绕的超前量估计(LocalPlaybackSource.carriesGaplessLead)"
-            case lateAnchorProbe = "晚锚点探针(LocalPlaybackSource.shouldProbeLateAnchor)"
-            case learnsAnchorLag = "锚点滞后学习(LocalPlaybackSource.learnsAnchorLag)"
-            case holdsAnchorLagSeed = "开播按学到的锚点滞后补的那截跟着锚点保持(LocalPlaybackSource.holdsAnchorLagSeed)"
-            case seedsLagOnLoopRestart = "单曲循环回到开头按开播补学到的锚点滞后(LocalPlaybackSource.seedsAnchorLagOnLoopRestart)"
-            case lagScalesWithRate = "锚点滞后按墙钟记、倍速放时乘倍速补(LocalPlaybackSource.anchorLagScalesWithRate)"
-            case loopRestartAtPlayingSignal = "单曲循环回到开头从在放信号起算(LocalPlaybackSource.startsLoopRestartAtPlayingSignal)"
-            case followsRepublishedAnchors = "跟随重发锚点(LocalPlaybackSource.followsRepublishedAnchors)"
-            case snapsToReportedPosition = "偏差过线直接对齐读数(LocalPlaybackSource.snapsToReportedPosition)"
-            case resetAnchorCorrection = "按先到的归零锚点补晚打的开播锚点(MediaControlClient.correctsFromResetAnchor)"
-            case pausedAnchorStartsOnPlay = "暂停中发布的锚点改从起播时刻算(MediaControlClient.startsPausedAnchorOnPlay)"
-            case stampsCaptureTime = "读数带上读到的时刻(MediaControlClient.stampsCaptureTime)"
-            case arrivesWhole = "快照整份读来、不按撕裂快照处理(TornTrackHold.arrivesWhole)"
-            case adSharesTrackIdentity = "广告跟正片共用一首的身份(LocalPlaybackSource.adSharesTrackIdentity)"
-            case systemNeverHasArtwork = "系统会话里从来没有封面(CoverArtReplacementGate.systemNeverHasArtwork)"
-            case spatialAudioOffset = "叠加空间音频版的歌词偏移(LocalPlaybackSource.spatialAudioOffsetMs)"
-            case catalogMenuRows = "歌词窗口「⋯」菜单里本平台的目录入口(App 侧 LyricsMoreMenuModel.platformRows)"
-        }
         let table: [PlaybackPlayer: (songLink: PlatformLinks.Platform?, on: Set<On>)] = [
             .appleMusic: (.appleMusic, [.controlScript, .appleScriptSnapshot, .channelFallback, .extendedControls, .repeatOne,
                                         .favorite, .resume, .learnsAnchorLag, .spatialAudioOffset]),
@@ -1816,31 +1869,30 @@ func runPlayerIdentityTests() {
     // 漏掉 auto 那一条正是设置页那张卡藏过一阵子的原因:默认配置的人在引导里被问过这份权限、
     // 回设置里却找不到入口,更新/重签名导致 TCC 授权失效之后就再也没有地方能重新授权。
     do {
-        typealias P = Set<PlaybackPlayer>
-        expectEqual(P([.auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
                     "自动化权限判据: 纯 auto(默认值)按超集算,七家都要")
-        expectEqual(P([.appleMusic]).playersNeedingAutomation, [.appleMusic],
+        expectEqual(PlaybackPlayerSet([.appleMusic]).playersNeedingAutomation, [.appleMusic],
                     "自动化权限判据: 只勾 Apple Music,只要它那一份")
-        expectEqual(P([.spotify]).playersNeedingAutomation, [.spotify],
+        expectEqual(PlaybackPlayerSet([.spotify]).playersNeedingAutomation, [.spotify],
                     "自动化权限判据: 只勾 Spotify 也要一份 —— 它的曲目与位置同样走 AppleScript")
-        expectEqual(P([.appleMusic, .qqMusic]).playersNeedingAutomation, [.appleMusic],
+        expectEqual(PlaybackPlayerSet([.appleMusic, .qqMusic]).playersNeedingAutomation, [.appleMusic],
                     "自动化权限判据: 多选里只挑出真正需要的那几家,别把 QQ 音乐也列上")
-        expectEqual(P([.appleMusic, .spotify]).playersNeedingAutomation, [.appleMusic, .spotify],
+        expectEqual(PlaybackPlayerSet([.appleMusic, .spotify]).playersNeedingAutomation, [.appleMusic, .spotify],
                     "自动化权限判据: 两家都勾就两行")
-        expectEqual(P([.qqMusic, .auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
+        expectEqual(PlaybackPlayerSet([.qqMusic, .auto]).playersNeedingAutomation, [.appleMusic, .spotify, .kaset, .vox, .swinsian, .audirvana, .vlc],
                     "自动化权限判据: 含 auto 就是超集,跟同时勾了谁无关")
         // 顺序固定(allCases),两个界面按同一个顺序排,别让卡片里的行随集合迭代顺序跳。
-        expectEqual(P([.spotify, .appleMusic]).playersNeedingAutomation, [.appleMusic, .spotify],
+        expectEqual(PlaybackPlayerSet([.spotify, .appleMusic]).playersNeedingAutomation, [.appleMusic, .spotify],
                     "自动化权限判据: 顺序固定,不随 Set 的迭代顺序变")
         // 反例才是这条判据的边界:一个 AppleScript 播放器都碰不到的配置不该看到这张卡。
-        expectEqual(P([.qqMusic]).playersNeedingAutomation, [],
+        expectEqual(PlaybackPlayerSet([.qqMusic]).playersNeedingAutomation, [],
                     "自动化权限判据: 只勾 QQ 音乐 —— 那条路一次都走不到,别拿无关权限烦人")
-        expectEqual(P([.qqMusic, .netease, .kugou, .soda]).playersNeedingAutomation, [],
+        expectEqual(PlaybackPlayerSet([.qqMusic, .netease, .kugou, .soda]).playersNeedingAutomation, [],
                     "自动化权限判据: 多选但全是没有 AppleScript 字典的,同样不显示")
-        expectEqual(P([]).playersNeedingAutomation, [],
+        expectEqual(PlaybackPlayerSet([]).playersNeedingAutomation, [],
                     "自动化权限判据: 空集不该崩(理论不该发生,但函数要安全)")
-        expectEqual(P([.qqMusic]).needsAnyAutomation, false, "自动化权限判据: 空列表 → 卡片不出现")
-        expectEqual(P([.auto]).needsAnyAutomation, true, "自动化权限判据: 非空 → 卡片出现")
+        expectEqual(PlaybackPlayerSet([.qqMusic]).needsAnyAutomation, false, "自动化权限判据: 空列表 → 卡片不出现")
+        expectEqual(PlaybackPlayerSet([.auto]).needsAnyAutomation, true, "自动化权限判据: 非空 → 卡片出现")
         // 每家该不该要这份权限,来自生成表,不是手抄 —— 新接一个有 AppleScript 字典的播放器时,
         // 改 shared/players.json 就够,两个界面自动跟上。
         expectEqual(PlaybackPlayer.allCases.filter(\.needsAutomationPermission),
@@ -1850,7 +1902,7 @@ func runPlayerIdentityTests() {
                     "自动化权限判据: auto 自己不是一个 App,不对应任何权限目标")
         // 跟 isExclusivelyAppleMusic **不是**一回事 —— 混用会让多选/auto 下的播放控制
         // 武断地直接打给 Music.app,绕开 media-control 的焦点仲裁。钉一条免得后人合并。
-        expectEqual(P([.appleMusic, .qqMusic]).needsAnyAutomation
+        expectEqual(PlaybackPlayerSet([.appleMusic, .qqMusic]).needsAnyAutomation
                         != (Set<PlaybackPlayer>([.appleMusic, .qqMusic]) == [.appleMusic]),
                     true,
                     "自动化权限判据: 跟「排他只有 Apple Music」是两个判据,不能互相替代")
@@ -1862,16 +1914,15 @@ func runPlayerIdentityTests() {
     // 那一项出不出现。每家要不要来自生成字段(shared/players.json,引擎侧
     // TestPlayersNeedFullDiskAccessMatchesClientPaths 按真实路径对账),含 auto 时按超集算。
     do {
-        typealias P = Set<PlaybackPlayer>
         expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess), [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
                     "完全磁盘访问判据: 客户端文件在私有容器里的就这七家(汽水、酷我是沙盒版,VOX、Cog 是播放列表库)")
-        expectEqual(P([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingFullDiskAccess, [.qqMusic, .netease, .kugou, .kuwo, .soda, .vox, .cog],
                     "完全磁盘访问判据: 纯 auto 按超集算")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.fullDiskAccessUse), [.readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsAndQueue, .readsLyricsQueueFavoritesAndCovers, .readsQueue, .readsQueue, .readsQueue],
                     "完全磁盘访问判据: QQ / 网易云 / 酷狗读歌词缓存和队列,酷我另读喜欢列表和封面,汽水、VOX、Cog 只读队列,授权说明和体检提示按这个分开写")
-        expectEqual(P([.kugou, .spotify]).playersNeedingFullDiskAccess, [.kugou],
+        expectEqual(PlaybackPlayerSet([.kugou, .spotify]).playersNeedingFullDiskAccess, [.kugou],
                     "完全磁盘访问判据: 多选里只挑出要授权的那几家")
-        expectEqual(P([.spotify, .soda, .appleMusic]).playersNeedingFullDiskAccess, [.soda],
+        expectEqual(PlaybackPlayerSet([.spotify, .soda, .appleMusic]).playersNeedingFullDiskAccess, [.soda],
                     "完全磁盘访问判据: Spotify / Apple Music 的文件不在私有容器里,不出现;汽水在")
         // 状态文件里的来源名(localCacheSource)要跟引擎 localCacheClientPaths 的键一致 —— 对不上的话结论永远是「还没确认」。
         expectEqual(PlaybackPlayer.allCases.filter(\.needsFullDiskAccess).map(\.localCacheSource),
@@ -1882,7 +1933,6 @@ func runPlayerIdentityTests() {
     // `Set<PlaybackPlayer>.playersNeedingAccessibility` 决定设置页那张卡、引导页那一行、体检清单那一项
     // 出不出现。每家要不要来自生成字段(shared/players.json),含 auto 时按超集算。
     do {
-        typealias P = Set<PlaybackPlayer>
         expectEqual(PlaybackPlayer.allCases.filter(\.needsAccessibilityPermission),
                     [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina,
                      .anyListen],
@@ -1894,22 +1944,22 @@ func runPlayerIdentityTests() {
                     "辅助功能判据: QQ 音乐是切模式、网易云/酷狗/汽水是喜欢加失焦播放、Amazon Music 是读进度加随机循环、reAMP 只有随机循环、Pine Player 是读进度条补位置加失焦播放、Cog 是读滑块校准加随机循环和失焦播放、IINA 是读滑块校准开播位置加循环和失焦播放、any-listen 是按网页播放条上的播放顺序、收藏和失焦播放键,授权说明和体检提示按这个分开写")
         expectEqual(PlaybackMenuControl.players.filter { !$0.needsAccessibilityPermission }, [],
                     "辅助功能判据: 失焦时按界面控制播放的每一家都要摆出辅助功能那一行(不然没授权时按播放键会跳到一页没有授权入口的设置)")
-        expectEqual(P([.anyListen]).playersNeedingAccessibility, [.anyListen], "any-listen: 单选也显示 AX 授权入口(收藏、播放顺序、失焦播放控制要它)")
+        expectEqual(PlaybackPlayerSet([.anyListen]).playersNeedingAccessibility, [.anyListen], "any-listen: 单选也显示 AX 授权入口(收藏、播放顺序、失焦播放控制要它)")
         expectEqual(PlaybackPlayer.allCases.compactMap(\.automationUse),
                     [.refinesProgress, .refinesProgress, .readsTrack, .readsTrack, .refinesProgress, .readsTrack, .controlsPlayback],
                     "自动化判据: Apple Music、Spotify、Swinsian 只让进度更准,Kaset、VOX、Audirvana 的曲目整份靠它,VLC 只管控制和音量,引导页和设置页的说明按这个分开写")
-        expectEqual(P([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina, .anyListen],
+        expectEqual(PlaybackPlayerSet([.auto]).playersNeedingAccessibility, [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .reamp, .pinePlayer, .foobar2000, .mygoMusic, .audirvana, .cog, .iina, .anyListen],
                     "辅助功能判据: 纯 auto 按超集算")
-        expectEqual(P([.kugou]).playersNeedingAccessibility, [.kugou], "酷狗单选也显示 AX 授权入口(喜欢键、失焦播放控制要它)")
-        expectEqual(P([.netease]).playersNeedingAccessibility, [.netease], "网易云单选也显示 AX 授权入口")
+        expectEqual(PlaybackPlayerSet([.kugou]).playersNeedingAccessibility, [.kugou], "酷狗单选也显示 AX 授权入口(喜欢键、失焦播放控制要它)")
+        expectEqual(PlaybackPlayerSet([.netease]).playersNeedingAccessibility, [.netease], "网易云单选也显示 AX 授权入口")
         expectEqual(PlaybackPlayer.netease.accessibilityUse, .controlsPlayback, "网易云授权用途不承诺模式或进度")
-        expectEqual(P([.mygoMusic]).playersNeedingAccessibility, [.mygoMusic], "MyGo: 单选显示 AX 授权入口")
+        expectEqual(PlaybackPlayerSet([.mygoMusic]).playersNeedingAccessibility, [.mygoMusic], "MyGo: 单选显示 AX 授权入口")
         expectEqual(PlaybackPlayer.mygoMusic.accessibilityUse, .controlsTransport, "MyGo: 权限用途只承诺失焦三项控制")
         expectEqual(PlaybackPlayer.kuwo.accessibilityUse, .switchesModeAndTransport, "酷我: 权限用途是窗口上的模式键、收藏菜单加失焦三项控制(没有音量)")
         expectEqual(PlaybackPlayer.soda.accessibilityUse, .controlsPlayback, "汽水授权用途: 喜欢加失焦时按播放条控制播放")
-        expectEqual(P([.amazonMusic, .spotify]).playersNeedingAccessibility, [.amazonMusic],
+        expectEqual(PlaybackPlayerSet([.amazonMusic, .spotify]).playersNeedingAccessibility, [.amazonMusic],
                     "辅助功能判据: 多选里只挑出要授权的那一家")
-        expectEqual(P([.appleMusic, .spotify, .kkbox]).playersNeedingAccessibility, [],
+        expectEqual(PlaybackPlayerSet([.appleMusic, .spotify, .kkbox]).playersNeedingAccessibility, [],
                     "辅助功能判据: 没勾任何需要辅助功能的播放器时不出现")
     }
 
@@ -1941,8 +1991,6 @@ func runPlayerIdentityTests() {
 
     // QQ 音乐的随机 / 循环:菜单栏「播放模式」三项按标题认档位、看勾读当前档(QQMusicMenuControl),循环键两态。
     do {
-        typealias Q = QQMusicMenuControl
-        typealias Mode = MusicPlaybackController.MusicPlaybackMode
         expectEqual(Q.mode(forTitle: "顺序播放"), Mode.list, "QQ 播放模式: 顺序播放 = 列表")
         expectEqual(Q.mode(forTitle: "隨機播放"), Mode.shuffle, "QQ 播放模式: 繁体界面也认")
         expectEqual(Q.mode(forTitle: "单曲循环"), Mode.repeatOne, "QQ 播放模式: 单曲循环")
@@ -1958,7 +2006,6 @@ func runPlayerIdentityTests() {
         expectEqual([Q.favorited(forTitle: "取消喜欢"), Q.favorited(forTitle: "喜歡歌曲"), Q.favorited(forTitle: "播放模式")],
                     [true, false, nil], "QQ 喜欢: 菜单写「取消喜欢」= 喜欢了,繁体也认,别的项不算")
         // 网易云同一种表示(07 章决策 146):「控制」里那一项喜欢了写「取消喜欢」,没喜欢写「喜欢歌曲」。
-        typealias N = NetEaseMenuControl
         expectEqual([N.favorited(forTitle: "取消喜欢"), N.favorited(forTitle: "喜欢歌曲"), N.favorited(forTitle: "Dislike"),
                      N.favorited(forTitle: "Like"), N.favorited(forTitle: "随机播放"), N.favorited(forTitle: "下一个")],
                     [true, false, true, false, nil, nil],
@@ -1966,7 +2013,6 @@ func runPlayerIdentityTests() {
         expectEqual(N.favorite.commandKey, "L", "网易云喜欢: 连同快捷键 ⌘L 一起认(英文标题是常见短词)")
         expectEqual(Q.favorite.commandKey, nil, "QQ 喜欢: 只看标题")
         // 换歌后菜单标题要过一会儿才换成新那首(网易云实测 0.16~0.27 秒):靠菜单标题的播放器写「喜欢」往后推(07 章决策 147)。
-        typealias C = MusicPlaybackController
         expectEqual(PlaybackPlayer.allCases.filter(C.favoriteSettlesAfterTrackChange),
                     [.qqMusic, .netease, .kugou, .kuwo, .soda, .amazonMusic, .mygoMusic, .anyListen].filter { PlaybackPlayer.allCases.contains($0) },
                     "读别处状态的喜欢: QQ 音乐、网易云、酷狗、酷我(cloud.db)、汽水、Amazon、MyGo 和 any-listen(本地库)")
@@ -1976,7 +2022,6 @@ func runPlayerIdentityTests() {
         expectEqual(PlaybackPlayer.allCases.filter(C.shortcutAwaitsFavoriteWrite), [.pearDesktop],
                     "快捷键喜欢等写入结果再提示: 只有本机接口几毫秒就有结果的 Pear Desktop")
         // 汽水底部那颗心两张图标,带 show 的是正在显示的那张:第一张 = 喜欢了(07 章决策 151)。
-        typealias Soda = SodaMusicControl
         expectEqual([Soda.favorited(iconClasses: [["icon", "show"], ["icon"]]), Soda.favorited(iconClasses: [["icon"], ["icon", "show"]]),
                      Soda.favorited(iconClasses: [["icon", "show"], ["icon", "show"]]), Soda.favorited(iconClasses: [["icon"]])],
                     [true, false, nil, nil], "汽水喜欢: 第一张显示 = 喜欢了,认不出的不猜")
@@ -1991,15 +2036,14 @@ func runPlayerIdentityTests() {
                      Soda.transportIndex(.playPause, buttonClasses: [["button"], ["button"], ["button"]])],
                     [nil, nil, nil, nil, nil], "汽水播放键: 数目、large 位置或类名对不上就不按")
         // 酷狗那一项标题不变,状态读播放条那颗心;按总时长文字认播放条,歌单列表各行的心不算(07 章决策 148)。
-        typealias K = KugouMenuControl
-        expectEqual([K.favorited(forHeartDescription: "取消收藏"), K.favorited(forHeartDescription: "收藏"),
-                     K.favorited(forHeartDescription: "收藏10w+"), K.favorited(forHeartDescription: "")],
+        expectEqual([KugouMenuControl.favorited(forHeartDescription: "取消收藏"), KugouMenuControl.favorited(forHeartDescription: "收藏"),
+                     KugouMenuControl.favorited(forHeartDescription: "收藏10w+"), KugouMenuControl.favorited(forHeartDescription: "")],
                     [true, false, nil, nil], "酷狗喜欢: 心写「取消收藏」= 喜欢了,歌单的收藏数不算")
-        expectEqual([K.isPlayBarDuration(" / 03:04"), K.isPlayBarDuration("/ 125:00"), K.isPlayBarDuration("02:48"),
-                     K.isPlayBarDuration("Mistletoe - Justin Bieber")],
+        expectEqual([KugouMenuControl.isPlayBarDuration(" / 03:04"), KugouMenuControl.isPlayBarDuration("/ 125:00"), KugouMenuControl.isPlayBarDuration("02:48"),
+                     KugouMenuControl.isPlayBarDuration("Mistletoe - Justin Bieber")],
                     [true, true, false, false], "酷狗喜欢: 播放条按「 / 总时长」那段文字认")
-        expectEqual(K.favorite.commandKey, "L", "酷狗喜欢: 菜单那一项连同快捷键 ⌘L 一起认")
-        expectEqual(K.bundleID, PlaybackPlayer.kugou.bundleIdentifier, "酷狗喜欢: 认的是酷狗那个进程")
+        expectEqual(KugouMenuControl.favorite.commandKey, "L", "酷狗喜欢: 菜单那一项连同快捷键 ⌘L 一起认")
+        expectEqual(KugouMenuControl.bundleID, PlaybackPlayer.kugou.bundleIdentifier, "酷狗喜欢: 认的是酷狗那个进程")
         amazonFavoriteChecks()
         expectEqual(C.favoriteWriteDelay(for: .netease, sinceTrackChange: 0.2), C.favoriteSettleSeconds - 0.2,
                     "菜单标题喜欢: 刚换歌就点,等到标题换好")
@@ -2041,8 +2085,6 @@ func runPlayerIdentityTests() {
 
     // YouTube Music 网页版的循环键、点赞、音量:读写它页面上的 repeat-mode / like-status / 音量条(YouTubeMusicWebControls)。
     do {
-        typealias Y = YouTubeMusicWebControls
-        typealias Mode = MusicPlaybackController.MusicPlaybackMode
         expectEqual([Y.mode(fromAttribute: "NONE"), Y.mode(fromAttribute: "ALL"), Y.mode(fromAttribute: "one")],
                     [Mode.list, .repeatAll, .repeatOne], "网页版: repeat-mode 三个值对上三档(大小写不论)")
         expectEqual([Y.liked(fromStatus: "LIKE"), Y.liked(fromStatus: "DISLIKE"), Y.liked(fromStatus: "INDIFFERENT"), Y.liked(fromStatus: "")],
@@ -2088,30 +2130,28 @@ func runPlayerIdentityTests() {
 
     // Amazon Music 的随机 / 循环:按它播放条上的键,读回看它自己的日志(AmazonMusicModeControl)。样例行照真机日志。
     do {
-        typealias A = AmazonMusicModeControl
-        typealias S = AmazonMusicModeControl.Settings
         let start = "261007:175659 MorphoBrowser : I PlayerSettings : PlayerFlow : CurrentPlayerSettings : audioQuality = STANDARD , "
             + "function = logCurrentSettings , loudnessNormalization = false , repeat = ALL , shuffle = false , tempo = "
         let toggled = "261007:175724 MorphoBrowser : I PlayerSettings : PlayerFlow : ToggleRepeatSetting : function = toggleRepeatSetting , "
             + "repeatSetting = ONE : line 214, "
         let shuffled = "261007:175812 MorphoBrowser : I PlayerSettings : PlayerFlow : ShuffleChanged : function = setShuffle , shuffle = true : line 152,"
-        expectEqual(A.latestSettings(inLog: start), S(repeatSetting: "ALL", shuffle: false), "Amazon 模式: 开播那一行记下循环和随机")
-        expectEqual(A.latestSettings(inLog: [start, toggled].joined(separator: "\n")), S(repeatSetting: "ONE", shuffle: false),
+        expectEqual(AmazonMusicModeControl.latestSettings(inLog: start), AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false), "Amazon 模式: 开播那一行记下循环和随机")
+        expectEqual(AmazonMusicModeControl.latestSettings(inLog: [start, toggled].joined(separator: "\n")), AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: false),
                     "Amazon 模式: 后面的切换行盖过开播那一行")
-        expectEqual(A.latestSettings(inLog: [start, shuffled].joined(separator: "\n")).mode, .shuffle, "Amazon 模式: 随机开着读成随机")
-        expectEqual(A.latestSettings(inLog: "no settings here").mode, nil, "Amazon 模式: 日志里没有就读不出来")
-        expectEqual(S(repeatSetting: "ONE", shuffle: true).mode, .repeatOne, "Amazon 模式: 单曲循环优先于随机(同 Apple Music)")
-        expectEqual(S(repeatSetting: "NONE", shuffle: false).mode, .list, "Amazon 模式: 都关是列表")
-        expectEqual(A.presses(from: S(repeatSetting: "ALL", shuffle: false), to: .repeatOne), ["repeat"], "Amazon 模式: 全部 → 单曲按一下")
-        expectEqual(A.presses(from: S(repeatSetting: "ONE", shuffle: false), to: .repeatAll), ["repeat", "repeat"],
+        expectEqual(AmazonMusicModeControl.latestSettings(inLog: [start, shuffled].joined(separator: "\n")).mode, .shuffle, "Amazon 模式: 随机开着读成随机")
+        expectEqual(AmazonMusicModeControl.latestSettings(inLog: "no settings here").mode, nil, "Amazon 模式: 日志里没有就读不出来")
+        expectEqual(AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: true).mode, .repeatOne, "Amazon 模式: 单曲循环优先于随机(同 Apple Music)")
+        expectEqual(AmazonMusicModeControl.Settings(repeatSetting: "NONE", shuffle: false).mode, .list, "Amazon 模式: 都关是列表")
+        expectEqual(AmazonMusicModeControl.presses(from: AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false), to: .repeatOne), ["repeat"], "Amazon 模式: 全部 → 单曲按一下")
+        expectEqual(AmazonMusicModeControl.presses(from: AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: false), to: .repeatAll), ["repeat", "repeat"],
                     "Amazon 模式: 单曲 → 全部要绕一圈(关 → 全部 → 单曲 → 关)")
-        expectEqual(A.presses(from: S(repeatSetting: "ALL", shuffle: true), to: .list), ["shuffle", "repeat", "repeat"],
+        expectEqual(AmazonMusicModeControl.presses(from: AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: true), to: .list), ["shuffle", "repeat", "repeat"],
                     "Amazon 模式: 回列表关随机、循环按到关")
-        expectEqual(A.presses(from: S(repeatSetting: "ALL", shuffle: false), to: .shuffle), ["shuffle"],
+        expectEqual(AmazonMusicModeControl.presses(from: AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false), to: .shuffle), ["shuffle"],
                     "Amazon 模式: 开随机不动循环")
-        expectEqual(A.presses(from: S(repeatSetting: "ONE", shuffle: false), to: .shuffle), ["shuffle", "repeat"],
+        expectEqual(AmazonMusicModeControl.presses(from: AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: false), to: .shuffle), ["shuffle", "repeat"],
                     "Amazon 模式: 循环是单曲时开随机顺手关掉循环,不然还是读成单曲循环")
-        expectEqual(A.presses(from: S(repeatSetting: "NONE", shuffle: true), to: .repeatAll), ["shuffle", "repeat"],
+        expectEqual(AmazonMusicModeControl.presses(from: AmazonMusicModeControl.Settings(repeatSetting: "NONE", shuffle: true), to: .repeatAll), ["shuffle", "repeat"],
                     "Amazon 模式: 点循环关掉随机(两颗键互斥)")
         let local = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("LyrimuseCore/Local")
@@ -2121,73 +2161,32 @@ func runPlayerIdentityTests() {
                         && modes.contains("AmazonMusicUIProbe.treeLock.lock()"), true,
                     "Amazon 模式: 读进度和切模式都持同一把锁再切 AXEnhancedUserInterface,别互相拆掉对方刚建好的树")
 
-        // 写入:每一下照日志里最新的档算下一下按什么;按了没生效就重按;重按之后日志晚到、多进了一档,以最后读到的为准。
-        // 桩:按键立刻改 Amazon 的真实状态,日志要再读 lag 次才看得到;前 drop 下按了不生效;flipsShuffle 时不管按哪颗都只翻随机。
-        final class FakeAmazon {
-            var real: AmazonMusicModeControl.Settings
-            var logged: AmazonMusicModeControl.Settings
-            var queued: [(left: Int, state: AmazonMusicModeControl.Settings)] = []
-            var drop: Int
-            let lag: Int
-            let flipsShuffle: Bool
-            var pressed: [String] = []
-            init(_ s: AmazonMusicModeControl.Settings, lag: Int = 0, drop: Int = 0, flipsShuffle: Bool = false) {
-                real = s
-                logged = s
-                self.lag = lag
-                self.drop = drop
-                self.flipsShuffle = flipsShuffle
-            }
-            func press(_ button: String) -> Bool {
-                pressed.append(button)
-                if drop > 0 {
-                    drop -= 1
-                    return true
-                }
-                if button == "shuffle" || flipsShuffle {
-                    real.shuffle = !(real.shuffle ?? false)
-                } else {
-                    let cycle = ["NONE", "ALL", "ONE"]
-                    real.repeatSetting = cycle[((cycle.firstIndex(of: real.repeatSetting ?? "NONE") ?? 0) + 1) % cycle.count]
-                }
-                queued.append((left: lag, state: real))
-                return true
-            }
-            func read() -> AmazonMusicModeControl.Settings? {
-                queued = queued.map { (left: $0.left - 1, state: $0.state) }
-                while let first = queued.first, first.left < 0 {
-                    logged = first.state
-                    queued.removeFirst()
-                }
-                return logged
-            }
-        }
-        let off = S(repeatSetting: "NONE", shuffle: false)
+        let off = AmazonMusicModeControl.Settings(repeatSetting: "NONE", shuffle: false)
         var amazon = FakeAmazon(off)
-        expectEqual(A.pressUntilConfirmed(from: off, to: .repeatOne, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press),
-                    S(repeatSetting: "ONE", shuffle: false), "Amazon 写入: 关 → 单曲按两下,每下等日志确认")
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .repeatOne, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press),
+                    AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: false), "Amazon 写入: 关 → 单曲按两下,每下等日志确认")
         expectEqual(amazon.pressed, ["repeat", "repeat"], "Amazon 写入: 不多按")
         // 两次写入叠在一起时后一次读到的是旧档(所以写入要排队);就算起点读旧了,也照日志里的最新档往下按,不照旧档算好的下数按完。
-        amazon = FakeAmazon(S(repeatSetting: "ALL", shuffle: false))
-        expectEqual(A.pressUntilConfirmed(from: off, to: .repeatOne, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press)?.mode,
+        amazon = FakeAmazon(AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false))
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .repeatOne, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press)?.mode,
                     .repeatOne, "Amazon 写入: 起点读旧了也停在目标")
         expectEqual(amazon.pressed, ["repeat"], "Amazon 写入: 照最新的档只按一下(照旧档算会按两下、绕回关)")
         amazon = FakeAmazon(off, drop: 1)
-        expectEqual(A.pressUntilConfirmed(from: off, to: .repeatAll, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press),
-                    S(repeatSetting: "ALL", shuffle: false), "Amazon 写入: 头一下没生效,等不到确认就重按")
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .repeatAll, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press),
+                    AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false), "Amazon 写入: 头一下没生效,等不到确认就重按")
         expectEqual(amazon.pressed.count, 2, "Amazon 写入: 重按一次")
         amazon = FakeAmazon(off, lag: 4)
-        expectEqual(A.pressUntilConfirmed(from: off, to: .repeatAll, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press)?.mode,
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .repeatAll, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press)?.mode,
                     .repeatOne, "Amazon 写入: 头一下其实按成了只是日志晚到,重按多进一档 —— 以最后读到的为准,跟目标对不上,调用方回读")
         amazon = FakeAmazon(off, drop: 2)
-        expectEqual(A.pressUntilConfirmed(from: off, to: .repeatAll, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press) == nil,
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .repeatAll, polls: 3, pollInterval: 0, read: amazon.read, press: amazon.press) == nil,
                     true, "Amazon 写入: 重按了还是没变化算没写成")
-        expectEqual(A.pressUntilConfirmed(from: off, to: .shuffle, polls: 3, pollInterval: 0, read: { off }, press: { _ in false }) == nil,
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .shuffle, polls: 3, pollInterval: 0, read: { off }, press: { _ in false }) == nil,
                     true, "Amazon 写入: 找不到键、按不下去算没写成")
         amazon = FakeAmazon(off, flipsShuffle: true)
-        expectEqual(A.pressUntilConfirmed(from: off, to: .repeatAll, polls: 1, pollInterval: 0, read: amazon.read, press: amazon.press) == nil,
+        expectEqual(AmazonMusicModeControl.pressUntilConfirmed(from: off, to: .repeatAll, polls: 1, pollInterval: 0, read: amazon.read, press: amazon.press) == nil,
                     true, "Amazon 写入: 怎么按都到不了目标时按满上限就停")
-        expectEqual(amazon.pressed.count, A.maxPresses, "Amazon 写入: 最多按 maxPresses 下")
+        expectEqual(amazon.pressed.count, AmazonMusicModeControl.maxPresses, "Amazon 写入: 最多按 maxPresses 下")
 
         // 读:增量读;开播那一行在多远之前都找得到(被块边界切开也找得到);只读整行;日志换了一份、变短了就重新找。
         let fm = FileManager.default
@@ -2203,30 +2202,30 @@ func runPlayerIdentityTests() {
         }
         let log = dir.appendingPathComponent("AmazonMusic.log")
         try? Data(("[SystemInfo]\n" + start + "\n" + filler).utf8).write(to: log)
-        expectEqual(A.readSettings(logPath: log.path, scanChunk: 64), S(repeatSetting: "ALL", shuffle: false),
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: log.path, scanChunk: 64), AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false),
                     "Amazon 读档: 开播那一行在几十块之前也找得到")
         append(toggled + "\n", to: log)
-        expectEqual(A.readSettings(logPath: log.path, scanChunk: 64), S(repeatSetting: "ONE", shuffle: false),
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: log.path, scanChunk: 64), AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: false),
                     "Amazon 读档: 接着读到新写的切换行")
         let half = shuffled.prefix(shuffled.count - 20)
         append(String(half), to: log)
-        expectEqual(A.readSettings(logPath: log.path, scanChunk: 64), S(repeatSetting: "ONE", shuffle: false),
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: log.path, scanChunk: 64), AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: false),
                     "Amazon 读档: 没写完的半行先不读")
         append(String(shuffled.dropFirst(half.count)) + "\n", to: log)
-        expectEqual(A.readSettings(logPath: log.path, scanChunk: 64), S(repeatSetting: "ONE", shuffle: true),
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: log.path, scanChunk: 64), AmazonMusicModeControl.Settings(repeatSetting: "ONE", shuffle: true),
                     "Amazon 读档: 写完之后连同前半截一起读")
         // Amazon 重启会重建一份日志;换了文件或者变短了,之前记的位置不作数。新的那份比上次读到的位置还长(只有 inode 变了),
         // 原子替换写:新文件在旧文件还在时建出来,inode 一定不同。
         let restarted = start.replacingOccurrences(of: "repeat = ALL , shuffle = false", with: "repeat = NONE , shuffle = true")
         try? Data(("[SystemInfo]\n" + restarted + "\n" + filler + filler).utf8).write(to: log, options: .atomic)
-        expectEqual(A.readSettings(logPath: log.path, scanChunk: 64), S(repeatSetting: "NONE", shuffle: true),
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: log.path, scanChunk: 64), AmazonMusicModeControl.Settings(repeatSetting: "NONE", shuffle: true),
                     "Amazon 读档: 日志换了一份(比上次读到的位置还长),重新找开播那一行")
         if let handle = try? FileHandle(forWritingTo: log) {
             try? handle.truncate(atOffset: 0)
             try? handle.write(contentsOf: Data((start + "\n").utf8))
             try? handle.close()
         }
-        expectEqual(A.readSettings(logPath: log.path, scanChunk: 64), S(repeatSetting: "ALL", shuffle: false),
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: log.path, scanChunk: 64), AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false),
                     "Amazon 读档: 日志变短了,重新找开播那一行")
         // 开播标记正好被块边界切开:第一块从标记的第 6 个字节起读,前 5 个字节在下一块里。
         let split = dir.appendingPathComponent("split.log")
@@ -2236,17 +2235,17 @@ func runPlayerIdentityTests() {
         let splitChunk = splitText.utf8.count - (markerAt + 5)
         // 读数对不对看不出有没有找到标记(找不到会退回从头读,结果一样),所以直接看找到的位置。
         if let handle = FileHandle(forReadingAtPath: split.path), let end = try? handle.seekToEnd() {
-            expectEqual(A.lastSettingsLineOffset(handle, end: end, chunk: splitChunk), UInt64(markerAt),
+            expectEqual(AmazonMusicModeControl.lastSettingsLineOffset(handle, end: end, chunk: splitChunk), UInt64(markerAt),
                         "Amazon 读档: 开播标记被块边界切开也找得到,从标记那个字节读起")
             try? handle.close()
         } else {
             expectEqual("split.log 打不开", "", "Amazon 读档: 测试文件可读")
         }
-        expectEqual(A.readSettings(logPath: split.path, scanChunk: splitChunk),
-                    S(repeatSetting: "ALL", shuffle: false), "Amazon 读档: 标记被切开时读出来的设置")
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: split.path, scanChunk: splitChunk),
+                    AmazonMusicModeControl.Settings(repeatSetting: "ALL", shuffle: false), "Amazon 读档: 标记被切开时读出来的设置")
         let empty = dir.appendingPathComponent("empty.log")
         try? Data(("[SystemInfo]\n" + filler).utf8).write(to: empty)
-        expectEqual(A.readSettings(logPath: empty.path, scanChunk: 64) == nil, true, "Amazon 读档: 一条设置都没有读不出来")
+        expectEqual(AmazonMusicModeControl.readSettings(logPath: empty.path, scanChunk: 64) == nil, true, "Amazon 读档: 一条设置都没有读不出来")
     }
 
     // ---- 播放器网格点一下(设置页与引导页共用 FeatureSettingsStore.togglePlayer)----
@@ -2266,7 +2265,6 @@ func runPlayerIdentityTests() {
     // ---- 勾上播放器那一刻向谁要自动化权限(PlayerAutomationPermissions.requestOnSelect)----
     do {
         print("\n== 勾选即请求权限 ==")
-        typealias Plan = AutomationRequestPlan
         let everything: (PlaybackPlayer) -> Bool = { _ in true }
         let nothing: (PlaybackPlayer) -> Bool = { _ in false }
         expectEqual(Plan.onSelect(.spotify, isInstalled: everything, isRunning: nothing),
@@ -2291,45 +2289,43 @@ func runPlayerIdentityTests() {
     // ---- 引导结束后菜单栏提示「自动化权限未开启」(AutomationAlertMonitor)----
     do {
         print("\n== 自动化权限失效提示 ==")
-        typealias A = AutomationAlert
-        expectEqual(A.player(toAlert: .spotify, grant: .denied, everAuthorized: false), .spotify,
+        expectEqual(AutomationAlert.player(toAlert: .spotify, grant: .denied, everAuthorized: false), .spotify,
                     "权限失效提示: 在播的这家被拒 → 提示")
-        expectEqual(A.player(toAlert: .appleMusic, grant: .undetermined, everAuthorized: true), .appleMusic,
+        expectEqual(AutomationAlert.player(toAlert: .appleMusic, grant: .undetermined, everAuthorized: true), .appleMusic,
                     "权限失效提示: 曾经授权过、现在回到未决(更新 / 重签名后作废)→ 提示")
-        expectEqual(A.player(toAlert: .appleMusic, grant: .undetermined, everAuthorized: false), nil,
+        expectEqual(AutomationAlert.player(toAlert: .appleMusic, grant: .undetermined, everAuthorized: false), nil,
                     "权限失效提示: 从没授权过的未决不提示(还没问过,不是失效)")
-        expectEqual(A.player(toAlert: .spotify, grant: .authorized, everAuthorized: true), nil,
+        expectEqual(AutomationAlert.player(toAlert: .spotify, grant: .authorized, everAuthorized: true), nil,
                     "权限失效提示: 已授权不提示")
-        expectEqual(A.player(toAlert: .qqMusic, grant: .denied, everAuthorized: true), nil,
+        expectEqual(AutomationAlert.player(toAlert: .qqMusic, grant: .denied, everAuthorized: true), nil,
                     "权限失效提示: 在播的这家本身不需要这份权限就不提示")
-        expectEqual(A.player(toAlert: nil, grant: .denied, everAuthorized: true), nil,
+        expectEqual(AutomationAlert.player(toAlert: nil, grant: .denied, everAuthorized: true), nil,
                     "权限失效提示: 没在播不提示(不对没在用的播放器唠叨)")
-        expectEqual(A.player(toAlert: .spotify, grant: nil, everAuthorized: true), nil,
+        expectEqual(AutomationAlert.player(toAlert: .spotify, grant: nil, everAuthorized: true), nil,
                     "权限失效提示: 查询超时不提示(拿不到结论就不下结论)")
     }
 
     // ---- 引擎发布的可读性状态 到 一个结论 ----
     do {
-        typealias A = LocalCacheAccess
-        let mixed = A.State(denied: ["kugou"], readable: ["qq", "netease"])
-        expectEqual(A.grant(for: ["qq", "kugou"], state: mixed), .denied, "授权结论: 有一家被拒就是被拒")
-        expectEqual(A.grant(for: ["qq", "netease"], state: mixed), .granted, "授权结论: 全部读得到才算已授权")
-        expectEqual(A.grant(for: ["qq", "soda"], state: mixed), .unknown, "授权结论: 有一家还没探到就是还没确认")
-        expectEqual(A.grant(for: ["qq"], state: nil), .unknown, "授权结论: 没有状态文件(引擎没在跑)是还没确认")
-        expectEqual(A.grant(for: [], state: mixed), .unknown, "授权结论: 空列表没东西可判")
+        let mixed = LocalCacheAccess.State(denied: ["kugou"], readable: ["qq", "netease"])
+        expectEqual(LocalCacheAccess.grant(for: ["qq", "kugou"], state: mixed), .denied, "授权结论: 有一家被拒就是被拒")
+        expectEqual(LocalCacheAccess.grant(for: ["qq", "netease"], state: mixed), .granted, "授权结论: 全部读得到才算已授权")
+        expectEqual(LocalCacheAccess.grant(for: ["qq", "soda"], state: mixed), .unknown, "授权结论: 有一家还没探到就是还没确认")
+        expectEqual(LocalCacheAccess.grant(for: ["qq"], state: nil), .unknown, "授权结论: 没有状态文件(引擎没在跑)是还没确认")
+        expectEqual(LocalCacheAccess.grant(for: [], state: mixed), .unknown, "授权结论: 空列表没东西可判")
         // 旧版引擎只写 denied,不写 readable:解得出来,readable 为空。
-        let legacy = try? JSONDecoder().decode(A.State.self, from: Data(#"{"updatedAt":1,"denied":["kugou"]}"#.utf8))
+        let legacy = try? JSONDecoder().decode(LocalCacheAccess.State.self, from: Data(#"{"updatedAt":1,"denied":["kugou"]}"#.utf8))
         expectEqual(legacy?.readable, [], "授权结论: 旧版状态文件没有 readable 字段也能解")
-        expectEqual(A.grant(for: ["kugou"], state: legacy), .denied, "授权结论: 旧版状态文件照样报得出被拒")
+        expectEqual(LocalCacheAccess.grant(for: ["kugou"], state: legacy), .denied, "授权结论: 旧版状态文件照样报得出被拒")
         expectEqual(legacy?.unprotected, [], "授权结论: 旧版状态文件没有 unprotected 字段也能解")
-        let standalone = try? JSONDecoder().decode(A.State.self, from: Data(
+        let standalone = try? JSONDecoder().decode(LocalCacheAccess.State.self, from: Data(
             #"{"updatedAt":1,"denied":[],"readable":["qq"],"unprotected":["netease"]}"#.utf8))
-        expectEqual(A.needsGrant("netease", state: standalone), false, "授权结论: 引擎说读的那一份在容器外,就不替它要授权")
-        expectEqual(A.needsGrant("qq", state: standalone), true, "授权结论: 别的来源照旧要授权")
-        expectEqual(A.needsGrant("netease", state: nil), true, "授权结论: 读不到状态时照旧要授权")
-        expectEqual(A.isRevoked(.denied, everGranted: true), true, "授权失效: 授权过、现在被拒")
-        expectEqual(A.isRevoked(.unknown, everGranted: true), false, "授权失效: 只是还没确认不算失效")
-        expectEqual(A.isRevoked(.denied, everGranted: false), false, "授权失效: 从没授权过只算未获授权")
+        expectEqual(LocalCacheAccess.needsGrant("netease", state: standalone), false, "授权结论: 引擎说读的那一份在容器外,就不替它要授权")
+        expectEqual(LocalCacheAccess.needsGrant("qq", state: standalone), true, "授权结论: 别的来源照旧要授权")
+        expectEqual(LocalCacheAccess.needsGrant("netease", state: nil), true, "授权结论: 读不到状态时照旧要授权")
+        expectEqual(LocalCacheAccess.isRevoked(.denied, everGranted: true), true, "授权失效: 授权过、现在被拒")
+        expectEqual(LocalCacheAccess.isRevoked(.unknown, everGranted: true), false, "授权失效: 只是还没确认不算失效")
+        expectEqual(LocalCacheAccess.isRevoked(.denied, everGranted: false), false, "授权失效: 从没授权过只算未获授权")
     }
 
     // ---- YouTube Music 广告判据----
@@ -2339,7 +2335,6 @@ func runPlayerIdentityTests() {
     // 之后广告会被当成歌收下(仓库里已记过 Spotify 那次"Now Streaming on Hulu." 进收听历史)。
     // 所以改成问页面本身。判据与真实样本见 YouTubeMusicAdProbe 的头注。
     do {
-        typealias P = YouTubeMusicAdProbe
 
         // ⓪ 三条出口(`gate`)。从 MediaControlClient 那个 private static 里收出来的
         //    纯函数 —— 收出来的动机就是"其中一条被特意改过、却没有任何覆盖"。
@@ -2349,23 +2344,23 @@ func runPlayerIdentityTests() {
         //    30 秒广告期间灵动岛/悬浮窗会整个塌成"未在播放"再弹回来。
         // 放行**不等于**会被记录:Swift 侧一行 scrobble 都不发,提交 listen 全在
         //    引擎(lastfm.go / lb.go),它按 App 播放状态里的 ad 标记(appReportedAd)拦。
-        expectEqual(P.gate(artist: "Michael Jackson", verdict: .song), .acceptAsSong,
+        expectEqual(YouTubeMusicAdProbe.gate(artist: "Michael Jackson", verdict: .song), .acceptAsSong,
                     "广告闸: 判定是歌 → 放行当歌")
-        expectEqual(P.gate(artist: "KAO Hong Kong", verdict: .ad), .acceptAsAd,
+        expectEqual(YouTubeMusicAdProbe.gate(artist: "KAO Hong Kong", verdict: .ad), .acceptAsAd,
                     "广告闸: 判定是广告 → **放行并标成广告**(不是丢掉),UI 才能显示「广告中」")
-        expectEqual(P.gate(artist: "KAO Hong Kong", verdict: nil), .reject,
+        expectEqual(YouTubeMusicAdProbe.gate(artist: "KAO Hong Kong", verdict: nil), .reject,
                     "广告闸: 还没探到 → fail-closed 丢掉(下一轮就好)")
         // artist 为空一律拒,**不看判定** —— 真曲目必有歌手,顺带省掉一次 AppleEvent。
         // 这三条钉住"短路发生在读判定之前":哪怕判定说是歌也不放行。
-        expectEqual(P.gate(artist: "", verdict: .song), .reject, "广告闸: artist 为空 → 拒,即便判定说是歌")
-        expectEqual(P.gate(artist: "   ", verdict: .ad), .reject, "广告闸: artist 全空白 → 拒")
-        expectEqual(P.gate(artist: nil, verdict: nil), .reject, "广告闸: artist 为 nil → 拒")
+        expectEqual(YouTubeMusicAdProbe.gate(artist: "", verdict: .song), .reject, "广告闸: artist 为空 → 拒,即便判定说是歌")
+        expectEqual(YouTubeMusicAdProbe.gate(artist: "   ", verdict: .ad), .reject, "广告闸: artist 全空白 → 拒")
+        expectEqual(YouTubeMusicAdProbe.gate(artist: nil, verdict: nil), .reject, "广告闸: artist 为 nil → 拒")
         // 展示口径与 gate **方向相反**:拿不准时 gate 宁枉勿纵(丢掉),贴标签必须宁纵勿枉。
         // 探针会真的超时(osascript 卡住 / 浏览器没给自动化权限),那一档若跟着 gate 走,
         // 就会在一首**真歌**上打「广告中」。
-        expectEqual(P.showsAdBadge(verdict: .ad), true, "广告标签: 判定是广告 → 点亮「广告中」")
-        expectEqual(P.showsAdBadge(verdict: .song), false, "广告标签: 判定是歌 → 不点亮")
-        expectEqual(P.showsAdBadge(verdict: nil), false,
+        expectEqual(YouTubeMusicAdProbe.showsAdBadge(verdict: .ad), true, "广告标签: 判定是广告 → 点亮「广告中」")
+        expectEqual(YouTubeMusicAdProbe.showsAdBadge(verdict: .song), false, "广告标签: 判定是歌 → 不点亮")
+        expectEqual(YouTubeMusicAdProbe.showsAdBadge(verdict: nil), false,
                     "广告标签: 判定**缺失**时不点亮 —— 探针超时不能让真歌被贴上「广告中」(与 gate 的 fail-closed 方向相反)")
 
         // ⓪-b 再探间隔按判定分档(现象是「有视频的歌识别错了,变成广告了」)。
@@ -2374,10 +2369,10 @@ func runPlayerIdentityTests() {
         //    rejected 之后整整 60 秒才 now playing)。歌仍 60 秒不动;广告 5 秒一探。
         //    可读有效期(cachedReading)仍是 60 秒,窄窗里读到旧的 ad 判定而不是 nil ——
         //    nil 会让 gate fail-closed 把快照整条丢掉,广告中途 UI 塌成"未在播放"。
-        expectEqual(P.refreshInterval(for: .ad), P.adRefreshInterval, "再探间隔: 判定是广告 → 按广告档")
-        expectEqual(P.adRefreshInterval <= 5, true, "再探间隔: 广告档 ≤ 5 秒(广告只有 5～30 秒,前贴片一过要尽快翻回来)")
-        expectEqual(P.refreshInterval(for: .song), P.songRefreshInterval, "再探间隔: 判定是歌 → 按歌档")
-        expectEqual(P.refreshInterval(for: .ad) < P.refreshInterval(for: .song), true, "再探间隔: 广告档必须比歌档短")
+        expectEqual(YouTubeMusicAdProbe.refreshInterval(for: .ad), YouTubeMusicAdProbe.adRefreshInterval, "再探间隔: 判定是广告 → 按广告档")
+        expectEqual(YouTubeMusicAdProbe.adRefreshInterval <= 5, true, "再探间隔: 广告档 ≤ 5 秒(广告只有 5～30 秒,前贴片一过要尽快翻回来)")
+        expectEqual(YouTubeMusicAdProbe.refreshInterval(for: .song), YouTubeMusicAdProbe.songRefreshInterval, "再探间隔: 判定是歌 → 按歌档")
+        expectEqual(YouTubeMusicAdProbe.refreshInterval(for: .ad) < YouTubeMusicAdProbe.refreshInterval(for: .song), true, "再探间隔: 广告档必须比歌档短")
 
         // ⓪-b2 **核心不变量:每一档的再探间隔都必须严格小于可读有效期**。
         //    相等就等于没有重叠窗 —— 判定过期那一拍必然同时满足「cachedReading 刚过期返回 nil」
@@ -2388,11 +2383,11 @@ func runPlayerIdentityTests() {
         //    真机日志坐实(Safari 播 YT Music,音樂頑童 - teachme,全程正常播放):
         //    snapshot failed 出现在 15:57:45 / 15:58:17 / 15:59:19 / 16:00:20 / 16:01:22 /
         //    16:02:24 —— 间隔 60.2 / 62.1 / 62.2 / 62.2 秒 = 60s 可读期 + 一个 2s 轮询拍。
-        for verdict in [P.Verdict.ad, P.Verdict.song] {
-            expectEqual(P.refreshInterval(for: verdict) < P.verdictMaxAge, true,
+        for verdict in [YouTubeMusicAdProbe.Verdict.ad, YouTubeMusicAdProbe.Verdict.song] {
+            expectEqual(YouTubeMusicAdProbe.refreshInterval(for: verdict) < YouTubeMusicAdProbe.verdictMaxAge, true,
                         "再探间隔必须**严格**小于可读期,否则判定过期那一拍必然 fail-closed → UI 塌")
         }
-        expectEqual(P.verdictMaxAge - P.songRefreshInterval >= 10, true,
+        expectEqual(YouTubeMusicAdProbe.verdictMaxAge - YouTubeMusicAdProbe.songRefreshInterval >= 10, true,
                     "歌档重叠窗 ≥ 10 秒:一次探测往返实测 ~187ms,留够时间让它落地续期")
         //    同一天在 SpotifyWebAdProbe 上修了同构的一份(它此前直接拿 verdictMaxAge 当
         //    kickIfNeeded 的跳过条件)。它不分档 —— 网页版广告是独立的 now-playing 条目,
@@ -2401,38 +2396,37 @@ func runPlayerIdentityTests() {
                     "Spotify 网页广告探针: 再探间隔同样必须严格小于可读期(同构缺陷,同日一起修)")
 
         // ⓪-b3 没有 YouTube Music 标签页(NOTFOUND)时,同一个 key 在免探期内不再遍历浏览器。
-        expectEqual(P.isNotFound("NOTFOUND\n"), true, "NOTFOUND: 原样输出")
-        expectEqual(P.isNotFound("\"NOTFOUND\""), true, "NOTFOUND: 被 AppleScript 包了一层引号")
-        expectEqual(P.isNotFound("0|0|0||"), false, "NOTFOUND: 正常读数不算")
+        expectEqual(YouTubeMusicAdProbe.isNotFound("NOTFOUND\n"), true, "NOTFOUND: 原样输出")
+        expectEqual(YouTubeMusicAdProbe.isNotFound("\"NOTFOUND\""), true, "NOTFOUND: 被 AppleScript 包了一层引号")
+        expectEqual(YouTubeMusicAdProbe.isNotFound("0|0|0||"), false, "NOTFOUND: 正常读数不算")
         let nfAt = Date(timeIntervalSince1970: 1_000_000)
-        expectEqual(P.notFoundSuppresses(notedKey: "a\u{0}t", notedAt: nfAt, key: "a\u{0}t",
-                                         now: nfAt.addingTimeInterval(P.notFoundRetryInterval - 1)), true,
+        expectEqual(YouTubeMusicAdProbe.notFoundSuppresses(notedKey: "a\u{0}t", notedAt: nfAt, key: "a\u{0}t",
+                                         now: nfAt.addingTimeInterval(YouTubeMusicAdProbe.notFoundRetryInterval - 1)), true,
                     "NOTFOUND 免探期: 期内同 key 不再探")
-        expectEqual(P.notFoundSuppresses(notedKey: "a\u{0}t", notedAt: nfAt, key: "a\u{0}t",
-                                         now: nfAt.addingTimeInterval(P.notFoundRetryInterval)), false,
+        expectEqual(YouTubeMusicAdProbe.notFoundSuppresses(notedKey: "a\u{0}t", notedAt: nfAt, key: "a\u{0}t",
+                                         now: nfAt.addingTimeInterval(YouTubeMusicAdProbe.notFoundRetryInterval)), false,
                     "NOTFOUND 免探期: 到期重探")
-        expectEqual(P.notFoundSuppresses(notedKey: "a\u{0}t", notedAt: nfAt, key: "b\u{0}t",
+        expectEqual(YouTubeMusicAdProbe.notFoundSuppresses(notedKey: "a\u{0}t", notedAt: nfAt, key: "b\u{0}t",
                                          now: nfAt.addingTimeInterval(1)), false,
                     "NOTFOUND 免探期: 换了曲目立刻探")
-        expectEqual(P.notFoundRetryInterval < P.verdictMaxAge, true, "NOTFOUND 免探期比判定可读期短")
+        expectEqual(YouTubeMusicAdProbe.notFoundRetryInterval < YouTubeMusicAdProbe.verdictMaxAge, true, "NOTFOUND 免探期比判定可读期短")
 
         // ⓪-c 「广告中」标志的状态机(LocalPlaybackSource.nextAdBreakState,同日从 apply() 收出来)。
         //    同曲棘轮原来只往 true 走(Spotify 广告字段会闪变),MV 前贴片放完页面判定翻成 song
         //    却回不来 —— 整首 MV 挂着「广告中」。现在页面**明确**说是歌才回落;nil 不动。
-        typealias S = LocalPlaybackSource
-        expectEqual(S.nextAdBreakState(previous: false, isNewTrack: true, adByFields: true, pageVerdict: .ad), true,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: false, isNewTrack: true, adByFields: true, pageVerdict: .ad), true,
                     "广告状态机: 换曲那一拍按当下判定定初值(广告)")
-        expectEqual(S.nextAdBreakState(previous: true, isNewTrack: true, adByFields: false, pageVerdict: nil), false,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: true, isNewTrack: true, adByFields: false, pageVerdict: nil), false,
                     "广告状态机: 换曲那一拍按当下判定定初值(歌),上一首的广告态不带过来")
-        expectEqual(S.nextAdBreakState(previous: false, isNewTrack: false, adByFields: true, pageVerdict: .ad), true,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: false, isNewTrack: false, adByFields: true, pageVerdict: .ad), true,
                     "广告状态机: 同曲期间判成广告 → 往 true 棘轮")
-        expectEqual(S.nextAdBreakState(previous: true, isNewTrack: false, adByFields: false, pageVerdict: .song), false,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: true, isNewTrack: false, adByFields: false, pageVerdict: .song), false,
                     "广告状态机: MV 前贴片放完、页面明确说是歌 → 回落成 false(用户报的那个 bug)")
-        expectEqual(S.nextAdBreakState(previous: true, isNewTrack: false, adByFields: false, pageVerdict: nil), true,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: true, isNewTrack: false, adByFields: false, pageVerdict: nil), true,
                     "广告状态机: 同曲期间判定缺失(探针超时)→ 保持,不许把已判定的广告抹掉")
-        expectEqual(S.nextAdBreakState(previous: false, isNewTrack: false, adByFields: false, pageVerdict: nil), false,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: false, isNewTrack: false, adByFields: false, pageVerdict: nil), false,
                     "广告状态机: 同曲期间判定缺失 → 保持,也不许把歌变成广告")
-        expectEqual(S.nextAdBreakState(previous: true, isNewTrack: false, adByFields: false, pageVerdict: nil), true,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: true, isNewTrack: false, adByFields: false, pageVerdict: nil), true,
                     "广告状态机: Spotify(pageVerdict 恒 nil)的 AppleScript 复核置的 true 不会被抹掉")
 
         // ⓪-d "这条是不是广告"的字段/页面判据(LocalPlaybackSource.adBreakByFields)。
@@ -2440,40 +2434,40 @@ func runPlayerIdentityTests() {
         //    Spotify 网页版"就把原生那套"album 空即广告"套到了 YT Music 上 —— MV 常常不报专辑名,
         //    整首被标成「广告中」(王子《Why You Wanna Treat Me So Bad?》album 空 → 广告;同专辑带
         //    专辑名的《Sexy Dancer》正常)。网页版现在只认 SpotifyWebAdProbe 的正向证据。
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "Why You Wanna Treat Me So Bad?", artist: "王子",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "Why You Wanna Treat Me So Bad?", artist: "王子",
                                       album: "", youTubeMusicVerdict: .song, spotifyWebVerdict: nil), false,
                     "广告判据: 配对了 Spotify 网页版的浏览器里播 YT Music MV(album 空、探针判歌)→ 不是广告(用户报的 bug)")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "Why You Wanna Treat Me So Bad?", artist: "王子",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "Why You Wanna Treat Me So Bad?", artist: "王子",
                                       album: "", youTubeMusicVerdict: nil, spotifyWebVerdict: nil), false,
                     "广告判据: 浏览器播放、两个探针都没判定 → 不是广告(拿不准不贴标签)")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "Liese 全新登場", artist: "KAO Hong Kong",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "Liese 全新登場", artist: "KAO Hong Kong",
                                       album: "", youTubeMusicVerdict: .ad, spotifyWebVerdict: nil), true,
                     "广告判据: YT Music 探针判广告 → 广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "广告", artist: "", album: "",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "广告", artist: "", album: "",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: .ad), true,
                     "广告判据: Spotify 网页版广告(artist 空 + 页面正向证据)→ 广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "广告", artist: "", album: "",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "广告", artist: "", album: "",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), false,
                     "广告判据: Spotify 网页版形状像广告但页面还没判定 → 不贴标签(与 MediaControlClient 那道闸同口径)")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "三年二班", artist: "周杰伦", album: "葉惠美",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "三年二班", artist: "周杰伦", album: "葉惠美",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: .song), false,
                     "广告判据: Spotify 网页版探针判歌 → 不是广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: true, title: "—", artist: "", album: "",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: true, title: "—", artist: "", album: "",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), true,
                     "广告判据: 原生 Spotify 的字段启发式原样保留(标题「—」)")
-        expectEqual(S.adBreakByFields(isSpotifyNative: true, title: "Now Streaming on Hulu.", artist: "Spotify", album: "",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: true, title: "Now Streaming on Hulu.", artist: "Spotify", album: "",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), true,
                     "广告判据: 原生 Spotify album 空 → 广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: true, title: "—", artist: "", album: "SomeBrand",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: true, title: "—", artist: "", album: "SomeBrand",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), true,
                     "广告判据: 原生 Spotify 占位标题「—」、artist 空、album 非空 → 广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: true, title: "—", artist: "Brand", album: "Brand",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: true, title: "—", artist: "Brand", album: "Brand",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), true,
                     "广告判据: 原生 Spotify 占位标题「—」、字段齐全 → 广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: true, title: "七里香", artist: "周杰伦", album: "七里香",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: true, title: "七里香", artist: "周杰伦", album: "七里香",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), false,
                     "广告判据: 原生 Spotify 字段齐全 → 不是广告")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "某播客", artist: "某主播", album: "",
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "某播客", artist: "某主播", album: "",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil), false,
                     "广告判据: 其它播放器 album 空不算广告")
 
@@ -2483,118 +2477,118 @@ func runPlayerIdentityTests() {
         //    元数据常常不带 album、会被 MediaControlClient 那道闸踢一次探针 —— 弱 ad 就缓存到了下一首的 key 下,
         //    下一拍换曲按当下判定定初值。所以**贴标签**只认强信号(ad-showing / 徽章),裸标题单独命中 = 拿不准
         //    (nil);gate 那一路不变(拿不准就不采纳这一轮,下一轮自愈,引擎同款)。
-        expectEqual(P.badgeVerdict(P.parse("1|1|1|")), .ad, "广告标签口径: 真广告(三条全中)→ 广告")
-        expectEqual(P.badgeVerdict(P.parse("1|0|0|")), .ad, "广告标签口径: 只有 ad-showing → 强信号,广告")
-        expectEqual(P.badgeVerdict(P.parse("0|1|0|")), .ad, "广告标签口径: 只有广告徽章 → 强信号,广告")
-        expectEqual(P.badgeVerdict(P.parse("0|0|1|")), nil,
+        expectEqual(YouTubeMusicAdProbe.badgeVerdict(YouTubeMusicAdProbe.parse("1|1|1|")), .ad, "广告标签口径: 真广告(三条全中)→ 广告")
+        expectEqual(YouTubeMusicAdProbe.badgeVerdict(YouTubeMusicAdProbe.parse("1|0|0|")), .ad, "广告标签口径: 只有 ad-showing → 强信号,广告")
+        expectEqual(YouTubeMusicAdProbe.badgeVerdict(YouTubeMusicAdProbe.parse("0|1|0|")), .ad, "广告标签口径: 只有广告徽章 → 强信号,广告")
+        expectEqual(YouTubeMusicAdProbe.badgeVerdict(YouTubeMusicAdProbe.parse("0|0|1|")), nil,
                     "广告标签口径: **只有裸标题** → 拿不准(nil),不点亮「广告中」(用户报的 bug:换歌边界的裸标题被缓存到下一首)")
-        expectEqual(P.badgeVerdict(P.parse("0|0|0||Prince")), .song, "广告标签口径: 歌 → 歌(能解开棘轮)")
-        expectEqual(P.badgeVerdict(nil), nil, "广告标签口径: 还没探到 → nil")
-        expectEqual(P.parse("0|0|1|")?.verdict, .ad, "广告闸口径: 裸标题单独命中仍是广告(gate / 引擎同款,不变)")
-        expectEqual(P.parse("0|0|1|")?.strongAd, false, "读数强弱: 裸标题单独命中 → 弱")
-        expectEqual(P.parse("1|0|1|")?.strongAd, true, "读数强弱: ad-showing + 裸标题 → 强")
-        expectEqual(P.parse("0|1|1|")?.strongAd, true, "读数强弱: 徽章 + 裸标题 → 强")
-        expectEqual(P.parse("0|0|0|")?.strongAd, false, "读数强弱: 歌不谈强弱,恒 false")
-        expectEqual(P.Reading(verdict: .song, strongAd: true, album: "").strongAd, false,
+        expectEqual(YouTubeMusicAdProbe.badgeVerdict(YouTubeMusicAdProbe.parse("0|0|0||Prince")), .song, "广告标签口径: 歌 → 歌(能解开棘轮)")
+        expectEqual(YouTubeMusicAdProbe.badgeVerdict(nil), nil, "广告标签口径: 还没探到 → nil")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|1|")?.verdict, .ad, "广告闸口径: 裸标题单独命中仍是广告(gate / 引擎同款,不变)")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|1|")?.strongAd, false, "读数强弱: 裸标题单独命中 → 弱")
+        expectEqual(YouTubeMusicAdProbe.parse("1|0|1|")?.strongAd, true, "读数强弱: ad-showing + 裸标题 → 强")
+        expectEqual(YouTubeMusicAdProbe.parse("0|1|1|")?.strongAd, true, "读数强弱: 徽章 + 裸标题 → 强")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0|")?.strongAd, false, "读数强弱: 歌不谈强弱,恒 false")
+        expectEqual(YouTubeMusicAdProbe.Reading(verdict: .song, strongAd: true, album: "").strongAd, false,
                     "读数强弱: 构造时歌 + strong 会被归一成 false,不存在\"强信号的歌\"这种状态")
         // 状态机吃的是 badge 口径:换曲那一拍读到弱 ad(→ nil)不是广告;同曲期间弱 ad 也只是「保持」。
-        expectEqual(S.nextAdBreakState(previous: false, isNewTrack: true, adByFields: false, pageVerdict: nil), false,
+        expectEqual(LocalPlaybackSource.nextAdBreakState(previous: false, isNewTrack: true, adByFields: false, pageVerdict: nil), false,
                     "广告状态机: 换曲那一拍只有裸标题(badge 口径 nil)→ 不是广告(用户报的 bug)")
-        expectEqual(S.adBreakByFields(isSpotifyNative: false, title: "It's Gonna Be Lonely", artist: "Prince", album: "Prince",
-                                      youTubeMusicVerdict: P.badgeVerdict(P.parse("0|0|1|")), spotifyWebVerdict: nil), false,
+        expectEqual(LocalPlaybackSource.adBreakByFields(isSpotifyNative: false, title: "It's Gonna Be Lonely", artist: "Prince", album: "Prince",
+                                      youTubeMusicVerdict: YouTubeMusicAdProbe.badgeVerdict(YouTubeMusicAdProbe.parse("0|0|1|")), spotifyWebVerdict: nil), false,
                     "广告判据: 用户那首的原样输入 + 边界弱 ad → 不是广告")
 
         // ① 判定表。成对采样的真实读数:广告期间三个标志同时命中(22/22 连续样本、
         //    横跨两条不同广告),真歌期间三条全灭。
-        expectEqual(P.parse("1|1|1")?.verdict, .ad, "广告判据: 真实广告样本(三条全中)判成广告")
-        expectEqual(P.parse("0|0|0")?.verdict, .song, "广告判据: 真实歌曲样本(三条全灭)判成歌")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|1")?.verdict, .ad, "广告判据: 真实广告样本(三条全中)判成广告")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0")?.verdict, .song, "广告判据: 真实歌曲样本(三条全灭)判成歌")
         // 任一命中就算广告 —— 误判成广告只丢这一轮(下一轮自我纠正),误判成歌是永久写进
         // Last.fm。这三条同时也是"YouTube 改了某个 class 名"时的兜底路径。
-        expectEqual(P.parse("1|0|0")?.verdict, .ad, "广告判据: 只有 ad-showing 命中也算广告")
-        expectEqual(P.parse("0|1|0")?.verdict, .ad, "广告判据: 只有广告徽章命中也算广告")
-        expectEqual(P.parse("0|0|1")?.verdict, .ad, "广告判据: 只有裸标题命中也算广告")
+        expectEqual(YouTubeMusicAdProbe.parse("1|0|0")?.verdict, .ad, "广告判据: 只有 ad-showing 命中也算广告")
+        expectEqual(YouTubeMusicAdProbe.parse("0|1|0")?.verdict, .ad, "广告判据: 只有广告徽章命中也算广告")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|1")?.verdict, .ad, "广告判据: 只有裸标题命中也算广告")
         // 形状不认识一律 nil ——**不猜**,让调用方 fail-closed。
         // `"1|0|0|0"` 从这张表里**移走**了:第四段现在是专辑名(任意文本),
         // 它是一个合法的读数(广告 + 专辑名"0"),不再是"形状不对"。见下面第四段那一组。
         for raw in ["NOTFOUND", "", "   \n", "1|0", "1|x|0", "true|false|false"] {
-            expectEqual(P.parse(raw), nil, "广告判据: 形状不认识时不做推断(\(raw.debugDescription))")
+            expectEqual(YouTubeMusicAdProbe.parse(raw), nil, "广告判据: 形状不认识时不做推断(\(raw.debugDescription))")
         }
         // AppleScript 有时把返回值再包一层双引号。
-        expectEqual(P.parse("\"1|1|1\"")?.verdict, .ad, "广告判据: 脱掉 AppleScript 多包的引号")
-        expectEqual(P.parse("\"0|0|0\"\n")?.verdict, .song, "广告判据: 脱引号+换行")
+        expectEqual(YouTubeMusicAdProbe.parse("\"1|1|1\"")?.verdict, .ad, "广告判据: 脱掉 AppleScript 多包的引号")
+        expectEqual(YouTubeMusicAdProbe.parse("\"0|0|0\"\n")?.verdict, .song, "广告判据: 脱引号+换行")
 
         // ①-b 第四段:页面上读到的专辑名。
         //
         // 现象:「YouTube Music 播一张专辑时,第一首歌不上送专辑名」——那是
         // YT Music 自己的疏漏(队列第一首的 MediaSession 里 album 恒空,页面 byline 上却有),
         // 详见 YouTubeMusicAdProbe.albumPatch 的注释和那张四行实测表。
-        expectEqual(P.parse("0|0|0||Already Gone")?.album, "Already Gone",
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0||Already Gone")?.album, "Already Gone",
                     "专辑补齐: 最后一段就是页面上读到的专辑名")
-        expectEqual(P.parse("0|0|0||Already Gone")?.verdict, .song,
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0||Already Gone")?.verdict, .song,
                     "专辑补齐: 带专辑名不影响前三段的判定")
-        expectEqual(P.parse("0|0|0||")?.album, "", "专辑补齐: 页面上没读到 → 空串,不是解析失败")
-        expectEqual(P.parse("0|0|0")?.album, "", "专辑补齐: 只有三段(旧形状)也照样解得出,专辑为空")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0||")?.album, "", "专辑补齐: 页面上没读到 → 空串,不是解析失败")
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0")?.album, "", "专辑补齐: 只有三段(旧形状)也照样解得出,专辑为空")
         // 专辑名是**任意文本**,可以自带分隔符。`maxSplits: 4` 保证最后一段原样保留 ——
         // 用普通 split 的话这条会退化成"形状不对"而整条读数被丢掉(连带丢掉广告判定)。
         // 这条同时是"为什么 parse 不给 4 段旧形状留兼容分支"的证据:
         // 旧形状 `0|0|0|A|B` 切出来也是 5 段、跟新形状逐字同形,兼容分支只会把 A 当成计数。
-        expectEqual(P.parse("0|0|0||A|B")?.album, "A|B", "专辑补齐: 专辑名里自带 | 时原样保留")
-        expectEqual(P.parse("1|0|0||0")?.album, "0",
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0||A|B")?.album, "A|B", "专辑补齐: 专辑名里自带 | 时原样保留")
+        expectEqual(YouTubeMusicAdProbe.parse("1|0|0||0")?.album, "0",
                     "专辑补齐: 最后一段是文本不是标志位,\"0\" 是一个合法的专辑名")
-        expectEqual(P.parse("0|0|0||  Already Gone  ")?.album, "Already Gone",
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0||  Already Gone  ")?.album, "Already Gone",
                     "专辑补齐: 两端空白削掉")
-        expectEqual(P.parse("0|0|0||Already\nGone")?.album, "Already Gone",
+        expectEqual(YouTubeMusicAdProbe.parse("0|0|0||Already\nGone")?.album, "Already Gone",
                     "专辑补齐: 中间的换行压成空格(osascript 输出按行读,混进换行会很难查)")
 
         // 广告徽章上的「第几条 / 共几条」(第四段)。
-        expectEqual(P.parse("1|1|0|1/2|")?.adSlot, .init(index: 1, total: 2), "广告计数: 1/2 解得出")
-        expectEqual(P.parse("1|1|0|2/2|")?.adSlot, .init(index: 2, total: 2), "广告计数: 翻页到 2/2")
-        expectEqual(P.parse("1|1|0||")?.adSlot, nil, "广告计数: 徽章没有计数(只播一条 / 还没渲染)→ 没有,不编")
-        expectEqual(P.parse("1|1|0|abc|")?.adSlot, nil, "广告计数: 形状不对 → 当没有")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|1/2|")?.adSlot, .init(index: 1, total: 2), "广告计数: 1/2 解得出")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|2/2|")?.adSlot, .init(index: 2, total: 2), "广告计数: 翻页到 2/2")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0||")?.adSlot, nil, "广告计数: 徽章没有计数(只播一条 / 还没渲染)→ 没有,不编")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|abc|")?.adSlot, nil, "广告计数: 形状不对 → 当没有")
         // 计数形状不对**不能**把判定连坐掉 —— 前三段是判定(fail-closed),计数只是装饰。
-        expectEqual(P.parse("1|1|0|abc|")?.verdict, .ad, "广告计数: 计数坏了,广告判定照常成立")
-        expectEqual(P.parse("1|1|0|abc|某专辑")?.album, "某专辑", "广告计数: 计数坏了,专辑名照常解")
-        expectEqual(P.parse("1|1|0|0/2|")?.adSlot, nil, "广告计数: 序号从 1 起,0 不合法")
-        expectEqual(P.parse("1|1|0|3/2|")?.adSlot, nil, "广告计数: 序号不能大于总数")
-        expectEqual(P.parse("1|1|0|1/99|")?.adSlot, nil,
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|abc|")?.verdict, .ad, "广告计数: 计数坏了,广告判定照常成立")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|abc|某专辑")?.album, "某专辑", "广告计数: 计数坏了,专辑名照常解")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|0/2|")?.adSlot, nil, "广告计数: 序号从 1 起,0 不合法")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|3/2|")?.adSlot, nil, "广告计数: 序号不能大于总数")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|1/99|")?.adSlot, nil,
                     "广告计数: 总数超上限当抓错了元素(一次插播不会连放 99 条)")
         // JS 侧那两步(先剔时间、再抓「整数+非数字+整数」)是语言无关的,这里用**归一后**的
         // 形状钉住三种真实徽章走完全程会得到什么 —— JS 归一本身在下面 probeJS 那组守卫里钉。
-        expectEqual(P.parse("1|1|0|1/2|")?.adSlot?.total, 2, "广告计数(中文「赞助商广告 1/2 ·」)")
-        expectEqual(P.parse("1|1|0|1/2|")?.adSlot?.index, 1, "广告计数(英文 \"Ad 1 of 2\" 归一后同形)")
-        expectEqual(P.parse("1|1|0|2/1|")?.adSlot, nil,
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|1/2|")?.adSlot?.total, 2, "广告计数(中文「赞助商广告 1/2 ·」)")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|1/2|")?.adSlot?.index, 1, "广告计数(英文 \"Ad 1 of 2\" 归一后同形)")
+        expectEqual(YouTubeMusicAdProbe.parse("1|1|0|2/1|")?.adSlot, nil,
                     "广告计数: 总数在前的写法(日韩「2件中1件目」)解成 2/1 → 被挡掉,宁缺毋错")
 
         // ①-c 补不补、补成什么(纯函数,三条同时成立才补)。
-        let song = P.Reading(verdict: .song, strongAd: false, album: "Already Gone")
-        expectEqual(P.albumPatch(reported: "", reading: song), "Already Gone",
+        let song = YouTubeMusicAdProbe.Reading(verdict: .song, strongAd: false, album: "Already Gone")
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: "", reading: song), "Already Gone",
                     "专辑补齐: 上游报空 + 判定是歌 + 探针有值 → 补上")
-        expectEqual(P.albumPatch(reported: nil, reading: song), "Already Gone",
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: nil, reading: song), "Already Gone",
                     "专辑补齐: 上游是 nil 同样算空")
-        expectEqual(P.albumPatch(reported: "   ", reading: song), "Already Gone",
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: "   ", reading: song), "Already Gone",
                     "专辑补齐: 上游全是空白同样算空")
         // 上游报了就一律不动 —— 探针只补缺,不做纠正。第二首起 MediaSession 自己有专辑名,
         // 那份是权威(而页面 byline 在换歌那一瞬间可能还停在上一首)。
-        expectEqual(P.albumPatch(reported: "The Essential Michael Jackson", reading: song), nil,
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: "The Essential Michael Jackson", reading: song), nil,
                     "专辑补齐: 上游已经有专辑名 → 一个字都不动")
         // 广告不补:广告没有专辑,而广告期间页面 byline 读到的多半是上一首歌的残留,
         // 补上去等于给广告安一个别人的专辑名。
-        expectEqual(P.albumPatch(reported: "", reading: P.Reading(verdict: .ad, strongAd: true, album: "Already Gone")),
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: "", reading: YouTubeMusicAdProbe.Reading(verdict: .ad, strongAd: true, album: "Already Gone")),
                     nil, "专辑补齐: 判定是广告 → 不补(byline 上那个多半是上一首的残留)")
-        expectEqual(P.albumPatch(reported: "", reading: nil), nil, "专辑补齐: 还没探到 → 不补")
-        expectEqual(P.albumPatch(reported: "", reading: P.Reading(verdict: .song, strongAd: false, album: "  ")), nil,
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: "", reading: nil), nil, "专辑补齐: 还没探到 → 不补")
+        expectEqual(YouTubeMusicAdProbe.albumPatch(reported: "", reading: YouTubeMusicAdProbe.Reading(verdict: .song, strongAd: false, album: "  ")), nil,
                     "专辑补齐: 探针读到的是空白 → 不补,别把专辑名写成一串空格")
 
         // ② JS 源码里不许出现双引号。它整段要嵌进 AppleScript 的双引号字符串,而
         //    `execute … javascript` 会把返回值里已有的双引号**真的**转义成反斜杠(不是显示
         //    转义),整段被二次转义之后拿去比 contains 会稳定判 false —— 这是
         //    BrowserPositionProbe.youtubeMusicScript 为此放弃 JSON.stringify 的同一个坑。
-        expectEqual(P.probeJS.contains("\""), false,
+        expectEqual(YouTubeMusicAdProbe.probeJS.contains("\""), false,
                     "广告判据: JS 源码不含双引号(嵌进 AppleScript 会被二次转义打坏)")
         // 反斜杠同理(Spotify 侧一直钉着这条,YT 侧补上):整段嵌在 AppleScript 的
         // 双引号串里,反斜杠是那边的转义字符。这条守卫正是广告计数那个正则必须写成
         // `new RegExp('[0-9]+ */ *[0-9]+')` 而不是正则字面量的原因。
-        expectEqual(P.probeJS.contains("\\"), false,
+        expectEqual(YouTubeMusicAdProbe.probeJS.contains("\\"), false,
                     "广告判据: JS 源码不含反斜杠(AppleScript 的转义字符)")
 
         // ③ 三个信号一个都不能少 —— 少一个就是悄悄削弱了判据,而且不会有任何报错。
@@ -2605,17 +2599,17 @@ func runPlayerIdentityTests() {
                        // 语言无关那两步缺一不可:先剔时间样式(否则「0:20」里的数字会被
                        // 当成一对),再抓「整数+非数字+整数」(否则只认得斜杠写法)。
                        "[0-9]+:[0-9]+", "([0-9]+)[^0-9]{1,12}([0-9]+)"] {
-            expectEqual(P.probeJS.contains(marker), true, "广告判据: JS 里必须有 \(marker)")
+            expectEqual(YouTubeMusicAdProbe.probeJS.contains(marker), true, "广告判据: JS 里必须有 \(marker)")
         }
 
         // ④ 生成的 AppleScript 的硬约束。写错了不会编译报错、只会在运行时静默失败。
         for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let s = P.buildAppleScript(bundleID: "com.google.Chrome", family: family)
+            let s = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.google.Chrome", family: family)
             // 用 bundle id 而不是写死 App 名字(不受"App 被改名/装了变体版本"影响)。
             expectEqual(s.contains("tell application id \"com.google.Chrome\""), true,
                         "广告判据/\(family): 用 tell application id")
             // 只在 music.youtube.com 的标签页上执行 —— 普通 YouTube 视频不受这条链路影响。
-            expectEqual(s.contains(P.hostMarker), true, "广告判据/\(family): 按 music.youtube.com 过滤标签页")
+            expectEqual(s.contains(YouTubeMusicAdProbe.hostMarker), true, "广告判据/\(family): 按 music.youtube.com 过滤标签页")
             // `with timeout` 是把 Arc 那种"挂起不返回"变成抓得住的错误的唯一手段(裸 try
             // 抓不住挂起),两处执行点都必须有。
             expectEqual(s.components(separatedBy: "with timeout of").count - 1, 2,
@@ -2623,8 +2617,8 @@ func runPlayerIdentityTests() {
             expectEqual(s.contains("return \"NOTFOUND\""), true, "广告判据/\(family): 有兜底返回")
         }
         // 两种方言不能搞混。
-        let chromium = P.buildAppleScript(bundleID: "com.google.Chrome", family: .chromium)
-        let safari = P.buildAppleScript(bundleID: "com.apple.Safari", family: .safari)
+        let chromium = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.google.Chrome", family: .chromium)
+        let safari = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: .safari)
         expectEqual(chromium.contains("do JavaScript"), false, "广告判据: chromium 不该出现 Safari 方言")
         expectEqual(safari.contains("do JavaScript"), true, "广告判据: safari 用 do JavaScript")
         expectEqual(safari.contains("execute ("), false, "广告判据: safari 不该出现 Chromium 方言")
@@ -2643,65 +2637,64 @@ func runPlayerIdentityTests() {
     //   4 次歌曲态(三年二班 / 東風破 / 妳聽得到 / 同一種調調) → 0|0|0|0
     //   6 次广告态(跨 3 条连续广告,Uber「第 1 个,共 3 个」) → 1|1|1|1
     do {
-        typealias S = SpotifyWebAdProbe
 
         // ① 判定表。四个 data-testid 任一命中即广告(留冗余:Spotify 改掉其中一两个还能认)。
-        expectEqual(S.parse("1|1|1|1"), .ad, "Spotify 广告判据: 真实广告样本(四条全中)判成广告")
-        expectEqual(S.parse("0|0|0|0"), .song, "Spotify 广告判据: 真实歌曲样本(四条全灭)判成歌")
-        expectEqual(S.parse("1|0|0|0"), .ad, "Spotify 广告判据: 只有 ad-controls 命中也算广告")
-        expectEqual(S.parse("0|1|0|0"), .ad, "Spotify 广告判据: 只有广告副标题命中也算广告")
-        expectEqual(S.parse("0|0|1|0"), .ad, "Spotify 广告判据: 只有倒计时命中也算广告")
-        expectEqual(S.parse("0|0|0|1"), .ad, "Spotify 广告判据: 只有广告主链接命中也算广告")
+        expectEqual(SpotifyWebAdProbe.parse("1|1|1|1"), .ad, "Spotify 广告判据: 真实广告样本(四条全中)判成广告")
+        expectEqual(SpotifyWebAdProbe.parse("0|0|0|0"), .song, "Spotify 广告判据: 真实歌曲样本(四条全灭)判成歌")
+        expectEqual(SpotifyWebAdProbe.parse("1|0|0|0"), .ad, "Spotify 广告判据: 只有 ad-controls 命中也算广告")
+        expectEqual(SpotifyWebAdProbe.parse("0|1|0|0"), .ad, "Spotify 广告判据: 只有广告副标题命中也算广告")
+        expectEqual(SpotifyWebAdProbe.parse("0|0|1|0"), .ad, "Spotify 广告判据: 只有倒计时命中也算广告")
+        expectEqual(SpotifyWebAdProbe.parse("0|0|0|1"), .ad, "Spotify 广告判据: 只有广告主链接命中也算广告")
         // 形状不认识一律 nil ——**不猜**,让调用方 fail-closed。
         for raw in ["NOTFOUND", "", "   \n", "1|0|0", "1|0|0|0|0", "1|x|0|0", "true|false|false|false"] {
-            expectEqual(S.parse(raw), nil,
+            expectEqual(SpotifyWebAdProbe.parse(raw), nil,
                         "Spotify 广告判据: 形状不认识时不做推断(\(raw.debugDescription))")
         }
-        expectEqual(S.parse("\"1|1|1|1\""), .ad, "Spotify 广告判据: 脱掉 AppleScript 多包的引号")
-        expectEqual(S.parse("\"0|0|0|0\"\n"), .song, "Spotify 广告判据: 脱引号+换行")
+        expectEqual(SpotifyWebAdProbe.parse("\"1|1|1|1\""), .ad, "Spotify 广告判据: 脱掉 AppleScript 多包的引号")
+        expectEqual(SpotifyWebAdProbe.parse("\"0|0|0|0\"\n"), .song, "Spotify 广告判据: 脱引号+换行")
 
         // ② 出口。 跟 YT Music 那个闸**少一个出口**:走到这条路上的播放本来就要被丢掉
         //    (歌手名为空),判定说"是歌"也不能让它变成一首可采纳的歌 —— 一首真歌不会没有
         //    歌手名,那多半是别的网页音频。所以这里只回答"要不要作为广告放行"。
-        expectEqual(S.gate(verdict: .ad), .acceptAsAd, "Spotify 广告闸: 判定是广告 → 放行并标成广告")
-        expectEqual(S.gate(verdict: .song), .reject, "Spotify 广告闸: 判定是歌 → 照旧丢掉")
+        expectEqual(SpotifyWebAdProbe.gate(verdict: .ad), .acceptAsAd, "Spotify 广告闸: 判定是广告 → 放行并标成广告")
+        expectEqual(SpotifyWebAdProbe.gate(verdict: .song), .reject, "Spotify 广告闸: 判定是歌 → 照旧丢掉")
         // fail-closed 的方向:最坏是"广告仍然让 UI 塌一下"(改动前的样子),不是"在真歌上
         // 贴广告标签"。
-        expectEqual(S.gate(verdict: nil), .reject,
+        expectEqual(SpotifyWebAdProbe.gate(verdict: nil), .reject,
                     "Spotify 广告闸: 还没探到 → fail-closed,维持改动前的行为")
 
         // ③ 值不值得去问页面。 这道门同时把 YT Music 探针的领地(artist 非空)挡在外面 ——
         //    不然配对了两个平台的浏览器每一轮要背两次 osascript 往返。
-        expectEqual(S.fieldShapeNeedsProbe(title: "广告", artist: ""), true,
+        expectEqual(SpotifyWebAdProbe.fieldShapeNeedsProbe(title: "广告", artist: ""), true,
                     "Spotify 探测门槛: 标题非空 + 歌手为空(广告的真实形状)→ 值得问")
-        expectEqual(S.fieldShapeNeedsProbe(title: "广告", artist: "   "), true,
+        expectEqual(SpotifyWebAdProbe.fieldShapeNeedsProbe(title: "广告", artist: "   "), true,
                     "Spotify 探测门槛: 歌手全空白同样算空")
-        expectEqual(S.fieldShapeNeedsProbe(title: "某首歌", artist: "周杰倫"), false,
+        expectEqual(SpotifyWebAdProbe.fieldShapeNeedsProbe(title: "某首歌", artist: "周杰倫"), false,
                     "Spotify 探测门槛: 歌手非空 → 那是 YT Music 探针的领地,不重复发 AppleEvent")
-        expectEqual(S.fieldShapeNeedsProbe(title: "", artist: ""), false,
+        expectEqual(SpotifyWebAdProbe.fieldShapeNeedsProbe(title: "", artist: ""), false,
                     "Spotify 探测门槛: 连标题都没有 → 没什么可确认的")
-        expectEqual(S.fieldShapeNeedsProbe(title: nil, artist: nil), false,
+        expectEqual(SpotifyWebAdProbe.fieldShapeNeedsProbe(title: nil, artist: nil), false,
                     "Spotify 探测门槛: 全 nil → 不问")
 
         // ④ JS 源码里不许出现双引号(整段要嵌进 AppleScript 的双引号字符串),也不许出现
         //    反斜杠(那是 AppleScript 那边的转义字符)。同 YT Music 那条纪律。
-        expectEqual(S.probeJS.contains("\""), false, "Spotify 广告判据: JS 里不许有双引号")
-        expectEqual(S.probeJS.contains("\\"), false, "Spotify 广告判据: JS 里不许有反斜杠")
+        expectEqual(SpotifyWebAdProbe.probeJS.contains("\""), false, "Spotify 广告判据: JS 里不许有双引号")
+        expectEqual(SpotifyWebAdProbe.probeJS.contains("\\"), false, "Spotify 广告判据: JS 里不许有反斜杠")
         // **绝不能用子串匹配 `[data-testid*=ad]`**:歌曲态里就有 `add-button`(含 "ad"),
         //    会稳定误判成广告。这条机械闸钉住"只用精确匹配"。
-        expectEqual(S.probeJS.contains("*="), false,
+        expectEqual(SpotifyWebAdProbe.probeJS.contains("*="), false,
                     "Spotify 广告判据: 不许用 CSS 子串匹配(add-button 会把歌曲误判成广告)")
         for marker in ["now-playing-widget]", "now-playing-widget-v2]", "ad-controls", "context-item-info-ad-subtitle",
                        "ad-countdown-timer", "ad-link", "NOTFOUND"] {
-            expectEqual(S.probeJS.contains(marker), true, "Spotify 广告判据: JS 里要有 \(marker)")
+            expectEqual(SpotifyWebAdProbe.probeJS.contains(marker), true, "Spotify 广告判据: JS 里要有 \(marker)")
         }
 
         // ⑤ AppleScript 模板的文本契约,与 YT Music 那组同款。
         for family in [BrowserAutomationPermission.Family.chromium, .safari] {
-            let s = S.buildAppleScript(bundleID: "com.apple.Safari", family: family)
+            let s = SpotifyWebAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
             expectEqual(s.contains("tell application id \"com.apple.Safari\""), true,
                         "Spotify 广告判据/\(family): 用 tell application id")
-            expectEqual(s.contains(S.hostMarker), true,
+            expectEqual(s.contains(SpotifyWebAdProbe.hostMarker), true,
                         "Spotify 广告判据/\(family): 按 open.spotify.com 过滤标签页")
             expectEqual(s.components(separatedBy: "with timeout of").count - 1, 2,
                         "Spotify 广告判据/\(family): 两处执行点都套了 with timeout")
@@ -2720,10 +2713,10 @@ func runPlayerIdentityTests() {
         }
         for family in [BrowserAutomationPermission.Family.chromium, .safari] {
             let yt = YouTubeMusicAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
-            let sp = S.buildAppleScript(bundleID: "com.apple.Safari", family: family)
+            let sp = SpotifyWebAdProbe.buildAppleScript(bundleID: "com.apple.Safari", family: family)
             expectEqual(
                 skeleton(yt, host: YouTubeMusicAdProbe.hostMarker, js: YouTubeMusicAdProbe.probeJS),
-                skeleton(sp, host: S.hostMarker, js: S.probeJS),
+                skeleton(sp, host: SpotifyWebAdProbe.hostMarker, js: SpotifyWebAdProbe.probeJS),
                 "Spotify 广告判据/\(family): 与 YT Music 探针共用同一份 AppleScript 模板")
         }
     }
@@ -2732,12 +2725,11 @@ func runPlayerIdentityTests() {
     // 两层:shouldOffer 是**卡片和通知共用**的(判据下沉到 Core 就是为了不让两边各抄一份),
     // shouldAnnounce 在它之上加通知专属的四条。任一条松了就会变成骚扰或者「点了没反应」。
     do {
-        typealias A = UnknownPlayerAlert
         let now = Date()
         func offer(bundle: String = "com.google.Chrome", artist: String = "华晨宇",
                    album: String = "异类", age: TimeInterval = 0, auto: Bool = true,
                    accepted: Set<String> = []) -> Bool {
-            A.shouldOffer(bundleID: bundle, artist: artist, album: album,
+            UnknownPlayerAlert.shouldOffer(bundleID: bundle, artist: artist, album: album,
                           observedAt: now.addingTimeInterval(-age), isAutoDetect: auto, now: now,
                           isAccepted: { accepted.contains($0) })
         }
@@ -2748,7 +2740,7 @@ func runPlayerIdentityTests() {
         // ② 陈旧观察不提议(窗口跟设置页同一个数)
         expectEqual(offer(age: 14), true, "发现新播放器: 14 秒内算新鲜")
         expectEqual(offer(age: 16), false, "发现新播放器: 超过 15 秒的观察不提议")
-        expectEqual(A.freshWindow, 15, "发现新播放器: 陈旧窗口必须是 15 秒(跟设置页对齐)")
+        expectEqual(UnknownPlayerAlert.freshWindow, 15, "发现新播放器: 陈旧窗口必须是 15 秒(跟设置页对齐)")
         // ③ 歌手名和专辑名都非空,**trim 后**判空 —— 卡片原来写裸 isEmpty 是个既有 bug
         expectEqual(offer(album: ""), false, "发现新播放器: 专辑名空(YouTube 视频形状)不提议")
         expectEqual(offer(artist: ""), false, "发现新播放器: 歌手名空不提议")
@@ -2761,7 +2753,7 @@ func runPlayerIdentityTests() {
         expectEqual(offer(age: -5), true, "发现新播放器: 时钟回拨当新鲜,宁可多提示")
         // 内置播放器一律不提议(走真实的 isAccepted,名单传空)
         for player in PlaybackPlayer.allCases where player != .auto {
-            expectEqual(A.shouldOffer(bundleID: player.bundleIdentifier, artist: "PRINCE",
+            expectEqual(UnknownPlayerAlert.shouldOffer(bundleID: player.bundleIdentifier, artist: "PRINCE",
                                       album: "Dirty Mind", observedAt: now, isAutoDetect: true,
                                       now: now,
                                       isAccepted: { TrustedPlayers.isAccepted($0, trusted: [:]) }),
@@ -2789,12 +2781,12 @@ func runPlayerIdentityTests() {
                         "Safari 代理: Chromium 系报的是自己的 bundle id,不该在这张表里")
             // **跨层不变量**:别名一旦生效,"发现未知播放器"那张卡必须同时不再提议它 ——
             // 那张卡的判据就是 !isAccepted,两者绑在一起,将来任一边单独改都会红。
-            expectEqual(A.shouldOffer(bundleID: webkit, artist: "Musiq Soulchild",
+            expectEqual(UnknownPlayerAlert.shouldOffer(bundleID: webkit, artist: "Musiq Soulchild",
                                       album: "Juslisen", observedAt: now, isAutoDetect: true,
                                       now: now,
                                       isAccepted: { TrustedPlayers.isAccepted($0, trusted: [safari: "Safari"]) }),
                         false, "Safari 代理: 信任 Safari 之后不该再提议信任 WebKit 进程")
-            expectEqual(A.shouldOffer(bundleID: webkit, artist: "Musiq Soulchild",
+            expectEqual(UnknownPlayerAlert.shouldOffer(bundleID: webkit, artist: "Musiq Soulchild",
                                       album: "Juslisen", observedAt: now, isAutoDetect: true,
                                       now: now,
                                       isAccepted: { TrustedPlayers.isAccepted($0, trusted: [:]) }),
@@ -2823,7 +2815,6 @@ func runPlayerIdentityTests() {
         // 系统报的是壳的 bundle id `<浏览器>.app.<32 位 a–p>`;登记过平台的默认就认、按宿主浏览器里的网页版对待。
         // 规则跟引擎 parseBrowserWebApp 同一套(browserwebapp_test.go 有对称的断言)。
         do {
-            typealias W = BrowserWebApp
             let ytmID = "cinhimbnkkaeohfgghhklpknlkffjgod"
             let spID = "pjibgclleladliembfgfagdaldikeohf"
             let unknownID = "abcdefghijklmnopabcdefghijklmnop"
@@ -2892,7 +2883,7 @@ func runPlayerIdentityTests() {
                         "网页应用: 专辑名空照旧交给广告复核")
             expectEqual(TrustedPlayers.notASong(bundleID: pwa, artist: "周杰倫", album: "葉惠美", trusted: [:]), false,
                         "网页应用: 歌手专辑都有就是歌")
-            expectEqual(A.shouldOffer(bundleID: pwa, artist: "周杰倫", album: "葉惠美", observedAt: now, isAutoDetect: true,
+            expectEqual(UnknownPlayerAlert.shouldOffer(bundleID: pwa, artist: "周杰倫", album: "葉惠美", observedAt: now, isAutoDetect: true,
                                       now: now, isAccepted: { TrustedPlayers.isAccepted($0, trusted: [:]) }),
                         false, "网页应用: 已经认下的不弹「发现未知播放器」")
             expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: pwa, trusted: [:]) == nil, true,
@@ -2942,8 +2933,8 @@ func runPlayerIdentityTests() {
         // ---- 第二层:通知专属 ----
         func announce(bundle: String = "com.google.Chrome", accepted: Set<String> = [],
                       hasName: Bool = true, stableFor: TimeInterval = 10, hits: Int = 5,
-                      log: [String: A.AnnounceLog] = [:], at: Date = now) -> Bool {
-            A.shouldAnnounce(bundleID: bundle, artist: "华晨宇", album: "异类", observedAt: at,
+                      log: [String: UnknownPlayerAlert.AnnounceLog] = [:], at: Date = now) -> Bool {
+            UnknownPlayerAlert.shouldAnnounce(bundleID: bundle, artist: "华晨宇", album: "异类", observedAt: at,
                              isAutoDetect: true, now: at,
                              isAccepted: { accepted.contains($0) },
                              hasDisplayName: hasName, stableFor: stableFor, stableHits: hits,
@@ -2953,10 +2944,10 @@ func runPlayerIdentityTests() {
         // ⑤ 静音名单 —— 只影响"要不要弹",不影响"能不能信任"
         expectEqual(announce(bundle: "com.apple.podcasts"), false, "通知: 播客不弹(会被当歌打卡)")
         expectEqual(announce(bundle: "com.tencent.xinWeChat"), false, "通知: 微信不弹")
-        expectEqual(A.mutedForAnnounce.contains("com.apple.Safari"), false,
+        expectEqual(UnknownPlayerAlert.mutedForAnnounce.contains("com.apple.Safari"), false,
                     "通知: Safari 不在静音名单(放网页音乐跟 Chrome 一样正当)")
         // 静音名单**不**收窄卡片那一层
-        expectEqual(A.shouldOffer(bundleID: "com.apple.podcasts", artist: "某节目", album: "某季",
+        expectEqual(UnknownPlayerAlert.shouldOffer(bundleID: "com.apple.podcasts", artist: "某节目", album: "某季",
                                   observedAt: now, isAutoDetect: true, now: now,
                                   isAccepted: { _ in false }),
                     true, "通知: 静音名单里的 App 卡片照旧提议(想信任的人点得到)")
@@ -2966,17 +2957,17 @@ func runPlayerIdentityTests() {
         expectEqual(announce(stableFor: 5.9), false, "通知: 稳定不足 6 秒不弹")
         expectEqual(announce(hits: 2), false, "通知: 观察不足 3 次不弹")
         expectEqual(announce(stableFor: 6, hits: 3), true, "通知: 刚好 6 秒 3 次就弹")
-        expectEqual(A.stableWindow, 6, "通知: 稳定窗口 6 秒")
-        expectEqual(A.stableHitsNeeded, 3, "通知: 稳定次数 3")
+        expectEqual(UnknownPlayerAlert.stableWindow, 6, "通知: 稳定窗口 6 秒")
+        expectEqual(UnknownPlayerAlert.stableHitsNeeded, 3, "通知: 稳定次数 3")
         // ⑧ 次数上限与冷却
-        let day = A.announceCooldown
+        let day = UnknownPlayerAlert.announceCooldown
         expectEqual(announce(log: ["com.google.Chrome": .init(count: 1, lastAt: now)]), false,
                     "通知: 刚提醒过,冷却期内不再弹")
         expectEqual(announce(log: ["com.google.Chrome": .init(count: 1, lastAt: now - day)],
                              at: now), true, "通知: 隔了一天可以再弹")
         expectEqual(announce(log: ["com.google.Chrome": .init(count: 3, lastAt: now - day * 9)]),
                     false, "通知: 提醒满 3 次后永久停")
-        expectEqual(A.maxAnnounces, 3, "通知: 上限 3 次(专注模式下可能一次都没看见)")
+        expectEqual(UnknownPlayerAlert.maxAnnounces, 3, "通知: 上限 3 次(专注模式下可能一次都没看见)")
         expectEqual(announce(log: ["com.other.app": .init(count: 3, lastAt: now)]), true,
                     "通知: 别的 App 提醒满了不影响这个")
         // 已信任的一律不弹(第一层就挡住了)
@@ -2988,7 +2979,7 @@ func runPlayerIdentityTests() {
         // shouldAnnounce 必须恒等于 qualifies && ⑧ —— 两者同源是"通知里的逻辑加到灵动岛"这句话的字面要求。
         func qualifies(bundle: String = "com.google.Chrome", accepted: Set<String> = [],
                        hasName: Bool = true, stableFor: TimeInterval = 10, hits: Int = 5) -> Bool {
-            A.qualifiesForAnnounce(bundleID: bundle, artist: "华晨宇", album: "异类", observedAt: now,
+            UnknownPlayerAlert.qualifiesForAnnounce(bundleID: bundle, artist: "华晨宇", album: "异类", observedAt: now,
                                    isAutoDetect: true, now: now, isAccepted: { accepted.contains($0) },
                                    hasDisplayName: hasName, stableFor: stableFor, stableHits: hits)
         }
@@ -3005,20 +2996,20 @@ func runPlayerIdentityTests() {
         expectEqual(qualifies(), true, "灵动岛提示: 提醒记录满了被动提示照样挂着(不受次数 / 冷却限制)")
         // 同源不变量:shouldAnnounce == qualifies && ⑧,四种组合逐一对
         for (logged, expectedAnnounce) in [(false, true), (true, false)] {
-            let log: [String: A.AnnounceLog] = logged ? ["com.google.Chrome": .init(count: 1, lastAt: now)] : [:]
+            let log: [String: UnknownPlayerAlert.AnnounceLog] = logged ? ["com.google.Chrome": .init(count: 1, lastAt: now)] : [:]
             expectEqual(announce(log: log), qualifies() && expectedAnnounce,
                         "灵动岛提示: shouldAnnounce 恒等于 qualifies && 记录允许(logged=\(logged))")
         }
         expectEqual(announce(bundle: "com.apple.podcasts") || qualifies(bundle: "com.apple.podcasts"), false,
                     "灵动岛提示: 静音名单两层一起挡")
         // 主动提醒时长:读两行字 + 挪光标点一下的余量;跟横幅那 1.4s 不是一档
-        expectEqual(A.notchAlertDuration, 8, "灵动岛提示: 主动提醒撑开 8 秒")
+        expectEqual(UnknownPlayerAlert.notchAlertDuration, 8, "灵动岛提示: 主动提醒撑开 8 秒")
         // 「正在放:歌手 - 歌名」拼法,通知正文与灵动岛第二行共用
-        expectEqual(A.nowPlayingDescription(artist: "热可可", title: "28. 对话行烟烟"), "热可可 - 28. 对话行烟烟",
+        expectEqual(UnknownPlayerAlert.nowPlayingDescription(artist: "热可可", title: "28. 对话行烟烟"), "热可可 - 28. 对话行烟烟",
                     "正在放: 歌手 - 歌名")
-        expectEqual(A.nowPlayingDescription(artist: "", title: "只有歌名"), "只有歌名", "正在放: 缺歌手只写歌名")
-        expectEqual(A.nowPlayingDescription(artist: "  ", title: " "), nil, "正在放: 两段都空给 nil(调用方退回 bundle id)")
-        expectEqual(A.nowPlayingDescription(artist: " 歌手 ", title: "歌名 "), "歌手 - 歌名", "正在放: 两端空白去掉")
+        expectEqual(UnknownPlayerAlert.nowPlayingDescription(artist: "", title: "只有歌名"), "只有歌名", "正在放: 缺歌手只写歌名")
+        expectEqual(UnknownPlayerAlert.nowPlayingDescription(artist: "  ", title: " "), nil, "正在放: 两段都空给 nil(调用方退回 bundle id)")
+        expectEqual(UnknownPlayerAlert.nowPlayingDescription(artist: " 歌手 ", title: "歌名 "), "歌手 - 歌名", "正在放: 两端空白去掉")
     }
 
     // ---- 「默认展示名单」≠「支持名单」 ----
@@ -3122,7 +3113,6 @@ func runPlayerIdentityTests() {
 
     // MARK: - PlayerHealth(侧栏「播放器」警告徽标的判定)
     do {
-        typealias PH = PlayerHealth
         expectEqual(PH.warnings(.init(automationMissingPlayers: [],
                                       engineServiceEnabled: true, engineRunning: true)),
                     [], "PlayerHealth: 一切正常不报")
@@ -3151,12 +3141,11 @@ func runPlayerIdentityTests() {
                     [.appleMusic], "PlayerHealth: 没装的播放器不报(它给不出权限)")
         expectEqual(PH.automationMissingPlayers(selection: [.appleMusic], isInstalled: allInstalled, isMissing: { _ in false }),
                     [], "PlayerHealth: 没被拒不报")
-        typealias G = AutomationAlert.Grant
-        expectEqual(PH.automationIsMissing(G.denied, isRunning: false), true, "PlayerHealth: 自动化被拒,没在运行也报")
-        expectEqual(PH.automationIsMissing(G.undetermined, isRunning: true), true, "PlayerHealth: 在运行却还没授权过 → 报")
-        expectEqual(PH.automationIsMissing(G.undetermined, isRunning: false), false,
+        expectEqual(PH.automationIsMissing(AutomationAlert.Grant.denied, isRunning: false), true, "PlayerHealth: 自动化被拒,没在运行也报")
+        expectEqual(PH.automationIsMissing(AutomationAlert.Grant.undetermined, isRunning: true), true, "PlayerHealth: 在运行却还没授权过 → 报")
+        expectEqual(PH.automationIsMissing(AutomationAlert.Grant.undetermined, isRunning: false), false,
                     "PlayerHealth: 没在运行时 notDetermined 分不出没问过和授权过,不报")
-        expectEqual(PH.automationIsMissing(G.authorized, isRunning: true), false, "PlayerHealth: 已授权不报")
+        expectEqual(PH.automationIsMissing(AutomationAlert.Grant.authorized, isRunning: true), false, "PlayerHealth: 已授权不报")
         expectEqual(PH.automationIsMissing(nil, isRunning: true), false, "PlayerHealth: 查询超时不报")
 
         // 完全磁盘访问 / 辅助功能:只替权限卡摆出来的那几家(需要 ∩ 装了)报;完全磁盘访问只认明确被拒。
@@ -3190,7 +3179,6 @@ func runPlayerIdentityTests() {
     // 三项联动(打开 Lyrimuse 时启动 / 跟随启动 / 跟随退出)的候选、生效集、退出判定、老配置迁移全是
     // LyrimuseCore.PlayerLinkage 的纯函数;引擎侧 companionLaunchProcessNames 有同一条规则的 Go 测试。
     do {
-        typealias PL = PlayerLinkage
         let explicitAll = Set(PlaybackPlayer.allCases).subtracting([.auto])
         expectEqual(PL.candidates(selectedPlayers: [.auto]), explicitAll, "联动候选: 自动识别 → 全部五个具体播放器")
         expectEqual(PL.candidates(selectedPlayers: [.qqMusic, .kugou]), [.qqMusic, .kugou], "联动候选: 多选 → 就是选中的那几个")
@@ -3235,7 +3223,6 @@ func runPlayerIdentityTests() {
                     "联动迁移: 布尔 false → 空")
 
         // 后台拉起的播放器冷启动自己跳到前台,把前台还给拉起之前那个 App(LaunchFocusReturn)。
-        typealias LF = LaunchFocusReturn
         func lf(launched: Bool = true, previous: Bool = false, at: TimeInterval = 10, click: TimeInterval = 30,
                 key: TimeInterval = 30, returns: Int = 0, alive: Bool = true) -> LF.Verdict {
             LF.verdict(activatedIsLaunched: launched, activatedIsPrevious: previous, sinceLaunch: at,
@@ -3366,23 +3353,22 @@ func runPlayerIdentityTests() {
     // 纹丝不动。真署名由引擎从播放器自己的容器里读出来发布,App 读那条通道换回去
     // —— 两边必须换成同一个值,否则歌词缓存的 key(artist|title|album)对不上。
     do {
-        typealias F = PlayerArtistFix
-        let fix = F.State(bundle: "com.kugou.mac.Music", title: "爱情慢慢来", artist: "Stake", unreliable: true)
+        let fix = PlayerArtistFix.State(bundle: "com.kugou.mac.Music", title: "爱情慢慢来", artist: "Stake", unreliable: true)
 
-        expectEqual(F.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来", state: fix), "Stake",
+        expectEqual(PlayerArtistFix.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来", state: fix), "Stake",
                     "署名纠正: bundle 与曲名都对得上 → 用引擎发布的真署名")
-        expectEqual(F.artist(forBundle: "com.tencent.QQMusicMac", title: "爱情慢慢来", state: fix), nil,
+        expectEqual(PlayerArtistFix.artist(forBundle: "com.tencent.QQMusicMac", title: "爱情慢慢来", state: fix), nil,
                     "署名纠正: 换了个播放器就不适用")
-        expectEqual(F.artist(forBundle: "com.kugou.mac.Music", title: "我不难过", state: fix), nil,
+        expectEqual(PlayerArtistFix.artist(forBundle: "com.kugou.mac.Music", title: "我不难过", state: fix), nil,
                     "署名纠正: 曲名对不上不用 —— 换歌那一刻两个进程不同步是常态,别把上一首的署名按上来")
-        expectEqual(F.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来 \u{200b}", state: fix), "Stake",
+        expectEqual(PlayerArtistFix.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来 \u{200b}", state: fix), "Stake",
                     "署名纠正: 快照曲名带零宽字符 / 尾空格,清洗后与发布的那份(清洗过)相同 → 照样适用")
-        expectEqual(F.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来", state: nil), nil,
+        expectEqual(PlayerArtistFix.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来", state: nil), nil,
                     "署名纠正: 没有发布过纠正时什么都不做")
-        expectEqual(F.artist(forBundle: nil, title: "爱情慢慢来", state: fix), nil,
+        expectEqual(PlayerArtistFix.artist(forBundle: nil, title: "爱情慢慢来", state: fix), nil,
                     "署名纠正: 快照没有来源信息时不猜")
-        expectEqual(F.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来",
-                             state: F.State(bundle: "com.kugou.mac.Music", title: "爱情慢慢来", artist: "", unreliable: true)), nil,
+        expectEqual(PlayerArtistFix.artist(forBundle: "com.kugou.mac.Music", title: "爱情慢慢来",
+                             state: PlayerArtistFix.State(bundle: "com.kugou.mac.Music", title: "爱情慢慢来", artist: "", unreliable: true)), nil,
                     "署名纠正: 空署名不算一条纠正")
 
         // MediaControlSnapshot 的 memberwise init 是 internal,这里走 JSON(它是 Decodable)。
@@ -3394,11 +3380,11 @@ func runPlayerIdentityTests() {
             return try? JSONDecoder().decode(MediaControlSnapshot.self, from: Data(json.utf8))
         }
 
-        expectEqual(F.applied(to: snapshot(artist: "被窝里面心酸"), state: fix)?.artist, "Stake",
+        expectEqual(PlayerArtistFix.applied(to: snapshot(artist: "被窝里面心酸"), state: fix)?.artist, "Stake",
                     "署名纠正: 快照里的歌词被换回真署名")
-        expectEqual(F.applied(to: snapshot(artist: "许茹芸", title: "泪海"), state: fix)?.artist, "许茹芸",
+        expectEqual(PlayerArtistFix.applied(to: snapshot(artist: "许茹芸", title: "泪海"), state: fix)?.artist, "许茹芸",
                     "署名纠正: 曲名对不上的快照原样放行")
-        expectEqual(F.applied(to: nil, state: fix) == nil, true, "署名纠正: 没有快照就没有纠正")
+        expectEqual(PlayerArtistFix.applied(to: nil, state: fix) == nil, true, "署名纠正: 没有快照就没有纠正")
 
         // 名字副本带全附加字段:署名纠正、试听段换算、拆歌名这些出口换掉名字 / 时长后,进程号、媒体类型、等出声、
         // 广告状态都得原样留着(下游按进程号找开着的文件、按媒体类型分视频)。
@@ -3414,7 +3400,7 @@ func runPlayerIdentityTests() {
                     + "\(String(describing: s.processIdentifier))|\(String(describing: s.nowPlayingItemID))|\(String(describing: s.mediaType))"
             }
             let want = extras(rich)
-            expectEqual(extras(F.applied(to: rich, state: fix)), want, "名字副本带全附加字段: 署名纠正")
+            expectEqual(extras(PlayerArtistFix.applied(to: rich, state: fix)), want, "名字副本带全附加字段: 署名纠正")
             expectEqual(extras(rich.withTitle("x")), want, "名字副本带全附加字段: withTitle")
             expectEqual(extras(rich.withAlbum("x")), want, "名字副本带全附加字段: withAlbum")
             expectEqual(extras(rich.withDuration(200)), want, "名字副本带全附加字段: withDuration")
@@ -3428,7 +3414,7 @@ func runPlayerIdentityTests() {
         // 这条才是全部收益所在:同一首歌里歌词换了几句,曲目身份必须一动不动 —— 否则
         // 每唱一句就是一次「换歌」,歌词重查、进度重锚、收听记录里多一条。
         let keys = ["真的并不是我太过见外", "被窝里面心酸", "像个士兵原地待命", "怕你跟不上我的节奏"]
-            .compactMap { F.applied(to: snapshot(artist: $0), state: fix)?.trackKey }
+            .compactMap { PlayerArtistFix.applied(to: snapshot(artist: $0), state: fix)?.trackKey }
         expectEqual(keys.count, 4, "署名纠正: 四拍都拿到了快照")
         expectEqual(Set(keys).count, 1, "署名纠正: 歌词换了四句,曲目身份仍是同一个")
         expectEqual(keys.first, "Stake|爱情慢慢来", "署名纠正: 稳定下来的身份用的是真署名")
@@ -3440,31 +3426,31 @@ func runPlayerIdentityTests() {
         // 比 App 的轮询慢一截，换歌头几秒 App 只拿得到脏署名——让它参与身份，一首歌里身份
         // 会抖三四次，而封面取图的完成回调正是拿身份核对的，每次都被丢掉（实测现象：这个
         // 播放器永远没有封面，日志里一个字都没有）。
-        expectEqual(F.artistIsUnreliable(bundle: "com.kugou.mac.Music", state: fix), true,
+        expectEqual(PlayerArtistFix.artistIsUnreliable(bundle: "com.kugou.mac.Music", state: fix), true,
                     "署名纠正: 发布过纠正的播放器，署名按不可信处理")
-        expectEqual(F.artistIsUnreliable(bundle: "com.spotify.client", state: fix), false,
+        expectEqual(PlayerArtistFix.artistIsUnreliable(bundle: "com.spotify.client", state: fix), false,
                     "署名纠正: 别的播放器照旧可信")
-        expectEqual(F.artistIsUnreliable(bundle: "com.kugou.mac.Music", state: nil), false,
+        expectEqual(PlayerArtistFix.artistIsUnreliable(bundle: "com.kugou.mac.Music", state: nil), false,
                     "署名纠正: 没发布过纠正时不做任何假设")
 
         // 曲名不参与「可不可信」的判断：换歌那一刻发布的还是上一首，而这里问的是播放器。
-        expectEqual(F.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: "被窝里面心酸",
+        expectEqual(PlayerArtistFix.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: "被窝里面心酸",
                                         title: "另一首歌", state: fix),
                     "|另一首歌",
                     "署名纠正: 换到纠正还没跟上的那一首，身份同样不含署名")
 
         let dirtyRun = ["真的并不是我太过见外", "被窝里面心酸", "Stake", "像个士兵原地待命"]
-            .map { F.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: $0,
+            .map { PlayerArtistFix.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: $0,
                                        title: "爱情慢慢来", state: fix) }
         expectEqual(Set(dirtyRun).count, 1,
                     "署名纠正: 署名怎么抖，曲目身份纹丝不动（这正是封面丢失的根因）")
         expectEqual(dirtyRun.first, "|爱情慢慢来", "署名纠正: 身份就是「曲名」本身")
 
-        expectEqual(F.correctedTrackKey(bundle: "com.spotify.client", artist: "Lady Gaga",
+        expectEqual(PlayerArtistFix.correctedTrackKey(bundle: "com.spotify.client", artist: "Lady Gaga",
                                         title: "爱情慢慢来", state: fix),
                     "Lady Gaga|爱情慢慢来",
                     "署名纠正: 别的播放器的曲目身份照旧带署名")
-        expectEqual(F.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: "许茹芸",
+        expectEqual(PlayerArtistFix.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: "许茹芸",
                                         title: "泪海", state: nil),
                     "许茹芸|泪海",
                     "署名纠正: 没发布过纠正时，身份照旧带署名")
@@ -3475,23 +3461,23 @@ func runPlayerIdentityTests() {
         // 于是换歌头十几秒一直在跳歌词(实测依次是 `原唱：谈柒柒` `作曲：廖伟志`
         // `【版权所有 未经许可 不得翻`)。判据不看内容,只问"播放器可不可信 + 这一首的纠正到了
         // 没有",没到就空着 —— 跟广告 / 电台口白时把歌手位清空是同一个口径。
-        expectEqual(F.displayArtist(bundle: "com.kugou.mac.Music", title: "爱情慢慢来",
+        expectEqual(PlayerArtistFix.displayArtist(bundle: "com.kugou.mac.Music", title: "爱情慢慢来",
                                     artist: "Stake", state: fix), "Stake",
                     "显示署名: 纠正已经落地 → 照常显示")
         for dirty in ["原唱：谈柒柒", "作曲：廖伟志", "【版权所有 未经许可 不得翻", "被窝里面心酸"] {
-            expectEqual(F.displayArtist(bundle: "com.kugou.mac.Music", title: "另一首歌",
+            expectEqual(PlayerArtistFix.displayArtist(bundle: "com.kugou.mac.Music", title: "另一首歌",
                                         artist: dirty, state: fix), "",
                         "显示署名: 纠正还没跟上这一首 → 空着,不把歌词/制作信息冒充成歌手: \(dirty)")
         }
-        expectEqual(F.displayArtist(bundle: "com.spotify.client", title: "Shallow",
+        expectEqual(PlayerArtistFix.displayArtist(bundle: "com.spotify.client", title: "Shallow",
                                     artist: "Lady Gaga", state: fix), "Lady Gaga",
                     "显示署名: 别的播放器一个字都不动")
-        expectEqual(F.displayArtist(bundle: "com.kugou.mac.Music", title: "泪海",
+        expectEqual(PlayerArtistFix.displayArtist(bundle: "com.kugou.mac.Music", title: "泪海",
                                     artist: "许茹芸", state: nil), "许茹芸",
                     "显示署名: 没发布过纠正时不做任何假设,照常显示")
         // 反向哨兵:这条判据只能作用在显示上。曲目身份那条(correctedTrackKey)剔的是署名本身,
         // 两者判据相同、用途不同 —— 别拿 displayArtist 去拼 key,空串是另一个 key。
-        expectEqual(F.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: "被窝里面心酸",
+        expectEqual(PlayerArtistFix.correctedTrackKey(bundle: "com.kugou.mac.Music", artist: "被窝里面心酸",
                                         title: "爱情慢慢来", state: fix),
                     "|爱情慢慢来",
                     "显示署名: 身份那条不受影响(两条各管各的)")
@@ -3501,10 +3487,9 @@ func runPlayerIdentityTests() {
     // 那类播放器把当前这句歌词写进 artist、把「歌名 - 歌手」整串写进 title。引擎拆出真
     // 曲名与真署名一起发布(fixedTitle),App 要换成同一对,否则歌词缓存 key 对不上。
     do {
-        typealias F = PlayerArtistFix
         let bundle = "com.example.lyricplayer"
         let rawTitle = "漫步人生路 - 邓丽君"
-        let fix = F.State(bundle: bundle, title: rawTitle, artist: "邓丽君",
+        let fix = PlayerArtistFix.State(bundle: bundle, title: rawTitle, artist: "邓丽君",
                           fixedTitle: "漫步人生路", unreliable: true)
         func snapshot(artist: String, title: String) -> MediaControlSnapshot? {
             let json = """
@@ -3513,38 +3498,38 @@ func runPlayerIdentityTests() {
             return try? JSONDecoder().decode(MediaControlSnapshot.self, from: Data(json.utf8))
         }
 
-        let applied = F.applied(to: snapshot(artist: "在你身边路虽远未疲倦", title: rawTitle), state: fix)
+        let applied = PlayerArtistFix.applied(to: snapshot(artist: "在你身边路虽远未疲倦", title: rawTitle), state: fix)
         expectEqual(applied?.artist, "邓丽君", "曲名纠正: 署名换成拆出来的真署名")
         expectEqual(applied?.title, "漫步人生路", "曲名纠正: 曲名换成拆出来的真曲名")
-        expectEqual(F.applied(to: snapshot(artist: "伴你漫步一段又一段", title: "另一首 - 别人"), state: fix)?.title,
+        expectEqual(PlayerArtistFix.applied(to: snapshot(artist: "伴你漫步一段又一段", title: "另一首 - 别人"), state: fix)?.title,
                     "另一首 - 别人", "曲名纠正: 曲名对不上的快照原样放行")
 
         // 换过的快照再拿去问(界面 displayArtist 就是这么问的)也得认:只认原样曲名的话,纠正
         // 落地之后歌手位反而一直空着。
-        expectEqual(F.displayArtist(bundle: bundle, title: "漫步人生路", artist: "邓丽君", state: fix), "邓丽君",
+        expectEqual(PlayerArtistFix.displayArtist(bundle: bundle, title: "漫步人生路", artist: "邓丽君", state: fix), "邓丽君",
                     "曲名纠正: 拿换过的曲名问显示署名,照常显示")
-        expectEqual(F.applied(to: applied, state: fix)?.title, "漫步人生路",
+        expectEqual(PlayerArtistFix.applied(to: applied, state: fix)?.title, "漫步人生路",
                     "曲名纠正: 已经换过的快照再套一次不会再变")
 
         // 身份:换过曲名的快照、纠正还没落地的快照、封面那次独立取回的原始载荷,必须是同一个。
         let keys = [
-            F.correctedTrackKey(bundle: bundle, artist: "邓丽君", title: "漫步人生路", state: fix),
-            F.correctedTrackKey(bundle: bundle, artist: "作曲: 中岛美雪", title: rawTitle, state: fix),
-            F.correctedTrackKey(bundle: bundle, artist: "伴你漫步一段又一段", title: rawTitle, state: fix),
+            PlayerArtistFix.correctedTrackKey(bundle: bundle, artist: "邓丽君", title: "漫步人生路", state: fix),
+            PlayerArtistFix.correctedTrackKey(bundle: bundle, artist: "作曲: 中岛美雪", title: rawTitle, state: fix),
+            PlayerArtistFix.correctedTrackKey(bundle: bundle, artist: "伴你漫步一段又一段", title: rawTitle, state: fix),
         ]
         expectEqual(Set(keys).count, 1, "曲名纠正: 换没换曲名,曲目身份都是同一个(纠正落地那一刻不抖)")
         expectEqual(keys.first, "|\(rawTitle)", "曲名纠正: 身份折回播放器原样报的曲名")
 
         // 没有 fixedTitle 的纠正(酷狗那类)不动曲名。
-        let artistOnly = F.State(bundle: bundle, title: rawTitle, artist: "邓丽君", unreliable: true)
-        expectEqual(F.applied(to: snapshot(artist: "歌词", title: rawTitle), state: artistOnly)?.title, rawTitle,
+        let artistOnly = PlayerArtistFix.State(bundle: bundle, title: rawTitle, artist: "邓丽君", unreliable: true)
+        expectEqual(PlayerArtistFix.applied(to: snapshot(artist: "歌词", title: rawTitle), state: artistOnly)?.title, rawTitle,
                     "曲名纠正: 没发布 fixedTitle 时曲名不动")
-        expectEqual(F.title(forBundle: bundle, title: rawTitle, state: artistOnly), nil,
+        expectEqual(PlayerArtistFix.title(forBundle: bundle, title: rawTitle, state: artistOnly), nil,
                     "曲名纠正: 没发布 fixedTitle 时不给曲名")
 
         // 旧文件没有 fixedTitle 键,照旧解得出来。
         let legacy = try? JSONDecoder().decode(
-            F.State.self, from: Data(#"{"bundle":"b","title":"t","artist":"a","unreliable":true}"#.utf8))
+            PlayerArtistFix.State.self, from: Data(#"{"bundle":"b","title":"t","artist":"a","unreliable":true}"#.utf8))
         expectEqual(legacy?.fixedTitle, "", "曲名纠正: 没有 fixedTitle 键的旧文件解成空串")
         expectEqual(legacy?.stableField, "", "曲名纠正: 没有 stableField 键的旧文件解成空串(按曲名比)")
     }
@@ -3553,10 +3538,9 @@ func runPlayerIdentityTests() {
     // 反过来的那类播放器:title 每唱一句换一次,「歌名 - 歌手」塞在 artist 里。拿 title 比只对得上
     // 一拍,所以适用范围改按原样的 artist;曲目身份剔掉曲名、留原样的 artist。
     do {
-        typealias F = PlayerArtistFix
         let bundle = "com.example.lyricplayer"
         let rawArtist = "邓丽君 - 漫步人生路"
-        let fix = F.State(bundle: bundle, artist: "邓丽君", fixedTitle: "漫步人生路",
+        let fix = PlayerArtistFix.State(bundle: bundle, artist: "邓丽君", fixedTitle: "漫步人生路",
                           stableField: "artist", rawArtist: rawArtist, unreliable: true)
         func snapshot(artist: String, title: String) -> MediaControlSnapshot? {
             let json = """
@@ -3566,21 +3550,21 @@ func runPlayerIdentityTests() {
         }
 
         let lines = ["作曲: 中岛美雪", "在你身边路虽远未疲倦", "伴你漫步一段又一段"]
-        let applied = lines.compactMap { F.applied(to: snapshot(artist: rawArtist, title: $0), state: fix) }
+        let applied = lines.compactMap { PlayerArtistFix.applied(to: snapshot(artist: rawArtist, title: $0), state: fix) }
         expectEqual(applied.count, 3, "歌词在 title 里: 三拍都拿到了快照")
         expectEqual(Set(applied.map { "\($0.artist ?? "")|\($0.title ?? "")" }), ["邓丽君|漫步人生路"],
                     "歌词在 title 里: 每一拍都换成同一对真身份")
-        expectEqual(F.applied(to: snapshot(artist: "别人 - 别的歌", title: "歌词"), state: fix)?.title, "歌词",
+        expectEqual(PlayerArtistFix.applied(to: snapshot(artist: "别人 - 别的歌", title: "歌词"), state: fix)?.title, "歌词",
                     "歌词在 title 里: 原样 artist 对不上的快照原样放行")
-        expectEqual(F.displayArtist(bundle: bundle, title: "漫步人生路", artist: "邓丽君", state: fix), "邓丽君",
+        expectEqual(PlayerArtistFix.displayArtist(bundle: bundle, title: "漫步人生路", artist: "邓丽君", state: fix), "邓丽君",
                     "歌词在 title 里: 拿换过的快照问显示署名,照常显示")
 
-        let keys = lines.map { F.correctedTrackKey(bundle: bundle, artist: rawArtist, title: $0, state: fix) }
-            + [F.correctedTrackKey(bundle: bundle, artist: "邓丽君", title: "漫步人生路", state: fix)]
+        let keys = lines.map { PlayerArtistFix.correctedTrackKey(bundle: bundle, artist: rawArtist, title: $0, state: fix) }
+            + [PlayerArtistFix.correctedTrackKey(bundle: bundle, artist: "邓丽君", title: "漫步人生路", state: fix)]
         expectEqual(Set(keys).count, 1, "歌词在 title 里: 歌词怎么换、换没换过,曲目身份都是同一个")
         expectEqual(keys.first, "\(rawArtist)|", "歌词在 title 里: 身份剔掉曲名、留原样的 artist")
         // 换歌那一拍,文件里还是上一首:身份照样不含曲名,不会一句一个身份。
-        expectEqual(F.correctedTrackKey(bundle: bundle, artist: "陈慧琳 - 记事本", title: "第一句歌词", state: fix),
+        expectEqual(PlayerArtistFix.correctedTrackKey(bundle: bundle, artist: "陈慧琳 - 记事本", title: "第一句歌词", state: fix),
                     "陈慧琳 - 记事本|", "歌词在 title 里: 纠正还没跟上的那一首,身份同样不含曲名")
     }
 
@@ -3674,18 +3658,17 @@ private func amazonFavoriteChecks() {
     expectEqual(LevelDBReader.snappyDecode([6, 1 << 2, 97, 98]), nil, "Snappy: 解出来比声明的短就是坏块")
     expectEqual(LevelDBReader.snappyDecode([2, 0 << 2 | 1, 9]), nil, "Snappy: 拷贝的源超出已解出的部分")
 
-    typealias A = AmazonMusicFavoriteControl
-    expectEqual(A.trackASIN(inRecord: b), "B0BBBBBBB2", "Amazon 资料库: 认的是 asin 字段,不是 albumAsin")
-    expectEqual(A.trackASIN(inRecord: Array("serialization::archive".utf8)), nil, "Amazon 资料库: 没有 asin 字段")
-    expectEqual(A.libraryContains(asin: "B0CCCCCCC3", path: dir), true, "Amazon 资料库: 日志里新加的那首在库里")
-    expectEqual(A.libraryContains(asin: "B0AAAAAAA1", path: dir), false,
+    expectEqual(AmazonMusicFavoriteControl.trackASIN(inRecord: b), "B0BBBBBBB2", "Amazon 资料库: 认的是 asin 字段,不是 albumAsin")
+    expectEqual(AmazonMusicFavoriteControl.trackASIN(inRecord: Array("serialization::archive".utf8)), nil, "Amazon 资料库: 没有 asin 字段")
+    expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0CCCCCCC3", path: dir), true, "Amazon 资料库: 日志里新加的那首在库里")
+    expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0AAAAAAA1", path: dir), false,
                 "Amazon 资料库: 删掉的那首不在,别的记录的 albumAsin 恰好是它也不算")
-    expectEqual(A.libraryContains(asin: "B0CCCCCCC3", path: dir + "/missing"), nil, "Amazon 资料库: 目录不在读不出")
-    expectEqual([A.isPlayBarArt(["artWrapper", "album", "small"]), A.isPlayBarArt(["artWrapper", "album", "large"])],
+    expectEqual(AmazonMusicFavoriteControl.libraryContains(asin: "B0CCCCCCC3", path: dir + "/missing"), nil, "Amazon 资料库: 目录不在读不出")
+    expectEqual([AmazonMusicFavoriteControl.isPlayBarArt(["artWrapper", "album", "small"]), AmazonMusicFavoriteControl.isPlayBarArt(["artWrapper", "album", "large"])],
                 [true, false], "Amazon 界面: 播放条封面是 small,正在播放页里的大封面不算")
-    expectEqual([A.isDialogConfirm(["btn", "dialogButton", "large", "solid"]), A.isDialogConfirm(["btn", "dialogButton", "outline"])],
+    expectEqual([AmazonMusicFavoriteControl.isDialogConfirm(["btn", "dialogButton", "large", "solid"]), AmazonMusicFavoriteControl.isDialogConfirm(["btn", "dialogButton", "outline"])],
                 [true, false], "Amazon 界面: 确认框只按实心那颗(另一颗是取消)")
-    expectEqual(A.isNowPlayingRoot(["x3", "childViewShowing", "nowPlayingShowing", "hasTrackLoaded"]), true,
+    expectEqual(AmazonMusicFavoriteControl.isNowPlayingRoot(["x3", "childViewShowing", "nowPlayingShowing", "hasTrackLoaded"]), true,
                 "Amazon 界面: 正在播放页开着时根上带 nowPlayingShowing")
 
     // 洛雪「搜索并播放」链接:data 是整段 JSON 的 URL 编码,解回来字段齐全;& = + 都编码掉。
@@ -3724,7 +3707,6 @@ private func amazonFavoriteChecks() {
                 LXMusicLinks.searchMaxLength, "洛雪搜索链接: 截到它校验的上限")
     expectEqual(LXMusicLinks.searchURL(keywords: "  "), nil, "洛雪搜索链接: 空的不给")
     // 「稍后播放」记录:样例跟引擎各读一遍;加、划掉、过期、上限。
-    typealias Later = LXMusicPlayLater
     let laterSample = Later.decode(FileIO.read(URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("shared/testdata/lx-play-later.json")))
@@ -3750,7 +3732,6 @@ private func amazonFavoriteChecks() {
     expectEqual(Later.maxAge, 6 * 3600, "稍后播放: 6 小时,跟引擎 lxMusicPlayLaterTTL 一致")
 
     // 洛雪开放 API:配置、推送解析、位置外推、认这一首、音量换算、封面换 https。
-    typealias API = LXMusicOpenAPI
     let cfg = API.config(in: Data(#"{"setting":{"openAPI.enable":true,"openAPI.port":"23331","openAPI.bindLan":true}}"#.utf8))
     expectEqual(cfg, API.Config(enabled: true, port: 23331, bindLan: true), "洛雪开放 API: 读开关、端口(字符串也认)、局域网")
     expectEqual(API.config(in: Data(#"{"setting":{}}"#.utf8)), API.Config(enabled: false, port: 23330, bindLan: false),
@@ -3878,7 +3859,6 @@ private func amazonFavoriteChecks() {
     expectEqual(check.summary().map { abs($0.median - 0.05) < 0.001 && $0.count == 2 }, true, "对时自检: 中位数")
 
     // 洛雪的「我的收藏」:本地库里 listId 为 love 的那份,按歌名和歌手逐字对。
-    typealias LX = LXMusicFavoriteControl
     let lxDB = NSTemporaryDirectory() + "lyrimuse-selftest-lx-\(ProcessInfo.processInfo.processIdentifier)-\(UUID().uuidString).db"
     defer { try? FileManager.default.removeItem(atPath: lxDB) }
     let create = Process()
@@ -3956,9 +3936,6 @@ private func amazonFavoriteChecks() {
 /// 用闸门让 AX 桩停在后台,由主线程的一次事件放行。验证响应与失败契约,不按耗时阈值判断、不操作真实播放器。
 @MainActor
 private func menuControlDispatchTests() {
-    typealias Controller = MusicPlaybackController
-    typealias Command = PlaybackMenuControl.Command
-    typealias Outcome = PlaybackMenuControl.Outcome
     for player in [PlaybackPlayer.qqMusic, .netease, .soda, .mygoMusic] {
         let original = Controller.onControlWithheld
         var reasons: [Controller.WithheldReason] = []

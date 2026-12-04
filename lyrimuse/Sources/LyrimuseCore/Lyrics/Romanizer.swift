@@ -1165,9 +1165,10 @@ public enum Romanizer {
         return .other
     }
 
+    private struct Run { let kind: ScriptRunKind; let start: Int; let end: Int }
+
     /// 纯汉字连续段的 UTF16 区间,且至少一侧挨着硬边界——判据见上面的注释。
     private static func independentHanUTF16Ranges(in text: String) -> [Range<Int>] {
-        struct Run { let kind: ScriptRunKind; let start: Int; let end: Int }
         var runs: [Run] = []
         var utf16Pos = 0
         var runStart = 0

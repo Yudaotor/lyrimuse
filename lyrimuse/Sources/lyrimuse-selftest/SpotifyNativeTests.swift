@@ -4,6 +4,13 @@ import Foundation
 // Spotify 原生客户端本机数据面:图床地址识别与换档、通知里的广告分类提示、位置探针输出解析。
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计数不中断)。
 
+private typealias B = BrowserPositionProbe
+private typealias H = SpotifyNotificationHint
+private typealias M = MusicPlaybackController
+private typealias Mode = MusicPlaybackController.MusicPlaybackMode
+private typealias O = MusicPlaybackController.PlaybackModeOptions
+private typealias P = SpotifyPositionProbe
+
 @MainActor
 func runSpotifyNativeTests() {
     // ---- SpotifyArtworkURL:识别 / 换档 / 下载顺序 / URI 分类 ----
@@ -71,7 +78,6 @@ func runSpotifyNativeTests() {
 
     // ---- SpotifyNotificationHint.contentKind:按 URI 类型段分类 ----
     do {
-        typealias H = SpotifyNotificationHint
         expectEqual(H.contentKind(ofURI: "spotify:track:5jQI2r1RdgtuT8S3iG8zFC"), .music, "URI 分类: 曲目是歌")
         expectEqual(H.contentKind(ofURI: "spotify:local:Artist:Album:Title:215"), .music, "URI 分类: 本地文件是歌")
         expectEqual(H.contentKind(ofURI: "spotify:ad:1234"), .ad, "URI 分类: 广告")
@@ -110,7 +116,6 @@ func runSpotifyNativeTests() {
 
     // ---- SpotifyPositionProbe.parseProbeOutput ----
     do {
-        typealias P = SpotifyPositionProbe
         let art = "https://i.scdn.co/image/ab67616d0000b273bb54dde68cd23e2a268ae0f5"
         let ok = P.parseProbeOutput("123456|spotify:track:5jQI2r1RdgtuT8S3iG8zFC|\(art)\n")
         expectEqual(ok?.position, 123.456, "探针输出: 毫秒整数 → 秒")
@@ -149,7 +154,6 @@ func runSpotifyNativeTests() {
 
     // ---- MusicPlaybackController.spotifyPlaybackState(fromModePart:):随机 / 循环两颗键的可用性闸 ----
     do {
-        typealias M = MusicPlaybackController
         func mode(_ part: String) -> M.MusicPlaybackMode? { M.spotifyPlaybackState(fromModePart: part)?.mode }
         func options(_ part: String) -> M.PlaybackModeOptions? { M.spotifyPlaybackState(fromModePart: part)?.options }
         expectEqual(mode("true;true"), .shuffle, "随机闸: 开着且允许 → 随机")
@@ -176,8 +180,6 @@ func runSpotifyNativeTests() {
 
     // ---- 循环键下一档、能切哪几档 ----
     do {
-        typealias Mode = MusicPlaybackController.MusicPlaybackMode
-        typealias O = MusicPlaybackController.PlaybackModeOptions
         expectEqual([Mode.list, .shuffle, .repeatAll, .repeatOne].map { $0.nextRepeat(allowsRepeatOne: true) },
                     [Mode.repeatAll, .repeatAll, .repeatOne, .list], "循环键(有单曲循环): 关 → 列表循环 → 单曲循环 → 关")
         expectEqual([Mode.list, .shuffle, .repeatAll].map { $0.nextRepeat(allowsRepeatOne: false) },
@@ -191,7 +193,6 @@ func runSpotifyNativeTests() {
 
     // ---- 设模式时上次没读到模式(锁屏、窗口关着):当场重读再判,不按空集合降成列表 ----
     do {
-        typealias M = MusicPlaybackController
         var rereads = 0
         func write(_ target: M.MusicPlaybackMode, known: M.PlaybackModeOptions?,
                    reread: M.PlaybackModeState?) -> M.PlaybackModeState? {
@@ -217,7 +218,6 @@ func runSpotifyNativeTests() {
 // 地址是 Safari 里 open.spotify.com 播放时 `img[data-testid=cover-art-image]` 的真实 src(300 档 webp)。
 @MainActor
 func runSpotifyWebProbeReadingTests() {
-    typealias B = BrowserPositionProbe
     let art = "https://i.scdn.co/image/ab67616d0000e1a3189e41798cd255d340b21be9"
     let r = B.parseReading(fromOsascriptOutput: "\"168|0|\(art)\"")
     expectEqual(r?.seconds, 168, "网页探针: 三段输出的秒数")

@@ -1,12 +1,13 @@
 import Foundation
 import LyrimuseCore
 
+private typealias M = MediaControlClient
+private typealias T = MediaControlClient.FocusFallbackTarget
+
 /// 系统焦点停在一家暂停着的播放器上、别家在放:认哪几家、从全部会话里挑谁、多久扫一次、粘性、播放控制发给谁、接线契约。
 /// 会话样例照 nowplaying-clients 列全部会话的输出形状造(reAMP 在放、Pine 暂停着,见 02 章决策 192)。
 @MainActor
 func pausedFocusChecks() {
-    typealias M = MediaControlClient
-    typealias T = M.FocusFallbackTarget
     let reamp = PlaybackPlayer.reamp.bundleIdentifier
     let pine = PlaybackPlayer.pinePlayer.bundleIdentifier
 

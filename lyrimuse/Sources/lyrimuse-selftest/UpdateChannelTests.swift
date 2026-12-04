@@ -4,6 +4,10 @@ import Foundation
 // 更新频道:版本号解析 / 构建号映射(与 lyrimuse/scripts/build-version.sh 交叉校验)/ Release 列表解析 /
 // 「接收测试版更新」该读哪份 appcast。由 main.swift 的注册表按组调用。
 
+private typealias F = SoftwareUpdateFlow
+private typealias R = SoftwareUpdateCheckRules
+private typealias V = ReleaseVersion
+
 @MainActor
 func runUpdateChannelTests() {
     // ---- ReleaseVersion(「接收测试版」开关)----
@@ -13,7 +17,6 @@ func runUpdateChannelTests() {
     // 真源是 shell 脚本,下面用一张表交叉校验两边一致。
     do {
         print("\n== 版本号与构建号 ==")
-        typealias V = ReleaseVersion
         expectEqual(V(tag: "v1.6.0")?.buildNumberString, "1.6.0.1000", "构建号: 正式版第四段 1000")
         expectEqual(V(tag: "1.6.0")?.displayString, "1.6.0", "解析: 不带 v 也认")
         expectEqual(V(tag: "v1.6.0-alpha.3")?.buildNumberString, "1.6.0.3", "构建号: alpha.N → N")
@@ -71,7 +74,6 @@ func runUpdateChannelTests() {
     // ---- UpdateChannel(Release 列表 → 该读哪份 appcast)----
     do {
         print("\n== 测试版频道 ==")
-        typealias U = UpdateChannel
         let json = """
         [
           {"tag_name":"v1.6.0-beta.2","prerelease":true,"draft":false},
@@ -81,31 +83,31 @@ func runUpdateChannelTests() {
           {"tag_name":"v1.4.0","prerelease":false,"draft":false}
         ]
         """
-        let releases = U.parseReleases(Data(json.utf8))
+        let releases = UpdateChannel.parseReleases(Data(json.utf8))
         expectEqual(releases?.count, 5, "解析: 五条都读到(含 draft 与不合形态的 tag)")
-        expectEqual(releases?.first, U.Release(tag: "v1.6.0-beta.2", prerelease: true, draft: false), "解析: 三个字段")
-        expectEqual(U.newestRelease(releases ?? [])?.tag, "v1.6.0-beta.2",
+        expectEqual(releases?.first, UpdateChannel.Release(tag: "v1.6.0-beta.2", prerelease: true, draft: false), "解析: 三个字段")
+        expectEqual(UpdateChannel.newestRelease(releases ?? [])?.tag, "v1.6.0-beta.2",
                     "挑选: 非 draft、能解析里版本最高的 → beta.2(draft 的 beta.3 不算,nightly 解析不了跳过)")
-        expectEqual(U.betaFeedURL(releases: releases ?? [])?.absoluteString,
+        expectEqual(UpdateChannel.betaFeedURL(releases: releases ?? [])?.absoluteString,
                     "https://github.com/Yudaotor/lyrimuse/releases/download/v1.6.0-beta.2/appcast.xml",
                     "挑选: appcast 在它自己的 tag 目录下,不是 latest")
-        let after = [U.Release(tag: "v1.6.0-beta.2", prerelease: true, draft: false),
-                     U.Release(tag: "v1.6.0", prerelease: false, draft: false)]
-        expectEqual(U.newestRelease(after)?.tag, "v1.6.0", "挑选: 同号正式版压过 beta(beta 用户也被带回正式版)")
-        expectEqual(U.betaFeedURL(releases: []), nil, "挑选: 空列表 → nil(退回默认 latest)")
-        expectEqual(U.betaFeedURL(releases: [U.Release(tag: "nightly", prerelease: true, draft: false)]), nil,
+        let after = [UpdateChannel.Release(tag: "v1.6.0-beta.2", prerelease: true, draft: false),
+                     UpdateChannel.Release(tag: "v1.6.0", prerelease: false, draft: false)]
+        expectEqual(UpdateChannel.newestRelease(after)?.tag, "v1.6.0", "挑选: 同号正式版压过 beta(beta 用户也被带回正式版)")
+        expectEqual(UpdateChannel.betaFeedURL(releases: []), nil, "挑选: 空列表 → nil(退回默认 latest)")
+        expectEqual(UpdateChannel.betaFeedURL(releases: [UpdateChannel.Release(tag: "nightly", prerelease: true, draft: false)]), nil,
                     "挑选: 全是解析不了的 tag → nil")
-        expectEqual(U.parseReleases(Data("{\"tag_name\":\"v1\"}".utf8)) == nil, true, "解析: 顶层不是数组 → nil")
-        expectEqual(U.parseReleases(Data("[{\"prerelease\":true}]".utf8)) == nil, true, "解析: 缺 tag_name → 整份不信")
-        expectEqual(U.parseReleases(Data("[]".utf8))?.isEmpty, true, "解析: 空数组 → 空列表(不是 nil)")
+        expectEqual(UpdateChannel.parseReleases(Data("{\"tag_name\":\"v1\"}".utf8)) == nil, true, "解析: 顶层不是数组 → nil")
+        expectEqual(UpdateChannel.parseReleases(Data("[{\"prerelease\":true}]".utf8)) == nil, true, "解析: 缺 tag_name → 整份不信")
+        expectEqual(UpdateChannel.parseReleases(Data("[]".utf8))?.isEmpty, true, "解析: 空数组 → 空列表(不是 nil)")
         let now = Date()
-        expectEqual(U.shouldRefresh(now: now, fetchedAt: nil, retryNotBefore: nil), true, "刷新: 从没取过 → 取")
-        expectEqual(U.shouldRefresh(now: now, fetchedAt: now.addingTimeInterval(-600), retryNotBefore: nil), false, "刷新: 10 分钟前取过 → 不取")
-        expectEqual(U.shouldRefresh(now: now, fetchedAt: now.addingTimeInterval(-7200), retryNotBefore: nil), true, "刷新: 超过 1 小时 → 取")
-        expectEqual(U.shouldRefresh(now: now, fetchedAt: now.addingTimeInterval(600), retryNotBefore: nil), true, "刷新: 取数时间在未来(时钟回拨)→ 当过期")
-        expectEqual(U.shouldRefresh(now: now, fetchedAt: nil, retryNotBefore: now.addingTimeInterval(60)), false, "刷新: 退避期内连首次也不发")
-        expectEqual(U.releasesAPIURL.host, "api.github.com", "地址: 只打 api.github.com(01 章对外请求表已登记这个 host)")
-        expectEqual(U.appcastURL(forTag: "v1.6.0").absoluteString.hasPrefix("https://github.com/Yudaotor/lyrimuse/releases/download/v1.6.0/"), true,
+        expectEqual(UpdateChannel.shouldRefresh(now: now, fetchedAt: nil, retryNotBefore: nil), true, "刷新: 从没取过 → 取")
+        expectEqual(UpdateChannel.shouldRefresh(now: now, fetchedAt: now.addingTimeInterval(-600), retryNotBefore: nil), false, "刷新: 10 分钟前取过 → 不取")
+        expectEqual(UpdateChannel.shouldRefresh(now: now, fetchedAt: now.addingTimeInterval(-7200), retryNotBefore: nil), true, "刷新: 超过 1 小时 → 取")
+        expectEqual(UpdateChannel.shouldRefresh(now: now, fetchedAt: now.addingTimeInterval(600), retryNotBefore: nil), true, "刷新: 取数时间在未来(时钟回拨)→ 当过期")
+        expectEqual(UpdateChannel.shouldRefresh(now: now, fetchedAt: nil, retryNotBefore: now.addingTimeInterval(60)), false, "刷新: 退避期内连首次也不发")
+        expectEqual(UpdateChannel.releasesAPIURL.host, "api.github.com", "地址: 只打 api.github.com(01 章对外请求表已登记这个 host)")
+        expectEqual(UpdateChannel.appcastURL(forTag: "v1.6.0").absoluteString.hasPrefix("https://github.com/Yudaotor/lyrimuse/releases/download/v1.6.0/"), true,
                     "地址: appcast 目录与 release.yml 里 enclosure 的目录同形")
 
         // 真网核对(默认不跑):LYRIMUSE_LIVE_GITHUB=1 时真的拉一次 Release 列表,断言解析得动、挑出来的是个合法版本。
@@ -113,14 +115,14 @@ func runUpdateChannelTests() {
             print("\n== 测试版频道真网核对 ==")
             let sem = DispatchSemaphore(value: 0)
             nonisolated(unsafe) var payload: Data?
-            var request = URLRequest(url: U.releasesAPIURL)
+            var request = URLRequest(url: UpdateChannel.releasesAPIURL)
             request.timeoutInterval = 15
             request.setValue("Lyrimuse-selftest", forHTTPHeaderField: "User-Agent")
             URLSession.shared.dataTask(with: request) { data, _, _ in payload = data; sem.signal() }.resume()
             _ = sem.wait(timeout: .now() + 20)
-            let live = payload.flatMap(U.parseReleases)
+            let live = payload.flatMap(UpdateChannel.parseReleases)
             expectEqual((live?.count ?? 0) > 0, true, "真网: Release 列表拉得到且解析得动(\(live?.count ?? 0) 条)")
-            let newest = U.newestRelease(live ?? [])
+            let newest = UpdateChannel.newestRelease(live ?? [])
             expectEqual(newest != nil, true, "真网: 挑得出版本最高的 Release(\(newest?.tag ?? "-"))")
         }
     }
@@ -138,8 +140,6 @@ func runUpdateChannelTests() {
     // ---- 「软件更新」页发起检查:会话正给用户看着时 Sparkle 只回 showUpdateInFocus ----
     do {
         print("\n== 软件更新页:再查一次不卡在「正在检查」 ==")
-        typealias R = SoftwareUpdateCheckRules
-        typealias F = SoftwareUpdateFlow
         expectEqual(R.startsCheck(flow: .idle, holdingReply: true, canCheck: true), false,
                     "发起检查: 已查到新版、攥着「找到了」没答时不再发(Sparkle 只会拉到前面)")
         expectEqual(R.startsCheck(flow: .readyToInstall, holdingReply: true, canCheck: true), false,
@@ -189,100 +189,99 @@ func runUpdateChannelTests() {
     // ---- 已下好的更新:自己挑时机装、提醒(UpdateAutoInstall,15 章决策 137)----
     do {
         print("\n== 已下好的更新自己装 ==")
-        typealias U = UpdateAutoInstall
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        let quiet = now.addingTimeInterval(-U.quietAfterPlayback)
+        let quiet = now.addingTimeInterval(-UpdateAutoInstall.quietAfterPlayback)
         func c(enabled: Bool = true, playing: Bool = false, since: Date? = quiet, locked: Bool = false,
                saver: Bool = false, wake: Date? = nil, idle: TimeInterval = 0, window: Bool = false,
-               unsaved: Bool = false) -> U.Conditions {
-            U.Conditions(autoInstallEnabled: enabled, isPlaying: playing, notPlayingSince: since, screenLocked: locked,
+               unsaved: Bool = false) -> UpdateAutoInstall.Conditions {
+            UpdateAutoInstall.Conditions(autoInstallEnabled: enabled, isPlaying: playing, notPlayingSince: since, screenLocked: locked,
                          screenSaverRunning: saver, lastWake: wake, userIdleSeconds: idle,
                          blockingWindowOpen: window, unsavedEdits: unsaved)
         }
-        expectEqual(U.verdict(c(enabled: false, locked: true), now: now), .wait(.disabled), "自己装: 「自动下载并安装」关着不装")
-        expectEqual(U.verdict(c(playing: true, since: nil, locked: true, idle: 3600), now: now), .wait(.playing),
+        expectEqual(UpdateAutoInstall.verdict(c(enabled: false, locked: true), now: now), .wait(.disabled), "自己装: 「自动下载并安装」关着不装")
+        expectEqual(UpdateAutoInstall.verdict(c(playing: true, since: nil, locked: true, idle: 3600), now: now), .wait(.playing),
                     "自己装: 放歌时锁屏、闲置都不装")
-        expectEqual(U.verdict(c(since: now.addingTimeInterval(-U.quietAfterPlayback + 1), locked: true), now: now),
+        expectEqual(UpdateAutoInstall.verdict(c(since: now.addingTimeInterval(-UpdateAutoInstall.quietAfterPlayback + 1), locked: true), now: now),
                     .wait(.recentlyPlayed), "自己装: 停播差一秒满时长不装")
-        expectEqual(U.verdict(c(since: nil, locked: true), now: now), .wait(.recentlyPlayed), "自己装: 不知道停了多久当刚停")
-        expectEqual(U.verdict(c(locked: true), now: now), .install(.screenLocked), "自己装: 停满时长 + 锁屏 → 装")
-        expectEqual(U.verdict(c(saver: true), now: now), .install(.screenSaver), "自己装: 停满时长 + 屏保 → 装")
-        expectEqual(U.verdict(c(wake: now.addingTimeInterval(-60)), now: now), .install(.wake), "自己装: 刚唤醒一分钟 → 装")
-        expectEqual(U.verdict(c(wake: now.addingTimeInterval(-U.wakeWindow)), now: now), .install(.wake), "自己装: 唤醒窗口含边界")
-        expectEqual(U.verdict(c(wake: now.addingTimeInterval(-U.wakeWindow - 1)), now: now), .wait(.userActive),
+        expectEqual(UpdateAutoInstall.verdict(c(since: nil, locked: true), now: now), .wait(.recentlyPlayed), "自己装: 不知道停了多久当刚停")
+        expectEqual(UpdateAutoInstall.verdict(c(locked: true), now: now), .install(.screenLocked), "自己装: 停满时长 + 锁屏 → 装")
+        expectEqual(UpdateAutoInstall.verdict(c(saver: true), now: now), .install(.screenSaver), "自己装: 停满时长 + 屏保 → 装")
+        expectEqual(UpdateAutoInstall.verdict(c(wake: now.addingTimeInterval(-60)), now: now), .install(.wake), "自己装: 刚唤醒一分钟 → 装")
+        expectEqual(UpdateAutoInstall.verdict(c(wake: now.addingTimeInterval(-UpdateAutoInstall.wakeWindow)), now: now), .install(.wake), "自己装: 唤醒窗口含边界")
+        expectEqual(UpdateAutoInstall.verdict(c(wake: now.addingTimeInterval(-UpdateAutoInstall.wakeWindow - 1)), now: now), .wait(.userActive),
                     "自己装: 唤醒超过窗口不算刚唤醒")
-        expectEqual(U.verdict(c(wake: now.addingTimeInterval(30)), now: now), .wait(.userActive), "自己装: 唤醒时刻在将来不算")
-        expectEqual(U.verdict(c(idle: U.userIdleThreshold), now: now), .install(.idle), "自己装: 闲置满时长 → 装")
-        expectEqual(U.verdict(c(idle: U.userIdleThreshold - 1), now: now), .wait(.userActive), "自己装: 闲置差一秒、没锁屏 → 不装")
-        expectEqual(U.verdict(c(locked: true, unsaved: true), now: now), .wait(.unsavedEdits), "自己装: 锁屏但有没存的修改不装")
-        expectEqual(U.verdict(c(locked: true, window: true), now: now), .wait(.blockingWindow), "自己装: 锁屏但设置 / 歌词管理开着不装")
-        expectEqual(U.verdict(c(idle: 3600, window: true, unsaved: true), now: now), .wait(.unsavedEdits),
+        expectEqual(UpdateAutoInstall.verdict(c(wake: now.addingTimeInterval(30)), now: now), .wait(.userActive), "自己装: 唤醒时刻在将来不算")
+        expectEqual(UpdateAutoInstall.verdict(c(idle: UpdateAutoInstall.userIdleThreshold), now: now), .install(.idle), "自己装: 闲置满时长 → 装")
+        expectEqual(UpdateAutoInstall.verdict(c(idle: UpdateAutoInstall.userIdleThreshold - 1), now: now), .wait(.userActive), "自己装: 闲置差一秒、没锁屏 → 不装")
+        expectEqual(UpdateAutoInstall.verdict(c(locked: true, unsaved: true), now: now), .wait(.unsavedEdits), "自己装: 锁屏但有没存的修改不装")
+        expectEqual(UpdateAutoInstall.verdict(c(locked: true, window: true), now: now), .wait(.blockingWindow), "自己装: 锁屏但设置 / 歌词管理开着不装")
+        expectEqual(UpdateAutoInstall.verdict(c(idle: 3600, window: true, unsaved: true), now: now), .wait(.unsavedEdits),
                     "自己装: 没存的修改先于窗口报")
-        expectEqual(U.verdict(c(locked: true, saver: true, wake: now, idle: 3600), now: now), .install(.screenLocked),
+        expectEqual(UpdateAutoInstall.verdict(c(locked: true, saver: true, wake: now, idle: 3600), now: now), .install(.screenLocked),
                     "自己装: 几种时机同时成立时报锁屏")
-        expectEqual(U.verdict(c(playing: true, since: nil).simulating(.locked, now: now), now: now), .wait(.playing),
+        expectEqual(UpdateAutoInstall.verdict(c(playing: true, since: nil).simulating(.locked, now: now), now: now), .wait(.playing),
                     "自己装(模拟): 模拟锁屏照样挡在放歌")
-        expectEqual(U.verdict(c().simulating(.locked, now: now), now: now), .install(.screenLocked), "自己装(模拟): 锁屏")
-        expectEqual(U.verdict(c().simulating(.screensaver, now: now), now: now), .install(.screenSaver), "自己装(模拟): 屏保")
-        expectEqual(U.verdict(c().simulating(.wake, now: now), now: now), .install(.wake), "自己装(模拟): 刚唤醒")
-        expectEqual(U.verdict(c().simulating(.idle, now: now), now: now), .install(.idle), "自己装(模拟): 闲置")
-        expectEqual(U.verdict(c(window: true).simulating(.idle, now: now), now: now), .wait(.blockingWindow),
+        expectEqual(UpdateAutoInstall.verdict(c().simulating(.locked, now: now), now: now), .install(.screenLocked), "自己装(模拟): 锁屏")
+        expectEqual(UpdateAutoInstall.verdict(c().simulating(.screensaver, now: now), now: now), .install(.screenSaver), "自己装(模拟): 屏保")
+        expectEqual(UpdateAutoInstall.verdict(c().simulating(.wake, now: now), now: now), .install(.wake), "自己装(模拟): 刚唤醒")
+        expectEqual(UpdateAutoInstall.verdict(c().simulating(.idle, now: now), now: now), .install(.idle), "自己装(模拟): 闲置")
+        expectEqual(UpdateAutoInstall.verdict(c(window: true).simulating(.idle, now: now), now: now), .wait(.blockingWindow),
                     "自己装(模拟): 模拟闲置照样挡在窗口")
         expectEqual(c().simulating(nil, now: now), c(), "自己装(模拟): 不模拟时输入原样")
 
-        expectEqual(U.blocksRestart(windowIdentifiers: ["com_apple_SwiftUI_Settings_window"], panelOpen: false, modalOpen: false),
+        expectEqual(UpdateAutoInstall.blocksRestart(windowIdentifiers: ["com_apple_SwiftUI_Settings_window"], panelOpen: false, modalOpen: false),
                     true, "挡重启: 设置窗口")
         for id in ["lyrics-manager-AppWindow-1", "lyrics-quick-search-AppWindow-1", "lyrics-share-AppWindow-1", "onboarding-AppWindow-1"] {
-            expectEqual(U.blocksRestart(windowIdentifiers: [id], panelOpen: false, modalOpen: false), true, "挡重启: \(id)")
+            expectEqual(UpdateAutoInstall.blocksRestart(windowIdentifiers: [id], panelOpen: false, modalOpen: false), true, "挡重启: \(id)")
         }
-        expectEqual(U.blocksRestart(windowIdentifiers: ["lyrics-window-AppWindow-1", "menubar-center-lyrics", ""],
+        expectEqual(UpdateAutoInstall.blocksRestart(windowIdentifiers: ["lyrics-window-AppWindow-1", "menubar-center-lyrics", ""],
                                     panelOpen: false, modalOpen: false), false, "挡重启: 歌词窗口、菜单栏正中不挡(重启后恢复)")
-        expectEqual(U.blocksRestart(windowIdentifiers: [], panelOpen: true, modalOpen: false), true, "挡重启: 菜单栏面板开着")
-        expectEqual(U.blocksRestart(windowIdentifiers: [], panelOpen: false, modalOpen: true), true, "挡重启: 模态框开着")
+        expectEqual(UpdateAutoInstall.blocksRestart(windowIdentifiers: [], panelOpen: true, modalOpen: false), true, "挡重启: 菜单栏面板开着")
+        expectEqual(UpdateAutoInstall.blocksRestart(windowIdentifiers: [], panelOpen: false, modalOpen: true), true, "挡重启: 模态框开着")
 
         let earlier = now.addingTimeInterval(-7200)
-        expectEqual(U.pendingSince(version: "1.15.0", storedVersion: "1.15.0", storedSince: earlier, now: now), earlier,
+        expectEqual(UpdateAutoInstall.pendingSince(version: "1.15.0", storedVersion: "1.15.0", storedSince: earlier, now: now), earlier,
                     "待装时刻: 同一版沿用最早那次")
-        expectEqual(U.pendingSince(version: "1.15.1", storedVersion: "1.15.0", storedSince: earlier, now: now), now,
+        expectEqual(UpdateAutoInstall.pendingSince(version: "1.15.1", storedVersion: "1.15.0", storedSince: earlier, now: now), now,
                     "待装时刻: 换了版本从现在算")
-        expectEqual(U.pendingSince(version: "1.15.0", storedVersion: "1.15.0", storedSince: now.addingTimeInterval(60), now: now), now,
+        expectEqual(UpdateAutoInstall.pendingSince(version: "1.15.0", storedVersion: "1.15.0", storedSince: now.addingTimeInterval(60), now: now), now,
                     "待装时刻: 存的时刻在将来不认")
-        expectEqual(U.pendingSince(version: "1.15.0", storedVersion: nil, storedSince: nil, now: now), now, "待装时刻: 没存过从现在算")
-        expectEqual(U.reminderDue(pendingSince: nil, now: now), false, "提醒: 没有待装不提醒")
-        expectEqual(U.reminderDue(pendingSince: now.addingTimeInterval(-U.reminderDelay + 1), now: now), false, "提醒: 差一秒满一天不提醒")
-        expectEqual(U.reminderDue(pendingSince: now.addingTimeInterval(-U.reminderDelay), now: now), true, "提醒: 满一天出圆点")
-        let day = now.addingTimeInterval(-U.reminderDelay)
-        expectEqual(U.shouldNotify(version: "1.15.0", pendingSince: day, notifiedVersion: nil, now: now), true, "提醒通知: 到点没发过 → 发")
-        expectEqual(U.shouldNotify(version: "1.15.0", pendingSince: day, notifiedVersion: "1.15.0", now: now), false,
+        expectEqual(UpdateAutoInstall.pendingSince(version: "1.15.0", storedVersion: nil, storedSince: nil, now: now), now, "待装时刻: 没存过从现在算")
+        expectEqual(UpdateAutoInstall.reminderDue(pendingSince: nil, now: now), false, "提醒: 没有待装不提醒")
+        expectEqual(UpdateAutoInstall.reminderDue(pendingSince: now.addingTimeInterval(-UpdateAutoInstall.reminderDelay + 1), now: now), false, "提醒: 差一秒满一天不提醒")
+        expectEqual(UpdateAutoInstall.reminderDue(pendingSince: now.addingTimeInterval(-UpdateAutoInstall.reminderDelay), now: now), true, "提醒: 满一天出圆点")
+        let day = now.addingTimeInterval(-UpdateAutoInstall.reminderDelay)
+        expectEqual(UpdateAutoInstall.shouldNotify(version: "1.15.0", pendingSince: day, notifiedVersion: nil, now: now), true, "提醒通知: 到点没发过 → 发")
+        expectEqual(UpdateAutoInstall.shouldNotify(version: "1.15.0", pendingSince: day, notifiedVersion: "1.15.0", now: now), false,
                     "提醒通知: 同一版只发一条")
-        expectEqual(U.shouldNotify(version: "1.15.1", pendingSince: day, notifiedVersion: "1.15.0", now: now), true,
+        expectEqual(UpdateAutoInstall.shouldNotify(version: "1.15.1", pendingSince: day, notifiedVersion: "1.15.0", now: now), true,
                     "提醒通知: 换了版本再发")
-        expectEqual(U.shouldNotify(version: "1.15.0", pendingSince: now, notifiedVersion: nil, now: now), false, "提醒通知: 没到点不发")
-        expectEqual(U.availableNotice(version: "1.15.0", downloaded: false, autoDownload: false, notifiedVersion: nil), .dotAndNotify,
+        expectEqual(UpdateAutoInstall.shouldNotify(version: "1.15.0", pendingSince: now, notifiedVersion: nil, now: now), false, "提醒通知: 没到点不发")
+        expectEqual(UpdateAutoInstall.availableNotice(version: "1.15.0", downloaded: false, autoDownload: false, notifiedVersion: nil), .dotAndNotify,
                     "有新版提醒: 没开自动下载、没下、没告诉过 → 圆点加通知")
-        expectEqual(U.availableNotice(version: "1.15.0", downloaded: false, autoDownload: false, notifiedVersion: "1.15.0"), .dot,
+        expectEqual(UpdateAutoInstall.availableNotice(version: "1.15.0", downloaded: false, autoDownload: false, notifiedVersion: "1.15.0"), .dot,
                     "有新版提醒: 同一版告诉过了只留圆点、不再发通知")
-        expectEqual(U.availableNotice(version: "1.15.1", downloaded: false, autoDownload: false, notifiedVersion: "1.15.0"), .dotAndNotify,
+        expectEqual(UpdateAutoInstall.availableNotice(version: "1.15.1", downloaded: false, autoDownload: false, notifiedVersion: "1.15.0"), .dotAndNotify,
                     "有新版提醒: 换了版本再发")
-        expectEqual(U.availableNotice(version: "1.15.0", downloaded: false, autoDownload: true, notifiedVersion: nil), .none,
+        expectEqual(UpdateAutoInstall.availableNotice(version: "1.15.0", downloaded: false, autoDownload: true, notifiedVersion: nil), .none,
                     "有新版提醒: 开着自动下载不提醒(下好后走放满一天那套)")
-        expectEqual(U.availableNotice(version: "1.15.0", downloaded: true, autoDownload: false, notifiedVersion: nil), .none,
+        expectEqual(UpdateAutoInstall.availableNotice(version: "1.15.0", downloaded: true, autoDownload: false, notifiedVersion: nil), .none,
                     "有新版提醒: 已经下好在等装的不提醒")
-        expectEqual([U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: nil, currentVersion: "1.15.0"),
-                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: nil, currentVersion: "1.15.2"),
-                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.16.0", pendingVersion: nil, currentVersion: "1.15.2"),
-                     U.launchWithdrawsAvailableNotice(notifiedVersion: nil, pendingVersion: nil, currentVersion: "1.15.2"),
-                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: "1.16.0", currentVersion: "1.15.0"),
-                     U.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: "1.15.0", currentVersion: "1.15.0"),
-                     U.launchWithdrawsAvailableNotice(notifiedVersion: "nightly", pendingVersion: nil, currentVersion: "1.15.0")],
+        expectEqual([UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: nil, currentVersion: "1.15.0"),
+                     UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: nil, currentVersion: "1.15.2"),
+                     UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: "1.16.0", pendingVersion: nil, currentVersion: "1.15.2"),
+                     UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: nil, pendingVersion: nil, currentVersion: "1.15.2"),
+                     UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: "1.16.0", currentVersion: "1.15.0"),
+                     UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: "1.15.0", pendingVersion: "1.15.0", currentVersion: "1.15.0"),
+                     UpdateAutoInstall.launchWithdrawsAvailableNotice(notifiedVersion: "nightly", pendingVersion: nil, currentVersion: "1.15.0")],
                     [true, true, false, false, false, true, false],
                     "有新版提醒: 启动时告诉过的那版已不比现在新(App 外装上了)就撤通知;那版更新、有更新的已下好待装、版本认不出时不撤")
-        expectEqual([U.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: nil, currentVersion: "1.15.0"),
-                     U.notFoundWithdrawsNotice(pendingDownloaded: false, pendingVersion: nil, currentVersion: "1.15.0"),
-                     U.notFoundWithdrawsNotice(pendingDownloaded: true, pendingVersion: "1.16.0", currentVersion: "1.15.0"),
-                     U.notFoundWithdrawsNotice(pendingDownloaded: true, pendingVersion: nil, currentVersion: "1.15.0"),
-                     U.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: "1.16.0", currentVersion: "1.15.0"),
-                     U.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: "1.15.0", currentVersion: "1.15.0")],
+        expectEqual([UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: nil, currentVersion: "1.15.0"),
+                     UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: false, pendingVersion: nil, currentVersion: "1.15.0"),
+                     UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: true, pendingVersion: "1.16.0", currentVersion: "1.15.0"),
+                     UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: true, pendingVersion: nil, currentVersion: "1.15.0"),
+                     UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: "1.16.0", currentVersion: "1.15.0"),
+                     UpdateAutoInstall.notFoundWithdrawsNotice(pendingDownloaded: nil, pendingVersion: "1.15.0", currentVersion: "1.15.0")],
                     [true, true, false, false, false, true],
                     "有新版提醒: 后台查到「已是最新」时没有已下好待装的就撤(重启后内存里没有待装项也撤);内存里已下好的不撤")
 

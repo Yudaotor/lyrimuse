@@ -2,9 +2,11 @@ import Foundation
 import LyrimuseCore
 import ServiceManagement
 
+private typealias A = HomeFolderAccess
+private typealias B = EngineBackgroundItem
+
 /// 引擎要写的几处主目录位置(`HomeFolderAccess`,15 章决策 31)。在 `runOpsDiagnosticsTests` 里调用。
 func homeFolderAccessChecks() {
-    typealias A = HomeFolderAccess
     let me = getuid()
 
     // 判据:先看归谁,再看写不写得进,plist 另外不许组和其他用户可写。
@@ -113,7 +115,6 @@ func homeFolderAccessChecks() {
 
 /// 引擎被「登录项与扩展 › 允许在后台」关掉时说清原因(`EngineBackgroundItem`,15 章决策 116)。在 `runOpsDiagnosticsTests` 里调用。
 func engineBackgroundItemChecks() {
-    typealias B = EngineBackgroundItem
     var asked = 0
     func blocks(running: Bool, override: Bool? = nil, _ status: SMAppService.Status) -> Bool {
         B.blocksEngine(engineRunning: running, override: override, status: { asked += 1; return status })

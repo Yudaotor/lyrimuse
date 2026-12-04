@@ -1,12 +1,14 @@
 import Foundation
 import LyrimuseCore
 
+private typealias E = LyricsExternalEdit
+private typealias P = LyricsSearchProgress
+
 /// 歌词管理整模块审计的修复(11 章决策 141)。lyrics-manager 组开头调。
 @MainActor
 func checkLyricsManagerAudit() {
     // ---- 整段编辑拒存的判据(LyricsExternalEdit,外部编辑器和「保存修改」共用) ----
     do {
-        typealias E = LyricsExternalEdit
         expectEqual(E.hasLyricText("[ti:歌名]\n[00:01.00]\n\n"), false, "拒存判据: 只剩时间戳和文件头标签算没有歌词")
         expectEqual(E.hasLyricText("[00:01.00]第一句"), true, "拒存判据: 时间戳后面有字算有歌词")
         expectEqual(E.hasTimedLines("第一句\n第二句"), false, "拒存判据: 没有一行带时间戳")
@@ -15,7 +17,6 @@ func checkLyricsManagerAudit() {
 
     // ---- 搜索候选的进度句 ----
     do {
-        typealias P = LyricsSearchProgress
         expectEqual(P.parts(responded: 0, done: 0, total: 0, round: 1), [.querying], "搜索进度: 还没收到第一行时说正在查询")
         expectEqual(P.parts(responded: 0, done: 3, total: 16, round: 1), [.waiting(13)], "搜索进度: 还没有源给结果时只说还有几个在搜")
         expectEqual(P.parts(responded: 6, done: 9, total: 16, round: 1), [.responded(6), .waiting(7)],

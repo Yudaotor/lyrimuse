@@ -4,11 +4,13 @@ import ImageIO
 import LyrimuseCore
 import UniformTypeIdentifiers
 
+private typealias A = LocalAudioFileArtwork
+private typealias O = PlayerOpenFile
+
 /// 本地音频文件里嵌着的封面(`LocalAudioFileArtwork`)、「正在放的文件自带的封面」的先后(`PlayerTitleSplit.fileCover`)、
 /// 取封面时认哪个文件(`PlayerOpenFile.playingFile`)和退路的曲目标识(`MediaControlClient.localFileArtwork`)。
 /// 文件按格式在测试里现造,不依赖 ffmpeg。cover-art 组调。
 func checkLocalAudioFileArtwork() {
-    typealias A = LocalAudioFileArtwork
     let red = testImage(red: 255, type: UTType.png), blue = testImage(red: 0, type: UTType.png)
     let jpeg = testImage(red: 128, type: UTType.jpeg)
     let broken: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] + Array(repeating: 0x41, count: 40)
@@ -267,7 +269,6 @@ func checkLocalAudioFileArtwork() {
                 "退路: 没认出文件为空")
 
     // ---- 取封面时认哪个文件:同名同歌手的两个文件、在线放同名的歌 ----
-    typealias O = PlayerOpenFile
     var lookUps = 0
     func playing(_ cachedPath: String, _ open: [String], found: String? = "/m/album.mp3") -> String? {
         O.playingFile(cachedPath: cachedPath, openAudioPaths: open) { lookUps += 1; return found }

@@ -5,8 +5,9 @@ import LyrimuseCore
 // 声音面板顶行的音质信息(05 章决策 199):Apple Music 档位 → 徽标、有损不显示、补读间隔与徽标记忆、显示来源只认 Apple Music
 // 和本地文件播放器、文件格式文字、采样率格式化、真文件读格式;源码契约钉住 helper 的 format 模式、面板接线、文案。
 
+private typealias Q = NotchSoundQuality
+
 func runNotchSoundQualityTests() {
-    typealias Q = NotchSoundQuality
 
     // ---- 档位 → 徽标 ----
     do {

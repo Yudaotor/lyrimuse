@@ -1,11 +1,17 @@
 import Foundation
 import LyrimuseCore
 
+private typealias G = CoverArtReplacementGate
+private typealias K = KasetPlayerInfo
+private typealias L = LocalPlaybackSource
+private typealias MPC = MusicPlaybackController
+private typealias V = KasetVideoKind
+private typealias W = KasetWebSessionWatcher
+
 /// Kaset:AppleScript `get player info` 的解读、在走 / 广告 / 加载 / 卡住的判定、署名清理、跟系统那份怎么取舍、
 /// 接线契约。读数样例照真实输出的形状造(署名带连接词、专辑一栏是歌单名、数字带长尾小数)。
 @MainActor
 func runKasetTests() {
-    typealias K = KasetPlayerInfo
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let playingJSON = #"{"currentTrack":{"album":"1980年代西洋金曲精选","artist":"Eurythmics, 、, Annie Lennox, 和, Dave Stewart","artworkURL":"https:\/\/i.ytimg.com\/vi\/qeMFqkcPYcg\/hqdefault.jpg","duration":215,"name":"Sweet Dreams (Are Made Of This)","videoId":"qeMFqkcPYcg"},"duration":214.84100000000001,"isPaused":false,"isPlaying":true,"likeStatus":"none","muted":false,"position":18.478585754000001,"repeating":"off","shuffling":false,"volume":100}"#
     func reading(pos: Double, playing: Bool = true, paused: Bool = false, vid: String? = "v1") -> K.Reading {
@@ -82,7 +88,6 @@ func runKasetTests() {
         expectEqual(K.snapshot(reading(pos: 12.5), lastMove: nil, capturedAt: t0).isAd, false, "Kaset 广告: 正片在走 = 明确不是广告")
         expectEqual(K.snapshot(reading(pos: 0, playing: false), lastMove: nil, capturedAt: t0).isAd == nil, true,
                     "Kaset 广告: 加载中说不上来")
-        typealias L = LocalPlaybackSource
         expectEqual(L.adBreakByFields(isSpotifyNative: false, title: "Jump", artist: "Van Halen", album: "",
                                       youTubeMusicVerdict: nil, spotifyWebVerdict: nil, playerSaysAd: true), true,
                     "Kaset 广告: 播放器说是广告就亮「广告中」")
@@ -202,7 +207,6 @@ func runKasetTests() {
                     K.Controls(liked: true, shuffling: true, repeating: "one", volume: 35), "Kaset 控件: 赞过")
         expectEqual(K.controls(fromJSON: Data(#"{"likeStatus":"disliked"}"#.utf8))?.liked, false, "Kaset 控件: 点了踩不算喜欢")
         expectEqual(K.controls(fromJSON: Data("not json".utf8)) == nil, true, "Kaset 控件: 不是 JSON")
-        typealias MPC = MusicPlaybackController
         expectEqual(MPC.kasetPlaybackMode(shuffling: false, repeating: "off"), .list, "Kaset 模式: 都关是列表")
         expectEqual(MPC.kasetPlaybackMode(shuffling: true, repeating: "off"), .shuffle, "Kaset 模式: 随机")
         expectEqual(MPC.kasetPlaybackMode(shuffling: false, repeating: "all"), .repeatAll, "Kaset 模式: 列表循环")
@@ -465,7 +469,6 @@ func runKasetTests() {
 
     // ---- 界面专辑位 ----
     do {
-        typealias L = LocalPlaybackSource
         expectEqual(L.displayAlbum(album: "Westside Whimsy", youtubeMusicAlbum: "Other", isMusicVideo: true, musicVideoLabel: "MV"),
                     "Westside Whimsy", "专辑位: 播放器报了就照报")
         expectEqual(L.displayAlbum(album: "", youtubeMusicAlbum: "Westside Whimsy", isMusicVideo: true, musicVideoLabel: "MV"),
@@ -549,37 +552,35 @@ func runKasetTests() {
                                                                 now: seen), false,
                     "切歌空档: 之前没人报过,不算")
         // 切歌间隙保持把屏上留在别的播放器时,这一拍判出来的顶替不接管播放控制。
-        typealias C = MediaControlClient
-        expectEqual(C.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: false, holdingAcrossGap: false,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: false, holdingAcrossGap: false,
                                           scriptTarget: nil), .kaset,
                     "播放控制: 顶替系统那边时发给 Kaset")
-        expectEqual(C.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: true, holdingAcrossGap: false,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: true, holdingAcrossGap: false,
                                           scriptTarget: nil), .lxMusic,
                     "播放控制: 顶替系统那边时发给洛雪")
-        expectEqual(C.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: false, holdingAcrossGap: true,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: false, holdingAcrossGap: true,
                                           scriptTarget: nil) == nil, true,
                     "播放控制: 屏上保持着别的播放器时不发给暂停着的 Kaset")
-        expectEqual(C.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: true, holdingAcrossGap: true,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: true, holdingAcrossGap: true,
                                           scriptTarget: .spotify), .spotify,
                     "播放控制: 屏上保持着别的播放器时照回退目标发,不发给洛雪")
-        expectEqual(C.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: false, holdingAcrossGap: false,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: false, lxMusicPreferred: false, holdingAcrossGap: false,
                                           scriptTarget: .appleMusic), .appleMusic,
                     "播放控制: 没在顶替时照回退目标发")
         // 读数按 Kaset → Audirvana → 洛雪依次顶替,后顶上来的才是屏上那家。
-        expectEqual(C.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: false, audirvanaPreferred: true,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: false, audirvanaPreferred: true,
                                           holdingAcrossGap: false, scriptTarget: nil), .audirvana,
                     "播放控制: Kaset 暂停着、Audirvana 顶上来时发给 Audirvana")
-        expectEqual(C.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: true, holdingAcrossGap: false,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: true, holdingAcrossGap: false,
                                           scriptTarget: nil), .lxMusic,
                     "播放控制: Kaset 暂停着、洛雪顶上来时发给洛雪")
-        expectEqual(C.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: true, audirvanaPreferred: true,
+        expectEqual(MediaControlClient.controlScriptTarget(kasetPreferred: true, lxMusicPreferred: true, audirvanaPreferred: true,
                                           holdingAcrossGap: false, scriptTarget: nil), .lxMusic,
                     "播放控制: 三家都记着顶替时发给最后顶上来的洛雪")
     }
 
     // ---- 封面:系统那份恒为空,用缓存里匹配到的 ----
     do {
-        typealias G = CoverArtReplacementGate
         let id = PlaybackPlayer.kaset.bundleIdentifier
         expectEqual(G.systemNeverHasArtwork(bundleID: id), true, "Kaset 封面: 系统会话里从来没有封面")
         expectEqual(G.systemNeverHasArtwork(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier), false,
@@ -610,7 +611,6 @@ func runKasetTests() {
 
     // ---- 内嵌网页会话的常驻监听(KasetWebSessionWatcher)----
     do {
-        typealias W = KasetWebSessionWatcher
         func line(_ s: String) -> Data { Data(s.utf8) }
         expectEqual(W.state(fromLine: line("null")), .absent, "Kaset 网页会话监听: null 是没有这份会话")
         expectEqual(W.state(fromLine: line(#"{"anchorElapsedTime":12.5,"duration":215,"playbackRate":1,"playing":true,"timestamp":1791111994.9}"#)),
@@ -631,7 +631,6 @@ func runKasetTests() {
 
     // ---- 播客单集与开播占位(KasetVideoKind / isPlaceholder)----
     do {
-        typealias V = KasetVideoKind
         let next = #"{"contents":{"panel":{"contents":[{"playlistPanelVideoRenderer":{"videoId":"pod00000001","navigationEndpoint":{"watchEndpoint":{"videoId":"pod00000001","watchEndpointMusicSupportedConfigs":{"watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_PODCAST_EPISODE"}}}}}},{"playlistPanelVideoRenderer":{"videoId":"song0000001","navigationEndpoint":{"watchEndpoint":{"videoId":"song0000001","watchEndpointMusicSupportedConfigs":{"watchEndpointMusicConfig":{"musicVideoType":"MUSIC_VIDEO_TYPE_ATV"}}}}}}]}}}"#
         expectEqual(V.videoType(fromNext: Data(next.utf8), videoID: "pod00000001"), V.podcastEpisodeType,
                     "Kaset 播客: 取这一条登记的视频类型")
@@ -690,13 +689,12 @@ func runKasetTests() {
 
     // ---- 跳转定向发给 Kaset 本体(02 章决策 94)----
     do {
-        typealias C = MusicPlaybackController
-        expectEqual(C.seekRoute(.mediaControl, playerIsKaset: true), .kasetDirect,
+        expectEqual(MusicPlaybackController.seekRoute(.mediaControl, playerIsKaset: true), .kasetDirect,
                     "Kaset 跳转: 本该发给系统当前会话的改成定向发给 Kaset")
-        expectEqual(C.seekRoute(.mediaControl, playerIsKaset: false), .mediaControl, "Kaset 跳转: 别的播放器照旧发给系统当前会话")
-        expectEqual(C.seekRoute(.kasetScript, playerIsKaset: true), .kasetScript, "Kaset 跳转: 焦点被别的 App 占着照旧不发")
-        expectEqual(C.seekRoute(.withheld, playerIsKaset: true) == .withheld
-                        && C.seekRoute(.appleMusicScript, playerIsKaset: true) == .appleMusicScript, true, "Kaset 跳转: 别的路线不动")
+        expectEqual(MusicPlaybackController.seekRoute(.mediaControl, playerIsKaset: false), .mediaControl, "Kaset 跳转: 别的播放器照旧发给系统当前会话")
+        expectEqual(MusicPlaybackController.seekRoute(.kasetScript, playerIsKaset: true), .kasetScript, "Kaset 跳转: 焦点被别的 App 占着照旧不发")
+        expectEqual(MusicPlaybackController.seekRoute(.withheld, playerIsKaset: true) == .withheld
+                        && MusicPlaybackController.seekRoute(.appleMusicScript, playerIsKaset: true) == .appleMusicScript, true, "Kaset 跳转: 别的路线不动")
         func r(paused: Bool) -> K.Reading {
             K.Reading(title: "T", artist: "A", videoID: "vid00000001", duration: 200, position: 10, isPlaying: !paused, isPaused: paused)
         }

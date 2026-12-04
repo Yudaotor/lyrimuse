@@ -4,9 +4,10 @@ import LyrimuseCore
 // 歌词管理「同一首歌的其他写法」:列表、证据、拆开过的写法,以及跟引擎的接线(18 章决策 28)。
 // 由 main.swift 的注册表按组调用。
 
+private typealias V = SongVersions
+
 @MainActor
 func runSongVersionsTests() {
-    typealias V = SongVersions
     let m = { (song: String, share: Int) in V.Membership(song: song, share: share) }
 
     // ---- 列表:同一首歌的其他写法按键排,共享组、直接相连的证据按固定顺序 ----

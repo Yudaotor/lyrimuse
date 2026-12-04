@@ -5,8 +5,10 @@ import LyrimuseCore
 // 灵动岛展开卡顶行音浪点开的声音面板(05 章决策 198):能不能开、收回条件、点设备切不切、面板摆位、自绘滑杆的取值、
 // 深链命令;源码契约钉住深链与真实点击同一入口、面板开着时卡片不收起、收回条件接线。
 
+private typealias F = NotchCardPanelFollow
+private typealias P = NotchSoundPanel
+
 func runNotchSoundPanelTests() {
-    typealias P = NotchSoundPanel
 
     // ---- 开关条件 ----
     do {
@@ -89,7 +91,6 @@ func runNotchSoundPanelTests() {
 
     // ---- 卡片下沿变了:挂在下面的面板跟着挪 ----
     do {
-        typealias F = NotchCardPanelFollow
         expectEqual([F.topEdge(cardBottom: 700, gap: 4, current: 760), F.topEdge(cardBottom: 760, gap: 4, current: 700),
                      F.topEdge(cardBottom: 704, gap: 4, current: 700), F.topEdge(cardBottom: 704.3, gap: 4, current: 700),
                      F.topEdge(cardBottom: 704.6, gap: 4, current: 700)],

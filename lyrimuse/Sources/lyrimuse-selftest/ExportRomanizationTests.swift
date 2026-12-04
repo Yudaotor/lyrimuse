@@ -2,9 +2,10 @@ import Foundation
 import LyrimuseCore
 
 // 导出用的最终读音(LyricsExportRomanization,10 章决策 66),由 runRomanizationTests 开头调。
+private typealias X = LyricsExportRomanization
+
 @MainActor
 func runExportRomanizationChecks() {
-    typealias X = LyricsExportRomanization
     let korean = "[00:01.00]사랑해\n[00:03.00]안녕\n[00:05.00]고마워\n[00:07.00]미안해\n[00:09.00]보고 싶어"
 
     // 原样就是屏上那份(按现算的结果造):跟原样一致,不另存。

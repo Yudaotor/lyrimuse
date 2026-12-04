@@ -5,6 +5,8 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias S = MusicCatalogSearch
+
 @MainActor
 func runCreditLineTests() {
     // ---- LyricsSyncEngine: 署名/制作人员噪声行过滤 ----
@@ -685,30 +687,29 @@ func runCreditLineTests() {
 
     // ---- 署名行过滤:带分隔符的中文标签 + 纯英文无冒号 ----
     do {
-        typealias E = LyricsSyncEngine
         // 现象是的两行,都出现在歌曲**末尾**
-        expectEqual(E.matchesRoleWordCredit("录音师/录音室：王力宏/Homeboy Studios, Taipei, Taiwan"), true,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("录音师/录音室：王力宏/Homeboy Studios, Taipei, Taiwan"), true,
                     "署名行: 标签含斜杠(录音师/录音室)")
-        expectEqual(E.matchesEnglishCredit("Mixed by Wang Leehom at Homeboy Music Studios"), true,
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("Mixed by Wang Leehom at Homeboy Music Studios"), true,
                     "署名行: 纯英文无冒号(Mixed by ...)")
         // 同形态的其它写法
-        expectEqual(E.matchesRoleWordCredit("作词&作曲：某人"), true, "署名行: 标签含 &")
-        expectEqual(E.matchesRoleWordCredit("混音、母带：某人"), true, "署名行: 标签含顿号")
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("作词&作曲：某人"), true, "署名行: 标签含 &")
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("混音、母带：某人"), true, "署名行: 标签含顿号")
         // 身兼多职串成一长串:去掉分隔符超过 10 字,按段认。
-        expectEqual(E.matchesRoleWordCredit("制作人/编曲/混音/母带/其他乐器：宫阁@GONG Studio"), true,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("制作人/编曲/混音/母带/其他乐器：宫阁@GONG Studio"), true,
                     "署名行: 多段角色标签超过 10 字")
-        expectEqual(E.matchesRoleWordCredit("我想要的制作/其实就是一首歌：嗯"), false,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("我想要的制作/其实就是一首歌：嗯"), false,
                     "真歌词: 段超过 6 字不按多段标签认")
-        expectEqual(E.matchesRoleWordCredit("今天晚上/明天早上/编曲以后：再说"), false,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("今天晚上/明天早上/编曲以后：再说"), false,
                     "真歌词: 只有一段含角色词")
-        expectEqual(E.matchesEnglishCredit("Produced by Someone"), true, "署名行: Produced by")
-        expectEqual(E.matchesEnglishCredit("Recorded at Abbey Road"), true, "署名行: Recorded at")
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("Produced by Someone"), true, "署名行: Produced by")
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("Recorded at Abbey Road"), true, "署名行: Recorded at")
 
         // 不能误杀的:这些是真歌词
-        expectEqual(E.matchesEnglishCredit("a song written by fate"), false, "真歌词: written by 出现在句中不算")
-        expectEqual(E.matchesEnglishCredit("Music makes me lose control"), false, "真歌词: 以 Music 开头但没有 by/at")
-        expectEqual(E.matchesRoleWordCredit("他说：我不走"), false, "真歌词: 带冒号的对白")
-        expectEqual(E.matchesRoleWordCredit("曲婉婷："), false, "对唱标签: 冒号后没内容")
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("a song written by fate"), false, "真歌词: written by 出现在句中不算")
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("Music makes me lose control"), false, "真歌词: 以 Music 开头但没有 by/at")
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("他说：我不走"), false, "真歌词: 带冒号的对白")
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("曲婉婷："), false, "对唱标签: 冒号后没内容")
     }
 
     // ---- 署名行过滤:中间点「·」当分隔符(QQ 音乐"krc转qrc工具"转出来的形态) ----
@@ -719,17 +720,16 @@ func runCreditLineTests() {
     // 一条(冒号后面还要过角色词表这道关,误杀面跟冒号版本同一个量级),没有放宽
     // matchesBilingualCreditShape/matchesNameListCreditShape 那两条不查角色词表的免词表规则。
     do {
-        typealias E = LyricsSyncEngine
-        expectEqual(E.matchesRoleWordCredit("和声 Backing Vocal·Dean Ting"), true,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("和声 Backing Vocal·Dean Ting"), true,
                     "署名行: 中间点分隔符 + 角色词「和声」")
-        expectEqual(E.matchesRoleWordCredit("录音室 Studio·Retro Records Studio"), true,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("录音室 Studio·Retro Records Studio"), true,
                     "署名行: 中间点分隔符 + 角色词「录音」(标签含尾字「室」)")
-        expectEqual(E.matchesRoleWordCredit("混音与母带工程 Mixing & Mastering Engineer·程振兴 Nathan Cheng"), true,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("混音与母带工程 Mixing & Mastering Engineer·程振兴 Nathan Cheng"), true,
                     "署名行: 中间点分隔符 + 复合角色词「混音」")
 
         // 不能误杀的:「·」在真歌词里也会出现(风格化的分隔/人名音译),但没有角色词表命中
         // 就不该被吃掉。
-        expectEqual(E.matchesRoleWordCredit("爱·恨都是你给的"), false,
+        expectEqual(LyricsSyncEngine.matchesRoleWordCredit("爱·恨都是你给的"), false,
                     "真歌词: 中间点分隔符但左边不是角色词")
     }
 
@@ -741,18 +741,17 @@ func runCreditLineTests() {
     // 只收了词根「制作」、没收复合词「制作人」,补前缀支持时还得连带兜住"词根之后还有
     // 尾字"这种情况,不然「制作」两个字之后卡着一个「人」字又会重新落进同一个坑。
     do {
-        typealias E = LyricsSyncEngine
-        expectEqual(E.matchesEnglishCredit("编曲 Arrangement by 丁世光 Dean Ting, 程振兴 Nathan Cheng"), true,
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("编曲 Arrangement by 丁世光 Dean Ting, 程振兴 Nathan Cheng"), true,
                     "署名行: 中文角色词(编曲,词根本身就是完整标签) + Arrangement by")
-        expectEqual(E.matchesEnglishCredit("制作人 Produced by 丁世光 Dean Ting, 程振兴 Nathan Cheng"), true,
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("制作人 Produced by 丁世光 Dean Ting, 程振兴 Nathan Cheng"), true,
                     "署名行: 中文角色词(制作人,词根「制作」+ 尾字「人」) + Produced by")
-        expectEqual(E.matchesEnglishCredit("键盘 Keyboards by 某某"), true,
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("键盘 Keyboards by 某某"), true,
                     "署名行: 中文角色词(键盘) + Keyboards by")
 
         // 不能误杀的:真歌词不会以角色词开头又紧跟一个英文角色词 + by。
-        expectEqual(E.matchesEnglishCredit("编曲写好了拿给他听"), false,
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("编曲写好了拿给他听"), false,
                     "真歌词: 以角色词「编曲」开头,但后面不是英文角色词+by")
-        expectEqual(E.matchesEnglishCredit("制作人还没到"), false,
+        expectEqual(LyricsSyncEngine.matchesEnglishCredit("制作人还没到"), false,
                     "真歌词: 以角色词「制作」+ 尾字「人」开头,但后面没有 by")
     }
 
@@ -761,20 +760,19 @@ func runCreditLineTests() {
     // 举例:丁世光《瘦子》结尾职员表最前面混进一行创作日期戳「July 18, 2012 at 5:25 PM」,
     // 上面所有规则都够不着它——没有冒号,不是角色词开头,也不像版权声明。
     do {
-        typealias E = LyricsSyncEngine
-        expectEqual(E.matchesDateStampLine("July 18, 2012 at 5:25 PM"), true,
+        expectEqual(LyricsSyncEngine.matchesDateStampLine("July 18, 2012 at 5:25 PM"), true,
                     "署名行: 完整月份全称 + 日期 + 时间")
-        expectEqual(E.matchesDateStampLine("Jan 5, 2020"), true,
+        expectEqual(LyricsSyncEngine.matchesDateStampLine("Jan 5, 2020"), true,
                     "署名行: 月份缩写,没有时间后缀")
-        expectEqual(E.matchesDateStampLine("  Dec. 25, 1999  "), true,
+        expectEqual(LyricsSyncEngine.matchesDateStampLine("  Dec. 25, 1999  "), true,
                     "署名行: 缩写带句点,首尾带空白")
 
         // 不能误杀的:真歌词提到月份/日期不该被吃掉。
-        expectEqual(E.matchesDateStampLine("I miss you every day"), false,
+        expectEqual(LyricsSyncEngine.matchesDateStampLine("I miss you every day"), false,
                     "真歌词: 含 day 但不是日期形状")
-        expectEqual(E.matchesDateStampLine("May the road rise to meet you"), false,
+        expectEqual(LyricsSyncEngine.matchesDateStampLine("May the road rise to meet you"), false,
                     "真歌词: 以月份 May 开头,但不是「月 日, 年」形状")
-        expectEqual(E.matchesDateStampLine("我们约好七月十八号见"), false,
+        expectEqual(LyricsSyncEngine.matchesDateStampLine("我们约好七月十八号见"), false,
                     "真歌词: 中文日期,不在这条判据的形状里(其它规则也够不着,预期漏治)")
     }
 
@@ -1141,74 +1139,73 @@ func runCreditLineTests() {
     // 三十多行正文)。新规则收紧的是**冒号右边**:必须像人名/团名(不含虚词、每段 2~8 字)。
     // 别放宽位置判据本身——下面这些对话反例就是用来防它的。
     do {
-        typealias E = LyricsSyncEngine
         // 正面:这四行就是对拍里漏网的
-        expectEqual(E.matchesNameListCreditShape("钢琴：柳森"), true, "名字串形状: 钢琴：柳森")
-        expectEqual(E.matchesNameListCreditShape("箱琴：赵雷/喜子"), true, "名字串形状: 一个角色两个人")
-        expectEqual(E.matchesNameListCreditShape("笛子：祝子"), true, "名字串形状: 笛子：祝子")
-        expectEqual(E.matchesNameListCreditShape("童声：朵朵/天天"), true, "名字串形状: 童声：朵朵/天天")
-        expectEqual(E.matchesNameListCreditShape("弦乐：亚洲爱乐国际乐团"), true, "名字串形状: 团体名(8 字)")
-        expectEqual(E.matchesNameListCreditShape("弦乐编写：柳森"), true, "名字串形状: 四字组合标签")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("钢琴：柳森"), true, "名字串形状: 钢琴：柳森")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("箱琴：赵雷/喜子"), true, "名字串形状: 一个角色两个人")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("笛子：祝子"), true, "名字串形状: 笛子：祝子")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("童声：朵朵/天天"), true, "名字串形状: 童声：朵朵/天天")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("弦乐：亚洲爱乐国际乐团"), true, "名字串形状: 团体名(8 字)")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("弦乐编写：柳森"), true, "名字串形状: 四字组合标签")
         // 反面:全是历史上真被这条形状误杀过/差点误杀的真歌词
-        expectEqual(E.matchesNameListCreditShape("他说：我不走"), false, "名字串形状: 对白(含「我」「不」)不认")
-        expectEqual(E.matchesNameListCreditShape("她说：不走"), false, "名字串形状: 对白(含「不」)不认")
-        expectEqual(E.matchesNameListCreditShape("我说：算了"), false, "名字串形状: 对白(含「了」)不认")
-        expectEqual(E.matchesNameListCreditShape("他说：走"), false, "名字串形状: 右边只有一个字不认")
-        expectEqual(E.matchesNameListCreditShape("曲婉婷：好久不见"), false, "名字串形状: 对唱标签+真歌词不认")
-        expectEqual(E.matchesNameListCreditShape("男：亲爱的"), false, "名字串形状: 说话人标签豁免")
-        expectEqual(E.matchesNameListCreditShape("Verse 1: hello"), false, "名字串形状: 拉丁标签不认")
-        expectEqual(E.matchesNameListCreditShape("1、2、3：走"), false, "名字串形状: 数字标签不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("他说：我不走"), false, "名字串形状: 对白(含「我」「不」)不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("她说：不走"), false, "名字串形状: 对白(含「不」)不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("我说：算了"), false, "名字串形状: 对白(含「了」)不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("他说：走"), false, "名字串形状: 右边只有一个字不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("曲婉婷：好久不见"), false, "名字串形状: 对唱标签+真歌词不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("男：亲爱的"), false, "名字串形状: 说话人标签豁免")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("Verse 1: hello"), false, "名字串形状: 拉丁标签不认")
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("1、2、3：走"), false, "名字串形状: 数字标签不认")
 
         // 丁世光《瘦子》漏网的「项目总监：闫曼嘉/蔡雨燕/庄有豪」——"庄有豪"是
         // 真人名,却含着"看着像句子"那道闸认的停用词"有",单靠整句扫会把整条名单误判成
         // 对白放过。多段(≥2,有 / 、& , 分隔)时改成不再看整句像不像话,只靠逐段的形状校验。
-        expectEqual(E.matchesNameListCreditShape("项目总监：闫曼嘉/蔡雨燕/庄有豪"), true,
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("项目总监：闫曼嘉/蔡雨燕/庄有豪"), true,
                     "名字串形状: 多段名单里某一段撞上停用词字(有)也该认")
         // 单段(没有名单分隔符)时这道闸必须还在——不能因为上面那条改动连带放宽了对白。
-        expectEqual(E.matchesNameListCreditShape("他说：庄有豪"), false,
+        expectEqual(LyricsSyncEngine.matchesNameListCreditShape("他说：庄有豪"), false,
                     "名字串形状: 单段(没有 / 、 & , 分隔)时,即使右边像人名也不豁免整句校验")
 
         // ---- 第十七轮(麦浚龙 & 陈蕾《不下床》开头那行括号人名单漏网) ----
         // 那行既没角色词也没冒号,上面这条(第一句就 guard 冒号)和关键词表(要角色词)都够不着。
         // 这条规则的**全部精度**来自"≥3 段",分界是拿本机全库 10,799 份 LRC / 543,555 行量的:
         // 用 `/` 分隔的括号行,2 段共 12 行全是真歌词、≥3 段共 4 行全是署名。
-        expectEqual(E.matchesParenNameListCreditShape(
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape(
             "(Natalia Cheung/Hung Man Ting/Edan Yau/Karim Har/Ng Wai Lok/Richard Hu"
             + "/Chris Chau/Hei Lum Chan/Joe Cheung/Ray Siu/Hin Chan)"), true,
             "括号名单: 《不下床》11 人参与者名单")
-        expectEqual(E.matchesParenNameListCreditShape("(Slow Rabbit/Misha/YEONJUN/PXPILLON)"),
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(Slow Rabbit/Misha/YEONJUN/PXPILLON)"),
                     true, "括号名单: 4 段(语料实例)")
-        expectEqual(E.matchesParenNameListCreditShape(
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape(
             "（Kanata Okajima/dyvahh/LUZY/JISOO/MOMOKA/Yuika）"), true,
             "括号名单: 全角括号 6 段(语料实例)")
-        expectEqual(E.matchesParenNameListCreditShape("(周杰伦/方文山/林迈可)"), true,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(周杰伦/方文山/林迈可)"), true,
                     "括号名单: 中文名 3 段")
         // 反面才是这条的安全边界。**2 段是真歌词的地盘** —— 全库那 12 行全长这样。
-        expectEqual(E.matchesParenNameListCreditShape("(U were dancing so hard/strong)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(U were dancing so hard/strong)"), false,
                     "括号名单: 2 段不认(Prince《Girls & Boys》真歌词)")
-        expectEqual(E.matchesParenNameListCreditShape("(U won't resist it/to it)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(U won't resist it/to it)"), false,
                     "括号名单: 2 段不认(同一首)")
-        expectEqual(E.matchesParenNameListCreditShape("（你在房间/大厅的另一端）"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("（你在房间/大厅的另一端）"), false,
                     "括号名单: 2 段不认(同一首的译文)")
         // 同一份《不下床》里另有 16 行括号和声,没有 `/`,一条都不许被这条吃掉。
-        expectEqual(E.matchesParenNameListCreditShape("(躺着看天花那光影)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(躺着看天花那光影)"), false,
                     "括号名单: 无 / 的和声行不认")
-        expectEqual(E.matchesParenNameListCreditShape("(睡在大床上 依偎你 车声也动听)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(睡在大床上 依偎你 车声也动听)"), false,
                     "括号名单: 无 / 的和声行不认(长句)")
         // 逗号**刻意不算分隔符**:收了会把这类和声整片吃掉(语料里带逗号的 ≥2 段括号行 453 行)。
-        expectEqual(E.matchesParenNameListCreditShape("(Straight up, straight up, straight up)"),
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(Straight up, straight up, straight up)"),
                     false, "括号名单: 逗号不算分隔符")
-        expectEqual(E.matchesParenNameListCreditShape("(Let go, let go, let go)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(Let go, let go, let go)"), false,
                     "括号名单: 逗号不算分隔符(2)")
-        expectEqual(E.matchesParenNameListCreditShape("(Ooh, yeah)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(Ooh, yeah)"), false,
                     "括号名单: 逗号不算分隔符(3)")
         // 段里含虚词就不是人名,即使真有 `/`。
-        expectEqual(E.matchesParenNameListCreditShape("(我不走/你别来/他要走)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(我不走/你别来/他要走)"), false,
                     "括号名单: 段里含 nonNameChars 不认")
         // 括号这个强信号本身也是判据的一部分。
-        expectEqual(E.matchesParenNameListCreditShape("Natalia Cheung/Hung Man Ting/Edan Yau"),
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("Natalia Cheung/Hung Man Ting/Edan Yau"),
                     false, "括号名单: 裸名单(无括号)刻意不治")
-        expectEqual(E.matchesParenNameListCreditShape("(和声) 某某 (和声)"), false,
+        expectEqual(LyricsSyncEngine.matchesParenNameListCreditShape("(和声) 某某 (和声)"), false,
                     "括号名单: 内部还有同种括号不认")
 
         // 端到端:《不下床》真实片段 —— 名单行消失,同一份里的括号和声一行不动。
@@ -1268,7 +1265,6 @@ func runCreditLineTests() {
     // 每条样本都放在**最恶劣但真实**的上下文里:旁边摆一段能同时打开"双语形状"和"名字串形状"
     // 两道闸的署名块,再配 8 行普通歌词把"整份主导"那道闸关上(真实歌曲就是这个比例)。
     do {
-        typealias E = LyricsSyncEngine
         // 这四行既是真署名(自己都会被删),又把**两道整份闸同时打开** —— 故意的:
         //   前两行标签混着拉丁字母 → 打开"双语形状"闸;
         //   后两行标签是纯汉字     → 打开"名字串形状"闸(混拉丁的标签过不了它的纯汉字要求)。
@@ -1285,7 +1281,7 @@ func runCreditLineTests() {
         func verdict(_ line: String) -> Bool {
             // 目标行放**最后**:第一行有专门的抬头规则(looksLikeHeaderLine),会污染判定。
             let doc = openers + fillers + [line]
-            let drop = E.creditLineDropDecisions(doc, trackTitle: "测试曲", trackArtist: "测试歌手")
+            let drop = LyricsSyncEngine.creditLineDropDecisions(doc, trackTitle: "测试曲", trackArtist: "测试歌手")
             return drop[doc.count - 1]
         }
 
@@ -1437,16 +1433,16 @@ func runCreditLineTests() {
 
         // ③ 抬头行单独测:它只在**第一行**生效,而且要求同时含曲名和歌手名
         let headerDoc = ["成都 - 赵雷"] + fillers
-        expectEqual(E.creditLineDropDecisions(headerDoc, trackTitle: "成都", trackArtist: "赵雷").first,
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(headerDoc, trackTitle: "成都", trackArtist: "赵雷").first,
                     true, "语料回归: 抬头行「曲名 - 歌手」在第一行被删")
         let notHeaderDoc = fillers + ["成都 - 赵雷"]
-        expectEqual(E.creditLineDropDecisions(notHeaderDoc, trackTitle: "成都", trackArtist: "赵雷").last,
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(notHeaderDoc, trackTitle: "成都", trackArtist: "赵雷").last,
                     false, "语料回归: 同样的字样出现在中间不当抬头(多半是真歌词)")
         // 半角冒号的拉丁标签仍按停用词否决(英文歌词里会出现),全角冒号那条放宽不外溢
         expectEqual(verdict("Vocals: I love you"), false, "语料回归: 半角冒号 + 英文句子不当署名")
         /// 抬头行:返回指定那一行删不删。
         func header(_ doc: [String], _ index: Int, title: String, artist: String) -> Bool {
-            E.creditLineDropDecisions(doc + fillers, trackTitle: title, trackArtist: artist)[index]
+            LyricsSyncEngine.creditLineDropDecisions(doc + fillers, trackTitle: title, trackArtist: artist)[index]
         }
         expectEqual(header(["作词：陈家丽", "张学友 - 谁想轻轻偷走我的吻"], 1, title: "谁想轻轻偷走我的吻", artist: "张学友"),
                     true, "抬头行: 排在开头那段署名后面也认")
@@ -1487,13 +1483,12 @@ func runCreditLineTests() {
 
         // ④ 永不删空:整份都长成署名的极端输入,一行都不许删(宁可漏治,不可整片空白)
         let allCredits = ["词：某某", "曲：某某", "编曲：某某", "制作人：某某"]
-        expectEqual(E.creditLineDropDecisions(allCredits).contains(true), false,
+        expectEqual(LyricsSyncEngine.creditLineDropDecisions(allCredits).contains(true), false,
                     "语料回归: 整份都是署名时一行都不删(兜底闸门)")
     }
 
     // ==== MusicCatalogSearch:目录链接解析的纯函数(歌词窗口菜单一族) ====
     do {
-        typealias S = MusicCatalogSearch
         // ① 请求 URL:参数齐全、term 是 歌手+歌名
         let u = S.searchURL(title: "轨迹", artist: "周杰伦", storefront: "cn")
         expectEqual(u != nil, true, "searchURL 能构造")

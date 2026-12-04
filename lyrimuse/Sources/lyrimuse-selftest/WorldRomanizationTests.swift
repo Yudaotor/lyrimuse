@@ -1,6 +1,8 @@
 import Foundation
 import LyrimuseCore
 
+private typealias Sample = LyricsReadingSample
+
 /// 日 / 韩 / 中以外几种语言的读音:例词取自 UNGEGN 罗马化工作组各语言报告(4.0 版)给的地名例子
 /// 和各标准的规则说明,见 10 章决策 49。
 func checkWorldRomanization() {
@@ -311,7 +313,6 @@ func checkWorldRomanization() {
     expectEqual(IndicRomanization.romanize("म\u{093C}"), "ma", "ISO 15919: 天城文多余的点不出字")
 
     // 设置页「歌词 › 语言 › 文字」的示例:三句样句按设置现算,跟播放时同一套函数。
-    typealias Sample = LyricsReadingSample
     let defaults = Sample.lines(scripts: .default, japaneseReading: .romaji, chineseVariant: .off)
     expectEqual(defaults.map(\.reading), ["kimi no namae o yobu", "saranghaeyo", "hòu lái de wǒ men"], "示例: 默认设置的三句读音")
     let kana = Sample.lines(scripts: .default, japaneseReading: .kana, chineseVariant: .off)

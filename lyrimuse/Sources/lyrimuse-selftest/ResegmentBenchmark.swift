@@ -2,6 +2,8 @@ import AppKit
 import Foundation
 import LyrimuseCore
 
+private struct Totals { var songs = 0; var playedMs = 0; var tickSec = 0.0; var ticks = 0; var loadSec = 0.0; var worstTick = 0.0 }
+
 /// 按宽度重新断句的耗时基准:从歌词正文目录里每隔 `stride` 首取一首,按 App 的真实节奏(20Hz、三个面各一次)
 /// 从头播到尾,开关开 / 关各跑一遍,报总耗时、每拍耗时和占一个核的比例。只在给了
 /// `LYRIMUSE_RESEGMENT_BENCH=<歌词正文目录>` 时跑(sync-engine 组里调用),不做断言。
@@ -30,7 +32,6 @@ func resegmentBenchmark(bodiesDir: String, stride step: Int) {
         print("resegment bench: 读不到 \(bodiesDir)")
         return
     }
-    struct Totals { var songs = 0; var playedMs = 0; var tickSec = 0.0; var ticks = 0; var loadSec = 0.0; var worstTick = 0.0 }
     var on = Totals(), off = Totals()
     var index = 0
     for name in names {

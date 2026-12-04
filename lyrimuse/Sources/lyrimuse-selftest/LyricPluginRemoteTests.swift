@@ -4,6 +4,9 @@ import LyrimuseCore
 // 自定义歌词来源从网上取脚本的那一段(14 章「自定义歌词来源」):地址怎么认、下载的几条规矩(桩传输层,不连真实网络)、
 // 取到的新内容跟装着的那份差在哪、换目录时旧的一份怎么保住,以及 App 里几处接线的源码契约。
 
+private typealias Outcome = LyricPluginUpdate.Outcome
+private typealias Problem = LyricPluginAddress.Problem
+
 @MainActor
 func runLyricPluginRemoteTests() {
     lyricPluginAddressParsing()
@@ -26,7 +29,6 @@ private func remoteRepoText(_ path: String) -> String {
 // MARK: - 地址
 
 private func lyricPluginAddressParsing() {
-    typealias Problem = LyricPluginAddress.Problem
     func parsed(_ text: String) -> String { (try? LyricPluginAddress.parse(text).get().absoluteString) ?? "" }
     func problem(_ text: String) -> Problem? {
         if case .failure(let p) = LyricPluginAddress.parse(text) { return p }
@@ -307,7 +309,6 @@ private func lyricPluginUpdateSourceAndOutcome() {
     expectEqual(LyricPluginUpdate.isCurrent(new, meta: installed), false, "检查更新: 内容变了不是最新")
     expectEqual(LyricPluginUpdate.isCurrent(old, meta: nil), false, "检查更新: 没有记录时不当成最新")
 
-    typealias Outcome = LyricPluginUpdate.Outcome
     func outcome(_ validation: LyricPluginValidation) -> Outcome {
         LyricPluginUpdate.outcome(installedID: "com.example.remote", meta: installed, validation: validation, script: new)
     }

@@ -1,12 +1,13 @@
 import Foundation
 import LyrimuseCore
 
+private typealias P = ProgressBarDuration
+private typealias S = PineVolume.Slider
+
 /// 系统会话不报时长时按播放器界面上的进度条补(`ProgressBarDuration`、`MediaControlClient.progressBarFilled`):认哪根滑块、
 /// 三道闸、按播放器开关、单问那份的位置,以及接线契约。
 @MainActor
 func runProgressBarDurationTests() {
-    typealias P = ProgressBarDuration
-    typealias S = PineVolume.Slider
 
     // ---- 认哪根滑块 ----
     do {

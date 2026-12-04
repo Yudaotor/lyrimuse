@@ -234,13 +234,14 @@ public enum ArtistIdentityCaches {
     static let identityFileName = "lyrimuse-artist-identity-cache.json"
     static let primaryFileName = "lyrimuse-artist-primary-cache.json"
 
+    private struct Identity: Decodable { var zh: String? }
+
     public static func load(directory: URL = LyrimusePaths.cachesDir) -> LocalArtistAliases.MusicBrainzCaches {
         var out = LocalArtistAliases.MusicBrainzCaches()
         if let data = FileIO.read(directory.appendingPathComponent(aliasFileName)),
            let m = FileIO.decodeJSON([String: String].self, from: data, source: directory.appendingPathComponent(aliasFileName)) {
             out.aliasCache = m
         }
-        struct Identity: Decodable { var zh: String? }
         if let data = FileIO.read(directory.appendingPathComponent(identityFileName)),
            let m = FileIO.decodeJSON([String: Identity].self, from: data, source: directory.appendingPathComponent(identityFileName)) {
             out.identityZh = m.compactMapValues { $0.zh }.filter { !$0.value.isEmpty }

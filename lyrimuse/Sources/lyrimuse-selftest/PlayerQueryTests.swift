@@ -2,11 +2,14 @@ import Foundation
 import JavaScriptCore
 import LyrimuseCore
 
+private typealias R = ReampPlaylist
+private typealias S = PlayerQueryServer
+private typealias T = PlayerQueryTracks
+
 /// 引擎预解析要的播放器查询由 App 代跑(`PlayerQueryServer`):请求怎么判、几段固定脚本长什么样、输出怎么整理成
 /// 结构(`PlayerQueryTracks` / `PlayerQueryShuffle` / `PlayerQueryRepeat`)、契约键名。整理好的 JSON 交给引擎,键名两边一起钉
 /// (样例 shared/testdata/player-query/,Go 侧 appquery_test.go 读源码对账)。
 func runPlayerQueryTests() {
-    typealias S = PlayerQueryServer
     let now = Date(timeIntervalSince1970: 1_790_000_000)
     let nowMs = Int64(now.timeIntervalSince1970 * 1000)
     func request(_ kind: String, count: Int? = nil, album: String? = nil, bundle: String? = nil, platform: String? = nil,
@@ -234,7 +237,6 @@ func runPlayerQueryTests() {
 
     // ---- 输出整理成结构再交(PlayerQueryTracks / PlayerQueryShuffle):样例两侧共用,引擎只解 reply 那份 JSON ----
     do {
-        typealias T = PlayerQueryTracks
         let dir = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("shared/testdata/player-query")
@@ -330,7 +332,6 @@ func runPlayerQueryTests() {
         expectEqual(S.encodedReply(PlayerQueryMode(mode: "repeatOne")), "{" + quote + "mode" + quote + ":" + quote + "repeatOne" + quote + "}",
                     "播放模式: 交给引擎的 JSON")
         // reAMP 播放列表:上次退出时存的 m3u,每个文件按认当前这首那一套换身份。
-        typealias R = ReampPlaylist
         let m3u = ["#EXTM3U", "#EXTINF:60,Lyrimuse Test - Bilingual Lines", "/Users/x/Music/a.mp3", "", "  /Users/x/Music/b c.flac  ",
                    "file:///Users/x/Music/%E6%AD%8C.mp3", "http://radio.example/stream", "# 注释"].joined(separator: "\n")
         expectEqual(R.paths(m3u: m3u), ["/Users/x/Music/a.mp3", "/Users/x/Music/b c.flac", "/Users/x/Music/歌.mp3"],

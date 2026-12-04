@@ -6,6 +6,8 @@ import LyrimuseCore
 // 不连真实网络)、照 EditorialNotesStore 的走法过一遍的四件事(关着不发、开着照发、关着但记着的照用、关着不记成明确没有),
 // 以及 EditorialNotesStore 每个借用点的接线契约。由 main.swift 的注册表按组调用。
 
+private typealias B = LyricSourceBorrow
+
 /// 假传输层:记下每条请求(主机、路径、查询串、请求体、两个请求头),按「主机 + 路径」给预先定好的应答;没定的回 599。
 private final class BorrowStub: @unchecked Sendable {
     struct Seen: Equatable {
@@ -125,9 +127,15 @@ private func borrowedStep<V: Codable>(_ source: String, enabled: Set<String>, ke
     }
 }
 
+private struct Route {
+    let name: String
+    let source: String
+    let key: String
+    let run: (_ enabled: Set<String>, _ cache: EditorialNotesDiskCache, _ gated: Bool) -> String
+}
+
 @MainActor
 func runLyricSourceBorrowTests() {
-    typealias B = LyricSourceBorrow
     let all: Set<String> = ["kugou", "netease", "qq", "lrclib", "amll", "lyricfind", "kuwo", "migu", "deezer", "applemusic",
                             "soda", "vibe", "genie", "petitlyrics", "zing", "megalobiz"]
     let borrowed = ["qq", "netease", "applemusic"]
@@ -230,12 +238,6 @@ func runLyricSourceBorrowTests() {
 
     // ---- 每一路:关着不发、不记成明确没有;重新打开马上问;关着但记着的照用;全开时跟不看开关的走法发的请求一样 ----
     do {
-        struct Route {
-            let name: String
-            let source: String
-            let key: String
-            let run: (_ enabled: Set<String>, _ cache: EditorialNotesDiskCache, _ gated: Bool) -> String
-        }
         func route<V: Codable>(_ name: String, _ source: String, _ key: String, ask: @escaping () -> V??,
                                show: @escaping (V?) -> String) -> Route {
             Route(name: name, source: source, key: key) { enabled, cache, gated in

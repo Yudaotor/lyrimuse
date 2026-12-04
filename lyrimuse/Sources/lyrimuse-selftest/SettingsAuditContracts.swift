@@ -1,6 +1,8 @@
 import Foundation
 import LyrimuseCore
 
+private typealias Spacing = MixedScriptSpacing
+
 /// 设置与配置整模块审计(14 章决策 135)那一轮修复的源码契约。挂在 settings-ui 组末尾。
 func runSettingsAuditContracts() {
     let appDir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -198,7 +200,6 @@ func runSettingsAuditContracts() {
                 "诊断导出: 系统日志库打不开时退到本次启动的记录")
 
     // ---- 名字填进中文句子时的中英文间距 ----
-    typealias Spacing = MixedScriptSpacing
     expectEqual(Spacing.format("自动化权限可提高%@播放进度的准确性", ["Apple Music"]), "自动化权限可提高 Apple Music 播放进度的准确性",
                 "中英文间距: 拉丁名两侧挨着汉字都补空格")
     expectEqual(Spacing.format("自动化权限可提高%@播放进度的准确性", ["网易云音乐"]), "自动化权限可提高网易云音乐播放进度的准确性",

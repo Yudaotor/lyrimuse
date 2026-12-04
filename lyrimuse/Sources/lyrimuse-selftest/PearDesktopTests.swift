@@ -1,11 +1,19 @@
 import Foundation
 import LyrimuseCore
 
+private typealias API = PearDesktopAPI
+private typealias MC = MediaControlClient
+private typealias Mode = MusicPlaybackController.MusicPlaybackMode
+private typealias Plan = PearDesktopAPI.ModePlan
+private typealias Probe = NowPlayingClientsProbe
+private typealias Push = PearDesktopPush
+private typealias Skip = PearDesktopAdSkip
+private typealias Slot = YouTubeMusicAdProbe.AdSlot
+
 /// Pear Desktop 的本机接口:配置文件怎么读、歌曲应答怎么解、跟系统会话那一首怎么对、队列怎么整理成 Kaset 那种回包、
 /// MV / 播客怎么认,以及几处接线契约。样本形状照它 v3.12.0 的接口应答(`/api/v1/song`、`/api/v1/queue`)。
 @MainActor
 func runPearDesktopTests() {
-    typealias API = PearDesktopAPI
     func data(_ s: String) -> Data { Data(s.utf8) }
 
     // ---- 配置 ----
@@ -47,7 +55,6 @@ func runPearDesktopTests() {
 
     // ---- 循环档与音量 ----
     do {
-        typealias Mode = MusicPlaybackController.MusicPlaybackMode
         expectEqual([API.playbackMode(shuffle: false, repeatMode: "NONE"), API.playbackMode(shuffle: false, repeatMode: "ALL"),
                      API.playbackMode(shuffle: false, repeatMode: "ONE"), API.playbackMode(shuffle: true, repeatMode: "NONE")],
                     [Mode.list, .repeatAll, .repeatOne, .shuffle], "Pear 模式: 随机开关加循环档换成播放模式")
@@ -56,7 +63,6 @@ func runPearDesktopTests() {
         expectEqual(API.playbackMode(shuffle: nil, repeatMode: "NONE"), nil, "Pear 模式: 随机读不到为 nil")
         expectEqual(API.playbackMode(shuffle: false, repeatMode: nil), nil, "Pear 模式: 循环读不到为 nil")
         expectEqual(API.modeOptions, .all, "Pear 模式: 随机、列表循环、单曲循环都有(随机是能保持的开关,实测读回)")
-        typealias Plan = API.ModePlan
         // 实测它按一下循环键:关 → 列表循环 → 单曲循环 → 关;`POST /shuffle` 是切换。
         expectEqual(API.modePlan(shuffle: false, repeatMode: "NONE", to: .repeatOne),
                     Plan(toggleShuffle: false, repeatPresses: 2, shuffle: false, repeatMode: "ONE"), "Pear 模式: 关到单曲循环按两下")
@@ -159,7 +165,6 @@ func runPearDesktopTests() {
 
     // ---- 系统会话里报成 Electron:按进程认回 Pear ----
     do {
-        typealias Probe = NowPlayingClientsProbe
         let core = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("LyrimuseCore/Local")
         func src(_ name: String) -> String { (try? String(contentsOf: core.appendingPathComponent(name), encoding: .utf8)) ?? "" }
         // 缩自真机全部会话的输出:Pear 的那份 bundle id 报的是 `Electron`,进程号是它的主进程。
@@ -207,7 +212,6 @@ func runPearDesktopTests() {
 
     // ---- 开播 0 秒锚点重发 ----
     do {
-        typealias MC = MediaControlClient
         func micros(_ seconds: Double) -> String { MediaControlMicros.timestampPrefix + String(Int64((seconds * 1_000_000).rounded())) }
         let pear = PlaybackPlayer.pearDesktop.bundleIdentifier
         // 实测样本:第一份比出声晚 0.39 秒,0.79 秒后又来一份位置为 0 的,晚 1.18 秒。
@@ -295,7 +299,6 @@ func runPearDesktopTests() {
 
     // ---- 广告第几条 ----
     do {
-        typealias Slot = YouTubeMusicAdProbe.AdSlot
         expectEqual(Slot(badgeText: "赞助商广告 2/2 · 2:29"), Slot(index: 2, total: 2), "Pear 广告计数: 去掉时长取两个数")
         expectEqual(Slot(badgeText: "Sponsored 1 of 2 ·"), Slot(index: 1, total: 2), "Pear 广告计数: 英文界面「1 of 2」")
         expectEqual(Slot(badgeText: "赞助商广告 · 0:15"), nil, "Pear 广告计数: 只有一条时没有计数")
@@ -304,7 +307,6 @@ func runPearDesktopTests() {
 
     // ---- 推送 ----
     do {
-        typealias Push = PearDesktopPush
         expectEqual(Push.message(from: #"{"type":"PLAYER_STATE_CHANGED","isPlaying":true,"position":12.5}"#),
                     Push.Message(type: "PLAYER_STATE_CHANGED", isPlaying: true, position: 12.5), "Pear 推送: 解出类型、在不在放、进度")
         expectEqual(Push.message(from: "oops"), nil, "Pear 推送: 不是 JSON 为 nil")
@@ -344,7 +346,6 @@ func runPearDesktopTests() {
 
     // ---- 跳过广告 ----
     do {
-        typealias Skip = PearDesktopAdSkip
         let pear = PlaybackPlayer.pearDesktop.bundleIdentifier
         expectEqual(Skip.isPear(pear) && !Skip.isPear(nil) && !Skip.isPear(PlaybackPlayer.kaset.bundleIdentifier), true,
                     "Pear 跳广告: 只认 Pear 的 bundle id")

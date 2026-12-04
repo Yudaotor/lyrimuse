@@ -4,6 +4,11 @@ import LyrimuseCore
 // 自定义歌词来源(14 章「自定义歌词来源」、09 章插件来源):features 里 `lyric_plugins` 的读写、App 装插件写的 meta.json
 // 过引擎把关、来源名怎么显示、失败原因跟引擎对拍、遥测和诊断包里不带插件信息。
 
+private typealias B = LyricPluginBanner
+private typealias Entry = LyricPluginStatusFile.Entry
+private typealias P = LyricPluginPriority
+private typealias S = LyricPluginsSummary
+
 @MainActor
 func runLyricPluginTests() {
     lyricPluginFeaturesRoundTrip()
@@ -187,7 +192,6 @@ private func lyricPluginIndependentSetting() {
 
 private func lyricPluginPriorityOrder() {
     // 没排进顺序表的来源接在表的末尾、按来源名排(引擎对没排进表里的来源是登记的先后 = 目录名的先后);表里已有的不动。
-    typealias P = LyricPluginPriority
     let order = ["kugou", "plugin:com.example.ranked", "player_local", "qq"]
     expectEqual(P.appendingMissing(order, sources: ["plugin:org.example.z", "plugin:com.example.ranked", "plugin:com.example.a", "plugin:org.example.z"]),
                 order + ["plugin:com.example.a", "plugin:org.example.z"], "顺序表: 没排的接在末尾、按来源名排、不重复")
@@ -877,7 +881,6 @@ private func lyricPluginTestReportEngineShape() {
 private func lyricPluginAutoDisable() {
     // 引擎把连着出错的来源自动停用(状态文件里 not_loaded / auto_disabled,detail 是原因);App 把它的开关显示成关着、
     // 写明原因,用户再打开就是恢复:往 meta.json 里记一笔,引擎看到内容变了就丢掉停用的记录(09 章决策 482)。
-    typealias Entry = LyricPluginStatusFile.Entry
     expectEqual(Entry(id: "a", state: "not_loaded", reason: "auto_disabled", detail: "errors").autoDisabledReason, "errors", "自动停用: 连续出错")
     expectEqual(Entry(id: "a", state: "not_loaded", reason: "auto_disabled", detail: "memory").autoDisabledReason, "memory", "自动停用: 内存超限")
     expectEqual(Entry(id: "a", state: "not_loaded", reason: "auto_disabled").autoDisabledReason, "", "自动停用: 没带原因也认")
@@ -964,10 +967,11 @@ private func lyricPluginAutoDisable() {
     expectEqual(sourceHas(links, "if allowed { store.toggle(id, on) }"), true, "自动停用: 调试深链拨开关走同一条路")
 }
 
+private struct Location: Hashable { let panel: String; let section: String? }
+
 /// 实验室那一行入口(14 章决策 274):没有开关,整行点了进列表页,行尾是摘要;「歌词 › 来源」来源网格最后一格的加号
 /// (14 章决策 261、14 章决策 268):两种匹配算法下都在、点了进列表页并留得下后退;列表页卡顶的提示。
 private func lyricPluginSourcesEntry() {
-    typealias S = LyricPluginsSummary
     // 两种:一个都没装;装着就报开着且已加载的个数,全都停用着是 0 个。
     expectEqual(S.of(installed: 0, inUse: 0, problems: 0), .noneAdded, "入口摘要: 没有来源")
     expectEqual(S.of(installed: 0, inUse: 3, problems: 2), .noneAdded, "入口摘要: 没有来源时不看别的数")
@@ -976,7 +980,6 @@ private func lyricPluginSourcesEntry() {
     expectEqual(S.of(installed: 3, inUse: 2, problems: 1), .inUse(2, problems: 1), "入口摘要: 带上异常的个数")
     expectEqual(S.of(installed: 1, inUse: 0, problems: 1), .inUse(0, problems: 1), "入口摘要: 全是异常时照报 0 个")
 
-    typealias B = LyricPluginBanner
     expectEqual(B.of(hostAvailable: nil, anyOn: false, engineRunning: true), nil, "列表页提示: 没有开着的来源时不说")
     expectEqual(B.of(hostAvailable: nil, anyOn: false, engineRunning: false), nil, "列表页提示: 没有开着的来源时不说引擎没在跑")
     expectEqual(B.of(hostAvailable: false, anyOn: false, engineRunning: true), .hostUnavailable, "列表页提示: 缺运行组件优先")
@@ -1086,7 +1089,6 @@ private func lyricPluginSourcesEntry() {
     expectEqual(sourceHas(settings, ".onReceive(AppActions.shared.selectionRequests) { item in selection = item"), true,
                 "加号跳转: 设置窗口接到请求就换页")
     expectEqual(sourceHas(settings, ".onChange(of: currentLocation) { _, location in"), true, "加号跳转: 位置变化记进前进 / 后退")
-    struct Location: Hashable { let panel: String; let section: String? }
     var history = NavigationHistory<Location>()
     history.seed(Location(panel: "lyrics", section: "fetch"))
     history.record(Location(panel: SettingsDeepLink.lyricPluginsPath, section: nil))

@@ -6,6 +6,17 @@ import Foundation
 // Last.fm 喜欢的写法与编解码 / 迷你顶部显示项,以及逐字填色、进度条共用的进度外推时钟。
 // 由 main.swift 的注册表按组调用。窗口视图本身在 App target 里,这里测的是它调用的 Core 规则。
 
+private typealias A = TitlebarDoubleClickAction
+private typealias CS = LyricsWindowControlScale
+private typealias D = LyricsWindowDepth
+private typealias E = LyricsWindowEmptyState
+private typealias F = LyricsWindowKaraokeFill
+private typealias I = LyricsWindowSubLines.Item
+private typealias K = LyricsWindowKeyCommand
+private typealias P = FloatingPanelPlacement
+private typealias R = LyricsListRelayout
+private typealias V = AMVibrancy
+
 /// 浮点比较:保留三位小数。
 private func r3(_ x: Double) -> Double { (x * 1000).rounded() / 1000 }
 private func r3(_ x: CGFloat) -> Double { r3(Double(x)) }
@@ -43,7 +54,6 @@ func runLyricsWindowTests() {
 
     // ---- 标题栏双击:照系统「双击窗口标题栏以」那一项 ----
     do {
-        typealias A = TitlebarDoubleClickAction
         expectEqual(A.resolve(action: nil, miniaturizeOnDoubleClick: false), .zoom, "标题栏双击: 没设过按放大")
         expectEqual(A.resolve(action: "Maximize", miniaturizeOnDoubleClick: false), .zoom, "标题栏双击: 缩放")
         expectEqual(A.resolve(action: "Fill", miniaturizeOnDoubleClick: false), .zoom, "标题栏双击: 填充也是放大")
@@ -91,7 +101,6 @@ func runLyricsWindowTests() {
     // ---- 歌词窗口的空格 / ← / → ----
     do {
         print("\n== 歌词窗口按键 ==")
-        typealias K = LyricsWindowKeyCommand
         func cmd(_ code: UInt16, mods: Bool = false, repeated: Bool = false, focus: Bool = false) -> K? {
             K.command(keyCode: code, hasModifiers: mods, isRepeat: repeated, keyboardFocusElsewhere: focus)
         }
@@ -128,7 +137,6 @@ func runLyricsWindowTests() {
 
     // MARK: - 空状态:顺序就是优先级
     do {
-        typealias E = LyricsWindowEmptyState
         let everything = E.Inputs(hasTitle: true, isAdBreak: true, isRadioTalkBreak: true,
                                   isInstrumental: true, hasNoLyrics: true, engineNotRunning: true,
                                   engineNetworkDown: true, hasLyricsContent: false, isPlaying: true)
@@ -170,29 +178,27 @@ func runLyricsWindowTests() {
 
     // MARK: - 字号公式
     do {
-        typealias T = LyricsWindowTypography
-        expectEqual(r3(T.listFontSize(columnWidth: 896.7, viewportHeight: 845)), r3(845 * 0.0598),
+        expectEqual(r3(LyricsWindowTypography.listFontSize(columnWidth: 896.7, viewportHeight: 845)), r3(845 * 0.0598),
                     "列表字号: AM 标定窗口下高度锚 0.0598×视口高")
-        expectEqual(r3(T.listFontSize(columnWidth: 500, viewportHeight: 845)), r3(500 * 0.0564),
+        expectEqual(r3(LyricsWindowTypography.listFontSize(columnWidth: 500, viewportHeight: 845)), r3(500 * 0.0564),
                     "列表字号: 栏偏窄时宽度锚 0.0564×栏宽接管")
-        expectEqual(T.listFontSize(columnWidth: 200, viewportHeight: 200), 22, "列表字号: 下限 22")
-        expectEqual(r3(T.listFontSize(columnWidth: 0, viewportHeight: 0)), r3(min(640 * 0.0598, 460 * 0.0564)),
+        expectEqual(LyricsWindowTypography.listFontSize(columnWidth: 200, viewportHeight: 200), 22, "列表字号: 下限 22")
+        expectEqual(r3(LyricsWindowTypography.listFontSize(columnWidth: 0, viewportHeight: 0)), r3(min(640 * 0.0598, 460 * 0.0564)),
                     "列表字号: 还没量到栏尺寸时按 460×640 算")
-        expectEqual(T.listFontSize(columnWidth: 2000, viewportHeight: 2000, cap: 34), 34,
+        expectEqual(LyricsWindowTypography.listFontSize(columnWidth: 2000, viewportHeight: 2000, cap: 34), 34,
                     "列表字号: 迷你多行吃字号上限")
-        expectEqual(T.listFontSize(columnWidth: 200, viewportHeight: 200, cap: 34), 22,
+        expectEqual(LyricsWindowTypography.listFontSize(columnWidth: 200, viewportHeight: 200, cap: 34), 22,
                     "列表字号: 上限只压大不抬小")
-        expectEqual(r3(T.miniFontSize(CGSize(width: 420, height: 250), cap: 40)), r3(420 * 0.075),
+        expectEqual(r3(LyricsWindowTypography.miniFontSize(CGSize(width: 420, height: 250), cap: 40)), r3(420 * 0.075),
                     "迷你字号: 默认尺寸下宽度锚 0.075×宽")
-        expectEqual(T.miniFontSize(CGSize(width: 2000, height: 2000), cap: 30), 30,
+        expectEqual(LyricsWindowTypography.miniFontSize(CGSize(width: 2000, height: 2000), cap: 30), 30,
                     "迷你字号: 大窗口按用户上限")
-        expectEqual(T.miniFontSize(CGSize(width: 100, height: 50), cap: 30), 12,
+        expectEqual(LyricsWindowTypography.miniFontSize(CGSize(width: 100, height: 50), cap: 30), 12,
                     "迷你字号: 下限 12")
     }
 
     // MARK: - 景深
     do {
-        typealias D = LyricsWindowDepth
         expectEqual(D.distance(index: 5, anchorIndex: 5, inGap: false), 0, "景深: 当前行距离 0")
         expectEqual(D.distance(index: 3, anchorIndex: 5, inGap: false), -2, "景深: 上面唱过的行距离为负")
         expectEqual(D.distance(index: 7, anchorIndex: 5, inGap: false), 2, "景深: 下面没唱到的行距离为正")
@@ -224,9 +230,7 @@ func runLyricsWindowTests() {
 
     // MARK: - 完整尺寸的排版与景深调节(LyricsWindowListTuning,07 章决策 216)
     do {
-        typealias D = LyricsWindowDepth
-        typealias T = LyricsWindowListTuning
-        let std = T.standard
+        let std = LyricsWindowListTuning.standard
         // 默认值下跟加这项设置前写死的那些数逐数相等(不取整、不留误差)。
         let upcoming: [Double] = [0.56, 0.54, 0.44, 0.34], past: [Double] = [0.36, 0.31, 0.26, 0.22]
         var exact = true
@@ -254,16 +258,16 @@ func runLyricsWindowTests() {
         exact = exact && D.opacity(distance: 0, tuning: std.depth) == 1 && D.opacity(distance: nil, tuning: std.depth) == 0.45
             && D.opacity(distance: 5, tuning: std.depth) == 0.34
         expectEqual(exact, true, "排版景深: 九项默认时字号、读音 / 译文字号、行距、行内间距、各行不透明度、模糊半径、错开跟原来逐数相等")
-        expectEqual(std.depth == .standard && T() == std && std.isStandard
-                    && T.Item.allCases.allSatisfy { std[$0] == $0.defaultPercent && $0.range.contains($0.defaultPercent) },
+        expectEqual(std.depth == .standard && LyricsWindowListTuning() == std && std.isStandard
+                    && LyricsWindowListTuning.Item.allCases.allSatisfy { std[$0] == $0.defaultPercent && $0.range.contains($0.defaultPercent) },
                     true, "排版景深: 默认值都在各自范围里,景深三项默认都是 1 倍")
 
         // 变暗强度 k:0 不变暗,随距离渐变的形状不变,夹在 0…1;模糊强度 0 不糊。
-        let off = T([.upcomingDim: 0, .pastDim: 0, .blur: 0]).depth
+        let off = LyricsWindowListTuning([.upcomingDim: 0, .pastDim: 0, .blur: 0]).depth
         expectEqual(([nil] + (-4...4).map { Optional($0) }).allSatisfy {
             D.opacity(distance: $0, tuning: off) == 1 && D.blurRadius(distance: $0, fontSize: 50, tuning: off) == 0
         }, true, "排版景深: 变暗 0% 时各行都不变暗(含还没唱到第一句),模糊 0% 时都不糊")
-        let half = T([.upcomingDim: 50, .pastDim: 150, .blur: 200]).depth
+        let half = LyricsWindowListTuning([.upcomingDim: 50, .pastDim: 150, .blur: 200]).depth
         expectEqual(r3(D.opacity(distance: 1, tuning: half)), 0.78, "排版景深: 未唱变暗 50% → 1 − 0.44 × 0.5")
         expectEqual(r3(D.opacity(distance: nil, tuning: half)), 0.725, "排版景深: 还没唱到第一句按未唱那一项")
         expectEqual(r3(D.opacity(distance: -1, tuning: half)), 0.04, "排版景深: 已唱变暗 150% → 1 − 0.64 × 1.5")
@@ -274,7 +278,7 @@ func runLyricsWindowTests() {
         expectEqual(r3(D.blurRadius(distance: -1, fontSize: 100, tuning: half)), 11, "排版景深: 模糊 200% 半径翻倍")
 
         // 字号缩放乘在自动字号上,下限 22 跟着乘;副行大小是占正文的比例;间距三项是多出多少个字号的百分之几。
-        let t = T([.fontScale: 150, .romanizationSize: 70, .translationSize: 40, .lineSpacing: -50,
+        let t = LyricsWindowListTuning([.fontScale: 150, .romanizationSize: 70, .translationSize: 40, .lineSpacing: -50,
                    .romanizationGap: 10, .translationGap: -20])
         let auto = LyricsWindowTypography.listFontSize(columnWidth: 100, viewportHeight: 100)
         expectEqual(t.fontSize(auto: auto), 33, "排版: 字号缩放 150% 时下限 22 也乘成 33")
@@ -283,20 +287,20 @@ func runLyricsWindowTests() {
         expectEqual([r3(t.romanizationGap(40)), r3(t.perWordRomanizationOffset(40))], [10, 4],
                     "排版: 读音间距 +10% → 整行读音 6 + 4、逐词读音往下挪 4")
         expectEqual(r3(t.translationGap(40)), 2.8, "排版: 译文间距 −20% → 6 + (0.12 − 0.2) × 40")
-        expectEqual(T([.translationGap: -20, .romanizationGap: -10]).translationGap(200) == 0
-                    && T([.romanizationGap: -10]).romanizationGap(200) == 0, true, "排版: 行内间距不小于 0")
-        expectEqual([T([.fontScale: 10])[.fontScale], T([.blur: 999])[.blur], T([.lineSpacing: .nan])[.lineSpacing]], [60, 200, 0],
+        expectEqual(LyricsWindowListTuning([.translationGap: -20, .romanizationGap: -10]).translationGap(200) == 0
+                    && LyricsWindowListTuning([.romanizationGap: -10]).romanizationGap(200) == 0, true, "排版: 行内间距不小于 0")
+        expectEqual([LyricsWindowListTuning([.fontScale: 10])[.fontScale], LyricsWindowListTuning([.blur: 999])[.blur], LyricsWindowListTuning([.lineSpacing: .nan])[.lineSpacing]], [60, 200, 0],
                     "排版景深: 越界夹回范围,坏值按默认")
-        expectEqual([T.Item.lineSpacing.percentText(10), T.Item.lineSpacing.percentText(0), T.Item.romanizationGap.percentText(-5),
-                     T.Item.fontScale.percentText(120)], ["+10%", "0%", "\u{2212}5%", "120%"],
+        expectEqual([LyricsWindowListTuning.Item.lineSpacing.percentText(10), LyricsWindowListTuning.Item.lineSpacing.percentText(0), LyricsWindowListTuning.Item.romanizationGap.percentText(-5),
+                     LyricsWindowListTuning.Item.fontScale.percentText(120)], ["+10%", "0%", "\u{2212}5%", "120%"],
                     "排版景深: 间距带正负号,别的照常")
-        expectEqual(t.layoutOnly == t && T([.blur: 0, .lineSpacing: 20]).layoutOnly == T([.lineSpacing: 20]), true,
+        expectEqual(t.layoutOnly == t && LyricsWindowListTuning([.blur: 0, .lineSpacing: 20]).layoutOnly == LyricsWindowListTuning([.lineSpacing: 20]), true,
                     "排版景深: 进重建键的那份只留排版几项,调景深不重建列表")
         expectEqual(std.overriding([.blur: 40])[.blur] == 40 && std.overriding([.blur: 40])[.fontScale] == 100, true,
                     "排版景深: 拖动途中的草稿只盖被拖的那一项")
 
         // 行间距调小,换句错开按实际行距:相邻两行起步差仍是 50ms,一屏多放下的行也带上。
-        let tight = Double(T([.lineSpacing: -50]).extraLineSpacingEm)
+        let tight = Double(LyricsWindowListTuning([.lineSpacing: -50]).extraLineSpacingEm)
         expectEqual(r3(LyricsLineStagger.delayMs(distanceFromTop: 2.5 * 50, fontSize: 50, extraSpacingEm: tight)), 50,
                     "错开: 行间距 −50% 时往下一行(2.5 倍字号)晚 50ms")
         expectEqual(LyricsLineStagger.reachRows(viewportHeight: 800, fontSize: 48, extraSpacingEm: tight)
@@ -306,7 +310,6 @@ func runLyricsWindowTests() {
                     == Int((800 / (1.1 * 48)).rounded(.up)) + 4, true, "错开范围: 一行最矮按 1.1 倍字号算,不除到 0")
 
         // 图层版列表:行间距变了当场重排(不进重建键),锚点 / 间奏变了照换句走。
-        typealias R = LyricsListRelayout
         let base = R.Inputs(scrollLineIndex: 4, currentGapIndex: nil, lineSpacing: 49)
         var spaced = base
         spaced.lineSpacing = 30
@@ -358,8 +361,6 @@ func runLyricsWindowTests() {
 
     // MARK: - 完整尺寸读音行、译文行各自的字体、粗细、颜色(LyricsWindowSubLineStyle,07 章决策 217)
     do {
-        typealias S = LyricsWindowSubLineStyle
-        typealias C = LyricsWindowSubLineColor
         let follow = LyricsWindowSubLines.follow
         // 全跟随时跟加这项设置前写死的那些逐个相等:字体同正文,粗细读音细 2 档、译文细 1 档(正文粗体时是中等 / 半粗),
         // 颜色白字 0.73、跟随系统用次级色、深色档黑 0.5、自定义正文色 × 0.73,逐词读音正文色 × 0.75。
@@ -374,18 +375,18 @@ func runLyricsWindowTests() {
         }
         exact = exact && follow.romanization.resolvedWeight(main: .bold, line: .romanization) == .medium
             && follow.translation.resolvedWeight(main: .bold, line: .translation) == .semibold
-        let tones: [(LyricsWindowTextColorMode.Tone, C)] = [
+        let tones: [(LyricsWindowTextColorMode.Tone, LyricsWindowSubLineColor)] = [
             (.white, .white(opacity: 0.73)), (.systemPrimary, .systemSecondary),
             (.dark, .black(opacity: 0.5)), (.custom, .textColor(opacity: 0.73)),
         ]
         for (tone, expected) in tones {
             exact = exact && follow.romanization.color(textTone: tone) == expected && follow.translation.color(textTone: tone) == expected
-                && S.followColor(tone) == expected
+                && LyricsWindowSubLineStyle.followColor(tone) == expected
         }
         exact = exact && follow.romanization.perWordColor == .textColor(opacity: 0.75)
             && follow.romanization.fixedColor == nil && follow.translation.fixedColor == nil
         expectEqual(exact, true, "读音译文样式: 全跟随时字体、粗细、颜色跟原来逐个相等")
-        expectEqual(follow.isFollow && LyricsWindowSubLines() == follow && S() == .follow
+        expectEqual(follow.isFollow && LyricsWindowSubLines() == follow && LyricsWindowSubLineStyle() == .follow
                     && LyricsWindowSubLines.Item.allCases.allSatisfy { follow[$0] == "" }, true,
                     "读音译文样式: 默认六项都是跟随(存空串)")
 
@@ -397,21 +398,21 @@ func runLyricsWindowTests() {
                      follow.translation.color(textTone: LyricsWindowTextColorMode.dark.tone(hasArtworkBackground: true))],
                     [.white(opacity: 0.73), .systemSecondary, .white(opacity: 0.73), .black(opacity: 0.5)],
                     "读音译文颜色: 跟随时自动(封面背景 / 别的背景)、浅色、深色各按正文色调")
-        let orange = S(colorHex: "#FF6A00")
-        let rgba = C.RGBA(red: 1, green: Double(0x6A) / 255, blue: 0, alpha: 1)
+        let orange = LyricsWindowSubLineStyle(colorHex: "#FF6A00")
+        let rgba = LyricsWindowSubLineColor.RGBA(red: 1, green: Double(0x6A) / 255, blue: 0, alpha: 1)
         expectEqual([auto.tone(hasArtworkBackground: true), auto.tone(hasArtworkBackground: false),
                       LyricsWindowTextColorMode.light.tone(hasArtworkBackground: false),
                       LyricsWindowTextColorMode.dark.tone(hasArtworkBackground: false)].map { orange.color(textTone: $0) },
                      Array(repeating: .fixed(rgba), count: 4), "读音译文颜色: 指定颜色时三种配色都用它,不降透明度")
         expectEqual(orange.perWordColor, .fixed(rgba), "读音译文颜色: 逐词读音同样用指定颜色")
-        expectEqual(S(colorHex: "#FF6A0080").fixedColor?.alpha == Double(0x80) / 255, true, "读音译文颜色: 指定颜色带不透明度")
-        expectEqual(S(colorHex: "坏了").color(textTone: .white), .white(opacity: 0.73), "读音译文颜色: 认不出来的颜色按跟随")
+        expectEqual(LyricsWindowSubLineStyle(colorHex: "#FF6A0080").fixedColor?.alpha == Double(0x80) / 255, true, "读音译文颜色: 指定颜色带不透明度")
+        expectEqual(LyricsWindowSubLineStyle(colorHex: "坏了").color(textTone: .white), .white(opacity: 0.73), "读音译文颜色: 认不出来的颜色按跟随")
 
         // 字体:系统字体用记号存,解析成空串交给 NSFont.overlayFont;指定的族不可用(删掉了)时回落跟随正文。
-        expectEqual([S(fontFamily: S.systemFontFamily).resolvedFontFamily(main: "Lato"), S(fontFamily: "Georgia").resolvedFontFamily(main: "Lato")],
+        expectEqual([LyricsWindowSubLineStyle(fontFamily: LyricsWindowSubLineStyle.systemFontFamily).resolvedFontFamily(main: "Lato"), LyricsWindowSubLineStyle(fontFamily: "Georgia").resolvedFontFamily(main: "Lato")],
                     ["", "Georgia"], "读音译文字体: 系统字体解析成空串,指定的族原样")
-        let gone = LyricsWindowSubLines(romanization: S(fontFamily: "Deleted Font", weight: .light),
-                                        translation: S(fontFamily: S.systemFontFamily))
+        let gone = LyricsWindowSubLines(romanization: LyricsWindowSubLineStyle(fontFamily: "Deleted Font", weight: .light),
+                                        translation: LyricsWindowSubLineStyle(fontFamily: LyricsWindowSubLineStyle.systemFontFamily))
         let dropped = gone.droppingMissingFonts(available: ["Lato", "Georgia"])
         expectEqual(dropped.romanization.resolvedFontFamily(main: "Lato"), "Lato", "读音译文字体: 指定的字体删掉之后回落跟随正文")
         expectEqual(dropped.romanization.weight == .light && dropped.translation == gone.translation, true,
@@ -419,19 +420,18 @@ func runLyricsWindowTests() {
         expectEqual(gone.droppingMissingFonts(available: nil) == gone
                     && gone.droppingMissingFonts(available: ["Deleted Font"]) == gone, true,
                     "读音译文字体: 可用字体还没读到、或字体还在时原样")
-        expectEqual(S(weight: .heavy).resolvedWeight(main: .light, line: .romanization), .heavy, "读音译文粗细: 指定的粗细不看正文")
+        expectEqual(LyricsWindowSubLineStyle(weight: .heavy).resolvedWeight(main: .light, line: .romanization), .heavy, "读音译文粗细: 指定的粗细不看正文")
 
         // 存着的字符串 ↔ 调试深链里的写法(往返不变);认不出来的粗细按跟随。
-        typealias I = LyricsWindowSubLines.Item
         expectEqual([I.romanizationFont.storedValue(fromQuery: "follow"), I.translationFont.storedValue(fromQuery: "System"),
                      I.romanizationFont.storedValue(fromQuery: "PingFang SC"), I.romanizationWeight.storedValue(fromQuery: "Light"),
                      I.translationColor.storedValue(fromQuery: "ff6a00"), I.translationColor.storedValue(fromQuery: "#FF6A0080"),
                      I.romanizationWeight.storedValue(fromQuery: "thin"), I.romanizationColor.storedValue(fromQuery: "red"),
                      I.romanizationFont.storedValue(fromQuery: " ")],
-                    ["", S.systemFontFamily, "PingFang SC", "light", "#FF6A00FF", "#FF6A0080", nil, nil, nil],
+                    ["", LyricsWindowSubLineStyle.systemFontFamily, "PingFang SC", "light", "#FF6A00FF", "#FF6A0080", nil, nil, nil],
                     "读音译文深链: 跟随、系统字体、族名、粗细、颜色各认得,认不出来的不收")
-        let stored = LyricsWindowSubLines(romanization: S(fontFamily: "Georgia", weight: .light, colorHex: "#FF6A00FF"),
-                                          translation: S(fontFamily: S.systemFontFamily))
+        let stored = LyricsWindowSubLines(romanization: LyricsWindowSubLineStyle(fontFamily: "Georgia", weight: .light, colorHex: "#FF6A00FF"),
+                                          translation: LyricsWindowSubLineStyle(fontFamily: LyricsWindowSubLineStyle.systemFontFamily))
         expectEqual(I.allCases.allSatisfy { $0.storedValue(fromQuery: $0.queryValue(stored: stored[$0])) == stored[$0] }, true,
                     "读音译文深链: 存着的值写成深链再读回来不变")
         var edited = follow
@@ -476,20 +476,19 @@ func runLyricsWindowTests() {
 
     // MARK: - 换句逐行错开
     do {
-        typealias S = LyricsLineStagger
-        expectEqual(S.progress(elapsedMs: 0), 0, "错开: 起步那一刻不动")
-        expectEqual(S.progress(elapsedMs: -30), 0, "错开: 没到起步时刻不动")
-        let half = (1...400).first { S.progress(elapsedMs: Double($0)) >= 0.5 } ?? 0
+        expectEqual(LyricsLineStagger.progress(elapsedMs: 0), 0, "错开: 起步那一刻不动")
+        expectEqual(LyricsLineStagger.progress(elapsedMs: -30), 0, "错开: 没到起步时刻不动")
+        let half = (1...400).first { LyricsLineStagger.progress(elapsedMs: Double($0)) >= 0.5 } ?? 0
         expectEqual((140...165).contains(half), true, "错开: 约 0.15 秒走到一半(Apple 录屏拟合)")
-        let peak = (1...1500).map { S.progress(elapsedMs: Double($0)) }.max() ?? 0
+        let peak = (1...1500).map { LyricsLineStagger.progress(elapsedMs: Double($0)) }.max() ?? 0
         expectEqual(peak < 1.01, true, "错开: 不回弹,过冲不到 1%(Apple 录屏拟合)")
-        expectEqual(S.springDampingRatio < 1, true, "错开: 阻尼比小于 1(progress 按欠阻尼解算)")
-        expectEqual(abs(S.progress(elapsedMs: S.springSettleMs) - 1) <= 0.005, true, "错开: 落定时刻剩余不到千分之五")
-        expectEqual(S.delayMs(distanceFromTop: -100, fontSize: 50), 0, "错开: 视口顶上面的行不等")
-        expectEqual(r3(S.delayMs(distanceFromTop: 150, fontSize: 50)), 50, "错开: 往下 3 倍字号晚 50ms")
-        expectEqual(S.delayMs(distanceFromTop: 100_000, fontSize: 50), S.maxDelayMs, "错开: 起步延迟封顶")
-        expectEqual(S.remaining(elapsedMs: 30, delayMs: 50), 1, "错开: 起步前整段垫着")
-        expectEqual(abs(S.remaining(elapsedMs: S.settleMs, delayMs: S.maxDelayMs)) <= 0.005, true,
+        expectEqual(LyricsLineStagger.springDampingRatio < 1, true, "错开: 阻尼比小于 1(progress 按欠阻尼解算)")
+        expectEqual(abs(LyricsLineStagger.progress(elapsedMs: LyricsLineStagger.springSettleMs) - 1) <= 0.005, true, "错开: 落定时刻剩余不到千分之五")
+        expectEqual(LyricsLineStagger.delayMs(distanceFromTop: -100, fontSize: 50), 0, "错开: 视口顶上面的行不等")
+        expectEqual(r3(LyricsLineStagger.delayMs(distanceFromTop: 150, fontSize: 50)), 50, "错开: 往下 3 倍字号晚 50ms")
+        expectEqual(LyricsLineStagger.delayMs(distanceFromTop: 100_000, fontSize: 50), LyricsLineStagger.maxDelayMs, "错开: 起步延迟封顶")
+        expectEqual(LyricsLineStagger.remaining(elapsedMs: 30, delayMs: 50), 1, "错开: 起步前整段垫着")
+        expectEqual(abs(LyricsLineStagger.remaining(elapsedMs: LyricsLineStagger.settleMs, delayMs: LyricsLineStagger.maxDelayMs)) <= 0.005, true,
                     "错开: settleMs 时最晚起步的那行也落定")
     }
 
@@ -516,17 +515,16 @@ func runLyricsWindowTests() {
 
     // MARK: - 逐帧时钟节流(FrameCadence)
     do {
-        typealias C = FrameCadence
-        expectEqual(C.isDue(sinceLast: 1.0 / 60, minimumInterval: 1.0 / 60), true, "节流: 60Hz 屏上要 60Hz,每帧都刷")
-        expectEqual(C.isDue(sinceLast: 0.0160, minimumInterval: 1.0 / 60), true, "节流: 帧间隔抖短 0.7ms 仍算到点,不隔帧")
-        expectEqual(C.isDue(sinceLast: 1.0 / 120, minimumInterval: 1.0 / 60), false, "节流: 120Hz 屏上要 60Hz,隔一帧刷")
-        expectEqual(C.isDue(sinceLast: 2.0 / 120, minimumInterval: 1.0 / 60), true, "节流: 120Hz 屏上第二帧到点")
-        expectEqual(C.isDue(sinceLast: 0.001, minimumInterval: 0), true, "节流: 间隔 0 每帧都刷")
+        expectEqual(FrameCadence.isDue(sinceLast: 1.0 / 60, minimumInterval: 1.0 / 60), true, "节流: 60Hz 屏上要 60Hz,每帧都刷")
+        expectEqual(FrameCadence.isDue(sinceLast: 0.0160, minimumInterval: 1.0 / 60), true, "节流: 帧间隔抖短 0.7ms 仍算到点,不隔帧")
+        expectEqual(FrameCadence.isDue(sinceLast: 1.0 / 120, minimumInterval: 1.0 / 60), false, "节流: 120Hz 屏上要 60Hz,隔一帧刷")
+        expectEqual(FrameCadence.isDue(sinceLast: 2.0 / 120, minimumInterval: 1.0 / 60), true, "节流: 120Hz 屏上第二帧到点")
+        expectEqual(FrameCadence.isDue(sinceLast: 0.001, minimumInterval: 0), true, "节流: 间隔 0 每帧都刷")
         var updates = 0
         var last = -1.0
         for k in 0..<60 {
             let t = Double(k) / 60
-            if C.isDue(sinceLast: t - last, minimumInterval: 0.25) {
+            if FrameCadence.isDue(sinceLast: t - last, minimumInterval: 0.25) {
                 updates += 1
                 last = t
             }
@@ -619,31 +617,30 @@ func runLyricsWindowTests() {
 
     // MARK: - 逐帧时钟降频(FrameCadence.linkRate,07 章决策 140)
     do {
-        typealias C = FrameCadence
-        expectEqual(C.linkRate(intervals: [0.25], displayRate: 60), 4, "降频: 只剩 0.25 秒档时 60Hz 屏上降到 4Hz")
-        expectEqual(C.linkRate(intervals: [0.25, 0.25], displayRate: 120), 4, "降频: 120Hz 屏上同样降到 4Hz")
-        expectEqual(C.linkRate(intervals: [1.0 / 30], displayRate: 60), 30, "降频: 30Hz 档在 60Hz 屏上降到 30Hz")
-        expectEqual(C.linkRate(intervals: [1.0 / 60], displayRate: 120), 60, "降频: 60Hz 档在 120Hz 屏上降到 60Hz")
-        expectEqual(C.linkRate(intervals: [0.25, 1.0 / 60], displayRate: 120), 60, "降频: 120Hz 屏上 4Hz 加 60Hz 降到 60Hz")
-        expectEqual(C.linkRate(intervals: [0.25, 1.0 / 30], displayRate: 120), 60, "降频: 30 帧和 4 帧取公约数 2 帧")
-        expectEqual(C.linkRate(intervals: [0.25, 1.0 / 60], displayRate: 60), nil, "降频: 60Hz 屏上要 60Hz 就是跟屏幕走")
-        expectEqual(C.linkRate(intervals: [0.25, 0], displayRate: 60), nil, "降频: 有要逐帧的(过渡)不降")
-        expectEqual(C.linkRate(intervals: [0.25, 1.0 / 30], displayRate: 60), nil, "降频: 15 帧和 2 帧没有大于 1 的公约数,不降")
-        expectEqual(C.linkRate(intervals: [0.25], displayRate: 75), nil, "降频: 0.25 秒不是整数个 75Hz 帧,不降")
-        expectEqual(C.linkRate(intervals: [], displayRate: 60), nil, "降频: 没有在用的票")
-        expectEqual(C.linkRate(intervals: [0.25], displayRate: 0), nil, "降频: 屏幕刷新率读不到不降")
-        expectEqual(C.linkRate(intervals: [0.25], displayRate: 59.94), 3.996, "降频: 59.94Hz 屏上 0.25 秒按 15 帧算")
-        expectEqual(C.linkRate(intervals: [0.25], displayRate: 1 / 0.0166666), 4, "降频: 帧长读数的零头不改档位")
-        expectEqual(C.animationCeiling(displayMaximum: 120), 120, "图层动画帧率: 120Hz 屏上限 120")
-        expectEqual(C.animationCeiling(displayMaximum: 144), 144, "图层动画帧率: 144Hz 外接屏上限跟到 144")
-        expectEqual(C.animationCeiling(displayMaximum: 60), 60, "图层动画帧率: 60Hz 屏上限 60")
-        expectEqual(C.animationCeiling(displayMaximum: 48), C.animationFloor, "图层动画帧率: 不到 60Hz 的屏按下限,区间不倒挂")
-        expectEqual(C.animationCeiling(displayMaximum: 0), C.animationFloor, "图层动画帧率: 读不到屏幕按下限")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25], displayRate: 60), 4, "降频: 只剩 0.25 秒档时 60Hz 屏上降到 4Hz")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25, 0.25], displayRate: 120), 4, "降频: 120Hz 屏上同样降到 4Hz")
+        expectEqual(FrameCadence.linkRate(intervals: [1.0 / 30], displayRate: 60), 30, "降频: 30Hz 档在 60Hz 屏上降到 30Hz")
+        expectEqual(FrameCadence.linkRate(intervals: [1.0 / 60], displayRate: 120), 60, "降频: 60Hz 档在 120Hz 屏上降到 60Hz")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25, 1.0 / 60], displayRate: 120), 60, "降频: 120Hz 屏上 4Hz 加 60Hz 降到 60Hz")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25, 1.0 / 30], displayRate: 120), 60, "降频: 30 帧和 4 帧取公约数 2 帧")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25, 1.0 / 60], displayRate: 60), nil, "降频: 60Hz 屏上要 60Hz 就是跟屏幕走")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25, 0], displayRate: 60), nil, "降频: 有要逐帧的(过渡)不降")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25, 1.0 / 30], displayRate: 60), nil, "降频: 15 帧和 2 帧没有大于 1 的公约数,不降")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25], displayRate: 75), nil, "降频: 0.25 秒不是整数个 75Hz 帧,不降")
+        expectEqual(FrameCadence.linkRate(intervals: [], displayRate: 60), nil, "降频: 没有在用的票")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25], displayRate: 0), nil, "降频: 屏幕刷新率读不到不降")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25], displayRate: 59.94), 3.996, "降频: 59.94Hz 屏上 0.25 秒按 15 帧算")
+        expectEqual(FrameCadence.linkRate(intervals: [0.25], displayRate: 1 / 0.0166666), 4, "降频: 帧长读数的零头不改档位")
+        expectEqual(FrameCadence.animationCeiling(displayMaximum: 120), 120, "图层动画帧率: 120Hz 屏上限 120")
+        expectEqual(FrameCadence.animationCeiling(displayMaximum: 144), 144, "图层动画帧率: 144Hz 外接屏上限跟到 144")
+        expectEqual(FrameCadence.animationCeiling(displayMaximum: 60), 60, "图层动画帧率: 60Hz 屏上限 60")
+        expectEqual(FrameCadence.animationCeiling(displayMaximum: 48), FrameCadence.animationFloor, "图层动画帧率: 不到 60Hz 的屏按下限,区间不倒挂")
+        expectEqual(FrameCadence.animationCeiling(displayMaximum: 0), FrameCadence.animationFloor, "图层动画帧率: 读不到屏幕按下限")
         // 降下来之后每一档照旧按自己的间隔准点刷新:10 秒里刷的次数正好是 10 / 间隔
         let cases: [([Double], Double)] = [([0.25], 60), ([0.25], 120), ([0.25], 144), ([0.25], 59.94),
                                            ([1.0 / 30], 60), ([0.25, 1.0 / 60], 120), ([0.25, 1.0 / 30], 120)]
         for (intervals, display) in cases {
-            guard let rate = C.linkRate(intervals: intervals, displayRate: display) else {
+            guard let rate = FrameCadence.linkRate(intervals: intervals, displayRate: display) else {
                 expectEqual(true, false, "降频: \(intervals) 在 \(display)Hz 屏上应该降")
                 continue
             }
@@ -653,7 +650,7 @@ func runLyricsWindowTests() {
                 var last = -1.0
                 for k in 0..<ticks {
                     let t = Double(k) / rate
-                    if C.isDue(sinceLast: t - last, minimumInterval: interval) {
+                    if FrameCadence.isDue(sinceLast: t - last, minimumInterval: interval) {
                         updates += 1
                         last = t
                     }
@@ -666,21 +663,20 @@ func runLyricsWindowTests() {
 
     // MARK: - 各行景深的过渡曲线(LyricsDepthMotion,07 章决策 106)
     do {
-        typealias M = LyricsDepthMotion
-        expectEqual(M.progress(.line, elapsed: 0), 0, "景深过渡: 换句弹簧从 0 起")
-        expectEqual(abs(M.progress(.line, elapsed: 0.225) - 0.8210) < 0.001, true,
+        expectEqual(LyricsDepthMotion.progress(.line, elapsed: 0), 0, "景深过渡: 换句弹簧从 0 起")
+        expectEqual(abs(LyricsDepthMotion.progress(.line, elapsed: 0.225) - 0.8210) < 0.001, true,
                     "景深过渡: 半个 response 走到 82%(同 SwiftUI .smooth(duration: 0.45) 那条临界阻尼弹簧)")
-        expectEqual(abs(M.progress(.line, elapsed: 0.45) - 0.9864) < 0.001, true, "景深过渡: 一个 response 走到 98.6%")
-        expectEqual(abs(M.settleSeconds(.line) - 0.6613) < 0.001, true, "景深过渡: 离终点不到千分之一算走完,约 0.66 秒")
-        expectEqual(M.progress(.line, elapsed: M.settleSeconds(.line)), 1, "景深过渡: 走完恒为 1")
-        let ramp = stride(from: 0.0, through: 0.7, by: 0.005).map { M.progress(.line, elapsed: $0) }
+        expectEqual(abs(LyricsDepthMotion.progress(.line, elapsed: 0.45) - 0.9864) < 0.001, true, "景深过渡: 一个 response 走到 98.6%")
+        expectEqual(abs(LyricsDepthMotion.settleSeconds(.line) - 0.6613) < 0.001, true, "景深过渡: 离终点不到千分之一算走完,约 0.66 秒")
+        expectEqual(LyricsDepthMotion.progress(.line, elapsed: LyricsDepthMotion.settleSeconds(.line)), 1, "景深过渡: 走完恒为 1")
+        let ramp = stride(from: 0.0, through: 0.7, by: 0.005).map { LyricsDepthMotion.progress(.line, elapsed: $0) }
         expectEqual(zip(ramp, ramp.dropFirst()).allSatisfy { $1 >= $0 }, true, "景深过渡: 换句弹簧单调、不过冲")
-        expectEqual(abs(M.progress(.hover, elapsed: 0.08) - 0.6846) < 0.001, true,
+        expectEqual(abs(LyricsDepthMotion.progress(.hover, elapsed: 0.08) - 0.6846) < 0.001, true,
                     "景深过渡: 悬停走一半时间到 68.5%(同 SwiftUI .easeOut(duration: 0.16))")
-        expectEqual(abs(M.progress(.hover, elapsed: 0.04) - 0.3781) < 0.001, true, "景深过渡: 悬停走四分之一时间到 37.8%")
-        expectEqual(M.progress(.hover, elapsed: 0.16), 1, "景深过渡: 悬停 0.16 秒到位")
+        expectEqual(abs(LyricsDepthMotion.progress(.hover, elapsed: 0.04) - 0.3781) < 0.001, true, "景深过渡: 悬停走四分之一时间到 37.8%")
+        expectEqual(LyricsDepthMotion.progress(.hover, elapsed: 0.16), 1, "景深过渡: 悬停 0.16 秒到位")
         let t0 = Date(timeIntervalSinceReferenceDate: 1000)
-        var ch = M.Channel(value: 0.3, now: t0)
+        var ch = LyricsDepthMotion.Channel(value: 0.3, now: t0)
         expectEqual(ch.isMoving(at: t0), false, "景深过渡: 新建时不动")
         ch.retarget(to: 1, curve: .line, now: t0)
         let t1 = t0.addingTimeInterval(0.1)
@@ -689,7 +685,7 @@ func runLyricsWindowTests() {
         ch.retarget(to: 0.2, curve: .line, now: t1)
         expectEqual(abs(ch.value(at: t1) - mid) < 1e-12, true, "景深过渡: 中途换目标从此刻画着的值接着走,不跳")
         expectEqual(ch.isMoving(at: t1.addingTimeInterval(0.3)), true, "景深过渡: 换目标之后还在走")
-        let done = t1.addingTimeInterval(M.settleSeconds(.line))
+        let done = t1.addingTimeInterval(LyricsDepthMotion.settleSeconds(.line))
         expectEqual(ch.value(at: done), 0.2, "景深过渡: 走完停在新目标")
         expectEqual(ch.isMoving(at: done), false, "景深过渡: 走完不再动")
         expectEqual(ch.end, done, "景深过渡: 走完的时刻 = 开始 + 这条曲线的时长")
@@ -761,45 +757,44 @@ func runLyricsWindowTests() {
 
     // MARK: - 图层列表的时间轴(LyricsLayerTiming)
     do {
-        typealias T = LyricsLayerTiming
         let band = KaraokeFill.wordEdgeSoftenBand
-        let f = T.fillTrack(startMs: 1000, durationMs: 500, nowMs: 900, rate: 1)
+        let f = LyricsLayerTiming.fillTrack(startMs: 1000, durationMs: 500, nowMs: 900, rate: 1)
         expectEqual(abs(f.beginOffset - (1000 - band * 500 - 900) / 1000) < 1e-9, true,
                     "图层时间轴: 填色从开唱前 band 个时长起走,离此刻多少秒")
         expectEqual(abs(f.duration - (1 + 2 * band) * 0.5) < 1e-9, true, "图层时间轴: 软边从左外走到右外共 (1+2band) 个时长")
-        let fast = T.fillTrack(startMs: 1000, durationMs: 500, nowMs: 900, rate: 2)
+        let fast = LyricsLayerTiming.fillTrack(startMs: 1000, durationMs: 500, nowMs: 900, rate: 2)
         expectEqual(abs(fast.duration - f.duration / 2) < 1e-9 && abs(fast.beginOffset - f.beginOffset / 2) < 1e-9, true,
                     "图层时间轴: 倍速时墙钟时长按速率缩短")
-        let short = T.fillTrack(startMs: 0, durationMs: 10, nowMs: 0, rate: 1)
+        let short = LyricsLayerTiming.fillTrack(startMs: 0, durationMs: 10, nowMs: 0, rate: 1)
         expectEqual(abs(short.duration - (1 + 2 * band) * Double(KaraokeFill.minWordDurationMs) / 1000) < 1e-9, true,
                     "图层时间轴: 太短的词按最短可扫时长走,同 fillFraction")
-        expectEqual(T.fillCenter(startMs: 1000, durationMs: 500, atMs: 0), T.unsungCenter, "图层时间轴: 开唱前整词未唱")
-        expectEqual(T.fillCenter(startMs: 1000, durationMs: 500, atMs: 9000), T.sungCenter, "图层时间轴: 唱完整词已唱")
-        expectEqual(abs(T.fillCenter(startMs: 1000, durationMs: 500, atMs: 1250) - 0.5) < 1e-9, true,
+        expectEqual(LyricsLayerTiming.fillCenter(startMs: 1000, durationMs: 500, atMs: 0), LyricsLayerTiming.unsungCenter, "图层时间轴: 开唱前整词未唱")
+        expectEqual(LyricsLayerTiming.fillCenter(startMs: 1000, durationMs: 500, atMs: 9000), LyricsLayerTiming.sungCenter, "图层时间轴: 唱完整词已唱")
+        expectEqual(abs(LyricsLayerTiming.fillCenter(startMs: 1000, durationMs: 500, atMs: 1250) - 0.5) < 1e-9, true,
                     "图层时间轴: 唱到一半软边中心在词中间")
-        let rise = T.Motion(riseStartMs: 1000, amplitude: 3)
+        let rise = LyricsLayerTiming.Motion(riseStartMs: 1000, amplitude: 3)
         expectEqual(rise.pose(atMs: 1000).lift, 0, "图层时间轴: 开唱那一刻还没浮")
         expectEqual(rise.pose(atMs: 1000 + Double(KaraokeLift.durationMs)).lift, 3, "图层时间轴: 上浮曲线走完到顶")
         expectEqual(rise.activeRangeMs, 1000...(1000 + Double(KaraokeLift.durationMs)), "图层时间轴: 只有上浮时变化段就是那 1.4 秒")
         let span = LyricsWordEmphasis.Span(startMs: 1000, endMs: 3000)
-        let emph = T.Motion(riseStartMs: 1000, amplitude: 3, emphasis: span)
+        let emph = LyricsLayerTiming.Motion(riseStartMs: 1000, amplitude: 3, emphasis: span)
         let mid = emph.pose(atMs: 2000)
         expectEqual(abs(mid.lift - (KaraokeLift.progress(elapsedMs: 1000) * 3 + LyricsWordEmphasis.frame(for: span, atMs: 2000).extraLift * 3)) < 1e-9,
                     true, "图层时间轴: 长音强调的额外上浮跟普通上浮同一个幅度,叠在上面")
         expectEqual(mid.scale > 1 && mid.glow > 0, true, "图层时间轴: 强调窗口里有放大和辉光")
         expectEqual(emph.activeRangeMs.upperBound, 3000, "图层时间轴: 有强调时变化段走到词尾")
-        expectEqual(T.poseTrack(rise, nowMs: 5000, rate: 1) == nil, true, "图层时间轴: 已经走完的不排关键帧,画终态")
-        if let early = T.poseTrack(rise, nowMs: 500, rate: 1) {
+        expectEqual(LyricsLayerTiming.poseTrack(rise, nowMs: 5000, rate: 1) == nil, true, "图层时间轴: 已经走完的不排关键帧,画终态")
+        if let early = LyricsLayerTiming.poseTrack(rise, nowMs: 500, rate: 1) {
             expectEqual(abs(early.beginOffset - 0.5) < 1e-9, true, "图层时间轴: 还没开唱的从开唱那一刻起排")
             expectEqual(early.poses.first, .rest, "图层时间轴: 关键帧从静止的样子起")
             expectEqual(early.keyTimes.first == 0 && early.keyTimes.last == 1 && zip(early.keyTimes, early.keyTimes.dropFirst()).allSatisfy { $0 < $1 },
                         true, "图层时间轴: 关键帧时刻从 0 到 1 递增")
-            expectEqual(early.poses.count >= Int(Double(KaraokeLift.durationMs) / 1000 * T.samplesPerSecond), true,
+            expectEqual(early.poses.count >= Int(Double(KaraokeLift.durationMs) / 1000 * LyricsLayerTiming.samplesPerSecond), true,
                         "图层时间轴: 每秒至少 60 个关键帧")
         } else {
             expectEqual(true, false, "图层时间轴: 还没开唱的应当排出关键帧")
         }
-        if let late = T.poseTrack(rise, nowMs: 1700, rate: 1) {
+        if let late = LyricsLayerTiming.poseTrack(rise, nowMs: 1700, rate: 1) {
             expectEqual(late.beginOffset, 0, "图层时间轴: 走到一半的从此刻起排")
             expectEqual(abs(late.poses.first!.lift - rise.pose(atMs: 1700).lift) < 1e-9, true, "图层时间轴: 第一帧就是此刻的姿态")
         } else {
@@ -1134,18 +1129,17 @@ func runLyricsWindowTests() {
 
     // MARK: - 迷你两行选取
     do {
-        typealias M = MiniLyricsSelection
-        expectEqual(M.currentIndex(currentLineIndex: 3, lineCount: 10), 3, "迷你两行: 当前行")
-        expectEqual(M.nextIndex(currentLineIndex: 3, lineCount: 10), 4, "迷你两行: 下一行")
-        expectEqual(M.currentIndex(currentLineIndex: nil, lineCount: 10), nil, "迷你两行: 还没唱到第一句没有当前行")
-        expectEqual(M.nextIndex(currentLineIndex: nil, lineCount: 10), 0, "迷你两行: 还没唱到第一句时把第一句当预告")
-        expectEqual(M.nextIndex(currentLineIndex: 9, lineCount: 10), nil, "迷你两行: 最后一句没有下一行")
-        expectEqual(M.currentIndex(currentLineIndex: 12, lineCount: 10), nil, "迷你两行: 越界下标(换歌瞬间)不取")
-        expectEqual(M.nextIndex(currentLineIndex: nil, lineCount: 0), nil, "迷你两行: 没有歌词时两行都空")
+        expectEqual(MiniLyricsSelection.currentIndex(currentLineIndex: 3, lineCount: 10), 3, "迷你两行: 当前行")
+        expectEqual(MiniLyricsSelection.nextIndex(currentLineIndex: 3, lineCount: 10), 4, "迷你两行: 下一行")
+        expectEqual(MiniLyricsSelection.currentIndex(currentLineIndex: nil, lineCount: 10), nil, "迷你两行: 还没唱到第一句没有当前行")
+        expectEqual(MiniLyricsSelection.nextIndex(currentLineIndex: nil, lineCount: 10), 0, "迷你两行: 还没唱到第一句时把第一句当预告")
+        expectEqual(MiniLyricsSelection.nextIndex(currentLineIndex: 9, lineCount: 10), nil, "迷你两行: 最后一句没有下一行")
+        expectEqual(MiniLyricsSelection.currentIndex(currentLineIndex: 12, lineCount: 10), nil, "迷你两行: 越界下标(换歌瞬间)不取")
+        expectEqual(MiniLyricsSelection.nextIndex(currentLineIndex: nil, lineCount: 0), nil, "迷你两行: 没有歌词时两行都空")
         // 罗马音 / 译文:当前句挂;前奏 / 间奏里只剩下一句时它也挂,有当前句时下一句不挂。
-        expectEqual(M.showsSubLines(isCurrentRow: true, hasCurrentLine: true), true, "迷你副行: 当前句挂译文")
-        expectEqual(M.showsSubLines(isCurrentRow: false, hasCurrentLine: true), false, "迷你副行: 有当前句时下一句只是预告")
-        expectEqual(M.showsSubLines(isCurrentRow: false, hasCurrentLine: false), true,
+        expectEqual(MiniLyricsSelection.showsSubLines(isCurrentRow: true, hasCurrentLine: true), true, "迷你副行: 当前句挂译文")
+        expectEqual(MiniLyricsSelection.showsSubLines(isCurrentRow: false, hasCurrentLine: true), false, "迷你副行: 有当前句时下一句只是预告")
+        expectEqual(MiniLyricsSelection.showsSubLines(isCurrentRow: false, hasCurrentLine: false), true,
                     "迷你副行: 前奏 / 间奏里下一句是唯一的一句,同悬浮歌词带上译文")
         let reelRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let reelSource = (try? String(contentsOf: reelRoot.appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"),
@@ -1158,47 +1152,45 @@ func runLyricsWindowTests() {
 
     // MARK: - 迷你歌词布局:单行 / 双行 / 多行
     do {
-        typealias L = LyricsWindowMiniLyricsLayout
-        typealias M = MiniLyricsSelection
-        expectEqual(L.allCases, [.oneLine, .twoLines, .list], "迷你布局: 分段顺序 单行 → 双行 → 多行")
-        expectEqual(L.twoLines.rawValue, "compact", "迷你布局: 双行的存盘值固定是 compact")
-        expectEqual(L(rawValue: "compact"), .twoLines, "迷你布局: 已存的 compact 读出来是双行")
-        expectEqual(L(rawValue: "list"), .list, "迷你布局: 已存的 list 读出来还是多行")
-        expectEqual(M.showsNextLine(layout: .oneLine), false, "迷你单行: 不画下一句那一行(那一格空着时由接下来那一句占住)")
-        expectEqual(M.showsNextLine(layout: .twoLines), true, "迷你双行: 下一句恒画")
-        expectEqual(M.showsNextLine(layout: .list), true, "迷你多行退回两行那套时照两行画")
+        expectEqual(LyricsWindowMiniLyricsLayout.allCases, [.oneLine, .twoLines, .list], "迷你布局: 分段顺序 单行 → 双行 → 多行")
+        expectEqual(LyricsWindowMiniLyricsLayout.twoLines.rawValue, "compact", "迷你布局: 双行的存盘值固定是 compact")
+        expectEqual(LyricsWindowMiniLyricsLayout(rawValue: "compact"), .twoLines, "迷你布局: 已存的 compact 读出来是双行")
+        expectEqual(LyricsWindowMiniLyricsLayout(rawValue: "list"), .list, "迷你布局: 已存的 list 读出来还是多行")
+        expectEqual(MiniLyricsSelection.showsNextLine(layout: .oneLine), false, "迷你单行: 不画下一句那一行(那一格空着时由接下来那一句占住)")
+        expectEqual(MiniLyricsSelection.showsNextLine(layout: .twoLines), true, "迷你双行: 下一句恒画")
+        expectEqual(MiniLyricsSelection.showsNextLine(layout: .list), true, "迷你多行退回两行那套时照两行画")
         // 当前那一格(07 章决策 126,单行 / 双行同一份):空着的那几刻由接下来那一句以开唱前的样子占住,到点只开始唱。
         // 间奏点:前奏(-1)和第 3 句之后各一个。
-        func slot(_ current: Int?, scroll: Int?, inGap: Bool = false, markers: [Int] = [-1, 3]) -> M.Slot? {
-            M.slot(currentLineIndex: current, scrollLineIndex: scroll, lineCount: 10, inGap: inGap,
+        func slot(_ current: Int?, scroll: Int?, inGap: Bool = false, markers: [Int] = [-1, 3]) -> MiniLyricsSelection.Slot? {
+            MiniLyricsSelection.slot(currentLineIndex: current, scrollLineIndex: scroll, lineCount: 10, inGap: inGap,
                    gapMarkerIndices: markers)
         }
         expectEqual(slot(nil, scroll: nil, inGap: true), nil, "迷你当前那一格: 前奏三颗点亮着时是点")
-        expectEqual(slot(nil, scroll: 0), M.Slot(index: 0, upcoming: true),
+        expectEqual(slot(nil, scroll: 0), MiniLyricsSelection.Slot(index: 0, upcoming: true),
                     "迷你当前那一格: 前奏点熄灭后到开唱,第一句以开唱前的样子占住")
-        expectEqual(slot(nil, scroll: nil, markers: [3]), M.Slot(index: 0, upcoming: true),
+        expectEqual(slot(nil, scroll: nil, markers: [3]), MiniLyricsSelection.Slot(index: 0, upcoming: true),
                     "迷你当前那一格: 短到不配三颗点的前奏,也是第一句占住")
-        expectEqual(slot(0, scroll: 0), M.Slot(index: 0, upcoming: false), "迷你当前那一格: 开唱后是当前句(同一句,只是开始唱)")
-        expectEqual(slot(3, scroll: 3), M.Slot(index: 3, upcoming: false), "迷你当前那一格: 间奏点亮起之前还是当前句")
+        expectEqual(slot(0, scroll: 0), MiniLyricsSelection.Slot(index: 0, upcoming: false), "迷你当前那一格: 开唱后是当前句(同一句,只是开始唱)")
+        expectEqual(slot(3, scroll: 3), MiniLyricsSelection.Slot(index: 3, upcoming: false), "迷你当前那一格: 间奏点亮起之前还是当前句")
         expectEqual(slot(3, scroll: 3, inGap: true), nil, "迷你当前那一格: 间奏三颗点亮着时是点")
-        expectEqual(slot(3, scroll: 4), M.Slot(index: 4, upcoming: true),
+        expectEqual(slot(3, scroll: 4), MiniLyricsSelection.Slot(index: 4, upcoming: true),
                     "迷你当前那一格: 间奏点熄灭后到下一句开唱,下一句占住,不再把唱完的上一句亮一次")
-        expectEqual(slot(5, scroll: 6), M.Slot(index: 5, upcoming: false),
+        expectEqual(slot(5, scroll: 6), MiniLyricsSelection.Slot(index: 5, upcoming: false),
                     "迷你当前那一格: 没有间奏点的短间隙,上一句照旧留到下一句开唱")
-        expectEqual(slot(9, scroll: 9, markers: [9]), M.Slot(index: 9, upcoming: false), "迷你当前那一格: 最后一句后面没有下一句可顶")
+        expectEqual(slot(9, scroll: 9, markers: [9]), MiniLyricsSelection.Slot(index: 9, upcoming: false), "迷你当前那一格: 最后一句后面没有下一句可顶")
         expectEqual(slot(12, scroll: 12), nil, "迷你当前那一格: 越界下标(换歌瞬间)不取")
-        expectEqual(M.slot(currentLineIndex: nil, scrollLineIndex: nil, lineCount: 0, inGap: false, gapMarkerIndices: []),
+        expectEqual(MiniLyricsSelection.slot(currentLineIndex: nil, scrollLineIndex: nil, lineCount: 0, inGap: false, gapMarkerIndices: []),
                     nil, "迷你当前那一格: 没有歌词时空着")
         // 双行下面那一句跟着当前那一格走;那一格是三颗点时,是点后面要唱的那一句。
-        expectEqual(M.nextIndex(after: M.Slot(index: 3, upcoming: false), currentLineIndex: 3, lineCount: 10), 4,
+        expectEqual(MiniLyricsSelection.nextIndex(after: MiniLyricsSelection.Slot(index: 3, upcoming: false), currentLineIndex: 3, lineCount: 10), 4,
                     "迷你双行: 唱着第 3 句时下面是第 4 句")
-        expectEqual(M.nextIndex(after: M.Slot(index: 4, upcoming: true), currentLineIndex: 3, lineCount: 10), 5,
+        expectEqual(MiniLyricsSelection.nextIndex(after: MiniLyricsSelection.Slot(index: 4, upcoming: true), currentLineIndex: 3, lineCount: 10), 5,
                     "迷你双行: 间奏点熄灭后第 4 句占住那一格,下面是第 5 句")
-        expectEqual(M.nextIndex(after: M.Slot(index: 0, upcoming: true), currentLineIndex: nil, lineCount: 10), 1,
+        expectEqual(MiniLyricsSelection.nextIndex(after: MiniLyricsSelection.Slot(index: 0, upcoming: true), currentLineIndex: nil, lineCount: 10), 1,
                     "迷你双行: 前奏结束后第一句占住那一格,下面是第二句")
-        expectEqual(M.nextIndex(after: nil, currentLineIndex: 3, lineCount: 10), 4, "迷你双行: 间奏三颗点下面是点后面要唱的那一句")
-        expectEqual(M.nextIndex(after: nil, currentLineIndex: nil, lineCount: 10), 0, "迷你双行: 前奏三颗点下面是第一句")
-        expectEqual(M.nextIndex(after: M.Slot(index: 9, upcoming: false), currentLineIndex: 9, lineCount: 10), nil,
+        expectEqual(MiniLyricsSelection.nextIndex(after: nil, currentLineIndex: 3, lineCount: 10), 4, "迷你双行: 间奏三颗点下面是点后面要唱的那一句")
+        expectEqual(MiniLyricsSelection.nextIndex(after: nil, currentLineIndex: nil, lineCount: 10), 0, "迷你双行: 前奏三颗点下面是第一句")
+        expectEqual(MiniLyricsSelection.nextIndex(after: MiniLyricsSelection.Slot(index: 9, upcoming: false), currentLineIndex: 9, lineCount: 10), nil,
                     "迷你双行: 最后一句下面没有")
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let window = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/UI/LyricsWindowView.swift"), encoding: .utf8)) ?? ""
@@ -1219,14 +1211,13 @@ func runLyricsWindowTests() {
 
     // MARK: - 迷你尺寸的「卡拉OK效果」(07 章决策 116)
     do {
-        typealias M = MiniLyricsSelection
         let engine = LyricsSyncEngine()
         engine.load(lyrics: "[00:01.00]说好的\n[00:03.00]幸福呢\n", lyricsTr: "[00:01.00]promised\n", lyricsRoma: "",
                     lyricsYRC: "[1000,1500](1000,500,0)说(1500,500,0)好(2000,500,0)的\n[3000,1500](3000,700,0)幸福(3700,800,0)呢\n")
         let timed = engine.allLines(idPrefix: "t")
         expectEqual(timed.count == 2 && timed.allSatisfy { $0.line.words != nil }, true, "迷你卡拉OK: 样本两行都带逐字时间轴")
-        expectEqual(M.lines(timed, karaoke: true), timed, "迷你卡拉OK: 开着原样")
-        let flat = M.lines(timed, karaoke: false)
+        expectEqual(MiniLyricsSelection.lines(timed, karaoke: true), timed, "迷你卡拉OK: 开着原样")
+        let flat = MiniLyricsSelection.lines(timed, karaoke: false)
         expectEqual(flat.allSatisfy { $0.line.words == nil && $0.line.wordGroups == nil }, true,
                     "迷你卡拉OK: 关着压成整行,去掉逐字和逐词读音")
         expectEqual(flat.map(\.id), timed.map(\.id), "迷你卡拉OK: 压行不改 id")
@@ -1237,17 +1228,17 @@ func runLyricsWindowTests() {
         let plain = LyricsSyncEngine()
         plain.load(lyrics: "[00:01.00]说好的\n[00:03.00]幸福呢\n", lyricsTr: "", lyricsRoma: "", lyricsYRC: "")
         let lineOnly = plain.allLines(idPrefix: "p")
-        expectEqual(M.lines(lineOnly, karaoke: false), lineOnly, "迷你卡拉OK: 本来就没有逐字数据的行原样")
+        expectEqual(MiniLyricsSelection.lines(lineOnly, karaoke: false), lineOnly, "迷你卡拉OK: 本来就没有逐字数据的行原样")
         // 背景人声:压成整行时留着(完整尺寸照样显示,整行形态下静态画),逐字照样去掉(07 章决策 163)。
         let bg = [SyncedLyricWord(text: "(oh ", startMs: 1200, durationMs: 300), SyncedLyricWord(text: "yeah)", startMs: 1500, durationMs: 300)]
         let withBG = SyncedLyricLine(romanization: nil, translation: nil, mainText: nil,
                                      words: [SyncedLyricWord(text: "Hold me", startMs: 1000, durationMs: 800)], wordGroups: nil,
                                      side: nil, plainText: "Hold me", backgroundWords: bg)
-        let keptBG = M.lineLevelKeepingBackground(withBG)
+        let keptBG = MiniLyricsSelection.lineLevelKeepingBackground(withBG)
         expectEqual(keptBG.words == nil && keptBG.backgroundWords == bg && keptBG.plainText == "Hold me", true,
                     "卡拉OK关着: 逐字去掉、背景人声留着")
         expectEqual(withBG.lineLevel.backgroundWords == nil, true, "卡拉OK关着: lineLevel 本身仍不带背景人声(别的展示面不画)")
-        expectEqual(M.lineLevelKeepingBackground(keptBG), keptBG, "卡拉OK关着: 已经是整行的再压一次原样")
+        expectEqual(MiniLyricsSelection.lineLevelKeepingBackground(keptBG), keptBG, "卡拉OK关着: 已经是整行的再压一次原样")
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func source(_ path: String) -> String {
@@ -1280,12 +1271,10 @@ func runLyricsWindowTests() {
 
     // MARK: - 迷你的粗细、已唱颜色,切换迷你/完整尺寸的快捷键(07 章决策 117)
     do {
-        typealias W = OverlayFontWeight
-        expectEqual(W.bold.lighter(by: W.lyricsWindowRomanizationSteps), .medium, "迷你粗细: 默认档推出的读音还是原来的稍粗")
-        expectEqual(W.bold.lighter(by: W.lyricsWindowTranslationSteps), .semibold, "迷你粗细: 默认档推出的译文还是原来的较粗")
-        expectEqual(W.regular.lighter(by: W.lyricsWindowRomanizationSteps), .light, "迷你粗细: 细档推出的读音夹在最细")
+        expectEqual(OverlayFontWeight.bold.lighter(by: OverlayFontWeight.lyricsWindowRomanizationSteps), .medium, "迷你粗细: 默认档推出的读音还是原来的稍粗")
+        expectEqual(OverlayFontWeight.bold.lighter(by: OverlayFontWeight.lyricsWindowTranslationSteps), .semibold, "迷你粗细: 默认档推出的译文还是原来的较粗")
+        expectEqual(OverlayFontWeight.regular.lighter(by: OverlayFontWeight.lyricsWindowRomanizationSteps), .light, "迷你粗细: 细档推出的读音夹在最细")
 
-        typealias F = LyricsWindowKaraokeFill
         expectEqual(F.allCases, [.text, .artwork, .custom], "已唱颜色: 三档顺序 跟随未唱颜色 → 跟随封面 → 自定义")
         expectEqual(F(rawValue: "artwork"), .artwork, "已唱颜色: 存盘值")
         func luma(_ c: (r: Double, g: Double, b: Double)) -> Double { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
@@ -1330,11 +1319,10 @@ func runLyricsWindowTests() {
         expectEqual(rose == LocalPlaybackSource.accentForDarkBackdrop(r: roseLifted.r, g: roseLifted.g, b: roseLifted.b),
                     true, "已唱颜色: 本来有颜色的封面原样不动")
 
-        typealias T = LyricsWindowMiniToggle
-        expectEqual(T.targetIsMini(windowOpen: false, isMini: false), true, "切换迷你快捷键: 窗口没开就开成迷你")
-        expectEqual(T.targetIsMini(windowOpen: false, isMini: true), true, "切换迷你快捷键: 没开时不管上次是什么形态都开成迷你")
-        expectEqual(T.targetIsMini(windowOpen: true, isMini: false), true, "切换迷你快捷键: 完整尺寸开着就切成迷你")
-        expectEqual(T.targetIsMini(windowOpen: true, isMini: true), false, "切换迷你快捷键: 迷你开着就切回完整尺寸")
+        expectEqual(LyricsWindowMiniToggle.targetIsMini(windowOpen: false, isMini: false), true, "切换迷你快捷键: 窗口没开就开成迷你")
+        expectEqual(LyricsWindowMiniToggle.targetIsMini(windowOpen: false, isMini: true), true, "切换迷你快捷键: 没开时不管上次是什么形态都开成迷你")
+        expectEqual(LyricsWindowMiniToggle.targetIsMini(windowOpen: true, isMini: false), true, "切换迷你快捷键: 完整尺寸开着就切成迷你")
+        expectEqual(LyricsWindowMiniToggle.targetIsMini(windowOpen: true, isMini: true), false, "切换迷你快捷键: 迷你开着就切回完整尺寸")
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func source(_ path: String) -> String {
@@ -1573,7 +1561,6 @@ func runLyricsWindowTests() {
         expectEqual([40, 250, .nan].map { LyricsWindowControlScale.factor(percent: $0) }, [1, 2, 1],
                     "控件大小: 越界的值夹回 100%～200%,坏值按 100%")
         // 歌名旁圆钮:左栏窄、倍数大时收小,歌名那两行至少留 80(07 章决策 200)。
-        typealias CS = LyricsWindowControlScale
         let titleNarrow = CS.titleButtonsFactor(columnWidth: 250, buttons: 3, requested: 2)
         expectEqual(titleNarrow < 2 && titleNarrow > 1, true, "歌名旁圆钮: 左栏 250、三颗、200% 时收小")
         expectEqual(abs(250 - (CS.titleMinTextWidth + 20 + 2 * 8 + 3 * 26 * titleNarrow)) < 0.001, true,
@@ -1793,17 +1780,15 @@ func runLyricsWindowTests() {
 
     // MARK: - 文字色调
     do {
-        typealias C = LyricsWindowTextColorMode
-        expectEqual(C.auto.tone(hasArtworkBackground: true), .white, "文字色: 自动档 + 封面背景 → 白(老行为)")
-        expectEqual(C.auto.tone(hasArtworkBackground: false), .systemPrimary, "文字色: 自动档 + 纯色背景 → 跟随系统(老行为)")
-        expectEqual(C.light.tone(hasArtworkBackground: false), .white, "文字色: 浅色档钉死白,不看背景")
-        expectEqual(C.dark.tone(hasArtworkBackground: true), .dark, "文字色: 深色档钉死深色,不看背景")
-        expectEqual(C.custom.tone(hasArtworkBackground: true), .custom, "文字色: 自定义档用用户的颜色")
+        expectEqual(LyricsWindowTextColorMode.auto.tone(hasArtworkBackground: true), .white, "文字色: 自动档 + 封面背景 → 白(老行为)")
+        expectEqual(LyricsWindowTextColorMode.auto.tone(hasArtworkBackground: false), .systemPrimary, "文字色: 自动档 + 纯色背景 → 跟随系统(老行为)")
+        expectEqual(LyricsWindowTextColorMode.light.tone(hasArtworkBackground: false), .white, "文字色: 浅色档钉死白,不看背景")
+        expectEqual(LyricsWindowTextColorMode.dark.tone(hasArtworkBackground: true), .dark, "文字色: 深色档钉死深色,不看背景")
+        expectEqual(LyricsWindowTextColorMode.custom.tone(hasArtworkBackground: true), .custom, "文字色: 自定义档用用户的颜色")
     }
 
     // MARK: - AM vibrancy 亮度档
     do {
-        typealias V = AMVibrancy
         expectEqual(V.brightness(base: 0.85, backgroundBrightness: 0.3, backgroundSaturation: 0.6, minContrast: 0.25), 0.85,
                     "vibrancy: 暗背景对比度够,用基础档")
         expectEqual(r3(V.brightness(base: 0.85, backgroundBrightness: 0.7, backgroundSaturation: 0.6, minContrast: 0.25)), 0.95,
@@ -1820,70 +1805,69 @@ func runLyricsWindowTests() {
 
     // MARK: - Last.fm 喜欢:打在哪个写法上 / 编解码
     do {
-        typealias L = LastfmLove
-        let np = L.Target(artist: "寶石Gem", title: "执子之手")
-        expectEqual(L.resolveTarget(localArtist: "宝石Gem", localTitle: "执子之手", nowPlaying: np, nowPlayingFresh: true),
+        let np = LastfmLove.Target(artist: "寶石Gem", title: "执子之手")
+        expectEqual(LastfmLove.resolveTarget(localArtist: "宝石Gem", localTitle: "执子之手", nowPlaying: np, nowPlayingFresh: true),
                     np, "Last.fm 喜欢: nowplaying 新鲜且歌名对得上 → 用上送的写法")
-        expectEqual(L.resolveTarget(localArtist: "宝石Gem", localTitle: " 执子之手 ", nowPlaying: L.Target(artist: "寶石Gem", title: "執子之手"),
+        expectEqual(LastfmLove.resolveTarget(localArtist: "宝石Gem", localTitle: " 执子之手 ", nowPlaying: LastfmLove.Target(artist: "寶石Gem", title: "執子之手"),
                                     nowPlayingFresh: true),
-                    L.Target(artist: "宝石Gem", title: "执子之手"),
+                    LastfmLove.Target(artist: "宝石Gem", title: "执子之手"),
                     "Last.fm 喜欢: 歌名对不上(繁简不同)→ 退回本机写法(已知边界)")
-        expectEqual(L.resolveTarget(localArtist: "A", localTitle: "Song", nowPlaying: L.Target(artist: "B", title: "song"),
+        expectEqual(LastfmLove.resolveTarget(localArtist: "A", localTitle: "Song", nowPlaying: LastfmLove.Target(artist: "B", title: "song"),
                                     nowPlayingFresh: false),
-                    L.Target(artist: "A", title: "Song"), "Last.fm 喜欢: nowplaying 不新鲜(停播残影)→ 不用")
-        expectEqual(L.resolveTarget(localArtist: "A", localTitle: "Song", nowPlaying: L.Target(artist: "", title: "Song"),
+                    LastfmLove.Target(artist: "A", title: "Song"), "Last.fm 喜欢: nowplaying 不新鲜(停播残影)→ 不用")
+        expectEqual(LastfmLove.resolveTarget(localArtist: "A", localTitle: "Song", nowPlaying: LastfmLove.Target(artist: "", title: "Song"),
                                     nowPlayingFresh: true),
-                    L.Target(artist: "A", title: "Song"), "Last.fm 喜欢: nowplaying 歌手为空 → 不用")
-        expectEqual(L.resolveTarget(localArtist: "A", localTitle: "SONG ", nowPlaying: L.Target(artist: "A & B", title: "song"),
+                    LastfmLove.Target(artist: "A", title: "Song"), "Last.fm 喜欢: nowplaying 歌手为空 → 不用")
+        expectEqual(LastfmLove.resolveTarget(localArtist: "A", localTitle: "SONG ", nowPlaying: LastfmLove.Target(artist: "A & B", title: "song"),
                                     nowPlayingFresh: true),
-                    L.Target(artist: "A & B", title: "song"), "Last.fm 喜欢: 大小写 / 首尾空白不算差异")
-        expectEqual(L.resolveTarget(localArtist: "", localTitle: "Song", nowPlaying: nil, nowPlayingFresh: false), nil,
+                    LastfmLove.Target(artist: "A & B", title: "song"), "Last.fm 喜欢: 大小写 / 首尾空白不算差异")
+        expectEqual(LastfmLove.resolveTarget(localArtist: "", localTitle: "Song", nowPlaying: nil, nowPlayingFresh: false), nil,
                     "Last.fm 喜欢: 本机歌手为空 → 没有目标")
-        expectEqual(L.formBody(["track": "夜曲+窃爱 (Live)", "artist": "A B", "method": "track.love"]),
+        expectEqual(LastfmLove.formBody(["track": "夜曲+窃爱 (Live)", "artist": "A B", "method": "track.love"]),
                     "artist=A%20B&method=track.love&track=%E5%A4%9C%E6%9B%B2%2B%E7%AA%83%E7%88%B1%20%28Live%29",
                     "Last.fm 喜欢: 表单体键按字母序、+ 编成 %2B(不是空格)、不做读接口那种双重转义")
-        expectEqual(L.parseUserLoved(["track": ["userloved": "1"]]), true, "Last.fm 喜欢: userloved \"1\"")
-        expectEqual(L.parseUserLoved(["track": ["userloved": "0"]]), false, "Last.fm 喜欢: userloved \"0\"")
-        expectEqual(L.parseUserLoved(["track": ["userloved": 1]]), true, "Last.fm 喜欢: 数字形态也认")
-        expectEqual(L.parseUserLoved(["error": 6, "message": "Track not found"]), false,
+        expectEqual(LastfmLove.parseUserLoved(["track": ["userloved": "1"]]), true, "Last.fm 喜欢: userloved \"1\"")
+        expectEqual(LastfmLove.parseUserLoved(["track": ["userloved": "0"]]), false, "Last.fm 喜欢: userloved \"0\"")
+        expectEqual(LastfmLove.parseUserLoved(["track": ["userloved": 1]]), true, "Last.fm 喜欢: 数字形态也认")
+        expectEqual(LastfmLove.parseUserLoved(["error": 6, "message": "Track not found"]), false,
                     "Last.fm 喜欢: error 6(没收录)算没喜欢")
-        expectEqual(L.parseUserLoved(["error": 29]), nil, "Last.fm 喜欢: 其它错误 → 没读到")
-        expectEqual(L.parseUserLoved(["track": ["name": "x"]]), nil, "Last.fm 喜欢: 缺字段 → 没读到")
-        expectEqual(L.writeSucceeded([:]), true, "Last.fm 喜欢: 写成功是空对象")
-        expectEqual(L.writeSucceeded(["error": 9, "message": "Invalid session key"]), false,
+        expectEqual(LastfmLove.parseUserLoved(["error": 29]), nil, "Last.fm 喜欢: 其它错误 → 没读到")
+        expectEqual(LastfmLove.parseUserLoved(["track": ["name": "x"]]), nil, "Last.fm 喜欢: 缺字段 → 没读到")
+        expectEqual(LastfmLove.writeSucceeded([:]), true, "Last.fm 喜欢: 写成功是空对象")
+        expectEqual(LastfmLove.writeSucceeded(["error": 9, "message": "Invalid session key"]), false,
                     "Last.fm 喜欢: HTTP 200 带 error 也是失败")
 
         // 喜欢列表(最近记录每行的心)。
-        expectEqual(L.lovedKey(artist: " Taylor Swift ", title: "Love Story"),
-                    L.lovedKey(artist: "taylor swift", title: "LOVE STORY"), "喜欢列表: 大小写 / 首尾空白不算差异")
-        expectEqual(L.lovedKey(artist: "A", title: "Song") != L.lovedKey(artist: "A", title: "Song (Live)"), true,
+        expectEqual(LastfmLove.lovedKey(artist: " Taylor Swift ", title: "Love Story"),
+                    LastfmLove.lovedKey(artist: "taylor swift", title: "LOVE STORY"), "喜欢列表: 大小写 / 首尾空白不算差异")
+        expectEqual(LastfmLove.lovedKey(artist: "A", title: "Song") != LastfmLove.lovedKey(artist: "A", title: "Song (Live)"), true,
                     "喜欢列表: 版本后缀不同就是另一首")
-        expectEqual(L.lovedKey(artist: "", title: "Song"), nil, "喜欢列表: 空歌手没有键")
-        let page = L.parseLovedTracksPage(["lovedtracks": [
+        expectEqual(LastfmLove.lovedKey(artist: "", title: "Song"), nil, "喜欢列表: 空歌手没有键")
+        let page = LastfmLove.parseLovedTracksPage(["lovedtracks": [
             "track": [["name": "Love Story", "artist": ["name": "Taylor Swift"]],
                       ["name": "", "artist": ["name": "X"]]],
             "@attr": ["totalPages": "3", "total": "2001"]]])
-        expectEqual(page?.targets, [L.Target(artist: "Taylor Swift", title: "Love Story")],
+        expectEqual(page?.targets, [LastfmLove.Target(artist: "Taylor Swift", title: "Love Story")],
                     "喜欢列表: 歌手读 artist.name,空歌名丢掉")
         expectEqual(page?.totalPages, 3, "喜欢列表: 总页数读 @attr.totalPages 字符串")
-        expectEqual(L.parseLovedTracksPage(["lovedtracks": [
+        expectEqual(LastfmLove.parseLovedTracksPage(["lovedtracks": [
             "track": ["name": "Only", "artist": ["name": "One"]], "@attr": ["totalPages": "1"]]])?.targets,
-                    [L.Target(artist: "One", title: "Only")], "喜欢列表: 只有一首时 track 是对象也认")
-        expectEqual(L.parseLovedTracksPage(["lovedtracks": ["track": [], "@attr": ["totalPages": "0", "total": "0"]]])?.targets.isEmpty,
+                    [LastfmLove.Target(artist: "One", title: "Only")], "喜欢列表: 只有一首时 track 是对象也认")
+        expectEqual(LastfmLove.parseLovedTracksPage(["lovedtracks": ["track": [], "@attr": ["totalPages": "0", "total": "0"]]])?.targets.isEmpty,
                     true, "喜欢列表: 一首都没有 → 空列表(不是没读到)")
-        expectEqual(L.parseLovedTracksPage(["lovedtracks": ["track": [], "@attr": ["totalPages": "0"]]])?.totalPages, 1,
+        expectEqual(LastfmLove.parseLovedTracksPage(["lovedtracks": ["track": [], "@attr": ["totalPages": "0"]]])?.totalPages, 1,
                     "喜欢列表: 总页数至少 1")
-        expectEqual(L.parseLovedTracksPage(["error": 6, "message": "User not found"]) == nil, true,
+        expectEqual(LastfmLove.parseLovedTracksPage(["error": 6, "message": "User not found"]) == nil, true,
                     "喜欢列表: API 错误 → 没读到")
         // 合并:拉取先于写落地发出 / 读接口还没跟上时,窗口内以本机为准。
         let t0 = Date(timeIntervalSince1970: 1_000_000)
-        let m1 = L.mergeLoved(fetched: ["a\nx"], overrides: ["b\ny": .init(loved: true, at: t0)],
+        let m1 = LastfmLove.mergeLoved(fetched: ["a\nx"], overrides: ["b\ny": .init(loved: true, at: t0)],
                               now: t0.addingTimeInterval(5), window: 600)
         expectEqual(m1.keys, ["a\nx", "b\ny"], "喜欢列表合并: 刚点的喜欢不被旧列表盖掉")
-        let m2 = L.mergeLoved(fetched: ["a\nx"], overrides: ["a\nx": .init(loved: false, at: t0)],
+        let m2 = LastfmLove.mergeLoved(fetched: ["a\nx"], overrides: ["a\nx": .init(loved: false, at: t0)],
                               now: t0.addingTimeInterval(5), window: 600)
         expectEqual(m2.keys.isEmpty, true, "喜欢列表合并: 刚取消的不被旧列表加回来")
-        let m3 = L.mergeLoved(fetched: [], overrides: ["b\ny": .init(loved: true, at: t0)],
+        let m3 = LastfmLove.mergeLoved(fetched: [], overrides: ["b\ny": .init(loved: true, at: t0)],
                               now: t0.addingTimeInterval(601), window: 600)
         expectEqual(m3.keys.isEmpty && m3.overrides.isEmpty, true, "喜欢列表合并: 过了窗口以服务端为准、本机记录丢掉")
         expectEqual(m1.overrides.count, 1, "喜欢列表合并: 窗口内的本机记录留着")
@@ -1891,16 +1875,15 @@ func runLyricsWindowTests() {
 
     // MARK: - 迷你顶部信息宽度(窗口宽度的百分比)
     do {
-        typealias W = LyricsWindowMiniHeaderWidth
-        expectEqual(W.percentRange, 40...100, "迷你顶部宽度: 范围 40%…100%")
-        expectEqual(W.percentStep, 5, "迷你顶部宽度: 步长 5%")
-        expectEqual(W.percentRange.contains(W.defaultPercent), true, "迷你顶部宽度: 默认值在范围里")
-        expectEqual(W.width(windowWidth: 420, percent: W.defaultPercent), 273, "迷你顶部宽度: 默认 65% × 420 = 273pt")
-        expectEqual(W.width(windowWidth: 420, percent: 100), 420, "迷你顶部宽度: 100% = 整窗宽")
-        expectEqual(W.width(windowWidth: 600, percent: 50), 300, "迷你顶部宽度: 跟着窗口宽度走")
-        expectEqual(W.width(windowWidth: 420, percent: 10), 168, "迷你顶部宽度: 存坏的过小值按 40% 算")
-        expectEqual(W.width(windowWidth: 420, percent: 150), 420, "迷你顶部宽度: 越界的过大值按 100% 算")
-        expectEqual(W.width(windowWidth: -5, percent: 65), 0, "迷你顶部宽度: 量到负宽时给 0,不给负数 frame")
+        expectEqual(LyricsWindowMiniHeaderWidth.percentRange, 40...100, "迷你顶部宽度: 范围 40%…100%")
+        expectEqual(LyricsWindowMiniHeaderWidth.percentStep, 5, "迷你顶部宽度: 步长 5%")
+        expectEqual(LyricsWindowMiniHeaderWidth.percentRange.contains(LyricsWindowMiniHeaderWidth.defaultPercent), true, "迷你顶部宽度: 默认值在范围里")
+        expectEqual(LyricsWindowMiniHeaderWidth.width(windowWidth: 420, percent: LyricsWindowMiniHeaderWidth.defaultPercent), 273, "迷你顶部宽度: 默认 65% × 420 = 273pt")
+        expectEqual(LyricsWindowMiniHeaderWidth.width(windowWidth: 420, percent: 100), 420, "迷你顶部宽度: 100% = 整窗宽")
+        expectEqual(LyricsWindowMiniHeaderWidth.width(windowWidth: 600, percent: 50), 300, "迷你顶部宽度: 跟着窗口宽度走")
+        expectEqual(LyricsWindowMiniHeaderWidth.width(windowWidth: 420, percent: 10), 168, "迷你顶部宽度: 存坏的过小值按 40% 算")
+        expectEqual(LyricsWindowMiniHeaderWidth.width(windowWidth: 420, percent: 150), 420, "迷你顶部宽度: 越界的过大值按 100% 算")
+        expectEqual(LyricsWindowMiniHeaderWidth.width(windowWidth: -5, percent: 65), 0, "迷你顶部宽度: 量到负宽时给 0,不给负数 frame")
     }
 
     // MARK: - 「设置 › 打开」按预览的形态开窗:请求只认刚发出的
@@ -1917,42 +1900,40 @@ func runLyricsWindowTests() {
 
     // MARK: - 迷你顶部信息高度(窗口高度的百分比,内容等比缩放)
     do {
-        typealias S = LyricsWindowMiniHeaderSize
         func r3(_ v: CGFloat) -> Double { (Double(v) * 1000).rounded() / 1000 }
-        expectEqual(S.percentRange, 8...25, "迷你顶部高度: 范围 8%…25%")
-        expectEqual(S.percentStep, 1, "迷你顶部高度: 步长 1%")
-        expectEqual(S.percentRange.contains(S.defaultPercent), true, "迷你顶部高度: 默认值在范围里")
-        expectEqual(r3(S.referenceHeight), 44.9, "迷你顶部高度: 基准 = (12+11+10)×1.3 + 两道行距")
-        expectEqual(abs(S.scale(windowHeight: 320, percent: S.defaultPercent) - 1) < 0.01, true,
+        expectEqual(LyricsWindowMiniHeaderSize.percentRange, 8...25, "迷你顶部高度: 范围 8%…25%")
+        expectEqual(LyricsWindowMiniHeaderSize.percentStep, 1, "迷你顶部高度: 步长 1%")
+        expectEqual(LyricsWindowMiniHeaderSize.percentRange.contains(LyricsWindowMiniHeaderSize.defaultPercent), true, "迷你顶部高度: 默认值在范围里")
+        expectEqual(r3(LyricsWindowMiniHeaderSize.referenceHeight), 44.9, "迷你顶部高度: 基准 = (12+11+10)×1.3 + 两道行距")
+        expectEqual(abs(LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: LyricsWindowMiniHeaderSize.defaultPercent) - 1) < 0.01, true,
                     "迷你顶部高度: 默认 14% 在默认 320 高的窗口里倍率约 1(跟没有这颗设置时一样大)")
-        expectEqual(r3(S.scale(windowHeight: 320, percent: 25)), r3(320 * 0.25 / S.referenceHeight),
+        expectEqual(r3(LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: 25)), r3(320 * 0.25 / LyricsWindowMiniHeaderSize.referenceHeight),
                     "迷你顶部高度: 倍率 = 窗口高度 × 百分比 ÷ 基准高度")
-        expectEqual(S.scale(windowHeight: 640, percent: 14) > S.scale(windowHeight: 320, percent: 14), true,
+        expectEqual(LyricsWindowMiniHeaderSize.scale(windowHeight: 640, percent: 14) > LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: 14), true,
                     "迷你顶部高度: 窗口拖高,顶部信息跟着变大")
-        expectEqual(S.scale(windowHeight: 110, percent: 8), 0.8, "迷你顶部高度: 窗口再矮也不小于 0.8 倍")
-        expectEqual(S.scale(windowHeight: 5000, percent: 25), 3, "迷你顶部高度: 窗口再高也不超过 3 倍")
-        expectEqual(S.scale(windowHeight: 320, percent: 1), S.scale(windowHeight: 320, percent: 8),
+        expectEqual(LyricsWindowMiniHeaderSize.scale(windowHeight: 110, percent: 8), 0.8, "迷你顶部高度: 窗口再矮也不小于 0.8 倍")
+        expectEqual(LyricsWindowMiniHeaderSize.scale(windowHeight: 5000, percent: 25), 3, "迷你顶部高度: 窗口再高也不超过 3 倍")
+        expectEqual(LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: 1), LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: 8),
                     "迷你顶部高度: 存坏的过小值按 8% 算")
-        expectEqual(S.scale(windowHeight: 320, percent: 90), S.scale(windowHeight: 320, percent: 25),
+        expectEqual(LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: 90), LyricsWindowMiniHeaderSize.scale(windowHeight: 320, percent: 25),
                     "迷你顶部高度: 越界的过大值按 25% 算")
     }
 
     // MARK: - 迷你顶部显示项
     do {
-        typealias H = LyricsWindowMiniHeaderFields
-        expectEqual(H.default.visibleValues(title: "歌", artist: "人", album: "专辑"), ["歌", "人"],
+        expectEqual(LyricsWindowMiniHeaderFields.default.visibleValues(title: "歌", artist: "人", album: "专辑"), ["歌", "人"],
                     "迷你顶部: 默认歌名 + 歌手")
-        expectEqual(H([.album, .title]).visibleValues(title: "歌", artist: "人", album: "专辑"), ["歌", "专辑"],
+        expectEqual(LyricsWindowMiniHeaderFields([.album, .title]).visibleValues(title: "歌", artist: "人", album: "专辑"), ["歌", "专辑"],
                     "迷你顶部: 顺序固定 歌名 → 歌手 → 专辑,跟选择顺序无关")
-        expectEqual(H([.title, .artist, .album]).visibleValues(title: "歌", artist: "人", album: "  "), ["歌", "人"],
+        expectEqual(LyricsWindowMiniHeaderFields([.title, .artist, .album]).visibleValues(title: "歌", artist: "人", album: "  "), ["歌", "人"],
                     "迷你顶部: 选了但值为空白的那项跳过(不画「歌 - 」尾巴)")
-        expectEqual(H([]).visibleValues(title: "歌", artist: "人", album: "专辑"), [], "迷你顶部: 全关就是空")
-        expectEqual(H([.title, .artist, .album]).visibleParts(title: "歌", artist: " 人 ", album: "专辑"),
+        expectEqual(LyricsWindowMiniHeaderFields([]).visibleValues(title: "歌", artist: "人", album: "专辑"), [], "迷你顶部: 全关就是空")
+        expectEqual(LyricsWindowMiniHeaderFields([.title, .artist, .album]).visibleParts(title: "歌", artist: " 人 ", album: "专辑"),
                     [.init(field: .title, value: "歌"), .init(field: .artist, value: "人"), .init(field: .album, value: "专辑")],
                     "迷你顶部: 分段带上字段类型(歌手 / 专辑各自接看简介的点击),值同 visibleValues 一样收空白")
-        expectEqual(H([.artist, .album]).visibleParts(title: "歌", artist: "人", album: "").map(\.field), [.artist],
+        expectEqual(LyricsWindowMiniHeaderFields([.artist, .album]).visibleParts(title: "歌", artist: "人", album: "").map(\.field), [.artist],
                     "迷你顶部: 空的那项连段一起跳过")
-        expectEqual(H.default.visibleValues(title: " 歌 ", artist: "人", album: ""), ["歌", "人"],
+        expectEqual(LyricsWindowMiniHeaderFields.default.visibleValues(title: " 歌 ", artist: "人", album: ""), ["歌", "人"],
                     "迷你顶部: 首尾空白去掉")
     }
 
@@ -2008,7 +1989,6 @@ func runLyricsWindowTests() {
 
     // ---- 窗内自绘浮层落在窗口里(输出面板、「⋯」菜单那一族) ----
     do {
-        typealias P = FloatingPanelPlacement
         // 输出键离窗口右缘约 210pt,面板首选从键左边 16pt 起、宽 240:原样摆右缘伸出窗口 4pt。
         for width in [520.0, 1020.0] {
             let frame = P.frame(preferred: CGPoint(x: width - 226, y: 58), size: CGSize(width: 240, height: 76),
@@ -2149,21 +2129,20 @@ func runLyricsWindowTests() {
     }
     // ---- HDR 高亮(LyricsWindowHDR,07 章决策 165) ----
     do {
-        typealias H = LyricsWindowHDR
         let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
-        let boosted = H.boosted(white)
+        let boosted = LyricsWindowHDR.boosted(white)
         let linear = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!
         let parts = (boosted.converted(to: linear, intent: .defaultIntent, options: nil)?.components ?? []).map { ($0 * 100).rounded() / 100 }
-        expectEqual(parts, [H.gain, H.gain, H.gain, 1], "HDR 高亮: 三个通道一起乘倍数,透明度不动")
-        expectEqual(H.exceedsStandardRange(white), false, "HDR 高亮: 普通白不算超过")
-        expectEqual(H.exceedsStandardRange(boosted), true, "HDR 高亮: 提亮后的白超过普通白,那几层要声明扩展范围")
-        expectEqual(H.boosted(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.4)).alpha, 0.4, "HDR 高亮: 透明度不跟着乘")
-        expectEqual(H.exceedsStandardRange(H.boosted(CGColor(srgbRed: 0.1, green: 0.1, blue: 0.1, alpha: 1))), false,
+        expectEqual(parts, [LyricsWindowHDR.gain, LyricsWindowHDR.gain, LyricsWindowHDR.gain, 1], "HDR 高亮: 三个通道一起乘倍数,透明度不动")
+        expectEqual(LyricsWindowHDR.exceedsStandardRange(white), false, "HDR 高亮: 普通白不算超过")
+        expectEqual(LyricsWindowHDR.exceedsStandardRange(boosted), true, "HDR 高亮: 提亮后的白超过普通白,那几层要声明扩展范围")
+        expectEqual(LyricsWindowHDR.boosted(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.4)).alpha, 0.4, "HDR 高亮: 透明度不跟着乘")
+        expectEqual(LyricsWindowHDR.exceedsStandardRange(LyricsWindowHDR.boosted(CGColor(srgbRed: 0.1, green: 0.1, blue: 0.1, alpha: 1))), false,
                     "HDR 高亮: 深色乘了倍数还在普通范围里,不声明扩展范围(浅色背景上本来就不起作用)")
         let red = CGColor(srgbRed: 252.0 / 255, green: 60.0 / 255, blue: 68.0 / 255, alpha: 1)
-        expectEqual(H.boosted(red) === red || H.boosted(red) == red, true,
+        expectEqual(LyricsWindowHDR.boosted(red) === red || LyricsWindowHDR.boosted(red) == red, true,
                     "HDR 高亮: 带颜色的已唱色(自定义 / 跟随封面)不提亮,没有余量的屏幕上各通道截断会偏色")
-        expectEqual(H.exceedsStandardRange(H.boosted(CGColor(srgbRed: 0.92, green: 0.92, blue: 0.95, alpha: 1))), true,
+        expectEqual(LyricsWindowHDR.exceedsStandardRange(LyricsWindowHDR.boosted(CGColor(srgbRed: 0.92, green: 0.92, blue: 0.95, alpha: 1))), true,
                     "HDR 高亮: 略带冷暖的浅灰白仍算不带颜色,照样提亮")
 
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()

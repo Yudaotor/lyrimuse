@@ -1,10 +1,12 @@
 import Foundation
 import LyrimuseCore
 
+private typealias B = BorderlessFullScreen
+private typealias V = OverlayVisibility
+
 /// 悬浮歌词「全屏时隐藏」(见 04 章决策 65):显示判定、全屏判据、接线。
 func checkOverlayFullScreenHide() {
     print("\n== 悬浮歌词全屏时隐藏 ==")
-    typealias V = OverlayVisibility
     func show(visible: Bool = true, noLyrics: Bool = false, covered: Bool = false,
               pausedOn: Bool = false, playing: Bool = true, ad: Bool = false) -> Bool {
         V.shouldShow(isVisible: visible, hiddenForNoLyrics: noLyrics, coveredByFullScreen: covered,
@@ -66,7 +68,6 @@ func checkOverlayFullScreenHide() {
 
 /// 游戏的无边框全屏:判据(铺满、前台、层级区间)、抬层、全屏时隐藏认它、接线。见 04 章决策 118。
 private func checkBorderlessFullScreen(root: URL) {
-    typealias B = BorderlessFullScreen
     let builtIn = B.Display(id: "built-in", bounds: CGRect(x: 0, y: 0, width: 1470, height: 956), topInset: 32)
     let external = B.Display(id: "External", bounds: CGRect(x: 1470, y: -200, width: 2560, height: 1440))
     let game: Int32 = 501

@@ -1,12 +1,14 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = MusicPlaybackController
+private typealias H = SwinsianPlayhead
+private typealias I = SwinsianPlayerInfo
+
 /// Swinsian:通知与脚本读数的解法、位置表(两份锚点取最新、脚本整秒核对出跳转、盯整秒跳变对时)、按开着的文件认曲目、接线契约。
 /// 时刻照真机录到的数(咔哒文件 2 秒一声,声音从 0 秒起出在 11.049;`t(x)` = 1793959900 + x)。
 @MainActor
 func runSwinsianTests() {
-    typealias I = SwinsianPlayerInfo
-    typealias H = SwinsianPlayhead
     func t(_ x: Double) -> Date { Date(timeIntervalSince1970: 1_793_959_900 + x) }
     func near(_ a: Double, _ b: Double, _ tol: Double = 0.03) -> Bool { abs(a - b) <= tol }
 
@@ -215,7 +217,6 @@ func runSwinsianTests() {
 
     // ---- 循环、随机、音量 ----
     do {
-        typealias C = MusicPlaybackController
         func parsed(_ out: String) -> String {
             guard let r = C.swinsianControls(fromScriptOutput: out) else { return "nil" }
             return "\(r.mode.map { "\($0)" } ?? "nil")/\(r.volume.map(String.init) ?? "nil")"
@@ -236,7 +237,6 @@ func runSwinsianTests() {
 
     // ---- 焦点被占时的播放控制 ----
     do {
-        typealias C = MusicPlaybackController
         func route(_ command: String) -> C.ControlRoute {
             C.controlRoute(exclusivelyAppleMusic: false, focusFallback: nil, focusHeldElsewhere: true,
                            directQueryFallback: .swinsian, mediaControlCommand: command)
@@ -292,7 +292,7 @@ func runSwinsianTests() {
                     "Swinsian 接线: 开着的文件认不到时按通知、脚本给的路径写 local_file")
         let client = src("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual(sourceHas(client, "swinsian: () => \\(SwinsianPlayerInfo.script)"), true, "Swinsian 接线: 常驻 osascript 能跑它的脚本")
-        expectEqual(sourceHas(client, "reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? iina?.position ?? vlc?.position ?? swinsian?.position ?? foobarLoop ?? stretched")
+        expectEqual(sourceHas(client, "let positions: [Double?] = [amazonPosition, radioPosition, pine?.position, cog?.position, iina?.position, vlc?.position, swinsian?.position, foobarLoop, stretched]")
                     && sourceHas(client, "if pine?.precise == true || cog?.precise == true || swinsian?.precise == true { snapshot.positionIsPrecise = true }"),
                     true, "Swinsian 接线: 主路径的位置换成那块表,量准了标精确")
         expectEqual(sourceHas(client, "if target.bundleID == SwinsianPlayerInfo.bundleID {\nsnapshot = swinsianProbedSnapshot(probed.snapshot, anchor: probed.anchor, now: now)"),

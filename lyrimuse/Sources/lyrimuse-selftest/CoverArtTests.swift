@@ -7,6 +7,23 @@ import ImageIO
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias B = ITunesSearchBackoff
+private typealias E = NeteaseEditorialInfo
+private typealias G = CoverArtReplacementGate
+private typealias Gate = CoverArtReplacementGate
+private typealias I = InferredTrackIdentity
+private typealias O = OutboundCooldowns
+private typealias R = EnrichCacheReader
+private typealias T = ArtworkThumbnail
+private typealias Y = YouTubeMusicEditorialInfo
+
+private final class NeteaseMotionCoverBox: @unchecked Sendable {
+    var registers = 0, asks: [String] = [], failRegister = false, answers: [NeteaseMotionCover.Lookup] = []
+    var results: [String?] = [], lookup: NeteaseMotionCover.Lookup = .failed
+}
+
+private final class EditorialPageBox: @unchecked Sendable { var result: AlbumEditorialNotes.AlbumPageResult = .failed; var asked: [String] = [] }
+
 @MainActor
 func runCoverArtTests() {
     checkArtworkAudit()
@@ -18,7 +35,6 @@ func runCoverArtTests() {
     // looseKey 只把分隔符变体折成 `&`,不会把合唱者去掉。下面这批是出过问题的那一屏
     // (英雄联盟原声带)里真实的 key 与真实的行,逐条从缓存里抄出来的。
     do {
-        typealias R = EnrichCacheReader
         let covers = [
             "Sebastien Najand/英雄联盟|PROJECT: Ashe|PROJECT: Ashe": "https://cover/ashe",
             "英雄联盟/Sara Skinner|Bring Home The Glory|Bring Home The Glory": "https://cover/glory",
@@ -92,31 +108,30 @@ func runCoverArtTests() {
     // 这一组断言守的是「宁可留空位,也不挂错图」。实测:裸用搜索结果第一条会给
     // 《微醺卡带 - 情非得已 (微醺版)》配上《鱼翅Fin - 无声的告别是对往事的礼赞》的封面。
     do {
-        typealias M = MusicCatalogSearch
         func item(_ artist: String, _ track: String, _ album: String,
-                  art: String? = "https://is1.mzstatic.com/x/100x100bb.jpg") -> M.Item {
-            M.Item(trackName: track, artistName: artist, collectionName: album,
+                  art: String? = "https://is1.mzstatic.com/x/100x100bb.jpg") -> MusicCatalogSearch.Item {
+            MusicCatalogSearch.Item(trackName: track, artistName: artist, collectionName: album,
                    trackViewUrl: nil, artistViewUrl: nil, collectionViewUrl: nil, artworkUrl100: art)
         }
         let 地表最强 = "周杰伦地表最强世界巡回演唱会 (Live)"
 
         // 100pt → 600pt;认不出尺寸段就原样(用小图也比没有强)
-        expectEqual(M.upscaleArtwork("https://is1.mzstatic.com/x/100x100bb.jpg")?.absoluteString,
+        expectEqual(MusicCatalogSearch.upscaleArtwork("https://is1.mzstatic.com/x/100x100bb.jpg")?.absoluteString,
                     "https://is1.mzstatic.com/x/600x600bb.jpg", "封面⑤: 升到 600pt")
-        expectEqual(M.upscaleArtwork("https://is1.mzstatic.com/x/64x64.jpg")?.absoluteString,
+        expectEqual(MusicCatalogSearch.upscaleArtwork("https://is1.mzstatic.com/x/64x64.jpg")?.absoluteString,
                     "https://is1.mzstatic.com/x/64x64.jpg", "封面⑤: 认不出尺寸段就原样")
-        expectEqual(M.upscaleArtwork(nil) == nil, true, "封面⑤: 没有图就是 nil")
+        expectEqual(MusicCatalogSearch.upscaleArtwork(nil) == nil, true, "封面⑤: 没有图就是 nil")
 
         // 歌手+歌名+专辑全对 → 高置信
-        expectEqual(M.pickArtwork([item("周杰伦", "床边故事 (Live)", 地表最强)],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("周杰伦", "床边故事 (Live)", 地表最强)],
                                   title: "床边故事 (Live)", artist: "周杰伦", album: 地表最强)?.confidence,
                     .albumMatch, "封面⑤: 三项全对 = 高置信")
         // 繁简:Last.fm 那行常是「周杰倫」,iTunes 是「周杰伦」—— familyKey 的 ICU 折叠救回
-        expectEqual(M.pickArtwork([item("周杰伦", "开不了口 (Live)", 地表最强)],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("周杰伦", "开不了口 (Live)", 地表最强)],
                                   title: "开不了口 (live)", artist: "周杰倫", album: 地表最强)?.confidence,
                     .albumMatch, "封面⑤: 繁简歌手名对得上")
         // 合唱 credit:查询侧是主歌手、目录侧带上了客串
-        expectEqual(M.pickArtwork([item("周杰伦 & 派伟俊", "我要夏天 (Live)", 地表最强)],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("周杰伦 & 派伟俊", "我要夏天 (Live)", 地表最强)],
                                   title: "我要夏天 (Live)", artist: "周杰伦", album: 地表最强)?.confidence,
                     .albumMatch, "封面⑤: 合唱 credit 归首位后对得上")
 
@@ -124,42 +139,42 @@ func runCoverArtTests() {
         //(《NOW YOU SEE ME (Live)》第一条是录音室版、《青花瓷 (Live)》第一条是魔天伦演唱会)。
         let mixed = [item("周杰伦", "青花瓷 (Live)", "魔天伦世界巡回演唱会 (Live)"),
                      item("周杰伦", "青花瓷 (Live)", 地表最强)]
-        let picked = M.pickArtwork(mixed, title: "青花瓷 (Live)", artist: "周杰伦", album: 地表最强)
+        let picked = MusicCatalogSearch.pickArtwork(mixed, title: "青花瓷 (Live)", artist: "周杰伦", album: 地表最强)
         expectEqual(picked?.confidence, .albumMatch, "封面⑤: 越过第一条去找专辑也对上的")
         expectEqual(picked?.matchedAlbum, 地表最强, "封面⑤: 挑中的确实是同一张专辑")
 
         // 专辑对不上但同曲 → 中置信(比空位强,但同屏可能不一致)
-        expectEqual(M.pickArtwork([item("Beyond", "光辉岁月", "Beyond - 25th Anniversary")],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("Beyond", "光辉岁月", "Beyond - 25th Anniversary")],
                                   title: "光辉岁月", artist: "Beyond", album: "BEYOND音乐大全 101")?.confidence,
                     .trackOnly, "封面⑤: 只有歌名歌手对上 = 中置信")
 
         // 这条是这一级存在的底线:匹配不上必须留空位,绝不退回搜索结果第一条
-        expectEqual(M.pickArtwork([item("鱼翅Fin", "无声的告别是对往事的礼赞", "工作札记 - EP")],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("鱼翅Fin", "无声的告别是对往事的礼赞", "工作札记 - EP")],
                                   title: "情非得已 (微醺版)", artist: "微醺卡带",
                                   album: "情非得已（微醺版）") == nil,
                     true, "封面⑤: 完全不相干的结果必须留空位(实测踩到过这一条)")
         // Live 版不能拿录音室版的封面 —— familyKey 刻意不折 (Live) 这类版本副题
-        expectEqual(M.pickArtwork([item("周杰伦", "美人鱼", "哎呦, 不错哦")],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("周杰伦", "美人鱼", "哎呦, 不错哦")],
                                   title: "美人鱼 (Live)", artist: "周杰伦", album: 地表最强) == nil,
                     true, "封面⑤: Live 版不匹配录音室版")
         // 目录学噪音(feat 客串署名)该折掉 —— 这类差异不是两份录音
-        expectEqual(M.pickArtwork([item("Cailin Russo", "Phoenix (feat. Chrissy Costanza)", "Phoenix")],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("Cailin Russo", "Phoenix (feat. Chrissy Costanza)", "Phoenix")],
                                   title: "Phoenix", artist: "Cailin Russo", album: "Phoenix")?.confidence,
                     .albumMatch, "封面⑤: feat 副题属目录学噪音,折掉后对得上")
         // 没有图的条目跳过,不能因为它占了第一条就放弃后面能用的
-        expectEqual(M.pickArtwork([item("周杰伦", "床边故事 (Live)", 地表最强, art: nil),
+        expectEqual(MusicCatalogSearch.pickArtwork([item("周杰伦", "床边故事 (Live)", 地表最强, art: nil),
                                    item("周杰伦", "床边故事 (Live)", 地表最强)],
                                   title: "床边故事 (Live)", artist: "周杰伦", album: 地表最强)?.confidence,
                     .albumMatch, "封面⑤: 跳过没有图的条目")
-        expectEqual(M.pickArtwork([], title: "x", artist: "y", album: nil) == nil, true,
+        expectEqual(MusicCatalogSearch.pickArtwork([], title: "x", artist: "y", album: nil) == nil, true,
                     "封面⑤: 空结果集")
         // 行没有专辑名时(Last.fm 偶尔缺 album)退化成只按歌名歌手判,给中置信
-        expectEqual(M.pickArtwork([item("周杰伦", "床边故事 (Live)", 地表最强)],
+        expectEqual(MusicCatalogSearch.pickArtwork([item("周杰伦", "床边故事 (Live)", 地表最强)],
                                   title: "床边故事 (Live)", artist: "周杰伦", album: nil)?.confidence,
                     .trackOnly, "封面⑤: 行缺专辑名时退成中置信")
 
         // 没问成(限流 / 非 200 / 解不开)必须跟「问到了但没有」分开 —— 后者才进「那边没有」名单。
-        func lookupKind(_ l: M.ArtworkLookup) -> String {
+        func lookupKind(_ l: MusicCatalogSearch.ArtworkLookup) -> String {
             switch l {
             case .found: return "found"
             case .noMatch: return "noMatch"
@@ -168,66 +183,65 @@ func runCoverArtTests() {
         }
         let emptyBody = Data(#"{"results":[]}"#.utf8)
         let hitBody = Data(#"{"results":[{"trackName":"晴天","artistName":"周杰伦","collectionName":"叶惠美","artworkUrl100":"https://is1.mzstatic.com/x/100x100bb.jpg"}]}"#.utf8)
-        expectEqual(lookupKind(M.artworkLookup(status: 429, data: emptyBody, title: "晴天", artist: "周杰伦", album: nil)),
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: 429, data: emptyBody, title: "晴天", artist: "周杰伦", album: nil)),
                     "unreached", "封面⑤: 429 是没问成,不是那边没有")
-        expectEqual(lookupKind(M.artworkLookup(status: 403, data: emptyBody, title: "晴天", artist: "周杰伦", album: nil)),
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: 403, data: emptyBody, title: "晴天", artist: "周杰伦", album: nil)),
                     "unreached", "封面⑤: 403 是没问成")
-        expectEqual(lookupKind(M.artworkLookup(status: nil, data: Data(), title: "晴天", artist: "周杰伦", album: nil)),
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: nil, data: Data(), title: "晴天", artist: "周杰伦", album: nil)),
                     "unreached", "封面⑤: 没拿到响应是没问成")
-        expectEqual(lookupKind(M.artworkLookup(status: 200, data: Data("<html>".utf8), title: "晴天", artist: "周杰伦", album: nil)),
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: 200, data: Data("<html>".utf8), title: "晴天", artist: "周杰伦", album: nil)),
                     "unreached", "封面⑤: 200 但解不开是没问成")
-        expectEqual(lookupKind(M.artworkLookup(status: 200, data: emptyBody, title: "晴天", artist: "周杰伦", album: nil)),
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: 200, data: emptyBody, title: "晴天", artist: "周杰伦", album: nil)),
                     "noMatch", "封面⑤: 200 空结果 = 那边没有")
-        expectEqual(lookupKind(M.artworkLookup(status: 200, data: hitBody, title: "晴天", artist: "周杰伦", album: "叶惠美")),
+        expectEqual(lookupKind(MusicCatalogSearch.artworkLookup(status: 200, data: hitBody, title: "晴天", artist: "周杰伦", album: "叶惠美")),
                     "found", "封面⑤: 200 且对得上 = 命中")
 
         // 店面:系统地区在前,一条都搜不到才换下一个(中国区的 search 对任何歌都回 0 条)。
-        expectEqual(M.storefronts(primary: "cn"), ["cn", "tw", "hk", "us"], "店面兜底: 中国区后面依次是台区、港区、美区")
-        expectEqual(M.storefronts(primary: "US"), ["us", "tw", "hk"], "店面兜底: 系统地区不重复问、统一小写")
-        expectEqual(M.storefronts(primary: "tw"), ["tw", "hk", "us"], "店面兜底: 台区用户")
-        expectEqual(M.storefronts(primary: ""), ["tw", "hk", "us"], "店面兜底: 没有地区码")
-        expectEqual(M.shouldTryNextStorefront(status: 200, data: emptyBody), true, "店面兜底: 一条都搜不到才换店面")
-        expectEqual(M.shouldTryNextStorefront(status: 200, data: hitBody), false, "店面兜底: 有结果就不换(挑不出也不换)")
-        expectEqual(M.shouldTryNextStorefront(status: 403, data: emptyBody), false, "店面兜底: 没问成不换,交给退避")
-        expectEqual(M.shouldTryNextStorefront(status: 200, data: Data("<html>".utf8)), false, "店面兜底: 解不开不换")
+        expectEqual(MusicCatalogSearch.storefronts(primary: "cn"), ["cn", "tw", "hk", "us"], "店面兜底: 中国区后面依次是台区、港区、美区")
+        expectEqual(MusicCatalogSearch.storefronts(primary: "US"), ["us", "tw", "hk"], "店面兜底: 系统地区不重复问、统一小写")
+        expectEqual(MusicCatalogSearch.storefronts(primary: "tw"), ["tw", "hk", "us"], "店面兜底: 台区用户")
+        expectEqual(MusicCatalogSearch.storefronts(primary: ""), ["tw", "hk", "us"], "店面兜底: 没有地区码")
+        expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 200, data: emptyBody), true, "店面兜底: 一条都搜不到才换店面")
+        expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 200, data: hitBody), false, "店面兜底: 有结果就不换(挑不出也不换)")
+        expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 403, data: emptyBody), false, "店面兜底: 没问成不换,交给退避")
+        expectEqual(MusicCatalogSearch.shouldTryNextStorefront(status: 200, data: Data("<html>".utf8)), false, "店面兜底: 解不开不换")
 
         // 按专辑 ID lookup(Discord 状态缺公网封面时):只认 ID 对得上的那一项,升到 600 档。
-        expectEqual(M.lookupURL(id: 1633408719, storefront: "cn")?.absoluteString,
+        expectEqual(MusicCatalogSearch.lookupURL(id: 1633408719, storefront: "cn")?.absoluteString,
                     "https://itunes.apple.com/lookup?id=1633408719&country=cn", "专辑封面 lookup: 请求地址")
         let albumBody = Data(#"{"resultCount":1,"results":[{"wrapperType":"collection","collectionId":1633408719,"collectionName":"最伟大的作品","artworkUrl100":"https://is1-ssl.mzstatic.com/x/100x100bb.jpg"}]}"#.utf8)
-        let albumHit = M.albumArtworkLookup(status: 200, data: albumBody, albumID: 1633408719)
+        let albumHit = MusicCatalogSearch.albumArtworkLookup(status: 200, data: albumBody, albumID: 1633408719)
         expectEqual(albumHit.match?.url.absoluteString, "https://is1-ssl.mzstatic.com/x/600x600bb.jpg",
                     "专辑封面 lookup: ID 对得上,升到 600 档")
         expectEqual(albumHit.match?.confidence, .albumMatch, "专辑封面 lookup: 按 ID 查到的就是这张专辑")
-        expectEqual(lookupKind(M.albumArtworkLookup(status: 200, data: albumBody, albumID: 1)), "noMatch",
+        expectEqual(lookupKind(MusicCatalogSearch.albumArtworkLookup(status: 200, data: albumBody, albumID: 1)), "noMatch",
                     "专辑封面 lookup: ID 对不上不认")
-        expectEqual(lookupKind(M.albumArtworkLookup(status: 200, data: emptyBody, albumID: 1633408719)), "noMatch",
+        expectEqual(lookupKind(MusicCatalogSearch.albumArtworkLookup(status: 200, data: emptyBody, albumID: 1633408719)), "noMatch",
                     "专辑封面 lookup: 这个店面没有这张")
-        expectEqual(lookupKind(M.albumArtworkLookup(status: 429, data: albumBody, albumID: 1633408719)), "unreached",
+        expectEqual(lookupKind(MusicCatalogSearch.albumArtworkLookup(status: 429, data: albumBody, albumID: 1633408719)), "unreached",
                     "专辑封面 lookup: 429 是没问成")
 
         // 按曲目 ID lookup(Apple Music 系统会话给的曲库曲目 ID):只认曲目 ID 对得上的那一项。
         let trackBody = Data(#"{"resultCount":1,"results":[{"wrapperType":"track","trackId":1633408818,"collectionId":1633408719,"trackName":"等你下课","collectionName":"最伟大的作品","artworkUrl100":"https://is1-ssl.mzstatic.com/y/100x100bb.jpg"}]}"#.utf8)
-        expectEqual(M.trackArtworkLookup(status: 200, data: trackBody, trackID: 1633408818).match?.url.absoluteString,
+        expectEqual(MusicCatalogSearch.trackArtworkLookup(status: 200, data: trackBody, trackID: 1633408818).match?.url.absoluteString,
                     "https://is1-ssl.mzstatic.com/y/600x600bb.jpg", "曲目封面 lookup: ID 对得上,升到 600 档")
-        expectEqual(lookupKind(M.trackArtworkLookup(status: 200, data: trackBody, trackID: 1633408719)), "noMatch",
+        expectEqual(lookupKind(MusicCatalogSearch.trackArtworkLookup(status: 200, data: trackBody, trackID: 1633408719)), "noMatch",
                     "曲目封面 lookup: 专辑 ID 不当曲目 ID")
-        expectEqual(lookupKind(M.trackArtworkLookup(status: 503, data: trackBody, trackID: 1633408818)), "unreached",
+        expectEqual(lookupKind(MusicCatalogSearch.trackArtworkLookup(status: 503, data: trackBody, trackID: 1633408818)), "unreached",
                     "曲目封面 lookup: 503 是没问成")
         let trackWithArtist = Data(#"{"resultCount":1,"results":[{"wrapperType":"track","trackId":1633408818,"collectionName":"最伟大的作品","artistViewUrl":"https://music.apple.com/cn/artist/%E5%91%A8%E6%9D%B0%E4%BC%A6/300117743?uo=4","artworkUrl100":"https://is1-ssl.mzstatic.com/y/100x100bb.jpg"}]}"#.utf8)
-        expectEqual(M.trackArtworkLookup(status: 200, data: trackWithArtist, trackID: 1633408818).match?.artistPage?.absoluteString,
+        expectEqual(MusicCatalogSearch.trackArtworkLookup(status: 200, data: trackWithArtist, trackID: 1633408818).match?.artistPage?.absoluteString,
                     "https://music.apple.com/cn/artist/%E5%91%A8%E6%9D%B0%E4%BC%A6/300117743",
                     "曲目封面 lookup: 顺带拿到歌手页,去掉 uo 参数")
-        expectEqual(M.trackArtworkLookup(status: 200, data: trackBody, trackID: 1633408818).match?.artistPage, nil,
+        expectEqual(MusicCatalogSearch.trackArtworkLookup(status: 200, data: trackBody, trackID: 1633408818).match?.artistPage, nil,
                     "曲目封面 lookup: 回包没有歌手页就不给")
-        expectEqual(M.artistPageURL("http://music.apple.com/cn/artist/x/1"), nil, "歌手页: 只认 https")
-        expectEqual(M.artistPageURL("https://itunes.apple.com/cn/artist/x/1"), nil, "歌手页: 只认 music.apple.com")
-        expectEqual(M.artistPageURL("https://music.apple.com/cn/album/x/1"), nil, "歌手页: 不是歌手页不认")
+        expectEqual(MusicCatalogSearch.artistPageURL("http://music.apple.com/cn/artist/x/1"), nil, "歌手页: 只认 https")
+        expectEqual(MusicCatalogSearch.artistPageURL("https://itunes.apple.com/cn/artist/x/1"), nil, "歌手页: 只认 music.apple.com")
+        expectEqual(MusicCatalogSearch.artistPageURL("https://music.apple.com/cn/album/x/1"), nil, "歌手页: 不是歌手页不认")
     }
 
     // ---- 榜单专辑的本机封面兜底:「歌手 + 专辑」索引 ----
     do {
-        typealias R = EnrichCacheReader
         let index = R.albumCoverIndex([
             (key: "陈柏宇|你瞒我瞒|Quinquennium (新曲+精选)", cover: "https://cover/unverified", coverAlbum: nil),
             (key: "陈柏宇|一事无成|Quinquennium (新曲+精选)", cover: "https://cover/verified", coverAlbum: "Quinquennium (新曲+精选)"),
@@ -243,7 +257,6 @@ func runCoverArtTests() {
 
     // ---- 两份封面索引的查找键:只跟缓存 key 有关,App 跨缓存版本记住 ----
     do {
-        typealias R = EnrichCacheReader
         expectEqual(R.titleCoverKeys("英雄联盟/Sara Skinner|Bring Home The Glory|Bring Home The Glory"),
                     R.CoverIndexKeys(exact: R.artistTitleKey(artist: "英雄联盟/Sara Skinner", title: "Bring Home The Glory"),
                                      alias: R.artistTitleKey(artist: "英雄联盟", title: "Bring Home The Glory")),
@@ -318,7 +331,6 @@ func runCoverArtTests() {
 
     // ---- iTunes Search 限流退避(口径同引擎 apple.go noteITunesSearchStatus) ----
     do {
-        typealias B = ITunesSearchBackoff
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         expectEqual(B.until(status: 429, retryAfter: "120", now: t0, current: nil),
                     t0.addingTimeInterval(120), "iTunes 退避: 429 认 Retry-After")
@@ -344,7 +356,6 @@ func runCoverArtTests() {
 
     // ---- App 与引擎共享的限流窗口(口径同引擎 sharedcooldown.go) ----
     do {
-        typealias O = OutboundCooldowns
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         let merged = O.merge(["old": 999_000, "keep": 1_000_500, "k": 1_000_300],
                              key: "k", until: t0.addingTimeInterval(100), now: t0)
@@ -700,13 +711,12 @@ func runCoverArtTests() {
     // ---- 灵动岛 coverArt 背景按亮区压暗(05 章决策 84) ----
     // 白底封面叠固定 45% 黑后底色是灰 140:白字只有 3.4:1,半透明的未唱字 1.4:1。
     do {
-        typealias L = LocalPlaybackSource
         let cases: [(luma: Double, expected: Double)] = [(0.30, 0.45), (0.5, 0.45), (1.0, 0.70), (0.75, 0.60)]
         for c in cases {
-            expectEqual(abs(L.notchCoverArtOverlayOpacity(brightLuma: c.luma) - c.expected) < 0.001, true,
+            expectEqual(abs(LocalPlaybackSource.notchCoverArtOverlayOpacity(brightLuma: c.luma) - c.expected) < 0.001, true,
                         "灵动岛压暗: 亮区 luma \(c.luma) 压到 \(c.expected)(暗、中等亮度不变,亮的压到亮区不超过 0.30)")
         }
-        expectEqual(L.notchCoverArtOverlayOpacity(brightLuma: 0), L.notchCoverArtOverlayOpacity,
+        expectEqual(LocalPlaybackSource.notchCoverArtOverlayOpacity(brightLuma: 0), LocalPlaybackSource.notchCoverArtOverlayOpacity,
                     "灵动岛压暗: 亮区读不出来时用固定值")
 
         func pixels(_ n: Int, _ color: (Int) -> (UInt8, UInt8, UInt8)) -> [UInt8] {
@@ -715,7 +725,7 @@ func runCoverArtTests() {
         let halfWhite = NotchBackdropTone.bright(rgba: pixels(100) { $0 < 50 ? (255, 255, 255) : (0, 0, 0) })
         expectEqual(halfWhite.map { $0.luma > 0.99 } ?? false, true, "灵动岛压暗: 半白半黑取到的是白的那一块,不是均值的灰")
         let gray = NotchBackdropTone.bright(rgba: pixels(100) { _ in (128, 128, 128) })
-        expectEqual(gray.map { abs($0.overlayOpacity - L.notchCoverArtOverlayOpacity) < 0.001 } ?? false, true,
+        expectEqual(gray.map { abs($0.overlayOpacity - LocalPlaybackSource.notchCoverArtOverlayOpacity) < 0.001 } ?? false, true,
                     "灵动岛压暗: 均匀中灰封面压暗不变")
         expectEqual(NotchBackdropTone.bright(rgba: []) == nil, true, "灵动岛压暗: 没有像素为 nil")
 
@@ -723,14 +733,14 @@ func runCoverArtTests() {
         let white = NotchBackdropTone(r: 1, g: 1, b: 1)
         func contrastOnBackdrop(_ text: (r: Double, g: Double, b: Double), opacity: Double) -> Double {
             let d = 1 - opacity
-            return L.contrastRatio(L.relativeLuminance(r: text.r, g: text.g, b: text.b),
-                                   L.relativeLuminance(r: white.r * d, g: white.g * d, b: white.b * d))
+            return LocalPlaybackSource.contrastRatio(LocalPlaybackSource.relativeLuminance(r: text.r, g: text.g, b: text.b),
+                                   LocalPlaybackSource.relativeLuminance(r: white.r * d, g: white.g * d, b: white.b * d))
         }
-        let accent = L.accentForCoverArtBackground(r: 1, g: 1, b: 1, rawR: white.r, rawG: white.g, rawB: white.b,
+        let accent = LocalPlaybackSource.accentForCoverArtBackground(r: 1, g: 1, b: 1, rawR: white.r, rawG: white.g, rawB: white.b,
                                                    overlayOpacity: white.overlayOpacity)
         expectEqual(contrastOnBackdrop(accent, opacity: white.overlayOpacity) >= 4.5, true,
                     "灵动岛压暗: 白底封面按亮区压暗后,字色对背景 ≥ 4.5")
-        expectEqual(contrastOnBackdrop((1, 1, 1), opacity: L.notchCoverArtOverlayOpacity) < 4.5, true,
+        expectEqual(contrastOnBackdrop((1, 1, 1), opacity: LocalPlaybackSource.notchCoverArtOverlayOpacity) < 4.5, true,
                     "灵动岛压暗: 固定 45% 压暗时白字对白底封面不够 4.5(这次修的就是它)")
     }
 
@@ -860,7 +870,6 @@ func runCoverArtTests() {
     // YouTube Music 的 MV 给的封面是 320×180 的视频缩略图(media-control 实测,TIFF),宽 320 越过 300 的门槛,
     // 只判宽会被当成够大的封面原样显示。
     do {
-        typealias G = CoverArtReplacementGate
         let t = 300
         // 现场那两张图:MV 缩略图按形状触发;下一首歌曲条目给的 544×544 方形封面不动。
         expectEqual(G.reason(width: 320, height: 180, lowResThreshold: t), .notCoverShaped,
@@ -906,7 +915,6 @@ func runCoverArtTests() {
     // 引擎拿到当前封面文件里的图就用、之后不再换源。太小(没有封面时的几像素占位)、不是方形(视频缩略图)
     // 的按没有封面发;下限 64 放行浏览器 MediaSession 常见的 120×120。
     do {
-        typealias G = CoverArtReplacementGate
         expectEqual(G.isUsableDeviceArtwork(width: 16, height: 16), false, "设备封面: 16×16 占位不交")
         expectEqual(G.isUsableDeviceArtwork(width: 63, height: 63), false, "设备封面: 63×63 不交")
         expectEqual(G.isUsableDeviceArtwork(width: 64, height: 64), true, "设备封面: 64×64 边界交")
@@ -937,12 +945,11 @@ func runCoverArtTests() {
         expectEqual(G.isImage(small ?? Data()), true, "系统封面: 小图也算图(像不像封面另判)")
         expectEqual(G.isImage(Data()), false, "系统封面: 0 字节不算图")
         expectEqual(G.isImage(Data("not an image".utf8)), false, "系统封面: 读不出图头不算图")
-        typealias M = MediaControlClient
-        expectEqual(M.artworkImageData(base64: square?.base64EncodedString()), square, "系统封面: 载荷里的图原样交回")
-        expectEqual(M.artworkImageData(base64: nil), nil, "系统封面: 没带图")
-        expectEqual(M.artworkImageData(base64: ""), nil, "系统封面: 空字符串不算带了图")
-        expectEqual(M.artworkImageData(base64: "not base64!"), nil, "系统封面: 坏的 base64 不算带了图")
-        expectEqual(M.artworkImageData(base64: Data("not an image".utf8).base64EncodedString()), nil,
+        expectEqual(MediaControlClient.artworkImageData(base64: square?.base64EncodedString()), square, "系统封面: 载荷里的图原样交回")
+        expectEqual(MediaControlClient.artworkImageData(base64: nil), nil, "系统封面: 没带图")
+        expectEqual(MediaControlClient.artworkImageData(base64: ""), nil, "系统封面: 空字符串不算带了图")
+        expectEqual(MediaControlClient.artworkImageData(base64: "not base64!"), nil, "系统封面: 坏的 base64 不算带了图")
+        expectEqual(MediaControlClient.artworkImageData(base64: Data("not an image".utf8).base64EncodedString()), nil,
                     "系统封面: 解得开但不是图,不算带了图")
         expectEqual(PlaybackStatePublisher.artworkForEngine(square), square, "设备封面: 方形 120 原样交")
         expectEqual(PlaybackStatePublisher.artworkForEngine(small), nil, "设备封面: 16×16 按没有封面发")
@@ -984,7 +991,6 @@ func runCoverArtTests() {
     // 一张合成的 1px 黑白棋盘格代替那张封面:正确的重采样把它平均成灰,朴素采样(对照组,.none)
     // 出来是黑白噪点。对照组是为了证明这条断言真能区分两种缩法,不是摆设。
     do {
-        typealias T = ArtworkThumbnail
         // 把 CGImage 读成 RGBA 字节(premultipliedLast,alpha 恒 255),行序自上而下。
         func rgba(_ image: CGImage) -> [UInt8] {
             let w = image.width, h = image.height
@@ -1075,7 +1081,6 @@ func runCoverArtTests() {
     // 跟上面「小封面预先重采样」共用同一套合成图手法,不复用那边局部定义的 synthesize(不同
     // do 块之间不共享局部函数)。
     do {
-        typealias F = CoverFingerprint
         func synthesize(width: Int, height: Int, fill: (Int, Int) -> (UInt8, UInt8, UInt8)) -> CGImage? {
             var bytes = [UInt8](repeating: 255, count: width * height * 4)
             for y in 0..<height {
@@ -1098,18 +1103,18 @@ func runCoverArtTests() {
         let big = synthesize(width: 600, height: 600, fill: { x, _ in x < 300 ? (0, 0, 0) : (255, 255, 255) })
         let small = synthesize(width: 64, height: 64, fill: { x, _ in x < 32 ? (0, 0, 0) : (255, 255, 255) })
         if let big, let small {
-            let hb = F.hash(of: big)
-            let hs = F.hash(of: small)
-            expectEqual(F.distance(hb, hs), 0, "封面指纹: 同一张图缩到不同分辨率,距离为 0")
-            expectEqual(F.distance(hb, hb), 0, "封面指纹: 跟自己比距离恒为 0")
+            let hb = CoverFingerprint.hash(of: big)
+            let hs = CoverFingerprint.hash(of: small)
+            expectEqual(CoverFingerprint.distance(hb, hs), 0, "封面指纹: 同一张图缩到不同分辨率,距离为 0")
+            expectEqual(CoverFingerprint.distance(hb, hb), 0, "封面指纹: 跟自己比距离恒为 0")
         } else {
             expectEqual(false, true, "封面指纹: 竖分割合成图建不出来")
         }
         // 上黑下白的横分割图——跟上面竖分割是完全不同的画面,距离该远超阈值。
         let rotated = synthesize(width: 600, height: 600, fill: { _, y in y < 300 ? (0, 0, 0) : (255, 255, 255) })
         if let big, let rotated {
-            let distance = F.distance(F.hash(of: big), F.hash(of: rotated))
-            expectEqual(distance > F.motionCoverMaxDistance, true,
+            let distance = CoverFingerprint.distance(CoverFingerprint.hash(of: big), CoverFingerprint.hash(of: rotated))
+            expectEqual(distance > CoverFingerprint.motionCoverMaxDistance, true,
                         "封面指纹: 竖分割 vs 横分割是两张不同的图,距离该超过阈值(实测 \(distance))")
         } else {
             expectEqual(false, true, "封面指纹: 横分割合成图建不出来")
@@ -1121,8 +1126,8 @@ func runCoverArtTests() {
             return x < 300 ? (0, 0, 0) : (255, 255, 255)
         })
         if let big, let withSpeckle {
-            let distance = F.distance(F.hash(of: big), F.hash(of: withSpeckle))
-            expectEqual(distance <= F.motionCoverMaxDistance, true,
+            let distance = CoverFingerprint.distance(CoverFingerprint.hash(of: big), CoverFingerprint.hash(of: withSpeckle))
+            expectEqual(distance <= CoverFingerprint.motionCoverMaxDistance, true,
                         "封面指纹: 小范围局部装饰不该把同一张图判成不一样(实测距离 \(distance))")
         } else {
             expectEqual(false, true, "封面指纹: 带高光合成图建不出来")
@@ -1139,9 +1144,9 @@ func runCoverArtTests() {
             return (x >= 225 && x < 375 && y >= 225 && y < 375) ? (40, 40, 40) : (200, 200, 200)
         })
         if let plain, let vignetted {
-            let full = F.distance(F.hash(of: plain), F.hash(of: vignetted))
-            let verdict = F.matches(vignetted, reference: F.reference(of: plain))
-            expectEqual(full > F.motionCoverMaxDistance, true,
+            let full = CoverFingerprint.distance(CoverFingerprint.hash(of: plain), CoverFingerprint.hash(of: vignetted))
+            let verdict = CoverFingerprint.matches(vignetted, reference: CoverFingerprint.reference(of: plain))
+            expectEqual(full > CoverFingerprint.motionCoverMaxDistance, true,
                         "封面指纹: 四周黑边让整图比超阈(实测 \(full))——这正是去边那一道要救的")
             expectEqual(verdict.same, true,
                         "封面指纹: 去掉四边 8% 后该判成同一张(实测距离 \(verdict.distance))")
@@ -1150,7 +1155,7 @@ func runCoverArtTests() {
         }
         // ⚙️ 去边不能把真反例救成“同一张”——竖分割 vs 横分割去了边还是两张图。
         if let big, let rotated {
-            let verdict = F.matches(rotated, reference: F.reference(of: big))
+            let verdict = CoverFingerprint.matches(rotated, reference: CoverFingerprint.reference(of: big))
             expectEqual(verdict.same, false,
                         "封面指纹: 去边那一道不该把两张不同的图放过去(实测距离 \(verdict.distance))")
         }
@@ -1163,7 +1168,6 @@ func runCoverArtTests() {
     // H.264 与 HEVC 并存,以及 `AVERAGE-BANDWIDTH` / `_AVG-BANDWIDTH` / `BANDWIDTH` 三个名字
     // 都以 `BANDWIDTH` 结尾这个真实的属性名陷阱。
     do {
-        typealias M = MotionCoverManifest
         let base = "https://mvod.itunes.apple.com/itunes-assets/HLSVideo211/v4/b4/00/a8/x"
         let master = """
         #EXTM3U
@@ -1186,35 +1190,35 @@ func runCoverArtTests() {
         #EXT-X-STREAM-INF:AVERAGE-BANDWIDTH=2868023,_AVG-BANDWIDTH=2868023,BANDWIDTH=3704874,VIDEO-RANGE=SDR,CLOSED-CAPTIONS=NONE,CODECS="avc1.64001f",FRAME-RATE=24.000,RESOLUTION=960x960,STABLE-VARIANT-ID="d2b0"
         \(base)/P_Anull_video_gr250_sdr_960x960.m3u8
         """
-        let vs = M.parseVariants(master: master)
+        let vs = MotionCoverManifest.parseVariants(master: master)
         expectEqual(vs.count, 6, "动态封面: 只收 STREAM-INF,trick-play 的 I 帧轨全部排掉")
         expectEqual(vs.map(\.width), [360, 486, 486, 768, 768, 960], "动态封面: 档位按出现顺序解出来")
         expectEqual(vs.filter(\.isHEVC).count, 1, "动态封面: CODECS 里的 hvc1 认得出来")
         expectEqual(vs[0].bandwidth, 265893, "动态封面: 取 AVERAGE-BANDWIDTH,不被 _AVG-/BANDWIDTH 串台")
 
         // 选档:够用的最小那一档。歌词窗口封面卡是 460pt@2x = 920px → 该选 960²。
-        expectEqual(M.pick(vs, minimumWidth: 920)?.width, 960, "动态封面: 920px 要求 → 选 960²")
-        expectEqual(M.pick(vs, minimumWidth: 920)?.isHEVC, false, "动态封面: 960² 只有 H.264 一条时就选它")
+        expectEqual(MotionCoverManifest.pick(vs, minimumWidth: 920)?.width, 960, "动态封面: 920px 要求 → 选 960²")
+        expectEqual(MotionCoverManifest.pick(vs, minimumWidth: 920)?.isHEVC, false, "动态封面: 960² 只有 H.264 一条时就选它")
         // 灵动岛那 32pt@2x = 64px,最小档就够。
-        expectEqual(M.pick(vs, minimumWidth: 64)?.width, 360, "动态封面: 小尺寸要求 → 选最小档,不白下字节")
+        expectEqual(MotionCoverManifest.pick(vs, minimumWidth: 64)?.width, 360, "动态封面: 小尺寸要求 → 选最小档,不白下字节")
         // 同尺寸多码率:取码率低的那条(486² 有 771k 与 1118k 两条)。
-        expectEqual(M.pick(vs, minimumWidth: 400)?.bandwidth, 771275, "动态封面: 同尺寸取低码率")
+        expectEqual(MotionCoverManifest.pick(vs, minimumWidth: 400)?.bandwidth, 771275, "动态封面: 同尺寸取低码率")
         // 同尺寸 H.264 与 HEVC 并存(768²)时码率低的先:这里 HEVC 1.58M 对 H.264 2.15M。
-        expectEqual(M.pick(vs, minimumWidth: 500)?.isHEVC, true, "动态封面: 同尺寸码率低的先(这档是 HEVC)")
+        expectEqual(MotionCoverManifest.pick(vs, minimumWidth: 500)?.isHEVC, true, "动态封面: 同尺寸码率低的先(这档是 HEVC)")
         // 候选按顺序试:前一条拿不到就退到下一条,HEVC 后面总有同宽度的 H.264。
-        expectEqual(M.candidates(vs, minimumWidth: 500).map(\.isHEVC), [true, false],
+        expectEqual(MotionCoverManifest.candidates(vs, minimumWidth: 500).map(\.isHEVC), [true, false],
                     "动态封面: 768² 先试 HEVC、再退 H.264")
-        expectEqual(M.candidates(vs, minimumWidth: 500).map(\.width), [768, 768], "动态封面: 候选都在同一个目标宽度上")
-        expectEqual(M.candidates(vs, minimumWidth: 400).map(\.bandwidth), [771275, 1118698],
+        expectEqual(MotionCoverManifest.candidates(vs, minimumWidth: 500).map(\.width), [768, 768], "动态封面: 候选都在同一个目标宽度上")
+        expectEqual(MotionCoverManifest.candidates(vs, minimumWidth: 400).map(\.bandwidth), [771275, 1118698],
                     "动态封面: 同编码多条码率按从低到高排")
-        expectEqual(M.candidates(vs, minimumWidth: 920).count, 1, "动态封面: 960² 只有一条就只试一条")
-        let tie = [M.Variant(uri: "h", width: 960, height: 960, bandwidth: 2_000_000, isHEVC: true),
-                   M.Variant(uri: "a", width: 960, height: 960, bandwidth: 2_000_000, isHEVC: false)]
-        expectEqual(M.candidates(tie, minimumWidth: 920).map(\.uri), ["a", "h"], "动态封面: 码率一样时 H.264 在前")
-        expectEqual(M.candidates([], minimumWidth: 920).isEmpty, true, "动态封面: 空清单 → 没有候选")
+        expectEqual(MotionCoverManifest.candidates(vs, minimumWidth: 920).count, 1, "动态封面: 960² 只有一条就只试一条")
+        let tie = [MotionCoverManifest.Variant(uri: "h", width: 960, height: 960, bandwidth: 2_000_000, isHEVC: true),
+                   MotionCoverManifest.Variant(uri: "a", width: 960, height: 960, bandwidth: 2_000_000, isHEVC: false)]
+        expectEqual(MotionCoverManifest.candidates(tie, minimumWidth: 920).map(\.uri), ["a", "h"], "动态封面: 码率一样时 H.264 在前")
+        expectEqual(MotionCoverManifest.candidates([], minimumWidth: 920).isEmpty, true, "动态封面: 空清单 → 没有候选")
         // 一档都不够宽 → 退回最大档,宁可放大也别不动。
-        expectEqual(M.pick(vs, minimumWidth: 4096)?.width, 960, "动态封面: 都不够宽 → 退最大档")
-        expectEqual(M.pick([], minimumWidth: 920) == nil, true, "动态封面: 空清单 → nil")
+        expectEqual(MotionCoverManifest.pick(vs, minimumWidth: 4096)?.width, 960, "动态封面: 都不够宽 → 退最大档")
+        expectEqual(MotionCoverManifest.pick([], minimumWidth: 920) == nil, true, "动态封面: 空清单 → nil")
 
         // 源码契约:下载按候选顺序试、一条失败退下一条;画面对不上直接认;没有参照图也要解得出帧;
         // 设置页「动态封面缓存」清除时留下正在播的那一份。
@@ -1236,12 +1240,11 @@ func runCoverArtTests() {
 
         // QQ 音乐专辑动态封面(03 章决策 67):`qqmv:<vid>` 下载时现换 mp4 地址,按清晰度排档;竖幅那一帧比中间那块正方形。
         do {
-            typealias Q = QQMotionCover
-            expectEqual(Q.vid(from: URL(string: "qqmv:013nB0VB44pnzC")!), "013nB0VB44pnzC", "QQ 动态封面: qqmv 地址取出 vid")
-            expectEqual(Q.vid(from: URL(string: "https://example.com/a.m3u8")!), nil, "QQ 动态封面: Apple 的 master 不认")
-            expectEqual(Q.vid(from: URL(string: "qqmv:a/b")!), nil, "QQ 动态封面: vid 形状不对不认")
-            expectEqual(Q.preferenceOrder(targetWidth: 920), [40, 30, 20, 10, 60], "QQ 动态封面: 先不窄于目标的最窄一档,再由宽到窄,最后更宽的")
-            expectEqual(Q.preferenceOrder(targetWidth: 300), [10, 20, 30, 40, 60], "QQ 动态封面: 目标很窄时从最窄起")
+            expectEqual(QQMotionCover.vid(from: URL(string: "qqmv:013nB0VB44pnzC")!), "013nB0VB44pnzC", "QQ 动态封面: qqmv 地址取出 vid")
+            expectEqual(QQMotionCover.vid(from: URL(string: "https://example.com/a.m3u8")!), nil, "QQ 动态封面: Apple 的 master 不认")
+            expectEqual(QQMotionCover.vid(from: URL(string: "qqmv:a/b")!), nil, "QQ 动态封面: vid 形状不对不认")
+            expectEqual(QQMotionCover.preferenceOrder(targetWidth: 920), [40, 30, 20, 10, 60], "QQ 动态封面: 先不窄于目标的最窄一档,再由宽到窄,最后更宽的")
+            expectEqual(QQMotionCover.preferenceOrder(targetWidth: 300), [10, 20, 30, 40, 60], "QQ 动态封面: 目标很窄时从最窄起")
             let answer = """
             {"code":0,"req":{"code":0,"data":{"V1":{"mp4":[
             {"filetype":0,"freeflow_url":[]},
@@ -1250,15 +1253,15 @@ func runCoverArtTests() {
             {"filetype":50,"freeflow_url":[]},
             {"filetype":60,"freeflow_url":["https://opi.stream.tencentmusic.com/x.f160030.mp4"]}]}}}}
             """
-            let urls = Q.candidates(fromResponse: Data(answer.utf8), vid: "V1", targetWidth: 920)
+            let urls = QQMotionCover.candidates(fromResponse: Data(answer.utf8), vid: "V1", targetWidth: 920)
             expectEqual(urls?.map { $0.absoluteString } ?? [], [
                 "https://opi.stream.tencentmusic.com/x.f140030.mp4?dis_k=b&dis_t=1",
                 "https://opi.stream.tencentmusic.com/x.f120030.mp4?dis_k=a&dis_t=1",
                 "https://opi.stream.tencentmusic.com/x.f160030.mp4",
             ], "QQ 动态封面: 按档排、一律 https、没地址和不认的档跳过")
-            expectEqual(Q.candidates(fromResponse: Data(#"{"code":0,"req":{"code":0,"data":{}}}"#.utf8), vid: "V1", targetWidth: 920),
+            expectEqual(QQMotionCover.candidates(fromResponse: Data(#"{"code":0,"req":{"code":0,"data":{}}}"#.utf8), vid: "V1", targetWidth: 920),
                         [], "QQ 动态封面: 问成了但没有这个 vid → 空")
-            expectEqual(Q.candidates(fromResponse: Data(#"{"code":0,"req":{"code":1000}}"#.utf8), vid: "V1", targetWidth: 920) == nil,
+            expectEqual(QQMotionCover.candidates(fromResponse: Data(#"{"code":0,"req":{"code":1000}}"#.utf8), vid: "V1", targetWidth: 920) == nil,
                         true, "QQ 动态封面: 业务码不是 0 → 没问成")
             expectEqual(storeSource.contains("if let vid = QQMotionCover.vid(from: master) {"), true,
                         "QQ 动态封面: 下载按 qqmv 地址分到 QQ 那条")
@@ -1279,12 +1282,11 @@ func runCoverArtTests() {
 
         // 酷狗本机缓存的专辑动态封面(03 章决策 69):`kgmv:<专辑 id>` 读引擎拷进缓存目录的那份,中段帧、首帧有一帧对上封面才用。
         do {
-            typealias K = KugouMotionCover
-            expectEqual(K.albumID(from: URL(string: "kgmv:969063")!), "969063", "酷狗动态封面: kgmv 地址取出专辑 id")
+            expectEqual(KugouMotionCover.albumID(from: URL(string: "kgmv:969063")!), "969063", "酷狗动态封面: kgmv 地址取出专辑 id")
             expectEqual([URL(string: "ncmv:969063")!, URL(string: "kgmv:12a")!, URL(string: "kgmv:")!, URL(string: "kgmv:..%2Fa")!]
-                            .map { K.albumID(from: $0) == nil }, [true, true, true, true],
+                            .map { KugouMotionCover.albumID(from: $0) == nil }, [true, true, true, true],
                         "酷狗动态封面: 别家的、id 形状不对、空的不认")
-            expectEqual(K.stagedFile(albumID: "969063", cachesDir: URL(fileURLWithPath: "/c")).path, "/c/kugou-motion-covers/969063.mp4",
+            expectEqual(KugouMotionCover.stagedFile(albumID: "969063", cachesDir: URL(fileURLWithPath: "/c")).path, "/c/kugou-motion-covers/969063.mp4",
                         "酷狗动态封面: 读缓存目录里引擎拷过来的那份")
             let store = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
                 .appendingPathComponent("lyrimuse/MotionCoverStore.swift"), encoding: .utf8)) ?? ""
@@ -1297,16 +1299,15 @@ func runCoverArtTests() {
         // 动态封面来源(03 章决策 71):Apple / 其他平台按地址认,features.json 里缺失或都认不得时两处都找,最后一处取消不掉;
         // App 按来源当场筛,设置页两个复选框各走一遍 toggleMotionCoverSource。
         do {
-            typealias S = MotionCoverSource
             expectEqual(["https://mvod.itunes.apple.com/a/master.m3u8", "qqmv:013nB0VB44pnzC", "ncmv:186016", "kgmv:969063"]
-                            .map { S(master: URL(string: $0)!) }, [.apple, .other, .other, .other],
+                            .map { MotionCoverSource(master: URL(string: $0)!) }, [.apple, .other, .other, .other],
                         "动态封面来源: QQ / 网易云 / 酷狗的自定义地址是其他平台,其余是 Apple")
-            expectEqual([S.resolve(nil), S.resolve([]), S.resolve(["x"]), S.resolve(["other"]), S.resolve(["apple", "x"])],
-                        [S.all, S.all, S.all, [.other], [.apple]], "动态封面来源: 缺失 / 都认不得时两处都找")
-            expectEqual([S.fileValue(S.all), S.fileValue([.apple]), S.fileValue([.other])], [nil, ["apple"], ["other"]],
+            expectEqual([MotionCoverSource.resolve(nil), MotionCoverSource.resolve([]), MotionCoverSource.resolve(["x"]), MotionCoverSource.resolve(["other"]), MotionCoverSource.resolve(["apple", "x"])],
+                        [MotionCoverSource.all, MotionCoverSource.all, MotionCoverSource.all, [.other], [.apple]], "动态封面来源: 缺失 / 都认不得时两处都找")
+            expectEqual([MotionCoverSource.fileValue(MotionCoverSource.all), MotionCoverSource.fileValue([.apple]), MotionCoverSource.fileValue([.other])], [nil, ["apple"], ["other"]],
                         "动态封面来源: 两处都找不写键")
-            expectEqual([S.all.toggling(.apple), Set([S.other]).toggling(.other), Set([S.other]).toggling(.apple)],
-                        [[.other], [.other], S.all], "动态封面来源: 最后一处取消不掉")
+            expectEqual([MotionCoverSource.all.toggling(.apple), Set([MotionCoverSource.other]).toggling(.other), Set([MotionCoverSource.other]).toggling(.apple)],
+                        [[.other], [.other], MotionCoverSource.all], "动态封面来源: 最后一处取消不掉")
             let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             let coordinator = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/PlaybackCoordinator.swift"), encoding: .utf8)) ?? ""
             let settingsView = (try? String(contentsOf: root.appendingPathComponent("lyrimuse/SettingsView.swift"), encoding: .utf8)) ?? ""
@@ -1319,39 +1320,38 @@ func runCoverArtTests() {
 
         // 网易云歌曲动态封面(03 章决策 68):`ncmv:<id>` 下载时带游客身份现换 mp4 地址;身份跟引擎共用一份文件,被拒就换一个再问。
         do {
-            typealias N = NeteaseMotionCover
-            expectEqual(N.songID(from: URL(string: "ncmv:186016")!), "186016", "网易云动态封面: ncmv 地址取出歌曲 id")
-            expectEqual(N.songID(from: URL(string: "qqmv:013nB0VB44pnzC")!), nil, "网易云动态封面: QQ 的不认")
-            expectEqual(N.songID(from: URL(string: "ncmv:12a")!), nil, "网易云动态封面: id 形状不对不认")
-            expectEqual(N.guestUsername(deviceID: "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123"),
+            expectEqual(NeteaseMotionCover.songID(from: URL(string: "ncmv:186016")!), "186016", "网易云动态封面: ncmv 地址取出歌曲 id")
+            expectEqual(NeteaseMotionCover.songID(from: URL(string: "qqmv:013nB0VB44pnzC")!), nil, "网易云动态封面: QQ 的不认")
+            expectEqual(NeteaseMotionCover.songID(from: URL(string: "ncmv:12a")!), nil, "网易云动态封面: id 形状不对不认")
+            expectEqual(NeteaseMotionCover.guestUsername(deviceID: "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123"),
                         "MDEyMzQ1Njc4OUFCQ0RFRjAxMjM0NTY3ODlBQkNERUYwMTIzNDU2Nzg5QUJDREVGMDEyMyBYa2pIc2o5dnlXcTVRNDdCdXYyVWNnPT0=",
                         "网易云游客: username 跟引擎同一组向量")
-            let reg = N.registerURL(deviceID: "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")?.absoluteString ?? ""
+            let reg = NeteaseMotionCover.registerURL(deviceID: "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123")?.absoluteString ?? ""
             expectEqual(reg.hasSuffix("dXYyVWNnPT0%3D") && !reg.dropFirst(reg.count - 30).contains("="), true,
                         "网易云游客: username 里的 = 转义")
             let now = Date(timeIntervalSince1970: 1_800_000_000)
             let regURL = URL(string: "https://music.163.com/api/register/anonimous")!
             let ok = Data(#"{"code":200,"userId":1}"#.utf8)
             let withAge = ["Set-Cookie": "NMTID=n; Path=/, MUSIC_A=tok; Max-Age=15552000; Path=/; Domain=.music.163.com"]
-            expectEqual(N.guest(status: 200, body: ok, setCookie: withAge, url: regURL, now: now)?.musicA, "tok",
+            expectEqual(NeteaseMotionCover.guest(status: 200, body: ok, setCookie: withAge, url: regURL, now: now)?.musicA, "tok",
                         "网易云游客: 从 Set-Cookie 取 MUSIC_A")
-            let noAge = N.guest(status: 200, body: ok, setCookie: ["Set-Cookie": "MUSIC_A=tok; Path=/"], url: regURL, now: now)
+            let noAge = NeteaseMotionCover.guest(status: 200, body: ok, setCookie: ["Set-Cookie": "MUSIC_A=tok; Path=/"], url: regURL, now: now)
             expectEqual(noAge?.expires, Int64(now.timeIntervalSince1970) + 150 * 86_400, "网易云游客: 没写有效期按 150 天")
-            expectEqual(N.guest(status: 200, body: Data(#"{"code":400}"#.utf8), setCookie: withAge, url: regURL, now: now), nil,
+            expectEqual(NeteaseMotionCover.guest(status: 200, body: Data(#"{"code":400}"#.utf8), setCookie: withAge, url: regURL, now: now), nil,
                         "网易云游客: code 400 是没注册成")
-            expectEqual(N.guest(status: 200, body: ok, setCookie: ["Set-Cookie": "NMTID=n; Path=/"], url: regURL, now: now), nil,
+            expectEqual(NeteaseMotionCover.guest(status: 200, body: ok, setCookie: ["Set-Cookie": "NMTID=n; Path=/"], url: regURL, now: now), nil,
                         "网易云游客: 没发 MUSIC_A 是没注册成")
-            expectEqual(N.guest(status: 503, body: ok, setCookie: withAge, url: regURL, now: now), nil, "网易云游客: HTTP 不是 200")
-            expectEqual(N.Guest(musicA: "a", expires: Int64(now.timeIntervalSince1970) + 3600).usable(now: now), false,
+            expectEqual(NeteaseMotionCover.guest(status: 503, body: ok, setCookie: withAge, url: regURL, now: now), nil, "网易云游客: HTTP 不是 200")
+            expectEqual(NeteaseMotionCover.Guest(musicA: "a", expires: Int64(now.timeIntervalSince1970) + 3600).usable(now: now), false,
                         "网易云游客: 一天内过期的不用")
-            expectEqual(N.lookup(fromResponse: Data(#"{"code":200,"data":{"videoPlayUrl":"http://dcover.music.126.net/a/b.mp4?wsSecret=x&wsTime=1"}}"#.utf8)),
+            expectEqual(NeteaseMotionCover.lookup(fromResponse: Data(#"{"code":200,"data":{"videoPlayUrl":"http://dcover.music.126.net/a/b.mp4?wsSecret=x&wsTime=1"}}"#.utf8)),
                         .video(URL(string: "https://dcover.music.126.net/a/b.mp4?wsSecret=x&wsTime=1")!), "网易云动态封面: 地址换成 https")
-            expectEqual(N.lookup(fromResponse: Data(#"{"code":200,"data":{}}"#.utf8)), .none, "网易云动态封面: 这首没有")
-            expectEqual(N.lookup(fromResponse: Data(#"{"code":200,"data":{"videoPlayUrl":"http://evil.example/a.mp4"}}"#.utf8)), .none,
+            expectEqual(NeteaseMotionCover.lookup(fromResponse: Data(#"{"code":200,"data":{}}"#.utf8)), .none, "网易云动态封面: 这首没有")
+            expectEqual(NeteaseMotionCover.lookup(fromResponse: Data(#"{"code":200,"data":{"videoPlayUrl":"http://evil.example/a.mp4"}}"#.utf8)), .none,
                         "网易云动态封面: 不是网易云视频主机的不认")
-            expectEqual(N.lookup(fromResponse: Data(#"{"code":301,"data":null}"#.utf8)), .loggedOut, "网易云动态封面: 301 是身份无效")
-            expectEqual(N.lookup(fromResponse: Data(#"{"code":405}"#.utf8)), .failed, "网易云动态封面: 限流是没问成")
-            expectEqual(N.lookup(fromResponse: Data("<html>".utf8)), .failed, "网易云动态封面: 形状不对是没问成")
+            expectEqual(NeteaseMotionCover.lookup(fromResponse: Data(#"{"code":301,"data":null}"#.utf8)), .loggedOut, "网易云动态封面: 301 是身份无效")
+            expectEqual(NeteaseMotionCover.lookup(fromResponse: Data(#"{"code":405}"#.utf8)), .failed, "网易云动态封面: 限流是没问成")
+            expectEqual(NeteaseMotionCover.lookup(fromResponse: Data("<html>".utf8)), .failed, "网易云动态封面: 形状不对是没问成")
             expectEqual(storeSource.contains("if let songID = NeteaseMotionCover.songID(from: master) {"), true,
                         "网易云动态封面: 下载按 ncmv 地址分到网易云那条")
             expectEqual(sourceHas(storeSource, "for fraction in firstFrameToo ? [0.5, 0] : [0.5] {")
@@ -1359,24 +1359,20 @@ func runCoverArtTests() {
                         && storeSource.components(separatedBy: "firstFrameToo: Self.comparesFirstFrameToo(master)").count == 3, true,
                         "网易云动态封面: 终审中段帧对不上再比第一帧,下载和盘上那份两处都按它")
 
-            final class Box: @unchecked Sendable {
-                var registers = 0, asks: [String] = [], failRegister = false, answers: [N.Lookup] = []
-                var results: [String?] = [], lookup: N.Lookup = .failed
-            }
-            let box = Box()
+            let box = NeteaseMotionCoverBox()
             let file = FileManager.default.temporaryDirectory
                 .appendingPathComponent("lyrimuse-selftest-netease-guest-\(ProcessInfo.processInfo.processIdentifier).json")
             defer { try? FileManager.default.removeItem(at: file) }
             let session = NeteaseGuestSession(file: file, attempts: 2, gap: .zero, cooldown: 600) {
                 box.registers += 1
-                return box.failRegister ? nil : N.Guest(musicA: "g\(box.registers)", expires: Int64(Date().timeIntervalSince1970) + 100 * 86_400)
+                return box.failRegister ? nil : NeteaseMotionCover.Guest(musicA: "g\(box.registers)", expires: Int64(Date().timeIntervalSince1970) + 100 * 86_400)
             }
             let sem = DispatchSemaphore(value: 0)
             Task.detached {
                 box.results.append(await session.guest())
                 box.results.append(await session.guest())
                 await session.forget("g1")
-                try? JSONEncoder().encode(N.Guest(musicA: "engine", expires: Int64(Date().timeIntervalSince1970) + 30 * 86_400))
+                try? JSONEncoder().encode(NeteaseMotionCover.Guest(musicA: "engine", expires: Int64(Date().timeIntervalSince1970) + 30 * 86_400))
                     .write(to: file)
                 box.results.append(await session.guest())
                 box.answers = [.loggedOut, .video(URL(string: "https://dcover.music.126.net/x.mp4")!)]
@@ -1413,28 +1409,28 @@ func runCoverArtTests() {
         P_Anull_video_gr240_sdr_768x768-.mp4
         #EXT-X-ENDLIST
         """
-        expectEqual(M.mediaFileName(fromVariant: variant), "P_Anull_video_gr240_sdr_768x768-.mp4",
+        expectEqual(MotionCoverManifest.mediaFileName(fromVariant: variant), "P_Anull_video_gr240_sdr_768x768-.mp4",
                     "动态封面: 从 EXT-X-MAP 取出那个单文件名")
-        expectEqual(M.mediaFileName(fromVariant: "#EXTM3U\n#EXT-X-ENDLIST") == nil, true,
+        expectEqual(MotionCoverManifest.mediaFileName(fromVariant: "#EXTM3U\n#EXT-X-ENDLIST") == nil, true,
                     "动态封面: 没有 EXT-X-MAP → nil(当这档没有单文件形态)")
 
         // 相对 URI 解析:Apple 现在给绝对地址,但 HLS 允许相对。
         let vbase = URL(string: "\(base)/P_Anull_video_gr240_sdr_768x768.m3u8")!
-        expectEqual(M.absolute("P_Anull_video_gr240_sdr_768x768-.mp4", relativeTo: vbase)?.absoluteString,
+        expectEqual(MotionCoverManifest.absolute("P_Anull_video_gr240_sdr_768x768-.mp4", relativeTo: vbase)?.absoluteString,
                     "\(base)/P_Anull_video_gr240_sdr_768x768-.mp4",
                     "动态封面: 相对 URI 按 variant 地址解成绝对")
-        expectEqual(M.absolute("https://other/x.mp4", relativeTo: vbase)?.absoluteString, "https://other/x.mp4",
+        expectEqual(MotionCoverManifest.absolute("https://other/x.mp4", relativeTo: vbase)?.absoluteString, "https://other/x.mp4",
                     "动态封面: 已经是绝对地址就原样用")
 
         // 属性解析本身:值里带逗号(CODECS)、带等号(STABLE-VARIANT-ID 风格)都不能切错。
-        expectEqual(M.attribute("CODECS", in: "BANDWIDTH=1,CODECS=\"avc1.64001f,mp4a.40.2\",X=2"),
+        expectEqual(MotionCoverManifest.attribute("CODECS", in: "BANDWIDTH=1,CODECS=\"avc1.64001f,mp4a.40.2\",X=2"),
                     "avc1.64001f,mp4a.40.2", "动态封面: 带引号的值里含逗号不被切断")
-        expectEqual(M.attribute("BANDWIDTH", in: "AVERAGE-BANDWIDTH=111,BANDWIDTH=222"), "222",
+        expectEqual(MotionCoverManifest.attribute("BANDWIDTH", in: "AVERAGE-BANDWIDTH=111,BANDWIDTH=222"), "222",
                     "动态封面: BANDWIDTH 不会命中 AVERAGE-BANDWIDTH 的尾巴")
-        expectEqual(M.attribute("RESOLUTION", in: "A=1,RESOLUTION=768x768"), "768x768", "动态封面: 无引号值读到逗号为止")
-        expectEqual(M.attribute("MISSING", in: "A=1") == nil, true, "动态封面: 没有的键 → nil")
-        expectEqual(M.parseResolution("960x960")?.0, 960, "动态封面: 分辨率解析")
-        expectEqual(M.parseResolution("bad") == nil, true, "动态封面: 坏分辨率 → nil")
+        expectEqual(MotionCoverManifest.attribute("RESOLUTION", in: "A=1,RESOLUTION=768x768"), "768x768", "动态封面: 无引号值读到逗号为止")
+        expectEqual(MotionCoverManifest.attribute("MISSING", in: "A=1") == nil, true, "动态封面: 没有的键 → nil")
+        expectEqual(MotionCoverManifest.parseResolution("960x960")?.0, 960, "动态封面: 分辨率解析")
+        expectEqual(MotionCoverManifest.parseResolution("bad") == nil, true, "动态封面: 坏分辨率 → nil")
     }
 
     // ---- KnownPlaceholderArtwork:播放器自己推的内置占位图 ----
@@ -1443,24 +1439,23 @@ func runCoverArtTests() {
     // 同一份字节在三首完全不同的歌上逐字节相同,而各自的真封面互不相同 —— 判据取整份
     // 字节的 SHA-256,不按"多首共用"去猜(合辑封面本来就共用,那样会误伤)。
     do {
-        typealias K = KnownPlaceholderArtwork
 
-        expectEqual(K.entries.isEmpty, false, "占位图登记表不该是空的")
-        for e in K.entries {
+        expectEqual(KnownPlaceholderArtwork.entries.isEmpty, false, "占位图登记表不该是空的")
+        for e in KnownPlaceholderArtwork.entries {
             expectEqual(e.sha256Hex.count, 64, "占位图指纹必须是完整的 SHA-256(64 个十六进制字符)")
             expectEqual(e.byteCount > 0, true, "占位图字节数要登记,判定靠它先便宜地筛一道")
             expectEqual(e.player.isEmpty, false, "要记下是哪个播放器推的,过期时才查得到源头")
         }
 
         // 字节数对不上就直接否 —— 连 SHA-256 都不用算。
-        expectEqual(K.isPlaceholder(Data(repeating: 0, count: 1234)), false,
+        expectEqual(KnownPlaceholderArtwork.isPlaceholder(Data(repeating: 0, count: 1234)), false,
                     "字节数对不上的图不是占位图")
-        expectEqual(K.isPlaceholder(Data()), false, "空数据不是占位图")
+        expectEqual(KnownPlaceholderArtwork.isPlaceholder(Data()), false, "空数据不是占位图")
 
         // 字节数撞上、内容不同 → 仍然否。这条是这套判据的核心:光看大小会误伤。
-        if let entry = K.entries.first {
+        if let entry = KnownPlaceholderArtwork.entries.first {
             let sameSizeDifferentBytes = Data(repeating: 0xAB, count: entry.byteCount)
-            expectEqual(K.isPlaceholder(sameSizeDifferentBytes), false,
+            expectEqual(KnownPlaceholderArtwork.isPlaceholder(sameSizeDifferentBytes), false,
                         "字节数相同但内容不同的真封面绝不能被当成占位图")
         }
     }
@@ -1472,7 +1467,6 @@ func runCoverArtTests() {
                 && $0.sha256Hex == "eaaca16f077893e67c4481a8ad11e2069995d1ebe678a21ecb720597ea665a63"
         }, true, "云盘歌: 网易云那张灰底红音符登记在案")
 
-        typealias G = CoverArtReplacementGate
         expectEqual(G.reason(width: 0, height: 0, lowResThreshold: 300, systemArtworkIsPlaceholder: true), .playerHasNoArtwork,
                     "云盘歌: 这一首只推了占位图,高清替代按「播放器没有封面」放行")
         expectEqual(G.reason(width: 0, height: 0, lowResThreshold: 300), nil,
@@ -1481,7 +1475,6 @@ func runCoverArtTests() {
                     "云盘歌: 这一首推的是占位图时,系统那份(留着的上一首封面)再大也不作数")
         expectEqual(G.reason(width: 640, height: 640, lowResThreshold: 300), nil, "云盘歌: 没认出占位图时,够大的真封面照旧不动")
 
-        typealias I = InferredTrackIdentity
         let identified = I(artist: "周杰伦", album: "八度空间")
         expectEqual(I.displayArtist(playerArtist: "", display: "", inferred: identified), "周杰伦",
                     "云盘歌: 播放器没报歌手时显示认出来的")
@@ -1537,17 +1530,16 @@ func runCoverArtTests() {
 
     // ---- 专辑简介:专辑 ID 解析 + 专辑页解析 ----
     do {
-        typealias N = AlbumEditorialNotes
-        expectEqual(N.albumID(fromAppleMusicURL: "https://music.apple.com/cn/album/%E6%9C%AA%E6%9D%A5/272875165?i=272875201"), 272875165,
+        expectEqual(AlbumEditorialNotes.albumID(fromAppleMusicURL: "https://music.apple.com/cn/album/%E6%9C%AA%E6%9D%A5/272875165?i=272875201"), 272875165,
                     "专辑简介: 从带 slug 和曲目参数的链接里取专辑 ID")
-        expectEqual(N.albumID(fromAppleMusicURL: "https://music.apple.com/us/album/272875165"), 272875165,
+        expectEqual(AlbumEditorialNotes.albumID(fromAppleMusicURL: "https://music.apple.com/us/album/272875165"), 272875165,
                     "专辑简介: 没有 slug 也认")
-        expectEqual(N.albumID(fromAppleMusicURL: "https://music.apple.com/us/artist/khalil-fong/5439386"), nil,
+        expectEqual(AlbumEditorialNotes.albumID(fromAppleMusicURL: "https://music.apple.com/us/artist/khalil-fong/5439386"), nil,
                     "专辑简介: 歌手页链接不算专辑")
-        expectEqual(N.albumID(fromAppleMusicURL: "https://y.qq.com/n/ryqq/albumDetail/272875165"), nil,
+        expectEqual(AlbumEditorialNotes.albumID(fromAppleMusicURL: "https://y.qq.com/n/ryqq/albumDetail/272875165"), nil,
                     "专辑简介: 别的平台的链接不认")
-        expectEqual(N.albumID(fromAppleMusicURL: nil), nil, "专辑简介: 没有链接")
-        expectEqual(N.pageURL(albumID: 272875165, storefront: "CN")?.absoluteString,
+        expectEqual(AlbumEditorialNotes.albumID(fromAppleMusicURL: nil), nil, "专辑简介: 没有链接")
+        expectEqual(AlbumEditorialNotes.pageURL(albumID: 272875165, storefront: "CN")?.absoluteString,
                     "https://music.apple.com/cn/album/x/272875165", "专辑简介: 页面地址按店面小写、slug 写死 x")
 
         // 与真实页面同形:专辑头部那一项带 contentDescriptor + modalPresentationDescriptor,同页还挂着别的专辑。
@@ -1563,26 +1555,25 @@ func runCoverArtTests() {
              "paragraphText":"  方大同在 2007 年推出的<i>国语大碟</i>。<br />第二段  "}}
         ]}]}}]}
         """
-        let notes = N.parse(html: page(json), albumID: 272875165)
+        let notes = AlbumEditorialNotes.parse(html: page(json), albumID: 272875165)
         expectEqual(notes?.title, "未来", "专辑简介: 标题取页面上的专辑名")
         expectEqual(notes?.subtitle, "方大同 · 2007年", "专辑简介: 副标题原样保留")
         expectEqual(notes?.text, "方大同在 2007 年推出的国语大碟。\n第二段", "专辑简介: 去掉 HTML 标签、<br> 换成换行、收首尾空白")
-        expectEqual(N.parse(html: page(json), albumID: 999)?.text, "不该被取到", "专辑简介: 按专辑 ID 挑对应的那一项")
-        expectEqual(N.parse(html: page(json), albumID: 123), nil, "专辑简介: 页面里没有这张专辑的简介 = nil,不拿别的专辑顶上")
+        expectEqual(AlbumEditorialNotes.parse(html: page(json), albumID: 999)?.text, "不该被取到", "专辑简介: 按专辑 ID 挑对应的那一项")
+        expectEqual(AlbumEditorialNotes.parse(html: page(json), albumID: 123), nil, "专辑简介: 页面里没有这张专辑的简介 = nil,不拿别的专辑顶上")
         let noIDs = """
         {"data":[{"modalPresentationDescriptor":{"headerTitle":"x","paragraphText":"没有专辑标识"}}]}
         """
-        expectEqual(N.parse(html: page(noIDs), albumID: 272875165), nil, "专辑简介: 没有专辑标识的形状不放行")
+        expectEqual(AlbumEditorialNotes.parse(html: page(noIDs), albumID: 272875165), nil, "专辑简介: 没有专辑标识的形状不放行")
         let blank = """
         {"data":[{"contentDescriptor":{"identifiers":{"storeAdamID":"272875165"}},"modalPresentationDescriptor":{"paragraphText":"  <br/> "}}]}
         """
-        expectEqual(N.parse(html: page(blank), albumID: 272875165), nil, "专辑简介: 正文清理后为空 = nil")
-        expectEqual(N.parse(html: "<html>没有内嵌数据</html>", albumID: 272875165), nil, "专辑简介: 页面不是预期形状 = nil")
+        expectEqual(AlbumEditorialNotes.parse(html: page(blank), albumID: 272875165), nil, "专辑简介: 正文清理后为空 = nil")
+        expectEqual(AlbumEditorialNotes.parse(html: "<html>没有内嵌数据</html>", albumID: 272875165), nil, "专辑简介: 页面不是预期形状 = nil")
     }
 
     // ---- 歌手简介:专辑页的署名歌手 + 歌手页简介 + API 补充字段 ----
     do {
-        typealias N = AlbumEditorialNotes
         func page(_ json: String) -> String {
             "<html><body><script type=\"application/json\" id=\"serialized-server-data\">\(json)</script></body></html>"
         }
@@ -1599,25 +1590,25 @@ func runCoverArtTests() {
            ]}
         ]}]}}]}
         """
-        let albumPage = N.parseAlbumPage(html: page(albumJSON), albumID: 272875165)
+        let albumPage = AlbumEditorialNotes.parseAlbumPage(html: page(albumJSON), albumID: 272875165)
         expectEqual(albumPage?.notes?.text, "专辑正文", "歌手简介: 专辑页一次拿到简介")
-        expectEqual(albumPage?.artists, [N.ArtistLink(name: "方大同", id: 201549024), N.ArtistLink(name: "某合唱", id: 42)],
+        expectEqual(albumPage?.artists, [AlbumEditorialNotes.ArtistLink(name: "方大同", id: 201549024), AlbumEditorialNotes.ArtistLink(name: "某合唱", id: 42)],
                     "歌手简介: 同一次拿到署名歌手,只认指向歌手页的链接")
         let noNotesJSON = """
         {"data":[{"contentDescriptor":{"kind":"album","identifiers":{"storeAdamID":"5"}},
           "subtitleLinks":[{"title":"甲","segue":{"destination":{"contentDescriptor":{"kind":"artist","identifiers":{"storeAdamID":"9"}}}}}]}]}
         """
-        let noNotes = N.parseAlbumPage(html: page(noNotesJSON), albumID: 5)
+        let noNotes = AlbumEditorialNotes.parseAlbumPage(html: page(noNotesJSON), albumID: 5)
         expectEqual(noNotes?.notes, nil, "歌手简介: 专辑没有简介时 notes 为 nil")
         expectEqual(noNotes?.artists.first?.id, 9, "歌手简介: 专辑没有简介也照样拿到署名歌手")
 
         // 挑歌手
-        let links = [N.ArtistLink(name: "方大同", id: 1), N.ArtistLink(name: "王力宏", id: 2)]
-        expectEqual(N.pickArtist(links, localArtist: "王力宏 & 方大同")?.id, 1, "挑歌手: 名字能对上的第一位")
-        expectEqual(N.pickArtist([N.ArtistLink(name: "方大同", id: 1)], localArtist: "Khalil Fong")?.id, 1,
+        let links = [AlbumEditorialNotes.ArtistLink(name: "方大同", id: 1), AlbumEditorialNotes.ArtistLink(name: "王力宏", id: 2)]
+        expectEqual(AlbumEditorialNotes.pickArtist(links, localArtist: "王力宏 & 方大同")?.id, 1, "挑歌手: 名字能对上的第一位")
+        expectEqual(AlbumEditorialNotes.pickArtist([AlbumEditorialNotes.ArtistLink(name: "方大同", id: 1)], localArtist: "Khalil Fong")?.id, 1,
                     "挑歌手: 只有一位署名时用它(播放器可能报另一种语言的写法)")
-        expectEqual(N.pickArtist(links, localArtist: "陶喆"), nil, "挑歌手: 多位都对不上时不猜")
-        expectEqual(N.pickArtist([], localArtist: "方大同"), nil, "挑歌手: 没有署名")
+        expectEqual(AlbumEditorialNotes.pickArtist(links, localArtist: "陶喆"), nil, "挑歌手: 多位都对不上时不猜")
+        expectEqual(AlbumEditorialNotes.pickArtist([], localArtist: "方大同"), nil, "挑歌手: 没有署名")
 
         // 歌手页:头部那一项带 bio;页面别处指向这位歌手的链接不算。
         let artistJSON = """
@@ -1627,25 +1618,25 @@ func runCoverArtTests() {
            "bio":"  第一段\\n\\n第二段  "}
         ]}]}}]}
         """
-        expectEqual(N.parseArtistBio(html: page(artistJSON), artistID: 201549024), "第一段\n\n第二段",
+        expectEqual(AlbumEditorialNotes.parseArtistBio(html: page(artistJSON), artistID: 201549024), "第一段\n\n第二段",
                     "歌手简介: 取头部那一项的 bio,段落换行保留、首尾空白收掉")
-        expectEqual(N.parseArtistBio(html: page(artistJSON), artistID: 1), nil, "歌手简介: 歌手 ID 对不上 = nil")
+        expectEqual(AlbumEditorialNotes.parseArtistBio(html: page(artistJSON), artistID: 1), nil, "歌手简介: 歌手 ID 对不上 = nil")
         let emptyBioJSON = """
         {"data":[{"title":"甲","circleArtwork":{},"contentDescriptor":{"kind":"artist","identifiers":{"storeAdamID":"3"}}}]}
         """
-        expectEqual(N.parseArtistBio(html: page(emptyBioJSON), artistID: 3), "", "歌手简介: 页面对、没有简介 = 空串(跟请求失败分开)")
-        expectEqual(N.artistPageURL(artistID: 201549024, storefront: "CN")?.absoluteString,
+        expectEqual(AlbumEditorialNotes.parseArtistBio(html: page(emptyBioJSON), artistID: 3), "", "歌手简介: 页面对、没有简介 = 空串(跟请求失败分开)")
+        expectEqual(AlbumEditorialNotes.artistPageURL(artistID: 201549024, storefront: "CN")?.absoluteString,
                     "https://music.apple.com/cn/artist/x/201549024", "歌手简介: 页面地址")
 
         // API 补充字段
-        let facts = N.parseArtistFacts(Data("""
+        let facts = AlbumEditorialNotes.parseArtistFacts(Data("""
         {"data":[{"attributes":{"bornOrFormed":"1983年7月14日","genreNames":["国语流行","音乐"],"isGroup":false}}]}
         """.utf8))
-        expectEqual(facts, N.ArtistFacts(bornOrFormed: "1983年7月14日", genres: ["国语流行"], isGroup: false),
+        expectEqual(facts, AlbumEditorialNotes.ArtistFacts(bornOrFormed: "1983年7月14日", genres: ["国语流行"], isGroup: false),
                     "歌手简介: 出生日期 + 类型,去掉「音乐」这个总类")
-        expectEqual(N.parseArtistFacts(Data("{\"data\":[{\"attributes\":{\"isGroup\":true}}]}".utf8)),
-                    N.ArtistFacts(bornOrFormed: nil, genres: [], isGroup: true), "歌手简介: 缺字段时对应行不出现")
-        expectEqual(N.parseArtistFacts(Data("oops".utf8)), nil, "歌手简介: 返回不是 JSON = nil")
+        expectEqual(AlbumEditorialNotes.parseArtistFacts(Data("{\"data\":[{\"attributes\":{\"isGroup\":true}}]}".utf8)),
+                    AlbumEditorialNotes.ArtistFacts(bornOrFormed: nil, genres: [], isGroup: true), "歌手简介: 缺字段时对应行不出现")
+        expectEqual(AlbumEditorialNotes.parseArtistFacts(Data("oops".utf8)), nil, "歌手简介: 返回不是 JSON = nil")
 
         // 引擎缓存的 developer token
         let now = Date(timeIntervalSince1970: 2_000_000_000)
@@ -1658,32 +1649,30 @@ func runCoverArtTests() {
 
     // ---- 专辑简介:店面顺序 + 404 换店面 + 404 与失败分开 ----
     do {
-        typealias N = AlbumEditorialNotes
-        expectEqual(N.albumRef(fromAppleMusicURL: "https://music.apple.com/us/album/fnf/1686489462?i=1686490168&uo=4"),
-                    N.AlbumRef(id: 1686489462, storefront: "us"), "店面: 从链接里取专辑 ID 与店面")
-        expectEqual(N.albumRef(fromAppleMusicURL: "https://music.apple.com/album/272875165"),
-                    N.AlbumRef(id: 272875165, storefront: nil), "店面: 链接不带店面时为 nil")
-        expectEqual(N.albumRef(fromAppleMusicURL: "https://y.qq.com/n/ryqq/albumDetail/1"), nil, "店面: 别的平台的链接不认")
-        expectEqual(N.storefronts(region: "CN", linkStorefront: "us"), ["cn", "us"], "店面: 用户地区在前、链接店面在后,小写")
-        expectEqual(N.storefronts(region: "cn", linkStorefront: "CN"), ["cn"], "店面: 两个一样只问一次")
-        expectEqual(N.storefronts(region: nil, linkStorefront: "jp"), ["jp"], "店面: 没有地区就只问链接店面")
-        expectEqual(N.storefronts(region: nil, linkStorefront: nil), ["us"], "店面: 都没有退回 us")
+        expectEqual(AlbumEditorialNotes.albumRef(fromAppleMusicURL: "https://music.apple.com/us/album/fnf/1686489462?i=1686490168&uo=4"),
+                    AlbumEditorialNotes.AlbumRef(id: 1686489462, storefront: "us"), "店面: 从链接里取专辑 ID 与店面")
+        expectEqual(AlbumEditorialNotes.albumRef(fromAppleMusicURL: "https://music.apple.com/album/272875165"),
+                    AlbumEditorialNotes.AlbumRef(id: 272875165, storefront: nil), "店面: 链接不带店面时为 nil")
+        expectEqual(AlbumEditorialNotes.albumRef(fromAppleMusicURL: "https://y.qq.com/n/ryqq/albumDetail/1"), nil, "店面: 别的平台的链接不认")
+        expectEqual(AlbumEditorialNotes.storefronts(region: "CN", linkStorefront: "us"), ["cn", "us"], "店面: 用户地区在前、链接店面在后,小写")
+        expectEqual(AlbumEditorialNotes.storefronts(region: "cn", linkStorefront: "CN"), ["cn"], "店面: 两个一样只问一次")
+        expectEqual(AlbumEditorialNotes.storefronts(region: nil, linkStorefront: "jp"), ["jp"], "店面: 没有地区就只问链接店面")
+        expectEqual(AlbumEditorialNotes.storefronts(region: nil, linkStorefront: nil), ["us"], "店面: 都没有退回 us")
 
-        expectEqual(N.PageFetch.classify(statusCode: 200, body: "x"), .ok("x"), "页面: 200 = 取到")
-        expectEqual(N.PageFetch.classify(statusCode: 404, body: "x"), .notFound, "页面: 404 = 这个店面没有,不是失败")
-        expectEqual(N.PageFetch.classify(statusCode: 503, body: nil), .failed, "页面: 5xx = 失败,下次再试")
-        expectEqual(N.PageFetch.classify(statusCode: nil, body: nil), .failed, "页面: 网络错误 = 失败")
-        expectEqual(N.PageFetch.classify(statusCode: 200, body: nil), .failed, "页面: 200 但正文解不出 = 失败")
+        expectEqual(AlbumEditorialNotes.PageFetch.classify(statusCode: 200, body: "x"), .ok("x"), "页面: 200 = 取到")
+        expectEqual(AlbumEditorialNotes.PageFetch.classify(statusCode: 404, body: "x"), .notFound, "页面: 404 = 这个店面没有,不是失败")
+        expectEqual(AlbumEditorialNotes.PageFetch.classify(statusCode: 503, body: nil), .failed, "页面: 5xx = 失败,下次再试")
+        expectEqual(AlbumEditorialNotes.PageFetch.classify(statusCode: nil, body: nil), .failed, "页面: 网络错误 = 失败")
+        expectEqual(AlbumEditorialNotes.PageFetch.classify(statusCode: 200, body: nil), .failed, "页面: 200 但正文解不出 = 失败")
 
         let html = "<html><script type=\"application/json\" id=\"serialized-server-data\">"
             + "{\"data\":[{\"contentDescriptor\":{\"kind\":\"album\",\"identifiers\":{\"storeAdamID\":\"7\"}},"
             + "\"modalPresentationDescriptor\":{\"paragraphText\":\"正文\"}}]}</script></html>"
-        func resolve(_ storefronts: [String], _ answers: [String: N.PageFetch]) -> (N.AlbumPageResult, [String]) {
-            final class Box: @unchecked Sendable { var result: N.AlbumPageResult = .failed; var asked: [String] = [] }
-            let box = Box()
+        func resolve(_ storefronts: [String], _ answers: [String: AlbumEditorialNotes.PageFetch]) -> (AlbumEditorialNotes.AlbumPageResult, [String]) {
+            let box = EditorialPageBox()
             let sem = DispatchSemaphore(value: 0)
             Task.detached {
-                box.result = await N.resolveAlbumPage(albumID: 7, storefronts: storefronts) { url in
+                box.result = await AlbumEditorialNotes.resolveAlbumPage(albumID: 7, storefronts: storefronts) { url in
                     let sf = url.pathComponents.dropFirst().first ?? ""
                     box.asked.append(sf)
                     return answers[sf] ?? .failed
@@ -1693,7 +1682,7 @@ func runCoverArtTests() {
             sem.wait()
             return (box.result, box.asked)
         }
-        let page = N.parseAlbumPage(html: html, albumID: 7)!
+        let page = AlbumEditorialNotes.parseAlbumPage(html: html, albumID: 7)!
         var r = resolve(["cn", "us"], ["cn": .notFound, "us": .ok(html)])
         expectEqual(r.0, .found(page, storefront: "us"), "换店面: 用户店面 404,链接店面取到,记下是哪个店面给的")
         expectEqual(r.1, ["cn", "us"], "换店面: 按顺序问")
@@ -1711,35 +1700,34 @@ func runCoverArtTests() {
 
     // ---- 简介的 Last.fm 兜底:解析 artist.getInfo / album.getInfo ----
     do {
-        typealias L = LastfmEditorialInfo
         func json(_ s: String) -> [String: Any] {
             (try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any]) ?? [:]
         }
         let tail = " <a href=\"https://www.last.fm/music/9m88\">Read more on Last.fm</a>. User-contributed text is available under the Creative Commons By-SA License; additional terms may apply."
-        expectEqual(L.cleaned("9m88 is a Taiwan-raised musician." + tail), "9m88 is a Taiwan-raised musician.",
+        expectEqual(LastfmEditorialInfo.cleaned("9m88 is a Taiwan-raised musician." + tail), "9m88 is a Taiwan-raised musician.",
                     "Last.fm 简介: 末尾「Read more / 授权声明」整段去掉(出处由卡片注明)")
-        expectEqual(L.cleaned("R&amp;B &quot;soul&quot; it&#39;s"), "R&B \"soul\" it's", "Last.fm 简介: 解常见 HTML 实体")
-        expectEqual(L.cleaned("&amp;lt;"), "&lt;", "Last.fm 简介: &amp; 最后解,不多解一层")
-        expectEqual(L.cleaned(tail), "", "Last.fm 简介: 只有尾巴没有正文 = 空")
+        expectEqual(LastfmEditorialInfo.cleaned("R&amp;B &quot;soul&quot; it&#39;s"), "R&B \"soul\" it's", "Last.fm 简介: 解常见 HTML 实体")
+        expectEqual(LastfmEditorialInfo.cleaned("&amp;lt;"), "&lt;", "Last.fm 简介: &amp; 最后解,不多解一层")
+        expectEqual(LastfmEditorialInfo.cleaned(tail), "", "Last.fm 简介: 只有尾巴没有正文 = 空")
 
         let artistJSON = json(#"{"artist":{"name":"9m88","bio":{"summary":"短","content":"9m88 is a musician. <a href=\"x\">Read more on Last.fm</a>."}}}"#)
-        expectEqual(L.artistBio(from: artistJSON), .text("9m88 is a musician."), "Last.fm 歌手: 取 content")
+        expectEqual(LastfmEditorialInfo.artistBio(from: artistJSON), .text("9m88 is a musician."), "Last.fm 歌手: 取 content")
         let summaryOnly = json(#"{"artist":{"name":"x","bio":{"summary":"Only summary.","content":""}}}"#)
-        expectEqual(L.artistBio(from: summaryOnly), .text("Only summary."), "Last.fm 歌手: content 空时退 summary")
+        expectEqual(LastfmEditorialInfo.artistBio(from: summaryOnly), .text("Only summary."), "Last.fm 歌手: content 空时退 summary")
         let emptyBio = json(#"{"artist":{"name":"x","bio":{"summary":" <a href=\"x\">Read more on Last.fm</a>","content":""}}}"#)
-        expectEqual(L.artistBio(from: emptyBio), L.Parsed.none, "Last.fm 歌手: 只有尾巴 = 明确没有(不是失败)")
-        expectEqual(L.artistBio(from: json(#"{"artist":{"name":"x"}}"#)), L.Parsed.none, "Last.fm 歌手: 没有 bio 字段 = 没有")
-        expectEqual(L.artistBio(from: json(#"{"error":6,"message":"not found"}"#)), nil, "Last.fm 歌手: 形状不对是 nil(不记结论)")
+        expectEqual(LastfmEditorialInfo.artistBio(from: emptyBio), LastfmEditorialInfo.Parsed.none, "Last.fm 歌手: 只有尾巴 = 明确没有(不是失败)")
+        expectEqual(LastfmEditorialInfo.artistBio(from: json(#"{"artist":{"name":"x"}}"#)), LastfmEditorialInfo.Parsed.none, "Last.fm 歌手: 没有 bio 字段 = 没有")
+        expectEqual(LastfmEditorialInfo.artistBio(from: json(#"{"error":6,"message":"not found"}"#)), nil, "Last.fm 歌手: 形状不对是 nil(不记结论)")
 
         let albumJSON = json(#"{"album":{"name":"HIT ME HARD AND SOFT","wiki":{"published":"04 Apr 2026","summary":"s","content":"The third studio album. <a href=\"x\">Read more on Last.fm</a>."}}}"#)
-        expectEqual(L.albumWiki(from: albumJSON), .text("The third studio album."), "Last.fm 专辑: 取 wiki.content")
-        expectEqual(L.albumWiki(from: json(#"{"album":{"name":"平庸之上","tracks":{}}}"#)), L.Parsed.none,
+        expectEqual(LastfmEditorialInfo.albumWiki(from: albumJSON), .text("The third studio album."), "Last.fm 专辑: 取 wiki.content")
+        expectEqual(LastfmEditorialInfo.albumWiki(from: json(#"{"album":{"name":"平庸之上","tracks":{}}}"#)), LastfmEditorialInfo.Parsed.none,
                     "Last.fm 专辑: 没有 wiki 字段 = 这张没有介绍(实测《平庸之上》)")
-        expectEqual(L.albumWiki(from: json(#"{"artist":{}}"#)), nil, "Last.fm 专辑: 形状不对是 nil")
+        expectEqual(LastfmEditorialInfo.albumWiki(from: json(#"{"artist":{}}"#)), nil, "Last.fm 专辑: 形状不对是 nil")
 
-        expectEqual(L.preferredLang(uiLanguage: "zh-hans"), "zh", "Last.fm 语言: 简体中文界面先要中文")
-        expectEqual(L.preferredLang(uiLanguage: "zh-Hant"), "zh", "Last.fm 语言: 繁体中文界面同样先要中文")
-        expectEqual(L.preferredLang(uiLanguage: "en"), nil, "Last.fm 语言: 英文界面只要默认那份")
+        expectEqual(LastfmEditorialInfo.preferredLang(uiLanguage: "zh-hans"), "zh", "Last.fm 语言: 简体中文界面先要中文")
+        expectEqual(LastfmEditorialInfo.preferredLang(uiLanguage: "zh-Hant"), "zh", "Last.fm 语言: 繁体中文界面同样先要中文")
+        expectEqual(LastfmEditorialInfo.preferredLang(uiLanguage: "en"), nil, "Last.fm 语言: 英文界面只要默认那份")
 
         // 源码契约:只在 Apple 那条路确定没有时退到 Last.fm;卡片注明出处;请求走带限速的那条通道。
         let ui = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1760,7 +1748,6 @@ func runCoverArtTests() {
 
     // ---- 歌手 / 专辑简介的网易云来源:缓存里的网易云歌曲页 → 署名 / 所在专辑 → 介绍 ----
     do {
-        typealias E = NeteaseEditorialInfo
         func data(_ s: String) -> Data { Data(s.utf8) }
         expectEqual(E.songID(fromSongPage: URL(string: "https://music.163.com/song?id=1962165963")), 1962165963,
                     "网易云简介: 歌曲页取歌曲 ID")
@@ -1883,41 +1870,39 @@ func runCoverArtTests() {
 
     // ---- 歌曲简介:没有 Apple 那一档;中文界面 QQ 音乐 → Last.fm,别的界面只问 Last.fm ----
     do {
-        typealias Q = QQSongInfo
         func data(_ s: String) -> Data { Data(s.utf8) }
         func json(_ s: String) -> [String: Any] { (try? JSONSerialization.jsonObject(with: Data(s.utf8))) as? [String: Any] ?? [:] }
 
-        let body = Q.detailBody(songMID: "002s70oC2k2VbG").flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let body = QQSongInfo.detailBody(songMID: "002s70oC2k2VbG").flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         let songinfo = body?["songinfo"] as? [String: Any]
         expectEqual(songinfo?["module"] as? String, "music.pf_song_detail_svr", "QQ 歌曲简介: 请求的是歌曲详情模块")
         expectEqual(songinfo?["method"] as? String, "get_song_detail_yqq", "QQ 歌曲简介: 方法名")
         expectEqual((songinfo?["param"] as? [String: Any])?["song_mid"] as? String, "002s70oC2k2VbG", "QQ 歌曲简介: 按缓存里的 songmid 问")
-        expectEqual(Q.detailBody(songMID: "不是 mid"), nil, "QQ 歌曲简介: 不像 songmid 的不拼请求")
-        expectEqual(Q.gatewayURL.absoluteString, "https://u.y.qq.com/cgi-bin/musicu.fcg", "QQ 歌曲简介: 客户端网关地址")
+        expectEqual(QQSongInfo.detailBody(songMID: "不是 mid"), nil, "QQ 歌曲简介: 不像 songmid 的不拼请求")
+        expectEqual(QQSongInfo.gatewayURL.absoluteString, "https://u.y.qq.com/cgi-bin/musicu.fcg", "QQ 歌曲简介: 客户端网关地址")
 
         let liang = data(#"{"code":0,"songinfo":{"code":0,"data":{"track_info":{"name":"梯田"},"info":{"genre":{"title":"歌曲流派","content":[{"value":"Pop"}]},"intro":{"title":"简介","type":"SPECIAL_DISPLAY","content":[{"id":0,"value":"  《梯田》这首歌曲周杰伦首创以原住民的合唱。\r\n\n\n歌词诙谐幽默。 "}]}}}}}"#)
-        expectEqual(Q.intro(fromDetail: liang), .text("《梯田》这首歌曲周杰伦首创以原住民的合唱。\n\n歌词诙谐幽默。"),
+        expectEqual(QQSongInfo.intro(fromDetail: liang), .text("《梯田》这首歌曲周杰伦首创以原住民的合唱。\n\n歌词诙谐幽默。"),
                     "QQ 歌曲简介: 取 info.intro 的正文,保留分行(实测《梯田》的形状),别的栏(流派)不要")
         let twoParts = data(#"{"code":0,"songinfo":{"code":0,"data":{"info":{"intro":{"content":[{"value":"第一段"},{"value":" "},{"value":"第二段"}]}}}}}"#)
-        expectEqual(Q.intro(fromDetail: twoParts), .text("第一段\n\n第二段"), "QQ 歌曲简介: 多段之间空一行,空段不算")
-        expectEqual(Q.intro(fromDetail: data(#"{"code":0,"songinfo":{"code":0,"data":{"info":{"company":{"content":[{"value":"相信音乐"}]}}}}}"#)),
-                    Q.Parsed.none, "QQ 歌曲简介: info 里没有 intro = 这首没有简介(多数歌是这样)")
-        expectEqual(Q.intro(fromDetail: data(#"{"code":0,"songinfo":{"code":404,"data":{"info":{},"track_info":{"id":0,"name":""}}}}"#)),
-                    Q.Parsed.none, "QQ 歌曲简介: songinfo.code 404 = 没有这首(实测)")
-        expectEqual(Q.intro(fromDetail: data(#"{"code":0,"songinfo":{"code":500001,"data":{}}}"#)), nil, "QQ 歌曲简介: 别的错误码 = 没问成")
-        expectEqual(Q.intro(fromDetail: data(#"{"code":-100}"#)), nil, "QQ 歌曲简介: 顶层出错 = 没问成")
-        expectEqual(Q.intro(fromDetail: data("<html>")), nil, "QQ 歌曲简介: 形状不对 = 没问成")
-        expectEqual(Q.isUsable(uiLanguage: "zh-hans") && Q.isUsable(uiLanguage: "zh-hant"), true, "QQ 歌曲简介: 中文界面问")
-        expectEqual(Q.isUsable(uiLanguage: "en") || Q.isUsable(uiLanguage: "ja"), false, "QQ 歌曲简介: 别的界面不问(简介只有中文)")
-        expectEqual(Q.localized("这首歌曲", uiLanguage: "zh-hant"), "這首歌曲", "QQ 歌曲简介: 繁体界面转成繁体")
-        expectEqual(Q.localized("这首歌曲", uiLanguage: "zh-hans"), "这首歌曲", "QQ 歌曲简介: 简体界面原样")
+        expectEqual(QQSongInfo.intro(fromDetail: twoParts), .text("第一段\n\n第二段"), "QQ 歌曲简介: 多段之间空一行,空段不算")
+        expectEqual(QQSongInfo.intro(fromDetail: data(#"{"code":0,"songinfo":{"code":0,"data":{"info":{"company":{"content":[{"value":"相信音乐"}]}}}}}"#)),
+                    QQSongInfo.Parsed.none, "QQ 歌曲简介: info 里没有 intro = 这首没有简介(多数歌是这样)")
+        expectEqual(QQSongInfo.intro(fromDetail: data(#"{"code":0,"songinfo":{"code":404,"data":{"info":{},"track_info":{"id":0,"name":""}}}}"#)),
+                    QQSongInfo.Parsed.none, "QQ 歌曲简介: songinfo.code 404 = 没有这首(实测)")
+        expectEqual(QQSongInfo.intro(fromDetail: data(#"{"code":0,"songinfo":{"code":500001,"data":{}}}"#)), nil, "QQ 歌曲简介: 别的错误码 = 没问成")
+        expectEqual(QQSongInfo.intro(fromDetail: data(#"{"code":-100}"#)), nil, "QQ 歌曲简介: 顶层出错 = 没问成")
+        expectEqual(QQSongInfo.intro(fromDetail: data("<html>")), nil, "QQ 歌曲简介: 形状不对 = 没问成")
+        expectEqual(QQSongInfo.isUsable(uiLanguage: "zh-hans") && QQSongInfo.isUsable(uiLanguage: "zh-hant"), true, "QQ 歌曲简介: 中文界面问")
+        expectEqual(QQSongInfo.isUsable(uiLanguage: "en") || QQSongInfo.isUsable(uiLanguage: "ja"), false, "QQ 歌曲简介: 别的界面不问(简介只有中文)")
+        expectEqual(QQSongInfo.localized("这首歌曲", uiLanguage: "zh-hant"), "這首歌曲", "QQ 歌曲简介: 繁体界面转成繁体")
+        expectEqual(QQSongInfo.localized("这首歌曲", uiLanguage: "zh-hans"), "这首歌曲", "QQ 歌曲简介: 简体界面原样")
 
-        typealias L = LastfmEditorialInfo
         let trackJSON = json(#"{"track":{"name":"Anti-Hero","wiki":{"published":"21 Oct 2022","summary":"s","content":"\"Anti-Hero\" is a song by Taylor Swift. <a href=\"x\">Read more on Last.fm</a>."}}}"#)
-        expectEqual(L.trackWiki(from: trackJSON), .text("\"Anti-Hero\" is a song by Taylor Swift."), "Last.fm 歌曲: 取 wiki.content")
-        expectEqual(L.trackWiki(from: json(#"{"track":{"name":"晴天","listeners":"1"}}"#)), L.Parsed.none,
+        expectEqual(LastfmEditorialInfo.trackWiki(from: trackJSON), .text("\"Anti-Hero\" is a song by Taylor Swift."), "Last.fm 歌曲: 取 wiki.content")
+        expectEqual(LastfmEditorialInfo.trackWiki(from: json(#"{"track":{"name":"晴天","listeners":"1"}}"#)), LastfmEditorialInfo.Parsed.none,
                     "Last.fm 歌曲: 没有 wiki 字段 = 这首没有介绍(实测《晴天》)")
-        expectEqual(L.trackWiki(from: json(#"{"album":{}}"#)), nil, "Last.fm 歌曲: 形状不对是 nil")
+        expectEqual(LastfmEditorialInfo.trackWiki(from: json(#"{"album":{}}"#)), nil, "Last.fm 歌曲: 形状不对是 nil")
         expectEqual(ArtistCredit.primary("Taylor Swift & Sabrina Carpenter"), "Taylor Swift",
                     "Last.fm 歌曲: 多人署名能拆出第一位(按完整署名没有正文时再按它问)")
 
@@ -1947,7 +1932,6 @@ func runCoverArtTests() {
 
     // ---- 专辑 / 歌手简介的 YouTube Music(维基百科)一路:按界面语言取,所有界面都问 ----
     do {
-        typealias Y = YouTubeMusicEditorialInfo
         func data(_ s: String) -> Data { Data(s.utf8) }
         func jsonObject(_ d: Data?) -> [String: Any] { d.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:] }
 
@@ -2066,32 +2050,31 @@ func runCoverArtTests() {
         expectEqual(Y.channelID(fromArtistPage: URL(string: "https://example.com/channel/UCx")), nil, "YouTube Music: 别的域名不认")
 
         // 汽水:用汽水放过的歌,缓存里的分享页 → 介绍
-        typealias S = SodaEditorialInfo
-        expectEqual(S.pageKind(of: URL(string: "https://music.douyin.com/qishui/share/album?album_id=7687934888654342145")!), .album,
+        expectEqual(SodaEditorialInfo.pageKind(of: URL(string: "https://music.douyin.com/qishui/share/album?album_id=7687934888654342145")!), .album,
                     "汽水简介: 专辑分享页")
-        expectEqual(S.pageKind(of: URL(string: "https://music.douyin.com/qishui/share/artist?artist_id=6841932444073986049")!), .artist,
+        expectEqual(SodaEditorialInfo.pageKind(of: URL(string: "https://music.douyin.com/qishui/share/artist?artist_id=6841932444073986049")!), .artist,
                     "汽水简介: 歌手分享页")
-        expectEqual(S.pageKind(of: URL(string: "https://music.douyin.com/qishui/share/track?track_id=1")!), nil, "汽水简介: 单曲页不认")
-        let routed = S.routerData(fromPage: data(#"<script>window._ROUTER_DATA = {"a":"x}{\"y","b":{"c":1}};window.other = {"d":2}</script>"#))
+        expectEqual(SodaEditorialInfo.pageKind(of: URL(string: "https://music.douyin.com/qishui/share/track?track_id=1")!), nil, "汽水简介: 单曲页不认")
+        let routed = SodaEditorialInfo.routerData(fromPage: data(#"<script>window._ROUTER_DATA = {"a":"x}{\"y","b":{"c":1}};window.other = {"d":2}</script>"#))
         expectEqual(routed?["a"] as? String, "x}{\"y", "汽水简介: 页面数据按括号配对切出来,字符串里的括号和转义引号不算")
         expectEqual((routed?["b"] as? [String: Any])?["c"] as? Int, 1, "汽水简介: 页面数据的嵌套对象完整")
         expectEqual(routed?["d"] == nil, true, "汽水简介: 后面别的脚本不混进来")
-        expectEqual(S.routerData(fromPage: data("<html>没有页面数据</html>")) == nil, true, "汽水简介: 没有页面数据")
+        expectEqual(SodaEditorialInfo.routerData(fromPage: data("<html>没有页面数据</html>")) == nil, true, "汽水简介: 没有页面数据")
         func sodaPage(_ loader: String) -> Data { data("<html><script>_ROUTER_DATA = {\"loaderData\":" + loader + "}</script></html>") }
         let albumPage = sodaPage(#"{"album_layout":null,"album_page":{"albumInfo":{"id":"7687934888654342145","name":"要去什么地方","intro":"『你啊 就别再烦恼啦』\n去吧去吧，别再烦恼了  \n\n\n田馥甄第六张全新专辑"}}}"#)
-        expectEqual(S.intro(fromPage: albumPage, kind: .album), S.Intro(name: "要去什么地方", text: "『你啊 就别再烦恼啦』\n去吧去吧，别再烦恼了\n\n田馥甄第六张全新专辑"),
+        expectEqual(SodaEditorialInfo.intro(fromPage: albumPage, kind: .album), SodaEditorialInfo.Intro(name: "要去什么地方", text: "『你啊 就别再烦恼啦』\n去吧去吧，别再烦恼了\n\n田馥甄第六张全新专辑"),
                     "汽水简介: 专辑介绍保留分行(实测《要去什么地方》的形状)")
-        expectEqual(S.intro(fromPage: sodaPage(#"{"album_page":{"albumInfo":{"id":"1","name":"未知专辑","hasError":true}}}"#), kind: .album),
-                    S.Intro(name: nil, text: nil), "汽水简介: 专辑不存在(hasError,HTTP 照样 200,实测)= 明确没有")
-        expectEqual(S.intro(fromPage: sodaPage(#"{"album_page":{"albumInfo":{"id":"2","name":"x","intro":" "}}}"#), kind: .album)?.text, nil,
+        expectEqual(SodaEditorialInfo.intro(fromPage: sodaPage(#"{"album_page":{"albumInfo":{"id":"1","name":"未知专辑","hasError":true}}}"#), kind: .album),
+                    SodaEditorialInfo.Intro(name: nil, text: nil), "汽水简介: 专辑不存在(hasError,HTTP 照样 200,实测)= 明确没有")
+        expectEqual(SodaEditorialInfo.intro(fromPage: sodaPage(#"{"album_page":{"albumInfo":{"id":"2","name":"x","intro":" "}}}"#), kind: .album)?.text, nil,
                     "汽水简介: 介绍是空的 = 明确没有")
         let artistPage = sodaPage(#"{"artist_page":{"artistInfo":{"name":"田馥甄","artist_profile":{"intro":"中国台湾女歌手、演员，华语女子演唱组合S.H.E成员之一。"}}}}"#)
-        expectEqual(S.intro(fromPage: artistPage, kind: .artist), S.Intro(name: "田馥甄", text: "中国台湾女歌手、演员，华语女子演唱组合S.H.E成员之一。"),
+        expectEqual(SodaEditorialInfo.intro(fromPage: artistPage, kind: .artist), SodaEditorialInfo.Intro(name: "田馥甄", text: "中国台湾女歌手、演员，华语女子演唱组合S.H.E成员之一。"),
                     "汽水简介: 歌手页取汽水写的歌手名和介绍(实测田馥甄)")
-        expectEqual(S.intro(fromPage: artistPage, kind: .album) == nil, true, "汽水简介: 页面类型对不上 = 形状不对")
-        expectEqual(S.isUsable(uiLanguage: "zh-hans") && S.isUsable(uiLanguage: "zh-hant") && !S.isUsable(uiLanguage: "en"), true,
+        expectEqual(SodaEditorialInfo.intro(fromPage: artistPage, kind: .album) == nil, true, "汽水简介: 页面类型对不上 = 形状不对")
+        expectEqual(SodaEditorialInfo.isUsable(uiLanguage: "zh-hans") && SodaEditorialInfo.isUsable(uiLanguage: "zh-hant") && !SodaEditorialInfo.isUsable(uiLanguage: "en"), true,
                     "汽水简介: 只在中文界面问(介绍只有中文)")
-        expectEqual(S.localized("这张专辑", uiLanguage: "zh-hant"), "這張專輯", "汽水简介: 繁体界面转成繁体")
+        expectEqual(SodaEditorialInfo.localized("这张专辑", uiLanguage: "zh-hant"), "這張專輯", "汽水简介: 繁体界面转成繁体")
 
         // 源码契约:汽水只按缓存里的分享页问;YouTube Music 先用播放器给的 ID、没有才搜,两路共用一次专辑查询(后到的排队),
         // 歌手从对上的专辑页署名里来、不按名字搜;界面语言那版没有退英文版。
@@ -2133,8 +2116,7 @@ func runCoverArtTests() {
     // 撞上图床一次 503,失败被记 10 分钟,整段时间都不再请求。一次搜索十来条候选原来要下约 10MB 封面,
     // 按缩略档要图之后约 0.4MB。每家的档位是同一张图逐档实测出来的(见 CoverThumbnailFetch 头注)。
     do {
-        typealias F = CoverThumbnailFetch
-        func t(_ s: String) -> String { F.url(for: URL(string: s)!, maxPixel: 256).absoluteString }
+        func t(_ s: String) -> String { CoverThumbnailFetch.url(for: URL(string: s)!, maxPixel: 256).absoluteString }
         expectEqual(t("https://p1.music.126.net/abc==/1099.jpg?imageView&thumbnail=3000y3000&type=jpg&quality=90"),
                     "https://p1.music.126.net/abc==/1099.jpg?param=256y256", "缩略图下载: 网易云要 256,原查询串整个换掉")
         expectEqual(t("https://p4.music.126.net/x/1.jpg"), "https://p4.music.126.net/x/1.jpg?param=256y256",
@@ -2177,19 +2159,18 @@ func runCoverArtTests() {
                   "https://photo-zmp3.zmdcdn.me/avatars/e/e/a.jpg"] {
             expectEqual(t(s), s, "缩略图下载: 没实测过的形状原样 —— \(s)")
         }
-        expectEqual(F.url(for: URL(string: "https://p1.music.126.net/abc==/1099.jpg?param=600y600")!, maxPixel: 2048).absoluteString,
+        expectEqual(CoverThumbnailFetch.url(for: URL(string: "https://p1.music.126.net/abc==/1099.jpg?param=600y600")!, maxPixel: 2048).absoluteString,
                     "https://p1.music.126.net/abc==/1099.jpg?param=600y600", "缩略图下载: 原图档(2048)不改地址")
-        expectEqual(F.shouldRetry(statusCode: 503, urlErrorCode: nil), true, "缩略图下载: 503 再试")
-        expectEqual(F.shouldRetry(statusCode: 429, urlErrorCode: nil), true, "缩略图下载: 429 再试")
-        expectEqual(F.shouldRetry(statusCode: 404, urlErrorCode: nil), false, "缩略图下载: 404 不再试")
-        expectEqual(F.shouldRetry(statusCode: 200, urlErrorCode: nil), false, "缩略图下载: 200 但解码失败不再试")
-        expectEqual(F.shouldRetry(statusCode: nil, urlErrorCode: URLError.Code.timedOut.rawValue), true, "缩略图下载: 超时再试")
-        expectEqual(F.shouldRetry(statusCode: nil, urlErrorCode: URLError.Code.cancelled.rawValue), false, "缩略图下载: 被取消不再试")
+        expectEqual(CoverThumbnailFetch.shouldRetry(statusCode: 503, urlErrorCode: nil), true, "缩略图下载: 503 再试")
+        expectEqual(CoverThumbnailFetch.shouldRetry(statusCode: 429, urlErrorCode: nil), true, "缩略图下载: 429 再试")
+        expectEqual(CoverThumbnailFetch.shouldRetry(statusCode: 404, urlErrorCode: nil), false, "缩略图下载: 404 不再试")
+        expectEqual(CoverThumbnailFetch.shouldRetry(statusCode: 200, urlErrorCode: nil), false, "缩略图下载: 200 但解码失败不再试")
+        expectEqual(CoverThumbnailFetch.shouldRetry(statusCode: nil, urlErrorCode: URLError.Code.timedOut.rawValue), true, "缩略图下载: 超时再试")
+        expectEqual(CoverThumbnailFetch.shouldRetry(statusCode: nil, urlErrorCode: URLError.Code.cancelled.rawValue), false, "缩略图下载: 被取消不再试")
     }
 
     // ---- 播放器自带的封面 / 系统封面晚到(03 章决策 33)----
     do {
-        typealias G = CoverArtReplacementGate
         expectEqual(G.reason(width: 0, height: 0, lowResThreshold: 300, playerHasOwnCover: true), .systemArtworkMissing,
                     "播放器自带封面: 系统那份还没到时用它")
         expectEqual(G.reason(width: 0, height: 0, lowResThreshold: 300, systemNeverHasArtwork: true, playerHasOwnCover: true),
@@ -2217,7 +2198,6 @@ func runCoverArtTests() {
                     "播放器自带封面: 同一张只试一次")
         expectEqual(G.replacementCandidates(cached: nil, playerOwn: own, reason: .notCoverShaped), [own],
                     "播放器自带封面: 引擎还没解析完时先用它")
-        typealias R = EnrichCacheReader
         expectEqual(R.nativeSizedCoverURL(URL(string: "https://i.kfs.io/album/global/298971151,0v3/fit/600x600.jpg")!).absoluteString,
                     "https://i.kfs.io/album/global/298971151,0v3/fit/1000x1000.jpg", "KKBOX 图床: 600 档提到 1000")
         expectEqual(R.nativeSizedCoverURL(URL(string: "https://i.kfs.io/album/global/298971151,0v3/fit/1500x1500.jpg")!).absoluteString,
@@ -2226,36 +2206,34 @@ func runCoverArtTests() {
                     "https://i.kfs.io/album/global/298971151,0v3/original.jpg", "KKBOX 图床: 原图不动")
         expectEqual(R.nativeSizedCoverURL(URL(string: "https://i.kfs.io.example.com/fit/600x600.jpg")!).absoluteString,
                     "https://i.kfs.io.example.com/fit/600x600.jpg", "KKBOX 图床: 别的主机不动")
-        typealias S = LocalPlaybackSource
-        expectEqual(S.artworkLateRetryDelay(afterWaiting: 31), 15, "封面晚到: 5 分钟内 15 秒取一次")
-        expectEqual(S.artworkLateRetryDelay(afterWaiting: 299), 15, "封面晚到: 5 分钟内 15 秒取一次(边界)")
-        expectEqual(S.artworkLateRetryDelay(afterWaiting: 300), 60, "封面晚到: 之后 60 秒一次")
-        typealias Gate = CoverArtReplacementGate
+        expectEqual(LocalPlaybackSource.artworkLateRetryDelay(afterWaiting: 31), 15, "封面晚到: 5 分钟内 15 秒取一次")
+        expectEqual(LocalPlaybackSource.artworkLateRetryDelay(afterWaiting: 299), 15, "封面晚到: 5 分钟内 15 秒取一次(边界)")
+        expectEqual(LocalPlaybackSource.artworkLateRetryDelay(afterWaiting: 300), 60, "封面晚到: 之后 60 秒一次")
         expectEqual([PlaybackPlayer.kuwo, .kaset, .appleMusic, .kkbox].map { Gate.waitsForLateSystemArtwork(bundleID: $0.bundleIdentifier) },
                     [false, true, true, true],
                     "封面晚到: 从不报封面的酷我不接着取;Kaset 的图走它自己的接口、可能真晚到,照取")
         expectEqual(Gate.waitsForLateSystemArtwork(bundleID: nil), true, "封面晚到: 认不出是谁时照取")
         let png = Data([0x89, 0x50, 0x4E, 0x47])
-        expectEqual(S.artworkMissDescription(data: nil, payloadKey: nil, miss: "the system reports nothing", expectedKey: "a|b"),
+        expectEqual(LocalPlaybackSource.artworkMissDescription(data: nil, payloadKey: nil, miss: "the system reports nothing", expectedKey: "a|b"),
                     "the system reports nothing", "取图失败说明: 取图那边给的原因原样带上")
         let lx = PlaybackPlayer.lxMusic.bundleIdentifier
         let old = Data([1, 2, 3]), fresh = Data([4, 5, 6])
-        expectEqual(S.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: old, previousAlbum: "Empty Love",
+        expectEqual(LocalPlaybackSource.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: old, previousAlbum: "Empty Love",
                                                album: "Starry Sea"), true,
                     "洛雪换歌: 跟上一首挂着的那张字节相同、专辑不同,当成还没换图")
-        expectEqual(S.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: old, previousAlbum: "十一月的萧邦",
+        expectEqual(LocalPlaybackSource.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: old, previousAlbum: "十一月的萧邦",
                                                album: "十一月的萧邦 "), false,
                     "洛雪换歌: 同一张专辑的下一首,同一张图照常采纳")
-        expectEqual(S.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: old, previousAlbum: "", album: "x"), false,
+        expectEqual(LocalPlaybackSource.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: old, previousAlbum: "", album: "x"), false,
                     "洛雪换歌: 缺专辑名说不清是不是同一张,照常采纳")
-        expectEqual(S.lxMusicArtworkIsPrevious(bundleID: lx, data: fresh, previousData: old, previousAlbum: "a", album: "b"), false,
+        expectEqual(LocalPlaybackSource.lxMusicArtworkIsPrevious(bundleID: lx, data: fresh, previousData: old, previousAlbum: "a", album: "b"), false,
                     "洛雪换歌: 换了新图照常采纳")
-        expectEqual(S.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: nil, previousAlbum: "a", album: "b"), false,
+        expectEqual(LocalPlaybackSource.lxMusicArtworkIsPrevious(bundleID: lx, data: old, previousData: nil, previousAlbum: "a", album: "b"), false,
                     "洛雪换歌: 换歌时没挂着封面,照常采纳")
         // 洛雪自己给这一首的封面:开放 API 推的 → 本机列表记下的,都没有才轮到系统那份。
         let listedURL = URL(string: "https://d.musicapp.migu.cn/data/oss/a.webp")!
         func lxOwn(api: Data?, listed: URL?, download: Data?) -> (data: Data, from: String)? {
-            S.lxMusicOwnArtwork(title: "特别的人", artist: "方大同", listed: listed,
+            LocalPlaybackSource.lxMusicOwnArtwork(title: "特别的人", artist: "方大同", listed: listed,
                                 openAPI: { t, a in t == "特别的人" && a == "方大同" ? api : nil },
                                 download: { $0 == listedURL ? download : nil })
         }
@@ -2265,14 +2243,14 @@ func runCoverArtTests() {
         expectEqual(lxOwn(api: nil, listed: listedURL, download: old)?.from, "its list", "洛雪自带封面: 记下来源")
         expectEqual(lxOwn(api: nil, listed: listedURL, download: nil) == nil, true, "洛雪自带封面: 下不到就交给系统那份")
         expectEqual(lxOwn(api: nil, listed: nil, download: old) == nil, true, "洛雪自带封面: 列表里没记就交给系统那份")
-        expectEqual(S.lxMusicArtworkIsPrevious(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, data: old, previousData: old,
+        expectEqual(LocalPlaybackSource.lxMusicArtworkIsPrevious(bundleID: PlaybackPlayer.appleMusic.bundleIdentifier, data: old, previousData: old,
                                                previousAlbum: "a", album: "b"), false,
                     "洛雪换歌: 只认洛雪,别的播放器不变")
-        expectEqual(S.artworkMissDescription(data: nil, payloadKey: nil, miss: nil, expectedKey: "a|b"), "no artwork",
+        expectEqual(LocalPlaybackSource.artworkMissDescription(data: nil, payloadKey: nil, miss: nil, expectedKey: "a|b"), "no artwork",
                     "取图失败说明: 没给原因也没有图")
-        expectEqual(S.artworkMissDescription(data: png, payloadKey: "x|y", miss: nil, expectedKey: "a|b"),
+        expectEqual(LocalPlaybackSource.artworkMissDescription(data: png, payloadKey: "x|y", miss: nil, expectedKey: "a|b"),
                     "the system cover belongs to x|y", "取图失败说明: 图是别的歌的")
-        expectEqual(S.artworkMissDescription(data: png, payloadKey: "A|B", miss: nil, expectedKey: "a|b"), nil,
+        expectEqual(LocalPlaybackSource.artworkMissDescription(data: png, payloadKey: "A|B", miss: nil, expectedKey: "a|b"), nil,
                     "取图失败说明: 是这首的图(大小写不同也算)就是取到了")
         // 接线契约(扫源码)
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -2289,7 +2267,7 @@ func runCoverArtTests() {
                     "封面晚到(契约): 二次确认跑完还没封面就接着取,同一首另起一轮就让给它;那条日志带上最后一次为什么没取到")
         expectEqual(lps.contains("if KnownPlaceholderArtwork.isPlaceholder(data) { return \"the player's built-in placeholder\" }"), true,
                     "封面晚到(契约): 登记在案的占位图不算取到(网易云云盘歌那张不会晚到时被挂上)")
-        expectEqual(S.artworkMissDescription(data: png, payloadKey: nil, miss: nil, expectedKey: "a|b"),
+        expectEqual(LocalPlaybackSource.artworkMissDescription(data: png, payloadKey: nil, miss: nil, expectedKey: "a|b"),
                     "the system cover carries no track key", "取图失败说明: 有图但没有曲目标识,不算取到")
         let coordinator = src("lyrimuse/PlaybackCoordinator.swift")
         expectEqual(coordinator.contains("playerOwn: playerOwn, reason: reason")
@@ -2312,7 +2290,6 @@ func runCoverArtTests() {
 
     // ---- 动态封面认对照封面;占位专辑名下的播放器图不当封面 ----
     do {
-        typealias R = EnrichCacheReader
         func entry(_ json: String) -> EnrichCacheEntry {
             try! JSONDecoder().decode(EnrichCacheEntry.self, from: Data(json.utf8))
         }

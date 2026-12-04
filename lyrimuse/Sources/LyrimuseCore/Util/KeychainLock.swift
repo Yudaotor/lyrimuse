@@ -12,10 +12,11 @@ public enum KeychainLock {
         var pid: Int32
     }
 
+    private typealias GetStatus = @convention(c) (OpaquePointer?, UnsafeMutablePointer<UInt32>) -> Int32
+
     /// 锁着 true、没锁 false、查不了 nil。`SecKeychainGetStatus` 从 macOS 10.10 起标了弃用、仍然导出,按名字取:
     /// 哪天取不到就是 nil,调用方照旧直接起 `security`。
     public static func isDefaultKeychainLocked() -> Bool? {
-        typealias GetStatus = @convention(c) (OpaquePointer?, UnsafeMutablePointer<UInt32>) -> Int32
         guard let framework = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY | RTLD_NOLOAD)
                 ?? dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY),
               let symbol = dlsym(framework, "SecKeychainGetStatus") else { return nil }

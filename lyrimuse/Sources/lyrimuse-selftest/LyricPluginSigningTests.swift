@@ -5,6 +5,11 @@ import LyrimuseCore
 // 自定义歌词来源的更新签名(14 章「自定义歌词来源」):签名行怎么拆、公钥怎么认、验签;一份脚本对着第一次安装时记下的
 // 公钥过不过得去(换钥、去钥、原来没钥后来加钥);安装那一道闸;跟引擎那一侧同一份样本对拍;App 里几处接线的源码契约。
 
+private typealias Finding = LyricPluginUpdateFinding
+private typealias Outcome = LyricPluginUpdate.Outcome
+private typealias Signing = LyricPluginSigning
+private typealias Split = LyricPluginSignature.Split
+
 @MainActor
 func runLyricPluginSigningTests() {
     lyricPluginSignatureSplit()
@@ -65,7 +70,6 @@ private func signingValidation(_ manifest: LyricPluginManifest, script: Data) ->
 // MARK: - 签名行
 
 private func lyricPluginSignatureSplit() {
-    typealias Split = LyricPluginSignature.Split
     let key = signingKey("a")
     let body = "/* @lyrimuse-plugin {} */\nmodule.exports = {};\n"
     let signature = try! key.signature(for: Data(body.utf8))
@@ -133,7 +137,6 @@ private func lyricPluginSignatureKeysAndVerify() {
 // MARK: - 对着记下的公钥过不过得去
 
 private func lyricPluginSigningPolicy() {
-    typealias Signing = LyricPluginSigning
     let key = signingKey("a"), other = signingKey("b")
     let pub = publicKeyText(key), otherPub = publicKeyText(other)
     let plain = Data(signingScript(publicKey: nil).utf8)
@@ -196,7 +199,6 @@ private func lyricPluginSigningPolicy() {
 }
 
 private func lyricPluginSigningOutcome() {
-    typealias Outcome = LyricPluginUpdate.Outcome
     let key = signingKey("a"), other = signingKey("b")
     let pub = publicKeyText(key), otherPub = publicKeyText(other)
     let id = "com.example.signed"
@@ -243,7 +245,6 @@ private func lyricPluginSigningOutcome() {
                 "检查更新: 别的来源、签名又不对的脚本按没过核对说")
 
     // 结论记成什么。
-    typealias Finding = LyricPluginUpdateFinding
     let ready = signingValidation(signingManifest(version: "1.1.0", publicKey: pub), script: next)
     expectEqual(Finding.of(.ready(LyricPluginUpdateDiff()), validation: ready), .available(version: "1.1.0", sha256: LyricPluginUpdate.sha256(next)),
                 "检查结论: 可以更新的记新版本号和新校验值")

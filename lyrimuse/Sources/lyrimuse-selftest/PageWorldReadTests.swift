@@ -2,6 +2,11 @@ import Foundation
 import JavaScriptCore
 import LyrimuseCore
 
+private typealias A = YouTubeMusicAdProbe
+private typealias P = BrowserPositionProbe
+private typealias S = PlayerQueryServer
+private typealias Y = YouTubeMusicWebControls
+
 /// Chromium 系的 AppleScript `execute javascript` 跑在隔离环境里,页面挂在元素上的 JS 属性看不见(02 章决策 285、286)。
 /// 这里在 JavaScriptCore 里搭两种环境的假页面,真跑注入的那几段 JS:YouTube Music 进度探针的视频身份、网页版控制的音量与随机、
 /// Spotify 网页版进度探针的播放器状态和待播队列,以及 YouTube Music 新版播放条(`ytmusic-miniplayer`)上的探针与网页版控制。
@@ -165,7 +170,6 @@ var document = {
 private let spotifyCSP = "__kit.inline = false; __kit.nonce = null; __kit.tt = false; delete window.trustedTypes;"
 
 private func spotifyQueueAcrossWorlds() {
-    typealias S = PlayerQueryServer
     let want = [["Song A", "Artist A", "Album A", "215000", "spotify:track:4uLU6hMCjMI75M1A2tKUQC"],
                 ["Song B", "Artist B", "Album B", "180000", "spotify:track:7ouMYWpwJ422jRcDASZB7P"]]
         .map { $0.joined(separator: "\u{1f}") }.joined(separator: "\u{1e}")
@@ -197,7 +201,6 @@ private func spotifyQueueAcrossWorlds() {
 }
 
 private func spotifyProbeAcrossWorlds() {
-    typealias P = BrowserPositionProbe
     guard let js = P.filledSiteScript(platformID: "spotifyWeb", expectedDuration: 215.4) else {
         expectEqual(true, false, "Spotify 网页版探针: 站点规则里没有 spotifyWeb")
         return
@@ -277,7 +280,6 @@ var document = {
 """#
 
 private func youTubeMusicProbeIdentityAcrossWorlds() {
-    typealias P = BrowserPositionProbe
     guard let js = P.filledSiteScript(platformID: "youtubeMusic", expectedDuration: 244) else {
         expectEqual(true, false, "YouTube Music 探针: 站点规则里没有 youtubeMusic")
         return
@@ -343,7 +345,6 @@ var document = {
 """#
 
 private func youTubeMusicControlsAcrossWorlds() {
-    typealias Y = YouTubeMusicWebControls
     let blocked = "__kit.inline = false; __kit.blob = false;"
     for js in [Y.readJS(title: "Song"), Y.setVolumeJS(30, title: "Song", force: true), Y.setModeJS(.shuffle, title: "Song", force: true)] {
         expectEqual(js.contains("\"") || js.contains("\\"), false, "网页版控制: 包过之后仍没有双引号和反斜杠")
@@ -477,9 +478,6 @@ var document = {
 """#
 
 private func youTubeMusicMiniplayerAcrossWorlds() {
-    typealias Y = YouTubeMusicWebControls
-    typealias P = BrowserPositionProbe
-    typealias A = YouTubeMusicAdProbe
     let blocked = "__kit.inline = false; __kit.blob = false;"
     let worlds: [(String, String)] = [("主环境(Safari)", "safari = true;"), ("隔离环境", "")]
     for js in [Y.readJS(title: "Song"), Y.setModeJS(.repeatOne, title: "Song", force: true), Y.setLikeJS(liked: true, title: "Song", force: true),
@@ -597,7 +595,6 @@ private func youTubeMusicMiniplayerAcrossWorlds() {
 
 /// `setMode` 的重发:回 STEP 就隔 `repeatStepGap` 再发,最多共发 `maxRepeatSteps` 次。
 private func youTubeMusicMiniplayerStepLoop() {
-    typealias Y = YouTubeMusicWebControls
     expectEqual(Y.parseSet("STEP:ALL"), .step("ALL"), "网页版: 新版播放条点了一下循环键、还没到目标回 STEP")
     func drive(_ outcomes: [Y.SetOutcome]) -> (Y.SetOutcome, Int, [TimeInterval]) {
         var calls = 0, sleeps: [TimeInterval] = []

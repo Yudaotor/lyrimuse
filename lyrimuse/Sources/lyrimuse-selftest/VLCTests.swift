@@ -1,6 +1,12 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = MusicPlaybackController
+private typealias H = VLCPlayhead
+private typealias I = VLCPlayerInfo
+private typealias M = VLCMenuControl
+private typealias P = VLCPlaylist
+
 /// VLC:整秒锚点的起点区间与位置那块表(开播沿用文件名那一帧、0 秒读数只当下界、暂停按信号推、恢复那一拍原样重报不开段、
 /// 改速接上前一段、循环回到开头)、视频与文件名那一帧的判定、脚本控制与音量换算、菜单里的随机 / 循环、播放列表待播、
 /// 登记与接线契约。数照真机录到的锚点时序(16 章 VLC 一节)。
@@ -9,7 +15,6 @@ func runVLCTests() {
     let t0 = Date(timeIntervalSinceReferenceDate: 2000)
     func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
     func near(_ a: Double, _ b: Double, _ tol: Double = 1e-6) -> Bool { abs(a - b) < tol }
-    typealias H = VLCPlayhead
     let lead = H.leadSecs
 
     // ---- 一份读数框出的区间 ----
@@ -129,7 +134,6 @@ func runVLCTests() {
 
     // ---- 文件名那一帧与视频 ----
     do {
-        typealias I = VLCPlayerInfo
         expectEqual([I.mediaExtension(of: "VLCClick.flac"), I.mediaExtension(of: "Lyrimuse测试 VLC - VLC无标签.mp3"),
                      I.mediaExtension(of: "VLC测试视频.mp4"), I.mediaExtension(of: "a.MKV"), I.mediaExtension(of: "Mr. Brightside"),
                      I.mediaExtension(of: "歌名")],
@@ -238,7 +242,6 @@ func runVLCTests() {
 
     // ---- 脚本控制与音量 ----
     do {
-        typealias C = MusicPlaybackController
         expectEqual([C.vlcControlScript(.playPause), C.vlcControlScript(.nextTrack), C.vlcControlScript(.previousTrack)],
                     ["tell application id \"org.videolan.vlc\" to play", "tell application id \"org.videolan.vlc\" to next",
                      "tell application id \"org.videolan.vlc\" to previous"],
@@ -272,7 +275,6 @@ func runVLCTests() {
 
     // ---- 随机 / 循环:菜单「播放」里三项按快捷键认、看勾读状态 ----
     do {
-        typealias M = VLCMenuControl
         let shift = M.shiftModifier
         // 3.0.24 简体界面「播放」菜单的快捷键(真机 menudump):播放 ⌘P、停止 ⌘.、录制、…、随机 ⌘Z、单曲循环、全部循环 ⌘L、A→B ⇧⌘L
         var play: [(char: String?, modifiers: Int?)] = [("P", 0), (".", 0), ("R", 2), (nil, nil), (nil, nil), (nil, nil), (nil, nil),
@@ -324,7 +326,6 @@ func runVLCTests() {
 
     // ---- 待播:主窗口播放列表的行换成曲目 ----
     do {
-        typealias P = VLCPlaylist
         expectEqual(P.track(P.Row(title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", album: "VLC对时", duration: "00:20")),
                     PinePlaylist.Track(title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", album: "VLC对时", duration: 20, file: ""),
                     "VLC 待播: 有标签的行照原样,时长换成秒")
@@ -416,7 +417,7 @@ func runVLCTests() {
                     "VLC 同一首多个文件 接线: 记下的文件换成了别的就重找,重找不到(放完那一拍开着下一首)留着记下的")
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual([sourceHas(client, "let vlc = bundleID == VLCPlayhead.bundleID && !isRadio"),
-                     sourceHas(client, "?? iina?.position ?? vlc?.position"),
+                     sourceHas(client, "iina?.position, vlc?.position"),
                      sourceHas(client, "if vlc?.precise == true { snapshot.positionIsPrecise = true }"),
                      sourceHas(client, "|| swinsian != nil || iina != nil || vlc != nil"),
                      sourceHas(client, "if vlc != nil, playing != true { raw.playbackRate = 0 }"),

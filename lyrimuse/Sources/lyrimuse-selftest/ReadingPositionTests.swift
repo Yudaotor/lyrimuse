@@ -2,11 +2,12 @@ import Foundation
 import JavaScriptCore
 import LyrimuseCore
 
+private typealias Position = PerWordReadingPosition
+
 /// 「注音位置」:逐词读音标在字的上方还是下方(`PerWordReadingPosition`)。设置的默认值与存值、列里字和读音的竖直落点,
 /// 以及各展示面(歌词窗口图层行、悬浮歌词位图行与下一句逐词列、歌词管理预览、分享卡片、OBS 页)都按它排。
 func runReadingPositionTests() {
     print("\n[注音位置]")
-    typealias Position = PerWordReadingPosition
 
     // ---- 设置:默认值与存值 ----
     expectEqual(Position.standard, .below, "注音位置: 默认标在下方(老用户看不出变化)")

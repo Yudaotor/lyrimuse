@@ -7,6 +7,14 @@ import LyrimuseCore
 // 播放源(LyrimuseCore/Local)审计之后的加固:轮询单飞、停播清理、焦点宽限的归类、最近记录的计次与拼页、
 // 广告探针 / 跳过复核、资料库删除、缓存读取与退避。
 
+private typealias C = LastfmPageComposer
+private typealias N = NowPlayingNotice
+private typealias NPC = NowPlayingClientsProbe
+private typealias O = RecentPlayOrdinal
+private typealias S = YouTubeMusicAdSkipper
+private typealias Stall = PlayerScriptStall
+private typealias Y = YouTubeMusicWebControls
+
 @MainActor
 func runPlaybackSourceHardeningTests() {
     pollSingleFlightTests()
@@ -155,65 +163,63 @@ private func pollSingleFlightTests() {
 
 @MainActor
 private func playbackStateTests() {
-    typealias P = LocalPlaybackSource
-    expectEqual(P.hasTrackStateToClear(isPlaying: false, title: "暂停中的歌", lastKey: "k", pausedPositionMs: 12_000, hasAnchor: false), true,
+    expectEqual(LocalPlaybackSource.hasTrackStateToClear(isPlaying: false, title: "暂停中的歌", lastKey: "k", pausedPositionMs: 12_000, hasAnchor: false), true,
                 "停播清理: 先暂停再退出播放器 —— 没在播,但还挂着这首歌,要清")
-    expectEqual(P.hasTrackStateToClear(isPlaying: true, title: "", lastKey: "", pausedPositionMs: nil, hasAnchor: false), true,
+    expectEqual(LocalPlaybackSource.hasTrackStateToClear(isPlaying: true, title: "", lastKey: "", pausedPositionMs: nil, hasAnchor: false), true,
                 "停播清理: 在播时照旧清")
-    expectEqual(P.hasTrackStateToClear(isPlaying: false, title: "", lastKey: "", pausedPositionMs: nil, hasAnchor: false), false,
+    expectEqual(LocalPlaybackSource.hasTrackStateToClear(isPlaying: false, title: "", lastKey: "", pausedPositionMs: nil, hasAnchor: false), false,
                 "停播清理: 清过一次之后什么都不剩,不再重复清")
 
-    typealias M = MediaControlClient
-    expectEqual(M.isFocusHeldElsewhere(.targetNotPlayingMusic), false,
+    expectEqual(MediaControlClient.isFocusHeldElsewhere(.targetNotPlayingMusic), false,
                 "焦点宽限: 选中的播放器自己在放播客,不是焦点被占,不给 300 秒宽限")
-    expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: 2, failure: .targetNotPlayingMusic, nilStreakSeconds: 4), true,
+    expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: 2, failure: .targetNotPlayingMusic, nilStreakSeconds: 4), true,
                 "焦点宽限: 播放器在放非音乐 → 按短宽限清(跟引擎约 3 拍清一致)")
-    expectEqual(M.isFocusHeldElsewhere(.targetLoading), false, "加载宽限: 播放器在加载下一首不是焦点被占")
-    expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: 5, failure: .targetLoading,
-                                         nilStreakSeconds: M.loadingGraceSeconds - 0.5), false,
+    expectEqual(MediaControlClient.isFocusHeldElsewhere(.targetLoading), false, "加载宽限: 播放器在加载下一首不是焦点被占")
+    expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: 5, failure: .targetLoading,
+                                         nilStreakSeconds: MediaControlClient.loadingGraceSeconds - 0.5), false,
                 "加载宽限: 播放器在加载下一首,拍数够了也留着上一首")
-    expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: 5, failure: .targetLoading,
-                                         nilStreakSeconds: M.loadingGraceSeconds), true,
+    expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: 5, failure: .targetLoading,
+                                         nilStreakSeconds: MediaControlClient.loadingGraceSeconds), true,
                 "加载宽限: 一直报加载,到上限清")
-    expectEqual(M.isFocusHeldElsewhere(.notASong), true, "焦点宽限: 别的 App(浏览器)在放非歌曲内容仍算焦点被占")
-    expectEqual(M.failureWithoutFallbackTarget(targetConfirmedGone: true), .appleScriptUnavailable,
+    expectEqual(MediaControlClient.isFocusHeldElsewhere(.notASong), true, "焦点宽限: 别的 App(浏览器)在放非歌曲内容仍算焦点被占")
+    expectEqual(MediaControlClient.failureWithoutFallbackTarget(targetConfirmedGone: true), .appleScriptUnavailable,
                 "焦点宽限: 回退已确认目标播放器不在 → 之后几拍记成问不到,不停在焦点被占那一档")
-    expectEqual(M.failureWithoutFallbackTarget(targetConfirmedGone: false), nil,
+    expectEqual(MediaControlClient.failureWithoutFallbackTarget(targetConfirmedGone: false), nil,
                 "焦点宽限: 从没有过回退目标时不改失败原因")
 
-    expectEqual(P.lyricsLookupDuration(isRadio: false, isMusicVideo: true, bundleID: nil, duration: 245), nil,
+    expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: false, isMusicVideo: true, bundleID: nil, duration: 245), nil,
                 "查歌词时长: MV 当未知(引擎只用基条目,不建时长变体)")
-    expectEqual(P.lyricsLookupDuration(isRadio: true, isMusicVideo: false, bundleID: nil, duration: 3390), nil,
+    expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: true, isMusicVideo: false, bundleID: nil, duration: 3390), nil,
                 "查歌词时长: 电台当未知")
-    expectEqual(P.lyricsLookupDuration(isRadio: false, isMusicVideo: false, bundleID: nil, duration: 200), 200,
+    expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: false, isMusicVideo: false, bundleID: nil, duration: 200), 200,
                 "查歌词时长: 普通曲目照报")
-    expectEqual(P.lyricsLookupDuration(isRadio: false, isMusicVideo: false,
+    expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: false, isMusicVideo: false,
                                        bundleID: PlaybackPlayer.qqMusic.bundleIdentifier, duration: 60), nil,
                 "查歌词时长: QQ 音乐试听段(60 秒)当未知,用整首那条")
-    expectEqual(P.lyricsLookupDuration(isRadio: false, isMusicVideo: false,
+    expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: false, isMusicVideo: false,
                                        bundleID: PlaybackPlayer.qqMusic.bundleIdentifier, duration: 324), 324,
                 "查歌词时长: QQ 音乐整首照报")
-    expectEqual(P.lyricsLookupDuration(isRadio: false, isMusicVideo: false,
+    expectEqual(LocalPlaybackSource.lyricsLookupDuration(isRadio: false, isMusicVideo: false,
                                        bundleID: PlaybackPlayer.netease.bundleIdentifier, duration: 60), 60,
                 "查歌词时长: 别的播放器报 60 秒照报")
 
     let t0 = Date(timeIntervalSince1970: 1_790_400_000)
-    expectEqual(P.freshResumeSignalAge(signalAt: t0, now: t0.addingTimeInterval(0.4)).map { abs($0 - 0.4) < 0.001 }, true,
+    expectEqual(LocalPlaybackSource.freshResumeSignalAge(signalAt: t0, now: t0.addingTimeInterval(0.4)).map { abs($0 - 0.4) < 0.001 }, true,
                 "恢复信号: 刚到的信号(0.4s)照用")
-    expectEqual(P.freshResumeSignalAge(signalAt: t0, now: t0.addingTimeInterval(40)), nil,
+    expectEqual(LocalPlaybackSource.freshResumeSignalAge(signalAt: t0, now: t0.addingTimeInterval(40)), nil,
                 "恢复信号: 靠轮询发现恢复时手上是暂停那一刻的旧信号 → 当没拿到,不拿它砍起点")
-    expectEqual(P.freshResumeSignalAge(signalAt: nil, now: t0), nil, "恢复信号: 没有信号")
+    expectEqual(LocalPlaybackSource.freshResumeSignalAge(signalAt: nil, now: t0), nil, "恢复信号: 没有信号")
     // 「恢复播放」那一份晚于这次暂停,轮询晚了多久都照用(真机 media-control 卡满超时,晚了 5.6s)。
-    expectEqual(P.resumeSignalAge(resumeSignalAt: t0, now: t0.addingTimeInterval(5.597)).map { abs($0 - 5.597) < 0.001 }, true,
+    expectEqual(LocalPlaybackSource.resumeSignalAge(resumeSignalAt: t0, now: t0.addingTimeInterval(5.597)).map { abs($0 - 5.597) < 0.001 }, true,
                 "恢复信号: 只记恢复的那一份,晚了 5.6s 照用")
-    expectEqual(P.resumeSignalAge(resumeSignalAt: t0, now: t0.addingTimeInterval(61)), nil, "恢复信号: 超过一分钟的不认")
-    expectEqual(P.resumeSignalAge(resumeSignalAt: t0, now: t0.addingTimeInterval(-1)), nil, "恢复信号: 时刻在后的不认")
-    expectEqual(P.resumeSignalAge(resumeSignalAt: nil, now: t0), nil, "恢复信号: 没有恢复信号")
-    expectEqual(M.pollSnapshotTimeout(fallbackPlayer: .spotify), 2, "状态查询超时: Spotify 卡住 2s 就改问它的 AppleScript")
-    expectEqual(M.pollSnapshotTimeout(fallbackPlayer: .appleMusic), 2, "状态查询超时: Apple Music 同上")
-    expectEqual(M.pollSnapshotTimeout(fallbackPlayer: .kaset), 2, "状态查询超时: Kaset 同上")
-    expectEqual(M.pollSnapshotTimeout(fallbackPlayer: .qqMusic), 5, "状态查询超时: 没有 AppleScript 字典的照旧 5s")
-    expectEqual(M.pollSnapshotTimeout(fallbackPlayer: nil), 5, "状态查询超时: 还没接受过快照照旧 5s")
+    expectEqual(LocalPlaybackSource.resumeSignalAge(resumeSignalAt: t0, now: t0.addingTimeInterval(61)), nil, "恢复信号: 超过一分钟的不认")
+    expectEqual(LocalPlaybackSource.resumeSignalAge(resumeSignalAt: t0, now: t0.addingTimeInterval(-1)), nil, "恢复信号: 时刻在后的不认")
+    expectEqual(LocalPlaybackSource.resumeSignalAge(resumeSignalAt: nil, now: t0), nil, "恢复信号: 没有恢复信号")
+    expectEqual(MediaControlClient.pollSnapshotTimeout(fallbackPlayer: .spotify), 2, "状态查询超时: Spotify 卡住 2s 就改问它的 AppleScript")
+    expectEqual(MediaControlClient.pollSnapshotTimeout(fallbackPlayer: .appleMusic), 2, "状态查询超时: Apple Music 同上")
+    expectEqual(MediaControlClient.pollSnapshotTimeout(fallbackPlayer: .kaset), 2, "状态查询超时: Kaset 同上")
+    expectEqual(MediaControlClient.pollSnapshotTimeout(fallbackPlayer: .qqMusic), 5, "状态查询超时: 没有 AppleScript 字典的照旧 5s")
+    expectEqual(MediaControlClient.pollSnapshotTimeout(fallbackPlayer: nil), 5, "状态查询超时: 还没接受过快照照旧 5s")
 }
 
 /// 在播但头一拍没有时长(网页 / 汽水换歌常这样):那一拍不记账,下一拍有了时长按换歌处理 —— 学到的锚点滞后照样预置。
@@ -255,7 +261,6 @@ private func replayNoDurationFirstTick() {
 
 @MainActor
 private func recentListensTests() {
-    typealias O = RecentPlayOrdinal
     let key: (String, String) -> String = { "\($0)|\($1)" }
     let totals = ["A|循环": 21, "B|别的": 5]
     let page2 = [(artist: "A", title: "循环"), (artist: "B", title: "别的")]
@@ -266,7 +271,6 @@ private func recentListensTests() {
                 "第 N 次听: 前几页拼不齐 → 这一页不显示次数")
     expectEqual(O.ordinals(rows: page2, totals: totals, playCountKey: key), [21, 5], "第 N 次听: 第 1 页(默认)照旧")
 
-    typealias C = LastfmPageComposer
     let a = C.Source(firstPosition: 0, rows: Array(0..<50))
     let b = C.Source(firstPosition: 40, rows: Array(40..<60))
     expectEqual(C.composeRange(lo: 0, hi: 60, sources: [a, b], identity: { String($0) }), Array(0..<60),
@@ -298,7 +302,6 @@ private func recentListensTests() {
 
 @MainActor
 private func browserProbeTests() {
-    typealias S = YouTubeMusicAdSkipper
     expectEqual(S.normalizedBadgeCount("赞助商广告 1/2 · 0:20"), "1/2", "徽章归一: 剔掉倒计时")
     expectEqual(S.normalizedBadgeCount("Ad 2 of 2 · 0:05"), "2/2", "徽章归一: 英文写法")
     expectEqual(S.normalizedBadgeCount("广告 · 0:20"), "", "徽章归一: 只有倒计时没有计数")
@@ -876,23 +879,22 @@ private func wiringContracts() {
 
 @MainActor
 private func spotifyConnectMirrorTests() {
-    typealias M = SpotifyConnectMirror
     let spotify = PlaybackPlayer.spotify.bundleIdentifier
     let webkit = "com.apple.WebKit.GPU"
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: webkit, desktopOutputting: false), true,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: webkit, desktopOutputting: false), true,
                 "Spotify 镜像: 上一份来自网页版、焦点跳到没在出声的桌面版 → 问一次网页版")
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: webkit, desktopOutputting: true), false,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: webkit, desktopOutputting: true), false,
                 "Spotify 镜像: 桌面版自己在本机输出音频 → 是它在出声,不问")
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: nil, desktopOutputting: false), false,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: nil, desktopOutputting: false), false,
                 "Spotify 镜像: 上一份不是网页版(遥控音箱、手机) → 不问,照旧用桌面版")
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: webkit, webSourceBundleID: webkit, desktopOutputting: false), false,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: webkit, webSourceBundleID: webkit, desktopOutputting: false), false,
                 "Spotify 镜像: 焦点上就是网页版 → 不问")
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: PlaybackPlayer.appleMusic.bundleIdentifier, webSourceBundleID: webkit,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: PlaybackPlayer.appleMusic.bundleIdentifier, webSourceBundleID: webkit,
                                      desktopOutputting: false), false,
                 "Spotify 镜像: 焦点上是别的播放器 → 不问")
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: spotify, desktopOutputting: false), false,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: spotify, desktopOutputting: false), false,
                 "Spotify 镜像: 记下的来源就是桌面版自己 → 不问")
-    expectEqual(M.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: "", desktopOutputting: false), false,
+    expectEqual(SpotifyConnectMirror.shouldAskWebPlayer(focusBundleID: spotify, webSourceBundleID: "", desktopOutputting: false), false,
                 "Spotify 镜像: 空来源 → 不问")
 
     func snap(_ title: String, artist: String, playing: Bool, bundle: String) -> MediaControlSnapshot {
@@ -900,27 +902,27 @@ private func spotifyConnectMirrorTests() {
                    playing: playing, playbackRate: playing ? 1 : 0, bundleIdentifier: bundle, anchorElapsedTime: 230)
     }
     let desktop = snap("Renegade", artist: "Big Red Machine", playing: true, bundle: spotify)
-    expectEqual(M.webPlayerWins(desktop: desktop, web: snap("Renegade", artist: "Big Red Machine, Taylor Swift", playing: true,
+    expectEqual(SpotifyConnectMirror.webPlayerWins(desktop: desktop, web: snap("Renegade", artist: "Big Red Machine, Taylor Swift", playing: true,
                                                              bundle: webkit)), true,
                 "Spotify 镜像: 网页版报的是同一首 → 用网页版(两边歌手写法不同不影响)")
-    expectEqual(M.webPlayerWins(desktop: desktop, web: snap("Renegade", artist: "Big Red Machine, Taylor Swift", playing: false,
+    expectEqual(SpotifyConnectMirror.webPlayerWins(desktop: desktop, web: snap("Renegade", artist: "Big Red Machine, Taylor Swift", playing: false,
                                                              bundle: webkit)), true,
                 "Spotify 镜像: 网页版刚暂停、桌面版还报在播 → 仍用网页版")
-    expectEqual(M.webPlayerWins(desktop: desktop, web: snap("WHERE IS MY HUSBAND!", artist: "RAYE", playing: true, bundle: webkit)), false,
+    expectEqual(SpotifyConnectMirror.webPlayerWins(desktop: desktop, web: snap("WHERE IS MY HUSBAND!", artist: "RAYE", playing: true, bundle: webkit)), false,
                 "Spotify 镜像: 网页版报的是另一首 → 用桌面版")
-    expectEqual(M.webPlayerWins(desktop: desktop, web: nil), false, "Spotify 镜像: 问不到网页版 → 用桌面版")
-    expectEqual(M.webPlayerWins(desktop: snap("", artist: "Big Red Machine", playing: true, bundle: spotify),
+    expectEqual(SpotifyConnectMirror.webPlayerWins(desktop: desktop, web: nil), false, "Spotify 镜像: 问不到网页版 → 用桌面版")
+    expectEqual(SpotifyConnectMirror.webPlayerWins(desktop: snap("", artist: "Big Red Machine", playing: true, bundle: spotify),
                                 web: snap("", artist: "Big Red Machine", playing: true, bundle: webkit)), false,
                 "Spotify 镜像: 曲名为空不算同一首")
-    expectEqual(M.webPlayerWins(desktop: desktop, web: snap("Renegade\u{200B} ", artist: "Big Red Machine", playing: true,
+    expectEqual(SpotifyConnectMirror.webPlayerWins(desktop: desktop, web: snap("Renegade\u{200B} ", artist: "Big Red Machine", playing: true,
                                                              bundle: webkit)), true,
                 "Spotify 镜像: 曲名按清洗后的比(零宽字符、首尾空白)")
 
-    expectEqual(M.nextWebSource(acceptedBundleID: webkit, acceptedIsSpotifyWebBrowser: true), webkit,
+    expectEqual(SpotifyConnectMirror.nextWebSource(acceptedBundleID: webkit, acceptedIsSpotifyWebBrowser: true), webkit,
                 "Spotify 镜像: 接受了配对网页版的浏览器 → 记下它")
-    expectEqual(M.nextWebSource(acceptedBundleID: spotify, acceptedIsSpotifyWebBrowser: false), nil,
+    expectEqual(SpotifyConnectMirror.nextWebSource(acceptedBundleID: spotify, acceptedIsSpotifyWebBrowser: false), nil,
                 "Spotify 镜像: 接受了别的来源 → 清掉")
-    expectEqual(M.nextWebSource(acceptedBundleID: "", acceptedIsSpotifyWebBrowser: true), nil, "Spotify 镜像: 空 bundle id 不记")
+    expectEqual(SpotifyConnectMirror.nextWebSource(acceptedBundleID: "", acceptedIsSpotifyWebBrowser: true), nil, "Spotify 镜像: 空 bundle id 不记")
 
     expectEqual(ProcessAudioOutput.isRunningOutput(bundleID: ""), false, "进程音频输出: 空 bundle id 当没在输出")
     expectEqual(ProcessAudioOutput.isRunningOutput(bundleID: "me.yudaotor.lyrimuse.no-such-app"), false,
@@ -931,7 +933,6 @@ private func spotifyConnectMirrorTests() {
 
 @MainActor
 private func nowPlayingNoticeTests() {
-    typealias N = NowPlayingNotice
     func announce(enabled: Bool = true, title: String = "晴天", isPlaying: Bool = true, isBreak: Bool = false,
                   appIsActive: Bool = false, isFirstSighting: Bool = false, sinceStart: TimeInterval = 60) -> Bool {
         N.shouldAnnounce(enabled: enabled, title: title, isPlaying: isPlaying, isBreak: isBreak,
@@ -1018,19 +1019,18 @@ private func nowPlayingNoticeTests() {
 
 @MainActor
 private func scriptServerTests() {
-    typealias P = PersistentScriptServer
     let marker = "__END__"
     func text(_ d: Data?) -> String? { d.map { String(decoding: $0, as: UTF8.self) } }
 
-    let whole = P.parseResponse(Data("{\"a\":1}\n\n__END__ 0\nnext".utf8), endMarker: marker)
+    let whole = PersistentScriptServer.parseResponse(Data("{\"a\":1}\n\n__END__ 0\nnext".utf8), endMarker: marker)
     expectEqual(text(whole?.body), "{\"a\":1}\n", "常驻脚本: 结束行之前的是回答")
     expectEqual(whole?.status, 0, "常驻脚本: 结束行里是状态码")
     expectEqual(text(whole?.rest), "next", "常驻脚本: 结束行之后的字节留给下一次")
-    expectEqual(P.parseResponse(Data("{\"a\":1}\n__END__ 0".utf8), endMarker: marker) == nil, true,
+    expectEqual(PersistentScriptServer.parseResponse(Data("{\"a\":1}\n__END__ 0".utf8), endMarker: marker) == nil, true,
                 "常驻脚本: 结束行没读完整时还不算答完")
-    expectEqual(P.parseResponse(Data("x\n__END__ 1\n".utf8), endMarker: marker)?.status, 1, "常驻脚本: 非零状态码照传")
-    expectEqual(P.parseResponse(Data("x\n__END__ ?\n".utf8), endMarker: marker)?.status, -1, "常驻脚本: 状态码不是整数按失败")
-    expectEqual(text(P.parseResponse(Data("\n__END__ 0\n".utf8), endMarker: marker)?.body), "", "常驻脚本: 空回答")
+    expectEqual(PersistentScriptServer.parseResponse(Data("x\n__END__ 1\n".utf8), endMarker: marker)?.status, 1, "常驻脚本: 非零状态码照传")
+    expectEqual(PersistentScriptServer.parseResponse(Data("x\n__END__ ?\n".utf8), endMarker: marker)?.status, -1, "常驻脚本: 状态码不是整数按失败")
+    expectEqual(text(PersistentScriptServer.parseResponse(Data("\n__END__ 0\n".utf8), endMarker: marker)?.body), "", "常驻脚本: 空回答")
 
     expectEqual(MediaControlClient.getServerRequest(for: ["--now", "--no-artwork", "--micros"]), "now no_artwork micros",
                 "常驻取数: get 的参数换成适配器的选项名")
@@ -1050,8 +1050,8 @@ private func scriptServerTests() {
         print "$$ $n $line\n__END__ $status\n";
     }
     """#
-    func server(recycle: Int) -> P {
-        P(label: "selftest", endMarker: marker, recycleAfterRequests: recycle, disableAfterFailures: 2,
+    func server(recycle: Int) -> PersistentScriptServer {
+        PersistentScriptServer(label: "selftest", endMarker: marker, recycleAfterRequests: recycle, disableAfterFailures: 2,
           launch: { .init(executable: "/usr/bin/perl", arguments: ["-e", fake]) })
     }
     func fields(_ r: ProcessRunner.Result?) -> [String] { (text(r?.stdout) ?? "").split(separator: " ").map(String.init) }
@@ -1077,7 +1077,7 @@ private func scriptServerTests() {
     s.stop()
 
     // 按回答字节数换:每次回答约二十字节,累计过 30 字节的那一次答完就换。
-    let bySize = P(label: "selftest", endMarker: marker, recycleAfterRequests: 100, recycleAfterBytes: 30,
+    let bySize = PersistentScriptServer(label: "selftest", endMarker: marker, recycleAfterRequests: 100, recycleAfterBytes: 30,
                    disableAfterFailures: 2, launch: { .init(executable: "/usr/bin/perl", arguments: ["-e", fake]) })
     let s1 = fields(bySize.request("aaaaaaaaaa", timeout: 5))
     let s2 = fields(bySize.request("bbbbbbbbbb", timeout: 5))
@@ -1109,7 +1109,6 @@ private func scriptServerTests() {
     }
 
     // 播放器读数:每家一个常驻 osascript,一家卡住只杀它自己那个;被占着不另起 osascript;实测会卡的几家卡住后退避。
-    typealias Stall = PlayerScriptStall
     expectEqual([Stall.stalled(succeeded: false, elapsed: 10.0, timeout: 5), Stall.stalled(succeeded: false, elapsed: 4.6, timeout: 5),
                  Stall.stalled(succeeded: false, elapsed: 0.2, timeout: 5), Stall.stalled(succeeded: true, elapsed: 6, timeout: 5)],
                 [true, true, false, false],
@@ -1158,7 +1157,6 @@ private func scriptServerTests() {
                 "常驻取封面(契约): 取封面的常驻进程按次数和字节数换新")
 
     // 常驻 helper(焦点被占时单问那一份):请求行拼法;本机装着 helper 时真跑一次脚本,问一个没在报的 App 答 null。
-    typealias NPC = NowPlayingClientsProbe
     expectEqual(NPC.snapshotServerRequest(bundleID: "com.netease.163music", ratePlaying: false), "com.netease.163music",
                 "常驻 helper: 请求行就是 bundle id")
     expectEqual(NPC.snapshotServerRequest(bundleID: "com.kugou.mac", ratePlaying: true), "com.kugou.mac rate-playing",
@@ -1172,7 +1170,7 @@ private func scriptServerTests() {
                 "常驻 helper(契约): 单问那一份先问常驻进程,用不上再起 perl")
     let installedHelper = "/Applications/Lyrimuse.app/Contents/Resources/nowplaying-clients/libnowplaying-clients.dylib"
     if FileManager.default.isReadableFile(atPath: installedHelper) {
-        let npc = P(label: "selftest npc", endMarker: "__LYRIMUSE_SCRIPT_END__", recycleAfterRequests: 10,
+        let npc = PersistentScriptServer(label: "selftest npc", endMarker: "__LYRIMUSE_SCRIPT_END__", recycleAfterRequests: 10,
                     launch: { .init(executable: "/usr/bin/perl", arguments: ["-e", NPC.snapshotServerScript, installedHelper]) })
         let none = npc.request("com.example.selftest.none", timeout: 5)
         expectEqual(text(none?.stdout)?.trimmingCharacters(in: .whitespacesAndNewlines) == "null" && none?.succeeded == true,
@@ -1194,7 +1192,7 @@ private func scriptServerTests() {
         let stat = r.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
         return stat.isEmpty || stat.hasPrefix("Z")
     }
-    let jxa = P(label: "selftest jxa", endMarker: "__LYRIMUSE_SCRIPT_END__", recycleAfterRequests: 100,
+    let jxa = PersistentScriptServer(label: "selftest jxa", endMarker: "__LYRIMUSE_SCRIPT_END__", recycleAfterRequests: 100,
                 launch: { .init(executable: "/usr/bin/osascript",
                                 arguments: ["-l", "JavaScript", "-e", MediaControlClient.appleScriptServerScript]) })
     let unknown = jxa.request("selftest-no-such-player", timeout: 10)
@@ -1401,8 +1399,7 @@ private func runSpotifyWebProbeJS(_ js: String, _ page: SpotifyWebPageStub) -> S
 
 @MainActor
 private func spotifyWebProbeScriptTests() {
-    typealias P = BrowserPositionProbe
-    guard let js = P.filledSiteScript(platformID: "spotifyWeb", expectedDuration: 215.4) else {
+    guard let js = BrowserPositionProbe.filledSiteScript(platformID: "spotifyWeb", expectedDuration: 215.4) else {
         expectEqual(true, false, "Spotify 网页版探针: 站点规则里没有 spotifyWeb")
         return
     }
@@ -1410,7 +1407,7 @@ private func spotifyWebProbeScriptTests() {
     expectEqual(["__EXPECT__", "__TOL__", "__CT_SLACK__", "__SP_SLACK__"].contains { js.contains($0) }, false,
                 "Spotify 网页版探针: 占位符都填掉了")
     func read(_ page: SpotifyWebPageStub) -> BrowserPositionProbe.Reading? {
-        runSpotifyWebProbeJS(js, page).flatMap { P.parseReading(fromOsascriptOutput: $0) }
+        runSpotifyWebProbeJS(js, page).flatMap { BrowserPositionProbe.parseReading(fromOsascriptOutput: $0) }
     }
 
     let playing = read(SpotifyWebPageStub())
@@ -1465,53 +1462,51 @@ private func spotifyWebProbeScriptTests() {
     expectEqual(runSpotifyWebProbeJS(js, pausedPage)?.contains("|1|"), true, "Spotify 网页版探针: 标题没有分隔符判暂停")
     expectEqual(read(pausedPage) == nil, true, "Spotify 网页版探针: 暂停的页面整条不采信")
 
-    expectEqual(P.parseReading(fromOsascriptOutput: "45|0||@45.5,1790000000000|spotify:track:short")?.spotifyTrackID, nil,
+    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "45|0||@45.5,1790000000000|spotify:track:short")?.spotifyTrackID, nil,
                 "Spotify 网页版探针: ID 不是 22 位 base62 就不认")
-    expectEqual(P.parseReading(fromOsascriptOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.spotifyTrackID, nil,
+    expectEqual(BrowserPositionProbe.parseReading(fromOsascriptOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.spotifyTrackID, nil,
                 "Spotify 网页版探针: YouTube Music 的第五段不当成曲目 ID")
 }
 
 @MainActor
 private func webProbeTitleGuardTests() {
-    typealias P = YouTubeMusicAdProbe
-    typealias Y = YouTubeMusicWebControls
     let song = "Already Gone"
     let video = "Blender - Big Buck Bunny 60fps 4K"
 
     // 契约:模板仍不含双引号 / 反斜杠,填过的那份也一样(标题按 UTF-16 码元写成 String.fromCharCode)。
-    let filled = P.probeJS(title: "Live at \"Budokan\" \\ 'x' | y", playing: true)
+    let filled = YouTubeMusicAdProbe.probeJS(title: "Live at \"Budokan\" \\ 'x' | y", playing: true)
     expectEqual(filled.contains("\""), false, "标题核对: 填进标题之后 JS 里仍没有双引号")
     expectEqual(filled.contains("\\"), false, "标题核对: 填进标题之后 JS 里仍没有反斜杠")
-    expectEqual(P.probeJS.contains("__TITLEGUARD__") && P.probeJS.contains("__PLAYING__"), true,
+    expectEqual(YouTubeMusicAdProbe.probeJS.contains("__TITLEGUARD__") && YouTubeMusicAdProbe.probeJS.contains("__PLAYING__"), true,
                 "标题核对: 探针模板留着标题核对和在不在放两个占位")
     expectEqual(filled.contains("__"), false, "标题核对: 注入的那份占位都填上了")
-    expectEqual(P.jsString(""), "''", "标题核对: 空标题写成空串")
+    expectEqual(YouTubeMusicAdProbe.jsString(""), "''", "标题核对: 空标题写成空串")
 
     // ① 探针:页面放的就是这一首 → 照常读数;放的是别的(普通视频那次)→ NOTFOUND,模板接着找、找不到就按没有 YT Music 页处理。
-    expectEqual(runPageJS(P.probeJS(title: song, playing: true), mediaTitle: song, documentTitle: "\(song) | YouTube Music",
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: song, playing: true), mediaTitle: song, documentTitle: "\(song) | YouTube Music",
                           paused: false), "0|0|0||", "标题核对: 页面上放的就是这一首 → 照常读数")
-    let mismatch = runPageJS(P.probeJS(title: video, playing: true), mediaTitle: "Liese 全新登場",
+    let mismatch = runPageJS(YouTubeMusicAdProbe.probeJS(title: video, playing: true), mediaTitle: "Liese 全新登場",
                              documentTitle: "YouTube Music", paused: true)
     expectEqual(mismatch, "NOTFOUND", "标题核对: 另一页暂停在广告上、快照是普通视频 → 这一页不答(真机复现那次)")
-    expectEqual(P.parse(mismatch ?? ""), nil, "标题核对: 不答就没有读数,广告闸 fail-closed 拒掉普通视频")
-    expectEqual(P.isNotFound(mismatch ?? ""), true, "标题核对: 不答按 NOTFOUND 记,30 秒内同一条不再遍历标签页(决策 53)")
-    expectEqual(runPageJS(P.probeJS(title: song, playing: true), mediaTitle: " already gone ", documentTitle: "",
+    expectEqual(YouTubeMusicAdProbe.parse(mismatch ?? ""), nil, "标题核对: 不答就没有读数,广告闸 fail-closed 拒掉普通视频")
+    expectEqual(YouTubeMusicAdProbe.isNotFound(mismatch ?? ""), true, "标题核对: 不答按 NOTFOUND 记,30 秒内同一条不再遍历标签页(决策 53)")
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: song, playing: true), mediaTitle: " already gone ", documentTitle: "",
                           paused: false), "0|0|0||", "标题核对: 首尾空白、大小写不论")
-    expectEqual(runPageJS(P.probeJS(title: song, playing: true), mediaTitle: nil, documentTitle: "\(song) | YouTube Music",
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: song, playing: true), mediaTitle: nil, documentTitle: "\(song) | YouTube Music",
                           paused: false), "0|0|0||", "标题核对: 没有 mediaSession 时退回 document.title 去掉「 | YouTube Music」")
-    expectEqual(runPageJS(P.probeJS(title: song, playing: true), mediaTitle: nil, documentTitle: "\(song) - YouTube Music",
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: song, playing: true), mediaTitle: nil, documentTitle: "\(song) - YouTube Music",
                           paused: false), "0|0|0||", "标题核对: 「 - YouTube Music」后缀同样去掉")
-    expectEqual(runPageJS(P.probeJS(title: "YouTube Music", playing: true), mediaTitle: nil, documentTitle: "YouTube Music",
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: "YouTube Music", playing: true), mediaTitle: nil, documentTitle: "YouTube Music",
                           paused: false), "NOTFOUND", "标题核对: 只有裸的「YouTube Music」标题当拿不到,不拿它去配")
-    expectEqual(runPageJS(P.probeJS(title: "", playing: true), mediaTitle: song, documentTitle: "", paused: false),
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: "", playing: true), mediaTitle: song, documentTitle: "", paused: false),
                 "NOTFOUND", "标题核对: 快照没有标题 → 不答")
 
     // ② 暂停页:快照在放时暂停着的那一页不算(交回 STALE,parse 不认、不进缓存);快照也暂停着时照常交回(「暂停中」)。
-    let stale = runPageJS(P.probeJS(title: song, playing: true), mediaTitle: song, documentTitle: "", paused: true)
+    let stale = runPageJS(YouTubeMusicAdProbe.probeJS(title: song, playing: true), mediaTitle: song, documentTitle: "", paused: true)
     expectEqual(stale, "PAUSED:STALE", "暂停页: 快照在放、这一页暂停着 → 只给一个认不出的备选")
-    expectEqual(P.parse("STALE"), nil, "暂停页: 模板交回的 STALE 解不出读数,不拿它判广告、补专辑")
-    expectEqual(P.isNotFound("STALE"), false, "暂停页: STALE 不按 NOTFOUND 记(走失败退避,用户刚按暂停那一拍很快会再探)")
-    expectEqual(runPageJS(P.probeJS(title: song, playing: false), mediaTitle: song, documentTitle: "", paused: true),
+    expectEqual(YouTubeMusicAdProbe.parse("STALE"), nil, "暂停页: 模板交回的 STALE 解不出读数,不拿它判广告、补专辑")
+    expectEqual(YouTubeMusicAdProbe.isNotFound("STALE"), false, "暂停页: STALE 不按 NOTFOUND 记(走失败退避,用户刚按暂停那一拍很快会再探)")
+    expectEqual(runPageJS(YouTubeMusicAdProbe.probeJS(title: song, playing: false), mediaTitle: song, documentTitle: "", paused: true),
                 "PAUSED:0|0|0||", "暂停页: 快照也暂停着 → 照常交回读数,「暂停中」不被当成没探到")
 
     // ③ 网页版控制:读写都只认放着这一首的页面。

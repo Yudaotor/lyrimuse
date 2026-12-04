@@ -1,10 +1,11 @@
 import Foundation
 import LyrimuseCore
 
+private typealias L = LocalPlaybackSource
+private typealias Names = QQIPadNowPlaying.Names
+private typealias Q = QQIPadNowPlaying
+
 func runQQIPadTests() {
-    typealias Q = QQIPadNowPlaying
-    typealias Names = QQIPadNowPlaying.Names
-    typealias L = LocalPlaybackSource
     let mac = PlaybackPlayer.qqMusic.bundleIdentifier
 
     // ---- 按 QQ 音乐 Mac 版认,找进程、权限行不算它 ----

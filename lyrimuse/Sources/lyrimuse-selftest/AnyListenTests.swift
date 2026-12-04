@@ -1,14 +1,20 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = MusicPlaybackController
+private typealias K = AnyListenControls
+private typealias LPS = LocalPlaybackSource
+private typealias P = AnyListenPlayerInfo
+private typealias R = AnyListenPlayerInfo.QueueRow
+private typealias Route = MusicPlaybackController.ControlRoute
+private typealias W = AnyListenControls.ScreenWindow
+
+private typealias AnyListenLookupCase = (same: Bool, dur: Bool, found: Bool, stamp: Bool, since: Double, want: Bool, name: String)
+
 /// any-listen:config.json 的播放顺序、音量、速度 / 队列里认出当前这首(队列行没解析、列表行解析过)/ 本机文件 / 「我喜欢」/
 /// 网页播放条上认键的判据 / 能力与失焦控制通路 / 接线契约。
 @MainActor
 func runAnyListenTests() {
-    typealias P = AnyListenPlayerInfo
-    typealias K = AnyListenControls
-    typealias C = MusicPlaybackController
-    typealias Route = MusicPlaybackController.ControlRoute
     let al = PlaybackPlayer.anyListen.bundleIdentifier
 
     // ---- config.json ----
@@ -34,7 +40,6 @@ func runAnyListenTests() {
 
     // ---- 队列里认出当前这首 ----
     do {
-        typealias R = P.QueueRow
         let rows = [
             R(itemID: "a", name: "AL Click A", singer: "Lyrimuse测试 any-listen"),
             R(itemID: "b", name: "01 歌名文件", singer: "", listName: "真歌名", listSinger: "甲、乙"),
@@ -191,7 +196,6 @@ func runAnyListenTests() {
             expectEqual(K.playMethod(label: label), method, "any-listen 播放顺序键: \(label)")
         }
         expectEqual(K.playMethod(label: "当前音量：20%"), nil, "any-listen 播放顺序键: 别的键不认")
-        typealias W = K.ScreenWindow
         let mine = W(pid: 7, bounds: CGRect(x: 178, y: 114, width: 1114, height: 728))
         let full = W(pid: 3, bounds: CGRect(x: 0, y: 0, width: 1470, height: 956))
         let half = W(pid: 3, bounds: CGRect(x: 0, y: 0, width: 700, height: 956))
@@ -418,8 +422,7 @@ func runAnyListenTests() {
         expectEqual([P.retryInterval(reportedArtist: "", sinceFirstSeen: 1), P.retryInterval(reportedArtist: "", sinceFirstSeen: 3.5),
                      P.retryInterval(reportedArtist: "有", sinceFirstSeen: 1)], [0.5, 3, 3],
                     "any-listen 认当前: 报空歌手的开播 3 秒内每 0.5 秒查一次,别的 3 秒")
-        typealias L = (same: Bool, dur: Bool, found: Bool, stamp: Bool, since: Double, want: Bool, name: String)
-        let lookups: [L] = [
+        let lookups: [AnyListenLookupCase] = [
             (true, true, true, false, 99, false, "同一首认出过、库没改写不查"),
             (true, true, true, true, 0, true, "同一首认出过、库改写过再查(同标签的另一份接着放)"),
             (true, true, false, false, 1, false, "同一首没认出,没到重查间隔不查"),
@@ -450,7 +453,6 @@ func runAnyListenTests() {
         expectEqual([K.firstSighting(of: 7, previous: &seen), K.firstSighting(of: 7, previous: &seen), K.firstSighting(of: 8, previous: &seen)],
                     [true, false, true], "any-listen 网页树: 同一个进程只设一次,换了进程再设")
 
-        typealias W = K.ScreenWindow
         let mine = W(pid: 7, bounds: CGRect(x: 178, y: 114, width: 1114, height: 728))
         let left = W(pid: 3, bounds: CGRect(x: 0, y: 0, width: 800, height: 956))
         let right = W(pid: 4, bounds: CGRect(x: 780, y: 0, width: 700, height: 956))
@@ -493,7 +495,6 @@ func runAnyListenTests() {
                      MediaControlClient.pausedFrameInstant(frame, bundleID: al, elapsed: 14.46),
                      MediaControlClient.pausedFrameInstant(nil, bundleID: al, elapsed: 14.45)], [at, nil, nil, nil],
                     "暂停帧时间戳: 同一个播放器、停在同一处才用它的时间戳;别家的、位置差 0.01 的不用")
-        typealias LPS = LocalPlaybackSource
         expectEqual([LPS.loopRestartMatchesPlayMode(bundleID: al, mode: .repeatOne), LPS.loopRestartMatchesPlayMode(bundleID: al, mode: .repeatAll),
                      LPS.loopRestartMatchesPlayMode(bundleID: al, mode: nil),
                      LPS.loopRestartMatchesPlayMode(bundleID: PlaybackPlayer.qqMusic.bundleIdentifier, mode: .repeatAll)],

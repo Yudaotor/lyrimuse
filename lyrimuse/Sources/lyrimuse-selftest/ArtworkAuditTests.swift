@@ -1,11 +1,12 @@
 import Foundation
 import LyrimuseCore
 
+private typealias L = LocalPlaybackSource
+
 /// 封面整模块审计的修复(03 章决策 66)。cover-art 组开头调。
 func checkArtworkAudit() {
     // ---- 均值色:预乘 alpha 的那一个像素除回 alpha ----
     do {
-        typealias L = LocalPlaybackSource
         expectEqual(L.averageHex(premultipliedRGBA: [200, 100, 50, 255]), "#C86432FF", "均值色: 不透明的原样")
         expectEqual(L.averageHex(premultipliedRGBA: [100, 50, 25, 128]), "#C76432FF",
                     "均值色: 半透明封面除回 alpha,不按黑色压暗")

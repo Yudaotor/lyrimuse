@@ -178,9 +178,10 @@ public enum EnrichTitleAliases {
         return id
     }
 
+    private struct AlbumKey: Hashable { let artist: String; let album: Int64 }
+
     /// 否决表:同一个歌手键下,同一张 Apple 专辑里歌曲 id 不同的两种写法(折叠键)。键是 `pairKey`。
     static func distinctAppleTracks(_ entries: [Entry], artistKey: (String) -> String) -> Set<String> {
-        struct AlbumKey: Hashable { let artist: String; let album: Int64 }
         var tracks: [AlbumKey: [String: Set<String>]] = [:]
         for e in entries {
             let title = e.title.trimmingCharacters(in: .whitespaces)
@@ -383,6 +384,18 @@ public enum EnrichTitleAliases {
 
     // MARK: 推表
 
+    // 同一歌手名下,按折叠键去重的条目(原始写法取字典序最小),两侧分开放
+    private struct Item {
+        var title: String
+        var count = 0                     // 本机条目数(E2 选代表用)
+        var durations: [Double] = []
+        var trustedLyrics: [TrustedLyrics] = []  // 可信的歌词(同一写法在几张专辑下的条目都收),正文到比对时才取、才剥
+    }
+    private enum TrustedLyrics { case text(String), stored(LyricsRef) }
+    private struct Bucket { var han: [String: Item] = [:]; var nonHan: [String: Item] = [:] }
+    private struct IDGroup { var han: [String: String] = [:]; var nonHan: [String: String] = [:]
+                             var hanDur: [Double] = []; var nonHanDur: [Double] = [] }
+
     /// 推别名表。结构同旧静态表:`canonicalArtistKey → foldTitle(英文歌名) → 中文歌名原始写法`。
     /// - Parameter artistKey: 歌手分桶用的键函数。默认走 `PlayCountFold.canonicalArtistKey`(读全局的本机
     ///   歌手别名表);EnrichCacheReader 同一轮刚推完歌手表、还没灌进全局时,把基于新表的键函数传进来。
@@ -395,19 +408,8 @@ public enum EnrichTitleAliases {
                               artistKey: (String) -> String = { PlayCountFold.canonicalArtistKey($0) },
                               lyricsBody: (String) -> String = { EnrichTitleAliases.lyricsBody($0) },
                               storedBody: (LyricsRef) -> String? = { _ in nil }) -> [String: [String: String]] {
-        // 同一歌手名下,按折叠键去重的条目(原始写法取字典序最小),两侧分开放
-        struct Item {
-            var title: String
-            var count = 0                     // 本机条目数(E2 选代表用)
-            var durations: [Double] = []
-            var trustedLyrics: [TrustedLyrics] = []  // 可信的歌词(同一写法在几张专辑下的条目都收),正文到比对时才取、才剥
-        }
-        enum TrustedLyrics { case text(String), stored(LyricsRef) }
-        struct Bucket { var han: [String: Item] = [:]; var nonHan: [String: Item] = [:] }
         var buckets: [String: Bucket] = [:]
         // E1 分组:(歌手键, id) → 两侧 折叠键 → 原始写法,以及两侧的时长
-        struct IDGroup { var han: [String: String] = [:]; var nonHan: [String: String] = [:]
-                         var hanDur: [Double] = []; var nonHanDur: [Double] = [] }
         var idGroups: [String: [String: IDGroup]] = [:]
         // E2 的参与条件:有时长、有可信歌词、折叠后不带版本尾缀。歌词正文够不够长(lyricsMinTokens)到比对时才知道,
         // 不够长的那条照样排进来,但它连不上边,分类时也剔掉(见下)。

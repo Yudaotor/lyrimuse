@@ -6,13 +6,18 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias A = OverlayNextLineArrangement
+private typealias FZ = OverlayFontZoom
+private typealias P = OverlayRowPlan
+private typealias Slot = OverlayRowSpacing.AlternateSlotLine
+private typealias W = OverlayTextStrokeWidth
+
 @MainActor
 func runOverlayTests() {
     checkOverlayFullScreenHide()
     checkOverlayNoLyricsTitle()
     // ---- 下一句上下交替:当前句按下标奇偶占上下两行,前奏 / 间奏 / 最后一句也按奇偶摆,对唱也交替(04 章决策 89、96、97) ----
     do {
-        typealias A = OverlayNextLineArrangement
         func place(_ arrangement: A = .alternate, shows: Bool = true, index: Int? = 0, hasLine: Bool = true,
                    hasNext: Bool = true) -> A.AlternatePlacement? {
             A.alternatePlacement(arrangement: arrangement, showsNextLine: shows, lineIndex: index, hasLine: hasLine,
@@ -529,28 +534,27 @@ func runOverlayTests() {
 
     // ---- OverlayDuetAlignmentOverride: 悬浮歌词「对齐方式」覆盖 ----
     do {
-        typealias O = OverlayDuetAlignmentOverride
         let D = LyricDuet.Side.self
         // automatic:两个函数都等价于旧行为——对齐值原样兜底居中,装饰值原样传回。
         for real: LyricDuet.Side? in [nil, D.leading, D.trailing, D.center] {
-            expectEqual(O.automatic.effectiveAlignmentSide(realSide: real), real ?? .center,
+            expectEqual(OverlayDuetAlignmentOverride.automatic.effectiveAlignmentSide(realSide: real), real ?? .center,
                         "覆盖-自动: 对齐值等价旧的 ?? .center 兜底(real=\(String(describing: real)))")
-            expectEqual(O.automatic.effectiveDecorationSide(realSide: real), real,
+            expectEqual(OverlayDuetAlignmentOverride.automatic.effectiveDecorationSide(realSide: real), real,
                         "覆盖-自动: 装饰值原样传回(real=\(String(describing: real)))")
         }
         // 非自动:对齐值固定成选定的方向,不管真实声部是什么(包括完全没有对唱标记的普通歌)。
         for real: LyricDuet.Side? in [nil, D.leading, D.trailing, D.center] {
-            expectEqual(O.center.effectiveAlignmentSide(realSide: real), .center,
+            expectEqual(OverlayDuetAlignmentOverride.center.effectiveAlignmentSide(realSide: real), .center,
                         "覆盖-居中: 对齐值恒为居中(real=\(String(describing: real)))")
-            expectEqual(O.leading.effectiveAlignmentSide(realSide: real), .leading,
+            expectEqual(OverlayDuetAlignmentOverride.leading.effectiveAlignmentSide(realSide: real), .leading,
                         "覆盖-左对齐: 对齐值恒为左(real=\(String(describing: real)))")
-            expectEqual(O.trailing.effectiveAlignmentSide(realSide: real), .trailing,
+            expectEqual(OverlayDuetAlignmentOverride.trailing.effectiveAlignmentSide(realSide: real), .trailing,
                         "覆盖-右对齐: 对齐值恒为右(real=\(String(describing: real)))")
         }
         // 核心安全约束:非自动时装饰值(两侧内缩用)必须恒为 nil——
         // 否则覆盖会让完全没有对唱标记的普通歌也冒出内缩,那不是
         // issue 要的效果(见 OverlayDuetAlignmentOverride 声明处注释)。
-        for override in [O.center, O.leading, O.trailing] {
+        for override in [OverlayDuetAlignmentOverride.center, OverlayDuetAlignmentOverride.leading, OverlayDuetAlignmentOverride.trailing] {
             for real: LyricDuet.Side? in [nil, D.leading, D.trailing, D.center] {
                 expectEqual(override.effectiveDecorationSide(realSide: real), nil,
                             "覆盖-\(override): 装饰值恒为 nil,不管真实声部是什么(real=\(String(describing: real)))")
@@ -805,7 +809,6 @@ func runOverlayTests() {
     // 真值表。改判据之前先看这张表:每一格都是真机上踩过的 —— 滚完跳回开头、下一句跟着滚、
     // 前奏首句读音没对齐、示例行拿不到时间轴。
     do {
-        typealias P = OverlayRowPlan
         func plan(_ o: OverlayLineOverflow, line: Bool = true, words: Bool = true, groups: Bool = false,
                   preview: Bool = false, timing: Bool = true, roma: Bool = true, nextGroups: Bool = false) -> P.Plan {
             P.resolve(.init(overflow: o, hasLine: line, lineHasWords: words, lineHasWordGroups: groups,
@@ -884,14 +887,13 @@ func runOverlayTests() {
     //
     // 字宽按「字数 × 10」、读音按「字数 × 6」测,每个数都能手算。
     do {
-        typealias L = OverlayRowLayout
         func w(_ t: String) -> SyncedLyricWord { SyncedLyricWord(text: t, startMs: 0, durationMs: 100) }
         let main: (String) -> CGFloat = { CGFloat($0.count) * 10 }
         let roma: (String) -> CGFloat = { CGFloat($0.count) * 6 }
-        let pad = L.romaSidePadding
+        let pad = OverlayRowLayout.romaSidePadding
 
         // 一行字:逐个紧挨着排,左右各一份 inset。
-        let plain = L.layOut(words: [w("你"), w("好吗")], groups: nil, inset: 3, measureMain: main, measureRoma: roma)
+        let plain = OverlayRowLayout.layOut(words: [w("你"), w("好吗")], groups: nil, inset: 3, measureMain: main, measureRoma: roma)
         expectEqual(plain.wordStartXs, [3, 13], "图层排版: 字从 inset 起逐个紧挨")
         expectEqual(plain.wordEndXs, [13, 33], "图层排版: 每个字的右缘")
         expectEqual(plain.boxWidth, 36, "图层排版: 总宽 = 字宽之和 + 两侧 inset")
@@ -900,46 +902,46 @@ func runOverlayTests() {
         // 逐词罗马音:读音比字宽时列宽取读音 + 两侧留白,读音从列首 + 留白起画。
         let g1 = SyncedLyricWordGroup(id: 0, words: [w("痛")], romanization: "tung3")   // 字 10,读音 30+4
         let g2 = SyncedLyricWordGroup(id: 1, words: [w("到没")], romanization: "d")      // 字 20,读音 6+4
-        let grouped = L.layOut(words: [], groups: [g1, g2], inset: 0, measureMain: main, measureRoma: roma)
+        let grouped = OverlayRowLayout.layOut(words: [], groups: [g1, g2], inset: 0, measureMain: main, measureRoma: roma)
         expectEqual(grouped.wordStartXs, [0, 30 + 2 * pad], "图层排版: 下一组从上一列的列宽之后起")
-        expectEqual(grouped.romaPlacements, [L.RomaPlacement(x: pad, text: "tung3"),
-                                             L.RomaPlacement(x: 30 + 2 * pad + pad, text: "d")],
+        expectEqual(grouped.romaPlacements, [OverlayRowLayout.RomaPlacement(x: pad, text: "tung3"),
+                                             OverlayRowLayout.RomaPlacement(x: 30 + 2 * pad + pad, text: "d")],
                     "图层排版: 读音从各自列首 + 留白起画")
         expectEqual(grouped.boxWidth, 30 + 2 * pad + 20, "图层排版: 字比读音宽时列宽取字宽")
         expectEqual(grouped.flatWords.map(\.text), ["痛", "到没"], "图层排版: 摊平的字保持排版顺序")
         expectEqual(plain.fillEndXs, plain.wordEndXs, "图层排版: 没有读音时填色右缘就是字的右缘")
         expectEqual(grouped.fillEndXs, [30 + 2 * pad, 30 + 2 * pad + 20],
                     "图层排版: 填色右缘延到列尾,读音比字宽的那组唱完时读音也填满(每行最后一组同理)")
-        let twoWords = L.layOut(words: [], groups: [SyncedLyricWordGroup(id: 0, words: [w("心"), w("の")], romanization: "kokorono")],
+        let twoWords = OverlayRowLayout.layOut(words: [], groups: [SyncedLyricWordGroup(id: 0, words: [w("心"), w("の")], romanization: "kokorono")],
                                 inset: 0, measureMain: main, measureRoma: roma)
         expectEqual(twoWords.fillEndXs, [10, 48 + 2 * pad], "图层排版: 一组几个字时只有最后一个字的右缘延到列尾")
 
         // 没有读音的组(混语言行里的英文词)按一个空格占位,不画读音、列宽照样算留白。
         let bare = SyncedLyricWordGroup(id: 0, words: [w("a")], romanization: nil)   // 字 10,占位 6+4
-        let noRoma = L.layOut(words: [], groups: [bare, g1], inset: 0, measureMain: main, measureRoma: roma)
+        let noRoma = OverlayRowLayout.layOut(words: [], groups: [bare, g1], inset: 0, measureMain: main, measureRoma: roma)
         expectEqual(noRoma.romaPlacements.map(\.text), ["tung3"], "图层排版: 没有读音的组不画读音")
         expectEqual(noRoma.wordStartXs[1], max(10, 6 + 2 * pad), "图层排版: 没有读音的组按空格占位算列宽")
 
         // 相邻两组读音之间至少隔两份留白,不会首尾相接读成一串。
-        let tight = L.layOut(words: [], groups: [g1, SyncedLyricWordGroup(id: 1, words: [w("到")], romanization: "dou2")],
+        let tight = OverlayRowLayout.layOut(words: [], groups: [g1, SyncedLyricWordGroup(id: 1, words: [w("到")], romanization: "dou2")],
                              inset: 0, measureMain: main, measureRoma: roma)
         let firstEnd = tight.romaPlacements[0].x + roma("tung3")
         expectEqual(tight.romaPlacements[1].x - firstEnd, 2 * pad, "图层排版: 相邻读音之间隔两份留白")
 
         // 组末尾带空白(词与词之间的空格)时读音后面再让出这段空白,读音比字宽的组不会吃掉词间的空格。
         let spaced = SyncedLyricWordGroup(id: 0, words: [w("면 ")], romanization: "myeon")   // 字 20,读音 30+4,空白 10
-        let afterSpace = L.layOut(words: [], groups: [spaced, SyncedLyricWordGroup(id: 1, words: [w("끝")], romanization: "kkeu")],
+        let afterSpace = OverlayRowLayout.layOut(words: [], groups: [spaced, SyncedLyricWordGroup(id: 1, words: [w("끝")], romanization: "kkeu")],
                                   inset: 0, measureMain: main, measureRoma: roma)
         expectEqual(afterSpace.wordStartXs[1], 30 + 2 * pad + 10, "图层排版: 组末尾的空格让在读音后面,词间的空格不被读音吃掉")
-        expectEqual(L.columnWidth(main: 40, roma: 10, trailingSpace: 10), 40, "图层排版: 字比读音 + 空格宽时列宽仍取字宽")
-        expectEqual(L.trailingWhitespace(of: [w("가"), w("나 ")]), " ", "图层排版: 组末尾的空白取整组的最后一段")
-        expectEqual(L.trailingWhitespace(of: [w("가 "), w("나")]), "", "图层排版: 组中间的空白不算")
+        expectEqual(OverlayRowLayout.columnWidth(main: 40, roma: 10, trailingSpace: 10), 40, "图层排版: 字比读音 + 空格宽时列宽仍取字宽")
+        expectEqual(OverlayRowLayout.trailingWhitespace(of: [w("가"), w("나 ")]), " ", "图层排版: 组末尾的空白取整组的最后一段")
+        expectEqual(OverlayRowLayout.trailingWhitespace(of: [w("가 "), w("나")]), "", "图层排版: 组中间的空白不算")
 
         // 描边开着:每侧再让一份描边外扩,描边之外看到的字缝跟不描边时一样宽。
         let stroke: CGFloat = 2.4
-        expectEqual(L.romaSidePadding(strokeInset: 0), pad, "图层排版: 不描边时留白就是基础值")
-        expectEqual(L.romaSidePadding(strokeInset: stroke), pad + stroke, "图层排版: 描边时每侧多让一份描边外扩")
-        let stroked = L.layOut(words: [], groups: [g1, SyncedLyricWordGroup(id: 1, words: [w("到")], romanization: "dou2")],
+        expectEqual(OverlayRowLayout.romaSidePadding(strokeInset: 0), pad, "图层排版: 不描边时留白就是基础值")
+        expectEqual(OverlayRowLayout.romaSidePadding(strokeInset: stroke), pad + stroke, "图层排版: 描边时每侧多让一份描边外扩")
+        let stroked = OverlayRowLayout.layOut(words: [], groups: [g1, SyncedLyricWordGroup(id: 1, words: [w("到")], romanization: "dou2")],
                                inset: 0, strokeInset: stroke, measureMain: main, measureRoma: roma)
         let strokedGap = stroked.romaPlacements[1].x - (stroked.romaPlacements[0].x + roma("tung3"))
         expectEqual(abs(strokedGap - 2 * stroke - 2 * pad) < 0.001, true, "图层排版: 描边时扣掉两侧描边,看得见的字缝仍是两份基础留白")
@@ -965,87 +967,85 @@ func runOverlayTests() {
 
     // ---- OverlayRowSpacing:读音 / 译文 / 下一句各自离上一行多远 ----
     do {
-        typealias S = OverlayRowSpacing
-        expectEqual(S.defaultValue, 4, "行间距: 默认 4pt,跟卡片里各行原来的间距一样")
-        expectEqual(S.range.contains(S.defaultValue) && S.romanizationRange.contains(S.defaultValue), true,
+        expectEqual(OverlayRowSpacing.defaultValue, 4, "行间距: 默认 4pt,跟卡片里各行原来的间距一样")
+        expectEqual(OverlayRowSpacing.range.contains(OverlayRowSpacing.defaultValue) && OverlayRowSpacing.romanizationRange.contains(OverlayRowSpacing.defaultValue), true,
                     "行间距: 默认值落在两种范围里")
-        expectEqual(S.range.lowerBound < 0 && S.romanizationRange.lowerBound < 0, true,
+        expectEqual(OverlayRowSpacing.range.lowerBound < 0 && OverlayRowSpacing.romanizationRange.lowerBound < 0, true,
                     "行间距: 两种范围都能调成负的(比默认更紧)")
-        expectEqual(S.romanizationRange.lowerBound > S.range.lowerBound, true,
+        expectEqual(OverlayRowSpacing.romanizationRange.lowerBound > OverlayRowSpacing.range.lowerBound, true,
                     "行间距: 读音下限比译文 / 下一句高(逐词读音再往上会压到主行的描边)")
-        expectEqual(S.clamped(-30, to: S.range), S.range.lowerBound, "行间距: 低于下限夹回下限")
-        expectEqual(S.clamped(99, to: S.range), S.range.upperBound, "行间距: 高于上限夹回上限")
-        expectEqual(S.clamped(.nan, to: S.range), S.defaultValue, "行间距: 读到 nan 按默认值")
-        expectEqual(S.clamped(.infinity, to: S.range), S.defaultValue, "行间距: 读到无穷按默认值")
+        expectEqual(OverlayRowSpacing.clamped(-30, to: OverlayRowSpacing.range), OverlayRowSpacing.range.lowerBound, "行间距: 低于下限夹回下限")
+        expectEqual(OverlayRowSpacing.clamped(99, to: OverlayRowSpacing.range), OverlayRowSpacing.range.upperBound, "行间距: 高于上限夹回上限")
+        expectEqual(OverlayRowSpacing.clamped(.nan, to: OverlayRowSpacing.range), OverlayRowSpacing.defaultValue, "行间距: 读到 nan 按默认值")
+        expectEqual(OverlayRowSpacing.clamped(.infinity, to: OverlayRowSpacing.range), OverlayRowSpacing.defaultValue, "行间距: 读到无穷按默认值")
         // 逐词读音按设置值比默认值多出的那一截挪:默认值下不动,跟整行读音挪同样的量。
-        expectEqual(S.perWordReadingGap(S.defaultValue), 0, "行间距: 默认值下逐词读音紧贴主行、排版不变")
-        expectEqual(S.perWordReadingGap(10), 6, "行间距: 调大 6pt,逐词读音往下挪 6pt")
-        expectEqual(S.perWordReadingGap(-20), CGFloat(S.romanizationRange.lowerBound - S.defaultValue),
+        expectEqual(OverlayRowSpacing.perWordReadingGap(OverlayRowSpacing.defaultValue), 0, "行间距: 默认值下逐词读音紧贴主行、排版不变")
+        expectEqual(OverlayRowSpacing.perWordReadingGap(10), 6, "行间距: 调大 6pt,逐词读音往下挪 6pt")
+        expectEqual(OverlayRowSpacing.perWordReadingGap(-20), CGFloat(OverlayRowSpacing.romanizationRange.lowerBound - OverlayRowSpacing.defaultValue),
                     "行间距: 逐词读音的偏移也夹在读音范围里")
         // 三项一组:构造和按项改值都夹回各自的范围。
-        let clampedSet = S.Values(romanization: -30, translation: 99, nextLine: 6)
+        let clampedSet = OverlayRowSpacing.Values(romanization: -30, translation: 99, nextLine: 6)
         expectEqual([clampedSet.romanization, clampedSet.translation, clampedSet.nextLine],
-                    [S.romanizationRange.lowerBound, S.range.upperBound, 6], "行间距: 一组三项各自夹回自己的范围")
-        var edited = S.Values.standard
+                    [OverlayRowSpacing.romanizationRange.lowerBound, OverlayRowSpacing.range.upperBound, 6], "行间距: 一组三项各自夹回自己的范围")
+        var edited = OverlayRowSpacing.Values.standard
         edited[.translation] = -100
-        expectEqual(edited[.translation], S.range.lowerBound, "行间距: 按项改值也夹回范围")
-        expectEqual([edited[.romanization], edited[.nextLine]], [S.defaultValue, S.defaultValue],
+        expectEqual(edited[.translation], OverlayRowSpacing.range.lowerBound, "行间距: 按项改值也夹回范围")
+        expectEqual([edited[.romanization], edited[.nextLine]], [OverlayRowSpacing.defaultValue, OverlayRowSpacing.defaultValue],
                     "行间距: 改一项不动另外两项")
-        expectEqual(S.Values.standard.perWordReadingGap, 0, "行间距: 默认一组的逐词读音偏移为 0")
-        expectEqual(S.Item.romanization.range, S.romanizationRange, "行间距: 读音那一项用读音的范围")
-        expectEqual(S.Item.nextLine.range, S.range, "行间距: 下一句那一项用通用范围")
+        expectEqual(OverlayRowSpacing.Values.standard.perWordReadingGap, 0, "行间距: 默认一组的逐词读音偏移为 0")
+        expectEqual(OverlayRowSpacing.Item.romanization.range, OverlayRowSpacing.romanizationRange, "行间距: 读音那一项用读音的范围")
+        expectEqual(OverlayRowSpacing.Item.nextLine.range, OverlayRowSpacing.range, "行间距: 下一句那一项用通用范围")
         // 前奏 / 间奏紧接在「•••」下面的那一行:负值夹到 0,不小于 0 的原样(没调成负的人排版不变)。见 04 章决策 122。
-        let dotsValues = Array(stride(from: S.range.lowerBound, through: S.range.upperBound, by: 0.5))
-        expectEqual(dotsValues.filter { S.spacing(belowIntroDots: $0) < 0 }, [],
+        let dotsValues = Array(stride(from: OverlayRowSpacing.range.lowerBound, through: OverlayRowSpacing.range.upperBound, by: 0.5))
+        expectEqual(dotsValues.filter { OverlayRowSpacing.spacing(belowIntroDots: $0) < 0 }, [],
                     "行间距: 紧接在「•••」下面的那一行间距调到最小也不往圆点上挤")
-        expectEqual(dotsValues.filter { $0 >= 0 && S.spacing(belowIntroDots: $0) != $0 }, [],
+        expectEqual(dotsValues.filter { $0 >= 0 && OverlayRowSpacing.spacing(belowIntroDots: $0) != $0 }, [],
                     "行间距: 紧接在「•••」下面的那一行不小于 0 的间距原样")
-        expectEqual([S.spacing(belowIntroDots: -8), S.spacing(belowIntroDots: -4), S.spacing(belowIntroDots: -0.5),
-                     S.spacing(belowIntroDots: 0), S.spacing(belowIntroDots: 4), S.spacing(belowIntroDots: 20)],
+        expectEqual([OverlayRowSpacing.spacing(belowIntroDots: -8), OverlayRowSpacing.spacing(belowIntroDots: -4), OverlayRowSpacing.spacing(belowIntroDots: -0.5),
+                     OverlayRowSpacing.spacing(belowIntroDots: 0), OverlayRowSpacing.spacing(belowIntroDots: 4), OverlayRowSpacing.spacing(belowIntroDots: 20)],
                     [0, 0, 0, 0, 4, 20], "行间距: 紧接在「•••」下面时只把负值夹到 0")
         // 「下一句」那一行:紧挨着圆点、读音带,或它自己顶上是读音时负值夹到 0;都不是时原样(两行字之间的负间距照用)。
         // 不小于 0 的值任何组合都原样:没调成负的人排版不变。见 04 章决策 123。
         let flags = [false, true]
         var nextLineBad: [String] = []
         for dots in flags { for band in flags { for top in flags { for v in dotsValues {
-            let got = S.spacing(nextLine: v, belowIntroDots: dots, belowReadings: band, readingsOnTop: top)
+            let got = OverlayRowSpacing.spacing(nextLine: v, belowIntroDots: dots, belowReadings: band, readingsOnTop: top)
             let want = (dots || band || top) ? max(v, 0) : v
             if got != want { nextLineBad.append("\(dots)/\(band)/\(top) \(v) → \(got)") }
         } } } }
         expectEqual(nextLineBad, [], "行间距: 下一句紧挨圆点 / 读音带、或顶上是读音时负值夹到 0,其余原样")
-        expectEqual([S.spacing(nextLine: -8, belowIntroDots: false, belowReadings: false, readingsOnTop: false),
-                     S.spacing(nextLine: -8, belowIntroDots: true, belowReadings: false, readingsOnTop: false),
-                     S.spacing(nextLine: -8, belowIntroDots: false, belowReadings: true, readingsOnTop: false),
-                     S.spacing(nextLine: -8, belowIntroDots: false, belowReadings: false, readingsOnTop: true),
-                     S.spacing(nextLine: 4, belowIntroDots: true, belowReadings: true, readingsOnTop: true)],
+        expectEqual([OverlayRowSpacing.spacing(nextLine: -8, belowIntroDots: false, belowReadings: false, readingsOnTop: false),
+                     OverlayRowSpacing.spacing(nextLine: -8, belowIntroDots: true, belowReadings: false, readingsOnTop: false),
+                     OverlayRowSpacing.spacing(nextLine: -8, belowIntroDots: false, belowReadings: true, readingsOnTop: false),
+                     OverlayRowSpacing.spacing(nextLine: -8, belowIntroDots: false, belowReadings: false, readingsOnTop: true),
+                     OverlayRowSpacing.spacing(nextLine: 4, belowIntroDots: true, belowReadings: true, readingsOnTop: true)],
                     [-8, 0, 0, 0, 4], "行间距: 下一句的四种边各自生效,正值原样")
         // 换句动画两格之间:下一格里没画「下一句」时负值夹到 0(前奏时下一格顶上是紧跟圆点的读音 / 译文,平时下一格是空的)。
-        expectEqual([S.spacing(lineChangeStage: -8, nextLineDrawn: false), S.spacing(lineChangeStage: -0.5, nextLineDrawn: false),
-                     S.spacing(lineChangeStage: 4, nextLineDrawn: false), S.spacing(lineChangeStage: 20, nextLineDrawn: false),
-                     S.spacing(lineChangeStage: -8, nextLineDrawn: true), S.spacing(lineChangeStage: 4, nextLineDrawn: true)],
+        expectEqual([OverlayRowSpacing.spacing(lineChangeStage: -8, nextLineDrawn: false), OverlayRowSpacing.spacing(lineChangeStage: -0.5, nextLineDrawn: false),
+                     OverlayRowSpacing.spacing(lineChangeStage: 4, nextLineDrawn: false), OverlayRowSpacing.spacing(lineChangeStage: 20, nextLineDrawn: false),
+                     OverlayRowSpacing.spacing(lineChangeStage: -8, nextLineDrawn: true), OverlayRowSpacing.spacing(lineChangeStage: 4, nextLineDrawn: true)],
                     [0, 0, 4, 20, -8, 4], "行间距: 换句动画下一格没画「下一句」时两格间距负值夹到 0,画着时照传进来的值")
         // 上下交替两格(04 章决策 98、100):两格都留出这一对句子里任一句带的读音行 / 译文行,没带的那一格画同高的占位行。
         // 间距只能看这一行位上画不画东西:哪一格是真行、哪一格是占位行一换,两格就不一样高,换句时另一格上下跳(见 04 章决策 124)。
-        typealias Slot = S.AlternateSlotLine
         // 一句的三种读音(逐词、整行、没有)× 有无译文。
         let slotLines = [false, true].flatMap { tr in
             [Slot(perWordReadings: true, readingRow: false, translationRow: tr),
              Slot(perWordReadings: false, readingRow: true, translationRow: tr),
              Slot(perWordReadings: false, readingRow: false, translationRow: tr)]
         }
-        let altValues = [-8.0, 0, 6].flatMap { tr in [-8.0, 0, 6].map { S.Values(romanization: 0, translation: tr, nextLine: $0) } }
+        let altValues = [-8.0, 0, 6].flatMap { tr in [-8.0, 0, 6].map { OverlayRowSpacing.Values(romanization: 0, translation: tr, nextLine: $0) } }
         // 一格的高:主行(逐词读音那一块更高)+ 留着的读音行 + 留着的译文行(真行和占位行一样高)。
-        func slotHeight(_ slot: Slot, pair: (Slot, Slot), translationGap: Double, values: S.Values) -> Double {
+        func slotHeight(_ slot: Slot, pair: (Slot, Slot), translationGap: Double, values: OverlayRowSpacing.Values) -> Double {
             let reading = pair.0.readingRow || pair.1.readingRow
             let translation = pair.0.translationRow || pair.1.translationRow
             return (slot.perWordReadings ? 58 : 41) + (reading ? values.romanization + 19 : 0)
                 + (translation ? translationGap + 21 : 0)
         }
         var altBad: [String] = []
-        var altSeen: [String: S.AlternateSlotSpacing] = [:]
+        var altSeen: [String: OverlayRowSpacing.AlternateSlotSpacing] = [:]
         for position in [PerWordReadingPosition.below, .above] { for values in altValues {
             for current in slotLines { for next in slotLines {
-                let got = S.alternateSlots(current: current, next: next, values: values, readingPosition: position)
+                let got = OverlayRowSpacing.alternateSlots(current: current, next: next, values: values, readingPosition: position)
                 let reading = current.readingRow || next.readingRow
                 let translation = current.translationRow || next.translationRow
                 let tag = "\(position) tr\(values.translation) nx\(values.nextLine) \(current) / \(next)"
@@ -1067,7 +1067,7 @@ func runOverlayTests() {
                 if next.perWordReadings, position == .above, got.gapBelowCurrent < 0 { altBad.append("下一句顶上的读音被压: " + tag) }
                 // 哪儿都没有读音时原样。
                 if !reading, !current.perWordReadings, !next.perWordReadings,
-                   got != S.AlternateSlotSpacing(currentTranslation: values.translation, nextTranslation: values.translation,
+                   got != OverlayRowSpacing.AlternateSlotSpacing(currentTranslation: values.translation, nextTranslation: values.translation,
                                                  gapBelowCurrent: values.nextLine, gapBelowNext: values.nextLine) {
                     altBad.append("没有读音也改了间距: " + tag)
                 }
@@ -1078,8 +1078,8 @@ func runOverlayTests() {
             where a.perWordReadings == c.perWordReadings
                 && (a.readingRow || b.readingRow) == (b.readingRow || c.readingRow)
                 && (a.translationRow || b.translationRow) == (b.translationRow || c.translationRow) {
-                let before = S.alternateSlots(current: a, next: b, values: values, readingPosition: position)
-                let after = S.alternateSlots(current: b, next: c, values: values, readingPosition: position)
+                let before = OverlayRowSpacing.alternateSlots(current: a, next: b, values: values, readingPosition: position)
+                let after = OverlayRowSpacing.alternateSlots(current: b, next: c, values: values, readingPosition: position)
                 let fromTop = (slotHeight(a, pair: (a, b), translationGap: before.currentTranslation, values: values)
                                    + before.gapBelowCurrent,
                                slotHeight(c, pair: (b, c), translationGap: after.nextTranslation, values: values)
@@ -1104,23 +1104,22 @@ func runOverlayTests() {
         } }
         expectEqual(altBad, [], "行间距: 上下交替两格按这一对句子的保留标记算间距,真行和占位行一样,换句时另一格不挪、不压到读音上")
         // 04 章决策 124 那个例子:整行读音、译文间距 −8,当前句没译文、下一句有译文,两格的译文行(一格占位、一格真行)都夹到 0。
-        let wholeLine = S.alternateSlots(current: Slot(perWordReadings: false, readingRow: true, translationRow: false),
+        let wholeLine = OverlayRowSpacing.alternateSlots(current: Slot(perWordReadings: false, readingRow: true, translationRow: false),
                                          next: Slot(perWordReadings: false, readingRow: true, translationRow: true),
-                                         values: S.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
+                                         values: OverlayRowSpacing.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
         expectEqual([wholeLine.currentTranslation, wholeLine.nextTranslation, wholeLine.gapBelowCurrent, wholeLine.gapBelowNext],
                     [0, 0, -8, -8], "行间距: 上下交替整行读音下面的译文占位行跟真行一样夹到 0,两格之间隔着译文行、照设置值")
         // 一句带读音、一句不带,都没译文:上面那一格最后是读音行(真行或占位)时两格之间都夹到 0。
-        let readingOnly = S.alternateSlots(current: Slot(perWordReadings: false, readingRow: false, translationRow: false),
+        let readingOnly = OverlayRowSpacing.alternateSlots(current: Slot(perWordReadings: false, readingRow: false, translationRow: false),
                                            next: Slot(perWordReadings: false, readingRow: true, translationRow: false),
-                                           values: S.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
+                                           values: OverlayRowSpacing.Values(romanization: 0, translation: -8, nextLine: -8), readingPosition: .below)
         expectEqual([readingOnly.gapBelowCurrent, readingOnly.gapBelowNext], [0, 0],
                     "行间距: 上下交替读音占位行下面跟真读音行下面一样夹到 0")
         // 图层行一行字的高度:位图、换行模式行距、滚动模式行框三处共用。
-        typealias L = OverlayRowLayout
-        expectEqual(L.blockHeight(main: 43, roma: nil, romaGap: 6), 43, "行间距: 没有逐词读音时行高只有主行,读音间距不起作用")
-        expectEqual(L.blockHeight(main: 43, roma: 26), 69, "行间距: 逐词读音默认紧贴主行")
-        expectEqual(L.blockHeight(main: 43, roma: 26, romaGap: 6), 75, "行间距: 读音间距加进行高")
-        expectEqual(L.blockHeight(main: 43, roma: 26, romaGap: -8), 61, "行间距: 负的读音间距让行高变矮")
+        expectEqual(OverlayRowLayout.blockHeight(main: 43, roma: nil, romaGap: 6), 43, "行间距: 没有逐词读音时行高只有主行,读音间距不起作用")
+        expectEqual(OverlayRowLayout.blockHeight(main: 43, roma: 26), 69, "行间距: 逐词读音默认紧贴主行")
+        expectEqual(OverlayRowLayout.blockHeight(main: 43, roma: 26, romaGap: 6), 75, "行间距: 读音间距加进行高")
+        expectEqual(OverlayRowLayout.blockHeight(main: 43, roma: 26, romaGap: -8), 61, "行间距: 负的读音间距让行高变矮")
         // 下一句逐词列的字格、读音格:换句动画按块顶对齐、按下一句比例缩放起步,字和读音离列顶都要是图层行里那段距离 × 比例,
         // 起步那一帧不竖直错开(04 章决策 125、128)。期望值按图层行的排法直接写:字格 43;上方 = 读音格、间距、字格,下方 =
         // 字格、间距、读音格;读音画在自己那一格底上方 1pt。间距不小于 −8、读音格不小于 15,上方档不会夹。
@@ -1129,12 +1128,12 @@ func runOverlayTests() {
         for reading in [15.0, 17, 21, 24] as [CGFloat] { for gap in stride(from: CGFloat(-8), through: 20, by: 2) {
             for scale in [0.4, 0.7, 0.85, 1] as [CGFloat] {
                 func near(_ a: CGFloat?, _ b: CGFloat) -> Bool { a.map { abs($0 - b) < 0.001 } ?? false }
-                let up = L.upcomingReadingCell(position: .above, mainHeight: mainCell, readingHeight: reading, gap: gap, scale: scale)
+                let up = OverlayRowLayout.upcomingReadingCell(position: .above, mainHeight: mainCell, readingHeight: reading, gap: gap, scale: scale)
                 if !near(up.height + up.gap, (reading + gap) * scale) || !near(up.height - up.bottomInset, (reading - 1) * scale)
                     || !near(up.height, reading * scale) || up.mainHeight != nil {
                     upcomingBad.append("上方 \(reading)/\(gap)/\(scale) → \(up)")
                 }
-                let down = L.upcomingReadingCell(position: .below, mainHeight: mainCell, readingHeight: reading, gap: gap, scale: scale)
+                let down = OverlayRowLayout.upcomingReadingCell(position: .below, mainHeight: mainCell, readingHeight: reading, gap: gap, scale: scale)
                 let readingTop = down.mainHeight.map { $0 + down.gap }
                 if !near(down.mainHeight, mainCell * scale) || !near(readingTop, (mainCell + gap) * scale)
                     || !near(readingTop.map { $0 + down.height - down.bottomInset }, (mainCell + gap + reading - 1) * scale)
@@ -1145,12 +1144,12 @@ func runOverlayTests() {
             }
         } }
         expectEqual(upcomingBad, [], "行间距: 下一句逐词列的字格、读音格和间距是图层行那一段按下一句比例缩小,上方、下方两档")
-        expectEqual([L.upcomingReadingCell(position: .above, mainHeight: 43, readingHeight: 17, gap: 16, scale: 0.5),
-                     L.upcomingReadingCell(position: .below, mainHeight: 43, readingHeight: 17, gap: 16, scale: 0.5),
-                     L.upcomingReadingCell(position: .below, mainHeight: 40, readingHeight: 20, gap: -4, scale: 0.75)],
-                    [L.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8),
-                     L.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8, mainHeight: 21.5),
-                     L.UpcomingReadingCell(height: 15, bottomInset: 0.75, gap: -3, mainHeight: 30)],
+        expectEqual([OverlayRowLayout.upcomingReadingCell(position: .above, mainHeight: 43, readingHeight: 17, gap: 16, scale: 0.5),
+                     OverlayRowLayout.upcomingReadingCell(position: .below, mainHeight: 43, readingHeight: 17, gap: 16, scale: 0.5),
+                     OverlayRowLayout.upcomingReadingCell(position: .below, mainHeight: 40, readingHeight: 20, gap: -4, scale: 0.75)],
+                    [OverlayRowLayout.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8),
+                     OverlayRowLayout.UpcomingReadingCell(height: 8.5, bottomInset: 0.5, gap: 8, mainHeight: 21.5),
+                     OverlayRowLayout.UpcomingReadingCell(height: 15, bottomInset: 0.75, gap: -3, mainHeight: 30)],
                     "行间距: 下一句逐词列格子的样例(上方 17/16/0.5、下方 17/16/0.5、下方 20/−4/0.75)")
     }
 
@@ -1637,14 +1636,13 @@ func runOverlayTests() {
 
     // ---- 文字不透明度:整块文字一起淡,默认 100% 不变,跟随封面时照样生效 ----
     do {
-        typealias O = OverlayTextOpacity
-        expectEqual([O.defaultValue, O.clamped(nil)], [1, 1], "文字不透明度: 默认 / 没存过 = 100%,现有用户看到的不变")
-        expectEqual([O.clamped(.nan), O.clamped(.infinity), O.clamped(0), O.clamped(-1), O.clamped(3), O.clamped(0.4)],
-                    [1, 1, O.range.lowerBound, O.range.lowerBound, 1, 0.4], "文字不透明度: 夹回 20%~100%,不是有限数按默认")
-        expectEqual(O.range.lowerBound > 0 && O.range.upperBound == 1, true, "文字不透明度: 淡不到看不见,也不超过原样")
-        expectEqual([O.percentText(0.4), O.percentText(1), O.percentText(0.35)], ["40%", "100%", "35%"],
+        expectEqual([OverlayTextOpacity.defaultValue, OverlayTextOpacity.clamped(nil)], [1, 1], "文字不透明度: 默认 / 没存过 = 100%,现有用户看到的不变")
+        expectEqual([OverlayTextOpacity.clamped(.nan), OverlayTextOpacity.clamped(.infinity), OverlayTextOpacity.clamped(0), OverlayTextOpacity.clamped(-1), OverlayTextOpacity.clamped(3), OverlayTextOpacity.clamped(0.4)],
+                    [1, 1, OverlayTextOpacity.range.lowerBound, OverlayTextOpacity.range.lowerBound, 1, 0.4], "文字不透明度: 夹回 20%~100%,不是有限数按默认")
+        expectEqual(OverlayTextOpacity.range.lowerBound > 0 && OverlayTextOpacity.range.upperBound == 1, true, "文字不透明度: 淡不到看不见,也不超过原样")
+        expectEqual([OverlayTextOpacity.percentText(0.4), OverlayTextOpacity.percentText(1), OverlayTextOpacity.percentText(0.35)], ["40%", "100%", "35%"],
                     "文字不透明度: 读数是百分比")
-        expectEqual([O.summaryText(1), O.summaryText(0.999), O.summaryText(0.95), O.summaryText(0.2)], [nil, nil, "95%", "20%"],
+        expectEqual([OverlayTextOpacity.summaryText(1), OverlayTextOpacity.summaryText(0.999), OverlayTextOpacity.summaryText(0.95), OverlayTextOpacity.summaryText(0.2)], [nil, nil, "95%", "20%"],
                     "文字不透明度: 编辑台摘要只在不是 100% 时带读数")
 
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1686,7 +1684,6 @@ func runOverlayTests() {
 
     // ---- 描边粗细:三档,默认档 σ 1.2,两条描边路和按描边预留算的排版读同一档 ----
     do {
-        typealias W = OverlayTextStrokeWidth
         expectEqual([W.default == .standard, W.standard.points == 1.2, W.standard.inset == 2.4], [true, true, true],
                     "描边粗细: 默认「标准」= 原来的 σ 1.2、四周预留 2.4,没碰过这项的人描边逐像素不变")
         expectEqual(W.allCases, [.thin, .standard, .thick], "描边粗细: 三档,由细到粗")
@@ -1697,15 +1694,14 @@ func runOverlayTests() {
         expectEqual(W(rawValue: "standard"), .standard, "描边粗细: 存的是英文名")
 
         // 按描边预留算的排版随档变:读音两侧留白、逐组列宽、下一句断行宽。
-        typealias L = OverlayRowLayout
-        let pads = W.allCases.map { L.romaSidePadding(strokeInset: $0.inset) }
+        let pads = W.allCases.map { OverlayRowLayout.romaSidePadding(strokeInset: $0.inset) }
         expectEqual(pads[0] < pads[1] && pads[1] < pads[2], true, "描边粗细: 读音两侧留白随档变宽")
-        expectEqual(pads[1], L.romaSidePadding + 2.4, "描边粗细: 默认档的读音留白跟原来一样")
+        expectEqual(pads[1], OverlayRowLayout.romaSidePadding + 2.4, "描边粗细: 默认档的读音留白跟原来一样")
         func w(_ t: String) -> SyncedLyricWord { SyncedLyricWord(text: t, startMs: 0, durationMs: 100) }
         let groups = [SyncedLyricWordGroup(id: 0, words: [w("痛")], romanization: "tung3"),
                       SyncedLyricWordGroup(id: 1, words: [w("到")], romanization: "dou2")]
         let boxes = W.allCases.map {
-            L.layOut(words: [], groups: groups, inset: $0.inset, strokeInset: $0.inset,
+            OverlayRowLayout.layOut(words: [], groups: groups, inset: $0.inset, strokeInset: $0.inset,
                      measureMain: { CGFloat($0.count) * 10 }, measureRoma: { CGFloat($0.count) * 6 }).boxWidth
         }
         expectEqual(boxes[0] < boxes[1] && boxes[1] < boxes[2], true, "描边粗细: 图层行长图宽随档变")
@@ -1722,27 +1718,26 @@ func runOverlayTests() {
                               stroke: stroke, alignment: .center, paused: false)
         }
         let layerRows = W.allCases.map { layerRow(LyricLayerStroke(color: .black, width: $0)) }
-        typealias R = LyricLayerRowSpec
-        expectEqual([R.sameImages(layerRows[0], layerRows[1]), R.sameImages(layerRows[1], layerRows[2]),
-                     R.sameImages(layerRows[1], layerRow(LyricLayerStroke(color: .black, width: .standard)))],
+        expectEqual([LyricLayerRowSpec.sameImages(layerRows[0], layerRows[1]), LyricLayerRowSpec.sameImages(layerRows[1], layerRows[2]),
+                     LyricLayerRowSpec.sameImages(layerRows[1], layerRow(LyricLayerStroke(color: .black, width: .standard)))],
                     [false, false, true], "描边粗细: 只差粗细的两行图层输入,长图判为不同")
         var retimed = layerRows[1]
         retimed.words = retimed.words.map { SyncedLyricWord(text: $0.text, startMs: $0.startMs + 500, durationMs: 300) }
         retimed.paused = true
-        retimed.pacedWindow = R.PacedWindow(startMs: 0, dwellMs: 900)
+        retimed.pacedWindow = LyricLayerRowSpec.PacedWindow(startMs: 0, dwellMs: 900)
         var restyled = retimed
         restyled.stroke?.width = .thick
-        expectEqual([R.sameImageKey(layerRows[0], layerRows[1]), R.sameImageKey(layerRows[1], layerRows[2]),
-                     R.sameImageKey(layerRows[1], retimed), R.sameImageKey(layerRows[1], restyled)],
+        expectEqual([LyricLayerRowSpec.sameImageKey(layerRows[0], layerRows[1]), LyricLayerRowSpec.sameImageKey(layerRows[1], layerRows[2]),
+                     LyricLayerRowSpec.sameImageKey(layerRows[1], retimed), LyricLayerRowSpec.sameImageKey(layerRows[1], restyled)],
                     [false, false, true, false], "描边粗细: 换行出图缓存按粗细分开认,只差时间戳 / 停走 / 显示窗口的仍复用")
         var paused = layerRows[1]
         paused.paused = true
-        paused.pacedWindow = R.PacedWindow(startMs: 0, dwellMs: 900)
+        paused.pacedWindow = LyricLayerRowSpec.PacedWindow(startMs: 0, dwellMs: 900)
         paused.timingEpoch = 7
         paused.rate = 1.5
         paused.still = true
         paused.rainbowPaused = true
-        expectEqual(R.sameImages(layerRows[1], paused), true,
+        expectEqual(LyricLayerRowSpec.sameImages(layerRows[1], paused), true,
                     "图层行: 停 / 走、显示窗口、时间基准、速率、减弱动态、彩虹停不停只影响动画,不重画长图")
         let rectWidths = ([layerRow(nil)] + layerRows).map {
             $0.textRect(width: 500, height: 40, measureMain: { CGFloat($0.count) * 30 }, measureRoma: { CGFloat($0.count) * 18 }).width
@@ -1814,15 +1809,14 @@ func runOverlayTests() {
 
     // ---- 副行字号比例:读音 / 译文 / 下一句各占主句多少 ----
     do {
-        typealias S = OverlayRowFontScale
-        expectEqual(S.Values.standard, S.Values(romanization: 0.65, translation: 0.7, nextLine: 0.7),
+        expectEqual(OverlayRowFontScale.Values.standard, OverlayRowFontScale.Values(romanization: 0.65, translation: 0.7, nextLine: 0.7),
                     "副行字号: 默认比例 = 原来写死的 0.65 / 0.7 / 0.7")
-        let wild = S.Values(romanization: 0.1, translation: 3, nextLine: .nan)
-        expectEqual([wild.romanization, wild.translation, wild.nextLine], [S.range.lowerBound, 1, 0.7],
+        let wild = OverlayRowFontScale.Values(romanization: 0.1, translation: 3, nextLine: .nan)
+        expectEqual([wild.romanization, wild.translation, wild.nextLine], [OverlayRowFontScale.range.lowerBound, 1, 0.7],
                     "副行字号: 夹回 0.4~1,不是有限数按那一项的默认值")
-        expectEqual(S.range.upperBound, 1, "副行字号: 上限 1,副行不比主句大")
-        expectEqual(S.Item.allCases.map { S.Values.standard[$0] }, [0.65, 0.7, 0.7], "副行字号: 按项取值")
-        expectEqual([S.percentText(0.65), S.percentText(0.7), S.percentText(1)], ["65%", "70%", "100%"],
+        expectEqual(OverlayRowFontScale.range.upperBound, 1, "副行字号: 上限 1,副行不比主句大")
+        expectEqual(OverlayRowFontScale.Item.allCases.map { OverlayRowFontScale.Values.standard[$0] }, [0.65, 0.7, 0.7], "副行字号: 按项取值")
+        expectEqual([OverlayRowFontScale.percentText(0.65), OverlayRowFontScale.percentText(0.7), OverlayRowFontScale.percentText(1)], ["65%", "70%", "100%"],
                     "副行字号: 读数是占主句的百分比")
 
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -1907,14 +1901,13 @@ func runOverlayTests() {
         expectEqual([sourceHas(preview, "lyricStroke(upcomingWordRows(words, color: color))"),
                      sourceHas(preview, "ScaledWidthProposal(ratio: nextLineBreakWidthRatio, inset: strokeInset,\n                                unscaledWidth: nextLineMainNaturalWidth.map { $0 + strokeInset * 2 }) {\n                lyricStroke(Text(next)")],
                     [true, true], "下一句断行: 换行模式下逐字的下一句走按主行断点的那一支,整行文字按宽度比收窄,收窄套在描边外面")
-        typealias G = OverlayCardGeometry
-        expectEqual(G.previewBreakWidth(width: 404.8, ratio: 0.7, inset: 2.4, unscaledWidth: 380), 404.8,
+        expectEqual(OverlayCardGeometry.previewBreakWidth(width: 404.8, ratio: 0.7, inset: 2.4, unscaledWidth: 380), 404.8,
                     "下一句断行: 主字号一行放得下就不收窄")
-        expectEqual(abs(G.previewBreakWidth(width: 404.8, ratio: 0.5, inset: 2.4, unscaledWidth: 600) - (400 * 0.5 + 4.8)) < 0.001, true,
+        expectEqual(abs(OverlayCardGeometry.previewBreakWidth(width: 404.8, ratio: 0.5, inset: 2.4, unscaledWidth: 600) - (400 * 0.5 + 4.8)) < 0.001, true,
                     "下一句断行: 放不下时文字那一截按比例收窄,描边预留不缩")
-        expectEqual(G.previewBreakWidth(width: 300, ratio: 1, inset: 2.4, unscaledWidth: 900), 300,
+        expectEqual(OverlayCardGeometry.previewBreakWidth(width: 300, ratio: 1, inset: 2.4, unscaledWidth: 900), 300,
                     "下一句断行: 比例是 1(同字号)不收窄")
-        expectEqual(G.previewBreakWidth(width: 300, ratio: 0.5, inset: 0, unscaledWidth: nil), 150,
+        expectEqual(OverlayCardGeometry.previewBreakWidth(width: 300, ratio: 0.5, inset: 0, unscaledWidth: nil), 150,
                     "下一句断行: 不知道主字号多宽时照比例收窄")
         expectEqual(sourceHas(wordRows, ".frame(width: MenuBarMarqueeRenderer.width(of: w.text, font: nextLinePreviewNSFont), alignment: .leading)"),
                     true, "下一句断行: 逐字的下一句每个字按 AppKit 量宽,字尾空格不丢")
@@ -2550,22 +2543,21 @@ func runOverlayTests() {
             2000, "增高: 没有可信边界时不夹")
 
         // 热区换算:内容贴底时内容块顶边离窗口顶边 = 窗高 − 内容高,按钮矩形要多扣这一截。
-        typealias H = OverlayControlHitTest
-        expectEqual(H.contentTopInset(anchorsBottom: false, windowHeight: 120, contentHeight: 70), 0,
+        expectEqual(OverlayControlHitTest.contentTopInset(anchorsBottom: false, windowHeight: 120, contentHeight: 70), 0,
                     "热区: 贴顶时 inset 恒为 0")
-        expectEqual(H.contentTopInset(anchorsBottom: true, windowHeight: 120, contentHeight: 70), 50,
+        expectEqual(OverlayControlHitTest.contentTopInset(anchorsBottom: true, windowHeight: 120, contentHeight: 70), 50,
                     "热区: 贴底时 inset = 窗高 − 内容高")
-        expectEqual(H.contentTopInset(anchorsBottom: true, windowHeight: 120, contentHeight: 150), -30,
+        expectEqual(OverlayControlHitTest.contentTopInset(anchorsBottom: true, windowHeight: 120, contentHeight: 150), -30,
                     "热区: 内容比窗还高(从顶上溢出)时 inset 为负")
         // 内容块里顶部 (y 0…20) 的一排按钮,在 120pt 窗里贴底放、内容高 70:按钮实际占窗口的 y 50…70。
         let btn = CGRect(x: 10, y: 0, width: 30, height: 20)
-        let local = H.windowLocalRect(swiftUI: btn, windowHeight: 120, contentTopInset: 50)
+        let local = OverlayControlHitTest.windowLocalRect(swiftUI: btn, windowHeight: 120, contentTopInset: 50)
         expectEqual(local.minY, 50, "热区: 贴底换算后按钮底边在窗口本地 y=50")
         expectEqual(local.maxY, 70, "热区: 贴底换算后按钮顶边在窗口本地 y=70")
         expectEqual(local.minX, 10, "热区: x 不受对齐影响")
         // inset 默认 0 = 原口径,既有调用点不变。
-        expectEqual(H.windowLocalRect(swiftUI: btn, windowHeight: 120),
-                    H.windowLocalRect(swiftUI: btn, windowHeight: 120, contentTopInset: 0),
+        expectEqual(OverlayControlHitTest.windowLocalRect(swiftUI: btn, windowHeight: 120),
+                    OverlayControlHitTest.windowLocalRect(swiftUI: btn, windowHeight: 120, contentTopInset: 0),
                     "热区: 不传 inset 等于贴顶")
     }
 
@@ -2617,41 +2609,40 @@ func runOverlayTests() {
     // f 越小越方。改成满宽 + offset 移出 + 固定胶囊裁剪,圆头形状与 f 无关。这里钉住
     // 那个移出量,尤其是两头的夹值。
     do {
-        typealias G = ProgressFillGeometry
         let w: CGFloat = 300
 
         // ① 常规刻度:可见宽 = 容器宽 × f,移出量是补数
-        expectEqual(G.visibleWidth(containerWidth: w, fraction: 0.5), 150, "可见宽 = w×f")
-        expectEqual(G.leadingOffset(containerWidth: w, fraction: 0.5), 150, "移出量 = w - 可见宽")
-        expectEqual(G.visibleWidth(containerWidth: w, fraction: 1), 300, "播完:整条可见")
-        expectEqual(G.leadingOffset(containerWidth: w, fraction: 1), 0, "播完:不移出")
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: w, fraction: 0.5), 150, "可见宽 = w×f")
+        expectEqual(ProgressFillGeometry.leadingOffset(containerWidth: w, fraction: 0.5), 150, "移出量 = w - 可见宽")
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: w, fraction: 1), 300, "播完:整条可见")
+        expectEqual(ProgressFillGeometry.leadingOffset(containerWidth: w, fraction: 1), 0, "播完:不移出")
 
         // ② 下限:f=0 也要留一个 4pt 见方的小圆点,不能缩没
-        expectEqual(G.visibleWidth(containerWidth: w, fraction: 0), G.minimumVisibleWidth,
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: w, fraction: 0), ProgressFillGeometry.minimumVisibleWidth,
                     "f=0 留下限那一小截")
-        expectEqual(G.leadingOffset(containerWidth: w, fraction: 0), 296, "f=0 的移出量 = w - 4")
+        expectEqual(ProgressFillGeometry.leadingOffset(containerWidth: w, fraction: 0), 296, "f=0 的移出量 = w - 4")
         // 对拍那一档(3 分钟的歌播到 0:04,f≈0.022):真实可见宽 6.6pt,已超过下限
-        expectEqual(G.visibleWidth(containerWidth: w, fraction: 0.022) > G.minimumVisibleWidth, true,
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: w, fraction: 0.022) > ProgressFillGeometry.minimumVisibleWidth, true,
                     "f≈0.022 时用真实宽度而不是下限")
 
         // ③ 越界的 fraction 一律夹回 [0,1],不靠调用点保证
-        expectEqual(G.visibleWidth(containerWidth: w, fraction: -1), G.minimumVisibleWidth,
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: w, fraction: -1), ProgressFillGeometry.minimumVisibleWidth,
                     "负 fraction 夹成 0")
-        expectEqual(G.visibleWidth(containerWidth: w, fraction: 2), 300, "超 1 的 fraction 夹成 1")
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: w, fraction: 2), 300, "超 1 的 fraction 夹成 1")
 
         // ④ 退化容器:这层 min 是防 offset 变成正数把填充往右推、露出胶囊左半截
-        expectEqual(G.visibleWidth(containerWidth: 2, fraction: 0), 2,
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: 2, fraction: 0), 2,
                     "容器比下限还窄:可见宽夹到容器宽,不是 4")
-        expectEqual(G.leadingOffset(containerWidth: 2, fraction: 0), 0,
+        expectEqual(ProgressFillGeometry.leadingOffset(containerWidth: 2, fraction: 0), 0,
                     "退化容器的移出量必须 >= 0(负数会把填充往右推)")
-        expectEqual(G.visibleWidth(containerWidth: 0, fraction: 0.5), 0, "容器宽 0(首帧):不画")
-        expectEqual(G.leadingOffset(containerWidth: 0, fraction: 0.5), 0, "容器宽 0:移出量 0")
+        expectEqual(ProgressFillGeometry.visibleWidth(containerWidth: 0, fraction: 0.5), 0, "容器宽 0(首帧):不画")
+        expectEqual(ProgressFillGeometry.leadingOffset(containerWidth: 0, fraction: 0.5), 0, "容器宽 0:移出量 0")
 
         // ⑤ 移出量恒非负 —— 这是 offset 方向正确的前提,扫一遍网格
         var negatives = 0
         for wi in [0, 1, 2, 4, 8, 120, 300, 900] as [CGFloat] {
             for fi in [-0.5, 0, 0.001, 0.022, 0.5, 0.999, 1, 1.5] as [CGFloat] {
-                if G.leadingOffset(containerWidth: wi, fraction: fi) < 0 { negatives += 1 }
+                if ProgressFillGeometry.leadingOffset(containerWidth: wi, fraction: fi) < 0 { negatives += 1 }
             }
         }
         expectEqual(negatives, 0, "移出量在 8×8 组容器宽/进度组合上恒非负")
@@ -2725,88 +2716,86 @@ func runOverlayTests() {
 
     // MARK: - 悬浮歌词:换句动画的起步几何与时序(OverlayLineRise,04 章决策 54)
     do {
-        typealias R = OverlayLineRise
         func near(_ a: CGPoint, _ b: CGPoint) -> Bool { abs(a.x - b.x) < 1e-9 && abs(a.y - b.y) < 1e-9 }
         let position = CGPoint(x: 0, y: 40)
         let anchor = CGPoint(x: 200, y: 40)
         let offset = CGVector(dx: 0, dy: 90)
-        let t = R.startTransform(scale: 0.7, anchor: anchor, position: position, offset: offset)
-        expectEqual(near(R.rendered(anchor, transform: t, position: position), CGPoint(x: 200, y: 130)), true,
+        let t = OverlayLineRise.startTransform(scale: 0.7, anchor: anchor, position: position, offset: offset)
+        expectEqual(near(OverlayLineRise.rendered(anchor, transform: t, position: position), CGPoint(x: 200, y: 130)), true,
                     "换句起步: 终点顶边上那一点落在上一拍下一句那一格的顶边上")
-        expectEqual(near(R.rendered(CGPoint(x: 0, y: 40), transform: t, position: position), CGPoint(x: 60, y: 130)), true,
+        expectEqual(near(OverlayLineRise.rendered(CGPoint(x: 0, y: 40), transform: t, position: position), CGPoint(x: 60, y: 130)), true,
                     "换句起步: 顶边左端按 0.7 倍向那一点收拢")
-        expectEqual(near(R.rendered(CGPoint(x: 200, y: 140), transform: t, position: position), CGPoint(x: 200, y: 200)), true,
+        expectEqual(near(OverlayLineRise.rendered(CGPoint(x: 200, y: 140), transform: t, position: position), CGPoint(x: 200, y: 200)), true,
                     "换句起步: 那一点下方的距离也按 0.7 倍缩")
         let movedAnchor = CGPoint(x: 200, y: 90)
-        let t2 = R.startTransform(scale: 0.7, anchor: anchor, position: movedAnchor, offset: offset)
-        expectEqual(near(R.rendered(anchor, transform: t2, position: movedAnchor), CGPoint(x: 200, y: 130)), true,
+        let t2 = OverlayLineRise.startTransform(scale: 0.7, anchor: anchor, position: movedAnchor, offset: offset)
+        expectEqual(near(OverlayLineRise.rendered(anchor, transform: t2, position: movedAnchor), CGPoint(x: 200, y: 130)), true,
                     "换句起步: 跟图层自己的锚点落在哪无关")
-        expectEqual(R.startTransform(scale: 1, anchor: anchor, position: position, offset: .zero), .identity,
+        expectEqual(OverlayLineRise.startTransform(scale: 1, anchor: anchor, position: position, offset: .zero), .identity,
                     "换句起步: 比例 1、不挪就是恒等")
-        expectEqual(R.startOpacity(strokeEnabled: true, mainUsesUnsungColor: false, unsungAlpha: 0.35), 1,
+        expectEqual(OverlayLineRise.startOpacity(strokeEnabled: true, mainUsesUnsungColor: false, unsungAlpha: 0.35), 1,
                     "换句起步: 描边开着时预览跟主句差不多亮,不压暗")
-        expectEqual(R.startOpacity(strokeEnabled: false, mainUsesUnsungColor: false, unsungAlpha: 0.35), R.previewOpacity,
+        expectEqual(OverlayLineRise.startOpacity(strokeEnabled: false, mainUsesUnsungColor: false, unsungAlpha: 0.35), OverlayLineRise.previewOpacity,
                     "换句起步: 主句画前景色时从预览的不透明度起步")
-        expectEqual(abs(R.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0.8) - 0.5) < 1e-9, true,
+        expectEqual(abs(OverlayLineRise.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0.8) - 0.5) < 1e-9, true,
                     "换句起步: 主句画未唱色时按两者不透明度之比")
-        expectEqual(R.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0.35), 1,
+        expectEqual(OverlayLineRise.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0.35), 1,
                     "换句起步: 未唱色比预览还淡时不再压,最多 1")
-        expectEqual(R.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0), 1,
+        expectEqual(OverlayLineRise.startOpacity(strokeEnabled: false, mainUsesUnsungColor: true, unsungAlpha: 0), 1,
                     "换句起步: 未唱色全透明时不压")
-        expectEqual(R.duration, 0.25, "换句时序: 走上来 0.25 秒(同 LyricsX)")
-        expectEqual(R.curve.x1 == 0.4 && R.curve.y1 == 0 && R.curve.x2 == 0.2 && R.curve.y2 == 1, true,
+        expectEqual(OverlayLineRise.duration, 0.25, "换句时序: 走上来 0.25 秒(同 LyricsX)")
+        expectEqual(OverlayLineRise.curve.x1 == 0.4 && OverlayLineRise.curve.y1 == 0 && OverlayLineRise.curve.x2 == 0.2 && OverlayLineRise.curve.y2 == 1, true,
                     "换句时序: cubic-bezier(0.4, 0, 0.2, 1)")
-        expectEqual(R.fadeOutDuration, 0.12, "换句时序: 旧的一句 0.12 秒淡完")
-        expectEqual(abs(R.lateInDelay + R.lateInDuration - R.duration) < 1e-9, true,
+        expectEqual(OverlayLineRise.fadeOutDuration, 0.12, "换句时序: 旧的一句 0.12 秒淡完")
+        expectEqual(abs(OverlayLineRise.lateInDelay + OverlayLineRise.lateInDuration - OverlayLineRise.duration) < 1e-9, true,
                     "换句时序: 新的下一句在走上来的那一句到位时正好淡完")
     }
 
     // MARK: - 悬浮歌词:拖窗口边缘改宽度(OverlayWidthDrag)
     do {
-        typealias D = OverlayWidthDrag
         let size = CGSize(width: 400, height: 150)
-        expectEqual(D.edge(at: CGPoint(x: 3, y: 70), windowSize: size), .leading, "调宽: 左缘 10pt 内算左边")
-        expectEqual(D.edge(at: CGPoint(x: 395, y: 10), windowSize: size), .trailing, "调宽: 右缘 10pt 内算右边")
-        expectEqual(D.edge(at: CGPoint(x: 200, y: 70), windowSize: size), nil, "调宽: 中间不算边缘")
-        expectEqual(D.edge(at: CGPoint(x: 11, y: 70), windowSize: size), nil, "调宽: 离左缘 11pt 已经不算")
-        expectEqual(D.edge(at: CGPoint(x: -2, y: 70), windowSize: size), nil, "调宽: 窗口外不算(那是下层 App 的)")
-        expectEqual(D.edge(at: CGPoint(x: 3, y: 151), windowSize: size), nil, "调宽: 窗口上下之外不算")
-        expectEqual(D.edge(at: CGPoint(x: 9, y: 5), windowSize: CGSize(width: 24, height: 50)), nil,
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: 3, y: 70), windowSize: size), .leading, "调宽: 左缘 10pt 内算左边")
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: 395, y: 10), windowSize: size), .trailing, "调宽: 右缘 10pt 内算右边")
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: 200, y: 70), windowSize: size), nil, "调宽: 中间不算边缘")
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: 11, y: 70), windowSize: size), nil, "调宽: 离左缘 11pt 已经不算")
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: -2, y: 70), windowSize: size), nil, "调宽: 窗口外不算(那是下层 App 的)")
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: 3, y: 151), windowSize: size), nil, "调宽: 窗口上下之外不算")
+        expectEqual(OverlayWidthDrag.edge(at: CGPoint(x: 9, y: 5), windowSize: CGSize(width: 24, height: 50)), nil,
                     "调宽: 窗口很窄时每侧最多四分之一宽")
 
         let start = CGRect(x: 100, y: 500, width: 400, height: 150)
         let range: ClosedRange<CGFloat> = 300 ... 1400
         let screen = CGRect(x: 0, y: 0, width: 1440, height: 900)
         // 自由位置:拖哪边动哪边。
-        var r = D.resizedFrame(start: start, edge: .trailing, deltaX: 60, symmetric: false, widthRange: range, visibleFrame: screen)
+        var r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: 60, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r, CGRect(x: 100, y: 500, width: 460, height: 150), "调宽: 拖右缘右移 60 → 左缘不动、宽 +60")
-        r = D.resizedFrame(start: start, edge: .leading, deltaX: -50, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .leading, deltaX: -50, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r, CGRect(x: 50, y: 500, width: 450, height: 150), "调宽: 拖左缘左移 50 → 右缘不动、宽 +50")
-        r = D.resizedFrame(start: start, edge: .leading, deltaX: 30, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .leading, deltaX: 30, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r.maxX, start.maxX, "调宽: 拖左缘右移时右缘仍不动")
         // 宽度夹进区间。
-        r = D.resizedFrame(start: start, edge: .trailing, deltaX: -300, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: -300, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r.width, 300, "调宽: 不窄于下限")
-        r = D.resizedFrame(start: start, edge: .leading, deltaX: 200, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .leading, deltaX: 200, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r, CGRect(x: 200, y: 500, width: 300, height: 150), "调宽: 左缘拖到下限时右缘仍不动")
         // 被拖的边不越过可见区。
-        r = D.resizedFrame(start: start, edge: .trailing, deltaX: 2000, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: 2000, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r.maxX, screen.maxX, "调宽: 右缘最多拖到可见区右边")
-        r = D.resizedFrame(start: start, edge: .leading, deltaX: -2000, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .leading, deltaX: -2000, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r.minX, screen.minX, "调宽: 左缘最多拖到可见区左边")
-        r = D.resizedFrame(start: start, edge: .trailing, deltaX: 2000, symmetric: false, widthRange: range, visibleFrame: nil)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: 2000, symmetric: false, widthRange: range, visibleFrame: nil)
         expectEqual(r.width, 1400, "调宽: 不沾任何屏时只受区间上限")
         // 预设位置:对称伸缩,中心不动。
-        r = D.resizedFrame(start: start, edge: .trailing, deltaX: 40, symmetric: true, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: 40, symmetric: true, widthRange: range, visibleFrame: screen)
         expectEqual(r, CGRect(x: 60, y: 500, width: 480, height: 150), "调宽: 预设下拖右缘 40 → 两边各长 40")
-        r = D.resizedFrame(start: start, edge: .leading, deltaX: 40, symmetric: true, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .leading, deltaX: 40, symmetric: true, widthRange: range, visibleFrame: screen)
         expectEqual(r.midX, start.midX, "调宽: 预设下拖左缘右移仍居中")
         expectEqual(r.width, 320, "调宽: 预设下拖左缘右移 40 → 窄 80")
-        r = D.resizedFrame(start: start, edge: .trailing, deltaX: 5000, symmetric: true, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: 5000, symmetric: true, widthRange: range, visibleFrame: screen)
         expectEqual(r.width, 1400, "调宽: 预设下对称放大也受区间上限")
         expectEqual(r.minX >= screen.minX && r.maxX <= screen.maxX, true, "调宽: 预设下对称放大不出可见区")
         // 取整。
-        r = D.resizedFrame(start: start, edge: .trailing, deltaX: 10.4, symmetric: false, widthRange: range, visibleFrame: screen)
+        r = OverlayWidthDrag.resizedFrame(start: start, edge: .trailing, deltaX: 10.4, symmetric: false, widthRange: range, visibleFrame: screen)
         expectEqual(r.width, 410, "调宽: 宽度取整")
     }
 
@@ -2817,60 +2806,59 @@ func runOverlayTests() {
     // 就没了。判据里有 sRGB 线性化、alpha 与窗口底色混合、渐变取平均三处,算错了不会崩、
     // 只会让某个配色下文字静默糊掉,肉眼盯界面是发现不了边界的。
     do {
-        typealias L = LyricsWindowBackgroundLuma
 
         // ---- hex 解析:三种合法写法 + 认不出来就是认不出来 ----
-        expectEqual(L.parse(hex: "#000000")?.a, 1, "背景色: 6 位 hex 的 alpha 补满")
-        expectEqual(L.parse(hex: "000000FF")?.a, 1, "背景色: 井号可省")
-        expectEqual(L.parse(hex: "#00000080").map { ($0.a * 100).rounded() / 100 }, 0.5,
+        expectEqual(LyricsWindowBackgroundLuma.parse(hex: "#000000")?.a, 1, "背景色: 6 位 hex 的 alpha 补满")
+        expectEqual(LyricsWindowBackgroundLuma.parse(hex: "000000FF")?.a, 1, "背景色: 井号可省")
+        expectEqual(LyricsWindowBackgroundLuma.parse(hex: "#00000080").map { ($0.a * 100).rounded() / 100 }, 0.5,
                     "背景色: 8 位 hex 读出 alpha")
-        expectEqual(L.parse(hex: "#12345") == nil, true, "背景色: 位数不对 → nil(不要自己编默认色)")
-        expectEqual(L.parse(hex: "#GGGGGG") == nil, true, "背景色: 非十六进制 → nil")
+        expectEqual(LyricsWindowBackgroundLuma.parse(hex: "#12345") == nil, true, "背景色: 位数不对 → nil(不要自己编默认色)")
+        expectEqual(LyricsWindowBackgroundLuma.parse(hex: "#GGGGGG") == nil, true, "背景色: 非十六进制 → nil")
 
         // ---- 不透明色:两端 ----
-        expectEqual(L.prefersLightText(hexes: ["#000000FF"], darkAppearance: false), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#000000FF"], darkAppearance: false), true,
                     "背景色: 纯黑 → 白字")
-        expectEqual(L.prefersLightText(hexes: ["#FFFFFFFF"], darkAppearance: false), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#FFFFFFFF"], darkAppearance: false), false,
                     "背景色: 纯白 → 深色字")
         // 浅黄正是"白字会直接消失"的那一类,加这颗设置之前它必然出事
-        expectEqual(L.prefersLightText(hexes: ["#FFE680FF"], darkAppearance: true), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#FFE680FF"], darkAppearance: true), false,
                     "背景色: 浅黄 → 深色字(不因为系统是深色模式就维持白字)")
         // 默认的自定义色必须落在白字一侧 —— 否则用户切到「纯色」第一眼就是文字翻转
-        expectEqual(L.prefersLightText(hexes: ["#2B2D42FF"], darkAppearance: false), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#2B2D42FF"], darkAppearance: false), true,
                     "背景色: 默认深蓝灰 → 白字")
 
         // ---- 半透明:同一个颜色,结论跟着系统外观走 ----
         // 半透明黑盖在浅色窗口底上,实际看到的是中灰偏亮,白字在上面是看不清的。
         // 这条最容易写错成"只看颜色自己的亮度",那样两种外观会给出同一个答案。
-        expectEqual(L.prefersLightText(hexes: ["#00000080"], darkAppearance: false), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#00000080"], darkAppearance: false), false,
                     "背景色: 半透明黑 + 浅色外观 → 混出中灰,该用深色字")
-        expectEqual(L.prefersLightText(hexes: ["#00000080"], darkAppearance: true), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#00000080"], darkAppearance: true), true,
                     "背景色: 同一个半透明黑 + 深色外观 → 仍然是暗底,白字")
         // 全透明 = 整个就是窗口底色,结论完全由外观决定
-        expectEqual(L.prefersLightText(hexes: ["#FFFFFF00"], darkAppearance: true), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#FFFFFF00"], darkAppearance: true), true,
                     "背景色: alpha 0 → 看的是窗口底色,深色外观下白字")
-        expectEqual(L.prefersLightText(hexes: ["#00000000"], darkAppearance: false), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#00000000"], darkAppearance: false), false,
                     "背景色: alpha 0 + 浅色外观 → 深色字")
 
         // ---- 渐变:取两端平均 ----
-        expectEqual(L.prefersLightText(hexes: ["#000000FF", "#FFFFFFFF"], darkAppearance: false), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#000000FF", "#FFFFFFFF"], darkAppearance: false), false,
                     "背景色: 黑到白渐变取平均(0.5)→ 越过阈值,深色字")
-        expectEqual(L.prefersLightText(hexes: ["#000000FF", "#333333FF"], darkAppearance: false), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#000000FF", "#333333FF"], darkAppearance: false), true,
                     "背景色: 黑到深灰渐变 → 主体仍是暗的,白字")
 
         // ---- 透明窗口下给了壁纸亮度:按壁纸混,不按系统外观猜 ----
         // 深色外观配一张浅色壁纸,20% 黑背景:按窗口底色猜会判成暗底配白字,实际是浅壁纸上的白字、看不见。
-        expectEqual(L.prefersLightText(hexes: ["#00000033"], darkAppearance: true, backdropLuma: 0.8), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#00000033"], darkAppearance: true, backdropLuma: 0.8), false,
                     "背景色: 半透明黑 + 深色外观 + 浅色壁纸 → 深色字")
-        expectEqual(L.prefersLightText(hexes: ["#FFFFFF33"], darkAppearance: false, backdropLuma: 0.02), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#FFFFFF33"], darkAppearance: false, backdropLuma: 0.02), true,
                     "背景色: 半透明白 + 浅色外观 + 深色壁纸 → 白字")
-        expectEqual(L.prefersLightText(hexes: ["#FFFFFFFF"], darkAppearance: false, backdropLuma: 0.02), false,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["#FFFFFFFF"], darkAppearance: false, backdropLuma: 0.02), false,
                     "背景色: 不透明色不受壁纸影响")
 
         // ---- 认不出来时维持这扇窗原来的样子,不要翻转 ----
-        expectEqual(L.prefersLightText(hexes: ["坏值"], darkAppearance: false), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: ["坏值"], darkAppearance: false), true,
                     "背景色: 颜色认不出来 → 维持白字(不拿坏配置去翻转文字)")
-        expectEqual(L.prefersLightText(hexes: [], darkAppearance: false), true,
+        expectEqual(LyricsWindowBackgroundLuma.prefersLightText(hexes: [], darkAppearance: false), true,
                     "背景色: 一个颜色都没有 → 维持白字")
 
         // ---- 档位:一档跟封面,两档自定义完全不碰封面 ----
@@ -2999,7 +2987,6 @@ func runOverlayTests() {
                     "调字号: 每次指针移动都判一次,锁定、长按模式也接")
         expectEqual(controller.contains("setFontZoomCapture(commandHeld && (fontZoomCaptured ? window.frame.contains(loc) : onLyrics))"), true,
                     "调字号: 按着 ⌘ 停在歌词文字上才接,接住后指针不出窗口就一直接着")
-        typealias FZ = OverlayFontZoom
         expectEqual(FZ.modifierPollInterval(pointerStillFor: 0, engaged: false) == 1.0 / 30
                     && FZ.modifierPollInterval(pointerStillFor: 1.9, engaged: false) == 1.0 / 30
                     && FZ.modifierPollInterval(pointerStillFor: 2, engaged: false) == 1.0 / 10

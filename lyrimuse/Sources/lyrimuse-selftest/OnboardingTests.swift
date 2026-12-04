@@ -6,6 +6,9 @@ import LyrimuseCore
 // 收尾页顺序)、第一页开场的时间轴与月桂冠几何(`OnboardingIntro` / `LaurelWreath`)和最后一页那阵撒花的几何(`ConfettiField`)。
 // 「两个宿主只有一份实现」「引导页走的是这些函数」这类跨文件约束靠 contracts 组的源码扫描守着,
 // 那些断言留在那边;勾选切换与勾选即请求权限这两个共享判据在 players 组。
+private typealias F = OnboardingFlow
+private typealias I = OnboardingIntro
+
 func runOnboardingTests() {
     checkOnboardingFlow()
     checkOnboardingIntro()
@@ -116,7 +119,6 @@ func runOnboardingTests() {
 }
 
 private func checkOnboardingFlow() {
-    typealias F = OnboardingFlow
     let allSteps: [OnboardingStep] = [.welcome, .playerChoice, .browserPairing, .background, .displayMode, .done]
 
     // ---- 步骤序列 ----
@@ -416,7 +418,6 @@ private func checkOnboardingFlow() {
 
 // 第一页开场(14 章决策 109):时间轴的先后、光点可复现、光球落在图标上、月桂冠不压图标。
 private func checkOnboardingIntro() {
-    typealias I = OnboardingIntro
 
     // ---- 缓动曲线 ----
     for (name, curve) in [("ease", I.Curve.ease), ("soft", I.Curve.soft), ("easeInOut", I.Curve.easeInOut)] {

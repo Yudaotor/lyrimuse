@@ -4,6 +4,8 @@ import LyrimuseCore
 // 设置窗口节日彩蛋:圣诞 / 元旦 / 春节 / 情人节 / 万圣节 / 愚人节的日期边界(含跨时区、非公历日历、腊月二十九的除夕)、六段不重叠、
 // 调试覆盖、背景飘落与连点反馈在「减弱动态效果」下的分支、连点计数,以及界面那一层的接线契约(动效走粒子发射器、不吃点击、
 // 粒子铺在页面底色里)。见 14 章决策 291、294、295、302。
+private typealias E = SeasonalEasterEgg
+
 func runSeasonalEasterEggTests() {
     func calendar(_ zone: String, _ id: Calendar.Identifier = .gregorian) -> Calendar {
         var c = Calendar(identifier: id)
@@ -313,7 +315,6 @@ func runSeasonalEasterEggTests() {
 
     // ---- 背景层重建、连点那一阵的爱心 ----
     do {
-        typealias E = SeasonalEasterEgg
         expectEqual([E.backdropNeedsRebuild(builtHeight: 600, height: 600), E.backdropNeedsRebuild(builtHeight: 600, height: 601),
                      E.backdropNeedsRebuild(builtHeight: 600, height: 601.5), E.backdropNeedsRebuild(builtHeight: 600, height: 400)],
                     [false, false, true, false], "节日彩蛋: 背景层只在页面比建的时候高出 1 点以上时重建,变矮不重建")

@@ -1,9 +1,10 @@
 import Foundation
 import LyrimuseCore
 
+private typealias P = LaunchWindowPlan
+
 /// 启动时开哪些窗口(14 章决策 62):静默启动一扇都不开,没走完的引导照弹。
 private func checkLaunchWindowPlan() {
-    typealias P = LaunchWindowPlan
     for launching in [false, true] {
         for requested in [false, true] {
             expectEqual(P.dropsSettingsWindow(launching: launching, requested: requested), launching && !requested,
@@ -31,60 +32,59 @@ private func checkLaunchWindowPlan() {
 
 /// 隐身开窗(`invisible=1`)开的歌词窗口重启不重开;用户原本开着的照常重开(14 章决策 234)。
 private func checkLyricsWindowOpenRecord() {
-    typealias R = LyricsWindowOpenRecord
     func fresh(open: Bool, mini: Bool) -> UserDefaults {
         let defaults = InMemoryUserDefaults.make()!
-        defaults.set(open, forKey: R.openKey)
-        defaults.set(mini, forKey: R.miniModeKey)
+        defaults.set(open, forKey: LyricsWindowOpenRecord.openKey)
+        defaults.set(mini, forKey: LyricsWindowOpenRecord.miniModeKey)
         return defaults
     }
     /// 深链隐身开窗走的那一串:开窗入口先记形态、再改写「是不是迷你」,窗口 attach 时记开着。
     func openInvisibly(_ defaults: UserDefaults, mini: Bool) {
-        R.noteInvisibleOpen(defaults)
-        defaults.set(mini, forKey: R.miniModeKey)
-        R.markOpen(defaults, invisibly: true)
+        LyricsWindowOpenRecord.noteInvisibleOpen(defaults)
+        defaults.set(mini, forKey: LyricsWindowOpenRecord.miniModeKey)
+        LyricsWindowOpenRecord.markOpen(defaults, invisibly: true)
     }
 
     let closed = fresh(open: false, mini: false)
     openInvisibly(closed, mini: true)
-    expectEqual([R.isOpen(closed), R.isInvisibleOpen(closed)], [true, true], "隐身开窗: 开着期间照实记开着,另记隐身标记")
-    R.settleAtLaunch(closed)
-    expectEqual([R.isOpen(closed), R.isInvisibleOpen(closed), closed.bool(forKey: R.miniModeKey)], [false, false, false],
+    expectEqual([LyricsWindowOpenRecord.isOpen(closed), LyricsWindowOpenRecord.isInvisibleOpen(closed)], [true, true], "隐身开窗: 开着期间照实记开着,另记隐身标记")
+    LyricsWindowOpenRecord.settleAtLaunch(closed)
+    expectEqual([LyricsWindowOpenRecord.isOpen(closed), LyricsWindowOpenRecord.isInvisibleOpen(closed), closed.bool(forKey: LyricsWindowOpenRecord.miniModeKey)], [false, false, false],
                 "隐身开窗: 原本没开、隐身开着时重启,启动时记成没开(不重开),形态还回隐身开之前")
 
     let userOpen = fresh(open: true, mini: false)
     openInvisibly(userOpen, mini: false)
-    R.markOpen(userOpen, invisibly: true)
-    R.settleAtLaunch(userOpen)
-    expectEqual([R.isOpen(userOpen), R.isInvisibleOpen(userOpen)], [true, false],
+    LyricsWindowOpenRecord.markOpen(userOpen, invisibly: true)
+    LyricsWindowOpenRecord.settleAtLaunch(userOpen)
+    expectEqual([LyricsWindowOpenRecord.isOpen(userOpen), LyricsWindowOpenRecord.isInvisibleOpen(userOpen)], [true, false],
                 "隐身开窗: 用户原本开着、验证再隐身操作,重启照原样重开")
 
     let attachOnly = fresh(open: false, mini: true)
-    expectEqual(R.markOpen(attachOnly, invisibly: true), true, "隐身开窗: 从没开变成开着仍算一次打开")
-    R.settleAtLaunch(attachOnly)
-    expectEqual([R.isOpen(attachOnly), attachOnly.bool(forKey: R.miniModeKey)], [false, true],
+    expectEqual(LyricsWindowOpenRecord.markOpen(attachOnly, invisibly: true), true, "隐身开窗: 从没开变成开着仍算一次打开")
+    LyricsWindowOpenRecord.settleAtLaunch(attachOnly)
+    expectEqual([LyricsWindowOpenRecord.isOpen(attachOnly), attachOnly.bool(forKey: LyricsWindowOpenRecord.miniModeKey)], [false, true],
                 "隐身开窗: 不经开窗入口、窗口 attach 时才认出隐身的,重启同样不重开")
 
     let claimed = fresh(open: false, mini: false)
     openInvisibly(claimed, mini: true)
-    R.claim(claimed)
-    R.settleAtLaunch(claimed)
-    expectEqual([R.isOpen(claimed), claimed.bool(forKey: R.miniModeKey)], [true, true],
+    LyricsWindowOpenRecord.claim(claimed)
+    LyricsWindowOpenRecord.settleAtLaunch(claimed)
+    expectEqual([LyricsWindowOpenRecord.isOpen(claimed), claimed.bool(forKey: LyricsWindowOpenRecord.miniModeKey)], [true, true],
                 "隐身开窗: 之后用户正常打开了这扇,算用户的,重启照常重开")
 
     let closedAfter = fresh(open: false, mini: false)
     openInvisibly(closedAfter, mini: true)
-    R.forget(closedAfter)
-    expectEqual([R.isOpen(closedAfter), R.isInvisibleOpen(closedAfter), closedAfter.bool(forKey: R.miniModeKey)], [false, false, false],
+    LyricsWindowOpenRecord.forget(closedAfter)
+    expectEqual([LyricsWindowOpenRecord.isOpen(closedAfter), LyricsWindowOpenRecord.isInvisibleOpen(closedAfter), closedAfter.bool(forKey: LyricsWindowOpenRecord.miniModeKey)], [false, false, false],
                 "隐身开窗: 隐身开的那扇关掉,记成没开、形态还回去")
 
     let normal = fresh(open: false, mini: true)
-    expectEqual(R.markOpen(normal, invisibly: false), true, "正常打开: 从没开变成开着")
-    expectEqual(R.markOpen(normal, invisibly: false), false, "正常打开: 已经开着不再算一次")
-    R.settleAtLaunch(normal)
-    expectEqual([R.isOpen(normal), R.isInvisibleOpen(normal)], [true, false], "正常打开: 重启照常重开")
-    R.forget(normal)
-    expectEqual([R.isOpen(normal), normal.bool(forKey: R.miniModeKey)], [false, true], "正常打开: 关窗只记没开,形态不动")
+    expectEqual(LyricsWindowOpenRecord.markOpen(normal, invisibly: false), true, "正常打开: 从没开变成开着")
+    expectEqual(LyricsWindowOpenRecord.markOpen(normal, invisibly: false), false, "正常打开: 已经开着不再算一次")
+    LyricsWindowOpenRecord.settleAtLaunch(normal)
+    expectEqual([LyricsWindowOpenRecord.isOpen(normal), LyricsWindowOpenRecord.isInvisibleOpen(normal)], [true, false], "正常打开: 重启照常重开")
+    LyricsWindowOpenRecord.forget(normal)
+    expectEqual([LyricsWindowOpenRecord.isOpen(normal), normal.bool(forKey: LyricsWindowOpenRecord.miniModeKey)], [false, true], "正常打开: 关窗只记没开,形态不动")
 }
 
 /// 启动重开歌词窗口(07 章决策 124):开了核对、没上屏再开的状态机,以及 App 侧接线。
@@ -92,14 +92,13 @@ func checkLyricsWindowLaunchRestore() {
     print("\n== 歌词窗口启动重开 ==")
     checkLaunchWindowPlan()
     checkLyricsWindowOpenRecord()
-    typealias R = LyricsWindowLaunchRestore
-    let hidden = R.Probe(onScreen: false, stillWanted: true)
-    let shown = R.Probe(onScreen: true, stillWanted: true)
-    let closed = R.Probe(onScreen: false, stillWanted: false)
+    let hidden = LyricsWindowLaunchRestore.Probe(onScreen: false, stillWanted: true)
+    let shown = LyricsWindowLaunchRestore.Probe(onScreen: true, stillWanted: true)
+    let closed = LyricsWindowLaunchRestore.Probe(onScreen: false, stillWanted: false)
     /// 按给定的核对结果一步步问,走到结局为止。
-    func walk(_ probes: [R.Probe]) -> [R.Step] {
-        var restore = R()
-        var steps: [R.Step] = []
+    func walk(_ probes: [LyricsWindowLaunchRestore.Probe]) -> [LyricsWindowLaunchRestore.Step] {
+        var restore = LyricsWindowLaunchRestore()
+        var steps: [LyricsWindowLaunchRestore.Step] = []
         for probe in probes {
             let step = restore.next(probe)
             steps.append(step)
@@ -120,11 +119,11 @@ func checkLyricsWindowLaunchRestore() {
                 "启动重开: 开过一次后用户关了窗(或 App 在退出)就不再开")
     expectEqual(walk([shown]), [.finish(.restored(attempts: 0))], "启动重开: 开之前窗口已经在屏上,一次都不开")
     expectEqual(walk([closed]), [.finish(.stopped(attempts: 0))], "启动重开: 开之前就不该开了,一次都不开")
-    expectEqual(walk([hidden, R.Probe(onScreen: true, stillWanted: false)]),
+    expectEqual(walk([hidden, LyricsWindowLaunchRestore.Probe(onScreen: true, stillWanted: false)]),
                 [.open(checkAfter: 1.5), .finish(.restored(attempts: 1))], "启动重开: 上屏优先于还该不该开")
-    let total = R.firstDelay + R.checkDelays.reduce(0, +)
+    let total = LyricsWindowLaunchRestore.firstDelay + LyricsWindowLaunchRestore.checkDelays.reduce(0, +)
     expectEqual(total <= 15, true, "启动重开: 前后不超过 15 秒(实际 \(total))")
-    expectEqual(R.firstDelay, 0.5, "启动重开: 首开等 0.5 秒,同引导")
+    expectEqual(LyricsWindowLaunchRestore.firstDelay, 0.5, "启动重开: 首开等 0.5 秒,同引导")
 
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func source(_ path: String) -> String {

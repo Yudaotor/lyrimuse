@@ -5,6 +5,10 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias B = LyricsBackupArchive
+private typealias L = LocalPlaybackSource
+private typealias S = LyricsOffsetStore
+
 @MainActor
 func runLyricsOffsetTests() {
     // ---- LyricsOffsetStore: 校正值 key 要按"歌词内容"区分,不能只按歌手/歌名 ----
@@ -62,7 +66,6 @@ func runLyricsOffsetTests() {
 
     // ---- 备份归档:文件名第一道闸按 Unicode 标量查 / 解压有上限 ----
     do {
-        typealias B = LyricsBackupArchive
         expectEqual(B.sanitizedFileName("a/\u{338}b.lrc") == nil, true, "备份文件名: 斜杠后跟组合字符也拒收")
         expectEqual(B.sanitizedFileName(".\u{301}x.lrc") == nil, true, "备份文件名: 点开头后跟组合字符也拒收")
         expectEqual(B.sanitizedFileName("a\u{0}b.lrc") == nil, true, "备份文件名: 控制字符拒收")
@@ -605,7 +608,6 @@ func runLyricsOffsetTests() {
     // 数据取自 Dean Lewis《Be Alright》:歌词按立体声版(196.373s)打轴,Music.app 放空间音频版时报 198.698s,
     // TTML 写着空间音频版歌词晚 1.672s。引擎口径是「正数 = 提前」,所以叠进去的是 -1672。
     do {
-        typealias L = LocalPlaybackSource
         let cue = LRCParser.SpatialAudioCue(lyricOffsetMs: 1672, stereoDurationMs: 196373)
         let am = PlaybackPlayer.appleMusic.bundleIdentifier
         expectEqual(L.spatialAudioOffsetMs(cue: cue, bundleID: am, playingDuration: 198.698, isMusicVideo: false), -1672,
@@ -668,7 +670,6 @@ func runLyricsOffsetTests() {
     // 只在放电台时生效,按「台标哈希 + 曲目」记。成因见 LyricsOffsetStore.radioOffsets 头注:
     // 电台元数据比声音晚,δ 每首不同但同一首可复现,系统里量不出来,只能靠耳朵校一次。
     do {
-        typealias S = LyricsOffsetStore
         let hashA = "CgkIBRoF0aDTpxkQBA"   // 实测值:petal radio
         let hashB = "CgkIBRoF6d-JrhkQBA"   // 实测值:另一个台
         let track = S.trackKey(artist: "Ariana Grande", title: "kiss me", lyrics: "[00:01.00]a\n", lyricsYRC: "")

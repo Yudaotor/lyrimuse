@@ -4,6 +4,9 @@ import LyrimuseCore
 // 连接 ListenBrainz:Token 草稿校验通过才存、换了 Token 当场撤红标、「更改」从空的开始、断开、Last.fm 报错旁的「改用 ListenBrainz」。
 // 见 12 章决策 113。
 
+private typealias LB = ListenBrainzSubmitStatus
+private typealias P = ListenBrainzLinkPreview
+
 @MainActor
 func runListenBrainzLinkChecks() {
     print("\n== 连接 ListenBrainz ==")
@@ -65,7 +68,6 @@ func runListenBrainzLinkChecks() {
 
     // ---- 换了 Token 撤掉的那一次被拒不再报,引擎之后再被拒照报 ----
     do {
-        typealias LB = ListenBrainzSubmitStatus
         let info = LB.Info(schema: 1, kind: "auth", status: 401, since: 1_800_000_000)
         expectEqual(LB.shown(info, dismissedSince: nil), info, "撤红标: 没撤过照报")
         expectEqual(LB.shown(info, dismissedSince: info.since), nil, "撤红标: 撤掉的那一次不报(引擎删文件之前读到的还是它)")
@@ -85,7 +87,6 @@ func runListenBrainzLinkChecks() {
 
     // ---- 调试预览:各状态怎么画 ----
     do {
-        typealias P = ListenBrainzLinkPreview
         expectEqual(P.allCases.filter(\.hidesConnection), [.disconnected, .checking], "调试预览: 当作没连接的两档")
         expectEqual(P.allCases.compactMap(\.draftState), [.checking, .invalid, .unreachable], "调试预览: 盖草稿校验结论的三档")
         expectEqual(P.allCases.filter { $0.draftPlaceholder != nil }, [.checking, .invalid, .unreachable, .validated],

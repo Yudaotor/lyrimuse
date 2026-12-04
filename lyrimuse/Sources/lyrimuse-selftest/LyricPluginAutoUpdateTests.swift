@@ -4,6 +4,9 @@ import LyrimuseCore
 // 自定义歌词来源的自动检查更新(14 章「自定义歌词来源」):开关怎么存、哪个来源什么时候该查(一天一次、开关、错开,都用
 // 给定的时刻算,不等真实时间)、查完的结论怎么记和怎么读回、记录文件跟着来源目录走,以及 App 里几处接线的源码契约。
 
+private typealias Record = LyricPluginUpdateRecord
+private typealias Schedule = LyricPluginUpdateSchedule
+
 @MainActor
 func runLyricPluginAutoUpdateTests() {
     lyricPluginAutoUpdateSetting()
@@ -89,7 +92,6 @@ private func autoUpdateSource(_ id: String = "com.example.a", on: Bool = true, a
 }
 
 private func lyricPluginAutoUpdateDue() {
-    typealias Schedule = LyricPluginUpdateSchedule
     func due(_ source: Source, auto: Bool = true) -> Bool {
         Schedule.isDue(source, now: autoUpdateNow, autoCheck: auto)
     }
@@ -123,7 +125,6 @@ private func lyricPluginAutoUpdateDue() {
 }
 
 private func lyricPluginAutoUpdateNext() {
-    typealias Schedule = LyricPluginUpdateSchedule
     let launched = autoUpdateNow.addingTimeInterval(-3600)
     func next(_ sources: [Source], auto: Bool = true, launchedAt: Date = launched, lastRunAt: Date? = nil) -> String? {
         Schedule.next(sources, now: autoUpdateNow, autoCheck: auto, launchedAt: launchedAt, lastRunAt: lastRunAt)
@@ -212,7 +213,6 @@ private func lyricPluginAutoUpdateNext() {
 // MARK: - 记账
 
 private func lyricPluginUpdateRecordBookkeeping() {
-    typealias Record = LyricPluginUpdateRecord
     let t0 = Date(timeIntervalSince1970: 1_800_000_000), t1 = t0.addingTimeInterval(90_000), t2 = t1.addingTimeInterval(90_000)
     let installed = "aa11", newer = "bb22"
     func finish(_ finding: LyricPluginUpdateFinding, after previous: Record? = nil, installed sha: String? = installed, at: Date = t0) -> Record {

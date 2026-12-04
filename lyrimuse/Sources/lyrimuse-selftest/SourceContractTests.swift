@@ -4,6 +4,18 @@ import Foundation
 // 跨文件契约(多数靠 #filePath 扫源码文本)。按小节分成四组(main.swift 注册表里 contracts-*),各起一个进程并行跑:
 // 往哪一组加断言就写进对应函数体里(顺序执行,失败只计数不中断),挑耗时少的那组。要开新的一组见 main.swift 顶部说明。
 
+private struct CatalogPairs {
+    var zh: [String: String] = [:]
+    /// 简体以外每种语言的表(catalog 语言码 → 键 → 值)。
+    var translations: [String: [String: String]] = [:]
+    /// 缺译的「语言 键」。新加文案必须把当前支持的语言都写全,所以这里不回退简体放行,
+    /// 而是记下来让下面那条断言红(生成脚本对同一情况也是直接失败)。
+    var missing: [String] = []
+    /// 显式 zh-Hans 值和键不一致的键。简体就是键本身,值不等于键时界面显示的是值,
+    /// 改了键(源码字面量)界面照旧显示旧文案。
+    var staleHans: [String] = []
+}
+
 @MainActor
 func runSourceContractTests() {
     // 歌词窗口播控排两侧的随机 / 循环格:按钮不显示时照样占着定宽,主三键居中;两颗键各按播放器此刻能切哪几档显示。
@@ -323,17 +335,6 @@ func runSourceContractTests() {
             .appendingPathComponent("Localization/Localizable.xcstrings").path
         let resources = sourcesDir.appendingPathComponent("lyrimuse/Resources")
 
-        struct CatalogPairs {
-            var zh: [String: String] = [:]
-            /// 简体以外每种语言的表(catalog 语言码 → 键 → 值)。
-            var translations: [String: [String: String]] = [:]
-            /// 缺译的「语言 键」。新加文案必须把当前支持的语言都写全,所以这里不回退简体放行,
-            /// 而是记下来让下面那条断言红(生成脚本对同一情况也是直接失败)。
-            var missing: [String] = []
-            /// 显式 zh-Hans 值和键不一致的键。简体就是键本身,值不等于键时界面显示的是值,
-            /// 改了键(源码字面量)界面照旧显示旧文案。
-            var staleHans: [String] = []
-        }
         func catalogPairs(_ path: String, languages: [String]) -> CatalogPairs? {
             guard let data = FileManager.default.contents(atPath: path),
                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -1047,7 +1048,7 @@ func runSourceContractTests() {
                 // 电台放到歌也没有歌词。这一侧的 duration 只影响进度条分母,不写歌词缓存。
                 expectEqual(mcc.contains("duration: isRadio ? nil"), false,
                             "电台: App 侧不能把 duration 置空 —— 进度锚点以 duration > 0 为闸,置空等于整档没歌词")
-                expectEqual(mcc.contains("reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? iina?.position ?? vlc?.position ?? swinsian?.position ?? foobarLoop ?? stretched"), true,
+                expectEqual(sourceHas(mcc, "let positions: [Double?] = [amazonPosition, radioPosition, pine?.position, cog?.position, iina?.position, vlc?.position, swinsian?.position, foobarLoop, stretched]"), true,
                             "电台: 位置要用自己那块单曲表,取不到再退回原读数")
                 expectEqual(mcc.contains("guard mediaControl.isRadio != true || perTrackRadio else { return mediaControl }"), true,
                             "电台: 整档节目口径的台不能借 AppleScript 那份位置(它同样是整档节目的);只有判成单曲位置的那首才借")

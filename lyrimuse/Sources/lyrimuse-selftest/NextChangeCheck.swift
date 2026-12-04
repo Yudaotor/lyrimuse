@@ -2,29 +2,30 @@ import AppKit
 import Foundation
 import LyrimuseCore
 
+private struct Snap: Equatable {
+    var index: Int?
+    var scrollIndex: Int?
+    var overlapping: [Int]
+    var line: SyncedLyricLine?
+    var compactLine: SyncedLyricLine?
+    var compactPlaceholder: Bool
+    var compactDwellMs: Int?
+    var compactLeadInMs: Int?
+    var nextText: String?
+    var nextSide: LyricDuet.Side?
+    var nextRomanization: String?
+    var nextTranslation: String?
+    var nextWordGroups: [SyncedLyricWordGroup]?
+    var gapIndex: Int?
+    var rawGap: LyricsGapWindow?
+    var surfaces: [LyricsSyncEngine.SurfaceLyrics]
+}
+
 /// 沿时间轴每 `step` 毫秒取一次 `tickQuery` 和各展示面 `surfaceTick` 的结果,核对 `LyricsSyncEngine.nextChangeMs`
 /// 只会早不会晚:它报的时刻晚于这一点;从这一点往后第一个结果变了的取样点不早于它报的时刻;报 nil 时往后再也不变。
 /// 返回不符的取样点说明,最多 `limit` 条。
 func nextChangeViolations(_ engine: LyricsSyncEngine, from start: Int, through end: Int, step: Int,
                           trackEndMs: Int? = nil, limit: Int = 5) -> [String] {
-    struct Snap: Equatable {
-        var index: Int?
-        var scrollIndex: Int?
-        var overlapping: [Int]
-        var line: SyncedLyricLine?
-        var compactLine: SyncedLyricLine?
-        var compactPlaceholder: Bool
-        var compactDwellMs: Int?
-        var compactLeadInMs: Int?
-        var nextText: String?
-        var nextSide: LyricDuet.Side?
-        var nextRomanization: String?
-        var nextTranslation: String?
-        var nextWordGroups: [SyncedLyricWordGroup]?
-        var gapIndex: Int?
-        var rawGap: LyricsGapWindow?
-        var surfaces: [LyricsSyncEngine.SurfaceLyrics]
-    }
     func snap(_ t: Int) -> Snap {
         let r = engine.tickQuery(atMs: t, trackEndMs: trackEndMs)
         return Snap(index: r.index, scrollIndex: r.scrollIndex, overlapping: r.overlappingIndices, line: r.line,

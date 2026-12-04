@@ -115,7 +115,9 @@ def main(argv):
     t0 = time.time()
     # -trimpath:编出来的东西不带源码所在目录,同一份引擎在主工作树、各校验目录、build.sh 的源码快照里编,
     # go 的编译缓存共用一份(不带它时每个目录各存一份,换目录还得整包重编)。
-    built = subprocess.run(['go', 'test', '-c', '-trimpath', '-tags', 'devtools', '-o', binary, '.'], cwd=engine)
+    # -vet=off:同 run_other_packages,vet 由 commit-checks.sh 对整个模块另跑(CI 同样另跑),见 15 章决策 149。
+    built = subprocess.run(['go', 'test', '-c', '-trimpath', '-tags', 'devtools', '-vet=off', '-o', binary, '.'],
+                           cwd=engine)
     if built.returncode != 0:
         return built.returncode
     t1 = time.time()

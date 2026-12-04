@@ -4623,7 +4623,10 @@ public enum MediaControlClient {
             reportedElapsed = cogStream.position
             reportedAnchor = cogStream.anchorPosition
         } else {
-            reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? iina?.position ?? vlc?.position ?? swinsian?.position ?? foobarLoop ?? stretched
+            // 依次取第一个有值的。别写回一条 ?? 长链:类型检查要两秒多(见 15 章决策 149)。
+            let positions: [Double?] = [amazonPosition, radioPosition, pine?.position, cog?.position, iina?.position,
+                                        vlc?.position, swinsian?.position, foobarLoop, stretched]
+            reportedElapsed = positions.lazy.compactMap { $0 }.first
             reportedAnchor = amazonPosition ?? radioPosition ?? foobarLoop ?? raw.elapsedTime
         }
         // VLC 暂停时照报速率 1,按暂停报 0。

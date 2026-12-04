@@ -1,10 +1,21 @@
 import Foundation
 import LyrimuseCore
 
+private typealias Frame = KugouIPadNowPlaying.Frame
+private typealias K = KugouIPadNowPlaying
+private typealias L = LocalPlaybackSource
+private typealias MC = MediaControlClient
+private typealias N = KugouIPadTitleRepair.Names
+private typealias R = KugouIPadTitleRepair
+
+private struct Step {
+    let names: N
+    let elapsed: Double
+    let ts: Double
+    let now: Double
+}
+
 func runKugouIPadTests() {
-    typealias K = KugouIPadNowPlaying
-    typealias Frame = KugouIPadNowPlaying.Frame
-    typealias L = LocalPlaybackSource
     let mac = PlaybackPlayer.kugou.bundleIdentifier
     func at(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_795_401_800 + s) }
     func ms(_ d: Date?) -> Int? { d.map { Int(($0.timeIntervalSince1970 * 1000).rounded()) } }
@@ -384,7 +395,6 @@ func runKugouIPadTests() {
                     && sourceHas(local, "trackPosSeconds = reported\n posErrEMA = 0\n return (trackPosSeconds, true)\n }\n // QQ 发了一个新锚点"),
                     true, "iPad 酷狗长停恢复接线: 位置那一侧读到晚锚点就对齐、记下这一份")
 
-        typealias MC = MediaControlClient
         let track = MediaControlSnapshot.trackKey(artist: "宋冬野", title: song)
         let kept = MC.PlayingAnchor(track: track, elapsed: 9.795, timestamp: "@1795442502749976", instant: us(1_795_442_502_749_976))
         func stale(_ ts: String, late: Bool, bundleID: String? = mac) -> Bool {
@@ -466,8 +476,6 @@ func runKugouIPadTests() {
 
     // ---- 自然连播不报新歌名:按录到的真实序列(随机模式三次之一) ----
     do {
-        typealias R = KugouIPadTitleRepair
-        typealias N = KugouIPadTitleRepair.Names
         var seen: R.Seen?
         var pending: R.Pending?
         var queue: R.Queue?
@@ -528,18 +536,10 @@ func runKugouIPadTests() {
 
     // ---- 换歌名:新歌名先到、时长是 0 或上一首的,稍后补真时长,不算换歌(按录到的真实序列) ----
     do {
-        typealias R = KugouIPadTitleRepair
-        typealias N = KugouIPadTitleRepair.Names
         var seen: R.Seen?
         var pending: R.Pending?
         var queue: R.Queue?
         func epoch(_ s: Double) -> Date { Date(timeIntervalSince1970: 1_795_484_000 + s) }
-        struct Step {
-            let names: N
-            let elapsed: Double
-            let ts: Double
-            let now: Double
-        }
         func feed(_ steps: [Step]) -> [N] {
             seen = nil
             pending = nil
@@ -665,7 +665,6 @@ func runKugouIPadTests() {
 
     // ---- 换歌名:在名单里挑 ----
     do {
-        typealias R = KugouIPadTitleRepair
         let a = R.Song(title: "AYOU (重新出发吗)", artist: "叶子舒", album: "AYOU(重新出发吗)", seconds: 204)
         let b = R.Song(title: "雨过后的风景", artist: "Dizzy Dizzo (蔡诗芸)", album: "", seconds: 204)
         let prev = R.Song(title: "安和桥", artist: "宋冬野", album: "安和桥北", seconds: 251)
@@ -685,7 +684,6 @@ func runKugouIPadTests() {
 
     // ---- 换歌名:单问那一份、名单文件 ----
     do {
-        typealias R = KugouIPadTitleRepair
         R.resetForTesting()
         defer { R.resetForTesting() }
         func helper(_ title: String, duration: Double, elapsed: Double, ts: Double) -> Data {

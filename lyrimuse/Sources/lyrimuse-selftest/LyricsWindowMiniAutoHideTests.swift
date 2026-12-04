@@ -1,11 +1,12 @@
 import Foundation
 import LyrimuseCore
 
+private typealias H = LyricsWindowMiniAutoHide
+
 /// 迷你窗「暂停时隐藏」「纯音乐/无歌词时隐藏」「广告时隐藏」「全屏时隐藏」「截屏时隐藏」(07 章决策 142、190、209):
 /// 判据、翻转动作、接线。
 func checkLyricsWindowMiniAutoHide() {
     print("\n== 迷你窗暂停 / 无歌词 / 广告 / 全屏 / 截屏时隐藏 ==")
-    typealias H = LyricsWindowMiniAutoHide
     func hides(_ pausedOn: Bool, playing: Bool, _ fullOn: Bool, covered: Bool,
                noLyricsOn: Bool = false, lacks: Bool = false, adsOn: Bool = false, ad: Bool = false) -> Bool {
         H.hides(hideWhenNotPlaying: pausedOn, isPlaying: playing, hideWhenNoLyrics: noLyricsOn, lacksLyrics: lacks,

@@ -1,6 +1,12 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = IINAControls
+private typealias Command = PlaybackMenuControl.Command
+private typealias H = IINAPlayhead
+private typealias I = IINAPlayerInfo
+private typealias Route = MusicPlaybackController.ControlRoute
+
 /// IINA:视频与换文件过渡帧的判定、位置那块表(开播补量、旧位置重报不采信、改速接续、暂停恢复跳转照锚点、按进度滑块校准)、
 /// 认滑块、媒体类型从两条路解出来、登记与接线契约。数照真机录到的锚点时序(16 章 IINA 一节)。
 @MainActor
@@ -11,7 +17,6 @@ func runIINATests() {
 
     // ---- 视频与换文件那一帧过渡 ----
     do {
-        typealias I = IINAPlayerInfo
         let iina = I.bundleID
         expectEqual([I.isVideo(bundleID: iina, mediaType: I.videoMediaType),
                      I.isVideo(bundleID: iina, mediaType: "kMRMediaRemoteNowPlayingInfoTypeAudio"),
@@ -77,7 +82,6 @@ func runIINATests() {
     }
 
     // ---- 位置那块表 ----
-    typealias H = IINAPlayhead
     func anchor(_ el: Double, _ s: Double, playing: Bool = true, rate: Double? = nil, track: String = "a") -> H.Anchor {
         H.Anchor(track: track, elapsed: el, at: at(s), playing: playing, rate: rate ?? (playing ? 1 : 0))
     }
@@ -247,7 +251,6 @@ func runIINATests() {
                      seek.kind == .seek, near(seek.base, 0), seekMid.kind == .seek, near(seekMid.base, 8)],
                     [true, true, true, true, true, true, true],
                     "IINA 表: 过渡帧之后同一首从开头来的锚点是重新载入,按开播补量、读滑块;没见过渡帧的(跳回开头)、位置不在开头的照跳转")
-        typealias I = IINAPlayerInfo
         I.reset()
         func snap(_ type: String, bundle: String = I.bundleID) -> MediaControlSnapshot {
             var s = MediaControlSnapshot.forReplay(title: "IINA咔哒短", artist: "", duration: 20, elapsedTime: 19.66, playing: true,
@@ -371,7 +374,7 @@ func runIINATests() {
 
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual([sourceHas(client, "let iina = bundleID == IINAPlayhead.bundleID && !isRadio\n            && !IINAPlayerInfo.isVideo(bundleID: bundleID, mediaType: raw.mediaType)"),
-                     sourceHas(client, "?? cog?.position ?? iina?.position ??"),
+                     sourceHas(client, "cog?.position, iina?.position,"),
                      sourceHas(client, "if iina?.precise == true { snapshot.positionIsPrecise = true }"),
                      sourceHas(client, "?? iina?.dueBy ??"),
                      sourceHas(client, "|| swinsian != nil || iina != nil"),
@@ -401,9 +404,6 @@ func runIINATests() {
 
     // ---- 音乐模式窗口上的键、循环档、待播列表、继续播放(02 章决策 316)----
     do {
-        typealias C = IINAControls
-        typealias Command = PlaybackMenuControl.Command
-        typealias Route = MusicPlaybackController.ControlRoute
         // 子元素次序是播放键、上一首、下一首,按横坐标排才是一行里的左中右
         let row = [CGRect(x: 160, y: 300, width: 30, height: 30), CGRect(x: 100, y: 302, width: 30, height: 30),
                    CGRect(x: 220, y: 299, width: 30, height: 30)]
@@ -563,7 +563,6 @@ func runIINATests() {
 
     // ---- 一个标签存了几份值(「;」连着) ----
     do {
-        typealias I = IINAPlayerInfo
         let iina = I.bundleID
         let eason = "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8};陈奕迅"
         let cloudy = "\u{D2}\u{F5}\u{CC}\u{EC}\u{BF}\u{EC}\u{C0}\u{D6};阴天快乐"

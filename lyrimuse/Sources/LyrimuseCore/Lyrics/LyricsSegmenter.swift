@@ -75,10 +75,11 @@ public struct LineLayoutBudget {
         self.init(key: key, main: Row(maxWidth: maxWidth, measure: measure))
     }
 
+    private final class Box { var values: [String: CGFloat] = [:] }
+
     /// 同一份预算,量宽函数套上缓存:断一首歌时同一个词、同一句要量很多遍。缓存只活在这一份副本里。
     public func memoized() -> LineLayoutBudget {
         func cached(_ f: @escaping (String) -> CGFloat) -> (String) -> CGFloat {
-            final class Box { var values: [String: CGFloat] = [:] }
             let box = Box()
             return { text in
                 if let v = box.values[text] { return v }
@@ -401,6 +402,12 @@ public enum LyricsSegmenter {
         var text: String { words.map(\.text).joined() }
     }
 
+    /// 整行罗马音跟原文的对齐,第一次要用时才算(按组拆的行用不到),这一句的几种切法共用。
+    private final class AlignerBox {
+        var made = false
+        var aligner: Romanizer.RomanizationAligner?
+    }
+
     /// 把一句拆成每行都放得下的最少段数。拆不出来(一个字都放不下)返回 nil。
     static func split(_ line: Line, budget: LineLayoutBudget) -> [Part]? {
         let mainLimit = budget.main.maxWidth
@@ -411,11 +418,6 @@ public enum LyricsSegmenter {
         let joinedText = words.map(\.text).joined()
         let script = line.script ?? Romanizer.script(ofLine: line.text, song: .other)
         let wordBreaks = WordBreaks(text: joinedText, script: script)
-        /// 整行罗马音跟原文的对齐,第一次要用时才算(按组拆的行用不到),这一句的几种切法共用。
-        final class AlignerBox {
-            var made = false
-            var aligner: Romanizer.RomanizationAligner?
-        }
         let alignerBox = AlignerBox()
         /// 整行罗马音按主行的切口(原文 UTF-16 下标)切成各段的;对不上、或有一段放不下返回 nil。
         func alignedRomanization(_ romanization: String, cuts: [Int], row: LineLayoutBudget.Row,

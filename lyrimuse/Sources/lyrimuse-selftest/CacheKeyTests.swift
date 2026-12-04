@@ -5,6 +5,9 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias D = EnrichIndexDiff
+private typealias W = LyricsWordFormatSwitch
+
 @MainActor
 func runCacheKeyTests() {
     // ---- 歌词文件夹的后缀表 / 逐字格式名:跟引擎 lyricsAllFileSuffixes / resolveLyricsWordFormats 同一份 ----
@@ -19,7 +22,6 @@ func runCacheKeyTests() {
         expectEqual(LyricsWordFormat.resolve(["future", "ttml", "ttml", "qrc"]), [.ttml, .qrc], "逐字格式: 认不得的、重复的去掉")
         expectEqual(LyricsWordFormat.resolve(["future"]), [.yrc], "逐字格式: 一个都认不得时只写 YRC")
         // 换格式的进度(引擎 lyricswordformatstatus.go 写,设置页那一行读):别的一趟、更早的一趟不认,没接手 / 跑到一半没了算等下次启动。
-        typealias W = LyricsWordFormatSwitch
         let at = Date(timeIntervalSince1970: 1_000_000)
         func st(_ formats: [String] = ["ttml"], running: Bool = true, done: Int = 0, total: Int = 0,
                 started: Int64 = 1_000_000, updated: Int64 = 1_000_001) -> W.Status {
@@ -237,7 +239,6 @@ func runCacheKeyTests() {
 
         // 「歌词管理」被动补读(轮询、窗口重新露出来)只解码索引里变了的那几条,只重建这几行(11 章决策 164)。
         do {
-            typealias D = EnrichIndexDiff
             func entry(_ i: Int, cover: String = "c") -> String {
                 #""k|\#(i)|a":{"cover_url":"\#(cover)\#(i)","body_crc":\#(i + 1),"body_fields":129}"#
             }

@@ -5,6 +5,11 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias G = KugouEditorialInfo
+private typealias K = KuwoEditorialInfo
+private typealias P = PlatformLinks
+private typealias Q = LyricQuotePicker
+
 @MainActor
 func runIdlePageTests() {
     // MARK: - 停播页:最近记录「第 N 次听」的换算(RecentPlayOrdinal,从 UI 下沉)
@@ -142,7 +147,6 @@ func runIdlePageTests() {
         func L(_ ms: Int, _ t: String) -> LyricQuotePicker.Line {
             LyricQuotePicker.Line(timeMs: ms, text: t)
         }
-        typealias Q = LyricQuotePicker
 
         // 核心回归:一句话被拆到两行上时必须并回来。单摆「我们」没有任何意义,
         // 这正是现象是的形状(LRC 的行是打轴单位、不是句子单位)。
@@ -193,7 +197,6 @@ func runIdlePageTests() {
 
     // MARK: - 各平台跳转链接的纯判据(PlatformLinks)
     do {
-        typealias P = PlatformLinks
         // 搜索兜底 vs 真·歌曲页。判据与引擎的 isQQSearchFallbackURL 同源(qq.go:49-54)——
         // 把兜底链接当"这首歌的页面"给出去,用户点了会被丢到搜索结果页还得再点一次。
         expectEqual(P.isQQSearchFallback("https://y.qq.com/n/ryqq/search?w=%E7%A8%BB%E9%A6%99"), true,
@@ -311,7 +314,6 @@ func runIdlePageTests() {
                     "别的站点不认")
         expectEqual(P.spotifyArtistID(fromPage: nil), nil, "没有歌手页")
         do {
-            typealias K = KuwoEditorialInfo
             expectEqual(K.songID(fromSongPage: URL(string: "https://www.kuwo.cn/play_detail/359236703")), "359236703", "酷我歌曲页 → 曲目 id")
             expectEqual(K.songID(fromSongPage: URL(string: "https://www.kuwo.cn/album_detail/50024405")), nil, "酷我专辑页不当歌曲页")
             expectEqual(K.songID(fromSongPage: URL(string: "https://example.com/play_detail/1")), nil, "别的站点不认")
@@ -332,7 +334,6 @@ func runIdlePageTests() {
             expectEqual(K.decodeEntities("A &unknown; B &amp"), "A &unknown; B &amp", "酷我简介: 认不出的实体原样留着")
         }
         do {
-            typealias G = KugouEditorialInfo
             expectEqual(P.kugouAlbumURL(id: "966846")?.absoluteString, "https://www.kugou.com/album/info/966846/", "酷狗专辑页 URL")
             expectEqual(P.kugouAlbumURL(id: "-1") == nil, true, "酷狗专辑页: 本机曲库的 -1 不拼")
             expectEqual(P.kugouAlbumURL(id: nil) == nil, true, "酷狗专辑页: 没有专辑 id")

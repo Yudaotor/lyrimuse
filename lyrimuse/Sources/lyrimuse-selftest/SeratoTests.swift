@@ -2,11 +2,25 @@ import Foundation
 import LyrimuseCore
 import SQLite3
 
+private typealias C = MusicPlaybackController
+private typealias E = SeratoEdition
+private typealias M = SeratoStreaming
+private typealias S = SeratoPlayerInfo
+private typealias T = SeratoTrackStart
+
+private struct Replay {
+    var database: String
+    var log: String
+    var file: String
+    var asset: Int
+}
+
+private struct Play { var stream: String; var load: Int64; var lines: [Double]; var press: Double; var analysed: Double; var modified: Int64 }
+
 /// Serato DJ:历史库的读法(按真机 `master.sqlite` 的表结构建的测试库)、开播判定、文件路径、上台时刻、挑哪一台、
 /// 合成快照、控制一律不发、接线契约。
 @MainActor
 func runSeratoTests() {
-    typealias S = SeratoPlayerInfo
     let t0: Int64 = 1_795_000_000
     let at = Date(timeIntervalSince1970: TimeInterval(t0))
     func entry(_ id: Int64, deck: String = "1", title: String = "歌", artist: String = "歌手", length: Double? = 240,
@@ -331,7 +345,6 @@ func runSeratoTests() {
 
     // ---- 起播点(节拍网格起点)与按播放的时刻(运行日志) ----
     do {
-        typealias T = SeratoTrackStart
         func bigEndian64(_ value: Double) -> [UInt8] { (0..<8).map { UInt8(truncatingIfNeeded: value.bitPattern >> (56 - 8 * $0)) } }
         func tempoMap(_ start: Double) -> [UInt8] { [2, 0, 0, 1] + bigEndian64(start) + [UInt8](repeating: 0, count: 37) }
         let clickTempoMap: [UInt8] = [0x02, 0x00, 0x00, 0x01, 0x40, 0x10, 0x06, 0x3b, 0x9f, 0x61, 0x24, 0x32, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -568,12 +581,6 @@ func runSeratoTests() {
         stamp.locale = Locale(identifier: "en_US_POSIX")
         stamp.timeZone = .current
         stamp.dateFormat = "yyyyMMdd HH:mm:ss"
-        struct Replay {
-            var database: String
-            var log: String
-            var file: String
-            var asset: Int
-        }
         func replay(_ name: String, entry: Int?, asset: Int, load: Int64) -> Replay {
             let folder = dir.appendingPathComponent(name)
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -711,7 +718,6 @@ func runSeratoTests() {
 
     // ---- 播放控制 ----
     do {
-        typealias C = MusicPlaybackController
         for command in ["toggle-play-pause", "next-track", "previous-track", "seek", "set-shuffle"] {
             expectEqual(C.controlRoute(exclusivelyAppleMusic: false, focusFallback: .seratoDJ, mediaControlCommand: command),
                         .withheld, "Serato 控制: \(command) 不发(它不收,发给系统会落到别家)")
@@ -729,7 +735,6 @@ func runSeratoTests() {
 
     // ---- Lite / Pro 两版:图标一律 Pro,名字一律「Serato DJ」 ----
     do {
-        typealias E = SeratoEdition
         expectEqual([E(executable: "Serato DJ Pro"), E(executable: "Serato DJ Lite"), E(executable: "crashpad_handler"),
                      E(executable: "Serato DJ"), E(executable: nil)], [.pro, .lite, nil, nil, nil],
                     "Serato 两版: 按可执行文件名认,别的进程名、空的认不出")
@@ -750,7 +755,6 @@ func runSeratoTests() {
 
     // ---- 流媒体曲目:真机 Serato DJ Pro 5.1 放 Apple Music 时 asset / history_entry 的原样 ----
     do {
-        typealias M = SeratoStreaming
         let stream = "streaming://apple_music/1178538974"
         let cover = "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/d9/25/1b/d9251b28-53dd-9518-79e4-98b941e51cf0/4712862000017.jpg/600x600bb.jpg"
         let specific = "{\"cover_id\":\"\(cover)\",\"is_video\":false,\"status\":0,\"is_available\":true}"
@@ -808,7 +812,6 @@ func runSeratoTests() {
 
     // ---- 流媒体曲目按播放的时刻:真机 11-29 四首 Apple Music 流媒体的运行日志(北京时间)与库里的改写时刻 ----
     do {
-        typealias T = SeratoTrackStart
         let shanghai = TimeZone(identifier: "Asia/Shanghai")!
         let stream = "streaming://apple_music/1178538974"
         let marker = "] [Library] CSongWriterManager::WriteSongInfoMetadata(), Writing metadata for "
@@ -827,7 +830,6 @@ func runSeratoTests() {
         // 《We Are Never Ever…》15:26:13.166,按播放那一行都只晚约 30 毫秒)。前三首按播放之后才分析完(隔 2.0 / 0.95 / 6.0 秒),
         // 第四首载入 5 秒后就分析完、11 秒后才按播放;曲目 time_modified 记的是后写的那一行那一秒或晚一秒。
         func at(_ epoch: Double) -> Date { Date(timeIntervalSince1970: epoch) }
-        struct Play { var stream: String; var load: Int64; var lines: [Double]; var press: Double; var analysed: Double; var modified: Int64 }
         let plays = [
             Play(stream: stream, load: 1_795_931_306, lines: [1_795_931_311.207500, 1_795_931_311.207631, 1_795_931_317.073728,
                                                              1_795_931_319.107654],

@@ -31,14 +31,15 @@ public enum ScrobbleRewriteFamilies {
         return rewrites(fromCatalog: data, source: url)
     }
 
+    private struct Decision: Decodable {
+        var verdict: String?
+        var artist: String?
+        var track: String?
+    }
+
     /// 编目结论文件的内容 → 改写过的那些,按播放器报的写法排好。键是「歌手串\n曲名」,`verdict` 为 `match` 的才改写过
     /// (keep / defer 原样发);上送的歌手、曲名哪一样是空的,那一样按原样算。
     public static func rewrites(fromCatalog data: Data, source: URL) -> [Rewrite] {
-        struct Decision: Decodable {
-            var verdict: String?
-            var artist: String?
-            var track: String?
-        }
         guard let all = FileIO.decodeJSON([String: Decision].self, from: data, source: source) else { return [] }
         var out: [Rewrite] = []
         for (key, d) in all where d.verdict == "match" {

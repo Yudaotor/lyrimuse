@@ -6,6 +6,17 @@ import JavaScriptCore
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias C = RadioStationCardFile
+private typealias F = RadioClockFile
+private typealias K = LocalPlaybackSource.SpotifyStartKind
+private typealias LPS = LocalPlaybackSource
+private typealias MC = MediaControlClient
+private typealias P = BrowserPositionProbe
+private typealias R = RadioTrackClock
+private typealias S = SponsorBlockSegments
+private typealias Tier = LocalPlaybackSource.PositionSourceTier
+private typealias Verdict = LocalPlaybackSource.LeadSampleVerdict
+
 @MainActor
 func runPlaybackPositionTests() {
     // ---- MediaControlClient.livePositionSeconds: rate 缺失时别信 elapsedTimeNow ----
@@ -505,69 +516,68 @@ func runPlaybackPositionTests() {
         }
         // ---- 单曲循环回到开头(any-listen 撤会话后从 0 报起,02 章决策 326) ----
         do {
-            typealias L = LocalPlaybackSource
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.26, predicted: 60.52, duration: 60), true,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.26, predicted: 60.52, duration: 60), true,
                         "回到开头: 0 秒锚点、读数回到 0.26、外推过了曲尾 0.52 秒(撤会话那段)")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0.013, reported: 0.4, predicted: 60.8, duration: 60), true,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0.013, reported: 0.4, predicted: 60.8, duration: 60), true,
                         "回到开头: 1.5 倍速时锚点报 0.013,也算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 57.2, duration: 60), true,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 57.2, duration: 60), true,
                         "回到开头: 外推离曲尾还差 2.8 秒(开播滞后、伺服误差)也算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 57.45, predicted: 57.89, duration: 60), false,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0, reported: 57.45, predicted: 57.89, duration: 60), false,
                         "曲尾前几秒还是开播那份 0 秒锚点、读数跟外推一起走: 不算(这几秒前两条每拍都成立)")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.2, predicted: 30, duration: 60), false,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.2, predicted: 30, duration: 60), false,
                         "曲中拖回 0 秒: 外推不在曲尾,不算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0.4, reported: 0.5, predicted: 60.5, duration: 60), false,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0.4, reported: 0.5, predicted: 60.5, duration: 60), false,
                         "曲尾往回拖到 0.4 秒: 锚点不是 0,不算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: nil, reported: 0.3, predicted: 60.5, duration: 60), false,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: nil, reported: 0.3, predicted: 60.5, duration: 60), false,
                         "没有锚点(播放器自己的钟): 不算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 0.5, duration: 0), false,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 0, reported: 0.3, predicted: 0.5, duration: 0), false,
                         "没有曲长: 不算")
             let t0 = Date(timeIntervalSince1970: 1_790_300_000)
-            expectEqual([L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(0.6)),
-                         L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(3)),
-                         L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(3.1)),
-                         L.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(-0.1)),
-                         L.loopRestartFollowsResume(resumedAt: nil, now: t0)],
+            expectEqual([LocalPlaybackSource.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(0.6)),
+                         LocalPlaybackSource.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(3)),
+                         LocalPlaybackSource.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(3.1)),
+                         LocalPlaybackSource.loopRestartFollowsResume(resumedAt: t0, now: t0.addingTimeInterval(-0.1)),
+                         LocalPlaybackSource.loopRestartFollowsResume(resumedAt: nil, now: t0)],
                         [true, true, false, false, false], "回到开头紧跟在恢复播放之后: 3 秒以内才算")
             let alID = PlaybackPlayer.anyListen.bundleIdentifier
-            expectEqual([L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(0.003)),
-                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(2)),
-                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(2.1)),
-                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(-0.1)),
-                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: nil, now: t0),
-                         L.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: ("com.apple.Music", t0), now: t0),
-                         L.loopRestartFollowsSessionDrop(bundleID: nil, gapHoldEnd: (alID, t0), now: t0)],
+            expectEqual([LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(0.003)),
+                         LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(2)),
+                         LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(2.1)),
+                         LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: (alID, t0), now: t0.addingTimeInterval(-0.1)),
+                         LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: nil, now: t0),
+                         LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: alID, gapHoldEnd: ("com.apple.Music", t0), now: t0),
+                         LocalPlaybackSource.loopRestartFollowsSessionDrop(bundleID: nil, gapHoldEnd: (alID, t0), now: t0)],
                         [true, true, false, false, false, false, false],
                         "回到开头之前刚撤过会话: 同一个播放器、保持 2 秒内刚结束才算")
-            expectEqual([L.loopRestartOverrunLag(predicted: 60.611, reported: 0.403, duration: 60),
-                         L.loopRestartOverrunLag(predicted: 60.2, reported: 0.4, duration: 60),
-                         L.loopRestartOverrunLag(predicted: 62.5, reported: 0.4, duration: 60)].map { ($0 * 1000).rounded() / 1000 },
+            expectEqual([LocalPlaybackSource.loopRestartOverrunLag(predicted: 60.611, reported: 0.403, duration: 60),
+                         LocalPlaybackSource.loopRestartOverrunLag(predicted: 60.2, reported: 0.4, duration: 60),
+                         LocalPlaybackSource.loopRestartOverrunLag(predicted: 62.5, reported: 0.4, duration: 60)].map { ($0 * 1000).rounded() / 1000 },
                         [0.208, 0, 1.5], "回到开头按越界量估滞后: 越界 0.611 减新锚点以来 0.403;没越界够不补;最多 1.5")
             let al = PlaybackPlayer.anyListen.bundleIdentifier, pear = PlaybackPlayer.pearDesktop.bundleIdentifier
-            expectEqual(abs(L.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: al) - 0.645) < 1e-9, true,
+            expectEqual(abs(LocalPlaybackSource.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: al) - 0.645) < 1e-9, true,
                         "any-listen 滞后是墙钟上的: 1.5 倍速补 0.645")
-            expectEqual(L.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: pear), 0.43, "别的播放器照学到的补")
-            expectEqual(L.anchorLagSeedSecs(lag: 0.43, rate: 0, bundleID: al), 0.43, "没报倍速: 照学到的补")
-            expectEqual(abs(L.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: al) - 0.06) < 1e-9, true,
+            expectEqual(LocalPlaybackSource.anchorLagSeedSecs(lag: 0.43, rate: 1.5, bundleID: pear), 0.43, "别的播放器照学到的补")
+            expectEqual(LocalPlaybackSource.anchorLagSeedSecs(lag: 0.43, rate: 0, bundleID: al), 0.43, "没报倍速: 照学到的补")
+            expectEqual(abs(LocalPlaybackSource.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: al) - 0.06) < 1e-9, true,
                         "any-listen 1.5 倍速量到 0.09 的残差: 学进去的是墙钟 0.06")
-            expectEqual(L.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: pear), 0.09, "别的播放器照原样学")
+            expectEqual(LocalPlaybackSource.anchorLagResidualSecs(residual: 0.09, rate: 1.5, bundleID: pear), 0.09, "别的播放器照原样学")
             // 暂停帧晚到(02 章决策 328):真机合盖睡眠,暂停帧时间戳 41.124、屏上位置 41.639 冻在 4.618,冻结值 4.109。
             let frameAt = Date(timeIntervalSince1970: 1_796_258_321.124)
             let frozeAt = Date(timeIntervalSince1970: 1_796_258_321.643)
-            let backed = L.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: frameAt, rate: 1) ?? -1
+            let backed = LocalPlaybackSource.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: frameAt, rate: 1) ?? -1
             expectEqual(abs(backed - 4.099) < 1e-6, true, "暂停帧晚到 0.519 秒: 屏上位置退回暂停那一刻 4.099")
             expectEqual(abs((4.109 - backed) - 0.010) < 1e-6, true, "暂停帧晚到: 残差 +0.010,不再是 -0.509")
-            expectEqual(abs((L.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: frameAt, rate: 1.5) ?? -1) - 3.8395) < 1e-6,
+            expectEqual(abs((LocalPlaybackSource.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: frameAt, rate: 1.5) ?? -1) - 3.8395) < 1e-6,
                         true, "暂停帧晚到: 1.5 倍速时按文件位置退 0.519 × 1.5")
-            expectEqual(L.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: nil, rate: 1), 4.618,
+            expectEqual(LocalPlaybackSource.pauseLearnShownSecs(shown: 4.618, shownAt: frozeAt, pauseFrameAt: nil, rate: 1), 4.618,
                         "不知道暂停帧的时刻: 照原样比")
-            expectEqual(L.pauseLearnShownSecs(shown: 4.618, shownAt: frameAt, pauseFrameAt: frozeAt, rate: 1), 4.618,
+            expectEqual(LocalPlaybackSource.pauseLearnShownSecs(shown: 4.618, shownAt: frameAt, pauseFrameAt: frozeAt, rate: 1), 4.618,
                         "暂停帧时间戳比屏上冻住的时刻还晚(钟的毛刺): 照原样比")
-            expectEqual(L.pauseLearnShownSecs(shown: 4.618, shownAt: frameAt.addingTimeInterval(2.5), pauseFrameAt: frameAt, rate: 1), nil,
+            expectEqual(LocalPlaybackSource.pauseLearnShownSecs(shown: 4.618, shownAt: frameAt.addingTimeInterval(2.5), pauseFrameAt: frameAt, rate: 1), nil,
                         "暂停帧早过 2 秒(中间睡过): 这一次不学")
-            expectEqual(L.learnsLagAtPauseFrameTime(bundleID: al), true, "暂停帧自己的时刻: any-listen 按它学")
-            expectEqual(L.learnsLagAtPauseFrameTime(bundleID: pear), false, "暂停帧自己的时刻: 别的播放器照到达时刻学")
-            expectEqual(L.learnsLagAtPauseFrameTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), false,
+            expectEqual(LocalPlaybackSource.learnsLagAtPauseFrameTime(bundleID: al), true, "暂停帧自己的时刻: any-listen 按它学")
+            expectEqual(LocalPlaybackSource.learnsLagAtPauseFrameTime(bundleID: pear), false, "暂停帧自己的时刻: 别的播放器照到达时刻学")
+            expectEqual(LocalPlaybackSource.learnsLagAtPauseFrameTime(bundleID: PlaybackPlayer.soda.bundleIdentifier), false,
                         "暂停帧自己的时刻: 汽水照到达时刻学(只改实测过的那家)")
             let src = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             let lpsText = (try? String(contentsOfFile: src.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
@@ -584,22 +594,21 @@ func runPlaybackPositionTests() {
         }
         // ---- 单曲循环回到开头从在放信号起算(网易云、QQ,02 章决策 329) ----
         do {
-            typealias L = LocalPlaybackSource
             let qq = PlaybackPlayer.qqMusic.bundleIdentifier, ne = PlaybackPlayer.netease.bundleIdentifier
-            expectEqual([L.startsLoopRestartAtPlayingSignal(bundleID: ne), L.startsLoopRestartAtPlayingSignal(bundleID: qq),
-                         L.startsLoopRestartAtPlayingSignal(bundleID: PlaybackPlayer.kugou.bundleIdentifier),
-                         L.startsLoopRestartAtPlayingSignal(bundleID: PlaybackPlayer.anyListen.bundleIdentifier),
-                         L.startsLoopRestartAtPlayingSignal(bundleID: nil)],
+            expectEqual([LocalPlaybackSource.startsLoopRestartAtPlayingSignal(bundleID: ne), LocalPlaybackSource.startsLoopRestartAtPlayingSignal(bundleID: qq),
+                         LocalPlaybackSource.startsLoopRestartAtPlayingSignal(bundleID: PlaybackPlayer.kugou.bundleIdentifier),
+                         LocalPlaybackSource.startsLoopRestartAtPlayingSignal(bundleID: PlaybackPlayer.anyListen.bundleIdentifier),
+                         LocalPlaybackSource.startsLoopRestartAtPlayingSignal(bundleID: nil)],
                         [true, true, false, false, false], "回绕从在放信号起算: 只认实测过的网易云、QQ")
-            expectEqual(L.loopRestartAnchorMaxElapsed(bundleID: ne), L.loopRestartAnchorMaxSecs, "网易云回到开头报 0")
-            expectEqual(abs(L.loopRestartAnchorMaxElapsed(bundleID: qq) - 1.1) < 1e-9, true, "QQ 回到开头报 0 或下取整的 1")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 1, reported: 2.6, predicted: 20.5, duration: 20, maxAnchorElapsed: 1.1),
+            expectEqual(LocalPlaybackSource.loopRestartAnchorMaxElapsed(bundleID: ne), LocalPlaybackSource.loopRestartAnchorMaxSecs, "网易云回到开头报 0")
+            expectEqual(abs(LocalPlaybackSource.loopRestartAnchorMaxElapsed(bundleID: qq) - 1.1) < 1e-9, true, "QQ 回到开头报 0 或下取整的 1")
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 1, reported: 2.6, predicted: 20.5, duration: 20, maxAnchorElapsed: 1.1),
                         true, "QQ 报 1 的回到开头: 放宽之后算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 1, reported: 2.6, predicted: 20.5, duration: 20), false,
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 1, reported: 2.6, predicted: 20.5, duration: 20), false,
                         "QQ 报 1 的: 不放宽(any-listen 那条)不算")
-            expectEqual(L.isLoopRestartAnchor(anchorElapsed: 1.5, reported: 2.6, predicted: 20.5, duration: 20, maxAnchorElapsed: 1.1),
+            expectEqual(LocalPlaybackSource.isLoopRestartAnchor(anchorElapsed: 1.5, reported: 2.6, predicted: 20.5, duration: 20, maxAnchorElapsed: 1.1),
                         false, "曲尾拖到 1.5 秒: 放宽了也不算")
-            func lead(_ raw: Double, _ since: Double?) -> String { L.loopRestartStartLead(rawReported: raw, playingSince: since)
+            func lead(_ raw: Double, _ since: Double?) -> String { LocalPlaybackSource.loopRestartStartLead(rawReported: raw, playingSince: since)
                 .map { String(format: "%.3f", $0) } ?? "nil" }
             expectEqual(lead(0.02, 0.39), "0.370", "网易云 0 锚点比在放晚到 0.37 秒: 补上这一截(真机修前整圈慢 0.35~0.39)")
             expectEqual(lead(0.03, 0.035), "0.000", "锚点跟在放一起到: 不补")
@@ -818,7 +827,6 @@ func runPlaybackPositionTests() {
         // ---- 酷狗自然切歌:按先到的归零锚点(还挂着上一首标题)的起播时刻补 ----
         // 真机四首(时间戳取末几位,单位秒):真实起播由暂停冻结值反推。
         do {
-            typealias MC = MediaControlClient
             func at(_ secs: Double) -> Date { Date(timeIntervalSince1970: 1_790_219_000 + secs) }
             func ms(_ v: Double?) -> Double? { v.map { ($0 * 1000).rounded() / 1000 } }
             // GABBA GABBA:归零 0.110@2.988443(旧标题《奔赴超无限》),新标题 0.364@3.790431、0.980@4.372887;真实起播 2.920
@@ -953,7 +961,6 @@ func runPlaybackPositionTests() {
         // ---- KKBOX 重发断档 = 卡在加载 ----
         // 真机(《自由的你》):4.700 那份锚点之后 7.44s 才来下一份 5.141,中间声音卡住;正常重发间隔 1.062s。
         do {
-            typealias MC = MediaControlClient
             let t0 = Date(timeIntervalSince1970: 1_791_298_808.881322)
             func ms(_ v: Double?) -> Double? { v.map { ($0 * 1000).rounded() / 1000 } }
             func hold(_ after: Double, playing: Bool = true, rate: Double = 1,
@@ -983,7 +990,6 @@ func runPlaybackPositionTests() {
         // 真机(Chrome 标签页里的 YouTube Music,网络掐断):页面 currentTime 停在 59.920209,系统那份同一刻重打锚点
         // {playbackRate:0, elapsedTime:59.920242},之后在放 / 暂停都不再动。
         do {
-            typealias MC = MediaControlClient
             let chrome = "com.google.Chrome"
             for (bundle, expected, label) in [
                 (chrome, true, "Chrome"), ("com.microsoft.edgemac", true, "Edge"), ("com.brave.Browser", true, "Brave"),
@@ -1048,88 +1054,87 @@ func runPlaybackPositionTests() {
         // ---- 网页播放器缓冲卡住:Safari 什么都不报,照页面的钟(SafariStallWatch) ----
         // 真机(Safari 里的 YouTube Music,扣住分片请求):页面 currentTime 停在 60.853、readyState 2,系统那份一行都不来,速率照报 1。
         do {
-            typealias W = SafariStallWatch
             let t0 = Date(timeIntervalSince1970: 1_795_400_000)
-            func sample(_ t: Double, _ clock: Double, paused: Bool = false, starved: Bool = false) -> W.Sample {
-                W.Sample(at: t0.addingTimeInterval(t), clock: clock, paused: paused, starved: starved)
+            func sample(_ t: Double, _ clock: Double, paused: Bool = false, starved: Bool = false) -> SafariStallWatch.Sample {
+                SafariStallWatch.Sample(at: t0.addingTimeInterval(t), clock: clock, paused: paused, starved: starved)
             }
             func near(_ a: Double?, _ b: Double, _ tol: Double = 0.001) -> Bool { a.map { abs($0 - b) <= tol } ?? false }
-            let parsed = W.parseSample("CLOCK:60.853|0|1|1795400000123")
+            let parsed = SafariStallWatch.parseSample("CLOCK:60.853|0|1|1795400000123")
             expectEqual(parsed?.clock == 60.853 && parsed?.paused == false && parsed?.starved == true
                         && near(parsed?.at.timeIntervalSince1970, 1_795_400_000.123), true,
                         "Safari 卡住: 解出页面的钟、暂停、断粮、读数时刻")
             for bad in ["NOTFOUND", "NOTRUNNING", "CLOCK:x|0|0|1", "CLOCK:1|0|0", "CLOCK:1|0|0|0", "", "CLOCK:nan|0|0|5"] {
-                expectEqual(W.parseSample(bad), nil, "Safari 卡住: 读不懂的回答不算(\(bad))")
+                expectEqual(SafariStallWatch.parseSample(bad), nil, "Safari 卡住: 读不懂的回答不算(\(bad))")
             }
             // 一路正常:每 2 秒读一次,页面的钟跟墙钟一起走(带几毫秒抖动)。
-            var st = W.State()
+            var st = SafariStallWatch.State()
             for (i, t) in stride(from: 0.0, through: 10, by: 2).enumerated() {
-                st = W.advance(st, with: sample(t, 40 + t + (i % 2 == 0 ? 0.004 : -0.006)), rate: 1)
+                st = SafariStallWatch.advance(st, with: sample(t, 40 + t + (i % 2 == 0 ? 0.004 : -0.006)), rate: 1)
             }
             expectEqual(st.lag == 0 && st.frozen == false, true, "Safari 卡住: 正常放着不扣、不停")
             let live = { (t: Double) in 40 + t }
-            expectEqual(W.position(live: live(11), now: t0.addingTimeInterval(11), rate: 1, state: st), 51,
+            expectEqual(SafariStallWatch.position(live: live(11), now: t0.addingTimeInterval(11), rate: 1, state: st), 51,
                         "Safari 卡住: 正常放着照锚点外推")
             // 10.8s 时卡在 50.8:12s 那次只走了 0.8,14s 那次没动。
-            st = W.advance(st, with: sample(12, 50.8, starved: true), rate: 1)
+            st = SafariStallWatch.advance(st, with: sample(12, 50.8, starved: true), rate: 1)
             expectEqual(near(st.lag, 1.2, 0.01) && st.frozen, true, "Safari 卡住: 断粮当场停住,少走的 1.2s 扣掉")
-            expectEqual(near(W.position(live: live(13), now: t0.addingTimeInterval(13), rate: 1, state: st), 50.8, 0.01), true,
+            expectEqual(near(SafariStallWatch.position(live: live(13), now: t0.addingTimeInterval(13), rate: 1, state: st), 50.8, 0.01), true,
                         "Safari 卡住: 停在页面卡住的位置")
-            st = W.advance(st, with: sample(14, 50.8), rate: 1)
+            st = SafariStallWatch.advance(st, with: sample(14, 50.8), rate: 1)
             expectEqual(st.frozen && near(st.lag, 3.2, 0.01), true, "Safari 卡住: 没断粮但钟没走(readyState 还是 4)也算停住")
-            for t in stride(from: 16.0, through: 32, by: 2) { st = W.advance(st, with: sample(t, 50.8, starved: true), rate: 1) }
-            expectEqual(near(W.position(live: live(33), now: t0.addingTimeInterval(33), rate: 1, state: st), 50.8, 0.01), true,
+            for t in stride(from: 16.0, through: 32, by: 2) { st = SafariStallWatch.advance(st, with: sample(t, 50.8, starved: true), rate: 1) }
+            expectEqual(near(SafariStallWatch.position(live: live(33), now: t0.addingTimeInterval(33), rate: 1, state: st), 50.8, 0.01), true,
                         "Safari 卡住: 卡 22 秒一直停在原处")
             expectEqual(st.frozenSince, t0.addingTimeInterval(12), "Safari 卡住: 记着这次从哪次读数停住(日志一次一行)")
             // 33.5s 恢复:34s 那次走了 0.5。
-            st = W.advance(st, with: sample(34, 51.3), rate: 1)
+            st = SafariStallWatch.advance(st, with: sample(34, 51.3), rate: 1)
             expectEqual(st.frozen == false && st.frozenSince == nil, true, "Safari 卡住: 钟又走了就放开")
-            expectEqual(near(W.position(live: live(36), now: t0.addingTimeInterval(36), rate: 1, state: st), 53.3, 0.01), true,
+            expectEqual(near(SafariStallWatch.position(live: live(36), now: t0.addingTimeInterval(36), rate: 1, state: st), 53.3, 0.01), true,
                         "Safari 卡住: 恢复后从卡住的位置接着走(扣掉整段卡顿)")
             // 只停了一半:读之间少走的部分扣掉,不算停住。
-            var half = W.advance(W.advance(W.State(), with: sample(0, 10), rate: 1), with: sample(2, 11), rate: 1)
+            var half = SafariStallWatch.advance(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10), rate: 1), with: sample(2, 11), rate: 1)
             expectEqual(near(half.lag, 1, 0.01) && half.frozen == false, true, "Safari 卡住: 两次读之间卡过又恢复,只扣少走的")
-            half = W.advance(half, with: sample(4, 13.2), rate: 1)
-            expectEqual(near(half.lag, 1, 0.01), true, "Safari 卡住: 少走不到 \(W.lagTolerance)s 不算")
+            half = SafariStallWatch.advance(half, with: sample(4, 13.2), rate: 1)
+            expectEqual(near(half.lag, 1, 0.01), true, "Safari 卡住: 少走不到 \(SafariStallWatch.lagTolerance)s 不算")
             // 暂停、跳转、页面换了一条视频:不扣。
-            let paused = W.advance(W.advance(W.State(), with: sample(0, 10), rate: 1), with: sample(5, 10, paused: true), rate: 1)
+            let paused = SafariStallWatch.advance(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10), rate: 1), with: sample(5, 10, paused: true), rate: 1)
             expectEqual(paused.lag == 0 && paused.frozen == false, true, "Safari 卡住: 页面暂停着不算卡住")
-            let pausedInStall = W.advance(W.advance(W.State(), with: sample(0, 10, starved: true), rate: 1),
+            let pausedInStall = SafariStallWatch.advance(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10, starved: true), rate: 1),
                                           with: sample(2, 10, paused: true), rate: 1)
             expectEqual(pausedInStall.frozen == false && pausedInStall.frozenSince == nil, true,
                         "Safari 卡住: 卡着时页面暂停了就不再算停住")
-            let back = W.advance(W.advance(W.State(), with: sample(0, 500), rate: 1), with: sample(2, 3), rate: 1)
+            let back = SafariStallWatch.advance(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 500), rate: 1), with: sample(2, 3), rate: 1)
             expectEqual(back.lag == 0 && back.frozen == false, true, "Safari 卡住: 钟往回跳(换了一条视频)不比")
-            let ahead = W.advance(W.advance(W.State(), with: sample(0, 10), rate: 1), with: sample(2, 40), rate: 1)
+            let ahead = SafariStallWatch.advance(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10), rate: 1), with: sample(2, 40), rate: 1)
             expectEqual(ahead.lag == 0 && ahead.frozen == false, true, "Safari 卡住: 钟往前跳(跳转)不比")
-            let fast = W.advance(W.advance(W.State(), with: sample(0, 10), rate: 2), with: sample(2, 13), rate: 2)
+            let fast = SafariStallWatch.advance(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10), rate: 2), with: sample(2, 13), rate: 2)
             expectEqual(near(fast.lag, 1, 0.01), true, "Safari 卡住: 按报的速率算该走多少")
             // 同一首里页面的钟和曲目位置差一个定值(电台 / 续播时差着整段会话):正常走着时记下,换锚点后头一次读数就拿它比。
-            var learn = W.State()
+            var learn = SafariStallWatch.State()
             for t in stride(from: 0.0, through: 4, by: 2) {
-                learn = W.advance(learn, with: sample(t, 900 + 30 + t), rate: 1, anchorPosition: 30 + t)
+                learn = SafariStallWatch.advance(learn, with: sample(t, 900 + 30 + t), rate: 1, anchorPosition: 30 + t)
             }
             expectEqual(near(learn.offset, 900, 0.01), true, "Safari 卡住: 正常走着时记下页面的钟减曲目位置")
-            let stalledPair = W.advance(learn, with: sample(6, 934.5), rate: 1, anchorPosition: 36)
+            let stalledPair = SafariStallWatch.advance(learn, with: sample(6, 934.5), rate: 1, anchorPosition: 36)
             expectEqual(near(stalledPair.offset, 900, 0.01), true, "Safari 卡住: 少走了的那一对扣掉之后记下的还是同一个值")
-            let jumpedPair = W.advance(learn, with: sample(6, 2000), rate: 1, anchorPosition: 36)
+            let jumpedPair = SafariStallWatch.advance(learn, with: sample(6, 2000), rate: 1, anchorPosition: 36)
             expectEqual(near(jumpedPair.offset, 900, 0.01), true, "Safari 卡住: 钟跳了的那一对不拿来记")
-            expectEqual(W.advance(W.State(), with: sample(0, 10), rate: 1, anchorPosition: 10).offset, nil,
+            expectEqual(SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10), rate: 1, anchorPosition: 10).offset, nil,
                         "Safari 卡住: 只有一次读数不记")
             // 跳到没缓冲的 150s:新锚点 {150, 跳转那一刻},1.5s 后头一次读数页面停在 150。
-            let seekStall = W.advance(W.State(offset: 900), with: sample(1.5, 1050, starved: true), rate: 1, anchorPosition: 151.5)
+            let seekStall = SafariStallWatch.advance(SafariStallWatch.State(offset: 900), with: sample(1.5, 1050, starved: true), rate: 1, anchorPosition: 151.5)
             expectEqual(near(seekStall.lag, 1.5, 0.01) && seekStall.frozen, true, "Safari 卡住: 新锚点下头一次读就比出少走的")
-            expectEqual(near(W.position(live: 152.5, now: t0.addingTimeInterval(2.5), rate: 1, state: seekStall), 150, 0.01), true,
+            expectEqual(near(SafariStallWatch.position(live: 152.5, now: t0.addingTimeInterval(2.5), rate: 1, state: seekStall), 150, 0.01), true,
                         "Safari 卡住: 跳到没缓冲的地方卡住也停在页面的位置")
-            let seekOK = W.advance(W.State(offset: 900), with: sample(1.5, 1051.48), rate: 1, anchorPosition: 151.5)
+            let seekOK = SafariStallWatch.advance(SafariStallWatch.State(offset: 900), with: sample(1.5, 1051.48), rate: 1, anchorPosition: 151.5)
             expectEqual(seekOK.lag == 0 && seekOK.frozen == false, true, "Safari 卡住: 新锚点下正常走着不扣")
-            let first = W.advance(W.State(), with: sample(0, 10, starved: true), rate: 1)
+            let first = SafariStallWatch.advance(SafariStallWatch.State(), with: sample(0, 10, starved: true), rate: 1)
             expectEqual(first.frozen, true, "Safari 卡住: 头一次读就断粮也停住")
-            expectEqual(first.isFrozen(now: t0.addingTimeInterval(W.staleAfter + 0.5)), false,
+            expectEqual(first.isFrozen(now: t0.addingTimeInterval(SafariStallWatch.staleAfter + 0.5)), false,
                         "Safari 卡住: 读不到页面太久就不停着了")
-            expectEqual(W.position(live: 30, now: t0.addingTimeInterval(W.staleAfter + 0.5), rate: 1, state: first), 30,
+            expectEqual(SafariStallWatch.position(live: 30, now: t0.addingTimeInterval(SafariStallWatch.staleAfter + 0.5), rate: 1, state: first), 30,
                         "Safari 卡住: 读数旧了照锚点外推")
-            expectEqual(W.interval < 2 && W.interval >= 1, true, "Safari 卡住: 放着时每拍(2s)读一次页面")
+            expectEqual(SafariStallWatch.interval < 2 && SafariStallWatch.interval >= 1, true, "Safari 卡住: 放着时每拍(2s)读一次页面")
             let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             let lps = (try? String(contentsOfFile: sources.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
                                    encoding: .utf8)) ?? ""
@@ -1152,11 +1157,11 @@ func runPlaybackPositionTests() {
                 ctx.evaluateScript(prelude)
                 return ctx.evaluateScript(js)?.toString() ?? ""
             }
-            let ytm = run(W.youtubeMusicClockJS, prelude: "var document = { querySelector: function(q) { return q === 'video' ? { currentTime: 60.8531, paused: false, readyState: 2 } : null; } };")
-            let ytmSample = W.parseSample(ytm)
+            let ytm = run(SafariStallWatch.youtubeMusicClockJS, prelude: "var document = { querySelector: function(q) { return q === 'video' ? { currentTime: 60.8531, paused: false, readyState: 2 } : null; } };")
+            let ytmSample = SafariStallWatch.parseSample(ytm)
             expectEqual(ytmSample?.clock == 60.853 && ytmSample?.starved == true && ytmSample?.paused == false, true,
                         "Safari 卡住: YouTube Music 读 video 的钟和 readyState(\(ytm))")
-            expectEqual(run(W.youtubeMusicClockJS, prelude: "var document = { querySelector: function() { return null; } };"), "NOTFOUND",
+            expectEqual(run(SafariStallWatch.youtubeMusicClockJS, prelude: "var document = { querySelector: function() { return null; } };"), "NOTFOUND",
                         "Safari 卡住: 没有 video 回 NOTFOUND")
             func spotifyPage(_ fields: String) -> String {
                 """
@@ -1166,19 +1171,19 @@ func runPlaybackPositionTests() {
                 var document = { querySelector: function(q) { return String(q).indexOf('now-playing-widget') >= 0 ? __w : null; } };
                 """
             }
-            let buffering = W.parseSample(run(W.spotifyWebClockJS, prelude: spotifyPage(
+            let buffering = SafariStallWatch.parseSample(run(SafariStallWatch.spotifyWebClockJS, prelude: spotifyPage(
                 "{ positionAsOfTimestamp: 45000, timestamp: 1, speed: 1, duration: 215000, isPaused: false, isBuffering: true, item: { uri: 'spotify:track:x' } }")))
             expectEqual(buffering?.clock == 45 && buffering?.starved == true, true,
                         "Safari 卡住: Spotify 缓冲中停在 positionAsOfTimestamp、算断粮")
-            let playingSp = W.parseSample(run(W.spotifyWebClockJS, prelude: spotifyPage(
+            let playingSp = SafariStallWatch.parseSample(run(SafariStallWatch.spotifyWebClockJS, prelude: spotifyPage(
                 "{ positionAsOfTimestamp: 45000, timestamp: Date.now() - 2000, speed: 1, duration: 215000, isPaused: false, isBuffering: false, item: { uri: 'spotify:track:x' } }")))
             expectEqual(playingSp.map { abs($0.clock - 47) < 0.05 && !$0.starved && !$0.paused } == true, true,
                         "Safari 卡住: Spotify 在放按 timestamp 外推到此刻")
-            let pausedSp = W.parseSample(run(W.spotifyWebClockJS, prelude: spotifyPage(
+            let pausedSp = SafariStallWatch.parseSample(run(SafariStallWatch.spotifyWebClockJS, prelude: spotifyPage(
                 "{ positionAsOfTimestamp: 45000, timestamp: 1, speed: 1, duration: 215000, isPaused: true, isBuffering: false, item: { uri: 'spotify:track:x' } }")))
             expectEqual(pausedSp?.paused == true && pausedSp?.clock == 45, true, "Safari 卡住: Spotify 暂停着")
             // 常驻 osascript 的脚本:每个平台带上自己的网址特征和页面脚本,不把 Safari 拉起来。
-            let server = W.serverScript
+            let server = SafariStallWatch.serverScript
             expectEqual(server.contains("\"music.youtube.com\"") && server.contains("\"open.spotify.com\"")
                         && server.contains("runningApplicationsWithBundleIdentifier('com.apple.Safari')")
                         && server.contains("return 'NOTRUNNING'"), true,
@@ -1248,7 +1253,6 @@ func runPlaybackPositionTests() {
 
         // ---- Spotify 自己的钟:按起播方式分档的领先量(ScreenCaptureKit 截音频实测) ----
         do {
-            typealias K = LocalPlaybackSource.SpotifyStartKind
             func r3(_ x: Double?) -> Double? { x.map { ($0 * 1000).rounded() / 1000 } }
             expectEqual(LocalPlaybackSource.spotifyStartLeadPrior(.fresh), LocalPlaybackSource.spotifyStartLeadFloorSecs,
                         "起播领先: 手动点播 / 没预载换歌 先验取下限(暂停反推 ≈0)")
@@ -1369,7 +1373,6 @@ func runPlaybackPositionTests() {
                                                                 samplesSoFar: LocalPlaybackSource.startLeadFastSamples)), 0.33,
                         "起播领先学习: 第 4 个样本起回到 α=0.3")
             // 暂停样本把关:换输出设备途中的暂停能偏出 +0.67,正常样本偏差在 0.04 以内。见 02 章决策 220。
-            typealias Verdict = LocalPlaybackSource.LeadSampleVerdict
             expectEqual(LocalPlaybackSource.leadSampleVerdict(deviation: 0.674, heldDeviation: nil, established: true), Verdict.hold,
                         "领先样本把关: 学够之后单独一份偏 0.67 的先扣着")
             expectEqual(LocalPlaybackSource.leadSampleVerdict(deviation: -0.028, heldDeviation: 0.674, established: true), Verdict.learn,
@@ -1416,19 +1419,18 @@ func runPlaybackPositionTests() {
         // ---- 同一首歌里读数换了钟:偶发一拍挡住,持续才换 ----
         do {
             let t = Date(timeIntervalSince1970: 1_790_000_000)
-            typealias A = LocalPlaybackSource.SpotifyClockAction
-            func act(_ accepted: Bool?, _ reads: Bool, _ sinceAgo: Double?) -> A {
+            func act(_ accepted: Bool?, _ reads: Bool, _ sinceAgo: Double?) -> LocalPlaybackSource.SpotifyClockAction {
                 LocalPlaybackSource.spotifyClockAction(
                     acceptedPlayerClock: accepted, readsPlayerClock: reads,
                     foreignSince: sinceAgo.map { t.addingTimeInterval(-$0) }, now: t)
             }
-            expectEqual(act(nil, false, nil), A.accept, "换钟: 这一首还没定钟 → 照常")
-            expectEqual(act(true, true, nil), A.accept, "换钟: 一直是 AppleScript → 照常")
-            expectEqual(act(true, false, nil), A.hold, "换钟: 第一拍退回 media-control → 挡住")
-            expectEqual(act(true, false, 2), A.hold, "换钟: 退回 2s → 还在挡")
-            expectEqual(act(true, false, 4.5), A.switchClock, "换钟: 退回超过 4s → 认定换钟")
-            expectEqual(act(false, true, nil), A.switchClock, "换钟: 从 media-control 回到 AppleScript → 立即换回")
-            expectEqual(act(false, false, nil), A.accept, "换钟: 已经换到 media-control 之后 → 照常")
+            expectEqual(act(nil, false, nil), LocalPlaybackSource.SpotifyClockAction.accept, "换钟: 这一首还没定钟 → 照常")
+            expectEqual(act(true, true, nil), LocalPlaybackSource.SpotifyClockAction.accept, "换钟: 一直是 AppleScript → 照常")
+            expectEqual(act(true, false, nil), LocalPlaybackSource.SpotifyClockAction.hold, "换钟: 第一拍退回 media-control → 挡住")
+            expectEqual(act(true, false, 2), LocalPlaybackSource.SpotifyClockAction.hold, "换钟: 退回 2s → 还在挡")
+            expectEqual(act(true, false, 4.5), LocalPlaybackSource.SpotifyClockAction.switchClock, "换钟: 退回超过 4s → 认定换钟")
+            expectEqual(act(false, true, nil), LocalPlaybackSource.SpotifyClockAction.switchClock, "换钟: 从 media-control 回到 AppleScript → 立即换回")
+            expectEqual(act(false, false, nil), LocalPlaybackSource.SpotifyClockAction.accept, "换钟: 已经换到 media-control 之后 → 照常")
         }
 
         // ---- 锚点冻结的源:暂停时不能回退到那个恒为 0 的 elapsedTime ----
@@ -1437,7 +1439,6 @@ func runPlaybackPositionTests() {
         // (页面没调 mediaSession.setPositionState)实测 elapsedTime 恒 0、timestamp 恒为开播
         // 那一刻,于是"暂停时用原始 elapsedTime"这条既有规则会让位置**直接归零** —— 用户视角
         // 是"在浏览器里一按暂停,歌词跳回第一句"。
-        typealias MC = MediaControlClient
         // ① Arc 形态:锚点 187 秒没刷新 + 报告值 0 → 用播放中最后一次位置
         expectEqual(MC.pausedPositionSeconds(elapsedTime: 0, anchorAge: 187, lastPlayingPosition: 187),
                     187, "暂停位置: 锚点冻结的源用最后已知位置,不归零")
@@ -1839,22 +1840,21 @@ func runPlaybackPositionTests() {
     // 冻结值几秒后超过 2s seek 容差,位置被"重锚"回冻结值,歌尾歌词整段倒回去 —— 现象是
     // "自动切歌之后变慢"的主要成分。
     do {
-        typealias L = LocalPlaybackSource
-        expectEqual(L.isFrozenReport(reportedAdvance: 0.0, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
+        expectEqual(LocalPlaybackSource.isFrozenReport(reportedAdvance: 0.0, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
                     true, "冻结守卫: 报告值 2 秒没动判冻结")
-        expectEqual(L.isFrozenReport(reportedAdvance: 2.0, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
+        expectEqual(LocalPlaybackSource.isFrozenReport(reportedAdvance: 2.0, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
                     false, "冻结守卫: 正常推进不误判")
-        expectEqual(L.isFrozenReport(reportedAdvance: -8.0, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
+        expectEqual(LocalPlaybackSource.isFrozenReport(reportedAdvance: -8.0, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
                     false, "冻结守卫: 向后 seek 是大负数,不误判(判的是几乎没动)")
-        expectEqual(L.isFrozenReport(reportedAdvance: 8.2, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
+        expectEqual(LocalPlaybackSource.isFrozenReport(reportedAdvance: 8.2, gap: 2.0, rate: 1, tier: .cleanExtrapolated),
                     false, "冻结守卫: 解冻大步前跳不拦,落回 seek 分支瞬间追上")
-        expectEqual(L.isFrozenReport(reportedAdvance: 0.02, gap: 0.3, rate: 1, tier: .cleanExtrapolated),
+        expectEqual(LocalPlaybackSource.isFrozenReport(reportedAdvance: 0.02, gap: 0.3, rate: 1, tier: .cleanExtrapolated),
                     false, "冻结守卫: 事件触发的短间隔补查不判(正常前进量也接近 0)")
-        expectEqual(L.isFrozenReport(reportedAdvance: 0.0, gap: 2.0, rate: 1, tier: .noisyFloored),
+        expectEqual(LocalPlaybackSource.isFrozenReport(reportedAdvance: 0.0, gap: 2.0, rate: 1, tier: .noisyFloored),
                     false, "冻结守卫: QQ/网易云档不启用")
         // 冻结的**第一拍**检测还认不出(只有一次大负偏差),靠单样本限幅兜住:
         // 0.3×(-1.74) = -0.52 本会冲过 0.4 门槛把歌词拖回半秒,限幅后只到 -0.225。
-        let (_, snap) = L.servoDecision(errEMA: 0, error: -1.74, tier: .cleanExtrapolated)
+        let (_, snap) = LocalPlaybackSource.servoDecision(errEMA: 0, error: -1.74, tier: .cleanExtrapolated)
         expectEqual(snap, false, "冻结守卫: 第一拍大负偏差被限幅拦住,不回拖")
     }
 
@@ -2007,7 +2007,6 @@ func runPlaybackPositionTests() {
 
     // ---- 地板量化源的前向棘轮 ----
     do {
-        typealias Tier = LocalPlaybackSource.PositionSourceTier
         func ratchet(_ reported: Double, _ predicted: Double, tier: Tier) -> Bool {
             LocalPlaybackSource.shouldRatchetForward(
                 reported: reported, predicted: predicted, tier: tier)
@@ -2032,7 +2031,6 @@ func runPlaybackPositionTests() {
     // 只测这段纯解析——真正发 AppleScript 的部分依赖真实 Arc + 已打开的网页,没法在
     // CI/无 GUI 环境里稳定跑,端到端行为已手动验证过(见该文件头注)。
     do {
-        typealias P = BrowserPositionProbe
         expectEqual(P.parseSeconds(fromOsascriptOutput: "\"168|0\""), 168,
                     "浏览器探针解析: 正常格式(带 osascript 外层引号)")
         expectEqual(P.parseSeconds(fromOsascriptOutput: "168|0"), 168,
@@ -2055,8 +2053,6 @@ func runPlaybackPositionTests() {
     // ---- MV 时间轴:探针第五段 / SponsorBlock 片段 / 换算 ----
     // 数据取自真机与接口实测(见 02 章决策 50)。
     do {
-        typealias P = BrowserPositionProbe
-        typealias T = MusicVideoTimeline
         let omv = P.VideoIdentity(videoID: "e-ORhEE9VVg", musicVideoType: "MUSIC_VIDEO_TYPE_OMV")
         expectEqual(P.parseReading(fromOsascriptOutput: "57|0|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV")?.video, omv,
                     "MV 探针: 第五段解析出 videoId 与类型")
@@ -2072,10 +2068,10 @@ func runPlaybackPositionTests() {
         expectEqual(P.parseReading(fromOsascriptOutput: "57|1|||#e-ORhEE9VVg,MUSIC_VIDEO_TYPE_OMV"), nil,
                     "MV 探针: 暂停中整条不采信")
 
-        expectEqual(T.isMusicVideoType("MUSIC_VIDEO_TYPE_OMV"), true, "MV 类型: 官方 MV")
-        expectEqual(T.isMusicVideoType("MUSIC_VIDEO_TYPE_UGC"), true, "MV 类型: 用户上传")
-        expectEqual(T.isMusicVideoType("MUSIC_VIDEO_TYPE_ATV"), false, "MV 类型: 歌曲版不算")
-        expectEqual(T.isMusicVideoType(nil), false, "MV 类型: 读不到不算")
+        expectEqual(MusicVideoTimeline.isMusicVideoType("MUSIC_VIDEO_TYPE_OMV"), true, "MV 类型: 官方 MV")
+        expectEqual(MusicVideoTimeline.isMusicVideoType("MUSIC_VIDEO_TYPE_UGC"), true, "MV 类型: 用户上传")
+        expectEqual(MusicVideoTimeline.isMusicVideoType("MUSIC_VIDEO_TYPE_ATV"), false, "MV 类型: 歌曲版不算")
+        expectEqual(MusicVideoTimeline.isMusicVideoType(nil), false, "MV 类型: 读不到不算")
 
         // QQ 开播锚点比出声早:读数落后外推 0.1~0.8 秒才对齐(02 章决策 115)。
         let qq = PlaybackPlayer.qqMusic.bundleIdentifier
@@ -2248,7 +2244,6 @@ func runPlaybackPositionTests() {
         expectEqual(cold(60, 28.83, t0.addingTimeInterval(1 - LocalPlaybackSource.lxMusicColdStartMaxAgeSecs + 0.1)).map { near4($0, 64.9) },
                     true, "洛雪冷启动: 限龄之内照算")
         // 冷恢复时设备的在转信号不可信(AirPods Max 出着声也报没在转):按送声进程估出声时刻。
-        typealias LPS = LocalPlaybackSource
         let fbProc = LPS.coldStartAudioProcesses.first { $0.player == PlaybackPlayer.foobar2000.bundleIdentifier }
         let lxProc = LPS.coldStartAudioProcesses.first { $0.player == lx }
         expectEqual([fbProc?.process, lxProc?.process], [PlaybackPlayer.foobar2000.bundleIdentifier, "cn.toside.music.desktop.helper"],
@@ -2426,47 +2421,47 @@ func runPlaybackPositionTests() {
                     "Spotify MV: Apple Music 的 false 可能是读 media kind 失败,不当场作废")
 
         // 《Blank Space》MV:片头 0–3.112、片尾 233.808–272.441,歌曲版 231 秒。
-        let blank = T.make(cuts: [.init(start: 0, end: 3.112), .init(start: 233.808, end: 272.441)],
+        let blank = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 3.112), .init(start: 233.808, end: 272.441)],
                            videoDurationSecs: 272.441, songDurationSecs: 231)
         expectEqual(blank?.isComplete, true, "MV 时间轴: 标全的 MV 用上全部片段")
         expectEqual(blank?.offsetMs(atVideoMs: 0), -3112, "MV 时间轴: 片头里就整首扣掉片头")
         expectEqual(blank?.offsetMs(atVideoMs: 100_000), -3112, "MV 时间轴: 正片里扣片头")
         expectEqual(blank?.offsetMs(atVideoMs: 250_000), -3112, "MV 时间轴: 走进片尾不再停(已在最后一句之后)")
         // 《Blinding Lights》MV 剪完 219 秒、歌曲版 200 秒:检查不过,只扣片头。
-        let blinding = T.make(cuts: [.init(start: 0, end: 23.1), .init(start: 241.7, end: 262.5)],
+        let blinding = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 23.1), .init(start: 241.7, end: 262.5)],
                               videoDurationSecs: 263, songDurationSecs: 200)
         expectEqual(blinding?.isComplete, false, "MV 时间轴: 剪完与歌曲版差太多时不用全部片段")
         expectEqual(blinding?.offsetMs(atVideoMs: 100_000), -23100, "MV 时间轴: 检查不过仍扣片头")
         // 还不知道歌曲版时长(歌词判决没出来):先只扣片头,《Super Shy》MV 片头 41.4 秒。
-        let early = T.make(cuts: [.init(start: 0, end: 41.4), .init(start: 195.4, end: 200.8)],
+        let early = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 41.4), .init(start: 195.4, end: 200.8)],
                            videoDurationSecs: 200.9, songDurationSecs: nil)
         expectEqual(early?.isComplete, false, "MV 时间轴: 不知道歌曲版时长时先只扣片头")
         expectEqual(early?.offsetMs(atVideoMs: 10_000), -41400, "MV 时间轴: 片头先行,不等判决")
         // 《Royals》MV 只标了片尾、检查也不过:没有片头可扣 → 不启用。
-        expectEqual(T.make(cuts: [.init(start: 199.2, end: 200.1)], videoDurationSecs: 201, songDurationSecs: 190.2) == nil, true,
+        expectEqual(MusicVideoTimeline.make(cuts: [.init(start: 199.2, end: 200.1)], videoDurationSecs: 201, songDurationSecs: 190.2) == nil, true,
                     "MV 时间轴: 只标片尾且检查不过时不启用")
-        expectEqual(T.make(cuts: [], videoDurationSecs: 245, songDurationSecs: 231) == nil, true,
+        expectEqual(MusicVideoTimeline.make(cuts: [], videoDurationSecs: 245, songDurationSecs: 231) == nil, true,
                     "MV 时间轴: 没有片段不启用")
         // BTS《SWIM》MV(b4iVv91Z6lY,244.221 秒):片头 + 中间插段 + 片尾,歌曲版 159 秒。剪完 155.85 秒,差 3.15 超过容差,
         // 但片尾 49.8 秒盖住的歌曲尾音在弹性区间 [152.85, 208.65] 里 → 全部启用,2:12 之后连插段一起扣。
-        let swim = T.make(cuts: [.init(start: 0, end: 29.414), .init(start: 122.663, end: 131.823),
+        let swim = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 29.414), .init(start: 122.663, end: 131.823),
                                  .init(start: 194.424, end: 244.221)],
                           videoDurationSecs: 244.221, songDurationSecs: 159)
         expectEqual(swim?.isComplete, true, "MV 时间轴: 片尾盖住歌曲尾音时放宽,片头 + 插段全部启用")
         expectEqual(swim?.offsetMs(atVideoMs: 140_000), -38574, "MV 时间轴: 插段之后片头 + 插段一起扣(29.414 + 9.16)")
         // 反方向不放宽:剪完比歌曲版长出容差以上(片段没标全),即使有片尾也只扣片头。
-        let longer = T.make(cuts: [.init(start: 0, end: 29.414), .init(start: 194.424, end: 244.221)],
+        let longer = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 29.414), .init(start: 194.424, end: 244.221)],
                             videoDurationSecs: 244.221, songDurationSecs: 159)
         expectEqual(longer?.isComplete, false, "MV 时间轴: 剪完比歌曲版长出容差以上时照旧只扣片头")
         // 没有片尾时 trailing = 0,退回 ±3 秒:差 3.15 不过、差 2.9 过。
-        let noTailFail = T.make(cuts: [.init(start: 0, end: 10), .init(start: 100, end: 110)],
+        let noTailFail = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 10), .init(start: 100, end: 110)],
                                 videoDurationSecs: 240, songDurationSecs: 216.85)
         expectEqual(noTailFail?.isComplete, false, "MV 时间轴: 没有片尾时差 3.15 秒不放宽")
-        let noTailPass = T.make(cuts: [.init(start: 0, end: 10), .init(start: 100, end: 110)],
+        let noTailPass = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 10), .init(start: 100, end: 110)],
                                 videoDurationSecs: 240, songDurationSecs: 217.1)
         expectEqual(noTailPass?.isComplete, true, "MV 时间轴: 没有片尾时差 2.9 秒照旧通过")
         // 中间插段:进去之后停住,出来整段扣掉。
-        let interlude = T.make(cuts: [.init(start: 0, end: 5), .init(start: 100, end: 110)],
+        let interlude = MusicVideoTimeline.make(cuts: [.init(start: 0, end: 5), .init(start: 100, end: 110)],
                                videoDurationSecs: 245, songDurationSecs: 230)
         expectEqual(interlude?.offsetMs(atVideoMs: 50_000), -5000, "MV 时间轴: 插段之前只扣片头")
         expectEqual(interlude?.offsetMs(atVideoMs: 105_000), -10000, "MV 时间轴: 插段里歌词停在插段开始那一刻")
@@ -2480,10 +2475,10 @@ func runPlaybackPositionTests() {
         expectEqual(interlude?.nextHoldStartMs(afterVideoMs: 105_000), nil, "MV 时间轴: 后面没有插段了")
         expectEqual(blank?.nextHoldStartMs(afterVideoMs: 0), nil, "MV 时间轴: 只有片头片尾时没有插段")
         // Tame Impala MV 的重叠片段合并。
-        expectEqual(T.merged([.init(start: 0, end: 78.5), .init(start: 0, end: 1.2), .init(start: 294.8, end: 342.8)],
+        expectEqual(MusicVideoTimeline.merged([.init(start: 0, end: 78.5), .init(start: 0, end: 1.2), .init(start: 294.8, end: 342.8)],
                              videoDurationSecs: 343).count, 2, "MV 时间轴: 重叠片段合并")
         // 片段起点差零点几秒也按片头处理(《One More Time》MV 的 [0, 0.6] 那类)。
-        let nearZero = T.make(cuts: [.init(start: 0.6, end: 3)], videoDurationSecs: 233, songDurationSecs: 230)
+        let nearZero = MusicVideoTimeline.make(cuts: [.init(start: 0.6, end: 3)], videoDurationSecs: 233, songDurationSecs: 230)
         expectEqual(nearZero?.offsetMs(atVideoMs: 1000), -2400, "MV 时间轴: 起点在 1 秒内按片头处理")
 
         // 歌曲版时长:优先取显示的那份歌词的来源,否则取中位数(《黑白》的真实候选)。
@@ -2492,11 +2487,11 @@ func runPlaybackPositionTests() {
             ["source": "netease", "source_reported_duration_secs": 231.613],
             ["source": "qq", "source_reported_duration_secs": 231],
         ]]]
-        expectEqual(T.songDurationSecs(fromDecisionRecord: record, lyricsSource: "netease"), 231.613,
+        expectEqual(MusicVideoTimeline.songDurationSecs(fromDecisionRecord: record, lyricsSource: "netease"), 231.613,
                     "MV 歌曲时长: 取显示的那份歌词的来源")
-        expectEqual(T.songDurationSecs(fromDecisionRecord: record, lyricsSource: nil), 231,
+        expectEqual(MusicVideoTimeline.songDurationSecs(fromDecisionRecord: record, lyricsSource: nil), 231,
                     "MV 歌曲时长: 来源对不上时取中位数")
-        expectEqual(T.songDurationSecs(fromDecisionRecord: [:], lyricsSource: "kugou"), nil,
+        expectEqual(MusicVideoTimeline.songDurationSecs(fromDecisionRecord: [:], lyricsSource: "kugou"), nil,
                     "MV 歌曲时长: 没有候选明细")
 
         // 总偏移为负时前奏窗口从播放位置 0 对应的歌词时间算起,不然 MV 片头那段会落到兜底的「♪」。
@@ -2514,7 +2509,6 @@ func runPlaybackPositionTests() {
             expectEqual(engine.rawActiveGapWindow(atMs: 500)?.startMs, 0, "MV 前奏: 偏移为 0 时前奏起点仍是 0")
         }
 
-        typealias S = SponsorBlockSegments
         expectEqual(S.hashPrefix(forVideoID: "e-ORhEE9VVg"), "037d", "SponsorBlock: 哈希前缀(接口实测值)")
         let url = S.requestURL(forVideoID: "e-ORhEE9VVg")?.absoluteString ?? ""
         expectEqual(url.contains("/api/skipSegments/037d?"), true, "SponsorBlock: 走哈希前缀接口,不带 videoID")
@@ -2548,18 +2542,17 @@ func runPlaybackPositionTests() {
         do {
             let t0 = Date()
             let p = CGPoint(x: 100, y: 200)
-            typealias A = ScrollForwardDecision
-            expectEqual(A.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
+            expectEqual(ScrollForwardDecision.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
                                                  window: 7, point: p, now: t0.addingTimeInterval(0.05)),
                         true, "滚轮判定复用: 同窗口+同点+新鲜 → 复用")
-            expectEqual(A.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
+            expectEqual(ScrollForwardDecision.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
                                                  window: 8, point: p, now: t0.addingTimeInterval(0.05)),
                         false, "滚轮判定复用: 换了窗口 → 必须重算")
-            expectEqual(A.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
+            expectEqual(ScrollForwardDecision.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
                                                  window: 7, point: CGPoint(x: 140, y: 200),
                                                  now: t0.addingTimeInterval(0.05)),
                         false, "滚轮判定复用: 指针挪出容差 → 必须重算")
-            expectEqual(A.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
+            expectEqual(ScrollForwardDecision.canReuse(cachedWindow: 7, cachedPoint: p, cachedAt: t0,
                                                  window: 7, point: p, now: t0.addingTimeInterval(5)),
                         false, "滚轮判定复用: 过期 → 必须重算")
         }
@@ -2733,7 +2726,6 @@ func runPlaybackPositionTests() {
     // 判据是**证据优先、配对推断兜底**两档,收在这个纯函数里(消费点
     // `PlaybackCoordinator.resolvedPlayerIcon` / `resolvedPlayerDisplayName`)。
     do {
-        typealias P = BrowserPositionProbe
         let both: Set<String> = ["youtubeMusic", "spotifyWeb"]
 
         // ① 探测真命中过 → 就是它。这是硬证据:探测成功意味着我们刚从那个站点自己的 DOM
@@ -2835,7 +2827,6 @@ func runPlaybackPositionTests() {
     // 07:20:39 换到《Juna》,07:23:22 读到 467s(= 墙钟差),而曲内真值是 163s,偏 304 秒。
     // 系统没有单曲级位置可取,只能按"元数据换了"这一刻自己起表。
     do {
-        typealias R = RadioTrackClock
         let t0 = Date(timeIntervalSince1970: 1_788_000_000)
         // 第一次见:归零。
         let first = R.advance(nil, trackKey: "Daniel Caesar|Who Knows", playing: true, now: t0)
@@ -2873,8 +2864,6 @@ func runPlaybackPositionTests() {
     // 实测同一晚开台那次:锚点说播放头 0.000 是 23:18:22,标题到达事件流 23:18:23.425,App 应用新曲目
     // 23:18:23.816。老写法在应用那一拍归零 → 整首歌恒慢 1.8 秒。
     do {
-        typealias R = RadioTrackClock
-        typealias W = MediaControlStreamWatcher
         let t0 = Date(timeIntervalSince1970: 1_788_000_000)
         // seedPosition 的三个边界。
         expectEqual(R.seedPosition(startedAt: nil, now: t0), 0, "起表: 没有观察时刻就是 0(跟没这个参数时一样)")
@@ -2934,51 +2923,49 @@ func runPlaybackPositionTests() {
         expectEqual(upgraded.position, 6.566, "单曲口径: 同一首补判成单曲位置 → 改用系统位置")
         expectEqual(upgraded.perTrack, true, "单曲口径: 补判之后标 perTrack")
         // 换歌判定:空标题(切台/加载中实测会先吐几行只有 artist 的载荷)不算换歌。
-        expectEqual(W.changedTrackKey(before: ["artist": "NCT 127", "title": "英雄"],
+        expectEqual(MediaControlStreamWatcher.changedTrackKey(before: ["artist": "NCT 127", "title": "英雄"],
                                       after: ["artist": "NCT 127", "title": "Fact Check (不可思议)"]),
                     "NCT 127|Fact Check (不可思议)", "换歌判定: 标题变了就是换歌,给出新 key")
-        expectEqual(W.changedTrackKey(before: ["artist": "NCT 127", "title": "英雄"],
+        expectEqual(MediaControlStreamWatcher.changedTrackKey(before: ["artist": "NCT 127", "title": "英雄"],
                                       after: ["artist": "NCT 127", "title": "英雄"]),
                     nil, "换歌判定: 没变就不是换歌")
-        expectEqual(W.changedTrackKey(before: ["artist": "周杰伦", "title": "说好的幸福呢"],
+        expectEqual(MediaControlStreamWatcher.changedTrackKey(before: ["artist": "周杰伦", "title": "说好的幸福呢"],
                                       after: ["artist": "NCT 127", "title": "  "]),
                     nil, "换歌判定: 空标题不算换歌(切台加载中的那几行)")
         // 换歌时刻:锚点刚打好就用锚点(带亚秒估计),陈旧锚点只能退回到达时刻。
         let ts = t0
-        expectEqual(W.trackChangeInstant(anchorTimestamp: ts, tight: true, arrivedAt: ts.addingTimeInterval(1.425)),
+        expectEqual(MediaControlStreamWatcher.trackChangeInstant(anchorTimestamp: ts, tight: true, arrivedAt: ts.addingTimeInterval(1.425)),
                     ts.addingTimeInterval(0.999), "换歌时刻: 锚点新鲜就用锚点时刻(整秒的亚秒部分按既有估计法补)")
-        expectEqual(W.trackChangeInstant(anchorTimestamp: ts, tight: false, arrivedAt: ts.addingTimeInterval(236.8)),
+        expectEqual(MediaControlStreamWatcher.trackChangeInstant(anchorTimestamp: ts, tight: false, arrivedAt: ts.addingTimeInterval(236.8)),
                     ts.addingTimeInterval(236.8),
                     "换歌时刻: 陈旧锚点(电台换歌实测 age 236s/487s)绝不能当换歌时刻,退回到达时刻")
-        expectEqual(W.trackChangeInstant(anchorTimestamp: nil, tight: true, arrivedAt: ts.addingTimeInterval(3)),
+        expectEqual(MediaControlStreamWatcher.trackChangeInstant(anchorTimestamp: nil, tight: true, arrivedAt: ts.addingTimeInterval(3)),
                     ts.addingTimeInterval(3), "换歌时刻: 没有可解析的时间戳就用到达时刻")
     }
 
     // ---- Apple Music 切歌那一下:媒体流看到曲名换了、AppleScript 读回来还是旧曲名,就再读一次 ----
     do {
-        typealias M = MediaControlClient
         let t0 = Date(timeIntervalSince1970: 1_790_948_724)
-        let change = M.StreamTitleChange(bundleID: "com.apple.Music", fromTitle: "那天下雨了", at: t0)
-        expectEqual(M.appleMusicReadLagsTitleChange(readTitle: "那天下雨了", change: change, now: t0.addingTimeInterval(0.4)),
+        let change = MediaControlClient.StreamTitleChange(bundleID: "com.apple.Music", fromTitle: "那天下雨了", at: t0)
+        expectEqual(MediaControlClient.appleMusicReadLagsTitleChange(readTitle: "那天下雨了", change: change, now: t0.addingTimeInterval(0.4)),
                     true, "Apple Music 切歌: 媒体流刚看到曲名换走、AppleScript 还读到旧曲名 → 再读")
-        expectEqual(M.appleMusicReadLagsTitleChange(readTitle: "让你知道", change: change, now: t0.addingTimeInterval(0.4)),
+        expectEqual(MediaControlClient.appleMusicReadLagsTitleChange(readTitle: "让你知道", change: change, now: t0.addingTimeInterval(0.4)),
                     false, "Apple Music 切歌: 已经读到新曲名就用")
-        expectEqual(M.appleMusicReadLagsTitleChange(readTitle: "那天下雨了", change: change,
-                                                    now: t0.addingTimeInterval(M.appleMusicSettleWindow + 0.5)),
+        expectEqual(MediaControlClient.appleMusicReadLagsTitleChange(readTitle: "那天下雨了", change: change,
+                                                    now: t0.addingTimeInterval(MediaControlClient.appleMusicSettleWindow + 0.5)),
                     false, "Apple Music 切歌: 换歌过去几秒还是这个曲名,那就是真的(单曲循环、同名的歌),不再追")
-        expectEqual(M.appleMusicReadLagsTitleChange(
+        expectEqual(MediaControlClient.appleMusicReadLagsTitleChange(
                         readTitle: "那天下雨了",
-                        change: M.StreamTitleChange(bundleID: "com.google.Chrome", fromTitle: "那天下雨了", at: t0),
+                        change: MediaControlClient.StreamTitleChange(bundleID: "com.google.Chrome", fromTitle: "那天下雨了", at: t0),
                         now: t0.addingTimeInterval(0.4)),
                     false, "Apple Music 切歌: 媒体流看到的是别的播放器换歌(焦点被网页视频占着)不算")
-        expectEqual(M.appleMusicReadLagsTitleChange(readTitle: "那天下雨了", change: nil, now: t0), false,
+        expectEqual(MediaControlClient.appleMusicReadLagsTitleChange(readTitle: "那天下雨了", change: nil, now: t0), false,
                     "Apple Music 切歌: 媒体流没看到曲名变化就照收")
     }
 
     // ---- 主持人说话那一段:越过真曲长就把歌词收掉----
     // 实测这个台两首歌之间多出 66~110 秒非歌曲内容,那段时间元数据还停在上一首。
     do {
-        typealias R = RadioTrackClock
         expectEqual(R.passedTrackEnd(position: 300, durationSecs: nil), false,
                     "放完判定: 时长拿不到就一律 false —— 刚换曲时快照里还是整档节目那个大数")
         expectEqual(R.passedTrackEnd(position: 300, durationSecs: 0), false, "放完判定: 时长为 0 也不判")
@@ -2992,7 +2979,6 @@ func runPlaybackPositionTests() {
     // ---- 落盘副本:App 重启后把表接回去----
     // 实测两次装机都把当时那首歌打回 0 起 —— 《Step Up》已播 12.6s,新进程从 0.284s 起。
     do {
-        typealias F = RadioClockFile
         let t0 = Date(timeIntervalSince1970: 1_788_000_000)
         func rec(_ key: String, _ pos: Double, _ at: Date, _ playing: Bool) -> RadioClockRecord {
             RadioClockRecord(trackKey: key, position: pos, tickedAtMs: Int64(at.timeIntervalSince1970 * 1000),
@@ -3065,7 +3051,6 @@ func runPlaybackPositionTests() {
     // artist `petal radio`。09-10 早先还见过反过来的形态(title 是台名、artist 空)。
     // 口白期间系统一个字段都不变(抓了整段 61 秒坐实),所以只能靠这一刻记下来。
     do {
-        typealias C = RadioStationCardFile
         let hash = "CgkIBRoF0aDTpxkQBA"
         expectEqual(C.stationName(isRadio: true, stationHash: hash, title: "", artist: "petal radio"),
                     "petal radio", "台卡: title 空 → artist 就是台名(实测形态)")
@@ -3100,16 +3085,15 @@ func runPlaybackPositionTests() {
     // (台卡、每首歌各是不同的 key;口白期间系统一个字段都不变、沿用上一首的 key,判据也确实
     // 还成立),所以缓存到 key 这一粒度就够,换歌才多一次 fork,不必 2 秒一次。
     do {
-        typealias M = MediaControlClient
-        expectEqual(M.radioProbeNeeded(cachedKey: nil, trackKey: "Clairo|Juna"), true,
+        expectEqual(MediaControlClient.radioProbeNeeded(cachedKey: nil, trackKey: "Clairo|Juna"), true,
                     "探针: 冷启动没探过就得探(否则开台第一首整首不生效)")
-        expectEqual(M.radioProbeNeeded(cachedKey: "Clairo|Juna", trackKey: "Clairo|Juna"), false,
+        expectEqual(MediaControlClient.radioProbeNeeded(cachedKey: "Clairo|Juna", trackKey: "Clairo|Juna"), false,
                     "探针: 同一首歌不必每拍都问 —— 这条路当初跳过 media-control 就是为了省这次往返")
-        expectEqual(M.radioProbeNeeded(cachedKey: "Clairo|Juna", trackKey: "NCT 127|Step Up"), true,
+        expectEqual(MediaControlClient.radioProbeNeeded(cachedKey: "Clairo|Juna", trackKey: "NCT 127|Step Up"), true,
                     "探针: 换歌要重探")
-        expectEqual(M.radioProbeNeeded(cachedKey: "|petal radio", trackKey: "Clairo|Juna"), true,
+        expectEqual(MediaControlClient.radioProbeNeeded(cachedKey: "|petal radio", trackKey: "Clairo|Juna"), true,
                     "探针: 台卡→第一首歌是两个 key,同样要重探")
-        expectEqual(M.radioProbeNeeded(cachedKey: "Clairo|Juna", trackKey: ""), true,
+        expectEqual(MediaControlClient.radioProbeNeeded(cachedKey: "Clairo|Juna", trackKey: ""), true,
                     "探针: 空 key(载荷还没齐)跟已缓存的不是一回事,别拿旧结果顶上")
     }
 
@@ -3124,169 +3108,167 @@ func runPlaybackPositionTests() {
     // 这一组钉的是**收敛性** —— 这条回退不会让"从不用 Apple Music 的人"白 fork osascript,
     // 也不会在 Music.app 真的退出之后没完没了地试。
     do {
-        typealias M = MediaControlClient
         let am = PlaybackPlayer.appleMusic.bundleIdentifier
 
         let sp = PlaybackPlayer.spotify.bundleIdentifier
 
         // 哪些播放器有"绕开 media-control 直接问它自己"的通路。
-        expectEqual(M.directQueryPlayer(forBundleID: am), .appleMusic, "直查名单: Apple Music 有 JXA 通路")
-        expectEqual(M.directQueryPlayer(forBundleID: sp), .spotify, "直查名单: Spotify 有 JXA 通路")
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: am), .appleMusic, "直查名单: Apple Music 有 JXA 通路")
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: sp), .spotify, "直查名单: Spotify 有 JXA 通路")
         // 没有 AppleScript 字典的几家**也在名单里**:NowPlayingClientsProbe 是按 bundle id 直接
         // 问系统的,不挑播放器。它们只是少了 JXA 那一级兜底(见 snapshotAfterFocusLost 的两级顺序)。
-        expectEqual(M.directQueryPlayer(forBundleID: "com.tencent.QQMusicMac"), .qqMusic,
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: "com.tencent.QQMusicMac"), .qqMusic,
                     "直查名单: QQ 音乐没有 AppleScript 字典,但探针按 bundle id 照样问得到")
-        expectEqual(M.directQueryPlayer(forBundleID: PlaybackPlayer.kugou.bundleIdentifier), .kugou,
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: PlaybackPlayer.kugou.bundleIdentifier), .kugou,
                     "直查名单: 酷狗同理")
-        expectEqual(M.directQueryPlayer(forBundleID: "com.example.unknown"), nil,
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: "com.example.unknown"), nil,
                     "直查名单: 不认识的 App 不进名单 —— 别为一个没适配过的东西去问")
-        expectEqual(M.directQueryPlayer(forBundleID: ""), nil,
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: ""), nil,
                     "直查名单: 空 bundle id(.auto 就是空)不能匹配到任何播放器")
-        expectEqual(M.directQueryPlayer(forBundleID: nil), nil, "直查名单: 没有 bundle id 就没有通路")
+        expectEqual(MediaControlClient.directQueryPlayer(forBundleID: nil), nil, "直查名单: 没有 bundle id 就没有通路")
 
         // media-control 通道坏了时直问谁、什么时候算坏了(snapshotWhileChannelBroken)。
-        expectEqual(M.channelFallbackCandidates(selected: [.auto]), [.appleMusic, .spotify, .kaset, .vox],
+        expectEqual(MediaControlClient.channelFallbackCandidates(selected: [.auto]), [.appleMusic, .spotify, .kaset, .vox],
                     "通道坏了: 自动识别有字典的几家都问,Apple Music 在前")
-        expectEqual(M.channelFallbackCandidates(selected: [.spotify, .qqMusic]), [.spotify],
+        expectEqual(MediaControlClient.channelFallbackCandidates(selected: [.spotify, .qqMusic]), [.spotify],
                     "通道坏了: 多选只问勾了的、有 AppleScript 字典的那几家")
-        expectEqual(M.channelFallbackCandidates(selected: [.qqMusic, .netease, .kugou]), [],
+        expectEqual(MediaControlClient.channelFallbackCandidates(selected: [.qqMusic, .netease, .kugou]), [],
                     "通道坏了: 只勾了没有 AppleScript 的播放器时无路可退")
-        expectEqual(M.channelLooksBroken(execFailures: M.channelExecFailThreshold - 1, testFailed: false), false,
+        expectEqual(MediaControlClient.channelLooksBroken(execFailures: MediaControlClient.channelExecFailThreshold - 1, testFailed: false), false,
                     "通道坏了: 偶发几次子进程报错不算")
-        expectEqual(M.channelLooksBroken(execFailures: M.channelExecFailThreshold, testFailed: false), true,
+        expectEqual(MediaControlClient.channelLooksBroken(execFailures: MediaControlClient.channelExecFailThreshold, testFailed: false), true,
                     "通道坏了: 连续报错到阈值算坏")
-        expectEqual(M.channelLooksBroken(execFailures: 0, testFailed: true), true,
+        expectEqual(MediaControlClient.channelLooksBroken(execFailures: 0, testFailed: true), true,
                     "通道坏了: get 照常退出、自检失败也算坏 —— 系统更新后常见的就是这种")
 
         // 正常路径:被接受的快照是谁报的,开关就跟谁走。
-        expectEqual(M.nextFocusFallbackPlayer(current: nil, acceptedBundleID: am,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: nil, acceptedBundleID: am,
                                               fallbackSucceeded: nil), .appleMusic,
                     "回退开关: 通过 Apple Music 拿到过快照才打开(权限与 Music.app 在跑都已被证明)")
-        expectEqual(M.nextFocusFallbackPlayer(current: nil, acceptedBundleID: sp,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: nil, acceptedBundleID: sp,
                                               fallbackSucceeded: nil), .spotify,
                     "回退开关: Spotify 同理 —— 它也有自己的 JXA 通路")
-        expectEqual(M.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: sp,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: sp,
                                               fallbackSucceeded: nil), .spotify,
                     "回退开关: 换成另一个能直查的播放器,开关跟着换 —— 别拿旧那家的通路去问")
-        expectEqual(M.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: "com.tencent.QQMusicMac",
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: "com.tencent.QQMusicMac",
                                               fallbackSucceeded: nil), .qqMusic,
                     "回退开关: 切到 QQ 音乐就跟着换 —— 别拿 Music.app 的通路去问一个没在用的播放器")
-        expectEqual(M.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: "com.example.unknown",
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: "com.example.unknown",
                                               fallbackSucceeded: nil), nil,
                     "回退开关: 切到没适配过的 App 当场关掉")
         // "不给不相关用户弹自动化权限框"这条保证现在**不靠开关**,靠的是 snapshotAfterFocusLost
         // 里那个 switch 只对 Apple Music / Spotify 调 JXA:只听 QQ 音乐的人开关虽然是 .qqMusic,
         // 走的却是 per-client 探针(一个 perl 子进程),一个 Apple Event 都不会发。
-        expectEqual(M.nextFocusFallbackPlayer(current: nil, acceptedBundleID: "com.netease.163music",
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: nil, acceptedBundleID: "com.netease.163music",
                                               fallbackSucceeded: nil), .netease,
                     "回退开关: 网易云也进名单 —— 它走探针那一级,不发 Apple Event")
 
         // 回退路径:拿到了就保持(焦点被占多久都兜得住),拿不到就关掉(收敛)。
-        expectEqual(M.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: nil,
                                               fallbackSucceeded: true), .appleMusic,
                     "回退开关: 回退问到了就保持 —— 浏览器占着焦点期间每拍都得继续兜")
-        expectEqual(M.nextFocusFallbackPlayer(current: .spotify, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .spotify, acceptedBundleID: nil,
                                               fallbackSucceeded: true), .spotify,
                     "回退开关: Spotify 的回退同样保持,而且保持的必须还是它自己")
-        expectEqual(M.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: nil,
                                               fallbackSucceeded: false), nil,
                     "回退开关: 回退也问不到(播放器退出/stopped/权限没了)就关掉,此后不再 fork")
-        expectEqual(M.nextFocusFallbackPlayer(current: .spotify, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .spotify, acceptedBundleID: nil,
                                               fallbackSucceeded: false), nil,
                     "回退开关: Spotify 的收敛方向一致")
         // 偶尔一拍问不到(探针超时)先留着,下一拍接着问;连着问不到到上限才关,跟屏上那首清掉是同一拍。
-        expectEqual(M.nextFocusFallbackPlayer(current: .qqMusic, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .qqMusic, acceptedBundleID: nil,
                                               fallbackSucceeded: false, consecutiveFailures: 1), .qqMusic,
                     "回退开关: 头一拍问不到先留着,下一拍接着问")
-        expectEqual(M.nextFocusFallbackPlayer(current: .qqMusic, acceptedBundleID: nil,
-                                              fallbackSucceeded: false, consecutiveFailures: M.fallbackRetryLimit), nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .qqMusic, acceptedBundleID: nil,
+                                              fallbackSucceeded: false, consecutiveFailures: MediaControlClient.fallbackRetryLimit), nil,
                     "回退开关: 连着问不到到上限就关")
-        expectEqual(M.nextFocusFallbackPlayer(current: .qqMusic, acceptedBundleID: nil,
-                                              fallbackSucceeded: true, consecutiveFailures: M.fallbackRetryLimit), .qqMusic,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .qqMusic, acceptedBundleID: nil,
+                                              fallbackSucceeded: true, consecutiveFailures: MediaControlClient.fallbackRetryLimit), .qqMusic,
                     "回退开关: 问到了就保持,失败拍数不看")
-        expectEqual(M.fallbackRetryLimit, M.nilSnapshotGrace,
+        expectEqual(MediaControlClient.fallbackRetryLimit, MediaControlClient.nilSnapshotGrace,
                     "回退开关: 重试拍数跟屏上那首在空快照之后留几拍一样,不多问也不早放弃")
-        expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: M.fallbackRetryLimit - 1, failure: .appleScriptUnavailable,
+        expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: MediaControlClient.fallbackRetryLimit - 1, failure: .appleScriptUnavailable,
                                              nilStreakSeconds: 0), false,
                     "回退开关: 还在重试的那几拍,屏上那首不清(回退问不到记的是 appleScriptUnavailable)")
         // 这一拍既没拿到被接受的快照、也没走回退(开关本来就是关的)——维持原样。
-        expectEqual(M.nextFocusFallbackPlayer(current: nil, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: nil, acceptedBundleID: nil,
                                               fallbackSucceeded: nil), nil,
                     "回退开关: 这一拍什么都没发生就别动它")
-        expectEqual(M.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: nil,
+        expectEqual(MediaControlClient.nextFocusFallbackPlayer(current: .appleMusic, acceptedBundleID: nil,
                                               fallbackSucceeded: nil), .appleMusic,
                     "回退开关: 同上,反向也钉一条")
 
         // 「其他 App」里信任的播放器也能当回退目标:探针按 bundle id 问,不挑播放器。浏览器不算。
-        typealias T = M.FocusFallbackTarget
         let fake = "org.Petrichor"
         let trustedMap = [fake: "Petrichor", "com.apple.Safari": "Safari", "company.thebrowser.Browser": "Arc"]
-        expectEqual(M.focusFallbackTarget(forBundleID: fake, trusted: trustedMap), T(bundleID: fake, player: nil),
+        expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: fake, trusted: trustedMap), MediaControlClient.FocusFallbackTarget(bundleID: fake, player: nil),
                     "信任播放器回退: 信任过的非内置播放器能直接问")
-        expectEqual(M.focusFallbackTarget(forBundleID: fake, trusted: [:]), nil,
+        expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: fake, trusted: [:]), nil,
                     "信任播放器回退: 没信任过的不问")
-        expectEqual(M.focusFallbackTarget(forBundleID: "com.apple.Safari", trusted: trustedMap), nil,
+        expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: "com.apple.Safari", trusted: trustedMap), nil,
                     "信任播放器回退: 浏览器不算 —— 抢焦点的视频常常就在它自己里")
-        expectEqual(M.focusFallbackTarget(forBundleID: "company.thebrowser.Browser", trusted: trustedMap), nil,
+        expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: "company.thebrowser.Browser", trusted: trustedMap), nil,
                     "信任播放器回退: 不在默认名单里、但认得出引擎族的浏览器同样不算")
-        expectEqual(M.focusFallbackTarget(forBundleID: "com.apple.WebKit.GPU", trusted: trustedMap), nil,
+        expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: "com.apple.WebKit.GPU", trusted: trustedMap), nil,
                     "信任播放器回退: Safari 的媒体代理进程跟 Safari 一样不算")
-        expectEqual(M.focusFallbackTarget(forBundleID: am, trusted: [:]), T(bundleID: am, player: .appleMusic),
+        expectEqual(MediaControlClient.focusFallbackTarget(forBundleID: am, trusted: [:]), MediaControlClient.FocusFallbackTarget(bundleID: am, player: .appleMusic),
                     "信任播放器回退: 内置播放器照旧带上枚举,有 AppleScript 字典的先问它自己")
-        expectEqual(M.nextFocusFallbackTarget(current: nil, acceptedBundleID: fake, trusted: trustedMap,
-                                              fallbackSucceeded: nil), T(bundleID: fake, player: nil),
+        expectEqual(MediaControlClient.nextFocusFallbackTarget(current: nil, acceptedBundleID: fake, trusted: trustedMap,
+                                              fallbackSucceeded: nil), MediaControlClient.FocusFallbackTarget(bundleID: fake, player: nil),
                     "信任播放器回退: 正常路径接受了它的快照,开关打开")
-        expectEqual(M.nextFocusFallbackTarget(current: T(bundleID: fake, player: nil), acceptedBundleID: "com.apple.Safari",
+        expectEqual(MediaControlClient.nextFocusFallbackTarget(current: MediaControlClient.FocusFallbackTarget(bundleID: fake, player: nil), acceptedBundleID: "com.apple.Safari",
                                               trusted: trustedMap, fallbackSucceeded: nil), nil,
                     "信任播放器回退: 换到浏览器就关掉")
-        expectEqual(M.nextFocusFallbackTarget(current: T(bundleID: fake, player: nil), acceptedBundleID: nil, trusted: [:],
-                                              fallbackSucceeded: true), T(bundleID: fake, player: nil),
+        expectEqual(MediaControlClient.nextFocusFallbackTarget(current: MediaControlClient.FocusFallbackTarget(bundleID: fake, player: nil), acceptedBundleID: nil, trusted: [:],
+                                              fallbackSucceeded: true), MediaControlClient.FocusFallbackTarget(bundleID: fake, player: nil),
                     "信任播放器回退: 回退问到了就保持")
-        expectEqual(M.nextFocusFallbackTarget(current: T(bundleID: fake, player: nil), acceptedBundleID: nil, trusted: [:],
-                                              fallbackSucceeded: false, consecutiveFailures: M.fallbackRetryLimit), nil,
+        expectEqual(MediaControlClient.nextFocusFallbackTarget(current: MediaControlClient.FocusFallbackTarget(bundleID: fake, player: nil), acceptedBundleID: nil, trusted: [:],
+                                              fallbackSucceeded: false, consecutiveFailures: MediaControlClient.fallbackRetryLimit), nil,
                     "信任播放器回退: 连着问不到到上限就关,跟内置的一样收敛")
 
         // ---- 单拍 nil 不清状态 ----
         //
         // 改动前一拍 nil 就 clearIfWasPlaying(),把 title/allLines/封面/lastKey 全清掉。
         // 菜单栏有那层 hold 看不出来,悬浮歌词窗和灵动岛会当场闪一下。
-        expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: 1, failure: nil, nilStreakSeconds: 2), false,
+        expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: 1, failure: nil, nilStreakSeconds: 2), false,
                     "nil 宽限: 单拍拿不到不清状态(实测 24 小时里 2 次都是单次、下一拍就恢复)")
-        expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: M.nilSnapshotGrace, failure: nil,
+        expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: MediaControlClient.nilSnapshotGrace, failure: nil,
                                              nilStreakSeconds: 4), true,
                     "nil 宽限: 连着到门槛就照清 —— 真停了不能一直挂着上一首")
-        expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: M.nilSnapshotGrace + 5, failure: nil,
+        expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: MediaControlClient.nilSnapshotGrace + 5, failure: nil,
                                              nilStreakSeconds: 20), true,
                     "nil 宽限: 超过门槛当然也清")
         // 门槛必须 ≥2,否则这条宽限等于没有;也不该大到让"播放列表放完"明显拖着。
-        expectEqual(M.nilSnapshotGrace >= 2 && M.nilSnapshotGrace <= 3, true,
+        expectEqual(MediaControlClient.nilSnapshotGrace >= 2 && MediaControlClient.nilSnapshotGrace <= 3, true,
                     "nil 宽限: 门槛钉在 2~3 拍(播放档 2s 轮询 ≈ 4~6 秒)")
 
         // ---- 焦点被别的 App 占走:这一档按秒宽限,跟拍数无关 ----
         //
         // 系统级 Now Playing 是单焦点,浏览器里一个 video 元素就能占走它;目标播放器这时多半还在放,
         // 拿到的是**别人**的快照而不是"没人在放"。两件事在这里必须分开。
-        expectEqual(M.isFocusHeldElsewhere(.focusHeldByOtherApp), true,
+        expectEqual(MediaControlClient.isFocusHeldElsewhere(.focusHeldByOtherApp), true,
                     "焦点档: 焦点在不接受的 App 手里 —— 有别人在放")
-        expectEqual(M.isFocusHeldElsewhere(.playerNotSelected), true,
+        expectEqual(MediaControlClient.isFocusHeldElsewhere(.playerNotSelected), true,
                     "焦点档: 在报的 App 不在用户选中的名单里 —— 同样是有别人在放")
-        expectEqual(M.isFocusHeldElsewhere(.notASong), true,
+        expectEqual(MediaControlClient.isFocusHeldElsewhere(.notASong), true,
                     "焦点档: 信任的 App 在报但这不是歌(浏览器视频)—— 正是要兜的场景")
-        expectEqual(M.isFocusHeldElsewhere(.nobodyReporting), false,
+        expectEqual(MediaControlClient.isFocusHeldElsewhere(.nobodyReporting), false,
                     "焦点档: 真的没有任何 App 在报 ≠ 焦点被占,目标播放器自己也停了,不延长")
-        expectEqual(M.isFocusHeldElsewhere(.mediaControlUnavailable), false,
+        expectEqual(MediaControlClient.isFocusHeldElsewhere(.mediaControlUnavailable), false,
                     "焦点档: 通道坏了是故障,不走这一档")
-        expectEqual(M.isFocusHeldElsewhere(nil), false,
+        expectEqual(MediaControlClient.isFocusHeldElsewhere(nil), false,
                     "焦点档: 没有失败原因时不延长")
-        expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: 999,
+        expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: 999,
                                              failure: .focusHeldByOtherApp, nilStreakSeconds: 10), false,
                     "焦点档: 拍数再多也不清 —— 判据是秒,不是拍(nil 期间轮询档位会变)")
-        expectEqual(M.nilSnapshotClearsState(consecutiveNilCount: 1,
+        expectEqual(MediaControlClient.nilSnapshotClearsState(consecutiveNilCount: 1,
                                              failure: .focusHeldByOtherApp,
-                                             nilStreakSeconds: M.focusHeldGraceSeconds), true,
+                                             nilStreakSeconds: MediaControlClient.focusHeldGraceSeconds), true,
                     "焦点档: 到了秒门槛就收手 —— 不能无限期挂着一份可能早就不成立的状态")
         // 这一档必须明显长于普通 nil 宽限,否则"看个视频回来歌词还是断的",等于没改。
-        expectEqual(M.focusHeldGraceSeconds >= 60, true,
+        expectEqual(MediaControlClient.focusHeldGraceSeconds >= 60, true,
                     "焦点档: 宽限要够长,至少覆盖一段短视频")
     }
 

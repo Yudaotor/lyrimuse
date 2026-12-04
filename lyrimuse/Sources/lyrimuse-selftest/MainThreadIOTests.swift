@@ -2,6 +2,25 @@ import AppKit
 import Foundation
 import LyrimuseCore
 
+private final class Counter: @unchecked Sendable { var n = 0 }
+
+private final class Flags: @unchecked Sendable { var readOnMain: Bool?; var applied: [Int] = [] }
+
+private final class Seen: @unchecked Sendable { var finished: [Int] = [] }
+
+private final class Threads: @unchecked Sendable {
+    let lock = NSLock()
+    var onMain: [Bool] = []
+    func add(_ v: Bool) { lock.lock(); onMain.append(v); lock.unlock() }
+}
+
+private final class Runs: @unchecked Sendable { var order: [Int] = []; var inScope: [Bool] = []; var onMain: [Bool] = [] }
+
+private final class NestedLoopBox: @unchecked Sendable { var direct: Bool?; var viaNextTurn: Bool?; var viaRun: Bool?; var result: Int? }
+
+// 行为:Core Text 在后台读的那份跟 NSFontManager 的逐项一致(族名、顺序、本地化名)。
+private final class SystemFontsBox: @unchecked Sendable { var snapshot: SystemFontFamilies.Snapshot?; var onMain: Bool? }
+
 // 主线程上的同步 I/O、异常守卫、运行环境(14 章决策 194「同类第二轮」、15 章决策 104 / 110)。
 // 行为测 Core 里的复用件,App 目标里的接线按源码契约钉住:读取器只在后台那一处被读,旧写法回来这里就红。
 func runMainThreadIOTests() {
@@ -32,7 +51,6 @@ func runMainThreadIOTests() {
         try? FileManager.default.setAttributes([.modificationDate: second], ofItemAtPath: url.path)
         expectEqual(FileIO.modificationDate(url), second, "mtime: 同一个 URL 再问一次读到新值(不吃 URL 对象的资源值缓存)")
 
-        final class Counter: @unchecked Sendable { var n = 0 }
         let parses = Counter()
         let file = MTimeCachedFile(url: url) { data -> String? in
             parses.n += 1
@@ -53,7 +71,6 @@ func runMainThreadIOTests() {
         MainActor.assumeIsolated {
             let reads = SingleFlightBackgroundRead<Int>()
             let gate = DispatchSemaphore(value: 0)
-            final class Flags: @unchecked Sendable { var readOnMain: Bool?; var applied: [Int] = [] }
             let flags = Flags()
             let started = reads.start(read: {
                 flags.readOnMain = Thread.isMainThread
@@ -84,7 +101,6 @@ func runMainThreadIOTests() {
     do {
         print("\n== 主线程 I/O:冷启动的整份歌词缓存在后台解,主线程只等头一回(02 章决策 304) ==")
         MainActor.assumeIsolated {
-            final class Seen: @unchecked Sendable { var finished: [Int] = [] }
             let seen = Seen()
             let gate = DispatchSemaphore(value: 0)
             let slow = BoundedWaitBackgroundWork<Int>(work: {
@@ -134,11 +150,6 @@ func runMainThreadIOTests() {
 
     do {
         print("\n== 主线程 I/O:播放状态写盘 ==")
-        final class Threads: @unchecked Sendable {
-            let lock = NSLock()
-            var onMain: [Bool] = []
-            func add(_ v: Bool) { lock.lock(); onMain.append(v); lock.unlock() }
-        }
         let threads = Threads()
         let url = tmp.appendingPathComponent("playback.json")
         let writer = PlaybackStateFileWriter(url: url) { threads.add($0) }
@@ -223,7 +234,6 @@ func runMainThreadIOTests() {
     do {
         print("\n== 主线程 I/O:换歌后的封面补查先在后台取缓存状态(14 章决策 292) ==")
         MainActor.assumeIsolated {
-            final class Runs: @unchecked Sendable { var order: [Int] = []; var inScope: [Bool] = []; var onMain: [Bool] = [] }
             let runs = Runs()
             @MainActor func mainReads() -> Int { ((EnrichCacheReader.debugState["diskReads"] as? [String: Int]) ?? [:])["main"] ?? -1 }
             let before = mainReads()
@@ -743,8 +753,7 @@ func runMainThreadIOTests() {
             while !ran, Date() < end { _ = RunLoop.main.run(mode: .default, before: end) }
             return ran
         }
-        final class Box: @unchecked Sendable { var direct: Bool?; var viaNextTurn: Bool?; var viaRun: Bool?; var result: Int? }
-        let box = Box()
+        let box = NestedLoopBox()
         DispatchQueue.main.async {
             box.direct = nestedLoopDrainsMainQueue()
             NestedLoopLaunch.nextTurn { box.viaNextTurn = nestedLoopDrainsMainQueue() }
@@ -1101,9 +1110,7 @@ func runMainThreadIOTests() {
 
     do {
         print("\n== 主线程 I/O:字体选单的系统字体列表在后台读(04 章决策 105) ==")
-        // 行为:Core Text 在后台读的那份跟 NSFontManager 的逐项一致(族名、顺序、本地化名)。
-        final class Box: @unchecked Sendable { var snapshot: SystemFontFamilies.Snapshot?; var onMain: Bool? }
-        let box = Box()
+        let box = SystemFontsBox()
         let done = DispatchSemaphore(value: 0)
         DispatchQueue.global(qos: .userInitiated).async {
             box.onMain = Thread.isMainThread
@@ -1171,21 +1178,22 @@ func runMainThreadIOTests() {
     }
 }
 
+private final class Rig: @unchecked Sendable {
+    var running: Set<String> = []
+    var lxToDefault = true
+    var outputting: Set<String> = []
+    var device: PauseOutputProbe.Device? = PauseOutputProbe.Device(id: 7, running: false)
+    var asked: [Set<String>] = []
+    var deviceReads = 0
+    var lxConfigReads = 0
+    var background: [@Sendable () -> Void] = []
+    var delivered: [@Sendable () -> Void] = []
+}
+
 /// 暂停那一拍的送声探测(15 章决策 136):主线程上只排一次后台探测、不问 CoreAudio;洛雪、foobar2000 都没在跑时不问;
 /// 晚到的旧结果不盖掉新状态。后台队列和回主线程都换成手动排空的队列,同步断言。
 @MainActor
 private func pauseOutputProbeChecks() {
-    final class Rig: @unchecked Sendable {
-        var running: Set<String> = []
-        var lxToDefault = true
-        var outputting: Set<String> = []
-        var device: PauseOutputProbe.Device? = PauseOutputProbe.Device(id: 7, running: false)
-        var asked: [Set<String>] = []
-        var deviceReads = 0
-        var lxConfigReads = 0
-        var background: [@Sendable () -> Void] = []
-        var delivered: [@Sendable () -> Void] = []
-    }
     let foobar = PlaybackPlayer.foobar2000.bundleIdentifier
     let lx = PlaybackPlayer.lxMusic.bundleIdentifier
     let lxHelper = "cn.toside.music.desktop.helper"

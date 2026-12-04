@@ -1,11 +1,17 @@
 import Foundation
 import LyrimuseCore
 
+private typealias A = MyGoSessionAnchor
+private typealias C = MusicPlaybackController
+private typealias F = MyGoFavoriteControl
+private typealias L = LocalPlaybackSource
+private typealias MC = MediaControlClient
+private typealias P = PlayerOpenFile
+
 /// MyGo Music:开始出声那一刻报的锚点按混音缓冲和设备延迟往后挪(输出关掉后重开按另一档)、封面那份锚点沿用开播那份,
 /// 以及接线契约。
 @MainActor
 func runMyGoTests() {
-    typealias A = MyGoSessionAnchor
     let base = 1_794_163_589.901163
     func ts(_ offset: Double) -> String { MediaControlMicros.timestampString((base + offset) * 1_000_000)! }
     func secs(_ s: String?) -> Double { s.flatMap { MediaControlMicros.date(fromTimestampString: $0)?.timeIntervalSince1970 } ?? -1 }
@@ -126,7 +132,6 @@ func runMyGoTests() {
 
     // ---- 单曲循环回绕(它回绕时一份锚点都不发) ----
     do {
-        typealias MC = MediaControlClient
         let mygo = PlaybackPlayer.mygoMusic.bundleIdentifier
         expectEqual(MC.loopsWithoutNewAnchor(bundleID: mygo), true, "MyGo 循环: 回绕时不发新锚点,在名单里")
         let looped = MC.foobarLoopPosition(bundleID: mygo, playing: true, position: 30.1, duration: 22)
@@ -178,7 +183,6 @@ func runMyGoTests() {
                     "MyGo 当前文件: 报的是不带扩展名的文件名,也换成文件那份身份")
         // 本机《米店》放完接着放插件音源的同名同歌手那首:(歌手、歌名)一样,只有系统会话的条目标识换了。
         let key = MediaControlSnapshot.trackKey(artist: "李志", title: "米店")
-        typealias P = PlayerOpenFile
         expectEqual([P.mygoLookUpKey(trackKey: key, item: "BFAE83C7") == P.mygoLookUpKey(trackKey: key, item: "CDA6B0CC"),
                      P.mygoLookUpKey(trackKey: key, item: "BFAE83C7") == P.mygoLookUpKey(trackKey: key, item: "BFAE83C7"),
                      P.mygoLookUpKey(trackKey: key, item: nil) == P.mygoLookUpKey(trackKey: "李志|爱", item: nil)],
@@ -193,7 +197,6 @@ func runMyGoTests() {
 
     // ---- 本机曲目的喜欢:读本地库,写按菜单 ----
     do {
-        typealias F = MyGoFavoriteControl
         expectEqual([F.trackID(path: "/Users/chenyuhao/Music/Lyrimuse测试/MyGo/MyGo Click M.mp3"),
                      F.trackID(path: "/Users/chenyuhao/Music/Lyrimuse测试/MyGo/MyGo Click B.wav")],
                     ["34b2897a8e6d7690", "75f8939f2d4b2040"], "MyGo 喜欢: 曲目 ID 跟它会话里的一致(本机实测)")
@@ -202,14 +205,12 @@ func runMyGoTests() {
         expectEqual(F.likes(libraryData: Data(#"{"folders":["/Music"]}"#.utf8)), [], "MyGo 喜欢: 没喜欢过任何一首是空表")
         expectEqual(F.likes(libraryData: Data("not json".utf8)), nil, "MyGo 喜欢: 解不开为 nil(不当成没喜欢)")
         expectEqual(F.menuTitles, ["喜欢/取消喜欢", "Like/Unlike"], "MyGo 喜欢: 菜单标题取自它的语言包(只有简体、英文)")
-        typealias C = MusicPlaybackController
         expectEqual([C.supportsFavorite(.mygoMusic), C.favoriteSettlesAfterTrackChange(.mygoMusic), C.hidesFavoriteWhenWriteIgnored(.mygoMusic)],
                     [true, true, true], "MyGo 喜欢: 支持;换歌后等认出当前文件再读写;按了没生效这一首藏心")
     }
 
     // ---- 接线 ----
     do {
-        typealias L = LocalPlaybackSource
         let mygo = PlaybackPlayer.mygoMusic.bundleIdentifier
         expectEqual(L.resumeReadingNeverLeads(bundleID: mygo), true, "MyGo 接线: 锚点挪过之后恢复那一拍原样采信,不按暂停位置封顶")
         expectEqual(L.learnsAnchorLag(bundleID: mygo), false, "MyGo 接线: 锚点在解码时已挪准,不再学锚点滞后")

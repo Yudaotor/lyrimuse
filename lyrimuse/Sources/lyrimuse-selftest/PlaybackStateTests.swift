@@ -3,11 +3,14 @@ import Foundation
 import ImageIO
 import LyrimuseCore
 
+private typealias A = AppleMusicLocalFile
+private typealias F = PlaybackStateFile
+private typealias T = TornTrackHold
+
 /// 播放状态文件(App 写、引擎读):契约样例 / 序号与位置状态机 / 撕裂快照守卫 / 封面标识。
 /// 样例 `shared/testdata/playback-state/` 与引擎的 appstate_test.go 共用。
 @MainActor
 func runPlaybackStateTests() {
-    typealias F = PlaybackStateFile
 
     // ---- 契约样例:解码再编码,逐键与样例一致(字段名拼错一个就对不上) ----
     let dir = URL(fileURLWithPath: #filePath)
@@ -129,7 +132,6 @@ func runPlaybackStateTests() {
     expectEqual(exitJSON["track"] == nil, true, "播放状态: 退出不带曲目")
 
     // ---- 撕裂快照守卫 ----
-    typealias T = TornTrackHold
     let cur = T.Fields(title: "Song A", artist: "Singer", album: "Album", bundle: "com.apple.Music", duration: 200, isRadio: false)
     var torn = cur
     torn.title = "Song B"
@@ -257,7 +259,6 @@ func runPlaybackStateTests() {
 
     // ---- Apple Music 放资料库里的曲目:换歌时问一次脚本,本地文件写 local_file(02 章决策 178),目录音频写 apple_catalog_stream(02 章决策 197)----
     do {
-        typealias A = AppleMusicLocalFile
         expectEqual(A.parse("稻香\tfile\t/Users/x/Music/稻香.m4a\n", title: "稻香"), A.Answer(path: "/Users/x/Music/稻香.m4a", catalogStream: false),
                     "Apple Music 资料库: 本地文件歌名对上交路径")
         expectEqual(A.parse("夜曲\tfile\t/Users/x/Music/夜曲.m4a", title: "稻香"), nil, "Apple Music 资料库: 问的时候已经换歌,不认")

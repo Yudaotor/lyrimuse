@@ -1,10 +1,11 @@
 import Foundation
 import LyrimuseCore
 
+private typealias T = OverlayNoLyricsTitle
+
 /// 悬浮歌词「无歌词时显示歌名」(04 章决策 104):判据、设置读写、主行分支的位置、设置行。
 func checkOverlayNoLyricsTitle() {
     print("\n== 悬浮歌词无歌词时显示歌名 ==")
-    typealias T = OverlayNoLyricsTitle
     func text(_ on: Bool = true, instrumental: Bool = false, noLyrics: Bool = false,
               title: String = "晴天", artist: String = "周杰伦") -> String? {
         T.text(enabled: on, isInstrumental: instrumental, hasNoLyrics: noLyrics, title: title, artist: artist)

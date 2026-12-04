@@ -1,12 +1,18 @@
 import Foundation
 import LyrimuseCore
 
+private typealias F = FoobarMenuControl
+private typealias MC = MediaControlClient
+private typealias O = PlayerOpenFile
+private typealias PL = FoobarPlaylist
+private typealias PMC = PlaybackMenuControl
+private typealias S = FoobarStretch
+
 /// foobar2000:开播锚点随封面重报那一份不采信、按开着的文件认当前文件、光盘占位图、没封面时用匹配到的、播放顺序与音量、
 /// 失焦时的菜单、播放列表、没写标签的文件名、接线契约。
 /// 锚点照真机录到的数(media-control `--micros`,咔哒文件 2 秒一声,第一份锚点跟出声差 0.03~0.06 秒)。
 @MainActor
 func runFoobarTests() {
-    typealias MC = MediaControlClient
     let foobar = PlaybackPlayer.foobar2000.bundleIdentifier
     func micros(_ seconds: Double) -> String { MediaControlMicros.timestampPrefix + String(Int64((seconds * 1_000_000).rounded())) }
 
@@ -101,7 +107,6 @@ func runFoobarTests() {
 
     // ---- 播放顺序、音量、失焦时的菜单 ----
     do {
-        typealias F = FoobarMenuControl
         expectEqual(["Default", "Repeat (playlist)", "Repeat (track)", "Random", "Shuffle (tracks)", "Shuffle (albums)",
                      "Shuffle (folders)", "Stop After Current"].map { F.mode(checkedTitle: $0)?.rawValue ?? "nil" },
                     ["list", "repeatAll", "repeatOne", "shuffle", "shuffle", "shuffle", "shuffle", "nil"],
@@ -125,7 +130,6 @@ func runFoobarTests() {
         expectEqual(MusicPlaybackController.supportsExtendedControls(.foobar2000), true, "foobar 顺序: 歌词窗口出随机、循环、音量")
         expectEqual(MusicPlaybackController.supportsRepeatOne(.foobar2000), true, "foobar 顺序: 有单曲循环")
         expectEqual(PlaybackPlayer.foobar2000.accessibilityUse == .pressesPlayMode, true, "foobar 权限: 跟 reAMP 同一条说明")
-        typealias PMC = PlaybackMenuControl
         expectEqual(["Pause", "Play", "Next", "Previous", "Stop", "Random"].map { PMC.command(forMenuTitle: $0, player: .foobar2000)?.rawValue ?? "nil" },
                     ["toggle-play-pause", "nil", "next-track", "previous-track", "nil", "nil"],
                     "foobar 菜单: 播放 / 暂停只按 Pause(暂停着按也是接着放),Play 不认")
@@ -139,7 +143,6 @@ func runFoobarTests() {
 
     // ---- 播放列表、没写标签的文件 ----
     do {
-        typealias PL = FoobarPlaylist
         let text = "\u{FEFF}file:///Users/a/Music/Lyrimuse测试/reAMP/Click A.wav\nfile:///Users/a/Music/100%/b.flac\n\nhttp://x/y.mp3\n/Users/a/c.mp3\n"
         expectEqual(PL.paths(fplite: text), ["/Users/a/Music/Lyrimuse测试/reAMP/Click A.wav", "/Users/a/Music/100%/b.flac", "/Users/a/c.mp3"],
                     "foobar 列表: 去掉 BOM 和 file://,空格、中文、百分号原样留,网络地址跳过")
@@ -171,7 +174,6 @@ func runFoobarTests() {
                     "foobar 标签带换行: 别的播放器照旧不把下划线当换行")
 
         // DSP 变速(Audio-Stretch)时它照报速率 1:按进度条量速度(见 02 章决策 211)。
-        typealias S = FoobarStretch
         let t0 = Date(timeIntervalSince1970: 1_000)
         func sample(_ value: Double, _ secs: Double) -> S.Sample { S.Sample(value: value, at: t0.addingTimeInterval(secs)) }
         expectEqual(S.measuredRate(from: sample(10, 0), to: sample(15.28, 4)), 1.32, "foobar 变速: 隔 4 秒的两次读数算出 1.32 倍")
@@ -281,7 +283,7 @@ func runFoobarTests() {
                     "foobar 接线: 拔了 player-file 不写 local_file")
         expectEqual(sourceHas(openFile, "out.republishDueBy = snapshot.republishDueBy"), true,
                     "foobar 接线: 换成标签那份要带上补查时刻,不然曲尾那一查排不上")
-        expectEqual(sourceHas(client, "reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? iina?.position ?? vlc?.position ?? swinsian?.position ?? foobarLoop ?? stretched"), true,
+        expectEqual(sourceHas(client, "let positions: [Double?] = [amazonPosition, radioPosition, pine?.position, cog?.position, iina?.position, vlc?.position, swinsian?.position, foobarLoop, stretched]"), true,
                     "foobar 接线: 解码那一拍位置换成取余后的")
         expectEqual(sourceHas(openFile, "acceptsBaseName: baseName)") && sourceHas(openFile, "static let baseNameBundleIDs: Set<String> = [\nPlaybackPlayer.foobar2000.bundleIdentifier,"), true,
                     "foobar 接线: 认当前文件时没写标签的按不带扩展名的文件名拆")
@@ -292,7 +294,6 @@ func runFoobarTests() {
 
     // ---- 放网络电台不按开着的文件认(真机:电台报的没有时长,本地文件报 193 秒这类整数) ----
     do {
-        typealias O = PlayerOpenFile
         expectEqual([O.playsNetworkStream(bundleID: foobar, duration: nil), O.playsNetworkStream(bundleID: foobar, duration: 0),
                      O.playsNetworkStream(bundleID: foobar, duration: .infinity), O.playsNetworkStream(bundleID: foobar, duration: 193),
                      O.playsNetworkStream(bundleID: foobar, duration: 114.477)],

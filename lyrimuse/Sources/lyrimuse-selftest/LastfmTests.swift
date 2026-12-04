@@ -5,6 +5,19 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias B = PlayCountUnavailableBackoff
+private typealias F = PlayCountFold
+private typealias G = LastfmRequestGate
+private typealias I = LastfmImage
+private typealias L = CoverUnavailableLedger
+private typealias LA = LocalArtistAliases
+private typealias O = PlayCountOutcome
+private typealias QQ = QQSongPlayLink
+private typealias T = ChartMerge
+private typealias V = PlayCountVariants
+
+private typealias LastfmComposerIntSource = LastfmPageComposer.Source<Int>
+
 @MainActor
 func runLastfmTests() {
     checkScrobbleAudit()
@@ -50,27 +63,26 @@ func runLastfmTests() {
     // 页内出现次数在连播同一首歌时会饱和 —— 新的挤进来、旧的挤出去,页内次数**不再增长**,
     // 不能拿来判断要不要作废旧计次。完整推导见 PlayCountRecency 的注释。
     do {
-        typealias R = PlayCountRecency
         func at(_ e: Double) -> Date { Date(timeIntervalSince1970: e) }
         let k = "周杰倫|园游会"
 
         // 同一个 key 多条 → 取**最新**那条(不是第一条也不是最后一条)
-        expectEqual(R.newest([(k, at(1000)), (k, at(3000)), (k, at(2000))])[k], at(3000),
+        expectEqual(PlayCountRecency.newest([(k, at(1000)), (k, at(3000)), (k, at(2000))])[k], at(3000),
                     "次数作废: 取同曲最新那条的时刻")
 
         // 页内条数**饱和**时仍然分辨得出"多听了一次" —— 这正是原判据漏掉的那一类:
         // 两批都是 3 条(条数没变),但最新时刻从 3000 前进到 4000
-        let before = R.newest([(k, at(1000)), (k, at(2000)), (k, at(3000))])
-        let after = R.newest([(k, at(2000)), (k, at(3000)), (k, at(4000))])
+        let before = PlayCountRecency.newest([(k, at(1000)), (k, at(2000)), (k, at(3000))])
+        let after = PlayCountRecency.newest([(k, at(2000)), (k, at(3000)), (k, at(4000))])
         expectEqual(before[k], at(3000), "次数作废: 前一批的最新时刻")
         expectEqual(after[k]! > before[k]!, true,
                     "次数作废: 条数不变(3→3)但最新时刻前进 → 必须判成过期(原判据在这里失效)")
 
         // date 为 nil 的跳过(「正在播放」那条:还没落库、不在 userplaycount 里)
-        expectEqual(R.newest([(k, at(5000)), (k, nil)])[k], at(5000), "次数作废: 无时间戳的条目不参与")
-        expectEqual(R.newest([(k, nil)]).isEmpty, true, "次数作废: 只有无时间戳条目时不产出基线")
+        expectEqual(PlayCountRecency.newest([(k, at(5000)), (k, nil)])[k], at(5000), "次数作废: 无时间戳的条目不参与")
+        expectEqual(PlayCountRecency.newest([(k, nil)]).isEmpty, true, "次数作废: 只有无时间戳条目时不产出基线")
         // 不同 key 各自记账(两个写法在 Last.fm 上确实是两个实体)
-        expectEqual(R.newest([(k, at(100)), ("周杰倫|園遊會", at(200))]).count, 2,
+        expectEqual(PlayCountRecency.newest([(k, at(100)), ("周杰倫|園遊會", at(200))]).count, 2,
                     "次数作废: 两个写法各自一条")
     }
 
@@ -81,33 +93,32 @@ func runLastfmTests() {
     // 11 行《开不了口 (live)》,视图侧减法把后 8 行全算成 ≤0,整片空白且不自愈。
     // 这一条只看当下这一页站不站得住,无状态,重启后第一轮就生效。
     do {
-        typealias R = PlayCountRecency
         func at(_ e: Double) -> Date { Date(timeIntervalSince1970: e) }
         let now = at(10_000)
         let throttle: TimeInterval = 300
 
         // 用户那一幕:页内 11 行 vs 缓存 3 → 缓存必错。本进程还没问过(nil)→ 立刻作废,
         // 这正是"重启后第一轮就质疑一次"。
-        expectEqual(R.contradicted(onPage: 11, cachedTotal: 3, lastFetched: nil,
+        expectEqual(PlayCountRecency.contradicted(onPage: 11, cachedTotal: 3, lastFetched: nil,
                                    now: now, recheckAfter: throttle), true,
                     "判据③: 页内 11 行 > 缓存 3 且从没问过 → 作废")
         // 页内数 <= 缓存总数 = 没有矛盾。等号也不算 —— 缓存里是"到此刻为止的总数",
         // 页内正好看见这么多次是完全自洽的。
-        expectEqual(R.contradicted(onPage: 3, cachedTotal: 3, lastFetched: nil,
+        expectEqual(PlayCountRecency.contradicted(onPage: 3, cachedTotal: 3, lastFetched: nil,
                                    now: now, recheckAfter: throttle), false,
                     "判据③: 页内 3 行 = 缓存 3 → 自洽,不作废")
-        expectEqual(R.contradicted(onPage: 2, cachedTotal: 12, lastFetched: nil,
+        expectEqual(PlayCountRecency.contradicted(onPage: 2, cachedTotal: 12, lastFetched: nil,
                                    now: now, recheckAfter: throttle), false,
                     "判据③: 页内比缓存少 → 不作废")
         // 节流:Last.fm 自己的 userplaycount 滞后几分钟,刚问过就再问是每轮白发请求
-        expectEqual(R.contradicted(onPage: 11, cachedTotal: 3, lastFetched: at(9_800),
+        expectEqual(PlayCountRecency.contradicted(onPage: 11, cachedTotal: 3, lastFetched: at(9_800),
                                    now: now, recheckAfter: throttle), false,
                     "判据③: 200s 前刚问过(< 300s 节流) → 这一轮不重取")
-        expectEqual(R.contradicted(onPage: 11, cachedTotal: 3, lastFetched: at(9_700),
+        expectEqual(PlayCountRecency.contradicted(onPage: 11, cachedTotal: 3, lastFetched: at(9_700),
                                    now: now, recheckAfter: throttle), true,
                     "判据③: 距上次 300s 到点 → 重取")
         // 节流只在真有矛盾时才轮得到判 —— 没矛盾的话多久没问过都不该作废
-        expectEqual(R.contradicted(onPage: 1, cachedTotal: 99, lastFetched: at(0),
+        expectEqual(PlayCountRecency.contradicted(onPage: 1, cachedTotal: 99, lastFetched: at(0),
                                    now: now, recheckAfter: throttle), false,
                     "判据③: 无矛盾时,再久没问过也不作废")
     }
@@ -120,29 +131,28 @@ func runLastfmTests() {
     // "没问题"、压根不会走到"上次验证是多久以前"这一步。这条判据不依赖页内次数,
     // 只问时间,补上这个盲区。
     do {
-        typealias R = PlayCountRecency
         func at(_ e: Double) -> Date { Date(timeIntervalSince1970: e) }
         let now = at(1_000_000)
         let maxAge: TimeInterval = 24 * 60 * 60
 
         // 从没验证过(nil)→ 无条件过期,宁可多查一次
-        expectEqual(R.stale(lastFetched: nil, now: now, maxAge: maxAge), true,
+        expectEqual(PlayCountRecency.stale(lastFetched: nil, now: now, maxAge: maxAge), true,
                     "判据④: 从没验证过(nil) → 过期")
         // 刚验证过 → 不过期
-        expectEqual(R.stale(lastFetched: at(1_000_000 - 60), now: now, maxAge: maxAge), false,
+        expectEqual(PlayCountRecency.stale(lastFetched: at(1_000_000 - 60), now: now, maxAge: maxAge), false,
                     "判据④: 1 分钟前刚验证过 → 不过期")
         // 恰好到点(>=)→ 过期;差一点没到 → 不过期(边界值两侧都要对)
-        expectEqual(R.stale(lastFetched: at(1_000_000 - 24 * 60 * 60), now: now, maxAge: maxAge), true,
+        expectEqual(PlayCountRecency.stale(lastFetched: at(1_000_000 - 24 * 60 * 60), now: now, maxAge: maxAge), true,
                     "判据④: 恰好 24 小时前验证过 → 过期(>= 边界)")
-        expectEqual(R.stale(lastFetched: at(1_000_000 - 24 * 60 * 60 + 1), now: now, maxAge: maxAge), false,
+        expectEqual(PlayCountRecency.stale(lastFetched: at(1_000_000 - 24 * 60 * 60 + 1), now: now, maxAge: maxAge), false,
                     "判据④: 差 1 秒不到 24 小时 → 还不过期")
         // 核心场景:即使页内次数(1)没有超过缓存总数(旧值 1),只要验证时刻够久,判据④
         // 依然要能独立地判定过期——它完全不看这两个数字,这条断言就是在确认这一点
         // (跟判据③形成对比:同样的 onPage=1/cachedTotal=1,contradicted 会判 false)。
-        expectEqual(R.contradicted(onPage: 1, cachedTotal: 1, lastFetched: nil,
+        expectEqual(PlayCountRecency.contradicted(onPage: 1, cachedTotal: 1, lastFetched: nil,
                                    now: now, recheckAfter: 300), false,
                     "对比: 判据③在 onPage=1/cachedTotal=1 时判'没问题'(这正是它的盲点)")
-        expectEqual(R.stale(lastFetched: at(1_000_000 - 2 * 24 * 60 * 60), now: now, maxAge: maxAge), true,
+        expectEqual(PlayCountRecency.stale(lastFetched: at(1_000_000 - 2 * 24 * 60 * 60), now: now, maxAge: maxAge), true,
                     "判据④: 同样的场景,只看时间就能判过期,不受 onPage/cachedTotal 影响")
     }
 
@@ -152,23 +162,22 @@ func runLastfmTests() {
     // 随后追到 27(显示 28)——nowPlayingCount 没有任何自愈机制,永远停在 17,直到下一次换歌。
     // 这组用例钉住"只能涨、不能跌"的取舍。
     do {
-        typealias R = PlayCountRecency
         // 这一组的 currentPlayCounted 全传 false = "这一次还没落库",也就是
         // 之前唯一存在的那条路径,行为必须逐字不变(下面第二组管已落库的情形)。
         // 正题:trackPlayCounts 学到了更高的总数 → 采纳,+1 换算成显示值
-        expectEqual(R.reconciledNowPlayingCount(current: 17, freshTotal: 27, currentPlayCounted: false), 28,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 17, freshTotal: 27, currentPlayCounted: false), 28,
                     "nowPlayingCount 追赶: 27+1=28,比当前 17 高 → 采纳")
         // 还没显示过(nil,理论上不该发生在这条路径,但当 0 处理不炸)
-        expectEqual(R.reconciledNowPlayingCount(current: nil, freshTotal: 5, currentPlayCounted: false), 6,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: nil, freshTotal: 5, currentPlayCounted: false), 6,
                     "nowPlayingCount 追赶: current 为 nil 时按 0 比较")
         // 只能涨、不能跌 —— 新数字更低时必须按兵不动,不能让显示的数字倒退
-        expectEqual(R.reconciledNowPlayingCount(current: 17, freshTotal: 10, currentPlayCounted: false), nil,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 17, freshTotal: 10, currentPlayCounted: false), nil,
                     "nowPlayingCount 追赶: 新总数更低 → 不采纳,返回 nil")
         // 等于当前值:没有新信息,不该触发一次无意义的写入(SwiftUI 不必要的重渲染)
-        expectEqual(R.reconciledNowPlayingCount(current: 17, freshTotal: 16, currentPlayCounted: false), nil,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 17, freshTotal: 16, currentPlayCounted: false), nil,
                     "nowPlayingCount 追赶: 换算后与当前相等 → 不采纳")
         // 差 1 也要涨 —— 阈值判断用的是 > 不是 >=,别把等于的情况错判成"该涨"
-        expectEqual(R.reconciledNowPlayingCount(current: 17, freshTotal: 17, currentPlayCounted: false), 18,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 17, freshTotal: 17, currentPlayCounted: false), 18,
                     "nowPlayingCount 追赶: 新总数比换算前的 total 还高一点 → 仍要涨")
     }
 
@@ -177,64 +186,61 @@ func runLastfmTests() {
     // 第一次听的歌**必然**中招:正是这次 scrobble 让它第一次出现在最近记录里,新 key
     // 无条件取数,必定撞在"已入账、还在播"的窗口上,把同一次收听算两遍。
     do {
-        typealias R = PlayCountRecency
         // 正题:总数已经含这一次 → 不加那个 1,维持原数字
-        expectEqual(R.reconciledNowPlayingCount(current: 1, freshTotal: 1, currentPlayCounted: true), nil,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 1, freshTotal: 1, currentPlayCounted: true), nil,
                     "已落库: 1+0=1 与当前相等 → 不动(改之前这里会抬到 2)")
         // 听过 5 次的老歌正在听第 6 次:换歌时取到 5 显示 6,过门槛后总数变 6 → 仍是 6
-        expectEqual(R.reconciledNowPlayingCount(current: 6, freshTotal: 6, currentPlayCounted: true), nil,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 6, freshTotal: 6, currentPlayCounted: true), nil,
                     "已落库: 老歌过门槛后总数追平显示值 → 不动")
         // 收回本次会话里已经多算出来的那一次 —— 否则"只能涨"会把错数字永久焊住
-        expectEqual(R.reconciledNowPlayingCount(current: 2, freshTotal: 1, currentPlayCounted: true), 1,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 2, freshTotal: 1, currentPlayCounted: true), 1,
                     "已落库: 显示 2 而权威值是 1 → 收回多算的那一次")
         // 但只收回**恰好一次**:再低的跌幅只可能是 Last.fm 返回了陈旧值,采纳会来回闪
-        expectEqual(R.reconciledNowPlayingCount(current: 17, freshTotal: 10, currentPlayCounted: true), nil,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 17, freshTotal: 10, currentPlayCounted: true), nil,
                     "已落库: 跌幅超过一次 → 不采纳(陈旧值,实测过 16 vs 27 那种)")
         // 连播同一首:第二遍落库后总数 2 → 直接涨到 2(换歌那一刻的取数被 key 守卫挡住了)
-        expectEqual(R.reconciledNowPlayingCount(current: 1, freshTotal: 2, currentPlayCounted: true), 2,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: 1, freshTotal: 2, currentPlayCounted: true), 2,
                     "已落库: 连播第二遍 → 照常涨")
         // freshTotal 0 且已落库:算出来是 0,不该显示"第 0 次听"
-        expectEqual(R.reconciledNowPlayingCount(current: nil, freshTotal: 0, currentPlayCounted: true), nil,
+        expectEqual(PlayCountRecency.reconciledNowPlayingCount(current: nil, freshTotal: 0, currentPlayCounted: true), nil,
                     "已落库: 换算成 0 → 不采纳,没有第 0 次听")
     }
 
     // ---- currentPlayIsScrobbled: 这次播放落库没有 ----
     do {
-        typealias R = PlayCountRecency
         func at(_ e: Double) -> Date { Date(timeIntervalSince1970: e) }
         let start = at(1_000_000)
         // Last.fm 的 scrobble 时间戳记的是**开播时刻**,所以两者本该几乎相等
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: start, playStart: start), true,
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: start, playStart: start), true,
                     "落库判定: 时刻完全相等 → 就是这一次")
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_003), playStart: start), true,
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_003), playStart: start), true,
                     "落库判定: 差几秒(锚点外推/时钟偏差)仍算这一次")
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_119), playStart: start), true,
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_119), playStart: start), true,
                     "落库判定: 119 秒仍在 120 秒容差内")
         // 几天前听过同一首歌那条记录,绝不能被当成这一次
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_000 - 3 * 24 * 60 * 60),
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_000 - 3 * 24 * 60 * 60),
                                              playStart: start), false,
                     "落库判定: 几天前的旧记录不算这一次")
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_121), playStart: start), false,
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: at(1_000_121), playStart: start), false,
                     "落库判定: 超出容差 → 不算")
         // 两个 nil 都按"不知道"处理 = 退回 +1 的老行为,宁可多算也不凭空少算
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: nil, playStart: start), false,
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: nil, playStart: start), false,
                     "落库判定: 这首歌还没有任何已落库记录 → 按没入账算")
-        expectEqual(R.currentPlayIsScrobbled(newestScrobbleAt: start, playStart: nil), false,
+        expectEqual(PlayCountRecency.currentPlayIsScrobbled(newestScrobbleAt: start, playStart: nil), false,
                     "落库判定: 没有播放锚点 → 按没入账算")
     }
 
     // ---- LastfmHistoryPaging:历史扫描换页大小时页码按条数换算 ----
     do {
-        typealias H = LastfmHistoryPaging
-        expectEqual(H.pageSize % H.fallbackPageSize, 0, "历史分页: 小页整除大页,换页大小才换算得出同一个起点")
-        expectEqual(H.page(1, convertingFrom: 1000, to: 200), 1, "历史分页: 第 1 页失败 → 小页第 1 页")
-        expectEqual(H.page(3, convertingFrom: 1000, to: 200), 11, "历史分页: 大页第 3 页从第 2001 条起 = 小页第 11 页")
-        expectEqual(H.page(3, convertingFrom: 1000, to: 300), nil, "历史分页: 不整除时不换算")
-        expectEqual(H.page(0, convertingFrom: 1000, to: 200), nil, "历史分页: 页码从 1 起")
-        expectEqual(H.shouldCheckpoint(afterPage: 2, limit: 1000), true, "历史分页: 大页每 2 页落断点")
-        expectEqual(H.shouldCheckpoint(afterPage: 3, limit: 1000), false, "历史分页: 大页单数页不落断点")
-        expectEqual(H.shouldCheckpoint(afterPage: 10, limit: 200), true, "历史分页: 小页(旧断点)仍是每 10 页")
-        expectEqual(H.shouldCheckpoint(afterPage: 15, limit: 200), false, "历史分页: 小页第 15 页不落断点")
+        expectEqual(LastfmHistoryPaging.pageSize % LastfmHistoryPaging.fallbackPageSize, 0, "历史分页: 小页整除大页,换页大小才换算得出同一个起点")
+        expectEqual(LastfmHistoryPaging.page(1, convertingFrom: 1000, to: 200), 1, "历史分页: 第 1 页失败 → 小页第 1 页")
+        expectEqual(LastfmHistoryPaging.page(3, convertingFrom: 1000, to: 200), 11, "历史分页: 大页第 3 页从第 2001 条起 = 小页第 11 页")
+        expectEqual(LastfmHistoryPaging.page(3, convertingFrom: 1000, to: 300), nil, "历史分页: 不整除时不换算")
+        expectEqual(LastfmHistoryPaging.page(0, convertingFrom: 1000, to: 200), nil, "历史分页: 页码从 1 起")
+        expectEqual(LastfmHistoryPaging.shouldCheckpoint(afterPage: 2, limit: 1000), true, "历史分页: 大页每 2 页落断点")
+        expectEqual(LastfmHistoryPaging.shouldCheckpoint(afterPage: 3, limit: 1000), false, "历史分页: 大页单数页不落断点")
+        expectEqual(LastfmHistoryPaging.shouldCheckpoint(afterPage: 10, limit: 200), true, "历史分页: 小页(旧断点)仍是每 10 页")
+        expectEqual(LastfmHistoryPaging.shouldCheckpoint(afterPage: 15, limit: 200), false, "历史分页: 小页第 15 页不落断点")
     }
 
     // ---- LastfmRecentTracksPage:合并历史扫描的分页解析 ----
@@ -244,7 +250,6 @@ func runLastfmTests() {
     // 单条时 track 是对象不是数组的怪癖、nowPlaying 行没有 uts 但仍要产出 Row(供写法
     // 索引收割)、totalPages 解析、响应形状不对时返回 nil。
     do {
-        typealias P = LastfmRecentTracksPage
 
         func trackObj(name: String, artist: String, uts: String? = nil, nowPlaying: Bool = false) -> [String: Any] {
             var t: [String: Any] = ["name": name, "artist": ["#text": artist]]
@@ -266,7 +271,7 @@ func runLastfmTests() {
                 trackObj(name: "开不了口", artist: "周杰倫", uts: "1700000000"),
                 trackObj(name: "夜曲", artist: "周杰倫", nowPlaying: true),
             ], totalPages: "5")
-            let result = P.parse(json)
+            let result = LastfmRecentTracksPage.parse(json)
             expectEqual(result?.totalPages, 5, "历史扫描解析: totalPages")
             expectEqual(result?.rows.count, 2, "历史扫描解析: 两行都产出 Row")
             expectEqual(result?.rows[0], .init(artist: "周杰倫", title: "开不了口", uts: 1_700_000_000),
@@ -278,7 +283,7 @@ func runLastfmTests() {
         // 单条:Last.fm 的怪癖——track 是对象不是数组
         do {
             let json = page(trackObj(name: "十年", artist: "陳奕迅", uts: "1600000000"))
-            let result = P.parse(json)
+            let result = LastfmRecentTracksPage.parse(json)
             expectEqual(result?.rows.count, 1, "历史扫描解析: 单条 track 是对象也要解出来")
             expectEqual(result?.rows.first?.title, "十年", "历史扫描解析: 单条对象的字段对得上")
         }
@@ -286,21 +291,21 @@ func runLastfmTests() {
         // 畸形行:有 date 但 uts 不是合法数字 —— 仍产出 Row(供收割),uts 为 nil
         do {
             let json = page([["name": "畸形", "artist": ["#text": "X"], "date": ["uts": "not-a-number"]]])
-            let result = P.parse(json)
+            let result = LastfmRecentTracksPage.parse(json)
             expectEqual(result?.rows.first?.uts, nil, "历史扫描解析: uts 解析失败时为 nil,不是整行丢弃")
             expectEqual(result?.rows.first?.artist, "X", "历史扫描解析: 畸形行仍保留 artist/title 供收割")
         }
 
         // 响应形状不对:调用方应视为这一页失败
-        expectEqual(P.parse(["unexpected": 1]) == nil, true, "历史扫描解析: 缺 recenttracks 返回 nil")
-        expectEqual(P.parse(["recenttracks": ["track": []]]) == nil, true, "历史扫描解析: 缺 @attr 返回 nil")
+        expectEqual(LastfmRecentTracksPage.parse(["unexpected": 1]) == nil, true, "历史扫描解析: 缺 recenttracks 返回 nil")
+        expectEqual(LastfmRecentTracksPage.parse(["recenttracks": ["track": []]]) == nil, true, "历史扫描解析: 缺 @attr 返回 nil")
 
         // 空列表(账号没有任何 scrobble):不是错误,是"这一页零行"
-        let empty = P.parse(page([]))
+        let empty = LastfmRecentTracksPage.parse(page([]))
         expectEqual(empty?.rows.count, 0, "历史扫描解析: 空 track 数组产出零行,不是 nil")
 
         // 缺 name/artist 的行整条丢弃,不产出半残的 Row
-        let missingField = P.parse(page([["artist": ["#text": "只有歌手没有歌名"]]]))
+        let missingField = LastfmRecentTracksPage.parse(page([["artist": ["#text": "只有歌手没有歌名"]]]))
         expectEqual(missingField?.rows.count, 0, "历史扫描解析: 缺 name 的行整条丢弃")
     }
 
@@ -311,23 +316,22 @@ func runLastfmTests() {
     // track=…%252B… → 命中 userplaycount=2。用真实存在的乐队 `+44` 独立验证过是端点级行为。
     // URLComponents.queryItems 走的 urlQueryAllowed **放行 `+`**,正是这个坑的入口。
     do {
-        typealias Q = LastfmQuery
-        expectEqual(Q.escape("夜曲+窃爱 (Live)"),
+        expectEqual(LastfmQuery.escape("夜曲+窃爱 (Live)"),
                     "%E5%A4%9C%E6%9B%B2%252B%E7%AA%83%E7%88%B1%20%28Live%29",
                     "lastfm query: 加号编成 %252B(实测这一串才命中)")
-        expectEqual(Q.escape("+44"), "%252B44", "lastfm query: 乐队名 +44")
+        expectEqual(LastfmQuery.escape("+44"), "%252B44", "lastfm query: 乐队名 +44")
         // 百分号同理要多编一层:服务端解两遍才还原成字面 %
-        expectEqual(Q.escape("100%"), "100%2525", "lastfm query: 百分号编成 %2525")
+        expectEqual(LastfmQuery.escape("100%"), "100%2525", "lastfm query: 百分号编成 %2525")
         // 顺序守卫:先换 % 再换 + —— 反过来的话 %2B 里的 % 会被再啃一遍变成 %2525 2B
-        expectEqual(Q.escape("a+b%c"), "a%252Bb%2525c", "lastfm query: 加号与百分号同时出现")
+        expectEqual(LastfmQuery.escape("a+b%c"), "a%252Bb%2525c", "lastfm query: 加号与百分号同时出现")
         // 不含这两个字符的 value 必须跟标准编码逐字节相同 —— 这是"对既有请求零影响"的依据
-        expectEqual(Q.escape("开不了口 (live)"),
+        expectEqual(LastfmQuery.escape("开不了口 (live)"),
                     "%E5%BC%80%E4%B8%8D%E4%BA%86%E5%8F%A3%20%28live%29",
                     "lastfm query: 不含 +/% 时与标准编码一致")
-        expectEqual(Q.escape("Beyond"), "Beyond", "lastfm query: 纯 ASCII 原样")
+        expectEqual(LastfmQuery.escape("Beyond"), "Beyond", "lastfm query: 纯 ASCII 原样")
         // 空格用 %20 而不是 +(用 + 会被第二遍解码当成空格,结果碰巧也对,但两侧口径要一致)
-        expectEqual(Q.escape("a b").contains("+"), false, "lastfm query: 空格不编成加号")
-        expectEqual(Q.queryString([("method", "track.getinfo"), ("track", "+44")]),
+        expectEqual(LastfmQuery.escape("a b").contains("+"), false, "lastfm query: 空格不编成加号")
+        expectEqual(LastfmQuery.queryString([("method", "track.getinfo"), ("track", "+44")]),
                     "method=track.getinfo&track=%252B44", "lastfm query: 拼串按传入顺序")
     }
 
@@ -336,23 +340,21 @@ func runLastfmTests() {
     // 跟引擎 lastfmsign_test.go 是同一组向量:两边各算各的签名,任一处的排序或编码分叉,
     // 对应那一侧就红。签错的表现是 Last.fm 报 error 13(Invalid method signature),连不上账号。
     do {
-        typealias S = LastfmSignature
-        expectEqual(S.sign(["method": "auth.getsession", "api_key": "KEY", "token": "TOK"], secret: "SECRET"),
+        expectEqual(LastfmSignature.sign(["method": "auth.getsession", "api_key": "KEY", "token": "TOK"], secret: "SECRET"),
                     "7159147741f8ad64a31b34b8a529be00", "lastfm 签名: auth.getsession")
-        expectEqual(S.sign(["method": "track.love", "artist": "周杰倫", "track": "晴天", "api_key": "KEY", "sk": "SK"],
+        expectEqual(LastfmSignature.sign(["method": "track.love", "artist": "周杰倫", "track": "晴天", "api_key": "KEY", "sk": "SK"],
                            secret: "SECRET"),
                     "937db1b27d3985a7c3b885731c6f2964", "lastfm 签名: 中文值按 UTF-8 字节拼")
-        expectEqual(S.sign(["artist[0]": "A", "artist[10]": "B", "artist[2]": "C", "method": "track.scrobble",
+        expectEqual(LastfmSignature.sign(["artist[0]": "A", "artist[10]": "B", "artist[2]": "C", "method": "track.scrobble",
                             "api_key": "KEY", "sk": "SK"], secret: "SECRET"),
                     "5659761ac217b49797f2e0103d7866aa", "lastfm 签名: 键名按字节序,artist[10] 在 artist[2] 前")
-        expectEqual(S.sign(["method": "auth.getsession", "api_key": "KEY", "token": "TOK", "format": "json", "callback": "cb"],
+        expectEqual(LastfmSignature.sign(["method": "auth.getsession", "api_key": "KEY", "token": "TOK", "format": "json", "callback": "cb"],
                            secret: "SECRET"),
                     "7159147741f8ad64a31b34b8a529be00", "lastfm 签名: format / callback 不进签名,整包传进来也签得对")
     }
 
     // ---- LastfmImage:图片字段取哪一张、万能占位星当没有 ----
     do {
-        typealias I = LastfmImage
         let star = "https://lastfm.freetls.fastly.net/i/u/174s/\(I.placeholderHash).png"
         func img(_ size: String, _ url: String) -> [String: Any] { ["size": size, "#text": url] }
         expectEqual(I.pick([img("small", "s"), img("large", "L"), img("extralarge", "XL")]), "L",
@@ -380,7 +382,6 @@ func runLastfmTests() {
     // dup 是行 id 的一部分:只在「同一时刻 + 同一首歌」之间编号。换成整表行号的话,每来一条新
     // scrobble 后面所有行的 id 全变,列表会被当成整张替换、滚动位置被顶回去。
     do {
-        typealias R = LastfmRecentRows
         func track(_ title: String, _ artist: String, uts: String?, album: String? = nil,
                    image: String? = nil) -> [String: Any] {
             var t: [String: Any] = ["name": title, "artist": ["#text": artist]]
@@ -397,29 +398,28 @@ func runLastfmTests() {
             track("Song", "A", uts: "1700000000", image: star),
             track("", "A", uts: "1699999999"),
         ]]]
-        let rows = R.parse(json)
+        let rows = LastfmRecentRows.parse(json)
         expectEqual(rows.count, 4, "最近记录: 没有曲名的行跳过")
         expectEqual(rows.first?.uts, nil, "最近记录: 正在播放那行没有时间")
         expectEqual(rows.map(\.dup), [0, 0, 1, 0], "最近记录: 同一时刻同一首歌才递增序号")
-        expectEqual(rows[1], R.Row(dup: 0, title: "Song", artist: "A", album: "Al", image: "https://x/a.png",
+        expectEqual(rows[1], LastfmRecentRows.Row(dup: 0, title: "Song", artist: "A", album: "Al", image: "https://x/a.png",
                                    uts: 1_700_000_100), "最近记录: 字段齐全")
         expectEqual(rows[3].image, nil, "最近记录: 占位星当没有图")
         // 新 scrobble 插在最前面,已有行的 dup 不变(id 稳定)
         var grown = json
         grown["recenttracks"] = ["track": [track("Song", "A", uts: "1700000200")]
             + ((json["recenttracks"] as? [String: Any])?["track"] as? [[String: Any]] ?? [])]
-        expectEqual(R.parse(grown).dropFirst().map(\.dup), rows.map(\.dup), "最近记录: 头部新增一条,旧行序号不变")
+        expectEqual(LastfmRecentRows.parse(grown).dropFirst().map(\.dup), rows.map(\.dup), "最近记录: 头部新增一条,旧行序号不变")
         // 只有一条时 Last.fm 给的是对象不是数组(同 LastfmRecentTracksPage):照样解出这一条。
-        expectEqual(R.parse(["recenttracks": ["track": ["name": "Solo"]]]).map(\.title), ["Solo"],
+        expectEqual(LastfmRecentRows.parse(["recenttracks": ["track": ["name": "Solo"]]]).map(\.title), ["Solo"],
                     "最近记录: track 是单个对象时解出这一条")
-        expectEqual(R.parse(["recenttracks": ["track": "garbage"]]).isEmpty, true,
+        expectEqual(LastfmRecentRows.parse(["recenttracks": ["track": "garbage"]]).isEmpty, true,
                     "最近记录: track 既不是数组也不是对象时返回空")
-        expectEqual(R.parse([:]).isEmpty, true, "最近记录: 缺字段")
+        expectEqual(LastfmRecentRows.parse([:]).isEmpty, true, "最近记录: 缺字段")
     }
 
     // ---- LastfmRequestGate:App 侧 Last.fm 限速队列的放行顺序与冷却 ----
     do {
-        typealias G = LastfmRequestGate
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         var g = G()
         g.enqueue(1, .background, now: t0)
@@ -479,24 +479,22 @@ func runLastfmTests() {
     //
     // 上一期是紧挨着本期之前、同样长的窗口;三个长度跟引擎 topArtistsPeriodSpan 同一组。
     do {
-        typealias C = ChartComparison
-        typealias M = ChartMovement
-        expectEqual(C.span(forPeriod: "7day"), 7 * 86_400, "榜单升降: 近 7 天")
-        expectEqual(C.span(forPeriod: "1month"), 30 * 86_400, "榜单升降: 近 30 天(跟 Last.fm 1month 滚动榜同口径)")
-        expectEqual(C.span(forPeriod: "12month"), 365 * 86_400, "榜单升降: 近一年")
-        expectEqual(C.span(forPeriod: "overall"), nil, "榜单升降: 全部没有上一期")
+        expectEqual(ChartComparison.span(forPeriod: "7day"), 7 * 86_400, "榜单升降: 近 7 天")
+        expectEqual(ChartComparison.span(forPeriod: "1month"), 30 * 86_400, "榜单升降: 近 30 天(跟 Last.fm 1month 滚动榜同口径)")
+        expectEqual(ChartComparison.span(forPeriod: "12month"), 365 * 86_400, "榜单升降: 近一年")
+        expectEqual(ChartComparison.span(forPeriod: "overall"), nil, "榜单升降: 全部没有上一期")
         let now = Date(timeIntervalSince1970: 2_000_000_000)
-        let w = C.previousWindow(span: 7 * 86_400, now: now)
+        let w = ChartComparison.previousWindow(span: 7 * 86_400, now: now)
         expectEqual(w.to, now.addingTimeInterval(-7 * 86_400), "榜单升降: 上一期结束于本期开始")
         expectEqual(w.from, now.addingTimeInterval(-14 * 86_400), "榜单升降: 上一期同样长")
 
-        let cur = [C.key(artist: "Prince", name: "Bambi"), C.key(artist: "prince", name: "3121"),
-                   C.key(artist: "A", name: "New Song")]
-        let prev = [C.key(artist: "PRINCE", name: "3121"), C.key(artist: "X", name: "Y"), C.key(artist: "Prince", name: "BAMBI"),
-                    C.key(artist: "Prince", name: "Bambi")]
-        expectEqual(C.previousRanks(current: cur, previous: prev), [3, 1, 0],
+        let cur = [ChartComparison.key(artist: "Prince", name: "Bambi"), ChartComparison.key(artist: "prince", name: "3121"),
+                   ChartComparison.key(artist: "A", name: "New Song")]
+        let prev = [ChartComparison.key(artist: "PRINCE", name: "3121"), ChartComparison.key(artist: "X", name: "Y"), ChartComparison.key(artist: "Prince", name: "BAMBI"),
+                    ChartComparison.key(artist: "Prince", name: "Bambi")]
+        expectEqual(ChartComparison.previousRanks(current: cur, previous: prev), [3, 1, 0],
                     "榜单升降: 按歌手+名称对齐,大小写不算差异,重复取靠前,上一期没有为 0")
-        expectEqual(C.key(artist: "A", name: "B") == C.key(artist: "AB", name: ""), false,
+        expectEqual(ChartComparison.key(artist: "A", name: "B") == ChartComparison.key(artist: "AB", name: ""), false,
                     "榜单升降: 歌手和名称之间有分隔,拼接不会撞键")
 
         let albums: [String: Any] = ["weeklyalbumchart": ["album": [
@@ -504,33 +502,32 @@ func runLastfmTests() {
             ["name": "", "playcount": "3", "artist": ["#text": "Nobody"]],
             ["name": "15", "playcount": "5", "artist": ["#text": "方大同"]],
         ]]]
-        let parsed = C.parseWeeklyChart(albums, container: "weeklyalbumchart", item: "album")
-        expectEqual(parsed?.keys, [C.key(artist: "Michael Jackson", name: "Xscape"), C.key(artist: "方大同", name: "15")],
+        let parsed = ChartComparison.parseWeeklyChart(albums, container: "weeklyalbumchart", item: "album")
+        expectEqual(parsed?.keys, [ChartComparison.key(artist: "Michael Jackson", name: "Xscape"), ChartComparison.key(artist: "方大同", name: "15")],
                     "榜单升降: 周榜按名次取对齐键,没有名称的行跳过")
         expectEqual(parsed?.listens, 17, "榜单升降: 合计次数(判上一期有没有收听)")
         let single: [String: Any] = ["weeklyartistchart": ["artist": ["name": "Alpha", "playcount": "4"]]]
-        expectEqual(C.parseWeeklyChart(single, container: "weeklyartistchart", item: "artist")?.keys,
-                    [C.key(artist: "", name: "Alpha")], "榜单升降: 只有一条时是对象也认")
+        expectEqual(ChartComparison.parseWeeklyChart(single, container: "weeklyartistchart", item: "artist")?.keys,
+                    [ChartComparison.key(artist: "", name: "Alpha")], "榜单升降: 只有一条时是对象也认")
         let empty: [String: Any] = ["weeklytrackchart": ["track": [] as [Any]]]
-        expectEqual(C.parseWeeklyChart(empty, container: "weeklytrackchart", item: "track")?.listens, 0,
+        expectEqual(ChartComparison.parseWeeklyChart(empty, container: "weeklytrackchart", item: "track")?.listens, 0,
                     "榜单升降: 上一期没有收听 = 合计 0,不是解析失败")
-        expectEqual(C.parseWeeklyChart(["error": 6], container: "weeklytrackchart", item: "track") == nil, true,
+        expectEqual(ChartComparison.parseWeeklyChart(["error": 6], container: "weeklytrackchart", item: "track") == nil, true,
                     "榜单升降: 形状不对当作取数失败")
 
-        expectEqual(M.of(rank: 3, previousRank: nil), nil, "榜单升降: 没有可比的上一期不显示")
-        expectEqual(M.of(rank: 3, previousRank: 0), .new, "榜单升降: 上一期没进榜 = 新")
-        expectEqual(M.of(rank: 3, previousRank: 3), .same, "榜单升降: 名次没变")
-        expectEqual(M.of(rank: 2, previousRank: 5), .up(3), "榜单升降: 前进 3 名")
-        expectEqual(M.of(rank: 5, previousRank: 2), .down(3), "榜单升降: 后退 3 名")
-        expectEqual(M.up(3).stepText, "3", "榜单升降: 数字")
-        expectEqual(M.up(99).stepText, "99", "榜单升降: 99 照常显示")
-        expectEqual(M.up(157).stepText, "99+", "榜单升降: 超过 99 显示 99+")
-        expectEqual(M.new.stepText, nil, "榜单升降: 新没有数字")
+        expectEqual(ChartMovement.of(rank: 3, previousRank: nil), nil, "榜单升降: 没有可比的上一期不显示")
+        expectEqual(ChartMovement.of(rank: 3, previousRank: 0), .new, "榜单升降: 上一期没进榜 = 新")
+        expectEqual(ChartMovement.of(rank: 3, previousRank: 3), .same, "榜单升降: 名次没变")
+        expectEqual(ChartMovement.of(rank: 2, previousRank: 5), .up(3), "榜单升降: 前进 3 名")
+        expectEqual(ChartMovement.of(rank: 5, previousRank: 2), .down(3), "榜单升降: 后退 3 名")
+        expectEqual(ChartMovement.up(3).stepText, "3", "榜单升降: 数字")
+        expectEqual(ChartMovement.up(99).stepText, "99", "榜单升降: 99 照常显示")
+        expectEqual(ChartMovement.up(157).stepText, "99+", "榜单升降: 超过 99 显示 99+")
+        expectEqual(ChartMovement.new.stepText, nil, "榜单升降: 新没有数字")
     }
 
     // ---- ChartMerge:歌曲榜把同一首歌、专辑榜把同一张专辑的不同写法并成一行 ----
     do {
-        typealias T = ChartMerge
         func r(_ artist: String, _ name: String, _ n: Int) -> ChartRow { ChartRow(artist: artist, name: name, playcount: n) }
         // 键由测试给定,只测排名、显示写法、求和
         let byName = { T.KeyMemo { $0.name.lowercased() } }
@@ -670,13 +667,12 @@ func runLastfmTests() {
 
     // ---- EnrichCacheReader.deriveLocalAliasTables:歌名表按新推出的歌手表分桶,比对的是歌词正文 ----
     do {
-        typealias E = EnrichTitleAliases.Entry
         PlayCountFold.setLocalArtistAliases([:])
         // 英文写法署罗马字艺名、中文写法署中文名,两条落到同一个网易云歌曲 id:要按新推出的歌手表分到同一桶
         let caches = LocalArtistAliases.MusicBrainzCaches(aliasCache: ["Khalil Fong": "方大同"])
         let byID = EnrichCacheReader.deriveLocalAliasTables(entries: [
-            E(artist: "Khalil Fong", title: "Love Love Love", neteaseURL: "https://music.163.com/song?id=111", qqMusicURL: nil, durationSecs: 200),
-            E(artist: "方大同", title: "爱爱爱", neteaseURL: "https://music.163.com/song?id=111", qqMusicURL: nil, durationSecs: 200),
+            EnrichTitleAliases.Entry(artist: "Khalil Fong", title: "Love Love Love", neteaseURL: "https://music.163.com/song?id=111", qqMusicURL: nil, durationSecs: 200),
+            EnrichTitleAliases.Entry(artist: "方大同", title: "爱爱爱", neteaseURL: "https://music.163.com/song?id=111", qqMusicURL: nil, durationSecs: 200),
         ], caches: caches)
         expectEqual(byID.titles[LocalArtistAliases.canonicalArtistKey("方大同", table: byID.artists)]?[PlayCountFold.foldTitle("Love Love Love")],
                     "爱爱爱", "别名表推导: 歌名表按刚推出的歌手表分桶(罗马字艺名与中文名同一桶)")
@@ -685,9 +681,9 @@ func runLastfmTests() {
         let bodyA = (0..<12).map { "[00:\(10 + $0).00]第一首歌的第\($0)句歌词内容" }.joined(separator: "\n")
         let bodyB = (0..<12).map { "[00:\(10 + $0).00]另一首完全不同的第\($0)行" }.joined(separator: "\n")
         let byLyrics = EnrichCacheReader.deriveLocalAliasTables(entries: [
-            E(artist: "方大同", title: "I Want You Back", neteaseURL: nil, qqMusicURL: nil, durationSecs: 259.613,
+            EnrichTitleAliases.Entry(artist: "方大同", title: "I Want You Back", neteaseURL: nil, qqMusicURL: nil, durationSecs: 259.613,
               resolvedDurationSecs: 259.613, lyrics: header + bodyA),
-            E(artist: "方大同", title: "爱立刻", neteaseURL: nil, qqMusicURL: nil, durationSecs: 259.64,
+            EnrichTitleAliases.Entry(artist: "方大同", title: "爱立刻", neteaseURL: nil, qqMusicURL: nil, durationSecs: 259.64,
               resolvedDurationSecs: 259.64, lyrics: header + bodyB),
         ], caches: .init())
         expectEqual(byLyrics.titles, [:], "别名表推导: 比的是歌词正文,开头署名相同的两首歌不算同一首")
@@ -713,27 +709,26 @@ func runLastfmTests() {
 
     // ---- SongEntityFamilies:同一个歌曲实体的写法并进同一族(18 章决策 9) ----
     do {
-        typealias M = SongEntityFamilies.Member
         let base = { (a: String, t: String) in PlayCountFold.baseFamilyKey(artist: a, title: t, artists: [:], titles: [:]) }
         let en = base("Gareth.T", "polar express"), zh = base("Gareth.T", "去北極忘記你")
-        expectEqual(SongEntityFamilies.derive([M(song: "s_1", familyKey: en), M(song: "s_1", familyKey: zh)]), [en: zh],
+        expectEqual(SongEntityFamilies.derive([SongEntityFamilies.Member(song: "s_1", familyKey: en), SongEntityFamilies.Member(song: "s_1", familyKey: zh)]), [en: zh],
                     "实体族: 同一个实体的两种写法并成一族,代表键含汉字的优先")
         let a = base("A", "One"), b = base("A", "Two"), c = base("A", "Three"), d = base("A", "Four")
-        let shared = SongEntityFamilies.derive([M(song: "s_1", familyKey: a), M(song: "s_1", familyKey: b),
-                                                M(song: "s_2", familyKey: b), M(song: "s_2", familyKey: c)])
+        let shared = SongEntityFamilies.derive([SongEntityFamilies.Member(song: "s_1", familyKey: a), SongEntityFamilies.Member(song: "s_1", familyKey: b),
+                                                SongEntityFamilies.Member(song: "s_2", familyKey: b), SongEntityFamilies.Member(song: "s_2", familyKey: c)])
         expectEqual(shared, [:], "实体族: 两个实体共用的族键不拿来并,不同的歌不经它连成一族")
-        let rest = SongEntityFamilies.derive([M(song: "s_1", familyKey: a), M(song: "s_1", familyKey: b), M(song: "s_1", familyKey: d),
-                                              M(song: "s_2", familyKey: b)])
+        let rest = SongEntityFamilies.derive([SongEntityFamilies.Member(song: "s_1", familyKey: a), SongEntityFamilies.Member(song: "s_1", familyKey: b), SongEntityFamilies.Member(song: "s_1", familyKey: d),
+                                              SongEntityFamilies.Member(song: "s_2", familyKey: b)])
         expectEqual(Set(rest.keys).union(rest.values), [a, d], "实体族: 共用的键剔掉之后,实体自己的其余写法照并")
         expectEqual(Set(rest.values).count, 1, "实体族: 一组只有一个代表键")
         // 合唱版归首位之后跟独唱版的一条写法同名:「(独唱版)」不并进合唱版那一族
         let duet = base("陶喆 & 卢广仲", "逗阵兄弟"), solo = base("陶喆", "逗阵兄弟"), soloTagged = base("陶喆", "逗阵兄弟 (独唱版)")
         expectEqual(duet, solo, "实体族: 合唱版归首位之后跟独唱版那条写法是同一个族键(前提)")
-        expectEqual(SongEntityFamilies.derive([M(song: "s_duet", familyKey: duet), M(song: "s_solo", familyKey: solo),
-                                               M(song: "s_solo", familyKey: soloTagged)]), [:],
+        expectEqual(SongEntityFamilies.derive([SongEntityFamilies.Member(song: "s_duet", familyKey: duet), SongEntityFamilies.Member(song: "s_solo", familyKey: solo),
+                                               SongEntityFamilies.Member(song: "s_solo", familyKey: soloTagged)]), [:],
                     "实体族: 独唱版不经共用的族键并进合唱版")
-        expectEqual(SongEntityFamilies.derive([M(song: "", familyKey: a), M(song: "", familyKey: b),
-                                               M(song: "s_3", familyKey: c), M(song: "s_3", familyKey: c)]), [:],
+        expectEqual(SongEntityFamilies.derive([SongEntityFamilies.Member(song: "", familyKey: a), SongEntityFamilies.Member(song: "", familyKey: b),
+                                               SongEntityFamilies.Member(song: "s_3", familyKey: c), SongEntityFamilies.Member(song: "s_3", familyKey: c)]), [:],
                     "实体族: 没有实体 id 的不并,只有一种族键的实体不产出")
 
         // 按参数传表的 baseFamilyKey 跟灌进全局之后的同一把尺子
@@ -755,11 +750,10 @@ func runLastfmTests() {
         PlayCountFold.setLocalTitleAliases([:])
 
         // 别名表推导带上实体:歌手写法不同(歌手表并不上)、同一个实体 id 的两条并成一族;没有实体 id 的不进
-        typealias E = EnrichTitleAliases.Entry
         let tables = EnrichCacheReader.deriveLocalAliasTables(entries: [
-            E(artist: "Abel Tesfaye", title: "Starboy (feat. Daft Punk)", neteaseURL: nil, qqMusicURL: nil, durationSecs: 230, song: "s_9"),
-            E(artist: "The Weeknd", title: "Starboy", neteaseURL: nil, qqMusicURL: nil, durationSecs: 230.45, song: "s_9"),
-            E(artist: "The Weeknd", title: "Die For You", neteaseURL: nil, qqMusicURL: nil, durationSecs: 260),
+            EnrichTitleAliases.Entry(artist: "Abel Tesfaye", title: "Starboy (feat. Daft Punk)", neteaseURL: nil, qqMusicURL: nil, durationSecs: 230, song: "s_9"),
+            EnrichTitleAliases.Entry(artist: "The Weeknd", title: "Starboy", neteaseURL: nil, qqMusicURL: nil, durationSecs: 230.45, song: "s_9"),
+            EnrichTitleAliases.Entry(artist: "The Weeknd", title: "Die For You", neteaseURL: nil, qqMusicURL: nil, durationSecs: 260),
         ], caches: .init())
         let starboy = [base("Abel Tesfaye", "Starboy (feat. Daft Punk)"), base("The Weeknd", "Starboy")]
         expectEqual(Set(tables.entities.keys).union(tables.entities.values), Set(starboy), "实体族: 别名表推导按实体 id 并族")
@@ -790,27 +784,26 @@ func runLastfmTests() {
 
     // ---- 比旧别名表少并的明细(SongEntityFamilies.aliasOnlyMerges,18 章决策 11) ----
     do {
-        typealias E = EnrichTitleAliases.Entry
         let artists = [LocalArtistAliases.artistKey("Khalil Fong"): "方大同"]
         let titles = [LocalArtistAliases.canonicalArtistKey("方大同", table: artists): [PlayCountFold.foldTitle("Love Love Love"): "爱爱爱"]]
         let split = SongEntityFamilies.aliasOnlyMerges([
-            E(artist: "Khalil Fong", title: "Love Love Love", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_1"),
-            E(artist: "方大同", title: "爱爱爱", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_2"),
-            E(artist: "周杰倫", title: "晴天", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_3"),
-            E(artist: "周杰伦", title: "晴天", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_4"),
-            E(artist: "方大同", title: "无实体", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil),
+            EnrichTitleAliases.Entry(artist: "Khalil Fong", title: "Love Love Love", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_1"),
+            EnrichTitleAliases.Entry(artist: "方大同", title: "爱爱爱", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_2"),
+            EnrichTitleAliases.Entry(artist: "周杰倫", title: "晴天", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_3"),
+            EnrichTitleAliases.Entry(artist: "周杰伦", title: "晴天", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_4"),
+            EnrichTitleAliases.Entry(artist: "方大同", title: "无实体", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil),
         ], artists: artists, titles: titles)
         expectEqual(split.count, 1, "少并明细: 只列靠别名表并起来、实体不同的那一族(繁简这类折叠规则并的不算)")
         expectEqual(split.first?.writings.map(\.song), ["s_1", "s_2"], "少并明细: 整族列出,每条带实体 id")
         let same = SongEntityFamilies.aliasOnlyMerges([
-            E(artist: "Khalil Fong", title: "Love Love Love", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_1"),
-            E(artist: "方大同", title: "爱爱爱", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_1"),
+            EnrichTitleAliases.Entry(artist: "Khalil Fong", title: "Love Love Love", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_1"),
+            EnrichTitleAliases.Entry(artist: "方大同", title: "爱爱爱", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: "s_1"),
         ], artists: artists, titles: titles)
         expectEqual(same, [], "少并明细: 实体也判成同一首的不列")
         expectEqual(SongEntityFamilies.aliasOnlyMergesText(split).hasPrefix("旧别名表并着、实体判成不同歌的写法族 1 个"), true,
                     "少并明细: 文本开头是条数")
         func blackWhite(_ songs: [(String, String)]) -> [SongEntityFamilies.AliasOnlyMerge] {
-            SongEntityFamilies.aliasOnlyMerges(songs.map { E(artist: $0.0, title: "黑白", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: $0.1) },
+            SongEntityFamilies.aliasOnlyMerges(songs.map { EnrichTitleAliases.Entry(artist: $0.0, title: "黑白", neteaseURL: nil, qqMusicURL: nil, durationSecs: nil, song: $0.1) },
                                                artists: artists, titles: titles)
         }
         let keyOnly = blackWhite([("方大同", "s_5"), ("方大同", "s_6"), ("Khalil Fong", "s_6")])
@@ -829,7 +822,6 @@ func runLastfmTests() {
 
     // ---- ScrobbleRewriteFamilies:智能档上送的写法并回本机写法那一族(12 章决策 73) ----
     do {
-        typealias R = ScrobbleRewriteFamilies.Rewrite
         let base = { (a: String, t: String) in PlayCountFold.baseFamilyKey(artist: a, title: t, artists: [:], titles: [:]) }
         let catalog = Data(#"""
         {"HUSH, 孙盛希\n一分之二":{"verdict":"match","artist":"Shi Shi","track":"一分之二"},
@@ -839,47 +831,47 @@ func runLastfmTests() {
          "没有换行":{"verdict":"match","artist":"X","track":"Y"}}
         """#.utf8)
         expectEqual(ScrobbleRewriteFamilies.rewrites(fromCatalog: catalog, source: URL(fileURLWithPath: "/dev/null")),
-                    [R(artist: "Abel Tesfaye", title: "After Hours", sentArtist: "The Weeknd", sentTitle: "After Hours"),
-                     R(artist: "HUSH, 孙盛希", title: "一分之二", sentArtist: "Shi Shi", sentTitle: "一分之二")],
+                    [ScrobbleRewriteFamilies.Rewrite(artist: "Abel Tesfaye", title: "After Hours", sentArtist: "The Weeknd", sentTitle: "After Hours"),
+                     ScrobbleRewriteFamilies.Rewrite(artist: "HUSH, 孙盛希", title: "一分之二", sentArtist: "Shi Shi", sentTitle: "一分之二")],
                     "上送写法: 只认改写过的(match),上送的曲名省略时按原样,键里没有换行的跳过")
 
-        let hush = R(artist: "HUSH, 孙盛希", title: "一分之二", sentArtist: "Shi Shi", sentTitle: "一分之二")
+        let hush = ScrobbleRewriteFamilies.Rewrite(artist: "HUSH, 孙盛希", title: "一分之二", sentArtist: "Shi Shi", sentTitle: "一分之二")
         let local = base("HUSH, 孙盛希", "一分之二"), sent = base("Shi Shi", "一分之二")
         expectEqual(local != sent, true, "上送写法: 前提,本机写法和上送写法本来是两族")
         let one = ScrobbleRewriteFamilies.derive([hush], familyKey: base, songs: [local: ["s_1"]])
         expectEqual(Set(one.keys).union(one.values), [local, sent], "上送写法: 本机写法和上送写法并成一族")
         expectEqual(one.count, 1, "上送写法: 一族只有一个代表键")
         expectEqual(ScrobbleRewriteFamilies.derive([
-            R(artist: "A", title: "One", sentArtist: "Z", sentTitle: "Song"),
-            R(artist: "B", title: "Two", sentArtist: "Z", sentTitle: "Song"),
+            ScrobbleRewriteFamilies.Rewrite(artist: "A", title: "One", sentArtist: "Z", sentTitle: "Song"),
+            ScrobbleRewriteFamilies.Rewrite(artist: "B", title: "Two", sentArtist: "Z", sentTitle: "Song"),
         ], familyKey: base, songs: [:]), [:], "上送写法: 一个上送写法连着两个本机族时分不清是哪一首,不并")
         expectEqual(ScrobbleRewriteFamilies.derive([hush], familyKey: base, songs: [local: ["s_1"], sent: ["s_2"]]), [:],
                     "上送写法: 两边都有实体 id、互不重叠(实体判成不同歌)的不并")
         expectEqual(ScrobbleRewriteFamilies.derive([hush], familyKey: base, songs: [local: ["s_1"], sent: ["s_1", "s_9"]]).count, 1,
                     "上送写法: 两边实体有重叠的照并")
         let partly = ScrobbleRewriteFamilies.derive([
-            R(artist: "A", title: "One", sentArtist: "B", sentTitle: "Two"),
-            R(artist: "D", title: "Four", sentArtist: "A", sentTitle: "One"),
+            ScrobbleRewriteFamilies.Rewrite(artist: "A", title: "One", sentArtist: "B", sentTitle: "Two"),
+            ScrobbleRewriteFamilies.Rewrite(artist: "D", title: "Four", sentArtist: "A", sentTitle: "One"),
         ], familyKey: base, songs: [base("A", "One"): ["s_1"], base("B", "Two"): ["s_2"]])
         expectEqual(Set(partly.keys).union(partly.values), [base("A", "One"), base("D", "Four")],
                     "上送写法: 实体不同的那一条不连,同一片里其余的照并")
         let unchanged = ScrobbleRewriteFamilies.derive([
-            R(artist: "A", title: "One", sentArtist: "A", sentTitle: "One"),
-            R(artist: "A", title: "Uno", sentArtist: "A", sentTitle: "One"),
+            ScrobbleRewriteFamilies.Rewrite(artist: "A", title: "One", sentArtist: "A", sentTitle: "One"),
+            ScrobbleRewriteFamilies.Rewrite(artist: "A", title: "Uno", sentArtist: "A", sentTitle: "One"),
         ], familyKey: base, songs: [:])
         expectEqual(Set(unchanged.keys).union(unchanged.values), [base("A", "One"), base("A", "Uno")],
                     "上送写法: 上送写法跟本机写法本来一族的那条不算多连一族,另一条照并")
-        let chain = [R(artist: "A", title: "One", sentArtist: "M", sentTitle: "Mid"),
-                     R(artist: "M", title: "Mid", sentArtist: "C", sentTitle: "Three")]
+        let chain = [ScrobbleRewriteFamilies.Rewrite(artist: "A", title: "One", sentArtist: "M", sentTitle: "Mid"),
+                     ScrobbleRewriteFamilies.Rewrite(artist: "M", title: "Mid", sentArtist: "C", sentTitle: "Three")]
         expectEqual(ScrobbleRewriteFamilies.derive(chain, familyKey: base, songs: [base("A", "One"): ["s_1"], base("C", "Three"): ["s_2"]]), [:],
                     "上送写法: 连成一片之后片里有两个互不重叠的实体,整片不并")
         let joined = ScrobbleRewriteFamilies.derive(chain, familyKey: base, songs: [base("A", "One"): ["s_1"]])
         expectEqual(Set(joined.keys).union(joined.values), [base("A", "One"), base("M", "Mid"), base("C", "Three")],
                     "上送写法: 连成一片的整片并")
         expectEqual(Set(joined.values).count, 1, "上送写法: 一片只有一个代表键")
-        expectEqual(ScrobbleRewriteFamilies.derive([R(artist: "陶喆", title: "那个女孩", sentArtist: "陶喆", sentTitle: "那個女孩")],
+        expectEqual(ScrobbleRewriteFamilies.derive([ScrobbleRewriteFamilies.Rewrite(artist: "陶喆", title: "那个女孩", sentArtist: "陶喆", sentTitle: "那個女孩")],
                                                    familyKey: base, songs: [:]), [:], "上送写法: 本来就是一族的(繁简)不产出")
-        let rep = ScrobbleRewriteFamilies.derive([R(artist: "Khalil Fong", title: "Oasis X", sentArtist: "方大同", sentTitle: "Oasis X")],
+        let rep = ScrobbleRewriteFamilies.derive([ScrobbleRewriteFamilies.Rewrite(artist: "Khalil Fong", title: "Oasis X", sentArtist: "方大同", sentTitle: "Oasis X")],
                                                  familyKey: base, songs: [:])
         expectEqual(rep, [base("Khalil Fong", "Oasis X"): base("方大同", "Oasis X")], "上送写法: 代表键含汉字的优先")
 
@@ -895,9 +887,8 @@ func runLastfmTests() {
         PlayCountFold.setScrobbleRewriteAliases([:])
 
         // 别名表推导带上编目结论;合起来的映射按最终族键给
-        typealias E = EnrichTitleAliases.Entry
         let tables = EnrichCacheReader.deriveLocalAliasTables(entries: [
-            E(artist: "HUSH, 孙盛希", title: "一分之二", neteaseURL: nil, qqMusicURL: nil, durationSecs: 282.8, song: "s_1"),
+            EnrichTitleAliases.Entry(artist: "HUSH, 孙盛希", title: "一分之二", neteaseURL: nil, qqMusicURL: nil, durationSecs: 282.8, song: "s_1"),
         ], caches: .init(), rewrites: [hush])
         expectEqual(Set(tables.rewrites.keys).union(tables.rewrites.values), [local, sent], "上送写法: 别名表推导带上编目结论")
         expectEqual(tables.familyAliases[sent] ?? sent, tables.familyAliases[local] ?? local, "上送写法: 合起来的映射里两族指向同一个族键")
@@ -935,12 +926,11 @@ func runLastfmTests() {
 
     // ---- 旧别名表并起来、录音对不上的写法撤出来(SongEntityFamilies.withdrawals,18 章决策 19) ----
     do {
-        typealias E = EnrichTitleAliases.Entry
         let artists = [LocalArtistAliases.artistKey("Khalil Fong"): "方大同", LocalArtistAliases.artistKey("KF"): "方大同"]
         let fam = { (t: String) in PlayCountFold.baseFamilyKey(artist: "方大同", title: t, artists: artists, titles: [:]) }
         let plain = { (a: String, t: String) in PlayCountFold.plainFamilyKey(artist: a, title: t) }
-        func e(_ artist: String, _ title: String, _ secs: Double?, _ song: String) -> E {
-            E(artist: artist, title: title, neteaseURL: nil, qqMusicURL: nil, durationSecs: secs, song: song)
+        func e(_ artist: String, _ title: String, _ secs: Double?, _ song: String) -> EnrichTitleAliases.Entry {
+            EnrichTitleAliases.Entry(artist: artist, title: title, neteaseURL: nil, qqMusicURL: nil, durationSecs: secs, song: song)
         }
         expectEqual(plain("方大同 & 薛凯琪", "四人游"), PlayCountFold.baseFamilyKey(artist: "方大同 & 薛凯琪", title: "四人游", artists: [:], titles: [:]),
                     "撤出: plainFamilyKey 就是两张表都给空表时的 baseFamilyKey")
@@ -1049,18 +1039,16 @@ func runLastfmTests() {
 
     // ---- ChartVisibleRows / ArtistTopTracks:「听得最多」显示更多与歌手展开行 ----
     do {
-        typealias R = ChartVisibleRows
-        expectEqual(R.choices, [10, 25, 50], "榜单条数: 档位 Top 10 / 25 / 50")
-        expectEqual(R.choices.max(), R.fetchLimit, "榜单条数: 最大一档等于一次取的条数")
-        expectEqual(R.clamped(25), 25, "榜单条数: 档位内的值原样用")
-        expectEqual(R.clamped(30), 10, "榜单条数: 不在档位里的偏好值退回 10")
+        expectEqual(ChartVisibleRows.choices, [10, 25, 50], "榜单条数: 档位 Top 10 / 25 / 50")
+        expectEqual(ChartVisibleRows.choices.max(), ChartVisibleRows.fetchLimit, "榜单条数: 最大一档等于一次取的条数")
+        expectEqual(ChartVisibleRows.clamped(25), 25, "榜单条数: 档位内的值原样用")
+        expectEqual(ChartVisibleRows.clamped(30), 10, "榜单条数: 不在档位里的偏好值退回 10")
 
-        typealias A = ArtistTopTracks
-        expectEqual(A.isCollaboration("Prince & The Revolution"), true, "歌手展开: 合唱署名要标出来")
-        expectEqual(A.isCollaboration("Michael Jackson、克里夫兰管弦乐团"), true, "歌手展开: 顿号分隔的合唱")
-        expectEqual(A.isCollaboration("Drake feat. Rihanna"), true, "歌手展开: feat. 署名")
-        expectEqual(A.isCollaboration("周杰伦"), false, "歌手展开: 只是繁简不同的单人写法不标")
-        expectEqual(A.isCollaboration("Anderson .Paak"), false, "歌手展开: 单人名字里的空格不算")
+        expectEqual(ArtistTopTracks.isCollaboration("Prince & The Revolution"), true, "歌手展开: 合唱署名要标出来")
+        expectEqual(ArtistTopTracks.isCollaboration("Michael Jackson、克里夫兰管弦乐团"), true, "歌手展开: 顿号分隔的合唱")
+        expectEqual(ArtistTopTracks.isCollaboration("Drake feat. Rihanna"), true, "歌手展开: feat. 署名")
+        expectEqual(ArtistTopTracks.isCollaboration("周杰伦"), false, "歌手展开: 只是繁简不同的单人写法不标")
+        expectEqual(ArtistTopTracks.isCollaboration("Anderson .Paak"), false, "歌手展开: 单人名字里的空格不算")
 
         let line = #"{"rows":{"周杰倫":{"tracks":[{"name":"晴天","artist":"周杰伦","playCount":30}],"trackCount":3,"playCount":43}},"complete":true,"partial":true}"#
         let batch = ArtistTracksBatch.parse(Data(line.utf8))
@@ -1072,8 +1060,7 @@ func runLastfmTests() {
         expectEqual(final?.complete, false, "歌手展开: complete=false 时共几首是下限")
         expectEqual(ArtistTracksBatch.parse(Data("time=... level=INFO".utf8)) == nil, true, "歌手展开: 不是 JSON 的行跳过")
 
-        typealias Q = ArtistTracksQueue
-        var q = Q()
+        var q = ArtistTracksQueue()
         expectEqual(q.submit(.init(period: "12month", full: false, force: false)), true, "歌手展开排队: 空闲时直接跑")
         expectEqual(q.submit(.init(period: "12month", full: false, force: false)), false, "歌手展开排队: 同一时段在跑就不再跑")
         expectEqual(q.queued == nil, true, "歌手展开排队: 正在跑的已经够用,不排")
@@ -1087,7 +1074,7 @@ func runLastfmTests() {
         let next = q.finish()
         expectEqual(next?.period, "7day", "歌手展开排队: 跑完交出排着的那个")
         expectEqual(q.running == nil && q.queued == nil && q.loadingPeriods.isEmpty, true, "歌手展开排队: 交出后清空")
-        var q2 = Q()
+        var q2 = ArtistTracksQueue()
         _ = q2.submit(.init(period: "1month", full: false, force: false))
         _ = q2.submit(.init(period: "12month", full: true, force: false))
         _ = q2.submit(.init(period: "12month", full: false, force: false))
@@ -1179,7 +1166,6 @@ func runLastfmTests() {
         expectEqual(qqIdx.links(kind: .track, artist: "吴若希", name: "越难越爱")?.qqSongMID, "003Jg0u947uwNr",
                     "QQ 播放: 只有 QQ 歌曲页的歌也进右键表")
         expectEqual(qqIdx.links(kind: .track, artist: "群星", name: "太多") == nil, true, "QQ 播放: 只有搜索兜底的歌不给菜单")
-        typealias QQ = QQSongPlayLink
         expectEqual(QQ.lookupURL(mid: "003Jg0u947uwNr")?.absoluteString,
                     "https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?format=json&platform=yqq&inCharset=utf8&outCharset=utf-8&songmid=003Jg0u947uwNr",
                     "QQ 播放: 查数字 ID 的接口")
@@ -1201,29 +1187,27 @@ func runLastfmTests() {
         expectEqual(ChartSummary.topShare(counts: [10], total: 0), nil, "榜单概况: 总次数为 0 不显示占比")
         expectEqual(ChartSummary.topShare(counts: [120], total: 100), 100, "榜单概况: 两个接口的数对不齐时封顶 100")
 
-        typealias P = ArtistPlatformPages
         let mb = #"{"relations":[{"url":{"resource":"https://open.spotify.com/album/1C2h7mLntPSeVYciMRTF4a"}},{"url":{"resource":"https://open.spotify.com/artist/3fMbdgg4jU18AjLCKBhRSm"}},{"url":{"resource":"https://music.apple.com/us/artist/michael-jackson/32940"}},{"url":{"resource":"https://www.deezer.com/artist/259"}}]}"#
-        let pages = P.parse(Data(mb.utf8))
+        let pages = ArtistPlatformPages.parse(Data(mb.utf8))
         expectEqual(pages.spotify?.absoluteString, "spotify:artist:3fMbdgg4jU18AjLCKBhRSm", "歌手平台页: 取 Spotify 歌手页、跳过专辑链接")
         expectEqual(pages.appleMusic?.absoluteString, "music://music.apple.com/us/artist/michael-jackson/32940",
                     "歌手平台页: Apple Music 歌手页改写成 music://")
         let bad = #"{"relations":[{"url":{"resource":"https://open.spotify.com/artist/short"}},{"url":{"resource":"https://music.apple.com/us/album/x/1"}}]}"#
-        expectEqual(P.parse(Data(bad.utf8)), P.Pages(), "歌手平台页: 不合法的 Spotify ID、Apple 专辑页都不收")
-        expectEqual(P.parse(Data("not json".utf8)), P.Pages(), "歌手平台页: 返回不是 JSON 时什么都不给")
-        expectEqual(P.lookupURL(mbid: "F27EC8DB-af05-4f36-916e-3d57f91ecf5e")?.absoluteString,
+        expectEqual(ArtistPlatformPages.parse(Data(bad.utf8)), ArtistPlatformPages.Pages(), "歌手平台页: 不合法的 Spotify ID、Apple 专辑页都不收")
+        expectEqual(ArtistPlatformPages.parse(Data("not json".utf8)), ArtistPlatformPages.Pages(), "歌手平台页: 返回不是 JSON 时什么都不给")
+        expectEqual(ArtistPlatformPages.lookupURL(mbid: "F27EC8DB-af05-4f36-916e-3d57f91ecf5e")?.absoluteString,
                     "https://musicbrainz.org/ws/2/artist/f27ec8db-af05-4f36-916e-3d57f91ecf5e?inc=url-rels&fmt=json",
                     "歌手平台页: 查询地址带 url-rels")
-        expectEqual(P.lookupURL(mbid: "../x") == nil, true, "歌手平台页: 不是 mbid 形状的不拼地址")
+        expectEqual(ArtistPlatformPages.lookupURL(mbid: "../x") == nil, true, "歌手平台页: 不是 mbid 形状的不拼地址")
         let ids = ["周杰倫": "a1", "Prince": "b2"]
-        expectEqual(P.mbid(for: "周杰倫", in: ids), "a1", "歌手平台页: 按行名原样查 mbid")
-        expectEqual(P.mbid(for: "prince ", in: ids), "b2", "歌手平台页: 忽略大小写与首尾空白")
-        expectEqual(P.mbid(for: "陶喆", in: ids) == nil, true, "歌手平台页: 身份缓存里没有的歌手不给")
+        expectEqual(ArtistPlatformPages.mbid(for: "周杰倫", in: ids), "a1", "歌手平台页: 按行名原样查 mbid")
+        expectEqual(ArtistPlatformPages.mbid(for: "prince ", in: ids), "b2", "歌手平台页: 忽略大小写与首尾空白")
+        expectEqual(ArtistPlatformPages.mbid(for: "陶喆", in: ids) == nil, true, "歌手平台页: 身份缓存里没有的歌手不给")
 
-        typealias C = PlatformPagesCache
-        expectEqual(C.albumKey(artist: " Michael Jackson ", album: "Xscape (Deluxe)"), "michael jackson|xscape (deluxe)",
+        expectEqual(PlatformPagesCache.albumKey(artist: " Michael Jackson ", album: "Xscape (Deluxe)"), "michael jackson|xscape (deluxe)",
                     "平台页缓存: 专辑键跟引擎 platformAlbumKey 同一个算法")
         let file = #"{"updated":1,"artists":{"mb-mj":{"spotify":"3fMbdgg4jU18AjLCKBhRSm","apple":"https://music.apple.com/us/artist/michael-jackson/32940","checked":1},"mb-none":{"checked":1}},"albums":{"michael jackson|dangerous":{"spotify":"0oX4SealMgNXrvRDhqqOKg","checked":1},"方大同|15":{"checked":1}},"tracks":{"prince|sexy dancer":{"spotify":"3KgByVmDzMkOXwtbqbqjBn","checked":1},"prince|nowhere":{"checked":1}}}"#
-        let cache = C.parse(Data(file.utf8))
+        let cache = PlatformPagesCache.parse(Data(file.utf8))
         expectEqual(cache.artistPages(mbid: "mb-mj")?.spotify?.absoluteString, "spotify:artist:3fMbdgg4jU18AjLCKBhRSm",
                     "平台页缓存: 歌手 Spotify 深链")
         expectEqual(cache.artistPages(mbid: "mb-mj")?.appleMusic?.absoluteString,
@@ -1235,7 +1219,7 @@ func runLastfmTests() {
         expectEqual(cache.trackSpotify(artist: "Prince", title: "Sexy Dancer")?.absoluteString,
                     "spotify:track:3KgByVmDzMkOXwtbqbqjBn", "平台页缓存: 歌曲按同一套键查到 Spotify 曲目深链")
         expectEqual(cache.trackSpotify(artist: "Prince", title: "Nowhere") == nil, true, "平台页缓存: 查过没对上的歌不给")
-        expectEqual(C.parse(Data("oops".utf8)).albumSpotify(artist: "a", album: "b") == nil, true, "平台页缓存: 文件坏了当空表")
+        expectEqual(PlatformPagesCache.parse(Data("oops".utf8)).albumSpotify(artist: "a", album: "b") == nil, true, "平台页缓存: 文件坏了当空表")
     }
 
     // ---- PlayCountVariants:「第 N 次听」的写法孪生族(括号风格分裂实测) ----
@@ -1243,7 +1227,6 @@ func runLastfmTests() {
     // 丁世光《神经志》实测:`一口（The Day You Left Me）`全角 2 次/`一口(The Day You Left
     // Me)`半角无空格 25 次/`一口`1 次——Last.fm 按写法各记各的账,合并要把整族都问到。
     do {
-        typealias V = PlayCountVariants
         let full = V.siblings(artist: "丁世光", title: "一口（The Day You Left Me）").map(\.title)
         expectEqual(full.contains("一口(The Day You Left Me)"), true, "写法族: 全角→半角无空格")
         expectEqual(full.contains("一口 (The Day You Left Me)"), true, "写法族: 全角→半角带空格")
@@ -1300,7 +1283,6 @@ func runLastfmTests() {
     // 把历史上真实出现过的写法按这个键归族,查次数时按族查——取代猜枚举。断言覆盖实测
     // 见过的全部分裂维度;「括号副题不折」是刻意取舍(括号常携带 Live/Remaster 版本信息)。
     do {
-        typealias F = PlayCountFold
         // 实测三形合一:全角麼 / 半角麽 / 简体小写半角(丁世光《愛在什麼地方都有》分裂案)
         let a = F.key(artist: "丁世光", title: "愛在什麼地方都有（Love Is Everywhere）")
         expectEqual(a, F.key(artist: "丁世光", title: "愛在什麽地方都有(Love Is Everywhere)"),
@@ -1580,7 +1562,6 @@ func runLastfmTests() {
         // ⑧ 歌手写法归并只作用在查族用的 familyKey 上,且**没有手写表**:表由
         // LocalArtistAliases.derive 从本机数据推出来再灌进来。这里用一份最小的 MusicBrainz 缓存
         // 夹具还原这个归并形态,确认覆盖得到。
-        typealias LA = LocalArtistAliases
         let mb = LA.MusicBrainzCaches(
             aliasCache: ["Crowd Lu": "卢广仲", "Khalil Fong": "方大同"],
             identityZh: ["Soft Lipa": "蛋堡"],
@@ -1670,7 +1651,6 @@ func runLastfmTests() {
 
     // ---- 歌名别名只查本机推断表(setLocalTitleAliases) ----
     do {
-        typealias F = PlayCountFold
         defer { F.setLocalTitleAliases([:]) }
 
         F.setLocalTitleAliases(["测试歌手": ["testsong": "测试歌曲"]])
@@ -1754,61 +1734,59 @@ func runLastfmTests() {
     //
     // 行用整数模拟(值 = 这条记录的身份),身份闭包直接 String(值)。
     do {
-        typealias C = LastfmPageComposer
-        typealias S = LastfmPageComposer.Source<Int>
         let ident: (Int) -> String = { String($0) }
 
         // 起点换算:抓第 3 页时总数 100,现在 103 → 多了 3 条,第 3 页的旧起点 40 现在是 43。
-        expectEqual(C.firstPosition(page: 3, pageSize: 20, totalAtFetch: 100, totalNow: 103), 43, "拼页: 总数涨 3 → 起点下移 3")
-        expectEqual(C.firstPosition(page: 1, pageSize: 20, totalAtFetch: 100, totalNow: 100), 0, "拼页: 没涨 → 原位")
-        expectEqual(C.firstPosition(page: 2, pageSize: 20, totalAtFetch: 100, totalNow: 99), nil, "拼页: 总数变小(删过记录)→ 这份来源作废")
+        expectEqual(LastfmPageComposer.firstPosition(page: 3, pageSize: 20, totalAtFetch: 100, totalNow: 103), 43, "拼页: 总数涨 3 → 起点下移 3")
+        expectEqual(LastfmPageComposer.firstPosition(page: 1, pageSize: 20, totalAtFetch: 100, totalNow: 100), 0, "拼页: 没涨 → 原位")
+        expectEqual(LastfmPageComposer.firstPosition(page: 2, pageSize: 20, totalAtFetch: 100, totalNow: 99), nil, "拼页: 总数变小(删过记录)→ 这份来源作废")
 
         // 缺哪些位置、该补抓哪几页:feed 盖 0..49,旧第 3 页缓存(总数涨了 20)现在盖 60..79,50..59 谁都没有。
         do {
-            let srcs = [S(firstPosition: 0, rows: Array(0 ..< 50)), S(firstPosition: 60, rows: Array(60 ..< 80))]
-            expectEqual(C.missingPositions(lo: 0, hi: 80, sources: srcs), Array(50 ..< 60), "补抓: 新记录把缓存页下推后空出的那段")
-            expectEqual(C.missingPositions(lo: 0, hi: 50, sources: srcs), [], "补抓: 前面没有空洞")
-            expectEqual(C.missingPositions(lo: 55, hi: 65, sources: srcs), Array(55 ..< 60), "补抓: 只报区间里的")
-            expectEqual(C.missingPositions(lo: 10, hi: 10, sources: srcs), [], "补抓: 空区间")
-            expectEqual(C.missingPositions(lo: 0, hi: 5, sources: [S(firstPosition: -3, rows: [1, 2, 3, 4, 5])]), [0, 1, 2, 3, 4],
+            let srcs = [LastfmComposerIntSource(firstPosition: 0, rows: Array(0 ..< 50)), LastfmComposerIntSource(firstPosition: 60, rows: Array(60 ..< 80))]
+            expectEqual(LastfmPageComposer.missingPositions(lo: 0, hi: 80, sources: srcs), Array(50 ..< 60), "补抓: 新记录把缓存页下推后空出的那段")
+            expectEqual(LastfmPageComposer.missingPositions(lo: 0, hi: 50, sources: srcs), [], "补抓: 前面没有空洞")
+            expectEqual(LastfmPageComposer.missingPositions(lo: 55, hi: 65, sources: srcs), Array(55 ..< 60), "补抓: 只报区间里的")
+            expectEqual(LastfmPageComposer.missingPositions(lo: 10, hi: 10, sources: srcs), [], "补抓: 空区间")
+            expectEqual(LastfmPageComposer.missingPositions(lo: 0, hi: 5, sources: [LastfmComposerIntSource(firstPosition: -3, rows: [1, 2, 3, 4, 5])]), [0, 1, 2, 3, 4],
                         "补抓: 起点为负的来源作废,不算覆盖(跟 composeRange 一致)")
-            expectEqual(C.missingPositions(lo: 0, hi: 4, sources: [S(firstPosition: 0, rows: [1, 2])]), [2, 3], "补抓: 来源只盖到一半")
-            expectEqual(C.pagesCovering(positions: Array(50 ..< 60), pageSize: 20), [3], "补抓: 50..59 在第 3 页")
-            expectEqual(C.pagesCovering(positions: [19, 20, 45, 21], pageSize: 20), [1, 2, 3], "补抓: 跨页、去重、升序")
-            expectEqual(C.pagesCovering(positions: [5], pageSize: 0), [], "补抓: 页大小非法")
+            expectEqual(LastfmPageComposer.missingPositions(lo: 0, hi: 4, sources: [LastfmComposerIntSource(firstPosition: 0, rows: [1, 2])]), [2, 3], "补抓: 来源只盖到一半")
+            expectEqual(LastfmPageComposer.pagesCovering(positions: Array(50 ..< 60), pageSize: 20), [3], "补抓: 50..59 在第 3 页")
+            expectEqual(LastfmPageComposer.pagesCovering(positions: [19, 20, 45, 21], pageSize: 20), [1, 2, 3], "补抓: 跨页、去重、升序")
+            expectEqual(LastfmPageComposer.pagesCovering(positions: [5], pageSize: 0), [], "补抓: 页大小非法")
         }
 
         // feed 给位置 0..49(值 0..49);一个抓取时总数 100、现在 103 的第 3 页缓存(旧位置 40..59
         // 的值 43..62,因为那时的位置 i 对应现在的记录 i+3)。要拼现在的第 3 页 = 位置 40..59。
-        let feed = S(firstPosition: 0, rows: Array(0 ..< 50))
-        let cachedP3 = S(firstPosition: 43, rows: Array(43 ..< 63))
-        expectEqual(C.compose(page: 3, pageSize: 20, total: 103, sources: [feed, cachedP3], identity: ident),
+        let feed = LastfmComposerIntSource(firstPosition: 0, rows: Array(0 ..< 50))
+        let cachedP3 = LastfmComposerIntSource(firstPosition: 43, rows: Array(43 ..< 63))
+        expectEqual(LastfmPageComposer.compose(page: 3, pageSize: 20, total: 103, sources: [feed, cachedP3], identity: ident),
                     Array(40 ..< 60), "拼页: feed 的 40..49 + 缓存页下移后的 50..59 拼齐")
         // 只有 feed:第 2 页(20..39)拼得齐,第 3 页(40..59)有洞 → nil。
-        expectEqual(C.compose(page: 2, pageSize: 20, total: 103, sources: [feed], identity: ident),
+        expectEqual(LastfmPageComposer.compose(page: 2, pageSize: 20, total: 103, sources: [feed], identity: ident),
                     Array(20 ..< 40), "拼页: 只靠 feed 拼第 2 页")
-        expectEqual(C.compose(page: 3, pageSize: 20, total: 103, sources: [feed], identity: ident),
+        expectEqual(LastfmPageComposer.compose(page: 3, pageSize: 20, total: 103, sources: [feed], identity: ident),
                     nil, "拼页: 有洞 → nil,交给网络")
         // 最后一页不满 20 行按 total 截。
-        let tail = S(firstPosition: 40, rows: Array(40 ..< 45))
-        expectEqual(C.compose(page: 3, pageSize: 20, total: 45, sources: [tail], identity: ident),
+        let tail = LastfmComposerIntSource(firstPosition: 40, rows: Array(40 ..< 45))
+        expectEqual(LastfmPageComposer.compose(page: 3, pageSize: 20, total: 45, sources: [tail], identity: ident),
                     Array(40 ..< 45), "拼页: 最后一页只有 5 行")
         // 超出范围的页 → nil;total 0 → nil。
-        expectEqual(C.compose(page: 4, pageSize: 20, total: 45, sources: [tail], identity: ident), nil, "拼页: 页码越界")
-        expectEqual(C.compose(page: 1, pageSize: 20, total: 0, sources: [feed], identity: ident), nil, "拼页: 空账号")
+        expectEqual(LastfmPageComposer.compose(page: 4, pageSize: 20, total: 45, sources: [tail], identity: ident), nil, "拼页: 页码越界")
+        expectEqual(LastfmPageComposer.compose(page: 1, pageSize: 20, total: 0, sources: [feed], identity: ident), nil, "拼页: 空账号")
         // 错位检测:总数涨了 3,但其中一条是手机迟到同步**插进 feed 窗口之下**的——比它新的那段
         // 记录真实只下移了 2,缓存页按"下移 3"铺过来就整体偏一格:它的第 8 条(真实记录 49)落到
         // 位置 50,而 feed 的位置 49 已经是记录 49 → 同一条出现两次 → 判错位 → nil。
-        let misaligned = S(firstPosition: 43, rows: Array(42 ..< 62))
-        expectEqual(C.compose(page: 3, pageSize: 20, total: 103, sources: [feed, misaligned], identity: ident),
+        let misaligned = LastfmComposerIntSource(firstPosition: 43, rows: Array(42 ..< 62))
+        expectEqual(LastfmPageComposer.compose(page: 3, pageSize: 20, total: 103, sources: [feed, misaligned], identity: ident),
                     nil, "拼页: 同一条记录出现两次 → 判错位 → nil")
         // 先到先占:两份来源同一位置不同值时,排前面的赢(调用方按新鲜度排序)。
-        let newer = S(firstPosition: 40, rows: [1000, 1001])
-        let older = S(firstPosition: 40, rows: [2000, 2001] + Array(42 ..< 60))
-        expectEqual(C.compose(page: 3, pageSize: 20, total: 103, sources: [newer, older], identity: ident)?.prefix(2).map { $0 },
+        let newer = LastfmComposerIntSource(firstPosition: 40, rows: [1000, 1001])
+        let older = LastfmComposerIntSource(firstPosition: 40, rows: [2000, 2001] + Array(42 ..< 60))
+        expectEqual(LastfmPageComposer.compose(page: 3, pageSize: 20, total: 103, sources: [newer, older], identity: ident)?.prefix(2).map { $0 },
                     [1000, 1001], "拼页: 同一位置以排前面的来源为准")
         // 负起点的来源(理论上不该出现)整份跳过,不崩。
-        expectEqual(C.compose(page: 1, pageSize: 20, total: 30, sources: [S(firstPosition: -5, rows: Array(0 ..< 30)), S(firstPosition: 0, rows: Array(0 ..< 20))], identity: ident),
+        expectEqual(LastfmPageComposer.compose(page: 1, pageSize: 20, total: 30, sources: [LastfmComposerIntSource(firstPosition: -5, rows: Array(0 ..< 30)), LastfmComposerIntSource(firstPosition: 0, rows: Array(0 ..< 20))], identity: ident),
                     Array(0 ..< 20), "拼页: 负起点来源被跳过")
     }
 
@@ -1968,7 +1946,6 @@ func runLastfmTests() {
     // 现在"没有"带时间戳:1 h → 6 h → 24 h 封顶,到期重探;拿到正数整套清掉(那部分在
     // LastfmStatsService,这里只钉日程表)。
     do {
-        typealias B = PlayCountUnavailableBackoff
         let h = 3600.0
         expectEqual(B.delay(strikes: 1), 1 * h, "次数退避: 第 1 次判没有 → 1 小时后重探")
         expectEqual(B.delay(strikes: 2), 6 * h, "次数退避: 第 2 次 → 6 小时")
@@ -1997,7 +1974,6 @@ func runLastfmTests() {
     // getinfo 没给图、Apple Music 目录也对不上的行记下时刻与连续次数,1 天 → 7 天 → 30 天到期才重问,拿到图整条清掉;
     // 随翻页缓存落盘,读盘只补内存里还没有的键(12 章决策 47)。
     do {
-        typealias L = CoverUnavailableLedger
         let day = 86_400.0
         expectEqual(L.delay(strikes: 1), 1 * day, "封面退避: 第 1 次判没有 → 1 天后重问")
         expectEqual(L.delay(strikes: 2), 7 * day, "封面退避: 第 2 次 → 7 天")
@@ -2077,7 +2053,6 @@ func runLastfmTests() {
     // 缺字段)不等于"那边回答 0 次"——混为一谈会把一次抖动写成定论、随快照落盘,而进了
     // 「那边没有」名单的行连 `···` 占位都不画,看起来就是"这行天生没有次数"。
     do {
-        typealias O = PlayCountOutcome
         func c(_ ok: Bool, _ n: Int?, _ old: Bool) -> O {
             O.classify(requestSucceeded: ok, reportedCount: n, rowIsOldEnough: old)
         }
@@ -2109,9 +2084,8 @@ func runLastfmTests() {
     // 步骤逐级比对得出 —— 标签跟规则对不上会比没有标签更误导,所以每一档各钉一条真实分裂形态
     // (全部取自 12 章 §7 记录过的实测案例)。
     do {
-        typealias E = PlayCountFoldExplainer
         func r(_ a: (String, String), _ b: (String, String)) -> [PlayCountFoldReason] {
-            E.reasons(base: (artist: a.0, title: a.1), variant: (artist: b.0, title: b.1))
+            PlayCountFoldExplainer.reasons(base: (artist: a.0, title: a.1), variant: (artist: b.0, title: b.1))
         }
         expectEqual(r(("Prince", "Call My Name"), ("Prince", "Call My Name")), [],
                     "合并原因: 写法完全一致 → 空")
@@ -2158,17 +2132,16 @@ func runLastfmTests() {
                     "合并原因: 压根不是一族的(规则演进留的缝)→ 报 other,不藏")
     }
     do {
-        typealias M = PlayCountBreakdownMath
         func at(_ e: Double) -> Date { Date(timeIntervalSince1970: e) }
         func v(_ artist: String, _ title: String, total: Int, isSelf: Bool = false,
-               _ times: [Double], failed: Bool = false) -> M.VariantInput {
+               _ times: [Double], failed: Bool = false) -> PlayCountBreakdownMath.VariantInput {
             .init(artist: artist, title: title, total: total, isSelf: isSelf,
                   reasons: isSelf ? [] : [.hanScript],
                   plays: times.map { (date: at($0), album: nil) }, failed: failed)
         }
 
         // 两种写法各自拉完:合计 = 各自之和,编号从合计往下、按时间倒序
-        let two = M.build([
+        let two = PlayCountBreakdownMath.build([
             v("周杰倫", "园游会", total: 3, isSelf: true, [3000, 2000, 1000]),
             v("周杰倫", "園遊會", total: 2, [2500, 500]),
         ])
@@ -2184,7 +2157,7 @@ func runLastfmTests() {
         // 跨写法同一时刻**不去重**:卢广仲《Boring》实测 `卢广仲` 13 条 +
         // `Crowd Lu` 5 条里 4 对同一分钟——是同一次收听被两台设备各 scrobble 一次,Last.fm 上 18 条都真实
         // 计数,行上的 18 也是这么加的;去重会制造假的"两边不一致"。同一写法内部同一时刻的多条用 dup 区分。
-        let dup = M.build([
+        let dup = PlayCountBreakdownMath.build([
             v("卢广仲", "Boring", total: 3, isSelf: true, [3000, 2000, 2000]),
             v("Crowd Lu", "Boring", total: 3, [3000, 2000, 100]),
         ])
@@ -2196,7 +2169,7 @@ func runLastfmTests() {
         expectEqual(dup.ordinals, [6, 5, 4, 3, 2, 1], "合并明细: 编号连续,跟 Last.fm 的计数一致")
 
         // 有写法没拉完:比它已拉到的最旧一条更早的位置不编号(中间可能藏着它没拉到的收听)
-        let partial = M.build([
+        let partial = PlayCountBreakdownMath.build([
             v("A", "x", total: 300, isSelf: true, [5000, 3000]),   // 没拉完,最旧已拉 3000
             v("A", "X", total: 2, [4000, 1000]),                    // 拉完了
         ])
@@ -2205,14 +2178,14 @@ func runLastfmTests() {
         expectEqual(partial.ordinals, [302, 301, 300, nil], "合并明细: 截止之后的行照常编号,之前的留空")
         expectEqual(partial.canLoadOlder, true, "合并明细: 有没拉完的 → 给「加载更早的」")
         // 两种都没拉完 → 取较晚的那个截止
-        let both = M.build([
+        let both = PlayCountBreakdownMath.build([
             v("A", "x", total: 300, isSelf: true, [5000, 3000]),
             v("A", "X", total: 300, [4000, 3500]),
         ])
         expectEqual(both.ordinalCutoff, at(3500), "合并明细: 多种都没拉完 → 截止取最晚的")
 
         // 某写法取数失败:留在清单里、合计不算它、整体不编号(宁可不编号,不编错)
-        let failed = M.build([
+        let failed = PlayCountBreakdownMath.build([
             v("A", "x", total: 2, isSelf: true, [2000, 1000]),
             v("A", "X", total: 0, [], failed: true),
         ])
@@ -2223,7 +2196,7 @@ func runLastfmTests() {
         expectEqual(failed.variants[1].exhausted, false, "合并明细: 失败的写法永远不算拉完")
 
         // total 为 0 的本尊(用户点的那行 Last.fm 说没有):空明细、不崩
-        let empty = M.build([v("A", "x", total: 0, isSelf: true, [])])
+        let empty = PlayCountBreakdownMath.build([v("A", "x", total: 0, isSelf: true, [])])
         expectEqual(empty.total, 0, "合并明细: 本尊 0 次 → 合计 0")
         expectEqual(empty.ordinals, [], "合并明细: 没有条目就没有编号")
     }
@@ -2234,27 +2207,26 @@ func runLastfmTests() {
     // `Khalil Fong|Oasis|梦想家 The Dreamer` 与 `方大同|那沙漠里的水|梦想家 The Dreamer` 各自独立解析,
     // 都落到网易云 id 2635125902、时长 161 s —— 这比 Last.fm 整秒 duration 撞相等硬得多。
     do {
-        typealias A = EnrichTitleAliases
-        func e(_ artist: String, _ title: String, netease: String? = nil, qq: String? = nil, dur: Double? = nil) -> A.Entry {
+        func e(_ artist: String, _ title: String, netease: String? = nil, qq: String? = nil, dur: Double? = nil) -> EnrichTitleAliases.Entry {
             .init(artist: artist, title: title, neteaseURL: netease, qqMusicURL: qq, durationSecs: dur)
         }
         let ne = "https://music.163.com/song?id=2635125902"
 
-        expectEqual(A.songIDs(neteaseURL: ne, qqMusicURL: nil), ["netease:2635125902"], "本机别名: 网易云 id 解析")
-        expectEqual(A.songIDs(neteaseURL: "https://music.163.com/#/song?id=42&x=1", qqMusicURL: nil), ["netease:42"],
+        expectEqual(EnrichTitleAliases.songIDs(neteaseURL: ne, qqMusicURL: nil), ["netease:2635125902"], "本机别名: 网易云 id 解析")
+        expectEqual(EnrichTitleAliases.songIDs(neteaseURL: "https://music.163.com/#/song?id=42&x=1", qqMusicURL: nil), ["netease:42"],
                     "本机别名: 带 # 路由的网易云地址也认")
-        expectEqual(A.songIDs(neteaseURL: nil, qqMusicURL: "https://y.qq.com/n/ryqq/songDetail/002lChJY23SXj7"), ["qq:002lChJY23SXj7"],
+        expectEqual(EnrichTitleAliases.songIDs(neteaseURL: nil, qqMusicURL: "https://y.qq.com/n/ryqq/songDetail/002lChJY23SXj7"), ["qq:002lChJY23SXj7"],
                     "本机别名: QQ songDetail 的 mid")
-        expectEqual(A.songIDs(neteaseURL: nil, qqMusicURL: "https://y.qq.com/n/ryqq/search?w=Khalil+Fong+Oasis"), [],
+        expectEqual(EnrichTitleAliases.songIDs(neteaseURL: nil, qqMusicURL: "https://y.qq.com/n/ryqq/search?w=Khalil+Fong+Oasis"), [],
                     "本机别名: QQ 搜索页地址不是身份")
-        expectEqual(A.songIDs(neteaseURL: "https://open.spotify.com/search/x", qqMusicURL: nil), [],
+        expectEqual(EnrichTitleAliases.songIDs(neteaseURL: "https://open.spotify.com/search/x", qqMusicURL: nil), [],
                     "本机别名: 别的平台的地址不认")
 
         // 本案:两条不同写法(连歌手写法都不同:Khalil Fong 是罗马字别名)落到同一个网易云 id。
         // 歌手别名同样没有手写表 —— 这里先灌一份本机推断结果(推断本身在下一组测)。
         PlayCountFold.setLocalArtistAliases(["khalilfong": "方大同"])
         defer { PlayCountFold.setLocalArtistAliases([:]) }
-        let oasis = A.derive([
+        let oasis = EnrichTitleAliases.derive([
             e("Khalil Fong", "Oasis", netease: ne, dur: 161.000022),
             e("方大同", "那沙漠里的水", netease: ne, dur: 161),
             e("方大同", "那沙漠里的水", netease: ne, dur: 161), // 另一张专辑名的同一条,不影响
@@ -2274,88 +2246,88 @@ func runLastfmTests() {
                     "本机别名: 清空后不再同族(别让这条测试的状态漏给别的断言)")
 
         // 闸 1:同一个 id 被匹配给两首不同的中文歌 → 整组不采纳
-        expectEqual(A.derive([
+        expectEqual(EnrichTitleAliases.derive([
             e("方大同", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne), e("方大同", "梦想家", netease: ne),
         ]), [:], "本机别名: 中文侧不唯一 → 不采纳")
         // 闸 2:两侧都有时长且差太多 → 不采纳;一侧缺时长 → 只凭 id 采纳
-        expectEqual(A.derive([e("方大同", "Oasis", netease: ne, dur: 161), e("方大同", "那沙漠里的水", netease: ne, dur: 240)]), [:],
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Oasis", netease: ne, dur: 161), e("方大同", "那沙漠里的水", netease: ne, dur: 240)]), [:],
                     "本机别名: 时长差 79 s → 不采纳")
-        expectEqual(A.derive([e("方大同", "Oasis", netease: ne, dur: 161), e("方大同", "那沙漠里的水", netease: ne, dur: 163)]),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Oasis", netease: ne, dur: 161), e("方大同", "那沙漠里的水", netease: ne, dur: 163)]),
                     ["方大同": ["oasis": "那沙漠里的水"]], "本机别名: 时长差 2 s 在容差内")
-        expectEqual(A.derive([e("方大同", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne, dur: 161)]),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne, dur: 161)]),
                     ["方大同": ["oasis": "那沙漠里的水"]], "本机别名: 一侧没时长 → 只凭 id")
         // 闸 3:同一个英文键从两个 id 组推出不同的中文名 → 两条都撤
-        expectEqual(A.derive([
+        expectEqual(EnrichTitleAliases.derive([
             e("方大同", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne),
             e("方大同", "Oasis", qq: "https://y.qq.com/n/ryqq/songDetail/AAA"), e("方大同", "绿洲", qq: "https://y.qq.com/n/ryqq/songDetail/AAA"),
         ]), [:], "本机别名: 同一英文键指向两个不同中文名 → 撤")
         // 「是不是中文名」按主标题判:副题里的一个「版」字 / 一个客串人名不算
-        expectEqual(A.isHanTitled("Ten Reasons (Live版)"), false, "本机别名: 副题里的「版」不算中文名")
-        expectEqual(A.isHanTitled("All for Joy (feat. 关诗敏)"), false, "本机别名: 客串署名里的汉字不算中文名")
-        expectEqual(A.isHanTitled("一口(The Day You Left Me)"), true, "本机别名: 主标题是中文、副题英文 → 中文名")
-        expectEqual(A.isHanTitled("刻在我心底的名字 (Your Name Engraved Herein) - 電影<刻在你心底的名字>主題曲"), true,
+        expectEqual(EnrichTitleAliases.isHanTitled("Ten Reasons (Live版)"), false, "本机别名: 副题里的「版」不算中文名")
+        expectEqual(EnrichTitleAliases.isHanTitled("All for Joy (feat. 关诗敏)"), false, "本机别名: 客串署名里的汉字不算中文名")
+        expectEqual(EnrichTitleAliases.isHanTitled("一口(The Day You Left Me)"), true, "本机别名: 主标题是中文、副题英文 → 中文名")
+        expectEqual(EnrichTitleAliases.isHanTitled("刻在我心底的名字 (Your Name Engraved Herein) - 電影<刻在你心底的名字>主題曲"), true,
                     "本机别名: 两层副题剥完主标题是中文 → 中文名")
-        expectEqual(A.isHanTitled("Ru Guo Ai"), false, "本机别名: 拼音是英文侧")
+        expectEqual(EnrichTitleAliases.isHanTitled("Ru Guo Ai"), false, "本机别名: 拼音是英文侧")
         // 实测抓到的两个坑(用真实缓存预演):
         let qqA = "https://y.qq.com/n/ryqq/songDetail/003CDIpG2rBZbT"
-        expectEqual(A.derive([e("方大同", "Ten Reasons", qq: qqA), e("方大同", "Ten Reasons (Live版)", qq: qqA)]), [:],
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Ten Reasons", qq: qqA), e("方大同", "Ten Reasons (Live版)", qq: qqA)]), [:],
                     "本机别名: 录音室版与 Live 版落到同一个 QQ mid 不构成别名(歌词源分不清版本)")
-        expectEqual(A.derive([e("陶喆", "All for Joy", netease: "https://music.163.com/song?id=26425115"),
+        expectEqual(EnrichTitleAliases.derive([e("陶喆", "All for Joy", netease: "https://music.163.com/song?id=26425115"),
                               e("陶喆", "All for Joy (feat. 关诗敏)", netease: "https://music.163.com/song?id=26425115")]), [:],
                     "本机别名: 折叠键本来就相等 → 不产出空转别名")
-        expectEqual(A.derive([e("陶喆", "I Like It (Ballad Version)", netease: "https://music.163.com/song?id=150540"),
+        expectEqual(EnrichTitleAliases.derive([e("陶喆", "I Like It (Ballad Version)", netease: "https://music.163.com/song?id=150540"),
                               e("陶喆", "What Is Love", netease: "https://music.163.com/song?id=150540"),
                               e("陶喆", "我喜欢(Ballad Version)", netease: "https://music.163.com/song?id=150540")]), [:],
                     "本机别名: 英文侧两个不同歌名落到同一 id → 至少一条配错,整组不采纳")
         // 只认英文 → 中文:同 id 下全是中文写法(繁简)不产出别名——那本来就由折叠键管
-        expectEqual(A.derive([e("方大同", "小小虫", netease: ne), e("方大同", "小小蟲", netease: ne)]), [:],
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "小小虫", netease: ne), e("方大同", "小小蟲", netease: ne)]), [:],
                     "本机别名: 中文↔中文不产出(折叠键已经管了)")
         // 中文侧的繁简两种写法折到同一键 → 仍算唯一,照常产出(实测 Playful 与 玩乐/玩樂)
-        expectEqual(A.derive([e("方大同", "Playful", netease: ne), e("方大同", "玩乐", netease: ne), e("方大同", "玩樂", netease: ne)]),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Playful", netease: ne), e("方大同", "玩乐", netease: ne), e("方大同", "玩樂", netease: ne)]),
                     ["方大同": ["playful": "玩乐"]], "本机别名: 中文侧繁简两写法算一种,取字典序最小的原始写法")
-        expectEqual(A.derive([e("方大同", "Oasis", netease: ne), e("方大同", "Oasis (Live)", netease: ne)]), [:],
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Oasis", netease: ne), e("方大同", "Oasis (Live)", netease: ne)]), [:],
                     "本机别名: 没有中文侧 → 不产出")
         // 不同歌手名下同一个 id 互不干扰;歌手写法经合唱归首位 + 罗马字折中文后才分桶
-        expectEqual(A.derive([e("陶喆", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne)]), [:],
+        expectEqual(EnrichTitleAliases.derive([e("陶喆", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne)]), [:],
                     "本机别名: 不同歌手不成组")
-        expectEqual(A.derive([e("Khalil Fong & 王力宏", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne)]),
+        expectEqual(EnrichTitleAliases.derive([e("Khalil Fong & 王力宏", "Oasis", netease: ne), e("方大同", "那沙漠里的水", netease: ne)]),
                     ["方大同": ["oasis": "那沙漠里的水"]], "本机别名: 合唱首位 + 罗马字别名之后同一桶")
 
         // ISRC(这条录音的国际标准录音编码)跟平台歌曲 id 一样进 E1:英文写法那条没有网易云 / QQ 的 id,ISRC 跟中文写法相同
-        func r(_ artist: String, _ title: String, isrcs: [String], dur: Double? = nil, apple: String? = nil) -> A.Entry {
+        func r(_ artist: String, _ title: String, isrcs: [String], dur: Double? = nil, apple: String? = nil) -> EnrichTitleAliases.Entry {
             .init(artist: artist, title: title, neteaseURL: nil, qqMusicURL: nil, durationSecs: dur, appleMusicURL: apple, isrcs: isrcs)
         }
-        expectEqual(A.recordingIDs(r("方大同", "听", isrcs: ["hka351501001", "HK-A35-15-01001", "ZZZZZ9999999", "bad"])),
+        expectEqual(EnrichTitleAliases.recordingIDs(r("方大同", "听", isrcs: ["hka351501001", "HK-A35-15-01001", "ZZZZZ9999999", "bad"])),
                     ["isrc:HKA351501001"], "本机别名: ISRC 归一(大写、去连字符)、去重,占位符样式和格式不对的不认")
-        expectEqual(A.recordingIDs(.init(artist: "方大同", title: "听", neteaseURL: "https://music.163.com/song?id=431855964",
+        expectEqual(EnrichTitleAliases.recordingIDs(.init(artist: "方大同", title: "听", neteaseURL: "https://music.163.com/song?id=431855964",
                                          qqMusicURL: nil, durationSecs: nil, isrcs: ["HKA351501001"])),
                     ["netease:431855964", "isrc:HKA351501001"], "本机别名: 平台歌曲 id 在前,ISRC 接在后面")
-        expectEqual(A.derive([r("Khalil Fong", "Listen", isrcs: ["HKA351501001"], dur: 281),
+        expectEqual(EnrichTitleAliases.derive([r("Khalil Fong", "Listen", isrcs: ["HKA351501001"], dur: 281),
                               r("方大同", "听", isrcs: ["HKA351501001"], dur: 281.093)]),
                     ["方大同": ["listen": "听"]], "本机别名: 同一个 ISRC → 英文名并进中文名")
-        expectEqual(A.derive([r("Khalil Fong", "Oasis", isrcs: ["HKC382400008"], dur: 161),
+        expectEqual(EnrichTitleAliases.derive([r("Khalil Fong", "Oasis", isrcs: ["HKC382400008"], dur: 161),
                               r("方大同", "那沙漠里的水", isrcs: ["QNSM12400583", "HKC382400008"], dur: 161)]),
                     ["方大同": ["oasis": "那沙漠里的水"]], "本机别名: 一份录音两个 ISRC,有一个对上就认")
-        expectEqual(A.derive([r("方大同", "I Want You Back", isrcs: ["HKI491267110"], dur: 259.613),
+        expectEqual(EnrichTitleAliases.derive([r("方大同", "I Want You Back", isrcs: ["HKI491267110"], dur: 259.613),
                               r("方大同", "爱立刻", isrcs: ["HKI491267103"], dur: 259.640)]), [:],
                     "本机别名: ISRC 不同不连(时长只差 0.03 秒的两首歌)")
-        expectEqual(A.derive([r("方大同", "Listen", isrcs: ["HKA351501001"], dur: 281),
+        expectEqual(EnrichTitleAliases.derive([r("方大同", "Listen", isrcs: ["HKA351501001"], dur: 281),
                               r("方大同", "听", isrcs: ["HKA351501001"], dur: 290)]), [:],
                     "本机别名: ISRC 相同但两边播放器时长差 9 秒 → 不采纳(闸 2)")
         // 否决:同一张 Apple 专辑里歌曲 id 不同的两种写法一定是两首,ISRC 撞上(脏数据)也不连
         let badMode = "https://music.apple.com/jp/album/bad-mode/1604335159?i="
-        expectEqual(A.derive([r("宇多田ヒカル", "Find Love", isrcs: ["JPU902200007"], dur: 277.855, apple: badMode + "1604335301"),
+        expectEqual(EnrichTitleAliases.derive([r("宇多田ヒカル", "Find Love", isrcs: ["JPU902200007"], dur: 277.855, apple: badMode + "1604335301"),
                               r("宇多田ヒカル", "キレイな人", isrcs: ["JPU902200007"], dur: 277.860, apple: badMode + "1604335308")]), [:],
                     "本机别名: 同一张专辑里歌曲 id 不同 → 不连,哪怕 ISRC 相同")
-        expectEqual(A.derive([r("方大同", "How It Feels", isrcs: ["HKI490867102"], dur: 223,
+        expectEqual(EnrichTitleAliases.derive([r("方大同", "How It Feels", isrcs: ["HKI490867102"], dur: 223,
                                 apple: "https://music.apple.com/us/album/wonderland/272875165?i=272875201"),
                               r("方大同", "够不够", isrcs: ["HKI490867102"], dur: 223.159,
                                 apple: "https://music.apple.com/cn/album/x/272875165?i=272875201")]),
                     ["方大同": ["howitfeels": "够不够"]], "本机别名: 同一个 Apple 歌曲 id(商店语言不同、标题不同)不否决")
-        expectEqual(A.appleSongID("https://music.apple.com/cn/album/%E5%90%AC/1587171414?i=1587171823&uo=4"), "1587171823",
+        expectEqual(EnrichTitleAliases.appleSongID("https://music.apple.com/cn/album/%E5%90%AC/1587171414?i=1587171823&uo=4"), "1587171823",
                     "本机别名: Apple 单曲链接里的歌曲 id")
-        expectEqual(A.appleSongID("https://music.apple.com/cn/album/x/1587171414"), nil, "本机别名: 专辑链接没有歌曲 id")
-        expectEqual(A.appleSongID("https://example.com/album/x/1?i=2"), nil, "本机别名: 别的站的链接不认")
+        expectEqual(EnrichTitleAliases.appleSongID("https://music.apple.com/cn/album/x/1587171414"), nil, "本机别名: 专辑链接没有歌曲 id")
+        expectEqual(EnrichTitleAliases.appleSongID("https://example.com/album/x/1?i=2"), nil, "本机别名: 别的站的链接不认")
         // 歌手别名推断不用 ISRC:合唱的歌两位歌手共用一个,拿它推歌手别名会把两个人并成一个
         expectEqual(LocalArtistAliases.derive(caches: .init(), entries: [
             r("薛凯琪", "四人游", isrcs: ["HKI490667205"]), r("方大同", "四人游", isrcs: ["HKI490667205"]),
@@ -2369,7 +2341,6 @@ func runLastfmTests() {
     // Love Love Love / Nanyin)的英文条目在本机缓存里**都没有**平台 id(早期解析没落链接),E1 够不着;
     // 它们两侧都有播放器时长(毫秒级吻合)和歌词。把它们当回归样本:去掉手工表之后必须还能推出来。
     do {
-        typealias A = EnrichTitleAliases
         // 同一份歌词的两种来源形态:一份简体 LRC 带署名行,一份繁体、行切分不同、带逐字标签
         let lrcHans = """
         [ti:黑洞里]
@@ -2397,77 +2368,77 @@ func runLastfmTests() {
         [00:20.00]你笑着说这就是幸福 简单而美好
         [00:25.00]我们手牵着手 走过每一个路口
         """
-        expectEqual(A.lyricsBody(lrcHans).hasPrefix("我在黑洞里找不到出口"), true, "E2: 正文剥掉头标签/时间戳/署名行")
-        expectEqual(A.lyricsSimilarity(A.lyricsBody(lrcHans), A.lyricsBody(lrcHant)) >= A.lyricsSimilarityMin, true,
+        expectEqual(EnrichTitleAliases.lyricsBody(lrcHans).hasPrefix("我在黑洞里找不到出口"), true, "E2: 正文剥掉头标签/时间戳/署名行")
+        expectEqual(EnrichTitleAliases.lyricsSimilarity(EnrichTitleAliases.lyricsBody(lrcHans), EnrichTitleAliases.lyricsBody(lrcHant)) >= EnrichTitleAliases.lyricsSimilarityMin, true,
                     "E2: 繁简 + 行切分不同 + 逐字标签 → 相似度仍过线")
-        expectEqual(A.lyricsSimilarity(A.lyricsBody(lrcHans), A.lyricsBody(other)) < 0.2, true,
+        expectEqual(EnrichTitleAliases.lyricsSimilarity(EnrichTitleAliases.lyricsBody(lrcHans), EnrichTitleAliases.lyricsBody(other)) < 0.2, true,
                     "E2: 两首不同的歌相似度很低")
 
-        func e(_ artist: String, _ title: String, dur: Double?, resolved: Double? = nil, lyrics: String?) -> A.Entry {
+        func e(_ artist: String, _ title: String, dur: Double?, resolved: Double? = nil, lyrics: String?) -> EnrichTitleAliases.Entry {
             .init(artist: artist, title: title, neteaseURL: nil, qqMusicURL: nil, durationSecs: dur,
                   resolvedDurationSecs: resolved, lyrics: lyrics)
         }
         // 本案形态:Black Hole 213.586666 / 黑洞里 213.586,两边歌词是同一首(一简一繁)
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586666, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586666, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant),
                               e("方大同", "黑洞裡", dur: 213.586, lyrics: lrcHant)]),
                     ["方大同": ["blackhole": "黑洞裡"]], "E2: 时长毫秒级吻合 + 歌词同一首 → 推出(繁简两条中文写法算一种,原始写法取字典序最小的「裡」)")
         // 歌手写法不同时要靠歌手别名表分到同一桶:表为空就分不到一起,推不出来(这是对的——没有证据说
         // Khalil Fong 就是方大同);灌了表就能推
-        expectEqual(A.derive([e("Khalil Fong", "Black Hole", dur: 213.586666, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("Khalil Fong", "Black Hole", dur: 213.586666, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant)]), [:],
                     "E2: 歌手别名表为空时 Khalil Fong 与 方大同 不在一桶,不推")
-        expectEqual(A.derive([e("Khalil Fong", "Black Hole", dur: 213.586666, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("Khalil Fong", "Black Hole", dur: 213.586666, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant)],
                              artistKey: { LocalArtistAliases.canonicalArtistKey($0, table: ["khalilfong": "方大同"]) }),
                     ["方大同": ["blackhole": "黑洞里"]], "E2: 传入刚推出的歌手表 → 同桶,推出")
         // 整秒精度的一侧:224 vs 224.499 仍在 0.6 s 容差内(Twenty Three 与 才二十三 实测)
-        expectEqual(A.derive([e("方大同", "Twenty Three", dur: 224, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Twenty Three", dur: 224, lyrics: lrcHans),
                               e("方大同", "才二十三", dur: 224.498992919922, lyrics: lrcHant)]),
                     ["方大同": ["twentythree": "才二十三"]], "E2: 一侧整秒精度,差 0.5 s 仍采纳")
         // 三个条件缺一不可
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 215, lyrics: lrcHant)]), [:],
                     "E2: 时长差 1.4 s → 不采纳(歌词再像也不行)")
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
                               e("方大同", "公园", dur: 213.586, lyrics: other)]), [:],
                     "E2: 时长相等但歌词是两首歌 → 不采纳")
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: nil, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: nil, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant)]), [:],
                     "E2: 一侧没有时长 → 不采纳(E2 必须两侧都有)")
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: nil),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: nil),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant)]), [:],
                     "E2: 一侧没有歌词 → 不采纳")
         // 歌词可信闸:Weather Report 61 s 过场曲配上了 271 s 那首的词 → 这条的歌词不可信,不参与
-        expectEqual(A.derive([e("方大同", "Weather Report", dur: 61.08, resolved: 271.5, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Weather Report", dur: 61.08, resolved: 271.5, lyrics: lrcHans),
                               e("方大同", "天气先生", dur: 61.08, lyrics: lrcHant)]), [:],
                     "E2: 播放器时长与所配歌词时长差 210 s → 歌词不可信,不采纳")
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, resolved: 214, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, resolved: 214, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.586, resolved: 213, lyrics: lrcHant)]),
                     ["方大同": ["blackhole": "黑洞里"]], "E2: 所配歌词时长接近 → 可信,照常采纳")
         // 中文候选带版本尾缀的不要:别把英文录音室版并进中文 Live 版
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
                               e("方大同", "黑洞里 (Live)", dur: 213.586, lyrics: lrcHant)]), [:],
                     "E2: 中文候选带 (Live) 尾缀 → 不采纳")
         // 精度分档:两侧都是毫秒级小数时差 0.3 s 就不算接近(配错词的两首歌时长天然接近,实测差 1 s 那档是错配高发区)
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.9, lyrics: lrcHant)]), [:],
                     "E2: 两侧都是毫秒级、差 0.3 s → 不采纳(同一份录音差不到 0.01 s)")
         // 同脚本只连"等长且恰好一个字不同":你/祢 这种折叠键折不掉的字形差异成一类,英文名 + 两个中文写法三种写法并到一起;
         // 代表 = 含汉字 → 本机条目多 → 字典序
-        expectEqual(A.derive([e("方大同", "Write A Song For You", dur: 197.273696, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Write A Song For You", dur: 197.273696, lyrics: lrcHans),
                               e("方大同", "为你写的歌", dur: 197.273, lyrics: lrcHant),
                               e("方大同", "为祢写的歌", dur: 197.274002, lyrics: lrcHant),
                               e("方大同", "为祢写的歌", dur: 197.274002, lyrics: lrcHant)]),
                     ["方大同": ["writeasongforyou": "为祢写的歌", "为你写的歌": "为祢写的歌"]],
                     "E2: 英文名 + 你/祢 两种中文写法成一类,代表取条目最多的中文写法")
         // 你/妳 折叠键已经折成一个,不用再连,英文名直接指向这一个
-        expectEqual(A.derive([e("方大同", "Write A Song For You", dur: 197.273696, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Write A Song For You", dur: 197.273696, lyrics: lrcHans),
                               e("方大同", "为你写的歌", dur: 197.273, lyrics: lrcHant),
                               e("方大同", "为妳写的歌", dur: 197.274002, lyrics: lrcHant)]),
                     ["方大同": ["writeasongforyou": "为你写的歌"]],
                     "E2: 你/妳 是同一个折叠键,只留英文名那一条")
-        expectEqual(A.derive([e("方大同", "阿拉斯加海湾", dur: 200.5, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "阿拉斯加海湾", dur: 200.5, lyrics: lrcHans),
                               e("方大同", "阿拉斯加海湾伴奏", dur: 200.5, lyrics: lrcHans)]), [:],
                     "E2: 同脚本、不是单字差异(多出「伴奏」)→ 不连,哪怕时长歌词全一样")
         // 英文歌词的相似度必须按词切:两首不同的英文歌字母二元组大面积重合,词元三元组几乎不重合
@@ -2483,35 +2454,35 @@ func runLastfmTests() {
         [00:20.00]Keep the faith and you will find the light that leads you home again
         [00:25.00]Every step you take is one step closer to the day you win
         """
-        expectEqual(A.lyricsSimilarity(A.lyricsBody(eng1), A.lyricsBody(eng2)) < 0.1, true,
+        expectEqual(EnrichTitleAliases.lyricsSimilarity(EnrichTitleAliases.lyricsBody(eng1), EnrichTitleAliases.lyricsBody(eng2)) < 0.1, true,
                     "E2: 两首不同的英文歌按词元三元组比 → 几乎不重合")
-        expectEqual(A.derive([e("Michael Jackson", "Thriller", dur: 357.75, lyrics: eng1),
+        expectEqual(EnrichTitleAliases.derive([e("Michael Jackson", "Thriller", dur: 357.75, lyrics: eng1),
                               e("Michael Jackson", "驚悚", dur: 357.75, lyrics: eng2)]), [:],
                     "E2: 时长相同但歌词是两首歌 → 不采纳(实测 Keep the Faith / Thriller 都是 5:57)")
         // 正文只在真要比对时才剥:没有可比写法对的条目一份都不剥,混进不相干的条目结果不变
         var stripped = 0
-        let countingBody: (String) -> String = { stripped += 1; return A.lyricsBody($0) }
+        let countingBody: (String) -> String = { stripped += 1; return EnrichTitleAliases.lyricsBody($0) }
         let lonely = (0..<40).map { e("歌手\($0)", "Song \($0)", dur: 200 + Double($0), lyrics: lrcHans) }
-        expectEqual(A.derive(lonely, lyricsBody: countingBody), [:], "E2: 每个歌手只有一种写法 → 不推")
+        expectEqual(EnrichTitleAliases.derive(lonely, lyricsBody: countingBody), [:], "E2: 每个歌手只有一种写法 → 不推")
         expectEqual(stripped, 0, "E2: 没有可比的写法对 → 一份正文都不剥")
         stripped = 0
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586666, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586666, lyrics: lrcHans),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant),
                               e("方大同", "公园", dur: 300, lyrics: other)] + lonely, lyricsBody: countingBody),
                     ["方大同": ["blackhole": "黑洞里"]], "E2: 混进不相干的条目,结果不变")
         expectEqual(stripped, 2, "E2: 只剥进入比对的那两条(时长对不上的「公园」、别的歌手都不剥)")
-        expectEqual(A.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: "[00:01.00]作曲 : 方大同\n[00:02.00]啦啦"),
+        expectEqual(EnrichTitleAliases.derive([e("方大同", "Black Hole", dur: 213.586, lyrics: "[00:01.00]作曲 : 方大同\n[00:02.00]啦啦"),
                               e("方大同", "黑洞里", dur: 213.586, lyrics: lrcHant)]), [:],
                     "E2: 一侧正文剥完不够长 → 不采纳")
         // 正文不够长的那条不进分类:半角「ｱｲ」不算中文名、折叠后却跟全角「アイ」同一个键,两者共用并查集里的一个点。
         // 不剔掉的话,正文太短的「アイ」会被并进「ｱｲ ↔ 爱」那一类、按字典序当上代表
-        expectEqual(A.derive([e("某歌手", "ｱｲ", dur: 213.586, lyrics: lrcHans),
+        expectEqual(EnrichTitleAliases.derive([e("某歌手", "ｱｲ", dur: 213.586, lyrics: lrcHans),
                               e("某歌手", "爱", dur: 213.586, lyrics: lrcHant),
                               e("某歌手", "アイ", dur: 213.586, lyrics: "[00:01.00]啦啦")]),
                     ["某歌手": ["アイ": "爱"]], "E2: 跟别人共用折叠键、正文不够长的写法不参与选代表")
         // 对唱声部标记跟显示同一套剥法(LyricDuet.plan):行首的 `v1：` 剥掉,独占一行的 `合：` 整行不算
-        expectEqual(A.lyricsBody("[00:01.00]v1：我在黑洞里 找不到出口\n[00:02.00]合：\n[00:03.00]v2：你说的话 像光一样穿过"),
-                    A.lyricsBody("[00:01.00]我在黑洞里 找不到出口\n[00:03.00]你说的话 像光一样穿过"),
+        expectEqual(EnrichTitleAliases.lyricsBody("[00:01.00]v1：我在黑洞里 找不到出口\n[00:02.00]合：\n[00:03.00]v2：你说的话 像光一样穿过"),
+                    EnrichTitleAliases.lyricsBody("[00:01.00]我在黑洞里 找不到出口\n[00:03.00]你说的话 像光一样穿过"),
                     "E2: 正文剥掉对唱声部标记,独占一行的标记整行不算")
         // 一份比另一份多出整段:念白每句后面夹一行中文译文。Jaccard 被多出来的那段拉低,较短一份几乎全被另一份包含
         let plain = """
@@ -2542,16 +2513,16 @@ func runLastfmTests() {
         [00:55.00]Some day we will dance in the summer rain
         [01:00.00]总有一天我们会在夏天的大雨里一起跳舞到天亮
         """
-        expectEqual(A.lyricsSimilarity(A.lyricsBody(plain), A.lyricsBody(interleaved)) < A.lyricsSimilarityMin, true,
+        expectEqual(EnrichTitleAliases.lyricsSimilarity(EnrichTitleAliases.lyricsBody(plain), EnrichTitleAliases.lyricsBody(interleaved)) < EnrichTitleAliases.lyricsSimilarityMin, true,
                     "E2: 夹了逐句译文的那份 Jaccard 过不了线")
-        expectEqual(A.lyricsMatch(A.lyricsBody(plain), A.lyricsBody(interleaved)), true,
+        expectEqual(EnrichTitleAliases.lyricsMatch(EnrichTitleAliases.lyricsBody(plain), EnrichTitleAliases.lyricsBody(interleaved)), true,
                     "E2: 较短一份的三元组八成以上出现在另一份里 → 对得上")
-        expectEqual(A.derive([e("某歌手", "Summer Rain", dur: 281, lyrics: interleaved),
+        expectEqual(EnrichTitleAliases.derive([e("某歌手", "Summer Rain", dur: 281, lyrics: interleaved),
                               e("某歌手", "夏雨", dur: 281.093, lyrics: plain)]),
                     ["某歌手": ["summerrain": "夏雨"]], "E2: 一份夹了逐句译文 → 按包含度推出")
         // 包含度这条路的两道闸:较短一份不同的三元组太少(满篇重复)不认;只共用开头一段,不到八成不认
         let hook = "[00:01.00]" + Array(repeating: "oh", count: 30).joined(separator: " ")
-        expectEqual(A.derive([e("某歌手", "Oh", dur: 200.5, lyrics: hook),
+        expectEqual(EnrichTitleAliases.derive([e("某歌手", "Oh", dur: 200.5, lyrics: hook),
                               e("某歌手", "哦", dur: 200.5, lyrics: plain + "\n[01:00.00]oh oh oh oh oh oh")]), [:],
                     "E2: 满篇重复的短正文被另一份包含 → 不采纳")
         let sharesOpening = """
@@ -2566,17 +2537,17 @@ func runLastfmTests() {
         [00:50.00]I keep the ticket folded in my pocket
         [00:55.00]Waiting for the day you finally come back home
         """
-        expectEqual(A.derive([e("某歌手", "Station", dur: 200.5, lyrics: sharesOpening),
+        expectEqual(EnrichTitleAliases.derive([e("某歌手", "Station", dur: 200.5, lyrics: sharesOpening),
                               e("某歌手", "夏雨", dur: 200.5, lyrics: plain)]), [:],
                     "E2: 只共用开头一段 → 包含度不到八成,不采纳")
         // 否决同样管 E2:同一张 Apple 专辑里歌曲 id 不同的两条,时长、歌词全对得上也不连
         let orangeMoon = "https://music.apple.com/cn/album/x/313404785?i="
-        expectEqual(A.derive([.init(artist: "方大同", title: "Black Hole", neteaseURL: nil, qqMusicURL: nil, durationSecs: 213.586666,
+        expectEqual(EnrichTitleAliases.derive([.init(artist: "方大同", title: "Black Hole", neteaseURL: nil, qqMusicURL: nil, durationSecs: 213.586666,
                                     lyrics: lrcHans, appleMusicURL: orangeMoon + "313404859"),
                               .init(artist: "方大同", title: "黑洞里", neteaseURL: nil, qqMusicURL: nil, durationSecs: 213.586,
                                     lyrics: lrcHant, appleMusicURL: orangeMoon + "313404860")]), [:],
                     "E2: 同一张 Apple 专辑里歌曲 id 不同 → 不连")
-        expectEqual(A.derive([.init(artist: "方大同", title: "Black Hole", neteaseURL: nil, qqMusicURL: nil, durationSecs: 213.586666,
+        expectEqual(EnrichTitleAliases.derive([.init(artist: "方大同", title: "Black Hole", neteaseURL: nil, qqMusicURL: nil, durationSecs: 213.586666,
                                     lyrics: lrcHans, appleMusicURL: orangeMoon + "313404859"),
                               .init(artist: "方大同", title: "黑洞里", neteaseURL: nil, qqMusicURL: nil, durationSecs: 213.586,
                                     lyrics: lrcHant, appleMusicURL: orangeMoon + "313404859")]), ["方大同": ["blackhole": "黑洞里"]],
@@ -2585,9 +2556,7 @@ func runLastfmTests() {
 
     // ---- 歌手写法归并的通用推断(LocalArtistAliases，取代手写表 romanizedArtistAliases) ----
     do {
-        typealias LA = LocalArtistAliases
-        typealias A = EnrichTitleAliases
-        func e(_ artist: String, _ title: String, netease: String) -> A.Entry {
+        func e(_ artist: String, _ title: String, netease: String) -> EnrichTitleAliases.Entry {
             .init(artist: artist, title: title, neteaseURL: "https://music.163.com/song?id=" + netease, qqMusicURL: nil, durationSecs: nil)
         }
         // MusicBrainz 三份缓存各给一条,方向不限:alias-cache 原始→中文;identity zh;primary 中文→[英文别名]
@@ -2614,7 +2583,7 @@ func runLastfmTests() {
         expectEqual(two["davidtao"], "陶喆", "歌手别名: 两种写法共享 2 首 → 同一人,代表取含汉字的")
         expectEqual(two["王诗安"], nil, "歌手别名: 只共享 1 首不算")
         expectEqual(two["方大同"], nil, "歌手别名: 只共享 1 首不算(另一侧)")
-        func both(_ artist: String, _ title: String, netease: String?, qq: String?) -> A.Entry {
+        func both(_ artist: String, _ title: String, netease: String?, qq: String?) -> EnrichTitleAliases.Entry {
             .init(artist: artist, title: title, neteaseURL: netease.map { "https://music.163.com/song?id=" + $0 },
                   qqMusicURL: qq.map { "https://y.qq.com/n/ryqq/songDetail/" + $0 }, durationSecs: nil)
         }
@@ -2713,22 +2682,21 @@ func runLastfmTests() {
     //
     // 判截断就会清空按天计数、重跑一百多页的首次全量:误判的代价是白扫一遍,漏判是热力图一直只剩最近几天。
     do {
-        typealias H = LastfmHeatmapTruncation
-        expectEqual(H.looksTruncated(dailyTotal: 3_124, reportedTotal: 24_327, rescanAttempted: false), true,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 3_124, reportedTotal: 24_327, rescanAttempted: false), true,
                     "热力图截断: 实测那次(3,124 vs 24,327)判截断")
-        expectEqual(H.looksTruncated(dailyTotal: 24_300, reportedTotal: 24_327, rescanAttempted: false), false,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 24_300, reportedTotal: 24_327, rescanAttempted: false), false,
                     "热力图截断: 只差几十条是正常的")
-        expectEqual(H.looksTruncated(dailyTotal: 70, reportedTotal: 100, rescanAttempted: false), false,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 70, reportedTotal: 100, rescanAttempted: false), false,
                     "热力图截断: 正好七成不算截断")
-        expectEqual(H.looksTruncated(dailyTotal: 69, reportedTotal: 100, rescanAttempted: false), true,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 69, reportedTotal: 100, rescanAttempted: false), true,
                     "热力图截断: 不到七成算截断")
-        expectEqual(H.looksTruncated(dailyTotal: 0, reportedTotal: 100, rescanAttempted: false), true,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 0, reportedTotal: 100, rescanAttempted: false), true,
                     "热力图截断: 一条都没有算截断")
-        expectEqual(H.looksTruncated(dailyTotal: 0, reportedTotal: nil, rescanAttempted: false), false,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 0, reportedTotal: nil, rescanAttempted: false), false,
                     "热力图截断: 总数还没取到不判")
-        expectEqual(H.looksTruncated(dailyTotal: 0, reportedTotal: 0, rescanAttempted: false), false,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 0, reportedTotal: 0, rescanAttempted: false), false,
                     "热力图截断: 总数为 0 不判")
-        expectEqual(H.looksTruncated(dailyTotal: 3_124, reportedTotal: 24_327, rescanAttempted: true), false,
+        expectEqual(LastfmHeatmapTruncation.looksTruncated(dailyTotal: 3_124, reportedTotal: 24_327, rescanAttempted: true), false,
                     "热力图截断: 这次启动已经重扫过一轮就不再判(免得每 15 分钟重扫一遍)")
     }
 
@@ -2844,7 +2812,6 @@ func runLastfmTests() {
 
     // ---- 本机缓存的派生索引在后台解码时建好(12 章决策 45) ----
     do {
-        typealias R = EnrichCacheReader
         func entry(_ json: String) -> EnrichCacheEntry {
             try! JSONDecoder().decode(EnrichCacheEntry.self, from: Data(json.utf8))
         }
@@ -2870,17 +2837,17 @@ func runLastfmTests() {
             if let a = s.album { fields.append("\"cover_album\":\"\(a)\"") }
             all[s.key] = entry("{" + fields.joined(separator: ",") + "}")
         }
-        let d = R.buildDerivedIndexes(all)
-        expectEqual(d.covers, R.coverIndexByArtistTitle(covers), "派生索引: 按歌名查封面那份跟现建的一样")
-        expectEqual(d.albumCovers, R.albumCoverIndex(rows), "派生索引: 按专辑查封面那份跟现建的一样")
+        let d = EnrichCacheReader.buildDerivedIndexes(all)
+        expectEqual(d.covers, EnrichCacheReader.coverIndexByArtistTitle(covers), "派生索引: 按歌名查封面那份跟现建的一样")
+        expectEqual(d.albumCovers, EnrichCacheReader.albumCoverIndex(rows), "派生索引: 按专辑查封面那份跟现建的一样")
         var loose: [String: String] = [:]
         for (k, e) in all {
             let lk = EnrichCacheKeys.looseKey(k)
-            if let cur = loose[lk], let ce = all[cur], !R.betterEntry(e, ce, k, cur) { continue }
+            if let cur = loose[lk], let ce = all[cur], !EnrichCacheReader.betterEntry(e, ce, k, cur) { continue }
             loose[lk] = k
         }
         expectEqual(d.loose, loose, "派生索引: 宽松匹配那份每组挑的代表跟引擎同序")
-        let again = R.buildDerivedIndexes(all, looseKeyMemo: d.looseKeyMemo, titleCoverKeyMemo: d.titleCoverKeyMemo,
+        let again = EnrichCacheReader.buildDerivedIndexes(all, looseKeyMemo: d.looseKeyMemo, titleCoverKeyMemo: d.titleCoverKeyMemo,
                                           albumCoverKeyMemo: d.albumCoverKeyMemo, nameLooseKeyMemo: d.nameLooseKeyMemo)
         expectEqual(again.loose == d.loose && again.covers == d.covers && again.albumCovers == d.albumCovers, true,
                     "派生索引: 带着上一版的记忆表再建,结果一样")
@@ -2900,7 +2867,6 @@ func runLastfmTests() {
 
     // ---- 冷启动补本机封面不在主线程整份解码、建索引(12 章决策 97) ----
     do {
-        typealias R = EnrichCacheReader
         func entry(_ json: String) -> EnrichCacheEntry {
             try! JSONDecoder().decode(EnrichCacheEntry.self, from: Data(json.utf8))
         }
@@ -2910,11 +2876,11 @@ func runLastfmTests() {
             "陳奕迅|孤獨探戈|The Easy Ride": entry("{\"lyrics\":\"x\",\"lyrics_score\":95}"),
             "K/DA|POP/STARS|POP/STARS": entry("{\"lyrics\":\"x\"}"),
         ]
-        let expected = R.groupIndex(all) { EnrichCacheKeys.looseKey(EnrichCacheKeys.legacyKey(ofKey: $0)) }
-        let built = R.buildLegacyLooseIndex(all)
+        let expected = EnrichCacheReader.groupIndex(all) { EnrichCacheKeys.looseKey(EnrichCacheKeys.legacyKey(ofKey: $0)) }
+        let built = EnrichCacheReader.buildLegacyLooseIndex(all)
         expectEqual(built.index, expected, "旧规则宽松索引: 后台建的跟主线程按需建的逐条相同")
         expectEqual(built.legacyLooseKeyMemo.count, all.count, "旧规则宽松索引: 每条 key 的旧规则宽松 key 都记下")
-        let again = R.buildLegacyLooseIndex(all, looseKeyMemo: R.buildDerivedIndexes(all).looseKeyMemo,
+        let again = EnrichCacheReader.buildLegacyLooseIndex(all, looseKeyMemo: EnrichCacheReader.buildDerivedIndexes(all).looseKeyMemo,
                                             legacyLooseKeyMemo: built.legacyLooseKeyMemo)
         expectEqual(again.index, expected, "旧规则宽松索引: 带着记忆表再建,结果一样")
     }

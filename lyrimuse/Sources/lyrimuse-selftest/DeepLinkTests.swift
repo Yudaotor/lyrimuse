@@ -1,6 +1,10 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = NotchQuickEdit.Cell
+private typealias Debug = LyrimuseDeepLink.DebugCommand
+private typealias S = SettingsDeepLink
+
 /// `lyrimuse://` 路由表(Core `LyrimuseDeepLink`):对外说过的老链接照旧认、认不出的不落进 Last.fm 授权回调、
 /// 设置二级分段的取值跟 App 里各 Section 枚举对得上。见 docs/proposals/deep-links.md、14 章「深链」。
 func runDeepLinkTests() {
@@ -465,7 +469,6 @@ func runDeepLinkTests() {
                     .debug(.notchQuickActions(layout: "close,,settings|favorite")), "debug: 灵动岛快捷操作格子")
         expectEqual(link("lyrimuse://debug/notch-quick-actions"), nil, "debug: 快捷操作排法没带 layout 不认")
         do {
-            typealias C = NotchQuickEdit.Cell
             expectEqual(link("lyrimuse://debug/notch-quick-edit?enter=1"), .debug(.notchQuickEdit(.enter)), "debug: 快捷操作进编辑")
             expectEqual(link("lyrimuse://debug/notch-quick-edit?exit=1"), .debug(.notchQuickEdit(.exit)), "debug: 快捷操作退出编辑")
             expectEqual(link("lyrimuse://debug/notch-quick-edit?remove=3"), .debug(.notchQuickEdit(.remove(C(row: 0, slot: 3)))),
@@ -1127,7 +1130,6 @@ func runDeepLinkTests() {
         expectEqual([link("lyrimuse://debug/seek?seconds=12&expect=vlc"), link("lyrimuse://debug/volume?percent=100&expect=apple_music")],
                     [.debug(.seek(seconds: 12, expect: "vlc")), .debug(.volume(percent: 100, expect: "apple_music"))],
                     "debug: 跳转、音量带 expect")
-        typealias Debug = LyrimuseDeepLink.DebugCommand
         expectEqual([Debug.expectAllows("vlc", currentPlayerID: "vlc"), Debug.expectAllows("vlc", currentPlayerID: "apple_music"),
                      Debug.expectAllows("vlc", currentPlayerID: nil), Debug.expectAllows(nil, currentPlayerID: "apple_music"),
                      Debug.expectAllows(nil, currentPlayerID: nil)],
@@ -1764,7 +1766,6 @@ func runDeepLinkTests() {
 
     // ---- 设置二级分段 ----
     do {
-        typealias S = SettingsDeepLink
         expectEqual(S.section(in: "/lyrics/manage"), .init(storageKey: SettingsSearchCatalog.lyricsSectionKey, value: "manage"),
                     "设置分段: 歌词 › 歌词库")
         for (alias, value) in [("sources", "fetch"), ("language", "translation"), ("timing", "display"), ("library", "manage")] {

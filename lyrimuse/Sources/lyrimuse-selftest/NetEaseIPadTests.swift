@@ -1,9 +1,11 @@
 import Foundation
 import LyrimuseCore
 
+private typealias F = NetEaseIPadNowPlaying.Frame
+private typealias L = LocalPlaybackSource
+private typealias N = NetEaseIPadNowPlaying
+
 func runNetEaseIPadTests() {
-    typealias N = NetEaseIPadNowPlaying
-    typealias F = NetEaseIPadNowPlaying.Frame
     let mac = PlaybackPlayer.netease.bundleIdentifier
 
     // ---- 按网易云 Mac 版认,找进程、权限行不算它 ----
@@ -20,7 +22,6 @@ func runNetEaseIPadTests() {
 
     // ---- 位置:iPad 版偏差过门槛就对齐读数,Mac 版照旧 ----
     do {
-        typealias L = LocalPlaybackSource
         expectEqual(L.snapsToReportedPosition(bundleID: mac, client: N.bundleID), true, "iPad 网易云 位置: 对齐它重报的读数")
         expectEqual(L.snapsToReportedPosition(bundleID: mac, client: mac), false, "iPad 网易云 位置: Mac 版照旧不对齐")
         expectEqual(L.snapsToReportedPosition(bundleID: mac), false, "iPad 网易云 位置: 不知道谁报的按 Mac 版")

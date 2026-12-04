@@ -86,9 +86,15 @@ step "Localizable.strings 一致性"
 step "面板 / 灵动岛按钮台账"
 /usr/bin/python3 -B scripts/check-quick-controls.py
 
-# 可选数组用 + 连成三段以上的长链,本机编得过、CI 上类型检查超时(本地 swift build 拦不住)。只读、不到一秒。
-step "Swift 可选数组 + 链"
+# 可选数组用 + 连成三段以上的长链、同一层里六个以上 ?? 的长链,本机编得过、CI 上类型检查可能超时(本地 swift build
+# 拦不住)。只读、不到一秒。
+step "Swift 可选数组 + 链、?? 长链"
 /usr/bin/python3 -B scripts/check-swift-plus-chains.py
+
+# selftest 和 LyrimuseCore 的函数体里不许声明局部类型 / typealias:有了它 emit-module 就跳不过那个函数体(15 章决策 149)。
+# 只读、两三秒 CPU。
+step "函数体里的局部类型"
+/usr/bin/python3 -B scripts/check-swift-local-types.py
 
 step "补丁版发布说明合并脚本自测"
 /usr/bin/python3 -B .github/scripts/compose_release_notes.py --self-test

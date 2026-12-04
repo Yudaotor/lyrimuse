@@ -1,12 +1,14 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = MusicPlaybackController
+private typealias I = AudirvanaPlayerInfo
+private typealias X = AudirvanaControls
+
 /// Audirvana:脚本读数的解法(斜杠也编码的地址、没写标签的文件、精确位置、整秒时长换文件时长)、封面归属、播放控制脚本、
 /// 控制通路、接线契约。读数照真机读到的写法。
 @MainActor
 func runAudirvanaTests() {
-    typealias I = AudirvanaPlayerInfo
-    typealias C = MusicPlaybackController
     let at = Date(timeIntervalSince1970: 1_794_300_400)
 
     // ---- 当前地址 ----
@@ -190,7 +192,6 @@ func runAudirvanaTests() {
 
     // ---- 随机、循环、音量(主窗口播放条上的控件) ----
     do {
-        typealias X = AudirvanaControls
         expectEqual([X.shuffleOn(description: "Shuffle Playback Button: Active"),
                      X.shuffleOn(description: "Shuffle Playback Button: Not active"),
                      X.shuffleOn(description: "Shuffle Playback Button"),

@@ -4,12 +4,14 @@ import LyrimuseCore
 // 简介结论落盘(lyrimuse-editorial-cache.json,18 章决策 54):期限、过期、坏文件、读盘期间取到的、上限,以及各张结论表都走落盘。
 // 由 main.swift 的注册表按组调用。
 
+private typealias C = EditorialNotesDiskCache
+
+private struct Page: Codable, Equatable { let text: String? }
+
 @MainActor
 func runEditorialCacheTests() {
-    typealias C = EditorialNotesDiskCache
     let t0 = Date(timeIntervalSince1970: 2_000_000_000)
     let day: TimeInterval = 86_400
-    struct Page: Codable, Equatable { let text: String? }
 
     // ---- 有正文的 30 天、明确没有的 7 天;值在、正文没有的按明确没有算 ----
     do {

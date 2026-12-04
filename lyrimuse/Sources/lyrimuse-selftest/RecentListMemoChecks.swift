@@ -4,6 +4,9 @@ import Foundation
 // 最近记录「第几次听」和连播分组记住结果(RecentListMemo)、歌手折叠的记忆表(PlayCountFold.artistFold / artistKey)。
 // 由 runLastfmTests 调用。
 
+private typealias F = PlayCountFold
+private typealias R = PlayCountRecency
+
 /// 改动之前 `RecentPlayOrdinal.ordinals` 的原样逐行算法,拿来跟记住的那份逐条比。
 private func referenceOrdinals(rows: [(artist: String, title: String)], totals: [String: Int],
                                playCountKey: (String, String) -> String,
@@ -61,7 +64,6 @@ private func memoRuns(_ memo: RecentListMemo, _ history: [Track], totals: [Strin
 @MainActor
 func recentListMemoChecks() {
     print("\n== 最近记录记住结果 ==")
-    typealias F = PlayCountFold
     F.setLocalTitleAliases([:])
     F.setEntityFamilyAliases([:])
     F.setAliasWithdrawals([:])
@@ -149,7 +151,6 @@ func recentListMemoChecks() {
     expectEqual(shownSteps[0][1] == 89 && shownSteps[1][1] == 92, true, "最近记录总数陆续查回来(用例): 原来的算法同样先显示少算的数")
 
     // 已知少算的总数先不拿来算(行上显示 `···`),重取回来再显示;没答上来就退回旧值。
-    typealias R = PlayCountRecency
     let now = Date()
     let played = now.addingTimeInterval(-4 * 3600)
     expectEqual(R.withholdsTotal(markedStale: true, refetchPending: true, lastVerified: now.addingTimeInterval(-30 * 3600), newestPlay: played),

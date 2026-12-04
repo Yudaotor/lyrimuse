@@ -2,9 +2,10 @@ import CoreGraphics
 import Foundation
 import LyrimuseCore
 
+private typealias Plan = LyricsWindowFormMorphPlan
+
 /// 进 / 出迷你变形动画的几何(`LyricsWindowFormMorphPlan`,07 章决策 125)。
 func checkLyricsWindowFormMorph() {
-    typealias Plan = LyricsWindowFormMorphPlan
     // 圆角:真机截图左上角对角线(2 倍屏,前 9 个像素透明、第 10 个 alpha 99、之后不透明)量出来约 16pt。
     let measured: [UInt8] = Array(repeating: 0, count: 9) + [99] + Array(repeating: 255, count: 20)
     let r = Plan.cornerRadius(diagonalAlpha: measured, scale: 2)

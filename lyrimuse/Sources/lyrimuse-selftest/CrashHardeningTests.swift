@@ -2,6 +2,10 @@ import AppKit
 import Foundation
 import LyrimuseCore
 
+private typealias L = AppLocation
+
+private struct TrashFailed: Error {}
+
 /// 从遥测崩溃举一反三的防护:会抛 Objective-C 异常的读管道 / 序列化 / 取子串换成不抛的写法,布局回调里改尺寸的地方
 /// 加像素容差、回差和封顶。见 15 章决策 105。
 func runCrashHardeningTests() {
@@ -118,7 +122,6 @@ func runCrashHardeningTests() {
 
     print("\n== 从磁盘映像 / 临时位置运行:判定、脚本、搬运 ==")
     do {
-        typealias L = AppLocation
         expectEqual(L.classify(bundlePath: "/private/var/folders/x/T/AppTranslocation/ABC/d/Lyrimuse.app", volumeIsReadOnly: true,
                                volumePath: "/", diskImageMountPoints: []), .translocated, "位置: App Translocation 路径")
         expectEqual(L.classify(bundlePath: "/Volumes/Lyrimuse/Lyrimuse.app", volumeIsReadOnly: true, volumePath: "/Volumes/Lyrimuse/",
@@ -207,7 +210,6 @@ func runCrashHardeningTests() {
         expectEqual(again?.replaced?.lastPathComponent, "Lyrimuse.app", "搬运: 旧版交给废纸篓")
         expectEqual(marker(apps2.appendingPathComponent("Lyrimuse.app")) == "newer" && marker(trash2.appendingPathComponent("Lyrimuse.app")) == "new",
                     true, "搬运: 新版换上、旧版在废纸篓里")
-        struct TrashFailed: Error {}
         let stuck = AppBundleMover(trash: { _ in throw TrashFailed() })
         makeApp(appSource, "newest")
         expectEqual((try? stuck.move(appSource, into: apps2)) == nil, true, "搬运: 旧版挪不走就失败")

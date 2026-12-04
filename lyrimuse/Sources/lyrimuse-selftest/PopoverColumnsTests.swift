@@ -2,9 +2,10 @@ import CoreGraphics
 import Foundation
 import LyrimuseCore
 
+private typealias Plan = PopoverColumnPlan
+
 /// 编辑台浮层一列放不下时分列:`PopoverColumnPlan` 的切法,以及 App 侧接线契约。见 14 章决策 248。
 func runPopoverColumnsTests() {
-    typealias Plan = PopoverColumnPlan
 
     // MARK: 切法
 

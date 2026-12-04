@@ -1,12 +1,50 @@
 import Foundation
 import LyrimuseCore
 
+private typealias R = SeratoRemote
+
+// ---- 回放 ----
+private struct Line {
+    var t: Double
+    var conn: Int
+    var kind: String
+    var message: R.Message?
+}
+
+private struct Replay {
+    var state = R.State()
+    var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
+    var replies: [Int: [R.Message]] = [:]
+    var changes: [(t: Double, change: R.Change)] = []
+    var control: Int?
+    /// 回放到哪一秒了(下一次接着往后放)。
+    var done = -Double.infinity
+}
+
+private struct Multi {
+    var states: [Int: R.State] = [:]
+    var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
+    var changes: [R.Change] = []
+    var paired: [Int] = []
+}
+
+private struct ProReplay {
+    var states: [Int: R.State] = [:]
+    var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
+    var replies: [Int: [R.Message]] = [:]
+    var paired: [Int] = []
+    var changes: [(t: Double, change: R.Change)] = []
+    /// 断开后 `holdSecs` + 0.2 秒清掉过期的那几份(线上 `markDisconnected` 的做法)。
+    var prunes: [Double] = []
+    /// 下一条要放的行。
+    var next = 0
+}
+
 /// Serato DJ 遥控协议:OSC 编解码与切帧、认证摘要(对真机收下的值)、拿真机录下的报文回放整场(握手、快照、放 / 停 /
 /// 放过曲尾 / 重新载入、心跳、60 次 / 秒的播放头只在转折处报变化)、Pro 与 Lite 同开的整场真机回放、断开撑 5 秒后
 /// 退回历史库、重连切回、两台怎么挑、接线契约。
 @MainActor
 func runSeratoRemoteTests() {
-    typealias R = SeratoRemote
     func hex(_ s: String) -> Data {
         var out = Data()
         var i = s.startIndex
@@ -80,13 +118,6 @@ func runSeratoRemoteTests() {
         expectEqual(big.append(Data(count: R.maxBufferBytes + 1)) == nil, true, "Serato 遥控: 攒太多还没见到帧尾当流坏了")
     }
 
-    // ---- 回放 ----
-    struct Line {
-        var t: Double
-        var conn: Int
-        var kind: String
-        var message: R.Message?
-    }
     func parse(_ text: String) -> [Line] {
         text.split(separator: "\n").map { raw in
             let f = raw.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
@@ -135,15 +166,6 @@ func runSeratoRemoteTests() {
         guard m.address.hasPrefix("/Status/") else { return packet + R.sentinel }
         var size = UInt32(packet.count).bigEndian
         return Data("#bundle\0".utf8) + Data([0, 0, 0, 0, 0, 0, 0, 1]) + Data(bytes: &size, count: 4) + packet + R.sentinel
-    }
-    struct Replay {
-        var state = R.State()
-        var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
-        var replies: [Int: [R.Message]] = [:]
-        var changes: [(t: Double, change: R.Change)] = []
-        var control: Int?
-        /// 回放到哪一秒了(下一次接着往后放)。
-        var done = -Double.infinity
     }
     func play(_ lines: [Line], into r: inout Replay, until: Double = .infinity, offset: Double = 0) {
         defer { r.done = until }
@@ -317,12 +339,6 @@ func runSeratoRemoteTests() {
         }
         func head(_ d: Int32, _ pos: Float, _ rate: Float) -> R.Message {
             R.Message("/Status/Deck/Playhead", [.int(d), .float(pos), .float(rate), .float(120)])
-        }
-        struct Multi {
-            var states: [Int: R.State] = [:]
-            var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
-            var changes: [R.Change] = []
-            var paired: [Int] = []
         }
         func feed(_ m: inout Multi, _ conn: Int, _ t: Double, _ messages: [R.Message], fallback: R.Fallback? = nil) {
             var p = m.peers[conn] ?? (R.Peer(), R.FrameSplitter())
@@ -514,17 +530,6 @@ func runSeratoRemoteTests() {
         // 按 10 次 / 秒补齐:60 次 / 秒只在转折处报变化由上面 Lite 那一场守着,这里两台同时放的那两分多钟补满 60 次要几秒。
         let lines = densified(parse(seratoRemoteProSessionLines), hz: 10)
         let (oldPro, lite, pro) = (2, 4, 6)
-        struct ProReplay {
-            var states: [Int: R.State] = [:]
-            var peers: [Int: (peer: R.Peer, splitter: R.FrameSplitter)] = [:]
-            var replies: [Int: [R.Message]] = [:]
-            var paired: [Int] = []
-            var changes: [(t: Double, change: R.Change)] = []
-            /// 断开后 `holdSecs` + 0.2 秒清掉过期的那几份(线上 `markDisconnected` 的做法)。
-            var prunes: [Double] = []
-            /// 下一条要放的行。
-            var next = 0
-        }
         func prune(_ r: inout ProReplay, through t: Double) {
             while let p = r.prunes.first, p <= t {
                 r.prunes.removeFirst()

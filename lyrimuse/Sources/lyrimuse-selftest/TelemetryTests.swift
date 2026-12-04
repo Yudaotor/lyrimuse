@@ -2,6 +2,44 @@ import Foundation
 import LyrimuseCore
 import MachO
 
+private typealias D = DisplayCycleLimit
+private typealias H = TelemetryHang
+private typealias O = TelemetryInstallOrigin
+private typealias Ticket = TelemetryActivity.HangTicket
+private typealias U = TelemetryUpdateStatus
+
+private final class Clock: @unchecked Sendable { var now = Date(timeIntervalSince1970: 1_793_300_000) }
+
+private final class Server: @unchecked Sendable {
+    var posted: [String] = []
+    let respond: (String, Int) -> Int?
+    init(_ respond: @escaping (String, Int) -> Int?) { self.respond = respond }
+    func post(_ id: String) -> Int? {
+        posted.append(id)
+        return respond(id, posted.filter { $0 == id }.count)
+    }
+}
+
+private final class Round: @unchecked Sendable {
+    var ledger: TelemetryCrashLedger
+    var saved: TelemetryCrashLedger?
+    init(_ ledger: TelemetryCrashLedger) { self.ledger = ledger }
+}
+
+// 主线程堵着时后台写偏好不排队等它(14 章决策 175、231):偏好变更观察者走 UserDefaultsChangeRelay,
+// 看门狗记下的卡顿在主线程卡住期间就能落盘,用户这时强制退出也不丢。
+private final class Hits: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func hit() { lock.withLock { count += 1 } }
+    var value: Int { lock.withLock { count } }
+}
+
+// 主线程卡住时看门狗照样拿得到:主线程在这里等着(= 卡住),概况在后台线程上算;回头问主线程的话等不到。
+private final class Slot: @unchecked Sendable { var page: String? }
+
+private final class CompareBox: @unchecked Sendable { var value: (changed: [String], choices: [String: String])? }
+
 func runTelemetryTests() {
     do {
         print("\n== 遥测:日期、心跳判据、写法 ==")
@@ -337,7 +375,6 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:系统日期往前 / 往回调、计数封顶、清除所有设置 ==")
-        final class Clock: @unchecked Sendable { var now = Date(timeIntervalSince1970: 1_793_300_000) }
         let clock = Clock()
         let base = clock.now
         func at(_ offset: Int) -> Date { base.addingTimeInterval(Double(offset) * 86_400) }
@@ -424,28 +461,13 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:崩溃报告的发送记账 ==")
-        typealias L = TelemetryCrashLedger
         let statuses: [Int?] = [200, 204, 400, 413, 401, 403, 404, 408, 422, 429, 500, 502, 503, 504, nil]
-        expectEqual(statuses.map { L.outcome(status: $0) },
+        expectEqual(statuses.map { TelemetryCrashLedger.outcome(status: $0) },
                     [.accepted, .accepted, .rejected, .rejected, .later, .later, .later, .later, .later, .later,
                      .serverError, .serverError, .later, .serverError, .later],
                     "崩溃: 只有 Worker 回的 400(负载不合格)/ 413(过大)算这一份不合格;网关的 4xx、限流、连不上下次再发")
-        final class Server: @unchecked Sendable {
-            var posted: [String] = []
-            let respond: (String, Int) -> Int?
-            init(_ respond: @escaping (String, Int) -> Int?) { self.respond = respond }
-            func post(_ id: String) -> Int? {
-                posted.append(id)
-                return respond(id, posted.filter { $0 == id }.count)
-            }
-        }
-        final class Round: @unchecked Sendable {
-            var ledger: L
-            var saved: L?
-            init(_ ledger: L) { self.ledger = ledger }
-        }
         let today = "2026-11-19"
-        func round(_ ledger: L, _ ids: [String], _ server: Server, on day: String = "2026-11-19") -> (ledger: L, saved: L?) {
+        func round(_ ledger: TelemetryCrashLedger, _ ids: [String], _ server: Server, on day: String = "2026-11-19") -> (ledger: TelemetryCrashLedger, saved: TelemetryCrashLedger?) {
             let box = Round(ledger)
             let done = DispatchSemaphore(value: 0)
             Task.detached {
@@ -458,7 +480,7 @@ func runTelemetryTests() {
         }
 
         let broken = Server { id, _ in id == "a" ? 500 : 200 }
-        var r = round(L(), ["a", "b", "c"], broken)
+        var r = round(TelemetryCrashLedger(), ["a", "b", "c"], broken)
         expectEqual([broken.posted, r.ledger.sent] as [[String]], [["a"], []], "崩溃: 服务器出错停下,不发后面的")
         expectEqual([r.ledger.failingID == "a", r.ledger.failures == 1, r.saved == r.ledger], [true, true, true],
                     "崩溃: 服务器出错记一次,当场存下")
@@ -472,23 +494,23 @@ func runTelemetryTests() {
 
         for status in [nil, 429, 503, 401, 403, 404, 408] as [Int?] {
             let flaky = Server { _, _ in status }
-            let start = L(failingID: "a", failures: 2)
+            let start = TelemetryCrashLedger(failingID: "a", failures: 2)
             let out = round(start, ["a", "b"], flaky)
             expectEqual([flaky.posted == ["a"], out.ledger == start, out.saved == nil], [true, true, true],
                         "崩溃: \(status.map(String.init) ?? "连不上") 停下等下次,不记为发过、不算服务器出错")
         }
         let rejects = Server { id, _ in id == "a" ? 400 : (id == "b" ? 413 : 200) }
-        r = round(L(failingID: "a", failures: 2), ["a", "b", "c"], rejects)
+        r = round(TelemetryCrashLedger(failingID: "a", failures: 2), ["a", "b", "c"], rejects)
         expectEqual([rejects.posted == ["a", "b", "c"], r.ledger.sent == ["a", "b", "c"], r.ledger.sentCount(on: today) == 1,
                      r.ledger.failingID == nil], [true, true, true, true], "崩溃: 400 / 413 记为发过、接着发下一份,不算当天条数")
         let other = Server { _, _ in 500 }
-        r = round(L(failingID: "x", failures: 2), ["a"], other)
+        r = round(TelemetryCrashLedger(failingID: "x", failures: 2), ["a"], other)
         expectEqual([r.ledger.failingID == "a", r.ledger.failures == 1, r.ledger.sent.isEmpty], [true, true, true],
                     "崩溃: 排在最前面的换了一份,从头计次")
 
         let ok = Server { _, _ in 200 }
         let ids = (0..<(Telemetry.maxCrashesPerDay + 2)).map { "r\($0)" }
-        r = round(L(sentDay: today, sentOnDay: Telemetry.maxCrashesPerDay - 1), ids, ok)
+        r = round(TelemetryCrashLedger(sentDay: today, sentOnDay: Telemetry.maxCrashesPerDay - 1), ids, ok)
         expectEqual([ok.posted == ["r0"], r.ledger.sentCount(on: today) == Telemetry.maxCrashesPerDay], [true, true],
                     "崩溃: 每天最多发 maxCrashesPerDay 条")
         let nextDay = Server { _, _ in 200 }
@@ -496,20 +518,20 @@ func runTelemetryTests() {
         expectEqual([nextDay.posted.count == Telemetry.maxCrashesPerDay, r.ledger.sentCount(on: "2026-11-20") == Telemetry.maxCrashesPerDay],
                     [true, true], "崩溃: 换天重新计条数")
         let skip = Server { _, _ in 200 }
-        _ = round(L(sent: ["a"]), ["a", "b"], skip)
+        _ = round(TelemetryCrashLedger(sent: ["a"]), ["a", "b"], skip)
         expectEqual(skip.posted, ["b"], "崩溃: 发过的不再发")
 
-        let keys = L.Keys(sent: "selftest.crashSent.\(getpid())", sentDay: "selftest.crashDay.\(getpid())",
+        let keys = TelemetryCrashLedger.Keys(sent: "selftest.crashSent.\(getpid())", sentDay: "selftest.crashDay.\(getpid())",
                           serverFailures: "selftest.crashFailures.\(getpid())")
         defer { [keys.sent, keys.sentDay, keys.serverFailures].forEach { UserDefaults.standard.removeObject(forKey: $0) } }
-        let stored = L(sent: ["a", "b"], sentDay: today, sentOnDay: 2, failingID: "c", failures: 2)
+        let stored = TelemetryCrashLedger(sent: ["a", "b"], sentDay: today, sentOnDay: 2, failingID: "c", failures: 2)
         stored.save(to: .standard, keys: keys)
-        expectEqual(L.load(from: .standard, keys: keys), stored, "崩溃: 记账存进偏好、读得回")
-        L(sent: ["a"], sentDay: today, sentOnDay: 1).save(to: .standard, keys: keys)
+        expectEqual(TelemetryCrashLedger.load(from: .standard, keys: keys), stored, "崩溃: 记账存进偏好、读得回")
+        TelemetryCrashLedger(sent: ["a"], sentDay: today, sentOnDay: 1).save(to: .standard, keys: keys)
         expectEqual([UserDefaults.standard.string(forKey: keys.serverFailures) == nil,
                      UserDefaults.standard.string(forKey: keys.sentDay) == "\(today)|1"], [true, true],
                     "崩溃: 不再挡着时删掉计次键;当天条数沿用旧版的「日期|条数」写法")
-        var many = L()
+        var many = TelemetryCrashLedger()
         for i in 0..<(Telemetry.sentCrashMemory + 5) { many = round(many, ["m\(i)"], Server { _, _ in 400 }).ledger }
         expectEqual([many.sent.count == Telemetry.sentCrashMemory, many.sent.last == "m\(Telemetry.sentCrashMemory + 4)"], [true, true],
                     "崩溃: 发过的最多记 sentCrashMemory 条")
@@ -517,7 +539,6 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:卡顿概况 ==")
-        typealias H = TelemetryHang
         expectEqual([5.2, 9.9, 10, 29.9, 30, 400].map { H.durationBucket(seconds: $0) },
                     ["5-10s", "5-10s", "10-30s", "10-30s", "30s+", "30s+"], "分档: 卡了多久")
         expectEqual([0, 59, 60, 599, 600, 3599, 3600, 21_599, 21_600].map { H.elapsedBucket(seconds: $0) },
@@ -676,7 +697,6 @@ func runTelemetryTests() {
         let day1 = Date(timeIntervalSince1970: 1_793_300_000)
         let d2 = Telemetry.day(day1.addingTimeInterval(86_400))
         let base = H(sinceLaunch: "1-10m", sinceWake: nil, windows: ["settings"], thermal: "nominal")
-        typealias Ticket = TelemetryActivity.HangTicket
         func frame(_ offset: Int) -> [TelemetryCrash.Frame] { [TelemetryCrash.Frame(image: "lyrimuse", symbol: nil, offset: offset)] }
         func finish(_ on: TelemetryActivity, _ hang: Ticket?, _ seconds: TimeInterval) {
             if let hang { on.finishHang(hang, seconds: seconds) }
@@ -816,14 +836,6 @@ func runTelemetryTests() {
         already.decideFromPreferences(enabledKey: enabledKey, lastHeartbeatDayKey: sentKey)
         expectEqual([already.isRecording, already.sentBefore == nil], [false, true], "按偏好定开关: 已经定过的不改")
 
-        // 主线程堵着时后台写偏好不排队等它(14 章决策 175、231):偏好变更观察者走 UserDefaultsChangeRelay,
-        // 看门狗记下的卡顿在主线程卡住期间就能落盘,用户这时强制退出也不丢。
-        final class Hits: @unchecked Sendable {
-            private let lock = NSLock()
-            private var count = 0
-            func hit() { lock.withLock { count += 1 } }
-            var value: Int { lock.withLock { count } }
-        }
         let relayKey = "selftest.telemetryHangRelay.\(getpid())"
         defer { UserDefaults.standard.removeObject(forKey: relayKey) }
         let hits = Hits()
@@ -1006,7 +1018,6 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:卡顿概况里的设置页 ==")
-        typealias H = TelemetryHang
         // 名单 = 深链的每一页 + 有分段的页的每个分段(取跟存的值同名的那个链接名,别名不算)。
         let pagePaths = SettingsDeepLink.tabNames + SettingsDeepLink.Account.allCases.map { "account/" + $0.rawValue }
             + ["software-update", "lastfm-suggestions", "labs", SettingsDeepLink.lyricPluginsPath]
@@ -1050,8 +1061,6 @@ func runTelemetryTests() {
         expectEqual([kept, unknown, changed, snapshot.current], ["account/lastfm/stats", nil, "lyrics/display", nil],
                     "设置页快照: 换页时写进去、读得回来,名单外的记成空,关窗清空")
 
-        // 主线程卡住时看门狗照样拿得到:主线程在这里等着(= 卡住),概况在后台线程上算;回头问主线程的话等不到。
-        final class Slot: @unchecked Sendable { var page: String? }
         let slot = Slot()
         let dog = MainThreadWatchdog(probeInterval: 60, stallThreshold: 60, sampleAfter: 60, hangAfter: 60, onEvent: { _ in })
         SettingsPageSnapshot.shared.set("account/lastfm/stats")
@@ -1080,22 +1089,21 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:歌曲语言 ==")
-        typealias L = TelemetrySongLanguage
-        expectEqual([L(script: .chinese, text: ""), L(script: .cantonese, text: ""), L(script: .japanese, text: ""),
-                     L(script: .korean, text: ""), L(script: .russian, text: ""), L(script: .thai, text: "")],
+        expectEqual([TelemetrySongLanguage(script: .chinese, text: ""), TelemetrySongLanguage(script: .cantonese, text: ""), TelemetrySongLanguage(script: .japanese, text: ""),
+                     TelemetrySongLanguage(script: .korean, text: ""), TelemetrySongLanguage(script: .russian, text: ""), TelemetrySongLanguage(script: .thai, text: "")],
                     [.zh, .yue, .ja, .ko, .ru, .th], "语言: 按整首文字种类分档")
-        expectEqual(L(script: .unsupportedCyrillic, text: ""), .other, "语言: 认不出的西里尔字母算其他")
-        expectEqual(L(script: .other, text: "I walk alone through the city lights tonight\nAnd I never want to go home again"), .en,
+        expectEqual(TelemetrySongLanguage(script: .unsupportedCyrillic, text: ""), .other, "语言: 认不出的西里尔字母算其他")
+        expectEqual(TelemetrySongLanguage(script: .other, text: "I walk alone through the city lights tonight\nAnd I never want to go home again"), .en,
                     "语言: 拉丁字母的英语歌")
-        expectEqual(L(script: .other, text: "Je ne regrette rien, ni le bien qu'on m'a fait\nNi le mal, tout ça m'est bien égal"), .fr,
+        expectEqual(TelemetrySongLanguage(script: .other, text: "Je ne regrette rien, ni le bien qu'on m'a fait\nNi le mal, tout ça m'est bien égal"), .fr,
                     "语言: 拉丁字母的法语歌")
-        expectEqual(L(script: .other, text: "Despacito, quiero respirar tu cuello despacito\nDeja que te diga cosas al oído"), .es,
+        expectEqual(TelemetrySongLanguage(script: .other, text: "Despacito, quiero respirar tu cuello despacito\nDeja que te diga cosas al oído"), .es,
                     "语言: 拉丁字母的西班牙语歌")
-        expectEqual(L(script: .other, text: "Nakupenda sana mpenzi wangu, siku zote nitakuwa nawe\nUsiku na mchana moyo wangu ni wako"), .other,
+        expectEqual(TelemetrySongLanguage(script: .other, text: "Nakupenda sana mpenzi wangu, siku zote nitakuwa nawe\nUsiku na mchana moyo wangu ni wako"), .other,
                     "语言: 系统不认识的语言没把握,算其他")
-        expectEqual(L(script: .other, text: "Kimi no na wa nan desu ka\nSora ni kagayaku hoshi no you ni\nZutto soba ni ite hoshii"), .other,
+        expectEqual(TelemetrySongLanguage(script: .other, text: "Kimi no na wa nan desu ka\nSora ni kagayaku hoshi no you ni\nZutto soba ni ite hoshii"), .other,
                     "语言: 日语罗马字不算成印尼语")
-        expectEqual(L(script: .arabic, text: ""), .ar, "语言: 阿拉伯字母只记文字种类")
+        expectEqual(TelemetrySongLanguage(script: .arabic, text: ""), .ar, "语言: 阿拉伯字母只记文字种类")
         expectEqual(Set(TelemetrySongLanguage.recognized.values).isSubset(of: Set(TelemetrySongLanguage.allCases)), true,
                     "语言: 系统认的语言都在档里")
         let engine = LyricsSyncEngine()
@@ -1131,7 +1139,6 @@ func runTelemetryTests() {
         expectEqual(appNow.fingerprints(), ["lyricsChineseVariant": "simplified", "count": "2", "shared": "app"],
                     "设置快照: 同名的取排前面的")
         expectEqual(storeNow.choices(), ["networkProxy": "manual", "lyricsChineseVariant": "off"], "设置快照: 取值只留名单里的")
-        final class CompareBox: @unchecked Sendable { var value: (changed: [String], choices: [String: String])? }
         let compareBox = CompareBox(), compareDone = DispatchSemaphore(value: 0)
         Task.detached {
             compareBox.value = await TelemetrySettingSnapshot.compare(current: [appNow, storeNow], defaults: [appDefault, storeDefault])
@@ -1178,7 +1185,6 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:窗口布局轮数超限 ==")
-        typealias D = DisplayCycleLimit
         // AppKit 原话(本机 macOS 27.0 复现里异常预处理器抓到的,窗口描述那行原样)。
         let real = "The window has been marked as needing another Update Constraints in Window pass, but it has already had more Update Constraints in Window passes than there are views in the window. \n<NSWindow: 0x77cad54280> 0x28856 (165974) {{200, 200}, {200, 132}} en"
         expectEqual(D.parse(reason: real), D.Event(pass: "update-constraints", windowClass: "NSWindow", windowNumber: 165974),
@@ -1516,7 +1522,6 @@ func runTelemetryTests() {
 
     do {
         print("\n== 遥测:新装还是升级上来的 ==")
-        typealias O = TelemetryInstallOrigin
         func infer(_ id: Bool, _ last: String?, _ onboarded: Bool, _ baseline: String?) -> O? {
             O.infer(hasInstallID: id, lastLaunched: last, hasCompletedOnboarding: onboarded, storedBaseline: baseline)
         }
@@ -2015,7 +2020,6 @@ func runTelemetryTests() {
     }
     do {
         print("\n== 遥测:软件更新的现状(update)==")
-        typealias U = TelemetryUpdateStatus
         let now = Date(timeIntervalSince1970: 1_795_000_000)
         func pending(_ version: String?, _ hours: Double?, current: String = "1.15.0") -> String {
             U.pendingBucket(pendingVersion: version, currentVersion: current,

@@ -1,11 +1,15 @@
 import Foundation
 import LyrimuseCore
 
+private typealias H = CogPlayhead
+private typealias M = CogMenuControl
+private typealias O = CogVolume.StepOutcome
+private typealias S = CogStream
+
 /// Cog:位置那块表(开播、跳转、恢复补 0.33 秒、暂停接上、重发续接、按 Position 滑块校准与量速率)、认滑块、
 /// Playlist 菜单里随机 / 循环两个子菜单的读写计划、音量滑块、失焦时的菜单标题、接线契约。数照真机录到的锚点时序。
 @MainActor
 func runCogTests() {
-    typealias H = CogPlayhead
     let t0 = Date(timeIntervalSinceReferenceDate: 1000)
     func at(_ s: Double) -> Date { t0.addingTimeInterval(s) }
     func anchor(_ el: Double, _ s: Double, playing: Bool = true, track: String = "a") -> H.Anchor {
@@ -149,7 +153,6 @@ func runCogTests() {
                      CogVolume.isVolumeSlider(description: "Position", min: 0, max: 100),
                      CogVolume.isVolumeSlider(description: nil, min: 0, max: 100)],
                     [false, false, false], "Cog 音量: 取值不是 0~100、描述不是音量都不认")
-        typealias O = CogVolume.StepOutcome
         expectEqual([CogVolume.direction(target: 50, current: 50), CogVolume.direction(target: 60, current: 50),
                      CogVolume.direction(target: 40, current: 50)], [nil, true, false],
                     "Cog 音量: 到了不按,要大按 Volume Up,要小按 Volume Down")
@@ -197,7 +200,6 @@ func runCogTests() {
 
     // ---- 随机 / 循环 ----
     do {
-        typealias M = CogMenuControl
         expectEqual([M.mode(repeat: .all, shuffle: .off), M.mode(repeat: .album, shuffle: .off),
                      M.mode(repeat: .one, shuffle: .off), M.mode(repeat: .off, shuffle: .off),
                      M.mode(repeat: .one, shuffle: .all), M.mode(repeat: .off, shuffle: .albums)],
@@ -235,7 +237,6 @@ func runCogTests() {
 
     // ---- 放网络流:标题分三种、电台每首自己的表(数照本机 ICY 测试台开头多推 4 秒那一轮录到的锚点) ----
     do {
-        typealias S = CogStream
         let cog = S.bundleID
         expectEqual([S.kind(bundleID: cog, title: "radio", artist: nil, duration: 0) == .placeholder,
                      S.kind(bundleID: cog, title: "Some Title Only", artist: "", duration: 0) == .placeholder,

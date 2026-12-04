@@ -6,6 +6,8 @@ import LyrimuseCore
 // 重算每个窗口的哈希逐窗比对。文件格式、七段输出、上下文字符串必须跟引擎
 // keyparitysweep_test.go 逐字一致,改一边必须改另一边。
 
+private struct Window { let start: UInt32; let bitmap: [UInt8]; let want: String }
+
 @MainActor
 func runKeyParitySweepTests() {
     let url = URL(fileURLWithPath: #filePath)
@@ -18,7 +20,6 @@ func runKeyParitySweepTests() {
         expectEqual(false, true, "逐码点对拍: 读不到 lyrimuse-engine/testdata/keyparity/sweep.txt")
         return
     }
-    struct Window { let start: UInt32; let bitmap: [UInt8]; let want: String }
     var parsed: [Window] = []
     var mismatched: [String] = []
     for line in text.split(separator: "\n") where !line.hasPrefix("#") {

@@ -2,6 +2,17 @@ import AppKit
 import Foundation
 import LyrimuseCore
 
+private struct Config {
+    let name: String
+    let surface: LineBreakSurface
+    let main: NSFont
+    let mainWidth: CGFloat
+    let preview: (font: NSFont, width: CGFloat)?
+    let translation: (font: NSFont, width: CGFloat)?
+    let romanization: (font: NSFont, width: CGFloat)?
+    let wordRomanizationPadding: CGFloat?
+}
+
 /// 按宽度重新断句的全库回放:本机歌词库里每一首,按几种真实的宽度和字体断完,逐段量主行、译文、罗马音、
 /// 下一句,放不下的计一条。只在给了 `LYRIMUSE_RESEGMENT_LIBRARY=<歌词正文目录>` 时跑(sync-engine 组里调用)。
 ///
@@ -14,16 +25,6 @@ func resegmentLibraryFailures(bodiesDir: String) -> Int {
     let only = env["LYRIMUSE_RESEGMENT_ONLY"].flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
         .map { Set($0.split(separator: "\n").map(String.init)) }
     var failedNames = Set<String>()
-    struct Config {
-        let name: String
-        let surface: LineBreakSurface
-        let main: NSFont
-        let mainWidth: CGFloat
-        let preview: (font: NSFont, width: CGFloat)?
-        let translation: (font: NSFont, width: CGFloat)?
-        let romanization: (font: NSFont, width: CGFloat)?
-        let wordRomanizationPadding: CGFloat?
-    }
     // 排字语言跟 App 同一口径(`LyricTypesetting`):日文歌标 `ja` 后宽度会变。
     func width(_ s: String, _ f: NSFont, translation: Bool = false) -> CGFloat {
         s.isEmpty ? 0 : ceil((s as NSString).size(

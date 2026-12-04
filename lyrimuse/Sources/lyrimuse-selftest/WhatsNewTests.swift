@@ -1,10 +1,13 @@
 import Foundation
 import LyrimuseCore
 
+private typealias O = NewLanguageOffer
+private typealias T = ReleaseNotes.Translation
+private typealias W = WhatsNew
+
 func runWhatsNewTests() {
     do {
         print("\n== 本次更新:基准版本 ==")
-        typealias W = WhatsNew
         expectEqual(W.baseline(current: "1.12.0", lastLaunched: nil, stored: nil, shownVersion: nil, hasCompletedOnboarding: true),
                     W.legacyBaseline, "基准: 老用户第一次跑到这套代码,按从上一个版本升上来算")
         expectEqual(W.baseline(current: "1.12.0", lastLaunched: nil, stored: nil, shownVersion: nil, hasCompletedOnboarding: false),
@@ -33,7 +36,6 @@ func runWhatsNewTests() {
 
     do {
         print("\n== 本次更新:面板顶部出不出 ==")
-        typealias W = WhatsNew
         expectEqual(W.bannerPending(current: "1.12.0", baseline: "1.11.0", shownVersion: nil), true, "横条: 次版本升级出")
         expectEqual(W.bannerPending(current: "2.0.0", baseline: "1.12.3", shownVersion: nil), true, "横条: 主版本升级出")
         expectEqual(W.bannerPending(current: "1.12.1", baseline: "1.12.0", shownVersion: nil), false, "横条: 补丁版不出")
@@ -259,7 +261,6 @@ func runWhatsNewTests() {
         """
         let v14 = ReleaseNotes.section(version: "1.14.0", in: changelog) ?? ""
         let v13 = ReleaseNotes.section(version: "1.13.0", in: changelog) ?? ""
-        typealias T = ReleaseNotes.Translation
         let ja = T(titles: ["新功能": "新機能", "修复": "修正"],
                    versions: ["1.14.0": ["新功能": ["一つ目", "二つ目"], "修复": ["三つ目"]]])
         expectEqual(ReleaseNotes.localize(v14, version: "1.14.0", language: "ja", translation: ja), [
@@ -430,7 +431,6 @@ func runWhatsNewTests() {
                     && sourceHas(machineLocal, "WhatsNewCenter.Keys.languageOffer,"), true, "接线: 这几个键是机器专属的")
 
         print("\n== 升级后提示改用新加的界面语言 ==")
-        typealias O = NewLanguageOffer
         let old = O.legacyPacks
         expectEqual(O.offer(chosen: "en", preferredLanguages: ["th-TH", "en-US"], knownPacks: nil, isExistingUser: true), "th",
                     "提示: 老用户手动选了英文,系统首选是这次才有的泰语")

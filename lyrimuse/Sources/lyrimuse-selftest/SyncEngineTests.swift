@@ -5,6 +5,9 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias G = GapDotsCurve
+private typealias L = CompactLyricLead
+
 @MainActor
 func runSyncEngineTests() {
     checkSyncEngineAudit3()
@@ -1978,7 +1981,6 @@ func runSyncEngineTests() {
     // 好提前看到下一句跟唱。这套规则跟歌词窗口的 scrollLeadIndex **不是同一套**(那个服务
     // 多行列表、间奏里有「•••」可停靠),两者的差别正是这些断言要钉住的东西。
     do {
-        typealias L = CompactLyricLead
         let reveal = L.revealMs   // 5000
 
         // ① 还在唱这一句 → 显示本行
@@ -2308,7 +2310,6 @@ func runSyncEngineTests() {
     // 曲线必须是同一份,否则两套渲染的节奏迟早各漂各的 —— 下面这些断言就是钉这件事。
     // 歌词窗口走 window 那一份,断言在最后。
     do {
-        typealias G = GapDotsCurve
 
         // 进度:线性、夹在 0…1、零长窗口不炸
         expectEqual(G.progress(posMs: 1_000, startMs: 1_000, endMs: 5_000), 0, "三点进度: 窗口起点 = 0")

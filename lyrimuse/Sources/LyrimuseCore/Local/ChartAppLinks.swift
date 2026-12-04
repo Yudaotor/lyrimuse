@@ -290,9 +290,10 @@ public enum ArtistPlatformPages {
         return cache.first { $0.key.lowercased() == lower && !$0.value.isEmpty }?.value
     }
 
+    private struct Identity: Decodable { var mbid: String? }
+
     /// 读本机 MusicBrainz 身份缓存,只取 mbid。文件不在或解析不了返回空表。
     public static func loadMBIDs(directory: URL = LyrimusePaths.cachesDir) -> [String: String] {
-        struct Identity: Decodable { var mbid: String? }
         let url = directory.appendingPathComponent("lyrimuse-artist-identity-cache.json")
         guard let data = FileIO.read(url), let m = FileIO.decodeJSON([String: Identity].self, from: data, source: url) else { return [:] }
         return m.compactMapValues { $0.mbid }.filter { !$0.value.isEmpty }

@@ -5,13 +5,25 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias A = LyricsBackupArchive
+private typealias B = CanonicalArtistBorrow
+private typealias F = LyricsFullScan
+private typealias FS = LyricsFullScan
+private typealias G = LyricsCandidateGroups
+private typealias L = LyricsSourceLink
+private typealias O = LyricsOffsetInput
+private typealias P = EnrichSourcePresence
+private typealias Q = LyricsManagerSearch
+private typealias T = EnrichLookupTime
+private typealias W = LyricsManagerSidebarWidth
+private typealias X = LyricsEditConflict
+
 @MainActor
 func runLyricsManagerTests() {
     checkLyricsManagerAudit()
     checkLyricsEditUndo()
     // ---- 歌词来源处的链接:只有 Megalobiz、AMLL 存了它自己的 https 页面才有(见 09 章决策 386、388) ----
     do {
-        typealias L = LyricsSourceLink
         expectEqual(L.url(source: "megalobiz", stored: "https://megalobiz.com/lrc/323234/mode-de-vie")?.absoluteString,
                     "https://megalobiz.com/lrc/323234/mode-de-vie", "来源链接: Megalobiz 存了歌词页就是链接")
         expectEqual(L.url(source: "megalobiz", stored: "https://megalobiz.com:443/lrc/1/x")?.absoluteString,
@@ -213,7 +225,6 @@ func runLyricsManagerTests() {
     }
     // ---- 列表:没有 canonical_artist 的条目借同一张专辑、同一原始写法下认出来的名字(CanonicalArtistBorrow) ----
     do {
-        typealias B = CanonicalArtistBorrow
         let key: (String) -> String = { $0.lowercased() }
         let table = B.table([("Leehom Wang", "Open Fire", "王力宏"), ("Leehom Wang", "Open Fire", ""),
                              ("leehom wang ", "open fire", "王力宏"),
@@ -233,54 +244,51 @@ func runLyricsManagerTests() {
 
     // ---- 侧栏:状态胶囊(LyricsManagerStatus)、宽度(LyricsManagerSidebarWidth)、搜索相关度与高亮 ----
     do {
-        typealias S = LyricsManagerStatus
-        func facts(_ kind: LyricsKind, manual: Bool = false, pinned: Bool = false, low: Bool = false) -> S.Facts {
-            S.Facts(kind: kind, isManual: manual, isPinned: pinned, isLowConfidence: low)
+        func facts(_ kind: LyricsKind, manual: Bool = false, pinned: Bool = false, low: Bool = false) -> LyricsManagerStatus.Facts {
+            LyricsManagerStatus.Facts(kind: kind, isManual: manual, isPinned: pinned, isLowConfidence: low)
         }
-        expectEqual(S.missing.matches(facts(.none)), true, "状态胶囊: 没词算缺歌词")
-        expectEqual(S.missing.matches(facts(.plainText)), false, "状态胶囊: 有纯文本兜底的不算缺歌词")
-        expectEqual(S.missing.matches(facts(.instrumental)), false, "状态胶囊: 纯音乐不算缺歌词")
-        expectEqual(S.instrumental.matches(facts(.instrumental)) && !S.instrumental.matches(facts(.none)), true,
+        expectEqual(LyricsManagerStatus.missing.matches(facts(.none)), true, "状态胶囊: 没词算缺歌词")
+        expectEqual(LyricsManagerStatus.missing.matches(facts(.plainText)), false, "状态胶囊: 有纯文本兜底的不算缺歌词")
+        expectEqual(LyricsManagerStatus.missing.matches(facts(.instrumental)), false, "状态胶囊: 纯音乐不算缺歌词")
+        expectEqual(LyricsManagerStatus.instrumental.matches(facts(.instrumental)) && !LyricsManagerStatus.instrumental.matches(facts(.none)), true,
                     "状态胶囊: 纯音乐按成色阶梯")
-        expectEqual(S.adjusted.matches(facts(.wordByWord, manual: true))
-                    && S.adjusted.matches(facts(.lineByLine, pinned: true))
-                    && !S.adjusted.matches(facts(.lineByLine)), true,
+        expectEqual(LyricsManagerStatus.adjusted.matches(facts(.wordByWord, manual: true))
+                    && LyricsManagerStatus.adjusted.matches(facts(.lineByLine, pinned: true))
+                    && !LyricsManagerStatus.adjusted.matches(facts(.lineByLine)), true,
                     "状态胶囊: 改过歌词、调过时间轴偏移都算手动调整")
-        let counts = S.counts([facts(.none), facts(.none, pinned: true), facts(.plainText),
+        let counts = LyricsManagerStatus.counts([facts(.none), facts(.none, pinned: true), facts(.plainText),
                                facts(.instrumental, manual: true), facts(.lineByLine, low: true)])
         expectEqual([counts[.all], counts[.missing], counts[.instrumental], counts[.adjusted], counts[.lowConfidence]],
                     [5, 2, 1, 2, 1], "状态胶囊: 计数一遍扫完,各档互不干扰")
-        expectEqual(S.lowConfidence.matches(facts(.lineByLine, low: true)) && !S.lowConfidence.matches(facts(.lineByLine)), true,
+        expectEqual(LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine, low: true)) && !LyricsManagerStatus.lowConfidence.matches(facts(.lineByLine)), true,
                     "状态胶囊: 低可信按 isLowConfidence 认")
-        expectEqual([S.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     S.isLowConfidence(score: 1, kind: .wordByWord, isManual: false, hasManualPick: false),
-                     S.isLowConfidence(score: 2, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     S.isLowConfidence(score: 0, kind: .lineByLine, isManual: false, hasManualPick: false),
-                     S.isLowConfidence(score: 1, kind: .plainText, isManual: false, hasManualPick: false),
-                     S.isLowConfidence(score: 1, kind: .instrumental, isManual: false, hasManualPick: false),
-                     S.isLowConfidence(score: 1, kind: .lineByLine, isManual: true, hasManualPick: false),
-                     S.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: true)],
+        expectEqual([LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .wordByWord, isManual: false, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 2, kind: .lineByLine, isManual: false, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 0, kind: .lineByLine, isManual: false, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .plainText, isManual: false, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .instrumental, isManual: false, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: true, hasManualPick: false),
+                     LyricsManagerStatus.isLowConfidence(score: 1, kind: .lineByLine, isManual: false, hasManualPick: true)],
                     [true, true, false, false, false, false, false, false],
                     "状态胶囊: 低可信 = 自动选的、带时间轴、只得 1 分;手动采纳的(带 manual_pick_sha)不算")
 
-        typealias C = LyricsManagerCleanup
-        expectEqual(C.isInvalid(artist: "", kind: .none, isManual: false, isPinned: false, durationSecs: 30), true,
+        expectEqual(LyricsManagerCleanup.isInvalid(artist: "", kind: .none, isManual: false, isPinned: false, durationSecs: 30), true,
                     "清理无效记录: 没歌手、没歌词的算")
-        expectEqual(C.isInvalid(artist: "热可可", kind: .none, isManual: false, isPinned: false, durationSecs: 7381), true,
+        expectEqual(LyricsManagerCleanup.isInvalid(artist: "热可可", kind: .none, isManual: false, isPinned: false, durationSecs: 7381), true,
                     "清理无效记录: 超过 20 分钟、没歌词的算")
-        expectEqual(C.isInvalid(artist: "Prince", kind: .none, isManual: false, isPinned: false, durationSecs: 240), false,
+        expectEqual(LyricsManagerCleanup.isInvalid(artist: "Prince", kind: .none, isManual: false, isPinned: false, durationSecs: 240), false,
                     "清理无效记录: 有歌手、长度正常的不算")
-        expectEqual(C.isInvalid(artist: "Artist", kind: .none, isManual: false, isPinned: false, durationSecs: 1199), false,
+        expectEqual(LyricsManagerCleanup.isInvalid(artist: "Artist", kind: .none, isManual: false, isPinned: false, durationSecs: 1199), false,
                     "清理无效记录: 不到 20 分钟不算")
-        expectEqual(C.isInvalid(artist: "", kind: .lineByLine, isManual: false, isPinned: false, durationSecs: 200)
-                    || C.isInvalid(artist: "", kind: .plainText, isManual: false, isPinned: false, durationSecs: 200)
-                    || C.isInvalid(artist: "", kind: .instrumental, isManual: false, isPinned: false, durationSecs: 30), false,
+        expectEqual(LyricsManagerCleanup.isInvalid(artist: "", kind: .lineByLine, isManual: false, isPinned: false, durationSecs: 200)
+                    || LyricsManagerCleanup.isInvalid(artist: "", kind: .plainText, isManual: false, isPinned: false, durationSecs: 200)
+                    || LyricsManagerCleanup.isInvalid(artist: "", kind: .instrumental, isManual: false, isPinned: false, durationSecs: 30), false,
                     "清理无效记录: 有歌词、有纯文本、标了纯音乐的不算")
-        expectEqual(C.isInvalid(artist: "", kind: .none, isManual: true, isPinned: false, durationSecs: 30)
-                    || C.isInvalid(artist: "", kind: .none, isManual: false, isPinned: true, durationSecs: 30), false,
+        expectEqual(LyricsManagerCleanup.isInvalid(artist: "", kind: .none, isManual: true, isPinned: false, durationSecs: 30)
+                    || LyricsManagerCleanup.isInvalid(artist: "", kind: .none, isManual: false, isPinned: true, durationSecs: 30), false,
                     "清理无效记录: 人工修正、校准过时间轴的不算")
 
-        typealias W = LyricsManagerSidebarWidth
         expectEqual(W.clamped(300), W.minimum, "侧栏宽度: 不窄于下限")
         expectEqual(W.clamped(900), W.maximum, "侧栏宽度: 不宽于上限")
         expectEqual(W.clamped(.nan), W.standard, "侧栏宽度: 坏值回到默认")
@@ -288,15 +296,13 @@ func runLyricsManagerTests() {
         expectEqual(W.shown(stored: 600, windowWidth: 1000, inset: 10), 510, "侧栏宽度: 窗口窄时给右边留出最小宽度")
         expectEqual(W.shown(stored: 600, windowWidth: 800, inset: 10), W.minimum, "侧栏宽度: 再窄也不小于下限")
 
-        typealias V = SongVersionsListWidth
-        expectEqual([V.clamped(100), V.clamped(900), V.clamped(.infinity)], [V.minimum, V.maximum, V.standard],
+        expectEqual([SongVersionsListWidth.clamped(100), SongVersionsListWidth.clamped(900), SongVersionsListWidth.clamped(.infinity)], [SongVersionsListWidth.minimum, SongVersionsListWidth.maximum, SongVersionsListWidth.standard],
                     "同曲条目列宽: 夹进上下限,坏值回到默认")
-        expectEqual(V.shown(stored: V.standard, panelWidth: 760), V.standard, "同曲条目列宽: 面板最小宽时默认宽照样放得下")
-        expectEqual(V.shown(stored: 500, panelWidth: 1200), 500, "同曲条目列宽: 面板够宽就照存的画")
-        expectEqual(V.shown(stored: 500, panelWidth: 800), 360, "同曲条目列宽: 面板窄时给右边对照留出最小宽度")
-        expectEqual(V.shown(stored: 500, panelWidth: 600), V.minimum, "同曲条目列宽: 再窄也不小于下限")
+        expectEqual(SongVersionsListWidth.shown(stored: SongVersionsListWidth.standard, panelWidth: 760), SongVersionsListWidth.standard, "同曲条目列宽: 面板最小宽时默认宽照样放得下")
+        expectEqual(SongVersionsListWidth.shown(stored: 500, panelWidth: 1200), 500, "同曲条目列宽: 面板够宽就照存的画")
+        expectEqual(SongVersionsListWidth.shown(stored: 500, panelWidth: 800), 360, "同曲条目列宽: 面板窄时给右边对照留出最小宽度")
+        expectEqual(SongVersionsListWidth.shown(stored: 500, panelWidth: 600), SongVersionsListWidth.minimum, "同曲条目列宽: 再窄也不小于下限")
 
-        typealias Q = LyricsManagerSearch
         expectEqual(Q.relevance(query: "you", title: "you are not alone", artists: ["michael jackson"], album: "history"), 0,
                     "相关度: 歌名开头命中最靠前")
         expectEqual(Q.relevance(query: "alone", title: "you are not alone", artists: [], album: ""), 1, "相关度: 歌名里命中")
@@ -367,7 +373,6 @@ func runLyricsManagerTests() {
 
     // ---- 时间轴偏移输入框(LyricsOffsetInput)----
     do {
-        typealias O = LyricsOffsetInput
         expectEqual(O.milliseconds(from: " 1.5 "), 1500, "偏移输入: 秒换成毫秒,首尾空白不算")
         expectEqual(O.milliseconds(from: "-0.25"), -250, "偏移输入: 负数")
         expectEqual(O.milliseconds(from: "1,5"), nil, "偏移输入: 解析不了不当 0")
@@ -380,116 +385,114 @@ func runLyricsManagerTests() {
 
     // ---- 搜索候选歌词:跟当前使用逐字对照 ----
     do {
-        typealias C = LyricsCandidateComparison
-        func l(_ t: Int?, _ text: String) -> C.Line { C.Line(timeMs: t, text: text) }
-        func kinds(_ pairs: [C.Pair]) -> [C.Kind] { pairs.map(\.kind) }
+        func l(_ t: Int?, _ text: String) -> LyricsCandidateComparison.Line { LyricsCandidateComparison.Line(timeMs: t, text: text) }
+        func kinds(_ pairs: [LyricsCandidateComparison.Pair]) -> [LyricsCandidateComparison.Kind] { pairs.map(\.kind) }
 
-        let same = C.align(candidate: [l(1000, "Hello, world"), l(5000, "第二句")],
+        let same = LyricsCandidateComparison.align(candidate: [l(1000, "Hello, world"), l(5000, "第二句")],
                            current: [l(1200, "hello world"), l(5100, "第二句")])
         expectEqual(kinds(same), [.same, .same], "对照: 标点大小写空格不同、时间差 0.5 秒以内算一样")
         expectEqual(same.map(\.deltaMs), [nil, nil], "对照: 0.5 秒以内不写时间差")
-        expectEqual(C.summary(same).isIdentical, true, "对照: 一样时小结为逐句一致")
+        expectEqual(LyricsCandidateComparison.summary(same).isIdentical, true, "对照: 一样时小结为逐句一致")
 
-        let retimed = C.align(candidate: [l(1800, "第一句")], current: [l(1000, "第一句")])
+        let retimed = LyricsCandidateComparison.align(candidate: [l(1800, "第一句")], current: [l(1000, "第一句")])
         expectEqual(retimed.map(\.deltaMs), [800], "对照: 同一句晚 0.8 秒写时间差,正数是候选晚")
         expectEqual(kinds(retimed), [.same], "对照: 只是时间差,字仍算一样")
 
         // 一句长句在另一边拆成三句:字全对得上,归成一块、算分行不同,不算改字也不算多出来的。
-        let split = C.align(candidate: [l(1000, "不要哭"), l(2000, "我最亲爱的人"), l(3000, "我最好的玩伴"), l(9000, "下一句")],
+        let split = LyricsCandidateComparison.align(candidate: [l(1000, "不要哭"), l(2000, "我最亲爱的人"), l(3000, "我最好的玩伴"), l(9000, "下一句")],
                             current: [l(1000, "不要哭 我最亲爱的人 我最好的玩伴"), l(9000, "下一句")])
         expectEqual(kinds(split), [.resegmented, .resegmented, .resegmented, .same], "对照: 分行不同归成一块")
         expectEqual(split.map(\.current), [[0], [], [], [1]], "对照: 当前那句只摆在块的第一行")
         expectEqual(split.map(\.continuation), [false, true, true, false], "对照: 块里后面几行是接续")
-        let splitSummary = C.summary(split)
-        expectEqual(splitSummary, C.Summary(resegmented: 1), "对照: 分行不同按块计一处")
+        let splitSummary = LyricsCandidateComparison.summary(split)
+        expectEqual(splitSummary, LyricsCandidateComparison.Summary(resegmented: 1), "对照: 分行不同按块计一处")
         expectEqual(splitSummary.isIdentical, true, "对照: 只是分行不同仍算一致")
-        let reverseSplit = C.align(candidate: [l(1000, "甲乙丙丁")], current: [l(1000, "甲乙"), l(1500, "丙丁")])
+        let reverseSplit = LyricsCandidateComparison.align(candidate: [l(1000, "甲乙丙丁")], current: [l(1000, "甲乙"), l(1500, "丙丁")])
         expectEqual(reverseSplit.map(\.current), [[0, 1]], "对照: 候选一句对当前两句,两句都摆在右边")
 
         // 改了字:只标对不上的那几个字(按字符下标,标点不算)。
-        let changed = C.align(candidate: [l(1000, "第一句"), l(5000, "我爱你中国"), l(9000, "第三句")],
+        let changed = LyricsCandidateComparison.align(candidate: [l(1000, "第一句"), l(5000, "我爱你中国"), l(9000, "第三句")],
                               current: [l(1000, "第一句"), l(5000, "我爱我中国"), l(9000, "第三句")])
         expectEqual(kinds(changed), [.same, .changed, .same], "对照: 同一句改了一个字")
         expectEqual(changed[1].candidateMarks, [2], "对照: 候选里只标改了的那个字")
         expectEqual(changed[1].currentMarks, [[2]], "对照: 当前那句只标改了的那个字")
 
-        let extra = C.align(candidate: [l(1000, "一二三"), l(3000, "多出来的"), l(9000, "四五六")],
+        let extra = LyricsCandidateComparison.align(candidate: [l(1000, "一二三"), l(3000, "多出来的"), l(9000, "四五六")],
                             current: [l(1000, "一二三"), l(9000, "四五六")])
         expectEqual(kinds(extra), [.same, .onlyCandidate, .same], "对照: 只有候选有的一句")
-        let missing = C.align(candidate: [l(1000, "一二三"), l(9000, "四五六")],
+        let missing = LyricsCandidateComparison.align(candidate: [l(1000, "一二三"), l(9000, "四五六")],
                               current: [l(1000, "一二三"), l(3000, "少了的"), l(9000, "四五六")])
         expectEqual(kinds(missing), [.same, .onlyCurrent, .same], "对照: 只有当前使用有的一句")
         expectEqual(missing[1].candidate, nil, "对照: 只有当前有的那一行左边没有下标")
 
         // 零星一个字对上(「的」)不把两句不相干的串成一块。
-        let weak = C.align(candidate: [l(1000, "春天的花"), l(20000, "夏天")],
+        let weak = LyricsCandidateComparison.align(candidate: [l(1000, "春天的花"), l(20000, "夏天")],
                            current: [l(1000, "春天的花"), l(10000, "秋天的月亮挂在天上"), l(20000, "夏天")])
         expectEqual(kinds(weak), [.same, .onlyCurrent, .same], "对照: 只对上一个字的句子不连成块")
 
         // 两句一个字也对不上、时间又隔得远:各算一边多出来的,按时间先后。
-        let far = C.align(candidate: [l(1000, "一二三"), l(20000, "甲乙丙"), l(40000, "四五六")],
+        let far = LyricsCandidateComparison.align(candidate: [l(1000, "一二三"), l(20000, "甲乙丙"), l(40000, "四五六")],
                           current: [l(1000, "一二三"), l(10000, "子丑寅"), l(40000, "四五六")])
         expectEqual(kinds(far), [.same, .onlyCurrent, .onlyCandidate, .same], "对照: 时间相距超过 2 秒不当成改字")
 
         // 繁简写法不同:不标字、不算改了字,小结单独记一处。
-        let script = C.align(candidate: [l(1000, "總愛對涼薄的人扯著笑臉"), l(5000, "第二句")],
+        let script = LyricsCandidateComparison.align(candidate: [l(1000, "總愛對涼薄的人扯著笑臉"), l(5000, "第二句")],
                              current: [l(1000, "总爱对凉薄的人扯着笑脸"), l(5000, "第二句")])
         expectEqual(kinds(script), [.same, .same], "对照: 繁简写法不同不算改字")
         expectEqual(script[0].candidateMarks, [], "对照: 繁简写法不同不标字")
-        expectEqual(C.summary(script), C.Summary(scriptVariants: 1), "对照: 繁简写法不同在小结里单独记")
+        expectEqual(LyricsCandidateComparison.summary(script), LyricsCandidateComparison.Summary(scriptVariants: 1), "对照: 繁简写法不同在小结里单独记")
 
         // 异体字(ICU 不转的妳/牠/祂,对照专用的祢)跟繁简一样归一;ICU 已转的裡/裏/著照旧。
         for (variant, standard) in [("妳", "你"), ("牠", "它"), ("祂", "他"), ("祢", "你"), ("裡", "里"), ("裏", "里"), ("著", "着")] {
-            expectEqual(C.folded(variant), standard, "对照: \(variant) 归到 \(standard)")
+            expectEqual(LyricsCandidateComparison.folded(variant), standard, "对照: \(variant) 归到 \(standard)")
         }
-        expectEqual(C.folded("她他它你"), "她他它你", "对照: 规范字原样")
+        expectEqual(LyricsCandidateComparison.folded("她他它你"), "她他它你", "对照: 规范字原样")
         // 《晴天》PetitLyrics 对 QQ 音乐的真实几句:只差繁简和「妳」,算繁简写法不同、不算改字。
-        let qingtian = C.align(
+        let qingtian = LyricsCandidateComparison.align(
             candidate: [l(56680, "為妳翹課的那一天 花落的那一天"), l(84810, "颳風這天 我試過握著妳手"),
                         l(133370, "但故事的最後妳好像還是說了拜拜")],
             current: [l(56720, "为你翘课的那一天"), l(58830, "花落的那一天"), l(84910, "刮风这天我试过握着你手"),
                       l(133500, "但故事的最后你好像还是说了拜拜")])
         expectEqual(qingtian.allSatisfy { $0.candidateMarks.isEmpty && $0.kind != .changed }, true,
                     "对照:《晴天》妳/你 不标字、不算改字")
-        expectEqual(C.summary(qingtian), C.Summary(resegmented: 1, scriptVariants: 3),
+        expectEqual(LyricsCandidateComparison.summary(qingtian), LyricsCandidateComparison.Summary(resegmented: 1, scriptVariants: 3),
                     "对照:《晴天》只剩分行和繁简写法不同")
         // 真换了人称不合并:妳/她、祢/他 照样标出那个字。
-        let pronoun = C.align(candidate: [l(1000, "妳說這一句很有夏天的感覺"), l(5000, "祢的愛")],
+        let pronoun = LyricsCandidateComparison.align(candidate: [l(1000, "妳說這一句很有夏天的感覺"), l(5000, "祢的愛")],
                               current: [l(1000, "她说这一句很有夏天的感觉"), l(5000, "他的爱")])
         expectEqual(kinds(pronoun), [.changed, .changed], "对照: 妳/她、祢/他 是改了字")
         expectEqual(pronoun[0].candidateMarks, [0], "对照: 只标换了的那个人称")
 
         let rows = [LyricsPreviewRow(timeMs: 2000, text: "x", translation: nil)]
-        expectEqual(C.lines(rows, embeddedOffsetMs: 500), [l(1500, "x")], "对照: 时间减去歌词自带的 [offset:]")
+        expectEqual(LyricsCandidateComparison.lines(rows, embeddedOffsetMs: 500), [l(1500, "x")], "对照: 时间减去歌词自带的 [offset:]")
 
-        let summary = C.summary(C.align(
+        let summary = LyricsCandidateComparison.summary(LyricsCandidateComparison.align(
             candidate: [l(1000, "一二三"), l(3000, "多出来的"), l(6000, "我爱你中国"), l(9800, "七八九")],
             current: [l(1000, "一二三"), l(6000, "我爱我中国"), l(9000, "七八九")]))
-        expectEqual(summary, C.Summary(changed: 1, onlyCandidate: 1, onlyCurrent: 0, retimed: 1),
+        expectEqual(summary, LyricsCandidateComparison.Summary(changed: 1, onlyCandidate: 1, onlyCurrent: 0, retimed: 1),
                     "对照: 小结按种类计数")
     }
 
     // ---- 搜索候选歌词:「内容相同」按显示出来的行比,跟对照同一个标准 ----
     do {
-        typealias D = LyricsCandidateDuplicates
         let withCredits = LyricsPreviewText.rows(
             lyrics: "[00:00.00]作词：甲\n[00:01.00]作曲：乙\n[00:10.00]喔～眼泪轻轻地擦\n[00:15.00]别忘那童年梦话", translation: "")
         let plain = LyricsPreviewText.rows(lyrics: "[00:10.30]喔眼泪轻轻地擦\n[00:15.20]别忘那童年梦话", translation: "")
-        let a = D.displaySignature(withCredits, embeddedOffsetMs: 0)
-        let b = D.displaySignature(plain, embeddedOffsetMs: 0)
+        let a = LyricsCandidateDuplicates.displaySignature(withCredits, embeddedOffsetMs: 0)
+        let b = LyricsCandidateDuplicates.displaySignature(plain, embeddedOffsetMs: 0)
         expectEqual(a.fingerprint == b.fingerprint && !a.fingerprint.isEmpty, true,
                     "内容相同: 署名行、标点不同不影响按显示行比")
         let tolerance = LyricsCandidateComparison.retimeThresholdMs
-        expectEqual(D.firstMatches([("netease", a.fingerprint, a.timeline), ("qq", b.fingerprint, b.timeline)],
+        expectEqual(LyricsCandidateDuplicates.firstMatches([("netease", a.fingerprint, a.timeline), ("qq", b.fingerprint, b.timeline)],
                                    toleranceMs: tolerance),
-                    ["qq": D.Match(anchor: "netease", sameTimeline: true)], "内容相同: 时间差 0.5 秒以内算内容相同")
-        let late = D.displaySignature(
+                    ["qq": LyricsCandidateDuplicates.Match(anchor: "netease", sameTimeline: true)], "内容相同: 时间差 0.5 秒以内算内容相同")
+        let late = LyricsCandidateDuplicates.displaySignature(
             LyricsPreviewText.rows(lyrics: "[00:10.90]喔眼泪轻轻地擦\n[00:15.00]别忘那童年梦话", translation: ""),
             embeddedOffsetMs: 0)
-        expectEqual(D.firstMatches([("netease", a.fingerprint, a.timeline), ("qq", late.fingerprint, late.timeline)],
+        expectEqual(LyricsCandidateDuplicates.firstMatches([("netease", a.fingerprint, a.timeline), ("qq", late.fingerprint, late.timeline)],
                                    toleranceMs: tolerance),
-                    ["qq": D.Match(anchor: "netease", sameTimeline: false)], "内容相同: 差 0.9 秒只算文字相同")
-        expectEqual(D.displaySignature([], embeddedOffsetMs: 0).fingerprint, "", "内容相同: 没有词不当锚")
+                    ["qq": LyricsCandidateDuplicates.Match(anchor: "netease", sameTimeline: false)], "内容相同: 差 0.9 秒只算文字相同")
+        expectEqual(LyricsCandidateDuplicates.displaySignature([], embeddedOffsetMs: 0).fingerprint, "", "内容相同: 没有词不当锚")
     }
 
     // ---- 预览:读音对到字上 ----
@@ -508,15 +511,13 @@ func runLyricsManagerTests() {
 
     // ---- 搜索候选歌词:侧栏分组、源自报曲长 ----
     do {
-        typealias G = LyricsCandidateGroups
-        typealias M = LyricsCandidateDuplicates.Match
         func t(_ source: String, excluded: Bool = false, word: Bool = false, tr: Bool = false, roma: Bool = false) -> G.Traits {
             G.Traits(source: source, excluded: excluded, hasWordTiming: word, hasTranslation: tr, hasRomanization: roma)
         }
         let items = [t("qq", word: true, tr: true), t("lrclib"), t("netease", word: true), t("kugou", tr: true, roma: true),
                      t("deezer", excluded: true), t("migu")]
-        let dups: [String: M] = ["lrclib": M(anchor: "qq", sameTimeline: true), "netease": M(anchor: "qq", sameTimeline: true),
-                                 "kugou": M(anchor: "qq", sameTimeline: true), "migu": M(anchor: "qq", sameTimeline: false)]
+        let dups: [String: LyricsCandidateDuplicates.Match] = ["lrclib": LyricsCandidateDuplicates.Match(anchor: "qq", sameTimeline: true), "netease": LyricsCandidateDuplicates.Match(anchor: "qq", sameTimeline: true),
+                                 "kugou": LyricsCandidateDuplicates.Match(anchor: "qq", sameTimeline: true), "migu": LyricsCandidateDuplicates.Match(anchor: "qq", sameTimeline: false)]
         let groups = G.groups(items, duplicates: dups)
         expectEqual(groups["qq"], .main, "候选分组: 锚本身在正常那一组")
         expectEqual(groups["lrclib"], .sameAsAnother, "候选分组: 内容相同、没多带东西的收进「内容相同」")
@@ -524,18 +525,17 @@ func runLyricsManagerTests() {
         expectEqual(groups["kugou"], .main, "候选分组: 多带读音的留在列表里")
         expectEqual(groups["deezer"], .excluded, "候选分组: 评分时被排除的收进「不可用」")
         expectEqual(groups["migu"], .main, "候选分组: 只有文字相同、时间不同的留在列表里(比的就是时间轴)")
-        let anchorExcluded = G.groups([t("a", excluded: true), t("b")], duplicates: ["b": M(anchor: "a", sameTimeline: true)])
+        let anchorExcluded = G.groups([t("a", excluded: true), t("b")], duplicates: ["b": LyricsCandidateDuplicates.Match(anchor: "a", sameTimeline: true)])
         expectEqual(anchorExcluded["b"], .main, "候选分组: 锚被排除时不收,不然列表里看不到跟它一样的那条")
-        typealias D = LyricsCandidateDuration
-        expectEqual(D.differenceSecs(candidate: 283.4, song: 271.0), 12, "候选曲长: 长多少秒,四舍五入")
-        expectEqual(D.differenceSecs(candidate: 260.0, song: 271.0), -11, "候选曲长: 短为负")
-        expectEqual(D.differenceSecs(candidate: 0, song: 271.0), nil, "候选曲长: 源没给时长不比")
-        expectEqual(D.differenceSecs(candidate: 271.0, song: 0), nil, "候选曲长: 不知道这首多长不比")
-        expectEqual(D.isOff(candidate: 300, song: 266), false, "候选曲长: 差 11.3% 不算另一个版本")
-        expectEqual(D.isOff(candidate: 300, song: 260), true, "候选曲长: 差 13.3%(分母取较长那方)算另一个版本,同引擎 12% 门槛")
-        expectEqual(D.isOff(candidate: 0, song: 260), false, "候选曲长: 不知道时长不下结论")
-        expectEqual([D.clock(271.4), D.clock(59.6), D.clock(3725)], ["4:31", "0:59", "1:02:05"], "候选曲长: 分:秒,一小时以上带小时")
-        expectEqual(D.clock(258.573), "4:18", "候选曲长: 不足一秒舍去,同歌词窗口(258.57 秒写 4:18)")
+        expectEqual(LyricsCandidateDuration.differenceSecs(candidate: 283.4, song: 271.0), 12, "候选曲长: 长多少秒,四舍五入")
+        expectEqual(LyricsCandidateDuration.differenceSecs(candidate: 260.0, song: 271.0), -11, "候选曲长: 短为负")
+        expectEqual(LyricsCandidateDuration.differenceSecs(candidate: 0, song: 271.0), nil, "候选曲长: 源没给时长不比")
+        expectEqual(LyricsCandidateDuration.differenceSecs(candidate: 271.0, song: 0), nil, "候选曲长: 不知道这首多长不比")
+        expectEqual(LyricsCandidateDuration.isOff(candidate: 300, song: 266), false, "候选曲长: 差 11.3% 不算另一个版本")
+        expectEqual(LyricsCandidateDuration.isOff(candidate: 300, song: 260), true, "候选曲长: 差 13.3%(分母取较长那方)算另一个版本,同引擎 12% 门槛")
+        expectEqual(LyricsCandidateDuration.isOff(candidate: 0, song: 260), false, "候选曲长: 不知道时长不下结论")
+        expectEqual([LyricsCandidateDuration.clock(271.4), LyricsCandidateDuration.clock(59.6), LyricsCandidateDuration.clock(3725)], ["4:31", "0:59", "1:02:05"], "候选曲长: 分:秒,一小时以上带小时")
+        expectEqual(LyricsCandidateDuration.clock(258.573), "4:18", "候选曲长: 不足一秒舍去,同歌词窗口(258.57 秒写 4:18)")
         let zh = "[00:29.67]风吹乱头发\n[00:32.92]小孩不听话"
         let generated = LyricsRomanization.romanizeLRC(zh) ?? ""
         expectEqual(generated.isEmpty, false, "存档读音: 中文正文生成得出读音(守卫自身没跑空)")
@@ -629,7 +629,6 @@ func runLyricsManagerTests() {
     // 就是拿里面的名字去拼路径写文件。不挡住的话 "../../../.ssh/authorized_keys" 这种名字会把
     // 内容写到歌词目录外面去。这类洞在单元测试里几秒钟就能钉住,靠肉眼 review 极容易放过。
     do {
-        typealias A = LyricsBackupArchive
 
         // sidecar 命名:同名同时间戳,只把 -Config- 换成 -Lyrics-。
         expectEqual(A.sidecarName(forConfigName: "Lyrimuse-Config-2026-08-21-181500.json"),
@@ -875,67 +874,65 @@ func runLyricsManagerTests() {
     // 换不换、写什么都在引擎(lyricsrematch.go,Go 单测覆盖);这里钉 App 这一侧:请求的格式、等结论的
     // 几个阶段、结论码到那一句的映射,以及两边的结论码对得上。
     do {
-        typealias M = LyricsRematch
-        typealias C = LyricsRematch.Conclusion
         // 请求:引擎的 parseLyricsRematchRequest 认 id / key / cancel 三个键。
-        let start = (try? JSONSerialization.jsonObject(with: M.requestBody(id: "r1", key: "周杰伦|晴天|叶惠美"))) as? [String: Any] ?? [:]
+        let start = (try? JSONSerialization.jsonObject(with: LyricsRematch.requestBody(id: "r1", key: "周杰伦|晴天|叶惠美"))) as? [String: Any] ?? [:]
         expectEqual(start["id"] as? String, "r1", "重新匹配: 请求带 id")
         expectEqual(start["key"] as? String, "周杰伦|晴天|叶惠美", "重新匹配: 请求里的缓存 key 原样")
-        let stop = (try? JSONSerialization.jsonObject(with: M.cancelBody(id: "r1"))) as? [String: Any] ?? [:]
+        let stop = (try? JSONSerialization.jsonObject(with: LyricsRematch.cancelBody(id: "r1"))) as? [String: Any] ?? [:]
         expectEqual(stop["cancel"] as? Bool, true, "重新匹配: 停止请求带 cancel")
         expectEqual(stop["id"] as? String, "r1", "重新匹配: 停止请求只停那一轮")
 
         // 等结论的几个阶段。
         let t0 = Date(timeIntervalSince1970: 1_000)
-        expectEqual(M.phase(id: "r1", status: nil, requestedAt: t0, now: t0.addingTimeInterval(3)), .waiting,
+        expectEqual(LyricsRematch.phase(id: "r1", status: nil, requestedAt: t0, now: t0.addingTimeInterval(3)), .waiting,
                     "重新匹配: 还没有状态文件 = 引擎还没接手")
-        expectEqual(M.phase(id: "r1", status: nil, requestedAt: t0, now: t0.addingTimeInterval(M.pickupTimeout + 1)), .lost,
+        expectEqual(LyricsRematch.phase(id: "r1", status: nil, requestedAt: t0, now: t0.addingTimeInterval(LyricsRematch.pickupTimeout + 1)), .lost,
                     "重新匹配: 一直没接手就别干等")
-        let previousRound = M.Status(id: "r0", key: "k", running: false, startedAt: 900, updatedAt: 900, finishedAt: 900,
-                                     result: C(outcome: "changed"))
-        expectEqual(M.phase(id: "r1", status: previousRound, requestedAt: t0, now: t0.addingTimeInterval(1)), .waiting,
+        let previousRound = LyricsRematch.Status(id: "r0", key: "k", running: false, startedAt: 900, updatedAt: 900, finishedAt: 900,
+                                     result: LyricsRematch.Conclusion(outcome: "changed"))
+        expectEqual(LyricsRematch.phase(id: "r1", status: previousRound, requestedAt: t0, now: t0.addingTimeInterval(1)), .waiting,
                     "重新匹配: 状态文件里是上一轮的收据,不算这一轮的结论")
-        let running = M.Status(id: "r1", key: "k", running: true, done: 3, total: 9, startedAt: 1_001, updatedAt: 1_002)
-        expectEqual(M.phase(id: "r1", status: running, requestedAt: t0, now: t0.addingTimeInterval(5)),
+        let running = LyricsRematch.Status(id: "r1", key: "k", running: true, done: 3, total: 9, startedAt: 1_001, updatedAt: 1_002)
+        expectEqual(LyricsRematch.phase(id: "r1", status: running, requestedAt: t0, now: t0.addingTimeInterval(5)),
                     .running(done: 3, total: 9), "重新匹配: 跑着时报几个源回了话")
-        expectEqual(M.phase(id: "r1", status: running, requestedAt: t0,
-                            now: Date(timeIntervalSince1970: 1_002 + M.stallTimeout + 1)), .lost,
+        expectEqual(LyricsRematch.phase(id: "r1", status: running, requestedAt: t0,
+                            now: Date(timeIntervalSince1970: 1_002 + LyricsRematch.stallTimeout + 1)), .lost,
                     "重新匹配: 跑着跑着没了动静(引擎退出)就别干等")
-        let unchanged = C(outcome: "unchanged", winner: "qq", winnerScore: 900)
-        let finished = M.Status(id: "r1", key: "k", running: false, startedAt: 1_001, updatedAt: 1_010, finishedAt: 1_010,
+        let unchanged = LyricsRematch.Conclusion(outcome: "unchanged", winner: "qq", winnerScore: 900)
+        let finished = LyricsRematch.Status(id: "r1", key: "k", running: false, startedAt: 1_001, updatedAt: 1_010, finishedAt: 1_010,
                                 result: unchanged)
-        expectEqual(M.phase(id: "r1", status: finished, requestedAt: t0, now: t0.addingTimeInterval(12)),
+        expectEqual(LyricsRematch.phase(id: "r1", status: finished, requestedAt: t0, now: t0.addingTimeInterval(12)),
                     .finished(unchanged), "重新匹配: 跑完带结论")
 
         // 引擎写状态带 omitempty:还没有源回话时没有 done / total,跑完前没有 result —— 照样解得开。
         let bare = #"{"id":"r1","key":"k","running":true,"startedAt":1,"updatedAt":2}"#
-        expectEqual((try? JSONDecoder().decode(M.Status.self, from: Data(bare.utf8)))?.running, true,
+        expectEqual((try? JSONDecoder().decode(LyricsRematch.Status.self, from: Data(bare.utf8)))?.running, true,
                     "重新匹配: 缺 omitempty 字段的状态照样解得开")
 
         // 结论码 → 那一句。
-        expectEqual(M.line(for: C(outcome: "changed", winner: "qq", winnerScore: 980, textChanged: true)),
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "changed", winner: "qq", winnerScore: 980, textChanged: true)),
                     .filled(source: "qq", score: 980), "重新匹配: 原来没词 → 补上了")
-        expectEqual(M.line(for: C(outcome: "changed", winner: "qq", winnerScore: 980, previous: "kugou", hadLyrics: true,
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "changed", winner: "qq", winnerScore: 980, previous: "kugou", hadLyrics: true,
                                   textChanged: true)),
                     .switched(source: "qq", score: 980, previous: "kugou"), "重新匹配: 换了来源")
-        expectEqual(M.line(for: C(outcome: "changed", winner: "qq", winnerScore: 980, previous: "qq", hadLyrics: true,
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "changed", winner: "qq", winnerScore: 980, previous: "qq", hadLyrics: true,
                                   timingChanged: true)),
                     .refreshed(source: "qq", score: 980, text: false, timing: true), "重新匹配: 同一个源只换了逐字")
-        expectEqual(M.line(for: C(outcome: "changed", winner: "qq", winnerScore: 980, hadLyrics: true, textChanged: true)),
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "changed", winner: "qq", winnerScore: 980, hadLyrics: true, textChanged: true)),
                     .switched(source: "qq", score: 980, previous: ""), "重新匹配: 手改过的词(没记来源)换成冠军算换了来源")
-        expectEqual(M.line(for: unchanged), .unchanged(source: "qq", score: 900), "重新匹配: 没换")
-        expectEqual(M.line(for: C(outcome: "not_decidable", previous: "netease")), .notDecidable(previous: "netease"),
+        expectEqual(LyricsRematch.line(for: unchanged), .unchanged(source: "qq", score: 900), "重新匹配: 没换")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", previous: "netease")), .notDecidable(previous: "netease"),
                     "重新匹配: 当前来源没应答")
-        expectEqual(M.line(for: C(outcome: "not_decidable", hadLyrics: true)), .notDecidable(previous: ""),
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "not_decidable", hadLyrics: true)), .notDecidable(previous: ""),
                     "重新匹配: 没记来源的词要全部源都应答")
-        expectEqual(M.line(for: C(outcome: "kept_word_timing", winner: "lrclib", winnerScore: 700, previous: "qq")),
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "kept_word_timing", winner: "lrclib", winnerScore: 700, previous: "qq")),
                     .keptWordTiming(previous: "qq"), "重新匹配: 保住逐字")
-        expectEqual(M.line(for: C(outcome: "plain_text")), .plainText, "重新匹配: 纯文本兜底")
-        expectEqual(M.line(for: C(outcome: "offline")).tone, .empty, "重新匹配: 断网归「没搜到」那一类")
-        expectEqual(M.line(for: C(outcome: "edited")).tone, .kept, "重新匹配: 期间被改过 = 这一轮没动")
-        expectEqual(M.line(for: C(outcome: "busy")).tone, .failed, "重新匹配: 没接 = 没拿到结论那一类")
-        expectEqual(M.line(for: C(outcome: "cancelled")), .failed, "重新匹配: 被停掉 = 没拿到结论")
-        expectEqual(M.line(for: C(outcome: "something_new")), .failed, "重新匹配: 认不出的结论码按没拿到结论说")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "plain_text")), .plainText, "重新匹配: 纯文本兜底")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "offline")).tone, .empty, "重新匹配: 断网归「没搜到」那一类")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "edited")).tone, .kept, "重新匹配: 期间被改过 = 这一轮没动")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "busy")).tone, .failed, "重新匹配: 没接 = 没拿到结论那一类")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "cancelled")), .failed, "重新匹配: 被停掉 = 没拿到结论")
+        expectEqual(LyricsRematch.line(for: LyricsRematch.Conclusion(outcome: "something_new")), .failed, "重新匹配: 认不出的结论码按没拿到结论说")
 
         // 引擎能写出的每个结论码 App 都认得(lyricsrematch.go 里 lyricsRematch* = "..." 那一组)。
         let goSource = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -945,7 +942,7 @@ func runLyricsManagerTests() {
         let codes = (codePattern?.matches(in: goSource, range: NSRange(goSource.startIndex..., in: goSource)) ?? [])
             .compactMap { Range($0.range(at: 1), in: goSource).map { String(goSource[$0]) } }
         expectEqual(codes.count, 12, "重新匹配: 从 lyricsrematch.go 读出全部结论码(守卫自身没跑空)")
-        expectEqual(codes.filter { M.Outcome(rawValue: $0) == nil }, [], "重新匹配: 引擎的结论码 App 都认得")
+        expectEqual(codes.filter { LyricsRematch.Outcome(rawValue: $0) == nil }, [], "重新匹配: 引擎的结论码 App 都认得")
 
         // 自动匹配 / 全量扫库跑着时按钮置灰:引擎那时不接。
         let view = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -1358,47 +1355,46 @@ func runLyricsManagerTests() {
     // 「搜索候选歌词」列表:不同源常给出一样的词,后到的那几条标「歌词内容 / 文字与 X 相同」(只标注不隐藏);
     // 「当前使用」从只比来源改成来源 + 词双判据。分组与判据都在 LyricsCandidateDuplicates(Core),面板只是消费。
     do {
-        typealias D = LyricsCandidateDuplicates
         let t1: [[Int]] = [[1000], [2000]], t2: [[Int]] = [[1000], [2600]]
         let ordered: [(source: String, fingerprint: String, timeline: [[Int]])] = [
             ("kugou", "aaa", t1), ("qq", "bbb", t1), ("netease", "aaa", t1), ("lrclib", "", t1), ("migu", "aaa", t1),
             ("amll", "", t1),
         ]
-        let m = D.firstMatches(ordered)
+        let m = LyricsCandidateDuplicates.firstMatches(ordered)
         expectEqual(m["kugou"], nil, "同词标注: 每组首条不标")
-        expectEqual(m["netease"], D.Match(anchor: "kugou", sameTimeline: true), "同词标注: 后来者指向排在前面的那条")
-        expectEqual(m["migu"], D.Match(anchor: "kugou", sameTimeline: true), "同词标注: 第三条仍指向首条,不是链式指向上一条")
+        expectEqual(m["netease"], LyricsCandidateDuplicates.Match(anchor: "kugou", sameTimeline: true), "同词标注: 后来者指向排在前面的那条")
+        expectEqual(m["migu"], LyricsCandidateDuplicates.Match(anchor: "kugou", sameTimeline: true), "同词标注: 第三条仍指向首条,不是链式指向上一条")
         expectEqual(m["qq"], nil, "同词标注: 独一份的不标")
         expectEqual(m["lrclib"], nil, "同词标注: 指纹为空的不标")
-        expectEqual(D.firstMatches([("lrclib", "", t1), ("amll", "", t1)]).isEmpty, true, "同词标注: 空指纹互相不算相同")
-        expectEqual(D.firstMatches([]).isEmpty, true, "同词标注: 空列表")
+        expectEqual(LyricsCandidateDuplicates.firstMatches([("lrclib", "", t1), ("amll", "", t1)]).isEmpty, true, "同词标注: 空指纹互相不算相同")
+        expectEqual(LyricsCandidateDuplicates.firstMatches([]).isEmpty, true, "同词标注: 空列表")
         // 词一样、每行时间不一样的只算文字相同;后面又有跟它时间也一样的,指向它而不是首条。
-        let mixed = D.firstMatches([("qq", "aaa", t1), ("lrclib", "aaa", t2), ("deezer", "aaa", t2)])
-        expectEqual(mixed["lrclib"], D.Match(anchor: "qq", sameTimeline: false), "同词标注: 每行时间不一样只算文字相同")
-        expectEqual(mixed["deezer"], D.Match(anchor: "lrclib", sameTimeline: true), "同词标注: 优先指向词和时间都一样的那条")
+        let mixed = LyricsCandidateDuplicates.firstMatches([("qq", "aaa", t1), ("lrclib", "aaa", t2), ("deezer", "aaa", t2)])
+        expectEqual(mixed["lrclib"], LyricsCandidateDuplicates.Match(anchor: "qq", sameTimeline: false), "同词标注: 每行时间不一样只算文字相同")
+        expectEqual(mixed["deezer"], LyricsCandidateDuplicates.Match(anchor: "lrclib", sameTimeline: true), "同词标注: 优先指向词和时间都一样的那条")
         // 每行时间:取行规则跟只取词的指纹一样;行首认不出时间的标签不算,一行挂几个时间就记几个。
         let timed = "[ti:歌名]\n[00:11.13]第一句\n\n[00:12.00][01:05.5]副歌\n 没时间戳 \n[00:30.00]"
-        expectEqual(D.lineTimestamps(timed), [[11130], [12000, 65500], []], "每行时间: 剥标签、空行不算、一行几个时间都记")
-        expectEqual(D.lineTimestamps(timed).count, ManualPickLock.canonicalLyrics(timed).split(separator: "\n").count,
+        expectEqual(LyricsCandidateDuplicates.lineTimestamps(timed), [[11130], [12000, 65500], []], "每行时间: 剥标签、空行不算、一行几个时间都记")
+        expectEqual(LyricsCandidateDuplicates.lineTimestamps(timed).count, ManualPickLock.canonicalLyrics(timed).split(separator: "\n").count,
                     "每行时间: 行数跟只取词的规整结果一致")
         // 候选来自网络:解出无穷大、乘出来超过 Int 的时间标签不当时间戳(原来直接转 Int 会崩)
-        expectEqual(D.lineTimestamps("[00:1e400]甲\n[9999999999999999:00]乙\n[00:99999999999999999]丙\n[00:01.50]丁"),
+        expectEqual(LyricsCandidateDuplicates.lineTimestamps("[00:1e400]甲\n[9999999999999999:00]乙\n[00:99999999999999999]丙\n[00:01.50]丁"),
                     [[], [], [], [1500]], "每行时间: 畸形的时间标签不算时间戳,也不崩")
-        expectEqual(D.sameTimeline([[11134], [12000]], [[11130], [12000]]), true, "每行时间: 毫秒和百分秒写法的取整差算一样")
-        expectEqual(D.sameTimeline([[11141]], [[11130]]), false, "每行时间: 差出 10 毫秒就不一样")
-        expectEqual(D.sameTimeline([[1000, 2000]], [[1000]]), false, "每行时间: 一行挂的时间个数不同就不一样")
-        expectEqual(D.sameTimeline([[1000]], [[1000], [2000]]), false, "每行时间: 行数不同就不一样")
-        expectEqual(D.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: "x"), true,
+        expectEqual(LyricsCandidateDuplicates.sameTimeline([[11134], [12000]], [[11130], [12000]]), true, "每行时间: 毫秒和百分秒写法的取整差算一样")
+        expectEqual(LyricsCandidateDuplicates.sameTimeline([[11141]], [[11130]]), false, "每行时间: 差出 10 毫秒就不一样")
+        expectEqual(LyricsCandidateDuplicates.sameTimeline([[1000, 2000]], [[1000]]), false, "每行时间: 一行挂的时间个数不同就不一样")
+        expectEqual(LyricsCandidateDuplicates.sameTimeline([[1000]], [[1000], [2000]]), false, "每行时间: 行数不同就不一样")
+        expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: "x"), true,
                     "当前使用: 源同词同")
-        expectEqual(D.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: "y"), false,
+        expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: "y"), false,
                     "当前使用: 同源但正文被改过,不标")
-        expectEqual(D.isCurrent(candidateSource: "kugou", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: "x"), false,
+        expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "kugou", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: "x"), false,
                     "当前使用: 词相同但来源不同,不标")
-        expectEqual(D.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: nil), true,
+        expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: "qq", currentFingerprint: nil), true,
                     "当前使用: 拿不到当前指纹退回只比来源")
-        expectEqual(D.isCurrent(candidateSource: "qq", candidateFingerprint: "", currentSource: "qq", currentFingerprint: "x"), true,
+        expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "qq", candidateFingerprint: "", currentSource: "qq", currentFingerprint: "x"), true,
                     "当前使用: 候选没有词时退回只比来源")
-        expectEqual(D.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: nil, currentFingerprint: "x"), false,
+        expectEqual(LyricsCandidateDuplicates.isCurrent(candidateSource: "qq", candidateFingerprint: "x", currentSource: nil, currentFingerprint: "x"), false,
                     "当前使用: 没有当前来源就没有当前")
         // 面板开着期间后台换了正文:快速搜索小窗跟着重算来源 / 指纹,面板以宿主给的新值为准。
         do {
@@ -1573,7 +1569,6 @@ func runLyricsManagerTests() {
     // 挑这两条是因为它们的需求**相反**(一个要"别废话说结论",一个要"把证据摆全"),
     // 只在其中一种上成立的判据是错的。
     do {
-        typealias V = LyricsVerdictBuilder
         func term(_ k: String, _ p: Int) -> LyricsScoreTermValue {
             LyricsScoreTermValue(kind: k, points: p)
         }
@@ -1597,14 +1592,14 @@ func runLyricsManagerTests() {
                                      ("consensus", 250), ("translation", 50)]),
             cand("lrclib", 460, [("duration", 180), ("lines", 30), ("consensus", 250)]),
         ]
-        let vA = V.build(candidates: sampleA, winner: "qq")
+        let vA = LyricsVerdictBuilder.build(candidates: sampleA, winner: "qq")
         expectEqual(vA, .sameLyrics(contenders: 5, gap: 1,
                                     gapPercent: 100.0 / 945.0, nearTie: true,
                                     separator: .single(term("lines", 1))),
                     "判词A: 五个源都有 consensus → 同一份词;1 分之差 → nearTie;唯一差异是行数 +1")
 
         // 这一条是整个重设计的支点:面板原来要靠肉眼 diff 两段七行文字才看得出「差在行数」。
-        let dA = V.deltas(champion: sampleA[0], others: Array(sampleA.dropFirst()))
+        let dA = LyricsVerdictBuilder.deltas(champion: sampleA[0], others: Array(sampleA.dropFirst()))
         expectEqual(dA.count, 4, "差值A: 冠军不在落选名单里")
         expectEqual(dA[0].scoreGap, -1, "差值A: 酷狗落后 1 分")
         expectEqual(dA[0].terms, [term("lines", -1)],
@@ -1618,7 +1613,7 @@ func runLyricsManagerTests() {
                     "差值A: 没有一条被夹过分,不该冒出「分项合计」那句话")
 
         // 共有项:五条里只有 consensus 的 kind 和分值都一样(逐字/译文/罗马音 LRCLIB 没有)。
-        expectEqual(V.sharedTerms(among: sampleA), [term("consensus", 250)],
+        expectEqual(LyricsVerdictBuilder.sharedTerms(among: sampleA), [term("consensus", 250)],
                     "共有项A: kind 和分值都相同才算,种类相同但分值不同的(时长/行数)不算")
 
         // ---- C:Blondie《Call Me (Instrumental)》----
@@ -1634,15 +1629,15 @@ func runLyricsManagerTests() {
                                    ("album", 150), ("titleMatch", 120)]),
             cand("lrclib", -1, [("rejectPlainTextOnly", 0)]),
         ]
-        expectEqual(V.build(candidates: sampleC, winner: "kugou"),
+        expectEqual(LyricsVerdictBuilder.build(candidates: sampleC, winner: "kugou"),
                     .decisiveNegative(term: term("versionTags", -600), loser: "netease", gap: 221),
                     "判词C: 亚军吃了冠军没有的 −600,绝对值 ≥ 221 分的分差 → 这一项就是决定性差异")
         // 被拒的那条(rejectPlainTextOnly,存档里 score 恒为 -1)不参赛 —— 它进了候选表就会
         // 把 ranked/champion/共有项全带偏,而那个 -1 是内部手段不是评价。
-        expectEqual(V.ranked(sampleC).map(\.source), ["kugou", "netease", "qq", "deezer"],
+        expectEqual(LyricsVerdictBuilder.ranked(sampleC).map(\.source), ["kugou", "netease", "qq", "deezer"],
                     "参赛: 被拒的候选不参与排名")
         expectEqual(sampleC[4].isRejected, true, "参赛: 首项 kind 以 reject 开头即被拒")
-        expectEqual(V.sharedTerms(among: sampleC), [],
+        expectEqual(LyricsVerdictBuilder.sharedTerms(among: sampleC), [],
                     "共有项C: 四条各匹配到不同的东西,没有一项是全员共有的")
 
         // 夹分兜底:分项合计 −353,存档里的总分是 1(引擎 match.go 把负分统一夹到 1)。
@@ -1651,7 +1646,7 @@ func runLyricsManagerTests() {
         expectEqual(sampleC[3].rawTermSum, -353, "夹分: 分项之和")
         expectEqual(sampleC[3].clampedRawSum, -353, "夹分: 和 ≠ 总分时给出原始和")
         expectEqual(sampleC[0].clampedRawSum, nil, "夹分: 对得上就不该冒出这句话")
-        let dC = V.deltas(champion: sampleC[0], others: Array(sampleC[1 ... 3]))
+        let dC = LyricsVerdictBuilder.deltas(champion: sampleC[0], others: Array(sampleC[1 ... 3]))
         expectEqual(dC[2].clampedRawSum, -353, "夹分: 差值分解把它带出来")
         expectEqual(dC[2].terms.first, term("durationOvershoot", -700),
                     "差值C: 最大的那一项排第一 —— 用户在问的是「它凭什么输」")
@@ -1661,39 +1656,39 @@ func runLyricsManagerTests() {
         // 优先认它 —— 界面上戴皇冠的必须跟判词说的"胜者"是同一个。
         let tie = [cand("qq", 500, [("duration", 250), ("consensus", 250)]),
                    cand("kugou", 500, [("duration", 250), ("consensus", 250)])]
-        expectEqual(V.build(candidates: tie, winner: "kugou"),
+        expectEqual(LyricsVerdictBuilder.build(candidates: tie, winner: "kugou"),
                     .sameLyrics(contenders: 2, gap: 0, gapPercent: 0.0, nearTie: true,
                                 separator: .identical),
                     "判词: 打分项完全相同 → identical,分差 0")
-        expectEqual(V.champion(among: tie, winner: "kugou")?.source, "kugou",
+        expectEqual(LyricsVerdictBuilder.champion(among: tie, winner: "kugou")?.source, "kugou",
                     "取胜者: 并列最高分时认存档里的 winner,而不是数组顺序")
-        expectEqual(V.champion(among: tie, winner: "netease")?.source, "kugou",
+        expectEqual(LyricsVerdictBuilder.champion(among: tie, winner: "netease")?.source, "kugou",
                     "取胜者: winner 不在并列最高分里就退回最高分那条(qq/kugou 同分,按源名定序)")
         let instrumentalMarker = LyricsScoredCandidate(source: "netease", score: -1, terms: [], instrumental: true)
-        expectEqual(V.champion(among: tie + [instrumentalMarker], winner: nil)?.source, nil,
+        expectEqual(LyricsVerdictBuilder.champion(among: tie + [instrumentalMarker], winner: nil)?.source, nil,
                     "取胜者: 没有 winner、有纯音乐标记 → 按纯音乐处理,没有冠军")
-        expectEqual(V.build(candidates: tie + [instrumentalMarker], winner: nil), nil,
+        expectEqual(LyricsVerdictBuilder.build(candidates: tie + [instrumentalMarker], winner: nil), nil,
                     "判词: 按纯音乐处理时不出判词")
-        expectEqual(V.champion(among: tie + [instrumentalMarker], winner: "qq")?.source, "qq",
+        expectEqual(LyricsVerdictBuilder.champion(among: tie + [instrumentalMarker], winner: "qq")?.source, "qq",
                     "取胜者: 有 winner 时照常认它")
-        expectEqual(V.champion(among: tie, winner: nil)?.source, "kugou",
+        expectEqual(LyricsVerdictBuilder.champion(among: tie, winner: nil)?.source, "kugou",
                     "取胜者: 没有 winner、也没有纯音乐标记 → 照旧退回最高分那条")
         // 「曲库里有这首、平台上没有歌词文本」的 -1 分伪候选不参赛;老存档没这个字段,按形状认。
         let noLyrics = LyricsScoredCandidate(source: "netease", score: -1, terms: [], trackFoundNoLyrics: true)
         expectEqual(noLyrics.isContender, false, "参赛: 「有歌无词」标记不参赛")
         expectEqual(LyricsScoredCandidate(source: "qq", score: -1, terms: []).isNoLyricsMarker, true,
                     "参赛: 老存档按形状认「有歌无词」(负分、没有打分项、不是纯音乐标记)")
-        expectEqual(V.build(candidates: tie + [noLyrics], winner: "kugou"), V.build(candidates: tie, winner: "kugou"),
+        expectEqual(LyricsVerdictBuilder.build(candidates: tie + [noLyrics], winner: "kugou"), LyricsVerdictBuilder.build(candidates: tie, winner: "kugou"),
                     "判词: 「有歌无词」标记不影响判词")
-        expectEqual(V.sharedTerms(among: tie + [noLyrics]), V.sharedTerms(among: tie),
+        expectEqual(LyricsVerdictBuilder.sharedTerms(among: tie + [noLyrics]), LyricsVerdictBuilder.sharedTerms(among: tie),
                     "共有项: 「有歌无词」标记不让共有项变空")
         // 采用的不是最高分那条(顺序优先、最高分那条吃了扣分):皇冠戴在采用的那条上,判词不出,界面另说一句。
         let ordered = [cand("qq", 900, [("duration", 300)]), cand("kugou", 600, [("duration", 200)])]
-        expectEqual(V.champion(among: ordered, winner: "kugou")?.source, "kugou", "取胜者: 采用的不是最高分也认它")
-        expectEqual(V.ranked(ordered, winner: "kugou").first?.source, "kugou", "排名: 采用的那条排第一")
-        expectEqual(V.build(candidates: ordered, winner: "kugou"), nil, "判词: 采用的不是最高分时不出判词")
-        expectEqual(V.isOutscored(among: ordered, winner: "kugou"), true, "采用的不是最高分: 说一句")
-        expectEqual(V.isOutscored(among: ordered, winner: "qq"), false, "采用的就是最高分: 不说")
+        expectEqual(LyricsVerdictBuilder.champion(among: ordered, winner: "kugou")?.source, "kugou", "取胜者: 采用的不是最高分也认它")
+        expectEqual(LyricsVerdictBuilder.ranked(ordered, winner: "kugou").first?.source, "kugou", "排名: 采用的那条排第一")
+        expectEqual(LyricsVerdictBuilder.build(candidates: ordered, winner: "kugou"), nil, "判词: 采用的不是最高分时不出判词")
+        expectEqual(LyricsVerdictBuilder.isOutscored(among: ordered, winner: "kugou"), true, "采用的不是最高分: 说一句")
+        expectEqual(LyricsVerdictBuilder.isOutscored(among: ordered, winner: "qq"), false, "采用的就是最高分: 不说")
 
         // 差在多项上 → .multiple,**什么都不说**。此前实测否掉过一版「一句话解释凭什么赢」:
         // 只有 13.2% 的对局存在单一强势维度能真的解释分差,其余硬写一句就是编。
@@ -1703,46 +1698,46 @@ func runLyricsManagerTests() {
             cand("kugou", 696, [("duration", 297), ("lines", 149), ("consensus", 250)]),
             cand("netease", 100, [("duration", 100)]),
         ]
-        expectEqual(V.build(candidates: tooCloseMulti, winner: "qq"),
+        expectEqual(LyricsVerdictBuilder.build(candidates: tooCloseMulti, winner: "qq"),
                     .tooClose(contenders: 3, corroborated: 2, gap: 4,
                               gapPercent: 400.0 / 700.0, separator: .multiple),
                     "判词: 不是全员 consensus → tooClose;差在两项上 → multiple,不挑一项当理由")
         // 计数要给准:只说「不是每条候选都有印证」时,读的人眼睛在冠亚两行上,
         // 容易读成"这两份不是同一份词"——而这里冠亚**都**有印证,没有的是第三名。
-        if case let .tooClose(n, ok, _, _, _)? = V.build(candidates: tooCloseMulti, winner: "qq") {
+        if case let .tooClose(n, ok, _, _, _)? = LyricsVerdictBuilder.build(candidates: tooCloseMulti, winner: "qq") {
             expectEqual([n, ok], [3, 2], "判词: tooClose 带出「3 条里 2 条拿到印证」")
         }
 
         // 冠军排第一:同分时按源名定序会把没戴皇冠的排前面(实测方大同《1234567》
         // 酷狗与 QQ 同为 1219 分、存档 winner 是 QQ,按源名却是酷狗在前)——
         // 列表第一行不是胜者,读起来像出了错。
-        expectEqual(V.ranked(tie).map(\.source), ["kugou", "qq"],
+        expectEqual(LyricsVerdictBuilder.ranked(tie).map(\.source), ["kugou", "qq"],
                     "排序: 不传 winner 时同分按源名定序")
-        expectEqual(V.ranked(tie, winner: "qq").map(\.source), ["qq", "kugou"],
+        expectEqual(LyricsVerdictBuilder.ranked(tie, winner: "qq").map(\.source), ["qq", "kugou"],
                     "排序: 传了 winner 且它并列最高分 → 提到第一位")
-        expectEqual(V.ranked(sampleA, winner: "qq").map(\.source).first, "qq",
+        expectEqual(LyricsVerdictBuilder.ranked(sampleA, winner: "qq").map(\.source).first, "qq",
                     "排序: 冠军本来就是第一时不动")
-        expectEqual(V.ranked(tie, winner: "netease").map(\.source), ["kugou", "qq"],
+        expectEqual(LyricsVerdictBuilder.ranked(tie, winner: "netease").map(\.source), ["kugou", "qq"],
                     "排序: winner 不在并列最高分里就不动次序")
 
         // nearTie 的两条判据都要:低分局里 1% 还不到 2 分,高分局里 1% 是 12 分。
-        expectEqual(V.isNearTie(gap: 1, championScore: 50), true, "nearTie: ≤1 分绝对算")
-        expectEqual(V.isNearTie(gap: 5, championScore: 1200), true, "nearTie: 高分局 5/1200 <1%")
-        expectEqual(V.isNearTie(gap: 5, championScore: 200), false, "nearTie: 低分局 5/200 =2.5%,不算")
-        expectEqual(V.isNearTie(gap: 2, championScore: 0), false, "nearTie: 冠军分非正时只认绝对值")
+        expectEqual(LyricsVerdictBuilder.isNearTie(gap: 1, championScore: 50), true, "nearTie: ≤1 分绝对算")
+        expectEqual(LyricsVerdictBuilder.isNearTie(gap: 5, championScore: 1200), true, "nearTie: 高分局 5/1200 <1%")
+        expectEqual(LyricsVerdictBuilder.isNearTie(gap: 5, championScore: 200), false, "nearTie: 低分局 5/200 =2.5%,不算")
+        expectEqual(LyricsVerdictBuilder.isNearTie(gap: 2, championScore: 0), false, "nearTie: 冠军分非正时只认绝对值")
 
         // 命不中任何一档 → nil,面板整块不渲染(常驻一块「暂无判词」的灰框只会占地方)。
         let noVerdict = [cand("qq", 900, [("duration", 300), ("wordTiming", 400), ("lines", 200)]),
                          cand("kugou", 500, [("duration", 300), ("lines", 200)])]
-        expectEqual(V.build(candidates: noVerdict, winner: "qq"), nil,
+        expectEqual(LyricsVerdictBuilder.build(candidates: noVerdict, winner: "qq"), nil,
                     "判词: 既非全员一致、又不接近、也没有否决性负分 → 不编,返回 nil")
-        expectEqual(V.build(candidates: [sampleA[0]], winner: "qq"), nil, "判词: 独苗没有对局")
-        expectEqual(V.build(candidates: [], winner: nil), nil, "判词: 空输入不崩")
+        expectEqual(LyricsVerdictBuilder.build(candidates: [sampleA[0]], winner: "qq"), nil, "判词: 独苗没有对局")
+        expectEqual(LyricsVerdictBuilder.build(candidates: [], winner: nil), nil, "判词: 空输入不崩")
 
         // 纯音乐标记(score<0 且 instrumental)同样不参赛 —— 它是信号不是候选。
         let withMarker = tie + [cand("lrclib", -1, [], instrumental: true)]
-        expectEqual(V.ranked(withMarker).count, 2, "参赛: 纯音乐标记不参与排名")
-        expectEqual(V.sharedTerms(among: withMarker), [term("duration", 250), term("consensus", 250)],
+        expectEqual(LyricsVerdictBuilder.ranked(withMarker).count, 2, "参赛: 纯音乐标记不参与排名")
+        expectEqual(LyricsVerdictBuilder.sharedTerms(among: withMarker), [term("duration", 250), term("consensus", 250)],
                     "共有项: 只看参赛的两条,不被纯音乐标记的空 terms 清零")
 
         // 否决性负分要**冠军自己没有**才算 —— 两边都吃了同一项就不是胜负手。
@@ -1750,7 +1745,7 @@ func runLyricsManagerTests() {
             cand("qq", 400, [("duration", 300), ("versionTags", -600), ("lines", 700)]),
             cand("kugou", 100, [("duration", 300), ("versionTags", -600), ("lines", 400)]),
         ]
-        expectEqual(V.build(candidates: bothPenalized, winner: "qq"), nil,
+        expectEqual(LyricsVerdictBuilder.build(candidates: bothPenalized, winner: "qq"), nil,
                     "判词: 冠军也吃了同一项负分 → 它解释不了分差,不算胜负手")
     }
 
@@ -1759,7 +1754,6 @@ func runLyricsManagerTests() {
     // 网易云 url 只在真的匹配到曲目时才写;QQ 那条有"搜索页兜底"这一档,不需要网络就能拼出来,
     // 不构成"平台上有这首歌"的证据(跟引擎侧 isQQSearchFallbackURL 同一个理由)。
     do {
-        typealias P = EnrichSourcePresence
         expectEqual(P.knownOnSources(neteaseURL: "https://music.163.com/song?id=3421955553", qqMusicURL: nil), true,
                     "源里有歌: 网易云拿到 song id 即算")
         expectEqual(P.knownOnSources(neteaseURL: nil, qqMusicURL: "https://y.qq.com/n/ryqq/songDetail/0015Wy5y3rO14w"), true,
@@ -1786,7 +1780,6 @@ func runLyricsManagerTests() {
     //
     // 记录用 JSONSerialization 解(整数是 NSNumber),跟 EnrichCacheStore 读缓存同一条路。
     do {
-        typealias T = EnrichLookupTime
         func entry(_ json: String) -> [String: Any] {
             ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]) ?? [:]
         }
@@ -1815,115 +1808,114 @@ func runLyricsManagerTests() {
     // 请求文件的形状是引擎侧 parseLyricsFillRequest 的契约:一行 "all" 或每行一个 key;
     // 进度文件是引擎的 lyricsFillStatus 逐字段 JSON。两侧各自有测试,这里钉 Swift 这半。
     do {
-        typealias S = LyricsFillSweep
-        expectEqual(S.requestBody(keys: []), "all\n", "补空请求: 空 keys = 全部")
-        expectEqual(S.requestBody(keys: ["周杰伦|晴天|叶惠美", "A|B|C"]), "周杰伦|晴天|叶惠美\nA|B|C\n",
+        expectEqual(LyricsFillSweep.requestBody(keys: []), "all\n", "补空请求: 空 keys = 全部")
+        expectEqual(LyricsFillSweep.requestBody(keys: ["周杰伦|晴天|叶惠美", "A|B|C"]), "周杰伦|晴天|叶惠美\nA|B|C\n",
                     "补空请求: 指定 key 一行一个、末尾换行")
         let json = """
         {"running":true,"manual":true,"total":82,"done":3,"filled":1,"current":"范逸臣|革命|無樂不作","startedAt":1788700000,"updatedAt":1788700100}
         """
-        let info = try? JSONDecoder().decode(S.Info.self, from: Data(json.utf8))
+        let info = try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data(json.utf8))
         expectEqual(info?.running, true, "补空进度: running 解出来")
         expectEqual(info?.total, 82, "补空进度: total")
         expectEqual(info?.current, "范逸臣|革命|無樂不作", "补空进度: current")
         expectEqual(info?.finishedAt, nil, "补空进度: 跑着的时候没有 finishedAt(omitempty)")
-        let done = try? JSONDecoder().decode(S.Info.self, from: Data("""
+        let done = try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data("""
         {"running":false,"manual":false,"total":40,"done":40,"filled":6,"startedAt":1,"updatedAt":2,"finishedAt":3,"cancelled":true}
         """.utf8))
         expectEqual(done?.cancelled, true, "补空进度: cancelled 解出来")
         expectEqual(done?.finishedAt, 3, "补空进度: finishedAt 解出来")
         expectEqual(done?.isOffline, false, "补空进度: 没有 offline 键(omitempty)读成 false")
-        let offline = try? JSONDecoder().decode(S.Info.self, from: Data("""
+        let offline = try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data("""
         {"running":false,"manual":true,"total":80,"done":12,"filled":3,"startedAt":1,"updatedAt":2,"finishedAt":3,"offline":true}
         """.utf8))
         expectEqual(offline?.isOffline, true, "补空进度: 断网停下的 offline 解出来")
         expectEqual(info?.skippedCount, 0, "补空进度: 没有 skipped 键(omitempty / 旧版)读成 0")
         expectEqual(info?.recent, nil, "补空进度: 没有 recent 键读成 nil")
-        let detailed = try? JSONDecoder().decode(S.Info.self, from: Data("""
+        let detailed = try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data("""
         {"running":true,"manual":true,"total":167,"done":10,"filled":3,"skipped":2,"startedAt":1,"updatedAt":2,
          "recent":[{"key":"范逸臣|革命|無樂不作","result":"filled"},{"key":"A|B|C","result":"missed"}]}
         """.utf8))
         expectEqual(detailed?.skippedCount, 2, "补空进度: skipped 解出来")
         expectEqual(detailed?.deferredCount, 0, "全量进度: 没有 deferred 键(omitempty / 旧版)读成 0")
-        let deferred = try? JSONDecoder().decode(S.Info.self, from: Data("""
+        let deferred = try? JSONDecoder().decode(LyricsFillSweep.Info.self, from: Data("""
         {"running":true,"manual":true,"full":true,"total":5000,"done":10,"filled":3,"deferred":2,"startedAt":1,"updatedAt":2}
         """.utf8))
         expectEqual(deferred?.deferredCount, 2, "全量进度: deferred 解出来")
         expectEqual(detailed?.missedCount, 5, "补空进度: 没找到 = done - filled - skipped")
-        expectEqual(detailed?.recent?.first, S.Info.Recent(key: "范逸臣|革命|無樂不作", result: "filled"),
+        expectEqual(detailed?.recent?.first, LyricsFillSweep.Info.Recent(key: "范逸臣|革命|無樂不作", result: "filled"),
                     "补空进度: recent 解出来、新的在前")
-        expectEqual(S.displayName(key: "范逸臣|革命|無樂不作"), "革命 — 范逸臣", "补空进度: key 显示成「歌名 — 歌手」")
-        expectEqual(S.displayName(key: "|革命|"), "革命", "补空进度: 歌手空只写歌名")
-        expectEqual(S.displayName(key: "没有竖线"), "没有竖线", "补空进度: 拆不开原样显示")
-        let eta = S.Info(running: true, manual: true, total: 100, done: 10, filled: 0, current: nil,
+        expectEqual(LyricsFillSweep.displayName(key: "范逸臣|革命|無樂不作"), "革命 — 范逸臣", "补空进度: key 显示成「歌名 — 歌手」")
+        expectEqual(LyricsFillSweep.displayName(key: "|革命|"), "革命", "补空进度: 歌手空只写歌名")
+        expectEqual(LyricsFillSweep.displayName(key: "没有竖线"), "没有竖线", "补空进度: 拆不开原样显示")
+        let eta = LyricsFillSweep.Info(running: true, manual: true, total: 100, done: 10, filled: 0, current: nil,
                          startedAt: 1_000, updatedAt: 1_200, finishedAt: nil, cancelled: nil)
-        expectEqual(S.remainingSeconds(eta, now: Date(timeIntervalSince1970: 1_200), fallbackSecondsPerTrack: 20), 1_800,
+        expectEqual(LyricsFillSweep.remainingSeconds(eta, now: Date(timeIntervalSince1970: 1_200), fallbackSecondsPerTrack: 20), 1_800,
                     "补空剩余: 按这一轮实测速度(200 秒 10 首)外推剩下 90 首")
-        let fresh = S.Info(running: true, manual: true, total: 30, done: 0, filled: 0, current: nil,
+        let fresh = LyricsFillSweep.Info(running: true, manual: true, total: 30, done: 0, filled: 0, current: nil,
                            startedAt: 1_000, updatedAt: 1_000, finishedAt: nil, cancelled: nil)
-        expectEqual(S.remainingSeconds(fresh, now: Date(timeIntervalSince1970: 1_005), fallbackSecondsPerTrack: 20), 600,
+        expectEqual(LyricsFillSweep.remainingSeconds(fresh, now: Date(timeIntervalSince1970: 1_005), fallbackSecondsPerTrack: 20), 600,
                     "补空剩余: 一首都没跑完时按估计值")
 
         // 请求写下、引擎还没接手:按钮置灰的那几秒。
-        func sweepInfo(running: Bool, startedAt: Int64, filled: Int = 0) -> S.Info {
-            S.Info(running: running, manual: true, total: 10, done: 0, filled: filled, current: nil,
+        func sweepInfo(running: Bool, startedAt: Int64, filled: Int = 0) -> LyricsFillSweep.Info {
+            LyricsFillSweep.Info(running: running, manual: true, total: 10, done: 0, filled: filled, current: nil,
                    startedAt: startedAt, updatedAt: startedAt, finishedAt: running ? nil : startedAt, cancelled: nil)
         }
         let asked = Date(timeIntervalSince1970: 1_788_700_000.6)
-        expectEqual(S.isPending(requestedAt: nil, status: nil, now: asked), false, "补空等待: 没点过就不在等")
-        expectEqual(S.isPending(requestedAt: asked, status: nil, now: asked.addingTimeInterval(1)), true,
+        expectEqual(LyricsFillSweep.isPending(requestedAt: nil, status: nil, now: asked), false, "补空等待: 没点过就不在等")
+        expectEqual(LyricsFillSweep.isPending(requestedAt: asked, status: nil, now: asked.addingTimeInterval(1)), true,
                     "补空等待: 状态文件还没有(引擎这个进程没跑过)时在等")
-        expectEqual(S.isPending(requestedAt: asked, status: sweepInfo(running: false, startedAt: 1_788_600_000),
+        expectEqual(LyricsFillSweep.isPending(requestedAt: asked, status: sweepInfo(running: false, startedAt: 1_788_600_000),
                                 now: asked.addingTimeInterval(2)), true,
                     "补空等待: 状态文件还是上一轮的就接着等")
-        expectEqual(S.isPending(requestedAt: asked, status: sweepInfo(running: true, startedAt: 1_788_700_001),
+        expectEqual(LyricsFillSweep.isPending(requestedAt: asked, status: sweepInfo(running: true, startedAt: 1_788_700_001),
                                 now: asked.addingTimeInterval(2)), false,
                     "补空等待: 出现晚于请求的一轮就是接手了")
-        expectEqual(S.isPending(requestedAt: asked, status: sweepInfo(running: false, startedAt: 1_788_700_000),
+        expectEqual(LyricsFillSweep.isPending(requestedAt: asked, status: sweepInfo(running: false, startedAt: 1_788_700_000),
                                 now: asked.addingTimeInterval(2)), false,
                     "补空等待: 一条候选都没有、一开工就收尾的那一轮也算接手(按整秒比)")
-        expectEqual(S.isPending(requestedAt: asked, status: nil, now: asked.addingTimeInterval(S.pendingTimeout + 1)), false,
+        expectEqual(LyricsFillSweep.isPending(requestedAt: asked, status: nil, now: asked.addingTimeInterval(LyricsFillSweep.pendingTimeout + 1)), false,
                     "补空等待: 引擎没在跑,等超时就放弃、按钮恢复")
 
         // 扫描期间什么时候值得整份重读缓存。
         let r1 = sweepInfo(running: true, startedAt: 100)
-        expectEqual(S.changesVisibleRows(previous: r1, current: r1), false,
+        expectEqual(LyricsFillSweep.changesVisibleRows(previous: r1, current: r1), false,
                     "补空重读: 同一轮、没补出东西 → 不重读(缓存文件每条都变,列表上什么都没变)")
-        expectEqual(S.changesVisibleRows(previous: r1, current: sweepInfo(running: true, startedAt: 100, filled: 1)), true,
+        expectEqual(LyricsFillSweep.changesVisibleRows(previous: r1, current: sweepInfo(running: true, startedAt: 100, filled: 1)), true,
                     "补空重读: 补出了一首 → 重读")
-        expectEqual(S.changesVisibleRows(previous: r1, current: sweepInfo(running: false, startedAt: 100)), true,
+        expectEqual(LyricsFillSweep.changesVisibleRows(previous: r1, current: sweepInfo(running: false, startedAt: 100)), true,
                     "补空重读: 这一轮结束 → 重读一次收尾")
-        expectEqual(S.changesVisibleRows(previous: r1, current: sweepInfo(running: true, startedAt: 200)), true,
+        expectEqual(LyricsFillSweep.changesVisibleRows(previous: r1, current: sweepInfo(running: true, startedAt: 200)), true,
                     "补空重读: 换了一轮 → 重读")
-        expectEqual(S.changesVisibleRows(previous: nil, current: r1), true, "补空重读: 第一次读到状态 → 重读")
-        expectEqual(S.changesVisibleRows(previous: nil, current: nil), false, "补空重读: 从没跑过 → 不因它重读")
+        expectEqual(LyricsFillSweep.changesVisibleRows(previous: nil, current: r1), true, "补空重读: 第一次读到状态 → 重读")
+        expectEqual(LyricsFillSweep.changesVisibleRows(previous: nil, current: nil), false, "补空重读: 从没跑过 → 不因它重读")
 
         // 收尾通知:只弹这个进程里结束的、用户点出来的那一轮。
         func finished(manual: Bool = true, full: Bool? = nil, done: Int = 10, filled: Int = 3, skipped: Int? = 2,
-                      startedAt: Int64 = 2_000, cancelled: Bool? = nil, offline: Bool? = nil) -> S.Info {
-            S.Info(running: false, manual: manual, full: full, total: 10, done: done, filled: filled, current: nil,
+                      startedAt: Int64 = 2_000, cancelled: Bool? = nil, offline: Bool? = nil) -> LyricsFillSweep.Info {
+            LyricsFillSweep.Info(running: false, manual: manual, full: full, total: 10, done: done, filled: filled, current: nil,
                    startedAt: startedAt, updatedAt: startedAt + 60, finishedAt: startedAt + 60,
                    cancelled: cancelled, offline: offline, skipped: skipped)
         }
-        expectEqual(S.finishNotice(finished(), startedSince: 1_000, sawRunning: false),
+        expectEqual(LyricsFillSweep.finishNotice(finished(), startedSince: 1_000, sawRunning: false),
                     .fillDone(done: 10, filled: 3, missed: 5, skipped: 2), "收尾通知: 手动补搜跑完 → 结果(没找到 = 10 − 3 − 2)")
-        expectEqual(S.finishNotice(finished(offline: true), startedSince: 1_000, sawRunning: false),
+        expectEqual(LyricsFillSweep.finishNotice(finished(offline: true), startedSince: 1_000, sawRunning: false),
                     .fillOffline(done: 10, filled: 3), "收尾通知: 手动补搜断网停下 → 说原因")
-        expectEqual(S.finishNotice(finished(manual: false), startedSince: 1_000, sawRunning: true), nil,
+        expectEqual(LyricsFillSweep.finishNotice(finished(manual: false), startedSince: 1_000, sawRunning: true), nil,
                     "收尾通知: 每天自动跑的补空不弹")
-        expectEqual(S.finishNotice(finished(cancelled: true), startedSince: 1_000, sawRunning: true), nil,
+        expectEqual(LyricsFillSweep.finishNotice(finished(cancelled: true), startedSince: 1_000, sawRunning: true), nil,
                     "收尾通知: 被停下的不弹(用户自己按的,或重启打断)")
-        expectEqual(S.finishNotice(finished(full: true, done: 5_300, filled: 412), startedSince: 1_000, sawRunning: false),
+        expectEqual(LyricsFillSweep.finishNotice(finished(full: true, done: 5_300, filled: 412), startedSince: 1_000, sawRunning: false),
                     .fullDone(done: 5_300, filled: 412), "收尾通知: 全量扫库跑完 → 整场累计的数")
-        expectEqual(S.finishNotice(finished(full: true, offline: true), startedSince: 1_000, sawRunning: false), .fullOffline,
+        expectEqual(LyricsFillSweep.finishNotice(finished(full: true, offline: true), startedSince: 1_000, sawRunning: false), .fullOffline,
                     "收尾通知: 全量扫库断网暂停")
-        expectEqual(S.finishNotice(finished(startedAt: 500), startedSince: 1_000, sawRunning: false), nil,
+        expectEqual(LyricsFillSweep.finishNotice(finished(startedAt: 500), startedSince: 1_000, sawRunning: false), nil,
                     "收尾通知: App 启动前就结束的上一轮收据不弹")
-        expectEqual(S.finishNotice(finished(startedAt: 500), startedSince: 1_000, sawRunning: true),
+        expectEqual(LyricsFillSweep.finishNotice(finished(startedAt: 500), startedSince: 1_000, sawRunning: true),
                     .fillDone(done: 10, filled: 3, missed: 5, skipped: 2), "收尾通知: 开工早于启动、但看见过它在跑 → 照弹")
-        expectEqual(S.finishNotice(sweepInfo(running: true, startedAt: 2_000), startedSince: 1_000, sawRunning: true), nil,
+        expectEqual(LyricsFillSweep.finishNotice(sweepInfo(running: true, startedAt: 2_000), startedSince: 1_000, sawRunning: true), nil,
                     "收尾通知: 还在跑不弹")
-        expectEqual(S.finishNotice(finished(done: 0, filled: 0, skipped: nil), startedSince: 1_000, sawRunning: false),
+        expectEqual(LyricsFillSweep.finishNotice(finished(done: 0, filled: 0, skipped: nil), startedSince: 1_000, sawRunning: false),
                     .fillDone(done: 0, filled: 0, missed: 0, skipped: 0), "收尾通知: 一首候选都没有也弹(说没有需要补搜的)")
         let notifier = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/LyricsSweepNotifier.swift"), encoding: .utf8)) ?? ""
@@ -1963,7 +1955,6 @@ func runLyricsManagerTests() {
     // 待跟进的条数由引擎按它的分层规则数好发布(`pending`),App 只显示;这里钉状态文件里各个键
     // 缺席时怎么读、两个入口确实只读这个数。
     do {
-        typealias F = LyricsFullScan
         // 状态文件:引擎用 omitempty,没有待续的一轮时 active/startedAt 整个键都不出现。
         // 声明成非可选会让这份文件整个解不开,连打分版本号也一起读不到 —— 那才是真正的故障。
         let idle = try? JSONDecoder().decode(F.State.self, from: Data("""
@@ -1993,7 +1984,6 @@ func runLyricsManagerTests() {
         // 而不是让整份文件解不开 —— 那会连版本号一起丢掉,整行界面消失。
         expectEqual(idle?.secondsPerTrack, 0, "全量状态: 老引擎没这个键时读成 0,不是解码失败")
         // 「扫描间隔」换档后预计时长当场跟着变:发布值去掉它当时的间隔、换上新档;老引擎没写间隔就原样用。
-        typealias FS = LyricsFullScan
         let stamped = FS.State(scoringVersion: 19, active: false, secondsPerTrack: 13, sweepGapSecs: 5)
         expectEqual(FS.secondsPerTrack(stamped, gapSecs: 2), 10, "扫描间隔: 13 秒(5 秒间隔)换到 2 秒档是 10 秒")
         expectEqual(FS.secondsPerTrack(stamped, gapSecs: 5), 13, "扫描间隔: 同一档原样")
@@ -2065,18 +2055,17 @@ func runLyricsManagerTests() {
     // -1,标题/歌手/专辑/打分明细全空。那不是候选,是引擎借候选列表搭车传出来的
     // 「这首是纯音乐」信号(见 LyricsDecisionRow 头注)。
     do {
-        typealias R = LyricsDecisionRow
-        expectEqual(R.isInstrumentalMarker(instrumental: true, score: -1), true,
+        expectEqual(LyricsDecisionRow.isInstrumentalMarker(instrumental: true, score: -1), true,
                     "纯音乐标记: 引擎塞的那条就是 instrumental=true + 负分")
-        expectEqual(R.isInstrumentalMarker(instrumental: nil, score: -1), false,
+        expectEqual(LyricsDecisionRow.isInstrumentalMarker(instrumental: nil, score: -1), false,
                     "纯音乐标记: 老存档没有 instrumental 字段(nil),只能继续按普通候选显示 —— 存档不能事后补")
-        expectEqual(R.isInstrumentalMarker(instrumental: false, score: -1), false,
+        expectEqual(LyricsDecisionRow.isInstrumentalMarker(instrumental: false, score: -1), false,
                     "纯音乐标记: 负分但没标 instrumental 的,是被判废的真候选,不是标记")
-        expectEqual(R.isInstrumentalMarker(instrumental: true, score: 0), false,
+        expectEqual(LyricsDecisionRow.isInstrumentalMarker(instrumental: true, score: 0), false,
                     "纯音乐标记: 第二道保险 —— 非负分不算标记")
-        expectEqual(R.isInstrumentalMarker(instrumental: true, score: 1208), false,
+        expectEqual(LyricsDecisionRow.isInstrumentalMarker(instrumental: true, score: 1208), false,
                     "纯音乐标记: 万一某个源既给了词又标 instrumental,那是能被选中的真候选,不许当空壳吞掉")
-        expectEqual(R.isInstrumentalMarker(instrumental: nil, score: 1208), false,
+        expectEqual(LyricsDecisionRow.isInstrumentalMarker(instrumental: nil, score: 1208), false,
                     "纯音乐标记: 普通胜者不受影响")
     }
 
@@ -2262,12 +2251,11 @@ func runLyricsManagerTests() {
 
     // ---- 窗口开着时多久问一次磁盘(LyricsManagerRefresh)----
     do {
-        typealias R = LyricsManagerRefresh
-        expectEqual(R.shouldPoll(busy: true, sinceLastIdle: 0), true, "列表刷新: 占位行在等 / 扫描在跑时每拍都问")
-        expectEqual(R.shouldPoll(busy: false, sinceLastIdle: 5), false, "列表刷新: 闲着时不每拍都问")
-        expectEqual(R.shouldPoll(busy: false, sinceLastIdle: R.idleInterval - 0.1), false, "列表刷新: 闲时间隔没到不问")
-        expectEqual(R.shouldPoll(busy: false, sinceLastIdle: R.idleInterval), true, "列表刷新: 闲时间隔到了就问(窗口一直开着也能看到新补的译文)")
-        expectEqual(R.shouldPoll(busy: false, sinceLastIdle: Date().timeIntervalSince(.distantPast)), true,
+        expectEqual(LyricsManagerRefresh.shouldPoll(busy: true, sinceLastIdle: 0), true, "列表刷新: 占位行在等 / 扫描在跑时每拍都问")
+        expectEqual(LyricsManagerRefresh.shouldPoll(busy: false, sinceLastIdle: 5), false, "列表刷新: 闲着时不每拍都问")
+        expectEqual(LyricsManagerRefresh.shouldPoll(busy: false, sinceLastIdle: LyricsManagerRefresh.idleInterval - 0.1), false, "列表刷新: 闲时间隔没到不问")
+        expectEqual(LyricsManagerRefresh.shouldPoll(busy: false, sinceLastIdle: LyricsManagerRefresh.idleInterval), true, "列表刷新: 闲时间隔到了就问(窗口一直开着也能看到新补的译文)")
+        expectEqual(LyricsManagerRefresh.shouldPoll(busy: false, sinceLastIdle: Date().timeIntervalSince(.distantPast)), true,
                     "列表刷新: 开窗后第一拍就问一次")
         let view = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("lyrimuse/LyricsManager/LyricsManagerView.swift"),
@@ -2288,7 +2276,6 @@ func runLyricsManagerTests() {
 
     // ---- 搜索框:首尾空白不算关键词(LyricsManagerSearch)/「重新匹配」撑到收尾 ----
     do {
-        typealias Q = LyricsManagerSearch
         expectEqual(Q.query("  周杰伦  "), "周杰伦", "搜索框: 去掉首尾半角空格")
         expectEqual(Q.query("\u{3000}晴天\u{3000}"), "晴天", "搜索框: 全角空格同样去掉")
         expectEqual(Q.query("\tBe Alright\n"), "Be Alright", "搜索框: 粘贴带进来的制表符和换行去掉")
@@ -2460,7 +2447,6 @@ func runLyricsManagerTests() {
 
     // ---- 保存修改前按盘上现状核对(LyricsEditConflict) ----
     do {
-        typealias X = LyricsEditConflict
         let word = "[1000,2000](1000,1000,0)第(2000,1000,0)一"
         let loaded = X.Cells(lyrics: "[00:01.00]第一", yrc: word, tr: "[00:01.00]one", roma: "")
         expectEqual(X.conflicts(loaded: loaded, disk: loaded, edits: X.Edits(main: true, tr: true, roma: true)), false,

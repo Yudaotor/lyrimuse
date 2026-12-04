@@ -2,6 +2,8 @@ import Foundation
 import LyrimuseCore
 
 // 逐字歌词只改字(LyricsWordTimingEdit):摊开的文本、套回逐字、整行歌词跟着改、只改字的判定。
+private typealias E = LyricsExternalEdit
+
 func runLyricsEditTests() {
     let yrc = """
     [ti:一个人一支灯]
@@ -171,7 +173,6 @@ func runLyricsEditTests() {
 // 歌词窗口「用外部编辑器改歌词」(LyricsExternalEdit,07 章决策 112):摊开什么、存回来怎么套、盘上已有的工作副本能不能盖,
 // 以及歌词窗口、外部编辑器这两头的接法。
 func runLyricsExternalEditTests(yrc: String, lrc: String) {
-    typealias E = LyricsExternalEdit
     let word = E.Content(lyrics: lrc, yrc: yrc)
     let line = E.Content(lyrics: "[ti:x]\n[00:01.00]第一句\n[00:02.00]第二句\n")
     let plain = E.Content(plain: "第一句\n第二句")

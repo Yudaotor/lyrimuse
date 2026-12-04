@@ -1,10 +1,11 @@
 import Foundation
 import LyrimuseCore
 
+private typealias Q = NeteasePodcastQueue
+
 /// 网易云播客单集:按引擎写的单集名单认出当前这一条是单集、名单缓存、接线契约;App 不读别的 App 的容器。
 @MainActor
 func runNeteasePodcastTests() {
-    typealias Q = NeteasePodcastQueue
     func state(_ episodes: [[String: String]]) -> Data {
         try! JSONSerialization.data(withJSONObject: ["updatedAt": 1, "episodes": episodes])
     }

@@ -5,6 +5,19 @@ import Foundation
 // 由 main.swift 的注册表按组调用;往这一组加断言就写进下面这个函数体里(顺序执行,失败只计
 // 数不中断)。要开新的一组见 main.swift 顶部说明。
 
+private typealias CV = LocalPlaybackSource
+private typealias H = HanScript
+private typealias JK = JapaneseKanjiRepair
+private typealias N = ConfigSnapshotName
+private typealias V = ChineseVariant
+
+private final class MismatchCount: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    func add() { lock.lock(); count += 1; lock.unlock() }
+    var value: Int { lock.lock(); defer { lock.unlock() }; return count }
+}
+
 @MainActor
 func runRomanizationTests() {
     runExportRomanizationChecks()
@@ -165,7 +178,6 @@ func runRomanizationTests() {
     // 11 次/《我不是農人》3 次,对拍坐实)。显示端拿孪生写法再查一次求和,
     // 这里锁死孪生写法的推导规则。 它只用于发起查询,绝不用于显示或构造 key。
     do {
-        typealias H = HanScript
         let t = H.siblingPair(artist: "方大同", title: "我不是農人")
         expectEqual(t?.artist ?? "", "方大同", "孪生写法: 繁→简 歌手同形不动")
         expectEqual(t?.title ?? "", "我不是农人", "孪生写法: 繁→简 歌名")
@@ -756,7 +768,6 @@ func runRomanizationTests() {
         // 例如米津玄师《Petrichor》,正文纯日文(带假名,affects 判 false,
         // 对的),但 enrich 缓存里带一份中文机翻 lyrics_tr(lyrics_tr_source: machine),
         // 老判据无条件把译文算进来,于是一首日文歌的悬浮窗菜单里出现了「简繁转换」。
-        typealias CV = LocalPlaybackSource
         let jpLine = "これは夢かもしれない 深く霧の立ちこめた場所で"
         let cnTr = "这可能是一场梦，在雾气弥漫的地方"
         expectEqual(CV.supportsChineseVariant(lyrics: jpLine, translation: cnTr,
@@ -859,7 +870,6 @@ func runRomanizationTests() {
 
     do {
         print("\n== 配置文件名识别(iCloud 换机链路) ==")
-        typealias N = ConfigSnapshotName
         let real = "Lyrimuse-Config-2026-08-10-164500.json"
         expectEqual(N.realName(ofDirectoryEntry: real), real, "普通文件名原样认出")
         // 这一条是整条链路的命门:新电脑上那份配置几乎必然还没下载,只以占位符形态存在
@@ -878,18 +888,17 @@ func runRomanizationTests() {
         // 代价是用户在另一台机器上报的 bug —— 备份还没从 iCloud 下载下来时点
         // 「导入」,提示"等一会儿再试",但下载**从来没被发起过**,等多久都没用。
         print("\n== iCloud 备份能不能直接读(换机链路的另一半) ==")
-        typealias R = ICloudFileReadiness
-        expectEqual(R.isReadyToRead(downloadingStatus: .current, realPathExists: true), true,
+        expectEqual(ICloudFileReadiness.isReadyToRead(downloadingStatus: .current, realPathExists: true), true,
                     "已经是最新的本地副本 → 直接读")
-        expectEqual(R.isReadyToRead(downloadingStatus: .notDownloaded, realPathExists: true), false,
+        expectEqual(ICloudFileReadiness.isReadyToRead(downloadingStatus: .notDownloaded, realPathExists: true), false,
                     "dataless 占位(真名路径在、但还没下载)→ 先下载")
-        expectEqual(R.isReadyToRead(downloadingStatus: .downloaded, realPathExists: true), false,
+        expectEqual(ICloudFileReadiness.isReadyToRead(downloadingStatus: .downloaded, realPathExists: true), false,
                     "本地有旧副本、云端有更新 → 仍然先等最新那份")
         // 下一条就是修的那一档。`.<真名>.icloud` 形态下真名路径压根不存在,查状态会抛错,
         //   原来无条件当"能读",于是跳过 startDownloadingUbiquitousItem、读一个不存在的路径。
-        expectEqual(R.isReadyToRead(downloadingStatus: nil, realPathExists: false), false,
+        expectEqual(ICloudFileReadiness.isReadyToRead(downloadingStatus: nil, realPathExists: false), false,
                     "查不到状态且真名路径不存在 = iCloud 占位符,必须先下载")
-        expectEqual(R.isReadyToRead(downloadingStatus: nil, realPathExists: true), true,
+        expectEqual(ICloudFileReadiness.isReadyToRead(downloadingStatus: nil, realPathExists: true), true,
                     "查不到状态但文件就在那儿 = 普通本地文件(Dropbox/手动拷贝),能直接读")
     }
 
@@ -1102,12 +1111,6 @@ func runRomanizationTests() {
         // 分词器借来用、用完收回:多个线程同时切,切到数字时遍历途中再借一个,结果都跟单线程一样。
         expectEqual(Romanizer.japaneseSegments("2人だけの世界").map(\.latin), ["futari", "dake", "no", "sekai"],
                     "分词器复用: 切到数字时另借一个分词器读数字,这一行后面的词照常切完")
-        final class MismatchCount: @unchecked Sendable {
-            private let lock = NSLock()
-            private var count = 0
-            func add() { lock.lock(); count += 1; lock.unlock() }
-            var value: Int { lock.lock(); defer { lock.unlock() }; return count }
-        }
         let poolLines = ["2人だけの世界", "君が好きだってこと以外は", "3つ数えて Honey", "東京特許許可局ありがとう"]
         let serialSegments = poolLines.map { Romanizer.japaneseSegments($0).map(\.latin) }
         let serialBreaks = poolLines.map { line in
@@ -1459,7 +1462,6 @@ func runRomanizationTests() {
     // ICU 把 37 种字符全转对了,只剩「妳」没动而它出现 21 次。「妳」不是「你」的繁体,是异体字,
     // ICU 和 OpenCC 的繁简表里都没有它(gocc 三张字典全库 grep 过,零条目)。
     do {
-        typealias V = ChineseVariant
 
         // ① 用户那一句的原文,端到端
         expectEqual(V.simplified.converted("整個畫面是妳 想妳想到睡不著"),
@@ -1746,7 +1748,6 @@ func runRomanizationTests() {
     // ICU 简→繁 → 转出来的字能编码才换」,两道守卫(整首日文歌 + 该行含假名)。样例是本机缓存里
     // 神山羊《journey》酷狗版的真实受害行。
     do {
-        typealias JK = JapaneseKanjiRepair
         expectEqual(JK.repairLine("あれに饮まれちまう奴は居ねえ"), "あれに飲まれちまう奴は居ねえ",
                     "日文修回: 饮→飲")
         expectEqual(JK.repairLine("はじまりの合図が闻こえたら"), "はじまりの合図が聞こえたら",
@@ -1828,14 +1829,13 @@ func runRomanizationTests() {
 
     // ---- 罗马音默认值:新装跟界面语言走,升级上来的老用户保留四项全开 ----
     do {
-        typealias R = RomanizationScripts
-        expectEqual(R.upgradeDefaultToPersist(storedRaw: nil, completedOnboarding: true, migrated: false), R.default,
+        expectEqual(RomanizationScripts.upgradeDefaultToPersist(storedRaw: nil, completedOnboarding: true, migrated: false), RomanizationScripts.default,
                     "罗马音默认值: 老用户(走完过引导、没手动改过)保留四项全开")
-        expectEqual(R.upgradeDefaultToPersist(storedRaw: nil, completedOnboarding: false, migrated: false), nil,
+        expectEqual(RomanizationScripts.upgradeDefaultToPersist(storedRaw: nil, completedOnboarding: false, migrated: false), nil,
                     "罗马音默认值: 新装的人按界面语言取默认值")
-        expectEqual(R.upgradeDefaultToPersist(storedRaw: R.japanese.rawValue, completedOnboarding: true, migrated: false), nil,
+        expectEqual(RomanizationScripts.upgradeDefaultToPersist(storedRaw: RomanizationScripts.japanese.rawValue, completedOnboarding: true, migrated: false), nil,
                     "罗马音默认值: 手动改过的不动")
-        expectEqual(R.upgradeDefaultToPersist(storedRaw: nil, completedOnboarding: true, migrated: true), nil,
+        expectEqual(RomanizationScripts.upgradeDefaultToPersist(storedRaw: nil, completedOnboarding: true, migrated: true), nil,
                     "罗马音默认值: 只判一次,之后新装的人走完引导不会被当成老用户")
         let settings = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse/Settings/AppSettings.swift"), encoding: .utf8)) ?? ""
@@ -1919,7 +1919,6 @@ func runRomanizationTests() {
 /// 读音行里的标点不单独成词:贴到相邻的词上;逐词读音里只有标点的格留空。见 10 章决策 76。
 @MainActor
 func checkRomanizationPunctuation() {
-    typealias R = Romanizer
     let attached: [(String, String)] = [
         ("｢ suki da yo ｣", "「suki da yo」"),
         ("hontou ni ? ano yume ni ､ hontou ni ? tte ima mo", "hontou ni? ano yume ni, hontou ni? tte ima mo"),
@@ -1937,15 +1936,15 @@ func checkRomanizationPunctuation() {
         ("ne … “( a )", "ne… “(a)"),
     ]
     for (raw, want) in attached {
-        expectEqual(R.attachingPunctuation(raw), want, "标点贴词: \(raw)")
+        expectEqual(Romanizer.attachingPunctuation(raw), want, "标点贴词: \(raw)")
     }
     for kept in ["rock & roll", "a — i", "a / b", "teu reul  kkae", "plain words", "", "  "] {
-        expectEqual(R.attachingPunctuation(kept), kept, "标点贴词: 分隔用的符号、原有空白不动: [\(kept)]")
+        expectEqual(Romanizer.attachingPunctuation(kept), kept, "标点贴词: 分隔用的符号、原有空白不动: [\(kept)]")
     }
-    expectEqual(R.attachingPunctuation("ra ･ ra ･ rando"), "ra · ra · rando", "标点贴词: 中点换成 ·,两边照旧留空格")
-    expectEqual(R.joinLatin(["｢", "suki", "da", "yo", "｣"]), "「suki da yo」", "标点贴词: joinLatin 拼接时就贴上")
+    expectEqual(Romanizer.attachingPunctuation("ra ･ ra ･ rando"), "ra · ra · rando", "标点贴词: 中点换成 ·,两边照旧留空格")
+    expectEqual(Romanizer.joinLatin(["｢", "suki", "da", "yo", "｣"]), "「suki da yo」", "标点贴词: joinLatin 拼接时就贴上")
     for (text, want) in [("｢", true), ("?", true), ("､", true), ("…!", true), ("—", true), ("a", false), ("a?", false), ("", false)] {
-        expectEqual(R.isPunctuationOnly(text), want, "只有标点: \(text)")
+        expectEqual(Romanizer.isPunctuationOnly(text), want, "只有标点: \(text)")
     }
 
     // 分词器出来的整行读音(现算和引擎预生成是同一个函数):日文全角 / 半角括号、？、、、！
@@ -1960,9 +1959,9 @@ func checkRomanizationPunctuation() {
         ("夢」「君", "yume」 「kimi"),
     ]
     for (line, want) in lines {
-        let reading = R.lineReading(line, songLooksJapanese: true, songScript: .japanese, segments: R.japaneseSegments(line))
+        let reading = Romanizer.lineReading(line, songLooksJapanese: true, songScript: .japanese, segments: Romanizer.japaneseSegments(line))
         expectEqual(reading, want, "整行读音: \(line) 的标点贴在相邻的词上")
-        expectEqual(R.romanize(line, japanese: true), reading, "整行读音: \(line) 两条管线一致")
+        expectEqual(Romanizer.romanize(line, japanese: true), reading, "整行读音: \(line) 两条管线一致")
     }
 
     // 缓存里早先预生成的读音标点两边还带空格:判「是不是我们生成的」时照样认得出(两边先按行贴好标点再比)。

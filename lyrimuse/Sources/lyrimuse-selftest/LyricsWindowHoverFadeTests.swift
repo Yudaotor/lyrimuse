@@ -1,11 +1,14 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = LyricsWindowChromeIdle
+private typealias F = LyricsWindowMiniHoverFade
+private typealias Luma = LyricsWindowBackgroundLuma
+
 /// 迷你窗「悬浮淡化」(07 章决策 118)和从属的「淡化时点按穿透」(决策 144):判据、跟悬浮歌词同一组数和同一个
 /// 标题 / 图标、接线。
 func checkLyricsWindowHoverFade() {
     print("\n== 迷你窗悬浮淡化 ==")
-    typealias F = LyricsWindowMiniHoverFade
     expectEqual(F.shouldDim(enabled: true, isMini: true, hovered: true, heldOpenByClick: false), true,
                 "迷你悬浮淡化: 开着、迷你、指针在窗里就淡")
     expectEqual(F.shouldDim(enabled: false, isMini: true, hovered: true, heldOpenByClick: false), false,
@@ -68,7 +71,6 @@ func checkLyricsWindowHoverFade() {
     expectEqual(sourceHas(window, "private var miniProgressBarShown: Bool { playback.miniShowsProgress || miniControlsVisible }")
                     && sourceHas(window, ".opacity(miniProgressBarShown ? 1 : 0)\n                    .allowsHitTesting(miniProgressBarShown)"), true,
                 "迷你进度条: 关掉时平时不画也不接点按,控制条浮出时跟着出来;只动透明度,布局高度不变")
-    typealias Luma = LyricsWindowBackgroundLuma
     expectEqual([Luma.allTransparent(hexes: ["#2B2D4200"]), Luma.allTransparent(hexes: ["#2B2D4200", "#12131A00"]),
                  Luma.allTransparent(hexes: ["#2B2D4200", "#12131A80"]), Luma.allTransparent(hexes: ["#2B2D42"]),
                  Luma.allTransparent(hexes: []), Luma.allTransparent(hexes: ["nope"])],
@@ -127,7 +129,6 @@ func checkLyricsWindowHoverFade() {
 @MainActor
 func checkLyricsWindowChromeIdle() {
     print("\n== 歌词窗口闲置隐藏 ==")
-    typealias C = LyricsWindowChromeIdle
     let t0 = Date(timeIntervalSince1970: 1_790_000_000)
     var s = C.State()
     expectEqual(C.isVisible(s, now: t0), false, "闲置隐藏: 指针不在窗里、没刚打开,收着")

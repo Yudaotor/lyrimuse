@@ -47,10 +47,11 @@ public enum LyricsPreviewText {
         let kind: Kind
     }
 
+    // 一行的两副面孔:`raw` 是原样(带时间戳,要显示的就是它),`body` 是剥掉行首所有
+    // `[...]` 之后的正文(喂给署名判据的就是它 —— 那套规则认的是词,不是时间戳)。
+    private struct Line { let raw: String; let body: String; let isBlank: Bool }
+
     static func classify(_ lyrics: String, title: String, artist: String) -> [ClassifiedLine] {
-        // 一行的两副面孔:`raw` 是原样(带时间戳,要显示的就是它),`body` 是剥掉行首所有
-        // `[...]` 之后的正文(喂给署名判据的就是它 —— 那套规则认的是词,不是时间戳)。
-        struct Line { let raw: String; let body: String; let isBlank: Bool }
         var lines: [Line] = []
         // 按 Unicode 标量切,不能 `split(separator: "\n")`:`\r\n` 是单个字素簇、跟 `"\n"`
         // 不相等,CRLF 的社区歌词(酷狗尤其常见)会整份切不开。同 ManualPickLock.canonicalLyrics

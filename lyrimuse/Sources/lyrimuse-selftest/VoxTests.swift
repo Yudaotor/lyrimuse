@@ -1,12 +1,16 @@
 import Foundation
 import LyrimuseCore
 
+private typealias C = MusicPlaybackController
+private typealias L = LocalPlaybackSource
+private typealias P = PlayerTitleSplit
+private typealias V = VoxPlayerInfo
+
 /// VOX:AppleScript 读数的解读、没写标签的文件名、乱码、精确时长、换歌那一拍的撕裂、系统那份「歌手 — 专辑」的拆法、
 /// 脚本读不到时的退路(系统那份的锚点、按开着的文件认曲目、脚本封面、暂停时的轮询)、网络流(网络上的音频文件、网络电台)、
 /// 循环与音量、接线契约。读数样例照真机输出的形状造(地址是 `file:/…` 单斜杠、百分号编码,总时长整秒)。
 @MainActor
 func runVoxTests() {
-    typealias V = VoxPlayerInfo
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let playingJSON = #"{"title":"Fade Away","artist":"Jamie Rumley","album":"Fade Away (Acoustic Single)","duration":220,"playing":true,"playbackRate":1,"isMusicApp":true,"bundleIdentifier":"com.coppertino.Vox","fileURL":"file:/Users/u/Music/%E6%B5%8B%E8%AF%95/2010-01-Jamie-Rumley-Fade-Away.mp3","uniqueID":"x-coredata://0F2B/VXCustomTrack/p2","elapsedTime":32.4699}"#
 
@@ -135,7 +139,6 @@ func runVoxTests() {
 
     // ---- 循环与音量 ----
     do {
-        typealias C = MusicPlaybackController
         expectEqual([0, 1, 2, 3].map { C.voxPlaybackMode(repeatState: $0) }, [.list, .repeatOne, .repeatAll, nil],
                     "VOX 循环: repeat state 0/1/2 → 列表 / 单曲 / 列表循环,别的值认不出")
         expectEqual(C.MusicPlaybackMode.allCases.map { C.voxRepeatState(for: $0) }, [0, nil, 1, 2],
@@ -323,7 +326,6 @@ func runVoxTests() {
         expectEqual(sourceHas(V.artworkScriptLines.joined(separator: "\n"), "is not running then return"), true,
                     "VOX 脚本封面: 先判在不在跑,不把它拉起来")
 
-        typealias L = LocalPlaybackSource
         let vox = "com.coppertino.Vox"
         expectEqual(L.pollsFastWhilePaused(bundleID: vox, pausedFor: 5), true, "VOX 暂停轮询: 刚暂停按播放档问,事件流漏了也 2 秒内认出恢复")
         expectEqual(L.pollsFastWhilePaused(bundleID: vox, pausedFor: L.fastPausedPollWindow + 1), false, "VOX 暂停轮询: 停久了退回暂停档")
@@ -378,7 +380,6 @@ func runVoxTests() {
                     && V.radioSnapshot(station: station, system: sys("Accident - Marjoram", bundle: "com.apple.Music"), now: t0) == nil,
                     true, "VOX 电台: 系统那份只有台名、没有、不是 VOX 的,这一拍没有歌")
 
-        typealias P = PlayerTitleSplit
         let vox = "com.coppertino.Vox"
         expectEqual(P.streamLeadSecs(bundleID: vox) == P.voxStreamLeadSecs && P.streamLeadSecs(bundleID: "com.reamp") == P.streamLeadSecs,
                     true, "VOX 电台: 提前量按播放器给")

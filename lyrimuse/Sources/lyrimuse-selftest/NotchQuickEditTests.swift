@@ -5,9 +5,10 @@ import LyrimuseCore
 // 灵动岛展开卡快捷操作的就地编辑(05 章决策 197):格子模型上的移除 / 添加 / 移动和边界、手势判定、指针离开后的退出、
 // 深链和真手势走同一个入口、编辑期间卡片不收起、新文案各语言齐全。
 
+private typealias E = NotchQuickEdit
+private typealias S = NotchQuickSlots
+
 func runNotchQuickEditTests() {
-    typealias S = NotchQuickSlots
-    typealias E = NotchQuickEdit
     let all: (NotchQuickAction) -> Bool = { _ in true }
 
     // ---- 编辑时画什么 ----

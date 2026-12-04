@@ -8,9 +8,10 @@ import LyrimuseCore
 //   3. 源码契约:面板和设置窗口都经共用入口改布局,设置窗口的右键菜单和 VoiceOver 动作是同一份清单、覆盖同样的操作。
 // 见 06 章决策 111。
 
+private typealias L = MenuBarPanelLayout
+private typealias Tile = MenuBarPanelLayout.Tile
+
 func checkMenuBarPanelLayoutEditing() {
-    typealias L = MenuBarPanelLayout
-    typealias Tile = MenuBarPanelLayout.Tile
 
     // ---- 1. 跟抽之前的面板写法逐字节比 ----
 

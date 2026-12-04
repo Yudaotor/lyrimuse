@@ -2,9 +2,10 @@ import Foundation
 import LyrimuseCore
 
 // 微信读书听书:系统会话的歌手栏装的是正在念的那一小段原文,每段带着新锚点重发一次(PlayerSubtitles)。
+private typealias Line = PlayerSubtitles.Line
+private typealias S = PlayerSubtitles
+
 func runWeReadTests() {
-    typealias S = PlayerSubtitles
-    typealias Line = PlayerSubtitles.Line
     let weread = PlaybackPlayer.weread.bundleIdentifier
 
     // ---- 并进一句 ----

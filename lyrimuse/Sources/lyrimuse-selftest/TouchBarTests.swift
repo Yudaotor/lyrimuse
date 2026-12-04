@@ -10,6 +10,15 @@ import LyrimuseCore
 // 控制器三处的接线;菜单栏左键面板第二排那一格「触控栏歌词」;全局快捷键「展开/收起触控栏歌词」;占满整条的展开收起后功能栏图标重新露面。
 // 由 main.swift 的注册表按组调用。
 
+private typealias Action = TouchBarHotkeyAction
+private typealias Auto = TouchBarAutoPresent
+private typealias P = TouchBarPresence
+private typealias R = RainbowLyrics
+private typealias S = TouchBarLyricsStyle
+private typealias Slot = TouchBarSlot
+
+private typealias TouchBarRGB = (r: Double, g: Double, b: Double)
+
 func runTouchBarTests() {
     func line(_ text: String) -> SyncedLyricLine {
         SyncedLyricLine(romanization: nil, translation: nil, mainText: text, words: nil, wordGroups: nil, side: nil)
@@ -182,7 +191,6 @@ func runTouchBarTests() {
 
     // ---- 有没有触控栏:ControlStrip 没在跑就没有;在跑再看系统报告的主触控栏,查不了按有算 ----
     do {
-        typealias P = TouchBarPresence
         expectEqual(P.isPresent(controlStripRunning: false, touchBarReported: true), false,
                     "触控栏判定: ControlStrip 没在跑就没有(不看下一层)")
         expectEqual(P.isPresent(controlStripRunning: false, touchBarReported: nil), false,
@@ -197,7 +205,6 @@ func runTouchBarTests() {
 
     // ---- 字号:夹进区间;区间里每一档在 30pt 高的触控栏里都放得下 ----
     do {
-        typealias S = TouchBarLyricsStyle
         expectEqual(S.clampedFontSize(16), 16, "触控栏字号: 区间内原样")
         expectEqual(S.clampedFontSize(8), S.fontSizeRange.lowerBound, "触控栏字号: 太小夹到下限")
         expectEqual(S.clampedFontSize(40), S.fontSizeRange.upperBound, "触控栏字号: 太大夹到上限")
@@ -269,18 +276,16 @@ func runTouchBarTests() {
         expectEqual(S.clampedDimLevel(.nan), S.defaultDimLevel, "触控栏暗部亮度: 存坏了用默认值")
 
         // 歌词颜色(17 章决策 51):存过就用存的;没存过按旧的「跟随封面」开关落档;都没有用默认。
-        typealias M = TouchBarLyricsColorMode
-        expectEqual(M.resolved(stored: "custom", legacyFollowsCover: true, fallback: .cover), .custom, "触控栏歌词颜色: 存过的优先")
-        expectEqual(M.resolved(stored: nil, legacyFollowsCover: true, fallback: .white), .cover, "触控栏歌词颜色: 旧开关开着 → 跟随封面")
-        expectEqual(M.resolved(stored: nil, legacyFollowsCover: false, fallback: .cover), .white, "触控栏歌词颜色: 旧开关关着 → 白色")
-        expectEqual(M.resolved(stored: nil, legacyFollowsCover: nil, fallback: .cover), .cover, "触控栏歌词颜色: 都没存过用默认")
-        expectEqual(M.resolved(stored: "bogus", legacyFollowsCover: false, fallback: .cover), .white, "触控栏歌词颜色: 存坏了按旧开关")
-        expectEqual(M.resolved(stored: "rainbow", legacyFollowsCover: true, fallback: .cover), .rainbow, "触控栏歌词颜色: 彩虹存得住")
+        expectEqual(TouchBarLyricsColorMode.resolved(stored: "custom", legacyFollowsCover: true, fallback: .cover), .custom, "触控栏歌词颜色: 存过的优先")
+        expectEqual(TouchBarLyricsColorMode.resolved(stored: nil, legacyFollowsCover: true, fallback: .white), .cover, "触控栏歌词颜色: 旧开关开着 → 跟随封面")
+        expectEqual(TouchBarLyricsColorMode.resolved(stored: nil, legacyFollowsCover: false, fallback: .cover), .white, "触控栏歌词颜色: 旧开关关着 → 白色")
+        expectEqual(TouchBarLyricsColorMode.resolved(stored: nil, legacyFollowsCover: nil, fallback: .cover), .cover, "触控栏歌词颜色: 都没存过用默认")
+        expectEqual(TouchBarLyricsColorMode.resolved(stored: "bogus", legacyFollowsCover: false, fallback: .cover), .white, "触控栏歌词颜色: 存坏了按旧开关")
+        expectEqual(TouchBarLyricsColorMode.resolved(stored: "rainbow", legacyFollowsCover: true, fallback: .cover), .rainbow, "触控栏歌词颜色: 彩虹存得住")
     }
 
     // ---- 彩虹(17 章决策 54):一圈亮度一致、都在 sRGB 色域里、首尾同色;相位全进程一份、按墙钟走 ----
     do {
-        typealias R = RainbowLyrics
         let stops = R.cycleStops
         expectEqual(stops.count, R.huesPerCycle + 1, "彩虹: 一圈色标数 = 色相数 + 首尾重复的一个")
         expectEqual(stops.first, stops.last, "彩虹: 首尾同色,一圈接一圈没有接缝")
@@ -316,15 +321,13 @@ func runTouchBarTests() {
 
     // ---- 黑底上打折的歌词色(未唱的部分、副行):不暗于白字打同一个折,只往亮里补,色相族不变,未唱仍比已唱暗 ----
     do {
-        typealias S = TouchBarLyricsStyle
-        typealias RGB = (r: Double, g: Double, b: Double)
-        func luma(_ c: RGB) -> Double { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
-        func strongest(_ c: RGB) -> Int { c.r >= c.g && c.r >= c.b ? 0 : (c.g >= c.b ? 1 : 2) }
+        func luma(_ c: TouchBarRGB) -> Double { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+        func strongest(_ c: TouchBarRGB) -> Int { c.r >= c.g && c.r >= c.b ? 0 : (c.g >= c.b ? 1 : 2) }
         let white = S.dimmedOnBlack(r: 1, g: 1, b: 1, opacity: 0.45)
         expectEqual(abs(white.r - 0.45) < 0.001 && abs(white.g - 0.45) < 0.001 && abs(white.b - 0.45) < 0.001, true,
                     "触控栏配色: 白字打折就是同一档的灰(白字模式的样子不变)")
         // 深红 / 宝蓝 / 墨绿三种封面均值色,先走「跟随封面」本来那两步得到已唱色。
-        let raws: [RGB] = [(0.55, 0.11, 0.11), (0.16, 0.27, 0.71), (0.12, 0.42, 0.23)]
+        let raws: [TouchBarRGB] = [(0.55, 0.11, 0.11), (0.16, 0.27, 0.71), (0.12, 0.42, 0.23)]
         for raw in raws {
             let base = LocalPlaybackSource.brightenedAccent(r: raw.r, g: raw.g, b: raw.b)
             let sung = LocalPlaybackSource.accentForDarkBackdrop(r: base.r, g: base.g, b: base.b)
@@ -343,7 +346,6 @@ func runTouchBarTests() {
 
     // ---- 副行开着时的两行:各自那一格的高正好是位图高;照图层行画字的办法量墨迹,两行都不出触控栏、也不互相碰 ----
     do {
-        typealias S = TouchBarLyricsStyle
         // 字重同 `TouchBarLyricsCell`:主行 medium、副行 regular。
         let mainFont = NSFont.systemFont(ofSize: CGFloat(S.twoRowMainFontSize), weight: .medium)
         let secondaryFont = NSFont.systemFont(ofSize: CGFloat(S.twoRowSecondaryFontSize), weight: .regular)
@@ -404,25 +406,24 @@ func runTouchBarTests() {
         expectEqual(TouchBarSlot.order(artworkSide: .leading, controlsSide: .leading, showsArtwork: false,
                                        showsControls: false, showsCollapseKey: false, showsMoreKey: false),
                     [.lyrics], "触控栏排列: 关掉「⋯」键就没有它")
-        typealias M = TouchBarMorePage
-        expectEqual(M.items(hasDuration: true, isAdBreak: false, supportsFavorite: true, canShuffle: true, canRepeat: true, supportsVolume: true),
+        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: true, canShuffle: true, canRepeat: true, supportsVolume: true),
                     [.back, .progress, .offset, .favorite, .shuffle, .repeat, .volume], "更多页: 全都支持时七项、顺序固定")
-        expectEqual(M.items(hasDuration: false, isAdBreak: false, supportsFavorite: false, canShuffle: false, canRepeat: false,
+        expectEqual(TouchBarMorePage.items(hasDuration: false, isAdBreak: false, supportsFavorite: false, canShuffle: false, canRepeat: false,
                             supportsVolume: false),
                     [.back, .offset], "更多页: 不知道时长、什么都不支持时只有返回和歌词校准")
-        expectEqual(M.items(hasDuration: true, isAdBreak: false, supportsFavorite: false, canShuffle: false, canRepeat: true,
+        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: false, canShuffle: false, canRepeat: true,
                             supportsVolume: false),
                     [.back, .progress, .offset, .repeat], "更多页: 只有循环(QQ 音乐那种)")
-        expectEqual(M.items(hasDuration: true, isAdBreak: false, supportsFavorite: false, canShuffle: true, canRepeat: true,
+        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: false, supportsFavorite: false, canShuffle: true, canRepeat: true,
                             supportsVolume: true),
                     [.back, .progress, .offset, .shuffle, .repeat, .volume], "更多页: 没有喜欢(Spotify 那种)")
-        expectEqual(M.items(hasDuration: true, isAdBreak: true, supportsFavorite: false, canShuffle: true, canRepeat: true,
+        expectEqual(TouchBarMorePage.items(hasDuration: true, isAdBreak: true, supportsFavorite: false, canShuffle: true, canRepeat: true,
                             supportsVolume: false),
                     [.back, .progress, .shuffle, .repeat], "更多页: 广告期间不放歌词校准")
-        expectEqual(M.autoReturnDelayMs, 8_000, "更多页: 8 秒没有操作回到歌词")
+        expectEqual(TouchBarMorePage.autoReturnDelayMs, 8_000, "更多页: 8 秒没有操作回到歌词")
         // 不占满整条时只有约 621pt(决策 48):返回、校准、喜欢、随机、循环按定宽排,两条滑杆缩到最窄,刚好放得下全部七项。
-        let narrow = 3 * M.keyWidth + (M.keyWidth * 2 + 8 + M.offsetReadoutWidth) + M.keyWidth
-            + M.progressMinWidth + M.volumeMinWidth + 6 * 8
+        let narrow = 3 * TouchBarMorePage.keyWidth + (TouchBarMorePage.keyWidth * 2 + 8 + TouchBarMorePage.offsetReadoutWidth) + TouchBarMorePage.keyWidth
+            + TouchBarMorePage.progressMinWidth + TouchBarMorePage.volumeMinWidth + 6 * 8
         expectEqual(narrow <= 621, true, "更多页: 不占满整条时七项按最窄宽度排得下(\(narrow)pt)")
     }
 
@@ -449,7 +450,6 @@ func runTouchBarTests() {
         expectEqual(sides.allSatisfy { !order($0.0, $0.1).contains(.collapse) }, true,
                     "触控栏排列: 不要时没有自己的收起键(用系统的 ✕)")
         // 系统不给 ✕ 的两种情形放自己的:占满整条(隐藏功能栏)、本 App 在前台(模拟器实测,见 17 章)。
-        typealias Slot = TouchBarSlot
         expectEqual(Slot.showsCollapseKey(fullWidth: true, appIsActive: false, canMinimize: true), true,
                     "触控栏收起键: 占满整条时系统不给 ✕,放自己的")
         expectEqual(Slot.showsCollapseKey(fullWidth: false, appIsActive: true, canMinimize: true), true,
@@ -469,7 +469,6 @@ func runTouchBarTests() {
 
     // ---- 快捷键「展开/收起触控栏歌词」:照此刻看不看得见来翻,总开关关着先打开;没有触控栏、取不到系统入口时只说明 ----
     do {
-        typealias Action = TouchBarHotkeyAction
         let bools = [true, false]
         expectEqual(bools.allSatisfy { available in bools.allSatisfy { on in bools.allSatisfy { visible in
             Action.resolve(touchBarPresent: false, entryPointsAvailable: available, switchOn: on, visible: visible)
@@ -581,7 +580,6 @@ func runTouchBarTests() {
                      TextInputFocus.isTextInput(role: nil, subrole: nil)], [false, false, false, false, false],
                     "输入框判据: 密码框、网页区域、按钮、分组、读不到都不算")
 
-        typealias Auto = TouchBarAutoPresent
         let on = Auto.Options(expandOnPlay: false, collapseWhenPaused: false, collapseWhenNoLyrics: false, collapseWhileTyping: true)
         let off = Auto.Options(expandOnPlay: false, collapseWhenPaused: false, collapseWhenNoLyrics: false)
         let all = Auto.Options(expandOnPlay: true, collapseWhenPaused: true, collapseWhenNoLyrics: true, collapseWhileTyping: true)
@@ -695,7 +693,6 @@ func runTouchBarTests() {
 
     // ---- 自动展开 / 收起(TouchBarAutoPresent,17 章决策 45)----
     do {
-        typealias Auto = TouchBarAutoPresent
         func opts(play: Bool = false, pause: Bool = false, noLyrics: Bool = false) -> Auto.Options {
             .init(expandOnPlay: play, collapseWhenPaused: pause, collapseWhenNoLyrics: noLyrics)
         }

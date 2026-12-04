@@ -1,10 +1,11 @@
 import AppKit
 import LyrimuseCore
 
+private typealias Z = OverlayFontZoom
+
 /// 悬浮歌词上按住 ⌘ 滚动调字号(`OverlayFontZoom`,04 章决策 62)的纯计算部分。在 `runOverlayTests` 里调用。
 @MainActor
 func overlayFontZoomChecks() {
-    typealias Z = OverlayFontZoom
     expectEqual(Z.modifier, .command, "调字号: 按住 ⌘")
     // 方向:滚轮往前推、手指往上 = 放大,自然滚动开着时系统给的量是反的。
     expectEqual(Z.deviceDeltaY(3, invertedFromDevice: false), 3, "调字号: 没开自然滚动,量照原样")

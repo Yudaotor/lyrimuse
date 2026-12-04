@@ -2,10 +2,12 @@ import Foundation
 import LyrimuseCore
 
 // 诊断包「Automation permission」「Browser permissions」「Accessibility / Full Disk Access」三段的判据。由 runOpsDiagnosticsTests 调用。
+private typealias D = PermissionDiagnostics
+private typealias P = AutomationReadProbe
+
 @MainActor
 func permissionDiagnosticsChecks() {
     print("\n== 权限诊断 ==")
-    typealias D = PermissionDiagnostics
     let music = PlaybackPlayer.appleMusic.bundleIdentifier
 
     // ---- 自动化:每家都有只读探测 ----
@@ -26,7 +28,6 @@ func permissionDiagnosticsChecks() {
 
     // ---- 自动化:osascript 结果解析 ----
     do {
-        typealias P = AutomationReadProbe
         func parse(_ text: String, status: Int32 = 0, timedOut: Bool = false) -> D.ReadProbe {
             P.parse(status: status, stdout: Data(text.utf8), timedOut: timedOut)
         }

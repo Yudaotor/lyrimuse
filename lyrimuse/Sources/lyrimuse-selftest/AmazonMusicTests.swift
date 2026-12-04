@@ -1,10 +1,13 @@
 import Foundation
 import LyrimuseCore
 
+private typealias P = AmazonMusicPlayhead
+private typealias U = AmazonMusicUIProbe
+private typealias W = AmazonMusicLogWatcher
+
 /// Amazon Music 的位置:日志重放 / 自记时 / 开播校准 / 陈旧元数据。样例 `shared/testdata/amazonmusic.log`
 /// 跟引擎的 amazonmusic_test.go 共用,两侧断言的数必须一致。
 func runAmazonMusicTests() {
-    typealias P = AmazonMusicPlayhead
     func at(_ hhmmss: String, _ frac: Double = 0) -> Date {
         P.lineTimestamp("260928:" + hhmmss)!.addingTimeInterval(frac)
     }
@@ -275,7 +278,6 @@ func runAmazonMusicTests() {
         expectEqual(recal.map { $0.leadRefinements == 0 && $0.leadRange.map { abs($0.upperBound - $0.lowerBound - 0.4) < 0.001 } == true },
                     true, "Amazon 叠窄: 卡顿后的重新校准从头量,不跟卡顿前的区间叠")
 
-        typealias U = AmazonMusicUIProbe
         expectEqual(U.parseClock("02:24").map { $0.seconds }, 144, "Amazon 界面: 已播 mm:ss")
         expectEqual(U.parseClock("-01:05").map { [$0.seconds, $0.negative ? 1 : 0] }, [65, 1], "Amazon 界面: 剩余带负号")
         expectEqual(U.parseClock("1:02:03").map { $0.seconds }, 3723, "Amazon 界面: 带小时")
@@ -372,7 +374,6 @@ func runAmazonMusicTests() {
 
     // ---- 校准重试:前三次隔 5 秒,之后隔 30 秒,不放弃 ----
     do {
-        typealias W = AmazonMusicLogWatcher
         let t0 = at("030000")
         expectEqual(W.mayRetryCalibration(count: 1, lastAt: t0, now: t0.addingTimeInterval(5)), true, "Amazon 校准: 头几次隔 5 秒再试")
         expectEqual(W.mayRetryCalibration(count: 1, lastAt: t0, now: t0.addingTimeInterval(4)), false, "Amazon 校准: 不到 5 秒不试")

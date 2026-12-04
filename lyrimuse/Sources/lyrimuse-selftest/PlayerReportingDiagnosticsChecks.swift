@@ -2,6 +2,9 @@ import Foundation
 import LyrimuseCore
 
 // 诊断包「Now Playing reporting」一段和「在出声但没报 Now Playing」那行日志的判据。由 runOpsDiagnosticsTests 调用。
+private typealias D = PlayerReportingDiagnostics
+private typealias P = NowPlayingClientsProbe
+
 @MainActor
 func playerReportingDiagnosticsChecks() {
     print("\n== 播放器报不报 Now Playing 的诊断 ==")
@@ -21,7 +24,6 @@ func playerReportingDiagnosticsChecks() {
 
     // ---- 诊断单问的输出 ----
     do {
-        typealias P = NowPlayingClientsProbe
         expectEqual(P.decodeDiagnosticAnswer(Data("null\n".utf8)), .notReporting, "单问: null 是没在报")
         expectEqual(P.decodeDiagnosticAnswer(Data(#"{"title":"A","playing":true,"duration":200,"elapsedTime":12.5}"#.utf8)),
                     .reporting(playing: true, hasTitle: true, duration: 200, elapsed: 12.5), "单问: 在报")
@@ -32,7 +34,6 @@ func playerReportingDiagnosticsChecks() {
 
     // ---- 要查哪几个播放器 ----
     do {
-        typealias D = PlayerReportingDiagnostics
         expectEqual(D.watchedPlayers(selected: [.qqMusic]) { _ in true }, [.qqMusic], "要查: 只看勾选的")
         expectEqual(D.watchedPlayers(selected: [.auto]) { $0 == .spotify }, [.spotify], "要查: 自动识别时加上在跑的内置播放器")
         expectEqual(D.watchedPlayers(selected: [.auto, .qqMusic]) { $0 == .netease }, [.netease, .qqMusic],
@@ -41,7 +42,6 @@ func playerReportingDiagnosticsChecks() {
 
     // ---- 诊断包那一段 ----
     do {
-        typealias D = PlayerReportingDiagnostics
         func lines(_ output: ProcessAudioOutput.OutputState, _ answer: NowPlayingClientsProbe.DiagnosticAnswer) -> [String] {
             D.reportLines(selected: [.qqMusic], lastFailure: "no app is reporting Now Playing",
                           pid: { $0 == qq ? 812 : nil }, output: { _ in output }, ask: { _, _ in answer })
@@ -84,7 +84,6 @@ func playerReportingDiagnosticsChecks() {
 
     // ---- 运行时那行日志 ----
     do {
-        typealias D = PlayerReportingDiagnostics
         let hits = D.outputtingPlayers(selected: [.qqMusic], outputting: [qqIPad, "com.other"])
         expectEqual(hits.map(\.name), ["qq_music"], "日志: 别的版本在出声也算勾选的这个")
         expectEqual(hits.map(\.bundleID), [qq], "日志: 报本体 bundle id")
@@ -104,7 +103,6 @@ func playerReportingDiagnosticsChecks() {
 
     // ---- 播放器自己的开关让它不报:提示 ----
     do {
-        typealias D = PlayerReportingDiagnostics
         let neteaseIPad = NetEaseIPadNowPlaying.bundleID
         expectEqual(Set(D.reportingSwitchCauses.keys), [qq, qqIPad, neteaseIPad], "开关提示: 只认 QQ 两版和网易云 iPad 版")
         expectEqual(D.reportingSwitchCandidates(unreported: [("qq_music", qq)], outputting: [qq]), [qq], "开关提示: QQ Mac 版在出声")

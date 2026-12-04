@@ -1,9 +1,11 @@
 import Foundation
 import LyrimuseCore
 
+private typealias F = PlayerOpenFile
+private typealias R = RepeatedTagValues
+
 /// 本机文件多值标签(`RepeatedTagValues`):「;」连着的乱码和正常文字收成一份,正常含「;」的歌名、多歌手不误伤,只接在本机文件那几条路。
 func runRepeatedTagValuesTests() {
-    typealias R = RepeatedTagValues
     let eason = "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8};陈奕迅"
     let cloudy = "\u{D2}\u{F5}\u{CC}\u{EC}\u{BF}\u{EC}\u{C0}\u{D6};阴天快乐"
     let rice = "rice & shine;rice & shine"
@@ -103,7 +105,6 @@ func runRepeatedTagValuesTests() {
                 "多值标签: reAMP 拆标题拆出来的那份拆完再收,封面载荷跟它对得上")
 
     // ---- 按开着的文件认:报的不是标签原样(MyGo 用「, 」连歌手,网易云把歌手换成在线曲库那份)----
-    typealias F = PlayerOpenFile
     let mygoArtist = "\u{B3}\u{C2}\u{DE}\u{C8}\u{D1}\u{B8}, 陈奕迅"
     func loose(_ artist: String, _ title: String, _ duration: Double? = 260, tags: LocalAudioFileTags = sample) -> Bool {
         F.repeatsMatch(reportedArtist: artist, reportedTitle: title, reportedDuration: duration, tags: tags)

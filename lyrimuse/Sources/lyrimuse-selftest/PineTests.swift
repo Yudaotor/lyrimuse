@@ -1,12 +1,15 @@
 import Foundation
 import LyrimuseCore
 
+private typealias H = PinePlayhead
+private typealias M = PineMenuControl
+private typealias P = PinePlayerInfo
+private typealias PV = PineVolume
+
 /// Pine Player:系统那份歌手一栏的拆法、按开着的文件认曲目、整秒锚点换成准的位置(开播两份锚点、暂停恢复接上、进度条校准)、
 /// 失焦时按快捷键认菜单项、接线契约。锚点与进度条跳格的时刻照真机录到的数(咔哒文件 2 秒一声,真起播在 935.206)。
 @MainActor
 func runPineTests() {
-    typealias P = PinePlayerInfo
-    typealias H = PinePlayhead
 
     // ---- 系统那份该是什么样 ----
     do {
@@ -389,7 +392,6 @@ func runPineTests() {
 
     // ---- 循环:「重复模式」子菜单 ----
     do {
-        typealias M = PineMenuControl
         expectEqual([0, 1, 2, 3, 4].map { M.mode(checkedIndex: $0) }, [.repeatAll, .list, .repeatOne, .list, nil],
                     "Pine 循环: 所有曲目是列表循环,第二项(列表放一遍就停)和无都显示成关,一首乐曲是单曲")
         expectEqual(M.indexToPress(for: .repeatOne, checkedIndex: 0), 2, "Pine 循环: 列表循环切单曲按第三项")
@@ -418,7 +420,6 @@ func runPineTests() {
         expectEqual(PlaybackMenuControl.command(forMenuKey: " ", modifiers: none, player: .qqMusic), nil, "Pine 菜单: 别的播放器不按快捷键认")
         expectEqual(PlaybackMenuControl.players.contains(.pinePlayer), true, "Pine 菜单: 失焦时走菜单")
         // 音量:主窗口里取值正好 0~1 的那根滑块(另一根是进度条,最大值是整秒时长)。
-        typealias PV = PineVolume
         let bar = PV.Slider(min: 0, max: 245, value: 12), volume = PV.Slider(min: 0, max: 1, value: 0.62)
         expectEqual(PV.volumeIndex([bar, volume]), 1, "Pine 音量: 认 0~1 那根")
         expectEqual(PV.volumeIndex([bar]), nil, "Pine 音量: 只有进度条认不出")
@@ -434,23 +435,22 @@ func runPineTests() {
 
     // ---- 播放列表(给引擎预解析)----
     do {
-        typealias L = PinePlaylist
-        expectEqual(L.track(.init(title: "The City (Firecracker)", artistAlbum: "Unwoman ∙ Unremembered", duration: "04:44",
+        expectEqual(PinePlaylist.track(.init(title: "The City (Firecracker)", artistAlbum: "Unwoman ∙ Unremembered", duration: "04:44",
                                   fileName: "2011-09-unwoman-theCityfirecracker.mp3")),
                     .init(title: "The City (Firecracker)", artist: "Unwoman", album: "Unremembered", duration: 284,
                           file: "2011-09-unwoman-theCityfirecracker.mp3"),
                     "Pine 列表: 「歌手 ∙ 专辑」拆开(两边带空格),时长换成秒,文件名带上")
-        expectEqual(L.track(.init(title: "你的答案", artistAlbum: "阿冗", duration: "03:39", fileName: "阿冗 - 你的答案.mp3")).artist, "阿冗",
+        expectEqual(PinePlaylist.track(.init(title: "你的答案", artistAlbum: "阿冗", duration: "03:39", fileName: "阿冗 - 你的答案.mp3")).artist, "阿冗",
                     "Pine 列表: 没有专辑时整栏是歌手")
-        let untagged = L.track(.init(title: "周杰伦 - 稻香.mp3", artistAlbum: " ", duration: "03:43", fileName: "周杰伦 - 稻香.mp3"))
-        let parsed = L.track(.init(title: "周杰伦 - 稻香", artistAlbum: "周杰伦", duration: "03:43", fileName: "周杰伦 - 稻香.mp3"))
+        let untagged = PinePlaylist.track(.init(title: "周杰伦 - 稻香.mp3", artistAlbum: " ", duration: "03:43", fileName: "周杰伦 - 稻香.mp3"))
+        let parsed = PinePlaylist.track(.init(title: "周杰伦 - 稻香", artistAlbum: "周杰伦", duration: "03:43", fileName: "周杰伦 - 稻香.mp3"))
         expectEqual([untagged.title, untagged.artist, parsed.title, parsed.artist], ["稻香", "周杰伦", "稻香", "周杰伦"],
                     "Pine 列表: 没写标签的(解析文件名前后两种写法)按文件名拆,跟放到时一样")
-        expectEqual(["03:39", "1:02:03", "0:07", "", "3", "a:b", "1:2:3:4"].map(L.duration), [219, 3723, 7, nil, nil, nil, nil],
+        expectEqual(["03:39", "1:02:03", "0:07", "", "3", "a:b", "1:2:3:4"].map(PinePlaylist.duration), [219, 3723, 7, nil, nil, nil, nil],
                     "Pine 列表: 时长 mm:ss / h:mm:ss,别的认不出")
-        expectEqual([0, 1, 2, 3, 4, nil].map(L.repeating(checkedIndex:)), ["all", "off", "one", "stop", nil, nil],
+        expectEqual([0, 1, 2, 3, 4, nil].map(PinePlaylist.repeating(checkedIndex:)), ["all", "off", "one", "stop", nil, nil],
                     "Pine 列表: 四项依次换成 all / off(放一遍就停)/ one / stop(「无」,放完这首就停),读不出不报")
-        let reply = L.QueueReply(tracks: [.init(title: "A", artist: "B", album: "", duration: 1, file: "a.mp3")], repeating: "all")
+        let reply = PinePlaylist.QueueReply(tracks: [.init(title: "A", artist: "B", album: "", duration: 1, file: "a.mp3")], repeating: "all")
         expectEqual(PlayerQueryServer.encodedReply(reply),
                     #"{"repeating":"all","tracks":[{"album":"","artist":"B","duration":1,"file":"a.mp3","title":"A"}]}"#,
                     "Pine 列表: 交给引擎的 JSON(键名跟 pinequeue.go 一起改)")
@@ -463,7 +463,7 @@ func runPineTests() {
             (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
         }
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
-        expectEqual(sourceHas(client, "reportedElapsed = amazonPosition ?? radioPosition ?? pine?.position ?? cog?.position ?? iina?.position ?? vlc?.position ?? swinsian?.position ?? foobarLoop ?? stretched"), true,
+        expectEqual(sourceHas(client, "let positions: [Double?] = [amazonPosition, radioPosition, pine?.position, cog?.position, iina?.position, vlc?.position, swinsian?.position, foobarLoop, stretched]"), true,
                     "Pine 接线: 解码那一拍位置换成 PinePlayhead")
         expectEqual(sourceHas(client, "PlayerTitleSplit.applied(to: PinePlayerInfo.adapted(PlayerSubtitles.adapted(raw)))"), true,
                     "Pine 接线: 曲目在公开出口换,主路径、焦点回退、通道坏了三条路都过")

@@ -3,6 +3,8 @@ import Foundation
 import JavaScriptCore
 import LyrimuseCore
 
+private final class Flipped: NSView { override var isFlipped: Bool { true } }
+
 /// 网页歌词(19 章):HTTP 解析 / WebSocket 握手与分帧 / 谁能打开 / 副屏尺寸 / OBS 消息 / 离屏拼图层树,外加几条接线契约。
 @MainActor
 func runWebLyricsTests() {
@@ -684,7 +686,6 @@ func runWebLyricsTests() {
 
     // ---- 离屏拼图层树 ----
     do {
-        final class Flipped: NSView { override var isFlipped: Bool { true } }
         let root = NSView(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
         root.wantsLayer = true
         let child = Flipped(frame: CGRect(x: 10, y: 20, width: 100, height: 50))

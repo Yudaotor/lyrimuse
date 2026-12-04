@@ -1,11 +1,14 @@
 import Foundation
 import LyrimuseCore
 
+private typealias A = PlexampPlayerAPI
+private typealias C = MusicPlaybackController
+private typealias L = LocalPlaybackSource
+private typealias S = PlexampSessionAnchor
+
 /// Plexamp:本机播放器接口(32500)的时间线解析、循环档、失焦控制的路径,以及接线契约。时间线样本照真机录到的应答。
 @MainActor
 func runPlexampTests() {
-    typealias A = PlexampPlayerAPI
-    typealias C = MusicPlaybackController
 
     // ---- 时间线 ----
     do {
@@ -56,7 +59,6 @@ func runPlexampTests() {
 
     // ---- 开播锚点 ----
     do {
-        typealias L = LocalPlaybackSource
         let b = PlaybackPlayer.plexamp.bundleIdentifier
         expectEqual([L.plexampFreshStartLead(bundleID: b, anchorElapsed: 0, previousPlayedToEnd: false, electron: true),
                      L.plexampFreshStartLead(bundleID: b, anchorElapsed: 0, previousPlayedToEnd: false, electron: false),
@@ -78,7 +80,6 @@ func runPlexampTests() {
 
     // ---- 4.50 起系统会话的位置补全 ----
     do {
-        typealias S = PlexampSessionAnchor
         func ts(_ x: Double) -> String { MediaControlMicros.timestampString(1_794_080_000_000_000 + x * 1_000_000)! }
         // 开播:在放、带时刻、没位置 → 从 0 起算
         let start = S.fill(identity: "a", playing: true, elapsed: nil, timestamp: ts(0.79), rate: 1, last: nil)
