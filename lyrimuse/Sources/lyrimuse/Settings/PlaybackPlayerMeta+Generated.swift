@@ -36,7 +36,7 @@ extension PlaybackPlayer {
         case .weread: return L10n.t("微信读书")
         case .seratoDJ: return "Serato DJ"
         case .iina: return "IINA"
-        case .anyListen: return "any-listen"
+        case .anyListen: return "Any Listen"
         case .vlc: return "VLC"
         case .auto: return L10n.t("自动识别")
         }

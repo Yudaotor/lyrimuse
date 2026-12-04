@@ -715,7 +715,7 @@ final class PlaybackCoordinator: ObservableObject {
     /// 见 volumeHint。只换文案和音量,不读文件(读盘在 `volumeHintReading`)。
     private func applyVolumeHint(_ reading: VolumeHintReading) {
         let hint: String? = switch reading.kind {
-        case .anyListen: L10n.t("请在 any-listen 中调节音量")
+        case .anyListen: L10n.t("请在 Any Listen 中调节音量")
         case .lxMusicOpenAPIOff: L10n.t("在洛雪音乐的设置中开启开放 API 后可调节音量")
         case nil: nil
         }

@@ -10,11 +10,11 @@ App 从本机播放器读取状态,从 `../lyrimuse-engine/` 写入的缓存读�
 可通过 AppleScript 读取和控制,需要「自动化」权限;其余内置播放器的基础曲目信息通过系统级 MediaRemote
 读取,不需要权限。引擎随 `.app` 打包,负责联网查歌词和封面,常驻服务在引导或设置中启用。
 
-QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、汽水音乐和 Amazon Music 的随机、循环、喜欢这类按键,以及 reAMP、foobar2000、Cog 的随机、循环和音量,any-listen 的随机、循环、喜欢,要读、按播放器
-自己的界面,需要「辅助功能」权限(any-listen 按它网页播放条上的键,`AnyListenControls`);reAMP 暂停着重新打开同一首时,读它的进度条认出是从头放,也用这份权限。Pine Player 报的进度只到整秒,
+QQ 音乐、网易云音乐、酷狗音乐、酷我音乐、汽水音乐和 Amazon Music 的随机、循环、喜欢这类按键,以及 reAMP、foobar2000、Cog 的随机、循环和音量,Any Listen 的随机、循环、喜欢,要读、按播放器
+自己的界面,需要「辅助功能」权限(Any Listen 按它网页播放条上的键,`AnyListenControls`);reAMP 暂停着重新打开同一首时,读它的进度条认出是从头放,也用这份权限。Pine Player 报的进度只到整秒,
 跳转、恢复之后读它界面上的进度条把位置补准(`PinePlayhead`),也用这份权限。Cog 每来一份新锚点就读它窗口里的 Position 滑块把位置补准(`CogPlayhead`),同样用这份权限。IINA 开播、改速之后读它窗口里的进度滑块把位置补准(`IINAPlayhead`),同样用这份权限。系统的「正在播放」被别的 App(浏览器视频)占着时,QQ 音乐 / 网易云 / 酷我 / Pine Player / foobar2000 / Cog 的播放 / 暂停、上一首、
-下一首改按它们自己菜单栏里的项、IINA 改按它音乐模式窗口里的键、any-listen 改按它网页播放条上的键(`PlaybackMenuControl`),也用这份权限,IINA 只开着视频窗口时、
-any-listen 的网页树从没建好过而窗口又被盖满时三键画灰;
+下一首改按它们自己菜单栏里的项、IINA 改按它音乐模式窗口里的键、Any Listen 改按它网页播放条上的键(`PlaybackMenuControl`),也用这份权限,IINA 只开着视频窗口时、
+Any Listen 的网页树从没建好过而窗口又被盖满时三键画灰;
 IINA 的循环读它菜单里的勾、按音乐模式窗口里的循环键(`IINAControls`),同样用这份权限;没授权时按这几颗键打开设置的播放器页。
 VLC 不读界面:位置按系统那份整秒读数逐份收窄(`VLCPlayhead`),音量、焦点被占时的播放 / 暂停、上一首、下一首和停播页「继续播放」发它自己的
 AppleScript,要「自动化」权限;没授权时后台不读音量、不替用户弹授权框。

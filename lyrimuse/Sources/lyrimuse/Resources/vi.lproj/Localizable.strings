@@ -2917,8 +2917,8 @@
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Hãy phát một bài hát trước, rồi chọn “Tìm lời bài hát…”";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Bật công cụ lời bài hát và các quyền dưới đây; quyền nào chưa bật chỉ ảnh hưởng đến tính năng tương ứng";
 "请在 @BotFather 中核对 Token" = "Kiểm tra lại token với @BotFather";
+"请在 Any Listen 中调节音量" = "Hãy chỉnh âm lượng trong Any Listen";
 "请在 Pear Desktop 中点「允许」" = "Hãy bấm “Cho phép” trong Pear Desktop";
-"请在 any-listen 中调节音量" = "Hãy chỉnh âm lượng trong any-listen";
 "请在「访问令牌」中填写以 tk_ 开头的令牌，或「用户名:密码」" = "Trong “Token truy cập”, điền token bắt đầu bằng tk_, hoặc “tên người dùng:mật khẩu”";
 "请在平台上重新拷贝地址" = "Sao chép lại địa chỉ trên nền tảng";
 "请在机器人安全设置中关闭 IP 白名单，或改用签名校验" = "Tắt danh sách IP cho phép trong cài đặt bảo mật của bot, hoặc chuyển sang xác minh chữ ký";

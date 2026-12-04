@@ -348676,103 +348676,103 @@
         }
       }
     },
-    "请在 any-listen 中调节音量" : {
+    "请在 Any Listen 中调节音量" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regle die Lautstärke in any-listen"
+            "value" : "Regle die Lautstärke in Any Listen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adjust the volume in any-listen"
+            "value" : "Adjust the volume in Any Listen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajusta el volumen en any-listen"
+            "value" : "Ajusta el volumen en Any Listen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglez le volume dans any-listen"
+            "value" : "Réglez le volume dans Any Listen"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "वॉल्यूम any-listen में बदलें"
+            "value" : "वॉल्यूम Any Listen में बदलें"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Regola il volume in any-listen"
+            "value" : "Regola il volume in Any Listen"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音量はany-listenで調整してください"
+            "value" : "音量はAny Listenで調整してください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "음량은 any-listen에서 조절해 주세요"
+            "value" : "음량은 Any Listen에서 조절해 주세요"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajuste o volume no any-listen"
+            "value" : "Ajuste o volume no Any Listen"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Регулируйте громкость в any-listen"
+            "value" : "Регулируйте громкость в Any Listen"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ปรับระดับเสียงใน any-listen"
+            "value" : "ปรับระดับเสียงใน Any Listen"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses yüksekliğini any-listen uygulamasında ayarlayın"
+            "value" : "Ses yüksekliğini Any Listen uygulamasında ayarlayın"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Регулюйте гучність в any-listen"
+            "value" : "Регулюйте гучність в Any Listen"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hãy chỉnh âm lượng trong any-listen"
+            "value" : "Hãy chỉnh âm lượng trong Any Listen"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在 any-listen 中调节音量"
+            "value" : "请在 Any Listen 中调节音量"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在 any-listen 中調整音量"
+            "value" : "請在 Any Listen 中調整音量"
           }
         }
       }

@@ -345,8 +345,8 @@ private func checkDiscordActivity() {
                  DiscordPresence.Application.iina.registeredName], ["iina", "1576850152323424318", "IINA"],
                 "Discord 应用: IINA 归自己的应用")
     expectEqual([app(.anyListen).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.anyListen.bundleIdentifier, webPlatformID: nil),
-                 DiscordPresence.Application.anyListen.registeredName], ["anyListen", "1577627372096847922", "any-listen"],
-                "Discord 应用: any-listen 归自己的应用")
+                 DiscordPresence.Application.anyListen.registeredName], ["anyListen", "1577627372096847922", "Any Listen"],
+                "Discord 应用: Any Listen 归自己的应用")
     expectEqual([app(.vlc).rawValue, DiscordPresence.applicationID(forBundleID: PlaybackPlayer.vlc.bundleIdentifier, webPlatformID: nil),
                  DiscordPresence.Application.vlc.registeredName], ["vlc", "1578448383008317500", "VLC"],
                 "Discord 应用: VLC 归自己的应用")

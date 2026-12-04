@@ -116,7 +116,7 @@ public enum DiscordPresence {
             case .cog: return "Cog"
             case .seratoDJ: return "Serato DJ"
             case .iina: return "IINA"
-            case .anyListen: return "any-listen"
+            case .anyListen: return "Any Listen"
             case .vlc: return "VLC"
             }
         }

@@ -397,8 +397,8 @@ func sourceDisplayName(_ source: String) -> String {
     case "localfile": return L10n.t("本地歌词文件")
     // 洛雪本地歌词——同 KKBOX,不在 LyricsSource 里,只在这份词确实来自洛雪存下的那份时显示。
     case "lxmusic": return L10n.t("洛雪音乐")
-    // any-listen 本地歌词——品牌名,各语言都写 any-listen。同 KKBOX,只在这份词确实来自它存下的那份时显示。
-    case "anylisten": return "any-listen"
+    // Any Listen 本地歌词——品牌名,各语言都写 Any Listen。同 KKBOX,只在这份词确实来自它存下的那份时显示。
+    case "anylisten": return "Any Listen"
     // 用户在「搜索候选歌词」里导入的文件。
     case "import": return L10n.t("导入的文件")
     case "": return L10n.t("无来源")

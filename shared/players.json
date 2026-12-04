@@ -714,7 +714,7 @@
       "goBundleConst": "anyListenBundleID",
       "processName": "any-listen",
       "displayName": {
-        "literal": "any-listen"
+        "literal": "Any Listen"
       },
       "scrobbleLabel": "any-listen (macOS)",
       "nativeLyricSource": "anylisten",

@@ -3020,8 +3020,8 @@
 "请先播放一首歌曲，再选择「搜索歌词…」" = "Toque uma música e escolha “Buscar letra…” de novo";
 "请启用歌词引擎，并开启以下权限；未开启的权限仅影响对应功能" = "Ative o motor de letras e as permissões abaixo; uma permissão desativada só afeta o próprio recurso";
 "请在 @BotFather 中核对 Token" = "Confira o token com o @BotFather";
+"请在 Any Listen 中调节音量" = "Ajuste o volume no Any Listen";
 "请在 Pear Desktop 中点「允许」" = "Clique em “Permitir” no Pear Desktop";
-"请在 any-listen 中调节音量" = "Ajuste o volume no any-listen";
 "请在「访问令牌」中填写以 tk_ 开头的令牌，或「用户名:密码」" = "Digite um token que começa com tk_ ou “usuário:senha” em “Token de acesso”";
 "请在平台上重新拷贝地址" = "Copie a URL da plataforma de novo";
 "请在机器人安全设置中关闭 IP 白名单，或改用签名校验" = "Desative a lista de IPs permitidos nos ajustes de segurança do bot ou use a verificação por assinatura";
