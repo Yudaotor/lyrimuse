@@ -662,6 +662,15 @@ final class PlaybackCoordinator: ObservableObject {
         return await MusicAutomationPermission.checkAppleMusicSafely(askIfNeeded: false)
     }
 
+    /// 播放模式不发脚本、不用等「自动化」授权的播放器:VLC 的随机 / 循环读它的菜单(辅助功能,没授权读出来是 nil,不弹框)。
+    nonisolated static let modeReadsWithoutScript: Set<PlaybackPlayer> = [.vlc]
+
+    /// 后台回读播放模式前的判断,见 `modeReadsWithoutScript`。
+    nonisolated private static func modeRefreshAllowed(for player: PlaybackPlayer) async -> Bool {
+        if modeReadsWithoutScript.contains(player) { return true }
+        return await backgroundRefreshAllowed(for: player)
+    }
+
     /// 模拟播放带了音量(`debug/simulate?volume=`):喜欢、播放模式照模拟播放器没有,音量用模拟那一份。
     private func applySimulatedVolume(_ value: Int) {
         if isFavorited != nil { isFavorited = nil }
@@ -670,9 +679,9 @@ final class PlaybackCoordinator: ObservableObject {
         if soundVolume != value { soundVolume = value }
     }
 
-    private func clearExtendedControls() {
+    private func clearExtendedControls(mode: MusicPlaybackController.PlaybackModeState? = nil) {
         if isFavorited != nil { isFavorited = nil }
-        applyPlaybackMode(nil)
+        applyPlaybackMode(mode)
         if soundVolume != nil { soundVolume = nil }
         applyVolumeHint(.none)
     }
@@ -742,7 +751,8 @@ final class PlaybackCoordinator: ObservableObject {
         let volSeq = volumeActionSeq
         Task.detached(priority: .utility) {
             guard await Self.backgroundRefreshAllowed(for: player) else {
-                await MainActor.run { [weak self] in self?.clearExtendedControls() }
+                let mode = Self.modeReadsWithoutScript.contains(player) ? MusicPlaybackController.playbackMode(for: player) : nil
+                await MainActor.run { [weak self] in self?.clearExtendedControls(mode: mode) }
                 return
             }
             let state = MusicPlaybackController.extendedControlsState(
@@ -817,7 +827,7 @@ final class PlaybackCoordinator: ObservableObject {
         }
         let seq = playbackModeActionSeq
         Task.detached(priority: .utility) {
-            let value = await Self.backgroundRefreshAllowed(for: player)
+            let value = await Self.modeRefreshAllowed(for: player)
                 ? MusicPlaybackController.playbackMode(for: player) : nil
             await MainActor.run { [weak self] in
                 guard let self, self.playbackModeActionSeq == seq else { return }

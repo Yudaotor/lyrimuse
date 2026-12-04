@@ -710,7 +710,7 @@ Apple Music、Spotify、QQ 音乐、网易云音乐、酷狗音乐、酷我音�
 
 ### 按需申请权限
 
-Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog、any-listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、any-listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。
+Apple Music、Spotify、Kaset、VOX、Swinsian 和 Audirvana 需要「自动化」权限才能读取播放状态；QQ 音乐、酷我音乐、网易云音乐、酷狗音乐需要「完全磁盘访问权限」才能使用本机歌词和播放队列，汽水音乐、VOX 和 Cog 需要该权限读取播放队列，酷我音乐的喜欢状态和本机封面也要用到它；Amazon Music、Pine Player、Cog 和 IINA 的进度校准，Pine Player 的播放列表，QQ 音乐、酷我音乐、网易云音乐、酷狗音乐、汽水音乐、Amazon Music、reAMP、Pine Player、foobar2000、Cog、any-listen 和 IINA 的随机、循环、喜欢按钮，foobar2000 和 Cog 的音量，以及其他 App 占用「正在播放」时 QQ 音乐、酷我音乐、网易云音乐、汽水音乐、Pine Player、foobar2000、Cog、MyGo Music、any-listen 和 IINA 的播放按钮，需要「辅助功能」权限；浏览器中的网页播放器需要为浏览器开启「自动化」权限，并在浏览器中开启「允许 Apple 事件中的 JavaScript」。Serato DJ 首次使用时需要允许「本地网络」访问。在 Pear Desktop 中打开 API 服务器并点「允许」后，Lyrimuse 可识别 MV 和播客，并提前准备接下来几首的歌词。其他播放器无需权限。设置中会标明每项的当前授权状态。VLC 的「自动化」权限只用来调音量，以及在其他 App 占用「正在播放」时控制播放。VLC 的随机、循环按钮只在 Lyrimuse 已有「辅助功能」权限时出现。
 
 - 设置位置：播放器 › 权限与服务 › 自动化权限
 - 设置位置：播放器 › 权限与服务 › 完全磁盘访问权限

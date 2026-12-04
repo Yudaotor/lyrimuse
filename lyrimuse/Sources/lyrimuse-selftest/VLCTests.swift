@@ -2,8 +2,8 @@ import Foundation
 import LyrimuseCore
 
 /// VLC:整秒锚点的起点区间与位置那块表(开播沿用文件名那一帧、0 秒读数只当下界、暂停按信号推、恢复那一拍原样重报不开段、
-/// 改速接上前一段、循环回到开头)、视频与文件名那一帧的判定、脚本控制与音量换算、登记与接线契约。数照真机录到的锚点时序
-/// (16 章 VLC 一节)。
+/// 改速接上前一段、循环回到开头)、视频与文件名那一帧的判定、脚本控制与音量换算、菜单里的随机 / 循环、播放列表待播、
+/// 登记与接线契约。数照真机录到的锚点时序(16 章 VLC 一节)。
 @MainActor
 func runVLCTests() {
     let t0 = Date(timeIntervalSinceReferenceDate: 2000)
@@ -190,8 +190,120 @@ func runVLCTests() {
                      C.vlcVolumePercent(scriptValue: 512)], [100, 50, 0, 100], "VLC 音量: 脚本的 256 是 100%,放大的报 100")
         expectEqual([C.vlcScriptVolume(percent: 100), C.vlcScriptVolume(percent: 50), C.vlcScriptVolume(percent: 0),
                      C.vlcScriptVolume(percent: 120)], [256, 128, 0, 256], "VLC 音量: 写入换回脚本的刻度、夹在 0~100")
-        expectEqual([C.supportsExtendedControls(.vlc), C.supportsRepeatOne(.vlc), C.supportsFavorite(.vlc)], [true, false, false],
-                    "VLC 控制: 只有音量,没有循环和喜欢")
+        expectEqual([C.supportsExtendedControls(.vlc), C.supportsRepeatOne(.vlc), C.supportsFavorite(.vlc)], [true, true, false],
+                    "VLC 控制: 音量、随机和两种循环,没有喜欢")
+    }
+
+    // ---- 随机 / 循环:菜单「播放」里三项按快捷键认、看勾读状态 ----
+    do {
+        typealias M = VLCMenuControl
+        let shift = M.shiftModifier
+        // 3.0.24 简体界面「播放」菜单的快捷键(真机 menudump):播放 ⌘P、停止 ⌘.、录制、…、随机 ⌘Z、单曲循环、全部循环 ⌘L、A→B ⇧⌘L
+        var play: [(char: String?, modifiers: Int?)] = [("P", 0), (".", 0), ("R", 2), (nil, nil), (nil, nil), (nil, nil), (nil, nil),
+                                                        ("J", 0), (nil, nil), (nil, nil), (nil, nil), ("Z", 0), (nil, nil), ("L", 0),
+                                                        ("L", shift), (nil, nil), (nil, nil)]
+        expectEqual(M.shuffleIndex(keys: play), 11, "VLC 模式: ⌘L 往前隔一项是随机")
+        play[11] = (nil, nil)
+        expectEqual(M.shuffleIndex(keys: play), 11, "VLC 模式: 随机的快捷键被用户改掉也认得出")
+        expectEqual([M.shuffleIndex(keys: [(nil, nil), (nil, nil), ("L", 0), ("L", 0)]),
+                     M.shuffleIndex(keys: [(nil, nil), (nil, nil), ("L", 0)]),
+                     M.shuffleIndex(keys: [(nil, nil), (nil, nil), ("L", 0), ("L", shift), (nil, nil), (nil, nil), ("L", 0), ("L", shift)])],
+                    [nil, nil, nil], "VLC 模式: 后面不是 ⇧⌘L、到了末尾、不止一处都认不出")
+        expectEqual([M.state(marks: ["✓", nil, nil]), M.state(marks: [nil, "✓", ""]), M.state(marks: ["✓", nil, "✓"]),
+                     M.state(marks: [nil, nil, nil])],
+                    [M.State(shuffle: true, repeating: .off), M.State(shuffle: false, repeating: .one),
+                     M.State(shuffle: true, repeating: .all), M.State(shuffle: false, repeating: .off)],
+                    "VLC 模式: 三项的勾读成随机开关和循环档")
+        expectEqual([M.state(marks: [nil, "✓", "✓"]), M.state(marks: ["✓", nil])], [nil, nil],
+                    "VLC 模式: 两种循环同时打勾、不是三项读不出")
+        let states = [false, true].flatMap { s in [M.Repeat.off, .one, .all].map { M.State(shuffle: s, repeating: $0) } }
+        expectEqual(states.map(M.mode), [.list, .repeatOne, .repeatAll, .shuffle, .repeatOne, .shuffle],
+                    "VLC 模式: 单曲循环压过随机,其次随机、全部循环")
+        expectEqual(states.map(M.queueRepeating), ["off", "one", "all", "shuffle", "one", "shuffle"],
+                    "VLC 待播: 交给引擎的档跟显示的档同一个优先级")
+        // 照它的菜单动作推:随机翻转;单曲循环打勾时关掉、没勾时切过去(清掉全部循环);全部循环同理。
+        func pressing(_ s: M.State, _ items: [M.Item]) -> M.State {
+            items.reduce(s) { s, item in
+                var n = s
+                switch item {
+                case .shuffle: n.shuffle.toggle()
+                case .repeatOne: n.repeating = s.repeating == .one ? .off : .one
+                case .repeatAll: n.repeating = s.repeating == .all ? .off : .all
+                }
+                return n
+            }
+        }
+        let targets = MusicPlaybackController.MusicPlaybackMode.allCases
+        expectEqual(states.flatMap { s in targets.filter { M.mode(pressing(s, M.presses(for: $0, from: s))) != $0 } }, [],
+                    "VLC 模式: 从哪一种状态切到哪一档,按完都是那一档")
+        expectEqual(states.filter { !M.presses(for: M.mode($0), from: $0).isEmpty }, [M.State(shuffle: true, repeating: .one)],
+                    "VLC 模式: 已经是这一档不按(只有随机加单曲循环那种会顺手关掉随机)")
+        expectEqual([M.presses(for: .shuffle, from: M.State(shuffle: false, repeating: .one)),
+                     M.presses(for: .shuffle, from: M.State(shuffle: false, repeating: .all)),
+                     M.presses(for: .list, from: M.State(shuffle: true, repeating: .all))],
+                    [[.shuffle, .repeatOne], [.shuffle], [.shuffle, .repeatAll]],
+                    "VLC 模式: 开随机关掉单曲循环、全部循环留着;关成列表三项都关")
+        expectEqual(M.options, [.shuffle, .repeatAll, .repeatOne], "VLC 模式: 随机和两种循环都能切")
+    }
+
+    // ---- 待播:主窗口播放列表的行换成曲目 ----
+    do {
+        typealias P = VLCPlaylist
+        expectEqual(P.track(P.Row(title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", album: "VLC对时", duration: "00:20")),
+                    PinePlaylist.Track(title: "VLC咔哒短", artist: "Lyrimuse测试 VLC", album: "VLC对时", duration: 20, file: ""),
+                    "VLC 待播: 有标签的行照原样,时长换成秒")
+        expectEqual(P.track(P.Row(title: "Lyrimuse测试 VLC - VLC无标签.mp3", artist: "", duration: "00:20")),
+                    PinePlaylist.Track(title: "VLC无标签", artist: "Lyrimuse测试 VLC", album: "", duration: 20, file: ""),
+                    "VLC 待播: 没写标签的那一行按文件名拆歌手歌名(跟真放到时一样)")
+        expectEqual([P.track(P.Row(title: "VLC测试视频.mkv", artist: "某人", duration: "00:30")).artist,
+                     P.track(P.Row(title: "VLC测试视频.mp4", artist: "", duration: "00:30")).artist],
+                    ["", ""], "VLC 待播: 视频那一行、拆不出歌手的文件名歌手留空(引擎跳过)")
+        expectEqual(P.track(P.Row(title: "长曲", artist: "某人", duration: "1:02:03")).duration, 3723, "VLC 待播: 时:分:秒")
+        let gbk = P.track(P.Row(title: "±àÂë²âÊÔ¼òÌå", artist: "Lyrimuse²âÊÔ", duration: "00:25"))
+        expectEqual([gbk.title, gbk.artist], ["编码测试简体", "Lyrimuse测试"],
+                    "VLC 待播: GBK 标签报成的乱码照真放到时那样还原(真机列表里 VLCGBK.mp3 那一行原文)")
+        let reply = P.QueueReply(tracks: [PinePlaylist.Track(title: "A", artist: "B", album: "", duration: 20, file: "")],
+                                 repeating: "all", current: 0)
+        expectEqual(PlayerQueryServer.encodedReply(reply),
+                    #"{"current":0,"repeating":"all","tracks":[{"album":"","artist":"B","duration":20,"file":"","title":"A"}]}"#,
+                    "VLC 待播: 交给引擎的键名(vlcqueue.go 的 vlcQueueReply)")
+        expectEqual(PlayerQueryServer.encodedReply(P.QueueReply(tracks: [], repeating: nil, current: nil)), #"{"tracks":[]}"#,
+                    "VLC 待播: 没有选中的行、读不出档时不写这两个键")
+    }
+
+    // ---- 没有辅助功能权限:不显示、不弹框 ----
+    do {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOfFile: root.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+        }
+        let menuSource = sourceText("LyrimuseCore/Local/VLCMenuControl.swift")
+        expectEqual([sourceHas(menuSource, "guard !SourceKnockout.isOut(.vlcMenu), let bar = MenuBarAX.menuBar(bundleID: bundleID) else { return nil }"),
+                     sourceHas(menuSource, "guard !SourceKnockout.isOut(.vlcMenu), let app = MenuBarAX.application(bundleID: VLCMenuControl.bundleID) else { return nil }"),
+                     sourceHas(sourceText("LyrimuseCore/Local/MenuTitleFavorite.swift"),
+                               "guard AXIsProcessTrusted(), let pid = PlayerProcess.pid(bundleID: bundleID) else { return nil }"),
+                     menuSource.contains("AXIsProcessTrustedWithOptions"), menuSource.contains("kAXTrustedCheckOptionPrompt")],
+                    [true, true, true, false, false],
+                    "VLC 模式: 菜单和列表都经 MenuBarAX 读(先判 AXIsProcessTrusted,不弹框),拔腿开关当没授权")
+        expectEqual([PlaybackPlayer.vlc.needsAccessibilityPermission, PlaybackPlayer.vlc.accessibilityUse == nil,
+                     Set<PlaybackPlayer>([.vlc]).playersNeedingAccessibility.isEmpty],
+                    [false, true, true], "VLC 模式: 不进需要辅助功能的名单(设置页、引导页、体检都不提它)")
+        SourceKnockout.set(.vlcMenu, out: true)
+        expectEqual([VLCMenuControl.readState() == nil, VLCMenuControl.setMode(.shuffle), VLCPlaylist.queueReply() == nil,
+                     MusicPlaybackController.playbackMode(for: .vlc) == nil],
+                    [true, false, true, true], "VLC 模式: 当没授权时读不出、不按、待播读不出,播放模式为 nil(两颗键不显示)")
+        SourceKnockout.set(.vlcMenu, out: false)
+        expectEqual(SourceKnockout.Leg(rawValue: "vlc-menu"), .vlcMenu, "VLC 模式: 拔腿深链里的名字")
+        let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
+        expectEqual([sourceHas(coordinator, "nonisolated static let modeReadsWithoutScript: Set<PlaybackPlayer> = [.vlc]"),
+                     sourceHas(coordinator, "let value = await Self.modeRefreshAllowed(for: player)\n? MusicPlaybackController.playbackMode(for: player) : nil"),
+                     sourceHas(coordinator, "let mode = Self.modeReadsWithoutScript.contains(player) ? MusicPlaybackController.playbackMode(for: player) : nil\nawait MainActor.run { [weak self] in self?.clearExtendedControls(mode: mode) }")],
+                    [true, true, true], "VLC 模式: 读菜单不等「自动化」授权(没授权时音量不读、模式照读)")
+        let controller = sourceText("LyrimuseCore/Local/MusicPlaybackController.swift")
+        expectEqual([sourceHas(controller, "case .vlc:\nreturn VLCMenuControl.readMode().map { PlaybackModeState(mode: $0, options: VLCMenuControl.options) }"),
+                     sourceHas(controller, "case .vlc:\nreturn VLCMenuControl.setMode(mode)"),
+                     sourceHas(controller, "case .vlc:\nreturn ExtendedControlsState(favorited: nil,\nmode: VLCMenuControl.readMode().map { PlaybackModeState(mode: $0, options: VLCMenuControl.options) },\nvolume: vlcVolume())")],
+                    [true, true, true], "VLC 模式: 单读、写入、换歌合并回读三处都接上菜单")
     }
 
     // ---- 登记与接线契约 ----

@@ -148,8 +148,8 @@ func upcomingFromQueue(artist, title, album, bundleID string, durationSecs float
 		// 读它库里的播放队列(anylistenqueue.go);当前这首不在队列里就退回同专辑预取。
 		return anyListenUpcoming(artist, title, n)
 	case vlcBundleID:
-		// 播放列表只在它内存里,脚本字典不给,退回同专辑预取。
-		return nil, false
+		// 播放列表只在它内存里,App 经辅助功能读它主窗口那张表(vlcqueue.go);没授权、读不到时退回同专辑预取。
+		return vlcUpcoming(artist, title, n)
 	}
 	return browserUpcoming(artist, title, bundleID, durationSecs, n)
 }

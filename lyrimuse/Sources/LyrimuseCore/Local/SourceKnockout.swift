@@ -57,6 +57,9 @@ public enum SourceKnockout {
         /// IINA 窗口里的进度滑块(开播、改速之后校准位置,`IINAPlayhead`):关掉后当成没授「辅助功能」权限,开播锚点按固定量补,
         /// 别的照锚点走。
         case iinaSlider = "iina-slider"
+        /// VLC 菜单栏「播放」里随机、循环的勾和主窗口的播放列表(`VLCMenuControl`、`VLCPlaylist`):关掉后当成没授「辅助功能」权限,
+        /// 两颗键不显示、待播退回同专辑预取。
+        case vlcMenu = "vlc-menu"
     }
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "knockout")

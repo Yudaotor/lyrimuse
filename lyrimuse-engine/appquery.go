@@ -36,6 +36,7 @@ const (
 	appQueryFoobarQueue           = "foobar_queue"
 	appQuerySwinsianQueue         = "swinsian_queue"
 	appQueryIINAQueue             = "iina_queue"
+	appQueryVLCQueue              = "vlc_queue"
 
 	appQuerySchema = 2
 

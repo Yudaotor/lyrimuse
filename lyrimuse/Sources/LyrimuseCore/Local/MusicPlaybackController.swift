@@ -413,8 +413,8 @@ public enum MusicPlaybackController {
     /// (`KuwoModeControl`),音量读不出来、不接;Cog 的随机、两种循环按它菜单栏「Playlist」里的两个子菜单(`CogMenuControl`),
     /// 音量读它窗口里的滑块、按它「Control」菜单里的 Volume Up / Down 逐下调(`CogVolume`);IINA 只有两种循环,读菜单的勾、按它音乐模式
     /// 窗口里的循环键(`IINAControls`),随机读不出、音量写不进,不接;any-listen 的播放顺序读它的 config.json、按它网页播放条上的
-    /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊);VLC 只有音量(脚本的 `audio volume`),
-    /// 随机、循环脚本里没有、系统遥控命令它也没订阅。网易云、酷狗等没有
+    /// 播放顺序键写(`AnyListenControls`),音量只读(`PlaybackCoordinator` 里灰着的音量胶囊);VLC 的音量走脚本的 `audio volume`,
+    /// 随机、两种循环按它菜单栏「播放」里的三项(`VLCMenuControl`,已有辅助功能权限才读得到)。网易云、酷狗等没有
     /// .sdef(不可脚本化),而
     /// media-control 走的系统级 MediaRemote 只有播放控制 —— 对它们只能不显示这些控件(各家实测见 07 章决策 130)。
     public static func supportsExtendedControls(_ player: PlaybackPlayer) -> Bool {
@@ -428,7 +428,7 @@ public enum MusicPlaybackController {
     public static func supportsRepeatOne(_ player: PlaybackPlayer) -> Bool {
         player == .appleMusic || player == .kaset || player == .qqMusic || player == .amazonMusic || player == .vox
             || player == .pinePlayer || player == .foobar2000 || player == .pearDesktop || player == .swinsian || player == .plexamp
-            || player == .audirvana || player == .kuwo || player == .cog || player == .iina || player == .anyListen
+            || player == .audirvana || player == .kuwo || player == .cog || player == .iina || player == .anyListen || player == .vlc
     }
 
     /// 这个播放器有没有「喜欢」:Apple Music(收藏)、Kaset(YouTube Music 的赞)、QQ 音乐、网易云音乐和酷狗音乐(菜单栏「喜欢歌曲」)、
@@ -980,7 +980,9 @@ public enum MusicPlaybackController {
             return ExtendedControlsState(favorited: nil, mode: c.mode.map { PlaybackModeState(mode: $0, options: .all) },
                                          volume: c.volume)
         case .vlc:
-            return ExtendedControlsState(favorited: nil, mode: nil, volume: vlcVolume())
+            return ExtendedControlsState(favorited: nil,
+                                         mode: VLCMenuControl.readMode().map { PlaybackModeState(mode: $0, options: VLCMenuControl.options) },
+                                         volume: vlcVolume())
         case .lxMusic:
             // 音量只有用户在洛雪里打开了开放 API 才有(`LXMusicOpenAPI`);播放顺序它的接口不给改,不接。
             return ExtendedControlsState(favorited: includeFavorited ? LXMusicFavoriteControl.readFavorited() : nil,
@@ -1115,8 +1117,8 @@ public enum MusicPlaybackController {
             return FoobarMenuControl.readMode().map { PlaybackModeState(mode: $0, options: FoobarMenuControl.options) }
         case .iina:
             return IINAControls.readSettableMode().map { PlaybackModeState(mode: $0, options: IINAControls.options) }
-        case .vlc: // 随机、循环脚本里没有、系统遥控命令它也没订阅,只接音量。
-            return nil
+        case .vlc:
+            return VLCMenuControl.readMode().map { PlaybackModeState(mode: $0, options: VLCMenuControl.options) }
         case .audirvana:
             return AudirvanaControls.readMode().map { PlaybackModeState(mode: $0, options: AudirvanaControls.options) }
         case .kuwo:
@@ -1220,8 +1222,8 @@ public enum MusicPlaybackController {
             return FoobarMenuControl.setMode(mode)
         case .iina:
             return IINAControls.setMode(mode)
-        case .vlc: // 同 playbackMode(for:):只接音量。
-            return false
+        case .vlc:
+            return VLCMenuControl.setMode(mode)
         case .audirvana:
             return AudirvanaControls.setMode(mode)
         case .kuwo:
