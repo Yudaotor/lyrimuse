@@ -2,6 +2,8 @@
 # commit-checks.sh「selftest 与 go test 同时跑」(15 章决策 142)的桩测试:swift / go / 各检查脚本全换成桩,不编译任何东西、
 # 不碰真的闸目录,半分钟内。只测流程:并行、任一侧失败都报失败、内存紧退回串行、强制开关、go 没过不记通过树、
 # 被 TERM 时等 go 跑完再放闸。改了 commit-checks.sh、heavy-gate.sh 或本脚本时提交校验会跑它。
+# 不看墙上时间(同 test-heavy-gate.sh,15 章决策 148 补记):「确实同时跑」看两段桩开始时有没有互相等到对方开始,不比总秒数;
+# 「被 TERM」等两段都开始了再发,go 那段等收到 TERM 之后才结束。等待最多 30 秒,只在真卡死时才用得上。
 # commit-checks.sh 新加一步要读的脚本时,在下面的桩清单里补一个,不然第一项就红。
 # 用法:scripts/test-commit-checks-parallel.sh [仓库或工作树根,默认本脚本上一级]
 # 每项打 ok / FAIL,最后一行 all ok 或 N failure(s),退出码对应。
@@ -30,9 +32,23 @@ for f in scripts/gen-feature-list.py scripts/check-quick-controls.py scripts/che
     lyrimuse/scripts/check_strings_parity.py; do
   echo 'import sys; sys.exit(0)' > "$R/$f"
 done
-# go 测试桩:睡 FAKE_GO_SECS 秒,FAKE_GO_FAIL=1 时失败;结束时留 go-done。
+# go 测试桩:开始时留 go-start;FAKE_RENDEZVOUS=1 时等 selftest 桩也开始了(最多 30 秒,等到了留 go-saw-swift);
+# 有 FAKE_GO_WAIT_FILE 时等那个文件出现(最多 30 秒);再睡 FAKE_GO_SECS 秒,FAKE_GO_FAIL=1 时失败;结束时留 go-done。
 cat > "$R/scripts/go-test-shards.py" <<'PY'
 import os, sys, time
+d = os.environ["FAKE_DIR"]
+def wait_for(name):
+    end = time.time() + 30
+    while time.time() < end:
+        if os.path.exists(os.path.join(d, name)):
+            return True
+        time.sleep(0.05)
+    return False
+open(os.path.join(d, "go-start"), "w").close()
+if os.environ.get("FAKE_RENDEZVOUS") == "1" and wait_for("swift-start"):
+    open(os.path.join(d, "go-saw-swift"), "w").close()
+if os.environ.get("FAKE_GO_WAIT_FILE"):
+    wait_for(os.environ["FAKE_GO_WAIT_FILE"])
 time.sleep(float(os.environ.get("FAKE_GO_SECS", "0.5")))
 print("GO-STUB ran", " ".join(sys.argv[1:]))
 open(os.path.join(os.environ["FAKE_DIR"], "go-done"), "w").close()
@@ -47,28 +63,49 @@ case "\$1" in env) echo "$T/goroot" ;; esac
 exit 0
 EOF2
 printf '#!/bin/sh\nexit 0\n' > "$T/goroot/bin/gofmt"
+# selftest 桩:开始时留 swift-start;FAKE_RENDEZVOUS=1 时等 go 桩也开始了(最多 30 秒,等到了留 swift-saw-go);
+# 再睡 FAKE_SWIFT_SECS 秒,FAKE_SWIFT_FAIL=1 时失败。
 cat > "$T/bin/swift" <<EOF2
 #!/bin/sh
 case "\$*" in
   *show-bin-path*) echo "$T/binpath" ;;
-  "run lyrimuse-selftest"*) sleep "\${FAKE_SWIFT_SECS:-0.5}"; echo SWIFT-STUB ran; [ "\${FAKE_SWIFT_FAIL:-}" = 1 ] && exit 1; exit 0 ;;
+  "run lyrimuse-selftest"*)
+    touch "$T/swift-start"
+    if [ "\${FAKE_RENDEZVOUS:-}" = 1 ]; then
+      end=\$(( \$(date +%s) + 30 ))
+      while [ ! -e "$T/go-start" ] && [ "\$(date +%s)" -lt "\$end" ]; do sleep 0.05; done
+      [ -e "$T/go-start" ] && touch "$T/swift-saw-go"
+    fi
+    sleep "\${FAKE_SWIFT_SECS:-0.5}"; echo SWIFT-STUB ran; [ "\${FAKE_SWIFT_FAIL:-}" = 1 ] && exit 1; exit 0 ;;
 esac
 exit 0
 EOF2
 chmod +x "$T/goroot/bin/"* "$T/bin/swift"
 
+clear_marks() { rm -f "$T/go-done" "$T/go-start" "$T/swift-start" "$T/go-saw-swift" "$T/swift-saw-go" "$T/term-sent"; }
+# wait_until <秒> <命令…>:等到命令成功,最多 <秒> 秒(按墙上时间);到点还不成立返回 1。
+wait_until() {
+  local end=$(( $(date +%s) + $1 ))
+  shift
+  until "$@"; do
+    [ "$(date +%s)" -lt "$end" ] || return 1
+    sleep 0.05
+  done
+}
 run_cc() {  # 环境变量写在前面;输出写 $T/out,返回退出码
-  rm -f "$T/go-done"
+  clear_marks
   (cd "$R" && env PATH="$T/bin:$T/goroot/bin:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_DIR="$T" \
     LYRIMUSE_HEAVY_GATE_DIR="$T/gate" LYRIMUSE_HEAVY_FAKE_FILE=/dev/null "$@" bash scripts/commit-checks.sh) > "$T/out" 2>&1
 }
 
-# 1. 都过、并行:退出码 0,两段都跑了,总用时约等于长的那段
-run_cc LYRIMUSE_CHECKS_PARALLEL=1 FAKE_GO_SECS=3 FAKE_SWIFT_SECS=3; rc=$?
-dt="$(sed -n 's/^    (selftest、nowplaying-clients 原生测试与 go test 同时跑:\([0-9]*\) 秒)$/\1/p' "$T/out")"
+# 1. 都过、并行:退出码 0,两段都跑了,两段确实同时在跑。原来比「go 3 秒 + selftest 3 秒,这一步 < 5 秒」,负载高时
+#    光起进程就拖过 5 秒;现在两个桩开始后各自等对方开始,两边都等到了 = 各自结束前对方已经开始 = 有重叠,不看秒数。
+#    改成先后跑时先跑的那个等满 30 秒也等不到,这一项照样红。
+run_cc LYRIMUSE_CHECKS_PARALLEL=1 FAKE_RENDEZVOUS=1; rc=$?
 if [ "$rc" = 0 ] && grep -q '同时跑' "$T/out" && grep -q SWIFT-STUB "$T/out" && grep -q NATIVE-STUB "$T/out" \
     && grep -q GO-STUB "$T/out" && grep -q '全部通过' "$T/out"; then ok "并行都过:退出码 0,三段都跑了"; else fail "并行都过" "rc=$rc $(tail -5 "$T/out")"; fi
-if [ -n "$dt" ] && [ "$dt" -lt 5 ]; then ok "并行:go 3 秒 + selftest 3 秒,这一步 $dt 秒 < 5"; else fail "并行确实重叠" "这一步 ${dt:-?} 秒"; fi
+if [ -e "$T/go-saw-swift" ] && [ -e "$T/swift-saw-go" ]; then ok "并行:go 与 selftest 各自结束前都等到了对方开始"
+else fail "并行确实重叠" "go 等到 selftest 开始:$([ -e "$T/go-saw-swift" ] && echo 是 || echo 否),selftest 等到 go 开始:$([ -e "$T/swift-saw-go" ] && echo 是 || echo 否)"; fi
 if grep -qE '^    \(selftest \+ nowplaying-clients 原生测试:[0-9]+ 秒\)' "$T/out" && grep -qE '^    \(go test:[0-9]+ 秒' "$T/out"; then
   ok "并行时两段各打用时行"; else fail "并行时两段各打用时行" "$(grep '秒' "$T/out")"; fi
 
@@ -111,15 +148,19 @@ if [ "$rc" = 0 ] && grep -q '同时跑' "$T/out"; then ok "内存压力警告(�
 run_cc LYRIMUSE_CHECKS_FAKE_MEM="1 45"; rc=$?
 if [ "$rc" = 0 ] && grep -q '同时跑' "$T/out"; then ok "内存够(级别 1、45%):自动并行"; else fail "内存够自动并行" "rc=$rc $(grep -E '一个接一个|同时跑' "$T/out")"; fi
 
-# 8. 并行时被 TERM:等 go 跑完再放闸(go-done 在、令牌放回)
-rm -f "$T/go-done"
+# 8. 并行时被 TERM:等 go 跑完再放闸(go-done 在、令牌放回)。等两个桩都开始了才发 TERM(原来看到「同时跑」那行最多
+#    等 10 秒就发,负载高时 go 还没起来就发出去了);go 桩等到 TERM 发出(term-sent)之后才结束,收到 TERM 时它一定还在跑。
+clear_marks
 (cd "$R" && exec env PATH="$T/bin:$T/goroot/bin:/usr/bin:/bin:/usr/sbin:/sbin" FAKE_DIR="$T" LYRIMUSE_HEAVY_GATE_DIR="$T/gate" \
-  LYRIMUSE_HEAVY_FAKE_FILE=/dev/null LYRIMUSE_CHECKS_PARALLEL=1 FAKE_GO_SECS=3 FAKE_SWIFT_SECS=1 bash scripts/commit-checks.sh) > "$T/out" 2>&1 &
+  LYRIMUSE_HEAVY_FAKE_FILE=/dev/null LYRIMUSE_CHECKS_PARALLEL=1 FAKE_GO_WAIT_FILE=term-sent FAKE_GO_SECS=0.5 FAKE_SWIFT_SECS=1 \
+  bash scripts/commit-checks.sh) > "$T/out" 2>&1 &
 cc=$!
-for i in $(seq 100); do grep -q '同时跑' "$T/out" 2>/dev/null && break; sleep 0.1; done
-kill -TERM "$cc"; wait "$cc"; rc=$?
-if [ "$rc" != 0 ] && [ -e "$T/go-done" ] && [ -z "$(ls "$T/gate" | grep token-)" ]; then
-  ok "并行时被 TERM:等 go 跑完再放闸(退出码 $rc)"; else fail "并行时被 TERM" "rc=$rc go-done=$([ -e "$T/go-done" ] && echo 有 || echo 无) gate=$(ls "$T/gate")"; fi
+both_started() { [ -e "$T/go-start" ] && [ -e "$T/swift-start" ]; }
+wait_until 30 both_started; started=$?
+kill -TERM "$cc"; touch "$T/term-sent"; wait "$cc"; rc=$?
+if [ "$started" = 0 ] && [ "$rc" != 0 ] && [ -e "$T/go-done" ] && [ -z "$(ls "$T/gate" | grep token-)" ]; then
+  ok "并行时被 TERM:等 go 跑完再放闸(退出码 $rc)"
+else fail "并行时被 TERM" "两段都开始了:$([ "$started" = 0 ] && echo 是 || echo 否) rc=$rc go-done=$([ -e "$T/go-done" ] && echo 有 || echo 无) gate=$(ls "$T/gate")"; fi
 
 if [ "$fails" = 0 ]; then echo "all ok"; else echo "$fails failure(s)"; fi
 [ "$fails" = 0 ]
