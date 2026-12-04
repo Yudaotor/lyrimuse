@@ -356,10 +356,11 @@ func runIINATests() {
                      LocalPlaybackSource.snapsToReportedPosition(bundleID: iina.bundleIdentifier),
                      TornTrackHold.arrivesWhole(bundle: iina.bundleIdentifier),
                      PlayerOpenFile.bundleIDs.contains(iina.bundleIdentifier),
+                     PlayerOpenFile.checksPlayingFileBundleIDs.contains(iina.bundleIdentifier),
                      CoverArtReplacementGate.missingArtworkUsesMatchedCover(bundleID: iina.bundleIdentifier),
                      CoverArtReplacementGate.systemNeverHasArtwork(bundleID: iina.bundleIdentifier)],
-                    [true, false, true, true, true, true, false],
-                    "IINA 登记: 恢复不封顶、不学锚点滞后、校准直接对齐、整帧不按撕裂、按开着的文件认、没封面用匹配到的")
+                    [true, false, true, true, true, true, true, false],
+                    "IINA 登记: 恢复不封顶、不学锚点滞后、校准直接对齐、整帧不按撕裂、按开着的文件认、命中记下的文件时核它还开着、没封面用匹配到的")
         expectEqual([MusicPlaybackController.supportsExtendedControls(.iina), MusicPlaybackController.supportsRepeatOne(.iina),
                      MusicPlaybackController.supportsFavorite(.iina)], [true, true, false],
                     "IINA 登记: 有两种循环(含单曲),没有喜欢")

@@ -27,8 +27,10 @@ public enum PlayerOpenFile {
     ]
 
     /// 只开着正在放的那一个文件的播放器:命中按(歌手、歌名)记下的文件时再核它此刻还开着,开着别的音频文件就重找
-    /// (同一首的几个文件前后接着放,标签和时长都一样,`local_file` 要跟着换)。重找对不上时照旧用记下的。见 02 章决策 341。
-    public static let checksPlayingFileBundleIDs: Set<String> = [PlaybackPlayer.vlc.bundleIdentifier]
+    /// (同一首的几个文件前后接着放,标签和时长都一样,`local_file` 要跟着换)。重找对不上时照旧用记下的。见 02 章决策 341、343。
+    public static let checksPlayingFileBundleIDs: Set<String> = [
+        PlaybackPlayer.vlc.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier,
+    ]
 
     /// 把标签里的多位歌手用「, 」连起来报的播放器(`joinedArtistsMatch`)。
     public static let joinedArtistsBundleIDs: Set<String> = [
