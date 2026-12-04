@@ -5964,11 +5964,14 @@ func runSourceContractSettingsTests() {
             expectEqual(v < g && v < b, true, "tag 校验: 校验步排在装工具链与构建之前(失败零构建成本)")
         }
         expectEqual(yml.contains("steps.changelog."), false, "tag 校验: 旧的 Extract tag changelog 步已并入校验步")
-        expectEqual(yml.contains("body: ${{ steps.tag.outputs.body }}") && yml.contains("display: ${{ steps.tag.outputs.display }}")
-                    && yml.contains("--display-out"), true, "tag 校验: 校验 job 读一次正文,输出原文和显示用说明两份")
-        expectEqual(yml.components(separatedBy: "needs.tag.outputs.display").count - 1 == 2
-                    && yml.contains("NOTES_RAW: ${{ needs.tag.outputs.display }}") && yml.contains("body: ${{ needs.tag.outputs.display }}"),
-                    true, "补丁版说明: appcast 与 Release 正文用接上同一大版本更早各版的显示用说明(15 章决策 146)")
+        expectEqual(yml.contains("display: ${{ steps.tag.outputs.display }}") && yml.contains("--display-out")
+                    && !yml.contains("outputs.body"), true, "tag 校验: 校验 job 读一次正文,只输出显示用说明一份")
+        expectEqual(yml.components(separatedBy: "needs.tag.outputs.display").count - 1 == 3
+                    && yml.components(separatedBy: "NOTES_RAW: ${{ needs.tag.outputs.display }}").count - 1 == 2
+                    && yml.contains("body: ${{ needs.tag.outputs.display }}")
+                    && (yml.range(of: "- name: Announce on Discord").map { String(yml[$0.upperBound...]) } ?? "")
+                        .components(separatedBy: "- name:")[0].contains("NOTES_RAW: ${{ needs.tag.outputs.display }}"),
+                    true, "显示用说明: appcast、Release 正文和 Discord 公告都用每版一段、补丁版接上同一大版本更早各版的那份(15 章决策 146)")
         expectEqual(checkTag.contains(#"python3 "$SCRIPT_DIR/compose_release_notes.py" "$TAG""#) && read(".github/workflows/ci.yml").contains("compose_release_notes.py --self-test"),
                     true, "补丁版说明: tag 校验调同一份合并脚本并校验拆得开,CI 跑它的自测")
         // 发版流水线的几道关卡:对被发布的 commit 整套跑 CI、appcast 签名用包内公钥验过、先草稿后公开、

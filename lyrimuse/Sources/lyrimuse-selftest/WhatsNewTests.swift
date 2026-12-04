@@ -89,9 +89,10 @@ func runWhatsNewTests() {
                     "分节: 基准之后到当前的每一版都取,新的在前")
         expectEqual(ReleaseNotes.sections(after: "1.13.0", through: "1.13.0", in: changelog).count, 1,
                     "分节: 范围里一节都没有时退回当前那一节")
-        let merged = ReleaseNotes.merge(range.map { ReleaseNotes.parse($0, chinese: false) })
-        expectEqual(merged.map(\.title), ["New", "Fixed"], "合并: 同名小节并在一起")
-        expectEqual(merged.first?.items.last, "Old item", "合并: 条目新版在前")
+        let grouped = ReleaseNotes.notes(after: "1.11.0", through: "1.13.0", in: changelog, language: "en", translation: nil)
+        expectEqual(grouped.map(\.version), ["1.13.0", "1.12.0"], "分段: 每版一段,新的在前")
+        expectEqual(grouped.map { $0.sections.map(\.title) }, [["New", "Fixed"], ["New"]], "分段: 同名小节不跨版本合并")
+        expectEqual(grouped.last?.sections.first?.items, ["Old item"], "分段: 旧版的条目留在旧版那一段")
         expectEqual(ReleaseNotes.parse(section, chinese: false), [
             .init(title: "New", items: ["Added a thing that wraps onto two lines", "English only", "Fixed DNS"]),
             .init(title: "Fixed", items: ["Fixed a 组曲 prefix"]),
@@ -161,15 +162,56 @@ func runWhatsNewTests() {
         expectEqual(picked("1.13.0", "1.15.1"), ["1.15.1", "1.15.0", "1.14.1", "1.14.0"], "跨大版本: 中间每一版都在")
         expectEqual(picked("1.14.0", "1.14.1"), ["1.14.1", "1.14.0"], "补丁版: 不带比当前新的节")
         expectEqual(picked("1.15.0", "1.15.0"), ["1.15.0"], "x.y.0: 只有自己那一节")
-        let merged = ReleaseNotes.merge(ReleaseNotes.versionedSections(after: "1.15.0", through: "1.15.1", in: changelog).map {
-            ReleaseNotes.parse($0.body, chinese: false)
-        })
-        expectEqual(merged, [
-            .init(title: "Improved", items: ["Improved B", "Improved A"]),
-            .init(title: "Fixed", items: ["Fixed B", "Fixed A"]),
-            .init(title: "Removed", items: ["Removed B"]),
-            .init(title: "New", items: ["Added A"]),
-        ], "合并: 补丁版跟 x.y.0 照常合并,补丁版的小节和条目排在前面")
+        expectEqual(ReleaseNotes.notes(after: "1.15.0", through: "1.15.1", in: changelog, language: "en", translation: nil), [
+            .init(version: "1.15.1", sections: [
+                .init(title: "Improved", items: ["Improved B"]), .init(title: "Fixed", items: ["Fixed B"]),
+                .init(title: "Removed", items: ["Removed B"]),
+            ]),
+            .init(version: "1.15.0", sections: [
+                .init(title: "New", items: ["Added A"]), .init(title: "Improved", items: ["Improved A"]),
+                .init(title: "Fixed", items: ["Fixed A"]),
+            ]),
+        ], "分段: 补丁版一段在前、x.y.0 一段在后,各自的小节不混在一起")
+        expectEqual(ReleaseNotes.notes(after: "1.15.0", through: "1.15.0", in: changelog, language: "en", translation: nil)
+                        .map(\.version), ["1.15.0"], "分段: 只有一版时只有一段(卡片不画版本小标题)")
+    }
+
+    do {
+        print("\n== 本次更新:贡献者一节排在那一版那段的最后 ==")
+        let body = """
+        Contributors / 贡献者
+        - Thanks to @a
+          感谢 @a
+
+        Fixed / 修复
+        - Fixed A
+          修复 A
+
+        New / 新功能
+        - Added A
+          新增 A
+        """
+        expectEqual(ReleaseNotes.localize(body, version: "9.0.0", language: "en", translation: nil).map(\.title),
+                    ["Fixed", "New", "Contributors"], "英文: 贡献者挪到最后,其余次序不变")
+        expectEqual(ReleaseNotes.localize(body, version: "9.0.0", language: "zh-hans", translation: nil).map(\.title),
+                    ["修复", "新功能", "贡献者"], "简体: 贡献者挪到最后")
+        let ja = ReleaseNotes.Translation(titles: ["贡献者": "コントリビューター", "修复": "修正", "新功能": "新機能"], versions: [:])
+        expectEqual(ReleaseNotes.localize(body, version: "9.0.0", language: "ja", translation: ja).map(\.title),
+                    ["修正", "新機能", "コントリビューター"], "译文: 按原文认出贡献者,标题换成译文后照样排最后")
+        expectEqual(ReleaseNotes.localize(body, version: "9.0.0", language: "zh-hant", translation: nil).last?.title,
+                    "貢獻者", "繁体: 转写后照样排最后")
+
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let text = (try? String(contentsOf: repo.appendingPathComponent("CHANGELOG.md"), encoding: .utf8)) ?? ""
+        let real = ReleaseNotes.notes(after: "1.14.0", through: "1.15.1", in: text, language: "en", translation: nil)
+        expectEqual(real.map(\.version), ["1.15.1", "1.15.0"], "仓库 CHANGELOG: 1.14.0 升 1.15.1 是 1.15.1、1.15.0 两段")
+        expectEqual(real.map { $0.sections.last?.title }, ["Contributors", "Contributors"]
+                    , "仓库 CHANGELOG: 每段最后一节是贡献者")
+        expectEqual(real.first?.sections.last?.items.contains { $0.contains("@go1f") } == true
+                    && real.last?.sections.last?.items.contains { $0.contains("@Wason-dev") } == true
+                    && real.last?.sections.last?.items.contains { $0.contains("@yongchaowang17-ui") } == true, true,
+                    "仓库 CHANGELOG: 每段列的是那一版自己的贡献者")
     }
 
     do {
@@ -237,10 +279,9 @@ func runWhatsNewTests() {
                     ReleaseNotes.parse(v14, chinese: false), "没有这种语言的译文: 整节英文")
         expectEqual(ReleaseNotes.localize(v13, version: "1.13.0", language: "zh-hant", translation: nil),
                     [.init(title: "新功能", items: ["舊條目"])], "繁体缺译文: 退回简体经 ICU 转写")
-        let merged = ReleaseNotes.merge(ReleaseNotes.versionedSections(after: "1.12.0", through: "1.14.0", in: changelog).map {
-            ReleaseNotes.localize($0.body, version: $0.version, language: "ja", translation: ja)
-        })
-        expectEqual(merged.first?.items, ["一つ目", "二つ目", "Old item"], "跨版本: 带上版本号逐节取译文,同名小节并在一起")
+        let grouped = ReleaseNotes.notes(after: "1.12.0", through: "1.14.0", in: changelog, language: "ja", translation: ja)
+        expectEqual(grouped.map { $0.sections.first?.items ?? [] }, [["一つ目", "二つ目"], ["Old item"]],
+                    "跨版本: 带上版本号逐节取译文,每版一段")
         expectEqual(T.decode(Data(#"{"titles":{"新功能":"新機能"},"versions":{"1.14.0":{"新功能":["一つ目"]}}}"#.utf8)),
                     T(titles: ["新功能": "新機能"], versions: ["1.14.0": ["新功能": ["一つ目"]]]), "译文文件: JSON 读得出")
     }
@@ -372,8 +413,12 @@ func runWhatsNewTests() {
                     "接线: 各语言的译文 release-notes/ 打进包里(含快照),打包时查它在")
         let whatsNewCenter = sourceBody("static func currentNotes()", in: sourceText("lyrimuse/Settings/WhatsNewCenter.swift"))
         expectEqual(sourceHas(whatsNewCenter, "subdirectory: \"release-notes\"")
-                    && sourceHas(whatsNewCenter, "ReleaseNotes.localize($0.body, version: $0.version, language: language, translation: translation)"),
-                    true, "接线: 卡片按界面语言读包里的译文")
+                    && sourceHas(whatsNewCenter, "ReleaseNotes.notes(after: baseline, through: current, in: text, language: language, translation: translation)"),
+                    true, "接线: 卡片按界面语言读包里的译文,每版一段")
+        let window = sourceText("lyrimuse/UI/WhatsNewWindow.swift")
+        expectEqual(sourceHas(notes, "if notesByVersion.count > 1 {") && sourceHas(notes, "Text(verbatim: group.version)")
+                    && sourceHas(window, ".task(id: L10n.current) { notesByVersion = WhatsNewCenter.currentNotes() }"), true,
+                    "卡片: 跨了几版时每段顶上画版本号小标题,只有一版时不画(14 章决策 305)")
         let portability = sourceText("lyrimuse/Settings/ConfigPortability.swift")
         let machineLocal = portability.range(of: "private static let machineLocalDefaultsKeys").flatMap { a in
             portability.range(of: "\n    ]", range: a.upperBound..<portability.endIndex).map { portability[a.upperBound..<$0.lowerBound] }

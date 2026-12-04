@@ -12,9 +12,9 @@
 #   5. 正式版 tag 的正文与 CHANGELOG.md 对应节**逐字相同**(打 tag 时由 changelog_section.sh 抽节
 #      喂给 -F,这一条保证两边不分叉)。预发布 tag(vX.Y.Z-(alpha|beta|rc).N)跳过:测试版不进 CHANGELOG。
 # 用法: check_release_tag.sh <tag> [--body-out FILE] [--display-out FILE]
-#   --body-out 把正文原样写到 FILE(CI 用它喂 Discord 公告,正文只读这一次)。
-#   --display-out 把显示用的说明写到 FILE(CI 用它喂 appcast 与 Release 正文):compose_release_notes.py 给补丁版接上
-#   同一个主.次版本更早各版的正文,接完同样要拆得成中英两份。
+#   --body-out 把正文原样写到 FILE(本地核对用)。
+#   --display-out 把显示用的说明写到 FILE(CI 用它喂 appcast、Release 正文和 Discord 公告):compose_release_notes.py
+#   把每版的贡献者挪进那一版那段的末尾、给补丁版接上同一个主.次版本更早各版,接完同样要拆得成中英两份。
 # 报错文案用英文,跟 release.yml 其它 ::error:: 一致(CI 日志的读者不一定读中文)。
 set -euo pipefail
 
@@ -89,7 +89,7 @@ if [ -n "$DISPLAY_OUT" ]; then
   python3 "$SCRIPT_DIR/compose_release_notes.py" "$TAG" "$TMP_DIR/notes.md" "$REPO_ROOT/CHANGELOG.md" > "$TMP_DIR/display.md" \
     || fail "compose_release_notes.py failed for '$TAG'"
   if ! python3 "$SCRIPT_DIR/split_release_notes.py" "$TMP_DIR/display.md" "$TMP_DIR/split-display" >/dev/null; then
-    fail "the display notes for '$TAG' (earlier patch sections of the same minor version added by compose_release_notes.py) could not be split into English + Chinese"
+    fail "the display notes for '$TAG' (composed by compose_release_notes.py) could not be split into English + Chinese"
   fi
   cp "$TMP_DIR/display.md" "$DISPLAY_OUT"
   DISPLAY_NOTE=", display notes $(LC_ALL=C wc -c < "$TMP_DIR/display.md" | tr -d ' ') bytes"

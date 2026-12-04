@@ -19,6 +19,17 @@ public enum ReleaseNotes {
         }
     }
 
+    /// 一版的更新内容:版本号和这一版拆好的小节。
+    public struct VersionNotes: Equatable, Sendable {
+        public var version: String
+        public var sections: [Section]
+
+        public init(version: String, sections: [Section]) {
+            self.version = version
+            self.sections = sections
+        }
+    }
+
     /// 一种界面语言的译文。`titles`:小节标题的中文 → 译文;`versions[版本号][小节中文标题]`:那一小节的条目,
     /// 条数和次序跟 CHANGELOG 里同一小节一致。
     public struct Translation: Decodable, Equatable, Sendable {
@@ -71,48 +82,55 @@ public enum ReleaseNotes {
         return picked.compactMap { version in section(version: version, in: changelog).map { (version, $0) } }
     }
 
+    /// 卡片用:`versionedSections` 取到的每一版各成一段(新的在前),不跨版本合并小节;拆不出条目的版本不出。
+    /// 只有一段时卡片不画版本小标题。见 14 章决策 305。
+    public static func notes(after baseline: String, through current: String, in changelog: String,
+                             language: String, translation: Translation?) -> [VersionNotes] {
+        versionedSections(after: baseline, through: current, in: changelog).compactMap {
+            let sections = localize($0.body, version: $0.version, language: language, translation: translation)
+            return sections.isEmpty ? nil : VersionNotes(version: $0.version, sections: sections)
+        }
+    }
+
     /// 按界面语言(`UILanguage.packs` 的包名)拆一节:简体取中文、英文取英文;其余语言逐个小节取 `translation` 里
     /// 这一版这一小节的条目,没有这一版、没有这一小节或条数跟 CHANGELOG 对不上时,繁体退回简体经 ICU 转写,其余退回英文。
-    /// 小节标题有译文用译文,同样按这条退回。
+    /// 小节标题有译文用译文,同样按这条退回。「贡献者」那一小节(CHANGELOG 里 `Contributors / 贡献者`)排到最后。
     public static func localize(_ section: String, version: String, language: String,
                                 translation: Translation?) -> [Section] {
+        let zh = parse(section, chinese: true), en = parse(section, chinese: false)
         switch language {
-        case "zh-hans": return parse(section, chinese: true)
-        case "en": return parse(section, chinese: false)
+        case "zh-hans": return contributorsLast(zh, source: zh)
+        case "en": return contributorsLast(en, source: en)
         default: break
         }
-        let zh = parse(section, chinese: true), en = parse(section, chinese: false)
         let traditional = language == "zh-hant"
         guard zh.map(\.items.count) == en.map(\.items.count) else {
-            return traditional ? zh.map { Section(title: hant($0.title), items: $0.items.map(hant)) } : en
+            return traditional ? contributorsLast(zh.map { Section(title: hant($0.title), items: $0.items.map(hant)) }, source: zh)
+                : contributorsLast(en, source: en)
         }
         let byTitle = translation?.versions[version]
-        return zip(zh, en).map { zh, en in
+        return contributorsLast(zip(zh, en).map { zh, en in
             let title = translation?.titles[zh.title] ?? (traditional ? hant(zh.title) : en.title)
             if let items = byTitle?[zh.title], items.count == en.items.count {
                 return Section(title: title, items: items)
             }
             return Section(title: title, items: traditional ? zh.items.map(hant) : en.items)
-        }
+        }, source: zh)
+    }
+
+    /// CHANGELOG 里贡献者小节的标题(英文 / 中文两边)。
+    private static let contributorsTitles: Set<String> = ["Contributors", "贡献者"]
+
+    /// `sections` 跟 `source`(同一节按 CHANGELOG 原文拆出的中文或英文)一一对应;按 `source` 的标题认出贡献者小节,
+    /// 挪到最后,其余次序不变。
+    private static func contributorsLast(_ sections: [Section], source: [Section]) -> [Section] {
+        guard sections.count == source.count else { return sections }
+        let isContributors = source.map { contributorsTitles.contains($0.title) }
+        return zip(sections, isContributors).filter { !$0.1 }.map(\.0) + zip(sections, isContributors).filter { $0.1 }.map(\.0)
     }
 
     private static func hant(_ text: String) -> String {
         text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? text
-    }
-
-    /// 几版拆好的小节并成一份:同名小节合在一起(按先出现的次序),条目新版在前。
-    public static func merge(_ versions: [[Section]]) -> [Section] {
-        var merged: [Section] = []
-        for sections in versions {
-            for section in sections {
-                if let i = merged.firstIndex(where: { $0.title == section.title }) {
-                    merged[i].items += section.items
-                } else {
-                    merged.append(section)
-                }
-            }
-        }
-        return merged
     }
 
     /// 拆成单一语言。`chinese` 为假取英文;某一条没写中文时退回它的英文。

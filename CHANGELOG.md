@@ -44,7 +44,7 @@ Contributors / 贡献者
   (#118)
   感谢 @go1f 的首次贡献，将 Sparkle 升级到 2.10.1（#118）
 
-7 commits since v1.15.0.
+8 commits since v1.15.0.
 
 ## v1.15.0
 
@@ -161,8 +161,8 @@ Contributors / 贡献者
 - Thanks to @Wason-dev for their first contribution, fixing the notch
   disappearing after switching desktops (#108)
   感谢 @Wason-dev 的首次贡献，修复切换桌面后灵动岛消失（#108）
-- Thanks to @yongchaowang17-ui for their first contribution, adding any-
-  listen as a built-in player (#115)
+- Thanks to @yongchaowang17-ui for their first contribution, adding
+  any-listen as a built-in player (#115)
   感谢 @yongchaowang17-ui 的首次贡献，新增内置播放器 any-listen（#115）
 
 460 commits since v1.14.0.
