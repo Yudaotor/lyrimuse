@@ -19,10 +19,11 @@ public enum PlayerTitleSplit {
     /// 按这个规则换的播放器。只登记实测见过这种标题的。
     public static let bundleIDs: Set<String> = [PlaybackPlayer.reamp.bundleIdentifier]
 
-    /// 没有标签时标题里会带的音频扩展名(小写),也是找正在放的文件时认的扩展名。
+    /// 没有标签时标题里会带的音频扩展名(小写),也是找正在放的文件时认的扩展名。`mka` 只装音频,Matroska 视频是 `mkv`,
+    /// 别加进来。见 02 章决策 342。
     static let audioExtensions: Set<String> = [
         "mp3", "mp2", "flac", "m4a", "m4b", "mp4", "aac", "alac", "wav", "wave", "aif", "aiff", "ogg", "oga", "opus",
-        "ape", "wv", "wma", "mpc", "tta", "dsf", "dff", "mod", "xm", "s3m", "it",
+        "ape", "wv", "wma", "mpc", "tta", "dsf", "dff", "mka", "mod", "xm", "s3m", "it",
     ]
 
     private static let logger = Logger(subsystem: LyrimuseIdentity.logSubsystem, category: "player-file")

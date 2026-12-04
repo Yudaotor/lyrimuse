@@ -168,6 +168,27 @@ func runVLCTests() {
         expectEqual(I.playingMediaPath(["/usr/lib/a.dylib", "/x/Music/VLCClick.flac", "/x/prefs.plist"]), "/x/Music/VLCClick.flac",
                     "VLC 视频: 开着的文件里挑媒体文件")
         expectEqual(I.playingMediaPath(["/usr/lib/a.dylib"]), nil, "VLC 视频: 没有开着的媒体文件为 nil")
+        // MKA 是音频、MKV 是视频(02 章决策 342)。
+        expectEqual([I.mediaExtension(of: "VLC格式 MKA.mka"), I.mediaExtension(of: "a.MKA")], ["mka", "mka"],
+                    "VLC MKA: 认作媒体扩展名")
+        expectEqual([I.isVideoFile(path: "/x/VLC格式 MKA.mka", hasVideoTrack: { _ in true }),
+                     I.isVideoFile(path: "/x/a.mkv", hasVideoTrack: { _ in false })], [false, true],
+                    "VLC MKA: mka 按音频、不读盘看画面轨;mkv 仍按视频")
+        expectEqual([I.titleIsVideo(title: "VLC格式 MKA.mka", artist: ""), H.isFileNameTitle(title: "VLC格式 MKA.mka", artist: "")],
+                    [false, true], "VLC MKA: 文件名那一帧按在加载、不算视频")
+        expectEqual(I.playingMediaPath(["/usr/lib/a.dylib", "/m/VLC格式 MKA.mka", "/x/prefs.plist"]), "/m/VLC格式 MKA.mka",
+                    "VLC MKA: 开着的 mka 算正在放的媒体文件")
+        expectEqual(PlayerOpenFile.matchingOpenFile(paths: ["/m/VLC格式 MKA.mka"], artist: "", title: "VLC格式 MKA", duration: 20,
+                                                    foobar: false, baseName: false, skipsWhenCacheMatches: false, tags: { _ in nil }),
+                    .file(identity: nil, path: "/m/VLC格式 MKA.mka"),
+                    "VLC MKA: 读不出标签时按去掉扩展名的文件名认开着的 mka")
+        expectEqual(PlayerOpenFile.matchingOpenFile(paths: ["/m/VLC格式 MKV.mkv"], artist: "", title: "VLC格式 MKV", duration: 20,
+                                                    foobar: false, baseName: false, skipsWhenCacheMatches: false, tags: { _ in nil }),
+                    .none, "VLC MKA: mkv 的扩展名不当音频扩展名去掉")
+        expectEqual(PlayerOpenFile.fileNameIdentity(reportedArtist: "", reportedTitle: "Lyrimuse测试 VLC - 无标签.mka",
+                                                    fileName: "Lyrimuse测试 VLC - 无标签.mka", duration: nil).map { [$0.artist, $0.title] },
+                    ["Lyrimuse测试 VLC", "无标签"],
+                    "VLC MKA: 没写标签的 mka 报成文件名时照样拆出歌手歌名")
         // 视频放完时 VLC 已经关掉它、开着下一首,报的还是视频那一帧(02 章决策 339)。
         let tags: [String: (title: String, duration: Double?)] = [
             "/m/VLCClick-m4a.m4a": ("VLC咔哒m4a", 60), "/m/VLC测试MV.mp4": ("VLC测试MV", 30.02), "/m/无标签.m4a": ("", 60),

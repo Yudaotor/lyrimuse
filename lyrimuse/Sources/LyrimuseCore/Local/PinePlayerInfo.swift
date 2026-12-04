@@ -304,7 +304,7 @@ public enum PinePlayerInfo {
     }
 
     /// 开着的文件按扩展名筛:通用那张表加上 Pine 能放、那张表里没有的几种。
-    public static let openFileExtensions = PlayerTitleSplit.audioExtensions.union(["aifc", "amr", "bwf", "caf", "dts", "ac3", "m4r", "mka", "w64"])
+    public static let openFileExtensions = PlayerTitleSplit.audioExtensions.union(["aifc", "amr", "bwf", "caf", "dts", "ac3", "m4r", "w64"])
 
     static let fileRetry: TimeInterval = 3
 
