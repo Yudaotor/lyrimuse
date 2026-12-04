@@ -186,6 +186,16 @@ func runVLCTests() {
                     [.vlcScript(.playPause), .withheld, .mediaControl],
                     "VLC 控制: 焦点被占时三个动作走脚本、跳转不发;焦点在它身上走 media-control")
         expectEqual(sourceHas(C.vlcResumeScript, "if not playing then play"), true, "VLC 继续播放: 没在放才按 play(它是切换)")
+        let guarded = C.vlcGuardedScript("tell application id \"org.videolan.vlc\" to play")
+        expectEqual([guarded.hasPrefix("if application id \"org.videolan.vlc\" is not running then\n    return \"\"\nend if\n"),
+                     guarded.hasSuffix("return run script \"tell application id \\\"org.videolan.vlc\\\" to play\""),
+                     C.vlcGuardedScript("a\\b").hasSuffix("return run script \"a\\\\b\"")],
+                    [true, true, true], "VLC 脚本: 先判没在跑就返回,正文交给 run script 才编译(引号、反斜杠转义)")
+        let controllerText = (try? String(contentsOfFile: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("LyrimuseCore/Local/MusicPlaybackController.swift").path, encoding: .utf8)) ?? ""
+        expectEqual([controllerText.components(separatedBy: "vlcRunningGuard + ").count - 1,
+                     controllerText.components(separatedBy: "vlcGuardedScript(").count - 1],
+                    [1, 6], "VLC 脚本: 读写音量、继续播放两条、失焦控制五处都经 vlcGuardedScript(连定义 6 处),不直接拼守卫(编译期会把没在跑的 VLC 拉起来)")
         expectEqual([C.vlcVolumePercent(scriptValue: 256), C.vlcVolumePercent(scriptValue: 128), C.vlcVolumePercent(scriptValue: 0),
                      C.vlcVolumePercent(scriptValue: 512)], [100, 50, 0, 100], "VLC 音量: 脚本的 256 是 100%,放大的报 100")
         expectEqual([C.vlcScriptVolume(percent: 100), C.vlcScriptVolume(percent: 50), C.vlcScriptVolume(percent: 0),

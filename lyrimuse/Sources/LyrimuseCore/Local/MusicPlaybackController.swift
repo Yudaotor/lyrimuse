@@ -620,7 +620,7 @@ public enum MusicPlaybackController {
 
     /// VLC 的音量(0~100)。没在跑、读不出为 nil。
     private static func vlcVolume() -> Int? {
-        guard let out = runAppleScriptCapturing(vlcRunningGuard + #"tell application id "org.videolan.vlc" to return (audio volume) as text"#),
+        guard let out = runAppleScriptCapturing(vlcGuardedScript(#"tell application id "org.videolan.vlc" to return (audio volume) as text"#)),
               let value = Int(out.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
         return vlcVolumePercent(scriptValue: value)
     }
@@ -628,9 +628,9 @@ public enum MusicPlaybackController {
     /// 停播页「继续播放」:VLC 的 `play` 是播放 / 暂停切换,只在没在放时发(停住时从当前这一项起放),隔一会儿读回在放才算。
     /// 没在跑、没放起来为 false。阻塞约 1 秒,**不要在主线程调用**。
     public static func resumeVLCPlayback() -> Bool {
-        guard runAppleScriptCapturing(vlcRunningGuard + vlcResumeScript) != nil else { return false }
+        guard runAppleScriptCapturing(vlcGuardedScript(vlcResumeScript)) != nil else { return false }
         Thread.sleep(forTimeInterval: 0.8)
-        let state = runAppleScriptCapturing(vlcRunningGuard + #"tell application id "org.videolan.vlc" to return (playing) as text"#)
+        let state = runAppleScriptCapturing(vlcGuardedScript(#"tell application id "org.videolan.vlc" to return (playing) as text"#))
         return state?.trimmingCharacters(in: .whitespacesAndNewlines) == "true"
     }
 
@@ -659,6 +659,14 @@ public enum MusicPlaybackController {
     /// 0~100 换成 VLC 脚本的 `audio volume`(100% 是 256)。纯函数,selftest 覆盖。
     public static func vlcScriptVolume(percent: Int) -> Int {
         Int((Double(min(100, max(0, percent))) * 256 / 100).rounded())
+    }
+
+    /// 发给 VLC 的脚本:没在跑就返回空串,在跑才把正文交给 `run script` 编译、执行。VLC 只有老式 `.scriptSuite`、没有 sdef,
+    /// 编译 `tell application id "org.videolan.vlc"` 里用到它的词时要向它要术语,没在跑就把它拉起来;正文直接写在这段脚本里时,
+    /// 编译在「没在跑就返回」之前,拦不住。纯函数,selftest 覆盖。见 02 章决策 338。
+    public static func vlcGuardedScript(_ body: String) -> String {
+        let literal = body.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return vlcRunningGuard + "return run script \"" + literal + "\""
     }
 
     private static let vlcRunningGuard = #"""
@@ -1337,7 +1345,7 @@ public enum MusicPlaybackController {
         case .swinsian:
             return runAppleScriptCapturing(swinsianRunningGuard + "tell application id \"\(PlaybackPlayer.swinsian.bundleIdentifier)\" to set sound volume to \(v)") != nil
         case .vlc:
-            return runAppleScriptCapturing(vlcRunningGuard + "tell application id \"org.videolan.vlc\" to set audio volume to \(vlcScriptVolume(percent: v))") != nil
+            return runAppleScriptCapturing(vlcGuardedScript("tell application id \"org.videolan.vlc\" to set audio volume to \(vlcScriptVolume(percent: v))")) != nil
         case .lxMusic:
             return LXMusicOpenAPI.shared.setVolume(v)
         case .pearDesktop:
@@ -1582,7 +1590,7 @@ public enum MusicPlaybackController {
         case .swinsianScript(let command):
             runAppleScript(swinsianRunningGuard + swinsianControlScript(command))
         case .vlcScript(let command):
-            runAppleScript(vlcRunningGuard + vlcControlScript(command))
+            runAppleScript(vlcGuardedScript(vlcControlScript(command)))
         case .audirvanaScript:
             guard let appID = AudirvanaPlayerInfo.runningBundleID() else {
                 return withhold(mediaControlCommand, reason: "Audirvana is not running")
