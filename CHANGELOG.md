@@ -20,6 +20,32 @@ each version's git tag annotation and on its
   完整流程见 docs/releasing.md。
 -->
 
+## v1.15.1
+
+Improved / 改进
+- Updated Sparkle, the framework behind software updates, to 2.10.1
+  负责软件更新的 Sparkle 升级到 2.10.1
+
+Fixed / 修复
+- Fixed the menu bar staying icon-only after briefly running out of room
+  for lyrics
+  修复菜单栏一时放不下歌词后，就一直只剩图标
+
+| Chip / 芯片 | dmg | zip |
+|---|---|---|
+| **Apple Silicon** (M1 and later, recommended) / **Apple M 系列**（推荐） | [Lyrimuse-v1.15.1-macos.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.1/Lyrimuse-v1.15.1-macos.dmg) | [Lyrimuse-v1.15.1-macos.zip](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.1/Lyrimuse-v1.15.1-macos.zip) |
+| **Intel** / **Intel 芯片**（也能在 Apple Silicon 上跑，但体积更大、没必要） | [Lyrimuse-v1.15.1-macos-intel.dmg](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.1/Lyrimuse-v1.15.1-macos-intel.dmg) | [Lyrimuse-v1.15.1-macos-intel.zip](https://github.com/Yudaotor/lyrimuse/releases/download/v1.15.1/Lyrimuse-v1.15.1-macos-intel.zip) |
+
+Not sure which one? Check your chip under **About This Mac**.
+不确定该下哪个？打开「关于本机」看芯片是 Apple M… 还是 Intel Core…
+
+Contributors / 贡献者
+- Thanks to @go1f for their first contribution, updating Sparkle to 2.10.1
+  (#118)
+  感谢 @go1f 的首次贡献，将 Sparkle 升级到 2.10.1（#118）
+
+7 commits since v1.15.0.
+
 ## v1.15.0
 
 New / 新功能

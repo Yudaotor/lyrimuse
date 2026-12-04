@@ -6,6 +6,17 @@
     "贡献者": "Mitwirkende"
   },
   "versions": {
+    "1.15.1": {
+      "改进": [
+        "Sparkle, die Komponente für Softwareupdates, auf Version 2.10.1 aktualisiert"
+      ],
+      "修复": [
+        "Behoben, dass in der Menüleiste nur noch das Symbol blieb, nachdem kurz kein Platz für den Liedtext war"
+      ],
+      "贡献者": [
+        "Danke an @go1f für den ersten Beitrag, der Sparkle auf Version 2.10.1 aktualisiert (#118)"
+      ]
+    },
     "1.15.0": {
       "新功能": [
         "Serato DJ, IINA und any-listen als integrierte Player, jetzt 25 insgesamt",

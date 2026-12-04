@@ -6,6 +6,17 @@
     "贡献者": "Người đóng góp"
   },
   "versions": {
+    "1.15.1": {
+      "改进": [
+        "Cập nhật Sparkle, thành phần lo việc cập nhật phần mềm, lên phiên bản 2.10.1"
+      ],
+      "修复": [
+        "Sửa lỗi thanh menu chỉ còn biểu tượng sau khi tạm thời không đủ chỗ cho lời"
+      ],
+      "贡献者": [
+        "Cảm ơn @go1f vì đóng góp đầu tiên, cập nhật Sparkle lên phiên bản 2.10.1 (#118)"
+      ]
+    },
     "1.15.0": {
       "新功能": [
         "Thêm trình phát tích hợp Serato DJ, IINA và any-listen, nâng tổng số lên 25",

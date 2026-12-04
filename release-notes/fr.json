@@ -6,6 +6,17 @@
     "贡献者": "Contributeurs"
   },
   "versions": {
+    "1.15.1": {
+      "改进": [
+        "Mise à jour de Sparkle, le composant des mises à jour logicielles, vers la version 2.10.1"
+      ],
+      "修复": [
+        "Correction de la barre des menus qui n’affichait plus que l’icône après avoir brièvement manqué de place pour les paroles"
+      ],
+      "贡献者": [
+        "Merci à @go1f pour sa première contribution, qui met à jour Sparkle vers la version 2.10.1 (#118)"
+      ]
+    },
     "1.15.0": {
       "新功能": [
         "Ajout des lecteurs intégrés Serato DJ, IINA et any-listen, soit 25 au total",

@@ -6,6 +6,17 @@
     "贡献者": "Katkıda Bulunanlar"
   },
   "versions": {
+    "1.15.1": {
+      "改进": [
+        "Yazılım güncellemelerini yöneten Sparkle, 2.10.1 sürümüne güncellendi"
+      ],
+      "修复": [
+        "Menü çubuğunda sözlere kısa süre yer kalmadıktan sonra yalnızca simgenin kalması düzeltildi"
+      ],
+      "贡献者": [
+        "İlk katkısı için @go1f’e teşekkürler: Sparkle 2.10.1 sürümüne güncellendi (#118)"
+      ]
+    },
     "1.15.0": {
       "新功能": [
         "Yerleşik çalarlara Serato DJ, IINA ve any-listen eklendi, toplam 25 çalar",
