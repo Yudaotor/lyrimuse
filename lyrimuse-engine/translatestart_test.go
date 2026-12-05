@@ -223,7 +223,9 @@ func TestLyricsSwapPathsTranslateAndWritePlayingEntry(t *testing.T) {
 	// 两条路径都还有「条目里有词、只打了纯音乐标记」这一种:同样落盘、通知,但没换词、不导出(见 rescoreTurnsInstrumental /
 	// playerSaysInstrumental)。
 	swap := "\t\tif lyricsChanged {\n\t\t\ttranslateAfterLyricsSwapLocked(key)\n\t\t}\n\t\tenrichMu.Unlock()\n\t\tif !lyricsChanged && !markedInstrumental {\n\t\t\trequestEnrichBookkeepingSave(key)\n\t\t\treturn\n\t\t}\n\t\tcommitEnrichSave(key)\n\t\tif lyricsChanged {\n\t\t\texportLyricsFilesFor(key)\n\t\t}\n"
-	for fn, want := range map[string]string{"func retryLyricsUpgradeWith(": swap, "func rescoreLyricsWith(": swap} {
+	// 升级重试另有按新文件核歌词、不用换的那一轮:条目没动,不落盘、不通知(untouched)。
+	retrySwap := strings.Replace(swap, "\t\tenrichMu.Unlock()\n", "\t\tenrichMu.Unlock()\n\t\tif untouched {\n\t\t\treturn\n\t\t}\n", 1)
+	for fn, want := range map[string]string{"func retryLyricsUpgradeWith(": retrySwap, "func rescoreLyricsWith(": swap} {
 		i := strings.Index(enrich, fn)
 		if i < 0 {
 			t.Fatalf("enrich.go 找不到 %s", fn)

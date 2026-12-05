@@ -419,3 +419,63 @@ func localFileLyricsWorthRecheck(e enrichEntry, bundleID string, pinned, autoUpg
 	}
 	return e.LyricsRetryCount < lyricsRetryMaxAttempts
 }
+
+// 同一首的几份文件(标签、时长都一样,共用一条歌词缓存)前后接着放时,歌词取自本地文件的条目跟着正在放的那个文件走:
+// 每换一个文件只读一次它旁边的歌词(这一轮只问 localfile,不联网),上屏看得出差别才换上;用户手改 / 采纳过的、校准过时间轴的
+// 不换。同一首换文件不算换歌,poller 每拍问 localFileLyricsFollowPending,是就调一次 trackEnrichment 起这一轮。见 09 章决策 514。
+
+// localFileLyricsFollowed:这一进程里每条已经按哪个文件核过歌词。调用方持 enrichMu。
+var localFileLyricsFollowed = map[string]string{}
+
+// localFileLyricsFollowPath:正用放本地文件的播放器放这首(歌手、歌名按播放器原样报的)时它的文件,否则 ""。
+func localFileLyricsFollowPath(bundleID, artist, title string) string {
+	if !playsLocalFiles(bundleID) {
+		return ""
+	}
+	return localFileCurrentPath(artist, title)
+}
+
+// localFileLyricsFollowWanted:条目的歌词取自本地文件、不是用户手改或采纳的、没标纯音乐。
+func localFileLyricsFollowWanted(e enrichEntry) bool {
+	return e.LyricsSource == localFileLyricsSource && !e.ManualLyrics && !e.Instrumental
+}
+
+// localFileLyricsFollowDueLocked:这条要不要按 path 这个文件核一次歌词。校准过的(pinned)不换,直接记成这个文件核过。
+// 调用方持 enrichMu。
+func localFileLyricsFollowDueLocked(key string, e enrichEntry, path string, pinned bool) bool {
+	if path == "" || !localFileLyricsFollowWanted(e) || localFileLyricsFollowed[key] == path {
+		return false
+	}
+	if pinned {
+		localFileLyricsFollowed[key] = path
+		return false
+	}
+	return true
+}
+
+// localFileLyricsFollowPending:正在播的这首歌词取自本地文件,App 此刻报的文件还没核过,也没有别的后台任务占着这条。
+func localFileLyricsFollowPending() bool {
+	_, _, _, path := localFileCurrentTrack()
+	cur := enrichPlayingKey.Load()
+	if path == "" || cur == nil {
+		return false
+	}
+	enrichMu.Lock()
+	defer enrichMu.Unlock()
+	e, ok := enrichCache[*cur]
+	return ok && localFileLyricsFollowWanted(e) && localFileLyricsFollowed[*cur] != path && !enrichInflight[*cur]
+}
+
+// localFileLyricsFollowOpts:按新文件核歌词那一轮的参数(retryLyricsUpgradeWith)。
+func localFileLyricsFollowOpts() lyricsRescoreOpts {
+	return lyricsRescoreOpts{followLocalFile: true, onlySources: []string{localFileLyricsSource}, reasons: "localfile-switch"}
+}
+
+// localFileLyricsFollowSwaps:按新文件读出的冠军(picked)要不要换掉条目里这份:两边都是本地文件那份、上屏看得出差别
+// (lyricsCandidateAddsNothingShown 为假)。两个文件的歌词一样时不换,屏上不重排。
+func localFileLyricsFollowSwaps(e enrichEntry, picked *scoredLyricCandidateResult) bool {
+	if picked == nil || picked.Source != localFileLyricsSource || !localFileLyricsFollowWanted(e) {
+		return false
+	}
+	return !lyricsCandidateAddsNothingShown(e, *picked)
+}

@@ -304,8 +304,10 @@ func autoWritebackLyricsOnce() autoWritebackOutcome {
 	enrichMu.Lock()
 	e, ok := enrichCache[key]
 	busy := enrichInflight[key]
+	// 歌词取自本地文件、这个文件还没核过它旁边的歌词(同一首换了一个文件在放):条目里可能还是上一个文件的,别写进这个文件。
+	unfollowed := localFileLyricsFollowWanted(e) && localFileLyricsFollowed[key] != path
 	enrichMu.Unlock()
-	if !ok || busy || e.TS == 0 {
+	if !ok || busy || unfollowed || e.TS == 0 {
 		return autoWBSkipped
 	}
 	text, err := lyricsWritebackText(key, writebackWantsPlainText(bundle))

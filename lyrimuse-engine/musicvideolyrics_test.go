@@ -102,8 +102,15 @@ func TestMusicVideoLyricsWiring(t *testing.T) {
 	if !strings.Contains(funcBody("lyricsUpgradeApplies"), "baseline, comparable = lyricsBaselineForUnknownDuration(e, scored)") {
 		t.Error("升级重试按未知时长重打时要换基准,否则存着的高分永远翻不过")
 	}
-	if !strings.Contains(funcBody("retryLyricsUpgradeWith"), "upgraded := lyricsUpgradeApplies(e, scored, picked, durationSecs)") {
-		t.Error("retryLyricsUpgrade 要用 lyricsUpgradeApplies 判换不换")
+	if !strings.Contains(funcBody("retryLyricsUpgradeWith"), "upgraded := opts.upgradeApplies(e, scored, picked, durationSecs)") {
+		t.Error("retryLyricsUpgrade 要用 opts.upgradeApplies 判换不换")
+	}
+	rematch, err := os.ReadFile("lyricsrematch.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsCode(string(rematch), "return lyricsUpgradeApplies(e, scored, picked, durationSecs)") {
+		t.Error("opts.upgradeApplies 除了按新文件核歌词那一轮,都交给 lyricsUpgradeApplies")
 	}
 	poller, err := os.ReadFile("poller.go")
 	if err != nil {

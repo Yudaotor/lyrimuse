@@ -1502,6 +1502,10 @@ func (p *poller) handle(now time.Time, reanchored, loopRestart bool) {
 		}
 		submitted = true
 	}
+	// 同一首换了一个本地文件在放、歌词取自本地文件:调一次 trackEnrichment,按新文件核歌词(localFileLyricsFollowPending)。
+	if !p.sess.pnPending && localFileLyricsFollowPending() {
+		trackEnrichment(p.cur.Artist, p.cur.Title, p.cur.Album, p.cur.Bundle, p.cur.lyricsDurationSecs(), false, p.cur.Radio)
+	}
 	// 计时始终维护(即便挂起中):否则挂起窗口内的暂停不会停表,恢复时会把暂停时长误计入 playedSecs。
 	// 只把"状态切换的 playing_now 提交"挡在挂起之后。
 	p.noteListeningTick(now)

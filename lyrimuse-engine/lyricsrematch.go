@@ -93,6 +93,25 @@ type lyricsRescoreOpts struct {
 	undo **enrichUndoRecord
 	// onlySources:这一轮只问这几个源(lyricsFirstFillOnly);条目里各源的账只改这几个源的,见 mergedSources。nil = 全源。
 	onlySources []string
+	// followLocalFile:同一首换了本地文件、按新文件核同名歌词的那一轮(localFileLyricsFollowOpts):换不换按
+	// localFileLyricsFollowSwaps 判,不换就什么都不写,换了也不记重试的次数和时间。
+	followLocalFile bool
+}
+
+// search:这一轮怎么搜。按新文件核歌词那一轮只读文件、不跑没有候选时那几轮补查(换身份要问 iTunes、MusicBrainz)。
+func (o lyricsRescoreOpts) search() func(context.Context, string, string, string, float64, lyricSearchUpdateFunc) (neteaseInfo, []scoredLyricCandidateResult) {
+	if o.followLocalFile {
+		return fetchScoredLyricCandidatesStreaming
+	}
+	return scoredLyricCandidatesStreaming
+}
+
+// upgradeApplies:这一轮的冠军要不要换上去。
+func (o lyricsRescoreOpts) upgradeApplies(e enrichEntry, scored []scoredLyricCandidateResult, picked *scoredLyricCandidateResult, durationSecs float64) bool {
+	if o.followLocalFile {
+		return localFileLyricsFollowSwaps(e, picked)
+	}
+	return lyricsUpgradeApplies(e, scored, picked, durationSecs)
 }
 
 // mergedSources:按源记的名单(问到的、答了的、跳过的、开着的)写回时用。全源的一轮整份换成 round;只补问几个源的一轮

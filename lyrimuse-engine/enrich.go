@@ -946,6 +946,7 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 	amazonLyricsAvail := amazonLocalLyricsAvailable(bundleID, artist, title, album)
 	lxMusicLyricsAvail, anyListenLyricsAvail := storedPlayerLyricsAvailable(bundleID, artist, title, durationSecs)
 	localFileLyricsAvail := localFileLyricsAvailable(bundleID, artist, title)
+	localFileFollowPath := localFileLyricsFollowPath(bundleID, artist, reported.Title)
 	youtubeMusicURL := youtubeMusicWatchURL(kasetVideoID)
 	// 播放器自己给这首记下的封面地址:读它本机的数据,同样放在锁外(见 playercover.go)。
 	playerCover := playerCoverURLFor(bundleID, artist, reported.Title, album, durationSecs, kkboxInfo)
@@ -1178,6 +1179,12 @@ func trackEnrichment(artist, title, album, bundleID string, durationSecs float64
 			enrichInflight[key] = true
 			go upgradeSmallDeviceCover(withPlayerCover(withOnDemandLyricRound(context.Background()), playerCover), key, e.CoverURL,
 				artist, title, album, durationSecs)
+		} else if localFileLyricsFollowDueLocked(key, e, localFileFollowPath, pinned) && !enrichInflight[key] {
+			// 歌词取自本地文件、同一首换了一个文件在放:只读这个文件旁的歌词,不一样才换(见 localFileLyricsFollowSwaps)。
+			localFileLyricsFollowed[key] = localFileFollowPath
+			enrichInflight[key] = true
+			go retryLyricsUpgradeWith(withLyricSearchTitle(withOnDemandLyricRound(context.Background()), searchTitle), key, artist, title, album, durationSecs, false,
+				localFileLyricsFollowOpts())
 		} else if (motionVerdictStale(e) || motionVerdictSourcesChanged(e) || motionCoverFallbackUnasked(e)) && !motionRecheckTried[motionRecheckKey(key)] && !enrichInflight[key] {
 			// 动态封面结论是对着别的封面核的(封面后来换过),或者核出「没有」时 QQ / 网易云那支还没问过、酷狗本机后来有了:按现在这张重核。每个条目每次
 			// 启动只试一次(设置里换了一组来源再算一次),没查成的留给后台补封面那一遍。
@@ -2285,7 +2292,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	roundCtx = withLyricSourceTitle(roundCtx, lyricSearchTitleOrStored(ctx, storedSearchTitle, title), artist, title, searchAlbum)
 	// 查询词跟首次解析一样先归一化(见 searchQueryFields);缓存 key、决策记录仍用原样标签。
 	qa, qt, qal := searchQueryFields(artist, title, searchAlbum)
-	_, scored := scoredLyricCandidatesStreaming(withSearchQueryOriginal(roundCtx, artist, title, searchAlbum), qa, qt, qal, durationSecs, opts.onUpdate())
+	_, scored := opts.search()(withSearchQueryOriginal(roundCtx, artist, title, searchAlbum), qa, qt, qal, durationSecs, opts.onUpdate())
 	if ctx.Err() != nil {
 		return
 	}
@@ -2303,7 +2310,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	}
 	// 换上去会让正在播的这首丢掉能用的译文时,先把新正文翻好,跟正文同一次换上。
 	preparedTr := prepareSwapTranslation(ctx, key, artist, title, picked, func(e enrichEntry) bool {
-		return (opts.manual || !e.ManualLyrics) && lyricsUpgradeApplies(e, scored, picked, durationSecs)
+		return (opts.manual || !e.ManualLyrics) && opts.upgradeApplies(e, scored, picked, durationSecs)
 	})
 	// 播放器给的 ISRC 在上锁之前取:取它要拿 enrichMu(经 amazonCachedASIN),别挪进锁里。
 	sourceISRC := lyricSourceISRC(ctx, artist, title, album)
@@ -2325,11 +2332,16 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	leadsGroup := false
 	// 条目里有词、这一轮改按纯音乐处理:要马上落盘、通知重推(屏上还显示着那份词),但歌词没换,不导出。
 	markedInstrumental := false
+	// untouched:条目一个字段都没动(按新文件核同名歌词、不用换的那一轮),不落盘、不通知。
+	untouched := false
 	defer func() {
 		if lyricsChanged {
 			translateAfterLyricsSwapLocked(key)
 		}
 		enrichMu.Unlock()
+		if untouched {
+			return
+		}
 		if !lyricsChanged && !markedInstrumental {
 			requestEnrichBookkeepingSave(key)
 			return
@@ -2370,6 +2382,11 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		opts.report(lyricsRematchEdited)
 		return
 	}
+	if opts.followLocalFile && !localFileLyricsFollowSwaps(e, picked) {
+		log.Printf("lyrics: %s  local file changed, its lyrics show the same", key)
+		untouched = true
+		return
+	}
 	before := e
 	if gainUnmaskedWords(&e, scored) {
 		log.Printf("lyrics: %s  %s masked words filled in from this round", key, e.LyricsSource)
@@ -2387,12 +2404,14 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 	if instrumentalRecheck && scoredHasInstrumentalMarker(scored) && !instrumentalRestsOnOneSource(scored, title, album) {
 		e.InstrumentalOneSource = false
 	}
-	if firstFill {
+	switch {
+	case opts.followLocalFile:
+	case firstFill:
 		if reached && len(opts.onlySources) == 0 {
 			e.LyricsFillCount++
 		}
 		e.LyricsFillTS = time.Now().Unix()
-	} else {
+	default:
 		if reached {
 			e.LyricsRetryCount++
 		}
@@ -2418,7 +2437,7 @@ func retryLyricsUpgradeWith(ctx context.Context, key, artist, title, album strin
 		e.LyricsSongwriters = sw
 	}
 	recordISRCs(&e, recordingISRCsFromScored(sourceISRC, scored, durationSecs, title, album))
-	upgraded := lyricsUpgradeApplies(e, scored, picked, durationSecs)
+	upgraded := opts.upgradeApplies(e, scored, picked, durationSecs)
 	path := lyricsDecisionPathUpgrade
 	if firstFill {
 		path = lyricsDecisionPathRefill
