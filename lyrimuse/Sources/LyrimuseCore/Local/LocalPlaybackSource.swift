@@ -4391,6 +4391,7 @@ public final class LocalPlaybackSource: ObservableObject {
             appleCatalogStream: appleLibraryTrack?.catalogStream == true ? true : nil,
             stream: lastSnapshotReportsStream ? true : nil)
         NowPlayingLocalFileModel.shared.update(input.localFile.map { NowPlayingLocalFile(player: bundleID, path: $0) })
+        followLocalFileArtwork(path: input.localFile, snapshot: snapshot)
         PlaybackStatePublisher.shared.publish(input, now: now)
     }
 
@@ -5176,6 +5177,7 @@ public final class LocalPlaybackSource: ObservableObject {
             // 重试几轮加起来更久,这段时间里旧封面一直挂着。所以再加一道超时兜底,见 scheduleArtworkStaleTimeout;
             // 第一次取图还在路上,期限按 artworkInFlightBackstop 排。
             scheduleArtworkStaleTimeout(forKey: key, after: Self.artworkInFlightBackstop)
+            artworkLocalFile = nil
             fetchArtworkForCurrentTrack(expectedKey: key, album: snapshot.album, bundleID: snapshot.bundleIdentifier)
         }
 
@@ -6361,7 +6363,49 @@ public final class LocalPlaybackSource: ObservableObject {
     /// 每起一轮取图加一。同一首重新开播(快照断过一拍、切走又切回)会另起一轮,上一轮还在等晚到的封面就让给它。
     private var artworkFetchGeneration = 0
 
-    private func fetchArtworkForCurrentTrack(expectedKey: String, album: String?, bundleID: String?) {
+    /// 这一首最近一拍报的本地文件(`local_file`)。换歌时清空。
+    private var artworkLocalFile: ArtworkLocalFile?
+
+    public struct ArtworkLocalFile: Equatable, Sendable {
+        public var key: String
+        public var path: String
+        public init(key: String, path: String) {
+            self.key = key
+            self.path = path
+        }
+    }
+
+    /// 这一拍的本地文件要不要让封面重取:同一首(`key` 跟记下的一样)换成了另一个文件才要;头一次记下、换了歌都不要
+    /// (换歌那一拍 apply 已经取过)。纯函数,selftest 覆盖。
+    public nonisolated static func localFileSwitchRefetchesArtwork(previous: ArtworkLocalFile?, key: String, path: String) -> Bool {
+        guard let previous else { return false }
+        return previous.key == key && previous.path != path
+    }
+
+    public enum FileSwitchArtworkOutcome: Equatable, Sendable { case hold, unchanged, replace }
+
+    /// 换文件那一轮取到的封面怎么落:没取到就留着现在挂着的、交给确认循环(到 `artworkHoldLimit` 那一档还没有才清);
+    /// 跟挂着的逐字节相同就不重发(不重画、不重新取色);不同才换。纯函数,selftest 覆盖。
+    public nonisolated static func fileSwitchArtworkOutcome(fetched: Data?, shown: Data?) -> FileSwitchArtworkOutcome {
+        guard let fetched else { return .hold }
+        return fetched == shown ? .unchanged : .replace
+    }
+
+    /// 同一首换了本地文件(几份拷贝嵌的封面不一样):按正在放的那份重取封面。只起取图这一件事,不算换歌:歌词、收听、
+    /// 换歌动效、位置都不动;只读系统会话和文件,不联网。publishPlaybackState 每拍带着算好的 `local_file` 调。见 03 章决策 74。
+    private func followLocalFileArtwork(path: String?, snapshot: MediaControlSnapshot) {
+        let key = snapshot.identityKey
+        guard let path, !key.isEmpty, key == lastKey else { return }
+        let previous = artworkLocalFile
+        let now = ArtworkLocalFile(key: key, path: path)
+        if previous != now { artworkLocalFile = now }
+        guard Self.localFileSwitchRefetchesArtwork(previous: previous, key: key, path: path) else { return }
+        logger.notice("artwork: local file changed for \(key, privacy: .public) to \(URL(fileURLWithPath: path).lastPathComponent, privacy: .public), refetching its cover")
+        fetchArtworkForCurrentTrack(expectedKey: key, album: snapshot.album, bundleID: snapshot.bundleIdentifier, fileSwitch: true)
+    }
+
+    /// `fileSwitch`:同一首换了本地文件那一轮(`followLocalFileArtwork`)。现在挂着的就是这首的封面,只在取到不一样的图时换。
+    private func fetchArtworkForCurrentTrack(expectedKey: String, album: String?, bundleID: String?, fileSwitch: Bool = false) {
         artworkFetchGeneration += 1
         let generation = artworkFetchGeneration
         let previousData = artworkData
@@ -6437,13 +6481,15 @@ public final class LocalPlaybackSource: ObservableObject {
             // 还没更新完(见 artworkRetryDelays 的注释);拿到了但标识对不上 = 系统侧整个
             // Now Playing 条目还是上一首的,这份图是**上一首的封面**,同样按"还没更新完"
             // 重试,绝不能直接挂上(举例:网易云云盘歌若直接挂上,会沿用上一首封面)。
+            // 换文件那一轮读到的还是挂着的那张时也按重试表再读几次:播放器可能还没把新文件的图报上来。
             func isFinal(_ data: Data?, _ payloadKey: String?) -> Bool {
                 guard data != nil, let payloadKey else { return false }
-                return Self.artworkKeyMatches(payloadKey, expectedKey) && !isPrevious(data)
+                return Self.artworkKeyMatches(payloadKey, expectedKey) && !isPrevious(data) && !(fileSwitch && data == previousData)
             }
+            // 换文件那一轮还是同一首,挂着的那张就是这首的,不按「上一首的图」认。
             func isPrevious(_ data: Data?) -> Bool {
-                Self.lxMusicArtworkIsPrevious(bundleID: bundleID, data: data, previousData: previousData,
-                                              previousAlbum: previousAlbum, album: album)
+                !fileSwitch && Self.lxMusicArtworkIsPrevious(bundleID: bundleID, data: data, previousData: previousData,
+                                                             previousAlbum: previousAlbum, album: album)
             }
             var (data, payloadKey, miss) = await attempt()
             // 没定案就重试几次。每次重试前都重新核对 expectedKey——期间用户可能又切了
@@ -6479,6 +6525,8 @@ public final class LocalPlaybackSource: ObservableObject {
                 logger.notice("artwork placeholder recognized: bytes=\(data.count), keeping previous cover")
                 holdingPrevious = true
                 self.artworkIsPlaceholder = true
+            } else if fileSwitch, Self.fileSwitchArtworkOutcome(fetched: data, shown: self.artworkData) == .hold {
+                holdingPrevious = true
             }
             if holdingPrevious {
                 // 清旧封面由确认循环在 artworkHoldLimit 那一档做;兜底任务只防子进程卡死(确认循环跑不下去),
@@ -6492,14 +6540,21 @@ public final class LocalPlaybackSource: ObservableObject {
                 // 覆盖,白闪一跳。
                 self.artworkStaleTimeoutTask?.cancel()
                 self.artworkStaleTimeoutTask = nil
-                // 定案才取色(后台),丢弃路径一次都不算。
-                let averageHex = await hexFor(data)
-                guard current() else { return }
-                if data != nil, self.artworkIsPlaceholder { self.artworkIsPlaceholder = false }
-                self.artworkData = data
-                self.artworkAverageHex = averageHex
-                self.noteRadioStationArtwork(data, forKey: expectedKey)
-                logger.debug("artwork fetched: bytes=\(data?.count ?? 0) retries=\(round) average=\(averageHex ?? "nil")")
+                if fileSwitch, Self.fileSwitchArtworkOutcome(fetched: data, shown: self.artworkData) == .unchanged {
+                    logger.notice("artwork: the new local file of \(expectedKey, privacy: .public) carries the cover already shown")
+                } else {
+                    // 定案才取色(后台),丢弃路径一次都不算。
+                    let averageHex = await hexFor(data)
+                    guard current() else { return }
+                    if data != nil, self.artworkIsPlaceholder { self.artworkIsPlaceholder = false }
+                    self.artworkData = data
+                    self.artworkAverageHex = averageHex
+                    self.noteRadioStationArtwork(data, forKey: expectedKey)
+                    if fileSwitch {
+                        logger.notice("artwork: switched to the cover of the new local file of \(expectedKey, privacy: .public): bytes=\(data?.count ?? 0)")
+                    }
+                    logger.debug("artwork fetched: bytes=\(data?.count ?? 0) retries=\(round) average=\(averageHex ?? "nil")")
+                }
             }
 
             // 二次确认,理由见 artworkConfirmDelays 的注释。换上一次就收工——占位图换成
@@ -6526,8 +6581,8 @@ public final class LocalPlaybackSource: ObservableObject {
                     self.artworkStaleTimeoutTask?.cancel()
                     self.artworkStaleTimeoutTask = nil
                     // 字节没变也重新发布一次:交给引擎的设备封面按发布那一刻的 play_seq 认这首,不发布就还记在上一首名下;
-                    // 留旧封面期间按「播放器没有封面」铺上的高清图也靠这一下重新判。
-                    self.artworkData = confirmData
+                    // 留旧封面期间按「播放器没有封面」铺上的高清图也靠这一下重新判。换文件那一轮这首本来就挂着它,不重发。
+                    if !fileSwitch { self.artworkData = confirmData }
                     continue
                 }
                 guard let confirmData = confirm.data, let confirmKey = confirm.payloadKey,

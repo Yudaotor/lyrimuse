@@ -27,6 +27,7 @@ private final class EditorialPageBox: @unchecked Sendable { var result: AlbumEdi
 @MainActor
 func runCoverArtTests() {
     checkArtworkAudit()
+    checkArtworkFollowsLocalFile()
     checkLocalAudioFileArtwork()
     // ---- 最近记录的封面兜底:合唱 credit 要能对上主歌手写法 ----
     //
