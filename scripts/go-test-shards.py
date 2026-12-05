@@ -9,6 +9,10 @@
 是隔离的。做法:go test -c 编一次测试程序 → -test.list 列出全部测试 → 按上一次记下的各测试耗时贪心均分成
 LYRIMUSE_GO_TEST_SHARDS(默认 4)份 → 同时跑。耗时记在 <树根>/.build/go-test/durations.json,每次跑完更新。
 
+整套跑完打各份的墙钟和最慢的 LYRIMUSE_GO_TEST_SLOWEST(默认 5)个测试;最慢的 30 个连同占比、在哪一份写进
+<树根>/.build/go-test/slowest.txt,下一次整套跑时覆盖。新测试拖慢整套时从这里看(各份墙钟差得多,多半是一个
+测试比一份的平均负载还长)。见 15 章决策 155。
+
 带 --run 时只跑名字匹配的那几个,单进程。有测试没过时,把没过的那几个放进一个进程单独再跑一次:单跑也没过才算
 没过(打出它的输出);单跑过了照样算通过,打一行提醒 —— 那是测试之间争同一份进程外资源(端口、固定路径),不是
 被测代码的问题,要修的是测试的隔离。单跑过了时把第一次没过的那段输出打到 stderr(shard-N.out 下次运行就被覆盖,
@@ -28,6 +32,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 
 import go_toolchain
@@ -83,6 +88,44 @@ def failure_excerpt(text, limit=200):
     return '\n'.join(keep[-limit:])
 
 
+def wait_all(procs):
+    """等每个进程结束,返回 [(退出码, 结束时刻)],顺序同 procs。"""
+    done = [None] * len(procs)
+
+    def wait(i, p):
+        code = p.wait()
+        done[i] = (code, time.time())
+
+    threads = [threading.Thread(target=wait, args=(i, p)) for i, p in enumerate(procs)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    return done
+
+
+def report_slowest(results, shard_of, shard_secs, path, show):
+    """打各份墙钟和最慢的 show 个测试,最慢的 30 个写进 path。"""
+    total = sum(d for _, d in results.values()) or 1.0
+    ranked = sorted(results.items(), key=lambda kv: (-kv[1][1], kv[0]))
+    lines = ['# 整套 %d 个测试,测试自报用时合计 %.1f 秒;各份墙钟 %s 秒' % (
+        len(results), total, ' / '.join('%.1f' % x for x in shard_secs)),
+        '# 秒数  占合计  累计  份  测试']
+    acc = 0.0
+    for name, (_, secs) in ranked[:30]:
+        acc += secs
+        lines.append('%6.2f  %5.1f%%  %5.1f%%  %d  %s' % (secs, 100 * secs / total, 100 * acc / total, shard_of.get(name, -1), name))
+    with open(path + '.tmp', 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    os.replace(path + '.tmp', path)
+    print('    各份墙钟 %s 秒(最长 %.0f 秒);测试自报用时合计 %.0f 秒' % (
+        ' / '.join('%.0f' % x for x in shard_secs), max(shard_secs), total))
+    if show > 0:
+        print('    最慢的 %d 个(全表 %s):' % (min(show, len(ranked)), path))
+        for name, (_, secs) in ranked[:show]:
+            print('      %6.2f 秒  %4.1f%%  %s' % (secs, 100 * secs / total, name))
+
+
 def first_failure(texts, name, limit=60):
     """并行那一轮里 name 这个顶层测试的输出:从它的 === RUN 到下一个顶层 === RUN(panic 的堆栈打在 --- FAIL 之后,
     要一起带上);没截到返回 None。"""
@@ -116,7 +159,8 @@ def main(argv):
     # -trimpath:编出来的东西不带源码所在目录,同一份引擎在主工作树、各校验目录、build.sh 的源码快照里编,
     # go 的编译缓存共用一份(不带它时每个目录各存一份,换目录还得整包重编)。
     # -vet=off:同 run_other_packages,vet 由 commit-checks.sh 对整个模块另跑(CI 同样另跑),见 15 章决策 149。
-    built = subprocess.run(['go', 'test', '-c', '-trimpath', '-tags', 'devtools', '-vet=off', '-o', binary, '.'],
+    # -ldflags=-w:测试程序不带 DWARF,链接快一倍多;panic 堆栈和 -test.cpuprofile 用的是函数表,不靠它。
+    built = subprocess.run(['go', 'test', '-c', '-trimpath', '-tags', 'devtools', '-vet=off', '-ldflags=-w', '-o', binary, '.'],
                            cwd=engine)
     if built.returncode != 0:
         return built.returncode
@@ -154,7 +198,9 @@ def main(argv):
     for i, names in enumerate(shards):
         out_path = os.path.join(work, 'shard-%d.out' % i)
         procs.append((out_path, run_shard(binary, engine, names, out_path, pattern)))
-    codes = [p.wait() for _, p in procs]
+    finished = wait_all([p for _, p in procs])
+    codes = [c for c, _ in finished]
+    shard_secs = [at - t1 for _, at in finished]
     t2 = time.time()
     others_code = 0
     if others_proc:
@@ -188,6 +234,10 @@ def main(argv):
             json.dump(dur, f)
         os.replace(durations_path + '.tmp', durations_path)
     print('    %d 个测试分 %d 个进程跑,%.0f 秒(编译 %.0f 秒)' % (len(results), len(shards), t2 - t1, t1 - t0))
+    if not pattern and results:
+        shard_of = {n: i for i, names in enumerate(shards) for n in names}
+        report_slowest(results, shard_of, shard_secs, os.path.join(work, 'slowest.txt'),
+                       int(os.environ.get('LYRIMUSE_GO_TEST_SLOWEST', '5')))
 
     if not any(codes):
         return 1 if others_code else 0
