@@ -240,6 +240,65 @@ func runVLCTests() {
                     ["", "Lyrimuse测试 VLC"], "VLC 待播: 这次运行里认出过是视频的那一首(写了标签的 MV)歌手留空、不预取")
     }
 
+    // ---- 播客单集:主窗口列的是播客单集、选中的那一行就是这一首(02 章决策 345) ----
+    do {
+        expectEqual([P.showsPodcasts(siblingImageDescriptions: ["topbar background"]),
+                     P.showsPodcasts(siblingImageDescriptions: ["topbar background", "topbar background"]),
+                     P.showsPodcasts(siblingImageDescriptions: [])],
+                    [false, true, false], "VLC 播客: 顶栏底图只有一张是播放列表,订阅条那张也在才是播客单集(真机 3.0.24 两种视图的树)")
+        let episode = P.Row(title: "VLC播客第1集", artist: "Lyrimuse测试 VLC播客", duration: "00:30")
+        expectEqual([I.isPodcastEpisode(podcastView: true, selected: episode, title: "VLC播客第1集", duration: 30),
+                     I.isPodcastEpisode(podcastView: true, selected: episode, title: " vlc播客第1集 ", duration: 31.5),
+                     I.isPodcastEpisode(podcastView: true, selected: P.Row(title: "VLC播客第2集（无标签）", artist: "", duration: "00:00"),
+                                        title: "VLC播客第2集（无标签）", duration: 30),
+                     I.isPodcastEpisode(podcastView: true, selected: episode, title: "VLC播客第1集", duration: nil)],
+                    [true, true, true, true], "VLC 播客: 选中那一行歌名对上、时长差 2 秒内或有一边没有时长,就是这一集")
+        expectEqual([I.isPodcastEpisode(podcastView: false, selected: episode, title: "VLC播客第1集", duration: 30),
+                     I.isPodcastEpisode(podcastView: true, selected: episode, title: "VLC咔哒mp3", duration: 60),
+                     I.isPodcastEpisode(podcastView: true, selected: episode, title: "VLC播客第1集", duration: 36),
+                     I.isPodcastEpisode(podcastView: true, selected: nil, title: "VLC播客第1集", duration: 30),
+                     I.isPodcastEpisode(podcastView: true, selected: episode, title: nil, duration: 30),
+                     I.isPodcastEpisode(podcastView: true, selected: P.Row(title: "", artist: "", duration: ""), title: "", duration: 30)],
+                    [false, false, false, false, false, false],
+                    "VLC 播客: 列的不是播客、播客页开着放播放列表里的歌(选中还停在之前那一集,真机)、时长对不上、没有选中行都不算")
+        I.reset()
+        func snap(_ title: String, _ artist: String, duration: Double = 30) -> MediaControlSnapshot {
+            MediaControlSnapshot.forReplay(title: title, artist: artist, duration: duration, elapsedTime: 1, playing: true,
+                                           bundleIdentifier: I.bundleID, anchorElapsedTime: 1)
+        }
+        func view(_ shown: Bool, _ row: P.Row?) -> (podcastView: Bool, selected: P.Row?)? { (shown, row) }
+        var reads = 0
+        let podcastView = { () -> (podcastView: Bool, selected: P.Row?)? in reads += 1; return view(true, episode) }
+        let playlistView = { () -> (podcastView: Bool, selected: P.Row?)? in reads += 1; return view(false, nil) }
+        let tagged = snap("VLC播客第1集", "Lyrimuse测试 VLC播客")
+        expectEqual([I.podcastEpisode(tagged, now: at(0), read: podcastView), I.podcastEpisode(tagged, now: at(5), read: playlistView)],
+                    [true, true], "VLC 播客: 认出过的那一首照算(用户切回播放列表页之后)")
+        expectEqual(reads, 1, "VLC 播客: 认出过的不再读界面")
+        let song = snap("VLC咔哒mp3", "Lyrimuse测试 VLC", duration: 60)
+        reads = 0
+        expectEqual([I.podcastEpisode(song, now: at(10), read: playlistView), I.podcastEpisode(song, now: at(11), read: playlistView),
+                     I.podcastEpisode(song, now: at(12.5), read: playlistView)],
+                    [false, false, false], "VLC 播客: 普通网络流照歌")
+        expectEqual(reads, 2, "VLC 播客: 认不出的同一首 \(I.podcastRecheckSecs) 秒内不再读界面")
+        let late = snap("VLC播客第3集", "")
+        let lateRow = P.Row(title: "VLC播客第3集", artist: "", duration: "00:30")
+        expectEqual([I.podcastEpisode(late, now: at(20), read: { view(true, P.Row(title: "VLC播客第2集", artist: "", duration: "00:30")) }),
+                     I.podcastEpisode(late, now: at(21), read: { view(true, lateRow) }),
+                     I.podcastEpisode(late, now: at(22.1), read: { view(true, lateRow) })],
+                    [false, false, true], "VLC 播客: 选中那一行晚到时隔一会儿再看一次")
+        I.reset()
+        let local = { (path: String) in
+            (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        let classifier = sourceBody("public static func classify(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> Verdict {",
+                                    in: local("LyrimuseCore/Local/VLCPlayerInfo.swift"))
+        expectEqual(sourceHas(classifier, "let open = playingVideo(pid: snapshot.processIdentifier)\nif open == nil, !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),\npodcastEpisode(snapshot, now: now) {\nreturn .podcast"),
+                    true, "VLC 播客: 只在没开着本机媒体文件时读界面认,本机文件不碰")
+        expectEqual(sourceHas(local("LyrimuseCore/Local/VLCMenuControl.swift"), "guard !table.podcastView else { return QueueReply(tracks: [], repeating: nil, current: nil) }"),
+                    true, "VLC 播客: 表里是播客单集时待播一行都不交")
+    }
+
     // ---- 脚本控制与音量 ----
     do {
         expectEqual([C.vlcControlScript(.playPause), C.vlcControlScript(.nextTrack), C.vlcControlScript(.previousTrack)],
@@ -488,10 +547,10 @@ func runVLCTests() {
                      sourceHas(watcher, "if next[\"bundleIdentifier\"] as? String == VLCPlayhead.bundleID {\nfor key in [\"playbackRate\", \"playing\"] where payload.keys.contains(key) {")],
                     [true, true], "VLC 接线: 事件流每一份读数都收进表里,合并状态给 VLC 存速率和在放")
         let coordinator = sourceText("lyrimuse/PlaybackCoordinator.swift")
-        expectEqual([sourceHas(client, "|| [.video, .radio].contains(VLCPlayerInfo.classify(snapshot))"),
+        expectEqual([sourceHas(client, "|| [.video, .radio, .podcast].contains(VLCPlayerInfo.classify(snapshot))"),
                      sourceHas(sourceText("LyrimuseCore/Local/VLCPlayerInfo.swift"),
                                "if let file { return file }\nreturn remembered ? true : nil")],
-                    [true, true], "VLC 视频: 电台、视频都不当歌;认出过的视频停下、文件关了照算视频")
+                    [true, true], "VLC 视频: 电台、视频、播客单集都不当歌;认出过的视频停下、文件关了照算视频")
         expectEqual(sourceHas(coordinator, "if player == .vlc {\nreturn await MusicAutomationPermission.status(bundleID: player.bundleIdentifier, askIfNeeded: false) == .authorized"),
                     true, "VLC 音量: 后台读音量只在已授权时发脚本,不替用户弹授权框")
         let idle = sourceText("lyrimuse/UI/IdlePlaybackActions.swift")

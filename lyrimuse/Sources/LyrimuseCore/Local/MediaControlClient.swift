@@ -181,7 +181,7 @@ public enum MediaControlClient {
     /// 这一拍是「播放器在放、但不是音乐」(KKBOX / Amazon 的播客单集,见 `TrustedPlayers.artistlessContent`;网易云的
     /// 播客单集,见 `NeteasePodcastQueue`;Spotify 的播客单集与 DJ 口播,见 `spotifyNoticeSaysNotMusic`;reAMP 电台流连上、攒缓冲
     /// 那几拍,见 `PlayerTitleSplit.streamPlaceholder`;Pine 放网络电台、放视频,见 `PinePlayerInfo.isNetworkRadio` / `isVideo`;
-    /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA、VLC 放视频(VLC 还有网络电台),见 `IINAPlayerInfo`、`VLCPlayerInfo`;
+    /// Swinsian 的播客单集,见 `SwinsianPlayerInfo.isPodcastEpisode`;IINA、VLC 放视频(VLC 还有网络电台、播客单集),见 `IINAPlayerInfo`、`VLCPlayerInfo`;
     /// 网易云放 MV 时拿 App 名当歌名,见 `TrustedPlayers.appNameAsTitle`)就当没在放:
     /// 切歌间隙保持当场放手(不然会把上一首撑满整个窗口),调用方直接交回 nil、不退回去问别家的暂停会话。
     private static func playerContentNotMusic(bundleID: String, snapshot: MediaControlSnapshot) -> Bool {
@@ -197,7 +197,7 @@ public enum MediaControlClient {
                                            duration: snapshot.duration)
                 || SwinsianPlayerInfo.isPodcastEpisode(snapshot)
                 || IINAPlayerInfo.classify(snapshot) == .video
-                || [.video, .radio].contains(VLCPlayerInfo.classify(snapshot))
+                || [.video, .radio, .podcast].contains(VLCPlayerInfo.classify(snapshot))
         else { return false }
         setSnapshotFailure(.targetNotPlayingMusic)
         gapHoldLock.lock()

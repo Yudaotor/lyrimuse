@@ -136,9 +136,13 @@ public enum VLCMenuControl {
 /// `PlayerTitleSplit.repairingCJKMojibake`);只用于视频的扩展名那一行歌手留空,引擎跳过。行里没有文件路径。
 /// 换歌时它把当前这一项设成选中,选中的那一行交给引擎当提示(用户点了别的行就对不上,引擎按歌名歌手再找)。
 /// 跨进程读一行约 1~2 毫秒、占它的主线程,最多读 `maxRows` 行、到 `readBudget` 为止。要辅助功能权限,没有为 nil,不弹框。见 02 章决策 337。
+/// 侧栏选中「Podcast」时这张表列的是订阅的播客单集:表下方多出订阅 / 取消订阅那一条,条上的底图跟顶栏同一张(`podcastBarImage`),
+/// 按它认(跟界面语言、控件编号都无关)。这时整张表不预取,选中的那一行给 `VLCPlayerInfo` 认播客单集。见 02 章决策 345。
 public enum VLCPlaylist {
     public static let maxRows = 500
     public static let readBudget: TimeInterval = 4
+    /// 顶栏和播客订阅条共用的底图,辅助功能描述是图片名。
+    public static let podcastBarImage = "topbar background"
 
     /// 表里一行的原文。
     public struct Row: Equatable, Sendable {
@@ -188,37 +192,62 @@ public enum VLCPlaylist {
                                   album: row.album, duration: seconds, file: "")
     }
 
-    /// 读列表、选中的那一行和菜单里的档;VLC 没在跑、没有辅助功能权限、找不到那张表时为 nil。会阻塞跨进程查询,别在主线程调。
+    /// 读列表、选中的那一行和菜单里的档;VLC 没在跑、没有辅助功能权限、找不到那张表时为 nil。表里是播客单集时一行都不交。
+    /// 会阻塞跨进程查询,别在主线程调。
     public static func queueReply() -> QueueReply? {
         guard let table = readRows() else { return nil }
+        guard !table.podcastView else { return QueueReply(tracks: [], repeating: nil, current: nil) }
         let videos = VLCPlayerInfo.rememberedVideoKeys()
         return QueueReply(tracks: table.rows.map { track($0, rememberedVideo: videos) }, repeating: VLCMenuControl.readState().map(VLCMenuControl.queueRepeating),
                           current: table.selected)
     }
 
+    /// 这张表所在那一栏的直接子元素里,`podcastBarImage` 有两张(顶栏一张、播客订阅条一张)= 列的是播客单集。纯函数,selftest 覆盖。
+    public static func showsPodcasts(siblingImageDescriptions: [String]) -> Bool {
+        siblingImageDescriptions.filter { $0 == podcastBarImage }.count >= 2
+    }
+
+    /// 主窗口这张表此刻是不是播客单集、选中的那一行(只读这一行,不读整张表);读不到为 nil。会阻塞跨进程查询,别在主线程调。
+    public static func podcastSelection() -> (podcastView: Bool, selected: Row?)? {
+        guard let table = locate() else { return nil }
+        guard table.podcastView else { return (false, nil) }
+        let selected = MenuBarAX.children(table.outline, attribute: kAXSelectedRowsAttribute)
+        return (true, selected.count == 1 ? row(selected[0], columns: table.columns) : nil)
+    }
+
     /// 主窗口里列有 `duration` 的那张大纲表(左边侧栏也是大纲表,没有这一列)。
-    static func readRows() -> (rows: [Row], selected: Int?)? {
-        guard !SourceKnockout.isOut(.vlcMenu), let app = MenuBarAX.application(bundleID: VLCMenuControl.bundleID) else { return nil }
+    static func readRows() -> (rows: [Row], selected: Int?, podcastView: Bool)? {
+        guard let table = locate() else { return nil }
         let deadline = Date().addingTimeInterval(readBudget)
+        var rows: [Row] = []
+        for element in MenuBarAX.children(table.outline, attribute: kAXRowsAttribute).prefix(maxRows) {
+            guard Date() < deadline else { break }
+            rows.append(row(element, columns: table.columns))
+        }
+        let selected = MenuBarAX.children(table.outline, attribute: kAXSelectedRowsAttribute)
+        let current = selected.count == 1 ? (attribute(selected[0], kAXIndexAttribute) as? NSNumber)?.intValue : nil
+        return (rows, current.flatMap { rows.indices.contains($0) ? $0 : nil }, table.podcastView)
+    }
+
+    private static func locate() -> (outline: AXUIElement, columns: [String], podcastView: Bool)? {
+        guard !SourceKnockout.isOut(.vlcMenu), let app = MenuBarAX.application(bundleID: VLCMenuControl.bundleID) else { return nil }
         for window in MenuBarAX.children(app, attribute: kAXWindowsAttribute) {
             guard let outline = playlistOutline(in: window, depth: 0) else { continue }
             let columns = MenuBarAX.children(outline, attribute: kAXColumnsAttribute)
                 .map { MenuBarAX.string($0, kAXIdentifierAttribute) ?? "" }
-            guard let name = columns.firstIndex(of: "name") else { return nil }
-            let index = { (id: String) in columns.firstIndex(of: id) }
-            var rows: [Row] = []
-            for element in MenuBarAX.children(outline, attribute: kAXRowsAttribute).prefix(maxRows) {
-                guard Date() < deadline else { break }
-                let cells = MenuBarAX.children(element).map { MenuBarAX.string($0, kAXValueAttribute) ?? "" }
-                let at = { (i: Int?) in i.flatMap { cells.indices.contains($0) ? cells[$0] : nil } ?? "" }
-                rows.append(Row(title: at(name), artist: at(index("artist")), album: at(index("album")),
-                                duration: at(index("duration"))))
-            }
-            let selected = MenuBarAX.children(outline, attribute: kAXSelectedRowsAttribute)
-            let current = selected.count == 1 ? (attribute(selected[0], kAXIndexAttribute) as? NSNumber)?.intValue : nil
-            return (rows, current.flatMap { rows.indices.contains($0) ? $0 : nil })
+            guard columns.contains("name") else { return nil }
+            let pane = MenuBarAX.element(outline, kAXParentAttribute).flatMap { MenuBarAX.element($0, kAXParentAttribute) }
+            let images = pane.map { MenuBarAX.children($0).filter { MenuBarAX.string($0, kAXRoleAttribute) == kAXImageRole }
+                .map { MenuBarAX.string($0, kAXDescriptionAttribute) ?? "" } } ?? []
+            return (outline, columns, showsPodcasts(siblingImageDescriptions: images))
         }
         return nil
+    }
+
+    private static func row(_ element: AXUIElement, columns: [String]) -> Row {
+        let cells = MenuBarAX.children(element).map { MenuBarAX.string($0, kAXValueAttribute) ?? "" }
+        let at = { (id: String) in columns.firstIndex(of: id).flatMap { cells.indices.contains($0) ? cells[$0] : nil } ?? "" }
+        return Row(title: at("name"), artist: at("artist"), album: at("album"), duration: at("duration"))
     }
 
     private static func playlistOutline(in element: AXUIElement, depth: Int) -> AXUIElement? {

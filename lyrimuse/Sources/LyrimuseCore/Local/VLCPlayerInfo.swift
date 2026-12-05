@@ -16,6 +16,9 @@ import LyrimuseCoreLyrics
 ///   (没读标签那一帧除外)。
 /// - 第一次放某个文件时它先报一帧歌名是带扩展名的文件名、没有歌手的,约半秒后才换成标签那份:同一个歌名连着见到
 ///   `fileNameHoldSecs` 以内按「在加载」留住上一首,过了才当成没写标签的文件(没写标签的文件一直这样报)。
+/// - 播客单集:系统那份和脚本都不带「这是播客」(单集按 RSS 标题或文件标签报,脚本给的是 http 地址)。只在没开着本机媒体文件时,
+///   经辅助功能看主窗口:列的是播客单集(`VLCPlaylist.podcastSelection`)、选中的那一行就是报的这一首(`isPodcastEpisode`)才算,
+///   认出过的那一首照算。没有辅助功能权限、主窗口关着、侧栏没停在 Podcast 时认不出,照歌。见 02 章决策 345。
 ///
 /// 见 02 章决策 336。
 public enum VLCPlayerInfo {
@@ -92,6 +95,21 @@ public enum VLCPlayerInfo {
         case video
         /// 网络电台(只有台名),不当歌。
         case radio
+        /// 订阅的播客单集,不当歌。
+        case podcast
+    }
+
+    /// 播客单集:主窗口列的是播客单集,选中的那一行(换歌时 VLC 把当前项设成选中)歌名就是报的这一首;两边时长都有时差不超过
+    /// 2 秒。只看选中那一行的歌名:用户在播客页开着时放播放列表里的歌,选中还停在之前点的那一集。纯函数,selftest 覆盖。
+    public static func isPodcastEpisode(podcastView: Bool, selected: VLCPlaylist.Row?, title: String?, duration: Double?) -> Bool {
+        guard podcastView, let selected, let title else { return false }
+        func folded(_ s: String) -> String {
+            s.precomposedStringWithCanonicalMapping.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        }
+        let wanted = folded(title)
+        guard !wanted.isEmpty, folded(selected.title) == wanted else { return false }
+        guard let rowSeconds = PinePlaylist.duration(selected.duration), rowSeconds > 0, let duration, duration > 0 else { return true }
+        return abs(rowSeconds - duration) <= 2
     }
 
     /// 文件名那一帧第一次见到的时刻(按歌名认)。
@@ -134,6 +152,32 @@ public enum VLCPlayerInfo {
     /// 文件路径 → 文件里的(歌名, 时长),读不出为 nil。同一个文件只读一次盘。
     private static let fileTags = OSAllocatedUnfairLock<[String: (title: String, duration: Double?)?]>(initialState: [:])
     private static let loggedVideo = OSAllocatedUnfairLock<String?>(initialState: nil)
+    /// 认出过是播客单集的那几首(`MediaControlSnapshot.trackKey`)。
+    private static let podcastTracks = OSAllocatedUnfairLock<Set<String>>(initialState: [])
+    /// 刚看过不是播客单集的那一首和看的时刻:同一首 `podcastRecheckSecs` 内不再读界面。
+    private static let podcastMiss = OSAllocatedUnfairLock<(key: String, at: Date)?>(initialState: nil)
+    /// 认不出时隔多久再看一次界面(VLC 换歌后选中那一行、标签那一帧的行文字晚到)。
+    public static let podcastRecheckSecs: TimeInterval = 2
+
+    /// 这一首是不是播客单集:认出过的照算;刚看过不是的,隔 `podcastRecheckSecs` 才再读界面。`read` 读主窗口(会阻塞跨进程查询)。
+    public static func podcastEpisode(_ snapshot: MediaControlSnapshot, now: Date,
+                               read: () -> (podcastView: Bool, selected: VLCPlaylist.Row?)? = VLCPlaylist.podcastSelection) -> Bool {
+        let key = snapshot.trackKey
+        if podcastTracks.withLock({ $0.contains(key) }) { return true }
+        if let miss = podcastMiss.withLock({ $0 }), miss.key == key, now.timeIntervalSince(miss.at) < podcastRecheckSecs { return false }
+        let view = read()
+        guard isPodcastEpisode(podcastView: view?.podcastView ?? false, selected: view?.selected, title: snapshot.title,
+                               duration: snapshot.duration) else {
+            podcastMiss.withLock { $0 = (key, now) }
+            return false
+        }
+        podcastTracks.withLock { keys in
+            if keys.count >= videoFilesLimit { keys.removeAll() }
+            keys.insert(key)
+        }
+        logger.notice("vlc: podcast episode, not reported as a song title=\(snapshot.title ?? "", privacy: .public)")
+        return true
+    }
 
     /// 正在放的文件是不是视频;找不到开着的媒体文件为 nil。会读盘(同一个文件只读一次),在轮询的后台线程上调。
     static func playingVideo(pid: Int?) -> (path: String, video: Bool)? {
@@ -170,6 +214,10 @@ public enum VLCPlayerInfo {
         guard snapshot.bundleIdentifier == bundleID else { return .song }
         if isRadio(title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration) { return .radio }
         let open = playingVideo(pid: snapshot.processIdentifier)
+        if open == nil, !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),
+           podcastEpisode(snapshot, now: now) {
+            return .podcast
+        }
         let file = open.flatMap { open in
             fileIsThisTrack(path: open.path, title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration,
                             tags: cachedTags(path:)) ? open : nil
@@ -212,5 +260,7 @@ public enum VLCPlayerInfo {
         fileTags.withLock { $0.removeAll() }
         videoTracks.withLock { $0.removeAll() }
         loggedVideo.withLock { $0 = nil }
+        podcastTracks.withLock { $0.removeAll() }
+        podcastMiss.withLock { $0 = nil }
     }
 }
