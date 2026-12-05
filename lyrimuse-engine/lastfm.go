@@ -592,6 +592,7 @@ func (s *lastfmScrobbler) updateNowPlaying(ctx context.Context, artist, track, a
 func (s *lastfmScrobbler) scrobble(ctx context.Context, artist, track, album string, timestamp int64, durationSecs float64) error {
 	// 正在播放和完成收听必须走同一次判定,否则 Last.fm 上会出现"now playing 是 A、
 	// 落库却是 A & B"这种自相矛盾的状态。
+	localArtist, localTrack := artist, track
 	artist, track = resolveScrobbleTags(ctx, s.catalog, artist, track, durationSecs)
 	p := map[string]string{"artist": artist, "track": track, "timestamp": strconv.FormatInt(timestamp, 10)}
 	if album = lastfmAlbumTag(album); album != "" {
@@ -604,7 +605,11 @@ func (s *lastfmScrobbler) scrobble(ctx context.Context, artist, track, album str
 	// 数据现成:调用方 mirrorScrobbleTracked 早就拿着 durationSecs(第 ① 条给失败留痕
 	// 加的形参),不用为这个再改一遍调用链。
 	durationParam(p, "duration", durationSecs)
-	return s.call(ctx, "track.scrobble", p)
+	if err := s.call(ctx, "track.scrobble", p); err != nil {
+		return err
+	}
+	recordLastfmScrobbled(newLastfmScrobbledItem(s.user, artist, track, p["album"], localArtist, localTrack, timestamp, time.Now()))
+	return nil
 }
 
 // mirrorsInflight:mirrorAsync 起的、还没结束的写入数,退出兜底据此等它们发完(waitMirrorsInflight)。

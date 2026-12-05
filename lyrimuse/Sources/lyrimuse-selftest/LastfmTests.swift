@@ -2792,7 +2792,7 @@ func runLastfmTests() {
         let section = (try? String(contentsOf: base.appendingPathComponent("lyrimuse/LastfmStatsSection.swift"),
                                    encoding: .utf8)) ?? ""
         func count(_ needle: String) -> Int { section.components(separatedBy: needle).count - 1 }
-        expectEqual(count("RecentRowTrailingCell {"), 3, "最近记录尾格: 历史行的时间、实时行的两种状态都放进同一种尾格")
+        expectEqual(count("RecentRowTrailingCell {"), 4, "最近记录尾格: 历史行的时间、实时行的两种状态、本机记录行的时间都放进同一种尾格")
         expectEqual(section.contains("content().frame(minWidth: width, alignment: .trailing)")
                     && count("frame(minWidth: recentRowTrailingMinWidth") == 0, true,
                     "最近记录尾格: 尾格的宽度取卡片量出来的那一个")
@@ -3323,8 +3323,11 @@ func runLastfmTests() {
         expectEqual(LastfmRetryQueue.decode(Data("not json".utf8)), [], "待重发队列: 读不出 → 空")
         let file = #"[{"user":"khalilchan3","timestamp":1,"artist":"a","title":"b","queued_at":1799990000},{"user":"other","timestamp":2,"artist":"a","title":"c","queued_at":1799990001}]"#
         expectEqual(LastfmRetryQueue.decode(Data(file.utf8)),
-                    [.init(user: "khalilchan3", queuedAt: 1_799_990_000), .init(user: "other", queuedAt: 1_799_990_001)],
-                    "待重发队列: 按引擎 lfmRetryItem 的字段名解,别的字段不管")
+                    [.init(user: "khalilchan3", queuedAt: 1_799_990_000, timestamp: 1, artist: "a", title: "b"),
+                     .init(user: "other", queuedAt: 1_799_990_001, timestamp: 2, artist: "a", title: "c")],
+                    "待重发队列: 按引擎 lfmRetryItem 的字段名解")
+        expectEqual(LastfmRetryQueue.decode(Data(#"[{"user":"u","queued_at":5}]"#.utf8)), [.init(user: "u", queuedAt: 5)],
+                    "待重发队列: 收听那几项缺了照样解")
         let fresh = [LastfmRetryQueue.Entry(user: "khalilchan3", queuedAt: t - 60)]
         expectEqual(LastfmRetryQueue.backlog(fresh, user: "KhalilChan3", now: now), 0, "待重发队列: 刚入队、下一轮就交的不算积压")
         let old = [LastfmRetryQueue.Entry(user: "khalilchan3", queuedAt: t - stuck),
@@ -3335,6 +3338,81 @@ func runLastfmTests() {
         expectEqual(LastfmRetryQueue.backlog(Array(old.dropFirst()), user: "khalilchan3", now: now), 0,
                     "待重发队列: 别的账号排得再久也不算")
         expectEqual(LastfmRetryQueue.backlog(old, user: "", now: now), 0, "待重发队列: 没有账号名不算")
+    }
+
+    // ---- 「最近记录」在只读请求用不了时列本机上传的记录(LastfmLocalRecent,见 12 章决策 121)----
+    do {
+        expectEqual(LastfmLocalRecent.source(readsBlocked: false), .lastfm, "本机记录: 读接口能用时照旧列 Last.fm 的")
+        expectEqual(LastfmLocalRecent.source(readsBlocked: true), .local, "本机记录: 只读请求都被拒时列本机记录")
+
+        expectEqual(LastfmLocalRecent.decode(nil), [], "本机记录: 文件不在 → 空")
+        expectEqual(LastfmLocalRecent.decode(Data("[{".utf8)), [], "本机记录: 读不出 → 空")
+        let file = #"[{"user":"khalilchan3","timestamp":300,"artist":"A","title":"T3","album":"Al","local_artist":"A feat. B","at":301},{"user":"other","timestamp":200,"artist":"X","title":"Y","at":201}]"#
+        let decoded = LastfmLocalRecent.decode(Data(file.utf8))
+        expectEqual(decoded, [.init(user: "khalilchan3", timestamp: 300, artist: "A", title: "T3", album: "Al", localArtist: "A feat. B"),
+                              .init(user: "other", timestamp: 200, artist: "X", title: "Y")],
+                    "本机记录: 按引擎 lastfmScrobbledItem 的字段名解")
+
+        let scrobbled: [LastfmLocalRecent.Entry] = [
+            .init(user: "khalilchan3", timestamp: 300, artist: "A", title: "T3", album: "Al", localArtist: "A feat. B"),
+            .init(user: "KhalilChan3", timestamp: 100, artist: "A", title: "T1"),
+            .init(user: "other", timestamp: 250, artist: "X", title: "Theirs"),
+            .init(user: "khalilchan3", timestamp: 0, artist: "A", title: "no time"),
+            .init(user: "khalilchan3", timestamp: 90, artist: "A", title: ""),
+        ]
+        let pending: [LastfmRetryQueue.Entry] = [
+            .init(user: "khalilchan3", queuedAt: 400, timestamp: 350, artist: "B", title: "Waiting", album: ""),
+            .init(user: "khalilchan3", queuedAt: 400, timestamp: 300, artist: "A", title: "T3"),
+            .init(user: "other", queuedAt: 400, timestamp: 360, artist: "X", title: "Their pending"),
+            .init(user: "khalilchan3", queuedAt: 400),
+        ]
+        let rows = LastfmLocalRecent.rows(scrobbled: scrobbled, pending: pending, user: " KhalilChan3 ")
+        expectEqual(rows.map(\.title), ["Waiting", "T3", "T1"],
+                    "本机记录: 只列当前账号(不分大小写、去空白),从新到旧,缺时刻或歌名的不列,换账号不串")
+        expectEqual(rows.map(\.status), [.pending, .scrobbled, .scrobbled], "本机记录: 待重发的标出来,同一时刻同一首以已收下为准")
+        expectEqual([rows[1].coverArtist, rows[1].coverTitle, rows[1].album ?? "-"], ["A feat. B", "T3", "Al"],
+                    "本机记录: 封面按改写前的写法查,没有改写就用上送写法")
+        expectEqual(rows[0].album, nil, "本机记录: 空专辑当没有")
+        expectEqual(LastfmLocalRecent.rows(scrobbled: scrobbled, pending: pending, user: ""), [], "本机记录: 没有账号名时为空")
+        expectEqual(LastfmLocalRecent.rows(scrobbled: scrobbled, pending: pending, user: "other").map(\.title), ["Their pending", "Theirs"],
+                    "本机记录: 换成另一个账号只列那个账号的")
+
+        let many = (1...(LastfmLocalRecent.perUserLimit + 25)).map {
+            LastfmLocalRecent.Entry(user: "u", timestamp: Int64($0), artist: "A", title: "T\($0)")
+        }
+        let capped = LastfmLocalRecent.rows(scrobbled: many, pending: [], user: "u")
+        expectEqual([capped.count, Int(capped.first?.timestamp ?? 0), Int(capped.last?.timestamp ?? 0)],
+                    [LastfmLocalRecent.perUserLimit, LastfmLocalRecent.perUserLimit + 25, 26],
+                    "本机记录: 最多列 perUserLimit 行,留最新的")
+
+        let p2 = LastfmLocalRecent.page(capped, page: 2, pageSize: 20)
+        expectEqual([p2.rows.count, p2.page, p2.totalPages, Int(p2.rows.first?.timestamp ?? 0)],
+                    [20, 2, LastfmLocalRecent.perUserLimit / 20, LastfmLocalRecent.perUserLimit + 5], "本机记录: 翻页")
+        expectEqual([LastfmLocalRecent.page(capped, page: 99, pageSize: 20).page, LastfmLocalRecent.page([], page: 3, pageSize: 20).page,
+                     LastfmLocalRecent.page([], page: 3, pageSize: 20).totalPages], [10, 1, 1], "本机记录: 页码越界夹回")
+
+        expectEqual(LastfmLocalRecent.applying(nil, to: rows), rows, "本机记录: 没盖就原样")
+        expectEqual(LastfmLocalRecent.applying(.empty, to: rows), [], "本机记录: 盖成空")
+        expectEqual(LastfmLocalRecent.applying(.pending(2), to: Array(rows.dropFirst())).map(\.status), [.pending, .pending],
+                    "本机记录: 盖成最新几行待重发")
+
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        let section = sourceText("lyrimuse/LastfmStatsSection.swift")
+        expectEqual(sourceHas(sourceBody("private var recentCard: some View {", in: section),
+                              "switch LastfmLocalRecent.source(readsBlocked: stats.keyRejected) {\ncase .lastfm: lastfmRecentCard\ncase .local: localRecentCard"),
+                    true, "本机记录(契约): 最近记录卡按统计页同一个判据(keyRejected)切数据来源")
+        let store = sourceText("lyrimuse/Settings/LastfmLocalRecentStore.swift")
+        expectEqual(sourceHas(store, "LyrimusePaths.configFile(LastfmLocalRecent.fileName)")
+                    && sourceHas(store, "LastfmLocalRecent.rows(scrobbled: fileEntries, pending: LastfmMirrorStatusWatcher.shared.retryQueue,\nuser: lastfmDisplayName(config: ConfigStore.shared))"),
+                    true, "本机记录(契约): 读引擎那份文件,待重发取侧栏提示同一份队列,账号同侧栏提示")
+        let engine = sourceText("../../lyrimuse-engine/lastfmscrobbled.go")
+        expectEqual(LastfmLocalRecent.fileName == "lyrimuse-lastfm-scrobbled.json"
+                    && engine.contains("const lastfmScrobbledPerUser = \(LastfmLocalRecent.perUserLimit)")
+                    && engine.contains(#"`json:"local_artist,omitempty"`"#) && engine.contains(#"`json:"timestamp"`"#), true,
+                    "本机记录(契约): 文件名、条数上限、字段名跟引擎一致")
     }
 
     // ---- 侧栏身份区异常提示的接线(契约):只在连着时挂、悬停和旁白同一句、颜色按等级、点了进 Last.fm 页 ----

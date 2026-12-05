@@ -48,6 +48,8 @@ func runBackfillLastfmCLI(args []string) {
 	listenLogPath = filepath.Join(cfgDir, clientName+"-listens.jsonl")
 	// 常驻进程的 Last.fm 重发队列,只读:排在里面的这边不发(见 stillPendingForBackfill)。路径同 main.go。
 	lfmRetryPath = filepath.Join(cfgDir, clientName+"-lastfm-retry.json")
+	// 交上去的收听记进常驻进程那份已收下清单(lastfmscrobbled.go),路径同 main.go。
+	lastfmScrobbledPath = filepath.Join(cfgDir, clientName+"-lastfm-scrobbled.json")
 
 	cfg, err := loadConfig(cfgPath)
 	if err != nil {

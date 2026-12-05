@@ -800,6 +800,9 @@ enum DebugDeepLinks {
         case let .lastfmRetry(count, minutes):
             LastfmMirrorStatusWatcher.shared.setRetryDebugOverride(count: count, minutes: minutes)
             logger.notice("debug lastfm retry override count=\(count.map(String.init) ?? "off", privacy: .public) minutes=\(minutes, privacy: .public)")
+        case let .lastfmLocalRecent(preview):
+            LastfmLocalRecentStore.shared.setPreview(preview)
+            logger.notice("debug lastfm local recent preview=\(String(describing: preview), privacy: .public)")
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
@@ -1092,6 +1095,7 @@ enum DebugDeepLinks {
                 "listenBrainz": listenBrainzState(),
                 "relayPush": String(describing: RelayPushStatusWatcher.shared.verdict),
                 "lastfmStats": LastfmStatsService.shared.debugState,
+                "lastfmLocalRecent": LastfmLocalRecentStore.shared.debugState,
                 "wordFormatSwitch": String(describing: LyricsWordFormatSwitchMonitor.shared.display),
                 "loginItem": LoginItemManager.shared.lastStatus.map { String(describing: $0) as Any } ?? NSNull(),
             ],

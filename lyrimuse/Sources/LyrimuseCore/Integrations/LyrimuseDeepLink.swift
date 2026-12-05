@@ -347,6 +347,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off=1` = 交还引擎的队列文件)。只改 App 内存里那一份:不写队列文件、不碰引擎、不发请求。count 为 nil = off;
         /// count 1…`maxLastfmRetryDebugCount`,minutes 0…`maxLastfmRetryDebugMinutes`。
         case lastfmRetry(count: Int?, minutes: Int = 0)
+        /// Last.fm 页「最近记录」列本机记录时(只读请求用不了)当作一条都没有 / 最新 `count` 行还在待重发
+        /// (`debug/lastfm-local-recent?state=empty`、`?state=pending&count=2`,`state=auto` = 交还文件里的)。只改 App 内存里那一份:
+        /// 不写记录文件和队列文件、不碰引擎。nil = auto;count 1…`LastfmLocalRecent.perUserLimit`。
+        case lastfmLocalRecent(LastfmLocalRecent.Preview?)
         /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过(`debug/listenbrainz-link?state=
         /// disconnected|checking|invalid|unreachable|rejected|validated`,`off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
@@ -1474,6 +1478,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 else { return nil }
                 self = .debug(.lastfmRetry(count: count, minutes: minutes))
             }
+        case ("debug", "/lastfm-local-recent"):
+            switch value("state")?.lowercased() {
+            case "empty": self = .debug(.lastfmLocalRecent(.empty))
+            case "pending":
+                guard let count = value("count").flatMap(Int.init), (1...LastfmLocalRecent.perUserLimit).contains(count) else { return nil }
+                self = .debug(.lastfmLocalRecent(.pending(count)))
+            case "auto": self = .debug(.lastfmLocalRecent(nil))
+            default: return nil
+            }
         case ("debug", "/listenbrainz-link"):
             guard let state = value("state")?.lowercased() else { return nil }
             if state == "off" {
@@ -2247,6 +2260,14 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.queryItems = count.map {
                     [URLQueryItem(name: "count", value: String($0)), URLQueryItem(name: "minutes", value: String(minutes))]
                 } ?? [URLQueryItem(name: "off", value: "1")]
+            case let .lastfmLocalRecent(preview):
+                components.path = "/lastfm-local-recent"
+                switch preview {
+                case .empty: components.queryItems = [URLQueryItem(name: "state", value: "empty")]
+                case .pending(let n):
+                    components.queryItems = [URLQueryItem(name: "state", value: "pending"), URLQueryItem(name: "count", value: String(n))]
+                case nil: components.queryItems = [URLQueryItem(name: "state", value: "auto")]
+                }
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]

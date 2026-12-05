@@ -37,6 +37,10 @@ struct LastfmStatsSection: View {
     var selected: Tab
 
     @ObservedObject private var stats = LastfmStatsService.shared
+    /// 只读请求用不了时「最近记录」列的本机记录(`LastfmLocalRecent.source`)。
+    @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
+    /// 本机记录翻到第几页(1 起)。只在这张卡里用,不进服务的 `recentPage`。
+    @State private var localPage = 1
     /// 设置窗口看不看得见。右键菜单的链接只在统计区挂着、且窗口看得见时才算(见 LastfmStatsService.chartAppLinksOnScreen)。
     @Environment(\.previewHostVisible) private var windowVisible
     // 刻意**不**订阅 PlaybackCoordinator:它在放歌时每个歌词行边界都发布一次,整个
@@ -902,7 +906,16 @@ struct LastfmStatsSection: View {
 
     // MARK: - 最近记录
 
+    /// 读接口能用时列 Last.fm 的最近记录,能用的 key 只读请求都被拒时列本机上传的记录(`LastfmLocalRecent.source`)。见 12 章决策 121。
+    @ViewBuilder
     private var recentCard: some View {
+        switch LastfmLocalRecent.source(readsBlocked: stats.keyRejected) {
+        case .lastfm: lastfmRecentCard
+        case .local: localRecentCard
+        }
+    }
+
+    private var lastfmRecentCard: some View {
         SettingsCard(cornerRadius: 18) {
             collapsibleHeader(icon: "clock", title: L10n.t("最近记录"),
                               collapsed: $recentCollapsed) {
@@ -1043,6 +1056,105 @@ struct LastfmStatsSection: View {
         .onChange(of: stats.recentUpdatedAt) { _, _ in recentRefreshing = false }
         .onAppear { LastfmLovedTracks.shared.refreshIfNeeded() }
         .onChange(of: stats.baselineFailed) { _, failed in if failed { recentRefreshing = false } }
+    }
+
+    /// 本机上传的记录:已收下的和待重发的,按时刻倒序、每页条数同 Last.fm 那份。没有次数、喜欢和实时行(那几样都要读接口)。
+    private var localRecentCard: some View {
+        SettingsCard(cornerRadius: 18) {
+            collapsibleHeader(icon: "clock", title: L10n.t("最近记录"), subtitle: L10n.t("本机上传的收听"),
+                              collapsed: $recentCollapsed) { EmptyView() }
+            if !recentCollapsed {
+                CardDivider()
+                if localRecent.rows.isEmpty {
+                    if localRecent.loaded {
+                        placeholderRow(L10n.t("暂无本机上传记录"))
+                    } else {
+                        Color.clear.frame(height: 56)
+                    }
+                } else {
+                    let paged = LastfmLocalRecent.page(localRecent.rows, page: localPage, pageSize: LastfmStatsService.recentPageSize)
+                    LazyVStack(spacing: 0) {
+                        ForEach(paged.rows) { localRow($0) }
+                        if paged.totalPages > 1 {
+                            HStack(spacing: 10) {
+                                localPagerButton(systemImage: "chevron.left", label: L10n.t("上一页"), enabled: paged.page > 1) {
+                                    localPage = paged.page - 1
+                                }
+                                Text(verbatim: "\(paged.page) / \(paged.totalPages)")
+                                    .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                                localPagerButton(systemImage: "chevron.right", label: L10n.t("下一页"),
+                                                 enabled: paged.page < paged.totalPages) {
+                                    localPage = paged.page + 1
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 8)
+                            .padding(.bottom, 4)
+                        }
+                    }
+                    .padding(.vertical, 5)
+                    .environment(\.recentTrailingWidth, recentTrailingWidth)
+                    .background(alignment: .topTrailing) {
+                        RecentTrailingWidthProbe(times: Self.relativeSamples())
+                    }
+                    .onPreferenceChange(RecentTrailingWidthKey.self) { recentTrailingWidth = max(recentRowTrailingMinWidth, $0) }
+                }
+            }
+        }
+        .settingsPolling(every: 5, runsOnAppear: true) { localRecent.refresh() }
+    }
+
+    /// 本机记录的一行:封面(本机缓存)、歌名、歌手、待重发标记、相对时间。点一下开 Last.fm 上这首歌的页面。
+    private func localRow(_ row: LastfmLocalRecent.Row) -> some View {
+        HStack(spacing: 10) {
+            CachedImage(url: localRecent.coverURL(for: row)) {
+                RoundedRectangle(cornerRadius: Self.recentCoverRadius).fill(.quaternary)
+            }
+            .frame(width: Self.recentCoverSize, height: Self.recentCoverSize)
+            .clipShape(RoundedRectangle(cornerRadius: Self.recentCoverRadius))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(row.title).font(.system(size: 13)).lineLimit(1)
+                Text(row.artist).font(.system(size: 10.5)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            if row.status == .pending {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.tertiary)
+                    .help(L10n.t("等待重发"))
+                    .accessibilityLabel(L10n.t("等待重发"))
+            }
+            RecentRowTrailingCell {
+                Text(Self.relative(row.date))
+                    .font(.caption).foregroundStyle(.tertiary).monospacedDigit()
+                    .help(Self.absolute(row.date))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, Self.recentRowVerticalPadding)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if let url = Self.trackURL(artist: row.artist, title: row.title) { NSWorkspace.shared.open(url) }
+        }
+        .rowHoverHighlight()
+    }
+
+    /// 本机记录的翻页钮,样子同 `pagerButton`,不看服务的翻页状态。
+    private func localPagerButton(systemImage: String, label: String,
+                                  enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
+                .frame(width: 26, height: 26)
+                .contentShape(Circle())
+        }
+        .buttonStyle(SettingsGlassHoverButtonStyle(pressScale: 0.9))
+        .settingsCardBackground(cornerRadius: 13)
+        .help(label)
+        .accessibilityLabel(label)
+        .disabled(!enabled)
     }
 
     /// 历史行:API 返回的 nowplaying 行(date 为 nil)丢掉 —— 那首歌由上面的实时行负责,

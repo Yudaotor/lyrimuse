@@ -291,6 +291,7 @@ func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLi
 	}
 
 	p := map[string]string{}
+	sent := make([]lastfmScrobbledItem, 0, len(items))
 	for i, it := range items {
 		// 歌手名原样用日志里存的播放器原始标签(见 listenLogLine.AR 注释),不套 canonical_artist:必须跟活路径
 		// (lbMeta)一致,否则当场提交和事后回填会发出两种写法。理由见 12 章「Last.fm 镜像」一节。
@@ -302,9 +303,11 @@ func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLi
 		p["track["+idx+"]"] = track
 		p["timestamp["+idx+"]"] = strconv.FormatInt(it.UTS, 10)
 		// 专辑名同样走活路径那个函数(lastfmAlbumTag),日志里存的是原样。
-		if album := lastfmAlbumTag(it.AL); album != "" {
+		album := lastfmAlbumTag(it.AL)
+		if album != "" {
 			p["album["+idx+"]"] = album
 		}
+		sent = append(sent, newLastfmScrobbledItem(s.user, artist, track, album, it.AR, it.TI, it.UTS, time.Time{}))
 		// 跟活路径(lastfm.go 的 scrobble/updateNowPlaying)共用同一个 helper ——
 		// 补活路径的 duration 时统一的,免得"只发正数、整数秒"这条规则在两处各写一份、
 		// 以后改一处漏一处。
@@ -327,6 +330,9 @@ func (s *lastfmScrobbler) scrobbleBatch(ctx context.Context, items []listenLogLi
 			return nil, fmt.Errorf("%w: only %s of the overall timeout left", errScrobbleBatchNotSent, time.Until(deadline).Round(time.Second))
 		}
 		res, err := s.callBatch(ctx, "track.scrobble", p)
+		if err == nil {
+			recordLastfmScrobbledAccepted(sent, res)
+		}
 		if err == nil || attempt >= len(backfillResendDelays) || !provablyNeverSent(err) {
 			return res, err
 		}

@@ -505,6 +505,8 @@ func main() {
 	// 测试期开关(scrobblehold.go):App 的调试深链写,开着时测试播放不记收听。
 	scrobbleHoldPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-scrobble-hold.json")
 	lfmRetryPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-retry.json")
+	// 已收下的收听(lastfmscrobbled.go),设置页「最近记录」在只读请求用不了时列它。补交子命令写同一个文件。
+	lastfmScrobbledPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-scrobbled.json")
 	lastfmStatusPath = filepath.Join(filepath.Dir(*cfgPath), clientName+"-lastfm-status.json")
 	clearLegacyLastfmReadStatus()
 	// 各把 Last.fm key 最近的结论(自己的 / 内置的),App 读它挑 key、显示内置 key 的状态(lastfmkeystate.go)。

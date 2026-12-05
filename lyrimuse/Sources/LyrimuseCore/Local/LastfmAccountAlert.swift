@@ -60,26 +60,46 @@ public enum LastfmAccountAlert: Equatable, Sendable {
 }
 
 /// 引擎的 Last.fm 待重发队列(lyrimuse-lastfm-retry.json,lyrimuse-engine/lfmretry.go):确定没写进 Last.fm 的收听,后台每 5 分钟
-/// 按入队顺序重发一轮,交上去就移出。App 只读条数和最早入队时刻,判 Scrobble 是不是一直交不上去。
+/// 按入队顺序重发一轮,交上去就移出。App 读条数和最早入队时刻,判 Scrobble 是不是一直交不上去;设置页「最近记录」列本机记录时
+/// 把排着的收听标成待重发(`LastfmLocalRecent`)。
 public enum LastfmRetryQueue {
     public static let fileName = "lyrimuse-lastfm-retry.json"
     /// 最早那条排了这么久还在(引擎已经重发过五六轮)才算积压;刚入队、下一轮就交上去的不算。
     public static let stuckAfter: TimeInterval = 30 * 60
 
-    /// 队列里的一条,只留判积压要用的两项。字段名跟引擎 `lfmRetryItem` 的 JSON 一致。
+    /// 队列里的一条。字段名跟引擎 `lfmRetryItem` 的 JSON 一致;收听本身那几项缺了照样解(只判积压时用不着)。
     public struct Entry: Decodable, Equatable, Sendable {
         /// 入队时那把授权的账号(引擎写的是小写)。
         public let user: String
         /// 入队时刻,Unix 秒。
         public let queuedAt: Int64
+        /// 收听的开始时刻(Unix 秒)、歌手、歌名、专辑,即当初 track.scrobble 的参数。
+        public let timestamp: Int64
+        public let artist: String
+        public let title: String
+        public let album: String
 
-        public init(user: String, queuedAt: Int64) {
+        public init(user: String, queuedAt: Int64, timestamp: Int64 = 0, artist: String = "", title: String = "", album: String = "") {
             self.user = user
             self.queuedAt = queuedAt
+            self.timestamp = timestamp
+            self.artist = artist
+            self.title = title
+            self.album = album
+        }
+
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            user = try c.decode(String.self, forKey: .user)
+            queuedAt = try c.decode(Int64.self, forKey: .queuedAt)
+            timestamp = try c.decodeIfPresent(Int64.self, forKey: .timestamp) ?? 0
+            artist = try c.decodeIfPresent(String.self, forKey: .artist) ?? ""
+            title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+            album = try c.decodeIfPresent(String.self, forKey: .album) ?? ""
         }
 
         enum CodingKeys: String, CodingKey {
-            case user
+            case user, timestamp, artist, title, album
             case queuedAt = "queued_at"
         }
     }
@@ -93,11 +113,16 @@ public enum LastfmRetryQueue {
     /// 当前账号名下排着的条数;最早那条排了不到 `stuckAfter` 时是 0。`user` 按引擎 `lastfmScrobbleUser` 的口径比:去空白、不分大小写。
     /// 换过账号留下的旧条目引擎下一轮就丢,不算。
     public static func backlog(_ entries: [Entry], user: String, now: Date) -> Int {
-        let account = user.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let account = accountKey(user)
         guard !account.isEmpty else { return 0 }
-        let mine = entries.filter { $0.user.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == account }
+        let mine = entries.filter { accountKey($0.user) == account }
         guard let oldest = mine.map(\.queuedAt).min(),
               now.timeIntervalSince1970 - Double(oldest) >= stuckAfter else { return 0 }
         return mine.count
+    }
+
+    /// 账号的比法,同引擎 `lastfmScrobbleUser`:去空白、不分大小写。
+    public static func accountKey(_ user: String) -> String {
+        user.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 }

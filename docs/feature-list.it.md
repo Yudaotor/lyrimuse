@@ -761,7 +761,7 @@ Per ogni player: apri il player all’apertura di Lyrimuse, apri Lyrimuse all’
 
 ### Scrobble su Last.fm e profilo d’ascolto
 
-Collega Last.fm con un clic, senza token da copiare. Guarda gli ascolti di oggi, di questa settimana e di sempre, le classifiche di artisti, album e brani con le variazioni di posizione, e “Impronta”: una mappa di calore dell’anno in cui, facendo clic su un giorno, vedi i brani più ascoltati, le ore di ascolto, la provenienza dei tuoi artisti e “Accadde oggi”. Metti Mi piace a qualsiasi brano recente con un clic.
+Collega Last.fm con un clic, senza token da copiare. Guarda gli ascolti di oggi, di questa settimana e di sempre, le classifiche di artisti, album e brani con le variazioni di posizione, e “Impronta”: una mappa di calore dell’anno in cui, facendo clic su un giorno, vedi i brani più ascoltati, le ore di ascolto, la provenienza dei tuoi artisti e “Accadde oggi”. Metti Mi piace a qualsiasi brano recente con un clic. Quando le statistiche non sono disponibili, gli scrobble recenti mostrano ciò che è stato inviato da questo Mac.
 
 - Disattivata di default
 - Impostazioni: Last.fm › Regole › Regole scrobble

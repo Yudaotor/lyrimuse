@@ -1980,6 +1980,7 @@
 "暂无待处理的建议" = "Nenhuma sugestão";
 "暂无收听记录" = "Nenhum scrobble ainda";
 "暂无数据" = "Ainda sem dados";
+"暂无本机上传记录" = "Nenhum scrobble deste Mac ainda";
 "暂无歌词" = "Nenhuma letra encontrada";
 "暂无歌词记录" = "Ainda não há letras";
 "暂时无法添加脚本" = "Não é possível adicionar scripts agora";
@@ -2142,6 +2143,7 @@
 "本地歌名无检索结果，经「%@」查得正式曲名" = "O título local não deu resultados; o título oficial foi encontrado via “%@”";
 "本地歌词文件" = "Arquivo de letra local";
 "本机 IP 不在机器人的白名单中" = "O IP deste Mac não está na lista de permitidos do bot";
+"本机上传的收听" = "Scrobbles enviados deste Mac";
 "本机地址" = "Endereço local";
 "本机学到的署名" = "Crédito aprendido neste Mac";
 "本机已记录 %@ 首" = "Reproduções salvas neste Mac: %@";
@@ -2687,6 +2689,7 @@
 "第二行" = "Segunda linha";
 "等待 Last.fm 确认（通常几秒内）" = "Aguardando a confirmação do Last.fm (geralmente alguns segundos)";
 "等待下一首…" = "Aguardando a próxima música…";
+"等待重发" = "Aguardando reenvio";
 "筛选" = "Filtrar";
 "签名" = "Assinatura";
 "签名与脚本内容或清单中的公钥不符" = "A assinatura não corresponde ao conteúdo do script ou à chave pública do manifesto";

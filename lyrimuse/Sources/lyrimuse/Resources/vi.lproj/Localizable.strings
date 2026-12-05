@@ -1893,6 +1893,7 @@
 "暂无待处理的建议" = "Không có gợi ý";
 "暂无收听记录" = "Chưa có lịch sử nghe";
 "暂无数据" = "Chưa có dữ liệu";
+"暂无本机上传记录" = "Chưa có Scrobble nào từ máy Mac này";
 "暂无歌词" = "Không tìm thấy lời";
 "暂无歌词记录" = "Chưa có lời bài hát nào";
 "暂时无法添加脚本" = "Hiện không thể thêm tập lệnh";
@@ -2051,6 +2052,7 @@
 "本地歌名无检索结果，经「%@」查得正式曲名" = "Tên bài cục bộ không có kết quả, đã tìm được tên chính thức qua “%@”";
 "本地歌词文件" = "Tệp lời cục bộ";
 "本机 IP 不在机器人的白名单中" = "IP của máy này không có trong danh sách cho phép của bot";
+"本机上传的收听" = "Scrobble gửi từ máy Mac này";
 "本机地址" = "Địa chỉ cục bộ";
 "本机学到的署名" = "Tên học được trên máy Mac này";
 "本机已记录 %@ 首" = "Đã lưu %@ lượt phát trên máy này";
@@ -2588,6 +2590,7 @@
 "第二行" = "Dòng 2";
 "等待 Last.fm 确认（通常几秒内）" = "Đang chờ Last.fm xác nhận (thường vài giây)";
 "等待下一首…" = "Đang chờ bài tiếp theo…";
+"等待重发" = "Đang chờ gửi lại";
 "筛选" = "Lọc";
 "签名" = "Chữ ký";
 "签名与脚本内容或清单中的公钥不符" = "Chữ ký không khớp với nội dung tập lệnh hoặc khóa công khai trong manifest";

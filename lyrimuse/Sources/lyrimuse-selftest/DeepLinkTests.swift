@@ -1016,6 +1016,15 @@ func runDeepLinkTests() {
                     && link("lyrimuse://debug/lastfm-retry?count=1001&minutes=5") == nil
                     && link("lyrimuse://debug/lastfm-retry?count=3&minutes=\(LyrimuseDeepLink.maxLastfmRetryDebugMinutes + 1)") == nil, true,
                     "debug: 待重发队列没带、条数为 0、缺分钟数、超出范围都不认")
+        expectEqual([link("lyrimuse://debug/lastfm-local-recent?state=empty"), link("lyrimuse://debug/lastfm-local-recent?state=Pending&count=2"),
+                     link("lyrimuse://debug/lastfm-local-recent?state=auto")],
+                    [.debug(.lastfmLocalRecent(.empty)), .debug(.lastfmLocalRecent(.pending(2))), .debug(.lastfmLocalRecent(nil))],
+                    "debug: 最近记录的本机记录当作空 / 最新几行待重发 / 交还")
+        expectEqual(link("lyrimuse://debug/lastfm-local-recent") == nil && link("lyrimuse://debug/lastfm-local-recent?state=pending") == nil
+                    && link("lyrimuse://debug/lastfm-local-recent?state=pending&count=0") == nil
+                    && link("lyrimuse://debug/lastfm-local-recent?state=pending&count=\(LastfmLocalRecent.perUserLimit + 1)") == nil
+                    && link("lyrimuse://debug/lastfm-local-recent?state=full") == nil, true,
+                    "debug: 本机记录没带状态、待重发缺条数或超出范围、认不出的状态都不认")
         expectEqual([link("lyrimuse://debug/listenbrainz-link?state=disconnected"), link("lyrimuse://debug/listenbrainz-link?state=Invalid"),
                      link("lyrimuse://debug/listenbrainz-link?state=rejected"), link("lyrimuse://debug/listenbrainz-link?state=validated"),
                      link("lyrimuse://debug/listenbrainz-link?state=off")],
@@ -1693,6 +1702,7 @@ func runDeepLinkTests() {
             .debug(.lastfmStatus(keyRejected: true)), .debug(.lastfmStatus(keyRejected: false)), .debug(.lastfmStatus(keyRejected: nil)),
             .debug(.lastfmStatus(keyRejected: true, key: "own")), .debug(.lastfmStatus(keyRejected: true, key: "builtin")),
             .debug(.lastfmRetry(count: 12, minutes: 45)), .debug(.lastfmRetry(count: 1, minutes: 0)), .debug(.lastfmRetry(count: nil)),
+            .debug(.lastfmLocalRecent(.empty)), .debug(.lastfmLocalRecent(.pending(3))), .debug(.lastfmLocalRecent(nil)),
             .debug(.listenBrainzLink(nil)), .debug(.listenBrainzLink(.disconnected)), .debug(.listenBrainzLink(.checking)),
             .debug(.listenBrainzLink(.invalid)), .debug(.listenBrainzLink(.unreachable)), .debug(.listenBrainzLink(.rejected)),
             .debug(.listenBrainzLink(.validated)),

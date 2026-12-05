@@ -1980,6 +1980,7 @@
 "暂无待处理的建议" = "No Suggestions";
 "暂无收听记录" = "No scrobbles yet";
 "暂无数据" = "No data yet";
+"暂无本机上传记录" = "No scrobbles from this Mac yet";
 "暂无歌词" = "No Lyrics Found";
 "暂无歌词记录" = "No Lyrics Yet";
 "暂时无法添加脚本" = "Can’t add scripts right now";
@@ -2142,6 +2143,7 @@
 "本地歌名无检索结果，经「%@」查得正式曲名" = "The local title returned nothing; the official title was found via “%@”";
 "本地歌词文件" = "Local lyrics file";
 "本机 IP 不在机器人的白名单中" = "This Mac’s IP isn’t on the bot’s allowlist";
+"本机上传的收听" = "Scrobbled from this Mac";
 "本机地址" = "Local Address";
 "本机学到的署名" = "Credit learned on this Mac";
 "本机已记录 %@ 首" = "%@ plays saved on this Mac";
@@ -2687,6 +2689,7 @@
 "第二行" = "Second Line";
 "等待 Last.fm 确认（通常几秒内）" = "Waiting for Last.fm to acknowledge (usually a few seconds)";
 "等待下一首…" = "Waiting for the next song…";
+"等待重发" = "Waiting to resend";
 "筛选" = "Filter";
 "签名" = "Signature";
 "签名与脚本内容或清单中的公钥不符" = "The signature doesn’t match the script or the public key in its manifest";
