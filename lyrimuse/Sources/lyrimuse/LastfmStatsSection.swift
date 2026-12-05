@@ -1061,8 +1061,8 @@ struct LastfmStatsSection: View {
     /// 本机上传的记录:已收下的和待重发的,按时刻倒序、每页条数同 Last.fm 那份。没有次数、喜欢和实时行(那几样都要读接口)。
     private var localRecentCard: some View {
         SettingsCard(cornerRadius: 18) {
-            // 来源说明放尾部,跟 Last.fm 那份的「N 分钟前更新」同一个位置和字号。别放成副标题:有行时标题会被压到最小字号。
-            collapsibleHeader(icon: "clock", title: L10n.t("最近记录"), collapsed: $recentCollapsed) {
+            // 来源说明放尾部,跟 Last.fm 那份的「N 分钟前更新」同一个位置和字号。
+            collapsibleHeader(icon: "clock", title: L10n.t("最近记录"), collapsed: $recentCollapsed, fixedTitle: true) {
                 Text(L10n.t("本机上传的收听"))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
@@ -1334,6 +1334,8 @@ struct LastfmStatsSection: View {
     /// 刻意不复用 SettingsRow:那个组件的整行不可点(它的尾部本来就放交互控件,再套一层
     /// Button 会把控件的点击吞掉)。这里手搭,但尺寸全部取自 SettingsRowMetrics,跟同一页
     /// 其它卡的图标列/文字起点/内边距严格对齐。
+    /// - Parameter fixedTitle: true = 标题按原尺寸排、不缩字号(本机记录那张卡:缩放时在有行 / 空着两态之间会被压到最小字号,
+    ///   见 12 章决策 121)。
     /// - Parameter help: 非 nil 时在折叠箭头后面挂一个 "?",悬停 0.5 秒或点一下弹出说明。
     ///   这个 "?" 必须留在折叠按钮**外面**——放进 Button 的 label 里点它只会折叠卡片,
     ///   Button 会吃掉 label 内部的 tap,说明根本弹不出来。为此 label 里那个撑满宽度的
@@ -1345,6 +1347,7 @@ struct LastfmStatsSection: View {
         collapsed: Binding<Bool>,
         accessory: AnyView? = nil,
         centered: Bool = false,
+        fixedTitle: Bool = false,
         @ViewBuilder trailing: () -> Trailing
     ) -> some View {
         // centered:尾部控件比标题高一截(榜单那排 32pt 的玻璃胶囊)时按中线对齐,顶对齐的话标题看着偏上。
@@ -1361,7 +1364,8 @@ struct LastfmStatsSection: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 5) {
                             // 一行放不下时缩字号,别在单词中间折行(尾部控件宽的语言里会被挤到只剩几个字母宽)
-                            Text(title).font(.system(size: 13)).lineLimit(1).minimumScaleFactor(0.75)
+                            Text(title).font(.system(size: 13)).lineLimit(1).minimumScaleFactor(fixedTitle ? 1 : 0.75)
+                                .fixedSize(horizontal: fixedTitle, vertical: false)
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 9, weight: .semibold))
                                 .foregroundStyle(.tertiary)
