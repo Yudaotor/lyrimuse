@@ -3471,8 +3471,8 @@ func runLastfmTests() {
                     && sourceHas(countCell, "LastfmLocalStatLabel(text: label, font: .caption)")
                     && sourceHas(localLabel, #"Text(L10n.t("本机"))"#) && sourceHas(localLabel, #".help(L10n.t("本机上传的收听"))"#),
                     true, "本机数(契约): 到上限写成「N+」,标签后挂「本机」小标签")
-        // 停播页「收听总览」:同一个判据,读不了时今天、近 7 天填本机数、挂同一个小标签,累计「—」,环比、日均不写,
-        // 走势条最后那根也取本机的今天;能读时三格照旧读 Last.fm。
+        // 停播页「收听总览」:同一个判据,读不了时今天、近 7 天填本机数、挂同一个小标签,累计「—」,环比、日均、走势图不画;
+        // 能读时三格照旧读 Last.fm。
         let idleSource = sourceText("lyrimuse/UI/IdleStandbyView.swift")
         let overview = idleSource.components(separatedBy: "private struct IdleOverviewCard: View {").dropFirst().first ?? ""
         let overviewBody = sourceBody("var body: some View {", in: overview)
@@ -3480,9 +3480,8 @@ func runLastfmTests() {
                     && sourceHas(overviewBody, "if localStats {\nbigStat(count: localRecent.counts?.today, label: L10n.t(\"今天\"))\nbigStat(count: localRecent.counts?.week, label: L10n.t(\"近 7 天\"))\nbigStat(value: nil, label: L10n.t(\"累计\"))")
                     && sourceHas(overviewBody, "} else {\nbigStat(value: stats.overview?.today, label: L10n.t(\"今天\"))\nbigStat(value: weekValue, label: weekLabel)\nbigStat(value: stats.overview?.total, label: totalLabel)")
                     && sourceHas(overviewBody, ".task(id: localStats) {\nif localStats { localRecent.refresh() }")
-                    && sourceHas(sourceBody("private var series: [Int] {", in: overview),
-                                 "let today = localStats ? localRecent.counts?.today.value : stats.overview?.today"),
-                    true, "本机数(契约): 停播页收听总览按 keyRejected 切本机数,累计保持「—」,不写环比、日均,走势条今天同大数字")
+                    && sourceHas(overviewBody, "} else if !localStats, !series.isEmpty, series.contains(where: { $0 > 0 }) {\ntrendChart"),
+                    true, "本机数(契约): 停播页收听总览按 keyRejected 切本机数,累计保持「—」,不写环比、日均,不画走势图")
         let overviewCount = sourceBody("private func bigStat(count: LastfmLocalRecent.Count?, label: String) -> some View {", in: overview)
         expectEqual(sourceHas(overviewCount, #"Self.grouped($0.value) + ($0.atLeast ? "+" : "")"#)
                     && sourceHas(overviewCount, "LastfmLocalStatLabel(text: label, font: .system(size: 11), alignment: .leading)"),

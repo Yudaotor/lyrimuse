@@ -157,7 +157,7 @@ struct IdleStandbyBackground: View {
 /// - **环比与日均都只在桶里算**,跟上面那两个大数字不同源;而且桶没同步完时算出来是假的,
 ///   所以 `dailyFullSyncing`(首次全量)期间这两行整体缺席、宁可不显示。
 /// - **读接口用不了时**(`localStats`,同设置页统计卡的判据):今天、近 7 天填本机上传数(`LastfmLocalRecentStore.counts`)、
-///   挂「本机」小标签,走势条最后那根也取本机的今天;累计保持「—」;环比、日均不写(日桶停在被拒那天)。见 12 章决策 122。
+///   挂「本机」小标签;累计保持「—」;环比、日均和走势图不画(日桶停在被拒那天,画出来跟本机数对不上),图位留空占住。见 12 章决策 122。
 private struct IdleOverviewCard: View {
     @ObservedObject private var stats = LastfmStatsService.shared
     @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
@@ -218,7 +218,7 @@ private struct IdleOverviewCard: View {
                     .foregroundStyle(.tertiary)
                     // 说明换行会让占位高度重新对不上,钉死单行。
                     .lineLimit(1)
-            } else if !series.isEmpty, series.contains(where: { $0 > 0 }) {
+            } else if !localStats, !series.isEmpty, series.contains(where: { $0 > 0 }) {
                 trendChart
                 // 悬停时这行整行换成那一天的读数(见 trendCaption)。三处让"有反应"看得见:
                 // ① 换强调色 + 加粗 —— 原来悬停前后字号/颜色/位置全不变,只有内容变,
@@ -290,8 +290,7 @@ private struct IdleOverviewCard: View {
         var s = IdleListeningStats.series(
             dailyCounts: stats.dailyCounts, endingAt: Date(), days: Self.sparkDays,
             dayKey: { LastfmStatsService.dayKey($0) })
-        let today = localStats ? localRecent.counts?.today.value : stats.overview?.today
-        if let today, !s.isEmpty { s[s.count - 1] = today }
+        if let today = stats.overview?.today, !s.isEmpty { s[s.count - 1] = today }
         return s
     }
 
