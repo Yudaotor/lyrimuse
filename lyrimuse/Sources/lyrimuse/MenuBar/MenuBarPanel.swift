@@ -1665,7 +1665,7 @@ private struct MenuBarPanelView: View {
                 layerKaraokeLine(playback.compactLine?.words ?? [])
             } else {
                 // id 用**纯文本**:拿会变的东西当 id 会把正在进行的滚动一直打回开头(MarqueeText 头注说的就是这件事)。
-                MarqueeText(id: playback.compactLine?.plainText ?? "") {
+                MarqueeText(id: playback.compactLine?.plainText ?? "", holdsAtStart: !playback.isPlayingNow) {
                     lyricContent
                 }
             }
@@ -1757,7 +1757,9 @@ private struct MenuBarPanelView: View {
                 paused: !playback.lyricsClockRunning || playback.currentLineFillSettled,
                 timingEpoch: LyricsTimingEpoch.of(anchor: playback.anchor, pausedPositionMs: playback.pausedPositionMs,
                                                   offsetMs: playback.lyricsOffsetMs),
-                rate: playback.playbackRate),
+                rate: playback.playbackRate,
+                // 播放器暂停时长句回到句首;唱完一句停表(`currentLineFillSettled`)不算(06 章决策 123)。
+                restsAtLineStart: !playback.isPlayingNow),
             nowMs: Self.lyricsNowMs)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement()

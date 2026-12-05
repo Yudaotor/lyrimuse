@@ -818,10 +818,10 @@ final class AppSettings: ObservableObject {
     /// 装不下)。滑杆拖回系统字号那一格时存回 0 而不是 13,保住「跟随」语义 —— 不写死系统当前的
     /// 数字,理由同 `MenuBarMarqueeRenderer.font`。
     static let defaultMenuBarLyricsFontSize: CGFloat = 0
-    /// 菜单栏歌词的副行。默认 `.nextLine`(提前看到下一句),跟灵动岛的 `defaultNotchSecondaryLine` 各管各的。
-    /// 代价:开副行要把主行从 13pt 压到 10pt(项高不变,仍是 22pt)、「字号」滑杆随之让位,
-    /// 见 `LyricSecondaryLine` 与 06 章「副行:双排歌词」。
-    static let defaultMenuBarSecondaryLine = LyricSecondaryLine.nextLine
+    /// 菜单栏歌词的副行。默认 `.off`(单排、主行用系统菜单栏字号),跟灵动岛的 `defaultNotchSecondaryLine` 各管各的。
+    /// 开副行要把主行从 13pt 压到 10pt(项高不变,仍是 22pt)、「字号」滑杆随之让位,
+    /// 见 `LyricSecondaryLine` 与 06 章「副行:双排歌词」;默认值只影响没存过这个键的配置,见 06 章决策 122。
+    static let defaultMenuBarSecondaryLine = LyricSecondaryLine.off
     static let defaultMenuBarSecondaryFallback = LyricSecondaryFallback.nextLine
 
     // 「歌词显示 › 触控栏」那一段十项的默认值:`init()` 的 fallback 和 `TouchBarStyleDefaults.restoreDefaults()` 读同一组。

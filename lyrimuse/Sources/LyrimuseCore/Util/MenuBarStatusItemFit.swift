@@ -56,8 +56,10 @@ public enum MenuBarStatusItemFit {
     /// 由 MenuBarAgent 排菜单栏的系统上,刘海右沿到「显示隐藏菜单栏项目」按钮右缘的距离(刘海 645.5～824.5,按钮 847～864.5):
     /// 有项被藏掉时这颗按钮占着这一截。
     public static let overflowButtonReserve: CGFloat = 40
-    /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。
+    /// 放宽时上限至少多出这么多才重建一次,免得跟着几点的挪动反复重建。别家的项让出的宽度变了这么多才算邻居变了。
     public static let widenStep: CGFloat = 16
+    /// 别家状态栏项每一项除了自己的宽,还要算上跟下一项之间的间距(本机辅助功能读数:系统那几组、LemonMonitor 两两隔 15～16pt)。
+    public static let neighborSpacing: CGFloat = 16
     /// 按钮窗口的竖直中线离屏幕上沿不到这么多就算在菜单栏那一行上。窗口跟菜单栏中线对齐,中线离上沿约是菜单栏高的一半;
     /// 刘海屏缩放到最多空间时菜单栏 40pt 上下,留足余量。
     public static let menuBarRowDepth: CGFloat = 44
@@ -98,13 +100,50 @@ public enum MenuBarStatusItemFit {
     /// 界线是刘海右沿,没有刘海是前台 App 菜单的右缘(`menusMaxX`,读不到按屏幕左缘),由 MenuBarAgent 排菜单栏时
     /// (`reservesOverflowButton`)再让出「显示隐藏菜单栏项目」按钮要占的 `overflowButtonReserve`。
     /// 那颗按钮贴着可见的最左那一项摆,别拿它的右缘当界线:那样估出来跟现在一样长。
-    /// 不在任何一块屏的菜单栏上时 nil。只按自己是最左那一项估(左边别家的项会先被收进那颗按钮)。
+    /// 不在任何一块屏的菜单栏上时 nil。`neighbors` 是左边还得让给别家的宽度(`neighbors(itemsByOwner:…)`),再减掉它。
     public static func fittingLength(content: CGRect, screens: [Screen], menusMaxX: CGFloat?,
-                                     reservesOverflowButton: Bool = false) -> CGFloat? {
+                                     reservesOverflowButton: Bool = false, neighbors: CGFloat = 0) -> CGFloat? {
         guard let screen = screen(of: content, in: screens) else { return nil }
         let base = screen.notch?.upperBound ?? menusMaxX ?? screen.frame.minX
         let limit = base + (reservesOverflowButton ? overflowButtonReserve : 0)
-        return (content.maxX - limit - edgeGap).rounded(.down)
+        return (content.maxX - limit - edgeGap - neighbors).rounded(.down)
+    }
+
+    /// 自己左边要让给别家状态栏项的宽度(每项宽加 `neighborSpacing`),以及这一次认出是哪几家。见 06 章决策 119。
+    ///
+    /// `itemsByOwner`:别家的状态栏项,按进程分(AppKit 全局坐标,不含自己)。只数跟自己在同一块屏的菜单栏上、
+    /// 右缘不过自己右缘、左缘不在刘海右沿(没有刘海是屏幕左缘)以左的项。
+    /// - 自己左边有「显示隐藏菜单栏项目」按钮时:收进按钮的那几家(右缘对齐按钮、压在它底下)不数,只数按钮右边的 ——
+    ///   系统藏掉自己时也没收它们,自己变宽它们照样占着地方。`kept` 报这几家,调用方记下来。
+    /// - 没有那颗按钮(此刻一项都没收)时看不出系统肯为自己收起谁:只数 `remembered`(上次有按钮时记下的那几家),
+    ///   没记过是 0;`kept` 为 nil。
+    public static func neighbors(itemsByOwner: [Int32: [CGRect]], content: CGRect, screens: [Screen],
+                                 overflowButton: CGRect?, remembered: Set<Int32>?) -> (width: CGFloat, kept: Set<Int32>?) {
+        guard let screen = screen(of: content, in: screens) else { return (0, nil) }
+        let button = overflowButton.flatMap { isOnMenuBarRow($0, of: screen.frame) && $0.maxX <= content.maxX + 1 ? $0 : nil }
+        let edge = screen.notch?.upperBound ?? screen.frame.minX
+        let floor = max(edge, button?.maxX ?? edge) - 1
+        func width(_ frames: [CGRect]) -> CGFloat {
+            frames.filter { $0.width > 0 && isOnMenuBarRow($0, of: screen.frame) && $0.minX >= floor && $0.maxX <= content.maxX + 1 }
+                .reduce(0) { $0 + $1.width + neighborSpacing }
+        }
+        guard button != nil else {
+            return ((remembered ?? []).reduce(0) { $0 + width(itemsByOwner[$1] ?? []) }, nil)
+        }
+        var kept = Set<Int32>()
+        var total: CGFloat = 0
+        for (owner, frames) in itemsByOwner {
+            let w = width(frames)
+            guard w > 0 else { continue }
+            kept.insert(owner)
+            total += w
+        }
+        return (total, kept)
+    }
+
+    /// 别家的项让出的宽度跟上次比变了 `widenStep` 以上(有项退出、变窄、换了一批),放宽失败的记录不再作数。
+    public static func neighborsChanged(_ now: CGFloat, since then: CGFloat) -> Bool {
+        abs(now - then) >= widenStep
     }
 
     /// `rect` 在哪块屏的菜单栏那一行上,都不在时 nil。
@@ -112,14 +151,17 @@ public enum MenuBarStatusItemFit {
         screens.first(where: { isOnMenuBarRow(rect, of: $0.frame) })
     }
 
-    /// 歌词那一格被藏掉之后怎么退:还没收窄过、估得出的长度够放 `minimumLength` 又比现在短,就收窄一次;否则只留图标。
+    /// 歌词那一格被藏掉之后怎么退:还没收窄过、估得出的长度够放 `minimumLength` 又比现在短,就收窄一次;
+    /// 估出来不比现在短(估长不可信:读不到别家的项,或系统另有原因藏它)就先试一次整格减半;否则只留图标。
     /// `minimumLength` 是歌词格 `minimumLyricsWidth` 加上歌词旁图标和余量的整格长度。
     public static func fallback(hiddenLength: CGFloat, fittingLength: CGFloat?, narrowedBefore: Bool,
                                 minimumLength: CGFloat) -> Fallback {
-        guard !narrowedBefore, let fittingLength, fittingLength >= minimumLength, fittingLength < hiddenLength else {
-            return .iconOnly
+        guard !narrowedBefore, let fittingLength else { return .iconOnly }
+        if fittingLength >= hiddenLength {
+            let half = max(minimumLength, (hiddenLength / 2).rounded(.down))
+            return half < hiddenLength ? .narrow(half) : .iconOnly
         }
-        return .narrow(fittingLength)
+        return fittingLength >= minimumLength ? .narrow(fittingLength) : .iconOnly
     }
 
     /// 收窄过(`cap`)或只留图标时,这一格停稳在菜单栏上,按此刻的位置估出还能放 `room`:放得下整格(`fullLength`,
@@ -135,9 +177,10 @@ public enum MenuBarStatusItemFit {
         return .cap(room)
     }
 
-    /// 放宽之后在同一块屏上又被藏掉,第 `failures` 次之后等多久才再按同样的估长放宽:1 分钟起翻倍,最多 30 分钟。
-    public static func widenBackoff(failures: Int) -> Double {
-        min(60 * Double(1 << min(max(0, failures - 1), 5)), 1800)
+    /// 同一块屏上同样的估长放宽失败第 `failures` 次之后,等多久按时间再试一次:头一次 1 分钟;
+    /// 两次起 nil,不再按时间试,只等别家的项让出地方、换屏或改设置(见 06 章决策 119)。
+    public static func widenRetryDelay(failures: Int) -> Double? {
+        failures < 2 ? 60 : nil
     }
 
     /// 歌词那一格最终的长度:不短于调试撑宽(`debug/menubar-slot?min-width=`,0 = 不撑),不长于收窄后的上限。

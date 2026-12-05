@@ -373,6 +373,12 @@ final class MenuBarScrollingLabel: NSView {
     /// 双排里窄的那一行也得居中;宽度模式与「对齐方式」两项管的是状态栏那一格。
     var alignmentOverride: LyricsRestingAlignment?
 
+    /// 暂停时按时钟滚的长句回到句首:暂停 `MarqueeMath.pausedRestDelay` 秒后从滚到的地方缓回开头,恢复播放按位置接着走。
+    /// 只给设置页预览(`Representable`)开;状态栏那一格和菜单栏正中暂停时停在滚到的地方(06 章决策 108、123)。
+    var restsAtStartWhenPaused = false
+    /// 已经缓回句首的那一句(`Plan.text`):同一句暂停期间再对表不重装,不然每次重算都从半截再缓一遍。
+    private var pausedRestText: String?
+
     /// 显示(或更新)一句要滚动的歌词。同一句用同样的参数重复调用是空操作 ——
     /// 否则每次 recompute 都会把滚动打回开头,用户永远看不到后半句。
     /// - Parameter secondaryText / secondaryKind: 副行(双排),见 Plan 里两个字段的注释。
@@ -1242,6 +1248,7 @@ final class MenuBarScrollingLabel: NSView {
             // 见 MenuBarAppearanceStore 头注。
             view.appearance = MenuBarAppearanceStore.shared.appearance
             view.alignmentOverride = alignmentOverride
+            view.restsAtStartWhenPaused = true
             // present 对"参数没变"是空操作,所以设置页每次重算 body 都不会把滚动打回开头。
             view.present(text: text, windowWidth: windowWidth, pacing: pacing, fillPath: fillPath,
                          followPath: followPath, icon: icon,
@@ -1346,6 +1353,10 @@ final class MenuBarScrollingLabel: NSView {
     @discardableResult
     private func applyFollowScroll() -> Bool {
         guard let path = clockScrollPath() else { return false }
+        if restsAtStartWhenPaused, karaokeClock?.playing == false, pausedRestText != nil, pausedRestText == plan?.text {
+            return true
+        }
+        pausedRestText = nil
         contentLayer.removeAnimation(forKey: Self.scrollAnimationKey)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -1376,6 +1387,19 @@ final class MenuBarScrollingLabel: NSView {
             animation.fillMode = .forwards
             MenuBarAnimation.capped(animation, fps: MenuBarAnimation.scrollFPS)
             contentLayer.add(animation, forKey: Self.scrollAnimationKey)
+        } else if restsAtStartWhenPaused, !clock.playing,
+                  case let offset = MenuBarMarquee.followScrollOffset(atMs: nowMs, path: path), offset > 0 {
+            // 模型值放句首,一条延后起步的缓动盖着,延后的那一段停在滚到的地方。
+            rest(at: 0)
+            let ease = CABasicAnimation(keyPath: "position.x")
+            ease.fromValue = NSNumber(value: Double(-offset))
+            ease.toValue = NSNumber(value: 0)
+            ease.beginTime = contentLayer.convertTime(CACurrentMediaTime(), from: nil) + MarqueeMath.pausedRestDelay
+            ease.duration = MarqueeMath.pausedRestDuration
+            ease.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            ease.fillMode = .backwards
+            contentLayer.add(ease, forKey: Self.scrollAnimationKey)
+            pausedRestText = plan?.text
         } else {
             rest(at: MenuBarMarquee.followScrollOffset(atMs: nowMs, path: path))
         }

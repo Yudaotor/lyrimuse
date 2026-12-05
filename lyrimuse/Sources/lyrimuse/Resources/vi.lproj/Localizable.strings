@@ -1562,6 +1562,8 @@
 "按「署名 - 歌名」拆分" = "Tách theo “nghệ sĩ - tên bài”";
 "按下方顺序采用第一个合适的结果" = "Dùng kết quả phù hợp đầu tiên theo thứ tự bên dưới";
 "按专辑分组" = "Nhóm theo album";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序" = "Giữ ⌘ và kéo để sắp xếp lại các biểu tượng trên thanh menu";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标" = "Giữ ⌘ và kéo để sắp xếp lại các biểu tượng trên thanh menu, hoặc ẩn bớt một số trong Cài đặt hệ thống";
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Giữ ⌘ và kéo biểu tượng này để di chuyển đến bất kỳ vị trí nào trên thanh menu";
 "按住歌词即可拖动位置" = "Nhấn giữ lời để kéo đến vị trí khác";
 "按你写的模板，以纯文本推送" = "Theo mẫu của bạn, gửi dạng văn bản thuần túy";

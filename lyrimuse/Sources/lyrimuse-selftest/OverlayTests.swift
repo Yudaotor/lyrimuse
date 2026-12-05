@@ -1721,6 +1721,11 @@ func runOverlayTests() {
         expectEqual([LyricLayerRowSpec.sameImages(layerRows[0], layerRows[1]), LyricLayerRowSpec.sameImages(layerRows[1], layerRows[2]),
                      LyricLayerRowSpec.sameImages(layerRows[1], layerRow(LyricLayerStroke(color: .black, width: .standard)))],
                     [false, false, true], "描边粗细: 只差粗细的两行图层输入,长图判为不同")
+        var restingRow = layerRows[1]
+        restingRow.paused = true
+        restingRow.restsAtLineStart = true
+        expectEqual(LyricLayerRowSpec.sameImages(layerRows[1], restingRow) && restingRow != layerRows[1], true,
+                    "暂停回句首: 只改摆位,不重画长图,但算输入变了(要重摆)")
         var retimed = layerRows[1]
         retimed.words = retimed.words.map { SyncedLyricWord(text: $0.text, startMs: $0.startMs + 500, durationMs: 300) }
         retimed.paused = true
@@ -3064,7 +3069,7 @@ func runOverlayTests() {
                     "UI 接线: 预览量副行宽度时跟本体一样按译文量")
         expectEqual(src("ProgressFillLayer.swift").contains("override func viewDidChangeEffectiveAppearance()"), true,
                     "UI 接线: 进度条切深浅色时重解颜色")
-        expectEqual(src("MarqueeText.swift").contains("guard isOverflowing, !reduceMotion else { return }"), true,
+        expectEqual(src("MarqueeText.swift").contains("guard isOverflowing, !reduceMotion, !holdsAtStart else { return }"), true,
                     "UI 接线: 跑马灯遵从减弱动态效果")
     }
 }

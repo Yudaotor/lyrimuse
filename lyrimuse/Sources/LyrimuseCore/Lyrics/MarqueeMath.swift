@@ -16,6 +16,12 @@ public enum MarqueeMath {
     /// 值得滚的死区。差这么一点点滚起来只是抖一下,不如不动;留给测量误差。
     public static let deadZone: CGFloat = 4
 
+    /// 宿主暂停多久之后,放不下、停在滚到半截的那一句回到句首(面板「正在播放」卡、设置页菜单栏预览,06 章决策 123)。
+    /// 状态栏那一格不回(决策 108)。
+    public static let pausedRestDelay: Double = 1
+    /// 回到句首那一下缓动多久(图层行;SwiftUI 跑马灯照它一贯的规矩瞬时归位)。
+    public static let pausedRestDuration: Double = 0.5
+
     public static func isOverflowing(contentWidth: CGFloat, containerWidth: CGFloat) -> Bool {
         containerWidth > 0
             && overflow(contentWidth: contentWidth, containerWidth: containerWidth) > deadZone

@@ -7,7 +7,7 @@ import os
 private let logger = Logger(subsystem: "me.yudaotor.lyrimuse", category: "menubar-center")
 
 /// 菜单栏上两侧已经被占掉的地方:前台 App 的菜单(左边)、各家的状态栏图标(右边)。「菜单栏正中」那一档
-/// 据此让开(`MenuBarCenterLayout`)。
+/// 据此让开(`MenuBarCenterLayout`);图标旁那一格被系统藏掉、收窄或只留图标时,也按它数左边还有哪几家(`MenuBarStatusItemFit.neighbors`)。
 ///
 /// 两样都只能经辅助功能读:状态栏项从 macOS 27 起由系统 MenuBarAgent 托管,窗口列表里已经没有它们的窗口。
 /// 读状态栏项要挨个问每个 App 要 `AXExtrasMenuBar`,全量问一遍约 3 秒(一部分进程到超时才回),所以:
@@ -29,6 +29,8 @@ final class MenuBarOccupancy {
     /// 所以正中那几扇等它为真再出来。
     var isReady: Bool { firstScanDone || !AXIsProcessTrusted() }
     private var firstScanDone = false
+    /// 读数落定过几轮(全量、复查都算,值没变也算)。用的一方记下这个数,等它变大就知道手上的读数是那之后读的。
+    private(set) var completedScans = 0
     /// 有一轮全量扫描在后台跑着(`scanIfNotReady` 不重复发)。
     private var fullScanInFlight = false
     private var pendingRescan: DispatchWorkItem?
@@ -125,6 +127,11 @@ final class MenuBarOccupancy {
         scanAll()
     }
 
+    /// 第 `mark` 轮之后又读完过一轮、首轮全量也扫过了。没授权时什么都读不到,不用等,也算。
+    func hasReadings(since mark: Int) -> Bool {
+        !AXIsProcessTrusted() || (firstScanDone && completedScans > mark)
+    }
+
     /// 屏幕排列变了、自己那一格重建了:半秒后补读已知那几家(含自己)和前台菜单。系统摆好新位置要一会儿。
     func rescanSoon() {
         guard active else { return }
@@ -192,6 +199,7 @@ final class MenuBarOccupancy {
                 MainActor.assumeIsolated {
                     guard let self, self.active, self.generation == generation else { return }
                     if full { self.fullScanInFlight = false }
+                    self.completedScans += 1
                     var next = self.statusItemFrames
                     if full {
                         next = found

@@ -1645,6 +1645,8 @@
 "按「署名 - 歌名」拆分" = "Séparer en « artiste - titre »";
 "按下方顺序采用第一个合适的结果" = "Prend le premier résultat adapté dans l’ordre ci-dessous";
 "按专辑分组" = "Grouper par album";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序" = "Maintenez ⌘ et faites glisser pour réorganiser les icônes de la barre des menus";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标" = "Maintenez ⌘ et faites glisser pour réorganiser les icônes de la barre des menus, ou masquez-en certaines dans Réglages Système";
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Maintenez ⌘ et faites glisser cette icône pour la placer n’importe où dans la barre des menus";
 "按住歌词即可拖动位置" = "Maintenez le clic sur les paroles pour les déplacer";
 "按你写的模板，以纯文本推送" = "Utilise votre modèle, envoyé en texte brut";

@@ -1562,6 +1562,8 @@
 "按「署名 - 歌名」拆分" = "“sanatçı - ad” biçiminde bölündü";
 "按下方顺序采用第一个合适的结果" = "Aşağıdaki sırayla ilk uygun sonucu kullanır";
 "按专辑分组" = "Albüme Göre Grupla";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序" = "Menü çubuğu simgelerini yeniden sıralamak için ⌘ tuşunu basılı tutup sürükleyin";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标" = "Menü çubuğu simgelerini yeniden sıralamak için ⌘ tuşunu basılı tutup sürükleyin ya da bazılarını Sistem Ayarları’nda gizleyin";
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Bu simgeyi menü çubuğunda istediğiniz yere taşımak için ⌘ tuşunu basılı tutup sürükleyin";
 "按住歌词即可拖动位置" = "Taşımak için şarkı sözlerini basılı tutun";
 "按你写的模板，以纯文本推送" = "Şablonunuz kullanılır, düz metin olarak gönderilir";

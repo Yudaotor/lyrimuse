@@ -1645,6 +1645,8 @@
 "按「署名 - 歌名」拆分" = "Split as “artist - title”";
 "按下方顺序采用第一个合适的结果" = "Takes the first suitable result in the order below";
 "按专辑分组" = "Group by Album";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序" = "Hold ⌘ and drag to rearrange menu bar icons";
+"按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标" = "Hold ⌘ and drag to rearrange menu bar icons, or hide some of them in System Settings";
 "按住 ⌘ 拖移此图标，可将其移到菜单栏中的任意位置" = "Hold ⌘ and drag this icon to move it anywhere in the menu bar";
 "按住歌词即可拖动位置" = "Hold the lyrics to reposition";
 "按你写的模板，以纯文本推送" = "Uses your template, sent as plain text";

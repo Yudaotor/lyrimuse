@@ -350827,6 +350827,208 @@
           }
         }
       }
+    },
+    "按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ⌘ gedrückt und ziehe, um die Menüleistensymbole neu anzuordnen, oder blende einige in den Systemeinstellungen aus"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌘ and drag to rearrange menu bar icons, or hide some of them in System Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén ⌘ y arrastra para reordenar los iconos de la barra de menús, u oculta algunos en Ajustes del Sistema"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez ⌘ et faites glisser pour réorganiser les icônes de la barre des menus, ou masquez-en certaines dans Réglages Système"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेन्यू बार के आइकन का क्रम बदलने के लिए ⌘ दबाए रखकर ड्रैग करें, या सिस्टम सेटिंग में कुछ आइकन छिपाएँ"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto ⌘ e trascina per riordinare le icone della barra dei menu, oppure nascondine alcune in Impostazioni di Sistema"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘キーを押しながらドラッグするとメニューバーのアイコンを並べ替えられます。システム設定で一部を非表示にすることもできます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ 키를 누른 채 드래그하면 메뉴 막대 아이콘의 순서를 바꿀 수 있고, 시스템 설정에서 일부를 가릴 수도 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha ⌘ pressionada e arraste para reorganizar os ícones da barra de menus, ou oculte alguns nos Ajustes do Sistema"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживая ⌘, перетащите значки в строке меню, чтобы изменить их порядок, или скройте часть из них в Системных настройках"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กด ⌘ ค้างไว้แล้วลากเพื่อจัดลำดับไอคอนในแถบเมนูใหม่ หรือซ่อนบางไอคอนในการตั้งค่าระบบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgelerini yeniden sıralamak için ⌘ tuşunu basılı tutup sürükleyin ya da bazılarını Sistem Ayarları’nda gizleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утримуючи ⌘, перетягніть значки на смузі меню, щоб змінити їхній порядок, або сховайте частину з них у Системних параметрах"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ ⌘ và kéo để sắp xếp lại các biểu tượng trên thanh menu, hoặc ẩn bớt một số trong Cài đặt hệ thống"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 ⌘ 拖动可调整菜单栏图标的顺序，或在系统设置中隐藏部分图标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 ⌘ 拖移可調整選單列圖像的順序，或在系統設定中隱藏部分圖像"
+          }
+        }
+      }
+    },
+    "按住 ⌘ 拖动可调整菜单栏图标的顺序" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte ⌘ gedrückt und ziehe, um die Menüleistensymbole neu anzuordnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold ⌘ and drag to rearrange menu bar icons"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén ⌘ y arrastra para reordenar los iconos de la barra de menús"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maintenez ⌘ et faites glisser pour réorganiser les icônes de la barre des menus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मेन्यू बार के आइकन का क्रम बदलने के लिए ⌘ दबाए रखकर ड्रैग करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto ⌘ e trascina per riordinare le icone della barra dei menu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘キーを押しながらドラッグするとメニューバーのアイコンを並べ替えられます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘ 키를 누른 채 드래그하면 메뉴 막대 아이콘의 순서를 바꿀 수 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha ⌘ pressionada e arraste para reorganizar os ícones da barra de menus"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удерживая ⌘, перетащите значки в строке меню, чтобы изменить их порядок"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กด ⌘ ค้างไว้แล้วลากเพื่อจัดลำดับไอคอนในแถบเมนูใหม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menü çubuğu simgelerini yeniden sıralamak için ⌘ tuşunu basılı tutup sürükleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Утримуючи ⌘, перетягніть значки на смузі меню, щоб змінити їхній порядок"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ ⌘ và kéo để sắp xếp lại các biểu tượng trên thanh menu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 ⌘ 拖动可调整菜单栏图标的顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住 ⌘ 拖移可調整選單列圖像的順序"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

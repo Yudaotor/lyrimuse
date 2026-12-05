@@ -67,6 +67,10 @@ public struct LyricLayerRowSpec: Equatable {
     /// 非 nil = 这一行是一句里的一折行,方向跟着整句(悬浮歌词换行模式传):不按这一折行自己的字判,
     /// 不然一折行里拉丁字母占多数时这一行不镜像(见 04 章决策 116)。nil = 按这一行自己的字判。
     public var lineRightToLeft: Bool?
+    /// true = 暂停(`paused`)时放不下的这一句停在句首:暂停 `MarqueeMath.pausedRestDelay` 秒后从滚到的地方缓回开头,
+    /// 恢复播放按位置接着跟唱。面板「正在播放」卡传(06 章决策 123);别的宿主暂停时停在滚到的地方。
+    /// 只在播放器暂停时传 true,唱完一句停表(`paused` 也为真)时别传,不然「滚到底又跳回开头」。
+    public var restsAtLineStart: Bool
 
     /// 这一行按从右往左排(镜像、逐词量宽和画字都按它)。
     public var rightToLeft: Bool {
@@ -105,7 +109,8 @@ public struct LyricLayerRowSpec: Equatable {
                 romaBaseColor: NSColor, romaFillColor: NSColor, stroke: LyricLayerStroke? = nil,
                 alignment: LyricDuet.Side, paused: Bool, pacedWindow: PacedWindow? = nil, shadow: TextShadow? = nil,
                 edgeFadeWidth: CGFloat = 0, timingEpoch: Int = 0, rate: Double = 1, translation: Bool = false,
-                still: Bool = false, rainbow: Bool = false, rainbowPaused: Bool? = nil, lineRightToLeft: Bool? = nil) {
+                still: Bool = false, rainbow: Bool = false, rainbowPaused: Bool? = nil, lineRightToLeft: Bool? = nil,
+                restsAtLineStart: Bool = false) {
         self.lineKey = lineKey
         self.words = words
         self.groups = groups
@@ -130,9 +135,11 @@ public struct LyricLayerRowSpec: Equatable {
         self.rainbow = rainbow
         self.rainbowPaused = rainbowPaused
         self.lineRightToLeft = lineRightToLeft
+        self.restsAtLineStart = restsAtLineStart
     }
 
-    /// 两份输入画出来的长图是不是同一张 —— 除了 `paused` / `pacedWindow` / `timingEpoch` / `rate` / `still` / `rainbowPaused` 全都一样。
+    /// 两份输入画出来的长图是不是同一张 —— 除了 `paused` / `pacedWindow` / `timingEpoch` / `rate` / `still` / `rainbowPaused` /
+    /// `restsAtLineStart` 全都一样。
     /// 这几项只影响动画和摆位,不重画位图。
     public static func sameImages(_ a: LyricLayerRowSpec, _ b: LyricLayerRowSpec) -> Bool {
         var a = a
@@ -142,6 +149,7 @@ public struct LyricLayerRowSpec: Equatable {
         a.rate = b.rate
         a.still = b.still
         a.rainbowPaused = b.rainbowPaused
+        a.restsAtLineStart = b.restsAtLineStart
         return a == b
     }
 

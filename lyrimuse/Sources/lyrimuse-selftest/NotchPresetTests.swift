@@ -712,9 +712,12 @@ func runNotchPresetTests() {
                 && sourceHas(thumbnail, "factorySteady: AppSettings.defaultNotchContentWidth, factoryExpanded: AppSettings.defaultNotchExpandedContentWidth))")
                 && !thumbnail.contains("minSteadyWidth"), true, "示意卡: 宽窄按出厂宽度套用后的稳态宽画")
     expectEqual(sourceHas(settings, "static let defaultNotchSecondaryLine = LyricSecondaryLine.nextLine")
-                && sourceHas(settings, "static let defaultMenuBarSecondaryLine = LyricSecondaryLine.nextLine")
                 && sourceHas(settings, "static let defaultTouchBarSecondaryLine = LyricSecondaryLine.nextLine"), true,
-                "预设: 灵动岛、菜单栏、触控栏的副行都默认下一句")
+                "预设: 灵动岛、触控栏的副行默认下一句")
+    // 菜单栏副行默认不显示,只影响没存过这个键的配置:存过的照读(06 章决策 122)。
+    expectEqual(sourceHas(settings, "static let defaultMenuBarSecondaryLine = LyricSecondaryLine.off")
+                && sourceHas(settings, "menuBarSecondaryLine = defaults.string(forKey: Keys.menuBarSecondaryLine)\n.flatMap(LyricSecondaryLine.init(rawValue:)) ?? Self.defaultMenuBarSecondaryLine"), true,
+                "预设: 菜单栏副行默认不显示,存过的值照读")
 
     // 零写入:两个新键只在用户动手时写(我的预设的 didSet、套用前记「之前的自定义」),启动时只读。
     expectEqual(sourceHas(settings, "customNotchPresets = NotchStylePreset.decodeList(defaults.string(forKey: Keys.customNotchPresetsJSON))"),

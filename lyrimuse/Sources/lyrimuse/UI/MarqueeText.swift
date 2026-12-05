@@ -37,6 +37,9 @@ struct MarqueeText<Content: View>: View {
     /// false = 滚一遍就停在末尾,直到 `id` 变(换句)才归零,给歌词行用 —— 那一句还没换走时回到开头
     /// 等于把刚读完的结尾又藏起来。
     var loops: Bool = true
+    /// true = 不滚(宿主暂停时传,面板「正在播放」卡):滚到半截的这一轮等 `MarqueeMath.pausedRestDelay` 秒后回到开头停住,
+    /// 翻回 false 从头接着滚。回到开头照样是瞬时的(理由见 restart())。
+    var holdsAtStart: Bool = false
     @ViewBuilder let content: () -> Content
 
     @State private var contentWidth: CGFloat = 0
@@ -80,6 +83,7 @@ struct MarqueeText<Content: View>: View {
         }
         .onAppear { if scrollTask == nil, isOverflowing { restart() } }
         .onChange(of: reduceMotion) { restart() }
+        .onChange(of: holdsAtStart) { restart() }
     }
 
     /// 量好宽度、并且按当前偏移摆好位置的内容。
@@ -205,6 +209,19 @@ struct MarqueeText<Content: View>: View {
     private func restart() {
         scrollTask?.cancel()
         scrollTask = nil
+        if holdsAtStart, offset != 0 {
+            scrollTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: UInt64(MarqueeMath.pausedRestDelay * 1_000_000_000))
+                if Task.isCancelled { return }
+                var reset = Transaction()
+                reset.disablesAnimations = true
+                withTransaction(reset) {
+                    offset = 0
+                    generation &+= 1
+                }
+            }
+            return
+        }
         // 归零必须在**关掉动画的事务**里做,而且要保证这次赋值真的是一次状态变化。
         //
         // 现象是的两个症状("换句时文字从右边滑回开头"、"有时候慢慢滚回到
@@ -225,7 +242,7 @@ struct MarqueeText<Content: View>: View {
             offset = 0
             generation &+= 1
         }
-        guard isOverflowing, !reduceMotion else { return }
+        guard isOverflowing, !reduceMotion, !holdsAtStart else { return }
         scrollTask = Task { @MainActor in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: UInt64(MarqueeMath.holdDuration * 1_000_000_000))
