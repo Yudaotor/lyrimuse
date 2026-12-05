@@ -59,6 +59,8 @@ npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE activ
 npx wrangler d1 execute lyrimuse-telemetry --remote --command "ALTER TABLE hang_events ADD COLUMN throttled TEXT"
 ```
 
+`/v1/stats` also returns `hang_days`: the share of machine-days with a hang, overall and per app version, per chip architecture and per version split by architecture, so one machine that hangs hundreds of times a day can't skew a version's numbers. A machine-day is a day with a heartbeat from a machine that sent a heartbeat again later (a day's activity arrives with the next heartbeat, so a machine's last day isn't in yet); a day without an activity row counts as no hang. Version and architecture come from that day's heartbeat. Counts are capped at `HANG_DAY_CAP` (3) hangs per machine per day. Throttled and unthrottled hangs are counted apart; `unsplit` counts the days from older apps that don't tell them apart, whose hangs all land on the unthrottled side.
+
 Each hang summary also carries the tightest system memory pressure seen during the stall (`normal` / `warning` / `critical`) and how many pages the app had to read back in (page-ins) meanwhile, so a hang where the main thread waited on paging can be told apart from slow code. Older apps don't send them; both columns stay empty. Added once before deploying:
 
 ```sh

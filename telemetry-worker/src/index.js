@@ -153,6 +153,9 @@ const MAX_HANG_MAIN_CPU_MS = 3600000;
 // 每台每天的卡顿概况条数:没被压着的、被压着的各有名额(Core TelemetryActivity 的两个同名常量)。
 const MAX_HANG_DETAILS_PER_DAY = 3;
 const MAX_THROTTLED_HANG_DETAILS_PER_DAY = 1;
+// 「有卡顿的机器日」那份统计里,每台每天的卡顿次数最多计这么多次再加总(跟每天带概况的条数一致),
+// 一台天天卡上百次的机器不会把整版的次数带偏(14 章决策 309)。
+const HANG_DAY_CAP = 3;
 // 窗口布局轮数超限被 AppKit 接住(Core DisplayCycleLimit / TelemetryLayoutLimit):pass 名单跟 Core 一致,selftest 核对;
 // 窗口只收 HANG_WINDOWS 里的场景名,类名只收字母数字和 _ . $。
 const LAYOUT_PASSES = ["update-constraints", "layout", "display", "other"];
@@ -729,18 +732,20 @@ async function loadStatsRows(db, since) {
     const cur = latestByInstall.get(h.ix);
     if (!cur || h.day > cur.day) latestByInstall.set(h.ix, h);
   }
+  const lastBeatDay = new Map([...latestByInstall].map(([ix, h]) => [ix, h.day]));
   const latest = [...latestByInstall.values()].map((r) => ({ ...r, features: safeJSON(r.features, {}) }));
   // JSON 列在这里解析一次,一次请求要算好几份统计,别在每份里再解析。
   const parsedActivity = activity.results.map(mark).map((a) => ({
     ix: a.ix, own: a.own, day: a.day, install_id: a.install_id, hangs: a.hangs || 0,
-    throttled_hangs: Math.min(a.throttled_hangs || 0, a.hangs || 0), players_played: safeJSON(a.players_played, []),
+    throttled_hangs: Math.min(a.throttled_hangs || 0, a.hangs || 0), throttle_split: a.throttled_hangs != null,
+    players_played: safeJSON(a.players_played, []),
     actions: safeJSON(a.actions, {}), lyrics: safeJSON(a.lyrics, {}), languages: safeJSON(a.languages, {}),
     lyric_sources: a.lyric_sources == null ? null : safeJSON(a.lyric_sources, {}),
   }));
   const parsedHangs = hangEvents.results.map(mark).map((h) => ({ ...h, windows: safeJSON(h.windows, []), stack: safeJSON(h.stack, []),
                                                                     throttled: safeJSON(h.throttled, []) }));
   return { heartbeats: heartbeats.results, latest, installs: installs.results, activity: parsedActivity,
-           crashes: crashes.results, hangEvents: parsedHangs, excluded: excludedIDs, installCount: index.size, originByIx };
+           crashes: crashes.results, hangEvents: parsedHangs, excluded: excludedIDs, installCount: index.size, originByIx, lastBeatDay };
 }
 
 function countRows(rows, key) {
@@ -910,6 +915,8 @@ function computeStats(raw, { days, now, includeExcluded }) {
              ...hangSummary(hangEvents.results.filter((h) => !h.throttled.length)) },
     hangs_all: { total: hangs + throttledHangs, installs: installsWithAnyHangs.size, throttled: throttledHangs,
                  ...hangSummary(hangEvents.results) },
+    // 有卡顿的机器日占比,整体和按版本、按芯片、按版本再分芯片各一份,口径见 hangDayStats。
+    hang_days: hangDayStats(beats, activity.results, raw.lastBeatDay),
     // 每个动作:窗口内一共几次、几台机器做过。
     actions: ACTIONS.map((k) => ({ action: k, total: actionTotals[k] || 0, installs: actionInstalls[k] ? actionInstalls[k].size : 0 })),
     // 放过的歌各拿到哪档歌词、各是什么语言(窗口内首数之和;同一首一台机器一天只算一次)。lyrics_daily 每天一行,installs 是报了的机器数。
@@ -991,6 +998,59 @@ function updateStatusStats(rows) {
 }
 
 // events 的 windows / stack 已解析(loadStatsRows)。
+// 有卡顿的机器日(14 章决策 309)。分母 days 是窗口内有心跳、而且这台后来又来过心跳的机器日:那天的活动随下一条心跳
+// 报上来,一台机器最后一条心跳那天的活动还没到,不算。那天没有活动行的算没卡(App 那天什么都没记)。版本、芯片取那天的心跳。
+// hang_days / throttled_days / any_days:不含锁屏和节流的卡顿、锁屏或节流期间的卡顿、两样任一的机器日数;
+// hangs / throttled / hangs_all 是对应的次数,每台每天最多计 HANG_DAY_CAP 次;*_machines 是这几类涉及的台数。
+// reported 是其中有活动行的机器日,unsplit 是活动没分出锁屏和节流的(旧版 App),它们的卡顿全记在不含节流那一栏。
+function hangDayStats(beats, activity, lastBeatDay) {
+  const byDay = new Map(activity.map((a) => [a.ix + "|" + a.day, a]));
+  const total = hangDayGroup(), versions = new Map(), arches = new Map();
+  for (const h of beats) {
+    if (!(h.day < lastBeatDay.get(h.ix))) continue;
+    const a = byDay.get(h.ix + "|" + h.day);
+    const version = h.app_version || "(unknown)", arch = h.arch || "(unknown)";
+    let v = versions.get(version);
+    if (!v) versions.set(version, (v = { g: hangDayGroup(), arch: new Map() }));
+    let va = v.arch.get(arch);
+    if (!va) v.arch.set(arch, (va = hangDayGroup()));
+    let ag = arches.get(arch);
+    if (!ag) arches.set(arch, (ag = hangDayGroup()));
+    for (const g of [total, v.g, va, ag]) addHangDay(g, h.ix, a);
+  }
+  const rows = (m, key) => [...m].map(([k, g]) => ({ [key]: k, ...hangDayRow(g) })).sort((x, y) => y.days - x.days || byText(x[key], y[key]));
+  return {
+    cap: HANG_DAY_CAP, ...hangDayRow(total),
+    by_version: [...versions].sort((x, y) => compareVersions(y[0], x[0]))
+      .map(([version, v]) => ({ version, ...hangDayRow(v.g), arch: rows(v.arch, "arch") })),
+    by_arch: rows(arches, "arch"),
+  };
+}
+
+function hangDayGroup() {
+  return { days: 0, reported: 0, unsplit: 0, hang_days: 0, throttled_days: 0, any_days: 0, hangs: 0, throttled: 0, hangs_all: 0,
+           m: new Set(), hm: new Set(), tm: new Set(), am: new Set() };
+}
+
+function addHangDay(g, ix, a) {
+  g.days += 1;
+  g.m.add(ix);
+  if (!a) return;
+  g.reported += 1;
+  if (!a.throttle_split) g.unsplit += 1;
+  const free = a.hangs - a.throttled_hangs;
+  if (free > 0) { g.hang_days += 1; g.hm.add(ix); }
+  if (a.throttled_hangs > 0) { g.throttled_days += 1; g.tm.add(ix); }
+  if (a.hangs > 0) { g.any_days += 1; g.am.add(ix); }
+  g.hangs += Math.min(free, HANG_DAY_CAP);
+  g.throttled += Math.min(a.throttled_hangs, HANG_DAY_CAP);
+  g.hangs_all += Math.min(a.hangs, HANG_DAY_CAP);
+}
+
+function hangDayRow({ m, hm, tm, am, ...g }) {
+  return { ...g, machines: m.size, hang_machines: hm.size, throttled_machines: tm.size, any_machines: am.size };
+}
+
 function hangSummary(parsed) {
   const context = {
     duration: countBy(parsed, (h) => h.duration),

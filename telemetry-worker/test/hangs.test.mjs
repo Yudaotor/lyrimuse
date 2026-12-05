@@ -117,3 +117,31 @@ test("卡顿概况收主程序 UUID 和记卡顿时的版本:按类列出 UUID �
   const old = s.hangs.hotspots.find((h) => h.signature === "(no stack)");
   assert.ok(old && Array.isArray(old.binary_uuids) && old.no_uuid === old.n, "旧版 App 的卡顿类:UUID 表为空,全部算没带");
 });
+
+const beatOn = (installID, day, app, activity = []) => worker.fetch(new Request("http://local/v1/heartbeat", {
+  method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": `198.51.100.${++ipSeq}` },
+  body: JSON.stringify({ v: 1, install_id: installID, day, env: app, features: {}, activity }),
+}), env);
+
+test("有卡顿的机器日:分母是后来又来过心跳的机器日,次数每台每天封顶,按版本、芯片分,旧版不分节流的单独计", async () => {
+  const arm = { app_version: "8.0.0", arch: "arm64" }, intel = { app_version: "8.0.0", arch: "x86_64" }, old = { app_version: "7.0.0", arch: "arm64" };
+  const busy = randomUUID(), quiet = randomUUID(), gone = randomUUID(), legacy = randomUUID();
+  for (const [id, e] of [[busy, arm], [quiet, intel], [gone, arm], [legacy, old]]) assert.equal((await beatOn(id, yesterday, e)).status, 200);
+  assert.equal((await beatOn(busy, today, arm, [{ day: yesterday, hangs: 9, throttled_hangs: 4 }])).status, 200);
+  assert.equal((await beatOn(quiet, today, intel)).status, 200);
+  assert.equal((await beatOn(legacy, today, old, [{ day: yesterday, hangs: 2 }])).status, 200);
+  const s = await stats();
+  const v8 = s.hang_days.by_version.find((r) => r.version === "8.0.0");
+  const v7 = s.hang_days.by_version.find((r) => r.version === "7.0.0");
+  assert.equal(s.hang_days.cap, 3);
+  assert.deepEqual({ days: v8.days, reported: v8.reported, unsplit: v8.unsplit, hang_days: v8.hang_days, throttled_days: v8.throttled_days,
+                     any_days: v8.any_days, hangs: v8.hangs, throttled: v8.throttled, hangs_all: v8.hangs_all, machines: v8.machines,
+                     hang_machines: v8.hang_machines, throttled_machines: v8.throttled_machines, any_machines: v8.any_machines },
+                   { days: 2, reported: 1, unsplit: 0, hang_days: 1, throttled_days: 1, any_days: 1, hangs: 3, throttled: 3, hangs_all: 3,
+                     machines: 2, hang_machines: 1, throttled_machines: 1, any_machines: 1 });
+  assert.deepEqual(v8.arch.map((r) => [r.arch, r.days, r.hang_days]), [["arm64", 1, 1], ["x86_64", 1, 0]]);
+  assert.deepEqual([v7.days, v7.unsplit, v7.hang_days, v7.throttled_days, v7.hangs], [1, 1, 1, 0, 2]);
+  assert.ok(s.hang_days.by_version.indexOf(v8) < s.hang_days.by_version.indexOf(v7));
+  const intelRow = s.hang_days.by_arch.find((r) => r.arch === "x86_64");
+  assert.ok(intelRow.days >= 1 && intelRow.hang_days === 0);
+});
