@@ -164,6 +164,14 @@ public final class TelemetryFirstDay: @unchecked Sendable {
         }
     }
 
+    /// 清除所有设置删完偏好键之后调:丢掉内存里那份、不写盘,之后不记、不发(14 章决策 230)。
+    public func forget() {
+        lock.withLock {
+            cached = nil
+            loaded = true
+        }
+    }
+
     public func noteStep(_ step: OnboardingStep) {
         guard let rank = Self.rank(step) else { return }
         change { state in

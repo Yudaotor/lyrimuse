@@ -220,6 +220,14 @@ func telemetryFirstDayChecks() {
         expectEqual(rehearsal.state?.rehearsal, false, "演练: 真的那份在时不开演练份、off 也不动它")
         rehearsal.waitForPendingWrites()
         expectEqual(F(defaults: .standard, key: key + ".rehearsal").state?.rehearsal, false, "记账: 写盘后新实例读得回")
+        // 清除所有设置:偏好键删掉之后,内存里那份不再写回去。
+        UserDefaults.standard.removeObject(forKey: key + ".rehearsal")
+        rehearsal.forget()
+        rehearsal.noteLyricsShown()
+        rehearsal.discard()
+        rehearsal.waitForPendingWrites()
+        expectEqual([rehearsal.state == nil, UserDefaults.standard.data(forKey: key + ".rehearsal") == nil], [true, true],
+                    "清除所有设置: forget 之后不记、不写回删掉的键")
         for t in [tracker, off, late, rehearsal] { t.waitForPendingWrites() }
 
         // 名单跟 Worker 逐字一致;接线。
@@ -236,6 +244,14 @@ func telemetryFirstDayChecks() {
                     "首日: 步骤名跟 debug/onboarding-step 同一套")
         let service = sourceText("lyrimuse/Settings/TelemetryService.swift")
         let delegate = sourceText("lyrimuse/AppDelegate.swift")
+        let portability = sourceText("lyrimuse/Settings/ConfigPortability.swift")
+        let clearAll = sourceBody("static func clearAllConfig() async -> Bool", in: portability)
+        let stopAt = clearAll.range(of: "TelemetryFirstDay.shared.enabled = false")?.lowerBound
+        let loopAt = clearAll.range(of: "for key in UserDefaults.standard.dictionaryRepresentation().keys {")?.lowerBound
+        let forgetAt = clearAll.range(of: "TelemetryFirstDay.shared.forget()")?.lowerBound
+        expectEqual(sourceHas(portability, "TelemetryActivity.performanceKey, TelemetryFirstDay.storageKey,")
+                        && stopAt != nil && loopAt != nil && forgetAt != nil && stopAt! < loopAt! && loopAt! < forgetAt!, true,
+                    "接线: 性能累计和首日记账是机器专属的、不随配置搬家;清除所有设置先停记、删完键再丢内存那份")
         let onboarding = sourceText("lyrimuse/OnboardingView.swift")
         expectEqual(sourceHas(sourceBody("func start()", in: service),
                               "if decideInstallOrigin() == .new { TelemetryFirstDay.shared.begin(day: Telemetry.day(Date())) }")

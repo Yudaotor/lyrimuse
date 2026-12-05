@@ -92,6 +92,8 @@ enum ConfigPortability {
         TelemetryService.Keys.enabledSince,
         TelemetryService.Keys.installOrigin,
         TelemetryActivity.storageKey,
+        TelemetryActivity.performanceKey,
+        TelemetryFirstDay.storageKey,
         // 更新后的提示(WhatsNewCenter):上次启动的版本、基准、面板横条出过哪一版,都是这台机器的。
         WhatsNewCenter.Keys.lastLaunchedVersion,
         WhatsNewCenter.Keys.baseline,
@@ -541,8 +543,9 @@ enum ConfigPortability {
             FeatureSettingsStore.shared.suspendWritesForReset()
             AppSettingsMirror.writesSuspended = true
         }
-        // 遥测活动同理:先停记,删完偏好键再清内存里那份(14 章决策 230)。
+        // 遥测活动、装机当天小结同理:先停记,删完偏好键再清内存里那份(14 章决策 230)。
         TelemetryActivity.shared.isRecording = false
+        TelemetryFirstDay.shared.enabled = false
         var ok = true
         if FileManager.default.fileExists(atPath: configURL.path) {
             do { try FileManager.default.removeItem(at: configURL) }
@@ -571,6 +574,7 @@ enum ConfigPortability {
             clearedCount += 1
         }
         TelemetryActivity.shared.clear()
+        TelemetryFirstDay.shared.forget()
         // 镜像也要删。留着它下次启动就会被 restoreIfPristine 原样恢复回来 —— 用户点的
         // 那个"恢复到刚装完时的样子"等于白点。
         AppSettingsMirror.remove()
