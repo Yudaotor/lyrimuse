@@ -328,6 +328,80 @@ func runTelemetryTests() {
                      TelemetryLyricSource.originKey(source: "qq", result: .instrumental, origin: local),
                      TelemetryLyricSource.originKey(source: "qq", result: .word, origin: "")],
                     ["kugou:word:local", "unknown:line:net", nil, nil], "歌词来源: 本机 / 联网键的写法,纯音乐和不知道的不出键")
+
+        // 歌词时间轴偏移:按播放器、每首按最后的值记一笔,手调和沿用分开,基准每个播放器一份。
+        let O = TelemetryLyricsOffset.self
+        expectEqual([0, 299, -300, 999, 1000, -2999, 3000, 12_000].map { O.magnitude(ms: $0) },
+                    ["lt0.3", "lt0.3", "0.3-1", "0.3-1", "1-3", "1-3", "gt3", "gt3"], "偏移: 幅度分档的边界")
+        expectEqual([O.key(kind: "manual", ms: 0), O.key(kind: "manual", ms: 200), O.key(kind: "auto", ms: -1500)],
+                    [nil, "manual:earlier:lt0.3", "auto:later:1-3"], "偏移: 正数是歌词提前(earlier),0 不出键")
+        expectEqual([O.songKey(firstMs: 0, currentMs: 600, touched: true, radio: false),
+                     O.songKey(firstMs: 600, currentMs: 600, touched: true, radio: false),
+                     O.songKey(firstMs: 600, currentMs: 600, touched: false, radio: false),
+                     O.songKey(firstMs: 600, currentMs: 0, touched: true, radio: false),
+                     O.songKey(firstMs: 0, currentMs: -400, touched: false, radio: true)],
+                    ["manual:earlier:0.3-1", "auto:earlier:0.3-1", "auto:earlier:0.3-1", nil, "radio:later:0.3-1"],
+                    "偏移: 手调后跟当天第一次见到的一样按沿用记,调回 0 不记,电台单独一类")
+        expectEqual(O.keys.count, 1 + O.kinds.count * O.directions.count * O.magnitudes.count, "偏移: 键名单 = songs + 类 × 方向 × 幅度")
+        let kugou = PlaybackPlayer.kugou.bundleIdentifier
+        func noteOffset(_ track: String, _ ms: Int, user: Bool = false, base: Int = 0, playerBase: Bool = false, radio: Bool = false,
+                        bundleID: String? = kugou, at: Date = day1) {
+            activity.noteLyricsOffset(track: track, bundleID: bundleID, songMs: ms, radio: radio, userChanged: user, baseMs: base,
+                                      playerBase: playerBase, now: at)
+        }
+        activity.isRecording = false
+        noteOffset("a", 200, user: true)
+        expectEqual(activity.completedDays(before: "9999-12-31"), [], "偏移: 关着时不记")
+        activity.isRecording = true
+        noteOffset("a", 0)
+        noteOffset("a", 0)
+        noteOffset("b", 400)
+        expectEqual(activity.completedDays(before: d2).first?.lyricsOffsets, ["kugou_music": ["songs": 2, "auto:earlier:0.3-1": 1]],
+                    "偏移: 每首第一次见到算一首,沿用之前存下的值记 auto,0 不记")
+        for _ in 0..<5 { noteOffset("a", 200, user: true) }
+        noteOffset("a", 1200, user: true)
+        noteOffset("b", 600, user: true)
+        noteOffset("b", 400, user: true)
+        expectEqual(activity.completedDays(before: d2).first?.lyricsOffsets,
+                    ["kugou_music": ["songs": 2, "manual:earlier:1-3": 1, "auto:earlier:0.3-1": 1]],
+                    "偏移: 同一首反复调只按最后的值算一笔;调完又回到原值的按沿用算")
+        noteOffset("a", 0, user: true)
+        noteOffset("c", -1500, user: true)
+        noteOffset("c", 300)
+        expectEqual(activity.completedDays(before: d2).first?.lyricsOffsets,
+                    ["kugou_music": ["songs": 3, "auto:earlier:0.3-1": 1, "manual:earlier:0.3-1": 1]],
+                    "偏移: 调回 0 撤掉;手调过的歌后来值又变了(换了歌词)照样按最后的值记手调")
+        noteOffset("d", 0, base: -800, playerBase: true)
+        noteOffset("e", 0, base: -1200, playerBase: true)
+        noteOffset("f", 0, base: 500, bundleID: PlaybackPlayer.spotify.bundleIdentifier)
+        noteOffset("g", 0, radio: true, bundleID: music)
+        noteOffset("g", 3500, user: true, radio: true, bundleID: music)
+        var offsets = activity.completedDays(before: d2).first?.lyricsOffsets
+        expectEqual(offsets?["kugou_music"], ["songs": 5, "auto:earlier:0.3-1": 1, "manual:earlier:0.3-1": 1, "player_base:later:1-3": 1],
+                    "偏移: 基准每个播放器只留最后那一档,单独设的记 player_base")
+        expectEqual([offsets?["spotify"], offsets?["apple_music"]],
+                    [["songs": 1, "global_base:earlier:0.3-1": 1], ["songs": 1, "radio:earlier:gt3": 1]],
+                    "偏移: 跟随「全部播放器」的记 global_base;电台那一层单独一类")
+        noteOffset("h", 0, bundleID: "com.example.Unknown")
+        noteOffset("i", 0, bundleID: "io.mpv")
+        noteOffset("j", 0, bundleID: nil)
+        offsets = activity.completedDays(before: d2).first?.lyricsOffsets
+        expectEqual([offsets?["other"], offsets?["io.mpv"]], [["songs": 1], ["songs": 1]], "偏移: 播放器标签同 players_played,没有身份的不记")
+        for (i, id) in ["com.a.one", "com.a.two", "com.a.three"].enumerated() {
+            activity.trustedBundleIDs = ["io.mpv", id]
+            noteOffset("k\(i)", 0, bundleID: id)
+        }
+        expectEqual(activity.completedDays(before: d2).first?.lyricsOffsets.count, O.maxPlayers, "偏移: 每天最多记几个播放器")
+        activity.trustedBundleIDs = ["io.mpv"]
+        noteOffset("a", 0, at: day2)
+        expectEqual(activity.completedDays(before: "9999-12-31").last?.lyricsOffsets, ["kugou_music": ["songs": 1]], "偏移: 换天重新算")
+        let offsetJSON = (try? JSONEncoder().encode(activity.completedDays(before: "9999-12-31").last)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        expectEqual(offsetJSON.contains(#""lyrics_offsets":{"kugou_music":{"songs":1}}"#), true, "偏移: 负载键名 lyrics_offsets")
+        activity.clear()
+        noteOffset("a", 400, at: day2)
+        expectEqual(activity.completedDays(before: "9999-12-31").first?.lyricsOffsets, ["kugou_music": ["songs": 1, "auto:earlier:0.3-1": 1]],
+                    "偏移: 清空后内存里的记录一起清,同一首重新算")
+        activity.clear()
         let oldDay = #"[{"day":"2026-11-15","lyrics":{"word":1},"languages":{"zh":1}}]"#
         expectEqual((try? JSONDecoder().decode([TelemetryActivityDay].self, from: Data(oldDay.utf8)))?.first?.lyricSources, [:],
                     "歌词来源: 旧版本存下的活动(没有 lyric_sources)照样读得出")
@@ -1451,6 +1525,21 @@ func runTelemetryTests() {
                     "Worker: 布局超限每天的条数上限跟 Core 一致")
         expectEqual(workerList("LYRICS_WORD_FORMATS"), LyricsWordFormat.allCases.map(\.rawValue).sorted(),
                     "Worker: 逐字歌词格式的取值名单跟 Core LyricsWordFormat 一致")
+        func offsetList(_ name: String, _ values: [String]) -> String {
+            "const \(name) = [" + values.map { "\"\($0)\"" }.joined(separator: ", ") + "];"
+        }
+        expectEqual([offsetList("OFFSET_KINDS", TelemetryLyricsOffset.kinds), offsetList("OFFSET_DIRECTIONS", TelemetryLyricsOffset.directions),
+                     offsetList("OFFSET_MAGNITUDES", TelemetryLyricsOffset.magnitudes),
+                     "const MAX_OFFSET_PLAYERS = \(TelemetryLyricsOffset.maxPlayers);"].filter { !worker.contains($0) }, [],
+                    "Worker: 歌词偏移的类、方向、幅度名单和每天的播放器上限跟 Core TelemetryLyricsOffset 逐字一致(含顺序)")
+        let playback = (try? String(contentsOfFile: root.appendingPathComponent("LyrimuseCore/Local/LocalPlaybackSource.swift").path,
+                                    encoding: .utf8)) ?? ""
+        expectEqual([sourceHas(sourceBody("public func nudgeLyricsOffset(by deltaMs: Int) -> Int {", in: playback), "applyOffsets(userChanged: true)"),
+                     sourceHas(sourceBody("public func resetLyricsOffset() {", in: playback), "applyOffsets(userChanged: true)"),
+                     sourceHas(sourceBody("public func refreshOffsetFromStore() {", in: playback), "applyOffsets(userChanged: true)"),
+                     sourceHas(sourceBody("private func applyOffsets(userChanged: Bool = false) {", in: playback),
+                               "noteOffsetTelemetry(songMs: radioKey.isEmpty ? track : track + radio, radio: !radioKey.isEmpty, userChanged: userChanged)")],
+                    [true, true, true, true], "接线: 调偏移、归零、歌词管理改值算手调,偏移每次重算都交给遥测")
         // 统计端按「改过默认值的设置项里有没有 appLanguage」分界面语言跟随系统还是手动选(14 章决策 177):
         // 属性改名、或挪进不比较的名单,统计端会静默把所有人算成跟随系统。
         let settingsTelemetry = (try? String(contentsOfFile: root.appendingPathComponent("lyrimuse/Settings/AppSettings+Telemetry.swift").path,

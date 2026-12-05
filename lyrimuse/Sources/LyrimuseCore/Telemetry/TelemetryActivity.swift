@@ -1,7 +1,8 @@
 import Foundation
 import LyrimuseCoreBase
 
-/// 心跳里「之前几天的活动」的记账:放过哪些播放器、主线程卡住几次(前几次带概况)、几个动作各做了几次、放过的歌各拿到哪档歌词、显示的那份来自哪个源、是什么语言,按本地自然日一天一格,存在 UserDefaults。
+/// 心跳里「之前几天的活动」的记账:放过哪些播放器、主线程卡住几次(前几次带概况)、几个动作各做了几次、放过的歌各拿到哪档歌词、显示的那份来自哪个源、是什么语言、
+/// 各播放器上歌词时间轴偏移的分档,按本地自然日一天一格,存在 UserDefaults。
 /// 播放源换播放器、看门狗报卡住时各记一笔;`isRecording` 为假(遥测关着)时一律不记。心跳发出去之后
 /// `remove(days:)` 删掉发过的那几天。最多留 `maxStoredDays` 天,多了丢最早的。早于 `sentBefore`(已随心跳发出)、
 /// 或比今天晚一天以上(系统日期往前调过)的日子不记也不留。
@@ -85,6 +86,18 @@ public final class TelemetryActivity: @unchecked Sendable {
         var sourceKey: String?
         /// 同一首另记的本机 / 联网那个键(`TelemetryLyricSource.originKey`);不知道从哪来为 nil。
         var originKey: String?
+    }
+
+    /// 今天见过的带时间轴歌词的歌(播放器标签 + 曲目键 → 这首的偏移)和各播放器记下的基准那一档。只在内存里,不写盘、不上报;换天清空。
+    private var offsetsNoted: (day: String, songs: [String: OffsetNote], bases: [String: String]) = ("", [:], [:])
+
+    private struct OffsetNote: Equatable {
+        /// 当天手调之前最后见到的值(之前存下的校准值);手调之后不再变。
+        var firstMs: Int
+        var currentMs: Int
+        var touched: Bool
+        /// `lyrics_offsets` 里记到的键;值为 0 为 nil。
+        var key: String?
     }
 
     public init(defaults: UserDefaults, key: String = TelemetryActivity.storageKey, recording: Recording = .off,
@@ -175,6 +188,43 @@ public final class TelemetryActivity: @unchecked Sendable {
                 if let language { Self.increment(&d.languages, language.rawValue) }
                 if let key = note.sourceKey { Self.increment(&d.lyricSources, key) }
                 if let key = note.originKey { Self.increment(&d.lyricSources, key) }
+            }
+        }
+    }
+
+    /// 一首带时间轴歌词的歌此刻用的偏移(换歌、换歌词、调偏移、改基准时都来一次)。`songMs` 是这首歌那一层(单曲 + 电台),
+    /// `userChanged` 为真表示这一下是用户刚调过这首;`baseMs` 是基准那一层,`playerBase` 为真表示它是单独给这个播放器设的。
+    /// 每首每天按最后的值只算一笔(`TelemetryLyricsOffset.songKey`),值变了挪档、回到 0 撤掉;同一首第一次见到时 `songs` 加一。
+    /// 基准那一档每个播放器当天只留最后的值。播放器超过 `TelemetryLyricsOffset.maxPlayers` 个的不记。
+    /// App 重启后内存里的记录没了,同一天再放到会再算一次。见 14 章决策 311。
+    public func noteLyricsOffset(track: String, bundleID: String?, songMs: Int, radio: Bool, userChanged: Bool,
+                                 baseMs: Int, playerBase: Bool, now: Date = Date()) {
+        guard let tag = Telemetry.playerTag(forBundleID: bundleID, trusted: trustedBundleIDs) else { return }
+        let day = Telemetry.day(now)
+        lock.withLock {
+            guard recording == .on else { return }
+            if offsetsNoted.day != day { offsetsNoted = (day, [:], [:]) }
+            let id = tag + "\u{1}" + (radio ? "radio\u{1}" : "") + track
+            let previous = offsetsNoted.songs[id]
+            if offsetsNoted.bases[tag] == nil, offsetsNoted.bases.count >= TelemetryLyricsOffset.maxPlayers { return }
+            // 头一回见到就是用户在调(App 重启后接着调):调之前的值不知道,按手调记。
+            var note = previous ?? OffsetNote(firstMs: userChanged ? Int.min : songMs, currentMs: songMs, touched: false, key: nil)
+            if userChanged { note.touched = true } else if !note.touched { note.firstMs = songMs }
+            note.currentMs = songMs
+            note.key = TelemetryLyricsOffset.songKey(firstMs: note.firstMs, currentMs: note.currentMs, touched: note.touched, radio: radio)
+            let base = TelemetryLyricsOffset.baseKey(ms: baseMs, playerBase: playerBase) ?? ""
+            let oldBase = offsetsNoted.bases[tag]
+            guard previous != note || oldBase != base else { return }
+            offsetsNoted.songs[id] = note
+            offsetsNoted.bases[tag] = base
+            update(day: day) { d in
+                var counts = d.lyricsOffsets[tag] ?? [:]
+                if previous == nil { Self.increment(&counts, TelemetryLyricsOffset.songsKey) }
+                if let old = previous?.key { Self.decrement(&counts, old) }
+                if let key = note.key { Self.increment(&counts, key) }
+                if let oldBase, !oldBase.isEmpty { Self.decrement(&counts, oldBase) }
+                if !base.isEmpty { Self.increment(&counts, base) }
+                d.lyricsOffsets[tag] = counts.isEmpty ? nil : counts
             }
         }
     }
@@ -344,6 +394,7 @@ public final class TelemetryActivity: @unchecked Sendable {
             lastPlayer = nil
             openHangs = [:]
             lyricsNoted = ("", [:])
+            offsetsNoted = ("", [:], [:])
             sampler = TelemetryPerformanceSampler()
             storeTallies([])
             store([])

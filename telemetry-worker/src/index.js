@@ -38,6 +38,13 @@ const LYRIC_SOURCE_RESULTS = ["word", "line", "plain"];
 // 不带尾巴的键仍是全部首数,旧版 App 只发两段键。见 14 章决策 246。
 const LYRIC_SOURCE_ORIGINS = ["local", "net"];
 const MAX_LYRIC_SOURCE_KEYS = 120;
+// 每日活动里按播放器记的歌词时间轴偏移(lyrics_offsets,播放器 → 键 → 首数):键是 songs 或「类:方向:幅度」。名单跟 Core TelemetryLyricsOffset
+// 逐字一致(含顺序),selftest telemetry 组核对。见 14 章决策 311。
+const OFFSET_KINDS = ["manual", "auto", "radio", "player_base", "global_base"];
+const OFFSET_DIRECTIONS = ["earlier", "later"];
+const OFFSET_MAGNITUDES = ["lt0.3", "0.3-1", "1-3", "gt3"];
+const OFFSET_KEYS = ["songs", ...OFFSET_KINDS.flatMap((k) => OFFSET_DIRECTIONS.flatMap((d) => OFFSET_MAGNITUDES.map((m) => k + ":" + d + ":" + m)))];
+const MAX_OFFSET_PLAYERS = 6;
 // 多选一设置此刻的取值(心跳功能快照的 setting_values,属性名 → 取值):只收名单里的设置、名单里的取值。名单跟 Core
 // TelemetrySettingChoices.values 逐字一致(同样的顺序:先 App 的设置,再引擎读的功能设置),selftest telemetry 组核对。
 // 见 14 章决策 245、247。
@@ -320,6 +327,19 @@ function lyricSourceCounts(v) {
   return out;
 }
 
+// lyrics_offsets:播放器(同 players_played 的写法)最多 MAX_OFFSET_PLAYERS 个,按名字排;每个只收 OFFSET_KEYS 里的键、首数 1～10000,
+// 一个键都不剩的播放器丢掉。
+function lyricsOffsetCounts(v) {
+  const out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const player of Object.keys(v).filter((p) => ID_RE.test(p)).sort()) {
+    if (Object.keys(out).length >= MAX_OFFSET_PLAYERS) break;
+    const c = counts(v[player], OFFSET_KEYS);
+    if (Object.keys(c).length) out[player] = c;
+  }
+  return out;
+}
+
 // setting_values:只收「SETTING_CHOICES 里的设置: 它名单里的取值」,按名单顺序最多 MAX_SETTING_CHOICES 个,别的键丢掉。
 function settingChoices(v) {
   const out = {};
@@ -454,13 +474,13 @@ async function heartbeat(request, env) {
     const throttledHangs = int(a.throttled_hangs, 0, 10_000);
     statements.push(env.DB.prepare(
       `INSERT INTO activity (day, install_id, players_played, hangs, actions, lyrics, languages, layout_limits, throttled_hangs,
-                             lyric_sources, performance)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                             lyric_sources, performance, lyrics_offsets)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
        ON CONFLICT (day, install_id) DO UPDATE SET players_played = excluded.players_played, hangs = excluded.hangs,
                                                    actions = excluded.actions, lyrics = excluded.lyrics,
                                                    languages = excluded.languages, layout_limits = excluded.layout_limits,
                                                    throttled_hangs = excluded.throttled_hangs, lyric_sources = excluded.lyric_sources,
-                                                   performance = excluded.performance`
+                                                   performance = excluded.performance, lyrics_offsets = excluded.lyrics_offsets`
     ).bind(a.day, installID, JSON.stringify(ids(a.players_played)), hangs,
            JSON.stringify(counts(a.actions, ACTIONS)), JSON.stringify(counts(a.lyrics, LYRICS_RESULTS)),
            JSON.stringify(counts(a.languages, SONG_LANGUAGES)), JSON.stringify(cleanLayoutLimits(a.layout_limits)),
@@ -468,7 +488,9 @@ async function heartbeat(request, env) {
            // 旧版 App 不发 lyric_sources,存空,统计里跟「报了但一首都没有」分得开。
            a.lyric_sources === undefined ? null : JSON.stringify(lyricSourceCounts(a.lyric_sources)),
            // 旧版 App 不发、或四项都不在名单里,存空。
-           cleanPerformance(a.performance)));
+           cleanPerformance(a.performance),
+           // 旧版 App 不发 lyrics_offsets,存空,统计里跟「报了但没放带时间轴的歌」分得开。
+           a.lyrics_offsets === undefined ? null : JSON.stringify(lyricsOffsetCounts(a.lyrics_offsets))));
     // 那一天的卡顿概况整批替换(同一天重发时以新的为准)。版本取概况自己带的(记卡顿时的版本),旧版 App 不带时取这条
     // 心跳的,那样升级当天旧版记的卡顿会算到新版上;系统、芯片取心跳的。
     statements.push(env.DB.prepare(`DELETE FROM hang_events WHERE day = ?1 AND install_id = ?2`).bind(a.day, installID));
@@ -761,7 +783,8 @@ async function loadStatsRows(db, since) {
   const [heartbeats, installs, activity, crashes, hangEvents, excluded, firstDays] = await Promise.all([
     db.prepare(`SELECT * FROM heartbeats WHERE day >= ?1`).bind(since).all(),
     db.prepare(`SELECT install_id, first_day, last_day, origin FROM installs`).all(),
-    db.prepare(`SELECT day, install_id, players_played, hangs, throttled_hangs, actions, lyrics, languages, lyric_sources, performance
+    db.prepare(`SELECT day, install_id, players_played, hangs, throttled_hangs, actions, lyrics, languages, lyric_sources, performance,
+                       lyrics_offsets
                 FROM activity WHERE day >= ?1`)
       .bind(since).all(),
     db.prepare(`SELECT day, install_id, received_at, signature, process, exception_type, termination_indicator,
@@ -804,6 +827,7 @@ async function loadStatsRows(db, since) {
     actions: safeJSON(a.actions, {}), lyrics: safeJSON(a.lyrics, {}), languages: safeJSON(a.languages, {}),
     lyric_sources: a.lyric_sources == null ? null : safeJSON(a.lyric_sources, {}),
     performance: a.performance == null ? null : safeJSON(a.performance, null),
+    lyrics_offsets: a.lyrics_offsets == null ? null : safeJSON(a.lyrics_offsets, {}),
   }));
   const parsedHangs = hangEvents.results.map(mark).map((h) => ({ ...h, windows: safeJSON(h.windows, []), stack: safeJSON(h.stack, []),
                                                                     throttled: safeJSON(h.throttled, []) }));
@@ -985,6 +1009,8 @@ function computeStats(raw, { days, now, includeExcluded }) {
     hang_days: hangDayStats(beats, activity.results, raw.lastBeatDay),
     // App 与引擎每天的内存峰值、每小时 CPU 秒数的分档,口径见 performanceStats。
     performance: performanceStats(beats, activity.results),
+    // 各播放器上歌词时间轴偏移的分档,口径见 lyricsOffsetStats。
+    lyrics_offsets: lyricsOffsetStats(activity.results),
     // 新装机器装机当天的小结,按后来有没有再来分组,口径见 firstDayStats。
     first_day: firstDayStats(raw.firstDays.filter(inWindow), now),
     // 每个动作:窗口内一共几次、几台机器做过。
@@ -1121,6 +1147,38 @@ function performanceStats(beats, activity) {
     ...row(total),
     by_version: [...versions].sort((x, y) => compareVersions(y[0], x[0])).map(([version, g]) => ({ version, ...row(g) })),
     by_arch: [...arches].sort((x, y) => y[1].days - x[1].days || byText(x[0], y[0])).map(([arch, g]) => ({ arch, ...row(g) })),
+  };
+}
+
+// 歌词时间轴偏移(14 章决策 311):窗口内报了 lyrics_offsets 的机器日(reports,旧版 App 不报、不算进来),按播放器各一行:days 是记到这个
+// 播放器的机器日数,installs 台数,songs 首数(显示过带时间轴歌词的,同一首一台一天一次),adjusted_installs 有过手调(manual)的台数,
+// counts 是各键之和(键同 OFFSET_KEYS,只列非 0 的)。按 songs 从多到少。
+function lyricsOffsetStats(activity) {
+  let reports = 0;
+  const players = new Map();
+  for (const a of activity) {
+    const o = a.lyrics_offsets;
+    if (!o || typeof o !== "object") continue;
+    reports += 1;
+    for (const [player, c] of Object.entries(o)) {
+      if (!c || typeof c !== "object") continue;
+      let p = players.get(player);
+      if (!p) players.set(player, (p = { days: 0, installs: new Set(), adjusted: new Set(), counts: {} }));
+      p.days += 1;
+      p.installs.add(a.ix);
+      for (const [k, n] of Object.entries(c)) {
+        if (!OFFSET_KEYS.includes(k) || typeof n !== "number") continue;
+        p.counts[k] = (p.counts[k] || 0) + n;
+        if (k.startsWith("manual:")) p.adjusted.add(a.ix);
+      }
+    }
+  }
+  return {
+    reports,
+    players: [...players]
+      .map(([player, p]) => ({ player, days: p.days, installs: p.installs.size, songs: p.counts.songs || 0,
+                               adjusted_installs: p.adjusted.size, counts: p.counts }))
+      .sort((x, y) => y.songs - x.songs || byText(x.player, y.player)),
   };
 }
 

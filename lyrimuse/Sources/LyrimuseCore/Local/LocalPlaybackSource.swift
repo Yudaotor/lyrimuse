@@ -5826,7 +5826,7 @@ public final class LocalPlaybackSource: ObservableObject {
             LyricsOffsetStore.shared.nudge(by: deltaMs, forKey: currentOffsetKey, pinKey: offsetPinKey,
                                            siblings: currentOffsetSiblings)
         }
-        applyOffsets()
+        applyOffsets(userChanged: true)
         // 返回**这首歌**那部分,不是总和:调用方(快捷键的提示条、菜单标题)说的是
         // "这首歌调到了多少",全局基准不该混进那个数字里。
         return trackLyricsOffsetMs
@@ -5844,7 +5844,7 @@ public final class LocalPlaybackSource: ObservableObject {
         } else {
             LyricsOffsetStore.shared.reset(forKey: currentOffsetKey, pinKey: offsetPinKey, siblings: currentOffsetSiblings)
         }
-        applyOffsets()
+        applyOffsets(userChanged: true)
     }
 
     /// 改全局基准(设置页那个控件)。所有歌都受影响,正在播的这首立刻跟上。
@@ -5876,7 +5876,8 @@ public final class LocalPlaybackSource: ObservableObject {
     ///
     /// 所有入口(换歌词内容、nudge、reset、改全局基准/从 store 重读)都走这里。
     /// 别让它们各自赋值:分散写迟早漏掉一处,漏掉的表现是"某条路径下全局偏移不生效",只在特定操作顺序下复现,极难归因。
-    private func applyOffsets() {
+    /// `userChanged`:用户刚调过这首的偏移(菜单、快捷键、歌词管理的输入框),遥测据此分手调和沿用(`noteOffsetTelemetry`)。
+    private func applyOffsets(userChanged: Bool = false) {
         // 播放到这首歌时把 pin 状态跟当前校正值重新对一遍(双向,见那个方法的注释)。只看这条写法自己键下的值,
         // 读穿来的不算。幂等,状态已经一致时是纯内存判断。
         LyricsOffsetStore.shared.syncPinToOffset(forKey: currentOffsetKey, pinKey: offsetPinKey)
@@ -5915,10 +5916,23 @@ public final class LocalPlaybackSource: ObservableObject {
         let shown = radioKey.isEmpty ? track : radio
         if trackLyricsOffsetMs != shown { trackLyricsOffsetMs = shown }
         lyricsBoundOffsetMs = track + radio
+        noteOffsetTelemetry(songMs: radioKey.isEmpty ? track : track + radio, radio: !radioKey.isEmpty, userChanged: userChanged)
         // 前奏那个间奏点的起点跟着总偏移走(见 LyricsSyncEngine.gapWindow),偏移变了要重算。
         let newMarkers = syncEngine.gapMarkers()
         if newMarkers != lyricsGapMarkers { lyricsGapMarkers = newMarkers }
         retickSoon()
+    }
+
+    /// 显示着带时间轴的歌词时给遥测记这首歌此刻的偏移(单曲 + 电台那一层,和这个播放器用的基准),广告、还没有正文时不记。
+    /// 分档与去重在 `TelemetryActivity.noteLyricsOffset`,见 14 章决策 311。
+    private func noteOffsetTelemetry(songMs: Int, radio: Bool, userChanged: Bool) {
+        guard TelemetryActivity.shared.isRecording, syncEngine.hasContent, !isCurrentTrackAdBreak,
+              let snapshot = lastSnapshot, snapshot.trackKey != "|", !currentOffsetKey.hasSuffix("|") else { return }
+        let bundleID = snapshot.bundleIdentifier
+        let store = LyricsOffsetStore.shared
+        TelemetryActivity.shared.noteLyricsOffset(
+            track: snapshot.trackKey, bundleID: bundleID, songMs: songMs, radio: radio, userChanged: userChanged,
+            baseMs: store.baseOffsetMs(forBundleID: bundleID), playerBase: bundleID.map { store.playerOffsets[$0] != nil } ?? false)
     }
 
     // 供"歌词管理"窗口的偏移输入框用——那边直接写 LyricsOffsetStore(不经过
@@ -5928,7 +5942,7 @@ public final class LocalPlaybackSource: ObservableObject {
     // 空操作。
     public func refreshOffsetFromStore() {
         guard lastSnapshot != nil else { return }
-        applyOffsets()
+        applyOffsets(userChanged: true)
     }
 
     // 跟 syncEngine 实际加载的歌词内容(lyrics+lyricsYRC)绑在一起算出来的 key——见
