@@ -1061,8 +1061,13 @@ struct LastfmStatsSection: View {
     /// 本机上传的记录:已收下的和待重发的,按时刻倒序、每页条数同 Last.fm 那份。没有次数、喜欢和实时行(那几样都要读接口)。
     private var localRecentCard: some View {
         SettingsCard(cornerRadius: 18) {
-            collapsibleHeader(icon: "clock", title: L10n.t("最近记录"), subtitle: L10n.t("本机上传的收听"),
-                              collapsed: $recentCollapsed) { EmptyView() }
+            // 来源说明放尾部,跟 Last.fm 那份的「N 分钟前更新」同一个位置和字号。别放成副标题:有行时标题会被压到最小字号。
+            collapsibleHeader(icon: "clock", title: L10n.t("最近记录"), collapsed: $recentCollapsed) {
+                Text(L10n.t("本机上传的收听"))
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
             if !recentCollapsed {
                 CardDivider()
                 if localRecent.rows.isEmpty {
@@ -1108,7 +1113,7 @@ struct LastfmStatsSection: View {
     /// 本机记录的一行:封面(本机缓存)、歌名、歌手、待重发标记、相对时间。点一下开 Last.fm 上这首歌的页面。
     private func localRow(_ row: LastfmLocalRecent.Row) -> some View {
         HStack(spacing: 10) {
-            CachedImage(url: localRecent.coverURL(for: row)) {
+            CachedImage(url: localRecent.coverURL(for: row) ?? lastfmCover(for: row)) {
                 RoundedRectangle(cornerRadius: Self.recentCoverRadius).fill(.quaternary)
             }
             .frame(width: Self.recentCoverSize, height: Self.recentCoverSize)
@@ -1138,6 +1143,13 @@ struct LastfmStatsSection: View {
             if let url = Self.trackURL(artist: row.artist, title: row.title) { NSWorkspace.shared.open(url) }
         }
         .rowHoverHighlight()
+    }
+
+    /// 本机缓存里没有封面时,用 Last.fm 那份之前查到过的(getinfo、同专辑、Apple 目录,`LastfmStatsService.coverURL(for:)`
+    /// 里的几张表,只查表、不发请求)。
+    private func lastfmCover(for row: LastfmLocalRecent.Row) -> URL? {
+        stats.coverURL(for: LastfmStatsService.RecentTrack(dup: nil, title: row.title, artist: row.artist, album: row.album,
+                                                           imageURL: nil, date: row.date))
     }
 
     /// 本机记录的翻页钮,样子同 `pagerButton`,不看服务的翻页状态。
