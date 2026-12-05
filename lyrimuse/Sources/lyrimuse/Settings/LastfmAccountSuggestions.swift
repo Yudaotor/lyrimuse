@@ -43,6 +43,77 @@ final class LastfmSuggestionsStore: ObservableObject {
     }
 }
 
+/// 此刻侧栏身份区 Last.fm 那一行行尾要不要挂提示、挂哪一种。判据在 Core `LastfmAccountAlert.current`,这里只盯来源:
+/// 写入状态文件、待重发队列、只读请求结论、账号与 Scrobble 开关;积压按时间算,每分钟再判一次。见 14 章决策 308。
+@MainActor
+final class LastfmAccountAlertStore: ObservableObject {
+    static let shared = LastfmAccountAlertStore()
+
+    @Published private(set) var alert: LastfmAccountAlert?
+
+    private var observer: AnyCancellable?
+
+    private init() {
+        let watcher = LastfmMirrorStatusWatcher.shared
+        let stats = LastfmStatsService.shared
+        let sources: [AnyPublisher<Void, Never>] = [
+            watcher.$info.map { _ in () }.eraseToAnyPublisher(),
+            watcher.$retryQueue.map { _ in () }.eraseToAnyPublisher(),
+            stats.$keyRejectedByRequest.map { _ in () }.eraseToAnyPublisher(),
+            stats.$engineReadBlock.map { _ in () }.eraseToAnyPublisher(),
+            FeatureSettingsStore.shared.$lastfmMirrorScrobble.map { _ in () }.eraseToAnyPublisher(),
+            ConfigStore.shared.objectWillChange.map { _ in () }.eraseToAnyPublisher(),
+            Timer.publish(every: 60, tolerance: 10, on: .main, in: .common).autoconnect().map { _ in () }.eraseToAnyPublisher(),
+        ]
+        // 这几个都在改之前发,延一拍再读。
+        observer = Publishers.MergeMany(sources)
+            .debounce(for: .milliseconds(100), scheduler: RunLoop.main)
+            .sink { [weak self] _ in
+                Task { @MainActor in self?.refresh() }
+            }
+        refresh()
+    }
+
+    private func refresh() {
+        let config = ConfigStore.shared
+        let info = LastfmMirrorStatusWatcher.shared.info
+        let next = LastfmAccountAlert.current(
+            connected: !config.lastfmScrobbleSessionKey.isEmpty,
+            authRevoked: info.map { !$0.keyRejected } ?? false,
+            keyRejected: info?.keyRejected == true,
+            ownKeyNeedsRelogin: info?.ownKeyNeedsRelogin == true,
+            builtinKeyRejected: info?.builtinKeyRejected == true,
+            scrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble,
+            scrobbleBacklog: LastfmRetryQueue.backlog(LastfmMirrorStatusWatcher.shared.retryQueue,
+                                                      user: lastfmDisplayName(config: config), now: Date()),
+            readsBlocked: LastfmStatsService.shared.keyRejected)
+        if next != alert { alert = next }
+    }
+}
+
+extension LastfmAccountAlert {
+    /// 悬停说明和旁白:先说是哪种问题,再说 Scrobble 怎样了。
+    var message: String {
+        switch self {
+        case .authRevoked: return L10n.t("授权已失效，Scrobble 已暂停")
+        case .keyRejected: return L10n.t("需要 Last.fm Pro，Scrobble 已暂停")
+        case .relogin: return L10n.t("需重新登录，Scrobble 已暂停")
+        case .builtinKeyRejected: return L10n.t("内置 API Key 未开通 Pro，Scrobble 已暂停")
+        case .scrobbleBacklog(let count):
+            return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), "\(count)")
+        case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")
+        }
+    }
+
+    /// 要用户动手的红色,只是降级的橙色。
+    var tint: Color {
+        switch level {
+        case .actionNeeded: return .red
+        case .degraded: return .orange
+        }
+    }
+}
+
 extension String {
     /// 「API Key」「Last.fm Pro」中间的空格换成不换行空格,折行时这几个词组不拆到两行。只给显示出来的文字用,
     /// 别用在要比对、拼请求或写进文件的字符串上。

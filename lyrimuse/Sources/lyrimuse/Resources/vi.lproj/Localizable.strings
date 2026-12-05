@@ -226,6 +226,7 @@
 "Remaster/feat. 等标注" = "Remaster/feat. và nhãn khác";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Trong Safari, mở Safari › Cài đặt › Nâng cao và chọn “Hiển thị các tính năng cho nhà phát triển web”. Khi đó Cài đặt có thêm khung Nhà phát triển; chọn “Cho phép JavaScript từ Sự kiện Apple” tại đó";
 "Scrobble 到 Last.fm" = "Scrobble lên Last.fm";
+"Scrobble 发送失败，%@ 首待重发" = "Scrobble không gửi được, %@ lượt phát chờ gửi lại";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Đã tạm dừng scrobble đến khi API Key tích hợp có Pro";
 "Scrobble 时机" = "Thời điểm Scrobble";
 "Scrobble 的播放器" = "Trình phát được Scrobble";
@@ -660,6 +661,7 @@
 "内建屏幕" = "Tích hợp";
 "内置 API Key" = "API Key tích hợp";
 "内置 API Key 未开通 Pro" = "API Key tích hợp cần Pro";
+"内置 API Key 未开通 Pro，Scrobble 已暂停" = "API Key tích hợp cần Pro, Scrobble đã tạm dừng";
 "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên các tính năng thống kê đang tạm dừng. Scrobble vẫn hoạt động bình thường. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "API Key tích hợp chưa có Pro nên Last.fm tạm dừng nhận Scrobble. Sẽ tự hoạt động lại khi có Pro. Thành viên Pro có thể chuyển sang API Key cá nhân";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Nếu tài khoản nhà phát triển của API Key tích hợp chưa có Pro, thống kê, bảng xếp hạng và các tính năng tương tự sẽ tạm dừng. ";
@@ -2652,6 +2654,7 @@
 "统计" = "Thống kê";
 "统计与榜单" = "Thống kê & bảng xếp hạng";
 "统计已改用内置 API Key" = "Thống kê đã chuyển sang API Key tích hợp";
+"统计类功能已暂停，Scrobble 照常" = "Các tính năng thống kê đang tạm dừng, Scrobble vẫn hoạt động bình thường";
 "继续" = "Tiếp tục";
 "继续即表示你已了解" = "Tiếp tục nghĩa là bạn đã đọc";
 "继续导出" = "Xuất";
@@ -3296,12 +3299,14 @@
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Cần tự triển khai máy chủ đồng bộ; nếu chỉ kết nối ListenBrainz, trang web vẫn hiện được bài đang phát";
 "需要 Discord 桌面版" = "Cần ứng dụng Discord cho máy tính";
 "需要 Last.fm Pro" = "Cần Last.fm Pro";
+"需要 Last.fm Pro，Scrobble 已暂停" = "Cần Last.fm Pro, Scrobble đã tạm dừng";
 "需要先完成配置" = "Cần thiết lập trước";
 "需要先配置「%@」（%@）" = "Cần thiết lập “%@” trước (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Cần cho phép điều khiển Apple Music trong Cài đặt hệ thống";
 "需要处理" = "Cần xử lý";
 "需要完成设置" = "Cần hoàn tất thiết lập";
 "需重新登录" = "Cần đăng nhập lại";
+"需重新登录，Scrobble 已暂停" = "Cần đăng nhập lại, Scrobble đã tạm dừng";
 "霓虹" = "Neon";
 "静音" = "Tắt tiếng";
 "静默启动" = "Khởi động ẩn";

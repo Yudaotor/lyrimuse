@@ -3223,6 +3223,110 @@ func runLastfmTests() {
         expectEqual(current(nil, false, false, true, nil, relogin: true), [], "账号建议: 断开后留下的不算")
     }
 
+    // ---- 侧栏身份区 Last.fm 那一行的异常提示:哪一种、什么等级(见 LastfmAccountAlert / LastfmRetryQueue,14 章决策 308)----
+    do {
+        func alert(connected: Bool = true, revoked: Bool = false, rejected: Bool = false, relogin: Bool = false,
+                   builtin: Bool = false, scrobbling: Bool = true, backlog: Int = 0, reads: Bool = false) -> LastfmAccountAlert? {
+            LastfmAccountAlert.current(connected: connected, authRevoked: revoked, keyRejected: rejected,
+                                       ownKeyNeedsRelogin: relogin, builtinKeyRejected: builtin, scrobbling: scrobbling,
+                                       scrobbleBacklog: backlog, readsBlocked: reads)
+        }
+        expectEqual(alert(), nil, "侧栏提示: 一切正常不挂")
+        expectEqual(alert(connected: false, revoked: true, rejected: true, backlog: 3, reads: true), nil,
+                    "侧栏提示: 没连账号不挂(断开后留下的状态文件、队列都不算)")
+        expectEqual(alert(revoked: true), .authRevoked, "侧栏提示: 授权失效")
+        expectEqual(alert(rejected: true), .keyRejected, "侧栏提示: 写入用的个人 key 被拒")
+        expectEqual(alert(revoked: true, rejected: true), .keyRejected, "侧栏提示: key 被拒压过授权失效(同账号建议)")
+        expectEqual(alert(rejected: true, relogin: true), .relogin, "侧栏提示: 个人 key 被拒、内置能用 → 重新登录")
+        expectEqual(alert(rejected: true, builtin: true), .builtinKeyRejected, "侧栏提示: 写入用的内置 key 被拒")
+        expectEqual(alert(relogin: true, builtin: true), nil, "侧栏提示: 没被拒时细分标记不算")
+        expectEqual(alert(backlog: 4), .scrobbleBacklog(4), "侧栏提示: 待重发积压,带条数")
+        expectEqual(alert(scrobbling: false, backlog: 4), nil, "侧栏提示: Scrobble 开关关着时积压不算")
+        expectEqual(alert(reads: true), .readsNeedPro, "侧栏提示: 只读请求全被拒 → 统计暂停")
+        expectEqual(alert(revoked: true, backlog: 4, reads: true), .authRevoked, "侧栏提示: 要动手的压过降级")
+        expectEqual(alert(backlog: 2, reads: true), .scrobbleBacklog(2), "侧栏提示: 积压先于统计暂停")
+        let all: [LastfmAccountAlert] = [.authRevoked, .keyRejected, .relogin, .builtinKeyRejected, .scrobbleBacklog(1), .readsNeedPro]
+        expectEqual(all.map(\.level), [.actionNeeded, .actionNeeded, .actionNeeded, .actionNeeded, .degraded, .degraded],
+                    "侧栏提示: Scrobble 停了的四种要动手,积压和统计暂停只是降级")
+        expectEqual(Set(all.map(\.id)).count, all.count, "侧栏提示: 每种的名字不重")
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let t = Int64(now.timeIntervalSince1970)
+        let stuck = Int64(LastfmRetryQueue.stuckAfter)
+        expectEqual(LastfmRetryQueue.decode(nil), [], "待重发队列: 文件不在 → 空")
+        expectEqual(LastfmRetryQueue.decode(Data("not json".utf8)), [], "待重发队列: 读不出 → 空")
+        let file = #"[{"user":"khalilchan3","timestamp":1,"artist":"a","title":"b","queued_at":1799990000},{"user":"other","timestamp":2,"artist":"a","title":"c","queued_at":1799990001}]"#
+        expectEqual(LastfmRetryQueue.decode(Data(file.utf8)),
+                    [.init(user: "khalilchan3", queuedAt: 1_799_990_000), .init(user: "other", queuedAt: 1_799_990_001)],
+                    "待重发队列: 按引擎 lfmRetryItem 的字段名解,别的字段不管")
+        let fresh = [LastfmRetryQueue.Entry(user: "khalilchan3", queuedAt: t - 60)]
+        expectEqual(LastfmRetryQueue.backlog(fresh, user: "KhalilChan3", now: now), 0, "待重发队列: 刚入队、下一轮就交的不算积压")
+        let old = [LastfmRetryQueue.Entry(user: "khalilchan3", queuedAt: t - stuck),
+                   LastfmRetryQueue.Entry(user: "khalilchan3", queuedAt: t - 5),
+                   LastfmRetryQueue.Entry(user: "someone", queuedAt: t - stuck * 10)]
+        expectEqual(LastfmRetryQueue.backlog(old, user: " KhalilChan3 ", now: now), 2,
+                    "待重发队列: 最早一条排满 stuckAfter 就算,条数只数当前账号(不分大小写、去空白)")
+        expectEqual(LastfmRetryQueue.backlog(Array(old.dropFirst()), user: "khalilchan3", now: now), 0,
+                    "待重发队列: 别的账号排得再久也不算")
+        expectEqual(LastfmRetryQueue.backlog(old, user: "", now: now), 0, "待重发队列: 没有账号名不算")
+    }
+
+    // ---- 侧栏身份区异常提示的接线(契约):只在连着时挂、悬停和旁白同一句、颜色按等级、点了进 Last.fm 页 ----
+    do {
+        func sourceText(_ path: String) -> String {
+            (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent(path), encoding: .utf8)) ?? ""
+        }
+        let chrome = sourceText("lyrimuse/Settings/SettingsSidebarChrome.swift")
+        let identity = sourceBody("struct LastfmIdentityRow: View {", in: chrome)
+        expectEqual(sourceHas(identity, "Spacer(minLength: 0)\nif connected, let alert = alerts.alert {\nLastfmIdentityAlertBadge(alert: alert)\n}")
+                    && sourceHas(identity, "@ObservedObject private var alerts = LastfmAccountAlertStore.shared"), true,
+                    "侧栏提示(契约): 身份行连着账号时行尾挂提示")
+        let badge = sourceBody("struct LastfmIdentityAlertBadge: View {", in: chrome)
+        expectEqual(sourceHas(badge, ".background(Circle().fill(alert.tint))") && sourceHas(badge, ".help(alert.message)")
+                    && sourceHas(badge, ".accessibilityLabel(alert.message)") && !sourceHas(badge, ".accessibilityHidden(true)"), true,
+                    "侧栏提示(契约): 颜色按等级、悬停说明和旁白是同一句,不对旁白隐藏")
+        expectEqual(sourceHas(identity, ".accessibilityElement(children: .combine)"), true,
+                    "侧栏提示(契约): 整行合并朗读,提示那句接在副标题后面")
+        let suggestions = sourceText("lyrimuse/Settings/LastfmAccountSuggestions.swift")
+        let tint = sourceBody("var tint: Color {", in: suggestions)
+        expectEqual(sourceHas(tint, "case .actionNeeded: return .red") && sourceHas(tint, "case .degraded: return .orange"), true,
+                    "侧栏提示(契约): 要动手的红色、降级的橙色")
+        let message = sourceBody("var message: String {", in: suggestions)
+        expectEqual([#"case .authRevoked: return L10n.t("授权已失效，Scrobble 已暂停")"#,
+                     #"case .keyRejected: return L10n.t("需要 Last.fm Pro，Scrobble 已暂停")"#,
+                     #"case .relogin: return L10n.t("需重新登录，Scrobble 已暂停")"#,
+                     #"case .builtinKeyRejected: return L10n.t("内置 API Key 未开通 Pro，Scrobble 已暂停")"#,
+                     #"return String(format: L10n.plural("Scrobble 发送失败，%@ 首待重发", count: count), "\(count)")"#,
+                     #"case .readsNeedPro: return L10n.t("统计类功能已暂停，Scrobble 照常")"#].allSatisfy { sourceHas(message, $0) }, true,
+                    "侧栏提示(契约): 每种一句,先说是哪种问题,再说 Scrobble 怎样了")
+        let store = sourceBody("final class LastfmAccountAlertStore: ObservableObject {", in: suggestions)
+        expectEqual(sourceHas(store, "readsBlocked: LastfmStatsService.shared.keyRejected)")
+                    && sourceHas(store, "scrobbling: FeatureSettingsStore.shared.lastfmMirrorScrobble,")
+                    && sourceHas(store, "scrobbleBacklog: LastfmRetryQueue.backlog(LastfmMirrorStatusWatcher.shared.retryQueue,")
+                    && sourceHas(store, "watcher.$retryQueue.map")
+                    && sourceHas(store, "stats.$engineReadBlock.map") && sourceHas(store, "stats.$keyRejectedByRequest.map")
+                    && sourceHas(store, "Timer.publish(every: 60"), true,
+                    "侧栏提示(契约): 统计暂停跟统计页同一个判据、积压按队列和账号算,时间一过也重判")
+        let watcher = sourceText("lyrimuse/Settings/LastfmMirrorStatus.swift")
+        expectEqual(sourceHas(sourceBody("func refresh() {", in: watcher), "let retry = LastfmMirrorStatus.retryEntries")
+                    && sourceHas(watcher, "LyrimusePaths.configFile(LastfmRetryQueue.fileName)"), true,
+                    "侧栏提示(契约): 待重发队列在后台随状态文件一起读")
+        let settingsView = sourceText("lyrimuse/SettingsView.swift")
+        expectEqual(sourceHas(settingsView, "Button { selection = .account(.lastfm) } label: {\nLastfmIdentityRow()"), true,
+                    "侧栏提示(契约): 点身份行(含提示)进 Last.fm 页")
+        expectEqual(sourceHas(settingsView, ".identitySubtitleWithAlert(LastfmIdentityRow.connectedSubtitle)"), true,
+                    "侧栏提示(契约): 侧栏宽度按挂着提示算,冒出来时不跳")
+        let w = SettingsSidebarWidth.fitting([.identitySubtitleWithAlert("Obliková adresa účtu Last.fm")], sizeMode: 0)
+        let plain = SettingsSidebarWidth.fitting([.identitySubtitle("Obliková adresa účtu Last.fm")], sizeMode: 0)
+        expectEqual(w - plain, 38, "侧栏提示: 留位 = 文字与提示之间两份 10pt 间距 + 18pt 提示")
+        expectEqual(LastfmRetryQueue.fileName, "lyrimuse-lastfm-retry.json", "侧栏提示: 队列文件名跟引擎 lfmRetryPath 一致")
+        let retryGo = sourceText("../../lyrimuse-engine/lfmretry.go")
+        expectEqual(retryGo.contains(#"`json:"queued_at"`"#) && retryGo.contains(#"`json:"user"`"#)
+                    && sourceText("../../lyrimuse-engine/backfillcli.go").contains(#"clientName+"-lastfm-retry.json""#), true,
+                    "侧栏提示(契约): 引擎队列的字段名、文件名没变")
+    }
+
     // ---- 内置 Last.fm key 的解码与只读请求挑哪把 key(见 LastfmBuiltinCredentials / LastfmKeyPolicy)----
     do {
         // 跟 lastfm-app-blob.py 和引擎 lastfmbuiltin_test.go 同一个向量,三处解码要一致。

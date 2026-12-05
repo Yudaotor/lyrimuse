@@ -63,6 +63,26 @@ enum LastfmMirrorStatus {
         return cached
     }
 
+    private static let retryURL = LyrimusePaths.configFile(LastfmRetryQueue.fileName)
+    nonisolated(unsafe) private static var retryMTime: Date?
+    nonisolated(unsafe) private static var retryCached: [LastfmRetryQueue.Entry] = []
+
+    /// 引擎待重发队列里的条目;文件不在(常态)是空。按 mtime 缓存,同 `current`,只由观察器在后台读。
+    static var retryEntries: [LastfmRetryQueue.Entry] {
+        lock.lock()
+        defer { lock.unlock() }
+        let mtime = (try? FileManager.default.attributesOfItem(atPath: retryURL.path))?[.modificationDate] as? Date
+        guard let mtime else {
+            retryMTime = nil
+            retryCached = []
+            return []
+        }
+        if mtime == retryMTime { return retryCached }
+        retryMTime = mtime
+        retryCached = LastfmRetryQueue.decode(FileIO.read(retryURL))
+        return retryCached
+    }
+
     /// 重新连接成功/主动断开时清掉 —— 旧错误描述的是上一把钥匙,留着会让新连接顶着
     /// 一个不属于它的红标(引擎侧也会在下次成功提交时删,这里是即时反馈)。
     /// 不碰 mtime 缓存(那把锁可能正被后台那次读握着):文件没了,下一次读按 mtime 为空自己清掉。
@@ -101,6 +121,11 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
     private(set) var debugOverride: LastfmMirrorStatus.Info?
     /// 第一次后台读已经落下。
     @Published private(set) var loaded = false
+    /// 侧栏提示判积压用的待重发队列:有调试覆盖时是覆盖值,否则是引擎队列文件里读到的。
+    @Published private(set) var retryQueue: [LastfmRetryQueue.Entry] = []
+    private var fileRetryQueue: [LastfmRetryQueue.Entry] = []
+    /// `debug/lastfm-retry` 盖上去的那一份;nil = 没盖。不落盘,App 重启即撤。
+    private(set) var retryDebugOverride: [LastfmRetryQueue.Entry]?
 
     /// 内置 key 能不能用来登录(auth.getToken / getSession,跟 scrobble 同在免 Pro 的那组方法里),账号页按它给「登录 Last.fm」
     /// 还是「使用自己的 API Key」。不另外探:登录第一步就是 auth.getToken,点「登录」被拒时当场报错、记成 `rejected`,
@@ -179,15 +204,19 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
         Task.detached(priority: .utility) { [weak self] in
             let latest = LastfmMirrorStatus.current
             let keys = LastfmAppKeys.reload()
-            await self?.finishRead(latest, keys: keys, read: read)
+            let retry = LastfmMirrorStatus.retryEntries
+            await self?.finishRead(latest, keys: keys, retry: retry, read: read)
         }
     }
 
-    private func finishRead(_ latest: LastfmMirrorStatus.Info?, keys: [String: LastfmKeyHealth], read: Int) {
+    private func finishRead(_ latest: LastfmMirrorStatus.Info?, keys: [String: LastfmKeyHealth],
+                            retry: [LastfmRetryQueue.Entry], read: Int) {
         readInFlight = false
         guard read > readsApplied else { return }
         readsApplied = read
         if latest != fileInfo { fileInfo = latest }
+        fileRetryQueue = retry
+        publishRetryQueue()
         if keys != keyHealth {
             let wasRejected = engineBuiltinReadRejected
             keyHealth = keys
@@ -376,6 +405,22 @@ final class LastfmMirrorStatusWatcher: ObservableObject {
                                          reason: "session", status: 200)
         }
         publishInfo()
+    }
+
+    private func publishRetryQueue() {
+        let shown = retryDebugOverride ?? fileRetryQueue
+        if shown != retryQueue { retryQueue = shown }
+    }
+
+    /// 本机验证用(`debug/lastfm-retry`):当作当前账号名下有 `count` 首、最早一首 `minutes` 分钟前入队的待重发收听;nil = 撤掉、
+    /// 交还引擎的队列文件。只改 App 内存里那一份,不写队列文件、不碰引擎。
+    func setRetryDebugOverride(count: Int?, minutes: Int = 0) {
+        retryDebugOverride = count.map { n in
+            let user = lastfmDisplayName(config: ConfigStore.shared)
+            let queued = Int64(Date().timeIntervalSince1970) - Int64(minutes) * 60
+            return (0..<n).map { i in LastfmRetryQueue.Entry(user: user, queuedAt: queued + Int64(i)) }
+        }
+        publishRetryQueue()
     }
 
     /// `LastfmMirrorStatus.clear()` 删掉状态文件之后:当场发布「没有错误」,还在飞的那次读(可能读到删之前的文件)作废。

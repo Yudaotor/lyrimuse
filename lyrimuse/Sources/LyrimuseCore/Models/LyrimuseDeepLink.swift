@@ -337,6 +337,10 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
         /// `off` = 交还给它)。只改 App 内存里发布的那一份:不写状态文件、不熔断引擎、不弹系统通知。true = key 被拒,
         /// false = 授权失效,nil = off。`key=own|builtin` 说被拒的是哪把 key(没带 = 旧状态文件的样子,按用户自己的)。
         case lastfmStatus(keyRejected: Bool?, key: String? = nil)
+        /// 侧栏身份区当作 Last.fm 待重发队列里有 `count` 首、最早一首 `minutes` 分钟前入队(`debug/lastfm-retry?count=12&minutes=45`,
+        /// `off=1` = 交还引擎的队列文件)。只改 App 内存里那一份:不写队列文件、不碰引擎、不发请求。count 为 nil = off;
+        /// count 1…`maxLastfmRetryDebugCount`,minutes 0…`maxLastfmRetryDebugMinutes`。
+        case lastfmRetry(count: Int?, minutes: Int = 0)
         /// ListenBrainz 页当作没连接 / 正在校验 / Token 无效 / 连不上 / 被引擎拒了 / 新 Token 校验通过(`debug/listenbrainz-link?state=
         /// disconnected|checking|invalid|unreachable|rejected|validated`,`off` = 交还,nil)。不写配置和钥匙串、不发校验请求、
         /// 不写引擎状态文件、不弹通知;`rejected` 只盖状态观察器内存里那份,`validated` 走一遍真的收尾(撤红标、收起输入框)。
@@ -649,6 +653,9 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     public static let maxWallpaperLumaDelayMs = 60_000
     /// `debug/discord-desktop` 的 `delay-ms` 上限。
     public static let maxDiscordDesktopDelayMs = 10_000
+    /// `debug/lastfm-retry` 的条数、入队分钟数上限(引擎队列本身最多 1000 条;Last.fm 只收 13 天内的时间戳)。
+    public static let maxLastfmRetryDebugCount = 1000
+    public static let maxLastfmRetryDebugMinutes = 13 * 24 * 60
 
     /// `action/` 下不对应快捷键的那几个名字(跟 `LyrimuseAction.linkName` 不能重名,selftest 核对)。
     public static let extraActionNames = ["copy-lyric", "surfaces", "lyrics-offset", "play-mode"]
@@ -1448,6 +1455,15 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
             case "off": self = .debug(.lastfmStatus(keyRejected: nil))
             default: return nil
             }
+        case ("debug", "/lastfm-retry"):
+            if value("off") == "1" {
+                self = .debug(.lastfmRetry(count: nil))
+            } else {
+                guard let count = value("count").flatMap(Int.init), (1...Self.maxLastfmRetryDebugCount).contains(count),
+                      let minutes = value("minutes").flatMap(Int.init), (0...Self.maxLastfmRetryDebugMinutes).contains(minutes)
+                else { return nil }
+                self = .debug(.lastfmRetry(count: count, minutes: minutes))
+            }
         case ("debug", "/listenbrainz-link"):
             guard let state = value("state")?.lowercased() else { return nil }
             if state == "off" {
@@ -2213,6 +2229,11 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
                 components.path = "/lastfm-status"
                 components.queryItems = [URLQueryItem(name: "state", value: keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off")]
                 if keyRejected == true, let key { components.queryItems?.append(URLQueryItem(name: "key", value: key)) }
+            case let .lastfmRetry(count, minutes):
+                components.path = "/lastfm-retry"
+                components.queryItems = count.map {
+                    [URLQueryItem(name: "count", value: String($0)), URLQueryItem(name: "minutes", value: String(minutes))]
+                } ?? [URLQueryItem(name: "off", value: "1")]
             case let .listenBrainzLink(preview):
                 components.path = "/listenbrainz-link"
                 components.queryItems = [URLQueryItem(name: "state", value: preview?.rawValue ?? "off")]

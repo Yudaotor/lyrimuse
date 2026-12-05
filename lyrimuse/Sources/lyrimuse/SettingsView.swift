@@ -821,7 +821,7 @@ struct SettingsView: View {
     }
 
     /// 侧栏宽度:放得下当前语言里每一行的文字,不低于 205(SettingsSidebarWidth)。行的文字跟各行视图用的是同一处;
-    /// 身份区的用户名是用户自己的数据,不算在内。「播放器」按带警告徽标算,徽标冒出来时宽度不跳。
+    /// 身份区的用户名是用户自己的数据,不算在内。「播放器」按带警告徽标算、身份区已连接的副标题按挂着异常提示算,冒出来时宽度不跳。
     private var sidebarWidth: CGFloat {
         var rows: [SettingsSidebarWidth.Row] = SettingsTab.allCases.map {
             $0 == .player ? .labelWithBadge($0.title) : .label($0.title)
@@ -831,7 +831,7 @@ struct SettingsView: View {
         rows.append(.account(AccountDestination.bark.title))
         rows += [.badge(SoftwareUpdateSidebarRow.title), .badge(LastfmSuggestionsSidebarRow.title),
                  .identityTitle(LastfmIdentityRow.connectTitle),
-                 .identitySubtitle(LastfmIdentityRow.connectSubtitle), .identitySubtitle(LastfmIdentityRow.connectedSubtitle)]
+                 .identitySubtitle(LastfmIdentityRow.connectSubtitle), .identitySubtitleWithAlert(LastfmIdentityRow.connectedSubtitle)]
         let sizeMode = UserDefaults.standard.integer(forKey: SettingsSidebarWidth.sizeModeDefaultsKey)
         if let memo = Self.sidebarWidthMemo, memo.rows == rows, memo.sizeMode == sizeMode { return memo.width }
         let width = SettingsSidebarWidth.fitting(rows, sizeMode: sizeMode)

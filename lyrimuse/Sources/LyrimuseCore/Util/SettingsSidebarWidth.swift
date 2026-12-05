@@ -20,6 +20,8 @@ public enum SettingsSidebarWidth {
         case identityTitle(String)
         /// 身份区副标题,12pt。
         case identitySubtitle(String)
+        /// 已连接时的身份区副标题:行尾可能挂一枚异常提示(`LastfmIdentityAlertBadge`),按挂着算,提示冒出来时宽度不跳。
+        case identitySubtitleWithAlert(String)
     }
 
     /// 下限:中文这几行都放得下,宽度照这个。
@@ -81,6 +83,8 @@ public enum SettingsSidebarWidth {
                 width = identityLead + textWidth(text, .systemFont(ofSize: 15, weight: .semibold))
             case .identitySubtitle(let text):
                 width = identityLead + textWidth(text, .systemFont(ofSize: 12))
+            case .identitySubtitleWithAlert(let text):
+                width = identityLead + textWidth(text, .systemFont(ofSize: 12)) + identityGap * 2 + badgeWidth
             }
             needed = max(needed, width + edge)
         }
@@ -89,6 +93,8 @@ public enum SettingsSidebarWidth {
 
     private static let edge: CGFloat = 16
     private static let identityLead: CGFloat = 62
+    /// 身份区那一行 HStack 的间距:文字、Spacer、提示之间各一份。
+    private static let identityGap: CGFloat = 10
     private static let badgeWidth: CGFloat = 18
     private static let minSpacer: CGFloat = 4
     /// 这样算出来的文字宽度跟 SwiftUI 排出来的差不到 0.1pt;留 2pt,别让最长那一行卡在出省略号的边上。

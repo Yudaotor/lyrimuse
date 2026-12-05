@@ -226,6 +226,7 @@
 "Remaster/feat. 等标注" = "Remaster/feat.などの表記";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Safariでは、「Safari」›「設定」›「詳細」で「Web開発者用の機能を表示」を選択します。「設定」に「デベロッパ」パネルが表示されたら、そこで「AppleイベントからのJavaScriptを許可」を選択してください";
 "Scrobble 到 Last.fm" = "Last.fmにScrobble";
+"Scrobble 发送失败，%@ 首待重发" = "Scrobbleの送信に失敗、%@件が再送待ちです";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobbleは一時停止中です。内蔵API KeyがProになると自動的に再開します";
 "Scrobble 时机" = "Scrobbleのタイミング";
 "Scrobble 的播放器" = "Scrobbleするプレーヤー";
@@ -660,6 +661,7 @@
 "内建屏幕" = "内蔵ディスプレイ";
 "内置 API Key" = "内蔵API Key";
 "内置 API Key 未开通 Pro" = "内蔵API KeyにProが必要です";
+"内置 API Key 未开通 Pro，Scrobble 已暂停" = "内蔵API KeyにProが必要なため、Scrobbleを一時停止しました";
 "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "内蔵API KeyがProになっていないため、統計機能を一時停止しています。Scrobbleはこれまでどおり使えます。Proになると自動的に再開します。Proメンバーは個人API Keyに切り替えられます";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "内蔵API KeyはまだProになっていないため、Last.fmがScrobbleの受け付けを停止しています。Proになると自動的に再開します。Proメンバーは個人API Keyに切り替えられます";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "内蔵API Keyの開発者アカウントがProでない場合、統計やランキングなどの機能は一時停止します。";
@@ -2652,6 +2654,7 @@
 "统计" = "統計";
 "统计与榜单" = "統計とチャート";
 "统计已改用内置 API Key" = "統計は内蔵API Keyに切り替えました";
+"统计类功能已暂停，Scrobble 照常" = "統計機能を一時停止中、Scrobbleはこれまでどおり使えます";
 "继续" = "続ける";
 "继续即表示你已了解" = "続行すると、次の内容を了承したものとみなされます";
 "继续导出" = "書き出す";
@@ -3296,12 +3299,14 @@
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "同期サーバーを自分でデプロイする必要があります。ListenBrainzに接続している場合も、Webページで再生中の曲を表示できます";
 "需要 Discord 桌面版" = "Discordのデスクトップ版が必要です";
 "需要 Last.fm Pro" = "Last.fm Proが必要です";
+"需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Proが必要なため、Scrobbleを一時停止しました";
 "需要先完成配置" = "設定が必要";
 "需要先配置「%@」（%@）" = "先に「%@」を設定してください（%@）";
 "需要在系统设置中允许控制 Apple Music" = "システム設定でApple Musicの制御を許可する必要があります";
 "需要处理" = "対応が必要";
 "需要完成设置" = "設定が必要です";
 "需重新登录" = "再サインインが必要です";
+"需重新登录，Scrobble 已暂停" = "再サインインが必要なため、Scrobbleを一時停止しました";
 "霓虹" = "ネオン";
 "静音" = "消音";
 "静默启动" = "サイレント起動";

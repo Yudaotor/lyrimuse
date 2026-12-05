@@ -226,6 +226,7 @@
 "Remaster/feat. 等标注" = "Remaster/feat. etiketleri";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Safari’de Safari › Ayarlar › İleri Düzey bölümünü açıp “Web geliştiriciler için özellikleri göster” seçeneğini işaretleyin. Ardından Ayarlar’da Geliştirici bölmesi görünür; orada “Apple Olayları’ndan JavaScript’e izin ver” seçeneğini işaretleyin";
 "Scrobble 到 Last.fm" = "Last.fm’e Skropla";
+"Scrobble 发送失败，%@ 首待重发" = "Skroplama başarısız, %@ dinleme yeniden gönderilmeyi bekliyor";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Skroplama, yerleşik API Key Pro’ya geçene kadar duraklatıldı";
 "Scrobble 时机" = "Skroplama Zamanı";
 "Scrobble 的播放器" = "Skroplanacak Çalarlar";
@@ -660,6 +661,7 @@
 "内建屏幕" = "Yerleşik Ekran";
 "内置 API Key" = "Yerleşik API Key";
 "内置 API Key 未开通 Pro" = "Yerleşik API Key için Pro gerekli";
+"内置 API Key 未开通 Pro，Scrobble 已暂停" = "Yerleşik API Key için Pro gerekli, skroplama duraklatıldı";
 "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key Pro değil, bu yüzden istatistik özellikleri duraklatıldı. Skroplama her zamanki gibi çalışıyor. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "Yerleşik API Key henüz Pro değil, bu yüzden Last.fm skroplama almayı duraklattı. Pro’ya geçince otomatik olarak devam eder. Pro üyeler kişisel API Key’e geçebilir";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Yerleşik API Key’in geliştirici hesabında Pro yoksa istatistikler, listeler ve benzeri özellikler duraklatılır. ";
@@ -2652,6 +2654,7 @@
 "统计" = "İstatistikler";
 "统计与榜单" = "İstatistikler ve Listeler";
 "统计已改用内置 API Key" = "İstatistikler artık yerleşik API Key’i kullanıyor";
+"统计类功能已暂停，Scrobble 照常" = "İstatistik özellikleri duraklatıldı, skroplama her zamanki gibi çalışıyor";
 "继续" = "Sürdür";
 "继续即表示你已了解" = "Devam ederseniz şunu okumuş sayılırsınız:";
 "继续导出" = "Dışa Aktar";
@@ -3296,12 +3299,14 @@
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Kendi kurduğunuz bir eşzamanlama sunucusu gerekir. Yalnızca ListenBrainz bağlıyken de web sayfası şu an çalınanı gösterebilir";
 "需要 Discord 桌面版" = "Discord masaüstü uygulaması gerekir";
 "需要 Last.fm Pro" = "Last.fm Pro gerekli";
+"需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Pro gerekli, skroplama duraklatıldı";
 "需要先完成配置" = "Kurulum Gerekli";
 "需要先配置「%@」（%@）" = "Önce “%@” ayarını yapın (%@)";
 "需要在系统设置中允许控制 Apple Music" = "Sistem Ayarları’nda Apple Music’in denetlenmesine izin verin";
 "需要处理" = "İşlem gerekiyor";
 "需要完成设置" = "Kurulum gerekli";
 "需重新登录" = "Yeniden giriş gerekli";
+"需重新登录，Scrobble 已暂停" = "Yeniden giriş gerekli, skroplama duraklatıldı";
 "霓虹" = "Neon";
 "静音" = "Sesi Kapat";
 "静默启动" = "Sessizce Başlat";

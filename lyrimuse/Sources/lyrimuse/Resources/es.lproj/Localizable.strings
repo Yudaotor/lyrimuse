@@ -256,6 +256,8 @@
 "Remaster/feat. 等标注" = "Etiquetas feat./Remaster";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "En Safari, abre Safari › Ajustes › Avanzado y selecciona «Mostrar funciones para desarrolladores web». Aparecerá el panel «Desarrollo» en Ajustes; selecciona allí «Permitir JavaScript en Eventos Apple»";
 "Scrobble 到 Last.fm" = "Hacer scrobble en Last.fm";
+"Scrobble 发送失败，%@ 首待重发" = "Error al hacer scrobble: %@ reproducciones pendientes de reenvío";
+"Scrobble 发送失败，%@ 首待重发#one" = "Error al hacer scrobble: %@ reproducción pendiente de reenvío";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobble en pausa hasta que la API Key integrada pase a Pro";
 "Scrobble 时机" = "Momento del scrobble";
 "Scrobble 的播放器" = "Reproductores para scrobble";
@@ -710,6 +712,7 @@
 "内建屏幕" = "Integrada";
 "内置 API Key" = "API Key integrada";
 "内置 API Key 未开通 Pro" = "La API Key integrada requiere Pro";
+"内置 API Key 未开通 Pro，Scrobble 已暂停" = "La API Key integrada requiere Pro: scrobble en pausa";
 "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "La API Key integrada no tiene Pro, así que las funciones de estadísticas están en pausa. El scrobble sigue funcionando. Se reanudarán automáticamente cuando lo tenga. Los miembros Pro pueden cambiar a una API Key personal";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "La API Key integrada aún no tiene Pro, así que Last.fm ha pausado la recepción de scrobbles. Se reanudará automáticamente cuando lo tenga. Los miembros Pro pueden cambiar a una API Key personal";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "Si la cuenta de desarrollador de la API Key integrada no tiene Pro, las estadísticas, las listas y funciones similares se pausan. ";
@@ -2752,6 +2755,7 @@
 "统计" = "Estadísticas";
 "统计与榜单" = "Estadísticas y listas";
 "统计已改用内置 API Key" = "Las estadísticas usan ahora la API Key integrada";
+"统计类功能已暂停，Scrobble 照常" = "Funciones de estadísticas en pausa: el scrobble sigue funcionando";
 "继续" = "Continuar";
 "继续即表示你已了解" = "Al continuar, confirmas que conoces el";
 "继续导出" = "Exportar";
@@ -3403,12 +3407,14 @@
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Requiere un servidor de sincronización propio. Con ListenBrainz conectado, la página web puede mostrar igualmente lo que suena";
 "需要 Discord 桌面版" = "Requiere la app de escritorio de Discord";
 "需要 Last.fm Pro" = "Se requiere Last.fm Pro";
+"需要 Last.fm Pro，Scrobble 已暂停" = "Se requiere Last.fm Pro: scrobble en pausa";
 "需要先完成配置" = "Requiere configuración";
 "需要先配置「%@」（%@）" = "Configura «%@» primero: %@";
 "需要在系统设置中允许控制 Apple Music" = "Permite el control de Apple Music en Ajustes del Sistema";
 "需要处理" = "Requiere atención";
 "需要完成设置" = "Falta configurar";
 "需重新登录" = "Se requiere iniciar sesión";
+"需重新登录，Scrobble 已暂停" = "Se requiere iniciar sesión: scrobble en pausa";
 "霓虹" = "Neón";
 "静音" = "Silenciar";
 "静默启动" = "Inicio silencioso";

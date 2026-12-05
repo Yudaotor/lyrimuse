@@ -796,6 +796,9 @@ enum DebugDeepLinks {
         case let .lastfmStatus(keyRejected, key):
             LastfmMirrorStatusWatcher.shared.setDebugOverride(keyRejected: keyRejected, key: key)
             logger.notice("debug lastfm status override=\(keyRejected.map { $0 ? "key-rejected" : "revoked" } ?? "off", privacy: .public) key=\(key ?? "-", privacy: .public)")
+        case let .lastfmRetry(count, minutes):
+            LastfmMirrorStatusWatcher.shared.setRetryDebugOverride(count: count, minutes: minutes)
+            logger.notice("debug lastfm retry override count=\(count.map(String.init) ?? "off", privacy: .public) minutes=\(minutes, privacy: .public)")
         case let .listenBrainzLink(preview):
             ListenBrainzLinkPreviewStore.shared.set(preview)
             logger.notice("debug listenbrainz link preview=\(preview?.rawValue ?? "off", privacy: .public)")
@@ -883,7 +886,7 @@ enum DebugDeepLinks {
     }
 
     /// debug/state 的 stateFiles.lastfmMirror:状态文件、调试覆盖,以及内置 key 那几项(被拒的是哪把 key、内置 key 的状态、
-    /// 写入用哪把、只读请求此刻是不是在用内置的)。
+    /// 写入用哪把、只读请求此刻是不是在用内置的),待重发队列条数和侧栏身份区此刻挂的提示(`sidebarAlert`)。
     private static func lastfmMirrorState() -> [String: Any] {
         let watcher = LastfmMirrorStatusWatcher.shared
         let config = ConfigStore.shared
@@ -918,6 +921,10 @@ enum DebugDeepLinks {
         out["readsDebugOverride"] = watcher.readsDebugOverride.map {
             ($0.blocked ? ($0.builtin ? "rejected-builtin" : "rejected-own") : $0.fallback ? "fallback" : "ok") as Any
         } ?? NSNull()
+        out["retryQueued"] = watcher.retryQueue.count
+        out["retryDebugOverride"] = watcher.retryDebugOverride.map { $0.count as Any } ?? NSNull()
+        let alert = LastfmAccountAlertStore.shared.alert
+        out["sidebarAlert"] = alert.map { ["kind": $0.id, "level": $0.level.rawValue, "message": $0.message] as Any } ?? NSNull()
         out["statsKeyRejected"] = LastfmStatsService.shared.keyRejected
         out["statsBuiltinAlsoRejected"] = LastfmStatsService.shared.builtinAlsoRejected
         out["statsReadsUseBuiltinKey"] = LastfmStatsService.shared.readsUseBuiltinKey

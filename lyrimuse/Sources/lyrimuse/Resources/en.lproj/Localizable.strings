@@ -256,6 +256,8 @@
 "Remaster/feat. 等标注" = "Remaster/feat. tags";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "In Safari, open Safari › Settings › Advanced and select “Show features for web developers”. A Developer pane then appears in Settings; select “Allow JavaScript from Apple Events” there";
 "Scrobble 到 Last.fm" = "Scrobble to Last.fm";
+"Scrobble 发送失败，%@ 首待重发" = "Scrobbling failed — %@ plays waiting to resend";
+"Scrobble 发送失败，%@ 首待重发#one" = "Scrobbling failed — %@ play waiting to resend";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobbling is paused until the built-in API key is upgraded to Pro";
 "Scrobble 时机" = "Scrobble At";
 "Scrobble 的播放器" = "Players to Scrobble";
@@ -710,6 +712,7 @@
 "内建屏幕" = "Built-in";
 "内置 API Key" = "Built-in API Key";
 "内置 API Key 未开通 Pro" = "Built-in API key requires Pro";
+"内置 API Key 未开通 Pro，Scrobble 已暂停" = "Built-in API key requires Pro — scrobbling paused";
 "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "The built-in API key doesn’t have Pro, so stats features are paused. Scrobbling works as usual. They resume automatically once it does. Pro members can switch to a personal API key";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "The built-in API key doesn’t have Pro yet, so Last.fm has paused accepting scrobbles. It resumes automatically once it does. Pro members can switch to a personal API key";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "If the developer account behind the built-in API key doesn’t have Pro, stats, charts and similar features pause. ";
@@ -2752,6 +2755,7 @@
 "统计" = "Stats";
 "统计与榜单" = "Stats & Charts";
 "统计已改用内置 API Key" = "Stats now use the built-in API key";
+"统计类功能已暂停，Scrobble 照常" = "Stats features paused — scrobbling works as usual";
 "继续" = "Continue";
 "继续即表示你已了解" = "By continuing, you acknowledge the";
 "继续导出" = "Export";
@@ -3403,12 +3407,14 @@
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "Requires a sync server you deploy yourself. With ListenBrainz connected, the web page can still show what’s playing";
 "需要 Discord 桌面版" = "Requires the Discord desktop app";
 "需要 Last.fm Pro" = "Last.fm Pro required";
+"需要 Last.fm Pro，Scrobble 已暂停" = "Last.fm Pro required — scrobbling paused";
 "需要先完成配置" = "Setup Required";
 "需要先配置「%@」（%@）" = "Set up “%@” first — %@";
 "需要在系统设置中允许控制 Apple Music" = "Allow control of Apple Music in System Settings";
 "需要处理" = "Needs attention";
 "需要完成设置" = "Setup Required";
 "需重新登录" = "Sign-in required";
+"需重新登录，Scrobble 已暂停" = "Sign-in required — scrobbling paused";
 "霓虹" = "Neon";
 "静音" = "Mute";
 "静默启动" = "Launch Silently";

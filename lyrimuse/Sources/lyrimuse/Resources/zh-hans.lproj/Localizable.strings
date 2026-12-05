@@ -226,6 +226,7 @@
 "Remaster/feat. 等标注" = "Remaster/feat. 等标注";
 "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」" = "Safari 的此选项位于设置中：先在「Safari 浏览器 › 设置 › 高级」中勾选「显示网页开发者功能」，设置中将出现「开发者」面板，再在其中勾选「允许Apple事件中的JavaScript」";
 "Scrobble 到 Last.fm" = "Scrobble 到 Last.fm";
+"Scrobble 发送失败，%@ 首待重发" = "Scrobble 发送失败，%@ 首待重发";
 "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复" = "Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复";
 "Scrobble 时机" = "Scrobble 时机";
 "Scrobble 的播放器" = "Scrobble 的播放器";
@@ -660,6 +661,7 @@
 "内建屏幕" = "内建屏幕";
 "内置 API Key" = "内置 API Key";
 "内置 API Key 未开通 Pro" = "内置 API Key 未开通 Pro";
+"内置 API Key 未开通 Pro，Scrobble 已暂停" = "内置 API Key 未开通 Pro，Scrobble 已暂停";
 "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key" = "内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key";
 "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key" = "内置 API Key 还未开通 Pro，Last.fm 暂停接收 Scrobble。开通后自动恢复，Pro 会员可改用个人 API Key";
 "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。" = "内置开发者账号未开通 Pro 时，统计、榜单等功能暂停。";
@@ -2652,6 +2654,7 @@
 "统计" = "统计";
 "统计与榜单" = "统计与榜单";
 "统计已改用内置 API Key" = "统计已改用内置 API Key";
+"统计类功能已暂停，Scrobble 照常" = "统计类功能已暂停，Scrobble 照常";
 "继续" = "继续";
 "继续即表示你已了解" = "继续即表示你已了解";
 "继续导出" = "继续导出";
@@ -3296,12 +3299,14 @@
 "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放" = "需自行部署同步服务；只连接 ListenBrainz 时网页同样能显示正在播放";
 "需要 Discord 桌面版" = "需要 Discord 桌面版";
 "需要 Last.fm Pro" = "需要 Last.fm Pro";
+"需要 Last.fm Pro，Scrobble 已暂停" = "需要 Last.fm Pro，Scrobble 已暂停";
 "需要先完成配置" = "需要先完成配置";
 "需要先配置「%@」（%@）" = "需要先配置「%@」（%@）";
 "需要在系统设置中允许控制 Apple Music" = "需要在系统设置中允许控制 Apple Music";
 "需要处理" = "需要处理";
 "需要完成设置" = "需要完成设置";
 "需重新登录" = "需重新登录";
+"需重新登录，Scrobble 已暂停" = "需重新登录，Scrobble 已暂停";
 "霓虹" = "霓虹";
 "静音" = "静音";
 "静默启动" = "静默启动";
