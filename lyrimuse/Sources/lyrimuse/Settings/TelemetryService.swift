@@ -109,13 +109,22 @@ final class TelemetryService {
     private func startPerformanceSampling() {
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .utility))
         timer.schedule(deadline: .now() + Self.performanceFirstSample, repeating: Self.performanceInterval, leeway: .seconds(60))
-        timer.setEventHandler {
-            let app = TelemetryPerformance.read(pid: getpid())
-            let engine = EngineDaemonProbe.daemonPID().flatMap(TelemetryPerformance.read(pid:))
-            TelemetryActivity.shared.notePerformance(app: app, engine: engine)
-        }
+        timer.setEventHandler { Self.samplePerformanceNow() }
         timer.resume()
         performanceTimer = timer
+    }
+
+    nonisolated private static func samplePerformanceNow() {
+        let app = TelemetryPerformance.read(pid: getpid())
+        let engine = EngineDaemonProbe.daemonPID().flatMap(TelemetryPerformance.read(pid:))
+        TelemetryActivity.shared.notePerformance(app: app, engine: engine)
+    }
+
+    /// 退出时补一次读数,把上一次定时读数之后的 CPU、时长折进当天;只读 rusage、写盘排进记账的写盘队列(退出流程接着等它),
+    /// 不联网。引擎常驻进程不在就只折 App 的。见 14 章决策 310。
+    func samplePerformanceAtQuit() {
+        guard started else { return }
+        Self.samplePerformanceNow()
     }
 
     /// 引导结束(走完或关掉引导窗口):记下,排上 `TelemetryFirstDay.delayAfterOnboarding` 后发装机当天小结。

@@ -601,6 +601,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // (restoreIfPristine),不补这一次就会把那几项改动回滚成旧值。
         AppSettingsMirror.write()
         let saveConfig = ConfigStore.shared.isDirty
+        // 性能累计补一次读数:排进遥测写盘队列,下面判断有没有没落盘的记账时会等它写完(14 章决策 310)。
+        TelemetryService.shared.samplePerformanceAtQuit()
         // 新装机器装机当天第一次退出:当天小结按 quit 发一次,最多等 2 秒(14 章决策 310)。
         let firstDay = QuitGate()
         let sendingFirstDay = TelemetryService.shared.sendFirstDayAtQuit { firstDay.finish() }

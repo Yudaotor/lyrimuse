@@ -271,10 +271,19 @@ func telemetryFirstDayChecks() {
                         && sourceHas(onboarding, "TelemetryFirstDay.shared.notePermissionAsked(.fullDisk)")
                         && sourceHas(onboarding, "TelemetryFirstDay.shared.notePermissionAsked(.accessibility)"),
                     true, "接线: 引导记步骤、去开过的权限、走完的时刻")
-        expectEqual(sourceHas(sourceBody("private func startPerformanceSampling()", in: service),
+        expectEqual(sourceHas(sourceBody("private static func samplePerformanceNow()", in: service),
                               "let engine = EngineDaemonProbe.daemonPID().flatMap(TelemetryPerformance.read(pid:))")
+                        && sourceHas(sourceBody("private func startPerformanceSampling()", in: service), "Self.samplePerformanceNow()")
                         && sourceHas(sourceText("LyrimuseCore/Diagnostics/MainThreadWatchdog.swift"),
                                      "appMemory: TelemetryPerformance.currentFootprint().map(TelemetryPerformance.memoryBucket(bytes:)))"),
                     true, "接线: 定时读 App 和引擎;卡顿概况带那一刻的内存分档")
+        expectEqual(sourceHas(sourceBody("func samplePerformanceAtQuit()", in: service), "Self.samplePerformanceNow()")
+                        && sourceHas(sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: delegate),
+                                     "TelemetryService.shared.samplePerformanceAtQuit()"),
+                    true, "接线: 退出时补一次性能读数(在判断有没有没落盘的记账之前,写盘由退出流程等)")
+        let quitBody = sourceBody("func applicationShouldTerminate(_ sender: NSApplication)", in: delegate)
+        expectEqual((quitBody.range(of: "samplePerformanceAtQuit()")?.lowerBound ?? quitBody.endIndex)
+                        < (quitBody.range(of: "hasPendingWrites")?.lowerBound ?? quitBody.startIndex),
+                    true, "接线: 退出时的性能读数排在 hasPendingWrites 判断之前")
     }
 }
