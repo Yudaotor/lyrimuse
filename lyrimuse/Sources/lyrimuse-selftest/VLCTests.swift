@@ -383,6 +383,54 @@ func runVLCTests() {
                     [true, true, true], "VLC 模式: 单读、写入、换歌合并回读三处都接上菜单")
     }
 
+    // ---- 记下的文件没在放时不交 local_file(02 章决策 344):本进程当播放器,开着 / 关掉一个没写标签的 WAV ----
+    do {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("lyrimuse-vlc-closed-\(getpid())-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func le32(_ v: UInt32) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
+        func le16(_ v: UInt16) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
+        let wav = dir.appendingPathComponent("Lyrimuse测试 VLC - VLC流同名.wav")
+        var header = Data("RIFF".utf8)
+        let samples = Data(count: 16000)
+        for part in [le32(36 + UInt32(samples.count)), Data("WAVEfmt ".utf8), le32(16), le16(1), le16(1), le32(8000), le32(16000),
+                     le16(2), le16(16), Data("data".utf8), le32(UInt32(samples.count))] { header.append(part) }
+        try? (header + samples).write(to: wav)
+        func resolved(_ path: String?) -> String? { path.map { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path } }
+        let want = resolved(wav.path)
+        func tick(_ bundle: String, duration: Double) -> String? {
+            var snap = MediaControlSnapshot.forReplay(title: "VLC流同名", artist: "Lyrimuse测试 VLC", duration: duration,
+                                                      elapsedTime: 0, playing: true, bundleIdentifier: bundle, anchorElapsedTime: 0)
+            snap.processIdentifier = Int(getpid())
+            _ = PlayerOpenFile.applied(to: snap)
+            return resolved(PlayerOpenFile.currentFilePath(bundleID: bundle, artist: "Lyrimuse测试 VLC", title: "VLC流同名"))
+        }
+        for bundle in [PlaybackPlayer.vlc.bundleIdentifier, PlaybackPlayer.iina.bundleIdentifier] {
+            var handle = try? FileHandle(forReadingFrom: wav)
+            let opened = tick(bundle, duration: 1)
+            try? handle?.close()
+            let closed = tick(bundle, duration: 1)
+            handle = try? FileHandle(forReadingFrom: wav)
+            let reopened = tick(bundle, duration: 1)
+            let streamed = tick(bundle, duration: 0)
+            let back = tick(bundle, duration: 1)
+            try? handle?.close()
+            let isVLC = bundle == PlaybackPlayer.vlc.bundleIdentifier
+            expectEqual([opened == want, closed == nil, reopened == want, streamed == (isVLC ? nil : want), back == want],
+                        [true, true, true, true, true],
+                        "\(bundle) 记下的文件没在放: 开着交路径、一个音频文件都没开着不交、再开着恢复、放流(VLC)不交、回到文件恢复")
+        }
+        // 不核开着的文件的播放器:放流时不交,回到文件(不再放流)照旧交。
+        let foobar = PlaybackPlayer.foobar2000.bundleIdentifier
+        let handle = try? FileHandle(forReadingFrom: wav)
+        let foobarFile = tick(foobar, duration: 1)
+        let foobarStream = tick(foobar, duration: 0)
+        try? handle?.close()
+        let foobarBack = tick(foobar, duration: 1)
+        expectEqual([foobarFile == want, foobarStream == nil, foobarBack == want], [true, true, true],
+                    "foobar2000 记下的文件: 放流不交,不放流就照旧交(不核开着没有)")
+    }
+
     // ---- 登记与接线契约 ----
     do {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -407,14 +455,23 @@ func runVLCTests() {
                     "同一首多个文件: 只有 VLC、IINA 命中记下的文件时再核它还开着")
         let openFile = sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")
         let identityBody = sourceBody("static func fileIdentity(artist: String?", in: openFile)
-        expectEqual([sourceHas(identityBody, "guard checksPlayingFile, playingFileReplaced(hit, pid: pid()) else { return hit.identity }"),
+        let appliedBody = sourceBody("public static func applied(to snapshot: MediaControlSnapshot?", in: openFile)
+        expectEqual([sourceHas(identityBody, "let state = checksPlayingFile ? playingFileState(hit, pid: pid()) : .open"),
+                     sourceHas(identityBody, "guard state == .replaced else {\nnoteFileClosed(key: key, state == .closed)\nreturn hit.identity"),
                      sourceHas(identityBody, "if let replacedHit, found == nil { return replacedHit.identity }"),
-                     sourceHas(sourceBody("public static func applied(to snapshot: MediaControlSnapshot?", in: openFile),
-                               "checksPlayingFile: checksPlayingFileBundleIDs.contains(bundleID)"),
-                     sourceHas(sourceBody("private static func playingFileReplaced(", in: openFile),
-                               "PlayerTitleSplit.cachedFileReplaced(cachedPath: path, openAudioPaths: PlayerTitleSplit.openAudioPaths(pid: owner))")],
-                    [true, true, true, true],
-                    "VLC 同一首多个文件 接线: 记下的文件换成了别的就重找,重找不到(放完那一拍开着下一首)留着记下的")
+                     sourceHas(appliedBody, "checksPlayingFile: checksPlayingFileBundleIDs.contains(bundleID)"),
+                     sourceHas(appliedBody, "guard !playsNetworkStream(bundleID: bundleID, duration: snapshot.duration) else {\nnoteFileClosed(key: cacheKey(artist: snapshot.artist, title: title), true)"),
+                     sourceHas(sourceBody("private static func playingFileState(_ hit: CacheEntry", in: openFile),
+                               "playingFileState(cachedPath: path, openAudioPaths: PlayerTitleSplit.openAudioPaths(pid: owner))"),
+                     sourceHas(sourceBody("public static func currentFilePath(bundleID: String?, artist: String, title: String)", in: openFile),
+                               "guard entry.path != nil, !entry.closed else { return false }")],
+                    [true, true, true, true, true, true, true],
+                    "VLC 同一首多个文件 接线: 记下的文件换成了别的就重找,重找不到(放完那一拍开着下一首)留着记下的;一个都没开着、放流时不交 local_file")
+        expectEqual([PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/a.mp3"]),
+                     PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/b.mp3", "/m/a.mp3"]),
+                     PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: []),
+                     PlayerOpenFile.playingFileState(cachedPath: "/m/a.mp3", openAudioPaths: ["/m/b.mp3"])],
+                    [.open, .open, .closed, .replaced], "记下的文件在不在放: 开着 / 一个都没开着 / 开着别的")
         let client = sourceText("LyrimuseCore/Local/MediaControlClient.swift")
         expectEqual([sourceHas(client, "let vlc = bundleID == VLCPlayhead.bundleID && !isRadio"),
                      sourceHas(client, "iina?.position, vlc?.position"),

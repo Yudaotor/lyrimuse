@@ -62,4 +62,36 @@ public enum LastfmEditorialInfo {
         for (entity, char) in entities { text = text.replacingOccurrences(of: entity, with: char) }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+
+    /// 没问成的结论记多久不再问(只在内存)。简介每次重查(换歌、消费方来要、引擎每写一次缓存)都会走到兜底,
+    /// 不记的话同一首在失败期间每次重查都再发一遍。key 被拒(要 Pro、key 失效,`LastfmStatsService.keyRejected`)时
+    /// 所有键一起歇 `LastfmKeyPolicy.recheck`(同引擎只读请求歇的时长);别的失败(网络、限速重试用完、应答形状不对)
+    /// 只歇这一个键 `failureRetry`。问成了(有正文或明确没有)清掉这个键的记录。见 05 章决策 203。纯值类型,selftest 覆盖。
+    public struct RetryGate: Sendable {
+        public static let failureRetry: TimeInterval = 600
+        private var retryAt: [String: Date] = [:]
+        private var allHeldUntil: Date?
+
+        public init() {}
+
+        public func mayAsk(_ key: String, now: Date) -> Bool {
+            if let allHeldUntil, now < allHeldUntil { return false }
+            guard let at = retryAt[key] else { return true }
+            return now >= at
+        }
+
+        public mutating func noteFailure(_ key: String, keyRejected: Bool, now: Date) {
+            if keyRejected {
+                allHeldUntil = now.addingTimeInterval(LastfmKeyPolicy.recheck)
+                return
+            }
+            if retryAt.count >= 256 { retryAt = retryAt.filter { $0.value > now } }
+            retryAt[key] = now.addingTimeInterval(Self.failureRetry)
+        }
+
+        public mutating func noteAnswered(_ key: String) {
+            retryAt[key] = nil
+            allHeldUntil = nil
+        }
+    }
 }

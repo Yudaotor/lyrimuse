@@ -288,7 +288,7 @@ func runFoobarTests() {
         expectEqual(sourceHas(openFile, "acceptsBaseName: baseName)") && sourceHas(openFile, "static let baseNameBundleIDs: Set<String> = [\nPlaybackPlayer.foobar2000.bundleIdentifier,"), true,
                     "foobar 接线: 认当前文件时没写标签的按不带扩展名的文件名拆")
         expectEqual(sourceHas(sourceBody("public static func applied(to snapshot: MediaControlSnapshot?", in: openFile),
-                              "bundleIDs.contains(bundleID),\n!playsNetworkStream(bundleID: bundleID, duration: snapshot.duration),"),
+                              "guard !playsNetworkStream(bundleID: bundleID, duration: snapshot.duration) else {"),
                     true, "foobar 接线: 放电台时不按同名本机文件认(文件的专辑、时长不套到流上)")
     }
 

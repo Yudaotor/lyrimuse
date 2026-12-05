@@ -2,9 +2,11 @@ import Foundation
 import LyrimuseCore
 
 // 简介结论落盘(lyrimuse-editorial-cache.json,18 章决策 54):期限、过期、坏文件、读盘期间取到的、上限,以及各张结论表都走落盘。
+// Last.fm 兜底没问成时歇一阵再问(`LastfmEditorialInfo.RetryGate`,05 章决策 203)。
 // 由 main.swift 的注册表按组调用。
 
 private typealias C = EditorialNotesDiskCache
+private typealias G = LastfmEditorialInfo.RetryGate
 
 private struct Page: Codable, Equatable { let text: String? }
 
@@ -87,6 +89,37 @@ func runEditorialCacheTests() {
         expectEqual(big.lookup("k0", as: Int.self, now: t0) == nil, true, "简介落盘: 丢的是最早取到的")
     }
 
+    // ---- Last.fm 兜底没问成:key 被拒时所有键歇一小时,别的失败只歇这个键 10 分钟,问成了清掉 ----
+    do {
+        // 歌词窗口开着放一首:换歌那一拍、消费方来要、引擎写缓存(设备封面 3 / 8 / 16 秒、补全、本地文件跟随……)各重查一次,
+        // 每次重查都问歌曲、专辑、歌手三张卡。
+        let refreshes: [TimeInterval] = [0, 1, 3, 8, 16, 30, 45, 60, 120, 300, 600, 900, 1800, 3000, 3599]
+        let keys = ["track|a|t", "album|a|al", "artist|a"]
+        var gate = G()
+        var asked: [String: Int] = [:]
+        for s in refreshes {
+            // 三张卡同一拍一起发,回来时才记失败。
+            let due = keys.filter { gate.mayAsk($0, now: t0.addingTimeInterval(s)) }
+            for key in due { asked[key, default: 0] += 1 }
+            for key in due { gate.noteFailure(key, keyRejected: true, now: t0.addingTimeInterval(s + 0.3)) }
+        }
+        expectEqual(asked, ["track|a|t": 1, "album|a|al": 1, "artist|a": 1], "Last.fm 兜底 403(要 Pro): 一小时里重查 15 次,每张卡只问一次")
+        expectEqual([gate.mayAsk("track|b|other", now: t0.addingTimeInterval(1800)), gate.mayAsk("track|a|t", now: t0.addingTimeInterval(3600.3)),
+                     gate.mayAsk("album|a|al", now: t0.addingTimeInterval(3600.3))], [false, true, true],
+                    "Last.fm 兜底 403: 换了歌照样歇,歇满 recheck 再问")
+        expectEqual(LastfmKeyPolicy.recheck, 3600, "Last.fm 兜底 403: 歇的时长同引擎只读请求")
+
+        var net = G()
+        net.noteFailure("track|a|t", keyRejected: false, now: t0)
+        expectEqual([net.mayAsk("track|a|t", now: t0.addingTimeInterval(599)), net.mayAsk("album|a|al", now: t0.addingTimeInterval(1)),
+                     net.mayAsk("track|a|t", now: t0.addingTimeInterval(G.failureRetry))], [false, true, true],
+                    "Last.fm 兜底 网络失败: 只歇这一个键 10 分钟")
+        net.noteFailure("album|a|al", keyRejected: true, now: t0.addingTimeInterval(10))
+        net.noteAnswered("album|a|al")
+        expectEqual([net.mayAsk("artist|a", now: t0.addingTimeInterval(11)), net.mayAsk("track|a|t", now: t0.addingTimeInterval(11))],
+                    [true, false], "Last.fm 兜底: 问成了撤掉整体歇着,别的键自己的记录留着")
+    }
+
     // ---- 源码契约:简介的各张结论表都走落盘,键带界面语言 ----
     do {
         let ui = URL(fileURLWithPath: #filePath)
@@ -104,6 +137,13 @@ func runEditorialCacheTests() {
         expectEqual(disk.contains("let ok = snapshot.encoded().map { EditorialNotesDiskCache.write($0, to: url) } ?? false"), true,
                     "简介落盘: 整份编码在写盘队列上做")
         expectEqual(disk.contains("guard merged else {"), true, "简介落盘: 盘上那份没并进来时不写,免得盖掉旧文件")
+        let card = sourceBody("private func lastfmCard(key: String", in: store)
+        expectEqual([sourceHas(card, "guard !lastfmInFlight.contains(key) else { return }\nguard lastfmRetry.mayAsk(key, now: Date()) else {"),
+                     sourceHas(card, "guard stats.credentialUser != nil else { return }\nself.lastfmRetry.noteFailure(key, keyRejected: stats.keyRejected, now: Date())"),
+                     sourceHas(card, "self.lastfmRetry.noteAnswered(key)\nlet card = text.isEmpty ? nil : make(text)\nself.lastfmCards[key] = .some(card)"),
+                     card.components(separatedBy: "LastfmStatsService.shared").count - 1 == 1],
+                    [true, true, true, true],
+                    "Last.fm 兜底 接线: 问之前看歇没歇、发出去没问成才记(没连账号不记)、问成了清掉再落盘")
     }
 }
 

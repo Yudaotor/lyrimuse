@@ -437,7 +437,7 @@ func runCogTests() {
         expectEqual(sourceHas(sourceText("lyrimuse/UI/IdlePlaybackActions.swift"), "case .swinsian, .kuwo, .cog: PlayerProcess.pid(bundleID: player.bundleIdentifier) != nil"),
                     true, "Cog 接线: 停播页只在它开着时给继续播放")
         expectEqual(sourceHas(sourceBody("public static func applied(to snapshot: MediaControlSnapshot?", in: sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")),
-                              "bundleIDs.contains(bundleID),\n!playsNetworkStream(bundleID: bundleID, duration: snapshot.duration),")
+                              "guard !playsNetworkStream(bundleID: bundleID, duration: snapshot.duration) else {")
                         && sourceHas(sourceBody("public static func playsNetworkStream(", in: sourceText("LyrimuseCore/Local/PlayerOpenFile.swift")),
                                      "return CogStream.isNetworkStream(bundleID: bundleID, duration: duration)"),
                     true, "Cog 接线: 按开着的文件认曲目跳过放流(同名本机文件的时长不套到电台里的歌上)")

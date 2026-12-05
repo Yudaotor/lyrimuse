@@ -76,7 +76,8 @@ struct EditorialCard: Equatable, Codable {
 /// **歌曲简介没有 Apple 那一档**(Apple Music 不给单曲写介绍):中文界面先问 QQ 音乐(`QQSongInfo`,这首在缓存里的
 /// QQ 歌曲页 → 歌曲详情里的「简介」),再问 Last.fm `track.getInfo`;别的界面只问 Last.fm。按 songmid、「歌手|歌名」记结论。
 /// 专辑按专辑 ID、歌手按歌手 ID 记住结果,同一个只取一次;所有店面都 404 记成「没有」;
-/// 网络失败 / 页面形状不对不记,下次换歌 / 消费方再来时重试。各来源的结论都落盘(`EditorialMemo`):有正文的 30 天、
+/// 网络失败 / 页面形状不对不记,下次换歌 / 消费方再来时重试(Last.fm 那一路发出去了没问成的歇一阵再问,
+/// `LastfmEditorialInfo.RetryGate`)。各来源的结论都落盘(`EditorialMemo`):有正文的 30 天、
 /// 明确没有的 7 天内重启也不再问(18 章决策 54)。同一张专辑 / 同一位歌手在飞时不重复发,
 /// 请求回来时已经换歌,就按此刻在放的曲目再查一次(命中刚记下的结果,不多发请求)。
 /// 没有消费方时一个请求都不发。
@@ -658,6 +659,8 @@ final class EditorialNotesStore: ObservableObject {
     /// 按「album|歌手|专辑」「artist|歌手」「track|歌手|歌名」(`cleanTag`)记结论;值为 nil = Last.fm 明确没有。
     private let lastfmCards = EditorialMemo<String, EditorialCard>("lastfm")
     private var lastfmInFlight: Set<String> = []
+    /// 没问成的键歇多久(`LastfmEditorialInfo.RetryGate`)。
+    private var lastfmRetry = LastfmEditorialInfo.RetryGate()
 
     private func lastfmAlbum(_ track: Track, then: @escaping (EditorialCard?) -> Void) {
         let artistName = track.artist, albumName = track.album
@@ -703,7 +706,7 @@ final class EditorialNotesStore: ObservableObject {
     }
 
     /// 记过结论就地套用;没有就问一次。回来时已经换歌,按当前曲目重查(命中刚记下的结论,不多发请求)。
-    /// 失败(没连 Last.fm 账号 / 网络 / 形状不对)不记,下次换歌 / 消费方再来时重试。
+    /// 失败不落盘;发出去了没问成(key 被拒 / 网络 / 形状不对)按 `RetryGate` 歇一阵再问,没连 Last.fm 账号的不发也不记。
     private func lastfmCard(key: String, method: String, variants: [[String: String]], for track: Track,
                             parse: @escaping ([String: Any]) -> LastfmEditorialInfo.Parsed?,
                             make: @escaping (String) -> EditorialCard,
@@ -713,6 +716,10 @@ final class EditorialNotesStore: ObservableObject {
             return
         }
         guard !lastfmInFlight.contains(key) else { return }
+        guard lastfmRetry.mayAsk(key, now: Date()) else {
+            Self.logger.debug("lastfm fallback \(method, privacy: .public): held after a failed request")
+            return
+        }
         lastfmInFlight.insert(key)
         let lang = LastfmEditorialInfo.preferredLang(uiLanguage: L10n.current)
         Self.logger.notice("lastfm fallback \(method, privacy: .public) lang \(lang ?? "default", privacy: .public)")
@@ -720,7 +727,14 @@ final class EditorialNotesStore: ObservableObject {
             let text = await Self.lastfmText(method: method, variants: variants, lang: lang, parse: parse)
             guard let self else { return }
             self.lastfmInFlight.remove(key)
-            guard let text else { return }
+            guard let text else {
+                let stats = LastfmStatsService.shared
+                guard stats.credentialUser != nil else { return }
+                self.lastfmRetry.noteFailure(key, keyRejected: stats.keyRejected, now: Date())
+                Self.logger.notice("lastfm fallback \(method, privacy: .public): failed, key rejected \(stats.keyRejected, privacy: .public), held")
+                return
+            }
+            self.lastfmRetry.noteAnswered(key)
             let card = text.isEmpty ? nil : make(text)
             self.lastfmCards[key] = .some(card)
             Self.logger.notice("lastfm fallback \(method, privacy: .public): \(card == nil ? "none" : "\(text.count) chars", privacy: .public)")
