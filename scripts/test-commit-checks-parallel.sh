@@ -69,7 +69,7 @@ cat > "$T/bin/swift" <<EOF2
 #!/bin/sh
 case "\$*" in
   *show-bin-path*) echo "$T/binpath" ;;
-  "run lyrimuse-selftest"*)
+  "run --skip-build lyrimuse-selftest"*)
     touch "$T/swift-start"
     if [ "\${FAKE_RENDEZVOUS:-}" = 1 ]; then
       end=\$(( \$(date +%s) + 30 ))

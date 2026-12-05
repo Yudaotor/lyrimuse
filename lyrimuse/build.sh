@@ -113,13 +113,15 @@ cmux_stage() {
   cmux_ui set-progress "$1" --label "$2"
 }
 CMUX_BUILD_RESULT=""
+# 结果日志放后台:cmux log 一次要等两三秒,同步写会拖住退出,排队锁也要等它写完才放(EXIT trap 里它排在放锁前面)。
+# 见 15 章决策 156。
 cmux_build_done() {
   cmux_ui clear-status build
   cmux_ui clear-progress
   if [ "$1" = 0 ]; then
-    cmux_ui log --level success --source build -- "build.sh 完成${CMUX_BUILD_RESULT:+:$CMUX_BUILD_RESULT}"
+    cmux_ui log --level success --source build -- "build.sh 完成${CMUX_BUILD_RESULT:+:$CMUX_BUILD_RESULT}" </dev/null >/dev/null 2>&1 &
   else
-    cmux_ui log --level error --source build -- "build.sh 失败(退出码 $1)"
+    cmux_ui log --level error --source build -- "build.sh 失败(退出码 $1)" </dev/null >/dev/null 2>&1 &
   fi
 }
 trap 'cmux_build_done $?' EXIT
@@ -935,12 +937,15 @@ ditto "$SPARKLE_FW_SRC" "$APP_DIR/Contents/Frameworks/Sparkle.framework"
 # 那条 macOS 告警的触发条件,主包 arm64-only 的意义就没了。瘦完签名必然失效,所以放在下面
 # 本来就有的 inside-out 签名之前,由那几行一并重签。
 if [ "$UNIVERSAL" = 0 ]; then
+  # 只对 Mach-O 跑 lipo(scripts/macho-files.py,15 章决策 156);清单先取进变量,脚本出错时 set -e 当场停。
+  SPARKLE_MACHOS="$(/usr/bin/python3 scripts/macho-files.py "$APP_DIR/Contents/Frameworks/Sparkle.framework")"
   while IFS= read -r f; do
+    [ -n "$f" ] || continue
     archs="$(lipo -archs "$f" 2>/dev/null || true)"
     case "$archs" in
       *" "*) lipo -thin "$ARCHES" "$f" -output "$f.thin" && mv "$f.thin" "$f" ;;
     esac
-  done < <(find "$APP_DIR/Contents/Frameworks/Sparkle.framework" -type f)
+  done <<< "$SPARKLE_MACHOS"
   echo "    Sparkle.framework thinned to $ARCHES"
 fi
 # -add_rpath 在这个 rpath 已经存在时会报错退出(比如第二次跑这个脚本)——用
@@ -1180,11 +1185,14 @@ esac
 # 架构自检:两个方向都查。缺目标架构要报(universal 包少一半就白做了);多出目标之外的架构
 # 同样要报 —— 主包多带一份 x86_64 就会踩那条 macOS 告警。加这一步的直接原因是
 # v1.0.0~v1.2.0 三个版本都在没人察觉的情况下发成了 arm64-only:光靠"记得传参数"不够,
-# 产物本身要能自证。用 find -type f(不加 -perm)以免漏掉没有执行位的 Mach-O。
+# 产物本身要能自证。清单按文件头认 Mach-O(scripts/macho-files.py),不看执行位,没有执行位的 Mach-O 也在里面;
+# 资源文件不再逐个起 lipo(15 章决策 156)。
 echo "==> architecture check [$ARCHES]"
 cmux_stage 0.85 "检查架构"
 ARCH_BAD=""
+APP_MACHOS="$(/usr/bin/python3 scripts/macho-files.py "$APP_DIR")"
 while IFS= read -r f; do
+  [ -n "$f" ] || continue
   archs="$(lipo -archs "$f" 2>/dev/null || true)"
   [ -z "$archs" ] && continue # 脚本/资源文件,没有架构这回事
   printf "    %-56s %s\n" "${f#$APP_DIR/}" "$archs"
@@ -1194,7 +1202,7 @@ while IFS= read -r f; do
   for got in $archs; do
     case " $ARCHES " in *" $got "*) ;; *) ARCH_BAD="$ARCH_BAD ${f#$APP_DIR/}(多余$got)" ;; esac
   done
-done < <(find "$APP_DIR" -type f)
+done <<< "$APP_MACHOS"
 if [ -n "$ARCH_BAD" ]; then
   echo "!! 架构与目标[$ARCHES]不符:" >&2
   for f in $ARCH_BAD; do echo "     $f" >&2; done

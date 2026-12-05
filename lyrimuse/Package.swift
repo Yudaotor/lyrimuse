@@ -6,6 +6,20 @@ import PackageDescription
 // 用不了(swift test 会报 "no such module")。LyrimuseCore 拆成独立 library target(内分三层,见 targets)
 // 装纯逻辑(歌词解析/数据模型/网络/进度外推),lyrimuse-selftest 是个普通可执行
 // target,用 assert 风格的手写小断言跑合成字符串测试,不依赖任何测试框架。
+// LyrimuseCore 三层共用 Sources/LyrimuseCore/,各管下面几个目录。每层把别层的目录写进 exclude:
+// 不写的话 SwiftPM 每次构建都把别层的文件当成未处理文件,三层合计逐个列出一千多行警告(15 章决策 156)。
+let coreLayerDirs: [(name: String, dirs: [String])] = [
+    ("LyrimuseCoreBase", ["Playback", "Util"]),
+    ("LyrimuseCoreLyrics", ["Lyrics", "Models", "Networking", "Telemetry"]),
+    ("LyrimuseCore", ["Diagnostics", "Integrations", "Local"]),
+]
+
+func coreLayer(_ name: String, dependencies: [Target.Dependency]) -> Target {
+    let own = coreLayerDirs.first { $0.name == name }!.dirs
+    let others = coreLayerDirs.flatMap(\.dirs).filter { !own.contains($0) }
+    return .target(name: name, dependencies: dependencies, path: "Sources/LyrimuseCore", exclude: others, sources: own)
+}
+
 let package = Package(
     name: "lyrimuse",
     // 加多语言支持:defaultLocalization 是 SwiftPM 处理 .lproj 资源的硬性
@@ -49,23 +63,9 @@ let package = Package(
     targets: [
         // LyrimuseCore 按目录分三层,单向依赖 Base ← Lyrics ← Core:下层 import 不到上层,反向引用编译不过。
         // 新文件放进它依赖的最高那一层的目录里;下游只写 `import LyrimuseCore`(Integrations/LyrimuseCoreExports.swift 重导出两层)。
-        .target(
-            name: "LyrimuseCoreBase",
-            path: "Sources/LyrimuseCore",
-            sources: ["Playback", "Util"]
-        ),
-        .target(
-            name: "LyrimuseCoreLyrics",
-            dependencies: ["LyrimuseCoreBase"],
-            path: "Sources/LyrimuseCore",
-            sources: ["Lyrics", "Models", "Networking", "Telemetry"]
-        ),
-        .target(
-            name: "LyrimuseCore",
-            dependencies: ["LyrimuseCoreBase", "LyrimuseCoreLyrics"],
-            path: "Sources/LyrimuseCore",
-            sources: ["Diagnostics", "Integrations", "Local"]
-        ),
+        coreLayer("LyrimuseCoreBase", dependencies: []),
+        coreLayer("LyrimuseCoreLyrics", dependencies: ["LyrimuseCoreBase"]),
+        coreLayer("LyrimuseCore", dependencies: ["LyrimuseCoreBase", "LyrimuseCoreLyrics"]),
         .executableTarget(
             name: "lyrimuse",
             dependencies: ["LyrimuseCore", "KeyboardShortcuts", "Sparkle"],

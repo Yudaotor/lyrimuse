@@ -171,6 +171,13 @@ if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
   bash lyrimuse/scripts/dsym-archive_test.sh
 fi
 
+# 改到装机 / 打包架构检查用的 Mach-O 清单脚本或它的自测时跑一遍自测:几秒、只用临时目录(15 章决策 156)。
+if [ -n "${PRIVATE_COMMIT_CHANGED:-}" ] && [ -f "$PRIVATE_COMMIT_CHANGED" ] \
+    && /usr/bin/grep -qxE 'lyrimuse/scripts/macho-files(\.py|_test\.sh)' "$PRIVATE_COMMIT_CHANGED"; then
+  step "Mach-O 清单自测"
+  bash lyrimuse/scripts/macho-files_test.sh
+fi
+
 step "等全机重活闸"
 heavy_gate_acquire "提交校验 $(basename "$(pwd)")${PRIVATE_COMMIT_LABEL:+ $PRIVATE_COMMIT_LABEL}" check
 
@@ -232,8 +239,9 @@ if [ "$engine_changed" = 1 ]; then
 fi
 
 # 下面两个函数在 `||` 后面调用,函数体里 set -e 不生效,每条要判成败的命令自己带 `|| return 1`。
+# selftest 用 --skip-build:上面那步 swift build 已经编好全部产品,swift run 再隐式编一遍只多一轮规划(15 章决策 156)。
 swift_tests() {
-  (cd lyrimuse && swift run lyrimuse-selftest -q) || return 1
+  (cd lyrimuse && swift run --skip-build lyrimuse-selftest -q) || return 1
   sh scripts/test-nowplaying-clients.sh || return 1
 }
 
@@ -335,7 +343,7 @@ elif tests_in_parallel; then
 else
   step "selftest"
   echo "    跟 go test 一个接一个跑:$tests_serial_why"
-  (cd lyrimuse && swift run lyrimuse-selftest -q)
+  (cd lyrimuse && swift run --skip-build lyrimuse-selftest -q)
 
   step "nowplaying-clients 原生测试"
   sh scripts/test-nowplaying-clients.sh

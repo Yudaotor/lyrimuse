@@ -136,9 +136,11 @@ for v in "${VARIANTS[@]}"; do
 
   # 发布闸门:架构不符是**硬失败**,不像 build.sh 那样只打警告 —— 发布不可撤回,唯一可靠的拦法
   # 是"打包这步过不去"。两个方向都查:主包多带一份 x86_64 就会触发那条 macOS 告警,Intel 包少一半就
-  # 等于没做。用 find -type f(不加 -perm)以免漏掉没有执行位的 Mach-O。
+  # 等于没做。清单按文件头认 Mach-O(scripts/macho-files.py,跟 lipo 认得的同一批),不看执行位。
   bad=""
+  machos="$(/usr/bin/python3 scripts/macho-files.py "$app")"
   while IFS= read -r f; do
+    [ -n "$f" ] || continue
     archs="$(lipo -archs "$f" 2>/dev/null || true)"
     [ -z "$archs" ] && continue
     for a in $want; do
@@ -147,7 +149,7 @@ for v in "${VARIANTS[@]}"; do
     for a in $archs; do
       case " $want " in *" $a "*) ;; *) bad="$bad ${f#$app/}(多余$a)" ;; esac
     done
-  done < <(find "$app" -type f)
+  done <<< "$machos"
   if [ -n "$bad" ]; then
     echo "!! $label 架构与期望[$want]不符,拒绝打包:" >&2
     for f in $bad; do echo "     $f" >&2; done
