@@ -293,8 +293,8 @@ func runVLCTests() {
         }
         let classifier = sourceBody("public static func classify(_ snapshot: MediaControlSnapshot, now: Date = Date()) -> Verdict {",
                                     in: local("LyrimuseCore/Local/VLCPlayerInfo.swift"))
-        expectEqual(sourceHas(classifier, "let open = playingVideo(pid: snapshot.processIdentifier)\nif open == nil, !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),\npodcastEpisode(snapshot, now: now) {\nreturn .podcast"),
-                    true, "VLC 播客: 只在没开着本机媒体文件时读界面认,本机文件不碰")
+        expectEqual(sourceHas(classifier, "let key = snapshot.trackKey\nif !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),\nfile == nil || podcastTracks.withLock({ $0.contains(key) }), podcastEpisode(snapshot, now: now) {\nreturn .podcast"),
+                    true, "VLC 播客: 开着的本机文件是这一首时不读界面;换到本机文件那一拍开着的是下一个文件、还在报这一集,照读(真机 19:17:20 漏过一帧)")
         expectEqual(sourceHas(local("LyrimuseCore/Local/VLCMenuControl.swift"), "guard !table.podcastView else { return QueueReply(tracks: [], repeating: nil, current: nil) }"),
                     true, "VLC 播客: 表里是播客单集时待播一行都不交")
     }

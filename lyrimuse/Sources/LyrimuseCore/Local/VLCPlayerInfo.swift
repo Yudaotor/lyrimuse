@@ -16,9 +16,10 @@ import LyrimuseCoreLyrics
 ///   (没读标签那一帧除外)。
 /// - 第一次放某个文件时它先报一帧歌名是带扩展名的文件名、没有歌手的,约半秒后才换成标签那份:同一个歌名连着见到
 ///   `fileNameHoldSecs` 以内按「在加载」留住上一首,过了才当成没写标签的文件(没写标签的文件一直这样报)。
-/// - 播客单集:系统那份和脚本都不带「这是播客」(单集按 RSS 标题或文件标签报,脚本给的是 http 地址)。只在没开着本机媒体文件时,
-///   经辅助功能看主窗口:列的是播客单集(`VLCPlaylist.podcastSelection`)、选中的那一行就是报的这一首(`isPodcastEpisode`)才算,
-///   认出过的那一首照算。没有辅助功能权限、主窗口关着、侧栏没停在 Podcast 时认不出,照歌。见 02 章决策 345。
+/// - 播客单集:系统那份和脚本都不带「这是播客」(单集按 RSS 标题或文件标签报,脚本给的是 http 地址)。只在开着的本机媒体文件
+///   不是报的这一首(或没开着)时看(换到本机文件那一拍它已开着下一首、还在报这一集):经辅助功能读主窗口,列的是播客单集
+///   (`VLCPlaylist.podcastSelection`)、选中的那一行就是报的这一首(`isPodcastEpisode`)才算,认出过的那一首照算。
+///   没有辅助功能权限、主窗口关着、侧栏没停在 Podcast 时认不出,照歌。见 02 章决策 345。
 ///
 /// 见 02 章决策 336。
 public enum VLCPlayerInfo {
@@ -214,15 +215,15 @@ public enum VLCPlayerInfo {
         guard snapshot.bundleIdentifier == bundleID else { return .song }
         if isRadio(title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration) { return .radio }
         let open = playingVideo(pid: snapshot.processIdentifier)
-        if open == nil, !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),
-           podcastEpisode(snapshot, now: now) {
-            return .podcast
-        }
         let file = open.flatMap { open in
             fileIsThisTrack(path: open.path, title: snapshot.title, artist: snapshot.artist, duration: snapshot.duration,
                             tags: cachedTags(path:)) ? open : nil
         }
         let key = snapshot.trackKey
+        if !VLCPlayhead.isFileNameTitle(title: snapshot.title, artist: snapshot.artist),
+           file == nil || podcastTracks.withLock({ $0.contains(key) }), podcastEpisode(snapshot, now: now) {
+            return .podcast
+        }
         let video = videoInput(titleIsVideo: titleIsVideo(title: snapshot.title, artist: snapshot.artist), file: file?.video,
                                remembered: videoTracks.withLock { $0.contains(key) })
         let result = sighting.withLock { s -> Verdict in
