@@ -6,9 +6,9 @@ import Foundation
 /// 「看得见的文字」：括号里只有数字、`,:.-` 和空格的时间标签（`[00:12.34]`、`[行始,行长]`、`(词始,词长,0)`、
 /// `<00:12.34>`）不算，原样保留。逐字歌词的字被时间标签隔开，整串交给 ICU 时它认不出词组（「头」「发」各自转成
 /// 「頭發」），所以要先连成一句再转。某一行转完 Unicode 标量数变了，那一行退回整行直接交给 ICU、不做纠正。
-enum ChineseVariantConversion {
+package enum ChineseVariantConversion {
     /// 「繁体」：ICU `Simplified-Traditional` + 纠正。
-    static func toTraditional(_ text: String) -> String {
+    package static func toTraditional(_ text: String) -> String {
         convert(text, transform: StringTransform("Simplified-Traditional"), fix: fixTraditional)
     }
 

@@ -177,7 +177,7 @@ public enum LyricsWordEmphasis {
             extraLift: sin(.pi * x))
     }
 
-    static func containsCJK(_ s: String) -> Bool {
+    package static func containsCJK(_ s: String) -> Bool {
         s.unicodeScalars.contains { u in
             switch u.value {
             case 0x3040...0x30FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF,

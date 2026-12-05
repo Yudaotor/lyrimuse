@@ -18,8 +18,8 @@ public struct NotchBackdropTone: Equatable, Sendable {
     /// Rec.709 luma(gamma 空间),跟 `accentForDarkBackdrop` 的亮度地板同一个量法。
     public var luma: Double { 0.2126 * r + 0.7152 * g + 0.0722 * b }
 
-    /// 这张背景该叠多深的黑色压暗,见 `LocalPlaybackSource.notchCoverArtOverlayOpacity(brightLuma:)`。
-    public var overlayOpacity: Double { LocalPlaybackSource.notchCoverArtOverlayOpacity(brightLuma: luma) }
+    /// 这张背景该叠多深的黑色压暗,见 `CoverAccentMath.notchCoverArtOverlayOpacity(brightLuma:)`。
+    public var overlayOpacity: Double { CoverAccentMath.notchCoverArtOverlayOpacity(brightLuma: luma) }
 
     /// 取亮区时把图缩到的边长:模糊图本来就没有细节,24×24 足够分出亮区,解码量可以忽略。
     public static let sampleSide = 24

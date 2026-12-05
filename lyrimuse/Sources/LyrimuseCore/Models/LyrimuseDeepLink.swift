@@ -2359,56 +2359,6 @@ public enum LyrimuseDeepLink: Equatable, Sendable {
     }
 }
 
-extension SettingsDeepLink {
-    /// `settings/<页>/<分段>` 里的分段:写进哪个 UserDefaults 键、写什么值(设置页各分段选择器读的就是这几个键)。
-    /// 分段名在链接里用小写加连字符(`menu-bar`),存的值是 App 里各 `Section` 枚举的 rawValue(`menuBar`)。
-    /// 认不出的分段返回 nil,App 只翻到那一页、停在上次的分段。表里的取值 selftest 对着 App 的枚举逐个核对。
-    public struct Section: Equatable, Sendable {
-        public let storageKey: String
-        public let value: String
-
-        public init(storageKey: String, value: String) {
-            self.storageKey = storageKey
-            self.value = value
-        }
-    }
-
-    /// 每一页的分段:链接里的名字 → 存的值。
-    public static let sectionTable: [String: (key: String, values: [String: String])] = [
-        "lyrics": (SettingsSearchCatalog.lyricsSectionKey,
-                   ["fetch": "fetch", "translation": "translation", "display": "display", "manage": "manage",
-                    "sources": "fetch", "language": "translation", "timing": "display", "library": "manage"]),
-        "player": (SettingsSearchCatalog.playerSectionKey,
-                   ["players": "players", "linkage": "linkage", "permissions": "permissions"]),
-        "appearance": (LyricsSurface.appearanceSectionStorageKey,
-                       ["overlay": "overlay", "notch": "notch", "menu-bar": "menuBar", "touch-bar": "touchBar",
-                        "lyrics-window": "lyricsWindow", "web-lyrics": "lyricsWindow", "obs": "overlay"]),
-        "account/lastfm": (SettingsSearchCatalog.lastfmSectionKey,
-                           ["stats": "stats", "chart": "chart", "on-this-day": "onThisDay", "settings": "settings"]),
-        "account/discord": (SettingsSearchCatalog.discordSectionKey,
-                            ["display": "display", "buttons": "buttons", "privacy": "privacy"]),
-    ]
-
-    /// 路径本身不是一页、去掉最后一段恰好是一页时,返回那一页(`/lyrics/manage` → `/lyrics`;认不出的分段同样翻到那一页,
-    /// 见 14 章决策 92);别的原样。给 `init(path:)` 用。
-    public static func pagePath(of path: String) -> String {
-        var parts = path.lowercased().split(separator: "/").map(String.init)
-        guard parts.count >= 2, SettingsDeepLink(path: path) == nil else { return path }
-        parts.removeLast()
-        let page = "/" + parts.joined(separator: "/")
-        return SettingsDeepLink(path: page) == nil ? path : page
-    }
-
-    /// 路径里带的分段;没带、或者这一页没有这个分段时是 nil。
-    public static func section(in path: String) -> Section? {
-        let parts = path.lowercased().split(separator: "/").map(String.init)
-        guard parts.count >= 2, let name = parts.last else { return nil }
-        let page = parts.dropLast().joined(separator: "/")
-        guard let entry = sectionTable[page], let value = entry.values[name] else { return nil }
-        return Section(storageKey: entry.key, value: value)
-    }
-}
-
 extension LyrimuseDeepLink {
     /// `debug/panel-scroll` 一步的位移上限(行或 pt)和连滚的步数上限。
     static let maxPanelScrollDelta: Double = 200

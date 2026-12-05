@@ -132,7 +132,7 @@ public struct SyncedLyricLine: Equatable {
 
 extension CharacterSet {
     /// 汉字 + 假名。给 LyricsSyncEngine 的抬头分段判定用(见 scriptRuns)。
-    static let hanLike: CharacterSet = {
+    package static let hanLike: CharacterSet = {
         var s = CharacterSet()
         s.insert(charactersIn: "\u{3040}"..."\u{30FF}")   // 平假名 + 片假名
         s.insert(charactersIn: "\u{3400}"..."\u{4DBF}")   // 扩展 A

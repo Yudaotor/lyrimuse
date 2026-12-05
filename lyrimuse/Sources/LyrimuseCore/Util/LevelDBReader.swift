@@ -66,7 +66,7 @@ public enum LevelDBReader {
     }
 
     /// 调用方保证 `at + 8 <= b.count`。
-    static func le64(_ b: [UInt8], _ at: Int) -> UInt64 {
+    package static func le64(_ b: [UInt8], _ at: Int) -> UInt64 {
         (0..<8).reduce(UInt64(0)) { $0 | UInt64(b[at + $1]) << (8 * UInt64($1)) }
     }
 

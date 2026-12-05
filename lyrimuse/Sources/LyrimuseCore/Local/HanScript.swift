@@ -220,7 +220,7 @@ public enum PlayCountVariants {
     /// 方括号尾缀:`南音 [Live 08]` → ("南音", "Live 08")。
     /// **只给分隔符归一用**,刻意不接进 stripCatalogNoise —— 「方括号里的目录学噪音要不要剥」
     /// 是另一个还没拍板的口径(的 E 项),混进来会顺手改掉它。
-    static func bracketSuffixSplit(_ title: String) -> (base: String, sub: String)? {
+    package static func bracketSuffixSplit(_ title: String) -> (base: String, sub: String)? {
         let t = title.trimmingCharacters(in: .whitespaces)
         guard let last = t.last, last == "]" || last == "】" else { return nil }
         let body = t.dropLast()
@@ -233,7 +233,7 @@ public enum PlayCountVariants {
 
     /// 破折号版本尾缀:`Bad - 2012 Remaster` → ("Bad", "2012 Remaster")。破折号两侧必须有空白:参考实现 export-lastfm-tracks.py
     /// 用的 `\s*[-–]\s*` 会把 `Anti-Remastered` 切成 `Anti`,这里不照抄。副题是不是噪音由 isCatalogNoiseSubtitle 判,这里只负责切。
-    static func dashSuffixSplit(_ title: String) -> (base: String, sub: String)? {
+    package static func dashSuffixSplit(_ title: String) -> (base: String, sub: String)? {
         let t = title.trimmingCharacters(in: .whitespaces)
         // 取最后一个分隔符。别写 `options: [.regularExpression, .backwards]`:Foundation 里这两个 option 同用时 .backwards
         // 不生效,返回的是第一个匹配(`苏州河 - 慕容雪 - Mandarin Version` 会被切成 base=`苏州河`)。
@@ -253,7 +253,7 @@ public enum PlayCountVariants {
 
     /// 歌名结尾的括号副题:`一口（The Day You Left Me）` → ("一口", "The Day You Left Me")。
     /// 开/闭括号不要求同风格配对 —— 目的只是切出副题,不是校验语法。
-    static func subtitleSplit(_ title: String) -> (base: String, sub: String)? {
+    package static func subtitleSplit(_ title: String) -> (base: String, sub: String)? {
         let t = title.trimmingCharacters(in: .whitespaces)
         guard let last = t.last, last == "）" || last == ")" else { return nil }
         let body = t.dropLast()
@@ -566,7 +566,7 @@ public enum PlayCountFold {
     ///
     /// 只对版本尾缀归一:`月食 - The Weeping Woman` 这种译名尾缀要留给 R1 收敛到 `月食`,一并归一会把它们拆开。判定见
     /// PlayCountVariants.isVersionSuffix。切法按「圆括号 → 方括号 → 破折号」顺序试,命中即止,只归一最外层那一个尾缀。
-    static func canonicalizeVersionSuffix(_ s: String) -> String {
+    package static func canonicalizeVersionSuffix(_ s: String) -> String {
         let splits = [PlayCountVariants.subtitleSplit,
                       PlayCountVariants.bracketSuffixSplit,
                       PlayCountVariants.dashSuffixSplit]
@@ -602,7 +602,7 @@ public enum PlayCountFold {
     /// 循环剥掉结尾的目录学噪音副题(可能叠多层:`x (feat. y) (remastered 2014)`)。
     /// 输入已经 normalized(NFKC+小写),括号必为半角。放在 collapseBilingual 之前:
     /// 剥掉副题后「CJK 段 + 拉丁段」的双语拼接名才有机会走 R1 收敛。
-    static func stripCatalogNoise(_ s: String) -> String {
+    package static func stripCatalogNoise(_ s: String) -> String {
         var t = s
         // 括号副题与破折号尾缀**交替**循环 —— 单独跑两遍的话
         // `X - 2012 Remaster (feat. Y)` 只掉一层。
@@ -634,7 +634,7 @@ public enum PlayCountFold {
     /// 去掉看不见的格式字符(stripInvisible) → NFKC(全角→半角) → 繁简(ICU)并归一异体字(HanScript.foldedSimplified) → 小写。
     /// 模块内可见:PlayCountFoldExplainer 要沿这条流水线逐级比对给出「为什么并进来」,
     /// 必须用同一个函数而不是再写一遍归一。
-    static func normalized(_ s: String) -> String {
+    package static func normalized(_ s: String) -> String {
         let nfkc = stripInvisible(s).precomposedStringWithCompatibilityMapping
         return HanScript.foldedSimplified(nfkc).lowercased()
     }
@@ -664,13 +664,13 @@ public enum PlayCountFold {
     /// 去掉看不见的格式字符(Unicode 一般类别 Cf:零宽空格、U+2060 字连接符、BOM、方向标记……),只差这些的两种写法
     /// 算同一种(12 章决策 76)。按码点去,别按 Character 过滤:零宽连接符、零宽非连接符粘在前一个字形簇里,按簇去不掉。
     /// 模块内可见,理由同 normalized。
-    static func stripInvisible(_ s: String) -> String {
+    package static func stripInvisible(_ s: String) -> String {
         guard s.unicodeScalars.contains(where: { $0.properties.generalCategory == .format }) else { return s }
         return String(String.UnicodeScalarView(s.unicodeScalars.filter { $0.properties.generalCategory != .format }))
     }
 
     /// 模块内可见,理由同 normalized。
-    static func stripSpaces(_ s: String) -> String {
+    package static func stripSpaces(_ s: String) -> String {
         String(s.filter { !$0.isWhitespace })
     }
 }

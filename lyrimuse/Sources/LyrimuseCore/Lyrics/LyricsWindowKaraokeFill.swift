@@ -24,7 +24,7 @@ public enum LyricsWindowKaraokeFill: String, CaseIterable, Sendable {
     public static let neutralFallback: (r: Double, g: Double, b: Double) = (0xFC / 255.0, 0x3C / 255.0, 0x44 / 255.0)
 
     /// 「跟随封面」用的颜色。底色深(文字是浅色)时走灵动岛那一套:HSB 亮度地板,再补感知亮度下限;
-    /// 底色浅时压暗到跟白底的对比度够 3(`LocalPlaybackSource.accentAgainstStroke`)。调完彩度不够
+    /// 底色浅时压暗到跟白底的对比度够 3(`CoverAccentMath.accentAgainstStroke`)。调完彩度不够
     /// `minChroma` 的按封面色调抬上去;封面是中性色时改用 `fallback`(App 传系统强调色)。纯函数,selftest 覆盖。
     public static func accent(
         r: Double, g: Double, b: Double, darkBackdrop: Bool,
@@ -40,17 +40,17 @@ public enum LyricsWindowKaraokeFill: String, CaseIterable, Sendable {
         guard adjusted.chroma < minChroma else { return base }
         let lifted = inGamut(l: adjusted.l, chroma: minChroma, hue: hue)
         guard darkBackdrop else { return lifted }
-        return LocalPlaybackSource.accentForDarkBackdrop(r: lifted.r, g: lifted.g, b: lifted.b)
+        return CoverAccentMath.accentForDarkBackdrop(r: lifted.r, g: lifted.g, b: lifted.b)
     }
 
     private static func backdropAdjusted(
         _ c: (r: Double, g: Double, b: Double), darkBackdrop: Bool
     ) -> (r: Double, g: Double, b: Double) {
         if darkBackdrop {
-            let lifted = LocalPlaybackSource.brightenedAccent(r: c.r, g: c.g, b: c.b)
-            return LocalPlaybackSource.accentForDarkBackdrop(r: lifted.r, g: lifted.g, b: lifted.b)
+            let lifted = CoverAccentMath.brightenedAccent(r: c.r, g: c.g, b: c.b)
+            return CoverAccentMath.accentForDarkBackdrop(r: lifted.r, g: lifted.g, b: lifted.b)
         }
-        return LocalPlaybackSource.accentAgainstStroke(r: c.r, g: c.g, b: c.b, strokeR: 1, strokeG: 1, strokeB: 1)
+        return CoverAccentMath.accentAgainstStroke(r: c.r, g: c.g, b: c.b, strokeR: 1, strokeG: 1, strokeB: 1)
     }
 
     // MARK: - CIELAB(D65,sRGB)
