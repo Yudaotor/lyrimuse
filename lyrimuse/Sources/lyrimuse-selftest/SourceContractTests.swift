@@ -16,6 +16,47 @@ private struct CatalogPairs {
     var staleHans: [String] = []
 }
 
+/// 生成的 .strings 里一行 `"键" = "值";` 按字节解析,返回键、值在这一行里的字节范围(还没反转义);不是这个形状
+/// 返回 nil(调用方再交给正则)。反斜杠后面跟的不是 ASCII 字符也返回 nil。
+private func stringsLine(_ line: UnsafeBufferPointer<UInt8>) -> (Range<Int>, Range<Int>)? {
+    var i = 0
+    func skipSpaces() {
+        while i < line.count {
+            switch line[i] {
+            case 0x20, 0x09, 0x0B, 0x0C, 0x0D: i += 1
+            default: return
+            }
+        }
+    }
+    func quoted() -> Range<Int>? {
+        guard i < line.count, line[i] == UInt8(ascii: "\"") else { return nil }
+        let start = i + 1
+        var j = start
+        while j < line.count {
+            if line[j] == UInt8(ascii: "\\") {
+                guard j + 1 < line.count, line[j + 1] < 0x80 else { return nil }
+                j += 2
+            } else if line[j] == UInt8(ascii: "\"") {
+                i = j + 1
+                return start ..< j
+            } else {
+                j += 1
+            }
+        }
+        return nil
+    }
+    skipSpaces()
+    guard let key = quoted() else { return nil }
+    skipSpaces()
+    guard i < line.count, line[i] == UInt8(ascii: "=") else { return nil }
+    i += 1
+    skipSpaces()
+    guard let value = quoted() else { return nil }
+    skipSpaces()
+    guard i < line.count, line[i] == UInt8(ascii: ";") else { return nil }
+    return (key, value)
+}
+
 @MainActor
 func runSourceContractTests() {
     // 歌词窗口播控排两侧的随机 / 循环格:按钮不显示时照样占着定宽,主三键居中;两颗键各按播放器此刻能切哪几档显示。
@@ -224,8 +265,7 @@ func runSourceContractTests() {
         let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func code(_ path: String) -> String {
             guard let text = try? String(contentsOfFile: sourcesRoot.appendingPathComponent(path).path, encoding: .utf8) else { return "" }
-            return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         let reader = code("LyrimuseCore/Local/EnrichCacheReader.swift")
         if let r = reader.range(of: "public static func albumMatchedCoverURL(") {
@@ -308,25 +348,45 @@ func runSourceContractTests() {
     do {
         // 生成物解析:一行一条 `"key" = "value";`。用 #/…/# 扩展定界符 —— 裸斜杠正则
         // 字面量在 5.9 工具链要开特性开关,扩展定界符不用。
+        //
+        // 每行先按字节解析(`stringsLine`),解析不了的行再交给正则;两条路认的写法一样,见 15 章决策 154。
         func stringsPairs(_ path: String) -> [String: String]? {
-            guard let content = try? String(contentsOfFile: path, encoding: .utf8) else { return nil }
+            guard var content = try? String(contentsOfFile: path, encoding: .utf8) else { return nil }
             func unescape(_ s: Substring) -> String {
-                s.replacingOccurrences(of: "\\n", with: "\n")
+                guard sourceBytes(s, contain: "\\") else { return String(s) }
+                return s.replacingOccurrences(of: "\\n", with: "\n")
                     .replacingOccurrences(of: "\\t", with: "\t")
                     .replacingOccurrences(of: "\\\"", with: "\"")
                     .replacingOccurrences(of: "\\\\", with: "\\")
             }
             var pairs: [String: String] = [:]
             let pattern = #/^\s*"((?:[^"\\]|\\.)*)"\s*=\s*"((?:[^"\\]|\\.)*)"\s*;/#
-            for line in content.split(separator: "\n", omittingEmptySubsequences: false) {
-                if let m = line.firstMatch(of: pattern) {
-                    let key = unescape(m.1)
-                    // 同键后者静默覆盖前者,是排查不出来的那种坑 —— 当场红。
-                    if pairs[key] != nil { return nil }
-                    pairs[key] = unescape(m.2)
+            var duplicate = false
+            content.withUTF8 { bytes in
+                var lineStart = 0
+                while lineStart <= bytes.count, !duplicate {
+                    let lineEnd = lineStart < bytes.count
+                        ? memchr(bytes.baseAddress! + lineStart, 0x0A, bytes.count - lineStart)
+                            .map { bytes.baseAddress!.distance(to: $0.assumingMemoryBound(to: UInt8.self)) } ?? bytes.count
+                        : bytes.count
+                    let line = UnsafeBufferPointer(rebasing: bytes[lineStart ..< lineEnd])
+                    var parsed: (Substring, Substring)?
+                    if let (k, v) = stringsLine(line) {
+                        parsed = (Substring(String(decoding: UnsafeBufferPointer(rebasing: line[k]), as: UTF8.self)),
+                                  Substring(String(decoding: UnsafeBufferPointer(rebasing: line[v]), as: UTF8.self)))
+                    } else if let m = Substring(String(decoding: line, as: UTF8.self)).firstMatch(of: pattern) {
+                        parsed = (m.1, m.2)
+                    }
+                    if let (k, v) = parsed {
+                        let key = unescape(k)
+                        // 同键后者静默覆盖前者,是排查不出来的那种坑 —— 当场红。
+                        if pairs[key] != nil { duplicate = true }
+                        pairs[key] = unescape(v)
+                    }
+                    lineStart = lineEnd + 1
                 }
             }
-            return pairs
+            return duplicate ? nil : pairs
         }
         let sourcesDir = URL(fileURLWithPath: #filePath)    // …/Sources/lyrimuse-selftest/SourceContractTests.swift
             .deletingLastPathComponent()                    // …/Sources/lyrimuse-selftest
@@ -386,12 +446,19 @@ func runSourceContractTests() {
                         "本地化: 显式 zh-Hans 值必须等于键(简体就是键本身;改简体文案要连键一起改,否则界面照旧显示旧值)")
             // 逐键逐值一致。两个方向的差集分别报,谁多谁少一目了然;值不同单独报。
             func diff(_ a: [String: String], _ b: [String: String], _ tag: String) {
-                expectEqual(Set(a.keys).subtracting(b.keys).sorted(), [],
+                var missing: [String] = [], valueDiff: [String] = []
+                for (key, value) in a {
+                    if let other = b[key] {
+                        if other != value { valueDiff.append(key) }
+                    } else {
+                        missing.append(key)
+                    }
+                }
+                expectEqual(missing.sorted(), [],
                             "本地化: catalog 有而 \(tag) 生成物缺的键(跑 Localization/generate-strings.py)")
-                expectEqual(Set(b.keys).subtracting(a.keys).sorted(), [],
+                expectEqual(b.keys.filter { a[$0] == nil }.sorted(), [],
                             "本地化: \(tag) 生成物有而 catalog 缺的键(生成物只能由脚本生成,别手改)")
-                let valueDiff = a.keys.filter { b[$0] != nil && a[$0] != b[$0] }.sorted()
-                expectEqual(valueDiff, [], "本地化: \(tag) 生成物与 catalog 值不一致(跑 generate-strings.py)")
+                expectEqual(valueDiff.sorted(), [], "本地化: \(tag) 生成物与 catalog 值不一致(跑 generate-strings.py)")
             }
             diff(catalog.zh, zhGen, "zh-hans")
             for (pack, lang) in packLanguages {
@@ -409,7 +476,7 @@ func runSourceContractTests() {
             for c in "cC" { kinds[c] = "char" }
             for c in "sS" { kinds[c] = "cstring" }
             func argSignature(_ s: String) -> [Int: String]? {
-                if !s.contains("%") { return [:] }
+                if !s.utf8.contains(UInt8(ascii: "%")) { return [:] }
                 var sig: [Int: String] = [:]
                 var next = 1
                 for m in s.matches(of: spec) {
@@ -432,14 +499,22 @@ func runSourceContractTests() {
             expectEqual(argSignature("%d%%") == argSignature("%lld%%"), true, "本地化: 长度修饰同属整数,%% 不算参数")
             expectEqual(argSignature("相差 25% 以上") == argSignature("more than 25% of"), true, "本地化: 字面百分号不算参数")
             expectEqual(argSignature("%1$@ %1$d") == nil, true, "本地化: 同一序号两种类型判为不合法")
+            // 按译文表逐条找它对应的键(本身是键,或「键#one / #few / #many」),一条对上两个键时两个都核。
+            let keyArgs = Dictionary(uniqueKeysWithValues: catalog.zh.keys.map { ($0, argSignature($0)) })
             func argMismatches(_ table: [String: String], _ tag: String) -> [String] {
-                catalog.zh.keys.flatMap { key -> [String] in
-                    let want = argSignature(key)
-                    return [key, key + "#one", key + "#few", key + "#many"].compactMap { k in
-                        guard let value = table[k] else { return nil }
-                        return want == nil || argSignature(value) != want ? "\(tag) \(k.prefix(60))" : nil
+                var out: [String] = []
+                for (k, value) in table {
+                    var owners: [String] = keyArgs[k] != nil ? [k] : []
+                    if let hash = k.lastIndex(of: "#"), ["one", "few", "many"].contains(k[k.index(after: hash)...]),
+                       keyArgs[String(k[..<hash])] != nil {
+                        owners.append(String(k[..<hash]))
                     }
-                }.sorted()
+                    for owner in owners {
+                        let want = keyArgs[owner] ?? nil
+                        if want == nil || argSignature(value) != want { out.append("\(tag) \(k.prefix(60))") }
+                    }
+                }
+                return out.sorted()
             }
             expectEqual(catalog.zh.keys.filter { !(argSignature($0) ?? [:]).isEmpty }.isEmpty, false,
                         "本地化: catalog 里有带格式参数的键(格式参数比对没跑空)")
@@ -629,6 +704,7 @@ func runSourceContractTests() {
                     let path = uiSources.appendingPathComponent(rel).path
                     guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { continue }
                     scannedFiles += 1
+                    guard sourceBytes(text, contain: "L10n.t(") else { continue }
                     for m in text.matches(of: callPattern) {
                         literalKeys.insert(
                             String(m.1)
@@ -827,8 +903,7 @@ func runSourceContractTests() {
         let app = sourcesRoot.appendingPathComponent("lyrimuse")
         func code(_ url: URL) -> String? {
             guard let text = try? String(contentsOfFile: url.path, encoding: .utf8) else { return nil }
-            return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         func count(_ text: String, _ needle: String) -> Int { text.components(separatedBy: needle).count - 1 }
         if let lps = code(core.appendingPathComponent("LocalPlaybackSource.swift")) {
@@ -958,8 +1033,7 @@ func runSourceContractTests() {
         let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         func code(_ url: URL) -> String? {
             guard let text = try? String(contentsOfFile: url.path, encoding: .utf8) else { return nil }
-            return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         func count(_ text: String, _ needle: String) -> Int { text.components(separatedBy: needle).count - 1 }
         if let mcc = code(sourcesRoot.appendingPathComponent("LyrimuseCore/Local/MediaControlClient.swift")) {
@@ -984,8 +1058,7 @@ func runSourceContractTests() {
         let repo = sourcesRoot.deletingLastPathComponent().deletingLastPathComponent()
         func code(_ url: URL) -> String? {
             guard let text = try? String(contentsOfFile: url.path, encoding: .utf8) else { return nil }
-            return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         func count(_ text: String, _ needle: String) -> Int { text.components(separatedBy: needle).count - 1 }
         if let poller = code(repo.appendingPathComponent("lyrimuse-engine/poller.go")) {
@@ -4079,12 +4152,14 @@ func runSourceContractSettingsTests() {
         expectEqual(files.isEmpty, false, "AE 权限闸: 扫不到 Sources/lyrimuse 下的 swift 文件(路径挪了?)")
         for file in files {
             let rel = String(file.path.dropFirst(sourcesDir.path.count + 1))
+            let calls = ["MusicAutomationPermission.check(", "AEDeterminePermissionToAutomateTarget("]
             guard !syncCallAllowed.contains(rel),
-                  let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+                  let text = try? String(contentsOf: file, encoding: .utf8),
+                  calls.contains(where: { sourceBytes(text, contain: $0) }) else { continue }
             for (i, raw) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
                 let line = raw.trimmingCharacters(in: .whitespaces)
                 if line.hasPrefix("//") { continue }
-                if line.contains("MusicAutomationPermission.check(") || line.contains("AEDeterminePermissionToAutomateTarget(") {
+                if calls.contains(where: { sourceBytes(line, contain: $0) }) {
                     offenders.append("\(rel):\(i + 1): \(line.prefix(80))")
                 }
             }
@@ -4157,9 +4232,7 @@ func runSourceContractSettingsTests() {
                     if depth == 0 { break }
                 }
             }
-            return body.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
+            return strippingCommentLines(body)
         }
 
         let settingsPath = sourcesDir.appendingPathComponent("lyrimuse/Settings/AppSettings.swift").path
@@ -4268,9 +4341,7 @@ func runSourceContractSettingsTests() {
         func code(_ rel: String) -> String {
             guard let text = try? String(contentsOfFile: sourcesDir.appendingPathComponent(rel).path, encoding: .utf8)
             else { return "" }
-            return text.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         func captures(_ pattern: String, in text: String) -> [[String]] {
             guard let re = try? NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines]) else { return [] }
@@ -4400,9 +4471,7 @@ func runSourceContractSettingsTests() {
             .appendingPathComponent("lyrimuse")
         func code(_ rel: String) -> String? {
             guard let text = try? String(contentsOf: appDir.appendingPathComponent(rel), encoding: .utf8) else { return nil }
-            return text.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         func matches(_ pattern: String, in text: String) -> [String] {
             guard let re = try? NSRegularExpression(pattern: pattern) else { return [] }
@@ -4440,7 +4509,8 @@ func runSourceContractSettingsTests() {
         func writes(_ text: String, keyPaths: Bool) -> Set<String> {
             var out = Set(direct.flatMap { matches($0, in: text) })
             if keyPaths { out.formUnion(matches(#"\\(?:AppSettings)?\.(\w+)"#, in: text)) }
-            for (name, written) in composite where text.range(of: #"\.\#(name)\b[^\n=]*=(?!=)"#, options: .regularExpression) != nil {
+            for (name, written) in composite where sourceBytes(text, contain: "." + name)
+                && text.range(of: #"\.\#(name)\b[^\n=]*=(?!=)"#, options: .regularExpression) != nil {
                 out.formUnion(written)
             }
             return out.intersection(keys)
@@ -5820,9 +5890,7 @@ func runSourceContractSettingsTests() {
         func codeLines(_ rel: String) -> String {
             let src = (try? String(contentsOfFile: appDir.appendingPathComponent(rel).path, encoding: .utf8)) ?? ""
             // 只看代码行:两个文件的注释里大段引用了旧写法当反例。
-            return src.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
+            return strippingCommentLines(src)
         }
         for f in ["Settings/ConfigStore.swift", "Settings/FeatureSettingsStore.swift"] {
             let code = codeLines(f)
@@ -6032,17 +6100,17 @@ func runSourceContractIdentityTests() {
             guard let whole = try? String(contentsOfFile: path, encoding: .utf8),
                   markers.contains(where: { sourceBytes(whole, contain: $0) }) else { continue }
             for (n, code) in codeLines(path) {
-                if code.contains("L10n.t(") { continue }   // 面向用户的文案里写路径是给人看的,不是取值
-                if code.contains(".config/lyrimuse") { offenders.append("\(name):\(n) .config/lyrimuse") }
-                if code.contains("Library/Logs/lyrimuse") || code.contains("Library/Logs/Lyrimuse") {
+                if sourceBytes(code, contain: "L10n.t(") { continue }   // 面向用户的文案里写路径是给人看的,不是取值
+                if sourceBytes(code, contain: ".config/lyrimuse") { offenders.append("\(name):\(n) .config/lyrimuse") }
+                if sourceBytes(code, contain: "Library/Logs/lyrimuse") || sourceBytes(code, contain: "Library/Logs/Lyrimuse") {
                     offenders.append("\(name):\(n) 日志路径字面量(走 LogFiles)")
                 }
-                if code.contains("\"com.lyrimuse.collector") { offenders.append("\(name):\(n) 引擎 label 字面量") }
-                if code.contains("\"me.yudaotor.lyrimuse\""), !code.contains("subsystem"), !code.contains("DispatchQueue(label:") {
+                if sourceBytes(code, contain: "\"com.lyrimuse.collector") { offenders.append("\(name):\(n) 引擎 label 字面量") }
+                if sourceBytes(code, contain: "\"me.yudaotor.lyrimuse\""), !sourceBytes(code, contain: "subsystem"), !sourceBytes(code, contain: "DispatchQueue(label:") {
                     offenders.append("\(name):\(n) bundle id 字面量(只许 Logger subsystem / 队列名用)")
                 }
-                if code.contains("/Applications/Lyrimuse.app") { offenders.append("\(name):\(n) 安装路径字面量") }
-                if code.contains("Contents/Resources/collector") || code.contains("Contents/Resources/lyrimuse-engine") {
+                if sourceBytes(code, contain: "/Applications/Lyrimuse.app") { offenders.append("\(name):\(n) 安装路径字面量") }
+                if sourceBytes(code, contain: "Contents/Resources/collector") || sourceBytes(code, contain: "Contents/Resources/lyrimuse-engine") {
                     offenders.append("\(name):\(n) 引擎路径字面量(走 LyrimusePaths.bundledEnginePath)")
                 }
             }
@@ -6098,7 +6166,7 @@ func runSourceContractIdentityTests() {
         var spawnFiles = 0
         for path in swiftFiles(under: "lyrimuse/Sources/lyrimuse") {
             let src = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
-            guard src.contains("LyrimusePaths.bundledEnginePath") else { continue }
+            guard sourceBytes(src, contain: "LyrimusePaths.bundledEnginePath") else { continue }
             spawnFiles += 1
             // spawn 有两种形状:自己 new Process 设 executableURL,以及走 ProcessRunner.run
             // (补上后一种 —— 「待补提交」清单的删除叉就是漏在那条路上:它是唯一
@@ -6147,9 +6215,7 @@ func runSourceContractIdentityTests() {
         }
         // 扫源码的守卫先剥注释行,免得注释里提到的写法把"不许出现 X"打红。
         func stripComments(_ src: String) -> String {
-            src.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
+            strippingCommentLines(src)
         }
         let theme = stripComments(code("Settings/ColorTheme.swift"))
         expectEqual(theme.contains("public var karaokeUnsungColorHex: String"), true, "主题: 未唱色是主题的字段")
@@ -6340,9 +6406,7 @@ func runSourceContractIdentityTests() {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("lyrimuse")
         let raw = (try? String(contentsOfFile: appDir.appendingPathComponent("Settings/AboutHeroBackdrop.swift").path, encoding: .utf8)) ?? ""
-        let code = raw.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-            .joined(separator: "\n")
+        let code = strippingCommentLines(raw)
         expectEqual(code.isEmpty, false, "关于页页头: 读得到 AboutHeroBackdrop.swift")
         expectEqual(code.contains("TimelineView("), false, "关于页页头: 不许用 TimelineView 逐帧驱动漂浮")
         expectEqual(code.contains("LayerFloating("), true, "关于页页头: 漂浮交给 Core Animation(LayerFloating)")
@@ -6600,7 +6664,7 @@ func runSourceContractIdentityTests() {
             for (rel, text) in files(under: packageDir.appendingPathComponent(dir), suffix: ".swift")
             where needles.contains(where: { sourceBytes(text, contain: $0) }) {
                 for (n, raw) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
-                where needles.contains(where: { raw.contains($0) }) {
+                where needles.contains(where: { sourceBytes(raw, contain: $0) }) {
                     let line = String(raw)
                     let t = line.trimmingCharacters(in: .whitespaces)
                     if t.hasPrefix("//") || line.contains("// log-style: allow") { continue }
@@ -6628,7 +6692,7 @@ func runSourceContractIdentityTests() {
         let goLogCall = try? NSRegularExpression(pattern: #"\b(?:log|slog)\.(Printf|Println|Print|Fatalf|Fatal|Debug|Info|Warn|Error)\(""#)
         for (rel, text) in files(under: repoRoot.appendingPathComponent("lyrimuse-engine"), suffix: ".go")
         where !rel.hasSuffix("_test.go") && !rel.contains("/") && sourceBytes(text, contain: "log.") {
-            for (n, raw) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() where raw.contains("log.") {
+            for (n, raw) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() where sourceBytes(raw, contain: "log.") {
                 let line = String(raw)
                 let t = line.trimmingCharacters(in: .whitespaces)
                 if t.hasPrefix("//") || line.contains("// log-style: allow") { continue }
@@ -7101,13 +7165,17 @@ func notchStageSourceIfReadable(_ read: (String) -> String?) -> String? {
     return notchStageViewFiles.compactMap(read).joined(separator: "\n")
 }
 
-/// 整个源文件里有没有这段文字,按 UTF-8 字节找。拿来先筛掉不相干的文件:`String.contains` 对整个文件
-/// 逐字符比,debug 构建下比逐行切还慢;按字节找得到的一定包含按字符找得到的,筛的时候不会漏。
-func sourceBytes(_ text: String, contain needle: String) -> Bool {
-    var hay = text, pattern = needle
-    return hay.withUTF8 { h in
-        pattern.withUTF8 { p in
+/// 源文件(或切出来的一行)里有没有这段文字,按 UTF-8 字节找。拿来先筛掉不相干的文件、逐行找字面量:
+/// `String.contains` 逐字符比,debug 构建下慢几十倍;按字节找得到的一定包含按字符找得到的,筛的时候不会漏。
+/// 片段是 ASCII 时两种找法结果一样(源码里 ASCII 字符后面不跟组合附加符)。
+func sourceBytes<S: StringProtocol>(_ text: S, contain needle: String) -> Bool {
+    var pattern = needle
+    return pattern.withUTF8 { p in
+        func search(_ h: UnsafeBufferPointer<UInt8>) -> Bool {
             p.isEmpty || (h.count >= p.count && memmem(h.baseAddress, h.count, p.baseAddress, p.count) != nil)
         }
+        if let hit = text.utf8.withContiguousStorageIfAvailable(search) { return hit }
+        var hay = String(text)
+        return hay.withUTF8(search)
     }
 }

@@ -1737,8 +1737,7 @@ func runPlayerIdentityTests() {
         func code(_ path: String) -> String {
             guard let text = try? String(contentsOfFile: sourcesRoot.appendingPathComponent(path).path, encoding: .utf8)
             else { return "" }
-            return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            return strippingCommentLines(text)
         }
         /// `signature` 起到与它之后第一个 `{` 配对的 `}` 为止;找不到返回空串。
         /// 一段代码里点到的播放器(`.appleMusic`、`PlaybackPlayer.appleMusic.bundleIdentifier` 都算),按名字排好。
@@ -1974,8 +1973,9 @@ func runPlayerIdentityTests() {
             for case let rel as String in walker where rel.hasSuffix(".swift") {
                 guard let text = try? String(contentsOfFile: root.appendingPathComponent(rel).path, encoding: .utf8) else { continue }
                 scanned += 1
+                guard sourceBytes(text, contain: "ListFormatter.localizedString(byJoining:") else { continue }
                 let code = text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                if code.contains(where: { $0.contains("ListFormatter.localizedString(byJoining:") }) { offenders.append(rel) }
+                if code.contains(where: { sourceBytes($0, contain: "ListFormatter.localizedString(byJoining:") }) { offenders.append(rel) }
             }
         }
         expectEqual(scanned > 0 && offenders.isEmpty, true,

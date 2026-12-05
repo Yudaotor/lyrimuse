@@ -33,7 +33,6 @@ func runLyricPluginTests() {
     lyricPluginListPage()
     lyricPluginSourceGrid()
     lyricPluginSettingsModel()
-    lyricPluginSecretStore()
     lyricPluginSettingsWiring()
     lyricPluginFolderModel()
     lyricPluginFolderWiring()
@@ -41,12 +40,24 @@ func runLyricPluginTests() {
     lyricPluginIcons()
 }
 
+/// 凭据读写真起 `/usr/bin/security`、读写临时钥匙串,几十次子进程基本都在等:单独一组,跟上面那组的计算并行。
+@MainActor
+func runLyricPluginSecretTests() {
+    lyricPluginSecretStore()
+}
+
 private let lyricPluginRepoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
 
+/// 同一个文件读一次就记住(目录文件十几 MB,好几段都要读)。只在主线程上用。
 private func lyricPluginRepoText(_ path: String) -> String {
-    (try? String(contentsOfFile: lyricPluginRepoRoot.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+    if let hit = lyricPluginRepoTexts[path] { return hit }
+    let text = (try? String(contentsOfFile: lyricPluginRepoRoot.appendingPathComponent(path).path, encoding: .utf8)) ?? ""
+    lyricPluginRepoTexts[path] = text
+    return text
 }
+
+nonisolated(unsafe) private var lyricPluginRepoTexts: [String: String] = [:]
 
 /// 跟 App 的 FeatureFlagsFile 同一个键、同一种类型,写盘走同一条路(编码 → 字典 → `JSONConfigDocument.merging`)。
 private struct LyricPluginFeaturesProbe: Codable {
@@ -294,7 +305,7 @@ private func lyricPluginFailureReasons() {
     for key in ["脚本尚未完成配置（地址或令牌），请按脚本说明填写", "服务拒绝了脚本的凭据，请检查令牌或账号",
                 "脚本运行出错，本次未能查询，可在「实验室 › 自定义歌词来源」中测试"] {
         expectEqual(sourceHas(app, "L10n.t(\"\(key)\")"), true, "失败原因: 文案「\(key.prefix(8))…」在用")
-        expectEqual(catalog.contains("\"\(key)\" : {"), true, "失败原因: 文案「\(key.prefix(8))…」在目录里")
+        expectEqual(sourceBytes(catalog, contain: "\"\(key)\" : {"), true, "失败原因: 文案「\(key.prefix(8))…」在目录里")
     }
 }
 
@@ -482,9 +493,9 @@ private func lyricPluginConsentLines() {
     let catalog = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
     for line in lines {
         expectEqual(sourceHas(body, "L10n.t(\"\(line)\")"), true, "添加面板: 确认文案「\(line.prefix(8))…」在用")
-        expectEqual(catalog.contains("\"\(line)\" : {"), true, "添加面板: 确认文案「\(line.prefix(8))…」在目录里")
+        expectEqual(sourceBytes(catalog, contain: "\"\(line)\" : {"), true, "添加面板: 确认文案「\(line.prefix(8))…」在目录里")
     }
-    expectEqual(catalog.contains("仅保存在这台 Mac 上\" : {"), false, "添加面板: 「歌词仅保存在这台 Mac 上」那句连键一起删了")
+    expectEqual(sourceBytes(catalog, contain: "仅保存在这台 Mac 上\" : {"), false, "添加面板: 「歌词仅保存在这台 Mac 上」那句连键一起删了")
 
     let wire = sourceBody("func pluginWireQuery(", in: lyricPluginRepoText("lyrimuse-engine/pluginsource.go"))
     var keys: Set<String> = []
@@ -720,7 +731,7 @@ private func lyricPluginLimitNames() {
         let files = (try? fm.contentsOfDirectory(atPath: lyricPluginRepoRoot.appendingPathComponent(dir).path)) ?? []
         for file in files where file.hasSuffix(".go") && !file.hasSuffix("_test.go") {
             let text = lyricPluginRepoText(dir + "/" + file)
-            guard text.contains("limit") || text.contains("pluginThrottle") else { continue }
+            guard sourceBytes(text, contain: "limit") || sourceBytes(text, contain: "pluginThrottle") else { continue }
             for pattern in patterns {
                 guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
                 for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
@@ -761,7 +772,7 @@ private func lyricPluginSwiftKind(_ type: String) -> String? {
 /// 引擎 Go 结构体的 json 字段名 → 类型(内嵌的结构体展开)。
 private func lyricPluginGoFields(_ name: String, in sources: [String]) -> [String: String] {
     for text in sources {
-        guard let start = text.range(of: "\ntype \(name) struct {\n") else { continue }
+        guard sourceBytes(text, contain: "\ntype \(name) struct {\n"), let start = text.range(of: "\ntype \(name) struct {\n") else { continue }
         guard let end = text.range(of: "\n}\n", range: start.upperBound..<text.endIndex) else { return [:] }
         var fields: [String: String] = [:]
         for raw in text[start.upperBound..<end.lowerBound].split(separator: "\n") {
@@ -1103,7 +1114,7 @@ private func lyricPluginSourcesEntry() {
     expectEqual(store.contains("自定义歌词来源未开启") || page.contains("自定义歌词来源未开启") || page.contains("switchedOffRow")
                     || page.contains(#"L10n.t("启用")"#), false, "列表页提示: 没有「未开启」那一条,也没有「启用」按钮")
     let l10n = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
-    expectEqual(l10n.isEmpty || l10n.contains("自定义歌词来源未开启"), false, "列表页提示: 用不到的那条文案从目录里删掉")
+    expectEqual(l10n.isEmpty || sourceBytes(l10n, contain: "自定义歌词来源未开启"), false, "列表页提示: 用不到的那条文案从目录里删掉")
     expectEqual(sourceHas(page, "if store.installed.isEmpty { emptyState } else {"), true, "列表页: 没有来源时照旧是带「添加…」的空状态")
 }
 
@@ -1183,7 +1194,7 @@ private func lyricPluginSourceGrid() {
                 "列表页: 指引点了翻到「歌词 › 来源」")
     expectEqual(SettingsSearchCatalog.lyricsSectionDefault, "fetch", "列表页: 指引落在「来源」段")
     let l10n = lyricPluginRepoText("lyrimuse/Localization/Localizable.xcstrings")
-    expectEqual(l10n.isEmpty || l10n.contains("在「歌词 › 来源」中启用或停用"), true, "列表页: 指引的文案在目录里")
+    expectEqual(l10n.isEmpty || sourceBytes(l10n, contain: "在「歌词 › 来源」中启用或停用"), true, "列表页: 指引的文案在目录里")
 }
 
 /// 列表页(14 章第 11 节):重新排过之后每个入口都还在,两张卡、行的尺寸跟实验室页的入口行一致。

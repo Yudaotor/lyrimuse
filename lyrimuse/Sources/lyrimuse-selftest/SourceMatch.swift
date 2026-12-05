@@ -31,19 +31,26 @@ private func collapsedWhitespace<C: Collection>(_ bytes: C, trim: Bool) -> [UInt
     return out
 }
 
-/// 同一份源码文本压一次就记住:一个文件常被同一段里几十条断言比对。
+/// 同一份源码文本压一次就记住:一个文件常被同一段里几十条断言比对。按字节长度分桶、桶里逐字节比;
+/// 别拿 String 当字典键:整篇文本的哈希和相等比较要按 Unicode 规范化走一遍。见 15 章决策 154。
 private final class SourceMatchCache: @unchecked Sendable {
     static let shared = SourceMatchCache()
     private let lock = NSLock()
-    private var memo: [String: [UInt8]] = [:]
+    private var memo: [Int: [(text: String, collapsed: [UInt8])]] = [:]
 
     func collapsed(_ text: String) -> [UInt8] {
-        lock.lock()
-        defer { lock.unlock() }
-        if let hit = memo[text] { return hit }
-        let value = collapsedWhitespace(text.utf8, trim: false)
-        memo[text] = value
-        return value
+        var text = text
+        return text.withUTF8 { bytes in
+            lock.lock()
+            defer { lock.unlock() }
+            for var entry in memo[bytes.count] ?? [] {
+                let same = entry.text.withUTF8 { $0.count == bytes.count && memcmp($0.baseAddress, bytes.baseAddress, bytes.count) == 0 }
+                if same { return entry.collapsed }
+            }
+            let value = collapsedWhitespace(bytes, trim: false)
+            memo[bytes.count, default: []].append((String(decoding: bytes, as: UTF8.self), value))
+            return value
+        }
     }
 }
 
@@ -67,40 +74,92 @@ func sourceCount<S: StringProtocol>(_ text: S, _ snippet: String) -> Int {
 
 /// 从 `signature` 起、到它之后第一个 `{` 配对的 `}` 为止的那一段(含两头);找不到返回空串。按括号配对、不看缩进:
 /// 函数挪进别的类型、外面多套一层,切出来的还是同一段。字符串字面量里的括号不另作处理。
+/// 按 UTF-8 字节找、按字节配对(`{` `}` 不会出现在多字节字符中间)。别改回逐字符走:debug 构建下慢几十倍。见 15 章决策 154。
 func sourceBody<S: StringProtocol>(_ signature: String, in text: S) -> String {
-    let text = String(text)
-    guard let start = text.range(of: signature), let open = text[start.lowerBound...].firstIndex(of: "{") else { return "" }
-    var depth = 0
-    var i = open
-    while i < text.endIndex {
-        if text[i] == "{" {
-            depth += 1
-        } else if text[i] == "}" {
-            depth -= 1
-            if depth == 0 { return String(text[start.lowerBound...i]) }
+    var text = String(text), signature = signature
+    return text.withUTF8 { hay in
+        signature.withUTF8 { needle -> String in
+            guard !needle.isEmpty, hay.count >= needle.count,
+                  let hit = memmem(hay.baseAddress, hay.count, needle.baseAddress, needle.count) else { return "" }
+            let start = hay.baseAddress!.distance(to: hit.assumingMemoryBound(to: UInt8.self))
+            guard let open = hay[start...].firstIndex(of: UInt8(ascii: "{")) else { return "" }
+            var depth = 0
+            for i in open ..< hay.count {
+                if hay[i] == UInt8(ascii: "{") {
+                    depth += 1
+                } else if hay[i] == UInt8(ascii: "}") {
+                    depth -= 1
+                    if depth == 0 { return String(decoding: UnsafeBufferPointer(rebasing: hay[start ... i]), as: UTF8.self) }
+                }
+            }
+            return ""
         }
-        i = text.index(after: i)
     }
-    return ""
 }
 
 /// App 与 Core 两个目标(`Sources/lyrimuse`、`Sources/LyrimuseCore`)的代码里 `snippet` 出现在哪:一处一条「目录/相对路径」,
 /// 按路径排序。先剥掉 `//` 开头的注释行,比对口径同 sourceCount。钉「这个读取器只在后台那一处被读」用:
 /// 主线程上再冒出一处同步读,这份清单就多一条。
 func appCodeOccurrences(of snippet: String) -> [String] {
-    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     var hits: [String] = []
+    for file in appCodeFiles where sourceBytes(file.text, contain: snippet) {
+        let code = strippingCommentLines(file.text)
+        hits += Array(repeating: file.label, count: sourceCount(code, snippet))
+    }
+    return hits.sorted()
+}
+
+/// App 与 Core 两个目标的全部 `.swift`(「目录/相对路径」和全文),进程里第一次用到时读一遍,之后各次
+/// `appCodeOccurrences` 共用。见 15 章决策 154。
+private let appCodeFiles: [(label: String, text: String)] = {
+    let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    var files: [(label: String, text: String)] = []
     for dir in ["lyrimuse", "LyrimuseCore"] {
         let root = sources.appendingPathComponent(dir)
         guard let walker = FileManager.default.enumerator(atPath: root.path) else { continue }
         for case let rel as String in walker where rel.hasSuffix(".swift") {
-            guard let text = try? String(contentsOfFile: root.appendingPathComponent(rel).path, encoding: .utf8),
-                  sourceBytes(text, contain: snippet) else { continue }
-            let code = text.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
-            hits += Array(repeating: "\(dir)/\(rel)", count: sourceCount(code, snippet))
+            guard let text = try? String(contentsOfFile: root.appendingPathComponent(rel).path, encoding: .utf8) else { continue }
+            files.append(("\(dir)/\(rel)", text))
         }
     }
-    return hits.sorted()
+    return files
+}()
+
+/// 去掉整行注释(行首空白之后是 `//` 的行),其余行原样用 `\n` 拼回。结果跟
+/// `text.split(separator: "\n", omittingEmptySubsequences: false).filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")`
+/// 一样,按字节切行、判行首:逐字符切整篇在 debug 构建下慢几十倍。行首空白里有非 ASCII 字符、`//` 后面紧跟非 ASCII 字符的行,
+/// 以及带 `\r` 的整篇,照上面那句逐字符判(组合附加符、CRLF 按字符算时结果不同)。见 15 章决策 154。
+func strippingCommentLines<S: StringProtocol>(_ text: S) -> String {
+    var source = String(text)
+    func slowIsComment(_ line: Substring) -> Bool { line.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+    if sourceBytes(source, contain: "\r") {
+        return source.split(separator: "\n", omittingEmptySubsequences: false).filter { !slowIsComment($0) }.joined(separator: "\n")
+    }
+    return source.withUTF8 { bytes -> String in
+        var out: [UInt8] = []
+        out.reserveCapacity(bytes.count)
+        var kept = false
+        var start = 0
+        while start <= bytes.count {
+            let end = start < bytes.count
+                ? memchr(bytes.baseAddress! + start, 0x0A, bytes.count - start)
+                    .map { bytes.baseAddress!.distance(to: $0.assumingMemoryBound(to: UInt8.self)) } ?? bytes.count
+                : bytes.count
+            var i = start
+            while i < end, bytes[i] == 0x20 || bytes[i] == 0x09 { i += 1 }
+            let comment: Bool
+            if (i < end && bytes[i] >= 0x80) || (i + 2 < end && bytes[i] == 0x2F && bytes[i + 1] == 0x2F && bytes[i + 2] >= 0x80) {
+                comment = slowIsComment(Substring(String(decoding: UnsafeBufferPointer(rebasing: bytes[start ..< end]), as: UTF8.self)))
+            } else {
+                comment = i + 1 < end && bytes[i] == 0x2F && bytes[i + 1] == 0x2F
+            }
+            if !comment {
+                if kept { out.append(0x0A) }
+                out.append(contentsOf: UnsafeBufferPointer(rebasing: bytes[start ..< end]))
+                kept = true
+            }
+            start = end + 1
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
 }

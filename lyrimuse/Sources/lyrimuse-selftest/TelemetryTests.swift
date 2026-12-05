@@ -1504,7 +1504,7 @@ func runTelemetryTests() {
             .filter { $0.hasSuffix(".go") && !$0.hasSuffix("_test.go") }
         for name in goFiles {
             let text = (try? String(contentsOf: engineDir.appendingPathComponent(name), encoding: .utf8)) ?? ""
-            guard text.contains("LyricsSource = \"") else { continue }
+            guard sourceBytes(text, contain: "LyricsSource = \"") else { continue }
             engineSources += (localConstRE?.matches(in: text, range: NSRange(text.startIndex..., in: text)) ?? [])
                 .compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } }
         }
@@ -1680,9 +1680,10 @@ func runTelemetryTests() {
         if let files = FileManager.default.enumerator(atPath: root.path) {
             for case let rel as String in files where rel.hasSuffix(".swift") && !rel.hasPrefix("lyrimuse-selftest/")
                 && rel != "LyrimuseCore/Util/UserDefaultsChangeRelay.swift" {
-                let lines = sourceText(rel).split(separator: "\n")
-                if lines.contains(where: { line in
-                    !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && line.contains("UserDefaults.didChangeNotification")
+                let text = sourceText(rel)
+                guard sourceBytes(text, contain: "UserDefaults.didChangeNotification") else { continue }
+                if text.split(separator: "\n").contains(where: { line in
+                    !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") && sourceBytes(line, contain: "UserDefaults.didChangeNotification")
                 }) { directObservers.append(rel) }
             }
         }

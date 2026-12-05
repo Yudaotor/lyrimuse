@@ -21,10 +21,14 @@ private struct Snap: Equatable {
     var surfaces: [LyricsSyncEngine.SurfaceLyrics]
 }
 
-/// 沿时间轴每 `step` 毫秒取一次 `tickQuery` 和各展示面 `surfaceTick` 的结果,核对 `LyricsSyncEngine.nextChangeMs`
-/// 只会早不会晚:它报的时刻晚于这一点;从这一点往后第一个结果变了的取样点不早于它报的时刻;报 nil 时往后再也不变。
-/// 返回不符的取样点说明,最多 `limit` 条。
-func nextChangeViolations(_ engine: LyricsSyncEngine, from start: Int, through end: Int, step: Int,
+/// 核对 `LyricsSyncEngine.nextChangeMs` 只会早不会晚:它报的时刻晚于这一点;从这一点往后第一个结果变了的取样点不早于
+/// 它报的时刻;报 nil 时往后再也不变。返回不符的取样点说明,最多 `limit` 条。
+///
+/// 每 `step` 毫秒问一次 `nextChangeMs`;`tickQuery` 和各展示面 `surfaceTick` 的结果每 `snapStep` 毫秒取一次(nil = 同
+/// `step`),另外在每个报出来的时刻 n 和 n - 1 各取一次:报晚了的那一类,真变化落在 n 之前,n - 1 那次取样就跟着变了,
+/// 精度是 1 毫秒、不靠细网格;n 那一点同时核对「晚于此刻」。只在网格之间一闪而过、又变回原样的变化要靠 `snapStep` 取到。
+/// 没取结果的点只拿两头都在它之后的那次变化比,不会误报。见 15 章决策 154。
+func nextChangeViolations(_ engine: LyricsSyncEngine, from start: Int, through end: Int, step: Int, snapStep: Int? = nil,
                           trackEndMs: Int? = nil, limit: Int = 5) -> [String] {
     func snap(_ t: Int) -> Snap {
         let r = engine.tickQuery(atMs: t, trackEndMs: trackEndMs)
@@ -35,17 +39,34 @@ func nextChangeViolations(_ engine: LyricsSyncEngine, from start: Int, through e
                     nextWordGroups: r.nextWordGroups, gapIndex: r.gapIndex, rawGap: r.rawGapWindow,
                     surfaces: LineBreakSurface.allCases.map { engine.surfaceTick($0, atMs: t, trackEndMs: trackEndMs) })
     }
-    var times: [Int] = [], snaps: [Snap] = [], reported: [Int?] = []
+    var reportedAt: [Int: Int?] = [:]
+    var snapTimes = Set(stride(from: start, through: end, by: snapStep ?? step))
     for t in stride(from: start, through: end, by: step) {
-        times.append(t)
-        snaps.append(snap(t))
-        reported.append(engine.nextChangeMs(afterRaw: t))
+        let n = engine.nextChangeMs(afterRaw: t)
+        reportedAt[t] = n
+        if let n {
+            for p in [n - 1, n] where p >= start && p <= end { snapTimes.insert(p) }
+        }
+    }
+    let times = Set(reportedAt.keys).union(snapTimes).sorted()
+    var snaps: [Snap?] = [], reported: [Int?] = []
+    for t in times {
+        snaps.append(snapTimes.contains(t) ? snap(t) : nil)
+        if let known = reportedAt[t] {
+            reported.append(known)
+        } else {
+            reported.append(engine.nextChangeMs(afterRaw: t))
+        }
     }
     var out: [String] = []
     var firstChange: Int?
+    var later: (time: Int, snap: Snap)?
     for i in stride(from: times.count - 1, through: 0, by: -1) {
-        if i + 1 < times.count, snaps[i + 1] != snaps[i] { firstChange = times[i + 1] }
         let t = times[i]
+        if let s = snaps[i] {
+            if let later, later.snap != s { firstChange = later.time }
+            later = (t, s)
+        }
         switch (reported[i], firstChange) {
         case (let n?, _) where n <= t: out.append("@\(t) 报 \(n),不晚于此刻")
         case (let n?, let c?) where c < n: out.append("@\(t) 报 \(n),但 \(c) 已经变了")

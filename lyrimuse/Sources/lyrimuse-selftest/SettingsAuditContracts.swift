@@ -414,7 +414,7 @@ func runSettingsAuditContracts() {
         ("歌词窗口", app("SettingsView.swift"), "lyricsWindowPopover != nil", 1),
     ]
     let contentWidthHosts = (FileManager.default.enumerator(atPath: appDir.path)?.allObjects as? [String] ?? [])
-        .filter { $0.hasSuffix(".swift") && $0 != "UI/EditorToolbarButtonLabel.swift" && app($0).contains("EditorToolbarContentWidthRow(") }
+        .filter { $0.hasSuffix(".swift") && $0 != "UI/EditorToolbarButtonLabel.swift" && sourceBytes(app($0), contain: "EditorToolbarContentWidthRow(") }
         .sorted()
     expectEqual(contentWidthHosts, ["SettingsView.swift", "UI/NotchEditorStage.swift", "UI/OverlayEditorStage.swift"],
                 "编辑台工具栏摘要停住: 按内容分宽的工具栏都要接上 EditorToolbarHeldSummary,新加一段就补进下面的名单(04 章决策 101)")

@@ -371,9 +371,7 @@ func runSeasonalEasterEggTests() {
             .appendingPathComponent("lyrimuse")
         func code(_ rel: String) -> String {
             let raw = (try? String(contentsOfFile: appDir.appendingPathComponent(rel).path, encoding: .utf8)) ?? ""
-            return raw.split(separator: "\n", omittingEmptySubsequences: false)
-                .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-                .joined(separator: "\n")
+            return strippingCommentLines(raw)
         }
         let egg = code("Settings/FestivalEasterEgg.swift")
         let sidebarDecor = code("Settings/FestivalSidebarDecor.swift")

@@ -875,8 +875,7 @@ func runTouchBarTests() {
     let appDir = sourcesRoot.appendingPathComponent("lyrimuse")
     func code(_ url: URL) -> String? {
         guard let text = try? String(contentsOfFile: url.path, encoding: .utf8) else { return nil }
-        return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        return strippingCommentLines(text)
     }
 
     // 私有入口(四个类方法、两个 C 函数和它们所在的框架)只在封装文件里出现:别处要用就经 TouchBarPrivateAPI。

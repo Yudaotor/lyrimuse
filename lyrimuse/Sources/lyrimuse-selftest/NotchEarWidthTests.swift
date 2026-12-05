@@ -156,17 +156,17 @@ func runNotchEarWidthTests() {
     let telemetry = app("Settings/AppSettings+Telemetry.swift"), preview = app("UI/NotchPreviewChrome.swift")
     let recompute = sourceBody("private func recomputeGeometry(animate: Bool)", in: controller)
     func code(_ text: String) -> String {
-        text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        strippingCommentLines(text)
     }
     let removed = ["notchEarWidthsLinked", "earWidthsLinked", "notchLeftEarWidth", "notchRightEarWidth", "setEarWidthsLinked", "commitEarWidths",
                    "splitSteady", "earWidthsReadout", "earUsableRange", "NotchEarWidthsLinkedRow", "NotchEarWidthRow",
                    "includesWidthRows", "steadyCardOffset", "splitTopRowLyricsWidth", "earDragStart"]
+    let settingsCode = code(settings)
     let leftovers = removed.flatMap { name in
-        [("AppSettings", code(settings)), ("控制器", controller), ("编辑台", stage), ("浮层行", rows), ("抽屉", drawer),
+        [("AppSettings", settingsCode), ("控制器", controller), ("编辑台", stage), ("浮层行", rows), ("抽屉", drawer),
          ("快捷面板", panel), ("深链", deepLinks), ("搜索门", search), ("遥测", telemetry), ("替身 chrome", preview),
          ("chrome 协议", chrome)]
-            .filter { $0.1.contains(name) }.map { "\($0.0):\(name)" }
+            .filter { sourceBytes($0.1, contain: name) }.map { "\($0.0):\(name)" }
     }
     expectEqual(leftovers, [], "恒等宽(契约): 开关、左右耳各自的宽度、拖柄、分开时的读数和它们的入口都不在了")
     expectEqual(sourceHas(recompute, "let placement = lyricsPlacement.presentation(currentLineInEar: currentLineInEar)\nif placement == .topRow {")

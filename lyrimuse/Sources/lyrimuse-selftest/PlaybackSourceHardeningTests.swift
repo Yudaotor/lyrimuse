@@ -62,8 +62,7 @@ private func lastTrackTestHoldTests() {
     let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func code(_ path: String) -> String {
         guard let text = try? String(contentsOfFile: sourcesRoot.appendingPathComponent(path).path, encoding: .utf8) else { return "" }
-        return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        return strippingCommentLines(text)
     }
     let source = code("LyrimuseCore/Local/LocalPlaybackSource.swift")
     let apply = sourceBody("private func apply(_ rawSnapshot: MediaControlSnapshot) {", in: source)
@@ -408,8 +407,7 @@ private func wiringContracts() {
     let sourcesRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     func code(_ path: String) -> String {
         guard let text = try? String(contentsOfFile: sourcesRoot.appendingPathComponent(path).path, encoding: .utf8) else { return "" }
-        return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        return strippingCommentLines(text)
     }
     // 「网络不通」状态文件(EngineStatus)和引擎常驻进程在后台看,apply 本身不 stat、不列进程(14 章决策 194)。
     do {

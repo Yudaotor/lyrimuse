@@ -140,8 +140,8 @@ func runPluginCoverFetchTests() {
             let rel = file.path.replacingOccurrences(of: src.path + "/", with: "")
             guard !rel.hasPrefix("lyrimuse-selftest/"), !exempt.contains(rel) else { continue }
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
-            let readsCover = text.contains("\"cover_url\"") || text.contains("\"borrowed_cover_url\"") || text.contains("let coverUrl:")
-            if readsCover, !text.contains("PluginCoverOrigins.shared.note(") { unrouted.append(rel) }
+            let readsCover = ["\"cover_url\"", "\"borrowed_cover_url\"", "let coverUrl:"].contains { sourceBytes(text, contain: $0) }
+            if readsCover, !sourceBytes(text, contain: "PluginCoverOrigins.shared.note(") { unrouted.append(rel) }
         }
     }
     expectEqual(unrouted.sorted(), [], "读到 cover_url / borrowed_cover_url 的文件都记来路")

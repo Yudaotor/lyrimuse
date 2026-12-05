@@ -84,6 +84,8 @@ func runCrashHardeningTests() {
             guard !rel.hasPrefix("lyrimuse-selftest/"), !rel.hasSuffix("PipeRead.swift"),
                   !rel.hasSuffix("SafeSerialization.swift"), !rel.hasSuffix("JSONConfigDocument.swift") else { continue }
             let text = source(rel)
+            let banned = [".availableData", "readDataToEndOfFile()", "JSONSerialization.data(withJSONObject", "usingColorSpace(.sRGB) ?? .white"]
+            guard banned.contains(where: { sourceBytes(text, contain: $0) }) else { continue }
             for line in text.split(separator: "\n") {
                 let code = line.trimmingCharacters(in: .whitespaces)
                 // MediaControlClient 里嵌的 JXA 脚本(`input.availableData`)跑在 osascript 进程里,不算。

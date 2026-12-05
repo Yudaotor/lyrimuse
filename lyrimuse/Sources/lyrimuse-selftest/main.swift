@@ -106,6 +106,7 @@ let groups: [TestGroup] = [
     TestGroup(name: "settings-ui", summary: "设置页交互纯逻辑:顺序优先列表拖拽排序(滞回 / 让位 / 写回)/ 导入字体 / 配置包自报信息 / 系统语言(样例与引擎共用)/ 设置深链 / 设置窗侧栏宽度与收不起 / 关窗放内容 / 连接 ListenBrainz", run: runSettingsInteractionTests),
     TestGroup(name: "lyrics-writeback", summary: "歌词写回:能不能写的判定、Apple Music 只写文字、错误码文案与引擎对拍", run: runLyricsWritebackTests),
     TestGroup(name: "lyric-plugins", summary: "自定义歌词来源:features 往返 / App 写的 meta.json 过引擎把关 / 来源名显示 / 失败原因跟引擎对拍 / 遥测和诊断包不带插件信息", run: runLyricPluginTests),
+    TestGroup(name: "lyric-plugin-secrets", summary: "自定义歌词来源凭据:钥匙串条目名跟引擎一致 / 真起 security 读写临时钥匙串 / 读改写不互相盖掉 / 超长不存", run: runLyricPluginSecretTests),
     TestGroup(name: "lyric-plugin-remote", summary: "自定义歌词来源从网上取脚本:地址只认 https / 下载规矩(桩传输层)/ 检查更新从哪取、差在哪要重新确认 / 换目录保住旧的一份 / App 接线", run: runLyricPluginRemoteTests),
     TestGroup(name: "lyric-plugin-signing", summary: "自定义歌词来源的更新签名:签名行与公钥怎么认 / 验签 / 换钥、去钥、后来加钥 / 安装闸 / 跟引擎同一份样本对拍 / App 接线", run: runLyricPluginSigningTests),
     TestGroup(name: "lyric-plugin-auto-update", summary: "自定义歌词来源的自动检查更新:开关 / 一天一次与错开(给定时刻算)/ 失败不重试 / 结论记账与作废 / 记录文件跟着来源目录 / App 接线", run: runLyricPluginAutoUpdateTests),
@@ -119,6 +120,8 @@ let groups: [TestGroup] = [
     TestGroup(name: "contracts-identity", summary: "跨文件契约(扫源码文本):身份与路径 / 主题 / 诊断导出 / omitempty / 日志规范 / 设置页判定 / 排字语言", run: runSourceContractIdentityTests),
     TestGroup(name: "docs-local", summary: "只留本地的文档对得上:署名轮次计数 / 项目级 skill / releasing.md、AGENTS.md(CI 与提交校验里没有这些文件,整组跳过)", run: runLocalDocsTests),
     TestGroup(name: "ops-diagnostics", summary: "诊断脱敏 / 备份发现 / 导入策略 / 安全写文件 / launchd / 进程", run: runOpsDiagnosticsTests),
+    TestGroup(name: "credential-vault", summary: "凭据保险箱:叠法与引擎对拍 / 拆分 / 真起 security 读写临时钥匙串 / 限时与读不出来 / 钥匙串锁着", run: runCredentialVaultTests),
+    TestGroup(name: "process-runner", summary: "ProcessRunner:真实子进程的退出码 / 环境变量 / 超时与 SIGKILL 宽限 / 管道读空不死锁", run: runProcessRunnerTests),
     TestGroup(name: "crash-hardening", summary: "崩溃防护:读管道 / 序列化 / 取子串不抛 Objective-C 异常,布局回调改尺寸加像素容差、回差、封顶", run: runCrashHardeningTests),
     TestGroup(name: "main-thread-io", summary: "主线程不碰磁盘:按 mtime 缓存的状态文件 / 单飞的后台读 / 播放状态写盘队列 / 各观察器与启动步骤只在后台读,异常守卫,App 所在卷卸载,发版闸门", run: runMainThreadIOTests),
 ]

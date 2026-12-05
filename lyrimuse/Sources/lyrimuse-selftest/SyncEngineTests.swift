@@ -678,10 +678,10 @@ func runSyncEngineTests() {
             for (name, breaks, surfaces) in [("断句开", LineBreakOptions.all, true), ("断句关", LineBreakOptions.off, true),
                                              ("展示面都没开", LineBreakOptions.all, false)] {
                 let words = tickEngine(lyrics: "", yrc: tickYRC, bg: tickBG, breaks: breaks, offset: offset, surfaces: surfaces)
-                expectEqual(nextChangeViolations(words, from: -1500, through: 47000, step: 10, trackEndMs: 47000), [],
+                expectEqual(nextChangeViolations(words, from: -1500, through: 47000, step: 10, snapStep: 50, trackEndMs: 47000), [],
                             "下一个会变的时刻(逐字,\(name),偏移 \(offset)): 只会早不会晚")
                 let plain = tickEngine(lyrics: tickLRC, yrc: "", bg: "", breaks: breaks, offset: offset, surfaces: surfaces)
-                expectEqual(nextChangeViolations(plain, from: -1500, through: 33000, step: 10, trackEndMs: 33000), [],
+                expectEqual(nextChangeViolations(plain, from: -1500, through: 33000, step: 10, snapStep: 50, trackEndMs: 33000), [],
                             "下一个会变的时刻(整行,\(name),偏移 \(offset)): 只会早不会晚")
             }
         }

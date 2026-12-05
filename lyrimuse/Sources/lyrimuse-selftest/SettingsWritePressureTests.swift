@@ -25,7 +25,7 @@ func runSettingsWritePressureContracts() {
     for url in files {
         let rel = String(url.path.dropFirst(root.path.count + 1))
         guard !exempt.contains(rel), let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
-        for marker in ["SteppedSlider(value:", " Slider(value:"] {
+        for marker in ["SteppedSlider(value:", " Slider(value:"] where sourceBytes(text, contain: marker) {
             var search = text.startIndex
             while let hit = text.range(of: marker, range: search..<text.endIndex) {
                 search = hit.upperBound

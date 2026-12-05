@@ -731,7 +731,7 @@ func runNotchTests() {
             + ["../MenuBar/MenuBarPanelQuickSettings.swift", "../SettingsView.swift"]
         let readsOccupancy = notchSources.filter { name in
             let text = app("UI/" + name)
-            return text.contains("MenuBarOccupancy") || text.contains("occupiedSpan(") || text.contains("usableSpan(")
+            return ["MenuBarOccupancy", "occupiedSpan(", "usableSpan("].contains { sourceBytes(text, contain: $0) }
         }
         expectEqual([notchSources.count > 20 ? "ok" : "\(notchSources.count)"] + readsOccupancy, ["ok"],
                     "灵动岛宽度(守卫): 灵动岛、编辑台、快捷面板都不登记也不读菜单栏两侧占用,宽度按设定画")
@@ -4667,7 +4667,7 @@ func runNotchTests() {
                 guard let text = try? String(contentsOf: url, encoding: .utf8),
                       sourceBytes(text, contain: "durationMs") else { continue }
                 for pattern in ["anchor?.durationMs ?? ", "[anchor?.durationMs,", "anchor?.durationMs).flatMap"]
-                where text.contains(pattern) {
+                where sourceBytes(text, contain: pattern) {
                     hits.append("\(url.lastPathComponent): \(pattern)")
                 }
             }

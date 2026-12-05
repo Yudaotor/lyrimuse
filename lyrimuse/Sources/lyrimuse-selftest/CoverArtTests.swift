@@ -1103,8 +1103,10 @@ func runCoverArtTests() {
         // (见 CoverFingerprint.hash 的注释)。
         let big = synthesize(width: 600, height: 600, fill: { x, _ in x < 300 ? (0, 0, 0) : (255, 255, 255) })
         let small = synthesize(width: 64, height: 64, fill: { x, _ in x < 32 ? (0, 0, 0) : (255, 255, 255) })
-        if let big, let small {
-            let hb = CoverFingerprint.hash(of: big)
+        // 竖分割大图的指纹下面三处都要比,算一次。
+        let bigHash = big.map { CoverFingerprint.hash(of: $0) }
+        if let bigHash, let small {
+            let hb = bigHash
             let hs = CoverFingerprint.hash(of: small)
             expectEqual(CoverFingerprint.distance(hb, hs), 0, "封面指纹: 同一张图缩到不同分辨率,距离为 0")
             expectEqual(CoverFingerprint.distance(hb, hb), 0, "封面指纹: 跟自己比距离恒为 0")
@@ -1113,8 +1115,8 @@ func runCoverArtTests() {
         }
         // 上黑下白的横分割图——跟上面竖分割是完全不同的画面,距离该远超阈值。
         let rotated = synthesize(width: 600, height: 600, fill: { _, y in y < 300 ? (0, 0, 0) : (255, 255, 255) })
-        if let big, let rotated {
-            let distance = CoverFingerprint.distance(CoverFingerprint.hash(of: big), CoverFingerprint.hash(of: rotated))
+        if let bigHash, let rotated {
+            let distance = CoverFingerprint.distance(bigHash, CoverFingerprint.hash(of: rotated))
             expectEqual(distance > CoverFingerprint.motionCoverMaxDistance, true,
                         "封面指纹: 竖分割 vs 横分割是两张不同的图,距离该超过阈值(实测 \(distance))")
         } else {
@@ -1126,8 +1128,8 @@ func runCoverArtTests() {
             if x >= 280, x < 320, y >= 280, y < 320 { return (255, 200, 0) } // 中心一小块高光
             return x < 300 ? (0, 0, 0) : (255, 255, 255)
         })
-        if let big, let withSpeckle {
-            let distance = CoverFingerprint.distance(CoverFingerprint.hash(of: big), CoverFingerprint.hash(of: withSpeckle))
+        if let bigHash, let withSpeckle {
+            let distance = CoverFingerprint.distance(bigHash, CoverFingerprint.hash(of: withSpeckle))
             expectEqual(distance <= CoverFingerprint.motionCoverMaxDistance, true,
                         "封面指纹: 小范围局部装饰不该把同一张图判成不一样(实测距离 \(distance))")
         } else {

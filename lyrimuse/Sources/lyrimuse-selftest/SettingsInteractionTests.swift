@@ -1518,9 +1518,7 @@ private func popoverWrapScan() -> (offenders: [String], checked: Set<String>) {
         return nil
     }
     func code(_ s: String) -> String {
-        s.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
-            .joined(separator: "\n")
+        strippingCommentLines(s)
     }
     var offenders: [String] = []
     var checked: Set<String> = []

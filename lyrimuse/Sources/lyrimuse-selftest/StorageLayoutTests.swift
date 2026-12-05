@@ -537,9 +537,9 @@ func runStorageLayoutChecks() {
         }
         for (f, text) in goTexts {
             for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
-                for (name, stem) in zip(names, stems) where line.contains(stem + "\"") {
+                for (name, stem) in zip(names, stems) where sourceBytes(line, contain: stem + "\"") {
                     mentioned.insert(name)
-                    if dataPathMarkers.contains(where: { line.contains($0) }) { offenders.append("\(f):\(i + 1)") }
+                    if dataPathMarkers.contains(where: { sourceBytes(line, contain: $0) }) { offenders.append("\(f):\(i + 1)") }
                 }
                 if constants.contains(where: { line.contains("configFilePath(\($0))") || line.contains("configDir(), \($0))") }) {
                     offenders.append("\(f):\(i + 1)")
@@ -555,9 +555,9 @@ func runStorageLayoutChecks() {
                       let text = try? String(contentsOf: path, encoding: .utf8),
                       names.contains(where: { sourceBytes(text, contain: "\"" + $0 + "\"") }) else { continue }
                 for (i, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
-                    for name in names where line.contains("\"" + name + "\"") {
+                    for name in names where sourceBytes(line, contain: "\"" + name + "\"") {
                         mentioned.insert(name)
-                        if line.contains("configFile(") || line.contains("configDir") { offenders.append("\(rel):\(i + 1)") }
+                        if sourceBytes(line, contain: "configFile(") || sourceBytes(line, contain: "configDir") { offenders.append("\(rel):\(i + 1)") }
                     }
                 }
             }

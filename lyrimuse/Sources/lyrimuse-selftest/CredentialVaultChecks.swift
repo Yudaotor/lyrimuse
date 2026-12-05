@@ -4,7 +4,7 @@ import LyrimuseCore
 // 凭据保险箱(Core CredentialVault):叠法与引擎对拍、拆分、真起 /usr/bin/security 读写一份临时钥匙串。
 // 临时钥匙串不进搜索列表,不碰用户的登录钥匙串。
 @MainActor
-func credentialVaultChecks() {
+func runCredentialVaultTests() {
     do {
         print("\n== 凭据保险箱: 叠法(与引擎对拍) ==")
         let url = URL(fileURLWithPath: #filePath)

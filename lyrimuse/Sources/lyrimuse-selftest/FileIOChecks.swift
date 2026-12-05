@@ -99,7 +99,7 @@ func fileIOChecks() {
             guard sourceBytes(text, contain: "try?") else { continue }
             let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
             for (index, code) in lines.enumerated() {
-                guard code.contains("try?"), !code.trimmingCharacters(in: .whitespaces).hasPrefix("//") else { continue }
+                guard sourceBytes(code, contain: "try?"), !code.trimmingCharacters(in: .whitespaces).hasPrefix("//") else { continue }
                 if isBanned(statement(lines, from: index)) {
                     offenders.append("\(target)/\(url.path.replacingOccurrences(of: root.path + "/", with: "")):\(index + 1)")
                 }

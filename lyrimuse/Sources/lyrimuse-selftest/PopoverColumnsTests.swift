@@ -69,8 +69,7 @@ func runPopoverColumnsTests() {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("lyrimuse")
     func code(_ path: String) -> String {
         guard let text = try? String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) else { return "" }
-        return text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        return strippingCommentLines(text)
     }
     let design = code("Settings/SettingsDesignSystem.swift")
     let stack = sourceBody("struct SettingsRowGroupStack<Content: View>: View", in: design)
