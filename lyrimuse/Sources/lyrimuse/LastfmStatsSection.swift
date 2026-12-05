@@ -193,17 +193,26 @@ struct LastfmStatsSection: View {
 
     // MARK: - 三个数字
 
+    /// 读接口用不了时统计卡填本机数(跟最近记录卡同一个判据):今天、近 7 天数本机已上传的,总数没有本机来源、保持「—」。见 12 章决策 122。
+    private var localStats: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }
+
     private var statsCard: some View {
         SettingsCard(cornerRadius: 18) {
             HStack(spacing: 0) {
-                statCell(value: stats.overview?.today, label: L10n.t("今天"))
+                if localStats {
+                    statCell(count: localRecent.counts?.today, label: L10n.t("今天"))
+                    Divider().padding(.vertical, 10)
+                    statCell(count: localRecent.counts?.week, label: L10n.t("近 7 天"))
+                } else {
+                    statCell(value: stats.overview?.today, label: L10n.t("今天"))
+                    Divider().padding(.vertical, 10)
+                    // 跟待机页那个「近 7 天」用**同一个口径**(自然日对齐,见
+                    // IdleListeningStats.lastSevenDays)—— 两处显示同一个名字的数字,
+                    // 算法必须一致,否则用户在设置页和待机页会看到两个不同的「近 7 天」。
+                    statCell(value: weekValue, label: L10n.t("近 7 天"))
+                }
                 Divider().padding(.vertical, 10)
-                // 跟待机页那个「近 7 天」用**同一个口径**(自然日对齐,见
-                // IdleListeningStats.lastSevenDays)—— 两处显示同一个名字的数字,
-                // 算法必须一致,否则用户在设置页和待机页会看到两个不同的「近 7 天」。
-                statCell(value: weekValue, label: L10n.t("近 7 天"))
-                Divider().padding(.vertical, 10)
-                statCell(value: stats.overview?.total, label: L10n.t("总 Scrobble"))
+                statCell(value: localStats ? nil : stats.overview?.total, label: L10n.t("总 Scrobble"))
             }
             // 首次连接的后台引导同步。数字/最近记录本身不依赖这轮扫描
             // (轻请求,见 LastfmStatsService 的说明),这里只是说明"热力图/次数合并
@@ -225,7 +234,8 @@ struct LastfmStatsSection: View {
             // 只在**手上什么都没有**时画失败态。有快照/上一轮数据在显示时,一次
             // 超时不该让这张卡长出一行「重试」——本机链路 16% 超时,设置页常开时这行会反复
             // 冒出来又消失;失败的观感交给最近记录卡头那处"N 分钟前更新"变暗 + 小图标。
-            if stats.baselineFailed, stats.overview == nil {
+            // 读接口用不了时重试也拿不到,不画。
+            if stats.baselineFailed, stats.overview == nil, !localStats {
                 CardDivider()
                 retryRow { stats.refreshBaseline() }
             }
@@ -237,15 +247,48 @@ struct LastfmStatsSection: View {
     private var weekValue: Int? { stats.lastSevenDaysCount }
 
     private func statCell(value: Int?, label: String) -> some View {
+        statCell(text: value.map { $0.formatted() }, label: Text(label).font(.caption).foregroundStyle(.secondary))
+    }
+
+    /// 本机数那一格:标签后挂「本机」小标签;本机记录到了上限、窗口里可能更多时写成「200+」。
+    private func statCell(count: LastfmLocalRecent.Count?, label: String) -> some View {
+        statCell(text: count.map { $0.value.formatted() + ($0.atLeast ? "+" : "") }, label: localStatLabel(label))
+    }
+
+    private func statCell(text: String?, label: some View) -> some View {
         VStack(spacing: 2) {
-            Text(value.map { $0.formatted() } ?? "—")
+            Text(text ?? "—")
                 .font(.system(size: 24, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(value == nil ? .secondary : .primary)
-            Text(label).font(.caption).foregroundStyle(.secondary)
+                .foregroundStyle(text == nil ? .secondary : .primary)
+            label
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
+    }
+
+    /// 放不下一行(长语言、窄窗)时小标签换到标签下面。
+    private func localStatLabel(_ label: String) -> some View {
+        let tag = Text(L10n.t("本机"))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(.quaternary))
+            .lineLimit(1)
+            .fixedSize()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Text(label).font(.caption).foregroundStyle(.secondary).fixedSize()
+                tag
+            }
+            VStack(spacing: 2) {
+                Text(label).font(.caption).foregroundStyle(.secondary)
+                tag
+            }
+        }
+        .help(L10n.t("本机上传的收听"))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - 榜单
@@ -1113,7 +1156,7 @@ struct LastfmStatsSection: View {
     /// 本机记录的一行:封面(本机缓存)、歌名、歌手、待重发标记、相对时间。点一下开 Last.fm 上这首歌的页面。
     private func localRow(_ row: LastfmLocalRecent.Row) -> some View {
         HStack(spacing: 10) {
-            CachedImage(url: localRecent.coverURL(for: row) ?? lastfmCover(for: row)) {
+            CachedImage(url: localRecent.displayCoverURL(for: row)) {
                 RoundedRectangle(cornerRadius: Self.recentCoverRadius).fill(.quaternary)
             }
             .frame(width: Self.recentCoverSize, height: Self.recentCoverSize)
@@ -1143,13 +1186,6 @@ struct LastfmStatsSection: View {
             if let url = Self.trackURL(artist: row.artist, title: row.title) { NSWorkspace.shared.open(url) }
         }
         .rowHoverHighlight()
-    }
-
-    /// 本机缓存里没有封面时,用 Last.fm 那份之前查到过的(getinfo、同专辑、Apple 目录,`LastfmStatsService.coverURL(for:)`
-    /// 里的几张表,只查表、不发请求)。
-    private func lastfmCover(for row: LastfmLocalRecent.Row) -> URL? {
-        stats.coverURL(for: LastfmStatsService.RecentTrack(dup: nil, title: row.title, artist: row.artist, album: row.album,
-                                                           imageURL: nil, date: row.date))
     }
 
     /// 本机记录的翻页钮,样子同 `pagerButton`,不看服务的翻页状态。

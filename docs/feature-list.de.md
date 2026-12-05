@@ -761,7 +761,7 @@ Pro Player: den Player öffnen, wenn Lyrimuse startet, Lyrimuse öffnen, wenn de
 
 ### Scrobbeln zu Last.fm und Hörprofil
 
-Verbinde Last.fm mit einem Klick, ohne Token zu kopieren. Sieh deine Wiedergaben von heute, dieser Woche und insgesamt, Charts für Künstler, Alben und Titel mit Auf- und Abstiegen sowie „Hörspuren“: eine Jahres-Heatmap, in der ein Klick auf einen Tag dessen meistgespielte Titel zeigt, deine Hörzeiten, die Herkunft deiner Künstler und „An diesem Tag“. Jeden kürzlich gehörten Titel kannst du mit einem Klick auf Last.fm lieben. Sind die Statistiken nicht verfügbar, zeigen die letzten Scrobbles, was von diesem Mac gescrobbelt wurde.
+Verbinde Last.fm mit einem Klick, ohne Token zu kopieren. Sieh deine Wiedergaben von heute, dieser Woche und insgesamt, Charts für Künstler, Alben und Titel mit Auf- und Abstiegen sowie „Hörspuren“: eine Jahres-Heatmap, in der ein Klick auf einen Tag dessen meistgespielte Titel zeigt, deine Hörzeiten, die Herkunft deiner Künstler und „An diesem Tag“. Jeden kürzlich gehörten Titel kannst du mit einem Klick auf Last.fm lieben. Sind die Statistiken nicht verfügbar, zeigen die letzten Scrobbles, was von diesem Mac gescrobbelt wurde, und Heute und Letzte 7 Tage zählen die Scrobbles dieses Macs.
 
 - Standardmäßig aus
 - Einstellungen: Last.fm › Regeln › Scrobble-Regeln

@@ -2051,6 +2051,7 @@
 "本地暂无待补交的收听记录" = "Không có lượt phát nào trên máy đang chờ gửi bù";
 "本地歌名无检索结果，经「%@」查得正式曲名" = "Tên bài cục bộ không có kết quả, đã tìm được tên chính thức qua “%@”";
 "本地歌词文件" = "Tệp lời cục bộ";
+"本机" = "Máy này";
 "本机 IP 不在机器人的白名单中" = "IP của máy này không có trong danh sách cho phép của bot";
 "本机上传的收听" = "Scrobble gửi từ máy Mac này";
 "本机地址" = "Địa chỉ cục bộ";

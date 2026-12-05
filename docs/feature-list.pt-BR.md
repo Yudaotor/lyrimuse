@@ -761,7 +761,7 @@ Por player: abrir o player quando o Lyrimuse abre, abrir o Lyrimuse quando o pla
 
 ### Scrobble no Last.fm e perfil de audição
 
-Conecte o Last.fm com um clique, sem token para copiar. Veja as reproduções de hoje, desta semana e de sempre, as Paradas de artistas, álbuns e músicas com a variação de posição, e a “Pegada”: um mapa de calor do ano em que clicar em um dia lista as músicas mais tocadas, as horas de audição, de onde vêm seus artistas e “Neste dia”. Curta qualquer música recente com um clique. Quando as estatísticas não estão disponíveis, os scrobbles recentes mostram o que foi enviado deste Mac.
+Conecte o Last.fm com um clique, sem token para copiar. Veja as reproduções de hoje, desta semana e de sempre, as Paradas de artistas, álbuns e músicas com a variação de posição, e a “Pegada”: um mapa de calor do ano em que clicar em um dia lista as músicas mais tocadas, as horas de audição, de onde vêm seus artistas e “Neste dia”. Curta qualquer música recente com um clique. Quando as estatísticas não estão disponíveis, os scrobbles recentes mostram o que foi enviado deste Mac, e Hoje e Últimos 7 dias contam os scrobbles deste Mac.
 
 - Desativado por padrão
 - Ajustes: Last.fm › Regras › Regras de scrobble

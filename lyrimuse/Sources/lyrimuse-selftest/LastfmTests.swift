@@ -3207,8 +3207,10 @@ func runLastfmTests() {
                     && sourceHas(notifier, #"L10n.t("Scrobble 已暂停，内置 API Key 开通 Pro 后自动恢复")"#), true,
                     "key 被拒: 自己的 key 被拒(能改用内置的)和内置 key 被拒各有一条通知,先于笼统的 key 被拒判")
         let section = sourceText("lyrimuse/LastfmStatsSection.swift")
-        expectEqual(sourceHas(section, "if stats.keyRejected {") && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"), "} else if stats.keyRejected {"),
-                    true, "key 被拒: 统计页与最近播放给出说明")
+        expectEqual(sourceHas(section, "if stats.keyRejected {")
+                    && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"),
+                                 "private var showsLocal: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }"),
+                    true, "key 被拒: 统计页给出说明,最近播放改列本机上传的记录")
         let notice = sourceBody("private var keyRejectedNotice: some View", in: section)
         expectEqual(sourceHas(notice, "LastfmReadsNeedProRow(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)")
                     && sourceHas(notice, "} else if stats.readsUseBuiltinKey {") && sourceHas(notice, "LastfmReadsUseBuiltinRow()")
@@ -3218,10 +3220,8 @@ func runLastfmTests() {
         let readsRow = sourceBody("static func detail(builtin: Bool, builtinAlsoRejected: Bool) -> String", in: suggestionsSource)
         expectEqual(sourceHas(readsRow, #"L10n.t("内置 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。开通后自动恢复，Pro 会员可改用个人 API Key")"#)
                     && sourceHas(readsRow, #"L10n.t("你的 API Key 未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#)
-                    && sourceHas(readsRow, #"L10n.t("你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#)
-                    && sourceHas(sourceText("lyrimuse/UI/RecentListensPanel.swift"),
-                                 "Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)"),
-                    true, "只读被拒: 统计页说明卡和最近记录空态写「统计类功能已暂停,Scrobble 照常」,不说暂停接收 Scrobble;两把都被拒时写明内置的也没开通")
+                    && sourceHas(readsRow, #"L10n.t("你的 API Key 和内置 API Key 都未开通 Pro，统计类功能已暂停，Scrobble 照常。订阅 Pro 后自动恢复")"#),
+                    true, "只读被拒: 统计页说明卡写「统计类功能已暂停,Scrobble 照常」,不说暂停接收 Scrobble;两把都被拒时写明内置的也没开通")
         let useBuiltinRow = sourceBody("struct LastfmReadsUseBuiltinRow: View", in: suggestionsSource)
         expectEqual(sourceHas(useBuiltinRow, #"L10n.t("统计已改用内置 API Key")"#)
                     && sourceHas(useBuiltinRow, #"L10n.t("你的 API Key 未开通 Pro，订阅后自动换回")"#), true,
@@ -3385,6 +3385,49 @@ func runLastfmTests() {
                     [LastfmLocalRecent.perUserLimit, LastfmLocalRecent.perUserLimit + 25, 26],
                     "本机记录: 最多列 perUserLimit 行,留最新的")
 
+        // 统计卡的本机数(12 章决策 122):今天 = 今天零点起,近 7 天 = 今天和前 6 个自然日,同 IdleListeningStats.lastSevenDays。
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 5, hour: 15))!
+        let todayStart = cal.startOfDay(for: now)
+        func uts(_ d: Date, _ offset: TimeInterval = 0) -> Int64 { Int64(d.timeIntervalSince1970 + offset) }
+        let weekStart = cal.date(byAdding: .day, value: -6, to: todayStart)!
+        let counted: [LastfmLocalRecent.Entry] = [
+            .init(user: "u", timestamp: uts(todayStart), artist: "A", title: "today 00:00"),
+            .init(user: "u", timestamp: uts(now, -60), artist: "A", title: "today 14:59"),
+            .init(user: "u", timestamp: uts(todayStart, -1), artist: "A", title: "yesterday 23:59:59"),
+            .init(user: "u", timestamp: uts(weekStart), artist: "A", title: "6 days ago 00:00"),
+            .init(user: "u", timestamp: uts(weekStart, -1), artist: "A", title: "7 days ago 23:59:59"),
+            .init(user: "U ", timestamp: uts(now, -120), artist: "A", title: "same account other case"),
+            .init(user: "other", timestamp: uts(now, -30), artist: "X", title: "other account"),
+            .init(user: "u", timestamp: uts(now, -90), artist: "A", title: ""),
+            .init(user: "u", timestamp: uts(now, -60), artist: "A", title: "today 14:59"),
+        ]
+        let c = LastfmLocalRecent.counts(scrobbled: counted, user: " U", now: now, calendar: cal)
+        expectEqual(c, .init(today: .init(value: 3), week: .init(value: 5)),
+                    "本机数: 今天零点算今天、前一秒算昨天;近 7 天含第 6 天零点、不含第 7 天;同账号不分大小写,别的账号、缺歌名、重复条不算")
+        expectEqual(LastfmLocalRecent.counts(scrobbled: counted, user: "other", now: now, calendar: cal),
+                    .init(today: .init(value: 1), week: .init(value: 1)), "本机数: 换账号只数那个账号的")
+        expectEqual(LastfmLocalRecent.counts(scrobbled: counted, user: "", now: now, calendar: cal), .zero, "本机数: 没有账号名时为 0")
+        let fullWeek = (0..<LastfmLocalRecent.perUserLimit).map {
+            LastfmLocalRecent.Entry(user: "u", timestamp: uts(now, -Double($0) * 600), artist: "A", title: "T\($0)")
+        }
+        let fc = LastfmLocalRecent.counts(scrobbled: fullWeek, user: "u", now: now, calendar: cal)
+        expectEqual([fc.today.value, fc.week.value], [91, LastfmLocalRecent.perUserLimit], "本机数: 到上限时照数")
+        expectEqual([fc.today.atLeast, fc.week.atLeast], [false, true],
+                    "本机数: 到上限、最旧一条仍在近 7 天里 → 近 7 天写成 200+;今天的窗口在最旧一条之后,数是全的")
+        let notFull = Array(fullWeek.dropLast())
+        expectEqual(LastfmLocalRecent.counts(scrobbled: notFull, user: "u", now: now, calendar: cal).week,
+                    .init(value: LastfmLocalRecent.perUserLimit - 1), "本机数: 没到上限不带 +")
+        let fullOld = fullWeek.enumerated().map { i, e in
+            i < 10 ? e : LastfmLocalRecent.Entry(user: "u", timestamp: uts(weekStart, -Double(i) * 60), artist: "A", title: e.title)
+        }
+        expectEqual(LastfmLocalRecent.counts(scrobbled: fullOld, user: "u", now: now, calendar: cal).week, .init(value: 10),
+                    "本机数: 到上限但最旧一条已在近 7 天之外 → 数是全的,不带 +")
+        expectEqual(LastfmLocalRecent.counts(scrobbled: fullWeek + [.init(user: "v", timestamp: uts(now), artist: "A", title: "x")],
+                                             user: "v", now: now, calendar: cal).week, .init(value: 1),
+                    "本机数: 别的账号到了上限不影响这个账号")
+
         let p2 = LastfmLocalRecent.page(capped, page: 2, pageSize: 20)
         expectEqual([p2.rows.count, p2.page, p2.totalPages, Int(p2.rows.first?.timestamp ?? 0)],
                     [20, 2, LastfmLocalRecent.perUserLimit / 20, LastfmLocalRecent.perUserLimit + 5], "本机记录: 翻页")
@@ -3406,8 +3449,45 @@ func runLastfmTests() {
                     true, "本机记录(契约): 最近记录卡按统计页同一个判据(keyRejected)切数据来源")
         let store = sourceText("lyrimuse/Settings/LastfmLocalRecentStore.swift")
         expectEqual(sourceHas(store, "LyrimusePaths.configFile(LastfmLocalRecent.fileName)")
-                    && sourceHas(store, "LastfmLocalRecent.rows(scrobbled: fileEntries, pending: LastfmMirrorStatusWatcher.shared.retryQueue,\nuser: lastfmDisplayName(config: ConfigStore.shared))"),
+                    && sourceHas(store, "let user = lastfmDisplayName(config: ConfigStore.shared)")
+                    && sourceHas(store, "LastfmLocalRecent.rows(scrobbled: fileEntries, pending: LastfmMirrorStatusWatcher.shared.retryQueue,\nuser: user)"),
                     true, "本机记录(契约): 读引擎那份文件,待重发取侧栏提示同一份队列,账号同侧栏提示")
+        expectEqual(sourceHas(store, ": preview == .empty ? .zero : LastfmLocalRecent.counts(scrobbled: fileEntries, user: user, now: Date())")
+                    && sourceHas(sourceBody("func refresh() {", in: store), "self.publish()"), true,
+                    "本机数(契约): 跟列表同一份文件、同一个账号,只数已收下的,每次 refresh 读完按此刻重算(跨零点)")
+        // 统计卡:读接口用不了时今天、近 7 天填本机数,总数保持「—」,不画「加载失败 重试」;能读时照旧读 Last.fm。
+        let statsCard = sourceBody("private var statsCard: some View {", in: section)
+        expectEqual(sourceHas(section, "private var localStats: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }")
+                    && sourceHas(statsCard, "if localStats {\nstatCell(count: localRecent.counts?.today, label: L10n.t(\"今天\"))")
+                    && sourceHas(statsCard, "statCell(count: localRecent.counts?.week, label: L10n.t(\"近 7 天\"))")
+                    && sourceHas(statsCard, "} else {\nstatCell(value: stats.overview?.today, label: L10n.t(\"今天\"))")
+                    && sourceHas(statsCard, "statCell(value: weekValue, label: L10n.t(\"近 7 天\"))")
+                    && sourceHas(statsCard, "statCell(value: localStats ? nil : stats.overview?.total, label: L10n.t(\"总 Scrobble\"))")
+                    && sourceHas(statsCard, "if stats.baselineFailed, stats.overview == nil, !localStats {"), true,
+                    "本机数(契约): 统计卡按 keyRejected 切本机数,总数保持「—」,读接口用不了时不画重试")
+        let countCell = sourceBody("private func statCell(count: LastfmLocalRecent.Count?, label: String) -> some View {", in: section)
+        expectEqual(sourceHas(countCell, #"$0.value.formatted() + ($0.atLeast ? "+" : "")"#) && sourceHas(countCell, "localStatLabel(label)")
+                    && sourceHas(sourceBody("private func localStatLabel(_ label: String) -> some View {", in: section), #"Text(L10n.t("本机"))"#),
+                    true, "本机数(契约): 到上限写成「N+」,标签后挂「本机」小标签")
+        // 停播页、歌词窗口的「播放记录」(RecentListensPanel,两处连着账号时都挂它)按同一个判据列本机记录。
+        let panel = sourceText("lyrimuse/UI/RecentListensPanel.swift").components(separatedBy: "struct PendingListensPanel: View {")[0]
+        let panelBody = sourceBody("var body: some View {", in: panel)
+        expectEqual(sourceHas(panel, "private var showsLocal: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }")
+                    && sourceHas(panelBody, "if showsLocal {\nlet paged = LastfmLocalRecent.page(localRecent.rows, page: localPage, pageSize: LastfmStatsService.recentPageSize)\nlocalContent(paged.rows)")
+                    && sourceHas(panelBody, "} else {\ncontent")
+                    && sourceHas(sourceBody("private var items: [Item] {", in: panel), "stats.recent.filter")
+                    && sourceHas(sourceBody("private func localRow(_ row: LastfmLocalRecent.Row) -> some View {", in: panel),
+                                 "CachedImage(url: localRecent.displayCoverURL(for: row))")
+                    && sourceHas(panelBody, ".task(id: showsLocal) {\nguard showsLocal else { return }\nwhile !Task.isCancelled {\nlocalRecent.refresh()"),
+                    true, "本机记录(契约): 播放记录面板能读时列 Last.fm 的,读不了时列本机记录、5 秒盯一次文件,封面同设置页那张卡")
+        let localRowBody = sourceBody("private func localRow(_ row: LastfmLocalRecent.Row) -> some View {", in: panel)
+        expectEqual(sourceHas(localRowBody, "if row.status == .pending {") && sourceHas(localRowBody, #".help(L10n.t("等待重发"))"#)
+                    && !sourceHas(localRowBody, "第 %@ 次"), true, "本机记录(契约): 面板里待重发的行挂图标,没有「第 N 次」")
+        let idle = sourceText("lyrimuse/UI/IdleStandbyView.swift")
+        let window = sourceText("lyrimuse/UI/LyricsWindowView.swift")
+        expectEqual(sourceHas(idle, "if stats.isConnected {\nRecentListensPanel(onOpenTrack: onOpenTrack)")
+                    && sourceHas(window, "if stats.isConnected {\nRecentListensPanel(onOpenTrack: onOpenTrack, showsCard: false, onArtwork: onArtwork)"),
+                    true, "本机记录(契约): 停播页右列和歌词窗口播放记录连着账号时都挂 RecentListensPanel,本机兜底跟着它走")
         let engine = sourceText("../../lyrimuse-engine/lastfmscrobbled.go")
         expectEqual(LastfmLocalRecent.fileName == "lyrimuse-lastfm-scrobbled.json"
                     && engine.contains("const lastfmScrobbledPerUser = \(LastfmLocalRecent.perUserLimit)")

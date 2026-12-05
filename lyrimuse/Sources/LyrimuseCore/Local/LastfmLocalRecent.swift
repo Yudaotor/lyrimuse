@@ -1,7 +1,8 @@
 import Foundation
 
 /// 本机已上传到 Last.fm 的收听(`lyrimuse-lastfm-scrobbled.json`,引擎 lastfmscrobbled.go 写,App 只读),加上待重发队列里还排着的。
-/// 设置页「最近记录」在只读请求用不了时列这份。纯值,单测见 LastfmTests。见 12 章决策 121。
+/// 只读请求用不了时,设置页「最近记录」、停播页和歌词窗口的「播放记录」列这份,统计卡的今天、近 7 天按它计数。纯值,单测见 LastfmTests。
+/// 见 12 章决策 121、122。
 public enum LastfmLocalRecent {
     public static let fileName = "lyrimuse-lastfm-scrobbled.json"
     /// 引擎每个账号留几条(`lastfmScrobbledPerUser`),这边列的也不超过这个数。
@@ -100,6 +101,52 @@ public enum LastfmLocalRecent {
         }
         rows.sort { $0.timestamp != $1.timestamp ? $0.timestamp > $1.timestamp : $0.title < $1.title }
         return Array(rows.prefix(perUserLimit))
+    }
+
+    /// 统计卡的一格本机数。
+    public struct Count: Equatable, Sendable {
+        public let value: Int
+        /// 本机记录已到 `perUserLimit`、留下的最旧一条仍在窗口里:窗口里实际收下的可能更多,显示成「N+」。
+        public let atLeast: Bool
+
+        public init(value: Int, atLeast: Bool = false) {
+            self.value = value
+            self.atLeast = atLeast
+        }
+    }
+
+    /// 统计卡「今天」「近 7 天」两格的本机数。
+    public struct Counts: Equatable, Sendable {
+        public let today: Count
+        public let week: Count
+
+        public init(today: Count, week: Count) {
+            self.today = today
+            self.week = week
+        }
+
+        public static let zero = Counts(today: Count(value: 0), week: Count(value: 0))
+    }
+
+    /// 当前账号已收下的条目里,时刻落在今天、近 7 天(今天和前 6 个自然日,同 `IdleListeningStats.lastSevenDays`)的条数。
+    /// 待重发的不算:还没到 Last.fm。账号比法、哪些条目算数同 `rows`;没有账号名时都是 0。
+    public static func counts(scrobbled: [Entry], user: String, now: Date, calendar: Calendar = .current) -> Counts {
+        let account = LastfmRetryQueue.accountKey(user)
+        guard !account.isEmpty else { return .zero }
+        var seen = Set<String>()
+        var stamps: [Int64] = []
+        for e in scrobbled where LastfmRetryQueue.accountKey(e.user) == account && e.timestamp > 0 && !e.title.isEmpty {
+            if seen.insert("\(e.timestamp)|\(e.title)").inserted { stamps.append(e.timestamp) }
+        }
+        let todayStart = calendar.startOfDay(for: now)
+        let weekStart = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
+        let full = stamps.count >= perUserLimit
+        let oldest = stamps.min() ?? 0
+        func count(since start: Date) -> Count {
+            let from = Int64(start.timeIntervalSince1970.rounded(.down))
+            return Count(value: stamps.filter { $0 >= from }.count, atLeast: full && oldest >= from)
+        }
+        return Counts(today: count(since: todayStart), week: count(since: weekStart))
     }
 
     /// 本机验证用的盖法(`debug/lastfm-local-recent`)。

@@ -761,7 +761,7 @@ Her çalar için ayrı: Lyrimuse açılınca çaları açma, çalar açılınca 
 
 ### Last.fm skroplama ve dinleme profili
 
-Last.fm’i tek tıkla bağlayın, kopyalanacak jeton yok. Bugünkü, bu haftaki ve tüm zamanların dinlemelerini, sıralama değişimleriyle sanatçı, albüm ve parça listelerini ve Geçmişe Bakış’ı görün: bir güne tıklayınca o günün en çok çalınan parçalarını listeleyen yıllık ısı haritası, dinleme saatleri, sanatçılarınızın nereden geldiği ve Geçmişte Bugün. Son parçalardan herhangi birini tek tıkla beğenin. İstatistikler kullanılamadığında Son Skroplamalar bu Mac’ten gönderilenleri listeler.
+Last.fm’i tek tıkla bağlayın, kopyalanacak jeton yok. Bugünkü, bu haftaki ve tüm zamanların dinlemelerini, sıralama değişimleriyle sanatçı, albüm ve parça listelerini ve Geçmişe Bakış’ı görün: bir güne tıklayınca o günün en çok çalınan parçalarını listeleyen yıllık ısı haritası, dinleme saatleri, sanatçılarınızın nereden geldiği ve Geçmişte Bugün. Son parçalardan herhangi birini tek tıkla beğenin. İstatistikler kullanılamadığında Son Skroplamalar bu Mac’ten gönderilenleri listeler; Bugün ve Son 7 gün de bu Mac’ten gönderilenleri sayar.
 
 - Saptanmış olarak kapalı
 - Ayarlar: Last.fm › Kurallar › Skroplama Kuralları

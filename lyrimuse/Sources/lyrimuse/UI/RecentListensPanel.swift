@@ -26,6 +26,8 @@ import SwiftUI
 ///   「播放记录」面板看的都是同一个页码。所以这里退场时把它拨回第 1 页 —— 不然翻到第 7 页
 ///   之后,别的消费方会一直停在第 7 页,而它的自动刷新只在第 1 页才跑(等于把那边的刷新
 ///   悄悄关掉了)。
+/// - **只读请求用不了时列本机上传的记录**(`LastfmLocalRecent.source`,同设置页最近记录卡和统计段说明卡的判据
+///   `keyRejected`):已收下的加待重发的,数据取 `LastfmLocalRecentStore`,没有「第 N 次」,翻页是本地的。见 12 章决策 122。
 struct RecentListensPanel: View {
     let onOpenTrack: (String, String) -> Void
     /// 卡片外观(圆角磨砂底 + 描边)要不要画。默认 true,匹配停播页"多张卡片摆在一起"的
@@ -41,6 +43,9 @@ struct RecentListensPanel: View {
     var onArtwork = false
 
     @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
+    /// 本机记录翻到第几页(1 起)。只这块面板自己用,不动服务的 `recentPage`。
+    @State private var localPage = 1
     /// 「第几次听」按输入记住结果(同设置页统计区的 `recentMemo`,12 章决策 105)。引用类型,读写不触发重画。
     @State private var ordinalMemo = RecentListMemo()
     @State private var hoveredID: String?
@@ -59,6 +64,20 @@ struct RecentListensPanel: View {
         }
     }
 
+    private enum LocalItem: Identifiable {
+        case header(id: String, label: String)
+        case row(LastfmLocalRecent.Row)
+
+        var id: String {
+            switch self {
+            case .header(let id, _): return "h:" + id
+            case .row(let r): return "l:" + r.id
+            }
+        }
+    }
+
+    private var showsLocal: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }
+
     private var primaryTextColor: Color { onArtwork ? .white : .primary }
     private var secondaryTextColor: Color { onArtwork ? .white.opacity(0.6) : .secondary }
     private var tertiaryTextColor: Color { onArtwork ? .white.opacity(0.4) : Color(nsColor: .tertiaryLabelColor) }
@@ -70,9 +89,20 @@ struct RecentListensPanel: View {
             // 这里**不能**再跟一个 Spacer:ScrollView 和 Spacer 都是可伸缩的,同在一个
             // VStack 里会平分剩余高度,把列表压成半截。让 content 自己吃满,翻页条靠
             // VStack 自然排在它下面。
-            content
-                .frame(maxHeight: .infinity, alignment: .top)
-            if stats.recentTotalPages > 1 { pager }
+            if showsLocal {
+                let paged = LastfmLocalRecent.page(localRecent.rows, page: localPage, pageSize: LastfmStatsService.recentPageSize)
+                localContent(paged.rows)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                if paged.totalPages > 1 {
+                    pager(page: paged.page, total: paged.totalPages, busy: false) { localPage = $0 }
+                }
+            } else {
+                content
+                    .frame(maxHeight: .infinity, alignment: .top)
+                if stats.recentTotalPages > 1 {
+                    pager(page: stats.recentPage, total: stats.recentTotalPages, busy: stats.recentPaging) { stats.goToPage($0) }
+                }
+            }
         }
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 12, trailing: 16))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -82,6 +112,14 @@ struct RecentListensPanel: View {
         .onDisappear {
             stats.setLocalCoversConsumer(coverConsumerID, onScreen: false)
             if stats.recentPage != 1 { stats.goToPage(1) }
+        }
+        // 本机记录只在列它时盯文件:5 秒一次后台 stat,mtime 变了才读(同设置页最近记录卡)。
+        .task(id: showsLocal) {
+            guard showsLocal else { return }
+            while !Task.isCancelled {
+                localRecent.refresh()
+                try? await Task.sleep(for: .seconds(5))
+            }
         }
     }
 
@@ -93,7 +131,13 @@ struct RecentListensPanel: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(secondaryTextColor)
             Spacer(minLength: 0)
-            if let updated = stats.recentUpdatedAt {
+            if showsLocal {
+                // 来源说明,同设置页最近记录卡尾部那句;占 Last.fm 那份「N 分钟前更新」的位置。
+                Text(L10n.t("本机上传的收听"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(tertiaryTextColor)
+                    .lineLimit(1)
+            } else if let updated = stats.recentUpdatedAt {
                 // 上一轮刷新失败但列表还在:只把这行时间变暗 + 小叹号,不换成失败态
                 // (跟设置页最近记录卡头同一套观感)。
                 HStack(spacing: 3) {
@@ -110,14 +154,14 @@ struct RecentListensPanel: View {
                       : updated.formatted(Date.FormatStyle(date: .abbreviated, time: .standard, locale: L10n.locale)))
             }
             Button {
-                stats.refreshBaseline(force: true)
+                if showsLocal { localRecent.refresh() } else { stats.refreshBaseline(force: true) }
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 10, weight: .semibold))
             }
             .buttonStyle(.glassIcon())
             .foregroundStyle(secondaryTextColor)
-            .disabled(stats.recentPaging)
+            .disabled(!showsLocal && stats.recentPaging)
             .help(L10n.t("刷新"))
         }
         .padding(.bottom, 10)
@@ -204,13 +248,6 @@ struct RecentListensPanel: View {
         if stats.recentPaging {
             HStack { Spacer(); ProgressView().controlSize(.small); Spacer() }
                 .padding(.vertical, 24)
-        } else if stats.keyRejected {
-            Text(LastfmReadsNeedProRow.detail(builtin: stats.builtinKeyRejected, builtinAlsoRejected: stats.builtinAlsoRejected)
-                .keepingLastfmTermsTogether)
-                .font(.system(size: 12))
-                .foregroundStyle(secondaryTextColor)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 16)
         } else if stats.baselineFailed {
             VStack(alignment: .leading, spacing: 8) {
                 Text(L10n.t("未能获取最近记录"))
@@ -232,26 +269,31 @@ struct RecentListensPanel: View {
 
     /// 停播页(有卡片)是两颗玻璃圆钮夹着页码,同设置页的玻璃按钮;歌词窗口里直接铺在封面上的那份(`showsCard == false`)
     /// 仍是两颗文字按钮,玻璃压在封面模糊图上读不出边。
-    @ViewBuilder private var pager: some View {
-        if showsCard { glassPager } else { textPager }
+    /// Last.fm 那份翻的是服务的 `recentPage`(翻页时 `busy`),本机记录翻的是 `localPage`。
+    @ViewBuilder private func pager(page: Int, total: Int, busy: Bool, go: @escaping (Int) -> Void) -> some View {
+        if showsCard {
+            glassPager(page: page, total: total, busy: busy, go: go)
+        } else {
+            textPager(page: page, total: total, busy: busy, go: go)
+        }
     }
 
-    private var glassPager: some View {
+    private func glassPager(page: Int, total: Int, busy: Bool, go: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 10) {
             Spacer(minLength: 0)
-            Button { stats.goToPage(stats.recentPage - 1) } label: {
+            Button { go(page - 1) } label: {
                 Image(systemName: "chevron.left")
             }
-            .disabled(stats.recentPage <= 1 || stats.recentPaging)
+            .disabled(page <= 1 || busy)
             .help(L10n.t("上一页"))
             .accessibilityLabel(L10n.t("上一页"))
-            Text("\(stats.recentPage) / \(max(stats.recentTotalPages, 1))")
+            Text("\(page) / \(max(total, 1))")
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(secondaryTextColor)
-            Button { stats.goToPage(stats.recentPage + 1) } label: {
+            Button { go(page + 1) } label: {
                 Image(systemName: "chevron.right")
             }
-            .disabled(stats.recentPage >= stats.recentTotalPages || stats.recentPaging)
+            .disabled(page >= total || busy)
             .help(L10n.t("下一页"))
             .accessibilityLabel(L10n.t("下一页"))
             Spacer(minLength: 0)
@@ -262,16 +304,16 @@ struct RecentListensPanel: View {
         .padding(.top, 10)
     }
 
-    private var textPager: some View {
+    private func textPager(page: Int, total: Int, busy: Bool, go: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 12) {
             Spacer(minLength: 0)
-            Button(L10n.t("上一页")) { stats.goToPage(stats.recentPage - 1) }
-                .disabled(stats.recentPage <= 1 || stats.recentPaging)
-            Text("\(stats.recentPage) / \(max(stats.recentTotalPages, 1))")
+            Button(L10n.t("上一页")) { go(page - 1) }
+                .disabled(page <= 1 || busy)
+            Text("\(page) / \(max(total, 1))")
                 .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(secondaryTextColor)
-            Button(L10n.t("下一页")) { stats.goToPage(stats.recentPage + 1) }
-                .disabled(stats.recentPage >= stats.recentTotalPages || stats.recentPaging)
+            Button(L10n.t("下一页")) { go(page + 1) }
+                .disabled(page >= total || busy)
             Spacer(minLength: 0)
         }
         .controlSize(.small)
@@ -295,6 +337,91 @@ struct RecentListensPanel: View {
         for day in RelativeDayFormat.dayGroups(rows.map { $0.date ?? .distantPast }) {
             out.append(.header(id: day.group.id, label: day.label))
             out += day.group.range.map { .row(rows[$0], counts[$0]) }
+        }
+        return out
+    }
+
+    // MARK: 本机记录
+
+    /// 这一页的本机记录:按天分组,行跟 Last.fm 那份同样子,没有「第 N 次」,待重发的在时间前挂个图标。文件第一次还没读完时留空白。
+    @ViewBuilder private func localContent(_ rows: [LastfmLocalRecent.Row]) -> some View {
+        if rows.isEmpty {
+            if localRecent.loaded {
+                Text(L10n.t("暂无本机上传记录"))
+                    .font(.system(size: 12))
+                    .foregroundStyle(tertiaryTextColor)
+                    .padding(.vertical, 16)
+            }
+        } else {
+            ScrollView(.vertical) {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Self.localItems(rows)) { item in
+                        switch item {
+                        case .header(_, let label):
+                            Text(label)
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(tertiaryTextColor)
+                                .padding(.top, 10)
+                                .padding(.bottom, 4)
+                                .padding(.horizontal, 4)
+                        case .row(let row):
+                            localRow(row)
+                        }
+                    }
+                }
+            }
+            .scrollIndicators(.never)
+        }
+    }
+
+    private func localRow(_ row: LastfmLocalRecent.Row) -> some View {
+        let id = "l:" + row.id
+        let hovering = hoveredID == id
+        return HStack(spacing: 10) {
+            CachedImage(url: localRecent.displayCoverURL(for: row)) {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(LastfmStatsSection.stableColor(for: row.artist).opacity(0.5))
+            }
+            .frame(width: 26, height: 26)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            Text("\(TrackNameDisplay.cleaned(row.title)) · \(TrackNameDisplay.cleaned(row.artist))")
+                .font(.system(size: 12.5))
+                .foregroundStyle(primaryTextColor)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 12)
+            if row.status == .pending {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 10))
+                    .foregroundStyle(tertiaryTextColor)
+                    .help(L10n.t("等待重发"))
+                    .accessibilityLabel(L10n.t("等待重发"))
+            }
+            Text(RelativeDayFormat.timeFormatter.string(from: row.date))
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(tertiaryTextColor)
+        }
+        .padding(.vertical, 5)
+        .padding(.horizontal, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(hovering ? hoverFillColor : .clear))
+        .contentShape(Rectangle())
+        .onHover { hoveredID = $0 ? id : (hoveredID == id ? nil : hoveredID) }
+        .onTapGesture { onOpenTrack(row.title, row.artist) }
+        .help(L10n.t("在 Apple Music 中打开"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(Text(L10n.t("在 Apple Music 中打开")))
+        .accessibilityAction { onOpenTrack(row.title, row.artist) }
+    }
+
+    /// 一页本机记录(已从新到旧)加日期分隔行,整页一次分组(同 `items`)。
+    private static func localItems(_ rows: [LastfmLocalRecent.Row]) -> [LocalItem] {
+        var out: [LocalItem] = []
+        for day in RelativeDayFormat.dayGroups(rows.map(\.date)) {
+            out.append(.header(id: day.group.id, label: day.label))
+            out += day.group.range.map { .row(rows[$0]) }
         }
         return out
     }

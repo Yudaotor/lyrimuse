@@ -761,7 +761,7 @@ Bấm vào tên bài hát, nghệ sĩ hoặc album trong cửa sổ lời hoặc
 
 ### Scrobble lên Last.fm và hồ sơ nghe nhạc
 
-Kết nối Last.fm bằng một lần bấm, không cần sao chép token. Xem lượt nghe hôm nay, tuần này và từ trước đến nay, bảng xếp hạng nghệ sĩ, album và bài hát kèm thay đổi thứ hạng, và “Dấu chân”: bản đồ nhiệt cả năm (bấm vào một ngày để xem các bài phát nhiều nhất hôm đó), khung giờ nghe, nơi các nghệ sĩ bạn nghe đến từ, và “Ngày này năm xưa”. Yêu thích bất kỳ bài nào vừa nghe chỉ bằng một lần bấm. Khi không dùng được thống kê, mục Scrobble gần đây liệt kê các bài đã gửi từ máy Mac này.
+Kết nối Last.fm bằng một lần bấm, không cần sao chép token. Xem lượt nghe hôm nay, tuần này và từ trước đến nay, bảng xếp hạng nghệ sĩ, album và bài hát kèm thay đổi thứ hạng, và “Dấu chân”: bản đồ nhiệt cả năm (bấm vào một ngày để xem các bài phát nhiều nhất hôm đó), khung giờ nghe, nơi các nghệ sĩ bạn nghe đến từ, và “Ngày này năm xưa”. Yêu thích bất kỳ bài nào vừa nghe chỉ bằng một lần bấm. Khi không dùng được thống kê, mục Scrobble gần đây liệt kê các bài đã gửi từ máy Mac này, còn Hôm nay và 7 ngày qua đếm số Scrobble từ máy Mac này.
 
 - Tắt theo mặc định
 - Cài đặt: Last.fm › Quy tắc › Quy tắc Scrobble

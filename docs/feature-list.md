@@ -761,7 +761,7 @@ Per player: open the player when Lyrimuse opens, open Lyrimuse when the player o
 
 ### Last.fm scrobbling and listening profile
 
-Connect Last.fm in one click, no token to copy. See today's, this week's and all-time listening, artist, album and track charts with movement, and Footprints: a year heatmap where clicking a day lists its most played songs, listening hours, where your artists come from, and On This Day. Love any recent track with a click. When stats are unavailable, Recent Scrobbles lists what this Mac has scrobbled.
+Connect Last.fm in one click, no token to copy. See today's, this week's and all-time listening, artist, album and track charts with movement, and Footprints: a year heatmap where clicking a day lists its most played songs, listening hours, where your artists come from, and On This Day. Love any recent track with a click. When stats are unavailable, Recent Scrobbles lists what this Mac has scrobbled, and Today and Past 7 Days count scrobbles from this Mac.
 
 - Off by default
 - Settings: Last.fm › Rules › Scrobble Rules

@@ -761,7 +761,7 @@ Pour chaque lecteur : ouvrir le lecteur à l’ouverture de Lyrimuse, ouvrir Ly
 
 ### Scrobbles Last.fm et profil d’écoute
 
-Connectez Last.fm en un clic, sans jeton à copier. Consultez vos écoutes du jour, de la semaine et de tous les temps, des classements d’artistes, d’albums et de morceaux avec leur évolution, et l’Empreinte : une carte thermique de l’année où cliquer sur un jour liste ses morceaux les plus écoutés, vos heures d’écoute, l’origine de vos artistes, et « Ce jour-là ». Adorez n’importe quel morceau récent d’un clic. Quand les statistiques sont indisponibles, les scrobbles récents listent ce qui a été envoyé depuis ce Mac.
+Connectez Last.fm en un clic, sans jeton à copier. Consultez vos écoutes du jour, de la semaine et de tous les temps, des classements d’artistes, d’albums et de morceaux avec leur évolution, et l’Empreinte : une carte thermique de l’année où cliquer sur un jour liste ses morceaux les plus écoutés, vos heures d’écoute, l’origine de vos artistes, et « Ce jour-là ». Adorez n’importe quel morceau récent d’un clic. Quand les statistiques sont indisponibles, les scrobbles récents listent ce qui a été envoyé depuis ce Mac, et Aujourd’hui et 7 derniers jours comptent les scrobbles de ce Mac.
 
 - Désactivée par défaut
 - Réglages : Last.fm › Règles › Règles de scrobble

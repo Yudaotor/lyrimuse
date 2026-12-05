@@ -761,7 +761,7 @@ Se ajusta por reproductor: abrir el reproductor al abrir Lyrimuse, abrir Lyrimus
 
 ### Scrobble y perfil de escucha en Last.fm
 
-Conecta Last.fm con un clic, sin copiar ningún token. Consulta tus reproducciones de hoy, de los últimos 7 días y en total, y las listas de artistas, álbumes y canciones con sus cambios de puesto; «Huella» ofrece un mapa de calor del año (haz clic en un día para ver lo que más escuchaste), las horas de escucha, los países y regiones de tus artistas habituales y «Un día como hoy». Cualquier canción reciente se puede marcar como favorita con el corazón. Cuando las estadísticas no están disponibles, los scrobbles recientes muestran lo que se ha enviado desde este Mac.
+Conecta Last.fm con un clic, sin copiar ningún token. Consulta tus reproducciones de hoy, de los últimos 7 días y en total, y las listas de artistas, álbumes y canciones con sus cambios de puesto; «Huella» ofrece un mapa de calor del año (haz clic en un día para ver lo que más escuchaste), las horas de escucha, los países y regiones de tus artistas habituales y «Un día como hoy». Cualquier canción reciente se puede marcar como favorita con el corazón. Cuando las estadísticas no están disponibles, los scrobbles recientes muestran lo que se ha enviado desde este Mac, y Hoy y Últimos 7 días cuentan los scrobbles de este Mac.
 
 - Desactivada por omisión
 - Ajustes: Last.fm › Reglas › Reglas de scrobble

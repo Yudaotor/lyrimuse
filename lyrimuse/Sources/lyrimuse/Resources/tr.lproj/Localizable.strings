@@ -2051,6 +2051,7 @@
 "本地暂无待补交的收听记录" = "Bu Mac’te bekleyen skroplama yok";
 "本地歌名无检索结果，经「%@」查得正式曲名" = "Yerel parça adıyla sonuç bulunamadı; resmi ad “%@” üzerinden bulundu";
 "本地歌词文件" = "Yerel şarkı sözü dosyası";
+"本机" = "Bu Mac";
 "本机 IP 不在机器人的白名单中" = "Bu Mac’in IP adresi botun izin listesinde değil";
 "本机上传的收听" = "Bu Mac’ten gönderilen skroplamalar";
 "本机地址" = "Yerel Adres";

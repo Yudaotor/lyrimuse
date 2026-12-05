@@ -2142,6 +2142,7 @@
 "本地暂无待补交的收听记录" = "Keine lokalen Scrobbles ausstehend";
 "本地歌名无检索结果，经「%@」查得正式曲名" = "Lokaler Titel ergab nichts; offizieller Titel über „%@“ gefunden";
 "本地歌词文件" = "Lokale Liedtextdatei";
+"本机" = "Dieser Mac";
 "本机 IP 不在机器人的白名单中" = "Die IP dieses Mac steht nicht auf der Zulassungsliste des Bots";
 "本机上传的收听" = "Von diesem Mac gescrobbelt";
 "本机地址" = "Lokale Adresse";
