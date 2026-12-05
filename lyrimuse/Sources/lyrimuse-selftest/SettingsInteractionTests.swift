@@ -881,6 +881,12 @@ func runSettingsInteractionTests() {
                     && sourceHas(loader, "NotificationPreview.previewCacheKey(kind, source: source, topN: features.digestTopN, pushMinutes: features.digestPushMinutes, lang: .ui)")
                     && !sourceHas(loader, "cache[kind]"), true,
                     "预览缓存(契约): App 侧按 previewCacheKey 取、存")
+        // 12 章决策 120:封面先同步查解码缓存,命中时第一帧就是封面;AsyncImage 每次出现都从空白开始,会先闪渐变占位。
+        let coverView = sourceBody("private struct NotificationCoverImage", in: previewCard)
+        expectEqual(!sourceHas(previewCard, "AsyncImage(")
+                    && sourceHas(sourceBody("fileprivate func cover(", in: previewCard), "NotificationCoverImage(url: URL(string: stats.coverURL)")
+                    && sourceHas(coverView, "_image = State(initialValue: url.flatMap { ImageMemoryCache.shared.image(for: $0, variant: .original) })"), true,
+                    "推送预览封面(契约): 构造时同步取内存缓存,不用 AsyncImage")
     }
 
     // ---- 推送提醒第二期:按档选渠道、推送时间、每类列出(15 章决策 72;默认渠道已去掉,见 15 章决策 76;静默时段换成推送时间,见 15 章决策 77)----

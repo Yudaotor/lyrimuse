@@ -410,12 +410,18 @@ struct DiscordAvatarImage: View {
     }
 }
 
-/// 身份区 Discord 那一行的头像,以及 Discord 页预览里的头像框。连上 Discord 时按握手拿到的账号各取一次
+/// Discord 页页头账号胶囊和预览里的头像、横幅色、头像框。连上 Discord 时按握手拿到的账号各取一次
 /// (`DiscordUser.avatarURL`、`avatarDecorationURL`),只在内存里缓存,不落盘、不加 UserDefaults 键;失败后 10 分钟内
-/// 不重试。下载记进 NetworkAuditLog。
+/// 不重试。下载记进 NetworkAuditLog。单例在 App 启动时建好(`warmUp`),连上就取,不等 Discord 页画出来。
 @MainActor
 final class DiscordAvatarStore: ObservableObject {
     static let shared = DiscordAvatarStore()
+
+    /// App 启动时调一次(AppDelegate):建好单例、开始盯连接状态。别改成等 Discord 页第一次用到才建:那样进页面的头一帧
+    /// 横幅是 Discord 蓝紫、头像是 Discord 标志,取到头像后才换成头像和它的平均色,看着是闪了一下(12 章决策 120)。
+    static func warmUp() {
+        _ = shared
+    }
 
     @Published private(set) var image: NSImage?
     /// 头像的平均色:没设横幅的人,Discord 用头像的主色画资料卡横幅,预览照这个画。

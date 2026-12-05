@@ -1,3 +1,4 @@
+import AppKit
 import LyrimuseCore
 import SwiftUI
 
@@ -321,15 +322,7 @@ extension NotificationPreviewCard {
         let placeholder = RoundedRectangle(cornerRadius: corner, style: .continuous)
             .fill(LinearGradient(colors: [Color(hex: 0xE5484D), Color(hex: 0x8E44AD)], startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay(Image(systemName: "music.note").font(.system(size: (size ?? height ?? 60) * 0.32, weight: .semibold)).foregroundStyle(.white.opacity(0.9)))
-        return AsyncImage(url: URL(string: stats.coverURL)) { phase in
-            if let image = phase.image {
-                // 专辑封面是方图:整张显示,不裁(推出去的也是整张)。
-                image.resizable().aspectRatio(contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-            } else {
-                placeholder
-            }
-        }
+        return NotificationCoverImage(url: URL(string: stats.coverURL), corner: corner) { placeholder }
         .frame(width: size, height: height ?? size)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
     }
@@ -578,5 +571,45 @@ private extension Color {
     /// 0xRRGGBB。
     init(hex: UInt32) {
         self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+    }
+}
+
+/// 推送预览里的专辑封面:整张显示、不裁(专辑封面是方图,推出去的也是整张),图本身切圆角。
+/// 解码结果取自 `ImageMemoryCache`,构造时就同步查一次,命中时第一帧就是封面;没命中才先画占位、取到再换。
+/// 别换回 AsyncImage:它每次出现都从空白开始,预览每打开一次都先画渐变占位再换成封面。
+private struct NotificationCoverImage<Placeholder: View>: View {
+    let url: URL?
+    let corner: CGFloat
+    let placeholder: () -> Placeholder
+    @State private var image: NSImage?
+
+    init(url: URL?, corner: CGFloat, @ViewBuilder placeholder: @escaping () -> Placeholder) {
+        self.url = url
+        self.corner = corner
+        self.placeholder = placeholder
+        _image = State(initialValue: url.flatMap { ImageMemoryCache.shared.image(for: $0, variant: .original) })
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: url) {
+            guard let url else {
+                image = nil
+                return
+            }
+            if let hit = ImageMemoryCache.shared.image(for: url, variant: .original) {
+                if image !== hit { image = hit }
+                return
+            }
+            guard let loaded = await ImageMemoryCache.shared.load(url, variant: .original), !Task.isCancelled else { return }
+            image = loaded
+        }
     }
 }

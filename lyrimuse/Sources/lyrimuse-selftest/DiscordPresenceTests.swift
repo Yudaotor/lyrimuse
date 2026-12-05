@@ -1417,6 +1417,14 @@ private func checkDiscordWiring() {
     }
     expectEqual(sourceBytes(code("lyrimuse/AppDelegate.swift"), contain: "DiscordPresenceController.shared.start()"), true,
                 "Discord(接线): App 启动时开始盯")
+    // 12 章决策 120:头像在 App 启动时就开始取,不等 Discord 页画出来;单例一建就盯连接状态,连上就取。
+    let avatarChrome = code("lyrimuse/Settings/SettingsSidebarChrome.swift")
+    let avatarStoreBody = sourceBody("final class DiscordAvatarStore", in: avatarChrome)
+    expectEqual(sourceBytes(code("lyrimuse/AppDelegate.swift"), contain: "DiscordAvatarStore.warmUp()")
+                && sourceHas(sourceBody("static func warmUp()", in: avatarStoreBody), "_ = shared")
+                && sourceHas(sourceBody("private init()", in: avatarStoreBody), "DiscordPresenceController.shared.$status")
+                && sourceHas(sourceBody("private init()", in: avatarStoreBody), "self?.load(user.avatarURL(), .avatar)"), true,
+                "Discord(接线): 头像和横幅色在 App 启动时就开始取,进 Discord 页头一帧不先画蓝紫横幅再换")
     let controller = code("lyrimuse/Settings/DiscordPresenceController.swift")
     // 12 章决策 99:测试播放在组曲目时就挡掉(预览同一条路);租约启动时读一次,深链改完送进来。
     let makeTrackBody = sourceBody("private func makeTrack(", in: controller)
