@@ -1646,19 +1646,21 @@ final class MenuBarStatusItem: NSObject {
 
     /// 收窄后整格的上限;nil = 没收窄过。
     private var fitCap: CGFloat?
+    /// 收窄时减过一次半(估长不可信、或收窄后的那一格也被藏掉),再藏掉就只留图标。
+    private var fitHalved = false
     /// 收窄过仍放不下(或估不出还能放多宽),只留图标。
     private var fitIconOnly = false {
         didSet { if fitStatus.lyricsWithdrawn != fitIconOnly { fitStatus.lyricsWithdrawn = fitIconOnly } }
     }
     /// 上一次判成在菜单栏上时,内容那一段的屏幕坐标。
     private var lastPlacedContent: CGRect?
-    /// 上一次放宽:放宽前的上限和只留图标、在哪块屏上估出能放多长、当时左边让给别家多宽。之后又被藏掉就退回放宽前,
-    /// 并记进 `widenBlock`。
-    private var lastWiden: (cap: CGFloat?, iconOnly: Bool, room: CGFloat, neighbors: CGFloat, screen: CGRect)?
-    /// 同一块屏上按 `room` 放宽(或收窄)失败过:这块屏上估出来不比 `room` 多出 `widenStep`、别家让出的宽度也没变过
-    /// `widenStep`(`neighborsChanged`)的不再放宽。`until` 到期前有效,nil = 不按时间失效(连着失败两次起,
-    /// `MenuBarStatusItemFit.widenRetryDelay`);`failures` 是同一个估长连着失败几次。
-    private var widenBlock: (room: CGFloat, neighbors: CGFloat, screen: CGRect, until: Date?, failures: Int)?
+    /// 上一次放宽:放宽前的上限和只留图标、排的长度、在哪块屏上估出能放多长、当时左边让给别家多宽。之后又被藏掉
+    /// 就退回放宽前,并记进 `widenBlock`。
+    private var lastWiden: (cap: CGFloat?, iconOnly: Bool, length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect)?
+    /// 同一块屏上排 `length`(当时估长 `room`、扣别家 `neighbors`)放不下过:按 `MenuBarStatusItemFit.widenBlocked`
+    /// 筛掉差不多的再试。`until` 到期前有效,nil = 不按时间失效(连着失败两次起,`widenRetryDelay`);
+    /// `failures` 是同一次尝试连着失败几次。
+    private var widenBlock: (length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect, until: Date?, failures: Int)?
     /// `widenBlock` 到期时补一次判定。
     private var widenRetry: DispatchWorkItem?
     /// 上次看到「显示隐藏菜单栏项目」按钮时,按钮右边、自己左边那几家(进程号)和在哪块屏。没有按钮时估长只扣它们。
@@ -1905,16 +1907,17 @@ final class MenuBarStatusItem: NSObject {
         return result.width
     }
 
-    /// 放宽(或收窄)在这块屏上按 `room` 失败一次,记进 `widenBlock`:跟上一次是同一个估长(差不到 `widenStep`、
-    /// 别家让出的宽度也没变)就累加次数。头一次到期补一次判定,两次起不再按时间试。
-    private func recordFitFailure(room: CGFloat, neighbors: CGFloat, screen: CGRect) {
+    /// 在这块屏上排 `length`(估长 `room`、扣别家 `neighbors`)放不下,记进 `widenBlock`:跟上一次是同一次尝试
+    /// (长度、估长都差不到 `widenStep`,别家让出的宽度也没变)就累加次数。头一次到期补一次判定,两次起不再按时间试。
+    private func recordFitFailure(length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect) {
         let same = widenBlock.map {
-            $0.screen == screen && abs($0.room - room) < MenuBarStatusItemFit.widenStep
+            $0.screen == screen && abs($0.length - length) < MenuBarStatusItemFit.widenStep
+                && abs($0.room - room) < MenuBarStatusItemFit.widenStep
                 && !MenuBarStatusItemFit.neighborsChanged(neighbors, since: $0.neighbors)
         } ?? false
         let failures = same ? (widenBlock?.failures ?? 0) + 1 : 1
         let delay = MenuBarStatusItemFit.widenRetryDelay(failures: failures)
-        widenBlock = (room, neighbors, screen, delay.map { Date().addingTimeInterval($0) }, failures)
+        widenBlock = (length, room, neighbors, screen, delay.map { Date().addingTimeInterval($0) }, failures)
         widenRetry?.cancel()
         widenRetry = nil
         guard let delay else { return }
@@ -1929,21 +1932,25 @@ final class MenuBarStatusItem: NSObject {
         let screens = Self.fitScreens()
         guard let screen = MenuBarStatusItemFit.screen(of: content, in: screens)?.frame else { return }
         let neighbors = neighborWidth(content: content, screens: screens)
-        let block = widenBlock.flatMap {
-            $0.screen == screen && ($0.until.map { Date() < $0 } ?? true)
-                && !MenuBarStatusItemFit.neighborsChanged(neighbors, since: $0.neighbors) ? $0.room : nil
-        }
         let room = fittingLength(content: content, screens: screens, neighbors: neighbors)
+        let full = fullSlotLength
         guard let widening = MenuBarStatusItemFit.widening(
-            room: room, cap: fitCap, iconOnly: fitIconOnly, fullLength: fullSlotLength,
-            minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth, blockedRoom: block),
+            room: room, cap: fitCap, iconOnly: fitIconOnly, fullLength: full,
+            minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth),
             let room
         else { return }
-        lastWiden = (fitCap, fitIconOnly, room, neighbors, screen)
+        let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)
+        if let block = widenBlock, block.screen == screen, block.until.map({ Date() < $0 }) ?? true,
+           MenuBarStatusItemFit.widenBlocked(attempt: length, room: room, neighbors: neighbors,
+                                             failed: (block.length, block.room, block.neighbors)) {
+            return
+        }
+        lastWiden = (fitCap, fitIconOnly, length, room, neighbors, screen)
         switch widening {
         case .uncap:
             logger.notice("status item room \(room, privacy: .public) (neighbors \(neighbors, privacy: .public)) at \(content.maxX, privacy: .public), lyrics back uncapped")
             fitCap = nil
+            fitHalved = false
         case .cap(let cap):
             logger.notice("status item room \(room, privacy: .public) (neighbors \(neighbors, privacy: .public)) at \(content.maxX, privacy: .public), widening to \(cap, privacy: .public)")
             fitCap = cap
@@ -1962,9 +1969,9 @@ final class MenuBarStatusItem: NSObject {
         let hiddenOn = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens)?.frame
         if hiddenOn != nil { _ = neighborWidth(content: hiddenContent, screens: screens) }
         if hiddenOn == nil || hiddenOn == widen.screen {
-            recordFitFailure(room: widen.room, neighbors: widen.neighbors, screen: widen.screen)
+            recordFitFailure(length: widen.length, room: widen.room, neighbors: widen.neighbors, screen: widen.screen)
             let retry = widenBlock?.until.map { "retry in \(Int($0.timeIntervalSinceNow.rounded()))s" } ?? "waiting for the neighbors to change"
-            logger.notice("status item hidden after widening to room \(widen.room, privacy: .public) (neighbors \(widen.neighbors, privacy: .public), now \(self.lastNeighborWidth ?? -1, privacy: .public)), \(retry, privacy: .public)")
+            logger.notice("status item hidden after widening to \(widen.length, privacy: .public) (room \(widen.room, privacy: .public), neighbors \(widen.neighbors, privacy: .public), now \(self.lastNeighborWidth ?? -1, privacy: .public)), \(retry, privacy: .public)")
         } else {
             logger.notice("status item hidden on another screen after widening, back to the previous fit")
         }
@@ -1991,19 +1998,21 @@ final class MenuBarStatusItem: NSObject {
         let at = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens) != nil ? hiddenContent : lastPlacedContent
         let neighbors = at.map { neighborWidth(content: $0, screens: screens) } ?? 0
         let room = at.flatMap { fittingLength(content: $0, screens: screens, neighbors: neighbors) }
-        let narrowedCap = fitCap
-        switch MenuBarStatusItemFit.fallback(hiddenLength: length, fittingLength: room, narrowedBefore: fitCap != nil,
+        let narrowed = fitCap != nil
+        switch MenuBarStatusItemFit.fallback(hiddenLength: length, fittingLength: room, narrowedBefore: narrowed,
+                                             halvedBefore: fitHalved,
                                              minimumLength: MenuBarStatusItemFit.minimumLyricsWidth + reservedSlotWidth) {
         case .narrow(let cap):
             logger.notice("status item hidden at \(length, privacy: .public) (room \(room ?? -1, privacy: .public), neighbors \(neighbors, privacy: .public)), narrowing to \(cap, privacy: .public)")
+            if narrowed || (room ?? 0) >= length { fitHalved = true }
             fitCap = cap
         case .iconOnly:
             logger.notice("status item hidden at \(length, privacy: .public) (room \(room ?? -1, privacy: .public), neighbors \(neighbors, privacy: .public)), icon only")
             fitIconOnly = true
-            // 收窄后的那一格也放不下,算这个长度失败一次:只留图标后不马上按差不多的估长放宽回去。
-            if let narrowedCap, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {
-                recordFitFailure(room: narrowedCap, neighbors: neighbors, screen: screen)
-            }
+        }
+        // 收窄后的那一格也放不下,算这个长度失败一次:之后不马上按差不多的长度放宽回去。
+        if narrowed, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {
+            recordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)
         }
         refresh()
     }
@@ -2014,6 +2023,7 @@ final class MenuBarStatusItem: NSObject {
         widenBlock = nil
         withdrawHeld = false
         keptNeighbors = nil
+        fitHalved = false
         widenRetry?.cancel()
         widenRetry = nil
         defer { updateNeighborWatch() }
@@ -2052,7 +2062,7 @@ final class MenuBarStatusItem: NSObject {
             "debugRaise": debugRaise,
             "lastPlacedContent": lastPlacedContent.map { rect($0) as Any } ?? NSNull(),
             "lastWidenRoom": lastWiden.map { $0.room as Any } ?? NSNull(),
-            "widenBlock": widenBlock.map { ["room": $0.room, "neighbors": $0.neighbors, "failures": $0.failures,
+            "widenBlock": widenBlock.map { ["length": $0.length, "room": $0.room, "neighbors": $0.neighbors, "failures": $0.failures,
                                             "secondsLeft": $0.until.map { max(0, $0.timeIntervalSinceNow) as Any } ?? NSNull()] as Any }
                 ?? NSNull(),
             "neighbors": lastNeighborWidth.map { $0 as Any } ?? NSNull(),

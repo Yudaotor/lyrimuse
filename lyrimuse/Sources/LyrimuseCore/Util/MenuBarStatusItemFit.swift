@@ -151,30 +151,51 @@ public enum MenuBarStatusItemFit {
         screens.first(where: { isOnMenuBarRow(rect, of: $0.frame) })
     }
 
-    /// 歌词那一格被藏掉之后怎么退:还没收窄过、估得出的长度够放 `minimumLength` 又比现在短,就收窄一次;
-    /// 估出来不比现在短(估长不可信:读不到别家的项,或系统另有原因藏它)就先试一次整格减半;否则只留图标。
-    /// `minimumLength` 是歌词格 `minimumLyricsWidth` 加上歌词旁图标和余量的整格长度。
-    public static func fallback(hiddenLength: CGFloat, fittingLength: CGFloat?, narrowedBefore: Bool,
+    /// 歌词那一格被藏掉之后怎么退:还没收窄过、估得出的长度够放 `minimumLength` 又比现在短,就收窄到它;
+    /// 估出来不比现在短(估长不可信:读不到别家的项,或系统另有原因藏它)就试整格减半。收窄过的那一格也被藏掉
+    /// (估长偏大)再减半一次;减过半(`halvedBefore`)还藏掉、估不出或放不下,只留图标。减半不窄于 `minimumLength`,
+    /// 它是歌词格 `minimumLyricsWidth` 加上歌词旁图标和余量的整格长度。
+    public static func fallback(hiddenLength: CGFloat, fittingLength: CGFloat?, narrowedBefore: Bool, halvedBefore: Bool,
                                 minimumLength: CGFloat) -> Fallback {
-        guard !narrowedBefore, let fittingLength else { return .iconOnly }
-        if fittingLength >= hiddenLength {
-            let half = max(minimumLength, (hiddenLength / 2).rounded(.down))
-            return half < hiddenLength ? .narrow(half) : .iconOnly
+        if narrowedBefore {
+            return halvedBefore ? .iconOnly : halved(hiddenLength, minimumLength: minimumLength)
         }
+        guard let fittingLength else { return .iconOnly }
+        if fittingLength >= hiddenLength { return halved(hiddenLength, minimumLength: minimumLength) }
         return fittingLength >= minimumLength ? .narrow(fittingLength) : .iconOnly
+    }
+
+    private static func halved(_ length: CGFloat, minimumLength: CGFloat) -> Fallback {
+        let half = max(minimumLength, (length / 2).rounded(.down))
+        return half < length ? .narrow(half) : .iconOnly
     }
 
     /// 收窄过(`cap`)或只留图标时,这一格停稳在菜单栏上,按此刻的位置估出还能放 `room`:放得下整格(`fullLength`,
     /// 「最大宽度」排满时的长度)就撤掉上限;放得下最窄的歌词格(`minimumLength`)又比现在多出 `widenStep` 就放宽到 `room`。
-    /// `blockedRoom`:同一块屏上放宽之后又被藏掉时估的长度,还在等的时候不比它多出 `widenStep` 就不试。
+    /// 之前失败过的由调用方再按 `widenBlocked` 筛。
     public static func widening(room: CGFloat?, cap: CGFloat?, iconOnly: Bool, fullLength: CGFloat,
-                                minimumLength: CGFloat, blockedRoom: CGFloat?) -> Widening? {
+                                minimumLength: CGFloat) -> Widening? {
         guard iconOnly || cap != nil, let room else { return nil }
-        if let blockedRoom, room < blockedRoom + widenStep { return nil }
         if room >= fullLength { return .uncap }
         let shown = iconOnly ? 0 : cap ?? 0
         guard room >= minimumLength, room >= shown + widenStep else { return nil }
         return .cap(room)
+    }
+
+    /// 放宽这一下要排的整格长度:撤掉上限是整格,放宽到估长就是估长。
+    public static func attemptLength(_ widening: Widening, fullLength: CGFloat) -> CGFloat {
+        switch widening {
+        case .uncap: return fullLength
+        case .cap(let cap): return cap
+        }
+    }
+
+    /// 同一块屏上 `failed` 那次(排的长度、当时的估长、扣的别家宽度)放不下,这一次先不试:要排的不比它短出
+    /// `widenStep`、估长没比它多出 `widenStep`、别家让出的宽度也没变 `widenStep`。
+    public static func widenBlocked(attempt: CGFloat, room: CGFloat, neighbors: CGFloat,
+                                    failed: (length: CGFloat, room: CGFloat, neighbors: CGFloat)) -> Bool {
+        attempt > failed.length - widenStep && room < failed.room + widenStep
+            && !neighborsChanged(neighbors, since: failed.neighbors)
     }
 
     /// 同一块屏上同样的估长放宽失败第 `failures` 次之后,等多久按时间再试一次:头一次 1 分钟;

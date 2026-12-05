@@ -4608,6 +4608,7 @@ private struct NotchLyricRowArtworkPositionRow: View {
 /// `MenuBarWidthModeRow` / `MenuBarColorRows` 同此。
 ///
 /// 图标跟菜单栏那一行用同一个 `text.alignleft` —— 同一件事在两个展示面上该长一样。
+/// 四档放不下一行时折到标题下面(同一组「歌词颜色」那一行),不然德语、俄语的标题被挤成一个字(06 章决策 120)。
 @MainActor
 private struct NotchLyricsAlignmentRow: View {
     @ObservedObject private var settings = AppSettings.shared
@@ -4617,7 +4618,8 @@ private struct NotchLyricsAlignmentRow: View {
             icon: "text.alignleft",
             title: L10n.t("对齐方式"),
             // 「自动」那一档按什么走也写在这条 help 里(菜单栏那一行用的是另一条词条)。
-            help: L10n.t("仅作用于能完整显示的句子；「自动」按对唱声部对齐，合唱居中，无对唱信息时靠左")
+            help: L10n.t("仅作用于能完整显示的句子；「自动」按对唱声部对齐，合唱居中，无对唱信息时靠左"),
+            trailingWrapsBelow: true
         ) {
             LyricsAlignmentSegmentedControl(selection: $settings.notchLyricsAlignment,
                                             options: LyricsRestingAlignment.notchOptions)

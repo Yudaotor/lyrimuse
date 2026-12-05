@@ -2126,19 +2126,23 @@ func runMenuBarTests() {
         expectEqual(MenuBarStatusItemFit.fittingLength(content: squeezed, screens: notched, menusMaxX: nil, reservesOverflowButton: true), 260,
                     "状态栏放不下: 被挤走时按此刻的位置估,收窄到真放得下的长度")
         expectEqual(MenuBarStatusItemFit.screen(of: squeezed, in: stacked)?.frame, screen, "状态栏放不下: 内容在哪块屏的菜单栏上")
-        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 900, fittingLength: 352, narrowedBefore: false, minimumLength: 111), .narrow(352),
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 900, fittingLength: 352, narrowedBefore: false, halvedBefore: false, minimumLength: 111), .narrow(352),
                     "状态栏放不下: 头一次藏掉收窄到估出来的长度")
-        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 352, fittingLength: 300, narrowedBefore: true, minimumLength: 111), .iconOnly,
-                    "状态栏放不下: 收窄过仍藏掉就只留图标,估出来更窄也不再试")
-        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 300, fittingLength: 100, narrowedBefore: false, minimumLength: 111), .iconOnly,
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 352, fittingLength: 300, narrowedBefore: true, halvedBefore: true, minimumLength: 111), .iconOnly,
+                    "状态栏放不下: 收窄过、减过半仍藏掉就只留图标,估出来更窄也不再试")
+        expectEqual([MenuBarStatusItemFit.fallback(hiddenLength: 304, fittingLength: 304, narrowedBefore: true, halvedBefore: false, minimumLength: 111),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 200, fittingLength: nil, narrowedBefore: true, halvedBefore: false, minimumLength: 111),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 111, fittingLength: 90, narrowedBefore: true, halvedBefore: false, minimumLength: 111)],
+                    [.narrow(152), .narrow(111), .iconOnly], "状态栏放不下: 收窄后的那一格也藏掉(估长偏大)再减半一次,不窄于最窄的歌词格")
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 300, fittingLength: 100, narrowedBefore: false, halvedBefore: false, minimumLength: 111), .iconOnly,
                     "状态栏放不下: 估出来放不下最窄的歌词格就只留图标")
-        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 300, fittingLength: nil, narrowedBefore: false, minimumLength: 111), .iconOnly,
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 300, fittingLength: nil, narrowedBefore: false, halvedBefore: false, minimumLength: 111), .iconOnly,
                     "状态栏放不下: 估不出就只留图标")
-        expectEqual([MenuBarStatusItemFit.fallback(hiddenLength: 300, fittingLength: 400, narrowedBefore: false, minimumLength: 111),
-                     MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: 304, narrowedBefore: false, minimumLength: 111),
-                     MenuBarStatusItemFit.fallback(hiddenLength: 180, fittingLength: 304, narrowedBefore: false, minimumLength: 111),
-                     MenuBarStatusItemFit.fallback(hiddenLength: 111, fittingLength: 304, narrowedBefore: false, minimumLength: 111),
-                     MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: 304, narrowedBefore: true, minimumLength: 111)],
+        expectEqual([MenuBarStatusItemFit.fallback(hiddenLength: 300, fittingLength: 400, narrowedBefore: false, halvedBefore: false, minimumLength: 111),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: 304, narrowedBefore: false, halvedBefore: false, minimumLength: 111),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 180, fittingLength: 304, narrowedBefore: false, halvedBefore: false, minimumLength: 111),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 111, fittingLength: 304, narrowedBefore: false, halvedBefore: false, minimumLength: 111),
+                     MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: 304, narrowedBefore: true, halvedBefore: true, minimumLength: 111)],
                     [.narrow(150), .narrow(144), .narrow(111), .iconOnly, .iconOnly],
                     "状态栏放不下: 估出来不比现在短(估长不可信)先试一次整格减半,不窄于最窄的歌词格;收窄过就只留图标")
         // 左边要让给别家的宽度(06 章决策 119)。本机 12-05 实测:290pt 那一格(窗口 887～1193)被收进「显示隐藏菜单栏项目」按钮,
@@ -2163,7 +2167,7 @@ func runMenuBarTests() {
         let keptRoom = MenuBarStatusItemFit.fittingLength(content: hiddenWide, screens: notched, menusMaxX: nil,
                                                           reservesOverflowButton: true, neighbors: kept.width)
         expectEqual(keptRoom, 164, "状态栏放不下: 估长扣掉左边让不出的别家,1184.75 - 864.5 - 16 - 140 = 164")
-        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: keptRoom, narrowedBefore: false, minimumLength: 111),
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: keptRoom, narrowedBefore: false, halvedBefore: false, minimumLength: 111),
                     .narrow(164), "状态栏放不下: 按扣掉别家的估长收窄,不直接只留图标")
         // 只留图标之后那颗按钮不在了,收进去的几家都放回菜单栏上(本机同一时刻 Snug 866、cmux 896、Dropover 938、RunCat 968)。
         let iconContent = CGRect(x: 1171, y: 923, width: 22, height: 33)
@@ -2192,32 +2196,39 @@ func runMenuBarTests() {
         let crowded = MenuBarStatusItemFit.fittingLength(content: last, screens: notched, menusMaxX: nil,
                                                          reservesOverflowButton: true, neighbors: 234)
         expectEqual(crowded, 70, "状态栏放不下: 估长 304 扣掉别家 234")
-        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: crowded, narrowedBefore: false, minimumLength: 111),
+        expectEqual(MenuBarStatusItemFit.fallback(hiddenLength: 289.5, fittingLength: crowded, narrowedBefore: false, halvedBefore: false, minimumLength: 111),
                     .iconOnly, "状态栏放不下: 扣掉别家放不下最窄的歌词格就只留图标")
         expectEqual(MenuBarStatusItemFit.widening(room: MenuBarStatusItemFit.fittingLength(content: iconContent, screens: notched, menusMaxX: nil,
                                                                                           reservesOverflowButton: true, neighbors: 234),
-                                                  cap: nil, iconOnly: true, fullLength: 305.5, minimumLength: 111, blockedRoom: nil), nil,
+                                                  cap: nil, iconOnly: true, fullLength: 305.5, minimumLength: 111), nil,
                     "状态栏放回来: 只留图标后估长扣掉别家仍放不下,不再试")
         // 地方回来了放宽(06 章决策 117):整格 283.6 是「最大宽度」260 加歌词旁图标和余量,最窄 111。
-        expectEqual(MenuBarStatusItemFit.widening(room: 311, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: nil), .uncap,
+        expectEqual(MenuBarStatusItemFit.widening(room: 311, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111), .uncap,
                     "状态栏放回来: 只留图标时放得下整格就撤掉上限")
-        expectEqual(MenuBarStatusItemFit.widening(room: 260, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: nil), .cap(260),
+        expectEqual(MenuBarStatusItemFit.widening(room: 260, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111), .cap(260),
                     "状态栏放回来: 只留图标时放得下最窄的歌词格就放宽到估出来的长度")
-        expectEqual(MenuBarStatusItemFit.widening(room: 100, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: nil), nil,
+        expectEqual(MenuBarStatusItemFit.widening(room: 100, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111), nil,
                     "状态栏放回来: 放不下最窄的歌词格就还只留图标")
-        expectEqual(MenuBarStatusItemFit.widening(room: 270, cap: 260, iconOnly: false, fullLength: 283.6, minimumLength: 111, blockedRoom: nil), nil,
+        expectEqual(MenuBarStatusItemFit.widening(room: 270, cap: 260, iconOnly: false, fullLength: 283.6, minimumLength: 111), nil,
                     "状态栏放回来: 比现在的上限多不出 16 不重建")
-        expectEqual(MenuBarStatusItemFit.widening(room: 280, cap: 260, iconOnly: false, fullLength: 300, minimumLength: 111, blockedRoom: nil), .cap(280),
+        expectEqual(MenuBarStatusItemFit.widening(room: 280, cap: 260, iconOnly: false, fullLength: 300, minimumLength: 111), .cap(280),
                     "状态栏放回来: 收窄过时多出 16 以上就放宽")
-        expectEqual(MenuBarStatusItemFit.widening(room: 290, cap: 282, iconOnly: false, fullLength: 283.6, minimumLength: 111, blockedRoom: nil), .uncap,
+        expectEqual(MenuBarStatusItemFit.widening(room: 290, cap: 282, iconOnly: false, fullLength: 283.6, minimumLength: 111), .uncap,
                     "状态栏放回来: 收窄过时放得下整格就撤掉上限")
-        expectEqual([MenuBarStatusItemFit.widening(room: 900, cap: nil, iconOnly: false, fullLength: 283.6, minimumLength: 111, blockedRoom: nil),
-                     MenuBarStatusItemFit.widening(room: nil, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: nil)],
+        expectEqual([MenuBarStatusItemFit.widening(room: 900, cap: nil, iconOnly: false, fullLength: 283.6, minimumLength: 111),
+                     MenuBarStatusItemFit.widening(room: nil, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111)],
                     [nil, nil], "状态栏放回来: 没收窄过、估不出都不动")
-        expectEqual([MenuBarStatusItemFit.widening(room: 311, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: 311),
-                     MenuBarStatusItemFit.widening(room: 326, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: 311),
-                     MenuBarStatusItemFit.widening(room: 327, cap: nil, iconOnly: true, fullLength: 283.6, minimumLength: 111, blockedRoom: 311)],
-                    [nil, nil, .uncap], "状态栏放回来: 放宽后又被藏掉,估长不比那次多出 16 就先不试")
+        let failed: (length: CGFloat, room: CGFloat, neighbors: CGFloat) = (312, 312, 0)
+        expectEqual([MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 312, neighbors: 0, failed: failed),
+                     MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 327, neighbors: 0, failed: failed),
+                     MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 328, neighbors: 0, failed: failed),
+                     MenuBarStatusItemFit.widenBlocked(attempt: 297, room: 312, neighbors: 0, failed: failed),
+                     MenuBarStatusItemFit.widenBlocked(attempt: 296, room: 312, neighbors: 0, failed: failed),
+                     MenuBarStatusItemFit.widenBlocked(attempt: 312, room: 312, neighbors: 16, failed: failed)],
+                    [true, true, false, true, false, false],
+                    "状态栏放回来: 放不下过的那次,排的不比它短 16、估长不比它多 16、别家宽度没变就先不试")
+        expectEqual([MenuBarStatusItemFit.attemptLength(.uncap, fullLength: 289.5), MenuBarStatusItemFit.attemptLength(.cap(312), fullLength: 360)],
+                    [289.5, 312], "状态栏放回来: 撤掉上限排整格,放宽到估长就排估长")
         expectEqual([1, 2, 3, 40].map { MenuBarStatusItemFit.widenRetryDelay(failures: $0) }, [60, nil, nil, nil],
                     "状态栏放回来: 同一个估长头一次失败等 1 分钟再试,两次起不按时间试")
         expectEqual([MenuBarStatusItemFit.neighborsChanged(140, since: 140), MenuBarStatusItemFit.neighborsChanged(130, since: 140),
@@ -2263,10 +2274,11 @@ func runMenuBarTests() {
                     "状态栏放不下(契约): 藏掉要连判两次同一个 frame,在菜单栏上时记下位置,高 0 不下结论")
         let withdraw = sourceBody("private func withdrawHiddenSlot(length: CGFloat, hiddenContent: CGRect)", in: item)
         expectEqual(sourceHas(withdraw, "guard displayClass == \"text\" || displayClass == \"fixed\", !fitIconOnly, !withdrawHeld else { return }")
-                    && sourceHas(withdraw, "narrowedBefore: fitCap != nil")
+                    && sourceHas(withdraw, "let narrowed = fitCap != nil") && sourceHas(withdraw, "narrowedBefore: narrowed,\nhalvedBefore: fitHalved,")
+                    && sourceHas(withdraw, "if narrowed || (room ?? 0) >= length { fitHalved = true }")
                     && sourceHas(withdraw, "case .narrow(let cap):") && sourceHas(withdraw, "fitCap = cap")
                     && sourceHas(withdraw, "case .iconOnly:") && sourceHas(withdraw, "fitIconOnly = true")
-                    && sourceHas(withdraw, "recordFitFailure(room: narrowedCap, neighbors: neighbors, screen: screen)\n}\n}\nrefresh()\n}"), true,
+                    && sourceHas(withdraw, "if narrowed, let at, let screen = MenuBarStatusItemFit.screen(of: at, in: screens)?.frame {\nrecordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)\n}\nrefresh()\n}"), true,
                     "状态栏放不下(契约): 歌词那一格藏掉时收窄一次,再藏掉只留图标,然后重算")
         expectEqual(sourceHas(withdraw, "let at = MenuBarStatusItemFit.screen(of: hiddenContent, in: screens) != nil ? hiddenContent : lastPlacedContent"),
                     true, "状态栏放不下(契约): 还在菜单栏那一行上时按此刻的位置估,挪出屏外才用上一次的位置")
@@ -2276,20 +2288,19 @@ func runMenuBarTests() {
                     "状态栏放不下(契约): 只留图标时图标也藏掉就把歌词放回去,之后先不再收")
         let widen = sourceBody("private func widenIfRoom(content: CGRect)", in: item)
         expectEqual(sourceHas(widen, "guard lyricsWanted, fitCap != nil || fitIconOnly else { return }")
-                    && sourceHas(widen, "let neighbors = neighborWidth(content: content, screens: screens)\nlet block = widenBlock.flatMap {\n$0.screen == screen && ($0.until.map { Date() < $0 } ?? true)\n&& !MenuBarStatusItemFit.neighborsChanged(neighbors, since: $0.neighbors) ? $0.room : nil")
-                    && sourceHas(widen, "let room = fittingLength(content: content, screens: screens, neighbors: neighbors)")
-                    && sourceHas(widen, "fullLength: fullSlotLength,")
-                    && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, room, neighbors, screen)")
+                    && sourceHas(widen, "let neighbors = neighborWidth(content: content, screens: screens)\nlet room = fittingLength(content: content, screens: screens, neighbors: neighbors)\nlet full = fullSlotLength")
+                    && sourceHas(widen, "let length = MenuBarStatusItemFit.attemptLength(widening, fullLength: full)\nif let block = widenBlock, block.screen == screen, block.until.map({ Date() < $0 }) ?? true,\nMenuBarStatusItemFit.widenBlocked(attempt: length, room: room, neighbors: neighbors,\nfailed: (block.length, block.room, block.neighbors)) {\nreturn\n}")
+                    && sourceHas(widen, "lastWiden = (fitCap, fitIconOnly, length, room, neighbors, screen)")
                     && sourceHas(widen, "fitIconOnly = false\nrefresh()\n}"), true,
                     "状态栏放回来(契约): 收窄过或只留图标时停稳在菜单栏上就按此刻的位置放宽,记下放宽前的样子")
         let revert = sourceBody("private func revertWiden(hiddenContent: CGRect) -> Bool", in: item)
         expectEqual(sourceHas(revert, "guard let widen = lastWiden else { return false }")
                     && sourceHas(revert, "if hiddenOn == nil || hiddenOn == widen.screen {")
-                    && sourceHas(revert, "recordFitFailure(room: widen.room, neighbors: widen.neighbors, screen: widen.screen)")
+                    && sourceHas(revert, "recordFitFailure(length: widen.length, room: widen.room, neighbors: widen.neighbors, screen: widen.screen)")
                     && sourceHas(revert, "if hiddenOn != nil { _ = neighborWidth(content: hiddenContent, screens: screens) }")
                     && sourceHas(revert, "fitCap = widen.cap\nfitIconOnly = widen.iconOnly\nrefresh()\nreturn true"), true,
                     "状态栏放回来(契约): 放宽后又被藏掉退回放宽前,同一块屏上记下估长和那一刻按钮右边那几家")
-        let failure = sourceBody("private func recordFitFailure(room: CGFloat, neighbors: CGFloat, screen: CGRect)", in: item)
+        let failure = sourceBody("private func recordFitFailure(length: CGFloat, room: CGFloat, neighbors: CGFloat, screen: CGRect)", in: item)
         expectEqual(sourceHas(failure, "let failures = same ? (widenBlock?.failures ?? 0) + 1 : 1")
                     && sourceHas(failure, "&& !MenuBarStatusItemFit.neighborsChanged(neighbors, since: $0.neighbors)")
                     && sourceHas(failure, "let delay = MenuBarStatusItemFit.widenRetryDelay(failures: failures)")
@@ -2297,7 +2308,7 @@ func runMenuBarTests() {
                     "状态栏放回来(契约): 同一个估长连着失败才累加,头一次到期补判定,两次起不按时间试")
         expectEqual(sourceHas(withdraw, "let neighbors = at.map { neighborWidth(content: $0, screens: screens) } ?? 0")
                     && sourceHas(withdraw, "let room = at.flatMap { fittingLength(content: $0, screens: screens, neighbors: neighbors) }")
-                    && sourceHas(withdraw, "recordFitFailure(room: narrowedCap, neighbors: neighbors, screen: screen)"), true,
+                    && sourceHas(withdraw, "recordFitFailure(length: length, room: room ?? length, neighbors: neighbors, screen: screen)"), true,
                     "状态栏放不下(契约): 估长扣掉左边的别家,收窄后仍藏掉记一次失败")
         expectEqual(sourceHas(item, "MenuBarOccupancy.shared.onChange = { [weak self] in\nself?.scheduleRefresh()\nself?.recheckFitForNeighbors()\n}")
                     && sourceHas(sourceBody("private func recheckFitForNeighbors()", in: item), "guard lyricsWanted, fitCap != nil || fitIconOnly else { return }\nschedulePlacementCheck()")
@@ -2308,7 +2319,7 @@ func runMenuBarTests() {
                     "状态栏放回来(契约): 收窄过、只留图标、判藏掉时才读别家;别家读数变了重判一次,判藏掉时等藏掉之后的读数")
         expectEqual(sourceHas(sourceBody("private func refresh()", in: item), "if wantsLyrics, !lyricsWanted, fitIconOnly { schedulePlacementCheck() }\nlyricsWanted = wantsLyrics\nupdateNeighborWatch()\nguard settings.showLyricsInMenuBar, lyricsActive else {")
                     && sourceHas(sourceBody("func debugSlot(minWidth: Double?, room: Double?, reset: Bool, taller: Double? = nil, raise: Double? = nil)", in: item), "schedulePlacementCheck()")
-                    && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nwidenBlock = nil\nwithdrawHeld = false\nkeptNeighbors = nil\nwidenRetry?.cancel()"), true,
+                    && sourceHas(sourceBody("private func resetSlotFit()", in: item), "lastWiden = nil\nwidenBlock = nil\nwithdrawHeld = false\nkeptNeighbors = nil\nfitHalved = false\nwidenRetry?.cancel()"), true,
                     "状态栏放回来(契约): 只留图标时歌词回来、调试值变了补一次判定;重新试时连放宽的记录一起清")
         let refresh = sourceBody("private func refresh()", in: item)
         expectEqual(sourceHas(refresh, "guard !fitIconOnly else {\npresent(class: \"icon\", length: iconSlotLength, collapseDelay: 0) {")
@@ -2337,6 +2348,9 @@ func runMenuBarTests() {
                     && sourceHas(contentRow, "compact: true")
                     && !sourceHas(contentRow, "SettingsPillSegmentedControl("), true,
                     "「内容」浮层: 显示内容四档用玻璃下拉")
+        expectEqual(sourceHas(sourceBody("private struct NotchLyricsAlignmentRow: View", in: source("lyrimuse/SettingsView.swift")),
+                              "help: L10n.t(\"仅作用于能完整显示的句子；「自动」按对唱声部对齐，合唱居中，无对唱信息时靠左\"),\ntrailingWrapsBelow: true"), true,
+                    "灵动岛「歌词行」浮层: 对齐方式四档放不下时折到标题下面")
         // 暂停时长句回句首只给面板「正在播放」卡和设置页预览;状态栏那一格、菜单栏正中停在滚到的地方(06 章决策 108)。
         let panelSource = source("lyrimuse/MenuBar/MenuBarPanel.swift")
         let labelSource = source("lyrimuse/MenuBar/MenuBarScrollingLabel.swift")
