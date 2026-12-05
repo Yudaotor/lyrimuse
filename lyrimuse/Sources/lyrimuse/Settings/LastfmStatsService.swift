@@ -47,6 +47,8 @@ final class LastfmStatsService: ObservableObject {
     var keyRejected: Bool { (keyRejectedByRequest && !readsOverridden) || engineReadBlock.blocked }
     /// 这边最近一次请求被归成 key 被拒;下一次请求成功就复位。
     @Published private(set) var keyRejectedByRequest = false
+    /// `track.getinfo` 在 key 被拒后歇着的记录(`requestTrackInfo`)。
+    private var trackInfoHold = LastfmKeyPolicy.RejectionHold()
     /// 引擎记的只读请求结论(lyrimuse-lastfm-keys.json),`debug/lastfm-reads` 盖着时用它。
     @Published private(set) var engineReadBlock = LastfmKeyPolicy.ReadBlock.clear
     /// 这边最近一次被拒的请求用的是内置 key。
@@ -1626,10 +1628,10 @@ final class LastfmStatsService: ObservableObject {
                                priority: LastfmRateLimiter.Priority = .interactive)
         async -> (count: Int?, identity: String?)
     {
-        let json = await request(method: "track.getinfo", cred: cred,
-                                 extra: ["artist": artist, "track": title,
-                                         "autocorrect": "1", "username": cred.user],
-                                 priority: priority)
+        let json = await requestTrackInfo(cred: cred,
+                                          extra: ["artist": artist, "track": title,
+                                                  "autocorrect": "1", "username": cred.user],
+                                          priority: priority).json
         guard let json else { return (nil, nil) }
         let count = (dig(json, "track", "userplaycount") as? String).flatMap { Int($0) }
         var identity: String?
@@ -4023,10 +4025,10 @@ final class LastfmStatsService: ObservableObject {
                             return (item.key, item.artist, item.album, false, nil, nil,
                                     item.wantsCount, item.zeroIsFinal)
                         }
-                        let res = await self.requestDetailed(method: "track.getinfo", cred: cred,
-                                                             extra: ["artist": item.artist, "track": item.title,
-                                                                     "autocorrect": "1", "username": cred.user],
-                                                             priority: priority)
+                        let res = await self.requestTrackInfo(cred: cred,
+                                                              extra: ["artist": item.artist, "track": item.title,
+                                                                      "autocorrect": "1", "username": cred.user],
+                                                              priority: priority)
                         guard let json = res.json else {
                             // track.getinfo 查无此条,scrobble 却可能在:只有你一个人听过的新条目,
                             // Last.fm 常常不给它建 track 索引(几小时后仍 "Track not found"),
@@ -4224,10 +4226,10 @@ final class LastfmStatsService: ObservableObject {
                                         priority: LastfmRateLimiter.Priority = .interactive) async -> URL? {
         let corrected = await correctedArtistName(artist, cred: cred, priority: priority)
         guard !corrected.isEmpty, corrected != artist else { return nil }
-        guard let json = await request(method: "track.getinfo", cred: cred,
-                                       extra: ["artist": corrected, "track": title,
-                                               "autocorrect": "1"],
-                                       priority: priority)
+        guard let json = await requestTrackInfo(cred: cred,
+                                                extra: ["artist": corrected, "track": title,
+                                                        "autocorrect": "1"],
+                                                priority: priority).json
         else { return nil }
         return imageURL(dig(json, "track", "album", "image"))
     }
@@ -4568,10 +4570,10 @@ final class LastfmStatsService: ObservableObject {
                     group.addTask { [weak self] in
                         let key = "\(e.detail)|\(e.name)"
                         guard let self else { return (key, nil) }
-                        let json = await self.request(method: "track.getinfo", cred: cred,
-                                                      extra: ["artist": e.detail, "track": e.name,
-                                                              "autocorrect": "1"],
-                                                      priority: priority)
+                        let json = await self.requestTrackInfo(cred: cred,
+                                                               extra: ["artist": e.detail, "track": e.name,
+                                                                       "autocorrect": "1"],
+                                                               priority: priority).json
                         guard let json else { return (key, nil) }
                         let image = await MainActor.run {
                             self.imageURL(self.dig(json, "track", "album", "image"))
@@ -4962,6 +4964,27 @@ final class LastfmStatsService: ObservableObject {
         await requestDetailed(method: method, cred: cred, extra: extra, priority: priority).json
     }
 
+    /// 统计这边的 `track.getinfo`(收听次数、最近记录和歌曲榜的封面)都走这里:没问成且 key 被拒(`keyRejected`,要 Pro、key 失效)时
+    /// 这个账号和 key 歇 `LastfmKeyPolicy.recheck`,期间不发、交回没答上来,调用处按「这次没拿到」处理、不记定论;问成了撤掉。
+    /// 别的失败不歇,照旧下一轮重问。简介兜底那几问不走这里(`EditorialNotesStore` 自己歇)。见 12 章决策 119。
+    private func requestTrackInfo(cred: (user: String, key: String), extra: [String: String],
+                                  priority: LastfmRateLimiter.Priority = .interactive) async -> (json: [String: Any]?, notFound: Bool) {
+        let holder = "\(cred.user)|\(cred.key)"
+        let held = { [weak self] in self?.trackInfoHold.held(holder, now: Date()) ?? true }
+        guard !held() else {
+            logger.debug("track.getinfo: held after the key was rejected")
+            return (nil, false)
+        }
+        let res = await requestDetailed(method: "track.getinfo", cred: cred, extra: extra, priority: priority, held: held)
+        if res.json != nil || res.notFound {
+            trackInfoHold.noteAnswered(holder)
+        } else if keyRejected, !held() {
+            trackInfoHold.noteRejected(holder, now: Date())
+            logger.notice("track.getinfo: key rejected, holding play-count and cover lookups for \(Int(LastfmKeyPolicy.recheck), privacy: .public)s")
+        }
+        return res
+    }
+
     /// 在后台线程解 JSON。这个类在主线程上,而上一期周榜(`user.getweekly*chart`)这类不限条数的响应
     /// 近一年能有几 MB,放主线程解会卡统计页。
     private nonisolated static func decodeJSONObject(_ data: Data) async throws -> [String: Any]? {
@@ -4977,10 +5000,13 @@ final class LastfmStatsService: ObservableObject {
     ///
     /// 个人 key 被拒、内置 key 没被拒时当场换内置 key 重发一次(`fallbackFrom` 是被拒的那把个人 key),重发成功不算被拒;
     /// 那把个人 key 记进 `LastfmAppKeys.noteOwnReadRejected`,之后的请求直接用内置的。见 12 章决策 117。
+    ///
+    /// `held`:排到限速队列之后、发出去之前再看一眼,为真就不发、交回没答上来(排队期间别的请求撞上 key 被拒,见 `requestTrackInfo`)。
     private func requestDetailed(method: String, cred: (user: String, key: String),
                                  extra: [String: String] = [:],
                                  priority: LastfmRateLimiter.Priority = .interactive,
-                                 fallbackFrom: String? = nil)
+                                 fallbackFrom: String? = nil,
+                                 held: (() -> Bool)? = nil)
         async -> (json: [String: Any]?, notFound: Bool)
     {
         var comps = URLComponents(string: "https://ws.audioscrobbler.com/2.0/")!
@@ -5016,6 +5042,7 @@ final class LastfmStatsService: ObservableObject {
         let backoffCooldowns: [TimeInterval] = [1, 2, 4]
         for attempt in 0...backoffCooldowns.count {
             await LastfmRateLimiter.shared.acquire(priority: priority)
+            if held?() == true { return (nil, false) }
             // 每一次实际发出去的请求(含重试)都单独记一笔——见 NetworkAuditLog 头部
             // 注释,这是"所有对外请求都要记日志"里的一个调用点。
             let requestStart = Date()
@@ -5039,7 +5066,7 @@ final class LastfmStatsService: ObservableObject {
                     if cls == .keyRejected {
                         if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {
                             return await requestDetailed(method: method, cred: (cred.user, builtinKey), extra: extra,
-                                                         priority: priority, fallbackFrom: cred.key)
+                                                         priority: priority, fallbackFrom: cred.key, held: held)
                         }
                         noteKeyRejection(true, key: fallbackFrom ?? cred.key)
                     }
@@ -5062,7 +5089,7 @@ final class LastfmStatsService: ObservableObject {
                     if LastfmErrorClassifier.classify(httpStatus: status, code: errCode, message: message) == .keyRejected {
                         if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {
                             return await requestDetailed(method: method, cred: (cred.user, builtinKey), extra: extra,
-                                                         priority: priority, fallbackFrom: cred.key)
+                                                         priority: priority, fallbackFrom: cred.key, held: held)
                         }
                         noteKeyRejection(true, key: fallbackFrom ?? cred.key)
                     }

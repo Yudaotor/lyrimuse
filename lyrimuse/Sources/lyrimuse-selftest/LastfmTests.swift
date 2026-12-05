@@ -3072,6 +3072,72 @@ func runLastfmTests() {
         expectEqual(fileRejected(nil, 9, nil, "Invalid session key"), false, "Last.fm 状态文件: 旧文件按码判(9)")
     }
 
+    // ---- 统计的 track.getinfo(收听次数、封面)被拒后歇 recheck:同一首在歇着时只问一次,问成的照常 ----
+    do {
+        let t0 = Date(timeIntervalSince1970: 2_000_000_000)
+        let who = "user|key"
+        // 一问:进门先看歇没歇,排到限速队列(约 4 个 / 秒依次发)发出前再看一次,应答约 0.2 秒后回来。
+        // 返回这一问发没发出去。
+        func ask(_ hold: inout LastfmKeyPolicy.RejectionHold, _ holder: String, at: TimeInterval, sendAt: TimeInterval, answered: Bool) -> Bool {
+            guard !hold.held(holder, now: t0.addingTimeInterval(at)),
+                  !hold.held(holder, now: t0.addingTimeInterval(sendAt)) else { return false }
+            if answered {
+                hold.noteAnswered(holder)
+            } else if !hold.held(holder, now: t0.addingTimeInterval(sendAt + 0.2)) {
+                hold.noteRejected(holder, now: t0.addingTimeInterval(sendAt + 0.2))
+            }
+            return true
+        }
+        // 启动:最近记录 20 行补次数(并发 4 个),同时这首歌的「第 N 次听」(本尊 + 1 个孪生);之后一小时里换 12 次歌,每次 2 问。
+        let changes: [TimeInterval] = [30, 90, 200, 420, 700, 1000, 1500, 2000, 2600, 3000, 3400, 3599]
+        func run(answered: Bool) -> (startup: Int, sameSong: Int, changes: Int) {
+            var hold = LastfmKeyPolicy.RejectionHold()
+            var startup = 0
+            for i in 0..<22 where ask(&hold, who, at: Double(i / 4) * 0.25, sendAt: Double(i) * 0.25, answered: answered) { startup += 1 }
+            var sameSong = 0
+            for s in [5.0, 12, 25] where ask(&hold, who, at: s, sendAt: s, answered: answered) { sameSong += 1 }
+            var sent = 0
+            for s in changes {
+                for k in 0..<2 where ask(&hold, who, at: s, sendAt: s + Double(k) * 0.25, answered: answered) { sent += 1 }
+            }
+            return (startup, sameSong, sent)
+        }
+        let rejected = run(answered: false)
+        expectEqual([rejected.startup, rejected.sameSong, rejected.changes], [1, 0, 0],
+                    "统计 track.getinfo 403(要 Pro): 启动 22 问只发 1 个,同一首重问、一小时里换 12 次歌都不再发")
+        let ok = run(answered: true)
+        expectEqual([ok.startup, ok.sameSong, ok.changes], [22, 3, 24], "统计 track.getinfo 问成的照常:每一问都发")
+
+        var hold = LastfmKeyPolicy.RejectionHold()
+        hold.noteRejected(who, now: t0)
+        expectEqual([hold.held(who, now: t0.addingTimeInterval(LastfmKeyPolicy.recheck - 1)), hold.held(who, now: t0.addingTimeInterval(LastfmKeyPolicy.recheck))],
+                    [true, false], "统计 track.getinfo 被拒: 歇满 recheck(同引擎只读请求)再问")
+        expectEqual([hold.held("user|key2", now: t0.addingTimeInterval(1)), hold.held("other|key", now: t0.addingTimeInterval(1))], [false, false],
+                    "统计 track.getinfo 被拒: 换了 key 或账号不算歇着")
+        hold.noteAnswered("user|key2")
+        expectEqual(hold.held(who, now: t0.addingTimeInterval(1)), true, "统计 track.getinfo: 别的 key 问成了不撤这把的歇着")
+        hold.noteRejected("user|key2", now: t0.addingTimeInterval(2))
+        expectEqual([hold.held("user|key2", now: t0.addingTimeInterval(3)), hold.held(who, now: t0.addingTimeInterval(3))], [true, false],
+                    "统计 track.getinfo: 换的 key 也被拒就改记它")
+        hold.noteAnswered("user|key2")
+        expectEqual(hold.held("user|key2", now: t0.addingTimeInterval(4)), false, "统计 track.getinfo: 问成了撤掉")
+
+        // 接线(契约):统计这边的 track.getinfo 都走 requestTrackInfo;进门和发出前各看一次;没问成且 key 被拒才记;简介兜底不走这里。
+        let stats = (try? String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("lyrimuse/Settings/LastfmStatsService.swift"), encoding: .utf8)) ?? ""
+        let wrapper = sourceBody("private func requestTrackInfo(", in: stats)
+        let request = sourceBody("private func requestDetailed(", in: stats)
+        expectEqual([sourceCount(stats, "track.getinfo\"") == 1 && sourceCount(stats, "requestTrackInfo(cred: cred,") == 4,
+                     sourceHas(wrapper, "guard !held() else {"),
+                     sourceHas(wrapper, "requestDetailed(method: \"track.getinfo\", cred: cred, extra: extra, priority: priority, held: held)"),
+                     sourceHas(wrapper, "if res.json != nil || res.notFound {\ntrackInfoHold.noteAnswered(holder)\n} else if keyRejected, !held() {\ntrackInfoHold.noteRejected(holder, now: Date())"),
+                     sourceHas(wrapper, "let holder = \"\\(cred.user)|\\(cred.key)\""),
+                     sourceHas(request, "await LastfmRateLimiter.shared.acquire(priority: priority)\nif held?() == true { return (nil, false) }"),
+                     sourceHas(stats, "return await requestDetailed(method: method, cred: cred, extra: extra, priority: .interactive)")],
+                    [true, true, true, true, true, true, true],
+                    "统计 track.getinfo 接线: 四处都走 requestTrackInfo、进门和发出前各看歇没歇、问成撤 / 被拒记、按账号和 key 认、简介兜底不走这里")
+    }
+
     // ---- key 被拒接到界面(契约):统计请求读非 200 的应答体、账号状态 / 通知 / 页头按 keyRejected 分文案 ----
     do {
         func sourceText(_ path: String) -> String {
@@ -3085,7 +3151,7 @@ func runLastfmTests() {
                     "key 被拒: 统计请求非 200 也读应答体归类(记下用的是哪把 key),成功复位")
         // 个人 key 被拒、内置的没被拒:当场换内置 key 重发一次(两处被拒出口都换),重发成功不算被拒,之后的请求直接用内置的。
         expectEqual(sourceCount(request, "if let builtinKey = builtinRetryKey(after: cred.key, fallbackFrom: fallbackFrom) {") == 2
-                    && sourceCount(request, "priority: priority, fallbackFrom: cred.key)") == 2
+                    && sourceCount(request, "priority: priority, fallbackFrom: cred.key, held: held)") == 2
                     && sourceHas(sourceBody("private func builtinRetryKey(", in: stats),
                                  "LastfmKeyPolicy.readRetryKey(rejectedKey: key, builtinFallback: LastfmAppKeys.builtinReadFallback,")
                     && sourceHas(sourceBody("private func builtinRetryKey(", in: stats), "alreadyRetried: fallbackFrom != nil, overridden: readsOverridden)")

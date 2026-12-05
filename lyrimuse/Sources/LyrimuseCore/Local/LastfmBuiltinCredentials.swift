@@ -170,6 +170,31 @@ public enum LastfmKeyPolicy {
         return ReadBlock(blocked: ownRejected && builtinRejected, builtin: false,
                          fallback: ownRejected && !builtinRejected, builtinAlsoRejected: ownRejected && builtinRejected)
     }
+
+    /// 统计这边按首发的只读请求(`track.getinfo` 取收听次数、封面)在 key 被拒后歇多久(只在内存):被拒就歇 `recheck`,
+    /// 期间不发;问成了(有应答或明确没有)撤掉。按「账号|key」认:换了账号或 key 的请求不算歇着,它被拒时改记它。
+    /// 别的失败(超时、限速重试用完)不在这里记,调用处照旧下一轮重问。见 12 章决策 119。纯值类型,selftest 覆盖。
+    public struct RejectionHold: Sendable {
+        private var holder = ""
+        private var until: Date?
+
+        public init() {}
+
+        public func held(_ holder: String, now: Date) -> Bool {
+            guard holder == self.holder, let until else { return false }
+            return now < until
+        }
+
+        public mutating func noteRejected(_ holder: String, now: Date) {
+            self.holder = holder
+            until = now.addingTimeInterval(recheck)
+        }
+
+        public mutating func noteAnswered(_ holder: String) {
+            guard holder == self.holder else { return }
+            until = nil
+        }
+    }
 }
 
 /// 一个 Last.fm 账号有没有订阅 Pro:查 `user.getInfo`(只读、不签名),看应答里的 `subscriber`。账号卡查两份、分开缓存:
