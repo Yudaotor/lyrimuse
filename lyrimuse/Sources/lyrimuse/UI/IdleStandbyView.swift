@@ -156,8 +156,11 @@ struct IdleStandbyBackground: View {
 ///   界面上写的是「本周」,那句话本身在撒谎,这里改成「近 7 天」。
 /// - **环比与日均都只在桶里算**,跟上面那两个大数字不同源;而且桶没同步完时算出来是假的,
 ///   所以 `dailyFullSyncing`(首次全量)期间这两行整体缺席、宁可不显示。
+/// - **读接口用不了时**(`localStats`,同设置页统计卡的判据):今天、近 7 天填本机上传数(`LastfmLocalRecentStore.counts`)、
+///   挂「本机」小标签,走势条最后那根也取本机的今天;累计保持「—」;环比、日均不写(日桶停在被拒那天)。见 12 章决策 122。
 private struct IdleOverviewCard: View {
     @ObservedObject private var stats = LastfmStatsService.shared
+    @ObservedObject private var localRecent = LastfmLocalRecentStore.shared
 
     private static let sparkDays = 30
     /// 走势图高度。同步中的占位骨架要跟它**严格一致**,分开写两个 52 迟早对不上、
@@ -175,9 +178,15 @@ private struct IdleOverviewCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .top, spacing: 34) {
-                bigStat(value: stats.overview?.today, label: L10n.t("今天"))
-                bigStat(value: weekValue, label: weekLabel)
-                bigStat(value: stats.overview?.total, label: totalLabel)
+                if localStats {
+                    bigStat(count: localRecent.counts?.today, label: L10n.t("今天"))
+                    bigStat(count: localRecent.counts?.week, label: L10n.t("近 7 天"))
+                    bigStat(value: nil, label: L10n.t("累计"))
+                } else {
+                    bigStat(value: stats.overview?.today, label: L10n.t("今天"))
+                    bigStat(value: weekValue, label: weekLabel)
+                    bigStat(value: stats.overview?.total, label: totalLabel)
+                }
             }
             // 只有首次全量同步时才换成占位骨架(syncNote);日常增量同步不动日桶,走势图照常显示。
             //
@@ -244,19 +253,34 @@ private struct IdleOverviewCard: View {
                     .lineLimit(1)
             }
         }
+        // 本机数跟着停播页右列「播放记录」的 5 秒轮询刷新;这里只在切到本机数时先读一次。
+        .task(id: localStats) {
+            if localStats { localRecent.refresh() }
+        }
     }
 
     private func bigStat(value: Int?, label: String) -> some View {
+        bigStat(text: value.map { Self.grouped($0) }, label: Text(label).font(.system(size: 11)).foregroundStyle(.secondary))
+    }
+
+    /// 本机数那一格:标签后挂「本机」小标签;本机记录到了上限、窗口里可能更多时写成「200+」。
+    private func bigStat(count: LastfmLocalRecent.Count?, label: String) -> some View {
+        bigStat(text: count.map { Self.grouped($0.value) + ($0.atLeast ? "+" : "") },
+                label: LastfmLocalStatLabel(text: label, font: .system(size: 11), alignment: .leading))
+    }
+
+    private func bigStat(text: String?, label: some View) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             // 大号独立数值用**比例字形**:等宽会把每个数字撑成 0 的宽度,`107` 这种在
             // 30pt 上看起来松垮。等宽只留给需要纵向对齐的列(最近听过那边的次数/时间)。
-            Text(value.map { Self.grouped($0) } ?? "—")
+            Text(text ?? "—")
                 .font(.system(size: 30, weight: .semibold))
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+            label
         }
     }
+
+    /// 读接口用不了时填本机数,判据同设置页统计卡、播放记录面板(`LastfmLocalRecent.source`)。
+    private var localStats: Bool { LastfmLocalRecent.source(readsBlocked: stats.keyRejected) == .local }
 
     // MARK: 数值
 
@@ -266,7 +290,8 @@ private struct IdleOverviewCard: View {
         var s = IdleListeningStats.series(
             dailyCounts: stats.dailyCounts, endingAt: Date(), days: Self.sparkDays,
             dayKey: { LastfmStatsService.dayKey($0) })
-        if let today = stats.overview?.today, !s.isEmpty { s[s.count - 1] = today }
+        let today = localStats ? localRecent.counts?.today.value : stats.overview?.today
+        if let today, !s.isEmpty { s[s.count - 1] = today }
         return s
     }
 

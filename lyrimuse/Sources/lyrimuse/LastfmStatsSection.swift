@@ -252,7 +252,8 @@ struct LastfmStatsSection: View {
 
     /// 本机数那一格:标签后挂「本机」小标签;本机记录到了上限、窗口里可能更多时写成「200+」。
     private func statCell(count: LastfmLocalRecent.Count?, label: String) -> some View {
-        statCell(text: count.map { $0.value.formatted() + ($0.atLeast ? "+" : "") }, label: localStatLabel(label))
+        statCell(text: count.map { $0.value.formatted() + ($0.atLeast ? "+" : "") },
+                 label: LastfmLocalStatLabel(text: label, font: .caption))
     }
 
     private func statCell(text: String?, label: some View) -> some View {
@@ -265,30 +266,6 @@ struct LastfmStatsSection: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 14)
-    }
-
-    /// 放不下一行(长语言、窄窗)时小标签换到标签下面。
-    private func localStatLabel(_ label: String) -> some View {
-        let tag = Text(L10n.t("本机"))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .background(Capsule().fill(.quaternary))
-            .lineLimit(1)
-            .fixedSize()
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                Text(label).font(.caption).foregroundStyle(.secondary).fixedSize()
-                tag
-            }
-            VStack(spacing: 2) {
-                Text(label).font(.caption).foregroundStyle(.secondary)
-                tag
-            }
-        }
-        .help(L10n.t("本机上传的收听"))
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - 榜单
@@ -2105,5 +2082,36 @@ private enum ArtistPageCache {
                                    statusCode: nil, durationMs: Date().timeIntervalSince(start) * 1000, error: error)
             return nil
         }
+    }
+}
+
+/// 本机数那一格的标签:标签文字后挂「本机」小标签,悬停「本机上传的收听」。放不下一行(长语言、窄窗)时小标签换到标签下面。
+/// 设置页统计卡和停播页「收听总览」共用。见 12 章决策 122。
+struct LastfmLocalStatLabel: View {
+    let text: String
+    let font: Font
+    var alignment: HorizontalAlignment = .center
+
+    var body: some View {
+        let tag = Text(L10n.t("本机"))
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(.quaternary))
+            .lineLimit(1)
+            .fixedSize()
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Text(text).font(font).foregroundStyle(.secondary).fixedSize()
+                tag
+            }
+            VStack(alignment: alignment, spacing: 2) {
+                Text(text).font(font).foregroundStyle(.secondary)
+                tag
+            }
+        }
+        .help(L10n.t("本机上传的收听"))
+        .accessibilityElement(children: .combine)
     }
 }
